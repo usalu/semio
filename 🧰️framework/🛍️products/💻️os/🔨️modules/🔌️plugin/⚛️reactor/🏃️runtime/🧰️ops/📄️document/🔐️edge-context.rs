@@ -74,6 +74,7 @@ mod tests{
    if index==u32::MAX{if self.started.replace(true)||self.bytes.is_empty(){return -1}return self.bytes.len() as i32}
    let cursor=self.cursor.get();if !self.started.get()||index as usize!=cursor||cursor>=self.bytes.len(){return -1}self.cursor.set(cursor+1);i32::from(self.bytes[cursor])
   }
+  fn original_query_actor(&self,_:u32)->i32{-1}
   fn trace_span(&self,_:&str){}
   fn operation_begin(&self)->Result<u64,u32>{Err(6)}
   fn operation_progress(&self,_:u64,_:u64,_:u64)->u32{6}

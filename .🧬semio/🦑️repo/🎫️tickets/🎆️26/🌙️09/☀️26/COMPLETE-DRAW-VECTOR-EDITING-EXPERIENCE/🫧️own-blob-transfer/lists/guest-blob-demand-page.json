@@ -1,0 +1,57 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [
+  "guest-blob-demand"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts",
+   "find": "import { blake3Hex } from \"@semio-tech/framework-hash\";\n",
+   "replace": "import { blake3Hex } from \"@semio-tech/framework-hash\";\nimport { unwrapBlob } from \"../../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts",
+   "find": "/** 📬️ Settles one request. A write answers the address text once the blob is durably pinned for `holder`. */\nexport async function answerGuestBlob(store: GuestBlobStore, holder: string, effect: GuestBlobEffect): Promise<GuestBlobOutcome> {",
+   "replace": "/** 🎯️ Asks the document's authority for a blob the store lacks; `true` once the store holds it. */\nexport type GuestBlobDemand = (hash: string) => Promise<boolean>;\n\n/** 📬️ Settles one request. A write answers the address text once the blob is durably pinned for `holder`. A load that\n * misses stays pending while `demand` fetches the blob and faults only when that gives up. */\nexport async function answerGuestBlob(store: GuestBlobStore, holder: string, effect: GuestBlobEffect, demand?: GuestBlobDemand): Promise<GuestBlobOutcome> {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts",
+   "find": "      const blob = typeof hash === \"string\" ? await store.get(hash) : undefined;\n      return blob ? { ok: blob.bytes } : refusal(`blob ${String(hash)} is nowhere`);\n",
+   "replace": "      if (typeof hash !== \"string\") return refusal(\"a guest blob is loaded by its address\");\n      let blob = await store.get(hash);\n      if (!blob && demand && (await demand(hash))) blob = await store.get(hash);\n      return blob ? { ok: unwrapBlob(blob.encoding, blob.bytes, hash) } : refusal(`blob ${hash} is nowhere`);\n",
+   "note": "a blob fetched from the hub is stored in its wire encoding, so the bytes are unwrapped and verified"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "function createGuestBlobServer(scope: PluginHandleScope, capture: ReturnType<typeof createExtensionCompletionCapture>) {",
+   "replace": "const guestContentDemands = new WeakMap<object, GuestBlobDemand>();\n\nfunction createGuestBlobServer(scope: PluginHandleScope, capture: ReturnType<typeof createExtensionCompletionCapture>) {"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "    void answerGuestBlob(guestBlobStore(), `guest:${scope.pluginId}`, request)\n",
+   "replace": "    const binding = scope.documentBindings.get(instanceId);\n    void answerGuestBlob(guestBlobStore(), `guest:${scope.pluginId}`, request, binding && guestContentDemands.get(binding))\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "import { answerGuestBlob, guestBlobStore, type GuestBlobEffect } from \"../🛰️runtime-singletons/guest-blob-effect.ts\";",
+   "replace": "import { answerGuestBlob, guestBlobStore, type GuestBlobDemand, type GuestBlobEffect } from \"../🛰️runtime-singletons/guest-blob-effect.ts\";"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "    documentBindings.set(instanceId, binding);\n",
+   "replace": "    documentBindings.set(instanceId, binding);\n    if (source.demandContent) guestContentDemands.set(binding, hash => source.demandContent!(hash));\n"
+  }
+ ],
+ "open": [
+  "find texts verified against g1-m18 copies read on 2026-12-23, not against this tree (guest-blob-effect.ts is not here); register in check-all-plans.py once the files arrive",
+  "add a case to 🔌️PluginRuntime/🧪️tests/guest-blob: a load that misses stays pending until the demand resolves, then answers the unwrapped bytes; a refused demand faults"
+ ]
+}

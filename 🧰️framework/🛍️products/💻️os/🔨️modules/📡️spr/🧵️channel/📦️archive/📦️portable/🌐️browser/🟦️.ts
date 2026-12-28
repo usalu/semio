@@ -1,20 +1,48 @@
-import { openPortableArchive, stagePortableArchive, type PortableContentStore } from "../🟦️.ts";
+/** 🌐️ Browser Blob adapter for the canonical AP1 archive; the content closure remains paged. */
+import { openPortableArchive, stagePortableArchive } from "../🟦️.ts";
 import { createBlobPageAccumulator, PAGED_BLOB_BYTES, type PagedBlobSource } from "../../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
-import type { ContentLink, ContentProgress, ContentRead, ContentTree } from "../../../../../🏪️store/📦️blob/🌳️closure/🟦️.ts";
+import type { ContentLink, ContentRead, ContentTree } from "../../../../../🏪️store/📦️blob/🌳️closure/🟦️.ts";
 
-type Control = Readonly<{ signal: AbortSignal; progress?: (completed: number, total: number | null) => void }>;
-const blobSource = (blob: Blob): PagedBlobSource => ({ size: blob.size, current: () => true, async read(offset, length, signal) { signal.throwIfAborted(); const bytes = new Uint8Array(await blob.slice(offset, offset + length).arrayBuffer()); signal.throwIfAborted(); return bytes; } });
+export type PortableArchiveControlV1 = Readonly<{ signal: AbortSignal; progress?: (completed: number, total: number | null) => void }>;
 
-/** 📦️ Stages a portable archive as bounded Blob pages. */
-export async function stagePortableArchiveBlobV1<L extends ContentLink>(archive: Uint8Array, roots: readonly L[], tree: ContentTree<L>, read: ContentRead<L>, control: Control): Promise<Blob> {
-  const source = blobSource(new Blob([archive as BlobPart])), pages = createBlobPageAccumulator();
-  try { await stagePortableArchive(source, roots, tree, read, control.signal, async chunk => pages.write(chunk), progress => control.progress?.(progress.bytes, null)); return pages.finish("application/octet-stream"); }
-  catch (error) { pages.discard(); throw error; }
+/** 📄️ A Blob remains the original paged source throughout the operation. */
+export function portableBlobSourceV1(blob: Blob): PagedBlobSource {
+  const size = blob.size;
+  return { size, current: () => blob.size === size, async read(offset, length, signal) {
+    signal.throwIfAborted();
+    if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0 || offset > size || length > size - offset) throw new Error("Invalid portable archive read");
+    const bytes = new Uint8Array(await blob.slice(offset, offset + length).arrayBuffer());
+    signal.throwIfAborted();
+    if (blob.size !== size || bytes.length !== length) throw new Error("Portable archive source changed");
+    return bytes;
+  } };
 }
 
-/** 📂️ Reads the bounded canonical archive and retains the original Blob for authorized content restore. */
-export async function openPortableArchiveBlobV1(blob: Blob, control: Control) {
-  const opened = await openPortableArchive(blobSource(blob), control.signal), source = opened.canonical, archive = new Uint8Array(source.size);
-  for (let offset = 0; offset < archive.length; offset += PAGED_BLOB_BYTES) { const bytes = await source.read(offset, Math.min(PAGED_BLOB_BYTES, archive.length - offset), control.signal); archive.set(bytes, offset); control.progress?.(offset + bytes.length, archive.length); }
-  return { archive, restore: <L extends ContentLink>(roots: readonly L[], tree: ContentTree<L>, store: PortableContentStore, signal: AbortSignal, progress?: (value: ContentProgress) => void) => opened.restoreAuthorizedContent(roots, tree, store, signal, progress) };
+/** 📥️ Opens AP1, reads only the bounded canonical archive, and retains the paged closure for authorization. */
+export async function openPortableArchiveBlobV1(blob: Blob, control: PortableArchiveControlV1) {
+  control.signal.throwIfAborted();
+  const opened = await openPortableArchive(portableBlobSourceV1(blob), control.signal);
+  const archive = new Uint8Array(opened.canonical.size);
+  control.progress?.(0, archive.length);
+  for (let offset = 0; offset < archive.length; offset += PAGED_BLOB_BYTES) {
+    const bytes = await opened.canonical.read(offset, Math.min(PAGED_BLOB_BYTES, archive.length - offset), control.signal);
+    archive.set(bytes, offset);
+    control.progress?.(offset + bytes.length, archive.length);
+  }
+  control.signal.throwIfAborted();
+  return { archive, restore: opened.restoreAuthorizedContent };
+}
+
+/** 📤️ Verifies the authorized closure and assembles the AP1 Blob only after every chunk succeeds. */
+export async function stagePortableArchiveBlobV1<L extends ContentLink>(archive: Uint8Array, roots: readonly L[], tree: ContentTree<L>, read: ContentRead<L>, control: PortableArchiveControlV1, mediaType = "application/vnd.semio.document-archive"): Promise<Blob> {
+  const source: PagedBlobSource = { size: archive.length, current: () => true, read: async (offset, length, signal) => { signal.throwIfAborted(); return archive.subarray(offset, offset + length); } };
+  const pages = createBlobPageAccumulator();
+  try {
+    await stagePortableArchive(source, roots, tree, read, control.signal, async chunk => { pages.write(chunk); }, progress => control.progress?.(progress.bytes, null));
+    control.signal.throwIfAborted();
+    return pages.finish(mediaType);
+  } catch (error) {
+    pages.discard();
+    throw error;
+  }
 }

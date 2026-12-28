@@ -6,6 +6,7 @@ members = [
     "🎮️commands/📤️jobs/📦️packages/🦀️rust",
     "🎮️commands/🧵️retained/📦️packages/🦀️rust",
     "🔨️modules/🎲️board/🎬️scene/📦️packages/🦀️rust",
+    "🔨️modules/🔀️hub-conversions/📦️packages/🦀️rust",
     "🔨️modules/🧩️assembly/📦️packages/🦀️rust",
 ]
 exclude = [

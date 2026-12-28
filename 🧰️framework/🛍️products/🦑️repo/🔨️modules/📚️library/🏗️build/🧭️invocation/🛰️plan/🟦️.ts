@@ -1,4 +1,7 @@
 import {createHash} from "node:crypto";
+import {pinScopeV1} from "../../🏛️sealed/🪪️pin-scope/🟦️.ts";
+import {partitionGroupDigestV1,partitionRootOfV1,readPartitionPinV1,type PartitionGroupV1} from "../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
+import {repositoryCommandKernelKeyV1} from "../../⌨️command/🧭️selection/🔑️key/🟦️.ts";
 import {readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname,join,relative,resolve,sep} from "node:path";
@@ -79,16 +82,33 @@ export function hostServiceRevisionV1(library:string=revisionLibraryV1):string{
  return hash.digest("hex");
 }
 
-/** 🏷️ The identity of the implementation the host service must run: the sealed door digest, else this root with its seal and the revision of the service code (`hostServiceRevisionV1`), so a promoted or edited implementation starts its own service and the old one retires. */
+/** 🔐️ Verifies the pinned partition, its door and required utility before naming the host. */
+export function pinnedHostIdentityV1(group:PartitionGroupV1,door:string|undefined,digest:string|undefined,utility:string):string{
+ const actual=partitionGroupDigestV1(group);
+ if(!digest||actual!==digest)throw Error("The sealed host partition digest disagrees");
+ if(!door||group.door.digest!==door)throw Error("The sealed host door digest disagrees");
+ if(!group.kernels.some(row=>row.entry===utility))throw Error("The sealed host utility is unavailable");
+ return actual;
+}
+
+/** 🏷️ The identity of the implementation the host service must run: the verified pinned partition digest, else the sealed door or this root with its seal and the revision of the service code (`hostServiceRevisionV1`), so a promoted or edited implementation starts its own service and the old one retires. */
 export function hostImplementationV1(root:string,environment:NodeJS.ProcessEnv,revision:()=>string=hostServiceRevisionV1):string{
+ const token=environment.SEMIO_SEALED_PARTITION_PIN;
+ if(token){
+  if(pinScopeV1(environment)!=="inherit")throw Error("An owned sealed host partition is required");
+  const group=readPartitionPinV1(partitionRootOfV1(root,environment),token);
+  if(!group)throw Error("The sealed host partition pin is unavailable");
+  const utility=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../⌨️command/🧰️utility/🟦️.ts",import.meta.url)));
+  return pinnedHostIdentityV1(group,environment.SEMIO_SEALED_DOOR_DIGEST,environment.SEMIO_SEALED_PARTITION_DIGEST,utility);
+ }
  const sealed=environment.SEMIO_SEALED_DOOR_DIGEST;
  return sealed&&/^[0-9a-f]{64}$/u.test(sealed)?sealed:createHash("sha256").update("live\0"+root+"\0"+(environment.SEMIO_REPO_SEAL??"")+"\0"+revision()).digest("hex");
 }
 
-/** 🗓️ The implementation a live client asks for: the one a service of this checkout already runs while the service files are still being edited (see `settleHostImplementationV1`), else `wanted`; the record lives next to the descriptors of the service in the runtime directory and is best effort (any failure asks for `wanted`). A sealed door digest is a promoted implementation and is never deferred.
+/** 🗓️ The implementation a live client asks for: the one a service of this checkout already runs while the service files are still being edited (see `settleHostImplementationV1`), else `wanted`; the record lives next to the descriptors of the service in the runtime directory and is best effort (any failure asks for `wanted`). A pinned partition or sealed door is never deferred.
  * @see ../🕰️settled/🧪️tests/🟦️.ts */
 export async function settledHostImplementationV1(root:string,environment:NodeJS.ProcessEnv,wanted:string,now:number=Date.now()):Promise<string>{
- if(wanted===environment.SEMIO_SEALED_DOOR_DIGEST)return wanted;
+ if(wanted===environment.SEMIO_SEALED_PARTITION_DIGEST||wanted===environment.SEMIO_SEALED_DOOR_DIGEST)return wanted;
  try{
   const resident=await import("../../🏡️resident/🟨️.mjs"),file=join(resident.hostEndpointsV1(wanted,environment).directory,"settled-"+createHash("sha256").update(root).digest("hex").slice(0,12)+".json");
   let record:SettledRecordV1|undefined;try{record=JSON.parse(readFileSync(file,"utf8"));}catch{}
@@ -144,8 +164,9 @@ export function successorSpawnV1({original,sealed,spawn,starting,graceMillisecon
 export const planPriorityV1=(environment:NodeJS.ProcessEnv):number=>environment.SEMIO_GRAPH_BACKGROUND==="1"?8:1;
 
 /** 🛰️ Asks the host service for the plan of one invocation: first probes the checkout (a machine without the macOS file access consent ends here with the typed refusal `consent`, exit status 4, before a service is started or asked), starts the service when none runs (a service that is denied after all is retired and replaced once by a service under the access of the caller, when the caller can read the checkout itself; a second denial is exit status 4 only when the caller cannot read the checkout either, otherwise the failure `graph.service-denied` that carries the place, route, pid and parent of the service), reports its progress and withdraws the request when the signal aborts. */
-async function requestInvocationPlanInnerV1(options:Readonly<{root:string;request:InvocationPlanRequestV1;environment:NodeJS.ProcessEnv;agent:string;signal?:AbortSignal;write:(line:string)=>void}>&{ports?:Readonly<{gateConsentBlockedV1?:(root:string,options:{door:"cli";environment:NodeJS.ProcessEnv})=>Promise<{fault?:unknown}>;requestPlanV1?:(options:any)=>Promise<any>;spawnHostServiceV1?:(options:any)=>any;probeConsentV1?:(root:string)=>Promise<ConsentProbeV1>;retireHostServiceV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;only?:number;signal?:AbortSignal})=>Promise<unknown>;lastAccessDenialV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;since?:number})=>Readonly<{route?:string;place?:string}>|undefined;rememberLaunchdRefusalV1?:(root:string,options:{place:string})=>void;restartOwnerV1?:(options:{implementation:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal},owned:()=>Promise<any>,joined:()=>Promise<any>)=>Promise<any>;writeAccessReceiptV1?:(directory:string,receipt:any)=>void;invalidateLauncherMarkerV1?:(root:string)=>void}>}):Promise<InvocationPlanV1>{
- const{root,request,environment,agent,signal,write}=options,resident=await import("../../🏡️resident/🟨️.mjs"),ask=options.ports?.requestPlanV1??resident.requestPlanV1,spawn=options.ports?.spawnHostServiceV1??resident.spawnHostServiceV1;
+async function requestInvocationPlanInnerV1(options:Readonly<{root:string;request:InvocationPlanRequestV1;environment:NodeJS.ProcessEnv;agent:string;signal?:AbortSignal;write:(line:string)=>void}>&{ports?:Readonly<{gateConsentBlockedV1?:(root:string,options:{door:"cli";environment:NodeJS.ProcessEnv})=>Promise<{fault?:unknown}>;requestPlanV1?:(options:any)=>Promise<any>;spawnHostServiceV1?:(options:any)=>any;probeConsentV1?:(root:string)=>Promise<ConsentProbeV1>;retireHostServiceV1?:(options:{implementation:string;root?:string;environment:NodeJS.ProcessEnv;only?:number;signal?:AbortSignal})=>Promise<unknown>;lastAccessDenialV1?:(options:{implementation:string;root?:string;environment:NodeJS.ProcessEnv;since?:number})=>Readonly<{route?:string;place?:string}>|undefined;rememberLaunchdRefusalV1?:(root:string,options:{place:string})=>void;restartOwnerV1?:(options:{implementation:string;root?:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal},owned:()=>Promise<any>,joined:()=>Promise<any>)=>Promise<any>;writeAccessReceiptV1?:(directory:string,receipt:any)=>void;invalidateLauncherMarkerV1?:(root:string)=>void}>}):Promise<InvocationPlanV1>{
+ const{root:sourceRoot,request,environment,agent,signal,write}=options,resident=await import("../../🏡️resident/🟨️.mjs"),ask=options.ports?.requestPlanV1??resident.requestPlanV1,spawn=options.ports?.spawnHostServiceV1??resident.spawnHostServiceV1;
+ const snapshotPorts=await import("../../📸️snapshot/📌️read/🟦️.ts"),binding=await snapshotPorts.snapshotPlanRootsV1(environment,sourceRoot),{root}=binding;
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language,implementation=options.ports?.requestPlanV1===undefined?await settledHostImplementationV1(root,environment,hostImplementationV1(root,environment)):hostImplementationV1(root,environment),script=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts");
  const probeOf=options.ports?.probeConsentV1??resident.probeConsentV1,launcherSha=():Record<string,string>=>{const identity=resident.consentIdentityV1(),sha=identity&&resident.launcherDigestV1(identity.path);return sha?{launcherSha256:sha}:{};};
  const retire=options.ports?.retireHostServiceV1??(options.ports?.requestPlanV1===undefined?resident.retireHostServiceV1:async()=>undefined),restart=options.ports?.restartOwnerV1??(options.ports?.requestPlanV1===undefined?resident.withRestartOwnerV1:(_:unknown,owned:()=>Promise<any>)=>owned());
@@ -161,10 +182,11 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
   }
  }
  const followImplementation=async()=>{
+  if(environment.SEMIO_SEALED_PARTITION_PIN)return implementation;
   const {hostReloadIdentityV1}=await import("../🔄️reload/🟦️.ts"),{verifiedHostSuccessorV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
   const identity=resident.hostEndpointsV1(implementation,environment,undefined,undefined,root).identity;
   const checked=hostReloadIdentityV1(root,{...environment,SEMIO_SEALED_DOOR_DIGEST:implementation},implementation);
-  return verifiedHostSuccessorV1({current:implementation,identity,checked,status:(next:string)=>resident.requestHostStatusV1({implementation:next,environment})});
+  return verifiedHostSuccessorV1({current:implementation,identity,checked,status:(next:string)=>resident.requestHostStatusV1({implementation:next,root,environment})});
  };
  const identifyImplementation=async()=>{
   const {startupHostImplementationV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
@@ -172,9 +194,10 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  };
  const progressOutput=progressOutputV1(write);
  const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
-  const originalSpawn=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
+  const serviceEnvironment=binding.snapshot===undefined?starting:{...snapshotPorts.snapshotWorkerV1(binding,starting).environment,SEMIO_WORKSPACE_ROOT:root,REPO_ROOT:root};
+  const originalSpawn=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:serviceEnvironment,cwd:root});
   const spawnService=successorSpawnV1({original:implementation,sealed:SEALED_DIGEST_V1.test(environment.SEMIO_SEALED_DOOR_DIGEST??""),spawn:originalSpawn,starting:resident.startingServiceV1,graceMilliseconds:resident.HOST_POLICY_V1.startTimeoutMilliseconds});
-  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)progressOutput(frame.phase,text,frame.observed);},ask:own=>ask({root,implementation,identify:identifyImplementation,equivalent:(running:string)=>import("../🔄️reload/🔖️equivalent/🟦️.ts").then(module=>module.sealedServicesEquivalentV1(root,undefined,implementation,running)),settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
+  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)progressOutput(frame.phase,text,frame.observed);},ask:own=>ask({root:sourceRoot,implementation,identify:identifyImplementation,equivalent:(running:string)=>environment.SEMIO_SEALED_PARTITION_PIN?Promise.resolve(running===implementation):import("../🔄️reload/🔖️equivalent/🟦️.ts").then(module=>module.sealedServicesEquivalentV1(root,undefined,implementation,running)),settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
  };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;
  const askHanded=async(stalled:number):Promise<any>=>{
@@ -199,10 +222,10 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
     throw refuseBuildV1("failed","graph.service-denied",{text:refusal.message_[language]??refusal.message},{cause:second});
    });
   };
-  return restart({implementation,environment,...signal?{signal}:{}},async()=>{
+  return restart({implementation,root,environment,...signal?{signal}:{}},async()=>{
    write("The graph service under the launcher was denied access; it is started again under the access of the calling app / Der Graphdienst unter dem Launcher wurde abgewiesen; er wird erneut mit dem Zugriff der aufrufenden App gestartet");
-   const retired=await retire({implementation,environment,...denied!==undefined?{only:denied}:{},...signal?{signal}:{}}).catch(error=>{throw refusalOfPlanV1(error,language,resident);}) as{pid?:number}|undefined;
-   const readDenial=()=>(options.ports?.lastAccessDenialV1??resident.lastAccessDenialV1)({implementation,environment,since:began}) as{route?:string;place?:string;pid?:number}|undefined;
+   const retired=await retire({implementation,root,environment,...denied!==undefined?{only:denied}:{},...signal?{signal}:{}}).catch(error=>{throw refusalOfPlanV1(error,language,resident);}) as{pid?:number}|undefined;
+   const readDenial=()=>(options.ports?.lastAccessDenialV1??resident.lastAccessDenialV1)({implementation,root,environment,since:began}) as{route?:string;place?:string;pid?:number}|undefined;
    let denial=readDenial();
    for(let waited=0;options.ports?.lastAccessDenialV1===undefined&&denied!==undefined&&denial?.pid!==denied&&waited<2000;waited+=50){await new Promise(done=>setTimeout(done,50));denial=readDenial();}
    if(denial?.route===undefined||denial.route==="launchd"){

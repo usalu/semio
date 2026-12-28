@@ -27,6 +27,16 @@ pub mod shared_reference;
 pub mod shared_preview;
 #[path = "formula-observation.rs"]
 pub mod formula_observation;
+#[path = "cache-fragments.rs"]
+pub mod cache_fragments;
+#[path = "cache-invalidation.rs"]
+pub mod cache_invalidation;
+#[path = "cache-inverse-alignment.rs"]
+pub mod cache_inverse_alignment;
+#[path = "sheet-inert-gate.rs"]
+pub mod sheet_inert_gate;
+#[path = "workbook-inert-gate.rs"]
+pub mod workbook_inert_gate;
 #[path = "owned-workbook.rs"]
 pub mod owned_workbook;
 #[path = "owned-worksheet.rs"]

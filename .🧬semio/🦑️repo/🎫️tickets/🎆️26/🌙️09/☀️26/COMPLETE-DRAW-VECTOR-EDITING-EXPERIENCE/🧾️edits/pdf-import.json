@@ -1,0 +1,31 @@
+{
+ "plan": "📥️pdf-import.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-route"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs",
+   "find": "decode_pdf(bytes).map_err(|error| format!(\"{error:?}\"))?;",
+   "replace": "decode_pdf(bytes).map_err(|error| { let reason = error.to_string(); if reason.contains(\"encrypted document\") { \"drawing.import.encrypted\".to_string() } else { reason } })?;",
+   "note": "a protected file says so instead of 'unreadable'"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.dxf-binary\", ",
+   "replace": "            (\"drawing.import.encrypted\", LocalizedLabel::native(\"This file is protected. Save an unprotected copy and import that.\", \"Diese Datei ist geschützt. Speichere eine ungeschützte Kopie und importiere diese.\")),\n            (\"drawing.import.dxf-binary\", "
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "\"importDocument\"|\"importPdf\"=>",
+   "replace": "\"importDocument\"=>",
+   "note": "there is no importPdf command"
+  }
+ ],
+ "open": []
+}

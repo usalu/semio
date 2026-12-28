@@ -91,7 +91,7 @@ export const CanvasTextEditV1Field = memo(function CanvasTextEditV1Field({ edit,
       data-text-edit=""
       aria-label={edit.name}
       aria-multiline={edit.multiline}
-      className="absolute left-0 top-0 z-40 resize-none overflow-hidden rounded-sm border bg-background px-2 py-1 text-center text-sm text-foreground"
+      className="absolute left-0 top-0 z-40 resize-none overflow-hidden border bg-background px-2 py-1 text-center text-sm text-foreground"
       rows={lines.length}
       cols={Math.max(8, ...lines.map((line) => line.length + 1))}
       wrap="off"

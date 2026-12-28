@@ -112,14 +112,28 @@ for(const row of manifestAdmission)test(`manifest admission: ${row.name}`,async(
   return item;
  });
  for(const item of attestations)await writeAttestationV1(store,item);
+ const retired="retired" in row&&row.retired===true;
+ if(retired)await writeAuditedRetirementV1(store,{version:1,originId:peer,by:peer,hlc:`${now}-000000-${peer}`,wallMs:now,reason:"fixture",retired:true},async()=>"a".repeat(64));
  const database=new Database(":memory:");
  try{
-  const expected=database.query<{origin:string},[string,number,number,number,number,number]>("SELECT ? AS origin WHERE ? AND ? AND (? > 0 OR (? AND ?))").all(peer,Number(row.sync),Number(row.fresh),row.holding,Number(row.headDiffers),Number(row.sameCursors)).map(item=>item.origin);
+  const expected=database.query<{origin:string},[string,number,number,number,number,number,number]>("SELECT ? AS origin WHERE ? AND ? AND NOT ? AND (? > 0 OR (? AND ?))").all(peer,Number(row.sync),Number(row.fresh),Number(retired),row.holding,Number(row.headDiffers),Number(row.sameCursors)).map(item=>item.origin);
   expect(row.expected).toEqual(expected);
  }finally{database.close();}
  const report=await fleetReportV1(store,now);
  expect(report.rows.filter(item=>item.verdict==="diverged"&&item.differs.includes("manifestHeads")).map(item=>item.originId)).toEqual(row.expected);
  expect([...await fleetManifestDivergedOriginsV1(store,now)]).toEqual(row.expected);
+});
+
+test("manifest admission refuses cancelled and unreadable evidence",async()=>{
+ const store=temp("manifest-refusal"),controller=new AbortController();
+ controller.abort();
+ await expect(fleetManifestDivergedOriginsV1(store,Date.now(),controller.signal)).rejects.toThrow();
+ const pending=new AbortController(),operation=fleetManifestDivergedOriginsV1(store,Date.now(),pending.signal);
+ pending.abort();
+ await expect(operation).rejects.toThrow();
+ const broken=temp("manifest-unreadable"),file=join(broken,"v1");
+ writeFileSync(file,"not a directory");
+ await expect(fleetManifestDivergedOriginsV1(broken)).rejects.toThrow();
 });
 
 for(const row of fixture.digests)test(`manifest digest vector: ${row.name}`,()=>{

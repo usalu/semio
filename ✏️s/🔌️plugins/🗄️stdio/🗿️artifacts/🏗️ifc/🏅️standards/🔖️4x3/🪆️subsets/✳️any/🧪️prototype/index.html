@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="mul">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IFC</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #101923;
+        --panel: #172431;
+        --surface: #223342;
+        --edge: #536a7d;
+        --text: #f0f5f8;
+        --secondary: #b7c8d6;
+        --accent: #9ce0d4;
+        --focus: #ffda92;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--background); color: var(--text); }
+      header, main { max-width: 1540px; margin-inline: auto; padding: 1rem clamp(.75rem, 2.5vw, 2rem); }
+      header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-block-end: 1px solid var(--edge); }
+      h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; letter-spacing: -.025em; }
+      h2 { margin: .4rem 0; font-size: 1.05rem; }
+      button, input, select, textarea { font: inherit; max-width: 100%; }
+      button, select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
+        min-height: 2.35rem; padding: .38rem .63rem; border: 1px solid var(--edge); border-radius: .35rem; color: var(--text); background: var(--background);
+      }
+      textarea { vertical-align: middle; resize: vertical; }
+      button { background: var(--surface); cursor: pointer; }
+      button:enabled:hover, summary:hover { background: #2b4353; }
+      button:disabled { color: #a4b0ba; cursor: default; }
+      :is(button, input, select, textarea, summary, canvas):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+      button[aria-pressed="true"], #spatial-rows button[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+      label { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; min-width: 0; }
+      fieldset { margin: 0; min-width: 0; padding: .65rem; border: 1px solid var(--edge); border-radius: .55rem; }
+      legend { padding-inline: .35rem; font-weight: 650; }
+      details > summary { cursor: pointer; padding: .38rem; border-radius: .3rem; overflow-wrap: anywhere; }
+      .language-control, .document-actions, .file-actions, .camera-tools, .camera-movement, .inspector-actions {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem; min-width: 0;
+      }
+      .language-control, #status, #note, #search-result { color: var(--secondary); }
+      .document-toolbar { display: grid; gap: .55rem; padding: .7rem; border: 1px solid var(--edge); border-radius: .6rem; background: var(--panel); }
+      .file-actions { padding-block-start: .55rem; border-block-start: 1px solid var(--edge); }
+      .file-input { flex-wrap: wrap; }
+      #file { width: 7.3rem; font-size: 0; }
+      #file::file-selector-button { font: 15px/1.45 system-ui, sans-serif; color: #102623; background: var(--accent); border: 0; border-radius: .3rem; padding: .42rem .65rem; cursor: pointer; }
+      #cancel:disabled { display: none; }
+      .document-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: .55rem 0 .7rem; }
+      #document-filename { color: var(--accent); font-weight: 650; overflow-wrap: anywhere; max-width: 100%; }
+      #status { margin: 0; min-height: 1.45em; overflow-wrap: anywhere; }
+      .workspace { display: grid; gap: .8rem; align-items: start; }
+      .viewport-column, .inspector { min-width: 0; display: grid; gap: .65rem; }
+      .viewport { position: relative; }
+      canvas { display: block; width: 100%; height: clamp(16rem, 49vh, 35rem); background: #203044; touch-action: none; border: 1px solid var(--edge); border-radius: .6rem; }
+      canvas[data-measure="true"] { cursor: crosshair; }
+      canvas[data-pan="true"] { cursor: grab; }
+      canvas[data-pan="true"]:active { cursor: grabbing; }
+      #drop-overlay:not([hidden]) { display: grid; place-items: center; position: absolute; inset: 0; border: 2px dashed var(--focus); border-radius: .6rem; background: #182b3fe8; pointer-events: none; }
+      #diagnostic-rows { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
+      #note { margin: 0; font-size: .88rem; }
+      .camera-tools > label, #measure-controls { margin-inline-end: .15rem; }
+      .camera-movement button { min-width: 2.25rem; }
+      #section-controls label { margin: .2rem .4rem .2rem 0; }
+      .inspector > :is(fieldset, div, details) { background: var(--panel); }
+      .inspector > :is(div, details) { padding: .55rem .65rem; border: 1px solid var(--edge); border-radius: .55rem; }
+      .inspector form, #entity-inspector { display: grid; gap: .45rem; }
+      .inspector form { margin-block-start: .5rem; }
+      .inspector form fieldset { display: grid; gap: .45rem; }
+      .inspector label { flex-direction: column; align-items: stretch; font-size: .9rem; }
+      .inspector label :is(input, select, textarea) { width: 100%; min-width: 0; }
+      .inspector form button { justify-self: start; }
+      #search-result { font-size: .85rem; }
+      #material-rows, #spatial-rows { padding-inline-start: 1.5rem; }
+      #material-rows li { margin-block: .25rem; overflow-wrap: anywhere; }
+      #material-attributes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .3rem .6rem; }
+      #material-attributes dd { margin: 0; overflow-wrap: anywhere; }
+      #material-title, #material-description, #material-status { overflow-wrap: anywhere; }
+      #spatial-rows li { margin-block: .25rem; overflow-wrap: anywhere; }
+      #inspect-geometry, #inspect-properties { margin-inline-end: .4rem; }
+      #delete-occurrence-apply { border-color: #b16a70; background: #502930; }
+      @media (min-width: 1000px) {
+        .workspace { grid-template-columns: minmax(0, 1fr) minmax(17rem, 28%); gap: 1rem; }
+        .inspector { max-block-size: max(26rem, calc(100dvh - 16rem)); overflow: auto; padding: 3px; margin: -3px; }
+        canvas { height: clamp(25rem, 60vh, 50rem); }
+      }
+      @media (max-width: 600px) {
+        header, main { padding-block: .65rem; }
+        .document-toolbar { padding: .5rem; }
+        .language-control { font-size: .85rem; }
+        .document-actions, .file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: .35rem; }
+        .document-actions :is(.file-input, #sample), .file-actions :is(#draft-status, #cancel) { grid-column: 1 / -1; }
+        .document-actions :is(.file-input, #sample), .file-actions #cancel { justify-self: start; }
+        .document-actions select { width: 100%; }
+        .document-toolbar button { min-width: 0; overflow-wrap: anywhere; }
+        #draft-status:empty { display: none; }
+        .file-input { flex-wrap: nowrap; }
+        .language-control label, #new-edition-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .camera-tools, .camera-movement { gap: .35rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="edition-title">IFC</h1>
+      <div class="language-control">
+        <label for="language"><span lang="en">Language</span> / <span lang="de">Sprache</span></label>
+        <select id="language">
+          <option value="" selected disabled>Choose / Wählen</option>
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+        </select>
+        <span id="loader-status" role="status"></span>
+        <button id="loader-retry" type="button" hidden></button>
+      </div>
+    </header>
+    <main>
+      <div id="editor" hidden>
+        <div class="document-toolbar">
+          <div class="document-actions">
+            <label class="file-input"><span id="filelabel"></span> <input id="file" type="file" accept=".ifc,.ifczip,.zip,application/x-ifc,application/x-step,application/zip"></label>
+            <button id="sample"></button>
+            <label><span id="new-edition-label"></span> <select id="new-edition">
+              <option id="new-edition-choice" value="" selected disabled></option>
+              <option value="IFC4X3_ADD2">IFC 4.3</option>
+              <option value="IFC4">IFC4</option>
+              <option value="IFC2X3">IFC2X3</option>
+            </select></label>
+            <button id="new-document" disabled></button>
+          </div>
+          <div class="file-actions">
+            <button id="export" disabled></button>
+            <button id="export-zip" disabled></button>
+            <button id="cancel" disabled></button>
+            <button id="draft-save" disabled></button>
+            <button id="draft-resume" disabled></button>
+            <span id="draft-status" role="status"></span>
+          </div>
+        </div>
+        <div class="document-status">
+          <bdi id="document-filename" hidden></bdi>
+          <p id="status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="workspace">
+          <div class="viewport-column">
+            <div class="viewport">
+              <canvas id="view" role="img" tabindex="0" aria-describedby="note measure-status"></canvas>
+              <div id="drop-overlay" aria-hidden="true" hidden></div>
+            </div>
+            <details id="diagnostics" hidden>
+              <summary id="diagnostic-title"></summary>
+              <ol id="diagnostic-rows"></ol>
+              <span id="diagnostic-pages" hidden><button type="button" id="diagnostic-previous"></button> <button type="button" id="diagnostic-next"></button></span>
+            </details>
+            <button type="button" id="refine-openings" hidden></button>
+            <div id="frame-controls" hidden>
+              <label for="frame-progress" id="frame-label"></label>
+              <progress id="frame-progress" max="1" value="0"></progress>
+              <button id="frame-stop"></button>
+            </div>
+            <div class="camera-tools">
+              <div class="camera-movement">
+                <button id="left">←</button>
+                <button id="right">→</button>
+                <button id="up">↑</button>
+                <button id="down">↓</button>
+                <button id="plus">+</button>
+                <button id="minus">−</button>
+                <button type="button" id="pan" aria-pressed="false"></button>
+                <button type="button" id="fit"></button>
+              </div>
+              <label><span id="direction-label"></span> <select id="view-direction" disabled>
+                <option id="direction-orbit" value="orbit" selected></option>
+                <option id="direction-top" value="top"></option>
+                <option id="direction-front" value="front"></option>
+                <option id="direction-side" value="side"></option>
+              </select></label>
+              <button type="button" id="focus-selection" disabled></button>
+              <button type="button" id="wireframe" aria-pressed="false" disabled></button>
+              <button type="button" id="isolate" aria-pressed="false" disabled></button>
+              <button type="button" id="hide-selection" aria-pressed="false" disabled></button>
+              <button type="button" id="show-hidden" hidden></button>
+              <button type="button" id="measure" aria-pressed="false" disabled></button>
+              <span id="measure-controls" hidden>
+                <button type="button" id="measure-center"></button>
+                <button type="button" id="measure-clear"></button>
+                <output id="measure-status" role="status"></output>
+              </span>
+            </div>
+            <fieldset id="section-controls" hidden>
+              <legend id="section-title"></legend>
+              <label><input id="section-enabled" type="checkbox"> <span id="section-label"></span></label>
+              <label><span id="section-axis-label"></span> <select id="section-axis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+              <label><span id="section-side-label"></span> <select id="section-side"><option id="section-positive" value="positive"></option><option id="section-negative" value="negative"></option></select></label>
+              <label><span id="section-offset-label"></span> <input id="section-offset" type="range" step="any" aria-describedby="section-status"></label>
+              <output id="section-status" role="status" aria-live="polite"></output>
+            </fieldset>
+            <p id="note"></p>
+          </div>
+          <div class="inspector">
+            <fieldset id="entity-inspector">
+              <legend id="editlabel"></legend>
+              <label><span id="search-label"></span> <input id="entity-search" type="search" maxlength="256"></label>
+              <span id="search-result" role="status"></span>
+              <span id="search-pages" hidden><button id="search-previous" type="button"></button> <button id="search-next" type="button"></button></span>
+              <label><span id="entitylabel"></span> <select id="entity"></select></label>
+              <label><span id="fieldlabel"></span> <select id="field"></select></label>
+              <label><span id="namelabel"></span> <textarea id="name" rows="1"></textarea></label>
+              <div class="inspector-actions">
+                <button id="apply" disabled></button>
+                <button id="unset" disabled></button>
+                <button id="undo" aria-keyshortcuts="Control+Z Meta+Z" disabled></button>
+                <button id="redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled></button>
+                <button id="type-preview" hidden disabled></button>
+              </div>
+            </fieldset>
+            <div id="spatial-browser" hidden>
+              <button type="button" id="spatial-open" aria-controls="spatial-navigation" aria-expanded="false"></button>
+              <nav id="spatial-navigation" aria-labelledby="spatial-title" hidden>
+                <h2 id="spatial-title" tabindex="-1"></h2>
+                <button type="button" id="spatial-up"></button>
+                <ol id="spatial-rows"></ol>
+                <p id="spatial-page" role="status"></p>
+                <div id="spatial-pages" hidden>
+                  <button type="button" id="spatial-previous"></button>
+                  <button type="button" id="spatial-next"></button>
+                </div>
+              </nav>
+            </div>
+            <div id="geometry-edit" hidden>
+              <button type="button" id="inspect-geometry"></button>
+              <span id="geometry-result" role="status"></span>
+              <form id="extrusion-form" hidden>
+                <label><span id="extrusion-label"></span> <input id="extrusion-depth" type="number" step="any"></label>
+                <button type="submit" id="extrusion-apply"></button>
+              </form>
+              <span id="placement-result" role="status" hidden></span>
+              <form id="placement-form" hidden>
+                <fieldset>
+                  <legend id="placement-label"></legend>
+                  <label>X <input id="placement-x" type="number" step="any" required></label>
+                  <label>Y <input id="placement-y" type="number" step="any" required></label>
+                  <label>Z <input id="placement-z" type="number" step="any" required></label>
+                  <button type="submit" id="placement-apply"></button>
+                </fieldset>
+              </form>
+              <form id="rotation-form" hidden>
+                <label><span id="rotation-label"></span> <input id="rotation-degrees" type="number" step="any" min="-360" max="360" required></label>
+                <button type="submit" id="rotation-apply"></button>
+              </form>
+              <details id="duplicate-wall" hidden>
+                <summary id="duplicate-wall-title"></summary>
+                <form id="duplicate-wall-form">
+                  <label><span id="duplicate-wall-x-label"></span> <input id="duplicate-wall-x" type="number" step="any" required></label>
+                  <label><span id="duplicate-wall-y-label"></span> <input id="duplicate-wall-y" type="number" step="any" required></label>
+                  <button type="submit" id="duplicate-wall-apply"></button>
+                </form>
+              </details>
+            </div>
+            <details id="delete-occurrence" hidden>
+              <summary id="delete-occurrence-title"></summary>
+              <p id="delete-occurrence-description"></p>
+              <button type="button" id="delete-occurrence-apply" aria-describedby="delete-occurrence-description"></button>
+            </details>
+            <div id="material-browser" hidden>
+              <button type="button" id="inspect-materials" aria-controls="material-view" aria-expanded="false"></button>
+              <nav id="material-view" aria-labelledby="material-title" hidden>
+                <h2 id="material-title" tabindex="-1"></h2>
+                <p id="material-description" hidden></p>
+                <p id="material-status" role="status"></p>
+                <button type="button" id="material-back" hidden></button>
+                <dl id="material-attributes" hidden></dl>
+                <ol id="material-rows"></ol>
+                <div id="material-pages" hidden>
+                  <button type="button" id="material-previous"></button>
+                  <button type="button" id="material-next"></button>
+                </div>
+                <details id="create-material-assignment" hidden>
+                  <summary id="material-create-title"></summary>
+                  <form id="material-create-form">
+                    <label><span id="material-source-label"></span> <select id="material-source">
+                      <option id="material-source-new" value="new" selected></option>
+                      <option id="material-source-existing" value="existing"></option>
+                    </select></label>
+                    <label id="material-new-field"><span id="material-name-label"></span> <input id="material-create-name" maxlength="255" pattern=".*\S.*" required></label>
+                    <label id="material-existing-field" hidden><span id="material-existing-label"></span> <select id="material-create-existing" required disabled></select></label>
+                    <div id="material-choice-pages" class="inspector-actions" hidden>
+                      <button type="button" id="material-choice-previous"></button>
+                      <span id="material-choice-status" role="status"></span>
+                      <button type="button" id="material-choice-next"></button>
+                    </div>
+                    <button id="material-create-apply" type="submit"></button>
+                  </form>
+                </details>
+              </nav>
+            </div>
+            <div id="property-edit" hidden>
+              <button type="button" id="inspect-properties"></button>
+              <span id="property-status" role="status"></span>
+              <form id="property-form" hidden>
+                <label><span id="property-label"></span> <select id="property-selector"></select></label>
+                <span id="property-pages" hidden><button type="button" id="property-previous"></button> <button type="button" id="property-next"></button></span>
+                <span id="property-type"></span>
+                <label id="property-text-field" hidden><span id="property-value-label"></span> <textarea id="property-value" rows="2" aria-describedby="property-type"></textarea></label>
+                <label id="property-number-field" hidden><span id="property-number-label"></span> <input id="property-number" inputmode="decimal" maxlength="128" aria-describedby="property-type"></label>
+                <label id="property-boolean-field" hidden><span id="property-boolean-label"></span> <select id="property-boolean" aria-describedby="property-type"><option id="property-true" value="T"></option><option id="property-false" value="F"></option></select></label>
+                <button type="submit" id="property-apply"></button>
+              </form>
+              <details id="create-property" hidden>
+                <summary id="create-property-title"></summary>
+                <form id="create-property-form">
+                  <fieldset id="create-property-fields" aria-labelledby="create-property-title">
+                    <label><span id="create-property-set-label"></span> <input id="create-property-set" maxlength="255" required></label>
+                    <label><span id="create-property-name-label"></span> <input id="create-property-name" maxlength="255" required></label>
+                    <label><span id="create-property-type-label"></span>
+                      <select id="create-property-type" required>
+                        <option id="create-property-type-empty" value="" selected disabled></option>
+                        <option id="create-property-type-text" value="IFCLABEL"></option>
+                        <option id="create-property-type-integer" value="IFCINTEGER"></option>
+                        <option id="create-property-type-real" value="IFCREAL"></option>
+                        <option id="create-property-type-boolean" value="IFCBOOLEAN"></option>
+                      </select>
+                    </label>
+                    <label id="create-property-value-field"><span id="create-property-value-label"></span> <input id="create-property-value" maxlength="255"></label>
+                    <label id="create-property-boolean-field" hidden><span id="create-property-boolean-label"></span>
+                      <select id="create-property-boolean" disabled>
+                        <option id="create-property-boolean-true" value="T"></option>
+                        <option id="create-property-boolean-false" value="F"></option>
+                      </select>
+                    </label>
+                    <button type="submit" id="create-property-apply"></button>
+                  </fieldset>
+                </form>
+              </details>
+            </div>
+            <details id="metadata" hidden>
+              <summary id="metadata-title"></summary>
+              <form id="metadata-form">
+                <label><span id="document-label"></span> <input id="document-name"></label>
+                <button type="submit" id="document-apply" disabled></button>
+              </form>
+            </details>
+            <details id="wall-authoring" hidden>
+              <summary id="wall-title"></summary>
+              <form id="wall-form">
+                <label><span id="prism-kind-label"></span> <select id="prism-kind">
+                  <option value="wall" id="prism-wall" selected></option>
+                  <option value="slab" id="prism-slab"></option>
+                  <option value="column" id="prism-column"></option>
+                </select></label>
+                <label id="prism-storey-field" hidden><span id="prism-storey-label"></span> <select id="prism-storey" aria-labelledby="prism-storey-label" required disabled></select></label>
+                <label><span id="wall-name-label"></span> <input id="wall-name"></label>
+                <label><span id="wall-length-label"></span> <input id="wall-length" type="number" step="any" value="4" required></label>
+                <label><span id="wall-thickness-label"></span> <input id="wall-thickness" type="number" step="any" value="0.2" required></label>
+                <label><span id="wall-height-label"></span> <input id="wall-height" type="number" step="any" value="3" required></label>
+                <label><span id="wall-x-label"></span> <input id="wall-x" type="number" step="any" value="0" required></label>
+                <label><span id="wall-y-label"></span> <input id="wall-y" type="number" step="any" value="0" required></label>
+                <button type="submit" id="wall-create" disabled></button>
+              </form>
+            </details>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./loader.js"></script>
+  </body>
+</html>

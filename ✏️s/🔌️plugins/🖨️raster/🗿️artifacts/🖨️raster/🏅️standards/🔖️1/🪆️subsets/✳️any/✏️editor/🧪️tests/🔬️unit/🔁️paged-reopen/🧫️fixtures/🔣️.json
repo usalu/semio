@@ -1,0 +1,19 @@
+{
+  "images": [
+    { "mebibytes": 1, "width": 512, "height": 512 },
+    { "mebibytes": 5, "width": 1280, "height": 1024 },
+    { "mebibytes": 50, "width": 3200, "height": 4096 }
+  ],
+  "paintedMebibytes": 1,
+  "turnReleaseBytes": 1526592,
+  "imports": [
+    { "width": 160, "height": 160 },
+    { "width": 274, "height": 274 },
+    { "width": 606, "height": 606 },
+    { "width": 2290, "height": 2290 },
+    { "width": 256, "height": 256 },
+    { "width": 512, "height": 512 },
+    { "width": 1000, "height": 1000 },
+    { "width": 3900, "height": 3000 }
+  ]
+}

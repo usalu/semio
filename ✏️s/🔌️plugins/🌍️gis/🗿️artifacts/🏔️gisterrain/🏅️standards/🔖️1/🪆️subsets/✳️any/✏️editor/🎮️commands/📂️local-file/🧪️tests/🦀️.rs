@@ -61,6 +61,6 @@ fn every_dropped_file_goes_to_the_import_command_of_its_format() {
     for file in drop["files"].as_array().expect("files") {
         let port = app.file_drop_port(file["name"].as_str().expect("name"), "");
         assert_eq!(port.as_ref().map(|port| port.action.as_str()), file["command"].as_str(), "{}", file["name"]);
-        assert!(port.is_none_or(|port| port.read_as == "text"));
+        assert!(port.is_none_or(|port| (port.read_as == "text") == (port.action == geojson::FILE_ACTION)));
     }
 }

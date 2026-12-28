@@ -19,7 +19,7 @@ use semio_ui_declaration::IconName;
 use semio_ui_locale::Label;
 use semio_ui_declaration::ui::UiTreeActionPlacement;
 use semio_ui_wgpu_controls::stepper::{push_stepper_chrome, push_stepper_icon};
-use semio_ui_wgpu_paint::{paint_ring_orb, paint_ring_track_segment, RING_TRACK_SEGMENTS, SliderTravelState, TREE_ICON_SIZE, TREE_INDENT_PER_LEVEL, TREE_TOGGLE_WIDTH, chrome_band_rect, color_input_swatch, field_paint_metrics, focus_ring_visible, hover_owner, node_selection_outline, paint_checkbox, paint_loading_border, paint_presence_accent_effect, paint_progress, paint_separator, paint_slider_travel, paint_stack_frame, paint_waiting_border, presence_overlay, section_paint_metrics, select_menu_top_for, select_popup_row_rect};
+use semio_ui_wgpu_paint::{paint_row_thumbnail, paint_ring_orb, paint_ring_track_segment, RING_TRACK_SEGMENTS, SliderTravelState, TREE_ICON_SIZE, TREE_INDENT_PER_LEVEL, TREE_TOGGLE_WIDTH, chrome_band_rect, color_input_swatch, field_paint_metrics, focus_ring_visible, hover_owner, node_selection_outline, paint_checkbox, paint_loading_border, paint_presence_accent_effect, paint_progress, paint_separator, paint_slider_travel, paint_stack_frame, paint_waiting_border, presence_overlay, section_paint_metrics, select_menu_top_for, select_popup_row_rect};
 
 /// 📐️ Every retained chrome metric below is the generated token's px value, never a hand-typed one
 /// — `PANEL_HEADER` is `--size-medium` (`chrome.panelHeaderHeightUiSpacing`, 22.4px, what React's
@@ -404,15 +404,11 @@ pub fn paint_key_value(node: &UiKeyValueNode, bounds: Rect, theme: &Theme, atlas
 pub fn paint_slider(node: &UiSliderNode, bounds: Rect, theme: &Theme, atlas: &mut FontAtlas, draw: &mut DrawList) {
     let unit_label = node.unit_label();
     let unit_width = unit_label.as_ref().map(|label| atlas.measure_text(label, theme.font_size_body).0);
-    let control = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, node.axis_position(node.value), 0.0, 1.0, unit_width, theme.gap_standard, ui_contract::FlowInline::Ltr);
-    let presentation = control.slider;
+    let presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, node.axis_position(node.value), 0.0, 1.0, unit_width, ui_contract::FlowInline::Ltr);
     paint_slider_travel(node, node.value, presentation, theme, SliderTravelState { disabled: node.presence.state == UiState::Disabled, ..SliderTravelState::default() }, draw);
-    let text = node.readout(node.value);
+    let text = unit_label.unwrap_or_else(|| node.readout(node.value));
     let (width, _) = atlas.measure_text(&text, theme.font_size_small);
     draw_text_on(draw, atlas, &text, presentation.value_cell.x + (presentation.value_cell.w - width).max(0.0), presentation.value_cell.y + (presentation.value_cell.h + theme.font_size_small) * 0.5, theme.font_size_small, theme.text_element);
-    if let (Some(label), Some(unit_cell)) = (unit_label, control.unit_cell) {
-        draw_text_on(draw, atlas, &label, unit_cell.x, unit_cell.y + (unit_cell.h + theme.font_size_body) * 0.5, theme.font_size_body, theme.text_muted);
-    }
 }
 
 pub fn paint_number_stepper(node: &UiNumberStepperNode, bounds: Rect, flags: NodeFlags, theme: &Theme, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, draw: &mut DrawList) {
@@ -581,7 +577,10 @@ pub fn paint_tree_item(item: &UiTreeItemNode, x: f32, width: f32, y: f32, depth:
     if let (Some(icons), Some(icon_id)) = (icons, item.icon_id) {
         push_icon(draw, icons, icon_id.as_str(), indent, row.y + (metrics.row_height - TREE_ICON_SIZE) * 0.5, TREE_ICON_SIZE, text_color);
     }
-    let label_x = indent + if item.icon_id.is_some() { TREE_ICON_SIZE + theme.gap_standard } else { 0.0 };
+    if let Some(cells) = item.thumbnail.as_deref().and_then(semio_framework_ui_row_thumbnail::decode) {
+        paint_row_thumbnail(draw, &cells, indent, row.y + (metrics.row_height - TREE_ICON_SIZE) * 0.5);
+    }
+    let label_x = indent + if item.icon_id.is_some() || item.thumbnail.is_some() { TREE_ICON_SIZE + theme.gap_standard } else { 0.0 };
     draw_text_on(draw, atlas, item.label.as_str(), label_x, row.y + (metrics.row_height + theme.font_size_body) * 0.5 - 2.0, theme.font_size_body, text_color);
     if let Some(description) = &item.description {
         let (label_w, _) = atlas.measure_text(item.label.as_str(), theme.font_size_body);

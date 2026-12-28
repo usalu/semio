@@ -18,7 +18,7 @@ use store::os_store::store_schema::ArtifactCommand;
 const WINDOW: &str = "main";
 
 macro_rules! law {
-    ($name:ident, $caller:ident, $body:block) => {
+    ($name:ident, $caller:ident, { $($body:tt)* }) => {
         #[semio_framework_async_macros::async_test]
         async fn $name() {
             TOY_LIVE_LOG.with(|log| log.borrow_mut().clear());
@@ -31,7 +31,7 @@ macro_rules! law {
             let mut observer = |_| true;
             let identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(maximum_identity_bytes, &mut observer).unwrap();
             let mut $caller = ToyFixtureCaller { context: &mut context, policy, identity, receipts: Vec::new() };
-            $body;
+            { $($body)* };
             let fuel = context.fuel_remaining();
             drop(context);
             original_caller.retire(fuel).expect("original live edit caller paid retirement");

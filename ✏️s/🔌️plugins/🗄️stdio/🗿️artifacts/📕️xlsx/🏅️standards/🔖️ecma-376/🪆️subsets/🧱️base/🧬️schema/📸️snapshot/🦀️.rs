@@ -97,12 +97,9 @@ impl semio_s_artifact_stdio_contract::kernel::list_delta::Keyed for XlsxXmlPart 
     fn key(&self) -> String { self.path.clone() }
 }
 
-/// 📄️ Classifies XML-bearing package parts independently from their relationship role.
-pub fn xlsx_part_is_xml(path: &str, content_type: &str) -> bool {
-    let lower_path = path.to_ascii_lowercase();
-    let lower_type = content_type.split(';').next().unwrap_or_default().to_ascii_lowercase();
-    lower_path.ends_with(".xml") || lower_path.ends_with(".vml") || lower_type.ends_with("+xml") || lower_type.ends_with("/xml") || lower_type.contains("vmldrawing")
-}
+#[path = "part-kind.rs"]
+mod part_kind;
+pub use part_kind::xlsx_part_is_xml;
 //#endregion 🔖️XmlParts
 
 //#region 🔖️Snapshot
@@ -154,7 +151,11 @@ impl Default for XlsxSnapshot {
     }
 }
 
-pub use semio_s_artifact_stdio_xlsx_base_workbook_selection::{WorkbookRelationshipCursor, WorksheetPartCursor};
+#[path = "package-part-names.rs"]
+mod package_part_names;
+pub use package_part_names::PackagePartNames;
+
+pub use semio_s_artifact_stdio_xlsx_base_workbook_selection::{append_metadata::{AppendMetadataCursor, AppendMetadataKind, AppendMetadataStep}, override_path::ContentTypeOverrideCursor, WorkbookRelationshipCursor, WorkbookRelationshipOwnerCursor, WorkbookSheetCursor, WorkbookSheetNameCursor, WorkbookSheetNameStep, WorkbookSheetsCursor, WorksheetAttributeCursor, WorksheetPartCursor, WorksheetRelationshipCursor};
 
 impl semio_s_artifact_stdio_xlsx_base_workbook_selection::workbook_source::WorkbookPartStorage for XlsxSnapshot {
     type Part = XlsxXmlPart;
@@ -210,7 +211,7 @@ impl XlsxSnapshot {
             if !valid_path(&part.path) || metadata_path(&part.path) {
                 return Err(XlsxError::Malformed(format!("invalid XML content part path: {}", part.path)));
             }
-            if !xlsx_part_is_xml(&part.path, &part.content_type) {
+            if !xlsx_part_is_xml(&part.content_type) {
                 return Err(XlsxError::Malformed(format!("XML authority carries a non-XML content type: {}", part.path)));
             }
             if !paths.insert(part.path.as_str()) {
@@ -224,7 +225,7 @@ impl XlsxSnapshot {
             if !valid_path(&part.path) || metadata_path(&part.path) {
                 return Err(XlsxError::Malformed(format!("invalid binary content part path: {}", part.path)));
             }
-            if xlsx_part_is_xml(&part.path, &part.content_type) {
+            if xlsx_part_is_xml(&part.content_type) {
                 return Err(XlsxError::Malformed(format!("binary authority carries an XML content part: {}", part.path)));
             }
             if !paths.insert(part.path.as_str()) {

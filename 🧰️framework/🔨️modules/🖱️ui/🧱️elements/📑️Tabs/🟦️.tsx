@@ -8,6 +8,7 @@
 // #region 🔌️Adapters
 import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
 import * as React from "react";
+import { enabledTabs, focusTabByKey } from "./navigation.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { interactiveTabActiveClass, interactiveHoverClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
@@ -151,17 +152,25 @@ function Tabs({ className, value, defaultValue, onValueChange, orientation = "ho
   );
 }
 
-/** 🗂️ Hosts one accessible tablist and initializes its roving focus stop. */
+/** 🗂️ Keeps one keyboard entry point as the available triggers change. */
 function TabsList({ className, ref, children, ...props }: TabsListProps) {
   const context = useTabsContext();
   const level = surfaceLevelAbove(useLevel());
   const localRef = React.useRef<HTMLDivElement | null>(null);
   React.useLayoutEffect(() => {
-    if (context.focusValue !== undefined) return;
-    const first = localRef.current?.querySelector<HTMLButtonElement>('[role="tab"]:not(:disabled)');
-    const firstValue = first?.dataset.tabsValue;
-    if (firstValue !== undefined) context.setFocusValue(firstValue);
-  }, [context]);
+    const list = localRef.current;
+    if (!list) return;
+    const sync = () => {
+      const tabs = enabledTabs(list);
+      if (tabs.some(tab => tab.dataset.tabsValue === context.focusValue)) return;
+      const next = tabs.find(tab => tab.dataset.tabsValue === context.value) ?? tabs[0];
+      if (next?.dataset.tabsValue !== undefined) context.setFocusValue(next.dataset.tabsValue);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(list, { subtree: true, childList: true, attributeFilter: ["disabled"] });
+    return () => observer.disconnect();
+  }, [context, children]);
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       localRef.current = node;
@@ -190,27 +199,6 @@ function TabsList({ className, ref, children, ...props }: TabsListProps) {
       <SurfaceScope level={level} fill="glass">{children}</SurfaceScope>
     </div>
   );
-}
-
-/** ⌨️ Moves focus through the enabled triggers in one tablist. */
-function moveTabFocus(event: React.KeyboardEvent<HTMLButtonElement>, context: TabsContextValue, value: string): void {
-  const horizontalPrevious = context.dir === "rtl" ? "ArrowRight" : "ArrowLeft";
-  const horizontalNext = context.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-  const previousKey = context.orientation === "horizontal" ? horizontalPrevious : "ArrowUp";
-  const nextKey = context.orientation === "horizontal" ? horizontalNext : "ArrowDown";
-  if (![previousKey, nextKey, "Home", "End"].includes(event.key)) return;
-  const list = event.currentTarget.closest('[role="tablist"]');
-  const triggers = Array.from(list?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []);
-  const currentIndex = triggers.findIndex((trigger) => trigger.dataset.tabsValue === value);
-  if (currentIndex < 0 || triggers.length === 0) return;
-  const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? triggers.length - 1 : event.key === previousKey ? (currentIndex - 1 + triggers.length) % triggers.length : (currentIndex + 1) % triggers.length;
-  const next = triggers[nextIndex];
-  const nextValue = next?.dataset.tabsValue;
-  if (!next || nextValue === undefined) return;
-  event.preventDefault();
-  next.focus();
-  context.setFocusValue(nextValue);
-  if (context.activationMode === "automatic") context.activate(nextValue);
 }
 
 /** 🏷️ Renders one accessible tab trigger. */
@@ -260,7 +248,8 @@ function TabsTrigger({ className, value, disabled = false, id, ref, onClick, onF
           context.activate(value);
           return;
         }
-        moveTabFocus(event, context, value);
+        const next = focusTabByKey(event, context.orientation, context.dir)?.dataset.tabsValue;
+        if (next !== undefined && context.activationMode === "automatic") context.activate(next);
       }}
     />
   );

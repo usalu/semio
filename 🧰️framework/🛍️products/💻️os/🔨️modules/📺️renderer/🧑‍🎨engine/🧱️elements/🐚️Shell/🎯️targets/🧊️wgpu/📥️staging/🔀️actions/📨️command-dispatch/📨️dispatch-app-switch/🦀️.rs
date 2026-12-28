@@ -435,11 +435,23 @@ impl<'ctx> ActionsCtx<'ctx> {
             return Ok(false);
         }
         let record: ShellExtensionStoreRecord = serde_json::from_value(answer.get("extension").cloned().ok_or("extension store install missing extension")?).map_err(|error| error.to_string())?;
-        let load = self.plugins.load_extension_record(record).await;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let record = serde_json::from_value(serde_json::to_value(record).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
+            self.begin_native_direct_extension(record).await?;
+            return Ok(true);
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.plugins.verify_browser_extension_record(&record).await?;
+        #[cfg(target_arch = "wasm32")]
+        let load = self.plugins.load_extension_record(record, self.prefs.active_terminology(), self.prefs.active_locale()).await;
+        #[cfg(target_arch = "wasm32")]
+        {
         self.as_session().sync_dock_tabs();
         self.as_window_actions().push_contributions().await?;
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
         load.map(|_| true)
+        }
     }
 
     pub fn set_extension_enabled<'a>(&'a mut self, extension_id: &'a str, enabled: bool) -> ShellTurn<'a, Result<bool, String>> {
@@ -447,10 +459,18 @@ impl<'ctx> ActionsCtx<'ctx> {
         shell_turn(async move {
             let Some(index) = self.plugins.extensions.iter().position(|entry| entry.record.extension_id == extension_id) else { return Ok(false) };
             let program = self.plugins.extensions[index].program.clone();
+            #[cfg(not(target_arch = "wasm32"))]
+            if program.is_some() {
+                let expected = self.plugins.extensions[index].native_registration.as_ref().ok_or("native extension registration missing")?;
+                let registration = semio_renderer_wgpu_program_bridge::set_native_extension_program_enabled(extension_id, expected, enabled)?;
+                self.plugins.extensions[index].native_registration = Some(registration);
+            }
             self.plugins.extensions[index].enabled = enabled;
+            #[cfg(target_arch = "wasm32")]
             semio_renderer_wgpu_program_bridge::set_extension_program_enabled(extension_id, enabled);
             if enabled {
-                semio_ui_retained_tree::reconcile::register_extension_host(extension_id, &self.plugins.extensions[index].record.label, |_| Vec::new());
+                let label = self.plugins.extensions[index].record.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale());
+                semio_ui_retained_tree::reconcile::register_extension_host(extension_id, label, |_| Vec::new());
             } else {
                 semio_ui_retained_tree::reconcile::retire_extension_host(extension_id);
             }
@@ -471,38 +491,43 @@ impl<'ctx> ActionsCtx<'ctx> {
     pub async fn uninstall_extension(&mut self, extension_id: &str) -> Result<bool, String> {
         let Some(index) = self.plugins.extensions.iter().position(|entry| entry.record.extension_id == extension_id) else { return Ok(false) };
         let record = self.plugins.extensions[index].record.clone();
-        self.plugins.plugins.retain(|entry| entry.plugin_id != extension_id);
-        semio_ui_retained_tree::reconcile::retire_extension_host(extension_id);
-        semio_renderer_wgpu_program_bridge::unregister_extension_program(extension_id);
-        self.as_window_actions().push_contributions().await?;
-        self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
-        #[cfg(target_arch = "wasm32")]
-        let retired = semio_renderer_wgpu_program_bridge::retire_js_extension(extension_id).await;
-        #[cfg(not(target_arch = "wasm32"))]
-        let retired: Result<(), String> = {
-            semio_renderer_wgpu_program_bridge::retire_native_extension(extension_id);
-            Ok(())
-        };
-        if let Err(error) = retired {
-            let recovery = self.plugins.load_extension_record(record.clone()).await;
-            self.as_window_actions().push_contributions().await?;
-            self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
-            if let Err(recovery) = recovery {
-                return Err(format!("{error}; recovery failed: {recovery}"));
+        let was_running = self.plugins.extensions[index].program.is_some();
+        if was_running {
+            #[cfg(target_arch = "wasm32")]
+            semio_renderer_wgpu_program_bridge::retire_js_extension(extension_id).await?;
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let registration = self.plugins.extensions[index].native_registration.as_ref().ok_or("native extension registration missing")?;
+                semio_renderer_wgpu_program_bridge::retire_native_extension_registration(extension_id, registration)?;
+                self.plugins.extensions[index].native_registration = None;
             }
-            return Err(error);
+            self.plugins.plugins.retain(|entry| entry.plugin_id != extension_id);
+            self.plugins.extensions[index].program = None;
+            self.plugins.extensions[index].load_status = semio_renderer_wgpu_shell_plugins::ShellExtensionLoadStatus::Available;
+            semio_ui_retained_tree::reconcile::retire_extension_host(extension_id);
         }
-        if let Err(error) = self.plugins.extension_store(serde_json::json!({ "op": "extension-store-uninstall", "extensionId": extension_id })).await {
-            let recovery = self.plugins.load_extension_record(record).await;
-            self.as_window_actions().push_contributions().await?;
-            self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
-            if let Err(recovery) = recovery {
-                return Err(format!("{error}; recovery failed: {recovery}"));
+        let removed = self.plugins.extension_store(serde_json::json!({ "op": "extension-store-uninstall", "extensionId": extension_id })).await.and_then(|answer| {
+            (answer.get("extensionId").and_then(serde_json::Value::as_str) == Some(extension_id)).then_some(()).ok_or_else(|| format!("extension store did not confirm removal of {extension_id}"))
+        });
+        if let Err(error) = removed {
+            if was_running {
+                let recovery = async {
+                    #[cfg(target_arch = "wasm32")]
+                    self.plugins.verify_browser_extension_record(&record).await?;
+                    self.plugins.load_extension_record(record, self.prefs.active_terminology(), self.prefs.active_locale()).await
+                }.await;
+                self.as_session().sync_dock_tabs();
+                self.as_window_actions().push_contributions().await?;
+                self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
+                if let Err(recovery) = recovery {
+                    return Err(format!("{error}; recovery failed: {recovery}"));
+                }
             }
             return Err(error);
         }
         self.plugins.extensions.remove(index);
         self.as_session().sync_dock_tabs();
+        self.as_window_actions().push_contributions().await?;
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
         Ok(true)
     }

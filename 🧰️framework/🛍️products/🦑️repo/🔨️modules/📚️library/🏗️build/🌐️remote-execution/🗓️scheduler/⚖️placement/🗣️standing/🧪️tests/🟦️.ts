@@ -110,12 +110,12 @@ test("a worker that serves only recovery takes tools setup and doctor and declin
  const properties=[{name:"Arch",value:"arm64"},{name:"semio-operation",value:"tools"},{name:"semio-operation",value:"doctor"},{name:"semio-operation",value:"test"},{name:"semio-serving",value:"recovery"}],worker:PlacementWorkerV1={id:"w",name:"g1-m11",origin:"g1-m11",properties,concurrency:2,running:0,waiting:true,draining:false,refusedUntilMs:0};
  const base=entry("g1-m11",random(3),"aaaaaaaaaaaaaaaa"),table={"g1-m11":{...base,report:{...base.report,pressure:"normal" as const,headroom:true,freeMegabytes:9000}}};
  const stand=(capability:string)=>placementStandingV1({id:capability,platform:[{name:"semio-operation",value:capability},{name:"semio-pin",value:"g1-m11"}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000);
- for(const capability of["tools","doctor"]){expect(stand(capability).rows[0]!.state,capability).toBe("open");expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:capability}],tried:new Set()},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(1);}
+ for(const capability of["tools","doctor"]){expect(stand(capability).rows[0]!.state,capability).toBe("open");expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:capability}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(1);}
  const refused=stand("test");
  expect(refused.rows[0]).toMatchObject({state:"not-serving"});expect(refused.compatible).toBe(0);
  expect(refused.rows[0]!.why).toContain("serves only recovery operations");expect(refused.rows[0]!.why).toContain("nur Erholungsoperationen");
  expect(placementStandingPinClauseV1(refused)).toBe("g1-m11 excluded by not-serving");
- expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:"test"}],tried:new Set()},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(0);
+ expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:"test"}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(0);
 });
 
 test("a worker that is being promoted takes declared compiler and command actions and waits with everything that runs from its checkout",()=>{

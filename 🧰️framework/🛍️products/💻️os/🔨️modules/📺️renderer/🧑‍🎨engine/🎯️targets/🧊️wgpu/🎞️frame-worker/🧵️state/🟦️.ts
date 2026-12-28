@@ -119,6 +119,10 @@ setTurnDiagnostics(diagnosticsStamp);
  * what makes it reach past the machinery. */
 Error.stackTraceLimit = 64;
 
+export let browserExtensionStoreConfigured = true;
+/** 🏪️ Sets the mount-owned Store deployment capability. */
+export function setBrowserExtensionStoreConfigured(value: boolean): void { browserExtensionStoreConfigured = value; }
+
 export let lifecycle = 0;
 
 export let runtime: BrowserRendererWorkerHandle | undefined;
@@ -128,7 +132,14 @@ export let bindings: RendererBindings | undefined;
 export let interactiveJobs: InteractiveWorkerScheduler | undefined;
 
 export const typedMediaPlugins = new Map<string, Awaited<ReturnType<typeof loadPluginModule>>>();
+export const hubPluginOwnerAuthority = new WeakMap<Awaited<ReturnType<typeof loadPluginModule>>, string>();
 export const admittedPluginModules = new Map<string, import("../../🧩️plugin-modules/🟦️.ts").WgpuAdmittedPluginModule>();
+
+/** 🧷️ Checks suppression only for the exact admitted Hub source selected by a caller. */
+export function admittedHubSourceSuppressed(id: string): boolean {
+  const admitted = admittedPluginModules.get(id);
+  return admitted !== undefined && manualPluginSuppression.suppressedFromHub(admitted.hubAuthority, id);
+}
 
 export const mediaRegistry = new BrowserMediaRegistry(
   (pluginId) => typedMediaPlugins.get(pluginId),

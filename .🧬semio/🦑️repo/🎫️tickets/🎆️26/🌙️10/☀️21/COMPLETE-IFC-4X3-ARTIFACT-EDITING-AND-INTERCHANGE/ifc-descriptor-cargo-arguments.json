@@ -1,0 +1,1 @@
+{"profiles":["prototype","release"],"invalid":["debug","other",null],"selectors":["--profile","<profile>","--bin","semio-plugin-describe"]}

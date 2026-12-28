@@ -1,5 +1,4 @@
-/** 🎒️ Browser-side ZIP writer: stored members, UTF-8 names, deterministic timestamps and no Node import. Archives hold
- * pictures and drawings that are small or already compressed. Rust twin: `./🦀️.rs`.
+/** 🎒️ Browser-side ZIP records with UTF-8 names, deterministic timestamps and no Node import. Rust twin: `./🦀️.rs`.
  *
  * @see https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT — ZIP file format
  */
@@ -23,19 +22,28 @@ const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 /** 📦️ One file of an archive. */
 export type ZipEntry = { readonly name: string; readonly bytes: Uint8Array };
 
-/** 🧱️ The local header and the central directory entry of one member at `offset`. */
-export const zipRecord = (entry: ZipEntry, offset: number): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
+/** 🧾️ ZIP32 metadata for a member whose payload is owned by the caller. */
+export type ZipEntryMetadata = {
+  readonly name: string;
+  readonly method: 0 | 8;
+  readonly crc: number;
+  readonly payloadSize: number;
+  readonly originalSize: number;
+};
+
+/** 🧱️ Build the local and central entry records around a known member payload. */
+export const zipRecordFromMetadata = (entry: ZipEntryMetadata, offset: number): { readonly local: Uint8Array; readonly directory: Uint8Array } => {
   const name = encoder.encode(entry.name);
-  const crc = crc32(entry.bytes);
   const local = new Uint8Array(30 + name.length);
   const l = new DataView(local.buffer);
   l.setUint32(0, 0x04034b50, true);
   l.setUint16(4, 20, true);
   l.setUint16(6, 0x0800, true);
+  l.setUint16(8, entry.method, true);
   l.setUint16(12, DOS_DATE, true);
-  l.setUint32(14, crc, true);
-  l.setUint32(18, entry.bytes.length, true);
-  l.setUint32(22, entry.bytes.length, true);
+  l.setUint32(14, entry.crc, true);
+  l.setUint32(18, entry.payloadSize, true);
+  l.setUint32(22, entry.originalSize, true);
   l.setUint16(26, name.length, true);
   local.set(name, 30);
   const directory = new Uint8Array(46 + name.length);
@@ -44,15 +52,21 @@ export const zipRecord = (entry: ZipEntry, offset: number): { readonly local: Ui
   d.setUint16(4, 20, true);
   d.setUint16(6, 20, true);
   d.setUint16(8, 0x0800, true);
+  d.setUint16(10, entry.method, true);
   d.setUint16(14, DOS_DATE, true);
-  d.setUint32(16, crc, true);
-  d.setUint32(20, entry.bytes.length, true);
-  d.setUint32(24, entry.bytes.length, true);
+  d.setUint32(16, entry.crc, true);
+  d.setUint32(20, entry.payloadSize, true);
+  d.setUint32(24, entry.originalSize, true);
   d.setUint16(28, name.length, true);
   d.setUint32(42, offset, true);
   directory.set(name, 46);
   return { local, directory };
 };
+
+/** 🗃️ Wrap a stored member without modifying its bytes. */
+export const zipRecord = (entry: ZipEntry, offset: number) => zipRecordFromMetadata({
+  name: entry.name, method: 0, crc: crc32(entry.bytes), payloadSize: entry.bytes.length, originalSize: entry.bytes.length,
+}, offset);
 
 /** 🏁️ The end-of-directory record. */
 export const zipEnding = (count: number, size: number, offset: number, comment: string): Uint8Array => {

@@ -1,0 +1,10 @@
+[
+  { "start": "Document", "key": "ArrowRight", "target": "Transfer", "body": "Export Drawing" },
+  { "start": "Transfer", "key": "ArrowLeft", "target": "Document", "body": "Save Drawing" },
+  { "start": "Document", "key": "ArrowLeft", "target": "Transfer", "body": "Export Drawing" },
+  { "start": "Transfer", "key": "ArrowRight", "target": "Document", "body": "Save Drawing" },
+  { "start": "Transfer", "key": "Home", "target": "Document", "body": "Save Drawing" },
+  { "start": "Document", "key": "End", "target": "Transfer", "body": "Export Drawing" },
+  { "start": "Transfer", "key": "End", "target": "Transfer", "body": "Export Drawing" },
+  { "start": "Document", "key": "Home", "target": "Document", "body": "Save Drawing" }
+]

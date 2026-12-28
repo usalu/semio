@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actions"
+  ],
+  "properties": {
+    "actions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "enum": [
+          "remove",
+          "replace"
+        ]
+      }
+    }
+  }
+}

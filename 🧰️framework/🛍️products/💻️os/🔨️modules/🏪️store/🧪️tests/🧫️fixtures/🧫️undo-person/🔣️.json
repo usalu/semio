@@ -1,0 +1,46 @@
+{
+  "actors": [
+    {
+      "actor": "client-9f3a#tab1",
+      "person": "client-9f3a"
+    },
+    {
+      "actor": "client-9f3a#tab2",
+      "person": "client-9f3a"
+    },
+    {
+      "actor": "user:u-1#tab1",
+      "person": "user:u-1"
+    },
+    {
+      "actor": "local",
+      "person": "local"
+    }
+  ],
+  "reopens": [
+    {
+      "name": "the same browser after a reload",
+      "author": "client-9f3a#tab1",
+      "opener": "client-9f3a#tab2",
+      "undoes": true
+    },
+    {
+      "name": "the same user after a reload",
+      "author": "user:u-1#tab1",
+      "opener": "user:u-1#tab2",
+      "undoes": true
+    },
+    {
+      "name": "another person",
+      "author": "client-9f3a#tab1",
+      "opener": "client-77c0#tab1",
+      "undoes": false
+    },
+    {
+      "name": "a document saved before actors named a person opens whole and is not one's own",
+      "author": "client-k3j9x",
+      "opener": "client-9f3a#tab1",
+      "undoes": false
+    }
+  ]
+}

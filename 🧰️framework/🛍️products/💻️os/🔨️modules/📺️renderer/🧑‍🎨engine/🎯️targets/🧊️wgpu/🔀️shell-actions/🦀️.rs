@@ -14,7 +14,7 @@ use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_SYNC_PANEL_TAB_ID,
 use semio_renderer_wgpu_shell_history::HistoryState;
 use semio_renderer_wgpu_shell_input::ShellInputState;
 use semio_renderer_wgpu_shell_plugins::{DEFAULT_APP_NONE_VALUE, PluginState, ShellExtensionStoreRecord};
-use semio_renderer_wgpu_shell_prefs::{ActiveSession, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, command_address_stable_key, dsl_value_as_json, local_folder_path, local_folder_text, set_active_theme_id};
+use semio_renderer_wgpu_shell_prefs::{ActiveSession, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, dsl_value_as_json, local_folder_path, local_folder_text, set_active_theme_id};
 use semio_renderer_wgpu_shell_session::{SessionCtx, download_media_export, fold_history_patch, panel_json, program_space_index, same_session};
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, SurfaceState, TutorialState};

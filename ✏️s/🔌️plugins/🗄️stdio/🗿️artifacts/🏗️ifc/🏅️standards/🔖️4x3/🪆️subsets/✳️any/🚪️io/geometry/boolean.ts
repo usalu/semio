@@ -11,6 +11,7 @@ import{ifcCsgPrimitiveWriteSteps}from'./csg.ts';
 import{ifcRectangleExtrusionWriteSteps}from'./rectangle.ts';
 import{ifcCircleExtrusionWriteSteps}from'./circle.ts';
 import{ifcRoundedRectangleExtrusionWriteSteps}from'./rounded.ts';
+import{ifcPolylineExtrusionWriteSteps}from'./polyline.ts';
 type Result={kind:'empty'}|{kind:'mesh';mesh:Pick<IfcTriangleMesh,'positions'|'indices'>};
 interface Frame{entity:IfcEntity;stage:number;operation?:SolidBooleanOperation;first?:IfcEntity;second?:IfcEntity;left?:SolidOwnedMesh;}
 /** 🧊️ Classification only selects the original evaluator; source authority remains in its declared field queries. */
@@ -30,13 +31,18 @@ export class IfcBooleanWork{
  /** 🧹️ Close only after entered child cursors and builders have retired. */
  close():void{this.#session.close();}
  *#source<T>(steps:IfcIoSteps<T>):IfcIoSteps<T>{let failed=false;try{for(;;){const value=steps.next();if(value.done)return value.value;this.#session.checkpoint();yield;}}catch(error){failed=true;throw error;}finally{try{steps.return(undefined as T);}catch(error){if(!failed)throw error;}}}
- *#evaluateSteps(graph:IfcGeometryGraph,root:IfcEntity,world:IfcMatrix,scale:number,maxValues:number,visited:Set<bigint>):IfcIoSteps<Result>{
+ /** 🧱 Evaluate independently placed operands in one cumulatively controlled owned session. */
+ subtractPlaced(graph:IfcGeometryGraph,operands:readonly {item:IfcEntity;world:IfcMatrix}[],scale:number,maxValues:number,visited:Set<bigint>):Promise<Result>{
+  if(!Array.isArray(operands)||operands.length<2||operands.length>Math.min(256,this.#control.maxEntities!))throw new IfcStepError('geometry.boolean-operand','A bounded host and at least one opening are required');
+  const captured=operands.map(({item,world})=>{if(graph.lookup(item.id)!==item||!Array.isArray(world)||world.length!==16)throw new IfcStepError('geometry.boolean-operand','Each operand requires its original admitted source and placement');return{item,world:[...world] as IfcMatrix};});
+  return runIfcIoSteps(this.#subtractPlacedSteps(graph,captured,scale,maxValues,visited),this.#control,'opening-booleans');
+ }
+ *#ownedSteps(graph:IfcGeometryGraph,root:IfcEntity,world:IfcMatrix,scale:number,maxValues:number,visited:Set<bigint>,live:Set<SolidOwnedMesh>):IfcIoSteps<SolidOwnedMesh>{
   const sign=ifcMatrixOrientation(world);if(!sign)throw new IfcStepError('geometry.placement','Boolean represented frame must be finite and nonsingular');
-  const frames:Frame[]=[{entity:root,stage:0}],active=new Set<bigint>(),live=new Set<SolidOwnedMesh>(),session=this.#session;let result:SolidOwnedMesh|undefined,failed=false;
+  const frames:Frame[]=[{entity:root,stage:0}],active=new Set<bigint>(),session=this.#session;let result:SolidOwnedMesh|undefined;
   const make:IfcMeshWriterFactory<SolidOwnedMesh>=(points,triangles)=>{const builder=session.meshBuilder(points,triangles);return{point:(index,x,y,z)=>builder.point(index,x,y,z),triangle:(index,a,b,c)=>builder.triangle(index,a,sign<0?c:b,sign<0?b:c),finish:()=>{const handle=builder.seal();live.add(handle);return handle;},close:()=>builder.close()};};
   const enter=(entity:IfcEntity)=>{if(frames.length>=this.#depth)throw new IfcStepError('geometry.boolean-depth','The original expression depth is exhausted');frames.push({entity,stage:0});};
   const leave=()=>{active.delete(frames.pop()!.entity.id);};
-  try{
    while(frames.length){yield;session.checkpoint();const frame=frames.at(-1)!,entity=frame.entity;
     if(frame.stage===0){
      if(active.has(entity.id))throw new IfcStepError('geometry.boolean-cycle','An active-path Boolean expression cycle is unsupported');active.add(entity.id);visited.add(entity.id);
@@ -49,7 +55,7 @@ export class IfcBooleanWork{
      let steps:IfcIoSteps<SolidOwnedMesh>;
      if(['IFCBLOCK','IFCRIGHTCIRCULARCYLINDER','IFCRIGHTCIRCULARCONE'].includes(entity.name))steps=ifcCsgPrimitiveWriteSteps(graph,entity,world,scale,this.#sampling,make);
      else if(entity.name==='IFCEXTRUDEDAREASOLID'){
-      const profile=graph.ref(entity.args[0]);if(profile.name==='IFCRECTANGLEPROFILEDEF')steps=ifcRectangleExtrusionWriteSteps(graph,entity,world,scale,make);else if(profile.name==='IFCCIRCLEPROFILEDEF')steps=ifcCircleExtrusionWriteSteps(graph,entity,world,scale,this.#sampling,make);else if(profile.name==='IFCROUNDEDRECTANGLEPROFILEDEF')steps=ifcRoundedRectangleExtrusionWriteSteps(graph,entity,world,scale,this.#sampling,make);else throw new IfcStepError('geometry.boolean-operand','This actual swept profile requires an explicit owned Boolean writer');
+      const profile=graph.ref(entity.args[0]);if(profile.name==='IFCRECTANGLEPROFILEDEF')steps=ifcRectangleExtrusionWriteSteps(graph,entity,world,scale,make);else if(profile.name==='IFCCIRCLEPROFILEDEF')steps=ifcCircleExtrusionWriteSteps(graph,entity,world,scale,this.#sampling,make);else if(profile.name==='IFCROUNDEDRECTANGLEPROFILEDEF')steps=ifcRoundedRectangleExtrusionWriteSteps(graph,entity,world,scale,this.#sampling,make);else if(profile.name==='IFCARBITRARYCLOSEDPROFILEDEF'){ifcGeometryEntity(entity,['IFCEXTRUDEDAREASOLID']);ifcGeometryEntity(profile,['IFCARBITRARYCLOSEDPROFILEDEF']);const type=yield* this.#source(ifcGeometryFieldSteps(graph,profile,'IFCPROFILEDEF','ProfileType')),outer=graph.ref(yield* this.#source(ifcGeometryFieldSteps(graph,profile,'IFCARBITRARYCLOSEDPROFILEDEF','OuterCurve')));if(type.kind!=='enum'||type.value!=='AREA'||outer.name!=='IFCINDEXEDPOLYCURVE')throw new IfcStepError('geometry.boolean-operand','An exact indexed closed AREA profile is required');yield* this.#source(ifcGeometryFieldSteps(graph,entity,'IFCSWEPTAREASOLID','SweptArea'));yield* this.#source(ifcGeometryFieldSteps(graph,entity,'IFCSWEPTAREASOLID','Position'));const direction=graph.ref(yield* this.#source(ifcGeometryFieldSteps(graph,entity,'IFCEXTRUDEDAREASOLID','ExtrudedDirection')));ifcGeometryEntity(direction,['IFCDIRECTION']);yield* this.#source(ifcGeometryFieldSteps(graph,direction,'IFCDIRECTION','DirectionRatios'));yield* this.#source(ifcGeometryFieldSteps(graph,entity,'IFCEXTRUDEDAREASOLID','Depth'));steps=ifcPolylineExtrusionWriteSteps(graph,entity,world,scale,this.#sampling,maxValues,make);}else throw new IfcStepError('geometry.boolean-operand','This actual swept profile requires an explicit owned Boolean writer');
      }else throw new IfcStepError('geometry.boolean-operand',entity.name+' requires an explicit owned Boolean operand evaluator');
      result=yield* this.#source(steps);leave();continue;
     }
@@ -59,9 +65,28 @@ export class IfcBooleanWork{
     leave();
    }
    if(!result)throw new IfcStepError('geometry.boolean-state','A completed original expression is required');
-   if(result.vertexCount===0&&result.triangleCount===0){session.releaseMesh(result);live.delete(result);return{kind:'empty'};}
-   const values=3*(result.vertexCount+result.triangleCount);if(!Number.isSafeInteger(maxValues)||!Number.isSafeInteger(values)||values>maxValues)throw new IfcStepError('geometry.limit','Boolean output exceeds the remaining original value grant');
-   const mesh=yield* session.publishIndexedSteps(result);live.delete(result);return{kind:'mesh',mesh:{positions:mesh.vertices,indices:mesh.indices}};
-  }catch(error){failed=true;throw error;}finally{for(const handle of live)try{session.releaseMesh(handle);}catch(error){if(!failed)throw error;}live.clear();frames.length=0;active.clear();}
+   return result;
+ }
+ *#publishSteps(result:SolidOwnedMesh,maxValues:number,live:Set<SolidOwnedMesh>):IfcIoSteps<Result>{
+  const session=this.#session;
+  if(result.vertexCount===0&&result.triangleCount===0){session.releaseMesh(result);live.delete(result);return{kind:'empty'};}
+  const values=3*(result.vertexCount+result.triangleCount);if(!Number.isSafeInteger(maxValues)||!Number.isSafeInteger(values)||values>maxValues)throw new IfcStepError('geometry.limit','Boolean output exceeds the remaining original value grant');
+  const mesh=yield* session.publishIndexedSteps(result);live.delete(result);return{kind:'mesh',mesh:{positions:mesh.vertices,indices:mesh.indices}};
+ }
+ *#evaluateSteps(graph:IfcGeometryGraph,root:IfcEntity,world:IfcMatrix,scale:number,maxValues:number,visited:Set<bigint>):IfcIoSteps<Result>{
+  const live=new Set<SolidOwnedMesh>();let failed=false;
+  try{return yield* this.#publishSteps(yield* this.#ownedSteps(graph,root,world,scale,maxValues,visited,live),maxValues,live);}
+  catch(error){failed=true;throw error;}finally{for(const handle of live)try{this.#session.releaseMesh(handle);}catch(error){if(!failed)throw error;}live.clear();}
+ }
+ *#subtractPlacedSteps(graph:IfcGeometryGraph,operands:readonly {item:IfcEntity;world:IfcMatrix}[],scale:number,maxValues:number,visited:Set<bigint>):IfcIoSteps<Result>{
+  const live=new Set<SolidOwnedMesh>(),session=this.#session;let failed=false;
+  try{
+   let result=yield* this.#ownedSteps(graph,operands[0]!.item,operands[0]!.world,scale,maxValues,visited,live);
+   for(let i=1;i<operands.length;i++){
+    const operand=operands[i]!,right=yield* this.#ownedSteps(graph,operand.item,operand.world,scale,maxValues,visited,live);
+    const next=yield* session.booleanOwnedSteps('difference',result,right);live.delete(result);live.delete(right);live.add(next);result=next;
+   }
+   return yield* this.#publishSteps(result,maxValues,live);
+  }catch(error){failed=true;throw error;}finally{for(const handle of live)try{session.releaseMesh(handle);}catch(error){if(!failed)throw error;}live.clear();}
  }
 }

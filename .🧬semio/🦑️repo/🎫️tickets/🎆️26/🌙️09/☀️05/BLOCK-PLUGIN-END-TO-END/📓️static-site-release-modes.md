@@ -1,0 +1,5 @@
+# Static-local and versioned Pages delivery
+
+The Block site opts into `staticLocalStorage` and uses the ordinary same-origin asset root. The multi-editor publisher schema deliberately rejects enabling `releaseAssets` at the same time. A rehearsal checked the real schema with Ajv and invoked the real publisher in both modes. The selected Block-compatible mode generated the expected boot script and found its embedded entry at the same-origin path. The conflicting configuration was rejected before writing a candidate (`20261227T111137611Z-74668-9esm7h`). No Block build or source edit was involved.
+
+The lower-level static-site packer has a separate versioning path that rewrites the manifest and bootstrap together and preserves stable document routes. Bringing immutable releases to the multi-editor publisher requires integrating that owner before computing the final site receipt, then verifying Firefox or Chrome delivery of nested editor entrypoints, worker requests, split program parts, authored meshes, and already-open editors across a second publication. A flag-only change is outside the present publisher contract.

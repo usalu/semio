@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "routes": [
+    "block3d",
+    "block5d"
+  ],
+  "examples": [
+    "hexagonal-cut-concrete-forest-left",
+    "nakagin-capsule"
+  ],
+  "locales": [
+    "en",
+    "de"
+  ],
+  "cases": [
+    {
+      "id": "fresh-editor-picker",
+      "operation": "open picker by accessible name and keyboard, choose each example, assert respective mesh identity"
+    },
+    {
+      "id": "explicit-example-reload",
+      "operation": "open explicit example query after a saved edit, reload; verify selected example and saved document remain separately reopenable"
+    },
+    {
+      "id": "absent-versus-empty-query",
+      "operation": "with a saved document eligible for recall, compare absent query and empty example query; empty query should follow the same fallback and recall semantics as absent"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "house",
+      "label": {
+        "en": "House",
+        "de": "Haus"
+      },
+      "iconId": "box",
+      "expected": "box"
+    },
+    {
+      "id": "tree",
+      "label": {
+        "en": "Tree",
+        "de": "Baum"
+      },
+      "iconId": "shapes",
+      "expected": "shapes"
+    },
+    {
+      "id": "hexagonal-cut-concrete-forest-left",
+      "label": {
+        "en": "Hexagonal Cut Concrete Forest Left",
+        "de": "Sechseckig geschnittener Betonwald links"
+      },
+      "iconId": "file",
+      "expected": "file"
+    },
+    {
+      "id": "missing",
+      "label": {
+        "en": "Untitled",
+        "de": "Unbenannt"
+      },
+      "expected": "file"
+    }
+  ]
+}

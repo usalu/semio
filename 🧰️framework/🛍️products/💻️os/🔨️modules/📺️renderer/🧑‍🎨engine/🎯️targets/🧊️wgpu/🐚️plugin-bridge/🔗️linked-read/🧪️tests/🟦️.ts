@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import { registerLinkedArtifactSource } from "../../../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/linked-read-effect.ts";
-import { createWgpuLinkedReadsV1, offerWgpuLinkedRead } from "../🟦️.ts";
+import { createWgpuLinkedReadsV1, offerWgpuLinkedRead, wgpuLinkedProgramsV1 } from "../🟦️.ts";
 import { createExtensionCompletion } from "../../🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts";
 import { serializeWgpuActorCall } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 
@@ -70,4 +70,15 @@ test("a completion queued before retirement rechecks the owner before its turn",
   const completion = captureExtensionCompletion(fixture.instance, BigInt(fixture.request)).complete({ ok: Uint8Array.from(fixture.answer) });
   alive = false; release(); await holding;
   await expect(completion).rejects.toThrow("retired"); expect(reachedRoute).toBe(false);
+});
+
+test("live program enumeration follows exact admitted owner retirement", () => {
+  const port = { capture: () => ({ complete: async () => {} }), publish: () => {}, report: () => {} };
+  const owner=createWgpuLinkedReadsV1(fixture.plugin,port);
+  try {
+    owner.admit(fixture.instance,fixture.plugin,fixture.app);
+    expect(wgpuLinkedProgramsV1()).toContainEqual(fixture.program);
+    owner.retire(fixture.instance);
+    expect(wgpuLinkedProgramsV1()).not.toContainEqual(fixture.program);
+  } finally { owner.dispose(); }
 });

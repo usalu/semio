@@ -265,11 +265,11 @@ async fn escaped_cell_text_round_trips_in_each_conformance_class() {
     }
 }
 
-fn canonical_save_fixture() -> serde_json::Value {
+pub(crate) fn canonical_save_fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🧬️canonical-xml-save/🔣️.json")).expect("neutral canonical save fixture")
 }
 
-fn canonical_fixture_zip(case: &serde_json::Value) -> Vec<u8> {
+pub(crate) fn canonical_fixture_zip(case: &serde_json::Value) -> Vec<u8> {
     use std::io::{Cursor, Write};
     use zip::write::SimpleFileOptions;
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
@@ -319,7 +319,7 @@ fn independent_xml_events(text: &str) -> Vec<String> {
     events
 }
 
-fn assert_independent_canonical_package(bytes: &[u8], case: &serde_json::Value, edited: bool) {
+pub(crate) fn assert_independent_canonical_package(bytes: &[u8], case: &serde_json::Value, edited: bool) {
     use std::io::{Cursor, Read};
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).expect("independent ZIP reader");
     let mut actual_names: Vec<String> = archive.file_names().map(str::to_string).collect();
@@ -484,5 +484,56 @@ async fn natural_file_route_preserves_canonical_xlsx_xml_and_reopens() {
         if case["calamine"].as_bool().unwrap() {
             assert_independent_spreadsheet_values(encoded, case, true);
         }
+    }
+}
+
+#[test]
+fn worksheet_cell_text_streams_authored_values_and_rich_runs() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_cell_text::{WorksheetCellTextCursor, WorksheetCellTextStatus as S};
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_cells::{WorksheetCellCursor, WorksheetCellStatus as C};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxSheet, XlsxWorkbook}, vocabulary::SML_NS};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/cell-text.json")).unwrap();
+    let cases = fixture["worksheet"].as_array().unwrap();
+    let rows = cases.iter().enumerate().map(|(index, case)| format!(
+        "<row r=\"{}\"><c r=\"{}\" t=\"{}\">{}</c></row>", index + 1,
+        case["address"].as_str().unwrap(), case["type"].as_str().unwrap(), case["body"].as_str().unwrap(),
+    )).collect::<String>();
+    let strings = fixture["sharedStrings"].as_array().unwrap().iter().map(|entry| entry.as_str().unwrap()).collect::<String>();
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook {
+        date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: vec!["placeholder".into()],
+    });
+    snapshot.xml_part_mut("xl/sharedStrings.xml").unwrap().document = xml_document_from_text(&format!("<sst xmlns=\"{SML_NS}\">{strings}</sst>")).unwrap();
+    let worksheet = xml_document_from_text(&format!("<worksheet xmlns=\"{SML_NS}\"><sheetData>{rows}</sheetData></worksheet>")).unwrap();
+    let root = worksheet.root.as_ref().unwrap();
+    for grant in [1, 2, 7] {
+        let mut cells = WorksheetCellCursor::default();
+        let mut next_case = 0;
+        let mut path = Vec::new();
+        let mut reader = WorksheetCellTextCursor::default();
+        loop {
+            let (work, status) = cells.advance(root, grant).unwrap();
+            assert!(work <= grant);
+            let position = match status { C::Cell(position) => position, C::Complete => break, _ => continue };
+            reader.reset_cell();
+            let mut output = String::new();
+            assert_eq!(reader.advance(&snapshot, b"xl/workbook.xml", root, position, &mut path, 0), Ok((0, S::Progress)));
+            let mut complete = false;
+            for _ in 0..10_000 {
+                let (work, status) = reader.advance(&snapshot, b"xl/workbook.xml", root, position, &mut path, grant).unwrap();
+                assert!(work <= grant);
+                match status {
+                    S::Character(value) => { assert!(work > 0); output.push(value); }
+                    S::NeedPathBytes(required) => { assert!(required > path.len()); path.resize(required, 0); }
+                    S::Complete => { complete = true; break; }
+                    S::Progress => {}
+                }
+            }
+            assert!(complete);
+            assert_eq!(output, cases[next_case]["text"].as_str().unwrap());
+            next_case += 1;
+        }
+        assert_eq!(next_case, cases.len());
     }
 }

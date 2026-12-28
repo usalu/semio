@@ -28,6 +28,81 @@ impl EventRouter {
         self.focus.focused.is_some()
     }
 
+    /// ⌨️ Whether the content under `root` holds at least one Tab stop, which makes its window a keyboard area.
+    pub fn has_tab_stop(&self, tree: &UiTree, root: NodeId) -> bool {
+        FocusState::new().first_tab_stop(tree, root).is_some()
+    }
+
+    /// ⌨️ One keyboard motion of the focus inside this window, see [`FocusMotion`]. Tab blurs past either end instead of
+    /// wrapping, blurring commits as any blur does, an open picker or select closes first and a focus-trapping overlay
+    /// keeps Tab inside itself. A motion with no target leaves focus where it is, except `Leave` and Tab past an end.
+    /// Returns whether focus is inside and the motion reached a target.
+    ///
+    /// @see [`🔣️.json`](../../../../🔨️modules/⌨️keyboard-areas/🔣️.json)
+    pub fn step_focus(&mut self, tree: &mut UiTree, root: NodeId, motion: FocusMotion) -> (bool, Vec<UiCommand>) {
+        let mut commands = Vec::new();
+        self.focus_visible = true;
+        let trap = self.overlays.topmost_focus_trap_root();
+        let next = match motion {
+            FocusMotion::Leave => None,
+            FocusMotion::Next | FocusMotion::Previous => {
+                let forward = motion == FocusMotion::Next;
+                let modifiers = EventModifiers { shift: !forward, ..EventModifiers::default() };
+                let _ = self.route_picker_key(tree, "Tab", modifiers, &mut commands) || self.route_select_key(tree, "Tab", modifiers, &mut commands);
+                self.focus.first_tab_stop(tree, trap.unwrap_or(root));
+                let order = &self.focus.tab_order;
+                let current = self.focus.focused.and_then(|id| order.iter().position(|&candidate| candidate == id));
+                let index = match current {
+                    Some(index) if forward => Some(index + 1).filter(|index| *index < order.len()).or(trap.map(|_| 0)),
+                    Some(index) => index.checked_sub(1).or(trap.and_then(|_| order.len().checked_sub(1))),
+                    None if forward => Some(0),
+                    None => order.len().checked_sub(1),
+                };
+                index.and_then(|index| order.get(index).copied())
+            }
+            FocusMotion::Back(from) => {
+                let mut parent = tree.node(from).and_then(|node| node.parent);
+                while let Some(id) = parent.filter(|id| !node_is_focusable(tree, *id)) {
+                    parent = tree.node(id).and_then(|node| node.parent);
+                }
+                if parent.is_none() {
+                    return (false, commands);
+                }
+                parent
+            }
+            FocusMotion::At(node) => {
+                if !node_is_focusable(tree, node) {
+                    return (false, commands);
+                }
+                Some(node)
+            }
+            FocusMotion::Scene => {
+                self.focus.first_tab_stop(tree, root);
+                let scene = self.focus.tab_order.iter().copied().find(|id| tree.node(*id).is_some_and(|node| matches!(node.spec.0, UiNode::ComponentScene(_))));
+                if scene.is_none() {
+                    return (false, commands);
+                }
+                scene
+            }
+        };
+        if let Some((blurred, fired)) = self.focus.set_focus(tree, next, next.is_some()) {
+            self.push_app_command(tree, blurred, fired, &mut commands);
+        }
+        commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });
+        (self.focus.focused.is_some(), commands)
+    }
+
+    /// ⎋️ Whether `Escape` belongs to the content alone: it has a popup, a hint, a typed search or a held press to close.
+    /// Otherwise the key also steps focus back one level.
+    pub fn escape_holds(&self, tree: &UiTree) -> bool {
+        if self.overlays.topmost().is_some() || self.revealed_row_reason().is_some() {
+            return true;
+        }
+        self.focus.focused.and_then(|id| tree.node(id)).is_some_and(|node| {
+            node.state.scrub_gesture.is_some() || search_line_action(node, Trigger::Abort, "").is_some() && node.state.edit.as_ref().is_some_and(|edit| !edit.text.is_empty())
+        })
+    }
+
     /// 🧹️ Drops registry entries (`drag_payloads`/`drop_accept`) keyed by a `NodeId`
     /// `reconcile` has since removed from `tree` — generation-tagged `NodeId`s (see `arena`'s own doc
     /// comment) make stale entries harmless to *use* (they simply never match a live node again), but
@@ -245,6 +320,7 @@ impl EventRouter {
         let mut commands = Vec::new();
         match event {
             UiEvent::PointerCancel => {
+                if self.table_drag.take().is_some_and(|drag| drag.moved) { self.click_chain = None; }
                 self.cancel_row_action_sweep(tree);
                 self.stepper_repeat = None;
                 self.text_drag = None;
@@ -252,6 +328,7 @@ impl EventRouter {
                 if let Some((id, _)) = self.capture.release(pointer_id) {
                     if let Some(node) = tree.node_mut(id) {
                         node.flags.set(NodeFlags::ACTIVE, false);
+                        node.state.plot.cancel();
                     }
                     tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
                     if let Some(fired) = cancelled_press(tree, id, "captureLost") {
@@ -269,6 +346,7 @@ impl EventRouter {
                 let _ = self.set_row_reason(tree, None);
             }
             UiEvent::PointerLeave => {
+                if self.table_drag.take().is_some_and(|drag| drag.moved) { self.click_chain = None; }
                 self.leave_tree_row_reorder_target();
                 self.update_stepper_hover_segment(tree, None, 0.0, 0.0);
                 commands.extend(self.update_hover(tree, None, None));
@@ -290,11 +368,26 @@ impl EventRouter {
                         if let Some(drag) = self.text_drag.filter(|drag| drag.node == pressed) {
                             self.drag_text_pointer(tree, drag, *x, *y);
                         }
+                        if let Some(fired) = point_plot_drag(tree, &self.window_id, pressed, *x, *y) {
+                            self.push_app_command(tree, pressed, fired, &mut commands);
+                        }
                         if tree.node(pressed).is_some_and(|node| commits_while_dragging(&node.spec.0)) {
                             commands.extend(self.pointer_commit(tree, pressed, *x, *y, false));
                         }
                     }
                     _ => {}
+                }
+                if let Some(drag) = self.table_drag {
+                    if !self.table_pointer_drag_valid(tree, drag) {
+                        if drag.moved { self.click_chain = None; }
+                        self.table_drag = None;
+                    } else {
+                        let under = self.overlays.topmost().and_then(|overlay| self.hit_test_subtree(tree, overlay.root, *x, *y)).or_else(|| self.hit_test(tree, root, *x, *y));
+                        if let Some(pick) = under.and_then(|id| self.pointer_table_pick(tree, id, *x, *y, EventModifiers { shift: true, ..Default::default() }, Some(drag.table), Some(drag.last))) {
+                            self.table_drag = Some(super::table_pointer_route::TablePointerDrag { last: pick.coordinate, moved: true, ..drag });
+                            commands.push(pick.command);
+                        }
+                    }
                 }
                 let target = self.resolve_target(tree, root, *x, *y);
                 self.update_stepper_hover_segment(tree, target, *x, *y);
@@ -308,6 +401,7 @@ impl EventRouter {
                 commands.extend(self.maybe_dismiss_tooltip_on_hover_out(tree, *x, *y));
             }
             UiEvent::PointerDown { x, y, button, modifiers } => {
+                self.table_drag = None;
                 self.focus_visible = false;
                 self.tree_drag_handle_press = None;
                 if let Some(dismissed) = self.dismiss_topmost_if_outside_press(tree, *x, *y) {
@@ -362,6 +456,18 @@ impl EventRouter {
                         }
                         if matches!(button, PointerButton::Primary) {
                             self.begin_text_pointer(tree, id, *x, *y, *modifiers);
+                            if let Some(pick) = self.pointer_table_pick(tree, id, *x, *y, *modifiers, None, None) {
+                                let readonly = semio_ui_wgpu_mounted_layout::document_table_row(tree, id).is_some() || tree.node(id).is_some_and(|node| matches!(&node.spec.0, UiNode::Text(_)) && node.parent.is_some_and(|row| semio_ui_wgpu_mounted_layout::document_table_row(tree, row).is_some()));
+                                if readonly && (modifiers.shift || !(modifiers.ctrl || modifiers.meta || modifiers.alt)) {
+                                    if let Some(anchor) = self.focus.table_anchor.get(&pick.table).copied() {
+                                        self.table_drag = Some(super::table_pointer_route::TablePointerDrag { pointer: pointer_id, origin: id, table: pick.table, generation: pick.generation, revision: pick.revision, last: pick.coordinate, anchor, moved: false });
+                                    }
+                                }
+                                commands.push(pick.command);
+                            }
+                            if let Some(fired) = point_plot_press(tree, &self.window_id, id, *x, *y) {
+                                self.push_app_command(tree, id, fired, &mut commands);
+                            }
                         }
                         if let Some(item) = find_tree_item_spec(tree, id) {
                             let arms = self.tree_drag_press_arms(tree, id, *x, *y);
@@ -388,6 +494,7 @@ impl EventRouter {
                 }
             }
             UiEvent::PointerUp { x, y, button, modifiers } => {
+                let table_dragged = self.table_drag.take().is_some_and(|drag| drag.moved);
                 let swept = self.finish_row_action_sweep(tree, &mut commands);
                 self.stepper_repeat = None;
                 self.text_drag = None;
@@ -395,6 +502,9 @@ impl EventRouter {
                 if let Some((active_id, kind)) = self.capture.release(pointer_id) {
                     match kind {
                         CaptureKind::Press => {
+                            if let Some(fired) = point_plot_release(tree, &self.window_id, active_id) {
+                                self.push_app_command(tree, active_id, fired, &mut commands);
+                            }
                             let released = tree.node(active_id).and_then(|node| match &node.spec.0 {
                                 UiNode::Slider(slider) if node.state.scrub_gesture.is_some() => fired_action(&slider.on_change, Trigger::Change, DslValue::float(slider_live_value(node, slider))),
                                 UiNode::Ring(ring) if node.state.scrub_gesture.is_some() => absolute_rect(tree, active_id).and_then(|bounds| fired_action(&ring.on_change, Trigger::Change, DslValue::float(ring_t_at(bounds, *x, *y)))),
@@ -425,7 +535,7 @@ impl EventRouter {
                                 } else if tree_row {
                                     self.route_tree_press(tree, active_id, *modifiers, &mut commands);
                                 } else if table_row {
-                                    self.route_table_row_click(tree, active_id, &mut commands);
+                                    if !table_dragged { self.route_table_row_click(tree, active_id, &mut commands); }
                                 } else if disclosed && !row_also_activates {
                                 } else if is_select && select_scroll_release {
                                     let _ = select::arm_retained_select_scroll_at(tree, active_id, *x, *y);
@@ -481,7 +591,11 @@ impl EventRouter {
             UiEvent::KeyDown { key, modifiers } => {
                 self.focus_visible = true;
                 let select_consumed = key != "Escape" && (self.route_picker_key(tree, key, *modifiers, &mut commands) || self.route_select_key(tree, key, *modifiers, &mut commands));
-                if key == "Escape" && self.cancel_row_action_sweep(tree) {
+                if let Some((id, fired)) = self.focus.focused.and_then(|id| point_plot_key(tree, &self.window_id, id, key, modifiers.shift).map(|fired| (id, fired))) {
+                    if let Some(fired) = fired {
+                        self.push_app_command(tree, id, fired, &mut commands);
+                    }
+                } else if key == "Escape" && self.cancel_row_action_sweep(tree) {
                 } else if key == "Escape" && self.set_row_reason(tree, None) {
                 } else if key == "Escape" {
                     let over_overlay = self.overlays.topmost().is_some_and(|overlay| !overlay.veto.escape);
@@ -517,8 +631,12 @@ impl EventRouter {
                     if let Some((blurred, fired)) = committed {
                         self.push_app_command(tree, blurred, fired, &mut commands);
                     }
+                    if let Some(id) = self.focus.focused {
+                        point_plot_focus_entered(tree, id, modifiers.shift);
+                    }
                     commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });
                 } else if self.route_tree_key(tree, key, *modifiers, &mut commands) {
+                } else if self.focused_table_cell_key(tree, key, *modifiers, &mut commands) {
                 } else if self.focused_table_row_key(tree, key, *modifiers, &mut commands) {
                 } else if self.focused_disclosure_activation(tree, key) {
                 } else if let Some((activated, fired)) = self.focused_button_activation(tree, key) {

@@ -16,7 +16,7 @@ use slider_stepper_and_progress_nodes::{paint_slider_node_step, paint_number_ste
 
 #[path = "🖼️media-and-slot-nodes/🦀️.rs"]
 mod media_and_slot_nodes;
-use media_and_slot_nodes::{paint_image_node_step, paint_component_scene_node_step, paint_external_slot_node_step};
+use media_and_slot_nodes::{paint_image_node_step, paint_component_scene_node_step, paint_external_slot_node_step, paint_point_plot_node_step};
 
 // #region paint
 /// 🗨️ The localized `ui.common.*` caption a control shows when its record names none, or empty while the host has named no locale — there is no default language.
@@ -121,6 +121,7 @@ pub fn paint_node_step_with_driver(
             UiNode::Tree(tree_node) => retained_tree_node_step(tree, id, tree_node, bounds, theme, presentation.driver.drag, block_reversed, inline, presentation.locale, atlas, icons, draw, cursor),
             UiNode::Image(image) => paint_image_node_step(image, atlas, has_scene_host, draw, cursor, theme, bounds, presence),
             UiNode::ComponentScene(scene) => paint_component_scene_node_step(scene, atlas, has_scene_host, draw, cursor, theme, bounds, presence),
+            UiNode::ExternalSlot(slot) if slot.body_key == semio_ui_point_plot::POINT_PLOT_EXTENSION_ID => paint_point_plot_node_step(slot, draw, cursor, theme, bounds, presence, &node.state.plot, focus_ring_visible(flags)),
             UiNode::ExternalSlot(slot) => paint_external_slot_node_step(slot, atlas, draw, cursor, theme, bounds, presence, presentation.locale, presentation.window, tree.document_id(id).map_or(0, |document| document.0)),
         };
     match step {

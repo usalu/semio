@@ -14,7 +14,7 @@ import fixtures from "../🧫️fixtures/🔣️.json" with {type:"json"};
 
 const seeds=[1,2,3,5,8,13,21,34,55,89,144,233],casesPerSeed=20;
 
-test("aged fleet state is measured and preserved while the generic aged neighbor is collected",async()=>{
+test("aged fleet state is measured and preserved, and the generic aged neighbor below the checkout cache is named and kept while the one of the compiler root is collected",async()=>{
  const fixture=fixtures.fleetState,ledger=cacheLedgerV1(),now=fixtures.now,workspace=realpathSync(mkdtempSync(join(testScratchRootV1("cache-ledger-fleet"),"fl-")));
  const root=cacheRootDirectoryV1(workspace,ledger,"native"),only=new Set([fixture.area,"undeclared"]);
  const ports=cacheRunnerPortsV1({signal:new AbortController().signal,now:()=>now,progress:async()=>{},exclusive:async()=>{throw Error("Unexpected lease");},delegate:async()=>{throw Error("Unexpected owner collection");}});
@@ -29,18 +29,22 @@ test("aged fleet state is measured and preserved while the generic aged neighbor
     mkdirSync(dirname(path),{recursive:true});writeFileSync(path,file);utimesSync(path,stamp,stamp);
    }
   }
+  const elsewhere=join(cacheRootDirectoryV1(workspace,ledger,"rust"),fixture.agedNeighbor,"file"),aged=new Date(now-fixture.homes.find(home=>home.name===fixture.agedNeighbor)!.ageMs);
+  mkdirSync(dirname(elsewhere),{recursive:true});writeFileSync(elsewhere,"aged");utimesSync(elsewhere,aged,aged);utimesSync(dirname(elsewhere),aged,aged);
   const ages=ledger.roots.native,expected=database.query("SELECT name FROM homes WHERE name != ?1 AND age >= MAX(?2,?3) ORDER BY name").values(fixture.home,ages.undeclaredUnusedAgeMs,ages.undeclaredQuietMs).flat();
   expect(expected).toEqual([fixture.agedNeighbor]);
-  const result=await collectCacheV1(workspace,ledger,{only,dryRun:false},ports,{language:"en",write:()=>{}});
-  expect<unknown>(result.removed.map(row=>row.name)).toEqual(expected);
+  const lines:string[]=[],result=await collectCacheV1(workspace,ledger,{only,dryRun:false},ports,{language:"en",write:line=>lines.push(line)});
+  expect(result.removed.map(row=>[row.target,row.name])).toEqual([["rust:undeclared",fixture.agedNeighbor]]);
+  expect(existsSync(elsewhere)).toBe(false);
   expect(result.failed).toEqual([]);
-  for(const home of fixture.homes)for(const file of home.files)expect(existsSync(join(root,home.name,file))).toBe(!expected.includes(home.name));
+  for(const name of expected)expect(lines.filter(line=>line.includes("native:"+name+" ("))).toHaveLength(1);
+  for(const home of fixture.homes)for(const file of home.files)expect(existsSync(join(root,home.name,file))).toBe(true);
   expect(()=>requireDeclaredCacheSegmentsV1([fixture.home,"state.wal"],ledger,"native")).not.toThrow();
   const deep=await reportCacheLedgerV1(workspace,ledger,ports,undefined,only,{deep:true});
   const row=deep.partitions.find(item=>item.id===fixture.area)!;
   expect(row).toMatchObject({kind:"control",directory:join(root,fixture.home),state:"directory",owner:fixture.owner,source:"walked",budgetBytes:null,capacityBytes:null});
   expect(row.usedBytes!).toBeGreaterThan(0);
-  expect(deep.undeclared.map(item=>item.path)).toEqual(["native:f-new"]);
+  expect(deep.undeclared.map(item=>item.path).sort()).toEqual(["native:f-new","native:"+fixture.agedNeighbor].sort());
   const quick=await reportCacheLedgerV1(workspace,ledger,ports,undefined,only);
   expect(quick.partitions.find(item=>item.id===fixture.area)).toMatchObject({source:"recorded",usedBytes:row.usedBytes,recordedAtMs:now});
   for(const language of ["en","de"] as const)expect(formatCacheReportV1(language,quick).find(line=>line.includes(fixture.area))).toContain(cacheTextV1(language,"note.managed",{owner:fixture.owner}));
@@ -136,17 +140,20 @@ test("CAS preview leaves stale staging files for a real collection",async()=>{
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("unavailable fleet measurement keeps the machine quota incomplete and ordinary aging active",async()=>{
+test("unavailable fleet measurement keeps the machine quota incomplete and still names the aged unknown entry and ages an ordinary one of the compiler root",async()=>{
  const ledger=cacheLedgerV1(),fleet=fixtures.fleetState,old=fleet.homes.find(home=>home.name===fleet.agedNeighbor)!,now=fixtures.now,workspace=realpathSync(mkdtempSync(join(testScratchRootV1("cache-ledger-fleet"),"fp-")));
  const root=cacheRootDirectoryV1(workspace,ledger,"native"),unavailable=join(root,fleet.home),generic=join(root,old.name,old.files[0]!);
  const ports=cacheRunnerPortsV1({signal:new AbortController().signal,now:()=>now,progress:async()=>{},exclusive:async()=>undefined});
  try{
   mkdirSync(dirname(generic),{recursive:true});writeFileSync(unavailable,"state path is occupied");writeFileSync(generic,"aged cache");
   const stamp=new Date(now-old.ageMs);utimesSync(generic,stamp,stamp);
+  const elsewhere=join(cacheRootDirectoryV1(workspace,ledger,"rust"),old.name,"file");
+  mkdirSync(dirname(elsewhere),{recursive:true});writeFileSync(elsewhere,"aged cache");utimesSync(elsewhere,stamp,stamp);utimesSync(dirname(elsewhere),stamp,stamp);
   const lines:string[]=[],result=await collectCacheV1(workspace,ledger,{only:new Set(["undeclared"]),dryRun:true,machine:{totalBytes:1<<30,source:"argument"}},ports,{language:"en",write:line=>lines.push(line)});
   expect(result.machine).toBeNull();
   expect(result.fleetStatePartial).toBe(true);
-  expect(result.removed.map(row=>row.name)).toEqual([old.name]);
+  expect(result.removed.map(row=>[row.target,row.name])).toEqual([["rust:undeclared",old.name]]);
+  expect(lines.filter(line=>line.includes("native:"+old.name+" ("))).toHaveLength(1);
   expect(lines).toContain(cacheTextV1("en","machine.gc.fleetIncomplete"));
   expect(readFileSync(unavailable,"utf8")).toBe("state path is occupied");
  }finally{rmSync(workspace,{recursive:true,force:true});}

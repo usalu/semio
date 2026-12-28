@@ -1,4 +1,5 @@
 /** 🎁️ The first-screen offer of a distribution's samples over an untouched document: fetch with progress and cancel, then hand over to the normal import path. */
+import { localizedLabelTextV1, localizedTextsV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { Button } from "@semio-tech/ui-react";
 import { useEffect, useId, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { FloatingPane } from "../🏛️ShellHost/🧱️notice-bands/🟦️.tsx";
@@ -11,8 +12,8 @@ const WORDS = {
 
 /** 🎁️ Props: `hand` receives the fetched files of the chosen sample. */
 export function SampleOfferV1({ port, locale, hand }: Readonly<{ port: ShellSamplesPortV1; locale: string; hand: (sample: SampleV1, files: File[]) => Promise<void> }>) {
-  const words = WORDS[locale === "de" ? "de" : "en"];
-  const language = locale === "de" ? "de" : "en";
+  const { en: { minutes: english, ...en }, de: { minutes: german, ...de } } = WORDS;
+  const words = { ...localizedTextsV1<keyof typeof en>({ en, de }, locale), minutes: (count: number) => localizedLabelTextV1({ en: english(count), de: german(count) }, locale) };
   const [open, setOpen] = useState(true);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState<Readonly<{ received: number; total: number }> | null>(null);
@@ -49,8 +50,8 @@ export function SampleOfferV1({ port, locale, hand }: Readonly<{ port: ShellSamp
           {loading === null ? (
             samples.map((sample) => (
               <button key={sample.id} type="button" data-semio-sample={sample.id} className="flex min-h-11 flex-col items-start border px-3 py-2 text-left hover:bg-muted" onClick={() => void choose(sample)}>
-                <span>{sample.title[language]}</span>
-                <span className="text-xs opacity-70">{sample.detail[language]}</span>
+                <span>{localizedLabelTextV1(sample.title, locale)}</span>
+                <span className="text-xs opacity-70">{localizedLabelTextV1(sample.detail, locale)}</span>
                 {sample.minutes === undefined ? null : <span className="text-xs opacity-70">{words.minutes(sample.minutes)}</span>}
               </button>
             ))

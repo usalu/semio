@@ -47,6 +47,8 @@ pub struct MapWindowConfig {
     pub layer_order: Vec<String>,
     /// 🧲️ Whether drawn and dragged vertices stay where they are put instead of snapping to nearby ones.
     pub free_placement: bool,
+    /// 📊️ The feature table's filter, order and page as JSON; empty is the default view.
+    pub table_view: String,
 }
 
 //#region 🔖️ArtifactCodec
@@ -129,6 +131,7 @@ impl Default for MapWindowConfig {
             layer_stroke_scale: LayerMap::new(),
             layer_order: Vec::new(),
             free_placement: false,
+            table_view: String::new(),
         }
     }
 }

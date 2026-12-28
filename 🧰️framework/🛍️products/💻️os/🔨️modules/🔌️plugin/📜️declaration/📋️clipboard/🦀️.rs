@@ -33,10 +33,10 @@ pub fn paste_refusal(error:semio_framework::kernel::ClipboardError)->Fault{use s
 pub(crate) struct EditorClipboardWork<E:ArtifactEditor>{rejected:Option<ArtifactToolCompletionRejection<EditorApp<E>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
 impl<E:ArtifactEditor> Default for EditorClipboardWork<E>{fn default()->Self{Self{rejected:None,retirement:Default::default(),completed:false,closing:false}}}
 /// 📋️ The emission of one `copy`, `cut` or `paste` from the editor's own clipboard hooks: `copy` and `cut` answer the fragment as a clipboard write, `cut` and `paste` their operations. An editor declaring no clipboard media type emits nothing.
-pub fn editor_clipboard_emit<E:ArtifactEditor>(tool:&str,args:Option<&DslValue>,document:&ArtifactView<'_,E::Snapshot>,config:&ConfigView<'_,E::Config>,interaction:&InteractionState)->Result<Emit<E::Mutation,E::ConfigMutation,E::DraftMutation>,Fault>{
+pub fn editor_clipboard_emit<E:ArtifactEditor>(tool:&str,args:Option<&DslValue>,document:&ArtifactView<'_,E::Snapshot>,config:&ConfigView<'_,E::Config>,interaction:&InteractionState,locale:Option<semio_ui_locale::Locale>)->Result<Emit<E::Mutation,E::ConfigMutation,E::DraftMutation>,Fault>{
  if E::clipboard_media_type().is_none(){return Ok(Emit::default())}
  let hover=InteractionHoverState::default();
- let view=InteractionView::new(interaction,&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
+ let view=InteractionView::new(interaction,&hover,&PeerPresenceRoot::EMPTY,empty_draft_references()).with_input_locale(locale);
  match tool{
   "paste"=>{
    let Some(args)=args else{return Err(paste_empty_refusal())};
@@ -61,7 +61,8 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
   let mut document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
   document.children=request.children.clone();
   let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
-  editor_clipboard_emit::<E>(request.tool_id.as_str(),args.as_ref(),&document,&config,interaction.get())
+  let locale=request.ui_axes.as_ref().map(|(locale,_)|*locale);
+  editor_clipboard_emit::<E>(request.tool_id.as_str(),args.as_ref(),&document,&config,interaction.get(),locale)
  }
  fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<EditorApp<E>>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'a>>,OriginalTurnFailure>{
   if cx.is_cancelled(){return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into)}

@@ -5,7 +5,7 @@ export interface SemanticDescriptor {id: string; family: string; index: number; 
 export interface SemanticContract {schema: string; domain: string; granularity: string; maximumTextBytes: number; families: Record<string, string[]>; attributes: SemanticDescriptor[]}
 export const SEMANTIC_CONTRACT: Readonly<SemanticContract> = definition;
 export interface SemanticField {descriptor: SemanticDescriptor; value: string | null; state: "valid" | "unset" | "invalid" | "too-large"; reference?: bigint}
-export interface SemanticProjection {id: bigint; type: string; fields: SemanticField[]; forward: bigint[]; back: bigint[]; missing: bigint[]}
+export interface SemanticProjection {id: bigint; row: number; type: string; fields: SemanticField[]; forward: bigint[]; back: bigint[]; missing: bigint[]}
 export interface SemanticEdit {id: bigint; index: number; value: IfcValue}
 const refusal = (reason: string): never => {throw new Error(reason);};
 const descriptors = (entity: IfcEntity, isSubtype: (actual: string, expected: string) => boolean = ifc4IsSubtype): SemanticDescriptor[] => entity.complex?.length ? [] : SEMANTIC_CONTRACT.attributes.filter(row => SEMANTIC_CONTRACT.families[row.family]?.some(base=>isSubtype(entity.name,base)));
@@ -34,9 +34,9 @@ export function projectSemantics(snapshot: IfcSnapshot, id: bigint, tick: () => 
 }
 /** 🧭️ Project read-only attributes using the source dialect subtype hierarchy. */
 export function projectSemanticsWithSubtype(snapshot: IfcSnapshot, id: bigint, isSubtype: (actual: string, expected: string) => boolean, tick: () => void = () => {}): SemanticProjection {
-  const entities = new Map<bigint, IfcEntity>();
-  for (const entity of snapshot.entities) {tick(); if (entities.has(entity.id)) refusal("semantic-duplicate-entity"); entities.set(entity.id, entity);}
-  const entity = entities.get(id) ?? refusal("semantic-entity-missing");
+  const entities = new Map<bigint, {row: number; entity: IfcEntity}>();
+  for (const [row, entity] of snapshot.entities.entries()) {tick(); if (entities.has(entity.id)) refusal("semantic-duplicate-entity"); entities.set(entity.id, {row, entity});}
+  const {row, entity} = entities.get(id) ?? refusal("semantic-entity-missing");
   const fields = descriptors(entity, isSubtype).map(descriptor => {
     tick(); const value = entity.args[descriptor.index];
     if (value?.kind === "unset" && descriptor.optional) return {descriptor, value: null, state: "unset" as const};
@@ -52,7 +52,7 @@ export function projectSemanticsWithSubtype(snapshot: IfcSnapshot, id: bigint, i
   for(const reference of references(entity,tick)){tick();(entities.has(reference)?forward:missing).push(reference);}
   for (const candidate of snapshot.entities) {tick(); if (references(candidate, tick).has(id)) back.push(candidate.id);}
   const order = (a: bigint, b: bigint): number => a < b ? -1 : a > b ? 1 : 0;
-  return {id, type: entity.name, fields, forward: forward.sort(order), back: back.sort(order), missing: missing.sort(order)};
+  return {id, row, type: entity.name, fields, forward: forward.sort(order), back: back.sort(order), missing: missing.sort(order)};
 }
 /** ✍️ Validate a declared semantic scalar and plan the existing stable-id argument mutation. */
 export function editSemantic(snapshot: IfcSnapshot, id: bigint, field: string, value: unknown, tick: () => void = () => {}): SemanticEdit {

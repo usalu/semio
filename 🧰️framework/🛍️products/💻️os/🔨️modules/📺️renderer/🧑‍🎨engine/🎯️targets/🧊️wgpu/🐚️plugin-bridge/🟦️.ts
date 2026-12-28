@@ -1,7 +1,7 @@
 import { encodePackValue, packValueFromBase64 } from "@semio-tech/framework/packs";
 import { decodeShellAppCommand, shellAppFault, shellAppFrameToJson } from "@semio-tech/framework/mcp/channel";
 import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
-import type { InvocationResponse, PluginDispatchHintV1 } from "@semio-tech/framework";
+import { requiredDependencies, type InvocationResponse, type PluginDispatchHintV1 } from "@semio-tech/framework";
 import type { WgpuEphemeralSnapshot, WgpuPluginHandle } from "./🧾️typed-operations-and-handle/🟦️.ts";
 import { naturalFileMediaInputV1 } from "../../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { cancelPendingWgpuDocumentEffect, jsonEffects } from "./🎛️contributions-and-effects/🟦️.ts";
@@ -109,7 +109,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
   const admissions = new Map<number, (payload: Uint8Array) => boolean>();
   const snapshots = new Map<number, Map<AbortController, Promise<void>>>();
   return {
-    manifest: () => JSON.stringify(handle.manifest),
+    manifest: () => JSON.stringify({ ...handle.manifest, dependencies: requiredDependencies(handle.manifest) }),
     packageIdentity: () => JSON.stringify({ packageId: handle.packageId, componentSha256: handle.componentSha256 }),
     createApp: async (appId) => {
       const instanceId = await handle.createApp(appId);

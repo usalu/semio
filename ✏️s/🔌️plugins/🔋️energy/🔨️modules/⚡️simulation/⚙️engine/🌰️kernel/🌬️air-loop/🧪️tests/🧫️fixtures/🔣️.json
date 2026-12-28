@@ -2043,6 +2043,11 @@
  ],
  "refusals": [
   {
+   "field": "availability_schedule_id",
+   "value": 99,
+   "code": "air-design-availability"
+  },
+  {
    "field": "air_loop_id",
    "value": 99,
    "code": "air-design-loop"

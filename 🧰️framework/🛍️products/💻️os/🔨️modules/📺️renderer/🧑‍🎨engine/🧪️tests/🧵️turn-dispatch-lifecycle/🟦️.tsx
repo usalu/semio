@@ -1,13 +1,12 @@
 /** 🧵 submitPluginTurn: captured lifecycle scheduling, UI owner composition, command pages and acknowledgement crossings. */
 import { fixtureOriginalWorkStock } from "@semio-tech/framework-actor/retained-turn/bootstrap/testing/fixtures";
 import type { UiNodeRecord } from "@semio-tech/framework";
-import type { ActivationRegistry } from "@semio-tech/framework-kernel";
 import type { ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client";
 import type { ShardInstanceLifecycleLease } from "@semio-tech/framework-actor/shard-client";
 import type { ShardWorkerLike } from "@semio-tech/framework-actor/shard-client";
 import type { PluginWasmHandle, WireTurnResult } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
 import { stubFetch } from "../../../../../🧪️tests/🌐️fetch-stub/🟦️.ts";
-import { flushMicrotasks, createPluginRuntimeSupport, type PluginRuntimeVitest, type PluginRuntimeDependencies } from "../🛠️plugin-runtime-helpers/🟦️.tsx";
+import { createRuntimeTestRegistry, flushMicrotasks, createPluginRuntimeSupport, type PluginRuntimeVitest, type PluginRuntimeDependencies } from "../🛠️plugin-runtime-helpers/🟦️.tsx";
 import { PAGE_IDLE_REFUSAL_LIMIT } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts";
 
 export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVitest, dependencies: PluginRuntimeDependencies): Promise<void> {
@@ -177,7 +176,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = createRuntimeTestRegistry(client, DEFAULT_SHARD_BUDGET, { activate: async (_plugin, actorId) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), cancel: (actorId) => client.dispose(actorId) });
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "owned-ui", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -275,7 +274,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
           };
           const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
           testState.sharedShardClient = client;
-          testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+          testState.sharedActivationRegistry = createRuntimeTestRegistry(client, DEFAULT_SHARD_BUDGET, { activate: async (_plugin, actorId) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), cancel: (actorId) => client.dispose(actorId) });
           globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "ingress-census", apps: [] } }), { headers: { "content-type": "application/json" } }));
           let handle: PluginWasmHandle | null = null;
           try {
@@ -343,7 +342,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = createRuntimeTestRegistry(client, DEFAULT_SHARD_BUDGET, { activate: async (_plugin, actorId) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), cancel: (actorId) => client.dispose(actorId) });
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "page-order", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -400,7 +399,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         };
         const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker });
         testState.sharedShardClient = client;
-        testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: (actorId: string) => client.dispose(actorId) } as unknown as ActivationRegistry;
+        testState.sharedActivationRegistry = createRuntimeTestRegistry(client, DEFAULT_SHARD_BUDGET, { activate: async (_plugin, actorId) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), cancel: (actorId) => client.dispose(actorId) });
         globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "page-order", apps: [] } }), { headers: { "content-type": "application/json" } }));
         let handle: PluginWasmHandle | null = null;
         try {
@@ -468,7 +467,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
           const captured = vi.spyOn(client, "captureInstanceLifecycle");
           const witnesses = vi.spyOn(OwnedUiInstance.prototype, "takeRetirementWitness");
           testState.sharedShardClient = client;
-          testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actorId: string) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), touch: () => {}, cancel: () => {} } as unknown as ActivationRegistry;
+          testState.sharedActivationRegistry = createRuntimeTestRegistry(client, DEFAULT_SHARD_BUDGET, { activate: async (_plugin, actorId) => client.activate(actorId, "/fixture.js", [], DEFAULT_SHARD_BUDGET), cancel: () => {} });
           globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "retirement-retry", apps: [] } }), { headers: { "content-type": "application/json" } }));
           let handle: PluginWasmHandle | null = null;
           try {

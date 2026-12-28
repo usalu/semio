@@ -108,6 +108,7 @@ test("every synthesized playground target carries the decision its row names and
     await put("variants/alpha/contribution.json", JSON.stringify({ownerRoot:"variants/alpha",viteConfig:"variants/alpha/vite.ts",browserEntry:"variants/alpha/entry.ts",site:"variants/alpha/site.json",browserSessionFactories:[]}));
     await put("variants/alpha/vite.ts", "export default {};");
     await put("variants/alpha/entry.ts", "export {};");
+    await put("variants/alpha/site.json", JSON.stringify(row.localSite.declaration));
     for (const component of row.components) {
       const manifest = { package: { name: component.id, version: "0.0.0", metadata: { component: { package: "semio:" + component.id }, semio: { "component-kind": "plugin", "depends-on": component.dependencies, playground: component.id === "a" ? row.variants.map((variant) => ({ variant: variant.name, ...(variant.name === "alpha" ? { devContribution: "variants/alpha/contribution.json" } : {}), ports: { wgpu: 12345 }, ...("distDir" in variant ? { distDir: variant.distDir } : {}) })) : [] } } }, dependencies: Object.fromEntries(component.dependencies.map((id) => [id, { path: "../" + id }])) };
       await put("components/" + component.id + "/Cargo.toml", toml.stringify(manifest));
@@ -127,20 +128,26 @@ test("every synthesized playground target carries the decision its row names and
       for (const template of row.perVariant) expected.set(expand(template.name, variant.name), template);
     }
     if (row.variants.some((variant) => "distDir" in variant)) for (const template of row.once) expected.set(template.name, template);
-    expected.set("local-site-session-alpha", {class:"side-effecting",reason:"mutates-workspace",cache:false,continuous:false});
-    expected.set("build-local-site-alpha-react-release", {class:"deterministic",reason:"pure-function-of-inputs",cache:true,continuous:false});
+    for (const template of row.localSite.targets) expected.set(template.name, template);
     expect((targets["local-site-session-alpha"] as any).dependsOn).toContain("a:component");
     expect((targets["build-local-site-alpha-react-release"] as any).dependsOn).toContain("local-site-session-alpha");
     expect((targets["build-local-site-alpha-react-release"] as any).dependsOn).not.toContain("@semio-tech/plugin-registry:session-alpha");
+    expect((targets["build-local-bundle-alpha-react-release"] as any).dependsOn).toContain("local-site-session-alpha");
+    expect((targets["build-local-bundle-alpha-react-release"] as any).options.command).toContain("build-local-bundle alpha react release");
+    expect((targets["build-local-bundle-alpha-react-release"] as any).outputs).toEqual(["{projectRoot}/.🧾️store/build-local-bundle-alpha-react-release.json"]);
     expect((targets["build-local-site-alpha-react-release"] as any).outputs).toEqual(["{projectRoot}/.🧾️store/build-local-site-alpha-react-release.json"]);
     const {matchGeneratedTargetV1}=await import("../../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs");
     expect(matchGeneratedTargetV1("@semio-tech/framework-os-dev","build-local-site-alpha-react-release")?.id).toBe("build-local-site-release");
+    expect(matchGeneratedTargetV1("@semio-tech/framework-os-dev","build-local-bundle-alpha-react-release")?.id).toBe("build-local-bundle-release");
     expect(matchGeneratedTargetV1("@semio-tech/framework-os-dev","local-site-session-alpha")?.id).toBe("local-site-session");
     expect((targets["build-local-site-alpha-react-release"] as any).options.env.SEMIO_PLUGIN_CATALOG).toBe(join(root,".cache/b/p/m/browser/release/static-sites/alpha/session"));
     expect((targets["build-alpha-react-release"] as any).options.env.SEMIO_PLUGIN_CATALOG).toBe(join(root,row.publication.outputRoot));
     const selected = await api.playgroundPreparationTargets(files, root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript", {generator:row.generator}, contributions, {workspaceRoot:root,preparationControl:{advance:async()=>{}}}, ["build-local-site-alpha-react-release"]);
     expect(selected["build-local-site-alpha-react-release"]).toBeDefined();
     expect(selected["build-beta-react-release"]).toBeUndefined();
+    const bundleSelected = await api.playgroundPreparationTargets(files, root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript", {generator:row.generator}, contributions, {workspaceRoot:root,preparationControl:{advance:async()=>{}}}, ["build-local-bundle-alpha-react-release"]);
+    expect(bundleSelected["build-local-bundle-alpha-react-release"]).toBeDefined();
+    expect(bundleSelected["build-beta-react-release"]).toBeUndefined();
     expect(Object.keys(targets).sort()).toEqual([...expected.keys()].sort());
     for (const [name, template] of expected) {
       const target: any = targets[name];

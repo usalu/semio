@@ -4,7 +4,7 @@ name = "semio-s-artifact-stdio-gltf-editor"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Stdio gltf editor, viewer and examples"
+description = "Stdio gltf editor, re-exporting its viewer and examples"
 
 [package.metadata.semio]
 role = "library"
@@ -38,6 +38,8 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-gltf-mutations = { workspace = true }
+semio-s-artifact-stdio-gltf-examples = { workspace = true }
+semio-s-artifact-stdio-gltf-viewer = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 
 [dev-dependencies]

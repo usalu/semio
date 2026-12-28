@@ -43,7 +43,7 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         face_ids: 0,
         vertex_ids: 0,
         edges: edges.len() as u32,
-        edge_ids: 0,
+        edge_ids: 0, edge_vertex_ids: 0,
         uvs: 0,
         colors: 0,
     surface_uvs:[0;4],tangents:0,};
@@ -327,7 +327,7 @@ pub fn mesh_asset(generation: u64, mesh: &serde_json::Value, order: usize) -> Wo
         let points = fixture_vec3(&line["points"]);
         edges.push(([points[0], points[1]], layer as u16));
     }
-    let schema = Mesh3dSchema { vertices: positions.len() as u32, indices: indices.len() as u32, face_ids: 0, vertex_ids: 0, edges: edges.len() as u32, edge_ids: 0, uvs: 0, colors: colors.len() as u32, surface_uvs: [0; 4], tangents: 0 };
+    let schema = Mesh3dSchema { vertices: positions.len() as u32, indices: indices.len() as u32, face_ids: 0, vertex_ids: 0, edges: edges.len() as u32, edge_ids: 0, edge_vertex_ids: 0, uvs: 0, colors: colors.len() as u32, surface_uvs: [0; 4], tangents: 0 };
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 10 };
     let (token, _) = mesh3d_begin(generation, generation, schema, grant).expect("mesh owner");
     while !mesh3d_allocate_step(token, grant).expect("mesh allocation").complete {}

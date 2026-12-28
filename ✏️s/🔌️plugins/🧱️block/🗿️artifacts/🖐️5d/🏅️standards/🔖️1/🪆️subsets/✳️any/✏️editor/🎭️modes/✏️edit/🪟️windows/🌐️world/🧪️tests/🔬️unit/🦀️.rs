@@ -19,6 +19,14 @@ async fn scene_contains_the_representation_and_grip_from_the_fixture() {
     let grip = &fixture["grip"];
     snapshot.grip_kinds.push(semio_s_artifact_block_5d_model::Block5dGripKind { id: grip["kind"].as_str().unwrap().into(), name: "socket".into(), label: "Socket".into(), color: grip["color"].as_str().unwrap().into(), default_rope_kind: String::new() });
     snapshot.grips.push(semio_s_artifact_block_5d_model::Block5dGripTemplate { id: grip["id"].as_str().unwrap().into(), grip_kind: grip["kind"].as_str().unwrap().into(), angle: 0.0, radius_2d: 0.0, position: [1.0, 2.0, 3.0], direction: [0.0, 1.0, 0.0], radius_3d: 0.25 });
+    for case in fixture["selectionCases"].as_array().unwrap() {
+        let ids = case["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let scene = world_scene_with_selection(&snapshot, &ids);
+        let selection: serde_json::Value = serde_json::from_str(&scene.selection_json).unwrap();
+        let markers: serde_json::Value = serde_json::from_str(scene.vortices_json.as_ref().unwrap()).unwrap();
+        assert_eq!(selection["ids"], case["ids"]);
+        assert_eq!(markers[0]["selected"], case["selected"]);
+    }
     let scene = world_scene(&snapshot);
     let selection: serde_json::Value = serde_json::from_str(&scene.selection_json).unwrap();
     assert_eq!(selection["method"], "rectangle");

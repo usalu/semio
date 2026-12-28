@@ -95,6 +95,19 @@ test("independent brush arithmetic matches the neutral stroke elevations", () =>
   expect(overflow.seed[2]! + overflow.command.value * 1000).toBeGreaterThan(2147483647);
 });
 
+test("ramp and noise previews match the independent vectors the edit is checked against", () => {
+  const original = Array.from({ length: fixture.rows }, () => Array<number>(fixture.columns).fill(fixture.initialHeightMillimetres));
+  for (const [x, y, height] of fixture.seed) original[y!]![x!] = height!;
+  for (const row of fixture.terrainEdits.filter((entry) => !("seed" in entry.command))) {
+    const samples = row.command.stroke as unknown as TerrainBrushSample[];
+    const preview = TerrainStrokePreview.create(original.flat(), fixture.columns, undefined, row.command, samples[0]!)!;
+    for (let count = 1; count <= samples.length; count++) preview.follow(samples.slice(0, count));
+    expect(preview.heights.reduce((sum, height) => sum + height, 0), JSON.stringify(row.command)).toBe(row.checksum);
+    expect(original.flat().filter((height, index) => preview.heights[index] !== height).length).toBe(row.changed);
+    for (const [x, y, height] of row.samples) expect(preview.heights[y! * fixture.columns + x!]).toBe(height);
+  }
+});
+
 test("the preview leaves missing samples alone and refuses an edit the artifact would refuse", () => {
   const heights = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   const brush = { operation: "raise-lower", radius: 1, value: 1 };

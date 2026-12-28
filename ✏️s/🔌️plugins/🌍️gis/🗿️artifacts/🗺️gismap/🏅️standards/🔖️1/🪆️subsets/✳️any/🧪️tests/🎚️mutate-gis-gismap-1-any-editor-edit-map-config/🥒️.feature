@@ -29,6 +29,7 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-layer-stroke-scale |
       | set-layer-order |
       | set-free-placement |
+      | set-table-view |
 
   @id-inverse
   @level-exhaustive
@@ -47,6 +48,7 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-layer-stroke-scale |
       | set-layer-order |
       | set-free-placement |
+      | set-table-view |
 
   @id-keep
   @level-exhaustive
@@ -65,3 +67,4 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-layer-stroke-scale |
       | set-layer-order |
       | set-free-placement |
+      | set-table-view |

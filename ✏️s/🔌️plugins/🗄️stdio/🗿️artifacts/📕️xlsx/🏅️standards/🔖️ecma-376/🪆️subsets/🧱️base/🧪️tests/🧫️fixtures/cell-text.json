@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "worksheet": [
+    {
+      "address": "A1",
+      "type": "inlineStr",
+      "body": "<is><t xml:space=\"preserve\"> Café </t></is>",
+      "text": " Café ",
+      "value": " Café "
+    },
+    {
+      "address": "A2",
+      "type": "inlineStr",
+      "body": "<is><r><t>Rock</t></r><r><t xml:space=\"preserve\"> &amp; Roll</t></r><rPh sb=\"0\" eb=\"1\"><t>Phonetic</t></rPh></is>",
+      "text": "Rock & Roll",
+      "value": "Rock & Roll"
+    },
+    {
+      "address": "A3",
+      "type": "s",
+      "body": "<v>1</v>",
+      "text": "Grüße 世界",
+      "value": "Grüße 世界"
+    },
+    {
+      "address": "A4",
+      "type": "n",
+      "body": "<f>20*2</f><v>40</v>",
+      "text": "40",
+      "value": 40
+    },
+    {
+      "address": "A5",
+      "type": "str",
+      "body": "<f>\"Text\"</f><v>Text</v>",
+      "text": "Text",
+      "value": "Text"
+    },
+    {
+      "address": "A6",
+      "type": "e",
+      "body": "<v>#DIV/0!</v>",
+      "text": "#DIV/0!",
+      "value": "#DIV/0!"
+    },
+    {
+      "address": "A7",
+      "type": "n",
+      "body": "<f>NOW()</f>",
+      "text": "",
+      "value": null
+    },
+    {
+      "address": "A8",
+      "type": "inlineStr",
+      "body": "<is><t>Text</t><r><t>Run</t></r></is>",
+      "text": "TextRun",
+      "value": "TextRun"
+    },
+    {
+      "address": "A9",
+      "type": "s",
+      "body": "<v>2</v>",
+      "text": "Last",
+      "value": "Last"
+    },
+    {
+      "address": "A10",
+      "type": "s",
+      "body": "<v>0</v>",
+      "text": "Unreferenced",
+      "value": "Unreferenced"
+    },
+    {
+      "address": "A11",
+      "type": "s",
+      "body": "<v>0</v>",
+      "text": "Unreferenced",
+      "value": "Unreferenced"
+    },
+    {
+      "address": "A12",
+      "type": "inlineStr",
+      "body": "<is xmlns:q=\"urn:foreign\"><q:t>Invisible</q:t><r><t>Visible</t></r></is>",
+      "text": "Visible",
+      "value": "InvisibleVisible"
+    },
+    {
+      "address": "A13",
+      "type": "inlineStr",
+      "body": "<is><t><![CDATA[one &_x00]]><!--split-->0A_two</t></is>",
+      "text": "one &\ntwo",
+      "value": "one &_x000A_two"
+    },
+    {
+      "address": "A14",
+      "type": "str",
+      "body": "<v>_xD83D__xDE42_</v>",
+      "text": "🙂",
+      "value": "_xD83D__xDE42_"
+    },
+    {
+      "address": "A15",
+      "type": "inlineStr",
+      "body": "<is><r><t>_x00</t></r><r><t>0A_</t></r></is>",
+      "text": "_x000A_",
+      "value": "_x000A_"
+    },
+    {
+      "address": "A16",
+      "type": "inlineStr",
+      "body": "<is xmlns:q=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><q:t>Other dialect</q:t><t>This dialect</t></is>",
+      "text": "This dialect",
+      "value": "This dialect"
+    }
+  ],
+  "sharedStrings": [
+    "<si><t>Unreferenced</t></si>",
+    "<si><r><t>Grüße</t></r><r><t xml:space=\"preserve\"> 世界</t></r><rPh sb=\"0\" eb=\"1\"><t>Not a value</t></rPh></si>",
+    "<si><t>Last</t></si>"
+  ]
+}

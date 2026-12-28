@@ -1,8 +1,9 @@
 /** 🧭️ Canvas navigation: what a wheel event asks for, the held Space that turns a drag into a pan, and the bounds that fit and fit-to-selection frame. */
+import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
-import { isEditableEventTarget } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { editorCanvasOwnsKey } from "../../⌨️editor-input/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 import { surfaceEmptyStateV1, type SurfaceEmptyStateV1 } from "../../🈳️empty-state/🟦️.tsx";
 
@@ -29,39 +30,42 @@ export function canvasWheelIntentV1(input: CanvasWheelInputV1, scrolling: boolea
   return { kind: "notch", deltaY: input.deltaY };
 }
 
-let spaceHeld = false;
-let spaceOwners = 0;
-const onSpace = (event: KeyboardEvent) => {
-  if (event.key === " ") spaceHeld = event.type === "keydown" && !isEditableEventTarget(event.target);
-};
-const onBlur = () => {
-  spaceHeld = false;
-};
+let spaceOwner: HTMLElement | null = null;
 
-/** ⌨️ Starts following the Space key for one canvas and returns its release. */
-export function trackCanvasSpaceV1(): () => void {
-  if (spaceOwners++ === 0) {
-    window.addEventListener("keydown", onSpace, true);
-    window.addEventListener("keyup", onSpace, true);
-    window.addEventListener("blur", onBlur);
-  }
+/** ⌨️ Capture Space for the addressed canvas until release, blur or unmount. */
+export function trackCanvasSpaceV1(readHost: () => HTMLElement | null): () => void {
+  let held: HTMLElement | null = null;
+  const clear = () => {
+    if (spaceOwner === held) spaceOwner = null;
+    held = null;
+  };
+  const press = (event: KeyboardEvent) => {
+    if (event.key !== " " || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const host = readHost();
+    if (editorCanvasOwnsKey(host, event)) spaceOwner = held = host;
+  };
+  const release = (event: KeyboardEvent) => {
+    if (event.key === " ") clear();
+  };
+  window.addEventListener("keydown", press, true);
+  window.addEventListener("keyup", release, true);
+  window.addEventListener("blur", clear);
   return () => {
-    if (--spaceOwners > 0) return;
-    window.removeEventListener("keydown", onSpace, true);
-    window.removeEventListener("keyup", onSpace, true);
-    window.removeEventListener("blur", onBlur);
-    spaceHeld = false;
+    window.removeEventListener("keydown", press, true);
+    window.removeEventListener("keyup", release, true);
+    window.removeEventListener("blur", clear);
+    clear();
   };
 }
 
-/** 🫱️ Hands the held Space to a surface that presses with it, so that press does not pan. */
-export function yieldCanvasSpaceV1(): void {
-  spaceHeld = false;
+/** 🫱️ A keyboard cursor takes Space from its own pan gesture. */
+export function yieldCanvasSpaceV1(target: Element): void {
+  if (spaceOwner?.contains(target)) spaceOwner = null;
 }
 
-/** ✋️ Whether Space is held, so a left drag pans. */
-export function canvasSpaceHeldV1(): boolean {
-  return spaceHeld;
+/** ✋️ Whether a press on this canvas should pan. */
+export function canvasSpaceHeldV1(target: Element | null): boolean {
+  return !!target && !!spaceOwner?.contains(target);
 }
 
 const FIT_ROWS = {
@@ -79,11 +83,11 @@ export function canvasViewMenuRowsV1(locale: string, fit: (scope: "all" | "selec
   ];
 }
 
-/** ⌨️ Which fit a keydown asks of the canvas in `host`: Shift+1 everything, Shift+2 the selection, with the pointer over it or the focus inside, never from a text field. */
+/** ⌨️ Which fit a keydown asks of the canvas in `host`: Shift+1 everything, Shift+2 the selection, only in the addressed canvas. */
 export function canvasFitKeyScopeV1(event: KeyboardEvent, host: HTMLElement | null): "all" | "selection" | null {
   const scope = event.code === "Digit1" ? "all" : event.code === "Digit2" ? "selection" : null;
-  if (!scope || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !host || isEditableEventTarget(event.target)) return null;
-  return host.matches(":hover") || (event.target instanceof Node && host.contains(event.target)) ? scope : null;
+  if (!scope || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !editorCanvasOwnsKey(host, event)) return null;
+  return scope;
 }
 
 /** 🎯️ The ids the app shows as selected: the meta layer's `selectionIds` or gumball selection, and every layer marked `selected`. */
@@ -126,14 +130,12 @@ export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?
 
 /** 🈳️ The empty state a `meta` layer states for a canvas with nothing to show. */
 export function canvasEmptyStateV1(layersJson: string | undefined): SurfaceEmptyStateV1 | null {
-  const layers = canvas2dLayerRecords(layersJson ?? "[]") as readonly { readonly role?: string; readonly emptyState?: unknown }[];
-  return surfaceEmptyStateV1(layers.find((record) => record.role === "meta" && record.emptyState !== undefined)?.emptyState);
+  return surfaceEmptyStateV1(canvasMetaValueV1(layersJson, "emptyState"));
 }
 
 /** ✏️ What the gesture bar needs from the layers: whether a gesture runs (`gesture`) or Tab has a target (`gestureCycle`) on the meta layer, and whether the select tool shows a selection. */
 export function canvasGestureFlagsV1(layersJson: string | undefined, activeUtility = ""): { readonly running: boolean; readonly cycle: boolean; readonly selected: boolean } {
   const layers = canvas2dLayerRecords(layersJson ?? "[]") as CanvasLayerRecord[];
-  const metas = layers.filter((record) => record.role === "meta") as readonly { readonly gesture?: unknown; readonly gestureCycle?: unknown; readonly utility?: string }[];
-  const utility = metas.find((meta) => meta.utility !== undefined)?.utility ?? activeUtility;
-  return { running: metas.some((meta) => meta.gesture === true), cycle: metas.some((meta) => meta.gestureCycle === true), selected: (utility === "" || utility.startsWith("select")) && canvasSelectedIdsV1(layers).size > 0 };
+  const { utility = activeUtility, running, cycle } = canvasInteractionV1(layersJson);
+  return { running, cycle, selected: (utility === "" || utility.startsWith("select")) && canvasSelectedIdsV1(layers).size > 0 };
 }

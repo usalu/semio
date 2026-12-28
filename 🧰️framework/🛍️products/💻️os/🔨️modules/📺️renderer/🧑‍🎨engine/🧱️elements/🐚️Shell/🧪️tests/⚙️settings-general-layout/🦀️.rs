@@ -264,7 +264,7 @@ fn accepted_general_tree_hugs_the_bottom_anchor_on_the_next_shell_panel_walk() {
     let body = SessionCtx::of(&mut shell).body_rect(&theme);
     let full_band = panel_band(anchor, body, &theme);
     let first_panel = ChromeViewCtx::of(&mut shell).anchor_rect(anchor, body, &theme);
-    assert!((first_panel.h - (full_band.h - theme.panel_inset * 2.0)).abs() < 0.01, "first-frame fallback owns the full available anchor band before accepted layout");
+    assert!((first_panel.h - full_band.h).abs() < 0.01, "first-frame fallback owns the full available anchor band before accepted layout");
 
     let icons = IconAtlas::default();
     let mut atlas = FontAtlas::builtin();

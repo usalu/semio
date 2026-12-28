@@ -1,0 +1,50 @@
+{
+  "windows": [
+    "canvas",
+    "inspector"
+  ],
+  "rows": [
+    {
+      "id": "command.group"
+    },
+    {
+      "id": "window-action.wall",
+      "ownerWindowId": "canvas"
+    },
+    {
+      "id": "window-action.inspect",
+      "ownerWindowId": "inspector"
+    },
+    {
+      "id": "panel.history"
+    }
+  ],
+  "expected": [
+    [
+      "command.group",
+      "canvas"
+    ],
+    [
+      "command.group",
+      "inspector"
+    ]
+  ],
+  "peers": [
+    {
+      "windowId": "canvas",
+      "sessionActive": false,
+      "id": "wall",
+      "label": "Wall"
+    },
+    {
+      "windowId": "inspector",
+      "sessionActive": false,
+      "id": "inspect",
+      "label": "Inspect"
+    }
+  ],
+  "toolOwners": [
+    "canvas",
+    "inspector"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "deniedMaximumItems": 0,
+  "firstTurn": { "markerCount": 0, "externalEffectCount": 0 },
+  "retryTurn": { "markerCount": 1, "externalEffectCount": 1 }
+}

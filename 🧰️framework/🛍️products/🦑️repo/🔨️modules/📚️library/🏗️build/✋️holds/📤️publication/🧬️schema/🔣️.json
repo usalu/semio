@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.publication-hold/v1",
+  "title": "Publication holds",
+  "description": "A native binary or green generation is published only when the hold file releases both named holds for this machine. Stricter than the general hold rule: a person's command, a missing hold entry and a missing machine record with a fleet store configured are held too.",
+  "definitions": {
+    "Policy": {"const": {"names": ["native", "self-reinstall"]}},
+    "Code": {"enum": ["released", "held", "not-declared", "no-machine", "origin-unknown", "file-missing", "file-invalid", "no-store"]},
+    "Texts": {"const": {
+      "en": {
+        "publication": "[repo] Native publication refused: hold {holds}; release it in {file}",
+        "install": "[repo] Automatic native install refused before the build: hold {holds}; release it in {file}",
+        "background": "[repo] The background self-reinstall publishes no native binary"
+      },
+      "de": {
+        "publication": "[repo] Native Veröffentlichung verweigert: Sperre {holds}; Freigabe in {file}",
+        "install": "[repo] Automatische native Installation vor dem Bauen verweigert: Sperre {holds}; Freigabe in {file}",
+        "background": "[repo] Die automatische Neuinstallation im Hintergrund veröffentlicht keine native Binärdatei"
+      }
+    }}
+  }
+}

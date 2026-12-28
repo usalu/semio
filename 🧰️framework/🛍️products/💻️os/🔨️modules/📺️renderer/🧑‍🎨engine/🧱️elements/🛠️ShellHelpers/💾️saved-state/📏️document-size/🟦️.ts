@@ -1,48 +1,10 @@
 /** 📏️ How full a saved document is. Its archive holds the content and the whole history, so it only grows. */
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
-import { SHARD_COMMAND_MAXIMUM_PAGES } from "@semio-tech/framework/actor/shard-client/wire";
-import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS } from "../../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
 import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
-const COMMAND_HEADER_BYTES = 32;
-/** 📐️ The largest archive a document is saved with: a larger one could not be opened again, because opening hands it to the program in one command. */
-export const SAVED_DOCUMENT_MAXIMUM_BYTES_V1 = Math.min(DOCUMENT_ARCHIVE_MAXIMUM_BYTES, SHARD_COMMAND_MAXIMUM_PAGES * ACTOR_BYTE_PAGE_BYTES - COMMAND_HEADER_BYTES);
-
-/** 🚫️ Why an archive would not open again: the whole `document` or one `member` of it is above its limit. */
-export type ArchiveExcessV1 = Readonly<{ part: "document" | "member"; bytes: number; maximumBytes: number }>;
-
-function measureArchiveV1(archive: DocumentArchivePack, maximumBytes: number): Readonly<{ excess: ArchiveExcessV1; bytes: null }> | Readonly<{ excess: null; bytes: Uint8Array }> {
-  const content = archive.members.reduce((sum, member) => sum + member.envelope_pack.length, archive.parent_pack.length + archive.parent_spr.length);
-  if (content > maximumBytes) return { excess: { part: "document", bytes: content, maximumBytes }, bytes: null };
-  const member = archive.members.reduce((largest, entry) => Math.max(largest, entry.envelope_pack.length), 0);
-  if (member > DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES) return { excess: { part: "member", bytes: member, maximumBytes: DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES }, bytes: null };
-  const bytes = encodeDocumentArchiveBytes(archive);
-  return bytes.length > maximumBytes ? { excess: { part: "document", bytes: bytes.length, maximumBytes }, bytes: null } : { excess: null, bytes };
-}
-
-/** ⚖️ The one check of every way a document is kept or handed out; `null` when it opens again. */
-export function archiveExcessV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): ArchiveExcessV1 | null {
-  return measureArchiveV1(archive, maximumBytes).excess;
-}
-
-/** ⚖️ {@link archiveExcessV1} of encoded bytes; bytes that are no archive are only measured. */
-export function encodedArchiveExcessV1(bytes: Uint8Array, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): ArchiveExcessV1 | null {
-  if (bytes.length > maximumBytes) return { part: "document", bytes: bytes.length, maximumBytes };
-  let archive: DocumentArchivePack;
-  try {
-    archive = decodeDocumentArchiveBytes(bytes);
-  } catch {
-    return null;
-  }
-  return archiveExcessV1(archive, maximumBytes);
-}
-
-/** 🗃️ The bytes to save, or `null` when the document would not open again. */
-export function encodeSavableArchiveV1(archive: DocumentArchivePack, maximumBytes = SAVED_DOCUMENT_MAXIMUM_BYTES_V1): Uint8Array | null {
-  return measureArchiveV1(archive, maximumBytes).bytes;
-}
+export { archiveExcessV1, encodedArchiveExcessV1, encodeSavableArchiveV1, SAVED_DOCUMENT_MAXIMUM_BYTES_V1, type ArchiveExcessV1 } from "./🧮️archive.ts";
+import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1, type ArchiveExcessV1 } from "./🧮️archive.ts";
 
 export const DOCUMENT_TOO_LARGE_LABELS_V1 = {
   document: { en: "It takes {size}; a document can be at most {limit}.", de: "Es belegt {size}; ein Dokument darf höchstens {limit} groß sein." },

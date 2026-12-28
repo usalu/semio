@@ -39,13 +39,32 @@ use semio_framework_surface::terrain::projection;
 #[allow(unused_imports)]
 use serde_json::Value;
 use crate::artifact::editor::gis3d::modes::view::windows::terrain::*;
-use crate::context::{app, close, render as render_body};
+use crate::context::{app, close, framework_action, render as render_body};
 
 #[semio_framework_async_macros::async_test]
 async fn renders_the_world_3d_terrain_scene() {
     let mut app = app().await;
     let json = render_body(&mut app, GIS3D_PLAY_BODY_COMPOSITE).await;
     assert!(json.contains("world-3d"));
+    close(&mut app);
+}
+
+/// 🕹️ What is selected is marked on the terrain: everything, one feature, then nothing.
+#[semio_framework_async_macros::async_test]
+async fn the_selection_reaches_the_terrain_scene() {
+    let mut app = app().await;
+    let one = serde_json::json!({ "domainId": "features", "targets": r#"[{"granularity":"pin","id":"r_sart_tilman"}]"#, "merge": "replace" });
+    for (action, args, expected) in [
+        ("selectAll", None, serde_json::json!(["p_institut_de_botanique_ulg_liege", "p_lycee_block_3000", "r_sart_tilman", "g_sart_tilman"])),
+        ("interactionSelect", Some(semio_framework_value::DslValue::from(&one)), serde_json::json!(["r_sart_tilman"])),
+        ("clearSelection", None, serde_json::json!([])),
+    ] {
+        framework_action(&mut app, action, args).await;
+        let json = render_body(&mut app, GIS3D_PLAY_BODY_COMPOSITE).await;
+        let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<World3dScene>(&json).expect("terrain scene");
+        let selection: Value = serde_json::from_str(&scene.selection_json).expect("selection lane");
+        assert_eq!(selection["ids"], expected, "{action}");
+    }
     close(&mut app);
 }
 

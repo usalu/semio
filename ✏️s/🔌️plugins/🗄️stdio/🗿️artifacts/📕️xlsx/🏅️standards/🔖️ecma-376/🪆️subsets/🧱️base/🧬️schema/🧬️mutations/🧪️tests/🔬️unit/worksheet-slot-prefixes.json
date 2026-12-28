@@ -1,0 +1,26 @@
+[
+  {
+    "name": "sheet-local namespace",
+    "ownerPrefix": "",
+    "inheritedPrefix": null,
+    "existingPrefix": "source",
+    "expectedPrefix": "r",
+    "local": true
+  },
+  {
+    "name": "existing inherited namespace",
+    "ownerPrefix": "",
+    "inheritedPrefix": "links",
+    "existingPrefix": "links",
+    "expectedPrefix": "links",
+    "local": false
+  },
+  {
+    "name": "spreadsheet element uses r",
+    "ownerPrefix": "r",
+    "inheritedPrefix": null,
+    "existingPrefix": "source",
+    "expectedPrefix": "rels",
+    "local": true
+  }
+]

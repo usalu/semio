@@ -19,6 +19,17 @@ def below(path):
 current={}
 def now(path):
     return current[path] if path in current else below(path)
+def beside(marked):
+    """Resolves conflicts of one kind only: one side kept every line of the base and added lines beside them, the other changed exactly those base lines one for one; the changed lines replace the base lines, the added ones stay. Anything else is a real conflict (None)."""
+    import re
+    ok=[True]
+    def fix(found):
+        ours,base,theirs=(found[n].split(b"\n") if found[n] is not None else [] for n in (1,2,3))
+        for kept,changed in ((theirs,ours),(ours,theirs)):
+            if base and len(changed)==len(base) and [l for l in kept if l in base]==base: return b"\n".join(changed[base.index(l)] if l in base else l for l in kept)+b"\n"
+        ok[0]=False;return found[0]
+    text=re.sub(rb"<<<<<<< [^\n]*\n(?:(.*?)\n)?\|\|\|\|\|\|\| [^\n]*\n(?:(.*?)\n)?=======\n(?:(.*?)\n)?>>>>>>> [^\n]*\n",fix,marked,flags=re.S)
+    return text if ok[0] and b"<<<<<<<" not in text else None
 def merge(path,base,theirs,stage):
     ours=now(path)
     if ours is None or base is None: sys.exit(f"{stage}: creates or writes what another removes or creates: {path}")
@@ -26,7 +37,10 @@ def merge(path,base,theirs,stage):
         names=[os.path.join(folder,name) for name in ("ours","base","theirs")]
         for name,data in zip(names,(ours,base,theirs)): write(name,data)
         run=subprocess.run(["git","merge-file","-p",*names],capture_output=True)
-    if run.returncode: sys.exit(f"{stage}: conflict in {path}")
+        if run.returncode:
+            both=beside(subprocess.run(["git","merge-file","-p","--diff3",*names],capture_output=True).stdout)
+            if both is None: sys.exit(f"{stage}: conflict in {path}")
+            print("three-way, lines added beside a changed line",os.path.basename(stage),path);return both
     print("three-way",os.path.basename(stage),path)
     return run.stdout
 for stage in stages:

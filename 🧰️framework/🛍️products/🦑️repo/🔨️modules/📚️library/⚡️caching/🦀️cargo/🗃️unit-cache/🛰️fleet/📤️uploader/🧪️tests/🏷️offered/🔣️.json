@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    { "label": "never settled", "settledAgoMs": null, "offered": false },
+    { "label": "settled just now", "settledAgoMs": 0, "offered": true },
+    { "label": "one minute before the end of the validity", "settledAgoMs": 7140000, "offered": true },
+    { "label": "past the validity: the fleet may have dropped it", "settledAgoMs": 7200001, "offered": false }
+  ]
+}

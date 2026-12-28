@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ifc2x3.worker-name-command.v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "setName"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}:(0|[1-9][0-9]*)$"
+        },
+        "entityId": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "revision",
+        "entityId",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "undo"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}:(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "operation",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "redo"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}:(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "operation",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "setFileName"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}:(0|[1-9][0-9]*)$"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "revision",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -231,17 +231,23 @@ impl<'bytes> ZipArchive<'bytes> {
         self.read_entry(header, max_len)
     }
 
+    /// 📍️ Where the stored or deflated bytes of one parsed entry lie in the archive, for readers that inflate in steps.
+    pub fn data_range(&self, header: &ZipEntryHeader) -> Result<std::ops::Range<usize>, ZipArchiveError> {
+        let at = header.local_offset as usize;
+        if get_u32(self.bytes, at, "local header")? != LOCAL_HEADER {
+            return Err(ZipArchiveError::Signature("local header"));
+        }
+        let data_at = at.saturating_add(30 + usize::from(get_u16(self.bytes, at + 26, "local header")?) + usize::from(get_u16(self.bytes, at + 28, "local header")?));
+        let end = data_at.saturating_add(header.compressed_len as usize);
+        self.bytes.get(data_at..end).map(|_| data_at..end).ok_or(ZipArchiveError::Truncated("entry data"))
+    }
+
     /// ⛔️ The bytes of one parsed entry, refused beyond `max_len` bytes and checked against its CRC-32.
     pub fn read_entry(&self, header: &ZipEntryHeader, max_len: usize) -> Result<Vec<u8>, ZipArchiveError> {
         if header.raw_len as usize > max_len {
             return Err(ZipArchiveError::TooLarge(header.name.clone()));
         }
-        let at = header.local_offset as usize;
-        if get_u32(self.bytes, at, "local header")? != LOCAL_HEADER {
-            return Err(ZipArchiveError::Signature("local header"));
-        }
-        let data_at = at + 30 + usize::from(get_u16(self.bytes, at + 26, "local header")?) + usize::from(get_u16(self.bytes, at + 28, "local header")?);
-        let stored = self.bytes.get(data_at..data_at + header.compressed_len as usize).ok_or(ZipArchiveError::Truncated("entry data"))?;
+        let stored = &self.bytes[self.data_range(header)?];
         let bytes = match header.method {
             METHOD_STORED => stored.to_vec(),
             METHOD_DEFLATED => inflate(stored, header.raw_len as usize).map_err(|error| ZipArchiveError::Inflate(header.name.clone(), error))?,

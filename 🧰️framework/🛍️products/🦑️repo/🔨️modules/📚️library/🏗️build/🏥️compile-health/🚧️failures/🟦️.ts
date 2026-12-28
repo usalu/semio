@@ -10,8 +10,19 @@ export type HealthFailureMemoryV1=Readonly<{state:"failed"|"blocked";failures:nu
 /** 🔑️ A fault without its numbers (seconds waited, sizes), so the same fault is the same key at every try. */
 export const healthFaultKeyV1=(fault:string,rules:HealthFailureRulesV1=policy.failures):string=>fault.toLowerCase().replace(/\d+/gu,"#").replace(/\s+/gu," ").trim().slice(0,rules.keyCharacters);
 
+const matches=(patterns:readonly string[],fault:string):boolean=>patterns.some(pattern=>new RegExp(pattern,"iu").test(fault));
+
 /** 🔁️ Whether a fault is an admission refusal or a wait for capacity, which says nothing about the job and is retried without counting. */
-export const healthFaultRetryableV1=(fault:string,rules:HealthFailureRulesV1=policy.failures):boolean=>rules.retryable.some(pattern=>new RegExp(pattern,"iu").test(fault));
+export const healthFaultRetryableV1=(fault:string,rules:HealthFailureRulesV1=policy.failures):boolean=>matches(rules.retryable,fault)||matches(rules.machine.faults,fault);
+
+/** 🙅️ Whether a run without a compiler message was refused by the state of this machine (the exit status `EX_TEMPFAIL` of `repo cargo`, a capacity notice, or an installed package that cannot be resolved; a relative or absolute path that is missing is a fault of the sources): no verdict on any crate, the job goes to another machine.
+ * @see ../🔣️.json `failures.machine` */
+export const healthRefusedV1=(code:number,fault:string,rules:HealthFailureRulesV1=policy.failures):boolean=>rules.machine.codes.includes(code)||matches(rules.machine.faults,fault);
+
+/** 🤲️ Whether this machine leaves a job it was refused alone: until the retry pause ended, and for the rest of the revision after `blockAfter` refusals of the same digest. */
+export function healthRefusalHeldV1(row:HealthJobRowV1|undefined,nowMs:number,digest:()=>string,rules:HealthFailureRulesV1=policy.failures):boolean{
+ return row!==undefined&&row.state==="yielded"&&row.fault!==undefined&&row.digest!==undefined&&((row.untilMs??0)>nowMs||(row.failures??0)>=rules.blockAfter)&&row.digest===digest();
+}
 
 /** #️⃣ The digest of what a job ran on: the sources of its crates and the repo binary it ran with. */
 export const healthDigestV1=(parts:readonly string[]):string=>createHash("sha256").update(parts.join("\0")).digest("hex").slice(0,32);

@@ -59,7 +59,8 @@ test("actor instance close worker activation preserves the new generation across
     const directory = mkdtempSync(join(artifacts, "lifetime-"));
     const module = join(directory, "📜️script.ts");
     writeFileSync(module, originalOperationWorkerSource() + `
-export async function createActorApi(actorId, activationGeneration, admission, clock, returned) {
+export async function createActorApi(actorId, activationGeneration, acquireOriginal, clock) {
+  const { admission, returned } = acquireOriginal();
   const originalSource = new OriginalOperationSource(admission, clock);
   const receive = () => {
     const turn = originalSource.issue();
@@ -112,3 +113,66 @@ test("actual generated component bridge embeds its defining operation admission 
  await expect(runtime.codecAnswer({genesis:async()=>foreign.hash},{operation:"genesis",artifactKind:"probe",documentId:"document"})).rejects.toThrow("actor-codec.answer:genesis");const fault=runInNewContext("new Uint8Array([7])")as Uint8Array;const answer=await runtime.codecAnswer({genesis:async()=>{throw{payload:{tag:"fault",val:fault}};}},{operation:"genesis",artifactKind:"probe",documentId:"document"});expect(answer.fault).toBe(fault);
  expect(source).toContain("codec: (request) => codecAnswer(codecExports, request)");expect(source).toContain("unreceipted(wire, (budget) => codec[method](budget))");const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");expect(shardWorkerSource()).toContain("reply(requestId, await actor.api.codec(msg.request)");const renderer=["🟦️.ts","🍽️ui-intake-and-route/🟦️.ts","🎛️contributions-and-effects/🟦️.ts","🔌️plugin-module-loader/🟦️.ts","🧵️shard-and-actor-calls/🟦️.ts","🧾️typed-operations-and-handle/🟦️.ts"].map(part=>readFileSync(new URL("../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/"+part,import.meta.url),"utf8")).join("\n");expect(renderer).not.toContain("function codecBytes(");expect(renderer).not.toContain("function codecMirror(");expect(renderer).toContain('codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind })');
 });
+
+
+test("real shard worker proves only failures before original acquisition",async()=>{
+ const {shardWorkerSource}=await import("../../🧵️shard-worker-source/🟦️.ts"),{Worker}=await import("node:worker_threads"),{readFileSync}=await import("node:fs");
+ const fixture=JSON.parse(readFileSync(new URL("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/📨️messages/🧬️unadopted/📋️vectors.json",import.meta.url),"utf8"));
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("An original caller artifact directory is required");mkdirSync(artifacts,{recursive:true});const directory=mkdtempSync(join(artifacts,"unadopted-"));
+ writeFileSync(join(directory,"before.mjs"),`export async function createActorApi(){throw Error("before")}`);
+ writeFileSync(join(directory,"after.mjs"),`export async function createActorApi(a,g,acquire){acquire();throw Error("after")}`);
+ writeFileSync(join(directory,"no-adoption.mjs"),`export async function createActorApi(){return {}}`);
+ writeFileSync(join(directory,"late.mjs"),`export async function createActorApi(a,g,acquire){setTimeout(()=>{try{acquire();globalThis.__late("adopted")}catch{globalThis.__late("refused")}},5);throw Error("late")}`);
+ const clocks="../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js",source=shardWorkerSource().replace(JSON.stringify(clocks),JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks",import.meta.dir)).href));
+ const worker=new Worker("const { parentPort } = require('node:worker_threads'); const self={location:{href:'https://fixture.invalid/worker.js'},postMessage:value=>parentPort.postMessage(value),addEventListener:(_,callback)=>parentPort.on('message',data=>callback({data}))};globalThis.__late=value=>parentPort.postMessage({kind:'late',value}); WebAssembly.Suspending=function(){};WebAssembly.promising=function(){};\n"+source,{eval:true});
+ const messages:any[]=[],pending=new Map<string,(m:any)=>void>(),late=Promise.withResolvers<string>();worker.on("message",(message:any)=>{messages.push(message);if(message.kind==="late")late.resolve(message.value);if(message.kind==="result")pending.get(message.requestId)?.(message);});
+ const send=(message:any)=>new Promise<any>(resolve=>{pending.set(message.requestId,resolve);worker.postMessage(message);});
+ try{let generation=0n;for(const row of fixture.workerCases){generation++;const id=String(generation),operation=generation+10n,moduleUrl=pathToFileURL(join(directory,row.kind+".mjs")).href;
+  const result=await send({kind:"activate",requestId:id,actorId:"a"+id,activationGeneration:generation,moduleUrl,originalAdmission:{operation,generation},assets:[]});expect(result.ok).toBe(false);
+  await send({kind:"turn",requestId:"barrier"+id,actorId:"missing"+id,activationGeneration:generation,events:[],budget:{}});
+  const proof=messages.filter(message=>message.kind==="original-activation-unadopted"&&message.requestId===id);expect(proof.length).toBe(row.proof?1:0);
+  if(row.proof){expect(proof[0]).toEqual({kind:"original-activation-unadopted",requestId:id,actorId:"a"+id,activationGeneration:generation,operation,generation});expect(messages.indexOf(result)).toBeLessThan(messages.indexOf(proof[0]));}if(row.kind==="late")expect(await late.promise).toBe("refused");
+ }}finally{await worker.terminate();rmSync(directory,{recursive:true,force:true});}
+},15000);
+
+
+test("host returns only the real worker's exact unadopted activation",async()=>{
+ const {shardWorkerSource}=await import("../../🧵️shard-worker-source/🟦️.ts"),{Worker}=await import("node:worker_threads");
+ const {ShardRequestTransport}=await import("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts"),{ShardExactActivations}=await import("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts");
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("An original caller artifact directory is required");mkdirSync(artifacts,{recursive:true});const directory=mkdtempSync(join(artifacts,"host-unadopted-"));
+ writeFileSync(join(directory,"before.mjs"),`export async function createActorApi(){throw Error("before")}`);
+ writeFileSync(join(directory,"after.mjs"),`export async function createActorApi(a,g,acquire){acquire();throw Error("after")}`);
+ const clocks="../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js",source=shardWorkerSource().replace(JSON.stringify(clocks),JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks",import.meta.dir)).href));
+ const worker=new Worker("const { parentPort } = require('node:worker_threads');const self={location:{href:'https://fixture.invalid/worker.js'},postMessage:value=>parentPort.postMessage(value),addEventListener:(_,callback)=>parentPort.on('message',data=>callback({data}))};WebAssembly.Suspending=function(){};WebAssembly.promising=function(){};\n"+source,{eval:true});
+ const adapter:any={onmessage:null,onerror:null,onmessageerror:null,postMessage:(message:unknown)=>worker.postMessage(message),terminate:()=>worker.terminate()};worker.on("message",data=>adapter.onmessage?.({data}));
+ const stock=new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(stockFixture)),returned=Promise.withResolvers<void>();
+ const state:any={createWorker:()=>adapter,now:()=>Date.now(),shards:[],actorActivations:new Map(),actorShard:new Map(),originalClosures:new Map(),originalReturns:new Map(),pending:new Map(),requestSeq:0,activationGeneration:0n,actorsPastFirstTurn:new Set(),coreModules:{seeds:()=>[],release:()=>[]},originalWorkStock:{admit:async()=>stock.admit(),returnClosed:async(admission:any,closed:boolean)=>{stock.returnClosed(admission,closed);returned.resolve();}}};
+ const hub:any={state,watchdog:{noteLiveness(){},recordHeartbeat(){}},routing:{assignShard:(id:string)=>{state.actorShard.set(id,0);state.shards[0].actorIds.add(id);return state.shards[0];},recycleIdle(){}}};const transport=new ShardRequestTransport(hub);hub.transport=transport;const slot=transport.spawnShard(0);state.shards.push(slot);const activations=new ShardExactActivations(hub);hub.activations=activations;
+ try{
+  await expect(activations.activate("actor",pathToFileURL(join(directory,"before.mjs")).href,[],{} as never)).rejects.toThrow("before");await returned.promise;
+  expect(stock.liveSources).toBe(0);expect(state.actorActivations.has("actor")).toBe(false);
+  await expect(activations.activate("actor",pathToFileURL(join(directory,"after.mjs")).href,[],{} as never)).rejects.toThrow("after");
+  expect(stock.liveSources).toBe(1);expect(state.actorActivations.has("actor")).toBe(true);
+ }finally{await worker.terminate();rmSync(directory,{recursive:true,force:true});}
+},15000);
+
+
+test("refusal before worker acceptance returns exact posted admission", async () => {
+  const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts"), { Worker } = await import("node:worker_threads"), { readFileSync } = await import("node:fs");
+  const fixture = JSON.parse(readFileSync(new URL("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/📨️messages/🧬️unadopted/📋️vectors.json", import.meta.url), "utf8"));
+  const clocks = "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js", source = shardWorkerSource().replace(JSON.stringify(clocks), JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks", import.meta.dir)).href));
+  const worker = new Worker("const { parentPort } = require('node:worker_threads');const self={location:{href:'https://fixture.invalid/worker.js'},postMessage:value=>parentPort.postMessage(value),addEventListener:(_,callback)=>parentPort.on('message',data=>callback({data}))};WebAssembly.Suspending=function(){};WebAssembly.promising=function(){};\n" + source, { eval: true });
+  const messages: any[] = [], pending = new Map<string, (value: any) => void>();
+  worker.on("message", (value: any) => { messages.push(value); if (value.kind === "result") pending.get(value.requestId)?.(value); });
+  const send = (value: any) => new Promise<any>(done => { pending.set(value.requestId, done); worker.postMessage(value); });
+  const moduleUrl = "data:text/javascript," + encodeURIComponent("export async function createActorApi(a,g,acquire){acquire();return {}};");
+  try {
+    for (const [index, row] of fixture.preacceptCases.entries()) {
+      if (row.name === "duplicate-actor") expect((await send({ kind: "activate", requestId: "seed", actorId: "same", activationGeneration: 1n, moduleUrl, originalAdmission: { operation: 100n, generation: 1n } })).ok).toBe(true);
+      const requestId = `case-${index}`, activationGeneration = BigInt(row.generation), operation = 200n + BigInt(index), generation = 9n;
+      expect((await send({ kind: "activate", requestId, actorId: row.actor, activationGeneration, moduleUrl, originalAdmission: { operation, generation } })).ok).toBe(false);
+      await send({ kind: "turn", requestId: `barrier-${index}`, actorId: "missing", activationGeneration: 1n, events: [], budget: {} });
+      expect(messages.filter(message => message.kind === "original-activation-unadopted" && message.requestId === requestId)).toEqual([{ kind: "original-activation-unadopted", requestId, actorId: row.actor, activationGeneration, operation, generation }]);
+    }
+  } finally { await worker.terminate(); }
+}, 15000);

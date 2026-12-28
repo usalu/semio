@@ -5,7 +5,7 @@
   "x-semio-inverse-rows": {
     "bounded": 4
   },
-  "description": "One magic eraser click: the pixels of the layer (or of its mask) whose channels lie within the tolerance of the seed's, the 4-connected region only when contiguous, clipped to the pixel selection, become transparent. A click that changes no pixel is `mutation.no-op`; a missing layer or image is `mutation.target-missing`; a locked layer, a transparency-locked layer, a layer without pixels, a mask target without a mask, a seed outside the image or a selection past it is `mutation.target-mismatch`.",
+  "description": "One magic eraser click: the pixels of the layer (or of its mask) whose channels lie within the tolerance of the seed's, the 4-connected region only when contiguous, clipped to the pixel selection, become transparent. A click that changes no pixel is `mutation.no-op`; a missing layer or image is `mutation.target-missing`; a locked layer, a layer without pixels, a mask target without a mask, a seed outside the image or a selection past it is `mutation.target-mismatch`.",
   "x-semio-invariant": [
     {
       "id": "ordered-selection-runs",

@@ -66,5 +66,19 @@
       "minimum": 1,
       "maximum": 65535
     }
+  },
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximumFields"
+      ],
+      "properties": {
+        "maximumFields": {
+          "const": 128
+        }
+      }
+    }
   }
 }

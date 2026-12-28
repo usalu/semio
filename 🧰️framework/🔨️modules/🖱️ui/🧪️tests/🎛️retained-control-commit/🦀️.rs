@@ -271,7 +271,7 @@ fn a_dragged_slider_reports_every_intermediate_value() {
     let control = place(&mut tree, Some(root), 1, control_node(case), (20.0, 0.0, 100.0, 24.0));
     let mut router = EventRouter::new("main");
 
-    let presentation = slider_control_presentation(semio_ui_theme::geometry::Rect::new(20.0, 0.0, 100.0, 24.0), 0.0, 0.0, 10.0, None, semio_ui_theme::Theme::default().gap_standard, ui_contract::FlowInline::Ltr).slider;
+    let presentation = slider_control_presentation(semio_ui_theme::geometry::Rect::new(20.0, 0.0, 100.0, 24.0), 0.0, 0.0, 10.0, None, ui_contract::FlowInline::Ltr);
     router.dispatch(&mut tree, root, &UiEvent::PointerDown { x: presentation.track_cell.x, y: 12.0, button: PointerButton::Primary, modifiers: Default::default() });
     let moved = router.dispatch(&mut tree, root, &UiEvent::PointerMove { x: presentation.track_cell.x + presentation.track_cell.w * 0.5, y: 12.0, modifiers: Default::default() });
 

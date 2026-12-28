@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "ajv": [
+        "./node_modules/ajv/dist/ajv.js"
+      ]
+    }
+  }
+}

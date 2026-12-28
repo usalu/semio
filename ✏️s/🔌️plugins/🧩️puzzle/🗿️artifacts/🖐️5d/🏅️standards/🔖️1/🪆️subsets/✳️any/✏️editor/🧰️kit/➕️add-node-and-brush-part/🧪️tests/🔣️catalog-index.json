@@ -1,0 +1,52 @@
+{
+  "schema": "semio.test.puzzle5d-catalog-index.v1",
+  "cases": [
+    {
+      "id": "exact",
+      "rows": [
+        "other",
+        "kind-asymmetric"
+      ],
+      "wanted": "kind-asymmetric",
+      "page": 4,
+      "expected": 1
+    },
+    {
+      "id": "long-shared-prefix",
+      "rows": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxz",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy"
+      ],
+      "wanted": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy",
+      "page": 7,
+      "expected": 1
+    },
+    {
+      "id": "unicode-byte-boundary",
+      "rows": [
+        "矩形/扉",
+        "矩形/窓"
+      ],
+      "wanted": "矩形/窓",
+      "page": 2,
+      "expected": 1
+    },
+    {
+      "id": "missing",
+      "rows": [
+        "a",
+        "b"
+      ],
+      "wanted": "c",
+      "page": 1,
+      "expected": null
+    },
+    {
+      "id": "empty",
+      "rows": [],
+      "wanted": "x",
+      "page": 8,
+      "expected": null
+    }
+  ]
+}

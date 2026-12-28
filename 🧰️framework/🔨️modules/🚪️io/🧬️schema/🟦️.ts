@@ -65,6 +65,13 @@ export function parseIoEntryDescriptor(value: unknown): IoEntryDescriptor {
   return { from: parseArtifactDialect(row.from), into: parseArtifactDialect(row.into), fidelity: parseIoFidelity(row.fidelity), sniffs: row.sniffs };
 }
 
+/** 🚪️ Reads the optional IO contribution list of a package descriptor. */
+export function parseIoEntryDescriptors(value: unknown): readonly IoEntryDescriptor[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error("IO entries must be an array");
+  return value.map(parseIoEntryDescriptor);
+}
+
 /** 🌉️ Decodes route metadata through the same descriptor owner. */
 export function parseIoRoute(value: unknown): IoRoute {
   const row = record(value, ["hops", "fidelity"]);

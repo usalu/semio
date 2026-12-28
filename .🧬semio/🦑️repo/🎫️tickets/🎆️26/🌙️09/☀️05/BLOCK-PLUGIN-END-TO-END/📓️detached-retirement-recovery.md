@@ -1,0 +1,5 @@
+# Detached plugin retirement recovery
+
+The missing `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪢️handle-scope/detached-retirement.ts` was restored from authenticated `g1-m10`. Its peer importer and the current live `🧩️module-loader/🟦️.ts` both hash to `30be6bdc89cedbe866019d509430e114eecc6cb80d754662c426a03e81aea44a`. The child is 2,932 bytes, SHA-256 `c05395f1b12cf9b8ce911b93ca964862cd460232014d31e3234057430f3240c0`; the exact authenticated bytes were checked before and after exclusive creation, after rechecking the live importer. Receipt `20261227T102447705Z-18664-25cwpz`. Peers m01, m20 and m08 had the identical importer but reported this child absent; no conflicting current child was found.
+
+The module exports the three symbols imported by its caller and has no relative imports. The focused Bun test `🧪️detached-retirement.mjs` checked ownership across failed local removal and retry, idempotent release, bounded reservations, disposal and reporting of a nonretryable error; receipt `20261227T102514909Z-19711-ypgiws`. The full production bundle was not rebuilt in this lane.

@@ -1,0 +1,17 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { strict as assert } from "node:assert";
+const require = createRequire(process.cwd() + "/package.json");
+const { Validator } = require("jsonschema");
+const { vec3, mat4 } = require("gl-matrix");
+const fixture = JSON.parse(readFileSync(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️brep-editor-acceptance.json"));
+const source = JSON.parse(readFileSync(fixture.fixture));
+const schema = {type:"object", required:["case","fixture","sourceId","unit","frame","representationId","owner","expected"]};
+assert.ok(new Validator().validate(fixture,schema).valid);
+assert.equal(fixture.sourceId,source.sourceId);
+assert.equal(fixture.unit,source.unit);
+assert.equal(fixture.frame,source.frame);
+const transform = mat4.fromValues(0.001,0,0,0, 0,0,-0.001,0, 0,0.001,0,0, 0,0,0,1);
+const actual = source.positions.map(p => Array.from(vec3.transformMat4(vec3.create(),p,transform)));
+for(let i=0;i<actual.length;i++) for(let j=0;j<3;j++) assert.ok(Math.abs(actual[i][j]-fixture.expected.previewPositionsMetresYUp[i][j]) < 1e-8);
+console.log("BRep editor acceptance fixture: schema and independent frame oracle passed; no editor execution");

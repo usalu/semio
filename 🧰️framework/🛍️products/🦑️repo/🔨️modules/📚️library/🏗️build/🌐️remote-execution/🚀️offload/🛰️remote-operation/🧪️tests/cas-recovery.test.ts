@@ -33,8 +33,7 @@ test("explicit test-file uploads can wait for CAS relief within their existing b
   let clock=0,puts=0,executions=0;
   const controller=new AbortController();
   const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:(async (_target,options)=>{
-   if(options?.method==="HEAD")return new Response(null,{status:404});
-   if(options?.method==="DELETE")return new Response(null,{status:200});
+   if(options?.method==="POST"){const asked=JSON.parse(new TextDecoder().decode(options.body as Uint8Array)) as {end:boolean;hashes:string[]};return Response.json({version:1,missing:asked.end?[]:asked.hashes});}
    return new Response("Fixture", {status:++puts<=row.failures?row.httpStatus:200});
   }) as typeof fetch});
   const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"test-file",arguments:{paths:["fixture.ts"],json:true},
@@ -73,7 +72,7 @@ test("a fleet upload refusal shows the physical CAS reserve and free space",asyn
  const fact=db.query("select printf('%.2f GiB',?) as free, printf('%g GiB',?) as reserve").get(capacity.freeGib,capacity.reserveGib) as {free:string;reserve:string};
  const en=casTextV1("capRefusedDetail","en",capacity),de=casTextV1("capRefusedDetail","de",capacity);
  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:(async (_target,options)=>{
-  if(options?.method==="HEAD")return new Response(null,{status:404});
+  if(options?.method==="POST"){const asked=JSON.parse(new TextDecoder().decode(options.body as Uint8Array)) as {end:boolean;hashes:string[]};return Response.json({version:1,missing:asked.end?[]:asked.hashes});}
   return new Response("Insufficient storage: "+en+" / "+de,{status:capacity.httpStatus});
  }) as typeof fetch});
  let executed=0;

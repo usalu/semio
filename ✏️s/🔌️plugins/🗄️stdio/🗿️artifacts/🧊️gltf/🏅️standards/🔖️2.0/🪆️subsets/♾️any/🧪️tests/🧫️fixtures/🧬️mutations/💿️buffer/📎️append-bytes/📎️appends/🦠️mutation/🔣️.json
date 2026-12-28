@@ -1,0 +1,15 @@
+{
+  "mutation": "appendBufferBytes",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "buffer": 0,
+      "data": "BQYHCA==",
+      "bufferView": {
+        "buffer": 0,
+        "byteOffset": 4,
+        "byteLength": 4
+      }
+    }
+  }
+}

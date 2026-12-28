@@ -1,0 +1,6 @@
+{
+  "capacity": 4200,
+  "values": 4100,
+  "expectedDirectories": 2,
+  "turnBytes": 4096
+}

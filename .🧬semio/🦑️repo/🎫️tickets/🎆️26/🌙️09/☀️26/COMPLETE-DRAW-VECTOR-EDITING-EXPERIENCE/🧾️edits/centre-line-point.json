@@ -1,0 +1,30 @@
+{
+ "plan": "centre-line-point",
+ "owner": "a063",
+ "after": [
+  "centre-line-data"
+ ],
+ "complete": true,
+ "note": "The point query answers centre lines; app law for clicks. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-point-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "fn step(&mut self,regions:&PaintedPathRegions){let contours=",
+   "replace": "fn step(&mut self,regions:&PaintedPathRegions){if self.phase==\"lines\"{if self.at>=regions.lines.len(){self.phase=\"complete\";}else if self.edge<regions.line_slots(self.at){if let Some(piece)=regions.line_piece(self.at,self.edge){let rounding=self.point.into_iter().fold(1.0_f64,|s,v|s.max(v.abs()))*f64::EPSILON*8.0;self.contains|=piece.covers(self.point,self.tolerance+rounding);}self.edge+=1;}else{self.at+=1;self.edge=0;}return;}let contours="
+  },
+  {
+   "id": "centre-line-point-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "self.contains|=self.boundary||self.winding!=0;self.phase=\"complete\";}}",
+   "replace": "self.contains|=self.boundary||self.winding!=0;self.at=0;self.edge=0;self.phase=if regions.lines.is_empty(){\"complete\"}else{\"lines\"};}}"
+  },
+  {
+   "id": "centre-line-point-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🎨️ The painted record of the layer `held`.",
+   "replace": "/// 〰️ A wide stroked path and a filled, stroked rectangle, all deselected, under `selectDirect` with the camera at the origin.\nasync fn lined_app() -> (DrawingAppFixture, semio_plugin::ActionMeta) {\n    use semio_s_artifact_draw_drawing_model as model;\n    let (mut app, mut meta) = inline_selection_app().await;\n    std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_utility_id = Some(\"selectDirect\".into());\n    let identity = |id: &str| model::identity::DrawingIdentity::admit(id.to_string().into()).expect(\"nonempty authored identity\");\n    let stroke = model::StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 12.0, cap: model::stroke::StrokeCap::Butt, join: model::stroke::StrokeJoin::Miter, dash: None, paint: None, miter_limit: None, dash_offset: None, align: None, start_arrow: None, end_arrow: None };\n    let mut line = model::create_drawing_path_layer(identity(\"line\"), \"line\", vec![model::PathSegment::Move { to: [-150.0, -60.0] }, model::PathSegment::Line { to: [-50.0, -60.0] }, model::PathSegment::Line { to: [-50.0, 40.0] }].into_iter().collect());\n    model::layer_base_mut(&mut line).id = \"line\".into();\n    model::layer_base_mut(&mut line).attributes.stroke = Some(stroke.clone());\n    let mut both = model::create_drawing_shape_layer_rect(identity(\"both\"), \"both\");\n    let base = model::layer_base_mut(&mut both);\n    base.id = \"both\".into();\n    base.transform.x = 40.0;\n    base.transform.y = -20.0;\n    base.attributes.fill = Some(model::FillStyle::Solid { color: [1.0, 0.0, 0.0, 1.0] });\n    base.attributes.stroke = Some(stroke);\n    load_drawing_fixture(&mut app, &DrawingSnapshot { id: \"lined\".into(), layers: vec![line, both].into(), ..Default::default() }).await;\n    settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;\n    (app, meta)\n}\n\n/// 🖱️ One drag between two world points as the host sends it; equal points are a click.\nasync fn dragged(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, from: [f64; 2], to: [f64; 2]) -> Vec<String> {\n    let ([x, y], [end_x, end_y]) = ([from[0] + 400.0, from[1] + 300.0], [to[0] + 400.0, to[1] + 300.0]);\n    settled(app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 600.0, ..Default::default() }), meta).await;\n    if from != to {\n        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;\n    }\n    settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: end_x, y: end_y, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), meta).await;\n    selected_strokes(app).await\n}\n\n/// 🎯️ A click takes a stroked path on its stroke only, and a filled and stroked shape on either.\n#[semio_framework_async_macros::async_test]\nasync fn a_click_takes_a_stroke_on_its_width_and_a_filled_shape_on_fill_or_stroke() {\n    for (at, expected) in [([-100.0, -60.0], vec![\"line\"]), ([-100.0, -30.0], vec![]), ([37.0, 20.0], vec![\"both\"]), ([100.0, 20.0], vec![\"both\"])] {\n        let (mut app, meta) = lined_app().await;\n        assert_eq!(dragged(&mut app, &meta, at, at).await, expected, \"{at:?}\");\n    }\n}\n\n/// 🎨️ The painted record of the layer `held`."
+  }
+ ]
+}

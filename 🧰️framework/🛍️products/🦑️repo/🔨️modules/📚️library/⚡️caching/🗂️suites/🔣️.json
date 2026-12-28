@@ -138,6 +138,7 @@
         "linux"
       ],
       "platformCauses": [
+        "python3-command",
         "symlink"
       ]
     },
@@ -778,13 +779,27 @@
         "💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/🟦️.ts",
         "💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🟦️.ts",
         "💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🧪️tests/🟦️.ts",
-        "💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🪜️steps/🟦️.ts",
-        "💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🪟️windows/🧪️tests/🟦️.ts"
+        "💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🪟️windows/🧪️tests/🟦️.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/📦️install-scratch/🧪️tests/owner.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/♻️settled-retry/🟦️.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🧪️tests/🟦️.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/dead-birth.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/holder-wait.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/leftover-adoption.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/orchestrator.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🔗️mount/🧪️tests/🟦️.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🧪️tests/🪞️case-modes.test.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🧪️tests/🚫️raw-cargo/🟦️.ts",
+        "💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🧪️tests/🪜️steps/🟦️.ts"
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-program",
+        "posix-shell-script",
+        "python3-command"
       ],
       "tools": [
         "python"
@@ -866,7 +881,8 @@
         "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/📁️census/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/📤️packet/🟦️.ts",
         "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🔢️batch/🟦️.ts",
-        "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🟦️.ts"
+        "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🟦️.ts",
+        "💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧪️tests/🛟️unknown-leaf/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -925,7 +941,9 @@
         "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/📥️purpose/📜️script.ts",
         "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🔓️pool-order/🟦️.ts",
         "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🟦️.ts",
-        "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🤝️yield/🟦️.ts"
+        "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/🤝️yield/🟦️.ts",
+        "💾️storage/🔒️enforcement/🧪️tests/🧭️generation-consumers/🟦️.ts",
+        "💾️storage/🔒️enforcement/🔌️nx/📦️graph/🧪️tests/📥️purpose/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -933,7 +951,8 @@
       ],
       "platformCauses": [
         "python3-command",
-        "symlink"
+        "symlink",
+        "posix-process-control"
       ]
     },
     {
@@ -958,7 +977,8 @@
         "💾️storage/🧾️ledger/🧪️tests/🟦️.ts",
         "💾️storage/🔒️enforcement/🧵️session/🏊️pool/🧪️tests/🟦️.ts",
         "💾️storage/🧾️ledger/🧪️tests/⚖️law/🟦️.ts",
-        "💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts"
+        "💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts",
+        "💾️storage/🧾️ledger/🧪️tests/🚚️funded-lane.test.ts"
       ],
       "platforms": [
         "darwin",
@@ -1031,7 +1051,10 @@
         "🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/📦️compiler-init/🟦️.ts",
         "🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🧭️closure-law/🟦️.ts",
         "🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🟦️.ts",
-        "🚀️bootstrap/🛠️tools/🔏️authorizers/📦️bundle/🧪️tests/🟦️.ts"
+        "🚀️bootstrap/🛠️tools/🔏️authorizers/📦️bundle/🧪️tests/🟦️.ts",
+        "🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/zz-base03.ts",
+        "🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/🟦️.ts",
+        "🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1102,7 +1125,8 @@
         "🚀️bootstrap/🛠️tools/🧪️tests/🟦️.ts",
         "🚀️bootstrap/🛠️tools/🧰️native/🧪️tests/🟦️.ts",
         "🚀️bootstrap/🛠️tools/🦀️rustup/🧰️adoption/🧪️tests/🟦️.ts",
-        "🚀️bootstrap/🛠️tools/🧪️tests/🔖️bundle-isolation/🟦️.ts"
+        "🚀️bootstrap/🛠️tools/🧪️tests/🔖️bundle-isolation/🟦️.ts",
+        "🚀️bootstrap/🛠️tools/🦀️rustup/🧪️tests/🩹️repair/🟦️.test.ts"
       ],
       "platforms": [
         "darwin",
@@ -1110,6 +1134,7 @@
       ],
       "platformCauses": [
         "posix-shell-script",
+        "python3-command",
         "symlink",
         "permission-bits"
       ]
@@ -1170,7 +1195,9 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "posix-shell-script",
+        "python3-command",
+        "permission-bits"
       ]
     },
     {
@@ -1251,7 +1278,13 @@
         "🦀️cargo/📦️units/🧭️context/🧪️tests/🟦️.ts",
         "🦀️cargo/🧮️manifest-closure/🧪️tests/🟦️.ts",
         "🦀️cargo/🚧️manifest-gate/🧪️tests/🟦️.ts",
-        "🦀️cargo/🧪️tests/🧩️primary/🟦️.ts"
+        "🦀️cargo/🧪️tests/🧩️primary/🟦️.ts",
+        "🦀️cargo/🎯️need/🧪️tests/🟦️.ts",
+        "🦀️cargo/🕸️wasm-bindgen/🩹️reduced-memory/🧪️tests/🟦️.ts",
+        "🦀️cargo/🚧️manifest-gate/🧪️tests/admission-root.test.ts",
+        "🦀️cargo/🧪️tests/discovery.test.ts",
+        "🦀️cargo/📦️units/📥️descriptor/💾️cache/📂️files/🚧️staging/🧪️tests/🟦️.ts",
+        "🦀️cargo/📦️units/📥️descriptor/💾️cache/🧺️set/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1274,7 +1307,6 @@
         "🦀️cargo/🗃️unit-cache/🧹️gc/🌱️incremental/🧪️tests/🟦️.ts",
         "🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🧪️tests/🟦️.ts",
         "🦀️cargo/🗃️unit-cache/🧹️gc/📈️fill/🧪️tests/🟦️.ts",
-        "🦀️cargo/🗃️unit-cache/🧹️gc/🛟️ballast/🧪️tests/🟦️.ts",
         "🦀️cargo/🗃️unit-cache/🧹️gc/🧪️tests/🟦️.ts",
         "🦀️cargo/🗃️unit-cache/🧹️gc/🧱️units/🧪️tests/🟦️.ts"
       ],
@@ -1336,6 +1368,7 @@
       ],
       "platformCauses": [
         "symlink",
+        "permission-bits",
         "posix-process-control"
       ]
     },
@@ -1352,7 +1385,10 @@
         "📦️artifacts/🟦️typescript/🧪️tests/🧭️bundle-runtime/🟦️.ts",
         "📦️artifacts/🧪️tests/🟦️.ts",
         "📦️artifacts/🏗️native-build/🧪️tests/🟦️.ts",
-        "📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🧪️tests/🟦️.ts"
+        "📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🧪️tests/🟦️.ts",
+        "📦️artifacts/🏗️native-build/📥️published/🧪️tests/handoff.test.ts",
+        "📦️artifacts/👓️reading/🧪️tests/📥️physical/🟦️.ts",
+        "📦️artifacts/🔒️bounded/🧪️tests/🍎️image/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1514,7 +1550,8 @@
         "🧪️tests/📐️phases/🟦️.ts",
         "🧪️tests/📚️library-search-path/🟦️.ts",
         "🧪️tests/🕸️wasm-bindgen-locks/🟦️.ts",
-        "🧪️tests/🎮️playground-engines/🧪️tests/🟦️.ts"
+        "🧪️tests/🎮️playground-engines/🧪️tests/🟦️.ts",
+        "🧪️tests/🧊️dashboard-execution/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1647,8 +1684,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-process-control"
       ]
     },
     {

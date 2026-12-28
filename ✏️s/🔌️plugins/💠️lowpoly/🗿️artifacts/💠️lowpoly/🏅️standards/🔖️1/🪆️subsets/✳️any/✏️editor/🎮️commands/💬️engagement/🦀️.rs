@@ -98,15 +98,15 @@ pub mod engagement_submit {
             let moved = match transform {
                 TypedTransform::Move(offset) => {
                     let [dx, dy, dz] = from_view(offset);
-                    translate_selection::handle(&translate_selection::TranslateSelection { dx, dy, dz }, doc, cfg, ctx)
+                    translate_selection::handle(&translate_selection::TranslateSelection { dx, dy, dz, mode: None, ids: None }, doc, cfg, ctx)
                 }
                 TypedTransform::Turn { axis, radians } => {
                     let [ax, ay, az] = from_view(axis);
-                    rotate_selection::handle(&rotate_selection::RotateSelection { ax, ay, az, angle: radians }, doc, cfg, ctx)
+                    rotate_selection::handle(&rotate_selection::RotateSelection { ax, ay, az, angle: radians, mode: None, ids: None }, doc, cfg, ctx)
                 }
                 TypedTransform::Scale(factor) => {
                     let [sx, sy, sz] = scale_from_view(factor);
-                    scale_selection::handle(&scale_selection::ScaleSelection { sx, sy, sz }, doc, cfg, ctx)
+                    scale_selection::handle(&scale_selection::ScaleSelection { sx, sy, sz, scale_frame: None, mode: None, ids: None }, doc, cfg, ctx)
                 }
             };
             return moved.map(Some);

@@ -1,4 +1,7 @@
 enum LayerOutlinePosition { outside center inside }
 type LayerDropShadow { color: String! opacity: Float! offsetX: Float! offsetY: Float! blur: Float! }
 type LayerOutline { color: String! width: Float! position: LayerOutlinePosition! }
-type LayerStyle { dropShadow: LayerDropShadow outline: LayerOutline }
+type LayerGlow { color: String! opacity: Float! size: Float! }
+type LayerColorOverlay { color: String! }
+type LayerGradientOverlay { from: String! to: String! angle: Float! }
+type LayerStyle { dropShadow: LayerDropShadow outline: LayerOutline innerShadow: LayerDropShadow outerGlow: LayerGlow innerGlow: LayerGlow colorOverlay: LayerColorOverlay gradientOverlay: LayerGradientOverlay }

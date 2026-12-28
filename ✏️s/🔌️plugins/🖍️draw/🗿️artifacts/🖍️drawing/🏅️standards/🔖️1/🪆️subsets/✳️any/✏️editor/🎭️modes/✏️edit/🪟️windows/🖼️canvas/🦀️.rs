@@ -302,7 +302,7 @@ fn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {
 /// `None` for the utilities that act on the selection from the keyboard.
 pub fn keyboard_cursor_mode(utility: &str) -> Option<&'static str> {
     match utility {
-        "pen" | "shapePolygon" | "text" | "eyedropper" | "booleanCombine" | "trace" => Some("click"),
+        "pen" | "shapePolygon" | "text" | "eyedropper" | "trace" => Some("click"),
         "pencil" | "brush" | "eraser" => Some("drag"),
         utility if utility.starts_with("shape") => Some("drag"),
         _ => None,
@@ -658,7 +658,7 @@ mod tests{
  fn editor_projects_the_captured_frame_for_a_newer_snapshot(){let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width:800.0,height:900.0}),..Default::default()};let frame=MountedFrame{dimensions:[100.0,120.0],bounds:[-2.0,-3.0,110.0,130.0]};let scene=project_scene(None,7,&document,&config::DrawingCanvasWindowConfig::default(),&DrawingGesturePreview::default(),"selectDirect",&[],&[],&[],&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN,Some(frame)).unwrap();let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();assert_eq!(records.iter().find(|row|row["id"]=="artboard:dimensions").unwrap()["text"]["content"],"100 × 120");assert_eq!(scene.framing.unwrap().bounds,frame.bounds);}
  #[test]
  fn editor_keeps_outline_in_its_own_scene_lane(){
-  let fixture:serde_json::Value=serde_json::from_str(include_str!("\u{1f333}\uFE0Foutline/\u{1f9ea}\uFE0Ftests/\u{1f9eb}\uFE0Ffixtures/\u{1f523}\uFE0F.json")).unwrap();
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("\u{1f333}\u{FE0F}outline/\u{1f9ea}\u{FE0F}tests/\u{1f9eb}\u{FE0F}fixtures/\u{1f523}\u{FE0F}.json")).unwrap();
   let mut document=DrawingSnapshot::default();
   for spec in fixture["layers"].as_array().unwrap(){
    let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(spec["id"].as_str().unwrap().to_string().into()).unwrap();

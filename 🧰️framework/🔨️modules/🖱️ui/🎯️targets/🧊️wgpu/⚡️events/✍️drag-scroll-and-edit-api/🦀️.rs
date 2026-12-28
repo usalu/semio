@@ -290,8 +290,8 @@ impl EventRouter {
         let Some(node) = tree.node(id) else { return false };
         let UiNode::Slider(slider) = &node.spec.0 else { return false };
         let value = slider_live_value(node, slider);
-        let unit_width = slider.unit_label().map(|_| tree.accepted_inline_suffix_width(id).unwrap_or(0.0));
-        if !slider_control_presentation(bounds, slider.axis_position(value), 0.0, 1.0, unit_width, self.control_gap, self.flow.inline).slider.value_cell.contains(x, y) {
+        let unit_width = slider.shown_unit().map(|_| tree.accepted_inline_suffix_width(id).unwrap_or(0.0));
+        if !slider_control_presentation(bounds, slider.axis_position(value), 0.0, 1.0, unit_width, self.flow.inline).value_cell.contains(x, y) {
             if let Some(node) = tree.node_mut(id) {
                 node.state.slider_readout_click_at = None;
             }

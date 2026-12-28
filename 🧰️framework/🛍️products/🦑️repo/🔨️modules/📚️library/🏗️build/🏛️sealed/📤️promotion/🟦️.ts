@@ -8,7 +8,7 @@ import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with
 import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
 import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
-import{strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
+import{strictParseCompilerMarkerV1,strictParseProofIdentityV1,strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
 import{sealedProofsV1}from"../🧾️proofs/🟦️.ts";
 import tornContract from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🔣️.json"with{type:"json"};
 import type{TornHoleV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🟦️.ts";
@@ -464,6 +464,8 @@ export function specifiersOfV1(path:string,text:string,policy:SealedPolicyV1=sea
 }
 /** 🔁️ What one round of a promotion answers when the tree moved under a proof that a peer's unfinished edit explains: the promotion captures again within the same lock. */
 const promotionRetryV1:unique symbol=Symbol("promotion-retry");
+const promotionNeedsCapacityV1:unique symbol=Symbol("promotion-needs-capacity");
+type PromotionSettleV1=Readonly<{kind:"settle";path:string;importer:string;attempt:number;rounds:number}>;
 /** 🕳️ The files a candidate holds at their proven bytes because the live tree does not hold them yet (a peer's import target that did not replicate). */
 export const absentHolesV1=(candidate:Pick<SealedCandidateV1,"holes">):ReadonlySet<string>=>new Set((candidate.holes??[]).filter(hole=>hole.reason==="proven-bytes-for-absent-file").map(hole=>hole.path));
 /** 🧭️ The file a failed capture could not read and the file that imports it, as the capture recorded them; `undefined` for a failure that names no import. */
@@ -555,26 +557,30 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
  const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
  const served=()=>{const value=usable();return value!==undefined&&adopts(value);};
- const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
+ let capacityReady=dependencies.due===undefined,round=1,captureAttempt=1,best=Infinity,stalls=0;
+ let outcome:SealedResolutionV1|undefined;
+ for(;;){
+ const attempt=await withPromotionLockV1<SealedResolutionV1|typeof promotionNeedsCapacityV1|PromotionSettleV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(;;){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1|typeof promotionNeedsCapacityV1|PromotionSettleV1>=>{
   await step("reread");
   current=usable();drift=fresh(current);
   if(current&&adopts(current))return result("served",current);
   const blockedNow=readSealedBlockedV1(entry);
   if(blockedNow&&holds(blockedNow))return refusedOrBehind(blockedNow.rows,captures,"blocked",current);
+  if(!capacityReady)return promotionNeedsCapacityV1;
   const started=now();say("promoting",{entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/")});
   const block=async(rows:readonly SealedRowV1[],tree:SealedTreeV1|null,transient=false)=>{const record:SealedBlockedV1={version:1,entry:entry.entry,atMs:now(),rows:rows.slice(0,policy.maximumBlockedRows).map(row=>compactBlockedRowV1(row,policy)),tree,transient};if(!sealedBlockedOfV1(record))throw Error(sealedTextV1(sealedLanguagesV1(environment,policy),"blockedRecordInvalid",{},policy));writeSealedFileV1(entry.blocked,JSON.stringify(record));return refusedOrBehind(rows,captures,"blocked",current);};
-  await dependencies.due?.();signal.throwIfAborted();
+  signal.throwIfAborted();
   await step("capture");
   let candidate:SealedCandidateV1|undefined,capturedAtMs=0,tree:SealedTreeV1|null=null,text="",digest="",stable=false,moving:readonly string[]=[];
-  let stagedLease=false,best=Infinity,stalls=0,provenIndex:Map<string,string>|undefined,fallbackHeld:readonly HeldV1[]=[];
+  let stagedLease=false,provenIndex:Map<string,string>|undefined,fallbackHeld:readonly HeldV1[]=[];
   const provenBytes=current===undefined?undefined:(path:string)=>{if(provenIndex===undefined){provenIndex=new Map();try{for(const file of (JSON.parse(current!.text) as ManifestV1).files)provenIndex.set(file.path,file.sha256);}catch{}}const sha=provenIndex.get(path);if(sha===undefined)return undefined;try{return contents.read(sha);}catch{return undefined;}};
   const manifestOfV1=()=>manifestTextV1({version:1,root:candidate!.snapshot.root,entry:candidate!.snapshot.entry,files:candidate!.snapshot.files}),heldOfV1=():readonly HeldV1[]=>{const live=new Map((candidate?.held??[]).map(file=>[file.path,sealedHashV1(file.bytes())] as const));return[...heldRowsV1(candidate!.snapshot.files,live,[...live.keys()]),...fallbackHeld.filter(row=>!live.has(row.path))];};
   const publishContentsV1=()=>{const began=now();return storeCandidateContentsV1(contents,candidate!.snapshot.files,now(),signal,(done,total)=>{const seconds=((now()-began)/1000).toFixed(1);dependencies.write?.(languages.map(language=>stateLineV1(language,"write",{done,total,seconds})).join(" / ")+"\n");});};
   const stillMoved=(...input:Parameters<typeof mismatchedV1>)=>{const kept=new Set((candidate?.held??[]).map(file=>file.path));return mismatchedV1(...input).filter(path=>!kept.has(path));};
   const rounds=policy.captureRounds+(demanding?Math.ceil(tornContract.currentSettleMilliseconds/Math.max(1,policy.settleMilliseconds)):0);
-  for(let attempt=1;attempt<=rounds&&!stable;attempt++){
+  for(let attempt=captureAttempt;attempt<=rounds&&!stable;attempt++){
    signal.throwIfAborted();const begun=now();
-   try{candidate=await dependencies.capture(signal,dependencies.current===true?undefined:provenBytes);}catch(error){if(signal.aborted)throw error;const transient=retrySourceChanges&&/\b(ENOENT|ENOTDIR)\b/u.test(String((error as NodeJS.ErrnoException).code??"")+" "+String((error as Error).message??error));if(transient&&attempt<rounds){const missing=missingImportOfV1(error);if(missing===undefined){await sleep(policy.settleMilliseconds,signal);continue;}if(attempt===1||attempt%policy.captureAttempts===0)say("settling",{path:missing.path,importer:missing.importer,round:attempt,rounds});const absent=resolve(workspace,missing.path),arrive=async()=>{await sleep(policy.settleMilliseconds,signal);while(!existsSync(absent)&&attempt<rounds-1){signal.throwIfAborted();attempt++;if(attempt%policy.captureAttempts===0)say("settling",{path:missing.path,importer:missing.importer,round:attempt,rounds});await sleep(policy.settleMilliseconds,signal);}};await(dependencies.due?.idle?dependencies.due.idle(arrive):arrive());continue;}const swept=current?.receipt?.tree?syntaxRowsOfPathsV1(workspace,current.receipt.tree.files.map(row=>row[0]),policy):[];return block(swept.length?swept:[captureFailureRowV1(error)],swept.length&&current?.receipt?.tree?sealedRestampV1(workspace,current.receipt.tree):null,transient);}
+   try{candidate=await dependencies.capture(signal,dependencies.current===true?undefined:provenBytes);}catch(error){if(signal.aborted)throw error;const transient=retrySourceChanges&&/\b(ENOENT|ENOTDIR)\b/u.test(String((error as NodeJS.ErrnoException).code??"")+" "+String((error as Error).message??error));if(transient&&attempt<rounds){const missing=missingImportOfV1(error);if(missing===undefined){await sleep(policy.settleMilliseconds,signal);continue;}if(attempt===1||attempt%policy.captureAttempts===0)say("settling",{path:missing.path,importer:missing.importer,round:attempt,rounds});return{kind:"settle",path:missing.path,importer:missing.importer,attempt,rounds};}const swept=current?.receipt?.tree?syntaxRowsOfPathsV1(workspace,current.receipt.tree.files.map(row=>row[0]),policy):[];return block(swept.length?swept:[captureFailureRowV1(error)],swept.length&&current?.receipt?.tree?sealedRestampV1(workspace,current.receipt.tree):null,transient);}
    signal.throwIfAborted();
    if(dependencies.current===true&&((candidate.held?.length??0)>0||(candidate.holes?.length??0)>0)){const path=candidate.held?.[0]?.path??candidate.holes?.[0]?.path??"(capture)";return block([{path,line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);}
    captures++;capturedAtMs=dependencies.generation===true&&dependencies.generationStartedMs!==undefined?Math.min(begun,dependencies.generationStartedMs):begun;
@@ -595,13 +601,17 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   let same=current?.pointer.digest===digest&&contentsPresentV1(contents,text),receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest)&&contentsPresentV1(contents,text);
   let loaderText=dependencies.loader??"";
   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
+  const jsx=candidate.snapshot.files.filter(file=>/\.[cm]?[jt]sx$/u.test(file.path));let compilerMarker="";
+  try{if(jsx.length)compilerMarker=strictParseCompilerMarkerV1(workspace);}catch(error){return block([{path:"(strict-parse)",line:0,column:0,message:String(error)}],tree,true);}
+  const proofIdentity=strictParseProofIdentityV1(compilerMarker);
+  if((same||stored)&&jsx.length){const pending=parsedV1.unproven(jsx,proofIdentity);if(pending.length){const strict=await strictParseRowsV1(candidate.snapshot.root,pending,{languages,signal,compilerRoot:workspace,compilerMarker,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")});if(strict.failure)return block([strict.failure],tree,true);if(strict.rows.length)return block(strict.rows,tree,true);parsedV1.prove(pending,proofIdentity);}}
   if((same||stored)&&(candidate.held?.length??0)>0){
    const heldNow=candidate.held!;say("heldBack",{files:heldNow.slice(0,policy.shownBlockedRows).map(file=>file.path).join(", ")+(heldNow.length>policy.shownBlockedRows?" +"+(heldNow.length-policy.shownBlockedRows):""),count:heldNow.length});
    for(const line of heldBackDiagnosticLinesV1(syntaxRowsOfSnapshotV1(heldNow,policy),policy)){notices.push(line);dependencies.write?.(line+"\n");}
   }
   if(!same&&!stored){
    await step("validate");signal.throwIfAborted();
-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),unparsed=parsedV1.unproven(fresher),strict=await strictParseRowsV1(candidate.snapshot.root,unparsed,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(unparsed);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);if(rows.length===0)parsedV1.prove(unparsed);syntaxFiles=candidate.snapshot.files.length;
+   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256||/\.[cm]?[jt]sx$/u.test(file.path)),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),unparsed=parsedV1.unproven(fresher,proofIdentity),strict=await strictParseRowsV1(candidate.snapshot.root,unparsed,{languages,signal,compilerRoot:workspace,compilerMarker,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(unparsed);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);if(rows.length===0)parsedV1.prove(unparsed,proofIdentity);syntaxFiles=candidate.snapshot.files.length;
    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
    const holesOfCapture=candidate.holes??[];
    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}
@@ -650,7 +660,15 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   collectSealedStoreV1(workspace,entry,pointer,now(),policy);
   if(!same)say("promoted",{digest:shortDigest(digest),entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/"),files:pointer.files,seconds:Math.round((now()-started)/100)/10});
   return Object.freeze({status:same?"refreshed":"promoted",pointer,text,loader:loaderText,rows:[],captures,notices});
- })();if(done!==promotionRetryV1)return done;}});
+ })();if(done!==promotionRetryV1)return done;round++;captureAttempt=1;best=Infinity;stalls=0;}});
+ if(attempt===promotionNeedsCapacityV1){await step("unlock");signal.throwIfAborted();await dependencies.due!();signal.throwIfAborted();capacityReady=true;continue;}
+ if(attempt!==undefined&&"kind" in attempt){
+  await step("unlock");let index=attempt.attempt;const absent=resolve(workspace,attempt.path);
+  await sleep(policy.settleMilliseconds,signal);while(!existsSync(absent)&&index<attempt.rounds-1){signal.throwIfAborted();index++;if(index%policy.captureAttempts===0)say("settling",{path:attempt.path,importer:attempt.importer,round:index,rounds:attempt.rounds});await sleep(policy.settleMilliseconds,signal);}
+  signal.throwIfAborted();captureAttempt=index+1;continue;
+ }
+ outcome=attempt;break;
+ }
  await step("unlock");
  if(outcome)return outcome;
  const settled=usable();

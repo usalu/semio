@@ -7,9 +7,10 @@ pub struct PngSourceOracleProjection {pub width:u32,pub height:u32,pub bit_depth
 pub fn project_png_source(input:&[u8])->Result<PngSourceOracleProjection,String>{
  let metadata=png::Decoder::new(std::io::Cursor::new(input)).read_info().map_err(|error|error.to_string())?;
  let info=metadata.info();let(width,height,bit_depth,color_type,interlaced)=(info.width,info.height,info.bit_depth as u8,info.color_type as u8,info.interlaced);
- let mut decoder=png::Decoder::new(std::io::Cursor::new(input));decoder.set_transformations(png::Transformations::ALPHA|png::Transformations::STRIP_16);
+ let mut decoder=png::Decoder::new(std::io::Cursor::new(input));decoder.set_transformations(png::Transformations::ALPHA);
  let mut reader=decoder.read_info().map_err(|error|error.to_string())?;let mut buffer=vec![0;reader.output_buffer_size().ok_or("PNG oracle display extent")?];let frame=reader.next_frame(&mut buffer).map_err(|error|error.to_string())?;
- let bytes=&buffer[..frame.buffer_size()];let rgba=match frame.color_type{png::ColorType::Rgba=>bytes.to_vec(),png::ColorType::Rgb=>bytes.chunks_exact(3).flat_map(|value|[value[0],value[1],value[2],255]).collect(),png::ColorType::Grayscale=>bytes.iter().flat_map(|value|[*value,*value,*value,255]).collect(),png::ColorType::GrayscaleAlpha=>bytes.chunks_exact(2).flat_map(|value|[value[0],value[0],value[0],value[1]]).collect(),_=>return Err("PNG independent display transform retained indexed samples".into())};
+ let reduced:Vec<u8>=if frame.bit_depth==png::BitDepth::Sixteen{buffer[..frame.buffer_size()].chunks_exact(2).map(|pair|((u32::from(u16::from_be_bytes([pair[0],pair[1]]))+128)/257) as u8).collect()}else{buffer[..frame.buffer_size()].to_vec()};
+ let bytes=&reduced[..];let rgba=match frame.color_type{png::ColorType::Rgba=>bytes.to_vec(),png::ColorType::Rgb=>bytes.chunks_exact(3).flat_map(|value|[value[0],value[1],value[2],255]).collect(),png::ColorType::Grayscale=>bytes.iter().flat_map(|value|[*value,*value,*value,255]).collect(),png::ColorType::GrayscaleAlpha=>bytes.chunks_exact(2).flat_map(|value|[value[0],value[0],value[0],value[1]]).collect(),_=>return Err("PNG independent display transform retained indexed samples".into())};
  Ok(PngSourceOracleProjection{width,height,bit_depth,color_type,interlaced,rgba})
 }
 /// 🌱️ Admits the exact independent owned document.

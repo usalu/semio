@@ -5602,8 +5602,8 @@ fn a_put_without_a_base_never_waits_for_the_whole_history_and_what_is_held_is_co
             assert!(!git_reads(&sc.worktree, path), "git itself: {name}");
         }
         for (old, _) in fixture["committed"].as_object().unwrap() { fs::remove_file(sc.worktree.join(old)).unwrap(); }
-        let mut c = Replica::open(sc.clone()).unwrap();
         if fleet == "expired" { fs::remove_dir_all(store.join("v1").join("origins").join("a")).unwrap(); }
+        let mut c = Replica::open(sc.clone()).unwrap();
         put(&sc.worktree, path, content, time.get() / 1_000 + 1);
         for _ in 0..3 {
             c.publish_paths(&[path.to_owned()]).unwrap();

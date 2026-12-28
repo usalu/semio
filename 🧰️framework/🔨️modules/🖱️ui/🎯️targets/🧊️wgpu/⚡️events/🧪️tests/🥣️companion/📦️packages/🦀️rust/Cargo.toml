@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 [dependencies]
 
 [dev-dependencies]
+semio-ui-contract-values = { path = "../../../../../../../🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { path = "../../../../../../../../⏳️async/✨️macros/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-ui-action = { path = "../../../../../../../🎬️action/📦️packages/🦀️rust" }

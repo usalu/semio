@@ -1,9 +1,10 @@
-/** 🧪️ A failed promotion says why, without secrets, and is tried again only when it may end differently: a refused seal, a failed bundle, no disk space and a killed process, the half-applied change, the back-off, and the sealed inputs that end a wait. The Python reading of the same policy gives the same answers. */
+/** 🧪️ A failed promotion says why, without secrets, and is tried again only when it may end differently: a refused seal, a failed bundle, no disk space and a killed process, the half-applied change, a run that left only dropped lines, redaction, every failure text of the sealed front door, the back-off, and the sealed inputs that end a wait. The Python reading of the same policy gives the same answers. */
 import {describe,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {createImplementationFlightV1} from "../../🛫️flight/🟦️.ts";
 import {checkoutServesV1} from "../../🍽️serves/🟦️.ts";
+import sealed from "../../../../../🏛️sealed/🔣️.json" with {type:"json"};
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {PROMOTION_CAUSE_POLICY_V1 as policy,promotionCauseTextV1,promotionCauseV1,promotionFaultV1,promotionRetryAtV1,type PromotionCauseV1,type PromotionFaultV1} from "../🟦️.ts";
 import vectors from "../🧪️vectors.json" with {type:"json"};
@@ -20,7 +21,26 @@ describe("promotion cause",()=>{
  test("the Python reading agrees",()=>{
   const ran=spawnSync(testPythonV1()!,["-I",join(import.meta.dir,"../🐍️.py")],{encoding:"utf8"});
   expect(ran.status,ran.stderr).toBe(0);
-  expect(JSON.parse(ran.stdout)).toEqual({faults:JSON.parse(JSON.stringify(faults)),texts:sentences});
+  expect(JSON.parse(ran.stdout)).toEqual({faults:JSON.parse(JSON.stringify(faults)),texts:sentences,history:vectors.history.map(row=>row.attempts)});
+ });
+
+ test("the same failure with other numbers is the same cause, another exit code or reason is not",()=>{
+  for(const row of vectors.history){
+   let cause:PromotionCauseV1|undefined;
+   expect(row.runs.map(run=>(cause=promotionCauseV1(promotionFaultV1({...run,expired:false,root:vectors.root,home:vectors.home}),cause,0)).attempts),row.name).toEqual(row.attempts);
+  }
+ });
+
+ test("every failure text of the sealed front door gives a message",()=>{
+  const texts:[string,string][]=[];
+  const walk=(node:unknown,name:string):void=>{if(typeof node!=="object"||node===null)return;const text=(node as{en?:unknown}).en;if(typeof text==="string")texts.push([name,text]);else for(const[key,value]of Object.entries(node))walk(value,key);};
+  walk(sealed,"");
+  expect(texts.length).toBeGreaterThan(50);
+  for(const[name,text]of texts){
+   const output=text.replace(/\{\w+\}/gu,"x"),fault=promotionFaultV1({output,code:1,expired:false,root:vectors.root,home:vectors.home}),sentence=promotionCauseTextV1("en",promotionCauseV1(fault,undefined,0));
+   expect(sentence,name).not.toContain(": ;");
+   expect(sentence,name).toContain(output.slice(0,16));
+  }
  });
 
  const flight=(fault:PromotionFaultV1)=>{

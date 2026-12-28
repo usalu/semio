@@ -1,0 +1,5 @@
+version = 4
+
+[[package]]
+name = "fleet-lock-fixture-root"
+version = "0.1.0"

@@ -327,7 +327,7 @@ test("every repair command of the operations catalogue names a root command and 
 test("provisioning never seals drift or failure", async () => {
   for(const scenario of ["drift","failure"] as const){
     let source="before", sealed=0;
-    const ports:DependencyProvisionPortsV1={...dependencyProvisionPortsV1,write:()=>{},flight:async (_root,signal,body)=>{signal.throwIfAborted();await body()},stamp:{key:()=>({key:source,source}),sealed:()=>undefined,seal:()=>{sealed++}},run:async()=>{if(scenario==="failure")throw new Error("failed");source="after"}};
+    const ports:DependencyProvisionPortsV1={...dependencyProvisionPortsV1,write:()=>{},stamp:{key:()=>({key:source,source}),sealed:()=>undefined,seal:()=>{sealed++}},run:async()=>{if(scenario==="failure")throw new Error("failed");source="after"}};
     const run=ensureRootDependenciesV1(root,registry,"dev",new AbortController().signal,{SEMIO_LANGUAGE:"en"},ports);
     if(scenario==="failure")await expect(run).rejects.toThrow();else await run;
     expect(sealed).toBe(0);

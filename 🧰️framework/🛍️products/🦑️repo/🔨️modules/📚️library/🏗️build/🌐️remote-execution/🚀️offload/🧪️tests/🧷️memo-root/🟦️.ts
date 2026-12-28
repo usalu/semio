@@ -56,7 +56,8 @@ test("the fleet gates of a rust change and of landing hand the offload the git-i
   expect(offloadMemoRootRefusalV1(checkoutTestMemoRootV1(checkout))).toBeUndefined();
   const seen: string[] = [], offload = (async (input: { memoRoot: string }) => { seen.push(input.memoRoot); return { kind: "local", reason: "no-idle-machine", detail: "", seconds: 0 }; }) as unknown as typeof offloadCheckoutTestV1;
   const changeset = { entries: [], bytes: new Map() };
-  await landRemoteFleetV1(checkout, {}, { offload })({ changeset, gate: { kind: "typecheck", paths: ["a.ts"] }, language: "en" } as never).catch(() => undefined);
+  let clock = 0;
+  await landRemoteFleetV1(checkout, {}, { offload, now: () => clock, sleep: async (milliseconds) => { clock += milliseconds; } })({ changeset, gate: { kind: "typecheck", paths: ["a.ts"] }, language: "en" } as never).catch(() => undefined);
   await rustFleetPortV1(checkout, {}, { directories: new Map() } as never, { offload })({ phase: "check", changeset, group: { crates: ["a"], jobs: 1 }, language: "en" } as never).catch(() => undefined);
   expect(seen.length).toBeGreaterThan(0);
   for (const memoRoot of seen) expect(memoRoot).toBe(checkoutTestMemoRootV1(checkout));

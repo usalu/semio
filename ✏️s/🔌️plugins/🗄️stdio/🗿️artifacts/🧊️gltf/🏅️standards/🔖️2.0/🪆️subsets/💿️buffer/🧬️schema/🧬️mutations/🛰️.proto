@@ -8,6 +8,10 @@ import "💿️buffer/🚚️move/🛰️.proto";
 import "🪟️buffer-view/🚚️move/🛰️.proto";
 import "🪟️buffer-view/🔀️reorder/🛰️.proto";
 import "💿️buffer/🔀️reorder/🛰️.proto";
+import "📐️accessor/🏷️rename/🛰️.proto";
+import "🪟️buffer-view/🏷️rename/🛰️.proto";
+import "💿️buffer/📎️append-bytes/🛰️.proto";
+import "💿️buffer/✂️remove-bytes/🛰️.proto";
 
 message GltfBufferMutation {
   oneof mutation {
@@ -19,5 +23,9 @@ message GltfBufferMutation {
     GltfMoveBufferViewPayloadV1 move_buffer_view = 6;
     GltfReorderBufferViewsPayloadV1 reorder_buffer_views = 7;
     GltfReorderBuffersPayloadV1 reorder_buffers = 8;
+    GltfChangeAccessorNameMutationV1 change_accessor_name = 9;
+    GltfChangeBufferViewNameMutationV1 change_buffer_view_name = 10;
+    GltfAppendBufferBytesMutationV1 append_buffer_bytes = 11;
+    GltfRemoveBufferBytesMutationV1 remove_buffer_bytes = 12;
   }
 }

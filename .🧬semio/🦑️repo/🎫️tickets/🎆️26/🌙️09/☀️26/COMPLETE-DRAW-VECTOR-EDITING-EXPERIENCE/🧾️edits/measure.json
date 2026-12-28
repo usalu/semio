@@ -1,0 +1,188 @@
+{
+ "plan": "measure",
+ "owner": "nodes/text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "measure-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+   "find": "#[path = \"../🧮️geometry/🌟️generators/🦀️.rs\"]\n",
+   "replace": "#[path = \"../🧮️geometry/📏️measure/🦀️.rs\"]\npub mod measure;\n#[path = \"../🧮️geometry/🌟️generators/🦀️.rs\"]\n"
+  },
+  {
+   "id": "measure-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "pub use semio_s_artifact_draw_drawing_geometry_base::{arrangement, artboards, brush, contours, fitting, generators, guides, pick_depth, selection, snapping, symbols, transform_panel, view};\n",
+   "replace": "pub use semio_s_artifact_draw_drawing_geometry_base::{arrangement, artboards, brush, contours, fitting, generators, guides, pick_depth, selection, snapping, symbols, transform_panel, view};\npub use semio_s_artifact_draw_drawing_geometry_base::measure;\n"
+  },
+  {
+   "id": "measure-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "pub use text_edit::*;\n",
+   "replace": "pub use text_edit::*;\n\n#[path = \"📏️measure-tool/🦀️.rs\"]\nmod measure_tool;\npub use measure_tool::*;\n"
+  },
+  {
+   "id": "measure-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🛠️canvas-tool/🦀️.rs",
+   "find": "\"shapeRect\" | \"shapeEllipse\" | \"shapeLine\" | \"text\")",
+   "replace": "\"shapeRect\" | \"shapeEllipse\" | \"shapeLine\" | \"text\" | \"measure\")"
+  },
+  {
+   "id": "measure-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        if self.tool.matches(\"painting\") && self.tool.context().utility == \"eraser\" {\n",
+   "replace": "        if self.tool.matches(\"shaping\") && self.tool.context().utility == MEASURE_UTILITY {\n            return Ok(Some(self.release_measure(pointer.world, pointer.shift)));\n        }\n        if self.tool.matches(\"painting\") && self.tool.context().utility == \"eraser\" {\n"
+  },
+  {
+   "id": "measure-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        let raw = pointer.world;\n        self.snap_press(&mut pointer);\n",
+   "replace": "        self.window_transient.measured.clear();\n        let raw = pointer.world;\n        self.snap_press(&mut pointer);\n"
+  },
+  {
+   "id": "measure-7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "            DrawingGesturePreviewPhase::Shape => {\n                let (start, end)",
+   "replace": "            DrawingGesturePreviewPhase::Shape if context.utility == MEASURE_UTILITY => Vec::new(),\n            DrawingGesturePreviewPhase::Shape => {\n                let (start, end)"
+  },
+  {
+   "id": "measure-8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "DrawingGesturePreview { instance: 0, ",
+   "replace": "DrawingGesturePreview { measure: None, instance: 0, "
+  },
+  {
+   "id": "measure-9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "    /// 🪪️ The program instance that shows the drawing; with the drawing's id it names what the layers show.\n",
+   "replace": "    /// 📏️ The measured line `[x1, y1, x2, y2]` this window shows.\n    pub measure: Option<[f64; 4]>,\n    /// 🪪️ The program instance that shows the drawing; with the drawing's id it names what the layers show.\n"
+  },
+  {
+   "id": "measure-10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": "    pub text_edit: String,\n",
+   "replace": "    pub text_edit: String,\n    /// 📏️ The last measured line as `x1 y1 x2 y2`, empty when there is none.\n    pub measured: String,\n"
+  },
+  {
+   "id": "measure-11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": "style_clipboard, text_edit });",
+   "replace": "style_clipboard, text_edit, measured });"
+  },
+  {
+   "id": "measure-12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": "style_clipboard: String, text_edit: String },",
+   "replace": "style_clipboard: String, text_edit: String, measured: String },"
+  },
+  {
+   "id": "measure-13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    } else if preview.phase == DrawingGesturePreviewPhase::Shape {\n",
+   "replace": "    } else if preview.phase == DrawingGesturePreviewPhase::Shape && preview.context.utility != \"measure\" {\n"
+  },
+  {
+   "id": "measure-14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if !preview.guides.is_empty() {\n",
+   "replace": "    if let Some(line)=preview.measure {records.extend(measure_overlay::measure_records(line,config.viewport.zoom.max(1e-6),labels.measure_readout.as_str()));}\n    if !preview.guides.is_empty() {\n"
+  },
+  {
+   "id": "measure-15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "fn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {\n",
+   "replace": "#[path = \"📏️measure/🦀️.rs\"]\nmod measure_overlay;\n\nfn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {\n"
+  },
+  {
+   "id": "measure-16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "\"pencil\" | \"brush\" | \"eraser\" => Some(\"drag\"),",
+   "replace": "\"pencil\" | \"brush\" | \"eraser\" | \"measure\" => Some(\"drag\"),"
+  },
+  {
+   "id": "measure-17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);\n",
+   "replace": "        preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);\n        preview.measure=(drawing_active_utility(view_state)==\"measure\").then(||semio_s_artifact_draw_drawing_editor_tool::measured(&preview,&canvas_window::transient::current(transient).measured)).flatten();\n"
+  },
+  {
+   "id": "measure-18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "DrawingGesturePreview{instance:preview.instance,",
+   "replace": "DrawingGesturePreview{measure:preview.measure,instance:preview.instance,"
+  },
+  {
+   "id": "measure-19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "\"eyedropper\", \"booleanCombine\"",
+   "replace": "\"eyedropper\", \"measure\", \"booleanCombine\""
+  },
+  {
+   "id": "measure-20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"i\".into()), ..drawing_utility(\"eyedropper\", LocalizedLabel::native(\"Eyedropper\", \"Pipette\"), \"pipette\", None, UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"m\".into()), ..drawing_utility(\"measure\", LocalizedLabel::native(\"Measure\", \"Messen\"), \"ruler\", Some(\"View\"), UtilityCategory::Utilities) })\n            .utility(UtilityDefinition { keys: Some(\"i\".into()), ..drawing_utility(\"eyedropper\", LocalizedLabel::native(\"Eyedropper\", \"Pipette\"), \"pipette\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "measure-21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"eyedropper\".into(),\n",
+   "replace": "\"eyedropper\".into(), \"measure\".into(),\n"
+  },
+  {
+   "id": "measure-22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🎬️actions/🧬️schema/🔣️.json",
+   "find": "\"eyedropper\",",
+   "replace": "\"eyedropper\", \"measure\","
+  },
+  {
+   "id": "measure-23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        invert_selection: native_en \"Invert Selection\", native_de \"Auswahl umkehren\", reuse_en \"Invert Selection\", reuse_de \"Auswahl umkehren\";\n",
+   "replace": "        invert_selection: native_en \"Invert Selection\", native_de \"Auswahl umkehren\", reuse_en \"Invert Selection\", reuse_de \"Auswahl umkehren\";\n        measure_readout: native_en \"{length} px at {angle}°, width {width} px, height {height} px\", native_de \"{length} px bei {angle}°, Breite {width} px, Höhe {height} px\", reuse_en \"{length} px at {angle}°, width {width} px, height {height} px\", reuse_de \"{length} px bei {angle}°, Breite {width} px, Höhe {height} px\";\n"
+  },
+  {
+   "id": "measure-24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🟦️.ts",
+   "find": "  textEdit: string;\n",
+   "replace": "  textEdit: string;\n  measured: string;\n"
+  },
+  {
+   "id": "measure-25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🟦️.ts",
+   "find": "\"styleClipboard\", \"textEdit\"] as const;",
+   "replace": "\"styleClipboard\", \"textEdit\", \"measured\"] as const;"
+  },
+  {
+   "id": "measure-26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🟦️.ts",
+   "find": "  if (typeof row.textEdit !== \"string\") throw new TypeError(\"$.textEdit must be a string\");\n",
+   "replace": "  if (typeof row.textEdit !== \"string\") throw new TypeError(\"$.textEdit must be a string\");\n  if (typeof row.measured !== \"string\") throw new TypeError(\"$.measured must be a string\");\n"
+  },
+  {
+   "id": "measure-27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔣️.json",
+   "find": "\"styleClipboard\", \"textEdit\"],",
+   "replace": "\"styleClipboard\", \"textEdit\", \"measured\"],"
+  },
+  {
+   "id": "measure-28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔣️.json",
+   "find": "    \"textEdit\": { \"type\": \"string\" }",
+   "replace": "    \"textEdit\": { \"type\": \"string\" },\n    \"measured\": { \"type\": \"string\" }"
+  },
+  {
+   "id": "measure-29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔗️.graphql",
+   "find": "  textEdit: String!\n",
+   "replace": "  textEdit: String!\n  measured: String!\n"
+  },
+  {
+   "id": "measure-30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🛰️.proto",
+   "find": "  string text_edit = 6;\n",
+   "replace": "  string text_edit = 6;\n  string measured = 7;\n"
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { confinedOutput, requireBrowserPublications } from './registry-output.mjs';
 
 test('only permits descendants without escaping through symlinks', async () => {
-  const generated = fileURLToPath(new URL('./🗑️generated', import.meta.url));
+  const generated = fileURLToPath(new URL('../🗑️generated/site', import.meta.url));
   const sandbox = await mkdtemp(join(generated, 'confinement-'));
   try {
     const root = join(sandbox, 'root');
@@ -25,7 +25,7 @@ test('only permits descendants without escaping through symlinks', async () => {
 });
 
 test('preflights managed browser receipts and actual Canvas destinations', async () => {
-  const generated = fileURLToPath(new URL('./🗑️generated', import.meta.url));
+  const generated = fileURLToPath(new URL('../🗑️generated/site', import.meta.url));
   const sandbox = await mkdtemp(join(generated, 'canvas-'));
   try {
     const target = join(sandbox, 'map');

@@ -24,7 +24,7 @@ for(const row of fixtures.runtimeCases)test(row.name,()=>{
   const before=process.env.SEMIO_PLUGIN_CATALOG;
   try{
     if(row.catalogRoot===null)delete process.env.SEMIO_PLUGIN_CATALOG;
-    else{const path=join(root,row.catalogRoot);process.env.SEMIO_PLUGIN_CATALOG=path;if(row.catalogRoot!=="missing"){mkdirSync(path,{recursive:true});writeFileSync(join(path,"🔌️plugins.json"),row.catalogRoot==="malformed"?"{}":[].toString()||"[]");writeFileSync(join(path,"🎠️playgrounds.json"),"[]");}}
+    else{const path=join(root,row.catalogRoot);process.env.SEMIO_PLUGIN_CATALOG=path;if(row.catalogRoot!=="missing"){mkdirSync(path,{recursive:true});writeFileSync(join(path,"📇️catalog.json"),row.catalogRoot==="malformed"?"{}":JSON.stringify({version:1,entries:[],playgrounds:[],sources:[],catalogPlaygrounds:[],diagnostics:[]}));}}
     if("reject" in row)expect(()=>readGeneratedCatalogProjection()).toThrow();
     else{expect(readGeneratedCatalogProjection()).toEqual(row.result);expect(catalogBuildInventoryV1(readGeneratedCatalogProjection()).plugins).toEqual([]);}
   }finally{if(before===undefined)delete process.env.SEMIO_PLUGIN_CATALOG;else process.env.SEMIO_PLUGIN_CATALOG=before;}
@@ -34,6 +34,6 @@ import {renderCatalogFiles} from "../../📽️projection/🟦️.ts";
 test("neutral publication does not consult any specific owner",()=>{
   const empty=parseCatalogPublicationV1(fixtures.cases[0]!.value),forbidden=()=>{throw Error("Empty roster consulted repository inputs");};
   const result=renderCatalogFiles("absent-repository",{entries:forbidden,kind:forbidden,readText:forbidden,readBytes:forbidden},"exclude",empty);
-  expect(result.entries).toEqual([]);expect(result.playgrounds).toEqual([]);expect(JSON.parse(result.files["🔌️plugins.json"]!)).toEqual([]);
+  expect(result.entries).toEqual([]);expect(result.playgrounds).toEqual([]);expect(JSON.parse(result.files["🔌️plugins.json"]!)).toEqual([]);expect(JSON.parse(result.files["📇️catalog.json"]!)).toEqual({version:1,entries:[],playgrounds:[],sources:[],catalogPlaygrounds:[],diagnostics:[]});expect(Object.keys(result.files).at(-1)).toBe("📇️catalog.json");
   expect(result.files["🧩️plugins/🟦️.ts"]).not.toContain("s-hub");
 });

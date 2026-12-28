@@ -1,8 +1,12 @@
-//! 🏃️ Batched hot actions of the PNG decoder. A batch performs many steps of one kind in one tight
-//! loop and charges exactly what the same steps cost one at a time, so grants, receipts, progress,
-//! cancellation and output do not depend on whether a step ran alone or in a batch. See [`super`].
+//! 🏃️ The hot actions of the PNG decoder. One action moves a run of at most [`RUN`] bytes or pixels,
+//! less when the turn's work runs short; a turn performs as many as its grant and time allow. See
+//! [`super`].
 
 use super::*;
+
+/// 📏️ The most bytes or pixels one action moves: a few microseconds, so the actions a turn grants
+/// move whole images and the time between two cancellation checks stays short.
+const RUN: usize = 32_768;
 
 /// 🧾️ What one batch performed; `copy_bytes` and `work` are the sums over its actions.
 #[derive(Default)]
@@ -11,22 +15,6 @@ pub(super) struct Batch {
     pub(super) copy_bytes: usize,
     pub(super) work: u64,
     pub(super) failure: Option<PngDecodeError>,
-}
-
-impl Batch {
-    fn uniform(items: usize, copy_bytes: usize, work: u64) -> Self {
-        Self { items, copy_bytes: items * copy_bytes, work: items as u64 * work, failure: None }
-    }
-}
-
-/// 🎫️ The most equal actions that fit the turn, asking `continue_work` once for each.
-fn admitted(limit: usize, copy_bytes: usize, work: u64, left: &InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> usize {
-    let limit = limit.min(left.actions).min(left.copy_bytes / copy_bytes).min(usize::try_from(left.work / work).unwrap_or(usize::MAX));
-    let mut count = 0;
-    while count < limit && continue_work() {
-        count += 1;
-    }
-    count
 }
 
 impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
@@ -45,27 +33,39 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
     }
 
     fn checksum_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
-        let Some(chunk) = self.chunk.as_mut() else { return Batch::default() };
-        let Some(fragment) = (chunk.at < chunk.end).then(|| self.source.contiguous_fragment(chunk.at)).flatten() else { return Batch::default() };
-        let (copy_bytes, work) = (32 + size_of::<Chunk>(), 1 + self.source_work);
-        let count = admitted(fragment.len().min(chunk.end - chunk.at), copy_bytes, work, &left, continue_work);
-        chunk.crc = crc32_update(chunk.crc, &fragment[..count]);
-        chunk.at += count;
-        if count != 0 {
+        let mut batch = Batch::default();
+        let Some(chunk) = self.chunk.as_mut() else { return batch };
+        let (copy_bytes, price) = (32 + size_of::<Chunk>(), 1 + self.source_work);
+        while chunk.at < chunk.end && batch.items < left.actions && copy_bytes <= left.copy_bytes - batch.copy_bytes {
+            let Some(fragment) = self.source.contiguous_fragment(chunk.at) else { break };
+            let count = fragment.len().min(chunk.end - chunk.at).min(RUN).min(usize::try_from((left.work - batch.work) / price).unwrap_or(usize::MAX));
+            if count == 0 || !continue_work() {
+                break;
+            }
+            chunk.crc = crc32_update(chunk.crc, &fragment[..count]);
+            chunk.at += count;
             self.bytes = chunk.at;
+            batch.items += 1;
+            batch.copy_bytes += copy_bytes;
+            batch.work += count as u64 * price;
         }
-        Batch::uniform(count, copy_bytes, work)
+        batch
     }
 
     fn pixel_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
-        let count = admitted(self.pass_width - self.column, 32, 1, &left, continue_work);
-        if count == 0 {
-            return Batch::default();
-        }
-        let mut batch = Batch::uniform(count, 32, 1);
-        if let Err((failed, error)) = self.pixel_span(count) {
-            batch = Batch::uniform(failed + 1, 32, 1);
-            batch.failure = Some(error);
+        let mut batch = Batch::default();
+        while self.phase == "pixels" && batch.items < left.actions && 32 <= left.copy_bytes - batch.copy_bytes {
+            let count = (self.pass_width - self.column).min(RUN).min(usize::try_from(left.work - batch.work).unwrap_or(usize::MAX));
+            if count == 0 || !continue_work() {
+                break;
+            }
+            batch.items += 1;
+            batch.copy_bytes += 32;
+            batch.work += count as u64;
+            if let Err((_, error)) = self.pixel_span(count) {
+                batch.failure = Some(error);
+                break;
+            }
         }
         batch
     }
@@ -104,41 +104,64 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
         if !raster_ready {
             return if dense { self.clear_batch(left, continue_work) } else { Batch::default() };
         }
-        let Some(row_at) = self.row_at else { return Batch::default() };
-        if self.current.len() < self.stride || self.previous.len() < self.stride || self.z_header_length < 2 || self.stream_done || self.pass_width == 0 {
+        if self.current.len() < self.stride || self.previous.len() < self.stride || self.z_header_length < 2 || self.pass_width == 0 {
             return Batch::default();
         }
-        let Some(inflater) = self.inflater.as_mut() else { return Batch::default() };
-        if inflater.next_retained_allocation_bytes().is_some() {
-            return Batch::default();
-        }
-        let Some(&(_, end)) = self.ranges.get(self.range) else { return Batch::default() };
-        let compressed = self.z_length - 4 - self.z_at;
-        let available = compressed.min(end - self.range_at);
-        let fragment = if available == 0 { &[] as &[u8] } else { self.source.contiguous_fragment(self.range_at).map_or(&[] as &[u8], |bytes| &bytes[..bytes.len().min(available)]) };
-        let read_work = self.source_work + self.ranges.get_source_work_demand(self.range).unwrap_or(0) + self.ranges.get_source_work_demand(self.range + 1).unwrap_or(0);
-        let output = &mut self.current[row_at..self.row_bytes];
-        let (run, result) = inflater.0.advance_run(&mut self.pending, fragment, fragment.len() == compressed, output, InflateRunBudget { read_work, ..left }, continue_work);
-        self.range_at += run.read;
-        self.z_at += run.read;
-        let mut batch = Batch { items: run.actions, copy_bytes: run.copy_bytes, work: run.work, failure: None };
-        if run.written != 0 {
-            self.row_arrived(run.written);
-        }
-        if result.is_err() {
-            batch.failure = Some(invalid("Invalid PNG DEFLATE stream"));
-        } else if run.done {
-            batch.failure = self.finish_stream().err();
+        let mut batch = Batch::default();
+        while self.phase == "inflating" && !self.stream_done && batch.items < left.actions {
+            let Some(row_at) = self.row_at else { break };
+            let Some(inflater) = self.inflater.as_mut() else { break };
+            if inflater.next_retained_allocation_bytes().is_some() {
+                break;
+            }
+            let Some(&(_, end)) = self.ranges.get(self.range) else { break };
+            let copy_bytes = 32 + inflater.0.next_advance_copy_byte_demand();
+            if copy_bytes > left.copy_bytes - batch.copy_bytes || !continue_work() {
+                break;
+            }
+            let compressed = self.z_length - 4 - self.z_at;
+            let available = compressed.min(end - self.range_at);
+            let fragment = if available == 0 { &[] as &[u8] } else { self.source.contiguous_fragment(self.range_at).map_or(&[] as &[u8], |bytes| &bytes[..bytes.len().min(available).min(RUN)]) };
+            let read_work = self.source_work + self.ranges.get_source_work_demand(self.range).unwrap_or(0) + self.ranges.get_source_work_demand(self.range + 1).unwrap_or(0);
+            let output = &mut self.current[row_at..self.row_bytes.min(row_at + RUN)];
+            let budget = InflateRunBudget { actions: usize::MAX, copy_bytes: usize::MAX, copy_overhead: 0, work: left.work - batch.work, read_work };
+            let (run, result) = inflater.0.advance_run(&mut self.pending, fragment, fragment.len() == compressed, output, budget, &mut || true);
+            if run.actions == 0 {
+                break;
+            }
+            self.range_at += run.read;
+            self.z_at += run.read;
+            batch.items += 1;
+            batch.copy_bytes += copy_bytes;
+            batch.work += run.work;
+            if run.written != 0 {
+                self.row_arrived(run.written);
+            }
+            if result.is_err() {
+                batch.failure = Some(invalid("Invalid PNG DEFLATE stream"));
+                break;
+            } else if run.done {
+                batch.failure = self.finish_stream().err();
+                break;
+            }
         }
         batch
     }
 
-    /// 🧽️ Clears the dense output in the 32-byte pieces of the single step.
+    /// 🧽️ Clears the dense output in runs.
     fn clear_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
-        let missing = self.total_pixels * 4 - self.output.pixels.len();
-        let count = admitted(missing / 32, 64, 33, &left, continue_work);
-        self.output.pixels.resize(self.output.pixels.len() + count * 32, 0);
-        Batch::uniform(count, 64, 33)
+        let mut batch = Batch::default();
+        while self.output.pixels.len() < self.total_pixels * 4 && batch.items < left.actions && 64 <= left.copy_bytes - batch.copy_bytes {
+            let count = (self.total_pixels * 4 - self.output.pixels.len()).min(RUN).min(usize::try_from((left.work - batch.work).saturating_sub(1)).unwrap_or(usize::MAX));
+            if count == 0 || !continue_work() {
+                break;
+            }
+            self.output.pixels.resize(self.output.pixels.len() + count, 0);
+            batch.items += 1;
+            batch.copy_bytes += 64;
+            batch.work += count as u64 + 1;
+        }
+        batch
     }
 
     /// 🧵️ Takes `count` bytes just written at the row cursor into the checksum and, when the row is

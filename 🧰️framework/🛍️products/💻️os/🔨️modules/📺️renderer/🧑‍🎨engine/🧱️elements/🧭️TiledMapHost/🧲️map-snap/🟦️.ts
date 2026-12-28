@@ -5,7 +5,7 @@ import type { MapScreenPoint, MapView } from "../🔭️map-view/🟦️.ts";
 export const MAP_SNAP_RADIUS_PX = 10;
 export type MapSnapCandidate = { readonly at: MapLonLat; readonly screen: MapScreenPoint };
 
-type Entry = { readonly at: MapLonLat; readonly shape: number; readonly vertex: number; readonly order: number };
+type Entry = { readonly at: MapLonLat; readonly shape: number; readonly ring: number; readonly vertex: number; readonly order: number };
 type Node = { west: number; south: number; east: number; north: number; readonly children: readonly Node[]; readonly entries: readonly Entry[] };
 
 const NODE_CAPACITY = 16;
@@ -35,11 +35,11 @@ function pack(entries: Entry[]): Node | null {
 }
 
 /** 🗂️ Indexes the shapes' vertices by place, so one index serves every camera. The query returns the vertex nearest to a screen point within the radius, the first listed of equally near ones, without those `skip` names; `project` must be monotonic in longitude and in latitude. */
-export function createMapSnapIndex<S extends { readonly coordinates: readonly MapLonLat[] }>(shapes: readonly S[]) {
+export function createMapSnapIndex<S extends { readonly coordinates: readonly MapLonLat[]; readonly holes?: readonly (readonly MapLonLat[])[] }>(shapes: readonly S[]) {
   const entries: Entry[] = [];
-  shapes.forEach((shape, index) => shape.coordinates.forEach((at, vertex) => entries.push({ at, shape: index, vertex, order: entries.length })));
+  shapes.forEach((shape, index) => [shape.coordinates, ...(shape.holes ?? [])].forEach((vertices, ring) => vertices.forEach((at, vertex) => entries.push({ at, shape: index, ring, vertex, order: entries.length }))));
   const root = pack(entries);
-  return (point: MapScreenPoint, project: MapView["project"], skip?: (shape: S, vertex: number) => boolean, radius = MAP_SNAP_RADIUS_PX): MapSnapCandidate | null => {
+  return (point: MapScreenPoint, project: MapView["project"], skip?: (shape: S, vertex: number, ring: number) => boolean, radius = MAP_SNAP_RADIUS_PX): MapSnapCandidate | null => {
     let best: MapSnapCandidate | null = null;
     let order = Infinity;
     let distance = radius;
@@ -53,7 +53,7 @@ export function createMapSnapIndex<S extends { readonly coordinates: readonly Ma
       for (const entry of node.entries) {
         const screen = project(entry.at);
         const next = Math.hypot(screen.x - point.x, screen.y - point.y);
-        if (!(next < distance || (next === distance && entry.order < order)) || skip?.(shapes[entry.shape], entry.vertex)) continue;
+        if (!(next < distance || (next === distance && entry.order < order)) || skip?.(shapes[entry.shape], entry.vertex, entry.ring)) continue;
         best = { at: entry.at, screen };
         order = entry.order;
         distance = next;

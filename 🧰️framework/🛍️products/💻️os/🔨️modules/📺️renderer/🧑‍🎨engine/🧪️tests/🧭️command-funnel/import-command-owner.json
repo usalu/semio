@@ -1,0 +1,13 @@
+{
+  "command": "openImportSnapshot",
+  "effect": {
+    "requestFileOpen": {
+      "req": 1,
+      "accept": "application/json,.json,.glb,.stl",
+      "readAs": "dataUrl",
+      "importAction": "importSnapshot",
+      "multiple": false,
+      "maxFileBytes": 4194304
+    }
+  }
+}

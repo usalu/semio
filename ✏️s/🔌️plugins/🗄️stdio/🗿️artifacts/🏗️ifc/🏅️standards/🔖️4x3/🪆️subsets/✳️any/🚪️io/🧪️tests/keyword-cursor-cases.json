@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "source": "ENTITY;",
+      "offset": 6,
+      "length": 6,
+      "name": true,
+      "prefix": "ENTITY"
+    },
+    {
+      "source": "ISO-10303-21;",
+      "offset": 12,
+      "length": 12,
+      "name": false,
+      "prefix": "ISO-10303-21"
+    },
+    {
+      "source": "ABC\u000012\n_3;",
+      "offset": 10,
+      "length": 7,
+      "name": true,
+      "prefix": "ABC12_3"
+    },
+    {
+      "source": ";",
+      "offset": 0,
+      "length": 0,
+      "name": true,
+      "prefix": ""
+    },
+    {
+      "source": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;",
+      "offset": 300,
+      "length": 300,
+      "name": true,
+      "prefix": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  ]
+}

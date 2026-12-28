@@ -97,6 +97,10 @@ pub mod browser;
 #[path = "🌱️space-artifact-creation/🦀️.rs"]
 mod space_artifact_creation;
 
+#[path = "📇️native-plugin-roster/🦀️.rs"]
+mod native_plugin_roster;
+pub use native_plugin_roster::VerifiedSpaceNativePluginPackageV1;
+
 #[path = "📌️document-check-in/🦀️.rs"]
 mod document_check_in;
 

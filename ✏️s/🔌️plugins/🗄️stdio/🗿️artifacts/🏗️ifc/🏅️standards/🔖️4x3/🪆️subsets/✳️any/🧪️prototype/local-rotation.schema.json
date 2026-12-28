@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objectId",
+    "angleRadians",
+    "axis",
+    "reference"
+  ],
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "angleRadians": {
+      "type": "number"
+    },
+    "axis": {
+      "$ref": "#/$defs/vector"
+    },
+    "reference": {
+      "$ref": "#/$defs/vector"
+    }
+  },
+  "$defs": {
+    "vector": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

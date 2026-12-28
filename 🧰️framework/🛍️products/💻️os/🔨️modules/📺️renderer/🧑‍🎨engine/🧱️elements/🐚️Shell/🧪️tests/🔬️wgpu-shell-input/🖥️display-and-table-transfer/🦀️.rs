@@ -336,12 +336,74 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
     assert_eq!(shell.input.wheel_reaches_scene_surface(point.0, point.1, &body_input, &theme), fixture["retainedWorld"]["wheel"].as_bool().unwrap());
 
     let world_token = shell.surfaces.world3d_states.token(&world_host).expect("the live World3d owner has generation identity");
-    assert!(SessionCtx::of(&mut shell).close_dock_window("main-2"));
+    let retirement: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪟️pane-retirement.json")).unwrap();
+    let closing = retirement["closing"].as_str().unwrap();
+    let drafts = retirement["drafts"].as_array().unwrap();
+    let command = retirement["command"].as_str().unwrap();
+    let utility = retirement["utility"].as_str().unwrap();
+    let collection = |id: &str| semio_renderer_wgpu_shell_windows::WindowState::utility_key(id, utility);
+    shell.commands.staged_command_args.entry(command.into()).or_default().insert("name".into(), serde_json::json!("shared"));
+    for draft in drafts {
+        let id = draft["windowId"].as_str().unwrap();
+        shell.commands.stage_arg(id, draft["actionId"].as_str().unwrap(), "name", draft["value"].clone());
+        shell.windows.utility_request_revisions.insert(id.into(), 42);
+        shell.windows.active_utility_by_window.insert(id.into(), utility.into());
+        shell.windows.action_panel_expanded.insert(id.into(), "rename".into());
+        shell.windows.engagement_inputs.insert(id.into(), "draft".into());
+        shell.windows.utility_collection_expanded.insert(collection(id), true);
+    }
+    for draft in drafts {
+        let args = shell.commands.staged_map_for(draft["windowId"].as_str().unwrap(), draft["actionId"].as_str().unwrap());
+        assert_eq!(args.get("name"), Some(&draft["value"]));
+    }
+    assert!(SessionCtx::of(&mut shell).close_dock_window(closing));
+    assert_eq!(shell.commands.staged_command_args[command]["name"], "shared");
+    for draft in drafts {
+        let id = draft["windowId"].as_str().unwrap();
+        let live = id != closing;
+        let args = shell.commands.staged_map_for(id, draft["actionId"].as_str().unwrap());
+        assert_eq!(args.get("name"), live.then_some(&draft["value"]));
+        assert_eq!(shell.windows.utility_request_revisions.contains_key(id), live);
+        assert_eq!(shell.windows.active_utility_by_window.contains_key(id), live);
+        assert_eq!(shell.windows.action_panel_expanded.contains_key(id), live);
+        assert_eq!(shell.windows.engagement_inputs.contains_key(id), live);
+        assert_eq!(shell.windows.utility_collection_expanded.contains_key(&collection(id)), live);
+    }
     ChromeViewCtx::of(&mut shell).plan_dock_windows(bounds, &theme, &mut atlas);
     SessionCtx::of(&mut shell).sync_engine_surface_states();
     assert!(!shell.surfaces.world3d_states.contains_key(&world_host));
     assert!(shell.surfaces.world3d_states.get_token(world_token).is_none(), "the closed instance's generation cannot be recovered");
     assert_eq!(shell.surfaces.retired_world3d_states.len(), 1, "the closed owner enters bounded progressive retirement");
+    let maintenance: Value = serde_json::from_str(include_str!("retired-world-maintenance.json")).unwrap();
+    shell.surfaces.world3d_retirement_fault = Some(infinite_world::world::WorldDynamicFault::Canceled);
+    assert_eq!(shell.surfaces.world3d_retirement_pending(), maintenance["faultBlockedPending"].as_bool().unwrap());
+    assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["faultOwnerRetained"].as_u64().unwrap() as usize);
+    caller.limited(semio_framework_value::RetainedCloneGrant::default(), |cx| { shell.surfaces.advance_world3d_retirement_step_in(cx).expect("denied retry retains its fault"); });
+    assert_eq!(shell.surfaces.world3d_retirement_fault().is_some(), maintenance["deniedRetryPreservesFault"].as_bool().unwrap());
+    let terrain = serde_json::from_value(serde_json::json!({"positions": [], "normals": [], "indices": [], "colors": []})).unwrap();
+    shell.surfaces.retired_world3d_states.front_mut().unwrap().1.terrain.terrain_pending = Some(((0, 0, 0), terrain, 0, 0, 0));
+    let prior_load = shell.chrome.chrome_present.maintenance.load_requested;
+    shell.chrome.chrome_present.maintenance.load_requested = false;
+    shell.chrome.chrome_present.maintenance.introduction_read = Some("retirement-fixture".into());
+    ChromeViewCtx::of(&mut shell).advance_chrome_maintenance_step();
+    assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["ownerlessPending"].as_u64().unwrap() as usize);
+    assert_eq!(shell.chrome.chrome_present.maintenance.introduction_read.is_none(), maintenance["unrelatedChromeAdvanced"].as_bool().unwrap());
+    assert!(shell.surfaces.world3d_retirement_fault().is_some());
+    shell.chrome.chrome_present.maintenance.load_requested = prior_load;
+    caller.turn_funded(0, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("denied retirement remains pending"));
+    assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["deniedPending"].as_u64().unwrap() as usize);
+    caller.limited(semio_framework_value::RetainedCloneGrant::default(), |cx| {
+        let before = cx.retained_progress();
+        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx).expect("zero-grant retirement remains pending"));
+        assert_eq!(cx.retained_progress(), before);
+    });
+    assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["zeroGrantPending"].as_u64().unwrap() as usize);
+    caller.turn_funded(TEST_TURN_WORK, |cx| {
+        let before = cx.retained_progress();
+        assert!(shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded terrain retirement"));
+        assert_eq!(cx.retained_progress().copied_items - before.copied_items, maintenance["terrainBirthItems"].as_u64().unwrap() as usize);
+    });
+    assert_eq!(shell.surfaces.world3d_retirement_fault().is_none(), maintenance["fundedRetryClearsFault"].as_bool().unwrap());
     shell.docs.retire_documents_outside(&[], true, &mut shell.chrome).expect("the closed retained body enters document retirement");
     assert!(!shell.docs.window_ui.contains_key("main-2"));
     shell.settle.deferred_actions.clear();
@@ -350,9 +412,9 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx));
+        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
     }
-    assert!(shell.surfaces.retired_world3d_states.is_empty(), "the retired World3d owner reaches terminal empty under maintenance");
+    assert_eq!(shell.surfaces.retired_world3d_states.len(), maintenance["fundedPending"].as_u64().unwrap() as usize, "the retired World3d owner reaches terminal empty under maintenance");
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
         if !semio_renderer_wgpu_ui_engine::retained_ui_engine::ui_document_close_pending_for("main-2") {
             break;
@@ -412,7 +474,7 @@ fn display_window_kind_reaches_shell_as_a_transfer_handle_and_new_window_drag() 
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx));
+        caller.turn_funded(TEST_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
     }
     assert!(shell.surfaces.retired_world3d_states.is_empty(), "the refreshed owner also reaches terminal retirement");
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {

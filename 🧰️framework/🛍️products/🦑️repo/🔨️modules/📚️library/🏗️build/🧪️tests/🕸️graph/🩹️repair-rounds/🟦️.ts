@@ -26,7 +26,7 @@ import{observeOwnerWithRetryV1,ownerWithheldTextV1}from"../../../🕸️graph/�
 import{createPassReuseV1}from"../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts";
 import{createStringSharingV1}from"../../../🕸️graph/📥️load/🪢️string-sharing/🟦️.ts";
 import{askOwnerHalvesV1,ownerQuestionSuffixV1}from"../../../🕸️graph/📥️load/🧩️owner-halves/🟦️.ts";
-import{createPackedRowStoreV1,packRowListV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
+import{createPackedRowListBuilderV1,createPackedRowStoreV1,packRowListV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1,sliceRecycleEnvironmentV1,sliceRecycleOfV1}from"../../../🧠️memory/♻️recycle/🟨️.mjs";
 const pagesV1={admit:()=>undefined,facts:(entry:{facts:unknown})=>entry.facts,release:()=>undefined};
 
@@ -44,7 +44,7 @@ const extract=(name:string):string=>{
 type Row={kind:"file"|"digest";path:string;fact:{version?:number;sha256?:string;size?:number;mtimeMs?:number;ctimeMs?:number;ino?:number}};
 const asRow=(row:originalObservation.SourceObservationV1):Row|undefined=>typeof row.fact==="object"&&"sha256" in row.fact?{kind:row.kind==="file"?"file":"digest",path:row.path,fact:row.fact}:undefined;
 
-const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number,tree:Map<string,number>)=>Error|undefined;membershipFailures?:(call:number,tree:Map<string,number>)=>string[]|undefined;onDiscover?:(call:number,tree:Map<string,number>)=>void;digestAt?:(call:number)=>string;admissionAt?:(call:number)=>string[];sharedInferenceRead?:boolean;settleRounds?:number;passReuse?:()=>unknown;retainPublishedMemo?:boolean;storedMemo?:{version:number};authorityDigest?:string;farm?:{ready:()=>boolean;size:number;discover:(request:Record<string,unknown>,signal?:AbortSignal)=>Promise<unknown>}; pinned?:{rows:Row[];fail?:boolean;before?:()=>void}}={})=>{
+const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number,tree:Map<string,number>)=>Error|undefined;membershipFailures?:(call:number,tree:Map<string,number>)=>string[]|undefined;onDiscover?:(call:number,tree:Map<string,number>)=>void;digestAt?:(call:number)=>string;admissionAt?:(call:number)=>string[];sharedInferenceRead?:boolean;settleRounds?:number;passReuse?:()=>unknown;retainPublishedMemo?:boolean;storedMemo?:{version:number};authorityDigest?:string;staleMember?:string;farm?:{ready:()=>boolean;size:number;discover:(request:Record<string,unknown>,signal?:AbortSignal)=>Promise<unknown>}; pinned?:{rows:Row[];fail?:boolean;before?:()=>void}}={})=>{
  const tree=new Map<string,number>(),names=Array.from({length:owners},(_,index)=>"owner-"+index);
  for(const name of names)for(const file of["manifest","src"])tree.set(name+"/"+file,1);
  tree.set("tooling/shared.ts",1);tree.set("elsewhere/unrelated.ts",1);
@@ -59,7 +59,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   retainObservedRowsV1:(rows:readonly Row[])=>{for(const row of rows)for(const each of stack)each.set(row.path,row);},
   shareObservationRowsV1:<Item>(rows:Item[])=>rows,
  };
- const registry={version:1,owners:names.map(name=>({name}))},admitted=()=>({owners:names,files:[],targets:{},catalogProviders:[],inputs:{}});
+ const registry={version:1,owners:names.map(name=>({name}))},admitted=()=>({owners:names,files:scenario.staleMember?[scenario.staleMember]:[],targets:{},catalogProviders:[],inputs:{}});
  const producer={discoverOwnerOrderedV1,
   readBuildOwnerRegistrySourceV1:()=>JSON.stringify(registry),libraryBootstrap:Promise.resolve(),prepareSourceAnalysesV1:()=>{},
   ownerBoundaryFailureV1:()=>undefined,
@@ -85,7 +85,11 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   writeAdmissionMemoV1:async()=>{counts.memoWrites++;return scenario.retainPublishedMemo;},
   buildGraphProducerAuthorityV1:()=>true,loadedGraphModuleAuthorityV1:{implementation:"same",publication:"same"},loadedGraphAdmissionFormatV1:"same",selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>{counts.seeds++;}},packAdmissionMemoV1:(value:unknown)=>value,packRowListV1,sharedPackedRowStoreV1:()=>packedStore,ownersOfAdmissionMemoV1:()=>[{suffix:"owner-2\\0[[],[]]",facts:{},rows:[]}],
   closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,inspect:(owner:{name:string},targets:string[],inputs:string[])=>Promise<unknown>)=>{counts.closes++;for(const name of names)await inspect({name},[],[]);return admitted();},
-  buildGraphMembershipV1:async(_root:string,_files:unknown,_invocation:unknown,_volatile:unknown,vanished?:(path:string)=>void)=>{const failing=scenario.membershipFailures?.(++counts.memberships,tree);if(failing&&vanished&&failing.length>0)for(const path of failing)vanished(path.replace("/owned/",""));else if(failing)throw Object.assign(new Error("Build membership changed during discovery: "+failing.join(", ")),{code:"BUILD_MEMBERSHIP_CHANGED",paths:failing});return scenario.digestAt?.(counts.discovered)??"membership";},buildGraphMembersV1:(files:string[])=>files,workspaceBuildFilesV1:async()=>[],inventoryDirectoriesV1:new WeakMap(),
+  admitSelectedBuildOwnersV1:async(_selection:unknown,_registry:unknown,inspect:(owner:{name:string},targets:string[],inputs:string[])=>Promise<unknown>)=>{counts.closes++;for(const name of names)await inspect({name},[],[]);return admitted();},
+  buildGraphWitnessedMembersV1:async(_root:string,files:string[])=>({kept:files.filter(file=>tree.has(file)),absent:files.filter(file=>!tree.has(file)),observations:files.filter(file=>!tree.has(file)).map(path=>({kind:"file",path,fact:{version:0}}))}),
+  createPackedRowListBuilderV1,
+  rebaseGraphScriptsV1:(value:unknown)=>value,
+  buildGraphMembershipV1:async(_root:string,_files:unknown,_invocation:unknown,_volatile:unknown,vanished?:(path:string)=>void)=>{counts.memberships++;const failing=scenario.membershipFailures?.(counts.memberships,tree)??(scenario.staleMember&&(_files as string[]).includes(scenario.staleMember)&&!tree.has(scenario.staleMember)?[scenario.staleMember]:undefined);if(failing&&vanished&&failing.length>0)for(const path of failing)vanished(path.replace("/owned/",""));else if(failing)throw Object.assign(new Error("Build membership changed during discovery: "+failing.join(", ")),{code:"BUILD_MEMBERSHIP_CHANGED",paths:failing});return scenario.digestAt?.(counts.discovered)??"membership";},buildGraphMembersV1:(files:string[])=>files,workspaceBuildFilesV1:async()=>[],inventoryDirectoriesV1:new WeakMap(),
   readFile:async(path:string)=>{
    if(readingProof)return JSON.stringify(path.endsWith(".authority.json")?{membership:"members",graph:scenario.authorityDigest??"digest",observations:JSON.parse(encodeAuthorityObservationsV1([{kind:"file",path:"owner-2/manifest",fact:{version:1}}],65536))}:{version:1,projects:{},dependencies:[],admission:{selection:{kind:"tasks",tasks:[{project:"owner-0",target:"build"}]}}});
    throw Object.assign(Error("absent"),{code:"ENOENT"});
@@ -104,6 +108,14 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
 };
 
 const observedOnce=(state:ReturnType<typeof world>)=>state.names.every(name=>state.observed[name]===1);
+
+test("the actual live graph owner follows an unowned missing admitted member and seals its absence",async()=>{
+ const state=world(2,{staleMember:"ghost.toml"});
+ await state.run();
+ expect(state.counts.memberships).toBeGreaterThan(1);
+ expect(state.seal().mode).toBe("quiet");
+ expect(state.writes.some(text=>text.includes("ghost.toml"))).toBe(true);
+});
 
 for(const row of repeatFixture)test(`repeated selected admission on ${row.name}`,async()=>{
  const scenario={membershipFailures:()=>undefined,onDiscover:(call:number,tree:Map<string,number>)=>{if(row.admissionEdit&&call===1)tree.set("owner-2/manifest",2);}};

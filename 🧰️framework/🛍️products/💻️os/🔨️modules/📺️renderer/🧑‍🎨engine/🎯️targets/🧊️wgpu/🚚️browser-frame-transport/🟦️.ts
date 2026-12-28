@@ -34,6 +34,7 @@ export class BrowserFrameTransport {
   private readonly onProgress?: (stage: string, progress: number, worker: BrowserFrameWorkerStepReport) => void;
   private readonly hostIo?: (requestJson: string, bytes: Uint8Array | null, signal?: AbortSignal) => Promise<string>;
   private readonly hostIoRequests = new Map<number, AbortController>();
+  private readonly retainedHostGrants = new Map<number, { controller: AbortController; timer: number }>();
   /** 🧵️ The frame Worker's last reported step ledger — a measurement the boot UI renders. */
   private workerSteps: BrowserFrameWorkerStepReport = { degraded: false, recordedOverruns: 0, sustainedOverruns: 0, worstStepMs: 0, worstStepSite: "" };
   /** 🧵️ Frame steps the Worker attributed to its OWN work (a sustained run, not one wall sample). */
@@ -336,6 +337,18 @@ export class BrowserFrameTransport {
     } catch {}
   }
 
+  /** 🛂️ Notifies the current worker after its host commits a discovery scope. */
+  noteHostHubPluginScopeChanged(enabled: boolean): void {
+    if (this.status === "faulted" || this.status === "closed") return;
+    try { this.worker.postMessage({ kind: "host-hub-plugin-scope-changed", lifecycle: this.lifecycle, enabled }); } catch {}
+  }
+
+  /** 📬️ Asks the current worker to reconcile the Store without passing records over the wake lane. */
+  noteHostExtensionStoreChanged(): void {
+    if (this.status === "faulted" || this.status === "closed") return;
+    try { this.worker.postMessage({ kind: "host-extension-store-changed", lifecycle: this.lifecycle }); } catch {}
+  }
+
   /** 🛬️ Hands OS files the page took from a drop to the Worker. Posted at once, never batched, fire-and-forget like {@link setHostWindowBlur}. */
   noteHostFileDrop(files: readonly BrowserFrameDroppedFile[]): void {
     if (this.status === "faulted" || this.status === "closed" || files.length === 0) return;
@@ -542,15 +555,27 @@ export class BrowserFrameTransport {
    * nothing, instead of the silent `None` its own `web_sys::window()` used to return inside the Worker. */
   private answerHostIo(message: Extract<BrowserFrameWorkerMessage, { readonly kind: "host-io" }>): void {
     if (this.closeRequested || this.workerRetired) return;
-    if (this.hostIoRequests.has(message.requestId)) return;
+    if (this.hostIoRequests.has(message.requestId) || this.retainedHostGrants.has(message.requestId)) return;
     const controller = new AbortController();
     this.hostIoRequests.set(message.requestId, controller);
+    let grant = false;
+    try { grant = JSON.parse(message.request)?.op === "plugin-generation-scoped-grant"; } catch {}
     const reply = (json: string | null, detail?: string): void => {
       if (this.hostIoRequests.get(message.requestId) !== controller) return;
       this.hostIoRequests.delete(message.requestId);
+      if (grant && json !== null && detail === undefined) {
+        const timer = this.setTimer(() => {
+          this.fail("worker-runtime-failed", "plugin-generation grant settlement timed out");
+          this.retireWorker();
+        }, 30000);
+        this.retainedHostGrants.set(message.requestId, { controller, timer });
+      }
       try {
         this.worker.postMessage({ kind: "host-io-result", lifecycle: this.lifecycle, requestId: message.requestId, json, detail });
-      } catch {}
+      } catch {
+        const retained = this.retainedHostGrants.get(message.requestId);
+        if (retained) { this.retainedHostGrants.delete(message.requestId); this.clearTimer(retained.timer); retained.controller.abort(); }
+      }
     };
     if (!this.hostIo) {
       reply(null, "wgpu-host-io: this transport was constructed without a page host-io door");
@@ -619,6 +644,8 @@ export class BrowserFrameTransport {
     if (message.kind === "host-io-cancel") {
       const request = this.hostIoRequests.get(message.requestId);
       if (request) { this.hostIoRequests.delete(message.requestId); request.abort(); }
+      const grant = this.retainedHostGrants.get(message.requestId);
+      if (grant) { this.retainedHostGrants.delete(message.requestId); this.clearTimer(grant.timer); grant.controller.abort(); }
       return;
     }
     if (message.kind === "image-decode") {
@@ -837,9 +864,11 @@ export class BrowserFrameTransport {
   private retireWorker(): void {
     if (this.workerRetired) return;
     this.workerRetired = true;
+    this.worker.terminate();
     for (const request of this.hostIoRequests.values()) request.abort();
     this.hostIoRequests.clear();
-    this.worker.terminate();
+    for (const grant of this.retainedHostGrants.values()) { this.clearTimer(grant.timer); grant.controller.abort(); }
+    this.retainedHostGrants.clear();
     const drain = () => {
       const next = this.shardWorkers.keys().next();
       if (next.done) { this.resolveRetirement(); return; }

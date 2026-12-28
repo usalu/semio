@@ -1,0 +1,237 @@
+[
+  {
+    "name": "late nonresident joins the requested group",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "office",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [],
+    "prior": [
+      "text"
+    ],
+    "current": [
+      "office",
+      "text"
+    ],
+    "stable": false
+  },
+  {
+    "name": "candidate loses its requested tag",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "video"
+        ]
+      ]
+    ],
+    "resident": [],
+    "prior": [
+      "text",
+      "video"
+    ],
+    "current": [
+      "text"
+    ],
+    "stable": false
+  },
+  {
+    "name": "removed resident is not recreated by the resident overlay",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "video",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "prior": [
+      "text",
+      "video"
+    ],
+    "current": [
+      "text"
+    ],
+    "stable": false
+  },
+  {
+    "name": "loaded group membership remains visible until its generation is replaced",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "text",
+        [
+          "other"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "prior": [
+      "text"
+    ],
+    "current": [
+      "text"
+    ],
+    "stable": true
+  },
+  {
+    "name": "unrelated catalogue changes do not withdraw this selection",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "video",
+        [
+          "video"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "cad",
+        [
+          "3d-artifacts"
+        ]
+      ],
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [],
+    "prior": [
+      "text"
+    ],
+    "current": [
+      "text"
+    ],
+    "stable": true
+  },
+  {
+    "name": "different order from a fresh scan is the same selection",
+    "tag": "stdio",
+    "before": [
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "office",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "after": [
+      [
+        "office",
+        [
+          "stdio"
+        ]
+      ],
+      [
+        "text",
+        [
+          "stdio"
+        ]
+      ]
+    ],
+    "resident": [],
+    "prior": [
+      "office",
+      "text"
+    ],
+    "current": [
+      "office",
+      "text"
+    ],
+    "stable": true
+  }
+]

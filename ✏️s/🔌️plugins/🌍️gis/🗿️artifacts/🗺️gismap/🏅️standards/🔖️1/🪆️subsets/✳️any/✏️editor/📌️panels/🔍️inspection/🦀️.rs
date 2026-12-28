@@ -4,7 +4,7 @@ use crate::editor::gis2d::modes::edit::windows::map::config::{layer_visible, Map
 use crate::editor::gis2d::commands::features::{property_text, GIS_MAP_PROPERTY_KEY_BYTES, GIS_MAP_STRUCTURAL_KEYS};
 use crate::editor::gis2d::geometry::{collection_members, document_measures, feature_measures, format_area, format_length, summed_measures};
 use crate::editor::gis2d::terminology::{gis2d_layer_label, Gis2dPlayLabels};
-use crate::editor::gis2d::{gis2d_action, ui_label, ui_value_map, ui_value_text, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS2D_PLAY_APP_ID, GIS_MAP_LAYER_IDS};
+use crate::editor::gis2d::{gis2d_action, ui_label, ui_value_map, ui_value_text, Gis2dInteractionSnapshot, GIS2D_PLAY_APP_ID, GIS_MAP_LAYER_IDS};
 use crate::{GisMapSnapshot, MapFeature, GIS_MAP_SCHEMA};
 use semio_framework_value::{DslValue, Number};
 use semio_ui_contract::{BuiltNode, UiText};
@@ -75,7 +75,7 @@ pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gi
         ])?;
         return builder.section("gis2d-play-inspector.layer", Some(ui_label(labels.map_layer.as_str())?), true, layer_items)?.build();
     }
-    if interaction.granularity != GIS2D_FEATURE_GRANULARITY || interaction.ids.is_empty() {
+    if interaction.ids.is_empty() {
         return builder.build();
     }
     if interaction.ids.len() > 1 {
@@ -116,16 +116,25 @@ fn input_row(id: &str, label: &str, value: &str, feature: &str, action: &str, ar
         .map_err(|_| admission())
 }
 
-/// 🏷️ The text field of one attribute with the row action that removes it.
+/// ✂️ How many characters of a text too long for a field are shown.
+const LONG_TEXT_SHOWN: usize = 80;
+
+/// ✂️ The start of a text that is too long to be edited here, and how long it is.
+fn long_text_start(value: &str) -> String {
+    format!("{}… ({})", value.chars().take(LONG_TEXT_SHOWN).collect::<String>(), value.chars().count())
+}
+
+/// 🏷️ The text field of one attribute with the row action that removes it; a text no field can hold is shown shortened, so
+/// that editing it here cannot cut it.
 fn attribute_row(key: &str, value: &str, feature: &str, args: semio_plugin::UiValue, target: semio_plugin::UiValue, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let id = format!("gis2d-play-inspector.feature.property.{key}");
-    let control = input_control(&id, key, value, feature, "setFeatureProperty", args)?;
-    semio_ui_contract::tree_item(ui_label(key)?)
-        .try_id(&id)
-        .map_err(|_| admission())?
-        .try_child(control)
-        .map_err(|_| admission())?
-        .target(row_target(GIS2D_PLAY_APP_ID, Some(target), None)?)
+    let row = semio_ui_contract::tree_item(ui_label(key)?).try_id(&id).map_err(|_| admission())?;
+    let row = if UiText::try_from_str(value).is_some() {
+        row.try_child(input_control(&id, key, value, feature, "setFeatureProperty", args)?).map_err(|_| admission())?
+    } else {
+        row.description(text(&long_text_start(value))?)
+    };
+    row.target(row_target(GIS2D_PLAY_APP_ID, Some(target), None)?)
         .try_row_action(row_action("trash-2", labels.remove_attribute.as_str(), "removeFeatureProperty", RowActionPlacement::Row)?)
         .map_err(|(_, _)| admission())?
         .try_build()
@@ -140,6 +149,69 @@ fn input_control(id: &str, label: &str, value: &str, feature: &str, action: &str
         .commit(text("blur")?)
         .draft_target(text(&format!("{id}:{feature}"))?)
         .try_label(label)
+        .map_err(|_| admission())?
+        .try_id(format!("{id}.input"))
+        .map_err(|_| admission())?
+        .try_on_with(Trigger::Commit, action, args.ok_or_else(admission)?)
+        .map_err(|_| admission())?
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🎨️ One drawing style of a feature: a colour picker with its hex field, or a bounded number. An unset style says so
+/// in its caption and field; a set one offers the row action returning it to the layer default.
+fn style_row(id: &str, caption: &str, key: &str, value: Option<&str>, feature: &str, [first, second, reset]: [semio_plugin::UiValue; 3], labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let control = if key == "color" { colour_control(id, caption, value, feature, [first, second], labels)? } else { number_control(id, caption, key, value, feature, first, labels)? };
+    let caption = match value {
+        Some(_) => caption.to_string(),
+        None => format!("{caption} · {}", labels.layer_default.as_str()),
+    };
+    let item = semio_ui_contract::tree_item(ui_label(&caption)?).try_id(id).map_err(|_| admission())?.try_child(control).map_err(|_| admission())?;
+    if value.is_none() {
+        return item.try_build().map_err(|_| admission());
+    }
+    item.target(row_target(GIS2D_PLAY_APP_ID, Some(reset), None)?)
+        .try_row_action(row_action("rotate-ccw", labels.use_layer_default.as_str(), "setFeatureStyle", RowActionPlacement::Row)?)
+        .map_err(|(_, _)| admission())?
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🌈️ The swatch and hex field of [`semio_ui_contract::color_input`]; while unset the hex field reads the layer default.
+fn colour_control(id: &str, caption: &str, value: Option<&str>, feature: &str, [swatch, hex]: [semio_plugin::UiValue; 2], labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let channel = |at: usize| value.and_then(|value| value.get(at..at + 2)).and_then(|pair| u8::from_str_radix(pair, 16).ok()).map_or(0.5, |byte| f64::from(byte) / 255.0);
+    let (action, _) = gis2d_action("setFeatureStyle", None)?;
+    let bindings = std::cell::RefCell::new(vec![hex, swatch]);
+    let group = semio_ui_contract::color_input(ui_label(caption)?, semio_ui_contract::ColorInputLabels { hex: ui_label(labels.style_color_value.as_str())?, alpha: ui_label(labels.style_opacity.as_str())? })
+        .try_color(&[channel(1), channel(3), channel(5)], false, |input| {
+            let Some(args) = bindings.borrow_mut().pop() else { return Err(input) };
+            input.commit(semio_ui_contract::UiText::clipped("blur")).try_on_with(Trigger::Commit, action.clone(), args).map_err(|(input, _)| input)
+        }, Ok)
+        .map_err(|_| admission())?;
+    let mut node: BuiltNode = group.try_id(format!("{id}.input")).map_err(|_| admission())?.into();
+    let field = node.children.get_mut(1).ok_or_else(admission)?;
+    if let semio_ui_contract::Component::Input(props) = &mut field.component {
+        props.draft_target = Some(text(&format!("{id}:{feature}"))?);
+        if value.is_none() {
+            props.presentation = Some(text(labels.layer_default.as_str())?);
+        }
+    }
+    Ok(node)
+}
+
+/// 🔢️ A width from 0.1 to 64 pixels or an opacity from 0 to 1; empty while the layer default applies.
+fn number_control(id: &str, caption: &str, key: &str, value: Option<&str>, feature: &str, args: semio_plugin::UiValue, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let (low, high, step) = if key == "width" { (0.1, 64.0, 0.1) } else { (0.0, 1.0, 0.05) };
+    let (action, args) = gis2d_action("setFeatureStyle", Some(args))?;
+    semio_ui_contract::input(InputKind::Number)
+        .value(text(value.unwrap_or_default())?)
+        .placeholder(ui_label(labels.layer_default.as_str())?)
+        .min(low)
+        .max(high)
+        .step(step)
+        .commit(text("blur")?)
+        .draft_target(text(&format!("{id}:{feature}"))?)
+        .try_label(caption)
         .map_err(|_| admission())?
         .try_id(format!("{id}.input"))
         .map_err(|_| admission())?
@@ -216,8 +288,8 @@ fn feature_rows(document: &GisMapSnapshot, id: &str, labels: &Gis2dPlayLabels) -
     }
     if properties.is_some() {
         for ((row_id, data_key, style_key), label) in STYLE_ROWS.into_iter().zip([labels.style_color.as_str(), labels.style_width.as_str(), labels.style_opacity.as_str()]) {
-            let value = feature.data.get(data_key).and_then(property_text).filter(|value| UiText::try_from_str(value).is_some()).unwrap_or_default();
-            rows.push(input_row(row_id, label, &value, id, "setFeatureStyle", address(Some(style_key))?)?);
+            let value = feature.data.get(data_key).and_then(property_text).filter(|value| UiText::try_from_str(value).is_some());
+            rows.push(style_row(row_id, label, style_key, value.as_deref(), id, [address(Some(style_key))?, address(Some(style_key))?, ui_value_map([("collection", ui_value_text(collection)?), ("featureId", ui_value_text(id)?), ("key", ui_value_text(style_key)?), ("value", ui_value_text("")?)])?], labels)?);
         }
     }
     if let Some(entries) = properties {
@@ -238,10 +310,7 @@ fn shown_property(value: &DslValue, labels: &Gis2dPlayLabels) -> Option<String> 
 fn editable_properties<'a>(feature: &'a MapFeature, labels: &Gis2dPlayLabels) -> Vec<(&'a str, &'a DslValue)> {
     feature.data.as_object().into_iter().flatten()
         .filter(|(key, _)| !GIS_MAP_STRUCTURAL_KEYS.contains(&key.as_str()) && !STYLE_ROWS.iter().any(|(_, styled, _)| *styled == key.as_str()) && key.len() <= GIS_MAP_PROPERTY_KEY_BYTES)
-        .filter(|(_, value)| match value {
-            DslValue::String(text) => UiText::try_from_str(text).is_some(),
-            value => shown_property(value, labels).is_some_and(|text| UiText::try_from_str(&text).is_some()),
-        })
+        .filter(|(_, value)| matches!(value, DslValue::String(_)) || shown_property(value, labels).is_some_and(|text| UiText::try_from_str(&text).is_some()))
         .map(|(key, value)| (key.as_str(), value)).collect()
 }
 

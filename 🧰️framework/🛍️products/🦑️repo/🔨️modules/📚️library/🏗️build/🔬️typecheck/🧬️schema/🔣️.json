@@ -46,7 +46,7 @@
         "compiler": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["script", "typeRoots", "heap", "small"],
+          "required": ["script", "typeRoots", "heap", "small", "capacity"],
           "properties": {
             "script": {"type": "string", "minLength": 1},
             "typeRoots": {"type": "string", "minLength": 1},
@@ -59,8 +59,14 @@
             "small": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["maximumFiles", "megabytes"],
-              "properties": {"maximumFiles": {"type": "integer", "minimum": 1}, "megabytes": {"type": "integer", "minimum": 256}}
+              "required": ["maximumFiles"],
+              "properties": {"maximumFiles": {"type": "integer", "minimum": 1}}
+            },
+            "capacity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["firstRunMegabytes", "minimumMegabytes"],
+              "properties": {"firstRunMegabytes": {"type": "integer", "minimum": 512}, "minimumMegabytes": {"type": "integer", "minimum": 512}}
             }
           }
         },

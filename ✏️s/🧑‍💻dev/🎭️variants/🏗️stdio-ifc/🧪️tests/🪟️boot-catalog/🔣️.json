@@ -1,0 +1,78 @@
+{
+  "entries": [
+    {
+      "pluginId": "stdio",
+      "packageId": "semio:stdio",
+      "cratePath": "owner/stdio",
+      "packageName": "stdio",
+      "wasmOut": "stdio.wasm",
+      "directoryName": "stdio",
+      "role": "plugin",
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    },
+    {
+      "pluginId": "stdio-bim",
+      "packageId": "semio:stdio-bim",
+      "cratePath": "owner/stdio-bim",
+      "packageName": "semio-hub-stdio-bim-component",
+      "wasmOut": "semio_hub_stdio_bim_component.wasm",
+      "directoryName": "stdio-bim",
+      "role": "plugin",
+      "dependsOn": [
+        "stdio"
+      ],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [
+        "on-artifact-kind:s.stdio.ifc"
+      ],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "stdio-ifc-4x3",
+      "pluginId": "stdio-bim",
+      "aliases": [],
+      "app": "s.stdio.ifc@4x3/*#editor"
+    }
+  ],
+  "session": {
+    "variant": "stdio-ifc-4x3",
+    "registryPluginId": "stdio-bim",
+    "defaultAppId": "s.stdio.ifc@4x3/*#editor",
+    "hostMode": false,
+    "plugins": [
+      {
+        "pluginId": "stdio",
+        "moduleUrl": "/plugins/stdio/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [],
+        "dependencies": []
+      },
+      {
+        "pluginId": "stdio-bim",
+        "moduleUrl": "/plugins/stdio-bim/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [
+          "on-artifact-kind:s.stdio.ifc"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "stdio"
+          }
+        ]
+      }
+    ]
+  }
+}

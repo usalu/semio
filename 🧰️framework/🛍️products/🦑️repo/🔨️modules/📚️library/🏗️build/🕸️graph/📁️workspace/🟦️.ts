@@ -167,6 +167,22 @@ export async function buildGraphPresentMembersV1(root:string,files:readonly stri
   return {kept,absent};
 }
 
+/** 🫥️ Witnesses missing or retyped remembered members so a live cut refuses their later return. */
+export async function buildGraphWitnessedMembersV1(root:string,files:readonly string[],invocation?:ScriptInvocation):Promise<{kept:string[];absent:string[];observations:readonly unknown[]}>{
+  const {kept,absent}=await buildGraphPresentMembersV1(root,files,invocation);
+  const witnessed=await observationV1.captureObservedSourceInputsV1(async()=>{
+    for(let index=0;index<absent.length;index+=64){
+      if(invocation)checkScriptInvocation(invocation);
+      for(const file of absent.slice(index,index+64)){
+        try{if(observationV1.observedFs.lstatSync(join(root,file)).isFile())throw Object.assign(Error(`Build membership changed during discovery: ${file}`),{code:"BUILD_MEMBERSHIP_CHANGED",paths:[file]});}
+        catch(error){if(!["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
+      }
+      if(index+64<absent.length)await new Promise<void>(resolve=>setTimeout(resolve,0));
+    }
+  },undefined,false);
+  return {kept,absent,observations:witnessed.observations};
+}
+
 
 /** 🧾️ Identifies complete admitted physical membership, types and modes independently of implementation bytes; with `vanished` (the last attempt of a read that follows a tree no round of which stays still) a member that vanished or changed type is named to it and left out instead of failing the round; a `volatile` member or directory (root-relative, forward slashes) that kept changing is left out of the hash with everything below it. Every member that vanished or changed type is collected in one pass and named once by `paths`, so a single follow-up round answers all changes seen so far.
  * @see ../📥️load/🧪️tests/🧲️membership-follow */

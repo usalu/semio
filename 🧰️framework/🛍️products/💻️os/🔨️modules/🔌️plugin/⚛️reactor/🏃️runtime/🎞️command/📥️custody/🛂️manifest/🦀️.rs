@@ -400,9 +400,14 @@ impl OriginalDecodedPluginCommand{
 }
 
 #[doc(hidden)]
-#[cfg(any(test,feature="original-actor-context-testing"))]
+#[cfg(any(all(test, feature = "manifest-laws"),feature="original-actor-context-testing"))]
 #[path="🧪️tests/🦀️.rs"]
 pub mod tests;
+
+#[doc(hidden)]
+#[cfg(any(all(test, not(feature = "manifest-laws")),feature="original-actor-context-testing"))]
+#[path="🧪️tests/📦️archive/🦀️.rs"]
+pub mod archive_tests;
 
 #[doc(hidden)]
 #[cfg(feature="original-actor-context-testing")]

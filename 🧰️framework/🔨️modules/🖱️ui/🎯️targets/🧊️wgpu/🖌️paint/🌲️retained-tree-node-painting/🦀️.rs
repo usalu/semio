@@ -24,6 +24,21 @@ pub(super) fn retained_fold_chevron(open: bool, reversed: bool, inline: ui_contr
     }
 }
 
+/// 🖼️ Paints a row thumbnail's cells into the icon square, one quad per run of equal colour in a line.
+pub fn paint_row_thumbnail(draw: &mut DrawList, cells: &semio_framework_ui_row_thumbnail::Cells, x: f32, y: f32) {
+    let pixel = TREE_ICON_SIZE / semio_framework_ui_row_thumbnail::SIDE as f32;
+    for (line, run) in cells.chunks(semio_framework_ui_row_thumbnail::SIDE).enumerate() {
+        let mut column = 0;
+        for same in run.chunk_by(|a, b| a == b) {
+            let [r, g, b, a] = same[0];
+            if a > 0 {
+                draw.push_solid([x + column as f32 * pixel, y + line as f32 * pixel, same.len() as f32 * pixel, pixel], Rgba::from_srgb8(r, g, b, a));
+            }
+            column += same.len();
+        }
+    }
+}
+
 /// 🌿️ Whether the row on the cursor's path at zero-based `level` is the last of its siblings — the `isLastAtLevel` entry React's guides read.
 fn retained_tree_level_last(tree: &UiTreeNode, cursor: &RetainedNodePaintCursor, level: usize, reversed: bool) -> Option<bool> {
     let mut items = retained_tree_section_at(tree, cursor.section, reversed)?.items.as_slice();
@@ -163,6 +178,20 @@ pub(super) fn retained_tree_node_step(
             {
                 return RetainedNodePaintStep::Fault;
             }
+            if !cursor.table_row_clip_checked {
+                cursor.table_row_clip_checked = true;
+                if semio_ui_wgpu_mounted_layout::document_table(retained, tree_id).is_some_and(|table| table.frozen_rows.unwrap_or(0) > 0) {
+                    if let Some(row_id) = retained_tree_item_node_at(retained, tree_id, tree, cursor, reversed) {
+                        if let Some(layout) = retained.accepted_layout(tree_id) {
+                            if let Some(clip) = retained.scrolling_table_clip(tree_id, row_id, (bounds.x - layout.x, bounds.y - layout.y)) {
+                                if retained_fixed_output(draw, |draw| draw.push_scissor(clip)).is_err() { return RetainedNodePaintStep::Fault; }
+                                cursor.table_row_clip_active = true;
+                                return RetainedNodePaintStep::Pending;
+                            }
+                        }
+                    }
+                }
+            }
             let Some(visited) = cursor.visited.checked_add(1) else { return RetainedNodePaintStep::Fault };
             if visited > RETAINED_NODE_COLLECTION_ITEMS {
                 return RetainedNodePaintStep::Fault;
@@ -181,7 +210,9 @@ pub(super) fn retained_tree_node_step(
             let drop_ready = retained.drop_ready().is_some_and(|(owner, source)| owner == tree_id && Some(source) != row_node);
             let detail_open = item.detail.is_some() && row_node.and_then(|id| retained.disclosure_open(id)).unwrap_or(false);
             let (ink_selected, ink_hover) = if drop_ready { (false, true) } else { (selected, on_hover_fill) };
-            let result = retained_fixed_output(draw, |draw| {
+            let thumbnail = item.thumbnail.as_deref().and_then(semio_framework_ui_row_thumbnail::decode);
+            let output_items = RETAINED_NODE_FIXED_OUTPUT_ITEMS + thumbnail.map_or(0, |cells| cells.len());
+            let result = retained_fixed_output_budgeted(draw, output_items, |draw| {
                 if drop_ready {
                     draw.push_rounded([row.x, row.y, row.w, row.h], theme.celebrate[1], theme.border_radius);
                 } else if selected {
@@ -213,6 +244,10 @@ pub(super) fn retained_tree_node_step(
                     let x = if inline.is_rtl() { bounds.x + bounds.w - (indent - bounds.x) - TREE_ICON_SIZE } else { indent };
                     push_icon(draw, icons, icon_id.as_str(), x, row.y + (row.h - TREE_ICON_SIZE) * 0.5, TREE_ICON_SIZE, color);
                 }
+                if let Some(cells) = thumbnail.as_ref() {
+                    let x = if inline.is_rtl() { bounds.x + bounds.w - (indent - bounds.x) - TREE_ICON_SIZE } else { indent };
+                    paint_row_thumbnail(draw, cells, x, row.y + (row.h - TREE_ICON_SIZE) * 0.5);
+                }
             });
             cursor.advance(4);
             if result.is_err() {
@@ -232,7 +267,7 @@ pub(super) fn retained_tree_node_step(
                 return retained_table_cells_step(retained, tree_id, tree, item, row, font_size, theme, inline, &metrics, reversed, atlas, draw, cursor);
             }
             let indent = bounds.x + cursor.depth as f32 * TREE_INDENT_PER_LEVEL + TREE_TOGGLE_WIDTH;
-            let label_x = indent + if item.icon_id.is_some() { TREE_ICON_SIZE + theme.gap_standard } else { 0.0 };
+            let label_x = indent + if item.icon_id.is_some() || item.thumbnail.is_some() { TREE_ICON_SIZE + theme.gap_standard } else { 0.0 };
             let selected = item.presence.selected;
             let previewed = item.presence.state == UiState::Previewed;
             let on_hover_fill = previewed || item.presence.hover;
@@ -378,6 +413,12 @@ pub(super) fn retained_tree_node_step(
             }
         }
         8 => {
+            if cursor.table_row_clip_active {
+                if retained_fixed_output(draw, DrawList::pop_scissor).is_err() { return RetainedNodePaintStep::Fault; }
+                cursor.table_row_clip_active = false;
+                return RetainedNodePaintStep::Pending;
+            }
+            cursor.table_row_clip_checked = false;
             let Some(item) = retained_tree_item_at(tree, cursor, reversed) else { return RetainedNodePaintStep::Fault };
             let Some((_, open)) = retained_tree_item_row(retained, tree_id, tree, bounds, cursor, &metrics, reversed) else { return RetainedNodePaintStep::Fault };
             if item.presence.visible() && (!reversed || !open) {

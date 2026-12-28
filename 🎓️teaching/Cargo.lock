@@ -836,6 +836,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-dsl-record-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
 name = "semio-framework-dsl-record-emission"
 version = "0.1.0"
 dependencies = [
@@ -958,6 +967,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -1432,13 +1442,17 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-mutation-diff",
  "semio-framework-pack-json",
  "semio-framework-replication-ids",
  "semio-framework-replication-wire-core",
  "semio-framework-schema-state",
  "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "serde",
 ]
 
 [[package]]
@@ -2012,6 +2026,7 @@ dependencies = [
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
  "semio-framework-value-shared-issuance",
+ "semio-framework-value-shared-utf8",
 ]
 
 [[package]]

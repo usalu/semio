@@ -97,8 +97,8 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 👁️ Renders the same terrain and GIS overlays as the editor from this window's own camera and display.
-pub fn render(document: &GisTerrainSnapshot, window: config::GisTerrainViewerWindowConfig, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
+/// 👁️ Renders the same terrain and GIS overlays as the editor from this window's own camera and display, with the `selected` features marked.
+pub fn render(document: &GisTerrainSnapshot, window: config::GisTerrainViewerWindowConfig, selected: &[String], view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let descriptor = fixture_descriptor(document);
     let Some(terrain_json) = build_terrain_scene_json(document, &descriptor, &window.display) else {
         return crate::schema::terrain_descriptor::scene::terrain_source_required(view);
@@ -107,7 +107,7 @@ pub fn render(document: &GisTerrainSnapshot, window: config::GisTerrainViewerWin
         restored_terrain_camera_json(&window.camera_json, document, &descriptor),
         "[]".into(),
         "[]".into(),
-        world3d_selection_json("rectangle", &[], None),
+        world3d_selection_json("rectangle", selected, None),
     );
     scene.domain_id = Some("features".into());
     scene.domain_granularity_id = Some("pin".into());

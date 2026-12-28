@@ -144,6 +144,8 @@ use std::collections::BTreeMap;
 
         let node = crate::window_surface::scene_surface("viewport", semio_ui_contract::SurfaceKind::World3d, &scene, "Scene", None).unwrap();
         let (projection, lanes) = project_scene_surface(node);
+        let owned = crate::window_surface::scene_surface_owned("viewport", semio_ui_contract::SurfaceKind::World3d, scene.clone(), "Scene", None).unwrap();
+        assert_eq!(project_scene_surface(owned), (projection.clone(), lanes.clone()));
 
         let doc_bytes = projection["component"]["doc"]["bytes"].as_array().unwrap().len();
         assert!(doc_bytes <= semio_ui_contract::UI_FIXED_BYTES);

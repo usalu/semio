@@ -212,6 +212,17 @@
           ]
         },
         {
+          "mutationId": "change-layer-style",
+          "sourceMutationDirectoryName": "💄️change-layer-style",
+          "mutationDirectoryName": "💄️change-layer-style",
+          "scenarios": [
+            {
+              "id": "casts-a-drop-shadow",
+              "directoryName": "🌑️casts"
+            }
+          ]
+        },
+        {
           "mutationId": "ungroup-layer",
           "sourceMutationDirectoryName": "📤️ungroup-layer",
           "mutationDirectoryName": "📤️ungroup-layer",
@@ -487,7 +498,10 @@
         "change-canvas",
         "change-guides",
         "change-layer-clipping",
-        "change-layer-content"
+        "change-layer-content",
+        "erase-similar",
+        "change-layer-style",
+        "change-layer-alpha-locked"
       ]
     }
   ],
@@ -791,6 +805,48 @@
           ]
         },
         {
+          "id": "change-layer-style",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-style",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerStyle"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-layer-alpha-locked",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-alpha-locked",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerAlphaLocked"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "ungroup-layer",
           "capability": "raster-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -969,6 +1025,27 @@
             "operation": "paint-stroke",
             "bridgeVersion": 1,
             "variant": "PaintStroke"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "erase-similar",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "erase-similar",
+            "bridgeVersion": 1,
+            "variant": "EraseSimilar"
           },
           "oracleRequirements": [
             {

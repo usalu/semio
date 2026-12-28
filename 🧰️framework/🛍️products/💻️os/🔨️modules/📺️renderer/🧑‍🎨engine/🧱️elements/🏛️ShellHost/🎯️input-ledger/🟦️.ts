@@ -56,6 +56,8 @@ export type ShellInputActionV1 = Readonly<{
   callerViewState?: ResolvedPluginViewState;
   commandAddress?: Readonly<{ owner: { plugin: { pluginId: string } } | { app: { pluginId: string; appId: string } } | { mode: { pluginId: string; appId: string; modeId: string } }; commandId: string }>;
   args?: unknown;
+  /** 🎯️ The program a control was built for: the funnel addresses exactly it or refuses, whatever took focus meanwhile. */
+  targetProgram?: Readonly<{ pluginId: string; appId: string; instanceId: number; spawnedId: string | null }>;
   /** 🪪️ `inputSeq` is re-minted by `issue`, so a caller stamping a follow-up names only what it knows. */
   provenance?: Omit<InputProvenanceV1, "inputSeq"> & Partial<Pick<InputProvenanceV1, "inputSeq">>;
 }>;
@@ -256,7 +258,7 @@ export function completionFaultNotifiesV1(quiet: boolean, settling: boolean, she
 export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string, quiet = false): string | null {
   const code = completion?.fault?.fault.code;
   if (quiet || code === undefined || backgroundWorkOvertakenV1(code)) return null;
-  return locale.toLowerCase().startsWith("de") ? `Die letzte Änderung wurde nicht durchgeführt (${code}).` : `The last change was not made (${code}).`;
+  return localizedLabelTextV1({ en: `The last change was not made (${code}).`, de: `Die letzte Änderung wurde nicht durchgeführt (${code}).` }, locale);
 }
 //#endregion 🚦️Outcome
 
@@ -431,10 +433,43 @@ export function createVersionedRegisterV1<T>(initial: T, equals: (a: T, b: T) =>
   };
 }
 
+/** 🧭️ Holds each live application instance's active tool and its generation. */
+export function createToolRegistersV1() {
+  const cells = new Map<string, VersionedRegisterCellV1<string | null>>();
+  const listeners = new Set<(app: string) => void>();
+  return {
+    read: (app: string) => cells.get(app)?.read().value ?? null,
+    subscribe(listener: (app: string) => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    forApp(app: string): VersionedRegisterCellV1<string | null> {
+      const current = cells.get(app);
+      if (current) return current;
+      const register = createVersionedRegisterV1<string | null>(null);
+      const cell: VersionedRegisterCellV1<string | null> = {
+        read: register.read,
+        write(value, expected) {
+          const result = register.write(value, expected);
+          if (result.kind === "applied" && result.changed && cells.get(app) === cell) {
+            for (const listener of listeners) listener(app);
+          }
+          return result;
+        },
+      };
+      cells.set(app, cell);
+      return cell;
+    },
+    retain(live: ReadonlySet<string>): void {
+      for (const app of cells.keys()) if (!live.has(app)) cells.delete(app);
+    },
+  };
+}
+
 /** 🧰️ Pure P5 activation decision, unchanged from `ShellHelpers.resolveUtilityActivation`: an empty request or
  * re-requesting the active utility deactivates; otherwise the requested one becomes active. */
-export function resolveUtilityActivationV1(current: string | null | undefined, requested: string): string | null {
-  return requested === "" || (current ?? null) === requested ? null : requested;
+export function resolveUtilityActivationV1(current: string | null | undefined, requested: string, select = false): string | null {
+  return requested === "" ? null : select || (current ?? null) !== requested ? requested : null;
 }
 
 /** 🔢️ The `expectedGeneration` an input carries, read off its args: a finite non-negative integer, or `null`
@@ -510,13 +545,15 @@ export type GestureSampleLanePortsV1<Sample, Extra> = Readonly<{
    * command's wire size; a long stall still loses nothing, it costs one more send). */
   readonly maxBatch?: number;
   /** 🌊️ What a full live batch does with the next sample: `split` (default) starts one more batch behind it and loses nothing; `newest` keeps the batch at `maxBatch` by dropping its oldest sample, so a stalled receiver sees where the pointer is, not where it was. */
-  readonly overflow?: "split" | "newest" | (() => "split" | "newest");
+  readonly overflow?: () => "split" | "newest";
 }>;
 
 /** 🚧️ A viewport queue whose outstanding input must settle before a key command can run. */
 export type GestureBarrierLaneV1 = Readonly<{
   pending(): boolean;
   after(run: () => void | Promise<unknown>): void;
+  /** ✋️ Settles when the press now held is released; `null` without one. */
+  held?(): Promise<void> | null;
 }>;
 
 export type GestureSampleLaneV1<Sample, Extra> = GestureBarrierLaneV1 & {
@@ -544,7 +581,7 @@ export const GESTURE_LANE_MAX_BATCH_V1 = 256;
  *   1. N moves during one round trip cost ONE send carrying all N samples in order (up to `maxBatch`);
  *   2. `begin` never overtakes a previous gesture's `end`, and `end` never overtakes owed samples;
  *   3. a refused/rejected send frees the lane and the owed items are still sent;
- *   4. samples are never dropped — only merged. */
+ *   4. full batches retain every sample in split mode and retain the latest samples in newest mode. */
 export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLanePortsV1<Sample, Extra>): GestureSampleLaneV1<Sample, Extra> {
   const maxBatch = Math.max(1, ports.maxBatch ?? GESTURE_LANE_MAX_BATCH_V1);
   type Owed = { phase: "task"; run: () => void | Promise<unknown> } | { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[] } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
@@ -552,6 +589,11 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
   let inFlight = false;
   let sent = 0;
   let active: number | null = null;
+  let press: PromiseWithResolvers<void> | null = null;
+  const released = (): void => {
+    press?.resolve();
+    press = null;
+  };
 
   const pump = (): void => {
     if (inFlight) return;
@@ -584,12 +626,13 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
   return {
     begin(gestureId, sample, extra) {
       active = gestureId;
+      press ??= Promise.withResolvers<void>();
       owed.push({ phase: "begin", gestureId, sample, extra });
       pump();
     },
     offer(sample) {
       const tail = owed[owed.length - 1];
-      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || (typeof ports.overflow === "function" ? ports.overflow() : ports.overflow) === "newest")) {
+      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || ports.overflow?.() === "newest")) {
         if (tail.samples.length >= maxBatch) tail.samples.shift();
         tail.samples.push(sample);
       }
@@ -601,6 +644,7 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       if (gestureId === null) return;
       active = null;
       owed.push({ phase: "end", gestureId, sample, extra });
+      released();
       pump();
     },
     cancel(sample) {
@@ -608,16 +652,19 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       if (gestureId === null) return;
       active = null;
       owed.push({ phase: "cancel", gestureId, sample });
+      released();
       pump();
     },
     drop() {
       active = null;
+      released();
     },
     after(run) {
       owed.push({ phase: "task", run });
       pump();
     },
     pending: () => inFlight || owed.length > 0,
+    held: () => press?.promise ?? null,
     inFlight: () => inFlight,
     owed: () => owed.reduce((count, item) => count + (item.phase === "live" ? item.samples.length : 1), 0),
     sent: () => sent,
@@ -625,21 +672,24 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
   };
 }
 /** 🧭️ The canvas gesture lanes of this renderer realm, held weakly. Key-initiated commands that act on gesture state (Enter commits a draft, Escape cancels it, Delete deletes what a drag selected) must run in input order with the presses and releases the lane still owes, so they register a barrier here instead of racing the lane. */
-const gestureLanesV1: WeakRef<GestureBarrierLaneV1>[] = [];
+const gestureLanesV1 = new WeakMap<object, Set<WeakRef<GestureBarrierLaneV1>>>();
+const turnsRunningV1 = new WeakMap<object, number>();
 
-export function registerGestureLaneV1(lane: GestureBarrierLaneV1): () => void {
-  for (let index = gestureLanesV1.length - 1; index >= 0; index -= 1) if (gestureLanesV1[index]!.deref() === undefined) gestureLanesV1.splice(index, 1);
+/** 🔂️ Whether a turn behind the gesture lanes of `root` is running: what it asks for is already in that order. */
+export const gestureTurnRunningV1 = (root: object): boolean => (turnsRunningV1.get(root) ?? 0) > 0;
+
+/** 🖇️ Registers a canvas gesture lane under the shell that owns its canvas; the answer takes it out again. */
+export function registerGestureLaneV1(root: object, lane: GestureBarrierLaneV1): () => void {
+  const lanes = gestureLanesV1.get(root) ?? new Set<WeakRef<GestureBarrierLaneV1>>();
+  for (const reference of lanes) if (reference.deref() === undefined) lanes.delete(reference);
   const reference = new WeakRef(lane);
-  gestureLanesV1.push(reference);
-  return () => {
-    const index = gestureLanesV1.indexOf(reference);
-    if (index >= 0) gestureLanesV1.splice(index, 1);
-  };
+  gestureLanesV1.set(root, lanes.add(reference));
+  return () => void lanes.delete(reference);
 }
 
-/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. Each lane waits for `run` before sending what comes after the barrier, so the guest sees the key between the presses that preceded it and the ones that follow. */
-export function runAfterGestureLanesV1<T>(run: () => Promise<T>): Promise<T> {
-  const busy = gestureLanesV1.map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && lane.pending());
+/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. Each lane waits for `run` before sending what comes after the barrier, so the guest sees the key between the presses that preceded it and the ones that follow. With `holdIdle` the idle lanes wait too: a press made after a tool key is sent only once that tool is taken up, so it is drawn with it. */
+export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>, holdIdle = false): Promise<T> {
+  const busy = [...(gestureLanesV1.get(root) ?? [])].map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && (holdIdle || lane.pending()));
   if (busy.length === 0) return run();
   const unblock = Promise.withResolvers<void>();
   return new Promise<T>((resolve, reject) => {
@@ -648,12 +698,19 @@ export function runAfterGestureLanesV1<T>(run: () => Promise<T>): Promise<T> {
       lane.after(() => {
         remaining -= 1;
         if (remaining !== 0) return unblock.promise;
-        const done = Promise.resolve().then(run);
+        turnsRunningV1.set(root, (turnsRunningV1.get(root) ?? 0) + 1);
+        const done = Promise.resolve().then(run).finally(() => turnsRunningV1.set(root, turnsRunningV1.get(root)! - 1));
         void done.finally(unblock.resolve).then(resolve, reject);
         return done;
       });
     }
   });
+}
+
+/** ✋️ [`runAfterGestureLanesV1`] once no press is held: an undo pressed during a drag takes effect after its release. */
+export function runAfterReleaseV1<T>(root: object, run: () => Promise<T>): Promise<T> {
+  const held = [...(gestureLanesV1.get(root) ?? [])].flatMap((reference) => reference.deref()?.held?.() ?? []);
+  return held.length === 0 ? runAfterGestureLanesV1(root, run) : Promise.all(held).then(() => runAfterReleaseV1(root, run));
 }
 //#endregion 🖱️GestureSampleLane
 

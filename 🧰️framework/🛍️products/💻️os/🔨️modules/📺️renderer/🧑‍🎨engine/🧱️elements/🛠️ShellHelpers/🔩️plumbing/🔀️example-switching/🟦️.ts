@@ -27,6 +27,9 @@ export function examplesForLanguageV1<Example extends { readonly id: string }>(e
   return examples.filter((example) => !example.id.includes("@")).map((example) => byId.get(`${example.id}${tag}`) ?? example);
 }
 
+/** 🎨️ Keeps a published catalog icon, with the shared file icon for a missing one. */
+export function exampleOptionIconV1<T extends string>(icon: T | null | undefined): T | "file" { return icon ?? "file"; }
+
 /** 📚️ Whether the navbar lists registered examples. An editor always does when the catalogue is
  * non-empty — the framework loads the body. A viewer lists them only when it declares the action,
  * because it does not own the editor's example documents. */
@@ -53,8 +56,8 @@ export function frameworkOwnsExampleSwitch(role: string | undefined, action: str
 
 /** 🎨️ Builds the `setActiveExample` descriptor the navbar example picker dispatches through the standard
  * `onAction` funnel. The settled outcome drives the picker label; {@link EMPTY_EXAMPLE_ID} asks the program to load its empty document. */
-export function buildActiveExampleAction(controllerId: string, exampleId: string): ActionDescriptor {
-  return { controllerId, action: SET_ACTIVE_EXAMPLE_ACTION_ID, args: { exampleId } };
+export function buildActiveExampleAction(controllerId: string, exampleId: string, targetProgram?: Readonly<{ pluginId: string; appId: string; instanceId: number; spawnedId: string | null }>): ActionDescriptor & { targetProgram?: typeof targetProgram } {
+  return { controllerId, action: SET_ACTIVE_EXAMPLE_ACTION_ID, args: { exampleId }, ...(targetProgram === undefined ? {} : { targetProgram }) };
 }
 
 /** 🎨️ The example id a `setActiveExample` dispatch requested, the empty document included; `undefined` for any other action or a missing id. */

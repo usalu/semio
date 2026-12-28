@@ -16,10 +16,11 @@ static SOURCING_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigura
         app_id: crate::standards::v1::subsets::any::schema::domain::SOURCING_CURATION_APP_ID,
         payload_fields: &["appId", "moduleId", "label", "typologyJson", "kindsJson"],
         excluded_module_ids: crate::standards::v1::subsets::any::schema::domain::SOURCING_AUTHORED_MODULE_IDS,
+        require_complete_output: false,
         deduplicate_modules: true,
         maximum_modules: crate::standards::v1::subsets::any::schema::domain::SOURCING_MAXIMUM_MODULES,
     }),
-    mutation: |json| SourcingCurationConfigMutation::SetContributions(SetContributionsEdit { json }),
+    mutation: semio_plugin::OriginalHostConfigurationMutation::Text(|json| SourcingCurationConfigMutation::SetContributions(SetContributionsEdit { json })),
 };
 
 impl ArtifactEditor for SourcingCurationApp {

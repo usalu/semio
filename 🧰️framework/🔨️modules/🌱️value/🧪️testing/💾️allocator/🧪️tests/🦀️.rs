@@ -7,6 +7,19 @@ fn canonical_allocator_records_same_physical_events_for_both_observers(){
  assert_eq!(physical,(fixture["expected"]["requested"].as_u64().unwrap()as usize,fixture["expected"]["released"].as_u64().unwrap()as usize));assert_eq!(physical,(trace.requested_bytes,trace.released_bytes));assert_eq!(trace.largest_release_bytes,fixture["expected"]["largestRelease"].as_u64().unwrap()as usize);assert!(!trace.overflowed);
 }
 #[test]
+fn canonical_allocator_poisons_fresh_and_grown_bytes_only_inside_the_scope(){
+ let layout=std::alloc::Layout::from_size_align(32,8).unwrap();
+ let bytes=|pointer:*const u8,length:usize|unsafe{std::slice::from_raw_parts(pointer,length)}.to_vec();
+ poison_allocations_on_this_thread(0xA5,||unsafe{
+  let fresh=std::alloc::alloc(layout);assert_eq!(bytes(fresh,32),vec![0xA5;32]);
+  fresh.write_bytes(1,32);let grown=std::alloc::realloc(fresh,layout,64);assert_eq!(bytes(grown,64),[vec![1;32],vec![0xA5;32]].concat());
+  std::alloc::dealloc(grown,std::alloc::Layout::from_size_align(64,8).unwrap());
+  let zeroed=std::alloc::alloc_zeroed(layout);assert_eq!(bytes(zeroed,32),vec![0;32]);std::alloc::dealloc(zeroed,layout);
+ });
+ assert!(POISON.get().is_none());
+}
+
+#[test]
 fn canonical_allocator_keeps_nested_trace_observations(){
  let (((),physical),outer)=semio_framework_trace::observe_heap_allocations_on_this_thread(||observe_retirement_allocations(||{let((),inner)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(Vec::<u8>::with_capacity(17)));assert_eq!((inner.requested_bytes,inner.released_bytes),(17,17));}));assert_eq!(physical,(17,17));assert_eq!(physical,(outer.requested_bytes,outer.released_bytes));assert!(!outer.overflowed);
 }

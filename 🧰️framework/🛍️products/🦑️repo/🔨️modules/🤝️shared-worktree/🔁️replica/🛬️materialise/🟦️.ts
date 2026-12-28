@@ -1,3 +1,4 @@
+import {keepPendingRestoresV1,pendingRestoreMatchesV1} from "../🩹️pending-restores/🟦️.ts";
 import {branchRefV1,indexRealmV1,linearizeRefV1} from "../../🌿️git/🟦️.ts";
 import {pathJournalsV1} from "../🕳️blind-journal/🟦️.ts";
 import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,parseHlcV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
@@ -546,7 +547,9 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   }
  }
  let same=false,lose=false,older=false;
- const restoring=entry.operation==="put"&&echoRestores.get(replica)?.has(path)===true;
+ const restores=echoRestores.get(replica);
+ let restoring=entry.operation==="put"&&restores?.has(path)===true;
+ if(restoring&&!pendingRestoreMatchesV1(replica.settings.worktree,path)){restores!.delete(path);keepPendingRestoresV1(replica.settings.worktree,restores!);restoring=false;}
  if(here!==undefined){
   same=entry.operation==="put"?here.isFile()&&here.size===entry.bytes&&(await hashFileV1(target)).sha256===entry.sha256:here.isSymbolicLink()&&await readlink(target)===entry.target;
   if(!same){
@@ -581,6 +584,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   return keepNewer(replica,path,entry,here);
  }
  if(same){
+  if(restoring){restores!.delete(path);keepPendingRestoresV1(replica.settings.worktree,restores!);}
   if(entry.operation==="put"&&!replica.settings.modeless&&((here!.mode&0o111)!==0)!==entry.executable)await chmod(target,entry.executable?0o755:0o644);
   await respell(replica,path);
   durabilityOf(replica).note(dirname(target));
@@ -687,6 +691,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
  durabilityOf(replica).note(dirname(target));
  if(restoring){
   echoRecords.get(replica)?.delete(path);echoHeld.get(replica)?.delete(path);echoRestores.get(replica)?.delete(path);
+  keepPendingRestoresV1(replica.settings.worktree,restores!);
   replica.say({event:"echo-restored",path,hlc:entry.hlc});
  }else if(merged===undefined&&known?.operation==="put"&&known.sha256!==undefined&&known.sha256!==entry.sha256){
   const records=echoRecords.get(replica)??new Map<string,EchoRecordV1>();

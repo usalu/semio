@@ -30,3 +30,10 @@ pub fn fixture_identity() -> crate::control::EntityIdentityAuthority<'static> {
     crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("fixture authoring identity admission")
         .with_work_lender(Box::new(FixtureIdentityWork(semio_framework_value::native_encoding::OriginalWorkAuthority::new(FixtureWork))))
 }
+
+/// 🪪️ The identity a guest turn is handed: it holds no Work loan. A law that drives a turn through it fails wherever
+/// production code authors through the handed identity, which [`fixture_identity`] cannot show.
+pub fn bare_identity() -> crate::control::EntityIdentityAuthority<'static> {
+    let observer: &'static mut crate::control::Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
+    crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("bare authoring identity admission")
+}

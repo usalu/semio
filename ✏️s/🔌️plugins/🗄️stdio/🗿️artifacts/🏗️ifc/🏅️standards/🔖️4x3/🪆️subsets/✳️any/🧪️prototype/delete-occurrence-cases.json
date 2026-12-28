@@ -1,0 +1,14 @@
+{
+  "targetType": "IFCWALL",
+  "memberships": [
+    "IFCRELCONTAINEDINSPATIALSTRUCTURE",
+    "IFCRELDEFINESBYPROPERTIES",
+    "IFCRELDEFINESBYTYPE",
+    "IFCRELASSOCIATESMATERIAL"
+  ],
+  "duplicateGuid": "0ZZZZZZZZZZZZZZZZZZZZZ",
+  "offset": {
+    "x": 2,
+    "y": 1
+  }
+}

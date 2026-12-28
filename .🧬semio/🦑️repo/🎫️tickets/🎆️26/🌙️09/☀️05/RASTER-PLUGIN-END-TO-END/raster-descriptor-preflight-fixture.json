@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "equal",
+      "pass": true
+    },
+    {
+      "id": "json-diff",
+      "pass": false
+    },
+    {
+      "id": "receipt-digest",
+      "pass": false
+    },
+    {
+      "id": "source-digest",
+      "pass": false
+    },
+    {
+      "id": "prototype",
+      "pass": false
+    },
+    {
+      "id": "json-spelling",
+      "pass": true
+    }
+  ]
+}

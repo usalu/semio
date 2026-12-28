@@ -1,0 +1,52 @@
+{
+ "plan": "📈️large-documents.md",
+ "owner": "Draw: limits",
+ "after": [
+  "shared-rows",
+  "pdf-import-port",
+  "fonts-phase-b"
+ ],
+ "complete": true,
+ "note": "shared rows made the layer lists SharedList; these constructors still built a PagedList",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "layers:semio_framework_value_persistent::list::PagedList::new()",
+   "replace": "layers:Default::default()"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "layers: semio_framework_value_persistent::list::PagedList::new()",
+   "replace": "layers: Default::default()"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": ").into()),layers:semio_framework_value_persistent::list::PagedList::new(),artboard:",
+   "replace": ").into()),layers:Default::default(),artboard:"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "roups.push(DrawingGroupBody {isolation:false,base,children:semio_framework_value_persistent::list::PagedList::new()});self.pending.push(Work::FinishGroup);\n        s",
+   "replace": "roups.push(DrawingGroupBody {isolation:false,base,children:Default::default()});self.pending.push(Work::FinishGroup);\n        s"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "alse,base,children:semio_framework_value_persistent::list::PagedList::new()});self.pe",
+   "replace": "alse,base,children:Default::default()});self.pe"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "ate\",base,children:semio_framework_value_persistent::list::PagedList::new()});self.pe",
+   "replace": "ate\",base,children:Default::default()});self.pe"
+  }
+ ],
+ "deletes": [],
+ "open": []
+}

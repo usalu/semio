@@ -1,0 +1,21 @@
+{
+  "pluginId": "process",
+  "appId": "s.process.process3d@1/*#editor",
+  "command": "installWorkshopCatalog",
+  "legacyCommand": "setContributions",
+  "entryArgument": "entries",
+  "entrySchema": { "kind": "array", "items": { "kind": "object" } },
+  "machines": [
+    2761,
+    310000,
+    240000,
+    206000,
+    157000
+  ],
+  "toolCount": 86,
+  "toolBytes": 13000,
+  "byteLimit": 8388608,
+  "backingLimit": 524288,
+  "ingressLane": "Background",
+  "baseModule": "geometry"
+}

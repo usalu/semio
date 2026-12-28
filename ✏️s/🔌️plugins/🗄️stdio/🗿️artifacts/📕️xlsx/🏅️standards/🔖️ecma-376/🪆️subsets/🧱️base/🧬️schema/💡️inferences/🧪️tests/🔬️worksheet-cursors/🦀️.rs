@@ -79,6 +79,7 @@ fn workbook_sheets_cursor_skips_shadowed_namespaces_and_resumes() {
     let checkpoint = cursor;
     while !cursor.advance(&root, 2).unwrap().1 {}
     assert_eq!(cursor.child_index(), Some(1));
+    assert_eq!(cursor.index(), 1);
     let mut resumed = checkpoint;
     while !resumed.advance(&root, 1).unwrap().1 {}
     assert_eq!(resumed.child_index(), cursor.child_index());
@@ -97,6 +98,7 @@ fn workbook_sheet_and_id_cursors_resolve_shadowed_namespaces() {
     let checkpoint = cursor;
     while !cursor.advance(&root, sheets, "Grüße", 1).unwrap().1 {}
     assert_eq!(cursor.child_index(), Some(1));
+    assert_eq!(cursor.index(), 1);
     let mut resumed = checkpoint;
     while !resumed.advance(&root, sheets, "Grüße", 2).unwrap().1 {}
     assert_eq!(resumed.child_index(), cursor.child_index());
@@ -105,6 +107,8 @@ fn workbook_sheet_and_id_cursors_resolve_shadowed_namespaces() {
     let ancestors = [&root, sheets, selected];
     let mut id = WorksheetAttributeCursor::new(true);
     while !id.advance(&ancestors, 1).unwrap().1 {}
+    assert_eq!(id.index(), 1);
+    assert_eq!(cursor.attribute_index(), 0);
     let scope = namespace_scope(&namespace_scope(&namespace_scope(&[], &root), sheets), selected);
     assert_eq!(id.value(selected), attribute_value(selected, &scope, &OFFICE_RELATIONSHIP_NAMESPACES, "id").unwrap());
 }

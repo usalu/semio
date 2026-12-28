@@ -689,3 +689,73 @@ fn batch_upload_runs_match_the_fixture_and_stay_within_one_upload() {
     assert_eq!(world_instance_batch_runs(&everything, 10_000), [0..4_096, 4_096..8_192, 8_192..10_000]);
 }
 //#endregion 🧱️InstanceBatch
+
+#[test]
+fn preview_pages_reach_the_prepared_packet_in_sample_order() {
+    let mut resources = prepared_world_build_context();
+    for page_index in [0, 1, 2] {
+        let mut patches = semio_ui_prepared::PreparedMeshPreviewPage::new();
+        patches.try_push(semio_ui_prepared::PreparedMeshPreviewPatch { vertex: page_index, position: [1.0; 3], normal: [0.0, 1.0, 0.0] }).unwrap();
+        resources.try_push_mesh_preview(PreparedRenderUpload::MeshPreview { identity: semio_ui_prepared::PreparedMeshPreviewIdentity::new("@world-preview/gesture", 3, "mesh", 2).unwrap(), page_index, final_page: page_index == 2, patches, acknowledger: None }).unwrap();
+    }
+    let mut input = semio_ui_prepared::PreparedRenderInput::try_new(1, 2, semio_ui_draw_contract::DrawList::default(), None, 0.0).ok().expect("prepared input admitted");
+    for _ in 0..3 { assert_eq!(resources.append_step(&mut input).ok(), Some(false)); }
+    let actual: Vec<u32> = (0..input.uploads.len()).map(|index| match input.uploads.get(index).unwrap() { PreparedRenderUpload::MeshPreview { page_index, .. } => *page_index, _ => panic!("preview page") }).collect();
+    assert_eq!(actual, [0, 1, 2]);
+    retire_world_build_context(resources);
+    for _ in 0..4096 {
+        let quote = semio_framework_job::RetainedCloneGrant { maximum_copy_bytes: 16 * 1024, ..input.next_close_demands(16 * 1024).expect("close demand") };
+        if matches!(with_world_step_context(64, |context| semio_ui_prepared::retirement::prepared_close_turn(context, quote, |effect| input.close_step(effect))).expect("close step"), semio_framework_job::InteractiveJobCloseStep::Complete { .. }) { break; }
+    }
+    assert!(input.terminal_is_empty());
+}
+
+#[test]
+fn sealed_preview_frame_membership_tracks_live_receipt_and_retires() {
+    use semio_framework_job::{InteractiveJobCloseStep, RetainedCloneGrant};
+    use semio_ui_prepared::{PreparedMeshPreviewFrameMarker, PreparedMeshPreviewIdentity, PreparedMeshPreviewReceipt};
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 8 };
+    let identity = PreparedMeshPreviewIdentity::new("@world-preview/gesture", 7, "base", 3).unwrap();
+    let mut pair = None;
+    with_world_step_context(64, |cx| semio_ui_prepared::retirement::prepared_close_turn(cx, grant, |effect| {
+        let (receipt, owner, progress) = PreparedMeshPreviewReceipt::new_funded(identity, || {}, effect)?.unwrap();
+        pair = Some((receipt, owner));
+        Ok(InteractiveJobCloseStep::Pending { progress })
+    })).expect("receipt funded");
+    let (mut receipt, mut owner) = pair.unwrap();
+    assert_eq!(owner.acknowledge(0, true), semio_ui_prepared::PreparedMeshPreviewAcknowledgement::Accepted);
+    let mut marker = None;
+    with_world_step_context(64, |cx| semio_ui_prepared::retirement::prepared_close_turn(cx, grant, |effect| {
+        let (value, progress) = PreparedMeshPreviewFrameMarker::new_funded(&receipt, effect)?.unwrap();
+        marker = Some(value);
+        Ok(InteractiveJobCloseStep::Pending { progress })
+    })).expect("frame marker funded");
+    let mut resources = prepared_world_build_context();
+    resources.try_use_mesh_preview(marker.unwrap()).unwrap();
+    assert!(resources.has_mesh_request("@world-preview/gesture", 7));
+    assert!(!resources.has_mesh_request("@world-preview/gesture", 8));
+    owner.invalidate();
+    assert!(!resources.has_mesh_request("@world-preview/gesture", 7));
+    retire_world_build_context(resources);
+    with_world_step_context(64, |cx| semio_ui_prepared::retirement::prepared_close_turn(cx, grant, |effect| {
+        Ok(InteractiveJobCloseStep::Pending { progress: owner.close_step(effect)?.unwrap() })
+    })).expect("presenter receipt closed");
+    with_world_step_context(64, |cx| semio_ui_prepared::retirement::prepared_close_turn(cx, grant, |effect| {
+        Ok(InteractiveJobCloseStep::Complete { progress: receipt.close_step(effect)?.unwrap() })
+    })).expect("producer receipt closed");
+}
+
+#[test]
+fn preview_batch_capacity_returns_the_exact_ninth_page() {
+    let mut resources = prepared_world_build_context();
+    let identity = semio_ui_prepared::PreparedMeshPreviewIdentity::new("@world-preview/gesture", 7, "base", 3).unwrap();
+    for page_index in 0..=semio_ui_prepared::PreparedMeshPreviewPage::MAX_BATCH_PAGES as u32 {
+        let mut patches = semio_ui_prepared::PreparedMeshPreviewPage::new();
+        patches.try_push(semio_ui_prepared::PreparedMeshPreviewPatch { vertex: page_index, position: [1.0; 3], normal: [0.0, 1.0, 0.0] }).unwrap();
+        let upload = PreparedRenderUpload::MeshPreview { identity, page_index, final_page: false, patches, acknowledger: None };
+        let result = resources.try_push_mesh_preview(upload);
+        if page_index < semio_ui_prepared::PreparedMeshPreviewPage::MAX_BATCH_PAGES as u32 { assert!(result.is_ok()); }
+        else { assert!(matches!(result, Err(PreparedRenderUpload::MeshPreview { page_index: 8, .. }))); }
+    }
+    retire_world_build_context(resources);
+}

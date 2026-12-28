@@ -636,8 +636,8 @@ export function createHostServiceV1(options){
   try{ports.workers?.handover?.(error);}catch{}
  }
  const cacheStop=new AbortController();let cacheRunning=false;
- /** 🔄 The reload of this service onto a newer implementation (`ports.reload` = `{identify,replace}`, see `createHostReloadV1`): the replacement starts first, then this service drains: it refuses new plans, lets every plan in flight run to completion (it is cut only after `policy.reload.drainStallMilliseconds` without an original work observation) and ends with the reason `reload`. */
- const reload=ports.reload?createHostReloadV1({implementation,identify:ports.reload.identify,replace:ports.reload.replace,drain:()=>drainAndExit("reload"),policy:policy.reload,now,log}):undefined;
+ /** 🔄 The reload of this service onto a newer implementation (`ports.reload` = `{identify,replace}`, see `createHostReloadV1`): the replacement starts first, then this service drains: it refuses new plans, lets every plan with an awaiting consumer run to completion and ends with the reason `reload`. */
+ const reload=ports.reload?createHostReloadV1({implementation,identify:signal=>ports.reload.identify(signal,failureStreak.count>=policy.sliceRestartSameCauseMaximum),replace:ports.reload.replace,drain:()=>drainAndExit("reload"),policy:policy.reload,now,log}):undefined;
  /** 🗄 One tick of the host cache upkeep (`ports.cache.tick`): single-flight, cancelled with the service, a failure is logged and never reaches a client. */
  const cacheTick=()=>{
   if(cacheRunning||closing||!ports.cache?.tick)return;

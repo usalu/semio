@@ -1,0 +1,38 @@
+[
+  {
+    "change": "none",
+    "ordinal": 2
+  },
+  {
+    "change": "owner",
+    "ordinal": null
+  },
+  {
+    "change": "absoluteTarget",
+    "ordinal": null
+  },
+  {
+    "change": "dotTarget",
+    "ordinal": null
+  },
+  {
+    "change": "zeroOrdinal",
+    "ordinal": null
+  },
+  {
+    "change": "partPath",
+    "ordinal": null
+  },
+  {
+    "change": "overrideName",
+    "ordinal": null
+  },
+  {
+    "change": "rootWorkbook",
+    "ordinal": 2
+  },
+  {
+    "change": "longParent",
+    "ordinal": 2
+  }
+]

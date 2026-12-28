@@ -12,7 +12,7 @@ impl<'ctx> SessionCtx<'ctx> {
     /// contract, not an accident.
     pub fn build_search_items(&self) -> Vec<SearchPaletteItem> {
         let is_de = self.prefs.locale_id == "de";
-        let Some(session) = &self.docs.session else {
+        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else {
             return Vec::new();
         };
         let mut items = Vec::new();
@@ -38,8 +38,8 @@ impl<'ctx> SessionCtx<'ctx> {
                 category: None,
             });
         }
-        items.extend(self.docs.command_search_items(&self.chrome, &self.plugins, &self.prefs));
-        let panel = self.plugins.space_mode && panel_state_from_view(&session.view_state).ok().flatten().is_some();
+        items.extend(self.docs.command_search_items(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins, &self.prefs));
+        let panel = self.plugins.space_mode && self.docs.session.as_ref().is_some_and(|host| panel_state_from_view(&host.view_state).ok().flatten().is_some());
         if panel {
             let controller_id = self.plugins.host_controller_id().unwrap_or_default();
             for program in self.prefs.build_space_workflows(&self.plugins) {
@@ -183,6 +183,42 @@ impl<'ctx> SessionCtx<'ctx> {
         Some(ShellPalettePlan { kind, dialog, list: Rect::new(dialog.x, list_top, dialog.w, viewport_list_height), entries })
     }
 
+    /// 🧹 Releases controls owned by one retired pane, preserving app commands and tools.
+    pub fn retire_window_controls(&mut self, window_id: &str) {
+        self.windows.active_utility_by_window.remove(window_id);
+        self.windows.action_panel_folded.remove(window_id);
+        self.windows.search_panel_folded.remove(window_id);
+        self.windows.utility_bar_folded.remove(window_id);
+        self.windows.projection_pane_folded.remove(window_id);
+        self.windows.world_projection_template.remove(window_id);
+        self.windows.window_icon_overrides.remove(window_id);
+        self.windows.window_title_overrides.remove(window_id);
+        self.windows.action_panel_expanded.remove(window_id);
+        self.commands.search_possibles_open.remove(window_id);
+        self.commands.search_highlight.remove(window_id);
+        self.windows.measures_folded.remove(window_id);
+        self.windows.measures_expanded.remove(window_id);
+        self.windows.measures_width.remove(window_id);
+        self.windows.engagement_expanded.remove(window_id);
+        self.windows.engagement_activated.remove(window_id);
+        self.windows.window_engagements.remove(window_id);
+        self.dock.window_content_rects.remove(window_id);
+        self.dock.window_frames.remove(window_id);
+        self.commands.staged_action_args.remove(window_id);
+        self.windows.utility_request_revisions.remove(window_id);
+        self.windows.engagement_inputs.remove(window_id);
+        self.windows.window_catalogues.remove(window_id);
+        self.windows.window_catalogue_queries.remove(window_id);
+        let prefix = WindowState::utility_key(window_id, "");
+        self.windows.utility_collection_expanded.retain(|key, _| !key.starts_with(&prefix));
+        if self.windows.measures_resize_window_id.as_deref() == Some(window_id) {
+            self.windows.measures_resize_window_id = None;
+        }
+        if self.windows.active_window_id.as_deref() == Some(window_id) {
+            self.windows.active_utilities.clear();
+        }
+    }
+
     /// 🪟️ Closes one window wherever it sits — the ONE close lane React's `closeWindow(windowId)`
     /// (`🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx:1475-1485`) is: the tab's own chip, the `mod+shift+w` chord
     /// and any future caller collapse the layout by the same rule, refocus `children[0]`, and tear
@@ -201,8 +237,7 @@ impl<'ctx> SessionCtx<'ctx> {
         self.dock.agent_window_owners.remove(window_id);
         self.dock.extra_window_params.remove(window_id);
         self.dock.tree_windows.retain_resource_windows(|window| window != window_id);
-        self.windows.window_icon_overrides.remove(window_id);
-        self.windows.window_title_overrides.remove(window_id);
+        self.retire_window_controls(window_id);
         self.windows.active_window_id = self.dock.dock.active_window_id.clone();
         semio_renderer_wgpu_scene_render::request_canvas_pointer_gesture_cancel_for_window(window_id);
         semio_renderer_wgpu_scene_render::cancel_scene_list_transfer_for_window(window_id);

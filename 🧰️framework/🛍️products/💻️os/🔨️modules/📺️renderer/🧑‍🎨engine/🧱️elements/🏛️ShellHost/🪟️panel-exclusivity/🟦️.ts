@@ -1,6 +1,7 @@
 /** 🪟️ Panel exclusivity of the shell's anchored panels: opening a panel closes the open panels on its edge whose span would overlap it, in the same step, and Escape closes the one opened last. The geometric rule is `appPanelsToCloseV1` of `@semio-tech/ui-react`, shared with the window panes. */
 import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch } from "../../⚛️react-port/🟦️.ts";
-import { ANCHORS, ESCAPE_RANK_PANEL_V1, activeShellRoot, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
+import { ANCHORS, ESCAPE_RANK_PANEL_V1, ESCAPE_RANK_PANE_V1, activeShellRoot, registerEscapeSurfaceV1, appPanelEscapeTargetV1, appPanelSpanV1, appPanelsToCloseV1, type Anchor } from "@semio-tech/ui-react";
+import { keyboardStepBackV1 } from "../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts";
 import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
 import { resolveUpdatable } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 
@@ -86,14 +87,35 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
     }
     if (gone.size > 0) openOrderRef.current = openOrderRef.current.filter((anchor) => !gone.has(anchor));
   }, [panels]);
-  useEffect(() => registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
-    const shell = rootRef.current();
-    if (!shell || event.defaultPrevented || selectionPendingRef.current()) return false;
-    if (!(event.target instanceof Node && shell.contains(event.target)) && activeShellRoot() !== shell) return false;
-    const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
-    if (target === null) return false;
-    exclusiveDispatch({ type: "SET_PANEL_VISIBLE", anchor: target, value: false });
-    return true;
-  }), [exclusiveDispatch]);
+  const lastCanvasRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const remember = (event: FocusEvent): void => {
+      if (event.target instanceof HTMLElement && event.target.matches('[role="application"]')) lastCanvasRef.current = event.target;
+    };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, []);
+  useEffect(() => {
+    const reached = (event: KeyboardEvent): HTMLElement | null => {
+      const shell = rootRef.current();
+      if (!shell || event.defaultPrevented || selectionPendingRef.current()) return null;
+      return (event.target instanceof Node && shell.contains(event.target)) || activeShellRoot() === shell ? shell : null;
+    };
+    const releaseSteps = registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1 + 0.5, (event) => {
+      const shell = reached(event);
+      return shell !== null && keyboardStepBackV1(shell, event.target, lastCanvasRef.current);
+    });
+    const releasePanels = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
+      if (!reached(event)) return false;
+      const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
+      if (target === null) return false;
+      exclusiveDispatch({ type: "SET_PANEL_VISIBLE", anchor: target, value: false });
+      return true;
+    });
+    return () => {
+      releaseSteps();
+      releasePanels();
+    };
+  }, [exclusiveDispatch]);
   return exclusiveDispatch;
 }

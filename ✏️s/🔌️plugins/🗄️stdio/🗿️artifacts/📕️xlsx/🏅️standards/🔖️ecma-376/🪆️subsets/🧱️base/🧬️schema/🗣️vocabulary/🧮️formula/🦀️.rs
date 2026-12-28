@@ -7,6 +7,9 @@ pub mod content;
 #[path = "📦️storage/🦀️.rs"]
 mod storage;
 pub use storage::{formula_editor_expression, workbook_storage_formula};
+#[path = "🌐️notation/🦀️.rs"]
+mod notation;
+pub use notation::{formula_from_german, formula_to_german};
 
 //#region 🔖️Syntax
 /// 📍️ One formula cell reference.

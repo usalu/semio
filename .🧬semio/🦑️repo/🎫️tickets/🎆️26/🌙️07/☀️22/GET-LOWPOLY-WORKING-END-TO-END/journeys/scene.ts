@@ -511,12 +511,27 @@ export default (kit: Kit): Record<string, Journey> => {
     const uvWindow = seat.page.locator(UV).first().locator('xpath=ancestor::*[@data-slot="window"][1]');
     const armed = (id: string) => uvWindow.locator(`[id="${id}"]`).first();
     const group = uvWindow.locator('[id$=".group.group:uv"]').first();
-    if (!(await armed("uvLasso").isVisible())) await group.click();
-    await armed("uvLasso").click();
-    await until("UV lasso is armed in its window", async () => (await armed("uvLasso").getAttribute("aria-pressed")) === "true");
+    const selectUvUtility = async (id: string) => {
+      const button = armed(id);
+      if (!(await button.isVisible())) await group.click();
+      await button.click();
+      await until(`${id} is armed in the UV window`, async () => (await button.getAttribute("aria-pressed")) === "true");
+    };
+    await selectUvUtility("uvLasso");
     assert.equal((await selection(seat)).activeUtility, "move", "UV lasso must leave the 3D move utility armed");
     await utility(seat, "rotate");
     assert.equal(await armed("uvLasso").getAttribute("aria-pressed"), "true", "3D rotate must leave UV lasso armed");
+    await tool(seat, "fill", UV);
+    if (!(await armed("uvLasso").isVisible())) await group.click();
+    assert.equal(await armed("uvLasso").getAttribute("aria-pressed"), "true", "the app-wide fill must leave UV lasso armed");
+    await selectUvUtility("uvSelect");
+    await until("the UV utility leaves the app-wide fill and 3D rotate armed", async () => {
+      const state = await selection(seat);
+      return state.transformMode === "fill" && state.activeUtility === "rotate";
+    });
+    await closePanels(seat);
+    await uvClick(seat, 0.5, 0.5);
+    await covered(seat, RED, "the app-wide fill still paints after changing a local UV utility");
   };
 
   const eraser: Journey = async seat => {

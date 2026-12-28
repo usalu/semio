@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/any/import/pdf/document/schema.json",
+  "title": "Editable PDF Page Import",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operators"],
+  "properties": {
+    "pages": { "type": "integer", "minimum": 0 },
+    "page": { "type": "integer", "minimum": 1 },
+    "encrypted": { "type": "boolean" },
+    "title": { "type": "string" },
+    "mediaBox": { "$ref": "#/definitions/box" },
+    "cropBox": { "$ref": "#/definitions/box" },
+    "rotate": { "type": "integer", "multipleOf": 90 },
+    "userUnit": { "type": "number", "exclusiveMinimum": 0 },
+    "annotations": { "type": "integer", "minimum": 0 },
+    "group": { "type": "object", "additionalProperties": false, "properties": { "isolated": { "type": "boolean" }, "knockout": { "type": "boolean" } } },
+    "operators": { "type": "array", "items": { "$ref": "#/definitions/operator" } },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "colorSpaces": { "type": "object", "additionalProperties": { "type": "object", "required": ["family"] } },
+        "extGStates": { "type": "object", "additionalProperties": { "type": "object" } },
+        "shadings": { "type": "object", "additionalProperties": { "type": "object", "required": ["kind", "colorSpace", "coords"] } },
+        "patterns": { "type": "object", "additionalProperties": { "type": "object", "required": ["kind"] } },
+        "images": { "type": "object", "additionalProperties": { "type": "object", "required": ["width", "height"] } },
+        "forms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["bbox", "operators"],
+            "properties": { "bbox": { "$ref": "#/definitions/box" }, "operators": { "type": "array", "items": { "$ref": "#/definitions/operator" } } }
+          }
+        },
+        "fonts": { "type": "object", "additionalProperties": { "type": "object", "required": ["glyphs"] } },
+        "properties": { "type": "object", "additionalProperties": { "type": "object" } },
+        "ocgs": { "type": "object", "additionalProperties": { "type": "object", "required": ["name", "visible"] } }
+      }
+    }
+  },
+  "definitions": {
+    "box": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+    "operand": { "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/definitions/operand" } }] },
+    "operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": { "op": { "type": "string", "minLength": 1 }, "args": { "type": "array", "items": { "$ref": "#/definitions/operand" } } }
+    }
+  }
+}

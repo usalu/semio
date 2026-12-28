@@ -44,7 +44,10 @@
         "colorBalance",
         "threshold",
         "posterize",
-        "noise"
+        "noise",
+        "exposure",
+        "vibrance",
+        "lut"
       ],
       "x-semio-ui": {
         "widget": "select",
@@ -85,7 +88,10 @@
           "noise": {
             "en": "Noise",
             "de": "Rauschen"
-          }
+          },
+          "exposure": { "en": "Exposure", "de": "Belichtung" },
+          "vibrance": { "en": "Vibrance", "de": "Dynamik" },
+          "lut": { "en": "Colour lookup", "de": "Farbtabelle" }
         },
         "group": "adjustment",
         "order": 20
@@ -117,7 +123,11 @@
           "seed",
           "amount",
           "distribution",
-          "monochrome"
+          "monochrome",
+          "exposure",
+          "offset",
+          "vibrance",
+          "cube"
         ]
       },
       "additionalProperties": {

@@ -477,5 +477,12 @@
     "severity": "friction"
    }
   }
+ ],
+ "degraded": [
+  {"name": "a held stage with an old failure files nothing", "steps": [{"stage": "native", "atMs": 1000, "held": true}, {"stage": "native", "atMs": 1000, "held": true}], "filed": [false, false]},
+  {"name": "two role starts that see the same failure file one report", "steps": [{"stage": "workspace", "atMs": 1000, "held": false}, {"stage": "workspace", "atMs": 1000, "held": false}], "filed": [true, false]},
+  {"name": "a new run with the same fault is one confirmation", "steps": [{"stage": "workspace", "atMs": 1000, "held": false}, {"stage": "workspace", "atMs": 2000, "held": false}, {"stage": "workspace", "atMs": 2000, "held": false}], "filed": [true, true, false]},
+  {"name": "a new fault of another stage is reported, and the first stays reported", "steps": [{"stage": "workspace", "atMs": 2000, "held": false}, {"stage": "tools", "atMs": 1500, "held": false}, {"stage": "workspace", "atMs": 2000, "held": false}], "filed": [true, true, false]},
+  {"name": "a released stage files its failure once", "steps": [{"stage": "native", "atMs": 1000, "held": true}, {"stage": "native", "atMs": 1000, "held": false}, {"stage": "native", "atMs": 1000, "held": false}], "filed": [false, true, false]}
  ]
 }

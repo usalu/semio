@@ -14,7 +14,7 @@ const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../🧫
   cube: number[];
   instances: WorldInstanceRecord[];
   bounds: Record<string, number[][]>;
-  cases: { name: string; steps: { at: number; meshes: string[]; userMoved?: boolean; phase: "partial" | "whole" | null; bounds?: string }[] }[];
+  cases: { name: string; steps: { at: number; key?: string; meshes: string[]; userMoved?: boolean; phase: "partial" | "whole" | null; bounds?: string }[] }[];
 };
 const delivered = (ids: readonly string[]): WorldMeshRecord[] => ids.map((id) => ({ id, data: { positions: fixture.cube, normals: [], indices: [] } }));
 
@@ -37,8 +37,9 @@ describe("⏳️ the auto-fit waits for the shapes of the document", () => {
     let memory = WORLD_AUTO_FIT_UNFITTED_V1;
     for (const step of entry.steps) {
       const meshes = delivered(step.meshes);
-      const due = worldAutoFitDueV1(memory, "1:seed", step.userMoved === true, () => worldAutoFitWholeV1(fixture.instances, meshes), step.at);
-      memory = due.phase ? worldAutoFitAppliedV1(due.memory, "1:seed", due.phase) : due.memory;
+      const key = step.key ?? "1:seed";
+      const due = worldAutoFitDueV1(memory, key, step.userMoved === true, () => worldAutoFitWholeV1(fixture.instances, meshes), step.at);
+      memory = due.phase ? worldAutoFitAppliedV1(due.memory, key, due.phase) : due.memory;
       expect(due.phase, `at ${step.at}`).toBe(step.phase);
       if (!step.bounds) continue;
       const bounds = worldAutoFitBoundsV1(fixture.instances, meshes);
@@ -87,7 +88,7 @@ function firstVisit(projection: "threePoint" | "orthographic", publisher: "bound
     const bounds = publish.extent && publisher === "bounds" ? visit.bounds : null;
     const fit = { enabled: true, revision: 1 };
     const noop = () => {};
-    const core = { activeUtility: "select", adoptViewportCamera: noop, autoFitBounds: bounds, cameraNavigating: false, cameraState: camera, dispatch: noop, dispatchWorldCameraDebounced: noop, externalPendingProjectionSpec: null, fit, instances, noteUserMovedCamera: noop, pendingProjectionSpecRef: { current: null }, projectionContentFrameSeededRef: { current: viewportOwned }, projectionFramePending: false, retainViewport: noop, retainedPendingProjectionSpecRef: { current: null }, sceneCameraAttachJson: "seed", selection: {}, userMovedFitRevision: userMoved ? 1 : null, viewportOwned };
+    const core = { hostRef: { current: null }, activeUtility: "select", adoptViewportCamera: noop, autoFitBounds: bounds, cameraNavigating: false, cameraState: camera, dispatch: noop, dispatchWorldCameraDebounced: noop, externalPendingProjectionSpec: null, fit, instances, noteUserMovedCamera: noop, pendingProjectionSpecRef: { current: null }, projectionContentFrameSeededRef: { current: viewportOwned }, projectionFramePending: false, retainViewport: noop, retainedPendingProjectionSpecRef: { current: null }, sceneCameraAttachJson: "seed", selection: {}, userMovedFitRevision: userMoved ? 1 : null, viewportOwned };
     const hook = renderHook(() => useWorldPaintAndProjection(core as never));
     const host = hook.result.current;
     hook.unmount();

@@ -1,0 +1,16 @@
+[
+  {
+    "name": "sheet declares separate SpreadsheetML prefix and locally shadows owner prefix",
+    "ownerPrefix": "r",
+    "entryPrefix": "sheetml",
+    "relationshipPrefix": "r",
+    "child": ""
+  },
+  {
+    "name": "sheet-local prefix and XML comment survive undo",
+    "ownerPrefix": "",
+    "entryPrefix": "s",
+    "relationshipPrefix": "links",
+    "child": "<!--preserve this annotation-->"
+  }
+]

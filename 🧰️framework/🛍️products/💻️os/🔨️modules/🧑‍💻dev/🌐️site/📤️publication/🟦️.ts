@@ -5,11 +5,14 @@ import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import { copyFile, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { Writable } from "node:stream";
+import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
 import { PACKED_SITE_POLICY_V1, packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+import { parseIoEntryDescriptors } from "../../../../../../🔨️modules/🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
+import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { DescriptorTextLimitError, PLUGIN_DESCRIPTOR_TEXT_POLICY, readDescriptorText } from "../../../../../../🔨️modules/🎠️kernel/📇️descriptor/📥️text/🟦️.ts";
 import { PACKAGE_ASSET_ROUTE, packageAssetUrl, readPackageAssetDeclarations } from "../../../../../../🔨️modules/🎠️kernel/📦️package-assets/🟦️.ts";
 import { assertStaticSiteInstallationPathsV1, assertStaticSitePathsV1, canonicalStaticSiteTargetV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1, recoverStaticSite, withStaticSitePublicationLockV1 } from "../../🚚️distribution/🌐️static-site/📤️installation/🟦️.ts";
 import { packStaticSite as packLocalStaticSite } from "../../🚚️distribution/🌐️static-site/📦️pack/🟦️.ts";
@@ -28,6 +31,7 @@ type Planned = ManifestEntry & ({ source: string } | { content: Buffer });
 
 const PROTECTED = new Set(["cname", "readme.md", ".git"]);
 const REPLACED = new Set(["index.html", "404.html", "🌐️.html", ".nojekyll"]);
+const MODULE_ROUTES = new Set([MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE].map((route) => route.slice(1)));
 
 const isProtected = (path: string): boolean => PROTECTED.has(path.split("/")[0]!.toLowerCase());
 
@@ -57,24 +61,31 @@ export function parseSitePublishArgsV1(args: readonly string[]): Readonly<{ buil
 }
 
 /** 📂️ Every regular file below a folder; a link could point outside it, so none is admitted. */
-export const SITE_PROMOTE_USAGE = "promote --candidate <folder> --receipt-sha256 <sha256> --destination <folder> [--dry-run] [--deployed-release <id>]";
+export const SITE_PROMOTE_USAGE = "promote --candidate <folder> --receipt-sha256 <sha256> --destination <folder> [--dry-run] [--deployed-release <id>] [--adopt <path>=<sha256>]...";
 
 /** ⌨️ The immutable candidate and the pinned receipt to promote. */
-export function parseSitePromoteArgsV1(args: readonly string[]): Readonly<{ candidate: string; receiptSha256: string; destination: string; dryRun: boolean; deployedRelease?: string }> {
-  const values = new Map<string, string>();
+export function parseSitePromoteArgsV1(args: readonly string[]): Readonly<{ candidate: string; receiptSha256: string; destination: string; dryRun: boolean; deployedRelease?: string; adopt?: readonly SiteAdoptionV1[] }> {
+  const values = new Map<string, string>(), adopt: SiteAdoptionV1[] = [];
   let dryRun = false;
   for (let index = 0; index < args.length; index++) {
     if (args[index] === "--") continue;
     const [, name, inline] = /^--([a-z0-9-]+)(?:=([\s\S]*))?$/u.exec(args[index]!) ?? [];
     if (name === "dry-run" && (inline === undefined || inline === "true")) { dryRun = true; continue; }
     const value = inline ?? args[++index];
+    if (name === "adopt" && value) {
+      const match = /^(.+)=([0-9a-f]{64})$/u.exec(value);
+      if (!match) throw new Error(SITE_PROMOTE_USAGE);
+      adopt.push({ path: match[1]!, sha256: match[2]! });
+      continue;
+    }
     if (!name || !["candidate", "receipt-sha256", "destination", "deployed-release"].includes(name) || !value || values.has(name)) throw new Error(SITE_PROMOTE_USAGE);
     values.set(name, value);
   }
   const candidate = values.get("candidate"), receiptSha256 = values.get("receipt-sha256"), destination = values.get("destination"), deployedRelease = values.get("deployed-release");
-  const request = { candidate, receiptSha256, destination, dryRun, ...(deployedRelease ? { deployedRelease } : {}) };
+  const request = { candidate, receiptSha256, destination, dryRun, ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
   if (validateJsonSchemaSubset({ ...schema.$defs.SitePromotionV1, $defs: schema.$defs }, request).length || !candidate || !receiptSha256 || !destination) throw new Error(SITE_PROMOTE_USAGE);
-  return { candidate, receiptSha256, destination, dryRun, ...(deployedRelease ? { deployedRelease } : {}) };
+  validateAdoptions(adopt);
+  return { candidate, receiptSha256, destination, dryRun, ...(deployedRelease ? { deployedRelease } : {}), ...(adopt.length ? { adopt } : {}) };
 }
 
 export const listBuildOutputV1: SitePackingV1 = async (buildOutput, signal) => {
@@ -151,6 +162,25 @@ async function stagePackageAssets(stage: string, root: string, signal?: AbortSig
       await rm(target, { force: true });
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, bytes);
+    }
+  }
+}
+
+/** 🩺️ Checks the IO contributions the browser will read before their bytes can be installed. */
+async function verifyBrowserIoContributions(stage: string, files: readonly SiteFileV1[], signal?: AbortSignal): Promise<void> {
+  for (const { path } of files) {
+    const parts = path.split("/");
+    if (parts.length !== 3 || !MODULE_ROUTES.has(parts[0]!) || parts[2] !== "🔣️.json") continue;
+    try {
+      signal?.throwIfAborted();
+      const stream = Readable.toWeb(createReadStream(join(stage, path), { signal })) as ReadableStream<Uint8Array>;
+      const source = await readDescriptorText(new Response(stream), () => {}, PLUGIN_DESCRIPTOR_TEXT_POLICY, signal);
+      const descriptor = JSON.parse(source) as { readonly contributions?: { readonly ioEntries?: unknown } };
+      parseIoEntryDescriptors(descriptor.contributions?.ioEntries);
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (error instanceof DescriptorTextLimitError) throw new Error(`${path}: ${error.message}`, { cause: error });
+      throw new Error(`${path}: malformed IO entry declaration. ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
 }
@@ -243,6 +273,7 @@ export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublica
   try {
     if (request.assetRoot !== undefined) await stagePackageAssets(stage, request.assetRoot, signal);
     if (site.staticLocalStorage) {
+      await verifyBrowserIoContributions(stage, await listBuildOutputV1(stage, signal), signal);
       packedStage = await mkdtemp(join(dirname(stage), ".semio-local-site-"));
       await rm(packedStage, { recursive: true });
       await packLocalStaticSite({ source: stage, out: packedStage, signal, progress: ({ path, done, total }) => request.packingProgress?.(path, done, total) });
@@ -258,6 +289,7 @@ export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublica
 
 async function writeSite(request: SiteRequestV1, limits: SiteLimitsV1, stage: string, built: readonly SiteFileV1[], destination: string): Promise<SitePublicationReportV1> {
   const { site, signal } = request;
+  await verifyBrowserIoContributions(stage, built, signal);
   const planned = new Map<string, Planned>();
   const add = (entry: Planned): void => {
     if (planned.has(entry.path)) throw new Error(`Two files claim the site path: ${entry.path}`);
@@ -316,8 +348,22 @@ async function writeSite(request: SiteRequestV1, limits: SiteLimitsV1, stage: st
 }
 
 
+export type SiteAdoptionV1 = Readonly<{ path: string; sha256: string }>;
+
+function validateAdoptions(adopt: readonly SiteAdoptionV1[]): void {
+  const paths = new Set<string>();
+  for (const grant of adopt) {
+    if (validateJsonSchemaSubset({ ...schema.$defs.SiteAdoptionV1, $defs: schema.$defs }, grant).length) throw new Error("Invalid adoption authorization");
+    const path = sitePath(grant.path);
+    const folded = path.toLowerCase();
+    if (path.includes(":") || isProtected(path) || folded === SITE_MANIFEST || folded === "r" || folded.startsWith("r/")) throw new Error(`Invalid protected or immutable adoption path: ${path}`);
+    if (paths.has(folded)) throw new Error(`Duplicate adoption authorization: ${path}`);
+    paths.add(folded);
+  }
+}
+
 export type SitePromotionCandidateV1 = Readonly<{ receiptSha256: string; release?: string; files: readonly ManifestEntry[] }>;
-export type SitePromotionRequestV1 = Readonly<{ candidate: string; receiptSha256: string; destination: string; deployedRelease?: string; dryRun?: boolean; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
+export type SitePromotionRequestV1 = Readonly<{ candidate: string; receiptSha256: string; destination: string; deployedRelease?: string; dryRun?: boolean; adopt?: readonly SiteAdoptionV1[]; limits?: SiteLimitsV1; signal?: AbortSignal; progress?: (path: string, completed: number, total: number) => void }>;
 
 /** 🔎️ Verifies the pinned receipt and returns the files for the current publication. */
 export async function readSitePromotionCandidateV1(candidate: string, receiptSha256: string, signal?: AbortSignal): Promise<SitePromotionCandidateV1> {
@@ -348,6 +394,7 @@ export async function readSitePromotionCandidateV1(candidate: string, receiptSha
 /** 📦️ Installs the pinned candidate without rebuilding or consulting its contribution. */
 export async function promoteSiteV1(request: SitePromotionRequestV1): Promise<SitePublicationReportV1> {
   const { signal } = request;
+  validateAdoptions(request.adopt ?? []);
   const [candidate, destination] = await Promise.all([realpath(request.candidate), canonicalStaticSiteTargetV1(request.destination)]);
   if (contains(candidate, destination) || contains(destination, candidate)) throw new Error("The destination and candidate must not contain each other");
   const view = await readSitePromotionCandidateV1(candidate, request.receiptSha256, signal);
@@ -373,12 +420,12 @@ export async function promoteSiteV1(request: SitePromotionRequestV1): Promise<Si
     for (const file of planned.values()) if (file.path.endsWith(".html")) checkReferences(file.path, await readFile(join(stage, file.path), "utf8"), paths);
     const files = [...planned.values()];
     const install = (target: string) => installSite(request, target, planned, files, totalBytes, limits, view.release);
-    return await (request.dryRun ? install(destination) : withStaticSitePublicationLockV1(destination, install));
+    return await withStaticSitePublicationLockV1(destination, install);
   } finally { await rm(stage, { recursive: true, force: true }); }
 }
 
 /** 💾️ Plans against the current destination and installs under its writer lock. */
-async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "deployedRelease" | "progress">, destination: string, planned: ReadonlyMap<string, Planned>, files: readonly Planned[], totalBytes: number, limits: SiteLimitsV1, release?: string): Promise<SitePublicationReportV1> {
+async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "deployedRelease" | "progress"> & { adopt?: readonly SiteAdoptionV1[] }, destination: string, planned: ReadonlyMap<string, Planned>, files: readonly Planned[], totalBytes: number, limits: SiteLimitsV1, release?: string): Promise<SitePublicationReportV1> {
   const { signal } = request;
   if (!request.dryRun) await recoverStaticSite(destination);
   else if (await existingFile(`${destination}.publishing`, "journal.json")) throw new Error("An interrupted publication has to be recovered first");
@@ -406,7 +453,9 @@ async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "d
     if (!present || (await fingerprint(present, signal)).sha256 !== entry.sha256) throw new Error(`A retained asset is missing or changed: ${entry.path}`);
   }
   const written: string[] = [], unchanged: string[] = [], removed: string[] = [], replaced: string[] = [];
-  const unmanaged = new Set<string>();
+  const unmanaged = new Set<string>(), adoptions = new Map((request.adopt ?? []).map(({ path, sha256 }) => [path, sha256]));
+  const ownedPaths = new Set([...owned.keys()].map(path => path.toLowerCase()));
+  for (const path of adoptions.keys()) if (ownedPaths.has(path.toLowerCase())) throw new Error(`Adoption authorization targets an owned file: ${path}`);
   for (const file of files) {
     signal?.throwIfAborted();
     const present = await existingFile(destination, file.path);
@@ -421,12 +470,17 @@ async function installSite(request: Pick<SiteRequestV1, "signal" | "dryRun" | "d
         continue;
       }
       const previous = owned.get(file.path);
-      if (previous === undefined) throw new Error(`Refusing to replace a file no publication wrote: ${file.path}`);
-      if (current !== previous) throw new Error(`Refusing to replace a locally edited site file: ${file.path}`);
+      if (previous === undefined) {
+        const authorized = adoptions.get(file.path);
+        if (authorized === undefined) throw new Error(`Refusing to replace a file no publication wrote: ${file.path}`);
+        if (current !== authorized) throw new Error(`Adoption digest changed: ${file.path}`);
+        adoptions.delete(file.path);
+      } else if (current !== previous) throw new Error(`Refusing to replace a locally edited site file: ${file.path}`);
       replaced.push(file.path);
     }
     written.push(file.path);
   }
+  if (adoptions.size) throw new Error(`Unused adoption authorization: ${adoptions.keys().next().value}`);
   for (const entry of before.files) {
     signal?.throwIfAborted();
     if (planned.has(entry.path) || retainedPaths.has(entry.path)) continue;

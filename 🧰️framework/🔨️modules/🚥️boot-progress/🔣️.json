@@ -4,7 +4,7 @@
     "en": {
       "loading": "Loading {title}",
       "amount": "{loaded} of {total} MB",
-      "unsupported": "This browser cannot run {title}. Missing browser features include {missing}. Try Chrome or Edge 137, Firefox 153, Safari or iOS 27, or newer.",
+      "unsupported": "This browser cannot run {title} because it lacks {missing}. Try Chrome 137, Edge 137, Firefox 153, Safari 27, or a later version.",
       "failed": "Loading {title} failed. Check the connection and reload.",
       "reload": "Reload",
       "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "a secure connection (HTTPS)" }
@@ -12,7 +12,7 @@
     "de": {
       "loading": "{title} wird geladen",
       "amount": "{loaded} von {total} MB",
-      "unsupported": "Dieser Browser kann {title} nicht ausführen. Fehlende Browserfunktionen sind unter anderem {missing}. Versuchen Sie es mit Chrome oder Edge 137, Firefox 153, Safari oder iOS 27 oder einer neueren Version.",
+      "unsupported": "Dieser Browser kann {title} nicht ausführen, da {missing} fehlt. Verwenden Sie Chrome 137, Edge 137, Firefox 153, Safari 27 oder eine neuere Version.",
       "failed": "{title} konnte nicht geladen werden. Prüfen Sie die Verbindung und laden Sie neu.",
       "reload": "Neu laden",
       "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "eine sichere Verbindung (HTTPS)" }

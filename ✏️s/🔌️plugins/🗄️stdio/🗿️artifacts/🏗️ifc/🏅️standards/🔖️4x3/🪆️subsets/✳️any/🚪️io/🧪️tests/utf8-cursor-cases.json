@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "bytes": [
+        97,
+        195,
+        169,
+        240,
+        159,
+        153,
+        130
+      ],
+      "valid": true
+    },
+    {
+      "bytes": [],
+      "valid": true
+    },
+    {
+      "bytes": [
+        97,
+        255
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        226,
+        130
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        237,
+        160,
+        128
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        244,
+        144,
+        128,
+        128
+      ],
+      "valid": false
+    },
+    {
+      "bytes": [
+        192,
+        128
+      ],
+      "valid": false
+    }
+  ]
+}

@@ -3,10 +3,25 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { TABLE_COLUMN_WINDOW_WIDTH_PX } from "../🪟️tree-windows/🟦️.ts";
+import { TABLE_COLUMN_WINDOW_WIDTH_PX, tableInlineSignV1 } from "../🪟️tree-windows/🟦️.ts";
 
 //#region 🔖️UiInterpreter
 //#region 📊️TableWindow
+/** 📏️ Stable leading track for an authored row header. */
+export const TABLE_ROW_HEADER_WIDTH_PX = 64;
+const coordinate = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+const fixedCount = (value: unknown, available: number) => coordinate(value) && value <= available ? value : 0;
+
+/** 🧊️ Validates fixed bands against the received slice and the keyboard target against the logical coordinate format. */
+export function tableWindowLayoutV1(props: object, rows: number, columns: number) {
+  const end = "keyboardEnd" in props ? props.keyboardEnd : null;
+  return {
+    frozenRows: fixedCount("frozenRows" in props ? props.frozenRows : 0, rows),
+    frozenColumns: fixedCount("frozenColumns" in props ? props.frozenColumns : 0, columns),
+    keyboardEnd: end && typeof end === "object" && "row" in end && "column" in end && coordinate(end.row) && coordinate(end.column) ? { row: end.row, column: end.column } : null,
+  };
+}
+
 /** 📊️ Keys that move the active row of a windowed table, and how far. `page` is the viewport's own row
  * count, so PageDown lands on the row the reader sees at the bottom — the ARIA grid pattern's row
  * navigation over the table's WHOLE logical extent, not over the rows that happen to be materialised. */
@@ -35,9 +50,10 @@ export function tableWindowNextRowV1(key: string, current: number, total: number
 /** 📊️ The scroll position that brings logical row `index` fully into a viewport of `height` pixels at
  * `scrollTop`, rows pitched `rowPx` apart — unchanged when it already is. Spacers keep every row at
  * `index * rowPx` whether or not it is materialised, so this is exact for rows the host has not streamed. */
-export function tableWindowScrollTopForRowV1(index: number, rowPx: number, scrollTop: number, height: number): number {
+export function tableWindowScrollTopForRowV1(index: number, rowPx: number, scrollTop: number, height: number, frozen = 0): number {
+  if (index < frozen) return scrollTop;
   const top = index * rowPx;
-  if (top < scrollTop) return top;
+  if (top < scrollTop + frozen * rowPx) return Math.max(0, top - frozen * rowPx);
   if (top + rowPx > scrollTop + height) return Math.max(0, top + rowPx - height);
   return scrollTop;
 }
@@ -56,12 +72,39 @@ export function tableWindowViewportCapRowsV1(learned: number | null, previous: n
   return servable !== null && servable > 0 && servable < total ? Math.max(1, servable - 1) : null;
 }
 
-/** 📊️ The shared column track of a table's header and rows: the first (name) column twice as wide as the
- * others, the actions column exactly as wide as the widest materialised action strip — header and rows
- * read the SAME string, so their columns line up however the rows stream. */
-export function tableWindowColumnTemplate(columns: number, actions: number, leading: number, trailing: number): string {
-  const spacer = (count: number) => `minmax(${count * TABLE_COLUMN_WINDOW_WIDTH_PX}px, ${count * TABLE_COLUMN_WINDOW_WIDTH_PX}px)`;
-  return [...(leading > 0 ? [spacer(leading)] : []), ...Array.from({ length: columns }, () => `minmax(${TABLE_COLUMN_WINDOW_WIDTH_PX}px, ${TABLE_COLUMN_WINDOW_WIDTH_PX}px)`), ...(actions > 0 ? [`calc(${actions} * var(--size-medium) + ${actions} * var(--spacing-single))`] : []), ...(trailing > 0 ? [spacer(trailing)] : [])].join(" ");
+/** 📐 Row and action targets use the same pointer-dependent pitch. */
+export function tableWindowRowPx(standard: number, coarse: boolean): number {
+  return Math.max(Math.ceil(standard), coarse ? 44 : 24);
+}
+
+/** 📊️ Align header and body, reserving offscreen widths between pinned cells and actions. */
+export function tableWindowColumnTemplate(columns: number, actions: number, leading: number, trailing: number, rowPx: number, frozen = 0): string {
+  const track = (count: number, fill = false) => {
+    const width = `${count * TABLE_COLUMN_WINDOW_WIDTH_PX}px`;
+    return `minmax(${width}, ${fill ? "1fr" : width})`;
+  };
+  const tracks = Array.from({ length: columns }, (_, index) => track(1, !trailing && index === columns - 1));
+  if (leading > 0) tracks.splice(Math.max(0, frozen), 0, track(leading));
+  if (trailing > 0) tracks.push(track(trailing));
+  if (actions > 0) tracks.push(`${actions * rowPx}px`);
+  return tracks.join(" ");
+}
+
+/** 🧊️ Keep a whole scrollable cell available beside the pinned bands when the editor narrows. */
+export function tablePinnedBandsV1(width: number, height: number, rowPx: number, gutter: number, rows: number, columns: number) {
+  return {
+    pinnedRows: height > 0 ? Math.min(rows, Math.max(0, Math.floor(height / rowPx) - 2)) : rows,
+    pinnedColumns: width > 0 ? Math.min(columns, Math.max(0, Math.floor((width - gutter) / TABLE_COLUMN_WINDOW_WIDTH_PX) - 1)) : columns,
+  };
+}
+
+/** 🧱 Keyboard and passive selection share the same sticky row and column boundaries. */
+export function scrollTableCellV1(scroller: HTMLElement, row: number, column: number, rowPx: number, frozenRows: number, frozenColumns: number, gutter = 0): void {
+  const sign = tableInlineSignV1(scroller);
+  const left = tableWindowScrollLeftForColumnV1(column, TABLE_COLUMN_WINDOW_WIDTH_PX, sign * scroller.scrollLeft, scroller.clientWidth - gutter, frozenColumns);
+  const top = tableWindowScrollTopForRowV1(row, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx, frozenRows);
+  scroller.scrollLeft = sign * left;
+  scroller.scrollTop = top;
 }
 
 /** ↔️ Grid-column navigation over the complete logical extent. */
@@ -75,9 +118,10 @@ export function tableWindowNextColumnV1(key: string, current: number, total: num
 }
 
 /** ↔️ Horizontal counterpart of `tableWindowScrollTopForRowV1`. */
-export function tableWindowScrollLeftForColumnV1(index: number, columnPx: number, scrollLeft: number, width: number): number {
+export function tableWindowScrollLeftForColumnV1(index: number, columnPx: number, scrollLeft: number, width: number, frozen = 0): number {
+  if (index < frozen) return scrollLeft;
   const left = index * columnPx;
-  if (left < scrollLeft) return left;
+  if (left < scrollLeft + frozen * columnPx) return Math.max(0, left - frozen * columnPx);
   if (left + columnPx > scrollLeft + width) return Math.max(0, left + columnPx - width);
   return scrollLeft;
 }
@@ -85,9 +129,11 @@ export function tableWindowScrollLeftForColumnV1(index: number, columnPx: number
 export type TablePickCellV1 = { readonly row: number; readonly column: number; readonly id: string };
 
 /** 🧭️ The cell an arrow key steps to from `cell` inside `rows` x `columns` logical cells — clamped to the extent, `null` for any other key. */
-export function tableWindowStepCellV1(key: string, cell: { readonly row: number; readonly column: number }, rows: number, columns: number): { readonly row: number; readonly column: number } | null {
+export function tableWindowStepCellV1(key: string, cell: { readonly row: number; readonly column: number }, rows: number, columns: number, jump = false, end?: { readonly row: number; readonly column: number } | null): { readonly row: number; readonly column: number } | null {
   if (rows <= 0 || columns <= 0) return null;
   const clamp = (value: number, count: number) => Math.min(count - 1, Math.max(0, value));
+  if (jump && key === "Home") return { row: 0, column: 0 };
+  if (jump && key === "End") return { row: clamp(end?.row ?? rows - 1, rows), column: clamp(end?.column ?? columns - 1, columns) };
   switch (key) {
     case "ArrowDown":
       return { row: clamp(cell.row + 1, rows), column: cell.column };

@@ -46,7 +46,7 @@ describe("Tree row keys", () => {
   it("stamps each row's authored key on its treeitem in the leaf, group and property layouts", () => {
     const view = render(<Tree sections={[{ id: "s", label: "S", defaultOpen: true, items: rowKeyCases.items }]} />);
     const rows = view.getAllByRole("treeitem").map((row) => [row.getAttribute("data-ui-node-key"), row.getAttribute("data-tree-row-kind")]);
-    expect(rows).toEqual(rowKeyCases.rows);
+    expect(rows).toEqual([[null, "section"], ...rowKeyCases.rows]);
   });
 
   it("renames with F2 while the label button a click leaves focused holds the focus", () => {
@@ -56,6 +56,18 @@ describe("Tree row keys", () => {
     fireEvent.keyDown(label, { key: "F2" });
     const field = view.container.querySelector<HTMLInputElement>('[data-slot="tree-rename"]')!;
     expect([field?.value, document.activeElement === field]).toEqual(["Layer 1", true]);
+  });
+
+  it("returns from rename to the editor that started it", async () => {
+    const sections = [{ id: "s", label: "Layers", defaultOpen: true, items: [{ id: "layer", label: "Layer", onClick: vi.fn(), rename: { value: "Layer", commit: vi.fn() } }] }];
+    const view = render(<><Tree sections={sections} /><Tree sections={sections} /></>);
+    const tree = view.getAllByRole("tree")[1]!;
+    const label = view.getAllByRole("button", { name: "Layer" })[1]!;
+    label.focus();
+    fireEvent.keyDown(label, { key: "F2" });
+    fireEvent.keyDown(tree.querySelector('[data-slot="tree-rename"]')!, { key: "Escape" });
+    await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    expect(document.activeElement === tree.querySelector('[id="layer"]')).toBe(true);
   });
 
   it("names an activatable leaf's label button inside the keyed row", () => {
@@ -163,7 +175,7 @@ describe("Tree connector termination", () => {
   it("recomputes the final Catalogue item on insertion, removal and emptying", () => {
     const catalogue = (ids: string[]) => <Catalogue title="Changing" items={ids.map((id) => ({ id, label: id, payload: { id } }))} />;
     const { container, getByRole, rerender, unmount } = render(catalogue(["one"]));
-    fireEvent.click(getByRole("button", { name: "Changing" }));
+    fireEvent.click(getByRole("treeitem", { name: "Changing" }));
     const guide = (id: string) => container.querySelector<HTMLElement>(`[id="${id}"] [data-slot="tree-parent-guide"]`)!;
     expect(guide("one").style.bottom).not.toBe("0px");
     rerender(catalogue(["one", "two"]));
@@ -178,7 +190,7 @@ describe("Tree connector termination", () => {
 
   it.each([1, 3])("ends the real Catalogue's %i-item branch at the last elbow", (count) => {
     const { container, getByRole, unmount } = render(<Catalogue title={connectorCases.title} items={Array.from({ length: count }, (_, index) => ({ id: `catalogue-${index}`, label: `Item ${index}`, payload: { index } }))} />);
-    fireEvent.click(getByRole("button", { name: connectorCases.title }));
+    fireEvent.click(getByRole("treeitem", { name: connectorCases.title }));
     for (let index = 0; index < count; index++) {
       const row = container.querySelector(`[id="catalogue-${index}"]`)!;
       const guide = row.querySelector<HTMLElement>('[data-slot="tree-parent-guide"]');
@@ -286,6 +298,16 @@ describe("Tree focus retention", () => {
     rerender(<Tree sections={sections(entry.parent,entry.after,"convert-line")} />);
     await waitFor(() => expect(document.activeElement).toBe(getByRole("button", {name:entry.parent}).closest("[role=treeitem]")));
     unmount();
+  });
+
+  it.each(focusCases)("keeps $id focus within the owning editor when trees reuse authored IDs", async entry => {
+    const sibling = <Tree sections={sections(entry.parent, entry.before, "convert-cubic")} />;
+    const view = render(<>{sibling}<Tree sections={sections(entry.parent, entry.before, "convert-cubic")} /></>);
+    const tree = view.getAllByRole("tree")[1]!;
+    const button = tree.querySelector<HTMLButtonElement>('[id="convert-cubic"] button')!;
+    button.focus();
+    view.rerender(<>{sibling}<Tree sections={sections(entry.parent, entry.after, "convert-line")} /></>);
+    await waitFor(() => expect(document.activeElement === tree.querySelector('[id="focus-anchor"]')).toBe(true));
   });
 
   it("does not take focus back from another control", async () => {
@@ -735,7 +757,7 @@ describe("Tree windowed containers", () => {
     const { container } = render(<Tree sections={[windowedSection({ window: { rowExtent: "standard", total: 5, offset: 0 }, items: [] })]} />);
 
     const row = container.querySelector('[data-slot="tree-section-row"]') as HTMLDivElement;
-    expect(row.getAttribute("role")).toBe("button");
+    expect(row.getAttribute("role")).toBe("treeitem");
     expect(row.getAttribute("aria-expanded")).toBe("true");
     expect(row.querySelector(".border-loading")).not.toBeNull();
 
@@ -1047,7 +1069,7 @@ describe("Tree section rows follow the sections prop in the same render", () => 
     seen.length = 0;
     act(() => publish(["filler", "filler", "field"]));
     const after = container.querySelector<HTMLInputElement>('[data-slot="draft"]');
-    expect([after === field, after?.value, document.activeElement === field, container.querySelectorAll('[role="treeitem"]').length]).toEqual([true, "-5", true, 3]);
+    expect([after === field, after?.value, document.activeElement === field, container.querySelectorAll('[role="treeitem"]:not([data-tree-row-kind="section"])').length]).toEqual([true, "-5", true, 3]);
     expect([seen.length > 0, seen.filter((entry) => entry !== "2:field")], "the control renders re-bound to its new slot — never once more against the slot it left").toEqual([true, []]);
   });
 

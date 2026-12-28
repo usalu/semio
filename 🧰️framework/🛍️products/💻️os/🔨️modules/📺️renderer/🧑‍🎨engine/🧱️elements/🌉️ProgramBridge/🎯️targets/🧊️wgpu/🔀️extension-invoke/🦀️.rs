@@ -55,6 +55,11 @@ pub use semio_framework::kernel::extension_routing::{extension_fault, route_exte
 #[cfg(not(target_arch = "wasm32"))]
 static INBOUND_REQUEST_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+#[cfg(not(target_arch = "wasm32"))]
+fn guard_extension_answer(current: bool, answer: ExtensionAnswer, extension_id: &str, instance_id: u32) -> Result<ExtensionAnswer, Fault> {
+    if current { Ok(answer) } else { Err(extension_fault("extension.invoke-failed", "extension registration changed during invocation", extension_id, Some(instance_id))) }
+}
+
 /// 🔀️ One invoke, end to end: route, activate beside the requester when needed, exchange, settle, and complete the requester once. Every refusal reaches the requester as a fault completion (never an `Err`), like the browser; only a failed completion is an `Err`.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) async fn dispatch_native(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str, req: u64) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
@@ -85,20 +90,28 @@ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extensi
     let target = target.expect("a routed extension has a target");
     let payload = request_json.as_bytes().to_vec();
     let sequence = || semio_framework::kernel::RequestId(INBOUND_REQUEST_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let stale = || extension_fault("extension.invoke-failed", "extension registration changed during invocation", extension_id, Some(instance_id));
     let activate = || async {
+        if !extension_splice::extension_result_is_current(extension_id, &target.token, target.instance) { return Err(stale()); }
         let host = target.host.as_deref().unwrap_or(&requester.plugin_id);
         let instance = target.entry.activate_extension_instance(instance_id, host, &target.capabilities).await.map_err(|error| extension_fault("extension.invoke-failed", error.to_string(), extension_id, Some(instance_id)))?;
-        extension_splice::remember_extension_instance(extension_id, Some(instance));
+        if !extension_splice::remember_extension_instance(extension_id, &target.token, target.instance, &target.entry, instance) {
+            return Err(extension_fault("extension.invoke-failed", "extension registration changed during activation", extension_id, Some(instance_id)));
+        }
         Ok::<u32, Fault>(instance)
     };
     let live = match route {
         ExtensionRoute::Live(instance) => instance,
         ExtensionRoute::ActivateBeside => activate().await?,
     };
-    let mut answer = target.entry.answer_extension_request(live, instance_id, sequence(), capability, payload.clone()).await;
+    let answer = target.entry.answer_extension_request(live, instance_id, sequence(), capability, payload.clone()).await;
+    let mut answer = guard_extension_answer(extension_splice::extension_result_is_current(extension_id, &target.token, Some(live)), answer, extension_id, instance_id)?;
     if matches!(answer, ExtensionAnswer::Failed(_)) && target.host.is_some() && matches!(route, ExtensionRoute::Live(_)) {
         if let Ok(fresh) = activate().await {
             answer = target.entry.answer_extension_request(fresh, instance_id, sequence(), capability, payload).await;
+            answer = guard_extension_answer(extension_splice::extension_result_is_current(extension_id, &target.token, Some(fresh)), answer, extension_id, instance_id)?;
+        } else if !extension_splice::extension_result_is_current(extension_id, &target.token, target.instance) {
+            return Err(stale());
         }
     }
     settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))

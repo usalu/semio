@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -271,7 +271,7 @@
+       : undefined;
+     if (terminalActor) requestActor.terminalPoll = true;
+     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
+-    if (kind === "activate" && adoption?.accepted && !adoption.adopted && typeof msg.originalAdmission?.operation === "bigint" && typeof msg.originalAdmission?.generation === "bigint") {
++    if (kind === "activate" && adoption && !adoption.adopted && typeof msg.originalAdmission?.operation === "bigint" && typeof msg.originalAdmission?.generation === "bigint") {
+       self.postMessage({ kind: "original-activation-unadopted", requestId, actorId, activationGeneration: msg.activationGeneration, operation: msg.originalAdmission.operation, generation: msg.originalAdmission.generation });
+     }
+     if ((terminalActor || isGuestTrap(error) || (!requestActor?.disposeRequested && requestActor?.api.originalSource?.nativeRefusal !== undefined)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {

@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | the cluster level}.
  */
 
+import { SharedBorderRow } from "@semio-tech/ui-react";
 import { withoutAnnotations } from "../../🗒️annotations/🟦️.ts";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
@@ -122,71 +123,84 @@ export function useClusterLevels(scene: NodeGraphScene | undefined, operators: r
 
 export type ClusterPathLabels = { readonly path: string; readonly root: string; readonly readOnly: string; readonly addInput: string; readonly addOutput: string; readonly item: string; readonly previousItem: string; readonly nextItem: string; readonly round: string; readonly previousRound: string; readonly nextRound: string; readonly loading: string; readonly cancel: string; readonly ports: string; readonly inputs: string; readonly outputs: string; readonly portName: string; readonly list: string; readonly moveUp: string; readonly moveDown: string; readonly remove: string };
 
-const BAR_BUTTON = "whitespace-nowrap px-1 py-0.5 hover:bg-active-base aria-[current=page]:font-medium disabled:opacity-50";
+const BAR_BUTTON = "min-h-11 min-w-11 flex-auto px-2 [overflow-wrap:anywhere] hover:bg-active-base aria-[current=page]:font-medium disabled:opacity-50";
 
 /** 🎚️ One stepper through the items or rounds of a level; `more` says a repeat goes on past the last known round. */
 function Stepper({ label, previous, next, at, count, more, onStep }: { readonly label: string; readonly previous: string; readonly next: string; readonly at: number; readonly count: number; readonly more: boolean; readonly onStep: (at: number) => void }) {
   if (count <= 1 && !more) return null;
   return (
-    <span className="flex items-center gap-1">
-      <button type="button" className={BAR_BUTTON} aria-label={previous} disabled={at === 0} onClick={() => onStep(at - 1)}>
+    <SharedBorderRow as="span" framed={false} className="min-w-0 flex-auto">
+      <button type="button" data-shared-border-cell="" className={BAR_BUTTON} aria-label={previous} disabled={at === 0} onClick={() => onStep(at - 1)}>
         ‹
       </button>
-      <output aria-live="polite" className="whitespace-nowrap">{`${label} ${at + 1}/${count}${more ? "+" : ""}`}</output>
-      <button type="button" className={BAR_BUTTON} aria-label={next} disabled={at >= count - 1} onClick={() => onStep(at + 1)}>
+      <output data-shared-border-cell="" aria-live="polite" className="flex min-w-0 flex-auto items-center justify-center px-1 [overflow-wrap:anywhere]">{`${label} ${at + 1}/${count}${more ? "+" : ""}`}</output>
+      <button type="button" data-shared-border-cell="" className={BAR_BUTTON} aria-label={next} disabled={at >= count - 1} onClick={() => onStep(at + 1)}>
         ›
       </button>
-    </span>
+    </SharedBorderRow>
+  );
+}
+
+function PortName({ name, label, dismiss, move, rename }: { readonly name: string; readonly label: string; readonly dismiss: () => void; readonly move: (delta: number) => void; readonly rename: (value: string) => void }) {
+  const submitted = useRef(name);
+  const commit = (field: HTMLInputElement) => {
+    const value = field.value.trim() || submitted.current;
+    field.value = value;
+    if (submitted.current === value) return;
+    submitted.current = value;
+    rename(value);
+  };
+  return (
+    <input
+      defaultValue={name}
+      aria-label={`${label}: ${name}`}
+      data-shared-border-cell=""
+      className="min-h-11 min-w-0 flex-[1_1_9rem] bg-background px-2"
+      onBlur={(event) => commit(event.currentTarget)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+        if (event.key === "Enter" || event.key === "Escape") {
+          event.preventDefault();
+          if (event.key === "Enter") commit(event.currentTarget);
+          else if (event.currentTarget.value !== submitted.current) event.currentTarget.value = submitted.current;
+          else dismiss();
+        } else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+          event.preventDefault();
+          move(event.key === "ArrowUp" ? -1 : 1);
+        }
+      }}
+    />
   );
 }
 
 /** 🔌️ The ports of one side by name: rename with Enter, reorder with Alt+Arrow or the buttons, switch between value and list, remove. */
-function PortList({ side, title, rows, labels, changePort }: { readonly side: PortChange["side"]; readonly title: string; readonly rows: readonly ClusterPortRow[]; readonly labels: ClusterPathLabels; readonly changePort: (change: PortChange) => void }) {
+function PortList({ side, title, rows, labels, changePort, dismiss }: { readonly dismiss: () => void; readonly side: PortChange["side"]; readonly title: string; readonly rows: readonly ClusterPortRow[]; readonly labels: ClusterPathLabels; readonly changePort: (change: PortChange) => void }) {
   return (
-    <fieldset className="flex flex-col gap-0.5">
-      <legend className="font-medium">{title}</legend>
+    <fieldset className="m-0 min-w-0 p-0">
+      <legend data-shared-border-cell="" className="w-full px-2 py-1 font-medium">{title}</legend>
       <ul>
         {rows.map((port, at) => {
           const move = (to: number) => {
             if (to >= 0 && to < rows.length) changePort({ side, change: "move", port: port.id, value: String(to) });
           };
-          const rename = (field: HTMLInputElement) => {
-            const value = field.value.trim();
-            if (value === "" || value === port.name) field.value = port.name;
-            else changePort({ side, change: "rename", port: port.id, value });
-          };
           return (
-            <li key={port.id} className="flex items-center gap-1">
-              <input
-                key={port.name}
-                defaultValue={port.name}
-                aria-label={`${labels.portName}: ${port.name}`}
-                className="w-28 rounded border border-border bg-background px-1"
-                onBlur={(event) => rename(event.currentTarget)}
-                onKeyDown={(event) => {
-                  event.stopPropagation();
-                  if (event.key === "Enter") rename(event.currentTarget);
-                  else if (event.key === "Escape") event.currentTarget.value = port.name;
-                  else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-                    event.preventDefault();
-                    move(at + (event.key === "ArrowUp" ? -1 : 1));
-                  }
-                }}
-              />
-              <label className="flex items-center gap-0.5">
+            <SharedBorderRow as="li" framed={false} key={port.id} wrap>
+              <PortName key={port.name} name={port.name} label={labels.portName} dismiss={dismiss} move={(delta) => move(at + delta)} rename={(value) => changePort({ side, change: "rename", port: port.id, value })} />
+              <label data-shared-border-cell="" className="flex min-h-11 min-w-11 flex-auto items-center justify-center px-2 [overflow-wrap:anywhere]">
                 <input type="checkbox" checked={port.list} aria-label={`${labels.list}: ${port.name}`} onChange={(event) => changePort({ side, change: "type", port: port.id, value: event.currentTarget.checked ? "list" : "value" })} />
-                {labels.list}
+                <span className="ps-1">{labels.list}</span>
               </label>
-              <button type="button" className={BAR_BUTTON} aria-label={`${labels.moveUp}: ${port.name}`} disabled={at === 0} onClick={() => move(at - 1)}>
+              <button type="button" data-shared-border-cell="" className={BAR_BUTTON} aria-label={`${labels.moveUp}: ${port.name}`} disabled={at === 0} onClick={() => move(at - 1)}>
                 ↑
               </button>
-              <button type="button" className={BAR_BUTTON} aria-label={`${labels.moveDown}: ${port.name}`} disabled={at === rows.length - 1} onClick={() => move(at + 1)}>
+              <button type="button" data-shared-border-cell="" className={BAR_BUTTON} aria-label={`${labels.moveDown}: ${port.name}`} disabled={at === rows.length - 1} onClick={() => move(at + 1)}>
                 ↓
               </button>
-              <button type="button" className={BAR_BUTTON} aria-label={`${labels.remove}: ${port.name}`} onClick={() => changePort({ side, change: "remove", port: port.id })}>
+              <button type="button" data-shared-border-cell="" className={BAR_BUTTON} aria-label={`${labels.remove}: ${port.name}`} onClick={() => changePort({ side, change: "remove", port: port.id })}>
                 ✕
               </button>
-            </li>
+            </SharedBorderRow>
           );
         })}
       </ul>
@@ -194,60 +208,90 @@ function PortList({ side, title, rows, labels, changePort }: { readonly side: Po
   );
 }
 
-export function ClusterPathBar({ levels, editable, labels }: { readonly levels: Pick<ClusterLevels, "crumbs" | "show" | "pick" | "page" | "showPick" | "cancel" | "ports" | "changePort">; readonly editable: boolean; readonly labels: ClusterPathLabels }) {
+type ClusterPathProps = { readonly levels: Pick<ClusterLevels, "crumbs" | "show" | "pick" | "page" | "showPick" | "cancel" | "ports" | "changePort">; readonly editable: boolean; readonly labels: ClusterPathLabels };
+
+export function ClusterPathBar(props: ClusterPathProps) {
+  const path = props.levels.crumbs.map(({ id }) => id);
+  return path.length ? <ClusterPathControls key={JSON.stringify([props.editable, path])} {...props} /> : null;
+}
+
+function ClusterPathControls({ levels, editable, labels }: ClusterPathProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = React.useId();
+  const dismiss = () => {
+    setListed(false);
+    trigger.current?.focus();
+  };
   const { crumbs, show, pick, page, showPick, cancel, ports, changePort } = levels;
   const [listed, setListed] = useState(false);
   const stale = page !== null && page.items > 0 && (Math.min(pick.item, page.items - 1) !== page.item || (pick.round < page.rounds && pick.round !== page.round));
   const waiting = page !== null && !page.halted && (page.loading || stale);
-  if (crumbs.length === 0) return null;
   return (
-    <nav aria-label={labels.path} data-graph-cluster-path="" className="absolute left-2 top-2 z-50 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded border border-border bg-background px-1 text-xs text-foreground" onPointerDown={(event) => event.stopPropagation()}>
-      <ol className="flex items-center gap-1">
+    <SharedBorderRow
+      as="nav"
+      orientation="vertical"
+      aria-label={labels.path}
+      data-graph-cluster-path=""
+      framed={false}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (listed && event.key === "Escape" && !event.nativeEvent.isComposing && !event.defaultPrevented) {
+          event.preventDefault();
+          dismiss();
+        }
+      }}
+    >
+      <SharedBorderRow as="ol" framed={false} wrap>
         {[{ id: "", name: labels.root }, ...crumbs].map((crumb, depth) => (
-          <li key={crumb.id} className="flex items-center gap-1">
+          <li key={depth} data-shared-border-cell="" className="flex min-w-0 flex-auto items-center">
             {depth > 0 ? <span aria-hidden="true">›</span> : null}
             <button type="button" className={BAR_BUTTON} aria-current={depth === crumbs.length ? "page" : undefined} onClick={() => show(depth)}>
               {crumb.name}
             </button>
           </li>
         ))}
-      </ol>
-      {page ? (
-        <>
-          <Stepper label={labels.item} previous={labels.previousItem} next={labels.nextItem} at={Math.min(pick.item, Math.max(page.items - 1, 0))} count={page.items} more={false} onStep={(item) => showPick({ item, round: 0 })} />
-          <Stepper label={labels.round} previous={labels.previousRound} next={labels.nextRound} at={Math.min(pick.round, Math.max(page.rounds - 1, 0))} count={page.rounds} more={page.more} onStep={(round) => showPick({ item: pick.item, round })} />
-        </>
-      ) : null}
-      {waiting ? (
-        <span role="status" className="flex items-center gap-1 whitespace-nowrap">
-          {labels.loading}
-          {page.total > 1 ? <progress aria-label={labels.loading} className="w-16" value={page.done} max={page.total} /> : null}
-          <button type="button" className={BAR_BUTTON} onClick={cancel}>
-            {labels.cancel}
-          </button>
-        </span>
-      ) : null}
-      {editable ? (
-        <>
-          <button type="button" className={BAR_BUTTON} onClick={() => changePort({ side: "input", change: "add" })}>
-            {labels.addInput}
-          </button>
-          <button type="button" className={BAR_BUTTON} onClick={() => changePort({ side: "output", change: "add" })}>
-            {labels.addOutput}
-          </button>
-          <button type="button" className={BAR_BUTTON} aria-expanded={listed} onClick={() => setListed(!listed)}>
-            {labels.ports}
-          </button>
-          {listed ? (
-            <div className="absolute left-0 top-full z-50 flex max-h-64 flex-col gap-1 overflow-auto rounded border border-border bg-background p-1">
-              <PortList side="input" title={labels.inputs} rows={ports.inputs} labels={labels} changePort={changePort} />
-              <PortList side="output" title={labels.outputs} rows={ports.outputs} labels={labels} changePort={changePort} />
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <span className="whitespace-nowrap text-muted-foreground">{labels.readOnly}</span>
+      </SharedBorderRow>
+      <SharedBorderRow framed={false} wrap>
+        {page ? (
+          <>
+            <Stepper label={labels.item} previous={labels.previousItem} next={labels.nextItem} at={Math.min(pick.item, Math.max(page.items - 1, 0))} count={page.items} more={false} onStep={(item) => showPick({ item, round: 0 })} />
+            <Stepper label={labels.round} previous={labels.previousRound} next={labels.nextRound} at={Math.min(pick.round, Math.max(page.rounds - 1, 0))} count={page.rounds} more={page.more} onStep={(round) => showPick({ item: pick.item, round })} />
+          </>
+        ) : null}
+        {waiting ? (
+          <>
+            <span role="status" data-shared-border-cell="" className="flex min-w-0 flex-auto flex-wrap items-center px-1 [overflow-wrap:anywhere]">
+              {labels.loading}
+              {page.total > 1 ? <progress aria-label={labels.loading} className="w-16" value={page.done} max={page.total} /> : null}
+            </span>
+            <button type="button" data-shared-border-cell="" className={BAR_BUTTON} onClick={cancel}>
+              {labels.cancel}
+            </button>
+          </>
+        ) : null}
+        {editable ? (
+          <>
+            <button type="button" data-shared-border-cell="" className={BAR_BUTTON} onClick={() => changePort({ side: "input", change: "add" })}>
+              {labels.addInput}
+            </button>
+            <button type="button" data-shared-border-cell="" className={BAR_BUTTON} onClick={() => changePort({ side: "output", change: "add" })}>
+              {labels.addOutput}
+            </button>
+            <button type="button" data-shared-border-cell="" className={BAR_BUTTON} ref={trigger} aria-controls={panel} aria-expanded={listed} onClick={() => setListed(!listed)}>
+              {labels.ports}
+            </button>
+          </>
+        ) : (
+          <span data-shared-border-cell="" className="flex items-center px-2 text-muted-foreground">{labels.readOnly}</span>
+        )}
+      </SharedBorderRow>
+      {editable && (
+        <div id={panel} hidden={!listed}>
+          {listed && (["input", "output"] as const).map((side) => (
+            <PortList key={side} side={side} title={side === "input" ? labels.inputs : labels.outputs} rows={side === "input" ? ports.inputs : ports.outputs} labels={labels} changePort={changePort} dismiss={dismiss} />
+          ))}
+        </div>
       )}
-    </nav>
+    </SharedBorderRow>
   );
 }

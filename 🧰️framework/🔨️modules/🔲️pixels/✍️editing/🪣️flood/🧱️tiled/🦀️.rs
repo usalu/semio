@@ -134,6 +134,6 @@ impl TiledFlood {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "whitebox-laws"))]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

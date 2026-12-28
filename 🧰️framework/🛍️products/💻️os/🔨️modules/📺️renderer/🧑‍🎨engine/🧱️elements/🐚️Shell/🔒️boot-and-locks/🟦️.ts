@@ -117,6 +117,10 @@ export function resolveShellDefaults(brand: ShellBrand | undefined, defaults: Fr
  * otherwise the first registered example (matches wgpu `sync_session_chrome`) so the navbar never
  * boots on “No example” while the plugin’s default document is already that first fixture.
  */
+export function bootsExampleV1(hostMode: boolean, documentInitialized: boolean, staticSite: boolean): boolean {
+  return !hostMode && !documentInitialized && !staticSite;
+}
+
 export function resolveBootExampleId(
   activeExampleId: string,
   exampleOptions: readonly { readonly id: string }[],

@@ -26,7 +26,7 @@ fn run(wire:&[u8],stop:Option<usize>,expected:Option<&editing::SnapshotEditEvent
 }
 #[test]
 fn retained_wire_refuses_a_rebound_original_before_parsing_or_losing_custody(){
- let wire=b"{\"EditSnapshot\":{\"event\":{\"operation\":\"removeValue\",\"path\":\"/entities/0\"}}}".to_vec();let foreign=wire.clone();let mut caller=OriginalWorkFixture::new();let mut reader=CommandWire::default();
+ let wire=br#"{"EditSnapshot":{"event":{"operation":"removeValue","path":"/entities/0"}}}"#.to_vec();let foreign=wire.clone();let mut caller=OriginalWorkFixture::new();let mut reader=CommandWire::default();
  assert!(!caller.work_turn(grant(),1,|cx|reader.advance(&wire,cx)).unwrap());let before=(reader.position(),reader.source,reader.phase as u8);
  let (result,heap)=caller.work_turn(grant(),1,|cx|{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||reader.advance(&foreign,cx));Ok((result,heap))}).unwrap();
  assert!(result.is_err());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!((reader.position(),reader.source,reader.phase as u8),before);
@@ -38,4 +38,13 @@ fn neutral_original_command_wire_receives_exact_events_and_closes_every_cancelle
  for row in fixture["valid"].as_array().unwrap(){let wire=row.to_string();let event=editing::SnapshotEditEvent::from_value(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&row["EditSnapshot"]["event"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())).unwrap();let turns=run(wire.as_bytes(),None,Some(&event));for prefix in 1..=turns{run(wire.as_bytes(),Some(prefix),Some(&event));}}
  for row in fixture["invalid"].as_array().unwrap(){run(row.to_string().as_bytes(),None,None);}
  for wire in fixture["invalidWire"].as_array().unwrap(){run(wire.as_str().unwrap().as_bytes(),None,None);}
+}
+
+#[test]
+fn original_wire_refuses_unrecognized_revision_and_identity_without_fallback() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/command-wire.json")).unwrap();
+ for row in fixture["unattested"].as_array().unwrap() {
+  let wire=row.to_string();let turns=run(wire.as_bytes(),None,None);
+  for prefix in 1..=turns { run(wire.as_bytes(),Some(prefix),None); }
+ }
 }

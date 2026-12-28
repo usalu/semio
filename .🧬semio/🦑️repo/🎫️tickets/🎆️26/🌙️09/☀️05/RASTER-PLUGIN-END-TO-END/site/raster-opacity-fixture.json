@@ -1,0 +1,31 @@
+{
+  "canvas": [
+    512,
+    512
+  ],
+  "size": [
+    32,
+    32
+  ],
+  "lower": [
+    0,
+    255,
+    0,
+    153
+  ],
+  "upper": [
+    255,
+    0,
+    0,
+    204
+  ],
+  "opacity": 0.5,
+  "expected": [
+    134,
+    121,
+    0,
+    194
+  ],
+  "sharpTolerance": 2,
+  "pixelTolerance": 1
+}

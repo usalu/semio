@@ -131,7 +131,7 @@ async fn text_content_and_size_each_undo_as_one_selection_edit() {
             if field == "textContent" { text.content = value.into(); } else { text.size = 36.0; }
         }
         load_drawing_fixture(&mut app, &before).await;
-        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec!["first".into(), "second".into()], field: field.into(), value: value.into() }), |app| app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,index:None, layer_ids: vec!["first".into(), "second".into()], field: field.into(), value: value.into() }), |app| app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
 }
 
@@ -284,6 +284,56 @@ async fn grouping_selects_the_group_and_ungrouping_its_former_children() {
     assert_eq!(selected_strokes(&app).await, [group]);
     settled(&mut app, command("ungroup", &[]), &meta).await;
     assert_eq!(selected_strokes(&app).await, ["left", "right"]);
+}
+
+/// 🎯️ Law: a command that makes a group, mask, boolean or outline selects what it made, and its opposite selects the parts.
+#[semio_framework_async_macros::async_test]
+async fn a_command_that_makes_or_takes_apart_selects_the_result() {
+    let edit = |operation: &str, ids: &[&str]| DrawingCommand::EditSelection(edit_selection::EditSelection { operation: operation.into(), ids: ids.iter().map(|id| (*id).into()).collect(), value: String::new() });
+    let layer_ids = |app: &DrawingAppFixture| app.snapshot().unwrap().layers.iter().map(|layer| semio_s_artifact_draw_drawing_model::layer_base(layer).id.to_string_owner()).collect::<Vec<_>>();
+    let union = DrawingCommand::CombineBoolean(semio_s_artifact_draw_drawing_editor_commands::combine_boolean::CombineBoolean { operation: "union".into(), ids: Vec::new() });
+    let flatten = DrawingCommand::FlattenBoolean(semio_s_artifact_draw_drawing_editor_commands::flatten_boolean::FlattenBoolean { ids: Vec::new() });
+    let (mut app, meta) = selecting_app(vec![block("left", 0.0), block("right", 200.0)]).await;
+    for (step, command, parts) in [
+        ("make a mask of two shapes", edit("makeClippingMask", &["left", "right"]), false),
+        ("release it", edit("releaseClippingMask", &[]), false),
+        ("make a mask of the group", edit("makeClippingMask", &[]), false),
+        ("release it again", edit("releaseClippingMask", &[]), false),
+        ("ungroup", edit("ungroup", &[]), true),
+        ("group", edit("group", &[]), false),
+        ("ungroup again", edit("ungroup", &[]), true),
+        ("union", union, false),
+        ("flatten the boolean", flatten, false),
+        ("release the compound path", edit("releaseCompound", &[]), true),
+        ("combine the paths", edit("combinePaths", &[]), false),
+    ] {
+        settled(&mut app, command, &meta).await;
+        let (mut selected, mut layers) = (selected_strokes(&app).await, layer_ids(&app));
+        selected.sort();
+        layers.sort();
+        assert_eq!(selected, layers, "{step}: everything on the board is what was made");
+        assert_eq!(layers.len(), if parts { 2 } else { 1 }, "{step}");
+    }
+
+    let (mut app, meta) = selecting_app(vec![group_of("g", vec![block("inner", 0.0)]), block("other", 200.0)]).await;
+    for operation in ["makeClippingMask", "releaseClippingMask"] {
+        settled(&mut app, edit(operation, &["g"]), &meta).await;
+        assert_eq!(selected_strokes(&app).await, ["g"], "{operation} from the menu of a layer that was not selected");
+    }
+
+    for filled in [false, true] {
+        let mut stroked = block("stroked", 0.0);
+        let attributes = &mut semio_s_artifact_draw_drawing_model::layer_base_mut(&mut stroked).attributes;
+        attributes.stroke = Some(semio_s_artifact_draw_drawing_model::StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 2.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter, dash: None, paint: None, miter_limit: None, dash_offset: None, align: None, start_arrow: None, end_arrow: None });
+        if !filled {
+            attributes.fill = None;
+        }
+        let (mut app, meta) = selecting_app(vec![stroked]).await;
+        let outline = DrawingCommand::OutlineStroke(semio_s_artifact_draw_drawing_editor_commands::outline_stroke::OutlineStroke { ids: vec!["stroked".into()] });
+        settled(&mut app, outline, &meta).await;
+        let made = layer_ids(&app).pop().expect("the outline");
+        assert_eq!(selected_strokes(&app).await, [made], "filled={filled}: the outline is selected");
+    }
 }
 
 async fn selecting_app(layers: Vec<DrawingLayerNode>) -> (DrawingAppFixture, semio_plugin::ActionMeta) {

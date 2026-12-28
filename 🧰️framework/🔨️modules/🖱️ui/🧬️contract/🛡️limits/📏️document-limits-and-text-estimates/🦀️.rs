@@ -122,7 +122,7 @@ pub(super) fn component_text_bytes(component: &crate::Component) -> usize {
         Progress(props) => props.value_text.0.len(),
         Extension(props) => props.extension.len(),
         Table(props) => props.label.0.len() + props.columns.iter().map(|column| column.0.len()).sum::<usize>() + label_bytes(&props.row_label) + label_bytes(&props.column_label) + label_bytes(&props.actions_label),
-        TableRow(props) => props.cells.iter().map(|cell| cell.len()).sum(),
+        TableRow(props) => props.cells.iter().map(|cell| cell.len()).sum::<usize>() + label_bytes(&props.header),
         Separator(_) | Slider(_) | NumberStepper(_) | Ring(_) | IconSelect(_) | Tree(_) | Surface(_) => 0,
     }
 }

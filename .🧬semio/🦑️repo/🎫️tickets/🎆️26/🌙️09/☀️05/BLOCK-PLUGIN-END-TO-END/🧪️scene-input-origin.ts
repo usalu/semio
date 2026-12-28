@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+const fixture = JSON.parse(await readFile(new URL("./🧫️scene-input-origin.json", import.meta.url), "utf8"));
+const owner = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🙋️person-choice/🟦️.ts";
+const { asPersonChoice, sceneInputOrigin } = await import(resolve(owner));
+const observed = [sceneInputOrigin()];
+const result = asPersonChoice(() => {
+  observed.push(sceneInputOrigin());
+  const nested = asPersonChoice(sceneInputOrigin);
+  observed.push(nested, sceneInputOrigin());
+  return nested;
+});
+observed.push(result, sceneInputOrigin());
+const rejected = new Error("person action refused");
+assert.throws(() => asPersonChoice(() => { observed.push(sceneInputOrigin()); throw rejected; }), (error) => error === rejected);
+observed.push(sceneInputOrigin());
+assert.deepEqual(observed, fixture.origins);
+const task = asPersonChoice(async () => sceneInputOrigin());
+assert.equal(sceneInputOrigin(), fixture.afterAsyncDispatch);
+assert.equal(await task, fixture.asyncDispatch);
+console.log("Scene choice scope restores the previous origin across nested dispatch, refusal, and asynchronous return");

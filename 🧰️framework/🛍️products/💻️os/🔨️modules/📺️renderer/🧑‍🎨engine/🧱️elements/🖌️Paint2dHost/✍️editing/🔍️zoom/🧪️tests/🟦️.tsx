@@ -13,6 +13,8 @@ Object.assign(dom.window.HTMLElement.prototype, { setPointerCapture: () => {}, r
 
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
+const { UiI18nProvider } = await import("../../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/📚️I18n/⚛️context/🟦️.ts");
+const { createUiI18nInstance } = await import("../../../../../../../../../../🔨️modules/🖱️ui/🌐️i18n/🔡️instance/🟦️.ts");
 const { ZoomOverlay } = await import("../🟦️.tsx");
 const { observedCameraRefV1 } = await import("../../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts");
 
@@ -21,12 +23,14 @@ const container = { current: { getBoundingClientRect: () => ({ left: 0, top: 0, 
 
 async function mounted(start: number[]) {
   const camera = observedCameraRefV1({ x: start[0]!, y: start[1]!, zoom: start[2]! });
+  const instance = createUiI18nInstance({ language: "en", supportedLanguages: ["en", "de"] });
+  for (const locale of ["en", "de"]) instance.addBundle(locale, {});
   const published: ZoomCamera[] = [];
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  await act(async () => root.render(<ZoomOverlay camera={camera} container={container} onCameraChange={(next, ended) => { camera.current = next; if (ended) published.push(next); }} onWheel={() => {}} />));
+  await act(async () => root.render(<UiI18nProvider instance={instance}><ZoomOverlay camera={camera} container={container} onCameraChange={(next, ended) => { camera.current = next; if (ended) published.push(next); }} onWheel={() => {}} /></UiI18nProvider>));
   const surface = host.querySelector<HTMLDivElement>("[data-paint2d-zoom]")!;
-  return { camera, published, host, surface, unmount: () => act(async () => root.unmount()) };
+  return { instance, camera, published, host, surface, unmount: () => act(async () => root.unmount()) };
 }
 
 const pointer = (surface: Element, type: string, [x, y]: number[], alt: boolean) => act(async () => {
@@ -54,8 +58,9 @@ test("keys reach the same cameras", async () => {
   for (const row of fixture.keys) {
     const view = await mounted(row.camera);
     for (const step of row.steps) {
+      await act(() => view.instance.changeLanguage(step.locale));
       await act(async () => { view.surface.dispatchEvent(new dom.window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: step.key, shiftKey: step.shift, altKey: step.alt })); });
-      if (step.kind !== "ignored" && step.locale === "en") expect(view.host.querySelector('[role="status"]')!.textContent).toBe((step as { text: string }).text);
+      if (step.kind !== "ignored") expect(view.host.querySelector('[role="status"]')!.textContent).toBe((step as { text: string }).text);
       if (step.kind === "camera") near(view.camera.current, (step as { cameraAfter: number[] }).cameraAfter);
     }
     await view.unmount();

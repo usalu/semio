@@ -19,10 +19,10 @@ import { type FrameworkPackageEntry, emitFrameworkPackagesTypeScript, generateFr
 import type { AssetSpecRow, PlaygroundEntry } from "../🎮️playground/📋️contract/🟦️.ts";
 import { generatePlaygroundRegistry, generateWithheldPlaygroundRegistry, projectPlaygroundRegistryV1 } from "../🎮️playground/🔎️discovery/🟦️.ts";
 import { buildPlaygroundSession } from "../🎮️playground/🧭️session/🟦️.ts";
-import { type GeneratedCatalogProjection, filterProjectedPluginRegistry, registryModuleDirectories } from "../📖️catalog-view/🟦️.ts";
+import { GENERATED_CATALOG_PROJECTION, type GeneratedCatalogProjection, filterProjectedPluginRegistry, registryModuleDirectories } from "../📖️catalog-view/🟦️.ts";
 import { findNewContractPluginRoots, validatePlaygroundRegistry, validateTaxonomyTree } from "../🗿️taxonomy-validation/🟦️.ts";
 import { SHIPPED_COMPONENT_PROFILE, componentDeliverableV1 } from "../../📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🟦️.ts";
-import { writeGeneratedFileIfChanged } from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts";
+import {withCatalogFileStagingV1,withCatalogPublicationV1,writeCatalogFileV1} from "../📦️catalog-file/🟦️.ts";
 
 
 export function emitTypeScript(entries: DeployedRegistryEntryV1[], directories: readonly ModuleDirectory[], outputRoot = parseCatalogPublicationV1(neutralPublication).outputRoot): string {
@@ -323,6 +323,7 @@ export function renderCatalogFiles(repoRoot: string, view: RegistryCatalogInputV
   const playgrounds = projectPlaygroundRegistryV1(repoRoot, entries, view);
   const catalogPlaygrounds = [...playgrounds, ...generateWithheldPlaygroundRegistry(repoRoot, diagnostics, view)].sort((a, b) => a.variant.localeCompare(b.variant));
   const frameworkPackages = generateFrameworkPackageRegistry(repoRoot, packages);
+  const sources = generateComponentSourceRegistry(repoRoot,{packages,view});
   return {
     entries,
     diagnostics,
@@ -332,9 +333,9 @@ export function renderCatalogFiles(repoRoot: string, view: RegistryCatalogInputV
       "📣️publication.json": `${JSON.stringify(publication,null,2)}\n`,
       "🦀️catalog.json": emitNativeCatalogV1(entries,playgrounds),
       "🔌️plugins.json": `${JSON.stringify(entries, null, 2)}\n`,
-      "🗂️sources.json": `${JSON.stringify(generateComponentSourceRegistry(repoRoot,{packages,view}),null,2)}\n`,
+      "🗂️sources.json": `${JSON.stringify(sources,null,2)}\n`,
       [REGISTRY_DIAGNOSTICS_FILE]: `${JSON.stringify(diagnostics, null, 2)}\n`,
-      "🧩️plugins/🟦️.ts": emitTypeScript(entries, registryModuleDirectories(generateComponentSourceRegistry(repoRoot, {packages,view}).flatMap(row => row.directoryName === undefined ? [] : [{pluginId:row.pluginId,directoryName:row.directoryName}])) , publication.outputRoot),
+      "🧩️plugins/🟦️.ts": emitTypeScript(entries, registryModuleDirectories(sources.flatMap(row => row.directoryName === undefined ? [] : [{pluginId:row.pluginId,directoryName:row.directoryName}])) , publication.outputRoot),
       "🎠️playgrounds.json": `${JSON.stringify(playgrounds, null, 2)}\n`,
       "🚀️playgrounds.json": `${JSON.stringify(catalogPlaygrounds, null, 2)}\n`,
       "🎮️playgrounds/🟦️.ts": emitPlaygroundsTypeScript(catalogPlaygrounds, publication.outputRoot),
@@ -343,6 +344,7 @@ export function renderCatalogFiles(repoRoot: string, view: RegistryCatalogInputV
       "🖥️hosts/🦀️.rs": emitRustHosts(entries, playgrounds),
       "🗿️artifacts/🦀️.rs": emitRustArtifacts(entries, repoRoot),
       ...renderOwnerPublications(repoRoot, packages, view, Object.fromEntries(entries.map((entry) => [componentLibraryManifestV1(entry.cratePath), publicationComponentAdmission(repoRoot, componentDeliverableV1(join(repoRoot, entry.cratePath), entry.packageName, SHIPPED_COMPONENT_PROFILE).wasm)]))).files,
+      [GENERATED_CATALOG_PROJECTION]: `${JSON.stringify({version:1,entries,playgrounds,sources,catalogPlaygrounds,diagnostics})}\n`,
     },
   };
 }
@@ -384,18 +386,23 @@ export function catalogOutputInventory(outDir: string): { directories: string[];
 export class GenerateScript extends BundleScript {
   readonly publication: CatalogPublicationV1;
   constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
-  run(_segments: string[]): void {
-    const repoRoot = this.repoRoot;
-    const recording = recordingCatalogViewV1(registryCatalogInputView(repoRoot, TAXONOMY), repoRoot);
-    const { files, entries, diagnostics, playgrounds, frameworkPackages } = renderCatalogFiles(repoRoot, recording.view, "exclude", this.publication);
-    const outDir = join(repoRoot, this.publication.outputRoot);
-    publishCatalogFilesV1(outDir,files);
-    writeCatalogReceiptV1(repoRoot, outDir, recording.observations());
-    console.log(`plugin registry catalog refreshed (${entries.length} plugin crates, ${playgrounds.length} playgrounds, ${frameworkPackages.length} framework packages) -> ${outDir}`);
-    if (diagnostics.length) {
-      console.warn(`plugin registry withheld ${diagnostics.length} plugin(s) until re-described (see 🤖️generated/${REGISTRY_DIAGNOSTICS_FILE}):`);
-      for (const row of diagnostics) console.warn(`  - ${row.pluginId}: ${row.code === "stale-channel" ? `descriptor app channel ${JSON.stringify(row.descriptorChannel)} ≠ host ${row.hostChannel}` : row.code === "invalid-descriptor" ? `invalid descriptor: ${row.detail}` : `runtime dependency ${row.dependency} is withheld`}`);
-    }
+  async run(_segments: string[]): Promise<void> {
+    const repoRoot = this.repoRoot, outDir = join(repoRoot, this.publication.outputRoot);
+    await withCatalogPublicationV1(repoRoot, outDir, this.invocation, async control => {
+      const recording = recordingCatalogViewV1(registryCatalogInputView(repoRoot, TAXONOMY), repoRoot);
+      const { files, entries, diagnostics, playgrounds, frameworkPackages } = renderCatalogFiles(repoRoot, recording.view, "exclude", this.publication);
+      control.signal.throwIfAborted();
+      publishCatalogFilesV1(outDir,files);
+      control.signal.throwIfAborted();
+      writeCatalogReceiptV1(repoRoot, outDir, recording.observations());
+      control.signal.throwIfAborted();
+      if (!catalogFilesCurrentV1(outDir, files) || !catalogReceiptCurrentV1(repoRoot, outDir, registryCatalogInputView(repoRoot, TAXONOMY))) throw Error("Published catalog changed before settlement");
+      console.log(`plugin registry catalog refreshed (${entries.length} plugin crates, ${playgrounds.length} playgrounds, ${frameworkPackages.length} framework packages) -> ${outDir}`);
+      if (diagnostics.length) {
+        console.warn(`plugin registry withheld ${diagnostics.length} plugin(s) until re-described (see 🤖️generated/${REGISTRY_DIAGNOSTICS_FILE}):`);
+        for (const row of diagnostics) console.warn(`  - ${row.pluginId}: ${row.code === "stale-channel" ? `descriptor app channel ${JSON.stringify(row.descriptorChannel)} ≠ host ${row.hostChannel}` : row.code === "invalid-descriptor" ? `invalid descriptor: ${row.detail}` : `runtime dependency ${row.dependency} is withheld`}`);
+      }
+    });
   }
 }
 
@@ -573,7 +580,10 @@ export function publishCatalogFilesV1(outDir:string,files:Readonly<Record<string
     for (const path of actual.files) if (!expectedFiles.has(path)) rmSync(join(outDir, path), { force: true });
     for (const path of actual.directories.sort((left, right) => right.split("/").length - left.split("/").length)) if (!expectedDirectories.has(path)) rmSync(join(outDir, path), { recursive: true, force: true });
     for (const path of expected.directories) mkdirSync(join(outDir, path), { recursive: true });
-    for (const [name, content] of Object.entries(files)) writeGeneratedFileIfChanged(join(outDir, name), content);
+    withCatalogFileStagingV1(outDir, staging => {
+      let index = 0;
+      for (const [name, content] of Object.entries(files)) writeCatalogFileV1(join(outDir, name), content, staging, String(index++));
+    });
 }
 
 /** 🔁️ Whether the catalog published at `outDir` is byte-identical to `files`: the same file set and the same content of every file, so a catalog generated before a manifest edit is stale by content and never by timestamp. */

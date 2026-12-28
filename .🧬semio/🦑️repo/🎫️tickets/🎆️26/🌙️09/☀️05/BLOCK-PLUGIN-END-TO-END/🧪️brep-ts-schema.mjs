@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import {parsePatch,applyPatch} from "diff";
+const require=createRequire(process.cwd()+"/package.json"),{Validator}=require("jsonschema"),base64=require("base64-js"),dir=new URL("./",import.meta.url);
+const fixture=JSON.parse(readFileSync(new URL("🧫️brep-binding-event.json",dir),"utf8")),path="✏️s/🔌️plugins/🧱️block/🧬️schema/🧱️document-fields/🔣️.json";
+const patch=parsePatch(readFileSync(new URL("🗑️generated/brep-ts-schema-fragment.patch",dir),"utf8")).find(p=>p.newFileName===path);assert.ok(patch);const body=applyPatch(readFileSync(path,"utf8"),patch);assert.notEqual(body,false);const schema=JSON.parse(body),pack=readFileSync(fixture.sourcePack.path),source={schema:"s.stdio.semio@v1/brep",sourceId:fixture.sourceId,unit:fixture.unit,frame:fixture.frame,packBase64:base64.fromByteArray(pack)};
+const validate=new Validator(),admit=s=>validate.validate(s,schema.$defs.BlockBrepSource).valid;
+assert.deepEqual(schema.$defs.BlockRepresentation.properties.source.anyOf,[{$ref:"#/$defs/BlockBrepSource"},{type:"null"}]);assert.ok(admit(source));assert.deepEqual(Buffer.from(base64.toByteArray(source.packBase64)),pack);assert.ok(!admit({...source,unit:"inch"}));assert.ok(!admit({...source,sourceId:"   "}));assert.ok(!admit({...source,packBase64:"A==="}));
+console.log("jsonschema/base64-js: staged shared schema accepts real BRep Pack and rejects invalid metadata and base64 shape");

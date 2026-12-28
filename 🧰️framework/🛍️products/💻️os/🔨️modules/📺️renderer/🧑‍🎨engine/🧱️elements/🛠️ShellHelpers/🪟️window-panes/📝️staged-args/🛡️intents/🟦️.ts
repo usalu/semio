@@ -1,5 +1,5 @@
 /** 🛡️ Original resident control authority and ephemeral drafts for one action/window/source owner. */
-import {applyStagedFormBinding,applyStagedFormPageBinding,sameStagedFormToken,stagedFormValue,STAGED_FORM_EVENT_ACTION,STAGED_FORM_PAGE_ACTION,type StagedArgs,type StagedFormBinding,type StagedFormPage,type StagedFormPageBinding,type StagedFormRequest,type StagedFormStatus,type StagedFormToken} from '@semio-tech/framework/manifest/staging';
+import {stagedRevisionAdmitted,type StagedRevisionPolicy,applyStagedFormBinding,applyStagedFormPageBinding,sameStagedFormToken,stagedFormValue,STAGED_FORM_EVENT_ACTION,STAGED_FORM_PAGE_ACTION,type StagedArgs,type StagedFormBinding,type StagedFormPage,type StagedFormPageBinding,type StagedFormRequest,type StagedFormStatus,type StagedFormToken} from '@semio-tech/framework/manifest/staging';
 
 export interface StagedControlAction {readonly scope:string;readonly name:string;readonly version:number}
 export interface StagedFormIntent<Node,Revision> {
@@ -36,17 +36,19 @@ export class StagedFormSession<Node=string,Revision=string> {
  private page:StagedFormPage|undefined;
  private proof:Proof<Node,Revision>|undefined;
  private closed=false;
+ private stale=false;
+ private readonly revisionPolicy:StagedRevisionPolicy;
  private readonly controllerId:string;
  private readonly locale:'en'|'de';
  private readonly sequences=new WeakMap<StagedControlSource<Node,Revision>,bigint>();
- constructor(owner:StagedFormOwner,args:StagedArgs){
+ constructor(owner:StagedFormOwner,args:StagedArgs,revisionPolicy:StagedRevisionPolicy='refresh'){
   if(!owner.token.action||!owner.token.window||!owner.token.revision||counter(owner.token.generation)===undefined||!owner.controllerId||!['en','de'].includes(owner.locale))throw new Error('staging.owner');
-  this.token=Object.freeze({...owner.token});this.args=args;this.controllerId=owner.controllerId;this.locale=owner.locale;
+  this.revisionPolicy=revisionPolicy;this.token=Object.freeze({...owner.token});this.args=args;this.controllerId=owner.controllerId;this.locale=owner.locale;
  }
- request():StagedFormRequest|undefined{return this.closed?undefined:{token:this.token,args:this.args,locale:this.locale,...(this.page?{page:this.page}:{})};}
+ request():StagedFormRequest|undefined{return this.closed||this.stale?undefined:{token:this.token,args:this.args,locale:this.locale,...(this.page?{page:this.page}:{})};}
  private next():StagedFormToken|undefined{const value=counter(this.token.generation);return value===undefined||value===maximum?undefined:Object.freeze({...this.token,generation:String(value+1n)});}
  private current():{proof:Proof<Node,Revision>;status:StagedFormStatus}|undefined{
-  const proof=this.proof;if(this.closed||!proof)return undefined;const view=proof.source.view(),status=proof.source.status();
+  const proof=this.proof;if(this.closed||this.stale||!proof)return undefined;const view=proof.source.view(),status=proof.source.status();
   return view.surface===proof.surface&&view.revision===proof.revision&&status&&sameStagedFormToken(status.token,proof.token)?{proof,status}:undefined;
  }
  publish(source:StagedControlSource<Node,Revision>):boolean{
@@ -87,6 +89,6 @@ export class StagedFormSession<Node=string,Revision=string> {
  canExecute():boolean{return this.executionArgs()!==undefined;}
  executionArgs():StagedArgs|undefined{const current=this.current(),args=current?.status.commitArgs;return current?.status.ready&&args!==null&&typeof args==='object'&&!Array.isArray(args)&&sameStagedFormToken(current.status.token,this.token)?args:undefined;}
  reset(args:StagedArgs):boolean{if(this.closed)return false;const next=this.next();if(!next)return false;this.args=args;this.token=next;this.proof=undefined;this.page=undefined;return true;}
- revise(revision:string):boolean{if(this.closed||!revision)return false;if(revision===this.token.revision)return true;const next=this.next();if(!next)return false;this.token=Object.freeze({...next,revision});this.proof=undefined;this.page=undefined;return true;}
+ revise(revision:string):boolean{if(this.closed||this.stale||!revision)return false;if(!stagedRevisionAdmitted(this.revisionPolicy,this.token.revision,revision)){this.stale=true;this.proof=undefined;return false;}if(revision===this.token.revision)return true;const next=this.next();if(!next)return false;this.token=Object.freeze({...next,revision});this.proof=undefined;this.page=undefined;return true;}
  close():void{this.closed=true;this.proof=undefined;this.page=undefined;}
 }

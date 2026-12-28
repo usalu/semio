@@ -155,7 +155,7 @@ mod ui_node_wire_format_tests {
                     diff_view: None,
                     event_feed: None,
                 }),
-                UiNode::ExternalSlot(UiExternalSlotNode { menu: None, plugin_id: "plugin1".into(), app_id: "app1".into(), body_key: "body1".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default() }),
+                UiNode::ExternalSlot(UiExternalSlotNode { on_change: None, menu: None, plugin_id: "plugin1".into(), app_id: "app1".into(), body_key: "body1".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default() }),
             ],
         })
     }
@@ -297,7 +297,7 @@ mod ui_node_wire_format_tests {
         assert_presence_serializes(UiNode::Table(UiTableNode { id: None, label: Label::data("t"), columns: vec![], actions_label: None, rows: vec![], presence: UiPresence::default(), menu: None }), "Table");
         assert_presence_serializes(UiNode::Image(UiImageNode { source_page: None, menu: None, id: "i".into(), src: "s".into(), alt: None, presence: UiPresence::default() }), "Image");
         assert_presence_serializes(
-            UiNode::ExternalSlot(UiExternalSlotNode { menu: None, plugin_id: "p".into(), app_id: "a".into(), body_key: "b".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default() }),
+            UiNode::ExternalSlot(UiExternalSlotNode { on_change: None, menu: None, plugin_id: "p".into(), app_id: "a".into(), body_key: "b".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default() }),
             "ExternalSlot",
         );
         assert_presence_serializes(

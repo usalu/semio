@@ -1,0 +1,121 @@
+[
+  {
+    "name": "sparse selections across a full-column style",
+    "strict": false,
+    "definitions": [
+      [
+        1,
+        16384,
+        3
+      ]
+    ],
+    "columns": [
+      0,
+      16383
+    ],
+    "expected": [
+      [
+        0,
+        3
+      ],
+      [
+        16383,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "physical column picks omit hidden-band style allocations",
+    "strict": true,
+    "definitions": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        16383,
+        2
+      ],
+      [
+        16384,
+        16384,
+        4
+      ]
+    ],
+    "columns": [
+      0,
+      16383
+    ],
+    "expected": [
+      [
+        0,
+        1
+      ],
+      [
+        16383,
+        4
+      ]
+    ]
+  },
+  {
+    "name": "gaps and first-authored overlap",
+    "strict": false,
+    "definitions": [
+      [
+        1,
+        4,
+        2
+      ],
+      [
+        4,
+        6,
+        9
+      ],
+      [
+        9,
+        9,
+        7
+      ]
+    ],
+    "columns": [
+      0,
+      3,
+      5,
+      6,
+      8
+    ],
+    "expected": [
+      [
+        0,
+        2
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        5,
+        9
+      ],
+      [
+        8,
+        7
+      ]
+    ]
+  },
+  {
+    "name": "empty visible axes",
+    "strict": true,
+    "definitions": [
+      [
+        1,
+        16384,
+        3
+      ]
+    ],
+    "columns": [],
+    "expected": []
+  }
+]

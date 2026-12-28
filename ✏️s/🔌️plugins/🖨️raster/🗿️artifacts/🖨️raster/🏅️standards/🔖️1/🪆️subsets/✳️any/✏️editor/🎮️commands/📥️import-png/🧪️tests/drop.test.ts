@@ -1,4 +1,4 @@
-/** 🛬️ The raster image drop against the shell's own file drop port: what it takes, what it hands the import command and what stays with Open File; sharp confirms each media type names real image bytes. The media clipboard module is stood in for: its route module is not on this machine. */
+/** 🛬️ The raster image drop against the shell's own file drop port: what it takes, what it hands the import command and what stays with Open File; sharp confirms each media type names real image bytes. The media clipboard module is stood in for, so the law sees what it is offered. */
 import { describe, expect, it, mock } from "bun:test";
 import sharp from "sharp";
 import type { AppDefinition } from "@semio-tech/framework";

@@ -1,3 +1,4 @@
+import { watchWorldContext } from "../🌤️view-environment/🟦️.ts";
 import type { Fault } from "@semio-tech/framework";
 import { useCallback, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { gpuUnavailableFaultV1 } from "../../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
@@ -7,6 +8,7 @@ export function useWorldCanvasDeviceV1(hasScene: boolean) {
   const generation = useRef(0);
   const scenePresent = useRef(hasScene);
   const [attempt, setAttempt] = useState(0);
+  const [contextGeneration, setContextGeneration] = useState(0);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [loss, setLoss] = useState<{ canvas: HTMLCanvasElement; fault: Fault } | null>(null);
 
@@ -29,20 +31,17 @@ export function useWorldCanvasDeviceV1(hasScene: boolean) {
 
   useLayoutEffect(() => {
     if (!hasScene || !canvas) return;
-    const lost = (event: Event) => {
+    return watchWorldContext(canvas, (lost, event) => {
       if (attempt !== generation.current) return;
-      event.preventDefault();
+      if (!lost) {
+        setLoss(current => current?.canvas === canvas ? null : current);
+        setContextGeneration(current => current + 1);
+        return;
+      }
       const detail = (event as WebGLContextEvent).statusMessage?.trim() || "WebGL context lost.";
       setLoss({ canvas, fault: { ...gpuUnavailableFaultV1(detail), retryable: true } });
-    };
-    const restored = () => setLoss(current => current?.canvas === canvas ? null : current);
-    canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", restored);
-    return () => {
-      canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", restored);
-    };
+    });
   }, [hasScene, canvas, attempt]);
 
-  return { attempt, canvasReady, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
+  return { attempt, canvasReady, contextGeneration, ready: hasScene && canvas !== null && !loss, fault: hasScene && loss?.canvas === canvas ? loss.fault : null, retry };
 }

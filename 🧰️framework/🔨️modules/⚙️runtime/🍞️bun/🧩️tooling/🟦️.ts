@@ -39,7 +39,7 @@ export async function serve(options: RuntimeServeOptionsV1): Promise<RuntimeServ
 }
 
 export function transpiler(options: RuntimeTranspilerOptionsV1 = {}): RuntimeTranspilerV1 {
-  const engine = new (bun().Transpiler)({ loader: options.loader, target: target(options.target), define: options.define, deadCodeElimination: options.deadCodeElimination });
+  const engine = new (bun().Transpiler)({ loader: options.loader, target: target(options.target), define: options.define, deadCodeElimination: options.deadCodeElimination, autoImportJSX: options.jsxRuntime === "automatic-development" });
   const repair = <T extends { path: string }>(rows: T[]): T[] => rows.map(row => ({ ...row, path: unmangledSpecifierV1(engine, row.path) }));
   return { transformSync: (source, loader) => engine.transformSync(source, loader), scan: source => { const found = engine.scan(source); return { ...found, imports: repair(found.imports) }; }, scanImports: source => repair(engine.scanImports(source)) };
 }

@@ -174,3 +174,40 @@ fn a_crop_to_selection_is_the_neutral_crop_leaf_and_undoes_exactly() {
     retire(restored);
     retire(document);
 }
+
+/// 🎚️ A typed amount beyond the filter's range stages the nearest limit instead of being dropped.
+#[test]
+fn a_filter_amount_beyond_its_range_stages_the_nearest_limit() {
+    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{handle, SetFilterParameter};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
+    let document = document(false);
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    for row in fixture["cases"].as_array().unwrap() {
+        let filter = row["filter"].as_str().unwrap();
+        let mut config = RasterConfig::default();
+        config.filter_kind = filter.into(); config.filter_params = Some(semio_s_artifact_raster_raster_editor::config::initial_filter_params(filter));
+        let amount = SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(row["typed"].as_f64().unwrap()) };
+        let emit = handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
+        let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation: {row}") };
+        assert_eq!(options.params.get("amount").and_then(semio_framework_value::DslValue::as_f64), row["staged"].as_f64(), "{row}");
+    }
+    retire(document);
+}
+
+/// 🫥️ Apply at the neutral amount is refused, so no history entry changes nothing; a limited amount is said in both languages.
+#[test]
+fn a_neutral_amount_is_refused_and_a_limited_one_is_announced() {
+    use semio_s_artifact_raster_raster_editor::commands::apply_filter::changes_nothing;
+    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{limit_notice, SetFilterParameter};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
+    for row in fixture["neutral"].as_array().unwrap() {
+        let leaf = semio_s_artifact_raster_raster_mutations_pixels::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: row["filter"].as_str().unwrap().into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(row["amount"].as_f64().unwrap()), selection: None };
+        assert_eq!(changes_nothing(&leaf), row["unchanged"].as_bool().unwrap(), "{row}");
+    }
+    let typed = |value: f64| SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(value) };
+    assert_eq!(limit_notice(&typed(40.0), "brightness", "en-GB").as_deref(), Some("The amount lies between -1 and 1. It was set to 1."));
+    assert_eq!(limit_notice(&typed(40.0), "brightness", "de-DE").as_deref(), Some("Die Stärke liegt zwischen -1 und 1. Sie wurde auf 1 gesetzt."));
+    assert_eq!(limit_notice(&typed(0.4), "brightness", "en"), None);
+}
+

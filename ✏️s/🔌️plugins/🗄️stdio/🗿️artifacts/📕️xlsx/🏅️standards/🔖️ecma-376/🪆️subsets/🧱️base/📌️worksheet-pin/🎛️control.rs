@@ -34,12 +34,22 @@ pub fn definition(mut grid: WindowKindDefinition) -> WindowKindDefinition {
 }
 
 pub fn measures<C>(snapshot: &XlsxSnapshot, cfg: &ConfigView<'_, C>, view: &ViewModel, controller: &str) -> HashMap<String, Vec<WindowMeasure>> {
+    measures_for(snapshot, cfg, view, controller, false)
+}
+
+/// 👁️ Limits the viewer's worksheet selector to visible sheets.
+pub fn viewer_measures<C>(snapshot: &XlsxSnapshot, cfg: &ConfigView<'_, C>, view: &ViewModel, controller: &str) -> HashMap<String, Vec<WindowMeasure>> {
+    measures_for(snapshot, cfg, view, controller, true)
+}
+
+fn measures_for<C>(snapshot: &XlsxSnapshot, cfg: &ConfigView<'_, C>, view: &ViewModel, controller: &str, visible_only: bool) -> HashMap<String, Vec<WindowMeasure>> {
     use semio_plugin::WindowConfigOwner;
     let Some(window) = view.window_id.as_ref().and_then(|id| view.window_instances.iter().find(|window| &window.id == id)) else { return HashMap::new() };
     if window.window_kind_id != WorksheetPinOwner::WINDOW_KIND_ID {
         return HashMap::new();
     }
-    let Ok(sheets) = project_worksheet_index(snapshot) else { return HashMap::new() };
+    let sheets = if visible_only { super::viewer_worksheets(snapshot).ok() } else { project_worksheet_index(snapshot).ok() };
+    let Some(sheets) = sheets else { return HashMap::new() };
     let (label, follow, unavailable) = match view.locale {
         Locale::De => ("Arbeitsblatt", "Navigator folgen", "Arbeitsblatt nicht verfügbar"),
         _ => ("Worksheet", "Follow Navigator", "Worksheet unavailable"),
@@ -78,26 +88,33 @@ impl PinIntent for semio_s_artifact_stdio_contract::editing::SnapshotEditingComm
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
-pub struct ViewerPinCommand(pub WorksheetPin);
+#[derive(Clone, Debug, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned)]
+pub enum ViewerPinCommand {
+    Pin(WorksheetPin),
+    OpenLink(super::open_link::OpenLinkIntent),
+}
+
+impl Default for ViewerPinCommand {
+    fn default() -> Self { Self::Pin(WorksheetPin::default()) }
+}
 
 impl PinIntent for ViewerPinCommand {
     fn pin_intent(&self) -> Option<Option<&str>> {
-        Some(self.0.relationship_id.as_deref())
+        match self { Self::Pin(pin) => Some(pin.relationship_id.as_deref()), Self::OpenLink(_) => None }
     }
 }
 
 impl protocol::OpBinary for ViewerPinCommand {
-    const TOOL_JOB_IDS: &'static [&'static str] = &[ACTION];
+    const TOOL_JOB_IDS: &'static [&'static str] = &[ACTION, super::open_link::ACTION];
 
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        Ok(protocol::pack_rt::encode_wire_value(&self.0.to_value()))
+        Ok(protocol::pack_rt::encode_wire_value(&self.to_value()))
     }
 
     fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
         let malformed = |detail: String| protocol::ProtocolError::Malformed { what: "worksheet pin command", offset: 0, detail };
         let value = protocol::pack_rt::decode_wire_value(bytes).map_err(|error| malformed(error.to_string()))?;
-        WorksheetPin::from_value(value).map(Self).map_err(|error| malformed(error.to_string()))
+        Self::from_value(value).map_err(|error| malformed(error.to_string()))
     }
 }
 
@@ -202,27 +219,35 @@ where
 #[macro_export]
 macro_rules! xlsx_worksheet_pin_viewer {
     (owner_file: $file:literal, controller: $controller:literal) => {
-        fn command_id(_command: &Self::Command) -> &'static str {
-            $crate::control::ACTION
+        fn command_id(command: &Self::Command) -> &'static str {
+            match command {
+                $crate::control::ViewerPinCommand::Pin(_) => $crate::control::ACTION,
+                $crate::control::ViewerPinCommand::OpenLink(_) => $crate::open_link::ACTION,
+            }
         }
 
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<Self::Command, semio_plugin::Fault> {
             if let Some(fault) = original_fault.take() {
                 return Err(fault);
             }
-            if action != $crate::control::ACTION {
-                return Err(semio_plugin::Fault::from("unknown XLSX viewer action"));
+            match action {
+                $crate::control::ACTION => $crate::control::parse(args.as_ref()).map($crate::control::ViewerPinCommand::Pin),
+                $crate::open_link::ACTION => $crate::open_link::parse(args.as_ref()).map($crate::control::ViewerPinCommand::OpenLink),
+                _ => Err(semio_plugin::Fault::from("unknown XLSX viewer action")),
             }
-            $crate::control::parse(args.as_ref()).map($crate::control::ViewerPinCommand)
         }
 
         fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-            vec![$crate::control::proof::<semio_plugin::ViewerApp<Self>>($file, $controller)]
+            vec![
+                $crate::control::proof::<semio_plugin::ViewerApp<Self>>($file, $controller),
+                $crate::open_link_job::proof::<semio_plugin::ViewerApp<Self>>($file, $controller),
+            ]
         }
 
         fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::ViewerApp<Self>>) -> Result<(), semio_plugin::Fault> {
             let factory = $crate::control::WorksheetPinFactory::<semio_plugin::ViewerApp<Self>>::new(registry.controller_id());
-            registry.register(factory)
+            registry.register(factory)?;
+            registry.register($crate::open_link_job::OpenLinkFactory::<semio_plugin::ViewerApp<Self>>::new(registry.controller_id()))
         }
 
         fn build_tool_job(
@@ -231,7 +256,29 @@ macro_rules! xlsx_worksheet_pin_viewer {
             _construction: &mut semio_plugin::__job::OriginalConstructionAdmission,
             cx: &mut semio_plugin::__job::StepContext<'_>,
         ) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+            if request.as_ref().is_some_and(|request| request.tool_id == $crate::open_link::ACTION) {
+                return $crate::open_link_job::build(request, output, cx);
+            }
             $crate::control::build(request, output, cx)
         }
     };
+}
+
+#[cfg(test)]
+mod viewer_command_tests {
+    use super::*;
+    use protocol::OpBinary;
+
+    #[test]
+    fn viewer_commands_round_trip_without_url_authority() {
+        let commands = [
+            ViewerPinCommand::Pin(WorksheetPin { relationship_id: Some("rId1".into()) }),
+            ViewerPinCommand::OpenLink(super::super::open_link::OpenLinkIntent {
+                instance: 7, revision: "a".repeat(64), window: "grid".into(), sheet: "rId1".into(), sheet_name: "Sheet 1".into(), source: "A1".into(),
+            }),
+        ];
+        for command in commands {
+            assert_eq!(ViewerPinCommand::decode_op(&command.encode_op().unwrap()).unwrap(), command);
+        }
+    }
 }

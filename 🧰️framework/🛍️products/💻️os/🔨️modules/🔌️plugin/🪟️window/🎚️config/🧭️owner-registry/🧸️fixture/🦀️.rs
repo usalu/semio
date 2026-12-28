@@ -31,7 +31,7 @@ impl FixtureLifetime {
         authority.ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-config.fixture-turn"), "fixture capture produced no authority"))
     }
 
-    /// 🧪️ Runs one original turn of the birthing caller and decoder and settles its native receiving scope.
+    /// 🧪️ Runs one original turn of the registry's birthing fixture caller with the registry itself.
     pub fn turn<R>(&mut self, run: impl FnOnce(&mut semio_framework_job::StepContext<'_>) -> Result<R, semio_framework_job::OriginalTurnFailure>) -> Result<R, semio_framework_job::OriginalTurnFailure> {
         self.caller.turn_with_decoder(FIXTURE_TURN, &mut self.decoder, |cx| { let output = run(cx)?; cx.settle_receiving_scope().map_err(semio_framework_job::OriginalTurnFailure::from)?; Ok(output) })
     }
@@ -53,14 +53,14 @@ impl FixtureLifetime {
 }
 
 impl WindowConfigOwnerRegistry {
-    /// 🧪️ Opens a real declared fixture partition and returns its original issued authority; the birthing caller and decoder stay with the registry until [`Self::fixture_close`].
+    /// 🧪️ Opens a declared fixture partition and returns its issued authority; held until [`Self::fixture_close`].
     pub async fn fixture_partition_authority(&mut self, kind: &str, id: &str) -> Result<WindowConfigAuthorityIdentity, Fault> {
         let owner = self.owners.get_mut(kind).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-config.fixture-owner"), "fixture partition requires its declared original owner"))?;
         let fixture = self.fixture.get_or_insert_with(FixtureLifetime::new);
         Ok(fixture.open_partition(&mut **owner, id).await?.snapshot.authority)
     }
 
-    /// 🧪️ Runs one original turn of the registry's birthing fixture caller with the registry itself, so every operation shares the caller that opened its partitions.
+    /// 🧪️ Runs one original turn of the registry's birthing fixture caller with the registry itself.
     pub fn fixture_run<R>(&mut self, run: impl FnOnce(&mut Self, &mut semio_framework_job::StepContext<'_>) -> Result<R, semio_framework_job::OriginalTurnFailure>) -> Result<R, Fault> {
         let mut fixture = self.fixture.take().unwrap_or_else(FixtureLifetime::new);
         let result = fixture.turn(|cx| run(self, cx));

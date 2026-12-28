@@ -25,7 +25,7 @@ describe("ShardCoreModules", () => {
         else expect(modules.release(step.release).sort()).toEqual([...step.dropped].sort());
       }
       expect(modules.compilations).toBe(testCase.expected.compilations);
-      expect(Object.fromEntries([...modules.entries.keys()].map((url) => [url, modules.holders(url)]))).toEqual(testCase.expected.held);
+      expect(Object.fromEntries([...modules.entries.values()].map(({ url }) => [url, modules.holders(url)]))).toEqual(testCase.expected.held);
       expect(modules.seeds()).toHaveLength(testCase.expected.seeds);
     });
   }
@@ -51,6 +51,42 @@ describe("ShardCoreModules", () => {
     expect(modules.entries.size).toBe(0);
     expect(await modules.acquire("b#2", "core.wasm")).toBeInstanceOf(WebAssembly.Module);
     expect(modules.compilations).toBe(2);
+  });
+
+  it("shares compiled cores and exports seeds only for the exact activation grant", async () => {
+    const url = "core.wasm";
+    const [small, large] = fixture.memoryGrants;
+    const compileOrder: (number | null)[] = [];
+    const modules = new ShardCoreModules(async (_url: string, grant: number | null) => {
+      compileOrder.push(grant);
+      return WebAssembly.compile(bytes);
+    });
+    const [smallModule, largeModule, reused, uncapped] = await Promise.all([
+      modules.acquire("small", url, undefined, small),
+      modules.acquire("large", url, undefined, large),
+      modules.acquire("same", url, undefined, small),
+      modules.acquire("uncapped", url),
+    ]);
+    expect(compileOrder).toEqual([small, large, null]);
+    expect(reused).toBe(smallModule);
+    expect(new Set([smallModule, largeModule, uncapped]).size).toBe(3);
+    expect(modules.seeds(small)).toEqual([[url, smallModule]]);
+    expect(modules.seeds(large)).toEqual([[url, largeModule]]);
+    expect(modules.seeds()).toEqual([[url, uncapped]]);
+    expect(modules.release("small")).toEqual([]);
+    expect(modules.release("same")).toEqual([url]);
+    expect(modules.seeds(small)).toEqual([]);
+    expect(modules.seeds(large)).toEqual([[url, largeModule]]);
+  });
+
+  it("does not give a malformed grant an already-compiled uncapped core", async () => {
+    const url = "core.wasm";
+    const modules = new ShardCoreModules((_url: string, grant: number | null) => grant === null
+      ? WebAssembly.compile(bytes)
+      : Promise.reject(new Error("guest-memory.maximum-invalid")));
+    const uncapped = await modules.acquire("uncapped", url);
+    await expect(modules.acquire("invalid", url, undefined, Number.NaN)).rejects.toThrow("guest-memory.maximum-invalid");
+    expect(modules.seeds()).toEqual([[url, uncapped]]);
   });
 
   it("is self-contained, so the generated shard worker can embed its source text", async () => {

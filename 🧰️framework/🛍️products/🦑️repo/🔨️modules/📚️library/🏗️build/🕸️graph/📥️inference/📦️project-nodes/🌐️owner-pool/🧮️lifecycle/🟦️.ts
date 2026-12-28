@@ -38,3 +38,16 @@ export function ownerPoolSharelessStepV1(state:OwnerPoolSharelessV1,event:"unsha
  if(count>=policy.unshareableLimit&&state.until===0)return{state:{count,until:now+policy.unshareablePauseMilliseconds},tripped:true};
  return{state:{count,until:state.until},tripped:false};
 }
+
+/** ⏰️ Whether a child must be stopped because the owner it runs does not end: a child starts no owner after `childLifetimeMilliseconds`, so one that still lives `childOverdueMilliseconds` later has run that one owner at least this long (an owner is synchronous CPU work: neither `drain` nor the child's own clock reaches it).
+ * @see ../🧪️tests/⏰️overdue/🟦️.ts */
+export function ownerPoolOverdueV1(input:Readonly<{startedMs:number;now:number}>,policy:typeof P=P):boolean{
+ return input.now-input.startedMs>policy.childLifetimeMilliseconds+policy.childOverdueMilliseconds;
+}
+
+/** 📣️ The megabytes the pool leaves free above its own floor while the scheduler wants this machine: one remote unit (`remoteUnitMegabytes`) plus what the capacity gate keeps and the pool's floor does not (its higher floor and its charge for compressed and swapped pages).
+ * @see ../🧪️tests/📣️demand-room/🟦️.ts */
+export function ownerPoolDemandMegabytesV1(input:Readonly<{totalMegabytes:number;gateFloorMegabytes:number;chargeMegabytes:number}>,policy:typeof P=P):number{
+ const floor=Math.max(policy.floorMinimumMegabytes,Math.min(policy.floorMaximumMegabytes,Math.floor(input.totalMegabytes*policy.floorShareBasisPoints/10000)));
+ return policy.remoteUnitMegabytes+Math.max(0,Math.ceil(input.gateFloorMegabytes+input.chargeMegabytes-floor));
+}

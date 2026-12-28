@@ -167,5 +167,148 @@
       "source": "lat,lon\r\nnorth,5.5\r\n",
       "reason": "row 2"
     }
-  ]
+  ],
+  "separators": [
+    {
+      "source": "name;lat;lon\r\nBern;46,948;7,4474\r\n\"Gare; Nord, Ost\";46.5;6,5\r\n",
+      "positions": [
+        {
+          "name": "Bern",
+          "lat": 46.948,
+          "lon": 7.4474
+        },
+        {
+          "name": "Gare; Nord, Ost",
+          "lat": 46.5,
+          "lon": 6.5
+        }
+      ]
+    },
+    {
+      "source": "lat;lon;note\r\n46,5;7,5;\"two\r\nlines\"\r\n46,25;7,25;1,5 km, north\r\n",
+      "positions": [
+        {
+          "note": "two\r\nlines",
+          "lat": 46.5,
+          "lon": 7.5
+        },
+        {
+          "note": "1,5 km, north",
+          "lat": 46.25,
+          "lon": 7.25
+        }
+      ]
+    },
+    {
+      "source": "name\tlat\tlon\r\nThun\t46.75\t7.5\r\n",
+      "positions": [
+        {
+          "name": "Thun",
+          "lat": 46.75,
+          "lon": 7.5
+        }
+      ]
+    },
+    {
+      "source": "name,lat,lon,\"a;b;c\"\r\nBiel,47.5,7.25,x;y\r\n",
+      "positions": [
+        {
+          "name": "Biel",
+          "a;b;c": "x;y",
+          "lat": 47.5,
+          "lon": 7.25
+        }
+      ]
+    },
+    {
+      "source": "name;lat;lon\r\n",
+      "positions": []
+    }
+  ],
+  "attributes": {
+    "language": "de",
+    "rename": "Neu",
+    "withoutGeometry": 1,
+    "source": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "id": "a",
+          "properties": {
+            "name": "Bern"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              7.4474,
+              46.948
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "b",
+          "properties": {
+            "title": "Depot",
+            "kind": "x"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              7.5,
+              46.5
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "c",
+          "properties": {
+            "label": "",
+            "name:de": "Genf"
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              6.5,
+              46.25
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "id": "d",
+          "properties": {
+            "name": "Nowhere"
+          },
+          "geometry": null
+        }
+      ]
+    },
+    "captions": [
+      "Bern",
+      "Depot",
+      "Genf"
+    ],
+    "renamed": [
+      {
+        "name": "Neu"
+      },
+      {
+        "title": "Neu",
+        "kind": "x"
+      },
+      {
+        "label": "Neu",
+        "name:de": "Neu"
+      }
+    ]
+  },
+  "longText": {
+    "letter": "x",
+    "repeat": 300,
+    "cut": 1,
+    "kept": 254
+  }
 }

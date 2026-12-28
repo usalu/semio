@@ -1,0 +1,14 @@
+{
+ "cases": [
+  {
+   "name": "a refused torn receiver is not reported as gone",
+   "site": "torn",
+   "mover": "retireNativeTornReceiverV1"
+  },
+  {
+   "name": "a refused shell is not reported as gone",
+   "site": "shell",
+   "mover": "removeEmptyNativeReceiverShellV1"
+  }
+ ]
+}

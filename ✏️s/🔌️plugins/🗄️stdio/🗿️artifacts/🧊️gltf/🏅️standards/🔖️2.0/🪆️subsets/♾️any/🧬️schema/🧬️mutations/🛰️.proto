@@ -119,7 +119,28 @@ import "🔢️primitive-indices/✂️unbind/🛰️.proto";
 import "🧱️primitive-material/✂️unbind/🛰️.proto";
 import "🌲️scene-root/✂️unbind/🛰️.proto";
 import "✅️required-extension/➖️remove/🛰️.proto";
-import "📣️used-extension/➖️remove/🛰️.proto";
+import "📣️used-extension/➖️remove/🛰️.proto";import "💎️material/🏷️rename/🛰️.proto";
+import "💎️material/🎨️change-base-color/🛰️.proto";
+import "💎️material/🪩️change-metallic-roughness/🛰️.proto";
+import "💎️material/💡️change-emissive/🛰️.proto";
+import "💎️material/✂️change-alpha-cutoff/🛰️.proto";
+import "💎️material/🧵️change-texture/🛰️.proto";
+import "💎️material/🏔️change-normal-scale/🛰️.proto";
+import "💎️material/🌘️change-occlusion-strength/🛰️.proto";
+import "💎️material/🧩️change-extensions/🛰️.proto";
+import "🎨️texture/📝️change/🛰️.proto";
+import "🎛️sampler/📝️change/🛰️.proto";
+import "🖼️image/📝️change/🛰️.proto";
+import "🎥️camera/📝️change/🛰️.proto";
+import "🎞️animation/🏷️rename/🛰️.proto";
+import "🎞️animation/🛤️change-channel/🛰️.proto";
+import "🎞️animation/📈️change-sampler/🛰️.proto";
+import "🦴️skin/📝️change/🛰️.proto";
+import "📐️accessor/🏷️rename/🛰️.proto";
+import "🪟️buffer-view/🏷️rename/🛰️.proto";
+import "💿️buffer/📎️append-bytes/🛰️.proto";
+import "💿️buffer/✂️remove-bytes/🛰️.proto";
+
 message GltfMutation {
   oneof mutation {
     GltfBindDefaultSceneMutationV1 bind_default_scene = 1;
@@ -213,7 +234,7 @@ message GltfMutation {
     GltfReorderCamerasPayloadV1 reorder_cameras = 89;
     GltfReorderImagesPayloadV1 reorder_images = 90;
     GltfReorderMaterialsPayloadV1 reorder_materials = 91;
-    GltfReorderMeshsPayloadV1 reorder_meshs = 92;
+    GltfReorderMeshesPayloadV1 reorder_meshes = 92;
     GltfReorderMorphTargetAttributesPayloadV1 reorder_morph_target_attributes = 93;
     GltfReorderMorphTargetsPayloadV1 reorder_morph_targets = 94;
     GltfReorderNodeChildrenPayloadV1 reorder_node_children = 95;
@@ -242,5 +263,26 @@ message GltfMutation {
     GltfUnbindSceneRootNodePayloadV1 unbind_scene_root_node = 118;
     GltfUnrequireExtensionMutationV1 remove_required_extension = 119;
     GltfWithdrawUsedExtensionMutationV1 remove_used_extension = 120;
+    GltfChangeMaterialNameMutationV1 change_material_name = 121;
+    GltfChangeMaterialBaseColorMutationV1 change_material_base_color = 122;
+    GltfChangeMaterialMetallicRoughnessMutationV1 change_material_metallic_roughness = 123;
+    GltfChangeMaterialEmissiveMutationV1 change_material_emissive = 124;
+    GltfChangeMaterialAlphaCutoffMutationV1 change_material_alpha_cutoff = 125;
+    GltfChangeMaterialTextureMutationV1 change_material_texture = 126;
+    GltfChangeMaterialNormalScaleMutationV1 change_material_normal_scale = 127;
+    GltfChangeMaterialOcclusionStrengthMutationV1 change_material_occlusion_strength = 128;
+    GltfChangeMaterialExtensionsMutationV1 change_material_extensions = 129;
+    GltfChangeTextureMutationV1 change_texture = 130;
+    GltfChangeSamplerMutationV1 change_sampler = 131;
+    GltfChangeImageMutationV1 change_image = 132;
+    GltfChangeCameraMutationV1 change_camera = 133;
+    GltfChangeAnimationNameMutationV1 change_animation_name = 134;
+    GltfChangeAnimationChannelMutationV1 change_animation_channel = 135;
+    GltfChangeAnimationSamplerMutationV1 change_animation_sampler = 136;
+    GltfChangeSkinMutationV1 change_skin = 137;
+    GltfChangeAccessorNameMutationV1 change_accessor_name = 138;
+    GltfChangeBufferViewNameMutationV1 change_buffer_view_name = 139;
+    GltfAppendBufferBytesMutationV1 append_buffer_bytes = 140;
+    GltfRemoveBufferBytesMutationV1 remove_buffer_bytes = 141;
   }
 }

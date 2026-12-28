@@ -1,0 +1,29 @@
+{
+ "plan": "text-path-bounds",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "import",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎛️handles/🧵️text-path/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\n",
+   "replace": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_model::typography::MAX_TEXT_EXTENT;\n"
+  },
+  {
+   "id": "clamp",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎛️handles/🧵️text-path/🦀️.rs",
+   "find": "(path.start_offset + travel).clamp(-1e9, 1e9);",
+   "replace": "(path.start_offset + travel).clamp(-MAX_TEXT_EXTENT, MAX_TEXT_EXTENT);"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎛️handles/🧵️text-path/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        assert!((dragged.start_offset - row[\"expected\"].as_f64().unwrap()).abs() < 1e-9, \"{}: {}\", row[\"name\"], dragged.start_offset);\n    }\n",
+   "replace": "        assert!((dragged.start_offset - row[\"expected\"].as_f64().unwrap()).abs() < 1e-9, \"{}: {}\", row[\"name\"], dragged.start_offset);\n    }\n    for row in law[\"bounds\"].as_array().unwrap() {\n        let path = DrawingTextPath { layer_id: \"path\".into(), start_offset: row[\"startOffset\"].as_f64().unwrap(), side: DrawingTextPathSide::parse(row[\"side\"].as_str().unwrap()).unwrap() };\n        let dragged = drag_offset(&line, &path, point(&row[\"from\"]), point(&row[\"cursor\"])).unwrap();\n        assert_eq!(dragged.start_offset, row[\"expected\"].as_f64().unwrap(), \"{}\", row[\"name\"]);\n    }\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": []
+}

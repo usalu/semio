@@ -1,0 +1,46 @@
+{
+ "plan": "🔎️basics-by-reading.md",
+ "owner": "draw editor",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED, never compiled. Import of SVG, DXF, DWG, JSON or TXT starts a fresh history, so a drawing that is not empty is asked about first. The import command is being changed for PDF pages: check the struct before applying.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs",
+   "find": "#[value(default)] pub name:Option<String>}",
+   "replace": "#[value(default)] pub name:Option<String>,#[value(default)] pub replace:String}"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "    cx.consume_fuel(1);\n    if format!=ImportFormat::Svg{\n",
+   "replace": "    cx.consume_fuel(1);\n    if payload.replace!=\"yes\"&&!input.snapshot.layers.is_empty()&&format!=ImportFormat::Pdf{\n     self.complete=true;\n     let text=|value:&str|semio_framework_value::DslValue::String(value.into());\n     let args=semio_framework_value::DslValue::object([(\"payload\".to_string(),text(&payload.payload)),(\"name\".to_string(),text(payload.name.as_deref().unwrap_or(\"\"))),(\"replace\".to_string(),text(\"yes\"))]);\n     return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit::effect(semio_plugin::Effect::OpenDialog{req:semio_plugin::RequestId(0x5356_4750),dialog_id:\"replaceDrawing\".into(),args:Some(args)})));\n    }\n    if format!=ImportFormat::Svg{\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setSnapObjects\",",
+   "replace": "            .dialog(\n                semio_plugin::DialogDefinition::new(\"replaceDrawing\", LocalizedLabel::native(\"Replace this drawing? This cannot be undone.\", \"Diese Zeichnung ersetzen? Das lässt sich nicht rückgängig machen.\"), semio_plugin::ActionRef::new(\"importDocument\"))\n                    .submit_label(LocalizedLabel::native(\"Replace\", \"Ersetzen\")),\n            )\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setSnapObjects\","
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "name: Some(\"two.svg\".into()) })",
+   "replace": "name: Some(\"two.svg\".into()), replace: \"yes\".into() })"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "name:Some(\"Drawing.svg\".into())})",
+   "replace": "name:Some(\"Drawing.svg\".into()),replace:\"yes\".into()})"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "name: Some(\"Plan.svg\".into()) });",
+   "replace": "name: Some(\"Plan.svg\".into()), ..Default::default() });"
+  }
+ ]
+}

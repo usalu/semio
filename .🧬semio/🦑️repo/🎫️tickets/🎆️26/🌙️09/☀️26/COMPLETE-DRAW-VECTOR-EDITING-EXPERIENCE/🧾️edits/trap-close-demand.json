@@ -1,0 +1,52 @@
+{
+ "plan": "✅️acceptance.md",
+ "owner": "Draw: close demand",
+ "after": [],
+ "complete": true,
+ "note": "Draw trapped with 'original close demand exceeds the remaining Source grant' while the host stock was healthy: the guest's return budget took earlier turns' spend twice.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs",
+   "find": "self.origin_prior=self.origin.take();if self.origin_prior.is_none()||self.renewable(){self.spent=original.spent();self.work=original.work()}self.origin=Some(original);self.origin_action=None;",
+   "replace": "self.publish_origin(original);self.origin_action=None;",
+   "note": "a turn refresh with a live claim kept the spend of earlier turns against a grant already net of it"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs",
+   "find": " /// 👁️ Borrows the new origin only when the exact publication Post is proven accepted.\n",
+   "replace": " /// 🧾️ Publishes one Source turn's stock: its grant is already net of every earlier receipt, so spending restarts with it while live holds stay reserved.\n fn publish_origin(&mut self,original:I){self.origin_prior=self.origin.take();self.spent=original.spent();self.work=original.work();self.origin=Some(original)}\n /// 👁️ Borrows the new origin only when the exact publication Post is proven accepted.\n",
+   "note": "the one publication of a turn's stock"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🦀️.rs",
+   "find": "use semio_framework_value_control_contract as control;\n",
+   "replace": "/// 🧾️ Law: a later Source turn's grant is already net of earlier receipts, so a live claim never lets one spend be taken twice from what a close is funded with.\n#[test]\nfn a_refreshed_turn_with_a_live_claim_never_charges_an_earlier_turn_twice(){\n let corpus:serde_json::Value=serde_json::from_str(include_str!(\"🔣️.json\")).unwrap();let law=&corpus[\"refresh\"];\n let number=|value:&serde_json::Value|value.as_u64().unwrap()as usize;\n let mut budget=OriginalReturnBudget::<Origin>::empty(1);let recipient=&budget as*const _ as usize;\n let(mut items,mut copy,mut fuel)=(number(&law[\"items\"]),number(&law[\"copy\"]),law[\"fuel\"].as_u64().unwrap());\n (budget.claims,budget.held_items,budget.held_copy_bytes,budget.held_fuel)=(1,number(&law[\"heldItems\"]),number(&law[\"heldCopy\"]),law[\"heldFuel\"].as_u64().unwrap());\n for turn in law[\"turns\"].as_array().unwrap(){\n  budget.publish_origin(Origin{recipient,grant:RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:copy,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1},fuel,spent:P::default(),work:0});\n  let(spent_items,spent_copy,work)=(number(&turn[\"items\"]),number(&turn[\"copy\"]),turn[\"work\"].as_u64().unwrap());\n  budget.record_retained(P{copied_items:spent_items,copied_bytes:spent_copy,..Default::default()}).unwrap();budget.record_work(work);\n  let(remaining,left)=budget.remaining().unwrap();\n  assert_eq!((remaining.maximum_items,remaining.maximum_copy_bytes,left),(number(&turn[\"remainingItems\"]),number(&turn[\"remainingCopy\"]),turn[\"remainingFuel\"].as_u64().unwrap()),\"{turn}\");\n  assert!(remaining.maximum_copy_bytes>=number(&law[\"closeCopy\"]),\"{turn}\");\n  (items,copy,fuel)=(items-spent_items,copy-spent_copy,fuel-work);\n }\n}\n\nuse semio_framework_value_control_contract as control;\n",
+   "note": "law"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🔣️.json",
+   "find": "\"remainingFuel\":0}]}",
+   "replace": "\"remainingFuel\":0}],\"refresh\":{\"items\":100,\"copy\":1000,\"fuel\":100,\"heldItems\":3,\"heldCopy\":400,\"heldFuel\":2,\"closeCopy\":88,\"turns\":[{\"items\":5,\"copy\":200,\"work\":10,\"remainingItems\":92,\"remainingCopy\":400,\"remainingFuel\":88},{\"items\":5,\"copy\":200,\"work\":10,\"remainingItems\":87,\"remainingCopy\":200,\"remainingFuel\":78},{\"items\":5,\"copy\":100,\"work\":10,\"remainingItems\":82,\"remainingCopy\":100,\"remainingFuel\":68}]}}",
+   "note": "law fixture"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🧬️.json",
+   "find": "\"required\":[\"cases\"],\"additionalProperties\":false,\"properties\":{",
+   "replace": "\"required\":[\"cases\",\"refresh\"],\"additionalProperties\":false,\"properties\":{\"refresh\":{\"type\":\"object\",\"required\":[\"items\",\"copy\",\"fuel\",\"heldItems\",\"heldCopy\",\"heldFuel\",\"closeCopy\",\"turns\"],\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"integer\",\"minimum\":0},\"copy\":{\"type\":\"integer\",\"minimum\":0},\"fuel\":{\"type\":\"integer\",\"minimum\":0},\"heldItems\":{\"type\":\"integer\",\"minimum\":0},\"heldCopy\":{\"type\":\"integer\",\"minimum\":0},\"heldFuel\":{\"type\":\"integer\",\"minimum\":0},\"closeCopy\":{\"type\":\"integer\",\"minimum\":0},\"turns\":{\"type\":\"array\",\"minItems\":3,\"items\":{\"type\":\"object\",\"required\":[\"items\",\"copy\",\"work\",\"remainingItems\",\"remainingCopy\",\"remainingFuel\"],\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"integer\",\"minimum\":0},\"copy\":{\"type\":\"integer\",\"minimum\":0},\"work\":{\"type\":\"integer\",\"minimum\":0},\"remainingItems\":{\"type\":\"integer\",\"minimum\":0},\"remainingCopy\":{\"type\":\"integer\",\"minimum\":0},\"remainingFuel\":{\"type\":\"integer\",\"minimum\":0}}}}}},",
+   "note": "fixture schema"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🟦️.ts",
+   "find": "import observationSchema from \"./observation-schema.json\";\n",
+   "replace": "import observationSchema from \"./observation-schema.json\";\ntest(\"a later return turn charges only its own spend against its net grant\",()=>{const db=new Database(\":memory:\");const law=corpus.refresh;const rows=db.query(`with turn as (select key as at, json_extract(value,'$.items') as items, json_extract(value,'$.copy') as copy, json_extract(value,'$.work') as work from json_each(?1)), net as (select at, items, copy, work, ?2-coalesce(sum(items) over before,0) as grantItems, ?3-coalesce(sum(copy) over before,0) as grantCopy, ?4-coalesce(sum(work) over before,0) as grantFuel from turn window before as (order by at rows between unbounded preceding and 1 preceding)) select grantItems-items-?5 as remainingItems, grantCopy-copy-?6 as remainingCopy, grantFuel-work-?7 as remainingFuel from net order by at`).all(JSON.stringify(law.turns),law.items,law.copy,law.fuel,law.heldItems,law.heldCopy,law.heldFuel);expect(rows).toEqual(law.turns.map(({remainingItems,remainingCopy,remainingFuel})=>({remainingItems,remainingCopy,remainingFuel})));for(const row of law.turns)expect(row.remainingCopy).toBeGreaterThanOrEqual(law.closeCopy);db.close();});\n",
+   "note": "third-party oracle: SQLite window sums"
+  }
+ ]
+}

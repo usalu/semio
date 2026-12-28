@@ -413,6 +413,12 @@ impl<PA: PluginApp> PluginBuilder<Ready, PA> {
         self
     }
 
+    /// ⏳️ Declares a dependency this plugin also runs without: it is loaded when something asks for it.
+    pub fn depends_on_demand(mut self, plugin_id: impl Into<String>, version: semio_framework::VersionPin) -> Self {
+        self.dependencies.push(semio_framework::PluginDependency::on_demand(plugin_id, version));
+        self
+    }
+
     /// 🗂️ Declares one contribution of mutations/inferences onto an artifact kind owned by a
     /// dependency. Resolved against this plugin's own id and gate-checked (contract freeze §4) at
     /// `try_build()`, once every declared dependency is final.

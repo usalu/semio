@@ -1,5 +1,18 @@
 {
   "schema": "s.flow.operator-inputs.laws",
+  "fileReads": [
+    { "selections": ["first", "second"], "dismiss": true, "aborts": 2, "writes": 0 },
+    { "selections": ["first", "second"], "dismiss": false, "aborts": 1, "writes": 1 }
+  ],
+  "placement": [
+    { "w": 156, "h": 340, "left": 121, "top": 38, "height": 20, "expected": { "width": 156, "left": -121, "top": 20, "maxHeight": 282 } },
+    { "w": 600, "h": 400, "left": 500, "top": 351, "height": 18, "expected": { "width": 384, "left": -284, "bottom": 18, "maxHeight": 351 } },
+    { "w": 600, "h": 400, "left": -11, "top": 150, "height": 20, "expected": { "width": 384, "left": 11, "top": 20, "maxHeight": 230 } }
+  ],
+  "dismiss": [
+    { "composing": true, "open": true },
+    { "composing": false, "open": false }
+  ],
   "size": {
     "w": 800,
     "h": 600

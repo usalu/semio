@@ -28,6 +28,9 @@
 
 use semio_framework_value_derive::{FromValue, ToValue};
 
+#[path = "📇️native-plugin-roster/🦀️.rs"]
+pub mod native_plugin_roster;
+
 #[path = "🪪️session-authority-v1/🦀️.rs"]
 pub mod session_authority;
 pub use session_authority::DIRECTORY_SESSION_AUTHORITY_MAX_BYTES;

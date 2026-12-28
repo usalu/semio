@@ -9,6 +9,7 @@ import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛�
 import {createRemoteExecutionLeaseV1,remoteExecutionLeaseRoomV1,remoteExecutionLeaseLabelV1,remoteExecutionLeaseLearnedV1,remoteExecutionLeaseMegabytesV1,remoteExecutionLeaseRefusalV1} from "../../🛰️agent/🎟️lease/🟦️.ts";
 import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedReportV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
 import {admitRemoteExecutionActionV1,buildRemoteExecutionLoadReportV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
+import protocol from "../../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 import fixture from "./🔣️.json";
 
 const policy=BUILD_HOST_CAPACITY_POLICY_V1,scratch:string[]=[];
@@ -136,4 +137,13 @@ test("a load report carries the ledger room and the learned peak of a class thro
  expect(verdict()).toBe("admit");
  expect(verdict(ledger.roomMegabytes)).toBe("admit");
  expect(verdict(ledger.roomMegabytes+1)).toBe("refuse");
+});
+
+test("a machine whose ledger has more room than any lent job may ask for publishes the largest declared need, and the closed load report accepts it",()=>{
+ const host={...hostOf(60000),totalMegabytes:65536},view={host,grants:[],waiters:[]} as RemoteExecutionHostViewV1,ledger=remoteExecutionLeaseRoomV1(view,policy,Date.now()),{maximumMegabytes}=REMOTE_EXECUTION_NEED_POLICY_V1.declared;
+ expect(ledger).toEqual({roomMegabytes:maximumMegabytes,limit:"none"});
+ expect(protocol.definitions.NeedReport.properties.ledger.properties.roomMegabytes.maximum).toBe(maximumMegabytes);
+ const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{},ledger});
+ const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
+ expect(report.need).toMatchObject({ledger});
 });

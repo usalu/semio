@@ -1,0 +1,46 @@
+{
+ "plan": "🔎️basics-by-reading.md",
+ "owner": "draw editor",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED, never compiled. One short notice where an action shows nothing: style copied, copied as SVG or PNG.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        eraser_text_unchanged: native_en \"The eraser leaves text unchanged: it erases paths and shapes only.\", native_de \"Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.\", reuse_en \"The eraser leaves text unchanged: it erases paths and shapes only.\", reuse_de \"Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.\";",
+   "replace": "        eraser_text_unchanged: native_en \"The eraser leaves text unchanged: it erases paths and shapes only.\", native_de \"Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.\", reuse_en \"The eraser leaves text unchanged: it erases paths and shapes only.\", reuse_de \"Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.\";\n        style_copied: native_en \"Style copied.\", native_de \"Stil kopiert.\", reuse_en \"Style copied.\", reuse_de \"Stil kopiert.\";"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️copy-style/🦀️.rs",
+   "find": "    Ok(Emit::default())\n",
+   "replace": "    Ok(Emit::effect(semio_plugin::Effect::Notify { message: session.labels.style_copied.as_str().to_owned() }))\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, cx: &mut StepContext<'_>)",
+   "replace": " fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, german: bool, cx: &mut StepContext<'_>)"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "        if self.phase == \"publish\" && self.clipboard { return self.publish_clipboard(&payload.format, cx); }",
+   "replace": "        if self.phase == \"publish\" && self.clipboard { return self.publish_clipboard(&payload.format, input.context.and_then(|context| context.view_state.as_ref()).is_some_and(|view| view.locale == semio_ui_locale::Locale::De), cx); }"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });\n",
+   "replace": "  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });\n  emit.effects.push(semio_plugin::Effect::Notify { message: if german { format!(\"Als {} kopiert.\", format.to_uppercase()) } else { format!(\"Copied as {}.\", format.to_uppercase()) } });\n"
+  },
+  {
+   "id": 6,
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "        let [semio_plugin::Effect::ClipboardWrite { fragment }] = receipt.effects.",
+   "replace": "        let [semio_plugin::Effect::ClipboardWrite { fragment }, semio_plugin::Effect::Notify { .. }] = receipt.effects."
+  }
+ ]
+}

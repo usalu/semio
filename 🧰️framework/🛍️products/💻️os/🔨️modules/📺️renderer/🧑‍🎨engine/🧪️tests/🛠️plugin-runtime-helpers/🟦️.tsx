@@ -1,5 +1,5 @@
 /** 🛠 Shared fixtures of the PluginRuntime suites: packed carriers, fake handles and the shard-client swap. */
-import type { HistoryPatch } from "@semio-tech/framework";
+import { ActivationRegistry, type HistoryPatch } from "@semio-tech/framework";
 import type { LocalInteractionCapture } from "@semio-tech/framework-replication";
 import type { ShardBudget, ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client";
 import type { ShardClient } from "@semio-tech/framework-actor/shard-client";
@@ -9,6 +9,15 @@ import type { PluginRuntimeTestDependenciesV1, PluginWasmHandle } from "../../�
 export type PluginRuntimeVitest = Pick<typeof import("vitest"), "describe" | "expect" | "it" | "vi">;
 export type PluginRuntimeDependencies = PluginRuntimeTestDependenciesV1;
 export type PluginRuntimeSource = { url: string };
+
+/** 🎛️ Uses the real activation manifest registry with fixture-owned actor activation. */
+export function createRuntimeTestRegistry(
+  shardClient: ShardClient,
+  defaultBudget: ShardBudget,
+  hooks: Pick<ActivationRegistry, "activate" | "cancel">,
+): ActivationRegistry {
+  return Object.assign(new ActivationRegistry({ shardClient, defaultBudget, maxResidentActors: 1 }), hooks, { touch: () => {} });
+}
 
 type FakeHandleOptions = {
   readonly prepareForeign?: (instanceId: number) => readonly Uint8Array[];

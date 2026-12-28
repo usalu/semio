@@ -1,5 +1,4 @@
 /** 🔶️ The host mode phase of useCheckInAndSync. */
-import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
 import { useShellProgramUnloadGuardV1 } from "../../🚪️program-retirement/🧹️unload/🟦️.tsx";
 import { browserOnlyShellV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
@@ -20,7 +19,6 @@ import { encodeAppCommandInvocation } from "../../📨️window-invocation/🟦�
 import { findSpaceIndexEditor, mintDirectoryCommandRequestId, selectedSpaceArtifactCreationCatalogV1, SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterDocumentTransferAndTabs } from "../../📤️document-transfer-tabs/🟦️.tsx";
 import type { BackgroundSpaceIndexSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
-import { heldCommandsV1 } from "../../⏸️held-command/🟦️.ts";
 
 /** 🔷 Builds hostMode, shellState, dispatch, historyStore of useCheckInAndSync. */
 export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocumentTransferAndTabs }) {
@@ -207,8 +205,9 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
   const dispatchCheckpoint = useCallback(
     (message: string): boolean => {
       if (focusedApp === null || !canCheckIn(focusedApp.role)) return false;
-      if (message === "auto" && heldCommandsV1.commit()) return false;
       const focusedProgram = core.focusedProgram;
+      const owner = focusedProgram ?? session;
+      if (message === "auto" && owner && core.keyboard.held.commitFor(owner.pluginId, owner.instanceId)) return false;
       if (focusedProgram !== null && core.sealedInstancesRef.current.sealed(loadedPluginsRef.current.find((entry) => entry.handle.pluginId === focusedProgram.pluginId)?.handle ?? null, focusedProgram.pluginId, focusedProgram.instanceId)) return false;
       const gate = checkpointGateV1(focusedHistoryV1().timeTravel, message);
       if (gate === "frozen") {
@@ -218,7 +217,7 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
       if (gate !== "dispatch") return false;
       if (message === "auto") {
         const attached = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);
-        const loading = focusedHistoryV1().reprojection?.kind === "load" || attached?.replacements.pending === true || documentSwitchesV1.current() !== null;
+        const loading = focusedHistoryV1().reprojection?.kind === "load" || attached?.replacements.pending === true || core.documents.documentSwitchesV1.current() !== null;
         if (automaticCheckinWaitsV1({ loading, attached: attached !== undefined, bound: attached !== undefined && attached.port !== null && !attached.port.closing })) return false;
       }
       checkpointDispatchedRef.current = true;

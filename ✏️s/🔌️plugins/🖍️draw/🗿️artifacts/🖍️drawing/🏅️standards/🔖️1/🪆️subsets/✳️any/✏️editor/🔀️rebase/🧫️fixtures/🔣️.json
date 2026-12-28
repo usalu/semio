@@ -1,0 +1,17 @@
+{
+ "comment": "An import of one group `n` (with a child) and one asset `a` into group `g` at index 1. `current` is the drawing at publication; groups hold paths, assets map an id to the width of a picture one pixel high. steps: keep = the job's mutation, skip = left out this round, new = rebuilt with that parent and index.",
+ "emission": { "asset": { "id": "a", "width": 1 }, "create": { "id": "n", "parent": "g", "index": 1 } },
+ "cases": [
+  { "id": "edit-elsewhere", "current": { "groups": [["g", 2]], "assets": {} }, "steps": ["keep", "keep"] },
+  { "id": "target-shorter", "current": { "groups": [["g", 0]], "assets": {} }, "steps": ["keep", ["new", "g", 0]] },
+  { "id": "target-deleted", "current": { "groups": [], "assets": {} }, "steps": ["keep", ["new", null, 0]] },
+  { "id": "target-locked", "current": { "groups": [["g", 2, "locked"]], "assets": {} }, "steps": ["keep", ["new", null, 1]] },
+  { "id": "asset-same", "current": { "groups": [["g", 2]], "assets": { "a": 1 } }, "steps": ["skip", "keep"] },
+  { "id": "asset-same-then-deleted", "rounds": [ { "current": { "groups": [["g", 2]], "assets": { "a": 1 } }, "steps": ["skip", "keep"] }, { "current": { "groups": [["g", 2]], "assets": {} }, "steps": ["keep", "keep"] } ] }
+ ],
+ "rename": [
+  { "id": "free", "taken": [], "created": ["n"], "renamed": {} },
+  { "id": "taken", "taken": ["n"], "created": ["n"], "renamed": { "n": "n-2" } },
+  { "id": "next-also-taken", "taken": ["n", "n-2"], "created": ["n"], "renamed": { "n": "n-3" } }
+ ]
+}

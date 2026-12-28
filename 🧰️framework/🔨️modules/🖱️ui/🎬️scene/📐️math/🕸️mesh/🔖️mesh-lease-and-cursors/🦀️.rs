@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// 🔖️ Carries an authored vertex identity alongside its packed render position and normal.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mesh3dSourceVertex {
+    pub source_id: u32,
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+}
+
 //#region Mesh
 impl Mesh3dLease {
     /// 📃️ Lends one original initialized page while the existing native arena guard is held.
@@ -100,8 +108,27 @@ impl Mesh3dLease {
         if !matches!(field, Mesh3dField::Positions | Mesh3dField::Normals) {
             return Err(Mesh3dFault::Schema);
         }
-        let bytes = self.read::<12>(field, item)?;
-        Ok([f32::from_le_bytes(bytes[..4].try_into().expect("fixed mesh scalar")), f32::from_le_bytes(bytes[4..8].try_into().expect("fixed mesh scalar")), f32::from_le_bytes(bytes[8..].try_into().expect("fixed mesh scalar"))])
+        self.read::<12>(field, item).map(mesh_vec3)
+    }
+
+    /// 🧬️ Reads the matching identity, position and normal under one retained-arena guard.
+    pub fn vertex_with_source(self, item: u32) -> Result<Mesh3dSourceVertex, Mesh3dFault> {
+        let authority = mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?;
+        let owner = authority.ready(self)?;
+        Ok(Mesh3dSourceVertex {
+            source_id: u32::from_le_bytes(owner.item_bytes(Mesh3dField::VertexIds, item)?),
+            position: mesh_vec3(owner.item_bytes(Mesh3dField::Positions, item)?),
+            normal: mesh_vec3(owner.item_bytes(Mesh3dField::Normals, item)?),
+        })
+    }
+
+    /// 🔺️ Reads the three render indices of a triangle under one retained-arena guard.
+    pub fn triangle_indices(self, triangle: u32) -> Result<[u32; 3], Mesh3dFault> {
+        let first = triangle.checked_mul(3).filter(|first| first.checked_add(2).is_some()).ok_or(Mesh3dFault::Schema)?;
+        let authority = mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?;
+        let owner = authority.ready(self)?;
+        let index = |offset| owner.item_bytes(Mesh3dField::Indices, first + offset).map(u32::from_le_bytes);
+        Ok([index(0)?, index(1)?, index(2)?])
     }
 
     pub fn vec4(self, field: Mesh3dField, item: u32) -> Result<[f32; 4], Mesh3dFault> {
@@ -113,13 +140,23 @@ impl Mesh3dLease {
     }
 
     pub fn edge(self, item: u32) -> Result<[[f32; 3]; 2], Mesh3dFault> {
-        let bytes = self.read::<24>(Mesh3dField::Edges, item)?;
-        let values: [f32; 6] = std::array::from_fn(|index| f32::from_le_bytes(bytes[index * 4..index * 4 + 4].try_into().expect("fixed mesh scalar")));
-        Ok([[values[0], values[1], values[2]], [values[3], values[4], values[5]]])
+        self.read::<24>(Mesh3dField::Edges, item).map(edge_points)
+    }
+
+    /// 🔗️ Reads one edge and its endpoint identities under the same retained-arena guard.
+    pub fn edge_with_vertex_ids(self, item: u32) -> Result<([[f32; 3]; 2], Option<[u32; 2]>), Mesh3dFault> {
+        let authority = mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?;
+        let owner = authority.ready(self)?;
+        let points = edge_points(owner.item_bytes(Mesh3dField::Edges, item)?);
+        if owner.schema.edge_vertex_ids == 0 { return Ok((points, None)); }
+        let first = item.checked_mul(2).ok_or(Mesh3dFault::Schema)?;
+        let a = u32::from_le_bytes(owner.item_bytes(Mesh3dField::EdgeVertexIds, first)?);
+        let b = u32::from_le_bytes(owner.item_bytes(Mesh3dField::EdgeVertexIds, first + 1)?);
+        Ok((points, Some([a, b])))
     }
 
     pub fn u32(self, field: Mesh3dField, item: u32) -> Result<u32, Mesh3dFault> {
-        if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds) {
+        if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds | Mesh3dField::EdgeVertexIds) {
             return Err(Mesh3dFault::Schema);
         }
         Ok(u32::from_le_bytes(self.read::<4>(field, item)?))
@@ -128,6 +165,20 @@ impl Mesh3dLease {
     pub(super) fn read<const N: usize>(self, field: Mesh3dField, item: u32) -> Result<[u8; N], Mesh3dFault> {
         mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?.ready(self)?.item_bytes(field, item)
     }
+}
+
+fn mesh_vec3(bytes: [u8; 12]) -> [f32; 3] {
+    std::array::from_fn(|coordinate| {
+        let offset = coordinate * 4;
+        f32::from_le_bytes(bytes[offset..offset + 4].try_into().expect("fixed mesh scalar"))
+    })
+}
+
+fn edge_points(bytes: [u8; 24]) -> [[f32; 3]; 2] {
+    std::array::from_fn(|endpoint| std::array::from_fn(|coordinate| {
+        let offset = (endpoint * 3 + coordinate) * 4;
+        f32::from_le_bytes(bytes[offset..offset + 4].try_into().expect("fixed mesh scalar"))
+    }))
 }
 
 pub struct Mesh3dItemCursor {
@@ -195,7 +246,7 @@ impl Mesh3dItemCursor {
                 let bytes = self.lease.read::<16>(self.field, self.index)?;
                 Mesh3dItem::Vec4(std::array::from_fn(|index| f32::from_le_bytes(bytes[index * 4..index * 4 + 4].try_into().expect("fixed mesh scalar"))))
             }
-            Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds => Mesh3dItem::U32(u32::from_le_bytes(self.lease.read::<4>(self.field, self.index)?)),
+            Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds | Mesh3dField::EdgeVertexIds => Mesh3dItem::U32(u32::from_le_bytes(self.lease.read::<4>(self.field, self.index)?)),
         };
         self.index += 1;
         Ok(Some(bytes))

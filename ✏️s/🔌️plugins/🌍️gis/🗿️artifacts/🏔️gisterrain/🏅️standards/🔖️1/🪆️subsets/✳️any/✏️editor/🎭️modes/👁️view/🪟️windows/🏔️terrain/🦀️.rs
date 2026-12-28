@@ -24,12 +24,14 @@ const GIS3D_PLAY_SURFACE: &str = "gis3d.play.composite";
 const MOVE_POSITION_UTILITY: &str = "terrainMovePosition";
 
 /// ⌨️ Each tool's id, English and German names, icon and shortcut.
-pub const UTILITIES: [(&str, &str, &str, &str, &str); 8] = [
+pub const UTILITIES: [(&str, &str, &str, &str, &str); 10] = [
     ("select", "Select", "Auswählen", "mouse-pointer", "v"),
     ("terrainRaise", "Raise Terrain", "Gelände anheben", "arrow-up", "r"),
     ("terrainLower", "Lower Terrain", "Gelände absenken", "arrow-down", "l"),
     ("terrainSmooth", "Smooth Terrain", "Gelände glätten", "paintbrush", "s"),
     ("terrainFlatten", "Flatten Terrain", "Gelände einebnen", "minus", "t"),
+    ("terrainRamp", "Draw Ramp", "Rampe zeichnen", "triangle", "p"),
+    ("terrainNoise", "Roughen Terrain", "Gelände aufrauen", "sparkles", "n"),
     ("terrainGrade", "Grade Region", "Region nivellieren", "square-dashed", "g"),
     (MOVE_POSITION_UTILITY, "Move Position", "Position verschieben", "move", "m"),
     ("terrainMeasure", "Measure", "Messen", "ruler", "d"),
@@ -59,7 +61,7 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-pub fn render(document: &GisTerrainSnapshot, cfg: config::GisTerrainWindowConfig, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &GisTerrainSnapshot, cfg: config::GisTerrainWindowConfig, selected: &[String], view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let descriptor = fixture_descriptor(document);
     let display = cfg.display.clone().unwrap_or_default();
     let Some(terrain_json) = build_terrain_scene_json(document, &descriptor, &display) else {
@@ -71,7 +73,7 @@ pub fn render(document: &GisTerrainSnapshot, cfg: config::GisTerrainWindowConfig
         camera,
         "[]".into(),
         "[]".into(),
-        world3d_selection_json("rectangle", &[], None),
+        world3d_selection_json("rectangle", selected, None),
     );
     scene.domain_id = Some("features".into());
     scene.domain_granularity_id = Some("pin".into());

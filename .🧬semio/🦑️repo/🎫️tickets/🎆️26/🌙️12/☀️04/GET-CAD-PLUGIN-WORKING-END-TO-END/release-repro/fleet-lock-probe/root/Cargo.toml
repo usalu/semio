@@ -1,0 +1,8 @@
+[package]
+name="fleet-lock-fixture-root"
+version="0.1.0"
+edition="2021"
+[lib]
+path="lib.rs"
+[dependencies]
+fleet-lock-fixture-member={path="../member"}

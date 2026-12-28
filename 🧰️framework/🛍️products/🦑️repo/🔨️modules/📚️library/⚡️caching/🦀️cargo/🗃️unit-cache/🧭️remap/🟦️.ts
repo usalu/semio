@@ -1,4 +1,4 @@
-import {copyFileSync,existsSync,linkSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {copyFileSync,existsSync,linkSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import {checkoutSnapshotRootOfV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
@@ -117,6 +117,7 @@ export type FrameV1=Readonly<{cwd:string;args:readonly string[]}>;
 const realPathV1=(path:string):string=>{try{return realpathSync(path);}catch{return path;}};
 const inFrameV1=(root:string,path:string):boolean=>path===root||path.startsWith(root.endsWith(sep)?root:root+sep);
 const absoluteIn=(base:string,value:string):string=>value===""||isAbsolute(value)?value:resolve(base,value);
+const escapedV1=(path:string):string=>path.replaceAll(" ","\\ ");
 const KIND_PREFIXED_V1=new Set(["-L"]);
 const PATH_FLAGS_V1=new Set(["--out-dir","-o","--sysroot","-L","--extern"]);
 const PATH_CODEGEN_V1=["incremental","linker","profile-use","profile-generate","save-temps"];
@@ -130,6 +131,45 @@ function pathOptionV1(flag:string,value:string,base:string):string{
 function codegenPathV1(value:string,base:string):string{
  const equals=value.indexOf("=");
  return equals>0&&PATH_CODEGEN_V1.includes(value.slice(0,equals))?value.slice(0,equals+1)+absoluteIn(base,value.slice(equals+1)):value;
+}
+
+type PathRewriteV1=Readonly<{base:string;source:string;named:string;remap?:(spec:string)=>string;codegen?:(value:string)=>string;emit?:(value:string)=>string}>;
+/** 🧭️ The command line with every path that is relative to `base` made absolute and the crate root replaced by `named`; `remap`, `codegen` and `emit` rewrite the values of those flags where the caller needs more. */
+function absoluteArgumentsV1(args:readonly string[],{base,source,named,remap=spec=>spec,codegen=value=>codegenPathV1(value,base),emit=value=>value}:PathRewriteV1):string[]{
+ const rewritten:string[]=[];
+ for(let index=0;index<args.length;index++){
+  const argument=args[index]!;
+  if(argument===source&&!isAbsolute(argument)){rewritten.push(named);continue;}
+  if(argument==="--remap-path-prefix"){rewritten.push(argument,remap(args[++index]??""));continue;}
+  if(argument.startsWith("--remap-path-prefix=")){rewritten.push("--remap-path-prefix="+remap(argument.slice(20)));continue;}
+  if(argument==="--emit"){rewritten.push(argument,emit(args[++index]??""));continue;}
+  if(argument.startsWith("--emit=")){rewritten.push("--emit="+emit(argument.slice(7)));continue;}
+  if(PATH_FLAGS_V1.has(argument)&&index+1<args.length){rewritten.push(argument,pathOptionV1(argument,args[++index]!,base));continue;}
+  if(argument==="-C"||argument==="--codegen"){rewritten.push(argument,codegen(args[++index]??""));continue;}
+  const joined=/^(--out-dir|--sysroot|--extern)=(.*)$/su.exec(argument)??/^(-[oL])(.+)$/su.exec(argument);
+  if(joined){const flag=joined[1]!,equals=argument.startsWith(flag+"=");rewritten.push(flag+(equals?"=":"")+pathOptionV1(flag,joined[2]!,base));continue;}
+  if(argument.startsWith("-C")&&argument.length>2){rewritten.push("-C"+codegen(argument.slice(2)));continue;}
+  if(argument.startsWith("--codegen=")){rewritten.push("--codegen="+codegen(argument.slice(10)));continue;}
+  rewritten.push(argument);
+ }
+ return rewritten;
+}
+
+/** 📭️ The empty directory at `path`, created and spelled as the compiler sees its own working directory: with every link resolved, else a remap of the linked spelling leaves the real one in the output. */
+export function neutralDirectoryV1(path:string):string{
+ mkdirSync(path,{recursive:true});return realpathSync.native(path);
+}
+
+/** 🫙️ The compilation of a unit whose recorded names are relative (`./crate/src/lib.rs`: Cargo's remap of the checkout to `.`), placed in the empty directory `directory` with every path absolute and that directory recorded under the name of the checkout. rustc reads the source of a dependency's macro whenever the name the dependency recorded finds a file from the working directory, and records whether it could (the literal flag of an expanded format string, part of the crate hash): compiled in the checkout it finds it, in the private input root of a worker it does not, so one key had two outputs and every dependent two keys. From an empty directory it finds none anywhere. The remap of that directory goes last, where the compiler gives it precedence: the unit cache, and with it the directory, lies inside the checkout, whose own remap would otherwise record the place of the cache as the working directory. `undefined` where the recorded names are absolute or the directory is not remapped at all.
+ * @see https://rustc-dev-guide.rust-lang.org/diagnostics.html
+ * @see ../🧪️tests/🙈️unreadable-source/🟦️.ts */
+export function neutralFrameV1(input:Readonly<{args:readonly string[];cwd:string;source:string;directory:string}>,exists:(path:string)=>boolean=path=>statSync(path,{throwIfNoEntry:false})?.isFile()===true):FrameV1|undefined{
+ const {args,cwd,source,directory}=input,name=remappedNameV1(remapsOfV1(args),cwd);
+ if(source===""||name===cwd||/^(?:[\\/]|[A-Za-z]:)/u.test(name))return undefined;
+ const codegen=(value:string):string=>{if(value.startsWith("link-arg="))return"link-arg="+value.slice(9).split(",").map(part=>part!==""&&!isAbsolute(part)&&exists(resolve(cwd,part))?resolve(cwd,part):part).join(",");return/^(?:linker=[^\\/]*|save-temps=.*)$/u.test(value)?value:codegenPathV1(value,cwd);};
+ const emit=(value:string):string=>value.split(",").map(part=>{const equals=part.indexOf("=");return equals<0?part:part.slice(0,equals+1)+absoluteIn(cwd,part.slice(equals+1));}).join(",");
+ const rewritten=absoluteArgumentsV1(args,{base:cwd,source,named:resolve(cwd,source),codegen,emit});
+ return Object.freeze({cwd:directory,args:Object.freeze([...rewritten,`--remap-path-prefix=${directory}=${name}`])});
 }
 
 const CARGO_SOURCE_V1=/(?:^|[\\/])(?:registry[\\/]src|git[\\/]checkouts)[\\/]/u;
@@ -158,29 +198,20 @@ export function workspaceFrameV1(input:Readonly<{args:readonly string[];cwd:stri
  if(here!==package_||here===root||!inFrameV1(root,here))return undefined;
  const crate=resolve(cwd,source),real=realPathV1(crate);
  if(!inFrameV1(root,real))return undefined;
- const named=relative(root,real).split(sep).join("/"),rewritten:string[]=[];
  const remapFrom=(spec:string):string=>{const cut=spec.lastIndexOf("=");if(cut<=0)return spec;const from=spec.slice(0,cut).replace(/[\\/]+$/u,"");return realPathV1(from)===here||from===cwd?root.replace(/[\\/]+$/u,"")+spec.slice(cut):spec;};
- for(let index=0;index<args.length;index++){
-  const argument=args[index]!;
-  if(argument===source&&!isAbsolute(argument)){rewritten.push(named);continue;}
-  if(argument==="--remap-path-prefix"){rewritten.push(argument,remapFrom(args[++index]??""));continue;}
-  if(argument.startsWith("--remap-path-prefix=")){rewritten.push("--remap-path-prefix="+remapFrom(argument.slice(20)));continue;}
-  if(PATH_FLAGS_V1.has(argument)&&index+1<args.length){rewritten.push(argument,pathOptionV1(argument,args[++index]!,cwd));continue;}
-  if(argument==="-C"||argument==="--codegen"){rewritten.push(argument,codegenPathV1(args[++index]??"",cwd));continue;}
-  const joined=/^(--out-dir|--sysroot|--extern)=(.*)$/su.exec(argument)??/^(-[oL])(.+)$/su.exec(argument);
-  if(joined){const flag=joined[1]!,equals=argument.startsWith(flag+"=");rewritten.push(flag+(equals?"=":"")+pathOptionV1(flag,joined[2]!,cwd));continue;}
-  if(argument.startsWith("-C")&&argument.length>2){rewritten.push("-C"+codegenPathV1(argument.slice(2),cwd));continue;}
-  if(argument.startsWith("--codegen=")){rewritten.push("--codegen="+codegenPathV1(argument.slice(10),cwd));continue;}
-  rewritten.push(argument);
- }
+ const rewritten=absoluteArgumentsV1(args,{base:cwd,source,named:relative(root,real).split(sep).join("/"),remap:remapFrom});
  return Object.freeze({cwd:workspace,args:Object.freeze(rewritten)});
 }
 
-const escapedV1=(path:string):string=>path.replaceAll(" ","\\ ");
 const unescapedV1=(path:string):string=>path.replaceAll("\\ "," ");
 
-/** 🔖️ The dependency file of a unit as Cargo reads it: the canonical file name suffix replaced by Cargo's and every path that is relative to the frame's directory spelled relative to the directory Cargo compiled the unit in (Cargo resolves the paths of the dependency file against its own working directory, so it would look for a file that does not exist). The paths of the `# checksum:` lines follow the same spelling: under `checksum-freshness` Cargo matches a source to its checksum by that spelling and recompiles a unit on every build when one source has none. The other comment lines (`# env-dep:`) stay as they are.
- * @see https://doc.rust-lang.org/cargo/reference/unstable.html#checksum-freshness */
+/** 🫙️ The dependency file of a unit compiled in the neutral directory (see {@link neutralFrameV1}), spelled as the compiler writes it in the frame: every path below `frame` relative to it, so one unit has one dependency file; the outputs (below `output`), foreign paths and the values of environment lines stay. */
+export function frameDepInfoV1(text:string,frame:string,output:string):string{
+ const below=(path:string):string=>escapedV1(path.endsWith(sep)?path:path+sep),inside=below(frame),written=below(output);
+ return text.split(/((?<!\\)[ \n])/u).map(token=>token.startsWith(inside)&&!token.startsWith(written)?token.slice(inside.length):token).join("");
+}
+
+/** 🔖️ The dependency file of a unit as Cargo reads it: the canonical file name suffix replaced by Cargo's and every path that is relative to the frame's directory spelled relative to the directory Cargo compiled the unit in (Cargo resolves the paths of the dependency file against its own working directory, so it would look for a file that does not exist). The paths of the checksum lines (`# checksum:`, what Cargo compares under `checksum-freshness`) follow the same rule, the other comment lines (`# env-dep:`) stay as they are. */
 export function cargoDepInfoV1(text:string,input:Readonly<{canonical:string;cargo:string;frame:string;cargoCwd:string}>):string{
  const renamed=input.canonical===""||input.canonical===input.cargo?text:text.split(input.canonical).join(input.cargo);
  if(input.frame===input.cargoCwd)return renamed;

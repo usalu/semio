@@ -1,0 +1,14 @@
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
+import {createPatch,createTwoFilesPatch} from "diff";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+const job="🧰️framework/🔨️modules/🧵️job/🦀️.rs",target="🧰️framework/🔨️modules/🧵️job/🛬️nested-receiving/🦀️.rs",window="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs";
+const oldJob=readFileSync(job,"utf8"),oldWindow=readFileSync(window,"utf8"),first=oldWindow.indexOf("/// 🪆️ Runs one nested receiving action"),recovery=oldWindow.indexOf("/// 🚑️ Recovers one refused callback",first),settle=oldWindow.indexOf("/// 📬️ Posts the receipt",recovery),end=oldWindow.indexOf("/// ♻️ Moves one owner",settle);
+if(existsSync(target)||[first,recovery,settle,end].some(i=>i<0)||oldJob.includes("mod original_nested_receiving"))throw Error("nested receiving extraction baseline changed");
+const run=oldWindow.slice(first,recovery).replace("fn nested_receiving(","pub fn run_nested_receiving(").replaceAll("nested_settled(","settle_nested_receiving(");
+const recover=oldWindow.slice(recovery,settle).replace("fn nested_recovery(","pub fn recover_nested_receiving(").replaceAll("nested_settled(","settle_nested_receiving(").replaceAll("Native<'_,'_>","crate::NativeRetirementDecodeControl<'_, '_>");
+const settleCode=oldWindow.slice(settle,end).replace("fn nested_settled(","pub fn settle_nested_receiving(");
+const source=`//! 🪆️ Source-bound nested native receiving and exact settlement.\nuse crate::{StepContext,OriginalTurnFailure,OriginalTurnPrimary};\nuse semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkPoll,ValueError,ValueRefusalKind};\nuse semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceivingFailure,OriginalReceivingPrimary};\nfn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}\n\n${run}${recover}${settleCode}`.replaceAll("semio_framework_job::","crate::");
+const newWindow=(oldWindow.slice(0,first)+oldWindow.slice(end)).replaceAll("nested_receiving(cx,","semio_framework_job::run_nested_receiving(cx,").replaceAll("nested_recovery(cx,","semio_framework_job::recover_nested_receiving(cx,");
+const mount='#[path="🛬️nested-receiving/🦀️.rs"]\nmod original_nested_receiving;\npub use original_nested_receiving::{run_nested_receiving,recover_nested_receiving,settle_nested_receiving};\n';
+const out=join(dirname(fileURLToPath(import.meta.url)),"🗑️generated/brep-nested-receiving.patch");mkdirSync(dirname(out),{recursive:true});writeFileSync(out,createPatch(job,oldJob,oldJob+"\n"+mount,"live","proposed")+createTwoFilesPatch("/dev/null",target,"",source,"live","proposed")+createPatch(window,oldWindow,newWindow,"live","proposed"));console.log(`staged faithful nested receiving extraction ${out}`);

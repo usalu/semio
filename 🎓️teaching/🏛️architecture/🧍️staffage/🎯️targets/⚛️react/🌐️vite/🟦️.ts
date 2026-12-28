@@ -1,17 +1,24 @@
 // #region 🔌️Adapters
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { deflateSync } from "node:zlib";
 import { dirname, join, resolve } from "node:path";
 import type { OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 // #endregion 🔌️Adapters
 import type { Issue } from "../../../🔨️modules/🗂️catalog/🟦️.ts";
-import type { Asset, Text } from "../../../🧬️schema/🟦️.ts";
+import type { Asset, CategoryEntry, Manifest, ManifestEntry, Text } from "../../../🧬️schema/🟦️.ts";
 import { CHECK_THREW, StaffageFindings, defaultFindingsThreads, type FindingsOptions } from "./🩺️findings/🟦️.ts";
+import { volumeHeadOf, volumeIndexOf, volumePartOf, type VolumeHead } from "./🧩️parts/🟦️.ts";
 
 /** 🔖️ The import query under which a catalog asset file is served as its shipped payload; `import.meta.glob` needs it as a literal, so the loader spells it out. */
 export const STAFFAGE_ASSET_QUERY = "?staffage-asset";
+
+/** 🧩️ The direct-model header without its independently transferred volumes. */
+export const STAFFAGE_ASSET_HEAD_QUERY = "?staffage-asset-head";
+
+/** 📡️ The development endpoint for a revisioned volume part. */
+export const STAFFAGE_VOLUME_ROUTE = "@staffage-volume/";
 
 /** 🛣️ The path under the site's base at which the development server streams the findings of a served revision: `<base>@staffage-findings/<sha256 hex>`. */
 export const STAFFAGE_FINDINGS_ROUTE = "@staffage-findings/";
@@ -24,13 +31,16 @@ export type StaffageAssetPayload = {
 };
 
 /** 🗜️ The virtual module stores compressed geometry until the reader selects the asset. A build and a test carry the findings of the check as `issues`; the development server carries the address its findings arrive at as `findings`, so serving the module never waits for the check. */
-export type StaffageServedPayload = Omit<StaffageAssetPayload, "json"> & { readonly header: string; readonly scales?: Readonly<Record<string, string>>; readonly drawings?: Readonly<Record<string, string>>; readonly issues?: readonly Issue[]; readonly findings?: string };
+export type StaffageServedPayload = Omit<StaffageAssetPayload, "json"> & { readonly header: string; readonly scales?: Readonly<Record<string, string>>; readonly drawings?: Readonly<Record<string, string>>; readonly issues?: readonly Issue[]; readonly findings?: string; readonly entry?: ManifestEntry; readonly category?: CategoryEntry };
+
+/** 🧩️ The direct-model header, findings and authoritative row. */
+export type StaffageHeadPayload = VolumeHead & { readonly issues?: readonly Issue[]; readonly findings?: string; readonly entry?: ManifestEntry; readonly category?: CategoryEntry };
 
 /** 📨️ One line of the findings stream (newline-delimited JSON): how far the check is, then once either the findings or `stale` when the file no longer has the asked revision. */
 export type StaffageFindingsLine = { readonly progress: readonly [done: number, total: number, label: Text] } | { readonly issues: readonly Issue[] } | { readonly stale: true };
 
 /** 👀️ The part of a Vite or Rollup plugin context that registers a file whose change invalidates the module. */
-export type WatchContext = { readonly addWatchFile: (file: string) => void };
+export type WatchContext = { readonly addWatchFile: (file: string) => void; readonly emitFile?: (file: { readonly type: "asset"; readonly name: string; readonly source: string }) => string };
 
 /** ♻️ What the development server appends to an asset module: the module takes its own updates, so a change to an authored file reloads only the pages that loaded that asset instead of every open page. */
 export const STAFFAGE_ASSET_REFRESH = "\nif (import.meta.hot) import.meta.hot.accept(() => globalThis.location?.reload());";
@@ -41,8 +51,14 @@ export const STAFFAGE_RENDITION_QUERY = "?staffage-rendition";
 /** 🗂️ The compressed startup manifest import. */
 export const STAFFAGE_MANIFEST_QUERY = "?staffage-manifest";
 
-/** 🧱️ The id prefix of the virtual modules the plugin serves; a release build leaves chunks made only of them unminified. */
-export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", "\0staffage-document:"] as const;
+/** 🪶️ The localized category names needed before the full manifest is loaded. */
+export const STAFFAGE_BOOTSTRAP_QUERY = "?staffage-bootstrap";
+
+/** 🧾️ The Rollup module identifier prefix for every independently loadable model head. */
+export const STAFFAGE_HEAD_MODULE_PREFIX = "\0staffage-head:";
+
+/** 🧱️ Virtual catalog prefixes kept unminified when they are the only modules in a chunk. */
+export const STAFFAGE_MODULE_PREFIXES = ["\0staffage-asset:", STAFFAGE_HEAD_MODULE_PREFIX, "\0staffage-document:"] as const;
 
 /** 🚧️ The file a release build lays into its output folder before the chunks are written and removes after the last payload is swapped in: a folder that still holds it, or a marker, or a temporary file, is not a finished release. */
 export const STAFFAGE_UNFINISHED_MARK = ".staffage-unfinished";
@@ -52,6 +68,7 @@ export const STAFFAGE_SWAP_SUFFIX = ".staffage-swap";
 
 const PREFIX = "\0staffage-asset:";
 const DOCUMENT_PREFIX = "\0staffage-document:";
+const BOOTSTRAP_PREFIX = "\0staffage-bootstrap:";
 const SUFFIX = ".mjs";
 
 function compact(value: unknown): string {
@@ -97,8 +114,8 @@ export function staffageAssetPayload(file: string): StaffageAssetPayload {
   return payloadOfText(text);
 }
 
-function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues: readonly Issue[] } | { readonly findings: string }): string {
-  const { json, ...metadata } = payload;
+function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues: readonly Issue[] } | { readonly findings: string }, metadata: { readonly entry?: ManifestEntry; readonly category?: CategoryEntry } = {}): string {
+  const { json, ...assetMetadata } = payload;
   const index = payload.volumeIndex;
   let text = index ? json.slice(0, index.headerEnd) + "}" : json;
   const scales = index && Object.fromEntries(Object.entries(index.ranges).map(([scale, [start, end]]) => [scale, pack(json.slice(start, end))]));
@@ -111,7 +128,7 @@ function servedModule(payload: StaffageAssetPayload, verdict: { readonly issues:
     }
   }
   if (Object.keys(drawings).length) text = compact(header);
-  const served: StaffageServedPayload = { drawings, ...metadata, ...verdict, header: pack(text), ...(scales && { scales }) };
+  const served: StaffageServedPayload = { drawings, ...assetMetadata, ...metadata, ...verdict, header: pack(text), ...(scales && { scales }) };
   return JSON.stringify(served);
 }
 
@@ -153,6 +170,22 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
   };
   const pending = new Map<string, () => string>();
   const swaps: { dir: string; names: string[] }[] = [];
+  let bootstrapSource: { file: string; revision: string } | undefined;
+  let directManifest: { file: string; stamp: string; revision: string; manifest: Manifest } | undefined;
+  const metadataOf = (file: string, asset: Asset): { entry?: ManifestEntry; category?: CategoryEntry } => {
+    const path = resolve(dirname(file), "../../🔣️.json");
+    if (!existsSync(path)) return {};
+    const stat = statSync(path);
+    const stamp = `${stat.mtimeMs}:${stat.size}`;
+    if (directManifest?.file !== path || directManifest.stamp !== stamp) {
+      const text = readFileSync(path, "utf8");
+      directManifest = { file: path, stamp, revision: staffageRevision(text), manifest: JSON.parse(text) as Manifest };
+    }
+    const entry = directManifest.manifest.entries.find((candidate) => candidate.id === asset.id && candidate.category === asset.category);
+    const category = directManifest.manifest.categories.find((candidate) => candidate.id === asset.category);
+    return entry === undefined || category === undefined ? {} : { entry, category };
+  };
+  const serverBase = (findingsRoute: string): string => findingsRoute.slice(0, -STAFFAGE_FINDINGS_ROUTE.length);
   let writes = true;
   const payloadOf = (hash: string): string => {
     const payload = pending.get(hash);
@@ -174,6 +207,21 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       const prefix = route;
       server.httpServer.once("close", () => void close());
       server.watcher.on("change", (file) => void (file.endsWith(".ts") && close()));
+      const volumePrefix = `${server.config.base}${STAFFAGE_VOLUME_ROUTE}`;
+      server.middlewares.use((request, response, next) => {
+        const url = request.url ?? "";
+        if (!url.startsWith(volumePrefix)) return next();
+        const [hash, scaleText] = url.slice(volumePrefix.length).split("?")[0]!.split("/");
+        const revision = `sha256:${hash}`;
+        const file = files.get(revision);
+        try {
+          if (file === undefined || !/^[0-9a-f]{64}$/u.test(hash ?? "") || !/^(50|100|200|500)$/u.test(scaleText ?? "")) throw new Error("Missing volume");
+          const payload = payloadOfText(readRevision(file, revision));
+          response.setHeader("content-type", "application/json; charset=utf-8");
+          response.setHeader("cache-control", "no-store");
+          response.end(JSON.stringify(volumePartOf(payload, Number(scaleText))));
+        } catch { response.statusCode = 404; response.end(); }
+      });
       server.middlewares.use((request, response, next) => {
         const url = request.url ?? "";
         if (!url.startsWith(prefix)) return next();
@@ -205,14 +253,22 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       });
     },
     resolveId(id, importer) {
-      const query = [STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_MANIFEST_QUERY].find((candidate) => id.endsWith(candidate));
+      const query = [STAFFAGE_ASSET_HEAD_QUERY, STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_MANIFEST_QUERY, STAFFAGE_BOOTSTRAP_QUERY].find((candidate) => id.endsWith(candidate));
       if (query === undefined) return null;
       const path = id.slice(0, -query.length);
       const from = importer === undefined ? root : dirname(importer.split("?")[0]!);
       const file = path.startsWith(".") ? resolve(from, path) : existsSync(path) ? path : resolve(root, `.${path}`);
-      return `${query === STAFFAGE_ASSET_QUERY ? PREFIX : DOCUMENT_PREFIX}${file}${SUFFIX}`;
+      return `${query === STAFFAGE_ASSET_HEAD_QUERY ? STAFFAGE_HEAD_MODULE_PREFIX : query === STAFFAGE_ASSET_QUERY ? PREFIX : query === STAFFAGE_BOOTSTRAP_QUERY ? BOOTSTRAP_PREFIX : DOCUMENT_PREFIX}${file}${SUFFIX}`;
     },
     load(this: WatchContext | void, id: string) {
+      if (id.startsWith(BOOTSTRAP_PREFIX)) {
+        const file = id.slice(BOOTSTRAP_PREFIX.length, -SUFFIX.length);
+        this?.addWatchFile(file);
+        const text = readFileSync(file, "utf8");
+        bootstrapSource = { file, revision: staffageRevision(text) };
+        const manifest = JSON.parse(text) as { categories: { id: string; title: Text; folder: string }[] };
+        return `export default ${JSON.stringify(manifest.categories.map(({ id, title, folder }) => ({ id, title, folder })))};`;
+      }
       if (id.startsWith(DOCUMENT_PREFIX)) {
         const file = id.slice(DOCUMENT_PREFIX.length, -SUFFIX.length);
         this?.addWatchFile(file);
@@ -225,25 +281,56 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
           return `export default "STAFFAGE_DEFERRED:${marker}";`;
         });
       }
-      if (!id.startsWith(PREFIX)) return null;
-      const file = id.slice(PREFIX.length, -SUFFIX.length);
+      const head = id.startsWith(STAFFAGE_HEAD_MODULE_PREFIX);
+      if (!head && !id.startsWith(PREFIX)) return null;
+      const file = id.slice(head ? STAFFAGE_HEAD_MODULE_PREFIX.length : PREFIX.length, -SUFFIX.length);
       this?.addWatchFile(file);
+      const metadataPath = resolve(dirname(file), "../../🔣️.json");
+      if (existsSync(metadataPath)) this?.addWatchFile(metadataPath);
       if (route !== null) {
         const payload = staffageAssetPayload(file);
+        const metadata = metadataOf(file, JSON.parse(payload.json) as Asset);
         const previous = revisions.get(file);
         if (previous !== undefined) files.delete(previous);
         revisions.set(file, payload.revision);
         files.set(payload.revision, file);
-        return `export default ${servedModule(payload, { findings: `${route}${payload.revision.slice("sha256:".length)}` })};` + STAFFAGE_ASSET_REFRESH;
+        if (head) {
+          const findingsRoute = route;
+          const volumeUrls = Object.fromEntries(volumeIndexOf(payload).volumes.filter((entry) => entry.status === "authored").map(({ denominator }) => [String(denominator), `${serverBase(findingsRoute)}${STAFFAGE_VOLUME_ROUTE}${payload.revision.slice("sha256:".length)}/${denominator}`]));
+          return `export const volumeUrls = ${JSON.stringify(volumeUrls)}; export default ${JSON.stringify({ ...volumeHeadOf(payload), ...metadata, findings: `${route}${payload.revision.slice("sha256:".length)}` })};` + STAFFAGE_ASSET_REFRESH;
+        }
+        return `export default ${servedModule(payload, { findings: `${route}${payload.revision.slice("sha256:".length)}` }, metadata)};` + STAFFAGE_ASSET_REFRESH;
       }
       return admitted(async () => {
         const text = readFileSync(file, "utf8");
         const revision = staffageRevision(text);
+        const metadata = metadataOf(file, (JSON.parse(text) as { asset: Asset }).asset);
+        const manifestRevision = metadata.entry === undefined ? undefined : directManifest?.revision;
+        const manifestFile = metadata.entry === undefined ? undefined : directManifest?.file;
         const issues = await findings().ask(revision, text).findings.catch((): readonly Issue[] => [CHECK_THREW]);
         if (release && issues.length) throw new Error([file, ...issues.map(({ code, path, message }) => `${path} [${code}] ${message.en} / ${message.de}`)].join("\n"));
-        const module = (): string => servedModule(payloadOfText(readRevision(file, revision)), { issues });
-        if (!options.deferred) return `export default ${servedModule(payloadOfText(text), { issues })};`;
-        const marker = createHash("sha256").update(revision + JSON.stringify(issues)).digest("hex");
+        if (head) {
+          const payload = payloadOfText(text);
+          const refs = volumeIndexOf(payload).volumes.filter((entry) => entry.status === "authored").map(({ denominator }) => {
+            if (this?.emitFile === undefined) throw new Error("Vite asset emission is unavailable");
+            const marker = createHash("sha256").update(`${revision}/volume/${denominator}`).digest("hex");
+            const part = (): string => JSON.stringify(volumePartOf(payloadOfText(readRevision(file, revision)), denominator));
+            if (options.deferred) pending.set(marker, part);
+            const reference = this.emitFile({ type: "asset", name: `staffage-volume-${denominator}.json`, source: options.deferred ? JSON.stringify(`STAFFAGE_DEFERRED:${marker}`) : part() });
+            return `${JSON.stringify(String(denominator))}:import.meta.ROLLUP_FILE_URL_${reference}`;
+          });
+          const header = (): string => {
+            if (manifestRevision !== undefined && manifestFile !== undefined) readRevision(manifestFile, manifestRevision);
+            return JSON.stringify({ ...volumeHeadOf(payloadOfText(readRevision(file, revision))), ...metadata, issues });
+          };
+          if (!options.deferred) return `export const volumeUrls={${refs.join(",")}}; export default ${header()};`;
+          const marker = createHash("sha256").update(`${revision}/head/${manifestRevision ?? ""}/${JSON.stringify(issues)}`).digest("hex");
+          pending.set(marker, header);
+          return `export const volumeUrls={${refs.join(",")}}; export default "STAFFAGE_DEFERRED:${marker}";`;
+        }
+        const module = (): string => { if (manifestRevision !== undefined && manifestFile !== undefined) readRevision(manifestFile, manifestRevision); return servedModule(payloadOfText(readRevision(file, revision)), { issues }, metadata); };
+        if (!options.deferred) return `export default ${servedModule(payloadOfText(text), { issues }, metadata)};`;
+        const marker = createHash("sha256").update(revision + (manifestRevision ?? "") + JSON.stringify(issues)).digest("hex");
         pending.set(marker, module);
         return `export default "STAFFAGE_DEFERRED:${marker}";`;
       });
@@ -251,9 +338,14 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
     generateBundle: {
       order: "post",
       handler(options, bundle) {
-        const marked = Object.values(bundle).filter((chunk) => chunk.type === "chunk" && chunk.code !== undefined && chunk.code.includes("STAFFAGE_DEFERRED:"));
+        if (bootstrapSource !== undefined) readRevision(bootstrapSource.file, bootstrapSource.revision);
+        type DeferredItem = { readonly type: string; readonly fileName: string; code?: string; source?: string | Uint8Array };
+        const marked = (Object.values(bundle) as DeferredItem[]).filter((item) => item.type === "chunk" ? item.code?.includes("STAFFAGE_DEFERRED:") : typeof item.source === "string" && item.source.includes("STAFFAGE_DEFERRED:"));
         if (!writes) {
-          for (const chunk of marked) chunk.code = chunk.code!.replace(DEFERRED, (_marker, hash: string) => payloadOf(hash));
+          for (const item of marked) {
+            if (item.type === "chunk" && item.code !== undefined) item.code = item.code.replace(DEFERRED, (_marker, hash: string) => payloadOf(hash));
+            else if (typeof item.source === "string") item.source = item.source.replace(DEFERRED, (_marker, hash: string) => payloadOf(hash));
+          }
           pending.clear();
           return;
         }

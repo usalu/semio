@@ -2,7 +2,8 @@
  * @see ../../🔨️modules/🏠️overview/🟦️.tsx
  */
 import { describe, expect, it } from "vitest";
-import { ROOT_PAGES, placementOf, rootRows, rowWeightsOf } from "../../🔨️modules/🏠️overview/🟦️.tsx";
+import { ROOT_PAGES } from "../../🔨️modules/🏠️overview/🧭️index/🟦️.ts";
+import { placementOf, rootRows, rowWeightsOf } from "../../🔨️modules/🏠️overview/🖥️desktop/🟦️.tsx";
 
 describe.each([3, 2] as const)("root grid with %s columns", (columns) => {
   const cells = ROOT_PAGES.map((id) => ({ id, ...placementOf(id, columns) }));

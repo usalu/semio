@@ -33,6 +33,7 @@ use semio_ui_wgpu_events_commit::{
     constrain_slider_value, constrain_stepper_value, current_stored, descriptor_action_id,
     edit_commit_action, fired_action, is_continuous_control, is_descendant, number_field_text,
     number_stepper_can_step, number_stepper_live_value, number_stepper_sign_at,
+    point_plot_drag, point_plot_focus_entered, point_plot_key, point_plot_press, point_plot_release,
     pressed, search_line_action, select_is_segmented, slider_key_value_from,
     slider_live_value, FiredAction, MirroredValue,
 };
@@ -71,6 +72,30 @@ mod drag_drop;
 
 #[path = "🖱️accessibility-and-pointer-dispatch/🦀️.rs"]
 mod accessibility_and_pointer_dispatch;
+
+#[path = "table-pointer-route.rs"]
+mod table_pointer_route;
+
+#[path = "table-pointer.rs"]
+mod table_pointer;
+#[cfg(test)]
+#[path = "table-pointer-test.rs"]
+mod table_pointer_test;
+
+#[path = "table-keyboard.rs"]
+mod table_keyboard;
+
+/// ⌨️ Where one keyboard step moves focus inside a window: along its Tab stops, out of it, back from a node to what
+/// contains it, onto one node, or onto its scene surface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FocusMotion {
+    Next,
+    Previous,
+    Leave,
+    Back(NodeId),
+    At(NodeId),
+    Scene,
+}
 
 #[path = "⌨️widget-keyboard-and-commit/🦀️.rs"]
 mod widget_keyboard_and_commit;

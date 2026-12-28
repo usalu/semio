@@ -6,14 +6,14 @@ import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {superviseGraphChildV1} from "../../../👷️agent/🟦️.ts";
 import {SIDECAR_PROBED_MODULES_V1} from "../../../🟦️.ts";
 import {sealRolesV1} from "../../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import {createReadyFallbackV1,newestSealedSnapshotV1,probeLiveImportV1,readyFallbackReasonV1,readyFallbackTextV1,readyRecordPatchedV1,readySealedFailedV1,readyStartChoiceV1,stampReadyRecordV1,type ReadyFallbackV1,type ReadyLiveProbeV1} from "../🟦️.ts";
+import {createReadyFallbackV1,newestSealedSnapshotV1,probeLiveImportV1,readyFallbackReasonV1,readyFallbackTextV1,readyRecordPatchedV1,readySealedFailedV1,readySnapshotLibraryV1,readyStartChoiceV1,stampReadyRecordV1,type ReadyFallbackV1,type ReadyLiveProbeV1} from "../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -26,7 +26,7 @@ test("the choice, the cause line, the texts and the record patch equal the vecto
  const expected=model();
  vectors.choices.forEach((row,index)=>{
   const got=readyStartChoiceV1({crashes:row.crashes,ranMilliseconds:row.ranMilliseconds,active:row.active,probe:row.probe??undefined,snapshot:row.snapshot});
-  expect(got,row.name).toEqual(row.expected);expect(got,row.name).toEqual(expected.choices[index]!);
+  expect(got,row.name).toEqual(row.expected as typeof got);expect(got,row.name).toEqual(expected.choices[index]! as typeof got);
  });
  vectors.reasons.forEach((row,index)=>{
   expect(readyFallbackReasonV1(row.output,row.exit),row.name).toBe(row.expected);expect(row.expected,row.name).toBe(expected.reasons[index]!);
@@ -110,6 +110,22 @@ test("the newest intact snapshot is chosen, a snapshot that does not match its s
  rmSync(join(root,".cache","f","k"),{recursive:true});
  seal(root,"4".repeat(64),400,files,"pkg/sidecar/🟦️.ts");
  expect(await newestSealedSnapshotV1(root,live)).toBeUndefined();
+});
+
+test("a live tree whose snapshot code reads a definition its schema lacks still finds the newest intact snapshot, with the snapshot code of a sealed one that matches its seal",async()=>{
+ const root=temporary("ready-torn-library-"),live=join(root,"pkg","sidecar","🟦️.ts"),library="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts";
+ const whole=pathToFileURL(here("../../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts")).href,files={"pkg/sidecar/🟦️.ts":"export const a=1;",[library]:`export * from ${JSON.stringify(whole)};`};
+ const torn=join(root,"torn");mkdirSync(torn);writeFileSync(join(torn,"schema.json"),'{"definitions":{}}');writeFileSync(join(torn,"torn.ts"),'import schema from "./schema.json" with {type:"json"};export const missing=(schema.definitions as any).ServiceLogPolicy.const;');
+ const broken=async():Promise<never>=>await import(pathToFileURL(join(torn,"torn.ts")).href) as never;
+ await expect(broken()).rejects.toThrow("ServiceLogPolicy");
+ expect(await readySnapshotLibraryV1(root,broken)).toBeUndefined();expect(await newestSealedSnapshotV1(root,live,{library:broken})).toBeUndefined();
+ const good=seal(root,"1".repeat(64),100,files),chosen={digest:"1".repeat(64),createdMs:100,entry:join(good,"files","pkg","sidecar","🟦️.ts")};
+ expect(await newestSealedSnapshotV1(root,live,{library:broken})).toEqual(chosen);
+ seal(root,"2".repeat(64),200,files,library);
+ seal(root,"3".repeat(64),300,{...files,[library]:"export const verifyCodeSnapshotV1=async()=>'damaged';"});
+ expect(await newestSealedSnapshotV1(root,live,{library:broken,skip:new Set(["3".repeat(64)])})).toEqual(chosen);
+ expect(await newestSealedSnapshotV1(root,live,{library:broken,skip:new Set(["1".repeat(64),"3".repeat(64)])})).toBeUndefined();
+ expect(await readySnapshotLibraryV1(root)).toBe(await import("../../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts"));
 });
 
 const tree=(root:string,state:"healthy"|"torn",module:string="🚦️ready"):string=>{

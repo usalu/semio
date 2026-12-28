@@ -528,5 +528,35 @@
     "expected": "preview",
     "toolId": "fill",
     "chosen": true
+  },
+  {
+    "name": "a second Puzzle brush stays in the requesting pane",
+    "app": { "utilities": [{ "id": "brush", "run": { "mutating": false } }], "windowKinds": [{ "id": "board", "utilities": ["brush"] }] },
+    "windows": [{ "id": "first", "windowKindId": "board" }, { "id": "second", "windowKindId": "board" }],
+    "requested": "second", "activeUtilityId": "brush", "held": { "brush": "first" }, "expected": "second"
+  },
+  {
+    "name": "an explicit utility with a preview keeps its own instance",
+    "app": { "utilities": [{ "id": "brush", "run": { "mutating": false, "windows": ["preview"] } }], "windowKinds": [{ "id": "board", "utilities": ["brush"] }] },
+    "windows": [{ "id": "preview", "windowKindId": "preview" }, { "id": "second", "windowKindId": "board" }],
+    "requested": "second", "toolId": "brush", "held": {}, "expected": "second"
+  },
+  {
+    "name": "a utility cannot start from a sibling kind that lacks its reference",
+    "app": { "utilities": [{ "id": "brush", "run": { "mutating": true } }], "windowKinds": [{ "id": "board", "utilities": ["brush"] }, { "id": "list" }] },
+    "windows": [{ "id": "first", "windowKindId": "board" }, { "id": "second", "windowKindId": "list" }],
+    "requested": "second", "toolId": "brush", "held": {}, "expected": null
+  },
+  {
+    "name": "a retired utility owner never redirects to a surviving instance",
+    "app": { "utilities": [{ "id": "brush", "run": { "mutating": false } }], "windowKinds": [{ "id": "board", "utilities": ["brush"] }] },
+    "windows": [{ "id": "first", "windowKindId": "board" }],
+    "requested": "second", "toolId": "brush", "held": { "brush": "first" }, "expected": null
+  },
+  {
+    "name": "a remembered tool window must still match a declared kind",
+    "app": { "tools": [{ "id": "fill", "run": { "mutating": false, "windows": ["preview"] } }] },
+    "windows": [{ "id": "old", "windowKindId": "list" }, { "id": "next", "windowKindId": "preview" }],
+    "requested": "old", "toolId": "fill", "held": { "fill": "old" }, "expected": "next"
   }
 ]

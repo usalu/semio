@@ -206,22 +206,24 @@ export class ActivationRegistry {
     return this.replaceManifests([{ entry, expected: this.manifests.get(entry.pluginId) }])[0]!;
   }
 
-  /** 🔁️ Replaces each manifest only if the entire batch owns the exact current predecessors. */
-  replaceManifests(changes: readonly Readonly<{ entry: ActivationManifestEntry; expected: ActivationManifestEntry | undefined }>[]): readonly (() => void)[] {
-    const candidates = new Map<string, { entry: ActivationManifestEntry; expected: ActivationManifestEntry | undefined }>();
-    for (const { entry, expected } of changes) {
-      const id = entry.pluginId;
-      if (candidates.has(id)) throw new Error(`activation manifest repeated: ${id}`);
-      candidates.set(id, { entry, expected });
-    }
-    for (const [id, { expected }] of candidates) {
+  /** 🔁️ Applies replacements and withdrawals only when the batch owns every exact current predecessor. */
+  replaceManifests(changes: readonly Readonly<{ entry: ActivationManifestEntry; expected: ActivationManifestEntry | undefined }>[], withdrawals: readonly ActivationManifestEntry[] = []): readonly (() => void)[] {
+    const predecessors = new Map<string, ActivationManifestEntry | undefined>();
+    const claim = (id: string, expected: ActivationManifestEntry | undefined) => {
+      if (predecessors.has(id)) throw new Error(`activation manifest repeated: ${id}`);
+      predecessors.set(id, expected);
+    };
+    for (const { entry, expected } of changes) claim(entry.pluginId, expected);
+    for (const entry of withdrawals) claim(entry.pluginId, entry);
+    for (const [id, expected] of predecessors) {
       if (this.manifests.get(id) !== expected) throw new Error(`activation manifest changed: ${id}`);
     }
-    const releases = [...candidates].map(([id, { entry }]) => () => {
+    const releases = changes.map(({ entry }) => () => {
       this.packageAssets.delete(entry);
-      if (this.manifests.get(id) === entry) this.manifests.delete(id);
+      if (this.manifests.get(entry.pluginId) === entry) this.manifests.delete(entry.pluginId);
     });
-    for (const [id, { entry }] of candidates) this.manifests.set(id, entry);
+    for (const { entry } of changes) this.manifests.set(entry.pluginId, entry);
+    for (const entry of withdrawals) this.manifests.delete(entry.pluginId);
     return releases;
   }
 
@@ -399,7 +401,7 @@ export class ActivationRegistry {
           continue;
         }
         children.push(childActorId);
-        const activation = activationEventEnvelope(ON_EXTENSION_REQUEST_ACTIVATION_PREFIX + (parent.manifestPluginId ?? parent.pluginId));
+        const activation = activationEventEnvelope(`${ON_EXTENSION_REQUEST_ACTIVATION_PREFIX}${parent.manifestPluginId ?? parent.pluginId}`);
         if (activation) this.enqueueTurn(childActorId, "Maintenance", [activation]);
       } catch { }
     }

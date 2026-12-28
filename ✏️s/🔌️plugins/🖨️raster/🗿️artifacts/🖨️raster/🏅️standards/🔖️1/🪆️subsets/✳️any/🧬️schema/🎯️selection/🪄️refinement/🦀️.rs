@@ -1,8 +1,10 @@
-//! 🪄️ Chunked grow, shrink, feather and colour range over partial selection coverage.
+//! 🪄️ Chunked grow, shrink, feather, border, smooth, contrast and colour range over partial selection coverage.
 //!
 //! Grow and shrink take the maximum and minimum over a square of side `2 * radius + 1`. Feather is three extended box
 //! passes per axis with the variance of a Gaussian of `sigma = radius / 2`. Border is the grown coverage minus the
-//! shrunk coverage. Every filter extends the canvas by its edge
+//! shrunk coverage. Smooth is a box mean of side `2 * radius + 1` steepened `radius + 1` times around one half, which rounds
+//! corners and drops specks; contrast steepens the coverage itself `100 / (101 - radius)` times, `radius` capped at 100,
+//! at one multiplication and one division a pixel. Every filter extends the canvas by its edge
 //! pixels, costs constant work per pixel of the affected window and only allocates that window.
 //!
 //! 🔗 Extended box filter: <https://www.mia.uni-saarland.de/Publications/gwosdek-ssvm11.pdf>
@@ -13,13 +15,16 @@ pub const RASTER_SELECTION_RADIUS_MAXIMUM:u32=256;
 const BOX_PASSES:usize=3;
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum RasterRefinement{Grow,Shrink,Feather,Border}
+pub enum RasterRefinement{Grow,Shrink,Feather,Border,Smooth,Contrast}
 impl RasterRefinement{
-    pub fn from_method(method:&str)->Option<Self>{match method{"grow"=>Some(Self::Grow),"shrink"=>Some(Self::Shrink),"feather"=>Some(Self::Feather),"border"=>Some(Self::Border),_=>None}}
+    pub fn from_method(method:&str)->Option<Self>{match method{"grow"=>Some(Self::Grow),"shrink"=>Some(Self::Shrink),"feather"=>Some(Self::Feather),"border"=>Some(Self::Border),"smooth"=>Some(Self::Smooth),"contrast"=>Some(Self::Contrast),_=>None}}
     fn box_reach(radius:usize)->usize{(radius.max(1)-1)/2}
-    fn margin(self,radius:usize)->usize{match self{Self::Grow|Self::Border=>radius,Self::Shrink=>1,Self::Feather=>BOX_PASSES*(Self::box_reach(radius)+1)}}
-    fn passes(self)->usize{match self{Self::Feather=>2*BOX_PASSES,Self::Border=>4,_=>2}}
-    fn ring_capacity(self,radius:usize,length:usize)->usize{length.min(match self{Self::Feather=>2*Self::box_reach(radius)+3,_=>2*radius+1})}
+    fn reach(self,radius:usize)->usize{if self==Self::Smooth{radius}else{Self::box_reach(radius)}}
+    fn margin(self,radius:usize)->usize{match self{Self::Grow|Self::Border|Self::Smooth=>radius,Self::Shrink|Self::Contrast=>1,Self::Feather=>BOX_PASSES*(Self::box_reach(radius)+1)}}
+    fn passes(self)->usize{match self{Self::Feather=>2*BOX_PASSES,Self::Border=>4,Self::Contrast=>0,_=>2}}
+    fn ring_capacity(self,radius:usize,length:usize)->usize{length.min(match self{Self::Feather|Self::Smooth=>2*self.reach(radius)+3,Self::Contrast=>0,_=>2*radius+1})}
+    /// 📈️ The factor around one half that the finished coverage is steepened by, as numerator and denominator.
+    fn steepness(self,radius:usize)->Option<(i64,i64)>{match self{Self::Smooth=>Some((radius as i64+1,1)),Self::Contrast=>Some((100,101-radius.min(100) as i64)),_=>None}}
 }
 
 /// 🔲️ Half-open pixel rectangle that holds every covered pixel.
@@ -98,11 +103,10 @@ impl RasterRefinementJob{
         ring.resize(capacity,0);
         if kind==RasterRefinement::Border{untouched.try_reserve_exact(area).map_err(|_|"selection refinement reservation failed")?;}
         let radius=radius as usize;
-        let reach=RasterRefinement::box_reach(radius) as u64;
+        let reach=kind.reach(radius) as u64;
         let square=(radius*radius) as u64;
         let numerator=(2*reach+1)*square.saturating_sub(4*reach*(reach+1));
-        let denominator=2*(12*(reach+1)*(reach+1)-square);
-        let alpha=(numerator*65536+denominator/2)/denominator;
+        let alpha=if kind==RasterRefinement::Feather{let denominator=2*(12*(reach+1)*(reach+1)-square);(numerator*65536+denominator/2)/denominator}else{0};
         Ok(Self{kind,radius,canvas_width:width as usize,canvas_height:height as usize,window,alpha,plane,ring,untouched,stage:0,pass:0,line:0,cursor:0,out:0,loaded:0,primed:0,head:0,held:0,sum:0,completed:0,write_bytes:0,work_units:0})
     }
     pub fn storage_capacity_bytes(&self)->usize{(self.plane.capacity()+self.untouched.capacity())*size_of::<u16>()+self.ring.capacity()*size_of::<u32>()}
@@ -121,9 +125,9 @@ impl RasterRefinementJob{
         self.write_bytes=0;self.work_units=0;
         while self.stage<3&&self.work_units<maximum_work&&continue_work(){
             match self.stage{
-                0=>{let value=u16::from(coverage[self.source_index(self.cursor%self.area())])*257;if self.cursor<self.area(){self.plane.push(value);}else{self.untouched.push(value);}self.write_bytes+=2;self.cursor+=1;self.completed+=1;if self.cursor==self.loads()*self.area(){self.cursor=0;self.stage=1;}}
+                0=>{let value=u16::from(coverage[self.source_index(self.cursor%self.area())])*257;if self.cursor<self.area(){self.plane.push(value);}else{self.untouched.push(value);}self.write_bytes+=2;self.cursor+=1;self.completed+=1;if self.cursor==self.loads()*self.area(){self.cursor=0;self.stage=if self.kind.passes()==0{2}else{1};}}
                 1=>self.filter_unit(),
-                _=>{if let Some(target)=self.target_index(self.cursor){let value=if self.kind==RasterRefinement::Border{self.untouched[self.cursor].saturating_sub(self.plane[self.cursor])}else{self.plane[self.cursor]};coverage[target]=((u32::from(value)+128)/257) as u8;self.write_bytes+=1;}self.cursor+=1;self.completed+=1;if self.cursor==self.area(){self.stage=3;}}
+                _=>{if let Some(target)=self.target_index(self.cursor){let value=if self.kind==RasterRefinement::Border{self.untouched[self.cursor].saturating_sub(self.plane[self.cursor])}else{self.plane[self.cursor]};let value=self.kind.steepness(self.radius).map_or(value,|(num,den)|((i64::from(value)-32768)*num).div_euclid(den).saturating_add(32768).clamp(0,65535) as u16);coverage[target]=((u32::from(value)+128)/257) as u8;self.write_bytes+=1;}self.cursor+=1;self.completed+=1;if self.cursor==self.area(){self.stage=3;}}
             }
             self.work_units+=1;
         }
@@ -134,7 +138,7 @@ impl RasterRefinementJob{
         let(columns,rows)=(self.window.columns,self.window.rows);
         let vertical=if self.kind==RasterRefinement::Border{self.pass%2==1}else{self.pass>=self.kind.passes()/2};
         let(lines,length,stride,base)=if vertical{(columns,rows,columns,self.line)}else{(rows,columns,1,self.line*columns)};
-        if self.kind==RasterRefinement::Feather{self.box_unit(base,stride,length);}else{self.extreme_unit(base,stride,length);}
+        if matches!(self.kind,RasterRefinement::Feather|RasterRefinement::Smooth){self.box_unit(base,stride,length);}else{self.extreme_unit(base,stride,length);}
         if self.out==length{
             self.out=0;self.loaded=0;self.primed=0;self.head=0;self.held=0;self.sum=0;self.line+=1;
             if self.line==lines{self.line=0;self.pass+=1;if self.kind==RasterRefinement::Border&&self.pass==2{std::mem::swap(&mut self.plane,&mut self.untouched);}if self.pass==self.kind.passes(){self.stage=2;}}
@@ -160,7 +164,7 @@ impl RasterRefinementJob{
 
     fn box_unit(&mut self,base:usize,stride:usize,length:usize){
         let capacity=self.ring.len();
-        let reach=RasterRefinement::box_reach(self.radius);
+        let reach=self.kind.reach(self.radius);
         if self.loaded<=(self.out+reach+1).min(length-1){self.ring[self.loaded%capacity]=u32::from(self.plane[base+self.loaded*stride]);self.loaded+=1;return;}
         if self.primed<=2*reach{self.sum+=u64::from(self.ring[self.primed.saturating_sub(reach).min(length-1)%capacity]);self.primed+=1;return;}
         let sample=|index:usize|u64::from(self.ring[index.min(length-1)%capacity]);

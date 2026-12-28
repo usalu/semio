@@ -1,0 +1,154 @@
+{
+ "cases": [
+  {
+   "name": "an empty envelope is deleted",
+   "files": {},
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "deleted",
+   "quiet": false
+  },
+  {
+   "name": "a backing image stays under the torn name",
+   "files": {
+    "fixed.dmg": "image"
+   },
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "retained",
+   "quiet": false
+  },
+  {
+   "name": "a file below the root stays under the torn name",
+   "files": {
+    "m/x": "kept"
+   },
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "retained",
+   "quiet": true
+  },
+  {
+   "name": "a file below the volume stays under the torn name",
+   "files": {
+    "v/x": "kept"
+   },
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "retained",
+   "quiet": true
+  },
+  {
+   "name": "an undeclared entry stays under the torn name",
+   "files": {
+    "usage/x": "kept"
+   },
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "retained",
+   "quiet": true
+  },
+  {
+   "name": "a partition somebody holds does not move",
+   "files": {
+    "fixed.dmg": "image"
+   },
+   "answers": [
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "stays",
+   "quiet": false
+  },
+  {
+   "name": "an unanswered check moves nothing",
+   "files": {},
+   "answers": [
+    {
+     "state": "unknown",
+     "reason": "time-out"
+    }
+   ],
+   "outcome": "stays",
+   "quiet": false
+  },
+  {
+   "name": "somebody who appears after the move gets it back before any deletion",
+   "files": {},
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "returned",
+   "quiet": false
+  },
+  {
+   "name": "an unanswered second question moves it back before any deletion",
+   "files": {
+    "m/x": "kept"
+   },
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "unknown",
+     "reason": "time-out"
+    }
+   ],
+   "outcome": "returned",
+   "quiet": true
+  }
+ ]
+}

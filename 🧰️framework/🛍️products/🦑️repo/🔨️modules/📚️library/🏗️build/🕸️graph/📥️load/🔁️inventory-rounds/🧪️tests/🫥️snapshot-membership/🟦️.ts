@@ -7,7 +7,9 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import fixture from "./🔣️.json";
 import {settleInventoryRoundsV1} from "../../🟦️.ts";
-import {buildGraphMembershipV1,buildGraphPresentMembersV1} from "../../../../📁️workspace/🟦️.ts";
+import {buildGraphMembershipV1,buildGraphPresentMembersV1,buildGraphWitnessedMembersV1} from "../../../../📁️workspace/🟦️.ts";
+import {observationsHold} from "../../../../../👁️observation/🟨️.mjs";
+import witnessFixture from "./🪪️witness.json";
 import {membershipChangePathsV1} from "../../../🧲️membership-follow/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),limits={repairRounds:4,volatileRounds:3,inventoryRounds:12};
@@ -74,4 +76,18 @@ test("a snapshot member named twice, and a failure that names no path, are still
   expect(attempts).toBe(2);attempts=0;
   await expect(settleInventoryRoundsV1({limits,orNothing:false,immutable:true,attempt:async()=>{attempts++;throw failure;},follow:()=>({membership:true,paths:[]}),forget:()=>[]})).rejects.toBe(failure);
   expect(attempts).toBe(1);
+});
+
+test("live reconciliation witnesses omitted members until their exact types change",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"live-membership-witness-"));
+  try{
+    for(const entry of witnessFixture.entries){if(entry.kind==="file")await writeFile(join(root,entry.name),"data");else if(entry.kind==="directory")await mkdir(join(root,entry.name));}
+    const result=await buildGraphWitnessedMembersV1(root,witnessFixture.entries.map(entry=>entry.name));
+    expect(result.kept).toEqual(witnessFixture.kept);
+    expect(result.absent).toEqual(witnessFixture.absent);
+    expect(result.observations.map(row=>({name:row.path.slice(root.length+1),kind:row.kind,fact:row.fact}))).toEqual(witnessFixture.observations);
+    expect(await observationsHold(result.observations)).toBe(true);
+    await writeFile(join(root,witnessFixture.appears),"new");
+    expect(await observationsHold(result.observations)).toBe(false);
+  }finally{await rm(root,{recursive:true,force:true});}
 });

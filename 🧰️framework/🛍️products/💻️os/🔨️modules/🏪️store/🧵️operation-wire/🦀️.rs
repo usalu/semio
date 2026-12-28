@@ -1,5 +1,7 @@
 //! 📦️ Prestage operation bytes from exact borrowed typed sources, with inline retained traversal.
 use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJsonCursor};
+/// 📄️ The most payload bytes one writer action moves from an operation into its output pages.
+pub const ARTIFACT_OPERATION_FRAGMENT_BYTES:usize=1024;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::{RetainedAllocationEffect, ValueError, ValueRefusalKind};
 use semio_os_pack::record::BorrowedProjectedPackCursor;

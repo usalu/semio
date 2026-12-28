@@ -1,38 +1,189 @@
 {
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "version",
-    "expectedMegabytes",
-    "grant",
-    "cases"
-  ],
-  "properties": {
-    "version": {
-      "const": 1
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "grant",
+  "cases",
+  "rules",
+  "booking",
+  "heapOptions"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "grant": {
+   "type": "string",
+   "minLength": 1
+  },
+  "cases": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "success",
+     "failure",
+     "cancel",
+     "preempt",
+     "already-cancelled"
+    ]
+   },
+   "minItems": 5,
+   "maxItems": 5,
+   "uniqueItems": true
+  },
+  "rules": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "quantileBasisPoints",
+    "marginBasisPoints",
+    "minimumSamples",
+    "floorBasisPoints",
+    "floorMinimumMegabytes",
+    "floorMaximumMegabytes",
+    "budgetBasisPoints",
+    "firstRunMegabytes",
+    "minimumMegabytes",
+    "heapMaximumMegabytes",
+    "heapMinimumMegabytes",
+    "heapHostShare"
+   ],
+   "properties": {
+    "quantileBasisPoints": {
+     "type": "integer",
+     "minimum": 1
     },
-    "expectedMegabytes": {
-      "type": "integer",
-      "minimum": 1
+    "marginBasisPoints": {
+     "type": "integer",
+     "minimum": 1
     },
-    "grant": {
+    "minimumSamples": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "floorBasisPoints": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "floorMinimumMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "floorMaximumMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "budgetBasisPoints": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "firstRunMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "minimumMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "heapMaximumMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "heapMinimumMegabytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "heapHostShare": {
+     "type": "number"
+    }
+   }
+  },
+  "booking": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "totalMegabytes",
+     "peaks",
+     "expected"
+    ],
+    "properties": {
+     "name": {
       "type": "string",
       "minLength": 1
-    },
-    "cases": {
+     },
+     "totalMegabytes": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "peaks": {
       "type": "array",
       "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "megabytes",
+       "source",
+       "fits",
+       "heapMegabytes"
+      ],
+      "properties": {
+       "megabytes": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "source": {
         "enum": [
-          "success",
-          "failure",
-          "cancel",
-          "preempt",
-          "already-cancelled"
+         "first-run",
+         "outgrown",
+         "measured"
         ]
-      },
-      "minItems": 5,
-      "maxItems": 5,
-      "uniqueItems": true
+       },
+       "fits": {
+        "type": "boolean"
+       },
+       "heapMegabytes": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
     }
+   }
+  },
+  "heapOptions": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "options",
+     "ceiling",
+     "expected"
+    ],
+    "properties": {
+     "options": {
+      "type": "string"
+     },
+     "ceiling": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "expected": {
+      "type": "string"
+     }
+    }
+   }
   }
+ }
 }

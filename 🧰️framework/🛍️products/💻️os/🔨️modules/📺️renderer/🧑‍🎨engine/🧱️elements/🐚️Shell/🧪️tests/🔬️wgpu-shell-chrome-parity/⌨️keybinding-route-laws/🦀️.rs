@@ -144,3 +144,17 @@ fn alt_composed_keys_match_and_typed_brackets_do_not() {
     }
     semio_renderer_wgpu_host_base::set_host_platform_uses_meta(previous);
 }
+
+#[test]
+fn run_chords_use_the_addressed_pane_then_the_armed_mode_tool() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../../../../🛠️ShellHelpers/⏯️tool-run-window/🧫️fixtures/run-chord.json")).expect("⌨️ run chord cases");
+    for row in rows {
+        let tools = row["tools"].as_array().unwrap().iter().map(|id| id.as_str().unwrap());
+        let allowed = row["allowed"].as_array().unwrap();
+        let choice = semio_renderer_wgpu_shell_commands::run_chord_id_v1(
+            row["bound"].as_str(), row["active"].as_str(), |id| id == "brush" && allowed.iter().any(|entry| entry == id),
+            row["armed"].as_str(), tools,
+        );
+        assert_eq!(choice, row["expected"].as_str(), "{}", row["name"]);
+    }
+}

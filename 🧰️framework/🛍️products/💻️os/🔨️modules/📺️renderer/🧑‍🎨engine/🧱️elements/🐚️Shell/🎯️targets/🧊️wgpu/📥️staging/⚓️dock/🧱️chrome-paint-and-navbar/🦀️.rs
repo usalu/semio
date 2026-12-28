@@ -57,11 +57,21 @@ pub fn resolve_window_utilities<'a>(app: &'a AppDefinition, window_kind: &semio_
 
 //#region 🔀️ChromeParity
 /// ⌨️ One stop of the native shell's keyboard ring ([`ShellState::keyboard_ring`]): a focusable chrome control by
-/// its accessibility key, or a dock window by its stack path and id.
+/// its accessibility key, a dock window by its stack path and id, or a retained surface with Tab stops of its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShellKeyboardStop {
     Chrome(String),
     Window(Vec<usize>, String),
+    Surface(String),
+}
+
+/// ⌨️ Where one chrome control sits, which decides when Tab reaches it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum KeyboardPlace {
+    Navbar,
+    Panel(PanelAnchor),
+    Window(String),
+    Footer,
 }
 
 //#endregion 🔀️ChromeParity

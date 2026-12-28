@@ -4,6 +4,7 @@
 mod qualified_names;
 pub use qualified_names::{WorksheetNamespaceCursor, WorksheetQualifiedNameCursor};
 
+
 pub use semio_s_artifact_stdio_xlsx_base_scratch_growth::native_validation;
 
 #[path = "📦️part-path/🦀️.rs"]
@@ -15,11 +16,34 @@ pub mod revision;
 
 pub use semio_s_artifact_stdio_xlsx_base_rectangle_overlap as rectangle_overlap;
 
+#[path = "worksheet-title.rs"]
+mod worksheet_title;
+pub use worksheet_title::{WorksheetTitleCursor, WorksheetTitleStep};
+
+#[path = "sheet-id.rs"]
+pub mod sheet_id;
+
+#[path = "worksheet-part-ordinal.rs"]
+mod worksheet_part_ordinal;
+pub use worksheet_part_ordinal::{WorksheetPartOrdinalCursor, WorksheetPartOrdinalStatus, STEM_TEXT as WORKSHEET_TARGET_STEM, SUFFIX_TEXT as WORKSHEET_TARGET_SUFFIX};
+
+#[path = "worksheet-part-selection.rs"]
+mod worksheet_part_selection;
+pub use worksheet_part_selection::{WorksheetPartCollisionCursor, WorksheetPartNameAllocator, WorksheetRelationshipTarget};
+
+#[path = "worksheet-relationship-slot.rs"]
+mod worksheet_relationship_slot;
+pub use worksheet_relationship_slot::{authored_worksheet_relationship_attributes, authored_worksheet_relationship_attributes_for_prefix, WorksheetRelationshipAllocator, WorksheetRelationshipChoice, WorksheetRelationshipDialect};
+
 #[path = "📑️sheet-metadata/🦀️.rs"]
 pub mod sheet_metadata;
 
 #[path = "🧮️formula/🦀️.rs"]
 pub mod formula;
+
+#[path = "formula-classifier.rs"]
+mod formula_classifier;
+pub use formula_classifier::{FormulaCellKind, FormulaScan};
 
 #[path = "🔤️shared-string-reference/🦀️.rs"]
 mod shared_string_reference;
@@ -27,7 +51,7 @@ pub use shared_string_reference::shift_shared_string_references;
 
 #[path = "🔤️escaped-text/🦀️.rs"]
 mod escaped_text;
-pub use escaped_text::{decode_cell_text, encode_cell_text};
+pub use escaped_text::{CellTextDecoder, decode_cell_text, encode_cell_text};
 
 /// 📎️ Appends decoded text from one SpreadsheetML text element, including fragmented XML text.
 pub fn append_escaped_cell_text(children: &[semio_s_artifact_stdio_xml::schema::snapshot::XmlNode], output: &mut String) {
@@ -141,42 +165,66 @@ pub fn namespace_scope(parent: &[(String, String)], node: &semio_s_artifact_stdi
     scope
 }
 
+/// 🪢 Borrows the inherited namespace scope when the element declares no bindings.
+pub fn namespace_scope_for<'a>(parent: &'a [(String, String)], node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode) -> std::borrow::Cow<'a, [(String, String)]> {
+    if let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = node {
+        if attrs.iter().any(|attribute| attribute.name == "xmlns" || attribute.name.starts_with("xmlns:")) {
+            return std::borrow::Cow::Owned(namespace_scope(parent, node));
+        }
+    }
+    std::borrow::Cow::Borrowed(parent)
+}
+
 /// 🧭️ Resolves an element qualified name; the default namespace applies to unprefixed elements.
 pub fn expanded_element_name(name: &str, scope: &[(String, String)]) -> Result<(String, String), String> {
+    borrowed_element_name(name, scope).map(|(namespace, local)| (namespace.into(), local.into()))
+}
+
+fn borrowed_element_name<'n, 's>(name: &'n str, scope: &'s [(String, String)]) -> Result<(&'s str, &'n str), String> {
     let (prefix, local) = name.split_once(':').unwrap_or(("", name));
     let namespace = if prefix.is_empty() {
         scope.iter().rev().find(|(bound, _)| bound.is_empty()).map_or("", |(_, value)| value.as_str())
     } else {
         scope.iter().rev().find(|(bound, _)| bound == prefix).map(|(_, value)| value.as_str()).ok_or_else(|| format!("unbound XML namespace prefix in element {name}"))?
     };
-    Ok((namespace.into(), local.into()))
+    Ok((namespace, local))
 }
 
 /// 🧭️ Resolves an attribute qualified name; the default namespace never applies to attributes.
 pub fn expanded_attribute_name(name: &str, scope: &[(String, String)]) -> Result<(String, String), String> {
-    let Some((prefix, local)) = name.split_once(':') else { return Ok((String::new(), name.into())) };
+    borrowed_attribute_name(name, scope).map(|(namespace, local)| (namespace.into(), local.into()))
+}
+
+fn borrowed_attribute_name<'n, 's>(name: &'n str, scope: &'s [(String, String)]) -> Result<(&'s str, &'n str), String> {
+    let Some((prefix, local)) = name.split_once(':') else { return Ok(("", name)) };
     let namespace =
         if prefix == "xml" { "http://www.w3.org/XML/1998/namespace" } else if prefix == "xmlns" { "http://www.w3.org/2000/xmlns/" } else { scope.iter().rev().find(|(bound, _)| bound == prefix).map(|(_, value)| value.as_str()).ok_or_else(|| format!("unbound XML namespace prefix in attribute {name}"))? };
-    Ok((namespace.into(), local.into()))
+    Ok((namespace, local))
 }
 
 /// 🧭️ Matches an element by exact namespace URI and local name.
 pub fn element_matches(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, scope: &[(String, String)], namespaces: &[&str], local: &str) -> Result<bool, String> {
     let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { name, .. } = node else { return Ok(false) };
-    let (namespace, name) = expanded_element_name(name, scope)?;
-    Ok(name == local && namespaces.contains(&namespace.as_str()))
+    let (namespace, name) = borrowed_element_name(name, scope)?;
+    Ok(name == local && namespaces.contains(&namespace))
+}
+
+/// 🧮️ Finds the physical attribute by exact namespace URI and local name.
+pub fn attribute_index(node: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, scope: &[(String, String)], namespaces: &[&str], local: &str) -> Result<Option<usize>, String> {
+    let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = node else { return Ok(None) };
+    for (index, attribute) in attrs.iter().enumerate() {
+        let (namespace, name) = borrowed_attribute_name(&attribute.name, scope)?;
+        if name == local && namespaces.contains(&namespace) {
+            return Ok(Some(index));
+        }
+    }
+    Ok(None)
 }
 
 /// 🧭️ Reads an attribute by exact namespace URI and local name.
 pub fn attribute_value<'a>(node: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode, scope: &[(String, String)], namespaces: &[&str], local: &str) -> Result<Option<&'a str>, String> {
     let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = node else { return Ok(None) };
-    for attribute in attrs {
-        let (namespace, name) = expanded_attribute_name(&attribute.name, scope)?;
-        if name == local && namespaces.contains(&namespace.as_str()) {
-            return Ok(Some(attribute.value.as_str()));
-        }
-    }
-    Ok(None)
+    Ok(attribute_index(node, scope, namespaces, local)?.map(|index| attrs[index].value.as_str()))
 }
 
 /// 🔗️ The namespaces a workbook part binds where it uses them: the namespace of its root element, the distinct namespace URIs of every prefixed `id` attribute (the relationship ids such as `<sheet r:id>`), and its unprefixed `conformance` attribute.
@@ -368,19 +416,19 @@ impl WorksheetCoordinateCursor {
 }
 
 /// 🧩️ Carries the logical coordinate together with the unchanged XML child index and scope.
-pub struct PositionedWorksheetChild<'a> {
+pub struct PositionedWorksheetChild<'a, 'scope> {
     pub index: usize,
     pub node: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,
-    pub scope: Vec<(String, String)>,
+    pub scope: std::borrow::Cow<'scope, [(String, String)]>,
     pub position: u32,
     pub explicit: bool,
 }
 
 /// 📍️ Advances a worksheet axis to the given physical child and leaves the successor available.
-pub fn worksheet_child_at<'a>(
-    children: &mut impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>>,
+pub fn worksheet_child_at<'a, 'scope>(
+    children: &mut impl Iterator<Item = Result<PositionedWorksheetChild<'a, 'scope>, String>>,
     index: usize,
-) -> Result<PositionedWorksheetChild<'a>, String> {
+) -> Result<PositionedWorksheetChild<'a, 'scope>, String> {
     for child in children {
         let child = child?;
         if child.index == index {
@@ -400,11 +448,20 @@ pub fn positioned_worksheet_children<'a: 'scope, 'scope>(
     parent_scope: &'scope [(String, String)],
     namespace: &'scope str,
     axis: WorksheetAxis,
-) -> impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>> + 'scope {
+) -> impl Iterator<Item = Result<PositionedWorksheetChild<'a, 'scope>, String>> + 'scope {
+    positioned_worksheet_children_from(children, parent_scope, namespace, axis, (0, None))
+}
+
+fn positioned_worksheet_children_from<'a: 'scope, 'scope>(
+    children: &'a [semio_s_artifact_stdio_xml::schema::snapshot::XmlNode],
+    parent_scope: &'scope [(String, String)],
+    namespace: &'scope str,
+    axis: WorksheetAxis,
+    (start, mut previous): (usize, Option<u32>),
+) -> impl Iterator<Item = Result<PositionedWorksheetChild<'a, 'scope>, String>> + 'scope {
     let local = match axis { WorksheetAxis::Rows => "row", WorksheetAxis::Columns(_) => "c" };
-    let mut previous = None;
-    children.iter().enumerate().filter_map(move |(index, node)| {
-        let scope = namespace_scope(parent_scope, node);
+    children.iter().enumerate().skip(start).filter_map(move |(index, node)| {
+        let scope = namespace_scope_for(parent_scope, node);
         match element_matches(node, &scope, &[namespace], local) {
             Ok(false) => return None,
             Err(error) => return Some(Err(error)),
@@ -426,18 +483,35 @@ pub fn visit_worksheet_cells<'a, E>(
     root: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,
     error: impl Fn(String) -> E,
     mut include_row: impl FnMut(u32) -> bool,
-    mut visit: impl FnMut([usize; 3], u32, PositionedWorksheetChild<'a>, &str) -> Result<(), E>,
+    visit: impl for<'scope> FnMut([usize; 3], u32, PositionedWorksheetChild<'a, 'scope>, &str) -> Result<(), E>,
+) -> Result<bool, E> {
+    visit_worksheet_cells_from(root, error, (0, None), |_, row| std::ops::ControlFlow::Continue(include_row(row)), visit)
+}
+
+/// ⏩️ Resumes at a validated physical row checkpoint and lets the visitor stop at its logical window boundary.
+pub fn visit_worksheet_cells_from<'a, E>(
+    root: &'a semio_s_artifact_stdio_xml::schema::snapshot::XmlNode,
+    error: impl Fn(String) -> E,
+    start: (usize, Option<u32>),
+    mut include_row: impl FnMut(usize, u32) -> std::ops::ControlFlow<(), bool>,
+    mut visit: impl for<'scope> FnMut([usize; 3], u32, PositionedWorksheetChild<'a, 'scope>, &str) -> Result<(), E>,
 ) -> Result<bool, E> {
     use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    use std::ops::ControlFlow;
     let root_scope = namespace_scope(&[], root);
     let XmlNode::Element { name, children, .. } = root else { return Err(error("worksheet root is not an element".into())) };
     let (namespace, _) = expanded_element_name(name, &root_scope).map_err(&error)?;
     for (sheet_data_index, child) in children.iter().enumerate() {
-        let scope = namespace_scope(&root_scope, child);
+        let scope = namespace_scope_for(&root_scope, child);
         if !element_matches(child, &scope, &[namespace.as_str()], "sheetData").map_err(&error)? { continue; }
         let XmlNode::Element { children: rows, .. } = child else { unreachable!() };
-        for row in positioned_worksheet_children(rows, &scope, &namespace, WorksheetAxis::Rows).filter(|row| row.as_ref().map_or(true, |row| include_row(row.position))) {
+        for row in positioned_worksheet_children_from(rows, &scope, &namespace, WorksheetAxis::Rows, start) {
             let row = row.map_err(&error)?;
+            match include_row(row.index, row.position) {
+                ControlFlow::Break(()) => break,
+                ControlFlow::Continue(false) => continue,
+                ControlFlow::Continue(true) => {}
+            }
             let XmlNode::Element { children: row_children, .. } = row.node else { unreachable!() };
             for cell in positioned_worksheet_children(row_children, &row.scope, &namespace, WorksheetAxis::Columns(row.position)) {
                 let cell = cell.map_err(&error)?;

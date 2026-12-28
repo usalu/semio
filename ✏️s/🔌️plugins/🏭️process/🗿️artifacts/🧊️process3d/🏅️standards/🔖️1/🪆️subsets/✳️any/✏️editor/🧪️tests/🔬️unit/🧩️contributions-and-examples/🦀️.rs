@@ -1,6 +1,7 @@
 //! 🧩️ Process3d editor unit tests: the real contribution pack admission and the host contribution output cap.
 
 use super::*;
+use semio_s_artifact_process_process3d_config::{SharedUtf8, Process3dConfigAddContributions, workshop_catalog_bytes};
 
 //#region 🧩️RealContributionsPackAdmission
 /// ⚖️ A demonstrator-shaped pack crosses this app's registered `setContributions` admission, distils
@@ -35,9 +36,9 @@ fn the_real_demonstrator_pack_is_admitted_distilled_and_retained() {
     let mutation = Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: distilled.clone() });
     assert!(admit_process3d_config_mutation(&mutation).is_ok(), "the distilled roster fits the retained contributions lane");
     let (post, _) = prepare_process3d_config(&Process3dConfig::default(), &mutation).expect("the retained config admits the real roster");
-    assert_eq!(post.contributions_json, distilled);
+    assert_eq!(post.workshop_catalog, [SharedUtf8::from(distilled.as_str())]);
 
-    let catalogs = installed_catalogs(&distilled);
+    let catalogs = installed_catalogs(&post.workshop_catalog);
     let ids: Vec<&str> = catalogs.iter().map(|catalog| catalog.catalog_id()).collect();
     assert_eq!(ids, ["wood", "concrete", "metal", "robotic"]);
 }
@@ -46,7 +47,7 @@ fn the_real_demonstrator_pack_is_admitted_distilled_and_retained() {
 #[test]
 fn active_contributions_install_one_section_each() {
     let pack = context::demonstrator_contributions_pack();
-    let after: Vec<(String, String)> = installed_catalogs(&pack).iter().map(|catalog| (catalog.catalog_id().to_string(), catalog.label().en.clone())).collect();
+    let after: Vec<(String, String)> = installed_catalogs(&[SharedUtf8::from(pack.as_str())]).iter().map(|catalog| (catalog.catalog_id().to_string(), catalog.label().en.clone())).collect();
     for id in ["wood", "metal", "concrete", "robotic"] {
         assert_eq!(after.iter().filter(|(catalog_id, _)| catalog_id == id).count(), 1, "{id} must name exactly one section");
     }
@@ -67,9 +68,9 @@ fn a_contribution_supplies_its_catalog() {
         ]))),
     };
     let pack = semio_framework_pack_json::to_json_string(&vec![entry]);
-    assert!(catalog_machine(&pack, "wood", "customWoodMachine").is_some());
-    assert!(catalog_machine(&pack, "wood", "circularSaw").is_none());
-    assert_eq!(installed_catalogs(&pack).iter().filter(|catalog| catalog.catalog_id() == "wood").count(), 1);
+    assert!(catalog_machine(&[SharedUtf8::from(pack.as_str())], "wood", "customWoodMachine").is_some());
+    assert!(catalog_machine(&[SharedUtf8::from(pack.as_str())], "wood", "circularSaw").is_none());
+    assert_eq!(installed_catalogs(&[SharedUtf8::from(pack.as_str())]).iter().filter(|catalog| catalog.catalog_id() == "wood").count(), 1);
 }
 
 /// ✨️ A genuinely new catalog id still installs — dedupe drops repeats, never the contribution
@@ -93,11 +94,11 @@ fn a_pack_with_a_new_catalog_id_appends_one_section_with_its_machines() {
     let mut entries = semio_framework::parse_contributions(&context::demonstrator_contributions_pack());
     entries.push(entry);
     let pack = semio_framework_pack_json::to_json_string(&entries);
-    let catalogs = installed_catalogs(&pack);
+    let catalogs = installed_catalogs(&[SharedUtf8::from(pack.as_str())]);
     let ids: Vec<&str> = catalogs.iter().map(|catalog| catalog.catalog_id()).collect();
     let expected = vec!["wood", "concrete", "metal", "robotic", "glass"];
     assert_eq!(ids, expected, "a new catalog id appends one section after the built-ins, in host order");
-    assert_eq!(catalog_machine(&pack, "glass", "glassCutter").expect("the new catalog's machine").catalog_id.as_deref(), Some("glass"));
+    assert_eq!(catalog_machine(&[SharedUtf8::from(pack.as_str())], "glass", "glassCutter").expect("the new catalog's machine").catalog_id.as_deref(), Some("glass"));
 }
 //#endregion 🧩️RealContributionsPackAdmission
 
@@ -158,26 +159,28 @@ fn a_frozen_scrub_tagged_host_configuration_press_retires_its_dispatch_shell() {
 //#endregion 🧩️HostContributionsOutputCap
 
 //#region 🧱️ContributionDeliveryUnits
-/// 🧱️ LAW: the four shipped extensions install as successive bounded units — one command each, every unit inside the command cap
-/// and the fixture turn bound, unit `0` opening the run and later units extending it — and all four catalogs end up installed in host order.
+/// 🧱️ Bounded Store units preserve all four extension catalogs in host order.
 #[test]
 fn the_four_shipped_extensions_install_as_successive_bounded_units() {
     let pack = context::demonstrator_contributions_pack();
     let delivery = split_contribution_units(&pack, semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES);
     assert!(delivery.refused.is_empty());
     assert!(delivery.units.len() > 1, "{} bytes cannot travel as one command", pack.len());
-    let mut app = context::unseeded_app_with_registry();
-    let count = delivery.units.len() as u64;
+    let mut config = Process3dConfig::default();
     let mut installed = 0usize;
     for (index, unit) in delivery.units.iter().enumerate() {
-        let entries = semio_framework::parse_contributions(unit).len();
-        context::install_contribution_unit(&mut app, unit.clone(), index as u64, count);
-        installed += entries;
-        let roster = app.rendered_config().contributions_json.clone();
-        assert_eq!(semio_framework::parse_contributions(&roster).len(), installed, "unit {index} extends the installed roster");
-        assert!(roster.len() <= PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES);
+        let mutation = if index == 0 {
+            Process3dConfigMutation::SetContributions(Process3dConfigSetContributions { json: unit.clone() })
+        } else {
+            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions { json: unit.clone() })
+        };
+        config = prepare_process3d_config(&config, &mutation).expect("a bounded catalog unit prepares").0;
+        installed += semio_framework::parse_contributions(unit).len();
+        let roster: usize = config.workshop_catalog.iter().map(|stored| semio_framework::parse_contributions(stored.as_str()).len()).sum();
+        assert_eq!(roster, installed, "unit {index} extends the installed roster");
+        assert!(workshop_catalog_bytes(&config.workshop_catalog).unwrap() <= PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES);
     }
-    let ids: Vec<String> = installed_catalogs(&app.rendered_config().contributions_json).iter().map(|catalog| catalog.catalog_id().to_string()).collect();
+    let ids: Vec<String> = installed_catalogs(&config.workshop_catalog).iter().map(|catalog| catalog.catalog_id().to_string()).collect();
     assert_eq!(ids, ["wood", "concrete", "metal", "robotic"]);
 }
 
@@ -187,11 +190,11 @@ fn a_new_unit_run_replaces_the_previous_roster() {
     let pack = context::demonstrator_contributions_pack();
     let delivery = split_contribution_units(&pack, semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES);
     let mut app = context::unseeded_app_with_registry();
-    context::install_contribution_unit(&mut app, delivery.units[0].clone(), 0, 2);
-    let first = app.rendered_config().contributions_json.clone();
-    context::install_contribution_unit(&mut app, delivery.units[1].clone(), 0, 1);
-    assert_eq!(app.rendered_config().contributions_json, delivery.units[1]);
-    assert_ne!(first, delivery.units[1]);
+    context::install_contributions(&mut app, delivery.units[0].clone());
+    let first = app.rendered_config().workshop_catalog.clone();
+    context::install_contributions(&mut app, delivery.units[1].clone());
+    assert_eq!(app.rendered_config().workshop_catalog, [SharedUtf8::from(delivery.units[1].as_str())]);
+    assert_ne!(first, app.rendered_config().workshop_catalog);
 }
 
 /// 🚧️ LAW: a single contribution above the command cap is refused by name with a notice in English and German — never dropped silently —

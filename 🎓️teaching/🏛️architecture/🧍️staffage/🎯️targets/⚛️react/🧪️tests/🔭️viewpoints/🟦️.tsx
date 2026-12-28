@@ -9,7 +9,7 @@ import { defineStaffageElement, exportFilename, StaffageClock, StaffageFigure } 
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { CatalogStore } from "../../🔨️modules/📚️catalog/🟦️.ts";
-import { Frieze } from "../../🔨️modules/🏠️overview/🟦️.tsx";
+import { Frieze } from "../../🔨️modules/🏠️overview/🖥️desktop/🟦️.tsx";
 import { STORAGE_KEY, STORAGE_VERSION, ArchiveStore, INITIAL_STATE, memoryStorage, reduce, sanitize } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { depictionOptions, evaluateState, figureFrame, sceneOf } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { PlacedFigure } from "../../🔨️modules/📍️placed/🟦️.tsx";

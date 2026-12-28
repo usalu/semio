@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "absent", "site": {}, "environment": {}, "expected": "0" },
+    { "name": "explicitly disabled", "site": { "browserDocuments": false }, "environment": {}, "expected": "0" },
+    { "name": "opted in", "site": { "browserDocuments": true }, "environment": {}, "expected": "1" },
+    { "name": "browser directory", "site": { "browserDocuments": true }, "environment": { "S_DATA_DIR": "/@browser/blocks" }, "expected": "1" },
+    { "name": "ambient override is not authority", "site": {}, "environment": { "VITE_S_BROWSER_STORE": "1" }, "expected": "0" },
+    { "name": "hub conflicts", "site": { "browserDocuments": true }, "environment": { "S_HUB_URL": "https://hub.example" }, "reject": true },
+    { "name": "external directory conflicts", "site": { "browserDocuments": true }, "environment": { "S_DATA_DIR": "/data/projects" }, "reject": true },
+    { "name": "nonboolean conflicts", "site": { "browserDocuments": "1" }, "environment": {}, "reject": true }
+  ]
+}

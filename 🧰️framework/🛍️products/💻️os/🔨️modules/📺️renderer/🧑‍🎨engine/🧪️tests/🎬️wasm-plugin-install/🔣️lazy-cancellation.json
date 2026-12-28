@@ -1,0 +1,11 @@
+{
+  "staleProgress": [
+    "resolving",
+    "loading",
+    "resolving",
+    "loading"
+  ],
+  "cancelledPreparation": [
+    "disposed"
+  ]
+}

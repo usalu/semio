@@ -184,10 +184,11 @@
             "yielded",
             "failed",
             "blocked"
-          ]
+          ],
+          "description": "`yielded` is no verdict: the job was stopped for other work or, when it carries a fault, was refused by the state of the machine."
         },
         "failures": {
-          "description": "How many times in a row the job failed with the same fault on the same source digest (admission refusals do not count); at `failures.blockAfter` the job is blocked.",
+          "description": "How many times in a row the job failed with the same fault on the same source digest (admission refusals do not count), or, of a refused job, how often this machine was refused; at `failures.blockAfter` the job is blocked, or left to other machines.",
           "type": "integer",
           "minimum": 0
         },
@@ -305,6 +306,9 @@
           "items": {
             "$ref": "#/definitions/Row"
           }
+        },
+        "unfit": {
+          "$ref": "#/definitions/Unfit"
         }
       }
     },
@@ -319,6 +323,7 @@
         "jobs",
         "counts",
         "complete",
+        "notJudged",
         "rows"
       ],
       "properties": {
@@ -356,6 +361,9 @@
               "jobs": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "unfit": {
+                "$ref": "#/definitions/Unfit"
               }
             }
           }
@@ -419,6 +427,66 @@
           "items": {
             "$ref": "#/definitions/Row"
           }
+        },
+        "notJudged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/NotJudged"
+          }
+        }
+      }
+    },
+    "Unfit": {
+      "description": "Why a machine takes no health jobs: the disk floor is missed, or the machine is loaded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "en",
+        "de"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "disk",
+            "load"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "NotJudged": {
+      "description": "A job every fit machine of the revision was refused by its state (disk, memory, a missing package): neither healthy nor broken.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "family",
+        "machines",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "machines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string"
         }
       }
     }

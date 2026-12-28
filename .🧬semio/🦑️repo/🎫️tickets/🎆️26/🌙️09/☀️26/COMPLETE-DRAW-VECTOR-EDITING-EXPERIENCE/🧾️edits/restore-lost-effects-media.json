@@ -1,0 +1,24 @@
+{
+ "plan": "restore-lost-effects-media",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "media-export-after-gestures",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    try {\n      if (await downloadDeclaredMediaFileV1(",
+   "replace": "    try {\n      if (!gestureTurnRunningV1(core.scope.rootRef)) await runAfterGestureLanesV1(core.scope.rootRef, async () => {});\n      if (await downloadDeclaredMediaFileV1(",
+   "note": "the picture export holds the last stroke too; not inside a gesture turn, which the funnel awaits"
+  },
+  {
+   "id": "media-export-import",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { runAfterGestureLanesV1 } from \"../../🎯️input-ledger/🟦️.ts\";",
+   "replace": "import { gestureTurnRunningV1, runAfterGestureLanesV1 } from \"../../🎯️input-ledger/🟦️.ts\";",
+   "note": "import"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

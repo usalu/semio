@@ -14,11 +14,13 @@ import { SVG_NAMESPACE, developFlow, modelScene, shownFlow, transportOf, withPng
 import type { ExportFormat as SchemaExportFormat } from "@teaching/staffage";
 import type { Asset, DrawingScene, EvaluationQuery, JobControl, ModelScene, Slug, StyleId, Text, View } from "@teaching/staffage";
 import type { ModelExportRange } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { ensureAssetVolumes, isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import { VIEWPOINT_PHRASES } from "../🔭️viewpoints/🟦️.ts";
 import { ensureViewpoint } from "../🧮️pipeline/🦥️lazy/🟦️.ts";
 import { allViews, depictionOptions, evaluateState, frameOf, queryAt, sceneOf, sceneWithAir, structureOf, thermalOf } from "../🧮️pipeline/🟦️.ts";
 import type { DepictionRequest, SceneFrame } from "../🧮️pipeline/🟦️.ts";
 import { browserRasteriser, browserRecorder, canRasterise, recorderMimes } from "./🖼️raster/🟦️.ts";
+import { BROWSER_MP4_LIMIT, browserMp4Fits, canEncodeBrowserMp4, encodeBrowserMp4 } from "./🎞️mp4/🟦️.ts";
 import type { Rasteriser, Recorder } from "./🖼️raster/🟦️.ts";
 import type { SpatialExport, SpatialExportOptions } from "../🧊️spatial/📤️exports/🟦️.ts";
 import type { ModelGeometryQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
@@ -76,7 +78,7 @@ export const POSE_PLAY_S = 6;
 const encoder = new TextEncoder();
 
 const NO_CANVAS: Text = { en: "This browser cannot draw SVG into a canvas, so frames cannot be rasterised.", de: "Dieser Browser kann SVG nicht in ein Canvas zeichnen, daher können keine Bilder gerastert werden." };
-const NO_RECORDER = (container: string): Text => ({ en: `This browser's MediaRecorder cannot produce ${container}, and no first-party encoder is bundled for it.`, de: `Der MediaRecorder dieses Browsers kann kein ${container} erzeugen, und es ist kein eigener Encoder dafür enthalten.` });
+const NO_RECORDER = (container: string): Text => ({ en: `This browser cannot encode ${container} with the available recording and frame tools.`, de: `Dieser Browser kann mit den verfügbaren Aufnahme- und Bildwerkzeugen kein ${container} kodieren.` });
 const NO_CLIP: Text = { en: "Frame sequences and videos need a clip, or a pose whose air flow plays (thermal view with flow layers), not a still pose.", de: "Bildfolgen und Videos benötigen einen Clip oder eine Pose, deren Luftströmung abläuft (thermische Ansicht mit Strömungsebenen), keine stehende Pose." };
 const NO_DWG: Text = { en: "DWG export needs the DWG encoder, which is not available in this build.", de: "Der DWG-Export braucht den DWG-Encoder, der in diesem Build nicht verfügbar ist." };
 
@@ -88,35 +90,41 @@ function dwgWriter(host?: ExportHost): DwgWriter | null {
   return typeof candidate === "function" ? (candidate as DwgWriter) : null;
 }
 
-/** ⏱️ Probes the real support of every format in this runtime; DWG is probed by encoding an empty drawing. */
-export async function exportCapabilities(host?: ExportHost): Promise<ExportCapabilities> {
+/** ⚡️ Reports formats whose runtime capabilities can be determined synchronously. */
+export function immediateExportCapabilities(host?: ExportHost): Omit<ExportCapabilities, "dwg"> {
   const raster = host?.rasterise !== undefined || canRasterise();
   const mp4 = recorderMimes("mp4");
   const webm = recorderMimes("webm");
   const recorder = host?.record !== undefined;
-  const dwg = dwgWriter(host);
-  let dwgReason: Text | undefined;
-  if (dwg === null) dwgReason = NO_DWG;
-  else
-    try {
-      const bytes = await dwg({ units: "m", asset: "probe", timeS: 0, representation: { kind: "none" }, layers: [] });
-      if (bytes.length < 6 || !String.fromCharCode(...bytes.subarray(0, 6)).startsWith("AC10")) dwgReason = NO_DWG;
-    } catch {
-      dwgReason = NO_DWG;
-    }
   return {
     svg: { available: true },
     pdf: { available: true },
     dxf: { available: true },
-    dwg: dwgReason === undefined ? { available: true } : { available: false, reason: dwgReason },
     "png-sequence": raster ? { available: true, alpha: true } : { available: false, reason: NO_CANVAS },
     glb: { available: true },
     fbx: { available: true },
     model: { available: true },
     "model-zip": { available: true },
-    mp4: raster && (recorder || mp4.length > 0) ? { available: true, codec: mp4[0] ?? "host recorder", alpha: false } : { available: false, reason: raster ? NO_RECORDER("MP4") : NO_CANVAS },
+    mp4: raster && (recorder || mp4.length > 0 || canEncodeBrowserMp4()) ? { available: true, codec: mp4[0] ?? (recorder ? "host recorder" : "h264-pcm"), alpha: false } : { available: false, reason: raster ? NO_RECORDER("MP4") : NO_CANVAS },
     webm: raster && (recorder || webm.length > 0) ? { available: true, codec: webm[0] ?? "host recorder", alpha: false } : { available: false, reason: raster ? NO_RECORDER("WebM") : NO_CANVAS },
   };
+}
+
+/** 📐️ Probes the DWG encoder with an empty drawing. */
+export async function exportDwgCapability(host?: ExportHost): Promise<FormatCapability> {
+  const dwg = dwgWriter(host);
+  if (dwg !== null) {
+    try {
+      const bytes = await dwg({ units: "m", asset: "probe", timeS: 0, representation: { kind: "none" }, layers: [] });
+      if (bytes.length >= 6 && String.fromCharCode(...bytes.subarray(0, 6)).startsWith("AC10")) return { available: true };
+    } catch {}
+  }
+  return { available: false, reason: NO_DWG };
+}
+
+/** ⏱️ Reports runtime capabilities, including the result of the DWG encoder probe. */
+export async function exportCapabilities(host?: ExportHost): Promise<ExportCapabilities> {
+  return { ...immediateExportCapabilities(host), dwg: await exportDwgCapability(host) };
 }
 
 const slug = (text: string): string => text.replace(/[^A-Za-z0-9.-]+/gu, "-");
@@ -241,6 +249,21 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
   try {
     check(control);
     const label = (en: string, de: string): Text => ({ en, de });
+    if (isIndexedAsset(asset)) {
+      const progress = control?.progress;
+      const loaded = 20;
+      await ensureAssetVolumes(asset, library.authoredScales(asset.volumes), {
+        signal: control?.signal,
+        progress: (fraction) => progress?.(Math.round(fraction * loaded), 100, label("Loading export geometry", "Exportgeometrie wird geladen")),
+      });
+      if (progress) {
+        let percent = loaded;
+        control = { ...control, progress: (done, total, current) => {
+          percent = Math.max(percent, Math.min(100, loaded + Math.round((100 - loaded) * done / Math.max(1, total))));
+          progress(percent, 100, current);
+        } };
+      }
+    }
     if (isSpatialExport(format)) return await exportSpatialFigure(asset, query, options, format, control);
     await ensureViewpoint(options.viewpoint);
     const sheet = options.sheet ?? "single";
@@ -291,10 +314,14 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
     if (query.kind === "pose" && durationS === null) return { status: "unavailable", format, reason: NO_CLIP };
     const fps = options.fps ?? DEFAULT_FPS;
     const count = Math.max(1, Math.round((durationS ?? 0) * fps));
+    const video = format === "mp4" || format === "webm";
+    const mimes = video ? recorderMimes(format) : [];
+    const record = host?.record ?? (mimes.length > 0 ? browserRecorder : null);
+    const fallback = format === "mp4" && record === null && canEncodeBrowserMp4();
+    if (video && record === null && !fallback) return { status: "unavailable", format, reason: NO_RECORDER(format === "mp4" ? "MP4" : "WebM") };
     const scenes = await frameScenes(asset, query, options, count, fps, control, label("Evaluating frames", "Bilder werden ausgewertet"));
     const first = scenes[0]!;
     const window = frameOf(scenes);
-    const video = format === "mp4" || format === "webm";
     const ppm = options.pixelsPerMm ?? 96 / 25.4 * 2;
     const size = rasterSize(window, ppm, video ? VIDEO_SIDE_PX : MAX_SIDE_PX);
     const even = video ? { widthPx: size.widthPx + (size.widthPx % 2), heightPx: size.heightPx + (size.heightPx % 2) } : size;
@@ -311,9 +338,15 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
       return done(format, exportFilename(asset, query, options, format), writeZip(entries, text.Description), { frames: count, fps, widthPx: even.widthPx, heightPx: even.heightPx, alpha: first.background === null });
     }
 
-    const record = host?.record ?? (recorderMimes(format).length > 0 ? browserRecorder : null);
-    const mime = recorderMimes(format)[0] ?? `video/${format}`;
-    if (record === null) return { status: "unavailable", format, reason: NO_RECORDER(format === "mp4" ? "MP4" : "WebM") };
+    if (record === null) {
+      if (!browserMp4Fits(even, count)) return { status: "unavailable", format, reason: BROWSER_MP4_LIMIT };
+      const frames = (async function* () {
+        for await (const frame of renderFrames(scenes, window, even, rasterise, control, label("Rendering frames", "Bilder werden gerendert"), true)) yield frame.png;
+      })();
+      const encoded = await encodeBrowserMp4(frames, even, { viewpoint: options.viewpoint, fps, frameCount: count, control });
+      return done(format, exportFilename(asset, query, options, format), encoded.bytes, { frames: encoded.frames, fps, ...even, codec: encoded.codec, alpha: false, metadataEmbedded: false, notes: [encoded.note] });
+    }
+    const mime = mimes[0] ?? `video/${format}`;
     const rendered: Uint8Array[] = [];
     for await (const frame of renderFrames(scenes, window, even, rasterise, control, label("Rendering frames", "Bilder werden gerendert"), true)) rendered.push(frame.png);
     const frames = (async function* () {
@@ -369,10 +402,15 @@ export function spatialInWorker(asset: Asset, format: SpatialExportFormat, optio
 /** 💾️ Hands a finished export to the browser as a download. */
 export function saveExport(result: ExportResult): void {
   if (result.status !== "done") return;
-  const url = URL.createObjectURL(result.blob);
+  saveBlob(result.filename, result.blob);
+}
+
+/** 💾️ Saves a browser-generated blob under its suggested filename. */
+export function saveBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = result.filename;
+  anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }

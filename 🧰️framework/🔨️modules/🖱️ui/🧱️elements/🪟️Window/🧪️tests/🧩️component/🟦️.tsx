@@ -18,6 +18,7 @@ import paneExclusive from "../🧫️fixtures/🔀️pane-fold-exclusive/🔣️
 import { UiMobileProvider } from "../../../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { ShellScopeProvider, createShellScope, useShellKeydown } from "../../../🐚️ShellScope/🟦️.tsx";
+import paneGeometry from "../🧫️fixtures/🪟️pane-geometry.json";
 import paneEdges from "../🧫️fixtures/pane-edges.json";
 import typedKeys from "../🧫️fixtures/⌨️typed-keys/🔣️.json";
 import { engagementKeySurface, routeEngagementKey } from "../../../🔍️WindowSearch/🟦️.tsx";
@@ -381,7 +382,7 @@ it("keeps the expanded Actions content plane spanning the whole frame, with the 
 });
 
 describe("Window Actions and Window Options panes", () => {
-  const mounted = (width: number) => {
+  const mounted = (width: number, withSearch = false, mobile = false, hidden = false) => {
     const root = document.createElement("div"), app = document.createElement("div"), portal = document.createElement("div");
     root.append(app, portal);
     document.body.append(root);
@@ -392,10 +393,33 @@ describe("Window Actions and Window Options panes", () => {
       const measured = this.getAttribute("data-slot") === "window-body" ? width : 0;
       return { x: 0, y: 0, top: 0, bottom: 400, left: 0, right: measured, width: measured, height: 400, toJSON: () => ({}) };
     });
-    const view = render(<ShellScopeProvider scope={scope}><Window id="fit-window" active fill actionPane={<div data-testid="actions-body">Actions</div>} measures={<div data-testid="options-body">Options</div>}>Body</Window></ShellScopeProvider>, { container: app });
+    const frame = (visible: boolean) => <ShellScopeProvider scope={scope}><UiMobileProvider mobile={mobile}><Window isVisible={visible} id="fit-window" active fill search={withSearch ? { input: { placeholder: uiDataLabel("Find") } } : undefined} actionPane={<div data-testid="actions-body">Actions</div>} measures={<div data-testid="options-body">Options</div>}>Body</Window></UiMobileProvider></ShellScopeProvider>;
+    const view = render(frame(!hidden), { container: app });
+    if (hidden) view.rerender(frame(true));
     return { app, view, done: () => { view.unmount(); rect.mockRestore(); root.remove(); } };
   };
   const toggle = (app: HTMLElement, id: string) => fireEvent.click(app.querySelector(`[id="framework.window.fitWindow.${id}"]`)!);
+
+  it.each(paneGeometry.layouts.filter(layout => !layout.mobile && layout.width < 480))("measures a hidden $width px window when revealed", ({ width }) => {
+    const { app, done } = mounted(width, true, false, true);
+    try {
+      const options = app.querySelector<HTMLButtonElement>('[id="framework.window.fitWindow.measures.unfold"]')!;
+      expect(options.querySelector('[data-slot="inline-label"]')).toBeNull();
+    } finally { done(); }
+  });
+
+  it.each(paneGeometry.layouts)("keeps Search and Window Options reachable at $width px", ({ width, mobile }) => {
+    const { app, done } = mounted(width, true, mobile);
+    try {
+      const options = app.querySelector<HTMLButtonElement>('[id="framework.window.fitWindow.measures.unfold"]')!;
+      expect(options.title || options.getAttribute("aria-label") || options.textContent).toBeTruthy();
+      if (mobile || width < 480) expect(options.querySelector('[data-slot="inline-label"]')).toBeNull();
+      fireEvent.click(options);
+      toggle(app, "search.toggle");
+      expect(app.querySelector('[data-slot="window-search-body"]')).not.toBeNull();
+      expect(Boolean(app.querySelector('[data-slot="window-measures-body"]'))).toBe(width >= 900);
+    } finally { done(); }
+  });
 
   it("takes turns when both panes together are wider than the window", () => {
     const { app, view, done } = mounted(640);
@@ -577,7 +601,7 @@ it("types a key into the entry field only when no shortcut took it, however late
 
 it("renders only the window whose descriptor changed", () => {
   const renders: Record<string, number> = {};
-  const windowOf = (id: string) => ({ id, title: uiDataLabel(id), children: <p>{id}</p>, get skeleton() { renders[id] = (renders[id] ?? 0) + 1; return null; } });
+  const windowOf = (id: string) => ({ id, title: uiDataLabel(id), iconId: "app-window" as const, children: <p>{id}</p>, get skeleton() { renders[id] = (renders[id] ?? 0) + 1; return null; } });
   const kept = { plan: windowOf("plan"), world: windowOf("world"), section: windowOf("section") };
   const layout = { kind: "split" as const, axis: "horizontal" as const, children: Object.keys(kept).map((id) => ({ kind: "stack" as const, children: [{ kind: "window" as const, windowKindId: id }] })) };
   const mode = (windows: Record<string, ReturnType<typeof windowOf>>) => <Mode windows={Object.values(windows)} activeWindowId="plan" onActiveWindowChange={() => {}} layout={layout} />;
@@ -587,5 +611,39 @@ it("renders only the window whose descriptor changed", () => {
     expect(Object.keys(before).sort()).toEqual(["plan", "section", "world"]);
     view.rerender(mode({ ...kept, plan: windowOf("plan") }));
     expect({ plan: renders.plan! > before.plan!, world: renders.world! - before.world!, section: renders.section! - before.section! }).toEqual({ plan: true, world: 0, section: 0 });
+  } finally { view.unmount(); }
+});
+
+it("takes catalogue tools from Actions to the viewport and mounts their value field outside Search", () => {
+  const submitted = vi.fn();
+  const draft = vi.fn();
+  const window = (running: boolean) => (
+    <Window id="catalogue-window" active actionPane={<button type="button">Line</button>}
+      search={running
+        ? { surface: "interaction", sessionActive: true, input: { placeholder: uiDataLabel("Length"), onChange: draft, onSubmit: submitted } }
+        : { input: { placeholder: uiDataLabel("Find command") } }}
+      engagement={running ? { sessionActive: true, status: [{ id: "engagement-step", content: "Pick the endpoint" }] } : undefined}>
+      <div data-engagement-viewport tabIndex={0} data-testid="drawing" />
+    </Window>
+  );
+  const view = render(window(false));
+  try {
+    expect(view.container.querySelector('[data-slot="window-interaction-line"]')).toBeNull();
+    fireEvent.click(view.container.querySelector('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"]')!);
+    view.getByRole("button", { name: "Line" }).focus();
+    view.rerender(window(true));
+    expect(view.queryByRole("button", { name: "Line" })).toBeNull();
+    expect(view.container.querySelector('[data-slot="window-search-overlay"]')).toBeNull();
+    expect(document.activeElement).toBe(view.getByTestId("drawing"));
+    const field = view.getByRole("textbox", { name: "Length" });
+    expect(field.closest('[data-slot="window-interaction-line"]')).not.toBeNull();
+    fireEvent.change(field, { target: { value: "2.75" } });
+    field.focus();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(draft).toHaveBeenCalledWith("2.75");
+    expect(submitted).toHaveBeenCalledWith("2.75");
+    view.rerender(window(false));
+    expect(view.container.querySelector('[data-slot="window-search-overlay"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-slot="window-interaction-line"]')).toBeNull();
   } finally { view.unmount(); }
 });

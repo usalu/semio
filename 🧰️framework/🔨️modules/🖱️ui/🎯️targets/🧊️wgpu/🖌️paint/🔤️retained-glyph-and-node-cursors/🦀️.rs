@@ -338,6 +338,10 @@ pub struct RetainedNodePaintCursor {
     pub(super) ascending: bool,
     pub(super) selected: Option<usize>,
     pub popup_route: bool,
+    pub(super) table_row_clip_checked: bool,
+    pub(super) table_row_clip_active: bool,
+    pub(super) table_cell_clip_checked: bool,
+    pub(super) table_cell_clip_active: bool,
 }
 
 impl Default for RetainedNodePaintCursor {
@@ -363,6 +367,10 @@ impl Default for RetainedNodePaintCursor {
             ascending: false,
             selected: None,
             popup_route: false,
+            table_row_clip_checked: false,
+            table_row_clip_active: false,
+            table_cell_clip_checked: false,
+            table_cell_clip_active: false,
         }
     }
 }
@@ -413,6 +421,14 @@ impl RetainedNodePaintCursor {
     }
 
     pub fn cancel_draw_route(&mut self, draw: &mut DrawList) {
+        if self.table_cell_clip_active {
+            if retained_fixed_output(draw, DrawList::pop_scissor).is_err() { return; }
+            self.table_cell_clip_active = false;
+        }
+        if self.table_row_clip_active {
+            if retained_fixed_output(draw, DrawList::pop_scissor).is_err() { return; }
+            self.table_row_clip_active = false;
+        }
         let _ = retained_select_close_route(draw, self);
     }
 
@@ -434,6 +450,10 @@ impl RetainedNodePaintCursor {
         self.ascending = false;
         self.selected = None;
         self.popup_route = false;
+        self.table_row_clip_checked = false;
+        self.table_row_clip_active = false;
+        self.table_cell_clip_checked = false;
+        self.table_cell_clip_active = false;
     }
 
     pub(super) fn advance(&mut self, phase: u16) {

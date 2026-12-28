@@ -39,7 +39,7 @@ fn protection_mutations_preserve_inverse_and_refuse_stale_guards() {
 fn combined_patches_keep_the_last_protection_change() {
     use protocol::MutationDiff;
     use protocol::ColdMutationDiff;
-    let mut base=empty_raster_snapshot();base.layers.push(create_layer_of_kind("pixel"));let id=layer_node_id(&base.layers[0]).to_owned();
+    let mut base=empty_raster_snapshot();base.layers.push(create_layer_of_kind("pixel").expect("a layer kind"));let id=layer_node_id(&base.layers[0]).to_owned();
     let mut patch=diff_patch_layer(&id,RasterLayerPatch {name:Some("Renamed".into()),..Default::default()});
     patch.absorb(diff_patch_layer(&id,RasterLayerPatch {locked:Some(true),..Default::default()}));
     let next=protocol::apply_diff_cold(&patch, &base).unwrap();assert!(layer_locked(&next.layers[0]));assert_eq!(layer_name(&next.layers[0]),"Renamed");

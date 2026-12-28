@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
-import { TerrainMeasurePress } from "../../📏️measure/🟦️.ts";
+import { TerrainMeasurePress } from "../../📏️measure/🗂️store/🟦️.ts";
 import { TerrainPositionDrag } from "../../🗺️overlays/📍️move-position.ts";
 import { terrainPointerHovers, terrainPointerInterrupts, terrainPointerSlop } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
@@ -28,7 +28,7 @@ test("a measure press survives finger jitter and a palm, not a pinch or a cancel
     press.begin(1, 0, 0, true, row.type);
     if (row.other) press.begin(2, 40, 40, row.other === "pen", row.other);
     if (row.cancel) press.cancel(1);
-    expect(press.finish(1, row.travel, 0), row.id).toBe(row.click);
+    expect(press.finish(1, row.travel, 0) !== null, row.id).toBe(row.click);
   }
 });
 

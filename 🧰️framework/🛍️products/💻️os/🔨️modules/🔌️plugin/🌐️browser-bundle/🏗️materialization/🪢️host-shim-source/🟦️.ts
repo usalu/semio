@@ -52,6 +52,13 @@ export function createActorHost(actorId, activationGeneration) {
     };
   };
   function actorExecutionClockUs() { return undefined; }
+  function __shortcutImports(imports) {
+    const clock = imports["wasi:clocks/monotonic-clock"];
+    if (!clock) return imports;
+    const now = () => clock.now();
+    now[Symbol.for("cabiLower")] = () => () => BigInt.asUintN(64, clock.now());
+    return { ...imports, "wasi:clocks/monotonic-clock": { ...clock, now } };
+  }
   let originalTurn;
   let originalProducer;
   function __checkoutOriginal(turn) { if (originalTurn || !turn || typeof turn.deadlineUs !== "bigint") throw new Error("original-turn.checkout-refused"); originalTurn = turn; }
@@ -78,6 +85,7 @@ export function createActorHost(actorId, activationGeneration) {
     return BigInt(Date.now());
   }
 
+  nowMs[Symbol.for("cabiLower")] = () => () => BigInt.asIntN(64, BigInt(nowMs()));
   function traceSpan(name) {
     if (typeof performance !== "undefined" && typeof performance.mark === "function") performance.mark(name);
   }
@@ -197,7 +205,7 @@ export function createActorHost(actorId, activationGeneration) {
   function emitPatch(patch) {
     postFireAndForget("ui-patch-emit", patch);
   }
-  return Object.freeze({ __bindOriginalClock, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, originalQueryActor, postApplyEdgeContext, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, reportFault, __guestFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
+  return Object.freeze({ __bindOriginalClock, __shortcutImports, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, originalQueryActor, postApplyEdgeContext, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, reportFault, __guestFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
 }
 `;
 }

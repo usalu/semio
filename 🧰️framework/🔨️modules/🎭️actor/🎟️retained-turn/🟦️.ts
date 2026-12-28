@@ -63,15 +63,15 @@ export class OriginalOperationSource {
  get cancelled():boolean{return this.#cancelled}
  /** 🪪️ The kernel operation whose stock funds this Source now; its own identity never changes. */
  get tenure():bigint{return this.#tenure.operation}
- #below(divisor:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]/divisor);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel/divisor);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
+ #below(numerator:number,denominator:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]*numerator/denominator);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel*numerator/denominator);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
  /** 🪫️ Below its low-water mark a Source asks the kernel for a successor as soon as its actor is quiescent. */
- get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER)!==undefined}
+ get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER_NUMERATOR,ORIGINAL_STOCK_LOW_WATER_DENOMINATOR)!==undefined}
  /** 🚱️ New work needs stock above the floor; cleanup and succession spend the floor. */
  /** 🛟️ Fuel one gated turn never receives, so a single poll cannot drain the stock and exhaustion settles typed at the next gate. */
  get reserveFuel():number{return Math.ceil(this.#tenure.fuel/ORIGINAL_STOCK_RESERVE)}
  /** 🪙️ Cleanup and succession turns spend the reserve. */
  spendReserve():void{this.#reserved=false}
- requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
+ requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(1,ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
  /** 🔁️ Names the exact turn after the next one as the predecessor that pays for and closes its own stock. */
  quoteSuccession(successor:OriginalOperationAdmission,preparationTurns:0|1=1):OriginalOperationSuccession{if(this.#cancelled||identity(successor.operation)<=this.#tenure.operation)throw Error('original-turn.succession-refused');return Object.freeze({operation:this.operation,generation:this.generation,epoch:identity(this.#epoch+BigInt(preparationTurns)),successor:successor.operation,grant:grant(successor.grant),fuel:amount(successor.fuel)})}
  /** 🤝️ Receives the predecessor's last receipt, then replaces only the funds; identity, epoch order, clock and deadline continue. */
@@ -97,12 +97,18 @@ export interface OriginalGuestReactor {admitActorContext(budget:OriginalContextB
 export interface OriginalGuestExports {readonly reactor:OriginalGuestReactor;readonly jobs:OriginalGuestJobs}
 const ORIGINAL_SELF_ISSUED_GRANT:OriginalRetainedGrant=Object.freeze({maximumItems:1<<20,maximumCopyBytes:64<<20,maximumCapacityBytes:64<<20,maximumReleaseBytes:64<<20,maximumDepth:64});
 const ORIGINAL_JOB_WORK_FUEL=1<<24;
+/** 🪙️ The most fuel one reactor call is lent of what is left of its operation's stock. A call that stops advancing inside (seen: a
+ * document's parent hydration in `RetireHistory`) returns once this is spent and goes on in the next, instead of burning the
+ * whole stock until the guest gives the load up. Measured with the ticket's load bench: 20,000 is too little to advance, 50,000
+ * to 20,000,000 opens, and the time wasted grows with the number. */
+const ORIGINAL_TURN_LOAN_FUEL=1_000_000;
 /** 📄️ The copy bound granted to one read-job-output crossing, from `💼️job/📄️output-page/🧬️schema/🔣️.json` (Rust `OriginalJobBudget::OUTPUT_PAGE_BYTES`). */
 const ORIGINAL_JOB_OUTPUT_PAGE_BYTES:number=outputPage.properties.outputPageBytes.const;
 const ORIGINAL_JOB_CONTROL_WALL_US=30_000_000n;
 const ORIGINAL_JOB_PENDING_PAGES=1024;
 /** 🪫️ The low-water and floor fractions of one operation's stock, from `🔁️succession/📋️policy.json`. */
-const ORIGINAL_STOCK_LOW_WATER:number=stockPolicy.lowWaterDivisor;
+const ORIGINAL_STOCK_LOW_WATER_NUMERATOR:number=stockPolicy.lowWaterNumerator;
+const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR:number=stockPolicy.lowWaterDenominator;
 const ORIGINAL_STOCK_FLOOR:number=stockPolicy.floorDivisor;
 const ORIGINAL_STOCK_DEFERRAL:number=stockPolicy.maximumDeferral;
 const ORIGINAL_STOCK_RESERVE:number=stockPolicy.reserveDivisor;
@@ -116,7 +122,7 @@ export function originalGrantWit(grant:OriginalRetainedGrant):OriginalWireGrant{
 /** 📦️ Lowers one issued original turn to `reactor.retained-turn-input`: identity, the original work record bound to the issuer clock, and the remaining grant. */
 export function originalTurnWit(turn:OriginalOperationTurn):OriginalTurnInputWit{const input=turn.input;return {operation:input.operation,generation:input.generation,epoch:input.epoch,work:{clockBinding:input.operation,absoluteDeadlineUs:turn.deadlineUs,fuel:BigInt(turn.fuel)},grant:originalGrantWit(input.grant)}}
 /** 🎚️ Lowers one issued original turn to `reactor.actor-context-budget`, the single budget every context, describe, checkpoint and codec crossing carries. */
-export function originalContextBudgetWit(turn:OriginalOperationTurn):OriginalContextBudgetWit{return {input:originalTurnWit(turn),retainedPolicy:originalGrantWit(turn.input.grant),fuel:BigInt(turn.budgetFuel),deadlineUs:turn.deadlineUs,cancelled:false}}
+export function originalContextBudgetWit(turn:OriginalOperationTurn):OriginalContextBudgetWit{return {input:originalTurnWit(turn),retainedPolicy:originalGrantWit(turn.input.grant),fuel:BigInt(Math.min(turn.budgetFuel,ORIGINAL_TURN_LOAN_FUEL)),deadlineUs:turn.deadlineUs,cancelled:false}}
 /** ⏳️ The wall a job request may take: the caller's step deadline, or the control-call default. */
 export function originalJobWallUs(budget?:{readonly deadlineMs:number}):bigint{return budget===undefined?ORIGINAL_JOB_CONTROL_WALL_US:BigInt(budget.deadlineMs)*1000n}
 
@@ -213,12 +219,13 @@ export class OriginalSelfIssuedTurns {
 export interface OriginalKernelReturn {readonly receipt:(receipt:OriginalOperationReceipt)=>void;readonly hold:(refusal:unknown)=>void;readonly succeed:()=>Promise<OriginalOperationAdmission>}
 /** 🔁️ Asks the kernel for a successor below low water and admits it through the guest's paid context admission, only while no job, held output or turn is outstanding; a refusal defers the next attempt and never loses the successor. */
 export class OriginalStockSuccession {
- readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Set<bigint>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
+ readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Map<bigint,readonly [OriginalRetainedGrant,number]>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
  constructor(source:OriginalOperationSource,reactor:OriginalGuestReactor,kernel:OriginalKernelReturn,held:OriginalJobOutputHold){if(typeof kernel.succeed!=="function")throw Error("original-turn.succession-unoffered: the served shard worker is older than this component bridge; run `repo run @semio-tech/framework-plugin-web:support`");this.#source=source;this.#reactor=reactor;this.#kernel=kernel;this.#held=held}
  /** 🧾️ Why the last attempt did not renew the stock. */
  get refusal():unknown{return this.#refusal}
- started(job:bigint):void{this.#jobs.add(job)}
- settled(job:bigint):void{this.#jobs.delete(job);this.#wait=0}
+ started(job:bigint):void{this.#jobs.set(job,[this.#source.retainedRemaining,this.#source.fuelRemaining])}
+ /** 🧮️ A settled job reports what it spent of each currency, so the stock a job needs can be read from the console. */
+ settled(job:bigint):void{const before=this.#jobs.get(job);this.#jobs.delete(job);this.#wait=0;if(!before)return;const [grant,fuel]=before,left=this.#source.retainedRemaining;console.debug(`[original-stock] job ${job} spent items=${grant.maximumItems-left.maximumItems} copy=${grant.maximumCopyBytes-left.maximumCopyBytes} capacity=${grant.maximumCapacityBytes-left.maximumCapacityBytes} release=${grant.maximumReleaseBytes-left.maximumReleaseBytes} fuel=${fuel-this.#source.fuelRemaining}`)}
  /** 🥀️ Records whether the last turn answered more work yet spent nothing, sent nothing and acknowledged nothing: a guest that waits for stock it was never offered, which only a successor can fund. */
  observeTurn(fruitless:boolean):void{this.#fruitless=fruitless?this.#fruitless+1:0}
  /** 🥀️ Whether the guest has asked for more turns without progress for a whole starvation window. */
@@ -240,7 +247,7 @@ export class OriginalStockSuccession {
 }
 
 /** 🌐️ Embeds the same defining original source into the actual component worker without a second implementation. */
-export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER=${ORIGINAL_STOCK_LOW_WATER};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
+export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_TURN_LOAN_FUEL=${ORIGINAL_TURN_LOAN_FUEL};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER_NUMERATOR=${ORIGINAL_STOCK_LOW_WATER_NUMERATOR};const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR=${ORIGINAL_STOCK_LOW_WATER_DENOMINATOR};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
 ${originalContextBudgetWit.toString()}\n${originalJobWallUs.toString()}\n${originalReceiptFromWit.toString()}\n${OriginalJobFunds.toString()}\n${originalSourceJob.toString()}\n${OriginalStockSuccession.toString()}\n${OriginalSelfIssuedTurns.toString()}`;}
 
 /** 🧾️ Preserves the native exact receipt before any semantic browser projection. */

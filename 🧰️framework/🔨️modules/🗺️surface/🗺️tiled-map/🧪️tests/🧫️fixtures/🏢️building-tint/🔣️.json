@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "rasterBelow": false,
+      "weight": 1,
+      "alpha": 220
+    },
+    {
+      "rasterBelow": true,
+      "weight": 1,
+      "alpha": 48
+    },
+    {
+      "rasterBelow": true,
+      "weight": 0.25,
+      "alpha": 32
+    },
+    {
+      "rasterBelow": true,
+      "weight": 2,
+      "alpha": 96
+    },
+    {
+      "rasterBelow": false,
+      "weight": 2,
+      "alpha": 255
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+//! 🫧️ Actor blob transfers: a hub batch waits until what it names is uploaded, remote edits fetch what they name, and a
+//! refusal for missing content is retried instead of withdrawn. See [`super`].
+
+use super::*;
+use semio_os_spr::BLOB_MISSING_REFUSAL_CODE;
+use semio_os_store_blob_transfer::{BlobStep, BlobTransferFault};
+
+const BLOB_STEPS_PER_TURN: usize = 32;
+const BLOB_RETRY: Duration = Duration::from_millis(500);
+
+impl ArtifactActor {
+    /// 🚦️ Whether this batch has to stay in the outbox: it names content the hub does not show yet, or it follows one that
+    /// does, so that edits keep their order.
+    pub(super) fn hold_for_blobs(&mut self, envelopes: &[MutationEnvelope]) -> bool {
+        let Some(transfer) = self.blob_transfer.as_mut() else { return false };
+        if self.blob_gated && !self.outbox.is_empty() {
+            return true;
+        }
+        let named: Vec<_> = envelopes.iter().flat_map(|envelope| envelope.blob_references().unwrap_or_default()).collect();
+        self.blob_gated = !transfer.holds(&named);
+        if self.blob_gated && self.blob_resume_at.is_none() {
+            transfer.upload(&named);
+        }
+        self.blob_gated
+    }
+
+    /// 📥️ Fetches in the background what delivered remote edits name; the command stream never waits for it.
+    pub(super) fn follow_hub_references(&mut self, envelopes: &[MutationEnvelope]) {
+        if let Some(transfer) = self.blob_transfer.as_mut() {
+            let named: Vec<_> = envelopes.iter().flat_map(|envelope| envelope.blob_references().unwrap_or_default()).collect();
+            transfer.download(&named, false);
+        }
+    }
+
+    /// 📨️ Takes one blob reply and goes on with the transfers.
+    pub(super) async fn receive_hub_blob(&mut self, reply: semio_os_spr::BlobReply) {
+        let again = self.blob_transfer.as_mut().and_then(|transfer| transfer.receive(reply));
+        if let Some(request) = again {
+            self.send_client_frame(ClientFrame::Blob(request), Lane::Command).await;
+        }
+        self.pump_blobs().await;
+    }
+
+    /// 📭️ Whether the hub refused `sent` because it lacks named content: the batch goes back to the front of the outbox
+    /// and is sent again after a new upload, never withdrawn.
+    pub(super) fn await_missing_blobs(&mut self, outcome: &ApplyOutcome, sent: &[MutationEnvelope]) -> bool {
+        let ApplyOutcome::Rejected { messages, .. } = outcome else { return false };
+        let CommandAckOutcome::Rejected { messages, .. } = CommandAckOutcome::hub_rejected(String::new(), messages) else { return false };
+        let Some(transfer) = self.blob_transfer.as_mut() else { return false };
+        if !messages.iter().any(|message| message.code.as_str() == BLOB_MISSING_REFUSAL_CODE) {
+            return false;
+        }
+        transfer.forget();
+        let later = std::mem::take(&mut self.outbox);
+        self.queue_outbox(sent.iter().cloned().chain(later));
+        self.blob_gated = true;
+        self.blob_resume_at = Some(Instant::now() + BLOB_RETRY);
+        true
+    }
+
+    /// 👣️ A bounded number of transfer steps; `true` asks for another turn.
+    pub(super) async fn pump_blobs(&mut self) -> bool {
+        if self.semio_hub.is_none() || !self.socket_actor_confirmed || self.blob_transfer.is_none() {
+            return false;
+        }
+        if self.blob_resume_at.is_some_and(|due| due <= Instant::now()) {
+            self.blob_resume_at = None;
+            let wanted = std::mem::take(&mut self.blob_wanted);
+            if let Some(transfer) = self.blob_transfer.as_mut() {
+                transfer.resume();
+                transfer.download(&wanted, false);
+            }
+            self.flush_outbox().await;
+        }
+        for _ in 0..BLOB_STEPS_PER_TURN {
+            let Some(transfer) = self.blob_transfer.as_mut() else { return false };
+            let step = transfer.step();
+            let stalled = transfer.stalled();
+            match step {
+                BlobStep::Send(request) => self.send_client_frame(ClientFrame::Blob(request), Lane::Command).await,
+                BlobStep::Worked | BlobStep::Fetched(_) => {}
+                BlobStep::Uploaded(_) => self.flush_outbox().await,
+                BlobStep::UploadFailed(fault) => self.defer_blobs(&fault),
+                BlobStep::FetchFailed(wanted, fault) => {
+                    self.blob_wanted.extend(wanted);
+                    self.defer_blobs(&fault);
+                }
+                BlobStep::Waiting => {
+                    if stalled {
+                        self.blob_resume_at.get_or_insert_with(|| Instant::now() + BLOB_RETRY);
+                    }
+                    return false;
+                }
+                BlobStep::Idle => return false,
+            }
+        }
+        true
+    }
+
+    fn defer_blobs(&mut self, fault: &BlobTransferFault) {
+        self.blob_resume_at = Some(Instant::now() + BLOB_RETRY);
+        if !matches!(fault, BlobTransferFault::Absent) {
+            let (en, de) = fault.notice();
+            self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new(fault.code()), message: format!("{en} / {de}"), target: vec![self.document_id.clone()], op_index: None }));
+        }
+    }
+}

@@ -1,0 +1,282 @@
+{
+ "version": 1,
+ "origins": [
+  "g1-m01",
+  "g1-m02",
+  "g1-m07",
+  "g1-m08",
+  "g1-m11",
+  "g1-m15",
+  "g1-m16",
+  "g1-m17",
+  "g1-m18",
+  "g1-m20",
+  "g1-m21",
+  "g1-m22",
+  "g1-server"
+ ],
+ "debounce": {
+  "quietMilliseconds": 90000,
+  "maximumMilliseconds": 600000,
+  "spreadMilliseconds": 180000
+ },
+ "identity": [
+  {
+   "name": "order and repetition do not matter",
+   "files": [
+    [
+     "b.ts",
+     "2222222222222222222222222222222222222222222222222222222222222222"
+    ],
+    [
+     "a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ],
+    [
+     "b.ts",
+     "2222222222222222222222222222222222222222222222222222222222222222",
+     "machine stamp"
+    ]
+   ],
+   "equals": [
+    [
+     "a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111",
+     "another stamp"
+    ],
+    [
+     "b.ts",
+     "2222222222222222222222222222222222222222222222222222222222222222"
+    ]
+   ],
+   "same": true
+  },
+  {
+   "name": "another content of one file",
+   "files": [
+    [
+     "a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   ],
+   "equals": [
+    [
+     "a.ts",
+     "2222222222222222222222222222222222222222222222222222222222222222"
+    ]
+   ],
+   "same": false
+  },
+  {
+   "name": "a file more",
+   "files": [
+    [
+     "a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   ],
+   "equals": [
+    [
+     "a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ],
+    [
+     "c.ts",
+     "3333333333333333333333333333333333333333333333333333333333333333"
+    ]
+   ],
+   "same": false
+  },
+  {
+   "name": "a composed and a decomposed name of one file",
+   "files": [
+    [
+     "ü/a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   ],
+   "equals": [
+    [
+     "ü/a.ts",
+     "1111111111111111111111111111111111111111111111111111111111111111",
+     "another root, another time"
+    ]
+   ],
+   "same": true
+  }
+ ],
+ "groups": [
+  {
+   "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "kernels": [
+    "test",
+    "graph"
+   ],
+   "sources": {
+    "door test": "new",
+    "door graph": "new-graph"
+   }
+  },
+  {
+   "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "kernels": [
+    "test"
+   ],
+   "sources": {
+    "door test": "old"
+   }
+  }
+ ],
+ "needed": [
+  "test"
+ ],
+ "selection": [
+  {
+   "name": "the worker as a whole keeps the newest whole group",
+   "need": "any",
+   "group": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "name": "a request with the tools of the newest group",
+   "need": {
+    "entries": [
+     "door",
+     "test"
+    ],
+    "sources": "new"
+   },
+   "group": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "name": "a request with the tools of an earlier group",
+   "need": {
+    "entries": [
+     "door",
+     "test"
+    ],
+    "sources": "old"
+   },
+   "group": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "name": "a request with newer tools than any held group",
+   "need": {
+    "entries": [
+     "door",
+     "test"
+    ],
+    "sources": "newer"
+   },
+   "group": null
+  },
+  {
+   "name": "a request whose command no held group carries",
+   "need": {
+    "entries": [
+     "cargo",
+     "door"
+    ],
+    "sources": "new"
+   },
+   "group": null
+  },
+  {
+   "name": "a request that names neither tools nor a digest",
+   "need": null,
+   "group": null
+  },
+  {
+   "name": "a named digest",
+   "wanted": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "need": null,
+   "group": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+ ],
+ "due": [
+  {
+   "name": "just fallen behind",
+   "sinceMs": 0,
+   "changedMs": 0,
+   "nowMs": 1000,
+   "offsetMs": 0,
+   "due": false
+  },
+  {
+   "name": "the inputs stood still long enough",
+   "sinceMs": 0,
+   "changedMs": 0,
+   "nowMs": 90000,
+   "offsetMs": 0,
+   "due": true
+  },
+  {
+   "name": "the offset of the worker comes on top",
+   "sinceMs": 0,
+   "changedMs": 0,
+   "nowMs": 90000,
+   "offsetMs": 1,
+   "due": false
+  },
+  {
+   "name": "a burst of edits keeps it put off",
+   "sinceMs": 0,
+   "changedMs": 550000,
+   "nowMs": 599999,
+   "offsetMs": 0,
+   "due": false
+  },
+  {
+   "name": "but never past the maximum",
+   "sinceMs": 0,
+   "changedMs": 550000,
+   "nowMs": 600000,
+   "offsetMs": 0,
+   "due": true
+  }
+ ],
+ "burst": {
+  "editsAtSeconds": [
+   0,
+   20,
+   40,
+   60,
+   80,
+   100,
+   120
+  ],
+  "untilSeconds": 400,
+  "stepSeconds": 5,
+  "promotions": 1,
+  "promotedAtSeconds": 210
+ },
+ "behind": [
+  {
+   "name": "behind, another worker serves: refused at once",
+   "proven": false,
+   "pinned": false,
+   "others": true,
+   "action": "refuse"
+  },
+  {
+   "name": "behind, no other compatible worker serves: it waits for its promotion",
+   "proven": false,
+   "pinned": false,
+   "others": false,
+   "action": "wait"
+  },
+  {
+   "name": "a job pinned to this worker waits",
+   "proven": false,
+   "pinned": true,
+   "others": true,
+   "action": "wait"
+  },
+  {
+   "name": "a proof that holds runs it",
+   "proven": true,
+   "pinned": false,
+   "others": true,
+   "action": "run"
+  }
+ ]
+}

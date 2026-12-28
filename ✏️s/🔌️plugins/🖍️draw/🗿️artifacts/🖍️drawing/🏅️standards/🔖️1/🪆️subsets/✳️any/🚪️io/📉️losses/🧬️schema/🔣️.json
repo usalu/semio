@@ -1,0 +1,264 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "type": "object",
+ "required": [
+  "frame",
+  "rows",
+  "facts",
+  "documents",
+  "command",
+  "notices",
+  "sentences",
+  "maximumBytes",
+  "exactColours",
+  "scenes",
+  "alpha"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "frame": {
+   "$ref": "#/definitions/pair"
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "code",
+     "en",
+     "de"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^(draw\\.export|drawing\\.notice)\\.[a-z][A-Za-z]*$"
+     },
+     "en": {
+      "$ref": "#/definitions/forms"
+     },
+     "de": {
+      "$ref": "#/definitions/forms"
+     }
+    }
+   }
+  },
+  "facts": {
+   "type": "object"
+  },
+  "documents": {
+   "type": "array"
+  },
+  "command": {
+   "type": "array"
+  },
+  "notices": {
+   "type": "array"
+  },
+  "sentences": {
+   "type": "array"
+  },
+  "maximumBytes": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "exactColours": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "minItems": 3,
+    "maxItems": 3
+   }
+  },
+  "scenes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "format",
+     "nodes",
+     "said"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string"
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "content",
+        "fill",
+        "stroke",
+        "opacity",
+        "blendMode",
+        "visible",
+        "groups"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "content": {
+         "type": "string",
+         "enum": [
+          "path",
+          "glyphs",
+          "image"
+         ]
+        },
+        "fill": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "required": []
+        },
+        "stroke": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "required": []
+        },
+        "opacity": {
+         "type": "number"
+        },
+        "blendMode": {
+         "type": "string"
+        },
+        "visible": {
+         "type": "boolean"
+        },
+        "groups": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "id",
+           "opacity",
+           "blendMode",
+           "effect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "opacity": {
+            "type": "number"
+           },
+           "blendMode": {
+            "type": "string"
+           },
+           "effect": {
+            "type": [
+             "object",
+             "null"
+            ],
+            "required": []
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "said": {
+      "type": "object",
+      "required": [],
+      "additionalProperties": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    }
+   }
+  },
+  "alpha": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "format",
+     "transparent",
+     "rows",
+     "said"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string"
+     },
+     "transparent": {
+      "type": "boolean"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 1
+      },
+      "minItems": 1
+     },
+     "said": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "transparencyFilled",
+       "transparencyFlattened",
+       null
+      ]
+     }
+    }
+   }
+  }
+ },
+ "definitions": {
+  "pair": {
+   "type": "object",
+   "required": [
+    "en",
+    "de"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "forms": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "minItems": 2,
+   "maxItems": 2
+  }
+ }
+}

@@ -1,0 +1,10 @@
+# Explicit WGPU Hub discovery scope
+
+The embeddable browser boot accepts the optional `hubPluginDiscovery: {pluginIds: [...]}` policy. It is an explicit host-issued allowlist, separate from the existing registry selection flags. The default has no Hub discovery capability, and an opt-in requires an existing configured Hub. Scope is closed, validated and copied at mount. The returned browser mount exposes `discoverHubPlugins(signal)`; it reads the existing same-origin Hub source's validated current index on demand, without polling, downloading or mounting any plugin.
+
+The returned snapshot includes the current Hub generation and only allowlisted entries whose required dependency closure is present within that same scope and satisfies exact pins. It includes bundle, component, descriptor and receipt digests, tags and pinned edges. Missing, outside-scope, cyclic and incompatible prerequisites hide the affected entry. It does not expand unrelated extensions. Each newer request withdraws its predecessor, and fault or mount retirement closes discovery.
+
+This is an embeddable host API and a production connection to the existing Hub index, not a completed shell feature. No existing product caller opts in yet, and no WGPU worker, Rust group metadata or UI consumes the snapshot. The existing per-ID acquisition path does not yet accept the snapshot's expected generation and scoped authority; the next bridge must pass an exact scope and generation to acquisition, verify the prepared closure against it and revalidate it before publication. No new UI actions or automatic mounts are exposed by this change.
+
+The direct runner exercised the real Hub source with a mocked HTTP response and forbidden install/cache operations, scoped rows, pins, missing/cyclic/incompatible prerequisites, stale reads and closure. The language-neutral scope fixture was checked against independent Ajv and SQLite. A separate source law checked boot/host opt-in and lifetime wiring; changed TypeScript sources parsed. No full typecheck, browser mount integration or live Hub deployment was run.
+

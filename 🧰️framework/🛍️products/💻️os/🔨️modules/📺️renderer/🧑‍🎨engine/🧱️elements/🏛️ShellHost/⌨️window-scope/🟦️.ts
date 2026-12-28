@@ -1,18 +1,10 @@
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/ShellHost/window-scope/component.ts
-/** ⌨️ Which window a mode opens ACTIVE, and which window an app-wide chord addresses — as an
- * OWNED unit: no React, no shell imports, so a law can drive both decisions without building the
- * shell's element graph (the same separation `🔀️surface-switch` keeps).
- *
- * 🏁️ What this exists for: a seeded mode layout left `activeWindowId` at `null` until the user
- * clicked, and the keybinding loop resolved a chord against the FOCUSED window kind alone. Together
- * those made every window-owned verb unreachable by keyboard — `mod+shift+g` (Add Generation) on
- * `generation3d` reached nothing at boot in either mode, because no window was active AND, once one
- * was, the active window was not the one that owns the verb.
- * Ticket 26/09/09/PROCEDURAL-3D-END-TO-END. */
+/** ⌨️ Seed the active window from its layout and bind shortcuts to the mounted instance that receives input. */
 // #endregion 🧲️Header
 
 import { type WindowLayoutNode, windowIdOf } from "@semio-tech/ui-layout";
+import { activeRunIdV1 } from "../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 
 //#region 🪟️DockSeed
@@ -51,39 +43,39 @@ export function dockSeedActiveWindowIdV1(stacks: readonly WindowScopeStackV1[], 
 /** ⌨️ A live window instance of the active mode, with the kind whose declaration owns its verbs. */
 export type WindowScopeInstanceV1 = { readonly id: string; readonly windowKindId: string };
 
+/** 🧰️ A utility shortcut affects only its mounted window. Repeating the shortcut keeps the current utility armed. */
+export function resolveUtilityChordV1(
+  kinds: readonly { readonly id: string; readonly utilities?: readonly string[] }[],
+  mounted: readonly WindowScopeInstanceV1[],
+  windowId: string | null | undefined,
+  utilityId: string,
+  armed: (id: string) => boolean,
+): { readonly kind: "unowned" } | { readonly kind: "arm" | "keep"; readonly windowId: string } {
+  const instance = mounted.find(entry => entry.id === windowId);
+  if (!instance || !kinds.find(kind => kind.id === instance.windowKindId)?.utilities?.includes(utilityId)) return { kind: "unowned" };
+  return { kind: armed(instance.id) ? "keep" : "arm", windowId: instance.id };
+}
+
 /** ⌨️ The action ids ONE window kind declares (`window_kind_action_refs` in a plugin manifest). */
 export type WindowScopeKindV1 = { readonly id: string; readonly actionIds: readonly string[] };
 
-/** ⌨️ Where an app-wide chord lands.
- * - `focused` — the focused window's kind declares the verb; nothing moves.
- * - `owner` — another window MOUNTED IN THE ACTIVE MODE declares it; the chord addresses (and
- *   activates) that window, whether or not it is focused — the one under the pointer when it declares
- *   the verb, else the first in layout order. This is what makes a chord table that
- *   names an app-wide key usable for a window-owned verb without naming the window twice.
- * - `unowned` — no window of the active mode declares it. The chord is a deliberate no-op with a
- *   visible hint; it must never be a silently dead key. */
-export type WindowScopeTargetKindV1 = "focused" | "owner" | "unowned";
+/** 🎯️ The addressed window owns the action or the shortcut is unavailable in this window. */
+export type WindowScopeTargetKindV1 = "focused" | "unowned";
 export type WindowScopeTargetV1 = { readonly kind: WindowScopeTargetKindV1; readonly windowId: string | null };
 
 export type WindowScopeQueryV1 = {
   readonly kinds: readonly WindowScopeKindV1[];
   readonly mounted: readonly WindowScopeInstanceV1[];
   readonly focusedWindowId: string | null | undefined;
-  readonly hoveredWindowId?: string | null | undefined;
   readonly actionId: string;
 };
 
-/** ⌨️ Resolves the window an app-wide chord addresses. `mounted` is the active mode's window
- * instances in layout order — NOT every window kind the app declares, because a verb owned by a
- * window the current mode does not mount has no reachable owner and must say so. */
+/** 🪟️ A local shortcut can only invoke an action declared for the receiving window’s kind. */
 export function resolveKeybindingTargetWindowV1(query: WindowScopeQueryV1): WindowScopeTargetV1 {
-  const actionIdsByKind = new Map(query.kinds.map((kind) => [kind.id, new Set(kind.actionIds)] as const));
-  const declares = (windowKindId: string): boolean => actionIdsByKind.get(windowKindId)?.has(query.actionId) === true;
-  const focused = query.focusedWindowId == null ? undefined : query.mounted.find((instance) => instance.id === query.focusedWindowId);
-  if (focused && declares(focused.windowKindId)) return { kind: "focused", windowId: focused.id };
-  const hovered = query.hoveredWindowId == null ? undefined : query.mounted.find((instance) => instance.id === query.hoveredWindowId);
-  const owner = hovered && declares(hovered.windowKindId) ? hovered : query.mounted.find((instance) => declares(instance.windowKindId));
-  if (owner) return { kind: "owner", windowId: owner.id };
+  const instance = query.mounted.find(entry => entry.id === query.focusedWindowId);
+  if (instance && query.kinds.some(kind => kind.id === instance.windowKindId && kind.actionIds.includes(query.actionId))) {
+    return { kind: "focused", windowId: instance.id };
+  }
   return { kind: "unowned", windowId: null };
 }
 
@@ -98,12 +90,18 @@ export function routeAppKeybindingV1(query: WindowScopeQueryV1 & { readonly isCo
   return { kind: target.windowId === null ? "unowned" : "window", target };
 }
 
-/** 🖱️ The window instance the pointer rests over, read from the browser's own `:hover` state (the last pointer position, no listener, no focus), or `null` when it rests over none. */
-export function hoveredWindowIdV1(root: ParentNode | null): string | null {
-  const hovered = root?.querySelectorAll<HTMLElement>("[data-slot=\"window\"]:hover");
-  return hovered && hovered.length > 0 ? (hovered[hovered.length - 1]?.id || null) : null;
-}
 //#endregion ⌨️KeybindingTarget
+
+/** 🖱️ The innermost hovered surface owned by this shell root. */
+export function hoveredWindowIdV1(root: Element | null): string | null {
+  if (!root) return null;
+  const hovered = root.querySelectorAll("[data-window-instance-id]:hover");
+  for (let i = hovered.length - 1; i >= 0; i--) {
+    const id = hovered[i]?.getAttribute("data-window-instance-id");
+    if (id) return id;
+  }
+  return null;
+}
 
 //#region 🛡️ReservedShellChords
 /** 🔙️ These shell controls yield their chords to an app that binds them: `mod+[` and `mod+]` restack layers in a canvas editor and `mod+alt+v` pastes its style; everywhere else they navigate and switch to the viewer. */
@@ -145,16 +143,12 @@ export function reservedShellChordsV1(shellTable: Readonly<Record<string, string
 //#endregion 🛡️ReservedShellChords
 
 //#region 🗣️UnownedHint
-/** 🚦️ The hint the user SEES when a chord's verb is owned by no window of the active mode. Authored
- * here, in the unit that decides the refusal, rather than in the shell's i18n dictionary: no shell
- * import, so the fixture asserts both languages, and there is no default language — `locale` picks,
- * and nothing falls back to English except an unknown locale, which is the only case where a choice
- * has not been made. */
+/** 🚦️ An unavailable shortcut shows the primary language or all translations when no language matches. */
 export type WindowScopeLabelV1 = { readonly en: string; readonly de: string };
-export const KEYBINDING_UNOWNED_LABEL: WindowScopeLabelV1 = { en: "not available in this mode", de: "in diesem Modus nicht verfügbar" };
+export const KEYBINDING_UNOWNED_LABEL: WindowScopeLabelV1 = { en: "not available in this window", de: "in diesem Fenster nicht verfügbar" };
 export const KEYBINDING_UNOWNED_CODE = "shell.window-scope.unowned-chord";
 
-/** 🚦️ `⌘⇧G · Add Generation — not available in this mode`, in the reader's language. `label` is the
+/** 🚦️ `⌘⇧G · Add Generation — not available in this window`, in the reader's language. `label` is the
  * verb's already-localized label; `chord` is the chord as the app declared it. */
 export function keybindingUnownedTextV1(locale: string, chord: string, label: string): string {
   return `${chord} · ${label} — ${localizedLabelTextV1(KEYBINDING_UNOWNED_LABEL, locale)}`;
@@ -165,15 +159,23 @@ export function keybindingUnownedTextV1(locale: string, chord: string, label: st
 /** ▶️ The framework's reserved action that starts a tool run; its tool is a required argument. */
 export const TOOL_RUN_START_ACTION_ID_V1 = "toolRunStart";
 
-/** ▶️ The arguments with which a chord starts a tool run: the bound tool, else the active tool, else the mode's only tool that runs.
- * `null` for every other action, and when the choice between several tools is the user's. */
-export function toolRunStartArgsV1(query: { readonly actionId: string; readonly args: unknown; readonly tools: readonly { readonly id: string; readonly run?: unknown }[]; readonly activeToolId: string | null }): Readonly<Record<string, unknown>> | null {
+/** ▶️ Start a bound run, the pane's active utility, the app's active tool or its only runnable mode tool. */
+export function toolRunStartArgsV1(query: {
+  readonly actionId: string;
+  readonly args: unknown;
+  readonly tools: Parameters<typeof activeRunIdV1>[2];
+  readonly activeToolId: string | null;
+  readonly utilities: Parameters<typeof activeRunIdV1>[0];
+  readonly allowed: readonly string[];
+  readonly activeUtilityId: string | null | undefined;
+}): Readonly<Record<string, unknown>> | null {
   if (query.actionId !== TOOL_RUN_START_ACTION_ID_V1) return null;
   const args = typeof query.args === "object" && query.args !== null ? (query.args as Record<string, unknown>) : {};
   if (typeof args.toolId === "string") return args;
-  const runs = query.tools.filter((tool) => tool.run != null);
-  const tool = runs.find((entry) => entry.id === query.activeToolId) ?? (runs.length === 1 ? runs[0] : undefined);
-  return tool ? { ...args, toolId: tool.id } : null;
+  const runs = query.tools.filter(tool => tool.run != null);
+  const local = query.utilities.filter(entry => query.allowed.includes(entry.id));
+  const toolId = activeRunIdV1(local, query.activeUtilityId, runs, query.activeToolId) ?? (runs.length === 1 ? runs[0]!.id : undefined);
+  return toolId ? { ...args, toolId } : null;
 }
 //#endregion ▶️ToolRunStart
 
@@ -184,6 +186,11 @@ export const HISTORY_VERB_CHORDS_V1 = { undo: "mod+z", redo: "mod+shift+z,mod+y"
 /** ⌨️ The chords one control currently answers to: the user's override of its control id (Settings ▸ Hotkeys writes it under the action id) wins over the declared default; both are comma-separated alternatives, compared lower-cased. An override of `""` unbinds the control. */
 export function effectiveChordsV1(declared: string, controlId: string, overrides: Readonly<Record<string, string>> = {}): readonly string[] {
   return (overrides[controlId] ?? declared).split(",").map((key) => key.trim().toLowerCase()).filter(Boolean);
+}
+
+/** 🎛️ The chords that run one command: the user's override for its id, else the manifest's chords for this platform. */
+export function commandChordsV1(command: Readonly<{ id: string; keybindings: readonly Readonly<{ chord: string; platform?: string }>[] }>, platform: string | undefined, overrides: Readonly<Record<string, string>>): readonly string[] {
+  return effectiveChordsV1(command.keybindings.filter((binding) => binding.platform === undefined || binding.platform === platform).map((binding) => binding.chord).join(","), command.id, overrides);
 }
 
 /** ⏪️ The history verb a keydown asks for under the user's overrides, or `null`; `matches` is the shell's chord matcher. */

@@ -30,8 +30,11 @@ it("ignores a prior pointer's delayed capture loss while a new drawing is active
     expect(actions.at(-1)).toMatchObject({ action: "canvasPointerUp", args: { cancelled: true } });
     await send("pointerup", fixture.nextPointer); await send("pointerdown", fixture.thirdPointer);
     expect(actions.map(row => row.action)).toEqual(["canvasPointerDown", "canvasPointerUp", "canvasPointerDown", "canvasPointerUp", "canvasPointerDown"]);
-    await send("pointerleave", fixture.thirdPointer); await send("pointerdown", fixture.fourthPointer);
-    expect(actions.slice(-2)).toMatchObject([{ action: "canvasPointerUp", args: { cancelled: true } }, { action: "canvasPointerDown" }]);
+    await send("pointerleave", fixture.thirdPointer);
+    expect(actions.at(-1)!.action).toBe("canvasPointerDown");
+    await send("pointerup", fixture.thirdPointer); await send("pointerdown", fixture.fourthPointer);
+    expect(actions.slice(-2)).toMatchObject([{ action: "canvasPointerUp" }, { action: "canvasPointerDown" }]);
+    expect(actions.at(-2)!.args.cancelled).not.toBe(true);
     await send("pointerdown", fixture.fifthPointer);
     expect(actions.at(-1)).toMatchObject({ action: "canvasPointerUp", args: { cancelled: true } });
     const count = actions.length;

@@ -41,7 +41,7 @@
         "installManifestSuffix": ".json",
         "installKeyPrefix": "inst-",
         "installMaximumBytes": 34359738368,
-        "installKeepStates": 36,
+        "installKeepStates": 4,
         "installClaimMaximumBeats": 90
       }
     },

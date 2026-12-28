@@ -12,6 +12,8 @@ import { Canvas2dTextOverlay, parseCanvas2dTextOverlay } from "./🔤️text-ove
 import { canvasTextAheadV1, useCanvasTypeAheadV1 } from "./🔤️type-ahead/🟦️.tsx";
 import { isEditableEventTarget } from "../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { CanvasPresenceOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
+import { CanvasNavigatorV1 } from "./🗺️navigator/🟦️.tsx";
+import { CanvasColourVisionV1 } from "./👁️colour-vision/🟦️.tsx";
 import { useSceneState } from "./🔶️scene/🟦️.tsx";
 import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
@@ -26,7 +28,7 @@ import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/�
 import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
 
 export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
-  const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+  const { sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
   const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch });
   const surfaceLabel = useSurfaceNameV1(useLabel("ui.host.canvas2d"));
@@ -67,7 +69,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
   return (
     <Surface
       ref={containerRef}
-      className="semio-canvas-2d-host relative h-full min-h-[24rem] w-full"
+      className="semio-canvas-2d-host relative h-full min-h-0 min-w-0 w-full [container-type:size]"
       data-controller-id={node.controllerId}
       data-surface-id={node.surfaceId}
       data-window-instance-id={windowInstanceId || undefined}
@@ -85,7 +87,10 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
       onPointerLeave={onPresencePointerLeave}
     >
-      <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
+      <CanvasColourVisionV1 layersJson={scene.layersJson} surfaceId={node.surfaceId}>
+        <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
+      </CanvasColourVisionV1>
+      <CanvasNavigatorV1 layersJson={scene.layersJson} camera={cameraRef} viewport={viewportSize} onMove={moveView} />
       <SelectionOutlineV1
         outline={outline}
         onAction={(action, args) => dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId })}

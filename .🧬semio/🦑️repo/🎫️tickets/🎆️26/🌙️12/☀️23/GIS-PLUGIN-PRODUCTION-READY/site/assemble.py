@@ -74,7 +74,7 @@ def check_portable_path(path, root, known):
 
 def assemble(two, three, out):
     PAGES = {
-        "map": (two, "semio · Map", "Draw, edit, style and measure points, routes and regions on a world map in your browser. Import and export GeoJSON, GPX, KML and CSV."),
+        "map": (two, "semio · Map", "Draw, edit, style and measure points, routes and regions on a world map in your browser. Import and export GeoJSON, Shapefile, GPX, KML, KMZ, WKT and CSV."),
         "terrain": (three, "semio · Terrain", "Sculpt, analyse and measure terrain in 3D in your browser: slope, aspect, hillshade, contours and elevation profiles."),
     }
     findings = []
@@ -107,6 +107,7 @@ def assemble(two, three, out):
     (out / "404.html").write_text(start, encoding="utf8")
     if (HERE / "start/preview").is_dir():
         shutil.copytree(HERE / "start/preview", out / "preview")
+    (out / "🧾️packed.json").write_text(json.dumps({"schema": "semio.web.packed-files/v1", "files": []}) + "\n", encoding="utf8")
     paths = sorted("/" + path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file() and ".git" not in path.relative_to(out).parts and path.name not in ("README.md", "404.html"))
     paths += [path[: -len("index.html")] for path in paths if path.endswith("/index.html")]
     worker = (HERE / "start/offline.js").read_text(encoding="utf8")
@@ -198,7 +199,7 @@ def main(args):
     if destination in (HERE, *HERE.parents):
         raise SystemExit(f"Destination contains the assembly sources: {destination}")
 
-    generated = HERE / "🗑️generated"
+    generated = HERE.parent / "🗑️generated" / "site"
     generated.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="p-", dir=generated) as directory:
         staged = pathlib.Path(directory)

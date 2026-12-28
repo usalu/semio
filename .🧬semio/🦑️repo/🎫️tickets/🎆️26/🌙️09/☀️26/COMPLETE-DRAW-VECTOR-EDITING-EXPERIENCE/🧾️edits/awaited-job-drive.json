@@ -1,0 +1,58 @@
+{
+ "plan": "🛤️lane-starvation.md",
+ "owner": "OS shell: shard worker",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. With a spawned job outstanding the worker drive gives the lane back within 4 ms. Not compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts",
+   "find": "export const SHARD_TURN_DRIVE_STEP_CEILING = 512;\n",
+   "replace": "export const SHARD_TURN_DRIVE_STEP_CEILING = 512;\n/** ⏳️ The most a drive pumps while a job the guest spawned is outstanding: the host has to step that job, and it cannot\n * while the drive holds the lane. A guest that computes beside the job loses nothing but a crossing per slice. */\nexport const SHARD_TURN_AWAITING_DRIVE_MS = 4;\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts",
+   "find": "function shardTurnDriveBudgetMs(grantWallMs, guestTurnCostMs) {\n  if (!Number.isFinite(grantWallMs) || grantWallMs <= 0) return Math.max(0, guestTurnCostMs);\n  return Math.max(grantWallMs, guestTurnCostMs);\n}",
+   "replace": "const SHARD_TURN_AWAITING_DRIVE_MS = ${SHARD_TURN_AWAITING_DRIVE_MS};\n\n// ⏳️ How long a drive pumps: its granted slice, and no longer than the awaiting bound while a spawned job is outstanding.\nfunction shardTurnAwaitedDriveBudgetMs(budgetMs, awaitsHost) {\n  return awaitsHost ? Math.min(budgetMs, SHARD_TURN_AWAITING_DRIVE_MS) : budgetMs;\n}\n\nfunction shardTurnDriveBudgetMs(grantWallMs, guestTurnCostMs) {\n  if (!Number.isFinite(grantWallMs) || grantWallMs <= 0) return Math.max(0, guestTurnCostMs);\n  return Math.max(grantWallMs, guestTurnCostMs);\n}\n\n// ⏳️ The jobs this actor spawned and has not heard back from, read off what crosses this worker anyway.\nfunction shardNoteAwaitedJobs(awaited, events, effects) {\n  for (const event of events ?? []) if (event.kind === \"job-completed\") awaited.delete(String(event.payload.job));\n  for (const effect of effects ?? []) {\n    if (effect.tag === \"spawn-job\") awaited.add(String(effect.val.job));\n    else if (effect.tag === \"cancel-job\") awaited.delete(String(effect.val.job));\n  }\n}"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts",
+   "find": "/** 🚦️ The shard worker request beats, turn status helpers and drive pacing text. */\n",
+   "replace": "/** 🚦️ The shard worker request beats, turn status helpers and drive pacing text. */\nimport { SHARD_TURN_AWAITING_DRIVE_MS } from \"../../🧾️contract/🟦️.ts\";\n\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        const grantWallMs = Number(msg.budget.wallMs);\n",
+   "replace": "        const grantWallMs = Number(msg.budget.wallMs);\n        const awaited = actor.awaitedJobs ?? (actor.awaitedJobs = new Set());\n        shardNoteAwaitedJobs(awaited, msg.events, []);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS)",
+   "replace": "shardTurnAwaitedDriveBudgetMs(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS), awaited.size > 0)"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        timings.guestLeftAtEpochMs = hopEpochNow();\n        timings.drivePolls = drivePolls;",
+   "replace": "        shardNoteAwaitedJobs(awaited, [], result?.effects);\n        timings.guestLeftAtEpochMs = hopEpochNow();\n        timings.drivePolls = drivePolls;"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        reply(requestId, await actor.api.cancelJob(msg.job));\n",
+   "replace": "        actor.awaitedJobs?.delete(String(msg.job));\n        reply(requestId, await actor.api.cancelJob(msg.job));\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/⏳️drive-grant/🟦️.ts",
+   "find": "test(\"cheap empty polls stop at the step ceiling",
+   "replace": "test(\"with a spawned job outstanding an empty more-work gives the lane back within 4 ms, and its completion restores the grant\", async () => {\n  let clock = 0n, spawns = true;\n  const actor = { activationGeneration: 1n, api: {\n    originalSource: { deadlineUs: 600_000_000n, fuelRemaining: 1, operationClockUs: () => clock },\n    poll: async () => { clock += 500n; if (!spawns) return silent; spawns = false; return { ...silent, effects: [{ tag: \"spawn-job\", val: { job: 7n } }] }; },\n  } };\n  const crossingWith = async (events: readonly unknown[]) => {\n    const from = clock;\n    const outcome = await run({ actor, msg: { budget: { wallMs: 100 }, batched: false, activationGeneration: 1n, events }, admitted: events, timings: {}, actorId: \"a\", actors: new Map([[\"a\", actor]]) });\n    return { ...outcome, heldMs: Number(clock - from) / 1000 };\n  };\n  expect((await crossingWith([])).driveStopped).toBe(\"carried\");\n  const waiting = await crossingWith([]);\n  expect(waiting.driveStopped).toBe(\"budget\");\n  expect(waiting.heldMs).toBeLessThanOrEqual(4.5);\n  expect((await crossingWith([{ kind: \"job-completed\", payload: { job: 7n } }])).heldMs).toBeGreaterThan(90);\n});\n\ntest(\"cheap empty polls stop at the step ceiling"
+  }
+ ]
+}

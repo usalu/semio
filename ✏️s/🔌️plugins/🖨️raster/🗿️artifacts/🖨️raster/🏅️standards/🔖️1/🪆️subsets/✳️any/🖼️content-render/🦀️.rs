@@ -16,7 +16,7 @@ use semio_framework_pixels::editing::validate_extent;
 use semio_framework_pixels::RasterImage;
 use semio_framework_value::work::RetainedWorkLedger;
 use semio_framework_value::{AuthoringWallet, RetainedAllocationEffect as Effect, RetainedCloneGrant};
-use semio_s_artifact_raster_raster_content::{parse_content_color, RasterLayerContent, RasterShape, RasterTextAlignment, BOLD_FONT_WEIGHT, MAX_CONTENT_EXTENT, MAX_CONTENT_PIXELS, REGULAR_FONT_WEIGHT};
+use semio_s_artifact_raster_raster_content::{parse_content_color, RasterLayerContent, RasterShape, RasterStrokePosition, RasterTextAlignment, BOLD_FONT_WEIGHT, MAX_CONTENT_EXTENT, MAX_CONTENT_PIXELS, REGULAR_FONT_WEIGHT};
 pub use semio_s_artifact_raster_raster_content::RasterContentFault;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -91,18 +91,20 @@ struct Item {
     stroke: Option<f64>,
     filled: bool,
     shift: f64,
+    clip: bool,
 }
 
 struct Outline {
     paint: usize,
+    clip: bool,
     contours: Vec<Vec<[f64; 2]>>,
     bounds: [f64; 4],
 }
 
 impl Outline {
-    fn new(paint: usize, contours: Vec<Vec<[f64; 2]>>) -> Option<Self> {
+    fn new(paint: usize, clip: bool, contours: Vec<Vec<[f64; 2]>>) -> Option<Self> {
         let bounds = contours.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |[a, b, c, d], [x, y]| [a.min(*x), b.min(*y), c.max(*x), d.max(*y)]);
-        (bounds[0] < bounds[2] && bounds[1] < bounds[3]).then_some(Self { paint, contours, bounds })
+        (bounds[0] < bounds[2] && bounds[1] < bounds[3]).then_some(Self { paint, clip, contours, bounds })
     }
 }
 
@@ -122,6 +124,7 @@ struct Canvas {
     width: usize,
     pixels: Vec<u8>,
     mask: Vec<u8>,
+    clip: Vec<u8>,
 }
 
 enum Stage {
@@ -156,6 +159,7 @@ pub struct RasterContentRenderJob {
     outline: usize,
     paint: usize,
     fault: Option<RasterContentFault>,
+    position: RasterStrokePosition,
 }
 
 fn rectangle_segments([x, y, width, height]: [f64; 4], radius: f64) -> Vec<PathSegment> {
@@ -209,6 +213,7 @@ impl RasterContentRenderJob {
         let mut items = Vec::new();
         let mut text: Box<str> = Box::default();
         let mut face = "";
+        let mut position = RasterStrokePosition::Center;
         let stage = match content {
             RasterLayerContent::Text { text: authored, font_family, italic, color, .. } => {
                 paints.push(parse_content_color(color)?);
@@ -221,17 +226,22 @@ impl RasterContentRenderJob {
             }
             RasterLayerContent::Shape { shape, fill, stroke } => {
                 if let Some(fill) = fill.as_ref().filter(|_| !matches!(shape, RasterShape::Line { .. })) {
-                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0 });
+                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0, clip: false });
                     paints.push(parse_content_color(fill)?);
                 }
                 if let Some(stroke) = stroke {
-                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: Some(stroke.width), filled: false, shift: 0.0 });
+                    position = stroke.position;
+                    let centred = position == RasterStrokePosition::Center;
+                    items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: Some(if centred { stroke.width } else { 2.0 * stroke.width }), filled: false, shift: 0.0, clip: false });
+                    if !centred {
+                        items.push(Item { segments: shape_segments(shape), paint: paints.len(), stroke: None, filled: true, shift: 0.0, clip: true });
+                    }
                     paints.push(parse_content_color(&stroke.color)?);
                 }
                 Stage::Outline
             }
         };
-        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None })
+        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None, position })
     }
 
     /// ⏭️ Runs at most `budget` bounded turns.
@@ -342,7 +352,7 @@ impl RasterContentRenderJob {
                 if glyph.segment_count > 0 {
                     let segments = (glyph.segment_start..glyph.segment_start + glyph.segment_count).map(|index| paragraph.segments.get(index).cloned().ok_or(RasterContentFault::Render)).collect::<Result<Vec<_>, _>>()?;
                     let bold = self.bold();
-                    self.items.push(Item { segments, paint: 0, stroke: bold, filled: true, shift: bold.map_or(0.0, |width| width / 2.0) });
+                    self.items.push(Item { segments, paint: 0, stroke: bold, filled: true, shift: bold.map_or(0.0, |width| width / 2.0), clip: false });
                 }
                 Stage::Glyphs(paragraph, at + 1)
             }
@@ -364,7 +374,7 @@ impl RasterContentRenderJob {
                         Stage::Stroke(Box::new(StrokeOutlineJob::new(StrokeOutlineInput { contours, transform: IDENTITY, tolerance: TOLERANCE, style })), filled)
                     }
                     None => {
-                        self.outlines.extend(Outline::new(item.paint, contours.iter().map(|contour| contour.points.clone()).collect()));
+                        self.outlines.extend(Outline::new(item.paint, item.clip, contours.iter().map(|contour| contour.points.clone()).collect()));
                         self.item += 1;
                         Stage::Outline
                     }
@@ -375,7 +385,7 @@ impl RasterContentRenderJob {
                     return Ok(Stage::Stroke(job, filled));
                 }
                 filled.extend(job.result().map_err(|_| RasterContentFault::Render)?.iter().cloned());
-                self.outlines.extend(Outline::new(self.items[self.item].paint, filled));
+                self.outlines.extend(Outline::new(self.items[self.item].paint, false, filled));
                 self.item += 1;
                 Stage::Outline
             }
@@ -390,7 +400,7 @@ impl RasterContentRenderJob {
                     return Err(RasterContentFault::CanvasTooLarge);
                 }
                 let count = validate_extent(width as u32, height as u32).map_err(|_| RasterContentFault::CanvasTooLarge)?;
-                self.canvas = Some(Canvas { left: left as i32, top: top as i32, width: width as usize, pixels: vec![0; count * 4], mask: vec![0; count] });
+                self.canvas = Some(Canvas { left: left as i32, top: top as i32, width: width as usize, pixels: vec![0; count * 4], mask: vec![0; count], clip: if self.position == RasterStrokePosition::Center { Vec::new() } else { vec![0; count] } });
                 Stage::Cover
             }
             Stage::Cover => {
@@ -416,14 +426,16 @@ impl RasterContentRenderJob {
                 Stage::Merge(job.result().map_err(|_| RasterContentFault::Render)?.clone(), origin, 0)
             }
             Stage::Merge(mask, [dx, dy], at) => {
+                let clip = self.outlines[self.outline].clip;
                 let canvas = self.canvas.as_mut().ok_or(RasterContentFault::Render)?;
                 let end = mask.coverage.len().min(at + PIXEL_STEPS);
+                let plane = if clip { &mut canvas.clip } else { &mut canvas.mask };
                 for index in at..end {
                     let coverage = u32::from(mask.coverage[index]);
                     if coverage > 0 {
                         let x = index % mask.width as usize + dx as usize;
                         let y = index / mask.width as usize + dy as usize;
-                        let target = &mut canvas.mask[y * canvas.width + x];
+                        let target = &mut plane[y * canvas.width + x];
                         let united = u32::from(*target) + coverage - (u32::from(*target) * coverage + 127) / 255;
                         *target = united as u8;
                     }
@@ -439,8 +451,14 @@ impl RasterContentRenderJob {
                 let color = self.paints[self.paint];
                 let canvas = self.canvas.as_mut().ok_or(RasterContentFault::Render)?;
                 let end = canvas.mask.len().min(at + PIXEL_STEPS);
+                let clipped = !canvas.clip.is_empty() && self.paint + 1 == self.paints.len();
                 for index in at..end {
-                    composite(&mut canvas.pixels[index * 4..index * 4 + 4], color, std::mem::take(&mut canvas.mask[index]));
+                    let mut coverage = std::mem::take(&mut canvas.mask[index]);
+                    if clipped {
+                        let inside = if self.position == RasterStrokePosition::Inside { canvas.clip[index] } else { 255 - canvas.clip[index] };
+                        coverage = ((u32::from(coverage) * u32::from(inside) + 127) / 255) as u8;
+                    }
+                    composite(&mut canvas.pixels[index * 4..index * 4 + 4], color, coverage);
                 }
                 if end < canvas.mask.len() {
                     Stage::Composite(end)
@@ -506,3 +524,7 @@ pub fn render_raster_content(content: &RasterLayerContent) -> Result<RasterConte
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🖊️stroke-position/🦀️.rs"]
+mod stroke_position_tests;

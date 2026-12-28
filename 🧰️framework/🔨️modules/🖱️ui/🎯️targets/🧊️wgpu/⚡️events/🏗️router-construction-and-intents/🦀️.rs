@@ -41,6 +41,7 @@ impl EventRouter {
             select_typeahead: None,
             stepper_repeat: None,
             click_chain: None,
+            table_drag: None,
             text_drag: None,
             text_pending: None,
             caret: None,
@@ -56,12 +57,14 @@ impl EventRouter {
     pub fn transfer_interaction_from(&mut self, presented: &EventRouter, presented_tree: &UiTree, candidate_tree: &UiTree) {
         let remap = |source: NodeId| candidate_tree.interaction_successor_from(presented_tree, source);
         self.capture.target = presented.capture.target.and_then(|(pointer, node, kind)| remap(node).map(|node| (pointer, node, kind)));
+        self.table_drag = None;
         self.focus.focused = presented.focus.focused.and_then(remap);
         self.focus.tab_order.clear();
         self.focus.tab_order.extend(presented.focus.tab_order.iter().filter_map(|node| remap(*node)));
         self.focus.tree_roving = presented.focus.tree_roving.iter().filter_map(|(owner, key)| Some((remap(*owner)?, key.clone()))).collect();
         self.focus.tree_anchor = presented.focus.tree_anchor.iter().filter_map(|(owner, key)| Some((remap(*owner)?, key.clone()))).collect();
-        self.click_chain = presented.click_chain;
+        self.focus.table_anchor = presented.focus.table_anchor.iter().filter_map(|(owner, position)| Some((remap(*owner)?, *position))).collect();
+        self.click_chain = if presented.table_drag.is_some_and(|drag| drag.moved) { None } else { presented.click_chain };
         self.hovered = presented.hovered.and_then(remap);
         self.hover_pointer = self.hovered.and(presented.hover_pointer);
         self.hover_chain.clear();

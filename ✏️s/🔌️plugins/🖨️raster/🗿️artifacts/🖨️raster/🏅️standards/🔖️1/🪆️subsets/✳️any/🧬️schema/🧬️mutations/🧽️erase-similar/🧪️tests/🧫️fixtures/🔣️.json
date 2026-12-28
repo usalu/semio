@@ -1,0 +1,62 @@
+{
+  "width": 6,
+  "height": 4,
+  "wallColumns": [
+    2
+  ],
+  "cases": [
+    {
+      "name": "contiguous",
+      "seed": [
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "contiguous": true,
+      "selection": null,
+      "erasedColumns": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "global",
+      "seed": [
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "contiguous": false,
+      "selection": null,
+      "erasedColumns": [
+        0,
+        1,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "selection",
+      "seed": [
+        0,
+        0
+      ],
+      "tolerance": 0,
+      "contiguous": false,
+      "selection": [
+        [
+          0,
+          4,
+          255
+        ]
+      ],
+      "erasedColumns": null,
+      "erasedPixels": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}

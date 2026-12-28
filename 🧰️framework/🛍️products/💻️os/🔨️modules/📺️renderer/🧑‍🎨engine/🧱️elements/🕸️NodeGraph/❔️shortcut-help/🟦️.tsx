@@ -4,7 +4,7 @@
  */
 
 import { keybindingPlatformUsesMetaV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@semio-tech/ui-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger, SharedBorderRow, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { catalogueText } from "../🧩️extension-texts/🟦️.ts";
 import SHORTCUTS from "./🔣️.json";
@@ -22,7 +22,7 @@ export function graphChordNames(chord: readonly string[], language: string, appl
   });
 }
 
-const KEY_CLASS = "rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground";
+const KEY_CLASS = "bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground";
 
 const stop = (event: React.SyntheticEvent): void => event.stopPropagation();
 
@@ -32,41 +32,49 @@ export function GraphShortcutHelp({ open, onOpenChange, language, apple = keybin
   const text = (key: keyof typeof SHORTCUTS.text): string => catalogueText(SHORTCUTS.text[key], language);
   return (
     <div className="contents" onPointerDown={stop} onPointerUp={stop} onDoubleClick={stop} onContextMenu={stop} onDragOver={stop} onDrop={stop} onWheel={stop} onKeyDown={(event) => { if (open || event.key === "Enter" || event.key === " ") event.stopPropagation(); }}>
-      <button type="button" data-graph-shortcut-help="" aria-haspopup="dialog" aria-expanded={open} aria-keyshortcuts="?" aria-label={text("open")} title={text("open")} className="absolute bottom-2 left-2 z-30 flex min-h-11 min-w-11 items-center justify-center rounded border border-border bg-background text-sm text-foreground" onClick={() => onOpenChange(true)}>
+      <button type="button" data-shared-border-cell="" data-graph-shortcut-help="" aria-haspopup="dialog" aria-expanded={open} aria-keyshortcuts="?" aria-label={text("open")} title={text("open")} className="flex min-h-11 min-w-11 flex-auto items-center justify-center text-sm text-foreground" onClick={() => onOpenChange(true)}>
         <span aria-hidden="true">?</span>
       </button>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent>
+        <DialogContent className="grid-rows-[auto_minmax(0,1fr)] overflow-auto">
           <DialogHeader>
             <DialogTitle>{text("title")}</DialogTitle>
             <DialogDescription>{text("description")}</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4 px-4 pb-4">
+          <div data-graph-shortcuts="" className="min-h-0 min-w-0 overflow-auto overscroll-contain">
             {GRAPH_SHORTCUT_GROUPS.map((group) => (
               <section key={group.id} aria-labelledby={`${headingId}-${group.id}`}>
-                <h3 id={`${headingId}-${group.id}`} className="mb-1 text-sm font-semibold">{catalogueText(group.title, language)}</h3>
-                <dl className="m-0 flex flex-col gap-1 text-sm">
-                  {group.rows.map((row) => (
-                    <div key={row.id} data-graph-shortcut={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <dt>{catalogueText(row.label, language)}</dt>
-                      <dd className="m-0 flex flex-wrap items-baseline gap-1">
-                        {row.chords.map((chord, index) => (
-                          <React.Fragment key={chord.join(" ")}>
-                            {index > 0 && <span className="text-muted-foreground">{text("or")}</span>}
-                            <span>
-                              {graphChordNames(chord, language, apple).map((name, part) => (
-                                <React.Fragment key={name}>
-                                  {part > 0 && "+"}
-                                  <kbd className={KEY_CLASS}>{name}</kbd>
-                                </React.Fragment>
-                              ))}
-                            </span>
-                          </React.Fragment>
-                        ))}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <Collapsible defaultOpen>
+                  <h3 id={`${headingId}-${group.id}`} className="m-0">
+                    <CollapsibleTrigger data-shared-border-cell="" className="flex min-h-11 w-full items-center justify-between bg-muted px-2 text-start text-sm font-semibold [overflow-wrap:anywhere] after:content-['−'] aria-[expanded=false]:after:content-['+']">
+                      {catalogueText(group.title, language)}
+                    </CollapsibleTrigger>
+                  </h3>
+                  <CollapsibleContent>
+                    <dl className="m-0 text-sm">
+                      {group.rows.map((row) => (
+                        <SharedBorderRow key={row.id} framed={false} wrap data-graph-shortcut={row.id}>
+                          <dt data-shared-border-cell="" className="flex min-w-0 flex-[1_1_10rem] items-center px-2 py-1 [overflow-wrap:anywhere]">{catalogueText(row.label, language)}</dt>
+                          <dd data-shared-border-cell="" className="m-0 flex min-w-0 flex-[1_1_10rem] flex-wrap items-center justify-end px-2 py-1 [overflow-wrap:anywhere]">
+                            {row.chords.map((chord, index) => (
+                              <React.Fragment key={index}>
+                                {index > 0 && <span className="px-1 text-muted-foreground">{text("or")}</span>}
+                                <span>
+                                  {graphChordNames(chord, language, apple).map((name, part) => (
+                                    <React.Fragment key={part}>
+                                      {part > 0 && "+"}
+                                      <kbd className={KEY_CLASS}>{name}</kbd>
+                                    </React.Fragment>
+                                  ))}
+                                </span>
+                              </React.Fragment>
+                            ))}
+                          </dd>
+                        </SharedBorderRow>
+                      ))}
+                    </dl>
+                  </CollapsibleContent>
+                </Collapsible>
               </section>
             ))}
           </div>

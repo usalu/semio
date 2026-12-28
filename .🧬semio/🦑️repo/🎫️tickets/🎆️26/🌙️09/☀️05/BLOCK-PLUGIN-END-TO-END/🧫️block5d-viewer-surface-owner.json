@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "window": "📋️board",
+      "sceneKind": "Canvas2d",
+      "declarationKind": "Canvas2d"
+    },
+    {
+      "window": "🌐️world",
+      "sceneKind": "World3d",
+      "declarationKind": null
+    }
+  ]
+}

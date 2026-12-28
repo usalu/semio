@@ -139,7 +139,7 @@ describe("owned declarative controls", () => {
     expect(onAction).toHaveBeenCalledWith({ controllerId: "test", action: "mode", args: { retained: true, value: "beta" } });
   });
 
-  it("keeps a declarative slider's numeric readout, external unit sibling, and spoken value distinct", () => {
+  it("keeps a declarative slider's unit in one shared readout and its spoken value", () => {
     const law = sliderPresentationFixture.unit;
     for (const placement of law.placements) {
       const control = renderUiControl(
@@ -159,16 +159,14 @@ describe("owned declarative controls", () => {
       const view = render(createElement("div", placement.kind === "treeControl" ? { role: "treeitem", dir: placement.inline } : { dir: placement.inline }, control));
       const thumb = view.getByRole("slider");
       const slider = view.container.querySelector<HTMLElement>('[data-slot="slider"]')!;
-      const wrapper = slider.closest<HTMLElement>(".gap-single")!;
-      const external = wrapper.lastElementChild as HTMLElement;
-      expect(wrapper.className).toContain("gap-single");
-      expect(wrapper.children).toHaveLength(2);
-      expect(wrapper.firstElementChild?.contains(slider)).toBe(true);
+      const row = slider.closest<HTMLElement>('[data-slot="slider-row"]')!;
+      expect(row.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(Array.from(row.children, (cell) => cell.getAttribute("data-slot"))).toEqual(["slider-track-cell", "slider-value"]);
       expect(thumb.getAttribute("aria-valuetext")).toBe(law.accessibleValueText);
-      expect(view.container.querySelector('[data-slot="slider-value"]')?.textContent).toBe(law.internalReadout);
-      expect(external.textContent).toBe(law.externalReadout);
-      expect(external.className).toContain("text-muted-foreground");
-      expect(external.className).toContain("shrink-0");
+      expect(row.lastElementChild?.textContent).toBe(law.readout);
+      fireEvent.keyDown(row.lastElementChild!, { key: "F2" });
+      expect(row.querySelector("input")?.value).toBe(law.editValue);
+      expect(row.lastElementChild?.matches('[data-slot="input-root"][data-shared-border-frame]')).toBe(true);
       view.unmount();
     }
   });

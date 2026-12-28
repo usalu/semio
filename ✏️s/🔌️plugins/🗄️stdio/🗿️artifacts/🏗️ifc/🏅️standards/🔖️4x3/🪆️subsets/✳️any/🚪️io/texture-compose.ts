@@ -1,0 +1,37 @@
+/** 🖼️ Explicit no-transform direct IFC texture payload for renderer consumers. */
+import type {IfcSnapshot} from "../🧬️schema/📸️snapshot/🟦️.ts";
+import {IfcGeometryGraph,ifcAggregate,type IfcExchangeOutcome} from "./geometry.ts";
+import {captureIfcGeometryControl,type IfcGeometryControl} from "./geometry/control.ts";
+import {captureIfcIoControlScope} from "./control.ts";
+import {IfcStepError,ifcCheckpoint} from "./step.ts";
+import {ifcGeometryEntity} from "./geometry/source.ts";
+import {decodeIfc4x3PixelTextureFromGraph} from "./pixel-texture.ts";
+import {discoverIfc4x3TextureMapsFromGraph} from "./texture-discovery.ts";
+import {decodeIfc4x3IndexedTextureMapFromGraph} from "./indexed-uv.ts";
+export interface IfcDirectTexturePayload {itemId:bigint;mapId:bigint;textureId:bigint;width:number;height:number;rgba:Uint8Array;repeatS:boolean;repeatT:boolean;rowOrigin:"bottom-left";cornerUV:[number,number][];positionIndices:number[]}
+/** 🎨 Compose only one direct both-sided DIFFUSE texture with no texture transform. */
+export async function composeIfc4x3Texture(snapshot:IfcSnapshot,itemId:bigint,mapId:bigint,control:IfcGeometryControl={}):Promise<IfcExchangeOutcome<IfcDirectTexturePayload>>{
+ const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;const admitted=await scope.run(()=>IfcGeometryGraph.capture(snapshot,control));if(!admitted.artifact)return{fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};return scope.run(()=>composeIfc4x3TextureFromGraph(admitted.artifact!,itemId,mapId,control));
+}
+/** 🧵️ Compose from one already admitted graph index. */
+export async function composeIfc4x3TextureFromGraph(graph:IfcGeometryGraph,itemId:bigint,mapId:bigint,control:IfcGeometryControl={}):Promise<IfcExchangeOutcome<IfcDirectTexturePayload>>{
+ const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;
+ const uv=await scope.run(()=>decodeIfc4x3IndexedTextureMapFromGraph(graph,mapId,control));if(!uv.artifact)return{fidelity:uv.fidelity,diagnostics:uv.diagnostics};if(uv.artifact.targetId!==itemId)return{fidelity:"unsupported",diagnostics:[{code:"texture.target-mismatch",severity:"error",message:"Texture map targets another item",entityIds:[itemId,mapId]}]};
+ if(uv.artifact.transformId!==undefined)return{fidelity:"unsupported",diagnostics:[{code:"texture.transform-unsupported",severity:"warning",message:"Texture transforms are not applied by this composition route",entityIds:[mapId,uv.artifact.transformId]}]};
+ const pixels=await scope.run(()=>decodeIfc4x3PixelTextureFromGraph(graph,uv.artifact!.textureId,control));if(!pixels.artifact)return{fidelity:pixels.fidelity,diagnostics:pixels.diagnostics};
+ try{
+  const styled=[];for(const entity of graph.styledItemsFor(itemId)){styled.push(entity);if(styled.length>1)break;}
+  if(styled.length!==1)throw new IfcStepError("texture.binding","Exactly one direct styled item is required");const item=styled[0]!;ifcGeometryEntity(item,["IFCSTYLEDITEM"]);const styles=ifcAggregate(item.args[1]);if(styles.length!==1)throw new IfcStepError("texture.binding","Exactly one direct surface style is required");const surface=graph.ref(styles[0]);ifcGeometryEntity(surface,["IFCSURFACESTYLE"]);if(surface.args[1]?.kind!=="enum"||surface.args[1].value!=="BOTH")throw new IfcStepError("texture.binding","A both-sided surface style is required");
+  const elements=ifcAggregate(surface.args[2]).map(v=>graph.ref(v)),textureStyles=elements.filter(v=>v.name==="IFCSURFACESTYLEWITHTEXTURES");if(textureStyles.length!==1)throw new IfcStepError("texture.binding","Exactly one texture style is required");const style=textureStyles[0]!;ifcGeometryEntity(style,["IFCSURFACESTYLEWITHTEXTURES"]);const textures=ifcAggregate(style.args[0]);if(textures.length!==1||textures[0]?.kind!=="reference"||textures[0].value!==pixels.artifact.textureId)throw new IfcStepError("texture.binding","Style and texture map must reference the same single texture");
+  const amount=uv.artifact.indices.length*3+pixels.artifact.rgba.length;if(!Number.isSafeInteger(amount)||amount>control.maxValues!)throw new IfcStepError("texture.limit","Combined texture payload exceeds its grant");const cornerUV:[number,number][]=[];for(let i=0;i<uv.artifact.indices.length;i++){if(i%(control.batchSize!)===0)await ifcCheckpoint(control,"texture-corners",i,uv.artifact.indices.length);const value=uv.artifact.coordinates[uv.artifact.indices[i]!]!;cornerUV.push([value[0],value[1]]);}await ifcCheckpoint(control,"texture-corners",cornerUV.length,cornerUV.length);
+  return{artifact:{itemId,mapId,textureId:pixels.artifact.textureId,width:pixels.artifact.width,height:pixels.artifact.height,rgba:pixels.artifact.rgba,repeatS:pixels.artifact.repeatS,repeatT:pixels.artifact.repeatT,rowOrigin:"bottom-left",cornerUV,positionIndices:uv.artifact.positionIndices},fidelity:"partial",diagnostics:[{code:"texture.color-space-unresolved",severity:"warning",message:"Raw RGBA and IFC UVs; color-space and filtering are not specified by this payload",entityIds:[itemId,mapId]}]};
+ }catch(error){scope.rethrowCallerFailure();if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;return{fidelity:"unsupported",diagnostics:[{code:"texture.binding-unsupported",severity:"error",message:String(error),entityIds:[itemId,mapId]}]};}
+}
+
+/** 🧺 Compose a bounded item set atomically using one admitted immutable graph. */
+export async function composeIfc4x3TexturesForItems(snapshot:IfcSnapshot,itemIds:readonly bigint[],control:IfcGeometryControl={}):Promise<IfcExchangeOutcome<IfcDirectTexturePayload[]>>{
+ const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;if(itemIds.length>4096||itemIds.length>control.maxValues!)throw new IfcStepError("texture.limit","Item list exceeds the 4096-item or original value grant");const ids=Array.from(itemIds),admitted=await scope.run(()=>IfcGeometryGraph.capture(snapshot,control));if(!admitted.artifact)return{fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};const graph=admitted.artifact;
+ const discovered=await scope.run(()=>discoverIfc4x3TextureMapsFromGraph(graph,ids,control));if(!discovered.artifact)return{fidelity:discovered.fidelity,diagnostics:discovered.diagnostics};const payloads:IfcDirectTexturePayload[]=[],diagnostics:IfcExchangeOutcome<IfcDirectTexturePayload[]>["diagnostics"]=[];let remaining=control.maxValues!;
+ for(const row of discovered.artifact){if(row.mapId===undefined)continue;if(remaining<=0)return{fidelity:"unsupported",diagnostics:[{code:"texture.limit",severity:"error",message:"Combined texture outputs exceed the request grant",entityIds:[row.itemId]}]};const itemControl={...control,maxValues:remaining};const result=await scope.run(()=>composeIfc4x3TextureFromGraph(graph,row.itemId,row.mapId!,itemControl));if(!result.artifact)return{fidelity:result.fidelity,diagnostics:result.diagnostics};const size=result.artifact.rgba.length+result.artifact.cornerUV.length*2+result.artifact.positionIndices.length;if(!Number.isSafeInteger(size)||size>remaining)return{fidelity:"unsupported",diagnostics:[{code:"texture.limit",severity:"error",message:"Combined texture outputs exceed the request grant",entityIds:[row.itemId]}]};remaining-=size;payloads.push(result.artifact);diagnostics.push(...result.diagnostics);}
+ return{artifact:payloads,fidelity:"partial",diagnostics};
+}

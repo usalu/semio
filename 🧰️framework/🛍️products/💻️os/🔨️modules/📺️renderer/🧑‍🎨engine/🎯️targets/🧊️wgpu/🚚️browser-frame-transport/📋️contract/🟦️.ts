@@ -146,6 +146,7 @@ export type BrowserFrameWorkerBoot = {
   readonly catalog: PluginCatalogRowsV1;
   readonly nativeCatalog?: NativeCatalogV1;
   readonly plugins?: readonly WgpuPluginModule[];
+  readonly extensionStoreConfigured: boolean;
   readonly hubPluginGenerationAvailable?: boolean;
   readonly hubPluginDiscoveryAvailable?: boolean;
   readonly pluginRegistrySelection?: WgpuPluginRegistrySelection;
@@ -210,6 +211,8 @@ export type BrowserFrameHostFileDrop = { readonly kind: "host-file-drop"; readon
 
 /** 🗂️ The device's local document catalog (`os.config.local-catalog`) as the page's facet client last saw it, JSON of the catalog snapshot; the Worker lists it and re-posts nothing. */
 export type BrowserFrameHostLocalCatalog = { readonly kind: "host-local-catalog"; readonly lifecycle: number; readonly catalogJson: string };
+export type BrowserFrameHostHubPluginScopeChanged = { readonly kind: "host-hub-plugin-scope-changed"; readonly lifecycle: number; readonly enabled: boolean };
+export type BrowserFrameHostExtensionStoreChanged = { readonly kind: "host-extension-store-changed"; readonly lifecycle: number };
 
 /** 🫥️ The page's `window` lost the system focus (the person switched applications or windows): the Worker ends every open
  * text-editor typing run (`blur`) and blurs the focused pane for its program (`hostEvent{kind: blur}`), React's pane `onBlur`. */
@@ -265,7 +268,7 @@ export type BrowserFrameHostIoResult = { readonly kind: "host-io-result"; readon
 export type BrowserFrameImageDecodeResult = { readonly kind: "image-decode-result"; readonly lifecycle: number; readonly requestId: number; readonly bitmap: ImageBitmap | null; readonly detail?: string };
 
 export type BrowserFrameUiMessage =
-  | OriginalBootstrapResponse | BrowserMediaRelease | BrowserMediaCommand | BrowserFrameWorkerBoot | BrowserFrameWorkerBatch | BrowserFrameWorkerIntrospect | InteractiveJobUiMessage | BrowserFrameShardPort | BrowserFrameHostIoResult | BrowserFrameImageDecodeResult | BrowserFrameHostAppearance | BrowserFrameHostPlatformPrefs | BrowserFrameHostStorage | BrowserFrameHostAgentBridge | BrowserFrameHostIntroductionPolicy | BrowserFrameHostPageHidden | BrowserFrameHostWindowBlur | BrowserFrameHostFileDrop | BrowserFrameHostLocalCatalog | { readonly kind: "close"; readonly lifecycle: number };
+  | OriginalBootstrapResponse | BrowserMediaRelease | BrowserMediaCommand | BrowserFrameWorkerBoot | BrowserFrameWorkerBatch | BrowserFrameWorkerIntrospect | InteractiveJobUiMessage | BrowserFrameShardPort | BrowserFrameHostIoResult | BrowserFrameImageDecodeResult | BrowserFrameHostAppearance | BrowserFrameHostPlatformPrefs | BrowserFrameHostStorage | BrowserFrameHostAgentBridge | BrowserFrameHostIntroductionPolicy | BrowserFrameHostPageHidden | BrowserFrameHostWindowBlur | BrowserFrameHostFileDrop | BrowserFrameHostLocalCatalog | BrowserFrameHostHubPluginScopeChanged | BrowserFrameHostExtensionStoreChanged | { readonly kind: "close"; readonly lifecycle: number };
 
 /** 🧵️ The frame Worker's own step ledger, as the UI isolate sees it. The Worker prices its steps
  * against `WORKER_STEP_BUDGET_MS` with the same executing-span law the UI isolate uses for its turns

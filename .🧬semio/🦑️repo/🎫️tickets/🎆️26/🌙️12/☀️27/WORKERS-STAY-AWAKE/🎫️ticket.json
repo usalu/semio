@@ -3,6 +3,7 @@
   "emoji": "☕️",
   "status": "open",
   "description": "Make staying awake a duty of the permanent repo background service on every Mac worker, so that nothing depends on a terminal with caffeinate -dims. Stage only, no landing.",
+  "summary": "Stage workers-stay-awake-stage prepared, not landed: the build agent holds one caffeinate -dims per replica service, restarts it when it is killed, publishes awake.json, and the hosts view shows AWAKE and findings in English and German. Proof, tests, limits and the landing command are in report.md.",
   "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
   "interactions": [
     {
@@ -13,6 +14,30 @@
       "client": "claude-code",
       "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
       "prompt": "Make staying awake a duty of the permanent repo background service on every Mac worker, so that nothing depends on a terminal with caffeinate -dims. Stage only, no landing.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:12:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Stage workers-stay-awake-stage prepared, not landed: the build agent holds one caffeinate -dims per replica service, restarts it when it is killed, publishes awake.json, and the hosts view shows AWAKE and findings in English and German. Proof, tests, limits and the landing command are in report.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/WORKERS-STAY-AWAKE/report.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:31:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Prove on the live tree that the 29 role-closures entries are old, and prepare the check after the rollout: AWAKE per worker and the list of workers whose terminal caffeinate may be closed.",
       "llm": "opus-5-6"
     }
   ]

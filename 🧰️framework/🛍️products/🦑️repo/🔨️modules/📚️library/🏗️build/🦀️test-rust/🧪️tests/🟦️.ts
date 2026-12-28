@@ -70,7 +70,7 @@ test("the command fails with the unmatched filter named when the binary ran no t
  expect(notices.join("\n")).toContain("no test matched");
 });
 
-const withIds=(rows:(typeof vectors.resolutions)[number]["packages"])=>rows.map(row=>({...row,id:row.package}));
+const withIds=(rows:readonly TestRustPackageV1[])=>rows.map(row=>({...row,id:row.package}));
 const resolveRow=(row:(typeof vectors.resolutions)[number])=>{
  try{return{expected:[...testRustResolveV1(row.query,testRustListingV1(row.listing,row.packages),row.packages)]};}catch(error){return{error:(error as {code?:string}).code};}
 };

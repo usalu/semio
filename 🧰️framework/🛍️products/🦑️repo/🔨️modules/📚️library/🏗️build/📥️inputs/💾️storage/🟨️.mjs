@@ -16,6 +16,7 @@ import {openBuildGraphOptionalLedgerV1} from "./📒️ledger/🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { acquireQueuedResourceLease, acquireResourceLease, checkResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { repositoryCachePartitionNativeImageV1, repositoryLeaseDirectoryV1, withRepositoryCommandCustodyV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"; import { openRepositoryCachePartitionV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";
+import { recoverRepositoryCachePartitionSelectedHeadroomV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts";
 import { requireNativeStoragePathV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { schema, policy, requireCurrentRepositoryBuildGraphConsumerV1, stagings, writers, datasets, selections, backings, graphReadScopes, graphFixtureSchema } from "./🔧️custody/🟨️.mjs";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -308,7 +309,36 @@ async function withGraphFactWriterV1(workspace,invocation,phaseControl,body,name
  const leasePhase=phaseControl,leases=await openRepositoryCachePartitionV1(workspace,schema.definitions.GraphWriterLeaseProtocol.const.partition,leasePhase);let leaseFailed=false;
  try{return await withRepositoryCommandCustodyV1(workspace,leases,async()=>{
   await leases.recheck();const check=()=>{checkResourceLeaseControl(phaseControl);checkResourceLeaseControl(leasePhase);};check();let maintained=false;
-  const maintain=async force=>{let shortfall,failure;for(let again=true;again;force=false){again=false;const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);let failed=false;try{await image.recheck();check();const space=nativeStatfsSyncV1(image.root);if(force||space.bavail*space.bsize<quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes){maintained=true;try{again=await maintainBuildGraphOptionalCachesV1(image,leasePhase);}catch(error){if(!(error?.code==="graph-headroom-shortfall"&&error.headroom.availableBytes<error.headroom.requiredAvailableBytes))throw error;failure=error;shortfall={requiredBytes:error.headroom.requiredAvailableBytes,availableBytes:error.headroom.availableBytes};}check();if(!force&&!shortfall){const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,nativeStatfsSyncV1(image.root).bavail*nativeStatfsSyncV1(image.root).bsize);}}else{{const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,space.bavail*space.bsize);}await image.recheck();check();}}catch(error){failed=true;throw error;}finally{try{await image.close();}catch(error){if(!failed)throw error;}}if(shortfall)throw failure;}};
+  const maintain=async force=>{
+   let selectedTried=false,recoveredRequirement,recoveredFailure;
+   for(let again=true;again;){
+    again=false;const forced=force;force=false;let shortfall,failure;
+    const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);let failed=false;
+    try{
+     await image.recheck();check();const space=nativeStatfsSyncV1(image.root);
+     if(forced||space.bavail*space.bsize<quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes){
+      maintained=true;
+      try{again=await maintainBuildGraphOptionalCachesV1(image,leasePhase);}catch(error){
+       const headroom=error?.headroom;
+       if(error?.code!=="graph-headroom-shortfall"||!Number.isSafeInteger(headroom?.availableBytes)||!Number.isSafeInteger(headroom?.requiredAvailableBytes)||!Number.isSafeInteger(headroom?.retainedOptionalBytes)||headroom.availableBytes<0||headroom.requiredAvailableBytes<=headroom.availableBytes||headroom.retainedOptionalBytes<0||headroom.retainedOptionalBytes>quotaSchema.definitions.DefaultPolicy.const.maximumBytes)throw error;
+       failure=error;shortfall=headroom.requiredAvailableBytes;
+      }
+      check();
+      if(shortfall===undefined&&recoveredRequirement!==undefined){const observed=nativeStatfsSyncV1(image.root);if(observed.bavail*observed.bsize<recoveredRequirement)throw recoveredFailure;}
+      if(!forced&&shortfall===undefined){const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,nativeStatfsSyncV1(image.root).bavail*nativeStatfsSyncV1(image.root).bsize);}
+     }else{
+      const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,space.bavail*space.bsize);await image.recheck();check();
+     }
+    }catch(error){failed=true;throw error;}finally{try{await image.close();}catch(error){if(!failed)throw error;}}
+    if(shortfall!==undefined){
+     if(selectedTried)throw failure;
+     selectedTried=true;check();const recovery=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);let recoveryFailed=false,result;
+     try{await recovery.recheck();check();result=await recoverRepositoryCachePartitionSelectedHeadroomV1(workspace,recovery,leasePhase,{minimumAvailableBytes:shortfall,wait:false});check();}catch(error){recoveryFailed=true;throw error;}finally{try{await recovery.close();}catch(error){if(!recoveryFailed)throw error;}}
+     check();if(result?.acquired!==true||!Number.isSafeInteger(result.availableBytes)||result.availableBytes<shortfall)throw failure;
+     recoveredRequirement=shortfall;recoveredFailure=failure;force=true;again=true;
+    }
+   }
+  };
   if(!current&&optional)await maintain(false);
   const resource=namespace?buildGraphWriterResourceV1(workspace,...namespace.split(":")):"repository-graph-facts:"+resolve(workspace),request={directory:repositoryLeaseDirectoryV1(workspace),resource,mode:options?.shared===true?"shared":"exclusive",...(options?.shared===true?{sharedCohort:true}:{}),owner:randomBytes(16).toString("base64url"),control:leasePhase,signal:leasePhase.signal};
   for(;;){

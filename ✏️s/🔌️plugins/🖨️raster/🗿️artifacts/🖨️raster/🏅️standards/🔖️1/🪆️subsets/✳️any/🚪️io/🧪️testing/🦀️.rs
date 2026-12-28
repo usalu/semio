@@ -20,7 +20,7 @@ pub fn raster_image_test_snapshot() -> RasterSnapshot {
             RasterLayerNode::Pixel {
                 id: "backdrop".into(),
                 name: "Backdrop".into(),
-                visible: true, locked: false, clipping: false,
+                visible: true, locked: false, clipping: false, alpha_locked: false,
                 opacity: 1.0,
                 blend_mode: Default::default(),
                 transform: RasterTransform::default(),
@@ -29,6 +29,7 @@ pub fn raster_image_test_snapshot() -> RasterSnapshot {
                 height: Some(1024),
                 image_key: Some("semio-emblem".into()),
                 content: None,
+                style: None,
             },
             RasterLayerNode::Adjustment { id: "brighten".into(), name: "Brighten".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "brightnessContrast".into(), params },
         ],

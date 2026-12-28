@@ -1,0 +1,6 @@
+[
+  {"spareMegabytes": -500, "releasedMegabytes": 1000, "needMegabytes": 800, "fits": false},
+  {"spareMegabytes": -500, "releasedMegabytes": 1000, "needMegabytes": 500, "fits": true},
+  {"spareMegabytes": 200, "releasedMegabytes": 1000, "needMegabytes": 1200, "fits": true},
+  {"spareMegabytes": 0, "releasedMegabytes": 1000, "needMegabytes": 1001, "fits": false}
+]

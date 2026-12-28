@@ -30,6 +30,7 @@ semio-framework-schema-composition = { path = "../../../../../../../../../../../
 semio-framework-schema-registry = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-ui-contract = { workspace = true }
+semio-ui-contract-colour = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎨️colour/📦️packages/🦀️rust" }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }

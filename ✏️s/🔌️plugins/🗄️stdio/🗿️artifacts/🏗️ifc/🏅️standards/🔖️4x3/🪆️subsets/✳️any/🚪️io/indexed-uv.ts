@@ -1,0 +1,31 @@
+/** 🧭️ Authored indexed triangle UV data without texture-transform interpretation. */
+import type {IfcSnapshot,IfcEntity,IfcValue} from "../🧬️schema/📸️snapshot/🟦️.ts";
+import {IfcGeometryGraph,ifcAggregate,type IfcExchangeOutcome} from "./geometry.ts";
+import {captureIfcGeometryControl,type IfcGeometryControl} from "./geometry/control.ts";
+import {captureIfcIoControlScope,runIfcIoSteps} from "./control.ts";
+import {ifcCheckpoint,ifcNumber,IfcStepError} from "./step.ts";
+import {ifcGeometryEntity,ifcGeometryFieldSteps} from "./geometry/source.ts";
+export interface IfcIndexedTextureCoordinates {mapId:bigint;targetId:bigint;textureId:bigint;uvListId:bigint;transformId?:bigint;coordinates:[number,number][];indices:number[];positionIndices:number[]}
+/** 📐️ Resolve one declared indexed triangle map while retaining source corner ordering. */
+export async function decodeIfc4x3IndexedTextureMap(snapshot:IfcSnapshot,mapId:bigint,control:IfcGeometryControl={}):Promise<IfcExchangeOutcome<IfcIndexedTextureCoordinates>>{
+ const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;const admitted=await scope.run(()=>IfcGeometryGraph.capture(snapshot,control));if(!admitted.artifact)return{fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};return scope.run(()=>decodeIfc4x3IndexedTextureMapFromGraph(admitted.artifact!,mapId,control));
+}
+/** 🧵️ Evaluate against an already admitted immutable graph. */
+export async function decodeIfc4x3IndexedTextureMapFromGraph(graph:IfcGeometryGraph,mapId:bigint,control:IfcGeometryControl={}):Promise<IfcExchangeOutcome<IfcIndexedTextureCoordinates>>{
+ const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;
+ try{
+  const map=graph.lookup(mapId);if(!map)throw new IfcStepError("texture.reference","Texture map is missing");ifcGeometryEntity(map,["IFCINDEXEDTRIANGLETEXTUREMAP"]);
+  const field=(entity:IfcEntity,owner:string,name:string)=>runIfcIoSteps(ifcGeometryFieldSteps(graph,entity,owner,name),control,"texture-declaration");
+  const maps=ifcAggregate(await field(map,"IFCTEXTURECOORDINATE","Maps"));if(maps.length!==1)throw new IfcStepError("texture.maps","Exactly one texture is supported");const texture=graph.ref(maps[0]);ifcGeometryEntity(texture,["IFCPIXELTEXTURE"]);
+  const target=graph.ref(await field(map,"IFCINDEXEDTEXTUREMAP","MappedTo"));ifcGeometryEntity(target,["IFCTRIANGULATEDFACESET"]);
+  const list=graph.ref(await field(map,"IFCINDEXEDTEXTUREMAP","TexCoords"));ifcGeometryEntity(list,["IFCTEXTUREVERTEXLIST"]);
+  const uv=ifcAggregate(await field(list,"IFCTEXTUREVERTEXLIST","TexCoordsList")),triangles=ifcAggregate(await field(target,"IFCTRIANGULATEDFACESET","CoordIndex")),indicesValue=await field(map,"IFCINDEXEDTRIANGLETEXTUREMAP","TexCoordIndex");if(indicesValue.kind==="unset")throw new IfcStepError("texture.indices","Explicit UV indices are required");const trianglesUV=ifcAggregate(indicesValue);
+  const pn=await field(target,"IFCTRIANGULATEDFACESET","PnIndex");if(pn.kind!=="unset")throw new IfcStepError("texture.pn-unsupported","Texture composition requires an absent PnIndex");const pointList=graph.ref(await field(target,"IFCTESSELLATEDFACESET","Coordinates"));ifcGeometryEntity(pointList,["IFCCARTESIANPOINTLIST3D"]);const points=ifcAggregate(await field(pointList,"IFCCARTESIANPOINTLIST3D","CoordList"));
+  const values=uv.length*2+trianglesUV.length*6;if(!Number.isSafeInteger(values)||values>control.maxValues!||trianglesUV.length!==triangles.length)throw new IfcStepError("texture.limit","UV cardinality or original value grant is invalid");
+  const coordinates:[number,number][]=[];for(let i=0;i<uv.length;i++){if(i%(control.batchSize!)===0)await ifcCheckpoint(control,"texture-uv",i,uv.length);const pair=ifcAggregate(uv[i]);if(pair.length!==2||pair.some(x=>x.kind!=="real"))throw new IfcStepError("texture.uv","Two real UV coordinates are required");const x=ifcNumber(pair[0]),y=ifcNumber(pair[1]);if(!Number.isFinite(x)||!Number.isFinite(y))throw new IfcStepError("texture.uv","Finite UV coordinates are required");coordinates.push([x,y]);}
+  const indices:number[]=[];for(let i=0;i<trianglesUV.length;i++){if(i%(control.batchSize!)===0)await ifcCheckpoint(control,"texture-indices",i,trianglesUV.length);const corners=ifcAggregate(trianglesUV[i]);if(corners.length!==3)throw new IfcStepError("texture.indices","Each triangle requires three UV indices");for(const value of corners){if(value.kind!=="integer"||value.value<1n||value.value>BigInt(uv.length))throw new IfcStepError("texture.indices","UV index outside the declared list");indices.push(Number(value.value-1n));}}
+  const positionIndices:number[]=[];for(let i=0;i<triangles.length;i++){if(i%(control.batchSize!)===0)await ifcCheckpoint(control,"texture-position-indices",i,triangles.length);const corners=ifcAggregate(triangles[i]);if(corners.length!==3)throw new IfcStepError("texture.indices","Each geometry triangle requires three position indices");for(const value of corners){if(value.kind!=="integer"||value.value<1n||value.value>BigInt(points.length))throw new IfcStepError("texture.indices","Position index outside the declared list");positionIndices.push(Number(value.value-1n));}}
+  const transform=await field(texture,"IFCSURFACETEXTURE","TextureTransform"),transformId=transform.kind==="reference"?transform.value:undefined;if(transform.kind!=="reference"&&transform.kind!=="unset")throw new IfcStepError("texture.transform","Invalid transform reference");
+  await ifcCheckpoint(control,"texture-indices",trianglesUV.length,trianglesUV.length);return{artifact:{mapId,targetId:target.id,textureId:texture.id,uvListId:list.id,transformId,coordinates,indices,positionIndices},fidelity:"partial",diagnostics:[{code:"texture.mapping-unresolved",severity:"warning",message:"Raw UV coordinates only; texture transform and renderer interpretation remain unresolved",entityIds:[mapId]}]};
+ }catch(error){scope.rethrowCallerFailure();if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;return{fidelity:"unsupported",diagnostics:[{code:"texture.uv-unsupported",severity:"error",message:String(error),entityIds:[mapId]}]};}
+}

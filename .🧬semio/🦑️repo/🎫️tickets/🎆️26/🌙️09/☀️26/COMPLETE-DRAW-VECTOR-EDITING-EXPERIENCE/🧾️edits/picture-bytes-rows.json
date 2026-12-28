@@ -1,0 +1,499 @@
+{
+ "plan": "🖼️picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-core",
+  "picture-bytes-producers",
+  "pdf-import-port"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "R1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "fn decode_image(data:&str,remaining:u64)->Option<DrawingImageAsset> {\n    let bytes=base64_codec::base64_standard_decode(data.strip_prefix(\"data:image/png;base64,\")?).ok()?;\n    let side=|at:usize|bytes.get(at..at+4).and_then(|value|value.try_into().ok()).map(|value|u64::from(u32::from_be_bytes(value)));\n    if side(16)?.checked_mul(side(20)?)?>remaining{return None;}\n    let image=semio_framework_pixels::decode_png(&bytes).ok()?;\n    Some(DrawingImageAsset {width:image.width,height:image.height,samples:image.pixels.chunks_exact(4).map(|pixel|[pixel[0],pixel[1],pixel[2],pixel[3]]).collect()})\n}\n",
+   "replace": "fn decode_image(data:&str,remaining:u64)->Option<DrawingImageAsset> {\n    let bytes=base64_codec::base64_standard_decode(data.strip_prefix(\"data:image/png;base64,\").or_else(||data.strip_prefix(\"data:image/jpeg;base64,\"))?).ok()?;\n    let mut job=semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(bytes).ok()?;\n    let asset=loop{if let Some(asset)=job.advance().ok()?{break asset;}};\n    (u64::from(asset.width)*u64::from(asset.height)<=remaining).then_some(asset)\n}\n"
+  },
+  {
+   "id": "R2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "let found=(fresh,[asset.width,asset.height]);",
+   "replace": "let found=(semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(&asset),[asset.width,asset.height]);"
+  },
+  {
+   "id": "R3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "fn asset(&mut self,data:String,fresh:String,accept:impl Fn([u32;2])->bool)",
+   "replace": "fn asset(&mut self,data:String,_fresh:String,accept:impl Fn([u32;2])->bool)"
+  },
+  {
+   "id": "R4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "let picture=DrawingImageAsset {width:layer.size[0],height:layer.size[1],samples:conversion.pixels.into_iter().collect()};\n                let asset=asset_name(&self.root,self.assets.len(),&picture);",
+   "replace": "let Some(picture)=admitted(layer.size,conversion.pixels) else {self.count(\"image-limit\");return Ok(());};\n                let asset=semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(&picture);"
+  },
+  {
+   "id": "R5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "fn asset_name(root:&str,ordinal:usize,_picture:&DrawingImageAsset)->String {format!(\"{root}.image.{ordinal}\")}\n",
+   "replace": "fn asset_name(root:&str,ordinal:usize,picture:&DrawingImageAsset)->String {let _=(root,ordinal);semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(picture)}\n/// 🖼️ A converted PDF picture kept as a PNG file; `None` when that file is above the limits of a picture.\nfn admitted(size:[u32;2],pixels:Vec<[u8;4]>)->Option<DrawingImageAsset> {\n    let file=semio_framework_pixels::encode_png_rgba8(size[0],size[1],pixels.as_flattened()).ok()?;\n    let mut job=semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(file).ok()?;\n    loop{if let Some(asset)=job.advance().ok()?{return Some(asset);}}\n}\n"
+  },
+  {
+   "id": "R6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧱️pattern/🦀️.rs",
+   "find": "let (width, height, pixels) = thumbnail(asset.width, asset.height, THUMBNAIL_EDGE, |index| asset.samples.get(index).copied().unwrap_or([0; 4])).ok_or_else(error)?;",
+   "replace": "let shown = semio_s_artifact_draw_drawing_model::picture_pixels::cached_any(&semio_s_artifact_draw_drawing_model::picture_pixels::key(asset));\n    let [wide, high] = shown.as_deref().map_or([asset.width, asset.height], |image| [image.width, image.height]);\n    let (width, height, pixels) = thumbnail(wide, high, THUMBNAIL_EDGE, |index| shown.as_deref().and_then(|image| image.pixels.get(index * 4..index * 4 + 4)?.try_into().ok()).unwrap_or([0; 4])).ok_or_else(error)?;"
+  },
+  {
+   "id": "R7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "/// 🧾️ The stored hash of a picture file, computed once when it is admitted.",
+   "replace": "/// 🗃️ The smallest pixels decoded for this content, whatever side they were asked for.\npub fn cached_any(key: &[u8; 32]) -> Option<Arc<RasterImage>> {\n    let entries = CACHE.lock().ok()?;\n    entries.iter().filter(|entry| entry.0 == *key).map(|entry| Arc::clone(&entry.2)).min_by_key(|image| image.pixels.len())\n}\n\n/// 🧾️ The stored hash of a picture file, computed once when it is admitted."
+  },
+  {
+   "id": "R8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs",
+   "find": "asset.width==0 || asset.height==0 || (asset.width as usize).checked_mul(asset.height as usize)!=Some(asset.samples.len()){return Err(invalid(\"drawing.clipboard.image-invalid\"));}}",
+   "replace": "asset.width==0 || asset.height==0 || asset.bytes().is_empty(){return Err(invalid(\"drawing.clipboard.image-invalid\"));}}"
+  },
+  {
+   "id": "R9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "checked_add(asset.samples.allocated_bytes())",
+   "replace": "checked_add(asset.bytes().len())"
+  },
+  {
+   "id": "R10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "asset.width==0||asset.height==0||(asset.width as usize).checked_mul(asset.height as usize)!=Some(asset.samples.len()){return Err(fault(\"drawing.clipboard.image-invalid\"));}",
+   "replace": "asset.width==0||asset.height==0||asset.bytes().is_empty(){return Err(fault(\"drawing.clipboard.image-invalid\"));}"
+  },
+  {
+   "id": "R11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "DrawingImageAsset{width:0,height:0,samples:Default::default()}",
+   "replace": "DrawingImageAsset{width:0,height:0,media_type:Default::default(),source:semio_s_artifact_draw_drawing_model::DrawingImageSource::Inline{hash:Default::default(),data:Vec::new()}}"
+  },
+  {
+   "id": "R12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🛫️encode/🦀️.rs",
+   "find": "Asset(value)=>fields![\"width\"=>Unsigned(u64::from(value.width)),\"height\"=>Unsigned(u64::from(value.height)),\"samples\"=>Samples(&value.samples)],",
+   "replace": "Asset(value)=>fields![\"width\"=>Unsigned(u64::from(value.width)),\"height\"=>Unsigned(u64::from(value.height)),\"mediaType\"=>Native(&value.media_type),\"source\"=>Source(value)],\n        Source(value)=>fields![\"kind\"=>Text(\"inline\"),\"hash\"=>Native(value.hash()),\"data\"=>Octets(value.bytes())],"
+  },
+  {
+   "id": "R13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🛫️encode/🦀️.rs",
+   "find": "Asset(&'a DrawingImageAsset),",
+   "replace": "Asset(&'a DrawingImageAsset),Source(&'a DrawingImageAsset),Octets(&'a [u8]),"
+  },
+  {
+   "id": "R14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🛫️encode/🦀️.rs",
+   "find": "Text(value)=>JsonWriteNode::String(value),",
+   "replace": "Text(value)=>JsonWriteNode::String(value),Octets(value)=>JsonWriteNode::Octets(value),"
+  },
+  {
+   "id": "R15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🛬️decode/🦀️.rs",
+   "find": "                let DslValue::Object(fields)=value else{return Err(invalid());};if fields.len()!=3||fields.iter().any(|(key,_)|!matches!(key.as_str(),\"width\"|\"height\"|\"samples\"))||!fields.iter().any(|(key,_)|key==\"samples\"){return Err(invalid());}\n                let sample_id=control.copy_text(id)?;let samples=take(fields,\"samples\").ok_or_else(invalid)?;if let Some((_,value))=fields.iter_mut().find(|(key,_)|key==\"samples\"){*value=DslValue::Array(Vec::new());}\n                let asset=if bounded(value,&mut 16){DrawingImageAsset::from_value_controlled(value,control)}else{Err(invalid())};\n                let id=std::mem::take(id);task.at+=1;match asset{Ok(asset)=>{self.pending_asset=Some((id,asset));self.queue(&[],Kind::Samples(sample_id),samples,control)?;},Err(error)=>{self.rejected_error=Some(error);self.retired_key=Some(id);self.queue(&[],Kind::Samples(sample_id),samples,control)?;return Err(self.refusal());}}\n",
+   "replace": "                let id=std::mem::take(id);task.at+=1;\n                match DrawingImageAsset::from_value_controlled(value,control){Ok(asset)=>self.pending_asset=Some((id,asset)),Err(error)=>{self.rejected_error=Some(error);self.retired_key=Some(id);return Err(self.refusal());}}\n"
+  },
+  {
+   "id": "R16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🛬️decode/🦀️.rs",
+   "find": "                if let Kind::Samples(id)=&task.kind{append(&mut self.packet.assets.get_mut(id).ok_or_else(invalid)?.samples,value,control)?;return Ok(false);}\n",
+   "replace": ""
+  },
+  {
+   "id": "R17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "  if u64::from(v.width)*u64::from(v.height)!=v.samples.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw image sample count\"));}\n  p.check_rows(v.samples.len())?;let asset=p.insert(\"draw_asset\",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::Integer(i64::from(v.width)),Cell::Integer(i64::from(v.height))])?;\n  for(index,sample)in v.samples.iter().enumerate(){p.insert(\"draw_asset_sample\",&[Cell::Integer(asset),Cell::Integer(ordinal(index)?),Cell::Integer(i64::from(sample[0])),Cell::Integer(i64::from(sample[1])),Cell::Integer(i64::from(sample[2])),Cell::Integer(i64::from(sample[3]))])?;}\n",
+   "replace": "   p.insert(\"draw_asset\",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::Integer(i64::from(v.width)),Cell::Integer(i64::from(v.height)),Cell::PagedText(&v.media_type),Cell::Text(\"inline\"),Cell::PagedText(v.hash()),Cell::Integer(ordinal(v.bytes().len())?),Cell::Blob(v.bytes())])?;\n"
+  },
+  {
+   "id": "R18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "let rows=r.list(\"draw_asset_sample\",row.rowid,1,2)?;\n  if u64::from(width)*u64::from(height)!=rows.len() as u64{return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw image sample count\"));}\n  let mut samples=semio_framework_value_persistent::list::PagedList::<[u8;4],{usize::MAX}>::default();\n  for row in rows{let mut sample=[0u8;4];for(index,component)in sample.iter_mut().enumerate(){*component=u8::try_from(row.integer(index+3)?).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e.to_string()))?;Reconstruction::new(r.control)?.scalar()?;}\n   while !samples.has_reserved_slot(){let bytes=samples.next_allocation_bytes().map_err(ValueError::from)?;r.control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,0,0)?;r.control.admit_allocation_bytes(bytes)?;samples.reserve_one_cold(bytes).map_err(|error|ValueError::from(error.refusal()))?;}\n   samples.push_reserved(sample).map_err(|_|ValueError::new(ValueRefusalKind::InvariantViolated,\"Draw sample reserved slot\"))?;\n  }\n  s.assets.insert(key,DrawingImageAsset{width,height,samples});}\n",
+   "replace": "let media_type=r.text(row,6)?;if row.text(7)?!=\"inline\"{return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw image source kind\"));}let hash=r.text(row,8)?;let blob=row.blob(10)?;\n   if Reader::unsigned(row,9)? as usize!=blob.len(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw image file size\"));}\n   r.control.admit_allocation_bytes(blob.len())?;let data=blob.to_vec();\n   s.assets.insert(key,DrawingImageAsset{width,height,media_type,source:crate::DrawingImageSource::Inline{hash,data}});}\n"
+  },
+  {
+   "id": "R19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "self.add(value.samples.capacity().checked_add(1).ok_or(\"drawing-store.record-footprint-item-overflow\")?,value.samples.allocated_bytes())?;",
+   "replace": "self.add(2,value.bytes().len())?;"
+  },
+  {
+   "id": "R20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "4=>{self.credit.source_vec(&value.asset.samples)?;self.credit.derived_vec(&value.asset.samples)?;self.credit.scalar_usize(digest,5,value.asset.samples.len(),cx)?;self.phase=5;Ok(false)}",
+   "replace": "4=>{self.credit.scalar_usize(digest,5,value.asset.bytes().len(),cx)?;self.phase=5;Ok(false)}"
+  },
+  {
+   "id": "R21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "_=>{if let Some(sample)=value.asset.samples.get(self.segment_index){self.credit.observe(digest,6,sample,cx)?;self.segment_index+=1;Ok(false)}else{self.finish(digest,cx)}}",
+   "replace": "_=>{let bytes=value.asset.bytes();if self.segment_index<bytes.len(){let end=bytes.len().min(self.segment_index+4096);self.credit.observe(digest,6,&bytes[self.segment_index..end],cx)?;self.segment_index=end;Ok(false)}else{self.finish(digest,cx)}}"
+  },
+  {
+   "id": "R22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "(value.asset.width as usize).checked_mul(value.asset.height as usize)!=Some(value.asset.samples.len()) ||",
+   "replace": "value.asset.bytes().is_empty() ||"
+  },
+  {
+   "id": "R23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "admit_clone(value.asset.samples.len()+1,value.asset.samples.allocated_bytes().checked_add(size_of::<DrawingImageAsset>())",
+   "replace": "admit_clone(2,value.asset.bytes().len().checked_add(size_of::<DrawingImageAsset>())"
+  },
+  {
+   "id": "D1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "#[path=\"🖼️image/🦀️.rs\"]\npub mod image;\n",
+   "replace": ""
+  },
+  {
+   "id": "D20",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "    executedTests.add(join(subset,\"🚪️io/🖼️image/🧪️tests/🟦️.ts\"));\n",
+   "replace": ""
+  },
+  {
+   "id": "D21",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "    await (await import(join(subset,\"🚪️io/🖼️image/🧪️tests/🟦️.ts\"))).testDrawingImageAdmission();\n",
+   "replace": ""
+  },
+  {
+   "id": "D3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assets.insert(\"source\", semio_s_artifact_draw_drawing_io::image::drawing_image_from_png(&bytes));",
+   "replace": "    let mut admission = semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(bytes.to_vec()).unwrap();\n    assets.insert(\"source\", loop { if let Some(asset) = admission.advance().unwrap() { break asset; } });"
+  },
+  {
+   "id": "D4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "LocalizedLabel::native(\"Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker.\", \"Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl.\")",
+   "replace": "LocalizedLabel::native(\"Adds a PNG, JPEG or SVG file as a new image layer of the drawing; the file comes from the clipboard, a drop or a picker. A photo is stored as its original file without location and camera data.\", \"Fügt eine PNG-, JPEG- oder SVG-Datei als neue Bildebene in die Zeichnung ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl. Ein Foto wird als seine Originaldatei ohne Orts- und Kameradaten gespeichert.\")"
+  },
+  {
+   "id": "D5",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "selected===sceneRaster?[join(subset,\"🚪️io/🖼️image/🟦️.ts\"),",
+   "replace": "selected===sceneRaster?[join(subset,\"🧬️schema/🖼️picture-pixels/🟦️.ts\"),"
+  },
+  {
+   "id": "D6",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "typecheckPathRaster(this.repoRoot,raster,[join(subset,\"🚪️io/🖼️image/🟦️.ts\"),",
+   "replace": "typecheckPathRaster(this.repoRoot,raster,[join(subset,\"🧬️schema/🖼️picture-pixels/🟦️.ts\"),"
+  },
+  {
+   "id": "T1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "//! 🧪️ Retained image decoding defers publication and closes every child at its real grant.\nuse semio_framework_test_fixtures::fixture_text;\nuse semio_framework_job::{Generation, InteractiveJobCloseStep, OperationId, OriginalJobFixtureCaller};\nuse semio_plugin::NoConfig;\n\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_IMAGE_PUBLICATION_CONTRACTS, DRAWING_IMAGE_RAW_BYTES, DRAWING_IMAGE_TOOL_IDS, DrawingCommand, DrawingPlayApp};\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::import_image;\n#[allow(unused_imports)] use semio_plugin::retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep};\n#[allow(unused_imports)] use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::{RetainedCloneGrant,RetainedCloneStep},ValueError};\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor::image_job::*;\nuse semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nconst TURN: RetainedCloneGrant = RetainedCloneGrant {\n    maximum_items: 1, maximum_copy_bytes: 1 << 18, maximum_capacity_bytes: 1 << 29,\n    maximum_release_bytes: 1 << 29, maximum_depth: 128,\n};\n\nfn job_caller(operation: &semio_plugin::AppOperationContext) -> OriginalJobFixtureCaller {\n    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 29, ..TURN };\n    OriginalJobFixtureCaller::admit(\n        OperationId(operation.operation_id), Generation(operation.generation),\n        stock, || Some(0), u64::MAX, 1 << 24,\n    )\n}\n\nfn close(work: &mut Work, mut caller: OriginalJobFixtureCaller) {\n    work.begin_close();\n    let zero=caller.turn(RetainedCloneGrant::default(), |cx| cx.with_original_retirement(|cx| work.close_step(cx))).expect(\"original fixture close turn\");\n    assert!(matches!(zero,InteractiveJobCloseStep::Pending {progress}|InteractiveJobCloseStep::Complete {progress} if progress==Default::default()));\n    for _ in 0..20000 {\n        let copy=work.next_close_copy_byte_demand().unwrap();\n        let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:work.next_close_capacity_byte_demand(if copy>0{copy}else{work.next_close_release_byte_demand().unwrap()}).unwrap(),maximum_release_bytes:work.next_close_release_byte_demand().unwrap(),maximum_depth:work.next_close_depth_demand().unwrap()};\n        match caller.turn(grant, |cx| cx.with_original_retirement(|cx| work.close_step(cx))).expect(\"original fixture close turn\") {InteractiveJobCloseStep::Pending {progress}=>assert!(progress.fits(grant)),InteractiveJobCloseStep::Complete {progress}=>{assert!(progress.fits(grant));assert!(work.terminal_is_empty());caller.retire_exact();return;},other=>panic!(\"Unexpected image close: {other:?}\")}\n    }\n    panic!(\"Image close did not finish\");\n}\n#[test]\nfn retained_image_import_shared_cases() {\n let fixture:serde_json::Value=serde_json::from_str(fixture_text!(\"../../../../🎮️commands/📥️import-image/🧪️tests/🧫️fixtures/🔣️.json\")).unwrap();\n for row in fixture[\"cases\"].as_array().unwrap() {\n  let snapshot=DrawingSnapshot::default();let saved=snapshot.clone();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:row[\"input\"][\"payload\"].as_str().unwrap().into(),name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n  let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n  let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n  let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n  for stop in [0,1,25,100,usize::MAX] {\n   let mut work=Work::new();let mut completed=false;\n   let mut caller = job_caller(&operation);\n   for at in 0..100000 {if at==stop {break;}\n    match caller.turn(TURN, |cx| work.step(&input, cx)).unwrap() {ArtifactCommandWorkStep::Progress {..}=>{},ArtifactCommandWorkStep::Complete(emit)=>{assert_eq!(emit.artifact_mutations.len(),2);let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}let asset=after.assets.values().next().unwrap();assert_eq!(serde_json::to_value(asset).unwrap(),row[\"expected\"]);completed=true;break;},_=>panic!(\"Unexpected image import result\")}\n    assert_eq!(snapshot,saved);\n   }\n   if stop==usize::MAX {assert!(completed);}assert_eq!(snapshot,saved);close(&mut work, caller);\n  }\n }\n}\n/// ⏱️ One turn as the mounted worker lends it: the retained grant is ample and the registered work quantum is the only fuel.\n#[test]\nfn a_picture_imports_within_few_registered_work_quanta() {\n use semio_framework::ToolJobFactory as _;\n let (width, height) = (640_u32, 480_u32);\n let mut encoded = Vec::new();\n let mut encoder = png::Encoder::new(&mut encoded, width, height);\n encoder.set_color(png::ColorType::Rgba);\n encoder.set_depth(png::BitDepth::Eight);\n encoder.write_header().unwrap().write_image_data(&vec![127; (width * height * 4) as usize]).unwrap();\n let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:format!(\"data:image/png;base64,{}\",base64_codec::base64_standard_encode(&encoded)),name:Some(\"Photo.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n let quantum=DrawingImageCommandJobFactory::new(\"s.draw.drawing@1/*#editor\").execution_contract().max_work_units_per_step;\n let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};\n let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);\n let mut work=Work::new();let mut turns=0;let mut completed=false;\n while !completed && turns<64 {\n  turns+=1;\n  caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{completed=matches!(work.step(&input,cx)?,ArtifactCommandWorkStep::Complete(_));Ok(())})).unwrap();\n }\n assert!(completed,\"a {width}x{height} picture still runs after {turns} work quanta of {quantum} units\");\n close(&mut work,caller);\n}\n/// 🧭️ The stored pixels `0 1 2 / 3 4 5` of a 3 × 2 picture, upright under each of the eight EXIF orientations.\n#[test]\nfn every_exif_orientation_is_admitted_upright() {\n use semio_framework::ToolJobFactory as _;\n let upright:[(u32,u32,[u8;6]);8]=[(3,2,[0,1,2,3,4,5]),(3,2,[2,1,0,5,4,3]),(3,2,[5,4,3,2,1,0]),(3,2,[3,4,5,0,1,2]),(2,3,[0,3,1,4,2,5]),(2,3,[3,0,4,1,5,2]),(2,3,[5,2,4,1,3,0]),(2,3,[2,5,1,4,0,3])];\n for (orientation,(width,height,order)) in (1_u8..).zip(upright) {\n  let mut encoded=Vec::new();\n  let mut encoder=png::Encoder::new(&mut encoded,3,2);\n  encoder.set_color(png::ColorType::Rgba);\n  encoder.set_depth(png::BitDepth::Eight);\n  let mut writer=encoder.write_header().unwrap();\n  writer.write_chunk(png::chunk::ChunkType(*b\"eXIf\"),&[73,73,42,0,8,0,0,0,1,0,18,1,3,0,1,0,0,0,orientation,0,0,0,0,0,0,0]).unwrap();\n  writer.write_image_data(&(0..6).flat_map(|at|[at*40,0,0,255]).collect::<Vec<u8>>()).unwrap();\n  drop(writer);\n  let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:format!(\"data:image/png;base64,{}\",base64_codec::base64_standard_encode(&encoded)),name:None,parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n  let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n  let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n  let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n  let quantum=DrawingImageCommandJobFactory::new(\"s.draw.drawing@1/*#editor\").execution_contract().max_work_units_per_step;\n  let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};\n  let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);\n  let mut work=Work::new();let mut asset=None;\n  for _ in 0..64 {\n   caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{if let ArtifactCommandWorkStep::Complete(emit)=work.step(&input,cx)?{let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}asset=after.assets.values().next().cloned();}Ok(())})).unwrap();\n   if asset.is_some(){break;}\n  }\n  let asset=asset.expect(\"the picture is admitted\");\n  assert_eq!((asset.width,asset.height),(width,height),\"orientation {orientation}\");\n  assert_eq!((0..6).map(|at|asset.samples.get(at).unwrap()[0]/40).collect::<Vec<_>>(),order,\"orientation {orientation}\");\n  close(&mut work,caller);\n }\n}\n\n/// 📉️ A source above the sample limit is stored averaged down and the person is told.\n#[test]\nfn a_large_picture_is_stored_reduced_and_says_so() {\n use semio_framework::ToolJobFactory as _;\n let (width, height) = (2048_u32, 1536_u32);\n let mut encoded=Vec::new();\n let mut encoder=png::Encoder::new(&mut encoded,width,height);\n encoder.set_color(png::ColorType::Rgba);\n encoder.set_depth(png::BitDepth::Eight);\n encoder.write_header().unwrap().write_image_data(&(0..width*height).flat_map(|at|{let value=if at%width<width/2{0}else{255};[value,value,value,255]}).collect::<Vec<u8>>()).unwrap();\n let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:format!(\"data:image/png;base64,{}\",base64_codec::base64_standard_encode(&encoded)),name:Some(\"Large.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n let quantum=DrawingImageCommandJobFactory::new(\"s.draw.drawing@1/*#editor\").execution_contract().max_work_units_per_step;\n let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};\n let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);\n let mut work=Work::new();let mut told=None;\n for _ in 0..256 {\n  caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{if let ArtifactCommandWorkStep::Complete(emit)=work.step(&input,cx)?{let notices=emit.effects.iter().filter(|effect|matches!(effect,semio_plugin::Effect::Notify{..})).count();let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}told=Some((notices,after.assets.values().next().cloned().unwrap()));}Ok(())})).unwrap();\n  if told.is_some(){break;}\n }\n let (notices,asset)=told.expect(\"the picture is admitted\");\n assert_eq!((notices,asset.width,asset.height,asset.samples.len()),(1,1095,821,1095*821));\n assert_eq!((*asset.samples.get(0).unwrap(),*asset.samples.get(1094).unwrap()),([0,0,0,255],[255,255,255,255]));\n close(&mut work,caller);\n}\n",
+   "replace": "//! 🧪️ Retained image decoding defers publication and closes every child at its real grant.\nuse semio_framework_test_fixtures::fixture_text;\nuse semio_framework_job::{Generation, InteractiveJobCloseStep, OperationId, OriginalJobFixtureCaller};\nuse semio_plugin::NoConfig;\n\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_IMAGE_PUBLICATION_CONTRACTS, DRAWING_IMAGE_RAW_BYTES, DRAWING_IMAGE_TOOL_IDS, DrawingCommand, DrawingPlayApp};\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor_commands::import_image;\n#[allow(unused_imports)] use semio_plugin::retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep};\n#[allow(unused_imports)] use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::{RetainedCloneGrant,RetainedCloneStep},ValueError};\n#[allow(unused_imports)] use semio_s_artifact_draw_drawing_editor::image_job::*;\nuse semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nconst TURN: RetainedCloneGrant = RetainedCloneGrant {\n    maximum_items: 1, maximum_copy_bytes: 1 << 18, maximum_capacity_bytes: 1 << 29,\n    maximum_release_bytes: 1 << 29, maximum_depth: 128,\n};\n\nfn job_caller(operation: &semio_plugin::AppOperationContext) -> OriginalJobFixtureCaller {\n    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 29, ..TURN };\n    OriginalJobFixtureCaller::admit(\n        OperationId(operation.operation_id), Generation(operation.generation),\n        stock, || Some(0), u64::MAX, 1 << 24,\n    )\n}\n\nfn close(work: &mut Work, mut caller: OriginalJobFixtureCaller) {\n    work.begin_close();\n    let zero=caller.turn(RetainedCloneGrant::default(), |cx| cx.with_original_retirement(|cx| work.close_step(cx))).expect(\"original fixture close turn\");\n    assert!(matches!(zero,InteractiveJobCloseStep::Pending {progress}|InteractiveJobCloseStep::Complete {progress} if progress==Default::default()));\n    for _ in 0..20000 {\n        let copy=work.next_close_copy_byte_demand().unwrap();\n        let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:work.next_close_capacity_byte_demand(if copy>0{copy}else{work.next_close_release_byte_demand().unwrap()}).unwrap(),maximum_release_bytes:work.next_close_release_byte_demand().unwrap(),maximum_depth:work.next_close_depth_demand().unwrap()};\n        match caller.turn(grant, |cx| cx.with_original_retirement(|cx| work.close_step(cx))).expect(\"original fixture close turn\") {InteractiveJobCloseStep::Pending {progress}=>assert!(progress.fits(grant)),InteractiveJobCloseStep::Complete {progress}=>{assert!(progress.fits(grant));assert!(work.terminal_is_empty());caller.retire_exact();return;},other=>panic!(\"Unexpected image close: {other:?}\")}\n    }\n    panic!(\"Image close did not finish\");\n}\n/// 🏃️ Drives one import on turns as the mounted worker lends them, with the registered work quantum as the only fuel; answers the stored asset and the turns it took.\nfn admitted(payload: String) -> (semio_s_artifact_draw_drawing_model::DrawingImageAsset, usize) {\n use semio_framework::ToolJobFactory as _;\n let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload,name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n let quantum=DrawingImageCommandJobFactory::new(\"s.draw.drawing@1/*#editor\").execution_contract().max_work_units_per_step;\n let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};\n let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);\n let mut work=Work::new();let mut asset=None;let mut turns=0;\n while asset.is_none()&&turns<64 {\n  turns+=1;\n  caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{if let ArtifactCommandWorkStep::Complete(emit)=work.step(&input,cx)?{let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}asset=after.assets.values().next().cloned();}Ok(())})).unwrap();\n }\n close(&mut work,caller);\n (asset.expect(\"the picture is admitted\"),turns)\n}\n\n#[test]\nfn retained_image_import_shared_cases() {\n let fixture:serde_json::Value=serde_json::from_str(fixture_text!(\"../../../../🎮️commands/📥️import-image/🧪️tests/🧫️fixtures/🔣️.json\")).unwrap();\n for row in fixture[\"cases\"].as_array().unwrap() {\n  let payload=row[\"input\"][\"payload\"].as_str().unwrap();\n  let file=base64_codec::base64_standard_decode(payload.split_once(',').unwrap().1.as_bytes()).unwrap();\n  let (asset,_)=admitted(payload.into());\n  assert_eq!((u64::from(asset.width),u64::from(asset.height)),(row[\"expected\"][\"width\"].as_u64().unwrap(),row[\"expected\"][\"height\"].as_u64().unwrap()),\"{}\",row[\"name\"]);\n  assert_eq!(asset.bytes(),semio_framework_pixels::remove_image_metadata(&file),\"{}\",row[\"name\"]);\n }\n}\n\n/// ⏱️ A photograph is admitted without being decoded: a few quanta whatever its pixel count.\n#[test]\nfn a_large_picture_imports_within_few_registered_work_quanta() {\n let (width, height) = (2048_u32, 1536_u32);\n let mut encoded = Vec::new();\n let mut encoder = png::Encoder::new(&mut encoded, width, height);\n encoder.set_color(png::ColorType::Rgba);\n encoder.set_depth(png::BitDepth::Eight);\n encoder.write_header().unwrap().write_image_data(&vec![127; (width * height * 4) as usize]).unwrap();\n let (asset,turns)=admitted(format!(\"data:image/png;base64,{}\",base64_codec::base64_standard_encode(&encoded)));\n assert_eq!((asset.width,asset.height),(width,height));\n assert!(turns<=8,\"{turns} work quanta\");\n}\n"
+  },
+  {
+   "id": "T2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🦀️.rs",
+   "find": "let asset:DrawingImageAsset=serde_json::from_value(image[\"cases\"][0][\"expected\"].clone()).unwrap();let original_bytes=asset.samples.allocated_bytes();let original_pointer=asset.samples.get(0).unwrap()as*const[u8;4];",
+   "replace": "let asset=admitted(image[\"cases\"][0][\"input\"][\"payload\"].as_str().unwrap());let original_bytes=asset.bytes().len()+asset.hash().allocated_bytes()+asset.media_type.allocated_bytes();let original_pointer=asset.bytes().as_ptr();"
+  },
+  {
+   "id": "T3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🦀️.rs",
+   "find": "assert_eq!(asset.asset.samples.get(0).unwrap()as*const[u8;4],original_pointer);",
+   "replace": "assert_eq!(asset.asset.bytes().as_ptr(),original_pointer);"
+  },
+  {
+   "id": "T4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn drawing_image_publication_original_funding_and_atomic_selection(){",
+   "replace": "fn admitted(payload:&str)->DrawingImageAsset{\n let file=base64_codec::base64_standard_decode(payload.split_once(',').unwrap().1.as_bytes()).unwrap();\n let mut job=semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(file).unwrap();\n loop{if let Some(asset)=job.advance().unwrap(){return asset;}}\n}\n#[test]\nfn drawing_image_publication_original_funding_and_atomic_selection(){"
+  },
+  {
+   "id": "T5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️image-import-laws/🦀️.rs",
+   "find": "    assert_eq!((asset.width, asset.height, asset.samples.len()), (width, height, (width * height) as usize));\n    assert!((0..asset.samples.len()).step_by(977).all(|at| asset.samples.get(at).unwrap()[..] == pixels[at * 4..at * 4 + 4]));",
+   "replace": "    assert_eq!((asset.width, asset.height), (width, height));\n    assert_eq!(asset.bytes(), &encoded[..]);"
+  },
+  {
+   "id": "T6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::{drawing_image_samples,DrawingLayerNode,FillStyle};",
+   "replace": "use semio_s_artifact_draw_drawing_model::{DrawingLayerNode,FillStyle};"
+  },
+  {
+   "id": "T7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(drawing_image_samples(stored).unwrap())}",
+   "replace": "image:semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture(semio_framework_pixels::decode_png(stored.bytes()).unwrap()),picture:None}"
+  },
+  {
+   "id": "S1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧬️snapshot-laws/🦀️.rs",
+   "find": "        DrawingRetirementOwner::Asset(DrawingImageAsset{width:1,height:1,samples:vec![[13,27,89,255]].into()}),\n",
+   "replace": "        DrawingRetirementOwner::Asset(semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[13,27,89,255]]).unwrap()),\n"
+  },
+  {
+   "id": "S2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧬️snapshot-laws/🦀️.rs",
+   "find": "    let assets = PagedMap::<_, {usize::MAX}>::try_from_entries(keys.iter().map(|key| (PagedUtf8::try_from_str(key).unwrap(), DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() }))).unwrap();\n",
+   "replace": "    let assets = PagedMap::<_, {usize::MAX}>::try_from_entries(keys.iter().map(|key| (PagedUtf8::try_from_str(key).unwrap(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[0,0,0,0];1]).unwrap()))).unwrap();\n"
+  },
+  {
+   "id": "S3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧰️kit/🦀️.rs",
+   "find": "    snapshot.assets.insert(\"asset-a\", DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() });\n",
+   "replace": "    snapshot.assets.insert(\"asset-a\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[0,0,0,0];1]).unwrap());\n"
+  },
+  {
+   "id": "S4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), DrawingImageAsset { width: long.len() as u32, height: 1, samples: vec![[1,2,3,4];long.len()].into() }));\n",
+   "replace": "    let ((key, asset), allocation) = observe(|| (PagedUtf8::try_from_str(&long).unwrap(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(long.len() as u32,1,vec![[1,2,3,4];long.len()]).unwrap()));\n"
+  },
+  {
+   "id": "S5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assets.insert(\"src-1\", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into() });\n",
+   "replace": "    assets.insert(\"src-1\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(8,8,vec![[0,0,0,0];64]).unwrap());\n"
+  },
+  {
+   "id": "S6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assets.insert(\"img\", DrawingImageAsset { width: 4, height: 4, samples: vec![[0,0,0,0];16].into() });\n",
+   "replace": "    assets.insert(\"img\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,4,vec![[0,0,0,0];16]).unwrap());\n"
+  },
+  {
+   "id": "S7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assets.insert(\"src-1\", DrawingImageAsset { width: 8, height: 8, samples: vec![[0,0,0,0];64].into() });\n",
+   "replace": "    assets.insert(\"src-1\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(8,8,vec![[0,0,0,0];64]).unwrap());\n"
+  },
+  {
+   "id": "S8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let mut document = default_drawing_document(\"image-size\", None);\n    document.assets.insert(\"key\", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });\n",
+   "replace": "    let mut document = default_drawing_document(\"image-size\", None);\n    document.assets.insert(\"key\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,2,vec![[0; 4]; 8]).unwrap());\n"
+  },
+  {
+   "id": "S9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    document.assets.insert(\"key\", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });\n",
+   "replace": "    document.assets.insert(\"key\", semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(4,2,vec![[0; 4]; 8]).unwrap());\n"
+  },
+  {
+   "id": "S10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🚧️limits/🦀️.rs",
+   "find": "        document.assets.insert(format!(\"a{at}\").into(), DrawingImageAsset { width: 1, height: 1, samples: std::iter::once([0, 0, 0, 0]).collect() });\n",
+   "replace": "        document.assets.insert(format!(\"a{at}\").into(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,std::iter::once([0, 0, 0, 0]).collect::<Vec<_>>()).unwrap());\n"
+  },
+  {
+   "id": "S11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️asset-replay/🦀️.rs",
+   "find": "fn picture(name:&str)->DrawingImageAsset{DrawingImageAsset{width:1,height:1,samples:vec![[name.as_bytes()[0],0,0,255]].into()}}\n",
+   "replace": "fn picture(name:&str)->DrawingImageAsset{semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[name.as_bytes()[0],0,0,255]]).unwrap()}\n"
+  },
+  {
+   "id": "S12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🚧️limits/🦀️.rs",
+   "find": "        document.assets.insert(format!(\"a{at}\").into(), DrawingImageAsset { width: 1, height: 1, samples: std::iter::once([0, 0, 0, 0]).collect() });\n",
+   "replace": "        document.assets.insert(format!(\"a{at}\").into(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,std::iter::once([0, 0, 0, 0]).collect::<Vec<_>>()).unwrap());\n"
+  },
+  {
+   "id": "S13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🏋️copy-bench/🦀️.rs",
+   "find": "        document.assets.insert(\"bitmap\".to_string().into(), DrawingImageAsset { width: image, height: image, samples });\n",
+   "replace": "        document.assets.insert(\"bitmap\".to_string().into(), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(image,image,samples).unwrap());\n"
+  },
+  {
+   "id": "S14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn asset(width:u64)->DrawingImageAsset{DrawingImageAsset{width:width as u32,height:1,samples:vec![[0u8;4];width as usize].into()}}\n",
+   "replace": "fn asset(width:u64)->DrawingImageAsset{semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(width as u32,1,vec![[0u8;4];width as usize]).unwrap()}\n"
+  },
+  {
+   "id": "S15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn picture(name:&str)->DrawingImageAsset{DrawingImageAsset{width:1,height:1,samples:vec![[name.as_bytes()[0],0,0,255]].into()}}\n",
+   "replace": "fn picture(name:&str)->DrawingImageAsset{semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[name.as_bytes()[0],0,0,255]]).unwrap()}\n"
+  },
+  {
+   "id": "S16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️crop-canvas/🦀️.rs",
+   "find": "    document.assets.insert(PagedUtf8::from(\"photo\"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width, height, samples: vec![[0, 0, 0, 255]; (width * height) as usize].into() });\n",
+   "replace": "    document.assets.insert(PagedUtf8::from(\"photo\"), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(width,height,vec![[0, 0, 0, 255]; (width * height) as usize]).unwrap());\n"
+  },
+  {
+   "id": "S17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/✉️envelope-laws/🦀️.rs",
+   "find": "        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from(\"image-a\"), semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 1, height: 1, samples: vec![[0,0,0,0];1].into() });\n",
+   "replace": "        snapshot.assets.insert(semio_framework_value::paged::PagedUtf8::from(\"image-a\"), semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[0,0,0,0];1]).unwrap());\n"
+  },
+  {
+   "id": "S18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "let key=assets.entry_at(0).unwrap().0.as_ptr();let(actual,event)",
+   "replace": "let key=assets.entry_at(0).unwrap().0.as_ptr();let expected=assets.entry_at(0).unwrap().1.clone();let spare=semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(1,1,vec![[0,0,0,0]]).unwrap();let(actual,event)"
+  },
+  {
+   "id": "S19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "DrawingImageAsset{width:0,height:0,samples:Default::default()}",
+   "replace": "spare"
+  },
+  {
+   "id": "S20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(actual.samples[0],[13,27,89,255]);",
+   "replace": "assert_eq!(actual,expected);retire(expected);"
+  },
+  {
+   "id": "V1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "struct Picture {conversion:RasterConversion,key:(String,[u8;3]),layer:Placed}\n",
+   "replace": "struct Picture {stage:PictureStage,key:(String,[u8;3]),layer:Placed}\n/// 🚏️ Where one picture stands: pixels being converted, written as a file, or admitted as one.\nenum PictureStage {Converting(Box<RasterConversion>),Encoding(Box<EncodeJob>),Admitting(Box<AdmissionJob>)}\nimpl PictureStage {\n    fn turn(&mut self,resources:&program::PdfResources,size:[u32;2])->Result<Option<DrawingImageAsset>,Dropped> {\n        match self {\n            Self::Converting(conversion)=>if conversion.advance(resources,PIXEL_BUDGET)? {\n                let pixels=std::mem::take(&mut conversion.pixels);\n                *self=Self::Encoding(Box::new(EncodeJob::new(size[0],size[1],pixels).map_err(|_|Dropped::ImageLimit)?));\n            },\n            Self::Encoding(job)=>if let Some(file)=job.advance().map_err(|_|Dropped::ImageLimit)? {\n                *self=Self::Admitting(Box::new(AdmissionJob::new(file).map_err(|_|Dropped::ImageLimit)?));\n            },\n            Self::Admitting(job)=>return job.advance().map_err(|_|Dropped::ImageInvalid),\n        }\n        Ok(None)\n    }\n}\n"
+  },
+  {
+   "id": "V2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "    fn convert(&mut self)->Result<(),PdfRefusal> {\n        let program=self.program.clone();\n        let Some(picture)=self.picture.as_mut() else {return Ok(());};\n        match picture.conversion.advance(&program.resources,PIXEL_BUDGET) {\n            Ok(false)=>Ok(()),\n            Err(kind)=>{self.picture=None;self.count(kind);Ok(())}\n            Ok(true)=>{\n                let Some(Picture {conversion,key,layer})=self.picture.take() else {return Ok(());};\n                let Some(picture)=admitted(layer.size,conversion.pixels) else {self.count(\"image-limit\");return Ok(());};\n                let asset=semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(&picture);\n                if let Some(document)=self.document.as_mut() {document.assets.insert(asset.clone(),picture);}\n                self.assets.insert(key,(asset.clone(),layer.size));\n                self.place(layer,&asset)\n            }\n        }\n    }\n",
+   "replace": "    fn convert(&mut self)->Result<(),PdfRefusal> {\n        let program=self.program.clone();\n        let Some(mut picture)=self.picture.take() else {return Ok(());};\n        match picture.stage.turn(&program.resources,picture.layer.size) {\n            Ok(None)=>{self.picture=Some(picture);Ok(())}\n            Err(kind)=>{self.count(kind);Ok(())}\n            Ok(Some(stored))=>{\n                let Picture {key,layer,..}=picture;\n                let asset=asset_name(&self.root,self.assets.len(),&stored);\n                if let Some(document)=self.document.as_mut() {document.assets.insert(asset.clone(),stored);}\n                self.assets.insert(key,(asset.clone(),layer.size));\n                self.place(layer,&asset)\n            }\n        }\n    }\n"
+  },
+  {
+   "id": "V3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "        match RasterConversion::new(name.to_owned(),raster,stencil) {\n            Ok(conversion)=>{self.pixels+=u64::from(size[0])*u64::from(size[1]);self.picture=Some(Picture {conversion,key,layer});Ok(())}\n            Err(kind)=>{self.count(kind);Ok(())}\n        }\n",
+   "replace": "        let stage=match original_jpeg(raster) {\n            Some(job)=>PictureStage::Admitting(Box::new(job)),\n            None=>match RasterConversion::new(name.to_owned(),raster,stencil) {\n                Ok(conversion)=>PictureStage::Converting(Box::new(conversion)),\n                Err(kind)=>{self.count(kind);return Ok(());}\n            },\n        };\n        self.pixels+=u64::from(size[0])*u64::from(size[1]);\n        self.picture=Some(Picture {stage,key,layer});\n        Ok(())\n"
+  },
+  {
+   "id": "V4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "/// 🖼️ A converted PDF picture kept as a PNG file; `None` when that file is above the limits of a picture.\nfn admitted(size:[u32;2],pixels:Vec<[u8;4]>)->Option<DrawingImageAsset> {\n    let file=semio_framework_pixels::encode_png_rgba8(size[0],size[1],pixels.as_flattened()).ok()?;\n    let mut job=semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(file).ok()?;\n    loop{if let Some(asset)=job.advance().ok()?{return Some(asset);}}\n}\n",
+   "replace": ""
+  },
+  {
+   "id": "V5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "if let Err(refusal)=self.turn() {self.release(refusal);return Err(refusal);}\n",
+   "replace": "if let Err(refusal)=self.turn() {self.release(refusal);return Err(refusal);}\n            if self.picture.as_ref().is_some_and(|picture|!matches!(picture.stage,PictureStage::Converting(_))) {break;}\n"
+  },
+  {
+   "id": "V6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "use image::{admit_raster,RasterConversion};",
+   "replace": "use image::{admit_raster,original_jpeg,RasterConversion};\nuse semio_s_artifact_draw_drawing_model::picture_pixels::{AdmissionJob,EncodeJob};"
+  },
+  {
+   "id": "V7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "/// ⏳️ The conversion of one admitted image",
+   "replace": "/// 📷️ The admission of the embedded JPEG itself, where the image draws it unchanged: no mask, colour key, inverted decode, turn or other extent.\npub fn original_jpeg(raster:&PdfRaster)->Option<AdmissionJob> {\n    let plain=raster.encoding==\"jpeg\"&&!raster.image_mask&&raster.soft_mask.is_none()&&raster.mask.is_none()&&raster.color_key.is_empty()&&raster.decode.first()!=Some(&1.0);\n    let info=plain.then(||probe(&raster.data).ok()).flatten()?;\n    (info.orientation==Orientation::NoTransforms&&[info.width,info.height]==[raster.width,raster.height]).then(||AdmissionJob::new(raster.data.clone()).ok()).flatten()\n}\n\n/// ⏳️ The conversion of one admitted image"
+  },
+  {
+   "id": "V8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "BlockingTurns,EffectTurns};\n",
+   "replace": "BlockingTurns,EffectTurns,Orientation};\nuse semio_s_artifact_draw_drawing_model::picture_pixels::{probe,AdmissionJob};\n"
+  },
+  {
+   "id": "V9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "images:BTreeMap<String,(String,[u32;2])>,pixels:u64,",
+   "replace": "images:BTreeMap<String,(String,[u32;2])>,pictures:Pictures,pixels:u64,"
+  },
+  {
+   "id": "V10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,images:BTreeMap::new(),",
+   "replace": "let pictures=Pictures::of(&nodes);\n        Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,pictures,images:BTreeMap::new(),"
+  },
+  {
+   "id": "V11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "self.definitions.ids.clear();self.images.clear();}",
+   "replace": "self.definitions.ids.clear();self.images.clear();self.pictures=Pictures::default();}"
+  },
+  {
+   "id": "V12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "        for _ in 0..budget {\n            let Some(work)=self.pending.pop() else{break;};",
+   "replace": "        for _ in 0..budget {\n            if let Some(admitted)=self.pictures.turn(){self.completed+=usize::from(admitted);break;}\n            let Some(work)=self.pending.pop() else{break;};"
+  },
+  {
+   "id": "V13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len(),done:self.pending.is_empty()})",
+   "replace": "Ok(SvgImportProgress {completed:self.completed,pending:self.pending.len()+self.pictures.left(),done:self.pending.is_empty()})"
+  },
+  {
+   "id": "V14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "let asset=decode_image(&data,IMAGE_PIXELS-self.pixels)?;",
+   "replace": "let asset=self.pictures.admitted.get(&data).filter(|asset|u64::from(asset.width)*u64::from(asset.height)<=IMAGE_PIXELS-self.pixels)?.clone();"
+  },
+  {
+   "id": "V15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "fn decode_image(data:&str,remaining:u64)->Option<DrawingImageAsset> {\n    let bytes=base64_codec::base64_standard_decode(data.strip_prefix(\"data:image/png;base64,\").or_else(||data.strip_prefix(\"data:image/jpeg;base64,\"))?).ok()?;\n    let mut job=semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob::new(bytes).ok()?;\n    let asset=loop{if let Some(asset)=job.advance().ok()?{break asset;}};\n    (u64::from(asset.width)*u64::from(asset.height)<=remaining).then_some(asset)\n}\n",
+   "replace": "/// 🧩️ Base64 characters one turn decodes; a multiple of four.\nconst PICTURE_TEXT_STEP:usize=65_536;\n\n/// 📷️ The embedded pictures of one source, admitted a bounded turn at a time before the elements that show them are built.\n#[derive(Default)]\nstruct Pictures {queue:Vec<String>,reading:Option<(String,Vec<u8>,usize)>,admitting:Option<(String,AdmissionJob)>,admitted:BTreeMap<String,DrawingImageAsset>}\n\nimpl Pictures {\n    fn of(nodes:&[Node])->Self {\n        let mut queue=nodes.iter().filter(|node|node.tag()==\"image\"&&!node.foreign()).map(|node|node.reference().split_ascii_whitespace().collect::<String>()).filter(|data|data.starts_with(\"data:image/png;base64,\")||data.starts_with(\"data:image/jpeg;base64,\")).collect::<Vec<_>>();\n        queue.sort_unstable();queue.dedup();\n        Self {queue,..Default::default()}\n    }\n    fn left(&self)->usize {self.queue.len()+usize::from(self.reading.is_some())+usize::from(self.admitting.is_some())}\n    /// 👣️ One turn: a run of base64 or one admission step; `None` once no picture is left, `true` when this turn finished one.\n    fn turn(&mut self)->Option<bool> {\n        if let Some((data,mut job))=self.admitting.take() {\n            return Some(match job.advance() {\n                Ok(None)=>{self.admitting=Some((data,job));false}\n                Ok(Some(asset))=>{self.admitted.insert(data,asset);true}\n                Err(_)=>true\n            });\n        }\n        if let Some((data,mut bytes,at))=self.reading.take() {\n            let body=data.split_once(',').map_or(\"\",|(_,body)|body).as_bytes();\n            let end=body.len().min(at+PICTURE_TEXT_STEP);\n            let Ok(run)=base64_codec::base64_standard_decode(&body[at..end]) else {return Some(true);};\n            bytes.extend_from_slice(&run);\n            if end<body.len() {self.reading=Some((data,bytes,end));return Some(false);}\n            return Some(match AdmissionJob::new(bytes) {Ok(job)=>{self.admitting=Some((data,job));false}Err(_)=>true});\n        }\n        let data=self.queue.pop()?;\n        self.reading=Some((data,Vec::new(),0));\n        Some(false)\n    }\n}\n"
+  },
+  {
+   "id": "V16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\n",
+   "replace": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob;\n"
+  },
+  {
+   "id": "V40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn fixture()->Value {",
+   "replace": "fn placed(images:Vec<Value>)->PdfPageProgram {\n    let operators=(0..images.len()).map(|at|json!({\"op\":\"Do\",\"args\":[format!(\"Im{at}\")]})).collect::<Vec<_>>();\n    let images=images.into_iter().enumerate().map(|(at,image)|(format!(\"Im{at}\"),image)).collect::<Map<_,_>>();\n    serde_json::from_value(json!({\"mediaBox\":[0,0,100,100],\"operators\":operators,\"resources\":{\"images\":images}})).unwrap()\n}\n/// ⏱️ A page of twenty photographs is admitted a bounded turn at a time: every picture takes its own few steps and no step takes two.\n#[test]\nfn a_page_of_many_pictures_is_admitted_a_bounded_turn_at_a_time() {\n    let (count,side)=(20_usize,128_usize);\n    let images=(0..count).map(|at|json!({\"width\":side,\"height\":side,\"bits\":8,\"colorSpace\":{\"family\":\"rgb\"},\"data\":(0..side*side*3).map(|byte|((byte*7+at*13)%251) as u8).collect::<Vec<_>>()})).collect();\n    let mut job=PdfImportJob::new(placed(images),\"import\",PdfImportLimits::default()).unwrap();\n    let (mut steps,mut completed)=(0,0);\n    loop {\n        let progress=job.advance(64).unwrap();\n        steps+=1;\n        assert!(progress.completed>=completed);\n        completed=progress.completed;\n        if progress.done {break;}\n    }\n    assert!((count*4..=count*9).contains(&steps),\"{steps} steps\");\n    assert_eq!(job.take().unwrap().0.assets.len(),count);\n}\n#[test]\nfn a_page_import_cancels_between_the_turns_of_one_picture() {\n    let data=vec![7_u8;512*512*3];\n    let mut job=PdfImportJob::new(placed(vec![json!({\"width\":512,\"height\":512,\"bits\":8,\"colorSpace\":{\"family\":\"rgb\"},\"data\":data})]),\"import\",PdfImportLimits::default()).unwrap();\n    for _ in 0..3 {assert!(!job.advance(1).unwrap().done);}\n    job.cancel();\n    assert!(job.advance(1).is_err()&&job.take().is_err());\n}\n/// 📷️ An embedded JPEG that the page draws unchanged is kept as it is; one whose own turn the page ignores is converted.\n#[test]\nfn an_embedded_jpeg_is_taken_over_without_encoding() {\n    let pictures:Value=serde_json::from_str(include_str!(\"../../../../../../../../../../🧬️schema/🖼️picture-pixels/🧫️fixtures/🔣️.json\")).unwrap();\n    let file=|name:&str|base64_codec::base64_standard_decode(pictures[\"pictures\"].as_array().unwrap().iter().find(|row|row[\"name\"]==name).unwrap()[\"data\"].as_str().unwrap().as_bytes()).unwrap();\n    for (name,size,media) in [(\"jpeg-progressive\",[24,16],\"image/jpeg\"),(\"jpeg-orientation-6\",[16,8],\"image/png\")] {\n        let source=file(name);\n        let (document,_)=run(placed(vec![json!({\"width\":size[0],\"height\":size[1],\"bits\":8,\"encoding\":\"jpeg\",\"data\":source})]),PdfImportLimits::default(),1).unwrap();\n        let asset=document.assets.values().next().unwrap();\n        assert_eq!((asset.width,asset.height,asset.media_type.to_string_owner()),(size[0],size[1],media.to_owned()),\"{name}\");\n        if media==\"image/jpeg\" {assert_eq!(asset.bytes(),semio_framework_pixels::remove_image_metadata(&source),\"{name}\");}\n    }\n}\nfn fixture()->Value {"
+  },
+  {
+   "id": "V41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn svg_import_cancels_without_a_partial_document(){",
+   "replace": "/// ⏱️ Embedded pictures are admitted a bounded turn at a time: reading, cleaning and keeping one takes steps in proportion to its size.\n#[test]\nfn svg_pictures_are_admitted_a_bounded_turn_at_a_time(){\n    let images=(0..3_u32).map(|at|{\n        let pixels=(0..65_536_u32).map(|pixel|{let noise=(pixel+at*65_536+1).wrapping_mul(2_654_435_761);[noise as u8,(noise>>8) as u8,(noise>>16) as u8,255]}).collect();\n        let asset=semio_s_artifact_draw_drawing_model::picture_pixels::picture_of(256,256,pixels).unwrap();\n        format!(\"<image href=\\\"{}\\\" width=\\\"10\\\" height=\\\"10\\\"/>\",semio_s_artifact_draw_drawing_model::picture_pixels::data_uri(&asset))\n    }).collect::<String>();\n    let mut job=super::SvgImportJob::new(&format!(\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"100\\\" height=\\\"100\\\">{images}</svg>\"),\"pictures\").unwrap();\n    let mut steps=0;\n    while !job.step(64).unwrap().done {steps+=1;}\n    assert!((3*9..=3*18).contains(&steps),\"{steps} steps\");\n    assert_eq!(job.take().unwrap().assets.len(),3);\n}\n#[test]\nfn svg_import_cancels_without_a_partial_document(){"
+  }
+ ],
+ "open": [
+  "Not compiled or run."
+ ],
+ "deletes": [
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "sha256": "362b862baf65a16208e1e136b66849a4149c1d0726b0b4a73a35d688ae3e837f"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "sha256": "bf166db26c1179646633ba1ca0fb7beb3e32fd185611c1a3e624750fab594b0b"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🦀️.rs",
+   "sha256": "33ab12d1054020352777a1aa8b53c689d4bc2419517c0e4fa14dc8082678311b"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🟦️.ts",
+   "sha256": "95cffa7d73bc098391d423157480de786aaa0a8795590c6e62959beb52ea3056"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🧫️fixtures/🔣️.json",
+   "sha256": "869dbe4e3a3312acb5d24ce3258796f2219c1faaf2c0ab6a4347594815e0471f"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🧫️fixtures/🕸️webp.json",
+   "sha256": "f88b0338d506e4877e228c4079283970b0e18ec37d719a085f24f1f688355f1c"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🧫️fixtures/⚠️invalid/🔣️.json",
+   "sha256": "1a775160dcd000f8d0c3e010d01a0017458ca68366c098bf9ffd9c39a1cd6ab8"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️schema/🔣️.json",
+   "sha256": "51649735608e4d29096d0030014524aef510f26d95857981e97cf2571dc3717b"
+  }
+ ]
+}

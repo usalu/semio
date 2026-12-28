@@ -99,7 +99,7 @@ async function mount(world: ReturnType<typeof shell>, content?: (windowId: strin
     const recovery = useGuestRecovery(world.core as never, world.openDocument as never, (key) => void world.sessions.delete(key), () => {});
     const shown = state.layout.shellLayout === null ? windowKinds.map((kind) => kind.id) : [...windowLayoutWindowIdsV1(state.layout.shellLayout)];
     return (
-      <div ref={scope.rootRef as never}>
+      <div data-shell-id="restart" ref={scope.rootRef as never}>
         <GuestRecoveryNotice recovery={recovery} locale="en" />
         {state.plugin.error ? (
           <p role="alert">{state.plugin.error}</p>
@@ -251,14 +251,14 @@ describe("guest recovery in the mounted shell", () => {
     expect(document.activeElement).toBe(typing);
     const press = () => {
       const event = new KeyboardEvent("keydown", { key: "w", bubbles: true, cancelable: true });
-      document.body.dispatchEvent(event);
+      document.activeElement!.dispatchEvent(event);
       return event.defaultPrevented;
     };
     const admit = world.holdCreation();
 
     await view.lose();
     expect(press()).toBe(true);
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(view.container.querySelector("[data-semio-edit-guard]"));
     await act(async () => {
       admit();
       await vi.advanceTimersByTimeAsync(0);

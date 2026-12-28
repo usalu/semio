@@ -19,10 +19,17 @@ export interface UiControlPort {
   queryDraft?(record: UiNodeRecord, draft: string, signal: AbortSignal): Promise<string | undefined>;
 }
 
-export interface UiControlContext {
-  readonly controls: UiControlPort;
+export interface UiControlScope {
   readonly localDocumentOwner?: LocalDocumentOwnerV1 | null;
+  /** 🪪️ The DOM id of the row this subtree renders inside — a tree row or a table row. A node key is unique only among its
+   * siblings, so a row's inline controls and cells are addressed under their row ({@link uiNodeDomId}). */
   readonly domScope?: string;
+  /** 🧱 The direct control sharing its grid cell's frame. */
+  readonly tableCellId?: UiNodeId;
+}
+
+export interface UiControlContext extends UiControlScope {
+  readonly controls: UiControlPort;
   readonly field?: UiControlField;
 }
 
@@ -43,7 +50,7 @@ export interface UiControlDocument {
 }
 
 /** 📃️ Adapts the real document's reads, publication and intent mint without copying its nodes. */
-export function documentControlContext(context: { readonly store: UiControlDocument; readonly onIntent: (intent: UiIntent) => UiControlCompletion; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null; readonly domScope?: string; readonly queryDraft?: (record: UiNodeRecord, draft: string, signal: AbortSignal) => Promise<string | undefined> }): UiControlContext {
+export function documentControlContext(context: UiControlScope & { readonly store: UiControlDocument; readonly onIntent: (intent: UiIntent) => UiControlCompletion; readonly queryDraft?: (record: UiNodeRecord, draft: string, signal: AbortSignal) => Promise<string | undefined> }): UiControlContext {
   const source = context.store;
   const read = (id: UiNodeId) => source.getNodeSnapshot(id);
   const hasBody = (record: UiNodeRecord) => record.component.type === "input" && record.component.commit === UI_RETAINED_TEXT_BODY_COMMIT;
@@ -63,6 +70,7 @@ export function documentControlContext(context: { readonly store: UiControlDocum
   return {
     localDocumentOwner: context.localDocumentOwner,
     domScope: context.domScope,
+    tableCellId: context.tableCellId,
     controls: {
       identity: source,
       surface: () => source.getState().surface,

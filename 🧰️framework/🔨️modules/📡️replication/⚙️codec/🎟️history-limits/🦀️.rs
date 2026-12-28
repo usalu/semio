@@ -15,7 +15,7 @@ impl HistoryReadLimits{
 }
 
 /// 🗄️ The bytes one saved document history may hold: the ceiling of the document archive.
-pub const HISTORY_DOCUMENT_BYTES: u32 = 80 * 1024 * 1024;
+pub const HISTORY_DOCUMENT_BYTES: u32 = 128 * 1024 * 1024;
 /// 📏️ The fewest bytes one history frame takes, which bounds the records of a file.
 pub const HISTORY_MINIMUM_FRAME_BYTES: u32 = 11;
 /// 🔢️ The most items one list of a history may hold: operations of one edit, identities of one transition, dependencies,
@@ -25,7 +25,7 @@ pub const HISTORY_MAXIMUM_LIST_ITEMS: u32 = 100_000;
 impl HistoryReadLimits {
     /// 📚️ The one read policy of saved histories, document and member alike: every byte and record ceiling is the document
     /// archive's, so whatever can be saved is read back.
-    pub const DOCUMENT: Self = Self { file_bytes: HISTORY_DOCUMENT_BYTES, frame_body_bytes: HISTORY_DOCUMENT_BYTES, records: HISTORY_DOCUMENT_BYTES / HISTORY_MINIMUM_FRAME_BYTES, maximum_fields: 128, maximum_text_bytes: 1_048_576, maximum_binary_bytes: HISTORY_DOCUMENT_BYTES, maximum_json_bytes: 1_048_576, maximum_json_allocation_bytes: 8_388_608, maximum_json_items: 65_536, maximum_json_depth: 64 };
+    pub const DOCUMENT: Self = Self { file_bytes: HISTORY_DOCUMENT_BYTES, frame_body_bytes: HISTORY_DOCUMENT_BYTES, records: HISTORY_DOCUMENT_BYTES / HISTORY_MINIMUM_FRAME_BYTES, maximum_fields: Self::MAXIMUM_FIELDS, maximum_text_bytes: 1_048_576, maximum_binary_bytes: HISTORY_DOCUMENT_BYTES, maximum_json_bytes: 1_048_576, maximum_json_allocation_bytes: 8_388_608, maximum_json_items: 65_536, maximum_json_depth: 64 };
 }
 
 #[cfg(test)]
@@ -36,6 +36,7 @@ mod one_source_tests {
     #[test]
     fn writers_stay_within_the_readers() {
         assert!(64 * 1024 * 1024 < HISTORY_DOCUMENT_BYTES as usize);
+        assert_eq!(HISTORY_DOCUMENT_BYTES, 134_217_728, "the document archive ceiling: a history inside a saved archive is always read back");
         assert!(HISTORY_MAXIMUM_LIST_ITEMS >= 100_000);
         assert!(HistoryReadLimits::DOCUMENT.validate().is_ok());
     }

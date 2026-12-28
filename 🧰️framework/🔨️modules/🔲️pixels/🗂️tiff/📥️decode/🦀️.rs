@@ -6,13 +6,15 @@ use semio_framework_pixels_raster::RasterImage;
 
 #[path="🗜️stream/🦀️.rs"]
 mod stream;
+#[path="🎚️deep/🦀️.rs"]
+mod deep;
 use stream::{Stream,WINDOW};
 
 const INVALID:DecodeError=DecodeError::Invalid("Invalid TIFF file. | Ungültige TIFF-Datei.");
 const TRUNCATED:DecodeError=DecodeError::Invalid("The TIFF file ends too early. | Die TIFF-Datei endet vorzeitig.");
 const BIG:DecodeError=DecodeError::Unsupported("BigTIFF is not supported. | BigTIFF wird nicht unterstützt.");
 const PAGES:DecodeError=DecodeError::Unsupported("Multi-page TIFF is not supported. Save one page and import it. | Mehrseitige TIFF-Dateien werden nicht unterstützt. Speichere eine Seite und importiere sie.");
-const DEPTH:DecodeError=DecodeError::Unsupported("Only TIFF with 8 bits per sample is supported (not 1, 4, 16 or 32 bit). | Nur TIFF mit 8 Bit je Kanal wird unterstützt (nicht 1, 4, 16 oder 32 Bit).");
+const DEPTH:DecodeError=DecodeError::Unsupported("Only TIFF with 8 or 16 bits per sample is supported (not 1, 4 or 32 bit). | Nur TIFF mit 8 oder 16 Bit je Kanal wird unterstützt (nicht 1, 4 oder 32 Bit).");
 const COMPRESSION:DecodeError=DecodeError::Unsupported("This TIFF compression (for example JPEG or fax) is not supported. | Diese TIFF-Kompression (zum Beispiel JPEG oder Fax) wird nicht unterstützt.");
 const CMYK:DecodeError=DecodeError::Unsupported("CMYK TIFF is not supported. Convert it to RGB. | CMYK-TIFF wird nicht unterstützt. Wandle es in RGB um.");
 const COLOR:DecodeError=DecodeError::Unsupported("Only grey, RGB, RGBA and palette TIFF is supported (not YCbCr or Lab). | Nur Graustufen-, RGB-, RGBA- und Paletten-TIFF wird unterstützt (nicht YCbCr oder Lab).");
@@ -32,7 +34,7 @@ struct Field{kind:u16,count:u32,at:u32}
 pub struct TiffDecodeJob{
  input:DecodeInput,control:DecodeControl,phase:&'static str,little:bool,directory:usize,entries:usize,entry:usize,fields:[Field;20],
  width:usize,height:usize,compression:u16,photometric:u16,samples:usize,predictor:bool,associated:bool,
- tiled:bool,segment_width:usize,segment_height:usize,across:usize,segments:usize,segment:usize,segment_row:usize,x:usize,previous:[u8;4],done:usize,
+ tiled:bool,segment_width:usize,segment_height:usize,across:usize,segments:usize,segment:usize,segment_row:usize,x:usize,previous:[u8;4],done:usize,deep:bool,previous_deep:[u16;4],
  palette:[[u8;3];256],palette_at:usize,palette_wide:bool,row:Vec<u8>,stream:Stream,image:RasterImage,
 }
 
@@ -40,7 +42,7 @@ impl TiffDecodeJob{
  pub fn new(input:DecodeInput)->Result<Self,(DecodeError,DecodeInput)>{
   if input.data.len()<8||input.data.len()>input.max_bytes||!(input.data.starts_with(b"II")||input.data.starts_with(b"MM")){return Err((INVALID,input))}
   let little=input.data[0]==b'I';
-  Ok(Self{input,control:Default::default(),phase:"header",little,directory:0,entries:0,entry:0,fields:[Field::default();20],width:0,height:0,compression:1,photometric:0,samples:1,predictor:false,associated:false,tiled:false,segment_width:0,segment_height:0,across:1,segments:0,segment:0,segment_row:0,x:0,previous:[0;4],done:0,palette:[[0;3];256],palette_at:0,palette_wide:false,row:Vec::new(),stream:Stream::new(1),image:RasterImage::default()})
+  Ok(Self{input,control:Default::default(),phase:"header",little,directory:0,entries:0,entry:0,fields:[Field::default();20],width:0,height:0,compression:1,photometric:0,samples:1,predictor:false,associated:false,tiled:false,segment_width:0,segment_height:0,across:1,segments:0,segment:0,segment_row:0,x:0,previous:[0;4],done:0,deep:false,previous_deep:[0;4],palette:[[0;3];256],palette_at:0,palette_wide:false,row:Vec::new(),stream:Stream::new(1),image:RasterImage::default()})
  }
  fn short(&self,at:usize)->Result<u16,DecodeError>{let bytes:[u8;2]=self.input.data.get(at..at+2).ok_or(TRUNCATED)?.try_into().map_err(|_|TRUNCATED)?;Ok(if self.little{u16::from_le_bytes(bytes)}else{u16::from_be_bytes(bytes)})}
  fn long(&self,at:usize)->Result<u32,DecodeError>{let bytes:[u8;4]=self.input.data.get(at..at+4).ok_or(TRUNCATED)?.try_into().map_err(|_|TRUNCATED)?;Ok(if self.little{u32::from_le_bytes(bytes)}else{u32::from_be_bytes(bytes)})}
@@ -87,8 +89,11 @@ impl TiffDecodeJob{
   self.compression=match self.single(259,1)?{1=>1,5=>5,8|32946=>8,32773=>32773,_=>return Err(COMPRESSION)};
   self.samples=self.single(277,1)? as usize;
   let bits=self.field(258).ok_or(DEPTH)?;
-  for index in 0..(bits.count as usize).min(8){if self.value(bits,index)?!=8{return Err(DEPTH)}}
+  self.deep=self.value(bits,0)?==16;
+  let depth=if self.deep{16}else{8};
+  for index in 0..(bits.count as usize).min(8){if self.value(bits,index)?!=depth{return Err(DEPTH)}}
   self.photometric=self.single(262,1)? as u16;
+  if self.deep&&self.photometric==3{return Err(DEPTH)}
   let colors=match self.photometric{0|1|3=>1,2=>3,5=>return Err(CMYK),_=>return Err(COLOR)};
   if self.samples<colors||self.samples>colors+1||self.photometric==3&&self.samples!=1{return Err(SAMPLES)}
   if let Some(field)=self.field(339){for index in 0..(field.count as usize).min(8){if self.value(field,index)?!=1{return Err(SAMPLES)}}}
@@ -122,7 +127,7 @@ impl TiffDecodeJob{
   if self.palette_at==256{self.phase="allocate";}
   Ok(())
  }
- fn row_bytes(&self)->usize{self.segment_width*self.samples}
+ fn row_bytes(&self)->usize{self.segment_width*self.samples*if self.deep{2}else{1}}
  fn origin(&self)->(usize,usize){if self.tiled{(self.segment%self.across*self.segment_width,self.segment/self.across*self.segment_height)}else{(0,self.segment*self.segment_height)}}
  fn begin_segment(&mut self)->Result<(),DecodeError>{
   let(offsets,counts)=if self.tiled{(324,325)}else{(273,279)};
@@ -147,8 +152,7 @@ impl TiffDecodeJob{
   }
   self.x+=count;self.done+=count;
   if self.x<out_width{return}
-  self.x=0;self.row.clear();self.segment_row+=1;self.phase="fill";
-  if self.segment_row==self.segment_height.min(self.height-y0){self.segment+=1;self.phase=if self.segment==self.segments{"complete"}else{"segment"};}
+  self.end_row();
  }
 }
 
@@ -173,7 +177,7 @@ impl DecodeMachine for TiffDecodeJob{
    "window"=>{if fill_zero(&mut self.stream.window,WINDOW,CHUNK*4){self.phase="segment";}Ok(())}
    "segment"=>self.begin_segment(),
    "fill"=>{let total=self.row_bytes();self.stream.pull(&self.input.data,&mut self.row,total)?;if self.row.len()==total{self.phase="emit";}Ok(())}
-   "emit"=>{self.emit();Ok(())}
+   "emit"=>{if self.deep{self.emit_deep();}else{self.emit();}Ok(())}
    _=>Err(DecodeError::Incomplete),
   }
  }

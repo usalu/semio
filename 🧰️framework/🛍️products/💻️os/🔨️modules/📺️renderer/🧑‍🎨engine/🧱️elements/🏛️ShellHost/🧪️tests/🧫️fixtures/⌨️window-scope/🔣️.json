@@ -315,8 +315,8 @@
       "mode": "generate",
       "focusedWindowId": "generation3d-generate-preview",
       "actionId": "addGeneration",
-      "expectedKind": "owner",
-      "expectedWindowId": "generation3d-generations"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
       "id": "generate-owner-at-seed",
@@ -333,8 +333,8 @@
       "mode": "generate",
       "focusedWindowId": null,
       "actionId": "addGeneration",
-      "expectedKind": "owner",
-      "expectedWindowId": "generation3d-generations"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
       "id": "edit-has-no-owner",
@@ -360,26 +360,26 @@
       "mode": "edit",
       "focusedWindowId": "procedural-preview",
       "actionId": "selectNextNode",
-      "expectedKind": "owner",
-      "expectedWindowId": "procedural-main"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
-      "id": "generate-preview-verb-in-layout-order",
+      "id": "generate-preview-verb-outside-preview",
       "app": "generation3d",
       "mode": "generate",
       "focusedWindowId": "generation3d-generations",
       "actionId": "setCamera",
-      "expectedKind": "owner",
-      "expectedWindowId": "generation3d-generate-preview"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
-      "id": "edit-preview-verb-in-layout-order",
+      "id": "edit-preview-verb-outside-preview",
       "app": "generation3d",
       "mode": "edit",
       "focusedWindowId": "procedural-main",
       "actionId": "setCamera",
-      "expectedKind": "owner",
-      "expectedWindowId": "procedural-preview"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
       "id": "unknown-verb",
@@ -405,17 +405,17 @@
       "mode": "stacked",
       "focusedWindowId": "left",
       "actionId": "rightOnly",
-      "expectedKind": "owner",
-      "expectedWindowId": "right"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     },
     {
-      "id": "stale-focus-falls-back-to-owner",
+      "id": "stale-focus-has-no-owner",
       "app": "tabbed",
       "mode": "stacked",
       "focusedWindowId": "hidden",
       "actionId": "leftOnly",
-      "expectedKind": "owner",
-      "expectedWindowId": "left"
+      "expectedKind": "unowned",
+      "expectedWindowId": null
     }
   ],
   "tabPresentation": [
@@ -449,19 +449,31 @@
       "locale": "en",
       "chord": "⌘⇧G",
       "label": "Add Generation",
-      "text": "⌘⇧G · Add Generation — not available in this mode"
+      "text": "⌘⇧G · Add Generation — not available in this window"
     },
     {
       "locale": "de",
       "chord": "⌘⇧G",
       "label": "Generation hinzufügen",
-      "text": "⌘⇧G · Generation hinzufügen — in diesem Modus nicht verfügbar"
+      "text": "⌘⇧G · Generation hinzufügen — in diesem Fenster nicht verfügbar"
+    },
+    {
+      "locale": "de-CH",
+      "chord": "⌘⇧G",
+      "label": "Generation hinzufügen",
+      "text": "⌘⇧G · Generation hinzufügen — in diesem Fenster nicht verfügbar"
+    },
+    {
+      "locale": "EN_gb",
+      "chord": "⌘⇧G",
+      "label": "Add Generation",
+      "text": "⌘⇧G · Add Generation — not available in this window"
     },
     {
       "locale": "fr",
       "chord": "⌘⇧G",
       "label": "Add Generation",
-      "text": "⌘⇧G · Add Generation — not available in this mode | in diesem Modus nicht verfügbar"
+      "text": "⌘⇧G · Add Generation — not available in this window | in diesem Fenster nicht verfügbar"
     }
   ],
   "reservedChords": {

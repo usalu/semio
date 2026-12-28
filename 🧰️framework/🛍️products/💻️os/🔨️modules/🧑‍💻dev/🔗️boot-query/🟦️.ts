@@ -32,6 +32,11 @@ export const BOOT_QUERY_EXAMPLE_PARAM = "example";
  * handing an unbounded string to `URLSearchParams`. */
 export const BOOT_QUERY_CAPACITY = 8192;
 
+/** 📚️ Reads a published page's example seed without pinning the editor. */
+export function readBootDefaultExampleV1(document: Pick<Document, "querySelector">): string | undefined {
+  return document.querySelector('meta[name="semio-default-example"]')?.getAttribute("content") || undefined;
+}
+
 /** 🔗️ Resolves the boot-time {@link AppRole} from a raw `location.search`.
  *
  * `"viewer"` and `"editor"` are the only accepted spellings; an absent OR unrecognized `?role=` falls

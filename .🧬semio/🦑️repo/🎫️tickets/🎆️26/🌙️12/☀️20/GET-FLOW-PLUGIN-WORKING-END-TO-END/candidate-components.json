@@ -1,0 +1,70 @@
+{
+  "components": [
+    {
+      "pluginId": "flow",
+      "role": "plugin",
+      "directory": "🌊️flow",
+      "packageId": "semio:flow"
+    },
+    {
+      "pluginId": "note",
+      "role": "plugin",
+      "directory": "🗒️note",
+      "packageId": "semio:note"
+    },
+    {
+      "pluginId": "flow-extension-bim",
+      "role": "extension",
+      "directory": "🏘️flow-extension-bim",
+      "packageId": "semio:flow-extension-bim"
+    },
+    {
+      "pluginId": "flow-extension-list",
+      "role": "extension",
+      "directory": "📃️flow-extension-list",
+      "packageId": "semio:flow-extension-list"
+    },
+    {
+      "pluginId": "flow-extension-brep",
+      "role": "extension",
+      "directory": "🧊️flow-extension-brep",
+      "packageId": "semio:flow-extension-brep"
+    },
+    {
+      "pluginId": "flow-extension-dictionary",
+      "role": "extension",
+      "directory": "📚️flow-extension-dictionary",
+      "packageId": "semio:flow-extension-dictionary"
+    },
+    {
+      "pluginId": "flow-extension-text",
+      "role": "extension",
+      "directory": "📝️flow-extension-text",
+      "packageId": "semio:flow-extension-text"
+    },
+    {
+      "pluginId": "flow-extension-primitive",
+      "role": "extension",
+      "directory": "🔤️flow-extension-primitive",
+      "packageId": "semio:flow-extension-primitive"
+    },
+    {
+      "pluginId": "flow-extension-draw",
+      "role": "extension",
+      "directory": "🎨️flow-extension-draw",
+      "packageId": "semio:flow-extension-draw"
+    },
+    {
+      "pluginId": "flow-extension-logic",
+      "role": "extension",
+      "directory": "🔀️flow-extension-logic",
+      "packageId": "semio:flow-extension-logic"
+    },
+    {
+      "pluginId": "flow-extension-math",
+      "role": "extension",
+      "directory": "🧮️flow-extension-math",
+      "packageId": "semio:flow-extension-math"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "values": [
+      1,
+      1,
+      2
+    ]
+  },
+  "captions": {
+    "en": "Pie chart “Sales <svg onload=\"alert(1)\">” at E3 — cached values: 1; 1; 2 (may be outdated)",
+    "de": "Kreisdiagramm “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Werte: 1; 1; 2 (möglicherweise veraltet)"
+  },
+  "fractions": [
+    0.25,
+    0.25,
+    0.5
+  ],
+  "unsafeTitle": "Sales <svg onload=\"alert(1)\">"
+}

@@ -6,11 +6,12 @@ import { PLANAR_VIEWPOINTS, type Asset, type Manifest } from "../../../../🧬�
 import { APP_CONFIG, categoryPicks, previewLayout, type PreviewSpan } from "../../../../🎯️targets/⚛️react/🔨️modules/⚙️config/🟦️.ts";
 
 /** 🏞️ Draw clip zero at the same scale and world origin as the interactive preview. */
-export function overviewStills(root: string): string {
+export function overviewStills(root: string): { readonly svg: string; readonly phoneSvg: string; readonly spans: Readonly<Record<string, readonly PreviewSpan[]>> } {
   const manifest: Manifest = JSON.parse(readFileSync(join(root, "🔣️.json"), "utf8"));
   const featured = manifest.collections.find((collection) => collection.id === APP_CONFIG.featuredCollection)!.assets;
-  const paths: string[] = [];
+  const paths = new Map<string, string>();
   const spans = new Map<string, PreviewSpan>();
+  const groups: Record<string, readonly PreviewSpan[]> = {};
   const measure = (id: string): PreviewSpan => {
     const cached = spans.get(id);
     if (cached) return cached;
@@ -30,7 +31,7 @@ export function overviewStills(root: string): string {
         }
       }
       const pathsOf = contours.map((lines, index) => lines.length ? `<path d="${lines.join("")}" fill="${index ? "none" : "var(--base,none)"}" vector-effect="non-scaling-stroke"/>` : "");
-      paths.push(`<g id="staffage-ink-${view}-${id}" transform="scale(${1 / unit})" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round">${pathsOf.join("")}</g>`);
+      paths.set(`${view}-${id}`, `<g id="staffage-ink-${view}-${id}" transform="scale(${1 / unit})" stroke="currentColor" stroke-width="0.8" stroke-linejoin="round">${pathsOf.join("")}</g>`);
     }
     const width = Math.max(0.1, state.bounds.maxX - state.bounds.minX);
     const lane = clip.rootMotion === "plant" && clip.advanceM !== undefined ? Math.max(clip.advanceM * 2, width) : null;
@@ -40,11 +41,16 @@ export function overviewStills(root: string): string {
   };
   const symbol = (id: string, ids: readonly string[]): string => {
     const figures = ids.map(measure).map((span) => id === "hero" ? span : { ...span, lane: null });
+    groups[id] = figures;
     const { items, totalM, tallestM } = previewLayout(figures);
     const ink = items.map((item) => `<use href="#staffage-ink-elevation-${item.id}" x="${item.x + (item.lane === null ? -item.root : item.phase)}"/>`).join("");
-    return `<symbol id="staffage-still-${id}" data-spans='${JSON.stringify(figures)}' viewBox="-0.05 ${-tallestM * 1.08} ${totalM + 0.1} ${tallestM * 1.08 + 0.05}">${ink}</symbol>`;
+    return `<symbol id="staffage-still-${id}" viewBox="-0.05 ${-tallestM * 1.08} ${totalM + 0.1} ${tallestM * 1.08 + 0.05}">${ink}</symbol>`;
   };
-  const symbols = manifest.categories.flatMap(({ id }) => [true, false].map((compact) => symbol(compact ? id : id + "-wide", categoryPicks(manifest.entries, id, compact).map((entry) => entry.id))));
+  const compact = manifest.categories.map(({ id }) => symbol(id, categoryPicks(manifest.entries, id, true).map((entry) => entry.id)));
+  const symbols = [...compact, ...manifest.categories.map(({ id }) => symbol(id + "-wide", categoryPicks(manifest.entries, id, false).map((entry) => entry.id)))];
   symbols.push(symbol("hero", featured));
-  return `<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>${paths.join("")}${symbols.join("")}</defs></svg>`;
+  const phoneIds = new Set(manifest.categories.flatMap(({ id }) => groups[id]!.map((span) => span.id)));
+  const phonePaths = [...phoneIds].map((id) => paths.get(`elevation-${id}`)!);
+  const sheet = (ink: readonly string[], definitions: readonly string[]) => `<svg xmlns="http://www.w3.org/2000/svg"><defs>${ink.join("")}${definitions.join("")}</defs></svg>`;
+  return { svg: sheet([...paths.values()], symbols), phoneSvg: sheet(phonePaths, compact), spans: groups };
 }

@@ -1,0 +1,245 @@
+[
+  {
+    "name": "admits the prototype receipt-bound shape",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "admits the release profile",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "rejects an incorrect profile",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "debug",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a host-provided offer with missing modules",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": []
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an offer ID with noncanonical hex",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a noncanonical plugin ID",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "../../video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an overlong plugin ID",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an overlong component root",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects repeated consumed topics",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "video",
+            "video"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects noncanonical component digest",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an incomplete descriptor digest",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ]
+        }
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects undeclared module fields",
+    "value": {
+      "schema": "semio.native.generation-offer/v1",
+      "offerId": "0123456789abcdef0123456789abcdef",
+      "profile": "prototype",
+      "modules": [
+        {
+          "pluginId": "stdio-video",
+          "packageId": "semio:stdio-video",
+          "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "semanticDescriptorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "root": "/verified/native/model",
+          "consumes": [
+            "stdio.artifact-catalog"
+          ],
+          "lease": "arbitrary"
+        }
+      ]
+    },
+    "accepted": false
+  }
+]

@@ -156,9 +156,9 @@ impl<'ctx> PointerCtx<'ctx> {
                 return Ok(true);
             }
             id if id.starts_with("framework.utility.collection.") => {
-                let collection_id = id.trim_start_matches("framework.utility.collection.");
-                let expanded = self.windows.utility_collection_expanded.get(collection_id).copied().unwrap_or(false);
-                self.windows.utility_collection_expanded.insert(collection_id.to_string(), !expanded);
+                let key = &id["framework.utility.collection.".len()..];
+                let expanded = self.windows.utility_collection_expanded.entry(key.to_owned()).or_default();
+                *expanded = !*expanded;
                 return Ok(true);
             }
             id if id.starts_with("shell.example.") => {
@@ -364,11 +364,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 if let Some(action) = action {
                     let claimed = self.input.claim_text_selection_action(&action) || self.input.claim_canvas_view_action(&action) || origin.is_some_and(|(x, y)| self.input.claim_text_editor_menu_action(&action, x, y));
                     if !claimed {
-                        if action.controller_id == SHELL_MENU_CONTROLLER_ID {
-                            self.activate_palette_action(&action.action).await?;
-                        } else {
-                            self.as_actions().dispatch_action(action).await?;
-                        }
+                        self.activate_menu_descriptor(action).await?;
                     }
                 }
                 return Ok(true);

@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+const path="/Users/ueli/Documents/semio/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog";
+const source=await readFile(path+"/🏗️loader/🦀️.rs","utf8");
+const start=source.indexOf("pub async fn prepare_current_observed"),end=source.indexOf("    #[cfg(",start);assert(start>=0&&end>start);const prepare=source.slice(start,end);
+assert(prepare.includes("active_pointer == Some(current_bytes.as_slice())"));assert(prepare.includes("verified.current_pointer_token = Some(current_bytes.clone().into_boxed_slice())"));assert(prepare.includes("Self::verify_selected"));assert(prepare.includes("verified.generation_id() != current.generation_id"));assert(!prepare.includes("commit_selected"));assert(!prepare.includes("preflight::check"));
+const fence=source.slice(source.indexOf("pub async fn fence(self"),source.indexOf("impl FencedTrustedCatalogV1"));assert(fence.indexOf("acquire_publication")<fence.indexOf("observed != current_bytes"));assert(fence.indexOf("observed != current_bytes")<fence.indexOf("Ok(FencedTrustedCatalogV1"));assert(!fence.includes("commit_selected"));
+const commit=source.slice(source.indexOf("impl FencedTrustedCatalogV1"),source.indexOf("impl CommittedTrustedCatalogV1"));assert(commit.indexOf("context.checkpoint()")<commit.indexOf("Ok(CommittedTrustedCatalogV1"));assert(!commit.includes("drop(owner)"));
+const selectedVerify=source.slice(source.indexOf("pub(super) async fn verify_selected"));assert(selectedVerify.includes("preflight::check(&registration)"));assert(!source.includes("commit_artifact_assembly_registry_plan"));
+const load=source.slice(source.indexOf("pub async fn load_current_observed"),start);assert(load.includes("prepare_current_observed"));assert(load.includes("prepared.fence(context).await?.commit(context)?.into_catalog()"));
+const fixture=JSON.parse(await readFile(path+"/🧪️tests/🧫️fixtures/🗂️prepared-current/🔣️.json","utf8"));const schema=JSON.parse(await readFile(path+"/🧪️tests/🧫️fixtures/🗂️prepared-current/🔣️.schema.json","utf8"));assert(new Ajv({strict:true}).validate(schema,fixture));
+const sql=new Database(":memory:");for(const row of fixture.cases){const own=row.current!==null&&row.current===row.observed;const independent=sql.query("select ? = ? as admitted").get(row.observed,row.current) as {admitted:number|null};assert.equal(own,row.commit,row.id);assert.equal(independent.admitted===1,row.commit,row.id)}sql.close();
+console.log("PASS prepared catalog source boundary and four portable pointer outcomes (Ajv and SQLite)");

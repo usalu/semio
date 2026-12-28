@@ -109,6 +109,7 @@ export function browserSupportV1(view: Window & typeof globalThis): BrowserSuppo
  * Self-contained on purpose: a page embeds this function's source as a classic script, so it speaks even where no module loads. */
 export function showUnsupportedBrowserV1(view: Window & typeof globalThis, messages: Readonly<Record<string, string>>, support: BrowserSupportV1): boolean {
   if (support !== "none") return false;
+  view.document.documentElement.setAttribute("data-semio-browser-support", "none");
   function show() {
     var page = view.document;
     if (page.querySelector("[data-semio=unsupported-browser]")) return;

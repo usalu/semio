@@ -1,0 +1,42 @@
+{
+  "hostVariant": "s",
+  "hostPlugin": "space",
+  "tag": "3d-artifacts",
+  "members": [
+    "stdio-bim",
+    "stdio-cad",
+    "stdio-mesh"
+  ],
+  "actions": [
+    {
+      "action": "load",
+      "verb": "loadPluginGroup",
+      "terminal": "succeeded",
+      "mounted": true
+    },
+    {
+      "action": "reload",
+      "verb": "reloadPluginGroup",
+      "terminal": "succeeded",
+      "mounted": true
+    },
+    {
+      "action": "cancel",
+      "verb": "reloadPluginGroup",
+      "terminal": "cancelled",
+      "mounted": true
+    },
+    {
+      "action": "unload",
+      "verb": "unloadPluginGroup",
+      "terminal": "succeeded",
+      "mounted": false
+    }
+  ],
+  "retain": {
+    "tag": "spreadsheets",
+    "members": [
+      "stdio-office"
+    ]
+  }
+}

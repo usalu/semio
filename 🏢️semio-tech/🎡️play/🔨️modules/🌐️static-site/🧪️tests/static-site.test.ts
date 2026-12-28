@@ -6,13 +6,23 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writ
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {get} from "node:http";
-import {gunzipSync} from "fflate";
-import {exportStaticSite, serveStaticSite, staticSiteChannelFindings, staticSiteDescriptorFindings, staticSiteFindings} from "../🟦️.ts";
+import {gzipSync, gunzipSync} from "fflate";
+import {JSDOM} from "jsdom";
+import {PNG} from "pngjs";
+import {minimatch} from "minimatch";
+import Ajv2020 from "ajv/dist/2020";
+import {exportStaticSite, ownedBundleStartupV1, serveStaticSite, staticSiteChannelFindings, staticSiteDescriptorFindings, staticSiteFindings, staticSiteSelection, writeStaticSiteStorageWorker} from "../🟦️.ts";
 import {startup} from "../🗄️browser-storage/release.mjs";
+import {fetchFirst, startPage} from "../🗄️browser-storage/page-start.js";
 import patterns from "../🗄️browser-storage/startup.json";
+import siteTexts from "../🗄️browser-storage/texts.json";
 import law from "./🧫️fixtures/🔣️.json";
 
-const write = (root: string, name: string, text: string): void => {mkdirSync(dirname(join(root, name)), {recursive: true}); writeFileSync(join(root, name), text);};
+const descriptorSelection = {variant: law.descriptor.primary, editor: law.descriptor.editor, requiredActions: law.descriptor.required};
+
+const write = (root: string, name: string, bytes: string | Buffer): void => {mkdirSync(dirname(join(root, name)), {recursive: true}); writeFileSync(join(root, name), bytes);};
+const descriptorPack = "🛂️.descriptor.semio";
+const samplePack = Buffer.from(law.descriptor.packCases[0]!.source!, "base64");
 
 /** 📥️ Bytes that arrive before an answer ends or breaks, without the retries of fetch. */
 const received = (url: string): Promise<number> => new Promise(done => get(url, {agent: false}, response => {
@@ -57,6 +67,120 @@ test("export and serve", async () => {
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 
+test("the published classic storage worker registers its lifecycle handlers", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "play-worker-"));
+  const {window} = new JSDOM("", {runScripts: "outside-only"});
+  try {
+    await writeStaticSiteStorageWorker(directory, {trees: [], large: {}}, "");
+    const events: string[] = [];
+    Object.assign(window, {TextEncoder, TextDecoder, addEventListener: (name: string) => events.push(name)});
+    window.eval(readFileSync(join(directory, "storage-worker.js"), "utf8"));
+    expect(events).toEqual(law.storageWorkerEvents);
+    write(directory, "storage-worker.js", law.invalidClassicWorker);
+    expect(() => window.eval(law.invalidClassicWorker)).toThrow();
+    expect(staticSiteFindings(directory)).toContain("storage-worker.js is not a valid classic script");
+  } finally {
+    window.close();
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test("the held-update status follows document saving and clears after activation", async () => {
+  for (const language of ["en", "de"] as const) {
+    const {window} = new JSDOM("", {url: "https://bem.semio-tech.com/"});
+    try {
+      const registration = Object.assign(new window.EventTarget(), {waiting: new window.EventTarget() as EventTarget | null});
+      const store = Object.assign(new window.EventTarget(), {controller: {}, ready: Promise.resolve(), register: async () => registration});
+      Object.defineProperties(window.navigator, {languages: {value: [language]}, serviceWorker: {value: store}});
+      await startPage(window, siteTexts.page, () => {}, async () => null);
+      const notice = () => window.document.querySelector('[role="status"]');
+      expect(notice()?.textContent).toBe(law.heldUpdate[0].messages[language]);
+      for (const {blocked, failed, messages} of law.heldUpdate) {
+        window.dispatchEvent(new window.CustomEvent("semio:update-protection", {detail: {blocked, failed}}));
+        expect(notice()?.textContent).toBe(messages[language]);
+      }
+      registration.waiting = null;
+      store.dispatchEvent(new window.Event("controllerchange"));
+      expect(notice()).toBeNull();
+    } finally {window.close();}
+  }
+});
+
+test("controlled navigation serves the worker's own release while an update waits", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "play-held-navigation-"));
+  const {window} = new JSDOM("", {url: "https://bem.semio-tech.com/", runScripts: "outside-only"});
+  try {
+    const {controlled, online, previousTree} = law.heldNavigation;
+    await writeStaticSiteStorageWorker(directory, {trees: [previousTree], large: {}}, controlled);
+    let respond: Promise<Response> | undefined;
+    Object.assign(window, {
+      TextEncoder, TextDecoder, Response,
+      fetch: async () => new Response(online),
+      addEventListener: (name: string, handler: (event: unknown) => void) => {
+        if (name === "fetch") handler({request: {url: window.location.href, method: "GET", mode: "navigate"}, respondWith: (response: Promise<Response>) => {respond = response;}});
+      },
+    });
+    window.eval(readFileSync(join(directory, "storage-worker.js"), "utf8"));
+    expect(await (await respond)?.text()).toBe(controlled);
+  } finally {
+    window.close();
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test("the editor waits for a worker that knows its own release", async () => {
+  for (const tree of [law.heldNavigation.previousTree, law.heldNavigation.nextTree]) {
+    const {window} = new JSDOM("", {url: "https://bem.semio-tech.com/"});
+    try {
+      let loaded = false, prefetched = false, updates = 0;
+      class Channel {
+        port1: {onmessage?: (event: {data: string[]}) => void} = {};
+        port2 = {send: (data: string[]) => this.port1.onmessage?.({data})};
+      }
+      const registration = Object.assign(new window.EventTarget(), {waiting: null as EventTarget | null, update: async () => {updates++;}});
+      const controller = {postMessage: (_message: string, [reply]: Channel["port2"][]) => reply!.send([tree, "semio.startup-cancel"])};
+      const store = Object.assign(new window.EventTarget(), {controller, ready: Promise.resolve(), register: async () => registration});
+      Object.assign(window, {MessageChannel: Channel});
+      Object.defineProperties(window.navigator, {languages: {value: ["de"]}, serviceWorker: {value: store}});
+      await startPage(window, siteTexts.page, () => {loaded = true;}, () => {prefetched = true;}, [law.heldNavigation.nextTree]);
+      const compatible = tree === law.heldNavigation.nextTree;
+      expect({loaded, prefetched, updates}).toEqual({loaded: compatible, prefetched: compatible, updates: compatible ? 0 : 1});
+      expect(window.document.querySelector('[role="status"]')?.textContent).toBe(compatible ? undefined : siteTexts.page.update.connecting.de);
+      registration.waiting = new window.EventTarget();
+      registration.dispatchEvent(new window.Event("updatefound"));
+      expect(window.document.querySelector('[role="status"]')?.textContent).toBe(siteTexts.page.update.unsaved.de);
+      if (!compatible) expect(window.document.querySelector('a[href="/semio-documents"]')?.textContent).toBe(siteTexts.page.saved.de);
+    } finally {window.close();}
+  }
+});
+
+test("a partially cached release downloads only the missing startup assets", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "play-cache-startup-"));
+  const {window} = new JSDOM("<main data-semio-os-ready></main>", {url: "https://bem.semio-tech.com/", runScripts: "outside-only", pretendToBeVisual: true});
+  try {
+    const {tree, paths, large, stored, downloads} = law.startupCache;
+    await writeStaticSiteStorageWorker(directory, {trees: [tree], large}, "");
+    const fetched: string[] = [];
+    let message: (event: unknown) => void = () => {};
+    Object.assign(window, {
+      TextEncoder, TextDecoder, MessageChannel,
+      caches: {open: async () => ({keys: async () => stored.map(path => new URL(path, window.location.href)).map(url => new Request(url))})},
+      addEventListener: (name: string, handler: (event: unknown) => void) => {if (name === "message") message = handler;},
+      fetch: async (path: string) => {fetched.push(path); return new Response("a");},
+    });
+    const controller = {postMessage: (data: unknown, ports: MessagePort[]) => message({data, ports, waitUntil: (done: Promise<void>) => {void done;}})};
+    Object.defineProperty(window.navigator, "serviceWorker", {value: {controller}});
+    window.eval(readFileSync(join(directory, "storage-worker.js"), "utf8"));
+    const files = paths.map(path => ({path, size: 1, wire: 1}));
+    const finish = await fetchFirst(window, siteTexts.page.loading, ["en"], true, files);
+    finish?.();
+    expect(fetched).toEqual(downloads);
+  } finally {
+    window.close();
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
 test("the declared startup files are prefetched and deferred files remain available", async () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-startup-")), distribution = join(root, "dist"), site = join(root, "site");
   try {
@@ -72,6 +196,70 @@ test("the declared startup files are prefetched and deferred files remain availa
     expect(page).not.toContain(`${bundles}optional.js`);
     expect(readFileSync(join(site, bundles.slice(1), "optional.js"), "utf8")).toBe(contents);
   } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("startup orders patterns without charging for an overlapping match twice", () => {
+  const {patterns, files, order} = law.startupOrder;
+  const oracle = [...new Set(patterns.flatMap(pattern => files.filter(name => minimatch(name, pattern)).sort()))];
+  const calls: string[] = [];
+  const bytes = new Map(files.map(name => [name, Buffer.from(name)]));
+  const selected = startup(bytes, patterns, (data: Buffer, name: string) => {calls.push(name); return data.byteLength;});
+  expect(oracle).toEqual(order);
+  expect(calls).toEqual(oracle);
+  expect(selected).toEqual(oracle.map(name => ({path: `/${name}`, size: Buffer.byteLength(name), wire: Buffer.byteLength(name)})));
+});
+
+test("the exported share card points to the immutable authored image", async () => {
+  const root = mkdtempSync(join(tmpdir(), "static-site-share-")), distribution = join(root, "dist"), site = join(root, "site");
+  const fixture = law.sharePreview;
+  try {
+    for (const [name, text] of Object.entries(law.distribution)) write(distribution, name, text);
+    await exportStaticSite(distribution, site, "energy", [], undefined, []);
+    const {window} = new JSDOM(readFileSync(join(site, "index.html"), "utf8"));
+    try {
+      const meta = (property: string) => window.document.querySelector(`meta[property="${property}"]`)?.getAttribute("content");
+      const image = new URL(meta("og:image")!);
+      expect(image.host).toBe(fixture.host);
+      const path = decodeURIComponent(image.pathname);
+      expect(path.endsWith(fixture.suffix)).toBe(true);
+      const {trees} = JSON.parse(readFileSync(join(site, "release.json"), "utf8"));
+      expect(trees.some((tree: string) => path.startsWith(tree))).toBe(true);
+      const {width, height} = PNG.sync.read(readFileSync(join(site, path.slice(1))));
+      expect([width, height]).toEqual([fixture.width, fixture.height]);
+      expect([Number(meta("og:image:width")), Number(meta("og:image:height"))]).toEqual([width, height]);
+      expect(meta("og:type")).toBe("website");
+    } finally {window.close();}
+  } finally {rmSync(root, {recursive: true, force: true});}
+});
+
+test("the owned bundle startup uses the generated HTML's exact asset names", async () => {
+  const {html, backbone, component, rejected, runtimeFiles, deferred} = law.ownedBundleStartup;
+  const root = mkdtempSync(join(tmpdir(), "static-site-owned-bundle-")), distribution = join(root, "dist"), site = join(root, "site");
+  const {window} = new JSDOM(html);
+  try {
+    const declared = [...window.document.querySelectorAll('script[type="module"],link[rel="stylesheet"],link[rel="modulepreload"]')]
+      .map(node => decodeURIComponent((node.getAttribute("src") ?? node.getAttribute("href"))!).slice(1)).sort();
+    const selected = ownedBundleStartupV1(html);
+    expect(selected.filter(path => !path.includes("*")).sort()).toEqual(declared);
+    expect(selected).toContain(backbone);
+    expect(selected).toContain(component);
+    expect(selected.some(path => path.includes("katex-"))).toBe(false);
+    expect(() => ownedBundleStartupV1(html.replace("</head>", `<link rel="stylesheet" href="${rejected}"></head>`))).toThrow("outside the published bundle");
+    const raw = (path: string) => path.replaceAll("🧶️bundles.0123456789abcdef", "🧶️bundles");
+    write(distribution, "index.html", raw(html));
+    for (const file of [...declared.map(raw), ...runtimeFiles, deferred]) write(distribution, file, "\n");
+    const core = join(distribution, "🔌️plugin-modules/🔋️energy/energy_component.core.wasm.gz.bin");
+    writeFileSync(core, gzipSync(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])));
+    await exportStaticSite(distribution, site, "energy", [], undefined, "owned-bundle");
+    expect(staticSiteFindings(site)).toEqual([]);
+    const published = readFileSync(join(site, "index.html"), "utf8");
+    const {trees} = JSON.parse(readFileSync(join(site, "release.json"), "utf8"));
+    const bundle = trees.find((tree: string) => tree.startsWith("/🧶️bundles."));
+    for (const path of declared) expect(published).toContain(bundle + path.split("/").slice(1).join("/"));
+    expect(published).not.toContain('rel="modulepreload"');
+    expect(published).not.toContain("renderer-hidden.js");
+    expect(existsSync(join(site, bundle.slice(1), deferred.split("/").slice(1).join("/")))).toBe(true);
+  } finally {window.close();rmSync(root, {recursive: true, force: true});}
 });
 
 test("the site scrubs Windows paths in text, strings and file URLs", async () => {
@@ -91,22 +279,27 @@ test("the site scrubs Windows paths in text, strings and file URLs", async () =>
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 
-test("the exporter retains the typesetting font when a core contains a split marker", async () => {
+test("the exporter retains the typesetting font for raw and precompressed cores", async () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-fonts-"));
   const fixture = law.typesettingCore, fonts = "🪞️vendor/🔤️guestslim-typst-fonts.bin", plugin = "🔌️plugin-modules";
   try {
-    for (const {marker, retainsFont} of fixture.cases) {
-      const distribution = join(root, marker, "dist"), site = join(root, marker, "site");
+    for (const encoding of fixture.encodings) for (const {marker, retainsFont} of fixture.cases) {
+      const distribution = join(root, encoding, marker, "dist"), site = join(root, encoding, marker, "site");
       for (const [name, text] of Object.entries(law.distribution)) write(distribution, name, text);
       const core = `${"a".repeat(fixture.prefixBytes)}${marker}`;
-      write(distribution, `${plugin}/example/example.core.wasm`, core);
-      write(distribution, `${plugin}/example/example.js`, fixture.loader);
+      const coreFile = `${plugin}/example/example.core.wasm`, compressed = encoding === "gzip";
+      if (compressed) {
+        mkdirSync(join(distribution, plugin, "example"), {recursive: true});
+        writeFileSync(join(distribution, coreFile + ".gz.bin"), gzipSync(Buffer.from(core)));
+      } else write(distribution, coreFile, core);
+      write(distribution, `${plugin}/example/example.js`, compressed ? fixture.loader.replace(".core.wasm", ".core.wasm.gz.bin") : fixture.loader);
       write(distribution, `${plugin}/${fonts}`, fixture.font);
       await exportStaticSite(distribution, site, "energy", [], undefined, []);
       const {trees} = JSON.parse(readFileSync(join(site, "release.json"), "utf8"));
       const tree = join(site, trees.find((tree: string) => tree.startsWith(`/${plugin}.`)).slice(1));
       const unpacked = Buffer.from(gunzipSync(readFileSync(join(tree, "example/example.core.wasm.gz.bin"))));
       expect(unpacked.toString()).toBe(core);
+      expect(existsSync(join(tree, "example/example.core.wasm"))).toBe(false);
       expect(unpacked.includes("typst")).toBe(retainsFont);
       expect(readFileSync(join(tree, fonts)).equals(Buffer.from(fixture.font))).toBe(retainsFont);
     }
@@ -190,48 +383,109 @@ test("the release manifest covers the entry tree and its large files", async () 
 });
 
 test("a site with another descriptor than its component's, or one lacking an action, is refused", () => {
+  const member = (name: string, value: object) => ({type: "object", properties: {[name]: value}, required: [name]});
+  const contains = (value: object) => ({type: "array", contains: value});
+  const editorId = member("id", {const: descriptorSelection.editor});
+  const editor = {allOf: [editorId, member("role", {const: "editor"})]};
+  const apps = member("apps", {allOf: [{...contains(editorId), maxContains: 1}, contains(editor)]});
+  const required = descriptorSelection.requiredActions.map(id => {
+    const verbs = contains(member("id", {const: id}));
+    const own = {anyOf: [member("actions", verbs), member("commands", verbs), member("modes", contains(member("commands", verbs))), member("windowKinds", contains(member("actions", verbs)))]};
+    const shared = {allOf: [member("appIds", contains({const: descriptorSelection.editor})), member("actions", verbs)]};
+    return {anyOf: [member("apps", contains({allOf: [editor, own]})), member("actionSets", contains(shared))]};
+  });
+  const validate = new Ajv2020().compile(member("manifest", {allOf: [apps, ...required]}));
   for (const row of law.descriptor.cases) {
+    const checksum = (source: string) => Buffer.from(sha256(Buffer.from(source))).toString("hex");
+    const oracleRefused = row.site === null || checksum(row.component) !== checksum(row.site) || !validate(JSON.parse(row.site));
+    expect([row.name, oracleRefused]).toEqual([row.name, row.refused]);
     const root = mkdtempSync(join(tmpdir(), "static-site-descriptor-"));
     try {
       write(join(root, "component"), "🔣️.json", row.component);
+      write(join(root, "component"), descriptorPack, samplePack);
       mkdirSync(join(root, "bundle"));
-      if (row.site !== null) write(join(root, "bundle"), "🔌️plugin-modules/🏬️energy/🔣️.json", row.site);
-      expect([row.name, staticSiteDescriptorFindings(join(root, "bundle"), [join(root, "component")], law.descriptor.primary, law.descriptor.required).length > 0]).toEqual([row.name, row.refused]);
+      if (row.site !== null) {
+        write(join(root, "bundle"), "🔌️plugin-modules/🏬️energy/🔣️.json", row.site);
+        write(join(root, "bundle"), `🔌️plugin-modules/🏬️energy/${descriptorPack}`, samplePack);
+      }
+      expect([row.name, staticSiteDescriptorFindings(join(root, "bundle"), [join(root, "component")], descriptorSelection).length > 0]).toEqual([row.name, row.refused]);
     } finally {rmSync(root, {recursive: true, force: true});}
   }
+});
+
+test("an exported component requires both copies of the exact Pack descriptor", () => {
+  const {cases, packCases} = law.descriptor;
+  for (const row of packCases) {
+    const root = mkdtempSync(join(tmpdir(), "static-site-paired-descriptor-"));
+    const component = join(root, "component"), bundle = join(root, "bundle"), published = join(bundle, "🔌️plugin-modules/🔋️energy");
+    try {
+      write(component, "🔣️.json", cases[0].component);
+      write(published, "🔣️.json", cases[0].component);
+      if (row.source !== null) write(component, descriptorPack, Buffer.from(row.source, "base64"));
+      if (row.published !== null) write(published, descriptorPack, Buffer.from(row.published, "base64"));
+      const digest = (folder: string) => Buffer.from(sha256(readFileSync(join(folder, descriptorPack)))).toString("hex");
+      const matches = Boolean(row.source && row.published && digest(component) === digest(published));
+      expect(matches).toBe(!row.refused);
+      expect(staticSiteDescriptorFindings(bundle, [component], descriptorSelection).length > 0).toBe(row.refused);
+    } finally {rmSync(root, {recursive: true, force: true});}
+  }
+});
+
+test("the final export refuses a descriptor changed by source path scrubbing", async () => {
+  const root = mkdtempSync(join(tmpdir(), "static-site-preserved-descriptor-"));
+  const bundle = join(root, "bundle"), component = join(root, "component"), site = join(root, "site");
+  const source = law.sourcePaths.source, folder = "🔌️plugin-modules/🔋️energy", selection = staticSiteSelection("energy");
+  const json = JSON.stringify({
+    manifest: {pluginId: law.descriptor.primary, apps: [{id: selection.editor, role: "editor", actions: selection.requiredActions.map(id => ({id}))}]},
+    executionProtocol: {appChannelVersion: 26},
+    source: source.replaceAll("\\", "/") + "/fixture.ts",
+  });
+  try {
+    for (const [name, text] of Object.entries(law.distribution)) write(bundle, name, text);
+    write(component, "🔣️.json", json);
+    write(bundle, `${folder}/🔣️.json`, json);
+    write(component, descriptorPack, samplePack);
+    write(bundle, `${folder}/${descriptorPack}`, samplePack);
+    expect(staticSiteDescriptorFindings(bundle, [component], selection)).toEqual([]);
+    await expect(exportStaticSite(bundle, site, "energy", [source], undefined, [], undefined, [component])).rejects.toThrow("is not the component's own");
+    expect(existsSync(site)).toBe(false);
+  } finally {rmSync(root, {recursive: true, force: true});}
 });
 
 test("each shipped component must have its own matching descriptor", () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-descriptors-"));
   try {
-    const {primary, required, cases, weather} = law.descriptor;
+    const {cases, weather} = law.descriptor;
     const bundle = join(root, "bundle"), energySource = join(root, "energy"), weatherSource = join(root, "weather");
     const energyName = "🔌️plugin-modules/🔋️energy/🔣️.json", weatherName = "🔌️plugin-modules/🔢️binary/🔣️.json";
     write(energySource, "🔣️.json", cases[0].component);
     write(weatherSource, "🔣️.json", JSON.stringify(weather));
     write(bundle, energyName, cases[0].component);
     write(bundle, weatherName, JSON.stringify(weather));
-    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], primary, required)).toEqual([]);
-    expect(staticSiteDescriptorFindings(bundle, [energySource], primary, required)).toContain(`no descriptor source for ${weather.manifest.pluginId}`);
+    for (const folder of [energySource, weatherSource, dirname(join(bundle, energyName)), dirname(join(bundle, weatherName))]) write(folder, descriptorPack, samplePack);
+    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], descriptorSelection)).toEqual([]);
+    expect(staticSiteDescriptorFindings(bundle, [energySource], descriptorSelection)).toContain(`no descriptor source for ${weather.manifest.pluginId}`);
     write(bundle, weatherName, JSON.stringify({...weather, packageId: "semio:other"}));
-    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], primary, required)).toContain(`${weatherName} is not the component's own`);
+    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], descriptorSelection)).toContain(`${weatherName} is not the component's own`);
     rmSync(join(bundle, weatherName));
-    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], primary, required)).toContain(`missing component descriptor ${weather.manifest.pluginId}`);
+    expect(staticSiteDescriptorFindings(bundle, [energySource, weatherSource], descriptorSelection)).toContain(`missing component descriptor ${weather.manifest.pluginId}`);
   } finally {rmSync(root, {recursive: true, force: true});}
 });
 
 test("an installed release verifies active descriptors without reopening previous release contracts", () => {
   const root = mkdtempSync(join(tmpdir(), "static-site-active-descriptors-"));
   try {
-    const {primary, required, cases, activeTree, previousTree, previousChannelVersion} = law.descriptor;
+    const {cases, activeTree, previousTree, previousChannelVersion} = law.descriptor;
     const site = join(root, "site"), component = join(root, "component"), interfaceSource = join(root, "source"), active = cases[0].component;
     const previous = {...JSON.parse(active), executionProtocol: {appChannelVersion: previousChannelVersion}};
     write(component, "🔣️.json", active);
+    write(component, descriptorPack, samplePack);
     write(interfaceSource, "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts", law.channel.constant);
     write(site, "release.json", JSON.stringify({trees: [activeTree]}));
     write(site, `${activeTree.slice(1)}🔋️energy/🔣️.json`, active);
+    write(site, `${activeTree.slice(1)}🔋️energy/${descriptorPack}`, samplePack);
     write(site, `${previousTree.slice(1)}🔋️energy/🔣️.json`, JSON.stringify(previous));
-    expect(staticSiteDescriptorFindings(site, [component], primary, required)).toEqual([]);
+    expect(staticSiteDescriptorFindings(site, [component], descriptorSelection)).toEqual([]);
     expect(staticSiteChannelFindings(site, interfaceSource)).toEqual([]);
   } finally {rmSync(root, {recursive: true, force: true});}
 });

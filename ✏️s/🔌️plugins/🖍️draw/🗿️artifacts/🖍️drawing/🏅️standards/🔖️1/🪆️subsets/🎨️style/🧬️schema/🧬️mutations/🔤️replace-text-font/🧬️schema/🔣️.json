@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-font/schema.json",
+  "title": "ReplaceTextFont",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceTextFont"
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "The text this mutation addresses.",
+          "de": "Der Text, den diese Mutation adressiert."
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family"
+      ],
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Font",
+          "de": "Schrift"
+        },
+        "description": {
+          "en": "The carried family; absent uses the bundled family.",
+          "de": "Die mitgeführte Familie; fehlt sie, gilt die eingebaute Familie."
+        },
+        "group": "style",
+        "order": 20
+      }
+    }
+  }
+}

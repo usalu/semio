@@ -1,0 +1,6 @@
+{
+  "page": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <title>semio · os</title>\n  </head>\n  <body>\n    <script type=\"module\" crossorigin src=\"/b/entry.js\"></script>\n  </body>\n</html>\n",
+  "files": { "b/entry.js": "export {};", "b/now.js": "export const now = 1;", "b/later.js": "export const later = 1;", "a/🖌️font.txt": "letters", "a/engine.txt": "engine" },
+  "start": ["b/now.js"],
+  "later": ["a/engine.txt", "a/🖌️font.txt", "b/later.js"]
+}

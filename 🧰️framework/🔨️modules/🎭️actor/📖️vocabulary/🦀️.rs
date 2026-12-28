@@ -25,7 +25,7 @@ pub use envelope_and_payload::{CoalesceKey, Envelope, Origin, Payload, WindowId}
 
 #[path = "📬️turn-result-and-mailbox/🦀️.rs"]
 mod turn_result_and_mailbox;
-pub use turn_result_and_mailbox::{Backpressure, Mailbox, TurnResult, TurnStatus, Usage};
+pub use turn_result_and_mailbox::{Backpressure, Mailbox, TurnResult, TurnStatus, Usage, MAILBOX_LANE_BYPASS_LIMIT};
 
 #[path = "🚑️capability-and-failure-policy/🦀️.rs"]
 mod capability_and_failure_policy;

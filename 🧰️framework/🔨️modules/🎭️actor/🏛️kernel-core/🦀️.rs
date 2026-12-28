@@ -79,7 +79,7 @@ impl Kernel {
         let entry=self.scheduler.actors.get_mut(&actor).ok_or(KernelError::UnknownActor)?;
         if entry.refused_return.is_some(){return Err(KernelError::InvalidRetainedReceipt)}
         let issued=entry.issued.ok_or(KernelError::TurnNotIssued)?;
-        match entry.actual_received_spent.checked_add(returned.spent){Ok(spent)=>entry.actual_received_spent=spent,Err(_)=>{entry.refused_return=Some(returned);return Err(KernelError::InvalidRetainedReceipt)}}
+        entry.actual_received_spent=entry.actual_received_spent.add(returned.spent);
         entry.actual_received_work=match entry.actual_received_work.checked_add(u128::from(returned.work_units_spent)){Some(work)=>work,None=>{entry.refused_return=Some(returned);return Err(KernelError::InvalidRetainedReceipt)}};
         let receipt=match issued.return_original(returned.spent,returned.work_units_spent){Ok(receipt)if returned.input==issued&&returned.claimed_remaining.is_none_or(|remaining|remaining==receipt.remaining)&&returned.claimed_remaining_fuel.is_none_or(|remaining|remaining==receipt.remaining_fuel)=>receipt,_=>{entry.refused_return=Some(returned);return Err(KernelError::InvalidRetainedReceipt)}};
         let loan=match entry.loan.remaining(returned.spent,returned.work_units_spent){Ok(loan)=>loan,Err(_)=>{entry.refused_return=Some(returned);return Err(KernelError::InvalidRetainedReceipt)}};
@@ -87,7 +87,7 @@ impl Kernel {
     }
 
     /// 🧾️ Borrows actual raw spending and any refused owner before a scheduler continuation.
-    pub fn original_call_receiving(&self,actor:ActorId)->Option<(semio_framework_value::RetainedCloneProgress,Option<&retained_turn::OriginalActorGuestReturn>)>{self.scheduler.actors.get(&actor).map(|entry|(entry.actual_received_spent,entry.refused_return.as_ref()))}
+    pub fn original_call_receiving(&self,actor:ActorId)->Option<(semio_framework_job::RetainedCloneTotal,Option<&retained_turn::OriginalActorGuestReturn>)>{self.scheduler.actors.get(&actor).map(|entry|(entry.actual_received_spent,entry.refused_return.as_ref()))}
 
     /// ✅️ Records a turn's result against its actor: usage metrics, failure-ladder update (clean
     /// turn vs. `Faulted`), and status transition. Returns the escalation the caller (host) must

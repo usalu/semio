@@ -16,6 +16,13 @@ impl<'ctx> SessionCtx<'ctx> {
         semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_has_visible_focus(surface, focus.node, &focus.key, focus.kind).then(|| (surface.clone(), focus.node))
     }
 
+    /// ⌨️ Whether `Space` belongs to the focused retained content: a control it presses, or a focused canvas.
+    pub fn retained_control_owns_space(&self) -> bool {
+        self.retained_keyboard_focus().is_some_and(|(surface, node)| {
+            semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_presses_on_space(&surface, node) || semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node).is_some()
+        })
+    }
+
     pub fn retained_select_owns_keyboard(&self) -> bool {
         self.retained_keyboard_focus().is_some_and(|(surface, node)| semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_select(&surface, node))
     }
@@ -30,7 +37,7 @@ impl<'ctx> SessionCtx<'ctx> {
     /// window — every plugin action resolves its window kind from `active_window_id`, and a chrome id
     /// there has none, which faulted the frame.
     pub fn retained_surface_is_panel(&self, surface_id: &str) -> bool {
-        self.dock.open_anchors().into_iter().any(|anchor| self.dock.anchor_state(anchor).active_tab() == Some(surface_id)) || self.docs.shell_owned_panel_leaves(&self.chrome, &self.plugins, &self.prefs).iter().any(|leaf| leaf == surface_id)
+        self.dock.open_anchors().into_iter().any(|anchor| self.dock.anchor_state(anchor).active_tab() == Some(surface_id)) || self.docs.shell_owned_panel_leaves(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins, &self.prefs).iter().any(|leaf| leaf == surface_id)
     }
 
     /// 🪪️ Refreshes bounded app ownership independently from authored media resources.

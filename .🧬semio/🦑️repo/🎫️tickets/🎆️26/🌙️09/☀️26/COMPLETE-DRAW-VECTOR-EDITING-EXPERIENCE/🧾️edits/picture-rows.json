@@ -1,0 +1,365 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "private points=8;\n",
+   "replace": "private points=8;\n private rows=false;private bandTop=0;\n /** 🎞️ Delivers the picture one MCU row at a time from buffers of one row; refused after the frame header, and for every picture that is not one sequential scan. */\n banded():void{if(this.framed)throw Error(\"Invalid JPEG band mode\");this.rows=true;}\n /** 🧾️ The finished rows that wait for {@link resume}, top to bottom; `undefined` while none wait. */\n band():{top:number;width:number;height:number;pixels:Uint8Array}|undefined{this.check();if(this.phase!==\"band\")return undefined;const width=this.outputWidth(),height=Math.min(this.bandHeight(),this.outputHeight()-this.bandTop);return {top:this.bandTop,width,height,pixels:this.image.pixels.subarray(0,width*height*4)};}\n /** ⏭️ Releases the waiting rows, whose buffer the next ones overwrite. */\n resume():void{this.check();if(this.phase!==\"band\")throw Error(\"No JPEG band waits\");this.bandTop+=this.bandHeight();this.phase=\"entropy\";}\n private bandHeight():number{return this.rows?this.vmax*this.points:this.outputHeight();}\n private bandEnd():number{return Math.min(this.outputHeight(),this.bandTop+this.bandHeight())*this.outputWidth();}\n private blockRows(c:Component):number{return this.rows?c.v:c.rows;}\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "return c?c.cols*c.rows*(this.allocateAt%2===0?256:this.points*this.points):this.outputWidth()*this.outputHeight()*4;}",
+   "replace": "return c?c.cols*this.blockRows(c)*(this.allocateAt%2===0?256:this.points*this.points):this.outputWidth()*this.bandHeight()*4;}"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "result():PixelImage{this.check();if(this.phase!==\"complete\")throw",
+   "replace": "result():PixelImage{this.check();if(this.rows)throw Error(\"Banded JPEG output leaves through its bands\");if(this.phase!==\"complete\")throw"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "this.ended=true;this.phase=\"transform\";return;}",
+   "replace": "this.ended=true;this.phase=this.rows?\"complete\":\"transform\";return;}"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "this.progressive=marker===194;\n",
+   "replace": "this.progressive=marker===194;if(this.rows&&this.progressive)throw Error(\"Banded JPEG decoding needs one sequential scan\");\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "this.workingBytes+=c.cols*c.rows*64*5;}this.workingBytes+=this.width*this.height*4;",
+   "replace": "this.workingBytes+=c.cols*this.blockRows(c)*64*5;}this.workingBytes+=this.rows?this.outputWidth()*this.bandHeight()*4:this.width*this.height*4;"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "throw Error(\"Invalid JPEG scan components\");this.scan=[];",
+   "replace": "throw Error(\"Invalid JPEG scan components\");if(this.rows&&count!==this.components.length)throw Error(\"Banded JPEG decoding needs one sequential scan\");this.scan=[];"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "c.coefficients=new Int32Array(c.cols*c.rows*64);else c.samples=new Uint8Array(c.cols*c.rows*this.points*this.points);",
+   "replace": "c.coefficients=new Int32Array(c.cols*this.blockRows(c)*64);else c.samples=new Uint8Array(c.cols*this.blockRows(c)*this.points*this.points);"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "this.image={width:this.outputWidth(),height:this.outputHeight(),pixels:new Uint8Array(this.outputWidth()*this.outputHeight()*4)};",
+   "replace": "this.image={width:this.outputWidth(),height:this.bandHeight(),pixels:new Uint8Array(this.outputWidth()*this.bandHeight()*4)};"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "if(this.scan.length===1)block=Math.floor(this.unit/c.actualCols)*c.cols+this.unit%c.actualCols;else block=(Math.floor(this.unit/this.mcusX)*c.v+Math.floor(this.subBlock/c.h))*c.cols",
+   "replace": "if(this.scan.length===1)block=(this.rows?Math.floor(this.unit/c.actualCols)%c.v:Math.floor(this.unit/c.actualCols))*c.cols+this.unit%c.actualCols;else block=((this.rows?0:Math.floor(this.unit/this.mcusX))*c.v+Math.floor(this.subBlock/c.h))*c.cols"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "this.scanComponent=0;this.unit++;this.restartUnits++;}}\n }",
+   "replace": "this.scanComponent=0;this.unit++;this.restartUnits++;}}\n  if(this.rows&&this.subBlock===0&&this.scanComponent===0&&(this.unit===this.units||this.unit%(this.scan.length===1?c.actualCols*c.v:this.mcusX)===0)){this.transformComponent=0;this.transformBlock=0;this.phase=\"transform\";}\n }"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "if(++this.transformBlock===c.cols*c.rows){",
+   "replace": "if(this.rows)c.coefficients.fill(0,offset,offset+64);\n  if(++this.transformBlock===c.cols*this.blockRows(c)){"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "if(this.pixels===this.outputWidth()*this.outputHeight()){this.phase=\"complete\";return;}",
+   "replace": "if(this.pixels===this.bandEnd()){this.phase=this.rows?\"band\":\"complete\";return;}"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "values[i]=c.samples[Math.floor(y*c.v/this.vmax)",
+   "replace": "values[i]=c.samples[Math.floor((y-this.bandTop)*c.v/this.vmax)"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "const at=this.pixels*4;",
+   "replace": "const at=(this.pixels-this.bandTop*this.outputWidth())*4;"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🟦️.ts",
+   "find": "if(this.phase===\"complete\"||this.phase===\"transferred\")break;",
+   "replace": "if(this.phase===\"complete\"||this.phase===\"transferred\"||this.phase===\"band\")break;"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "phase:\"chunks\"|\"allocation\"|\"inflating\"|\"pixels\"|\"complete\"|\"transferred\";",
+   "replace": "phase:\"chunks\"|\"allocation\"|\"inflating\"|\"pixels\"|\"band\"|\"complete\"|\"transferred\";"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": " private cancelled=false;private failed:unknown;private samples=new Uint32Array(4);\n",
+   "replace": " private cancelled=false;private failed:unknown;private samples=new Uint32Array(4);private rows=false;\n /** 🎞️ Delivers the picture one row at a time from buffers of one row; refused once chunks were read, and for an interlaced picture. */\n banded():void{if(this.work)fail(\"Invalid PNG band mode\");this.rows=true;}\n /** 🧾️ The finished row that waits for {@link resume}; `undefined` while none waits. */\n band():{top:number;width:number;height:number;pixels:Uint8Array}|undefined{this.check();if(this.phase!==\"band\")return undefined;return {top:Math.floor((this.pixels-1)/this.header!.width),width:this.header!.width,height:1,pixels:this.candidate!.pixels};}\n /** ⏭️ Releases the waiting row, whose buffer the next one overwrites. */\n resume():void{this.check();if(this.phase!==\"band\")fail(\"No PNG band waits\");this.phase=\"inflating\";}\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "fail(\"Invalid PNG header\");\n",
+   "replace": "fail(\"Invalid PNG header\");\n    if(this.rows&&interlace)fail(\"Banded PNG decoding needs a picture that is not interlaced\");\n"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "if(this.phase===\"allocation\")return this.allocationAt===0?this.totalPixels*4:",
+   "replace": "if(this.phase===\"allocation\")return this.allocationAt===0?(this.rows?this.header!.width:this.totalPixels)*4:"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "const at=((this.sy+this.row*this.dy)*h.width+",
+   "replace": "const at=((this.rows?0:this.sy+this.row*this.dy)*h.width+"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "if(++this.row===this.passHeight)this.nextPass();this.phase=\"inflating\";}",
+   "replace": "if(++this.row===this.passHeight)this.nextPass();this.phase=this.rows?\"band\":\"inflating\";}"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "for(let i=0;i<grant.maximumItems&&this.phase!==\"complete\";i++)",
+   "replace": "for(let i=0;i<grant.maximumItems&&this.phase!==\"complete\"&&this.phase!==\"band\";i++)"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "find": "result():PixelImage{this.check();if(this.phase!==\"complete\"||!this.candidate)",
+   "replace": "result():PixelImage{this.check();if(this.rows)fail(\"Banded PNG output leaves through its bands\");if(this.phase!==\"complete\"||!this.candidate)"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧬️schema/🔣️.json",
+   "find": "\"entropy\", \"transform\", \"pixels\", \"complete\",",
+   "replace": "\"entropy\", \"transform\", \"pixels\", \"band\", \"complete\","
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts",
+   "find": "/** ✍️ Writes a rectangle into a tiled image;",
+   "replace": "/** 🖼️ A downscaled upright picture, straight RGBA8. */\nexport type RowPreview = Readonly<{ width: number; height: number; pixels: Uint8Array }>;\n\n/** 🌊️ Encodes a picture that arrives one stored row at a time, turned upright by its EXIF orientation: it holds one band of\n * {@link TILE_SIDE} rows, files every tile once, and averages a preview while the rows come. */\nexport class RowEncodeJob {\n  private readonly layout: Grid;\n  private readonly tiles: Entry[];\n  private readonly band: Uint8Array;\n  private readonly sums: Float64Array;\n  private readonly counts: Uint32Array;\n  private readonly scale: number;\n  private readonly previewWidth: number;\n  private readonly previewHeight: number;\n  private readonly root: Entry[] = [];\n  private top = 0;\n  private filled = 0;\n  private placed = 0;\n  private completed = 0;\n  result: TiledImageRefV1 | undefined;\n  private readonly width: number;\n  private readonly height: number;\n  private readonly orientation: number;\n  constructor(width: number, height: number, orientation: number, previewSide: number) {\n    if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8 || !Number.isInteger(previewSide) || previewSide < 1) throw new TileError(\"region\");\n    this.width = width;\n    this.height = height;\n    this.orientation = orientation;\n    this.layout = orientation >= 5 ? grid(height, width) : grid(width, height);\n    this.tiles = new Array<Entry>(this.layout.across * this.layout.down).fill(EMPTY);\n    this.band = new Uint8Array(width * Math.min(height, TILE_SIDE) * 4);\n    this.scale = Math.max(1, Math.ceil(Math.max(this.layout.width, this.layout.height) / previewSide));\n    this.previewWidth = Math.ceil(this.layout.width / this.scale);\n    this.previewHeight = Math.ceil(this.layout.height / this.scale);\n    this.sums = new Float64Array(this.previewWidth * this.previewHeight * 4);\n    this.counts = new Uint32Array(this.previewWidth * this.previewHeight);\n  }\n  get progress(): TileProgress {\n    return { completed: this.completed, total: this.tiles.length + this.layout.blocks + 1, done: this.result !== undefined };\n  }\n  /** ❓️ Whether the next stored row is taken now; otherwise a band waits for {@link step}. */\n  get wantsRow(): boolean {\n    return this.filled < this.bandRows();\n  }\n  accept(row: Uint8Array): void {\n    if (row.length !== this.width * 4 || !this.wantsRow) throw new TileError(\"samples\");\n    this.band.set(row, this.filled * this.width * 4);\n    this.average(row, this.top + this.filled);\n    this.filled++;\n  }\n  step(blobs: TileBlobs, units: number): TileProgress {\n    for (let unit = 0; unit < units && !this.result; unit++) {\n      if (this.top < this.height) {\n        if (this.wantsRow) break;\n        this.place(blobs);\n      } else this.close(blobs);\n      this.completed++;\n    }\n    return this.progress;\n  }\n  preview(): RowPreview {\n    const pixels = new Uint8Array(this.previewWidth * this.previewHeight * 4);\n    for (let cell = 0; cell < this.counts.length; cell++) {\n      const at = cell * 4, alpha = this.sums[at + 3]!;\n      if (!alpha) continue;\n      for (let channel = 0; channel < 3; channel++) pixels[at + channel] = Math.floor((this.sums[at + channel]! + Math.floor(alpha / 2)) / alpha);\n      pixels[at + 3] = Math.floor((alpha + Math.floor(this.counts[cell]! / 2)) / this.counts[cell]!);\n    }\n    return { width: this.previewWidth, height: this.previewHeight, pixels };\n  }\n  private reversed(): boolean {\n    return this.orientation === 3 || this.orientation === 4 || this.orientation === 6 || this.orientation === 7;\n  }\n  private bandRows(): number {\n    const left = this.height - this.top;\n    if (!left) return 0;\n    return this.reversed() ? left - Math.floor((left - 1) / TILE_SIDE) * TILE_SIDE : Math.min(TILE_SIDE, left);\n  }\n  private average(row: Uint8Array, sy: number): void {\n    const { width, height, orientation } = this;\n    for (let sx = 0; sx < width; sx++) {\n      const x = orientation === 1 || orientation === 4 ? sx : orientation === 2 || orientation === 3 ? width - 1 - sx : orientation === 5 || orientation === 8 ? sy : height - 1 - sy;\n      const y = orientation <= 2 ? sy : orientation <= 4 ? height - 1 - sy : orientation <= 6 ? sx : width - 1 - sx;\n      const cell = Math.floor(y / this.scale) * this.previewWidth + Math.floor(x / this.scale), at = sx * 4, alpha = row[at + 3]!;\n      for (let channel = 0; channel < 3; channel++) this.sums[cell * 4 + channel]! += row[at + channel]! * alpha;\n      this.sums[cell * 4 + 3]! += alpha;\n      this.counts[cell]!++;\n    }\n  }\n  private place(blobs: TileBlobs): void {\n    const { layout, width, height, orientation } = this, rows = this.bandRows(), swapped = orientation >= 5;\n    const from = this.reversed() ? height - this.top - rows : this.top, line = from / TILE_SIDE;\n    const column = swapped ? line : this.placed, row = swapped ? this.placed : line;\n    const tile = tileRect(layout, column, row), bytes = new Uint8Array(tile.width * tile.height * 4);\n    for (let y = tile.y; y < tile.y + tile.height; y++)\n      for (let x = tile.x; x < tile.x + tile.width; x++) {\n        const sx = orientation === 1 || orientation === 4 ? x : orientation === 2 || orientation === 3 ? width - 1 - x : orientation === 5 || orientation === 6 ? y : width - 1 - y;\n        const sy = orientation <= 2 ? y : orientation <= 4 ? height - 1 - y : orientation === 5 || orientation === 8 ? x : height - 1 - x;\n        const source = ((sy - this.top) * width + sx) * 4;\n        bytes.set(this.band.subarray(source, source + 4), offset(tile, x, y));\n      }\n    this.tiles[row * layout.across + column] = classify(blobs, bytes);\n    if (++this.placed === (swapped ? layout.down : layout.across)) {\n      this.top += rows;\n      this.filled = 0;\n      this.placed = 0;\n    }\n  }\n  private close(blobs: TileBlobs): void {\n    const { layout } = this;\n    if (this.root.length === layout.blocks) {\n      this.result = { width: layout.width, height: layout.height, root: fileRoot(blobs, layout, this.root) };\n      return;\n    }\n    const bounds = block(layout, this.root.length);\n    const entries = Array.from({ length: bounds.width * bounds.height }, (_, index) => this.tiles[(bounds.y + Math.floor(index / bounds.width)) * layout.across + bounds.x + (index % bounds.width)]!);\n    this.root.push(seal(blobs, entries));\n  }\n}\n\n/** ✍️ Writes a rectangle into a tiled image;"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🦀️.rs",
+   "find": "#[path = \"📖️read/🦀️.rs\"]\nmod read;\n",
+   "replace": "#[path = \"📖️read/🦀️.rs\"]\nmod read;\n#[path = \"🌊️rows/🦀️.rs\"]\nmod rows;\n"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🦀️.rs",
+   "find": "pub use read::ReadJob;\n",
+   "replace": "pub use read::ReadJob;\npub use rows::{RowEncodeJob, RowPreview};\n"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "transform_component:usize,transform_block:usize,transform_stage:u8,transform_at:usize,points:usize,",
+   "replace": "transform_component:usize,transform_block:usize,transform_stage:u8,transform_at:usize,points:usize,rows:bool,band_top:usize,"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "transform_stage:0,transform_at:0,points:8,",
+   "replace": "transform_stage:0,transform_at:0,points:8,rows:false,band_top:0,"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": " fn output_width(&self)->usize{(self.width*self.points).div_ceil(8)}",
+   "replace": " /// 🎞️ Delivers the picture one MCU row at a time from buffers of one row; refused after the frame header, and for every\n /// picture that is not one sequential scan. Paged sources keep their pages; the rows leave through [`Self::band`].\n pub fn banded(&mut self)->Result<(),JpegDecodeError>{if self.framed||!matches!(self.phase,\"signature\"|\"birth\"|\"markers\"|\"skip\"|\"tables\"){return Err(invalid(\"Invalid JPEG band mode\"))}self.rows=true;self.paged_output=None;Ok(())}\n /// 🧾️ The top row and the finished RGBA8 rows that wait for [`Self::resume`]; `None` while none wait.\n pub fn band(&self)->Option<(usize,&[u8])>{if self.phase!=\"band\"||self.check().is_err(){return None}let height=self.band_height().min(self.output_height()-self.band_top);Some((self.band_top,&self.image.pixels[..self.output_width()*height*4]))}\n /// ⏭️ Releases the waiting rows, whose buffer the next ones overwrite.\n pub fn resume(&mut self)->Result<(),JpegDecodeError>{self.check()?;if self.phase!=\"band\"{return Err(invalid(\"No JPEG band waits\"))}self.band_top+=self.band_height();self.phase=\"entropy\";Ok(())}\n fn band_height(&self)->usize{if self.rows{self.vmax*self.points}else{self.output_height()}}\n fn band_end(&self)->usize{self.output_height().min(self.band_top+self.band_height())*self.output_width()}\n fn buffer_bytes(&self)->usize{self.output_width()*self.band_height()*4}\n fn blocks_of(&self,component:&Component)->usize{component.cols*if self.rows{component.v}else{component.rows}}\n fn output_width(&self)->usize{(self.width*self.points).div_ceil(8)}"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "64.min(c.cols*c.rows*self.points*self.points-c.samples.len())",
+   "replace": "64.min(self.blocks_of(c)*self.points*self.points-c.samples.len())"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "}else if self.paged_output.is_some(){0}else{256.min(self.output_pixels()*4-self.image.pixels.len())}},\"entropy\"",
+   "replace": "}else if self.paged_output.is_some(){0}else{256.min(self.buffer_bytes()-self.image.pixels.len())}},\"entropy\""
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": ";c.cols*c.rows*if self.allocate_at%2==0{256}else{self.points*self.points}}else if self.paged_output.is_some(){0}else{self.output_pixels()*4}}",
+   "replace": ";self.blocks_of(c)*if self.allocate_at%2==0{256}else{self.points*self.points}}else if self.paged_output.is_some(){0}else{self.buffer_bytes()}}"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "(c.cols*c.rows*self.points*self.points-c.samples.len()).min(64).max(1)as u64}}else if self.paged_output.is_some(){1}else{(self.output_pixels()*4-self.image.pixels.len()).min(256).max(1)as u64}},",
+   "replace": "(self.blocks_of(c)*self.points*self.points-c.samples.len()).min(64).max(1)as u64}}else if self.paged_output.is_some(){1}else{(self.buffer_bytes()-self.image.pixels.len()).min(256).max(1)as u64}},"
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "   if matches!(self.phase,\"complete\"|\"transferred\"){break;}",
+   "replace": "   if matches!(self.phase,\"complete\"|\"transferred\"|\"band\"){break;}"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "pub fn result(&self)->Result<&RasterImage,JpegDecodeError>{self.check()?;",
+   "replace": "pub fn result(&self)->Result<&RasterImage,JpegDecodeError>{self.check()?;if self.rows{return Err(invalid(\"Banded JPEG output leaves through its bands\"))}"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "if marker==217{if !self.framed||!self.scanned||self.at!=self.source_len(){return Err(invalid(\"Invalid JPEG end marker\"));}self.phase=\"transform\";return Ok(());}",
+   "replace": "if marker==217{if !self.framed||!self.scanned||self.at!=self.source_len(){return Err(invalid(\"Invalid JPEG end marker\"));}self.phase=if self.rows{\"complete\"}else{\"transform\"};return Ok(());}"
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "self.progressive=marker==194;\n",
+   "replace": "self.progressive=marker==194;if self.rows&&self.progressive{return Err(JpegDecodeError::Unsupported(\"Banded JPEG decoding needs one sequential scan\"));}\n"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "c.actual_rows=(self.height*c.v).div_ceil(self.vmax*8);self.working_bytes+=c.cols*c.rows*64*5;}self.working_bytes+=self.width*self.height*4;",
+   "replace": "c.actual_rows=(self.height*c.v).div_ceil(self.vmax*8);self.working_bytes+=c.cols*if self.rows{c.v}else{c.rows}*64*5;}self.working_bytes+=if self.rows{self.buffer_bytes()}else{self.width*self.height*4};"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "return Err(invalid(\"Invalid JPEG scan components\"));}\n",
+   "replace": "return Err(invalid(\"Invalid JPEG scan components\"));}if self.rows&&count!=self.component_count{return Err(JpegDecodeError::Unsupported(\"Banded JPEG decoding needs one sequential scan\"));}\n"
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "  if self.allocate_at<self.component_count*2{let c=&mut self.components[self.allocate_at/2];if self.allocate_at%2==0{c.coefficients.try_reserve_exact(c.cols*c.rows)",
+   "replace": "  if self.allocate_at<self.component_count*2{let blocks=self.blocks_of(&self.components[self.allocate_at/2]);let c=&mut self.components[self.allocate_at/2];if self.allocate_at%2==0{c.coefficients.try_reserve_exact(blocks)"
+  },
+  {
+   "id": "43",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "else{c.samples.try_reserve_exact(c.cols*c.rows*self.points*self.points)",
+   "replace": "else{c.samples.try_reserve_exact(blocks*self.points*self.points)"
+  },
+  {
+   "id": "44",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "let(width,height,bytes)=(self.output_width()as u32,self.output_height()as u32,self.output_pixels()*4);",
+   "replace": "let(width,height,bytes)=(self.output_width()as u32,self.band_height()as u32,self.buffer_bytes());"
+  },
+  {
+   "id": "45",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "  let(points,bytes)=(self.points,self.output_pixels()*4);\n  if self.initialize_at<self.component_count*2{let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<c.cols*c.rows{c.coefficients.push([0;64]);return 1;}}else if c.samples.len()<c.cols*c.rows*points*points{let before=c.samples.len();c.samples.resize((before+64).min(c.cols*c.rows*points*points),0);",
+   "replace": "  let(points,bytes)=(self.points,self.buffer_bytes());\n  if self.initialize_at<self.component_count*2{let blocks=self.blocks_of(&self.components[self.initialize_at/2]);let c=&mut self.components[self.initialize_at/2];if self.initialize_at%2==0{if c.coefficients.len()<blocks{c.coefficients.push([0;64]);return 1;}}else if c.samples.len()<blocks*points*points{let before=c.samples.len();c.samples.resize((before+64).min(blocks*points*points),0);"
+  },
+  {
+   "id": "46",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "if self.pixels==self.output_pixels(){self.phase=\"complete\";return Ok(());}let mut rgba=[0;4];",
+   "replace": "if self.pixels==self.band_end(){self.phase=if self.rows{\"band\"}else{\"complete\"};return Ok(());}let mut rgba=[0;4];"
+  },
+  {
+   "id": "47",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs",
+   "find": "}else{let at=self.pixels*4;self.image.pixels[at..at+4].copy_from_slice(&rgba);}",
+   "replace": "}else{let at=(self.pixels-self.band_top*self.output_width())*4;self.image.pixels[at..at+4].copy_from_slice(&rgba);}"
+  },
+  {
+   "id": "48",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🎟️entropy.rs",
+   "find": "let index=self.scan[self.scan_component];let c=&self.components[index];let block=if self.scan_count==1{self.unit/c.actual_cols*c.cols+self.unit%c.actual_cols}else{(self.unit/self.mcus_x*c.v+self.sub_block/c.h)*c.cols",
+   "replace": "let index=self.scan[self.scan_component];let c=&self.components[index];let block=if self.scan_count==1{(if self.rows{self.unit/c.actual_cols%c.v}else{self.unit/c.actual_cols})*c.cols+self.unit%c.actual_cols}else{((if self.rows{0}else{self.unit/self.mcus_x})*c.v+self.sub_block/c.h)*c.cols"
+  },
+  {
+   "id": "49",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🎟️entropy.rs",
+   "find": "if self.scan_component==self.scan_count{self.scan_component=0;self.unit+=1;self.restart_units+=1;}}}",
+   "replace": "if self.scan_component==self.scan_count{self.scan_component=0;self.unit+=1;self.restart_units+=1;}}if self.rows&&self.sub_block==0&&self.scan_component==0&&(self.unit==self.units||self.unit%self.units_per_band()==0){self.transform_component=0;self.transform_block=0;self.phase=\"transform\";}}\n fn units_per_band(&self)->usize{let first=&self.components[self.scan[0]];if self.scan_count==1{first.actual_cols*first.v}else{self.mcus_x}}"
+  },
+  {
+   "id": "50",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📐️idct/🦀️.rs",
+   "find": "  let c=&mut self.components[self.transform_component];let from=self.transform_at;\n",
+   "replace": "  let rows=self.rows;let c=&mut self.components[self.transform_component];let from=self.transform_at;\n"
+  },
+  {
+   "id": "51",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📐️idct/🦀️.rs",
+   "find": "0=>{let coefficients=&c.coefficients[self.transform_block];let quant=&self.quant[c.quant];for i in from..to{let at=ZIGZAG[i];self.natural[at]=f64::from(coefficients[at])*f64::from(quant[i]);}}",
+   "replace": "0=>{let coefficients=&mut c.coefficients[self.transform_block];let quant=&self.quant[c.quant];for i in from..to{let at=ZIGZAG[i];self.natural[at]=f64::from(coefficients[at])*f64::from(quant[i]);if rows{coefficients[at]=0;}}}"
+  },
+  {
+   "id": "52",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📐️idct/🦀️.rs",
+   "find": "if self.transform_block==c.cols*c.rows{",
+   "replace": "if self.transform_block==c.cols*if rows{c.v}else{c.rows}{"
+  },
+  {
+   "id": "53",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📐️idct/🦀️.rs",
+   "find": "let(x,y)=(start%width,start/width);",
+   "replace": "let(x,y)=(start%width,start/width-self.band_top);"
+  },
+  {
+   "id": "54",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs",
+   "find": "  while self.pixels<self.output_pixels(){\n   let count=batch.affords(left,width-self.pixels%width,4,1);",
+   "replace": "  while self.pixels<self.band_end(){\n   let count=batch.affords(left,width-self.pixels%width,4,1);"
+  },
+  {
+   "id": "55",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs",
+   "find": "self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);",
+   "replace": "let at=(self.pixels-self.band_top*width)*4;self.convert_span(self.pixels,&mut output[at..at+count*4]);"
+  },
+  {
+   "id": "56",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn jpeg_decode_neutral_samples_match",
+   "replace": "#[path=\"🎞️bands/🦀️.rs\"]\nmod bands;\n#[test]\nfn jpeg_decode_neutral_samples_match"
+  },
+  {
+   "id": "57",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🧱️png-decoding/🦀️.rs",
+   "find": "#[path = \"../../../📷️png/📥️decode/🧪️paged-neutral.rs\"]",
+   "replace": "#[path = \"../../../📷️png/📥️decode/🧪️tests/🎞️bands/🦀️.rs\"]\nmod band_tests;\n\n#[path = \"../../../📷️png/📥️decode/🧪️paged-neutral.rs\"]"
+  },
+  {
+   "id": "58",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-pixels-codecs = { path = \"../../🎞️codecs/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-pixels-codecs = { path = \"../../🎞️codecs/📦️packages/🦀️rust\" }\nsemio-framework-pixels-tiles = { path = \"../../🧱️tiles/📦️packages/🦀️rust\" }\n",
+   "note": "decoder into tiles"
+  },
+  {
+   "id": "59",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs",
+   "find": "#[path = \"../../🖊️coverage/🦀️.rs\"]\npub mod coverage;\n",
+   "replace": "#[path = \"../../🖊️coverage/🦀️.rs\"]\npub mod coverage;\n#[path = \"../../🧱️tiles/🌊️rows/🖼️picture/🦀️.rs\"]\npub mod picture_tiles;\n",
+   "note": "decoder into tiles"
+  }
+ ],
+ "open": []
+}

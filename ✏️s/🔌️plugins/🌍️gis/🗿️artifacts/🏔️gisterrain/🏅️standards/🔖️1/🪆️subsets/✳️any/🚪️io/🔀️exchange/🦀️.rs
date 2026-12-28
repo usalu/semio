@@ -2,6 +2,7 @@
 //! coordinate reference system; import samples the file's triangles or points into the elevation grid.
 
 use crate::schema::snapshot::{ElevationSource, GisTerrainSnapshot, ELEVATION_MAX_SIDE, ELEVATION_MIN_SIDE};
+use super::binary::{geotiff, png_heightmap};
 use semio_framework_surface::terrain::{missing_samples::MissingSamples, projection};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
@@ -14,7 +15,7 @@ pub const MESH_FILE_MAXIMUM_BYTES: u32 = 4 * 1024 * 1024;
 /// 📎️ The extensions a picker or a drop may hand to the mesh import.
 pub const IMPORT_EXTENSIONS: [&str; 10] = [".gltf", ".glb", ".obj", ".stl", ".ply", ".las", ".dwg", ".dxf", ".json", ".txt"];
 /// 📤️ The format ids [`export_file`] takes.
-pub const EXPORT_FORMATS: [&str; 11] = ["gltf", "glb", "obj", "stl", "ply", "las", "dwg", "dxf", "png", "json", "txt"];
+pub const EXPORT_FORMATS: [&str; 13] = ["gltf", "glb", "obj", "stl", "ply", "las", "dwg", "dxf", "png", "heightmap-png", "geotiff", "json", "txt"];
 /// 🧲️ Bounds that differ by less than this many degrees are the current grid's own.
 const BOUNDS_SNAP_DEGREES: f64 = 1e-6;
 /// 🗺️ A mesh centred further from its origin than this holds projected coordinates.
@@ -34,6 +35,8 @@ pub enum Notice {
     Gaps(usize),
     Appearance,
     Skipped { kind: String, count: usize },
+    Reprojected { system: String },
+    HeightRange { lowest: f64, highest: f64 },
 }
 
 impl Notice {
@@ -52,6 +55,8 @@ impl Notice {
             Self::Gaps(count) => pick(format!("{count} grid points are not covered by the surface and are marked missing."), format!("{count} Rasterpunkte werden von der Oberfläche nicht bedeckt und sind als fehlend markiert.")),
             Self::Appearance => pick("Colours, materials and textures were not imported.".into(), "Farben, Materialien und Texturen wurden nicht importiert.".into()),
             Self::Skipped { kind, count } => pick(format!("{count} {kind} elements carry no surface and were skipped."), format!("{count} {kind}-Elemente haben keine Fläche und wurden übersprungen.")),
+            Self::Reprojected { system } => pick(format!("The grid was converted from {system} to longitude and latitude."), format!("Das Raster wurde von {system} in Längen- und Breitengrade umgerechnet.")),
+            Self::HeightRange { lowest, highest } => pick(format!("Black is {lowest} m and white is {highest} m."), format!("Schwarz steht für {lowest} m und Weiß für {highest} m.")),
         }
     }
 }
@@ -144,7 +149,12 @@ pub fn export_notices(snapshot: &GisTerrainSnapshot, format: &str) -> Vec<Notice
     if matches!(format, "json" | "txt") {
         return notices;
     }
-    if format != "png" {
+    if format == "heightmap-png" {
+        if let Some(Ok((_, _, [lowest, highest]))) = snapshot.elevation_source.as_ref().map(png_heightmap::greys) {
+            notices.push(Notice::HeightRange { lowest, highest });
+        }
+    }
+    if !matches!(format, "png" | "heightmap-png" | "geotiff") {
         if snapshot.exaggeration != 1.0 {
             notices.push(Notice::ExaggerationNotApplied(snapshot.exaggeration));
         }
@@ -157,6 +167,14 @@ pub fn export_notices(snapshot: &GisTerrainSnapshot, format: &str) -> Vec<Notice
         notices.push(Notice::OverlaysOmitted);
     }
     notices
+}
+
+fn elevation(snapshot: &GisTerrainSnapshot) -> Result<&ElevationSource, ExchangeError> {
+    snapshot.elevation_source.as_ref().ok_or_else(|| ExchangeError::NoElevation("no authored elevation source".into()))
+}
+
+fn raster(error: super::elevation_raster::Error) -> ExchangeError {
+    ExchangeError::NoElevation(format!("{error:?}"))
 }
 
 /// 📤️ One downloadable file in `format`.
@@ -174,9 +192,21 @@ pub fn export_file(snapshot: &GisTerrainSnapshot, format: &str) -> Result<Export
         "png" => ("image/png", export_bytes(snapshot, format)?),
         "json" => ("application/json", crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(snapshot).map_err(document)?),
         "txt" => ("text/plain", crate::standards::v1::subsets::any::io::export::serializers::artifacts::txt::v_utf_8::any::serialize_bytes(snapshot).map_err(document)?),
+        "heightmap-png" => {
+            let source = elevation(snapshot)?;
+            let ([columns, rows], greys, _) = png_heightmap::greys(source).map_err(raster)?;
+            let picture = semio_framework_pixels::encode_png_gray16(columns as u32, rows as u32, &greys).map_err(unreadable)?;
+            ("image/png", semio_framework_pixels::with_png_text(&picture, png_heightmap::BOUNDS_KEYWORD, &png_heightmap::bounds_text(source.bounds)).map_err(unreadable)?)
+        }
+        "geotiff" => ("image/tiff", geotiff::encode(elevation(snapshot)?).map_err(raster)?),
         other => return Err(ExchangeError::Format(other.into())),
     };
-    Ok(ExportedFile { name: format!("terrain.{format}"), mime, bytes, notices: export_notices(snapshot, format) })
+    let name = match format {
+        "heightmap-png" => "terrain-heightmap.png".into(),
+        "geotiff" => "terrain.tif".into(),
+        _ => format!("terrain.{format}"),
+    };
+    Ok(ExportedFile { name, mime, bytes, notices: export_notices(snapshot, format) })
 }
 
 /// 🧊️ The triangles, or else the points, of a decoded file in local metres with z up.

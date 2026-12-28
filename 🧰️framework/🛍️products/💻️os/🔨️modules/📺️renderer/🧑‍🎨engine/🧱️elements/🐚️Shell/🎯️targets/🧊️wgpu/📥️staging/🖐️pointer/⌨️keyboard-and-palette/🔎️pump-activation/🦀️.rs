@@ -1,7 +1,7 @@
 //! 🔎️ Pump cross and activation: the editing check, the cross settle pump, the extension invocation, the widget drag values, the focused input commit, the tree drag finish, the panel tab, the search and find activation, the app keybindings and the shortcut dispatch. See [`super`].
 
 use super::*;
-use semio_renderer_wgpu_shell_commands::{resolve_utility_chord_v1, route_app_keybinding_v1, AppKeybindingRouteV1, UtilityChordV1};
+use semio_renderer_wgpu_shell_commands::{resolve_utility_chord_v1, route_app_keybinding_v1, run_chord_id_v1, AppKeybindingRouteV1, UtilityChordV1};
 
 //#region ShellInput
 /// ⌨️ Whether the USER is typing into app CONTENT — the one gate the hardcoded shell chords and
@@ -250,12 +250,6 @@ impl<'ctx> PointerCtx<'ctx> {
             let controller_id = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()).unwrap_or_default();
             let args = semio_renderer_wgpu_host_base::action_args_json!({ "windowKindId": window_kind_id });
             self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(), args }).await?;
-        } else if let Some(rest) = action.strip_prefix("action-panel:") {
-            if let Some((window_id, action_id)) = rest.split_once(':') {
-                self.windows.active_window_id = Some(window_id.to_string());
-                self.windows.action_panel_folded.insert(window_id.to_string(), false);
-                self.windows.action_panel_expanded.insert(window_id.to_string(), action_id.to_string());
-            }
         } else if let Some(rest) = action.strip_prefix("os-command:") {
             let (command_id, option_value) = match rest.split_once(':') {
                 Some((command_id, value)) => (command_id.to_string(), Some(value.to_string())),
@@ -267,7 +261,7 @@ impl<'ctx> PointerCtx<'ctx> {
             self.as_actions().dispatch_command(invocation).await?;
         } else if let Some(command_key) = action.strip_prefix("command-form:") {
             let command_key = command_key.to_string();
-            let category_tab = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().find(|entry| command_address_stable_key(&entry.address) == command_key).map(|entry| format!("{FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX}{}", entry.definition.category));
+            let category_tab = self.docs.resolved_commands(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins).into_iter().find(|entry| command_address_stable_key(&entry.address) == command_key).map(|entry| format!("{FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX}{}", entry.definition.category));
             let category_tab = category_tab.as_deref().unwrap_or(FRAMEWORK_CATEGORY_COMMAND_ID);
             let previous_expanded = self.commands.expanded_command_id.replace(command_key);
             if let Err(error) = self.as_session().republish_shell_panel_document(category_tab) {
@@ -307,23 +301,17 @@ impl<'ctx> PointerCtx<'ctx> {
     /// hotkey opens its form, or — if that form is already expanded in the active window — executes it
     /// with the staged/validated args (never silent-fires defaults from a cold keystroke).
     ///
-    /// ⌨️ An app-wide chord for a WINDOW-OWNED verb addresses the window of the ACTIVE MODE that owns
-    /// it, focused or not; a verb no mounted window owns is a HINTED no-op, never a dispatch at a
-    /// window whose kind never declared it (`resolve_keybinding_target_window_v1`, ticket
-    /// 26/09/09/PROCEDURAL-3D-END-TO-END).
-    ///
-    /// 🧯️ Packet W1j: React raises this through `showTransientNotice(..., "info",
-    /// KEYBINDING_UNOWNED_CODE)`, not through a persistent error line — an unowned chord is a
-    /// momentary "nothing here answers that", which is exactly what the banner is for.
+    /// ⌨️ Dispatch commands across the app and actions or utilities only in the focused window.
     pub async fn dispatch_app_keybinding(&mut self, mut descriptor: ActionDescriptor) -> Result<bool, String> {
-        let Some(session) = self.docs.session.clone() else {
+        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else {
             return Ok(false);
         };
         if let Some(find) = semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) {
             return Ok(self.as_session().open_app_find(&find));
         }
+        let owner = Some((session.plugin_id.clone(), session.instance_id));
         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
-        let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.active_window_kind_id.clone());
+        let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.window_id.clone());
         if descriptor.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
             let Some(utility_id) = descriptor.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()).map(str::to_owned) else {
                 return Ok(false);
@@ -331,24 +319,24 @@ impl<'ctx> PointerCtx<'ctx> {
             return match resolve_utility_chord_v1(&session.app, &mounted, focused.as_deref(), &utility_id, |window| self.windows.active_utility_for_window(window) == Some(utility_id.as_str())) {
                 UtilityChordV1::Arm(window_id) => {
                     scope_action_to_window(&mut descriptor, &window_id);
-                    self.as_actions().dispatch_action(descriptor).await?;
+                    self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
                     Ok(true)
                 }
                 UtilityChordV1::Keep(_) => Ok(true),
                 UtilityChordV1::Unowned => Ok(false),
             };
         }
-        let (target_kind, target_window_id) = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
+        let target_window_id = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
             AppKeybindingRouteV1::Suppressed => return Ok(false),
             AppKeybindingRouteV1::Command => {
                 if matches!(descriptor.action.as_str(), "copy" | "cut" | "paste") {
                     if let Some(window) = focused.as_deref().filter(|id| mounted.iter().any(|entry| entry.id == *id)) { scope_action_to_window(&mut descriptor, window); }
                 }
-                self.as_actions().dispatch_action(descriptor).await?;
+                self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
                 return Ok(true);
             }
-            AppKeybindingRouteV1::Window(kind, window_id) => (kind, Some(window_id)),
-            AppKeybindingRouteV1::Unowned => (WindowScopeTargetKindV1::Unowned, None),
+            AppKeybindingRouteV1::Window(_, window_id) => Some(window_id),
+            AppKeybindingRouteV1::Unowned => None,
         };
         let Some(window_id) = target_window_id else {
             let label = session
@@ -363,25 +351,44 @@ impl<'ctx> PointerCtx<'ctx> {
             self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some(KEYBINDING_UNOWNED_CODE));
             return Ok(false);
         };
-        if target_kind == WindowScopeTargetKindV1::Owner {
-            self.dock.dock.sync_active_window(&window_id);
-            self.windows.active_window_id = Some(window_id.clone());
-        }
         let window_kind_id = mounted.iter().find(|instance| instance.id == window_id).map_or_else(|| window_id.clone(), |instance| instance.window_kind_id.clone());
         if descriptor.action == "paste" && (self.docs.workspace_clipboard.is_some() || descriptor.args.as_ref().and_then(|args| args.get("fragment")).is_some()) {
             scope_action_to_window(&mut descriptor, &window_id);
-            self.as_actions().dispatch_action(descriptor).await?;
+            self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
             return Ok(true);
+        }
+        if descriptor.action == semio_framework_tool_run::TOOL_RUN_START_ACTION_ID {
+            let mode = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+            let tools = semio_framework::resolve_mode_tools(&session.app, mode);
+            let kind = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id);
+            let tool_id = run_chord_id_v1(
+                descriptor.args.as_ref().and_then(|args| args.get("toolId")).and_then(|value| value.as_str()),
+                self.windows.active_utility_for_window(&window_id),
+                |id| kind.is_some_and(|kind| kind.utilities.iter().any(|reference| reference.as_str() == id))
+                    && session.app.utilities.iter().any(|utility| utility.id == id && utility.run.is_some()),
+                session.view_state.active_tool_id.as_deref(),
+                tools.into_iter().filter(|tool| tool.run.is_some()).map(|tool| tool.id.as_str()),
+            );
+            if let Some(id) = tool_id.map(str::to_owned) {
+                scope_action_to_window(&mut descriptor, &window_id);
+                if let Some(semio_framework::DslValue::Object(args)) = &mut descriptor.args {
+                    args.retain(|(key, _)| key != "toolId");
+                    args.push(("toolId".into(), semio_framework::DslValue::String(id)));
+                }
+                self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
+                return Ok(true);
+            }
         }
         let action_def = window_action_definition(&session.app, &window_kind_id, &descriptor.action).cloned();
         let has_args = action_def.as_ref().is_some_and(|action| semio_framework::args_require_staged_form(&action.args));
         if !has_args {
-            self.as_actions().dispatch_action(descriptor).await?;
+            scope_action_to_window(&mut descriptor, &window_id);
+            self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
             return Ok(true);
         }
         if action_def.as_ref().is_some_and(|action| keybinding_invokes_with_args(&action.args, descriptor.args.as_ref())) {
             scope_action_to_window(&mut descriptor, &window_id);
-            self.as_actions().dispatch_action(descriptor).await?;
+            self.as_actions().dispatch_action_for_owner(descriptor, owner).await?;
             return Ok(true);
         }
         let action_id = action_def.expect("checked has_args").id;
@@ -411,13 +418,15 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(tool_id) = path.last().and_then(|id| id.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)).map(ToOwned::to_owned) else {
             return Ok(());
         };
-        let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) else {
-            return Ok(());
-        };
-        if self.docs.session.as_ref().and_then(|session| session.view_state.active_tool_id.as_deref()) == Some(tool_id.as_str()) {
+        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
+        let mode = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+        if session.view_state.active_tool_id.as_deref() == Some(tool_id.as_str())
+            || !semio_framework::resolve_mode_tools(&session.app, mode).iter().any(|tool| tool.id == tool_id) {
             return Ok(());
         }
-        self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "setActiveTool".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) }).await
+        let owner = (session.plugin_id.clone(), session.instance_id);
+        let descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) };
+        self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await
     }
 
     /// ⌨️ Applies the shell verbs that need the async funnel — the other half of the same table.

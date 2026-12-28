@@ -3,6 +3,7 @@ import type { Browser, Page } from "playwright";
 import sharp from "sharp";
 import { composite, readDownload } from "../🔬️raster-check-driver.ts";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
+import { emptyExample } from "./raster-release-browser.ts";
 
 const timeout = 180_000;
 
@@ -34,13 +35,7 @@ export async function verifyRasterBitmapExports(browser: Browser, origin: string
     assert.equal(await page.locator("[data-semio-os-error]").count(), 0);
     await dismissIntroduction(page);
     await page.locator(composite).first().locator("canvas").first().waitFor({ state: "visible", timeout });
-    const example = page.getByRole("combobox", { name: "Example", exact: true }).filter({ visible: true }).first();
-    await example.press("ArrowDown");
-    await page.getByRole("listbox").getByRole("option", { name: "No example", exact: true }).click();
-    await page.waitForFunction(selector => {
-      const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name: string }[];
-      return layers.length === 1 && layers[0]?.name === "Background";
-    }, composite, { timeout });
+    await emptyExample(page);
     const width = 96, height = 80;
     const expected = Buffer.alloc(width * height * 4);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -56,11 +51,13 @@ export async function verifyRasterBitmapExports(browser: Browser, origin: string
       return layers.some(row => row.name === "Imported Image" && row.imageKey);
     }, composite, { timeout });
 
+    const canvas: [number, number] = [512, 512];
     const webp = await exportFile(page, "Export WebP");
     assert.match(webp.name, /\.webp$/i);
     const webpDecoder = sharp(webp.bytes);
     assert.equal((await webpDecoder.metadata()).format, "webp");
-    const webpPixels = await webpDecoder.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual(await webpDecoder.metadata().then((found) => [found.width, found.height]), canvas, "An export has the size of the document");
+    const webpPixels = await webpDecoder.extract({ left: (canvas[0] - width) / 2, top: (canvas[1] - height) / 2, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.equal(webpPixels.info.width, width);
     assert.equal(webpPixels.info.height, height);
     assert.equal(webpPixels.info.channels, 4);
@@ -70,7 +67,8 @@ export async function verifyRasterBitmapExports(browser: Browser, origin: string
     assert.match(jpeg.name, /\.jpe?g$/i);
     const jpegDecoder = sharp(jpeg.bytes);
     assert.equal((await jpegDecoder.metadata()).format, "jpeg");
-    const jpegPixels = await jpegDecoder.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual(await jpegDecoder.metadata().then((found) => [found.width, found.height]), canvas, "An export has the size of the document");
+    const jpegPixels = await jpegDecoder.extract({ left: (canvas[0] - width) / 2, top: (canvas[1] - height) / 2, width, height }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.equal(jpegPixels.info.width, width);
     assert.equal(jpegPixels.info.height, height);
     assert.equal(jpegPixels.info.channels, 4);

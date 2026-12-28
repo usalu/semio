@@ -56,5 +56,15 @@
     "sync": true,
     "fresh": false,
     "expected": []
+  },
+  {
+    "name": "retired held peer",
+    "headDiffers": true,
+    "sameCursors": true,
+    "holding": 3,
+    "sync": true,
+    "fresh": true,
+    "retired": true,
+    "expected": []
   }
 ]

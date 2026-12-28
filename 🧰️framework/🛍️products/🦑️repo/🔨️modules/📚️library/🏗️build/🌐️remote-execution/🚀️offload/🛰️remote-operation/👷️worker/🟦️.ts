@@ -1,3 +1,4 @@
+import {heldInstallerOfOutputV1,remoteOperationHoldEnvironmentV1} from "../../../../✋️holds/🟦️.ts";
 import {lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {signFleetDocumentV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
@@ -7,6 +8,7 @@ import {beginWatchedOperationV1,watchDirectoryV1,type WatchHandleV1} from "../..
 import {checkoutTestOverlayInputV1,checkoutTestWorkspaceIsV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import type {CheckoutTestBeginV1,CheckoutTestImplementationPortV1,CheckoutTestOverlayPortV1} from "../../🔬️checkout-test/👷️worker/🟦️.ts";
 import {awaitCheckoutRevisionV1,type CheckoutTestReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
+import {checkoutWaitFieldsV1,observeCheckoutWaitV1} from "../../🔬️checkout-test/🧭️replica/🕰️wait/🟦️.ts";
 import {createRemoteProgressV1,REMOTE_OPERATION_POLICY_V1 as policy,remoteOperationUsableMegabytesV1,remoteBudgetV1,remoteFaultLineV1,remoteFaultV1,remoteFailureTailV1,remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteAdoptionV1,type RemoteArtifactV1,type RemoteFaultV1,type RemoteImplementationFloorV1,remoteImplementationFloorMetV1,type RemoteOperationRequestV1,type RemoteOperationResultV1,type RemoteOperationRowV1} from "../📐️policy/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
@@ -16,8 +18,9 @@ import {remoteClosureWithStartsV1,remoteClosureComputeV1,remoteClosureDifference
 import {setTimeout as delayV1} from "node:timers/promises";
 import {CARRIED_SOURCE_OPERATION_V1,CARRIED_SOURCE_POLICY_V1,carriedCargoArgumentsV1,CarriedSourceErrorV1} from "../🧳️carried-source/🟦️.ts";
 import {receiveCarriedSourceV1,type CarriedLaneV1} from "../🧳️carried-source/📥️receive/🟦️.ts";
+import {createTestFileProgramHoldV1,testFileVerdictKindV1} from "../../../../🔬️test-file/🩺️program-end/🟦️.ts";
 import {remoteCauseV1,type RemoteCaptureV1,type RemoteCauseV1} from "../🩻️cause/🟦️.ts";
-import type {RemoteStateNotePortV1} from "../🚦️states/🟦️.ts";
+import type {RemoteStateNotePortV1,RemoteStateNoteV1} from "../🚦️states/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 type Streams=Readonly<{exitCode:number;stdout:Uint8Array;stderr:Uint8Array;signal?:string|null;timedOut?:boolean;cancelled?:boolean;capture?:RemoteCaptureV1}>;
@@ -37,13 +40,14 @@ export const REMOTE_STOP_V1:RemoteStopPortV1=async(pid,graceMilliseconds)=>{
 export type RemoteOperationsV1=Readonly<{capabilities:readonly string[];begin(request:RemoteOperationRequestV1,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>}>;
 
 /** 🏗️ Builds the capability from its seams: the replica view, the `repo` binary, the checkout and its environment, the operation table (default: the catalogue of this code), free memory (`available`, MB), the overlay port of the checkout test, the publisher of a sealed generation (`publish`, the head it uploaded), the stop port and the clock. A request runs only on a Ready machine whose replica holds the requester's cut and every base of the changeset, with the capability, the memory headroom and the allowed operation; every refusal is typed and bilingual, a machine that merely cannot take it right now refuses (the scheduler tries the next one), an operation that is not allowed fails for good. The command line is built from the catalogue (`resolveRemoteOperationV1`), never from a string of the request. */
-export function createRemoteOperationsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;capabilities:readonly string[];capabilitiesNow?:()=>readonly string[];withheld?:()=>readonly string[];available:(signal:AbortSignal)=>Promise<number>;closure?:(workspace:string,signal:AbortSignal)=>Promise<readonly RemoteClosureEntryV1[]>;note?:(line:string)=>void;nativeSign?:(text:string)=>Readonly<{origin:string;signature:string}>|undefined;processSign?:(text:string)=>Readonly<{origin:string;signature:string}>|undefined;processReady?:(root:string,worker:string,environment:Environment,signal:AbortSignal)=>Promise<unknown>;table?:ReadonlyMap<string,RemoteOperationRowV1>;carried?:Readonly<{lane:string;checkout:string}>;overlay?:CheckoutTestOverlayPortV1;publish?:()=>Promise<RemoteAdoptionV1|undefined>;artifacts?:()=>Promise<Readonly<{content:RemoteExecutionContentV1;instance:string}>|undefined>;implementation?:Readonly<{current():RemoteImplementationFloorV1|undefined;promote:CheckoutTestImplementationPortV1["promote"]}>;stop?:RemoteStopPortV1;watch?:(options:Parameters<typeof beginWatchedOperationV1>[0])=>WatchHandleV1;directory?:string;waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteOperationsV1{
+export function createRemoteOperationsV1(input:Readonly<{programs?:ReturnType<typeof createTestFileProgramHoldV1>;root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;capabilities:readonly string[];capabilitiesNow?:()=>readonly string[];withheld?:()=>readonly string[];available:(signal:AbortSignal)=>Promise<number>;closure?:(workspace:string,signal:AbortSignal)=>Promise<readonly RemoteClosureEntryV1[]>;note?:(line:string)=>void;nativeSign?:(text:string)=>Readonly<{origin:string;signature:string}>|undefined;processSign?:(text:string)=>Readonly<{origin:string;signature:string}>|undefined;processReady?:(root:string,worker:string,environment:Environment,signal:AbortSignal)=>Promise<unknown>;table?:ReadonlyMap<string,RemoteOperationRowV1>;carried?:Readonly<{lane:string;checkout:string}>;overlay?:CheckoutTestOverlayPortV1;publish?:()=>Promise<RemoteAdoptionV1|undefined>;artifacts?:()=>Promise<Readonly<{content:RemoteExecutionContentV1;instance:string}>|undefined>;implementation?:Readonly<{current():RemoteImplementationFloorV1|undefined;promote:CheckoutTestImplementationPortV1["promote"]}>;stop?:RemoteStopPortV1;watch?:(options:Parameters<typeof beginWatchedOperationV1>[0])=>WatchHandleV1;directory?:string;waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteOperationsV1{
+ const programs=input.programs??createTestFileProgramHoldV1(input.now);
  const table=input.table??remoteOperationTableV1(),now=input.now??Date.now,stop=input.stop??REMOTE_STOP_V1,watch=input.watch??beginWatchedOperationV1,registry=input.directory??machinePathV1(input.root,".cache",...policy.registry.directory.split("/"));
- const fail=(fault:RemoteFaultV1):CheckoutTestBeginV1=>({kind:"fail",code:3,message:remoteFaultLineV1(fault)}),refuse=(fault:RemoteFaultV1,reason:"not-ready"|"replica-behind"|"input-differs"="not-ready"):CheckoutTestBeginV1=>({kind:"refuse",reason,message:remoteFaultLineV1(fault)});
+ const fail=(fault:RemoteFaultV1):CheckoutTestBeginV1=>({kind:"fail",code:3,message:remoteFaultLineV1(fault)}),refuse=(fault:RemoteFaultV1,reason:"not-ready"|"memory"|"replica-behind"|"input-differs"="not-ready",momentary?:true):CheckoutTestBeginV1=>({kind:"refuse",reason,message:remoteFaultLineV1(fault),...momentary?{momentary}:{}});
  return Object.freeze({
   get capabilities(){return input.capabilitiesNow?.()??input.capabilities;},
   async begin(request,signal,inputs,note){
-   const tell=(state:"waiting-on-worker"|"preparing-on-worker",step:string,fields?:Readonly<Record<string,number>>):void=>{try{note?.({state,step,...fields===undefined?{}:{fields}},{nonce:request.nonce,origin:input.replica.origin});}catch{}};
+   const tell=(state:"waiting-on-worker"|"preparing-on-worker",step:string,fields?:RemoteStateNoteV1["fields"]):void=>{try{note?.({state,step,...fields===undefined?{}:{fields}},{nonce:request.nonce,origin:input.replica.origin});}catch{}};
    const problem=remoteOperationProblemV1("Request",request);
    if(problem!==undefined)return fail(remoteFaultV1("refused-argument",{operation:"?",detail:problem.slice(0,120)}));
    const pins=request.pins??[];
@@ -53,6 +57,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
    const nativePaths=request.operation.arguments.paths,nativeFile=Array.isArray(nativePaths)&&nativePaths.length===1?nativePaths[0]:typeof nativePaths==="string"?nativePaths:undefined;
    if(request.nativeSource!==undefined&&(request.operation.id!=="test-file"||request.operation.arguments.json!==true||nativeFile===undefined||request.overlay!==undefined||request.nativeSource.platform!==process.platform||request.nativeSource.arch!==process.arch))return fail(remoteFaultV1("refused-argument",{operation:request.operation.id,detail:"one matching local native source test required"}));
    const id=request.operation.id,resolved=resolveRemoteOperationV1(table,id,request.operation.arguments);
+   if(id==="test-file"&&programs.held()>0)return refuse(remoteFaultV1("not-ready",{detail:`test programs gave no result, held for ${programs.held()} s / Testprogramme ohne Ergebnis, ${programs.held()} s gesperrt`}),"not-ready",true);
    if(!resolved.ok)return fail(resolved.fault);
    const spec=resolved.row.spec,target=request.target;
    if(spec.arguments.some(item=>item.kind==="output"&&request.operation.arguments[item.name]!==undefined))return fail(remoteFaultV1("refused-argument",{operation:id,detail:"output"}));
@@ -65,7 +70,8 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
    const overlay=request.overlay;
    tell("waiting-on-worker","checkout");
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined||!overlay.every(row=>(row.op==="write")===(row.after!==undefined))))return fail(remoteFaultV1("refused-overlay",{detail:"overlay"}));
-   const first=overlay?.[0]?.path??".",held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:first,fileSha256:"",bases:[...overlay?.map(row=>({file:row.path,sha256:row.base}))??[],...pins.map(pin=>({file:pin.path,sha256:pin.sha256}))],signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
+   const onWait=observeCheckoutWaitV1(facts=>tell("waiting-on-worker","checkout-gap",checkoutWaitFieldsV1(facts)),now);
+   const first=overlay?.[0]?.path??".",held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:first,fileSha256:"",bases:[...overlay?.map(row=>({file:row.path,sha256:row.base}))??[],...pins.map(pin=>({file:pin.path,sha256:pin.sha256}))],signal,onWait,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
    if(!held.held)return held.reason==="file"?refuse(remoteFaultV1("base",{detail:held.detail}),"input-differs"):refuse(remoteFaultV1("behind",{detail:held.detail}),"replica-behind");
    const wanted=request.closure;
    if(wanted!==undefined){
@@ -90,13 +96,13 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
     if(!remoteImplementationFloorMetV1(request.implementationFloor,now))return refuse(remoteFaultV1("implementation-stale",{detail:`floor ${request.implementationFloor.digest.slice(0,12)} at ${request.implementationFloor.promotedAtMs}, here ${now===undefined?"none":`${now.digest.slice(0,12)} at ${now.promotedAtMs}`}${promoted.ready?"":`, promotion: ${promoted.detail||"failed"}`}`}));
    }
    const budget=remoteBudgetV1(resolved.row,request.budget),available=await input.available(signal),needed=budget.memoryMegabytes+policy.headroom.reserveMegabytes;
-   if(remoteOperationUsableMegabytesV1(available)<budget.memoryMegabytes)return refuse(remoteFaultV1("no-headroom",{available:Math.floor(available),needed}));
+   if(remoteOperationUsableMegabytesV1(available)<budget.memoryMegabytes)return refuse(remoteFaultV1("no-headroom",{available:Math.floor(available),needed}),"memory");
    if(id==="dev process-matrix"){
     try{const requireReady=input.processReady??(await import("../🧾️process-matrix/🚦️readiness/🏠️local.ts")).requireProcessMatrixReadinessV1;await requireReady(input.root,input.replica.origin,input.environment,signal);}catch{signal.throwIfAborted();return refuse(remoteFaultV1("not-ready",{detail:"fresh authenticated Process matrix readiness unavailable"}));}
     const {PROCESS_MATRIX_SIGNATURE_LABEL_V1}=await import("../🧾️process-matrix/🟦️.ts"),sign=input.processSign??((text:string)=>signFleetDocumentV1(input.root,"worker",PROCESS_MATRIX_SIGNATURE_LABEL_V1,text));
     try{const probe=sign("preflight:"+request.nonce);if(!probe||probe.origin!==input.replica.origin)return refuse(remoteFaultV1("not-ready",{detail:"worker signing identity unavailable"}));}catch{return refuse(remoteFaultV1("not-ready",{detail:"worker signing identity unavailable"}));}
     try{
-     const {beginProcessMatrixWorkerRunV1}=await import("../🧾️process-matrix/👷️run/🟦️.ts"),run=await beginProcessMatrixWorkerRunV1({workspace:input.root,repo:input.repo,environment:input.environment,request,worker:input.replica.origin,signal,sign,now});
+     const {beginProcessMatrixWorkerRunV1}=await import("../🧾️process-matrix/👷️run/🟦️.ts"),run=await beginProcessMatrixWorkerRunV1({workspace:input.root,repo:input.repo,environment:remoteOperationHoldEnvironmentV1(input.root,input.environment),request,worker:input.replica.origin,signal,sign,now});
      if(run.kind!=="run")return refuse(remoteFaultV1("not-ready",{detail:"verified retained Process matrix cut unavailable"}));
      let handle:WatchHandleV1|undefined;const end=(outcome:"ok"|"failed"|"cancelled")=>{try{handle?.end(outcome);}catch{}};
      return {...run,onSpawn(pid:number){try{handle=watch({directory:input.directory===undefined?watchDirectoryV1(input.root,input.environment):join(registry,"watch"),kind:policy.registry.watchKind,agent:input.replica.origin,id:`remote-${request.nonce.slice(0,12)}`,stages:[{id:"run",budgetMilliseconds:budget.seconds*1000}],pid});handle.stage("run");}catch{}run.onSpawn?.(pid);},async onEnd(how:"ended"|"cancelled"|"timeout"){if(how!=="ended")run.dispose();await run.onEnd?.(how);if(how!=="ended")end("cancelled");},async finish(streams:Streams){try{const result=await run.finish(streams);end(result.exitCode===0?"ok":"failed");return result;}catch(error){end("failed");throw error;}}};
@@ -116,7 +122,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
     carriedWords=carriedCargoArgumentsV1(request.operation.arguments,carried.directory);
    }catch(error){carried?.release();signal.throwIfAborted();if(!(error instanceof CarriedSourceErrorV1))throw error;const detail=error.message.slice(0,400);return error.key==="busy"||error.key==="space"||error.key==="blob"?refuse(remoteFaultV1("not-ready",{detail})):fail(remoteFaultV1("refused-argument",{operation:id,detail}));}
    const nativeDirectory=request.nativeSource===undefined?undefined:mkdtempSync(join(tmpdir(),"semio-native-evidence-"));
-   const staleNativeMarkers=new Set(["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SOURCE_SNAPSHOT_USED","SEMIO_SCRIPT_PROCESS_INVOCATION"]),directory=built?.directory??input.root,environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined&&(nativeDirectory===undefined||!staleNativeMarkers.has(row[0])))),SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_LANGUAGE:request.language,...carried===undefined?{}:CARRIED_SOURCE_POLICY_V1.environment,...built===undefined?{}:{SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:machinePathV1(input.root,".cache")},...nativeDirectory===undefined?{}:{SEMIO_SOURCE_SNAPSHOT_MODE:"on",SEMIO_SNAPSHOT_TERMINAL_REQUEST:JSON.stringify({version:1,token:request.nonce,scope:"held"}),SEMIO_NATIVE_SOURCE_REQUEST:JSON.stringify(request.nativeSource),SEMIO_TEST_ARTIFACT_DIR:nativeDirectory,SEMIO_TEST_FILE_RESULT:join(nativeDirectory,"result.json")}};
+   const staleNativeMarkers=new Set(["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SOURCE_SNAPSHOT_USED","SEMIO_SCRIPT_PROCESS_INVOCATION"]),directory=built?.directory??input.root,environment={...Object.fromEntries(Object.entries(remoteOperationHoldEnvironmentV1(input.root,input.environment)).filter((row):row is [string,string]=>row[1]!==undefined&&(nativeDirectory===undefined||!staleNativeMarkers.has(row[0])))),SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_LANGUAGE:request.language,...carried===undefined?{}:CARRIED_SOURCE_POLICY_V1.environment,...built===undefined?{}:{SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:machinePathV1(input.root,".cache")},...nativeDirectory===undefined?{}:{SEMIO_SOURCE_SNAPSHOT_MODE:"on",SEMIO_SNAPSHOT_TERMINAL_REQUEST:JSON.stringify({version:1,token:request.nonce,scope:"held"}),SEMIO_NATIVE_SOURCE_REQUEST:JSON.stringify(request.nativeSource),SEMIO_TEST_ARTIFACT_DIR:nativeDirectory,SEMIO_TEST_FILE_RESULT:join(nativeDirectory,"result.json")}};
    const started=now(),progress=createRemoteProgressV1(now),spawned=join(registry,`${request.nonce}.json`);
    let handle:WatchHandleV1|undefined,pid=0,tail="";
    const finishWatch=(outcome:"ok"|"failed"|"cancelled"):void=>{try{handle?.end(outcome);}catch{}try{rmSync(spawned,{force:true});}catch{}try{built?.dispose();}catch{}};
@@ -145,7 +151,19 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
      if(streams.exitCode!==0){
       cause=remoteCauseV1({exitCode:streams.exitCode,signal:streams.signal,timedOut:streams.timedOut,cancelled:streams.cancelled,stdout:out,stderr:err});
       const shown=remoteFailureTailV1(err,4000)||remoteFailureTailV1(out,4000);
-      fault=remoteFaultV1("failed",{operation:id,code:streams.exitCode,tail:shown},{en:{cause:cause.en},de:{cause:cause.de}});
+      const held=heldInstallerOfOutputV1(err+"\n"+out);
+      fault=held===undefined?remoteFaultV1("failed",{operation:id,code:streams.exitCode,tail:shown},{en:{cause:cause.en},de:{cause:cause.de}}):remoteFaultV1("installer-held",{operation:id,...held});
+      if(id==="test-file"&&request.operation.arguments.json===true&&!streams.timedOut&&!streams.cancelled){
+       const verdict=testFileVerdictKindV1(result);
+       programs.record(verdict.kind==="no-result"&&verdict.faulted&&streams.exitCode!==2);
+       if(verdict.kind==="failed"){
+        fault=remoteFaultV1("failed",{operation:id,code:streams.exitCode,tail:verdict.shown.slice(-4000)||shown},{en:{cause:cause.en},de:{cause:cause.de}});
+       }else{
+        const diagnostic=remoteFailureTailV1(err,4000,true)||remoteFailureTailV1(out,4000,true);
+        const detail=(fallback:string)=>[verdict.detail||fallback,diagnostic].filter(Boolean).join("\n");
+        fault=remoteFaultV1("no-result",{},{en:{detail:detail(cause.en)},de:{detail:detail(cause.de)}});
+       }
+      }
      }
      else if(nativeDirectory&&request.nativeSource){
       try{
@@ -157,6 +175,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
       }catch{cause=remoteCauseV1({exitCode:1,stdout:"",stderr:"native held source evidence unavailable"});fault=remoteFaultV1("failed",{operation:id,code:1,tail:"native held source evidence unavailable"},{en:{cause:cause.en},de:{cause:cause.de}});}
       finally{rmSync(nativeDirectory,{recursive:true,force:true});}
      }
+     else if(id==="test-file"&&!nativeDirectory){programs.record(false);}
      else if(spec.adopts==="graph-generation"){
       try{adoption=await input.publish?.();}catch{adoption=undefined;}
       if(adoption===undefined)fault=remoteFaultV1("adoption",{detail:"no sealed generation head was published"});

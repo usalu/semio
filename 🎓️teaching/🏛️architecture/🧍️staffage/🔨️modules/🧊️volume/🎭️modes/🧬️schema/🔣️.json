@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.staffage.model-modes/v1",
+  "description": "Nonempty unique representation modes selected for a model. Omission selects all modes.",
+  "type": "array",
+  "minItems": 1,
+  "uniqueItems": true,
+  "items": { "type": "string", "enum": ["body", "thermal", "structure"] }
+}

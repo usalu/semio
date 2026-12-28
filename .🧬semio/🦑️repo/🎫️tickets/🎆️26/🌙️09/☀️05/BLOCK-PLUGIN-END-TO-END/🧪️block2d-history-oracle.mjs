@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+import { createRequire } from "node:module";
+const { Validator } = createRequire(process.cwd() + "/package.json")("jsonschema");
+const f = JSON.parse(readFileSync(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🔣️block2d-edit-history.json"));
+assert.ok(new Validator().validate(f,{type:"object",required:["example","source","originalKindIds","createdId","sectionKey","originalRowKey","createdRowKey"]}).valid);
+const source = readFileSync(f.source,"utf8");
+const rows = /handle-kinds \[[^\n]+\] \{([\s\S]*?)\n\}/u.exec(source)?.[1]?.trim().split("\n").map(line=>line.trim().split(/\s+/u)[0]);
+assert.deepEqual(rows,f.originalKindIds);
+const ids = new Set(rows); let index = ids.size; while(ids.has(`handle-kind-${index}`)) index++;
+assert.equal(`handle-kind-${index}`,f.createdId);
+assert.equal(`handleKind:${f.createdId}`,f.createdRowKey);
+console.log("2D edit fixture: source kind IDs and next-ID contract passed; no browser execution");

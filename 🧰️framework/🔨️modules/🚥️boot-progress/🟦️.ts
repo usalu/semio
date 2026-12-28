@@ -145,6 +145,8 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
   const heading = element("p", "margin:0 0 8px", card);
   const missing = lacking(config.requirements, scope);
   if (missing.length > 0) {
+    page.documentElement.setAttribute("data-semio-browser-support", "none");
+    overlay.setAttribute("data-semio", "unsupported-browser");
     overlay.setAttribute("role", "alert");
     heading.textContent = text("unsupported", { missing: (language) => missing.map((name) => (config.languages[language]!.requirements as Record<string, string>)[name]).join(", ") });
     return;

@@ -232,7 +232,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }};
    case "worktree-cache-sweep":return{...base,collect:async({signal})=>{
     if(dryRun)return 0;
-    const mesh="../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/",{emergencyPortsV1}=await import(mesh+"🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1}=await import(mesh+"🟨️.mjs"),policy=meshPolicyV1.disk;
+    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk;
     const free=context.free??context.reclaimPressure?.freeBytes??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),pressure=context.pressure??context.reclaimPressure,target=pressure?.requiredFreeBytes,measure=()=>free()??null,environment=context.environment as Record<string,string|undefined>;
     const reach=emergencyPortsV1(policy.emergency,measure,environment),mounts=():readonly{path:string}[]=>(reach.mounts()??[]) as readonly{path:string}[],ports={free:measure,mounted:(path:string)=>mounts().some(mount=>mount.path===path),nested:(path:string)=>mounts().map(mount=>mount.path).filter((mount:string)=>mount.startsWith(path+"/")).sort((first:string,second:string)=>second.length-first.length),emergency:reach},cancelled=()=>signal?.aborted===true,now=Date.now(),deadline=now+DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,directory=meshDirectoryV1(environment);
     const before=measure()??0,ledger=meshCollectLedgerV1(directory,context.workspace,now,deadline,ports,cancelled,true);
@@ -241,7 +241,7 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }};
    case "retired-overlay-volume":return{...base,collect:async()=>{
     if(process.platform!=="darwin")return 0;
-    const mesh="../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/",{emergencyPortsV1}=await import(mesh+"🚨️emergency/🟨️.mjs"),{reclaimOverlayVolumeV1,reclaimPortsV1}=await import(mesh+"🚨️emergency/🧽️reclaim/🟨️.mjs"),{meshPolicyV1}=await import(mesh+"🟨️.mjs"),policy=meshPolicyV1.disk.emergency;
+    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{reclaimOverlayVolumeV1,reclaimPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs"),{meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk.emergency;
     return reclaimOverlayVolumeV1({policy,home:context.home,platform:process.platform,dryRun,deadline:Date.now()+policy.reclaimMilliseconds,cancelled:()=>false},reclaimPortsV1(emergencyPortsV1(policy,()=>freeSpaceSyncV1(context.workspace)?.availableBytes??null,context.environment),policy)).bytes;
    }};
    case "source-snapshots":{

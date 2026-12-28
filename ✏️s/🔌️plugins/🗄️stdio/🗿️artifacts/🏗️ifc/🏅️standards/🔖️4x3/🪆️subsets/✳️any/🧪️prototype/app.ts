@@ -1,0 +1,2335 @@
+import { ifcCheckpoint, ifcNumber, ifcReal, parseIfc4x3Step, writeIfc4x3StepChunks, type IfcIoControl } from "../🚪️io/step.ts";
+import { runIfcIoSteps } from "../🚪️io/control.ts";
+import { extractIfc4x3Triangles, type IfcExchangeDiagnostic, type IfcTriangleMesh } from "../🚪️io/geometry.ts";
+import { previewIfc4x3Type } from "../🚪️io/type-preview.ts";
+import { IfcEditHistory, type IfcEditEvent } from "../🧬️schema/🧬️mutations/🟦️.ts";
+import { ifc4x3Catalog, ifcAttributeDeclarations, ifcIsSubtype, type IfcTypeExpression } from "../🧬️schema/📚️catalog/🟦️.ts";
+import type { IfcSnapshot, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+import { checkIfcValueDomainSteps } from "../../../../../📚️catalog/⚖️domain/🟦️.ts";
+import type { SectionPlane } from "./section.ts";
+import { drawMeasurement, drawPreview, focusPreviewBounds, paintPreviewFaces, previewProjection, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
+import { prepareTextures, type PreviewTextures } from "./texture.ts";
+import { PreviewPickIndex } from "./pick-index.ts";
+import { IfcZipError, unwrapIfcFile, writeIfcZip } from "./ifc-zip.ts";
+import { hostContinuations } from "@semio-tech/framework-async/continuation";
+import { createBlankIfc, detectIfcEdition, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
+import { inspectExtrusionDepth, type ExtrusionDepth } from "./extrusion.ts";
+import { inspectLocalPlacement, localPlacementMutation, placementCoordinates, type LocalPlacement } from "./local-placement.ts";
+import { rotateIfc4x3LocalPlacement } from "./local-rotation.ts";
+import { duplicateIfc4x3WallDiff } from "./duplicate-wall.ts";
+import { deleteIfc4x3OccurrenceDiff } from "./delete-occurrence.ts";
+import { inspectSpatialIndex, type SpatialIndex } from "./spatial-index.ts";
+import { createIfc4x3WallDiff, insertIfc4x3WallSteps, listIfc4x3PrismStoreysSteps } from "../🧬️schema/🏗️authoring/wall.ts";
+import { createIfc4x3PropertyDiffSteps } from "../🧬️schema/🏗️authoring/property.ts";
+import { newIfcGlobalId } from "./global-id.ts";
+import { loadIfcDraft, saveIfcDraft, type StoredIfcDraft } from "./draft-store.ts";
+import { commandsFromIfcHistory, readEditionDraftCommands, replayIfcDraft } from "./draft-replay.ts";
+import { connectViewportInput, initialCamera, viewportDirection } from "./viewport-input.ts";
+import { authoredPropertyValue, editPropertyScalar, inspectScalarProperties, propertyScalar, type ScalarProperty } from "./properties.ts";
+import { inspectMaterials, type IfcMaterialInspection } from "./material-inspector.ts";
+import { createMaterialAssignmentDiff } from "./material-authoring.ts";
+import { createMaterialPanel, type MaterialChoice } from "./material-panel.ts";
+import { inspectIfc4x3Source, planIfc4x3SourceHistory, spliceIfc4x3SourceBlob } from "./source-edits.ts";
+
+const labels = {
+  en: {
+    sample: "Open sample wall", file: "Open IFC file", export: "Export IFC", exportZip: "Download IFCZIP", cancel: "Cancel",
+    newEdition: "IFC edition", newChoose: "Choose an edition", newDocument: "New document",
+    edit: "Edit entity", entity: "Entity", field: "Field", name: "Name", description: "Description",
+    objectType: "Object type", tag: "Tag", apply: "Apply", unset: "Unset value", emptyField: "Not set",
+    undo: "Undo", redo: "Redo", undoing: "Undoing edit", redoing: "Redoing edit",
+    note: "Select a surface to edit its entity. Drag to orbit, Shift-drag to pan, or use the camera controls.",
+    view: "3D model preview", opening: "Reading IFC", preview: "Preparing preview", applying: "Applying edit",
+    saving: "Writing IFC", ready: "Ready", empty: "No supported geometry", cancelled: "Cancelled",
+    previewing: "Preparing type geometry", typeOpen: "Preview type geometry", typeClose: "Return to model",
+    typeReady: "Type geometry", typeEmpty: "No supported type geometry",
+    typeLimit: "Materials, textures and closed-solid verification are omitted",
+    typeTexture: "Pixel texture · Stored colors · Solid verification omitted",
+    textureTransform: "Texture transform unsupported", textureRefused: "Some textures could not be displayed",
+    search: "Find entity by ID, type or name", searching: "Searching entities", searchEmpty: "No matching entities",
+    searchPrevious: "Previous results", searchNext: "Next results", searchSelected: "Selected entity",
+    editionName: "Name editing", limited: "Geometry preview reached its limit",
+    metadata: "Document metadata", documentName: "IFC file name", documentApply: "Apply file name",
+    inspectGeometry: "Inspect geometry", inspecting: "Inspecting geometry", extrusionDepth: "Extrusion depth (model units)",
+    extrusionApply: "Apply depth", extrusionUnavailable: "No independently editable extrusion",
+    placementLabel: "Position relative to parent (model units)", placementApply: "Apply position",
+    placementUnavailable: "No independently editable placement",
+    rotationDegrees: "Rotation about parent Z (°)", rotationApply: "Rotate occurrence",
+    rotationUnavailable: "The orientation of this placement cannot be edited.",
+    duplicateWall: "Duplicate wall", duplicateX: "Parent X offset (model units)", duplicateY: "Parent Y offset (model units)",
+    duplicatePlacement: "Duplicating this wall requires an independently editable placement.",
+    duplicateAssociation: "The wall has relationships outside the supported copy scope.",
+    duplicateRepresentation: "Duplicating this wall requires a supported direct extrusion.",
+    duplicateContainment: "Duplicating this wall requires one spatial container.",
+    deleteOccurrence: "Delete occurrence", confirmDeletion: "Delete the selected occurrence? You can undo this edit.",
+    deleteBlocked: "This occurrence has a relationship the editor cannot safely remove.",
+    refineOpenings: "Refine opening preview", refiningOpenings: "Refining opening preview",
+    spatialOpen: "Browse model hierarchy", spatialTitle: "Model hierarchy", spatialUp: "Go to parent",
+    spatialChildren: "Show contents", spatialPrevious: "Previous entries", spatialNext: "Next entries",
+    spatialPreparing: "Reading model hierarchy", spatialEmpty: "No model entries",
+    prismStorey: "Destination storey", prismChooseStorey: "Choose a storey",
+    prismTitle: "Create element", prismKind: "Element type", prismWall: "Wall", prismSlab: "Slab", prismColumn: "Column",
+    wallCreate: "Create wall", wallDefault: "New wall", slabCreate: "Create slab", slabDefault: "New slab",
+    columnCreate: "Create column", columnDefault: "New column", prismName: "Element name",
+    wallLength: "Length (m)", wallThickness: "Thickness (m)", wallHeight: "Height (m)",
+    slabWidth: "Width (m)", slabThickness: "Slab thickness (m)", columnWidth: "Section width (m)", columnDepth: "Section depth (m)",
+    wallX: "Storey X (m)", wallY: "Storey Y (m)",
+    projectDefault: "Project", siteDefault: "Site", buildingDefault: "Building", storeyDefault: "Storey",
+    draftSave: "Save local draft", draftResume: "Restore local draft", draftSaving: "Saving local draft",
+    draftSaved: "Local draft saved", draftRestored: "Local draft restored", draftMissing: "No local draft saved",
+    findingTitle: "Diagnostics", findingWarning: "Warning", findingError: "Error",
+    findingPrevious: "Previous diagnostics", findingNext: "Next diagnostics",
+    frame: "Drawing preview", frameStop: "Stop drawing",
+    diagnostics: "diagnostics", error: "Could not complete the IFC operation", encoding: "The IFC file contains invalid UTF-8",
+    archive: "Could not open IFCZIP", archiveWrite: "Could not write IFCZIP",
+    left: "Orbit left", right: "Orbit right", up: "Orbit up", down: "Orbit down", plus: "Zoom in", minus: "Zoom out",
+    pan: "Pan", fit: "Fit view", focusSelection: "Fit selection",
+    section: "Section view", sectionEnabled: "Enable section", sectionAxis: "Section axis", sectionSide: "Keep side", sectionPositive: "Positive", sectionNegative: "Negative", sectionOffset: "Section position (m)", sectionError: "Section could not be displayed",
+    wireframe: "Wireframe",
+    direction: "View direction", orbit: "Orbit", top: "Top (XY)", front: "Front (XZ)", side: "Right (YZ)",
+    isolate: "Isolate selection", showAll: "Show full model", isolating: "Isolating IFC geometry", isolated: "Isolated",
+    hideSelection: "Hide selection", showSelection: "Show selection", showHidden: "Show hidden objects",
+    changingVisibility: "Updating visible objects", hiddenObjects: "hidden",
+    emptyIsolation: "This selection has no visible geometry.",
+    measure: "Measure distance", measureCenter: "Use viewport center", measureClear: "Clear measurement",
+    measureFirst: "Choose the first point", measureSecond: "Choose the second point",
+    measureMiss: "No surface at this point", measureRange: "Distance exceeds the supported range",
+    dropFile: "Drop IFC file", dropSingle: "Drop one IFC file",
+    inspectProperties: "Inspect properties", inspectingProperties: "Reading IFC properties", inspectingMaterials: "Reading IFC material assignments",
+    materialAssignmentUnavailable: "This occurrence already has a material assignment or its material links are ambiguous.",
+    materialSelectionUnavailable: "The selected IFC material is unavailable.",
+    property: "Property", propertyValue: "Property value", propertyApply: "Apply property value",
+    propertyTrue: "True", propertyFalse: "False",
+    propertyEmpty: "No supported properties or quantities", propertyShared: "Shared property",
+    quantityFormula: "Quantity formula", quantityRange: "Enter a quantity of zero or greater.",
+    propertyPrevious: "Previous properties", propertyNext: "Next properties",
+    propertyCreate: "Add custom property", propertySet: "Property set", propertyName: "Property name", propertyType: "Property type",
+    propertyTypeChoice: "Choose a type", propertyTypeText: "Text", propertyTypeInteger: "Integer", propertyTypeReal: "Decimal",
+    propertyTypeBoolean: "Boolean", propertyDuplicate: "A property with this name already exists in the set.",
+    propertySetUnavailable: "This property set is shared, inherited, or ambiguous.",
+    propertySetReserved: "Choose a property set name without the reserved Pset_ or Qto_ prefix.",
+  },
+  de: {
+    sample: "Beispielwand öffnen", file: "IFC-Datei öffnen", export: "IFC exportieren", exportZip: "IFCZIP herunterladen", cancel: "Abbrechen",
+    newEdition: "IFC-Version", newChoose: "Version auswählen", newDocument: "Neues Dokument",
+    edit: "Objekt bearbeiten", entity: "Objekt", field: "Feld", name: "Name", description: "Beschreibung",
+    objectType: "Objekttyp", tag: "Kennzeichen", apply: "Übernehmen", unset: "Wert entfernen", emptyField: "Nicht gesetzt",
+    undo: "Rückgängig", redo: "Wiederholen", undoing: "Änderung wird rückgängig gemacht", redoing: "Änderung wird wiederholt",
+    note: "Eine Fläche auswählen, um ihr Objekt zu bearbeiten. Ziehen zum Drehen, Umschalt-Ziehen zum Verschieben oder die Kameratasten verwenden.",
+    view: "3D-Modellvorschau", opening: "IFC wird gelesen", preview: "Vorschau wird vorbereitet", applying: "Änderung wird übernommen",
+    saving: "IFC wird gespeichert", ready: "Bereit", empty: "Keine unterstützte Geometrie", cancelled: "Abgebrochen",
+    previewing: "Typgeometrie wird vorbereitet", typeOpen: "Typgeometrie anzeigen", typeClose: "Zurück zum Modell",
+    typeReady: "Typgeometrie", typeEmpty: "Keine unterstützte Typgeometrie",
+    typeLimit: "Materialien, Texturen und die Prüfung auf geschlossene Volumenkörper fehlen",
+    typeTexture: "Pixeltextur · Gespeicherte Farben · Volumenkörperprüfung fehlt",
+    textureTransform: "Texturtransformation wird nicht unterstützt", textureRefused: "Einige Texturen konnten nicht angezeigt werden",
+    search: "Objekt nach ID, Typ oder Name suchen", searching: "Objekte werden gesucht", searchEmpty: "Keine passenden Objekte",
+    searchPrevious: "Vorherige Ergebnisse", searchNext: "Nächste Ergebnisse", searchSelected: "Ausgewähltes Objekt",
+    editionName: "Namensbearbeitung", limited: "Die Geometrievorschau hat ihr Limit erreicht",
+    metadata: "Dokumentmetadaten", documentName: "IFC-Dateiname", documentApply: "Dateinamen übernehmen",
+    inspectGeometry: "Geometrie untersuchen", inspecting: "Geometrie wird untersucht", extrusionDepth: "Extrusionstiefe (Modelleinheiten)",
+    extrusionApply: "Tiefe übernehmen", extrusionUnavailable: "Keine einzeln bearbeitbare Extrusion",
+    placementLabel: "Position relativ zur übergeordneten Platzierung (Modelleinheiten)", placementApply: "Position übernehmen",
+    placementUnavailable: "Keine einzeln bearbeitbare Platzierung",
+    rotationDegrees: "Drehung um die übergeordnete Z-Achse (°)", rotationApply: "Vorkommen drehen",
+    rotationUnavailable: "Die Ausrichtung dieser Platzierung kann nicht bearbeitet werden.",
+    duplicateWall: "Wand duplizieren", duplicateX: "X-Versatz zur übergeordneten Platzierung (Modelleinheiten)",
+    duplicateY: "Y-Versatz zur übergeordneten Platzierung (Modelleinheiten)",
+    duplicatePlacement: "Zum Duplizieren braucht die Wand eine einzeln bearbeitbare Platzierung.",
+    duplicateAssociation: "Die Wand hat Beziehungen außerhalb des unterstützten Kopierumfangs.",
+    duplicateRepresentation: "Zum Duplizieren braucht die Wand eine unterstützte direkte Extrusion.",
+    duplicateContainment: "Zum Duplizieren braucht die Wand genau einen räumlichen Container.",
+    deleteOccurrence: "Instanz löschen", confirmDeletion: "Ausgewählte Instanz löschen? Sie können diese Änderung rückgängig machen.",
+    deleteBlocked: "Diese Instanz hat eine Beziehung, die der Editor nicht sicher entfernen kann.",
+    refineOpenings: "Öffnungen genauer anzeigen", refiningOpenings: "Vorschau der Öffnungen wird verfeinert",
+    spatialOpen: "Modellhierarchie durchsuchen", spatialTitle: "Modellhierarchie", spatialUp: "Zur übergeordneten Ebene",
+    spatialChildren: "Inhalt anzeigen", spatialPrevious: "Vorherige Einträge", spatialNext: "Nächste Einträge",
+    spatialPreparing: "Modellhierarchie wird gelesen", spatialEmpty: "Keine Modelleinträge",
+    prismStorey: "Zielgeschoss", prismChooseStorey: "Geschoss auswählen",
+    prismTitle: "Element erstellen", prismKind: "Elementtyp", prismWall: "Wand", prismSlab: "Platte", prismColumn: "Stütze",
+    wallCreate: "Wand erstellen", wallDefault: "Neue Wand", slabCreate: "Platte erstellen", slabDefault: "Neue Platte",
+    columnCreate: "Stütze erstellen", columnDefault: "Neue Stütze", prismName: "Elementname",
+    wallLength: "Länge (m)", wallThickness: "Dicke (m)", wallHeight: "Höhe (m)",
+    slabWidth: "Breite (m)", slabThickness: "Plattendicke (m)", columnWidth: "Querschnittsbreite (m)", columnDepth: "Querschnittstiefe (m)",
+    wallX: "Geschoss-X (m)", wallY: "Geschoss-Y (m)",
+    projectDefault: "Projekt", siteDefault: "Grundstück", buildingDefault: "Gebäude", storeyDefault: "Geschoss",
+    draftSave: "Entwurf lokal speichern", draftResume: "Lokalen Entwurf wiederherstellen", draftSaving: "Lokaler Entwurf wird gespeichert",
+    draftSaved: "Lokaler Entwurf gespeichert", draftRestored: "Lokaler Entwurf wiederhergestellt", draftMissing: "Kein lokaler Entwurf gespeichert",
+    findingTitle: "Diagnosen", findingWarning: "Warnung", findingError: "Fehler",
+    findingPrevious: "Vorherige Diagnosen", findingNext: "Nächste Diagnosen",
+    frame: "Vorschau wird gezeichnet", frameStop: "Zeichnen abbrechen",
+    diagnostics: "Diagnosen", error: "IFC-Vorgang fehlgeschlagen", encoding: "Die IFC-Datei enthält ungültiges UTF-8",
+    archive: "IFCZIP konnte nicht geöffnet werden", archiveWrite: "IFCZIP konnte nicht geschrieben werden",
+    left: "Nach links drehen", right: "Nach rechts drehen", up: "Nach oben drehen", down: "Nach unten drehen", plus: "Vergrößern", minus: "Verkleinern",
+    pan: "Verschieben", fit: "Ansicht einpassen", focusSelection: "Auswahl einpassen",
+    section: "Schnittansicht", sectionEnabled: "Schnitt aktivieren", sectionAxis: "Schnittachse", sectionSide: "Seite beibehalten", sectionPositive: "Positiv", sectionNegative: "Negativ", sectionOffset: "Schnittposition (m)", sectionError: "Schnitt konnte nicht angezeigt werden",
+    wireframe: "Drahtmodell",
+    direction: "Ansichtsrichtung", orbit: "Freie Ansicht", top: "Oben (XY)", front: "Vorne (XZ)", side: "Rechts (YZ)",
+    isolate: "Auswahl isolieren", showAll: "Gesamtes Modell anzeigen", isolating: "IFC-Geometrie wird isoliert", isolated: "Isoliert",
+    hideSelection: "Auswahl ausblenden", showSelection: "Auswahl einblenden", showHidden: "Ausgeblendete Objekte anzeigen",
+    changingVisibility: "Sichtbare Objekte werden aktualisiert", hiddenObjects: "ausgeblendet",
+    emptyIsolation: "Diese Auswahl enthält keine sichtbare Geometrie.",
+    measure: "Abstand messen", measureCenter: "Ansichtsmitte verwenden", measureClear: "Messung löschen",
+    measureFirst: "Ersten Punkt wählen", measureSecond: "Zweiten Punkt wählen",
+    measureMiss: "Keine Oberfläche an diesem Punkt", measureRange: "Abstand außerhalb des unterstützten Bereichs",
+    dropFile: "IFC-Datei ablegen", dropSingle: "Eine IFC-Datei ablegen",
+    inspectProperties: "Eigenschaften prüfen", inspectingProperties: "IFC-Eigenschaften werden gelesen", inspectingMaterials: "IFC-Materialzuordnungen werden gelesen",
+    materialAssignmentUnavailable: "Diese Instanz hat bereits eine Materialzuordnung oder ihre Materialbeziehungen sind nicht eindeutig.",
+    materialSelectionUnavailable: "Das ausgewählte IFC-Material ist nicht verfügbar.",
+    property: "Eigenschaft", propertyValue: "Eigenschaftswert", propertyApply: "Eigenschaftswert übernehmen",
+    propertyTrue: "Wahr", propertyFalse: "Falsch",
+    propertyEmpty: "Keine unterstützten Eigenschaften oder Mengen", propertyShared: "Gemeinsam genutzte Eigenschaft",
+    quantityFormula: "Mengenformel", quantityRange: "Geben Sie eine Menge von null oder größer ein.",
+    propertyPrevious: "Vorherige Eigenschaften", propertyNext: "Nächste Eigenschaften",
+    propertyCreate: "Eigene Eigenschaft hinzufügen", propertySet: "Eigenschaftssatz", propertyName: "Name der Eigenschaft", propertyType: "Eigenschaftstyp",
+    propertyTypeChoice: "Typ wählen", propertyTypeText: "Text", propertyTypeInteger: "Ganzzahl", propertyTypeReal: "Dezimalzahl",
+    propertyTypeBoolean: "Wahrheitswert", propertyDuplicate: "In diesem Satz gibt es bereits eine Eigenschaft mit diesem Namen.",
+    propertySetUnavailable: "Dieser Eigenschaftssatz wird gemeinsam genutzt, geerbt oder ist nicht eindeutig.",
+    propertySetReserved: "Wähle einen Namen ohne das reservierte Präfix Pset_ oder Qto_.",
+  },
+};
+
+type Locale = keyof typeof labels;
+type Label = keyof (typeof labels)["en"];
+type OperationKind = "opening" | "previewing" | "isolating" | "changingVisibility" | "inspecting" | "inspectingProperties" | "inspectingMaterials" | "spatialPreparing" | "refiningOpenings" | "applying" | "saving" | "undoing" | "redoing" | "draftSaving";
+type OperationControl = IfcIoControl & { signal: AbortSignal };
+type TextField = "name" | "description" | "objectType" | "tag";
+type TextSlot = { index: number; domain?: IfcTypeExpression; editable?: boolean; optional: boolean; value: string | undefined };
+type EntitySlot = { id: bigint; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean };
+type ModelSource =
+  | ({ edition: "IFC4X3_ADD2" } & ({ snapshot: IfcSnapshot; history?: never } | { snapshot?: never; history: IfcEditHistory }))
+  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; history?: never };
+type Preview = { meshes: IfcTriangleMesh[]; center: Point; radius: number; work: number; bounds: MeshBounds; meshBounds: ReadonlyMap<IfcTriangleMesh, MeshBounds>; productBounds: ReadonlyMap<string, MeshBounds>; findings: IfcExchangeDiagnostic[]; limited?: boolean; textures?: ReadonlyMap<IfcTriangleMesh, ViewTexture>; texture?: PreviewTextures };
+type ModelVisibility = { hidden: ReadonlySet<string>; view: Preview };
+type Model = {
+  source: ModelSource; placed: Preview; typePreview?: { id: string; view: Preview };
+  isolation?: { id: string; view: Preview; camera: Camera };
+  visibility?: ModelVisibility;
+  entities: Map<string, EntitySlot>; entityOrder: string[]; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];
+  productMeshes: Map<string, IfcTriangleMesh | null>; extrusionByProduct: Map<string, ExtrusionDepth | null>; extrusionByItem: Map<bigint, ExtrusionDepth>;
+  placementByProduct: Map<string, LocalPlacement | null>; placementByPoint: Map<bigint, LocalPlacement>;
+  propertiesByProduct: Map<string, ScalarProperty[]>; propertyById: Map<bigint, ScalarProperty>;
+  spatial?: SpatialIndex;
+  openingWork?: number;
+  original: Blob; filename: string;
+};
+type OpenInput = { text: string; original?: Blob; filename?: string; draft?: StoredIfcDraft };
+type DraftStatus = "draftSaved" | "draftRestored" | "draftMissing";
+const textFields = new Map<string, TextField>([["NAME", "name"], ["DESCRIPTION", "description"], ["OBJECTTYPE", "objectType"], ["TAG", "tag"]]);
+const entityPageSize = 256;
+
+class InvalidIfcEncoding extends Error {}
+
+function element<T extends HTMLElement>(id: string): T {
+  const found = document.getElementById(id);
+  if (!found) throw new Error("Missing IFC editor control #" + id);
+  return found as T;
+}
+
+const language = element<HTMLSelectElement>("language");
+const sample = element<HTMLButtonElement>("sample");
+const newEdition = element<HTMLSelectElement>("new-edition");
+const newDocument = element<HTMLButtonElement>("new-document");
+const file = element<HTMLInputElement>("file");
+const save = element<HTMLButtonElement>("export");
+const saveZip = element<HTMLButtonElement>("export-zip");
+const apply = element<HTMLButtonElement>("apply");
+const unset = element<HTMLButtonElement>("unset");
+const cancel = element<HTMLButtonElement>("cancel");
+const undo = element<HTMLButtonElement>("undo");
+const redo = element<HTMLButtonElement>("redo");
+const typePreviewButton = element<HTMLButtonElement>("type-preview");
+const frameControls = element("frame-controls");
+const frameProgress = element<HTMLProgressElement>("frame-progress");
+const frameStop = element<HTMLButtonElement>("frame-stop");
+const metadata = element<HTMLDetailsElement>("metadata");
+const documentName = element<HTMLInputElement>("document-name");
+const documentApply = element<HTMLButtonElement>("document-apply");
+const inspectGeometry = element<HTMLButtonElement>("inspect-geometry");
+const geometryGroup = element("geometry-edit");
+const geometryResult = element("geometry-result");
+const extrusionForm = element<HTMLFormElement>("extrusion-form");
+const extrusionDepth = element<HTMLInputElement>("extrusion-depth");
+const extrusionApply = element<HTMLButtonElement>("extrusion-apply");
+const placementForm = element<HTMLFormElement>("placement-form");
+const placementResult = element("placement-result");
+const placementInput = ["x", "y", "z"].map(axis => element<HTMLInputElement>("placement-" + axis));
+const placementApply = element<HTMLButtonElement>("placement-apply");
+const rotationForm = element<HTMLFormElement>("rotation-form");
+const rotationDegrees = element<HTMLInputElement>("rotation-degrees");
+const rotationApply = element<HTMLButtonElement>("rotation-apply");
+const duplicateWall = element<HTMLDetailsElement>("duplicate-wall");
+const duplicateWallForm = element<HTMLFormElement>("duplicate-wall-form");
+const duplicateX = element<HTMLInputElement>("duplicate-wall-x");
+const duplicateY = element<HTMLInputElement>("duplicate-wall-y");
+const duplicateApply = element<HTMLButtonElement>("duplicate-wall-apply");
+const deleteOccurrence = element<HTMLDetailsElement>("delete-occurrence");
+const deleteApply = element<HTMLButtonElement>("delete-occurrence-apply");
+const spatialBrowser = element("spatial-browser");
+const spatialOpen = element<HTMLButtonElement>("spatial-open");
+const spatialNavigation = element("spatial-navigation");
+const spatialTitle = element("spatial-title");
+const spatialUp = element<HTMLButtonElement>("spatial-up");
+const spatialRows = element<HTMLOListElement>("spatial-rows");
+const spatialPrevious = element<HTMLButtonElement>("spatial-previous");
+const spatialNext = element<HTMLButtonElement>("spatial-next");
+const spatialPageStatus = element("spatial-page");
+const spatialPageSize = 64;
+let spatialParent = "";
+let spatialPage = 0;
+const wallAuthoring = element<HTMLDetailsElement>("wall-authoring");
+const wallForm = element<HTMLFormElement>("wall-form");
+const prismKind = element<HTMLSelectElement>("prism-kind");
+const prismStorey = element<HTMLSelectElement>("prism-storey");
+const prismStoreyField = element("prism-storey-field");
+type PrismStorey = { id: bigint; name: string | undefined };
+const prismDefaults = { wall: ["4", "0.2", "3"], slab: ["5", "3", "0.25"], column: ["0.4", "0.4", "3"] } as const;
+type PrismKind = keyof typeof prismDefaults;
+let activePrism: PrismKind = "wall";
+const prismDrafts = new Map<PrismKind, { name: string; dimensions: string[] }>();
+const wallName = element<HTMLInputElement>("wall-name");
+const wallLength = element<HTMLInputElement>("wall-length");
+const wallThickness = element<HTMLInputElement>("wall-thickness");
+const wallHeight = element<HTMLInputElement>("wall-height");
+const wallX = element<HTMLInputElement>("wall-x");
+const wallY = element<HTMLInputElement>("wall-y");
+const wallCreate = element<HTMLButtonElement>("wall-create");
+const draftSave = element<HTMLButtonElement>("draft-save");
+const draftResume = element<HTMLButtonElement>("draft-resume");
+const draftStatus = element("draft-status");
+const diagnostics = element<HTMLDetailsElement>("diagnostics");
+const refineOpenings = element<HTMLButtonElement>("refine-openings");
+const findingSummary = element("diagnostic-title");
+const findingRows = element<HTMLOListElement>("diagnostic-rows");
+const findingPrevious = element<HTMLButtonElement>("diagnostic-previous");
+const findingNext = element<HTMLButtonElement>("diagnostic-next");
+const entity = element<HTMLSelectElement>("entity");
+const search = element<HTMLInputElement>("entity-search");
+const searchPrevious = element<HTMLButtonElement>("search-previous");
+const searchNext = element<HTMLButtonElement>("search-next");
+const searchResult = element<HTMLSpanElement>("search-result");
+const field = element<HTMLSelectElement>("field");
+const name = element<HTMLTextAreaElement>("name");
+const canvas = element<HTMLCanvasElement>("view");
+const status = element<HTMLParagraphElement>("status");
+const documentFilename = element("document-filename");
+const pan = element<HTMLButtonElement>("pan");
+const fit = element<HTMLButtonElement>("fit");
+const focusSelection = element<HTMLButtonElement>("focus-selection");
+const viewDirection = element<HTMLSelectElement>("view-direction");
+const wireframeToggle = element<HTMLButtonElement>("wireframe");
+const isolate = element<HTMLButtonElement>("isolate");
+const hideSelection = element<HTMLButtonElement>("hide-selection");
+const showHidden = element<HTMLButtonElement>("show-hidden");
+const sectionControls = element<HTMLFieldSetElement>("section-controls");
+const sectionEnabled = element<HTMLInputElement>("section-enabled");
+const sectionAxis = element<HTMLSelectElement>("section-axis");
+const sectionSide = element<HTMLSelectElement>("section-side");
+const sectionOffset = element<HTMLInputElement>("section-offset");
+const sectionStatus = element<HTMLOutputElement>("section-status");
+const measure = element<HTMLButtonElement>("measure");
+const measureCenter = element<HTMLButtonElement>("measure-center");
+const measureClear = element<HTMLButtonElement>("measure-clear");
+const measureControls = element("measure-controls");
+const measureStatus = element("measure-status");
+const dropOverlay = element("drop-overlay");
+const materialButton = element<HTMLButtonElement>("inspect-materials");
+const materials = createMaterialPanel({
+  group: element("material-browser"), inspect: materialButton, view: element("material-view"),
+  title: element("material-title"), description: element("material-description"), status: element("material-status"),
+  attributes: element("material-attributes"), rows: element<HTMLOListElement>("material-rows"),
+  back: element<HTMLButtonElement>("material-back"), pages: element("material-pages"),
+  previous: element<HTMLButtonElement>("material-previous"), next: element<HTMLButtonElement>("material-next"),
+  authoring: element<HTMLDetailsElement>("create-material-assignment"), form: element<HTMLFormElement>("material-create-form"),
+  formTitle: element("material-create-title"), kind: element<HTMLSelectElement>("material-source"), kindLabel: element("material-source-label"),
+  newOption: element<HTMLOptionElement>("material-source-new"), existingOption: element<HTMLOptionElement>("material-source-existing"),
+  newField: element("material-new-field"), name: element<HTMLInputElement>("material-create-name"), nameLabel: element("material-name-label"),
+  existingField: element("material-existing-field"), existing: element<HTMLSelectElement>("material-create-existing"), existingLabel: element("material-existing-label"),
+  choices: element("material-choice-pages"), choiceStatus: element("material-choice-status"), choicePrevious: element<HTMLButtonElement>("material-choice-previous"),
+  choiceNext: element<HTMLButtonElement>("material-choice-next"), apply: element<HTMLButtonElement>("material-create-apply"),
+}, assignMaterial);
+const propertyGroup = element("property-edit");
+const inspectProperties = element<HTMLButtonElement>("inspect-properties");
+const propertyForm = element<HTMLFormElement>("property-form");
+const propertyCreate = element<HTMLDetailsElement>("create-property");
+const propertyCreateForm = element<HTMLFormElement>("create-property-form");
+const propertyCreateFields = element<HTMLFieldSetElement>("create-property-fields");
+const propertyCreateSet = element<HTMLInputElement>("create-property-set");
+const propertyCreateName = element<HTMLInputElement>("create-property-name");
+const propertyCreateValue = element<HTMLInputElement>("create-property-value");
+const propertyCreateType = element<HTMLSelectElement>("create-property-type");
+const propertyCreateBoolean = element<HTMLSelectElement>("create-property-boolean");
+const propertyCreateApply = element<HTMLButtonElement>("create-property-apply");
+let propertyCreateOwner = "";
+const propertySelector = element<HTMLSelectElement>("property-selector");
+const propertyValue = element<HTMLTextAreaElement>("property-value");
+const propertyNumber = element<HTMLInputElement>("property-number");
+const propertyBoolean = element<HTMLSelectElement>("property-boolean");
+const propertyType = element("property-type");
+const propertyApply = element<HTMLButtonElement>("property-apply");
+const propertyStatus = element("property-status");
+const propertyPrevious = element<HTMLButtonElement>("property-previous");
+const propertyNext = element<HTMLButtonElement>("property-next");
+const camera = { ...initialCamera };
+
+let locale: Locale | undefined;
+let model: Model | undefined;
+let operation: { kind: OperationKind; controller: AbortController } | undefined;
+let frame = 0;
+let wireframe = false;
+let pendingFrame: { view: Preview; queued: boolean; cancel: () => void } | undefined;
+type RenderedFrame = {
+  view: Preview; faces: PreviewFace[]; width: number; height: number; pixelRatio: number; camera: Camera;
+  section?: SectionPlane; wireframe: boolean; projection: ReturnType<typeof previewProjection>; pickIndex?: PreviewPickIndex;
+};
+let rendered: RenderedFrame | undefined;
+let measuring = false;
+let measured: Point[] = [];
+let pickGeneration = 0;
+let searchGeneration = 0;
+let searchPending = false;
+let matched: readonly string[] = [];
+let lastTextSearch: { model: Model; language: Locale; query: string; ids: readonly string[] } | undefined;
+let entityPage = 0;
+let propertyPage = 0;
+let draftMessage: DraftStatus | undefined;
+let findingView: Preview | undefined;
+let findingPage = 0;
+const findingsPerPage = 80;
+
+function setStatus(key: Label, details = ""): void {
+  if (!locale) return;
+  status.textContent = labels[locale][key] + (details ? " · " + details : "");
+}
+
+function showDraft(message?: DraftStatus): void {
+  draftMessage = message;
+  draftStatus.textContent = locale && message ? labels[locale][message] : "";
+}
+
+function placedPreview(current: Model | undefined): Preview | undefined {
+  return current?.isolation?.view ?? current?.visibility?.view ?? current?.placed;
+}
+
+function modelStatus(): void {
+  if (!locale) return;
+  if (!model) {
+    status.textContent = "";
+    return;
+  }
+  const typePreview = model.typePreview;
+  const view = typePreview?.view ?? placedPreview(model)!;
+  const text = labels[locale];
+  const parts = [view.findings.length + " " + text.diagnostics];
+  if (typePreview) parts.unshift("#" + typePreview.id);
+  if (model.isolation) parts.unshift(text.isolated + " #" + model.isolation.id);
+  if (!typePreview && model.visibility) parts.push(model.visibility.hidden.size + " " + text.hiddenObjects);
+  if (model.source.edition !== "IFC4X3_ADD2") parts.push(text.editionName);
+  if (view.limited) parts.push(text.limited);
+  if (view.textures?.size) parts.push(text.typeTexture);
+  else if (typePreview && view.meshes.length) parts.push(text.typeLimit);
+  if (view.texture?.transformed) parts.push(text.textureTransform);
+  if (view.texture?.refused) parts.push(text.textureRefused);
+  const key = typePreview ? (view.meshes.length ? "typeReady" : "typeEmpty") : (view.meshes.length ? "ready" : "empty");
+  setStatus(key, parts.join(" · "));
+  showDiagnostics(view);
+}
+
+function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)): void {
+  if (findingView !== view) {
+    findingView = view;
+    findingPage = 0;
+  }
+  const entries = view?.findings ?? [];
+  diagnostics.hidden = !entries.length;
+  findingRows.replaceChildren();
+  if (!locale || !entries.length) return;
+  const text = labels[locale];
+  findingSummary.textContent = text.findingTitle + " (" + entries.length + ")";
+  if (!diagnostics.open) return;
+  const start = findingPage * findingsPerPage;
+  const fragment = document.createDocumentFragment();
+  for (const finding of entries.slice(start, start + findingsPerPage)) {
+    const row = document.createElement("li"), description = document.createElement("span");
+    const severity = finding.severity === "error" ? text.findingError : text.findingWarning;
+    const refs = finding.entityIds.map(id => "#" + id).join(", ");
+    row.textContent = severity + " · " + finding.code + (refs ? " · " + refs : "") + " ";
+    description.lang = "en";
+    description.textContent = finding.message;
+    row.append(description);
+    fragment.append(row);
+  }
+  findingRows.start = start + 1;
+  findingRows.append(fragment);
+  element("diagnostic-pages").hidden = entries.length <= findingsPerPage;
+  findingPrevious.disabled = findingPage === 0;
+  findingNext.disabled = start + findingsPerPage >= entries.length;
+}
+
+diagnostics.ontoggle = () => showDiagnostics();
+findingPrevious.onclick = () => { findingPage--; showDiagnostics(); };
+findingNext.onclick = () => { findingPage++; showDiagnostics(); };
+
+function measurementAvailable(): boolean {
+  return model?.source.edition === "IFC4X3_ADD2" && !model.typePreview && !!placedPreview(model)?.meshes.length;
+}
+
+function updateMeasurement(miss = false): void {
+  measure.disabled = !locale || !!operation || !measurementAvailable();
+  measure.setAttribute("aria-pressed", String(measuring));
+  measureControls.hidden = !measuring;
+  measureCenter.disabled = !measuring || !!operation;
+  measureClear.disabled = !measuring || !measured.length || !!operation;
+  canvas.dataset.measure = String(measuring);
+  if (!locale || !measuring) { measureStatus.textContent = ""; return; }
+  const text = labels[locale];
+  const first = measured[0], second = measured[1];
+  if (!first || !second) {
+    const next = first ? text.measureSecond : text.measureFirst;
+    measureStatus.textContent = miss ? text.measureMiss + " · " + next : next;
+    return;
+  }
+  const distance = Math.hypot(second[0] - first[0], second[1] - first[1], second[2] - first[2]);
+  measureStatus.textContent = Number.isFinite(distance)
+    ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false }).format(distance) + " m"
+    : text.measureRange;
+}
+
+function resetMeasurement(close = false): void {
+  if (close) measuring = false;
+  measured = [];
+  pickGeneration++;
+  updateMeasurement();
+}
+
+function updateControls(): void {
+  updateMeasurement();
+  const opening = operation?.kind === "opening";
+  const locked = !locale || (operation !== undefined && !opening);
+  const selected = model?.entities.get(entity.value);
+  const slot = selected?.fields.get(field.value as TextField);
+  const source = model?.source;
+  const history = source?.edition === "IFC4X3_ADD2" ? source.history : source?.session;
+  const editable = !locked && !opening && (slot?.domain !== undefined || slot?.editable === true);
+  sample.disabled = locked;
+  newEdition.disabled = locked;
+  newDocument.disabled = locked || !isIfcEdition(newEdition.value);
+  file.disabled = locked;
+  save.disabled = locked || opening || !model;
+  saveZip.disabled = save.disabled;
+  entity.disabled = locked || opening || !entity.options.length;
+  search.disabled = locked || opening || !model?.entities.size;
+  searchPrevious.disabled = search.disabled || searchPending || entityPage === 0;
+  searchNext.disabled = search.disabled || searchPending || (entityPage + 1) * entityPageSize >= matched.length;
+  element("search-pages").hidden = matched.length <= entityPageSize;
+  field.disabled = locked || opening || !selected;
+  name.disabled = !editable;
+  apply.disabled = !editable;
+  unset.disabled = !editable || !slot?.optional || slot.value === undefined;
+  undo.disabled = locked || opening || !history?.canUndo;
+  redo.disabled = locked || opening || !history?.canRedo;
+  viewDirection.disabled = locked || opening || !model;
+  wireframeToggle.disabled = locked || opening || !(model?.typePreview?.view ?? placedPreview(model))?.meshes.length;
+  wireframeToggle.setAttribute("aria-pressed", String(wireframe));
+  sectionControls.hidden = source?.edition !== "IFC4X3_ADD2" || !!model?.typePreview || !placedPreview(model)?.meshes.length;
+  sectionEnabled.disabled = locked || opening || sectionControls.hidden;
+  sectionAxis.disabled = sectionSide.disabled = sectionOffset.disabled = sectionEnabled.disabled || !sectionEnabled.checked;
+  const hidden = model?.visibility?.hidden.has(entity.value) === true;
+  focusSelection.disabled = locked || opening || !model || !selectionBounds(model, entity.value);
+  const canIsolate = (!hidden && model?.productMeshes.has(entity.value)) || model?.spatial?.childrenById.has(entity.value);
+  isolate.disabled = locked || opening || !model || !!model.typePreview || (!model.isolation && !canIsolate);
+  isolate.setAttribute("aria-pressed", String(!!model?.isolation));
+  hideSelection.disabled = locked || opening || !model || !!model.typePreview || !!model.isolation || !model.productMeshes.has(entity.value);
+  hideSelection.setAttribute("aria-pressed", String(hidden));
+  if (locale) hideSelection.textContent = labels[locale][hidden ? "showSelection" : "hideSelection"];
+  showHidden.hidden = !model?.visibility || !!model.typePreview;
+  showHidden.disabled = locked || opening || !!model?.isolation;
+  refineOpenings.hidden = source?.edition !== "IFC4X3_ADD2" || !!model?.typePreview || !!model?.openingWork ||
+    !model?.placed.findings.some(finding => finding.code === "geometry.opening-subtraction");
+  refineOpenings.disabled = locked || opening;
+  if (locale) isolate.textContent = labels[locale][model?.isolation ? "showAll" : "isolate"];
+  typePreviewButton.hidden = selected?.typeProduct !== true;
+  typePreviewButton.disabled = locked || opening;
+  if (locale) typePreviewButton.textContent = labels[locale][model?.typePreview ? "typeClose" : "typeOpen"];
+  metadata.hidden = model?.fileName === undefined;
+  documentName.disabled = locked || opening || metadata.hidden;
+  documentApply.disabled = documentName.disabled;
+  const extrusion = model?.extrusionByProduct.get(entity.value);
+  const placement = model?.placementByProduct.get(entity.value);
+  geometryGroup.hidden = source?.edition !== "IFC4X3_ADD2" || !!model?.typePreview || !model?.productMeshes.has(entity.value);
+  inspectGeometry.disabled = locked || opening;
+  extrusionForm.hidden = !extrusion;
+  extrusionDepth.disabled = locked || opening;
+  extrusionApply.disabled = extrusionDepth.disabled;
+  geometryResult.textContent = locale && extrusion === null ? labels[locale].extrusionUnavailable : "";
+  placementForm.hidden = !placement;
+  for (const input of placementInput) input.disabled = extrusionDepth.disabled;
+  placementApply.disabled = extrusionDepth.disabled;
+  rotationForm.hidden = !placement;
+  rotationDegrees.disabled = rotationApply.disabled = extrusionDepth.disabled;
+  duplicateWall.hidden = geometryGroup.hidden || selected?.typeName !== "IFCWALL";
+  duplicateX.disabled = duplicateY.disabled = duplicateApply.disabled = extrusionDepth.disabled;
+  deleteOccurrence.hidden = source?.edition !== "IFC4X3_ADD2" || !selected || !ifcIsSubtype(selected.typeName, "IFCELEMENT");
+  deleteApply.disabled = locked || opening || deleteOccurrence.hidden;
+  placementResult.hidden = placement !== null;
+  placementResult.textContent = locale && placement === null ? labels[locale].placementUnavailable : "";
+  spatialBrowser.hidden = source === undefined;
+  spatialOpen.disabled = locked || opening;
+  spatialUp.disabled = spatialOpen.disabled || spatialParent === "";
+  spatialPrevious.disabled = spatialOpen.disabled || spatialPage === 0;
+  const spatialCount = model?.spatial?.childrenById.get(spatialParent)?.length ?? 0;
+  spatialNext.disabled = spatialOpen.disabled || (spatialPage + 1) * spatialPageSize >= spatialCount;
+  for (const button of spatialRows.querySelectorAll("button")) {
+    button.disabled = spatialOpen.disabled;
+    if (button.dataset.spatialSelect === entity.value) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  }
+  const hasStoreys = !!model?.prismStoreys?.length;
+  wallAuthoring.hidden = model?.prismStoreys === undefined;
+  prismStoreyField.hidden = !hasStoreys;
+  prismStorey.disabled = !hasStoreys || locked || opening;
+  prismKind.disabled = locked || opening;
+  wallCreate.disabled = wallAuthoring.hidden || prismKind.disabled || (hasStoreys && !prismStorey.value);
+  draftSave.disabled = locked || opening || !model;
+  draftResume.disabled = locked;
+  const properties = model?.propertiesByProduct.get(entity.value);
+  const property = selectedProperty();
+  propertyGroup.hidden = source?.edition !== "IFC4X3_ADD2" || !selected;
+  propertyCreate.hidden = propertyGroup.hidden || !selected || !ifcIsSubtype(selected.typeName, "IFCOBJECT");
+  propertyCreateFields.disabled = locked || opening;
+  const boolean = propertyCreateType.value === "IFCBOOLEAN";
+  element("create-property-value-field").hidden = boolean;
+  element("create-property-boolean-field").hidden = !boolean;
+  propertyCreateValue.disabled = boolean;
+  propertyCreateBoolean.disabled = !boolean;
+  propertyCreateValue.inputMode = propertyCreateType.value === "IFCREAL" ? "decimal" : propertyCreateType.value === "IFCINTEGER" ? "numeric" : "text";
+  propertyCreateApply.disabled = propertyCreateFields.disabled || !propertyCreateType.value;
+  const materialKey = model && source?.edition === "IFC4X3_ADD2" && selected && ifcIsSubtype(selected.typeName, "IFCOBJECTDEFINITION")
+    ? { model, selected: String(selected.id), revision: source.history?.revision ?? 0, selectionIsType: ifcIsSubtype(selected.typeName, "IFCTYPEOBJECT") } : undefined;
+  materials.update({ language: locale, key: materialKey, locked: locked || opening });
+  inspectProperties.disabled = locked || opening;
+  propertyForm.hidden = !properties?.length;
+  propertySelector.disabled = locked || opening;
+  const propertyLocked = locked || opening || !property || property.shared || property.formula !== undefined;
+  const numeric = property?.kind === "real" || property?.kind === "integer";
+  element("property-text-field").hidden = property?.kind !== "text";
+  element("property-number-field").hidden = !numeric;
+  element("property-boolean-field").hidden = property?.kind !== "boolean";
+  propertyNumber.inputMode = property?.kind === "integer" ? "numeric" : "decimal";
+  propertyValue.readOnly = propertyLocked;
+  propertyNumber.readOnly = propertyLocked;
+  propertyBoolean.disabled = propertyLocked;
+  propertyApply.disabled = propertyLocked;
+  propertyType.textContent = property
+    ? [property.type, property.unit === undefined ? undefined : "#" + property.unit, property.unitLabel].filter(Boolean).join(" · ")
+    : "";
+  element("property-pages").hidden = !properties || properties.length <= entityPageSize;
+  propertyPrevious.disabled = locked || opening || propertyPage === 0;
+  propertyNext.disabled = locked || opening || !properties || (propertyPage + 1) * entityPageSize >= properties.length;
+  propertyStatus.textContent = locale
+    ? (property?.formula !== undefined ? labels[locale].quantityFormula + " · " + property.formula
+      : property?.shared ? labels[locale].propertyShared : properties?.length === 0 ? labels[locale].propertyEmpty : "")
+    : "";
+  cancel.disabled = !operation;
+}
+
+function selectedProperty(): ScalarProperty | undefined {
+  if (!propertySelector.value) return undefined;
+  return model?.propertyById.get(BigInt(propertySelector.value));
+}
+
+function reflectProperty(property: ScalarProperty | undefined): void {
+  const value = property?.value ?? "";
+  propertyValue.value = property?.kind === "text" ? value : "";
+  propertyNumber.value = property?.kind === "integer" || property?.kind === "real" ? value : "";
+  propertyBoolean.value = property?.kind === "boolean" ? value : "";
+}
+
+function readProperty(): void {
+  reflectProperty(selectedProperty());
+  updateControls();
+}
+
+function showProperties(prefer?: string): void {
+  const rows = model?.propertiesByProduct.get(entity.value) ?? [];
+  const found = prefer === undefined ? -1 : rows.findIndex(row => String(row.id) === prefer);
+  if (found >= 0) propertyPage = Math.floor(found / entityPageSize);
+  const start = propertyPage * entityPageSize;
+  const options = rows.slice(start, start + entityPageSize).map(row => {
+    model?.propertyById.set(row.id, row);
+    return new Option(row.setName + " · " + row.name, String(row.id));
+  });
+  propertySelector.replaceChildren(...options);
+  if (found >= 0) propertySelector.value = prefer!;
+  readProperty();
+}
+
+propertySelector.onchange = readProperty;
+propertyPrevious.onclick = () => { propertyPage--; showProperties(); };
+propertyNext.onclick = () => { propertyPage++; showProperties(); };
+
+function readField(): void {
+  const key = field.value as TextField;
+  const slot = model?.entities.get(entity.value)?.fields.get(key);
+  if (locale) {
+    element("namelabel").textContent = labels[locale][key] ?? labels[locale].name;
+    name.placeholder = slot && slot.value === undefined ? labels[locale].emptyField : "";
+  }
+  name.rows = key === "description" ? 3 : 1;
+  name.value = slot?.value ?? "";
+  updateControls();
+}
+
+function readEntity(resetField = false, preferredProperty?: string): void {
+  if (!locale) return;
+  if (entity.value !== propertyCreateOwner) {
+    propertyCreateOwner = entity.value;
+    deleteOccurrence.open = false;
+    propertyCreateForm.reset();
+    propertyCreate.open = false;
+  }
+  const selected = model?.entities.get(entity.value);
+  const preferred = resetField ? "name" : field.value as TextField;
+  const text = labels[locale];
+  const options = [];
+  for (const key of selected?.fields.keys() ?? []) options.push(new Option(text[key], key));
+  field.replaceChildren(...options);
+  if (selected?.fields.has(preferred)) field.value = preferred;
+  readField();
+  propertyPage = 0;
+  showProperties(preferredProperty);
+  const extrusion = model?.extrusionByProduct.get(entity.value);
+  extrusionDepth.value = extrusion ? String(extrusion.value) : "";
+  reflectPlacement(model?.placementByProduct.get(entity.value));
+  rotationDegrees.value = "";
+}
+
+function reflectPlacement(placement: LocalPlacement | null | undefined): void {
+  for (const [index, input] of placementInput.entries()) input.value = placement ? String(placement.coordinates[index]) : "";
+}
+
+function spatialNodeLabel(current: Model, id: string): string {
+  const slot = current.entities.get(id);
+  if (!slot) return "#" + id;
+  const name = slot.fields.get("name")?.value;
+  return "#" + id + " " + slot.typeName + (name ? " · " + name : "");
+}
+
+function showSpatialRows(): void {
+  const current = model;
+  const index = current?.spatial;
+  if (!current || !index || !locale || spatialNavigation.hidden) return;
+  const translations = labels[locale];
+  if (spatialParent && !index.parentById.has(spatialParent)) {
+    spatialParent = "";
+    spatialPage = 0;
+  }
+  const page = index.childrenById.get(spatialParent) ?? [];
+  spatialPage = Math.min(spatialPage, Math.max(0, Math.ceil(page.length / spatialPageSize) - 1));
+  const start = spatialPage * spatialPageSize;
+  const items = page.slice(start, start + spatialPageSize);
+  spatialTitle.textContent = spatialParent ? spatialNodeLabel(current, spatialParent) : translations.spatialTitle;
+  spatialPageStatus.textContent = items.length ? (start + 1) + "–" + (start + items.length) + " / " + page.length : translations.spatialEmpty;
+  element("spatial-pages").hidden = page.length <= spatialPageSize;
+  const rows = document.createDocumentFragment();
+  for (const id of items) {
+    const row = document.createElement("li");
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.dataset.spatialSelect = id;
+    pick.textContent = spatialNodeLabel(current, id);
+    row.append(pick);
+    if (index.childrenById.has(id)) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.dataset.spatialOpen = id;
+      open.textContent = translations.spatialChildren;
+      open.setAttribute("aria-label", translations.spatialChildren + " · " + pick.textContent);
+      row.append(" ", open);
+    }
+    rows.append(row);
+  }
+  spatialRows.replaceChildren(rows);
+  updateControls();
+}
+
+function visitSpatial(parent: string): void {
+  spatialParent = parent;
+  spatialPage = 0;
+  showSpatialRows();
+  spatialTitle.focus();
+}
+
+function setSpatialVisibility(visible: boolean): void {
+  spatialNavigation.hidden = !visible;
+  spatialOpen.setAttribute("aria-expanded", String(visible));
+  if (visible) showSpatialRows();
+}
+
+spatialOpen.onclick = () => {
+  const current = model;
+  const source = current?.source;
+  if (!current || !source) return;
+  if (current.spatial) {
+    setSpatialVisibility(spatialNavigation.hidden);
+    return;
+  }
+  void operate("spatialPreparing", async control => {
+    const index = source.edition === "IFC4X3_ADD2"
+      ? await inspectSpatialIndex(source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot, control)
+      : await source.session.readSpatial(control);
+    control.signal.throwIfAborted();
+    current.spatial = index;
+    setSpatialVisibility(true);
+  });
+};
+spatialRows.onclick = event => {
+  if (!(event.target instanceof HTMLButtonElement)) return;
+  const { spatialOpen: open, spatialSelect: select } = event.target.dataset;
+  if (open !== undefined) visitSpatial(open);
+  else if (select !== undefined) {
+    showEntityPage(select);
+    entity.dispatchEvent(new Event("change"));
+  }
+};
+spatialUp.onclick = () => visitSpatial(model?.spatial?.parentById.get(spatialParent) ?? "");
+spatialPrevious.onclick = () => { spatialPage--; showSpatialRows(); };
+spatialNext.onclick = () => { spatialPage++; showSpatialRows(); };
+
+function showEntityPage(selected = entity.value): void {
+  if (!locale || !model) return;
+  const start = entityPage * entityPageSize;
+  const page = matched.slice(start, start + entityPageSize);
+  const choices = document.createDocumentFragment();
+  const option = (id: string) => new Option("#" + id + " " + model!.entities.get(id)!.typeName, id);
+  if (selected && model.entities.has(selected) && !page.includes(selected)) {
+    const pinned = document.createElement("optgroup");
+    pinned.label = labels[locale].searchSelected;
+    pinned.append(option(selected));
+    choices.append(pinned);
+  }
+  for (const id of page) choices.append(option(id));
+  entity.replaceChildren(choices);
+  if (selected && model.entities.has(selected)) entity.value = selected;
+  searchResult.textContent = matched.length
+    ? (start + 1 === start + page.length ? String(start + 1) : (start + 1) + "–" + (start + page.length)) + " / " + matched.length
+    : labels[locale].searchEmpty;
+  updateControls();
+}
+
+async function findEntities(): Promise<void> {
+  const generation = ++searchGeneration;
+  const current = model;
+  const language = locale;
+  if (!current || !language) return;
+  const query = search.value.trim().normalize("NFC").toLocaleLowerCase(language);
+  searchPending = false;
+  if (!query) {
+    matched = current.entityOrder;
+  } else if (/^#?[0-9]+$/u.test(query)) {
+    const id = query.replace(/^#?0*(?=[0-9])/u, "");
+    matched = current.entities.has(id) ? [id] : [];
+  } else {
+    const prior = lastTextSearch;
+    const previousMatches = prior?.model === current && prior.language === language && query.startsWith(prior.query) ? prior.ids : undefined;
+    if (previousMatches && prior?.query === query) {
+      matched = previousMatches;
+      entityPage = 0;
+      showEntityPage();
+      return;
+    }
+    searchPending = true;
+    updateControls();
+    const results: string[] = [];
+    const candidates = previousMatches ?? current.entityOrder;
+    let completed = 0;
+    for (const id of candidates) {
+      const declaration = current.entities.get(id)!;
+      const currentName = declaration.fields.get("name")?.value;
+      if (declaration.typeName.toLocaleLowerCase(language).includes(query) || currentName?.normalize("NFC").toLocaleLowerCase(language).includes(query)) results.push(id);
+      if (++completed % 1024 !== 0) continue;
+      searchResult.textContent = labels[language].searching + " · " + completed + " / " + candidates.length;
+      await hostContinuations.yieldContinuation();
+      if (generation !== searchGeneration || current !== model) return;
+    }
+    matched = results;
+    lastTextSearch = { model: current, language, query, ids: results };
+  }
+  searchPending = false;
+  entityPage = 0;
+  showEntityPage();
+}
+
+search.oninput = () => void findEntities();
+searchPrevious.onclick = () => { entityPage--; showEntityPage(); };
+searchNext.onclick = () => { entityPage++; showEntityPage(); };
+
+language.onchange = () => {
+  const selected = language.value;
+  if (selected !== "en" && selected !== "de") return;
+  const draft = locale && model ? name.value : undefined;
+  locale = selected;
+  document.documentElement.lang = selected;
+  element("editor").hidden = false;
+  const text = labels[selected];
+  sample.textContent = text.sample;
+  newDocument.textContent = text.newDocument;
+  element("new-edition-label").textContent = text.newEdition;
+  element("new-edition-choice").textContent = text.newChoose;
+  save.textContent = text.export;
+  saveZip.textContent = text.exportZip;
+  apply.textContent = text.apply;
+  unset.textContent = text.unset;
+  cancel.textContent = text.cancel;
+  undo.textContent = text.undo;
+  redo.textContent = text.redo;
+  element("frame-label").textContent = text.frame;
+  frameStop.textContent = text.frameStop;
+  element("metadata-title").textContent = text.metadata;
+  element("document-label").textContent = text.documentName;
+  documentApply.textContent = text.documentApply;
+  inspectGeometry.textContent = text.inspectGeometry;
+  element("extrusion-label").textContent = text.extrusionDepth;
+  extrusionApply.textContent = text.extrusionApply;
+  element("placement-label").textContent = text.placementLabel;
+  placementApply.textContent = text.placementApply;
+  element("rotation-label").textContent = text.rotationDegrees;
+  rotationApply.textContent = text.rotationApply;
+  element("duplicate-wall-title").textContent = text.duplicateWall;
+  element("duplicate-wall-x-label").textContent = text.duplicateX;
+  element("duplicate-wall-y-label").textContent = text.duplicateY;
+  duplicateApply.textContent = text.duplicateWall;
+  element("delete-occurrence-title").textContent = text.deleteOccurrence;
+  element("delete-occurrence-description").textContent = text.confirmDeletion;
+  deleteApply.textContent = text.deleteOccurrence;
+  spatialOpen.textContent = text.spatialOpen;
+  spatialUp.textContent = text.spatialUp;
+  spatialPrevious.textContent = text.spatialPrevious;
+  spatialNext.textContent = text.spatialNext;
+  refineOpenings.textContent = text.refineOpenings;
+  showHidden.textContent = text.showHidden;
+  showSpatialRows();
+  element("wall-title").textContent = text.prismTitle;
+  element("prism-storey-label").textContent = text.prismStorey;
+  if (prismStorey.options[0]?.value === "") prismStorey.options[0].text = text.prismChooseStorey;
+  element("prism-kind-label").textContent = text.prismKind;
+  element("prism-wall").textContent = text.prismWall;
+  element("prism-slab").textContent = text.prismSlab;
+  element("prism-column").textContent = text.prismColumn;
+  element("wall-name-label").textContent = text.prismName;
+  element("wall-x-label").textContent = text.wallX;
+  element("wall-y-label").textContent = text.wallY;
+  showPrism();
+  draftSave.textContent = text.draftSave;
+  draftResume.textContent = text.draftResume;
+  findingPrevious.textContent = text.findingPrevious;
+  findingNext.textContent = text.findingNext;
+  pan.textContent = text.pan;
+  fit.textContent = text.fit;
+  focusSelection.textContent = text.focusSelection;
+  element("section-title").textContent = text.section;
+  element("section-label").textContent = text.sectionEnabled;
+  element("section-axis-label").textContent = text.sectionAxis;
+  element("section-side-label").textContent = text.sectionSide;
+  element("section-positive").textContent = text.sectionPositive;
+  element("section-negative").textContent = text.sectionNegative;
+  element("section-offset-label").textContent = text.sectionOffset;
+  updateSectionStatus();
+  element("direction-label").textContent = text.direction;
+  wireframeToggle.textContent = text.wireframe;
+  for (const view of ["orbit", "top", "front", "side"] as const) element("direction-" + view).textContent = text[view];
+  measure.textContent = text.measure;
+  measureCenter.textContent = text.measureCenter;
+  measureClear.textContent = text.measureClear;
+  dropOverlay.textContent = text.dropFile;
+  inspectProperties.textContent = text.inspectProperties;
+  element("property-label").textContent = text.property;
+  element("property-value-label").textContent = text.propertyValue;
+  element("property-number-label").textContent = text.propertyValue;
+  element("property-boolean-label").textContent = text.propertyValue;
+  element("property-true").textContent = text.propertyTrue;
+  element("property-false").textContent = text.propertyFalse;
+  propertyApply.textContent = text.propertyApply;
+  propertyPrevious.textContent = text.propertyPrevious;
+  propertyNext.textContent = text.propertyNext;
+  element("create-property-title").textContent = text.propertyCreate;
+  element("create-property-set-label").textContent = text.propertySet;
+  element("create-property-name-label").textContent = text.propertyName;
+  element("create-property-type-label").textContent = text.propertyType;
+  element("create-property-type-empty").textContent = text.propertyTypeChoice;
+  element("create-property-type-text").textContent = text.propertyTypeText;
+  element("create-property-type-integer").textContent = text.propertyTypeInteger;
+  element("create-property-type-real").textContent = text.propertyTypeReal;
+  element("create-property-type-boolean").textContent = text.propertyTypeBoolean;
+  element("create-property-value-label").textContent = text.propertyValue;
+  element("create-property-boolean-label").textContent = text.propertyValue;
+  element("create-property-boolean-true").textContent = text.propertyTrue;
+  element("create-property-boolean-false").textContent = text.propertyFalse;
+  propertyCreateApply.textContent = text.propertyCreate;
+  showDraft(draftMessage);
+  searchPrevious.textContent = text.searchPrevious;
+  searchNext.textContent = text.searchNext;
+  element("search-label").textContent = text.search;
+  for (const id of ["file", "entity", "field"] as const) element(id + "label").textContent = text[id];
+  element("editlabel").textContent = text.edit;
+  element("note").textContent = text.note;
+  for (const id of ["left", "right", "up", "down", "plus", "minus"] as const) element(id).setAttribute("aria-label", text[id]);
+  canvas.setAttribute("aria-label", text.view);
+  if (operation) setStatus(operation.kind);
+  else modelStatus();
+  readEntity();
+  if (draft !== undefined) name.value = draft;
+  if (model) void findEntities();
+  scheduleDraw();
+};
+
+function scheduleDraw(): void {
+  const direction = viewportDirection(camera);
+  if (viewDirection.value !== direction) viewDirection.value = direction;
+  if (pendingFrame) {
+    if (pendingFrame.view === (model?.typePreview?.view ?? placedPreview(model))) {
+      pendingFrame.queued = true;
+      return;
+    }
+    cancelAnimationFrame(frame);
+    pendingFrame.cancel();
+    pendingFrame = undefined;
+    frame = 0;
+  }
+  if (!frame) frame = requestAnimationFrame(draw);
+}
+
+function updateSectionStatus(): void {
+  const value = Number(sectionOffset.value);
+  sectionStatus.textContent = locale && sectionEnabled.checked && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 8, useGrouping: false }).format(value) + " m" : "";
+}
+function setSectionRange(): void {
+  const bounds = model?.placed.bounds;
+  if (!bounds) return;
+  const axis = sectionAxis.value === "y" ? 1 : sectionAxis.value === "z" ? 2 : 0;
+  const low = bounds.min[axis], high = bounds.max[axis];
+  sectionOffset.min = String(low); sectionOffset.max = String(high); sectionOffset.value = String(low / 2 + high / 2);
+  updateSectionStatus();
+}
+function resetSection(): void {
+  sectionEnabled.checked = false; sectionAxis.value = "x"; sectionSide.value = "positive";
+  setSectionRange();
+}
+function invalidatePreviewFrame(): void {
+  pickGeneration++; rendered = undefined;
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+  pendingFrame?.cancel(); pendingFrame = undefined;
+}
+function scheduleSectionDraw(): void {
+  invalidatePreviewFrame();
+  resetMeasurement(); updateControls(); updateSectionStatus(); scheduleDraw();
+}
+wireframeToggle.onclick = () => {
+  wireframe = !wireframe;
+  invalidatePreviewFrame();
+  updateControls();
+  scheduleDraw();
+};
+sectionEnabled.onchange = scheduleSectionDraw;
+sectionAxis.onchange = () => { setSectionRange(); scheduleSectionDraw(); };
+sectionSide.onchange = scheduleSectionDraw;
+sectionOffset.oninput = scheduleSectionDraw;
+
+function showFrameProgress(value?: number): void {
+  frameControls.hidden = value === undefined;
+  if (value !== undefined) frameProgress.value = Math.max(0, Math.min(1, value));
+}
+
+function draw(): void {
+  frame = 0;
+  const current = model;
+  if (!current) return;
+  const typePreview = current.typePreview;
+  const view = typePreview?.view ?? placedPreview(current)!;
+  const box = canvas.getBoundingClientRect();
+  const pixelRatio = Math.min(2, devicePixelRatio);
+  const width = Math.max(1, Math.round(box.width * pixelRatio));
+  const height = Math.max(1, Math.round(box.height * pixelRatio));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const section = activeSection(current);
+  const drawn = rendered;
+  const reusable = drawn?.view === view && drawn.width === width && drawn.height === height && drawn.pixelRatio === pixelRatio &&
+    drawn.camera.yaw === camera.yaw && drawn.camera.pitch === camera.pitch && drawn.camera.zoom === camera.zoom &&
+    drawn.camera.panX === camera.panX && drawn.camera.panY === camera.panY && drawn.wireframe === wireframe &&
+    drawn.section?.axis === section?.axis && drawn.section?.side === section?.side && drawn.section?.offset === section?.offset ? drawn : undefined;
+  const pickIndex = reusable ? reusable.pickIndex : view.work > 16000 ? new PreviewPickIndex(width, height, pixelRatio) : undefined;
+  const settings = { view, camera: { ...camera }, width, height, pixelRatio, selected: entity.value, pickIndex, section, wireframe,
+    identify: (mesh: IfcTriangleMesh) => {
+      const id = typePreview?.id ?? String(mesh.productId ?? mesh.entityId);
+      return current.entities.has(id) ? id : undefined;
+    },
+  };
+  const projection = reusable?.projection ?? previewProjection(settings);
+  const render = (target: CanvasRenderingContext2D, interruptible: boolean) => reusable
+    ? paintPreviewFaces(target, reusable.faces, settings)
+    : drawPreview(target, settings, interruptible, projection.project);
+  const failed = (error: unknown) => {
+    if (!section) throw error;
+    rendered = undefined; pendingFrame = undefined; frame = 0; showFrameProgress();
+    sectionStatus.textContent = locale ? labels[locale].sectionError : "";
+  };
+  const publish = (faces: PreviewFace[]) => {
+    if (measuring && view === placedPreview(model) && !model?.typePreview) drawMeasurement(context, settings, projection.project, measured);
+    rendered = { view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, pickIndex };
+  };
+  if (!pickIndex) {
+    showFrameProgress();
+    context.clearRect(0, 0, width, height);
+    const steps = render(context, false);
+    try {
+      for (let result = steps.next(); ; result = steps.next()) {
+        if (!result.done) continue;
+        publish(result.value);
+        return;
+      }
+    } catch (error) { failed(error); return; }
+  }
+  const buffer = document.createElement("canvas");
+  buffer.width = width;
+  buffer.height = height;
+  const target = buffer.getContext("2d");
+  if (!target) return;
+  const steps = render(target, true);
+  const job = { view, queued: false, cancel: () => { steps.return([]); } };
+  pendingFrame = job;
+  showFrameProgress(0);
+  const advance = () => {
+    frame = 0;
+    if (pendingFrame !== job) return;
+    const until = performance.now() + 6;
+    let result: IteratorResult<number, PreviewFace[]>;
+    try {
+      result = steps.next();
+      while (!result.done && performance.now() < until) result = steps.next();
+    } catch (error) { failed(error); return; }
+    if (!result.done) {
+      showFrameProgress(result.value);
+      frame = requestAnimationFrame(advance);
+      return;
+    }
+    context.clearRect(0, 0, width, height);
+    context.drawImage(buffer, 0, 0);
+    publish(result.value);
+    pendingFrame = undefined;
+    if (job.queued) frame = requestAnimationFrame(draw);
+    else showFrameProgress();
+  };
+  frame = requestAnimationFrame(advance);
+}
+
+frameStop.onclick = () => {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  pendingFrame?.cancel();
+  pendingFrame = undefined;
+  showFrameProgress();
+};
+
+async function operate(kind: OperationKind, task: (control: OperationControl) => Promise<void>): Promise<void> {
+  if (!locale || (operation && (kind !== "opening" || operation.kind !== "opening"))) return;
+  operation?.controller.abort();
+  const controller = new AbortController();
+  const { signal } = controller;
+  operation = { kind, controller };
+  updateControls();
+  setStatus(kind);
+  const progress: NonNullable<IfcIoControl["progress"]> = ({ phase, completed, total }) => {
+    if (operation?.controller !== controller || signal.aborted) return;
+    setStatus(kind === "opening" && phase === "prototype-preview" ? "preview" : kind, total > 0 ? completed + " / " + total : "");
+  };
+  try {
+    await task({ signal, progress, batchSize: 1024 });
+    if (operation?.controller === controller) modelStatus();
+  } catch (failure) {
+    if (operation?.controller === controller) {
+      if (signal.aborted) setStatus("cancelled");
+      else if (failure instanceof InvalidIfcEncoding) setStatus("encoding");
+      else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", failure.message.replace(/^IFCZIP /u, ""));
+      else if (failure instanceof Error && failure.message === "property.duplicate") setStatus("propertyDuplicate");
+      else if (failure instanceof Error && failure.message === "property.quantity-range") setStatus("quantityRange");
+      else if (failure instanceof Error && failure.message === "material.assigned-or-ambiguous") setStatus("materialAssignmentUnavailable");
+      else if (failure instanceof Error && failure.message === "material.selection") setStatus("materialSelectionUnavailable");
+      else if (failure instanceof Error && failure.message === "property.reserved-set") setStatus("propertySetReserved");
+      else if (failure instanceof Error && failure.message === "placement.rotation-unavailable") setStatus("rotationUnavailable");
+      else if (failure instanceof Error && failure.message === "visibility.empty-selection") setStatus("emptyIsolation");
+      else if (failure instanceof Error && failure.message === "duplicate.placement") setStatus("duplicatePlacement");
+      else if (failure instanceof Error && failure.message === "duplicate.association") setStatus("duplicateAssociation");
+      else if (failure instanceof Error && failure.message === "duplicate.representation") setStatus("duplicateRepresentation");
+      else if (failure instanceof Error && failure.message === "duplicate.containment") setStatus("duplicateContainment");
+      else if (failure instanceof Error && ["delete.inbound", "delete.relation-inbound", "delete.membership", "delete.occurrence"].includes(failure.message)) setStatus("deleteBlocked");
+      else if (failure instanceof Error && ["property.shared-set", "property.inherited-set", "property.ambiguous-set"].includes(failure.message)) setStatus("propertySetUnavailable");
+      else setStatus("error", failure instanceof Error ? failure.message : String(failure));
+    }
+  } finally {
+    if (operation?.controller === controller) {
+      operation = undefined;
+      updateControls();
+    }
+  }
+}
+
+async function frameModel(meshes: IfcTriangleMesh[], control: IfcIoControl): Promise<Pick<Preview, "center" | "radius" | "work" | "bounds" | "meshBounds" | "productBounds">> {
+  const meshBounds = new Map<IfcTriangleMesh, MeshBounds>();
+  const productBounds = new Map<string, MeshBounds>();
+  const total = meshes.reduce((count, mesh) => count + mesh.positions.length, 0);
+  if (!total) return { center: [0, 0, 0], radius: 1, work: 0, bounds: { min: [0, 0, 0], max: [0, 0, 0] }, meshBounds, productBounds };
+  const work = meshes.reduce((count, mesh) => count + mesh.indices.length / 3, total);
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  let completed = 0;
+  for (const mesh of meshes) {
+    if (!mesh.positions.length) continue;
+    const min: Point = [Infinity, Infinity, Infinity], max: Point = [-Infinity, -Infinity, -Infinity];
+    for (const point of mesh.positions) {
+      for (let axis = 0; axis < 3; axis++) {
+        min[axis] = Math.min(min[axis]!, point[axis]!);
+        max[axis] = Math.max(max[axis]!, point[axis]!);
+      }
+      if (++completed % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", completed, total);
+    }
+    meshBounds.set(mesh, { min, max });
+    const productId = String(mesh.productId ?? mesh.entityId);
+    const previous = productBounds.get(productId);
+    productBounds.set(productId, previous ? {
+      min: [Math.min(min[0], previous.min[0]), Math.min(min[1], previous.min[1]), Math.min(min[2], previous.min[2])],
+      max: [Math.max(max[0], previous.max[0]), Math.max(max[1], previous.max[1]), Math.max(max[2], previous.max[2])],
+    } : { min, max });
+    for (let axis = 0; axis < 3; axis++) {
+      low[axis] = Math.min(low[axis]!, min[axis]!);
+      high[axis] = Math.max(high[axis]!, max[axis]!);
+    }
+  }
+  const midpoint = (axis: number) => low[axis]! / 2 + high[axis]! / 2;
+  const halfSpan = (axis: number) => high[axis]! / 2 - low[axis]! / 2;
+  return { center: [midpoint(0), midpoint(1), midpoint(2)], radius: Math.max(halfSpan(0), halfSpan(1), halfSpan(2), 5e-10), work, bounds: { min: low as Point, max: high as Point }, meshBounds, productBounds };
+}
+
+async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, "entities" | "entityOrder" | "hasTextureMaps">> {
+  const entities = new Map<string, EntitySlot>();
+  const entityOrder: string[] = [];
+  let hasTextureMaps = false;
+  for (let ordinal = 0; ordinal < snapshot.entities.length; ordinal++) {
+    if (ordinal > 0 && ordinal % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", ordinal, snapshot.entities.length);
+    const item = snapshot.entities[ordinal]!;
+    if (item.name === "IFCINDEXEDTRIANGLETEXTUREMAP") hasTextureMaps = true;
+    if (!ifcIsSubtype(item.name, "IFCROOT")) continue;
+    const fields = new Map<TextField, TextSlot>();
+    const attributes = ifcAttributeDeclarations(item.name) ?? [];
+    for (let index = 0; index < Math.min(item.args.length, attributes.length); index++) {
+      const declaration = attributes[index]!;
+      const key = textFields.get(declaration.name.toUpperCase());
+      const value = item.args[index];
+      if (!key || declaration.derived || !value || (value.kind !== "string" && !(declaration.optional && value.kind === "unset"))) continue;
+      fields.set(key, { index, domain: declaration.typeExpr, optional: declaration.optional, value: value.kind === "string" ? value.value : undefined });
+    }
+    if (!fields.size) continue;
+    const id = String(item.id);
+    const typeProduct = ifcIsSubtype(item.name, "IFCTYPEPRODUCT");
+    entities.set(id, { id: item.id, typeName: item.name, fields, typeProduct });
+    entityOrder.push(id);
+  }
+  return { entities, entityOrder, hasTextureMaps };
+}
+
+async function readIfcUtf8(source: ReadableStream<Uint8Array>, total: number, control: OperationControl): Promise<string> {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const reader = source.getReader();
+  const cancelRead = () => { void reader.cancel().catch(() => undefined); };
+  const decode = (bytes?: Uint8Array) => {
+    try { return decoder.decode(bytes, { stream: bytes !== undefined }); }
+    catch (failure) {
+      if (failure instanceof TypeError) throw new InvalidIfcEncoding();
+      throw failure;
+    }
+  };
+  const text: string[] = [];
+  let completed = 0;
+  let checkpoint = 0;
+  let ended = false;
+  control.signal.addEventListener("abort", cancelRead, { once: true });
+  try {
+    await ifcCheckpoint(control, "read", 0, total);
+    for (;;) {
+      const { done, value } = await reader.read();
+      control.signal.throwIfAborted();
+      if (done) {
+        ended = true;
+        break;
+      }
+      text.push(decode(value));
+      completed += value.byteLength;
+      if (completed - checkpoint >= 256 * 1024) {
+        await ifcCheckpoint(control, "read", completed, total);
+        checkpoint = completed;
+      }
+    }
+    text.push(decode());
+    return text.join("");
+  } finally {
+    control.signal.removeEventListener("abort", cancelRead);
+    if (!ended && !control.signal.aborted) cancelRead();
+    reader.releaseLock();
+  }
+}
+
+async function productMeshes(meshes: IfcTriangleMesh[], control: IfcIoControl): Promise<Model["productMeshes"]> {
+  const products: Model["productMeshes"] = new Map();
+  for (const [index, mesh] of meshes.entries()) {
+    if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, meshes.length);
+    if (mesh.productId === undefined) continue;
+    const id = String(mesh.productId);
+    products.set(id, products.has(id) ? null : mesh);
+  }
+  return products;
+}
+
+async function preparePlacedPreview(snapshot: IfcSnapshot, textured: boolean, control: OperationControl, maxWork?: number) {
+  const geometry = await extractIfc4x3Triangles(snapshot, maxWork === undefined ? control : { ...control, booleanEvaluation: { maxWork } });
+  const meshes = geometry.artifact ?? [];
+  const framing = await frameModel(meshes, control);
+  const texture = textured ? await prepareTextures(snapshot, meshes, control) : undefined;
+  const products = await productMeshes(meshes, control);
+  control.signal.throwIfAborted();
+  const view: Preview = { meshes, ...framing, textures: texture?.textures, texture,
+    findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] };
+  return { view, products };
+}
+
+async function applyModelVisibility(view: Preview, products: Model["productMeshes"], requested: ReadonlySet<string> | undefined, control: OperationControl): Promise<ModelVisibility | undefined> {
+  if (!requested?.size) return;
+  const hidden = new Set<string>();
+  for (const id of requested) if (products.has(id)) hidden.add(id);
+  if (!hidden.size) return;
+  const meshes: IfcTriangleMesh[] = [];
+  let work = 0;
+  for (const [index, mesh] of view.meshes.entries()) {
+    if (index % 1024 === 0) await ifcCheckpoint(control, "preview-visibility", index, view.meshes.length);
+    if (mesh.productId !== undefined && hidden.has(String(mesh.productId))) continue;
+    meshes.push(mesh);
+    work += mesh.positions.length + mesh.indices.length / 3;
+  }
+  control.signal.throwIfAborted();
+  return { hidden, view: { ...view, meshes, work } };
+}
+
+function changeVisibility(current: Model, requested: ReadonlySet<string>): void {
+  void operate("changingVisibility", async control => {
+    const visibility = await applyModelVisibility(current.placed, current.productMeshes, requested, control);
+    control.signal.throwIfAborted();
+    current.visibility = visibility;
+    resetMeasurement(!placedPreview(current)?.meshes.length);
+    scheduleSectionDraw();
+  });
+}
+
+hideSelection.onclick = () => {
+  const current = model;
+  if (!current || hideSelection.disabled) return;
+  const id = entity.value, hidden = new Set(current.visibility?.hidden);
+  if (hidden.has(id)) hidden.delete(id);
+  else hidden.add(id);
+  changeVisibility(current, hidden);
+};
+showHidden.onclick = () => {
+  if (model && !showHidden.disabled) changeVisibility(model, new Set());
+};
+
+refineOpenings.onclick = () => {
+  const current = model;
+  const source = current?.source;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || refineOpenings.hidden) return;
+  void operate("refiningOpenings", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const maxWork = 8_000_000;
+    const { view, products } = await preparePlacedPreview(snapshot, current.hasTextureMaps, control, maxWork);
+    const visibility = await applyModelVisibility(view, products, current.visibility?.hidden, control);
+    control.signal.throwIfAborted();
+    current.placed = view;
+    current.productMeshes = products;
+    current.visibility = visibility;
+    current.openingWork = maxWork;
+    closeIsolation(current);
+    const offset = sectionOffset.value;
+    setSectionRange();
+    if (sectionEnabled.checked) sectionOffset.value = offset;
+    scheduleSectionDraw();
+    if (document.activeElement === refineOpenings) canvas.focus();
+  });
+};
+
+function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">): void {
+  if (model && model.source.edition !== "IFC4X3_ADD2") model.source.session.close();
+  model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };
+  spatialParent = "";
+  spatialPage = 0;
+  spatialRows.replaceChildren();
+  setSpatialVisibility(false);
+  resetSection();
+  resetMeasurement(true);
+  Object.assign(camera, initialCamera);
+  const displayEdition = next.source.edition === "IFC4X3_ADD2" ? "IFC 4.3" : next.source.edition;
+  element("edition-title").textContent = displayEdition;
+  document.title = displayEdition;
+  documentFilename.textContent = next.filename;
+  documentFilename.hidden = false;
+  const fileName = next.fileName?.[0];
+  documentName.value = fileName?.kind === "string" ? fileName.value : "";
+  wallForm.reset();
+  showPrismStoreys(next.prismStoreys, "");
+  prismDrafts.clear();
+  activePrism = "wall";
+  showPrism();
+  wallAuthoring.open = false;
+  duplicateWallForm.reset();
+  duplicateWall.open = false;
+  deleteOccurrence.open = false;
+  propertyCreateOwner = "";
+  propertyCreateForm.reset();
+  propertyCreate.open = false;
+  searchGeneration++;
+  searchPending = false;
+  lastTextSearch = undefined;
+  search.value = "";
+  matched = next.entityOrder;
+  entityPage = 0;
+  showEntityPage(next.entityOrder[0]);
+  readEntity(true);
+  scheduleDraw();
+}
+
+async function openSource(read: (control: OperationControl) => Promise<OpenInput | undefined>): Promise<void> {
+  await operate("opening", async control => {
+    const input = await read(control);
+    if (!input) return;
+    control.signal.throwIfAborted();
+    const { text, draft } = input;
+    const edition = detectIfcEdition(text);
+    if (draft && draft.edition !== edition) throw new Error("The draft edition does not match the retained IFC");
+    const original = input.original ?? new Blob([text]);
+    const filename = input.filename ?? "model.ifc";
+    if (edition !== "IFC4X3_ADD2") {
+      const session = new EditionSession(edition, original, draft ? readEditionDraftCommands(draft.commands) : []);
+      try {
+        const outcome = await session.open(text, control);
+        const entities = new Map<string, EntitySlot>();
+        const entityOrder: string[] = [];
+        for (const [index, row] of outcome.entities.entries()) {
+          if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, outcome.entities.length);
+          const key = String(row.id);
+          entities.set(key, { id: row.id, typeName: row.typeName, typeProduct: false,
+            fields: new Map([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }]]),
+          });
+          entityOrder.push(key);
+        }
+        const framing = await frameModel(outcome.meshes, control);
+        const products = await productMeshes(outcome.meshes, control);
+        control.signal.throwIfAborted();
+        const source = { edition, session, filename };
+        const placed = { meshes: outcome.meshes, findings: outcome.findings, limited: outcome.limited, ...framing };
+        const fileName: IfcValue[] | undefined = outcome.fileName === undefined ? undefined : [{ kind: "string", value: outcome.fileName }];
+        publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false, fileName, productMeshes: products, original, filename });
+        showDraft(draft ? "draftRestored" : undefined);
+      } catch (failure) {
+        session.close();
+        throw failure;
+      }
+      return;
+    }
+    const initial = await parseIfc4x3Step(text, control);
+    const history = draft ? await replayIfcDraft(initial, draft.commands, control) : undefined;
+    const snapshot = history ? await history.readSnapshot(editControl(control)) : initial;
+    control.signal.throwIfAborted();
+    setStatus("preview");
+    const { entities, entityOrder, hasTextureMaps } = await prepareEntities(snapshot, control);
+    const prismStoreys = await preparePrismStoreys(snapshot, control);
+    const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, control);
+    const source: ModelSource = history ? { edition, history } : { edition, snapshot };
+    publishOpen({ source, placed, entities, entityOrder, hasTextureMaps, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename });
+    showDraft(draft ? "draftRestored" : undefined);
+  });
+}
+
+sample.onclick = () => void openSource(async control => {
+  const response = await fetch("./wall.ifc", { signal: control.signal });
+  if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
+  return { text: await readIfcUtf8(response.body, 0, control), filename: "wall.ifc" };
+});
+newEdition.onchange = updateControls;
+newDocument.onclick = () => {
+  const edition = newEdition.value;
+  if (isIfcEdition(edition)) void openSource(async () => ({ text: createBlankIfc(edition, new Date()) }));
+};
+function openFile(source: File): void {
+  void openSource(async control => {
+    const opened = await unwrapIfcFile(source, source.name, control);
+    const text = await readIfcUtf8(opened.source.stream(), opened.source.size, control);
+    return { text, original: opened.source, filename: opened.name };
+  });
+}
+
+file.onchange = () => {
+  const selected = file.files?.[0];
+  file.value = "";
+  if (selected) openFile(selected);
+};
+const acceptsFileDrop = () => !!locale && (!operation || operation.kind === "opening");
+window.addEventListener("dragover", event => {
+  const transfer = event.dataTransfer;
+  if (!transfer?.types.includes("Files")) return;
+  event.preventDefault();
+  const allowed = acceptsFileDrop();
+  transfer.dropEffect = allowed ? "copy" : "none";
+  dropOverlay.hidden = !allowed;
+});
+window.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) dropOverlay.hidden = true;
+});
+window.addEventListener("dragend", () => { dropOverlay.hidden = true; });
+window.addEventListener("drop", event => {
+  dropOverlay.hidden = true;
+  const files = event.dataTransfer?.files;
+  if (!files?.length) return;
+  event.preventDefault();
+  if (!acceptsFileDrop()) return;
+  if (files.length === 1) openFile(files[0]!);
+  else setStatus("dropSingle");
+});
+draftResume.onclick = () => void openSource(async control => {
+  showDraft();
+  const draft = await loadIfcDraft(control.signal);
+  if (!draft) {
+    showDraft("draftMissing");
+    return undefined;
+  }
+  const text = await readIfcUtf8(draft.source.stream(), draft.source.size, control);
+  return { text, original: draft.source, filename: draft.filename, draft };
+});
+draftSave.onclick = () => {
+  const current = model;
+  if (!current) return;
+  void operate("draftSaving", async control => {
+    showDraft();
+    const source = current.source;
+    const commands = source.edition === "IFC4X3_ADD2"
+      ? commandsFromIfcHistory(await source.history?.readEvents(editControl(control)) ?? [])
+      : source.session.draftCommands();
+    await saveIfcDraft({ version: 1, edition: source.edition, source: current.original, filename: current.filename, commands }, control.signal,
+      (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
+    showDraft("draftSaved");
+  });
+};
+entity.onchange = () => {
+  pickGeneration++;
+  if (model?.isolation && model.isolation.id !== entity.value) {
+    closeIsolation(model);
+    resetMeasurement();
+    modelStatus();
+  }
+  if (model?.typePreview && model.typePreview.id !== entity.value) {
+    model.typePreview = undefined;
+    modelStatus();
+  }
+  readEntity();
+  scheduleDraw();
+};
+field.onchange = readField;
+cancel.onclick = () => operation?.controller.abort();
+
+const editControl = (control: OperationControl) => ({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
+
+materialButton.onclick = () => {
+  const current = model;
+  const source = current?.source;
+  const selected = current?.entities.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !selected || materialButton.disabled || materials.close()) return;
+  const key = { model: current, selected: String(selected.id), revision: source.history?.revision ?? 0,
+    selectionIsType: ifcIsSubtype(selected.typeName, "IFCTYPEOBJECT") };
+  void operate("inspectingMaterials", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const inspection = await inspectMaterials(snapshot, selected.id, control);
+    control.signal.throwIfAborted();
+    materials.publish(key, inspection);
+  });
+};
+
+function assignMaterial(material: MaterialChoice): void {
+  const current = model;
+  const source = current?.source;
+  const selected = current?.entities.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !selected || materialButton.disabled) return;
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const diff = await createMaterialAssignmentDiff(snapshot, { product: selected.id, guid: newIfcGlobalId(), material }, control);
+    const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control);
+    let inspection: IfcMaterialInspection | undefined;
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, async (event, readSnapshot) => {
+      let retained: Promise<IfcSnapshot> | undefined;
+      const read = () => retained ??= readSnapshot();
+      await staged.inspect(event, read);
+      inspection = await inspectMaterials(await read(), selected.id, control);
+    });
+    staged.publish();
+    showEdit(current, history, edit);
+    if (inspection) materials.publish({ model: current, selected: String(selected.id), revision: history.revision, selectionIsType: false }, inspection);
+  });
+}
+
+inspectProperties.onclick = () => {
+  const current = model;
+  const source = current?.source;
+  const id = entity.value;
+  const selected = current?.entities.get(id);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !selected) return;
+  void operate("inspectingProperties", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const properties = await inspectScalarProperties(snapshot, selected.id, control);
+    control.signal.throwIfAborted();
+    current.propertiesByProduct.set(id, properties);
+    propertyPage = 0;
+    showProperties();
+  });
+};
+
+propertyForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const property = selectedProperty();
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !property || property.shared || property.formula !== undefined || !locale) return;
+  const input = property.kind === "text" ? propertyValue.value : property.kind === "boolean" ? propertyBoolean.value : propertyNumber.value;
+  const language = locale;
+  void operate("applying", async control => {
+    const scalar = editPropertyScalar(property, input, language);
+    await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, { kind: "named", name: property.type }, scalar), control, "validate-property-value");
+    const value: IfcValue = property.quantity ? scalar : { kind: "typedValue", value: { name: property.type, items: [scalar] } };
+    const options = editControl(control);
+    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
+    const edit = await history.executeAsync({ mutation: "setEntityValue", id: property.id, index: property.index, path: [], value }, history.revision, options);
+    showEdit(current, history, edit);
+  });
+};
+
+propertyCreateType.onchange = updateControls;
+propertyCreateForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const selected = current?.entities.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !selected || !locale || propertyCreate.hidden) return;
+  const language = locale;
+  const type = propertyCreateType.value;
+  const raw = type === "IFCBOOLEAN" ? propertyCreateBoolean.value : propertyCreateValue.value;
+  const setName = propertyCreateSet.value.trim();
+  const propertyName = propertyCreateName.value.trim();
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const value = authoredPropertyValue(type, raw, language);
+    const diff = await runIfcIoSteps(createIfc4x3PropertyDiffSteps(snapshot, {
+      objectId: selected.id, setName, propertyName, value, guids: { set: newIfcGlobalId(), relation: newIfcGlobalId() },
+    }), control, "property-authoring");
+    const property = diff.entities?.added?.find(change => change.entity.name === "IFCPROPERTYSINGLEVALUE")?.entity.id;
+    const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control, { property });
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+    propertyCreateName.value = "";
+    propertyCreateValue.value = "";
+  });
+};
+
+inspectGeometry.onclick = () => {
+  const current = model;
+  const source = current?.source;
+  const id = entity.value;
+  const mesh = current?.productMeshes.get(id);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !current.productMeshes.has(id)) return;
+  const product = BigInt(id);
+  void operate("inspecting", async control => {
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const extrusion = mesh && await inspectExtrusionDepth(snapshot, product, mesh.entityId, control);
+    const placement = await inspectLocalPlacement(snapshot, product, control);
+    control.signal.throwIfAborted();
+    current.extrusionByProduct.set(id, extrusion ?? null);
+    if (extrusion) current.extrusionByItem.set(extrusion.item, extrusion);
+    current.placementByProduct.set(id, placement ?? null);
+    if (placement && !placement.copy) current.placementByPoint.set(placement.point, placement);
+    extrusionDepth.value = extrusion ? String(extrusion.value) : "";
+    reflectPlacement(placement);
+  });
+};
+
+const propertyEntities = new Set(["IFCPROPERTYSINGLEVALUE", "IFCPROPERTYSET", "IFCRELDEFINESBYPROPERTIES"]);
+
+function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint } = {}) {
+  let staged: {
+    preview?: { view: Preview; products: Model["productMeshes"] };
+    visibility?: ModelVisibility;
+    structure?: Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "prismStoreys" | "spatial">;
+    preferred?: string;
+    inspectedPlacement?: LocalPlacement | null;
+    inspectedProperties?: ScalarProperty[];
+  } | undefined;
+  const inspect = async (event: IfcEditEvent, snapshot: () => Promise<IfcSnapshot>) => {
+    const affected: ExtrusionDepth[] = [];
+    const moved: LocalPlacement[] = [];
+    let geometryChange = false;
+    let storeyChanged = false;
+    for (const change of event.diff.entities?.modified ?? []) {
+      const target = current.extrusionByItem.get(change.id);
+      const placement = current.placementByPoint.get(change.id);
+      const argumentsChanged = change.diff.args?.modified;
+      if (target && argumentsChanged?.some(item => item.index === target.index)) affected.push(target);
+      if (placement && argumentsChanged?.some(item => item.index === placement.index)) moved.push(placement);
+      const type = current.entities.get(String(change.id))?.typeName;
+      storeyChanged ||= type === "IFCBUILDINGSTOREY";
+      geometryChange ||= (!type || !ifcIsSubtype(type, "IFCPHYSICALSIMPLEQUANTITY")) &&
+        argumentsChanged?.some(item => item.value.kind === "real" || placementCoordinates(item.value) !== undefined) === true;
+    }
+    const changedEntities = [...(event.diff.entities?.added ?? []), ...(event.inverse.entities?.added ?? [])];
+    const structural = changedEntities.length > 0;
+    const propertyOnly = structural && changedEntities.every(change => propertyEntities.has(change.entity.name)) &&
+      (event.diff.entities?.modified ?? []).every(change => current.entities.get(String(change.id))?.typeName === "IFCPROPERTYSET");
+    const materialOnly = structural && changedEntities.every(change => change.entity.name === "IFCMATERIAL" || change.entity.name === "IFCRELASSOCIATESMATERIAL") &&
+      !event.diff.entities?.modified?.length;
+    const metadataOnly = propertyOnly || materialOnly;
+    const needsPreview = affected.length > 0 || moved.length > 0 || geometryChange || (structural && !metadataOnly);
+    if (!needsPreview && !structural && !storeyChanged) return;
+    const source = await snapshot();
+    const structure = structural || storeyChanged ? { ...await prepareEntities(source, control),
+      prismStoreys: metadataOnly && !storeyChanged ? current.prismStoreys : await preparePrismStoreys(source, control),
+      spatial: metadataOnly ? current.spatial : current.spatial && await inspectSpatialIndex(source, control),
+    } : undefined;
+    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, current.openingWork) : undefined;
+    const visibility = preview && await applyModelVisibility(preview.view, preview.products, current.visibility?.hidden, control);
+    const products = preview?.products ?? current.productMeshes;
+    if (affected.some(target => products.get(String(target.product))?.entityId !== target.item)) throw new Error("The edited extrusion could not be previewed");
+    if ((focus.product && !products.has(focus.product)) || moved.some(target => !products.has(String(target.product)))) throw new Error("The edited placement could not be previewed");
+    const newElement = event.diff.entities?.added?.find(row => ifcIsSubtype(row.entity.name, "IFCELEMENT"))?.entity.id;
+    if (newElement !== undefined && event.kind !== "undo" && !products.has(String(newElement))) throw new Error("The authored element could not be previewed");
+    const preferred = newElement === undefined ? (structure?.entities.has(entity.value) ? entity.value : undefined) : String(newElement);
+    const inspectedPlacement = structure && !metadataOnly && preferred && current.placementByProduct.has(preferred)
+      ? await inspectLocalPlacement(source, BigInt(preferred), control) ?? null : undefined;
+    const inspectedProperties = propertyOnly && preferred && (focus.property !== undefined || current.propertiesByProduct.has(preferred))
+      ? await inspectScalarProperties(source, BigInt(preferred), control) : undefined;
+    staged = { preview, visibility, structure, preferred, inspectedPlacement, inspectedProperties };
+  };
+  const publish = () => {
+    if (!staged) return;
+    if (staged.preview) {
+      current.placed = staged.preview.view;
+      current.productMeshes = staged.preview.products;
+      current.visibility = staged.visibility;
+      resetSection();
+      closeIsolation(current);
+      resetMeasurement(!placedPreview(current)?.meshes.length);
+    }
+    if (staged.structure) {
+      current.entities = staged.structure.entities;
+      current.entityOrder = staged.structure.entityOrder;
+      current.hasTextureMaps = staged.structure.hasTextureMaps;
+      if (current.prismStoreys !== staged.structure.prismStoreys) showPrismStoreys(staged.structure.prismStoreys);
+      current.prismStoreys = staged.structure.prismStoreys;
+      current.spatial = staged.structure.spatial;
+      if (staged.preview) {
+        current.extrusionByProduct.clear();
+        current.extrusionByItem.clear();
+        current.placementByProduct.clear();
+        current.placementByPoint.clear();
+      }
+      if (staged.preferred && staged.inspectedPlacement !== undefined) {
+        current.placementByProduct.set(staged.preferred, staged.inspectedPlacement);
+        if (staged.inspectedPlacement && !staged.inspectedPlacement.copy) {
+          current.placementByPoint.set(staged.inspectedPlacement.point, staged.inspectedPlacement);
+        }
+      }
+      current.propertiesByProduct.clear();
+      current.propertyById.clear();
+      if (staged.preferred && staged.inspectedProperties) current.propertiesByProduct.set(staged.preferred, staged.inspectedProperties);
+      searchGeneration++;
+      searchPending = false;
+      matched = search.value.trim() ? matched.filter(id => current.entities.has(id)) : current.entityOrder;
+      entityPage = Math.min(entityPage, Math.max(0, Math.ceil(matched.length / entityPageSize) - 1));
+      showEntityPage(staged.preferred);
+      readEntity(true, focus.property === undefined ? undefined : String(focus.property));
+      showSpatialRows();
+    }
+    if (staged.preview) scheduleSectionDraw();
+  };
+  return { inspect, publish };
+}
+
+async function preparePrismStoreys(snapshot: IfcSnapshot, control: OperationControl): Promise<readonly PrismStorey[] | undefined> {
+  const storeys = await runIfcIoSteps(listIfc4x3PrismStoreysSteps(snapshot), control, "prism-storeys");
+  return storeys.length || !snapshot.entities.length ? storeys : undefined;
+}
+
+function showPrismStoreys(storeys: readonly PrismStorey[] | undefined, previous = prismStorey.value): void {
+  const prompt = new Option(locale ? labels[locale].prismChooseStorey : "", "");
+  prompt.disabled = true;
+  prismStorey.replaceChildren(prompt);
+  for (const { id, name } of storeys ?? []) {
+    prismStorey.add(new Option(name ? `${name} #${id}` : `#${id}`, String(id)));
+  }
+  prismStorey.value = storeys?.length === 1 ? String(storeys[0]!.id) : storeys?.some(storey => String(storey.id) === previous) ? previous : "";
+}
+
+prismStorey.onchange = updateControls;
+
+function showPrism(): void {
+  if (!locale) return;
+  const text = labels[locale];
+  const slab = activePrism === "slab", column = activePrism === "column";
+  element("wall-length-label").textContent = column ? text.columnWidth : text.wallLength;
+  element("wall-thickness-label").textContent = column ? text.columnDepth : slab ? text.slabWidth : text.wallThickness;
+  element("wall-height-label").textContent = slab ? text.slabThickness : text.wallHeight;
+  wallName.placeholder = column ? text.columnDefault : slab ? text.slabDefault : text.wallDefault;
+  wallCreate.textContent = column ? text.columnCreate : slab ? text.slabCreate : text.wallCreate;
+}
+
+prismKind.onchange = () => {
+  const next = prismKind.value;
+  if (next !== "wall" && next !== "slab" && next !== "column") return;
+  const inputs = [wallLength, wallThickness, wallHeight];
+  prismDrafts.set(activePrism, { name: wallName.value, dimensions: inputs.map(input => input.value) });
+  activePrism = next;
+  const draft = prismDrafts.get(next);
+  wallName.value = draft?.name ?? "";
+  const nextDimensions = draft?.dimensions ?? prismDefaults[next];
+  for (const [index, input] of inputs.entries()) input.value = nextDimensions[index]!;
+  showPrism();
+};
+
+wallForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  if (!current?.prismStoreys || source?.edition !== "IFC4X3_ADD2" || !locale) return;
+  const storeyId = current.prismStoreys.find(storey => String(storey.id) === prismStorey.value)?.id;
+  if (current.prismStoreys.length && storeyId === undefined) return;
+  const text = labels[locale];
+  const input = { kind: activePrism, name: wallName.value || wallName.placeholder, length: wallLength.valueAsNumber,
+    thickness: wallThickness.valueAsNumber, height: wallHeight.valueAsNumber,
+    position: { x: wallX.valueAsNumber, y: wallY.valueAsNumber },
+  };
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const diff = original.entities.length
+      ? await runIfcIoSteps(insertIfc4x3WallSteps(original, { ...input, ...(storeyId === undefined ? {} : { storeyId }),
+        guid: newIfcGlobalId(), containmentGuid: newIfcGlobalId() }), control, "wall-authoring")
+      : createIfc4x3WallDiff(original, { ...input, firstId: 1n,
+        guids: { project: newIfcGlobalId(), site: newIfcGlobalId(), building: newIfcGlobalId(), storey: newIfcGlobalId(),
+          wall: newIfcGlobalId(), projectSite: newIfcGlobalId(), siteBuilding: newIfcGlobalId(),
+          buildingStorey: newIfcGlobalId(), containment: newIfcGlobalId() },
+        spatialNames: { project: text.projectDefault, site: text.siteDefault, building: text.buildingDefault, storey: text.storeyDefault },
+      });
+    const history = source.history ?? await IfcEditHistory.create(original, "persistedLocal", options);
+    const staged = stageEdit(current, control);
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+extrusionForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const target = current?.extrusionByProduct.get(entity.value);
+  const numeric = extrusionDepth.valueAsNumber;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !target) return;
+  void operate("applying", async control => {
+    const value = ifcReal(numeric);
+    await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, target.domain, value), control, "validate-extrusion-depth");
+    const options = editControl(control);
+    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control);
+    const edit = await history.executeAsync({ mutation: "setEntityValue", id: target.item, index: target.index, path: [], value }, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+placementForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const target = current?.placementByProduct.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !target) return;
+  const coordinates = placementInput.map(input => input.valueAsNumber);
+  if (coordinates.every((value, index) => value === target.coordinates[index])) return;
+  void operate("applying", async control => {
+    const value: IfcValue = { kind: "aggregate", value: coordinates.map(ifcReal) };
+    await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, target.domain, value), control, "validate-placement");
+    const options = editControl(control);
+    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control, { product: String(target.product) });
+    const edit = await history.executeAsync(localPlacementMutation(target, value), history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+rotationForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const target = current?.placementByProduct.get(entity.value);
+  const degrees = rotationDegrees.valueAsNumber;
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !target || !Number.isFinite(degrees) || degrees % 360 === 0) return;
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const mutation = await rotateIfc4x3LocalPlacement(snapshot, target.product, degrees * Math.PI / 180, control);
+    if (!mutation) throw new Error("placement.rotation-unavailable");
+    const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control, { product: String(target.product) });
+    const edit = await history.executeAsync(mutation, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+    rotationDegrees.value = "";
+  });
+};
+
+duplicateWallForm.onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const selected = current?.entities.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || selected?.typeName !== "IFCWALL" || duplicateWall.hidden) return;
+  const offset = { x: duplicateX.valueAsNumber, y: duplicateY.valueAsNumber };
+  void operate("applying", async control => {
+    const options = editControl(control);
+    const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const diff = await duplicateIfc4x3WallDiff(snapshot, { wallId: selected.id, offset, guid: newIfcGlobalId() }, control);
+    const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control);
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+  });
+};
+
+deleteApply.onclick = async () => {
+  const current = model;
+  const source = current?.source;
+  const selected = current?.entities.get(entity.value);
+  if (!current || source?.edition !== "IFC4X3_ADD2" || !selected || deleteApply.disabled) return;
+  let committed = false;
+  await operate("applying", async control => {
+    const options = editControl(control);
+    const snapshot = source.history ? await source.history.readSnapshot(options) : source.snapshot;
+    const diff = await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);
+    const history = source.history ?? await IfcEditHistory.create(snapshot, "persistedLocal", options);
+    const staged = stageEdit(current, control);
+    const edit = await history.executeAsync({ mutation: "applyDiff", diff }, history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, edit);
+    committed = true;
+  });
+  if (committed) search.focus();
+};
+
+typePreviewButton.onclick = () => {
+  const current = model;
+  const id = entity.value;
+  const slot = current?.entities.get(id);
+  if (!current || current.source.edition !== "IFC4X3_ADD2" || !slot?.typeProduct) return;
+  if (current.typePreview) {
+    current.typePreview = undefined;
+    updateControls();
+    modelStatus();
+    scheduleDraw();
+    return;
+  }
+  void operate("previewing", async control => {
+    const source = current.source;
+    if (source.edition !== "IFC4X3_ADD2") return;
+    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;
+    const geometry = await previewIfc4x3Type(snapshot, slot.id, control);
+    const meshes = geometry.artifact ?? [];
+    const framing = await frameModel(meshes, control);
+    const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control) : undefined;
+    control.signal.throwIfAborted();
+    current.typePreview = { id, view: { meshes, ...framing, textures: texture?.textures, texture, findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] } };
+    resetMeasurement(true);
+    scheduleDraw();
+  });
+};
+
+function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent | undefined): void {
+  if (event) {
+    if (event.diff.entities) lastTextSearch = undefined;
+    current.source = { edition: "IFC4X3_ADD2", history };
+    if (event.diff.fileName) {
+      current.fileName = event.diff.fileName;
+      const fileName = current.fileName[0];
+      documentName.value = fileName?.kind === "string" ? fileName.value : "";
+    }
+    for (const { id, diff } of event.diff.entities?.modified ?? []) {
+      const property = current.propertyById.get(id);
+      const nominal = property && diff.args?.modified?.find(change => change.index === property.index)?.value;
+      if (property && nominal) {
+        const scalar = property.quantity ? nominal : nominal.kind === "typedValue" && nominal.value.name === property.type ? nominal.value.items[0] : undefined;
+        const value = propertyScalar(property.kind, scalar);
+        if (value !== undefined) {
+          property.value = value;
+          if (propertySelector.value === String(id)) reflectProperty(property);
+        }
+      }
+      const extrusion = current.extrusionByItem.get(id);
+      const depth = extrusion && diff.args?.modified?.find(change => change.index === extrusion.index)?.value;
+      if (extrusion && depth?.kind === "real") {
+        extrusion.value = ifcNumber(depth);
+        if (String(extrusion.product) === entity.value) extrusionDepth.value = String(extrusion.value);
+      }
+      const placement = current.placementByPoint.get(id);
+      const coordinates = placement && placementCoordinates(diff.args?.modified?.find(change => change.index === placement.index)?.value);
+      if (placement && coordinates) {
+        placement.coordinates = coordinates;
+        if (String(placement.product) === entity.value) reflectPlacement(placement);
+      }
+      for (const slot of current.entities.get(String(id))?.fields.values() ?? []) {
+        const replacement = diff.args?.modified?.find(change => change.index === slot.index);
+        if (replacement) slot.value = replacement.value.kind === "string" ? replacement.value.value : undefined;
+      }
+    }
+  }
+  if (!event || event.diff.entities?.modified?.some(change => String(change.id) === entity.value)) readField();
+  else updateControls();
+  if (event?.diff.entities?.modified?.some(change => current.spatial?.parentById.has(String(change.id)))) showSpatialRows();
+  if (search.value && event?.diff.entities) void findEntities();
+}
+
+function showEditionEdit(current: Model, change: EditionChange): void {
+  if ("kind" in change) {
+    current.fileName = [{ kind: "string", value: change.value }];
+    documentName.value = change.value;
+    updateControls();
+    return;
+  }
+  const slot = current.entities.get(String(change.id))?.fields.get("name");
+  if (slot) slot.value = change.value ?? undefined;
+  lastTextSearch = undefined;
+  readField();
+  if (current.spatial?.parentById.has(String(change.id))) showSpatialRows();
+  if (search.value) void findEntities();
+}
+
+function editField(value: { kind: "string"; value: string } | { kind: "unset" }): void {
+  const current = model;
+  const selected = current?.entities.get(entity.value);
+  const slot = selected?.fields.get(field.value as TextField);
+  if (!current || !selected || !slot || (value.kind === "unset" && !slot.optional)) return;
+  const source = current.source;
+  if (source.edition !== "IFC4X3_ADD2") {
+    if (!slot.editable) return;
+    void operate("applying", async control => {
+      const change = await source.session.edit({ kind: "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
+      showEditionEdit(current, change);
+    });
+    return;
+  }
+  const domain = slot.domain;
+  if (!domain) return;
+  void operate("applying", async control => {
+    if (value.kind === "string") await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, domain, value), control, "validate-field");
+    const options = editControl(control);
+    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
+    const event = await history.executeAsync({
+      mutation: "setEntityValue", id: selected.id, index: slot.index, path: [], value,
+    }, history.revision, options);
+    showEdit(current, history, event);
+  });
+}
+
+apply.onclick = () => editField({ kind: "string", value: name.value });
+unset.onclick = () => editField({ kind: "unset" });
+
+element<HTMLFormElement>("metadata-form").onsubmit = event => {
+  event.preventDefault();
+  const current = model;
+  const source = current?.source;
+  const previous = current?.fileName;
+  if (!current || !source || !previous?.length) return;
+  const value = documentName.value;
+  if (source.edition !== "IFC4X3_ADD2") {
+    void operate("applying", async control => {
+      const change = await source.session.edit({ kind: "setFileName", value }, control);
+      showEditionEdit(current, change);
+    });
+    return;
+  }
+  const values: IfcValue[] = [{ kind: "string", value }, ...previous.slice(1)];
+  void operate("applying", async control => {
+    await runIfcIoSteps(checkIfcValueDomainSteps(ifc4x3Catalog, { kind: "named", name: "STRING" }, values[0]!), control, "validate-document-name");
+    const options = editControl(control);
+    const history = source.history ?? await IfcEditHistory.create(source.snapshot, "persistedLocal", options);
+    const edit = await history.executeAsync({ mutation: "setFileName", values }, history.revision, options);
+    showEdit(current, history, edit);
+  });
+};
+
+function replayEdit(kind: "undoing" | "redoing"): void {
+  const current = model;
+  if (!current) return;
+  const source = current.source;
+  if (source.edition !== "IFC4X3_ADD2") {
+    void operate(kind, async control => {
+      const change = await source.session.edit({ kind: kind === "undoing" ? "undo" : "redo" }, control);
+      showEditionEdit(current, change);
+    });
+    return;
+  }
+  const history = source.history;
+  if (!history) return;
+  void operate(kind, async control => {
+    const options = editControl(control);
+    const staged = stageEdit(current, control);
+    const event = kind === "undoing" ? await history.undoAsync(history.revision, options, staged.inspect) : await history.redoAsync(history.revision, options, staged.inspect);
+    staged.publish();
+    showEdit(current, history, event);
+  });
+}
+
+undo.onclick = () => replayEdit("undoing");
+redo.onclick = () => replayEdit("redoing");
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+  const target = event.target;
+  if (target instanceof Element && (target.closest("input, textarea, select") ||
+    (target instanceof HTMLElement && target.isContentEditable))) return;
+  const key = event.key.toLowerCase();
+  const action = key === "z" ? (event.shiftKey ? redo : undo)
+    : key === "y" && event.ctrlKey && !event.metaKey && !event.shiftKey ? redo : undefined;
+  if (!action || action.disabled) return;
+  event.preventDefault();
+  action.click();
+});
+
+function nativeFilename(source: string): string {
+  const basename = source.split(/[\\/]/).at(-1)?.trim().replace(/[<>:"|?*\u0000-\u001f]/g, "_");
+  if (!basename || basename === "." || basename === "..") return "model.ifc";
+  return /\.ifc$/i.test(basename) ? basename : basename + ".ifc";
+}
+
+function download(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportModel(current: Model, control: OperationControl): Promise<Blob> {
+  const source = current.source;
+  if (source.edition !== "IFC4X3_ADD2") return source.session.save(control);
+  if (!source.history?.canUndo) {
+    await ifcCheckpoint(control, "export-original", current.original.size, current.original.size);
+    return current.original;
+  }
+  const plan = await planIfc4x3SourceHistory(source.history, control);
+  if (plan) {
+    const decoded = await readIfcUtf8(current.original.stream(), current.original.size, control);
+    const edits = await inspectIfc4x3Source(decoded, plan, control);
+    const patched = edits && await spliceIfc4x3SourceBlob(current.original, decoded, edits, control);
+    if (patched) return patched;
+  }
+  const snapshot = await source.history.readSnapshot(editControl(control));
+  const chunks: Blob[] = [];
+  for await (const chunk of writeIfc4x3StepChunks(snapshot, control)) chunks.push(new Blob([chunk]));
+  return new Blob(chunks, { type: "application/x-ifc" });
+}
+
+function saveModel(compressed: boolean): void {
+  const current = model;
+  if (!current) return;
+  void operate("saving", async control => {
+    const filename = nativeFilename(current.filename);
+    const file = await exportModel(current, control);
+    const output = compressed ? await writeIfcZip(file, filename, control) : file;
+    control.signal.throwIfAborted();
+    download(output, compressed ? filename.replace(/\.ifc$/i, ".ifczip") : filename);
+  });
+}
+
+save.onclick = () => saveModel(false);
+saveZip.onclick = () => saveModel(true);
+
+function* lastPaintedFirst(length: number): Generator<number> {
+  for (let index = length - 1; index >= 0; index--) yield index;
+}
+
+function pickFace(clientX: number, clientY: number): void {
+  const generation = ++pickGeneration;
+  const shown = rendered;
+  const isMeasure = measuring;
+  const valid = () => generation === pickGeneration && shown === rendered && shown?.view === placedPreview(model) && !model?.typePreview &&
+    shown?.width === canvas.width && shown?.height === canvas.height && (isMeasure ? !operation && measurementAvailable() : !entity.disabled);
+  if (!shown || !valid() || !canvas.clientWidth || !canvas.clientHeight) return;
+  const box = canvas.getBoundingClientRect();
+  const x = (clientX - box.left - canvas.clientLeft) * canvas.width / canvas.clientWidth;
+  const y = (clientY - box.top - canvas.clientTop) * canvas.height / canvas.clientHeight;
+  const edge = (from: Point, to: Point, nextX: number, nextY: number) => (to[0] - from[0]) * (nextY - from[1]) - (to[1] - from[1]) * (nextX - from[0]);
+  const candidates = shown.pickIndex?.candidates(x, y) ?? lastPaintedFirst(shown.faces.length);
+  let next = candidates.next(), visited = 0;
+  const pick = () => {
+    if (!valid()) return;
+    const until = performance.now() + 6;
+    while (!next.done) {
+      if (visited % 256 === 0 && performance.now() >= until) {
+        hostContinuations.schedule(pick, 0, "ifc-viewport-pick");
+        return;
+      }
+      const { points: [a, b, c], paint, target } = shown.faces[next.value]!;
+      visited++;
+      next = candidates.next();
+      if (paint.opacity === 0) continue;
+      const area = edge(a, b, c[0], c[1]);
+      if (Math.abs(area) < 1e-6) continue;
+      const ab = edge(a, b, x, y), bc = edge(b, c, x, y), ca = edge(c, a, x, y), sign = Math.sign(area);
+      if (sign * ab < 0 || sign * bc < 0 || sign * ca < 0) continue;
+      if (isMeasure) {
+        const point = shown.projection.unproject(x, y, (bc * a[2] + ca * b[2] + ab * c[2]) / area);
+        if (!point.every(Number.isFinite)) { updateMeasurement(true); return; }
+        measured = measured.length === 1 ? [measured[0]!, point] : [point];
+        updateMeasurement();
+        scheduleDraw();
+      } else if (target) {
+        if (entity.value !== target) showEntityPage(target);
+        readEntity();
+        scheduleDraw();
+      }
+      return;
+    }
+    if (isMeasure) updateMeasurement(true);
+  };
+  pick();
+}
+
+const viewport = connectViewportInput(canvas, camera, scheduleDraw, pickFace, () => { pickGeneration++; });
+for (const [id, action] of Object.entries(viewport.actions)) element(id).onclick = action;
+pan.onclick = () => { pan.setAttribute("aria-pressed", String(viewport.togglePan())); };
+fit.onclick = viewport.fit;
+focusSelection.onclick = () => {
+  const current = model;
+  const view = placedPreview(current);
+  const bounds = current && selectionBounds(current, entity.value);
+  if (!view || !bounds || focusSelection.disabled) return;
+  const box = canvas.getBoundingClientRect();
+  const next = focusPreviewBounds(view, camera, bounds, box.width, box.height);
+  if (!next) return;
+  Object.assign(camera, next);
+  invalidatePreviewFrame();
+  scheduleDraw();
+};
+viewDirection.onchange = () => viewport.setDirection(viewDirection.value);
+
+function activeSection(current: Model): SectionPlane | undefined {
+  if (current.source.edition === "IFC4X3_ADD2" && !current.typePreview && sectionEnabled.checked) {
+    return { axis: sectionAxis.value as SectionPlane["axis"], side: sectionSide.value as SectionPlane["side"], offset: Number(sectionOffset.value) };
+  }
+}
+
+function selectionBounds(current: Model, id: string): MeshBounds | undefined {
+  if (current.typePreview || current.visibility?.hidden.has(id)) return;
+  const bounds = placedPreview(current)?.productBounds.get(id);
+  const section = activeSection(current);
+  if (!bounds || !section) return bounds;
+  const axis = section.axis === "x" ? 0 : section.axis === "y" ? 1 : 2;
+  const min: Point = [...bounds.min], max: Point = [...bounds.max];
+  if (section.side === "positive") min[axis] = Math.max(min[axis], section.offset);
+  else max[axis] = Math.min(max[axis], section.offset);
+  if (min[axis] <= max[axis]) return { min, max };
+}
+
+function closeIsolation(current: Model): void {
+  const previous = current.isolation;
+  if (!previous) return;
+  current.isolation = undefined;
+  Object.assign(camera, previous.camera);
+}
+
+isolate.onclick = () => {
+  const current = model;
+  const id = entity.value;
+  if (!current || isolate.disabled) return;
+  if (current.isolation) {
+    closeIsolation(current);
+    resetMeasurement();
+    updateControls();
+    modelStatus();
+    scheduleDraw();
+    return;
+  }
+  void operate("isolating", async control => {
+    const visible = placedPreview(current)!;
+    const children = current.spatial?.childrenById;
+    const selected = new Set([id]);
+    let visited = 0;
+    const pending = children?.has(id) ? [id] : [];
+    while (pending.length) {
+      for (const child of children?.get(pending.pop()!) ?? []) {
+        if (++visited % 1024 === 0) await ifcCheckpoint(control, "isolate-hierarchy", visited, 0);
+        if (selected.has(child)) continue;
+        selected.add(child);
+        if (children?.has(child)) pending.push(child);
+      }
+    }
+    const known = selected.size === 1 ? current.productMeshes.get(id) : undefined;
+    const meshes = known ? [known] : [];
+    if (!known) {
+      for (const [index, mesh] of visible.meshes.entries()) {
+        if (index % 1024 === 0) await ifcCheckpoint(control, "isolate-products", index, visible.meshes.length);
+        if (mesh.productId !== undefined && selected.has(String(mesh.productId))) meshes.push(mesh);
+      }
+    }
+    if (!meshes.length) throw new Error("visibility.empty-selection");
+    const framing = await frameModel(meshes, control);
+    const textures = new Map<IfcTriangleMesh, ViewTexture>();
+    if (visible.textures?.size) {
+      for (const [index, mesh] of meshes.entries()) {
+        if (index % 1024 === 0) await ifcCheckpoint(control, "isolate-textures", index, meshes.length);
+        const texture = visible.textures.get(mesh);
+        if (texture) textures.set(mesh, texture);
+      }
+    }
+    control.signal.throwIfAborted();
+    current.isolation = { id, camera: { ...camera }, view: { ...visible, ...framing, meshes, textures } };
+    Object.assign(camera, initialCamera);
+    resetMeasurement();
+    scheduleDraw();
+  });
+};
+measure.onclick = () => {
+  if (measure.disabled) return;
+  measuring = !measuring;
+  if (measuring && canvas.dataset.pan === "true") pan.click();
+  resetMeasurement();
+  scheduleDraw();
+};
+measureClear.onclick = () => { resetMeasurement(); scheduleDraw(); };
+measureCenter.onclick = () => {
+  const box = canvas.getBoundingClientRect();
+  pickFace(box.left + canvas.clientLeft + canvas.clientWidth / 2, box.top + canvas.clientTop + canvas.clientHeight / 2);
+};
+window.addEventListener("resize", scheduleDraw);
+updateControls();
+
+/** 🗣️ Publish the authoritatively selected locale after the editor module loads. */
+export function activateIfcEditor(): void {
+  language.onchange?.(new Event("change"));
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-mesh/native-codecs/v1",
+  "plugin_id": "stdio-mesh",
+  "package_id": "semio:stdio-mesh",
+  "receipts": [
+    {
+      "artifact": "gltf",
+      "factory_id": "stdio.native.gltf.v1",
+      "artifact_kind": "s.stdio.gltf",
+      "artifact_schema": "stdio.gltf",
+      "extension": "gltf",
+      "pack_schema_hash": "bdf54331d4c17d7a7a7e6fa68a96a4dafe16132fb78f9c15d22ff18e8285b45d",
+      "runtime_capability_id": "s.stdio.gltf.standard.2-0.codec.codec-stdio-gltf-extension-gltf.v1",
+      "descriptor_codec_id": "s.stdio.gltf.standard.2-0.codec.native-document.v1",
+      "protocol_source_sha256": "61c5bbfcfc6428c9a2032ed51b3137d916b8b28375ee1e7e6f0300ce9ea2a6fb",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "las",
+      "factory_id": "stdio.native.las.v1",
+      "artifact_kind": "s.stdio.las",
+      "artifact_schema": "stdio.las",
+      "extension": "las",
+      "pack_schema_hash": "d87bca2d5758e45c87c770de1997f5d92e2b5a080e8ed3802dca83dfa78d404d",
+      "runtime_capability_id": "s.stdio.las.standard.1-0.codec.codec-stdio-las-extension-las.v1",
+      "descriptor_codec_id": "s.stdio.las.standard.1-0.codec.native-document.v1",
+      "protocol_source_sha256": "3d07b09db063f9f6d96d9692f22272214e6540197e98c11bebc8d54000094195",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/🏅️standards/🔖️1.0/🪆️subsets/🎩️header/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "obj",
+      "factory_id": "stdio.native.obj.v1",
+      "artifact_kind": "s.stdio.obj",
+      "artifact_schema": "stdio.obj",
+      "extension": "obj",
+      "pack_schema_hash": "beaa2742cc2a1451a46a0e3fe32b8eb26e214724cfaa64b0691499963ba1415d",
+      "runtime_capability_id": "s.stdio.obj.standard.3-0.codec.codec-stdio-obj-extension-obj.v1",
+      "descriptor_codec_id": "s.stdio.obj.standard.3-0.codec.native-document.v1",
+      "protocol_source_sha256": "bfa9231eaeabb552ef0c359bdbd671ff917e62bc95d2dd7c5e92564e2646a130",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "ply",
+      "factory_id": "stdio.native.ply.v1",
+      "artifact_kind": "s.stdio.ply",
+      "artifact_schema": "stdio.ply",
+      "extension": "ply",
+      "pack_schema_hash": "b68749fcf458b876c161121f83e4fddda3adea098a3d3defd280711c7bacb2ce",
+      "runtime_capability_id": "s.stdio.ply.standard.1-0.codec.codec-stdio-ply-extension-ply.v1",
+      "descriptor_codec_id": "s.stdio.ply.standard.1-0.codec.native-document.v1",
+      "protocol_source_sha256": "d819de2699732fcc95c03a0a84b79f60b96f1c9ae3d61f8830bb3d0b93cb35c8",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/🏅️standards/🔖️1.0/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "stl",
+      "factory_id": "stdio.native.stl.v1",
+      "artifact_kind": "s.stdio.stl",
+      "artifact_schema": "stdio.stl",
+      "extension": "stl",
+      "pack_schema_hash": "7cf1c0c897c63144f82cf57d1fa56a101698b8d0e29f66ce2bb49dd10835dbaa",
+      "runtime_capability_id": "s.stdio.stl.standard.ascii.codec.codec-stdio-stl-extension-stl.v1",
+      "descriptor_codec_id": "s.stdio.stl.standard.ascii.codec.native-document.v1",
+      "protocol_source_sha256": "cd915d9935b7678c3459b5df0dee0948392af76092d74215e00a425d591213f7",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/🏅️standards/🔖️ascii/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/📜️artifact-definition.json"
+    }
+  ]
+}

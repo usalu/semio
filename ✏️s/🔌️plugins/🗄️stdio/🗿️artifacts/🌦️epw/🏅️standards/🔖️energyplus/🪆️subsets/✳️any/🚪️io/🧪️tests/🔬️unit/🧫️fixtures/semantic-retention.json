@@ -1,0 +1,22 @@
+{
+  "inputs": [
+    { "name": "LF", "endings": ["\n"], "bom": false, "finalNewline": true },
+    { "name": "CRLF", "endings": ["\r\n"], "bom": false, "finalNewline": true },
+    { "name": "Mixed line endings", "endings": ["\r\n", "\n"], "bom": false, "finalNewline": false },
+    { "name": "UTF-8 BOM", "endings": ["\r\n"], "bom": true, "finalNewline": false }
+  ],
+  "headers": [
+    "LOCATION,Zürich🌍,Region,Country,Source,012345,47.100,8.200,1.0,450.00",
+    "DESIGN CONDITIONS,design-marker,1",
+    "TYPICAL/EXTREME PERIODS,typical-marker,2",
+    "GROUND TEMPERATURES,ground-marker,3",
+    "HOLIDAYS/DAYLIGHT SAVINGS,holiday-marker,4",
+    "COMMENTS 1,first-marker,5",
+    "COMMENTS 2,second-marker,6",
+    "DATA PERIODS,2,1,Winter,Monday,1/1,3/31,Summer,Tuesday,4/1,12/31"
+  ],
+  "records": [
+    ["2001", "01", "02", "03", "60", "flags-06", "07.00", "08.00", "09.00", "10.00", "11.00", "12.00", "13.00", "14.00", "15.00", "16.00", "17.00", "18.00", "19.00", "20.00", "21.00", "22.00", "23.00", "24.00", "25.00", "26.00", "27.00", "28.00", "29.00", "30.00", "31.00", "32.00", "33.00", "34.00", "35.00"],
+    ["2002", "02", "03", "04", "30", "flags-36", "37.00", "38.00", "39.00", "40.00", "41.00", "42.00", "43.00", "44.00", "45.00", "46.00", "47.00", "48.00", "49.00", "50.00", "51.00", "52.00", "53.00", "54.00", "55.00", "56.00", "57.00", "58.00", "59.00", "60.00", "61.00", "62.00", "63.00", "64.00", "65.00"]
+  ]
+}

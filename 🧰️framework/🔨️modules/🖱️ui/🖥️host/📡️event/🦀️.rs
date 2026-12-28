@@ -686,6 +686,9 @@ pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool,
     if let Some(bracket) = bracket.filter(|_| (meta || ctrl) && !alt && !(key.len() == 1 && key.is_ascii())) {
         return bracket.to_string();
     }
+    if key == "+" && (meta || ctrl) && !alt {
+        return "=".to_string();
+    }
     let spellable = |text: &str| text.len() == 1 && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'[' || byte == b']');
     if !(alt && (meta || !ctrl)) || spellable(key) {
         return key.to_string();

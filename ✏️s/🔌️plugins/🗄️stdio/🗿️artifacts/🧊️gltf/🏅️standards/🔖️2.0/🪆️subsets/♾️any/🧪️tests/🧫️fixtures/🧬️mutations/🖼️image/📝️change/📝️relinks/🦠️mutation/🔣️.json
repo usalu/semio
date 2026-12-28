@@ -1,0 +1,13 @@
+{
+  "mutation": "changeImage",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "image": 0,
+      "name": "Bark",
+      "mimeType": "image/png",
+      "uri": "bark.png",
+      "bufferView": null
+    }
+  }
+}

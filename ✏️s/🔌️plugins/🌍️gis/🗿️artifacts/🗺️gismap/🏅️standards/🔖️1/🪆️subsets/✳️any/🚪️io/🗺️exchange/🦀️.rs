@@ -1,8 +1,10 @@
-//! 🔁️ gismap ⇄ GPX 1.1, KML 2.2 and CSV (RFC 4180): the leaves, their dialects, composer rows and shared XML and
-//! feature helpers. GPX and KML go through `s.stdio.xml`, CSV through `s.stdio.csv`, and features through the GeoJSON
-//! feature model of the sibling GeoJSON leaves, so ids and families follow one rule.
+//! 🔁️ gismap ⇄ GPX 1.1, KML 2.2 and CSV (RFC 4180) with their dialects and composer rows, and the file formats of the
+//! editor's exchange: KMZ, TopoJSON, well-known text and Shapefiles. GPX and KML go through `s.stdio.xml`, CSV through
+//! `s.stdio.csv`, and features through the GeoJSON feature model of the sibling GeoJSON leaves, so ids and families
+//! follow one rule.
 use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::{v_rfc8259::any::{checked_import, import_error, utf8_source}, v_rfc8259::geojson::{gis_map_features_from_geojson, RenamedIds}};
 use crate::standards::v1::subsets::any::io::io_registry::rebuild_native_snapshot;
+use self::shape::Shape;
 use crate::GisMapSnapshot;
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 use semio_framework_diagnostic::TextError;
@@ -14,8 +16,38 @@ use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlDeclaration, XmlD
 use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_text, xml_document_to_text_checked};
 use serde_json::Value;
 
+#[path = "📦️archive/🦀️.rs"]
+pub mod archive;
+#[path = "🧭️crs/🦀️.rs"]
+pub mod crs;
+#[path = "🪜️reading/🦀️.rs"]
+pub mod reading;
+#[path = "🔶️shape/🦀️.rs"]
+pub mod shape;
+#[path = "✂️spans/🦀️.rs"]
+pub mod spans;
+#[path = "🧩️shapefile/🦀️.rs"]
+pub mod shapefile;
+#[path = "🕸️topology/🦀️.rs"]
+pub mod topology;
+#[path = "🔷️wkt/🦀️.rs"]
+pub mod wkt;
 #[path = "../📥️import/🧩️deserializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
 pub mod csv_in;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/🧭️referenced/🦀️.rs"]
+pub mod json_in;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🗜️kmz/🔖️2.2/✳️any/🦀️.rs"]
+pub mod kmz_out;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🧩️shp/🔖️1998/✳️any/🦀️.rs"]
+pub mod shp_in;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🧩️shp/🔖️1998/✳️any/🦀️.rs"]
+pub mod shp_out;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/🗺️topojson/🦀️.rs"]
+pub mod topojson_in;
+#[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔷️wkt/🔖️1.2/✳️any/🦀️.rs"]
+pub mod wkt_in;
+#[path = "../📤️export/🧵️serializers/🗿️artifacts/🔷️wkt/🔖️1.2/✳️any/🦀️.rs"]
+pub mod wkt_out;
 #[path = "../📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🦀️.rs"]
 pub mod csv_out;
 #[path = "../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/📍️gpx/🦀️.rs"]
@@ -71,6 +103,49 @@ pub fn rows() -> Vec<ComposerEntry> {
         ComposerEntry { writes: KML_DIALECT, reads: &[crate::GISMAP_DIALECT], compose: compose_kml },
         ComposerEntry { writes: CSV_DIALECT, reads: &[crate::GISMAP_DIALECT], compose: compose_csv },
     ]
+}
+
+/// 🔶️ A file geometry in the GeoJSON model.
+pub fn shape_geometry(shape: &Shape) -> GeoJsonGeometry {
+    match shape {
+        Shape::Point(position) => GeoJsonGeometry::Point(position.clone()),
+        Shape::MultiPoint(path) => GeoJsonGeometry::MultiPoint(path.clone()),
+        Shape::Line(path) => GeoJsonGeometry::LineString(path.clone()),
+        Shape::MultiLine(paths) => GeoJsonGeometry::MultiLineString(paths.clone()),
+        Shape::Polygon(rings) => GeoJsonGeometry::Polygon(rings.clone()),
+        Shape::MultiPolygon(polygons) => GeoJsonGeometry::MultiPolygon(polygons.clone()),
+        Shape::Collection(members) => GeoJsonGeometry::GeometryCollection(members.iter().map(shape_geometry).collect()),
+    }
+}
+
+/// 🔶️ A GeoJSON geometry as a file geometry.
+pub fn feature_shape(geometry: &GeoJsonGeometry) -> Shape {
+    match geometry {
+        GeoJsonGeometry::Point(position) => Shape::Point(position.clone()),
+        GeoJsonGeometry::MultiPoint(path) => Shape::MultiPoint(path.clone()),
+        GeoJsonGeometry::LineString(path) => Shape::Line(path.clone()),
+        GeoJsonGeometry::MultiLineString(paths) => Shape::MultiLine(paths.clone()),
+        GeoJsonGeometry::Polygon(rings) => Shape::Polygon(rings.iter().map(|ring| closed(ring)).collect()),
+        GeoJsonGeometry::MultiPolygon(polygons) => Shape::MultiPolygon(polygons.iter().map(|rings| rings.iter().map(|ring| closed(ring)).collect()).collect()),
+        GeoJsonGeometry::GeometryCollection(members) => Shape::Collection(members.iter().map(feature_shape).collect()),
+    }
+}
+
+/// 📍️ A GeoJSON feature of a file geometry with typed properties.
+pub fn shape_feature(id: Option<String>, shape: &Shape, properties: Vec<(String, Value)>) -> GeoJsonFeature {
+    GeoJsonFeature { id: id.map(GeoJsonId::Text), geometry: Some(shape_geometry(shape)), properties: Some(properties.into_iter().map(|(name, value)| (name, JsonValue::from(value))).collect()) }
+}
+
+/// 🚫️ The refusal of a file in a coordinate system the map cannot convert.
+pub fn unsupported_system(label: &str, system: &str) -> TextError {
+    import_error(label, format!("the coordinate system \"{system}\" is not supported"))
+}
+
+/// 🌐️ Refuses positions that are no longitude and latitude, the sign of a projected file that names no system.
+pub fn require_degrees(label: &str, shape: &Shape) -> Result<(), TextError> {
+    let mut degrees = true;
+    shape.clone().for_positions(&mut |position| degrees &= position.len() >= 2 && position[0].abs() <= 180.0 && position[1].abs() <= 90.0);
+    if degrees { Ok(()) } else { Err(import_error(label, "the file names no coordinate system")) }
 }
 
 /// 🔢️ A finite number.
@@ -198,3 +273,6 @@ pub fn leaf(name: &str, text: String) -> XmlNode {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔷️formats/🦀️.rs"]
+mod format_tests;

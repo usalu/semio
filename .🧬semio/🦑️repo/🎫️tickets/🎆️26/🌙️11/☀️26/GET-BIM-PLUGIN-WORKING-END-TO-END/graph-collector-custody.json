@@ -1,0 +1,59 @@
+[
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference"
+    ],
+    "diagnostics": false
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference",
+      "--language=en"
+    ],
+    "diagnostics": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference,cargo-store"
+    ],
+    "diagnostics": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=cargo-store"
+    ],
+    "diagnostics": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc"
+    ],
+    "diagnostics": true
+  },
+  {
+    "args": [
+      "cache",
+      "status",
+      "--area=graph-inference"
+    ],
+    "diagnostics": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference",
+      "--idle"
+    ],
+    "diagnostics": true
+  }
+]

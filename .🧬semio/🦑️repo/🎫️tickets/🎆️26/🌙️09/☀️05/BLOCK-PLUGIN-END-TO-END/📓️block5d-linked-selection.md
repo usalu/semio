@@ -1,0 +1,7 @@
+# Block 5D linked selection
+
+The receipt-pinned Pages candidate reproduced the defect in run `20261227T152100944Z-68869-hsfexy`: a real Plan click selected `grip:g0` in the tree, while both World guest and displayed selection remained empty and the corresponding vortex had no selected flag. The World marker renderer reads the flag for its selected material. `data-guest-selection-json` is the actual guest selection lane; the displayed `data-selection-json` was empty too.
+
+The 5D model previously projected an always-empty World selection and the editor did not consume interaction state in its render hook. The live 5D model now accepts selected IDs for an interactive scene, projects the selection and marks exact matching grip markers; the editor threads the shared grip-domain selection into the World render. The ordinary viewer remains noninteractive and grip-kind selection remains non-transitive.
+
+The existing World JSON fixture now includes empty, matching, unrelated, kind-only, and multiple-ID cases, consumed by a real World scene test. SQLite JSON independently checked all five expectations. Pinned nightly parsed the model, editor, World, and test files in `20261227T152556885Z-81334-1chye5`. This is syntax and fixture validation only: actual Rust typechecking, the interaction lifecycle, rebuilt guest, and real Chrome linked selection still need verification. The promoted candidate is unchanged and remains the demonstrated red baseline.

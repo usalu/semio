@@ -1,0 +1,12 @@
+# IFC artifact editor release gates
+
+| Deliverable | Current evidence |
+| --- | --- |
+| Runnable Pages proof by 14:00 on 27 December | Installed at 04:26 Europe/Berlin. The r88 build is staged after 71 frozen-candidate cases and 692 assertions, with two direct checkout browser cases and an independent IFC export check. Its deployment inventory and independent WebIFC evidence are recorded in [the milestone](./ifc-poc-milestone.md). |
+| Native STEP inspection and editing | The standalone editor verifies IFC4.3 geometry, occurrence deletion and duplication, native quantity and placement edits, wall/slab/column authoring in an explicit eligible storey with declared length-unit conversion, native material assignment, draft replay and IFC/IFCZIP downloads. IFC4 and IFC2x3 use their edition-specific decoders, retained Name commands, hierarchy projections and source-byte-preserving export. |
+| Browser and accessibility | The exact r88 release passed Chromium and the German 390 px axe check. A focused WebKit workflow passed on r75. The current headless WebKit and Firefox startup failures leave r88 second-engine coverage open. See [the second-engine audit](./ifc-r85-second-engine-route.md). |
+| Reproducible component release | The repaired host identity proof admitted the original descriptor. After the previous run exposed missing Forms and Energy site configuration, both site contributions passed local validation. The new managed descriptor is waiting for its initial memory grant. The sealed component source cut and compiler result are pending. See [the build report](./ifc-pages-build.md) and [the preflight report](./ifc-release-preflight-recovery.md). |
+| Native selected-detail editing | The hidden IFC4.3 Name authority checks the selected identity and full retained revision. The mounted command regression and the stage mapping await Rust compilation. See [the native acceptance plan](./native-selected-name-acceptance.md) and [the React exposure audit](./native-selected-name-react-exposure.md). |
+| Native Pages promotion | Pin the genuine publication receipt, require first-attempt passes of the four official browser cases on that exact release, preserve the native artifact evidence and stage through the verified Pages installation. The existing runnable build remains in the checkout while this gate is pending. |
+
+The Pages checkout is prepared for the user's commit and push. The repository and Pages checkout have no agent-created commits or pushes for this task.

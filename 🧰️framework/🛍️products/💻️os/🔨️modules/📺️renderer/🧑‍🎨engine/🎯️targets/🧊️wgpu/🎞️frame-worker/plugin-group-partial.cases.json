@@ -1,0 +1,86 @@
+[
+  {
+    "name": "a loop-free missing branch leaves an unrelated candidate",
+    "selected": ["a", "healthy"],
+    "resident": [],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"absent","version":"=1.0.0"}]},
+      {"id":"healthy","version":"2.0.0","dependencies":[]}
+    ],
+    "blocked": ["absent"],
+    "commit": ["healthy"],
+    "retained": ["a"]
+  },
+  {
+    "name": "a failed prerelease prerequisite keeps its branch and discards orphan stages",
+    "selected": ["a", "healthy"],
+    "resident": [],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"absent","version":"=1.0.0"},{"pluginId":"orphan","version":"=1.0.0"}]},
+      {"id":"orphan","version":"1.0.0","dependencies":[]},
+      {"id":"healthy","version":"2.0.0","dependencies":[]}
+    ],
+    "blocked": ["absent"],
+    "commit": ["healthy"],
+    "retained": ["a"]
+  },
+  {
+    "name": "a staged prerequisite keeps dependency order for a healthy branch",
+    "selected": ["a", "failed"],
+    "resident": [],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"base","version":"=2.0.0"}]},
+      {"id":"base","version":"2.0.0","dependencies":[]}
+    ],
+    "blocked": ["failed"],
+    "commit": ["base", "a"],
+    "retained": ["failed"]
+  },
+  {
+    "name": "candidate version mismatch keeps that branch and a valid independent replacement",
+    "selected": ["a", "healthy"],
+    "resident": [{"id":"base","version":"1.0.0","dependencies":[]}],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"base","version":"=2.0.0"}]},
+      {"id":"healthy","version":"2.0.0","dependencies":[]}
+    ],
+    "blocked": [],
+    "commit": ["healthy"],
+    "retained": ["a"]
+  },
+  {
+    "name": "a new prerequisite shared with a failed branch remains eligible for a healthy consumer",
+    "selected": ["a", "healthy"],
+    "resident": [],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"absent","version":"=1.0.0"},{"pluginId":"shared","version":"=1.0.0"}]},
+      {"id":"healthy","version":"2.0.0","dependencies":[{"pluginId":"shared","version":"=1.0.0"}]},
+      {"id":"shared","version":"1.0.0","dependencies":[]}
+    ],
+    "blocked": ["absent"],
+    "commit": ["shared", "healthy"],
+    "retained": ["a"]
+  },
+  {
+    "name": "an explicitly selected disabled Store owner does not satisfy a dependency",
+    "selected": ["a", "base", "healthy"],
+    "resident": [],
+    "staged": [
+      {"id":"a","version":"2.0.0","dependencies":[{"pluginId":"base","version":"=2.0.0"}]},
+      {"id":"base","version":"2.0.0","dependencies":[]},
+      {"id":"healthy","version":"2.0.0","dependencies":[]}
+    ],
+    "blocked": ["base"],
+    "commit": ["healthy"],
+    "retained": ["a", "base"]
+  },
+  {
+    "name": "zero admissible roots means no commit and no scoped grant",
+    "selected": ["a"],
+    "resident": [],
+    "staged": [],
+    "blocked": ["a"],
+    "commit": [],
+    "retained": ["a"]
+  }
+]

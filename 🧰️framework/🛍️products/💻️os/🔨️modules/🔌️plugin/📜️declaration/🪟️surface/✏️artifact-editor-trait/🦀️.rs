@@ -215,6 +215,12 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn config_follows_document_edit(_verb: &str) -> bool {
         false
     }
+    /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
+    /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
+    /// running it again on the edited document. No verb declares it unless the app says so.
+    fn command_ignores_document(_verb: &str) -> bool {
+        false
+    }
 
     /// ⏳️ This editor's operation-progress refresh scope — forwarded verbatim to
     /// `ArtifactApp::operation_progress_scope` by `EditorApp<Self>`, where the contract lives.
@@ -491,7 +497,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
         Self::paste_operations(doc, fragment, placement).map(Emit::mutations)
     }
-    /// 🎯️ The paste emission when what is pasted also depends on the framework interaction selection (an entered group, say); defaults to [`Self::paste_emit`].
+    /// 🎯️ Emits paste using the framework selection and the locale carried by the interaction view. Defaults to [`Self::paste_emit`].
     fn paste_emit_into(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
         Self::paste_emit(doc, cfg, fragment, placement)
     }
@@ -642,6 +648,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         Err(MediaError::NotImplemented)
     }
+
+    /// 🔁️ Judges the mutations of a rebasable operation against the document that moved meanwhile: `true` publishes them on it, `false` keeps the operation strict, a fault refuses it.
+    fn admit_rebased_publication(_snapshot: &Self::Snapshot, _mutations: &[Self::Mutation], _locale: &str) -> Result<bool, Fault> { Ok(false) }
 
     /// 📥️ Declares one exact binary archive input independently of natural-file export.
     fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }

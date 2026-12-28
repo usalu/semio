@@ -1,0 +1,16 @@
+{
+ "plan": "the pure thick line module",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Centre-line hit design, part 1: mounts 🧮️geometry/🎯️picking/〰️thick-line (new files written directly: module, cases, schema, tiny-skia law). No reader uses it yet. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "thick-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "#[path=\"../../🧮️geometry/🎯️picking/🎨️paint/🦀️.rs\"]\npub mod picking;\n",
+   "replace": "#[path=\"../../🧮️geometry/🎯️picking/🎨️paint/🦀️.rs\"]\npub mod picking;\n#[path=\"../../🧮️geometry/🎯️picking/〰️thick-line/🦀️.rs\"]\npub mod thick_line;\n"
+  }
+ ]
+}

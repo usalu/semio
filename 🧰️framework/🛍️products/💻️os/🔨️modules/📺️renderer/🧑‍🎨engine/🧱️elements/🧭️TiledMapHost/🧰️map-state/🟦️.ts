@@ -5,6 +5,7 @@ import { type ComponentSceneHostProps } from "@semio-tech/framework";
 // 🐢️ Direct element-to-element imports — `World3dHost`/`🟦️Interpreter` already landed in a prior batch.
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { useKeptViewV1 } from "../../💾️kept-view/🟦️.ts";
+import { useViewSignsV1 } from "../../📚️DocumentLibrary/🧭️session/🪟️activity/🫀️view-signs/🟦️.ts";
 import { isKeptMapCameraV1 } from "../📐️map-parsing/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { EMPTY_MAP_OVERLAY_INDEX, getTiledMapCameraLimits, type MapCamera, type MapHoveredFeature, type MapLayerIds, parseMapHoveredFeature, parseMapLayerIds, parseMapOverlayIndex } from "../📐️map-parsing/🟦️.ts";
@@ -28,7 +29,7 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
   const [marqueeOverlay, setMarqueeOverlay] = useState<
     { coverage: SelectionMarqueeCoverage; shape: "rect"; rect: { x: number; y: number; width: number; height: number } } | { coverage: SelectionMarqueeCoverage; shape: "polygon"; points: readonly SelectionMarqueePoint[] } | null
   >(null);
-  const [movePreview, setMovePreview] = useState<{ points: readonly (readonly [number, number])[]; offset: SelectionMarqueePoint } | null>(null);
+  const [movePreview, setMovePreview] = useState<{ points: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[]; offset: SelectionMarqueePoint } | null>(null);
   const [tileStatus, setTileStatus] = useState(EMPTY_MAP_TILE_STATUS);
   const [contextMenu, setContextMenu] = useState<SurfaceContextMenuResult & {
     open: boolean;
@@ -68,6 +69,11 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
     },
     [dispatch, rememberView],
   );
+
+  useViewSignsV1(shellScope?.rootRef ?? userAdjustedCameraRef, () => {
+    const camera = rendererRef.current?.readCameraFromSession();
+    if (camera) onAction({ controllerId: node.controllerId, action: "setCamera", args: { surfaceId: node.surfaceId, camera }, provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
+  });
 
   const clampMapZoom = useCallback((zoom: number): number => {
     const { min, max } = getTiledMapCameraLimits(rendererRef.current?.session);

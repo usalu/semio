@@ -1055,10 +1055,11 @@
     "live-trusted-catalog-check": {
       "executor": "repo:script",
       "cache": false,
-      "inputs": ["{workspaceRoot}/🌎️hub/🧪️tests/🔄️catalog-live/🟦️.ts"],
+      "inputs": ["{workspaceRoot}/🌎️hub/🧪️tests/🔄️catalog-live/**/*.ts"],
       "options": {
         "cwd": "🌎️hub/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts live-trusted-catalog-check"
+        "command": "repo ./📜️script.ts live-trusted-catalog-check",
+        "forwardAllArgs": true
       },
       "outputs": []
     },

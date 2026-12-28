@@ -1,0 +1,119 @@
+{
+ "plan": "📢️plan-export-notices.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-route"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "use semio_ui_locale::LocalizedLabel;\n",
+   "replace": "use semio_ui_locale::{Locale, LocalizedLabel, Terminology};\n\n/// 🗣️ A label in the view's language; without a view both languages are said, none is assumed.\npub fn drawing_said(view: Option<(Locale, Terminology)>, label: &LocalizedLabel) -> String {\n    match view {\n        Some((locale, terminology)) => label.resolve(terminology, locale).to_owned(),\n        None => format!(\"{}\\n{}\", label.resolve(Terminology::Native, Locale::En), label.resolve(Terminology::Native, Locale::De)),\n    }\n}\n",
+   "note": "the sentences said after an import; export losses belong to export-losses"
+  },
+  {
+   "id": "7.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "pub use semio_s_artifact_draw_drawing_notices::drawing_fault_notices;",
+   "replace": "pub use semio_s_artifact_draw_drawing_notices::{drawing_fault_notices, drawing_said};",
+   "note": "Re-anchored after the model split: the notice table is its own crate; the model re-exports from it."
+  },
+  {
+   "id": "7.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "use std::collections::BTreeMap;\n",
+   "replace": "use semio_ui_locale::LocalizedLabel;\nuse std::collections::BTreeMap;\n"
+  },
+  {
+   "id": "7.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "    fn label(self,german:bool)->&'static str {\n        let (en,de)=match self {",
+   "replace": "    fn nouns(self)->(&'static str,&'static str) {\n        match self {"
+  },
+  {
+   "id": "7.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "(\"animations\",\"Animationen\"),\n        };\n        if german{de}else{en}\n    }",
+   "replace": "(\"animations\",\"Animationen\"),\n        }\n    }"
+  },
+  {
+   "id": "7.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "/// 📣️ One sentence with a count per kind; empty when nothing was dropped.\npub fn svg_import_notice(dropped:&SvgDropped,german:bool)->String {\n    let parts=dropped.iter().filter(|(_,count)|**count>0).map(|(kind,count)|format!(\"{} ×{count}\",kind.label(german))).collect::<Vec<_>>();\n    if parts.is_empty(){return String::new();}\n    format!(\"{}: {}.\",if german{\"Nicht aus dem SVG übernommen\"}else{\"Not imported from the SVG\"},parts.join(\", \"))\n}",
+   "replace": "/// 📣️ One sentence with a count per kind in both languages; none when nothing was dropped.\npub fn svg_import_notice(dropped:&SvgDropped)->Option<LocalizedLabel> {\n    let (en,de):(Vec<_>,Vec<_>)=dropped.iter().filter(|(_,count)|**count>0).map(|(kind,count)|{\n        let (en,de)=kind.nouns();\n        (format!(\"{en} ×{count}\"),format!(\"{de} ×{count}\"))\n    }).unzip();\n    if en.is_empty(){return None;}\n    Some(LocalizedLabel::native(&format!(\"Not imported from the SVG: {}.\",en.join(\", \")),&format!(\"Nicht aus dem SVG übernommen: {}.\",de.join(\", \"))))\n}"
+  },
+  {
+   "id": "7.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🟦️.ts",
+   "find": "/** 📣️ One sentence with a count per kind, in the order of the kind table; empty when nothing was dropped. */\nexport function svgImportNotice(dropped:SvgDropped,locale:\"en\"|\"de\"):string {\n  const parts=(Object.keys(SVG_DROPPED_LABELS) as SvgDroppedKind[]).filter(kind=>dropped[kind]).map(kind=>`${SVG_DROPPED_LABELS[kind][locale]} ×${dropped[kind]}`);\n  return parts.length?`${locale===\"de\"?\"Nicht aus dem SVG übernommen\":\"Not imported from the SVG\"}: ${parts.join(\", \")}.`:\"\";\n}",
+   "replace": "/** 📣️ One sentence with a count per kind in both languages, in the order of the kind table; none when nothing was dropped. */\nexport function svgImportNotice(dropped:SvgDropped):{en:string;de:string}|undefined {\n  const kinds=(Object.keys(SVG_DROPPED_LABELS) as SvgDroppedKind[]).filter(kind=>dropped[kind]);\n  const list=(locale:\"en\"|\"de\")=>kinds.map(kind=>`${SVG_DROPPED_LABELS[kind][locale]} ×${dropped[kind]}`).join(\", \");\n  return kinds.length?{en:`Not imported from the SVG: ${list(\"en\")}.`,de:`Nicht aus dem SVG übernommen: ${list(\"de\")}.`}:undefined;\n}"
+  },
+  {
+   "id": "7.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "let notice=svg_import_notice(job.dropped(),german);",
+   "replace": "let view=input.context.and_then(|context|context.view_state.as_ref()).map(|view|(view.locale,view.terminology));\n     let notice=svg_import_notice(job.dropped()).map(|label|drawing_said(view,&label)).unwrap_or_default();",
+   "note": "the SVG import now runs in the document import job; its publish takes a string and skips an empty one"
+  },
+  {
+   "id": "7.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;",
+   "replace": "use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;\nuse semio_s_artifact_draw_drawing_model::drawing_said;"
+  },
+  {
+   "id": "7.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "                let german=request.ui_axes.is_some_and(|(locale,_)|locale==semio_ui_locale::Locale::De);\n                let(paste,merged)=svg::plan(&self.documents)?;\n                self.notice=[svg_import_notice(&self.dropped,german),svg::merged_notice(merged,german)].into_iter().filter(|part|!part.is_empty()).collect::<Vec<_>>().join(\" \");",
+   "replace": "                let(paste,merged)=svg::plan(&self.documents)?;\n                self.notice=[svg_import_notice(&self.dropped),svg::merged_notice(merged)].iter().flatten().map(|label|drawing_said(request.ui_axes,label)).collect::<Vec<_>>().join(\" \");"
+  },
+  {
+   "id": "7.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DrawingImageAsset;",
+   "replace": "use semio_s_artifact_draw_drawing_model::DrawingImageAsset;\nuse semio_s_artifact_draw_drawing_model::drawing_said;"
+  },
+  {
+   "id": "7.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🎨️svg/🦀️.rs",
+   "find": "pub fn merged_notice(merged:usize,german:bool)->String {\n    if merged==0 {return String::new();}\n    if german {format!(\"{merged} Gruppen tiefer als {MAX_DEPTH} Stufen wurden in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")}\n    else {format!(\"{merged} groups nested deeper than {MAX_DEPTH} levels were merged into their parent; their group effects are dropped.\")}\n}",
+   "replace": "pub fn merged_notice(merged:usize)->Option<semio_ui_locale::LocalizedLabel> {\n    let (en,de)=match merged {\n        0=>return None,\n        1=>(format!(\"1 group nested deeper than {MAX_DEPTH} levels was merged into its parent; its group effects are dropped.\"),format!(\"1 Gruppe tiefer als {MAX_DEPTH} Stufen wurde in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")),\n        _=>(format!(\"{merged} groups nested deeper than {MAX_DEPTH} levels were merged into their parent; their group effects are dropped.\"),format!(\"{merged} Gruppen tiefer als {MAX_DEPTH} Stufen wurden in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")),\n    };\n    Some(semio_ui_locale::LocalizedLabel::native(&en,&de))\n}"
+  },
+  {
+   "id": "7.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(super::report::svg_import_notice(job.dropped(),false),",
+   "replace": "assert_eq!(super::report::svg_import_notice(job.dropped()).unwrap().resolve(semio_ui_locale::Terminology::Native,semio_ui_locale::Locale::En),"
+  },
+  {
+   "id": "7.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(super::report::svg_import_notice(job.dropped(),true),",
+   "replace": "assert_eq!(super::report::svg_import_notice(job.dropped()).unwrap().resolve(semio_ui_locale::Terminology::Native,semio_ui_locale::Locale::De),"
+  },
+  {
+   "id": "7.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice(dropped,\"en\")).toBe(",
+   "replace": "expect(svgImportNotice(dropped)?.en).toBe("
+  },
+  {
+   "id": "7.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice(dropped,\"de\")).toBe(",
+   "replace": "expect(svgImportNotice(dropped)?.de).toBe("
+  },
+  {
+   "id": "7.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice({},\"en\")).toBe(\"\");",
+   "replace": "expect(svgImportNotice({})).toBeUndefined();"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Import sentences only. Export notices: the tree delivers ArtifactDownloadOutput.notices itself; the writer channel and the export sentences belong to export-losses (ade985947885aad60). The earlier full list is 🗃️done-lists/export-notices.before-split.json"
+ ]
+}

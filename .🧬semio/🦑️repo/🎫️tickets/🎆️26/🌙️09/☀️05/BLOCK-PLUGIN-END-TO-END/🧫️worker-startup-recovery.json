@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "worker-startup-no-jspi",
+      "phase": "startup",
+      "actorId": "*",
+      "generation": null,
+      "fault": {
+        "code": "browser.capability.jspi",
+        "requirement": "jspi"
+      },
+      "pending": "reject-typed",
+      "notice": "unsupported"
+    },
+    {
+      "id": "worker-startup-cancelled",
+      "phase": "startup",
+      "actorId": "*",
+      "generation": null,
+      "cancelled": true,
+      "pending": "cancelled",
+      "notice": null
+    },
+    {
+      "id": "live-actor-trap",
+      "phase": "running",
+      "actorId": "instance-1",
+      "generation": "1",
+      "message": "actor fault",
+      "pending": "actor-policy",
+      "notice": null
+    },
+    {
+      "id": "current-raw-startup-trap-negative",
+      "phase": "startup",
+      "actorId": "*",
+      "generation": null,
+      "message": "semio shard worker: this browser/engine lacks JavaScript Promise Integration (JSPI)",
+      "fault": null,
+      "pending": "not-settled-by-trap",
+      "notice": null
+    }
+  ]
+}

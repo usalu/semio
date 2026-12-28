@@ -1,0 +1,4 @@
+rollback,open
+commit,parked
+resume,open
+busy,busy

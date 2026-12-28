@@ -1,0 +1,162 @@
+/** 🩻️ Type check of stages without an overlay: the stage files lie over the checkout in memory; nothing is written.
+ *
+ * usage: node type-check-stage.ts [--beneath <folder>]... [--absent <file>]... [--no-importers] [--json <file>] <stage>...
+ *
+ * <stage> is a stage folder or its name below ~/.local/share/semio, given in landing order. --beneath lays a folder of older bytes over the live checkout
+ * (a `<stage>-rollback-<date>` folder) to see live as it was; --absent hides the paths listed one per line.
+ * Exit 1 for any error in a changed file, old or new (the gate judges every changed file), and for a new one in an importer; 3 when live moved.
+ * It holds what `type-check-stage-guard.ts` asks by itself, so no caller has to: it waits out a quiet hub, runs one at a time on the machine, niced, and starts itself
+ * again under `repo capacity run --memory=5120` when it has no such grant.
+ * Checked: the changed scripts, and every direct relative importer of a changed file in the scan roots of `repo typecheck`, without its limit of 400.
+ * Not done, unlike `repo typecheck`: generated inputs are not refreshed first.
+ */
+import {createHash} from "node:crypto";
+import {existsSync,readdirSync,readFileSync,statSync,writeFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import {homedir,tmpdir} from "node:os";
+import {dirname,isAbsolute,join,relative,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import {enterTypeCheckV1} from "./type-check-stage-guard.ts";
+
+const here=dirname(fileURLToPath(import.meta.url)),root=here.slice(0,here.indexOf("/.🧬semio/"));
+if(process.argv.slice(2).some(word=>!word.startsWith("--")))await enterTypeCheckV1(fileURLToPath(import.meta.url),process.argv.slice(2),root);
+const library=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build");
+const rules=await import(join(library,"🔬️typecheck/🟦️.ts")),{declarationDriftV1}=await import(join(library,"🔬️typecheck/🧾️declarations/🟦️.ts"));
+const ts=createRequire(join(root,"package.json"))("typescript");
+const policy=rules.readTypecheckPolicyV1();
+
+const options={beneath:[] as string[],absent:[] as string[],importers:true,json:"",stages:[] as string[]};
+for(let at=2;at<process.argv.length;at++){
+ const argument=process.argv[at]!;
+ if(argument==="--beneath")options.beneath.push(resolve(process.argv[++at]!));
+ else if(argument==="--absent")options.absent.push(...readFileSync(process.argv[++at]!,"utf8").split("\n").filter(Boolean));
+ else if(argument==="--no-importers")options.importers=false;
+ else if(argument==="--json")options.json=resolve(process.argv[++at]!);
+ else options.stages.push(isAbsolute(argument)||existsSync(join(argument,"stage.json"))?resolve(argument):join(homedir(),".local/share/semio",argument));
+}
+if(!options.stages.length){console.error("usage: node type-check-stage.ts [--beneath <folder>]... [--absent <file>]... [--no-importers] [--json <file>] <stage>...");process.exit(2);}
+
+const started=Date.now(),clock=()=>((Date.now()-started)/1000).toFixed(0)+" s",say=(line:string)=>console.log(`[${clock()}] ${line}`);
+const key=(path:string):string=>path.normalize("NFC"),sha=(text:string|Buffer):string=>createHash("sha256").update(text).digest("hex");
+const filesBelow=(folder:string):string[]=>readdirSync(folder,{recursive:true,encoding:"utf8"}).filter(path=>statSync(join(folder,path)).isFile());
+
+/** 🧱️ What lies beneath the stages: the checkout, or the older bytes and absences asked for. */
+const beneath=new Map<string,string|null>();
+for(const folder of options.beneath)for(const path of filesBelow(folder))beneath.set(key(path),readFileSync(join(folder,path),"utf8"));
+for(const path of options.absent)beneath.set(key(path),null);
+const liveText=(path:string):string|null=>beneath.has(key(path))?beneath.get(key(path))!:existsSync(join(root,path))?readFileSync(join(root,path),"utf8"):null;
+
+const above=new Map<string,string|null>(),names=new Map<string,string>();
+for(const stage of options.stages){
+ const document=JSON.parse(readFileSync(join(stage,"stage.json"),"utf8"));
+ const stale:string[]=[];
+ for(const [path,base] of Object.entries(document.bases as Record<string,string|null>)){
+  const held=above.has(key(path))?above.get(key(path))!:liveText(path),next=(document.deletes??[]).includes(path)?null:readFileSync(join(stage,"tree",path),"utf8");
+  if((held===null?null:sha(held))!==base&&held!==next)stale.push(path);
+  above.set(key(path),next);names.set(key(path),path);
+ }
+ say(`${stage.split("/").pop()}: ${Object.keys(document.bases).length} paths${stale.length?`, ${stale.length} with a base that is not what lies below it: merge before landing`:""}`);
+ for(const path of stale)say("  base moved: "+path);
+}
+const overlay=new Map([...beneath,...above]);
+const changed=[...above.keys()].filter(path=>above.get(path)!==liveText(names.get(path)!)).map(path=>names.get(path)!);
+const present=(path:string,tree:ReadonlyMap<string,string|null>):boolean=>tree.has(key(path))?tree.get(key(path))!==null:existsSync(join(root,path));
+
+/** 📍️ The checked files and drift pairs the changed scripts stand for, as `repo typecheck` resolves them: a `.mjs` stands for its `.d.mts`. */
+const touched=new Set<string>(),pairs=new Map<string,string>();
+const ends=(path:string,list:readonly string[])=>list.find(extension=>path.endsWith(extension));
+for(const path of changed){
+ const declaration=ends(path,policy.declarationExtensions),script=ends(path,policy.scriptExtensions);
+ if(!present(path,overlay))continue;
+ if(declaration){touched.add(path);const other=path.slice(0,-declaration.length)+policy.scriptExtensions[0];if(present(other,overlay))pairs.set(path,other);}
+ else if(script){const other=path.slice(0,-script.length)+policy.declarationExtensions[0];if(present(other,overlay)){touched.add(other);pairs.set(other,path);}}
+ else if(ends(path,policy.checkExtensions))touched.add(path);
+}
+
+/** 🔗️ Every file of the scan roots, as the stages leave them, that imports a changed file by a relative specifier. */
+function importers():string[]{
+ const targets=rules.importKeysV1("x",changed.map(path=>`import "./${path}";`).join("\n")),wanted=new Set(targets.map(key));
+ const seen=new Set<string>(),found:string[]=[];
+ for(const scan of policy.scanRoots){
+  const walk=(folder:string):void=>{for(const entry of readdirSync(join(root,folder),{withFileTypes:true})){
+   if(policy.skipDirectories.includes(entry.name))continue;
+   const path=folder+"/"+entry.name;
+   if(entry.isDirectory())walk(path);else seen.add(path);
+  }};
+  walk(scan);
+  for(const [path,text] of overlay)if(text!==null&&(names.get(path)??path).startsWith(scan+"/"))seen.add(names.get(path)??path);
+ }
+ for(const path of seen){
+  if(!(ends(path,policy.checkExtensions)||ends(path,policy.declarationExtensions))||!present(path,overlay)||touched.has(path))continue;
+  const text=overlay.get(key(path))??readFileSync(join(root,path),"utf8");
+  if(rules.importKeysV1(path,text).some((target:string)=>wanted.has(key(target))))found.push(path);
+ }
+ return found.sort();
+}
+const reached=options.importers?importers():[];
+say(`${changed.length} changed files, ${touched.size} checked scripts, ${reached.length} direct importers${reached.length>policy.limits.maximumImporters?` (repo typecheck judges none above ${policy.limits.maximumImporters})`:""}`);
+
+const sources=new Map<string,unknown>(),consulted=new Map<string,number>();
+/** 🎭️ One compiler program over the checkout with `tree` above it, configured as `repo typecheck` configures the project. */
+function program(tree:ReadonlyMap<string,string|null>,project:{id:string;tsconfig:string},files:string[]){
+ const absolute=new Map([...tree].map(([path,text])=>[key(join(root,path)),text])),folders=new Set<string>();
+ for(const [path,text] of absolute)if(text!==null)for(let folder=dirname(path);folder.length>root.length;folder=dirname(folder))folders.add(folder);
+ const read=(file:string):string|undefined=>{
+  if(absolute.has(key(file)))return absolute.get(key(file))??undefined;
+  const text=ts.sys.readFile(file);
+  if(text!==undefined&&!file.includes("/node_modules/")&&!consulted.has(file))consulted.set(file,statSync(file).mtimeMs);
+  return text;
+ };
+ const system={...ts.sys,readFile:read,fileExists:(file:string)=>absolute.has(key(file))?absolute.get(key(file))!==null:ts.sys.fileExists(file)};
+ const configuration=JSON.parse(rules.typecheckConfigurationV1(root,project,files,tmpdir()));
+ const parsed=ts.parseJsonConfigFileContent(configuration,system,root,undefined,join(root,"type-check-stage.tsconfig.json"));
+ const settings={...parsed.options,incremental:false,tsBuildInfoFile:undefined};
+ const host=ts.createCompilerHost(settings,true);
+ Object.assign(host,{getCurrentDirectory:()=>root,readFile:read,fileExists:system.fileExists,
+  directoryExists:(folder:string)=>folders.has(key(folder))||ts.sys.directoryExists(folder),
+  realpath:(file:string)=>absolute.has(key(file))?file:ts.sys.realpath(file),
+  getSourceFile:(file:string,version:unknown)=>{
+   const text=read(file);if(text===undefined)return undefined;
+   const id=project.id+"\0"+file+"\0"+sha(text);
+   if(!sources.has(id))sources.set(id,ts.createSourceFile(file,text,version,true));
+   return sources.get(id);
+  }});
+ return ts.createProgram(parsed.fileNames,settings,host);
+}
+
+type Row={file:string;line:number;column:number;code:string;message:string;source:string};
+function check(tree:ReadonlyMap<string,string|null>,files:string[],label:string):Row[]{
+ const groups=new Map<string,{project:{id:string;tsconfig:string};files:string[]}>(),rows:Row[]=[];
+ for(const file of files){const project=rules.typecheckProjectOfV1(file,policy);(groups.get(project.id)??groups.set(project.id,{project,files:[]}).get(project.id)!).files.push(file);}
+ for(const {project,files:members} of groups.values()){
+  const built=program(tree,project,members);
+  say(`${label}/${project.id}: ${built.getSourceFiles().length} sources for ${members.length} files`);
+  for(const row of [...built.getOptionsDiagnostics(),...built.getGlobalDiagnostics()])rows.push({file:"",line:0,column:0,code:"TS"+row.code,message:ts.flattenDiagnosticMessageText(row.messageText," "),source:""});
+  let done=0;
+  for(const file of members){
+   const source=built.getSourceFile(join(root,file));
+   if(source)for(const row of [...built.getSyntacticDiagnostics(source),...built.getSemanticDiagnostics(source)]){
+    const at=source.getLineAndCharacterOfPosition(row.start??0);
+    rows.push({file,line:at.line+1,column:at.character+1,code:"TS"+row.code,message:ts.flattenDiagnosticMessageText(row.messageText," ").split(root+"/").join(""),source:source.text.split("\n")[at.line]!.trim()});
+   }
+   if(++done%25===0)say(`${label}/${project.id}: ${done}/${members.length}`);
+  }
+ }
+ for(const [declaration,script] of pairs)if(files.includes(declaration)&&present(declaration,tree)&&present(script,tree)){
+  const read=(path:string):string=>tree.get(key(path))??readFileSync(join(root,path),"utf8");
+  for(const row of declarationDriftV1(read(script),read(declaration)))rows.push({file:declaration,line:0,column:0,code:"drift."+row.kind,message:row.name,source:row.name});
+ }
+ return rows;
+}
+
+const checked=[...new Set([...touched,...reached])].sort(),found=checked.length?check(overlay,checked,"stage"):[];
+const again=[...new Set(found.map(row=>row.file))].filter(file=>file&&present(file,beneath));
+const live=again.length?check(beneath,again,"live"):[],known=live.map(row=>row.file+"\0"+row.code+"\0"+row.source);
+const rows=found.map(row=>{const at=known.indexOf(row.file+"\0"+row.code+"\0"+row.source);if(at>=0)known.splice(at,1);return {...row,age:at>=0?"old":"new",where:touched.has(row.file)?"changed":"importer"};});
+for(const row of rows.sort((left,right)=>left.age.localeCompare(right.age)))console.log(`${row.age} ${row.where} ${row.file}:${row.line}:${row.column} ${row.code} ${row.message.slice(0,400)}`);
+const moved=[...consulted].filter(([file,at])=>!existsSync(file)||statSync(file).mtimeMs!==at).map(([file])=>relative(root,file));
+if(moved.length)console.log(`UNRELIABLE: ${moved.length} live files changed during the run, run again: ${moved.slice(0,5).join(" ")}`);
+const summary={changed:changed.length,checked:touched.size,importers:reached.length,new:rows.filter(row=>row.age==="new").length,old:rows.filter(row=>row.age==="old").length,moved:moved.length,seconds:Math.round((Date.now()-started)/1000),peakMegabytes:Math.round(process.resourceUsage().maxRSS/1024)};
+say(JSON.stringify(summary));
+if(options.json)writeFileSync(options.json,JSON.stringify({summary,rows},null,1));
+process.exit(moved.length?3:rows.some(row=>row.where==="changed"||row.age==="new")?1:0);

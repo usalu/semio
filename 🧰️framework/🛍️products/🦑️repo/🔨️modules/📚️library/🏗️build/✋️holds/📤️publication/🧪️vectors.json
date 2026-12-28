@@ -1,0 +1,242 @@
+{
+ "verdicts": [
+  {
+   "name": "held group server",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": []}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": []}}}",
+   "codes": [
+    "held",
+    "held"
+   ],
+   "held": true
+  },
+  {
+   "name": "released for this machine",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "released",
+    "released"
+   ],
+   "held": false
+  },
+  {
+   "name": "released for another machine",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-m12\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": [\"g1-m12\"]}}}",
+   "codes": [
+    "held",
+    "held"
+   ],
+   "held": true
+  },
+  {
+   "name": "held worker",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-m12"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "held",
+    "held"
+   ],
+   "held": true
+  },
+  {
+   "name": "only one hold released",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": []}}}",
+   "codes": [
+    "released",
+    "held"
+   ],
+   "held": true
+  },
+  {
+   "name": "an entry missing",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "released",
+    "not-declared"
+   ],
+   "held": true
+  },
+  {
+   "name": "file missing",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": null,
+   "codes": [
+    "file-missing",
+    "file-missing"
+   ],
+   "held": true
+  },
+  {
+   "name": "file broken",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{",
+   "codes": [
+    "file-invalid",
+    "file-invalid"
+   ],
+   "held": true
+  },
+  {
+   "name": "file off its schema",
+   "machine": {
+    "kind": "origin",
+    "origin": "g1-server"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "file-invalid",
+    "file-invalid"
+   ],
+   "held": true
+  },
+  {
+   "name": "unreadable origin",
+   "machine": {
+    "kind": "invalid"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "origin-unknown",
+    "origin-unknown"
+   ],
+   "held": true
+  },
+  {
+   "name": "no machine record with a store",
+   "machine": {
+    "kind": "absent"
+   },
+   "store": true,
+   "file": "{\"version\": 1, \"holds\": {\"native\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}, \"self-reinstall\": {\"reason\": \"grant\", \"released\": [\"g1-server\"]}}}",
+   "codes": [
+    "no-machine",
+    "no-machine"
+   ],
+   "held": true
+  },
+  {
+   "name": "no machine record and no store",
+   "machine": {
+    "kind": "absent"
+   },
+   "store": false,
+   "file": null,
+   "codes": [
+    "no-store",
+    "no-store"
+   ],
+   "held": false
+  }
+ ],
+ "runs": [
+  {
+   "name": "held group server by hand",
+   "origin": "g1-server",
+   "released": [],
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "released group server by hand",
+   "origin": "g1-server",
+   "released": [
+    "g1-server"
+   ],
+   "background": false,
+   "publishes": true
+  },
+  {
+   "name": "released for another machine",
+   "origin": "g1-server",
+   "released": [
+    "g1-m12"
+   ],
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "released worker",
+   "origin": "g1-m12",
+   "released": [
+    "g1-m12"
+   ],
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "held worker",
+   "origin": "g1-m12",
+   "released": [],
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "hold file missing",
+   "origin": "g1-server",
+   "released": null,
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "hold file broken",
+   "origin": "g1-server",
+   "released": "{",
+   "background": false,
+   "publishes": false
+  },
+  {
+   "name": "background run of a released server",
+   "origin": "g1-server",
+   "released": [
+    "g1-server"
+   ],
+   "background": true,
+   "publishes": false
+  },
+  {
+   "name": "background run of a held server",
+   "origin": "g1-server",
+   "released": [],
+   "background": true,
+   "publishes": false
+  }
+ ]
+}

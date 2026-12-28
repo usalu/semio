@@ -5,22 +5,41 @@ import {readCasUsageHintV1} from "../../../../../🏗️build/🗄️cas/🧹️
 import {casEffectiveCapBytesV1,casReserveBytesV1,measureCasPartitionV1} from "../../../../../🏗️build/🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,casTextV1} from "../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
 import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
-import {statSync} from "node:fs";
+import {spawn} from "node:child_process";
+import {readFileSync,statSync,writeFileSync} from "node:fs";
 import reclaimSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {retireLocalStaleUnitsV1} from "../🪢️supersession/🟦️.ts";
 
-const RECLAIM_V1=reclaimSchema as unknown as Readonly<{targetAboveReserveBytes:number;minimumBytes:number;maximumBytes:number;cooldownMilliseconds:number;texts:Readonly<Record<"reclaimStarted"|"reclaimFailed",Readonly<Record<"en"|"de",string>>>>}>;
+const RECLAIM_V1=reclaimSchema as unknown as Readonly<{targetAboveReserveBytes:number;minimumBytes:number;maximumBytes:number;cooldownMilliseconds:number;stampFile:string;errorTailCharacters:number;texts:Readonly<Record<"reclaimStarted"|"reclaimFailed"|"stampFailed",Readonly<Record<"en"|"de",string>>>>}>;
 
-/** 🏗️ The bytes to ask of the product's cache gc (build caches the ledger proves idle) so the partition holds the CAS hard reserve plus the schema's target again: nothing while it does or the partition is unknown, else the gap, at least the minimum and at most the maximum. @see ./🧬️schema/🔣️.json */
+/** 🏗️ The bytes to ask of the product's cache gc (build caches the ledger proves idle): nothing while the partition holds the CAS hard reserve or is unknown, else the gap to the reserve plus the schema's target, at least the minimum and at most the maximum. The store grows into everything above that reserve, so a start above it would always be due and give the store nothing but room to fill. @see ./🧬️schema/🔣️.json */
 export function buildCacheReclaimBytesV1(facts:Pick<UnitRetirementFactsV1,"freeBytes"|"reserveBytes">):number{
  if(facts.freeBytes===undefined)return 0;
- const gap=facts.reserveBytes+RECLAIM_V1.targetAboveReserveBytes-facts.freeBytes;
- return gap<=0?0:Math.min(RECLAIM_V1.maximumBytes,Math.max(RECLAIM_V1.minimumBytes,gap));
+ if(facts.freeBytes>=facts.reserveBytes)return 0;
+ return Math.min(RECLAIM_V1.maximumBytes,Math.max(RECLAIM_V1.minimumBytes,facts.reserveBytes+RECLAIM_V1.targetAboveReserveBytes-facts.freeBytes));
+}
+
+/** ⏱️ Whether the cooldown since the last reclaim is over; a start that lies in the future (the clock went back) holds nothing. @see ./🧬️schema/🔣️.json */
+export const buildCacheReclaimRestedV1=(nowMs:number,lastMs:number|undefined):boolean=>lastMs===undefined||lastMs>nowMs||nowMs-lastMs>=RECLAIM_V1.cooldownMilliseconds;
+
+/** ⏱️ When the last reclaim of a unit cache root started, whichever process ran it: the milliseconds in its stamp file, `undefined` without a readable one. */
+export function readBuildCacheReclaimStampV1(root:string):number|undefined{
+ try{const text=readFileSync(join(root,RECLAIM_V1.stampFile),"utf8").trim();return /^\d{1,15}$/u.test(text)?Number(text):undefined;}catch{return undefined;}
 }
 
 /** 🏗️ A line of the build cache reclaim in one language, the `{name}` slots filled. */
-export function buildCacheReclaimTextV1(id:"reclaimStarted"|"reclaimFailed",language:"en"|"de",values:Readonly<Record<string,string|number>>):string{
+export function buildCacheReclaimTextV1(id:"reclaimStarted"|"reclaimFailed"|"stampFailed",language:"en"|"de",values:Readonly<Record<string,string|number>>):string{
  return RECLAIM_V1.texts[id][language].replace(/\{(\w+)\}/gu,(_match,name:string)=>String(values[name]??""));
+}
+
+/** 🏗️ Runs the cache gc for a reclaim and settles when it ends. Its output is not held (a collection prints more than any buffer, and a full buffer used to end it halfway); a failure carries the last `errorTailCharacters` of its error output. */
+export function runBuildCacheReclaimV1(command:string,args:readonly string[],options:Readonly<{cwd?:string;env?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal}>={}):Promise<void>{
+ return new Promise((done,fail)=>{
+  const child=spawn(command,args,{...options.cwd===undefined?{}:{cwd:options.cwd},...options.env===undefined?{}:{env:options.env as NodeJS.ProcessEnv},...options.signal===undefined?{}:{signal:options.signal},windowsHide:true,stdio:["ignore","ignore","pipe"]});
+  let tail="";child.stderr.setEncoding("utf8").on("data",(text:string)=>{tail=(tail+text).slice(-RECLAIM_V1.errorTailCharacters);});
+  child.once("error",fail);
+  child.once("close",(code,signal)=>code===0?done():fail(new Error(`${signal??code}: ${tail.trim()}`)));
+ });
 }
 
 /** 🗓️ What the schedule reads of the host store before it decides: the bytes it holds (`undefined` when never measured), the cap in force, the free bytes of the partition and the hard reserve. */
@@ -58,8 +77,10 @@ export function createUnitRetirementScheduleV1(options:Readonly<{root:string;wor
      const line=(language:"en"|"de")=>casTextV1("retirementStarted",language,{reason:casTextV1(reasons[reason],language),usedGib:gib(known.usedBytes),capGib:gib(known.capBytes),freeGib:gib(known.freeBytes),removed});
      options.say(line("en")+" / "+line("de"));
      const wanted=buildCacheReclaimBytesV1(known);
-     if(options.reclaim!==undefined&&wanted>0&&(lastReclaimMs===undefined||now()-lastReclaimMs>=RECLAIM_V1.cooldownMilliseconds)){
+     if(options.reclaim!==undefined&&wanted>0&&buildCacheReclaimRestedV1(now(),lastReclaimMs)&&buildCacheReclaimRestedV1(now(),readBuildCacheReclaimStampV1(options.root))){
       lastReclaimMs=now();
+      try{writeFileSync(join(options.root,RECLAIM_V1.stampFile),String(lastReclaimMs));}
+      catch(error){options.say(buildCacheReclaimTextV1("stampFailed","en",{error:errorTextV1(error,"en")})+" / "+buildCacheReclaimTextV1("stampFailed","de",{error:errorTextV1(error,"de")}));}
       const values=(error?:string)=>({freeGib:gib(known.freeBytes),reserveGib:gib(known.reserveBytes),wantGib:gib(wanted),error:error??""}),both=(id:"reclaimStarted"|"reclaimFailed",error?:string)=>buildCacheReclaimTextV1(id,"en",values(error))+" / "+buildCacheReclaimTextV1(id,"de",values(error));
       options.say(both("reclaimStarted"));
       await options.reclaim(wanted).catch((error:unknown)=>options.say(both("reclaimFailed",errorTextV1(error,"en"))));

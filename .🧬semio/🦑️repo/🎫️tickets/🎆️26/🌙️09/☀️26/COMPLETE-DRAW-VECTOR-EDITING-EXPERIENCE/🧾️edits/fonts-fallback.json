@@ -1,0 +1,513 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "fonts-shaper",
+  "fonts-layout"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🟦️.ts",
+   "find": "private phase=\"font\";private faceAt:number;",
+   "replace": "private phase=\"font\";private readonly firstFace:number;private notdef=false;private faceAt:number;"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🟦️.ts",
+   "find": "this.faceAt=startFace;",
+   "replace": "this.faceAt=startFace;this.firstFace=startFace;"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🟦️.ts",
+   "find": "if(this.faceAt===this.faces.length)throw Error(\"Unicode grapheme has no single admitted font source\");",
+   "replace": "if(this.faceAt===this.faces.length){this.faceAt=this.firstFace;this.notdef=true;}",
+   "note": "no face has the whole cluster: set it in the text's own face with empty boxes"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🟦️.ts",
+   "find": "this.source.at(this.cluster.start+this.mapAt)!,this.limits.maxWork);",
+   "replace": "this.source.at(this.cluster.start+this.mapAt)!,this.limits.maxWork,this.notdef);"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🟦️.ts",
+   "find": "constructor(face:FontFace,data:UnicodeData,source:NormalizedScalar,maxWork:number){",
+   "replace": "constructor(face:FontFace,data:UnicodeData,source:NormalizedScalar,maxWork:number,notdef=false){this.notdef=notdef;"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🟦️.ts",
+   "find": "private covered=true;",
+   "replace": "private covered=true;private readonly notdef:boolean;"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🟦️.ts",
+   "find": "const property=this.property!.result();this.property=null;",
+   "replace": "const property=this.property!.result();this.property=null;this.pendingProperty=property;"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🟦️.ts",
+   "find": "else{this.covered=false;this.phase=\"complete\";}",
+   "replace": "else if(this.notdef)this.phase=\"output\";else{this.covered=false;this.phase=\"complete\";}"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🦀️.rs",
+   "find": "cluster:UnicodeCluster,face_at:usize,",
+   "replace": "cluster:UnicodeCluster,first_face:usize,notdef:bool,face_at:usize,"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🦀️.rs",
+   "find": "cluster,face_at:start_face,",
+   "replace": "cluster,first_face:start_face,notdef:false,face_at:start_face,"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🦀️.rs",
+   "find": "if self.face_at==fonts.len(){return Err(\"Unicode grapheme has no single admitted font source\".into());}",
+   "replace": "if self.face_at==fonts.len(){self.face_at=self.first_face;self.notdef=true;}"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🦀️.rs",
+   "find": "self.owners.scalar_job=Some(FontCanonicalScalarCursor::new(self.faces[self.face_at].ok_or(\"face_at] absent\")?,fonts[self.face_at].source.as_ref(),self.layout,bytes,*source.get(self.cluster.start+self.map_at).ok_or(\"get target absent\")?,self.limits.max_work));",
+   "replace": "let cursor=FontCanonicalScalarCursor::new(self.faces[self.face_at].ok_or(\"face_at] absent\")?,fonts[self.face_at].source.as_ref(),self.layout,bytes,*source.get(self.cluster.start+self.map_at).ok_or(\"get target absent\")?,self.limits.max_work);self.owners.scalar_job=Some(if self.notdef{cursor.or_notdef()}else{cursor});"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "covered:bool,cancelled:bool}",
+   "replace": "covered:bool,cancelled:bool,notdef:bool,missing:Option<UnicodeProperty>}"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "pub fn new(face:FontFace,font:&[u8],layout:UnicodeLayout,unicode:&[u8],source:NormalizedScalar,max_work:u64)->Self{let mut pending=[Pending{scalar:0,depth:0};256];pending[0]=Pending{scalar:source.scalar,depth:0};Self{owners:Owners{output:Vec::new(),failure:(!(1..=1000000000).contains(&max_work)).then(||\"Invalid canonical font scalar policy\".into())},face,font_pointer:font.as_ptr()as usize,unicode_pointer:unicode.as_ptr()as usize,layout,source_at:source.source_at,pending,pending_count:1,current:pending[0],phase:0,mapper:None,mapping:None,property:None,glyph:0,expand_first:0,expand_at:0,hangul:[0;3],hangul_count:0,work:0,max_work,covered:true,cancelled:false}}",
+   "replace": "pub fn new(face:FontFace,font:&[u8],layout:UnicodeLayout,unicode:&[u8],source:NormalizedScalar,max_work:u64)->Self{let mut pending=[Pending{scalar:0,depth:0};256];pending[0]=Pending{scalar:source.scalar,depth:0};Self{owners:Owners{output:Vec::new(),failure:(!(1..=1000000000).contains(&max_work)).then(||\"Invalid canonical font scalar policy\".into())},face,font_pointer:font.as_ptr()as usize,unicode_pointer:unicode.as_ptr()as usize,layout,source_at:source.source_at,pending,pending_count:1,current:pending[0],phase:0,mapper:None,mapping:None,property:None,glyph:0,expand_first:0,expand_at:0,hangul:[0;3],hangul_count:0,work:0,max_work,covered:true,cancelled:false,notdef:false,missing:None}}\n /// 🔲️ Maps a scalar the face lacks to its empty box instead of reporting the face as not covering.\n pub fn or_notdef(mut self)->Self{self.notdef=true;self}"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "let property=self.property.take().ok_or(\"property absent\")?.result()?;if self.glyph!=0||property.flags&1!=0{",
+   "replace": "let property=self.property.take().ok_or(\"property absent\")?.result()?;self.missing=Some(property);if self.glyph!=0||property.flags&1!=0{"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "}else{self.covered=false;self.phase=7;}},",
+   "replace": "}else if self.notdef{self.phase=8;}else{self.covered=false;self.phase=7;}},"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "_=>return Err(\"Canonical font scalar stage invalid\".into())",
+   "replace": "8=>{if !work.vec_slot(&mut self.owners.output)?{return Ok(());}if self.owners.output.len()==64{return Err(\"Canonical font scalar expansion exceeded\".into());}let property=self.missing.ok_or(\"property absent\")?;work.vec_push(&mut self.owners.output,FontMappedScalar{glyph:0,scalar:self.current.scalar,source_at:self.source_at,property}).map_err(|(error,_)|error)?;self.phase=1;},_=>return Err(\"Canonical font scalar stage invalid\".into())"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧵️scalar/🦀️.rs",
+   "find": "UnicodePropertyCursor,normalize::NormalizedScalar};",
+   "replace": "UnicodePropertyCursor,UnicodeProperty,normalize::NormalizedScalar};"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "export type FontLookup={index:number;kind:number;flags:number;markSet?:number;offset:number;subtables:number};",
+   "replace": "export type FontLookup={index:number;kind:number;flags:number;markSet?:number;extension?:boolean;offset:number;subtables:number};\n/** 🧩️ Where subtable `index` of a lookup starts, through its extension record when the lookup is wrapped. */\nexport const fontSubtable=(r:FontReader,lookup:FontLookup,index:number):number=>{const at=lookup.offset+r.u16(lookup.offset+6+index*2);if(!lookup.extension)return at;if(r.u16(at)!==1||r.u16(at+2)!==lookup.kind)throw Error(\"Font extension subtable disagrees with its lookup\");return at+r.u32(at+4);};\n/** 🧩️ The kind a lookup applies: its own, or the one its extension records wrap. */\nexport const fontLookupKind=(r:FontReader,table:\"substitution\"|\"positioning\",offset:number):{kind:number;extension:boolean}=>{const kind=r.u16(offset);if(kind!==(table===\"substitution\"?7:9)||r.u16(offset+4)===0)return{kind,extension:false};const inner=r.u16(offset+r.u16(offset+6)+2);if(inner===kind)throw Error(\"Font extension lookup wraps itself\");return{kind:inner,extension:true};};"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "private face:FontFace;private script:string;",
+   "replace": "private readonly table_:\"substitution\"|\"positioning\";private face:FontFace;private script:string;"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "this.face=face;this.script=script;",
+   "replace": "this.table_=kind;this.face=face;this.script=script;"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "offset=this.lookupList+r!.u16(this.lookupList+2+index*2),kind=r!.u16(offset),flags=",
+   "replace": "offset=this.lookupList+r!.u16(this.lookupList+2+index*2),{kind,extension}=fontLookupKind(r!,this.table_,offset),flags="
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "markSet:flags&16?r!.u16(offset+6+subtables*2):0,offset,subtables};",
+   "replace": "markSet:flags&16?r!.u16(offset+6+subtables*2):0,extension,offset,subtables};"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🔗️ligature/🟦️.ts",
+   "find": "this.at=this.lookup.offset+r.u16(this.lookup.offset+6+this.sub*2);",
+   "replace": "this.at=fontSubtable(r,this.lookup,this.sub);"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🔗️ligature/🟦️.ts",
+   "find": "import type {FontLookup} from \"../🟦️.ts\";",
+   "replace": "import {fontSubtable,type FontLookup} from \"../🟦️.ts\";"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🟦️.ts",
+   "find": "this.table=this.lookup.offset+r.u16(this.lookup.offset+6+this.sub*2);",
+   "replace": "this.table=fontSubtable(r,this.lookup,this.sub);"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🟦️.ts",
+   "find": "import type {FontLookup} from \"../🟦️.ts\";",
+   "replace": "import {fontSubtable,type FontLookup} from \"../🟦️.ts\";"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🟦️.ts",
+   "find": "this.at=this.lookup.offset+r.u16(this.lookup.offset+6+this.sub*2);",
+   "replace": "this.at=fontSubtable(r,this.lookup,this.sub);"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🟦️.ts",
+   "find": "import type {FontLookup} from \"../🟦️.ts\";",
+   "replace": "import {fontSubtable,type FontLookup} from \"../🟦️.ts\";"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "this.at=this.lookup.offset+r.u16(this.lookup.offset+6+this.sub*2);",
+   "replace": "this.at=fontSubtable(r,this.lookup,this.sub);"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "import type {FontLookup} from \"../🟦️.ts\";",
+   "replace": "import {fontSubtable,type FontLookup} from \"../🟦️.ts\";"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "lookup={index:record.lookup,kind:r.u16(offset),flags:r.u16(offset+2),",
+   "replace": "lookup={index:record.lookup,...fontLookupKind(r,\"substitution\",offset),flags:r.u16(offset+2),"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "import type {FontLookup} from \"../../🟦️.ts\";",
+   "replace": "import {fontLookupKind,type FontLookup} from \"../../🟦️.ts\";"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "pub struct FontLookup{pub index:u16,pub kind:u16,pub flags:u16,pub mark_set:u16,pub offset:usize,pub subtables:usize}",
+   "replace": "pub struct FontLookup{pub index:u16,pub kind:u16,pub flags:u16,pub mark_set:u16,pub extension:bool,pub offset:usize,pub subtables:usize}\nimpl FontLookup{\n /// 🧩️ Where subtable `index` starts, through its extension record when the lookup is wrapped.\n pub fn subtable(&self,r:&semio_framework_2d_text_font::FontReader<'_>,index:usize)->Result<usize,&'static str>{let at=self.offset+usize::from(r.u16(self.offset+6+index*2)?);if !self.extension{return Ok(at);}if r.u16(at)?!=1||r.u16(at+2)?!=self.kind{return Err(\"Font extension subtable disagrees with its lookup\".into());}at.checked_add(r.u32(at+4)?as usize).ok_or(\"Font extension subtable is out of bounds\")}\n /// 🧩️ The kind a lookup applies: its own, or the one its extension records wrap.\n pub fn kind_at(r:&semio_framework_2d_text_font::FontReader<'_>,substitution:bool,offset:usize)->Result<(u16,bool),&'static str>{let kind=r.u16(offset)?;if kind!=if substitution{7}else{9}||r.u16(offset+4)?==0{return Ok((kind,false));}let inner=r.u16(offset+usize::from(r.u16(offset+6)?)+2)?;if inner==kind{return Err(\"Font extension lookup wraps itself\".into());}Ok((inner,true))}\n}"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "let kind=r.u16(offset)?;let flags=",
+   "replace": "let(kind,extension)=FontLookup::kind_at(&r,self.substitution,offset)?;let flags="
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "else{0},offset,subtables}",
+   "replace": "else{0},extension,offset,subtables}"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🔗️ligature/🦀️.rs",
+   "find": "self.at=self.lookup.offset+usize::from(r.u16(self.lookup.offset+6+self.sub*2)?);",
+   "replace": "self.at=self.lookup.subtable(&r,self.sub)?;"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🦀️.rs",
+   "find": "self.table=self.lookup.offset+usize::from(r.u16(self.lookup.offset+6+self.sub*2)?);",
+   "replace": "self.table=self.lookup.subtable(&r,self.sub)?;"
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🦀️.rs",
+   "find": "self.at=self.lookup.offset+usize::from(r.u16(self.lookup.offset+6+self.sub*2)?);",
+   "replace": "self.at=self.lookup.subtable(&r,self.sub)?;"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "self.at=self.lookup.offset+usize::from(r.u16(self.lookup.offset+6+self.sub*2)?);",
+   "replace": "self.at=self.lookup.subtable(&r,self.sub)?;"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "let lookup=FontLookup{index:record.lookup,kind:r.u16(offset)?,flags:",
+   "replace": "let(kind,extension)=FontLookup::kind_at(&r,true,offset)?;let lookup=FontLookup{index:record.lookup,kind,extension,flags:"
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "0{continue;}let actual=crate::FontLookup{index,kind,flags:0,mark_set:0,offset",
+   "replace": "0{continue;}let actual=crate::FontLookup{index,kind,flags:0,mark_set:0,extension:false,offset",
+   "note": "test literal"
+  },
+  {
+   "id": "43",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "et actual=crate::FontLookup{index,kind,flags:lookup.flags.0,mark_set:0,offset",
+   "replace": "et actual=crate::FontLookup{index,kind,flags:lookup.flags.0,mark_set:0,extension:false,offset",
+   "note": "test literal"
+  },
+  {
+   "id": "44",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🟦️.ts",
+   "find": "const sourceCount=",
+   "replace": "/** 🪜️ The bundled families that stand in for a character a font lacks, in this order, the same for everyone. */\nexport const FONT_FALLBACK_FAMILIES:readonly string[]=[\"Libertinus Serif\",\"Noto Emoji\"];\nconst fallbacks=(family:string)=>FONT_FALLBACK_FAMILIES.filter(fallback=>fallback!==family&&!family.startsWith(fallback));\nconst sourceList=(family:string):FontSourceLocation[]=>[family,...fallbacks(family)].flatMap(name=>locations.filter(source=>source.family===name));\nconst sourceCount="
+  },
+  {
+   "id": "45",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🟦️.ts",
+   "find": "const sourceCount=(family:string):number=>{if(!policy.families.includes(family))throw Error(\"Unsupported authored font family\");let count=0;for(const source of locations)if(source.family===family||family!==policy.fallbackFamily&&source.family===policy.fallbackFamily)count++;return count;};\nconst sourceAt=(family:string,index:number):FontSourceLocation=>{for(const source of locations)if(source.family===family){if(index===0)return source;index--;}if(family!==policy.fallbackFamily)for(const source of locations)if(source.family===policy.fallbackFamily){if(index===0)return source;index--;}throw Error(\"Authored font catalog source ordinal differs\");};\n",
+   "replace": "const sourceCount=(family:string):number=>{if(!policy.families.includes(family))throw Error(\"Unsupported authored font family\");return sourceList(family).length;};\nconst sourceAt=(family:string,index:number):FontSourceLocation=>{const source=sourceList(family)[index];if(!source)throw Error(\"Authored font catalog source ordinal differs\");return source;};\n"
+  },
+  {
+   "id": "46",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🟦️.ts",
+   "find": "return locations.filter(source=>source.family===family).concat(family===policy.fallbackFamily?[]:locations.filter(source=>source.family===policy.fallbackFamily));",
+   "replace": "return sourceList(family);"
+  },
+  {
+   "id": "47",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "if count>0&&family!=\"Noto Emoji\"{for(index,source)in FONT_SOURCES.iter().enumerate(){if source.family==\"Noto Emoji\"{indices[count]=index;count+=1;}}}",
+   "replace": "if count>0{for fallback in FONT_FALLBACK_FAMILIES{if family!=fallback&&!family.starts_with(fallback){for(index,source)in FONT_SOURCES.iter().enumerate(){if source.family==fallback&&count<32{indices[count]=index;count+=1;}}}}}"
+  },
+  {
+   "id": "48",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "pub const DEFAULT_FAMILY:&str=\"Anta\";\n",
+   "replace": "pub const DEFAULT_FAMILY:&str=\"Anta\";\n/// 🪜️ The bundled families that stand in for a character a font lacks, in this order, the same for everyone.\npub const FONT_FALLBACK_FAMILIES:[&str;2]=[\"Libertinus Serif\",\"Noto Emoji\"];\n"
+  },
+  {
+   "id": "49",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "if(subtables>128)throw Error(\"Font lookup subtable limit exceeded\");",
+   "replace": "if(subtables>4096)throw Error(\"Font lookup subtable limit exceeded\");",
+   "note": "CJK fonts carry more than 128 subtables in one lookup"
+  },
+  {
+   "id": "50",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "if subtables>128{return Err(\"Font lookup subtable limit exceeded\".into());}",
+   "replace": "if subtables>4096{return Err(\"Font lookup subtable limit exceeded\".into());}"
+  },
+  {
+   "id": "51",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "if lookup.subtables>128{return Err(\"Nested lookup subtable limit exceeded\".into());}",
+   "replace": "if lookup.subtables>4096{return Err(\"Nested lookup subtable limit exceeded\".into());}"
+  },
+  {
+   "id": "52",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🤝️kerning/🟦️.ts",
+   "find": "if(kind!==2)throw Error(\"Unsupported font positioning lookup\");",
+   "replace": "if(kind!==2)return;",
+   "note": "contextual lookups under kern no longer refuse the text"
+  },
+  {
+   "id": "53",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🤝️kerning/🦀️.rs",
+   "find": "if kind!=2{return Err(\"Unsupported font positioning lookup\".into());}",
+   "replace": "if kind!=2{return Ok(());}"
+  },
+  {
+   "id": "54",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧺️carried/🦀️.rs",
+   "find": "for(index,source)in FONT_SOURCES.iter().enumerate(){if source.family==\"Noto Emoji\"&&count<32{indices[count-1]=index;count+=1;}}",
+   "replace": "for fallback in super::FONT_FALLBACK_FAMILIES{for(index,source)in FONT_SOURCES.iter().enumerate(){if source.family==fallback&&count<32{indices[count-1]=index;count+=1;}}}",
+   "note": "carried fonts stand on the same fallbacks"
+  },
+  {
+   "id": "55",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "#[path=\"🏷️class/🦀️.rs\"]",
+   "replace": "#[path=\"🕳️unsupported/🦀️.rs\"]\npub mod unsupported;\n#[path=\"🏷️class/🦀️.rs\"]",
+   "note": "mount"
+  },
+  {
+   "id": "56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-2d-text-font-run = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-2d-text-font-run = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust\" }\nsemio-framework-2d-text-font-shape = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📦️packages/🦀️rust\" }\n",
+   "note": "the report reads the shaper · adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "replace": "/// 🔎️ The characters of `text` that no font of its family or the fallbacks has, in text order, and the features of the\n/// family's own font that the shaper leaves out.\npub fn font_report(text: &str, family: DrawingFontFamily, typography: Option<DrawingTextTypography>, size: f64) -> Result<(Vec<char>, Vec<String>), DocumentSceneError> {\n    if text.len() > DRAFT_TEXT_BYTES {\n        return Err(invalid(\"Draft text exceeds its layout limit\"));\n    }\n    let typography = typography.unwrap_or_default();\n    let face = family.face(typography.italic_or_default());\n    let data = data()?;\n    let fonts = fonts(face)?;\n    let mut missing = Vec::new();\n    for paragraph in paragraphs(text) {\n        let mut cursor = FontParagraphCursor::new(paragraph, fonts.len(), paragraph_style(&typography, 0.0, 0.0, size), &[], limits(), data.unicode.layout, data.line_break.layout);\n        drive(|work, effect| Ok(cursor.advance(paragraph, &fonts, &[], data.unicode.source.0, data.line_break.source.0, 1, work, effect)?.done))?;\n        let shaped = cursor.take_result().map_err(invalid)?;\n        for glyph in shaped.glyphs.iter().filter(|glyph| glyph.glyph == 0) {\n            if let Some(found) = paragraph.get(glyph.source_at..).and_then(|rest| rest.chars().next()).filter(|found| !found.is_control() && !missing.contains(found)) {\n                missing.push(found);\n            }\n        }\n    }\n    let features = fonts.first().map_or_else(Vec::new, |font| semio_framework_2d_text_font_shape::unsupported::unsupported_font_features(font.source.as_ref()));\n    Ok((missing, features))\n}\n\n#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "note": "after layout_path_text"
+  },
+  {
+   "id": "58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "/// 📏️ Distance and corners preview the offset as they change",
+   "replace": "/// 🔤️ What the selected text's font cannot show: characters drawn as empty boxes and features left out.\nfn font_items(text_layer: &semio_s_artifact_draw_drawing_model::DrawingTextBody, labels: &DrawingPlayLabels) -> UiAssemblyResult<semio_plugin::UiFixedList<BuiltNode>> {\n    let mut items = semio_plugin::UiFixedList::<BuiltNode>::default();\n    let Ok((missing, features)) = semio_s_artifact_draw_drawing_scene::text::font_report(&text_layer.content.to_string_owner(), text_layer.font_family, text_layer.typography, text_layer.size) else { return Ok(items) };\n    let characters = missing.iter().take(32).map(char::to_string).collect::<Vec<_>>().join(\" \");\n    for (id, label, found) in [(\"font.missing\", labels.font_missing_characters, characters), (\"font.unsupported\", labels.font_unsupported_features, features.join(\", \"))] {\n        if !found.is_empty() {\n            let line = format!(\"{}: {found}\", label.as_str());\n            items.try_push(ui::tree_item(ui::Label(text(&line)?)).try_id(format!(\"{ROOT}.{id}\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n        }\n    }\n    Ok(items)\n}\n\n/// 📏️ Distance and corners preview the offset as they change"
+  },
+  {
+   "id": "59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    if selected.len() == 1 {\n        let base = layer_base(first);\n        let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);\n        if matches!(first,DrawingLayerNode::Image",
+   "replace": "    if let ([_], DrawingLayerNode::Text(body)) = (&selected[..], *first) {\n        let items = font_items(body, labels)?;\n        if !items.is_empty() { tree = tree.section(\"drawing-inspector.font\", Some(ui::Label(text(labels.font_family.as_str())?)), true, items)?; }\n    }\n    if selected.len() == 1 {\n        let base = layer_base(first);\n        let disabled = semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document,&base.id);\n        if matches!(first,DrawingLayerNode::Image"
+  },
+  {
+   "id": "60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        text_path_start_offset: native_en",
+   "replace": "        font_missing_characters: native_en \"Characters not in this font, shown as boxes\", native_de \"Zeichen, die dieser Schrift fehlen, als Kästchen dargestellt\", reuse_en \"Characters not in this font, shown as boxes\", reuse_de \"Zeichen, die dieser Schrift fehlen, als Kästchen dargestellt\";\n        font_unsupported_features: native_en \"This font uses features that are not supported yet\", native_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\", reuse_en \"This font uses features that are not supported yet\", reuse_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\";\n        text_path_start_offset: native_en"
+  },
+  {
+   "id": "61",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📇️face/🧪️tests/🟦️.ts",
+   "find": "if(row.refuses){expect(()=>{while(!job.advance(grant,fixtureWork()).done){}}).toThrow(\"Unicode grapheme has no single admitted font source\");const moved=job.intoRetirement();expect(moved.output).toBeNull();while(!moved.job.advance(1,fontTestWork(1)).done){}continue;}",
+   "replace": "if(row.refuses){while(!job.advance(grant,fixtureWork()).done){}const boxes=job.result(),glyphs=Array.from(boxes.glyphs);expect(boxes.face).toBe(0);expect(glyphs.some(value=>value.glyph===0)).toBe(true);expect([...new Set(glyphs.map(value=>value.sourceAt))]).toEqual(scalars.map(value=>value.sourceAt));const moved=job.intoRetirement();while(!moved.job.advance(1,fontTestWork(1)).done){}continue;}",
+   "note": "no face covers it: empty boxes in the first face"
+  },
+  {
+   "id": "62",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "Err(error)=>{assert_eq!(error,\"Unicode grapheme has no single admitted font source\");break false;}}};assert_eq!(result,expected.is_some());",
+   "replace": "Err(error)=>panic!(\"{error}\")}};assert!(result);"
+  },
+  {
+   "id": "63",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "}else{assert!(cursor.result().is_err());close(cursor);}}for stop in [0,1,2,7,20,100,1000]{let mut cursor=FontClusterFaceCursor::ne",
+   "replace": "}else{let output=cursor.take_result().unwrap();assert_eq!(output.face,0);assert!(output.glyphs.iter().any(|value|value.glyph==0));close(cursor);close(output);}}for stop in [0,1,2,7,20,100,1000]{let mut cursor=FontClusterFaceCursor::ne"
+  },
+  {
+   "id": "64",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧪️tests/🟦️.ts",
+   "find": "every(row=>row.family===catalogPolicy.fallbackFamily)).toBe(true);",
+   "replace": "every(row=>FONT_FALLBACK_FAMILIES.includes(row.family))).toBe(true);"
+  },
+  {
+   "id": "65",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧪️tests/🟦️.ts",
+   "find": "import {builtinFontLocations,loadBuiltinFontSources,FontCatalogAdmissionJob} from \"../📇️catalog/🟦️.ts\";\n",
+   "replace": "import {FONT_FALLBACK_FAMILIES,builtinFontLocations,loadBuiltinFontSources,FontCatalogAdmissionJob} from \"../📇️catalog/🟦️.ts\";\n"
+  },
+  {
+   "id": "66",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧪️tests/🦀️.rs",
+   "find": "let sources:Vec<_>=crate::FONT_SOURCES.iter().filter(|row|row.family==family).chain(crate::FONT_SOURCES.iter().filter(|row|family!=\"Noto Emoji\"&&row.family==\"Noto Emoji\")).collect();",
+   "replace": "let sources:Vec<_>=std::iter::once(family).chain(crate::FONT_FALLBACK_FAMILIES.into_iter().filter(|fallback|family!=*fallback&&!family.starts_with(fallback))).flat_map(|name|crate::FONT_SOURCES.iter().filter(move|row|row.family==name)).collect();"
+  },
+  {
+   "id": "67",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "lookup.kind!==4||",
+   "replace": "lookup.kind!==4&&lookup.kind!==6||",
+   "note": "mark to mark has the layout of mark to base"
+  },
+  {
+   "id": "68",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "lookup.kind!=4||",
+   "replace": "!matches!(lookup.kind,4|6)||"
+  },
+  {
+   "id": "69",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "private baseX=0;",
+   "replace": "private markedGlyph=-1;private markedFace=-1;private markedX=0;private markedY=0;private baseX=0;"
+  },
+  {
+   "id": "70",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "if(lookup.kind!==4){this.markAt++;return;}this.phase=\"markBirth\";return;}",
+   "replace": "if(lookup.kind!==4&&(lookup.kind!==6||this.markedGlyph<0||this.markedFace!==this.faceAt)){this.markAt++;return;}this.phase=\"markBirth\";return;}"
+  },
+  {
+   "id": "71",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "this.markLookups!.get(this.markAt)!,this.baseGlyph,this.glyph,this.limits.maxWork)",
+   "replace": "this.markLookups!.get(this.markAt)!,this.markLookups!.get(this.markAt)!.kind===6?this.markedGlyph:this.baseGlyph,this.glyph,this.limits.maxWork)"
+  },
+  {
+   "id": "72",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "this.offsetX=this.baseX-this.x+this.pendingMarkX*scale;this.offsetY=this.baseY-this.y-this.pendingMarkY*scale;",
+   "replace": "const under=this.markLookups!.get(this.markAt)!.kind===6;this.offsetX=(under?this.markedX:this.baseX)-this.x+this.pendingMarkX*scale;this.offsetY=(under?this.markedY:this.baseY)-this.y-this.pendingMarkY*scale;"
+  },
+  {
+   "id": "73",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "if(!this.mark){this.baseX=this.x;this.baseY=this.y;this.baseGlyph=this.glyph;this.baseFace=this.faceAt;}",
+   "replace": "if(!this.mark){this.baseX=this.x;this.baseY=this.y;this.baseGlyph=this.glyph;this.baseFace=this.faceAt;this.markedGlyph=-1;}else{this.markedGlyph=this.glyph;this.markedFace=this.faceAt;this.markedX=this.x+this.offsetX;this.markedY=this.y+this.offsetY;}"
+  },
+  {
+   "id": "74",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "base_origin:[f64;2],base_face:",
+   "replace": "base_origin:[f64;2],marked:Option<(usize,u16,[f64;2])>,base_face:"
+  },
+  {
+   "id": "75",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "base_origin:[0.0;2],base_face:None,",
+   "replace": "base_origin:[0.0;2],marked:None,base_face:None,"
+  },
+  {
+   "id": "76",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "if lookup.kind!=4{self.mark_at+=1;return Ok(());}self.owners.mark_job=Some(FontMarkCursor::new(fonts[self.face_at].face,lookup,self.base_glyph,",
+   "replace": "let under=if lookup.kind==6{self.marked.filter(|marked|marked.0==self.face_at).map(|marked|marked.1)}else{Some(self.base_glyph).filter(|_|lookup.kind==4)};let Some(under)=under else{self.mark_at+=1;return Ok(());};self.owners.mark_job=Some(FontMarkCursor::new(fonts[self.face_at].face,lookup,under,"
+  },
+  {
+   "id": "77",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "self.offset_x=self.base_origin[0]-self.x+f64::from(attachment.x)*scale;self.offset_y=self.base_origin[1]-self.y-f64::from(attachment.y)*scale;",
+   "replace": "let lookup=*self.owners.mark_lookups.as_ref().ok_or(\"mark plan absent\")?.get(self.mark_at).ok_or(\"mark lookup absent\")?;let origin=match self.marked{Some((_,_,origin))if lookup.kind==6=>origin,_=>self.base_origin};self.offset_x=origin[0]-self.x+f64::from(attachment.x)*scale;self.offset_y=origin[1]-self.y-f64::from(attachment.y)*scale;"
+  },
+  {
+   "id": "78",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "self.base_origin=[self.x,self.y];self.base_face=Some(self.face_at);self.base_glyph=self.glyph;}",
+   "replace": "self.base_origin=[self.x,self.y];self.base_face=Some(self.face_at);self.base_glyph=self.glyph;self.marked=None;}else{self.marked=Some((self.face_at,self.glyph,[self.x+self.offset_x,self.y+self.offset_y]));}"
+  },
+  {
+   "id": "79",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🕳️unsupported/🟦️.ts",
+   "find": "const APPLIED={GSUB:[1,2,4,5,6],GPOS:[2,4]} as const;",
+   "replace": "const APPLIED={GSUB:[1,2,4,5,6],GPOS:[2,4,6]} as const;"
+  },
+  {
+   "id": "80",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🕳️unsupported/🦀️.rs",
+   "find": "&[2, 4], 9),",
+   "replace": "&[2, 4, 6], 9),"
+  },
+  {
+   "id": "81",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🕳️unsupported/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "{\n \"source\": \"feature tags computed independently from the fonts' own GSUB and GPOS lookup types\",\n \"fonts\": [\n  {\n   \"font\": \"🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf\",\n   \"features\": [\n    \"mkmk\"\n   ]\n  },\n  {\n   \"font\": \"🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf\",\n   \"features\": [\n    \"mkmk\"\n   ]\n  },\n  {\n   \"font\": \"🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf\",\n   \"features\": []\n  },\n  {\n   \"font\": \"🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf\",\n   \"features\": []\n  }\n ]\n}",
+   "replace": "{\n \"source\": \"feature tags computed independently from the fonts' own GSUB and GPOS lookup types\",\n \"fonts\": [\n  {\n   \"font\": \"🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf\",\n   \"features\": []\n  },\n  {\n   \"font\": \"🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf\",\n   \"features\": []\n  },\n  {\n   \"font\": \"🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf\",\n   \"features\": []\n  },\n  {\n   \"font\": \"🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf\",\n   \"features\": []\n  }\n ]\n}",
+   "note": "mark to mark is applied now"
+  }
+ ],
+ "open": [
+  "Rust is uncompiled. The TypeScript shaper and catalog edits were applied to a scratch copy and run under Node, not under the test runner; the inspector edits were not run.",
+  "Not done: GPOS 1 (single), 3 (cursive), 5 (mark to ligature), 7 and 8 (contextual positioning) and GSUB 8 (reverse chain). No font in the repository uses them; kern lookup flags other than the skipping of marks the run already does."
+ ]
+}

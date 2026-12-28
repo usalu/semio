@@ -1,0 +1,104 @@
+{
+  "schema": "drawing.document",
+  "id": "blank",
+  "layers": [
+    {
+      "kind": "shape",
+      "id": "shape-87a3bb9f984a3b1d1fed9a4662d0155060206d66682671617159443df488f4aa",
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "opacity": 1.0,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "shear": 0.0,
+        "rotation": 0.0
+      },
+      "attributes": {
+        "fillRule": "evenodd",
+        "fill": {
+          "kind": "solid",
+          "color": [
+            0.2,
+            0.7,
+            0.65,
+            1.0
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.1,
+            0.15,
+            0.2,
+            1.0
+          ],
+          "width": 2.0,
+          "cap": "round",
+          "join": "round"
+        }
+      },
+      "shapeKind": "rect",
+      "rect": {
+        "x": -97.82630272952849,
+        "y": 257.3975263647643,
+        "width": 457.3697270471464,
+        "height": 239.3568160669975
+      }
+    },
+    {
+      "kind": "shape",
+      "id": "shape-8f1a173316adf5c323be115f4b25fe97e5323a2045d6fa99defec72e12b0dffa",
+      "name": "",
+      "visible": true,
+      "locked": false,
+      "opacity": 1.0,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "shear": 0.0,
+        "rotation": 0.0
+      },
+      "attributes": {
+        "fillRule": "evenodd",
+        "fill": {
+          "kind": "solid",
+          "color": [
+            0.2,
+            0.7,
+            0.65,
+            1.0
+          ]
+        },
+        "stroke": {
+          "color": [
+            0.1,
+            0.15,
+            0.2,
+            1.0
+          ],
+          "width": 2.0,
+          "cap": "round",
+          "join": "round"
+        }
+      },
+      "shapeKind": "ellipse",
+      "ellipse": {
+        "cx": 893.1414392059553,
+        "cy": 377.07593439826303,
+        "rx": 228.68486352357314,
+        "ry": 119.67840803349876
+      }
+    }
+  ],
+  "artboard": {
+    "width": 1024.0,
+    "height": 1024.0
+  }
+}

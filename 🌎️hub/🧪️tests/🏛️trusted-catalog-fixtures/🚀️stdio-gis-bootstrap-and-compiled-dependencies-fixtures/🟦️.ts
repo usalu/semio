@@ -50,7 +50,7 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
     "duplicate-terrain", "terrain-target", "non-wasm", "readonly-editor", "mixed-package", "closure-order", "path-escape", "path-collision",
     "descriptor-max-plus-one", "cancel-before-publication", "candidate-crash", "stale-plan-generation",
   ]);
-  bootstrapAssert.deepEqual(Object.keys(fixture.sources), ["stdioReceipts", "gisReceipts"]);
+  bootstrapAssert.deepEqual(Object.keys(fixture.sources), ["stdioReceipts", "textReceipts", "gisReceipts"]);
   bootstrapAssert.deepEqual(fixture.rotation.sourceCases.map((row: any) => row.change), ["none", "replaced-bundle", "wrong-generation", "wrong-profile", "leaf-replaced-during-read", "cancel-before-read"]);
   bootstrapAssert.equal(fixture.rotation.writeCases.length, 7);
   bootstrapAssert.equal(new Set(fixture.rotation.writeCases.map((row: any) => row.id)).size, 7);
@@ -69,8 +69,9 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
   await proveTrustedGisRetainedBrowserFixture(repoRoot);
   await proveTrustedGisMapCollaborationContractFixture(repoRoot);
   const stdio = JSON.parse(readFileSync(join(repoRoot, fixture.sources.stdioReceipts), "utf8"));
+  const text = JSON.parse(readFileSync(join(repoRoot, fixture.sources.textReceipts), "utf8"));
   const gis = JSON.parse(readFileSync(join(repoRoot, fixture.sources.gisReceipts), "utf8"));
-  const codecs = { ...projectTrustedBootstrapCodecsV1(stdio, gis).codecs, "stdio-text": [] };
+  const { codecs } = projectTrustedBootstrapCodecsV1(stdio, gis, [text]);
   const profile = fixture.profile;
   const unique = (rows: readonly TrustedBootstrapCodec[]): boolean =>
     rows.length === new Set(rows.map((row) => JSON.stringify([row.artifactKind, row.artifactSchema, row.packSchemaHash]))).size && rows.every((row) => /^(?!0{64}$)[0-9a-f]{64}$/u.test(row.packSchemaHash));
@@ -93,7 +94,10 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
     profile.packages[1].pluginId !== "stdio" ||
     profile.packages[1].codecCount !== codecs.stdio.length ||
     profile.packages[1].targetCount !== 0 ||
-    profile.packages[2].pluginId !== "stdio-text" || profile.packages[2].codecCount !== 0 || profile.packages[2].targetCount !== 0
+    profile.packages[2].pluginId !== "stdio-text" ||
+    profile.packages[2].codecCount !== codecs["stdio-text"]?.length ||
+    !unique(codecs["stdio-text"]) ||
+    profile.packages[2].targetCount !== 0
   )
     throw new Error("trusted bootstrap package/target cardinality drifted");
   const linkedClaims = new Map<string, any>(profile.selectedClosure.map((identity: any) => [identity.pluginId, { identity, executionProtocol: { appChannelVersion: DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 }, directDependencies: identity.pluginId === "stdio" ? [] : [{ pluginId: "stdio", version: `=${identity.version}` }] }]));
@@ -201,7 +205,7 @@ export async function proveTrustedStdioGisBootstrapFixture(invocation: ScriptInv
   }
   await proveTrustedRotationSourceFixture(fixture);
   console.log(
-    `trusted-stdio-gis-bootstrap-oracle: packages=2 codecs=${codecs.stdio.length + codecs.gis.length} targets=1 hostile=${fixture.hostile.length} cancellation=${fixture.cancellationStages.length} descriptor-pairs=5 receipt-laws=3 stale-plan=1 scope-exports=5+node+webcrypto+first-party-pack+blake3=1; no materialization or hub activation claim`,
+    `trusted-stdio-gis-bootstrap-oracle: packages=${profile.packages.length} codecs=${Object.values(codecs).reduce((count, rows) => count + rows.length, 0)} targets=${profile.openTargets.length} hostile=${fixture.hostile.length} cancellation=${fixture.cancellationStages.length} descriptor-pairs=5 receipt-laws=3 stale-plan=1 scope-exports=5+node+webcrypto+first-party-pack+blake3=1; no materialization or hub activation claim`,
   );
 }
 

@@ -1,0 +1,114 @@
+/** 🧪️ The blob lane of one hub document over a socket double that speaks the real frames, with `@noble/hashes` (BLAKE3) as the
+ * independent oracle for every address that crosses it. */
+import { expect, test } from "bun:test";
+import { blake3 } from "@noble/hashes/blake3.js";
+import { ByteTreeJob } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts";
+import { blobReferenceLine } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🫧️blob-reference/🟦️.ts";
+import { BLOB_MISSING_REFUSAL_CODE, decodeBlobRequestFrame, encodeBlobReplyFrame, type BlobReply, type BlobRequest } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import type { ArtifactState } from "../../🧾️document-state/🟦️.ts";
+import { demandHubBlob, dropHubBlobs, followHubReferences, forgetMissingBlobs, holdForBlobs, receiveHubBlobFrame } from "../🟦️.ts";
+
+const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+const settled = async (done: () => boolean): Promise<void> => {
+  for (let turn = 0; turn < 2_000 && !done(); turn++) await new Promise(resolve => setTimeout(resolve, 1));
+  expect(done()).toBe(true);
+};
+
+function file(byteSize: number, seed: number) {
+  const bytes = Uint8Array.from({ length: byteSize }, (_, at) => (at + seed) % 251), tree = new ByteTreeJob(byteSize), blobs = new Map<string, Uint8Array>();
+  for (let at = 0; tree.nextLength !== undefined; at += 65_536) {
+    const chunk = bytes.slice(at, at + tree.nextLength);
+    blobs.set(tree.push(chunk), chunk);
+  }
+  const { reference, root } = tree.finish();
+  blobs.set(reference.root, root);
+  return { reference, blobs, line: blobReferenceLine([reference])! };
+}
+
+function document(held: Map<string, Uint8Array>) {
+  const log: BlobRequest[] = [], indexedDb = new IndexedDbDouble();
+  globalThis.indexedDB = indexedDb.factory;
+  let state!: ArtifactState;
+  const socket = {
+    readyState: WebSocket.OPEN as number,
+    send(frame: Uint8Array) {
+      const { request } = decodeBlobRequestFrame(frame);
+      log.push(request);
+      let reply: BlobReply;
+      if (request.kind === "query") reply = { kind: "missing", request: request.request, hashes: request.hashes.filter(hash => !held.has(hash)) };
+      else if (request.kind === "put") {
+        expect(hex(blake3(request.bytes))).toBe(request.hash);
+        held.set(request.hash, request.bytes);
+        reply = { kind: "ack", hash: request.hash };
+      } else {
+        const hash = request.hashes[0]!, bytes = held.get(hash);
+        reply = bytes ? { kind: "data", hash, encoding: "raw", bytes } : { kind: "absent", hash };
+      }
+      setTimeout(() => receiveHubBlobFrame(state, encodeBlobReplyFrame(reply, "command")), 0);
+    },
+  };
+  state = { socket, docAbort: new AbortController(), status: {}, config: { documentId: "test", bindings: [] } } as unknown as ArtifactState;
+  return { state, socket, log, local: browserBlobStore({ factory: indexedDb.factory }) };
+}
+
+const puts = (log: readonly BlobRequest[]) => log.filter(request => request.kind === "put").length;
+
+test("a batch is held until what it names is uploaded and not held again", async () => {
+  const named = file(70_000, 1), hub = new Map<string, Uint8Array>(), author = document(hub);
+  await author.local.pin("test", [...named.blobs].map(([hash, bytes]) => ({ hash, mediaType: "application/octet-stream", bytes })));
+  let resumed = 0;
+  expect(holdForBlobs(author.state, [named.line], () => resumed++)).toBe(true);
+  expect(holdForBlobs(author.state, [named.line], () => resumed++)).toBe(true);
+  await settled(() => resumed === 1);
+  expect([...hub.keys()].sort()).toEqual([...named.blobs.keys()].sort());
+  expect(holdForBlobs(author.state, [named.line], () => resumed++)).toBe(false);
+  expect(puts(author.log)).toBe(named.blobs.size);
+});
+
+test("a refusal for missing content makes the batch check the hub again", async () => {
+  const named = file(10, 2), hub = new Map<string, Uint8Array>(), author = document(hub);
+  await author.local.pin("test", [...named.blobs].map(([hash, bytes]) => ({ hash, mediaType: "application/octet-stream", bytes })));
+  let resumed = 0;
+  holdForBlobs(author.state, [named.line], () => resumed++);
+  await settled(() => resumed === 1);
+  hub.clear();
+  const refusal = new TextEncoder().encode(JSON.stringify([{ code: BLOB_MISSING_REFUSAL_CODE }]));
+  expect(forgetMissingBlobs(author.state, refusal)).toBe(true);
+  expect(holdForBlobs(author.state, [named.line], () => resumed++)).toBe(true);
+  await settled(() => resumed === 2);
+  expect(hub.size).toBe(named.blobs.size);
+});
+
+test("what remote edits name is fetched in the background", async () => {
+  const named = file(70_000, 3), reader = document(new Map(named.blobs));
+  followHubReferences(reader.state, [{ references: named.line }]);
+  await settled(() => reader.log.filter(request => request.kind === "get").length === named.blobs.size);
+  for (const hash of named.blobs.keys()) {
+    let held = await reader.local.get(hash);
+    for (let turn = 0; !held && turn < 100; turn++) held = await new Promise(resolve => setTimeout(resolve, 1)).then(() => reader.local.get(hash));
+    expect(hex(blake3(new Uint8Array(held!.bytes)))).toBe(hash);
+  }
+});
+
+test("a load that missed waits for the author and for the socket", async () => {
+  const named = file(10, 4), [hash, bytes] = [...named.blobs][0]!, hub = new Map<string, Uint8Array>(), reader = document(hub);
+  reader.socket.readyState = WebSocket.CLOSED;
+  let answered: Uint8Array | undefined;
+  void demandHubBlob(reader.state, hash).then(value => (answered = value));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(answered).toBeUndefined();
+  reader.socket.readyState = WebSocket.OPEN;
+  dropHubBlobs(reader.state);
+  hub.set(hash, bytes);
+  await settled(() => answered !== undefined);
+  expect(hex(answered!)).toBe(hex(bytes));
+});
+
+test("a demand ends with its signal", async () => {
+  const reader = document(new Map()), stop = new AbortController();
+  const demand = demandHubBlob(reader.state, "0".repeat(64), stop.signal);
+  stop.abort();
+  await expect(demand).rejects.toThrow();
+});

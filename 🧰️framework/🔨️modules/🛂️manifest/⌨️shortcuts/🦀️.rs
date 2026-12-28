@@ -19,18 +19,27 @@ pub const SHELL_FIND_CONTROL_ID: &str = "ui.find.toggle";
 /// ⌨️ The chord the shell's own find moves to while an app declares a find.
 pub const SHELL_FIND_YIELD_KEYS: &str = "mod+shift+f";
 
-/// 🔎️ An app's declared find: its panel tab and the node key of its query field.
+/// 🔎️ A declared panel field or active-mode tool whose window publishes a query.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AppFind {
-    pub panel_tab_id: String,
-    pub field_key: String,
+pub enum AppFind {
+    Panel { panel_tab_id: String, field_key: String },
+    Tool { tool_id: String, window_kind_id: String, input_id_prefix: String },
 }
 
 /// 🔎️ The find `binding` declares, `None` for every other binding.
 pub fn app_find(action: &str, args: Option<&DslValue>) -> Option<AppFind> {
-    let text = |name: &str| args?.get(name)?.as_str().map(str::to_owned);
     (action == APP_FIND_ACTION_ID).then_some(())?;
-    Some(AppFind { panel_tab_id: text("panelTabId")?, field_key: text("fieldKey")? })
+    let DslValue::Object(entries) = args? else { return None };
+    let text = |name: &str| {
+        let mut values = entries.iter().filter(|(key, _)| key == name);
+        let value = values.next()?.1.as_str().filter(|value| !value.is_empty())?;
+        values.next().is_none().then(|| value.to_owned())
+    };
+    match entries.len() {
+        2 => Some(AppFind::Panel { panel_tab_id: text("panelTabId")?, field_key: text("fieldKey")? }),
+        3 => Some(AppFind::Tool { tool_id: text("toolId")?, window_kind_id: text("windowKindId")?, input_id_prefix: text("inputIdPrefix")? }),
+        _ => None,
+    }
 }
 
 /// 🤝️ The user's shell overrides, with the shell's find moved aside while the app declares its own; a user override wins.

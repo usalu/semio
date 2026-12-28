@@ -1,0 +1,12 @@
+// change-skin mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeSkinPayloadV1 {
+  uint64 skin = 1;
+  optional string name = 2;
+  repeated uint64 joints = 3;
+  optional uint64 skeleton = 4;
+  optional uint64 inverse_bind_matrices = 5;
+  bool restoring = 6;
+}
+message GltfChangeSkinMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

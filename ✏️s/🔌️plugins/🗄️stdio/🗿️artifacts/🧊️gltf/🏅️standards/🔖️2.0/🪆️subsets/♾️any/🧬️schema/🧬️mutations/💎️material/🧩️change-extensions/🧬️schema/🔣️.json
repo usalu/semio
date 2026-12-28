@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-material-extensions/schema.json",
+  "title": "GltfChangeMaterialExtensionsPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "material",
+    "data"
+  ],
+  "properties": {
+    "material": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Material",
+          "de": "Material"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "data": {
+      "$ref": "#/$defs/GltfDataPresence",
+      "x-semio-ui": {
+        "label": {
+          "en": "Extension data",
+          "de": "Erweiterungsdaten"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "ChangeMaterialExtensionsMutation": {
+      "description": "The whole wire of ChangeMaterialExtensionsMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    },
+    "GltfDataPresence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "absent",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Presence",
+                  "de": "Vorhandensein"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "value"
+          ],
+          "properties": {
+            "state": {
+              "const": "present",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Presence",
+                  "de": "Vorhandensein"
+                }
+              }
+            },
+            "value": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfJson",
+              "x-semio-ui": {
+                "label": {
+                  "en": "JSON value",
+                  "de": "JSON-Wert"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

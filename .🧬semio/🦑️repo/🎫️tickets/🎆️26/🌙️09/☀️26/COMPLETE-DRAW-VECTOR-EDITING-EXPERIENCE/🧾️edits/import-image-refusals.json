@@ -1,0 +1,48 @@
+{
+ "plan": "import-image-refusals",
+ "owner": "a431ec3b93d3a0c22",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "R1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "  (!self.complete&&(import_image::asks_for_replacement(payload)||import_image::validate(payload).is_ok())&&snapshot.layers.len()+snapshot.assets.len()<=4096).then_some(1)",
+   "replace": "  (!self.complete).then_some(1)"
+  },
+  {
+   "id": "R2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "let DrawingCommand::ImportImage(payload)=command else{return None};\n",
+   "replace": "let DrawingCommand::ImportImage(_)=command else{return None};\n"
+  },
+  {
+   "id": "R3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "fn extent(&self,command:&DrawingCommand,snapshot:&DrawingSnapshot,",
+   "replace": "fn extent(&self,command:&DrawingCommand,_snapshot:&DrawingSnapshot,"
+  },
+  {
+   "id": "R4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "pub fn validate(input:&ImportImage)->Result<(),Fault> {",
+   "replace": "/// 🧲️ Whether the data URL starts like a PNG or a JPEG file, whatever its name or declared type says.\nfn starts_like_a_picture(payload:&str)->bool{payload.split_once(',').is_some_and(|(_,body)|body.starts_with(\"iVBORw0KGgo\")||body.starts_with(\"/9j/\"))}\npub fn validate(input:&ImportImage)->Result<(),Fault> {if !input.payload.is_empty()&&!starts_like_a_picture(&input.payload){return Err(Fault::from(\"drawing.import.image-type\"));}"
+  },
+  {
+   "id": "R5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.cancelled\", ",
+   "replace": "            (\"drawing.import.image-type\", LocalizedLabel::native(\"This picture type cannot be imported. GIF, WebP, HEIC and BMP files cannot; PNG, JPEG and SVG can.\", \"Dieser Bildtyp kann nicht importiert werden. GIF-, WebP-, HEIC- und BMP-Dateien gehen nicht; PNG, JPEG und SVG schon.\")),\n            (\"drawing.import.cancelled\", "
+  },
+  {
+   "id": "R6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "use semio_framework_test_fixtures::fixture_text;\n",
+   "replace": "use semio_framework_test_fixtures::fixture_text;\n\n#[test]\nfn a_file_that_is_no_png_or_jpeg_is_refused_by_its_content() {\n    for payload in [\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\", \"data:image/png;base64,R0lGODlhAQABAAAAACw=\", \"data:image/webp;base64,UklGRhoAAABXRUJQ\", \"data:image/bmp;base64,Qk06AAAAAAAAAA==\"] {\n        let input = ImportImage { payload: payload.into(), name: Some(\"notes.png\".into()), parent_id: None, insert_index: None, x: None, y: None, replace_id: None };\n        assert!(format!(\"{:?}\", validate(&input).unwrap_err()).contains(\"drawing.import.image-type\"), \"{payload}\");\n    }\n}\n"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "Not compiled or run."
+ ]
+}

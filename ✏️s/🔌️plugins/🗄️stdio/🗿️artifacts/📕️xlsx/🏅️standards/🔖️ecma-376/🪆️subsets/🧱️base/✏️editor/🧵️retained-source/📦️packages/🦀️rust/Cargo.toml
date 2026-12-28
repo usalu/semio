@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../../../🧬️schema/📘️workbook-selection/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
@@ -24,6 +25,7 @@ semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-worksheet-read = { path = "../../../📖️worksheet-read/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-s-artifact-stdio-xml = { workspace = true }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 

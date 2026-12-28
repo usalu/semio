@@ -1,0 +1,24 @@
+{
+ "plan": "coordinator via ade985947885aad60: the inspector shows position and size twice",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "        if !entries.is_empty() { tree = tree.window_section(windows, section, Some(ui::Label(text(label.as_str())?)), true, &entries, field)?; }",
+   "replace": "        let repeated = section == \"drawing-inspector.geometry\" && selected.iter().all(|layer| matches!(layer, DrawingLayerNode::Shape(shape) if !shape.shape_kind.eq_str(\"line\")));\n        if !entries.is_empty() { tree = tree.window_section(windows, section, Some(ui::Label(text(label.as_str())?)), !repeated, &entries, field)?; }"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "/// 🧭️ Neutral eligibility cases",
+   "replace": "/// 🪞️ Position and size stand once: the authored numbers of a shape repeat them and stay closed, the end points of a line do not.\n#[test]\nfn a_shape_shows_position_and_size_once() {\n    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();\n    let mut layer = create_drawing_shape_layer_rect(DrawingIdentity::admit(\"Rectangle\".to_string().into()).expect(\"nonempty authored identity\"), \"Rectangle\");\n    layer_base_mut(&mut layer).id = \"layer\".into();\n    let document = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };\n    for (locale, labels) in [(semio_ui_locale::Locale::En, &DrawingPlayLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &DrawingPlayLabels::NATIVE_DE)] {\n        let view = tall_view(locale);\n        let tree = render(&document, &[\"layer\".into()], labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_PROPERTIES)).unwrap();\n        let json = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();\n        assert!(json.contains(\"drawing-inspector.setWidth.input\") && !json.contains(\"drawing-inspector.rectWidth.input\"), \"{json}\");\n        assert!(json.contains(labels.geometry_section.as_str()), \"the authored numbers stay one click away\");\n        retire_inspector_view(view);\n    }\n}\n\n/// 🧭️ Neutral eligibility cases"
+  }
+ ],
+ "open": [
+  "Not compiled or run.",
+  "The raw decimals are handled by number-field-rounding. The decimal comma comes from the browser's own number input (it follows the system language, not the interface language); changing it needs a text input with a decimal keyboard."
+ ]
+}

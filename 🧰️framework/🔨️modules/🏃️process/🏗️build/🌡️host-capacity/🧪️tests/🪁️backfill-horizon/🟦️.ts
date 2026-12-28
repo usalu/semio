@@ -13,7 +13,7 @@ import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️valid
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json";
 
-type Scenario=typeof fixture.scenarios[number]&{backfillMaximumBasisPoints?:number;withoutHorizon?:boolean;released?:number};
+type Scenario=typeof fixture.scenarios[number]&{backfillMaximumBasisPoints?:number;withoutHorizon?:boolean;released?:number;availableMegabytes?:number;grants?:typeof fixture.grants};
 const python=requireTestToolV1("python"),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as {unit:{admit:boolean;reason:string;headStartMilliseconds:number|null}[];scenarios:{ahead:number[];head:boolean}[]};})();
 const {lightLane:_lane,...whole}=(buildPolicy as unknown as {hostCapacity:{wait:{backfill:never;farHeadBasisPoints:number;farHeadMilliseconds:number};lightLane:unknown}}).hostCapacity,{farHeadBasisPoints:_far,farHeadMilliseconds:_farEnd,...strictWait}=whole.wait,shipped={...whole,wait:strictWait},policy=readHostCapacityPolicyV1(shipped),rule=policy.wait.backfill!,now=1000000000;
@@ -21,7 +21,7 @@ const request=(id:string,megabytes:number,durationSeconds?:number)=>({id,operati
 
 const play=(row:Scenario)=>{
  const {backfill:_,...bare}=shipped.wait,tuned=readHostCapacityPolicyV1({...shipped,wait:row.withoutHorizon===true?bare:{...bare,backfill:{...rule,...row.backfillMaximumBasisPoints===undefined?{}:{maximumBasisPoints:row.backfillMaximumBasisPoints}}}} as never);
- const grants=fixture.grants.filter((_,at)=>at!==row.released),available=fixture.availableMegabytes+(row.released===undefined?0:fixture.grants[row.released]!.observed);
+ const all=row.grants??fixture.grants,grants=all.filter((_,at)=>at!==row.released),available=(row.availableMegabytes??fixture.availableMegabytes)+(row.released===undefined?0:all[row.released]!.observed);
  const ledger:HostGrantV1[]=grants.map((each,at)=>({id:`grant${at}xxxxxxxx`,operation:"build",jobs:1,cpu:1,reservedMegabytes:each.reserved,admittedAtMs:now-each.ageSeconds*1000,observedMegabytes:each.observed,pid:1,startMs:1,bootAtMs:0,durationMilliseconds:each.durationSeconds*1000}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:null},ledger);
  const arrived=now-row.headWaitedSeconds*1000,stream=row.stream as readonly {megabytes:number;durationSeconds?:number}[];
@@ -34,7 +34,7 @@ test("the delay test equals the independent Python oracle on every unit case, an
  fixture.unit.forEach((row,index)=>{
   expect(validateJsonSchemaSubset({definitions:horizonSchema.definitions,$ref:"#/definitions/Facts"},row.facts),row.name).toEqual([]);
   const {assumedDurationMilliseconds:_assumed,unlearnedElapsedBasisPoints:_elapsed,coldDelayMilliseconds:_cold,...cool}=rule,verdict=hostBackfillV1((row as {withoutCold?:boolean}).withoutCold===true?cool:rule,row.facts as HostBackfillFactsV1);
-  expect(verdict,row.name).toEqual(expected.unit[index]!);
+  expect<object>(verdict,row.name).toEqual(expected.unit[index]!);
   expect(validateJsonSchemaSubset({definitions:horizonSchema.definitions,$ref:"#/definitions/Verdict"},verdict),row.name).toEqual([]);
  });
 });

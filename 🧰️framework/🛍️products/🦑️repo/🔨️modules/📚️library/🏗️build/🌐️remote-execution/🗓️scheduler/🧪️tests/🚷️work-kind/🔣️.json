@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "policy": {"baseSeconds": 10, "maximumSeconds": 300, "kindMaximumSeconds": 60, "factor": 2, "replicaWaitSeconds": 8, "revalidateSeconds": 5},
+  "scopes": {"not-ready": "kind", "slots": "worker"},
+  "steps": [
+    {"at": 0, "do": "refuse", "cause": "not-ready", "kind": "operation:graph"},
+    {"at": 1, "do": "ask", "kind": "operation:graph", "open": false},
+    {"at": 1, "do": "ask", "kind": "operation:cargo", "open": true},
+    {"at": 1, "do": "ask", "kind": "test", "open": true},
+    {"at": 1, "do": "ask", "kind": "unit", "open": true},
+    {"at": 6, "do": "report"},
+    {"at": 6, "do": "ask", "kind": "operation:graph", "open": false},
+    {"at": 10, "do": "ask", "kind": "operation:graph", "open": true},
+    {"at": 10, "do": "succeed", "kind": "unit"},
+    {"at": 11, "do": "refuse", "cause": "not-ready", "kind": "operation:graph"},
+    {"at": 30, "do": "ask", "kind": "operation:graph", "open": false},
+    {"at": 31, "do": "ask", "kind": "operation:graph", "open": true},
+    {"at": 31, "do": "refuse", "cause": "not-ready", "kind": "operation:graph"},
+    {"at": 71, "do": "refuse", "cause": "not-ready", "kind": "operation:graph"},
+    {"at": 130, "do": "ask", "kind": "operation:graph", "open": false},
+    {"at": 131, "do": "ask", "kind": "operation:graph", "open": true},
+    {"at": 131, "do": "succeed", "kind": "operation:graph"},
+    {"at": 132, "do": "refuse", "cause": "not-ready", "kind": "operation:graph"},
+    {"at": 142, "do": "ask", "kind": "operation:graph", "open": true},
+    {"at": 143, "do": "refuse", "cause": "slots", "kind": "unit"},
+    {"at": 144, "do": "ask", "kind": "unit", "open": false},
+    {"at": 144, "do": "ask", "kind": "operation:graph", "open": false},
+    {"at": 149, "do": "report"},
+    {"at": 149, "do": "ask", "kind": "unit", "open": true}
+  ]
+}

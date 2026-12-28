@@ -63,3 +63,20 @@ fn tool_shortcut_chords_agree_with_an_independent_reference_matcher() {
         assert_eq!(reference, row["matches"].as_bool().unwrap(), "chord {chord} against the fixture");
     }
 }
+
+#[test]
+fn menu_actions_preserve_the_mounted_id_for_direct_and_staged_dispatch() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/📂️context-menus-and-drops/window-menu.json")).unwrap();
+    for window in fixture["windows"].as_array().unwrap() {
+        let id = window["id"].as_str().unwrap();
+        let action = window["action"].as_str().unwrap();
+        for (verb, staged) in [(action, false), ("resize", true)] {
+            let item = crate::window_menu_descriptor("editor.input", id, verb, staged);
+            assert_eq!(item.controller_id, "editor.input");
+            assert_eq!(item.action, if staged { "shell.openActionPane" } else { verb });
+            let args = item.args.unwrap();
+            assert_eq!(args.get("windowId").and_then(|value| value.as_str()), Some(id));
+            assert_eq!(args.get("actionId").and_then(|value| value.as_str()), staged.then_some(verb));
+        }
+    }
+}

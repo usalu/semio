@@ -4,7 +4,8 @@
 //! names, normals, UVs, vertex colours and the base colour texture or factor. Triangles, strips and fans; sparse, normalized and quantized accessors. A mesh
 //! using several materials becomes one object per material.
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
-use crate::scene::{euler_degrees_from_rows, infer_smoothing, snapshot_from_scene, solid_texture, text_error, weld, Corner, Face, Scene, SceneError, SceneObject, Texture};
+use semio_s_artifact_lowpoly_lowpoly_model::axes::intrinsic_xyz_degrees;
+use crate::scene::{ infer_smoothing, snapshot_from_scene, solid_texture, text_error, weld, Corner, Face, Scene, SceneError, SceneObject, Texture};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolySnapshot, LowpolyTransform};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_accessor;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri;
@@ -67,7 +68,7 @@ fn decompose(m: &Matrix) -> Option<LowpolyTransform> {
         return None;
     }
     let rows = std::array::from_fn(|row| std::array::from_fn(|column| columns[column][row]));
-    Some(LowpolyTransform { position: [m[12] as f32, m[13] as f32, m[14] as f32], rotation: euler_degrees_from_rows(rows), scale: scale.map(|s| s as f32) })
+    Some(LowpolyTransform { position: [m[12] as f32, m[13] as f32, m[14] as f32], rotation: intrinsic_xyz_degrees(rows), scale: scale.map(|s| s as f32) })
 }
 
 fn accessor<const N: usize>(from: &GltfSnapshot, index: usize) -> Result<Vec<[f32; N]>, SceneError> {

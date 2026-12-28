@@ -1,0 +1,11 @@
+# change-material-texture mutation facet.
+enum GltfMaterialTextureSlotValue { baseColor metallicRoughness normal occlusion emissive }
+input GltfTextureBindingV1Input { index: Int!, texCoord: Int }
+input GltfChangeMaterialTexturePayloadV1 {
+  material: Int!
+  slot: GltfMaterialTextureSlotValue!
+  binding: GltfTextureBindingV1Input
+  prune: Boolean!
+  restoring: Boolean
+}
+type GltfChangeMaterialTextureMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

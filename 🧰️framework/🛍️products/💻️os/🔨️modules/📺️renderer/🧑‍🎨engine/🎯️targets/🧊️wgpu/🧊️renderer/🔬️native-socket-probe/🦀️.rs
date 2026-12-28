@@ -254,25 +254,34 @@ pub async fn run_smoke(plugin_filter: &str, plugin_modules_root: std::path::Path
     run_smoke_with_axes(plugin_filter,plugin_modules_root,services,axes).await
 }
 
-/// 🧭️ Boots the exact selected native plugin under caller-declared presentation axes.
+/// 🐚️ Boots the native smoke shell with the same component, document services and actions as the interactive host.
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn run_smoke_with_axes(plugin_filter: &str, plugin_modules_root: std::path::PathBuf,services:Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>,axes:(semio_ui_locale::Locale,semio_ui_locale::Terminology)) -> i32 {
+pub async fn boot_native_smoke_shell(
+    plugin_filter: &str,
+    plugin_modules_root: &std::path::Path,
+    services: Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>,
+    axes: (semio_ui_locale::Locale, semio_ui_locale::Terminology),
+) -> Result<ShellState, String> {
     runtime_assets::install_native_runtime_assets();
-    let loaded = match load_wasm_plugins(plugin_filter, &plugin_modules_root).await {
-        Ok(entries) => entries,
-        Err(error) => {
-            eprintln!("smoke: load_wasm_plugins failed: {error}");
-            return 1;
-        }
-    };
+    let loaded = load_wasm_plugins(plugin_filter, plugin_modules_root).await.map_err(|error| format!("load_wasm_plugins failed: {error}"))?;
     let entries = filter_plugins(loaded, plugin_filter);
     let (locale, terminology) = axes;
     let mut shell = ShellState::new(entries, plugin_filter.to_string(), locale, terminology);
     shell.opening.install_document_services(services, &mut shell.directory);
-    if let Err(error) = semio_renderer_wgpu_shell_actions::ActionsCtx::of(&mut shell).boot().await {
-        eprintln!("smoke: shell.boot() failed: {error}");
-        return 1;
-    }
+    ActionsCtx::of(&mut shell).boot().await.map_err(|error| format!("shell.boot() failed: {error}"))?;
+    Ok(shell)
+}
+
+/// 🧭️ Boots the exact selected native plugin under caller-declared presentation axes.
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn run_smoke_with_axes(plugin_filter: &str, plugin_modules_root: std::path::PathBuf,services:Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>,axes:(semio_ui_locale::Locale,semio_ui_locale::Terminology)) -> i32 {
+    let mut shell = match boot_native_smoke_shell(plugin_filter, &plugin_modules_root, services, axes).await {
+        Ok(shell) => shell,
+        Err(error) => {
+            eprintln!("smoke: {error}");
+            return 1;
+        }
+    };
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     while std::time::Instant::now() < deadline {
         semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut shell).pump_sync_events().await;

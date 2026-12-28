@@ -1,0 +1,33 @@
+{
+  "document": {
+    "schema": "drawing.document",
+    "id": "layer-view",
+    "layers": [
+      {"kind": "shape", "id": "rect", "name": "Rect", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "shapeKind": "rect", "rect": {"x": 0, "y": 0, "width": 8, "height": 4}},
+      {"kind": "group", "id": "outer", "name": "Outer", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "children": [{"kind": "path", "id": "path", "name": "Path", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [8, 0]}, {"kind": "quad", "ctrl": [8, 8], "to": [0, 8]}, {"kind": "close"}]}, {"kind": "group", "id": "inner", "name": "Inner", "visible": true, "locked": true, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "children": [{"kind": "shape", "id": "circle", "name": "Circle", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "shapeKind": "circle", "circle": {"cx": 0, "cy": 0, "r": 2}}, {"kind": "text", "id": "text", "name": "Text", "visible": false, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "x": 0, "y": 0, "content": "Hi", "size": 12, "fontFamily": "anta"}]}, {"kind": "image", "id": "image", "name": "Image", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "imageKey": "picture", "width": 4, "height": 4}]},
+      {"kind": "group", "id": "empty", "name": "Empty", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "children": []},
+      {"kind": "boolean", "id": "boolean", "name": "Boolean", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "operation": "union", "children": ["rect", "circle"]},
+      {"kind": "trace", "id": "trace", "name": "Trace", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": {"x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0}, "sourceKey": "picture", "params": {"threshold": 0.5, "simplifyEpsilon": 1.5}}
+    ]
+  },
+  "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [8, 0]}, {"kind": "quad", "ctrl": [8, 8], "to": [0, 8]}, {"kind": "close"}],
+  "rows": [
+    {"id": "rect", "kind": "shape", "depth": 0, "index": 0, "visible": true, "locked": false, "children": 0},
+    {"id": "outer", "kind": "group", "depth": 0, "index": 1, "visible": true, "locked": false, "children": 3},
+    {"id": "path", "kind": "path", "depth": 1, "index": 0, "visible": true, "locked": false, "children": 0},
+    {"id": "inner", "kind": "group", "depth": 1, "index": 1, "visible": true, "locked": true, "children": 2},
+    {"id": "circle", "kind": "shape", "depth": 2, "index": 0, "visible": true, "locked": false, "children": 0},
+    {"id": "text", "kind": "text", "depth": 2, "index": 1, "visible": false, "locked": false, "children": 0},
+    {"id": "image", "kind": "image", "depth": 1, "index": 2, "visible": true, "locked": false, "children": 0},
+    {"id": "empty", "kind": "group", "depth": 0, "index": 2, "visible": true, "locked": false, "children": 0},
+    {"id": "boolean", "kind": "boolean", "depth": 0, "index": 3, "visible": true, "locked": false, "children": 0},
+    {"id": "trace", "kind": "trace", "depth": 0, "index": 4, "visible": true, "locked": false, "children": 0}
+  ],
+  "changedWhenCircleChanges": ["outer", "inner", "circle"],
+  "generated": [
+    {"name": "one layer above the shown limit", "layers": 1025, "roots": 8, "fanout": 8, "grant": 64, "turns": 17, "deepest": 3, "order": 3203351633},
+    {"name": "ten thousand layers", "layers": 10000, "roots": 8, "fanout": 8, "grant": 256, "turns": 40, "deepest": 4, "order": 4210667581},
+    {"name": "ten thousand roots", "layers": 10000, "roots": 10000, "fanout": 1, "grant": 1024, "turns": 10, "deepest": 0, "order": 1657779477},
+    {"name": "deeper than an edit reaches", "layers": 40, "roots": 1, "fanout": 1, "grant": 7, "turns": 6, "deepest": 39, "order": 3388221373}
+  ]
+}

@@ -37,6 +37,10 @@ pub struct ProgramEphemeralSnapshot {
 const DOCUMENT_LOAD_CANCELLED: &str = "document.load-cancelled: the load was cancelled; the previous document is unchanged";
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "📄️command-pages/🦀️.rs"]
+pub mod command_page_source;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "💾️save/🦀️.rs"]
 pub mod native_save;
 
@@ -379,9 +383,13 @@ use semio_framework_value::ToValue;
 
     pub async fn handle_command(client: &KernelClient, instance_id: u32, command_json: &str, view_state: &ViewModel) -> Result<InvocationResult, ProgramFault> {
         let invocation: semio_framework::manifest::CommandInvocation = semio_framework_pack_json::from_json_str(command_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+        handle_invocation(client, instance_id, &invocation, view_state).await
+    }
+
+    pub async fn handle_invocation(client: &KernelClient, instance_id: u32, invocation: &semio_framework::manifest::CommandInvocation, view_state: &ViewModel) -> Result<InvocationResult, ProgramFault> {
         let seq = next_seq();
         let admission = client.reserve_product_replay_admission(instance_id)?;
-        let mut outcome = exchange(client, instance_id, vec![AppCommand::Command { seq, command: encode_wire(&invocation), view_state: encode_wire(view_state) }]).await?;
+        let mut outcome = exchange(client, instance_id, vec![AppCommand::Command { seq, command: encode_wire(invocation), view_state: encode_wire(view_state) }]).await?;
         let replay = match outcome.take_product_replay_authority(instance_id, admission) {
             MountedProductReplayAdmission::None => None,
             MountedProductReplayAdmission::Admitted(authority) => Some(authority),

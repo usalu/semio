@@ -1,0 +1,74 @@
+{
+  "schema": "semio.test.block5d-forest-boundary.v1",
+  "source": {
+    "snapshotPath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
+    "snapshotSha256": "f8e171c90c2a409abf73b752d9a17ac44e8c0a161e1ffc8e49b3cec7e11b7dcf",
+    "dslPath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🖼️assets/🌲️hexagonal-cut-concrete-forest/🗣️.dsl.semio",
+    "dslSha256": "68524c8738543ae3199a5bf40093a6e365a7c16bfc298a8d00708871545ffdd7"
+  },
+  "expected": {
+    "partId": "Hexagonal Cut Concrete Forest Left",
+    "part2d": {
+      "shape": "circle",
+      "radius": 20
+    },
+    "part3d": {
+      "orientation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "representationId": "r0",
+    "meshUrl": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb",
+    "gripKind": "b-l",
+    "defaultRopeKind": "rope.link",
+    "grip": {
+      "id": "g0",
+      "gripKind": "b-l",
+      "angle": -0.1,
+      "radius2d": 3,
+      "position": [
+        4.05,
+        4.68,
+        3
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "radius3d": 0.36
+    },
+    "camera2d": {
+      "x": 230.7,
+      "y": 93.5,
+      "zoom": 2
+    },
+    "camera3d": {
+      "position": [
+        30,
+        -30,
+        20
+      ],
+      "target": [
+        7,
+        0,
+        3
+      ],
+      "zoom": 3
+    }
+  },
+  "admission": {
+    "firstRefusal": "unsupported presentation, grip, compatibility or attribution data",
+    "firstChange": "preserve optional unplaced 2d presentation and 3d defaults",
+    "afterPresentation": [
+      "authored grip template",
+      "unresolved rope-kind reference",
+      "representation byte authority",
+      "source camera and meta ownership"
+    ],
+    "mutationsOnRefusal": 0
+  }
+}

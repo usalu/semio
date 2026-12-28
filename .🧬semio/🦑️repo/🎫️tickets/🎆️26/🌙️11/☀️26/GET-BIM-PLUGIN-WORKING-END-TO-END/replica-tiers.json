@@ -1,0 +1,1 @@
+{"deleted":[{"git":"known","expected":"stale"},{"git":"error","expected":"hold"},{"git":"unknown","expected":"publish"},{"git":"no-git","expected":"publish"}],"lines":{"base":"old line\n","head":"old line\n new line \n new line \nx\n","incoming":"old line\n","expected":1}}

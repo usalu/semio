@@ -148,7 +148,7 @@ pub fn current<C>(view: &semio_plugin::ConfigView<'_, C>) -> GisTerrainViewerWin
 
 /// 🪟️ Binds one mutation to the exact viewer window the gesture came from.
 pub fn addressed(view: Option<&semio_plugin::ViewModel>, mutation: GisTerrainViewerWindowConfigMutation) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
-    let refused = || semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.terrain.viewer.window-required"), "Choose the terrain window to configure.");
+    let refused = || crate::viewer::gisterrain::refusals::Refusal::Window.fault();
     let view = view.ok_or_else(refused)?;
     let window_id = view.window_id.as_deref().ok_or_else(refused)?;
     if !view.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == super::WINDOW_KIND_ID) {

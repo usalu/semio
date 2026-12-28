@@ -134,7 +134,7 @@ impl GisTerrainWindowConfig {
 
 /// 🎥️ Saves the window's camera in the geographic frame active when it was captured.
 pub fn addressed_camera(view: &semio_plugin::ViewModel, document: &GisTerrainSnapshot, camera_json: &str, saved: &str) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
-    let camera_json = framed_terrain_camera_json(camera_json, document, saved).ok_or_else(|| semio_plugin::Fault::from("gis-terrain-camera-json-invalid"))?;
+    let camera_json = framed_terrain_camera_json(camera_json, document, saved).ok_or_else(|| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("gis.terrain.camera.invalid"), "The camera position is invalid."))?;
     addressed(view, GisTerrainWindowConfigMutation::SetCamera(SetCamera { camera_json }))
 }
 
@@ -206,7 +206,7 @@ pub fn addressed(view: &semio_plugin::ViewModel, mutation: GisTerrainWindowConfi
     let window_id = view.window_id.as_deref().ok_or_else(missing_window)?;
     let kind = view.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
     if kind != Some(super::GIS3D_PLAY_WINDOW_MAIN) {
-        return Err(semio_plugin::Fault::from("gis-terrain-window-kind-required"));
+        return Err(missing_window());
     }
     Ok(semio_plugin::WindowConfigMutation::of::<GisTerrainWindowConfigOwner>(window_id, mutation))
 }

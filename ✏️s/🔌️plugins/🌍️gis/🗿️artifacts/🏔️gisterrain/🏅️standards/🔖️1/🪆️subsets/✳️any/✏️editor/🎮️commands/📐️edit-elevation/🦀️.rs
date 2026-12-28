@@ -21,9 +21,12 @@ pub struct EditElevation {
     pub value: i32,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub stroke: Option<Vec<[u32; 2]>>,
+    /// 🌱️ The pattern of the noise operation, chosen by the first sample when absent.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u32>,
 }
 
-const OPERATIONS: [(Operation, &str, &str, &str); 7] = [
+const OPERATIONS: [(Operation, &str, &str, &str); 9] = [
     (Operation::SetSample, "set-sample", "Set Sample Height", "Punkthöhe festlegen"),
     (Operation::RaiseLower, "raise-lower", "Raise or Lower Area", "Bereich anheben oder absenken"),
     (Operation::Flatten, "flatten", "Grade to Elevation", "Auf Zielhöhe nivellieren"),
@@ -31,12 +34,18 @@ const OPERATIONS: [(Operation, &str, &str, &str); 7] = [
     (Operation::Offset, "offset", "Offset Entire Grid", "Gesamtes Raster verschieben"),
     (Operation::FillMissing, "fill-missing", "Fill Missing Samples", "Fehlende Rasterpunkte füllen"),
     (Operation::Level, "level", "Flatten to Stroke Start", "Auf Anfangshöhe einebnen"),
+    (Operation::Ramp, "ramp", "Ramp Along Stroke", "Rampe entlang des Strichs"),
+    (Operation::Noise { seed: None }, "noise", "Add Roughness", "Gelände aufrauen"),
 ];
 
 impl EditElevation {
     fn edit(&self) -> Result<ElevationEdit, Fault> {
         let mode = OPERATIONS.iter().find(|(_, key, _, _)| *key == self.operation)
             .map(|(operation, _, _, _)| *operation).ok_or_else(|| Refusal::ElevationInput.fault())?;
+        let mode = match mode {
+            Operation::Noise { .. } => Operation::Noise { seed: self.seed },
+            mode => mode,
+        };
         Ok(ElevationEdit { mode, column: self.column, row: self.row, radius: self.radius, value: self.value })
     }
 
@@ -62,6 +71,10 @@ impl EditElevation {
             radius: index("radius")?,
             value,
             stroke,
+            seed: match args.get("seed") {
+                None | Some(DslValue::Null) => None,
+                Some(_) => Some(index("seed")?),
+            },
         };
         command.validate()?;
         Ok(command)
@@ -125,6 +138,7 @@ pub fn action_arguments() -> Vec<ActionArgDef> {
         ActionArgDef::with_schema("value", LocalizedLabel::native("Metres or Smoothing Percent", "Meter oder Glättungsprozent"),
             ArgSchema::number(Some(f64::from(MIN_ELEVATION) / 1000.0), Some(f64::from(MAX_ELEVATION) / 1000.0), Some(0.001), false)).default_value(&25.0_f64),
         stroke,
+        ActionArgDef::with_schema("seed", LocalizedLabel::native("Noise Seed", "Rausch-Startwert"), ArgSchema::number(Some(0.0), Some(f64::from(i32::MAX)), Some(1.0), true)),
     ]
 }
 
@@ -264,6 +278,17 @@ mod tests {
                 assert_eq!(edited.rows_millimetres[row as usize][column as usize], height);
             }
         }
+        for case in fixture["terrainEdits"].as_array().unwrap() {
+            let edited = apply(&source, &decode(&case["command"]).unwrap()).unwrap();
+            let changed = edited.rows_millimetres.iter().flatten().zip(source.rows_millimetres.iter().flatten()).filter(|(a, b)| a != b).count();
+            assert_eq!(changed, case["changed"].as_u64().unwrap() as usize, "{}", case["command"]);
+            assert_eq!(edited.rows_millimetres.iter().flatten().map(|&height| i64::from(height)).sum::<i64>(), case["checksum"].as_i64().unwrap(), "{}", case["command"]);
+            for sample in case["samples"].as_array().unwrap() {
+                let [column, row, height] = serde_json::from_value::<[i32; 3]>(sample.clone()).unwrap();
+                assert_eq!(edited.rows_millimetres[row as usize][column as usize], height, "{}", case["command"]);
+            }
+            assert_eq!(apply(&source, &decode(&case["command"]).unwrap()).unwrap(), edited, "a replay gives the same grid");
+        }
         let float_wire = semio_framework_pack_json::parse(
             r#"{"operation":"smooth","column":8.0,"row":8.0,"radius":0.0,"value":100.0,"stroke":[[8.0,8.0],[10.0,8.0]]}"#,
             semio_framework_pack_json::JsonMemberPolicy::Reject,
@@ -308,7 +333,7 @@ mod tests {
         }
 
         let mut app = context::app().await;
-        let seed = ImportElevationGridFile { payload: fixture["sourceAscii"].as_str().unwrap().into() };
+        let seed = ImportElevationGridFile::text(fixture["sourceAscii"].as_str().unwrap());
         context::dispatch(&mut app, Gis3dCommand::ImportElevationGridFile(seed)).await;
         let initial = app.snapshot().unwrap();
         let source = initial.elevation_source.as_ref().unwrap();

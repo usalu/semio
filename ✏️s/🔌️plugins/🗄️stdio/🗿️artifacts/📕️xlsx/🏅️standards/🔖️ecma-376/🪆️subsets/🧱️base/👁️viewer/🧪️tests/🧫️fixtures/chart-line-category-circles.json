@@ -1,0 +1,17 @@
+{
+  "marker": "circle",
+  "visibleMarkerCount": 3,
+  "categories": [
+    "North",
+    "West",
+    "South"
+  ],
+  "lineMarker": "circle",
+  "series": [
+    [
+      -2,
+      4,
+      1
+    ]
+  ]
+}

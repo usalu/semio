@@ -320,6 +320,46 @@ export function focusedProgramV1(
 export function focusedProgramKeyV1(focused: FocusedProgramV1 | null): string {
   return focused === null ? "" : `${focused.spawnedId ?? ""}|${focused.pluginId}:${focused.appId}:${focused.instanceId}`;
 }
+
+/** 🧰️ Project the addressed program's current windows, preserving explicit utility clears. */
+export function windowUtilitiesV1(spawnedId: string | null, windows: readonly { readonly id: string }[], utilities: Readonly<Record<string, string | null>>) {
+  const entries: [string, string | null][] = [];
+  for (const { id } of windows) {
+    const host = spawnedId === null ? id : spawnedWindowInstanceIdV1(spawnedId, id);
+    if (Object.hasOwn(utilities, host)) entries.push([id, utilities[host]!]);
+  }
+  return Object.fromEntries(entries);
+}
+
+/** 🎛️ Refreshes and continuations read the addressed app's tool and the issuing pane's utility. */
+export function programInputsV1(
+  owner: FocusedProgramV1 | null,
+  windows: readonly { readonly id: string }[],
+  tools: { read(app: string): string | null },
+  utilities: Readonly<Record<string, string | null>>,
+  windowId?: string,
+) {
+  const activeUtilityByWindowId = owner ? windowUtilitiesV1(owner.spawnedId, windows, utilities) : {};
+  const activeUtilityId = windowId && Object.hasOwn(activeUtilityByWindowId, windowId) ? activeUtilityByWindowId[windowId] ?? undefined : undefined;
+  return { activeToolId: owner ? tools.read(focusedProgramKeyV1(owner)) ?? undefined : undefined, activeUtilityByWindowId, activeUtilityId };
+}
+
+/** 🛠️ Reads the document owner's tool even when another app or window has focus. */
+export function programPresenceToolV1(
+  session: { readonly pluginId: string; readonly instanceId: number; readonly app: { readonly id: string } },
+  spawned: readonly NonNullable<Parameters<typeof focusedProgramV1>[1]>[],
+  tools: { read(app: string): string | null },
+): string | null {
+  const { pluginId, instanceId, app } = session;
+  const owner = spawned.find(entry => entry.pluginId === pluginId && entry.instanceId === instanceId && entry.appId === app.id);
+  return tools.read(focusedProgramKeyV1(focusedProgramV1({ pluginId, instanceId, appId: app.id }, owner)));
+}
+
+/** 🎚️ A program's explicit mode wins, followed by its own default and declared mode order. */
+export function programModeIdV1(app: { readonly id: string; readonly defaultModeId?: string; readonly modes?: readonly { readonly id: string }[] }, activeModeId?: string | null): string {
+  return activeModeId ?? app.defaultModeId ?? app.modes?.[0]?.id ?? app.id;
+}
+
 /** 🪟️ The view state a spawned program's own dispatch and refresh must carry. A spawned session was
  * built as `{ …, viewState: session.viewState }` — the HOST app's view state — so every invocation
  * addressed the host's active MODE. Measured verbatim on the live `s` host:
@@ -335,7 +375,7 @@ export function spawnedProgramViewStateV1<T extends { activeModeId?: string; win
   activeModeId?: string,
 ): T {
   const { windowId: _windowId, activeWindowKindId: _activeWindowKindId, ...rest } = viewState;
-  return { ...(rest as T), activeModeId: activeModeId ?? app.defaultModeId ?? app.modes?.[0]?.id ?? app.id };
+  return { ...(rest as T), activeModeId: programModeIdV1(app, activeModeId) };
 }
 //#endregion 🪟️FocusedProgram
 

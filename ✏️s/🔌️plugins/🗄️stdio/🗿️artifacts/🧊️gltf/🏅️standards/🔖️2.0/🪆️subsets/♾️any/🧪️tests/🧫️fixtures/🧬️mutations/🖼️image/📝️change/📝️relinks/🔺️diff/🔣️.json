@@ -1,0 +1,14 @@
+{
+  "images": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "uri": "bark.png",
+          "mimeType": "image/png",
+          "name": "Bark"
+        }
+      }
+    ]
+  }
+}

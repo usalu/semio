@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "retryAfterSeconds": 1,
+  "capMilliseconds": 2000,
+  "busyMilliseconds": 10000,
+  "requests": 32,
+  "scenarios": [
+    {"id": "no-jam", "jamMilliseconds": 0, "sent": 32, "answered": 32, "milliseconds": 0},
+    {"id": "a-short-jam-is-waited-out", "jamMilliseconds": 2500, "sent": 65, "answered": 32, "milliseconds": 3000},
+    {"id": "a-lasting-jam-is-given-up", "jamMilliseconds": 600000, "sent": 38, "answered": 0, "milliseconds": 11000}
+  ]
+}

@@ -6,7 +6,7 @@ import { AppChannelClient, AppChannelRequestSequence } from "@semio-tech/framewo
 import { pendingOperationPublications } from "../../🧾️typed-operations-and-handle/🟦️.ts";
 import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
 import { componentPackageReceiptSource } from "@semio-tech/framework-plugin/receipt";
-import { contributionManifests, pendingTurnEffects } from "../../🎛️contributions-and-effects/🟦️.ts";
+import { pendingTurnEffects } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { actorTurnChains, getActivationRegistry, getShardClient, submitActorWork } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { ShardInstanceLifecycleLease } from "@semio-tech/framework-actor/shard-client/activation";
 import { type WgpuActorExecutor, WgpuOwnedUiInstanceRoute } from "../../🍽️ui-intake-and-route/🟦️.ts";
@@ -19,12 +19,8 @@ export async function acquirePluginDescriptor({ signal, admittedDescriptor, plug
   if (manifest.pluginId !== pluginId) throw new Error(`plugin.descriptor-identity-mismatch: ${pluginId}`);
   const registry = getActivationRegistry();
   const shardClient = getShardClient();
-  const publish = () => {
-    const release = registry.registerManifest({ pluginId, moduleUrl, caps: [], ...(host === undefined ? {} : { host }), ...(assets === undefined ? {} : { assets }), ...(components === undefined ? {} : { components }) });
-    contributionManifests.set(pluginId, manifest);
-    return release;
-  };
-  return { registry, manifest, packageId, componentSha256, shardClient, publish };
+  const entry = { pluginId, moduleUrl, caps: [], ...(host === undefined ? {} : { host }), ...(assets === undefined ? {} : { assets }), ...(components === undefined ? {} : { components }) };
+  return { registry, manifest, packageId, componentSha256, shardClient, entry };
 }
 
 /** 🗃️ Creates the per-instance maps, the lifecycle flags and the actor, channel and ui route guards. */

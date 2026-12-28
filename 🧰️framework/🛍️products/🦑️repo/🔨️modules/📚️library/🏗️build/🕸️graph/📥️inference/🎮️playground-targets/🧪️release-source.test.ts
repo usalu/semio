@@ -68,9 +68,13 @@ test("the canonical build and graph observer select the same authored release co
   };
   visit(tree); expect(expression).not.toBe("");
   const code = ts.transpileModule("const result = " + expression + ";", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const select = Function("contribution", "workspace", "root", "join", "resolveDevContributionFile", code + "; return result;");
-  const selected = select(bimContribution, "/workspace", "/dev", join, (_workspace: string, path: string) => path);
+  const select = Function("contribution", "workspace", "root", "join", "resolveDevContributionFile", "profile", code + "; return result;");
+  const selected = select(bimContribution, "/workspace", "/dev", join, (_workspace: string, path: string) => path, "release");
   expect(selected).toBe(bimContribution.releaseViteConfig);
+  const prototype = select(bimContribution, "/workspace", "/dev", join, (_workspace: string, path: string) => path, "prototype");
+  expect(prototype).toBe(bimContribution.viteConfig);
+  const fallback = select({...bimContribution,releaseViteConfig:undefined}, "/workspace", "/dev", join, (_workspace: string, path: string) => path, "release");
+  expect(fallback).toBe(bimContribution.viteConfig);
   const entries = playgroundReleaseSourceScopeV1(bimContribution, fixture.rendererRoot).metadata.semio.runtimeSourceEntries;
   expect(entries).toContain("{workspaceRoot}/" + selected);
 });

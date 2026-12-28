@@ -1,0 +1,10 @@
+{
+  "complete": {
+    "en": "Import complete",
+    "de": "Import abgeschlossen"
+  },
+  "unchanged": {
+    "en": "No changes to import",
+    "de": "Keine Änderungen gefunden"
+  }
+}

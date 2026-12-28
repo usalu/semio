@@ -1,0 +1,101 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -10,7 +10,7 @@
+ import { DocumentLibraryV1, documentLibraryFilesV1, documentLibraryTextV1, type DocumentLibraryCommandV1 } from "../🟦️.tsx";
+ import { createBrowserTabV1, type BrowserTabV1 } from "../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
+ import { browserReferenceBookV1, chooseStartupDocumentV1, keepUnmergedV1, watchStartV1, currentSignsV1, drawingFailedToLoadV1, loadedBytesV1, renewSignsV1, START_WATCH_V1, takeOpeningFaultV1, askCameraV1, cameraThereV1, noteLoadedArchiveV1, settleForHandoverV1, BROWSER_LAST_DOCUMENT_KEY_V1, type BrowserDocumentRoleV1 } from "../🧭️session/🟦️.ts";
+-import { browserLibraryBlobsV1, createBrowserDocumentV1, openBrowserDocumentV1, type BrowserDocumentProgramV1 } from "../🚪️opening/🟦️.ts";
++import { browserLibraryBlobsV1, createBrowserDocumentV1, createCreatedDocumentsV1, openBrowserDocumentV1, type BrowserDocumentProgramV1 } from "../🚪️opening/🟦️.ts";
+ import { BrowserSaveStateV1 } from "../💾️save-state/🟦️.tsx";
+ import { BusySignV1 } from "../../🏛️ShellHost/⏳️busy-sign/🟦️.tsx";
+ import { beyondStorageV1, storageLimitV1 } from "../🧱️storage-limit/🟦️.ts";
+@@ -298,6 +298,19 @@
+ }
+ 
+ type OpeningRun = (port: Parameters<typeof openBrowserDocumentV1>[0], signal: AbortSignal, roleOf: (id: string, forced?: BrowserDocumentRoleV1) => Promise<void>) => Promise<string>;
++
++const createdDocuments = createCreatedDocumentsV1();
++
++/** 🆕️ Opens a document a program of this page created and kept in the browser, the way the list opens one; `false` when
++ * `documentId` names none. */
++export function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {
++  return createdDocuments.open(documentId, async (key) => {
++    const { library } = await browserSession(), entry = (await library.list()).find((row) => row.id === key);
++    if (entry === undefined) return false;
++    await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(key); await openBrowserDocumentV1(port, entry, signal); return key; });
++    return true;
++  });
++}
+ 
+ /** 🚚️ One opening through the shell: the role is fixed before the program starts, and the started program is remembered as the open document. */
+ async function openInShell(name: string, signal: AbortSignal, run: OpeningRun): Promise<void> {
+@@ -482,6 +495,7 @@
+     const documentId = await port.identity();
+     const receipt = documentId === null ? null : await port.attach(documentId, key) as ShellDocumentReceiptV1 | null;
+     if (receipt === null) throw new Error("browser-document.attachment-refused");
++    createdDocuments.keep(documentId!, key);
+     const opened: ActiveDocument = { handle: port.handle, instanceId: port.instanceId, role: "editor", receipt };
+     shown(key, opened);
+     watchLaterOpeningV1(key, port.name, opened, renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts
+@@ -10,6 +10,19 @@
+   pin: (holder, blobs) => cache.pin(holder, blobs as Parameters<BrowserBlobStore["pin"]>[1]),
+ });
+ 
++/** 📇️ The documents this page's programs created and kept in the browser, by the identity their maker answers with: the
++ * maker then asks the shell to open exactly that one, which no list of files on a disk knows. */
++export function createCreatedDocumentsV1(): Readonly<{ keep(documentId: string, key: string): void; open(documentId: string, open: (key: string) => Promise<boolean>): Promise<boolean> }> {
++  const keys = new Map<string, string>();
++  return Object.freeze({
++    keep(documentId: string, key: string) { keys.set(documentId, key); },
++    open: async (documentId: string, open: (key: string) => Promise<boolean>) => {
++      const key = keys.get(documentId);
++      return key === undefined ? false : open(key);
++    },
++  });
++}
++
+ /** 🧩️ One fresh program instance the shell started for a stored document, not yet shown. */
+ export type BrowserDocumentProgramV1 = Readonly<{
+   load(archive: Uint8Array, signal: AbortSignal): Promise<void>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -37,7 +37,7 @@
+ import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
+ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+ import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from "../../../../🎬️media/📤️file/🟦️.ts";
+-import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, keepImportedProgramV1, shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
++import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, keepImportedProgramV1, openCreatedBrowserDocumentV1, shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+ import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
+ import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
+@@ -710,7 +710,7 @@
+   };
+   core.openKeptDocumentRef.current = async (documentId: string): Promise<boolean> => {
+     const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);
+-    if (kept === undefined) return false;
++    if (kept === undefined) return openCreatedBrowserDocumentV1(documentId);
+     await openKeptFile(kept, new AbortController().signal);
+     return true;
+   };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🆕️created-document/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 🆕️ Law: a document a program created and kept in the browser opens when its maker asks for it by identity. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { createCreatedDocumentsV1 } from "../../🚪️opening/🟦️.ts";
++
++test("a created document opens by the identity its maker answers with, and an unknown identity opens nothing", async () => {
++  const created = createCreatedDocumentsV1(), opened: string[] = [], open = async (key: string) => { opened.push(key); return true; };
++  expect(await created.open("artifact-1", open)).toBe(false);
++  created.keep("artifact-1", "key-1");
++  expect([await created.open("artifact-1", open), await created.open("artifact-2", open), opened]).toEqual([true, false, ["key-1"]]);
++});
++
++test("keeping a created document records it, and the shell's open-by-identity asks for it when no listed file answers", () => {
++  const shell = readFileSync(new URL("../../🪝️shell/🟦️.tsx", import.meta.url), "utf8"), host = readFileSync(new URL("../../../🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx", import.meta.url), "utf8");
++  expect(shell).toContain("createdDocuments.keep(documentId");
++  expect(host).toContain("openCreatedBrowserDocumentV1(documentId)");
++});

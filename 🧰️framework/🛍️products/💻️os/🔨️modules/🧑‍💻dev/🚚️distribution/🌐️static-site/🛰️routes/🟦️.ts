@@ -26,27 +26,53 @@ export async function openStaticSitePartCacheV1(scope: Pick<typeof globalThis, "
 }
 
 /** 🧾️ Reads a bounded part and verifies its bytes before they enter the content-addressed cache. */
-export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto): Promise<Blob> {
+export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto, signal?: AbortSignal): Promise<Blob> {
   if (!response.ok || !response.body) throw new Error(`Static site part ${part.path} answered ${response.status} without a usable body`);
   const expected = staticSitePartDigestV1(part.path);
   if (!expected) throw new Error(`Invalid static site part address: ${part.path}`);
   const reader = response.body.getReader(), chunks: BlobPart[] = [];
   let bytes = 0;
-  for (let step = await reader.read(); !step.done; step = await reader.read()) {
-    bytes += step.value.length;
-    if (bytes > part.bytes) {
-      await reader.cancel();
-      throw new Error(`Static site part exceeds its declared size: ${part.path}`);
+  const cancel = (): void => { void reader.cancel(signal?.reason).catch(() => undefined); };
+  signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    signal?.throwIfAborted();
+    for (let step = await reader.read(); !step.done; step = await reader.read()) {
+      signal?.throwIfAborted();
+      bytes += step.value.length;
+      if (bytes > part.bytes) {
+        await reader.cancel();
+        throw new Error(`Static site part exceeds its declared size: ${part.path}`);
+      }
+      chunks.push(step.value as BlobPart);
+      progress?.(step.value.length);
     }
-    chunks.push(step.value as BlobPart);
-    progress?.(step.value.length);
-  }
+    signal?.throwIfAborted();
+  } finally { signal?.removeEventListener("abort", cancel); }
   if (bytes !== part.bytes) throw new Error(`Invalid static site part size: ${part.path}`);
   const body = new Blob(chunks);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await body.arrayBuffer()));
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
   if (hex !== expected) throw new Error(`Invalid static site part checksum: ${part.path}`);
   return body;
+}
+
+/** 🔎️ Validates cached bytes before reuse and discards damaged entries. */
+export async function cachedStaticSitePartV1(part: StaticSitePart, cache: Cache | undefined, signal: AbortSignal, crypto: Crypto = globalThis.crypto): Promise<Response | undefined> {
+  signal.throwIfAborted();
+  const { key } = staticSitePartCacheV1(part.path);
+  const held = await cache?.match(key).catch(() => undefined);
+  signal.throwIfAborted();
+  if (!held) return undefined;
+  try {
+    const body = await readStaticSitePartV1(part, held, undefined, crypto, signal);
+    signal.throwIfAborted();
+    return new Response(body, { status: held.status, statusText: held.statusText, headers: held.headers });
+  } catch {
+    signal.throwIfAborted();
+    await cache?.delete(key).catch(() => false);
+    signal.throwIfAborted();
+    return undefined;
+  }
 }
 
 type Scope = typeof globalThis & { __semioRoutes?: (url: URL) => boolean };
@@ -76,7 +102,8 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
     const path = splitRoutePath(pathname);
     return path === undefined ? undefined : splitFiles.get(path);
   };
-  scope.__semioRoutes = (url) => url.origin === scope.location.origin && splitFile(url.pathname) !== undefined;
+  const releases = [...new Set(site.entries.flatMap(entry => /^\/r\/([a-f0-9]{12})\//u.exec(entry)?.[1] ?? []))];
+  scope.__semioRoutes = (url) => url.origin === scope.location.origin && (splitFile(url.pathname) !== undefined || releases.some(release => url.pathname.startsWith(`/r/${release}/`)));
 
   const empty = (status: number): Response => new Response(null, { status, headers: { "cache-control": "no-store" } });
   const bytes = (body: BodyInit, type: string): Response => new Response(body, { status: 200, headers: { "content-type": type, "cache-control": "no-store" } });
@@ -121,6 +148,9 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
   async function backbone(request: Request, url: URL): Promise<Response> {
     const uri = url.searchParams.get("uri");
     if (!uri) return empty(400);
+    const report = url.pathname.slice("/semio-backbone/".length);
+    if (report === "aside") return request.method === "GET" ? json(200, []) : empty(405);
+    if (report === "opened" || report === "failed" || report === "cancelled") return request.method === "POST" ? empty(204) : empty(405);
     const key = `${uri}\n${url.searchParams.get("documentId") ?? "studio"}`;
     const prefix = "/semio-backbone/canonical-bootstrap/";
     const action = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : null;
@@ -190,13 +220,12 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
     return row ? bytes(row.body, row.type) : empty(404);
   }
 
-  /** 📦️ One part of a split file, from the cache or else the network; part names carry their content digest, so a cached part never goes stale. */
+  /** 📦️ One verified part of a split file, from the cache or else the network. */
   async function part(row: StaticSitePart, signal: AbortSignal): Promise<Response> {
     const { path } = row;
     const { name, key } = staticSitePartCacheV1(path);
     const cache = await openStaticSitePartCacheV1(scope, name);
-    const held = await cache?.match(key).catch(() => undefined);
-    signal.throwIfAborted();
+    const held = await cachedStaticSitePartV1(row, cache, signal, scope.crypto);
     if (held) return held;
     const payload = await readStaticSitePartV1(row, await network(path, { signal }), undefined, scope.crypto);
     signal.throwIfAborted();

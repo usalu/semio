@@ -1,0 +1,12 @@
+# Forms fixture recovery
+
+Two missing Forms test inputs were recovered using the repository fleet mesh's authenticated read operation. Each destination was created exclusively after verifying the peer payload hashes and matching the local consuming source hashes; the resulting bytes were hashed again.
+
+- `✏️editor/🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️addresses.json`: 1,749 bytes, SHA-256 `5bc050d66330192049af79f3de8550449ab61da339d6874b9294507d2c7fff75`. Peers g1-m07 and g1-m22 returned identical bytes. Both peers and this workspace have the same set-try-value test SHA-256 `4c86dc300d0e1bc90e918b9f000e28b92ba708e8740093ac7fb3443a9d9c9cde` and try-window test SHA-256 `0e7ee72ea56de7418adf0e1b6fcea2a958ce635a65a6c8fc9494a297c7f88628`. The differing 587-byte g1-m20 copy lacks fields required by the current window test and was not used.
+- `✍️answering/🧪️tests/🧫️fixtures/🔣️image-source.json`: 1,336 bytes, SHA-256 `a286a09fde97284e639d669cf81d5a48bab8d0075088c33b0e3e48a9a4ab6569`. Peers g1-m20 and g1-m22 returned identical bytes and the same answering test SHA-256 `892c573a21bc3786f172116de434e12a542e5c86634a46ffefe5fcf98356e403` as this workspace.
+
+These paths are relative to `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any`. Evidence establishes byte identity with the named peer copies and source-parent identity, not independent historical provenance. No compiler or test suite was run in this recovery.
+
+The repo-managed test-file dry run could not select these exported functions (receipt `20261227T083046652Z-24391-6msbvx`). The focused light Bun script `forms-recovered-fixtures-test.ts` executed `testFormsTryValueTarget` successfully, then `testFormsTryWindowOwnership` stopped before reading the recovered fixture because the separate schema `▶️try/🫧️transient/🧬️schema/🔣️view-value.json` is missing (receipt `20261227T083136525Z-25447-azh5j0`; overall exit 1). The Rust image consumer was not run.
+
+The separate missing `▶️try/🫧️transient/🧬️schema/🔣️view-value.json` was subsequently recovered: g1-m07 and g1-m22 returned identical 491-byte payloads with SHA-256 `41825f714527230ec6a953e957530d0a9e1f002ac1d18636db0c4df67fc9ea59`, and both the window test and sibling schema matched the local hashes (`0e7ee72ea56de7418adf0e1b6fcea2a958ce635a65a6c8fc9494a297c7f88628`, `1236fa0ad7a8f94f77b4747c65bb85f060cbf9a27cca87eb468d1bbbe331d783`). The focused light Bun script then passed both actual address fixture consumers, receipt `20261227T083341134Z-28552-ock9zh`.

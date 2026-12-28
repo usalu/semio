@@ -1,0 +1,204 @@
+{
+  "families": [
+    {
+      "family": "libertinusSerif",
+      "faces": [
+        {
+          "file": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",
+          "weight": 400,
+          "italic": false
+        },
+        {
+          "file": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf",
+          "weight": 400,
+          "italic": true
+        }
+      ]
+    },
+    {
+      "family": "anta",
+      "faces": [
+        {
+          "file": "🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf",
+          "weight": 400,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "family": "kellySlab",
+      "faces": [
+        {
+          "file": "🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🧱️kelly-slab/🧱️KellySlab-Regular.ttf",
+          "weight": 400,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "family": "shareTechMono",
+      "faces": [
+        {
+          "file": "🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🖥️share-tech-mono/💻️ShareTechMono-Regular.ttf",
+          "weight": 400,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "family": "notoEmoji",
+      "faces": [
+        {
+          "file": "🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/😀️noto-emoji/😀️NotoEmoji-Regular.ttf",
+          "weight": 400,
+          "italic": false
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "bold without a shipped bold face",
+      "operation": "toggleBold",
+      "texts": [
+        {
+          "id": "a",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "refusal": "drawing.text.no-bold-face"
+      }
+    },
+    {
+      "name": "italic on",
+      "operation": "toggleItalic",
+      "texts": [
+        {
+          "id": "a",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "changes": [
+          {
+            "id": "a",
+            "weight": 400,
+            "italic": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "italic off",
+      "operation": "toggleItalic",
+      "texts": [
+        {
+          "id": "a",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": true
+        }
+      ],
+      "expected": {
+        "changes": [
+          {
+            "id": "a",
+            "weight": 400,
+            "italic": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "mixed selection turns all italic",
+      "operation": "toggleItalic",
+      "texts": [
+        {
+          "id": "a",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": true
+        },
+        {
+          "id": "b",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "changes": [
+          {
+            "id": "b",
+            "weight": 400,
+            "italic": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "no bold face",
+      "operation": "toggleBold",
+      "texts": [
+        {
+          "id": "a",
+          "family": "anta",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "refusal": "drawing.text.no-bold-face"
+      }
+    },
+    {
+      "name": "one text without the face refuses all",
+      "operation": "toggleBold",
+      "texts": [
+        {
+          "id": "a",
+          "family": "libertinusSerif",
+          "weight": 400,
+          "italic": false
+        },
+        {
+          "id": "b",
+          "family": "kellySlab",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "refusal": "drawing.text.no-bold-face"
+      }
+    },
+    {
+      "name": "no italic face",
+      "operation": "toggleItalic",
+      "texts": [
+        {
+          "id": "a",
+          "family": "shareTechMono",
+          "weight": 400,
+          "italic": false
+        }
+      ],
+      "expected": {
+        "refusal": "drawing.text.no-italic-face"
+      }
+    },
+    {
+      "name": "no text selected",
+      "operation": "toggleBold",
+      "texts": [],
+      "expected": {
+        "refusal": "drawing.text.style-needs-text"
+      }
+    }
+  ]
+}

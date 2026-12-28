@@ -1,0 +1,40 @@
+{
+ "plan": "escape-keeps-the-draft",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Escape ends a draft of two or more points and keeps it; laws.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "escape-keeps-the-draft-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚪️canvas-escape/🦀️.rs",
+   "find": "/// 🚪️ Escape drops a path-operation preview, else cancels a running trace and the canvas tool's gesture — a drag aborts with\n/// zero trace. At rest",
+   "replace": "/// 🚪️ Escape drops a path-operation preview. A pen or polygon draft of two or more points ends there and is kept; a single point\n/// is dropped. Else it cancels a running trace and the canvas tool's gesture — a drag aborts with zero trace. At rest"
+  },
+  {
+   "id": "escape-keeps-the-draft-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚪️canvas-escape/🦀️.rs",
+   "find": "    if crate::region_preview::cancel(operation.app_instance_id) { return Ok(Emit::default()); }\n",
+   "replace": "    if crate::region_preview::cancel(operation.app_instance_id) { return Ok(Emit::default()); }\n    if session.drafting() && session.tool.context().points.len() >= 2 {\n        let base = session.tool_base(doc);\n        return session.finish_draft(base);\n    }\n"
+  },
+  {
+   "id": "escape-keeps-the-draft-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn canvas_escape_cancels_draft_without_committing() {",
+   "replace": "/// 🖊️ Law: Escape on a pen or polygon draft of two points ends it there: the path is kept, selected and one undo takes it away.\n#[semio_framework_async_macros::async_test]\nasync fn canvas_escape_keeps_a_draft_of_two_points() {\n    for utility in [\"pen\", \"shapePolygon\"] {\n        let mut app = drawing_app().await;\n        let before = app.snapshot().unwrap().layers.len();\n        let utility_meta = meta_with_utility(utility);\n        for x in [400.0, 500.0] {\n            settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 800.0, height: 600.0, ..Default::default() }), &utility_meta).await;\n            settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 300.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;\n        }\n        let (_, receipt) = settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &utility_meta).await;\n        assert_one_artifact_publication(&receipt);\n        let after = app.snapshot().unwrap();\n        assert_eq!(after.layers.len(), before + 1, \"{utility}: the drawn points stay\");\n        assert_eq!(selected_strokes(&app).await, vec![layer_id(after.layers.last().unwrap()).to_string()], \"{utility}\");\n        artifact_laws::settle_history_verb_as(&mut app.0, \"undo\", &utility_meta, utility_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;\n        assert_eq!(app.snapshot().unwrap().layers.len(), before, \"{utility}: one undo takes it away\");\n    }\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn canvas_escape_cancels_draft_without_committing() {"
+  },
+  {
+   "id": "escape-keeps-the-draft-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🖊️ While a pen draft is open the keys are the draft's; after Escape they act on the selection again.",
+   "replace": "/// 🖊️ While a pen draft is open the keys are the draft's; Escape ends and selects the path, which the keys then act on."
+  },
+  {
+   "id": "escape-keeps-the-draft-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "    settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &meta).await;\n    settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;\n    assert_eq!(place(&app, 0), [1.0, 0.0], \"without a draft the arrow moves the selection\");\n",
+   "replace": "    settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &meta).await;\n    assert_eq!(app.snapshot().unwrap().layers.len(), 2, \"the two drawn points stay as a path\");\n    let drawn = place(&app, 1);\n    settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;\n    assert_eq!([place(&app, 0), place(&app, 1)], [[0.0, 0.0], [drawn[0] + 1.0, drawn[1]]], \"without a draft the arrow moves the new path\");\n"
+  }
+ ]
+}

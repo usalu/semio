@@ -1,0 +1,9 @@
+{
+  "object": 16,
+  "set": "Inspection",
+  "properties": [
+    { "name": "Visit count", "type": "IFCINTEGER", "input": "7", "value": 7 },
+    { "name": "Tolerance", "type": "IFCREAL", "input": "1,25", "value": 1.25 },
+    { "name": "Checked", "type": "IFCBOOLEAN", "input": "T", "value": true }
+  ]
+}

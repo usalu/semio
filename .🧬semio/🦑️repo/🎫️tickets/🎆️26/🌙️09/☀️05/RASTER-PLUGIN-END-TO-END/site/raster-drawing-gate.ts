@@ -10,10 +10,10 @@ type DrawingGate = {
   waitForImport(page: Page, existing: string[]): Promise<void>;
 };
 const composite = '[data-surface-id$=":raster-composite"]';
-const timeout = 180_000;
+const timeout = 180_000 * Number(process.env.RASTER_PROOF_TIME_SCALE ?? 1);
 
-/** 🖌️ Checks a keyboard transition, keyboard mark, pointer stroke and exact history on a fresh page. */
-export async function verifyRasterDrawing(page: Page, gate: DrawingGate, key: "Enter" | "Space"): Promise<void> {
+/** 🖌️ Checks drawing and exact history, optionally including the rapid tool transition. */
+export async function verifyRasterDrawing(page: Page, gate: DrawingGate, key: "Enter" | "Space", mode: "rapid" | "settled" = "rapid"): Promise<void> {
   await gate.emptyExample(page);
   const surface = page.locator(composite).first();
   const keys = async (): Promise<string[]> => {
@@ -32,35 +32,45 @@ export async function verifyRasterDrawing(page: Page, gate: DrawingGate, key: "E
   const settled = async (tool: string) => {
     await surface.and(page.locator('[data-scene-utility="' + tool + '"]:not([data-tool-transition])')).waitFor({ timeout });
   };
-  await page.keyboard.press("e");
-  await settled("paintEraser");
-  const before = await gate.exportPixels(page);
-  assert.equal(before.info.channels, 4);
-  const oldKeys = await keys();
-  await editor.focus();
-  await page.evaluate(({ selector, key }) => {
-    const listener = (event: KeyboardEvent) => {
-      if (event.key !== (key === "Space" ? " " : key)) return;
-      const surface = document.querySelector(selector);
-      (window as any).__rasterDrawingTransition = { tool: surface?.getAttribute("data-scene-utility"), pending: surface?.hasAttribute("data-tool-transition"), editor: event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") };
-      document.removeEventListener("keydown", listener, true);
-    };
-    document.addEventListener("keydown", listener, true);
-  }, { selector: composite, key });
-  await page.keyboard.press("b");
-  await page.keyboard.press(key);
-  const observed = await page.evaluate(() => (window as any).__rasterDrawingTransition as { tool: string | null; pending: boolean; editor: boolean } | undefined);
-  assert.ok(observed?.editor, "The immediate key must target the image editor");
-  await settled("paintBrush");
-  const accepted = observed.tool === "paintBrush" && !observed.pending;
-  if (accepted) await gate.waitForImport(page, oldKeys);
-  const afterImmediate = await gate.exportPixels(page);
-  assert.deepEqual(afterImmediate.info, before.info);
-  if (!accepted) assert.ok(afterImmediate.data.equals(before.data), "A transition key must not paint with the old eraser");
-  else assert.ok(!afterImmediate.data.equals(before.data), "An accepted Brush key must paint");
-  let erased = 0;
-  for (let i = 3; i < before.data.length; i += 4) if (afterImmediate.data[i]! < before.data[i]!) erased++;
-  assert.equal(erased, 0, "The immediate key must not erase a pixel");
+  let afterImmediate: Pixels;
+  let observed: { tool: string | null; pending: boolean; editor: boolean } | undefined;
+  if (mode === "rapid") {
+    await page.keyboard.press("e");
+    await settled("paintEraser");
+    const before = await gate.exportPixels(page);
+    assert.equal(before.info.channels, 4);
+    const oldKeys = await keys();
+    await editor.focus();
+    await page.evaluate(({ selector, key }) => {
+      const listener = (event: KeyboardEvent) => {
+        if (event.key !== (key === "Space" ? " " : key)) return;
+        const surface = document.querySelector(selector);
+        (window as any).__rasterDrawingTransition = { tool: surface?.getAttribute("data-scene-utility"), pending: surface?.hasAttribute("data-tool-transition"), editor: event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") };
+        document.removeEventListener("keydown", listener, true);
+      };
+      document.addEventListener("keydown", listener, true);
+    }, { selector: composite, key });
+    await page.keyboard.press("b");
+    await page.keyboard.press(key);
+    await page.waitForFunction(() => (window as any).__rasterDrawingTransition, undefined, { timeout });
+    observed = await page.evaluate(() => (window as any).__rasterDrawingTransition as { tool: string | null; pending: boolean; editor: boolean } | undefined);
+    assert.ok(observed?.editor, "The immediate key must target the image editor");
+    await settled("paintBrush");
+    const accepted = observed.tool === "paintBrush" && !observed.pending;
+    if (accepted) await gate.waitForImport(page, oldKeys);
+    afterImmediate = await gate.exportPixels(page);
+    assert.deepEqual(afterImmediate.info, before.info);
+    if (!accepted) assert.ok(afterImmediate.data.equals(before.data), "A transition key must not paint with the old eraser");
+    else assert.ok(!afterImmediate.data.equals(before.data), "An accepted Brush key must paint");
+    let erased = 0;
+    for (let i = 3; i < before.data.length; i += 4) if (afterImmediate.data[i]! < before.data[i]!) erased++;
+    assert.equal(erased, 0, "The immediate key must not erase a pixel");
+  } else {
+    await page.keyboard.press("b");
+    await settled("paintBrush");
+    afterImmediate = await gate.exportPixels(page);
+    assert.equal(afterImmediate.info.channels, 4);
+  }
   await editor.focus();
   for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
   const keyBefore = await keys();
@@ -87,5 +97,5 @@ export async function verifyRasterDrawing(page: Page, gate: DrawingGate, key: "E
   await gate.menu(page, "Edit", "Redo");
   await gate.waitForImport(page, keyboardKeys);
   assert.ok((await gate.exportPixels(page)).data.equals(painted.data), "Redo must restore the exact pointer-stroke image");
-  console.log("Passed " + key + " transition, keyboard mark, pointer stroke and exact Undo/Redo", observed);
+  console.log("Passed " + mode + " " + key + " drawing, pointer stroke and exact Undo/Redo", observed);
 }

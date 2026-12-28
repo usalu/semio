@@ -25,6 +25,12 @@
    "budgetUs": 2000
   },
   {
+   "id": "a-deadline-a-year-ahead-counts-as-the-lifecycle-ceiling",
+   "floorUs": 8000,
+   "turnRemainingUs": 31536000000000,
+   "budgetUs": 312500
+  },
+  {
    "id": "just-above-the-floor",
    "floorUs": 2000,
    "turnRemainingUs": 48000,

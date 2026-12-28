@@ -79,7 +79,7 @@ impl<A: ArtifactApp> CommandHistory<A> {
         for entry in self.command_log.iter().rev() {
             if let Some(transition_id) = entry.transition_id.as_deref() {
                 let Some((_, record)) = self.supersedes.record(transition_id) else { continue };
-                if record.actor.as_str() == local && record.role != SupersedeRole::Undo && self.supersedes.undoable(local, record.entry, &applied_entries) {
+                if protocol::actor_person(record.actor.as_str()) == protocol::actor_person(local) && record.role != SupersedeRole::Undo && self.supersedes.undoable(local, record.entry, &applied_entries) {
                     return Some(record.entry);
                 }
                 continue;
@@ -112,6 +112,6 @@ impl<A: ArtifactApp> CommandHistory<A> {
     pub(crate) fn supersede_can_undo(&self, stores: &InstanceStores<A>) -> bool {
         let local = stores.supersede_author();
         let applied_entries = self.supersedes.applied_entries(stores.store.supersessions().iter());
-        self.supersedes.records.iter().enumerate().any(|(index, record)| record.role == SupersedeRole::Edit && record.actor.as_str() == local && self.supersedes.undoable(local, index, &applied_entries))
+        self.supersedes.records.iter().enumerate().any(|(index, record)| record.role == SupersedeRole::Edit && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(local) && self.supersedes.undoable(local, index, &applied_entries))
     }
 }

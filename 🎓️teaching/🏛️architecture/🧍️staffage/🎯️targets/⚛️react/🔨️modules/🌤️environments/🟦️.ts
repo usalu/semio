@@ -6,7 +6,7 @@
  * @see ../../../../🗂️catalog/🌤️environments/🔣️.json — the presets
  * @see ../../../../🧬️schema/🟦️.ts — `Environment`
  */
-import { resolveThermalEnvironment } from "@teaching/staffage";
+import { resolveThermalEnvironment } from "../../../../🔨️modules/🌡️thermal/🎯️reference/🟦️.ts";
 import type { Asset, Environment, EnvironmentDocument, EnvironmentPreset, Slug } from "@teaching/staffage";
 import presetDocument from "../../../../🗂️catalog/🌤️environments/🔣️.json";
 

@@ -3,6 +3,8 @@
 use crate::{compositing, FrameworkSurfacePaintError};
 use canvas::{Affine, BlendMode};
 use semio_framework_pixels::compositing::layers::RasterStackLayer;
+use semio_framework_pixels_layer_style::LayerStyle;
+use std::collections::BTreeMap;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -37,6 +39,9 @@ pub enum LayerNodeJson {
         #[serde(default)]
         #[value(default)]
         image_key: Option<String>,
+        #[serde(default, deserialize_with = "layer_style")]
+        #[value(default)]
+        style: Option<LayerStyle>,
     },
     #[serde(rename = "group", rename_all = "camelCase")]
     #[value(rename = "group", rename_all = "camelCase")]
@@ -60,6 +65,9 @@ pub enum LayerNodeJson {
         transform: TransformJson,
         mask: Option<MaskJson>,
         children: Vec<LayerNodeJson>,
+        #[serde(default, deserialize_with = "layer_style")]
+        #[value(default)]
+        style: Option<LayerStyle>,
     },
     #[serde(rename = "adjustment", rename_all = "camelCase")]
     #[value(rename = "adjustment", rename_all = "camelCase")]
@@ -83,6 +91,25 @@ pub enum LayerNodeJson {
         #[value(default)]
         params: AdjustmentParamsJson,
     },
+}
+
+/// 💄️ Reads a layer style through its own codec.
+fn layer_style<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Option<LayerStyle>, D::Error> {
+    Option::<serde_json::Value>::deserialize(source)?.map(|value| semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| serde::de::Error::custom("invalid layer style"))).transpose()
+}
+
+/// 🗺️ The styles of a layer tree, keyed by layer id as the compositor stack is.
+fn layer_styles(layers: &[LayerNodeJson], found: &mut BTreeMap<String, LayerStyle>) {
+    for layer in layers {
+        match layer {
+            LayerNodeJson::Pixel { id, style, .. } => found.extend(style.clone().map(|style| (id.clone(), style))),
+            LayerNodeJson::Group { id, style, children, .. } => {
+                found.extend(style.clone().map(|style| (id.clone(), style)));
+                layer_styles(children, found);
+            }
+            LayerNodeJson::Adjustment { .. } => {}
+        }
+    }
 }
 
 fn default_true() -> bool {
@@ -155,6 +182,7 @@ pub struct MaskState {
 pub struct RasterDocument {
     pub layers: Vec<LayerNode>,
     pub stack: Arc<Vec<RasterStackLayer>>,
+    pub styles: Arc<BTreeMap<String, LayerStyle>>,
 }
 
 pub fn blend_from_str(raw: &str) -> BlendMode {
@@ -213,6 +241,8 @@ pub fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurfacePain
         return Err(FrameworkSurfacePaintError::UnsupportedSchema(doc.schema));
     }
     let stack=compositing::layers(&doc.layers).map_err(FrameworkSurfacePaintError::Composite)?;
-    Ok(RasterDocument { layers: doc.layers.into_iter().map(parse_layer).collect(),stack: Arc::new(stack) })
+    let mut styles = BTreeMap::new();
+    layer_styles(&doc.layers, &mut styles);
+    Ok(RasterDocument { layers: doc.layers.into_iter().map(parse_layer).collect(),stack: Arc::new(stack),styles: Arc::new(styles) })
 }
 // #endregion 🔖️Document

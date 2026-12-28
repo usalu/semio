@@ -1,6 +1,7 @@
 // #region 🔌️Adapters
 import * as React from "react";
-import { fireEvent, render } from "@testing-library/react";
+import presses from "./presses.json";
+import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import numberControlsFixture from "@semio-tech/ui-contract/testing/fixtures/number-controls.json";
 import empty from "./empty.json";
@@ -9,26 +10,47 @@ import { Stepper } from "../../🟦️.tsx";
 
 // #region 🪜️StepperMatrix
 describe("Stepper", () => {
+  it.each(presses)("publishes each step once for $name", ({ start, kind, values }) => {
+    vi.useFakeTimers();
+    const change = vi.fn(), release = vi.fn();
+    const view = render(<Stepper id="amount" aria-label="Amount" value={start} max={5} onChange={change} onPointerUp={release} />);
+    try {
+      const plus = view.container.querySelector('[data-slot="stepper-plus"]')!;
+      if (kind === "click") fireEvent.click(plus, { detail: 0 });
+      else {
+        fireEvent.pointerDown(plus, { pointerId: 7, button: 0 });
+        if (kind === "hold") act(() => { vi.advanceTimersByTime(710); });
+        fireEvent.pointerUp(plus, { pointerId: 7 });
+        fireEvent.click(plus, { detail: 1 });
+        act(() => { vi.advanceTimersByTime(800); });
+      }
+      expect(change.mock.calls.flat()).toEqual(values);
+      expect(release).toHaveBeenCalledOnce();
+    } finally {
+      view.unmount();
+      vi.useRealTimers();
+    }
+  });
   it("reports an explicit clear only when requested", () => {
     const clear = vi.fn(), change = vi.fn();
-    const { getByRole } = render(<Stepper aria-label="Position" value={1} onChange={change} onClear={clear} />);
+    const { getByRole } = render(<Stepper id="position" aria-label="Position" value={1} onChange={change} onClear={clear} />);
     fireEvent.change(getByRole("spinbutton"), { target: { value: "" } });
     expect(clear).toHaveBeenCalledOnce(); expect(change).not.toHaveBeenCalled();
   });
   it("keeps an unstaged required value empty until input or a key stages it", () => {
     const change = vi.fn();
-    const { getByRole, rerender, container } = render(<Stepper aria-label="Position" empty required min={empty.minimum} defaultValue={empty.minimum} onChange={change} />);
+    const { getByRole, rerender, container } = render(<Stepper id="position" aria-label="Position" empty required min={empty.minimum} defaultValue={empty.minimum} onChange={change} />);
     const field = getByRole("spinbutton") as HTMLInputElement;
     expect([field.value, field.placeholder, field.required]).toEqual([empty.initial, empty.placeholder, true]);
     fireEvent.focus(field); fireEvent.blur(field);
     expect(field.value).toBe(empty.initial); expect(change).not.toHaveBeenCalled();
     fireEvent.keyDown(field, { key: "Home" }); expect(change).toHaveBeenLastCalledWith(empty.staged); change.mockClear();
     const plus = container.querySelector('[data-slot="stepper-plus"]')!;
-    fireEvent.mouseDown(plus); fireEvent.mouseUp(plus); expect(change).toHaveBeenLastCalledWith(empty.minimum + 1); change.mockClear();
+    fireEvent.pointerDown(plus); fireEvent.pointerUp(plus); expect(change).toHaveBeenLastCalledWith(empty.minimum + 1); change.mockClear();
     fireEvent.focus(field); fireEvent.change(field, { target: { value: empty.typed } });
     expect(change).toHaveBeenLastCalledWith(empty.staged);
     fireEvent.blur(field);
-    rerender(<Stepper aria-label="Position" value={empty.existing} min={empty.minimum} onChange={change} />);
+    rerender(<Stepper id="position" aria-label="Position" value={empty.existing} min={empty.minimum} onChange={change} />);
     expect(field.value).toBe(String(empty.existing));
   });
   it("answers every shared keyboard-law row of an unbounded or bounded field through the arrow, page, Home and End keys", () => {

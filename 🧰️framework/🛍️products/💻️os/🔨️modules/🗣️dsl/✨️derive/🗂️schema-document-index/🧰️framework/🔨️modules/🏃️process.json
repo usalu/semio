@@ -161,6 +161,7 @@
     "semio:process/cargo/path-envelope/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/🧬️schema/🔣️.json",
     "semio:process/tools/registry": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🧬️schema/🔣️.json",
     "semio:process:artifacts:native-build:storage:publication:platform:read-plan:v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🌐️platform/🧮️read-plan/🧬️schema/🔣️.json",
+    "semio:process:capture:stream-text:v1": "🧰️framework/🔨️modules/🏃️process/📥️capture/🔤️stream-text/🧬️schema/🔣️.json",
     "semio:process:cargo-input-continuation-policy:v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️inputs/🧬️schema/🔣️.json",
     "semio:process:identity:v1": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json",
     "semio:process:lease-namespace-fence:v1": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📦️namespace/🚧️fence/🧬️schema/🔣️.json",

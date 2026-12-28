@@ -5,7 +5,7 @@ use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_code
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_model::{RasterLayerMask,RasterLayerNode,RasterTransform,retire_raster_value_cold};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
-use semio_s_artifact_raster_raster_mutations_pixels::{paint_stroke,write_pixel_region};
+use semio_s_artifact_raster_raster_mutations_pixels::{erase_similar,fill_region,paint_stroke,write_pixel_region};
 use semio_framework_job::OperationId;
 use semio_framework_value::{RetainedAllocationEffect,retained_clone::RetainedCloneGrant};
 
@@ -60,7 +60,7 @@ fn keyed(snapshot:&mut RasterSnapshot,side:u32,pixels:Vec<u8>)->String{
 fn canvas(side:u32,pixel:[u8;4])->RasterSnapshot{
     let mut source=empty_raster_document();
     let key=keyed(&mut source,side,pixel.repeat(side as usize*side as usize));
-    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some(key), content: None});
+    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some(key), content: None, style: None});
     source
 }
 
@@ -78,9 +78,9 @@ impl Random{fn next(&mut self,bound:u32)->u32{self.0=self.0.wrapping_mul(1664525
 
 fn stroke(random:&mut Random,side:u32,target:&str,tool:&str,size:f64,spread:u32)->RasterMutation{
     let(x,y)=(f64::from(random.next(side)),f64::from(random.next(side)));
-    let points=(0..1+random.next(6)).map(|_|paint_stroke::RasterStrokePoint{x:x+f64::from(random.next(spread)),y:y+f64::from(random.next(spread))}).collect();
+    let points=(0..1+random.next(6)).map(|_|paint_stroke::RasterStrokePoint{ pressure: 255,x:x+f64::from(random.next(spread)),y:y+f64::from(random.next(spread))}).collect();
     let color=vec![f64::from(random.next(256))/255.0,f64::from(random.next(256))/255.0,f64::from(random.next(256))/255.0,1.0];
-    paint_stroke::paint_stroke("paint",target,tool,paint_stroke::RasterBrush{size,hardness:0.5,opacity:0.8,color},points)
+    paint_stroke::paint_stroke("paint",target,tool,paint_stroke::RasterBrush{ pressure_size: false, pressure_opacity: false,size,hardness:0.5,opacity:0.8,color},points)
 }
 
 /// 🔁️ Commits `edits`, walks history back and forward again and checks every version byte for byte.
@@ -183,7 +183,7 @@ fn undoing_one_users_write_keeps_the_others_pixels(){
 #[test]
 fn undoing_one_users_stroke_changes_no_pixel_that_stroke_did_not(){
     let base=canvas(96,[10,20,30,255]);
-    let line=|from:[f64;2],to:[f64;2],color:[f64;4]|paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{size:5.0,hardness:0.5,opacity:0.6,color:color.to_vec()},vec![paint_stroke::RasterStrokePoint{x:from[0],y:from[1]},paint_stroke::RasterStrokePoint{x:to[0],y:to[1]}]);
+    let line=|from:[f64;2],to:[f64;2],color:[f64;4]|paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{ pressure_size: false, pressure_opacity: false,size:5.0,hardness:0.5,opacity:0.6,color:color.to_vec()},vec![paint_stroke::RasterStrokePoint{ pressure: 255,x:from[0],y:from[1]},paint_stroke::RasterStrokePoint{ pressure: 255,x:to[0],y:to[1]}]);
     let a=line([8.0,8.0],[88.0,88.0],[1.0,0.0,0.0,1.0]);
     let b=line([8.0,48.0],[88.0,48.0],[0.0,1.0,0.0,1.0]);
     let(after_a,undo_a)=commit(&base,&a);
@@ -204,7 +204,7 @@ fn undoing_one_users_stroke_changes_no_pixel_that_stroke_did_not(){
 #[test]
 fn a_thin_diagonal_stroke_holds_its_pixels_not_its_bounding_box(){
     let base=canvas(256,[0,0,0,255]);
-    let mutation=paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{size:1.0,hardness:1.0,opacity:1.0,color:vec![1.0,1.0,1.0,1.0]},vec![paint_stroke::RasterStrokePoint{x:0.5,y:0.5},paint_stroke::RasterStrokePoint{x:255.5,y:255.5}]);
+    let mutation=paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{ pressure_size: false, pressure_opacity: false,size:1.0,hardness:1.0,opacity:1.0,color:vec![1.0,1.0,1.0,1.0]},vec![paint_stroke::RasterStrokePoint{ pressure: 255,x:0.5,y:0.5},paint_stroke::RasterStrokePoint{ pressure: 255,x:255.5,y:255.5}]);
     let(post,inverse)=commit(&base,&mutation);
     assert!(held(&inverse)<=256*3*(4+8),"a diagonal holds {} bytes",held(&inverse));
     let restored=replay(&post,&inverse);
@@ -242,11 +242,24 @@ fn an_unnormalized_mask_is_restored_byte_for_byte(){
 }
 
 #[test]
+fn fill_and_magic_erase_on_a_coloured_mask_are_restored_byte_for_byte(){
+    let side=48;
+    let mut base=canvas(side,[0,0,0,255]);
+    let raw=(0..side*side).flat_map(|index|if index%side<side/2{[200,30,30,255]}else{[30,60,220,128]}).collect();
+    let key=keyed(&mut base,side,raw);
+    let RasterLayerNode::Pixel{mask,..}=&mut base.layers[0] else{unreachable!()};
+    *mask=Some(RasterLayerMask{enabled:true,linked:true,invert:false,width:Some(side),height:Some(side),image_key:Some(key),transform:RasterTransform::default()});
+    let erase=RasterMutation::EraseSimilar(erase_similar::EraseSimilar{layer_id:"paint".into(),target:"mask".into(),seed:fill_region::RasterSeed{x:0,y:0},tolerance:0,contiguous:true,selection:None});
+    let fill=fill_region::fill_region("paint","mask",fill_region::RasterSeed{x:side-1,y:0},0,[0.0,0.0,0.0,1.0]);
+    round_trip(base,vec![erase,fill],true);
+}
+
+#[test]
 fn an_image_not_filed_under_its_content_keeps_its_own_identity(){
     let mut base=empty_raster_document();
     let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(16,16,vec![0;16*16*4]);
     base.assets.insert("imported".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("imported",&image)).unwrap();
-    base.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(16),height:Some(16),image_key:Some("imported".into()), content: None});
+    base.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(16),height:Some(16),image_key:Some("imported".into()), content: None, style: None});
     let mut random=Random(11);
     let edits=(0..3).map(|_|stroke(&mut random,8,"pixels","brush",4.0,4)).collect();
     round_trip(base,edits,false);

@@ -30,7 +30,7 @@ export function DocumentCloseDialog(props: Readonly<{ name: string; locale: stri
   React.useEffect(() => keepRef.current?.focus(), []);
   return (
     <Surface
-      overlay level="dialog" fill="glass" ref={frameRef}
+      overlay level="dialog" fill="glass" ref={frameRef} data-glass-chip=""
       role="alertdialog"
       aria-modal="true"
       aria-labelledby={titleId}

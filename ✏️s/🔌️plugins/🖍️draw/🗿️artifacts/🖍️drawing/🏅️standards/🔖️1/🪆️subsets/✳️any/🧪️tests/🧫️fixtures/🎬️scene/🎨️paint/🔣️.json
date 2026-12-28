@@ -155,7 +155,7 @@
           10.5
         ],
         "tolerance": 0,
-        "expected": false
+        "expected": false, "regionExpected": true, "regionReason": "a dash gap counts as hit"
       }
     ],
     "precision": [
@@ -302,7 +302,7 @@
           3.5
         ],
         "tolerance": 0,
-        "expected": true
+        "expected": true, "regionExpected": false, "regionReason": "the miter tip beyond the round join is not hit"
       }
     ],
     "precision": [

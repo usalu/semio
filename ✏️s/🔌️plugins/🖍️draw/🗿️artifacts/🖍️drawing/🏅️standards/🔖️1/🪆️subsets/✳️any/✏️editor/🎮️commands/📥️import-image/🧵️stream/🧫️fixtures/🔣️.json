@@ -1,0 +1,70 @@
+{
+ "comment": "Bad picture files, each alone in a gesture: its bytes in hex and the notice code it is left out with. An empty file and a file over the per-file limit never reach the consumer (file-import.batch.file-empty, file-size).",
+ "rejected": [
+  {
+   "id": "not-an-image",
+   "hex": "6a75737420736f6d652074657874",
+   "code": "drawing.import.image-unreadable"
+  },
+  {
+   "id": "gif",
+   "hex": "47494638396101000100",
+   "code": "drawing.import.image-unreadable"
+  },
+  {
+   "id": "signature-only",
+   "hex": "89504e470d0a1a0a",
+   "code": "drawing.import.image-damaged"
+  },
+  {
+   "id": "png-without-ihdr",
+   "hex": "89504e470d0a1a0a0000000049454e440000000000000000",
+   "code": "drawing.import.image-damaged"
+  },
+  {
+   "id": "png-zero-width",
+   "hex": "89504e470d0a1a0a0000000d4948445200000000000000040806000000",
+   "code": "drawing.import.image-damaged"
+  },
+  {
+   "id": "png-over-pixel-limit",
+   "hex": "89504e470d0a1a0a0000000d4948445200001001000010000806000000",
+   "code": "drawing.import.image-pixel-limit"
+  },
+  {
+   "id": "png-header-without-data",
+   "hex": "89504e470d0a1a0a0000000d4948445200000002000000020806000000",
+   "code": "drawing.import.image-damaged"
+  },
+  {
+   "id": "jpeg-arithmetic",
+   "hex": "ffd8ffe000044a46ffc90011080002000203",
+   "code": "drawing.import.image-variant"
+  },
+  {
+   "id": "jpeg-twelve-bit",
+   "hex": "ffd8ffe000044a46ffc000110c0002000203",
+   "code": "drawing.import.image-variant"
+  },
+  {
+   "id": "jpeg-four-components",
+   "hex": "ffd8ffe000044a46ffc00014080002000204",
+   "code": "drawing.import.image-variant"
+  },
+  {
+   "id": "jpeg-over-pixel-limit",
+   "hex": "ffd8ffe000044a46ffc20011082000200003",
+   "code": "drawing.import.image-pixel-limit"
+  },
+  {
+   "id": "jpeg-scan-before-frame",
+   "hex": "ffd8ffda0002",
+   "code": "drawing.import.image-damaged"
+  },
+  {
+   "id": "jpeg-cut-in-header",
+   "hex": "ffd8ffe00010",
+   "code": "drawing.import.image-damaged"
+  }
+ ]
+}

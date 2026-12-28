@@ -50,3 +50,18 @@ export async function createNewDocumentV1(port: Readonly<{
     if (!shown) await port.destroy(instanceId);
   }
 }
+
+/** 🔙️ The way back of each new instance whose first load has not landed yet: it answers whether the previous document is shown again. */
+const fallbacks = new WeakMap<object, Map<number, () => Promise<boolean>>>();
+
+export function rememberNewDocumentFallbackV1(plugin: object, instanceId: number, back: () => Promise<boolean>): void {
+  const instances = fallbacks.get(plugin) ?? new Map<number, () => Promise<boolean>>();
+  instances.set(instanceId, back);
+  fallbacks.set(plugin, instances);
+}
+
+export function takeNewDocumentFallbackV1(plugin: object, instanceId: number): (() => Promise<boolean>) | undefined {
+  const back = fallbacks.get(plugin)?.get(instanceId);
+  fallbacks.get(plugin)?.delete(instanceId);
+  return back;
+}

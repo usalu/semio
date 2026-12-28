@@ -129,15 +129,14 @@ fn slider_disabled_is_half_opacity_without_the_extra_scrim() {
 }
 
 #[test]
-fn slider_readout_uses_display_factor_precision_and_the_external_unit_like_react() {
+fn slider_readout_uses_display_factor_precision_and_one_display_unit() {
     let node = UiNode::Slider(UiSliderNode { id: "sl".into(), value: std::f64::consts::FRAC_PI_2, min: 0.0, max: 3.5, step: 0.01, unit: Some("rad".into()), display_unit: Some("deg".into()), display_factor: Some(180.0 / std::f64::consts::PI), precision: Some(1), snaps: Vec::new(), on_change: action(), presence: UiPresence::default(), menu: None, ..Default::default() });
     let UiNode::Slider(slider) = &node else { unreachable!() };
     assert_eq!(slider.readout(slider.value), "90.0");
     assert_eq!(slider.unit_label().as_deref(), Some("90.0 deg"));
     let (tree, root, theme, mut atlas) = setup_flowed(&node);
     let glyphs = glyph_colors(&paint_retained_node_for_test(&tree, root, &theme, &mut atlas));
-    assert_eq!(glyphs.iter().filter(|color| **color == rgba(theme.text_element)).count(), "90.0".chars().count());
-    assert_eq!(glyphs.iter().filter(|color| **color == rgba(theme.text_muted)).count(), "90.0 deg".chars().filter(|ch| !ch.is_whitespace()).count());
+    assert_eq!(glyphs, vec![rgba(theme.text_element); "90.0 deg".chars().count()]);
 }
 
 fn icon_select_with(value: &str, uniform: bool, disabled: bool) -> UiNode {

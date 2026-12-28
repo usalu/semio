@@ -32,8 +32,15 @@ impl<'ctx> ActionsBoot for ActionsCtx<'ctx> {
         self.plugins.plugin_faults.clear();
         self.chrome.error = None;
         debug_log("[TRACE] wgpu-shell boot: begin");
-        if let Err(error) = self.plugins.refresh_extension_store().await {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Err(error) = self.plugins.begin_native_store_refresh() {
             debug_log(&format!("[TRACE] wgpu extension inventory unavailable: {error}"));
+        }
+        #[cfg(target_arch = "wasm32")]
+        if semio_renderer_wgpu_program_bridge::browser_extension_store_configured() {
+            if let Err(error) = self.plugins.refresh_extension_store(self.prefs.active_terminology(), self.prefs.active_locale()).await {
+                debug_log(&format!("[TRACE] wgpu extension inventory unavailable: {error}"));
+            }
         }
         if let Some(cfg) = self.plugins.host_config() {
             let host_plugin_id = cfg.plugin_id.to_string();

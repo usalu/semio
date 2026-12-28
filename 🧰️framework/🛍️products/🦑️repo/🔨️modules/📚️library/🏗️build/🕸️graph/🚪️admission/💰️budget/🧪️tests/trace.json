@@ -1,0 +1,34 @@
+{
+  "files": [
+    "g/z.ts",
+    "b/first.ts",
+    "b/later.ts",
+    "f/q.ts",
+    "c/k.ts",
+    "e/c.ts",
+    "d/a.ts",
+    "h/h.ts",
+    "0unsafe/../private"
+  ],
+  "owners": [
+    "app",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "task",
+    "0unsafe"
+  ],
+  "expectedFirst": [
+    "g/z.ts",
+    "b/first.ts",
+    "f/q.ts",
+    "c/k.ts",
+    "e/c.ts",
+    "d/a.ts",
+    "h/h.ts"
+  ]
+}

@@ -1,5 +1,5 @@
 import type { XlsxCellValue, XlsxSheet } from '../📸️snapshot/🟦️.ts';
-import type { XmlAttr, XmlDocument, XmlNode } from '@semio-tech/stdio-xml/standards/1.0/subsets/base/schema/snapshot';
+import type { XmlDocument, XmlNode } from '@semio-tech/stdio-xml/standards/1.0/subsets/base/schema/snapshot';
 export type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
 export type { XlsxCellVacancyAddress, XlsxWorksheetAddress } from './🧭️cell-vacancy-address/🟦️.ts';
 import type { XlsxCellAddress } from './🧭️cell-address/🟦️.ts';
@@ -7,7 +7,7 @@ import type { XlsxCellVacancyAddress, XlsxWorksheetAddress } from './🧭️cell
 
 /** 🧩️ Everything the workbook holds for one sheet beyond its typed cells; written verbatim so a removed sheet returns exactly as it stood. */
 export interface XlsxSheetSlot {
-  readonly attrs: readonly XmlAttr[];
+  readonly entry: XmlNode;
   readonly relationship: { readonly id: string; readonly relType: string; readonly target: string; readonly targetMode: 'internal' | 'external' };
   readonly part_path: string;
   readonly content_type: string;

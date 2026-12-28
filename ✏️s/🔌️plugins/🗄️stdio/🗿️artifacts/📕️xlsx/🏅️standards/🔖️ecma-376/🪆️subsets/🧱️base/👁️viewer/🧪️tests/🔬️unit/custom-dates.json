@@ -1,0 +1,9 @@
+[
+  {"code":"yyyy-mm-dd","value":61,"date1904":false,"expected":"1900-03-01"},
+  {"code":"yyyy-mm-dd","value":1,"date1904":true,"expected":"1904-01-02"},
+  {"code":"yyyy-mm-dd","value":0,"date1904":true,"expected":"1904-01-01"},
+  {"code":"yyyy-mm-dd h:mm:ss","value":45292.5,"date1904":false,"expected":"2024-01-01 12:00:00"},
+  {"code":"yyyy-mm-dd h:mm:ss","value":45292.50001041667,"date1904":false,"expected":"2024-01-01 12:00:00"},
+  {"code":"yyyy-mm-dd h:mm:ss","value":45292.9999999,"date1904":false,"expected":"2024-01-01 23:59:59"},
+  {"code":"h:mm:ss","value":0.75,"date1904":false,"expected":"18:00:00"}
+]

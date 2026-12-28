@@ -57,7 +57,7 @@ fn panel_reservation_matches_react_for_every_window_and_drop_registry() {
         plan_through_chrome(&mut shell, &theme);
         let left = row["reserved"][0].as_f64().unwrap() as f32;
         let right = row["reserved"][1].as_f64().unwrap() as f32;
-        let expected = Rect::new(body.x + left, body.y, body.w - left - right, body.h).inset(theme.panel_inset);
+        let expected = Rect::new(body.x + left, body.y, body.w - left - right, body.h);
         let actual = shell.dock.dock_canvas_bounds;
         for (got, want) in [(actual.x, expected.x), (actual.y, expected.y), (actual.w, expected.w), (actual.h, expected.h)] {
             assert!((got - want).abs() < 0.001, "{} actual={actual:?} expected={expected:?}", row["id"]);
@@ -78,7 +78,7 @@ fn panel_reservation_matches_react_for_every_window_and_drop_registry() {
             shell.dock.anchor_state_mut(anchor).visible = false;
         }
         plan_through_chrome(&mut shell, &theme);
-        assert_eq!(shell.dock.dock_canvas_bounds, body.inset(theme.panel_inset), "closing restores the complete canvas");
+        assert_eq!(shell.dock.dock_canvas_bounds, body, "closing restores the complete canvas");
     }
 }
 

@@ -16,6 +16,7 @@ def judge(case):
     age=max(0,now-updated);missed=int(age//beat)
     newest=age if beat_age is None else min(age,beat_age)
     if newest>=POLICY["offlineMilliseconds"]: liveness="offline"
+    elif status.get("ready") is True and age>=POLICY["offlineMilliseconds"]: liveness="silent"
     elif status.get("ready") is False and status.get("state") in WORK: liveness="silent" if missed>=POLICY["silentBeatsMaximum"] else "working"
     elif status.get("ready") is True and status.get("state")=="ready" and status.get("refreshing") is True and missed>=POLICY["silentBeatsMaximum"]: liveness="ready" if beat_age is not None and beat_age<beat*POLICY["silentBeatsMaximum"] else "silent"
     else: liveness="ready" if status.get("ready") is True else "idle"

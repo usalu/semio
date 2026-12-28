@@ -18,6 +18,7 @@ pub fn tree_item(document: &UiDocumentTree, record: &UiNodeRecord, surface: &str
             label: Label::data(record.key.as_str()),
             description: None,
             icon_id: None,
+            thumbnail: None,
             presence: record_presence(record),
             default_open: None,
             action: None,
@@ -45,13 +46,15 @@ pub fn tree_item(document: &UiDocumentTree, record: &UiNodeRecord, surface: &str
     } else {
         (Vec::new(), None, None)
     };
+    let thumbnail = props.icon.as_ref().map(|icon| icon.as_str()).filter(|icon| icon.starts_with("data:image/png;base64,")).map(str::to_owned);
     UiTreeItemNode {
         window: tree_window(props.window.as_ref()),
         granularity: props.granularity.as_ref().map(|value| value.as_str().to_string()),
         id: record.key.as_str().to_string(),
         label: contract_label(&props.label),
         description: props.description.as_ref().map(|value| value.as_str().to_string()),
-        icon_id: props.icon.as_ref().map(icon_name),
+        icon_id: if thumbnail.is_some() { None } else { props.icon.as_ref().map(icon_name) },
+        thumbnail,
         presence: UiPresence { selected: props.selected == Some(true), ..record_presence(record) },
         default_open: props.default_open.or(detail.is_some().then_some(true)),
         action: row_activation(record),
@@ -159,6 +162,7 @@ pub fn tree_content_lines(document: &UiDocumentTree, record: &UiNodeRecord, dept
     match &record.component {
         ui_contract::Component::TreeItem(_) => 0,
         ui_contract::Component::Image(_) => 6,
+        ui_contract::Component::Extension(props) if props.extension.as_str() == semio_ui_point_plot::POINT_PLOT_EXTENSION_ID => 8,
         ui_contract::Component::Container(props) => {
             let (above, below) = tree_content_label_lines(props);
             above + below + children()

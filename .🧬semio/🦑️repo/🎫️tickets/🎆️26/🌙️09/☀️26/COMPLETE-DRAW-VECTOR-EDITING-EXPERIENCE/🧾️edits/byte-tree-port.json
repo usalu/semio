@@ -1,0 +1,437 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "blob-reference-type",
+  "blob-hub-checks"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+   "find": "BlobLimits, BlobNotice, BYTE_CHUNK_BYTES};",
+   "replace": "BlobLimits, BlobNotice, BYTE_CHUNK_BYTES};\npub use protocol::{address_text, parse_address_text};",
+   "note": "hex form of an address for stored records"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts",
+   "find": "/** 🚰️ Chunks asked for at once while a file is read. */",
+   "replace": "/** ✍️ Builds a byte tree from bytes in pieces of any size, the twin of `ByteTreeWriter`: every finished blob is handed to\n * the sink once, chunks before the nodes naming them, so a writer can show progress and stop between pieces. */\nexport class ByteTreeWriter {\n  private readonly chunk = new Uint8Array(BYTE_CHUNK_BYTES);\n  private filled = 0;\n  private readonly levels: Uint8Array[][] = [];\n  private byteSize = 0;\n\n  /** ➕️ Appends `bytes`. */\n  push(bytes: Uint8Array, sink: (hash: string, blob: Uint8Array) => void): void {\n    if (this.byteSize + bytes.length > BYTE_FILE_MAXIMUM_BYTES) throw refusal(\"blob.reference-invalid\", \"size\");\n    this.byteSize += bytes.length;\n    for (let at = 0; at < bytes.length; ) {\n      if (this.filled === BYTE_CHUNK_BYTES) this.name(0, this.flush(sink), sink);\n      const take = Math.min(bytes.length - at, BYTE_CHUNK_BYTES - this.filled);\n      this.chunk.set(bytes.subarray(at, at + take), this.filled);\n      this.filled += take;\n      at += take;\n    }\n  }\n\n  /** ✅️ Closes the tree; refuses an empty file. */\n  finish(sink: (hash: string, blob: Uint8Array) => void): ByteReference {\n    if (this.byteSize === 0) throw refusal(\"blob.reference-invalid\", \"empty\");\n    const last = this.flush(sink);\n    if (this.levels.length === 0) return { root: last, byteSize: this.byteSize };\n    this.name(0, last, sink);\n    let level = 0;\n    for (; level + 1 < this.levels.length; level += 1) if (this.levels[level]!.length > 0) this.close(level, sink);\n    return { root: this.node(this.levels[level]!, sink), byteSize: this.byteSize };\n  }\n\n  private flush(sink: (hash: string, blob: Uint8Array) => void): string {\n    const blob = this.chunk.slice(0, this.filled), hash = blake3Hex(blob);\n    this.filled = 0;\n    sink(hash, blob);\n    return hash;\n  }\n\n  private node(children: Uint8Array[], sink: (hash: string, blob: Uint8Array) => void): string {\n    const blob = new Uint8Array(children.length * 32);\n    children.forEach((child, at) => blob.set(child, at * 32));\n    const hash = blake3Hex(blob);\n    sink(hash, blob);\n    return hash;\n  }\n\n  private close(level: number, sink: (hash: string, blob: Uint8Array) => void): void {\n    const hash = this.node(this.levels[level]!, sink);\n    this.levels[level] = [];\n    this.name(level + 1, hash, sink);\n  }\n\n  private name(level: number, hash: string, sink: (hash: string, blob: Uint8Array) => void): void {\n    this.levels[level] ??= [];\n    if (this.levels[level]!.length === BYTE_NODE_CHILDREN) this.close(level, sink);\n    this.levels[level]!.push(Uint8Array.from({ length: 32 }, (_, at) => Number.parseInt(hash.slice(at * 2, at * 2 + 2), 16)));\n  }\n}\n\n/** 🚰️ Chunks asked for at once while a file is read. */",
+   "note": "the TypeScript writer the tree did not have yet"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🟦️.ts",
+   "find": "📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🟦️.ts",
+   "find": "import {ByteTreeJob} from",
+   "replace": "import {BYTE_CHUNK_BYTES,ByteTreeWriter} from"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🟦️.ts",
+   "find": "/** ⏳️ One font file on its way into a drawing: admitted first, then fed to the byte tree one chunk per step. Dropping it cancels. */",
+   "replace": "/** ⏳️ One font file on its way into a drawing: admitted first, then fed to the byte tree one chunk per step. Dropping it cancels. */\nexport type FontBlob={address:string;blob:Uint8Array};"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🟦️.ts",
+   "find": "export class FontIntake{\n  private readonly identity:FontIdentity;private readonly tree:ByteTreeJob;private taken=0;\n  private readonly bytes:Uint8Array;\n  constructor(bytes:Uint8Array,held:readonly FontIdentity[],heldBytes:number){this.bytes=bytes;this.identity=admitFont(bytes,held,heldBytes);this.tree=new ByteTreeJob(bytes.length);}\n  get progress():number{return this.taken;}\n  /** 👣️ The next chunk and its address, for the caller to store; `null` when done. */\n  step():{address:string;chunk:Uint8Array}|null{\n    const length=this.tree.nextLength;\n    if(length===undefined)return null;\n    const chunk=this.bytes.subarray(this.taken,this.taken+length),address=this.tree.push(chunk);\n    this.taken+=length;\n    return{address,chunk};\n  }\n  /** 🏁️ The asset and the root blob to store under its root. */\n  finish():{asset:DrawingFontAsset;root:Uint8Array}{\n    const{reference,root}=this.tree.finish(),{family,style,weight,italic}=this.identity;\n    return{asset:{family,style,weight,italic,root:reference.root,byteSize:reference.byteSize},root};\n  }\n}\n",
+   "replace": "export class FontIntake{\n  private readonly identity:FontIdentity;private readonly tree=new ByteTreeWriter();private taken=0;\n  private readonly bytes:Uint8Array;\n  constructor(bytes:Uint8Array,held:readonly FontIdentity[],heldBytes:number){this.bytes=bytes;this.identity=admitFont(bytes,held,heldBytes);}\n  get progress():number{return this.taken;}\n  /** 👣️ Takes the next piece and answers the blobs it completed, for the caller to store; `null` when done. */\n  step():FontBlob[]|null{\n    if(this.taken>=this.bytes.length)return null;\n    const piece=this.bytes.subarray(this.taken,this.taken+BYTE_CHUNK_BYTES),blobs:FontBlob[]=[];\n    this.tree.push(piece,(address,blob)=>blobs.push({address,blob}));\n    this.taken+=piece.length;\n    return blobs;\n  }\n  /** 🏁️ The asset and the blobs that close its tree. */\n  finish():{asset:DrawingFontAsset;blobs:FontBlob[]}{\n    const blobs:FontBlob[]=[],reference=this.tree.finish((address,blob)=>blobs.push({address,blob})),{family,style,weight,italic}=this.identity;\n    return{asset:{family,style,weight,italic,root:reference.root,byteSize:reference.byteSize},blobs};\n  }\n}\n"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🦀️.rs",
+   "find": "protocol::ByteReference::from_root_hex(&self.root.to_string_owner(), self.byte_size)",
+   "replace": "protocol::parse_address_text(&self.root.to_string_owner()).map(|root| protocol::ByteReference { root, byte_size: self.byte_size }).filter(|file| protocol::byte_link(file).is_ok())",
+   "note": "COMPILER"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🦀️.rs",
+   "find": "    tree: protocol::ByteTreeJob,\n",
+   "replace": "    tree: protocol::ByteTreeWriter,\n"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🦀️.rs",
+   "find": "        let tree = protocol::ByteTreeJob::new(bytes.len() as u64).map_err(|_| \"font.too-large\")?;\n        Ok(Self { identity, tree, taken: 0 })",
+   "replace": "        Ok(Self { identity, tree: protocol::ByteTreeWriter::default(), taken: 0 })"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🦀️.rs",
+   "find": "    /// 👣️ Takes the next chunk of `bytes` and answers its address and range, for the caller to store; `None` when done.\n    pub fn step(&mut self, bytes: &[u8]) -> Result<Option<([u8; 32], std::ops::Range<usize>)>, &'static str> {\n        let Some(length) = self.tree.next_length() else { return Ok(None) };\n        let range = self.taken..self.taken + length;\n        let address = self.tree.push(bytes.get(range.clone()).ok_or(\"font.truncated\")?).map_err(|_| \"font.truncated\")?;\n        self.taken = range.end;\n        Ok(Some((address, range)))\n    }",
+   "replace": "    /// 👣️ Takes the next piece of `bytes` and hands the blobs it completes to `sink`; `false` when done.\n    pub fn step(&mut self, bytes: &[u8], sink: &mut dyn FnMut([u8; 32], Vec<u8>)) -> Result<bool, &'static str> {\n        if self.taken >= bytes.len() {\n            return Ok(false);\n        }\n        let end = bytes.len().min(self.taken + protocol::BYTE_CHUNK_BYTES);\n        self.tree.push(&bytes[self.taken..end], sink).map_err(|_| \"font.too-large\")?;\n        self.taken = end;\n        Ok(true)\n    }",
+   "note": "COMPILER"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🦀️.rs",
+   "find": "    /// 🏁️ The asset and the root blob to store under its root.\n    pub fn finish(self) -> Result<(DrawingFontAsset, Vec<u8>), &'static str> {\n        let (file, root) = self.tree.finish().map_err(|_| \"font.truncated\")?;\n        Ok((DrawingFontAsset { family: self.identity.family.as_str().into(), style: self.identity.style.as_str().into(), weight: self.identity.weight, italic: self.identity.italic, root: file.root_hex().as_str().into(), byte_size: file.byte_size }, root))\n    }\n",
+   "replace": "    /// 🏁️ The asset; `sink` takes the blobs that close its tree.\n    pub fn finish(self, sink: &mut dyn FnMut([u8; 32], Vec<u8>)) -> Result<DrawingFontAsset, &'static str> {\n        let file = self.tree.finish(sink).map_err(|_| \"font.truncated\")?;\n        Ok(DrawingFontAsset { family: self.identity.family.as_str().into(), style: self.identity.style.as_str().into(), weight: self.identity.weight, italic: self.identity.italic, root: protocol::address_text(&file.root).as_str().into(), byte_size: file.byte_size })\n    }\n",
+   "note": "COMPILER"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🟦️.ts",
+   "find": "import {byteChunks} from \"../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "import {readByteFile} from \"../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🟦️.ts",
+   "find": "intake=new FontIntake(bytes,[],0),stored:number[]=[];\n  for(let step=intake.step();step!==null;step=intake.step())stored.push(step.chunk.length);\n  const{asset,root}=intake.finish();\n  expect(stored.reduce((sum,length)=>sum+length,0)).toBe(bytes.length);\n  expect(byteChunks({root:asset.root,byteSize:asset.byteSize},root).map(chunk=>chunk.bytes)).toEqual(stored);\n  expect(asset.family).toBe(\"Libertinus Serif\");",
+   "replace": "intake=new FontIntake(bytes,[],0),stored=new Map<string,Uint8Array>();\n  const keep=(blobs:{address:string;blob:Uint8Array}[])=>{for(const{address,blob}of blobs)stored.set(address,blob);};\n  for(let step=intake.step();step!==null;step=intake.step())keep(step);\n  const{asset,blobs}=intake.finish();keep(blobs);\n  expect(Array.from(await readByteFile(asset,async hash=>stored.get(hash)))).toEqual(Array.from(bytes));\n  expect(asset.family).toBe(\"Libertinus Serif\");"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🦀️.rs",
+   "find": "    let mut stored = Vec::new();\n    while let Some((_, range)) = intake.step(&bytes).unwrap() { stored.push(range.len()); }\n    let (asset, root) = intake.finish().unwrap();\n    assert_eq!(stored.iter().sum::<usize>(), bytes.len());\n    assert_eq!(asset.reference().unwrap().chunks(&root).unwrap().iter().map(|chunk| chunk.bytes).collect::<Vec<_>>(), stored);\n",
+   "replace": "    let mut stored = std::collections::HashMap::new();\n    let mut keep = |hash, blob| drop(stored.insert(hash, blob));\n    while intake.step(&bytes, &mut keep).unwrap() {}\n    let asset = intake.finish(&mut keep).unwrap();\n    let mut reader = protocol::ByteTreeReader::new(&asset.reference().unwrap()).unwrap();\n    while let Some(link) = reader.next() {\n        reader.accept(&stored[&link.hash]).unwrap();\n    }\n    assert_eq!(reader.into_bytes().unwrap(), bytes);\n",
+   "note": "COMPILER: ByteTreeReader has to be a dev-dependency export of the protocol alias"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+   "find": "pub use protocol::{address_text, parse_address_text};",
+   "replace": "pub use protocol::{address_text, parse_address_text, ByteTreeReader};"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🧭️journey/🟦️.ts",
+   "find": "import {byteChunks,ByteTreeJob} from \"../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "import {readByteFile} from \"../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🧭️journey/🟦️.ts",
+   "find": "const address=(chunk:Uint8Array)=>{const tree=new ByteTreeJob(chunk.length);return tree.push(chunk);};\n",
+   "replace": ""
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🧭️journey/🟦️.ts",
+   "find": "  const author=new Map<string,Uint8Array>(),intake=new FontIntake(bytes,[],0);\n  for(let step=intake.step();step!==null;step=intake.step())author.set(step.address,step.chunk.slice());\n  const{asset,root:rootBlob}=intake.finish();\n  author.set(asset.root,rootBlob);\n  expect([asset.family,asset.byteSize]).toEqual([law.family,bytes.length]);",
+   "replace": "  const author=new Map<string,Uint8Array>(),intake=new FontIntake(bytes,[],0);\n  const keep=(blobs:{address:string;blob:Uint8Array}[])=>{for(const{address,blob}of blobs)author.set(address,blob);};\n  for(let step=intake.step();step!==null;step=intake.step())keep(step);\n  const{asset,blobs}=intake.finish();keep(blobs);\n  expect([asset.family,asset.byteSize]).toEqual([law.family,bytes.length]);"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🧭️journey/🟦️.ts",
+   "find": "  const peer=new Map<string,Uint8Array>([[asset.root,author.get(asset.root)!]]);\n",
+   "replace": ""
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🗂️fonts/🧪️tests/🧭️journey/🟦️.ts",
+   "find": "  const chunks=byteChunks(asset,peer.get(asset.root)!),arrived=new Uint8Array(asset.byteSize);\n  let at=0;\n  for(const chunk of chunks){\n    const received=author.get(chunk.hash)!.slice();\n    expect([received.length,address(received)]).toEqual([chunk.bytes,chunk.hash]);\n    arrived.set(received,at);at+=chunk.bytes;\n  }\n  expect(Buffer.from(arrived).equals(Buffer.from(bytes))).toBe(true);",
+   "replace": "  const arrived=await readByteFile(asset,async hash=>author.get(hash)?.slice());\n  expect(Buffer.from(arrived).equals(Buffer.from(bytes))).toBe(true);"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🟦️.ts",
+   "find": "import { ByteTreeJob } from \"../../../../../../🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "import { ByteTreeWriter } from \"../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🟦️.ts",
+   "find": "    const tree = new ByteTreeJob(byteSize), blobs: BlobInputV1[] = [];\n    for (let at = 0, length = tree.nextLength; length !== undefined; at += length, length = tree.nextLength) {\n      const chunk = bytes.subarray(at, at + length);\n      blobs.push({ hash: tree.push(chunk), mediaType: \"application/octet-stream\", bytes: chunk });\n    }\n    const finished = tree.finish();\n    if (finished.reference.root !== root) throw new Error(\"blob.corrupt\");\n    blobs.push({ hash: root, mediaType: \"application/octet-stream\", bytes: finished.root });",
+   "replace": "    const tree = new ByteTreeWriter(), blobs: BlobInputV1[] = [];\n    const keep = (hash: string, blob: Uint8Array): void => void blobs.push({ hash, mediaType: \"application/octet-stream\", bytes: blob });\n    tree.push(bytes, keep);\n    if (tree.finish(keep).root !== root) throw new Error(\"blob.corrupt\");"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🟦️.ts",
+   "find": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🔣️.json",
+   "find": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🦀️.rs",
+   "find": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "oading\"\n    },\n    {\n     \"do\": \"arrived\",\n     \"size\": 16437364,\n     \"root\": \"a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "oading\"\n    },\n    {\n     \"do\": \"arrived\",\n     \"size\": 16437364,\n     \"root\": \"3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"size\": 16437363,\n     \"root\": \"a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "\"size\": 16437363,\n     \"root\": \"3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+   "replace": "3a089cf268824a3c307fbaa60d6e50d2d4d8a99e3e9baed559941a4c777ef0bb",
+   "note": "address under the tree's byte tree"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🧪️tests/🟦️.ts",
+   "find": "import { byteChunks, ByteTreeJob } from \"../../../../../../../🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "import { ByteTreeWriter, readByteFile } from \"../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🧪️tests/🟦️.ts",
+   "find": "const rootOf = (bytes: Uint8Array): string => {\n  const tree = new ByteTreeJob(bytes.length);\n  for (let at = 0, length = tree.nextLength; length !== undefined; at += length, length = tree.nextLength) tree.push(bytes.subarray(at, at + length));\n  return tree.finish().reference.root;\n};",
+   "replace": "const rootOf = (bytes: Uint8Array): string => {\n  const tree = new ByteTreeWriter();\n  tree.push(bytes, () => {});\n  return tree.finish(() => {}).root;\n};"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️shipped-roots/🧪️tests/🟦️.ts",
+   "find": "  const head = (await store.get(root))!.bytes;\n  expect(hex(blake3(head))).toBe(root);\n  const chunks = byteChunks({ root, byteSize: file.length }, head);\n  expect(chunks.map(chunk => chunk.bytes)).toEqual(fixture.chunks);\n  const parts: number[] = [];\n  for (const chunk of chunks) {\n    const held = (await store.get(chunk.hash))!.bytes;\n    expect(hex(blake3(held))).toBe(chunk.hash);\n    parts.push(...held);\n  }\n  expect(parts).toEqual(Array.from(file));",
+   "replace": "  const seen: number[] = [];\n  const read = await readByteFile({ root, byteSize: file.length }, async hash => {\n    const held = (await store.get(hash))!.bytes;\n    expect(hex(blake3(held))).toBe(hash);\n    if (hash !== root) seen.push(held.length);\n    return held;\n  });\n  expect(seen).toEqual(fixture.chunks);\n  expect(Array.from(read)).toEqual(Array.from(file));"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🟦️.ts",
+   "find": "import {ByteTreeJob} from \"../../../../../../📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";",
+   "replace": "import {ByteTreeWriter} from \"../../../../../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🟦️.ts",
+   "find": "const tree=new ByteTreeJob(bytes.length);\n    for(let at=0,length=tree.nextLength;length!==undefined;at+=length,length=tree.nextLength)tree.push(bytes.subarray(at,at+length));\n    expect(tree.finish().reference).toEqual({root:font.root,byteSize:font.byteSize});",
+   "replace": "const tree=new ByteTreeWriter();\n    tree.push(bytes,()=>{});\n    expect(tree.finish(()=>{})).toEqual({root:font.root,byteSize:font.byteSize});"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-font-asset/🦠️mutation/🦀️.rs",
+   "find": "    fn references(&self) -> Vec<protocol::BlobReference> {\n        self.asset.reference().map(protocol::BlobReference::Bytes).into_iter().collect()",
+   "replace": "    fn references(&self) -> Vec<protocol::StoredReference> {\n        self.asset.reference().map(protocol::StoredReference::Bytes).into_iter().collect()",
+   "note": "COMPILER"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "import { BYTE_CHUNK_BYTES, ByteTreeJob } from",
+   "replace": "import { BYTE_CHUNK_BYTES, ByteTreeWriter } from"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "/🗃️byte-reference/🟦️.ts\";",
+   "replace": "/🧱️byte-reference/🟦️.ts\";"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "/** ✅️ An admitted picture: the record, then every blob to store, chunks before the root. */\nexport type AdmittedPicture = Readonly<{ asset: PictureOriginal; chunks: readonly PictureChunk[]; rootBytes: Uint8Array }>;",
+   "replace": "/** ✅️ An admitted picture: the record, then every blob to store, chunks before the nodes naming them; a picture of one\n * chunk has no node and that chunk is its root. */\nexport type AdmittedPicture = Readonly<{ asset: PictureOriginal; chunks: readonly PictureChunk[]; nodes: readonly Readonly<{ hash: string; bytes: Uint8Array }>[] }>;"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "/** ⚖️ The bytes a stored picture file takes: the file and its root blob. */\nexport const pictureCharge = (byteSize: number): number => byteSize + 13 + 32 * Math.ceil(byteSize / BYTE_CHUNK_BYTES);",
+   "replace": "/** ⚖️ The bytes a stored picture file takes: the file and, above one chunk, the node naming its chunks. */\nexport const pictureCharge = (byteSize: number): number => byteSize + (byteSize > BYTE_CHUNK_BYTES ? 32 * Math.ceil(byteSize / BYTE_CHUNK_BYTES) : 0);"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "  private readonly tree: ByteTreeJob;\n  private readonly chunks: PictureChunk[] = [];\n",
+   "replace": "  private readonly tree = new ByteTreeWriter();\n  private readonly chunks: PictureChunk[] = [];\n  private readonly nodes: { hash: string; bytes: Uint8Array }[] = [];\n"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "    this.header = header;\n    this.tree = new ByteTreeJob(bytes.length);\n",
+   "replace": "    this.header = header;\n"
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "  /** ➕️ Addresses the next chunk; answers whether more remain. */\n  advance(): boolean {\n    const length = this.tree.nextLength;\n    if (length === undefined) return false;\n    const end = this.at + length;\n    this.chunks.push({ hash: this.tree.push(this.bytes.subarray(this.at, end)), start: this.at, end });\n    this.at = end;\n    return this.tree.nextLength !== undefined;\n  }",
+   "replace": "  /** ➕️ Addresses the next chunk; answers whether more remain. */\n  advance(): boolean {\n    if (this.at >= this.bytes.length) return false;\n    const end = Math.min(this.bytes.length, this.at + BYTE_CHUNK_BYTES);\n    this.tree.push(this.bytes.subarray(this.at, end), this.keep);\n    this.at = end;\n    return this.at < this.bytes.length;\n  }\n\n  private readonly keep = (hash: string, blob: Uint8Array): void => {\n    const start = this.chunks.length * BYTE_CHUNK_BYTES;\n    if (start < this.bytes.length) this.chunks.push({ hash, start, end: Math.min(this.bytes.length, start + BYTE_CHUNK_BYTES) });\n    else this.nodes.push({ hash, bytes: blob });\n  };"
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "    const { reference, root } = this.tree.finish();\n",
+   "replace": "    const reference = this.tree.finish(this.keep);\n"
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🟦️.ts",
+   "find": "chunks: this.chunks, rootBytes: root };",
+   "replace": "chunks: this.chunks, nodes: this.nodes };"
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "StoredReference, ByteTreeJob, BYTE_CHUNK_BYTES};",
+   "replace": "StoredReference, ByteTreeWriter, BYTE_CHUNK_BYTES};",
+   "note": "COMPILER"
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "    pub root_address: [u8; 32],\n    pub root_bytes: Vec<u8>,\n",
+   "replace": "    pub nodes: Vec<([u8; 32], Vec<u8>)>,\n"
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "/// ⚖️ The bytes a stored picture file takes: the file and its root blob.\npub const fn picture_charge(byte_size: u64) -> u64 {\n    byte_size + 13 + 32 * byte_size.div_ceil(BYTE_CHUNK_BYTES as u64)\n}",
+   "replace": "/// ⚖️ The bytes a stored picture file takes: the file and, above one chunk, the node naming its chunks.\npub const fn picture_charge(byte_size: u64) -> u64 {\n    byte_size + if byte_size > BYTE_CHUNK_BYTES as u64 { 32 * byte_size.div_ceil(BYTE_CHUNK_BYTES as u64) } else { 0 }\n}"
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "    tree: ByteTreeJob,\n    chunks: Vec<([u8; 32], Range<usize>)>,\n",
+   "replace": "    tree: ByteTreeWriter,\n    chunks: Vec<([u8; 32], Range<usize>)>,\n    nodes: Vec<([u8; 32], Vec<u8>)>,\n"
+  },
+  {
+   "id": "48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "        let tree = ByteTreeJob::new(bytes.len() as u64).map_err(|_| PictureRefusal::Limit(BlobLimitRefusal::BlobTooLarge))?;\n        Ok(Self { bytes, limits, header, tree, chunks: Vec::new(), at: 0 })",
+   "replace": "        Ok(Self { bytes, limits, header, tree: ByteTreeWriter::default(), chunks: Vec::new(), nodes: Vec::new(), at: 0 })"
+  },
+  {
+   "id": "49",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "    pub fn advance(&mut self) -> bool {\n        let Some(length) = self.tree.next_length() else { return false };\n        let range = self.at..self.at + length;\n        let Ok(address) = self.tree.push(&self.bytes[range.clone()]) else { return false };\n        self.at = range.end;\n        self.chunks.push((address, range));\n        self.tree.next_length().is_some()\n    }",
+   "replace": "    pub fn advance(&mut self) -> bool {\n        if self.at >= self.bytes.len() {\n            return false;\n        }\n        let end = self.bytes.len().min(self.at + BYTE_CHUNK_BYTES);\n        let Self { bytes, tree, chunks, nodes, at, .. } = self;\n        if tree.push(&bytes[*at..end], &mut |hash, blob| Self::keep(chunks, nodes, bytes.len(), hash, blob)).is_err() {\n            return false;\n        }\n        *at = end;\n        *at < bytes.len()\n    }\n\n    fn keep(chunks: &mut Vec<([u8; 32], Range<usize>)>, nodes: &mut Vec<([u8; 32], Vec<u8>)>, total: usize, hash: [u8; 32], blob: Vec<u8>) {\n        let start = chunks.len() * BYTE_CHUNK_BYTES;\n        if start < total {\n            chunks.push((hash, start..total.min(start + BYTE_CHUNK_BYTES)));\n        } else {\n            nodes.push((hash, blob));\n        }\n    }\n",
+   "note": "COMPILER"
+  },
+  {
+   "id": "50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "        let (reference, root_bytes) = self.tree.finish().map_err(|_| PictureRefusal::Unreadable)?;\n",
+   "replace": "        let Self { bytes, tree, mut chunks, mut nodes, limits, header, .. } = self;\n        let reference = tree.finish(&mut |hash, blob| Self::keep(&mut chunks, &mut nodes, bytes.len(), hash, blob)).map_err(|_| PictureRefusal::Unreadable)?;\n",
+   "note": "COMPILER"
+  },
+  {
+   "id": "51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "blob_limit_refusal(self.limits, held,",
+   "replace": "blob_limit_refusal(limits, held,"
+  },
+  {
+   "id": "52",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "        let PictureHeader { media_type, width, height, .. } = self.header;\n",
+   "replace": "        let PictureHeader { media_type, width, height, .. } = header;\n"
+  },
+  {
+   "id": "53",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "root: reference.root_hex(), byte_size: reference.byte_size, media_type, chunks: self.chunks, root_address: reference.root, root_bytes })",
+   "replace": "root: address_text(&reference.root), byte_size: reference.byte_size, media_type, chunks, nodes })"
+  },
+  {
+   "id": "54",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🦀️.rs",
+   "find": "use protocol::{blob_limit_refusal, BlobLimitRefusal, BlobLimits, BlobNotice, StoredReference, ByteTreeWriter, BYTE_CHUNK_BYTES};",
+   "replace": "use protocol::{blob_limit_refusal, BlobLimitRefusal, BlobLimits, BlobNotice, StoredReference, ByteTreeWriter, BYTE_CHUNK_BYTES, address_text};"
+  },
+  {
+   "id": "55",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🟦️.ts",
+   "find": "root, chunks, rootBytes } = expected;",
+   "replace": "root, chunks, nodes } = expected;"
+  },
+  {
+   "id": "56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🟦️.ts",
+   "find": "expect(Array.from(admitted.rootBytes), name).toEqual(Array.from(file(rootBytes)));",
+   "replace": "expect(admitted.nodes.map((node) => Array.from(node.bytes)), name).toEqual((nodes as readonly string[]).map((node) => Array.from(file(node))));"
+  },
+  {
+   "id": "57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        assert_eq!(admitted.root_bytes, file(expected[\"rootBytes\"].as_str().unwrap(), 0));\n",
+   "replace": "        assert_eq!(admitted.nodes.iter().map(|(_, bytes)| bytes.clone()).collect::<Vec<_>>(), expected[\"nodes\"].as_array().unwrap().iter().map(|node| file(node.as_str().unwrap(), 0)).collect::<Vec<_>>());\n"
+  },
+  {
+   "id": "58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "protocol::ByteReference::from_root_hex(held[\"root\"].as_str().unwrap(), held[\"byteSize\"].as_u64().unwrap()).unwrap();",
+   "replace": "protocol::ByteReference { root: protocol::parse_address_text(held[\"root\"].as_str().unwrap()).unwrap(), byte_size: held[\"byteSize\"].as_u64().unwrap() };",
+   "note": "COMPILER"
+  },
+  {
+   "id": "59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"root\": \"d57e57c02a0e215e277bfee1b48070e2d47077ef23f05589ba56db3d84303125\"",
+   "replace": "\"root\": \"2b1379ef8c7a25b63f8197502df600a6891b63c3ba6d609f3fc6f7a182590eb3\""
+  },
+  {
+   "id": "60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"rootBytes\": \"534d4246015e000000000000002b1379ef8c7a25b63f8197502df600a6891b63c3ba6d609f3fc6f7a182590eb3\"",
+   "replace": "\"nodes\": []"
+  },
+  {
+   "id": "61",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"root\": \"40cc72af02b018809db4635857547d5ce5a7557ea29d0de56d73730e39b95346\"",
+   "replace": "\"root\": \"b27024da39ad881a21469905d8c7d635661bd5fe43efa4627be5fa84321244eb\""
+  },
+  {
+   "id": "62",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"rootBytes\": \"534d4246016b00000000000000b27024da39ad881a21469905d8c7d635661bd5fe43efa4627be5fa84321244eb\"",
+   "replace": "\"nodes\": []"
+  },
+  {
+   "id": "63",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"root\": \"8079838070cad339c71bbb767013108b73aa0129b86dc158a4285a728a21c32a\"",
+   "replace": "\"root\": \"b4ca73b877df14d5c32c069447bb7f9477da32c335a484560ee14c303ff6b031\""
+  },
+  {
+   "id": "64",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"rootBytes\": \"534d424601bd03000000000000b4ca73b877df14d5c32c069447bb7f9477da32c335a484560ee14c303ff6b031\"",
+   "replace": "\"nodes\": []"
+  },
+  {
+   "id": "65",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"root\": \"7ff9991ba1fdc210f76df0034bf682d7c78daacd75521116ba4067ea0e5d7d2e\"",
+   "replace": "\"root\": \"9b4973ff11755fb35028bc8f1c4c43f40f38effecff9363c4ae246363c8bf215\""
+  },
+  {
+   "id": "66",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"rootBytes\": \"534d424601aa040000000000009b4973ff11755fb35028bc8f1c4c43f40f38effecff9363c4ae246363c8bf215\"",
+   "replace": "\"nodes\": []"
+  },
+  {
+   "id": "67",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"root\": \"d4979959f4c6060431708834a5067258af727620a1af31c095f98913394c64a2\"",
+   "replace": "\"root\": \"c061dddb5a70988bea5371813a1f35c430ef4c436b65ac11076a6edeb44db69c\""
+  },
+  {
+   "id": "68",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-original/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"rootBytes\": \"534d424601f049020000000000899846bce59a7734ef49f82dca5fe4ee4b982fb8367cd3557efed6f40b15b6e23bdeaf8f8e98780b318106aafdc3ca257f73df123d97b69112b26044c91a7d561d34795075a8c635c11e796360f01fc3014bc01846e389b570987c372bbd4fc5\"",
+   "replace": "\"nodes\": [\"899846bce59a7734ef49f82dca5fe4ee4b982fb8367cd3557efed6f40b15b6e23bdeaf8f8e98780b318106aafdc3ca257f73df123d97b69112b26044c91a7d561d34795075a8c635c11e796360f01fc3014bc01846e389b570987c372bbd4fc5\"]"
+  }
+ ],
+ "open": []
+}

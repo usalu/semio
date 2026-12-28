@@ -378,3 +378,11 @@ fn actual_native_app_closes_with_an_unconsumed_local_query() {
     let (identity, balanced) = exercise_original_native_window(None, true);
     assert!(identity.is_some() && balanced);
 }
+
+/// ☣️ Every staged owner of one instance is born over memory that held something else, then used, closed and dropped: a
+/// field its birth skips is that pattern, not a lucky zero.
+#[test]
+fn a_native_instance_born_over_poisoned_memory_closes_and_drops(){
+    let identity=semio_framework_value_testing_allocator::poison_allocations_on_this_thread(0xA5,||exercise_original_native_window(None,false).0);
+    assert!(identity.is_some());
+}

@@ -11,6 +11,10 @@ use semio_ui_wgpu_layout::layout::{number_stepper_segments, ring_t_at, slider_co
 use semio_ui_wgpu_widget_kit::constrain_number_input;
 use ui_contract::{FlowInline, Trigger};
 
+#[path = "📍️point-plot/🦀️.rs"]
+mod point_plot;
+pub use point_plot::{is_point_plot, point_plot_drag, point_plot_focus_entered, point_plot_key, point_plot_press, point_plot_release};
+
 // #region events
 //#region 🔖️Commit
 // 🎬️ THE ONE commit authority for a retained document's form controls: every value-carrying `UiNode` turns its gesture into a `UiIntentCommand` addressed at the node that fired it (`EventRouter::build_intent`) and hands it to the host as `UiCommand::App`; the host collapses it through `UiIntentCommand::descriptor`, where authored args and the trigger payload merge.
@@ -278,12 +282,12 @@ pub fn number_stepper_can_step(node: &Node, stepper: &UiNumberStepperNode, sign:
 /// exists, absolute through `on_absolute` otherwise — React's `NumberStepperView` makes exactly that
 /// choice). `None` for the stepper's own value segment, for an unbound trigger, and for every
 /// variant whose press means something else (`Button`/`Select`/`Stack`, handled by the caller).
-pub fn pointer_commit_action(node: &Node, bounds: Rect, x: f32, y: f32, inline: FlowInline, border: f32, inline_suffix_width: f32, control_gap: f32) -> Option<FiredAction> {
+pub fn pointer_commit_action(node: &Node, bounds: Rect, x: f32, y: f32, inline: FlowInline, border: f32, inline_suffix_width: f32) -> Option<FiredAction> {
     match &node.spec.0 {
         UiNode::Toggle(toggle) => fired_action(&toggle.on_change, Trigger::Change, DslValue::Bool(!toggle.presence.selected)),
         UiNode::Slider(slider) => {
-            let unit_width = slider.unit_label().map(|_| inline_suffix_width);
-            let track = slider_control_presentation(bounds, slider.axis_position(slider.value), 0.0, 1.0, unit_width, control_gap, inline).slider.track_cell;
+            let unit_width = slider.shown_unit().map(|_| inline_suffix_width);
+            let track = slider_control_presentation(bounds, slider.axis_position(slider.value), 0.0, 1.0, unit_width, inline).track_cell;
             track.contains(x, y).then(|| fired_action(&slider.on_change, Trigger::Change, DslValue::float(semio_ui_wgpu_controls::slider::slider_node_pointer_value(slider, track, x, y)))).flatten()
         }
         UiNode::Ring(ring) => (ring.presence.state != UiState::Disabled).then(|| fired_action(&ring.on_change, Trigger::Change, DslValue::float(ring_t_at(bounds, x, y)))).flatten(),
@@ -422,6 +426,7 @@ fn press_binding(node: &UiNode) -> Option<&ActionDescriptor> {
         UiNode::Ring(ring) => Some(&ring.on_change),
         UiNode::Input(input) => Some(&input.on_change),
         UiNode::NumberStepper(stepper) => Some(&stepper.on_absolute),
+        UiNode::ExternalSlot(slot) => slot.on_change.as_ref(),
         _ => None,
     }
 }

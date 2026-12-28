@@ -3,7 +3,7 @@ import { statSync } from "node:fs";
 import { artifactFiles } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 
 /** 🛡️ Identifies source-owned extension files through canonical and Vite filesystem routes. */
-export function extensionRouteTargetV1(url: string, options: { readonly extensionRoute: string; readonly moduleRoute: string; readonly installRoot: string; readonly moduleRoot: string; readonly sourceModuleRoot?: string; readonly playRoot?: string; readonly directories: ReadonlyMap<string, string> }): { readonly id: string; readonly kind: "installed" | "module" | "source" } | null {
+export function extensionRouteTargetV1(url: string, options: { readonly extensionRoute: string; readonly moduleRoute: string; readonly installRoot: string; readonly moduleRoot: string; readonly sourceModuleRoot?: string; readonly playRoot?: string; readonly directories: ReadonlyMap<string, string>; readonly packageDirectory?: string }): { readonly id: string; readonly kind: "installed" | "module" | "source" } | { readonly kind: "package"; readonly directory: string; readonly hash: string } | null {
   let path = url.split("?", 1)[0]!;
   for (let count = 0; count < 3; count++) { let next: string; try { next = decodeURIComponent(path); } catch { break; } if (next === path) break; path = next; }
   if (path.includes("\0")) throw Error("Invalid extension route encoding");
@@ -14,16 +14,23 @@ export function extensionRouteTargetV1(url: string, options: { readonly extensio
     const id = options.directories.get(value.slice(base.length + 1).split("/", 1)[0]!);
     return id ? { id, kind } : null;
   };
-  const physical = (value: string) => candidate(value, resolve(options.installRoot).replaceAll("\\", "/"), "installed") ?? candidate(value, resolve(options.moduleRoot).replaceAll("\\", "/"), "module") ?? (options.sourceModuleRoot && resolve(options.sourceModuleRoot) !== resolve(options.moduleRoot) ? candidate(value, resolve(options.sourceModuleRoot).replaceAll("\\", "/"), "source") : null);
+  const packageTarget = (value: string, base: string) => {
+    if (!options.packageDirectory) return null;
+    const prefix = `${base}/${options.packageDirectory}`;
+    if (value !== prefix && !value.startsWith(prefix + "/")) return null;
+    const [directory = "", hash = "", ...file] = value.slice(prefix.length + 1).split("/");
+    return { kind: "package" as const, directory, hash: file.length && file.every(Boolean) && /^[a-f0-9]{64}$/u.test(hash) ? hash : "" };
+  };
+  const physical = (value: string) => packageTarget(value, resolve(options.installRoot).replaceAll("\\", "/")) ?? candidate(value, resolve(options.installRoot).replaceAll("\\", "/"), "installed") ?? candidate(value, resolve(options.moduleRoot).replaceAll("\\", "/"), "module") ?? (options.sourceModuleRoot && resolve(options.sourceModuleRoot) !== resolve(options.moduleRoot) ? candidate(value, resolve(options.sourceModuleRoot).replaceAll("\\", "/"), "source") : null);
   if (path.startsWith("/@fs/")) {
     let absolute = path.slice("/@fs".length);
     if (/^\/[A-Za-z]:\//u.test(absolute)) absolute = absolute.slice(1);
     return physical(absolute);
   }
   const absolutePath = /^\/[A-Za-z]:\//u.test(path) ? path.slice(1) : path;
-  return candidate(path, options.extensionRoute, "installed") ?? candidate(path, options.moduleRoute, "module") ?? physical(absolutePath) ?? (options.playRoot ? physical(resolve(options.playRoot, "." + path).replaceAll("\\", "/")) : null);
+  return packageTarget(path, options.extensionRoute) ?? candidate(path, options.extensionRoute, "installed") ?? candidate(path, options.moduleRoute, "module") ?? physical(absolutePath) ?? (options.playRoot ? physical(resolve(options.playRoot, "." + path).replaceAll("\\", "/")) : null);
 }
-export function extensionRouteOwnerV1(url: string, options: Parameters<typeof extensionRouteTargetV1>[1]): string | null { return extensionRouteTargetV1(url, options)?.id ?? null; }
+export function extensionRouteOwnerV1(url: string, options: Parameters<typeof extensionRouteTargetV1>[1]): string | null { const target = extensionRouteTargetV1(url, options); return target && target.kind !== "package" ? target.id : null; }
 
 /** 🧵️ Holds readers across response completion and serializes generation publication. */
 export function createExtensionPublicationGateV1() {
@@ -46,7 +53,7 @@ export function createExtensionPublicationGateV1() {
 }
 
 /** 🚧️ Refuses source-owned extension bytes until the matching activation is committed. */
-export function createExtensionRouteGuardV1(options: Parameters<typeof extensionRouteOwnerV1>[1], gate: ReturnType<typeof createExtensionPublicationGateV1>, committed: (id: string, kind: "installed" | "module" | "source") => Promise<boolean>) {
+export function createExtensionRouteGuardV1(options: Parameters<typeof extensionRouteOwnerV1>[1], gate: ReturnType<typeof createExtensionPublicationGateV1>, committed: (id: string, kind: "installed" | "module" | "source") => Promise<boolean>, packageCommitted: (directory: string, hash: string) => Promise<boolean> = async () => false) {
   return async (request: { url?: string }, response: { statusCode: number; setHeader(name: string, value: string): void; end(body?: string): void; once(event: string, listener: () => void): unknown }, next: () => void): Promise<void> => {
     let target: ReturnType<typeof extensionRouteTargetV1>;
     try { target = extensionRouteTargetV1(request.url ?? "", options); } catch { response.statusCode = 400; response.end("Invalid path"); return; }
@@ -57,7 +64,8 @@ export function createExtensionRouteGuardV1(options: Parameters<typeof extension
     try {
       release = await gate.read();
       if (closed) { release(); return; }
-      if (!await committed(target.id, target.kind)) { response.statusCode = 503; response.setHeader("Cache-Control", "no-store"); response.end("Extension generation is not committed"); return; }
+      const admitted = target.kind === "package" ? !!target.directory && !!target.hash && await packageCommitted(target.directory, target.hash) : await committed(target.id, target.kind);
+      if (!admitted) { response.statusCode = 503; response.setHeader("Cache-Control", "no-store"); response.end("Extension generation is not committed"); return; }
       if (closed) { release(); return; }
       next();
     } catch { if (!closed) { response.statusCode = 503; response.setHeader("Cache-Control", "no-store"); response.end("Extension generation is unavailable"); } else release?.(); }
@@ -103,10 +111,4 @@ export async function verifyCommittedExtensionV1<T extends { readonly artifactSh
   const value = await digest();
   if (!(typeof value === "string" ? value === owned.artifactSha256 : value.includes(owned.artifactSha256))) return false;
   return await installed(owned) || (shared !== undefined && await installed(shared));
-}
-
-/** 🏪️ A completed store install has its own metadata and component, not a source-publication manifest. */
-export function completedStoreInstallationV1(value: unknown, expected: { readonly pluginId: string; readonly directoryName: string; readonly moduleUrl: string }, sourceManifest: boolean, bridge: boolean, component: boolean): boolean {
-  const row = value as { extensionId?: unknown; directoryName?: unknown; moduleUrl?: unknown; packageHash?: unknown; installedAt?: unknown } | null;
-  return !sourceManifest && bridge && component && !!row && row.extensionId === expected.pluginId && row.directoryName === expected.directoryName && row.moduleUrl === expected.moduleUrl && typeof row.packageHash === "string" && /^[a-f0-9]{64}$/u.test(row.packageHash) && Number.isSafeInteger(row.installedAt) && (row.installedAt as number) > 0;
 }

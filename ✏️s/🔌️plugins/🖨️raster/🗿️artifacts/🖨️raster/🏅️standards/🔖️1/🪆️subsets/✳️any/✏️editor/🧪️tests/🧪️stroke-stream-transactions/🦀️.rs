@@ -14,7 +14,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokeP
 use semio_plugin::PluginApp;
 
 fn press(layer: &str, phase: Option<&str>, gesture: &str, xs: &[f64], ys: &[f64]) -> RasterCommand {
-    RasterCommand::PaintStroke(PaintStroke { layer_id: layer.into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: phase.map(str::to_string), reason: None, gesture: Some(gesture.into()) })
+    RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer.into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: phase.map(str::to_string), reason: None, press: Some(gesture.into()) })
 }
 
 /// 📨️ The host forwarding `kind` for the Composite test window.
@@ -44,7 +44,7 @@ async fn a_streamed_stroke_is_one_row_holding_every_sample_and_its_ticks_never_t
     let row = rows.last().expect("the stroke row");
     assert_eq!(row.transaction.as_ref().map(|transaction| transaction.tool.as_str()), Some(RASTER_PAINT_TOOL_ID));
     assert_eq!(row.mutations.len(), 1);
-    let once = paint_stroke_leaf(&PaintStroke { layer_id: layer.clone(), tool: "brush".into(), xs: vec![0.5, 1.5, 2.5, 3.5], ys: vec![0.5, 0.5, 1.5, 2.5], phase: None, reason: None, gesture: None }, &base, &RasterConfig::default()).expect("the whole stroke paints");
+    let once = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs: vec![0.5, 1.5, 2.5, 3.5], ys: vec![0.5, 0.5, 1.5, 2.5], phase: None, reason: None, press: None }, &base, &RasterConfig::default()).expect("the whole stroke paints");
     let fresh = apply_raster_mutation(&base, &once).expect("the one-shot stroke applies on its base");
     let head = app.snapshot().expect("the committed head");
     assert_eq!(head, fresh, "the streamed stroke is the one-shot stroke of every streamed sample");
@@ -117,9 +117,9 @@ async fn a_stroke_past_the_chunk_size_is_one_leaf_holding_every_sample() {
     assert_eq!(rows.len(), rows_before + 1, "the long stroke is ONE row");
     assert_eq!(rows.last().expect("the stroke row").mutations.len(), 1, "one leaf");
     let (xs, ys): (Vec<f64>, Vec<f64>) = (0..2048).map(serpentine).unzip();
-    let mut whole = paint_stroke_leaf(&PaintStroke { layer_id: layer.clone(), tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None }, &base, &RasterConfig::default()).expect("a leaf paints");
+    let mut whole = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs, ys, phase: None, reason: None, press: None }, &base, &RasterConfig::default()).expect("a leaf paints");
     let RasterMutation::PaintStroke(leaf) = &mut whole else { unreachable!() };
-    leaf.points.extend((2048..2100).map(|index| { let (x, y) = serpentine(index); RasterStrokePoint { x, y } }));
+    leaf.points.extend((2048..2100).map(|index| { let (x, y) = serpentine(index); RasterStrokePoint { pressure: 255, x, y } }));
     let expected = apply_raster_mutation(&base, &whole).expect("the leaf applies");
     let head = app.snapshot().expect("the committed head");
     assert_eq!(head, expected, "every sample is painted");
@@ -158,6 +158,6 @@ async fn the_document_takes_other_edits_and_a_keyboard_stamp_while_a_long_stroke
     let other = blank_layer(&mut app).await;
     let after_edit = document_rows(&mut app).await.len();
     assert!(after_edit > rows_before, "another edit is not held back by the open stroke");
-    dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: other.clone(), tool: "brush".into(), xs: vec![0.5], ys: vec![0.5], phase: None, reason: None, gesture: None })).await;
+    dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: other.clone(), tool: "brush".into(), xs: vec![0.5], ys: vec![0.5], phase: None, reason: None, press: None })).await;
     assert_eq!(document_rows(&mut app).await.len(), after_edit + 1, "a keyboard stamp commits mid-stroke");
 }

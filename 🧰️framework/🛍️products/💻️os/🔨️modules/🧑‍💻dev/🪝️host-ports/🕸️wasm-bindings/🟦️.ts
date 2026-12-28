@@ -16,5 +16,5 @@ export const WASM_BINDINGS_V1: WasmBindingsV1 = Object.freeze({
     return { core, browser };
   },
   editor: import.meta.env.VITE_SEMIO_WITHOUT_EDITOR ? omitted("editor") : () => import("@semio-tech/framework-editor-rs"),
-  nodeGraph: () => import("@semio-tech/framework-os-node-graph-rs/framework_os_node_graph.js"),
+  nodeGraph: import.meta.env.VITE_SEMIO_WITHOUT_GRAPH ? omitted("graph") : () => import("@semio-tech/framework-os-node-graph-rs/framework_os_node_graph.js"),
 });

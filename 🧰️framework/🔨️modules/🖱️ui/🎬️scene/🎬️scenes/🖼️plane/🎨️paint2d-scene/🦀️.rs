@@ -54,10 +54,11 @@ pub struct Paint2dViewAids {
     pub grid_spacing:u32,
     pub guides:bool,
     pub snapping:bool,
+    pub auto_select:bool,
 }
 
 impl Default for Paint2dViewAids {
-    fn default()->Self{Self{rulers:false,grid:false,grid_spacing:32,guides:true,snapping:true}}
+    fn default()->Self{Self{rulers:false,grid:false,grid_spacing:32,guides:true,snapping:true,auto_select:true}}
 }
 
 impl Paint2dViewAids {
@@ -66,13 +67,13 @@ impl Paint2dViewAids {
 
 impl ToValue for Paint2dViewAids {
     fn to_value(&self)->DslValue{
-        let mut entries=Vec::new();value_push(&mut entries,"rulers",&self.rulers);value_push(&mut entries,"grid",&self.grid);value_push(&mut entries,"gridSpacing",&self.grid_spacing);value_push(&mut entries,"guides",&self.guides);value_push(&mut entries,"snapping",&self.snapping);DslValue::Object(entries)
+        let mut entries=Vec::new();value_push(&mut entries,"rulers",&self.rulers);value_push(&mut entries,"grid",&self.grid);value_push(&mut entries,"gridSpacing",&self.grid_spacing);value_push(&mut entries,"guides",&self.guides);value_push(&mut entries,"snapping",&self.snapping);value_push(&mut entries,"autoSelect",&self.auto_select);DslValue::Object(entries)
     }
 }
 impl FromValue for Paint2dViewAids {
     fn from_value(value:DslValue)->Result<Self,ValueError>{
-        let entries=value.into_object()?;editing_fields(&entries,&["rulers","grid","gridSpacing","guides","snapping"])?;
-        let aids=Self{rulers:value_decode(&entries,"rulers")?,grid:value_decode(&entries,"grid")?,grid_spacing:value_decode(&entries,"gridSpacing")?,guides:value_decode(&entries,"guides")?,snapping:value_decode(&entries,"snapping")?};
+        let entries=value.into_object()?;editing_fields(&entries,&["rulers","grid","gridSpacing","guides","snapping","autoSelect"])?;
+        let aids=Self{rulers:value_decode(&entries,"rulers")?,grid:value_decode(&entries,"grid")?,grid_spacing:value_decode(&entries,"gridSpacing")?,guides:value_decode(&entries,"guides")?,snapping:value_decode(&entries,"snapping")?,auto_select:value_decode(&entries,"autoSelect")?};
         if !(1..=16384).contains(&aids.grid_spacing){return Err(editing_error("grid spacing exceeds its bounds"));}
         Ok(aids)
     }
@@ -97,10 +98,12 @@ pub struct Paint2dPaintTools {
     pub tonal_range:String,
     pub shape_kind:String,
     pub shape_sides:u32,
+    pub eyedropper_sample_all:bool,
+    pub eyedropper_sample_size:u32,
 }
 
 impl Default for Paint2dPaintTools {
-    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3}}
+    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,eyedropper_sample_all:false,eyedropper_sample_size:1}}
 }
 
 impl Paint2dPaintTools {
@@ -110,6 +113,7 @@ impl Paint2dPaintTools {
         matches!(self.gradient_shape.as_str(),"linear"|"radial")
             &&matches!(self.shape_kind.as_str(),"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon")
             &&(3..=64).contains(&self.shape_sides)
+            &&matches!(self.eyedropper_sample_size,1|3|5)
             &&matches!(self.tonal_range.as_str(),"shadows"|"midtones"|"highlights"|"all")
             &&(self.gradient_stops.is_empty()||(2..=16).contains(&self.gradient_stops.len()))
             &&self.gradient_stops.windows(2).all(|pair|pair[0].at<=pair[1].at)
@@ -130,13 +134,13 @@ impl FromValue for Paint2dGradientStop {
 }
 impl ToValue for Paint2dPaintTools {
     fn to_value(&self)->DslValue{
-        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);DslValue::Object(entries)
+        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);value_push(&mut entries,"eyedropperSampleAll",&self.eyedropper_sample_all);value_push(&mut entries,"eyedropperSampleSize",&self.eyedropper_sample_size);DslValue::Object(entries)
     }
 }
 impl FromValue for Paint2dPaintTools {
     fn from_value(value:DslValue)->Result<Self,ValueError>{
-        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides"])?;
-        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?};
+        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","eyedropperSampleAll","eyedropperSampleSize"])?;
+        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,eyedropper_sample_all:value_decode(&entries,"eyedropperSampleAll")?,eyedropper_sample_size:value_decode(&entries,"eyedropperSampleSize")?};
         if !tools.valid(){return Err(editing_error("invalid paint tool options"));}
         Ok(tools)
     }
@@ -156,7 +160,7 @@ pub struct Paint2dEditingOptions {
     pub paint_tools:Paint2dPaintTools,
 }
 
-fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise")}
+fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise"|"gaussianBlur"|"unsharpMask"|"decontaminate"|"exposure"|"vibrance"|"lut")}
 fn read_filter_kind<'de,D:serde::Deserializer<'de>>(input:D)->Result<String,D::Error>{let value=String::deserialize(input)?;if filter_supported(&value){Ok(value)}else{Err(serde::de::Error::custom("unsupported paint filter"))}}
 fn read_grid_number<'de,D:serde::Deserializer<'de>>(input:D,min:u32,max:u32)->Result<u32,D::Error>{let value=u32::deserialize(input)?;if(min..=max).contains(&value){Ok(value)}else{Err(serde::de::Error::custom("image grid value exceeds its bounds"))}}
 fn read_grid_coordinate<'de,D:serde::Deserializer<'de>>(input:D)->Result<u32,D::Error>{read_grid_number(input,0,16384)}

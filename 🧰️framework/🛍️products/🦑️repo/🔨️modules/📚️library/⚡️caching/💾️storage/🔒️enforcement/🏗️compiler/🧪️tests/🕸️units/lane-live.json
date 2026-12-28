@@ -1,0 +1,7 @@
+[
+ {"live": true, "base": true, "invocation": true, "control": true, "accepted": true},
+ {"live": true, "base": false, "invocation": true, "control": true, "accepted": false},
+ {"live": true, "base": true, "invocation": false, "control": true, "accepted": false},
+ {"live": true, "base": true, "invocation": true, "control": false, "accepted": false},
+ {"live": false, "base": true, "invocation": true, "control": true, "accepted": false}
+]

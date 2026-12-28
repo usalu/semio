@@ -2,6 +2,27 @@
  * `./🔣️.json` and `./🦀️.rs` spell it; a wrapped leaf's payload is its whole phase wire.
  * @see ./🔣️.json */
 import { gltfWireLiteral, gltfWireObject, gltfWireRequired, type GltfWireReader } from "../📸️snapshot/🟦️.ts";
+import { parseChangeMaterialNameMutation, type ChangeMaterialNameMutation } from "./💎️material/🏷️rename/🟦️.ts";
+import { parseChangeMaterialBaseColorMutation, type ChangeMaterialBaseColorMutation } from "./💎️material/🎨️change-base-color/🟦️.ts";
+import { parseChangeMaterialMetallicRoughnessMutation, type ChangeMaterialMetallicRoughnessMutation } from "./💎️material/🪩️change-metallic-roughness/🟦️.ts";
+import { parseChangeMaterialEmissiveMutation, type ChangeMaterialEmissiveMutation } from "./💎️material/💡️change-emissive/🟦️.ts";
+import { parseChangeMaterialAlphaCutoffMutation, type ChangeMaterialAlphaCutoffMutation } from "./💎️material/✂️change-alpha-cutoff/🟦️.ts";
+import { parseChangeMaterialTextureMutation, type ChangeMaterialTextureMutation } from "./💎️material/🧵️change-texture/🟦️.ts";
+import { parseChangeMaterialNormalScaleMutation, type ChangeMaterialNormalScaleMutation } from "./💎️material/🏔️change-normal-scale/🟦️.ts";
+import { parseChangeMaterialOcclusionStrengthMutation, type ChangeMaterialOcclusionStrengthMutation } from "./💎️material/🌘️change-occlusion-strength/🟦️.ts";
+import { parseChangeMaterialExtensionsMutation, type ChangeMaterialExtensionsMutation } from "./💎️material/🧩️change-extensions/🟦️.ts";
+import { parseChangeTextureMutation, type ChangeTextureMutation } from "./🎨️texture/📝️change/🟦️.ts";
+import { parseChangeSamplerMutation, type ChangeSamplerMutation } from "./🎛️sampler/📝️change/🟦️.ts";
+import { parseChangeImageMutation, type ChangeImageMutation } from "./🖼️image/📝️change/🟦️.ts";
+import { parseChangeCameraMutation, type ChangeCameraMutation } from "./🎥️camera/📝️change/🟦️.ts";
+import { parseChangeAnimationNameMutation, type ChangeAnimationNameMutation } from "./🎞️animation/🏷️rename/🟦️.ts";
+import { parseChangeAnimationChannelMutation, type ChangeAnimationChannelMutation } from "./🎞️animation/🛤️change-channel/🟦️.ts";
+import { parseChangeAnimationSamplerMutation, type ChangeAnimationSamplerMutation } from "./🎞️animation/📈️change-sampler/🟦️.ts";
+import { parseChangeSkinMutation, type ChangeSkinMutation } from "./🦴️skin/📝️change/🟦️.ts";
+import { parseChangeAccessorNameMutation, type ChangeAccessorNameMutation } from "./📐️accessor/🏷️rename/🟦️.ts";
+import { parseChangeBufferViewNameMutation, type ChangeBufferViewNameMutation } from "./🪟️buffer-view/🏷️rename/🟦️.ts";
+import { parseAppendBufferBytesMutation, type AppendBufferBytesMutation } from "./💿️buffer/📎️append-bytes/🟦️.ts";
+import { parseRemoveBufferBytesMutation, type RemoveBufferBytesMutation } from "./💿️buffer/✂️remove-bytes/🟦️.ts";
 import { parseBindDefaultSceneMutation, type BindDefaultSceneMutation } from "./🏠️default-scene/🔗️bind/🟦️.ts";
 import { parseBindMorphTargetAttributeMutation, type BindMorphTargetAttributeMutation } from "./🎚️morph/🔗️bind/🟦️.ts";
 import { parseBindNodeCameraMutation, type BindNodeCameraMutation } from "./📷️node-camera/🔗️bind/🟦️.ts";
@@ -93,7 +114,7 @@ import { parseReorderBuffersMutation, type ReorderBuffersMutation } from "./💿
 import { parseReorderCamerasMutation, type ReorderCamerasMutation } from "./🎥️camera/🔀️reorder/🟦️.ts";
 import { parseReorderImagesMutation, type ReorderImagesMutation } from "./🖼️image/🔀️reorder/🟦️.ts";
 import { parseReorderMaterialsMutation, type ReorderMaterialsMutation } from "./💎️material/🔀️reorder/🟦️.ts";
-import { parseReorderMeshsMutation, type ReorderMeshsMutation } from "./🕸️mesh/🔀️reorder/🟦️.ts";
+import { parseReorderMeshesMutation, type ReorderMeshesMutation } from "./🕸️mesh/🔀️reorder/🟦️.ts";
 import { parseReorderMorphTargetAttributesMutation, type ReorderMorphTargetAttributesMutation } from "./🎚️morph/🔀️reorder/🟦️.ts";
 import { parseReorderMorphTargetsMutation, type ReorderMorphTargetsMutation } from "./🧬️morph/🔀️reorder/🟦️.ts";
 import { parseReorderNodeChildrenMutation, type ReorderNodeChildrenMutation } from "./🌿️node-child/🔀️reorder/🟦️.ts";
@@ -215,7 +236,7 @@ export type GltfMutation =
   | { readonly mutation: "reorderCameras"; readonly payload: ReorderCamerasMutation }
   | { readonly mutation: "reorderImages"; readonly payload: ReorderImagesMutation }
   | { readonly mutation: "reorderMaterials"; readonly payload: ReorderMaterialsMutation }
-  | { readonly mutation: "reorderMeshs"; readonly payload: ReorderMeshsMutation }
+  | { readonly mutation: "reorderMeshes"; readonly payload: ReorderMeshesMutation }
   | { readonly mutation: "reorderMorphTargetAttributes"; readonly payload: ReorderMorphTargetAttributesMutation }
   | { readonly mutation: "reorderMorphTargets"; readonly payload: ReorderMorphTargetsMutation }
   | { readonly mutation: "reorderNodeChildren"; readonly payload: ReorderNodeChildrenMutation }
@@ -243,7 +264,28 @@ export type GltfMutation =
   | { readonly mutation: "unbindPrimitiveMaterial"; readonly payload: UnbindPrimitiveMaterialMutation }
   | { readonly mutation: "unbindSceneRootNode"; readonly payload: UnbindSceneRootNodeMutation }
   | { readonly mutation: "removeRequiredExtension"; readonly payload: RemoveRequiredExtensionMutation }
-  | { readonly mutation: "removeUsedExtension"; readonly payload: RemoveUsedExtensionMutation };
+  | { readonly mutation: "removeUsedExtension"; readonly payload: RemoveUsedExtensionMutation }
+  | { readonly mutation: "changeMaterialName"; readonly payload: ChangeMaterialNameMutation }
+  | { readonly mutation: "changeMaterialBaseColor"; readonly payload: ChangeMaterialBaseColorMutation }
+  | { readonly mutation: "changeMaterialMetallicRoughness"; readonly payload: ChangeMaterialMetallicRoughnessMutation }
+  | { readonly mutation: "changeMaterialEmissive"; readonly payload: ChangeMaterialEmissiveMutation }
+  | { readonly mutation: "changeMaterialAlphaCutoff"; readonly payload: ChangeMaterialAlphaCutoffMutation }
+  | { readonly mutation: "changeMaterialTexture"; readonly payload: ChangeMaterialTextureMutation }
+  | { readonly mutation: "changeMaterialNormalScale"; readonly payload: ChangeMaterialNormalScaleMutation }
+  | { readonly mutation: "changeMaterialOcclusionStrength"; readonly payload: ChangeMaterialOcclusionStrengthMutation }
+  | { readonly mutation: "changeMaterialExtensions"; readonly payload: ChangeMaterialExtensionsMutation }
+  | { readonly mutation: "changeTexture"; readonly payload: ChangeTextureMutation }
+  | { readonly mutation: "changeSampler"; readonly payload: ChangeSamplerMutation }
+  | { readonly mutation: "changeImage"; readonly payload: ChangeImageMutation }
+  | { readonly mutation: "changeCamera"; readonly payload: ChangeCameraMutation }
+  | { readonly mutation: "changeAnimationName"; readonly payload: ChangeAnimationNameMutation }
+  | { readonly mutation: "changeAnimationChannel"; readonly payload: ChangeAnimationChannelMutation }
+  | { readonly mutation: "changeAnimationSampler"; readonly payload: ChangeAnimationSamplerMutation }
+  | { readonly mutation: "changeSkin"; readonly payload: ChangeSkinMutation }
+  | { readonly mutation: "changeAccessorName"; readonly payload: ChangeAccessorNameMutation }
+  | { readonly mutation: "changeBufferViewName"; readonly payload: ChangeBufferViewNameMutation }
+  | { readonly mutation: "appendBufferBytes"; readonly payload: AppendBufferBytesMutation }
+  | { readonly mutation: "removeBufferBytes"; readonly payload: RemoveBufferBytesMutation };
 
 const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extract<GltfMutation, { readonly mutation: K }>["payload"]> } = {
   bindDefaultScene: parseBindDefaultSceneMutation,
@@ -337,7 +379,7 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   reorderCameras: parseReorderCamerasMutation,
   reorderImages: parseReorderImagesMutation,
   reorderMaterials: parseReorderMaterialsMutation,
-  reorderMeshs: parseReorderMeshsMutation,
+  reorderMeshes: parseReorderMeshesMutation,
   reorderMorphTargetAttributes: parseReorderMorphTargetAttributesMutation,
   reorderMorphTargets: parseReorderMorphTargetsMutation,
   reorderNodeChildren: parseReorderNodeChildrenMutation,
@@ -366,6 +408,27 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   unbindSceneRootNode: parseUnbindSceneRootNodeMutation,
   removeRequiredExtension: parseRemoveRequiredExtensionMutation,
   removeUsedExtension: parseRemoveUsedExtensionMutation,
+  changeMaterialName: parseChangeMaterialNameMutation,
+  changeMaterialBaseColor: parseChangeMaterialBaseColorMutation,
+  changeMaterialMetallicRoughness: parseChangeMaterialMetallicRoughnessMutation,
+  changeMaterialEmissive: parseChangeMaterialEmissiveMutation,
+  changeMaterialAlphaCutoff: parseChangeMaterialAlphaCutoffMutation,
+  changeMaterialTexture: parseChangeMaterialTextureMutation,
+  changeMaterialNormalScale: parseChangeMaterialNormalScaleMutation,
+  changeMaterialOcclusionStrength: parseChangeMaterialOcclusionStrengthMutation,
+  changeMaterialExtensions: parseChangeMaterialExtensionsMutation,
+  changeTexture: parseChangeTextureMutation,
+  changeSampler: parseChangeSamplerMutation,
+  changeImage: parseChangeImageMutation,
+  changeCamera: parseChangeCameraMutation,
+  changeAnimationName: parseChangeAnimationNameMutation,
+  changeAnimationChannel: parseChangeAnimationChannelMutation,
+  changeAnimationSampler: parseChangeAnimationSamplerMutation,
+  changeSkin: parseChangeSkinMutation,
+  changeAccessorName: parseChangeAccessorNameMutation,
+  changeBufferViewName: parseChangeBufferViewNameMutation,
+  appendBufferBytes: parseAppendBufferBytesMutation,
+  removeBufferBytes: parseRemoveBufferBytesMutation,
 };
 const mutations = Object.keys(payloads) as GltfMutation["mutation"][];
 

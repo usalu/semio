@@ -38,7 +38,7 @@ test("every test file of the framework that reads the git index of the checkout 
  const exempt=fixture.exempt.map(row=>row.file),declared=policy.needs.files.filter(row=>(row as {conditions?:string[]}).conditions?.includes("tracked-checkout")).map(row=>row.file).sort();
  expect(exempt.filter(file=>!found.includes(file)),"an exemption that reads no index any more").toEqual([]);
  expect(found.filter(file=>!exempt.includes(file)&&!declared.includes(file)),"reads the git index without declaring tracked-checkout").toEqual([]);
- expect(declared.filter(file=>exempt.includes(file)||!found.includes(file)),"declares tracked-checkout without reading the index").toEqual([]);
+ expect(declared.filter(file=>exempt.includes(file)||!reads(readFileSync(join(root,file),"utf8"))),"declares tracked-checkout without reading the index").toEqual([]);
  expect(declared.length).toBeGreaterThan(30);
  expect(oracle({root,skip}).files).toEqual(found);
 },120000);

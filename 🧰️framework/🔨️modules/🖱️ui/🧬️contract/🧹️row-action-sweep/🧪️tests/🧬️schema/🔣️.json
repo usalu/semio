@@ -1,0 +1,40 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "args": {
+        "type": "array"
+      },
+      "admitted": {
+        "type": "boolean"
+      },
+      "merged": {}
+    },
+    "required": [
+      "id",
+      "args",
+      "admitted",
+      "merged"
+    ],
+    "additionalProperties": false,
+    "if": {
+      "properties": {
+        "admitted": {
+          "const": false
+        }
+      }
+    },
+    "then": {
+      "properties": {
+        "merged": {
+          "type": "null"
+        }
+      }
+    }
+  }
+}

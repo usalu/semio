@@ -3,14 +3,18 @@
  * @see ./🥒️.feature — the scenarios */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VIEWS } from "@teaching/staffage";
-import type { Asset, Manifest } from "@teaching/staffage";
+import type { Asset, Manifest, RenditionDocument, StyleDocument } from "@teaching/staffage";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
 import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { CatalogStore, type CategoryDocument, type CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { PlaygroundPage } from "../../🔨️modules/🧪️playground/🟦️.tsx";
+import { exportComposition, prepareCompositionPdf } from "../../🔨️modules/🧪️playground/📤️export/🟦️.ts";
+import { writePdfComposition } from "../../../../🔨️modules/📤️export/📕️pdf/🟦️.ts";
 import { sampleFigure } from "../🧰️support/🧰️.ts";
 
 vi.mock("@semio-tech/ui-react/chrome", async (original) => ({ ...(await original<Record<string, unknown>>()), Icon: () => null }));
@@ -52,9 +56,159 @@ const pointer = (element: Element, type: "pointerdown" | "pointermove" | "pointe
   });
 };
 const placed = (store: ArchiveStore) => store.getSnapshot().playground.placements;
-const place = async (title = /Place Sample figure/u) => fireEvent.click(await screen.findByRole("button", { name: title }, { timeout: 30000 }));
+const place = async (title = /^Sample figure [0-9.]+ m/u) => fireEvent.click(await screen.findByRole("button", { name: title }, { timeout: 30000 }));
 
 describe("playground workspace", () => {
+  it("uses the keyboard quick formats menu without changing detailed export choices", async () => {
+    const user = userEvent.setup();
+    const { source } = await setup("#/playground/plan");
+    await place();
+    await waitFor(() => expect(source.getSnapshot().rows[0]?.status).toBe("ready"));
+    fireEvent.click(screen.getByText("Export with options", { selector: "summary" }));
+    const detailed = screen.getByLabelText<HTMLSelectElement>("Format");
+    fireEvent.change(detailed, { target: { value: "dxf" } });
+    const trigger = screen.getByRole("button", { name: "Quick export formats" });
+    trigger.focus();
+    await user.keyboard("{ArrowDown}");
+    const menu = screen.getByRole("menu", { name: "Quick export formats" });
+    expect(menu.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(trigger);
+
+    const blobs: Blob[] = [];
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL(blob: Blob) { blobs.push(blob); return "blob:staffage-export"; }
+      static revokeObjectURL() {}
+    });
+    vi.stubGlobal("Worker", class {
+      onmessage?: (event: { data: { type: "done"; bytes: ArrayBufferLike } }) => void;
+      postMessage({ page, parts }: Awaited<ReturnType<typeof prepareCompositionPdf>>) {
+        const bytes = writePdfComposition(page, parts);
+        queueMicrotask(() => this.onmessage?.({ data: { type: "done", bytes: bytes.buffer } }));
+      }
+      terminate() {}
+    });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      await user.click(trigger);
+      await user.click(screen.getByRole("menuitem", { name: "PDF" }));
+      await waitFor(() => expect(click).toHaveBeenCalledOnce());
+      expect(blobs[0]?.type).toBe("application/pdf");
+      expect(detailed.value).toBe("dxf");
+    } finally {
+      if (blobs.length) await new Promise(resolve => setTimeout(resolve, 1000));
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("explains why quick CAD is unavailable in the thermal field", async () => {
+    const { store, source } = await setup("#/playground/plan");
+    await place();
+    await waitFor(() => expect(source.getSnapshot().rows[0]?.status).toBe("ready"));
+    act(() => store.dispatch({ type: "playground-configured", patch: { view: "thermal" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Quick export formats" }));
+    for (const format of ["DXF", "DWG"]) {
+      const option = screen.getByRole("menuitem", { name: format });
+      expect(option.getAttribute("aria-disabled")).toBe("true");
+      expect(option.textContent).toContain("cannot preserve the thermal colour field");
+      fireEvent.click(option);
+      expect(screen.queryByRole("menu")).not.toBeNull();
+    }
+  });
+
+  it("reports an unavailable quick DWG encoder without downloading", async () => {
+    const { source } = await setup("#/playground/plan", "de");
+    const id = sampleFigure.title.de;
+    await place(new RegExp(`^${id} [0-9.,]+ m`, "u"));
+    await waitFor(() => expect(source.getSnapshot().rows[0]?.status).toBe("ready"));
+    const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("Worker", class {
+      onmessage?: (event: { data: { type: "unavailable"; missing: string; reason: { en: string; de: string } } }) => void;
+      postMessage() {
+        queueMicrotask(() => this.onmessage?.({ data: { type: "unavailable", missing: "WASM", reason: { en: "Encoder offline", de: "Encoder nicht erreichbar" } } }));
+      }
+      terminate() {}
+    });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Formate für den Schnellexport" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "DWG" }));
+      await screen.findByText(/Encoder nicht erreichbar/);
+      expect(save).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("requests only intersecting palette previews and cancels previews leaving the viewport", async () => {
+    const another = { ...sampleFigure, id: "another-figure", title: { en: "Another figure", de: "Andere Figur" } };
+    const source = new CatalogStore({
+      manifest: async () => ({ ...manifest, entries: [entryOf(sampleFigure), entryOf(another)] }) as unknown as Manifest,
+      category: async () => ({ assets: [], revisions: {} }),
+    });
+    const preview = vi.spyOn(source, "loadPreview").mockResolvedValue(undefined);
+    const listeners = new Map<Element, IntersectionObserverCallback>();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { this.observe = (target) => { listeners.set(target, callback); }; }
+      readonly observe: (target: Element) => void;
+      disconnect() { listeners.clear(); }
+    });
+    try {
+      await setup("#/playground/plan", "en", source);
+      expect(preview).not.toHaveBeenCalled();
+      const palette = screen.getByRole("region", { name: "Assets" });
+      const observe = (title: RegExp, isIntersecting: boolean) => {
+        const row = within(palette).getByRole("button", { name: title }).closest("li")!;
+        const bounds = row.getBoundingClientRect();
+        const entry = { target: row, isIntersecting, boundingClientRect: bounds, intersectionRatio: Number(isIntersecting), intersectionRect: isIntersecting ? bounds : new DOMRect(), rootBounds: bounds, time: performance.now() };
+        act(() => listeners.get(row)!([entry], {} as IntersectionObserver));
+      };
+      observe(/^Sample figure/u, true);
+      expect(preview.mock.calls.map(([entry]) => entry.id)).toEqual([sampleFigure.id]);
+      observe(/^Sample figure/u, false);
+      expect(preview.mock.calls[0]![1].aborted).toBe(true);
+      observe(/^Another figure/u, true);
+      expect(preview.mock.calls.map(([entry]) => entry.id)).toEqual([sampleFigure.id, another.id]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("draws and exports the selected plan rendition without loading the other styles", async () => {
+    const root = resolve(import.meta.dirname, "../../../../🗂️catalog");
+    const read = <T,>(file: string): T => JSON.parse(readFileSync(resolve(root, file), "utf8")) as T;
+    const asset = read<{ asset: Asset }>("👤️humans/walking-commuter/🔣️.json").asset;
+    const rendition = read<RenditionDocument>("👤️humans/walking-commuter/🎭️styles/goofy/🔣️.json");
+    const style = read<StyleDocument>("🎭️styles/goofy/🔣️.json").style;
+    if (style.rendition !== "file") throw new Error("Goofy must be an authored rendition style");
+    const loadRendition = vi.fn<NonNullable<CatalogSource["rendition"]>>(async () => rendition);
+    const source = new CatalogStore({
+      manifest: async () => ({ ...manifest, entries: [{ ...entryOf(asset), styles: ["realistic", "goofy", "retro"] }] }) as Manifest,
+      category: async () => ({ assets: [asset], revisions: {} }),
+      asset: async () => ({ asset }),
+      styles: async () => [style],
+      rendition: loadRendition,
+    }, () => []);
+    const { store } = await setup("#/playground/plan", "en", source);
+    await place(/^Walking Commuter [0-9.]+ m/u);
+    const figure = await waitFor(() => {
+      const element = document.querySelector<HTMLElement>('[data-stage="plan"] [data-placed="walking-commuter"]')!;
+      expect(element.dataset.placedStyle).toBe("realistic");
+      return element;
+    });
+    const realistic = figure.innerHTML;
+    fireEvent.click(screen.getByText("Scene settings"));
+    fireEvent.click(screen.getByRole("radio", { name: "Goofy" }));
+    await waitFor(() => expect(figure.dataset.placedStyle).toBe("goofy"));
+    expect(figure.innerHTML).not.toBe(realistic);
+    expect(loadRendition.mock.calls.map((call) => call[2])).toEqual(["goofy"]);
+    const playground = store.getSnapshot().playground;
+    const job = { ...playground, assets: new Map([[asset.id, asset]]), viewpoint: "plan" as const, language: "en" as const, timeS: 0, timelineS: 5, title: "Plan", stylings: new Map([[asset.id, { style, rendition: rendition.rendition }]]) };
+    const styledSvg = await exportComposition(job);
+    const realistSvg = await exportComposition({ ...job, style: "realistic" });
+    expect(styledSvg).not.toBe(realistSvg);
+    expect(new DOMParser().parseFromString(styledSvg, "image/svg+xml").querySelector("parsererror")).toBeNull();
+    const styledPdf = await prepareCompositionPdf(job);
+    const realisticPdf = await prepareCompositionPdf({ ...job, style: "realistic" });
+    expect(writePdfComposition(styledPdf.page, styledPdf.parts)).not.toEqual(writePdfComposition(realisticPdf.page, realisticPdf.parts));
+  });
   it.each(["#/playground", "#/playground/plan", "#/playground/3d"])("filters houses and places one on %s", async (hash) => {
     const house = { ...sampleFigure, id: "sample-house", category: "houses", title: { en: "Sample house", de: "Musterhaus" }, dimensions: { ...sampleFigure.dimensions, widthM: 8, depthM: 8 } } as Asset;
     const houseEntry = { ...entryOf(house), category: "houses" };
@@ -62,16 +216,44 @@ describe("playground workspace", () => {
     const source = new CatalogStore({ manifest: async () => houseManifest, category: async (category) => ({ assets: category.id === "houses" ? [house] : [sampleFigure], revisions: {} }), asset: async (_category, id) => ({ asset: id === house.id ? house : sampleFigure }) }, () => []);
     const { store } = await setup(hash, "en", source);
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "houses" } });
-    expect(screen.queryByRole("button", { name: /Place Sample figure/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Sample figure [0-9.]+ m/u })).toBeNull();
     await waitFor(() => expect(source.getSnapshot().rows.find((row) => row.entry.id === house.id)?.status).toBe("ready"));
-    await place(/Place Sample house/u);
+    await place(/^Sample house [0-9.]+ m/u);
     expect(placed(store).map((placement) => placement.asset)).toEqual([house.id]);
     expect(placed(store)[0]!.xM).toBeGreaterThanOrEqual(4);
     expect(store.getSnapshot().playground.lengthM).toBeGreaterThanOrEqual(placed(store)[0]!.xM + 4);
-    const download = screen.getByRole("button", { name: "Export SVG" }) as HTMLButtonElement;
+    const download = screen.getByRole("button", { name: "Quick export SVG" }) as HTMLButtonElement;
     expect(download.closest("header")).toBeTruthy();
     expect(download.disabled).toBe(hash.endsWith("/3d"));
   });
+
+  it.each(["#/playground", "#/playground/plan"])("fits a house with a basement and sloping terrain on %s", async (hash) => {
+    const house = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../../🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"), "utf8")) as { asset: Asset }).asset;
+    const source = new CatalogStore({
+      manifest: async () => ({ ...manifest, categories: [{ id: "houses", emoji: "", title: { en: "Houses", de: "Häuser" }, description: { en: "", de: "" }, folder: "houses" }], entries: [{ ...entryOf(house), category: "houses" }] }) as Manifest,
+      category: async () => ({ assets: [house], revisions: {} }),
+      asset: async () => ({ asset: house }),
+    }, () => []);
+    const { store } = await setup(hash, "en", source);
+    await waitFor(() => expect(source.getSnapshot().rows.find((row) => row.entry.id === house.id)?.status).toBe("ready"), { timeout: 30000 });
+    await place(new RegExp(`^${house.title.en} [0-9.]+ m`, "u"));
+    const figure = await waitFor(() => {
+      const element = document.querySelector<HTMLElement>(`[data-stage] [role="group"] [data-placed="${house.id}"]`)!;
+      expect(parseFloat(element.style.width)).toBeGreaterThan(0);
+      return element;
+    }, { timeout: 30000 });
+    const ground = figure.closest<HTMLElement>("[data-near]")!;
+    const stage = figure.closest<HTMLElement>('[role="group"]')!;
+    const px = (element: HTMLElement, side: "left" | "top" | "width" | "height"): number => parseFloat(element.style[side]);
+    const left = px(ground, "left") + px(figure, "left");
+    const top = px(ground, "top") + px(figure, "top");
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(left + px(figure, "width")).toBeLessThanOrEqual(px(stage, "width"));
+    expect(top + px(figure, "height")).toBeLessThanOrEqual(px(stage, "height"));
+    if (!hash.endsWith("/plan")) expect(top + px(figure, "height")).toBeGreaterThan(px(ground, "top"));
+    expect(store.getSnapshot().playground.lengthM).toBeGreaterThanOrEqual(placed(store)[0]!.xM);
+  }, 90000);
 
   it("shows the measured ground before the first figure is placed", async () => {
     await setup();
@@ -162,7 +344,7 @@ describe("playground workspace", () => {
     const asset = vi.fn<NonNullable<CatalogSource["asset"]>>().mockResolvedValue(null);
     const source = new CatalogStore({ manifest: async () => ({ ...manifest, entries: assets.map(entryOf) } as unknown as Manifest), category, asset }, () => []);
     await setup("#/playground/plan", "en", source);
-    expect(screen.getByRole("button", { name: "Place Figure 1 on the ground line" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Figure 1 [0-9.]+ m/u }).getAttribute("title")).toBe("Place Figure 1 on the ground line");
     await waitFor(() => expect(asset).toHaveBeenCalledTimes(24));
     expect(category).not.toHaveBeenCalled();
     expect(asset.mock.calls.map((call) => call[1])).not.toContain("figure-25");
@@ -185,13 +367,13 @@ describe("playground workspace", () => {
     const picker = within(screen.getByRole("complementary", { name: "Assets" }));
     const seen = new Set<string>();
     for (let page = 0; page < assets.length; page++) {
-      for (const button of picker.queryAllByRole("button", { name: /^Place Figure / })) seen.add(button.getAttribute("aria-label")!);
+      for (const button of picker.queryAllByRole("button", { name: /^Figure / })) seen.add(button.getAttribute("title")!);
       const next = picker.queryByRole("button", { name: /next/i });
       if (!next || next.hasAttribute("disabled")) break;
       fireEvent.click(next);
     }
     expect(seen.size).toBe(assets.length);
-    fireEvent.click(picker.getAllByRole("button", { name: /^Place Figure / }).at(-1)!);
+    fireEvent.click(picker.getAllByRole("button", { name: /^Figure / }).at(-1)!);
     expect(placed(store)).toHaveLength(1);
   });
 });
@@ -355,7 +537,7 @@ describe("🔄️ a catalog that changes under the page", () => {
       expect(found).not.toBeNull();
       return within(found!);
     });
-    expect(panel.getByRole("combobox", { name: "Pose or clip" }).textContent).toContain("Clip: ");
+    await waitFor(() => expect(panel.getByRole("combobox", { name: "Pose or clip" }).textContent).toContain("Clip: "));
     expect(panel.getAllByRole("option").some((option) => option.getAttribute("value") === "clip:bag-swing")).toBe(true);
     current = { ...sampleFigure, clips: sampleFigure.clips.filter((clip) => clip.id !== "bag-swing") };
     await source.retryCategory("humans");
@@ -381,6 +563,11 @@ describe("🧊️ the 3D playground", () => {
     expect(stage.querySelector("canvas")).not.toBeNull();
     expect(within(stage).getAllByRole("button").filter((button) => button.hasAttribute("data-preset")).map((button) => button.getAttribute("data-preset"))).toEqual(["elevation", "front", "plan", "axonometric", "perspective"]);
     expect(within(stage).getByRole("button", { name: "Plan (top view)" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(within(stage).getByLabelText("Format"), { target: { value: "png" } });
+    expect(within(stage).getByRole("option", { name: "3D viewport PNG" }).getAttribute("value")).toBe("png");
+    expect(within(stage).queryByLabelText("Curved geometry quality")).toBeNull();
+    expect(within(stage).queryByLabelText("Sampling rate")).toBeNull();
+    expect(within(stage).getByText(/current 3D camera, playhead and visible flow/u)).toBeTruthy();
   }, 180000);
 
   it("names the assets that have no model at the chosen scale instead of drawing another scale", async () => {

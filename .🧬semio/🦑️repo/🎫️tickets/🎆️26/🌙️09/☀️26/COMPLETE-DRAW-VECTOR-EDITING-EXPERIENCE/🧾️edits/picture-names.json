@@ -1,0 +1,17 @@
+{
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "#[path=\"🧵️publication/🦀️.rs\"]\npub mod publication;\n",
+   "replace": "#[path=\"🧵️publication/🦀️.rs\"]\npub mod publication;\n#[path=\"🧱️place/🦀️.rs\"]\npub mod place;\n",
+   "note": "Only the mount of 🧱️place, so that pdf-import finds import_image::place::AssetName. No Cargo change: the commands crate already has every dependency of 🧱️place."
+  }
+ ],
+ "moves": [],
+ "open": []
+}

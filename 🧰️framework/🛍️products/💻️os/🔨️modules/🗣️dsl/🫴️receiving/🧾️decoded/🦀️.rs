@@ -89,6 +89,8 @@ impl<M:OpBinary+RetireOwned> RetirementCursor for DecodedOperationRetirement<M>{
 impl<M:OpBinary+RetireOwned> Drop for DecodedOperationRetirement<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.0.closed,"original decoded operation retirement lost its output");if self.0.closed{unsafe{ManuallyDrop::drop(&mut self.0)}}}}
 impl<M:OpBinaryReceiving<DomainFailure=ValueError,Receiving=OriginalDecodedOperationReceiving<M>>> OpBinaryReceivingCursor<M> for OriginalDecodedOperationReceiving<M>{
  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands_inner(source,body)}
+ /// 🐢️ This cursor does not batch: one call performs one step.
+ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,_:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step(source,native,body,grant)}
  fn step_in(&mut self,source:&[u8],_native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}
  }

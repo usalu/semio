@@ -1,4 +1,5 @@
-import { rootDevBrowserFreshCapabilitiesV1, rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevProcessMatrixFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
+import { rootDevBrowserFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🌐️browser/🟦️.ts";
+import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevProcessMatrixFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
 import { playgroundDefersRootCapacityV1, rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";

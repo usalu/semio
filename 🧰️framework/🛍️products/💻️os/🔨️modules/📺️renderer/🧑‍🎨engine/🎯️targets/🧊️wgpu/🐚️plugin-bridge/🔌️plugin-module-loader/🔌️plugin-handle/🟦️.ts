@@ -21,10 +21,12 @@ import type { createRenderSurface, createTurnDrivers } from "../🖼️render-an
 import type { createExtensionCompletion, createRequestActor } from "../📞️extension-and-request-actors/🟦️.ts";
 import type { createContributionsAndBackbone } from "../🧲️contributions-and-backbone/🟦️.ts";
 import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
+import { createClosedPluginInstances, PluginHandleRetirementError } from "../../../../../🧱️elements/🔌️PluginRuntime/🪢️handle-scope/detached-retirement.ts";
 
 /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
 export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads }: { readonly pluginId: string; readonly linkedReads?: { admit(instanceId: number, pluginId: string, appId: string): void; retire(instanceId: number): void } } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
   const timerOwners = new Map<number, () => void>();
+  const closedInstances = createClosedPluginInstances();
   const handle: WgpuPluginHandle = {
     pluginId,
     manifest,
@@ -32,13 +34,17 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     componentSha256,
     createApp: (appId) => {
       if (state.disposing) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
+      const registration = registry.manifestFor(pluginId);
+      if (!registration) return Promise.reject(new Error("plugin-publication.unavailable"));
       const instanceId = globalInstanceIds.next;
       globalInstanceIds.next += 1;
       const actorId = `${pluginId}#${instanceId}`;
       actorIdByInstance.set(instanceId, actorId);
-      linkedReads?.admit(instanceId, pluginId, appId);
+      try { linkedReads?.admit(instanceId, pluginId, appId); }
+      catch (error) { actorIdByInstance.delete(instanceId); return Promise.reject(error); }
       const requireOpening = (): void => {
         if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("wgpu-plugin-handle.closed");
+        if (registry.manifestFor(pluginId) !== registration) throw new Error("plugin-publication.unavailable");
       };
       const opening = Promise.resolve().then(async () => {
         requireOpening();
@@ -97,29 +103,25 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     destroyApp: (instanceId) => {
       const previous = retiringInstances.get(instanceId);
       if (previous) return previous;
-      const actorId = actorIdByInstance.get(instanceId);
+      const actorId = closedInstances.actorFor(instanceId) ?? actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
-      linkedReads?.retire(instanceId);
-      timerOwners.get(instanceId)?.();
-      timerOwners.delete(instanceId);
-      const opening = openingInstances.get(instanceId);
-      const retirement = Promise.resolve().then(async () => {
+      const retirement = Promise.resolve().then(() => closedInstances.release(instanceId, actorId, async () => {
+        linkedReads?.retire(instanceId);
+        timerOwners.get(instanceId)?.();
+        timerOwners.delete(instanceId);
+        const opening = openingInstances.get(instanceId);
         await opening?.then(() => {}, () => {});
-        if (actorIdByInstance.get(instanceId) !== actorId) return;
+        if (actorIdByInstance.get(instanceId) !== actorId) throw new Error("plugin-retirement.owner-changed");
         retireHostDocumentEffects(instanceId);
         channelByInstance.get(instanceId)?.dispose();
         const lifecycle = lifecycleByInstance.get(instanceId);
         const route = uiRouteByInstance.get(instanceId);
-        if (!lifecycle || !route) {
-          registry.cancel(actorId);
-          releaseInstance(instanceId, actorId);
-          return;
-        }
-        await retireWgpuOwnedUiInstanceLifecycle(lifecycle, route, executeFor(actorId));
+        if (lifecycle && route) await retireWgpuOwnedUiInstanceLifecycle(lifecycle, route, executeFor(actorId));
+      }, () => {
         registry.cancel(actorId);
         releaseInstance(instanceId, actorId);
-      });
+      }));
       retiringInstances.set(instanceId, retirement);
       const forget = (): void => { if (retiringInstances.get(instanceId) === retirement) retiringInstances.delete(instanceId); };
       void retirement.then(forget, forget);
@@ -188,12 +190,16 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     dispose: () => {
       if (state.disposal) return state.disposal;
       state.disposing = true;
-      const retirements = [...actorIdByInstance.keys()].map((instanceId) => handle.destroyApp(instanceId));
+      const instances = [...new Set([...actorIdByInstance.keys(), ...closedInstances.pendingInstances()])];
+      const retirements = instances.map(instanceId => handle.destroyApp(instanceId));
       state.disposal = Promise.allSettled([...retirements, retireRequestActor()]).then((results) => {
+        const request = results.pop()!;
         const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+        const retryable = results.every((result, index) => result.status === "fulfilled" || closedInstances.actorFor(instances[index]!) !== undefined);
+        if (request.status === "rejected") failures.push(request);
         if (failures.length) {
-          state.disposal = null;
-          throw new AggregateError(failures.map((result) => result.reason), "wgpu-plugin-handle.retirement-failed");
+          if (retryable) state.disposal = null;
+          throw new PluginHandleRetirementError(failures.map(result => result.reason), retryable, "wgpu-plugin-handle.retirement-failed");
         }
         turnOutcomes.complete();
       });

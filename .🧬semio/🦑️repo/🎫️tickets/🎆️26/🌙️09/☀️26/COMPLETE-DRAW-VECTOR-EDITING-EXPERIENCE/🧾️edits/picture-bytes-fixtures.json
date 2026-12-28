@@ -1,0 +1,235 @@
+{
+ "plan": "🖼️picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-core",
+  "picture-bytes-producers",
+  "picture-bytes-typescript"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "X1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/📥️import-image-asset/➕️adds/📸️snapshot/➡️after/🔣️.json",
+   "find": "      \"width\": 1,\r\n      \"height\": 1,\r\n      \"samples\": [\r\n        [\r\n          13,\r\n          27,\r\n          89,\r\n          255\r\n        ]\r\n      ]\r\n    }\r\n  }\r\n",
+   "replace": "      \"width\": 1,\r\n      \"height\": 1,\r\n      \"mediaType\": \"image/png\",\r\n      \"source\": {\r\n        \"kind\": \"inline\",\r\n        \"hash\": \"35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1\",\r\n        \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg==\"\r\n      }\r\n    }\r\n  }\r\n"
+  },
+  {
+   "id": "X2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/📥️import-image-asset/➕️adds/🔺️diff/🔣️.json",
+   "find": "        \"width\": 1,\r\n        \"height\": 1,\r\n        \"samples\": [\r\n          [\r\n            13,\r\n            27,\r\n            89,\r\n            255\r\n          ]\r\n        ]\r\n      }\r\n    }\r\n",
+   "replace": "        \"width\": 1,\r\n        \"height\": 1,\r\n        \"mediaType\": \"image/png\",\r\n        \"source\": {\r\n          \"kind\": \"inline\",\r\n          \"hash\": \"35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1\",\r\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg==\"\r\n        }\r\n      }\r\n    }\r\n"
+  },
+  {
+   "id": "X3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/📥️import-image-asset/➕️adds/🦠️mutation/🔣️.json",
+   "find": "{\"mutation\":\"importImageAsset\",\"assetId\":\"bitmap\",\"asset\":{\"width\":1,\"height\":1,\"samples\":[[13,27,89,255]]}}\n",
+   "replace": "{\"mutation\":\"importImageAsset\",\"assetId\":\"bitmap\",\"asset\":{\"width\":1,\"height\":1,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg==\"}}}\n"
+  },
+  {
+   "id": "X4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️remove-image-asset/➖️removes/📸️snapshot/⬅️before/🔣️.json",
+   "find": "      \"width\": 1,\r\n      \"height\": 1,\r\n      \"samples\": [\r\n        [\r\n          13,\r\n          27,\r\n          89,\r\n          255\r\n        ]\r\n      ]\r\n    }\r\n  }\r\n",
+   "replace": "      \"width\": 1,\r\n      \"height\": 1,\r\n      \"mediaType\": \"image/png\",\r\n      \"source\": {\r\n        \"kind\": \"inline\",\r\n        \"hash\": \"35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1\",\r\n        \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg==\"\r\n      }\r\n    }\r\n  }\r\n"
+  },
+  {
+   "id": "X5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "        \"width\": 1,\r\n        \"height\": 1,\r\n        \"samples\": [\r\n          [\r\n            255,\r\n            0,\r\n            0,\r\n            255\r\n          ]\r\n        ]\r\n      }\r\n    }\r\n",
+   "replace": "        \"width\": 1,\r\n        \"height\": 1,\r\n        \"mediaType\": \"image/png\",\r\n        \"source\": {\r\n          \"kind\": \"inline\",\r\n          \"hash\": \"49e1dad481e94dfab7c9573a9a81d56aa2ca629fe15a3f7a910aa4f47601c00d\",\r\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\r\n        }\r\n      }\r\n    }\r\n"
+  },
+  {
+   "id": "X6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"width\": 1,\n    \"height\": 1,\n    \"samples\": [\n      [\n        13,\n        27,\n        89,\n        255\n      ]\n    ]\n  },\n  \"booleanPlacements\": [\n",
+   "replace": "    \"width\": 1,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n      \"kind\": \"inline\",\n      \"hash\": \"35ebabc99b0a75f72964e652bc81da4b3a457dbd9b13b64ada5063ccb5edbfe1\",\n      \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPglY78DwACOwGBf/fzOgAAAABJRU5ErkJggg==\"\n    }\n  },\n  \"booleanPlacements\": [\n"
+  },
+  {
+   "id": "X7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧾️all-fields/🔣️.json",
+   "find": "    \"width\": 2,\n    \"height\": 1,\n    \"samples\": [\n     [\n      255,\n      0,\n      0,\n      255\n     ],\n     [\n      0,\n      0,\n      255,\n      128\n     ]\n    ]\n   }\n  },\n",
+   "replace": "    \"width\": 2,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n     \"kind\": \"inline\",\n     \"hash\": \"d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b\",\n     \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII=\"\n    }\n   }\n  },\n"
+  },
+  {
+   "id": "X8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️.json",
+   "find": "        \"width\": 1,\n        \"height\": 1,\n        \"samples\": [\n          [\n            0,\n            64,\n            128,\n            255\n          ]\n        ]\n      }\n    },\n",
+   "replace": "        \"width\": 1,\n        \"height\": 1,\n        \"mediaType\": \"image/png\",\n        \"source\": {\n          \"kind\": \"inline\",\n          \"hash\": \"4609a45c22473f74e7d8a7ba6f243537ad6f55eaabd9058656c74a13fd170e0c\",\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgcGj4DwACxAHA5+BzgQAAAABJRU5ErkJggg==\"\n        }\n      }\n    },\n"
+  },
+  {
+   "id": "X9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️.json",
+   "find": "              \"width\": 1,\n              \"height\": 1,\n              \"samples\": [\n                [\n                  0,\n                  64,\n                  128,\n                  255\n                ]\n              ]\n            }\n          }\n",
+   "replace": "              \"width\": 1,\n              \"height\": 1,\n              \"mediaType\": \"image/png\",\n              \"source\": {\n                \"kind\": \"inline\",\n                \"hash\": \"4609a45c22473f74e7d8a7ba6f243537ad6f55eaabd9058656c74a13fd170e0c\",\n                \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgcGj4DwACxAHA5+BzgQAAAABJRU5ErkJggg==\"\n              }\n            }\n          }\n"
+  },
+  {
+   "id": "X10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/🧾️recorded-bytes/🖼️images.json",
+   "find": "        \"width\": 2,\n        \"height\": 1,\n        \"samples\": [\n          [\n            255,\n            0,\n            0,\n            255\n          ],\n          [\n            0,\n            0,\n            255,\n            128\n          ]\n        ]\n      }\n    },\n",
+   "replace": "        \"width\": 2,\n        \"height\": 1,\n        \"mediaType\": \"image/png\",\n        \"source\": {\n          \"kind\": \"inline\",\n          \"hash\": \"d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b\",\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII=\"\n        }\n      }\n    },\n"
+  },
+  {
+   "id": "X11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"assets\": {\r\n      \"\": {\r\n        \"width\": 4294967295,\r\n        \"height\": 0,\r\n        \"samples\": []\r\n      },\r\n      \"!@/\": {\r\n        \"width\": 2,\r\n        \"height\": 1,\r\n        \"samples\": [\r\n          [\r\n            0,\r\n            1,\r\n            255,\r\n            128\r\n          ],\r\n          [\r\n            17,\r\n            23,\r\n            42,\r\n            0\r\n          ]\r\n        ]\r\n      }\r\n    },\r\n",
+   "replace": "    \"assets\": {\r\n      \"\": {\r\n        \"width\": 1,\r\n        \"height\": 1,\r\n        \"mediaType\": \"image/png\",\r\n        \"source\": {\r\n          \"kind\": \"inline\",\r\n          \"hash\": \"2aa4fa20701cdd6d8d56046069001186b5267e3ee7d0ef618ad2f4a683723e11\",\r\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=\"\r\n        }\r\n      },\r\n      \"!@/\": {\r\n        \"width\": 2,\r\n        \"height\": 1,\r\n        \"mediaType\": \"image/png\",\r\n        \"source\": {\r\n          \"kind\": \"inline\",\r\n          \"hash\": \"ea94ce6d697128839866e9c1a604d88551f691d9ece781b351d622f97c62a03f\",\r\n          \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNgYPzfICiuxQAACWcB0/6NQ34AAAAASUVORK5CYII=\"\r\n        }\r\n      }\r\n    },\r\n"
+  },
+  {
+   "id": "X12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️.json",
+   "find": "    },\n    {\n      \"name\": \"Invalid Asset Sample Count\",\n      \"patch\": [\n        {\n          \"op\": \"replace\",\n          \"path\": \"/assets/pixel/width\",\n          \"value\": 2\n        }\n      ],\n",
+   "replace": "    },\n    {\n      \"name\": \"Invalid Asset Hash\",\n      \"patch\": [\n        {\n          \"op\": \"replace\",\n          \"path\": \"/assets/pixel/source/hash\",\n          \"value\": \"abc\"\n        }\n      ],\n"
+  },
+  {
+   "id": "X13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔮️oracle.mjs",
+   "find": " const pending=d.layers.map(node=>({node,parent:[1,0,0,1,0,0]}));while(pending.length){const {node:n,parent:a}=pending.pop(),t=n.transform,c=Math.cos(t.rotation),s=Math.sin(t.rotation),b=[t.scaleX*c,t.scaleX*s,t.shear*c-t.scaleY*s,t.shear*s+t.scaleY*c,t.x,t.y],matrix=[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];check(matrix,{type:'array',items:finite});nodes.push(n);if(n.kind==='group')for(const child of n.children)pending.push({node:child,parent:matrix});}\n const ids=nodes.map(n=>n.id),assetKeys=Object.keys(d.assets),enumRule=values=>values.length?{enum:values}:false;check(ids,{type:'array',uniqueItems:true,items:text});check(assetKeys,{type:'array',uniqueItems:true,items:text});\n for(const a of Object.values(d.assets)){check([a.width,a.height],{type:'array',items:{type:'integer',minimum:1,maximum:4294967295}});check(a.samples,{type:'array',minItems:a.width*a.height,maxItems:a.width*a.height,items:{type:'array',minItems:4,maxItems:4,items:{type:'integer',minimum:0,maximum:255}}});}\n for(const n of nodes){check(Object.values(n.transform),{type:'array',items:finite});check(n.opacity,unit);check(n.blendMode,{enum:['normal','multiply','screen','overlay','darken','lighten','colorDodge','colorBurn','hardLight','softLight','difference','exclusion','hue','saturation','color','luminosity']});const a=n.attributes;const paint=f=>{if(f.kind==='solid'){color(f.color);return}check(f.kind,{enum:['linearGradient','radialGradient','conicGradient','pattern']});if(f.kind==='pattern'){check([f.width,f.height],{type:'array',items:positive});check(f.transform,{type:'array',items:finite,minItems:6,maxItems:6});check(f.transform[0]*f.transform[3]-f.transform[1]*f.transform[2],{type:'number',not:{const:0}});check(f.asset,enumRule(assetKeys));return}check(f.kind==='linearGradient'?[f.x1,f.y1,f.x2,f.y2]:f.kind==='radialGradient'?[f.cx,f.cy]:[f.cx,f.cy,f.angle],{type:'array',items:finite});if(f.kind==='radialGradient')check(f.r,positive);check(f.stops.length,{type:'integer',minimum:1});for(const stop of f.stops){check(stop.offset,unit);color(stop.color)}};if(a.fill)paint(a.fill);if(a.stroke){color(a.stroke.color);check(a.stroke.width,nonnegative);if(a.stroke.dash)check(a.stroke.dash,{type:'array',items:nonnegative});if(a.stroke.paint){check(a.stroke.paint.kind,{not:{const:'solid'}});paint(a.stroke.paint)}}\n if(a.compositing){const e=a.compositing,radius={type:'number',minimum:0,maximum:500},offset={type:'number',minimum:-1e6,maximum:1e6};if(e.blur!==undefined)check(e.blur,radius);if(e.shadow){check([e.shadow.dx,e.shadow.dy],{type:'array',items:offset});check(e.shadow.blur,radius);color(e.shadow.color)}if(e.mask){check(n.kind,{const:'group'});check(e.mask.mode,{enum:['clip','alpha','luminance']});if(e.mask.source!==undefined)check(e.mask.source,text)}}\n",
+   "replace": " const pending=d.layers.map(node=>({node,parent:[1,0,0,1,0,0]}));while(pending.length){const {node:n,parent:a}=pending.pop(),t=n.transform,c=Math.cos(t.rotation),s=Math.sin(t.rotation),b=[t.scaleX*c,t.scaleX*s,t.shear*c-t.scaleY*s,t.shear*s+t.scaleY*c,t.x,t.y],matrix=[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];check(matrix,{type:'array',items:finite});nodes.push(n);if(n.kind==='group')for(const child of n.children)pending.push({node:child,parent:matrix});}\n const ids=nodes.map(n=>n.id),assetKeys=Object.keys(d.assets),enumRule=values=>values.length?{enum:values}:false;check(ids,{type:'array',uniqueItems:true,items:text});check(assetKeys,{type:'array',uniqueItems:true,items:text});\n for(const a of Object.values(d.assets)){check([a.width,a.height],{type:'array',items:{type:'integer',minimum:1,maximum:16384}});check(a.width*a.height,{type:'integer',maximum:50331648});check(a.mediaType,{enum:['image/png','image/jpeg']});check(a.source,{type:'object',additionalProperties:false,required:['kind','hash','data'],properties:{kind:{const:'inline'},hash:{type:'string',pattern:'^[0-9a-f]{64}$'},data:{type:'string',minLength:1,maxLength:34952536}}});}\n for(const n of nodes){check(Object.values(n.transform),{type:'array',items:finite});check(n.opacity,unit);check(n.blendMode,{enum:['normal','multiply','screen','overlay','darken','lighten','colorDodge','colorBurn','hardLight','softLight','difference','exclusion','hue','saturation','color','luminosity']});const a=n.attributes;const paint=f=>{if(f.kind==='solid'){color(f.color);return}check(f.kind,{enum:['linearGradient','radialGradient','conicGradient','pattern']});if(f.kind==='pattern'){check([f.width,f.height],{type:'array',items:positive});check(f.transform,{type:'array',items:finite,minItems:6,maxItems:6});check(f.transform[0]*f.transform[3]-f.transform[1]*f.transform[2],{type:'number',not:{const:0}});check(f.asset,enumRule(assetKeys));return}check(f.kind==='linearGradient'?[f.x1,f.y1,f.x2,f.y2]:f.kind==='radialGradient'?[f.cx,f.cy]:[f.cx,f.cy,f.angle],{type:'array',items:finite});if(f.kind==='radialGradient')check(f.r,positive);check(f.stops.length,{type:'integer',minimum:1});for(const stop of f.stops){check(stop.offset,unit);color(stop.color)}};if(a.fill)paint(a.fill);if(a.stroke){color(a.stroke.color);check(a.stroke.width,nonnegative);if(a.stroke.dash)check(a.stroke.dash,{type:'array',items:nonnegative});if(a.stroke.paint){check(a.stroke.paint.kind,{not:{const:'solid'}});paint(a.stroke.paint)}}\n if(a.compositing){const e=a.compositing,radius={type:'number',minimum:0,maximum:500},offset={type:'number',minimum:-1e6,maximum:1e6};if(e.blur!==undefined)check(e.blur,radius);if(e.shadow){check([e.shadow.dx,e.shadow.dy],{type:'array',items:offset});check(e.shadow.blur,radius);color(e.shadow.color)}if(e.mask){check(n.kind,{const:'group'});check(e.mask.mode,{enum:['clip','alpha','luminance']});if(e.mask.source!==undefined)check(e.mask.source,text)}}\n"
+  },
+  {
+   "id": "X14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧫️fixtures/🔣️.json",
+   "find": "   {\n    \"key\": \"pdf-0.image.0\",\n    \"width\": 2,\n    \"height\": 1,\n    \"samples\": [\n     [\n      255,\n      0,\n      0,\n      255\n     ],\n     [\n      0,\n      0,\n      0,\n      255\n     ]\n    ]\n   },\n   {\n    \"key\": \"pdf-0.image.1\",\n    \"width\": 2,\n    \"height\": 1,\n    \"samples\": [\n     [\n      255,\n      0,\n      0,\n      255\n     ],\n     [\n      0,\n      0,\n      0,\n      255\n     ]\n    ]\n   },\n   {\n    \"key\": \"pdf-0.image.2\",\n    \"width\": 2,\n    \"height\": 1,\n    \"samples\": [\n     [\n      0,\n      0,\n      255,\n      255\n     ],\n     [\n      0,\n      0,\n      0,\n      255\n     ]\n    ]\n   }\n  ],\n  [\n   {\n    \"key\": \"pdf-1.image.0\",\n    \"width\": 2,\n    \"height\": 1,\n    \"samples\": [\n     [\n      255,\n      0,\n      0,\n      255\n     ],\n     [\n      0,\n      0,\n      0,\n      255\n     ]\n    ]\n   }\n  ]\n ],\n \"expect\": {\n  \"assets\": [\n   \"image-asset-adc6eb5d10d0f114e04490888c95d0a6fe56d282023da44c1c7fb86225861bd0-pdf-seed\",\n   \"image-asset-010e52ae0c2ff28da41bfc63541798fc92874f77a3b67bf141bb495c728962fa-pdf-seed\"\n  ],\n  \"keys\": {\n   \"pdf-0.image.0\": \"image-asset-adc6eb5d10d0f114e04490888c95d0a6fe56d282023da44c1c7fb86225861bd0-pdf-seed\",\n   \"pdf-0.image.1\": \"image-asset-adc6eb5d10d0f114e04490888c95d0a6fe56d282023da44c1c7fb86225861bd0-pdf-seed\",\n   \"pdf-0.image.2\": \"image-asset-010e52ae0c2ff28da41bfc63541798fc92874f77a3b67bf141bb495c728962fa-pdf-seed\",\n   \"pdf-1.image.0\": \"image-asset-adc6eb5d10d0f114e04490888c95d0a6fe56d282023da44c1c7fb86225861bd0-pdf-seed\"\n  }\n }\n}\n",
+   "replace": "   {\n    \"key\": \"pdf-0.image.0\",\n    \"width\": 2,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n     \"kind\": \"inline\",\n     \"hash\": \"c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332\",\n     \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC\"\n    }\n   },\n   {\n    \"key\": \"pdf-0.image.1\",\n    \"width\": 2,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n     \"kind\": \"inline\",\n     \"hash\": \"c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332\",\n     \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC\"\n    }\n   },\n   {\n    \"key\": \"pdf-0.image.2\",\n    \"width\": 2,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n     \"kind\": \"inline\",\n     \"hash\": \"5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5\",\n     \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEElEQVR42mNgYPj/nwFIAAAL/QL+qUNORgAAAABJRU5ErkJggg==\"\n    }\n   }\n  ],\n  [\n   {\n    \"key\": \"pdf-1.image.0\",\n    \"width\": 2,\n    \"height\": 1,\n    \"mediaType\": \"image/png\",\n    \"source\": {\n     \"kind\": \"inline\",\n     \"hash\": \"c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332\",\n     \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC\"\n    }\n   }\n  ]\n ],\n \"expect\": {\n  \"assets\": [\n   \"image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed\",\n   \"image-asset-5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5-pdf-seed\"\n  ],\n  \"keys\": {\n   \"pdf-0.image.0\": \"image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed\",\n   \"pdf-0.image.1\": \"image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed\",\n   \"pdf-0.image.2\": \"image-asset-5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5-pdf-seed\",\n   \"pdf-1.image.0\": \"image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed\"\n  }\n }\n}\n"
+  },
+  {
+   "id": "X15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "import law from \"../../🧫️fixtures/🔣️.json\";\n\nconst word=(value:number)=>{const bytes=Buffer.alloc(4);bytes.writeUInt32BE(value);return bytes;};\nconst nameOf=(picture:{width:number;height:number;samples:number[][]})=>`image-asset-${createHash(\"sha256\").update(\"semio.draw.image-asset/v1\").update(word(picture.width)).update(word(picture.height)).update(Buffer.from(picture.samples.flat())).digest(\"hex\")}-${law.seed}`;\n\ndescribe(\"pictures of a PDF import\",()=>{\n",
+   "replace": "import law from \"../../🧫️fixtures/🔣️.json\";\n\nconst nameOf=(picture:{source:{data:string}})=>`image-asset-${createHash(\"sha256\").update(Buffer.from(picture.source.data,\"base64\")).digest(\"hex\")}-${law.seed}`;\n\ndescribe(\"pictures of a PDF import\",()=>{\n"
+  },
+  {
+   "id": "X16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "\nfn picture(row:&Value)->(String,DrawingImageAsset){\n let samples=row[\"samples\"].as_array().unwrap().iter().map(|sample|std::array::from_fn(|at|sample[at].as_u64().unwrap() as u8)).collect();\n (row[\"key\"].as_str().unwrap().to_owned(),DrawingImageAsset{width:row[\"width\"].as_u64().unwrap() as u32,height:row[\"height\"].as_u64().unwrap() as u32,samples})\n}\n\n",
+   "replace": "\nfn picture(row:&Value)->(String,DrawingImageAsset){\n (row[\"key\"].as_str().unwrap().to_owned(),serde_json::from_value(row.clone()).unwrap())\n}\n\n"
+  },
+  {
+   "id": "X17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🧫️fixtures/🔣️.json",
+   "find": "{\n  \"assets\": [\n    { \"width\": 2, \"height\": 1, \"rgba\": [255, 0, 0, 255, 0, 0, 255, 128], \"id\": \"image-asset-47c7bc880201e77e0123af041c9ef476c762607e349373c480659e95f8a701b1\" },\n    { \"width\": 1, \"height\": 2, \"rgba\": [255, 0, 0, 255, 0, 0, 255, 128], \"id\": \"image-asset-2ae00b22f5281ece2f42ae05122a09c3b7b6547bb25f85d5ac6fa7a200fe3a18\" }\n  ],\n  \"layers\": [\n",
+   "replace": "{\n  \"assets\": [\n    { \"width\": 2, \"height\": 1, \"mediaType\": \"image/png\", \"source\": {\"kind\": \"inline\", \"hash\": \"d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b\", \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII=\"}, \"rgba\": [255, 0, 0, 255, 0, 0, 255, 128], \"id\": \"image-asset-d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b\" },\n    { \"width\": 1, \"height\": 2, \"mediaType\": \"image/png\", \"source\": {\"kind\": \"inline\", \"hash\": \"342da28dd433ca7159e6177383589d30475266ff8da7e9ec33b92e0a025cd350\", \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAACZgbYnAAAAEElEQVR42mP4z8AARAz/GwAReQN+Mg63RwAAAABJRU5ErkJggg==\"}, \"rgba\": [255, 0, 0, 255, 0, 0, 255, 128], \"id\": \"image-asset-342da28dd433ca7159e6177383589d30475266ff8da7e9ec33b92e0a025cd350\" }\n  ],\n  \"layers\": [\n"
+  },
+  {
+   "id": "X18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "\ntest(\"asset and layer names match an independent oracle\",()=>{\n for(const row of fixture.assets)expect(\"image-asset-\"+sha(\"semio.draw.image-asset/v1\",word(row.width,4),word(row.height,4),Buffer.from(row.rgba))).toBe(row.id);\n for(const row of fixture.layers){const seed=Buffer.from(row.seed,\"utf8\");expect(\"layer-\"+sha(\"semio.draw.image-batch/v1\",\"layer\",word(seed.length,8),seed,word(row.index,8))).toBe(row.id);}\n});\n",
+   "replace": "\ntest(\"asset and layer names match an independent oracle\",()=>{\n for(const row of fixture.assets){\n  const file=Buffer.from(row.source.data,\"base64\"),picture=PNG.sync.read(file);\n  expect([picture.width,picture.height,...picture.data]).toEqual([row.width,row.height,...row.rgba]);\n  expect([sha(file),\"image-asset-\"+sha(file)]).toEqual([row.source.hash,row.id]);\n }\n for(const row of fixture.layers){const seed=Buffer.from(row.seed,\"utf8\");expect(\"layer-\"+sha(\"semio.draw.image-batch/v1\",\"layer\",word(seed.length,8),seed,word(row.index,8))).toBe(row.id);}\n});\n"
+  },
+  {
+   "id": "X19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "import {test,expect} from \"bun:test\";\nimport {createHash} from \"node:crypto\";\nimport fixture from \"../../🧫️fixtures/🔣️.json\";\n\n",
+   "replace": "import {test,expect} from \"bun:test\";\nimport {createHash} from \"node:crypto\";\nimport {PNG} from \"pngjs\";\nimport fixture from \"../../🧫️fixtures/🔣️.json\";\n\n"
+  },
+  {
+   "id": "X20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../../🧫️fixtures/🔣️.json\")).unwrap();\n    for row in fixture[\"assets\"].as_array().unwrap() {\n        let [width, height] = [\"width\", \"height\"].map(|key| row[key].as_u64().unwrap() as u32);\n        let rgba: Vec<u8> = serde_json::from_value(row[\"rgba\"].clone()).unwrap();\n        let mut asset = DrawingImageAsset { width, height, samples: Default::default() };\n        for sample in rgba.chunks_exact(4) {\n            asset.samples.try_push([sample[0], sample[1], sample[2], sample[3]]).unwrap();\n        }\n        let mut walked = AssetName::new(width, height);\n        while !walked.turn(&asset, 1) {}\n        let mut whole = AssetName::new(width, height);\n        whole.update(&rgba);\n        assert_eq!(walked.finish(), row[\"id\"].as_str().unwrap());\n        assert_eq!(whole.finish(), row[\"id\"].as_str().unwrap());\n    }\n    for row in fixture[\"layers\"].as_array().unwrap() {\n",
+   "replace": "    let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../../🧫️fixtures/🔣️.json\")).unwrap();\n    for row in fixture[\"assets\"].as_array().unwrap() {\n        let asset: semio_s_artifact_draw_drawing_model::DrawingImageAsset = serde_json::from_value(row.clone()).unwrap();\n        assert_eq!(semio_s_artifact_draw_drawing_model::picture_pixels::asset_name(&asset), row[\"id\"].as_str().unwrap());\n    }\n    for row in fixture[\"layers\"].as_array().unwrap() {\n"
+  },
+  {
+   "id": "X21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "//! 🧪️ Content names of assets and layer ids against the shared literals, whole and one sample per turn.\nuse super::*;\n\n",
+   "replace": "//! 🧪️ Content names of assets and layer ids against the shared literals.\nuse super::*;\n\n"
+  },
+  {
+   "id": "X22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "import {applyPatch,type Operation} from \"fast-json-patch\";\nimport {createHash} from \"node:crypto\";\nimport {semioSchemaAjvV1} from \"@semio-tech/framework/schema/oracles/validator\";\nimport { frameworkSourcePath } from \"@semio-tech/framework/test/source-text\";\n",
+   "replace": "import {applyPatch,type Operation} from \"fast-json-patch\";\nimport {createHash} from \"node:crypto\";\nimport {PNG} from \"pngjs\";\nimport {semioSchemaAjvV1} from \"@semio-tech/framework/schema/oracles/validator\";\nimport { frameworkSourcePath } from \"@semio-tech/framework/test/source-text\";\n"
+  },
+  {
+   "id": "X23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "\nconst patched=(document:Record<string,any>,operations:Operation[]):Record<string,any>=>applyPatch(document,operations,true,false).newDocument;\n\ntest(\"Drawing initializer closes the original catalog one exactly admitted page at a time\",()=>{\n",
+   "replace": "\nconst patched=(document:Record<string,any>,operations:Operation[]):Record<string,any>=>applyPatch(document,operations,true,false).newDocument;\n\nconst picture=(width:number,height:number,rgba:number[])=>{const file=PNG.sync.write(Object.assign(new PNG({width,height}),{data:Buffer.from(rgba)}),{deflateLevel:0});return {width,height,mediaType:\"image/png\",source:{kind:\"inline\",hash:createHash(\"sha256\").update(file).digest(\"hex\"),data:file.toString(\"base64\")}};};\n\ntest(\"Drawing initializer closes the original catalog one exactly admitted page at a time\",()=>{\n"
+  },
+  {
+   "id": "X24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "  const input=JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"),\"utf8\"));\n  const long=law.text.repeat(law.repeat)+\"\\0\";\n  input.id=input.title=long;input.assets={[long]:{width:long.length,height:1,samples:Array.from({length:long.length},()=>[1,2,3,4])}};\n  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(root,\"🔣️.json\"),\"utf8\"))).compile(JSON.parse(readFileSync(join(root,\"📸️snapshot/🔣️.json\"),\"utf8\")));\n  expect(validate(input)).toBe(true);\n",
+   "replace": "  const input=JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"),\"utf8\"));\n  const long=law.text.repeat(law.repeat)+\"\\0\";\n  input.id=input.title=long;input.assets={[long]:picture(long.length,1,Array.from({length:long.length},()=>[1,2,3,4]).flat())};\n  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(root,\"🔣️.json\"),\"utf8\"))).compile(JSON.parse(readFileSync(join(root,\"📸️snapshot/🔣️.json\"),\"utf8\")));\n  expect(validate(input)).toBe(true);\n"
+  },
+  {
+   "id": "X25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "  const input=JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"),\"utf8\"));\n  const long=law.text.repeat(law.repeat)+\"\\0\";\n  input.id=long;input.title=long;input.assets={[long]:{width:long.length,height:1,samples:Array.from({length:long.length},()=>[1,2,3,4])}};\n  const schema=resolve(owner,\"../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema\");\n  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(schema,\"🔣️.json\"),\"utf8\"))).compile(JSON.parse(readFileSync(join(schema,\"📸️snapshot/🔣️.json\"),\"utf8\")));\n",
+   "replace": "  const input=JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"),\"utf8\"));\n  const long=law.text.repeat(law.repeat)+\"\\0\";\n  input.id=long;input.title=long;input.assets={[long]:picture(long.length,1,Array.from({length:long.length},()=>[1,2,3,4]).flat())};\n  const schema=resolve(owner,\"../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema\");\n  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(JSON.parse(readFileSync(join(schema,\"🔣️.json\"),\"utf8\"))).compile(JSON.parse(readFileSync(join(schema,\"📸️snapshot/🔣️.json\"),\"utf8\")));\n"
+  },
+  {
+   "id": "X26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "    expect(database.query(\"SELECT scope, COUNT(*) AS count FROM fields GROUP BY scope ORDER BY scope\").all()).toEqual([{scope:\"asset\",count:1},{scope:\"snapshot\",count:3}]);\n    expect((database.query(\"SELECT SUM(bytes) AS bytes FROM fields WHERE scope = ?\").get(\"asset\") as {bytes:number}).bytes).toBe(Buffer.byteLength(long,\"utf8\"));\n    database.exec(\"CREATE TABLE samples(ordinal INTEGER PRIMARY KEY, r INTEGER NOT NULL,g INTEGER NOT NULL,b INTEGER NOT NULL,a INTEGER NOT NULL)\");for(const [index,sample]of input.assets[long].samples.entries())database.query(\"INSERT INTO samples VALUES (?,?,?,?,?)\").run(index,...sample);expect((database.query(\"SELECT COUNT(*) AS count FROM samples\").get()as{count:number}).count).toBe(long.length);\n\n  }finally{database.close();}\n",
+   "replace": "    expect(database.query(\"SELECT scope, COUNT(*) AS count FROM fields GROUP BY scope ORDER BY scope\").all()).toEqual([{scope:\"asset\",count:1},{scope:\"snapshot\",count:3}]);\n    expect((database.query(\"SELECT SUM(bytes) AS bytes FROM fields WHERE scope = ?\").get(\"asset\") as {bytes:number}).bytes).toBe(Buffer.byteLength(long,\"utf8\"));\n    database.exec(\"CREATE TABLE picture(data BLOB NOT NULL)\");database.query(\"INSERT INTO picture VALUES (?)\").run(Buffer.from(input.assets[long].source.data,\"base64\"));expect(PNG.sync.read(Buffer.from((database.query(\"SELECT data FROM picture\").get()as{data:Uint8Array}).data)).width).toBe(long.length);\n\n  }finally{database.close();}\n"
+  },
+  {
+   "id": "X27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "  const copied=patched({},[{op:\"add\",path:\"/snapshot\",value:structuredClone(input)}]).snapshot;\n  expect(copied).toEqual(input);expect(validate(copied)).toBe(true);\n  expect(copied.assets[long].samples.length*law.recordFootprint.assetSampleComponents).toBeGreaterThan(law.bodyBytes);\n  expect(patched({snapshot:copied},[{op:\"remove\",path:\"/snapshot\"}])).toEqual({});\n  const source=ownerSource(owner);\n",
+   "replace": "  const copied=patched({},[{op:\"add\",path:\"/snapshot\",value:structuredClone(input)}]).snapshot;\n  expect(copied).toEqual(input);expect(validate(copied)).toBe(true);\n  expect(Buffer.from(copied.assets[long].source.data,\"base64\").length).toBeGreaterThan(law.bodyBytes);\n  expect(patched({snapshot:copied},[{op:\"remove\",path:\"/snapshot\"}])).toEqual({});\n  const source=ownerSource(owner);\n"
+  },
+  {
+   "id": "X28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/📋️native-owner/🟦️.ts",
+   "find": "  const input = JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"), \"utf8\"));\n  const text = law.text.repeat(law.repeat);\n  input.id = text; input.title = text; input.assets = {[text]:{width:1,height:1,samples:[[1,2,3,4]]}};\n  const longLayerText = text + \"\\0\";\n  input.layers[1].children[0].id = longLayerText; input.layers[1].children[0].name = longLayerText; input.layers[1].children[0].content = longLayerText;\n",
+   "replace": "  const input = JSON.parse(readFileSync(resolve(owner, \"../../../🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-layer/🚫️removes/📸️snapshot/⬅️before/🔣️.json\"), \"utf8\"));\n  const text = law.text.repeat(law.repeat);\n  input.id = text; input.title = text; input.assets = {[text]:picture(1,1,[1,2,3,4])};\n  const longLayerText = text + \"\\0\";\n  input.layers[1].children[0].id = longLayerText; input.layers[1].children[0].name = longLayerText; input.layers[1].children[0].content = longLayerText;\n"
+  },
+  {
+   "id": "X29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🧫️fixtures/📋️native-owner/🔣️.json",
+   "find": "    ],\n    \"nestedLayerFieldsIncluded\": false,\n    \"inlineBytesCountedByParent\": true,\n    \"assetSampleComponents\": 4\n  },\n  \"textDigest\": {\n",
+   "replace": "    ],\n    \"nestedLayerFieldsIncluded\": false,\n    \"inlineBytesCountedByParent\": true\n  },\n  \"textDigest\": {\n"
+  },
+  {
+   "id": "X30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧪️tests/🔬️retained-mutation-authority/🧬️snapshot-laws/🦀️.rs",
+   "find": "    input[\"layers\"][1][\"children\"][0][\"name\"] = serde_json::Value::String(format!(\"{text}\\0\"));\n    input[\"layers\"][1][\"children\"][0][\"content\"] = serde_json::Value::String(format!(\"{text}\\0\"));\n    input[\"assets\"] = serde_json::json!({text.clone(): {\"width\":1, \"height\":1, \"samples\":[[0,0,0,255]]}});\n    let gradients: serde_json::Value = serde_json::from_str(fixture_text!(\"../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️fill/🔣️.json\")).unwrap();\n    let mut gradient = gradients[0][\"after\"].clone();\n",
+   "replace": "    input[\"layers\"][1][\"children\"][0][\"name\"] = serde_json::Value::String(format!(\"{text}\\0\"));\n    input[\"layers\"][1][\"children\"][0][\"content\"] = serde_json::Value::String(format!(\"{text}\\0\"));\n    input[\"assets\"] = serde_json::json!({text.clone(): {\"width\":1, \"height\":1, \"mediaType\":\"image/png\", \"source\":{\"kind\":\"inline\", \"hash\":\"dc5687b50f70cb95379bfced5a0eae768dd4382cd6b393ee77d65bbdd6373fbf\", \"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGD4DwABBAEAgLvRWwAAAABJRU5ErkJggg==\"}}});\n    let gradients: serde_json::Value = serde_json::from_str(fixture_text!(\"../../../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️fill/🔣️.json\")).unwrap();\n    let mut gradient = gradients[0][\"after\"].clone();\n"
+  },
+  {
+   "id": "X31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧰️features.json",
+   "find": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.0 image image m=1 0 0 1 1 7 image=20x10:svg.0\",\n   \"svg.1 image image image=2x1:svg.0\"\n  ],\n  \"dropped\": {},\n",
+   "replace": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.0 image image m=1 0 0 1 1 7 image=20x10:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54\",\n   \"svg.1 image image image=2x1:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54\"\n  ],\n  \"dropped\": {},\n"
+  },
+  {
+   "id": "X32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧰️features.json",
+   "find": " \"outline\": [\n  \"svg group SVG\",\n  \"svg.0 image svg m=1 0 0 1 1 2 image=20x10:svg.0.0 crop=1,0,1,1\"\n ],\n \"dropped\": {},\n",
+   "replace": " \"outline\": [\n  \"svg group SVG\",\n  \"svg.0 image svg m=1 0 0 1 1 2 image=20x10:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 crop=1,0,1,1\"\n ],\n \"dropped\": {},\n"
+  },
+  {
+   "id": "X33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧰️features.json",
+   "find": "   \"svg group SVG\",\n   \"svg.0 group g\",\n   \"svg.0.2 path path fill=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill stroke=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill:#000000ff/2 d=M 0 0 L 10 0 L 10 10 Z\"\n  ],\n  \"dropped\": {},\n",
+   "replace": "   \"svg group SVG\",\n   \"svg.0 group g\",\n   \"svg.0.2 path path fill=pattern(4x2@1,0,0,1,1,1):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 stroke=pattern(4x2@1,0,0,1,1,1):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54:#000000ff/2 d=M 0 0 L 10 0 L 10 10 Z\"\n  ],\n  \"dropped\": {},\n"
+  },
+  {
+   "id": "X34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧰️features.json",
+   "find": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.0 path a fill=pattern(10x10@1,0,0,1,5,5):svg.0.fill d=M 5 5 L 15 5 L 15 15 L 5 15 Z\"\n  ],\n  \"dropped\": {},\n",
+   "replace": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.0 path a fill=pattern(10x10@1,0,0,1,5,5):image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54 d=M 5 5 L 15 5 L 15 15 L 5 15 Z\"\n  ],\n  \"dropped\": {},\n"
+  },
+  {
+   "id": "X35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧰️features.json",
+   "find": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.1 image image blur=2 image=2x1:svg.1\"\n  ],\n  \"dropped\": {},\n",
+   "replace": "  \"outline\": [\n   \"svg group SVG\",\n   \"svg.1 image image blur=2 image=2x1:image-asset-5a43ec1305804c9be3f99944cc19630ecb0839f0743c32deffd29357409efe54\"\n  ],\n  \"dropped\": {},\n"
+  },
+  {
+   "id": "X36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "asset:{...asset,width:2}",
+   "replace": "asset:{...asset,source:{...asset.source,hash:\"abc\"}}"
+  }
+ ],
+ "open": [
+  "Not compiled or typechecked.",
+  "Rust tests that build DrawingImageAsset literals or read `.samples` in code are not data rows and are untouched (editor, io, mutations, diff, host; large-content gesture).",
+  "PictureNaming (📥️import-pdf/🖼️pictures) still uses samples and the removed AssetName; its fixture and tests already state the stored form.",
+  "Rust SVG and PDF importers must name pictures with picture_pixels::asset_name.",
+  "Decoded-pixel expectations (import-image, PDF cases, SVG features `samples`) stay as they are; 🚪️io/🖼️image fixtures go with that module."
+ ]
+}

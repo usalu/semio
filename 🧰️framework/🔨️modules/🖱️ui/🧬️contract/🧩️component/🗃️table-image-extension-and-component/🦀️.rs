@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// ⌨️ Zero-based logical position in a table's complete row and column extents.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
+#[derive(semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value")]
+pub struct TableCellCoordinate {
+    pub row: u32,
+    pub column: u32,
+}
+
 /// 📊️ Props for `Component::Table` — a column-headed data table. The header lives HERE, as props, and [Design notes](README.md#source-notes-5).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +42,17 @@ pub struct TableProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub column_window: Option<TreeWindow>,
+    /// 🧊️ Leading fixed rows and columns in the materialized bands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_rows: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_columns: Option<u32>,
+    /// ⏭️ The logical target of the modified End key, if the table has an authored boundary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub keyboard_end: Option<TableCellCoordinate>,
     /// 🕹️ The app-declared interaction domain this table's cells pick into, bound by the table's own `Activate` `interactionSelect` binding exactly as a [`TreeProps`] binds its rows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -41,6 +61,10 @@ pub struct TableProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub granularity: Option<crate::UiText>,
+    /// 🏷️ Reserves a stable leading track for row headers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub row_headers: Option<bool>,
 }
 
 /// 🏓️ Props for `Component::TableRow` — one row of a [`TableProps`] table: its cells in column order, its
@@ -67,11 +91,15 @@ pub struct TableRowProps {
     #[serde(default, skip_serializing_if = "crate::UiFixedList::is_empty")]
     #[value(default, skip_serializing_if = "crate::UiFixedList::is_empty")]
     pub cell_ids: crate::UiFixedList<crate::UiText>,
+    /// 🏷️ The authored row identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub header: Option<Label>,
 }
 
 impl TableRowProps {
     pub(super) fn credited_clone(&self) -> Option<Self> {
-        Some(Self { cells: self.cells.clone(), row_actions: self.row_actions.clone(), target: credited_target(&self.target)?, cell_ids: self.cell_ids.clone() })
+        Some(Self { cells: self.cells.clone(), row_actions: self.row_actions.clone(), target: credited_target(&self.target)?, cell_ids: self.cell_ids.clone(), header: self.header.clone() })
     }
 }
 

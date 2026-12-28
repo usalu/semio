@@ -1,0 +1,175 @@
+{
+ "drop": [
+  500,
+  400
+ ],
+ "cases": [
+  {
+   "id": "every-page",
+   "file": "layers.pdf",
+   "pages": "all",
+   "numberOfPages": 2,
+   "groups": [
+    {
+     "at": [
+      388,
+      350
+     ],
+     "children": [
+      "clip",
+      "Hidden"
+     ]
+    },
+    {
+     "at": [
+      512,
+      350
+     ],
+     "children": [
+      "path",
+      "Hi"
+     ]
+    }
+   ],
+   "hidden": [
+    "Hidden"
+   ],
+   "text": [
+    "Hi"
+   ],
+   "notice": null
+  },
+  {
+   "id": "one-chosen-page",
+   "file": "layers.pdf",
+   "pages": "2",
+   "numberOfPages": 2,
+   "groups": [
+    {
+     "at": [
+      450,
+      350
+     ],
+     "children": [
+      "path",
+      "Hi"
+     ]
+    }
+   ],
+   "text": [
+    "Hi"
+   ],
+   "notice": null
+  },
+  {
+   "id": "several-pages-ask",
+   "file": "layers.pdf",
+   "numberOfPages": 2,
+   "groups": [],
+   "notice": null,
+   "dialog": {
+    "pageCount": 2,
+    "pages": "all"
+   },
+   "held": true
+  },
+  {
+   "id": "one-page-never-asks",
+   "file": "shapes.pdf",
+   "numberOfPages": 1,
+   "groups": [
+    {
+     "at": [
+      400,
+      350
+     ],
+     "children": [
+      "path",
+      "path"
+     ]
+    }
+   ],
+   "notice": null
+  },
+  {
+   "id": "refused-entry-asks-again",
+   "file": "layers.pdf",
+   "pages": "3",
+   "numberOfPages": 2,
+   "groups": [],
+   "notice": {
+    "en": "The PDF has no page with that number.",
+    "de": "Die PDF-Datei hat keine Seite mit dieser Nummer."
+   },
+   "dialog": {
+    "pageCount": 2,
+    "pages": "3"
+   },
+   "held": true,
+   "content": false,
+   "pageCount": 2
+  },
+  {
+   "id": "a-confirmed-question-asks-for-the-held-file",
+   "file": "layers.pdf",
+   "held": true,
+   "content": false,
+   "pageCount": 2,
+   "pages": "2",
+   "numberOfPages": 2,
+   "groups": [],
+   "request": {
+    "pages": "2"
+   },
+   "notice": null
+  },
+  {
+   "id": "a-call-without-a-held-file-is-never-asked",
+   "file": "layers.pdf",
+   "numberOfPages": 2,
+   "groups": [
+    {
+     "at": [
+      450,
+      350
+     ],
+     "children": [
+      "clip",
+      "Hidden"
+     ]
+    }
+   ],
+   "hidden": [
+    "Hidden"
+   ],
+   "notice": {
+    "en": "Imported page 1 of 2. Page 2 was left out. To choose pages, run Import Drawing File with Pages, for example 1-2 or all.",
+    "de": "Seite 1 von 2 importiert. Seite 2 wurde ausgelassen. Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten ausführen, zum Beispiel 1-2 oder all."
+   }
+  },
+  {
+   "id": "encrypted",
+   "file": "secret.pdf",
+   "source": "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] >>\nendobj\n4 0 obj\n<< /Filter /Standard /V 1 /R 2 /O (0123456789ABCDEF0123456789ABCDEF) /U (0123456789ABCDEF0123456789ABCDEF) /P -4 >>\nendobj\nxref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000184 00000 n \ntrailer\n<< /Size 5 /Root 1 0 R /Encrypt 4 0 R /ID [<00112233445566778899AABBCCDDEEFF> <00112233445566778899AABBCCDDEEFF>] >>\nstartxref\n315\n%%EOF\n",
+   "refusal": "PasswordException",
+   "groups": [],
+   "code": "drawing.import.pdf-encrypted",
+   "notice": {
+    "en": "The file was not imported: secret.pdf (protected).",
+    "de": "Die Datei wurde nicht importiert: secret.pdf (geschützt)."
+   }
+  },
+  {
+   "id": "unreadable",
+   "file": "broken.pdf",
+   "source": "%PDF-1.7\n",
+   "refusal": "InvalidPDFException",
+   "groups": [],
+   "code": "drawing.import.pdf-unreadable",
+   "notice": {
+    "en": "The file was not imported: broken.pdf (not a readable PDF).",
+    "de": "Die Datei wurde nicht importiert: broken.pdf (keine lesbare PDF-Datei)."
+   }
+  }
+ ]
+}

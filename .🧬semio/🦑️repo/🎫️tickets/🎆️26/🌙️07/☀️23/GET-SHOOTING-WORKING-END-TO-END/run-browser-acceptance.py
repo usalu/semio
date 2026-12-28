@@ -14,10 +14,13 @@ FOREST = ASSETS / "🏚️abbau-aufbau/◀️hexagonal-cut-concrete-forest-left.
 CASES = {
     "release": ("browser-acceptance.ts", "--release-baseline"),
     "forest": ("browser-acceptance.ts", str(FOREST)),
+    "import-retry": ("import-retry-acceptance.ts", str(FOREST)),
+    "model-formats": ("model-formats-acceptance.ts",),
     "geometry": ("geometry-acceptance.ts", str(FOREST)),
     "bridge": ("browser-acceptance.ts", str(ASSETS / "🌱️metabolism/🎨️representation/🌉️bridge/🧊️bridge.glb"), "--byte-file"),
     "keyboard": ("keyboard-acceptance.ts",),
     "mobile": ("mobile-acceptance.ts", str(FOREST)),
+    "multi-shot": ("multi-shot-acceptance.ts",),
     "startup": ("startup-perf.ts",),
 }
 

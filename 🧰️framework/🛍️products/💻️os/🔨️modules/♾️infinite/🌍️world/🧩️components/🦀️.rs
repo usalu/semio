@@ -245,6 +245,14 @@ pub struct WorldSelectionState {
     pub tool_pick: WorldToolPickState,
 }
 
+/// 🎯️ The source vertices addressed by an instance's component transform.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldComponentTransform {
+    pub instance_id: String,
+    pub vertex_ids: Vec<u32>,
+}
+
 /// 🧩️ World3d gumball component: gumball, brush preview, catalogue drop preview and relocate drag.
 pub struct WorldGumballState {
 
@@ -257,6 +265,8 @@ pub struct WorldGumballState {
 
     /// 🎯️ The Guest Scene's exact source-bound component interaction targets.
     pub gumball_selection_ids: Vec<String>,
+    pub component_transform: Option<WorldComponentTransform>,
+    pub component_transform_revision: u64,
     pub gumball_active: Option<bool>,
 
     pub transform_mode: String,
@@ -537,6 +547,8 @@ impl WorldGumballState {
             catalogue_drop_preview: None,
             relocate: None,
             gumball_selection_ids: Vec::new(),
+            component_transform: None,
+            component_transform_revision: 0,
             gumball_active: None,
             transform_mode: "translate".into(),
             gumball_config: None,

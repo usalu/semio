@@ -88,8 +88,8 @@ where
     Op: From<CreateLayer> + From<ReorderLayers> + From<ChangeLayerTransform> + From<ChangeLayerMask>,
 {
     let group_id = payload.layer_id.as_str();
-    let (Some(RasterLayerNode::Group { id, name, visible, locked, clipping, opacity, blend_mode, transform, mask, children }), Some((parent_id, index))) = (find_layer(&base.layers, group_id), locate_layer(&base.layers, group_id)) else { return Ok(Vec::new()) };
-    let shell = RasterLayerNode::Group { id: id.clone(), name: name.clone(), visible: *visible, locked: *locked, clipping: *clipping, opacity: *opacity, blend_mode: *blend_mode, transform: transform.clone(), mask: mask.clone(), children: Vec::new() };
+    let (Some(RasterLayerNode::Group { id, name, visible, locked, clipping, opacity, blend_mode, transform, mask, children, style }), Some((parent_id, index))) = (find_layer(&base.layers, group_id), locate_layer(&base.layers, group_id)) else { return Ok(Vec::new()) };
+    let shell = RasterLayerNode::Group { id: id.clone(), name: name.clone(), visible: *visible, locked: *locked, clipping: *clipping, opacity: *opacity, blend_mode: *blend_mode, transform: transform.clone(), mask: mask.clone(), children: Vec::new(), style: style.clone() };
     let mut steps: Vec<Op> = vec![Op::from(CreateLayer { parent_id, index, layer: Box::new(shell) })];
     for (slot, child) in children.iter().enumerate() {
         steps.push(Op::from(ReorderLayers { layer_id: layer_node_id(child).to_string(), parent_id: Some(group_id.to_string()), index: slot }));

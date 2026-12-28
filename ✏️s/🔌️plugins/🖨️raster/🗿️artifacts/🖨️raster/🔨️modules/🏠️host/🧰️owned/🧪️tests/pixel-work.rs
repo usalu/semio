@@ -4,7 +4,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::{apply_filter, fill_region,
 
 fn pixel_route(name: &str) -> RasterMutation {
     match name {
-        "paint-stroke" => paint_stroke::paint_stroke("paint", "pixels", "brush", paint_stroke::RasterBrush { size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![1.0,0.0,0.0,1.0] }, vec![paint_stroke::RasterStrokePoint { x: 0.5, y: 0.5 }]),
+        "paint-stroke" => paint_stroke::paint_stroke("paint", "pixels", "brush", paint_stroke::RasterBrush { pressure_size: false, pressure_opacity: false, size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![1.0,0.0,0.0,1.0] }, vec![paint_stroke::RasterStrokePoint { pressure: 255, x: 0.5, y: 0.5 }]),
         "fill-region" => fill_region::fill_region("paint", "pixels", fill_region::RasterSeed { x: 0, y: 0 }, 0, [1.0,0.0,0.0,1.0]),
         "apply-filter" => apply_filter::apply_filter("paint", "invert", apply_filter::no_params()),
         "transform-image" => transform_image::rotate_image("paint", true),
@@ -20,7 +20,7 @@ fn pixel_source(fixture: &serde_json::Value) -> RasterSnapshot {
     let height = fixture["source"]["height"].as_u64().unwrap() as u32;
     let image = semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width,height,vec![0;width as usize*height as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()), content: None });
+    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()), content: None, style: None });
     source
 }
 
@@ -81,7 +81,7 @@ fn maximum_stroke_points_are_copied_in_bounded_pages() {
     assert_eq!(point_count,paint_stroke::RASTER_STROKE_MAXIMUM_POINTS);
     let mut mutation=pixel_route("paint-stroke");
     let RasterMutation::PaintStroke(stroke)=&mut mutation else {unreachable!()};
-    stroke.points=(0..point_count).map(|index|paint_stroke::RasterStrokePoint{x:index as f64%1024.0+0.5,y:0.5}).collect();
+    stroke.points=(0..point_count).map(|index|paint_stroke::RasterStrokePoint{ pressure: 255,x:index as f64%1024.0+0.5,y:0.5}).collect();
     let mut work=RasterPixelComputeWork::new();
     let page=fixture["strokePreparation"]["maximumPageBytes"].as_u64().unwrap() as usize;
     assert!(point_count*fixture["strokePreparation"]["pointBytes"].as_u64().unwrap() as usize>=page*fixture["strokePreparation"]["minimumCopyPages"].as_u64().unwrap() as usize);
@@ -105,7 +105,7 @@ fn maximum_stroke_points_are_copied_in_bounded_pages() {
 fn maximum_stroke_row_scratch_yields_without_stalling_the_first_pixel() {
     let mut fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pixel-work.json")).unwrap();fixture["source"]["width"]=1.into();fixture["source"]["height"]=1.into();
     let source=pixel_source(&fixture);let mut mutation=pixel_route("paint-stroke");
-    let RasterMutation::PaintStroke(stroke)=&mut mutation else{unreachable!()};stroke.points=(0..fixture["strokePreparation"]["points"].as_u64().unwrap()).map(|_|paint_stroke::RasterStrokePoint{x:0.5,y:0.5}).collect();
+    let RasterMutation::PaintStroke(stroke)=&mut mutation else{unreachable!()};stroke.points=(0..fixture["strokePreparation"]["points"].as_u64().unwrap()).map(|_|paint_stroke::RasterStrokePoint{ pressure: 255,x:0.5,y:0.5}).collect();
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,..test_wallet()};let mut work=RasterPixelComputeWork::new();let mut completed=false;
     for _ in 0..1000{let demand=work.demands(&source,&mutation,32768).unwrap();assert!(demand.copy_bytes<=32768);let step=work.advance(&source,&mutation,grant).unwrap();assert!(step.progress().fits(grant));if matches!(step,RetainedCloneStep::Complete(_)){let(before,after)=work.take().unwrap();assert_eq!(after.pixels,[255,0,0,255]);drop((before,after));completed=true;break;}}
     assert!(completed);
@@ -118,7 +118,7 @@ fn stroke_distance_and_kernel_work_yield_at_actual_primitive_boundaries(){
     use semio_framework_pixels::{RasterImage,editing::{PixelBrush,PixelEditJob,PixelOperation}};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pixel-work.json")).unwrap();
     let points=fixture["strokePreparation"]["points"].as_u64().unwrap()as usize;
-    for operation in [PixelOperation::Stroke(PixelBrush{points:vec![[0.5,0.5];points],size:1.0,opacity:1.0,hardness:1.0,color:[255,0,0,255],erase:false}),PixelOperation::Blur(16)]{
+    for operation in [PixelOperation::Stroke(PixelBrush{pen:None,points:vec![[0.5,0.5];points],size:1.0,opacity:1.0,hardness:1.0,color:[255,0,0,255],erase:false}),PixelOperation::Blur(16)]{
         let source=RasterImage{width:1,height:1,pixels:vec![0,0,0,255]};let mut expected=PixelEditJob::new(source.clone(),operation.clone(),None).unwrap();while !expected.advance(1).unwrap().done{}let expected=expected.result().unwrap().clone();
         let mut job=PixelEditJob::new(source,operation,None).unwrap();job.reserve_scratch().unwrap();
         let stopped=job.advance_controlled(1,32768,17,||true).unwrap();assert_eq!(stopped.completed,0);assert_eq!(job.last_work_units(),0);assert_eq!(job.last_write_bytes(),0);

@@ -1,0 +1,369 @@
+{
+ "plan": "labels agent a2c402120759eb191: a held arrow key is one preview and one history step",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/📇️action-definition/🦀️.rs",
+   "find": "    pub category: Option<String>,\n    /// 🎯️",
+   "replace": "    pub category: Option<String>,\n    /// 🔁️ Held keys repeat into one: the host sends `hold: \"step\"` with the repeats gathered since the last one, then `hold: \"commit\"` once, or `hold: \"cancel\"`.\n    #[serde(default, skip_serializing_if = \"std::ops::Not::not\")]\n    #[value(default, skip_serializing_if = \"std::ops::Not::not\")]\n    pub repeat_merges: bool,\n    /// 🎯️"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/📇️action-definition/🦀️.rs",
+   "find": "in_palette: true, category: None, semantics:",
+   "replace": "in_palette: true, category: None, repeat_merges: false, semantics:"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/📇️action-definition/🦀️.rs",
+   "find": "    /// 📚️ Declares an action with the neutral icon for its kind.",
+   "replace": "    /// 🔁️ Declares that the repeats of a held key merge into one change ({@link ActionDefinition::repeat_merges}).\n    pub fn merging_repeats(mut self) -> Self {\n        self.repeat_merges = true;\n        self\n    }\n\n    /// 📚️ Declares an action with the neutral icon for its kind."
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts",
+   "find": "args: Array<ActionArgDef>, keys?: string, inPalette: boolean, category?: string,",
+   "replace": "args: Array<ActionArgDef>, keys?: string, inPalette: boolean, category?: string,\n/**\n * 🔁️ Held keys repeat into one: the host sends `hold: \"step\"` with the repeats gathered since the last one, then `hold: \"commit\"` once, or `hold: \"cancel\"`.\n */\nrepeatMerges?: boolean,"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_tool::{drawing_rebound_points, drawing_tool_emit, point_selection_effect, DrawingSession, DrawingTool};",
+   "replace": "use semio_s_artifact_draw_drawing_editor_tool::{drawing_rebound_points, drawing_tool_emit, point_selection_effect, DrawingNodeTranslation, DrawingSession, DrawingTool, HeldNudge};"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "pub fn plan_selection(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingMutation>,bool),Fault> {\n    let nodes=utility==\"editNodes\";\n    if !nodes && !matches!(utility,\"selectDirect\"|\"selectMarquee\"|\"selectLasso\"|\"transformMove\") {return Ok((None,false));}\n    let (targets,lost)=drawing_selection_targets(document,nodes,ids,point_ids,delta)?;\n    Ok((",
+   "replace": "pub fn plan_selection(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingMutation>,bool),Fault> {\n    let (targets,lost)=moved_targets(document,utility,ids,point_ids,delta)?;\n    Ok(("
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "/// ⌨️ One keyboard nudge as ONE",
+   "replace": "/// 🎯️ What `utility` moves of the selection by `delta`; nothing under a tool that does not move.\nfn moved_targets(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool),Fault> {\n    let nodes=utility==\"editNodes\";\n    if !nodes && !matches!(utility,\"selectDirect\"|\"selectMarquee\"|\"selectLasso\"|\"transformMove\") {return Ok((None,false));}\n    drawing_selection_targets(document,nodes,ids,point_ids,delta)\n}\n\n/// ⏸️ One step of a held press: the selection caught at its start is painted where the whole press has moved it, and nothing is written.\nfn hold_step(doc:&ArtifactView<'_,DrawingSnapshot>,session:&mut DrawingSession,step:[f64;2],times:u32)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {\n    let first=session.held_nudge.is_none();\n    let mut held=session.drop_held_nudge().unwrap_or_else(||HeldNudge{utility:session.active_utility_id.clone(),ids:session.interaction.ids.clone(),points:session.interaction.points.clone(),..Default::default()});\n    held.total=[held.total[0]+step[0]*f64::from(times),held.total[1]+step[1]*f64::from(times)];\n    let (targets,lost)=moved_targets(doc.snapshot,&held.utility,&held.ids,&held.points,held.total)?;\n    (held.transformation,held.node_translation)=match targets {\n        Some(DrawingSelectionTargets::Layers(targets))=>(Some((targets.iter().map(PagedUtf8::to_string_owner).collect(),[1.0,0.0,0.0,1.0,held.total[0],held.total[1]])),None),\n        Some(DrawingSelectionTargets::Points(targets))=>(None,Some(DrawingNodeTranslation{targets,delta:held.total})),\n        None=>(None,None),\n    };\n    let moved=held.transformation.is_some()||held.node_translation.is_some();\n    let notice=(first&&lost).then(||semio_plugin::Effect::Notify {message:if moved {session.labels.selection_partly_unavailable} else {session.labels.selection_unavailable}.as_str().to_owned()});\n    session.hold_nudge(held);\n    let mut emit=Emit::default();\n    emit.effects.extend(notice);\n    Ok(emit)\n}\n\n/// ⌨️ One keyboard nudge as ONE"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "pub fn nudge(doc:&ArtifactView<'_,DrawingSnapshot>,session:&DrawingSession,verb:&str,delta:[f64;2])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {\n    let options=panel_options(session.interaction.options.iter().map(String::as_str));\n    let delta=delta.map(|value|if value.abs()>=10.0 {value.signum()*options.large} else {value*options.small});\n    let (leaf,lost)=plan_selection(doc.snapshot,&session.active_utility_id,&session.interaction.ids,&session.interaction.points,delta)?;",
+   "replace": "pub fn nudge(doc:&ArtifactView<'_,DrawingSnapshot>,session:&mut DrawingSession,verb:&str,delta:[f64;2],hold:Option<&str>,times:Option<u32>)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {\n    let step={\n        let options=panel_options(session.interaction.options.iter().map(String::as_str));\n        delta.map(|value|if value.abs()>=10.0 {value.signum()*options.large} else {value*options.small})\n    };\n    let held=match hold {\n        Some(\"step\")=>return hold_step(doc,session,step,times.unwrap_or(1)),\n        Some(\"cancel\")=>{session.drop_held_nudge();return Ok(Emit::default());}\n        Some(\"commit\")=>match session.drop_held_nudge() {Some(held)=>Some(held),None=>return Ok(Emit::default())},\n        _=>None,\n    };\n    let (utility,ids,points,delta)=match &held {\n        Some(held)=>(held.utility.as_str(),&held.ids,&held.points,held.total),\n        None=>(session.active_utility_id.as_str(),&session.interaction.ids,&session.interaction.points,step),\n    };\n    let (leaf,lost)=plan_selection(doc.snapshot,utility,ids,points,delta)?;"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "            #[derive(Clone,Debug,PartialEq,semio_framework_value_derive::ToValue",
+   "replace": "            #[derive(Clone,Debug,Default,PartialEq,semio_framework_value_derive::ToValue"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "            pub struct $name {}\n            pub fn handle(_payload:&$name,",
+   "replace": "            pub struct $name {\n                /// ⏸️ `step`, `commit` or `cancel` of a held key; absent for a single nudge.\n                #[value(default)]\n                pub hold:Option<String>,\n                /// 🔁️ How many repeats one `step` carries; absent for one.\n                #[value(default)]\n                pub times:Option<u32>,\n            }\n            pub fn handle(payload:&$name,"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "nudge(doc,session,$verb,[$dx,$dy])",
+   "replace": "nudge(doc,session,$verb,[$dx,$dy],payload.hold.as_deref(),payload.times)"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "    /// 🎚️ Inspector edits a drag is previewing, never history.\n    pub field_preview: Vec<DrawingMutation>,\n}",
+   "replace": "    /// 🎚️ Inspector edits a drag is previewing, never history.\n    pub field_preview: Vec<DrawingMutation>,\n    /// ⏸️ The press of a held arrow key, painted like a drag until its release commits it.\n    pub held_nudge: Option<HeldNudge>,\n}\n\n/// ⏸️ A held keyboard nudge: the selection and tool it started with, how far it has gone and what to paint.\n#[derive(Clone, Debug, Default)]\npub struct HeldNudge {\n    pub utility: String,\n    pub ids: Vec<String>,\n    pub points: Vec<String>,\n    pub total: [f64; 2],\n    pub transformation: Option<(Vec<String>, [f64; 6])>,\n    pub node_translation: Option<DrawingNodeTranslation>,\n}"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "            field_preview: Vec::new(),\n",
+   "replace": "            field_preview: Vec::new(),\n            held_nudge: None,\n"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "    /// 🚪️ Escape: a drag aborts",
+   "replace": "    /// ⏸️ Keeps the held nudge and repaints it.\n    pub fn hold_nudge(&mut self, held: HeldNudge) {\n        self.held_nudge = Some(held);\n        self.preview_seq = self.preview_seq.wrapping_add(1);\n    }\n\n    /// ⏏️ Takes the held nudge off the canvas.\n    pub fn drop_held_nudge(&mut self) -> Option<HeldNudge> {\n        let held = self.held_nudge.take();\n        if held.is_some() {\n            self.preview_seq = self.preview_seq.wrapping_add(1);\n        }\n        held\n    }\n\n    /// 🚪️ Escape: a drag aborts"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        self.preview_fields(Vec::new());\n        self.step(canvas_tool::Event::Escape)",
+   "replace": "        self.preview_fields(Vec::new());\n        self.drop_held_nudge();\n        self.step(canvas_tool::Event::Escape)"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        let gradient = context.grab.as_ref().filter(",
+   "replace": "        let (transformation, node_translation) = match &self.held_nudge {\n            Some(held) => (held.transformation.clone(), held.node_translation.clone()),\n            None => (transformation, node_translation),\n        };\n        let gradient = context.grab.as_ref().filter("
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚪️canvas-escape/🦀️.rs",
+   "find": "session.node_marquee.is_none() && !session.drafting();",
+   "replace": "session.node_marquee.is_none() && !session.drafting() && session.held_nudge.is_none();"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionLeft\", LocalizedLabel::native(\"Nudge Left\", \"Auswahl nach links verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionLeft\", LocalizedLabel::native(\"Nudge Left\", \"Auswahl nach links verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionLeftFast\", LocalizedLabel::native(\"Nudge Left Fast\", \"Auswahl schnell nach links verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionLeftFast\", LocalizedLabel::native(\"Nudge Left Fast\", \"Auswahl schnell nach links verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionRight\", LocalizedLabel::native(\"Nudge Right\", \"Auswahl nach rechts verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionRight\", LocalizedLabel::native(\"Nudge Right\", \"Auswahl nach rechts verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionRightFast\", LocalizedLabel::native(\"Nudge Right Fast\", \"Auswahl schnell nach rechts verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionRightFast\", LocalizedLabel::native(\"Nudge Right Fast\", \"Auswahl schnell nach rechts verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionUp\", LocalizedLabel::native(\"Nudge Up\", \"Auswahl nach oben verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionUp\", LocalizedLabel::native(\"Nudge Up\", \"Auswahl nach oben verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionUpFast\", LocalizedLabel::native(\"Nudge Up Fast\", \"Auswahl schnell nach oben verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionUpFast\", LocalizedLabel::native(\"Nudge Up Fast\", \"Auswahl schnell nach oben verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionDown\", LocalizedLabel::native(\"Nudge Down\", \"Auswahl nach unten verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionDown\", LocalizedLabel::native(\"Nudge Down\", \"Auswahl nach unten verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionDownFast\", LocalizedLabel::native(\"Nudge Down Fast\", \"Auswahl schnell nach unten verschieben\"), ActionKind::Mutation))",
+   "replace": "            .action_with(semio_plugin::ActionDefinition::bounded_catalog(\"nudgeSelectionDownFast\", LocalizedLabel::native(\"Nudge Down Fast\", \"Auswahl schnell nach unten verschieben\"), ActionKind::Mutation).merging_repeats())"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👯️two-editor-laws/🦀️.rs",
+   "find": "    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}), &left).await;",
+   "replace": "    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &left).await;"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👯️two-editor-laws/🦀️.rs",
+   "find": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &right).await;",
+   "replace": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &right).await;"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👯️two-editor-laws/🦀️.rs",
+   "find": "    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}), &author(FIRST, \"selectDirect\")).await;",
+   "replace": "    settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &author(FIRST, \"selectDirect\")).await;"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👯️two-editor-laws/🦀️.rs",
+   "find": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &author(SECOND, \"selectDirect\")).await;",
+   "replace": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &author(SECOND, \"selectDirect\")).await;"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️rerun-laws/🦀️.rs",
+   "find": "    settled(a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}), &author(\"user:ueli#first\", \"selectDirect\")).await;",
+   "replace": "    settled(a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &author(\"user:ueli#first\", \"selectDirect\")).await;"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️rerun-laws/🦀️.rs",
+   "find": "    overtaken(&mut a, &mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &author(\"user:ueli#second\", \"selectDirect\")).await;",
+   "replace": "    overtaken(&mut a, &mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &author(\"user:ueli#second\", \"selectDirect\")).await;"
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️rerun-laws/🦀️.rs",
+   "find": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}), &author(\"user:ueli#second\", \"selectDirect\")).await;",
+   "replace": "    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &author(\"user:ueli#second\", \"selectDirect\")).await;"
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionLeft(nudge_selection_left::NudgeSelectionLeft {}),",
+   "replace": "        DrawingCommand::NudgeSelectionLeft(nudge_selection_left::NudgeSelectionLeft::default()),"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionLeftFast(nudge_selection_left_fast::NudgeSelectionLeftFast {}),",
+   "replace": "        DrawingCommand::NudgeSelectionLeftFast(nudge_selection_left_fast::NudgeSelectionLeftFast::default()),"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight {}),",
+   "replace": "        DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()),"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {}),",
+   "replace": "        DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default()),"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionUp(nudge_selection_up::NudgeSelectionUp {}),",
+   "replace": "        DrawingCommand::NudgeSelectionUp(nudge_selection_up::NudgeSelectionUp::default()),"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast {}),",
+   "replace": "        DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast::default()),"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}),",
+   "replace": "        DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()),"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast {}),",
+   "replace": "        DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast::default()),"
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪟️window-laws/🦀️.rs",
+   "find": "    let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {});",
+   "replace": "    let command = DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default());"
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/🔷️node-laws/🦀️.rs",
+   "find": "        let (_,receipt)=settled(&mut app,DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast {}),&meta).await;",
+   "replace": "        let (_,receipt)=settled(&mut app,DrawingCommand::NudgeSelectionRightFast(nudge_selection_right_fast::NudgeSelectionRightFast::default()),&meta).await;"
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn plan(document:&DrawingSnapshot,session:&DrawingSession,delta:[f64;2])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {",
+   "replace": "fn plan(document:&DrawingSnapshot,session:&mut DrawingSession,delta:[f64;2])->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {"
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "session,\"nudgeSelectionRight\",delta)\n}",
+   "replace": "session,\"nudgeSelectionRight\",delta,None,None)\n}"
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        let emit=plan(&before,&session,[10.0,-5.0]).unwrap();assert_eq!(emit.artifact_mutations.len(),1);",
+   "replace": "        let emit=plan(&before,&mut session,[10.0,-5.0]).unwrap();assert_eq!(emit.artifact_mutations.len(),1);"
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        assert!(plan(&before,&session,[1.0,0.0]).is_err(),\"{mode}\");assert_eq!(before,saved);",
+   "replace": "        assert!(plan(&before,&mut session,[1.0,0.0]).is_err(),\"{mode}\");assert_eq!(before,saved);"
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assert!((moved[4]-original[4]-80.0).abs()<1e-9 && (moved[5]-original[5]+40.0).abs()<1e-9,\"final position is the original plus 8 steps: {moved:?} from {original:?}\");\n}",
+   "replace": "    assert!((moved[4]-original[4]-80.0).abs()<1e-9 && (moved[5]-original[5]+40.0).abs()<1e-9,\"final position is the original plus 8 steps: {moved:?} from {original:?}\");\n}\n\n#[test]\nfn a_held_press_writes_one_change_of_the_whole_distance() {\n    let fixture:serde_json::Value=serde_json::from_str(include_str!(\"../🧫️fixtures/⏸️hold.json\")).unwrap();\n    let history=semio_plugin::HistoryView::empty();\n    for case in fixture[\"cases\"].as_array().unwrap() {\n        let before=document();let mut after=before.clone();\n        let mut session=DrawingSession::default();session.interaction.ids=vec![\"parent\".into()];session.active_utility_id=\"selectDirect\".into();\n        let mut written=0;\n        for sent in case[\"sent\"].as_array().unwrap() {\n            let verb=sent[0].as_str().unwrap();\n            let delta=fixture[\"deltas\"][verb].as_array().unwrap();\n            let view=ArtifactView::with_operation(&before,&history,semio_s_artifact_draw_drawing_editor::identity_test::operation());\n            let emit=nudge(&view,&mut session,verb,[delta[0].as_f64().unwrap(),delta[1].as_f64().unwrap()],sent[1].as_str(),sent[2].as_u64().map(|times|times as u32)).unwrap();\n            for mutation in &emit.artifact_mutations {written+=1;semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}\n        }\n        assert!(session.held_nudge.is_none(),\"{}\",case[\"name\"]);\n        assert_eq!(written,usize::from(case[\"moved\"]!=serde_json::json!([0,0])),\"{}\",case[\"name\"]);\n        let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&before)[0].transform;\n        let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&after)[0].transform;\n        for (axis,at) in [(0,4),(1,5)] {assert!((moved[at]-original[at]-case[\"moved\"][axis].as_f64().unwrap()).abs()<1e-10,\"{}\",case[\"name\"]);}\n    }\n}"
+  },
+  {
+   "id": "48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧬️schema/🔣️.json",
+   "find": "\"properties\": {},",
+   "replace": "\"properties\": {\n    \"hold\": { \"enum\": [\"step\", \"commit\", \"cancel\"] },\n    \"times\": { \"type\": \"integer\", \"minimum\": 1 }\n  },"
+  },
+  {
+   "id": "49",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { createKeyChainV1 } from \"../../⛓️key-chain/🟦️.ts\";\n",
+   "replace": "import { createKeyChainV1 } from \"../../⛓️key-chain/🟦️.ts\";\nimport { heldCommandsV1 } from \"../../⏸️held-command/🟦️.ts\";\n"
+  },
+  {
+   "id": "50",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "      const keyApp = focusedApp ?? session.app;\n      const instances = focusedWindowInstancesRef.current;",
+   "replace": "      const keyApp = focusedApp ?? session.app;\n      if (heldCommandsV1.open()) {\n        if (event.key === \"Escape\") {\n          event.preventDefault();\n          heldCommandsV1.cancel();\n          return;\n        }\n        const merges = (binding: (typeof keyApp.keybindings)[number]) => keyApp.windowKinds.some((kind) => resolveWindowActions(keyApp, kind).some((action) => action.id === binding.action.action && action.repeatMerges))\n          && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord));\n        if (![\"Shift\", \"Control\", \"Alt\", \"Meta\"].includes(event.key) && !keyApp.keybindings.some(merges)) heldCommandsV1.commit();\n      }\n      const instances = focusedWindowInstancesRef.current;"
+  },
+  {
+   "id": "51",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "          if (!definition) return;\n          if (target.kind === \"owner\") dispatch({ type: \"SET_ACTIVE_WINDOW_ID\", value: targetWindowId });\n",
+   "replace": "          if (!definition) return;\n          if (target.kind === \"owner\") dispatch({ type: \"SET_ACTIVE_WINDOW_ID\", value: targetWindowId });\n          if (definition.repeatMerges) {\n            const args = { ...(typeof binding.action.args === \"object\" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId };\n            heldCommandsV1.press(event.code, definition.id, (step) => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...args, ...step } })));\n            return;\n          }\n"
+  },
+  {
+   "id": "52",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "    document.addEventListener(\"keyup\", onKeyUp);\n    window.addEventListener(\"pointerdown\", forget, true);\n    window.addEventListener(\"blur\", forget);\n    return () => {\n      document.removeEventListener(\"keyup\", onKeyUp);",
+   "replace": "    const release = (event: globalThis.KeyboardEvent) => heldCommandsV1.release(event.code);\n    const settle = () => void heldCommandsV1.commit();\n    document.addEventListener(\"keyup\", onKeyUp);\n    document.addEventListener(\"keyup\", release);\n    document.addEventListener(\"visibilitychange\", settle);\n    window.addEventListener(\"pointerdown\", forget, true);\n    window.addEventListener(\"pointerdown\", settle, true);\n    window.addEventListener(\"blur\", forget);\n    window.addEventListener(\"blur\", settle);\n    return () => {\n      settle();\n      document.removeEventListener(\"keyup\", release);\n      document.removeEventListener(\"visibilitychange\", settle);\n      window.removeEventListener(\"pointerdown\", settle, true);\n      window.removeEventListener(\"blur\", settle);\n      document.removeEventListener(\"keyup\", onKeyUp);"
+  },
+  {
+   "id": "53",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx",
+   "find": "import type { BackgroundSpaceIndexSession } from \"../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts\";\n",
+   "replace": "import type { BackgroundSpaceIndexSession } from \"../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts\";\nimport { heldCommandsV1 } from \"../../⏸️held-command/🟦️.ts\";\n"
+  },
+  {
+   "id": "54",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx",
+   "find": "      if (focusedApp === null || !canCheckIn(focusedApp.role)) return false;\n",
+   "replace": "      if (focusedApp === null || !canCheckIn(focusedApp.role)) return false;\n      if (message === \"auto\" && heldCommandsV1.commit()) return false;\n"
+  },
+  {
+   "id": "55",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts",
+   "find": "import { notePendingEdits } from \"../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts\";\n",
+   "replace": "import { notePendingEdits } from \"../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts\";\nimport { heldCommandsV1 } from \"../../⏸️held-command/🟦️.ts\";\n"
+  },
+  {
+   "id": "56",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts",
+   "find": "          const release = core.documentLoadGateRef.current.begin(entry.plugin.pluginId, entry.session.instanceId);",
+   "replace": "          heldCommandsV1.commit();\n          const release = core.documentLoadGateRef.current.begin(entry.plugin.pluginId, entry.session.instanceId);"
+  },
+  {
+   "id": "57",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts",
+   "find": "import { DocumentSourceIngestionV1 } from \"../../../🛠️ShellHelpers/📝️source-revision/ingestion.ts\";\n",
+   "replace": "import { DocumentSourceIngestionV1 } from \"../../../🛠️ShellHelpers/📝️source-revision/ingestion.ts\";\nimport { heldCommandsV1 } from \"../../⏸️held-command/🟦️.ts\";\n"
+  },
+  {
+   "id": "58",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts",
+   "find": "    const releaseLoadGate = core.documentLoadGateRef.current.begin(plugin.pluginId, instanceId);",
+   "replace": "    heldCommandsV1.commit();\n    const releaseLoadGate = core.documentLoadGateRef.current.begin(plugin.pluginId, instanceId);"
+  },
+  {
+   "id": "59",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "find": "  engineSuite(\"⌨️keybinding-route\"),\n",
+   "replace": "  engineSuite(\"⌨️keybinding-route\"),\n  engineSuite(\"⏸️held-command\"),\n"
+  }
+ ],
+ "open": [],
+ "created": [
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏸️held-command/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏸️held-command/🟦️.ts",
+  "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🧫️fixtures/⏸️hold.json"
+ ],
+ "moves": []
+}

@@ -10,6 +10,8 @@ const config = createFrameworkOsDevConfig({
   inventory: specificOsDevBuildInventoryV1(),
   brands: [],
   browserSessionFactories: [],
+  referencedAssets: true,
+  omitUndeclaredGraph: true,
   browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/"),
 });
 

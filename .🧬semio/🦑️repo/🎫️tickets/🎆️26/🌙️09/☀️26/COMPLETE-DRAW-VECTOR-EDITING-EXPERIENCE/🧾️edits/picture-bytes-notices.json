@@ -1,0 +1,50 @@
+{
+ "plan": "picture-bytes-notices",
+ "owner": "picture readers",
+ "after": [
+  "picture-bytes-core",
+  "picture-bytes-rows"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "asset-dimensions-and-intrinsic-rgba-samp",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree\", LocalizedLabel::native(\"This image or crop is not allowed. Choose an existing image and a crop inside it.\", \"Dieses Bild oder dieser Zuschnitt ist nicht zulässig. Wähle ein vorhandenes Bild und einen Zuschnitt darin.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "missing-semantic-image-projection",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.missing-semantic-image-projection\", LocalizedLabel::native(\"An image of the drawing has no data. Replace or remove that image and export again.\", \"Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "image-emission-byte-limit-exceeded",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.image-emission-byte-limit-exceeded\", LocalizedLabel::native(\"This image is too large. Make it smaller and import it again.\", \"Dieses Bild ist zu groß. Verkleinere es und importiere es erneut.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "image-emission-candidate-byte-limit-exce",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.image-emission-candidate-byte-limit-exceeded\", LocalizedLabel::native(\"This image is too large. Make it smaller and import it again.\", \"Dieses Bild ist zu groß. Verkleinere es und importiere es erneut.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "image-emission-capacity-overflow",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.image-emission-capacity-overflow\", LocalizedLabel::native(\"This image is too large. Make it smaller and import it again.\", \"Dieses Bild ist zu groß. Verkleinere es und importiere es erneut.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "sample-extent-overflow",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.sample-extent-overflow\", LocalizedLabel::native(\"This image is too large. Make it smaller and import it again.\", \"Dieses Bild ist zu groß. Verkleinere es und importiere es erneut.\")),\n",
+   "replace": ""
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": []
+}

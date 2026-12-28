@@ -5,7 +5,7 @@
 //!
 //! 🔖 `IoFidelity::Lossy`: n-gons become triangles; paint layers arrive composited.
 use crate::scene::{export_objects, text_error, triangles_of, ExportOptions, SceneError, SceneObject};
-use semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion;
+use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySnapshot;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{

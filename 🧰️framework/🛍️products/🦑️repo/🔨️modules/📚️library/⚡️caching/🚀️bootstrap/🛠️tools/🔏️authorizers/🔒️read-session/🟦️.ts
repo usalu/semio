@@ -19,6 +19,7 @@ export const createNxAuthorizerReadSessionV1=(maximumBytes:number=Number.MAX_SAF
 /** 🧹️ Releases the observations retained by a settled read generation. */
 export function releaseNxAuthorizerReadSessionV1(session:NxAuthorizerReadSessionV1):void{
  session.files.clear();
+ session.directories.clear();
  session.listings.clear();
  session.kinds.clear();
 }

@@ -256,6 +256,21 @@ test("the store keeps only the newest published states and removes the blobs nob
  expect(blobsOf(store).sort()).toEqual([...kept].sort());
 });
 
+test("each runtime keeps its own newest states: a machine that publishes often does not push out the state of another platform",async()=>{
+ const store=directory("runtimes"),folder=join(store,"v1","fleet","install"),keep=FLEET_FETCH_POLICY_V1.installKeepStates;let clock=Date.now();
+ const publish=async(index:number,platform:"darwin"|"linux")=>{
+  const generation=directory(`r${index}`);populate(generation,3);writeFileSync(join(generation,"node_modules","state.txt"),String(index));
+  const base=request(generation,store);
+  expect(await fleetInstallPublishV1({...base,runtime:{...base.runtime,platform},projectionSha256:index.toString(16).padStart(64,"0"),context:fleetFetchContextV1({},generation,{storeRoot:store,remote:undefined,now:()=>++clock})})).toBe(true);
+ };
+ await publish(0,"linux");
+ for(let index=1;index<=keep+2;index++)await publish(index,"darwin");
+ const platforms=readdirSync(folder).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(folder,name),"utf8")).runtime.platform);
+ expect(platforms.filter(platform=>platform==="linux").length).toBe(1);
+ expect(platforms.filter(platform=>platform==="darwin").length).toBe(keep);
+ expect(keep).toBeLessThanOrEqual(4);
+});
+
 test("absolute links into the dependency store are published and rewritten to the restoring checkout's store; other absolute links stay refused",async()=>{
  const store=directory("store"),one=directory("one"),two=directory("two");populate(one);
  symlinkSync("/stores/default/j/owner20/w/0/node_modules/react",join(one,"node_modules","react"));

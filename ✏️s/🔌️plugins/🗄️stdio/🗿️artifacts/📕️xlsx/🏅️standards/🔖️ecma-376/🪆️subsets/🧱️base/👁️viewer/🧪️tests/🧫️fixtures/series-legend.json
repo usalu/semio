@@ -1,0 +1,46 @@
+{
+  "sheet": "Legend",
+  "categories": [
+    "N",
+    "W",
+    "S"
+  ],
+  "series": [
+    [
+      -2,
+      4,
+      1
+    ],
+    [
+      6,
+      -4,
+      2
+    ],
+    [
+      1,
+      3,
+      5
+    ],
+    [
+      0,
+      -1,
+      2
+    ]
+  ],
+  "titles": [
+    "Sales",
+    "<&>",
+    "Net",
+    null
+  ],
+  "captions": {
+    "line": {
+      "en": "Line chart at E3 — cached values: Series 1 \"Sales\" (blue, solid): \"N\" = -2; \"W\" = 4; \"S\" = 1 | Series 2 \"<&>\" (red, dashed): \"N\" = 6; \"W\" = -4; \"S\" = 2 | Series 3 \"Net\" (green, dotted): \"N\" = 1; \"W\" = 3; \"S\" = 5 | Series 4 (purple, dash-dot): \"N\" = 0; \"W\" = -1; \"S\" = 2 (may be outdated)",
+      "de": "Liniendiagramm bei E3 — gespeicherte Werte: Reihe 1 \"Sales\" (blau, durchgezogen): \"N\" = -2; \"W\" = 4; \"S\" = 1 | Reihe 2 \"<&>\" (rot, gestrichelt): \"N\" = 6; \"W\" = -4; \"S\" = 2 | Reihe 3 \"Net\" (grün, gepunktet): \"N\" = 1; \"W\" = 3; \"S\" = 5 | Reihe 4 (violett, strichpunktiert): \"N\" = 0; \"W\" = -1; \"S\" = 2 (möglicherweise veraltet)"
+    },
+    "column": {
+      "en": "Column chart at E3 — cached values: Series 1 \"Sales\" (blue): \"N\" = -2; \"W\" = 4; \"S\" = 1 | Series 2 \"<&>\" (red): \"N\" = 6; \"W\" = -4; \"S\" = 2 | Series 3 \"Net\" (green): \"N\" = 1; \"W\" = 3; \"S\" = 5 | Series 4 (purple): \"N\" = 0; \"W\" = -1; \"S\" = 2 (may be outdated)",
+      "de": "Säulendiagramm bei E3 — gespeicherte Werte: Reihe 1 \"Sales\" (blau): \"N\" = -2; \"W\" = 4; \"S\" = 1 | Reihe 2 \"<&>\" (rot): \"N\" = 6; \"W\" = -4; \"S\" = 2 | Reihe 3 \"Net\" (grün): \"N\" = 1; \"W\" = 3; \"S\" = 5 | Reihe 4 (violett): \"N\" = 0; \"W\" = -1; \"S\" = 2 (möglicherweise veraltet)"
+    }
+  }
+}

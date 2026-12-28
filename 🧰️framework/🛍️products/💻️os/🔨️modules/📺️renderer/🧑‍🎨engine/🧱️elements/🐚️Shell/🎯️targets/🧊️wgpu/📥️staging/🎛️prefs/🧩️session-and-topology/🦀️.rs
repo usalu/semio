@@ -21,8 +21,23 @@ impl PrefsState {
 
     //#endregion 🏷️LabelResolution
     //#region 🏠️🧳️PluginHostConfig
-    /// 🧭️ A shell surface alias resolves to its owner's concrete guest window address.
+    /// 🪟️ Enforces the same declared action roster as the addressed pane before guest dispatch.
     pub fn session_action_invocation(&self, session: &ActiveSession, action: &ActionDescriptor, view: &ViewModel) -> Result<semio_framework::manifest::ActionInvocation, String> {
+        let invocation = self.session_surface_invocation(session, action, view)?;
+        let app = &session.app;
+        let address = &invocation.address;
+        let kind = app.window_kinds.iter().find(|kind| kind.id == address.window_kind_id).ok_or("unknown action window kind")?;
+        let owned_actions = semio_framework::window_kind_actions(app, kind);
+        if owned_actions.iter().find(|entry| entry.id == action.action).and_then(|entry| entry.staging.as_ref()).is_some_and(|staging| staging.requires_fixed_revision()) { return Err("staging.fixed-revision-unavailable".into()); }
+        let declared = app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|entry| entry.id == action.action);
+        if declared && !semio_framework::window_kind_actions(app, kind).iter().any(|entry| entry.id == action.action) {
+            return Err(format!("window {} does not own action {}", address.window_instance_id, action.action));
+        }
+        Ok(invocation)
+    }
+
+    /// 🧭️ Resolves the shared surface context for a window action or an app command.
+    pub fn session_surface_invocation(&self, session: &ActiveSession, action: &ActionDescriptor, view: &ViewModel) -> Result<semio_framework::manifest::ActionInvocation, String> {
         let supplied_window = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str);
         let requested_window = if supplied_window == Some("spawned") { session.view_state.window_id.as_deref() } else { supplied_window };
         let panel_leaves: Vec<&str> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().map(|tab| tab.id()).collect();

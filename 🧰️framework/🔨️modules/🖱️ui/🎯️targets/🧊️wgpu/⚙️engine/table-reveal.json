@@ -1,0 +1,157 @@
+{
+  "columns": [
+    {
+      "total": 16384,
+      "offset": 0,
+      "length": 16,
+      "target": 0,
+      "expected": [
+        0,
+        16
+      ]
+    },
+    {
+      "total": 16384,
+      "offset": 0,
+      "length": 16,
+      "target": 27,
+      "expected": [
+        19,
+        16
+      ]
+    },
+    {
+      "total": 100,
+      "offset": 16,
+      "length": 16,
+      "target": 17,
+      "expected": [
+        16,
+        16
+      ]
+    },
+    {
+      "total": 100,
+      "offset": 16,
+      "length": 16,
+      "target": 99,
+      "expected": [
+        84,
+        16
+      ]
+    },
+    {
+      "total": 100,
+      "offset": 16,
+      "length": 16,
+      "target": 100,
+      "expected": null
+    },
+    {
+      "total": 100,
+      "offset": 0,
+      "length": 0,
+      "target": 27,
+      "expected": null
+    }
+  ],
+  "rows": [
+    {
+      "offset": 0,
+      "maximum": 4000,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        300,
+        320
+      ],
+      "expected": 200
+    },
+    {
+      "offset": 250,
+      "maximum": 4000,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        30,
+        50
+      ],
+      "expected": 250
+    },
+    {
+      "offset": 250,
+      "maximum": 4000,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        -70,
+        -50
+      ],
+      "expected": 180
+    },
+    {
+      "offset": 3900,
+      "maximum": 4000,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        400,
+        420
+      ],
+      "expected": 4000
+    },
+    {
+      "offset": 10,
+      "maximum": 20,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        -80,
+        -60
+      ],
+      "expected": 0
+    },
+    {
+      "offset": 0,
+      "maximum": 4000,
+      "viewport": [
+        0,
+        120
+      ],
+      "item": [
+        300,
+        500
+      ],
+      "expected": 300
+    }
+  ],
+  "mounted": {
+    "domain": "cells",
+    "table": "grid",
+    "windows": [
+      "first-grid",
+      "second-grid"
+    ],
+    "totalRows": 1000,
+    "totalColumns": 1000,
+    "viewport": [
+      480,
+      160
+    ],
+    "target": [
+      520,
+      27
+    ],
+    "visibleCell": "Sheet1!A1"
+  }
+}

@@ -2,10 +2,11 @@
  * @see ./🥒️.feature — the scenarios */
 import { unzipSync } from "fflate";
 import { PNG } from "pngjs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { exportCapabilities, exportFigure, exportFilename } from "@teaching/staffage-react";
 import type { ExportHost } from "@teaching/staffage-react";
 import { walker } from "../🧰️support/🧰️.ts";
+import { encodeBrowserMp4 } from "../../🔨️modules/📤️downloads/🎞️mp4/🟦️.ts";
 
 const options = { view: "dark-line", style: "realistic", viewpoint: "elevation", scale: { denominator: 100 }, language: "en" } as const;
 const stand = { kind: "pose", pose: "stand" } as const;
@@ -21,6 +22,40 @@ const onePixel = (() => {
 const host: ExportHost = { rasterise: async () => onePixel };
 
 describe("📤️ downloads", () => {
+  it("uses the first-party MP4 writer when the browser recorder only offers WebM", async () => {
+    let frame = 0;
+    const close = vi.fn();
+    const decode = vi.fn(async () => ({ close }));
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      getImageData: (_x: number, _y: number, width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4).fill(++frame * 50) }),
+    } as unknown as ReturnType<HTMLCanvasElement["getContext"]>);
+    vi.stubGlobal("MediaRecorder", { isTypeSupported: (mime: string) => mime.startsWith("video/webm") });
+    vi.stubGlobal("createImageBitmap", decode);
+    try {
+      expect((await exportCapabilities(host)).mp4).toMatchObject({ available: true, codec: "h264-pcm", alpha: false });
+      const clip = { kind: "clip", clip: "walk", timeS: 0 } as const;
+      const result = await exportFigure(walker, clip, { ...options, fps: 5, durationS: 0.4, pixelsPerMm: 0.6 }, "mp4", undefined, host);
+      expect(result.status).toBe("done");
+      if (result.status !== "done") throw Error("MP4 was not created");
+      expect(ascii(result.bytes.slice(4), 4)).toBe("ftyp");
+      expect(result.details).toMatchObject({ frames: 2, fps: 5, codec: "h264-pcm", alpha: false });
+      expect(decode).toHaveBeenCalledTimes(2);
+      expect(close).toHaveBeenCalledTimes(2);
+    } finally {
+      getContext.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rejects oversized first-party MP4 encoding before opening the frame stream", async () => {
+    const read = vi.fn();
+    const frames = (async function* () { read(); yield onePixel; })();
+    await expect(encodeBrowserMp4(frames, { widthPx: 1280, heightPx: 720 }, { viewpoint: "elevation", fps: 30, frameCount: 600 })).rejects.toThrow("too large");
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("writes SVG with metadata and the stated filename", async () => {
     const result = await exportFigure(walker, stand, options, "svg");
     expect(result.status).toBe("done");

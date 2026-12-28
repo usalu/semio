@@ -1,8 +1,13 @@
 /** 🧪️ The phone mode menu against its shared cases, queried by accessible role and name. */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, mock } from "bun:test";
 import fixture from "../🧫️fixtures/🔣️modes.json";
-import { MobileModeMenu } from "../🟦️.tsx";
+
+const dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost", pretendToBeVisual: true });
+Object.assign(globalThis, Object.fromEntries(["window", "document", "navigator", "Node", "NodeFilter", "Element", "HTMLElement", "HTMLInputElement", "SVGElement", "DocumentFragment", "MutationObserver", "CustomEvent", "Event", "KeyboardEvent", "MouseEvent", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"].map((name) => [name, name === "window" ? dom.window : (dom.window as unknown as Record<string, unknown>)[name]])), { IS_REACT_ACT_ENVIRONMENT: true });
+dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+const { cleanup, fireEvent, render, screen } = await import("@testing-library/react/pure");
+const { MobileModeMenu } = await import("../🟦️.tsx");
 
 afterEach(cleanup);
 

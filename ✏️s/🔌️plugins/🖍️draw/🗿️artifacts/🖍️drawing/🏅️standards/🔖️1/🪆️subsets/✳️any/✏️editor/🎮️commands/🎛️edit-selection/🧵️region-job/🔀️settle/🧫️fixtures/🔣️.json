@@ -1,0 +1,7 @@
+{"layers":["a","b"],
+"mutations":[{"delete":"b"},{"create":"b","index":1},{"create":"new","index":2}],
+"sources":["b"],
+"cases":[
+{"name":"settle-again-after-an-unrelated-edit","rounds":[{"insert":"z","order":["z","a","b","new"]},{"insert":"y","order":["y","z","a","b","new"]},{"order":["y","z","a","b","new"]}]},
+{"name":"refuse-after-the-source-changed","rounds":[{"insert":"z","order":["z","a","b","new"]},{"change":"b","refused":true}]}
+]}

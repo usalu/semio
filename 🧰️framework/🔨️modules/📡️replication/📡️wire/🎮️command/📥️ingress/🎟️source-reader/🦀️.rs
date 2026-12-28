@@ -21,7 +21,7 @@ impl PagedCommandReader{
  /// 📏️ Quotes the actual field home and byte backing before admission.
  pub fn source_field_demand(length:usize)->Demand{Demand{copy_bytes:size_of::<Option<Vec<u8>>>(),capacity_bytes:length,depth:1,..Default::default()}}
  /// 🌱️ Reserves a field once and preserves actual capacity even if allocation exceeds its quote.
- pub fn admit_field_source_step(output:&mut Option<Vec<u8>>,length:usize,grant:Grant,work:u64)->Turn<Step>{admit_binary_field_source_step(output,length,COMMAND_MAXIMUM_BYTES,grant,work)}
+ pub fn admit_field_source_step(output:&mut Option<Vec<u8>>,length:usize,grant:Grant,work:u64)->Turn<Step>{admit_binary_field_source_step(output,length,COMMAND_ARCHIVE_MAXIMUM_BYTES,grant,work)}
  /// 📄️ Reports an exhausted physical page without releasing its backing.
  pub fn source_page_exhausted(&self)->bool{self.command.pages.front().is_some_and(|page|self.offset==page.len())}
  /// 🏁️ Checks logical input completion independently of retained page and spine ownership.
@@ -33,7 +33,7 @@ impl PagedCommandReader{
   semio_framework_value::RetainedWorkOutcome{work:effect.performed_since(boundary).expect("command page transfer retains its work effect"),result}
  }
  fn copy_paged_source<const MAX:usize>(&mut self,output:&mut PagedBytes<MAX>,length:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Progress,OriginalRetirementFailure>{
-  if length>MAX||length>COMMAND_MAXIMUM_BYTES||output.len()>length{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"paged command field exceeds its exact authority").into())}
+  if length>MAX||length>COMMAND_ARCHIVE_MAXIMUM_BYTES||output.len()>length{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"paged command field exceeds its exact authority").into())}
   if output.len()==length||self.source_page_exhausted(){return Ok(Default::default())}
   let Some(page)=self.command.pages.front()else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"paged command ended inside a field").into())};
   let Some(available)=page.as_slice().get(self.offset..)else{return Err(ValueError::invariant("command reader offset exceeds its retained page").into())};

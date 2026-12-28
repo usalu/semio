@@ -1,0 +1,71 @@
+{
+ "parent": "/scratch/tmp",
+ "cases": [
+  {
+   "name": "nothing declared",
+   "environment": {},
+   "placed": [],
+   "stray": null
+  },
+  {
+   "name": "the live root of a snapshot",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT": "/live",
+    "SEMIO_WORKSPACE_ROOT": "/scratch/tmp/own"
+   },
+   "placed": [],
+   "stray": "/live/.cache/b/"
+  },
+  {
+   "name": "a declared state directory elsewhere",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/live/.cache"
+   },
+   "placed": [],
+   "stray": "/live/.cache/"
+  },
+  {
+   "name": "both",
+   "environment": {
+    "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT": "/live",
+    "SEMIO_WORKSPACE_ROOT": "/scratch/tmp/own",
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/live/.cache"
+   },
+   "placed": [],
+   "stray": "/live/.cache/b/"
+  },
+  {
+   "name": "a state directory around the temporary folder",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/scratch"
+   },
+   "placed": [],
+   "stray": null
+  },
+  {
+   "name": "a state directory that only shares the spelling",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "/scratch/tm"
+   },
+   "placed": [],
+   "stray": "/scratch/tm/"
+  },
+  {
+   "name": "a relative declaration",
+   "environment": {
+    "SEMIO_MACHINE_STATE_DIRECTORY": "cache"
+   },
+   "placed": [],
+   "stray": null
+  },
+  {
+   "name": "a store placed by name",
+   "environment": {},
+   "placed": [
+    null,
+    "/live/rust"
+   ],
+   "stray": "/live/rust"
+  }
+ ]
+}

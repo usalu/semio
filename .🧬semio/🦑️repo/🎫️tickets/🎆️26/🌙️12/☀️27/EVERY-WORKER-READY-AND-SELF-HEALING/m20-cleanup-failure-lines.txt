@@ -1,0 +1,83 @@
+[script] {"owner":"repository:build","command":"cache:dedupe:lease vite-products","stage":"running"}
+Looking for duplicate files in vite-products (/Users/ueli/Documents/semio/.cache/b/p/m/vite)
+[script] {"owner":"repository:build","command":"cache:dedupe:vite-products","stage":"running"}
+0 groups of identical files, 0 files; replacing 0 by clones (at most 0 B)
+Replaced 0 files by clones; the volume gained 0 B (at most 0 B by count, blocks may already have been shared), 0 kept, 0 failed
+[script] {"owner":"repository:build","command":"cache:cas-adopt-256-files-0-MiB-shared","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-nx-native-data","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-task-views","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-stale-waves","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-footprint-logs","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-read-verdicts","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-retired-overlay-volume","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-run-records","stage":"running"}
+[repository:command] still running after 30 s
+[script] {"owner":"repository:build","command":"cache:bound-land-overlays","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-land-overlays-cas","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-test-scratch","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-leaked-staging","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-wasmtime-compiled-cache","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-fleet-store-staging","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-replica-lost","stage":"running"}
+[script] {"owner":"repository:build","command":"cache:bound-obsolete-code-snapshots","stage":"running"}
+Cache store: 0 files now share 0 stored objects, 0 MiB saved, 0 failed.
+Cache store collected: 0 entries, 0 MiB freed, 53.71 GiB kept, 2916.2 MiB protected. Partition / was 95.5% used (high watermark 94.7%, low watermark 92.1%). 913 entries of live holders stayed protected (floor 0.13 GiB per holder, all holders together at most the protected share of the cap). The collection is 54227.4 MiB short of its low-water target. The partition is 95.5% used but the store holds only 53.71 GiB of it (23.5%); the remaining 7.74 GiB of pressure is not the store's, so no held ent
+Machine bound nx-native-data: 0 B freed.
+Machine bound task-views: 0 B freed.
+Machine bound stale-waves: 0 B freed.
+Machine bound footprint-logs: 180 KiB freed.
+Machine bound read-verdicts: 0 B freed.
+Machine bound retired-overlay-volume: 0 B freed.
+Machine bound run-records: 0 B freed.
+Machine bound land-overlays: 0 B freed.
+Machine bound land-overlays-cas: 0 B freed.
+Machine bound test-scratch: 0 B freed.
+Machine bound leaked-staging: 0 B freed.
+Machine bound wasmtime-compiled-cache: 0 B freed.
+Machine bound fleet-store-staging: 0 B freed.
+Machine bound replica-lost: 0 B freed.
+Machine bound obsolete-code-snapshots: 0 B freed.
+Source-cut products kept: the products image is in use.
+Produkte der Quellschnitte behalten: das Produkt-Image wird benutzt.
+Tool kinds left out of the check and the repair because reclaiming disk does not need them (bazel); their installers own them / Werkzeugarten, die Prüfung und Reparatur auslassen, weil das Freigeben von Speicher sie nicht braucht (bazel); ihre Installer verantworten sie
+The pinned tools or Cargo home were not provisioned before the collection (cargo/home/bin); reclaiming never provisions them, run `repo tools setup` / Die festgelegten Werkzeuge oder Cargo-Home waren vor der Sammlung nicht bereitgestellt (cargo/home/bin); das Freigeben stellt sie nie bereit, `repo tools setup` ausführen
+First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal "Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}" is only its consequence.)
+Quiescent pre-pin cache storage admission required
+repository:command failed with exit code 1
+Run 20261227T210018381Z-44291-lqwx73 ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261227T210018381Z-44291-lqwx73 / Lauf 20261227T210018381Z-44291-lqwx73 endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261227T210018381Z-44291-lqwx73
+
+2026-12-27T21:01:04.653Z ready: event loop stalled for 3566 ms / Ereignisschleife stand 3566 ms still
+2026-12-27T21:01:11.669Z ready: event loop stalled for 6016 ms / Ereignisschleife stand 6016 ms still
+2026-12-27T21:01:12.529Z graph scheduling: class interactive, nice 0, inherited from the service that hosts the role / graph Scheduling: Klasse interactive, Nice 0, vom Dienst übernommen, der die Rolle beherbergt
+2026-12-27T21:01:27.545Z ready: event loop stalled for 1848 ms / Ereignisschleife stand 1848 ms still
+2026-12-27T21:01:39.278Z ready: event loop stalled for 2723 ms / Ereignisschleife stand 2723 ms still
+2026-12-27T21:02:02.358Z ready: event loop stalled for 5690 ms / Ereignisschleife stand 5690 ms still
+2026-12-27T21:02:12.614Z ready: event loop stalled for 6251 ms / Ereignisschleife stand 6251 ms still
+2026-12-27T21:02:44.370Z graph scheduling: class interactive, nice 0, inherited from the service that hosts the role / graph Scheduling: Klasse interactive, Nice 0, vom Dienst übernommen, der die Rolle beherbergt
+2026-12-27T21:02:49.309Z [green-heal] this host is not eligible to build now (a worker takes the CLI releases of its group server and never heals / ein Arbeiter übernimmt die CLI-Freigaben seines Gruppenservers und heilt nie) / [green-heal] dieser Rechner darf jetzt nicht bauen (a worker takes the CLI releases of its group server and never heals / ein Arbeiter übernimmt die CLI-Freigaben seines Gruppenservers und heilt nie)
+2026-12-27T21:02:50.799Z ready: event loop stalled for 6765 ms / Ereignisschleife stand 6765 ms still
+[script] {"owner":"spool:image-read","command":"spool:image-read","stage":"running","activity":{"resource":"resource-directory-admission:v1","mode":"shared","elapsedMs":0}}
+2026-12-27T21:03:48.368Z ready: event loop stalled for 2804 ms / Ereignisschleife stand 2804 ms still
+2026-12-27T21:03:53.413Z ready: event loop stalled for 2043 ms / Ereignisschleife stand 2043 ms still
+2026-12-27T21:04:09.336Z ready: event loop stalled for 2904 ms / Ereignisschleife stand 2904 ms still
+2026-12-27T21:04:15.706Z graph scheduling: class interactive, nice 0, inherited from the service that hosts the role / graph Scheduling: Klasse interactive, Nice 0, vom Dienst übernommen, der die Rolle beherbergt
+2026-12-27T21:04:27.846Z fleet identity: failed build.remote-cache.store-took-longer-than-ms {"milliseconds":"1500"}
+2026-12-27T21:04:36.620Z ready: event loop over the last 302 s: worst lateness 20279 ms, 28 of 216 ticks later than 100 ms / Ereignisschleife in den letzten 302 s: größte Verspätung 20279 ms, 28 von 216 Takten später als 100 ms
+2026-12-27T21:04:36.620Z ready: event loop stalled for 20279 ms / Ereignisschleife stand 20279 ms still
+2026-12-27T21:04:46.321Z ready: event loop stalled for 5692 ms / Ereignisschleife stand 5692 ms still
+2026-12-27T21:04:58.415Z ready: event loop stalled for 11094 ms / Ereignisschleife stand 11094 ms still
+2026-12-27T21:05:10.928Z ready: event loop stalled for 6504 ms / Ereignisschleife stand 6504 ms still
+2026-12-27T21:05:15.505Z ready: event loop stalled for 3577 ms / Ereignisschleife stand 3577 ms still
+2026-12-27T21:05:20.405Z ready: event loop stalled for 2898 ms / Ereignisschleife stand 2898 ms still
+2026-12-27T21:05:29.727Z ready: event loop stalled for 2314 ms / Ereignisschleife stand 2314 ms still
+2026-12-27T21:05:47.367Z graph scheduling: class interactive, nice 0, inherited from the service that hosts the role / graph Scheduling: Klasse interactive, Nice 0, vom Dienst übernommen, der die Rolle beherbergt
+2026-12-27T21:06:04.772Z ready: event loop stalled for 16643 ms / Ereignisschleife stand 16643 ms still
+2026-12-27T21:06:41.411Z ready: event loop stalled for 22290 ms / Ereignisschleife stand 22290 ms still
+2026-12-27T21:06:53.267Z [green-heal] this host is not eligible to build now (a worker takes the CLI releases of its group server and never heals / ein Arbeiter übernimmt die CLI-Freigaben seines Gruppenservers und heilt nie) / [green-heal] dieser Rechner darf jetzt nicht bauen (a worker takes the CLI releases of its group server and never heals / ein Arbeiter übernimmt die CLI-Freigaben seines Gruppenservers und heilt nie)
+2026-12-27T21:06:53.269Z ready: event loop stalled for 3848 ms / Ereignisschleife stand 3848 ms still
+2026-12-27T21:07:00.535Z ready: event loop stalled for 2259 ms / Ereignisschleife stand 2259 ms still
+2026-12-27T21:07:17.917Z ready: event loop stalled for 4356 ms / Ereignisschleife stand 4356 ms still
+2026-12-27T21:07:18.917Z graph scheduling: class interactive, nice 0, inherited from the service that hosts the role / graph Scheduling: Klasse interactive, Nice 0, vom Dienst übernommen, der die Rolle beherbergt
+2026-12-27T21:07:23.966Z ready: event loop stalled for 4047 ms / Ereignisschleife stand 4047 ms still
+2026-12-27T21:07:30.899Z A release build or a remote operation runs on this machine or waits for it in the scheduler: the background refresh of stage native waits until it ends. / Auf dieser Maschine läuft ein Release-Build oder eine Remote-Operation, oder sie wartet im Scheduler auf diese Maschine: die Hintergrund-Auffrischung der Stufe native wartet, bis sie endet.
+2026-12-27T21:07:31.078Z ready: event loop stalled for 4110 ms / Ereignisschleife stand 4110 ms still

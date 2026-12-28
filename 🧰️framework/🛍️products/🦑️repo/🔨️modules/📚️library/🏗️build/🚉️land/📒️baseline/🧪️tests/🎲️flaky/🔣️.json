@@ -1,56 +1,223 @@
 {
+ "plans": [
+  {
+   "name": "one file repeats",
+   "files": [
+    "a"
+   ],
+   "repeated": [],
+   "times": {},
+   "repeat": [
+    "a"
+   ],
+   "refused": {}
+  },
+  {
+   "name": "as many as a landing may repeat",
+   "files": [
+    "a",
+    "b"
+   ],
+   "repeated": [],
+   "times": {},
+   "repeat": [
+    "a",
+    "b"
+   ],
+   "refused": {}
+  },
+  {
+   "name": "more than that: none repeats",
+   "files": [
+    "a",
+    "b",
+    "c"
+   ],
+   "repeated": [],
+   "times": {},
+   "repeat": [],
+   "refused": {
+    "a": "limit",
+    "b": "limit",
+    "c": "limit"
+   }
+  },
+  {
+   "name": "the earlier repeats of the landing count",
+   "files": [
+    "c",
+    "d"
+   ],
+   "repeated": [
+    "a"
+   ],
+   "times": {},
+   "repeat": [],
+   "refused": {
+    "c": "limit",
+    "d": "limit"
+   }
+  },
+  {
+   "name": "never twice in one landing",
+   "files": [
+    "a"
+   ],
+   "repeated": [
+    "a"
+   ],
+   "times": {},
+   "repeat": [],
+   "refused": {
+    "a": "already"
+   }
+  },
+  {
+   "name": "unsteady too often is red",
+   "files": [
+    "a",
+    "b"
+   ],
+   "repeated": [],
+   "times": {
+    "a": 3,
+    "b": 2
+   },
+   "repeat": [
+    "b"
+   ],
+   "refused": {
+    "a": "often"
+   }
+  }
+ ],
+ "greens": [
+  {
+   "name": "passed",
+   "live": [],
+   "repeat": {
+    "passed": true,
+    "names": []
+   },
+   "green": true
+  },
+  {
+   "name": "failed again",
+   "live": [],
+   "repeat": {
+    "passed": false,
+    "names": [
+     "n"
+    ]
+   },
+   "green": false
+  },
+  {
+   "name": "only a red the live tree has",
+   "live": [
+    "other"
+   ],
+   "repeat": {
+    "passed": false,
+    "names": [
+     "other"
+    ]
+   },
+   "green": true
+  },
+  {
+   "name": "a live red beside the stage red",
+   "live": [
+    "other"
+   ],
+   "repeat": {
+    "passed": false,
+    "names": [
+     "n",
+     "other"
+    ]
+   },
+   "green": false
+  },
+  {
+   "name": "a new red",
+   "live": [
+    "other"
+   ],
+   "repeat": {
+    "passed": false,
+    "names": [
+     "third"
+    ]
+   },
+   "green": false
+  },
+  {
+   "name": "a crash without a name",
+   "live": [
+    "other"
+   ],
+   "repeat": {
+    "passed": false,
+    "names": []
+   },
+   "green": false
+  },
+  {
+   "name": "not verified",
+   "live": [],
+   "repeat": null,
+   "green": false
+  }
+ ],
  "cases": [
   {
-   "name": "green on the first rerun",
+   "name": "green on the one repeat",
    "live": "passed",
-   "reruns": [
-    true
-   ],
+   "liveNames": [],
+   "rerun": true,
    "asked": 1,
-   "flaky": true,
+   "unsteady": true,
    "refused": false
   },
   {
-   "name": "green on the second rerun",
+   "name": "red again",
    "live": "passed",
-   "reruns": [
-    false,
-    true
-   ],
-   "asked": 2,
-   "flaky": true,
-   "refused": false
-  },
-  {
-   "name": "red three times",
-   "live": "passed",
-   "reruns": [
-    false,
-    false,
-    true
-   ],
-   "asked": 2,
-   "flaky": false,
+   "liveNames": [],
+   "rerun": false,
+   "asked": 1,
+   "unsteady": false,
    "refused": true
   },
   {
-   "name": "red on the live tree too",
+   "name": "another test of the file is red on the live tree",
    "live": "failed",
-   "reruns": [
-    true
+   "liveNames": [
+    "another one"
    ],
-   "asked": 0,
-   "flaky": false,
+   "rerun": true,
+   "asked": 1,
+   "unsteady": true,
    "refused": false
   },
   {
-   "name": "new on this stage",
-   "live": "unknown",
-   "reruns": [
-    true
+   "name": "the same test is red on the live tree",
+   "live": "failed",
+   "liveNames": [
+    "a racy one"
    ],
+   "rerun": true,
    "asked": 0,
-   "flaky": false,
+   "unsteady": false,
+   "refused": false
+  },
+  {
+   "name": "no verdict on the live tree",
+   "live": "unknown",
+   "liveNames": [],
+   "rerun": true,
+   "asked": 0,
+   "unsteady": false,
    "refused": true
   }
  ]

@@ -7,7 +7,7 @@ import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
 const owner = fileURLToPath(new URL("../..", import.meta.url));
 export function flowCompositionLaws() {
-  const fixture = JSON.parse(readFileSync(join(owner, "🧫️fixtures/🔣️.json"), "utf8"));
+  const fixture = JSON.parse(readFileSync(join(owner, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8"));
   return fixture.tests as { target: string; laws: string[] }[];
 }
 export function testFlowCompositionOwnership() {

@@ -1,6 +1,35 @@
-import { requiredDependencies, resolvePluginLoadOrder } from "@semio-tech/framework";
+import { requiredDependencies, resolvePluginLoadOrder, type PluginModuleAcquired } from "@semio-tech/framework";
 import { localProgramsV1, type LoadedProgramState } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { PluginOperationSetV1 } from "../🧵️backbone-worker/🔧️plugin-install-state/🔀️operations/🟦️.ts";
+
+export type AcquiredPluginSourceV1 = Readonly<Pick<PluginModuleAcquired, "moduleUrl"> & { tags: readonly string[]; sourceRebuiltAt?: number }>;
+export type PluginSelectionCurrentV1 = (candidateIds?: readonly string[], acquiredSources?: ReadonlyMap<string, AcquiredPluginSourceV1>) => boolean;
+
+export type PluginSelectionIntent = Readonly<{
+  selectedPluginIds?: ReadonlySet<string>;
+  isSelectionCurrent?: PluginSelectionCurrentV1;
+  acquiredSources?: ReadonlyMap<string, AcquiredPluginSourceV1>;
+  announcedModule?: Readonly<{ pluginId: string; moduleUrl: string }>;
+}>;
+
+/** 🧾️ Adds the generation each candidate was acquired as, so the selection check can refuse one that a newer build or a lost tag overtook. */
+export function acquiredPluginSourcesV1(
+  candidates: readonly Readonly<{ acquired: Readonly<{ moduleUrl: string; rebuiltAt: number | undefined }>; handle: Readonly<{ pluginId: string; manifest: Readonly<{ tags?: readonly string[] }> }> }>[],
+  earlier?: ReadonlyMap<string, AcquiredPluginSourceV1>,
+): ReadonlyMap<string, AcquiredPluginSourceV1> {
+  return new Map([...(earlier ?? []), ...candidates.map(({ acquired, handle }) => [handle.pluginId, {
+    moduleUrl: acquired.moduleUrl,
+    tags: handle.manifest.tags ?? [],
+    ...(acquired.rebuiltAt === undefined ? {} : { sourceRebuiltAt: acquired.rebuiltAt }),
+  }] as const)]);
+}
+
+/** 🚦 Applies current manual suppression under the exact requested plugin selection. */
+export function pluginSuppressionFor(
+  suppressed: ReadonlySet<string>, intent: PluginSelectionIntent,
+): Pick<ReadonlySet<string>, "has"> {
+  return { has: id => suppressed.has(id) && !intent.selectedPluginIds?.has(id) };
+}
 
 type DependencyNode = Parameters<typeof resolvePluginLoadOrder>[0][number];
 type DependencyWaits = Map<string, Set<string>>;
@@ -76,7 +105,7 @@ export function pluginPrerequisiteReserved(operations: PluginOperationSetV1, plu
 }
 
 /** 🔒️ Holds compatible prerequisite programs across the candidate's publication boundary. */
-export function reservePluginPrerequisites(operations: PluginOperationSetV1, candidate: DependencyNode, active: readonly DependencyNode[], suppressed?: ReadonlySet<string>, owned?: ReadonlySet<string>): (() => void) | null {
+export function reservePluginPrerequisites(operations: PluginOperationSetV1, candidate: DependencyNode, active: readonly DependencyNode[], suppressed?: Pick<ReadonlySet<string>, "has">, owned?: ReadonlySet<string>): (() => void) | null {
   const byId = new Map(active.map(node => [node.pluginId, node]));
   const pending = requiredDependencies(candidate).map(edge => edge.pluginId);
   const prerequisites = new Set<string>();

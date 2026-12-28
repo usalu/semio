@@ -1,0 +1,32 @@
+[
+  {
+    "owner": "plan",
+    "focus": "world",
+    "argument": "plan",
+    "expected": "plan"
+  },
+  {
+    "owner": "world",
+    "focus": "plan",
+    "argument": "world",
+    "expected": "world"
+  },
+  {
+    "owner": "plan",
+    "focus": "world",
+    "argument": "world",
+    "expected": "plan"
+  },
+  {
+    "owner": "world",
+    "focus": "plan",
+    "argument": "plan",
+    "expected": "world"
+  },
+  {
+    "owner": "missing",
+    "focus": "world",
+    "argument": "world",
+    "expected": null
+  }
+]

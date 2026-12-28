@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-buffer-view-name/schema.json",
+  "title": "GltfChangeBufferViewNamePayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bufferView",
+    "value"
+  ],
+  "properties": {
+    "bufferView": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Buffer view",
+          "de": "Pufferansicht"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "ChangeBufferViewNameMutation": {
+      "description": "The whole wire of ChangeBufferViewNameMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

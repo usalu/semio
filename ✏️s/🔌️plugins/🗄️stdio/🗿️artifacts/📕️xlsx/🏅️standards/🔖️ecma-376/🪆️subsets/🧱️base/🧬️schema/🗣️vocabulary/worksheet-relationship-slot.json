@@ -1,0 +1,105 @@
+[
+  {
+    "fallback": "transitional",
+    "edges": [
+      [
+        "rId1",
+        "style"
+      ],
+      [
+        "rId3",
+        "strictWorksheet"
+      ],
+      [
+        "Rid2",
+        "transitionalWorksheet"
+      ],
+      [
+        "rId02",
+        "other"
+      ]
+    ],
+    "ordinal": 2,
+    "dialect": "strict"
+  },
+  {
+    "fallback": "strict",
+    "edges": [
+      [
+        "rId1",
+        "transitionalWorksheet"
+      ],
+      [
+        "rId2",
+        "strictWorksheet"
+      ],
+      [
+        "rId3",
+        "external"
+      ]
+    ],
+    "ordinal": 4,
+    "dialect": "transitional"
+  },
+  {
+    "fallback": "strict",
+    "edges": [
+      [
+        "rId+1",
+        "style"
+      ],
+      [
+        "rId0",
+        "external"
+      ],
+      [
+        "rId18446744073709551616",
+        "external"
+      ]
+    ],
+    "ordinal": 1,
+    "dialect": "strict"
+  },
+  {
+    "fallback": "transitional",
+    "edges": [],
+    "ordinal": 1,
+    "dialect": "transitional"
+  },
+  {
+    "fallback": "transitional",
+    "dense": 70,
+    "ordinal": 71,
+    "dialect": "transitional"
+  },
+  {
+    "fallback": "transitional",
+    "edges": [
+      [
+        "rId1",
+        "customWorksheet"
+      ],
+      [
+        "rId3",
+        "strictWorksheet"
+      ]
+    ],
+    "ordinal": 2,
+    "dialect": "strict"
+  },
+  {
+    "fallback": "strict",
+    "edges": [
+      [
+        "rId1",
+        "strictLikeWorksheet"
+      ],
+      [
+        "rId2",
+        "transitionalWorksheet"
+      ]
+    ],
+    "ordinal": 3,
+    "dialect": "transitional"
+  }
+]

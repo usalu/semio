@@ -13,20 +13,53 @@
   },
   {
     "kind": "append",
-    "base": "[{\"id\":1}]",
+    "base": [
+      "[{\"id\":1}]"
+    ],
     "value": "[{\"id\":2}]",
-    "expected": "[{\"id\":1},{\"id\":2}]"
+    "expected": [
+      "[{\"id\":1}]",
+      "[{\"id\":2}]"
+    ]
   },
   {
     "kind": "append",
-    "base": "[]",
+    "base": [],
     "value": "[{\"id\":2}]",
-    "expected": "[{\"id\":2}]"
+    "expected": [
+      "[{\"id\":2}]"
+    ]
   },
   {
     "kind": "append",
-    "base": "[{\"id\":1}]",
+    "base": [
+      "[{\"id\":1}]"
+    ],
     "value": "[]",
-    "expected": "[{\"id\":1}]"
+    "expected": [
+      "[{\"id\":1}]"
+    ]
+  },
+  {
+    "kind": "replace",
+    "base": [
+      "[{\"id\":\"old\"}]"
+    ],
+    "value": [
+      "[{\"id\":\"first\"}]",
+      "[{\"id\":\"Werkstück\"}]"
+    ],
+    "expected": [
+      "[{\"id\":\"first\"}]",
+      "[{\"id\":\"Werkstück\"}]"
+    ]
+  },
+  {
+    "kind": "replace",
+    "base": [
+      "[{\"id\":\"old\"}]"
+    ],
+    "value": [],
+    "expected": []
   }
 ]

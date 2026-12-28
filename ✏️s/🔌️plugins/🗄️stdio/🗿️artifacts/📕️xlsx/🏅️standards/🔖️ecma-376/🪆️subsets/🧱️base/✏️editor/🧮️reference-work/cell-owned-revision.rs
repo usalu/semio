@@ -234,22 +234,6 @@ impl OwnedCellRevisionOutput {
         certificate.matches(proof, parents.generation, parents.revision, owner, cx)
     }
 
-    pub(super) fn range_cache_source<'a>(&'a self, cx: &StepContext<'_>) -> Result<semio_s_artifact_stdio_xlsx_base_range_cache::RangeCacheSource<'a>, ValueError> {
-        let (parents, _) = self.authenticate(cx)?;
-        let read = parents.current(cx)?;
-        let Some(DestinationProof::Range(placement)) = parents.witness.as_ref() else {
-            return Err(ValueError::invariant("range cache requires a range destination"));
-        };
-        Ok(semio_s_artifact_stdio_xlsx_base_range_cache::RangeCacheSource {
-            placement,
-            read,
-            generation: parents.generation,
-            revision: parents.revision,
-            owner: parents.owner.as_ref().ok_or_else(|| ValueError::invariant("snapshot owner missing"))?,
-            preview: parents.preview.as_ref().and_then(StableNumericPreview::get).ok_or_else(|| ValueError::invariant("stable numeric preview missing"))?,
-        })
-    }
-
     pub(super) fn address_details<'a>(&'a self, cx: &StepContext<'_>) -> Result<(OwnedRevisionAuthority, &'a semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XlsxWorksheetAddress, u64, [usize; 3]), ValueError> {
         let (parents, stream) = self.authenticate(cx)?;
         let read = parents.current(cx)?;

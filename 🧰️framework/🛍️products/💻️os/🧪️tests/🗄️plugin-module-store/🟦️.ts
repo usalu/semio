@@ -194,6 +194,7 @@ describe("🌎️ hub plugin source on the store", () => {
       },
     };
   };
+  const worker = () => { const controller = { postMessage: (_: unknown, ports: MessagePort[]) => ports[0]!.postMessage(true) }; return { register: async () => ({ active: controller }), ready: Promise.resolve(), controller, addEventListener: () => {}, removeEventListener: () => {} }; };
   const device = (cache = new MemoryCache()) => ({ cache, notices: [] as HubPluginSourceNoticeV1[] });
   const source = (state: ReturnType<typeof device>, locks = memoryLocks()) =>
     createHubPluginSource({
@@ -203,7 +204,7 @@ describe("🌎️ hub plugin source on the store", () => {
       onNotice: (notice) => state.notices.push(notice),
       caches: { open: async () => state.cache },
       locks,
-      serviceWorker: { register: async () => undefined, ready: Promise.resolve(), controller: {}, addEventListener: () => {} },
+      serviceWorker: worker(),
       now: () => 1_790_000_000_000,
     });
   const acquire = async (state: ReturnType<typeof device>, served: ReturnType<typeof hub>, pluginId = "note", locks = memoryLocks()) => {

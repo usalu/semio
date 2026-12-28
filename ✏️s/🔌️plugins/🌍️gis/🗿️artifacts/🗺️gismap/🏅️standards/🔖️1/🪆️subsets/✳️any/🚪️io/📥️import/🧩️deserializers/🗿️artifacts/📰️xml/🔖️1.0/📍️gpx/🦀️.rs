@@ -9,7 +9,7 @@ use crate::standards::v1::subsets::any::io::exchange::{attribute, children, feat
 use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::RenamedIds;
 use crate::GisMapSnapshot;
 use semio_framework_diagnostic::TextError;
-use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema::{GeoJsonGeometry, GeoJsonPosition};
+use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema::{GeoJsonFeature, GeoJsonGeometry, GeoJsonPosition};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 
 const LABEL: &str = "gismap←gpx";
@@ -38,6 +38,11 @@ pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, TextError> {
 
 /// 📥️ [`deserialize_bytes`] with the ids it had to change.
 pub fn read_bytes(bytes: &[u8]) -> Result<(GisMapSnapshot, RenamedIds), TextError> {
+    imported(LABEL, &features(bytes)?)
+}
+
+/// 🧾️ The features of one GPX document.
+pub fn features(bytes: &[u8]) -> Result<Vec<GeoJsonFeature>, TextError> {
     let root = parsed_xml(LABEL, bytes, "gpx")?;
     let mut features = Vec::new();
     for node in children(&root) {
@@ -58,5 +63,5 @@ pub fn read_bytes(bytes: &[u8]) -> Result<(GisMapSnapshot, RenamedIds), TextErro
         };
         features.push(feature(None, geometry, properties(node)));
     }
-    imported(LABEL, &features)
+    Ok(features)
 }

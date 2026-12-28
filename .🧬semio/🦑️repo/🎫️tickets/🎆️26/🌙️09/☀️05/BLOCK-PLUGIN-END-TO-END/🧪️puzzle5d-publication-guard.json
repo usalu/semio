@@ -1,0 +1,50 @@
+{
+  "status": "proposed-not-production",
+  "cases": [
+    {
+      "name": "unchanged",
+      "captured": "0303030303030303030303030303030303030303030303030303030303030303",
+      "live": "0303030303030303030303030303030303030303030303030303030303030303",
+      "opGeneration": 0,
+      "liveGeneration": 0,
+      "accepted": true,
+      "opRevisionPrefix": "0303030303030303"
+    },
+    {
+      "name": "concurrent-removal",
+      "captured": "0303030303030303030303030303030303030303030303030303030303030303",
+      "live": "0404040404040404040404040404040404040404040404040404040404040404",
+      "opGeneration": 0,
+      "liveGeneration": 1,
+      "accepted": false,
+      "opRevisionPrefix": "0303030303030303"
+    },
+    {
+      "name": "changed-away-and-back",
+      "captured": "0303030303030303030303030303030303030303030303030303030303030303",
+      "live": "0303030303030303030303030303030303030303030303030303030303030303",
+      "opGeneration": 0,
+      "liveGeneration": 2,
+      "accepted": false,
+      "opRevisionPrefix": "0303030303030303"
+    },
+    {
+      "name": "same-short-different-full",
+      "captured": "0303030303030303030303030303030303030303030303030303030303030303",
+      "live": "0303030303030303030303030303030303030303030303030303030303030302",
+      "opGeneration": 0,
+      "liveGeneration": 0,
+      "accepted": false,
+      "opRevisionPrefix": "0303030303030303"
+    },
+    {
+      "name": "operation-prefix-mismatch",
+      "captured": "0303030303030303030303030303030303030303030303030303030303030303",
+      "live": "0303030303030303030303030303030303030303030303030303030303030303",
+      "opRevisionPrefix": "0404040404040404",
+      "opGeneration": 0,
+      "liveGeneration": 0,
+      "accepted": false
+    }
+  ]
+}

@@ -52,7 +52,8 @@
         "set-lod-mode",
         "set-render-mode",
         "set-layer-order",
-        "set-free-placement"
+        "set-free-placement",
+        "set-table-view"
       ],
       "vectors": []
     }
@@ -225,6 +226,26 @@
               "qualifyingKind": "third-party-library"
             }
           ]
+        },
+        {
+          "id": "set-table-view",
+          "capability": "gis-gismap-1-any-editor-edit-map-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "set-table-view",
+            "bridgeVersion": 1,
+            "variant": "SetTableView"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gis-gismap-1-any-editor-edit-map-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
         }
       ]
     }
@@ -250,8 +271,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/👁️layer-visibility/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -264,15 +285,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/👁️layer-visibility/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:44154a154787663e105a4d40314cb6f5d7e730ca82b20ade9a7e231c8d35d143",
-          "bytes": 276
+          "sha256": "sha256:1e8db99a3682efd66fbe738b32dbc55519363f90190e10c491b06c4e3b5ae886",
+          "bytes": 295
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/👁️layer-visibility/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:654cd3c73fe05a0dd39cdd16bc37e59d2c5c9b49c038e40c1530d72cdfb5155b",
-          "bytes": 280
+          "sha256": "sha256:b428daee70fc88c4819f7adddbbb5f89bb868410a71ae5b73bead7e53a1a98b7",
+          "bytes": 305
         },
         {
           "role": "declared-outcome",
@@ -314,8 +335,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -328,15 +349,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:738bf210d5cf5024ba93181e358ccd4fed233a16d6008e4c7a4620fa4b69cf63",
-          "bytes": 279
+          "sha256": "sha256:b75177be30b94d597540fb04dfdbdd36fa25b467c4ff8f80d61a51b82ea54883",
+          "bytes": 298
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:18cf23abda758a09510727502384a092d2b28c0dfcd158e3968bdc4ed42fdaf9",
-          "bytes": 278
+          "sha256": "sha256:92f3bac1af889d297a4eba2837117b571a357e8fc82e75a552bed1e6300e508c",
+          "bytes": 303
         },
         {
           "role": "declared-outcome",
@@ -378,8 +399,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -392,15 +413,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a3af69a89790e0b52b3ecb92c324dbaf2742e4cebba0d7e30f74dde768b3145d",
-          "bytes": 273
+          "sha256": "sha256:0f9349f7c058db5fdd6a817569d08813cd23ebf56f6463ddb484c2c7d609bc0f",
+          "bytes": 292
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:e9932efa6fa02065770cbaeb6ab81ee406a059f1aa49274656ab1284aecc2eff",
-          "bytes": 252
+          "sha256": "sha256:bfcc1998cc87b9456e38dcdff911f0875eb379b17ec3f212c81c823856f5b5fa",
+          "bytes": 277
         },
         {
           "role": "declared-outcome",
@@ -442,8 +463,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -456,15 +477,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a10cdd6757ada6b26ca8097a1052ef196fa91a5d34744db83d62753cfad3470f",
-          "bytes": 280
+          "sha256": "sha256:d863ad9bb71fb329a273366c0b491939305ccaac63be5e7fd38c783e8d7fb683",
+          "bytes": 299
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:68f478058fe8220e95f3bbcf71ec06e638f28072bde9ebb9d18fdf7bc41d4572",
-          "bytes": 258
+          "sha256": "sha256:84bd534079db9832d938035d0049420754894a91298bbd78a9218c3a4956028d",
+          "bytes": 283
         },
         {
           "role": "declared-outcome",
@@ -506,8 +527,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -520,15 +541,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:0152d1f718c883f4641ad0d68d70452d43efd5ae712e28d37a4328c5a0590dc0",
-          "bytes": 270
+          "sha256": "sha256:43de882ea87cb02f91ff07da19bea023b98689fb1966eb92017ed5d78c184dc4",
+          "bytes": 289
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:03002ed09f361713ec0737e4233a3effc10ebc2c1423f8918f36fc46e6e89590",
-          "bytes": 250
+          "sha256": "sha256:10e1d22130091336d9f9e5e4ea0eac1379bf2e6e31c8590261dc08ff8966b2b8",
+          "bytes": 275
         },
         {
           "role": "declared-outcome",
@@ -570,8 +591,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/📏️stroke-scale/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:bf9258606bdaaae124972a9d2619a7cd550009dafcb37e08155f783be6ffd1d1",
-          "bytes": 275
+          "sha256": "sha256:a1f97a41e9f460140e614391334aa3162b9ffdee42b9cddea3459d7a98b2b6a7",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -584,15 +605,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/📏️stroke-scale/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:2432d2fe58bfced9d3b12ad1c48145e9bc94a30fa3998aaf70863d2f55348d79",
-          "bytes": 275
+          "sha256": "sha256:4402ec533e7edf9cb8322dc692cf3e1055a84318f88c5d45a08732f815116fd1",
+          "bytes": 294
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/📏️stroke-scale/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:63c2a3f4e877863e39b5918f408960244cdf02f62ef05b01b7fa082f0a298f2d",
-          "bytes": 278
+          "sha256": "sha256:b900816f1933b0938d0df292a18a9c5c20c8f258f7618f1f08ba31ea6e1671cd",
+          "bytes": 303
         },
         {
           "role": "declared-outcome",
@@ -634,8 +655,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/👁️layer-visibility/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:44154a154787663e105a4d40314cb6f5d7e730ca82b20ade9a7e231c8d35d143",
-          "bytes": 276
+          "sha256": "sha256:1e8db99a3682efd66fbe738b32dbc55519363f90190e10c491b06c4e3b5ae886",
+          "bytes": 295
         },
         {
           "role": "mutation",
@@ -648,8 +669,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/👁️layer-visibility/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:44154a154787663e105a4d40314cb6f5d7e730ca82b20ade9a7e231c8d35d143",
-          "bytes": 276
+          "sha256": "sha256:1e8db99a3682efd66fbe738b32dbc55519363f90190e10c491b06c4e3b5ae886",
+          "bytes": 295
         },
         {
           "role": "expected-diff",
@@ -698,8 +719,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:738bf210d5cf5024ba93181e358ccd4fed233a16d6008e4c7a4620fa4b69cf63",
-          "bytes": 279
+          "sha256": "sha256:b75177be30b94d597540fb04dfdbdd36fa25b467c4ff8f80d61a51b82ea54883",
+          "bytes": 298
         },
         {
           "role": "mutation",
@@ -712,8 +733,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎥️set-camera/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:738bf210d5cf5024ba93181e358ccd4fed233a16d6008e4c7a4620fa4b69cf63",
-          "bytes": 279
+          "sha256": "sha256:b75177be30b94d597540fb04dfdbdd36fa25b467c4ff8f80d61a51b82ea54883",
+          "bytes": 298
         },
         {
           "role": "expected-diff",
@@ -762,8 +783,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a3af69a89790e0b52b3ecb92c324dbaf2742e4cebba0d7e30f74dde768b3145d",
-          "bytes": 273
+          "sha256": "sha256:0f9349f7c058db5fdd6a817569d08813cd23ebf56f6463ddb484c2c7d609bc0f",
+          "bytes": 292
         },
         {
           "role": "mutation",
@@ -776,8 +797,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a3af69a89790e0b52b3ecb92c324dbaf2742e4cebba0d7e30f74dde768b3145d",
-          "bytes": 273
+          "sha256": "sha256:0f9349f7c058db5fdd6a817569d08813cd23ebf56f6463ddb484c2c7d609bc0f",
+          "bytes": 292
         },
         {
           "role": "expected-diff",
@@ -826,8 +847,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a10cdd6757ada6b26ca8097a1052ef196fa91a5d34744db83d62753cfad3470f",
-          "bytes": 280
+          "sha256": "sha256:d863ad9bb71fb329a273366c0b491939305ccaac63be5e7fd38c783e8d7fb683",
+          "bytes": 299
         },
         {
           "role": "mutation",
@@ -840,8 +861,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:a10cdd6757ada6b26ca8097a1052ef196fa91a5d34744db83d62753cfad3470f",
-          "bytes": 280
+          "sha256": "sha256:d863ad9bb71fb329a273366c0b491939305ccaac63be5e7fd38c783e8d7fb683",
+          "bytes": 299
         },
         {
           "role": "expected-diff",
@@ -890,8 +911,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:0152d1f718c883f4641ad0d68d70452d43efd5ae712e28d37a4328c5a0590dc0",
-          "bytes": 270
+          "sha256": "sha256:43de882ea87cb02f91ff07da19bea023b98689fb1966eb92017ed5d78c184dc4",
+          "bytes": 289
         },
         {
           "role": "mutation",
@@ -904,8 +925,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🔽️set-lod-mode/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:0152d1f718c883f4641ad0d68d70452d43efd5ae712e28d37a4328c5a0590dc0",
-          "bytes": 270
+          "sha256": "sha256:43de882ea87cb02f91ff07da19bea023b98689fb1966eb92017ed5d78c184dc4",
+          "bytes": 289
         },
         {
           "role": "expected-diff",
@@ -954,8 +975,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/📏️stroke-scale/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:2432d2fe58bfced9d3b12ad1c48145e9bc94a30fa3998aaf70863d2f55348d79",
-          "bytes": 275
+          "sha256": "sha256:4402ec533e7edf9cb8322dc692cf3e1055a84318f88c5d45a08732f815116fd1",
+          "bytes": 294
         },
         {
           "role": "mutation",
@@ -968,8 +989,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/📏️stroke-scale/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:2432d2fe58bfced9d3b12ad1c48145e9bc94a30fa3998aaf70863d2f55348d79",
-          "bytes": 275
+          "sha256": "sha256:4402ec533e7edf9cb8322dc692cf3e1055a84318f88c5d45a08732f815116fd1",
+          "bytes": 294
         },
         {
           "role": "expected-diff",
@@ -1018,8 +1039,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:6cf2c79001da876e3071e52328040c75d3f1531c0ab8fb446a84984ab0ec5e8a",
-          "bytes": 230
+          "sha256": "sha256:8f6501717a55c369c1377c5495b6c00b06a0769a4e8b603ecfb8a705cffa6479",
+          "bytes": 249
         },
         {
           "role": "mutation",
@@ -1032,15 +1053,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:ee90e20e081799c9aa8df9b39c9ed7bf4d6e152bacaaaf7d73661601e39975f4",
-          "bytes": 278
+          "sha256": "sha256:da4302536bbcc2128b83d96bf769caf20dbb4b638d566e857fcf79c627188531",
+          "bytes": 297
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:480326b0e0629782577e4307537afcd13427e4406045ed535b0fb157f594f272",
-          "bytes": 310
+          "sha256": "sha256:cae0dc382e0517253186413a3ce98e6e8278f52bc3e36fc4c3f8ecf9c021cb4d",
+          "bytes": 335
         },
         {
           "role": "declared-outcome",
@@ -1082,8 +1103,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:ee90e20e081799c9aa8df9b39c9ed7bf4d6e152bacaaaf7d73661601e39975f4",
-          "bytes": 278
+          "sha256": "sha256:da4302536bbcc2128b83d96bf769caf20dbb4b638d566e857fcf79c627188531",
+          "bytes": 297
         },
         {
           "role": "mutation",
@@ -1096,8 +1117,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:ee90e20e081799c9aa8df9b39c9ed7bf4d6e152bacaaaf7d73661601e39975f4",
-          "bytes": 278
+          "sha256": "sha256:da4302536bbcc2128b83d96bf769caf20dbb4b638d566e857fcf79c627188531",
+          "bytes": 297
         },
         {
           "role": "expected-diff",
@@ -1146,8 +1167,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:6cf2c79001da876e3071e52328040c75d3f1531c0ab8fb446a84984ab0ec5e8a",
-          "bytes": 230
+          "sha256": "sha256:8f6501717a55c369c1377c5495b6c00b06a0769a4e8b603ecfb8a705cffa6479",
+          "bytes": 249
         },
         {
           "role": "mutation",
@@ -1160,15 +1181,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:994bfdccaaa436d79c106f7c0e66619efda64972822f2062cd1168ab70cbfd2a",
-          "bytes": 229
+          "sha256": "sha256:f82dd2f876554388658aa1b59ff7fd741c41d821f33d125b5427d83e812a6eeb",
+          "bytes": 248
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:f04a1d361ba18838124550e268359efcecd21a59d19733a713f0ed2c2a822811",
-          "bytes": 248
+          "sha256": "sha256:f9bf8fb94f3b629a7ce94d82659d4862ab0c1c0b1ddc890c30525c4a3744f0af",
+          "bytes": 273
         },
         {
           "role": "declared-outcome",
@@ -1210,8 +1231,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:994bfdccaaa436d79c106f7c0e66619efda64972822f2062cd1168ab70cbfd2a",
-          "bytes": 229
+          "sha256": "sha256:f82dd2f876554388658aa1b59ff7fd741c41d821f33d125b5427d83e812a6eeb",
+          "bytes": 248
         },
         {
           "role": "mutation",
@@ -1224,8 +1245,8 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:994bfdccaaa436d79c106f7c0e66619efda64972822f2062cd1168ab70cbfd2a",
-          "bytes": 229
+          "sha256": "sha256:f82dd2f876554388658aa1b59ff7fd741c41d821f33d125b5427d83e812a6eeb",
+          "bytes": 248
         },
         {
           "role": "expected-diff",
@@ -1253,6 +1274,134 @@
       "reproducible": true,
       "family": "config-state-lane",
       "notes": "Set Free Placement is a warned no-op when the window already holds the value."
+    },
+    {
+      "id": "set-table-view-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-table-view",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/✅️ok/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:8f6501717a55c369c1377c5495b6c00b06a0769a4e8b603ecfb8a705cffa6479",
+          "bytes": 249
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/✅️ok/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3a451ef171eb94bddef2ccae0729f2816f86c26449307124c996d26a4a8faebf",
+          "bytes": 119
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/✅️ok/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:5e0eb8f8e2781a2ca0af66a5db97fd79c65a2c7a9fb17ea14d6224db3f7967f0",
+          "bytes": 319
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/✅️ok/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3a0693fc0b2789c5b2595d52bc6fc996b3e6bab796ee2b09fa45e21411b80db1",
+          "bytes": 341
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/✅️ok/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Table View changes exactly its own field"
+    },
+    {
+      "id": "set-table-view-no-op",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.gis.gismap",
+        "standard": "1",
+        "subset": "any",
+        "surface": "✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config"
+      },
+      "mutation": "set-table-view",
+      "outcome": "no-op",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/🟰️nop/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:5e0eb8f8e2781a2ca0af66a5db97fd79c65a2c7a9fb17ea14d6224db3f7967f0",
+          "bytes": 319
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/🟰️nop/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:3a451ef171eb94bddef2ccae0729f2816f86c26449307124c996d26a4a8faebf",
+          "bytes": 119
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/🟰️nop/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:5e0eb8f8e2781a2ca0af66a5db97fd79c65a2c7a9fb17ea14d6224db3f7967f0",
+          "bytes": 319
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/🟰️nop/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:06a47cf1fb789f4455b297272f9ec7cf2fd1b612e10a35886ecdbce39669b6b4",
+          "bytes": 18
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/📊️set-table-view/🟰️nop/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
+          "bytes": 114
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Set Table View is a warned no-op when the window already holds the value."
     }
   ]
 }

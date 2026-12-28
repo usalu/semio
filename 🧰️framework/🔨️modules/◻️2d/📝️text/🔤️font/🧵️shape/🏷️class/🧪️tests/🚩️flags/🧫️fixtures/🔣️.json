@@ -1,0 +1,108 @@
+{
+ "font": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",
+ "source": "expected values computed by hand from the font's GDEF table (version 1.2, glyph classes, one mark filtering set of glyphs 704 and 749, no mark attachment classes); opentype.js does not evaluate lookup flags",
+ "cases": [
+  {
+   "glyph": 1,
+   "flags": 0,
+   "set": 0,
+   "class": 1,
+   "skipped": false
+  },
+  {
+   "glyph": 1,
+   "flags": 1,
+   "set": 0,
+   "class": 1,
+   "skipped": false
+  },
+  {
+   "glyph": 1,
+   "flags": 2,
+   "set": 0,
+   "class": 1,
+   "skipped": true
+  },
+  {
+   "glyph": 1,
+   "flags": 16,
+   "set": 0,
+   "class": 1,
+   "skipped": false
+  },
+  {
+   "glyph": 2397,
+   "flags": 4,
+   "set": 0,
+   "class": 2,
+   "skipped": true
+  },
+  {
+   "glyph": 2397,
+   "flags": 10,
+   "set": 0,
+   "class": 2,
+   "skipped": false
+  },
+  {
+   "glyph": 699,
+   "flags": 8,
+   "set": 0,
+   "class": 3,
+   "skipped": true
+  },
+  {
+   "glyph": 699,
+   "flags": 6,
+   "set": 0,
+   "class": 3,
+   "skipped": false
+  },
+  {
+   "glyph": 699,
+   "flags": 16,
+   "set": 0,
+   "class": 3,
+   "skipped": true
+  },
+  {
+   "glyph": 704,
+   "flags": 16,
+   "set": 0,
+   "class": 3,
+   "skipped": false
+  },
+  {
+   "glyph": 704,
+   "flags": 24,
+   "set": 0,
+   "class": 3,
+   "skipped": true
+  },
+  {
+   "glyph": 699,
+   "flags": 256,
+   "set": 0,
+   "class": 3,
+   "skipped": true
+  }
+ ],
+ "refused": [
+  {
+   "name": "a set the font does not have",
+   "glyph": 699,
+   "flags": 16,
+   "set": 1,
+   "minor": null,
+   "reason": "Font mark filtering set is missing"
+  },
+  {
+   "name": "a definition without filtering sets",
+   "glyph": 699,
+   "flags": 16,
+   "set": 0,
+   "minor": 0,
+   "reason": "Font mark filtering set has no definition"
+  }
+ ]
+}

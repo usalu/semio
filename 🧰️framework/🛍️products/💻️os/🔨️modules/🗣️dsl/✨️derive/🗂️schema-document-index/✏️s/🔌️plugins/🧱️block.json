@@ -131,6 +131,7 @@
     "https://json.schemas.assets.semio-tech.com/s/block/block5d/mutations.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/block/block5d/snapshot.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/block/shared/document.json": "✏️s/🔌️plugins/🧱️block/🧬️schema/🧱️document-fields/🔣️.json",
+    "https://semio.tech/schemas/block5d/catalog-geometry/v2": "✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧬️schema/🔣️.json",
     "urn:semio:s:block:catalog:conformance": "✏️s/🔌️plugins/🧱️block/🗂️catalog/🧬️schema/🔣️.json"
   }
 }

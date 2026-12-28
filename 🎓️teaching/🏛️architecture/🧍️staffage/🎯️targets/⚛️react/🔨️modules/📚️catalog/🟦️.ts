@@ -14,14 +14,15 @@
  * @see ../../../../🗂️catalog/🔣️.json — the manifest
  */
 import { firstViewSettled } from "../🏁️first-view/🟦️.ts";
-import { requirePreloadRecovery } from "../⚡️intent-preload/🟦️.ts";
+import { deferPreloadRecovery, requirePreloadRecovery } from "../⚡️intent-preload/🟦️.ts";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CATEGORIES, SCALE_DENOMINATORS, totalPowerW, validateAsset, validateManifest } from "@teaching/staffage";
+import { CATEGORIES, SCALE_DENOMINATORS, authoredScales, totalPowerW } from "@teaching/staffage";
 import type { Asset, CategoryEntry, Revision, CategoryId, Issue, JobControl, Manifest, ManifestEntry, Slug, StyleDocument, StyleId, Text } from "@teaching/staffage";
-import type { StaffageFindingsLine, StaffageServedPayload } from "../../🌐️vite/🟦️.ts";
+import type { StaffageFindingsLine } from "../../🌐️vite/🟦️.ts";
 import { namedPoses, type Row } from "../🔎️search/🟦️.ts";
 import { renditionKey, type RenditionFile, type RenditionState, type StyleEntry } from "../🎭️styles/🟦️.ts";
-import { unpackAsset, unpackDocument, type PackedDocument } from "./🗜️payload/🟦️.ts";
+import { unpackDocument, type PackedDocument } from "./🗜️payload/🟦️.ts";
+import { currentValidator, loadValidator, verdicts } from "./🩺️verdicts/🟦️.ts";
 
 /** 🗂️ The assets of one category folder, gathered from its one-file-per-asset documents. */
 export type CategoryDocument = { readonly assets: readonly Asset[]; readonly revisions: Readonly<Record<Slug, Revision>> };
@@ -32,67 +33,16 @@ export interface CatalogSource {
   readonly category: (entry: CategoryEntry, signal?: AbortSignal) => Promise<CategoryDocument | null>;
   readonly asset?: (entry: CategoryEntry, id: Slug, signal?: AbortSignal) => Promise<{ readonly asset: Asset; readonly revision?: Revision } | null>;
   readonly warm?: (entry: CategoryEntry, id: Slug, signal: AbortSignal) => Promise<unknown>;
+  readonly direct?: (entry: CategorySummary, id: Slug, signal: AbortSignal, model?: boolean) => Promise<{ readonly asset: Asset; readonly revision?: Revision; readonly entry?: ManifestEntry; readonly category?: CategoryEntry } | null>;
   readonly styles?: (signal?: AbortSignal) => Promise<readonly StyleEntry[]>;
   readonly rendition?: (entry: CategoryEntry, id: Slug, style: StyleId, signal?: AbortSignal) => Promise<RenditionFile | null>;
   readonly renditions?: () => Promise<ReadonlyMap<Slug, readonly StyleId[]>>;
 }
 
-const documents = import.meta.glob<StaffageServedPayload>(["../../../../🗂️catalog/*/*/🔣️.json", "!../../../../🗂️catalog/🎭️styles/*/🔣️.json"], { query: "?staffage-asset", import: "default" });
-const manifests = import.meta.glob<PackedDocument>("../../../../🗂️catalog/🔣️.json", { query: "?staffage-manifest", import: "default", eager: true });
+type CategorySummary = Pick<CategoryEntry, "id" | "title" | "folder">;
+const bootstrap = import.meta.glob<readonly CategorySummary[]>("../../../../🗂️catalog/🔣️.json", { query: "?staffage-bootstrap", import: "default", eager: true });
+const manifests = import.meta.glob<PackedDocument>("../../../../🗂️catalog/🔣️.json", { query: "?staffage-manifest", import: "default" });
 const styleDocuments = import.meta.glob<StyleDocument>("../../../../🗂️catalog/🎭️styles/*/🔣️.json", { import: "default" });
-const stripSelectors = (path: string): string => path.replaceAll("️", "");
-let documentsByFolder: Map<string, Map<Slug, string>> | undefined;
-
-function documentsFor(entry: CategoryEntry): ReadonlyMap<Slug, string> | undefined {
-  if (documentsByFolder === undefined) {
-    documentsByFolder = new Map();
-    for (const path of Object.keys(documents).sort()) {
-      const [folder, asset] = path.split("/").slice(-3, -1);
-      const key = stripSelectors(folder!);
-      const entries = documentsByFolder.get(key) ?? new Map<Slug, string>();
-      entries.set(asset!.replace(/^[^a-z]+/u, ""), path);
-      documentsByFolder.set(key, entries);
-    }
-  }
-  return documentsByFolder.get(stripSelectors(entry.folder));
-}
-
-const decoded = new Map<string, Promise<{ asset: Asset; revision: Revision }>>();
-const speculativeDocuments = new Set<string>();
-const SPECULATIVE_DOCUMENTS = 6;
-
-async function readDocument(key: string, signal?: AbortSignal, speculative = false): Promise<{ asset: Asset; revision: Revision }> {
-  signal?.throwIfAborted();
-  if (!speculative) speculativeDocuments.delete(key);
-  let reading = decoded.get(key);
-  if (reading === undefined) {
-    reading = documents[key]!().then(decodeDocument);
-    decoded.set(key, reading);
-    if (speculative) {
-      speculativeDocuments.add(key);
-      if (speculativeDocuments.size > SPECULATIVE_DOCUMENTS) {
-        const oldest = speculativeDocuments.values().next().value!;
-        speculativeDocuments.delete(oldest);
-        decoded.delete(oldest);
-      }
-    }
-    reading.catch(() => {
-      if (decoded.get(key) !== reading) return;
-      speculativeDocuments.delete(key);
-      decoded.delete(key);
-    });
-  }
-  const document = await reading;
-  signal?.throwIfAborted();
-  return document;
-}
-
-function decodeDocument(payload: StaffageServedPayload): { asset: Asset; revision: Revision } {
-  const asset = unpackAsset(payload);
-  verdicts.set(asset, payload.issues ?? payload.findings ?? validateAsset(asset));
-  return { asset, revision: payload.revision as Revision };
-}
-
 const DOCUMENTS_AT_ONCE = 6;
 
 const styleReading = new Map<string, Promise<unknown>>();
@@ -114,8 +64,10 @@ let readingManifest: Promise<Manifest> | undefined;
 
 /** 📦️ The catalog bundled with the site: the manifest compressed, each asset file a chunk of its own, gathered per category folder. */
 export const bundledCatalog: CatalogSource = {
-  manifest: async () => readingManifest ??= unpackDocument<Manifest>(manifests["../../../../🗂️catalog/🔣️.json"]!).catch((error: unknown) => { readingManifest = undefined; throw error; }),
+  manifest: async () => readingManifest ??= manifests["../../../../🗂️catalog/🔣️.json"]!().then(unpackDocument<Manifest>).catch((error: unknown) => { readingManifest = undefined; throw error; }),
   category: async (entry, signal) => {
+    const { documentsFor, readDocument } = await import("./📦️documents/🟦️.ts");
+    signal?.throwIfAborted();
     const keys = [...(documentsFor(entry)?.values() ?? [])];
     if (keys.length === 0) return null;
     const loaded: { asset: Asset; revision: Revision }[] = [];
@@ -123,10 +75,26 @@ export const bundledCatalog: CatalogSource = {
     return { assets: loaded.map(({ asset }) => asset), revisions: Object.fromEntries(loaded.map(({ asset, revision }) => [asset.id, revision])) };
   },
   asset: async (entry, id, signal) => {
+    const { documentsFor, readDocument } = await import("./📦️documents/🟦️.ts");
+    signal?.throwIfAborted();
+    const key = documentsFor(entry)?.get(id);
+    return key === undefined ? null : readDocument(key, signal);
+  },
+  direct: async (entry, id, signal, model) => {
+    if (model) {
+      const { headFor, readIndexedDocument } = await import("./📦️documents/🧩️head/🟦️.ts");
+      signal.throwIfAborted();
+      const key = headFor(entry, id);
+      return key === undefined ? null : readIndexedDocument(key, signal);
+    }
+    const { documentsFor, readDocument } = await import("./📦️documents/🟦️.ts");
+    signal.throwIfAborted();
     const key = documentsFor(entry)?.get(id);
     return key === undefined ? null : readDocument(key, signal);
   },
   warm: async (entry, id, signal) => {
+    const { documentsFor, readDocument } = await import("./📦️documents/🟦️.ts");
+    signal.throwIfAborted();
     const key = documentsFor(entry)?.get(id);
     if (key !== undefined) await readDocument(key, signal, true);
   },
@@ -157,8 +125,45 @@ const initialCategories = (): Record<CategoryId, CategoryProgress> => Object.fro
 const tx = (en: string, de: string): Text => ({ en, de });
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === "AbortError";
 
+type SharedRun = { readonly controller: AbortController; readonly readers: Set<AbortSignal>; settled: boolean; promise: Promise<void> };
+const share = (runs: Map<string, SharedRun>, key: string, signal: AbortSignal, work: (signal: AbortSignal, reader: () => AbortSignal) => Promise<void>): Promise<void> => {
+  if (signal.aborted) return Promise.resolve();
+  let run = runs.get(key);
+  if (run === undefined || run.controller.signal.aborted) {
+    const controller = new AbortController();
+    run = { controller, readers: new Set(), settled: false, promise: Promise.resolve() };
+    const current = run;
+    runs.set(key, current);
+    current.promise = Promise.resolve().then(() => work(controller.signal, () => current.readers.size === 1 ? current.readers.values().next().value! : controller.signal)).finally(() => {
+      current.settled = true;
+      if (runs.get(key) === current) runs.delete(key);
+    });
+  }
+  const current = run;
+  current.readers.add(signal);
+  return new Promise((resolve, reject) => {
+    let finished = false;
+    const finish = (error?: unknown): void => {
+      if (finished) return;
+      finished = true;
+      if (error === undefined) resolve(); else reject(error);
+    };
+    const cancel = (): void => {
+      current.readers.delete(signal);
+      if (current.readers.size === 0) {
+        current.controller.abort();
+        if (runs.get(key) === current) runs.delete(key);
+      }
+      finish();
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    void current.promise.then(() => finish(), (error) => { signal.removeEventListener("abort", cancel); current.readers.delete(signal); finish(error); });
+    if (signal.aborted) cancel();
+  });
+};
+
+
 const yieldToBrowser = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-const verdicts = new WeakMap<Asset, readonly Issue[] | string>();
 const PROGRESS_STRIDE = 8;
 const THREW: Issue = { path: "$", code: "validation-threw", message: tx("The check of this asset stopped before it finished.", "Die Prüfung dieses Assets brach vorzeitig ab.") };
 
@@ -219,7 +224,8 @@ export async function streamedFindings(address: string, control: JobControl = {}
 
 /** 🩺️ The findings of a bundled asset: those its module carries, else those its module points to, else `validateAsset` here. */
 export const checkBundledAsset: AssetCheck = (asset, control) => {
-  const verdict = verdicts.get(asset) ?? validateAsset(asset);
+  const verdict = verdicts.get(asset) ?? currentValidator()?.validateAsset(asset);
+  if (verdict === undefined) return loadValidator().then((loaded) => { control?.signal?.throwIfAborted(); return loaded.validateAsset(asset); });
   if (typeof verdict !== "string") {
     verdicts.set(asset, verdict);
     return verdict;
@@ -247,20 +253,31 @@ export class CatalogStore {
   readonly #listeners = new Set<() => void>();
   readonly #loaded = new Map<CategoryId, Loaded>();
   readonly #individual = new Map<Slug, Row>();
+  readonly #directRuns = new Map<string, SharedRun>();
+  readonly #assetRuns = new Map<string, SharedRun>();
+  readonly #directCategories = new Map<CategoryId, CategoryEntry>();
   readonly #running = new Map<CategoryId, { readonly promise: Promise<void>; readonly controller: AbortController; interested: number }>();
-  #manifestPromise: Promise<void> | null = null;
+  #manifestRun: { controller: AbortController; interested: number; settled: boolean; promise: Promise<void> } | null = null;
   #renditionIndex: ReadonlyMap<Slug, readonly StyleId[]> | undefined;
   #renditionIndexError: Issue | undefined;
   #renditionIndexRequest: Promise<void> | undefined;
+  #manifestCheck: Promise<void> | undefined;
+  #manifestFindings: readonly Issue[] | undefined;
+  #validationVersion = 0;
   readonly #source: CatalogSource;
   readonly #validate: AssetCheck;
   readonly #checks = new Map<Slug, CheckProgress>();
   readonly #unchecked = new Map<Slug, Unchecked>();
+  readonly #readers = new Map<Slug, Map<AbortSignal, () => void>>();
   readonly #findings = new WeakMap<Asset, readonly Issue[]>();
 
   constructor(source: CatalogSource, validate: AssetCheck = checkBundledAsset) {
     this.#source = source;
     this.#validate = validate;
+  }
+
+  get bootstrapCategories(): readonly CategorySummary[] | undefined {
+    return this.#source === bundledCatalog ? bootstrap["../../../../🗂️catalog/🔣️.json"] : undefined;
   }
 
   getSnapshot = (): CatalogSnapshot => this.#snapshot;
@@ -275,18 +292,46 @@ export class CatalogStore {
   }
 
   loadManifest(signal?: AbortSignal): Promise<void> {
-    if (this.#snapshot.manifest !== null) return Promise.resolve();
-    this.#manifestPromise ??= (async () => {
+    if (this.#snapshot.manifest !== null || signal?.aborted) return Promise.resolve();
+    let run = this.#manifestRun;
+    if (run === null || run.controller.signal.aborted) {
+      const controller = new AbortController();
+      run = { controller, interested: 0, settled: false, promise: Promise.resolve() };
+      this.#manifestRun = run;
+      const current = run;
+      current.promise = Promise.resolve().then(async () => {
+        try {
+          controller.signal.throwIfAborted();
+          const manifest = await this.#source.manifest(controller.signal);
+          if (!controller.signal.aborted && this.#manifestRun === current) this.#set({ manifest, manifestState: "ready" });
+        } catch (error) {
+          if (this.#manifestRun === current) this.#set({ manifestState: isAbort(error) || controller.signal.aborted ? "idle" : "failed" });
+        } finally {
+          current.settled = true;
+          if (this.#manifestRun === current) this.#manifestRun = null;
+        }
+      });
       this.#set({ manifestState: "loading" });
-      try {
-        const manifest = await this.#source.manifest(signal);
-        this.#set({ manifest, manifestState: "ready" });
-      } catch (error) {
-        this.#manifestPromise = null;
-        this.#set({ manifestState: isAbort(error) ? "idle" : "failed" });
-      }
-    })();
-    return this.#manifestPromise;
+    }
+    const current = run;
+    current.interested++;
+    return new Promise((resolve) => {
+      let finished = false;
+      const finish = (): void => {
+        if (finished) return;
+        finished = true;
+        signal?.removeEventListener("abort", finish);
+        current.interested--;
+        if (current.interested === 0 && !current.settled) {
+          current.controller.abort();
+          if (this.#manifestRun === current) { this.#manifestRun = null; this.#set({ manifestState: "idle" }); }
+        }
+        resolve();
+      };
+      signal?.addEventListener("abort", finish, { once: true });
+      void current.promise.then(finish, finish);
+      if (signal?.aborted) finish();
+    });
   }
 
   async loadCategory(id: CategoryId, control: JobControl = {}): Promise<void> {
@@ -315,7 +360,7 @@ export class CatalogStore {
   }
 
   #stylesPromise: Promise<void> | null = null;
-  readonly #renditionRuns = new Map<string, Promise<void>>();
+  readonly #renditionRuns = new Map<string, SharedRun>();
 
   /** 📖️ Loads the style documents of the registry once; a source without styles leaves them empty. */
   loadStyles(signal?: AbortSignal): Promise<void> {
@@ -332,31 +377,46 @@ export class CatalogStore {
 
   /** 🎭️ Loads the renditions of an asset, one file per style its manifest row lists besides realistic, with progress (`control.progress`) and cancellation (`control.signal`); a cancelled rendition is forgotten so a later call loads it again. */
   async loadRenditions(entry: ManifestEntry, control: JobControl = {}, selected?: StyleId): Promise<void> {
-    await this.loadManifest(control.signal);
-    const category = this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category);
+    const category = this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category) ?? this.#directCategories.get(entry.category);
+    if (category === undefined) await this.loadManifest(control.signal);
+    const resolvedCategory = category ?? this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category);
     const read = this.#source.rendition;
-    if (category === undefined || read === undefined) return;
+    const signal = control.signal ?? new AbortController().signal;
+    if (signal.aborted) return;
     const styles = entry.styles.filter((style) => style !== "realistic" && (selected === undefined || style === selected));
     let done = 0;
     await Promise.all(styles.map(async (style) => {
       const key = renditionKey(entry.id, style);
-      while (this.#snapshot.renditions[key]?.state !== "ready" && this.#snapshot.renditions[key]?.state !== "failed") {
-        if (control.signal?.aborted) return;
-        let run = this.#renditionRuns.get(key);
-        if (run === undefined) {
-          const signal = control.signal;
+      const state = this.#snapshot.renditions[key]?.state;
+      if (state !== "ready" && state !== "failed") {
+        await share(this.#renditionRuns, key, signal, async (shared) => {
+          if (shared.aborted) return;
+          const finish = (result: RenditionState): void => {
+            const current = this.#renditionRuns.get(key);
+            if (current !== undefined && current.controller.signal !== shared) return;
+            if (shared.aborted && this.#snapshot.renditions[key]?.state !== "loading") return;
+            this.#rendition(key, shared.aborted ? null : result);
+          };
           this.#rendition(key, { state: "loading" });
-          run = read(category, entry.id, style, signal).then(
-            (document) => this.#rendition(key, document === null ? { state: "failed" } : { state: "ready", document }),
-            (error) => this.#rendition(key, isAbort(error) || signal?.aborted ? null : { state: "failed" }),
-          ).finally(() => this.#renditionRuns.delete(key));
-          this.#renditionRuns.set(key, run);
-        }
-        await run;
+          try {
+            const document = resolvedCategory === undefined || read === undefined ? null : await read(resolvedCategory, entry.id, style, shared);
+            finish(document === null ? { state: "failed" } : { state: "ready", document });
+          } catch {
+            finish({ state: "failed" });
+          }
+        });
       }
-      done += 1;
-      control.progress?.(done, styles.length, tx(style, style));
+      if (!signal.aborted) {
+        done += 1;
+        control.progress?.(done, styles.length, tx(style, style));
+      }
     }));
+  }
+
+  /** 🔁️ Clears a failed rendition so an explicit retry can load it again. */
+  retryRendition(id: Slug, style: StyleId): void {
+    const key = renditionKey(id, style);
+    if (this.#snapshot.renditions[key]?.state === "failed") this.#rendition(key, null);
   }
 
   #rendition(key: string, state: RenditionState | null): void {
@@ -383,10 +443,17 @@ export class CatalogStore {
     }
   }
 
-  async loadAsset(entry: ManifestEntry, signal: AbortSignal): Promise<void> {
+  loadAsset(entry: ManifestEntry, signal: AbortSignal): Promise<void> {
+    this.#follow(entry.id, signal);
+    return share(this.#assetRuns, `${entry.category}/${entry.id}`, signal, (shared, reader) => this.#loadAsset(entry, shared, reader)).finally(() => this.#releaseReadersIfSettled(entry.id));
+  }
+
+  async #loadAsset(entry: ManifestEntry, signal: AbortSignal, reader: () => AbortSignal): Promise<void> {
+    const direct = this.#individual.get(entry.id);
+    if (direct !== undefined && direct.entry.category === entry.category && direct.status !== "failed") return this.#recheck(entry.id, reader());
     await this.loadManifest(signal);
     if (signal.aborted || this.#snapshot.manifest === null) return;
-    if (this.#loaded.has(entry.category)) return this.#recheck(entry.id, signal);
+    if (this.#loaded.has(entry.category)) return this.#recheck(entry.id, reader());
     const category = this.#snapshot.manifest?.categories.find(({ id }) => id === entry.category);
     if (category === undefined || this.#source.asset === undefined) {
       if (this.#snapshot.categories[entry.category].state === "failed") await this.retryCategory(entry.category, { signal });
@@ -394,7 +461,7 @@ export class CatalogStore {
       return;
     }
     const previous = this.#individual.get(entry.id);
-    if (previous !== undefined && previous.status !== "failed") return this.#recheck(entry.id, signal);
+    if (previous !== undefined && previous.status !== "failed") return this.#recheck(entry.id, reader());
     let row: Row;
     try {
       const loaded = await this.#source.asset(category, entry.id, signal);
@@ -403,7 +470,9 @@ export class CatalogStore {
       else {
         const { asset, revision } = loaded;
         if (asset.id !== entry.id || asset.category !== entry.category) throw new Error("Asset document does not match the requested entry");
-        const issues = this.#verdict(asset, entry.category, signal);
+        if (this.#validate === checkBundledAsset && !verdicts.has(asset)) await loadValidator();
+        signal.throwIfAborted();
+        const issues = this.#verdict(asset, entry.category, reader());
         row = issues === undefined || issues.length === 0 ? { entry, status: "ready", asset, revision } : { entry, status: "invalid", issues };
       }
     } catch (error) {
@@ -416,9 +485,76 @@ export class CatalogStore {
     this.#set({});
   }
 
+  /** 🚀️ Opens an exact direct asset before the full manifest when its source supplies authoritative metadata. */
+  loadDirect(categoryId: CategoryId, id: Slug, signal: AbortSignal, model = false, scale?: number): Promise<void> {
+    this.#follow(id, signal);
+    return share(this.#directRuns, `${categoryId}/${id}/${model}`, signal, (shared, reader) => this.#loadDirect(categoryId, id, shared, reader, model)).then(() => {
+      const row = this.#individual.get(id);
+      const asset = row?.asset;
+      if (!signal.aborted && model && scale !== undefined && row?.status === "ready" && row.entry.category === categoryId && asset !== undefined && authoredScales(asset.volumes).includes(scale)) {
+        void import("./🧩️parts/🧱️asset.ts").then(({ ensureAssetVolumes }) => ensureAssetVolumes(asset, [scale], { signal })).catch(() => {});
+      }
+    }).finally(() => this.#releaseReadersIfSettled(id));
+  }
+
+  async #loadDirect(categoryId: CategoryId, id: Slug, signal: AbortSignal, reader: () => AbortSignal, model: boolean): Promise<void> {
+    if (signal.aborted) return;
+    const previous = this.#individual.get(id);
+    if (previous?.entry.category === categoryId && previous.status !== "failed") return this.#recheck(id, reader());
+    const category = this.bootstrapCategories?.find((candidate) => candidate.id === categoryId);
+    let settle: ReturnType<typeof deferPreloadRecovery>;
+    try {
+      if (category !== undefined && this.#source.direct !== undefined) {
+        try {
+          const document = await this.#source.direct(category, id, signal, model).catch((error: unknown) => {
+            settle = deferPreloadRecovery(error);
+            return null;
+          });
+          if (signal.aborted) return;
+          if (document?.entry !== undefined && document.category !== undefined) {
+            const { asset, entry, revision } = document;
+            if (asset.id !== id || asset.category !== categoryId || entry.id !== id || entry.category !== categoryId || document.category.id !== categoryId || document.category.folder !== category.folder) throw new Error("Asset document does not match the requested entry");
+            if (model && this.#validate !== checkBundledAsset) {
+              const { ensureAssetVolumes } = await import("./🧩️parts/🧱️asset.ts");
+              await ensureAssetVolumes(asset, authoredScales(asset.volumes), { signal });
+            }
+            if (this.#validate === checkBundledAsset && !verdicts.has(asset)) await loadValidator();
+            signal.throwIfAborted();
+            const issues = this.#verdict(asset, categoryId, reader());
+            const row: Row = issues === undefined || issues.length === 0 ? { entry, status: "ready", asset, revision } : { entry, status: "invalid", issues };
+            this.#directCategories.set(categoryId, document.category);
+            this.#individual.set(id, row);
+            this.#set({});
+            return;
+          }
+        } catch (error) {
+          if (signal.aborted) return;
+          requirePreloadRecovery(error);
+        }
+      }
+      await this.loadManifest(signal);
+      if (signal.aborted) return;
+      const entry = this.#snapshot.manifest?.entries.find((candidate) => candidate.id === id && candidate.category === categoryId);
+      if (entry !== undefined) await this.loadAsset(entry, signal);
+    } finally {
+      if (settle) {
+        const status = this.#snapshot.rows.find(({ entry }) => entry.id === id && entry.category === categoryId)?.status;
+        settle(signal.aborted ? "cancelled" : status === "ready" || status === "invalid" ? "recovered" : "failed");
+      }
+    }
+  }
+
   /** 🪶️ Warms the exact asset document while keeping rows and validation untouched. */
-  async warmAsset(id: Slug, signal: AbortSignal): Promise<void> {
-    if (signal.aborted || this.#source.warm === undefined || this.#individual.has(id)) return;
+  async warmAsset(id: Slug, signal: AbortSignal, categoryId?: CategoryId): Promise<void> {
+    if (signal.aborted || this.#source.warm === undefined || this.#individual.get(id)?.status === "ready") return;
+    const bootstrapCategory = categoryId === undefined ? undefined : this.bootstrapCategories?.find((entry) => entry.id === categoryId);
+    if (bootstrapCategory !== undefined) {
+      const { documentsFor, readDocument } = await import("./📦️documents/🟦️.ts");
+      signal.throwIfAborted();
+      const key = documentsFor(bootstrapCategory)?.get(id);
+      if (key !== undefined) await readDocument(key, signal, true);
+      return;
+    }
     const manifest = this.#snapshot.manifest;
     const entry = manifest?.entries.find((row) => row.id === id);
     const category = manifest?.categories.find((row) => row.id === entry?.category);
@@ -439,6 +575,7 @@ export class CatalogStore {
       control.progress?.(index + 1, categories.length, tx("Categories loaded", "Kategorien geladen"));
     }
     await this.#renditionIndexRequest;
+    while (this.#manifestCheck !== undefined && !control.signal?.aborted) await this.#manifestCheck;
   }
 
   async #run(id: CategoryId, signal: AbortSignal, progress: JobControl["progress"]): Promise<void> {
@@ -452,6 +589,8 @@ export class CatalogStore {
       signal.throwIfAborted();
       if (document !== null && (!Array.isArray(document.assets) || document.revisions === null || typeof document.revisions !== "object")) return this.#category(id, { state: "failed", done: 0, total: 0, failure: tx("The category file is malformed: it needs a list of assets and a record of revisions.", "Die Kategoriedatei ist fehlerhaft: sie braucht eine Liste der Assets und eine Zuordnung der Revisionen.") });
       if (document === null) {
+        this.#validationVersion += 1;
+        this.#manifestFindings = undefined;
         this.#loaded.set(id, { revisions: {}, assets: new Map(), allAssets: new Map(), invalid: new Map(), known: new Set() });
         return this.#category(id, { state: "ready", done: planned, total: planned, absent: true });
       }
@@ -459,6 +598,8 @@ export class CatalogStore {
       const allAssets = new Map<Slug, Asset>();
       const invalid = new Map<Slug, readonly Issue[]>();
       const total = document.assets.length;
+      if (this.#validate === checkBundledAsset && document.assets.some((asset) => !verdicts.has(asset))) await loadValidator();
+      signal.throwIfAborted();
       for (const [index, asset] of document.assets.entries()) {
         if (index % PROGRESS_STRIDE === 0) await yieldToBrowser();
         signal.throwIfAborted();
@@ -474,6 +615,8 @@ export class CatalogStore {
         progress?.(index + 1, total, asset.title);
         if ((index + 1) % PROGRESS_STRIDE === 0) this.#category(id, { state: "loading", done: index + 1, total }, false);
       }
+      this.#validationVersion += 1;
+      this.#manifestFindings = undefined;
       this.#loaded.set(id, { revisions: document.revisions, assets, allAssets, invalid, known: new Set(manifest.entries.map((candidate) => candidate.id)) });
       for (const [key, row] of this.#individual) if (row.entry.category === id) this.#individual.delete(key);
       this.#category(id, { state: "ready", done: total, total });
@@ -481,6 +624,28 @@ export class CatalogStore {
       if (isAbort(error) || signal.aborted) return this.#running.get(id)?.controller.signal === signal || !this.#running.has(id) ? this.#category(id, IDLE) : undefined;
       this.#category(id, { state: "failed", done: 0, total: 0, failure: tx("The category file could not be read. Check the connection and try again.", "Die Kategoriedatei konnte nicht gelesen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.") });
     }
+  }
+
+  #follow(id: Slug, signal: AbortSignal): void {
+    if (signal.aborted) return;
+    let readers = this.#readers.get(id);
+    if (readers === undefined) this.#readers.set(id, (readers = new Map()));
+    if (readers.has(signal)) return;
+    const leave = (): void => {
+      readers!.delete(signal);
+      if (readers!.size === 0 && this.#readers.get(id) === readers) this.#readers.delete(id);
+    };
+    readers.set(signal, leave);
+    signal.addEventListener("abort", leave, { once: true });
+    if (signal.aborted) leave();
+  }
+
+  #releaseReadersIfSettled(id: Slug): void {
+    if (this.#checks.has(id) || this.#unchecked.has(id)) return;
+    const readers = this.#readers.get(id);
+    if (readers === undefined) return;
+    for (const [signal, leave] of readers) signal.removeEventListener("abort", leave);
+    this.#readers.delete(id);
   }
 
   #verdict(asset: Asset, category: CategoryId, signal: AbortSignal | undefined): readonly Issue[] | undefined {
@@ -499,8 +664,14 @@ export class CatalogStore {
     void verdict.then((issues) => issues, () => (signal?.aborted ? null : [THREW])).then((issues) => {
       if (this.#checks.get(asset.id) !== check) return;
       this.#checks.delete(asset.id);
-      if (issues === null) this.#unchecked.set(asset.id, { asset, category });
-      else if (issues.length > 0) this.#findings.set(asset, issues);
+      if (issues === null) {
+        this.#unchecked.set(asset.id, { asset, category });
+        const reader = this.#readers.get(asset.id)?.keys().next().value as AbortSignal | undefined;
+        if (reader !== undefined) this.#recheck(asset.id, reader);
+      } else {
+        if (issues.length > 0) this.#findings.set(asset, issues);
+        this.#releaseReadersIfSettled(asset.id);
+      }
       this.#set({});
     });
     return undefined;
@@ -532,17 +703,22 @@ export class CatalogStore {
   }
 
   #rows(snapshot: CatalogSnapshot): readonly Row[] {
-    if (snapshot.manifest === null) return [];
+    if (snapshot.manifest === null) return [...this.#individual.values()].map((row) => {
+      const check = this.#checks.get(row.entry.id);
+      const findings = row.asset === undefined ? undefined : this.#findings.get(row.asset);
+      return { ...row, ...(check === undefined ? {} : { check: { ...check } }), ...(findings === undefined ? {} : { findings }) };
+    });
     const rows: Row[] = snapshot.manifest.entries.map((entry): Row => {
       const loaded = this.#loaded.get(entry.category);
       const progress = snapshot.categories[entry.category];
       const check = this.#checks.get(entry.id);
-      const individual = this.#individual.get(entry.id);
+      const known = this.#individual.get(entry.id);
+      const individual = known?.entry.category === entry.category ? known : undefined;
       const late = (asset: Asset | undefined): Pick<Row, "check" | "findings"> => {
         const findings = asset === undefined ? undefined : this.#findings.get(asset);
         return { ...(check === undefined ? {} : { check: { ...check } }), ...(findings === undefined ? {} : { findings }) };
       };
-      if (loaded === undefined) return individual === undefined ? (progress.state === "failed" ? { entry, status: "failed" } : { entry, status: "pending" }) : individual.status === "ready" ? { ...individual, ...late(individual.asset) } : individual;
+      if (loaded === undefined) return individual === undefined ? (progress.state === "failed" ? { entry, status: "failed" } : { entry, status: "pending" }) : individual.status === "ready" ? { ...individual, entry, ...late(individual.asset) } : { ...individual, entry };
       const asset = loaded.assets.get(entry.id);
       if (asset !== undefined) return { entry, status: "ready", asset, revision: loaded.revisions[entry.id], ...late(asset) };
       const issues = loaded.invalid.get(entry.id);
@@ -561,10 +737,18 @@ export class CatalogStore {
       ).then(() => this.#set({}));
       return null;
     }
-    const authored: Asset[] = [];
-    for (const loaded of this.#loaded.values()) for (const asset of loaded.allAssets.values()) authored.push(asset);
-    const issues = validateManifest(snapshot.manifest, authored, this.#renditionIndex);
-    return this.#renditionIndexError ? [...issues, this.#renditionIndexError] : issues;
+    if (this.#manifestFindings !== undefined) return this.#manifestFindings;
+    if (this.#manifestCheck === undefined) {
+      const version = this.#validationVersion;
+      const manifest = snapshot.manifest;
+      const authored: Asset[] = [];
+      for (const loaded of this.#loaded.values()) for (const asset of loaded.allAssets.values()) authored.push(asset);
+      this.#manifestCheck = loadValidator().then((loaded) => loaded.validateManifest(manifest, authored, this.#renditionIndex)).then(
+        (issues) => { if (version === this.#validationVersion) this.#manifestFindings = this.#renditionIndexError ? [...issues, this.#renditionIndexError] : issues; },
+        () => { if (version === this.#validationVersion) this.#manifestFindings = [THREW]; },
+      ).then(() => { this.#manifestCheck = undefined; this.#set({}); });
+    }
+    return null;
   }
 }
 
@@ -642,27 +826,37 @@ export function useAssetLoading(store: CatalogStore, wanted: boolean, scope: rea
 /** 📶️ How far the loading of the style documents and the renditions of one asset has come. */
 export type StyleLoading = { readonly busy: boolean; readonly cancelled: boolean; readonly done: number; readonly total: number; readonly cancel: () => void; readonly retry: () => void };
 
-/** 🎭️ Loads the style documents and, while `wanted`, the renditions of the asset's manifest row with progress; `cancel` stops it until `retry` or until the asset changes. */
-export function useStyleLoading(store: CatalogStore, entry: ManifestEntry | undefined, wanted: boolean): StyleLoading {
+/** 🎭️ Loads only the chosen rendition and keeps cancellation and retry local to its viewer. */
+export function useStyleLoading(store: CatalogStore, entry: ManifestEntry | undefined, selected: StyleId | undefined, registry: boolean): StyleLoading & { readonly failed: boolean } {
   const snapshot = useCatalog(store);
-  const [cancelled, setCancelled] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-  const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [cancelledKey, setCancelledKey] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const id = entry?.id;
-  const listed = entry?.styles.filter((style) => style !== "realistic") ?? [];
-  useEffect(() => setCancelled(false), [id]);
-  useEffect(() => void store.loadStyles(), [store]);
+  const key = id !== undefined && selected !== undefined && selected !== "realistic" && entry?.styles.includes(selected) ? renditionKey(id, selected) : null;
+  const cancelled = key !== null && cancelledKey === key;
+  const state = key === null ? undefined : snapshot.renditions[key]?.state;
+  useEffect(() => { setCancelledKey(null); }, [key]);
+  useEffect(() => { if (registry || key !== null) void store.loadStyles(); }, [store, registry, key]);
   useEffect(() => {
-    if (entry === undefined || !wanted || cancelled || listed.length === 0) return;
+    if (entry === undefined || selected === undefined || key === null || cancelled) return;
     const run = new AbortController();
-    controller.current = run;
-    void store.loadRenditions(entry, { signal: run.signal, progress: (done, total) => setProgress({ done, total }) });
+    void store.loadRenditions(entry, { signal: run.signal }, selected);
     return () => run.abort();
-  }, [store, id, wanted, cancelled, listed.join(",")]);
-  const states = id === undefined ? [] : listed.map((style) => snapshot.renditions[renditionKey(id, style)]);
-  const pending = states.some((state) => state === undefined || state.state === "loading");
-  const settled = states.filter((state) => state !== undefined && state.state !== "loading").length;
-  return { busy: wanted && !cancelled && pending, cancelled: wanted && cancelled && pending, done: Math.max(settled, progress.done), total: listed.length, cancel: () => { setCancelled(true); controller.current?.abort(); }, retry: () => setCancelled(false) };
+  }, [store, key, cancelled, attempt]);
+  const pending = key !== null && (state === undefined || state === "loading");
+  return {
+    busy: pending && !cancelled,
+    cancelled: pending && cancelled,
+    failed: state === "failed",
+    done: key !== null && !pending ? 1 : 0,
+    total: key === null ? 0 : 1,
+    cancel: () => setCancelledKey(key),
+    retry: () => {
+      if (id !== undefined && selected !== undefined) store.retryRendition(id, selected);
+      setCancelledKey(null);
+      setAttempt((value) => value + 1);
+    },
+  };
 }
 
 /** 🎭️ Loads the selected style for placed assets in bounded groups, with progress and cancellation. */

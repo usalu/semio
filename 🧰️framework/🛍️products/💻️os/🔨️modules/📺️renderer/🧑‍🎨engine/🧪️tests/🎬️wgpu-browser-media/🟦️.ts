@@ -183,7 +183,7 @@ class Worker implements BrowserFrameWorkerPort {
   reply(message: BrowserFrameWorkerMessage): void { this.onmessage?.({ data: message } as MessageEvent<BrowserFrameWorkerMessage>); }
 }
 function transport(worker: Worker): BrowserFrameTransport {
-  return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { bindingsModuleUrl: "test.js", bindingsWasmUrl: "test.wasm", canvas: {} as OffscreenCanvas, width: 800, height: 600, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } }, setTimer: () => 1, clearTimer: () => {} });
+  return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker, boot: { extensionStoreConfigured: false, bindingsModuleUrl: "test.js", bindingsWasmUrl: "test.wasm", canvas: {} as OffscreenCanvas, width: 800, height: 600, dpr: 1, locale: "en", descriptor: resolveWgpuBootDescriptor({ defaultVariant: "s" }), appearance: { preference: "", systemDark: false }, platform: "MacIntel", storage: {}, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } }, setTimer: () => 1, clearTimer: () => {} });
 }
 function frame(worker: Worker, slots: readonly PresentedMediaSlot[], frameSequence = 1, generation = 0): void {
   worker.reply({ kind: "frame", mediaSlots: slots, lifecycle: 1, frameSequence, generation, cursor: "default", fullscreen: null, requestFrame: false, nextDeadlineDelayMs: null, progress: 1, workerDurationMs: 1, workerExecutingMs: 1, workerStepVerdict: "admitted" });

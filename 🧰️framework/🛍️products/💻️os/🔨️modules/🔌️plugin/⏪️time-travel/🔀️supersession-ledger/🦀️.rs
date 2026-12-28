@@ -268,19 +268,20 @@ impl SupersedeLedger {
     fn classify(&mut self, index: usize) {
         let record = &self.records[index];
         let targets: BTreeSet<&MutationId> = record.inputs.iter().map(|input| &input.target).collect();
-        let undone = self.undo.get(&record.actor).and_then(|stack| {
+        let person: semio_framework_value::SharedUtf8 = protocol::actor_person(&record.actor).to_owned().into();
+        let undone = self.undo.get(&person).and_then(|stack| {
             stack.iter().rev().copied().find(|&entry| {
                 self.records[entry].scope == record.scope && self.held(entry, index).into_iter().collect::<BTreeSet<_>>() == targets && record.inputs.iter().all(|input| self.before(entry, &input.target).as_ref() == Some(&input.replacement))
             })
         });
-        let redone = self.redo.get(&record.actor).and_then(|stack| stack.last().copied()).filter(|&(entry, undo)| {
+        let redone = self.redo.get(&person).and_then(|stack| stack.last().copied()).filter(|&(entry, undo)| {
             undone.is_none()
                 && self.records[entry].scope == record.scope
                 && self.records[undo].inputs.iter().map(|input| &input.target).collect::<BTreeSet<_>>() == targets
                 && self.undo_stands(undo, index)
                 && record.inputs.iter().all(|input| self.records[entry].inputs.iter().any(|edited| edited.target == input.target && edited.replacement == input.replacement))
         });
-        let actor = record.actor.clone();
+        let actor = person;
         let (role, entry) = match (undone, redone) {
             (Some(entry), _) => {
                 if let Some(stack) = self.undo.get_mut(&actor) {
@@ -322,14 +323,14 @@ impl SupersedeLedger {
     pub fn row_applied(&self, index: usize, applied: &HashSet<usize>) -> bool {
         let record = &self.records[index];
         match record.role {
-            SupersedeRole::Undo => !self.undo.get(&record.actor).is_some_and(|stack| stack.contains(&record.entry)),
+            SupersedeRole::Undo => !self.undo.get(protocol::actor_person(&record.actor)).is_some_and(|stack| stack.contains(&record.entry)),
             SupersedeRole::Edit | SupersedeRole::Redo => applied.contains(&record.entry),
         }
     }
 
     /// ⏪️ Whether `actor` may take history edit `entry` back now: it is theirs, not undone, and in effect.
     pub fn undoable(&self, actor: &str, entry: usize, applied: &HashSet<usize>) -> bool {
-        applied.contains(&entry) && self.undo.get(actor).is_some_and(|stack| stack.contains(&entry))
+        applied.contains(&entry) && self.undo.get(protocol::actor_person(actor)).is_some_and(|stack| stack.contains(&entry))
     }
 
     /// ⏪️ The undo of history edit `entry`: its scope and each input it still owns, in the view of that scope, back to
@@ -341,7 +342,7 @@ impl SupersedeLedger {
 
     /// ⏩️ `actor`'s next redo: the newest undone history edit and its undo, while that undo still stands.
     pub fn redo_top(&self, actor: &str) -> Option<(usize, usize)> {
-        self.redo.get(actor).and_then(|stack| stack.last().copied()).filter(|&(_, undo)| self.undo_stands(undo, self.records.len()))
+        self.redo.get(protocol::actor_person(actor)).and_then(|stack| stack.last().copied()).filter(|&(_, undo)| self.undo_stands(undo, self.records.len()))
     }
 
     /// ⏩️ The redo of history edit `entry` undone by `undo`: its scope and its own input for every input the undo restored.

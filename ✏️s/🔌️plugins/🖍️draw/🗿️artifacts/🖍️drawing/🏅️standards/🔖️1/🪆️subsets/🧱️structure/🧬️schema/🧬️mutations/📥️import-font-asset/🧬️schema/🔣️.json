@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/import-font-asset/schema.json",
+  "title": "ImportFontAsset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assetId",
+    "asset"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "importFontAsset"
+    },
+    "assetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Font",
+          "de": "Schrift"
+        },
+        "description": {
+          "en": "The carried font.",
+          "de": "Die mitgeführte Schrift."
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "style",
+        "weight",
+        "italic",
+        "root",
+        "byteSize"
+      ],
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "style": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "root": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byteSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 33554432
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Font file",
+          "de": "Schriftdatei"
+        },
+        "description": {
+          "en": "The face and the stored file that holds it.",
+          "de": "Der Schnitt und die gespeicherte Datei, die ihn enthält."
+        },
+        "group": "style",
+        "order": 20
+      }
+    }
+  }
+}

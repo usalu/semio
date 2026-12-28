@@ -1,19 +1,18 @@
+import { TreeDisclosure, TreeBranchNavigation } from "../branch-controls.tsx";
 import * as React from "react";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { isElementId, childElementId, elementIdSegment } from "../../🆔️ElementId/🟦️.tsx";
 import { useIdLabel, useControlAccessibleLabel } from "../../🏷️Label/🟦️.tsx";
 import { TreeContext, TreeNestedProvider, TreeAlignedRow, treeInspectorInnerRowClassName, treeHeaderMainClassName, PropertyValueColumnContext, treeHeaderRowClassName } from "../📏️row-alignment/🟦️.tsx";
-import { useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useUiDriverDragSurface } from "../../🚗️UiDriver/🟦️.tsx";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { dragSourceAttributes, dropPlaceAttributes } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
-import { ChevronRightIcon, ChevronLeftIcon } from "../../🔣️Icons/🟦️.tsx";
 import { type TreeItemProps, getTreeItemStateId } from "../🧩️props/🟦️.ts";
 import { type TreeDragRole, deriveTreeDragRoles, mergeTreeRowContextMenu, renderTreeDragHandles, renderTreeHeaderActions, treeRowDragPayloadAttributes, useTreeRowDescribedControls } from "../⚡️actions/🟦️.tsx";
 import { assertNoNestedTreeSections, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
-import { SortableTreeItem } from "../↕️sortable-item/🟦️.tsx";
+import { SortableTreeItemView } from "../↕️sortable-item/🟦️.tsx";
 import { TreeItemRowContextMenu, shouldDispatchTreeRowPointerLeave } from "../🌱️section/🟦️.tsx";
-import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treeLabelText, treePropertyControlStyle, treePropertyHeaderClassName, treePropertyLabelClassName, treePropertyLabelGroupClassName, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
+import { renderTreeRowIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treeLabelText, treePropertyControlStyle, treePropertyHeaderClassName, treePropertyLabelClassName, treePropertyLabelGroupClassName, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
 import { treeWindowRowAriaAttributes, treeWindowRowExtentPx } from "../🔭️virtual-window/🟦️.tsx";
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
 import { useTreeValueControlsFit } from "../🗜️value-controls/🪝️fit/🟦️.ts";
@@ -133,43 +132,11 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   const controlHint = useControlAccessibleLabel(id);
   const resolvedContextMenu = mergeTreeRowContextMenu(actions, contextMenu);
   assertNoNestedTreeSections(children, "TreeItem");
-  if (sortable && sortableId) {
-    return (
-      <SortableTreeItem
-        id={sortableId}
-        label={resolvedLabel}
-        ariaLabel={ariaLabel}
-        nodeKey={nodeKey}
-        icon={icon}
-        className={className}
-        isSelected={isSelected}
-        isHighlighted={isHighlighted}
-        isDragHandle={true}
-        defaultOpen={defaultOpen}
-        isLastItem={isLastItem}
-        actions={actions}
-        onDoubleClick={onDoubleClick}
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
-      >
-        {children}
-      </SortableTreeItem>
-    );
-  }
-
   const { level, isLastAtLevel, showLines, isTree, indentMultiplier, direction = "down" } = reactHostPort.useContext(TreeContext);
-  const { inline } = useFlow();
+
   const itemKey = id ?? resolvedLabel ?? sortableId ?? "tree-item";
   const itemId = getTreeItemStateId(String(itemKey));
-  const treeOpenState = useTreeOpenState(itemId, defaultOpen);
-  const open = controlledOpen ?? treeOpenState.open;
-  const setOpen = reactHostPort.useCallback(
-    (value: boolean) => {
-      treeOpenState.setOpen(value);
-      onOpenChange?.(value);
-    },
-    [onOpenChange, treeOpenState],
-  );
+  const { open, setOpen } = useTreeOpenState(itemId, defaultOpen, controlledOpen, onOpenChange);
   const handlePointerEnter = reactHostPort.useCallback(() => {
     onPointerEnter?.();
   }, [onPointerEnter]);
@@ -203,6 +170,37 @@ export const TreeItem: React.FC<TreeItemProps> = ({
     },
     [onDragEnd],
   );
+  if (sortable && sortableId) {
+    return (
+      <SortableTreeItemView
+        id={sortableId}
+        layoutKind={layoutKind}
+        branchCount={branchCount}
+        activeBranchIndex={activeBranchIndex}
+        onBranchChange={onBranchChange}
+        label={resolvedLabel}
+        ariaLabel={ariaLabel}
+        nodeKey={nodeKey}
+        icon={icon}
+        className={className}
+        isSelected={isSelected}
+        isHighlighted={isHighlighted}
+        isDragHandle={true}
+        focusPath={focusPath}
+        onClick={onClick}
+        open={open}
+        setOpen={setOpen}
+        isLastItem={isLastItem}
+        actions={actions}
+        onDoubleClick={onDoubleClick}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
+        {children}
+      </SortableTreeItemView>
+    );
+  }
+
   const itemShellClasses = cn(
     treeRowShellClassName,
     treeRowChromeShellClasses(isSelected, isHighlighted, isHidden),
@@ -232,7 +230,6 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   };
 
   if (layoutKind === "property") {
-    const PropertyFoldChevron = treeFoldChevronIcon(direction, inline, open);
     const propertyHeader = (
       <div
         data-dim
@@ -291,19 +288,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
           extendBranchStem={isExpandable && open && hasChildren}
           slot={
             isExpandable ? (
-              <button
-                type="button"
-                aria-labelledby={disclosureLabelId}
-                aria-expanded={open}
-                className="flex-shrink-0 p-0 border-0 bg-transparent cursor-foldable"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setOpen(!open);
-                }}
-              >
-                <PropertyFoldChevron className="size-small flex-shrink-0" />
-              </button>
+              <TreeDisclosure open={open} labelledBy={disclosureLabelId} onChange={setOpen} />
             ) : undefined
           }
           contentClassName="min-w-0"
@@ -337,6 +322,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 ) : null}
               </div>
               {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+              {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
               {renderTreeDragHandles(dragHandleProps)}
             </div>
           </div>
@@ -373,7 +359,6 @@ export const TreeItem: React.FC<TreeItemProps> = ({
     return (
       <TreeItemRowContextMenu items={resolvedContextMenu}>
         {(() => {
-          const DefaultFoldChevron = treeFoldChevronIcon(direction, inline, open);
           const defaultHeader = (
             <div
               data-dim
@@ -433,19 +418,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 connectCurrentLevel={level > 0}
                 extendBranchStem={open && hasChildren}
                 slot={
-                  <button
-                    type="button"
-                    aria-labelledby={disclosureLabelId}
-                    aria-expanded={open}
-                    className="flex-shrink-0 p-0 border-0 bg-transparent cursor-foldable"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setOpen(!open);
-                    }}
-                  >
-                    <DefaultFoldChevron className="size-small flex-shrink-0" />
-                  </button>
+                  <TreeDisclosure open={open} labelledBy={disclosureLabelId} onChange={setOpen} />
                 }
                 contentClassName="min-w-0"
                 contentChromeClassName={itemContentFillClassName}
@@ -458,37 +431,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                     </span>
                   </div>
                   {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
-                  {branchCount > 0 && (
-                    <div data-slot="tree-branch-nav" className="flex items-center gap-single flex-shrink-0">
-                      <button
-                        data-slot="tree-branch-prev"
-                        className="p-0 border-0 bg-transparent cursor-selectable hover:bg-hover-interactive-fill disabled:opacity-30 disabled:cursor-default"
-                        disabled={activeBranchIndex <= 0}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onBranchChange?.(activeBranchIndex - 1);
-                        }}
-                      >
-                        {inline === "rtl" ? <ChevronRightIcon className="size-tiny text-muted-foreground" /> : <ChevronLeftIcon className="size-tiny text-muted-foreground" />}
-                      </button>
-                      <span data-slot="tree-branch-indicator" className="text-2xs text-muted-foreground tabular-nums select-none">
-                        {activeBranchIndex + 1}/{branchCount}
-                      </span>
-                      <button
-                        data-slot="tree-branch-next"
-                        className="p-0 border-0 bg-transparent cursor-selectable hover:bg-hover-interactive-fill disabled:opacity-30 disabled:cursor-default"
-                        disabled={activeBranchIndex >= branchCount - 1}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onBranchChange?.(activeBranchIndex + 1);
-                        }}
-                      >
-                        {inline === "rtl" ? <ChevronLeftIcon className="size-tiny text-muted-foreground" /> : <ChevronRightIcon className="size-tiny text-muted-foreground" />}
-                      </button>
-                    </div>
-                  )}
+                  {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
                   {renderTreeDragHandles(dragHandleProps)}
                 </div>
               </TreeAlignedRow>
@@ -573,37 +516,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               ) : null}
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
-            {branchCount > 0 && (
-              <div data-slot="tree-branch-nav" className="flex items-center gap-single flex-shrink-0">
-                <button
-                  data-slot="tree-branch-prev"
-                  className="p-0 border-0 bg-transparent cursor-selectable disabled:opacity-30 disabled:cursor-default"
-                  disabled={activeBranchIndex <= 0}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onBranchChange?.(activeBranchIndex - 1);
-                  }}
-                >
-                  {inline === "rtl" ? <ChevronRightIcon className="size-tiny text-muted-foreground" /> : <ChevronLeftIcon className="size-tiny text-muted-foreground" />}
-                </button>
-                <span data-slot="tree-branch-indicator" className="text-2xs text-muted-foreground tabular-nums select-none">
-                  {activeBranchIndex + 1}/{branchCount}
-                </span>
-                <button
-                  data-slot="tree-branch-next"
-                  className="p-0 border-0 bg-transparent cursor-selectable disabled:opacity-30 disabled:cursor-default"
-                  disabled={activeBranchIndex >= branchCount - 1}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onBranchChange?.(activeBranchIndex + 1);
-                  }}
-                >
-                  {inline === "rtl" ? <ChevronLeftIcon className="size-tiny text-muted-foreground" /> : <ChevronRightIcon className="size-tiny text-muted-foreground" />}
-                </button>
-              </div>
-            )}
+            {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
             {renderTreeDragHandles(dragHandleProps)}
           </div>
         </TreeAlignedRow>

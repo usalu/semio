@@ -1,0 +1,8 @@
+[
+  {"origin":"left","owner":"left"},
+  {"origin":"right","owner":"right"},
+  {"origin":"window","owner":"right"},
+  {"origin":"outside","owner":null},
+  {"origin":"right","composing":true,"owner":null},
+  {"origin":"left","handled":true,"owner":null}
+]

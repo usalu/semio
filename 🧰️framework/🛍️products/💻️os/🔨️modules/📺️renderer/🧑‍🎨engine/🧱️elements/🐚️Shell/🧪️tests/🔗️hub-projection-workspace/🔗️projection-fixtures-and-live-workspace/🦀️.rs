@@ -33,7 +33,7 @@ fn hub_command_opens_the_route_overlay_without_adding_a_default_dock_tab() {
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_os_command("os.openHub", None)).expect("Hub command opens the workspace");
     assert!(shell.directory.hub_workspace_open);
     assert_eq!(shell.opening.uri_history.get(shell.opening.uri_index).map(String::as_str), Some("/hub"));
-    assert!(shell.docs.shell_owned_panel_leaves(&shell.chrome, &shell.plugins, &shell.prefs).iter().any(|id| id == FRAMEWORK_HUB_PANEL_ID), "the overlay keeps its retained body publication");
+    assert!(shell.docs.shell_owned_panel_leaves(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs).iter().any(|id| id == FRAMEWORK_HUB_PANEL_ID), "the overlay keeps its retained body publication");
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).handle_hub_workspace_action(semio_renderer_wgpu_hub_workspace::hub_connection::action::CLOSE_WORKSPACE, None));
     assert!(!shell.directory.hub_workspace_open);
 }

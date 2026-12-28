@@ -1,4 +1,5 @@
 {
+  "independentShell": ["shortcut"],
   "beforeLastRelease": [
     "first:begin",
     "second:begin"

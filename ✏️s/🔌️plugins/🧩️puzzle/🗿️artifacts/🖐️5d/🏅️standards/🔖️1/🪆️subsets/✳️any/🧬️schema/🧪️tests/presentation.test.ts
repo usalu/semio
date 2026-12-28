@@ -1,0 +1,25 @@
+import { test, expect } from "bun:test";
+import { readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { Validator } from "jsonschema";
+const root="✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/";
+const read=(path:string)=>JSON.parse(readFileSync(root+path,"utf8"));
+const fixture=read("🧬️schema/🧪️tests/🔣️presentation.json");
+test("authored unplaced presentation has event, archive and physical owners",()=>{
+ const validator=new Validator(), schema=read("🧬️schema/🔣️.json"), event=read("🧬️schema/🧬️mutations/📚replace-kind-catalogs/🧬️schema/🔣️.json");
+ validator.addSchema(schema,schema.$id);
+ expect(validator.validate(fixture.part,{ $ref:schema.$id+"#/$defs/Puzzle5dCatalogPartKind" }).valid).toBe(true);
+ expect(validator.validate(fixture.part,event.properties.newCatalogs.properties.parts.items).valid).toBe(true);
+ expect(Object.is(fixture.part.presentation2d.width,-0)).toBe(true);
+ const db=new Database(":memory:",{safeIntegers:true});db.exec(readFileSync(root+"🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql","utf8"));
+ const names=db.query("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[];
+ expect(names.map(x=>x.name)).toContain("puzzle5_kind_presentation_2d");
+ expect(names.map(x=>x.name)).toContain("puzzle5_kind_presentation_3d");
+ const bits=BigInt.asIntN(64,BigInt("0x"+fixture.expectedNegativeZero));
+ db.query("INSERT INTO puzzle5_kind_presentation_2d (part_kind_id,shape,width,width_ieee754_bits,width_numeric_class,color,icon_kind) VALUES (?,?,?,?,?,?,?)").run(1,fixture.part.presentation2d.shape,fixture.part.presentation2d.width,bits,"finite",fixture.part.presentation2d.color,fixture.part.presentation2d.iconKind);
+ const stored=db.query("SELECT shape,width_ieee754_bits,color,icon_kind FROM puzzle5_kind_presentation_2d").get();
+ expect(stored).toEqual({shape:"rectangle",width_ieee754_bits:bits,color:"#123456",icon_kind:"crown"});
+ db.query("INSERT INTO puzzle5_kind_presentation_3d (part_kind_id,orientation_z,orientation_z_ieee754_bits,orientation_z_numeric_class) VALUES (?,?,?,?)").run(1,fixture.part.presentation3d.orientation[2],0x3fe6a09e667f3bcdn,"finite");
+ expect((db.query("SELECT orientation_z_ieee754_bits FROM puzzle5_kind_presentation_3d").get() as any).orientation_z_ieee754_bits).toBe(0x3fe6a09e667f3bcdn);
+ db.close();
+});

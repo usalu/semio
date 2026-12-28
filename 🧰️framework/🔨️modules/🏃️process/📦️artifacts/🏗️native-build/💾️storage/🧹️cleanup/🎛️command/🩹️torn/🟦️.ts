@@ -2,6 +2,7 @@ import{createHash}from"node:crypto";
 import{existsSync,lstatSync,readdirSync,readFileSync,renameSync,rmSync}from"node:fs";
 import{basename,dirname,join}from"node:path";
 import{sayNativeBuildV1}from"../../../../📖️texts/🟦️.ts";
+import{guardedPartitionMoveV1,partitionNameTakenV1,refusePartitionMoveV1,systemPartitionMovePortsV1,partitionHoldsNoLooseFilesV1,PARTITION_ORIGIN_FORM_V1,type PartitionMovePortsV1}from"../../../../../../🔒️leases/🚚️moves/🟦️.ts";
 import{nativeStorageBackendsV1}from"../../../🔌️backends/🧭️selection/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../../🛂️root-capability/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -43,15 +44,20 @@ export function observeNativeTornReceiverV1(input:Readonly<{directory:string;ima
 }
 
 const plain=(path:string):boolean=>{for(const name of readdirSync(path)){const child=join(path,name),row=lstatSync(child);if(row.isDirectory()){if(!plain(child))return false;}else if(!row.isFile())return false;}return true;};
-/** 🧹️ Moves one torn receiver atomically beside itself so its path is free for a fresh creation, then drops the moved tree when it is only plain files and directories on the device of the receiver; anything else stays retained under its `torn-` name. Returns the retained path and whether it was dropped. */
-export function retireNativeTornReceiverV1(directory:string,root:string):Readonly<{retained:string;removed:boolean}>{
+/** 🪹️ Whether a receiver is an empty envelope: only declared members, so no backing image, and nothing in its root or its volume. */
+const emptyEnvelope=(directory:string,root:string):boolean=>readdirSync(directory).every(name=>(policy.envelopeMembers as readonly string[]).includes(name))&&[basename(root),policy.volume].every(folder=>{try{return readdirSync(join(directory,folder)).length===0;}catch(error){return(error as NodeJS.ErrnoException).code==="ENOENT";}});
+/** 🧹️ Moves one torn receiver atomically beside itself so its path is free for a fresh creation, only while the shared check says that nobody but `own` (the lease the caller holds, with whoever waits for it) works in it, asked before the move and again after it; else nothing is moved or deleted and the refusal says who is in the way. The moved tree is dropped only when it is an empty envelope of plain directories on the device of the receiver; anything else stays under its `torn-` name, (this function does not delete it; the mesh collector may, when space is short and nothing inside was written for an hour). Returns the retained path and whether it was dropped.
+ * @see ./🧪️tests/🛡️guard.json
+ * @see ../../../../../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs */
+export function retireNativeTornReceiverV1(directory:string,root:string,own?:string,ports:PartitionMovePortsV1=systemPartitionMovePortsV1()):Readonly<{retained:string;removed:boolean}>{
  requireNativeStorageRootCapabilityV1(directory,policy.operation);
  const row=lstatSync(directory,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink())throw Error("Torn Native receiver directory required: "+directory);
  const retained=join(dirname(directory),policy.retainedPrefix+createHash("sha256").update(directory+"\0"+row.dev+":"+row.ino).digest("hex").slice(0,policy.identityDigestCharacters));
  if(retained.length>policy.maximumPathCharacters||existsSync(retained))throw Error("Free retained torn Native receiver destination required: "+retained);
- renameSync(directory,retained);
- const inside=join(retained,basename(root)),host=lstatSync(retained),underlying=lstatSync(inside,{throwIfNoEntry:false}),removable=(underlying===undefined||underlying.dev===host.dev)&&plain(retained);
- if(removable)rmSync(retained,{recursive:true,force:true});
+ const empty=emptyEnvelope(directory,root),answer=guardedPartitionMoveV1({from:directory,to:retained,own,origin:{step:"retireNativeTornReceiverV1",cause:"torn-receiver"},noLooseFiles:partitionHoldsNoLooseFilesV1(directory),move:()=>renameSync(directory,retained),back:()=>renameSync(retained,directory),taken:()=>[directory].filter(partitionNameTakenV1)},ports);
+ if(!answer.moved)throw refusePartitionMoveV1(answer);
+ const inside=join(retained,basename(root)),host=lstatSync(retained),underlying=lstatSync(inside,{throwIfNoEntry:false}),removable=empty&&emptyEnvelope(retained,root)&&(underlying===undefined||underlying.dev===host.dev)&&plain(retained);
+ if(removable){rmSync(retained,{recursive:true,force:true});rmSync(retained+PARTITION_ORIGIN_FORM_V1.suffix,{force:true});}
  if(removable)sayNativeBuildV1("storage.torn-native-receiver-was-unowned-and-dropped-it-is-born-anew",{directory},"warn");
  else sayNativeBuildV1("storage.torn-native-receiver-was-unowned-and-retained-it-is-born-anew",{directory,retained},"warn");
  return Object.freeze({retained,removed:removable});

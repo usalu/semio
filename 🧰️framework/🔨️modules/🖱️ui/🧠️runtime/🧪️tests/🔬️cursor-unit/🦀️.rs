@@ -437,14 +437,14 @@ fn census_law_table_row_shaped(index: usize, heavy: bool) -> crate::TreeNode {
         row_actions.try_push(ui_contract::RowAction { icon: ui_text(icon), label: Some(ui_contract::Label::try_from(*name).expect("bounded fixture label")), verb: ui_text(name), placement: Default::default(), disabled: false, reason: None, pressed: None }).expect("bounded fixture row action");
     }
     let target = ui_contract::RowTarget { scope: ui_text("s.space.home"), version: 1, args, activation: heavy.then(|| ui_text("openSpace")) };
-    crate::TreeNode::try_new(&key, ui_contract::Component::TableRow(ui_contract::TableRowProps { cells, row_actions, target: Some(target), cell_ids: Default::default() })).expect("bounded fixture row")
+    crate::TreeNode::try_new(&key, ui_contract::Component::TableRow(ui_contract::TableRowProps { cells, row_actions, target: Some(target), cell_ids: Default::default(), header: None })).expect("bounded fixture row")
 }
 fn census_law_table_document(rows: usize, row: fn(usize) -> crate::TreeNode) -> crate::ComponentTree {
     let mut columns = ui_contract::UiFixedList::default();
     for column in ["Name", "Kind", "Visibility", "Members", "Updated", "Origin"] {
         columns.try_push(ui_contract::Label::try_from(column).expect("bounded fixture column")).expect("bounded fixture columns");
     }
-    let props = ui_contract::TableProps {
+    let props = ui_contract::TableProps { row_headers: None,
         label: ui_contract::Label::try_from("Studios").expect("bounded fixture label"),
         columns,
         row_label: Some(ui_contract::Label::try_from("Row").expect("bounded fixture row label")),
@@ -452,7 +452,7 @@ fn census_law_table_document(rows: usize, row: fn(usize) -> crate::TreeNode) -> 
         actions_label: Some(ui_contract::Label::try_from("Actions").expect("bounded fixture label")),
         window: Some(ui_contract::TreeWindow { row_extent: Default::default(), total: 500, offset: 0 }),
         column_window: Some(ui_contract::TreeWindow { row_extent: Default::default(), total: 6, offset: 0 }),
-        interaction_domain: None,
+        frozen_rows: None, frozen_columns: None, keyboard_end: None, interaction_domain: None,
         granularity: None,
     };
     let table = crate::TreeNode::try_new("framework.window.table", ui_contract::Component::Table(props)).expect("bounded fixture table");

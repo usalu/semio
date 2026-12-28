@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/rotate-selection/schema.json",
   "title": "RotateSelection",
-  "description": "The gumball's turn of a selection stated as its intent: the object, the vertices it names (every vertex when empty), the pivot, the axis and the angle in radians. The geometry is derived from the object's persisted mesh on every application. Its hard bounds (vertices named once) and its `x-semio-invariant` (a non-zero axis) state the payload-intrinsic breaches the diff refuses as `mutation.invariant`; refusals that depend on the base belong to the diff alone.",
+  "description": "The gumball's turn of a selection stated as its intent: the object, the vertices it names (every vertex when empty), the mesh-local pivot, the document-space axis and the angle in radians. The geometry is derived from the object's persisted mesh on every application. Its hard bounds (vertices named once) and its `x-semio-invariant` (a non-zero axis) state the payload-intrinsic breaches the diff refuses as `mutation.invariant`; refusals that depend on the base belong to the diff alone.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -86,8 +86,8 @@
           "de": "Drehpunkt"
         },
         "description": {
-          "en": "The point the axis passes through.",
-          "de": "Der Punkt, durch den die Achse verläuft."
+          "en": "The point in the mesh that the axis passes through.",
+          "de": "Der Punkt im Netz, durch den die Achse verläuft."
         },
         "step": 0.1,
         "precision": 3,
@@ -110,8 +110,8 @@
           "de": "Achse"
         },
         "description": {
-          "en": "The direction the vertices turn about; its length does not matter.",
-          "de": "Die Richtung, um die sich die Eckpunkte drehen; ihre Länge spielt keine Rolle."
+          "en": "The document-space direction the vertices turn about. Its length does not matter.",
+          "de": "Die Richtung im Dokument, um die sich die Eckpunkte drehen. Ihre Länge spielt keine Rolle."
         },
         "step": 0.1,
         "precision": 3,

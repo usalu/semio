@@ -62,6 +62,17 @@ for case in fixture["plans"]:
     assert expected_rows(names) == case["rows"], case["name"]
     assert expected_default(names, STEMS[case["locale"]]) == case["addName"], case["name"]
     checked += 1
+for case in fixture["defaultNames"]:
+    stem = STEMS[case["locale"]]
+    names = case.get("sheets")
+    if names is None:
+        start, count = (case["series"][field] for field in ("start", "count"))
+        names = [f"{stem.upper()}{number}" for number in range(start, start + count)]
+    workbook = workbook_of(names)
+    suggested = expected_default(workbook.sheetnames, stem)
+    assert suggested == case["expected"], case["name"]
+    assert workbook.create_sheet(suggested).title == suggested, case["name"]
+    checked += 1
 for sequence in fixture["sequences"]:
     workbook = workbook_of(sequence["initial"])
     for step in sequence["steps"]:

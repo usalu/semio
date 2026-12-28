@@ -25,8 +25,12 @@ import { prepareDocumentSurfaceV1 } from "../../🧱️elements/🏛️ShellHost
 import { parkDocumentOpeningReplacementV1, settleDocumentOpeningReplacementV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { buildSpacePanelState, type SpawnedAppEntry } from "../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts";
 
+import { mountedProgramV1, programOfWindowV1 } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🟦️.ts";
+import { buildDispatchViewState, resolveDispatchTarget } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+import { createToolRegistersV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import {
   contributionsReceiverSessionV1,
+  spawnedProgramViewStateV1,
   focusedProgramKeyV1,
   focusedProgramV1,
   guestActiveUtilityByWindowIdV1,
@@ -358,15 +362,25 @@ describe("🪟️ the ShellHost decision sites route through the focused program
   });
 
   it("strips the shell's window namespace before every guest dispatch", () => {
-    expect(shellHostSource).toContain("const dispatchWindowId = guestWindowIdV1(hostWindowId, spawnedIdsRef.current);");
-    expect(shellHostSource).toContain("activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, targetSpawnedId, spawnedIdsRef.current)");
+    const { dispatchWindowId, baseDispatchViewState } = buildDispatchViewState({
+      targetSession: { app: {}, viewState: {} }, targetSpawnedId: "child", hostWindowId: "child::board",
+      spawnedWindows: [{ id: "board", windowKindId: "board", bodyKey: "board" }],
+      extraWindowInstancesRef: { current: [] }, identityRef: { current: null }, mountedWindowIds: new Set(["child::board", "board"]),
+      activeUtilityByWindowIdRef: { current: { "child::board": "brush", board: "camera" } },
+      activeWindowIdRef: { current: "board" }, action: { action: "paint" }, uiLocale: "en", uiTerminology: "native",
+    } as never);
+    expect(dispatchWindowId).toBe("board");
+    expect(baseDispatchViewState.activeUtilityByWindowId).toEqual({ board: "brush" });
+    expect(baseDispatchViewState.focusedWindowId).toBeUndefined();
   });
 
-  it("routes a window's utility activation and tool arming to the program that owns that window, through one resolution", () => {
-    expect(shellHostSource).toContain("const spawnedId = spawnedIdOfWindowInstanceV1(windowId, spawnedIdsRef.current);");
-    expect(shellHostSource).toContain("session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;");
-    expect(shellHostSource).toContain("session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId, spawnedWindows: toolWindows } = target;");
-    expect(shellHostSource).toContain("handleAction(utilitySession.instanceId");
+  it("accepts utility and tool activation only from a mounted window of the owner", () => {
+    const program = mountedProgramV1({
+      session: { instanceId: 7 }, spawnedId: "child", extraInstances: [], mountedWindowIds: new Set(["child::board", "board", "other::board"]),
+      spawnedWindows: ["board", "hidden"].map(id => ({ id, windowKindId: id, bodyKey: id })),
+    } as never);
+    expect(programOfWindowV1("child::board", program)).toMatchObject({ guestWindowId: "board", session: { instanceId: 7 } });
+    for (const id of ["board", "other::board", "child::hidden"]) expect(programOfWindowV1(id, program)).toBeUndefined();
   });
 
   it("retires the spawned instance when its LAST window closes", () => {
@@ -382,8 +396,10 @@ describe("🪟️ the ShellHost decision sites route through the focused program
   });
 
   it("gives a spawned dispatch its OWN app's mode", () => {
-    expect(shellHostSource).toContain("spawnedProgramViewStateV1(session.viewState, app)");
-    expect(shellHostSource).toContain("spawnedProgramViewStateV1(session.viewState, ownerApp)");
+    const app = { id: "draw", modes: [{ id: "edit" }, { id: "view" }], defaultModeId: "view" };
+    const primary = { activeModeId: "home", windowId: "home", activeWindowKindId: "landing" };
+    expect(spawnedProgramViewStateV1(primary, app)).toEqual({ activeModeId: "view" });
+    expect(spawnedProgramViewStateV1(primary, app, "edit")).toEqual({ activeModeId: "edit" });
   });
 
   it("resolves the board session factory for the FOCUSED program, so a spawned board app gets its own", () => {
@@ -403,8 +419,19 @@ describe("🪟️ the ShellHost decision sites route through the focused program
     expect(effect.slice(0, 1600)).toContain(`closest<HTMLElement>('[role="tabpanel"]')`);
   });
 
-  it("routes a window-scoped dispatch to the program that owns the window", () => {
-    expect(shellHostSource).toContain("const windowOwnerId = spawnedIdOfWindowInstanceV1(hostWindowId, spawnedIdsRef.current);");
+  it("routes an action to the owning window even when a sibling uses the same controller", () => {
+    const child = { ...workspaceFixture.binding, id: "child" };
+    const sibling = { ...child, id: "sibling", instanceId: child.instanceId + 1 };
+    const app = { id: child.appId, controllerId: "draw", modes: [], windowKinds: [] };
+    const routed = resolveDispatchTarget({
+      hostMode: true, panel: { spawnedApps: [sibling, child] }, session: { app, viewState: {} },
+      loadedPlugins: [{ handle: { pluginId: child.pluginId }, manifest: { apps: [app] } }],
+      activeWindowIdRef: { current: "sibling::board" }, spawnedIdsRef: { current: ["sibling", "child"] },
+      contributorInstancesRef: { current: new Map() }, action: { action: "paint", args: { windowId: "child::board" }, controllerId: "draw" },
+    } as never);
+    expect(routed.targetSpawnedId).toBe("child");
+    expect(routed.targetSession.instanceId).toBe(child.instanceId);
+    expect(routed.hostWindowId).toBe("child::board");
   });
 
   it("resolves chords against the focused program, not the landing app", () => {
@@ -592,7 +619,7 @@ describe("🪟️ a spawned program's window bodies are read under the key they 
 
   it("REGRESSION: a spawned refresh pass reads the refresh cache by window id, the key `buildUiRefreshRequest` sends and the guest echoes", () => {
     const start = shellHostSource.indexOf("const refreshSpawnedUiPass = useCallback(");
-    const body = shellHostSource.slice(start, shellHostSource.indexOf("[injectActiveUtility, uiLocale, uiTerminology]", start));
+    const body = shellHostSource.slice(start, shellHostSource.indexOf("[toolRegisters, publishContributions, uiLocale, uiTerminology]", start));
     expect(start).toBeGreaterThan(-1);
     expect(body).toContain("buildUiRefreshRequest({ kind: \"full\" }, windowKinds, panelTabLeaves, fullViewState, cache)");
     expect(body).toContain("(cache.get(`window:${kind.id}`)?.value as BuiltNode | undefined) ?? pendingWindowUiNode()");
@@ -722,9 +749,14 @@ it("changes the focused spawned mode from the control and keyboard without touch
   store.seed(second, { kind: "ephemeral", slotId: second.id }, layout, app.windowKinds, "view");
   const primary = { pluginId: "shell", instanceId: 0, app: { id: "home", modes: [{ id: "home" }] }, viewState: { activeModeId: "home", panelJson: JSON.stringify(buildSpacePanelState([first, second], "display", first.id)) } };
   const dispatch = vi.fn(), refreshUi = vi.fn();
-  const core = { spawnedWorkspacesRef: { current: store }, world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(), writeToolRegister: vi.fn() };
+  const toolRegisters = createToolRegistersV1();
+  const firstTool = toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1(null, first)));
+  const secondTool = toolRegisters.forApp(focusedProgramKeyV1(focusedProgramV1(null, second)));
+  firstTool.write("fill", null);
+  secondTool.write("brush", null);
+  const core = { toolRegisters, activeToolIdRef: { current: "fill" }, spawnedWorkspacesRef: { current: store }, world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(), writeToolRegister: vi.fn((id: string | null, generation: number | null, cell = firstTool) => cell.write(id, generation)) };
   const props = { core, session: primary, sessionRef: { current: primary }, loadedPluginsRef: { current: [{ handle: { pluginId: first.pluginId }, manifest: { apps: [app] } }] }, focusedSpawnedId: first.id, dispatch, refreshUi, reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: { "ui.shell.mode.next": "ctrl+shift+9" }, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
-  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <button onClick={() => applyModeChange("edit")}>Edit</button>; }
+  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <><button onClick={() => applyModeChange("edit")}>Edit</button><button onClick={() => applyModeChange("edit", second.id)}>Other</button></>; }
   const view = render(<Harness />);
   fireEvent.click(view.getByRole("button", { name: "Edit" }));
   expect(store.read(first)?.activeModeId).toBe("edit");
@@ -734,4 +766,10 @@ it("changes the focused spawned mode from the control and keyboard without touch
   expect(refreshUi).not.toHaveBeenCalled();
   fireEvent.keyDown(document, { key: "9", code: "Digit9", ctrlKey: true, shiftKey: true });
   expect(store.read(first)?.activeModeId).toBe("view");
+  expect(firstTool.read().value).toBeNull();
+  firstTool.write("fill", null);
+  fireEvent.click(view.getByRole("button", { name: "Other" }));
+  expect(store.read(second)?.activeModeId).toBe("edit");
+  expect(secondTool.read().value).toBeNull();
+  expect(firstTool.read().value).toBe("fill");
 });

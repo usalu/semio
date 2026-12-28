@@ -1,4 +1,6 @@
 import * as React from "react";
+import menuOwners from "./ownership.json";
+import viewportCases from "./viewport.json";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContextMenuController } from "../../🟦️.tsx";
@@ -11,6 +13,32 @@ afterEach(() => {
 });
 
 describe("abutting context menu frame placement", () => {
+  it.each(menuOwners)("routes keys from $origin to $owner", row => {
+    const menu = (id: string) => <ContextMenuController open position={{ x: 10, y: 10 }} items={[{ id, label: uiDataLabel(id) }]} onOpenChange={() => undefined} title={uiDataLabel(id)} />;
+    const { getByRole, unmount } = render(<>{menu("left")}{menu("right")}<button>Outside</button></>);
+    const target = row.origin === "window" ? window : row.origin === "outside" ? getByRole("button") : getByRole("menu", { name: row.origin });
+    const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true, isComposing: row.composing });
+    if (row.handled) event.preventDefault();
+    fireEvent(target, event);
+    for (const id of ["left", "right"]) expect(getByRole("menuitem", { name: id }).hasAttribute("data-active")).toBe(id === row.owner);
+    unmount();
+  });
+
+  it.each(viewportCases)("keeps every action in the shared frame at $width px", ({ width, height, title, label }) => {
+    vi.stubGlobal("innerWidth", width);
+    vi.stubGlobal("innerHeight", height);
+    const items = [{ id: "parent", label: uiDataLabel(label), children: [{ id: "nested", label: uiDataLabel(label) }] }, { id: "leaf", label: uiDataLabel(title) }];
+    const { getAllByRole, unmount } = render(<ContextMenuController open position={{ x: width - 15, y: height - 22 }} items={items} onOpenChange={() => undefined} title={uiDataLabel(title)} />);
+    fireEvent.click(getAllByRole("menuitem")[0]!);
+    const rows = getAllByRole("menuitem");
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.hasAttribute("data-shared-border-cell")).toBe(true);
+      expect(row.closest('[role="menu"]')?.classList.contains("min-w-max")).toBe(false);
+    }
+    unmount();
+  });
+
   it("places successive wing frames edge to edge and reclamps after wing growth, resize and collapse", () => {
     let wingWidth = 90;
     const callbacks: ResizeObserverCallback[] = [];

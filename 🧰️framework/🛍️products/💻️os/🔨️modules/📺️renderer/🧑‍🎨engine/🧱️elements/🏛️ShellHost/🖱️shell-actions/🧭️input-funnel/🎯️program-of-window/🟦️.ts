@@ -1,23 +1,40 @@
-import type { runShellInput } from "../🟦️.ts";
 import type { ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
-type Inputs = Parameters<typeof runShellInput>[0];
-type ProgramWindowInputs = Pick<Inputs, "spawnedIdsRef" | "session" | "extraWindowInstancesRef" | "panel" | "loadedPlugins"> & Pick<Inputs["core"], "spawnedWorkspacesRef">;
-export function programOfWindowV1(windowId: string, { spawnedIdsRef, session, extraWindowInstancesRef, panel, loadedPlugins, spawnedWorkspacesRef }: ProgramWindowInputs): { readonly spawnedId: string | null; readonly session: ActiveSession; readonly extraInstances: readonly { readonly id: string; readonly windowKindId: string }[]; readonly guestWindowId: string; readonly spawnedWindows: readonly { readonly id: string; readonly windowKindId: string; readonly bodyKey: string }[] | null } | undefined {
-    const spawnedId = spawnedIdOfWindowInstanceV1(windowId, spawnedIdsRef.current);
-    if (spawnedId === null && windowProgramGoneV1(windowId, spawnedIdsRef.current)) return undefined;
-    if (spawnedId === null) return { spawnedId: null, session, extraInstances: extraWindowInstancesRef.current, guestWindowId: windowId, spawnedWindows: null };
-    const spawned = panel?.spawnedApps.find(candidate => candidate.id === spawnedId);
-    const app = spawned ? loadedPlugins.find(candidate => candidate.handle.pluginId === spawned.pluginId)?.manifest.apps.find(candidate => candidate.id === spawned.appId) : undefined;
-    const workspace = spawned ? spawnedWorkspacesRef.current.read(spawned) : undefined;
-    if (!spawned || !app || !workspace) return undefined;
-    const guestWindowId = guestWindowIdV1(windowId, spawnedIdsRef.current) ?? windowId;
-    if (!workspace.windows.some(window => window.id === guestWindowId)) return undefined;
-    return {
-      spawnedId: spawned.id,
-      session: { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) },
-      extraInstances: workspace.windows.filter(window => window.id !== window.windowKindId),
-      guestWindowId,
-      spawnedWindows: workspace.windows,
-    };
+import { sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { spawnedWindowInstanceIdV1, windowUtilitiesV1 } from "../../../🪟️spawned-program/🟦️.ts";
+
+type Instance = Readonly<{ id: string; windowKindId: string }>;
+type Window = Instance & Readonly<{ bodyKey: string }>;
+type ProgramInputs = Readonly<{
+  session: ActiveSession;
+  spawnedId: string | null;
+  extraInstances: readonly Instance[];
+  spawnedWindows: readonly Window[] | null;
+  mountedWindowIds: ReadonlySet<string>;
+}>;
+
+/** 🪟️ Only mounted instances of the addressed program may appear in an input view. */
+export function mountedProgramV1({ session, spawnedId, extraInstances, spawnedWindows, mountedWindowIds }: ProgramInputs) {
+  const declared = spawnedId === null ? sessionWindowInstances(session.app, extraInstances) : spawnedWindows ?? [];
+  const hostId = (id: string) => spawnedId === null ? id : spawnedWindowInstanceIdV1(spawnedId, id);
+  const windows = declared.filter(window => mountedWindowIds.has(hostId(window.id)));
+  return { session, spawnedId, windows, hostId, extraInstances: windows.filter(window => window.id !== window.windowKindId) };
+}
+
+export type MountedProgramV1 = ReturnType<typeof mountedProgramV1>;
+
+/** 🎯 Match the full host ID before translating a primary or spawned pane into guest coordinates. */
+export function programOfWindowV1(windowId: string, program: MountedProgramV1) {
+  const guestWindowId = presentWindowIdV1(windowId, program.windows, undefined, program.hostId);
+  return guestWindowId === undefined ? undefined : { ...program, guestWindowId };
+}
+
+/** 🧩 Keep explicit clears and exclude dormant panes and other programs with the same window names. */
+export function programUtilitiesV1(program: MountedProgramV1, utilities: Readonly<Record<string, string | null>>) {
+  return windowUtilitiesV1(program.spawnedId, program.windows, utilities);
+}
+
+/** 🪪 Explicit window addresses expire on close, even if a different pane now has focus. */
+export function presentWindowIdV1(named: string | undefined, open: readonly Readonly<{ id: string }>[], focused: string | undefined, hostId: (id: string) => string = id => id) {
+  const requested = named ?? focused;
+  return open.find(window => hostId(window.id) === requested)?.id;
 }

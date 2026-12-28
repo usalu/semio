@@ -1,0 +1,15 @@
+{
+  "sizes": [100, 1000, 10000, 50000],
+  "seed": 260926,
+  "selected": 100,
+  "timeouts": { "perSizeMs": 600000, "loadMs": 180000, "operationMs": 60000, "bootMs": 120000 },
+  "drive": { "intervalMs": 16.7, "steps": 120, "amplitudePx": 80 },
+  "vsyncToleranceMs": 0.5,
+  "budgets": [
+    { "id": "visible", "size": 1000, "operation": "import", "metric": "visibleMs", "below": 1000 },
+    { "id": "drag-one-1000", "size": 1000, "operation": "dragOne", "metric": "frameP95Ms", "below": 16.7, "frame": true },
+    { "id": "drag-selected-1000", "size": 1000, "operation": "dragSelected", "metric": "frameP95Ms", "below": 16.7, "frame": true },
+    { "id": "drag-one-10000", "size": 10000, "operation": "dragOne", "metric": "frameP95Ms", "below": 33, "frame": true },
+    { "id": "drag-selected-10000", "size": 10000, "operation": "dragSelected", "metric": "frameP95Ms", "below": 33, "frame": true }
+  ]
+}

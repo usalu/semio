@@ -3,6 +3,8 @@ use super::*;
 use crate::snapshot::state::{StateFenestration,StateSurface};
 /// 📐️ The authored geometry engine supplies its defining edge sum, normalization and plane tolerance.
 pub trait OriginalFenestrationPlane:Send+Sync+'static{const TOLERANCE:f64;fn accumulate(sum:&mut[f64;3],a:[f64;3],b:[f64;3]);fn normal(sum:[f64;3])->[f64;3];}
+/// 📏️ Tests one authored point against the candidate host plane.
+pub fn point_on_plane(point:[f64;3],anchor:[f64;3],normal:[f64;3],tolerance:f64)->bool{((point[0]-anchor[0])*normal[0]+(point[1]-anchor[1])*normal[1]+(point[2]-anchor[2])*normal[2]).abs()<=tolerance}
 pub struct FenestrationPlaneValidation<S:OriginalFenestrationPlane>{input:Bound,original:Bound,row:Bound,body:Option<usize>,lookup:Option<Box<RetainedEntityLookup<StateSurface>>>,host:Option<Box<RetainedOwnedProjection<StateSurface>>>,offset:usize,sum:[f64;3],normal:[f64;3],result:Option<Option<RowOutcome>>,phase:u8,closing:bool,flight:Flight,marker:std::marker::PhantomData<S>}
 impl<S:OriginalFenestrationPlane> FenestrationPlaneValidation<S>{
  pub fn new()->Self{Self{input:Default::default(),original:Default::default(),row:Default::default(),body:None,lookup:None,host:None,offset:0,sum:[0.0;3],normal:[0.0;3],result:None,phase:0,closing:false,flight:Default::default(),marker:Default::default()}}
@@ -28,7 +30,7 @@ impl<S:OriginalFenestrationPlane> OwnedRowValidation<Vec<[f64;3]>,StateFenestrat
    6=>{let lookup=self.lookup.as_mut().ok_or_else(invalid)?;p=add(lookup.advance(o.project(0,|s|&s.model.geometry.get().surfaces),r.project(0,|r|&r.surface_id.0),&mut effect.nested(child(g,1)))?.progress(),1)?;if lookup.result().is_some(){self.phase=7;}},
    7=>{let lookup=self.lookup.as_mut().ok_or_else(invalid)?;if lookup.result()==Some(None){self.finish(None);}else{let extra=2*size_of::<Option<RetainedOwnedProjection<StateSurface>>>()+1;let(host,paid)=lookup.take(&mut effect.nested(child(g,extra)))?.ok_or_else(invalid)?;self.host=Some(Box::new(host));self.phase=8;lookup.begin_close();p=add(paid,extra)?;}},
    8=>{let step=custody::finish(&mut self.flight,&mut self.lookup,body,effect,work,recover)?;p=step.progress();if self.lookup.is_none(){self.phase=9;}},
-   9=>{let host=self.host.as_ref().ok_or_else(invalid)?.borrow()?;let points=host.get().vertices_m.get();if points.len()<3{self.finish(None);}else if self.offset==points.len(){self.phase=10;}else{S::accumulate(&mut self.sum,points[self.offset],points[(self.offset+1)%points.len()]);self.offset+=1;}},10=>{self.normal=S::normal(self.sum);self.offset=0;if self.normal[0].abs()+self.normal[1].abs()+self.normal[2].abs()<1e-12{self.finish(None);}else{self.phase=11;}},11=>{if self.offset==i.get().len(){self.finish(None);}else{let host=self.host.as_ref().ok_or_else(invalid)?.borrow()?;let anchor=host.get().vertices_m.get()[0];let v=i.get()[self.offset];let n=self.normal;let distance=((v[0]-anchor[0])*n[0]+(v[1]-anchor[1])*n[1]+(v[2]-anchor[2])*n[2]).abs();if distance<=S::TOLERANCE{self.offset+=1;}else{self.finish(Some(RowOutcome::InvalidContext));}}},
+   9=>{let host=self.host.as_ref().ok_or_else(invalid)?.borrow()?;let points=host.get().vertices_m.get();if points.len()<3{self.finish(None);}else if self.offset==points.len(){self.phase=10;}else{S::accumulate(&mut self.sum,points[self.offset],points[(self.offset+1)%points.len()]);self.offset+=1;}},10=>{self.normal=S::normal(self.sum);self.offset=0;if self.normal[0].abs()+self.normal[1].abs()+self.normal[2].abs()<1e-12{self.finish(None);}else{self.phase=11;}},11=>{if self.offset==i.get().len(){self.finish(None);}else{let host=self.host.as_ref().ok_or_else(invalid)?.borrow()?;let anchor=host.get().vertices_m.get()[0];let v=i.get()[self.offset];if point_on_plane(v,anchor,self.normal,S::TOLERANCE){self.offset+=1;}else{self.finish(Some(RowOutcome::InvalidContext));}}},
    _=>return Err(invalid().into())}
    Ok(if self.result.is_some(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})})
  }
@@ -36,3 +38,9 @@ impl<S:OriginalFenestrationPlane> OwnedRowValidation<Vec<[f64;3]>,StateFenestrat
  fn begin_close(&mut self){Self::begin_close(self)}
 }
 
+
+#[cfg(test)]
+mod point_tests{
+ use super::point_on_plane;
+ #[test]fn candidate_plane_checks_original_and_translated_points(){let n=[0.0,0.0,1.0];let old=[0.0,0.0,0.0];let moved=[0.0,0.0,2.0];assert!(point_on_plane([1.0,1.0,0.0],old,n,1e-9));assert!(point_on_plane([1.0,1.0,2.0],moved,n,1e-9));assert!(!point_on_plane([1.0,1.0,0.0],moved,n,1e-9));assert!(!point_on_plane([f64::NAN,1.0,2.0],moved,n,1e-9));}
+}

@@ -21,7 +21,8 @@ export function drawFigure(asset: Asset, options: DepictionOptions, query: Evalu
   const state = evaluateState(asset, wrapLoops ? drawingQueryOf(asset, query, options) : query, options.representation, styling);
   const scene = sceneOf(state, options);
   const { origin, mmPerMetre, fidelity } = scene.metadata;
-  return { widthMm: scene.widthMm, heightMm: scene.heightMm, origin, mmPerMetre, fidelity, markup: inlineSvg(scene, wrapLoops ? undefined : clipWindow(asset, query, options)), rootM: state.bones[asset.rig.root]?.origin.x ?? 0, points: statePoints(state) };
+  const rootM = options.viewpoint === "front" ? 0 : state.bones[asset.rig.root]?.origin.x ?? 0;
+  return { widthMm: scene.widthMm, heightMm: scene.heightMm, origin, mmPerMetre, fidelity, markup: inlineSvg(scene, wrapLoops ? undefined : clipWindow(asset, query, options)), rootM, points: statePoints(state) };
 }
 
 /** 📬️ The drawing request protocol, independent of the transport. A catalog asset travels as the compressed payload it was shipped as (`packed`), any other asset as it is.

@@ -1,0 +1,30 @@
+{
+ "plan": "🛤️preview-cures.md",
+ "owner": "OS shell: input",
+ "after": [
+  "tool-key-holds-press"
+ ],
+ "complete": true,
+ "note": "A click on a tool must not overtake the strokes still queued (law, red without tool-click-order)",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts",
+   "find": "import identityGate from \"../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔐️identity-gate.json\";",
+   "replace": "import { toolClickInTurnV1 } from \"../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts\";\nimport identityGate from \"../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔐️identity-gate.json\";"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts",
+   "find": "  it(\"runs a key command at once when no lane is busy\", async () => {",
+   "replace": "  it(\"lets no tool click overtake six queued strokes, and holds the press that follows it\", async () => {\n    const root = {}, shell = {}, events: string[] = [];\n    const lane = createSendLaneV1();\n    const detach = registerGestureLaneV1(root, lane);\n    try {\n      const strokes = [1, 2, 3, 4, 5, 6].map(stroke => lane(() => new Promise<void>(resolve => setTimeout(() => { events.push(`stroke-${stroke}`); resolve(); }, 0))));\n      const click = toolClickInTurnV1(root, shell, \"canvas\", { args: { utilityId: \"shapeRect\", expectedGeneration: 3 } }, async inTurn => {\n        expect(Object.keys(inTurn.args as object)).toEqual([\"utilityId\"]);\n        expect(toolClickInTurnV1(root, shell, \"canvas\", inTurn, async () => {})).toBeUndefined();\n        events.push(\"tool\");\n      });\n      const press = lane(() => { events.push(\"press\"); });\n      await Promise.all([...strokes, click, press]);\n      expect(events).toEqual([\"stroke-1\", \"stroke-2\", \"stroke-3\", \"stroke-4\", \"stroke-5\", \"stroke-6\", \"tool\", \"press\"]);\n    } finally {\n      detach();\n    }\n  });\n\n  it(\"does not make a tool switch wait that is asked from inside a key's turn, or by a program\", async () => {\n    const root = {}, shell = {};\n    const detach = registerGestureLaneV1(root, createSendLaneV1());\n    try {\n      let nested: unknown = \"not run\";\n      await runAfterGestureLanesV1(root, async () => { nested = toolClickInTurnV1(root, shell, \"canvas\", { args: { utilityId: \"pen\" } }, async () => {}); }, true);\n      expect(nested).toBeUndefined();\n      expect(toolClickInTurnV1(root, shell, \"canvas\", { args: { utilityId: \"pen\" }, provenance: { origin: \"program\" } }, async () => {})).toBeUndefined();\n    } finally {\n      detach();\n    }\n  });\n\n  it(\"runs a key command at once when no lane is busy\", async () => {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⛓️key-chain/🧪️tests/🟦️.ts",
+   "find": "  test(\"a press waits for its predecessor without a timeout\", async () => {",
+   "replace": "  test(\"a tool button takes the same turn as a tool key\", () => {\n    const funnel = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), \"../../🖱️shell-actions/🟦️.ts\"), \"utf8\");\n    expect(funnel).toContain(\"toolClickInTurnV1(core.scope.rootRef, activeWindowIdRef, requestedWindowId, requested,\");\n  });\n\n  test(\"a press waits for its predecessor without a timeout\", async () => {"
+  }
+ ]
+}

@@ -7,6 +7,17 @@
    "const": {
     "tailCharacters": 65536,
     "errorCharacters": 200,
+    "lastLineCharacters": 170,
+    "tail": {
+     "lines": 20,
+     "exclude": [
+      "^\\s*\\d+ \\|",
+      "^\\s*\\|",
+      "^\\s*\\^+\\s*$"
+     ]
+    },
+    "hidden": "^\\s*\\[(?:capacity|implementation)\\]",
+    "volatile": "\\b[0-9a-f]{8,}\\b|\\d+",
     "retry": {
      "initialMilliseconds": 60000,
      "maximumMilliseconds": 900000
@@ -26,14 +37,14 @@
      },
      {
       "kind": "bundle",
-      "pattern": "Export named|Could not resolve|SyntaxError|bundl(e|ing) failed|Transform failed|Cannot find module"
+      "pattern": "Export named|Could not resolve|SyntaxError|bundl(e|ing) failed|Transform failed|Cannot find module|The live tree is not promoted:"
      }
     ],
     "kernel": "⌨️command/(?:[^/\\s'\"]+/)*?([^/\\s'\":]+)/🟦️\\.ts",
     "location": "((?:[^\\s:'\"()]+/)+[^\\s:'\"()/]+\\.(?:ts|tsx|mts|mjs|js|rs|json)):(\\d+)",
     "drop": [
      "^\\s*(?:Run|Lauf) \\S+",
-     "^\\s*\\[(?:capacity|implementation)\\]",
+     "^\\s*\\[(?:capacity|implementation)\\](?! The live tree is not promoted:)",
      "^\\s+at \\S",
      "^\\s*\\d+ \\|",
      "^\\s*\\^+\\s*$",
@@ -49,12 +60,25 @@
       "replace": "$1<redacted>@"
      },
      {
-      "pattern": "\\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL)[A-Za-z0-9_]*)\\s*[=:]\\s*\\S+",
+      "pattern": "\\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL)[A-Za-z0-9_]*)\\s*[=:]\\s*(?:\"[^\"]*\"|'[^']*'|\\S+)",
       "replace": "$1=<redacted>"
      },
      {
-      "pattern": "\\b([A-Z][A-Z0-9_]{2,})=\\S+",
+      "pattern": "\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|access[_-]?key|credential)s?)[\"']?\\s*[=:]\\s*(?!<redacted>)(?:\"[^\"]*\"|'[^']*'|\\S+)",
+      "flags": "i",
       "replace": "$1=<redacted>"
+     },
+     {
+      "pattern": "\\b([A-Z_][A-Z0-9_]+)=(?:\"[^\"]*\"|'[^']*'|\\S+)",
+      "replace": "$1=<redacted>"
+     },
+     {
+      "pattern": "file://[^\\s'\"`()<>]+",
+      "replace": "<path>"
+     },
+     {
+      "pattern": "(?<![^\\s'\"`(\\[{=:,;<>|])(?:/(?!/)|[A-Za-z]:[\\\\/](?!/)|\\\\\\\\)(?:[^\\s'\"`()<>\\[\\]{},;:|]| (?=[^\\s'\"`()<>\\[\\]{},;:|/\\\\]*[/\\\\]))+",
+      "replace": "<path>"
      },
      {
       "pattern": "\\b[A-Za-z0-9+_-]{32,}={0,2}",
@@ -76,6 +100,8 @@
       },
       "line": "{kind}{kernel}{at}: {error}; failing since {since}, {attempts} attempt(s)",
       "kernel": ", kernel {kernel}",
+      "code": "exit code {code}",
+      "last": "last line: {line}",
       "at": ", at {at}",
       "waiting": "waiting for the rest of a change to {file}: {error}; since {since}"
      },
@@ -93,12 +119,19 @@
       },
       "line": "{kind}{kernel}{at}: {error}; fehlgeschlagen seit {since}, {attempts} Versuch(e)",
       "kernel": ", Kernel {kernel}",
+      "code": "Exitcode {code}",
+      "last": "letzte Zeile: {line}",
       "at": ", bei {at}",
       "waiting": "wartet auf den Rest einer Änderung an {file}: {error}; seit {since}"
      }
     },
     "settleMilliseconds": 180000,
     "missing": [
+     {
+      "pattern": "The live tree is not promoted: \\S+ ENOENT (\\S+) \\(import ",
+      "file": 1,
+      "from": 0
+     },
      {
       "pattern": "Export named '[^']+' not found in module '([^']+)'",
       "file": 1,
@@ -170,6 +203,22 @@
       "string",
       "null"
      ]
+    },
+    "code": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "tail": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "string"
+     }
+    },
+    "same": {
+     "type": "string"
     }
    }
   }

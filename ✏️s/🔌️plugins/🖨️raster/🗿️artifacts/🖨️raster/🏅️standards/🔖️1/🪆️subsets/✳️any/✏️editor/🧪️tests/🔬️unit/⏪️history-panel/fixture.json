@@ -114,6 +114,18 @@
    "en": "Layers to Bottom",
    "de": "Ebenen ganz nach unten"
   },
+    "editLayerStyle": {
+      "en": "Edit Layer Style",
+      "de": "Ebenenstil bearbeiten"
+    },
+    "toggleDropShadow": {
+      "en": "Drop Shadow",
+      "de": "Schlagschatten"
+    },
+    "toggleOutline": {
+      "en": "Stroke",
+      "de": "Kontur"
+    },
   "mergeLayers": {
    "en": "Merge Selected Layers",
    "de": "Ausgewählte Ebenen vereinen"

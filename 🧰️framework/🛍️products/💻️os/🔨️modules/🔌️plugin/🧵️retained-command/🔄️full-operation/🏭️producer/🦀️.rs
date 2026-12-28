@@ -15,7 +15,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  }
  fn retire_original_producer(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_framework_job::OriginalTurnFailure>{
   let reserved=self.original_reserved_producer_pending();self.user_cancel_requested=true;self.terminal_seen=true;
-  if reserved{self.stage=MountedTypedCommandFullOperationStage::Publishing;if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
+  if reserved{if self.stage!=MountedTypedCommandFullOperationStage::Retiring{self.stage=MountedTypedCommandFullOperationStage::Publishing;}if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
   if let Some(request)=self.producer_request.as_mut(){
    if request.construction_retirement_demands(grant.maximum_copy_bytes)?.is_some(){
     let before=cx.retained_progress();
@@ -24,7 +24,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
    }
   }
   let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close::<semio_framework_value::ValueError>(cx,grant,|effect|semio_plugin_ownership::bounded_ownership::plugin_settle_value(semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.producer_request,&mut self.producer_request_retirement,effect)))?;
-  if !self.original_producer_pending(){self.stage=MountedTypedCommandFullOperationStage::Publishing;if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}}
+  if !self.original_producer_pending(){if self.stage!=MountedTypedCommandFullOperationStage::Retiring{self.stage=MountedTypedCommandFullOperationStage::Publishing;}if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}}
   Ok(PluginLifecycleStep::Progress(step.progress()))
  }
  fn drive_original_producer(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<PluginLifecycleStep,semio_framework_job::OriginalTurnFailure>{

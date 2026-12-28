@@ -532,11 +532,11 @@ fn countblank_respects_array_cache_ownership() {
     let cached = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(value)) };
     let book = workbook_of(&[("S", &[("B2", cached("\"\"", XlsxCellValue::InlineString(String::new()))), ("B3", number(0.0)), ("B4", number(7.0)), ("C1", cached("COUNTBLANK(B2:B4)", number(9.0)))])]);
     let mut group = XlsxArrayFormulaRange { sheet: "S".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: true, dynamic: false };
-    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group.clone()], &[]);
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group.clone()], &[], None);
     assert!(!incomplete && affected.is_empty());
     assert_eq!(updates.iter().find(|cell| cell.col == 2).unwrap().cached, Some(number(1.0)));
     group.unchanged = false;
-    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group], &[]);
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group], &[], None);
     assert!(incomplete && affected == vec![0]);
     assert_eq!(updates.iter().find(|cell| cell.col == 2).unwrap().cached, None);
 }
@@ -1109,7 +1109,7 @@ fn spill_references_use_only_the_refreshed_array_owner() {
         let anchor = XlsxCellValue::Formula { expr: "SEQUENCE(2,3)".into(), cached: Some(Box::new(number(1.0))) };
         let book = workbook_of(&[("S", &[("B2", anchor), ("C2", number(2.0)), ("D2", number(3.0)), ("B3", number(4.0)), ("C3", number(5.0)), ("D3", number(6.0)), ("F4", formula(expression))])]);
         let group = XlsxArrayFormulaRange { sheet: "S".into(), first_row: 2, first_col: 1, last_row: 3, last_col: 3, unchanged: false, dynamic: true };
-        let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group], &[0]);
+        let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&book, &book, &[], &[], &[group], &[0], None);
         assert!(!incomplete && affected.is_empty(), "{expression}");
         let result = updates.into_iter().find(|update| update.row == 4 && update.col == 5).and_then(|update| update.cached);
         let expected = if let Some(number) = row["result"].as_f64() { XlsxCellValue::Number(number) } else { XlsxCellValue::Error(row["result"].as_str().unwrap().into()) };
@@ -1248,4 +1248,111 @@ fn pivotby_spills_match_pandas_in_both_sort_orders() {
             assert_eq!(plan, XlsxSpillPlan::Ready { rows: rows.len() as u32, cols, values: expected.clone() }, "{formula}");
         }
     }
+}
+
+
+#[test]
+fn subtotal_recalculates_sparse_ranges_against_authored_row_visibility() {
+    use semio_s_artifact_stdio_xlsx_base_calculation::recalculate_after_edit_with_refreshed_arrays;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{
+        construction::build_minimal_xlsx,
+        snapshot::XlsxXmlPart,
+        vocabulary::{R_NS, SML_NS},
+    };
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📈️statistics/subtotal-ranges-fixture.json")).unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
+    let sheets = fixture["sheets"].as_object().unwrap();
+    let results = XlsxSheet {
+        name: "Results".into(),
+        cells: cases.iter().enumerate().map(|(index, case)| XlsxCell {
+            row: index as u32 + 1,
+            col: 0,
+            value: formula(case["formula"].as_str().unwrap()),
+        }).collect(),
+    };
+    let workbook = XlsxWorkbook {
+        sheets: std::iter::once(results).chain(sheets.keys().map(|name| XlsxSheet {
+            name: name.clone(),
+            cells: Vec::new(),
+        })).collect(),
+        ..Default::default()
+    };
+    let mut snapshot = build_minimal_xlsx(workbook);
+    for (index, metadata) in sheets.values().enumerate() {
+        let mut worksheet = format!(r#"<worksheet xmlns="{SML_NS}"><sheetData>"#);
+        for (index, value) in fixture["rows"].as_array().unwrap().iter().enumerate() {
+            let row = index + 1;
+            let hidden = metadata["hiddenRows"].as_array().is_some_and(|rows| rows.iter().any(|entry| entry.as_u64() == Some(row as u64)));
+            let visibility = if hidden { r#" hidden="1""# } else { "" };
+            worksheet.push_str(&format!(r#"<row r="{row}"{visibility}>"#));
+            match value {
+                serde_json::Value::Number(number) => worksheet.push_str(&format!(r#"<c r="A{row}"><v>{number}</v></c>"#)),
+                serde_json::Value::String(text) if text.starts_with('=') => worksheet.push_str(&format!(r#"<c r="A{row}"><f>{}</f></c>"#, &text[1..])),
+                serde_json::Value::String(error) if error.starts_with('#') => worksheet.push_str(&format!(r#"<c r="A{row}" t="e"><v>{error}</v></c>"#)),
+                serde_json::Value::String(text) => worksheet.push_str(&format!(r#"<c r="A{row}" t="inlineStr"><is><t>{text}</t></is></c>"#)),
+                serde_json::Value::Null => (),
+                _ => panic!("unsupported fixture cell {value}"),
+            }
+            worksheet.push_str("</row>");
+        }
+        worksheet.push_str("</sheetData>");
+        if let Some(reference) = metadata["filter"]["range"].as_str() {
+            worksheet.push_str(&format!(r#"<autoFilter ref="{reference}">"#));
+            if metadata["filter"]["controlsOnly"].as_bool() != Some(true) {
+                worksheet.push_str(r#"<filterColumn colId="0"><filters>"#);
+                for value in metadata["filter"]["allowed"].as_array().unwrap() {
+                    worksheet.push_str(&format!(r#"<filter val="{}"/>"#, value.as_str().unwrap()));
+                }
+                worksheet.push_str("</filters></filterColumn>");
+            }
+            worksheet.push_str("</autoFilter>");
+        }
+        let path = format!("xl/worksheets/sheet{}.xml", index + 2);
+        if let Some(reference) = metadata["table"].as_str().or_else(|| metadata["table"]["range"].as_str()) {
+            worksheet.push_str(&format!(r#"<tableParts count="1" xmlns:r="{R_NS}"><tablePart r:id="rIdTable"/></tableParts>"#));
+            let name = format!("table{}.xml", index + 2);
+            let table_path = format!("xl/tables/{name}");
+            let mut filters = String::new();
+            if let Some(allowed) = metadata["table"]["allowed"].as_array() {
+                filters.push_str(r#"<filterColumn colId="0"><filters>"#);
+                for value in allowed {
+                    filters.push_str(&format!(r#"<filter val="{}"/>"#, value.as_str().unwrap()));
+                }
+                filters.push_str("</filters></filterColumn>");
+            }
+            let document = xml_document_from_text(&format!(r#"<table xmlns="{SML_NS}" id="1" name="Quantities" displayName="Quantities" ref="{reference}"><autoFilter ref="{reference}">{filters}</autoFilter><tableColumns count="1"><tableColumn id="1" name="Quantity"/></tableColumns></table>"#)).unwrap();
+            snapshot.xml_parts.push(XlsxXmlPart { path: table_path, content_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml".into(), document });
+            snapshot.opc.add_relationship(&path, "rIdTable", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/table", &format!("../tables/{name}"));
+        }
+        worksheet.push_str("</worksheet>");
+        snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&worksheet).unwrap();
+    }
+    let workbook = snapshot.project_workbook().unwrap();
+    let (updates, _, incomplete) = recalculate_after_edit_with_refreshed_arrays(&workbook, &workbook, &[], &[], &[], &[], Some((&snapshot, &snapshot)));
+    assert!(incomplete, "the ambiguous filter must request recalculation in a spreadsheet");
+    for (index, case) in cases.iter().enumerate() {
+        let actual = updates.iter().find(|update| update.sheet == "Results" && update.row == index as u32 + 1).and_then(|update| update.cached.as_ref());
+        let expected = if case["deferWhenFilterCauseIsUnknown"].as_bool() == Some(true) {
+            None
+        } else if let Some(error) = case["expected"].as_str() {
+            Some(XlsxCellValue::Error(error.into()))
+        } else {
+            Some(number(case["expected"].as_f64().unwrap()))
+        };
+        assert_eq!(actual, expected.as_ref(), "{}", case["formula"]);
+    }
+
+    let mut cached = workbook.clone();
+    let index = cases.iter().position(|case| case["deferWhenFilterCauseIsUnknown"].as_bool() == Some(true)).unwrap();
+    let XlsxCellValue::Formula { cached: result, .. } = &mut cached.sheets[0].cells[index].value else { panic!("expected subtotal formula") };
+    *result = Some(Box::new(number(cases[index]["expected"].as_f64().unwrap())));
+    let (unchanged, _, _) = recalculate_after_edit_with_refreshed_arrays(&cached, &cached, &[], &[], &[], &[], Some((&snapshot, &snapshot)));
+    assert!(!unchanged.iter().any(|update| update.sheet == "Results" && update.row == index as u32 + 1));
+}
+
+#[test]
+fn sparse_lookup_uses_workbook_order_and_spreadsheet_patterns() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/sparse-lookups.json"));
 }

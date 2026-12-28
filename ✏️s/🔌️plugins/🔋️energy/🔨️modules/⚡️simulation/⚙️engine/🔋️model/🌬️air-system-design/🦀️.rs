@@ -82,8 +82,19 @@ impl AirSystemDesign {
     pub fn validate(&self, model: &Model) -> Result<(), &'static str> {
         let air_loop = model.air_loops.iter().find(|air_loop| air_loop.id == self.air_loop_id).ok_or("air-design-loop")?;
         let manager = model.setpoint_managers.iter().find(|manager| manager.id == self.setpoint_manager_id).ok_or("air-design-setpoint-manager")?;
-        if manager.kind == SetpointManagerKind::Scheduled && manager.schedule_id.is_none() {
-            return Err("air-design-setpoint-manager");
+        let has_schedule = |id| model.schedules.constants.iter().any(|schedule| schedule.id == id)
+            || model.schedules.daily.iter().any(|schedule| schedule.id == id)
+            || model.schedules.weekly.iter().any(|schedule| schedule.id == id)
+            || model.schedules.annual.iter().any(|schedule| schedule.id == id)
+            || model.schedules.time_series.iter().any(|schedule| schedule.id == id);
+        if !has_schedule(self.availability_schedule_id) {
+            return Err("air-design-availability");
+        }
+        match manager.kind {
+            SetpointManagerKind::Scheduled if !manager.schedule_id.is_some_and(has_schedule) => return Err("air-design-setpoint-manager"),
+            SetpointManagerKind::OutdoorAirReset { low_outdoor_c, high_outdoor_c, low_setpoint_c, high_setpoint_c }
+                if !low_outdoor_c.is_finite() || !high_outdoor_c.is_finite() || low_outdoor_c >= high_outdoor_c || !low_setpoint_c.is_finite() || !high_setpoint_c.is_finite() => return Err("air-design-setpoint-manager"),
+            _ => {}
         }
         if !(self.minimum_supply_temperature_c.is_finite() && self.maximum_supply_temperature_c.is_finite() && self.minimum_supply_temperature_c <= self.maximum_supply_temperature_c) {
             return Err("air-design-temperature-limits");

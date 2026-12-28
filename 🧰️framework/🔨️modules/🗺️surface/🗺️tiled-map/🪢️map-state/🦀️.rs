@@ -45,12 +45,14 @@ impl MapExtension for DefaultMapExtension {
 // #endregion 🔖️MapExtension
 
 // #region 🔖️MapContent
-/// 📍️ One overlay feature of the map descriptor: its id, its lon/lat coordinates (one for a point, a polyline for a line, a ring for an area) and an optional caption, style key, line width, icon and link.
+/// 📍️ One overlay feature of the map descriptor: its id, its lon/lat coordinates (one for a point, a polyline for a line, the outer ring for an area), an area's holes, and an optional caption, style key, line width, icon and link.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MapOverlayFeature {
     pub id: String,
     pub coordinates: Vec<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holes: Vec<Vec<[f64; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

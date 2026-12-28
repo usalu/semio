@@ -1,0 +1,64 @@
+{
+ "plan": "the Boolean tool goes: it has no action",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "e12b walk (aa3): booleanCombine does nothing on a click; nothing handles it. Removed from manifest, tables and keyboard cursor; union, intersect, subtract and exclude stay commands. selectMarquee leaves the utility id table. New law: every declared tool does something with one drag. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"booleanCombine\", LocalizedLabel::native(\"Boolean\", \"Boolesch\"), \"combine\", Some(\"Combine\"), UtilityCategory::Utilities))\n",
+   "replace": ""
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"booleanCombine\".into(), \"trace\".into(),",
+   "replace": "\"trace\".into(),"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "&[\"selectMarquee\", \"selectLasso\",",
+   "replace": "&[\"selectLasso\","
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "\"eyedropper\", \"booleanCombine\", \"trace\",",
+   "replace": "\"eyedropper\", \"trace\","
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "\"eyedropper\" | \"booleanCombine\" | \"trace\"",
+   "replace": "\"eyedropper\" | \"trace\""
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "\"eyedropper\", \"booleanCombine\", \"trace\", \"transformMove\"],);",
+   "replace": "\"eyedropper\", \"trace\", \"transformMove\"],);"
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🎬️actions/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "  {\"id\": \"booleanCombine\", \"allowsActionsWhileActive\": true},\n",
+   "replace": ""
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🎬️actions/🧬️schema/🔣️.json",
+   "find": "\"eyedropper\", \"booleanCombine\", \"trace\",",
+   "replace": "\"eyedropper\", \"trace\","
+  },
+  {
+   "id": "1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn set_camera_writes_runtime_and_emits_no_operations() {",
+   "replace": "/// 🧰️ No tool without an action: one drag from a shape changes the drawing, the selection or the picture, or asks the host for something.\n/// Pan is the host's own and Trace needs a picture, which its own law gives it.\n#[semio_framework_async_macros::async_test]\nasync fn every_declared_tool_does_something_with_one_drag() {\n    let tools: Vec<String> = create_drawing_app().utilities.iter().map(|utility| utility.id.clone()).filter(|id| id != \"transformMove\" && id != \"trace\").collect();\n    for tool in tools {\n        let (mut app, meta) = inline_selection_app().await;\n        let layers: Vec<_> = [(\"source\", 0.0, [1.0, 0.0, 0.0, 1.0]), (\"target\", 200.0, [0.0, 0.0, 1.0, 1.0])].into_iter().map(|(id, x, color)| {\n            let mut layer = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect(\"nonempty authored identity\"), id);\n            let base = semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer);\n            base.id = id.into();\n            base.transform.x = x;\n            base.attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color });\n            layer\n        }).collect();\n        load_drawing_fixture(&mut app, &DrawingSnapshot { id: \"every-tool\".into(), layers: layers.into(), ..Default::default() }).await;\n        settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;\n        let targets = serde_json::to_string(&vec![serde_json::json!({ \"granularity\": DRAWING_INTERACTION_GRANULARITY, \"id\": \"target\" })]).unwrap();\n        let admission = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ \"domainId\": DRAWING_INTERACTION_DOMAIN, \"targets\": targets, \"merge\": \"replace\", \"method\": \"pick\" }))), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();\n        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();\n        let meta = with_utility(&meta, &tool);\n        let painted = |scene: &semio_plugin::Canvas2dScene| format!(\"{}{:?}\", scene.folded_layers_json(), scene.overlay_layers_json);\n        let before = (app.snapshot().unwrap(), selected_strokes(&app).await, painted(&canvas_scene(rendered_drawing_canvas(&mut app, None, meta.view_state.as_ref().unwrap()).await.unwrap())));\n        let mut asked = false;\n        for command in [\n            DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 410.0, y: 310.0, width: 800.0, height: 600.0, ..Default::default() }),\n            DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, samples: Vec::new() }),\n            DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 470.0, y: 370.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }),\n        ] {\n            let (_, receipt) = settled(&mut app, command, &meta).await;\n            asked |= !receipt.effects.is_empty();\n        }\n        let after = (app.snapshot().unwrap(), selected_strokes(&app).await, painted(&canvas_scene(rendered_drawing_canvas(&mut app, None, meta.view_state.as_ref().unwrap()).await.unwrap())));\n        assert!(asked || after != before, \"{tool}: a drag does nothing\");\n    }\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn set_camera_writes_runtime_and_emits_no_operations() {"
+  }
+ ]
+}

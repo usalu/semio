@@ -8,9 +8,9 @@ import { screenToWorldLogical, type ObservedCameraRefV1 } from "../../📐️Can
 import { pixelLayers } from "../✍️editing/🟦️.ts";
 import { hidePreviewed } from "../✍️editing/🔄️transform/🟦️.ts";
 
-export type ViewAids = Readonly<{ rulers: boolean; grid: boolean; gridSpacing: number; guides: boolean; snapping: boolean }>;
+export type ViewAids = Readonly<{ rulers: boolean; grid: boolean; gridSpacing: number; guides: boolean; snapping: boolean; autoSelect: boolean }>;
 
-const DEFAULT_VIEW_AIDS: ViewAids = { rulers: false, grid: false, gridSpacing: 32, guides: true, snapping: true };
+const DEFAULT_VIEW_AIDS: ViewAids = { rulers: false, grid: false, gridSpacing: 32, guides: true, snapping: true, autoSelect: true };
 
 const labels = {
   en: {

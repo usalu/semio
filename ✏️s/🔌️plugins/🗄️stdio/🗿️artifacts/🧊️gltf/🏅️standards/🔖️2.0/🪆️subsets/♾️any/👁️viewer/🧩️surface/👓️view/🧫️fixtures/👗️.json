@@ -1,0 +1,11 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "extensionsUsed": ["KHR_materials_variants"],
+    "extensions": { "KHR_materials_variants": { "variants": [{ "name": "red" }, {}] } },
+    "materials": [{}, {}],
+    "meshes": [{ "primitives": [{ "attributes": {}, "material": 0, "extensions": { "KHR_materials_variants": { "mappings": [{ "material": 1, "variants": [1, 0] }] } } }] }]
+  },
+  "names": ["red", "1"],
+  "usedBy": [[], ["red", "1"]]
+}

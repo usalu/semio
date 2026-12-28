@@ -7,19 +7,14 @@ use super::*;
 //#region ShellChrome
 impl DirectoryState {
     /// 👕️ Every board window of the attached session as the presence wire names it — camera, size and
-    /// the world point under the pointer (`crate::canvas_presence::board_presence_view`) — plus the
-    /// active utility of the board under the pointer, React's `publishLocalActiveToolV1`.
-    pub fn board_presence_views(&self, surfaces: &SurfaceState) -> (Vec<PresenceWindowView>, Option<String>) {
-        let mut active_tool = None;
+    /// the world point under the pointer (`crate::canvas_presence::board_presence_view`).
+    pub fn board_presence_views(&self, surfaces: &SurfaceState) -> Vec<PresenceWindowView> {
         let mut views: Vec<PresenceWindowView> = surfaces
             .board2d_states
             .iter()
             .filter_map(|(host_id, surface)| {
-                let (camera, utility) = semio_renderer_wgpu_engine_board::board2d::board2d_presence_state(host_id)?;
+                let (camera, _) = semio_renderer_wgpu_engine_board::board2d::board2d_presence_state(host_id)?;
                 let view = semio_renderer_wgpu_hub_workspace::canvas_presence::board_presence_view(&surface.window_id, surface.bounds, camera, self.presence_pointer);
-                if view.pointer.is_some() {
-                    active_tool = utility;
-                }
                 Some(view)
             })
             .collect();
@@ -31,7 +26,7 @@ impl DirectoryState {
             let window_id = state.session.window_instance_id.as_deref()?;
             Some(semio_renderer_wgpu_hub_workspace::canvas_presence::world_presence_view(window_id, state.session.bounds, world_presence_camera(state.orbit_view()), self.presence_pointer))
         }));
-        (views, active_tool)
+        views
     }
 
     /// 👥️ Every board window's peer overlays from the verified roster: the other actors' cursors,

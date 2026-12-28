@@ -12,7 +12,7 @@ export type PortableDocumentArchiveReadOptions = Readonly<{ signal?: AbortSignal
 
 const MAGIC = new TextEncoder().encode("SEMIOARC");
 const text = new TextEncoder();
-const invalid = (): never => { throw new Error("invalid portable document archive"); };
+const invalid: () => never = () => { throw new Error("invalid portable document archive"); };
 const numberBytes = (value: number): Uint8Array<ArrayBuffer> => {
   const bytes = new Uint8Array(4);
   new DataView(bytes.buffer).setUint32(0, value, true);

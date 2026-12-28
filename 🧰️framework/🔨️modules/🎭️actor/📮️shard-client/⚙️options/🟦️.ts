@@ -34,6 +34,8 @@ export interface ShardClientOptions {
   readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
   /** 🪦️ Fired with the `trap` report of a live activation: that guest can take no further turn, so its instances are lost. */
   readonly onActorDead?: (actorId: string, message: string) => void;
+  /** ⚰️ Fired once per activation when its guest reports a terminal Poll failure: every later turn answers `actor-poll.terminal`, whichever caller asks. */
+  readonly onActorTerminal?: (actorId: string, message: string, unfinished: boolean) => void;
   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).

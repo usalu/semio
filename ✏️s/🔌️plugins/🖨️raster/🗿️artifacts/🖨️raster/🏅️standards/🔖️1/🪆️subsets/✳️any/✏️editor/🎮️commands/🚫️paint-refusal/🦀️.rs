@@ -14,7 +14,7 @@ pub fn raster_fault(code: &'static str) -> Fault {
 /// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
 pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
     use semio_ui_locale::LocalizedLabel;
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 25]> = std::sync::LazyLock::new(|| {
+    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 27]> = std::sync::LazyLock::new(|| {
         [
             ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
             ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
@@ -24,12 +24,14 @@ pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::Local
             ("raster.paint.tool-invalid", LocalizedLabel::native("Only the brush, the pencil and the eraser paint strokes.", "Nur Pinsel, Bleistift und Radierer malen Striche.")),
             ("raster.paint.content-layer", LocalizedLabel::native("Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.", "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.")),
             ("raster.paint.layer-hidden", LocalizedLabel::native("Show the layer to paint on it.", "Die Ebene einblenden, um darauf zu malen.")),
+            ("raster.paint.alpha-locked", LocalizedLabel::native("The layer's transparent pixels are locked. Unlock them to erase or clear.", "Die transparenten Pixel der Ebene sind gesperrt. Zum Radieren oder Leeren entsperren.")),
             ("raster.paint.target-missing", LocalizedLabel::native("The selected layer has nothing to paint: no pixels, or no mask while painting the mask.", "Die gewählte Ebene hat nichts zum Malen: keine Pixel, oder keine Maske beim Malen der Maske.")),
             ("raster.brush.color-invalid", LocalizedLabel::native("The brush colour is not a valid #rrggbb colour.", "Die Pinselfarbe ist keine gültige #rrggbb-Farbe.")),
             ("raster.fill.seed-invalid", LocalizedLabel::native("The fill starts outside the layer's pixels.", "Die Füllung beginnt außerhalb der Pixel der Ebene.")),
             ("raster.fill.invalid", LocalizedLabel::native("The selection cannot be filled.", "Die Auswahl lässt sich nicht füllen.")),
             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255.", "Die Farbtoleranz muss zwischen 0 und 255 liegen.")),
             ("raster.filter.invalid", LocalizedLabel::native("This filter or one of its parameters is not valid.", "Dieser Filter oder einer seiner Parameter ist ungültig.")),
+            ("raster.filter.unchanged", LocalizedLabel::native("Nothing to change: this amount leaves the pixels as they are.", "Nichts zu ändern: Diese Stärke lässt die Pixel unverändert.")),
             ("raster.gradient.invalid", LocalizedLabel::native("A gradient needs two different points.", "Ein Verlauf braucht zwei verschiedene Punkte.")),
             ("raster.paint-tool.invalid", LocalizedLabel::native("This tool setting is not valid.", "Diese Werkzeugeinstellung ist ungültig.")),
             ("raster.retouch.invalid", LocalizedLabel::native("This retouch stroke is not valid.", "Dieser Retuschestrich ist ungültig.")),

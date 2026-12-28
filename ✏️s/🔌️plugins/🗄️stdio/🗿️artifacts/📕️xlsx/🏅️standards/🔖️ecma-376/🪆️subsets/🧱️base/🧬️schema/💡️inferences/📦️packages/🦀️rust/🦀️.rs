@@ -17,27 +17,18 @@ pub mod standards {
                 pub mod schema {
                     #[path = "."]
                     pub mod inferences {
-                        #[path = "../../🧮️cell-nodes/🦀️.rs"]
-                        pub mod cell_nodes;
-                        #[path = "../../📐️cell-placement/🦀️.rs"]
-                        pub mod cell_placement;
-                        #[path = "../../🌿️xml-edits/🦀️.rs"]
-                        pub mod xml_edits;
+                        pub use semio_s_artifact_stdio_xlsx_base_worksheet_primitives::cell_nodes;
+                        pub use semio_s_artifact_stdio_xlsx_base_worksheet_primitives::cell_placement;
+                        pub use semio_s_artifact_stdio_xlsx_base_worksheet_primitives::xml_edits;
                         #[path = "../../🧮️array-edit/🦀️.rs"]
                         pub mod array_edit;
-                        #[path = "../../📚️inventory/🦀️.rs"]
-                        pub mod inventory;
+                        pub use semio_s_artifact_stdio_xlsx_base_worksheet_primitives::inventory;
                         #[path = "../../🧭️cell-address/🦀️.rs"]
                         pub mod cell_address;
                         #[path = "../../🦀️.rs"]
                         mod component;
                         pub use component::*;
-                        #[path = "."]
-                        pub mod outline {
-                            #[path = "../../🧾outline/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                        }
+                        pub use semio_s_artifact_stdio_xlsx_base_worksheet_primitives::outline;
                     }
                 }
                 #[path = "."]

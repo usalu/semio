@@ -15,6 +15,9 @@ const[verb="status",key]=process.argv.slice(2).filter(value=>!value.startsWith("
 const root=resolve(argument("root")??process.cwd()),state=resolve(argument("state")??join(homedir(),policy.stateDirectory));
 const store=argument("store")??process.env.SEMIO_FLEET_STORE_ROOT??policy.storeRoots.find(folder=>existsSync(join(folder,"v1","origins")))??policy.storeRoots[0]!;
 
+/** 🚪️ `fleet agents` runs through the door script of the checkout: an installed `repo` can be older than this verb. */
+const agentsDoor="./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts";
+
 async function run(command:string[],timeoutMs:number){
  const child=Bun.spawn(command,{cwd:root,stdout:"pipe",stderr:"pipe",stdin:"ignore"}),timer=setTimeout(()=>child.kill(),timeoutMs);
  const[out,error,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
@@ -52,7 +55,7 @@ const world:GuardWorldV1={
   const first=findings[0]!,values={origin,count:String(findings.length),first:first.message.en};
   if(process.argv.includes("--no-report"))return;
   const notice=shaV1(findings.map(finding=>finding.key).join()).slice(0,16),message=messageV1("report",values);
-  if((await run(["repo","fleet","agents","send",`--to=${origin}`,`--notice=${notice}`,`--en=${message.en}`.slice(0,4000),`--de=${message.de}`.slice(0,4000)],policy.askMs)).code===0)return;
+  if((await run(["repo",agentsDoor,"repo","fleet","agents","send",`--to=${origin}`,`--notice=${notice}`,`--en=${message.en}`.slice(0,4000),`--de=${message.de}`.slice(0,4000)],policy.askMs)).code===0)return;
   await run(["repo","blocker","report",`--summary=${messageV1("report",values).en}`,`--detail=${findings.map(finding=>`${finding.message.en} / ${finding.message.de}`).join("\n")}`,"--severity=blocking","--category=replica","--scope=fleet",`--area=${first.missing.path}`,"--suggestion=Publish a change as one set and keep peers from applying a part of it","--suggestion-kind=fix"],policy.askMs);
  },
 };
@@ -122,7 +125,7 @@ async function watch(){
   for(const alarm of step.ring){
    const line=rung(alarm);
    console.log(`STOPS ${argument("language")==="de"?line.de:line.en}`);
-   if(!process.argv.includes("--no-report"))await run(["repo","fleet","agents","send",`--to=${policy.alarmOrigin}`,`--notice=${shaV1(`${alarm.key} ${alarm.rings}`).slice(0,16)}`,`--en=${line.en}`.slice(0,4000),`--de=${line.de}`.slice(0,4000)],policy.askMs);
+   if(!process.argv.includes("--no-report"))await run(["repo",agentsDoor,"repo","fleet","agents","send",`--to=${policy.alarmOrigin}`,`--notice=${shaV1(`${alarm.key} ${alarm.rings}`).slice(0,16)}`,`--en=${line.en}`.slice(0,4000),`--de=${line.de}`.slice(0,4000)],policy.askMs);
   }
   await Bun.sleep(policy.intervalMs);
  }

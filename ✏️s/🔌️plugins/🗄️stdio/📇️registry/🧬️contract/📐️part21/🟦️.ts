@@ -181,16 +181,30 @@ class Reader {
   record(): Part21Record {const name = this.name(); return {name, args: this.list(0)};}
 }
 
-/** 📥️ Parses one complete exchange structure with every value and complex record retained. */
-export function parsePart21(text: string, options: Part21Options = {}, control?: Part21Control): Part21Document {
-  const reader = new Reader(text, options, control);
+function readHeader(reader: Reader): Part21Header {
   reader.expect("ISO-10303-21"); reader.expect(";"); reader.expect("HEADER"); reader.expect(";");
   const header: Part21Header = {fileDescription: [], fileName: [], fileSchema: []};
   for (const [name, key] of [["FILE_DESCRIPTION", "fileDescription"], ["FILE_NAME", "fileName"], ["FILE_SCHEMA", "fileSchema"]] as const) {
     const record = reader.record(); if (record.name !== name) reader.fail("expected mandatory header " + name);
     header[key] = record.args; reader.expect(";");
   }
-  reader.expect("ENDSEC"); reader.expect(";"); reader.expect("DATA"); reader.expect(";");
+  reader.expect("ENDSEC"); reader.expect(";");
+  return header;
+}
+
+/** 🧭 Read the original Part-21 header with the same grammar as full exchange decoding. */
+export function readPart21Header(text: string, options: Part21Options = {}): Part21Header {
+  const reader = new Reader(text, options);
+  const header = readHeader(reader);
+  reader.control.finish();
+  return header;
+}
+
+/** 📥️ Parses one complete exchange structure with every value and complex record retained. */
+export function parsePart21(text: string, options: Part21Options = {}, control?: Part21Control): Part21Document {
+  const reader = new Reader(text, options, control);
+  const header = readHeader(reader);
+  reader.expect("DATA"); reader.expect(";");
   const instances: Part21Instance[] = [];
   while (!reader.take("ENDSEC")) {
     reader.expect("#"); const id = reader.natural(); reader.expect("="); const entities: Part21Record[] = [];

@@ -524,14 +524,20 @@ fn temporary_files(directory: &Path) -> Vec<TemporaryFile> {
     files
 }
 
-fn prune_empty(directory: &Path, keep: bool) -> bool {
-    let Ok(entries) = std::fs::read_dir(directory) else { return false };
-    let mut empty = true;
-    for entry in entries.flatten() {
-        if entry.file_type().is_ok_and(|kind| kind.is_dir()) && prune_empty(&entry.path(), false) { continue; }
-        empty = false;
+fn prune_removed_parents(root: &Path, removed: &[PathBuf]) {
+    let mut directories = Vec::new();
+    for file in removed {
+        if !file.starts_with(root) { continue; }
+        let mut parent = file.parent();
+        while let Some(directory) = parent {
+            if directory == root || !directory.starts_with(root) { break; }
+            directories.push(directory.to_path_buf());
+            parent = directory.parent();
+        }
     }
-    empty && (keep || std::fs::remove_dir(directory).is_ok())
+    directories.sort_by(|left, right| right.components().count().cmp(&left.components().count()).then_with(|| left.cmp(right)));
+    directories.dedup();
+    for directory in directories { let _ = std::fs::remove_dir(directory); }
 }
 
 /// 🧹️ Collects the compiler temporaries and the test scratch (`CARGO_TARGET_TMPDIR`, which test binaries fill and a killed run never empties) of every lane of the cache root `u_root`, the reserved test lane included: the holders and the compilers of a lane are read again before every batch of files and each file is checked against them right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Without `pressure` only the files untouched for the stale age go. Removal stops once `enough()` says the volume has what was needed. Cancellation and progress are served between batches of 256 files.
@@ -553,6 +559,7 @@ pub fn reclaim_temporaries(u_root: &Path, pressure: bool, enough: &dyn Fn() -> b
         let rows: Vec<&TemporaryRemoval> = plan.iter().filter(|row| row.lane == lane.id).collect();
         if rows.is_empty() { continue; }
         let mut gained = (0usize, 0u64);
+        let mut removed = Vec::new();
         for batch in rows.chunks(number("temporariesBatchFiles") as usize) {
             if (options.cancelled)() { report.cancelled = true; break; }
             if !options.dry_run && done > 0 && enough() { break; }
@@ -563,14 +570,20 @@ pub fn reclaim_temporaries(u_root: &Path, pressure: bool, enough: &dyn Fn() -> b
             for row in batch {
                 let fresh = std::fs::symlink_metadata(&row.path).ok().and_then(|facts| facts.modified().ok()).and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map(|elapsed| elapsed.as_millis() as i128);
                 if !matches!((fresh, cutoff), (Some(fresh), Some(cutoff)) if fresh < cutoff) { continue; }
-                if std::fs::remove_file(&row.path).is_ok() { gained.0 += 1; gained.1 += row.bytes; }
+                if std::fs::remove_file(&row.path).is_ok() { gained.0 += 1; gained.1 += row.bytes; removed.push(PathBuf::from(&row.path)); }
             }
             done += batch.len();
             (options.progress)(done, total, &lane.id);
         }
         report.files += gained.0;
         report.freed_bytes += gained.1;
-        if gained.0 > 0 { report.lanes.insert(lane.id.clone(), (gained.0, gained.1)); if !options.dry_run { prune_empty(&paths.temporaries, true); prune_empty(&paths.target.join(word("testScratchDirectory")), true); } }
+        if gained.0 > 0 {
+            report.lanes.insert(lane.id.clone(), (gained.0, gained.1));
+            if !options.dry_run && lanes::holder_starts(paths).is_empty() && !compiler_active(store, &lane.id) {
+                prune_removed_parents(&paths.temporaries, &removed);
+                prune_removed_parents(&paths.target.join(word("testScratchDirectory")), &removed);
+            }
+        }
         if report.cancelled { break; }
     }
     report

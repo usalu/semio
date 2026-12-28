@@ -1,5 +1,6 @@
 {
   "cases": [
+    { "name": "missing ownership tests", "source": true, "tests": true, "ownership": false, "admit": false },
     { "name": "complete owned suite", "source": true, "tests": true, "admit": true },
     { "name": "missing owned source", "source": false, "tests": true, "admit": false },
     { "name": "missing owned tests", "source": true, "tests": false, "admit": false },

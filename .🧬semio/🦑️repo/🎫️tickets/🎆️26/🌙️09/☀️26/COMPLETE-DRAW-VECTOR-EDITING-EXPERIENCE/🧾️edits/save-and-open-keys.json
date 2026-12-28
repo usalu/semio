@@ -1,0 +1,40 @@
+{
+ "plan": "🔎️basics-by-reading.md",
+ "owner": "OS shell: keys",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. Mod+S saves the natural file or says everything is saved; Mod+O opens the file picker. Not compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "/** 📄️ Exact natural representation mounted by one editor definition. */",
+   "replace": "/** ⌨️ What Mod+S and Mod+O ask of the shell: an app with a file format saves or opens its file; without one Mod+S is answered that everything is saved already, so the browser never offers to save the page. */\nexport function fileKeyV1(event: Readonly<{ key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }>, savesFiles: boolean): \"save\" | \"saved\" | \"open\" | null {\n  if (event.ctrlKey === event.metaKey || event.shiftKey || event.altKey) return null;\n  const key = event.key.toLowerCase();\n  if (key === \"s\") return savesFiles ? \"save\" : \"saved\";\n  return key === \"o\" && savesFiles ? \"open\" : null;\n}\n\n/** 🗝️ Answers Mod+S and Mod+O for the shell's key handler: true when the key was one of them, so nothing else acts on it. A held key is answered once. */\nexport function answerFileKeyV1(event: Parameters<typeof fileKeyV1>[0] & Readonly<{ repeat: boolean; preventDefault(): void }>, savesFiles: boolean, ports: Readonly<{ save(): unknown; open(): unknown; saidSaved(): void }>): boolean {\n  const asked = fileKeyV1(event, savesFiles);\n  if (asked === null) return false;\n  event.preventDefault();\n  if (!event.repeat) ({ save: ports.save, open: ports.open, saved: ports.saidSaved })[asked]();\n  return true;\n}\n\n/** 💾️ The sentence Mod+S gets where there is no file to save. */\nexport const EVERYTHING_SAVED_LABEL_V1 = { en: \"Everything is saved already.\", de: \"Alles ist bereits gespeichert.\" } as const;\n\n/** 📄️ Exact natural representation mounted by one editor definition. */"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { documentTransferNoticeTextV1 } from \"../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts\";",
+   "replace": "import { answerFileKeyV1, EVERYTHING_SAVED_LABEL_V1, naturalFileFormatV1, documentTransferNoticeTextV1 } from \"../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts\";"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "      const owner = { shell: scope.rootRef, pluginId, appId: keyApp.id, instanceId: focusedProgram?.instanceId ?? session.instanceId, windowId: focusedWindowId };\n",
+   "replace": "      if (answerFileKeyV1(event, naturalFileFormatV1(keyApp) !== null, {\n        save: () => documentTransferRef.current.saveNaturalFile(),\n        open: () => documentTransferRef.current.openNaturalFile(),\n        saidSaved: () => showTransientNotice(localizedLabelTextV1(EVERYTHING_SAVED_LABEL_V1, uiLocale), \"info\", \"file.already-saved\"),\n      })) return;\n      const owner = { shell: scope.rootRef, pluginId, appId: keyApp.id, instanceId: focusedProgram?.instanceId ?? session.instanceId, windowId: focusedWindowId };\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏷️natural-file-save-name/🟦️.ts",
+   "find": "import { naturalFileNameV1, naturalFileSaveNameV1 } from",
+   "replace": "import { answerFileKeyV1, fileKeyV1, naturalFileNameV1, naturalFileSaveNameV1 } from"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏷️natural-file-save-name/🟦️.ts",
+   "find": "describe(\"saved natural file names keep the original file name\", () => {",
+   "replace": "describe(\"Mod+S and Mod+O are answered by the shell\", () => {\n  const press = (key: string, extra: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = { metaKey: true }) => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...extra });\n  it(\"saves and opens a file where the app has one, and says that all is saved where it has none\", () => {\n    expect([fileKeyV1(press(\"s\"), true), fileKeyV1(press(\"S\", { ctrlKey: true }), true), fileKeyV1(press(\"o\"), true)]).toEqual([\"save\", \"save\", \"open\"]);\n    expect([fileKeyV1(press(\"s\"), false), fileKeyV1(press(\"o\"), false)]).toEqual([\"saved\", null]);\n    expect([fileKeyV1(press(\"s\", {}), true), fileKeyV1(press(\"s\", { metaKey: true, shiftKey: true }), true), fileKeyV1(press(\"o\", { ctrlKey: true, altKey: true }), true)]).toEqual([null, null, null]);\n  });\n  it(\"prevents the browser's own answer and acts once, however long the key is held\", () => {\n    const done: string[] = [];\n    const ports = { save: () => done.push(\"save\"), open: () => done.push(\"open\"), saidSaved: () => done.push(\"said\") };\n    const held = (key: string, repeat = false) => ({ ...press(key), repeat, preventDefault: () => done.push(\"prevented\") });\n    expect([answerFileKeyV1(held(\"s\"), true, ports), answerFileKeyV1(held(\"s\", true), true, ports), answerFileKeyV1(held(\"o\"), true, ports), answerFileKeyV1(held(\"s\"), false, ports), answerFileKeyV1(held(\"a\"), true, ports)]).toEqual([true, true, true, true, false]);\n    expect(done).toEqual([\"prevented\", \"save\", \"prevented\", \"prevented\", \"open\", \"prevented\", \"said\"]);\n  });\n});\n\ndescribe(\"saved natural file names keep the original file name\", () => {"
+  }
+ ]
+}

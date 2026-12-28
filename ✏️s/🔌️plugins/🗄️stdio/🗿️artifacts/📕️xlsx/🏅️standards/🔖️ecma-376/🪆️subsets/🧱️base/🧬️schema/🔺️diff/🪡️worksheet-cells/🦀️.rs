@@ -38,6 +38,10 @@ pub use clear::{ClearCellPatch, clear_cell_patch};
 mod rich_text;
 pub use rich_text::replace_shared_string_text;
 
+#[path = "pane.rs"]
+mod pane;
+pub use pane::{PaneEdit, PanePatch, pane_view_revision, worksheet_pane_patch};
+
 fn after_address(snapshot: &XlsxSnapshot, worksheet: &XlsxWorksheetAddress, root: &XmlNode, patch: &XmlDiff) -> Result<XlsxWorksheetAddress, String> {
     let patch = patch.root.as_ref().ok_or("worksheet cell patch has no root")?;
     let view = XmlPatchView::new(root, patch).map_err(|error| error.to_string())?;
@@ -47,3 +51,6 @@ fn after_address(snapshot: &XlsxSnapshot, worksheet: &XlsxWorksheetAddress, root
 #[cfg(test)]
 #[path = "clear-test.rs"]
 mod clear_test;
+#[cfg(test)]
+#[path = "pane-test.rs"]
+mod pane_test;

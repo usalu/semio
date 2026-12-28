@@ -1,4 +1,26 @@
 {
+  "storage": [
+    {"name": "both stores answer", "indexedDB": "present", "localStorage": "present", "usable": true},
+    {"name": "the browser blocks site data", "indexedDB": "throws", "localStorage": "throws", "usable": false},
+    {"name": "only the settings store is refused", "indexedDB": "present", "localStorage": "throws", "usable": false},
+    {"name": "no database at all", "indexedDB": "absent", "localStorage": "present", "usable": false}
+  ],
+  "dataDirs": [
+    {"name": "no hub keeps documents in the browser", "configured": null, "hub": false, "storage": true, "dataDir": "/@browser"},
+    {"name": "no hub and no storage keeps them nowhere", "configured": null, "hub": false, "storage": false, "dataDir": null},
+    {"name": "a site built for the browser folder without storage keeps them nowhere", "configured": "/@browser", "hub": false, "storage": false, "dataDir": null},
+    {"name": "a site built for the browser folder keeps it", "configured": "/@browser", "hub": false, "storage": true, "dataDir": "/@browser"},
+    {"name": "a folder of the host needs no browser storage", "configured": "/semio", "hub": false, "storage": false, "dataDir": "/semio"},
+    {"name": "a hub shell has no data folder of its own", "configured": null, "hub": true, "storage": true, "dataDir": null}
+  ],
+  "shown": [
+    {"state": "fresh", "reopening": null, "followed": false, "shown": "fresh"},
+    {"state": "fresh", "reopening": "pending", "followed": false, "shown": "opening"},
+    {"state": "fresh", "reopening": "missed", "followed": false, "shown": "unopened"},
+    {"state": "fresh", "reopening": "missed", "followed": true, "shown": "diverged"},
+    {"state": "unavailable", "reopening": "missed", "followed": true, "shown": "unavailable"},
+    {"state": "saved", "reopening": "pending", "followed": false, "shown": "saved"}
+  ],
   "cases": [
     {"status": {"persisted": true, "pendingMutations": 0}, "writer": true, "unopened": false, "opening": true, "state": "opening", "live": false, "attached": true, "available": true, "loses": [false, false]},
     {"status": null, "writer": null, "unopened": false, "opening": true, "state": "opening", "live": false, "attached": true, "available": true, "loses": [false, false]},
@@ -9,6 +31,7 @@
     {"status": {"persisted": true, "pendingMutations": 2}, "writer": true, "unopened": false, "state": "saving", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 0}, "writer": null, "unopened": false, "state": "saving", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": true, "pendingMutations": 0}, "writer": false, "unopened": false, "state": "follower", "live": false, "attached": true, "available": true, "loses": [false, false]},
+    {"status": {"persisted": false, "pendingMutations": 1}, "writer": false, "unopened": false, "state": "saving", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "quota-exceeded"}, "writer": true, "unopened": false, "state": "full", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "document-too-large"}, "writer": true, "unopened": false, "state": "large", "live": true, "attached": true, "available": true, "loses": [true, true]},
     {"status": {"persisted": false, "pendingMutations": 1, "code": "folder-write-failed"}, "writer": true, "unopened": false, "state": "failed", "live": true, "attached": true, "available": true, "loses": [true, true]},

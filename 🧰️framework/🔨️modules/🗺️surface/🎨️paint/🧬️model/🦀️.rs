@@ -202,6 +202,8 @@ pub struct PaintEditCommand {
     pub target:PaintTarget,
     pub tool:&'static str,
     pub points:Vec<[f64;2]>,
+    /// 🖊️ One pen pressure byte per point, 255 for a pointer without one.
+    pub pressures:Vec<u8>,
     pub params:EditParams,
     /// 🌊️ Where the edit sits in a streamed stroke (`stream`, `commit`, `abort`); `None` for a whole stroke or a click.
     pub phase:Option<&'static str>,
@@ -215,11 +217,11 @@ pub struct PaintEditCommand {
 impl PaintEditCommand {
     /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
     /// target from its session.
-    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
+    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else if self.tool=="magicEraser"{"magicErase"}else{"paintStroke"}}}
     /// 🎯️ The target the edit paints: the layer's pixels or its mask.
     pub fn target(&self)->PaintTarget{self.target}
     pub fn close_step(&mut self)->bool{
-        self.layer_id.pop().is_none()&&self.points.pop().is_none()&&self.press.pop().is_none()
+        self.layer_id.pop().is_none()&&self.points.pop().is_none()&&self.pressures.pop().is_none()&&self.press.pop().is_none()
     }
 }
 

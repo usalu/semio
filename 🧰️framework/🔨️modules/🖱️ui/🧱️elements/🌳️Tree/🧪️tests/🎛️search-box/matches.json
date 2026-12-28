@@ -1,0 +1,4 @@
+[
+  { "query": "create", "visible": ["actions", "row-0"], "label": "Create View…" },
+  { "query": "wall", "visible": ["actions", "row-10"], "label": "Wall Tool" }
+]

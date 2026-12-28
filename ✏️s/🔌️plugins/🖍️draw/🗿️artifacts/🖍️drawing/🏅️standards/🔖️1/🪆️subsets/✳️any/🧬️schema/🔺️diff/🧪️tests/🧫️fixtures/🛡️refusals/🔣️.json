@@ -1,0 +1,1438 @@
+{
+ "base": {
+  "schema": "drawing.document",
+  "id": "refusals",
+  "layers": [
+   {
+    "kind": "shape",
+    "id": "A",
+    "name": "A",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "shapeKind": "rect",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 4,
+     "height": 4
+    }
+   },
+   {
+    "kind": "group",
+    "id": "G",
+    "name": "G",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "children": [
+     {
+      "kind": "shape",
+      "id": "B",
+      "name": "B",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 0,
+       "y": 0,
+       "scaleX": 1,
+       "scaleY": 1,
+       "rotation": 0,
+       "shear": 0
+      },
+      "attributes": {
+       "fillRule": "nonzero",
+       "fill": {
+        "kind": "solid",
+        "color": [
+         0,
+         0,
+         0,
+         1
+        ]
+       }
+      },
+      "shapeKind": "rect",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 4,
+       "height": 4
+      }
+     },
+     {
+      "kind": "shape",
+      "id": "C",
+      "name": "C",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+       "x": 0,
+       "y": 0,
+       "scaleX": 1,
+       "scaleY": 1,
+       "rotation": 0,
+       "shear": 0
+      },
+      "attributes": {
+       "fillRule": "nonzero",
+       "fill": {
+        "kind": "solid",
+        "color": [
+         0,
+         0,
+         0,
+         1
+        ]
+       }
+      },
+      "shapeKind": "rect",
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "width": 4,
+       "height": 4
+      }
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "id": "D",
+    "name": "D",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "shapeKind": "rect",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 4,
+     "height": 4
+    }
+   },
+   {
+    "kind": "path",
+    "id": "P",
+    "name": "P",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       4,
+       4
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "text",
+    "id": "T",
+    "name": "T",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "x": 0,
+    "y": 0,
+    "content": "t",
+    "size": 10,
+    "fontFamily": "anta"
+   },
+   {
+    "kind": "image",
+    "id": "I",
+    "name": "I",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "imageKey": "k",
+    "width": 4,
+    "height": 4
+   }
+  ],
+  "artboard": {
+   "width": 64,
+   "height": 64
+  }
+ },
+ "rows": [
+  {
+   "name": "removed-not-at-its-address",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 2
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "removed",
+    "0"
+   ]
+  },
+  {
+   "name": "removed-twice",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 0
+      },
+      {
+       "id": "A",
+       "index": 0
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "removed",
+    "1"
+   ]
+  },
+  {
+   "name": "moved-not-at-its-address",
+   "diff": {
+    "layers": {
+     "moved": [
+      {
+       "id": "A",
+       "from": {
+        "index": 2
+       },
+       "to": {
+        "index": 0
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "moved",
+    "0"
+   ]
+  },
+  {
+   "name": "moved-and-removed",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 0
+      }
+     ],
+     "moved": [
+      {
+       "id": "A",
+       "from": {
+        "index": 0
+       },
+       "to": {
+        "index": 1
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "moved",
+    "0"
+   ]
+  },
+  {
+   "name": "modified-unknown",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "Z",
+       "patch": {
+        "name": "z"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "removed-and-modified",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 0
+      }
+     ],
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "name": "z"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.conflicting-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "modified-twice",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "name": "y"
+       }
+      },
+      {
+       "id": "A",
+       "patch": {
+        "name": "z"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "modified",
+    "1"
+   ]
+  },
+  {
+   "name": "moved-out-of-a-removed-group",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "G",
+       "index": 1
+      }
+     ],
+     "moved": [
+      {
+       "id": "B",
+       "from": {
+        "index": 0,
+        "parentId": "G"
+       },
+       "to": {
+        "index": 0
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "moved",
+    "0"
+   ]
+  },
+  {
+   "name": "entering-parent-absent",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "D",
+       "index": 2
+      }
+     ],
+     "inserted": [
+      {
+       "index": 0,
+       "layer": {
+        "kind": "shape",
+        "id": "X",
+        "name": "X",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       },
+       "parentId": "nowhere"
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "inserted"
+   ]
+  },
+  {
+   "name": "entering-past-the-end",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 0
+      }
+     ],
+     "inserted": [
+      {
+       "index": 99,
+       "layer": {
+        "kind": "shape",
+        "id": "X",
+        "name": "X",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-index",
+   "target": [
+    "layers",
+    "inserted",
+    "0"
+   ]
+  },
+  {
+   "name": "entering-same-index",
+   "diff": {
+    "layers": {
+     "inserted": [
+      {
+       "index": 0,
+       "layer": {
+        "kind": "shape",
+        "id": "X",
+        "name": "X",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       }
+      },
+      {
+       "index": 0,
+       "layer": {
+        "kind": "shape",
+        "id": "Y",
+        "name": "Y",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "inserted",
+    "1"
+   ]
+  },
+  {
+   "name": "modified-gone-with-its-group",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "G",
+       "index": 1
+      }
+     ],
+     "modified": [
+      {
+       "id": "B",
+       "patch": {
+        "name": "z"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "B"
+   ]
+  },
+  {
+   "name": "replacement-changes-identity",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "layer": {
+         "kind": "shape",
+         "id": "Z",
+         "name": "Z",
+         "visible": true,
+         "locked": false,
+         "opacity": 1,
+         "blendMode": "normal",
+         "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "shear": 0
+         },
+         "attributes": {
+          "fillRule": "nonzero",
+          "fill": {
+           "kind": "solid",
+           "color": [
+            0,
+            0,
+            0,
+            1
+           ]
+          }
+         },
+         "shapeKind": "rect",
+         "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 4,
+          "height": 4
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "layer"
+   ]
+  },
+  {
+   "name": "path-geometry-invalid",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "P",
+       "patch": {
+        "pathSegments": [
+         {
+          "kind": "arc",
+          "rx": -1,
+          "ry": 1,
+          "rotation": 0,
+          "largeArc": false,
+          "sweep": true,
+          "to": [
+           1,
+           1
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "geometry-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "pathSegments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "coordinate-on-a-path",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "P",
+       "patch": {
+        "shapeCoordinates": [
+         {
+          "field": "rectWidth",
+          "index": null,
+          "value": 1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "coordinate-negative-width",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "shapeCoordinates": [
+         {
+          "field": "rectWidth",
+          "index": null,
+          "value": -1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "image-patch-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "imageKey": "k"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "image-width-negative",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "I",
+       "patch": {
+        "imageWidth": -1
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "image-crop-empty",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "I",
+       "patch": {
+        "imageCrop": {
+         "value": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 1
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "text-patch-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "textContent": "z"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "text-size-zero",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "T",
+       "patch": {
+        "textSize": 0
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "text-box-negative",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "T",
+       "patch": {
+        "textTypography": {
+         "boxWidth": -1
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "text-path-unnamed",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "T",
+       "patch": {
+        "textPath": {
+         "value": {
+          "layerId": "",
+          "startOffset": 0,
+          "side": "left"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "isolation-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "isolation": true
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0"
+   ]
+  },
+  {
+   "name": "blend-mode-unknown",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "blendMode": "bogus"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "blendMode"
+   ]
+  },
+  {
+   "name": "compositing-negative-blur",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "compositing": {
+         "value": {
+          "blur": -1
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "compositing"
+   ]
+  },
+  {
+   "name": "boolean-operation-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "booleanOperation": "union"
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "booleanOperation"
+   ]
+  },
+  {
+   "name": "trace-params-on-a-shape",
+   "diff": {
+    "layers": {
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "traceParams": {
+         "threshold": 6,
+         "simplifyEpsilon": 7
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-target",
+   "target": [
+    "layers",
+    "modified",
+    "0",
+    "traceParams"
+   ]
+  },
+  {
+   "name": "identity-inserted-twice",
+   "diff": {
+    "layers": {
+     "inserted": [
+      {
+       "index": 0,
+       "layer": {
+        "kind": "shape",
+        "id": "A",
+        "name": "A",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "identities"
+   ]
+  },
+  {
+   "name": "asset-absent",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "A",
+       "index": 0
+      }
+     ]
+    },
+    "assets": {
+     "entries": {
+      "nothing": null
+     }
+    }
+   },
+   "code": "mutation.apply.missing-target",
+   "target": [
+    "assets",
+    "nothing"
+   ]
+  },
+  {
+   "name": "late-refusal-after-every-structural-step",
+   "diff": {
+    "layers": {
+     "removed": [
+      {
+       "id": "D",
+       "index": 2
+      }
+     ],
+     "moved": [
+      {
+       "id": "B",
+       "from": {
+        "index": 0,
+        "parentId": "G"
+       },
+       "to": {
+        "index": 0
+       }
+      }
+     ],
+     "inserted": [
+      {
+       "index": 2,
+       "layer": {
+        "kind": "shape",
+        "id": "X",
+        "name": "X",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       }
+      }
+     ],
+     "modified": [
+      {
+       "id": "A",
+       "patch": {
+        "name": "changed",
+        "visible": false
+       }
+      },
+      {
+       "id": "T",
+       "patch": {
+        "textSize": 0
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.invalid-value",
+   "target": [
+    "layers",
+    "modified",
+    "1"
+   ]
+  },
+  {
+   "name": "late-duplicate-after-moves-and-patches",
+   "diff": {
+    "layers": {
+     "moved": [
+      {
+       "id": "C",
+       "from": {
+        "index": 1,
+        "parentId": "G"
+       },
+       "to": {
+        "index": 0
+       }
+      }
+     ],
+     "inserted": [
+      {
+       "index": 1,
+       "layer": {
+        "kind": "shape",
+        "id": "A",
+        "name": "A",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+         "x": 0,
+         "y": 0,
+         "scaleX": 1,
+         "scaleY": 1,
+         "rotation": 0,
+         "shear": 0
+        },
+        "attributes": {
+         "fillRule": "nonzero",
+         "fill": {
+          "kind": "solid",
+          "color": [
+           0,
+           0,
+           0,
+           1
+          ]
+         }
+        },
+        "shapeKind": "rect",
+        "rect": {
+         "x": 0,
+         "y": 0,
+         "width": 4,
+         "height": 4
+        }
+       },
+       "parentId": "G"
+      }
+     ],
+     "modified": [
+      {
+       "id": "G",
+       "patch": {
+        "name": "renamed"
+       }
+      },
+      {
+       "id": "P",
+       "patch": {
+        "opacity": 0.5
+       }
+      }
+     ]
+    }
+   },
+   "code": "mutation.apply.duplicate-target",
+   "target": [
+    "layers",
+    "identities"
+   ]
+  }
+ ]
+}

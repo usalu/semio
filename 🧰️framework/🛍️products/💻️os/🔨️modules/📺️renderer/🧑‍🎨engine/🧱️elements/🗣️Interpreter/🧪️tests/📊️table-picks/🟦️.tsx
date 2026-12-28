@@ -8,22 +8,26 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   const { UiDocumentStore, UiNodeView, tableWindowStepCellV1, tablePickRectangleV1 } = dependencies;
   const { describe, expect, it, afterEach } = vitest;
 
-  const { cleanup, fireEvent, render, screen } = await import("@semio-tech/ui-react/test");
+  const { act, cleanup, fireEvent, render, screen } = await import("@semio-tech/ui-react/test");
   const { createElement } = await import("react");
   const { readFileSync } = await import("node:fs");
   const { dirname, join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const { UiPresenceOverlayContext } = await import("../../👥️presence-overlay/🟦️.ts");
+  const { InteractionSelectionContextV1 } = await import("../../🗺️element-host-registry/🟦️.ts");
+  const { GuestDocumentWindowContext } = await import("../../🧭️local-document-owner/🟦️.ts");
 
   const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks/🔣️.json"), "utf8"));
+
+  const addresses = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧬️contract/📊️table-cell-pick/🧪️tests/🧫️fixtures/table-cell-pick.json"), "utf8"));
 
   const layout = { kind: "stack", axis: "vertical", gap: "none", padding: { all: "none" }, align: "stretch", justify: "start", grow: false, wrap: false };
   const record = (id: number, key: string, component: any, children: number[] = [], bindings: any[] = []) => ({ id, key, component, layout, style: {}, activity: "idle", disabled: false, transition: null, accessibility: {}, bindings, menu: null, children });
 
-  function documentSnapshot() {
+  function documentSnapshot(tableKey = "grid") {
     const surface = "panel:table-picks";
     const select = { trigger: "activate", action: { scope: fixture.controller, name: fixture.verb, version: 1 }, args: { domainId: fixture.domain }, capability: null };
-    const table = record(0, "grid", { type: "table", label: "Sheet1", columns: fixture.columns, interactionDomain: fixture.domain, granularity: fixture.granularity, window: { total: fixture.rows.length, offset: 0, rowExtent: "standard" } }, fixture.rows.map((_: unknown, index: number) => index + 1), [select]);
+    const table = record(0, tableKey, { type: "table", label: "Sheet1", columns: fixture.columns, interactionDomain: fixture.domain, granularity: fixture.granularity, window: { total: fixture.rows.length, offset: 0, rowExtent: "standard" } }, fixture.rows.map((_: unknown, index: number) => index + 1), [select]);
     const rows = fixture.rows.map((row: any, index: number) => record(index + 1, row.key, { type: "tableRow", cells: row.cells, rowActions: [], target: null, cellIds: row.cellIds }));
     return { surface, revision: 1, root: 0, nodes: [table, ...rows] };
   }
@@ -67,6 +71,93 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       }
     });
 
+    it("reveals a selected unloaded cell without stealing focus or issuing another selection", () => {
+      const total = { rows: 5000, columns: 40 };
+      const address = addresses.cases.find((entry: any) => entry.row >= fixture.rows.length && entry.column >= fixture.columns.length && entry.row < total.rows && entry.column < total.columns);
+      expect(address).toBeDefined();
+      const snapshot = documentSnapshot(address.table);
+      const store = new UiDocumentStore(snapshot.surface);
+      store.loadSnapshot(snapshot);
+      const intents: any[] = [];
+      const node = createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: (intent: any) => intents.push(intent) } });
+      let notify: () => void = () => {};
+      let selection = [address.id];
+      const port = {
+        subscribe: (listener: () => void) => { notify = listener; return () => {}; },
+        selection: (domain: string) => domain === fixture.domain ? selection : null,
+      };
+      const view = render(createElement(GuestDocumentWindowContext.Provider, { value: address.window },
+        createElement(InteractionSelectionContextV1.Provider, { value: port }, node)));
+      const scroller = view.container.querySelector<HTMLElement>('[data-slot="table-window-scroll"]')!;
+      Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 200 });
+      Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 400 });
+      const focus = document.activeElement;
+      expect(scroller.scrollTop).toBe(0);
+      expect(scroller.scrollLeft).toBe(0);
+      const expanded = documentSnapshot(address.table);
+      (expanded.nodes[0] as any).component.window.total = total.rows;
+      (expanded.nodes[0] as any).component.columnWindow = { total: total.columns, offset: 0, rowExtent: "standard" };
+      act(() => store.loadSnapshot({ ...expanded, revision: snapshot.revision + 1 }));
+      expect(scroller.scrollTop).toBeGreaterThan(0);
+      expect(scroller.scrollLeft).toBeGreaterThan(0);
+      const originalTop = scroller.scrollTop;
+      const originalLeft = scroller.scrollLeft;
+      scroller.scrollTop = 0;
+      scroller.scrollLeft = 0;
+      selection = [...selection];
+      act(notify);
+      expect(scroller.scrollTop).toBe(0);
+      expect(scroller.scrollLeft).toBe(0);
+      selection = [address.id.replace(/^table-cell:[0-9]+:/u, "table-cell:902:")];
+      act(notify);
+      expect(scroller.scrollTop).toBeGreaterThan(originalTop);
+      expect(scroller.scrollLeft).toBe(originalLeft);
+      expect(document.activeElement).toBe(focus);
+      expect(intents).toEqual([]);
+    });
+
+    it("keeps retained selection scoped to the current document window", () => {
+      const address = addresses.cases[0];
+      const snapshot = documentSnapshot(address.table);
+      snapshot.nodes[1]!.component.cellIds = [address.scope, ...fixture.rows[0].cellIds.slice(1)];
+      const store = new UiDocumentStore(snapshot.surface);
+      store.loadSnapshot(snapshot);
+      const node = createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } });
+      const ids = [address.id];
+      const port = { subscribe: () => () => {}, selection: () => ids };
+      const mountWindow = (windowId: string) => createElement(GuestDocumentWindowContext.Provider, { value: windowId },
+        createElement(InteractionSelectionContextV1.Provider, { value: port }, node));
+      const view = render(mountWindow(address.window));
+      expect(cellOf(address.scope).getAttribute("aria-selected")).toBe("true");
+      view.rerender(mountWindow("other"));
+      expect(cellOf(address.scope).getAttribute("aria-selected")).toBe("false");
+      view.rerender(mountWindow(address.window));
+      expect(cellOf(address.scope).getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("keeps frozen cell coordinates and picks aligned with a distant streamed window", () => {
+      const snapshot = documentSnapshot();
+      const table = snapshot.nodes[0] as any;
+      table.component.columns = ["A", "AE", "AF"];
+      table.component.window = { total: 100, offset: 20, rowExtent: "standard" };
+      table.component.columnWindow = { total: 100, offset: 30, rowExtent: "standard" };
+      table.component.frozenRows = 1;
+      table.component.frozenColumns = 1;
+      table.children = [1, 2, 3];
+      snapshot.nodes = [table, ...[0, 20, 21].map((row, i) => record(i + 1, `row-${row}`, { type: "tableRow", cells: ["fixed", "middle", "end"], cellIds: [0, 30, 31].map((column) => `r${row}c${column}`), rowActions: [], target: null }))];
+      const store = new UiDocumentStore(snapshot.surface);
+      store.loadSnapshot(snapshot);
+      const intents: any[] = [];
+      const view = render(createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: (intent: any) => intents.push(intent) } }));
+      const rows = Array.from(view.container.querySelectorAll<HTMLElement>("[data-table-row-index]"));
+      expect(rows.map((row) => row.getAttribute("data-table-row-index"))).toEqual(["0", "20", "21"]);
+      expect(Array.from(rows[1]!.querySelectorAll<HTMLElement>("[data-table-column-index]")).map((cell) => cell.getAttribute("data-table-column-index"))).toEqual(["0", "30", "31"]);
+      expect(rows[0]!.style.position).toBe("sticky");
+      expect(rows[1]!.querySelector<HTMLElement>('[data-table-column-index="0"]')!.style.position).toBe("sticky");
+      fireEvent.mouseDown(rows[1]!.querySelector<HTMLElement>('[data-table-column-index="30"]')!, { button: 0 });
+      expect(picked(intents[0])).toEqual({ merge: "replace", ids: ["r20c30"] });
+    });
+
     it("leaves a table without a domain unselectable", () => {
       const snapshot = documentSnapshot();
       (snapshot.nodes[0] as any).component.interactionDomain = null;
@@ -91,7 +182,10 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
           if (step.gesture === "mouseDown") fireEvent.mouseDown(cellOf(step.cell), { button: 0, ...modifiers });
           else if (step.gesture === "mouseEnter") fireEvent.mouseEnter(cellOf(step.cell), { buttons: 1 });
           else if (step.gesture === "mouseUp") fireEvent.mouseUp(document);
-          else fireEvent.keyDown(cellOf(step.cell), { key: step.key, ...modifiers });
+          else {
+            fireEvent.keyDown(cellOf(step.cell), { key: step.key, metaKey: step.meta === true, ...modifiers });
+            if (step.focus) expect(document.activeElement).toBe(cellOf(step.focus));
+          }
         }
         expect(intents.map(picked)).toEqual(scenario.intents);
         for (const intent of intents) {
@@ -103,6 +197,39 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
         }
       });
     }
+
+    it("waits for the first virtual row before focusing and selecting the grid origin", () => {
+      const first = documentSnapshot();
+      const last = documentSnapshot();
+      (first.nodes[0] as any).component.window.total = 1000;
+      (last.nodes[0] as any).component.window = { total: 1000, offset: 100, rowExtent: "standard" };
+      const store = new UiDocumentStore(first.surface);
+      store.loadSnapshot(last);
+      const intents: any[] = [];
+      render(createElement(UiNodeView, { store, id: first.root, context: { store, onAction: () => {}, onIntent: (intent: any) => intents.push(intent) } }));
+      const start = cellOf("Sheet1!B2");
+      start.focus();
+      expect(fireEvent.keyDown(start, { key: "Home", ctrlKey: true })).toBe(false);
+      expect(intents).toEqual([]);
+      act(() => store.loadSnapshot({ ...first, revision: first.revision + 1 }));
+      expect(document.activeElement).toBe(cellOf("Sheet1!A1"));
+      expect(intents.map(picked)).toEqual([{ merge: "replace", ids: ["Sheet1!A1"] }]);
+    });
+
+    it("leaves a modified navigation key to a dirty draft or IME", () => {
+      const intents: any[] = [];
+      mount((intent) => intents.push(intent));
+      const origin = cellOf("Sheet1!B2");
+      const field = document.createElement("input");
+      origin.appendChild(field);
+      field.focus();
+      field.setAttribute("data-draft-dirty", "true");
+      expect(fireEvent.keyDown(field, { key: "Home", ctrlKey: true })).toBe(true);
+      field.removeAttribute("data-draft-dirty");
+      expect(fireEvent.keyDown(field, { key: "Home", ctrlKey: true, isComposing: true })).toBe(true);
+      expect(document.activeElement).toBe(field);
+      expect(intents).toEqual([]);
+    });
 
     it("keeps a pick gesture off the browser's own focus scroll and text-drag autoscroll, yet leaves a cell being edited to its caret", () => {
       mount(() => {});

@@ -364,6 +364,9 @@ fn reference_at(chars: &[char], at: usize, d_row: i64, d_col: i64) -> Option<(St
         if continues_identifier(chars, row.end) || precedes_sheet_qualifier(chars, row.end) {
             return None;
         }
+        if !column.absolute && !row.absolute && (shifted_column(&column, 0).is_none() || shifted_row(&row, 0).is_none()) {
+            return None;
+        }
         let text = match (moved_column, shifted_row(&row, d_row)) {
             (Some(col), Some(row)) => format!("{col}{row}"),
             _ => "#REF!".to_string(),

@@ -1,7 +1,7 @@
 use super::*;
 use crate::natural_file::{decode_obj, encode_obj};
 
-const FIXTURE: &str = include_str!("../../../../../../🧪️tests/🧫️fixtures/🧱️material-library/🔣️.json");
+const FIXTURE: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/🧱️material-library/🔣️.json");
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(FIXTURE).expect("fixture is JSON")

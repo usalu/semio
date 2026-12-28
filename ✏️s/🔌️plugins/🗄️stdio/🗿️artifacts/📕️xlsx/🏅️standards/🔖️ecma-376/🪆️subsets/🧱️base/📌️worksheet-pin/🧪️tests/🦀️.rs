@@ -5,6 +5,33 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
 
 #[test]
+fn saved_active_sheet_is_used_until_a_local_choice_overrides_it() {
+    use crate::{displayed_index, protocol, WorksheetPin, SHEETS_DOMAIN};
+    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
+    use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/active-tab.json")).unwrap();
+    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
+    for case in fixture.as_array().unwrap() {
+        let bytes: &[u8] = match case["file"].as_str() {
+            Some("hidden") => include_bytes!("🧫️fixtures/active-hidden.xlsx"),
+            Some("out-of-range") => include_bytes!("🧫️fixtures/active-out-of-range.xlsx"),
+            _ => include_bytes!("🧫️fixtures/active-tab.xlsx"),
+        };
+        let workbook = decode_xlsx(bytes).unwrap();
+        let index = project_worksheet_index(&workbook).unwrap();
+        let mut state = protocol::InteractionState::default();
+        if let Some(id) = case["navigator"].as_str() {
+            state.selection.insert(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some(id.into()), granularity: "worksheet".into(), ids: vec![id.into()] });
+        }
+        let pin = WorksheetPin { relationship_id: case["pin"].as_str().map(str::to_string) };
+        let interaction = InteractionView::new(&state, &hover, &peers, &references);
+        let result = displayed_index(&workbook, &index, Some(&pin), &interaction).unwrap();
+        assert_eq!(index[result].1, case["expected"].as_str().unwrap(), "{case}");
+    }
+}
+
+#[test]
 fn each_grid_resolves_its_pin_before_the_shared_navigator() {
     use calamine::Reader;
     use crate::{resolve, WorksheetPin};
@@ -12,9 +39,10 @@ fn each_grid_resolves_its_pin_before_the_shared_navigator() {
     for case in fixture["cases"].as_array().unwrap() {
         let index: Vec<(String, String)> = case["index"].as_array().unwrap().iter().map(|sheet| (sheet[0].as_str().unwrap().into(), sheet[1].as_str().unwrap().into())).collect();
         let pin = WorksheetPin { relationship_id: case["pin"].as_str().map(str::to_string) };
-        let result = resolve(&index, Some(&pin), case["navigator"].as_str());
+        let fallback = (!index.is_empty()).then_some(0);
+        let result = resolve(&index, Some(&pin), case["navigator"].as_str(), fallback);
         assert_eq!(result.map(|position| index[position].0.as_str()), case["expected"].as_str(), "{}", case["name"]);
-        assert_eq!(resolve(&index, None, case["navigator"].as_str()), resolve(&index, Some(&WorksheetPin::default()), case["navigator"].as_str()));
+        assert_eq!(resolve(&index, None, case["navigator"].as_str(), fallback), resolve(&index, Some(&WorksheetPin::default()), case["navigator"].as_str(), fallback));
         if let Some(position) = result {
             let workbook = XlsxWorkbook { date_1904: false, sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
             let bytes = encode_xlsx(&build_minimal_xlsx(workbook)).unwrap();
@@ -25,7 +53,7 @@ fn each_grid_resolves_its_pin_before_the_shared_navigator() {
     let index = vec![("rId1".into(), "First".into()), ("rId2".into(), "Second".into())];
     let first = WorksheetPin { relationship_id: Some("rId1".into()) };
     let second = WorksheetPin { relationship_id: Some("rId2".into()) };
-    assert_eq!((resolve(&index, Some(&first), Some("rId2")), resolve(&index, Some(&second), Some("rId1"))), (Some(0), Some(1)));
+    assert_eq!((resolve(&index, Some(&first), Some("rId2"), Some(0)), resolve(&index, Some(&second), Some("rId1"), Some(0))), (Some(0), Some(1)));
 }
 
 fn lifecycle_index(names: &[String]) -> Vec<(String, String)> {
@@ -58,6 +86,25 @@ fn navigator_rows_plan_moves_removal_and_default_names_from_the_fixture() {
             assert_eq!(row.remove, expected["remove"].as_bool().unwrap(), "{} {}", case["name"], row.name);
         }
         assert_eq!(default_name(&index, lifecycle_stem(case["locale"].as_str().unwrap())), case["addName"].as_str().unwrap(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn navigator_default_names_fill_gaps_without_matching_noncanonical_numbers() {
+    use crate::lifecycle::default_name;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔁️lifecycle.json")).unwrap();
+    for case in fixture["defaultNames"].as_array().unwrap() {
+        let stem = lifecycle_stem(case["locale"].as_str().unwrap());
+        let names = match case.get("sheets") {
+            Some(sheets) => lifecycle_names(sheets),
+            None => {
+                let start = case["series"]["start"].as_u64().unwrap();
+                let count = case["series"]["count"].as_u64().unwrap();
+                let upper = stem.to_uppercase();
+                (start..start + count).map(|number| format!("{upper}{number}")).collect()
+            }
+        };
+        assert_eq!(default_name(&lifecycle_index(&names), stem), case["expected"].as_str().unwrap(), "{}", case["name"]);
     }
 }
 
@@ -119,4 +166,69 @@ fn lifecycle_labels_exist_in_english_and_german_without_a_default_language() {
         assert!(!label.as_str().is_empty() && other.is_some_and(|text| !text.is_empty() && text != label.as_str()), "{name}");
     });
     assert_eq!(count, 7);
+}
+
+#[test]
+fn viewer_choices_preserve_visible_physical_workbook_indexes() {
+    use crate::{protocol, viewer_displayed_index, viewer_worksheets, WorksheetPin, SHEETS_DOMAIN};
+    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
+    use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    let document = decode_xlsx(include_bytes!("🧫️fixtures/active-tab.xlsx")).unwrap();
+    let index = project_worksheet_index(&document).unwrap();
+    let visible = viewer_worksheets(&document).unwrap();
+    assert_eq!(visible.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>(), ["First", "Active"]);
+    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
+    let mut state = protocol::InteractionState::default();
+    state.selection.insert(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some("rId1".into()), granularity: "worksheet".into(), ids: vec!["rId1".into()] });
+    let interaction = InteractionView::new(&state, &hover, &peers, &references);
+    let hidden = WorksheetPin { relationship_id: Some("rId3".into()) };
+    assert_eq!(viewer_displayed_index(&document, &index, Some(&hidden), &interaction), Some(0));
+    let active = WorksheetPin { relationship_id: Some("rId2".into()) };
+    assert_eq!(viewer_displayed_index(&document, &index, Some(&active), &interaction), Some(1));
+    let empty = protocol::InteractionState::default();
+    let follow = InteractionView::new(&empty, &hover, &peers, &references);
+    assert_eq!(viewer_displayed_index(&document, &index, Some(&hidden), &follow), Some(1));
+}
+
+#[test]
+fn editor_open_collapses_xml_whitespace_in_saved_tab_and_skips_hidden_tabs() {
+    use crate::{displayed_index, protocol};
+    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
+    use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    fn set_active(node: &mut XmlNode, value: &str) -> bool {
+        let XmlNode::Element { name, attrs, children } = node else { return false };
+        if name == "workbookView" {
+            let Some(active) = attrs.iter_mut().find(|attr| attr.name == "activeTab") else { return false };
+            active.value = value.into();
+            return true;
+        }
+        children.iter_mut().any(|child| set_active(child, value))
+    }
+    fn set_hidden_state(node: &mut XmlNode, value: &str) -> bool {
+        let XmlNode::Element { name, attrs, children } = node else { return false };
+        if name == "sheet" {
+            if let Some(state) = attrs.iter_mut().find(|attr| attr.name == "state" && attr.value == "hidden") {
+                state.value = value.into();
+                return true;
+            }
+        }
+        children.iter_mut().any(|child| set_hidden_state(child, value))
+    }
+    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
+    let state = protocol::InteractionState::default();
+    let interaction = InteractionView::new(&state, &hover, &peers, &references);
+    for hidden_state in ["hidden", "veryHidden"] {
+        for (lexical, expected) in [("  +1  ", 1), ("\t2\r\n", 0), ("1 0", 0), ("4294967296", 0)] {
+            let mut document = decode_xlsx(include_bytes!("🧫️fixtures/active-tab.xlsx")).unwrap();
+            let path = document.workbook_part_path().unwrap();
+            let root = document.xml_part_mut(&path).unwrap().document.root.as_mut().unwrap();
+            assert!(set_active(root, lexical));
+            assert!(set_hidden_state(root, hidden_state));
+            let index = project_worksheet_index(&document).unwrap();
+            assert_eq!(displayed_index(&document, &index, None, &interaction), Some(expected), "{hidden_state} {lexical:?}");
+        }
+    }
 }

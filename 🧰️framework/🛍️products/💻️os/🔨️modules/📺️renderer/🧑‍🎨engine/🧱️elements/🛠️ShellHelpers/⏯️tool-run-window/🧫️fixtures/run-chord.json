@@ -1,0 +1,11 @@
+[
+  { "name": "local brush before active fill", "active": "brush", "allowed": ["brush"], "tools": ["fill"], "armed": "fill", "expected": "brush" },
+  { "name": "other window has no brush", "active": "brush", "allowed": [], "tools": ["fill"], "armed": "fill", "expected": "fill" },
+  { "name": "local camera has no run", "active": "camera", "allowed": ["camera"], "tools": ["fill"], "armed": "fill", "expected": "fill" },
+  { "name": "explicit app tool wins", "active": "brush", "allowed": ["brush"], "tools": ["fill"], "armed": "fill", "bound": "fill", "expected": "fill" },
+  { "name": "cleared pane keeps app tool", "active": null, "allowed": ["brush"], "tools": ["paint", "fill"], "armed": "fill", "expected": "fill" },
+  { "name": "only runnable mode tool", "active": null, "allowed": [], "tools": ["paint"], "armed": null, "expected": "paint" },
+  { "name": "ambiguous unarmed mode", "active": null, "allowed": [], "tools": ["paint", "fill"], "armed": null, "expected": null },
+  { "name": "retired mode tool and foreign utility", "active": "brush", "allowed": [], "tools": [], "armed": "fill", "expected": null },
+  { "name": "utility without an app tool", "active": "brush", "allowed": ["brush"], "tools": [], "armed": null, "expected": "brush" }
+]

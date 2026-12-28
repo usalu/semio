@@ -75,7 +75,7 @@ impl WorldGumballTarget {
             (Some(index), Some(kind)) => {
                 let id = gumball_state.gumball_selection_ids.get(index as usize)?.as_str();
                 let address = WorldComponentAddress::parse(id, kind.as_str())?;
-                (address.object == entry.id.as_str() && address.matches_registry(interaction_state, scene_state, entry)).then_some(id)
+                (id == self.captured_text() && address.object == instance_interaction_id(interaction_state, entry.id.as_str()) && address.matches_registry(interaction_state, scene_state, entry)).then_some(id)
             }
             _ => None,
         }
@@ -227,7 +227,7 @@ impl WorldGumballPickCursor {
                     }
                     let index = (WorldInteractionObjectRegistry::hash(WorldInteractionObjectKind::Instance, address.object) + usize::from(self.source_probe)) % WORLD_INTERACTION_OBJECT_CAPACITY;
                     self.source_probe += 1;
-                    if let Some(entry) = interaction_state.interaction_objects.slots[index].as_ref().filter(|entry| entry.revision == self.revision && entry.kind == WorldInteractionObjectKind::Instance && entry.id.as_str() == address.object) {
+                    if let Some(entry) = interaction_state.interaction_objects.slots[index].as_ref().filter(|entry| entry.revision == self.revision && entry.kind == WorldInteractionObjectKind::Instance && instance_interaction_id(interaction_state, entry.id.as_str()) == address.object) {
                         let Some(source_index) = u32::try_from(self.source_cursor).ok() else { self.faulted = true; return WorldInteractionStep::Fault; };
                         let Some(target) = WorldGumballTarget::new(WorldInteractionObjectToken { slot: index as u16, generation: entry.generation, revision: entry.revision }, Some(source_index), id) else { self.faulted = true; return WorldInteractionStep::Fault; };
                         if !address.matches_registry(interaction_state, scene_state, entry) || !self.retain(target, id.len(), Vec3::new(entry.values[3], entry.values[4], entry.values[5])) {
@@ -679,6 +679,7 @@ pub struct WorldGumballCommitJob {
     pub generation: u64,
     pub gesture: WorldGumballGesture,
     pub phase: WorldGumballPhase,
+    framed_scale: bool,
     pub claim: Option<semio_ui_action::BoundedActionClaim>,
     pub draft: Option<semio_ui_action::BoundedClaimedActionDraft>,
     pub stage: u16,
@@ -898,7 +899,7 @@ impl WorldBrushCommitJob {
 
 impl WorldGumballCommitJob {
     pub fn new(generation: u64, gesture: WorldGumballGesture, phase: WorldGumballPhase) -> Self {
-        Self { generation, gesture, phase, claim: None, draft: None, stage: 0, complete: false }
+        Self { generation, gesture, phase, framed_scale: false, claim: None, draft: None, stage: 0, complete: false }
     }
 
     /// 🔢️ How many motion numbers this gesture's verb carries: `dx dy dz`, `ax ay az angle` or `sx sy sz`.
@@ -923,7 +924,7 @@ impl WorldGumballCommitJob {
             &["surfaceId", "windowId", "mode", "ids", "sx", "sy", "sz"]
         };
         let mut bytes = semio_ui_action::checked_action_string_bytes(&[&session_state.controller_id, self.action_id(), &session_state.surface_id, &session_state.surface_id, self.gesture.mode.map_or("mesh", WorldComponentKind::as_str)])?;
-        for key in keys {
+        for key in keys.iter().copied().chain(self.framed_scale.then_some("scaleFrame")) {
             bytes = bytes.checked_add(key.len()).ok_or(semio_ui_action::BoundedActionFault::ByteCredits)?;
         }
         bytes = bytes.checked_add(usize::from(self.gesture.selected_bytes)).ok_or(semio_ui_action::BoundedActionFault::ByteCredits)?;
@@ -976,6 +977,9 @@ impl WorldGumballCommitJob {
             return Ok(WorldInteractionStep::Stale);
         }
         if self.claim.is_none() {
+            self.framed_scale = self.gesture.mode.is_some() && gumball_state.component_transform.is_some()
+                && !self.gesture.handle.is_translate() && !self.gesture.handle.is_rotate()
+                && !matches!(self.phase, WorldGumballPhase::Abort(_));
             let claim = input.claim_action(self.string_bytes(session_state)?)?;
             self.claim = Some(claim);
             context.consume_fuel(1);
@@ -995,7 +999,10 @@ impl WorldGumballCommitJob {
         };
         let index = (self.stage > selected_end).then(|| usize::from(self.stage - selected_end - 1));
         let numeric = index.and_then(|index| self.numeric(index));
-        let tail = index.and_then(|index| index.checked_sub(self.motion_len())).and_then(|index| self.phase.tail().get(index).copied());
+        let after_motion = index.and_then(|index| index.checked_sub(self.motion_len()));
+        let frame_steps = if self.framed_scale { self.gesture.frame.len() + 2 } else { 0 };
+        let frame_step = after_motion.filter(|index| *index < frame_steps);
+        let tail = after_motion.and_then(|index| index.checked_sub(frame_steps)).and_then(|index| self.phase.tail().get(index).copied());
         let draft = self.draft.as_mut().expect("gumball draft");
         match self.stage {
             0 => draft.builder().begin_object(None)?,
@@ -1010,6 +1017,12 @@ impl WorldGumballCommitJob {
             _ => {
                 if let Some((key, value)) = numeric {
                     draft.builder().number(Some(key), value)?;
+                } else if let Some(step) = frame_step {
+                    match step {
+                        0 => draft.builder().begin_array(Some("scaleFrame"))?,
+                        5 => draft.builder().end_container()?,
+                        index => draft.builder().number(None, f64::from(self.gesture.frame[index - 1]))?,
+                    }
                 } else if let Some((key, value)) = tail {
                     draft.builder().string(Some(key), value)?;
                 } else {

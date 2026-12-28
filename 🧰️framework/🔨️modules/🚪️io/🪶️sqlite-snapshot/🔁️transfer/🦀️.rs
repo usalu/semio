@@ -1,5 +1,5 @@
 //! 🔁️ Concrete physical ownership under one caller-controlled SQLite transfer.
-use super::{SqliteDatabase,SqliteTable,SqliteRow,SqliteValue,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,SQLITE_SNAPSHOT_APPLICATION_ID,SQLITE_SNAPSHOT_USER_VERSION,Token,Column,Definition};
+use super::{SqliteDatabase,SqliteTable,SqliteRow,SqliteValue,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,SQLITE_SNAPSHOT_APPLICATION_ID,SQLITE_SNAPSHOT_USER_VERSION,Token,Column,Definition,sqlite_affinity};
 use semio_framework_value::{ValueError, ValueRefusalKind, native_encoding::NativeEncodeProgress};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
 #[doc(hidden)] pub type Result<T,E=ValueError>=std::result::Result<T,E>;
@@ -111,7 +111,7 @@ fn parse_table(sql:&str,phase:SqliteSnapshotPhase,control:&mut SqliteSnapshotCon
   let declared=String::from_utf8(declared).map_err(|_|invalid("declared SQL type UTF-8"))?;let integer_type=declared=="INTEGER";let real_affinity=!declared.contains("INT")&&!declared.contains("CHAR")&&!declared.contains("CLOB")&&!declared.contains("TEXT")&&!declared.contains("BLOB")&&["REAL","FLOA","DOUB"].iter().any(|name|declared.contains(name));
   let mut depth=0usize;let mut not_null=false;for(index,token)in group.iter().enumerate(){if token.quoted||token.literal{continue}if token.text=="("{depth=sum(depth,1)?}else if token.text==")"{depth=depth.checked_sub(1).ok_or_else(||invalid("unbalanced column definition"))?}else if depth==0&&token.keyword("NOT")&&group.get(index+1).is_some_and(|token|token.keyword("NULL")){not_null=true}if index%256==0{control.checkpoint(phase,start+index,tokens.len())?;}}
   if group.windows(2).any(|pair|pair[0].keyword("PRIMARY")&&pair[1].keyword("KEY")){if primary_name.is_some(){return Err(invalid("multiple primary keys"))}primary_name=Some(group[0].text.as_str());}
-  columns.push(Column{name:copy_text(&group[0].text,phase,control)?,integer_type,real_affinity,not_null});
+  columns.push(Column{name:copy_text(&group[0].text,phase,control)?,integer_type,real_affinity,affinity:sqlite_affinity(&declared),not_null});
  }
  if columns.is_empty(){return Err(invalid("table has no columns"))}let mut names=reserve(columns.len(),control)?;for index in 0..columns.len(){names.push(index);}heap_sort(&mut names,phase,control,|a,b,c|ascii_compare(&columns[*a].name,&columns[*b].name,phase,c))?;for pair in names.windows(2){if ascii_compare(&columns[pair[0]].name,&columns[pair[1]].name,phase,control)?.is_eq(){return Err(invalid("duplicate column"))}}let primary_key=if let Some(primary)=primary_name{let index=columns.iter().position(|column|column.name.eq_ignore_ascii_case(primary)).ok_or_else(||invalid("unknown primary key column"))?;if !columns[index].integer_type{return Err(invalid("non-INTEGER primary key creates implicit index"))}Some(index)}else{None};Ok(Definition{name,columns,primary_key})
 }

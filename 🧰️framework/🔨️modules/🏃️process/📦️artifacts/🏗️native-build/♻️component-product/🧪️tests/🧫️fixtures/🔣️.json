@@ -1,0 +1,34 @@
+{
+ "tree": {
+  "Cargo.toml": "[workspace]\nmembers=[\"plugin/draw\",\"plugin/other\"]\n",
+  "Cargo.lock": "version = 4\n",
+  "draw/lib.rs": "pub mod shapes;\n",
+  "draw/shapes/rect.rs": "pub struct Rect;\n",
+  "plugin/draw/Cargo.toml": "[package]\nname=\"draw\"\n",
+  "plugin/draw/build.rs": "fn main(){}\n",
+  "plugin/draw/icons/a.svg": "<svg/>",
+  "plugin/other/Cargo.toml": "[package]\nname=\"other\"\n",
+  "other/lib.rs": "pub struct Other;\n",
+  "plugin/draw/Cargo.lock": "version = 4\n",
+  "draw/Cargo.lock": "version = 4\n"
+ },
+ "sources": ["plugin/draw/Cargo.toml", "plugin/draw/build.rs", "draw/lib.rs", "draw/shapes/rect.rs"],
+ "watched": "cargo:rerun-if-changed=icons\ncargo::rerun-if-changed=theme.json\ncargo:rustc-check-cfg=cfg(x)\n",
+ "cases": [
+  { "name": "changed locks of packages outside the built workspace keep the stored component", "write": { "plugin/draw/Cargo.lock": "version = 4\n# newer\n", "draw/Cargo.lock": "version = 4\n# newer\n" }, "hit": true },
+  { "name": "a changed lock of the built workspace is a miss with its file", "write": { "Cargo.lock": "version = 4\n# newer\n" }, "names": "Cargo.lock" },
+  { "name": "the same inputs in another cut are a hit", "hit": true },
+  { "name": "one changed line is a miss with its file", "write": { "draw/shapes/rect.rs": "pub struct Rect { pub w: f32 }\n" }, "names": "draw/shapes/rect.rs" },
+  { "name": "a removed source is a miss with its file", "remove": ["draw/shapes/rect.rs"], "names": "draw/shapes/rect.rs" },
+  { "name": "a new file beside a source is a miss", "write": { "draw/shapes/circle.rs": "pub struct Circle;\n" }, "names": "fact listing draw/shapes" },
+  { "name": "a new file in a watched folder is a miss", "write": { "plugin/draw/icons/b.svg": "<svg/>" }, "names": "fact tree plugin/draw/icons" },
+  { "name": "a new file in a new folder of a watched folder is a miss", "write": { "plugin/draw/icons/dark/a.svg": "<svg/>" }, "names": "fact tree plugin/draw/icons" },
+  { "name": "a changed file in a watched folder is a miss", "write": { "plugin/draw/icons/a.svg": "<svg width=\"1\"/>" }, "names": "plugin/draw/icons/a.svg" },
+  { "name": "a watched file that appears is a miss", "write": { "plugin/draw/theme.json": "{}" }, "names": "fact listing plugin/draw" },
+  { "name": "another resolved feature is a miss", "feature": "serde", "names": "fact units" },
+  { "name": "another toolchain is a miss", "build": { "toolchain": "nightly-2" }, "names": "fact toolchain" },
+  { "name": "another rustflag is a miss", "build": { "environment": { "RUSTFLAGS": "-C opt-level=1" } }, "names": "fact environment" },
+  { "name": "an unrelated variable changes nothing", "build": { "environment": { "HOME": "/elsewhere" } }, "hit": true },
+  { "name": "a changed other plugin changes nothing", "write": { "other/lib.rs": "pub struct Other(u8);\n", "other/new.rs": "" }, "hit": true }
+ ]
+}

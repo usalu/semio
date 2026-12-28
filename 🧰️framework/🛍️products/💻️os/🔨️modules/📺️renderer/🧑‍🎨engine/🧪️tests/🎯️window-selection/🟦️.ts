@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { undeclaredActionDiagnostic } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { resolveWindowActions, windowKindHasSelection } from "@semio-tech/framework";
 
 type Row = { id: string; kind: string };
@@ -18,6 +19,10 @@ describe("🎯️ window selection", () => {
     it(`offers ${kind.id} exactly the rows of the shared fixture`, () => {
       expect(resolveWindowActions(app as never, kind as never).map((action) => action.id).sort()).toEqual([...shared.offered[kind.id]!].sort());
       expect(windowKindHasSelection(kind)).toBe(shared.hasSelection[kind.id]);
+      for (const { id } of [...app.actions, ...app.windowKinds.flatMap(window => window.actions)]) {
+        const diagnostic = undeclaredActionDiagnostic("selection", id, app.windowKinds, kind.id, app.actions);
+        expect(diagnostic === null, `${kind.id} dispatches ${id}`).toBe(shared.offered[kind.id]!.includes(id));
+      }
     });
   }
 });

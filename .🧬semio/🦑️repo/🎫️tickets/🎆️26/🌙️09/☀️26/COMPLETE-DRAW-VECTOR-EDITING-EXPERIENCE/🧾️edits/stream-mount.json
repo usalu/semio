@@ -1,0 +1,133 @@
+{
+ "withdrawn": "2026-12-24, coordinator: written against `samples` pictures and the import code picture-bytes and paged-imports replaced; what is still wanted is in 🖼️pictures-after-release.md. Kept for reference.",
+ "plan": "🖼️large-content.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "orientation",
+  "colour-interface",
+  "batch-files",
+  "pdf-import"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "M1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dev-dependencies]\nserde_json = { workspace = true }\n",
+   "replace": "[dev-dependencies]\nserde_json = { workspace = true }\npng = \"0.17.16\"\nsemio-framework-job = { workspace = true, features = [\"testkit\"] }\n",
+   "note": "For the tests of 🧵️stream. Its other crates are dependencies of this package already."
+  },
+  {
+   "id": "M2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+   "find": "#[path = \"../🎮️commands/📥️import-document/🧵️admission/🦀️.rs\"]\n",
+   "replace": "#[path = \"../🎮️commands/📥️import-image/🧵️stream/🦀️.rs\"]\npub mod image_stream;\n#[path = \"../🎮️commands/📥️import-document/🧵️admission/🦀️.rs\"]\n"
+  },
+  {
+   "id": "M3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "    /// 🔀️ How a finished job settles with the drawing as it is now.\n",
+   "replace": "    /// 📎️ `importImage` reads the picked files through the paged natural source.\n    const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[semio_s_artifact_draw_drawing_editor_io_commands::image_stream::FILE_ACTION];\n\n    /// 🫴️ The reader of the files of one paged import.\n    fn file_action_stream(action: &str, args: Option<&semio_plugin::DslValue>, snapshot: &Self::Snapshot, source: &semio_plugin::FileActionSource<'_>) -> Result<Box<dyn semio_plugin::NaturalFileStream<Vec<Self::Mutation>>>, semio_plugin::MediaError> {\n        use semio_s_artifact_draw_drawing_editor_io_commands::image_stream;\n        match action {\n            image_stream::ACTION => image_stream::stream(args, snapshot, source),\n            _ => Err(semio_plugin::MediaError::NotImplemented),\n        }\n    }\n\n    /// 🔀️ How a finished job settles with the drawing as it is now.\n",
+   "note": "The importPdf stream (📚️plan-batch-files.md) is mounted by no list; when it is, it joins these two items."
+  },
+  {
+   "id": "M4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": ".with_args(semio_plugin::ActionArgDef::media_clipboard(&[\"image/png\",\"image/jpeg\",\"image/svg+xml\"], 67_108_864)) })",
+   "replace": ".with_args([semio_plugin::ActionArgDef::media_clipboard(&[\"image/png\",\"image/jpeg\",\"image/svg+xml\"], 67_108_864), semio_s_artifact_draw_drawing_editor_io_commands::image_stream::file_args()].concat()) })"
+  },
+  {
+   "id": "K1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "picker(semio_framework_value::DslValue::object([(\"parentId\".into(),parent.to_value()),(\"insertIndex\".into(),index.to_value())]))",
+   "replace": "picker(semio_framework_value::DslValue::object([(\"parentId\".into(),parent.to_value()),(\"insertIndex\".into(),index.to_value())]),true)",
+   "note": "Several new pictures in one pick."
+  },
+  {
+   "id": "K2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "picker(semio_framework_value::DslValue::object([(\"replaceId\".into(),replace_id.to_value())]))",
+   "replace": "picker(semio_framework_value::DslValue::object([(\"replaceId\".into(),replace_id.to_value())]),false)"
+  },
+  {
+   "id": "K3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "picker(semio_framework_value::DslValue::object([(\"assetOnly\".into(),true.to_value())]))",
+   "replace": "picker(semio_framework_value::DslValue::object([(\"assetOnly\".into(),true.to_value())]),false)"
+  },
+  {
+   "id": "K4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "fn picker(args:semio_framework_value::DslValue)->",
+   "replace": "fn picker(args:semio_framework_value::DslValue,multiple:bool)->"
+  },
+  {
+   "id": "K5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "import_action:\"importImage\".into(),multiple:false,args:Some(args)",
+   "replace": "import_action:\"importImage\".into(),multiple,args:Some(args)"
+  },
+  {
+   "id": "K6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "Object(entries)), import_action, .. } = &emit.effects[0] else { panic!(\"a file request is the one effect: {:?}\", emit.effects) };\n",
+   "replace": "Object(entries)), import_action, multiple, .. } = &emit.effects[0] else { panic!(\"a file request is the one effect: {:?}\", emit.effects) };\n        assert!(*multiple, \"one pick may add several pictures\");\n"
+  },
+  {
+   "id": "A1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    destination: Destination,\n    point: Option<[f64; 2]>,\n}\n",
+   "replace": "    destination: Destination,\n    point: Option<[f64; 2]>,\n    asset_only: bool,\n}\n",
+   "note": "The paged route takes every file of importImage, so it must keep `assetOnly` (a new pattern tile) as the single-file job does."
+  },
+  {
+   "id": "A2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "        let pixels = budget.assets.insert(asset.clone()).then_some(fill.asset);\n",
+   "replace": "        let pixels = budget.assets.insert(asset.clone()).then_some(fill.asset);\n        if self.target.asset_only {\n            let mutations = pixels.map(|added| DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset { asset_id: asset.into(), asset: added })).into_iter().collect();\n            return BatchFileOutput { mutations, select: Vec::new() };\n        }\n"
+  },
+  {
+   "id": "A3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "let target = Target { seed: source.seed.as_bytes().to_vec(), destination, point };",
+   "replace": "let asset_only = get(\"assetOnly\").and_then(DslValue::as_bool) == Some(true);\n    let target = Target { seed: source.seed.as_bytes().to_vec(), destination, point, asset_only };"
+  },
+  {
+   "id": "A4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "`insertIndex` and `replaceId`\n/// are optional.",
+   "replace": "`insertIndex`, `replaceId`\n/// and `assetOnly` are optional."
+  },
+  {
+   "id": "A5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::{DrawingImageAsset, DrawingLayerNode};",
+   "replace": "use semio_s_artifact_draw_drawing_model::DrawingImageAsset;",
+   "note": "Only the test reads DrawingLayerNode."
+  },
+  {
+   "id": "A6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "use super::*;\n",
+   "replace": "use super::*;\nuse semio_s_artifact_draw_drawing_model::DrawingLayerNode;\n"
+  },
+  {
+   "id": "A7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "destination: Destination { parent: None, index: Some(0), replacement: None }, point: Some([100.0, 50.0]) };",
+   "replace": "destination: Destination { parent: None, index: Some(0), replacement: None }, point: Some([100.0, 50.0]), asset_only: false };"
+  },
+  {
+   "id": "A8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn a_cut_picture_fails_and_gives_no_asset() {",
+   "replace": "#[test]\nfn an_asset_only_picture_adds_no_layer() {\n    let (bytes, _) = png_file(3, 2, 10);\n    let mut file = image_file(0);\n    file.target.asset_only = true;\n    let output = run(&mut file, &bytes, &mut Budget::default()).unwrap().0;\n    assert_eq!((output.mutations.len(), asset_keys(&output).len(), output.select.len()), (1, 1, 0));\n}\n\n#[test]\nfn a_cut_picture_fails_and_gives_no_asset() {"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Not compiled or run: ImageFile must be Send for BatchFile, and semio_framework must export what file_args names.",
+  "Unverified: the data-URL lane of importImage (agents, wgpu until it has the paged route) must accept the four file* argument defaults.",
+  "Unverified: whether a requestFileOpen with read_as dataUrl and args (replaceId, assetOnly, parentId) reaches the paged route with those args in every host."
+ ]
+}

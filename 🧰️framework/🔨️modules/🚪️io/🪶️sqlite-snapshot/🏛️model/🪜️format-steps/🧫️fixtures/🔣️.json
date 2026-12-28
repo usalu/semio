@@ -1,0 +1,219 @@
+{
+ "stepTable": "note_format",
+ "steps": [
+  "CREATE TABLE note (id INTEGER PRIMARY KEY, title TEXT NOT NULL); CREATE TABLE tag (id INTEGER PRIMARY KEY, label TEXT NOT NULL)",
+  "CREATE TABLE note (id INTEGER PRIMARY KEY, title TEXT NOT NULL, colour TEXT); CREATE TABLE tag (id INTEGER PRIMARY KEY, label TEXT NOT NULL); CREATE TABLE pin (id INTEGER PRIMARY KEY, note INTEGER NOT NULL)"
+ ],
+ "reads": [
+  {
+   "name": "an older file in a later build",
+   "reader": 2,
+   "layout": 1,
+   "step": null,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a"
+     ]
+    ],
+    "tag": []
+   },
+   "refusal": null,
+   "rows": {
+    "note": [
+     [
+      1,
+      "a",
+      null
+     ]
+    ],
+    "tag": [],
+    "pin": []
+   }
+  },
+  {
+   "name": "its own file",
+   "reader": 2,
+   "layout": 2,
+   "step": 2,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a",
+      "red"
+     ]
+    ],
+    "tag": [],
+    "pin": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "refusal": null,
+   "rows": {
+    "note": [
+     [
+      1,
+      "a",
+      "red"
+     ]
+    ],
+    "tag": [],
+    "pin": [
+     [
+      1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "the first build reads its own file",
+   "reader": 1,
+   "layout": 1,
+   "step": null,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a"
+     ]
+    ],
+    "tag": []
+   },
+   "refusal": null,
+   "rows": {
+    "note": [
+     [
+      1,
+      "a"
+     ]
+    ],
+    "tag": []
+   }
+  },
+  {
+   "name": "a later file in the first build",
+   "reader": 1,
+   "layout": 2,
+   "step": 2,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a",
+      "red"
+     ]
+    ],
+    "tag": [],
+    "pin": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "refusal": "newer",
+   "rows": null
+  },
+  {
+   "name": "a later table without a step",
+   "reader": 1,
+   "layout": 2,
+   "step": null,
+   "tables": {
+    "note": [],
+    "tag": [],
+    "pin": []
+   },
+   "refusal": "newer",
+   "rows": null
+  },
+  {
+   "name": "a later column in the first build",
+   "reader": 1,
+   "layout": 2,
+   "step": null,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a",
+      "red"
+     ]
+    ],
+    "tag": []
+   },
+   "refusal": "newer",
+   "rows": null
+  },
+  {
+   "name": "a table of the file's own step is missing",
+   "reader": 2,
+   "layout": 2,
+   "step": 2,
+   "tables": {
+    "note": [],
+    "tag": []
+   },
+   "refusal": "damaged",
+   "rows": null
+  },
+  {
+   "name": "a released table is missing",
+   "reader": 1,
+   "layout": 1,
+   "step": null,
+   "tables": {
+    "note": []
+   },
+   "refusal": "damaged",
+   "rows": null
+  }
+ ],
+ "writes": [
+  {
+   "name": "plain content keeps step 1",
+   "layout": 2,
+   "step": null,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a",
+      null
+     ]
+    ],
+    "tag": [],
+    "pin": []
+   },
+   "written": 1
+  },
+  {
+   "name": "new content raises the step",
+   "layout": 2,
+   "step": null,
+   "tables": {
+    "note": [
+     [
+      1,
+      "a",
+      "red"
+     ]
+    ],
+    "tag": [],
+    "pin": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "written": 2
+  }
+ ]
+}

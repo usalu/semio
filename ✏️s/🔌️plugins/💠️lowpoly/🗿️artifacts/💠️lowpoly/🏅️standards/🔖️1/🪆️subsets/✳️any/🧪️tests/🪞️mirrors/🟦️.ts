@@ -338,7 +338,7 @@ const sets = (label: string, expected: Iterable<string>, actual: Iterable<string
   ];
 };
 
-const editorSource = code(join(editor, "🦀️.rs"));
+const editorSource = code(join(editor, "🎮️commands/🧬️dispatch/🦀️.rs"));
 const manifest = code(join(editor, "📋️manifest/🦀️.rs"));
 const bridge = code(join(editor, "🌉️args-bridge/🦀️.rs"));
 const retained = code(join(editor, "🧵️retained-commands/🦀️.rs"));
@@ -352,13 +352,15 @@ const described = [...manifest.matchAll(/\.action_describe\("(\w+)",\s*Localized
 const jobs = [...manifest.matchAll(/\.action_interactive_job\("(\w+)"/g)].map((match) => match[1]!);
 
 /** 🌉️ Per action: the variant it builds, the key aliases and the seeded numeric or text defaults. */
-const rows = [...bridge.matchAll(/^\s*"(\w+)" => LowpolyCommand::(\w+)\(([^\n]*)\),$/gm)].map((match) => {
-  const body = match[3]!;
+const bridgeArms = [...bridge.matchAll(/^\s*"(\w+)" =>/gm)];
+const rows = bridgeArms.map((match, index) => {
+  const body = bridge.slice(match.index! + match[0].length, bridgeArms[index + 1]?.index ?? bridge.length);
+  const type = body.match(/LowpolyCommand::(\w+)\(/)?.[1] ?? "";
   const object = /fold\(args, OBJECT/.test(body) ? '("id", "object_id"), ("value", "object_id")' : "";
   const folded = body.match(/fold\(args, &\[(.*?)\], &\[(.*)\]\)/);
   const aliases = [...`${folded?.[1] ?? ""}${object}`.matchAll(/\("(\w+)", "(\w+)"\)/g)].map((pair) => [pair[1]!, pair[2]!] as const);
   const defaults = new Map([...(folded?.[2] ?? "").matchAll(/\("(\w+)", (zero\(\)|float\(([\d.-]+)\)|DslValue::Number\([^)]*Float\(([\d.-]+)\)\)|DslValue::String\("([^"]*)"\.into\(\)\))/g)].map((entry) => [entry[1]!, entry[2] === "zero()" ? "0" : String(entry[3] !== undefined ? Number(entry[3]) : entry[4] !== undefined ? Number(entry[4]) : entry[5])] as const));
-  return { id: match[1]!, type: match[2]!, aliases, defaults };
+  return { id: match[1]!, type, aliases, defaults };
 });
 
 /** 🎛️ The arguments the manifest declares per action. */
@@ -617,7 +619,7 @@ describe("lowpoly texts", () => {
     const faults = code(join(schema, "⚠️faults/🦀️.rs"));
     const table = [...faults.matchAll(/^\s*(\w+) => "(lowpoly\.[^"]+)", "((?:\\.|[^"\\])*)", "((?:\\.|[^"\\])*)";/gm)];
     const mesh = [...faults.matchAll(/^\s*(\w+) => (\w+), "(lowpoly\.[^"]+)";/gm)];
-    const kernel = code(join(root, "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🦀️.rs"));
+    const kernel = code(join(root, "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🎛️operations/🫀️kernel/🦀️.rs"));
     const codes = [...table.map((match) => match[2]!), ...mesh.map((match) => match[3]!)];
     const variants = [...table.map((match) => match[1]!), ...mesh.map((match) => match[2]!)];
     const found = [

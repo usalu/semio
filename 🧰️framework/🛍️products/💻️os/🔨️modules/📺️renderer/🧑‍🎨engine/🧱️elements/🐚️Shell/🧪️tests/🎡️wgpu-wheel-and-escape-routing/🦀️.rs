@@ -172,7 +172,7 @@ fn an_unowned_app_chord_falls_through_to_the_framework_edit_verbs() {
     let mut input = InputState::<ActionDescriptor>::default();
     let modifiers = PointerModifiers { meta: true, ..PointerModifiers::default() };
 
-    assert!(shell.docs.match_app_keybinding(&semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &shell.chrome).is_some(), "⌨️ the app claims the chord");
+    assert!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &shell.chrome).is_some(), "⌨️ the app claims the chord");
     let outcome = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(semio_ui_wgpu_input::KeyAction::Char("z".into()), &modifiers, &mut input));
     assert_eq!(shell.chrome.transient_notice().map(|notice| notice.code.clone()), Some(Some(KEYBINDING_UNOWNED_CODE.to_string())), "⌨️ the app rung ran and found no window to address");
     assert_eq!(outcome.err().as_deref(), Some("action program missing"), "⌨️ and the framework's own undo still crossed the dispatch funnel");

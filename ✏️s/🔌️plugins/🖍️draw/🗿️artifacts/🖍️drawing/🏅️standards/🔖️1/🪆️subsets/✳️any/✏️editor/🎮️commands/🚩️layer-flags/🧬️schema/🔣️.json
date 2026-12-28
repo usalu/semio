@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.draw.toggle-layer-flag.v1",
+  "title": "ToggleLayerFlag",
+  "description": "The arguments of toggleLayerVisible and toggleLayerLocked: the flag of the first named layer is turned around and every named layer gets that value, in one edit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ids"],
+  "properties": {
+    "ids": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}

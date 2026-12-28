@@ -69,7 +69,7 @@ pub use retained_text_steps::{
 #[path = "🌲️retained-tree-node-painting/🦀️.rs"]
 mod retained_tree_node_painting;
 use retained_tree_node_painting::retained_tree_node_step;
-pub use retained_tree_node_painting::{paint_node_step, TREE_GUIDE_INSET, TREE_SECTION_CHEVRON_SIZE};
+pub use retained_tree_node_painting::{paint_node_step, paint_row_thumbnail, TREE_GUIDE_INSET, TREE_SECTION_CHEVRON_SIZE};
 
 #[path = "🎨️node-painting-with-driver/🦀️.rs"]
 mod node_painting_with_driver;

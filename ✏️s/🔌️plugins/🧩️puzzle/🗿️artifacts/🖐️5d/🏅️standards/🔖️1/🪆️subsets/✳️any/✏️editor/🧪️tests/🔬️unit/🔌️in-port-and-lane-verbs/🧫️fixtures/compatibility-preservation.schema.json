@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "kindCompatibility"
+  ],
+  "properties": {
+    "kindCompatibility": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "bidirectional",
+          "important",
+          "specificity"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "bidirectional": {
+            "type": "boolean"
+          },
+          "important": {
+            "type": "boolean"
+          },
+          "specificity": {
+            "enum": [
+              "general",
+              "part",
+              "fastener",
+              "grip",
+              "rope"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

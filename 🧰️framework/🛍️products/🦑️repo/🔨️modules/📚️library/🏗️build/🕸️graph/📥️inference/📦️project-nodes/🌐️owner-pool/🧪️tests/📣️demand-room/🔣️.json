@@ -1,0 +1,34 @@
+{
+ "cases": [
+  {
+   "name": "g1-m18: 904 MB charged for swapped pages",
+   "totalMegabytes": 16384,
+   "gateFloorMegabytes": 2457,
+   "chargeMegabytes": 904,
+   "megabytes": 2849
+  },
+  {
+   "name": "a calm 16 GB machine",
+   "totalMegabytes": 16384,
+   "gateFloorMegabytes": 2457,
+   "chargeMegabytes": 0,
+   "megabytes": 1945
+  },
+  {
+   "name": "a machine whose gate floor is below the pool floor",
+   "totalMegabytes": 8192,
+   "gateFloorMegabytes": 1536,
+   "chargeMegabytes": 0,
+   "megabytes": 1536
+  }
+ ],
+ "pool": {
+  "totalMegabytes": 16384,
+  "availableMegabytes": 4780,
+  "cores": 10,
+  "children": 6,
+  "childMegabytes": 968,
+  "childrenWithoutDemand": 8,
+  "childrenWithDemand": 5
+ }
+}

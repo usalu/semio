@@ -85,14 +85,17 @@ fn large_load_parent_is_paged_and_retires_under_the_close_grant() {
             _ => panic!("wrong command"),
         };
         assert_eq!(archive.parent_pack.as_slice(), if paged_pack { &[] } else { pack.as_slice() });
-        assert!(archive.parent_spr.is_empty());
-        let pages = owner.archive_parent_pages_mut().expect("large parent must have its paged owner");
-        assert_eq!(pages.pack.len(), if paged_pack { pack.len() } else { 0 });
-        assert_eq!(pages.spr.len(), spr.len());
-        if paged_pack {
-            assert!(pack.iter().enumerate().all(|(i, b)| pages.pack.byte_at(i) == Some(*b)));
+        let paged_spr = paged_pack || spr.len() > law["releaseBytes"].as_u64().unwrap() as usize;
+        assert_eq!(archive.parent_spr.as_slice(), if paged_spr { &[] } else { spr.as_slice() });
+        assert_eq!(owner.archive_parent_pages_mut().is_some(), paged_spr, "case {index}");
+        if let Some(pages) = owner.archive_parent_pages_mut() {
+            assert_eq!(pages.pack.len(), if paged_pack { pack.len() } else { 0 });
+            assert_eq!(pages.spr.len(), spr.len());
+            if paged_pack {
+                assert!(pack.iter().enumerate().all(|(i, b)| pages.pack.byte_at(i) == Some(*b)));
+            }
+            assert!(spr.iter().enumerate().all(|(i, b)| pages.spr.byte_at(i) == Some(*b)));
         }
-        assert!(spr.iter().enumerate().all(|(i, b)| pages.spr.byte_at(i) == Some(*b)));
         assert!((0..100_000).any(|_| caller.turn(stock, |cx| owner.close_original_step(cx)).unwrap()));
         assert!(owner.terminal_is_empty());
         assert!((0..100_000).any(|_| caller.turn(stock, |cx| cursor.close_original_step(cx)).unwrap()));

@@ -1,0 +1,54 @@
+{
+  "width": 4,
+  "height": 1,
+  "under": [
+    200,
+    0,
+    0,
+    255,
+    200,
+    0,
+    0,
+    255,
+    0,
+    0,
+    200,
+    255,
+    200,
+    0,
+    0,
+    255
+  ],
+  "cases": [
+    {
+      "sampleAll": true,
+      "contiguous": true,
+      "coverage": [
+        255,
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "sampleAll": true,
+      "contiguous": false,
+      "coverage": [
+        255,
+        255,
+        0,
+        255
+      ]
+    },
+    {
+      "sampleAll": false,
+      "contiguous": true,
+      "coverage": [
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  ]
+}

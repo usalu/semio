@@ -1,0 +1,54 @@
+{
+ "plan": "centre-line-placement",
+ "owner": "a063",
+ "after": [
+  "centre-line-lasso"
+ ],
+ "complete": true,
+ "note": "Placement and the outline reference rows ask for outline polygons; no behaviour changes yet. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-placement-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "pub struct PaintedPathPreparation{",
+   "replace": "pub struct PaintedPathPreparation{pub outline:bool,"
+  },
+  {
+   "id": "centre-line-placement-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "PaintedPathPreparation{transform:node.transform,",
+   "replace": "PaintedPathPreparation{outline:self.outline,transform:node.transform,"
+  },
+  {
+   "id": "centre-line-placement-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "pub plan:Option<DocumentScenePlan>,limits:PaintedSceneLimits,",
+   "replace": "pub plan:Option<DocumentScenePlan>,pub outline:bool,limits:PaintedSceneLimits,"
+  },
+  {
+   "id": "centre-line-placement-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "Self{plan:Some(plan),limits,flatness,",
+   "replace": "Self{plan:Some(plan),outline:false,limits,flatness,"
+  },
+  {
+   "id": "centre-line-placement-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📍️placement/🦀️.rs",
+   "find": "self.paint=Some(ScenePaintJob::new(plan,self.flatness,PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:self.max_work}));",
+   "replace": "let mut paint=ScenePaintJob::new(plan,self.flatness,PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:self.max_work});paint.outline=true;self.paint=Some(paint);"
+  },
+  {
+   "id": "centre-line-placement-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🧫️fixtures/🦀️.rs",
+   "find": "PaintedPathPreparation{transform:",
+   "replace": "PaintedPathPreparation{outline:true,transform:"
+  },
+  {
+   "id": "centre-line-placement-7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "PaintedPathPreparation{transform:node.transform,",
+   "replace": "PaintedPathPreparation{outline:true,transform:node.transform,"
+  }
+ ]
+}

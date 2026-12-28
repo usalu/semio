@@ -1,0 +1,40 @@
+[
+  {
+    "name": "settle",
+    "expected": [
+      "reply",
+      "release"
+    ]
+  },
+  {
+    "name": "close",
+    "expected": [
+      "reply",
+      "reply"
+    ]
+  },
+  {
+    "name": "retire",
+    "expected": [
+      "reply",
+      "reply",
+      "terminate",
+      "release"
+    ]
+  },
+  {
+    "name": "lost-cancel",
+    "expected": [
+      "reply",
+      "fail",
+      "terminate",
+      "release"
+    ]
+  },
+  {
+    "name": "lost-reply",
+    "expected": [
+      "release"
+    ]
+  }
+]

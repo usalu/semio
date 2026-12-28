@@ -7,27 +7,8 @@ import { RowFacts } from "../../🗃️browse/🟦️.tsx";
 import { RowPreview } from "../../🖼️previews/🟦️.tsx";
 import type { Row } from "../../🔎️search/🟦️.ts";
 import { useAddress } from "../../🗺️routing/🟦️.ts";
-import { ASSET_DETAIL_MODULE_META, recoveredModuleUrl, requirePreloadRecovery } from "../../⚡️intent-preload/🟦️.ts";
-
-type DetailPage = typeof import("../🟦️.tsx").OpenedAssetPage;
-let detailModule: Promise<DetailPage> | undefined;
-let loaded: DetailPage | undefined;
-let retryDetail = false;
-
-/** 🪶️ Warms the viewer and inspectors without mounting an editor. */
-export function warmAssetDetail(): Promise<DetailPage> {
-  if (detailModule) return detailModule;
-  const retryUrl = recoveredModuleUrl(ASSET_DETAIL_MODULE_META, retryDetail);
-  const pending: Promise<typeof import("../🟦️.tsx")> = retryUrl === undefined ? import("../🟦️.tsx") : import(/* @vite-ignore */ retryUrl);
-  return detailModule = pending.then(({ OpenedAssetPage }) => {
-    loaded = OpenedAssetPage;
-    return OpenedAssetPage;
-  }, (error: unknown) => {
-    detailModule = undefined;
-    retryDetail = true;
-    throw error;
-  });
-}
+import { requirePreloadRecovery } from "../../⚡️intent-preload/🟦️.ts";
+import { readAssetDetail, warmAssetDetail } from "../🪶️load/🟦️.ts";
 
 /** 🔭️ Renders the passive preview until the selected asset's full page is ready. */
 export function AssetPage({ row, view }: { readonly row: Row; readonly view: PaneView }): ReactElement {
@@ -37,12 +18,12 @@ export function AssetPage({ row, view }: { readonly row: Row; readonly view: Pan
 
 function AssetEditor({ row, params }: { readonly row: Row; readonly params: URLSearchParams }): ReactElement {
   const { catalog, language, t } = useArchive();
-  const [detail, setDetail] = useState<DetailPage | undefined>(() => loaded);
+  const [detail, setDetail] = useState(readAssetDetail);
   const [failed, setFailed] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const assetRequest = useRef<AbortController | null>(null);
-  const Detail = detail ?? loaded;
+  const Detail = detail ?? readAssetDetail();
   useEffect(() => {
     if (cancelled) return;
     const request = new AbortController();

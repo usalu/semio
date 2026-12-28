@@ -6,6 +6,8 @@ import {promisify} from "node:util";
 import {homedir,tmpdir} from "node:os";
 import {hostAvailableOrFreeBytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
+import {toolDiskNeedV1} from "../../🧰️tool-setup/💽️disk-preflight/🟦️.ts";
+import {readFreeSpaceV1} from "../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
 import toolPolicy from "../🔣️.json" with {type:"json"};
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
@@ -15,9 +17,9 @@ type Condition=Conditions[keyof Conditions];
 type Platform="darwin"|"linux"|"win32";
 
 /** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. `unusable` names why the machine cannot answer at all (its `repo` tool could not run, which is not the same as a tool that is missing): then nothing is provisioned and every managed need is unmet at once. */
-export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined}>;
+export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined;room?:(id:string)=>string|undefined}>;
 
-export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable";tools:readonly string[];detail?:string}>;
+export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable"|"no-room";tools:readonly string[];detail?:string}>;
 export type ManagedToolProgressPortV1=Readonly<{report:(event:ManagedToolProgressV1)=>void;intervalMilliseconds?:number}>;
 
 async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,work:()=>Promise<T>):Promise<T>{
@@ -54,11 +56,14 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
    progress?.report({phase:"verify",state:"unusable",tools:missing,detail:broken});
    for(const id of missing)unmet.push({kind:"managed",id});
   }else if(missing.length>0){
-   await managedToolPhaseV1("provision",missing,progress,()=>ports.provision(missing,signal)).catch(()=>undefined);
-   signal.throwIfAborted();
-   const after=new Set(await managedToolPhaseV1("verify",missing,progress,()=>ports.present(missing,signal)));
-   signal.throwIfAborted();
-   for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
+   const fitting=missing.filter(id=>{const short=ports.room?.(id);if(short!==undefined){progress?.report({phase:"provision",state:"no-room",tools:[id],detail:short});unmet.push({kind:"managed",id});}return short===undefined;});
+   if(fitting.length>0){
+    await managedToolPhaseV1("provision",fitting,progress,()=>ports.provision(fitting,signal)).catch(()=>undefined);
+    signal.throwIfAborted();
+    const after=new Set(await managedToolPhaseV1("verify",fitting,progress,()=>ports.present(fitting,signal)));
+    signal.throwIfAborted();
+    for(const id of fitting){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
+   }
   }
  }
  return unmet.length===0?{met:true,provisioned}:{met:false,unmet,provisioned};
@@ -125,6 +130,9 @@ export async function holdsTypeScriptV1(directory:string,signal?:AbortSignal):Pr
  return false;
 }
 
+/** 🔧️ The managed tools `repo tools setup` installs under their own name, not as a toolchain. */
+const SETUP_BY_NAME:ReadonlySet<string>=new Set(["nx","bazel","semio"]);
+
 /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
 export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
@@ -152,8 +160,20 @@ export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot
    }
    return present;
   },
-  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal);},
+  async provision(ids,signal){
+   signal?.throwIfAborted();
+   if(broken!==undefined)return;
+   const direct=ids.filter(id=>SETUP_BY_NAME.has(id)),chained=ids.filter(id=>!SETUP_BY_NAME.has(id));
+   for(const id of direct)await status(input.repo,["tools","setup",id],toolFolder,signal);
+   if(chained.length>0)await status(input.repo,["tools","setup","toolchains",...chained],toolFolder,signal);
+  },
   unusable(){return broken;},
+  room(id){
+   const disk=toolDiskNeedV1(id),volume=readFreeSpaceV1(toolFolder,{nearest:true}),memory=(toolPolicy as TestFilePolicyV1).needs.provisioning;
+   if(volume.known&&volume.availableBytes<disk.needed*1048576)return `disk ${Math.floor(volume.availableBytes/1048576)}/${disk.needed} MB`;
+   const free=hostAvailableOrFreeBytesV1();
+   return memoryHeadroomMetV1(free,memory)?undefined:`memory ${Math.floor(free/1048576)}/${memory.megabytes+memory.floorMegabytes} MB`;
+  },
   async system(name,args,signal){return command(name,args,signal,10000);},
   async condition(_name,rule,signal){
    signal?.throwIfAborted();

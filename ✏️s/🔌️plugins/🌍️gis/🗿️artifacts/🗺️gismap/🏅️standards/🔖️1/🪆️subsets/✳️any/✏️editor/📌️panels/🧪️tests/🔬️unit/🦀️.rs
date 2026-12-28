@@ -275,6 +275,8 @@ async fn the_inspector_detail_section_follows_the_features_selection() {
     let feature = Gis2dInteractionSnapshot { granularity: GIS2D_FEATURE_GRANULARITY.into(), ids: vec![feature_id.clone()], hovered_ids: Vec::new() };
     let feature_json = json(&feature);
     assert!(feature_json.contains(&feature_id), "a feature pick must name the picked feature: {feature_json}");
+    let all = json(&Gis2dInteractionSnapshot { granularity: "layer".into(), ids: vec![feature_id.clone()], hovered_ids: Vec::new() });
+    assert!(all.contains("gis2d-play-inspector.feature") && !all.contains("gis2d-play-inspector.layer.label"), "a feature selected under the first granularity is no layer: {all}");
     assert!(feature_json.contains("Position"), "a feature pick must report the document kind it resolves to: {feature_json}");
 }
 

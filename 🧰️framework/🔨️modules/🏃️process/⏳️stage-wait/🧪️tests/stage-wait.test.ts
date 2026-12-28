@@ -18,6 +18,6 @@ test("a stage wait finishes, stalls bilingually or is cancelled, equal to Python
   try{await withStageWaitV1("stage-x",()=>row.bodyMs?new Promise<string>(done=>setTimeout(()=>done("v"),row.bodyMs)):new Promise<string>(()=>{}),{signal:controller.signal,deadlineMilliseconds:row.deadlineMs,progressMilliseconds:30,say:(key,values)=>lines.push(key+JSON.stringify(values)),...armed?{armed}:{}});outcome="done";}
   catch(caught){error=caught;outcome=(caught as Error).message==="stop"?"cancelled":"stalled";}
   expect(outcome,row.name).toBe(row.expected);expect(model[at],row.name).toBe(row.expected);
-  if(outcome==="stalled"){expect(renderRepoErrorV1(error as RepoErrorV1,"en"),row.name).toContain("stage-x stalled");expect(renderRepoErrorV1(error as RepoErrorV1,"de"),row.name).toContain("stage-x blockiert");expect(lines.some(line=>line.startsWith("wait.stage-waiting")),row.name).toBe(true);}
+  if(outcome==="stalled"){expect(renderRepoErrorV1(error as RepoErrorV1,"en"),row.name).toContain("stage-x made no progress");expect(renderRepoErrorV1(error as RepoErrorV1,"de"),row.name).toContain("Die Stufe stage-x hat");expect(lines.some(line=>line.startsWith("wait.stage-waiting")),row.name).toBe(true);}
  }
 });

@@ -1,0 +1,89 @@
+{
+  "valid": [
+    {
+      "input": "A1",
+      "target": [
+        1,
+        0
+      ]
+    },
+    {
+      "input": " $b$002 ",
+      "target": [
+        2,
+        1
+      ]
+    },
+    {
+      "input": "AA27",
+      "target": [
+        27,
+        26
+      ]
+    },
+    {
+      "input": "XFD1048576",
+      "target": [
+        1048576,
+        16383
+      ]
+    }
+  ],
+  "invalid": [
+    "",
+    "A0",
+    "XFE1",
+    "A1048577",
+    "A1:A1",
+    "Sheet1!A1",
+    "Résumé",
+    "A 1",
+    "A$$1",
+    "$A$0000000000000000000000000000000001"
+  ],
+  "viewport": [
+    {
+      "used": [
+        2,
+        1
+      ],
+      "target": [
+        1,
+        0
+      ],
+      "expected": [
+        52,
+        12
+      ]
+    },
+    {
+      "used": [
+        2,
+        1
+      ],
+      "target": [
+        321,
+        27
+      ],
+      "expected": [
+        371,
+        38
+      ]
+    },
+    {
+      "used": [
+        2,
+        1
+      ],
+      "target": [
+        1048576,
+        16383
+      ],
+      "expected": [
+        1048576,
+        16384
+      ]
+    }
+  ],
+  "publication": {"operation":729,"window":"sheet-window","sheet":"rId2","table":"xlsx-sheet-rId2-grid","row":7,"column":1,"scope":"rId2!B7","address":"B7","cellDomain":"cells"}
+}

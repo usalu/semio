@@ -3,6 +3,8 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { createToolRegistersV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import controlScope from "../🧫️fixtures/🪟️control-scope/🔣️.json";
 import vocabulary from "../../🧱️elements/🏛️ShellHost/📣️dropped-host-effects/🔣️.json";
 import { droppedHostEffectsNoticeTextV1, reportDroppedHostEffectsV1 } from "../../🧱️elements/🏛️ShellHost/📣️dropped-host-effects/🟦️.ts";
 import { noteAuthorUtilityV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
@@ -12,19 +14,29 @@ const ORIGIN = { pluginId: "p", appId: "a", controllerId: "c", sessionInstanceId
 const MOUNTED = { ...ORIGIN, document: { runtimeKey: "r", clientInstanceId: "i", scope: null } };
 const INPUTS = [{ inputSeq: 1, origin: "user", causedBy: null }, { inputSeq: 2, origin: "guest", causedBy: null }] as const;
 
-function executor(current: (owner: any, call: number) => boolean) {
+function executor(current: (owner: any, call: number) => boolean, spawned = false) {
   const notices: string[] = [], registers: string[] = [], owners: any[] = [];
   let calls = 0;
+  const utilities = ["select", "wall", controlScope.utilityId];
+  const session = {
+    pluginId: "p", instanceId: 1, viewState: { windowId: "w" },
+    app: { id: "a", controllerId: "c", windowKinds: [{ id: "w", utilities }], utilities: utilities.map(id => ({ id })), tools: [{ id: controlScope.nextToolId }] },
+  };
+  const primary = spawned ? { ...session, instanceId: 2 } : session;
   const core: any = {
+    documents: { documentSwitchesV1: { choiceMark: () => ({ running: false, made: 0 }) } },
+    toolRegisters: createToolRegistersV1(), hostMode: true, extraWindowInstancesRef: { current: [] }, mountedWindowIdsRef: { current: new Set(["w", "other::w"]) },
+    spawnedWorkspacesRef: { current: { read: () => ({ windows: [{ id: "w", windowKindId: "w" }] }) } },
+    writeToolRegister: (value: string | null, expected: null, cell: ReturnType<ReturnType<typeof createToolRegistersV1>["forApp"]>) => cell.write(value, expected),
     applyHostEffectsRef: { current: async () => {} }, contributorInstancesRef: { current: new Map() }, sealedInstancesRef: { current: { sealed: () => false } },
     dropForSealedInstance: () => false, isCurrentEffectOwner: (owner: any) => (owners.push(owner), current(owner, calls++)), uiLocaleRef: { current: "en" },
     showTransientNoticeRef: { current: (message: string) => notices.push(message) }, inputLedgerRef: { current: { recent: () => INPUTS } },
     captureProgramEffectOwner: () => ({ presentation: MOUNTED, source: MOUNTED }), loadedPluginsRef: { current: [] }, loadedPlugins: [],
-    activeWindowIdRef: { current: "w" }, writeUtilityRegister: (windowId: string, utilityId: string | null) => registers.push(`${windowId}:${utilityId}`),
-    dispatch: () => {}, shellStateRef: { current: { pluginRuntime: { session: null } } }, sessionRef: { current: null }, spawnedAppsRef: { current: [] },
+    activeWindowIdRef: { current: "w" }, writeUtilityRegister: (windowId: string, utilityId: string | null) => { registers.push(`${windowId}:${utilityId}`); return { kind: "applied" }; },
+    dispatch: () => {}, shellStateRef: { current: { pluginRuntime: { session: primary } } }, sessionRef: { current: primary },
+    spawnedAppsRef: { current: spawned ? [{ id: "other", pluginId: "p", appId: "a", instanceId: 1 }] : [] },
   };
   renderToString(createElement(() => { useApplyHostEffects(core); return null; }));
-  const session: any = { pluginId: "p", instanceId: 1, viewState: {}, app: { id: "a", controllerId: "c", windowKinds: [] } };
   const run = (effects: readonly unknown[], inputSeq: number | null, origin: unknown = null) => core.applyHostEffectsRef.current(effects, session, { kind: "none" }, { plugin: {}, presentation: origin, source: origin, inputSeq, browserActor: { refresh: () => true } });
   return { core, run, notices, registers, owners };
 }
@@ -69,9 +81,18 @@ describe("dropped host effects", () => {
     expect(live.registers).toEqual(["w:wall"]);
   });
 
+  it("keeps a spawned response out of the focused primary registers", async () => {
+    const live = executor(() => true, true);
+    await live.run([{ setActiveUtility: { windowId: "w", utilityId: controlScope.utilityId } }, { setActiveTool: { toolId: controlScope.nextToolId } }], 1);
+    expect(live.registers).toEqual([`other::w:${controlScope.utilityId}`]);
+    expect(live.core.toolRegisters.read("other|p:a:1")).toBe(controlScope.nextToolId);
+    expect(live.core.toolRegisters.read("|p:a:2")).toBeNull();
+  });
+
   it("words the notice in en and de and reports no empty pass", () => {
     const seen: string[] = [];
-    expect(reportDroppedHostEffectsV1(["requestSync"], true, "de-DE", (text) => seen.push(text))).toBe(true);
+    expect(reportDroppedHostEffectsV1(["requestSync"], true, "de-DE", (text) => seen.push(text))).toBe(false);
+    expect(reportDroppedHostEffectsV1([{ setPanel: { panelJson: "{}" } }], true, "de-DE", (text) => seen.push(text))).toBe(true);
     expect(seen).toEqual([vocabulary.text.de]);
     expect(droppedHostEffectsNoticeTextV1("fr")).toBe(`${vocabulary.text.en} | ${vocabulary.text.de}`);
     expect(reportDroppedHostEffectsV1([], true, "en", vi.fn())).toBe(false);

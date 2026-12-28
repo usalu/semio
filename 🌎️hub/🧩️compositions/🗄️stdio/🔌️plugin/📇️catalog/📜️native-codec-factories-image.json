@@ -1,0 +1,99 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-image/native-codecs/v1",
+  "plugin_id": "stdio-image",
+  "package_id": "semio:stdio-image",
+  "receipts": [
+    {
+      "artifact": "bmp",
+      "factory_id": "stdio.native.bmp.v1",
+      "artifact_kind": "s.stdio.bmp",
+      "artifact_schema": "stdio.bmp",
+      "extension": "bmp",
+      "pack_schema_hash": "2a06f793b2efde7a3cce95eacb152fe562bc4ce3e7ad4ebb7e41c624a5c56f78",
+      "runtime_capability_id": "s.stdio.bmp.standard.v3.codec.codec-stdio-bmp-extension-bmp.v1",
+      "descriptor_codec_id": "s.stdio.bmp.standard.v3.codec.native-document.v1",
+      "protocol_source_sha256": "2a06f793b2efde7a3cce95eacb152fe562bc4ce3e7ad4ebb7e41c624a5c56f78",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/🏅️standards/🔖️v3/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "gif",
+      "factory_id": "stdio.native.gif.87a.v1",
+      "artifact_kind": "s.stdio.gif",
+      "artifact_schema": "stdio.gif",
+      "extension": "gif",
+      "pack_schema_hash": "8153c839b3d18595c3de0997cb9b3ed9762d28f02d2539cafea2e01695f8e07f",
+      "runtime_capability_id": "s.stdio.gif.standard.87a.codec.codec-stdio-gif-extension-gif.v1",
+      "descriptor_codec_id": "s.stdio.gif.standard.87a.codec.native-document.v1",
+      "protocol_source_sha256": "8153c839b3d18595c3de0997cb9b3ed9762d28f02d2539cafea2e01695f8e07f",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "gif",
+      "factory_id": "stdio.native.gif.89a.v1",
+      "artifact_kind": "s.stdio.gif",
+      "artifact_schema": "stdio.gif.89a",
+      "extension": "gif",
+      "pack_schema_hash": "a599ebc7a40f24e96e2da48d4b6e78713736c32be12694301b3436fde084f75b",
+      "runtime_capability_id": "s.stdio.gif.standard.89a.codec.codec-stdio-gif-89a-extension-gif.v1",
+      "descriptor_codec_id": "s.stdio.gif.standard.89a.codec.native-document.v1",
+      "protocol_source_sha256": "a599ebc7a40f24e96e2da48d4b6e78713736c32be12694301b3436fde084f75b",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/9️⃣89a/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "jpg",
+      "factory_id": "stdio.native.jpg.v1",
+      "artifact_kind": "s.stdio.jpg",
+      "artifact_schema": "stdio.jpg",
+      "extension": "jpg",
+      "pack_schema_hash": "c243665f7783cf5feb236fb92a7613c5a3ff10c4b30e26b138f7cbe2bca0d38f",
+      "runtime_capability_id": "s.stdio.jpg.standard.jfif-1-01.codec.codec-stdio-jpg-extension-jpg.v1",
+      "descriptor_codec_id": "s.stdio.jpg.standard.jfif-1-01.codec.native-document.v1",
+      "protocol_source_sha256": "65fe81f12ad7c4f2d39e9d3f43cb69f147ef60960beb1e5976c065b587ed5c55",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "png",
+      "factory_id": "stdio.native.png.v1",
+      "artifact_kind": "s.stdio.png",
+      "artifact_schema": "stdio.png",
+      "extension": "png",
+      "pack_schema_hash": "cbc02a85fcf9bada1be49ad554972160f148cad24f78aad32ceae57d510d633b",
+      "runtime_capability_id": "s.stdio.png.standard.1-2.codec.codec-stdio-png-extension-png.v1",
+      "descriptor_codec_id": "s.stdio.png.standard.1-2.codec.native-document.v1",
+      "protocol_source_sha256": "cbc02a85fcf9bada1be49ad554972160f148cad24f78aad32ceae57d510d633b",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "svg",
+      "factory_id": "stdio.native.svg.v1",
+      "artifact_kind": "s.stdio.svg",
+      "artifact_schema": "stdio.svg",
+      "extension": "svg",
+      "pack_schema_hash": "ce3f048645a3b7b1ce7910c2d2145528ab1e3e4178c8472116e06bb3d16240a8",
+      "runtime_capability_id": "s.stdio.svg.standard.1-1.codec.codec-stdio-svg-extension-svg.v1",
+      "descriptor_codec_id": "s.stdio.svg.standard.1-1.codec.native-document.v1",
+      "protocol_source_sha256": "ce3f048645a3b7b1ce7910c2d2145528ab1e3e4178c8472116e06bb3d16240a8",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "tiff",
+      "factory_id": "stdio.native.tiff.v1",
+      "artifact_kind": "s.stdio.tiff",
+      "artifact_schema": "stdio.tiff",
+      "extension": "tiff",
+      "pack_schema_hash": "a03332233369d8b4fe73673352f9eed2c828468b800bec3ab54a47f0d29f5327",
+      "runtime_capability_id": "s.stdio.tiff.standard.6-0.codec.codec-stdio-tiff-extension-tiff.v1",
+      "descriptor_codec_id": "s.stdio.tiff.standard.6-0.codec.native-document.v1",
+      "protocol_source_sha256": "a03332233369d8b4fe73673352f9eed2c828468b800bec3ab54a47f0d29f5327",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/🏅️standards/🔖️6.0/🪆️subsets/🧾️document/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/📜️artifact-definition.json"
+    }
+  ]
+}

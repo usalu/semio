@@ -10,7 +10,15 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
-pub use semio_s_artifact_raster_raster_editor_commands::{commands, RasterCommand};
+pub use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
+/// 🎮️ The command payloads and retained works by command, whichever crate owns them.
+pub mod commands {
+    pub use semio_s_artifact_raster_raster_editor_commands::commands::*;
+    pub mod mask_from_selection {
+        pub use semio_s_artifact_raster_raster_editor_commands::commands::mask_from_selection::*;
+        pub use semio_s_artifact_raster_raster_editor_mask_work::*;
+    }
+}
 pub use semio_s_artifact_raster_raster_editor_modes::modes;
 pub use semio_s_artifact_raster_raster_editor_panels::panels;
 pub use semio_s_artifact_raster_raster_editor_session::*;
@@ -28,8 +36,6 @@ pub mod media_export;
 mod reserved_import;
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
 #[path = "🌱️initialization/🦀️.rs"]
 pub mod original_genesis;
 pub use original_genesis::{RasterNativeRegistration,RasterInstanceDeclarations};
@@ -42,4 +48,5 @@ pub use app::*;
 pub use semio_s_artifact_raster_raster_editor_assembly::*;
 pub use retained_commands::*;
 use reserved_import::*;
+use semio_s_artifact_raster_raster_editor_store_preparation as store_preparation;
 use store_preparation::*;

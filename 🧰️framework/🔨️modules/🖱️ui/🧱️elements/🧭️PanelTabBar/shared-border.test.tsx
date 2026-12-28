@@ -87,7 +87,7 @@ describe("panel tab strip shares one seam with its panel body", () => {
   });
 
   it("registers a collapsed strip without any edge so the chrome frame owns every side", () => {
-    const { container } = render(<Host><PanelTabBar variant="panel" tabs={tabs} activePath={["tab-a"]} onActivePathChange={() => {}} showActiveColor={false} /></Host>);
+    const { container } = render(<Host><PanelTabBar variant="panel" tabs={tabs} activePath={["tab-a"]} onActivePathChange={() => {}} panelOpen={false} /></Host>);
     const frame = container.querySelector<HTMLElement>('[data-slot="panel-tab-frame"]')!;
     expect(frame.hasAttribute("data-shared-border-frame")).toBe(false);
     expect(frame.hasAttribute("data-shared-border-edges")).toBe(false);
@@ -148,7 +148,7 @@ describe("panel tab strip shares one seam with its panel body", () => {
   });
 
   it("gives the mobile strip its bottom edge in the same single-owner way", () => {
-    const { container } = render(<Host><PanelTabBar variant="mobile" tabs={tabs} activePath={["tab-a"]} onActivePathChange={() => {}} showActiveColor={false} /></Host>);
+    const { container } = render(<Host><PanelTabBar variant="mobile" tabs={tabs} activePath={["tab-a"]} onActivePathChange={() => {}} panelOpen={false} /></Host>);
     const frame = container.querySelector<HTMLElement>('[data-slot="mobile-panel-tab-frame"]')!;
     expect(frame.getAttribute("data-shared-border-edges")).toBe("bottom");
     expect(frame.className).toContain("w-full");

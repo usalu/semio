@@ -17,7 +17,7 @@ fn an_import_above_one_artifact_lane_edit_is_refused_by_name() {
 
 #[test]
 fn dxf_import_notice_is_localized_and_absent_without_a_view() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json")).expect("fixture");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🚪️io/🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json")).expect("fixture");
     let case = &fixture["dxf"];
     let payload = super::ImportDocument { name: case["name"].as_str().expect("name").into(), payload: case["text"].as_str().expect("text").into(), widget_id: None, channel: None, texture_id: None };
     for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {

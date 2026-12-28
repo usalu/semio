@@ -1,0 +1,12 @@
+{
+  "animations": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "name": "Walk"
+        }
+      }
+    ]
+  }
+}

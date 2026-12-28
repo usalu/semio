@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Raster Image Editor · semio",
+    "de": "Raster-Bildeditor · semio"
+  },
+  "purpose": {
+    "en": "Paint on layers, adjust colors and edit images in your browser.",
+    "de": "Auf Ebenen malen, Farben anpassen und Bilder direkt im Browser bearbeiten."
+  },
+  "icon": "raster.svg",
+  "budgetBytes": 300000000,
+  "staticLocalStorage": true,
+  "engines": [
+    "surface",
+    "editor"
+  ],
+  "editors": [
+    {
+      "variant": "raster",
+      "name": {
+        "en": "Raster Image Editor",
+        "de": "Raster-Bildeditor"
+      },
+      "purpose": {
+        "en": "Open a picture or start with a blank canvas.",
+        "de": "Ein Bild öffnen oder mit einer leeren Leinwand beginnen."
+      },
+      "picture": "raster.svg"
+    }
+  ]
+}

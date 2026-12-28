@@ -1,0 +1,15 @@
+{
+  "mutation": "changeMaterialTexture",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "slot": "baseColor",
+      "binding": {
+        "index": 1,
+        "texCoord": 0
+      },
+      "prune": false
+    }
+  }
+}

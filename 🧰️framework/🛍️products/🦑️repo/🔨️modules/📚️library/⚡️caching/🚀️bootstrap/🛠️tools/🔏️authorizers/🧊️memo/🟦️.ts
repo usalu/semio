@@ -34,13 +34,13 @@ export interface NxAuthorizerMemoV1{
 export const NX_AUTHORIZER_MEMO_VARIABLE_V1="SEMIO_REPO_SOURCE_MEMO";
 const MEMO_POLICY=authorizerSchema.$defs.MemoPolicy.const,MAXIMUM_MEMO_BYTES=BigInt(MEMO_POLICY.maximumFileBytes),MAXIMUM_SOURCE_FILE_BYTES=BigInt(closureSchema.definitions.Policy.const.maximumFileBytes),CONCURRENCY=MEMO_POLICY.concurrency;
 /** 🪪️ The files, relative to this module, whose bytes decide what a capture contains. */
-export const NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1=Object.freeze(["../🟦️.ts","../🧬️schema/🔣️.json","../🧭️sites/🟦️.ts","../🧭️sites/🧬️schema/🔣️.json","../📦️workspace/🟦️.ts","../🔒️read-session/🟦️.ts","./🟦️.ts"] as const);
+export const NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1=Object.freeze(["../🟦️.ts","../🧬️schema/🔣️.json","../🧭️sites/🟦️.ts","../🧭️sites/🧬️schema/🔣️.json","../../../../../🏗️build/📥️source/🔏️closure/🟢️node/🟨️jsx.mjs","../📦️workspace/🟦️.ts","../🔒️read-session/🟦️.ts","./🟦️.ts"] as const);
 let implementation:string|undefined;
 
 /** 🧬️ Identifies the code that decides what a capture contains - the capture, its import-site reader, its workspace resolver, this memo - and the runtime that scans imports, so a memo is never served by an implementation other than the one that wrote it. */
 export function nxAuthorizerMemoImplementationV1():string{
  if(implementation===undefined){
-  const digest=createHash("sha256").update(runtimeKeyV1()+"\0");
+  const digest=createHash("sha256").update(runtimeKeyV1()+"\0").update(JSON.stringify(closureSchema.definitions.JsxCompiler.const)+"\0");
   for(const name of NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1)digest.update(name+"\0").update(readFileSync(new URL(name,import.meta.url)));
   implementation=digest.digest("hex");
  }

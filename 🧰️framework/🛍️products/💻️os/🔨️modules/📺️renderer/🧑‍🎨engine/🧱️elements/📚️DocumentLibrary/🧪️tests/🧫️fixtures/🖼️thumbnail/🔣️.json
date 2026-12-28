@@ -1,0 +1,14 @@
+{
+  "ports": [
+    { "name": "a flat vector export", "ports": [{ "id": "document:out", "direction": "out", "mediaType": { "class": "data", "form": "value" } }, { "id": "vector:out", "direction": "out", "mediaType": { "class": "twoD", "form": "vector" } }], "output": { "port": "vector:out", "mediaType": "image/svg+xml" } },
+    { "name": "a raster export after a design export", "ports": [{ "id": "design:out", "direction": "out", "mediaType": { "class": "twoD", "form": "design" } }, { "id": "image:out", "direction": "out", "mediaType": { "class": "twoD", "form": "raster" } }], "output": { "port": "image:out", "mediaType": "image/png" } },
+    { "name": "a flat picture only taken in", "ports": [{ "id": "image:in", "direction": "in", "mediaType": { "class": "twoD", "form": "raster" } }], "output": null },
+    { "name": "no picture", "ports": [], "output": null }
+  ],
+  "pictures": [
+    { "name": "wide view box", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-10 -10 800 400\"><rect width=\"800\" height=\"400\"/></svg>", "size": [160, 80], "viewBox": "-10 -10 800 400" },
+    { "name": "tall with own size and declaration", "svg": "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"200\" stroke-width=\"2\"><path d=\"M0 0\"/></svg>", "size": [80, 160], "viewBox": "0 0 100 200" },
+    { "name": "no extent", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "size": null },
+    { "name": "not a picture", "svg": "{\"layers\":[]}", "size": null }
+  ]
+}

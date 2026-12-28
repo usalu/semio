@@ -13,7 +13,7 @@ import {buildBooleanOptionV1,planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from
 import {buildOperationRequiresV1} from "../../⚙️operations/🟦️.ts";
 import {TASK_RECORDING_COMMANDS_V1} from "./🧾️success.ts";
 
-export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
+export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes:number|undefined,phase:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>|undefined,environment:NodeJS.ProcessEnv)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
 
 /** 🖊️ Runs one `repo` invocation as a live writer of the tickets it names: a command that writes (the commands of the driver writers policy) registers the process for the ticket folders of its arguments, option values, environment and working directory until it ends, so no cleanup of that ticket's generated output removes what it writes meanwhile.
  * @see ../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts */
@@ -59,10 +59,13 @@ export function releaseDependencyAdvisoryRequestV1(request:InvocationPlanRequest
   machineWideIdentityV1(request.arguments)?.[1]==="repo-mcp:install"&&!planOnlyInvocationV1(request.arguments);
 }
 
+/** 📦️ Gives one planned execution its own verified handoff without mutating an enclosing invocation. */
+export function withPlanHandoffV1<T>(environment:NodeJS.ProcessEnv,plan:Parameters<typeof planHandoffEnvironmentV1>[0],body:(environment:NodeJS.ProcessEnv)=>Promise<T>):Promise<T>{return body({...environment,...planHandoffEnvironmentV1(plan)});}
+
 /** 🏃️ A `repo` invocation as a client of the per-host graph service and scheduler: a task command first asks the service for its plan (service started on demand, progress printed, request withdrawn on cancellation), then runs through the host-wide scheduler keyed by its content, with the verified plan handed to the executing process; every other command runs as it is. */
 async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
- if(request===undefined){await execute();return;}
+ if(request===undefined){await execute(undefined,undefined,environment);return;}
  if(environment[PLAN_HANDOFF_V1]===undefined){
   if(releaseDependencyAdvisoryRequestV1(request)){
    const {releaseDependencyAdvisoryV1}=await import("./📦️dependency-capacity/🟦️.ts");
@@ -93,9 +96,7 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
   const residentInputs=planned.selectedInputsSlice===undefined?undefined:{
    source:planned.selectedInputsSlice,hash:planned.handoff.hash,size:planned.handoff.size,target:request.arguments[1]!
   };
-  Object.assign(environment,planHandoffEnvironmentV1(planned));
-  try{await execute(verifiedPlan?planned.handoff.size:undefined,residentInputs===undefined?phase:{...phase,residentInputs});}
-  finally{delete environment[PLAN_HANDOFF_V1];}
+  await withPlanHandoffV1(environment,planned,scoped=>execute(verifiedPlan?planned.handoff.size:undefined,residentInputs===undefined?phase:{...phase,residentInputs},scoped));
  };
  if(request.arguments[0]==="watch"||planOnly){await run(plan);return;}
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language;

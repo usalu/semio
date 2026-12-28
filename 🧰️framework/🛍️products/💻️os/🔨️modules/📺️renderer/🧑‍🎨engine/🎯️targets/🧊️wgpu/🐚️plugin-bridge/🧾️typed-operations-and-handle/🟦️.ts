@@ -320,7 +320,12 @@ export function wgpuInvocationFromFrames(frames: readonly AppFrameValue[], lefto
 }
 
 export async function performInvocation(client: AppChannelClient, instanceId: number, invocation: unknown, viewState: unknown, dispatch?: PluginDispatchHintV1): Promise<InvocationResponse> {
-  const frames = await client.command(encodePackValue(invocation), viewState, dispatch);
+  return performPackedInvocation(client, instanceId, encodePackValue(invocation), viewState, dispatch);
+}
+
+/** 📫️ Sends an admitted command backing without packing the invocation again. */
+export async function performPackedInvocation(client: AppChannelClient, instanceId: number, commandPack: Uint8Array, viewState: unknown, dispatch?: PluginDispatchHintV1): Promise<InvocationResponse> {
+  const frames = await client.command(commandPack, viewState, dispatch);
   const leftover = pendingTurnEffects.get(instanceId) ?? [];
   const result = wgpuInvocationFromFrames(frames, leftover);
   pendingTurnEffects.delete(instanceId);

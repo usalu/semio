@@ -65,8 +65,8 @@ pub fn terrain_scene_json(descriptor: &TerrainDescriptorJson, elevation_grid: &T
 /// 🪧️ Presents a missing elevation source through the normal application UI.
 pub fn terrain_source_required(view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let notice = semio_ui_locale::LocalizedLabel::native(
-        "This terrain has no elevation grid. Connect a grid in Workflow or open a terrain with a saved grid.",
-        "Dieses Gelände hat kein Höhenraster. Verbinde ein Raster im Workflow oder öffne ein Gelände mit einem gespeicherten Raster.",
+        "This terrain has no heights yet. Drop an elevation file here, choose File ▸ Import Elevation File, or run Create Flat Grid from the Command panel.",
+        "Dieses Gelände hat noch keine Höhen. Lege eine Höhendatei hier ab, wähle Datei ▸ Höhendatei importieren oder führe im Befehlsbereich „Flaches Höhenraster erstellen“ aus.",
     );
     let label = semio_ui_locale::Label::data(notice.resolve(view.terminology, view.locale));
     semio_plugin::built_text_node(label).map_err(|_| semio_plugin::ui_assembly_error("terrain-source-required"))

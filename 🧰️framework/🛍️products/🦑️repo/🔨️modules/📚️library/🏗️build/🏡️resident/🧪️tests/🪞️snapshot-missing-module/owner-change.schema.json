@@ -1,0 +1,1 @@
+{"type":"object","required":["old","repaired","replacement"],"additionalProperties":false,"properties":{"old":{"type":"string","minLength":1},"repaired":{"type":"string","minLength":1},"replacement":{"type":"string","minLength":1}}}

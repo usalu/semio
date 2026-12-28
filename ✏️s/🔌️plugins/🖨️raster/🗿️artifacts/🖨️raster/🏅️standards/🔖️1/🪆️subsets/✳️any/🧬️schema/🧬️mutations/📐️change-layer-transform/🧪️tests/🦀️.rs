@@ -11,7 +11,7 @@ async fn layer_transforms_preserve_exact_inverse_and_sequential_moves(){
     use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot;
     let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../📐️change-layer-transform/🧪️tests/🔣️.json")).unwrap();
     for kind in ["pixel","group"] {for row in fixture["cases"].as_array().unwrap(){
-        let mut base=empty_raster_snapshot();base.layers.push(create_layer_of_kind(kind));let id=layer_node_id(&base.layers[0]).to_owned();
+        let mut base=empty_raster_snapshot();base.layers.push(create_layer_of_kind(kind).expect("a layer kind"));let id=layer_node_id(&base.layers[0]).to_owned();
         let transform:RasterTransform=semio_framework_pack_json::from_json_str(&row["transform"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let payload=ChangeLayerTransform {layer_id:id.clone(),expected:RasterTransform::default(),transform:transform.clone()};
         let mutation=RasterMutation::ChangeLayerTransform(payload.clone());
@@ -30,7 +30,7 @@ async fn layer_transforms_preserve_exact_inverse_and_sequential_moves(){
             protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base,first,second).await;
         }
         let mut singular=payload.clone();singular.transform.a=0.0;singular.transform.b=0.0;assert!(validate(&singular,&base).is_err());
-        let mut unsupported=empty_raster_snapshot();unsupported.layers.push(create_layer_of_kind("adjustment"));singular.layer_id=layer_node_id(&unsupported.layers[0]).into();assert!(validate(&singular,&unsupported).is_err());retire_raster_snapshot(unsupported);
+        let mut unsupported=empty_raster_snapshot();unsupported.layers.push(create_layer_of_kind("adjustment").expect("a layer kind"));singular.layer_id=layer_node_id(&unsupported.layers[0]).into();assert!(validate(&singular,&unsupported).is_err());retire_raster_snapshot(unsupported);
         for value in [mutation,inverse,movement]{value.retire_cold();}for value in [diff,undo]{value.retire_cold();}for value in [base,after,restored]{retire_raster_snapshot(value);}
     }}
 }

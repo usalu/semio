@@ -1,0 +1,48 @@
+{
+ "plan": "🛤️preview-cures.md",
+ "owner": "OS shell: input",
+ "after": [
+  "tool-click-order-law"
+ ],
+ "complete": true,
+ "note": "A tool button waits its turn behind the gestures made before it and holds the press that follows",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "const gestureLanesV1 = new WeakMap<object, Set<WeakRef<GestureBarrierLaneV1>>>();\n",
+   "replace": "const gestureLanesV1 = new WeakMap<object, Set<WeakRef<GestureBarrierLaneV1>>>();\nconst turnsRunningV1 = new WeakMap<object, number>();\n\n/** 🔂️ Whether a turn behind the gesture lanes of `root` is running: what it asks for is already in that order. */\nexport const gestureTurnRunningV1 = (root: object): boolean => (turnsRunningV1.get(root) ?? 0) > 0;\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "        const done = Promise.resolve().then(run);\n        void done.finally(unblock.resolve).then(resolve, reject);\n",
+   "replace": "        turnsRunningV1.set(root, (turnsRunningV1.get(root) ?? 0) + 1);\n        const done = Promise.resolve().then(run).finally(() => turnsRunningV1.set(root, turnsRunningV1.get(root)! - 1));\n        void done.finally(unblock.resolve).then(resolve, reject);\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts",
+   "find": "import { canvasReleasePrecedesV1, nextCanvasInputOrderV1 } from \"../../🧰️tool-choice/🟦️.ts\";\n",
+   "replace": "import { canvasReleasePrecedesV1, nextCanvasInputOrderV1 } from \"../../🧰️tool-choice/🟦️.ts\";\nimport { gestureTurnRunningV1, runAfterGestureLanesV1 } from \"../../🎯️input-ledger/🟦️.ts\";\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts",
+   "find": "/** ✍️ Records that input `inputSeq` of the author chose the utility of `windowId`. */",
+   "replace": "/** 🚶️ A person's button press for a tool, made to wait its turn behind the gestures made before it, so that each of them is drawn with the tool it was begun with, and holding the press that follows. `undefined` for one that already stands in that order (a tool key, a\n * turn behind the lanes) or comes from a program. The register generation the button saw is dropped: the newest choice of a person wins. */\nexport function toolClickInTurnV1<Action extends Readonly<{ args?: unknown; provenance?: Readonly<{ origin?: string }> | undefined }>, Result>(root: object, shell: object, windowId: string, action: Action, dispatch: (inTurn: Action) => Promise<Result>): Promise<Result> | undefined {\n  const args = (action.args ?? {}) as Record<PropertyKey, unknown>;\n  if ((action.provenance?.origin ?? \"user\") !== \"user\" || args[UTILITY_CHOICE_MARK_V1] !== undefined || gestureTurnRunningV1(root)) return undefined;\n  const { expectedGeneration: _seen, ...rest } = args;\n  const mark = noteAuthorUtilityIntentV1(shell, windowId);\n  return runAfterGestureLanesV1(root, () => dispatch({ ...action, args: { ...rest, [UTILITY_CHOICE_MARK_V1]: mark } }), true);\n}\n\n/** ✍️ Records that input `inputSeq` of the author chose the utility of `windowId`. */"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts",
+   "find": "import { readViteSEnv } from \"../🔐️identity-binding/🟦️.ts\";\n",
+   "replace": "import { readViteSEnv } from \"../🔐️identity-binding/🟦️.ts\";\nimport { toolClickInTurnV1 } from \"../🎯️requested-utility/🙋️author-choice/🟦️.ts\";\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts",
+   "find": "      const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);\n",
+   "replace": "      const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);\n      const inTurn = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? toolClickInTurnV1(core.scope.rootRef, activeWindowIdRef, requestedWindowId, requested, (choice) => dispatchShellInput(choice, submittedOrigin, propagateFailure, lifecycle, requiredOperationOwner)) : undefined;\n      if (inTurn !== undefined) return inTurn;\n"
+  }
+ ]
+}

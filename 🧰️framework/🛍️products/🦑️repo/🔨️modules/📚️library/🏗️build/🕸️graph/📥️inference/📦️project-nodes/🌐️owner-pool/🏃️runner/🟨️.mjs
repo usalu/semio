@@ -11,7 +11,7 @@ import { graphFleetSettingsV1 } from "../../../../../🪪️graph-state/🧶️n
 import { remoteCacheFetchV1 } from "../../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import { OWNER_POOL_POLICY_V1 as P, ownerPoolWaveSourceV1, ownerPoolChildLimitsV1, ownerPoolAcceptsRevisionV1, ownerPoolChildMegabytesV1, ownerPoolKeepWaveV1, ownerPoolLiveChildrenV1, ownerPoolReopenMillisecondsV1, ownerPoolSizingV1, ownerPoolWaveOrderV1, ownerPoolWhyIdleV1, writeOwnerPoolWaveFilesV1 } from "../🟦️.ts";
 import { ownerPoolExitRecordV1, ownerPoolExitsAddV1 } from "../🚪️exits/🟦️.ts";
-import { ownerPoolDrainPickV1, ownerPoolMayStartV1, ownerPoolSharelessStepV1, ownerPoolStartDelayV1 } from "../🧮️lifecycle/🟦️.ts";
+import { ownerPoolDrainPickV1, ownerPoolMayStartV1, ownerPoolOverdueV1, ownerPoolSharelessStepV1, ownerPoolStartDelayV1 } from "../🧮️lifecycle/🟦️.ts";
 import { ownerPoolProcessStartV1, ownerPoolSurvivorsV1, reapOwnerPoolOrphansV1, readOwnerPoolLeaseV1, writeOwnerPoolLeaseV1 } from "../🪦️reaper/🟦️.ts";
 import { OWNER_POOL_STAGING_POLICY_V1, ownerPoolStagingIoV1, ownerPoolStagingSweepV1, writeOwnerPoolStagingOwnerV1 } from "../🧹️staging-sweep/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
@@ -37,7 +37,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const feed = source ?? ownerPoolWaveSourceV1(graphFleetClientV1(settings, { fetch: remoteCacheFetchV1(environment, { root: fleetRoot }) })), limits = ownerPoolChildLimitsV1(total), base = mkdtempSync(join(realpathSync(tmpdir()), OWNER_POOL_STAGING_POLICY_V1.prefix));
   writeOwnerPoolStagingOwnerV1(base);
   ownerPoolStagingSweepV1({ parents: [realpathSync(tmpdir()), machinePathV1(fleetRoot, ".cache", "f", P.stagingFallbackDirectory)], own: base, io: ownerPoolStagingIoV1 });
-  const kept = machinePathV1(fleetRoot, ".cache", "f", "owner-pool-waves"), waves = new Map(), children = new Set(), samples = [], finishedAt = [], totals = { claimed: 0, published: 0, stored: 0, held: 0, failed: 0, attempts: 0, recycled: 0 }, failures = {},  portTotals = { diverged: 0, resent: 0, kept: 0, shed: 0 };
+  const kept = machinePathV1(fleetRoot, ".cache", "f", "owner-pool-waves"), waves = new Map(), stuck = new Set(), children = new Set(), samples = [], finishedAt = [], totals = { claimed: 0, published: 0, stored: 0, held: 0, failed: 0, attempts: 0, recycled: 0 }, failures = {},  portTotals = { diverged: 0, resent: 0, kept: 0, shed: 0 };
   let shareless = { count: 0, until: 0 };
   const shareStep = (event, at = now()) => { const step = ownerPoolSharelessStepV1(shareless, event, at); shareless = step.state; return step.tripped; };
   let exitState = { exits: {}, lastExits: [] }, lastStartMs = -Infinity, lastPointerAt = -Infinity, lastStarvedAt = -Infinity, pointerWaves = [], pointerOk = false, learned, tick = 0;
@@ -78,7 +78,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const heartbeat = () => { try { mkdirSync(registry, { recursive: true }); writeOwnerPoolLeaseV1(leaseFile, { version: 1, pid: process.pid, ...(selfStart === undefined ? {} : { startTime: selfStart }), beatMs: now(), waves: [...waves.values()].filter(wave => wave.state !== "declined").map(wave => wave.id) }); } catch {} };
   const launch = wave => {
     const file = join(wave.dir, `child-${++tick}.json`), puller = `${hostname()}:${process.pid}:${tick}:${now()}`;
-    writeFileSync(file, JSON.stringify({ store: environment.SEMIO_FLEET_STORE_ROOT, origin: originOf(fleetRoot), dir: wave.dir, root, fleetRoot, puller, recycleMegabytes: limits.recycleMegabytes, grantMegabytes: limits.hardMegabytes, lifetimeMilliseconds: P.childLifetimeMilliseconds, driver: driver ?? null, presence: machinePathV1(fleetRoot, ".cache", "f", P.presenceDirectory, wave.id.slice(0, 16) + ".txt"), registry, waveId: wave.id, parentPid: process.pid, lease: leaseFile, exitFile: file.replace(/\.json$/u, ".exit.json") }));
+    writeFileSync(file, JSON.stringify({ store: environment.SEMIO_FLEET_STORE_ROOT, origin: originOf(fleetRoot), dir: wave.dir, root, fleetRoot, puller, recycleMegabytes: limits.recycleMegabytes, grantMegabytes: limits.hardMegabytes, lifetimeMilliseconds: P.childLifetimeMilliseconds, driver: driver ?? null, presence: machinePathV1(fleetRoot, ".cache", "f", P.presenceDirectory, wave.id.slice(0, 16) + ".txt"), registry, waveId: wave.id, skip: [...stuck], parentPid: process.pid, lease: leaseFile, exitFile: file.replace(/\.json$/u, ".exit.json") }));
     lastStartMs = now();
     const proc = spawn([process.execPath, childEntry, file], { detached: true, windowsHide: true, stdin: "pipe", stdout: "pipe", stderr: "inherit", env: { ...environment, ...graphChildEnvironmentV1(), [P.childEnvironment]: "1" } });
     try { setPriority(proc.pid, priority); } catch {}
@@ -99,6 +99,8 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
     if (typeof line.rss === "number") { child.rss = line.rss; if (line.rss > limits.hardMegabytes && !child.killed) { child.killed = true; try { child.proc.kill("SIGKILL"); } catch {} status?.update({ lastError: `a child held ${line.rss} MB, above ${limits.hardMegabytes} MB, and was stopped` }); } }
     if (typeof line.revision === "string") learned = line.revision;
     if (line.t === "ready") child.ready = true;
+    if (line.t === "start") child.owner = line.name;
+    if (line.t === "done" || line.t === "fail") child.owner = undefined;
     if (line.t === "beat") { child.running = line.running ?? 0; if (line.stats) child.stats = line.stats; if (line.port) child.port = line.port; }
     else if (line.t === "done") { child.owners++; if (line.ok) { finishedAt.push(now()); shareStep("published"); } if (line.rss > 0) samples.push(line.rss); if (samples.length > 64) samples.splice(0, samples.length - 64); }
     else if (line.t === "fail") { if (typeof line.code === "string" && line.code !== "") failures[line.code] = (failures[line.code] ?? 0) + 1; if (line.code === "unshareable" && shareStep("unshareable")) { say(ownerPoolTextV1("reasonUnshareable", { count: shareless.count, minutes: Math.round(P.unshareablePauseMilliseconds / 60000) })); } status?.update({ lastError: `${line.skipped === true ? "skipped, no build owner row / übersprungen, keine Build-Owner-Zeile: " : ""}${line.name}: ${line.message}`.slice(0, 300), failures: { ...failures } }); }
@@ -107,7 +109,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const record = (child, code, target) => {
     let watchdog;
     try { watchdog = JSON.parse(readFileSync(child.exitFile, "utf8")).verdict; rmSync(child.exitFile, { force: true }); } catch {}
-    const exit = ownerPoolExitRecordV1({ pid: child.proc.pid, code: code ?? null, signal: child.proc.signalCode ?? null, reason: child.reason, drained: child.drained, killed: child.killed, watchdog, startedMs: child.startedMs, now: now(), owners: child.owners, target: target?.children, why: target?.reason });
+    const exit = ownerPoolExitRecordV1({ pid: child.proc.pid, code: code ?? null, signal: child.proc.signalCode ?? null, reason: child.reason, drained: child.drained, killed: child.killed, overdue: child.overdue, watchdog, startedMs: child.startedMs, now: now(), owners: child.owners, target: target?.children, why: target?.reason });
     exitState = ownerPoolExitsAddV1(exitState, exit, P.exitsKept);
     status?.update({ exits: exitState.exits, lastExits: exitState.lastExits }); say(exit.text.en + " / " + exit.text.de);
   };
@@ -155,7 +157,8 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
       shareStep("tick");
       if (shareless.until > 0) target = { children: 0, reason: "unshareable", minutes: Math.ceil((shareless.until - now()) / 60000) };
       lastTarget = target;
-      const have = [...children].filter(child => !child.drained);
+      for (const child of children) if (!child.killed && ownerPoolOverdueV1({ startedMs: child.startedMs, now: now() })) { child.killed = true; child.overdue = child.owner ?? "?"; if (child.owner !== undefined) stuck.add(child.owner); try { child.proc.kill("SIGKILL"); } catch {} }
+      const have = [...children].filter(child => !child.drained && !child.killed);
       if (target.reason === "waiting" || target.reason === "unshareable" || target.reason === "pressure") {
         for (const child of children) {
           if (!child.drained) drain(child);

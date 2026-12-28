@@ -23,12 +23,23 @@ pub struct ShellMenuBarMenu {
     pub sections: Vec<Vec<ShellMenuBarEntry>>,
 }
 
+/// 🎯️ The menu bar and the context menu carry window and action ids in separate arguments.
+pub(crate) fn window_menu_descriptor(controller_id: &str, window_id: &str, action: &str, staged: bool) -> ActionDescriptor {
+    let args = if staged {
+        semio_renderer_wgpu_host_base::action_args_json!({ "windowId": window_id, "actionId": action })
+    } else {
+        semio_renderer_wgpu_host_base::action_args_json!({ "windowId": window_id })
+    };
+    let verb = if staged { "shell.openActionPane" } else { action };
+    ActionDescriptor { controller_id: controller_id.into(), action: verb.into(), args }
+}
+
 impl DocumentState {
     /// 🍔️ The menus the focused session fills, left to right; none without a session.
-    pub fn menu_bar_menus(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<ShellMenuBarMenu> {
+    pub fn menu_bar_menus(&self, window: Option<(&str, &semio_framework::WindowKindDefinition)>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<ShellMenuBarMenu> {
         let mut entries: BTreeMap<String, ShellMenuBarEntry> = BTreeMap::new();
         let mut order: Vec<String> = Vec::new();
-        for entry in self.menu_bar_entries(chrome, plugins, prefs) {
+        for entry in self.menu_bar_entries(window, chrome, plugins, prefs) {
             if !entries.contains_key(&entry.item.id) {
                 order.push(entry.item.id.clone());
                 entries.insert(entry.item.id.clone(), entry);
@@ -47,14 +58,15 @@ impl DocumentState {
     }
 
     /// 🏷️ The ids and names of the menu buttons, read off the declared categories alone so that painting the navbar resolves no command.
-    pub fn menu_bar_titles(&self, plugins: &PluginState, prefs: &PrefsState) -> Vec<(&'static str, &'static str)> {
-        let Some(session) = &self.session else {
+    pub fn menu_bar_titles(&self, window: Option<(&str, &semio_framework::WindowKindDefinition)>, plugins: &PluginState, prefs: &PrefsState) -> Vec<(&'static str, &'static str)> {
+        let focused = window.map(|(id, _)| id);
+        let Some(session) = self.input_session(focused, plugins) else {
             return Vec::new();
         };
         let mut categories: Vec<&str> = vec!["panels", "windows", "view", "appearance", "language", "help"];
         categories.extend(session.app.commands.iter().filter(|command| command.in_palette).map(|command| command.category.as_str()));
         categories.extend(plugins.plugins.iter().filter(|plugin| plugin.plugin_id == session.plugin_id).flat_map(|plugin| plugin.manifest.commands.iter().filter(|command| command.in_palette).map(|command| command.category.as_str())));
-        for kind in &session.app.window_kinds {
+        if let Some((_, kind)) = window {
             categories.extend(semio_framework::resolve_window_actions(&session.app, kind).into_iter().filter(|action| action.in_palette).map(|action| {
                 action.category.as_deref().unwrap_or(if matches!(action.kind, semio_framework::ActionKind::History) { "history" } else { "actions" })
             }));
@@ -63,8 +75,9 @@ impl DocumentState {
         semio_framework::manifest::menu_bar::menu_bar(&listed).into_iter().map(|menu| (menu.layout.id, if prefs.locale_id == "de" { menu.layout.de } else { menu.layout.en })).collect()
     }
 
-    fn menu_bar_entries(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<ShellMenuBarEntry> {
-        let Some(session) = &self.session else {
+    fn menu_bar_entries(&self, window: Option<(&str, &semio_framework::WindowKindDefinition)>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<ShellMenuBarEntry> {
+        let focused = window.map(|(id, _)| id);
+        let Some(session) = self.input_session(focused, plugins) else {
             return Vec::new();
         };
         let (terminology, locale) = (prefs.active_terminology(), prefs.active_locale());
@@ -86,28 +99,25 @@ impl DocumentState {
         for kind in &session.app.window_kinds {
             entries.push(entry("windows", format!("window.{}", kind.id), kind.label.resolve(terminology, locale).to_string(), None, Some(format!("window:{}", kind.id)), None));
         }
-        let commands: Vec<ResolvedCommand> = self.resolved_commands(chrome, plugins).into_iter().filter(|command| command.definition.in_palette).collect();
+        let commands: Vec<ResolvedCommand> = self.resolved_commands(focused, chrome, plugins).into_iter().filter(|command| command.definition.in_palette).collect();
         let platform = command_host_platform();
         let mut command_ids = std::collections::BTreeSet::new();
-        for (command, item) in commands.into_iter().zip(self.command_search_items(chrome, plugins, prefs)) {
+        for (command, item) in commands.into_iter().zip(self.command_search_items(focused, chrome, plugins, prefs)) {
             let chords: Vec<String> = semio_renderer_wgpu_shell_chrome_state::command_active_chords(&command.definition, platform, overrides).iter().map(|chord| format_keybinding_shortcut(chord)).collect();
             command_ids.insert(command.definition.id.clone());
             entries.push(ShellMenuBarEntry { category: command.definition.category.clone(), item, shortcut: (!chords.is_empty()).then(|| chords.join(", ")) });
         }
-        for kind in &session.app.window_kinds {
+        if let Some((window_id, kind)) = window {
             for definition in semio_framework::resolve_window_actions(&session.app, kind) {
                 if !definition.in_palette || command_ids.contains(&definition.id) {
                     continue;
                 }
                 let category = definition.category.clone().unwrap_or_else(|| if matches!(definition.kind, semio_framework::ActionKind::History) { "history".to_owned() } else { "actions".to_owned() });
                 let label = definition.label.resolve(terminology, locale).to_string();
-                let (label, dispatch, action) = if definition.args.is_empty() {
-                    let args = semio_renderer_wgpu_host_base::action_args_json!({ "windowId": kind.id });
-                    (label, Some(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: definition.id.clone(), args }), None)
-                } else {
-                    (format!("{label}\u{2026}"), None, Some(format!("action-panel:{}:{}", kind.id, definition.id)))
-                };
-                entries.push(entry(&category, format!("window-action.{}", definition.id), label, dispatch, action, keys_of(&definition.id)));
+                let staged = semio_framework::args_require_staged_form(&definition.args);
+                let dispatch = window_menu_descriptor(&session.app.controller_id, window_id, &definition.id, staged);
+                let label = if staged { format!("{label}\u{2026}") } else { label };
+                entries.push(entry(&category, format!("window-action.{}", definition.id), label, Some(dispatch), None, keys_of(&definition.id)));
             }
         }
         entries

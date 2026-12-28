@@ -69,3 +69,23 @@ test("colour range equals libvips per-channel thresholds", async () => {
   }
   expect(Array.from(within)).toEqual(colourRange.matched);
 });
+
+// Smooth is a box mean steepened around one half; libvips computes the same mean as a normalised convolution.
+for (const row of fixture.cases.filter((row) => row.method === "smooth")) {
+  test(`smooth ${row.radius} equals a steepened libvips box mean within rounding`, async () => {
+    const side = 2 * row.radius + 1;
+    const mean = await bytes(image(source).convolve({ width: side, height: side, kernel: new Array(side * side).fill(1) }));
+    const expected = decode(row.spans);
+    const steep = (value: number) => Math.min(255, Math.max(0, (value - 127.5) * (row.radius + 1) + 127.5));
+    expect(Math.max(...expected.map((value, index) => Math.abs(value - steep(mean[index]))))).toBeLessThanOrEqual(row.radius + 1);
+  });
+}
+
+for (const row of fixture.cases.filter((row) => row.method === "contrast")) {
+  test(`contrast ${row.radius} equals a libvips line through one half`, async () => {
+    const slope = 100 / (101 - Math.min(row.radius, 100));
+    const oracle = await bytes(image(source).linear(slope, 127.5 * (1 - slope)));
+    const expected = decode(row.spans);
+    expect(Math.max(...expected.map((value, index) => Math.abs(value - oracle[index])))).toBeLessThanOrEqual(1);
+  });
+}

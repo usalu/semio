@@ -1,0 +1,11 @@
+{
+  "layers": [
+    {"role":"content","utility":"other","keyboardCursor":{"mode":"drag"}},
+    {"role":"meta","emptyState":{"title":"Empty"}},
+    {"role":"meta","utility":"pen","gesture":true,"leftDragPans":true},
+    {"role":"meta","gestureCycle":true,"localDrag":"rectangle","hover":false,"keyboardCursor":{"mode":"click"}}
+  ],
+  "interaction": {"leftDragPans":true,"localDrag":"rectangle","hover":false},
+  "cleared": {"leftDragPans":false,"localDrag":null,"hover":true},
+  "expected":{"utility":"pen","running":true,"cycle":true,"mode":"click"}
+}

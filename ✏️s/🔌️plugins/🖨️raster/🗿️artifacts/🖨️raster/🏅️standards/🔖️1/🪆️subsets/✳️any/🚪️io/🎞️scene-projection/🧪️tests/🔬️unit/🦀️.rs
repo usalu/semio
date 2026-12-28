@@ -66,7 +66,7 @@ fn layered_document(images: &BTreeMap<&str, Arc<SemioImageSnapshot>>, case: &ser
         assert!(document.assets.insert(asset_id.clone(), handle).is_ok());
         let visible = !case["hidden"].as_array().is_some_and(|hidden| hidden.iter().any(|name| name == asset_id.as_str()));
         let x = if case["moved"].as_str() == Some(asset_id) { 7.0 } else { 0.0 };
-        document.layers.push(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { id: asset_id.clone(), name: asset_id.clone(), visible, locked: false, clipping: false, opacity: 1.0, blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::Normal, transform: semio_s_artifact_raster_raster_model::RasterTransform { x, ..Default::default() }, mask: None, width: Some(2), height: Some(2), image_key: Some(asset_id.clone()), content: None });
+        document.layers.push(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { id: asset_id.clone(), name: asset_id.clone(), visible, locked: false, clipping: false, opacity: 1.0, blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::Normal, transform: semio_s_artifact_raster_raster_model::RasterTransform { x, ..Default::default() }, mask: None, width: Some(2), height: Some(2), image_key: Some(asset_id.clone()), content: None, style: None });
     }
     document
 }

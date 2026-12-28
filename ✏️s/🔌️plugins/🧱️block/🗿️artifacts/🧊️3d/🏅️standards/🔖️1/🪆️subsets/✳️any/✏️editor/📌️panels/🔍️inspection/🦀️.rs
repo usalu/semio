@@ -66,7 +66,9 @@ fn text_field(id: &str, label: &str, value: &str, field: &'static str) -> UiAsse
         .value(ui_value(value)?)
         .commit(ui_value("blur")?)
         .try_id(format!("{id}.input"))
-        .map_err(|_| inspector_error("input-id"))?;
+        .map_err(|_| inspector_error("input-id"))?
+        .try_label(label)
+        .map_err(|_| inspector_error("input-label"))?;
     input = match args {
         Some(args) => input.try_on_with(Trigger::Change, action, args),
         None => input.try_on(Trigger::Change, action),
@@ -77,7 +79,7 @@ fn text_field(id: &str, label: &str, value: &str, field: &'static str) -> UiAsse
 
 /// 🔒️ One read-only row — a disabled text input, no action binding.
 fn readonly_field(id: &str, label: &str, value: &str) -> UiAssemblyResult<BuiltNode> {
-    let input = ui::input(InputKind::Text).value(ui_value(value)?).try_id(format!("{id}.input")).map_err(|_| inspector_error("readonly-id"))?.disabled(true);
+    let input = ui::input(InputKind::Text).value(ui_value(value)?).try_id(format!("{id}.input")).map_err(|_| inspector_error("readonly-id"))?.try_label(label).map_err(|_| inspector_error("readonly-label"))?.disabled(true);
     field_row(id, label, input.try_build().map_err(|_| inspector_error("readonly-build"))?)
 }
 
@@ -88,7 +90,7 @@ fn representation_field(definition: &Block3dSnapshot, active_representation_id: 
     for representation in &definition.representations {
         select = select.try_item(ui_value(&representation.id)?, ui_label(&representation.name)?).map_err(|_| inspector_error("select-item"))?;
     }
-    select = select.try_id("block3d-play-inspector.representation").map_err(|_| inspector_error("select-id"))?;
+    select = select.try_id("block3d-play-inspector.representation").map_err(|_| inspector_error("select-id"))?.try_label(label).map_err(|_| inspector_error("select-label"))?;
     select = match args {
         Some(args) => select.try_on_with(Trigger::Change, action, args),
         None => select.try_on(Trigger::Change, action),

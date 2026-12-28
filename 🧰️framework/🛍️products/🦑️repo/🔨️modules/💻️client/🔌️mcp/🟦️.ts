@@ -21,6 +21,8 @@ export async function runBuildScript(context:BuildContext):Promise<void> {
   const {invocation,repoRoot}=context,control=context.control??scriptCompilerAdmissionControlV1(invocation,"repo:build",0);
   const mode=readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode;
   checkResourceLeaseControl(control);
+  const [{automaticInstallRefusedV1},{fleetFetchContextV1:heldContextV1}]=await Promise.all([import("../../📚️library/🏗️build/✋️holds/📤️publication/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts")]);
+  if(automaticInstallRefusedV1(repoRoot,heldContextV1(process.env,repoRoot).storeRoot!==undefined,line=>console.log(line),process.env))return;
   if(mode==="release"){
     const {buildFrozenRepoReleaseV1}=await import("./🔨️build/📦️release/🟦️.ts");
     return buildFrozenRepoReleaseV1({workspace:repoRoot,invocation,control});

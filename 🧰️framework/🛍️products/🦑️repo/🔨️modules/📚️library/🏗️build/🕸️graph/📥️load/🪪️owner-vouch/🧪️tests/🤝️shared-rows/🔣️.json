@@ -1,0 +1,20 @@
+{
+  "tree": {
+    "directories": ["pkg/a", "pkg/b", "node_modules/dep"],
+    "files": ["pkg/a/x", "pkg/b/y", "node_modules/dep/index"],
+    "links": [["pkg/link", "pkg/a"]]
+  },
+  "rows": {
+    "base": [["lstat", "pkg/a/x", "file"], ["lstat", "pkg/b/y", "file"], ["exists", "pkg/a/gone", false]],
+    "overlap": [["lstat", "pkg/a/x", "file"], ["lstat", "pkg/b/y", "file"], ["exists", "pkg/a/gone", false], ["exists", "pkg/b/gone", false]],
+    "changed": [["lstat", "pkg/a/x", "directory"], ["lstat", "pkg/b/y", "file"]],
+    "unshared": [["lstat", "node_modules/dep/index", "file"], ["lstat", "pkg/link/x", "file"]]
+  },
+  "cases": [
+    { "name": "owners of a frozen source prove a shared row once", "frozen": true, "owners": ["base", "overlap", "base"], "probed": [3, 1, 0], "held": [true, true, true] },
+    { "name": "owners of a live tree probe every row again", "frozen": false, "owners": ["base", "overlap"], "probed": [3, 4], "held": [true, true] },
+    { "name": "a row with another fact is probed and found changed", "frozen": true, "owners": ["base", "changed"], "probed": [3, 1], "held": [true, false] },
+    { "name": "installed packages and linked paths are never shared", "frozen": true, "owners": ["unshared", "unshared2"], "probed": [2, 2], "held": [true, true] },
+    { "name": "the rows of an owner that did not hold prove nothing", "frozen": true, "owners": ["changed", "base"], "probed": [2, 3], "held": [false, true] }
+  ]
+}

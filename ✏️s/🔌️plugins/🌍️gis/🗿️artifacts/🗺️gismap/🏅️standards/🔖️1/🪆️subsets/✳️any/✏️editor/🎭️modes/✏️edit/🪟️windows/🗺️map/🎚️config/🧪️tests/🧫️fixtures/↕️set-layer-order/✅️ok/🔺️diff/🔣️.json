@@ -12,7 +12,8 @@
         "regions",
         "positions"
       ],
-      "freePlacement": null
+      "freePlacement": null,
+      "tableView": null
     }
   ]
 }

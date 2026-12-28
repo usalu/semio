@@ -1,0 +1,31 @@
+{
+ "plan": "maintenance-walk-cost",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "grant-once",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "        for position in 0..MAINTENANCE_POSITIONS{\n            if !ladder_visits_position(skip_fixed,position){continue}\n            if cx.should_yield(){self.archive_stall_exit(cx,archive_pending,false);return Ok(PluginLifecycleStep::Progress(empty))}\n            let live=cx.retained_grant();\n            let remaining=live.restricted_by(loan);\n            let grant=RetainedCloneGrant { maximum_items: remaining.maximum_items.min(1), ..remaining };\n",
+   "replace": "        let live=cx.retained_grant();\n        let remaining=live.restricted_by(loan);\n        let grant=RetainedCloneGrant { maximum_items: remaining.maximum_items.min(1), ..remaining };\n        for position in 0..MAINTENANCE_POSITIONS{\n            if !ladder_visits_position(skip_fixed,position){continue}\n            if cx.should_yield(){self.archive_stall_exit(cx,archive_pending,false);return Ok(PluginLifecycleStep::Progress(empty))}\n",
+   "note": "nothing in the walk posts retained effects before a step, which returns; one quote per walk instead of one per position"
+  },
+  {
+   "id": "idle",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "        let started = cx.now_us();\n        let pass_us = ",
+   "replace": "        if self.shared().ladder_ref().maintenance_ladder_idle() {\n            self.maintenance.archive_stall.clear();\n            return Ok(PluginLifecycleStep::Complete(empty));\n        }\n        let started = cx.now_us();\n        let pass_us = ",
+   "note": "a settled ladder is not walked"
+  },
+  {
+   "id": "predicate",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs",
+   "find": "    /// 🫧️ Quiescence of every maintenance frontier except a live transient press preview:",
+   "replace": "    /// 💤️ No unit has work: the settled frontiers and the three owners settling does not name. A pass over an idle ladder prices nothing.\n    pub fn maintenance_ladder_idle(&self) -> bool {\n        self.maintenance_ladder_terminal_is_empty()\n            && self.tools.instance_operation_owner.terminal_is_empty().unwrap_or(false)\n            && !self.tools.tool_cancellations.has_cleanup_work()\n            && self.pending.pending_document_window_admission.as_ref().is_none_or(|admission| !admission.committed)\n    }\n\n    /// 🫧️ Quiescence of every maintenance frontier except a live transient press preview:",
+   "note": ""
+  }
+ ],
+ "moves": []
+}

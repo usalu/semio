@@ -1,0 +1,97 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "document-switch-turns",
+  "document-switch"
+ ],
+ "complete": true,
+ "note": "An opening that replaces the shown document is over only once the new one is bound; a download whose owner is gone says so",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "begin(): void; keep(kind: string, deliver: () => void): boolean; end(): void }> {\n  let open = false;",
+   "replace": "begin(): void; hold(): () => void; keep(kind: string, deliver: () => void): boolean; end(): void }> {\n  let open = false, holds = 0, owed = false;"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "  return Object.freeze({\n    active: () => open,",
+   "replace": "  const end = (): void => {\n    if (holds > 0) { owed = open; return; }\n    owed = false;\n    become(false);\n    const due = [...kept.values()];\n    kept.clear();\n    for (const deliver of due) deliver();\n  };\n  return Object.freeze({\n    active: () => open,"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "    begin: () => become(true),\n",
+   "replace": "    begin: () => { owed = false; become(true); },\n    hold() {\n      let held = true;\n      holds++;\n      return () => {\n        if (!held) return;\n        held = false;\n        if (--holds === 0 && owed) end();\n      };\n    },\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "    end() {\n      become(false);\n      const due = [...kept.values()];\n      kept.clear();\n      for (const deliver of due) deliver();\n    },\n",
+   "replace": "    end,\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    openingStateV1.begin();\n    try {\n      const outcome = await replaceShownDocumentV1(name, load, applied);\n      if (!applied(outcome)) openingStateV1.end();\n      return outcome;\n    } catch (error) {\n      openingStateV1.end();\n      throw error;\n    }",
+   "replace": "    openingStateV1.begin();\n    const release = openingStateV1.hold();\n    try {\n      const outcome = await replaceShownDocumentV1(name, load, applied);\n      release();\n      if (!applied(outcome)) openingStateV1.end();\n      return outcome;\n    } catch (error) {\n      release();\n      openingStateV1.end();\n      throw error;\n    }"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  openingStateV1.begin();\n  const switching = documentSwitchesV1.begin(name);\n",
+   "replace": "  openingStateV1.begin();\n  const release = openingStateV1.hold(), switching = documentSwitchesV1.begin(name);\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  } catch (error) {\n    openingStateV1.end();\n    if (claimed !== null",
+   "replace": "  } catch (error) {\n    release();\n    openingStateV1.end();\n    if (claimed !== null"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  } finally {\n    switching.end();\n  }\n}\n\nconst reopen",
+   "replace": "  } finally {\n    release();\n    switching.end();\n  }\n}\n\nconst reopen"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🔣️.json",
+   "find": "    \"stillOpening\": {",
+   "replace": "    \"exportInterrupted\": {\n      \"en\": \"The export was not finished because the document changed while it ran. Please export again.\",\n      \"de\": \"Der Export wurde nicht abgeschlossen, weil sich das Dokument währenddessen geändert hat. Bitte exportiere noch einmal.\"\n    },\n    \"stillOpening\": {"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "          await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });\n",
+   "replace": "          try {\n            await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });\n          } catch (error) {\n            if (retiredDownloadV1(error)) showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, \"exportInterrupted\"), \"error\", \"document.export-interrupted\");\n            throw error;\n          }\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "/** 💾️ Delivers an inline",
+   "replace": "/** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */\nexport const retiredDownloadV1 = (error: unknown): boolean => error instanceof Error && /^(segmented|claimed)-download-owner-retired$/.test(error.message);\n\n/** 💾️ Delivers an inline"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "applyDownloadMediaExportEffect,",
+   "replace": "applyDownloadMediaExportEffect, retiredDownloadV1,"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "import { applyDownloadMediaExportEffect",
+   "replace": "import { documentSwitchTextV1 } from \"../🔀️document-switch/🟦️.ts\";\nimport { applyDownloadMediaExportEffect"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🚪️opening-hold/🟦️.ts",
+   "find": "\ndescribe(\"an input dropped while a drawing opens\", () => {\n  it(\"keeps an export asked early and says so for any other choice, never for a stroke or the program's own\", () => {\n    const state = createOpeningStateV1();\n    state.begin();\n    expect(state.keep(\"exportDocument\", () => {})).toBe(true);\n    expect([\"addLayer\", \"undo\"].map((action) => toldWhenDroppedV1(action, \"user\"))).toEqual([true, true]);\n    expect([toldWhenDroppedV1(\"canvasPointerDown\", \"user\"), toldWhenDroppedV1(\"canvasWheel\", \"user\"), toldWhenDroppedV1(\"addLayer\", \"tick\"), toldWhenDroppedV1(\"addLayer\", \"guest\")]).toEqual([false, false, false, false]);\n  });\n});\n",
+   "replace": "\ndescribe(\"an input dropped while a drawing opens\", () => {\n  it(\"keeps an export asked early and says so for any other choice, never for a stroke or the program's own\", () => {\n    const state = createOpeningStateV1();\n    state.begin();\n    expect(state.keep(\"exportDocument\", () => {})).toBe(true);\n    expect([\"addLayer\", \"undo\"].map((action) => toldWhenDroppedV1(action, \"user\"))).toEqual([true, true]);\n    expect([toldWhenDroppedV1(\"canvasPointerDown\", \"user\"), toldWhenDroppedV1(\"canvasWheel\", \"user\"), toldWhenDroppedV1(\"addLayer\", \"tick\"), toldWhenDroppedV1(\"addLayer\", \"guest\")]).toEqual([false, false, false, false]);\n  });\n});\n\ndescribe(\"an opening that replaces the shown document\", () => {\n  it(\"is not over, and releases nothing kept, until the new document is bound\", () => {\n    const state = createOpeningStateV1(), got: string[] = [];\n    state.begin();\n    const release = state.hold();\n    state.keep(\"exportDocument\", () => got.push(\"export\"));\n    state.end();\n    expect([state.active(), got]).toEqual([true, []]);\n    release();\n    release();\n    expect([state.active(), got]).toEqual([false, [\"export\"]]);\n  });\n});\n"
+  }
+ ]
+}

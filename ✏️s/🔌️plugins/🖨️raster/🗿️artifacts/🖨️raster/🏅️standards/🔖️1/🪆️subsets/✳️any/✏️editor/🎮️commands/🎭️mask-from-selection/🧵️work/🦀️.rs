@@ -1,6 +1,19 @@
 //! 🧵️ Granted selection validation, raw mask construction, hashing and atomic adoption.
+
+#![allow(clippy::result_large_err)]
+
+extern crate semio_os_kernel as protocol;
+
 use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations;
-use super::*;
+use semio_plugin::retained_command::{ArtifactCommandInputs,ArtifactCommandWork,ArtifactCommandWorkStep};
+use semio_plugin::Emit;
+use semio_s_artifact_raster_raster_editor_commands::commands::mask_from_selection::MaskFromSelection;
+use semio_s_artifact_raster_raster_editor_commands::commands::work_app::RasterWorkApp;
+use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
+use semio_s_artifact_raster_raster_editor_session::config::{RasterConfig,RasterConfigMutation};
+use semio_s_artifact_raster_raster_model::{RasterLayerMask,RasterLayerNode,RasterTransform,RASTER_OWNED_MAP_CAPACITY};
+use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,RetirementPollExit};
 use std::mem::size_of;
 use semio_os_kernel as store;

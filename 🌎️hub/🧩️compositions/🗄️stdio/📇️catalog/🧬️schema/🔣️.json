@@ -88,13 +88,19 @@
           "const": "semio.stdio.native-openable-catalog-provider/v1"
         },
         "provider_id": {
-          "const": "stdio/native-codecs/v1"
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^stdio(-[a-z0-9]+)*/native-codecs/v1$"
         },
         "plugin_id": {
-          "const": "stdio"
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^stdio(-[a-z0-9]+)*$"
         },
         "package_id": {
-          "const": "semio:stdio"
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^semio:stdio(-[a-z0-9]+)*$"
         },
         "receipts": {
           "type": "array",

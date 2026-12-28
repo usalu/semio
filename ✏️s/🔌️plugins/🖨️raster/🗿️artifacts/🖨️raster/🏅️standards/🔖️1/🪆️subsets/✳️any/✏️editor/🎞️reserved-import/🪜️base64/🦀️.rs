@@ -7,6 +7,8 @@ use std::mem::size_of;
 
 #[path = "📏️image-storage/🦀️.rs"]
 pub mod image_storage;
+#[path = "🎨️colour/🦀️.rs"]
+mod colour;
 
 /// 🧩️ Decoded image and its corresponding layer, ready for retained import.
 pub type Candidate = (String, Option<semio_s_artifact_raster_raster_model::SemioImageSnapshot>, semio_s_artifact_raster_raster_model::RasterLayerNode);
@@ -20,7 +22,7 @@ const PIXEL_LIMIT_REFUSAL: &str = "Images above 16,777,216 pixels (width × heig
 fn decoder_refusal_text(message:&'static str)->&'static str{match message{"PNG pixel limit exceeded"|"JPEG pixel limit exceeded"|"GIF dimensions exceed limit"|"BMP pixel limit exceeded"|"TIFF pixel limit exceeded"|"WebP pixel limit exceeded"=>PIXEL_LIMIT_REFUSAL,other=>other}}
 
 /// 🏷️ The fault code of each unsupported image variant, keyed by how its decoder's English sentence begins.
-const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);17]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout")];
+const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);19]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 or 16 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout"),("This kind of colour profile","raster.import.profile-unsupported"),("The colour profile in this image","raster.import.profile-damaged")];
 /// 🔎️ The fault code under which a decoder refusal is told.
 fn refusal_code(message:&str)->&'static str{UNSUPPORTED_REFUSAL_CODES.iter().find(|(start,_)|message.starts_with(start)).map_or("raster.import.png",|(_,code)|code)}
 fn base64_refusal(error:&Base64ControlError)->ValueError{let(kind,message)=match error{Base64ControlError::Codec(_)=>(ValueRefusalKind::InvalidValue,"Raster original base64 codec refused its source"),Base64ControlError::InputRange=>(ValueRefusalKind::InvalidValue,"Raster original base64 range is invalid"),Base64ControlError::OutputLimit=>(ValueRefusalKind::OwnershipLimit,"Raster original base64 output exceeds its limit"),Base64ControlError::Cancelled=>(ValueRefusalKind::Canceled,"Raster original base64 was cancelled")};ValueError::literal(kind,message)}
@@ -71,6 +73,10 @@ impl RetirementCursor for CodecFailureRetirement{
  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(usize::from(self.0.is_some()))}
  fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
 }
+/// ⏱️ The most base64 work one step performs, about a millisecond. A step is bounded by this and never by the
+/// clock: the decoder ends a run its observer refuses as a failure of the file, not as a pause.
+const BASE64_STEP_UNITS:usize=262_144;
+
 #[derive(Default)]
 pub struct Base64Ingress{pub construction:OriginalConstructionAdmission,cursor:Option<Base64DecodeCursor<'static>>,pub bytes:Option<Vec<u8>>,text:Option<String>,retirement:RetainedCloneClose,pub failure:Option<Base64ControlError>}
 impl Base64Ingress{
@@ -93,10 +99,10 @@ impl Base64Ingress{
   if cursor.refusal().is_some(){self.failure=cursor.refusal().cloned();return Err(base64_refusal(self.failure.as_ref().unwrap()).into())}
   if cursor.is_complete(){let copy=size_of::<Option<Vec<u8>>>();return admit_original_construction_settled(cx,&mut self.construction,&mut self.bytes,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{let bytes=self.cursor.as_mut().unwrap().take_output().ok_or_else(||ValueError::invariant("Raster decoded bytes are absent"));RetainedWorkOutcome{result:bytes.map(|bytes|(bytes,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}})}
   let (_,overhead)=original_construction_settled_quote::<()>(OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:1},1)?;
-  let available=usize::try_from(cx.fuel_remaining().saturating_sub(overhead-1)).unwrap_or(usize::MAX);let selected=cursor.next_work_demand(available);if selected==0{return Ok(false)}
-  let copy=size_of::<Base64DecodeCursor<'static>>()+cursor.next_copy_byte_demand(available);let capacity=cursor.next_capacity_byte_demand();let cancel=cx.borrowed_original_cancel_token()?;let now=cx.clock_source();let deadline=cx.deadline_us();let mut output=None;
+  let available=usize::try_from(cx.fuel_remaining().saturating_sub(overhead-1)).unwrap_or(usize::MAX).min(BASE64_STEP_UNITS);let selected=cursor.next_work_demand(available);if selected==0{return Ok(false)}
+  let copy=size_of::<Base64DecodeCursor<'static>>()+cursor.next_copy_byte_demand(available);let capacity=cursor.next_capacity_byte_demand();let cancel=cx.borrowed_original_cancel_token()?;let mut output=None;
   admit_original_construction_settled(cx,&mut self.construction,&mut output,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:capacity,release_bytes:0,depth:1},selected as u64,|_,_|{
-   let cursor=self.cursor.as_mut().unwrap();let mut observe=|_|!cancel.is_cancelled_now()&&now().is_some_and(|instant|instant<deadline);let mut control=Base64Control{maximum_output_bytes:MAXIMUM_ENCODED_BYTES,progress:&mut observe};let result=cursor.step(selected,&mut control);let receipt=cursor.last_turn_receipt();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_capacity_bytes,..Default::default()};
+   let cursor=self.cursor.as_mut().unwrap();let mut observe=|_|!cancel.is_cancelled_now();let mut control=Base64Control{maximum_output_bytes:MAXIMUM_ENCODED_BYTES,progress:&mut observe};let result=cursor.step(selected,&mut control);let receipt=cursor.last_turn_receipt();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_capacity_bytes,..Default::default()};
    if let Err(error)=result{self.failure=Some(error)}
    RetainedWorkOutcome{result:Ok(((),progress)),work:receipt.work_units as u128}
   })?;
@@ -138,6 +144,33 @@ mod tests{
   caller.work_turn(grant,4096,|cx|{assert!(ingress.begin(&mut source,cx)?);Ok(())}).unwrap();assert!(source.is_empty());assert!(matches!(ingress.cursor.as_ref().unwrap().input(),Base64Input::OwnedText(text) if text.as_ptr()==pointer));
   for _ in 0..10000{if ingress.bytes.is_some(){break}caller.work_turn(grant,4096,|cx|{ingress.step(cx)?;Ok(())}).unwrap()}assert_eq!(&ingress.bytes.as_ref().unwrap()[..8],&[137,80,78,71,13,10,26,10]);let pointer=ingress.bytes.as_ref().unwrap().as_ptr();let mut png=PngIngress::default();caller.work_turn(grant,4096,|cx|{png.step(&mut ingress.bytes,cx)?;Ok(())}).unwrap();assert_eq!(png.job.as_ref().unwrap().source().as_ptr(),pointer);let before=png.job.as_ref().unwrap().progress();caller.work_turn(grant,0,|cx|{assert!(!png.step(&mut ingress.bytes,cx)?);Ok(())}).unwrap();assert_eq!(png.job.as_ref().unwrap().progress(),before);for _ in 0..200000{if png.phase==5{break}caller.work_turn(grant,4096,|cx|{png.step(&mut ingress.bytes,cx)?;Ok(())}).unwrap()}assert_eq!(png.phase,5);assert_eq!(png.job.as_ref().unwrap().source().as_ptr(),pointer);let row=&cases["cases"][0];assert_eq!(png.image.as_ref().unwrap().pixels,vec![10,20,30,255]);assert_eq!(serde_json::to_value(png.metadata.as_ref().unwrap()).unwrap(),row["metadata"]);let pixel_pointer=png.image.as_ref().unwrap().pixels.as_ptr();let mut builder=RasterCandidateBuilder::default();let mut candidate=None;for _ in 0..10000{if candidate.is_some(){break}caller.work_turn(grant,4096,|cx|{builder.step(&mut png,&mut candidate,cx)?;Ok(())}).unwrap()}let image=candidate.as_ref().unwrap().1.as_ref().unwrap();assert_eq!(image.frames[0].rgba8.as_ptr(),pixel_pointer);let(_,oracle,_)=semio_s_artifact_raster_raster_io::raster_image_layer_and_asset(row["base64"].as_str().unwrap()).unwrap();assert_eq!(image,&oracle);assert_eq!(image.metadata.len(),2);assert_eq!(image.metadata[1].value,"café");let mut candidate_retirement=RetainedCloneClose::default();for _ in 0..10000{if candidate.is_none()&&candidate_retirement.is_empty(){break}caller.work_turn(grant,4096,|cx|{let d=candidate_retirement.next_owner_demands::<Candidate>(candidate.is_some(),&None,cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,d,|effect|{if !candidate_retirement.is_empty(){return candidate_retirement.step_granted(effect.grant().maximum_copy_bytes,effect)}let turn=candidate_retirement.begin_granted(&mut candidate,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into),work:turn.work})})?;Ok(())}).unwrap()}assert!(candidate.is_none()&&candidate_retirement.is_empty());for _ in 0..10000{if builder.empty(){break}caller.work_turn(grant,4096,|cx|{let demand=builder.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !builder.construction.terminal_is_empty(){builder.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,demand,|effect|builder.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap()}assert!(builder.empty());caller.work_turn(grant,0,|cx|{let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();assert_eq!(png.job.as_ref().unwrap().source().as_ptr(),pointer);for _ in 0..10000{if png.empty(){break}caller.work_turn(grant,4096,|cx|{let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap()}assert!(png.empty());
   for _ in 0..10000{if ingress.empty(){break}caller.work_turn(grant,4096,|cx|{let demand=ingress.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !ingress.construction.terminal_is_empty(){ingress.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,demand,|effect|ingress.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap()}assert!(ingress.empty());caller.finish();
+ }
+ #[test]
+ fn png_import_takes_bounded_steps_and_closes_when_stopped_between_them(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️turn-budget/fixture.json")).unwrap();
+  let n=|key:&str|law[key].as_u64().unwrap() as usize;
+  let side=n("side") as u32;
+  let pixels:Vec<u8>=(0..side*side).flat_map(|at|[(at%side) as u8,(at/side) as u8,(at%7) as u8,255]).collect();
+  let png_bytes=semio_framework_pixels::encode_png_rgba8(side,side,&pixels).unwrap();
+  let grant=semio_framework_value::RetainedCloneGrant{maximum_items:n("itemsPerStep"),maximum_copy_bytes:n("copyBytesPerStep"),..OriginalWorkFixture::stock()};
+  for stop_after in [usize::MAX,n("stopAfterSteps")]{
+   let mut caller=OriginalWorkFixture::new();let mut png=PngIngress::default();let mut source=Some(png_bytes.clone());let mut steps=0;
+   while png.phase!=5&&steps<stop_after{
+    caller.work_turn(grant,n("fuelPerStep") as u64,|cx|png.step(&mut source,cx).map(|_|())).unwrap();
+    steps+=1;assert!(steps<=n("maximumSteps"),"{steps} steps");
+   }
+   assert_eq!(png.phase==5,stop_after==usize::MAX);
+   for _ in 0..100_000{
+    if png.empty(){break}
+    caller.work_turn(grant,4096,|cx|{
+     if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}
+     let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;
+     semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;
+     Ok(())
+    }).unwrap();
+   }
+   assert!(png.empty());caller.finish();
+  }
  }
  #[test]
  fn original_png_refuses_impossible_capacity_and_waits_for_a_fresh_grant(){
@@ -261,16 +294,17 @@ fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::In
 pub struct PngIngress{
  pub construction:OriginalConstructionAdmission,
  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,
+ jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,
 }
 impl PngIngress{
  pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
  fn foreign(&self)->bool{self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
- pub fn ready(&self)->bool{self.phase==5}
+ pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
  pub fn diagnostic(&self)->String{match self.job.as_ref(){Some(job)=>{let p=job.progress();format!("phase={} decode={}:{} /{} pixels={} /{} work={} last_work={} last_progress={:?} done={} crc={} demand=({:?},{:?},{:?}) metadata_demand={:?} metadata_work={} metadata_progress={:?} properties={} metadata={} image={}",self.phase,p.phase,p.bytes,p.total_bytes,p.pixels,p.total_pixels,p.work,job.last_turn_work(),job.last_turn_progress(),p.done,job.crc_bytes_remaining(),job.next_copy_byte_demand(),job.next_capacity_byte_demand(),job.next_depth_demand(),job.text_metadata_demands(),job.text_metadata_last_work(),job.text_metadata_last_progress(),self.properties.is_some(),self.metadata.is_some(),self.image.is_some())},None=>format!("phase={} job=none",self.phase)}}
  pub fn step(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
-  if self.phase==5{return Ok(true)}
+  if self.phase==5{return if self.colour.pending(){self.convert_colour(cx)}else{Ok(true)}}
+  if self.job.is_none()&&!self.foreign(){if let Some(source)=bytes.as_deref(){self.inspect_profile(source)?;}}
   if self.job.is_none()&&(self.foreign()||bytes.as_deref().is_some_and(still_image_signature)){return self.step_foreign(bytes,cx)}
   if self.job.is_none(){
    if bytes.is_none(){return Err(ValueError::invariant("Raster PNG bytes are absent").into())}
@@ -333,7 +367,7 @@ impl PngIngress{
    RetainedWorkOutcome{result:Ok(((),progress)),work:work.into()}
   })?;
   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
-  Ok(self.phase==5)
+  Ok(self.ready())
  }
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
@@ -403,12 +437,13 @@ impl PngIngress{
   if demand.capacity_bytes>cx.original_turn_ceiling().0.maximum_capacity_bytes{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Raster image decode allocation exceeds the capacity of any turn").into())}
   let mut grant=cx.retained_grant();
   if grant.maximum_items==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
-  grant.maximum_items=grant.maximum_items.min(if done||demand.capacity_bytes!=0{1}else{256});
+  if done||demand.capacity_bytes!=0{grant.maximum_items=1;}
   if demand.capacity_bytes==0{grant.maximum_capacity_bytes=0;}
   if done{return self.take_foreign(grant,cx)}
+  let cancel=cx.borrowed_original_cancel_token()?;let now=cx.clock_source();let deadline=cx.deadline_us();
   let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match(jpeg,still){
-   (Some(job),_)=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
+   (Some(job),_)=>job.advance_while(effect,&mut||!cancel.is_cancelled_now()&&now().is_some_and(|instant|instant<deadline)).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
    (None,Some(job))=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(decode_error(error),RetainedCloneProgress::default())),
    (None,None)=>gif.as_mut().unwrap().advance(effect).map(|(_,receipt)|receipt).map_err(|error|(gif_error(error),RetainedCloneProgress::default())),
   })? else{return Ok(false)};
@@ -429,7 +464,7 @@ impl PngIngress{
   self.properties=Some(PngDecodedProperties{width:image.width,height:image.height,color_type,bit_depth:8});
   self.metadata=Some(Vec::new());
   if self.orientation==Orientation::NoTransforms{self.image=Some(image);self.phase=5;}else{self.stored=Some(image);self.phase=6;}
-  Ok(self.phase==5)
+  Ok(self.ready())
  }
  fn orient(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   let(width,height)=self.stored.as_ref().map(|image|(image.width as usize,image.height as usize)).ok_or_else(||ValueError::invariant("Raster stored image is absent"))?;
@@ -451,7 +486,7 @@ impl PngIngress{
    if let Some(properties)=properties.as_mut(){properties.width=out_width as u32;properties.height=out_height as u32;}
    *phase=5;
    RetainedWorkOutcome{result:Ok((RasterImage{width:out_width as u32,height:out_height as u32,pixels:upright.take().unwrap()},RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}
-  })?;Ok(self.phase==5)
+  })?;Ok(self.ready())
  }
 }
 
@@ -505,11 +540,12 @@ impl InlineText{
 }
 
 #[derive(Default)]
-pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub name:Option<InlineText>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
+pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub fitted_from:Option<(u32,u32)>,fit:Option<(semio_framework_pixels_resample::ResizeJob,Vec<u8>)>,pub name:Option<InlineText>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
 impl RasterCandidateBuilder{
  pub fn step(&mut self,png:&mut PngIngress,candidate:&mut Option<Candidate>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if candidate.is_some(){return Ok(true)}
-  if png.phase!=5{return Ok(false)}
+  if !png.ready(){return Ok(false)}
+  if !self.fit_step(png,cx)?{return Ok(false)}
   if self.phase<5{
    let name=self.name.as_ref().map_or("Imported Image",InlineText::as_str);let index=self.phase as usize;let(prior,tail)=self.strings.split_at_mut(index);let literal=match index{0=>"image-in-asset",1=>"layer",2=>name,3=>prior[0].as_ref().ok_or_else(||ValueError::invariant("Raster asset identity is absent"))?.as_str(),_=>STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};let capacity=if index<2{raster_id_bytes(literal).ok_or_else(||ValueError::invariant("Raster identity extent overflow"))?}else{literal.len()};let copy=size_of::<String>()+capacity;
    let phase=&mut self.phase;admit_original_construction_settled(cx,&mut self.construction,&mut tail[0],OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:capacity,release_bytes:0,depth:1},1,|_,_|{
@@ -522,12 +558,13 @@ impl RasterCandidateBuilder{
   let properties=png.properties.ok_or_else(||ValueError::invariant("Raster PNG properties are absent"))?;let colorspace=match properties.color_type{0=>SemioColorspace::Grayscale,2=>SemioColorspace::Rgb,3=>SemioColorspace::Indexed,4=>SemioColorspace::GrayscaleAlpha,6=>SemioColorspace::Rgba,_=>return Err(ValueError::invariant("Raster PNG colorspace is invalid").into())};if png.image.is_none(){return Err(ValueError::invariant("Raster decoded image is absent").into())}
   let copy=size_of::<Candidate>()+size_of::<SemioImageSnapshot>()+size_of::<SemioImageFrame>()+size_of::<RasterImage>();
   admit_original_construction_settled(cx,&mut self.construction,candidate,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
-   let image=png.image.take().unwrap();let mut frames=self.frames.take().unwrap();frames.push(SemioImageFrame{delay_ms:0,rgba8:image.pixels});let mut take=|index:usize|self.strings[index].take().unwrap();let asset=take(0);let id=take(1);let name=take(2);let key=take(3);let schema=take(4);let snapshot=SemioImageSnapshot{schema,width:properties.width,height:properties.height,colorspace,bit_depth:properties.bit_depth,frames,icc:None,metadata:self.metadata.take().unwrap()};let layer=RasterLayerNode::Pixel{id,name,visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:std::mem::take(&mut self.transform),mask:None,width:Some(properties.width),height:Some(properties.height),image_key:Some(key), content: None};
+   let image=png.image.take().unwrap();let mut frames=self.frames.take().unwrap();frames.push(SemioImageFrame{delay_ms:0,rgba8:image.pixels});let mut take=|index:usize|self.strings[index].take().unwrap();let asset=take(0);let id=take(1);let name=take(2);let key=take(3);let schema=take(4);let snapshot=SemioImageSnapshot{schema,width:properties.width,height:properties.height,colorspace,bit_depth:8,frames,icc:None,metadata:self.metadata.take().unwrap()};let layer=RasterLayerNode::Pixel{id,name,visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:Default::default(),transform:std::mem::take(&mut self.transform),mask:None,width:Some(properties.width),height:Some(properties.height),image_key:Some(key), content: None, style: None};
    RetainedWorkOutcome{result:Ok(((asset,Some(snapshot),layer),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}
   })
  }
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}for value in &self.strings{if value.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,body)}}if self.frames.is_some(){return self.retirement.next_owner_demands::<Vec<SemioImageFrame>>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<SemioImageMetadataEntry>>(true,&None,body)}Ok(Default::default())}
  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+  self.fit=None;
   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
    for value in &mut self.strings{if value.is_some(){return Ok(self.retirement.begin_granted(value,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}}
@@ -536,7 +573,31 @@ impl RasterCandidateBuilder{
   })();
   RetirementPollExit::settle(effect,result)
  }
- pub fn empty(&self)->bool{self.strings.iter().all(Option::is_none)&&self.frames.is_none()&&self.metadata.is_none()&&self.retirement.is_empty()}
+ /// 🔬️ Scales a decoded image above the import extent, a bounded piece per turn; `true` once it fits.
+ fn fit_step(&mut self,png:&mut PngIngress,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  use semio_framework_pixels_resample::{Filter,Rect,ResizeJob};
+  let refused=|_|ValueError::literal(ValueRefusalKind::InvalidValue,"raster.image.too-large");
+  let Some(image)=png.image.as_mut() else{return Ok(true)};
+  let to=image_storage::fitted_extent(image.width,image.height);
+  if to==(image.width,image.height){return Ok(true)}
+  if cx.fuel_remaining()==0{return Ok(false)}
+  if self.fit.is_none(){
+   let job=ResizeJob::new((image.width,image.height),to,Filter::Bicubic,Rect{x:0,y:0,width:to.0,height:to.1}).map_err(refused)?;
+   let length=to.0 as usize*to.1 as usize*4;let mut output=Vec::new();output.try_reserve_exact(length).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"raster.image.too-large"))?;output.resize(length,0);
+   self.fit=Some((job,output));return Ok(false)
+  }
+  let units=cx.fuel_remaining().min(16_384);
+  let Some((job,output))=self.fit.as_mut() else{return Ok(false)};
+  let progress=job.step(&image.pixels,output,units as usize).map_err(refused)?;
+  cx.consume_work(u128::from(units));
+  if progress.done{
+   let Some((_,output))=self.fit.take() else{return Ok(false)};
+   self.fitted_from=Some((image.width,image.height));(image.width,image.height,image.pixels)=(to.0,to.1,output);
+   if let Some(properties)=png.properties.as_mut(){(properties.width,properties.height)=to;}
+  }
+  Ok(false)
+ }
+ pub fn empty(&self)->bool{self.fit.is_none()&&self.strings.iter().all(Option::is_none)&&self.frames.is_none()&&self.metadata.is_none()&&self.retirement.is_empty()}
 }
 
 #[cfg(test)]

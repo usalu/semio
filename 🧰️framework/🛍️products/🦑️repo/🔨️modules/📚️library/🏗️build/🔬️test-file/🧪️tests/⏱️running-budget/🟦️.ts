@@ -128,7 +128,7 @@ test("cargo preparation output cannot count as a test verdict",async()=>{
  const {createNativeBuildCallerCapabilitiesV1}=await import("../../../📥️caller/🟦️.ts"),bootstrap=async(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>createNativeBuildCallerCapabilitiesV1(root,args,"nx",environment);
  const schedule=(async(options:any)=>{await options.work({jobId:"fixture",signal:new AbortController().signal,progress:()=>{}});return{exit:"ok",shared:false};}) as never;
  const result=await runTestFileRoutesV1(root,[route],{bail:false,json:true,language:"en"},{tables,notice:nothing,ensureWarden:nothing,schedule,cargoFingerprint:()=>"fixture",bootstrap:bootstrap as never,runSelection:async(_invocation,_checkout,_route,_environment,_execution,_preparation,onTestStart)=>{process.stderr.write("test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n");onTestStart();}});
- expect(result.files[0]?.status).toBe("failed");expect(result.files[0]?.pass).toBeUndefined();
+ expect(result.files[0]).toMatchObject({status:"not-run",notRun:"fault"});expect(result.status).toBe("incomplete");expect(result.files[0]?.pass).toBeUndefined();
 });
 
 

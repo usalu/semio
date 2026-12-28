@@ -1,0 +1,431 @@
+{
+ "description": "EN: Outputs of starved and failed runs (lines of the store logs of g1-m07, g1-m15 and g1-m21 of 2026-12-27, cut to what matters), bounds, waits and the failure a starved run leaves. DE: Ausgaben ausgehungerter und gescheiterter Läufe (Zeilen der Speicherprotokolle von g1-m07, g1-m15 und g1-m21 vom 2026-12-27, gekürzt), Grenzen, Wartezeiten und der Fehler, den ein ausgehungerter Lauf hinterlässt.",
+ "runs": [
+  {
+   "name": "g1-m21: preempted twice, then the unmeasured plan could not be funded",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[capacity] running again after preemption (0/5): finished units come from the cache",
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[capacity] running again after preemption (0/5): finished units come from the cache",
+     "Planning the selected targets and what they need.",
+     "The resident service met an unexpected failure (reference ab918fa7): Error [plan-grant-unfundable]: The plan cannot continue: the slice load is not measured yet and the host capacity broker cannot fund it now (capacity wait expired); free memory on this machine or run it where more memory is available, then try again.",
+     "The graph used a planning snapshot. During the run, 138 of its 208088 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 1,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": true
+  },
+  {
+   "name": "an unfundable plan that ended the command by itself",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "Planning the selected targets and what they need.",
+     "The resident service met an unexpected failure (reference ab918fa7): Error [plan-grant-unfundable]: The plan cannot continue: the slice load is not measured yet and the host capacity broker cannot fund it now (capacity wait expired); free memory on this machine or run it where more memory is available, then try again."
+    ],
+    "exit": 1,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": false
+   },
+   "starved": true
+  },
+  {
+   "name": "g1-m15: preempted over and over until the deadline stopped it",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[capacity] running again after preemption (0/5): finished units come from the cache",
+     "Planning the selected targets and what they need."
+    ],
+    "exit": 143,
+    "preemptions": 4,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": true
+  },
+  {
+   "name": "g1-m07: stopped while it waited for host capacity",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "Waiting for host capacity before starting (no runtime is running for this request yet)"
+    ],
+    "exit": 130,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": true
+  },
+  {
+   "name": "the loop ended the run at its bound",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "Planning the selected targets and what they need."
+    ],
+    "exit": 143,
+    "preemptions": 0,
+    "bound": true,
+    "stopped": false
+   },
+   "starved": true
+  },
+  {
+   "name": "the reruns of a preempted command were exhausted",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped"
+    ],
+    "exit": 75,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": false
+   },
+   "starved": true
+  },
+  {
+   "name": "g1-m07: a broken project graph is a real failure, even after a preemption",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[capacity] running again after preemption (0/5): finished units come from the cache",
+     "The project graph could not be read: the source /Users/ueli/.l/3f08/s/repo-2/🧰️framework/a/🟦️.ts of its owner cannot be loaded (Cannot find module 'x'). Only this owner is affected; it is read again as soon as the file changes.",
+     "The graph used a planning snapshot. During the run, 138 of its 208088 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 75,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": false
+   },
+   "starved": false
+  },
+  {
+   "name": "g1-m15: a real fault of the resident service is a failure",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "Planning the selected targets and what they need.",
+     "The resident service met the same unexpected failure 4 times in a row (reference 1c8891cc): Error: Exact captured closure worker readiness required",
+     "The graph used a planning snapshot. During the run, 138 of its 208088 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 1,
+    "preemptions": 2,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": false
+  },
+  {
+   "name": "a run stopped at its deadline without preemption or wait stays a timeout",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "Planning the selected targets and what they need."
+    ],
+    "exit": 143,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": false
+  },
+  {
+   "name": "a preempted run that ran again and failed by itself without an error line",
+   "input": {
+    "speculative": true,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[capacity] running again after preemption (0/5): finished units come from the cache",
+     "Planning the selected targets and what they need."
+    ],
+    "exit": 1,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": false
+   },
+   "starved": false
+  },
+  {
+   "name": "a stage that is not speculative is never starved",
+   "input": {
+    "speculative": false,
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "The resident service met an unexpected failure (reference ab918fa7): Error [plan-grant-unfundable]: The plan cannot continue: the slice load is not measured yet and the host capacity broker cannot fund it now (capacity wait expired); free memory on this machine or run it where more memory is available, then try again."
+    ],
+    "exit": 1,
+    "preemptions": 0,
+    "bound": false,
+    "stopped": true
+   },
+   "starved": false
+  }
+ ],
+ "bounds": [
+  {
+   "input": {
+    "preemptions": 2,
+    "elapsedMs": 1000,
+    "waiting": false
+   },
+   "bound": null
+  },
+  {
+   "input": {
+    "preemptions": 3,
+    "elapsedMs": 1000,
+    "waiting": false
+   },
+   "bound": "preemptions"
+  },
+  {
+   "input": {
+    "preemptions": 1,
+    "elapsedMs": 7200000,
+    "waiting": false
+   },
+   "bound": null
+  },
+  {
+   "input": {
+    "preemptions": 1,
+    "elapsedMs": 7200001,
+    "waiting": false
+   },
+   "bound": "total"
+  },
+  {
+   "input": {
+    "preemptions": 0,
+    "elapsedMs": 7200001,
+    "waiting": true
+   },
+   "bound": "total"
+  },
+  {
+   "input": {
+    "preemptions": 0,
+    "elapsedMs": 23170000,
+    "waiting": false
+   },
+   "bound": null
+  }
+ ],
+ "waits": [
+  {
+   "count": 1,
+   "unit": 0,
+   "milliseconds": 300000
+  },
+  {
+   "count": 2,
+   "unit": 0,
+   "milliseconds": 600000
+  },
+  {
+   "count": 3,
+   "unit": 0.5,
+   "milliseconds": 1260000
+  },
+  {
+   "count": 4,
+   "unit": 0,
+   "milliseconds": 2400000
+  },
+  {
+   "count": 5,
+   "unit": 0,
+   "milliseconds": 3600000
+  },
+  {
+   "count": 40,
+   "unit": 0.9,
+   "milliseconds": 3600000
+  }
+ ],
+ "failures": [
+  {
+   "name": "no earlier failure",
+   "previous": null,
+   "next": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 5000,
+    "nextAttemptMs": 0
+   },
+   "degradingCodes": [
+    "stage-failed",
+    "stage-timeout"
+   ],
+   "unit": 0,
+   "expected": {
+    "code": "host-starved",
+    "nextAttemptMs": 305000
+   },
+   "count": 1
+  },
+  {
+   "name": "the second starved run waits longer",
+   "previous": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 1000,
+    "nextAttemptMs": 0
+   },
+   "next": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 5000,
+    "nextAttemptMs": 0
+   },
+   "degradingCodes": [
+    "stage-failed",
+    "stage-timeout"
+   ],
+   "unit": 0,
+   "expected": {
+    "code": "host-starved",
+    "nextAttemptMs": 605000
+   },
+   "count": 2
+  },
+  {
+   "name": "a degrading failure of the same inputs stays",
+   "previous": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "stage-timeout",
+    "atMs": 1000,
+    "nextAttemptMs": 0
+   },
+   "next": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 5000,
+    "nextAttemptMs": 0
+   },
+   "degradingCodes": [
+    "stage-failed",
+    "stage-timeout"
+   ],
+   "unit": 0,
+   "expected": {
+    "code": "stage-timeout",
+    "nextAttemptMs": 305000
+   },
+   "count": 1
+  },
+  {
+   "name": "a degrading failure of other inputs is replaced",
+   "previous": {
+    "stage": "workspace",
+    "digest": "old",
+    "code": "stage-failed",
+    "atMs": 1000,
+    "nextAttemptMs": 0
+   },
+   "next": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 5000,
+    "nextAttemptMs": 0
+   },
+   "degradingCodes": [
+    "stage-failed",
+    "stage-timeout"
+   ],
+   "unit": 0,
+   "expected": {
+    "code": "host-starved",
+    "nextAttemptMs": 305000
+   },
+   "count": 1
+  },
+  {
+   "name": "an earlier failure that does not degrade is replaced",
+   "previous": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "interrupted",
+    "atMs": 1000,
+    "nextAttemptMs": 0
+   },
+   "next": {
+    "stage": "workspace",
+    "digest": "d",
+    "code": "host-starved",
+    "atMs": 5000,
+    "nextAttemptMs": 0
+   },
+   "degradingCodes": [
+    "stage-failed",
+    "stage-timeout"
+   ],
+   "unit": 0,
+   "expected": {
+    "code": "host-starved",
+    "nextAttemptMs": 305000
+   },
+   "count": 1
+  }
+ ],
+ "starvations": [
+  {
+   "name": "three starved runs of one stage",
+   "steps": [
+    {
+     "stage": "workspace",
+     "atMs": 1000
+    },
+    {
+     "stage": "workspace",
+     "atMs": 400000
+    },
+    {
+     "stage": "workspace",
+     "atMs": 1300000
+    }
+   ],
+   "expected": {
+    "count": 3,
+    "firstMs": 1000,
+    "lastMs": 1300000
+   }
+  },
+  {
+   "name": "another stage starts a new count",
+   "steps": [
+    {
+     "stage": "workspace",
+     "atMs": 1000
+    },
+    {
+     "stage": "other",
+     "atMs": 5000
+    }
+   ],
+   "expected": {
+    "count": 1,
+    "firstMs": 5000,
+    "lastMs": 5000
+   }
+  }
+ ]
+}

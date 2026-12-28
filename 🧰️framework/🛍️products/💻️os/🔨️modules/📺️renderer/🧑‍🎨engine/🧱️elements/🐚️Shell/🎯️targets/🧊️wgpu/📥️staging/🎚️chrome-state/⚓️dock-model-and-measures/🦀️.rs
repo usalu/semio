@@ -86,6 +86,19 @@ pub fn window_measures_surface_id(window_id: &str) -> String {
     format!("{window_id}/{}", semio_framework::UiRefreshSection::Measures.body_key())
 }
 //#endregion 📏️WindowMeasures
+//#region ⌨️KeyboardWindowStop
+const KEYBOARD_WINDOW_STOP_PREFIX: &str = "shell.keyboard.window:";
+
+/// ⌨️ The shell focus key of one window's own keyboard stop — React's focusable dock tabpanel.
+pub fn keyboard_window_key(window_id: &str) -> String {
+    format!("{KEYBOARD_WINDOW_STOP_PREFIX}{window_id}")
+}
+
+/// ⌨️ The window a shell focus key stands on, `None` for every other key.
+pub fn keyboard_window_stop(key: &str) -> Option<&str> {
+    key.strip_prefix(KEYBOARD_WINDOW_STOP_PREFIX)
+}
+//#endregion ⌨️KeyboardWindowStop
 //#endregion ShellLifecycle
 
 //#region ShellLifecycle

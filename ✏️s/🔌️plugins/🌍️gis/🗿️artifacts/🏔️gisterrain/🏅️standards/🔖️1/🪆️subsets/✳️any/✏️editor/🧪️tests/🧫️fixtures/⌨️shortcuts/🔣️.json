@@ -4,6 +4,8 @@
   {"keys": "l", "action": "setActiveUtility", "args": {"utilityId": "terrainLower"}},
   {"keys": "s", "action": "setActiveUtility", "args": {"utilityId": "terrainSmooth"}},
   {"keys": "t", "action": "setActiveUtility", "args": {"utilityId": "terrainFlatten"}},
+  {"keys": "p", "action": "setActiveUtility", "args": {"utilityId": "terrainRamp"}},
+  {"keys": "n", "action": "setActiveUtility", "args": {"utilityId": "terrainNoise"}},
   {"keys": "g", "action": "setActiveUtility", "args": {"utilityId": "terrainGrade"}},
   {"keys": "m", "action": "setActiveUtility", "args": {"utilityId": "terrainMovePosition"}},
   {"keys": "d", "action": "setActiveUtility", "args": {"utilityId": "terrainMeasure"}},

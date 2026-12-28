@@ -49,7 +49,7 @@ pub use close_scene_pointer_and_dispatch::{
     register_clipped_retained_hit_targets, register_retained_hit_targets, release_scene_pointer,
     request_ui_document_close, retained_any_pointer_capture, retained_content_height, retained_map_retry_key, retained_paint2d_composite_utility, retained_paint2d_key, retained_tree_drop_places, retained_tree_drop_preview, retained_window_pointer_capture,
     retained_pointer_capture_window, retained_scene_target, retained_map_key, retained_scene_target_at, retained_canvas_pan_utility_at, retained_selection_cancellation,
-    scene_pointer_target_is_live, tree_window_measures,
+    scene_pointer_target_is_live, reveal_table_cell, tree_window_measures,
 };
 #[cfg(any(test,feature="testkit"))]
 pub use close_scene_pointer_and_dispatch::retained_root_is_tree;
@@ -60,7 +60,8 @@ pub use semio_ui_wgpu_engine::{drag_ghost_position, drag_starts, insert_slot, tr
 #[path = "♿️accessibility-dispatch-and-focus/🦀️.rs"]
 mod accessibility_dispatch_and_focus;
 pub use accessibility_dispatch_and_focus::{
-    dispatch_accessibility_event, retained_node_focus_identity, retained_node_has_visible_focus,
+    dispatch_accessibility_event, retained_focus_yields_tool_find, retained_node_focus_identity, retained_node_has_visible_focus,
+    retained_surface_has_tab_stop, retained_focus_step, retained_escape_holds, retained_node_keeps_chords, retained_focused_scene_rect, retained_node_presses_on_space,
     retained_node_is_select, retained_node_is_tree_row, retained_node_is_renamable, retained_node_is_renaming, retained_focused_row_key, retained_row_controls, retained_tree_row_pick, RetainedNodeFocusKind, RetainedRowControl, RetainedRowControls,
 };
 

@@ -1,32 +1,37 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
+import { world3dSelectionActionArgs } from "../../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
 import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
 /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
 import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
-import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { useTranslation, sharedBorderlessBoxProps ,SHELL_KEYBINDINGS,formatKeybindingShortcut,resolveControlKeybindingRaw,useUiKeybindingsByControlId} from "@semio-tech/ui-react";
+import { keyboardEventMatchesChord } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
-import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor } from "./⌨️keyboard/🟦️.ts";
+import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor ,keyboardLinePath} from "./⌨️keyboard/🟦️.ts";
 import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, paintSelectionOverlay, type PixelLayer } from "./🟦️.ts";
+import {windowAverage,windowCoverage} from "../../../../../../../../🔨️modules/🔲️pixels/💧️sample/🟦️.ts";
 import {preparePixelSourceBytes,prepareBlankPixelSource,pixelReadbackView} from "./📥️source/🟦️.ts";
 import {parsePaint2dAssets} from "../🖼️images/🟦️.ts";
-import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
+import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal,straightRetouchEnd} from "./🖌️tools/🟦️.ts";
 import {HeldPreviews,type PressLedger} from "./📌️held-previews/🟦️.ts";
 import {gradientArgs,gradientKey,paintGradientPreview,type GradientDraft} from "./🌈️gradient/🟦️.ts";
 import {LiveStroke} from "./🖌️live-stroke/🟦️.ts";
 import {previewStack,type PreviewStack} from "./🖌️live-stroke/🪟️layers/🟦️.ts";
 import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
 import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+import {Paint2dNoPixelLayer,noPixelLayerNoticeV1} from "./🪧️no-layer/🟦️.tsx";
 import {pressOf,Resends} from "./📮️resend/🟦️.ts";
 import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
 import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
 import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
 import {documentCanvas,type TransformPreview} from "./🔄️transform/🟦️.ts";
+import {marqueeReleaseV1,staleSelectionSourceV1} from "./🖱️marquee/🟦️.ts";
 
 const labels = {
   en: {
     imageEditor: "Image editor",
-    keyboard: "Arrows move the pixel cursor. Shift and arrows extend a selection. Enter or Space paints, fills or selects. Plus, minus and 0 zoom. Middle mouse or Space pans. With the gradient tool, arrows move the start and after Enter the end, Shift by 10 pixels, Enter applies. S sets the clone or heal source. Escape cancels the current gesture or preparation.",
+    keyboard: "Arrows move the pixel cursor. Shift and arrows extend a selection. Enter or Space paints, fills or selects. Plus, minus and 0 zoom. Middle mouse or Space pans. With the gradient tool, arrows move the start and after Enter the end, Shift by 10 pixels, Enter applies. S sets the clone or heal source. Escape cancels the current gesture or preparation. {line} or Shift+click paints a straight line from the end of the last stroke (brush, pencil, eraser, retouching).",
     busy: "Preparing edit",
     submitted: "Edit submitted",
     applied: "Edit applied",
@@ -41,6 +46,9 @@ const labels = {
     strokeLimit: "Selection path limit reached; release to apply",
     noLayer: "Select a pixel layer to edit",
     locked: "This layer is locked. Unlock it to edit its pixels",
+    hidden: "This layer is hidden. Show it to edit its pixels",
+    transparent: "Nothing is painted here; the foreground colour stays.",
+    stillWorking: "The last change is still being applied. Try again in a moment.",
     pixelsOnly: "Retouching works on layer pixels, not on the mask",
     contentLayer: "Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.",
     alphaLocked: "The layer's transparent pixels are locked. Unlock them to erase.",
@@ -53,7 +61,7 @@ const labels = {
   },
   de: {
     imageEditor: "Bildeditor",
-    keyboard: "Pfeiltasten bewegen den Pixelcursor. Umschalt und Pfeiltasten erweitern die Auswahl. Eingabe oder Leertaste malt, füllt oder wählt aus. Plus, Minus und 0 zoomen. Mittlere Maustaste oder Leertaste verschiebt die Ansicht. Beim Verlaufswerkzeug bewegen die Pfeiltasten den Anfang und nach der Eingabetaste das Ende, mit Umschalt um 10 Pixel, die Eingabetaste wendet an. S setzt die Quelle für Kopieren und Reparieren. Escape bricht die aktuelle Geste oder Vorbereitung ab.",
+    keyboard: "Pfeiltasten bewegen den Pixelcursor. Umschalt und Pfeiltasten erweitern die Auswahl. Eingabe oder Leertaste malt, füllt oder wählt aus. Plus, Minus und 0 zoomen. Mittlere Maustaste oder Leertaste verschiebt die Ansicht. Beim Verlaufswerkzeug bewegen die Pfeiltasten den Anfang und nach der Eingabetaste das Ende, mit Umschalt um 10 Pixel, die Eingabetaste wendet an. S setzt die Quelle für Kopieren und Reparieren. Escape bricht die aktuelle Geste oder Vorbereitung ab. {line} oder Umschalt+Klick malt eine gerade Linie vom Ende des letzten Strichs (Pinsel, Stift, Radierer, Retusche).",
     busy: "Bearbeitung vorbereiten",
     submitted: "Bearbeitung übermittelt",
     applied: "Bearbeitung angewendet",
@@ -68,6 +76,9 @@ const labels = {
     strokeLimit: "Pfadgrenze der Auswahl erreicht; zum Anwenden loslassen",
     noLayer: "Eine Pixelebene zum Bearbeiten auswählen",
     locked: "Diese Ebene ist gesperrt. Zum Bearbeiten der Pixel entsperren",
+    hidden: "Diese Ebene ist ausgeblendet. Zum Bearbeiten der Pixel einblenden",
+    transparent: "Hier ist nichts gemalt; die Vordergrundfarbe bleibt.",
+    stillWorking: "Die letzte Änderung wird noch angewendet. Gleich erneut versuchen.",
     pixelsOnly: "Retusche wirkt auf die Ebenenpixel, nicht auf die Maske",
     contentLayer: "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.",
     alphaLocked: "Die transparenten Pixel der Ebene sind gesperrt. Zum Radieren entsperren.",
@@ -83,6 +94,9 @@ const labels = {
  * host's `RASTER_STROKE_STREAM_BATCH` (`🗺️surface/🎨️paint/✍️gesture`). */
 const STROKE_STREAM_BATCH=16;
 let strokePress=0;
+/** 🖊️ The pressures of a pen's samples, by sample; a mouse or finger has none and paints at full strength. */
+const samplePressure=new WeakMap<PixelPoint,number>();
+const pressureArgs=(path:readonly PixelPoint[]):{ps?:number[]}=>path.some(point=>samplePressure.has(point))?{ps:path.map(point=>samplePressure.get(point)??1)}:{};
 /** 🪪️ One id per finished gesture, unique in this window: what the guest's press ledger names. */
 const nextPress=()=>`paint:${Date.now()}:${++strokePress}`;
 /** 🧊️ What a frozen preview shows: copies of its canvases, where each lies and the layers it replaces underneath. */
@@ -101,12 +115,13 @@ function previewColor(color:string):[number,number,number] {
   return [parts[0]??0,parts[1]??0,parts[2]??0];
 }
 
-/** 💧️ Reads the one pixel at `x`, `y` of a layer image without copying the rest of it, or `null` outside the image. */
-async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<Uint8Array|null> {
+/** 💧️ Reads the window of `size` around the pixel at `x`, `y` of a layer image without copying the rest of it, with that
+ * pixel's place inside the window, or `null` outside the image. */
+async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,size:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<(ExactImage&{x:number;y:number})|null> {
   validateExtent(layer.width,layer.height);
   if(signal.aborted) throw new DOMException("Cancelled","AbortError");
   const inside=(width:number,height:number)=>x>=0&&y>=0&&x<width&&y<height;
-  if(!layer.imageKey) return inside(layer.width,layer.height)?(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels:null;
+  if(!layer.imageKey) return inside(layer.width,layer.height)?{width:1,height:1,x:0,y:0,pixels:(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels}:null;
   const asset=parsePaint2dAssets(assetsJson)[layer.imageKey];
   if(!asset?.data) throw new Error("Layer image is unavailable");
   const bytes=await preparePixelSourceBytes(asset.data,{signal,onProgress});
@@ -115,15 +130,16 @@ async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,
     if(signal.aborted) throw new DOMException("Cancelled","AbortError");
     validateExtent(bitmap.width,bitmap.height);
     if(!inside(bitmap.width,bitmap.height)) return null;
-    const canvas=document.createElement("canvas");canvas.width=1;canvas.height=1;
+    const reach=Math.floor(size/2),left=Math.max(0,x-reach),top=Math.max(0,y-reach),width=Math.min(bitmap.width,x+reach+1)-left,height=Math.min(bitmap.height,y+reach+1)-top;
+    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
     const context=canvas.getContext("2d",{willReadFrequently:true});
     if(!context) throw new Error("Pixel canvas is unavailable");
-    context.drawImage(bitmap,x,y,1,1,0,0,1,1);
-    return pixelReadbackView(context.getImageData(0,0,1,1).data);
+    context.drawImage(bitmap,left,top,width,height,0,0,width,height);
+    return {width,height,x:x-left,y:y-top,pixels:pixelReadbackView(context.getImageData(0,0,width,height).data)};
   } finally { bitmap.close(); }
 }
 
-export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited}:{
+export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited,sampleComposite}:{
   /** 🛌️ Another tool edits the layer: this overlay takes no input but keeps showing what is not in a picture yet. */
   suspended?:boolean;
   documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
@@ -133,6 +149,8 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
   onPreview?:(preview:TransformPreview)=>void;
   /** ⏳️ Whether the composite underneath shows the current document. */
   composited?:()=>boolean;
+  /** 👁️ The colour the composite underneath shows around a world position. */
+  sampleComposite?:(x:number,y:number,size:number)=>Uint8Array|undefined;
   dispatch:(action:string,args?:Record<string,unknown>,lifecycle?:ActionDispatchLifecycleV1)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
 }) {
   const {i18n}=useTranslation();
@@ -147,6 +165,11 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
   const [maskCanvas,setMaskCanvas]=useState<HTMLCanvasElement|null>(null);
   const clip=useRef<HTMLCanvasElement|null>(null);
   const retouchSource=useRef<RetouchSource|null>(null);
+  const strokeEnds=useRef(new Map<string,PixelPoint>());
+  const shiftHeld=useRef(false);
+  const lineGuide=useRef<SVGPathElement>(null);
+  const controlKeys=useUiKeybindingsByControlId();
+  const lineKeys=resolveControlKeybindingRaw("ui.paint.straightLine",controlKeys)??SHELL_KEYBINDINGS["ui.paint.straightLine"]!;
   const strokeOffset=useRef<PixelPoint|null>(null);
   const gradient=useRef<GradientDraft|null>(null);
   const hover=useRef<PixelPoint|null>(null);
@@ -414,8 +437,15 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     return ()=>observer.disconnect();
   },[container]);
   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
-  const active=layers.find(layer=>layer.id===selected[0]);
+  const chosenLayer=layers.find(layer=>layer.id===selected[0]);
+  /** 🎯️ With nothing selected a painting tool aims at the topmost visible, unlocked pixel layer; nothing else does. */
+  const fallbackLayer=chosenLayer===undefined&&selected.length===0&&target==="pixels"&&(isStrokeTool(tool)||isRetouchTool(tool)||tool==="gradient"||tool==="bucket"||tool==="magicEraser")?[...layers].reverse().find(layer=>layer.visible&&!layer.locked):undefined;
+  const active=chosenLayer??fallbackLayer;
+  /** 👁️ The layer the paint goes to is selected as the paint starts. */
+  const selectPaintTarget=()=>{if(fallbackLayer)void dispatch("interactionSelect",world3dSelectionActionArgs("layers","layer",[fallbackLayer.id],"replace"));};
+  const noLayer=noPixelLayerNoticeV1({target,loaded:documentJson!=="",layers:layers.length,active:active!==undefined,tool,pressed:hint!==""&&hint===text?.noLayer});
   const gestureRevision=pixelGestureRevision(active);
+  const strokeKey=()=>active?JSON.stringify([active.id,tool,target,active.width,active.height]):"";
   const selectionKey=JSON.stringify([pixelSelectionJson,active?.id,active?.width,active?.height,target]);
   const source=useMemo(()=>{
     if(!pixelSelectionJson||!active)return null;
@@ -433,7 +463,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
   const stream=(payload:Record<string,unknown>)=>{resends.sent({action:"paintStroke",args:payload},style());void Promise.resolve(dispatch("paintStroke",payload)).catch(cause=>{if(mounted.current)setError(cause instanceof Error?cause.message:String(cause));});};
   const abandonStream=()=>{
     const open=streamed.current;streamed.current=null;
-    if(open&&open.sent>0)stream({layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",gesture:open.gesture});
+    if(open&&open.sent>0)stream({layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",press:open.gesture});
   };
   useEffect(()=>{
     if(holding.current&&holding.current.layerId!==active?.id)freeze();
@@ -528,6 +558,8 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     const group=guides.current,ring=brushOutline.current,cross=sourceCross.current,host=container.current,view=camera.current;
     if(!group||!ring||!cross)return;
     const shown=!!active&&!!host&&!!view&&isStrokeTool(tool);
+    const line=lineGuide.current,from=shown&&shiftHeld.current&&pointer.current===null&&hover.current?strokeEnds.current.get(strokeKey()):undefined;
+    if(line){line.style.display=from?"":"none";if(from)line.setAttribute("d",`M ${from[0]} ${from[1]} L ${hover.current![0]} ${hover.current![1]}`);}
     const at:PixelPoint|null=hover.current??(cursor?[cursor.x+0.5,cursor.y+0.5]:null);
     ring.style.display=shown&&at?"":"none";
     const source=shown&&usesSource(tool)&&retouchSource.current?.layerId===active!.id?retouchSource.current:null;
@@ -704,7 +736,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
 
   const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
-    if(!active?.visible || !selectionReady || working.current || submitted.current) return;
+    if(!active?.visible || !selectionReady || working.current || submitted.current) {setHint(!active?text?.noLayer??"":!active.visible?text?.hidden??"":text?.stillWorking??"");return;}
     working.current=true;
     const controller=new AbortController(),version=epoch.current;
     abort.current=controller;setProgress(0);setError("");setMessage("");
@@ -712,7 +744,9 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     catch(cause) {if(epoch.current===version && !(cause instanceof DOMException && cause.name==="AbortError")) setError(cause instanceof Error?cause.message:String(cause));}
     finally {if(epoch.current===version){working.current=false;setProgress(null);}}
   };
-  const dispatchEdit=async(action:string,payload:Record<string,unknown>)=>{
+  const activeNow=useRef(active);
+  activeNow.current=active;
+  const dispatchEdit=async(action:string,payload:Record<string,unknown>,mayRetry=false):Promise<"stale"|undefined>=>{
     const press=pressOf(payload);
     resends.sent({action,args:payload},style());
     submitted.current=true;editing.current+=1;
@@ -721,15 +755,21 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       const result=await dispatch(action,payload,lifecycle);
       if(!mounted.current)return;
       const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;
-      if(kind==="refused"||kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
+      if(kind==="refused"&&press){
+        const verdict=resends.refused(press,result as Readonly<{reason?:string;retryable?:boolean;detail?:string}>,style());
+        if(verdict==="resend")flushResends();
+        else if(verdict!=="unconfirmed"){released.current=null;tellLost(verdict==="lost"?1:0);drop(previews.remove(press));}
+      }
+      else if(kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
       else if(press&&holding.current?.press===press)hold(press,1500);
       else if(press&&pendingLayers.has(press))expire(press,1500);
+      if(kind==="refused"&&mayRetry&&staleSelectionSourceV1(result))return "stale";
       if(kind==="refused") {
         if(result && typeof result==="object" && "detail" in result && result.detail==="interactive-job.cancelled")setMessage(text?.cancelled??"");
         else setError(text?.refused??"");
       }
       else if(kind==="superseded")setError(text?.superseded??"");
-      else setMessage((kind==="applied"?text?.applied:text?.submitted)??"");
+      else {setError("");setMessage((kind==="applied"?text?.applied:text?.submitted)??"");}
     } catch(cause) {if(mounted.current){if(!press)setError(cause instanceof Error?cause.message:String(cause));else if(resends.rejected(press,style())){drop(previews.remove(press));tellLost(1);setError(cause instanceof Error?cause.message:String(cause));}else flushResends();}}
     finally {editing.current-=1;submitted.current=editing.current>0;if(mounted.current&&editing.current===0)setPending(false);}
   };
@@ -740,36 +780,65 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
   };
   const select=async(method:"rectangle"|"ellipse"|"lasso"|"wand"|"all"|"invert"|"none",path:readonly PixelPoint[]=[],mode=merge)=>{
     if(method!=="none"&&!active)return;
-    await dispatchEdit("selectPixels",{layerId:active?.id??"",target,expectedImageKey:active?.imageKey??null,width:active?.width??0,height:active?.height??0,method,mode,path:JSON.stringify(path)});
+    const send=(source:typeof active,mayRetry:boolean)=>dispatchEdit("selectPixels",{layerId:source?.id??"",target,expectedImageKey:source?.imageKey??null,width:source?.width??0,height:source?.height??0,method,mode,path:JSON.stringify(path)},mayRetry);
+    if(await send(active,true)!=="stale")return;
+    await new Promise<void>(next=>requestAnimationFrame(()=>next()));
+    await send(activeNow.current,false);
   };
   const selectAll=()=>{void run(signal=>signal.aborted?Promise.resolve():select("all", [], "replace"));};
   const clearSelection=()=>{if(!submitted.current){cancel();if(pixelSelectionJson)void select("none");}};
-  const filterImage=(filter:string)=>{if(!active)return;if(active.locked){setHint(text?.locked??"");return;}const layerId=active.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter,press:nextPress()}));};
-  const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
+  const filterImage=(filter:string)=>{if(!chosenLayer){setHint(text?.noLayer??"");return;}if(chosenLayer.locked){setHint(text?.locked??"");return;}const layerId=chosenLayer.id;void run(async()=>{await dispatchEdit("applyFilter",{layerId,filter,press:nextPress()});});};
+  const worldPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
     const host=container.current,view=camera.current;
-    if(!host || !view || !active) throw new Error("No active image");
+    if(!host || !view) throw new Error("No active image");
     const area=box.current??=host.getBoundingClientRect();
-    return layerPoint(active,view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom);
+    return [view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom];
+  };
+  const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
+    if(!active) throw new Error("No active image");
+    const point=layerPoint(active,...worldPoint(event));
+    if(event.pointerType==="pen"&&event.pressure>0)samplePressure.set(point,event.pressure);
+    return point;
+  };
+  const hexColor=(pixel:Uint8Array|readonly number[])=>"#"+[...pixel.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join("");
+  const samplesComposite=tool==="eyedropper"&&target==="pixels"&&paintTools.eyedropperSampleAll;
+  /** 👁️ Takes the colour the composite shows; a transparent place keeps the foreground colour and says so. */
+  const pickComposite=([x,y]:PixelPoint)=>{
+    const pixel=sampleComposite?.(x,y,paintTools.eyedropperSampleSize);
+    if(pixel){setHint("");setColor(hexColor(pixel));}else setHint((composited?.()===false?text?.stillWorking:text?.transparent)??"");
+  };
+  /** 🪣️ A fill names one point, so it is sent behind whatever is still being applied, like a stroke. */
+  const fill=(point:PixelPoint)=>{
+    if(!active) return;
+    const x=Math.floor(point[0]),y=Math.floor(point[1]);
+    if(x>=0&&y>=0&&x<active.width&&y<active.height)void dispatchEdit(tool==="magicEraser"?"magicErase":"fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});
   };
   const pick=async(point:PixelPoint,signal:AbortSignal)=>{
     if(!active) return;
     const x=Math.floor(point[0]),y=Math.floor(point[1]);
-    if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
-    if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
     if(tool!=="eyedropper") return;
-    const pixel=await sampleLayer(active,assetsJson,x,y,target,signal,p=>setProgress(p*0.2));
-    if(!pixel) return;
-    if(target==="mask")dispatch("setMaskValue",{value:maskCoverage(pixel[0]!,pixel[1]!,pixel[2]!,pixel[3]!)});else setColor("#"+[...pixel.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join(""));
+    const size=paintTools.eyedropperSampleSize,found=await sampleLayer(active,assetsJson,x,y,size,target,signal,p=>setProgress(p*0.2));
+    if(!found) return;
+    if(target==="mask")dispatch("setMaskValue",{value:windowCoverage(found.pixels,found.width,found.height,found.x,found.y,size,maskCoverage)!});else setColor(hexColor(windowAverage(found.pixels,found.width,found.height,found.x,found.y,size)!));
   };
   const keyboardExtent=active?{width:active.width,height:active.height}:null;
   const keyboardPaint=(event:KeyboardEvent<HTMLDivElement>):boolean=>{
-    if(event.ctrlKey||event.metaKey||event.altKey) return false;
+    const straight=isStrokeTool(tool)&&lineKeys.split(",").some(chord=>keyboardEventMatchesChord(event,chord.trim()));
+    if(!straight&&(event.ctrlKey||event.metaKey||event.altKey)) return false;
     const view=camera.current;
     const painting=tool!=="layers"&&tool!=="hand";
+    if(painting&&(straight||event.key===" "||event.key==="Enter"))selectPaintTarget();
     if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
     if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}return false;}
     if(!active||!keyboardExtent) return false;
+    if(samplesComposite&&event.key==="Enter"){
+      event.preventDefault();event.stopPropagation();
+      const at=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)},[a,b,c,d,e,f]=active.matrix as [number,number,number,number,number,number];
+      if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale??"",at,keyboardExtent));}
+      if(!event.repeat)pickComposite([a*(at.x+0.5)+c*(at.y+0.5)+e,b*(at.x+0.5)+d*(at.y+0.5)+f]);
+      return true;
+    }
     const refused=(at:PixelCursor|null):boolean=>{
       const reason:ToolRefusal|null=toolRefusal(tool,active,target,retouchSource.current);
       setHint(reason?text?.[reason]??"":"");
@@ -804,32 +873,44 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       schedulePaint(true);return true;
     }
     const origin=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)};
-    const moved=stepKeyboardCursor(origin,event.key,keyboardExtent,event.repeat?8:1);
+    const moved=straight?null:stepKeyboardCursor(origin,event.key,keyboardExtent,event.repeat?8:1);
     if(moved){
       event.preventDefault();event.stopPropagation();
       setAnchor(event.shiftKey?(anchor??origin):null);setCursor(moved);
       setAnnouncement(cursorAnnouncement(locale??"",moved,keyboardExtent));return true;
     }
-    if(event.key!=="Enter"&&!(event.code==="Space"&&isStrokeTool(tool))) return false;
+    if(!straight&&event.key!=="Enter"&&!(event.code==="Space"&&isStrokeTool(tool))) return false;
     event.preventDefault();event.stopPropagation();
     if(event.repeat||!ready) return true;
     const at=cursor??origin;
     if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale??"",at,keyboardExtent));}
     if(isStrokeTool(tool)) {
       if(refused(at)) return true;
-      const layerId=active.id,stroke=tool,path=keyboardStrokePath(stroke,at,anchor);
-      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),gesture:nextPress()};
+      const end=straight?strokeEnds.current.get(strokeKey()):undefined;
+      const from=end&&(end[0]!==at.x+0.5||end[1]!==at.y+0.5)?end:null;
+      const layerId=active.id,stroke=tool,line=from?keyboardLinePath(from,at):null;
+      const path=line?(isRetouchTool(stroke)?[line[0],straightRetouchEnd(line[0],line[1],brushSize)] as const:line):keyboardStrokePath(stroke,at,anchor);
+      let offset:readonly [number,number]|null=null;
+      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),press:nextPress()};
       if(isRetouchTool(stroke)) {
         const source=usesSource(stroke)?alignSource(retouchSource.current!,path[0]):null;
         if(source)retouchSource.current=source;
-        action="retouchStroke";payload={...retouchStrokeArgs(stroke,layerId,path,source?.offset??null,paintTools),press:nextPress()};
+        offset=source?.offset??null;
+        action="retouchStroke";payload={...retouchStrokeArgs(stroke,layerId,path,offset,paintTools),press:nextPress()};
         setAnchor(null);
+      }
+      strokeEnds.current.set(strokeKey(),path[1]);
+      if(from) {
+        const press=String(payload.press);
+        freeze();
+        if(drawHeld(press,finishedPaint(path,offset,null))){expire(press,5000);paintPending(false);}
       }
       void dispatchEdit(action,payload);
       return true;
     }
     if((tool==="bucket"||tool==="magicEraser")&&refused(at)) return true;
-    if(tool==="bucket"||tool==="magicEraser"||tool==="wand"||tool==="eyedropper") {void run(signal=>pick([at.x+0.5,at.y+0.5],signal));return true;}
+    if(tool==="bucket"||tool==="magicEraser") {fill([at.x+0.5,at.y+0.5]);return true;}
+    if(tool==="wand"||tool==="eyedropper") {void run(signal=>pick([at.x+0.5,at.y+0.5],signal));return true;}
     if(tool==="rectangle"||tool==="ellipse"||tool==="lasso") {
       const box=keyboardMarquee(anchor??at,at),method=tool==="ellipse"?"ellipse":"rectangle";
       setAnchor(null);
@@ -839,16 +920,25 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     }
     return true;
   };
+  useEffect(()=>{
+    const held=(event:globalThis.KeyboardEvent)=>{shiftHeld.current=event.shiftKey;placeGuides();};
+    const released=()=>{shiftHeld.current=false;placeGuides();};
+    window.addEventListener("keydown",held);window.addEventListener("keyup",held);window.addEventListener("blur",released);
+    return ()=>{window.removeEventListener("keydown",held);window.removeEventListener("keyup",held);window.removeEventListener("blur",released);};
+  });
   const down=(event:PointerEvent<HTMLDivElement>)=>{
     if(event.button!==0 && event.button!==1) return;
-    event.stopPropagation();event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);
+    event.stopPropagation();event.preventDefault();event.currentTarget.focus();try{event.currentTarget.setPointerCapture(event.pointerId);}catch(cause){if(!(cause instanceof DOMException))throw cause;}
     if(navigation.pointers.length===0){gestureGeneration.current=utilityVersion();box.current=null;}
     const verdict=navigation.down({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
     if(verdict.kind!=="single") return;
     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
+    if(samplesComposite&&event.button===0){pickComposite(worldPoint(event));return;}
     setHint(active?"":text?.noLayer??"");
-    if(!ready || !active) return;
+    if(!active) return;
+    if(!ready) {setHint(active.visible?text?.stillWorking??"":text?.hidden??"");return;}
+    selectPaintTarget();
     if(usesSource(tool)&&event.altKey) {
       try {retouchSource.current=setRetouchSource(active.id,localPoint(event));setAnnouncement(text?.sourceSet??"");schedulePaint(true);} catch(cause) {setError(String(cause));}
       return;
@@ -858,17 +948,21 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     if(pointer.current!==null) {cancel();return;}
     pointer.current=event.pointerId;
     try {
-      const point=localPoint(event);freeze();stopSettling();if(live.current||retouched.current)clearLive();settled.current=0;points.current=[point];strokePath.current=[point];schedulePaint(true);
-      if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,point);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
+      const pressed=localPoint(event),from=event.shiftKey&&isStrokeTool(tool)?strokeEnds.current.get(strokeKey()):undefined;
+      const point=from&&isRetouchTool(tool)?straightRetouchEnd(from,pressed,brushSize) as PixelPoint:pressed;
+      const start:PixelPoint|null=from?[from[0],from[1]]:null,held=samplePressure.get(pressed);
+      if(start&&held!==undefined)samplePressure.set(start,held);
+      freeze();stopSettling();if(live.current||retouched.current)clearLive();settled.current=0;points.current=start?[start,point]:[point];strokePath.current=[...points.current];schedulePaint(true);
+      if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,points.current[0]!);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
       if(tool==="gradient")gradient.current={start:point,end:point,stage:"drag"};else extendLive(point);
       if(tool==="brush"||tool==="eraser"||tool==="pencil")streamed.current={gesture:nextPress(),sent:0,layerId:active.id,tool};
-      if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];void run(signal=>pick(point,signal));}
+      if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];if(tool==="bucket"||tool==="magicEraser")fill(point);else void run(signal=>pick(point,signal));}
     } catch(cause) {setError(String(cause));cancel();}
   };
   const move=(event:PointerEvent<HTMLDivElement>)=>{
     if(gestureGeneration.current!==null&&utilityVersion()!==gestureGeneration.current){for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);pan.current=null;cancel();return;}
     if(isStrokeTool(tool)&&active) {
-      try {hover.current=localPoint(event);placeGuides();} catch(cause) {setError(String(cause));}
+      try {hover.current=localPoint(event);shiftHeld.current=event.shiftKey;placeGuides();} catch(cause) {setError(String(cause));}
     }
     const verdict=navigation.move({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
     if(verdict.kind==="pinch") {
@@ -894,7 +988,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       const rolled=open?rolloverStroke(points.current,open.sent):null;
       if(open&&rolled){
         points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;
-        stream({layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),phase:"stream",gesture:open.gesture});
+        stream({layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),...pressureArgs(rolled.batch as PixelPoint[]),phase:"stream",press:open.gesture});
       } else if(!open) {
         const limit=isRetouchTool(tool)?"ok":strokeLimitState(points.current.length);
         if(limit==="full") {setError(text?.strokeLimit??"");return;}
@@ -905,7 +999,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       extendLive(point);schedulePaint(false);
       if(open&&points.current.length-open.sent>=STROKE_STREAM_BATCH){
         const batch=points.current.slice(open.sent);open.sent=points.current.length;
-        stream({layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),phase:"stream",gesture:open.gesture});
+        stream({layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),...pressureArgs(batch),phase:"stream",press:open.gesture});
       }
     } catch(cause) {setError(String(cause));cancel();}
   };
@@ -942,6 +1036,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     if(surface.hasPointerCapture(pointerId)) surface.releasePointerCapture(pointerId);
     if(!path.length) return;
     const start=path[0]!,end=path[path.length-1]!;
+    if(isStrokeTool(tool)&&!active.locked)strokeEnds.current.set(strokeKey(),end);
     if(tool==="gradient") {
       const args=draft&&gradientArgs(active.id,{...draft,end},paintTools);
       if(args){
@@ -958,7 +1053,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     }
     if(tool==="brush"||tool==="eraser"||tool==="pencil") {
       const rest=open&&open.sent>0?path.slice(open.sent):path;
-      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...(open&&open.sent>0?{phase:"commit"}:{}),gesture:press};
+      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...pressureArgs(rest),...(open&&open.sent>0?{phase:"commit"}:{}),press};
       if(!active.locked)void dispatchEdit("paintStroke",payload);
       return;
     }
@@ -967,6 +1062,9 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       if(tool==="rectangle" || tool==="ellipse" || tool==="lasso") {
         if(signal.aborted) return;
         if(tool==="lasso" && path.length<3) return;
+        const release=tool==="lasso"?"select":marqueeReleaseV1(start,end,camera.current?.zoom??1,merge,Boolean(pixelSelectionJson));
+        if(release==="ignore") return;
+        if(release==="deselect") {await select("none");return;}
         await select(tool,tool==="lasso"?path:[start,end],merge);
       }
     });
@@ -993,9 +1091,10 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       <g ref={guides} fill="none" stroke="#ffcc00" strokeWidth={1.5}>
         <circle ref={brushOutline} data-brush-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
         <path ref={sourceCross} data-source-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
+        <path ref={lineGuide} data-line-preview="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
       </g>
     </svg>
-    <div data-pixel-editing="" tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
+    <div data-pixel-editing="" tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard.replace("{line}",formatKeybindingShortcut(lineKeys))} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
       onPointerDown={down} onPointerMove={move} onPointerLeave={()=>{hover.current=null;placeGuides();}} onPointerUp={up} onPointerCancel={event=>{navigation.up(event.pointerId);pan.current=null;cancel();}} onLostPointerCapture={()=>{if(pointer.current!==null)cancel();}} onWheel={onWheel}
       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
@@ -1016,7 +1115,8 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
     )}
     {message && <p role="status" className="sr-only">{message}</p>}
-    {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
+    {noLayer && <Paint2dNoPixelLayer notice={noLayer} onAdd={()=>{setHint("");void dispatch("addLayer",{kind:"pixel"});}}/>}
+    {hint && hint!==text?.noLayer && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
     </>}
   </>;

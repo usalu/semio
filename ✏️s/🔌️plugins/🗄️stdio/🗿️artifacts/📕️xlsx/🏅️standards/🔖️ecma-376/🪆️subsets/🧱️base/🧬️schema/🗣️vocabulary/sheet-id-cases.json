@@ -1,0 +1,77 @@
+[
+  {
+    "lexeme": "1",
+    "id": "1",
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "0000",
+    "id": "0",
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "+000002",
+    "id": "2",
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "18446744073709551615",
+    "id": "18446744073709551615",
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "18446744073709551616",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "000000000000000000000000000000000000000010",
+    "id": "10",
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "-1",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "-0",
+    "id": null,
+    "oracle": "exact"
+  },
+  {
+    "lexeme": " 3 ",
+    "id": null,
+    "oracle": "exact"
+  },
+  {
+    "lexeme": "",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "+",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "12.0",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "１",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "1_2",
+    "id": null,
+    "oracle": "xml"
+  },
+  {
+    "lexeme": "++2",
+    "id": null,
+    "oracle": "xml"
+  }
+]

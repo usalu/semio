@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DRAWING_POOL, DrawingQueue, drawingPoolSize } from "../../🔨️modules/🧮️pipeline/🏁️drawing/queue.ts";
 import type { Drawing, DrawingReply, DrawingRequest } from "../../🔨️modules/🧮️pipeline/🏁️drawing/🟦️.ts";
+import type { Styling } from "@teaching/staffage";
 import { PreviewLiveSet } from "../../🔨️modules/🖼️previews/🚦️live/🟦️.ts";
 import { depictionOptions } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
@@ -37,6 +38,18 @@ describe("pool size", () => {
 });
 
 describe("pool", () => {
+  it("ships style geometry once per worker lease and releases it afterwards", () => {
+    const port = new Port();
+    const queue = new DrawingQueue([port], noop);
+    const styling = { style: { id: "goofy" } } as Styling;
+    const lease = queue.retain(walker, options, false, noop, noop, undefined, styling);
+    lease.request(query(0));
+    port.answer();
+    lease.request(query(1));
+    lease.release();
+    expect(port.posted.map((request) => request.kind)).toEqual(["asset", "styling", "draw", "draw", "release-styling", "release"]);
+    expect(port.posted[1]).toMatchObject({ lease: port.draws[0]?.lease, styling });
+  });
   it("draws side by side and gives a freed worker the waiting drawing", () => {
     const ports = [new Port(), new Port()];
     const queue = new DrawingQueue(ports, noop);

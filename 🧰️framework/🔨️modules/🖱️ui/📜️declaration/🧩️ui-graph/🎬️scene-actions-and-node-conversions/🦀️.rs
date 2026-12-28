@@ -127,7 +127,7 @@ pub fn ui_text(value: impl Into<Label>) -> UiNode {
 
 /** 🔌️ Renders a contributing program body inline at this tree position. */
 pub fn ui_external_slot(plugin_id: impl Into<String>, app_id: impl Into<String>, body_key: impl Into<String>, params_json: impl Into<String>) -> UiNode {
-    UiNode::ExternalSlot(UiExternalSlotNode { menu: None, plugin_id: plugin_id.into(), app_id: app_id.into(), body_key: body_key.into(), params_json: params_json.into(), host_status: None, presence: UiPresence::default() })
+    UiNode::ExternalSlot(UiExternalSlotNode { on_change: None, menu: None, plugin_id: plugin_id.into(), app_id: app_id.into(), body_key: body_key.into(), params_json: params_json.into(), host_status: None, presence: UiPresence::default() })
 }
 //#endregion 🔖️UiNode
 // #endregion ui

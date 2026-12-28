@@ -62,7 +62,11 @@
         "seed",
         "amount",
         "distribution",
-        "monochrome"
+        "monochrome",
+        "exposure",
+        "offset",
+        "vibrance",
+        "cube"
       ],
       "x-semio-ui": {
         "widget": "select",
@@ -159,7 +163,11 @@
           "monochrome": {
             "en": "Monochrome",
             "de": "Monochrom"
-          }
+          },
+          "exposure": { "en": "Exposure (hundredths of a stop)", "de": "Belichtung (Hundertstel Blendenstufen)" },
+          "offset": { "en": "Offset", "de": "Versatz" },
+          "vibrance": { "en": "Vibrance", "de": "Dynamik" },
+          "cube": { "en": "Lookup table (.cube text)", "de": "Farbtabelle (.cube-Text)" }
         },
         "group": "adjustment",
         "order": 20

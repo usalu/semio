@@ -1,0 +1,16 @@
+{
+ "plan": "shell-effect-shows-notice",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "The shard gesture law shows the notice the shell receives instead of 200 characters of its bytes.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "effect => { eprintln!(\"[shell-effect] {}\", format!(\"{effect:?}\").chars().take(200).collect::<String>()); self.effects.push(effect) }",
+   "replace": "effect => { eprintln!(\"[shell-effect] {}\", match &effect { Effect::SendMessage { payload, .. } => String::from_utf8_lossy(payload).into_owned(), other => format!(\"{other:?}\").chars().take(200).collect::<String>() }); self.effects.push(effect) }"
+  }
+ ]
+}

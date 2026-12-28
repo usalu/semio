@@ -1,4 +1,4 @@
-import {mkdir,rename,rm,stat,writeFile} from "node:fs/promises";
+import {mkdir,readdir,rename,rm,stat,writeFile} from "node:fs/promises";
 import {readFileSync} from "node:fs";
 import {dirname,join,relative,sep} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -95,12 +95,36 @@ export async function stampReadyRecordV1(statusFile:string,patch:Readonly<{fallb
 export type ReadySnapshotRefusalV1=Readonly<{digest:string;file:string}>;
 
 /** 🔭️ How the sealed snapshots are chosen: digests to pass over (refused earlier), the module directories next to the entry that the role imports (`modules`: when given, only a snapshot whose closure of the entry and of those modules and of the files they read at run time is whole qualifies, and every other intact one is reported to `refused`), the role the texts name and the import probe a snapshot has to pass in a fresh process before the role runs from it. */
-export type ReadySnapshotChoiceV1=Readonly<{skip?:ReadonlySet<string>;modules?:readonly string[];role?:string;refused?(refusal:ReadySnapshotRefusalV1):void;probe?(entry:string):Promise<ReadyLiveProbeV1>}>;
+export type ReadySnapshotChoiceV1=Readonly<{skip?:ReadonlySet<string>;modules?:readonly string[];role?:string;refused?(refusal:ReadySnapshotRefusalV1):void;probe?(entry:string):Promise<ReadyLiveProbeV1>;library?():Promise<ReadySnapshotLibraryV1>}>;
 
-/** 📚️ The newest sealed local code snapshot (`<root>/.cache/f/k/<first 12 hex of the digest>`) that is intact (hashed against its seal), holds the entry of `live`, is not passed over and, when a probe is given, imports cleanly: a snapshot is a copy of a live tree and carries a torn tree (a schema older than its code, a missing export) as faithfully as it carries a good one, so only the import of the role proves that it is a place to stand; at most `snapshotCandidates` snapshots are probed. The replica code is loaded lazily, so a torn replica tree never keeps the supervisor from running live. `undefined` when no snapshot qualifies. */
+/** 🧰️ The snapshot functions of the replica code that choose and verify a sealed snapshot. */
+export type ReadySnapshotLibraryV1=Pick<typeof import("../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts"),"listCodeSnapshotsV1"|"verifyCodeSnapshotV1"|"snapshotRoleHolesV1">;
+const libraryFile=join(import.meta.dir,"..","..","..","..","..","..","🤝️shared-worktree","🛡️resilience","🟦️.ts"),libraryPath=libraryFile.slice(libraryFile.lastIndexOf(join("🧰️framework","🛍️products")));
+
+/** 🧰️ The snapshot functions of the live tree, or, when that module does not import (code that arrived before its schema), those of the newest of at most `snapshotCandidates` sealed snapshots that carries the module and matches its own seal; `undefined` when neither exists. The one torn file therefore never hides the snapshot that is the way around it.
+ * @see ../🧪️tests/🟦️.ts */
+export async function readySnapshotLibraryV1(root:string,live:()=>Promise<ReadySnapshotLibraryV1>=()=>import("../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts")):Promise<ReadySnapshotLibraryV1|undefined>{
+ try{return await live();}catch{}
+ const store=join(root,".cache","f","k"),found:{directory:string;createdMs:number}[]=[];
+ for(const name of await readdir(store).catch(()=>[] as string[])){
+  const directory=join(store,name);
+  try{
+   const {createdMs}=JSON.parse(readFileSync(join(directory,"sealed.json"),"utf8")) as {createdMs?:unknown};
+   if(typeof createdMs==="number"&&(await stat(join(directory,"files",libraryPath))).isFile())found.push({directory,createdMs});
+  }catch{}
+ }
+ for(const {directory} of found.sort((a,b)=>b.createdMs-a.createdMs).slice(0,policy.snapshotCandidates))try{
+  const library=await import(pathToFileURL(join(directory,"files",libraryPath)).href) as ReadySnapshotLibraryV1;
+  if(await library.verifyCodeSnapshotV1(directory)===null)return library;
+ }catch{}
+ return undefined;
+}
+
+/** 📚️ The newest sealed local code snapshot (`<root>/.cache/f/k/<first 12 hex of the digest>`) that is intact (hashed against its seal), holds the entry of `live`, is not passed over and, when a probe is given, imports cleanly: a snapshot is a copy of a live tree and carries a torn tree (a schema older than its code, a missing export) as faithfully as it carries a good one, so only the import of the role proves that it is a place to stand; at most `snapshotCandidates` snapshots are probed. The replica code is loaded lazily, so a torn replica tree never keeps the supervisor from running live, and comes from a sealed snapshot when the live one is torn (`readySnapshotLibraryV1`). `undefined` when no snapshot qualifies. */
 export async function newestSealedSnapshotV1(root:string,live:string,choice:ReadySnapshotChoiceV1={}):Promise<ReadySealedSnapshotV1|undefined>{
  try{
-  const resilience=await import("../../../../../../🤝️shared-worktree/🛡️resilience/🟦️.ts");
+  const resilience=await readySnapshotLibraryV1(root,choice.library);
+  if(resilience===undefined)return undefined;
   let probed=0;
   for(const snapshot of await resilience.listCodeSnapshotsV1(root)){
    if(choice.skip?.has(snapshot.digest)===true||await resilience.verifyCodeSnapshotV1(snapshot.directory)!==null)continue;

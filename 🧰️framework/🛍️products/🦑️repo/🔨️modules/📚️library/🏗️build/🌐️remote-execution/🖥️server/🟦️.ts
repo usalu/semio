@@ -2,7 +2,7 @@ import {createHash,timingSafeEqual} from "node:crypto";
 import {hostname} from "node:os";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import {GRPC_CODES_V1,GrpcErrorV1,startGrpcServerV1,type GrpcCallEventV1,type GrpcServerV1} from "../📡️wire/🚪️grpc/🟦️.ts";
-import {schedulerPreparationDetailV1} from "../🚀️offload/🩺️failure/🟦️.ts";
+import {schedulerPreparationDetailV1,schedulingRefusalDetailV1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerEventV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../🗓️scheduler/🟦️.ts";
 import {remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionDigestV1,type RemoteExecutionWorkerRegistrationV1} from "../🟦️.ts";
@@ -46,11 +46,12 @@ function mapStore(error:unknown):never{
 
 /** 🎞️ Converts a scheduler snapshot to a `google.longrunning.Operation` carrying the protocol's metadata and, once done, its `ExecuteResponse`. */
 export function remoteExecutionOperationV1(snapshot:RemoteExecutionSnapshotV1):ProtobufMessageV1{
- const stage=snapshot.stage==="CACHE_CHECK"?"CACHE_CHECK":snapshot.stage,metadata=encodeProtobufV1(REAPI_V1.executeMetadata,{stage,action_digest:wire(snapshot.action)}),done=snapshot.stage==="COMPLETED";
+ const stage=snapshot.stage==="CACHE_CHECK"?"CACHE_CHECK":snapshot.stage,metadata=encodeProtobufV1(REAPI_V1.executeMetadata,{stage,action_digest:wire(snapshot.action),...snapshot.refusals===undefined?{}:{partial_execution_metadata:{auxiliary_metadata:snapshot.refusals.map(schedulingRefusalDetailV1)}}}),done=snapshot.stage==="COMPLETED";
  const operation:ProtobufMessageV1={name:snapshot.name,metadata:{type_url:`type.googleapis.com/${REAPI_V1.executeMetadata}`,value:metadata},done};
  if(done&&snapshot.outcome){
   const outcome=snapshot.outcome,details=outcome.status.missing?.length?[{type_url:`type.googleapis.com/${REAPI_V1.preconditionFailure}`,value:encodeProtobufV1(REAPI_V1.preconditionFailure,{violations:outcome.status.missing.map(digest=>({type:"MISSING",subject:`blobs/${digest.hash}/${digest.size}`}))})}]:[];
   if(outcome.failurePhase!==undefined)details.push(schedulerPreparationDetailV1(outcome.failurePhase));
+  if(outcome.refusal!==undefined)details.push(schedulingRefusalDetailV1(outcome.refusal));
   const response=encodeProtobufV1(REAPI_V1.executeResponse,{...(outcome.actionResult?{result:decodeProtobufV1(REAPI_V1.actionResult,outcome.actionResult)}:{}),cached_result:outcome.cached,status:{code:outcome.status.code,message:outcome.status.message,details},message:outcome.worker===""?outcome.retryAfterMs===undefined?"":`retry-after ${outcome.retryAfterMs}`:`executed by ${outcome.worker}`});
   operation.response={type_url:`type.googleapis.com/${REAPI_V1.executeResponse}`,value:response};
  }

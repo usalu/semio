@@ -40,7 +40,7 @@ fn color(value: &Value) -> [u8; 4] {
 }
 
 fn brush(value: &Value) -> PixelBrush {
-    PixelBrush { points: points(&value["points"]), size: value["size"].as_f64().unwrap(), opacity: value["opacity"].as_f64().unwrap(), hardness: value["hardness"].as_f64().unwrap(), color: color(&value["color"]), erase: value["erase"].as_bool().unwrap() }
+    PixelBrush { pen:None, points: points(&value["points"]), size: value["size"].as_f64().unwrap(), opacity: value["opacity"].as_f64().unwrap(), hardness: value["hardness"].as_f64().unwrap(), color: color(&value["color"]), erase: value["erase"].as_bool().unwrap() }
 }
 
 #[test]

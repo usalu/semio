@@ -45,12 +45,15 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::SetCamera(semio_s_artifact_raster_raster_editor::commands::camera::set_camera::SetCamera { camera: semio_s_artifact_raster_raster_model::RasterCamera { x: 1.0, y: 2.0, zoom: 1.5 } }),
         RasterCommand::SetCameraZoom(semio_s_artifact_raster_raster_editor::commands::camera::set_camera_zoom::SetCameraZoom { zoom: 2.0 }),
         RasterCommand::SetActiveExample(semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() }),
-        RasterCommand::ExportPng(semio_s_artifact_raster_raster_editor::commands::export_png::ExportPng {}),
+        RasterCommand::ExportPng(semio_s_artifact_raster_raster_editor::commands::export_png::ExportPng::default()),
         RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:Some("Flattened Image".into())}),
         RasterCommand::MergeDown(semio_s_artifact_raster_raster_editor::commands::merge_down::MergeDown {layer_id:"l1".into()}),
         RasterCommand::MaskFromSelection(semio_s_artifact_raster_raster_editor::commands::mask_from_selection::MaskFromSelection {layer_id:"l1".into(),expected_image_key:None}),
-        RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, gesture: None }),
+        RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, press: None }),
         RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
+        RasterCommand::MagicErase(semio_s_artifact_raster_raster_editor::commands::magic_erase::MagicErase { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
+        RasterCommand::ImportCube(semio_s_artifact_raster_raster_editor::commands::import_cube::ImportCube { layer_ids: vec!["grade".into()] }),
+        RasterCommand::ImportCubeFile(semio_s_artifact_raster_raster_editor::commands::import_cube::file::ImportCubeFile { layer_ids: Vec::new(), payload: "LUT_3D_SIZE 2".into() }),
         RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value: 40 }),
         RasterCommand::ApplyFilter(semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "l1".into(), filter: "posterize".into(), params: semio_framework_value::DslValue::Object(vec![("levels".into(), semio_framework_value::DslValue::uint(4))]), press: None }),
         RasterCommand::TransformImage(semio_s_artifact_raster_raster_editor::commands::transform_image::TransformImage { layer_id: "l1".into(), operation: "crop".into(), x: 1, y: 2, width: 3, height: 4, bilinear: false, press: None }),
@@ -72,8 +75,14 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::IncreaseBrushSize(semio_s_artifact_raster_raster_editor::commands::increase_brush_size::IncreaseBrushSize {}),
         RasterCommand::DecreaseBrushSize(semio_s_artifact_raster_raster_editor::commands::decrease_brush_size::DecreaseBrushSize {}),
         RasterCommand::SwapColors(semio_s_artifact_raster_raster_editor::commands::swap_colors::SwapColors {}),
+        RasterCommand::EditLayerStyle(semio_s_artifact_raster_raster_editor::commands::layer_style::edit_layer_style::EditLayerStyle { layer_id: "l1".into(), field: "outerGlow".into(), value: "true".into(), gesture: None }),
+        RasterCommand::ToggleDropShadow(semio_s_artifact_raster_raster_editor::commands::layer_style::toggle_drop_shadow::ToggleDropShadow { layer_ids: vec!["l1".into()] }),
+        RasterCommand::ToggleOutline(semio_s_artifact_raster_raster_editor::commands::layer_style::toggle_outline::ToggleOutline { layer_ids: vec!["l1".into(), "l2".into()] }),
+        RasterCommand::CopyLayerStyle(semio_s_artifact_raster_raster_editor::commands::layer_style::copy_layer_style::CopyLayerStyle { layer_id: "l1".into() }),
+        RasterCommand::PasteLayerStyle(semio_s_artifact_raster_raster_editor::commands::layer_style::paste_layer_style::PasteLayerStyle { layer_ids: vec!["l2".into()] }),
+        RasterCommand::ClearLayerStyle(semio_s_artifact_raster_raster_editor::commands::layer_style::clear_layer_style::ClearLayerStyle { layer_ids: vec!["l2".into()] }),
         RasterCommand::SetSecondaryColor(semio_s_artifact_raster_raster_editor::commands::set_secondary_color::SetSecondaryColor { value: "#101010".into() }),
-        RasterCommand::ExportJpeg(semio_s_artifact_raster_raster_editor::commands::export_jpeg::ExportJpeg { quality: Some(75), background: Some("#102030".into()) }),
+        RasterCommand::ExportJpeg(semio_s_artifact_raster_raster_editor::commands::export_jpeg::ExportJpeg { quality: Some(75), background: Some("#102030".into()), ..Default::default() }),
         RasterCommand::GroupLayers(semio_s_artifact_raster_raster_editor::commands::arrange_layers::group_layers::GroupLayers { layer_ids: vec!["a".into(), "b".into()], name: Some("Sky".into()) }),
         RasterCommand::UngroupLayers(semio_s_artifact_raster_raster_editor::commands::arrange_layers::ungroup_layers::UngroupLayers { layer_ids: vec!["a".into()] }),
         RasterCommand::RaiseLayers(semio_s_artifact_raster_raster_editor::commands::arrange_layers::raise_layers::RaiseLayers { layer_ids: vec!["a".into()] }),
@@ -85,10 +94,10 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::ExtendLayersAbove(semio_s_artifact_raster_raster_editor::commands::arrange_layers::extend_layers_above::ExtendLayersAbove { layer_ids: vec!["a".into()] }),
         RasterCommand::ExtendLayersBelow(semio_s_artifact_raster_raster_editor::commands::arrange_layers::extend_layers_below::ExtendLayersBelow { layer_ids: vec!["a".into()] }),
         RasterCommand::MergeLayers(semio_s_artifact_raster_raster_editor::commands::merge_layers::MergeLayers { layer_ids: vec!["a".into()] }),
-        RasterCommand::ExportBmp(semio_s_artifact_raster_raster_editor::commands::export_bmp::ExportBmp {}),
-        RasterCommand::ExportTiff(semio_s_artifact_raster_raster_editor::commands::export_tiff::ExportTiff {}),
-        RasterCommand::ExportGif(semio_s_artifact_raster_raster_editor::commands::export_gif::ExportGif {}),
-        RasterCommand::ExportWebp(semio_s_artifact_raster_raster_editor::commands::export_webp::ExportWebp {}),
+        RasterCommand::ExportBmp(semio_s_artifact_raster_raster_editor::commands::export_bmp::ExportBmp::default()),
+        RasterCommand::ExportTiff(semio_s_artifact_raster_raster_editor::commands::export_tiff::ExportTiff::default()),
+        RasterCommand::ExportGif(semio_s_artifact_raster_raster_editor::commands::export_gif::ExportGif::default()),
+        RasterCommand::ExportWebp(semio_s_artifact_raster_raster_editor::commands::export_webp::ExportWebp::default()),
         RasterCommand::ExportSvg(semio_s_artifact_raster_raster_editor::commands::export_svg::ExportSvg {}),
         RasterCommand::ExportPdf(semio_s_artifact_raster_raster_editor::commands::export_pdf::ExportPdf {}),
         RasterCommand::ExportJson(semio_s_artifact_raster_raster_editor::commands::export_json::ExportJson {}),
@@ -122,6 +131,12 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::SetShapeKind(semio_s_artifact_raster_raster_editor::commands::set_shape_kind::SetShapeKind { value: "ellipse".into() }),
         RasterCommand::BeginTextEdit(semio_s_artifact_raster_raster_editor::commands::begin_text_edit::BeginTextEdit { id: "layer:l1".into() }),
         RasterCommand::CancelTextEdit(semio_s_artifact_raster_raster_editor::commands::cancel_text_edit::CancelTextEdit {}),
+        RasterCommand::TransformCanvas(semio_s_artifact_raster_raster_editor::commands::transform_canvas::TransformCanvas { operation: "rotateClockwise".into() }),
+        RasterCommand::StrokeSelection(semio_s_artifact_raster_raster_editor::commands::stroke_selection::StrokeSelection { layer_id: "l1".into() }),
+        RasterCommand::StrokeShape(semio_s_artifact_raster_raster_editor::commands::stroke_shape::StrokeShape { layer_id: "l1".into() }),
+        RasterCommand::SelectOpaquePixels(semio_s_artifact_raster_raster_editor::commands::select_opaque_pixels::SelectOpaquePixels {}),
+        RasterCommand::NextBrushPreset(semio_s_artifact_raster_raster_editor::commands::next_brush_preset::NextBrushPreset {}),
+        RasterCommand::PreviousBrushPreset(semio_s_artifact_raster_raster_editor::commands::previous_brush_preset::PreviousBrushPreset {}),
     ]
 }
 
@@ -131,20 +146,20 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
     use semio_plugin::ArtifactOwnedToolJobFactory;
     use std::collections::BTreeSet;
-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 96);
-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
+    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 76);
+    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 111);
+    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 76);
     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
 
-    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportPdf","exportJson","selectPixels","maskFromSelection","importPngFile"]).collect();
+    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(RASTER_STROKE_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportPdf","exportJson","selectPixels","maskFromSelection","importPngFile"]).collect();
     let pixels=RasterPixelEditJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(pixels.shape,ToolExecutionShape::Resumable);assert_eq!(pixels,raster_pixel_edit_contract());assert_eq!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.len(),5);for id in RASTER_PIXEL_EDIT_TOOL_IDS{assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));let lanes=match *id{"paintStroke"=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config,ArtifactToolPublicationLane::WindowTransient][..],_=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]};assert!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==lanes));}
     let bake_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🥞️flatten-layers/🧪️tests/execution.json")).unwrap();let bake=RasterLayerBakeJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();
     assert_eq!(bake.shape,ToolExecutionShape::Resumable);assert_eq!(bake.max_raw_wire_bytes,bake_fixture["maximumRawBytes"].as_u64().unwrap() as usize);assert_eq!(bake.max_work_units_per_step,bake_fixture["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(bake.max_output_bytes,bake_fixture["maximumOutputBytes"].as_u64().unwrap() as usize);
     let bound=bake_fixture["maximumPixels"].as_u64().unwrap()*bake_fixture["channels"].as_u64().unwrap()*bake_fixture["maximumEncodedBytesPerSample"].as_u64().unwrap()+bake_fixture["maximumLayerNodes"].as_u64().unwrap()*(bake_fixture["maximumIdentifierUtf8Bytes"].as_u64().unwrap()*bake_fixture["maximumEscapedBytesPerUtf8Byte"].as_u64().unwrap()+bake_fixture["maximumLayerRowSyntaxBytes"].as_u64().unwrap())+bake_fixture["maximumAssetEntries"].as_u64().unwrap()*(bake_fixture["maximumIdentifierUtf8Bytes"].as_u64().unwrap()*bake_fixture["maximumEscapedBytesPerUtf8Byte"].as_u64().unwrap()+bake_fixture["maximumAssetRowSyntaxBytes"].as_u64().unwrap())+bake_fixture["fixedHeaderBytes"].as_u64().unwrap();assert_eq!(bake.max_output_bytes,bound as usize);
     assert_eq!(bake_fixture["maximumSelectedLayerNodes"],1024);assert_eq!(bake_fixture["maximumLayerNodes"],4096);
     assert_eq!(RasterGeometryJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract(),raster_geometry_contract());assert_eq!(RasterGeometryJobFactory::PUBLICATION_CONTRACTS.len(),RASTER_GEOMETRY_TOOL_IDS.len());for id in RASTER_GEOMETRY_TOOL_IDS{let expected:&[ArtifactToolPublicationLane]=if ["transformSelection","nudgeLayer"].contains(id){&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]}else{&[ArtifactToolPublicationLane::Artifact]};assert!(RasterGeometryJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==expected),"{id} publication lanes");assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
-    assert_eq!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.len(),8);for id in RASTER_LAYER_BAKE_TOOL_IDS{assert!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==if *id=="commitTextEdit"{&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]}else{&[ArtifactToolPublicationLane::Artifact][..]}));assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
+    assert_eq!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.len(),9);for id in RASTER_LAYER_BAKE_TOOL_IDS{assert!(RasterLayerBakeJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==if *id=="commitTextEdit"{&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]}else{&[ArtifactToolPublicationLane::Artifact][..]}));assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));}
     let selection=RasterSelectPixelsJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(selection.shape,ToolExecutionShape::Resumable);assert!(selection.max_raw_wire_bytes>1024*1024);assert_eq!(RasterSelectPixelsJobFactory::PUBLICATION_CONTRACTS[0].lanes,&[ArtifactToolPublicationLane::Config]);
     let selection_execution:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🎯️select-pixels/🧪️tests/execution.json")).unwrap();assert_eq!(selection.max_raw_wire_bytes,selection_execution["maximumRawBytes"].as_u64().unwrap()as usize);assert_eq!(selection.max_work_units_per_step,selection_execution["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(selection.max_output_bytes,selection_execution["maximumOutputBytes"].as_u64().unwrap()as usize);assert_eq!(selection.max_step_micros,selection_execution["maximumStepMicros"].as_u64().unwrap()as u32);
     let mask_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🎭️mask-from-selection/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let metadata=&mask_fixture["execution"];
@@ -155,12 +170,13 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(retained, every_command().iter().map(RasterCommand::command_id).collect::<BTreeSet<_>>(), "every RasterCommand row must be a retained route");
     assert_eq!(retained, RasterCommand::TOOL_JOB_IDS.iter().copied().collect::<BTreeSet<_>>(), "the retained table must equal the generated tool-job id set");
 
-    let artifact_lane: BTreeSet<&str> = ["addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "deleteSelection", "duplicateSelection", "patchLayer", "patchLayers", "moveLayer", "setActiveExample", "paintStroke", "fillRegion", "applyFilter", "transformImage", "fillSelection", "maskFromSelection", "flattenLayers", "mergeDown", "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "paintGradient", "retouchStroke", "addGuide", "moveGuide", "removeGuide", "clearGuides"].into_iter().collect();
+    let artifact_lane: BTreeSet<&str> = ["editLayerStyle", "toggleDropShadow", "toggleOutline", "addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "deleteSelection", "duplicateSelection", "patchLayer", "patchLayers", "moveLayer", "setActiveExample", "paintStroke", "fillRegion", "applyFilter", "transformImage", "fillSelection", "maskFromSelection", "flattenLayers", "mergeDown", "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "paintGradient", "magicErase", "retouchStroke", "addGuide", "moveGuide", "removeGuide", "clearGuides"].into_iter().collect();
     for tool_id in RASTER_RETAINED_TOOL_IDS {
         let contract = RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == *tool_id).unwrap_or_else(|| panic!("publication contract for {tool_id}"));
         let expected: &[ArtifactToolPublicationLane] = match *tool_id {
+            "importCubeFile" => &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::HostOnly],
             "paintStroke" => &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient],
-            "importPng" | "selectAllPixels" | "deselectPixels" | "invertPixelSelection" | "selectLayerAbove" | "selectLayerBelow" | "extendLayersAbove" | "extendLayersBelow" => &[ArtifactToolPublicationLane::HostOnly],
+            "importPng" | "importCube" | "selectOpaquePixels" | "selectAllPixels" | "deselectPixels" | "invertPixelSelection" | "selectLayerAbove" | "selectLayerBelow" | "extendLayersAbove" | "extendLayersBelow" => &[ArtifactToolPublicationLane::HostOnly],
             id if artifact_lane.contains(id) => &[ArtifactToolPublicationLane::Artifact],
             "setSelectionMerge" | "recenterComposite" | "setCompositeViewport" | "setCamera" | "setCameraZoom" | "zoomIn" | "zoomOut" | "zoomToActualSize" | "zoomToFit" => &[ArtifactToolPublicationLane::WindowConfig],
             _ => &[ArtifactToolPublicationLane::Config],
@@ -223,7 +239,7 @@ async fn every_command_round_trips_through_text_and_binary() {
 #[semio_framework_async_macros::async_test]
 async fn command_wire_keywords_are_unique_across_every_row() {
     let commands = every_command();
-    assert_eq!(commands.len(), 96, "every RasterCommand row must be covered by every_command()");
+    assert_eq!(commands.len(), 111, "every RasterCommand row must be covered by every_command()");
     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
@@ -250,6 +266,9 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::ImportPngFile(_) => "import-png-file",
                 RasterCommand::PaintStroke(_) => "paint-stroke",
                 RasterCommand::FillRegion(_) => "fill-region",
+                RasterCommand::MagicErase(_) => "magic-erase",
+                RasterCommand::ImportCube(_) => "import-cube",
+                RasterCommand::ImportCubeFile(_) => "import-cube-file",
                 RasterCommand::ApplyFilter(_) => "apply-filter",
                 RasterCommand::TransformImage(_) => "transform-image",
                 RasterCommand::FillSelection(_) => "fill-selection",
@@ -291,6 +310,12 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::IncreaseBrushSize(_) => "increase-brush-size",
                 RasterCommand::DecreaseBrushSize(_) => "decrease-brush-size",
                 RasterCommand::SwapColors(_) => "swap-colors",
+                RasterCommand::EditLayerStyle(_) => "layer-style",
+                RasterCommand::ToggleDropShadow(_) => "drop-shadow",
+                RasterCommand::ToggleOutline(_) => "outline",
+                RasterCommand::CopyLayerStyle(_) => "copy-layer-style",
+                RasterCommand::PasteLayerStyle(_) => "paste-layer-style",
+                RasterCommand::ClearLayerStyle(_) => "clear-layer-style",
                 RasterCommand::IncreaseBrushHardness(_) => "increase-brush-hardness",
                 RasterCommand::DecreaseBrushHardness(_) => "decrease-brush-hardness",
                 RasterCommand::ResetColors(_) => "reset-colors",
@@ -316,6 +341,7 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::ResizeImage(_) => "resize-image",
                 RasterCommand::ChangeCanvasSize(_) => "change-canvas-size",
                 RasterCommand::CropCanvas(_) => "crop-canvas",
+                RasterCommand::TransformCanvas(_) => "transform-canvas",
                 RasterCommand::PaintGradient(_) => "paint-gradient",
                 RasterCommand::RetouchStroke(_) => "retouch-stroke",
                 RasterCommand::SetPaintTool(_) => "paint-tool",
@@ -333,6 +359,11 @@ async fn every_printed_op_line_starts_with_the_rows_declared_wire_keyword() {
                 RasterCommand::SetShapeKind(_) => "shape-kind",
                 RasterCommand::BeginTextEdit(_) => "begin-text-edit",
                 RasterCommand::CancelTextEdit(_) => "cancel-text-edit",
+                RasterCommand::StrokeSelection(_) => "stroke-selection",
+                RasterCommand::StrokeShape(_) => "stroke-shape",
+                RasterCommand::SelectOpaquePixels(_) => "select-opaque-pixels",
+                RasterCommand::NextBrushPreset(_) => "next-brush-preset",
+                RasterCommand::PreviousBrushPreset(_) => "previous-brush-preset",
             };
             (keyword, command)
         })

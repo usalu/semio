@@ -4,25 +4,33 @@ import { startedTypedOperationV1, type DocumentLoadOperationV1 } from "../../�
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 
 type Operation = Readonly<{ operation: bigint; generation: bigint }>;
-type Slot<Entry> = { owner: Entry; current: () => boolean; ready: Promise<void>; resolve: () => void; closed: Promise<void>; release: () => void; admitted: boolean; operation?: Operation; finished: boolean; terminal: Set<bigint>; loads: Set<bigint>; claimed: boolean; overflow: boolean; dispose?: () => void };
+type Slot<Entry> = { owner: Entry; current: () => boolean; ready: Promise<void>; resolve: () => void; closed: Promise<void>; release: () => void; admitted: boolean; operation?: Operation; finished: boolean; terminal: Set<bigint>; loads: Set<bigint>; ended: Set<bigint>; claimed: boolean; overflow: boolean; dispose?: () => void };
 const EARLY_TERMINAL_LIMIT = 64;
+const ADMISSION_BUSY = "selected-file.admission-busy";
+
+/** 🗣️ Which notice a refused import shows: one still running has its own words. */
+export const selectedFileRefusalNoticeV1 = (error: unknown): "import-busy" | "import-failed" => (error instanceof Error && error.message === ADMISSION_BUSY ? "import-busy" : "import-failed");
+
+/** 🪦️ An operation that ended, cancelled ones too, and announced no load leaves its slot to the next picker. */
+const endedWithoutLoad = (slot: Slot<unknown>): boolean => slot.finished && slot.operation !== undefined && slot.ended.has(slot.operation.operation) && !slot.loads.has(slot.operation.operation);
 
 /** 🪪️ One bounded pre-admission picker per exact plugin receiver; unrelated loads wait without claiming. */
 export class SelectedFileRegistryV1<Plugin extends object, Entry> {
   readonly #plugins = new WeakMap<Plugin, Map<number, Slot<Entry>>>();
   /** ⏳️ Resolves once no picked file of this receiver is still being carried out, so the next one of a selection waits instead of being refused. */
   async idle(plugin: Plugin, receiver: number): Promise<void> {
-    for (let slot = this.#plugins.get(plugin)?.get(receiver); slot; slot = this.#plugins.get(plugin)?.get(receiver)) await slot.closed;
+    for (let slot = this.#plugins.get(plugin)?.get(receiver); slot; slot = this.#plugins.get(plugin)?.get(receiver)) { if (endedWithoutLoad(slot)) return; await slot.closed; }
   }
   begin(plugin: Plugin, receiver: number, owner: Entry, current: () => boolean) {
     let slots = this.#plugins.get(plugin);
     if (!slots) { slots = new Map(); this.#plugins.set(plugin, slots); }
-    if (slots.has(receiver)) return undefined;
+    const held = slots.get(receiver);
+    if (held) { if (!endedWithoutLoad(held)) return undefined; slots.delete(receiver); held.dispose?.(); held.resolve(); held.release(); }
     let resolve!: () => void;
     const ready = new Promise<void>(done => { resolve = done; });
     let release!: () => void;
     const closed = new Promise<void>(done => { release = done; });
-    const slot: Slot<Entry> = { owner, current, ready, resolve, closed, release, admitted: false, finished: false, terminal: new Set(), loads: new Set(), claimed: false, overflow: false };
+    const slot: Slot<Entry> = { owner, current, ready, resolve, closed, release, admitted: false, finished: false, terminal: new Set(), loads: new Set(), ended: new Set(), claimed: false, overflow: false };
     slots.set(receiver, slot);
     const close = () => { if (slots!.get(receiver) !== slot) return; slots!.delete(receiver); slot.dispose?.(); slot.resolve(); slot.release(); };
     const retire = () => { if (slot.finished && (!slot.operation || slot.terminal.has(slot.operation.operation) && !slot.loads.has(slot.operation.operation))) close(); };
@@ -30,7 +38,8 @@ export class SelectedFileRegistryV1<Plugin extends object, Entry> {
       subscribe(dispose: () => void) { if (slots!.get(receiver) === slot) slot.dispose = dispose; else dispose(); },
       admit(operation: Operation | undefined) { if (slot.overflow) throw new Error("selected-file.early-completion-capacity"); if (slot.admitted) return; slot.admitted = true; slot.operation = operation; slot.resolve(); },
       terminal(operation: bigint, hasLoad = false) { if (slot.admitted && slot.operation?.operation !== operation) return; if (slot.terminal.size >= EARLY_TERMINAL_LIMIT && !slot.terminal.has(operation)) { slot.overflow = true; close(); return; } slot.terminal.add(operation); if (hasLoad) slot.loads.add(operation); queueMicrotask(retire); },
-      finish() { slot.finished = true; if (!slot.admitted) { slot.admitted = true; slot.resolve(); } if (!slot.operation) close(); else queueMicrotask(retire); },
+      ended(operation: bigint) { if (slot.admitted ? slot.operation?.operation === operation : slot.ended.size < EARLY_TERMINAL_LIMIT) slot.ended.add(operation); if (endedWithoutLoad(slot)) slot.release(); },
+      finish() { slot.finished = true; if (!slot.admitted) { slot.admitted = true; slot.resolve(); } if (!slot.operation) close(); else { queueMicrotask(retire); if (endedWithoutLoad(slot)) slot.release(); } },
     };
   }
   async claim(plugin: Plugin, receiver: number, operation: DocumentLoadOperationV1 | undefined, signal?: AbortSignal): Promise<Entry | undefined> {
@@ -66,9 +75,11 @@ export function selectedFileDispatchV1(registry: SelectedFileRegistryV1<OpenDocu
     const [key, owner] = matches[0]!;
     const exact = () => current() && sessions.get(key) === owner && owner.plugin === plugin && owner.session.instanceId === receiver;
     const lease = registry.begin(plugin, receiver, owner, exact);
-    if (!lease) throw new Error("selected-file.admission-busy");
+    if (!lease) throw new Error(ADMISSION_BUSY);
     try {
-      lease.subscribe(plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => typeof effect === "object" && "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation))));
+      const disposeEnded = plugin.subscribeOperationTerminals(receiver, token => { if (token.receiver === receiver) lease.ended(token.operation); });
+      const disposeCompleted = plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => typeof effect === "object" && "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation)));
+      lease.subscribe(() => { disposeEnded(); disposeCompleted(); });
       const [entry, session, apply, live, resolve, provenance] = args;
       const dispatch = makeEffectDispatchOne(entry, session, async (response, target) => {
         const started = startedTypedOperationV1(response.output);

@@ -1,37 +1,74 @@
-/** 🎛️ The host effects that change the shell view state: active utility, active tool and dialog opening.
- *
- * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
-import { toolChoiceV1 } from "../../🧰️tool-choice/🟦️.ts";
+/** 🎛️ Route view changes from {@link ../🟦️.ts | useApplyHostEffects} to their owning app or window. */
 import { shellDialogSessionIsCurrentV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { utilityAnswerIsOvertakenV1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 
-/** 🧰️ Mirrors a program's utility switch into the host registers and the follow-up view state, unless the author chose anew after the input it answers. */
-export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeWindowIdRef"> & {
+import { mountedProgramV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🟦️.ts";
+import { focusedProgramKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { resolveUtilities } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+
+type ViewState = ActiveSession["viewState"];
+
+/** 🧩️ Only a changed shared panel crosses from a spawned response into the primary view. */
+export function applySpawnedPanelV1(primary: ViewState, before: ViewState, after: ViewState): ViewState {
+  return before.panelJson === after.panelJson || primary.panelJson === after.panelJson ? primary : { ...primary, panelJson: after.panelJson };
+}
+
+type EffectHost = Pick<ShellCoreAfterSpawnedSession, "sessionRef" | "spawnedAppsRef" | "spawnedWorkspacesRef" | "extraWindowInstancesRef" | "mountedWindowIdsRef" | "toolRegisters">;
+
+/** 🪪️ Resolve the live emitter again after each await, independently of shell focus. */
+export function effectProgramV1(core: EffectHost, session: ActiveSession) {
+  const { pluginId, app, instanceId } = session;
+  const primary = shellDialogSessionIsCurrentV1(session, core.sessionRef.current);
+  const spawned = primary ? undefined : core.spawnedAppsRef.current.find(entry => entry.pluginId === pluginId && entry.appId === app.id && entry.instanceId === instanceId);
+  if (!primary && !spawned) return;
+  const spawnedId = spawned?.id ?? null;
+  const program = mountedProgramV1({
+    session, spawnedId, extraInstances: core.extraWindowInstancesRef.current,
+    spawnedWindows: spawned ? core.spawnedWorkspacesRef.current.read(spawned)?.windows ?? [] : null,
+    mountedWindowIds: core.mountedWindowIdsRef.current,
+  });
+  const toolCell = core.toolRegisters.forApp(focusedProgramKeyV1({ pluginId, appId: app.id, instanceId, spawnedId }));
+  return { ...program, toolCell };
+}
+
+type EffectProgram = NonNullable<ReturnType<typeof effectProgramV1>>;
+
+/** 🧰️ Translate a guest window once for the host register and retain guest coordinates in the view. */
+export function applySetActiveUtilityEffect({ program, writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeWindowIdRef"> & {
+  readonly program: EffectProgram;
   readonly effect: Extract<Effect, Readonly<Record<"setActiveUtility", unknown>>>;
   readonly answeredSeq: number | null;
   readonly nextViewState: ActiveSession["viewState"];
-  readonly inputSeq: number | null;
 }) {
   const { windowId, utilityId } = effect.setActiveUtility;
-  if (answeredSeq !== null && toolChoiceV1.outdated(windowId, utilityId, answeredSeq)) return nextViewState;
-  if (utilityAnswerIsOvertakenV1(activeWindowIdRef, windowId, answeredSeq)) return nextViewState;
-  writeUtilityRegister(windowId, utilityId || null, null);
-  if (windowId === activeWindowIdRef.current) nextViewState = { ...nextViewState, activeUtilityId: utilityId || undefined };
-  return nextViewState;
+  const { app } = program.session;
+  const instance = program.windows.find(window => window.id === windowId);
+  const kind = app.windowKinds.find(candidate => candidate.id === instance?.windowKindId);
+  if (!kind || (utilityId && !resolveUtilities(app, kind).some(utility => utility.id === utilityId))) return nextViewState;
+  const hostId = program.hostId(windowId);
+  if (utilityAnswerIsOvertakenV1(activeWindowIdRef, hostId, answeredSeq)) return nextViewState;
+  if (writeUtilityRegister(hostId, utilityId || null, null).kind === "refused") return nextViewState;
+  const addressed = nextViewState.windowId ? nextViewState.windowId === windowId : hostId === activeWindowIdRef.current;
+  return {
+    ...nextViewState,
+    activeUtilityByWindowId: { ...nextViewState.activeUtilityByWindowId, [windowId]: utilityId || null },
+    ...(addressed ? { activeUtilityId: utilityId || undefined } : {}),
+  };
 }
 
-/** 🛠️ Mirrors a program's tool switch into the host registers and the follow-up view state. */
-export function applySetActiveToolEffect({ writeToolRegister, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
+/** 🛠️ Publish a declared tool to the emitting app's register. */
+export function applySetActiveToolEffect({ program, writeToolRegister, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
+  readonly program: EffectProgram;
   readonly effect: Extract<Effect, Readonly<Record<"setActiveTool", unknown>>>;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
   const { toolId } = effect.setActiveTool;
-  writeToolRegister(toolId || null, null);
-  nextViewState = { ...nextViewState, activeToolId: toolId || undefined };
-  return nextViewState;
+  if (toolId && !program.session.app.tools?.some(tool => tool.id === toolId)) return nextViewState;
+  if (writeToolRegister(toolId || null, null, program.toolCell).kind === "refused") return nextViewState;
+  return { ...nextViewState, activeToolId: toolId || undefined };
 }
 
 /** 🪟️ The window a tool switch belongs to: the session's own, else the one commands address, else the program's first. */

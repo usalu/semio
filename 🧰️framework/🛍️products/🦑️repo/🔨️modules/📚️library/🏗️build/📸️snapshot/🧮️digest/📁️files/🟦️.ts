@@ -84,7 +84,7 @@ export async function recordedSnapshotHashesV1(snapshot:string,live:string,paths
 }
 
 /** 📁️ Hashes copied regular files in bounded batches and records links without dereferencing their targets. */
-export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:Record<string,[string,string|null]>,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal,progress?:(settled:number)=>void){
+export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:Record<string,[string,string|null]>,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal,progress?:(settled:number)=>void,environment:NodeJS.ProcessEnv=process.env){
  signal.throwIfAborted();
  function* regular(){
   for(const path of paths){
@@ -97,7 +97,7 @@ export async function snapshotFillHashesV1(directory:string,liveRoot:string,entr
    progress?.(1);
   }
  }
- await withSnapshotSourceFileReaderV1(process.env,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
+ await withSnapshotSourceFileReaderV1(environment,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
   if(file===null)throw refuseBuildV1("failed","snapshot.missing-copied-source",{path:String(path)});
   const row=entries[path]!;
   if(file.executable!==snapshotFingerprintExecutableV1(row[0]))throw refuseBuildV1("invalid","snapshot.copied-source-execute-permission-differs",{path:String(path)});

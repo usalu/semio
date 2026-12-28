@@ -47,7 +47,6 @@ export type PlaygroundCatalogTarget = {
   readonly guests?: readonly string[];
   readonly app?: string;
   readonly aliases: readonly string[];
-  readonly guests?: readonly string[];
 };
 
 /**

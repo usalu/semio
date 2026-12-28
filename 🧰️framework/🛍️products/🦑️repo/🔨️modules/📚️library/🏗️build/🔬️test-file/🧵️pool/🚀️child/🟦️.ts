@@ -23,12 +23,12 @@ export function createTestFileChildRunnerV1(input:TestFileChildInputV1):Readonly
   const end=()=>{void terminateOwnedChildTreeGracefullyV1(child).catch(()=>undefined);};
   if(signal.aborted)end();else signal.addEventListener("abort",end,{once:true});
   child.once("error",error=>{signal.removeEventListener("abort",end);reject(error);});
-  child.once("close",exit=>{
+  child.once("close",(exit,killed)=>{
    signal.removeEventListener("abort",end);
    if(signal.aborted){reject(signal.reason instanceof Error?signal.reason:Error("aborted"));return;}
    let rows:TestFileResultV1["files"]=[];
    try{const document=JSON.parse(readFileSync(result(job),"utf8")) as TestFileResultV1;if(validateTestFileDocumentV1("Result",document).length===0)rows=document.files;}catch{rows=[];}
-   resolve({rows,output:outputs.get(job.index)??"",exit});
+   resolve({rows,output:outputs.get(job.index)??"",exit,signal:killed});
   });
  });
  return {

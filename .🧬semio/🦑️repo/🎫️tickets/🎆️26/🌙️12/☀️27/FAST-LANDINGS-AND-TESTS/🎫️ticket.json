@@ -1,0 +1,19 @@
+{
+  "title": "Fast landings and tests",
+  "emoji": "🛬",
+  "status": "open",
+  "description": "Bring repo land to under 10 minutes for a normal change and under 30 for a large one, off the hub, without repeating finished checks: keep verdicts whose inputs are proven equal, merge moved files, order gates, run them on workers, make tests reliable, reduce graph reads.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:44:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Bring repo land to under 10 minutes for a normal change and under 30 for a large one, off the hub, without repeating finished checks: keep verdicts whose inputs are proven equal, merge moved files, order gates, run them on workers, make tests reliable, reduce graph reads.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

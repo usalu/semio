@@ -1,0 +1,7 @@
+empty	en	-	Sheet1
+english-gap	en	Sheet1|Sheet3|Sheet5	Sheet4
+english-collision	en	Sheet1|sHeEt3	Sheet4
+german-collision	de	Tabelle1|tAbElLe3	Tabelle4
+leading-zero	en	Sheet1|Sheet03	Sheet3
+suffix-text	en	Sheet1|Sheet3x	Sheet3
+non-ascii	en	Sheet1|İheet3	Sheet3

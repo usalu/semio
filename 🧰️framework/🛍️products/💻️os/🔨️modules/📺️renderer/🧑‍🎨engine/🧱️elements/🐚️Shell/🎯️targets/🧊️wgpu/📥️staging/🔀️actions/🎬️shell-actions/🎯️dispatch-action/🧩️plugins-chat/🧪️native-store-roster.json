@@ -1,0 +1,71 @@
+[
+  {
+    "name": "unchanged",
+    "staged": [
+      {
+        "id": "one",
+        "digest": "a"
+      }
+    ],
+    "current": [
+      {
+        "id": "one",
+        "digest": "a"
+      }
+    ],
+    "matches": true
+  },
+  {
+    "name": "inserted",
+    "staged": [
+      {
+        "id": "one",
+        "digest": "a"
+      }
+    ],
+    "current": [
+      {
+        "id": "one",
+        "digest": "a"
+      },
+      {
+        "id": "two",
+        "digest": "b"
+      }
+    ],
+    "matches": false
+  },
+  {
+    "name": "updated",
+    "staged": [
+      {
+        "id": "one",
+        "digest": "a"
+      }
+    ],
+    "current": [
+      {
+        "id": "one",
+        "digest": "b"
+      }
+    ],
+    "matches": false
+  },
+  {
+    "name": "removed",
+    "staged": [
+      {
+        "id": "one",
+        "digest": "a"
+      }
+    ],
+    "current": [],
+    "matches": false
+  },
+  {
+    "name": "empty",
+    "staged": [],
+    "current": [],
+    "matches": true
+  }
+]

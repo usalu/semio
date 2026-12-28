@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-animation-channel/schema.json",
+  "title": "GltfChangeAnimationChannelPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "animation",
+    "channel",
+    "sampler",
+    "node",
+    "path"
+  ],
+  "properties": {
+    "animation": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Animation",
+          "de": "Animation"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "channel": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Channel",
+          "de": "Kanal"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "sampler": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Sampler",
+          "de": "Sampler"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "node": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Target node",
+          "de": "Zielknoten"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "path": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfAnimationPath",
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Animated property",
+          "de": "Animierte Eigenschaft"
+        },
+        "group": "value",
+        "order": 50
+      }
+    },
+    "restoring": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Restores an earlier state",
+          "de": "Stellt einen früheren Stand wieder her"
+        },
+        "description": {
+          "en": "Set only by undo: the references are taken as they were.",
+          "de": "Setzt nur das Rückgängigmachen: die Verweise gelten, wie sie waren."
+        },
+        "group": "value",
+        "order": 60
+      }
+    }
+  },
+  "$defs": {
+    "ChangeAnimationChannelMutation": {
+      "description": "The whole wire of ChangeAnimationChannelMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

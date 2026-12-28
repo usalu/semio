@@ -1,0 +1,51 @@
+{
+ "cases": [
+  {
+   "name": "the current version is stored",
+   "current": 5,
+   "named": 5,
+   "outdated": null
+  },
+  {
+   "name": "one version behind is stored, a rollout is on its way",
+   "current": 5,
+   "named": 4,
+   "outdated": null
+  },
+  {
+   "name": "two versions behind is refused",
+   "current": 5,
+   "named": 3,
+   "outdated": 3
+  },
+  {
+   "name": "the first version is refused",
+   "current": 5,
+   "named": 1,
+   "outdated": 1
+  },
+  {
+   "name": "a newer version than the server knows is stored",
+   "current": 5,
+   "named": 6,
+   "outdated": null
+  },
+  {
+   "name": "an unknown digest is stored",
+   "current": 5,
+   "digest": "0123456789abcdef",
+   "outdated": null
+  },
+  {
+   "name": "a manifest without a version is stored",
+   "current": 5,
+   "outdated": null
+  },
+  {
+   "name": "nothing is outdated at the second version",
+   "current": 2,
+   "named": 1,
+   "outdated": null
+  }
+ ]
+}

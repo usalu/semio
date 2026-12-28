@@ -6,9 +6,61 @@
     "de"
   ],
   "messages": {
+    "gate.unsteady": {
+      "en": "{gate}: unsteady, green only on the one repeat: {files} (repo land baseline --list)",
+      "de": "{gate}: unbeständig, erst in der einen Wiederholung grün: {files} (repo land baseline --list)"
+    },
+    "landings.unsteady": {
+      "en": "unsteady: {files}",
+      "de": "unbeständig: {files}"
+    },
+    "totals.held": {
+      "en": "Held: {count} files in {areas} passed every gate and nothing was applied",
+      "de": "Zurückgehalten: {count} Dateien in {areas} haben jeden Prüfschritt bestanden, nichts wurde angewendet"
+    },
+    "hold.done": {
+      "en": "--hold: {count} files are not applied and the verdicts end with this run",
+      "de": "--hold: {count} Dateien werden nicht angewendet, die Urteile enden mit diesem Lauf"
+    },
+    "hold.waiting": {
+      "en": "every gate passed, nothing applied: run repo land release {id} within {minutes} min to apply",
+      "de": "jeder Prüfschritt bestanden, nichts angewendet: repo land release {id} innerhalb von {minutes} min ausführen, um anzuwenden"
+    },
+    "hold.expired": {
+      "en": "no release of {id} within {minutes} min: nothing was applied",
+      "de": "keine Freigabe von {id} innerhalb von {minutes} min: nichts wurde angewendet"
+    },
+    "hold.released": {
+      "en": "{id} released: checking again what the live tree changed",
+      "de": "{id} freigegeben: prüfe erneut, was der Live-Baum geändert hat"
+    },
+    "hold.released-all": {
+      "en": "{id} released: the change journal cannot vouch for the held time, every gate runs again",
+      "de": "{id} freigegeben: das Änderungsjournal kann die Haltezeit nicht belegen, jeder Prüfschritt läuft erneut"
+    },
+    "hold.release-sent": {
+      "en": "released {id}: the waiting run checks what changed and applies, and reports the outcome itself",
+      "de": "{id} freigegeben: der wartende Lauf prüft die Änderungen, wendet an und meldet das Ergebnis selbst"
+    },
+    "hold.none": {
+      "en": "no held landing {id} waits for a release",
+      "de": "keine zurückgehaltene Landung {id} wartet auf eine Freigabe"
+    },
+    "hold.taken": {
+      "en": "another run already holds {id}",
+      "de": "ein anderer Lauf hält {id} bereits"
+    },
+    "batch.held": {
+      "en": "Held: {count} stage(s) passed every gate together and nothing was applied: {ids}",
+      "de": "Zurückgehalten: {count} Änderungssätze haben gemeinsam jeden Prüfschritt bestanden, nichts wurde angewendet: {ids}"
+    },
+    "batch.checked": {
+      "en": "Dry run: {count} stage(s) passed every gate together and nothing was applied: {ids}",
+      "de": "Probelauf: {count} Änderungssätze haben gemeinsam jeden Prüfschritt bestanden, nichts wurde angewendet: {ids}"
+    },
     "usage": {
-      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
-      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | status | baseline  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
+      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | release <Kennung> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
     },
     "option.unknown": {
       "en": "Unknown option for land: {option}",
@@ -130,6 +182,14 @@
       "en": "The gates wrote {count} path(s) into the overlay, too many to track; the next refresh walks the live tree",
       "de": "Die Prüfschritte schrieben {count} Pfad(e) ins Overlay, zu viele zum Verfolgen; der nächste Abgleich durchläuft den Live-Baum"
     },
+    "progress.refresh.recovered": {
+      "en": "The last run ended without listing what it wrote (cancelled or killed after its build): listed the overlay since its build ended, {count} path(s) in {seconds} s",
+      "de": "Der letzte Lauf endete, ohne seine Schreibvorgänge aufzulisten (nach dem Aufbau abgebrochen oder beendet): Overlay seit Ende des Aufbaus aufgelistet, {count} Pfad(e) in {seconds} s"
+    },
+    "progress.refresh.unfinished": {
+      "en": "The last run ended during its build: walking the live tree",
+      "de": "Der letzte Lauf endete während des Aufbaus: der Live-Baum wird durchlaufen"
+    },
     "progress.gate": {
       "en": "Gate {gate}",
       "de": "Prüfschritt {gate}"
@@ -177,6 +237,42 @@
     "remote.progress": {
       "en": "{gate}: sent to the fleet ({files} file(s))",
       "de": "{gate}: an die Flotte gesendet ({files} Datei(en))"
+    },
+    "remote.a-worker": {
+      "en": "a worker",
+      "de": "ein Rechner"
+    },
+    "remote.file-ran": {
+      "en": "{file}: ran on {worker} ({seconds} s)",
+      "de": "{file}: lief auf {worker} ({seconds} s)"
+    },
+    "remote.file-retry": {
+      "en": "{file}: {worker} did not verify it ({reason}); asking another worker (ask {next} of at most {maximum})",
+      "de": "{file}: {worker} hat nicht geprüft ({reason}); frage einen anderen Rechner (Anfrage {next} von höchstens {maximum})"
+    },
+    "remote.file-here-attempts": {
+      "en": "{file}: runs here after the fleet pass: {count} ask(s) failed, the last with {reason}",
+      "de": "{file}: läuft hier nach dem Flottendurchgang: {count} Anfrage(n) gescheitert, zuletzt mit {reason}"
+    },
+    "remote.file-here-bound": {
+      "en": "{file}: runs here after the fleet pass: no worker had room within the declared {maximum} s ({reason})",
+      "de": "{file}: läuft hier nach dem Flottendurchgang: kein Rechner hatte innerhalb der deklarierten {maximum} s Platz ({reason})"
+    },
+    "remote.file-here-predicted": {
+      "en": "{file}: runs here after the fleet pass: no worker is predicted to have room within {maximum} s, so this machine is faster ({reason})",
+      "de": "{file}: läuft hier nach dem Flottendurchgang: laut Vorhersage hat innerhalb von {maximum} s kein Rechner Platz, dieser Rechner ist also schneller ({reason})"
+    },
+    "remote.file-here-refused": {
+      "en": "{file}: runs here after the fleet pass: the fleet cannot run it ({reason})",
+      "de": "{file}: läuft hier nach dem Flottendurchgang: die Flotte kann es nicht ausführen ({reason})"
+    },
+    "remote.partial": {
+      "en": "{gate}: {remote} file(s) verified on the fleet, {here} to run here",
+      "de": "{gate}: {remote} Datei(en) in der Flotte geprüft, {here} laufen hier"
+    },
+    "remote.ran-mixed": {
+      "en": "{workers} + {count} file(s) on this machine",
+      "de": "{workers} + {count} Datei(en) auf diesem Rechner"
     },
     "remote.local": {
       "en": "{gate}: no fleet worker verified it ({reason}); running here",
@@ -387,6 +483,26 @@
     "apply.failed": {
       "en": "Applying {path} failed ({reason}); every earlier file was restored",
       "de": "Anwenden von {path} schlug fehl ({reason}); jede frühere Datei wurde wiederhergestellt"
+    },
+    "publication.waiting": {
+      "en": "Waiting for the replica to publish the applied files: {published} of {total}",
+      "de": "Warte, bis die Replik die angewendeten Dateien veröffentlicht: {published} von {total}"
+    },
+    "publication.done": {
+      "en": "The replica published all {count} shared file(s)",
+      "de": "Die Replik hat alle {count} geteilten Datei(en) veröffentlicht"
+    },
+    "publication.held": {
+      "en": "{path} is applied but held: it does not leave this machine",
+      "de": "{path} ist angewendet, aber zurückgehalten: die Datei verlässt diesen Rechner nicht"
+    },
+    "publication.unpublished": {
+      "en": "{path} is applied but the replica did not publish it",
+      "de": "{path} ist angewendet, aber die Replik hat die Datei nicht veröffentlicht"
+    },
+    "totals.unpublished": {
+      "en": "Not successful: {count} applied file(s) are on this machine only. Check the replica (`repo replica status`) before anything relies on them",
+      "de": "Nicht erfolgreich: {count} angewendete Datei(en) liegen nur auf diesem Rechner. Die Replik prüfen (`repo replica status`), bevor sich etwas darauf verlässt"
     },
     "apply.verify-failed": {
       "en": "{path} no longer has the landed content (read back: {observed})",

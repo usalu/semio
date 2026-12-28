@@ -1,0 +1,5 @@
+# Shell helper recovery
+
+The React renderer entry had two missing Shell helper modules. `mode-tools.ts` was recovered byte-for-byte from fleet peer `g1-m11`, SHA-256 `4480950ba6b896d730ca20657c3dbd03a44c6dd298ecc1f07862ddd566d5eea2` (run `20261227T031303761Z-4114-z3u6fv`). It retains an active tool only when the destination mode declares it. The neutral fixture was also evaluated using SQLite in `20261227T031524087Z-10920-ws20zl`.
+
+`notice.ts` was absent from held local lanes and checked reachable peers. Its implementation follows the live contribution publisher and caller: ignore stale owners and nonfailure results, preserve guest fault code and message, and produce English or German failure text. Focused bilingual and mode vectors passed in `20261227T031514610Z-10498-q2lnc9`, after the missing import failed in `20261227T031501955Z-9793-mehxs3`; SQLite independently evaluated the notice text vectors in `20261227T031609864Z-12827-yrunpq`. Unsupported locales retain the original failure reason rather than selecting a default language. This is a focused helper check, not a full renderer build.

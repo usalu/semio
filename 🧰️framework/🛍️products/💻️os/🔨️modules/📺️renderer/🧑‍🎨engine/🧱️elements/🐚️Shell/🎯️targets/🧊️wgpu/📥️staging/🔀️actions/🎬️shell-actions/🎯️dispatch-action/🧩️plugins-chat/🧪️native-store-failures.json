@@ -1,0 +1,97 @@
+[
+  {
+    "name": "unrelated corrupt owner leaves healthy group",
+    "selected": [
+      "healthy"
+    ],
+    "failed": [
+      "bad"
+    ],
+    "edges": [
+      [
+        "healthy",
+        []
+      ],
+      [
+        "bad",
+        []
+      ]
+    ],
+    "safe": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "failed selected incumbent is retained",
+    "selected": [
+      "bad",
+      "healthy"
+    ],
+    "failed": [
+      "bad"
+    ],
+    "edges": [
+      [
+        "bad",
+        []
+      ],
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "safe": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "candidate depending on corrupt owner is retained",
+    "selected": [
+      "app",
+      "healthy"
+    ],
+    "failed": [
+      "bad"
+    ],
+    "edges": [
+      [
+        "app",
+        [
+          "bad"
+        ]
+      ],
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "safe": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "failed dependent protects selected prerequisite",
+    "selected": [
+      "base",
+      "healthy"
+    ],
+    "failed": [
+      "bad"
+    ],
+    "edges": [
+      [
+        "bad",
+        [
+          "base"
+        ]
+      ],
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "safe": [
+      "healthy"
+    ]
+  }
+]

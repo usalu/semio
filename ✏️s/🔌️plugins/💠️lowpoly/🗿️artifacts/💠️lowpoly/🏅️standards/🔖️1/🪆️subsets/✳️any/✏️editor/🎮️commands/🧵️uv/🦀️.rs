@@ -666,7 +666,7 @@ pub fn object_seams(object: &semio_s_artifact_lowpoly_lowpoly_model::snapshot::L
         let mesh = cached_mesh(object).ok()?;
         let mesh = &mesh.halfedge;
         let transform = &object.transform;
-        let [x, y, z, w] = semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion(transform.rotation);
+        let [x, y, z, w] = semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion(transform.rotation);
         let world = |vertex: VertexId| -> Option<[f64; 3]> {
             let position = mesh.vertex_position(vertex).ok()?;
             let v: [f64; 3] = std::array::from_fn(|axis| f64::from(position.0[axis] * transform.scale[axis]));

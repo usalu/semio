@@ -30,6 +30,7 @@ pub struct EditLayerContent {
     pub fill: Option<String>,
     pub stroke: Option<String>,
     pub stroke_width: Option<f64>,
+    pub stroke_position: Option<String>,
     pub weight: Option<u32>,
     pub shape: Option<String>,
     pub sides: Option<u32>,

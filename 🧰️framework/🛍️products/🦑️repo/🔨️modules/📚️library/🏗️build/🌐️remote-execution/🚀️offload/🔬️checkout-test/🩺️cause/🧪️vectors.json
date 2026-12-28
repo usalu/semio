@@ -9,11 +9,17 @@
    "expired": false,
    "output": "[implementation] sealed proof not-exact (since start: 1 exact) \nsealed refused: the tree is blocked at /repo/a/⌨️command/🩺️preflight/🟦️.ts:12 / Versiegelung verweigert\nRun 1-a ended with exit code 1: output and log in /repo/.cache/f/runs/1-a",
    "fault": {
+    "file": null,
     "kind": "seal",
     "kernel": "🩺️preflight",
     "at": "a/⌨️command/🩺️preflight/🟦️.ts:12",
-    "file": null,
-    "error": "sealed refused: the tree is blocked at a/⌨️command/🩺️preflight/🟦️.ts:12"
+    "error": "sealed refused: the tree is blocked at a/⌨️command/🩺️preflight/🟦️.ts:12",
+    "code": 1,
+    "tail": [
+     "[implementation] sealed proof not-exact (since start: 1 exact)",
+     "sealed refused: the tree is blocked at a/⌨️command/🩺️preflight/🟦️.ts:12",
+     "Run 1-a ended with exit code 1: output and log in .cache/f/runs/1-a"
+    ]
    }
   },
   {
@@ -22,11 +28,17 @@
    "expired": false,
    "output": "Bun v1.4.2 (macOS arm64)\nSyntaxError: Export named 'readBootSessionV1' not found in module '/repo/🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'.\nRun 1-b ended with exit code 1: output and log in x",
    "fault": {
+    "file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
     "kind": "bundle",
     "kernel": null,
     "at": null,
-    "file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
-    "error": "SyntaxError: Export named 'readBootSessionV1' not found in module '🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'."
+    "error": "SyntaxError: Export named 'readBootSessionV1' not found in module '🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'.",
+    "code": 1,
+    "tail": [
+     "Bun v1.4.2 (macOS arm64)",
+     "SyntaxError: Export named 'readBootSessionV1' not found in module '🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts'.",
+     "Run 1-b ended with exit code 1: output and log in x"
+    ]
    }
   },
   {
@@ -35,11 +47,16 @@
    "expired": false,
    "output": "error: ENOSPC: no space left on device, write '/Users/w/x/y.json'\n    at writeFileSync (node:fs:1:1)",
    "fault": {
+    "file": null,
     "kind": "disk",
     "kernel": null,
     "at": null,
-    "file": null,
-    "error": "error: ENOSPC: no space left on device, write '~/x/y.json'"
+    "error": "error: ENOSPC: no space left on device, write '~/x/y.json'",
+    "code": 1,
+    "tail": [
+     "error: ENOSPC: no space left on device, write '~/x/y.json'",
+     "at writeFileSync (node:fs:1:1)"
+    ]
    }
   },
   {
@@ -48,11 +65,16 @@
    "expired": false,
    "output": "[capacity] waiting\ncollecting inputs",
    "fault": {
+    "file": null,
     "kind": "killed",
     "kernel": null,
     "at": null,
-    "file": null,
-    "error": "collecting inputs"
+    "error": "collecting inputs",
+    "code": 137,
+    "tail": [
+     "[capacity] waiting",
+     "collecting inputs"
+    ]
    }
   },
   {
@@ -61,11 +83,13 @@
    "expired": true,
    "output": "",
    "fault": {
+    "file": null,
     "kind": "timeout",
     "kernel": null,
     "at": null,
-    "file": null,
-    "error": ""
+    "error": "",
+    "code": null,
+    "tail": []
    }
   },
   {
@@ -74,11 +98,282 @@
    "expired": false,
    "output": "error: push failed Bearer abc.def SEMIO_REMOTE_CACHE_TOKEN=hunter2 https://me:pw@host/x PATH=/bin 0123456789abcdef0123456789abcdef",
    "fault": {
+    "file": null,
     "kind": "error",
     "kernel": null,
     "at": null,
+    "error": "error: push failed Bearer <redacted> SEMIO_REMOTE_CACHE_TOKEN=<redacted> https://<redacted>@host/x PATH=<redacted> <redacted>",
+    "code": 1,
+    "tail": [
+     "error: push failed Bearer <redacted> SEMIO_REMOTE_CACHE_TOKEN=<redacted> https://<redacted>@host/x PATH=<redacted> <redacted>"
+    ]
+   }
+  },
+  {
+   "name": "imported file has not arrived",
+   "code": 1,
+   "expired": false,
+   "output": "[capacity] admitted command: 1 job(s), 2048 MB reserved (14210 MB available, 4096 MB floor)\n[implementation] The live tree imports a file that is not there yet: a/📥️store/🧬️schema/🔣️.json (imported by a/📥️store/🟦️.ts); waiting for it to replicate (round 30 of 32).\n[implementation] The live tree is not promoted: a/📥️store/🟦️.ts:0:0 ENOENT a/📥️store/🧬️schema/🔣️.json (import ./🧬️schema/🔣️.json): ENOENT: no such file or directory, lstat '/repo/a/📥️store. Running the sealed snapshot 5a1c672fa3f3 promoted at 11:07:48.\n[implementation] Not promoted: the candidate is blocked; the sealed snapshot 6f9106132af0 keeps running, no pointer moved.",
+   "fault": {
+    "file": "a/📥️store/🧬️schema/🔣️.json",
+    "kind": "bundle",
+    "kernel": null,
+    "at": "a/📥️store/🟦️.ts:0",
+    "error": "[implementation] The live tree is not promoted: a/📥️store/🟦️.ts:0:0 ENOENT a/📥️store/🧬️schema/🔣️.json (import ./🧬️schema/🔣️.json): ENOENT: no such file or directory, lstat 'a/📥️store. Running the seal",
+    "code": 1,
+    "tail": [
+     "[capacity] admitted command: 1 job(s), 2048 MB reserved (14210 MB available, 4096 MB floor)",
+     "[implementation] The live tree imports a file that is not there yet: a/📥️store/🧬️schema/🔣️.json (imported by a/📥️store/🟦️.ts); waiting for it to replicate (round 30 of 32).",
+     "[implementation] The live tree is not promoted: a/📥️store/🟦️.ts:0:0 ENOENT a/📥️store/🧬️schema/🔣️.json (import ./🧬️schema/🔣️.json): ENOENT: no such file or directory, lstat 'a/📥️store. Running the seal",
+     "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 6f9106132af0 keeps running, no pointer moved."
+    ]
+   }
+  },
+  {
+   "name": "only dropped lines",
+   "code": 75,
+   "expired": false,
+   "output": "[capacity] admitted command: 1 job(s), 2048 MB reserved\n[implementation] repo test-file needs an implementation sealed from the current live tree and none could be promoted (status torn; a/b.ts:3:1 half written); nothing ran (exit 75). Fix the file(s) or wait for the running promotion and run again.\nRun 1-a ended with exit code 75: output and log in /repo/.cache/f/runs/1-a",
+   "fault": {
     "file": null,
-    "error": "error: push failed Bearer <redacted> SEMIO_REMOTE_CACHE_TOKEN=<redacted> https://<redacted>@host/x PATH=<redacted> <redacted>"
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[capacity] admitted command: 1 job(s), 2048 MB reserved",
+     "[implementation] repo test-file needs an implementation sealed from the current live tree and none could be promoted (status torn; a/b.ts:3:1 half written); nothing ran (exit 75). Fix the file(s) or w",
+     "Run 1-a ended with exit code 75: output and log in .cache/f/runs/1-a"
+    ]
+   }
+  },
+  {
+   "name": "only run lines",
+   "code": 75,
+   "expired": false,
+   "output": "Run 1-a ended with exit code 75: output and log in /repo/.cache/f/runs/1-a",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "Run 1-a ended with exit code 75: output and log in .cache/f/runs/1-a"
+    ]
+   }
+  },
+  {
+   "name": "no output at all",
+   "code": 1,
+   "expired": false,
+   "output": "",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 1,
+    "tail": []
+   }
+  },
+  {
+   "name": "informational dropped lines are no cause",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] The live tree imports a file that is not there yet: a/b.json (imported by a/c.ts); waiting for it to replicate (round 3 of 32).\n[implementation] Testing the candidate 5a1c672fa3f3 with `repo test` before it goes live.\n[implementation] Waiting for the promotion that process 4711 runs (12 s of at most 900 s; reason: promotion-in-flight): a snapshot captured after this command began is taken over\n[implementation] Promoting the live tree to a sealed snapshot of a/c.ts.",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] The live tree imports a file that is not there yet: a/b.json (imported by a/c.ts); waiting for it to replicate (round 3 of 32).",
+     "[implementation] Testing the candidate 5a1c672fa3f3 with `repo test` before it goes live.",
+     "[implementation] Waiting for the promotion that process 4711 runs (12 s of at most 900 s; reason: promotion-in-flight): a snapshot captured after this command began is taken over",
+     "[implementation] Promoting the live tree to a sealed snapshot of a/c.ts."
+    ]
+   }
+  },
+  {
+   "name": "a full disk in a dropped line",
+   "code": 1,
+   "expired": false,
+   "output": "[capacity] waiting\n[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.\nRun 1-a ended with exit code 75: output and log in /repo/.cache/f/runs/1-a",
+   "fault": {
+    "file": null,
+    "kind": "disk",
+    "kernel": null,
+    "at": null,
+    "error": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.",
+    "code": 1,
+    "tail": [
+     "[capacity] waiting",
+     "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.",
+     "Run 1-a ended with exit code 75: output and log in .cache/f/runs/1-a"
+    ],
+    "same": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot."
+   }
+  },
+  {
+   "name": "a syntax error in a dropped line",
+   "code": 1,
+   "expired": false,
+   "output": "[implementation] The promotion of the live tree failed (SyntaxError: Unexpected end of file); running the last sealed snapshot.",
+   "fault": {
+    "file": null,
+    "kind": "bundle",
+    "kernel": null,
+    "at": null,
+    "error": "[implementation] The promotion of the live tree failed (SyntaxError: Unexpected end of file); running the last sealed snapshot.",
+    "code": 1,
+    "tail": [
+     "[implementation] The promotion of the live tree failed (SyntaxError: Unexpected end of file); running the last sealed snapshot."
+    ],
+    "same": "[implementation] The promotion of the live tree failed (SyntaxError: Unexpected end of file); running the last sealed snapshot."
+   }
+  },
+  {
+   "name": "a visible line goes before a dropped one",
+   "code": 1,
+   "expired": false,
+   "output": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.\nerror: the lock file is gone",
+   "fault": {
+    "file": null,
+    "kind": "error",
+    "kernel": null,
+    "at": null,
+    "error": "error: the lock file is gone",
+    "code": 1,
+    "tail": [
+     "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.",
+     "error: the lock file is gone"
+    ]
+   }
+  },
+  {
+   "name": "the time limit goes before a dropped line",
+   "code": null,
+   "expired": true,
+   "output": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.",
+   "fault": {
+    "file": null,
+    "kind": "timeout",
+    "kernel": null,
+    "at": null,
+    "error": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot.",
+    "code": null,
+    "tail": [
+     "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot."
+    ],
+    "same": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot."
+   }
+  },
+  {
+   "name": "a secret in a dropped line",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] not promoted: push_token=hunter2 password: \"two words\" SEMIO_REMOTE_CACHE_KEY='a b' CI=true Bearer abc.def",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] not promoted: push_token=<redacted> password=<redacted> SEMIO_REMOTE_CACHE_KEY=<redacted> CI=<redacted> Bearer <redacted>"
+    ]
+   }
+  },
+  {
+   "name": "a path below private var",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] left in /private/var/folders/ab/T/x1/file.json",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] left in <path>"
+    ]
+   }
+  },
+  {
+   "name": "a home of another user",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] left in /Users/w2/secret project/a.txt and /Users/other/.ssh/id_ed25519",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] left in <path> and <path>"
+    ]
+   }
+  },
+  {
+   "name": "a mounted volume",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] left in '/Volumes/My Disk/fleet/a.txt' and file:///Volumes/x/y",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] left in '<path>' and <path>"
+    ]
+   }
+  },
+  {
+   "name": "paths of other systems",
+   "code": 75,
+   "expired": false,
+   "output": "[implementation] left in /home/u/x, /tmp/y, C:\\Users\\u\\z and \\\\server\\share\\a",
+   "fault": {
+    "file": null,
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "error": "",
+    "code": 75,
+    "tail": [
+     "[implementation] left in <path>, <path>, <path> and <path>"
+    ]
+   }
+  },
+  {
+   "name": "source excerpts never leave",
+   "code": 1,
+   "expired": false,
+   "output": "12 | const secretSauce=1;\n   | ^^^\n    ^\nerror: unexpected token",
+   "fault": {
+    "file": null,
+    "kind": "error",
+    "kernel": null,
+    "at": null,
+    "error": "error: unexpected token",
+    "code": 1,
+    "tail": [
+     "error: unexpected token"
+    ]
    }
   }
  ],
@@ -108,6 +403,128 @@
    },
    "en": "waiting for the rest of a change to a.ts: e; since 1970-01-01T00:00:00Z",
    "de": "wartet auf den Rest einer Änderung an a.ts: e; seit 1970-01-01T00:00:00Z"
+  },
+  {
+   "cause": {
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "",
+    "sinceMs": 0,
+    "attempts": 11,
+    "code": 75,
+    "tail": [
+     "[capacity] waiting",
+     "[implementation] repo test-file needs an implementation sealed from the current live tree and none could be promoted (status torn; a/b.ts:3:1 half written); nothing ran (exit 75). Fix the file(s) or wait for the running promotion and run again.",
+     "Run 1-a ended with exit code 75"
+    ]
+   },
+   "en": "it exited without an error line: exit code 75, last line: [implementation] repo test-file needs an implementation sealed from the current live tree and none could be promoted (status torn; a/b.ts:3:1 half written); nothing ran …; failing since 1970-01-01T00:00:00Z, 11 attempt(s)",
+   "de": "Ende ohne Fehlerzeile: Exitcode 75, letzte Zeile: [implementation] repo test-file needs an implementation sealed from the current live tree and none could be promoted (status torn; a/b.ts:3:1 half written); nothing ran …; fehlgeschlagen seit 1970-01-01T00:00:00Z, 11 Versuch(e)"
+  },
+  {
+   "cause": {
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "",
+    "sinceMs": 0,
+    "attempts": 11,
+    "code": 1,
+    "tail": []
+   },
+   "en": "it exited without an error line: exit code 1; failing since 1970-01-01T00:00:00Z, 11 attempt(s)",
+   "de": "Ende ohne Fehlerzeile: Exitcode 1; fehlgeschlagen seit 1970-01-01T00:00:00Z, 11 Versuch(e)"
+  },
+  {
+   "cause": {
+    "kind": "exit",
+    "kernel": null,
+    "at": null,
+    "file": null,
+    "error": "",
+    "sinceMs": 0,
+    "attempts": 11
+   },
+   "en": "it exited without an error line: ; failing since 1970-01-01T00:00:00Z, 11 attempt(s)",
+   "de": "Ende ohne Fehlerzeile: ; fehlgeschlagen seit 1970-01-01T00:00:00Z, 11 Versuch(e)"
+  }
+ ],
+ "history": [
+  {
+   "name": "other numbers in the dropped last line are the same cause",
+   "runs": [
+    {
+     "code": 75,
+     "output": "[capacity] 2048 MB reserved after 12 s"
+    },
+    {
+     "code": 75,
+     "output": "[capacity] 4096 MB reserved after 961 s"
+    }
+   ],
+   "attempts": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "other numbers and digests in a matched dropped line are the same cause",
+   "runs": [
+    {
+     "code": 1,
+     "output": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write by process 7 after 9 MB of 5a1c672fa3f3); running the last sealed snapshot."
+    },
+    {
+     "code": 1,
+     "output": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write by process 48213 after 12040 MB of 6f9106132af0); running the last sealed snapshot."
+    }
+   ],
+   "attempts": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "another exit code is another cause",
+   "runs": [
+    {
+     "code": 75,
+     "output": ""
+    },
+    {
+     "code": 75,
+     "output": ""
+    },
+    {
+     "code": 1,
+     "output": ""
+    }
+   ],
+   "attempts": [
+    1,
+    2,
+    1
+   ]
+  },
+  {
+   "name": "another reason is another cause",
+   "runs": [
+    {
+     "code": 1,
+     "output": "[implementation] The promotion of the live tree failed (ENOSPC: no space left on device, write); running the last sealed snapshot."
+    },
+    {
+     "code": 1,
+     "output": "[implementation] The promotion of the live tree failed (SyntaxError: Unexpected end of file); running the last sealed snapshot."
+    }
+   ],
+   "attempts": [
+    1,
+    1
+   ]
   }
  ]
 }

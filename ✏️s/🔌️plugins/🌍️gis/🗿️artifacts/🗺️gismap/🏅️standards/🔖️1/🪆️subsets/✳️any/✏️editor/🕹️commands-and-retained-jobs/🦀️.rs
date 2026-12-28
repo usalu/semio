@@ -42,10 +42,29 @@ semio_plugin::app_commands! {
         "removeFeatureProperty" as "remove-feature-property" => remove_feature_property::RemoveFeatureProperty,
         "splitRoute" as "split-route" => split_route::SplitRoute,
         "joinRoutes" as "join-routes" => join_routes::JoinRoutes,
+        "bufferSelection" as "buffer-selection" => buffer_selection::BufferSelection,
+        "simplifySelection" as "simplify-selection" => simplify_selection::SimplifySelection,
+        "hullSelection" as "hull-selection" => hull_selection::HullSelection,
+        "centroidSelection" as "centroid-selection" => centroid_selection::CentroidSelection,
+        "uniteSelection" as "unite-selection" => unite_selection::UniteSelection,
+        "intersectSelection" as "intersect-selection" => intersect_selection::IntersectSelection,
+        "subtractSelection" as "subtract-selection" => subtract_selection::SubtractSelection,
         "toggleSnapping" as "toggle-snapping" => toggle_snapping::ToggleSnapping,
+        "selectByAttribute" as "select-by-attribute" => select_by_attribute::SelectByAttribute,
+        "colourByAttribute" as "colour-by-attribute" => colour_by_attribute::ColourByAttribute,
+        "resetSelectionStyle" as "reset-selection-style" => reset_selection_style::ResetSelectionStyle,
+        "setTableView" as "set-table-view" => set_table_view::SetTableView,
     }
 }
 //#endregion 🔖️Commands
+
+#[path = "📥️import-job/🦀️.rs"]
+mod import_job;
+pub(super) use import_job::GisImportWork;
+
+#[path = "📐️geometry-job/🦀️.rs"]
+mod geometry_job;
+pub(super) use geometry_job::{geometry_operation, GisGeometryWork, GEOMETRY_TOOL_IDS};
 
 //#region 🔖️Gis2dPlayApp
 /// 🗺️ GIS 2D map play app. The document holds positions/routes/regions; everything else (camera,
@@ -58,7 +77,7 @@ pub struct Gis2dPlayApp;
 
 //#region 🧵️RetainedCommands
 pub const GIS2D_RETAINED_TOOL_IDS: &[&str] =
-    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping"];
+    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping", "selectByAttribute", "colourByAttribute", "resetSelectionStyle", "setTableView", "bufferSelection", "simplifySelection", "hullSelection", "centroidSelection", "uniteSelection", "intersectSelection", "subtractSelection"];
 
 const GIS2D_RETAINED_PAYLOAD_SCHEMA: &str = "gis.map.tool-command.v1";
 
@@ -99,7 +118,18 @@ pub const GIS2D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "removeFeatureProperty", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "splitRoute", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "joinRoutes", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "bufferSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "simplifySelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "hullSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "centroidSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "uniteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "intersectSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "subtractSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "toggleSnapping", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "selectByAttribute", lanes: &[ArtifactToolPublicationLane::Interaction, ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "colourByAttribute", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "resetSelectionStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setTableView", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
 ];
 
 fn gis2d_retained_contract() -> ToolExecutionContract {
@@ -126,12 +156,21 @@ pub(super) fn gis2d_map_window_mutation(command: &Gis2dCommand, document: &GisMa
         Gis2dCommand::SetVectorStyle(payload) => Some(MapWindowConfigMutation::SetVectorStyle(map_config_mutations::SetVectorStyle { value: payload.value.clone() })),
         Gis2dCommand::SetLodMode(payload) => Some(MapWindowConfigMutation::SetLodMode(map_config_mutations::SetLodMode { value: payload.value.clone() })),
         Gis2dCommand::FocusFeature(payload) => focus_feature::camera(payload, document).map(camera),
+        Gis2dCommand::SelectByAttribute(payload) => matches(payload, document).ok().and_then(|ids| framed_camera(&selected_vertices(document, &ids), true)).map(camera),
+        Gis2dCommand::SetTableView(payload) => Some(MapWindowConfigMutation::SetTableView(map_config_mutations::SetTableView { value: TableView::parse(&config.table_view).changed(&payload.field, &payload.value).stored() })),
         Gis2dCommand::SetLayerStrokeScale(payload) => {
             let value = semio_framework_surface::tiled_map::clamp_map_layer_weight(payload.value);
             Some(MapWindowConfigMutation::SetLayerStrokeScale(map_config_mutations::SetLayerStrokeScale { layer_id: payload.layer_id.clone(), value: (value != 1.0).then_some(value) }))
         }
         _ => None,
     }
+}
+
+/// 🔔️ Says how many features a `selectByAttribute` selected.
+pub(super) fn gis2d_selection_notice(command: &Gis2dCommand, emit: &mut Emit<GisMapMutation, NoConfigMutation>, view: Option<&semio_plugin::ViewModel>) {
+    let (Gis2dCommand::SelectByAttribute(_), Some(view)) = (command, view) else { return };
+    let count = emit.interaction_writes.iter().map(|write| write.targets.len()).sum::<usize>();
+    emit.effects.push(semio_plugin::Effect::Notify { message: gis2d_labels(view).features_selected.as_str().replace("{count}", &count.to_string()) });
 }
 
 pub(super) struct GisMapWindowWork {
@@ -181,9 +220,11 @@ impl ArtifactCommandWork<EditorApp<Gis2dPlayApp>> for GisMapWindowWork {
             Gis2dCommand::DuplicateSelection(_) => duplicate_features(input.snapshot, &selected),
             Gis2dCommand::JoinRoutes(_) => join_selected_routes(input.snapshot, &selected)?,
             Gis2dCommand::SplitRoute(payload) => split_route::apply(payload, input.snapshot, &selected)?,
-            Gis2dCommand::ImportMapFileContent(file) => transfer::import_emit(input.snapshot, file, input.context.and_then(|context| context.view_state.as_deref()))?,
+            Gis2dCommand::ColourByAttribute(payload) => colour_emit(payload, input.snapshot, &selected)?,
+            Gis2dCommand::ResetSelectionStyle(_) => reset_emit(input.snapshot, &selected)?,
             command => command.dispatch(&doc, &config_view)?,
         };
+        gis2d_selection_notice(input.command, &mut emit, input.context.and_then(|context| context.view_state.as_deref()));
         if let Some(mutation) = gis2d_map_window_mutation(input.command, input.snapshot, &config, &selected) {
             let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("gis-map-window-view-required"))?;
             emit.window_config_mutations.push(map_config::addressed(view, mutation)?);
@@ -251,7 +292,7 @@ impl Gis2dRetainedCommandJobFactory {
         factory_type: Gis2dRetainedCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
         tools: [
-            "setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping",
+            "setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping", "selectByAttribute", "colourByAttribute", "resetSelectionStyle", "setTableView", "bufferSelection", "simplifySelection", "hullSelection", "centroidSelection", "uniteSelection", "intersectSelection", "subtractSelection",
         ]
     }
 }
@@ -276,7 +317,7 @@ impl MapFileImportJobFactory {
         artifact_schema: "gis.map",
         factory: "MapFileImportJobFactory",
         factory_type: MapFileImportJobFactory,
-        contract: ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1),
+        contract: ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, 2 * transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1),
         tools: ["importMapFileContent"]
     }
 }
@@ -289,7 +330,7 @@ impl ToolJobFactory for MapFileImportJobFactory {
     fn payload_schema_id(&self) -> &str { "gis.map.local-file.tool-command.v1" }
     fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
     fn execution_contract(&self) -> ToolExecutionContract {
-        ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1)
+        ToolExecutionContract::resumable(transfer::MAX_WIRE_BYTES, 32, 4096, 2 * transfer::MAX_IMPORT_DATA_BYTES, 7_500, 64, 1)
     }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: transfer::MAX_WIRE_BYTES, checkpoint_resume: false);
 }

@@ -13,9 +13,10 @@
 import type { Animation, Material, Mesh, ModelDocument, Node, Pose, Primitive, Scene, Skin, Slug, TimedTrack, TransformPatch, Variant, Vec3 } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { tabulate } from "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { constant, retimeChannel, sampleChannel, timedOf, type Window } from "../🎞️retime/🟦️.ts";
+import { effectiveRouteDuration, headingAt, positionAt, routeVertices, type Route } from "../../🚶️movement/🟦️.ts";
 
 /** 🧱️ One placed model. `animation` is the id of its clip in `document`, `pose` the id of its pose; both `null` leaves it at rest. `window` is where its clip plays on the timeline. */
-export type Part = { readonly id: string; readonly document: ModelDocument; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly animation: Slug | null; readonly pose: Slug | null; readonly window: Window | null; readonly plantNode: Slug | null };
+export type Part = { readonly id: string; readonly document: ModelDocument; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly animation: Slug | null; readonly pose: Slug | null; readonly window: Window | null; readonly plantNode: Slug | null; readonly route?: Route; readonly routeSample?: { readonly times: readonly number[]; readonly at: (timeS: number) => { readonly position: { readonly xM: number; readonly zM: number }; readonly heading: number } }; readonly segments?: readonly { readonly animation: Slug; readonly window: Window }[] };
 
 /** 🟫️ The floor under the parts: staffage metres, a grid line every `stepM`. */
 export type Floor = { readonly minXM: number; readonly maxXM: number; readonly minZM: number; readonly maxZM: number; readonly stepM: number };
@@ -121,6 +122,15 @@ export function composePlayground(parts: readonly Part[], options: ComposeOption
     const { document } = part;
     const place = placeNode(index, part.xM, part.zM, part.yawDeg);
     nodes.push(place);
+    if (part.route !== undefined && (part.route.path?.length ?? 0) > 0) {
+      const route = part.route;
+      const vertices = routeVertices(route);
+      const total = vertices[vertices.length - 1]!.distance;
+      const end = route.startS + effectiveRouteDuration(route, options.timelineS);
+      const times = part.routeSample?.times ?? [...new Set([0, options.timelineS, route.startS, end, ...vertices.map((vertex) => route.startS + (end - route.startS) * (total === 0 ? 0 : vertex.distance / total))].filter((time) => time >= 0 && time <= options.timelineS))].sort((a, b) => a - b);
+      channels.push({ target: { node: place.id, path: "translation" }, interpolation: "linear", times, values: times.flatMap((time) => { const point = part.routeSample?.at(time).position ?? positionAt(route, time, options.timelineS); return [point.zM, 0, point.xM]; }) });
+      channels.push({ target: { node: place.id, path: "rotation" }, interpolation: "linear", times, values: times.flatMap((time) => { const half = (part.yawDeg + (part.routeSample?.at(time).heading ?? headingAt(route, time, options.timelineS))) * Math.PI / 360; return [0, Math.sin(half), 0, Math.cos(half)]; }) });
+    }
     const rootLevel = new Set(document.nodes.filter((node) => node.parent === null).map((node) => node.id));
     for (const node of document.nodes) nodes.push({ ...node, id: q(node.id), parent: node.parent === null ? place.id : q(node.parent), ...(node.mesh === undefined ? {} : { mesh: q(node.mesh) }), ...(node.skin === undefined ? {} : { skin: q(node.skin) }) });
     for (const mesh of document.meshes) meshes.push({ id: q(mesh.id), primitives: mesh.primitives.map((primitive) => ({ ...primitive, material: q(primitive.material), ...(primitive.solids === undefined ? {} : { solids: primitive.solids.map((solid) => ({ ...solid, id: q(solid.id) })) }) })) });
@@ -139,7 +149,29 @@ export function composePlayground(parts: readonly Part[], options: ComposeOption
     const retarget = (channel: TimedTrack): TimedTrack => ({ ...channel, target: "node" in channel.target ? { node: q(channel.target.node), path: channel.target.path } : { material: q(channel.target.material), path: channel.target.path } });
     const animation: Animation | undefined = part.animation === null ? undefined : document.animations.find((candidate) => candidate.id === part.animation);
     const pose = part.pose === null ? undefined : document.poses.find((candidate) => candidate.id === part.pose);
-    if (animation !== undefined && part.window !== null) for (const channel of planted(part, rootLevel, animation.tracks.map((track) => timedOf(animation, track)))) push(retarget(channel), retimeChannel(channel, part.window, options.timelineS));
+    if (part.segments !== undefined && part.segments.length > 0) {
+      const combined = new Map<string, { channel: TimedTrack; times: number[]; values: number[] }>();
+      for (const segment of part.segments) {
+        const source = document.animations.find((candidate) => candidate.id === segment.animation);
+        if (source === undefined) continue;
+        for (const channel of planted(part, rootLevel, source.tracks.map((track) => timedOf(source, track)))) {
+          const keyed = retimeChannel(channel, segment.window, options.timelineS);
+          const key = JSON.stringify(channel.target);
+          const target = combined.get(key) ?? { channel: retarget(channel), times: [], values: [] };
+          const width = channel.values.length / channel.times.length;
+          for (let i = 0; i < keyed.times.length; i++) {
+            let time = keyed.times[i]!;
+            if (time < segment.window.startS || time > segment.window.endS) continue;
+            if (target.times.length && time <= target.times[target.times.length - 1]!) time = target.times[target.times.length - 1]! + 1e-7;
+            if (time > options.timelineS) continue;
+            target.times.push(time);
+            target.values.push(...keyed.values.slice(i * width, (i + 1) * width));
+          }
+          combined.set(key, target);
+        }
+      }
+      for (const entry of combined.values()) push(entry.channel, entry);
+    } else if (animation !== undefined && part.window !== null) for (const channel of planted(part, rootLevel, animation.tracks.map((track) => timedOf(animation, track)))) push(retarget(channel), retimeChannel(channel, part.window, options.timelineS));
     else if (pose !== undefined) for (const channel of poseChannels(part, pose, rootLevel)) push(retarget(channel), constant(channel.values.slice(0, channel.values.length / 2), options.timelineS));
   }
   if (options.floor !== null) {

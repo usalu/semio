@@ -1,0 +1,66 @@
+{
+  "tag": "3d-artifacts",
+  "owners": [
+    {
+      "id": "bim",
+      "path": "🏙️bim",
+      "artifact": "s.bim.model"
+    },
+    {
+      "id": "block",
+      "path": "🧱️block",
+      "artifact": "s.block.block3d"
+    },
+    {
+      "id": "cad",
+      "path": "📐️cad",
+      "artifact": "s.cad.cad"
+    },
+    {
+      "id": "demonstrator",
+      "path": "🎪️demonstrator",
+      "source": "🪪️manifest/🎪️demonstrator/🦀️.rs",
+      "artifact": "s.process.process3d"
+    },
+    {
+      "id": "fem",
+      "path": "🏗️fem",
+      "artifact": "s.fem.fem3d"
+    },
+    {
+      "id": "gis",
+      "path": "🌍️gis",
+      "artifact": "s.gis.gisterrain"
+    },
+    {
+      "id": "lowpoly",
+      "path": "💠️lowpoly",
+      "artifact": "s.lowpoly.lowpoly"
+    },
+    {
+      "id": "procedural",
+      "path": "🌀️procedural",
+      "artifact": "s.procedural.generation3d"
+    },
+    {
+      "id": "process",
+      "path": "🏭️process",
+      "artifact": "s.process.process3d"
+    },
+    {
+      "id": "puzzle",
+      "path": "🧩️puzzle",
+      "artifact": "s.puzzle.puzzle3d"
+    },
+    {
+      "id": "remodel",
+      "path": "📸️remodel",
+      "artifact": "s.remodel.remodeling"
+    },
+    {
+      "id": "wfc",
+      "path": "🀄️wfc",
+      "artifact": "s.wfc.wfc3d"
+    }
+  ]
+}

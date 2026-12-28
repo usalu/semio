@@ -4,6 +4,7 @@ type RasterConfig {
   brushColor: String! @state(class: CONFIG)
   secondaryColor: String! @state(class: CONFIG)
   recentColors: String! @state(class: CONFIG)
+  copiedLayerStyle: String! @state(class: CONFIG)
   brushHardness: Float! @state(class: CONFIG)
   paintTarget: String! @state(class: CONFIG)
   maskValue: Int! @state(class: CONFIG)
@@ -26,6 +27,16 @@ type RasterPaintTools {
   shapeKind: String! @state(class: CONFIG)
   shapeSides: Int! @state(class: CONFIG)
   textEdit: String! @state(class: CONFIG)
+  magicContiguous: Boolean! @state(class: CONFIG)
+  sampleAllLayers: Boolean! @state(class: CONFIG)
+  eyedropperSampleAll: Boolean! @state(class: CONFIG)
+  eyedropperSampleSize: Int! @state(class: CONFIG)
+  strokeWidth: Int! @state(class: CONFIG)
+  strokePosition: String! @state(class: CONFIG)
+  strokeOpacity: Int! @state(class: CONFIG)
+  pressureSize: Boolean! @state(class: CONFIG)
+  pressureOpacity: Boolean! @state(class: CONFIG)
+  brushPresets: String! @state(class: CONFIG)
 }
 
 type RasterSizeOptions {
@@ -48,6 +59,7 @@ type RasterViewAids {
   gridSpacing: Int! @state(class: CONFIG)
   guides: Boolean! @state(class: CONFIG)
   snapping: Boolean! @state(class: CONFIG)
+  autoSelect: Boolean! @state(class: CONFIG)
 }
 
 type RasterPixelSelection {

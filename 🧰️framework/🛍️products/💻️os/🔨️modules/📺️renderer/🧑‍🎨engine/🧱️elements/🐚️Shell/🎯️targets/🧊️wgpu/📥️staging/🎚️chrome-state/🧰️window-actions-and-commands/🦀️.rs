@@ -46,6 +46,17 @@ pub const SHELL_SHORTCUT_ROWS: &[(&str, &str)] = &[
     ("ui.timeTravel.exit", "alt+shift+backspace"),
 ];
 
+/// 📏️ The control id of the straight line the keyboard paints on a focused paint-2d surface.
+pub const PAINT_STRAIGHT_LINE_CONTROL_ID: &str = "ui.paint.straightLine";
+
+/// 🖌️ Remappable chords a focused surface answers itself: no shell verb, never reserved against apps.
+pub const SURFACE_SHORTCUT_ROWS: &[(&str, &str)] = &[(PAINT_STRAIGHT_LINE_CONTROL_ID, "shift+enter")];
+
+/// 📏️ The chords in force for [`PAINT_STRAIGHT_LINE_CONTROL_ID`].
+pub fn paint_straight_line_keys(overrides: &HashMap<String, String>) -> &str {
+    keybinding_override(overrides, PAINT_STRAIGHT_LINE_CONTROL_ID).unwrap_or(SURFACE_SHORTCUT_ROWS[0].1)
+}
+
 /// ⌨️ The REMAPPABLE shortcut table: [`SHELL_SHORTCUT_ROWS`] with the user's `keybindingOverrides`
 /// applied per control id — the Rust twin of React's `composeControlKeybindings`
 /// (`🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx`), whose precedence is

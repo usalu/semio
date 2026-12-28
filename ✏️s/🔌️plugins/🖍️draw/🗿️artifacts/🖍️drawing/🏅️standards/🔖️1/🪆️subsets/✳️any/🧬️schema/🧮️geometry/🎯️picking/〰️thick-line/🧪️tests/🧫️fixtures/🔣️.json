@@ -1,0 +1,829 @@
+{
+  "cases": [
+    {
+      "name": "a butt segment ends square at its points",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            5,
+            1.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            5,
+            2.1
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            -0.5,
+            0
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            10.5,
+            0
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [
+        {
+          "min": [
+            4,
+            3
+          ],
+          "max": [
+            6,
+            5
+          ],
+          "meets": false
+        },
+        {
+          "min": [
+            4,
+            1
+          ],
+          "max": [
+            6,
+            5
+          ],
+          "meets": true
+        },
+        {
+          "min": [
+            -3,
+            -3
+          ],
+          "max": [
+            13,
+            3
+          ],
+          "meets": true
+        },
+        {
+          "min": [
+            4,
+            -0.5
+          ],
+          "max": [
+            6,
+            0.5
+          ],
+          "meets": true
+        }
+      ],
+      "lassos": [
+        {
+          "polygon": [
+            [
+              -1,
+              -3
+            ],
+            [
+              11,
+              -3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              -1,
+              3
+            ]
+          ],
+          "inside": true
+        },
+        {
+          "polygon": [
+            [
+              -1,
+              -1
+            ],
+            [
+              11,
+              -1
+            ],
+            [
+              11,
+              1
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          "inside": false
+        },
+        {
+          "polygon": [
+            [
+              0.5,
+              -3
+            ],
+            [
+              11,
+              -3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              0.5,
+              3
+            ]
+          ],
+          "inside": false
+        }
+      ]
+    },
+    {
+      "name": "round caps add a half disc",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "round",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            -1.5,
+            0
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            -2.1,
+            0
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            11.5,
+            1
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            11.8,
+            1.5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [],
+      "lassos": [
+        {
+          "polygon": [
+            [
+              -1,
+              -3
+            ],
+            [
+              11,
+              -3
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              -1,
+              3
+            ]
+          ],
+          "inside": false
+        },
+        {
+          "polygon": [
+            [
+              -3,
+              -3
+            ],
+            [
+              13,
+              -3
+            ],
+            [
+              13,
+              3
+            ],
+            [
+              -3,
+              3
+            ]
+          ],
+          "inside": true
+        }
+      ]
+    },
+    {
+      "name": "square caps add a half square",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "square",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            -1.9,
+            1.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            -2.1,
+            0
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            11.9,
+            -1.9
+          ],
+          "inside": true
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a miter join reaches the corner",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            11.8,
+            -1.8
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            11.3,
+            -1.3
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            10.9,
+            -0.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            5,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [
+        {
+          "min": [
+            11.5,
+            -1.9
+          ],
+          "max": [
+            13,
+            -1.5
+          ],
+          "meets": true
+        },
+        {
+          "min": [
+            12.5,
+            -3
+          ],
+          "max": [
+            14,
+            -2.5
+          ],
+          "meets": false
+        }
+      ],
+      "lassos": []
+    },
+    {
+      "name": "a round join stops at the radius",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "round",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            11.8,
+            -1.8
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            11.3,
+            -1.3
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            10.9,
+            -0.9
+          ],
+          "inside": true
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a bevel join cuts the corner",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "bevel",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            11.8,
+            -1.8
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            11.3,
+            -1.3
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            10.9,
+            -0.9
+          ],
+          "inside": true
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a miter beyond its limit is a bevel",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 1.2,
+      "probes": [
+        {
+          "point": [
+            11.8,
+            -1.8
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            10.9,
+            -0.9
+          ],
+          "inside": true
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a closed line leaves its middle open",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "closed": true,
+      "half": 1,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            5,
+            5
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            5,
+            0.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            -0.9,
+            -0.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            0.9,
+            5
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            1.1,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [
+        {
+          "min": [
+            3,
+            3
+          ],
+          "max": [
+            7,
+            7
+          ],
+          "meets": false
+        },
+        {
+          "min": [
+            -2,
+            4
+          ],
+          "max": [
+            -0.5,
+            6
+          ],
+          "meets": true
+        }
+      ],
+      "lassos": [
+        {
+          "polygon": [
+            [
+              -2,
+              -2
+            ],
+            [
+              12,
+              -2
+            ],
+            [
+              12,
+              12
+            ],
+            [
+              -2,
+              12
+            ]
+          ],
+          "inside": true
+        },
+        {
+          "polygon": [
+            [
+              -0.5,
+              -2
+            ],
+            [
+              12,
+              -2
+            ],
+            [
+              12,
+              12
+            ],
+            [
+              -0.5,
+              12
+            ]
+          ],
+          "inside": false
+        }
+      ]
+    },
+    {
+      "name": "a dot shows with a round cap only",
+      "points": [
+        [
+          5,
+          5
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "round",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            6.5,
+            5
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            7.5,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a dot with a butt cap is nothing",
+      "points": [
+        [
+          5,
+          5
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            5,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a line back at its start keeps its miter there",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "closed": true,
+      "half": 1,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            -0.9,
+            -0.9
+          ],
+          "inside": true
+        },
+        {
+          "point": [
+            -1.2,
+            -1.2
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            5,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a repeated end point adds nothing beyond a butt end",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            10.5,
+            0
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            9.5,
+            0
+          ],
+          "inside": true
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    },
+    {
+      "name": "a segment of no length with butt caps is nothing",
+      "points": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "closed": false,
+      "half": 2,
+      "cap": "butt",
+      "join": "miter",
+      "miterLimit": 4.0,
+      "probes": [
+        {
+          "point": [
+            5,
+            5
+          ],
+          "inside": false
+        },
+        {
+          "point": [
+            5.5,
+            5
+          ],
+          "inside": false
+        }
+      ],
+      "rectangles": [],
+      "lassos": []
+    }
+  ]
+}

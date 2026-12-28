@@ -232,6 +232,59 @@
   ],
   "vertex": [
     {
+      "id": "hole-move",
+      "collection": "regions",
+      "featureId": "g",
+      "operation": "move",
+      "ring": 1,
+      "index": 0,
+      "lon": 8.01,
+      "lat": 47.01,
+      "vertices": [[[8.01, 47.01], [8.04, 47.02], [8.04, 47.04]]]
+    },
+    {
+      "id": "hole-insert",
+      "collection": "regions",
+      "featureId": "g",
+      "operation": "insert",
+      "ring": 1,
+      "index": 3,
+      "lon": 8.02,
+      "lat": 47.04,
+      "vertices": [[[8.02, 47.02], [8.04, 47.02], [8.04, 47.04], [8.02, 47.04]]]
+    },
+    {
+      "id": "hole-removed-below-three",
+      "collection": "regions",
+      "featureId": "g",
+      "operation": "delete",
+      "ring": 1,
+      "index": 0,
+      "vertices": null
+    },
+    {
+      "id": "hole-missing",
+      "collection": "regions",
+      "featureId": "g",
+      "operation": "move",
+      "ring": 2,
+      "index": 0,
+      "lon": 8.0,
+      "lat": 47.0,
+      "fault": "gis.map.vertex-invalid"
+    },
+    {
+      "id": "route-has-no-holes",
+      "collection": "routes",
+      "featureId": "r",
+      "operation": "move",
+      "ring": 1,
+      "index": 0,
+      "lon": 8.0,
+      "lat": 47.0,
+      "fault": "gis.map.vertex-invalid"
+    },
+    {
       "id": "move-keeps-altitude",
       "collection": "routes",
       "featureId": "r",

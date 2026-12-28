@@ -1,0 +1,33 @@
+{
+ "filled": [
+  {
+   "text": "This PDF has {pageCount} pages.",
+   "seed": {
+    "pageCount": 12,
+    "payload": "x"
+   },
+   "shown": "This PDF has 12 pages."
+  },
+  {
+   "text": "Diese PDF-Datei hat {pageCount} Seiten.",
+   "seed": {
+    "pageCount": 2
+   },
+   "shown": "Diese PDF-Datei hat 2 Seiten."
+  },
+  {
+   "text": "{name} and {name}, {missing}",
+   "seed": {
+    "name": "a.pdf"
+   },
+   "shown": "a.pdf and a.pdf, {missing}"
+  },
+  {
+   "text": "Keep {flag}",
+   "seed": {
+    "flag": true
+   },
+   "shown": "Keep {flag}"
+  }
+ ]
+}

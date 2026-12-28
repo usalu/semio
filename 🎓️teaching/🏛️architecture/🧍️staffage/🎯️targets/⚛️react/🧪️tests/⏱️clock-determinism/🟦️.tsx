@@ -58,6 +58,14 @@ describe("⏱️ clock", () => {
     expect(clock.state.absoluteTimeS).toBe(7 * 2.6);
   });
 
+  it("can inspect the final playhead frame without disabling looped playback", () => {
+    const clock = new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion: true });
+    clock.seekPlayhead(1);
+    expect(clock.state).toMatchObject({ timeS: 1, absoluteTimeS: 1, frame: 30, loop: true, playing: false });
+    clock.advance(0.1);
+    expect(clock.timeS).toBeCloseTo(0.1);
+  });
+
   it("carries an untracked lane by the native root displacement per loop", () => {
     const clip = walker.clips.find((candidate) => candidate.loop && candidate.rootMotion === "plant" && candidate.advanceM)!;
     const root = (timeS: number) => evaluateState(walker, { kind: "clip", clip: clip.id, timeS }).bones[walker.rig.root]!.origin.x;

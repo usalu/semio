@@ -1,0 +1,8 @@
+{
+  "usage": {"en": "Usage: 📜️script.ts scan [--root=<checkout>] [--store=<fleet store> --origin=<id>] [--json]", "de": "Aufruf: 📜️script.ts scan [--root=<Checkout>] [--store=<Flottenspeicher> --origin=<id>] [--json]"},
+  "scan.progress": {"en": "missing targets: {done} of {total} files read", "de": "fehlende Ziele: {done} von {total} Dateien gelesen"},
+  "scan.done": {"en": "missing targets: {count} in {files} files after {seconds} s", "de": "fehlende Ziele: {count} in {files} Dateien nach {seconds} s"},
+  "scan.row": {"en": "{importer} needs {target} ({count} importers), which is not there", "de": "{importer} braucht {target} ({count} Importierende), das es nicht gibt"},
+  "turn.busy": {"en": "missing targets: the scan is due but this machine has no room, asking again later", "de": "fehlende Ziele: der Lauf ist fällig, aber diese Maschine hat keinen Platz, neuer Versuch später"},
+  "turn.failed": {"en": "missing targets: the scan failed: {reason}", "de": "fehlende Ziele: der Lauf ist gescheitert: {reason}"}
+}

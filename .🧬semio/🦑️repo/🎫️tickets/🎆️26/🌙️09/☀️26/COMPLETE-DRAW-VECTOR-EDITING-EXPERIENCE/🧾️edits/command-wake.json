@@ -1,0 +1,36 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "commit-order"
+ ],
+ "complete": true,
+ "note": "No pause while the guest reports work or is owed an acknowledgement",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\n",
+   "replace": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\nimport { commandContinuationPauseMsV1 } from \"../⏰️command-wake/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "            if (lastTurnStatus === \"more-work\" && quietMs < COMMAND_CONTINUATION_BURST_MS) await yieldPluginUiContinuation();\n            else await waitForCommandIngressContinuationV1(actorId, lastTurnStatus === \"more-work\" ? Math.min(COMMAND_CONTINUATION_BACKOFF_MAX_MS, COMMAND_CONTINUATION_PAUSE_MS * 2 ** Math.min(4, Math.floor((quietMs - COMMAND_CONTINUATION_BURST_MS) / 5_000))) : COMMAND_CONTINUATION_PAUSE_MS);\n",
+   "replace": "            const pauseMs = commandContinuationPauseMsV1({ status: lastTurnStatus, owed: acknowledgements.length > 0 || deferredOwed > 0, quietMs, burstMs: COMMAND_CONTINUATION_BURST_MS, pauseMs: COMMAND_CONTINUATION_PAUSE_MS, backoffMaxMs: COMMAND_CONTINUATION_BACKOFF_MAX_MS });\n            if (pauseMs === 0) await yieldPluginUiContinuation();\n            else await waitForCommandIngressContinuationV1(actorId, pauseMs);\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "            const continued = await submitTurn(actorId, acknowledgements, { activation });\n            workUnits += continued.fuelUsed ?? 0;\n",
+   "replace": "            const continued = await submitTurn(actorId, acknowledgements, { activation });\n            deferredOwed = continued.deferredEvents ?? 0;\n            workUnits += continued.fuelUsed ?? 0;\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "          let continuations = 0;\n          for (; commandIngressDrainContinuesV1",
+   "replace": "          let continuations = 0;\n          let deferredOwed = results.at(-1)?.deferredEvents ?? 0;\n          for (; commandIngressDrainContinuesV1"
+  }
+ ]
+}

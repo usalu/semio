@@ -11,9 +11,9 @@ import fixture from "../../../../🎞️Scenes/🎯️targets/🧊️wgpu/🧵�
 afterEach(cleanup);
 
 it("⌨️ keeps every tool key inside the field", () => {
-  const release = trackCanvasSpaceV1();
   const published = { id: "new:0,0", value: "", transform: [1, 0, 0, 1, 0, 0] as const, style: { fontFamily: "Noto Sans", fontSize: fixture.fontSize, lineHeight: fixture.lineHeight, letterSpacing: 0, color: [0, 0, 0, 1] as const, align: "start" as const }, label: "Text", escape: "cancel" as const, closing: false, lines: [], actions: { input: "", commit: "commitTextEdit", cancel: "cancelTextEdit" } };
   const view = render(<Paint2dTextEditor published={published} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={{ current: null }} onDispatch={() => {}} />);
+  const release = trackCanvasSpaceV1(() => view.container);
   const field = view.container.querySelector<HTMLTextAreaElement>("[data-canvas-text-editor]")!;
   const outside = vi.fn();
   const owned: boolean[] = [];
@@ -23,7 +23,7 @@ it("⌨️ keeps every tool key inside the field", () => {
   for (const key of fixture.toolKeys) fireEvent.keyDown(field, { key });
   expect(owned).toEqual(fixture.toolKeys.map(() => true));
   expect(outside).not.toHaveBeenCalled();
-  expect(canvasSpaceHeldV1()).toBe(false);
+  expect(canvasSpaceHeldV1(field)).toBe(false);
   window.removeEventListener("keydown", capture, true);
   window.removeEventListener("keydown", outside);
   release();

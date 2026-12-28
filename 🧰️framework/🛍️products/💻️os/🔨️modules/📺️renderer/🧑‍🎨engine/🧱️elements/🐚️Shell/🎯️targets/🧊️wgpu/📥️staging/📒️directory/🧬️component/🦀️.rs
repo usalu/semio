@@ -4,6 +4,12 @@
 
 use super::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../📇️native-marketplace/🦀️.rs"]
+mod native_marketplace;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_marketplace::NativeHubPluginMarketplace;
+
 /// 📒️ `DirectoryState`: identity, the directory client, agent bridge, inference port, hub workspace, space administration and presence.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `directory`.
@@ -41,6 +47,8 @@ pub struct DirectoryState {
     /// 📇️ The hub directory client used to issue `os.directory.*` commands (§C6) — constructed once
     /// identity resolves, holding the session token.
     pub directory_client: Option<std::sync::Arc<ShellDirectoryClient>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_hub_plugin_marketplace: NativeHubPluginMarketplace,
     /// 🌉️ The MCP agent bridge's TRANSPORT (packet W15e). Holds the socket and the dial ladder; the
     /// consumer it feeds is `chrome_build.agent`, which stays transport-free. Disarmed — and therefore
     /// inert — until a supervisor hands over a config, exactly as React's own `discoverAgentBridgeConfig`

@@ -1,6 +1,6 @@
 import {afterEach,beforeEach,describe,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateIdentityV1,machineStateUnindexedV1} from "../🟦️.ts";
@@ -9,6 +9,9 @@ import fixture from "./🧫️fixtures/spotlight.json" with {type:"json"};
 import identityRows from "./🧫️fixtures/identity.json" with {type:"json"};
 
 const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name];
+const rootNames=MACHINE_STATE_PROTOCOL_V1.shared.rootEnvironments,rootsSaved=rootNames.map(key=>process.env[key]);
+beforeEach(()=>{for(const key of rootNames)delete process.env[key];});
+afterEach(()=>{rootNames.forEach((key,at)=>{const value=rootsSaved[at];if(value===undefined)delete process.env[key];else process.env[key]=value;});});
 const liveName=MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment,liveSaved=process.env[liveName];
 beforeEach(()=>{delete process.env[liveName];});
 afterEach(()=>{if(saved===undefined)delete process.env[name];else process.env[name]=saved;if(liveSaved===undefined)delete process.env[liveName];else process.env[liveName]=liveSaved;});
@@ -68,12 +71,60 @@ test("the bootstrap keeps the actual dependency generation on the live side of a
  const base=process.platform==="win32"?"C:\\":"/";
  const root=join(base,"snapshot"),live=join(base,"live");
  delete process.env[name];
- process.env[liveName]=live;
+ process.env[liveName]=live;process.env[rootNames[0]!]=root;
  for(const [authority,segments] of [[live,[".cache","b","d","m","generation"]],[root,["package.json"]]] as const){
   const expected=join(authority,...segments);
   expect(machinePathV1(root,...segments)).toBe(expected);
   expect(bootstrapMachinePathV1(root,...segments)).toBe(expected);
  }
+});
+
+/** 🧯️ The incident of 26 December: a test in a run from a source snapshot asked for a partition of its temporary folder, got the live one and emptied its anchor. Every shape a run starts in, against an invented live tree: only the root the run names shares live state, every other folder keeps its own, also through symbolic links. */
+describe("only the named root of a run shares the state of the live tree",()=>{
+ const scratch=[".cache","scratch","59439-process-lj0c6Y","fleet-storage-O62s9g"],partition=[".cache","b","p"],shapes=[
+  {name:"a source snapshot",marker:true,live:true,state:true,receipt:false},{name:"a source snapshot without a state directory",marker:true,live:true,state:false},{name:"a source snapshot that lost its marker",marker:false,live:true,state:true},{name:"a stage or landing overlay",marker:false,live:false,state:true},{name:"a run that only the receipt names, as repo run",marker:true,live:true,state:true,receipt:true},
+ ];
+ for(const shape of shapes)for(const linked of ["nothing","scratch","workspace"] as const)test(`${shape.name}, linked: ${linked}`,()=>{
+  const parent=mkdtempSync(join(tmpdir(),"incident-")),live=join(parent,"live"),place=join(parent,"lane"),workspace=linked==="workspace"?join(parent,"spelled"):place;
+  try{
+   for(const folder of [join(live,...partition,"m"),join(live,...scratch),join(place,".cache"),join(parent,"beside")])mkdirSync(folder,{recursive:true});
+   writeFileSync(join(live,...partition,"fixed.dir"),"anchor");
+   if(linked==="scratch")symlinkSync(join(live,".cache","scratch"),join(place,".cache","scratch"),"junction");else mkdirSync(join(place,...scratch),{recursive:true});
+   if(linked==="workspace")symlinkSync(place,workspace,"junction");
+   for(const [key,value] of [["SEMIO_SOURCE_SNAPSHOT",shape.marker?"sha256:0":undefined],[liveName,shape.live?live:undefined],[name,shape.state?join(live,".cache"):undefined],...rootNames.map(key=>[key,"receipt" in shape&&shape.receipt?undefined:workspace] as const),["SEMIO_SOURCE_SNAPSHOT_RECEIPT","receipt" in shape&&shape.receipt?workspace+".receipt.json":undefined]] as const)if(value===undefined)delete process.env[key];else process.env[key]=value;
+   for(const resolved of [machinePathV1,bootstrapMachinePathV1]){
+    for(const own of [join(workspace,...scratch),join(place,...scratch),join(live,...scratch),join(workspace,"nested"),join(parent,"beside")]){
+     const anchor=join(resolved(own,...partition),"fixed.dir");
+     expect(anchor,own).toBe(join(own,...partition,"fixed.dir"));mkdirSync(join(own,...partition),{recursive:true});writeFileSync(anchor,"");
+     if(shape.state)expect(resolved(own,".cache","f","x"),own).toBe(join(own,".cache","f","x"));
+    }
+    expect(readFileSync(join(live,...partition,"fixed.dir"),"utf8")).toBe("anchor");
+    for(const root of [workspace,place])expect(resolved(root,...partition),root).toBe(join(live,...partition));
+    expect(resolved(live,...partition)).toBe(join(live,...partition));
+   }
+  }finally{delete process.env.SEMIO_SOURCE_SNAPSHOT;delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;rmSync(parent,{recursive:true,force:true});}
+ });
+});
+
+test("a process that names an overlay and declares a state directory elsewhere gets the own state of every other tree it asks for, the live one too",()=>{
+ const base=process.platform==="win32"?"C:\\":"/",state=join(base,"state"),overlay=join(base,"overlay"),live=join(base,"live");
+ delete process.env[liveName];process.env[name]=state;process.env[rootNames[0]!]=overlay;
+ for(const resolved of [machinePathV1,bootstrapMachinePathV1]){
+  expect(resolved(overlay,".cache","b","l","m")).toBe(join(state,"b","l","m"));
+  expect(resolved(live,".cache","b","l","m")).toBe(join(live,".cache","b","l","m"));
+ }
+});
+
+test("a run on a source snapshot that names no root is refused in both languages, except for the live tree itself",()=>{
+ const base=process.platform==="win32"?"C:\\":"/",live=join(base,"live"),lane=join(base,"lanes","repo-1"),receipt=process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;
+ delete process.env[name];delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;process.env[liveName]=live;
+ try{
+  for(const resolved of [machinePathV1,bootstrapMachinePathV1]){
+   expect(()=>resolved(lane,".cache","b","l","m")).toThrow(/nothing was opened.* \/ .*nichts wurde geöffnet/u);
+   expect(resolved(live,".cache","b","l","m")).toBe(join(live,".cache","b","l","m"));
+   expect(resolved(lane,"package.json")).toBe(join(lane,"package.json"));
+  }
+ }finally{if(receipt===undefined)delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;else process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT=receipt;}
 });
 
 const oracle=`import pathlib,sys

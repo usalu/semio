@@ -127,12 +127,12 @@ fn refreshed_group_drives_scalar_dependents_without_full_calculation() {
     let mut after = before.clone();
     after.sheets[0].cells[1].value = XlsxCellValue::Number(5.0);
     after.sheets[0].cells[4].value = XlsxCellValue::Number(10.0);
-    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &after, &[], &[], &[group()], &[0]);
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &after, &[], &[], &[group()], &[0], None);
     assert!(affected.is_empty());
     assert!(!incomplete);
     assert_eq!(updates.len(), 1);
     assert_eq!((updates[0].row, updates[0].col, &updates[0].cached), (2, 2, &Some(XlsxCellValue::Number(11.0))));
-    let (stale, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &after, &[], &[], &[group()], &[]);
+    let (stale, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &after, &[], &[], &[group()], &[], None);
     assert_eq!(affected, vec![0]);
     assert!(incomplete);
     assert_eq!(stale[0].cached, None);

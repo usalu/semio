@@ -7,6 +7,7 @@ import { contextIntegerCarriersFixture as integerView, manifestViewContextSchema
 import { GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES, guestAnswerPages } from "@semio-tech/framework-trace/memory";
 import { extensionRequestActivationReason, serializeWgpuActorCall, WGPU_ACTOR_CALL_QUEUE_CAPACITY, WgpuActorCallQueueFullError } from "@semio-tech/framework-renderer-wgpu/plugin-bridge/shard-and-actor-calls";
 import { wgpuBackboneMessageEffect, wgpuBuildScopedContributionsPack, wgpuCommandIngressByteLength, wgpuContributionsIngressSize, wgpuSetContributionsCommand, wgpuSlimContributionsView, WGPU_CONTRIBUTIONS_SLIM_VIEW } from "@semio-tech/framework-renderer-wgpu/plugin-bridge/contributions-and-effects";
+import { prepareWgpuContributionsIngress } from "../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts";
 import { wgpuGuestAnswerPages, wgpuHostAnswerCeilingBytes } from "@semio-tech/framework-renderer-wgpu/plugin-bridge/typed-operations-and-handle";
 import { activationEventEnvelope, createTurnOutcomeBroadcast, hostEffectInvocationV1, type TurnOutcome } from "@semio-tech/framework";
 import { AppChannelClient, type AppChannelHandle, AppChannelRequestSequence, decodeAppCommand, encodeAppCommand, encodeAppFrame, encodePackValue } from "@semio-tech/framework-os";
@@ -154,10 +155,13 @@ describe("wgpu contributions command ingress", () => {
     const live = { locale: "en", terminology: "native", panelJson: "n".repeat(laws.laws.commandIngress.fatViewChars) };
     const sequenceCase = laws.laws.commandIngress.sequenceCases[1]!;
     const slimView = wgpuSlimContributionsView(live);
-    const slim = wgpuContributionsIngressSize(command, slimView, sequenceCase.sequence);
+    const slim = prepareWgpuContributionsIngress(command, slimView, sequenceCase.sequence);
     const fat = wgpuContributionsIngressSize(command, live, sequenceCase.sequence);
-    const commandBytes = encodePackValue(command);
-    const encoded = await actualAppChannelCommand(sequenceCase.ownerBefore, commandBytes, slimView);
+    const encoded = await actualAppChannelCommand(sequenceCase.ownerBefore, slim.commandPack, slimView);
+    const ingress = decodeAppCommand(encoded);
+    if (!("Command" in ingress)) throw new Error("expected a contribution command");
+    expect(Uint8Array.from(ingress.Command.command)).toEqual(slim.commandPack);
+    expect(slim.commandBytes).toBe(slim.commandPack.byteLength);
     expect(wgpuSlimContributionsView(live).panelJson).toBeUndefined();
     expect(wgpuSlimContributionsView(live).contributionsJson).toBeUndefined();
     expect(json.length).toBeGreaterThan(laws.laws.commandIngress.payloadChars);

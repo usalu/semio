@@ -7,7 +7,7 @@ use semio_s_artifact_stdio_xml::schema::{diff::{XmlAttrAdded, XmlAttributesDiff,
 pub struct WorksheetInsertion<'a> {
     pub index: usize,
     pub previous: Option<u32>,
-    pub next: Option<PositionedWorksheetChild<'a>>,
+    pub next: Option<PositionedWorksheetChild<'a, 'a>>,
 }
 
 /// 📏️ Retains the first insertion successor and its preceding position without storing worksheet nodes.

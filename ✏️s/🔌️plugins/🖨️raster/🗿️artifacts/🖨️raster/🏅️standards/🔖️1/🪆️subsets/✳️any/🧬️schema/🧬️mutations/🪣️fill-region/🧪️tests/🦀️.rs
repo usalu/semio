@@ -31,7 +31,7 @@ fn seed(x: u32, y: u32) -> RasterSeed {
 
 /// 🧱️ A red wall down column 2 of the blank layer: a region split in two.
 fn walled() -> RasterMutation {
-    paint_stroke("paint", "pixels", "brush", RasterBrush { size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![1.0, 0.0, 0.0, 1.0] }, vec![RasterStrokePoint { x: 2.5, y: 0.0 }, RasterStrokePoint { x: 2.5, y: 4.0 }])
+    paint_stroke("paint", "pixels", "brush", RasterBrush { pressure_size: false, pressure_opacity: false, size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![1.0, 0.0, 0.0, 1.0] }, vec![RasterStrokePoint { pressure: 255, x: 2.5, y: 0.0 }, RasterStrokePoint { pressure: 255, x: 2.5, y: 4.0 }])
 }
 
 /// ✂️ `fill` clipped to the selection runs `(start, length, coverage)`.

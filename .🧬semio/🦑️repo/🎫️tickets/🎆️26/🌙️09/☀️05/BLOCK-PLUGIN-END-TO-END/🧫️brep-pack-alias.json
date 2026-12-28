@@ -1,0 +1,7 @@
+{
+  "package": "semio-framework-pack",
+  "rustLibrary": "pack",
+  "optionalFeature": "brep",
+  "requiredTrait": "crate::pack::snapshot::ArtifactPack",
+  "sites": 2
+}

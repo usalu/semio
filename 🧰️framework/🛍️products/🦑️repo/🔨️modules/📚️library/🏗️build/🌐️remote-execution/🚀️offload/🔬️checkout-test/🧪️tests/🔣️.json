@@ -14,7 +14,9 @@
     {"name": "a later segment with fewer bytes is covered", "need": {"g1-m01": {"segment": 3, "bytes": 900}}, "have": {"g1-m01": {"segment": 4, "bytes": 0}}, "covered": true, "behind": []},
     {"name": "an earlier byte is behind", "need": {"g1-m01": {"segment": 3, "bytes": 100}}, "have": {"g1-m01": {"segment": 3, "bytes": 99}}, "covered": false, "behind": ["g1-m01"]},
     {"name": "an earlier segment with more bytes is behind", "need": {"g1-m01": {"segment": 3, "bytes": 0}}, "have": {"g1-m01": {"segment": 2, "bytes": 9999}}, "covered": false, "behind": ["g1-m01"]},
-    {"name": "an origin the replica never saw is behind", "need": {"g1-m01": {"segment": 1, "bytes": 1}, "g1-m02": {"segment": 0, "bytes": 0}}, "have": {"g1-m01": {"segment": 1, "bytes": 1}}, "covered": false, "behind": ["g1-m02"]},
+    {"name": "an origin the replica never saw is behind once the requester read an event of it", "need": {"g1-m01": {"segment": 1, "bytes": 1}, "g1-m02": {"segment": 0, "bytes": 1}}, "have": {"g1-m01": {"segment": 1, "bytes": 1}}, "covered": false, "behind": ["g1-m02"]},
+    {"name": "an origin nobody read an event of asks for nothing", "need": {"g1-m01": {"segment": 1, "bytes": 1}, "w1": {"segment": 0, "bytes": 0}}, "have": {"g1-m01": {"segment": 1, "bytes": 1}}, "covered": true, "behind": []},
+    {"name": "an empty segment after the first one is a position like any other", "need": {"g1-m02": {"segment": 1, "bytes": 0}}, "have": {}, "covered": false, "behind": ["g1-m02"]},
     {"name": "extra origins in the replica do not matter", "need": {"g1-m01": {"segment": 1, "bytes": 1}}, "have": {"g1-m01": {"segment": 2, "bytes": 0}, "g1-m09": {"segment": 7, "bytes": 7}}, "covered": true, "behind": []},
     {"name": "an empty need is covered by anything", "need": {}, "have": {}, "covered": true, "behind": []},
     {"name": "behind origins are sorted", "need": {"g1-m03": {"segment": 5, "bytes": 5}, "g1-m01": {"segment": 5, "bytes": 5}}, "have": {"g1-m03": {"segment": 4, "bytes": 5}, "g1-m01": {"segment": 5, "bytes": 4}}, "covered": false, "behind": ["g1-m01", "g1-m03"]}

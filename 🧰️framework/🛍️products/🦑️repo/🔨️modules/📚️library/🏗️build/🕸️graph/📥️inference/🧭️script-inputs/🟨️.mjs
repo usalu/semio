@@ -5,9 +5,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 /** 🫥️ Whether an observed field read failed because the field is absent: the stable refusal key of the observation. */
 export const fieldAbsentV1=error=>String(error?.key).endsWith("observation.field-absent");
 import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
-import { readdirSync as vReaddirV1, closeSync as vCloseV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
+import { readdirSync as vReaddirV1, closeSync as vCloseV1, existsSync as vExistsV1, fstatSync as vFstatV1, lstatSync as vLstatV1, mkdirSync as vMkdirV1, openSync as vOpenV1, readFileSync as vReadV1, writeFileSync as vWriteV1, renameSync as vRenameV1, rmSync as vRmV1 } from "node:fs";
 import { tmpdir as vTmpV1 } from "node:os";
 import { setTimeout as claimDelayV1 } from "node:timers/promises";
+import { statSync as vStatV1, utimesSync as vUtimesV1 } from "node:fs";
+import { CLOSURE_CONTENT_RETENTION_V1, pruneClosureContentV1 } from "./🧹️retention/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
 import { createWeakCollectionTrackerV1, sharedBytesV1 } from "../../../🧠️memory/📋️slice-report/🟨️.mjs";
 import { creditOwnerSharedV1, throwIfOwnerExceededV1 } from "../../../🧠️memory/🎯️owner-scope/🟨️.mjs";
@@ -943,25 +945,32 @@ function writeClosureContentV1(workspaceRoot, graph, keys, segments, fact) {
       files.set(record.name, record.extra.sha256);
     }
     const directory = closureContentDirectoryV1(workspaceRoot);
-    if (!existsSync(dirname(directory))) return;
+    if (!vExistsV1(dirname(directory))) return;
     const target = join(directory, closureContentNameV1(segments, fact));
-    if (existsSync(target)) return;
+    if (vExistsV1(target)) return;
     vMkdirV1(directory, { recursive: true });
     const temporary = target + "." + process.pid + ".tmp";
     vWriteV1(temporary, JSON.stringify({ version: 1, digest: fact.digest, answer: fact.answer, segments, files: [...files].sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0), lookups: closureLookupsV1(resolve(workspaceRoot), [...files.keys()]) }));
     vRenameV1(temporary, target);
+    pruneClosureContentV1(directory);
   } catch {}
+}
+/** 🕰️ Marks a content record as used, at most once per touch period, so the retention keeps the records that still answer. */
+function touchClosureContentV1(file) {
+  try { const now = Date.now(); if (now - vStatV1(file).mtimeMs >= CLOSURE_CONTENT_RETENTION_V1.touchMilliseconds) vUtimesV1(file, new Date(now), new Date(now)); } catch {}
 }
 /** 🧾️ Whether the bytes of every file the content record of a row names are the recorded ones now (and the record answers what the row recorded); false without a record. */
 function closureContentHoldsV1(workspaceRoot, segments, fact) {
   if (typeof fact?.digest !== "string" || !/^[0-9a-f]{64}$/u.test(fact.digest)) return false;
-  let record; try { record = JSON.parse(vReadV1(join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact)), "utf8")); } catch { return false; }
+  const file = join(closureContentDirectoryV1(workspaceRoot), closureContentNameV1(segments, fact));
+  let record; try { record = JSON.parse(vReadV1(file, "utf8")); } catch { return false; }
   if (record?.version !== 1 || record.digest !== fact.digest || record.answer !== fact.answer || JSON.stringify(record.segments) !== JSON.stringify(segments) || !Array.isArray(record.files) || !Array.isArray(record.lookups)) return false;
   const root = resolve(workspaceRoot);
   if (JSON.stringify(closureLookupsV1(root, record.files.map(entry => entry?.[0]).filter(workspaceNameAdmittedV1))) !== JSON.stringify(record.lookups)) return false;
   for (const entry of record.files) {
     if (!Array.isArray(entry) || entry.length !== 2 || !workspaceNameAdmittedV1(entry[0]) || fileSha256V1(resolve(root, entry[0].slice(WORKSPACE_NAME_V1.length))) !== entry[1]) return false;
   }
+  touchClosureContentV1(file);
   return true;
 }
 /** 🪪️ Whether the `closure-graph` row of a walk still holds: what the running round answered for its question, else what the stored nodes of the machine's graph give while every node the question reaches is witnessed ({@link closureGraphDigestSyncV1}); it holds while the closure digest is the recorded one, or, after the digest moved, while the answer through the row's view is the recorded one (an edit the view leaves out). A question that cannot be decided without visiting modules does not hold here (an asynchronous judge prepares it first, {@link prepareClosureGraphRowsV1}), so the verdict is never wrong, at worst an entry is derived again. */

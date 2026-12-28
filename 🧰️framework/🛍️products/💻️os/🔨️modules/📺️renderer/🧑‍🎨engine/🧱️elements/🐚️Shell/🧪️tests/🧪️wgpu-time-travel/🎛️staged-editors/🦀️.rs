@@ -91,9 +91,19 @@ fn staging_splices_axes_and_reads_the_selection_domain() {
     assert!(reference_selection_ids(&selection(), Some("vortex"), Some("region")).is_empty(), "another granularity is not this argument's");
     assert_eq!(reference_selection_ids(&selection(), None, None), ["n1", "n2"], "the one domain that selects anything");
     let mut shell = session_shell();
+    shell.docs.session.as_mut().unwrap().app.window_kinds.first_mut().actions.push(semio_framework::ActionDefinition {
+        in_palette: true,
+        args: editor_defs(),
+        ..semio_framework::ActionDefinition::new_catalog("move", LocalizedLabel::data("Move"), semio_framework::ActionKind::View)
+    });
     let stage = |args: Value| ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: Some(DslValue::from(args)) };
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(serde_json::json!({ "window": "main", "action": "move", "arg": "offset", "index": 1, "dims": 3, "tuple": [0.0, 0.0, 0.0], "value": 4.0 })))).expect("stages");
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(serde_json::json!({ "window": "main", "action": "move", "arg": "offset", "index": 2, "dims": 3, "tuple": [0.0, 0.0, 0.0], "value": 5.0 })))).expect("stages");
+    for (window, action, arg) in [("gone", "move", "offset"), ("main", "gone", "offset"), ("main", "move", "gone")] {
+        let stale = stage(serde_json::json!({ "window": window, "action": action, "arg": arg, "value": 9 }));
+        semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stale)).unwrap();
+        assert!(!shell.commands.staged_map_for(window, action).contains_key(arg));
+    }
     assert_eq!(shell.commands.staged_map_for("main", "move").get("offset"), Some(&serde_json::json!([0.0, 4.0, 5.0])), "the second axis keeps the first");
 }
 

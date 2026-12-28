@@ -1,5 +1,4 @@
-/** 📏️ Point, distance and elevation-profile measurement on the embedded terrain grid: the sampling follows the drawn triangles, the state is ephemeral and local to one viewport. Schema: {@link ./🧬️schema/🔣️.json}. */
-import { terrainPointerInterrupts, terrainPointerSlop } from "../👆️pointer/🟦️.ts";
+/** 📏️ Sampling, distance and elevation profile on the embedded terrain grid, following the drawn triangles. Schema: {@link ./🧬️schema/🔣️.json}. */
 
 export type TerrainMeasurePoint = readonly [longitude: number, latitude: number];
 
@@ -28,7 +27,7 @@ export type TerrainMeasurement = {
   readonly profile: readonly TerrainProfileSegment[];
 };
 
-const EARTH_MEAN_RADIUS_METRES = 6_371_008.8;
+export const EARTH_MEAN_RADIUS_METRES = 6_371_008.8;
 const TOLERANCE = 1e-9;
 const DEGREES = 180 / Math.PI;
 
@@ -49,14 +48,14 @@ export function parseTerrainMeasureGrid(terrainJson: string | undefined): Terrai
 }
 
 /** 🕳️ Whether a north-first grid node carries data; the mask counts from the south. */
-function present(grid: TerrainMeasureGrid, row: number, column: number): boolean {
+export function terrainNodePresent(grid: TerrainMeasureGrid, row: number, column: number): boolean {
   const ordinal = (grid.rowsMillimetres.length - 1 - row) * grid.rowsMillimetres[0]!.length + column;
   const byte = Number.parseInt(grid.missingSamples?.slice(2 * (ordinal >> 3), 2 * (ordinal >> 3) + 2) || "0", 16);
   return (byte & (1 << (ordinal % 8))) === 0;
 }
 
 /** 🧭️ A point in north-first cell units, the space the mesh triangles are laid out in. */
-function cellCoordinates({ bounds: [west, south, east, north], rowsMillimetres }: TerrainMeasureGrid, [longitude, latitude]: TerrainMeasurePoint): [number, number] {
+export function terrainCellCoordinates({ bounds: [west, south, east, north], rowsMillimetres }: TerrainMeasureGrid, [longitude, latitude]: TerrainMeasurePoint): [number, number] {
   return [(longitude - west) / (east - west) * (rowsMillimetres[0]!.length - 1), (north - latitude) / (north - south) * (rowsMillimetres.length - 1)];
 }
 
@@ -85,7 +84,7 @@ function faceAt(grid: TerrainMeasureGrid, at: readonly [number, number]): Face |
     for (const column of cells(x, width)) {
       for (const half of [0, 1] as const) {
         const face = { row, column, half };
-        if (corners(face, at).every(([r, c, weight]) => weight >= -TOLERANCE && present(grid, r, c))) return face;
+        if (corners(face, at).every(([r, c, weight]) => weight >= -TOLERANCE && terrainNodePresent(grid, r, c))) return face;
       }
     }
   }
@@ -100,9 +99,23 @@ function planeElevation(grid: TerrainMeasureGrid, face: Face, at: readonly [numb
 
 /** ⛰️ Elevation in metres on the drawn surface, or `null` outside it and on holes. */
 export function terrainElevationAt(grid: TerrainMeasureGrid, point: TerrainMeasurePoint): number | null {
-  const at = cellCoordinates(grid, point);
+  const at = terrainCellCoordinates(grid, point);
   const face = faceAt(grid, at);
   return face && planeElevation(grid, face, at);
+}
+
+/** 📉️ Steepness in degrees of the drawn triangle under a point, or `null` outside the surface and on holes. */
+export function terrainSlopeAt(grid: TerrainMeasureGrid, point: TerrainMeasurePoint): number | null {
+  const at = terrainCellCoordinates(grid, point);
+  const face = faceAt(grid, at);
+  if (!face) return null;
+  const { bounds: [west, south, east, north], rowsMillimetres } = grid;
+  const eastward = (east - west) / (rowsMillimetres[0]!.length - 1) / DEGREES * EARTH_MEAN_RADIUS_METRES * Math.cos(point[1] / DEGREES);
+  const southward = (north - south) / (rowsMillimetres.length - 1) / DEGREES * EARTH_MEAN_RADIUS_METRES;
+  const origin = planeElevation(grid, face, [face.column, face.row]);
+  const gradientEast = (planeElevation(grid, face, [face.column + 1, face.row]) - origin) / eastward;
+  const gradientSouth = (planeElevation(grid, face, [face.column, face.row + 1]) - origin) / southward;
+  return Math.atan(Math.hypot(gradientEast, gradientSouth)) * DEGREES;
 }
 
 /** 🌍️ Great-circle distance in metres on the mean Earth sphere. */
@@ -128,8 +141,8 @@ function breaks(from: readonly [number, number], to: readonly [number, number]):
 /** 📐️ Everything between two points, along the straight line the viewport draws between them. */
 export function terrainMeasurement(grid: TerrainMeasureGrid, from: TerrainMeasurePoint, to: TerrainMeasurePoint): TerrainMeasurement {
   const distance = terrainDistanceMetres(from, to);
-  const start = cellCoordinates(grid, from);
-  const end = cellCoordinates(grid, to);
+  const start = terrainCellCoordinates(grid, from);
+  const end = terrainCellCoordinates(grid, to);
   const at = (fraction: number): [number, number] => [start[0] + (end[0] - start[0]) * fraction, start[1] + (end[1] - start[1]) * fraction];
   const fractions = breaks(start, end);
   const profile: TerrainProfileSegment[] = [];
@@ -205,63 +218,4 @@ export function parseTerrainDegrees(text: string, limit: 90 | 180): number | nul
   if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/u.test(trimmed)) return null;
   const value = Number(trimmed.replace(",", "."));
   return Math.abs(value) <= limit ? value : null;
-}
-
-export type TerrainMeasureState = {
-  readonly from: TerrainMeasurePoint | null;
-  readonly to: TerrainMeasurePoint | null;
-  readonly pointer: TerrainMeasurePoint | null;
-};
-
-export type TerrainMeasureStore = ReturnType<typeof createTerrainMeasureStore>;
-
-const EMPTY: TerrainMeasureState = { from: null, to: null, pointer: null };
-
-export function createTerrainMeasureStore() {
-  let state = EMPTY;
-  const listeners = new Set<() => void>();
-  const publish = (next: TerrainMeasureState): void => {
-    if (JSON.stringify(state) === JSON.stringify(next)) return;
-    state = next;
-    for (const listener of listeners) listener();
-  };
-  return {
-    get: (): TerrainMeasureState => state,
-    subscribe: (listener: () => void): (() => void) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-    pick: (point: TerrainMeasurePoint): void => publish(state.from && !state.to ? { ...state, to: point } : { ...state, from: point, to: null }),
-    set: (from: TerrainMeasurePoint, to: TerrainMeasurePoint | null): void => publish({ ...state, from, to }),
-    hover: (pointer: TerrainMeasurePoint | null): void => publish({ ...state, pointer }),
-    clear: (): void => publish(EMPTY),
-  };
-}
-
-const CLICK_SLOP_PIXELS = 4;
-
-/** 🖱️ Tells a click from a camera drag: the press must end where it began, with no second pointer in between. */
-export class TerrainMeasurePress {
-  private press: { readonly pointer: number; readonly x: number; readonly y: number; readonly type: string } | undefined;
-
-  begin(pointer: number, x: number, y: number, primary: boolean, type = "mouse"): void {
-    if (this.press && !terrainPointerInterrupts(this.press.type, type)) return;
-    this.press = primary ? { pointer, x, y, type } : undefined;
-  }
-
-  /** ✋️ A pointer that went down anywhere, or was cancelled, ends the press it does not belong to. */
-  interrupt(pointer: number, type: string): void {
-    if (this.press && this.press.pointer !== pointer && terrainPointerInterrupts(this.press.type, type)) this.press = undefined;
-  }
-
-  cancel(pointer: number): void {
-    if (this.press?.pointer === pointer) this.press = undefined;
-  }
-
-  finish(pointer: number, x: number, y: number): boolean {
-    const press = this.press;
-    if (!press || press.pointer !== pointer) return false;
-    this.press = undefined;
-    return Math.hypot(x - press.x, y - press.y) <= terrainPointerSlop(press.type, CLICK_SLOP_PIXELS);
-  }
 }

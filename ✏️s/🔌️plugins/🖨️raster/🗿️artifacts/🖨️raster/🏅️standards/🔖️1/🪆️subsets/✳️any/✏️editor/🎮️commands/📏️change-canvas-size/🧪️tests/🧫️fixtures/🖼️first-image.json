@@ -1,0 +1,10 @@
+{
+  "canvas": { "x": -256, "y": -256, "width": 512, "height": 512 },
+  "layer": { "kind": "pixel", "id": "paint", "name": "Paint", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": { "x": 0, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1 }, "mask": null, "width": 4, "height": 4, "imageKey": "source" },
+  "cases": [
+    { "name": "a photo larger than the canvas", "layered": false, "width": 1000, "height": 700, "expected": { "x": -500, "y": -350, "width": 1000, "height": 700 } },
+    { "name": "a picture smaller than the canvas", "layered": false, "width": 301, "height": 200, "expected": { "x": -150.5, "y": -100, "width": 301, "height": 200 } },
+    { "name": "a picture of the canvas size", "layered": false, "width": 512, "height": 512, "expected": null },
+    { "name": "a document that already has a layer", "layered": true, "width": 1000, "height": 700, "expected": null }
+  ]
+}

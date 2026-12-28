@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_shell_chrome_state::{window_actions_surface_id, window_measures_surface_id, window_projection_surface_id, window_search_surface_id};
 
 //#region ShellInput
 /// 🎯️ What [`ShellDockState::focus_window_of_kind`] did: raised a window that was open, or opened the window first.
@@ -95,16 +96,14 @@ impl ShellDockState {
         PanelAnchor::ALL.into_iter().find(|anchor| self.dock_tabs.tabs(*anchor).iter().any(|node| dock_tab_node_carries(node, tab_id)))
     }
 
-    /// ⌨️ The native shell's keyboard ring — React's DOM order has no twin without a DOM, so it is the chrome's
-    /// accessibility publication (every focusable, enabled, visible control, in reading order) followed by the
-    /// dock's windows. The keyboard, a platform assistive technology and the browser mirror therefore reach
-    /// exactly the same controls (ticket 26/09/23 slice WG10).
-    pub fn keyboard_ring(&self, chrome: &ChromeState) -> Vec<ShellKeyboardStop> {
-        let mut ring: Vec<ShellKeyboardStop> = chrome.presented_chrome_accessibility.iter().filter(|node| node.focusable && !node.disabled && !node.hidden).map(|node| ShellKeyboardStop::Chrome(node.key.clone())).collect();
-        let mut order = Vec::new();
-        dock_window_order(&self.dock.root, &mut Vec::new(), &mut order);
-        ring.extend(order.into_iter().map(|(path, window_id)| ShellKeyboardStop::Window(path, window_id)));
-        ring
+    /// ⌨️ The native shell's keyboard ring over this dock's windows, see [`keyboard_stop_order`]. The chrome part is the
+    /// accessibility publication (every focusable, enabled, visible control), placed by `place`, so keyboard, assistive
+    /// technology and the browser mirror reach the same controls.
+    pub fn keyboard_ring(&self, chrome: &ChromeState, place: impl Fn(&str, Option<[f32; 4]>) -> KeyboardPlace, panels: &[(Option<PanelAnchor>, String)], has_tab_stops: impl Fn(&str) -> bool) -> Vec<ShellKeyboardStop> {
+        let controls: Vec<(KeyboardPlace, String)> = chrome.presented_chrome_accessibility.iter().filter(|node| node.focusable && !node.disabled && !node.hidden).map(|node| (place(&node.key, node.rect), node.key.clone())).collect();
+        let mut windows = Vec::new();
+        dock_window_order(&self.dock.root, &mut Vec::new(), &mut windows);
+        keyboard_stop_order(&controls, panels, &windows, has_tab_stops)
     }
 
     //#region ⌨️ShellShortcutDispatch
@@ -249,12 +248,84 @@ impl ShellDockState {
 
 //#endregion ShellInput
 
-/// 🪟️ Read-only walk of the dock tree collecting `(stack path, window id)` in tab/visual order
-/// (depth-first Row/Column child order, each Stack's own tab order). Duplicated locally rather than
-/// reusing `dock`'s own module-private `find_stack_path`-style traversal, because that helper is
-/// private to the `dock` module and this region (`shell::ShellInput`) must not edit `dock` to expose
-/// a public equivalent (region-claims.json `must_not_touch`). `DockNode`'s variants/fields are
-/// public, so this is a plain read of already-public state, not a layering violation.
+/// 🗺️ The shared area table both renderers follow.
+///
+/// @see [`🔣️.json`](../../../../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json)
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct KeyboardAreas {
+    areas: Vec<KeyboardArea>,
+    window_stops: Vec<KeyboardWindowPart>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum KeyboardArea {
+    Navbar,
+    Panels,
+    Windows,
+    Footer,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum KeyboardWindowPart {
+    Frame,
+    Content,
+    Measures,
+    Actions,
+    Search,
+    Projection,
+}
+
+static KEYBOARD_AREAS: std::sync::LazyLock<KeyboardAreas> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json")).expect("keyboard area table"));
+
+/// ⌨️ The Tab order of the shell, React's document order: navbar controls, then per panel anchor its tabs and its body,
+/// then per window its controls, its own frame stop and its surfaces, then the footer. A surface is a stop only while it
+/// holds a Tab stop.
+pub fn keyboard_stop_order(chrome: &[(KeyboardPlace, String)], panels: &[(Option<PanelAnchor>, String)], windows: &[(Vec<usize>, String)], has_tab_stops: impl Fn(&str) -> bool) -> Vec<ShellKeyboardStop> {
+    let table = &*KEYBOARD_AREAS;
+    let controls = |wanted: &dyn Fn(&KeyboardPlace) -> bool| chrome.iter().filter(|(place, _)| wanted(place)).map(|(_, key)| ShellKeyboardStop::Chrome(key.clone())).collect::<Vec<_>>();
+    let bodies = |anchor: Option<PanelAnchor>| panels.iter().filter(|(owner, surface)| *owner == anchor && has_tab_stops(surface)).map(|(_, surface)| ShellKeyboardStop::Surface(surface.clone())).collect::<Vec<_>>();
+    let mut ring = Vec::new();
+    for area in &table.areas {
+        match area {
+            KeyboardArea::Navbar => ring.extend(controls(&|place| *place == KeyboardPlace::Navbar)),
+            KeyboardArea::Panels => {
+                for anchor in PanelAnchor::ALL {
+                    ring.extend(controls(&|place| *place == KeyboardPlace::Panel(anchor)));
+                    ring.extend(bodies(Some(anchor)));
+                }
+                ring.extend(bodies(None));
+            }
+            KeyboardArea::Windows => {
+                for (path, window_id) in windows {
+                    ring.extend(controls(&|place| matches!(place, KeyboardPlace::Window(owner) if owner == window_id)));
+                    for part in &table.window_stops {
+                        let surface = match part {
+                            KeyboardWindowPart::Frame => {
+                                ring.push(ShellKeyboardStop::Window(path.clone(), window_id.clone()));
+                                continue;
+                            }
+                            KeyboardWindowPart::Content => window_id.clone(),
+                            KeyboardWindowPart::Measures => window_measures_surface_id(window_id),
+                            KeyboardWindowPart::Actions => window_actions_surface_id(window_id),
+                            KeyboardWindowPart::Search => window_search_surface_id(window_id),
+                            KeyboardWindowPart::Projection => window_projection_surface_id(window_id),
+                        };
+                        if has_tab_stops(&surface) {
+                            ring.push(ShellKeyboardStop::Surface(surface));
+                        }
+                    }
+                }
+                ring.extend(controls(&|place| matches!(place, KeyboardPlace::Window(owner) if !windows.iter().any(|(_, id)| id == owner))));
+            }
+            KeyboardArea::Footer => ring.extend(controls(&|place| *place == KeyboardPlace::Footer)),
+        }
+    }
+    ring
+}
+
 pub fn dock_window_order(node: &semio_renderer_wgpu_dock::DockNode, path: &mut Vec<usize>, out: &mut Vec<(Vec<usize>, String)>) {
     match node {
         semio_renderer_wgpu_dock::DockNode::Stack { windows, .. } => {

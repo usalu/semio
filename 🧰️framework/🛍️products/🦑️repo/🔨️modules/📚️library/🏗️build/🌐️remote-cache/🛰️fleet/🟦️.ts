@@ -1,7 +1,7 @@
 import {withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {STORE_REACH_POLICY_V1,storeReachableV1} from "../🛜️store-reach/🟦️.ts";
-import {readFileSync} from "node:fs";
+import {existsSync,readFileSync} from "node:fs";
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
 import {dirname,isAbsolute,join,resolve} from "node:path";
@@ -142,12 +142,45 @@ async function retryRefusedOnceV1(send:typeof fetch,input:RequestInfo|URL,init?:
  return send(input,init);
 }
 
+const demanding=new Set<string>();let saidUnsigned=false;
+/** 🏠️ The checkout that holds `start`: the nearest directory at or above it with `.cache/f/machine.json`; `undefined` outside any checkout. */
+export function fleetCheckoutRootV1(start:string):string|undefined{
+ for(let at=start;;at=dirname(at)){if(existsSync(join(at,".cache","f","machine.json")))return at;if(dirname(at)===at)return undefined;}
+}
+/** 🙊️ The answer for a request that was not sent because it would have gone without a signature to a cache that demands one. */
+const unsentResponseV1=(where:string):Response=>{
+ const text=`Not sent: ${where} demands a fleet signature and this process has no identity for it (set SEMIO_WORKSPACE_ROOT to the checkout). / Nicht gesendet: ${where} verlangt eine Flotten-Signatur und dieser Prozess hat dafür keine Identität (SEMIO_WORKSPACE_ROOT auf die Arbeitskopie setzen).`;
+ if(!saidUnsigned){saidUnsigned=true;console.error(text);}
+ return new Response(text+"\n",{status:401,headers:{"content-type":"text/plain","x-semio-refusal":"unsigned"}});
+};
+
 /** 🪝️ The fleet transport applies endpoint-scoped bearer or role credentials. Observation requires credentials and skips client counters, refusal holds and identity refresh. */
-export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;shortLived?:boolean;retryRefused?:boolean;observeOnly?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
+export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;shortLived?:boolean;retryRefused?:boolean;observeOnly?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;checkoutStarts?:readonly string[];roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
  const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??cacheTransportV1(environment,{...root===undefined?{}:{root},...options.shortLived===undefined?{}:{shortLived:options.shortLived}}),tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
  const signed=root===undefined?undefined:fleetSignedFetchV1({root,audience,...(options.roleOf===undefined?{}:{roleOf:options.roleOf}),fetch:base});
  const named=(url:string):boolean=>{if(root===undefined)return false;const copy=facted(root);if(copy===undefined)return false;const where=origin(url);return copy.candidates.some(endpoint=>origin(endpoint)===where)||(copy.selectedExecution!==null&&(origin(copy.selectedExecution)===where||sameHost(copy.selectedExecution,url)))||(copy.facts.execution!==undefined&&copy.candidates.some(endpoint=>sameHost(endpoint,url)));};
  const pointer=filled(environment,policy.environment.endpoint),explicitNow=():string|undefined=>pointer===undefined||pointerSupersededV1(environment,policy.environment.endpoint,root===undefined?undefined:facted(root)?.candidates)?undefined:pointer;
+ const lateSigned=(url:string,method:string,input:RequestInfo|URL,init:RequestInit|undefined):Promise<Response>|undefined=>{
+  const role=options.roleOf?.(method,new URL(url).pathname)??(method==="GET"||method==="HEAD"?"cache-read":"cache-write");
+  if(!fleetRoleAudienceV1(role,audience))return undefined;
+  for(const start of options.checkoutStarts??[process.cwd(),import.meta.dir]){
+   const found=fleetCheckoutRootV1(start);
+   if(found!==undefined&&facted(found)?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&loadFleetSignerV1(found,role)!==undefined)return fleetSignedFetchV1({root:found,audience,roleOf:()=>role,fetch:base})(input,init);
+  }
+  return undefined;
+ };
+ const bare=async(url:string,method:string,input:RequestInfo|URL,init:RequestInit|undefined):Promise<Response>=>{
+  const where=origin(url);
+  if(new URL(url).pathname==="/healthz"||new Headers(init?.headers).has("authorization"))return base(input,init);
+  if(environment.SEMIO_REMOTE_CACHE_SIGNED==="1"||demanding.has(where))return lateSigned(url,method,input,init)??unsentResponseV1(where);
+  const response=await base(input,init);
+  if(response.status!==401||response.headers.get("www-authenticate")!=="Semio-Fleet")return response;
+  demanding.add(where);
+  const again=replayable(input,init)?lateSigned(url,method,input,init):undefined;
+  if(again===undefined)return response;
+  await response.body?.cancel().catch(()=>{});
+  return again;
+ };
  const send=((input:RequestInfo|URL,init?:RequestInit)=>{
   const url=typeof input==="string"||input instanceof URL?String(input):input.url,isNamed=named(url),method=(init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:"GET")).toUpperCase();
   const role=isNamed?(options.roleOf?.(method,new URL(url).pathname)??(method==="GET"||method==="HEAD"?"cache-read":"cache-write")):undefined;
@@ -161,7 +194,7 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
   if(canSign&&facts!==undefined&&facts.cache.transport==="sealed"&&copied?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&root!==undefined)return sealedSignedV1(root,facts.group,audience,base,role!,options.maximumResponseBytes)(input,init);
   if(canSign&&signed!==undefined)return signed(input,init);
   if(canUseToken){const headers=new Headers(init?.headers);headers.set("authorization",`Bearer ${token}`);return base(input,{...init,headers});}
-  return base(input,init);
+  return bare(url,method,input,init);
  }) as typeof fetch;
  if(options.observeOnly)return send;
  const counted=(input:RequestInfo|URL,init?:RequestInit):Promise<Response>=>{
@@ -181,6 +214,7 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
   const stamp=holds.stamp();
   return counted(input,init).then(async response=>{
    holds.clear(outage);
+   if(response.headers.get("x-semio-refusal")==="unsigned")return response;
    if(!refusing(response.status)){if(response.status<500)holds.clear(kind);return response;}
    if(replayable(input,init)&&!refreshed.has(stamp)){
     if(refreshed.size>=8)refreshed.clear();

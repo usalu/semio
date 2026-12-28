@@ -636,7 +636,7 @@ function GraphExactValueInput({ label, slider, style, onClose }: { readonly labe
       type="text"
       inputMode="decimal"
       aria-label={label}
-      className="absolute w-[6em] rounded border border-accent bg-background text-right tabular-nums text-foreground"
+      className="absolute w-[6em] border border-accent bg-background text-right tabular-nums text-foreground"
       style={style}
       value={text}
       onFocus={(event) => event.currentTarget.select()}
@@ -667,7 +667,7 @@ export function GraphNoteEditor({ label, text, at, onClose }: { readonly label: 
       autoFocus
       rows={3}
       aria-label={label}
-      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 rounded border border-accent bg-background p-1 text-sm text-foreground"
+      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 border border-accent bg-background p-1 text-sm text-foreground"
       style={{ left: at.x, top: at.y }}
       value={value}
       onFocus={(event) => event.currentTarget.select()}

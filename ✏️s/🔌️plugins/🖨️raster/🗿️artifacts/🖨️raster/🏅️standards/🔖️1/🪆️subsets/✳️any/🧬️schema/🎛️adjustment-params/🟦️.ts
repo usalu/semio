@@ -1,8 +1,9 @@
 /** 🎛️ The TypeScript twin of the adjustment parameter parser: the closed kind list, identity defaults and the effect of one
  * parameter map. `brightnessContrast` keeps its two decimal parameters; the other seven kinds are pixel effects. */
+import { parseCube } from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🧊️cube/🟦️.ts";
 import type { Channel, Effect } from "../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🧬️schema/🟦️.ts";
 
-export const RASTER_ADJUSTMENT_KINDS = ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"] as const;
+export const RASTER_ADJUSTMENT_KINDS = ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise", "exposure", "vibrance", "lut"] as const;
 export type RasterAdjustmentKind = (typeof RASTER_ADJUSTMENT_KINDS)[number];
 
 /** 🫥️ Every parameter of each kind with the value an unstated one has. */
@@ -15,6 +16,9 @@ export const RASTER_ADJUSTMENT_DEFAULTS: Readonly<Record<RasterAdjustmentKind, R
   threshold: { level: 128 },
   posterize: { levels: 4 },
   noise: { seed: 1, amount: 0, distribution: "uniform", monochrome: false },
+  exposure: { exposure: 0, offset: 0, gamma: 100 },
+  vibrance: { vibrance: 0, saturation: 0 },
+  lut: { cube: "", amount: 100 },
 };
 
 /** 🚫️ Names the offending parameter, `kind` for an unknown kind. */
@@ -57,7 +61,14 @@ function reader(kind: RasterAdjustmentKind, params: Readonly<Record<string, unkn
   return { read, number, choice, flag, balance, points, channel };
 }
 
-/** 🚦️ Parses the parameters of one of the seven effect kinds; an absent one has its default, unknown names are ignored. */
+/** 🧊️ The table of a stated `.cube` text, the identity for an empty one. */
+function cubeTable(text: unknown): { size: number; table: Uint8Array } {
+  if (text === "") return { size: 2, table: Uint8Array.from({ length: 24 }, (_, at) => ((Math.floor(at / 3) >> at % 3) & 1) * 255) };
+  if (typeof text !== "string") return fail("cube");
+  try { return parseCube(text); } catch { return fail("cube"); }
+}
+
+/** 🚦️ Parses the parameters of one of the ten effect kinds; an absent one has its default, unknown names are ignored. */
 export function adjustmentEffect(kind: string, params: Readonly<Record<string, unknown>>): Effect {
   if (kind === "brightnessContrast" || !(RASTER_ADJUSTMENT_KINDS as readonly string[]).includes(kind)) return fail("kind");
   const read = reader(kind as RasterAdjustmentKind, params);
@@ -73,6 +84,9 @@ export function adjustmentEffect(kind: string, params: Readonly<Record<string, u
     case "threshold": return { kind: "threshold", level: read.number("level", 0, 255) };
     case "posterize": return { kind: "posterize", levels: read.number("levels", 2, 256) };
     case "noise": return { kind: "noise", seed: read.number("seed", 0, 0xffffffff), amount: read.number("amount", 0, 255), distribution: read.choice("distribution", ["uniform", "gaussian"]), monochrome: read.flag("monochrome") };
+    case "exposure": return { kind: "exposure", exposure: read.number("exposure", -500, 500), offset: read.number("offset", -500, 500), gamma: read.number("gamma", 10, 999) };
+    case "vibrance": return { kind: "vibrance", vibrance: read.number("vibrance", -100, 100), saturation: read.number("saturation", -100, 100) };
+    case "lut": return { kind: "lut", ...cubeTable(read.read("cube")), amount: read.number("amount", 0, 100) };
   }
 }
 

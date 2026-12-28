@@ -375,7 +375,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
  let generation=state.generation,digest=state.digest,files=state.files;
  if(total>0){
   const entries=manifest().entries;
-  await snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress);
+  await snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress,ports.environment);
   phase("hashed");
   generation=state.generation+1;
   profilePhaseV1("snapshot.base.manifest.write",()=>snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries})));

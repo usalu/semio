@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Library thumbnail",
+  "definitions": {
+    "Policy": {
+      "const": { "edge": 160, "smallEdge": 96, "maximumBytes": 49152, "maximumSourceBytes": 4194304, "settleMilliseconds": 2000, "idleTimeoutMilliseconds": 10000, "attempts": 3 }
+    }
+  }
+}

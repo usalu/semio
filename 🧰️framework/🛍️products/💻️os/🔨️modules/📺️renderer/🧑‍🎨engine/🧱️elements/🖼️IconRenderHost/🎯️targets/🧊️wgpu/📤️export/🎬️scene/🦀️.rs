@@ -134,7 +134,7 @@ impl IconExportPreparedScene {
             infinite_world::world::WorldTerrainMeshPublicationStep::Pending|infinite_world::world::WorldTerrainMeshPublicationStep::Complete=>return Ok(false),
             infinite_world::world::WorldTerrainMeshPublicationStep::Fault(fault)=>return Err(super::IconExportFault::World(fault)),
         }
-        if !step_world3d_dynamic_retirement(state, context) {
+        if !step_world3d_dynamic_retirement(state, context)? {
             return Ok(false);
         }
         self.state = None;
@@ -608,7 +608,7 @@ impl IconExportScenePreparation {
             infinite_world::world::WorldTerrainMeshPublicationStep::Pending|infinite_world::world::WorldTerrainMeshPublicationStep::Complete=>return Ok(false),
             infinite_world::world::WorldTerrainMeshPublicationStep::Fault(fault)=>return Err(super::IconExportFault::World(fault)),
         }
-        if !step_world3d_dynamic_retirement(state, context) {
+        if !step_world3d_dynamic_retirement(state, context)? {
             return Ok(false);
         }
         self.state = None;

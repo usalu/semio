@@ -1,0 +1,8 @@
+#!/usr/bin/python3 -I
+import sys,json
+for l in sys.stdin:
+    try:f=json.loads(l)
+    except ValueError: continue
+    if f.get("id") is None or "method" not in f: continue
+    m=f["method"];r={"protocolVersion":f.get("params",{}).get("protocolVersion","2025-06-18"),"capabilities":{"tools":{"listChanged":True}},"serverInfo":{"name":"stub","version":"0"}} if m=="initialize" else {"tools":[]} if m=="tools/list" else {}
+    sys.stdout.write(json.dumps({"jsonrpc":"2.0","id":f["id"],"result":r})+"\n");sys.stdout.flush()

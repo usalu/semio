@@ -1,0 +1,12 @@
+{
+  "archiveFormats": ["JSON", "ZIP", "TXT"],
+  "meshFormats": ["GLB", "glTF", "OBJ", "STL", "PLY"],
+  "description": {
+    "en": "Opens the file picker: a JSON, text or ZIP file replaces the block; a GLB, glTF, OBJ, STL or PLY file adds one representation.",
+    "de": "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block; eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei fügt eine Darstellung hinzu."
+  },
+  "editors": [
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs",
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs"
+  ]
+}

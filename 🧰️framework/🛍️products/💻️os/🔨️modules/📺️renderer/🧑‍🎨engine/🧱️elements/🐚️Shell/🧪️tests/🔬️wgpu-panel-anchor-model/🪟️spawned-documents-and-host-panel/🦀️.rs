@@ -53,7 +53,12 @@ fn spawned_documents_and_actions_keep_their_exact_owning_session() {
             }
         }
         if let Some(owner) = owner {
+            shell.windows.active_utility_by_window = serde_json::from_value(fixture["utilities"].clone()).unwrap();
             let live = SessionCtx::of(&mut shell).live_view_state(owner);
+            let id = owner.view_state.window_id.as_deref().unwrap();
+            assert_eq!(live.active_utility_by_window_id.len(), 1, "{}", law["id"]);
+            assert_eq!(live.active_utility_by_window_id.get(id).and_then(|entry| entry.as_deref()), fixture["utilities"][id].as_str());
+            assert_eq!(live.active_utility_id.as_deref(), fixture["utilities"][id].as_str());
             assert!(live.window_instances.iter().any(|window| Some(&window.id) == owner.view_state.window_id.as_ref()), "{}", law["id"]);
             let invocation = shell.prefs.session_action_invocation(owner, &action, &live).expect("exact owner action address");
             assert_eq!(invocation.address.plugin_id, owner.plugin_id);

@@ -11,13 +11,15 @@ import {javascriptLockInputFilesV1} from "../../../⚡️caching/🚀️bootstra
 import {GlobV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
+import {stageBreatheV1,stageSyncPaceV1,type StageSyncPaceV1} from "../🎭️stage-run/🔁️change-sync/🟦️.ts";
 import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
 import {refuseLandV1} from "../📖️texts/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {cpSync} from "node:fs";
 
 /** 🔌️ The dependencies of overlay creation and cleanup. */
-export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced?:(name:string)=>void;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
+export type LandOverlayPortsV1=Readonly<{phase?:(name:string,seconds:number)=>void;warm?:boolean;mark?:boolean;update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced?:(name:string)=>void;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
 
 /** 🏃️ Waits for a child process and collects its output. */
 export const landSpawnWaitV1=(command:string,args:readonly string[],options:Readonly<{cwd?:string;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>):Promise<Readonly<{status:number|null;output:string}>>=>new Promise((finish,fail)=>{
@@ -89,9 +91,10 @@ export const landOverlayMarkerV1=".land-overlay";
 
 /** ♻️ Brings the clone `target` of the folder `source` up to date in place: a file whose size and modification time equal the live file's stays untouched, a changed or missing file is cloned again (and gets the live modification time), a link is re-pointed when it differs, and anything the live folder no longer holds is removed. `visit` is told every folder it enters and a cancellation is honoured before every entry. Reads write no file system event, so a run whose tree barely changed writes a handful of events where a clone and a removal write one per file.
  * @see ../🔣️.json `overlay.retain` */
-export async function landUpdateTreeV1(source:string,target:string,signal?:AbortSignal,visit?:(directory:string)=>void):Promise<void>{
+export async function landUpdateTreeV1(source:string,target:string,signal?:AbortSignal,visit?:(directory:string)=>void,pace:StageSyncPaceV1=stageSyncPaceV1()):Promise<void>{
  const live=lstatSync(source);
  if(!live.isDirectory()||!existsSync(target)||!lstatSync(target).isDirectory()){rmSync(target,{recursive:true,force:true});await landCloneTreeV1(source,target,signal);return;}
+ await stageBreatheV1(pace,"folders");
  if(signal?.aborted)throw new Error("cancelled");
  visit?.(source);
  const names=new Set(readdirSync(source));
@@ -100,7 +103,8 @@ export async function landUpdateTreeV1(source:string,target:string,signal?:Abort
   if(signal?.aborted)throw new Error("cancelled");
   const from=join(source,name),to=join(target,name),entry=lstatSync(from);
   const held=(()=>{try{return lstatSync(to);}catch{return undefined;}})();
-  if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal,visit);continue;}
+  if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal,visit,pace);continue;}
+  await stageBreatheV1(pace,"files");
   if(entry.isSymbolicLink()){
    if(held?.isSymbolicLink()&&readlinkSync(to)===readlinkSync(from))continue;
    rmSync(to,{recursive:true,force:true});landSymlinkV1(readlinkSync(from),to);continue;
@@ -184,13 +188,52 @@ export function landBindDependenciesV1(root:string,overlay:string,limits:LandPol
 }
 
 /** 🪞️ Mirrors the first `depth` levels of a live folder as real folders whose other entries are links to the live ones, except the files named in `materialized`, which are cloned as physical files (the receipt of a cache partition): the storage laws refuse a symbolic link among the ancestors of a cache partition. */
-export function landMirrorDirectoriesV1(source:string,target:string,depth:number,materialized:readonly string[]=[]):void{
+export function landMirrorDirectoriesV1(source:string,target:string,depth:number,materialized:readonly string[]=[],withheld:readonly string[]=[]):void{
  mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source,{withFileTypes:true})){
-  const from=join(source,entry.name),to=join(target,entry.name);
-  if(depth>1&&entry.isDirectory())landMirrorDirectoriesV1(from,to,depth-1,materialized);
+  const from=join(source,entry.name),to=join(target,entry.name),below=withheld.filter(path=>path===entry.name||path.startsWith(entry.name+"/")).map(path=>path.slice(entry.name.length+1));
+  if(below.includes(""))continue;
+  if(entry.isDirectory()&&(depth>1||below.length>0))landMirrorDirectoriesV1(from,to,depth-1,materialized,below);
   else if(entry.isFile()&&materialized.includes(entry.name)){rmSync(to,{recursive:true,force:true});copyFileSync(from,to,constants.COPYFILE_FICLONE);}
   else landSymlinkV1(from,to,"junction");
+ }
+}
+
+/** 🙈️ Takes the withheld paths out of an overlay, also the links an earlier binding made. A linked folder on the way is refused: removing below it would reach the live tree. */
+export function landWithholdV1(overlay:string,paths:readonly string[]):void{
+ for(const path of paths){
+  let at=overlay,present=true;
+  for(const segment of path.split("/").slice(0,-1)){
+   at=join(at,segment);
+   const held=lstatSync(at,{throwIfNoEntry:false});
+   if(held===undefined){present=false;break;}
+   if(held.isSymbolicLink())throw Error(`${at} is a link, so ${path} cannot be withheld from the overlay / ${at} ist eine Verknüpfung, deshalb kann ${path} dem Overlay nicht vorenthalten werden`);
+  }
+  if(present)rmSync(join(overlay,path),{recursive:true,force:true});
+ }
+}
+
+/** 📌️ Copies the public files of the withheld folders into the overlay, anew at every binding: what a decision is judged against is there, and what an overlay writes into the copy never reaches the live tree. */
+export function landCopyPublicV1(root:string,overlay:string,rows:LandPolicyV1["overlay"]["withheld"]):void{
+ for(const row of rows){
+  const source=join(root,row.path),patterns=row.public.map(pattern=>new RegExp(pattern,"u"));
+  if(!patterns.length||!statSync(source,{throwIfNoEntry:false})?.isDirectory())continue;
+  for(const entry of readdirSync(source,{withFileTypes:true})){
+   if(!entry.isFile()||!patterns.some(pattern=>pattern.test(entry.name)))continue;
+   mkdirSync(join(overlay,row.path),{recursive:true});
+   copyFileSync(join(source,entry.name),join(overlay,row.path,entry.name),constants.COPYFILE_FICLONE);
+  }
+ }
+}
+
+/** 🧫️ Clones into the overlay the withheld paths that one of the named test files needs; a clone, so that nothing the test writes reaches the live tree. */
+export function landProvideWithheldV1(root:string,overlay:string,files:readonly string[],limits:LandPolicyV1=readLandPolicyV1()):void{
+ for(const row of limits.overlay.withheld){
+  const source=join(root,row.path);
+  if(!row.neededBy.some(file=>files.includes(file))||!existsSync(source))continue;
+  landWithholdV1(overlay,[row.path]);
+  mkdirSync(dirname(join(overlay,row.path)),{recursive:true});
+  cpSync(realpathSync(source),join(overlay,row.path),{recursive:true,dereference:true,mode:constants.COPYFILE_FICLONE});
  }
 }
 
@@ -345,19 +388,22 @@ export function landDependenciesCurrentV1(root:string,overlay:string,folders:rea
 }
 
 /** 🔗️ Binds the overlay or snapshot to the current workspace dependency generation and links any missing root files, mirrors, Rust members and declared inputs; the Rust roots named in `refresh` are brought up to date in place when the overlay holds them. */
-export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set(),folders?:readonly string[],bindings?:LandBindingsV1):Promise<void>{
+export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1(),refresh:ReadonlySet<string>=new Set(),folders?:readonly string[],bindings?:LandBindingsV1,phase:(name:string,seconds:number)=>void=()=>{}):Promise<void>{
+ const timed=async(name:string,run:()=>unknown):Promise<void>=>{const begin=Date.now();await profilePhaseV1(name,run as never);phase(name,Math.round((Date.now()-begin)/100)/10);};
  const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
  for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
  for(const name of limits.overlay.links)if(existsSync(join(root,name))&&(name==="node_modules"||refresh.has(name)||!existsSync(join(overlay,name)))){
-  if(name==="node_modules"){if(bindings?.current!==true)profilePhaseV1("land.link.dependencies",()=>landBindDependenciesV1(root,overlay,limits,"",bindings?.trace));}
-  else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!,limits.overlay.materialized);
+  if(name==="node_modules"){if(bindings?.current!==true)await timed("land.link.dependencies",()=>landBindDependenciesV1(root,overlay,limits,"",bindings?.trace));}
+  else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!,limits.overlay.materialized,limits.overlay.withheld.flatMap(row=>row.path.startsWith(name+"/")?[row.path.slice(name.length+1)]:[]));
   else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory())await landLinkRustRootV1(root,overlay,name,clone,signal,limits);
   else landSymlinkV1(realpathSync(join(root,name)),join(overlay,name),"junction");
  }
- profilePhaseV1("land.link.manifest-folders",()=>landManifestFoldersV1(root,overlay,limits));
- await profilePhaseV1("land.link.inputs",()=>landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal));
+ landWithholdV1(overlay,limits.overlay.withheld.map(row=>row.path));
+ landCopyPublicV1(root,overlay,limits.overlay.withheld);
+ await timed("land.link.manifest-folders",()=>landManifestFoldersV1(root,overlay,limits));
+ await timed("land.link.inputs",()=>landCopyInputsV1(root,overlay,limits.overlay.inputs,clone,signal));
  for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))landSymlinkV1(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
- if(bindings?.current!==true)profilePhaseV1("land.link.nested-dependencies",()=>landBindNestedDependenciesV1(root,overlay,limits,folders,bindings?.trace));
+ if(bindings?.current!==true)await timed("land.link.nested-dependencies",()=>landBindNestedDependenciesV1(root,overlay,limits,folders,bindings?.trace));
 }
 
 /** 📐️ The tracked land policy and its schema: a staged policy is judged by the staged schema when the stage carries one. */
@@ -376,7 +422,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
  for(const name of staged)top.add(name);
  if(rust)for(const name of limits.overlay.rustRoots){top.add(name);staged.add(name);}
  const marker=join(overlay,landOverlayMarkerV1),kept=new Set([...top].filter(name=>!(limits.overlay.links.includes(name)&&!staged.has(name))&&existsSync(join(root,name))&&statSync(join(root,name)).isDirectory()));
- const warm=limits.overlay.retain&&existsSync(marker);
+ const warm=ports.warm??(limits.overlay.retain&&existsSync(marker));
  if(warm){
   for(const name of readdirSync(overlay))if(name!==landOverlayMarkerV1&&!kept.has(name)&&!limits.overlay.rustRoots.includes(name))rmSync(join(overlay,name),{recursive:true,force:true});
  }else{
@@ -385,7 +431,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
  }
  mkdirSync(overlay,{recursive:true});
  writeLandCheckoutRecordV1(dirname(overlay),root);
- const update=ports.update??landUpdateTreeV1;
+ const update=ports.update??landUpdateTreeV1,phase=ports.phase??(()=>{}),copying=Date.now();
  for(const name of [...top].sort()){
   if(limits.overlay.links.includes(name)&&!staged.has(name))continue;
   if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
@@ -394,14 +440,15 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
   else if(existsSync(source))copyFileSync(source,join(overlay,name));
   ports.synced?.(name);
  }
- await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]));
+ phase("land.roots",Math.round((Date.now()-copying)/100)/10);
+ await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]),undefined,undefined,phase);
  for(const entry of changeset.entries){
   const path=resolve(overlay,entry.path);
   if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
  }
  const stagedPolicy=landStagedPolicyV1(changeset);
  if(stagedPolicy!==undefined)await landCopyInputsV1(root,overlay,stagedPolicy.overlay.inputs,clone,ports.signal);
- if(limits.overlay.retain)writeFileSync(marker,"1\n");
+ if(limits.overlay.retain&&ports.mark!==false)writeFileSync(marker,"1\n");
 }
 
 /** ⏳️ Sleeps for `milliseconds`; rejects at once when `signal` aborts. */

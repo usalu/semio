@@ -1,0 +1,9 @@
+[
+  {"query":"needle","parts":["a nee","dle here"],"matchCase":false,"wholeCell":false,"expected":true},
+  {"query":"ÄPFEL","parts":["grüne ","Äpfel"],"matchCase":false,"wholeCell":false,"expected":true},
+  {"query":"ÄPFEL","parts":["Äpfel"],"matchCase":true,"wholeCell":false,"expected":false},
+  {"query":"abc","parts":["xabc"],"matchCase":false,"wholeCell":true,"expected":false},
+  {"query":"abc","parts":["A","BC"],"matchCase":false,"wholeCell":true,"expected":true},
+  {"query":"ababac","parts":["abababab","ac"],"matchCase":true,"wholeCell":false,"expected":true},
+  {"query":"İ","parts":["i","̇"],"matchCase":false,"wholeCell":true,"expected":true}
+]

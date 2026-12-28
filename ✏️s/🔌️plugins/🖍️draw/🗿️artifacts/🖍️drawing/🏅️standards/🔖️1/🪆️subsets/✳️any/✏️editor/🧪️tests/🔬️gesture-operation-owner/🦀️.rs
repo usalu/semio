@@ -289,6 +289,26 @@ fn drawing_empty_instance_owner_records_its_paid_close_transition() {
     caller.retire_exact();
 }
 
+/// 🖱️ Law: a hover of an older revision beside a newer session is superseded; the same move while the session owns a press is not, so a drag never loses a point.
+#[test]
+fn drawing_gesture_only_a_hover_of_an_older_revision_is_superseded() {
+    let mut caller = original_caller();
+    let mut owner = DrawingInstanceOperationOwner::new();
+    let live = key(7, 1);
+    assert!(caller.turn(grant(32, DRAWING_GESTURE_RETAINED_BYTES), |cx| Ok(owner.admit_live(live, "shapeRect", "law", cx))).unwrap().expect("the session is admitted"));
+    let newer = SceneIdentity { instance: 1, base: 9, generation: 5, revision: [5; 32] };
+    let older = SceneIdentity { instance: 1, base: 8, generation: 4, revision: [4; 32] };
+    owner.active = Some((live, newer));
+    let moved = DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    assert!(owner.hover_is_superseded(&moved, older), "a hover of the older revision has nothing left to say");
+    assert!(!owner.hover_is_superseded(&moved, newer), "a hover of the current revision is answered");
+    owner.operations.get_mut(live).and_then(|held| held.session.as_mut()).expect("the live session").press(canvas_pointer_down::DrawingPointer { utility: "shapeRect".into(), world: [10.0, 10.0], shift: false, alt: false, ctrl: false, meta: false }).expect("a shape press");
+    assert!(!owner.hover_is_superseded(&moved, older), "a move of a drag in flight is never dropped");
+    owner.operations.cancel(live);
+    drain(&mut owner.operations);
+    caller.retire_exact();
+}
+
 /// 🎰️ A turn whose retained grant is spent cannot retire the cancelled predecessor in its residue class: admission yields the turn (`false`) and the gesture is retried, it never answers `saturated`. A later turn with a page grant retires the predecessor and admits.
 #[test]
 fn drawing_gesture_admission_yields_while_the_predecessor_is_still_retiring() {

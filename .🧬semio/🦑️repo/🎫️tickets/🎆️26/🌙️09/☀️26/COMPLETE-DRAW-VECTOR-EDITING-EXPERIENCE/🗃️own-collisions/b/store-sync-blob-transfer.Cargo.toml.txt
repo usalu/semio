@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-store-blob-transfer"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Turn-based upload and fetch of content-addressed blobs between blob folders and an authority"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-store-blob-transfer"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-blob-folder = { path = "../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+semio-framework-pixels-tiles = { path = "../../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+semio-framework-replication-frames = { path = "../../../../../../../../🔨️modules/📡️replication/📡️wire/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+blake3 = "1.8.2"
+serde_json = { workspace = true }

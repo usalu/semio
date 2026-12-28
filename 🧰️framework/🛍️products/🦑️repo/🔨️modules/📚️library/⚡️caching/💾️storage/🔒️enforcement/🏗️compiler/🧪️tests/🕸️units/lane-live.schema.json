@@ -1,0 +1,10 @@
+{
+ "type": "array",
+ "minItems": 2,
+ "items": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["live", "base", "invocation", "control", "accepted"],
+  "properties": {"live": {"type": "boolean"}, "base": {"type": "boolean"}, "invocation": {"type": "boolean"}, "control": {"type": "boolean"}, "accepted": {"type": "boolean"}}
+ }
+}

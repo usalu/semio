@@ -1,5 +1,5 @@
 //! 🧱️ Builds a small versioned geometry record under original construction authority.
-use crate::geometry::{ClipboardLayerStyle, GEOMETRY_MAXIMUM_BYTES};
+use crate::geometry::{ClipboardLayerStyle, EFFECT_VALUES, GEOMETRY_MAXIMUM_BYTES};
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext, close_original_effect_step, receive_original_retained_work};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, retained_clone::{RetainedCloneClose, retained_clone_grant_admits}};
 use semio_framework_value_control_contract::allocation::backing::allocate_exact_vector;
@@ -12,7 +12,8 @@ const NAME_PHASE: u8 = 12;
 const MASK_PHASE: u8 = NAME_PHASE + HEX_PHASES + 1;
 const MASK_TRANSFORM_PHASE: u8 = MASK_PHASE + 2;
 const MASK_KEY_PHASE: u8 = MASK_TRANSFORM_PHASE + 7;
-const END_PHASE: u8 = MASK_KEY_PHASE + HEX_PHASES + 3;
+const EFFECTS_PHASE: u8 = MASK_KEY_PHASE + HEX_PHASES + 2;
+const END_PHASE: u8 = EFFECTS_PHASE + EFFECT_VALUES as u8 + 3;
 const FRAGMENT_WORK: u64 = 64;
 
 struct Fragment { bytes: [u8; 64], len: usize }
@@ -118,7 +119,10 @@ impl ClipboardGeometryText {
             MASK_KEY_PHASE => key.map_or(Ok(()), |_| write!(&mut fragment, ",\"maskKey\":\"")),
             phase if phase > MASK_KEY_PHASE && phase <= MASK_KEY_PHASE + HEX_PHASES => key.map_or(Ok(()), |key| hex_chunk(&mut fragment, key.as_str(), phase - MASK_KEY_PHASE - 1)),
             phase if phase == MASK_KEY_PHASE + HEX_PHASES + 1 => key.map_or(Ok(()), |_| write!(&mut fragment, "\"")),
-            phase if phase == MASK_KEY_PHASE + HEX_PHASES + 2 => write!(&mut fragment, "}}"),
+            EFFECTS_PHASE => self.style.effects.map_or(Ok(()), |effects| write!(&mut fragment, ",\"effects\":[{}", effects.present)),
+            phase if phase > EFFECTS_PHASE && phase <= EFFECTS_PHASE + EFFECT_VALUES as u8 => self.style.effects.map_or(Ok(()), |effects| write!(&mut fragment, ",{:.17e}", effects.values[usize::from(phase - EFFECTS_PHASE - 1)])),
+            phase if phase == EFFECTS_PHASE + EFFECT_VALUES as u8 + 1 => self.style.effects.map_or(Ok(()), |_| write!(&mut fragment, "]")),
+            phase if phase == EFFECTS_PHASE + EFFECT_VALUES as u8 + 2 => write!(&mut fragment, "}}"),
             _ => return Err(ValueError::invariant("clipboard geometry phase is invalid")),
         }.map_err(|_| ValueError::invariant("clipboard geometry fragment exceeds its bound"))?;
         Ok(fragment)
@@ -178,7 +182,7 @@ mod tests {
     use semio_s_artifact_raster_raster_import_ingress::InlineText;
 
     fn style(mask: Option<ClipboardMask>) -> ClipboardLayerStyle {
-        ClipboardLayerStyle { name: InlineText::truncated(&"\"ü\n".repeat(64)), opacity: 0.3, blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::ColorDodge, mask }
+        ClipboardLayerStyle { name: InlineText::truncated(&"\"ü\n".repeat(64)), opacity: 0.3, blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::ColorDodge, mask, effects: mask.map(|_| crate::geometry::ClipboardEffects { present: 127, values: [f64::from(u32::MAX), 1.0, -1000.0, 1000.0, 250.0, f64::from(u32::MAX), 250.0, 2.0, 0.0, 0.5, -0.0, 1.0e-300, 250.0, 0.0, 1.0, 250.0, 0.0, 1.0, 250.0, 255.0, 255.0, 255.0, -360.0] }) }
     }
 
     #[test]

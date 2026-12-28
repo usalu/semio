@@ -1,0 +1,55 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🦀️.rs
+@@ -12,6 +12,22 @@
+ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("cas schema"));
+ fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+ fn number(name: &str) -> u64 { policy()[name].as_u64().expect("cas policy number") }
++
++/// 🎓️ The object forms beside the plain one that this reader understands; writers use one only when the installed generation declares it.
++pub const STORE_FORMATS: &[&str] = &["packed"];
++
++/// 🎓️ Declares [`STORE_FORMATS`] in the installed generation folder `generation` (the one with a `pair.json` receipt), so writers of the host store learn what the binary that would collect it can read. Nothing is written elsewhere or when the declaration is already there; answers whether the folder now declares them.
++/// @see ../🗜️packed/🎓️reader/🟦️.ts
++pub fn declare_formats(generation: &Path) -> bool {
++    if !generation.join("pair.json").is_file() { return false; }
++    let file = generation.join("store-formats.json");
++    let declared = serde_json::json!({"version": 1, "formats": STORE_FORMATS}).to_string();
++    if std::fs::read_to_string(&file).is_ok_and(|held| held == declared) { return true; }
++    let staged = generation.join(format!(".store-formats.{}.tmp", std::process::id()));
++    let written = std::fs::write(&staged, &declared).and_then(|()| std::fs::rename(&staged, &file)).is_ok();
++    if !written { let _ = std::fs::remove_file(&staged); }
++    written
++}
+ 
+ /// 🔤️ Whether text is a lowercase hexadecimal sha256 digest.
+ pub fn is_digest(text: &str) -> bool { text.len() == 64 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs
+@@ -22,6 +22,7 @@
+ /// 🏺 Collects the area `cargo-unit-hashes` natively: alone when it is the selected area, first when `repo cache gc` collects every area (the other areas follow with their owners).
+ fn collect_unit_hashes(root: &std::path::Path, language: &str, parsed: Result<unit_hashes::Request, ()>, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
+     let Ok(request) = parsed else { eprintln!("{}", unit_policy::say("mixed", language, &[("area", unit_policy::area().to_owned())])); return Some(2); };
++    if let Some(generation) = std::env::current_exe().ok().and_then(|executable| executable.parent().map(std::path::Path::to_path_buf)) { semio_framework_repo_cas_reclaim::declare_formats(&generation); }
+     let store = request.store.as_deref().map_or_else(|| unit_policy::store(root), std::path::PathBuf::from);
+     if request.sample { unit_hashes::fill::sample(&store, true); return Some(0); }
+     if request.watch {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+@@ -1646,3 +1646,17 @@
+     assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
+     std::fs::remove_dir_all(&root).unwrap();
+ }
++
++#[test]
++fn an_installed_generation_declares_the_object_forms_its_reader_understands() {
++    let expected: serde_json::Value = serde_json::from_str::<serde_json::Value>(include_str!("../../../../../🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🔣️.json")).unwrap()["declaration"].clone();
++    let generation = scratch("declared-generation");
++    std::fs::create_dir_all(&generation).unwrap();
++    assert!(!semio_framework_repo_cas_reclaim::declare_formats(&generation), "a folder that is no generation declares nothing");
++    assert!(!generation.join("store-formats.json").exists());
++    std::fs::write(generation.join("pair.json"), "{}").unwrap();
++    assert!(semio_framework_repo_cas_reclaim::declare_formats(&generation) && semio_framework_repo_cas_reclaim::declare_formats(&generation));
++    let written: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(generation.join("store-formats.json")).unwrap()).unwrap();
++    assert_eq!(written, expected);
++    std::fs::remove_dir_all(&generation).ok();
++}

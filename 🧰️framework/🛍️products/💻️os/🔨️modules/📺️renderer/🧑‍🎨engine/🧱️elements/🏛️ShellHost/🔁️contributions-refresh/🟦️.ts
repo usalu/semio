@@ -4,7 +4,7 @@
  */
 
 import { THEME_SCOPE_EXTENSION_ID } from "../../🎨️ThemeScopeHost/🌈️scope/🟦️.ts";
-import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
   consumedTopicsForApp,
@@ -21,7 +21,7 @@ import {
   type BuiltNode,
   type UiDirtyScope
 } from "@semio-tech/framework";
-import { contributionsReceiverSessionV1, treeWindowViewFieldsOfProgramV1, withProgramEntriesV1 } from "../🪟️spawned-program/🟦️.ts";
+import { programInputsV1, contributionsReceiverSessionV1, treeWindowViewFieldsOfProgramV1, withProgramEntriesV1 } from "../🪟️spawned-program/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID } from "../../🎬️MediaTransportHost/🟦️.tsx";
 import { contributingProgramsV1, contributionsGenerationV1, extensionDependencyRefusalsV1, extensionRefusalTextsV1 } from "../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState, localProgramsV1, programPluginIdV1, sessionProgramsV1 } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -39,7 +39,6 @@ import {
 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import {
   applyUiRefreshResponseToCache,
-  buildActiveUtilityByWindowId,
   buildUiRefreshRequest,
   createUiRefreshCoalescerV1, uiRefreshScreenTurnV1,
   withUiRefreshEffectsV1,
@@ -60,14 +59,14 @@ import { contributionFailureNoticeV1 } from "../../🛠️ShellHelpers/🧩️co
 import { guestIngressGenerationV1, isPluginInstanceRetiredV1, pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
-import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
+import { appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
+import { appContributionCommandV1, contributionCommandArgumentsV1 } from "../../🛠️ShellHelpers/🧩️contributions/📨️command/🟦️.ts";
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
 import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import { guestLayoutReseedsV1 } from "../🚑️guest-recovery/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
-import { shellInputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 
 //#region FrameworkOsShell
 /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
@@ -119,12 +118,12 @@ export type ShellCoreAfterContributionsAndRefresh = ShellCoreAfterFocusAndInput 
 export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const {
     hostMode, dispatch, session, uiLocale, uiTerminology, forceReloadLiveUiStoresV1, appLabelsOverlay,
-    refreshGenerationRef, replaceBodiesGenerationRef, appRegistrationsJsonRef, contributorInstancesRef,
+    refreshGenerationRef, replaceBodiesGenerationRef, contributorInstancesRef,
     contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef, extraWindowCounterRef, extraWindowInstancesRef,
     uiRefreshCacheRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, builtNodeStoreCacheRef,
     identityRef, refreshDirectoryHomeRef, captureDialogOrigin, captureEffectOwner, captureProgramEffectOwner,
     browserActorForSessionV1, publishUiRefreshSectionsV1, loadedPluginsRef, registry, extensionLedgerRef, spawnedIdsRef,
-    activeUtilityByWindowIdRef, activeWindowIdRef, shellStateRef, injectActiveTool, resolvedTargetViewState, writeUtilityRegister
+    activeUtilityByWindowIdRef, activeWindowIdRef, shellStateRef, toolRegisters, resolvedTargetViewState, writeUtilityRegister
   } = core;
   const requestedUtilityLedgerRef = useRef<RequestedUtilityLedgerV1>(new Map());
   
@@ -138,12 +137,17 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * with zero `[TRACE] contributions …` lines (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). The unit
    * now lives in {@link createContributionsPublisher} and awaits nothing before the crossing: the pack
    * is cut by the receiver's `consumes` row alone (never by a document read), once per registry
-   * generation, and installed keyed by `(instanceId, content)`.
+   * generation, and installed per plugin, instance and content.
    */
+  const registrations = useMemo(() => createContributionsPublisher<{ json: string; send: () => Promise<void> }>({
+    registryGeneration: ({ json }) => json,
+    buildPack: (_, { json }) => json,
+    install: (_, __, { send }) => send(),
+  }), []);
   const contributionsPublisherRef = useRef<ReturnType<typeof createContributionsPublisher<ContributionsEnvironment>> | null>(null);
   if (contributionsPublisherRef.current === null) {
     contributionsPublisherRef.current = createContributionsPublisher<ContributionsEnvironment>({
-      registryGeneration: (environment) => `${environment.hostMode ? "host" : "focused"}|${contributionsGenerationV1(environment.loadedPlugins.map((entry) => ({ pluginId: entry.handle.pluginId, manifest: entry.manifest })), environment.disabledExtensionIds)}`,
+      registryGeneration: (environment) => `${JSON.stringify(environment.consumedTopics)}|${environment.hostMode ? "host" : "focused"}|${contributionsGenerationV1(environment.loadedPlugins.map((entry) => ({ pluginId: entry.handle.pluginId, manifest: entry.manifest })), environment.disabledExtensionIds)}`,
       buildPack: (session, environment) => {
         const loadedForScope = contributingProgramsV1(environment.loadedPlugins.map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: entry.manifest })), environment.disabledExtensionIds).map((entry) => ({ pluginId: entry.pluginId, manifest: { topicContributions: entry.manifest.topicContributions } }));
         const receiver = environment.loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId);
@@ -156,16 +160,15 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           if (!pluginEntry.manifest.apps?.length) continue;
           if (!pluginShouldReceiveContributions(pluginEntry.handle.pluginId, session.pluginId, environment.hostMode)) continue;
           const isActive = pluginEntry.handle.pluginId === session.pluginId;
-          const targetApp = isActive ? environment.session.app : pluginEntry.manifest.apps.find((app) => appOwnsCommand(app, "setContributions"));
+          const targetApp = isActive ? environment.session.app : pluginEntry.manifest.apps.find(appContributionCommandV1);
+          const command = targetApp === undefined ? undefined : appContributionCommandV1(targetApp);
           const instances = isActive ? [session.instanceId] : await Promise.all([...contributorInstancesRef.current.values()].filter((entry) => entry.pluginId === pluginEntry.handle.pluginId && entry.appId === targetApp?.id).map((entry) => entry.instance));
           for (const instanceId of instances) {
-            const skipped = !targetApp || !appOwnsCommand(targetApp, "setContributions") ? "app-owns-no-setContributions" : !pluginEntry.handle.handleCommand ? "handle-cannot-command" : instanceId == null ? "no-bound-instance" : undefined;
-            const takesPageRun = targetApp !== undefined && appCommandTakesPageRun(targetApp, "setContributions");
-            if (!targetApp || !pluginEntry.handle.handleCommand || instanceId == null || skipped !== undefined) continue;
+            if (!targetApp || !command || !pluginEntry.handle.handleCommand || instanceId == null) continue;
             if (pluginInstanceWasRetiredV1(pluginEntry.handle.pluginId, instanceId)) continue;
-            const args = takesPageRun ? { json, page: 0, pageCount: 1 } : { json };
             try {
-              const wire = encodeAppCommandInvocation(pluginEntry.handle.pluginId, targetApp, "setContributions", args);
+              const args = contributionCommandArgumentsV1(command, json);
+              const wire = encodeAppCommandInvocation(pluginEntry.handle.pluginId, targetApp, command.id, args);
               const contributionResponse = await pluginEntry.handle.handleCommand(instanceId, wire, environment.targetViewState);
               if (contributionResponse.requestedEffects?.length) {
                 environment.dispatchDeferredEffects(isActive ? environment.session : { pluginId: pluginEntry.handle.pluginId, instanceId, app: targetApp, viewState: environment.session.viewState }, contributionResponse.requestedEffects);
@@ -173,7 +176,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
             } catch (error) {
               if (isPluginInstanceRetiredV1(error)) continue;
               const fault = error instanceof Error ? error : new Error(String(error));
-              console.error("setContributions command failed", pluginEntry.handle.pluginId, fault.message);
+              console.error("Contribution command failed", command.id, pluginEntry.handle.pluginId, fault.message);
               deliveryFailure ??= fault;
             }
           }
@@ -195,7 +198,8 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * plugin's `consumes` and its own document, and installs into exactly that instance (`hostMode: false`). */
   const publishContributions = useCallback(
     async (nextSession: ActiveSession, loaded: readonly LoadedProgramState[], spawned = false): Promise<ContributionsPublishOutcome> => {
-      const key: ContributionsSessionKey = { pluginId: nextSession.pluginId, instanceId: nextSession.instanceId };
+      const consumedTopics = consumedTopicsForApp(registry, loaded.map((program) => ({ pluginId: programPluginIdV1(program), manifest: program.manifest })), loaded.find((program) => program.handle.pluginId === nextSession.pluginId)?.catalogModule?.pluginId ?? nextSession.pluginId, nextSession.app.id);
+      const key: ContributionsSessionKey = { pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, consumedTopics };
       const owner = captureProgramEffectOwner(nextSession);
       const disabledExtensionIds = new Set(extensionLedgerRef.current.filter((entry) => !entry.enabled).map((entry) => entry.extensionId));
       const outcome = await contributionsPublisherRef.current!.publish(key, {
@@ -204,7 +208,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         hostMode: spawned ? false : hostMode,
         session: nextSession,
         targetViewState: resolvedTargetViewState(nextSession),
-        consumedTopics: consumedTopicsForApp(registry, loaded.map((program) => ({ pluginId: programPluginIdV1(program), manifest: program.manifest })), loaded.find((program) => program.handle.pluginId === nextSession.pluginId)?.catalogModule?.pluginId ?? nextSession.pluginId, nextSession.app.id),
+        consumedTopics,
         dispatchDeferredEffects: (receiver, deferredEffects) =>
           queueMicrotask(() => {
             const live = sessionRef.current;
@@ -240,12 +244,14 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   /** 🔚 A session switch abandons whatever contributions unit is still resolving for the instance
    * that is going away: its closure must never be installed into an instance nobody is looking at,
    * and the next session re-resolves its own operator scope from scratch. */
-  const contributionsInstanceRef = useRef<number | null>(null);
   useEffect(() => {
-    const previous = contributionsInstanceRef.current;
-    contributionsInstanceRef.current = session?.instanceId ?? null;
-    if (previous != null && previous !== (session?.instanceId ?? null)) contributionsPublisherRef.current?.retire(previous);
-  }, [session?.instanceId]);
+    if (!session) return;
+    const owner = { pluginId: session.pluginId, instanceId: session.instanceId };
+    return () => {
+      contributionsPublisherRef.current?.retire(owner);
+      registrations.retire(owner);
+    };
+  }, [session?.pluginId, session?.instanceId, registrations]);
 
   /** 🪟️ The window ids the CURRENT mode layout mounts — assigned every render from
    * `effectiveModeLayout` (declared far below, where the layout itself is resolved). A refresh pass
@@ -295,7 +301,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiBodiesV1(current, pendingWindows) });
       const appRegistrationsJson = JSON.stringify(localProgramsV1(loadedPlugins).flatMap((entry) => (entry.manifest.apps ?? []).map((app) => ({ pluginId: entry.handle.pluginId, app }))));
       const treeStamp = treeWindowSchedulerRef.current!.stamp();
-      const viewState: ViewModel = injectActiveTool({
+      const viewState: ViewModel = {
         ...nextSession.viewState,
         locale: uiLocale,
         terminology: uiTerminology,
@@ -303,12 +309,11 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         windowInstances: fetchWindowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
         windowId: addressedWindow?.id,
         activeWindowKindId: addressedWindow?.windowKindId,
-        activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
+        ...programInputsV1({ pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, spawnedId: null }, fetchWindowInstances, toolRegisters, activeUtilityByWindowIdRef.current, addressedWindow?.id),
         toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(fetchWindowInstances.map((instance) => instance.id)),
-        activeUtilityId: undefined,
         focusedWindowId: mountedFocusWindowId(fetchWindowInstances, activeWindowIdRef.current),
         ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
-      });
+      };
       const panelTabLeaves = flattenPanelTabLeaves(nextSession.app.panelTabs);
       if (unmountedWindowInstances.length) {
         for (const instance of unmountedWindowInstances) {
@@ -409,25 +414,24 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const contributionOutcome = await contributionsInstalled;
       if (contributionOutcome.status === "retired") return;
       if (contributionOutcome.status === "failed") console.error(`[os-shell] contributions push into "${nextSession.pluginId}" #${nextSession.instanceId} failed: ${contributionOutcome.reason}`);
-      if (appRegistrationsJson) {
-        const appRegistrationsPushKey = `${nextSession.instanceId}::${appRegistrationsJson}`;
-        if (appRegistrationsPushKey !== appRegistrationsJsonRef.current) {
-          appRegistrationsJsonRef.current = appRegistrationsPushKey;
-          const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === nextSession.pluginId);
-          if (pluginEntry?.handle.handleCommand && appOwnsCommand(nextSession.app, "setAppRegistrations")) {
-            try {
+      if (appRegistrationsJson && appOwnsCommand(nextSession.app, "setAppRegistrations")) {
+        const handle = loadedPlugins.find((entry) => entry.handle.pluginId === nextSession.pluginId)?.handle;
+        if (handle?.handleCommand) {
+          const outcome = await registrations.publish({ pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, consumedTopics: [] }, {
+            json: appRegistrationsJson,
+            send: async () => {
               const wire = encodeAppCommandInvocation(nextSession.pluginId, nextSession.app, "setAppRegistrations", { json: appRegistrationsJson });
-              await pluginEntry.handle.handleCommand(nextSession.instanceId, wire, resolvedTargetViewState(nextSession));
-            } catch (error) {
-              if (!isPluginInstanceRetiredV1(error)) console.error("setAppRegistrations command failed", error instanceof Error ? error.message : String(error));
-            }
-          }
+              if (!handle.handleCommand || pluginInstanceWasRetiredV1(nextSession.pluginId, nextSession.instanceId)) throw new Error("registration.receiver-retired");
+              await handle.handleCommand(nextSession.instanceId, wire, resolvedTargetViewState(nextSession));
+            },
+          });
+          if (outcome.status === "failed" && !pluginInstanceWasRetiredV1(nextSession.pluginId, nextSession.instanceId)) console.error("setAppRegistrations command failed", outcome.reason);
         }
       }
       if (sectionFailure) throw sectionFailure.error;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [appLabelsOverlay, hostMode, injectActiveTool, publishContributions, uiLocale, uiTerminology],
+    [appLabelsOverlay, hostMode, toolRegisters, publishContributions, registrations, uiLocale, uiTerminology],
   );
 
   
@@ -498,7 +502,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     [],
   );
   refreshUiRef.current = refreshUi;
-  useEffect(() => shellInputBarrierV1.publishedBy(() => uiRefreshLaneRef.current!.published()), []);
+  useEffect(() => core.inputBarrier.publishedBy(() => uiRefreshLaneRef.current!.published()), [core.inputBarrier]);
   refreshDirectoryHomeRef.current = async (nextSession) => refreshUi(nextSession);
 
   useEffect(() => {

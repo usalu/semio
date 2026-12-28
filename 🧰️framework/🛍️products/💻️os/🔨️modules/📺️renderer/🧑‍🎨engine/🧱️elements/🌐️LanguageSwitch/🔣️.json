@@ -1,0 +1,12 @@
+{
+  "en": {
+    "name": "English",
+    "prompt": "Choose your language",
+    "label": "Language"
+  },
+  "de": {
+    "name": "Deutsch",
+    "prompt": "Sprache wählen",
+    "label": "Sprache"
+  }
+}

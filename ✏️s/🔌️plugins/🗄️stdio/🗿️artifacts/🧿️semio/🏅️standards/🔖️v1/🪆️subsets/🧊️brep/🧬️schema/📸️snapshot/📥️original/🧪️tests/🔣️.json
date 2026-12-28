@@ -1,0 +1,17 @@
+{
+  "packLimit": 65536,
+  "maximumTurnWork": 4096,
+  "turnLimit": 65536,
+  "cases": [
+    {
+      "label": "same-source",
+      "cancelAfter": null,
+      "expected": "complete"
+    },
+    {
+      "label": "cancel-partial",
+      "cancelAfter": 3,
+      "expected": "closed"
+    }
+  ]
+}

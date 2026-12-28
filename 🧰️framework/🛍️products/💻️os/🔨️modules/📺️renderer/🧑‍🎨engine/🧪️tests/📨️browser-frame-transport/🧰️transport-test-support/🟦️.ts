@@ -43,7 +43,7 @@ export class FakeWorker implements BrowserFrameWorkerPort {
 export function transport(worker: FakeWorker, hooks: { diagnostics?: string[]; directives?: number[]; faults?: string[]; turns?: string[]; now?: () => number; locale?: string } = {}): BrowserFrameTransport {
   return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
     worker,
-    boot: {
+    boot: { extensionStoreConfigured: false,
       bindingsModuleUrl: "renderer.js",
       bindingsWasmUrl: "renderer_bg.wasm",
       canvas: {} as OffscreenCanvas,

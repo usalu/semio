@@ -82,7 +82,7 @@ pub fn slider_node_pointer_value(slider: &semio_ui_declaration::ui::UiSliderNode
 #[allow(clippy::too_many_arguments, reason = "one arg per widget/render-context field; grouping into a struct is a T2 restructure, out of scope")]
 pub fn render_slider<E: Clone>(id: &str, value: f64, min: f64, max: f64, step: f64, snaps: &[f64], ready: Option<f64>, disabled: bool, on_change: Option<E>, bounds: Rect, ctx: &mut WidgetContext<'_, E>) {
     let dim = |color: Rgba| if disabled { color.with_alpha(color.a * 0.5) } else { color };
-    let presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, value, min, max, None, ctx.theme.gap_standard, ui_contract::FlowInline::Ltr).slider;
+    let presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, value, min, max, None, ui_contract::FlowInline::Ltr);
     let range = (max - min).max(f64::EPSILON);
     let mut t = ((value - min) / range).clamp(0.0, 1.0);
     if !disabled && ctx.input.drag.active && ctx.input.drag.target_id.as_deref() == Some(id) {
@@ -91,7 +91,7 @@ pub fn render_slider<E: Clone>(id: &str, value: f64, min: f64, max: f64, step: f
     }
     let selectable_max = ready.map_or(max, |extent| extent.clamp(min, max));
     let live = slider_pointer_value(min + t * range, min, max, step, snaps, ui_contract::UiNumberScale::Linear).clamp(min, selectable_max);
-    let live_presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, live, min, max, None, ctx.theme.gap_standard, ui_contract::FlowInline::Ltr).slider;
+    let live_presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, live, min, max, None, ui_contract::FlowInline::Ltr);
     if !disabled {
         if let Some(maps) = ctx.interaction_maps.as_deref_mut() {
             if let Some(on_change) = on_change {

@@ -1,0 +1,40 @@
+{
+ "plan": "the host keeps the whole path of a lasso",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "The canvas lane dropped to the newest sample on overflow for every utility but pencil, brush and eraser, so a lasso lost corners. Never run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "() => this.interaction.utility === \"pencil\" || this.interaction.utility === \"brush\" || this.interaction.utility === \"eraser\") : null;",
+   "replace": "() => keepsGesturePathV1(this.interaction.utility)) : null;"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from \"../👆️pointer-lane/🟦️.ts\";",
+   "replace": "import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, keepsGesturePathV1, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from \"../👆️pointer-lane/🟦️.ts\";"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "/** 🖱️ The `Canvas2dHost` gesture lane (design §2 D): every DOM pointer event used to be ONE guest round\n",
+   "replace": "/** 🧵️ Whether every captured sample of a gesture under `utility` is part of what it means: the stroke of pencil, brush and eraser and the region of the lasso. */\nexport function keepsGesturePathV1(utility: string | null | undefined): boolean {\n  return utility === \"pencil\" || utility === \"brush\" || utility === \"eraser\" || utility === \"selectLasso\";\n}\n\n/** 🖱️ The `Canvas2dHost` gesture lane (design §2 D): every DOM pointer event used to be ONE guest round\n"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.test.ts",
+   "find": "import { createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, pointerSample } from",
+   "replace": "import { createCanvasPointerGestureLane, createFrameCoalescer, keepsGesturePathV1, localDragPath, pointerSample } from"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.test.ts",
+   "find": "test(\"release metadata stays in the host action and off the guest wire\", () => {",
+   "replace": "test(\"the strokes and the lasso keep their whole path, a press of any other utility only its newest sample\", () => {\n  expect([\"pencil\", \"brush\", \"eraser\", \"selectLasso\"].filter((utility) => !keepsGesturePathV1(utility))).toEqual([]);\n  expect([\"selectDirect\", \"editNodes\", \"pen\", \"shapeRect\", \"\", null, undefined].filter((utility) => keepsGesturePathV1(utility))).toEqual([]);\n});\n\ntest(\"release metadata stays in the host action and off the guest wire\", () => {"
+  }
+ ]
+}

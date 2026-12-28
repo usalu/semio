@@ -1,0 +1,15 @@
+[
+ {"name": "one dependency added to existing packages", "edits": [["lib/Cargo.toml", "[dependencies]\n", "[dependencies]\nbase = { path = \"../base\" }\n"]],
+  "exit": 0, "plain": ["app", "tool"], "removes": [], "expected": "added", "left": {}},
+ {"name": "a package leaves", "edits": [["lib/Cargo.toml", "util = { path = \"../util\" }\n", ""]],
+  "exit": 0, "plain": [], "removes": ["app", "tool"], "expected": "leaves", "left": {}},
+ {"name": "an external change is left out", "edits": [["lib/Cargo.toml", "[dependencies]\n", "[dependencies]\nserde = \"1\"\n"]],
+  "exit": 3, "plain": [], "removes": [], "left": {"app": "external package serde", "tool": "external package serde"}},
+ {"name": "a proposal that Cargo refuses is left out", "edits": [["app/shell/Cargo.toml", ", features = [\"more\"]", ""]],
+  "exit": 3, "plain": [], "removes": [], "left": {"app": "Cargo refuses the live lock"}},
+ {"name": "nothing to do", "edits": [], "exit": 0, "plain": [], "removes": [], "left": {}},
+ {"name": "a young manifest makes its workspaces wait", "edits": [["lib/Cargo.toml", "[dependencies]\n", "[dependencies]\nbase = { path = \"../base\" }\n"]],
+  "arguments": ["--quiet-seconds=300"], "exit": 3, "plain": [], "removes": [], "left": {"app": "waits until", "tool": "waits until"}},
+ {"name": "a shorter member list only goes into the removes stage", "edits": [["tool/Cargo.toml", ", \"gadget\"", ""], ["lib/Cargo.toml", "[dependencies]\n", "[dependencies]\nbase = { path = \"../base\" }\n"]],
+  "exit": 0, "plain": ["app"], "removes": ["tool"], "expected": "added", "left": {}, "missing": {"tool": ["tool/gadget"]}}
+]

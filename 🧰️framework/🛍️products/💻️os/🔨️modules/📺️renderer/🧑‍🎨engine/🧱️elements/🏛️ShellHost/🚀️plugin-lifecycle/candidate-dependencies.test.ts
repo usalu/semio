@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
 import { Graph, alg } from "graphlib";
+import { Database } from "bun:sqlite";
+import suppressionCases from "./group-suppression.cases.json";
+import Ajv from "ajv";
+import schema from "./candidate-dependencies.schema.json";
 import rows from "./candidate-dependencies.cases.json";
 import lockstep from "../../../🧪️tests/🚪️program-retirement/🔁️lockstep.json";
 import { PluginOperationSetV1 } from "../🧵️backbone-worker/🔧️plugin-install-state/🔀️operations/🟦️.ts";
-import { admitsPluginCandidate, admitsPluginCandidates, hasRequiredPluginDependent, localPluginDependencyNodes, pluginPrerequisiteReserved, reservePluginPrerequisites, withPluginDependency } from "./candidate-dependencies.ts";
+import { admitsPluginCandidate, admitsPluginCandidates, hasRequiredPluginDependent, localPluginDependencyNodes, pluginPrerequisiteReserved, reservePluginPrerequisites, withPluginDependency, pluginSuppressionFor, acquiredPluginSourcesV1 } from "./candidate-dependencies.ts";
 
-for (const row of rows) test(row.name, () => expect(admitsPluginCandidate(row.candidate as never, row.active as never)).toBe(row.valid));
+test("candidate admission vectors conform to their schema", () => {
+  const validate = new Ajv().compile(schema);
+  expect(validate(rows), JSON.stringify(validate.errors)).toBe(true);
+});
+
+for (const row of rows) test(row.name, () => expect(admitsPluginCandidate(row.candidate as never, row.active as never)).toBe(row.expected));
 
 test("required dependency projection agrees with graphlib and excludes hub programs", () => {
   const graph = new Graph().setEdge("a", "b");
@@ -52,4 +61,38 @@ test("owned batch prerequisites stay reserved without treating own slots as comp
   const release = reservePluginPrerequisites(operations, lockstep.proposed[0] as never, proposed, undefined, owned);
   expect(release).not.toBeNull(); expect(pluginPrerequisiteReserved(operations, "b")).toBe(true);
   release!(); a.release(); b.release(); expect(operations.size).toBe(0);
+});
+
+test("group suppression keeps manual unloads outside the explicit selection", () => {
+  const sqlite = new Database(":memory:");
+  try {
+    const oracle = sqlite.query<{ id: string }, [string, string, string]>(`
+      select value id from json_each(?1)
+      where value in (select value from json_each(?2))
+        and (?3 = 'null' or value not in (select value from json_each(?3)))
+      order by id
+    `);
+    for (const row of suppressionCases) {
+      const suppression = pluginSuppressionFor(new Set(row.suppressed), {
+        ...(row.selected === null ? {} : { selectedPluginIds: new Set(row.selected) }),
+      });
+      expect(row.visited.filter(id => suppression.has(id)).sort()).toEqual(row.blocked);
+      const checked = oracle.all(JSON.stringify(row.visited), JSON.stringify(row.suppressed), JSON.stringify(row.selected));
+      expect(checked.map(row => row.id)).toEqual(row.blocked);
+    }
+    const suppressed = new Set<string>();
+    const gate = pluginSuppressionFor(suppressed, { selectedPluginIds: new Set(["office"]) });
+    suppressed.add("video");
+    expect(gate.has("video")).toBe(true);
+    suppressed.delete("video");
+    expect(gate.has("video")).toBe(false);
+  } finally { sqlite.close(); }
+});
+
+test("acquired sources carry each candidate's URL, tags and build stamp over earlier ones", () => {
+  const stage = (pluginId: string, rebuiltAt: number | undefined, tags?: readonly string[]) => ({ acquired: { moduleUrl: `/${pluginId}?v=${rebuiltAt}`, rebuiltAt }, handle: { pluginId, manifest: { tags } } });
+  const earlier = acquiredPluginSourcesV1([stage("a", 1, ["office"])]);
+  const sources = acquiredPluginSourcesV1([stage("b", undefined)], earlier);
+  expect([...sources]).toEqual([["a", { moduleUrl: "/a?v=1", tags: ["office"], sourceRebuiltAt: 1 }], ["b", { moduleUrl: "/b?v=undefined", tags: [] }]]);
+  expect(earlier.has("b")).toBe(false);
 });

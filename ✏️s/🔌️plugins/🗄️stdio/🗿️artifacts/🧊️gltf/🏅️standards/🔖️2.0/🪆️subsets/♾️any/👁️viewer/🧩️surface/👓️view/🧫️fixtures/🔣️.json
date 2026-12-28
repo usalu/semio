@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "count": 3, "hide": [2], "expect": [2] },
+    { "count": 2, "hide": [1], "expect": [1] },
+    { "count": 3, "read": true, "expect": [2] },
+    { "count": 2, "read": true, "expect": [1] },
+    { "count": 1, "read": true, "expect": [] },
+    { "count": 4, "read": true, "expect": [] }
+  ]
+}

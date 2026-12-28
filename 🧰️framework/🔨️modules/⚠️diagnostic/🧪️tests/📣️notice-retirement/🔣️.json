@@ -1,0 +1,21 @@
+{
+ "notices": [
+  {
+   "code": "draw.export.hiddenLayer",
+   "params": [
+    [
+     "count",
+     "2"
+    ]
+   ],
+   "en": "Not carried over: 2 hidden layers.",
+   "de": "Nicht übernommen: 2 ausgeblendete Ebenen."
+  },
+  {
+   "code": "mesh.welded",
+   "params": [],
+   "en": "Welded.",
+   "de": "Verschweißt."
+  }
+ ]
+}

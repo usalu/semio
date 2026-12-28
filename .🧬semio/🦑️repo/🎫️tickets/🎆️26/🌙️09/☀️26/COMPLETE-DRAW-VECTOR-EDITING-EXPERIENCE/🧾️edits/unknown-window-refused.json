@@ -1,0 +1,80 @@
+{
+ "plan": "🧱️plan-refusal-not-trap.md",
+ "owner": "a9ff",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+   "find": "/// 🚪️ Settles a dispatched verb's own refusal as this input's answer, so the caller hears it at once and the instance stays; a failure that also refused a receipt, context or work settlement stays the turn's failure and is handed back.",
+   "replace": "/// 🚪️ Settles this input's refusal, before or during its dispatch, as its own answer: a host mistake (an unknown, closed or missing\n /// window, a foreign owner, an argument of the wrong shape) is heard at once and the instance stays. A failure that also refused a\n /// receipt, context or work settlement, or that is not a refusal of the input, stays the turn's failure and is handed back.",
+   "note": "docstring"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+   "find": "if !self.begun||self.finished||failure.receipt_refusal.is_some()",
+   "replace": "if self.finished||failure.receipt_refusal.is_some()",
+   "note": "refusals before dispatch too"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+   "find": "  let refused=failure.primary_fault().cloned().or_else(||failure.primary_value().filter(|error|error.kind==ValueRefusalKind::InvalidValue).map(|error|Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new(\"command.refused\"),error.message.to_string())));",
+   "replace": "  let refused=failure.primary_fault().cloned().or_else(||failure.primary_value().filter(|error|error.kind==ValueRefusalKind::InvalidValue).map(|error|Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new(if error.message==window_view::UNKNOWN_WINDOW{\"window-transient.window-stale\"}else{\"command.refused\"}),error.message.to_string())));",
+   "note": "a closed window has its own sentence"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs",
+   "find": "pub(super) struct OriginalWindowViewBinding{",
+   "replace": "/// 🪟️ The refusal of an action whose window the view does not hold.\npub(super) const UNKNOWN_WINDOW:&str=\"original action window is unknown\";\n\npub(super) struct OriginalWindowViewBinding{",
+   "note": "the message as one constant"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs",
+   "find": "ok_or_else(||refusal(\"original action window is unknown\"))",
+   "replace": "ok_or_else(||refusal(UNKNOWN_WINDOW))",
+   "note": "unshared view"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs",
+   "find": "if !view.is_bound_to(&address.window_instance_id,kind){return Err(refusal(\"original window projection requires its unshared owned view\"))}",
+   "replace": "if !view.is_bound_to(&address.window_instance_id,kind){return Err(refusal(UNKNOWN_WINDOW))}",
+   "note": "cached view of another window"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+   "find": "let address=receiving.action.as_ref().unwrap();let meta=receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal(\"original action metadata is absent\"))?;let projection=receiving.projection.as_mut().unwrap();if !step_slice(cx,|cx|projection.advance(meta,address,cx))?{cx.note_silent_gate(\"manifest#projection-advance-pending\",None);return Ok(None)}receiving.action_mode_active=projection.mode_active;receiving.context_ready=true;",
+   "replace": "let address=receiving.action.as_ref().unwrap();let meta=receiving.metadata.as_mut().unwrap().meta.as_mut().ok_or_else(||refusal(\"original action metadata is absent\"))?;let projection=receiving.projection.as_mut().unwrap();\n     let projected=step_slice(cx,|cx|projection.advance(meta,address,cx));\n     if projected.as_ref().is_err_and(|failure|failure.primary_value().is_some_and(|error|error.message==window_view::UNKNOWN_WINDOW))&&with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.is_quiet_verb(&address.action_id))}).await?{receiving.finish_dispatch(InvocationResult{output:DslValue::Null,mutations:Vec::new(),inverse_group:semio_framework::kernel::UndoGroup{invocation_id:semio_framework::kernel::InvocationId(String::new()),mutations:Vec::new(),inverse_mutations:Vec::new(),member_edits:Vec::new()},diagnostics:Vec::new(),requested_effects:Vec::new(),events:Vec::new(),ui_scope:Default::default(),history_patch:None});return Ok(None)}\n     if !projected?{cx.note_silent_gate(\"manifest#projection-advance-pending\",None);return Ok(None)}receiving.action_mode_active=projection.mode_active;receiving.context_ready=true;",
+   "note": "notes and view verbs end silently"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs",
+   "find": "    fn input_refusal(&self, _verb: &str) -> Option<Fault> { None }\n",
+   "replace": "    fn input_refusal(&self, _verb: &str) -> Option<Fault> { None }\n\n    /// 🤫️ Whether a refusal of `verb` needs no words: a note of the shell, or a verb that only looks or selects.\n    fn is_quiet_verb(&self, _verb: &str) -> bool { false }\n",
+   "note": "trait"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "    fn input_refusal(&self, verb: &str) -> Option<Fault> { self.ingest.document_loading_refusal(&*self.tools, verb, InstanceExtensions::admitted_while_loading(verb)) }\n",
+   "replace": "    fn input_refusal(&self, verb: &str) -> Option<Fault> { self.ingest.document_loading_refusal(&*self.tools, verb, InstanceExtensions::admitted_while_loading(verb)) }\n\n    fn is_quiet_verb(&self, verb: &str) -> bool { verb == semio_framework::manifest::NOTE_SHELL_COMMAND_ACTION_ID || matches!(self.tools.declared_action_kind(verb), Some(semio_framework::manifest::ActionKind::View | semio_framework::manifest::ActionKind::Interaction)) }\n",
+   "note": "implementation"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs",
+   "find": "#[cfg_attr(test,test)]\npub fn original_manifest_close_batches_paid_steps(){",
+   "replace": "#[cfg_attr(test,test)]\npub fn original_manifest_answers_a_host_mistake_instead_of_failing_the_turn(){\n let corpus:Value=serde_json::from_str(include_str!(\"🧫️fixtures/🔣️.json\")).unwrap();\n let wide=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};\n for(message,kind,code)in[\n  (\"original action window is unknown\",semio_framework_value::ValueRefusalKind::InvalidValue,Some(\"window-transient.window-stale\")),\n  (\"original action window kind is foreign\",semio_framework_value::ValueRefusalKind::InvalidValue,Some(\"command.refused\")),\n  (\"original invocation arguments require a named object\",semio_framework_value::ValueRefusalKind::InvalidValue,Some(\"command.refused\")),\n  (\"original command mode is inactive\",semio_framework_value::ValueRefusalKind::InvalidValue,Some(\"command.refused\")),\n  (\"original command receiving changed its source\",semio_framework_value::ValueRefusalKind::InvariantViolated,None),\n ]{\n  let mut source=store::pack_rt::encode_wire_value(&DslValue::from(&corpus[\"invocation\"]));\n  let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();\n  let mut limits=store::os_pack::PackLimits::default();limits.max_depth=64;limits.max_total_alloc=1<<20;\n  let mut offered=None;cx.with_retained_loan(wide,|cx|{offered=OriginalManifestCommandReceiving::admit(&mut source,false,limits,cx)?;Ok(())}).unwrap();let mut owner=offered.take().unwrap();\n  for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if cx.with_retained_loan(wide,|cx|owner.advance_step(cx)).unwrap(){break}}\n  let failure:semio_framework_job::OriginalTurnFailure=semio_framework_value::ValueError::literal(kind,message).into();\n  let kept=owner.settle_refused_dispatch(failure);\n  assert_eq!(kept.is_none(),code.is_some(),\"{message}\");assert_eq!(owner.finished(),code.is_some());\n  if let Some(failure)=kept{drop(failure);}\n  for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(wide,|cx|owner.close_step(cx)).unwrap();}\n  if let Some(code)=code{let mut outcome=None;cx.with_retained_loan(wide,|cx|{outcome=owner.take_result(cx)?;Ok(())}).unwrap();assert_eq!(outcome.expect(\"an answer\").expect_err(\"a refusal\").code.0,code,\"{message}\");}\n  assert!(owner.terminal_is_empty());drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();\n }\n}\n\n#[cfg_attr(test,test)]\npub fn original_manifest_refused_part_way_leaves_the_next_command_as_if_alone(){\n let corpus:Value=serde_json::from_str(include_str!(\"🧫️fixtures/🔣️.json\")).unwrap();\n let mut large=corpus[\"invocation\"].clone();large[\"arguments\"][\"pages\"]=Value::String(\"p\".repeat(1<<16));\n let wide=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};\n let run=|invocation:&Value,refused_after:Option<usize>|->(usize,[usize;3],i128){\n  let mut steps=0;let mut receipt=[0;3];\n  let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{\n   let mut source=store::pack_rt::encode_wire_value(&DslValue::from(invocation));\n   let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();\n   let mut limits=store::os_pack::PackLimits::default();limits.max_depth=64;limits.max_total_alloc=1<<20;\n   let mut offered=None;cx.with_retained_loan(wide,|cx|{offered=OriginalManifestCommandReceiving::admit(&mut source,false,limits,cx)?;Ok(())}).unwrap();let mut owner=offered.take().unwrap();\n   let mut ready=false;\n   for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){\n    if refused_after==Some(steps){break}\n    steps+=1;if cx.with_retained_loan(wide,|cx|owner.advance_step(cx)).unwrap(){ready=true;break}\n   }\n   if refused_after.is_some(){\n    assert!(owner.settle_refused_dispatch(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,\"original action window is unknown\").into()).is_none());\n   }else{assert!(ready,\"the command did not finish\");}\n   for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(wide,|cx|owner.close_step(cx)).unwrap();}\n   if refused_after.is_some(){let mut outcome=None;cx.with_retained_loan(wide,|cx|{outcome=owner.take_result(cx)?;Ok(())}).unwrap();assert!(outcome.expect(\"an answer\").is_err());}\n      assert!(owner.terminal_is_empty());let spent=cx.retained_progress();receipt=[spent.copied_bytes,spent.retained_capacity_bytes,spent.released_bytes];\n   drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();\n  });\n  (steps,receipt,heap.requested_bytes as i128-heap.released_bytes as i128)\n };\n let ordinary=&corpus[\"invocation\"];\n let _warm=run(ordinary,None);\n let alone=run(ordinary,None);\n let pages=run(&large,None).0;\n assert!(pages>8,\"the large command must take several steps, took {pages}\");\n for at in [1,pages/2,pages-1]{\n  let refused=run(&large,Some(at));\n  assert_eq!(refused.2,alone.2,\"a refusal after step {at} kept memory\");\n  let next=run(ordinary,None);\n  assert_eq!((next.1,next.2),(alone.1,alone.2),\"the command after a refusal at step {at} differs from one alone\");\n }\n}\n\n#[cfg_attr(test,test)]\npub fn original_manifest_close_batches_paid_steps(){",
+   "note": "the law of the settling"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

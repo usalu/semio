@@ -1,0 +1,12 @@
+{
+  "title": "Append preservation",
+  "propertySet": "CustomAppend",
+  "propertyNames": [
+    "First",
+    "Second"
+  ],
+  "guids": {
+    "set": "0ZZZZZZZZZZZZZZZZZZZZZ",
+    "relation": "0YYYYYYYYYYYYYYYYYYYYY"
+  }
+}

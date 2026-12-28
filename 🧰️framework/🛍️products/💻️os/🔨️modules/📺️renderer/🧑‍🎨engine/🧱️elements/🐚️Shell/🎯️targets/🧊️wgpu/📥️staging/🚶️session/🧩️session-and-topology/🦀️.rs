@@ -18,8 +18,14 @@ impl<'ctx> SessionCtx<'ctx> {
                     changed |= !actions.is_empty();
                     self.settle.deferred_actions.extend(actions);
                 }
-                Some(ShellIoCompletion::Import(picked)) => changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale()),
-                Some(ShellIoCompletion::MediaFrames { controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, &self.docs),
+                Some(ShellIoCompletion::Import(picked)) => {
+                    let action = ActionDescriptor { controller_id: picked.controller_id.clone(), action: picked.import_action.clone(), args: None };
+                    let owner = Some((picked.owner.0.as_str(), picked.owner.1));
+                    if self.docs.action_session_for_owner(&action, self.plugins, owner).is_some() {
+                        changed |= self.opening.begin_import_transfer(picked, &mut self.chrome, self.prefs.active_locale());
+                    }
+                }
+                Some(ShellIoCompletion::MediaFrames { owner, controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, owner),
                 Some(ShellIoCompletion::Program(Err(refusal))) => {
                     self.prefs.note_refused_open(refusal, &mut self.chrome);
                     changed = true;
@@ -63,6 +69,7 @@ impl<'ctx> SessionCtx<'ctx> {
             self.plugins.surface_faults.retain(|fault| fault.surface_id != surface_id);
             self.chrome.error = self.prefs.fault_status(&self.plugins);
         }
+        self.dock.observe_table_selection(surface_id, &self.docs, &self.input.interaction_selection);
         self.dock.observe_tree_windows(surface_id, &self.docs);
     }
 
@@ -90,16 +97,17 @@ impl<'ctx> SessionCtx<'ctx> {
     /// 🔎️ Runs an app's declared find: its panel tab is revealed and its query field takes the keyboard as soon as a
     /// presented frame shows it. `false` for a tab the app does not declare.
     pub fn open_app_find(&mut self, find: &semio_framework::manifest::shortcuts::AppFind) -> bool {
-        let Some(group) = self.docs.session.as_ref().and_then(|session| flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == find.panel_tab_id).map(|tab| tab.group)) else {
+        let semio_framework::manifest::shortcuts::AppFind::Panel { panel_tab_id, field_key } = find else { return false };
+        let Some(group) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session| flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == *panel_tab_id).map(|tab| tab.group)) else {
             return false;
         };
-        if self.dock.reveal_dock_tab(&find.panel_tab_id).is_none() {
+        if self.dock.reveal_dock_tab(panel_tab_id).is_none() {
             let state = self.dock.anchor_state_mut(PanelAnchor::from_group(group));
-            state.path = vec![find.panel_tab_id.clone()];
+            state.path = vec![panel_tab_id.clone()];
             state.visible = true;
         }
         self.sync_session_chrome();
-        self.input.pending_action_line_focus = Some((find.field_key.clone(), chrome_now_ms() + APP_FIND_FOCUS_SETTLE_MS));
+        self.input.pending_action_line_focus = Some((field_key.clone(), chrome_now_ms() + APP_FIND_FOCUS_SETTLE_MS));
         self.settle.owe_settle();
         true
     }
@@ -191,10 +199,8 @@ impl<'ctx> SessionCtx<'ctx> {
             let input_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.mode_layout != mode_layout || input.roster != roster);
             let before = self.dock.dock.collect_window_ids();
             let rebuilt = source_changed || (incoming_layout.is_none() && input_changed);
-            if owner_changed || rebuilt {
-                for id in self.dock.dock.collect_window_ids() { self.chrome.chrome_build.agent.retire_window_reads(&id); }
-            }
-            if source_changed || (incoming_layout.is_none() && input_changed) {
+            if rebuilt {
+                for id in &before { self.chrome.chrome_build.agent.retire_window_reads(id); }
                 let maximized = self.dock.dock.maximized_stack.clone();
                 if let Some(layout) = &self.dock.layout_override {
                     self.dock.dock.apply_layout_diff(layout);
@@ -226,7 +232,8 @@ impl<'ctx> SessionCtx<'ctx> {
             if let Some(id) = &self.windows.active_window_id {
                 self.dock.dock.sync_active_window(id);
             }
-            let live = self.dock.dock.collect_window_ids();
+            let live = committed;
+            let replaced = owner_changed && self.dock.dock_instance_owner.is_some();
             self.dock.tree_windows.retain_resource_windows(|window| !owner_changed && live.iter().any(|id| id == window));
             if owner_changed {
                 self.windows.world_projection_template.clear();
@@ -246,18 +253,28 @@ impl<'ctx> SessionCtx<'ctx> {
             self.windows.world_projection_template.retain(|window_id, _| live.contains(window_id));
             self.windows.window_icon_overrides.retain(|window_id, icon| icon.plugin_id == owner.0 && icon.app_id == owner.2 && icon.app_instance_id == owner.1 && live.contains(window_id));
             self.windows.window_title_overrides.retain(|window_id, title| title.plugin_id == owner.0 && title.app_id == owner.2 && title.app_instance_id == owner.1 && live.contains(window_id));
+            if owner_changed { self.dock.tree_windows.reset_table_viewports(); }
+            self.dock.dock_instance_owner = Some(owner);
+            if source_changed || input_changed {
+                for id in before {
+                    if replaced || !live.contains(&id) { self.retire_window_controls(&id); }
+                }
+            }
             for window_id in live {
                 if let Some(template_id) = self.dock.dock.window_template_id(&window_id) {
                     self.windows.world_projection_template.entry(window_id).or_insert_with(|| template_id.to_string());
                 }
             }
-            self.dock.dock_instance_owner = Some(owner);
         } else {
-            for id in self.dock.dock.collect_window_ids() { self.chrome.chrome_build.agent.retire_window_reads(&id); }
+            for id in self.dock.dock.collect_window_ids() {
+                self.chrome.chrome_build.agent.retire_window_reads(&id);
+                self.retire_window_controls(&id);
+            }
             self.dock.tree_windows.retain_resource_windows(|_| false);
             self.windows.world_projection_template.clear();
             self.windows.window_icon_overrides.clear();
             self.windows.window_title_overrides.clear();
+            self.dock.tree_windows.reset_table_viewports();
             self.dock.dock_instance_owner = None;
             self.dock.agent_window_owners.clear();
             self.dock.dock_input_identity = None;
@@ -284,7 +301,7 @@ impl<'ctx> SessionCtx<'ctx> {
             view_state.active_utility_id = None;
         }
         retire_view_roots(&mut view_state);
-        view_state.active_utility_by_window_id = self.windows.active_utility_by_window.iter().map(|(id, utility)| (id.clone(), Some(utility.clone()))).collect();
+        self.windows.project_window_utilities(&mut view_state);
         view_state.tool_run_trace_cursor_by_window_id = infinite_world::world::world3d_tool_run_trace_cursors(self.surfaces.world3d_states.values())
             .into_iter()
             .chain(semio_renderer_wgpu_engine_attach::engine_surface_attach::board2d_tool_run_trace_cursors())

@@ -64,8 +64,12 @@ export function readActiveInput<T>(cell: ActiveInputCellV1<T>): ActiveInputReadV
   return { value, generation, revision: entry?.revision ?? 0, pending: (entry?.open ?? 0) > 0 };
 }
 
+/** 🖱️ Reads, at the moment of an input, the utility or tool the user chose last: the shell registers as written by the press,
+ * before the program has answered. */
+export type ChosenToolReaderV1 = () => Readonly<{ value: string | null; generation: number }>;
+
 /** 🎚️ The shell utility register scoped to the owning window's surface, including explicit deactivation, plus the gated reads of the window's utility and tool registers. */
-export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null> }> | null>(null);
+export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null>; readChosenTool?: ChosenToolReaderV1 }> | null>(null);
 
 export function parseSceneJsonField<T>(encoded: string): T {
   if (encoded.startsWith("pk:")) return decodeScenePackField(encoded) as T;

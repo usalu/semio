@@ -5,6 +5,7 @@ use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, RetainedClo
 use std::{cell::Cell, mem::size_of};
 #[path = "native-step-lex.rs"]
 mod lex;
+pub use lex::{OwnedStepUtf8, OwnedUtf8Borrow};
 #[path = "native-step-parse.rs"]
 mod parse;
 pub(super) fn invalid(message: &'static str) -> ValueError {
@@ -83,6 +84,25 @@ impl SourceExtent {
 }
 /// 📥️ Reads actual TXT line storage under the caller's original decoder and five-axis physical wallet.
 pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    read_source(source, owner, |port| {
+        if !port.effect(size_of::<&str>(), || source.schema == "stdio.txt")? { return Err(invalid("STEP import requires actual stdio.txt source storage")); }
+        let mut extent = SourceExtent::default();
+        while !extent.complete(source) { extent.advance(source, 256, MAX_SOURCE_BYTES, &mut || port.effect(size_of::<usize>(), || ()))?; }
+        Ok(())
+    })
+}
+
+/// 🧾️ Reads only the exact live, validated original UTF-8 owner without copying it into TXT lines.
+pub fn read_owned(source: &OwnedStepUtf8, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> Result<IfcSnapshot, NativeStepReadError> {
+    let input = source.original().ok_or_else(|| NativeStepReadError { cause: invalid("validated original STEP source required"), offset: 0 })?;
+    read_source(&input, owner, |port| {
+        let length = port.effect(size_of::<usize>(), || source.byte_len())?;
+        if length > MAX_SOURCE_BYTES { return Err(limit("STEP source exceeds byte admission")); }
+        Ok(())
+    })
+}
+
+fn read_source(source: &dyn lex::StepSource, owner: &mut NativeSnapshotDecodeOwner<'_, '_>, mut admit: impl FnMut(&mut Port<'_, '_, '_>) -> Result<(), ValueError>) -> Result<IfcSnapshot, NativeStepReadError> {
     let offset = Cell::new(0);
     let mut output = None;
     let turn = owner.receive::<parse::Receiving, IfcSnapshot, semio_os_kernel::NativeSnapshotFailure>(&mut output, &mut |slot, published, _marker, _unwind, native, body| semio_os_kernel::native_snapshot_turn(|work| {
@@ -95,13 +115,7 @@ pub fn read(source: &TxtSnapshot, owner: &mut NativeSnapshotDecodeOwner<'_, '_>)
             let mut port = Port { native, body, offset: &offset };
             let state = slot.as_mut().unwrap();
             port.text(256, &mut state.error_text)?;
-            if !port.effect(size_of::<&str>(), || source.schema == "stdio.txt")? {
-                return Err(invalid("STEP import requires actual stdio.txt source storage"));
-            }
-            let mut extent = SourceExtent::default();
-            while !extent.complete(source) {
-                extent.advance(source, 256, MAX_SOURCE_BYTES, &mut || port.effect(size_of::<usize>(), || ()))?;
-            }
+            admit(&mut port)?;
             if let Err(mut error) = parse::receive(source, state, &mut port) {
                 if error.kind == ValueRefusalKind::InvalidValue && matches!(error.message, std::borrow::Cow::Borrowed(_)) {
                     use std::fmt::Write;

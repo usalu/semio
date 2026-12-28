@@ -1,10 +1,22 @@
 //! ⌨️ Keyboard operation of the pixel tools on the raster host: the cursor state, key handling and the overlay rectangle. The
 //! vocabulary and pure functions are the `semio-framework-surface-paint-pixel-keys` crate.
 use super::{cursor_announcement, gradient_announcement, keyboard_camera_step, keyboard_marquee, keyboard_stamp_path, source_announcement, step_keyboard_cursor};
-use super::{gesture, Affine, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
+use super::{gesture, Affine, Point, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
+use super::gesture::{EditParams,PaintEditCommand};
 
 const REPEAT_STRIDE: u32 = 8;
 const CAMERA_SCREEN_STRIDE: f64 = 40.0;
+
+/// 🖌️ The stroke tool a pixel-key tool paints with, `None` for one that paints no stroke.
+fn stroke_name(tool: PixelKeyTool) -> Option<&'static str> {
+    match tool {
+        PixelKeyTool::Brush => Some("brush"),
+        PixelKeyTool::Pencil => Some("pencil"),
+        PixelKeyTool::Eraser => Some("eraser"),
+        PixelKeyTool::Sampled(name) | PixelKeyTool::Retouch(name) => Some(name),
+        _ => None,
+    }
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct PixelKeyboard {
@@ -41,6 +53,12 @@ impl RasterHost {
 
     /// ⌨️ One key press of the pixel keyboard, the port of `keyboardPaint` in `🖌️Paint2dHost/✍️editing/🟦️.tsx`; `ready` is whether no selection or edit work is in flight, `locale` the announcement language and `merge` the selection merge the `selectPixels` of a marquee carries.
     pub fn pixel_key_down(&mut self, input: &PixelKeyInput<'_>, locale: &str, ready: bool) -> PixelKeyOutcome {
+        if let Some(outcome) = self.zoom_key(input, locale) {
+            return outcome;
+        }
+        if let Some(outcome) = self.auto_pick_key(input, locale) {
+            return outcome;
+        }
         if let Some(outcome) = self.transform_key(input, locale) {
             return outcome;
         }
@@ -48,7 +66,8 @@ impl RasterHost {
             return outcome;
         }
         let sourcing = input.alt && input.key == "Enter" && matches!(PixelKeyTool::from_utility(&self.active_utility), PixelKeyTool::Sampled(_));
-        if input.ctrl || input.meta || (input.alt && !sourcing) {
+        let line = input.line && matches!(PixelKeyTool::from_utility(&self.active_utility), PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser | PixelKeyTool::Sampled(_) | PixelKeyTool::Retouch(_));
+        if !line && (input.ctrl || input.meta || (input.alt && !sourcing)) {
             return PixelKeyOutcome::Ignored;
         }
         self.sync_keyboard();
@@ -66,7 +85,7 @@ impl RasterHost {
         }
         let Some(extent) = self.keyboard.context.as_ref().map(|context| context.1) else { return PixelKeyOutcome::Ignored };
         let origin = self.keyboard.cursor.unwrap_or(PixelCursor { x: extent.width / 2, y: extent.height / 2 });
-        if let Some(moved) = step_keyboard_cursor(origin, input.key, extent, if input.repeat { REPEAT_STRIDE } else { 1 }) {
+        if let Some(moved) = step_keyboard_cursor(origin, input.key, extent, if input.repeat { REPEAT_STRIDE } else { 1 }).filter(|_| !line) {
             if tool != PixelKeyTool::Gradient {
                 self.keyboard.anchor = input.shift.then_some(self.keyboard.anchor.unwrap_or(origin));
             }
@@ -75,7 +94,7 @@ impl RasterHost {
             return PixelKeyOutcome::Consumed;
         }
         let brush = matches!(tool, PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser);
-        if input.key != "Enter" && !(input.space && brush) {
+        if !line && input.key != "Enter" && !(input.space && brush) {
             return PixelKeyOutcome::Ignored;
         }
         if input.repeat || !ready {
@@ -87,16 +106,22 @@ impl RasterHost {
             self.keyboard.announcement = cursor_announcement(locale, at, extent);
         }
         let center = [f64::from(at.x) + 0.5, f64::from(at.y) + 0.5];
+        if line {
+            if let Some(from) = stroke_name(tool).and_then(|name| self.stroke_end(name)).filter(|from| *from != center) {
+                return self.keyboard_line(tool, from, at, locale);
+            }
+        }
         match tool {
             PixelKeyTool::Brush | PixelKeyTool::Pencil | PixelKeyTool::Eraser => {
                 let name = match tool { PixelKeyTool::Brush => "brush", PixelKeyTool::Pencil => "pencil", _ => "eraser" };
                 if let Some(edit) = gesture::PaintGesture::keyboard_edit(self, name, keyboard_stamp_path(at).to_vec()) {
+                    self.remember_stroke_end(&edit.layer_id, name, center);
                     self.paint_edit = Some(edit);
                     return PixelKeyOutcome::Edit;
                 }
                 PixelKeyOutcome::Consumed
             }
-            PixelKeyTool::Bucket => match gesture::PaintGesture::keyboard_edit(self, "bucket", vec![center]) {
+            PixelKeyTool::Bucket | PixelKeyTool::MagicEraser => match gesture::PaintGesture::keyboard_edit(self, if tool == PixelKeyTool::Bucket { "bucket" } else { "magicEraser" }, vec![center]) {
                 Some(edit) if edit.points.first().is_some_and(|point| point[0] < f64::from(extent.width) && point[1] < f64::from(extent.height)) => {
                     self.paint_edit = Some(edit);
                     PixelKeyOutcome::Edit
@@ -142,9 +167,12 @@ impl RasterHost {
                         self.keyboard.announcement = source_announcement(locale, None);
                         return PixelKeyOutcome::Consumed;
                     };
-                    if let gesture::EditParams::Retouch { offset: target, .. } = &mut pending.params {
+                    if let EditParams::Retouch { offset: target, .. } = &mut pending.params {
                         *target = offset;
                     }
+                }
+                if let Some(layer) = edit.as_ref().map(|edit| edit.layer_id.clone()) {
+                    self.remember_stroke_end(&layer, name, center);
                 }
                 self.queue_keyboard_edit(edit)
             }
@@ -152,7 +180,42 @@ impl RasterHost {
         }
     }
 
-    fn queue_keyboard_edit(&mut self, edit: Option<gesture::PaintEditCommand>) -> PixelKeyOutcome {
+    /// 📏️ One ordinary stroke from the last stroke end `from` to `to`, through the pointer stroke's gesture: its press, preview,
+    /// locked-layer edit and settling.
+    fn keyboard_line(&mut self, tool: PixelKeyTool, from: [f64; 2], to: PixelCursor, locale: &str) -> PixelKeyOutcome {
+        let Some(name) = stroke_name(tool) else { return PixelKeyOutcome::Consumed };
+        let Some((world, _)) = self.selected_ids.first().and_then(|id| gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true)) else { return PixelKeyOutcome::Consumed };
+        let start = world * Point::new(from[0], from[1]);
+        let mut target = [f64::from(to.x) + 0.5, f64::from(to.y) + 0.5];
+        if matches!(tool, PixelKeyTool::Sampled(_) | PixelKeyTool::Retouch(_)) {
+            target = gesture::straight_retouch_end(from, target, f64::from(self.brush_size));
+        }
+        let end = world * Point::new(target[0], target[1]);
+        if self.paint_gesture.is_some() {
+            return PixelKeyOutcome::Consumed;
+        }
+        self.set_pointer_pressure(None);
+        let Some(mut stroke) = gesture::PaintGesture::begin(self, start, name) else {
+            self.paint_edit = gesture::PaintGesture::locked_edit(self, start, name);
+            return if self.paint_edit.is_some() { PixelKeyOutcome::Edit } else { PixelKeyOutcome::Consumed };
+        };
+        if matches!(tool, PixelKeyTool::Sampled(_)) {
+            let Some(offset) = stroke.points.first().copied().and_then(|point| self.retouch_offset(&stroke.command.layer_id, point)) else {
+                self.keyboard.announcement = source_announcement(locale, None);
+                return PixelKeyOutcome::Consumed;
+            };
+            if let EditParams::Retouch { offset: target, .. } = &mut stroke.command.params {
+                *target = offset;
+            }
+        }
+        stroke.preview_retouch(self, name);
+        stroke.push(end, self.pointer_pressure);
+        self.paint_gesture = Some(stroke);
+        self.release_paint_gesture();
+        PixelKeyOutcome::Edit
+    }
+
+    fn queue_keyboard_edit(&mut self, edit: Option<PaintEditCommand>) -> PixelKeyOutcome {
         let Some(edit) = edit else { return PixelKeyOutcome::Consumed };
         self.paint_edit = Some(edit);
         PixelKeyOutcome::Edit
@@ -160,7 +223,7 @@ impl RasterHost {
 
     /// ⎋️ Escape drops the keyboard marquee or gradient anchor and a gradient or retouch drag in flight; `true` while one was.
     pub fn cancel_keyboard_marquee(&mut self) -> bool {
-        let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != gesture::EditParams::None);
+        let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != EditParams::None);
         if dragged {
             if let Some(gesture) = self.paint_gesture.take() {
                 self.restore_retouch_preview(gesture.retouch.as_ref());
@@ -178,3 +241,7 @@ impl RasterHost {
         Some((world, self.keyboard.anchor.map(|anchor| keyboard_marquee(anchor, cursor)), cursor))
     }
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs"]
+mod tests;

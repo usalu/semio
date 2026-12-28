@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "process-intentional-empty",
+      "prefixSpaces": 0,
+      "input": "[]",
+      "outcome": "empty",
+      "policy": "process"
+    },
+    {
+      "name": "process-over-input-limit",
+      "prefixSpaces": 262143,
+      "input": "[]",
+      "outcome": "refused",
+      "policy": "process"
+    },
+    {
+      "name": "sourcing-intentional-empty",
+      "prefixSpaces": 0,
+      "input": "[]",
+      "outcome": "empty",
+      "policy": "sourcing"
+    },
+    {
+      "name": "sourcing-over-input-limit",
+      "prefixSpaces": 262143,
+      "input": "[]",
+      "outcome": "refused",
+      "policy": "sourcing"
+    }
+  ]
+}

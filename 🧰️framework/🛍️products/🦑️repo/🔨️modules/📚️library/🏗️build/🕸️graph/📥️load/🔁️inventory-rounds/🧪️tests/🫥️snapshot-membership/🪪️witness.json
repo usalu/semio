@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "name": "present.ts",
+      "kind": "file"
+    },
+    {
+      "name": "gone.ts",
+      "kind": "missing"
+    },
+    {
+      "name": "retyped.ts",
+      "kind": "directory"
+    }
+  ],
+  "kept": [
+    "present.ts"
+  ],
+  "absent": [
+    "gone.ts",
+    "retyped.ts"
+  ],
+  "observations": [
+    {
+      "name": "gone.ts",
+      "kind": "lstat",
+      "fact": "!ENOENT"
+    },
+    {
+      "name": "retyped.ts",
+      "kind": "lstat",
+      "fact": "directory"
+    }
+  ],
+  "appears": "gone.ts"
+}

@@ -29,7 +29,10 @@ pub mod reference_membership;
 pub mod inverse_proved;
 #[path = "inverse-address.rs"]
 pub mod inverse_address;
-pub use semio_s_artifact_stdio_xlsx_base_worksheet_read::{OriginalWorksheetRead, WorksheetReadCapture, WorksheetReadRetirement, effect, revision, future_birth, control, session, worksheet_cursor, preview_close};
+pub use semio_s_artifact_stdio_xlsx_base_worksheet_read::{OriginalWorksheetRead, WorksheetReadCapture, WorksheetReadRetirement, effect, revision, future_birth, control, session, worksheet_cursor, preview_close, native_source};
 
 #[path = "insertion-revision.rs"]
 pub mod insertion_revision;
+
+#[path = "workbook-source.rs"]
+pub mod workbook_source;

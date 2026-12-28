@@ -1,0 +1,7 @@
+[
+  { "parts": [], "digest": "cbf29ce484222325" },
+  { "parts": ["hello"], "digest": "a430d84680aabd0b" },
+  { "parts": ["he", "", "llo"], "digest": "a430d84680aabd0b" },
+  { "parts": ["κ", " 🧬", "|none|0"], "digest": "eb8f5f825dee0fe5" },
+  { "parts": ["Rule { α: \"🧱\" }", "|", "{\"aktív\": true}", "|", "None", "|", "Graph(0)", "|", "42"], "digest": "86f31c915d284f48" }
+]

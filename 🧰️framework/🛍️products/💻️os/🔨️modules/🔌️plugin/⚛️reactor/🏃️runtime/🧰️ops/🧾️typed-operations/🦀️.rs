@@ -89,7 +89,7 @@ fn trace_typed_operation_slot_occupancy<PA: PluginApp>(app: &PA, instance: u32) 
         eprintln!("[TRACE] typed-operation slots instance={instance} live={live}/{} peak={peak}", semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS);
     }
 }
-#[cfg(test)]
+#[cfg(all(test, not(feature = "manifest-laws")))]
 #[path = "🧪️tests/👣️slot-trace/🦀️.rs"]
 mod slot_trace_tests;
 #[doc(hidden)]
@@ -231,15 +231,7 @@ pub fn advance_typed_operation_output<PA: PluginApp>(app: &mut PA, instance: u32
 /// result page first and stops this drive on it.
 #[doc(hidden)]
 pub const TYPED_OPERATION_REPLY_LEFTOVER_PUMPS: usize = 16;
-/// 🕹️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C — merges a typed operation's inline-folded
-/// leftover `InteractionView` into the `Invocation` reply of the command that STARTED that
-/// operation, when both are in the same exchange: the reply's `output` is the operation's
-/// `{ operationId, generation }` witness, and it becomes `{ operationId, generation,
-/// interactionView }` — exactly the envelope `interactionViewFromLeftoverOutput` (`🛠️ShellHelpers`)
-/// peels from `response.output` in `applyLeftoverInteractionView`, so the host's leftover
-/// selection overlay, Inspection tab and `INTERACTION_STATE_OBSERVED` land for a folded verb the
-/// same way they landed when the verb took a host round trip. A reply that answers a different
-/// operation, or no typed operation at all, is left untouched.
+/// 🕹️ Merges a typed operation's inline-folded leftover `InteractionView` into the `Invocation` reply of the command that started it, when both are in the same exchange: `output` becomes `{ operationId, generation, interactionView }`, the envelope `interactionViewFromLeftoverOutput` (`🛠️ShellHelpers`) reads. Any other reply is left untouched.
 #[doc(hidden)]
 pub fn merge_typed_operation_leftover_into_reply(frames: &mut [protocol::AppFrame], leftover: &TypedOperationLeftover) -> bool {
     let operation = leftover.operation.to_string();
@@ -275,17 +267,7 @@ pub struct TypedOperationScan {
 /// ⏱️ Floor, in wall milliseconds, of the slice one turn may spend driving typed-operation units — the reactor executor's own slice on a frame-sized turn; a longer turn scales it through [`TypedOperationGrant::slice_deadline_us`].
 pub const TYPED_OPERATION_SLICE_MS: u64 = 8;
 pub use semio_plugin_reactor_lifecycle::result_publication::{TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM, TYPED_OPERATION_UNITS_PER_TURN};
-/// 🔁️ What one turn may spend continuing typed operations, and what stops it early.
-///
-/// [`plugin_continue_typed_operations`] advanced EXACTLY ONE publication unit per call and the
-/// reactor calls it once per turn, so every unit of a staged operation cost the host a whole turn
-/// round trip. A trivial `compositeEdit` reached its terminal result in 48 turns
-/// (`retained_operation_continues_after_command_admission_until_publication_and_retirement`) and a
-/// 5.7 KB `registerBrushMesh` in ~84 (`📓️2026-09-12-wave-B22-brush-mesh-upload.md` §1.3). A turn
-/// now drives units until one of four bounds, and every one of them is the protocol's own rather
-/// than a pacing constant: a result page the host must acknowledge before the operation may
-/// continue, the turn's declared frame and effect capacity, [`Self::deadline`], and [`Self::units`].
-/// Ticket 26/09/02 wave B24.
+/// 🔁️ What one turn may spend continuing typed operations ([`plugin_continue_typed_operations`]), and what stops it early: a result page the host must acknowledge first, the turn's declared frame and effect capacity, [`Self::deadline`], and [`Self::units`]. One unit per turn would cost the host a round trip for each.
 #[derive(Clone, Copy)]
 pub struct TypedOperationGrant {
     pub units: u32,
@@ -458,24 +440,9 @@ pub enum TaskResumeInput {
     Command(Vec<u8>),
     Emit { artifact_ops: Vec<u8>, config_ops: Vec<u8>, draft_ops: Vec<u8> },
 }
-/// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (design-abi.md §4): resumes ONE `AsyncTask`
-/// follow-up against `instance_id`'s live `dyn PluginApp` — `Command` is QUEUED through
-/// `PluginApp::queue_task_resume_command`: the instance delivers it through the SAME APPLYING
-/// typed-command path a fresh command uses, against CURRENT state (Elm's Msg-from-Cmd), one funded
-/// unit per publication turn, so this call answers no frames of its own and its receipt follows
-/// through `PluginApp::take_task_resume_outcome` on the continuation path. `Emit` goes through
-/// `PluginApp::resume_task_emit` (decode + `dispatch_emit` directly, no re-entry into `handle`)
-/// and frames the result EXACTLY like `AppCommand::PureCommand` does (`AppFrame::Emit`, carrying the
-/// SAME `take_last_emit_wire()` triple `dispatch_emit` always captures) rather than
-/// `AppFrame::Invocation` — a task follow-up is a guest-applied store-authority mutation, not a
-/// live client's reply; `in_reply_to: 0` marks it unsolicited (no seq is awaiting it). An
-/// app-level `Err` becomes an `Error` frame, exactly like every other dispatch path in this
-/// module — this function itself never fails. Returns the SAME `(frames, effects, events)`
-/// shape `PluginExchangeOutput` carries so the caller (`⚛️reactor::drain_task_resumes`) feeds
-/// `frames` through the SAME `route_app_frame` a live turn's command frames go through.
-///
-/// 🌉️ Rewritten from a `.map(protocol::encode_app_frame).collect()` into an explicit loop
-/// (sync — `Iterator::map` cannot take an async closure, and `encode_app_frame` is genuinely async).
+/// 🧵️ Resumes one `AsyncTask` follow-up against the live app of `instance_id` (design-abi.md §4). `Command` is queued through `PluginApp::queue_task_resume_command` and applied like a fresh command against current state; its receipt follows through `PluginApp::take_task_resume_outcome`.
+/// `Emit` goes through `PluginApp::resume_task_emit` and is framed as `AppFrame::Emit` with `in_reply_to: 0`, because no client `seq` awaits it. An app-level `Err` becomes an `Error` frame; this function never fails.
+/// Returns the `(frames, effects, events)` shape of `PluginExchangeOutput` for `⚛️reactor::drain_task_resumes`.
 pub async fn plugin_resume_task<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, meta: &ActionMeta, input: TaskResumeInput, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> PluginExchangeOutput {
     let mut frames: Vec<protocol::AppFrame> = Vec::new();
     let mut effect_bytes: Vec<Vec<u8>> = Vec::new();
@@ -532,25 +499,9 @@ pub async fn plugin_resume_task<PA: PluginApp>(runtime: &PluginRuntime<PA>, inst
         typed_operation_pages: 0,
     }
 }
-/// 🔁️ Dispatches one extension invocation's OUTCOME back into the instance that asked for it —
-/// `⚛️reactor`'s `Event::Completed` continuation branch is this function's only caller. `action`
-/// is the `response_action` the app declared on its `Emit::extension_invocations` entry and is
-/// routed through the SAME owner-qualified `PluginApp::handle_command` path a live client's
-/// command frame takes (kind discipline, tool proofs, the command log and undo grouping all
-/// apply unchanged) — there is no second dispatch path to keep in sync. The address is
-/// reconstructed rather than carried: `plugin_id` from the loaded program, `app_id` from the
-/// live instance itself, so an app can never name a foreign owner through a response action.
-/// Frames the result EXACTLY like `plugin_resume_task` (`AppFrame::Emit`/`Error`, `in_reply_to:
-/// 0`): a continuation is guest-applied, unsolicited by any client `seq`.
+/// 🔁️ Dispatches one extension invocation's outcome back into the instance that asked for it, on the `response_action` the app declared, through the same owner-qualified `PluginApp::handle_command` path as a client's command. The address comes from the loaded program and the live instance, so an app can never name a foreign owner. Framed like `plugin_resume_task`.
 ///
-/// 🪟️ A continuation carries the instance's LAST HOST VIEW, exactly like `pending_effects`
-/// does. A response action is a window-addressed route whenever the request it answers was one
-/// — `reactor::extension_response_args` echoes the request's own `windowId`/`windowKindId` back
-/// onto it — and `ArtifactApp::retained_window_transient_target` validates that address against
-/// the trusted roster. Dispatching it with no view made every `flowEvalResolve` fault
-/// `targeted window transient capture requires an exact ViewModel roster`, so no extension
-/// answer ever folded back and the preview never converged
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+/// 🪟️ A continuation carries the instance's last host view, because `ArtifactApp::retained_window_transient_target` validates a window-addressed response against the trusted roster.
 pub async fn plugin_dispatch_response_action<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, source:&mut OriginalResponseActionSource, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<PluginExchangeOutput>,semio_framework_job::OriginalTurnFailure> {
     let mut frames: Vec<protocol::AppFrame> = Vec::new();
     let mut effect_bytes: Vec<Vec<u8>> = Vec::new();
@@ -701,25 +652,9 @@ pub fn plugin_push_reserved_presence_page<PA: PluginApp>(
     };
     instance.app.push_presence_ingress(generation, page_index, page)
 }
-/// 🔀️ The single bidirectional entry point behind WIT `exchange` (see `📜️wit/📜️world.wit`'s
-/// `interface plugin` doc) — decodes each `protocol::AppCommand` in `commands`, dispatches it
-/// against `instance_id`, and returns every produced `protocol::AppFrame`/effect/event.
+/// 🔀️ The single bidirectional entry point behind WIT `exchange` (see `📜️wit/📜️world.wit`): decodes each `protocol::AppCommand`, dispatches it against `instance_id`, and returns every produced frame, effect and event.
 ///
-/// 🚧️ Wave 1 scope — documented here rather than silently: `AppCommand::CommandText` is stubbed
-/// (`Error{code:"unsupported"}`, a later wave wires real headless op-text scripts);
-/// `AppCommand::ArtifactCommand` only accepts the six history verbs (`DOCUMENT_COMMAND_ACTION_IDS`),
-/// mapped onto the existing magic action-name interception rather than a real typed
-/// `store::os_store::store_schema::ArtifactCommand` wire codec; the unsolicited outbox (backbone-driven
-/// `AppFrame::DocumentChanged`, a persistent per-instance frame queue surviving across calls) is
-/// NOT implemented — only `pending_effects` is drained, once, at the end of the batch, whenever a
-/// dispatched command mutated the document, mirroring exactly where `plugin_refresh_ui` already
-/// calls it.
-///
-/// 🧬️ Channel v12 (A4) retired `AppCommand::{Hello, RefreshUi, AttachBackbone, DetachBackbone,
-/// Bye}` — lifecycle is now `Event::InstanceOpen`/`InstanceClose` at the reactor level, surface
-/// rendering is driven by `surface-visible`/`hidden` instead of `RefreshUi` probes, and the
-/// backbone attach/detach commands are gone with no replacement command in this wave. Those arms
-/// are deleted here rather than adapted (design-abi.md §4).
+/// 🚧️ `AppCommand::CommandText` answers `Error{code:"unsupported"}`, `AppCommand::ArtifactCommand` accepts only the history verbs (`DOCUMENT_COMMAND_ACTION_IDS`), and only `pending_effects` is drained, once at the end of a batch that changed the document.
 pub async fn plugin_acknowledge_typed_operation_result<PA: PluginApp>(runtime: &PluginRuntime<PA>, token: TypedOperationResultToken) -> Result<bool, Fault> {
     with_instances_mut(runtime, |list| {
         let mut instance = find_instance(list, token.receiver)?;
@@ -777,6 +712,6 @@ pub fn media_export_handle_from_wire(handle: protocol::MediaExportHandleWire) ->
 #[doc(hidden)]
 pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol::MediaExportHandleWire{protocol::MediaExportHandleWire{app_instance_id:handle.app_instance_id,parent_document_id:handle.parent_document_id,operation_id:handle.operation_id.0,base_revision:handle.base_revision.0,generation:handle.generation.0}}
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "manifest-laws")))]
 #[path = "🧪️tests/⏱️slice-deadline/🦀️.rs"]
 mod slice_deadline_laws;

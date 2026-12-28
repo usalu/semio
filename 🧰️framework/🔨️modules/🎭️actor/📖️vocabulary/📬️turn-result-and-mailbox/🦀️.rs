@@ -225,6 +225,10 @@ impl Backpressure {
     }
 }
 
+/// ⚖️ How often a queued lower lane is passed over before its head is served. The TypeScript mailbox names the same number and both
+/// laws compare it with the fixture's `bypassLimit`.
+pub const MAILBOX_LANE_BYPASS_LIMIT: u32 = 4;
+
 /// 📫️ Bounded ring per actor: one `VecDeque` per lane (so pop honors lane priority for free), a
 /// coalescing scan on enqueue, and eviction of the lowest-priority nonempty lane before a hard reject.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, serde::Serialize, serde::Deserialize)]
@@ -237,12 +241,16 @@ pub struct Mailbox {
     /// them would describe a shape the wire never carries. Found the first time typegen was ever run
     /// for this crate (MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME, T1's lease).
     lanes: [VecDeque<Envelope>; 4],
+    /// 🚶️ Times each queued lane was passed over since it was last served or empty; not on the wire.
+    #[serde(skip)]
+    #[value(default)]
+    passed: [u32; 4],
     pub(super) len: u16,
 }
 
 impl Mailbox {
     pub async fn new(capacity: u16) -> Self {
-        Self { capacity, lanes: Default::default(), len: 0 }
+        Self { capacity, lanes: Default::default(), passed: [0; 4], len: 0 }
     }
 
     pub fn len(&self) -> u16 {
@@ -291,15 +299,16 @@ impl Mailbox {
         }
     }
 
-    /// ⏭️ Highest lane-priority envelope first, FIFO within a lane.
+    /// ⏭️ Highest lane first, FIFO within a lane; a queued lower lane is passed over at most [`MAILBOX_LANE_BYPASS_LIMIT`] times, then
+    /// its head is served, so a stream of higher-lane work cannot starve it.
     pub async fn pop_next(&mut self) -> Option<Envelope> {
-        for lane in self.lanes.iter_mut() {
-            if let Some(envelope) = lane.pop_front() {
-                self.len -= 1;
-                return Some(envelope);
-            }
+        let due = (0..4).find(|&rank| !self.lanes[rank].is_empty() && self.passed[rank] >= MAILBOX_LANE_BYPASS_LIMIT);
+        let served = due.or_else(|| (0..4).find(|&rank| !self.lanes[rank].is_empty()))?;
+        for rank in 0..4 {
+            self.passed[rank] = if self.lanes[rank].is_empty() || rank == served { 0 } else if rank > served { self.passed[rank] + 1 } else { self.passed[rank] };
         }
-        None
+        self.len -= 1;
+        self.lanes[served].pop_front()
     }
 
     /// 👀️ Earliest `deadline_ms` among all queued envelopes, for scheduler preemption checks.
@@ -324,7 +333,7 @@ impl Mailbox {
         for lane in lanes.iter_mut() {
             *lane = semio_framework_actor_pack::read_vec(bytes, pos, "Mailbox::lane", Envelope::pack_decode).await?.into();
         }
-        Ok(Self { capacity, lanes, len })
+        Ok(Self { capacity, lanes, passed: [0; 4], len })
     }
 }
 //#endregion 📬️Mailbox

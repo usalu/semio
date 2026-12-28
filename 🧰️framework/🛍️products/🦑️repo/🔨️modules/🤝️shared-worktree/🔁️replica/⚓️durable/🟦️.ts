@@ -68,24 +68,27 @@ async function flushDirectory(directory:string):Promise<void>{
 
 /** 🧱️ A barrier for the worktree whose local state directory (`.cache/f`) is `directory`; `platform` decides between directory fsync and the sentinel. */
 export function createDurabilityV1(directory:string,platform:NodeJS.Platform=process.platform):DurabilityV1{
- const noted=new Set<string>(),sentinel=join(directory,DURABLE_POLICY_V1.sentinel);
- let generation=0;
+ const noted=new Map<string,number>(),sentinel=join(directory,DURABLE_POLICY_V1.sentinel);
+ let generation=0,revision=0,tail=Promise.resolve();
  return {
-  note:directory=>{noted.add(directory);},
+  note:directory=>{noted.set(directory,++revision);},
   pending:()=>noted.size,
-  settle:async signal=>{
-   if(noted.size===0)return;
+  settle:signal=>{
    const taken=[...noted];
-   if(platform==="win32"){
-    const next=`${sentinel}.next`,handle=await open(next,"w");
-    try{await handle.writeFile(String(++generation));await handle.sync();}finally{await handle.close();}
-    await rename(next,sentinel);
-    await flush(sentinel,"r+");
-   }else{
-    let cursor=0;
-    await Promise.all(Array.from({length:Math.min(lanes,taken.length)},async()=>{for(let index=cursor++;index<taken.length;index=cursor++){signal?.throwIfAborted();await flushDirectory(taken[index]!);}}));
-   }
-   for(const settled of taken)noted.delete(settled);
+   const task=tail.then(async()=>{
+    signal?.throwIfAborted();if(taken.length===0)return;
+    if(platform==="win32"){
+     const next=`${sentinel}.next`,handle=await open(next,"w");
+     try{await handle.writeFile(String(++generation));await handle.sync();}finally{await handle.close();}
+     await rename(next,sentinel);
+     await flush(sentinel,"r+");
+    }else{
+     let cursor=0;
+     await Promise.all(Array.from({length:Math.min(lanes,taken.length)},async()=>{for(let index=cursor++;index<taken.length;index=cursor++){signal?.throwIfAborted();await flushDirectory(taken[index]![0]);}}));
+    }
+    for(const [settled,seen] of taken)if(noted.get(settled)===seen)noted.delete(settled);
+   });
+   tail=task.catch(()=>{});return task;
   }
  };
 }

@@ -28,8 +28,8 @@
   "columnOffset": 0,
   "columns": 2,
   "expectedKeys": [
-    "xlsx-viewer-sheet-0-row-2",
-    "xlsx-viewer-sheet-0-row-3"
+    "xlsx-viewer-sheet-rId1-grid-row-2",
+    "xlsx-viewer-sheet-rId1-grid-row-3"
   ],
   "expectedCells": [
     [

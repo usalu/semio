@@ -14,11 +14,13 @@ pub enum ParameterControl {
     Flag,
     Balance,
     Points,
+    /// 📂️ A value only a picked file sets.
+    File,
 }
 
 /// 🗂️ The control of one parameter of one adjustment kind, `None` for an unknown pair.
 pub fn parameter_control(kind: &str, name: &str) -> Option<ParameterControl> {
-    use ParameterControl::{Balance, Choice, Flag, Integer, Percent, Points};
+    use ParameterControl::{Balance, Choice, File, Flag, Integer, Percent, Points};
     const fn integer(minimum: i64, maximum: i64) -> ParameterControl {
         Integer { minimum, maximum }
     }
@@ -37,6 +39,11 @@ pub fn parameter_control(kind: &str, name: &str) -> Option<ParameterControl> {
         ("posterize", "levels") => integer(2, 256),
         ("noise", "seed") => integer(0, 4_294_967_295),
         ("noise", "distribution") => Choice(&["uniform", "gaussian"]),
+        ("exposure", "exposure" | "offset") => integer(-500, 500),
+        ("exposure", "gamma") => integer(10, 999),
+        ("vibrance", "vibrance" | "saturation") => integer(-100, 100),
+        ("lut", "amount") => integer(0, 100),
+        ("lut", "cube") => File,
         _ => return None,
     })
 }

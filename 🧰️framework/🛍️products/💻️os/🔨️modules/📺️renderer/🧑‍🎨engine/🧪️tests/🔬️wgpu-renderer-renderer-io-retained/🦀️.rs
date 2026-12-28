@@ -2,6 +2,11 @@ use super::*;
 
 static RENDERER_IO_TEST_OWNER: Mutex<()> = Mutex::new(());
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📦️native-hub-group.rs"]
+mod native_hub_group;
+
+
 
 /// 🚪️ A process entry point completes and retires mounted page I/O without a window pump.
 #[test]

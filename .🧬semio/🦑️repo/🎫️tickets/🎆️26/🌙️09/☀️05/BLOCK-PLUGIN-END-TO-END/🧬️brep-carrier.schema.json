@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "sourceId", "unit", "frame", "packPath", "packSha256", "maxPackBytes", "maxCarrierBytes"],
+  "properties": {
+    "schema": {"const": "s.stdio.semio@v1/brep"},
+    "sourceId": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S"},
+    "unit": {"enum": ["m", "mm"]},
+    "frame": {"enum": ["right-handed-y-up", "right-handed-z-up"]},
+    "packPath": {"type": "string", "minLength": 1},
+    "packSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "maxPackBytes": {"const": 4096},
+    "maxCarrierBytes": {"const": 5133}
+  }
+}

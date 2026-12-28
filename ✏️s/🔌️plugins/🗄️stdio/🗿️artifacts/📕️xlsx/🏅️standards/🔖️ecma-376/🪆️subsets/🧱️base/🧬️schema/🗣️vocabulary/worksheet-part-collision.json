@@ -1,0 +1,45 @@
+[
+  {
+    "part": "xl/worksheets/sheet2.xml",
+    "names": [
+      "xl/workbook.xml",
+      "//XL/WORKSHEETS/SHEET2.XML"
+    ],
+    "occupied": true
+  },
+  {
+    "part": "xl/worksheets/sheet2.xml",
+    "names": [
+      "/xl/worksheets/sheet02.xml",
+      "xl/worksheets/sheet3.xml"
+    ],
+    "occupied": false
+  },
+  {
+    "part": "é/worksheets/sheet2.xml",
+    "names": [
+      "/É/worksheets/sheet2.xml"
+    ],
+    "occupied": false
+  },
+  {
+    "part": "é/worksheets/sheet2.xml",
+    "names": [
+      "///é/WORKSHEETS/SHEET2.XML"
+    ],
+    "occupied": true
+  },
+  {
+    "part": "xl/worksheets/sheet2.xml",
+    "names": [
+      "///",
+      "///xl/worksheets/sheet2.xml.rels"
+    ],
+    "occupied": false
+  },
+  {
+    "part": "worksheets/sheet1.xml",
+    "names": [],
+    "occupied": false
+  }
+]

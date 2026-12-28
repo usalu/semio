@@ -1,0 +1,258 @@
+{
+ "plan": "Eye and lock buttons in the layer list, sweepable across rows (new files mounted by these edits: ui contract 🧹️row-action-sweep, Tree/🧹️sweep, wgpu ⚡️events/🧹️row-action-sweep, draw 🚩️layer-flags and 🔒️toggle-layer-locked)",
+ "owner": "main session (layer buttons, new drawing)",
+ "after": [
+  "guides"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🦀️.rs",
+   "find": "pub use semio_ui_contract_identity::*;\n",
+   "replace": "pub use semio_ui_contract_identity::*;\n#[path=\"🧹️row-action-sweep/🦀️.rs\"]\nmod row_action_sweep;\npub use row_action_sweep::merge_swept_args;\n",
+   "note": "mounts the sweep rule"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx",
+   "find": "import { DisabledReasonHint } from \"../../💡️ChromeControlHint/🟦️.tsx\";\n",
+   "replace": "import { DisabledReasonHint } from \"../../💡️ChromeControlHint/🟦️.tsx\";\nimport { startTreeRowActionSweepV1, treeRowActionSweepAttributesV1, type TreeRowActionSweepV1 } from \"../🧹️sweep/🟦️.ts\";\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx",
+   "find": "  /** 📍️ Row actions paint on the header; menu actions appear in the row context menu. */\n  placement?: TreeActionPlacement;\n}\n",
+   "replace": "  /** 📍️ Row actions paint on the header; menu actions appear in the row context menu. */\n  placement?: TreeActionPlacement;\n  /** 🏷️ The row the action belongs to, so its accessible name says which row it acts on. */\n  name?: string;\n  /** 🧹️ Set on a toggle that a drag across rows applies to each of them in one dispatch. */\n  sweep?: TreeRowActionSweepV1;\n}\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx",
+   "find": "      aria-disabled={disabled ? true : undefined}\n      aria-busy={action.busy || undefined}\n",
+   "replace": "      {...treeRowActionSweepAttributesV1(action.sweep)}\n      onPointerDown={action.sweep && !disabled ? (event) => { event.stopPropagation(); if (event.button === 0) startTreeRowActionSweepV1(event.currentTarget as HTMLElement, event.pointerId, action.sweep!); } : undefined}\n      onMouseDown={action.sweep ? (event) => event.preventDefault() : undefined}\n      {...(action.name && action.title ? { \"aria-label\": `${String(action.text ?? action.title)}: ${action.name}` } : {})}\n      aria-disabled={disabled ? true : undefined}\n      aria-busy={action.busy || undefined}\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx",
+   "find": "      className={disabled ? \"cursor-not-allowed opacity-50\" : undefined}\n    />\n  );\n  return (\n    <DisabledReasonHint id={reasonId} reason={reason || undefined} bare>",
+   "replace": "      className={disabled ? \"cursor-not-allowed opacity-50\" : \"data-[swept]:bg-muted\"}\n    />\n  );\n  return (\n    <DisabledReasonHint id={reasonId} reason={reason || undefined} bare>"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧾️row-actions/🟦️.tsx",
+   "find": "import { RowActionRefusalsContext } from \"../👥️presence-overlay/🟦️.ts\";\n",
+   "replace": "import { RowActionRefusalsContext } from \"../👥️presence-overlay/🟦️.ts\";\nimport { mergeSweptArgs } from \"../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🧹️row-action-sweep/🟦️.ts\";\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧾️row-actions/🟦️.tsx",
+   "find": "    const refused = admission?.refusedBy(action);\n    return { kind: \"button\" as const, icon: resolveControlIconNode(action.icon, 12), title: action.label ? wireLabel(action.label) : undefined,",
+   "replace": "    const refused = admission?.refusedBy(action);\n    const sweep = action.pressed === null || action.pressed === undefined ? undefined : { key: `${target.scope}/${action.verb}`, member: `${record.id}/${actionIndex}`, commit: (members: readonly string[]) => dispatchSweptRowActions(members, context) };\n    return { kind: \"button\" as const, sweep, name: wireLabel(props.label), icon: resolveControlIconNode(action.icon, 12), title: action.label ? wireLabel(action.label) : undefined,"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧾️row-actions/🟦️.tsx",
+   "find": "export function useRowActionAdmissionV1(context: UiInterpreterContext): RowActionAdmissionControllerV1 {",
+   "replace": "/** 🧹️ Dispatches one swept verb on the pressed row with every swept target's arguments joined, read from the Store's\n * current records; rows that no longer offer the action drop out. */\nfunction dispatchSweptRowActions(members: readonly string[], context: UiInterpreterContext): void {\n  const rows = members.flatMap((member) => {\n    const [id, index] = member.split(\"/\"), recordId = Number(id) as UiNodeRecord[\"id\"];\n    const record = context.store.getNodeSnapshot(recordId);\n    return record ? currentRowAction(recordId, record.key, Number(index), context) ?? [] : [];\n  });\n  const first = rows[0], args = mergeSweptArgs(rows.map((row) => row.binding.args));\n  if (first && args) void context.onIntent(context.store.buildIntent(first.record, { ...first.binding, args: args as ActionBinding[\"args\"] }));\n}\n\nexport function useRowActionAdmissionV1(context: UiInterpreterContext): RowActionAdmissionControllerV1 {"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs",
+   "find": "#[path = \"🌳️tree-roving-and-keys/🦀️.rs\"]\nmod tree_roving_and_keys;\n",
+   "replace": "#[path = \"🌳️tree-roving-and-keys/🦀️.rs\"]\nmod tree_roving_and_keys;\n\n#[path = \"🧹️row-action-sweep/🦀️.rs\"]\nmod row_action_sweep;\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧲️overlays-drag-and-commands/🦀️.rs",
+   "find": "    pub(super) tree_drag_handle_press: Option<NodeId>,\n",
+   "replace": "    pub(super) tree_drag_handle_press: Option<NodeId>,\n    pub(super) row_action_sweep: Option<super::row_action_sweep::RowActionSweep>,\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🏗️router-construction-and-intents/🦀️.rs",
+   "find": "            tree_drag_handle_press: None,\n",
+   "replace": "            tree_drag_handle_press: None,\n            row_action_sweep: None,\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🏗️router-construction-and-intents/🦀️.rs",
+   "find": "        self.tree_drag_handle_press = presented.tree_drag_handle_press.and_then(remap);\n",
+   "replace": "        self.tree_drag_handle_press = presented.tree_drag_handle_press.and_then(remap);\n        self.row_action_sweep = presented.row_action_sweep.as_ref().and_then(|sweep| sweep.remapped(|node| remap(node)));\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🏗️router-construction-and-intents/🦀️.rs",
+   "find": "            || self.tree_drag_handle_press.take().is_some()\n",
+   "replace": "            || self.tree_drag_handle_press.take().is_some()\n            || self.row_action_sweep.take().is_some()\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "            UiEvent::PointerCancel => {\n                self.stepper_repeat = None;\n",
+   "replace": "            UiEvent::PointerCancel => {\n                self.cancel_row_action_sweep(tree);\n                self.stepper_repeat = None;\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "                self.maybe_promote_to_drag(*x, *y);\n",
+   "replace": "                if self.row_action_sweep.is_some() {\n                    self.extend_row_action_sweep(tree, root, *y);\n                } else {\n                    self.maybe_promote_to_drag(*x, *y);\n                }\n"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "                if let Some(hint) = target.and_then(|row| self.pointer_row_action(tree, row, *x, *y).and_then(|index| Self::row_reason_hint(tree, row, index, true))) {",
+   "replace": "                if let (Some(row), PointerButton::Primary) = (target, *button) {\n                    self.begin_row_action_sweep(tree, row, *x, *y);\n                }\n                if let Some(hint) = target.and_then(|row| self.pointer_row_action(tree, row, *x, *y).and_then(|index| Self::row_reason_hint(tree, row, index, true))) {"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "            UiEvent::PointerUp { x, y, button, modifiers } => {\n                self.stepper_repeat = None;\n",
+   "replace": "            UiEvent::PointerUp { x, y, button, modifiers } => {\n                let swept = self.finish_row_action_sweep(tree, &mut commands);\n                self.stepper_repeat = None;\n"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "                            if !suppress_tree_handle_click && (",
+   "replace": "                            if !swept && !suppress_tree_handle_click && ("
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "                if key == \"Escape\" && self.set_row_reason(tree, None) {\n",
+   "replace": "                if key == \"Escape\" && self.cancel_row_action_sweep(tree) {\n                } else if key == \"Escape\" && self.set_row_reason(tree, None) {\n"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/♿️accessibility/🦀️.rs",
+   "find": "        button.pressed = None;\n",
+   "replace": "        button.pressed = action.pressed;\n",
+   "note": "screen readers hear the toggle state on native too"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "find": "#[path = \"👁️toggle-layer-visible/🦀️.rs\"]\npub mod toggle_layer_visible;\n",
+   "replace": "#[path = \"👁️toggle-layer-visible/🦀️.rs\"]\npub mod toggle_layer_visible;\n#[path = \"🔒️toggle-layer-locked/🦀️.rs\"]\npub mod toggle_layer_locked;\n#[path = \"🚩️layer-flags/🦀️.rs\"]\npub mod layer_flags;\n"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👁️toggle-layer-visible/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::find_drawing_layer;\n",
+   "replace": ""
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👁️toggle-layer-visible/🦀️.rs",
+   "find": "pub struct ToggleLayerVisible {\n    pub layer_id: String,\n}",
+   "replace": "pub struct ToggleLayerVisible {\n    pub ids: Vec<String>,\n}"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👁️toggle-layer-visible/🦀️.rs",
+   "find": "    let document = doc.snapshot;\n    match find_drawing_layer(document, &payload.layer_id) {\n        Some(layer) => {\n            let visible = !semio_s_artifact_draw_drawing_model::layer_base(layer).visible;\n            Ok(Emit::mutations(vec![semio_s_artifact_draw_drawing_metadata::set_layer_visible::mutation::set_layer_visible(payload.layer_id.clone().into(), visible)]))\n        }\n        None => Ok(Emit::default()),\n    }\n",
+   "replace": "    Ok(Emit::mutations(super::layer_flags::toggle_layer_flag(doc.snapshot, &payload.ids, super::layer_flags::LayerFlag::Visible)))\n"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};\n",
+   "replace": "use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};\nuse semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked;\n"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "        \"newDrawingAnswer\" as \"new-drawing-answer\" => new_drawing_answer::NewDrawingAnswer,\n",
+   "replace": "        \"newDrawingAnswer\" as \"new-drawing-answer\" => new_drawing_answer::NewDrawingAnswer,\n        \"toggleLayerLocked\" as \"toggle-layer-locked\" => toggle_layer_locked::ToggleLayerLocked,\n"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "                    .with_args([drawing_layer_id_arg()]),\n            )\n            .action_interactive_job(\"toggleLayerVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": "                    .with_args([semio_plugin::ActionArgDef::text_list(\"ids\", LocalizedLabel::native(\"Layer Ids\", \"Ebenen-Ids\")).required()]),\n            )\n            .action_interactive_job(\"toggleLayerVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(\n                drawing_internal_command(\"toggleLayerLocked\", LocalizedLabel::native(\"Toggle Layer Lock\", \"Ebenensperre umschalten\"), \"document\", ActionKind::Mutation)\n                    .describe(LocalizedLabel::native(\"Locks or unlocks the given layers, as the first one is unlocked or locked.\", \"Sperrt oder entsperrt die angegebenen Ebenen, je nachdem, ob die erste offen oder gesperrt ist.\"))\n                    .use_when([\"lock this layer\", \"unlock the layer again\"])\n                    .with_args([semio_plugin::ActionArgDef::text_list(\"ids\", LocalizedLabel::native(\"Layer Ids\", \"Ebenen-Ids\")).required()]),\n            )\n            .action_interactive_job(\"toggleLayerLocked\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"Flips one layer between visible and hidden.\", \"Schaltet eine Ebene zwischen sichtbar und ausgeblendet um.\"",
+   "replace": "\"Hides or shows the given layers, as the first one is shown or hidden.\", \"Blendet die angegebenen Ebenen aus oder ein, je nachdem, ob die erste sichtbar oder ausgeblendet ist.\""
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    \"toggleLayerVisible\",\n",
+   "replace": "    \"toggleLayerVisible\",\n    \"toggleLayerLocked\",\n"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"toggleLayerVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"toggleLayerVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"toggleLayerLocked\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "\"toggleLayerVisible\", ",
+   "replace": "\"toggleLayerVisible\", \"toggleLayerLocked\", "
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        empty_state: native_en \"Drop layers here\", native_de \"Ebenen hier ablegen\", reuse_en \"Drop layers here\", reuse_de \"Ebenen hier ablegen\";\n",
+   "replace": "        empty_state: native_en \"Drop layers here\", native_de \"Ebenen hier ablegen\", reuse_en \"Drop layers here\", reuse_de \"Ebenen hier ablegen\";\n        layer_hidden: native_en \"Hidden\", native_de \"Ausgeblendet\", reuse_en \"Hidden\", reuse_de \"Ausgeblendet\";\n        layer_locked: native_en \"Locked\", native_de \"Gesperrt\", reuse_en \"Locked\", reuse_de \"Gesperrt\";\n"
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🦀️.rs",
+   "find": "/// 🕹️ No per-row selection `action` and no argument map:",
+   "replace": "/// 👁️ The eye and lock toggles of one layer row, both on the row's one target so a drag across rows joins their ids.\nfn flag_buttons(mut item: semio_ui_contract::TreeItemBuilder, labels: &DrawingPlayLabels, base: &semio_s_artifact_draw_drawing_model::DrawingLayerBase) -> UiAssemblyResult<semio_ui_contract::TreeItemBuilder> {\n    let failed = || PluginAssemblyError::new(\"ui.layer.flags\", \"fixed layer flag button admission failed\");\n    let (action, _) = drawing_play_action(\"toggleLayerVisible\", None)?;\n    let semio_plugin::UiValue::Map(args) = ui_value_map([(\"ids\", ui_value_list([ui_value_text(&base.id)?])?)])? else { return Err(failed()) };\n    let buttons = [\n        (if base.visible { \"eye\" } else { \"eye-off\" }, labels.layer_hidden.as_str(), \"toggleLayerVisible\", !base.visible),\n        (if base.locked { \"lock\" } else { \"lock-open\" }, labels.layer_locked.as_str(), \"toggleLayerLocked\", base.locked),\n    ];\n    for (icon, label, verb, pressed) in buttons {\n        let button = semio_ui_contract::RowAction {\n            icon: ui_key(icon, \"fixed layer flag icon admission failed\")?,\n            label: Some(semio_ui_contract::Label(ui_key(label, \"fixed layer flag label admission failed\")?)),\n            verb: ui_key(verb, \"fixed layer flag verb admission failed\")?,\n            placement: semio_ui_contract::RowActionPlacement::Row,\n            disabled: false,\n            reason: None,\n            pressed: Some(pressed),\n        };\n        item = item.try_row_action(button).map_err(|_| failed())?;\n    }\n    Ok(item.target(semio_ui_contract::RowTarget { scope: action.scope.clone(), version: action.version, args: Some(args), activation: None }))\n}\n\n/// 🕹️ No per-row selection `action` and no argument map:"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🦀️.rs",
+   "find": "        .dimmed(!base.visible);\n    let (action, args) = edit_binding(\"renameLayer\", &[row_id.as_str()], &base.name.to_string())?;\n",
+   "replace": "        .dimmed(!base.visible);\n    let item = flag_buttons(item, labels, base)?;\n    let (action, args) = edit_binding(\"renameLayer\", &[row_id.as_str()], &base.name.to_string())?;\n"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🦀️.rs",
+   "find": "        .icon(ui_key(layer_icon(child), \"fixed layer icon admission failed\")?)\n        .draggable(false);\n",
+   "replace": "        .icon(ui_key(layer_icon(child), \"fixed layer icon admission failed\")?)\n        .draggable(false);\n    let item = flag_buttons(item, labels, base)?;\n"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "/// 🪟️ Law (a): the section AND the nested group",
+   "replace": "/// 👁️ Law: every layer row offers the eye and lock toggles by name in both languages, pressed when hidden or locked.\n#[test]\nfn layer_rows_offer_eye_and_lock_toggles() {\n    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();\n    let mut layer = shape_layer(\"a\", \"A\");\n    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).visible = false;\n    let document = DrawingSnapshot { layers: vec![layer].into_iter().collect(), ..Default::default() };\n    for (locale, hidden, locked) in [(semio_ui_locale::Locale::En, \"Hidden\", \"Locked\"), (semio_ui_locale::Locale::De, \"Ausgeblendet\", \"Gesperrt\")] {\n        let view = ViewModel::new(locale, semio_ui_locale::Terminology::Native);\n        let labels = if locale == semio_ui_locale::Locale::En { &DrawingPlayLabels::NATIVE_EN } else { &DrawingPlayLabels::NATIVE_DE };\n        let node = render(&document, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS), \"\").expect(\"render the drawing layer tree\");\n        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect(\"project the drawing layer tree\");\n        for expected in [hidden, locked, \"toggleLayerVisible\", \"toggleLayerLocked\", \"eye-off\", \"lock-open\", \"\\\"pressed\\\":true\", \"\\\"pressed\\\":false\"] {\n            assert!(json.contains(expected), \"{expected} is missing: {json}\");\n        }\n    }\n}\n\n/// 🪟️ Law (a): the section AND the nested group"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::NewDrawingAnswer(semio_s_artifact_draw_drawing_editor_commands::new_drawing_answer::NewDrawingAnswer { ok: true, value: \"[]\".into(), code: String::new() }),\n",
+   "replace": "        DrawingCommand::NewDrawingAnswer(semio_s_artifact_draw_drawing_editor_commands::new_drawing_answer::NewDrawingAnswer { ok: true, value: \"[]\".into(), code: String::new() }),\n        DrawingCommand::ToggleLayerLocked(semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked::ToggleLayerLocked { ids: vec![\"layer-1\".into()] }),\n"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        \"new-drawing-answer\",\n",
+   "replace": "        \"new-drawing-answer\",\n        \"toggle-layer-locked\",\n"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "toggle_layer_visible::ToggleLayerVisible { layer_id: \"layer-1\".into() }",
+   "replace": "toggle_layer_visible::ToggleLayerVisible { ids: vec![\"layer-1\".into()] }"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧬️prelude/🦀️.rs",
+   "find": "pub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer,",
+   "replace": "pub(super) use semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked;\npub(super) use semio_s_artifact_draw_drawing_editor_commands::{add_layer,"
+  }
+ ],
+ "open": [
+  "Nothing was compiled or type-checked. The TypeScript tests of the sweep rule and the layer flags passed under Node with a bun:test stand-in; no Rust test ran.",
+  "Tree sweep: rows outside the mounted window are not reached; the list does not scroll while dragging.",
+  "No DOM test for 🧹️sweep or the wgpu router sweep; the walk-kit journey is the check of the drag.",
+  "Screen reader output and the keyboard path (Tab to the button, Space) were not tried in a browser."
+ ]
+}

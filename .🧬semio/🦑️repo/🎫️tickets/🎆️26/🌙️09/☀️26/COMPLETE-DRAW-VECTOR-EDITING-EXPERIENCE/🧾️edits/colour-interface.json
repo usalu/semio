@@ -1,0 +1,1010 @@
+{
+ "plan": "🎨️plan-colour-interface.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "colour-modules",
+  "export-route",
+  "pdf-import"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "0.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎨️colour/🦀️.rs",
+   "find": "pub mod vision;",
+   "replace": "pub mod vision;\n#[path = \"🎛️picker/🦀️.rs\"]\npub mod picker;"
+  },
+  {
+   "id": "0.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/package.json",
+   "find": "\"./colour/vision\": \"./🎨️colour/👁️vision/🟦️.ts\",",
+   "replace": "\"./colour/vision\": \"./🎨️colour/👁️vision/🟦️.ts\",\n    \"./colour/picker\": \"./🎨️colour/🎛️picker/🟦️.ts\",\n    \"./colour/eyedropper\": \"./🎨️colour/💧️eyedropper/🟦️.ts\","
+  },
+  {
+   "id": "0.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub mod swatches;\n",
+   "replace": "    pub mod swatches;\n    #[path = \"🎨️fill/🖌️stroke-paint/🦀️.rs\"]\n    pub mod stroke_paint;\n    #[path = \"🎨️fill/🧭️pattern-transform/🦀️.rs\"]\n    pub mod pattern_transform;\n",
+   "note": "Re-anchored after the model split: the swatches mount moved into `pub mod fill` of the model root; the paths carry 🎨️fill/ now."
+  },
+  {
+   "id": "0.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "#[path=\"✅️validation/🦀️.rs\"]\npub mod validation;\n",
+   "replace": "#[path=\"✅️validation/🦀️.rs\"]\npub mod validation;\n#[path = \"🖼️image/🔎️thumbnail/🦀️.rs\"]\npub mod thumbnail;\n",
+   "note": "Re-anchored after the model split: image_crop moved to the shapes crate; mounted in the model root beside validation."
+  },
+  {
+   "id": "0.5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧱️layout-stack/📦️packages/🦀️rust/Cargo.toml",
+   "find": "ui_styling = { path = \"../../../../../🎨️styling/📦️packages/🦀️rust\", package = \"semio-ui-styling\" }",
+   "replace": "ui_styling = { path = \"../../../../../🎨️styling/📦️packages/🦀️rust\", package = \"semio-ui-styling\" }\nsemio-ui-contract-colour = { path = \"../../../../../🧬️contract/🎨️colour/📦️packages/🦀️rust\" }"
+  },
+  {
+   "id": "1.1.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
+   "find": "    recentColor: { label: { normal: \"Zuletzt verwendete Farbe\", beginner: \"Zuletzt verwendete Farbe\" } },\n",
+   "replace": "    recentColor: { label: { normal: \"Zuletzt verwendete Farbe\", beginner: \"Zuletzt verwendete Farbe\" } },\n    colourAlphaDropped: { label: { normal: \"Die eingegebene Deckkraft wurde nicht übernommen. Stelle sie im Feld „Deckkraft“ ein.\", beginner: \"Die eingegebene Deckkraft wurde nicht übernommen. Stelle sie im Feld „Deckkraft“ ein.\" } },\n    colourModel: { label: { normal: \"Modell\", beginner: \"Modell\" } },\n    colourText: { label: { normal: \"Farbwert\", beginner: \"Farbwert\" } },\n    colourArea: { label: { normal: \"Sättigung und Helligkeit\", beginner: \"Sättigung und Helligkeit\" } },\n    colourHue: { label: { normal: \"Farbton\", beginner: \"Farbton\" } },\n    colourSaturation: { label: { normal: \"Sättigung\", beginner: \"Sättigung\" } },\n    colourLightness: { label: { normal: \"Helligkeit (L)\", beginner: \"Helligkeit (L)\" } },\n    colourBrightness: { label: { normal: \"Helligkeit\", beginner: \"Helligkeit\" } },\n    colourWhiteness: { label: { normal: \"Weißanteil\", beginner: \"Weißanteil\" } },\n    colourBlackness: { label: { normal: \"Schwarzanteil\", beginner: \"Schwarzanteil\" } },\n    colourCyan: { label: { normal: \"Cyan\", beginner: \"Cyan\" } },\n    colourMagenta: { label: { normal: \"Magenta\", beginner: \"Magenta\" } },\n    colourYellow: { label: { normal: \"Gelb\", beginner: \"Gelb\" } },\n    colourKey: { label: { normal: \"Schwarz\", beginner: \"Schwarz\" } },\n    colourRed: { label: { normal: \"Rot\", beginner: \"Rot\" } },\n    colourGreen: { label: { normal: \"Grün\", beginner: \"Grün\" } },\n    colourBlue: { label: { normal: \"Blau\", beginner: \"Blau\" } },\n    colourLabA: { label: { normal: \"a (Grün bis Rot)\", beginner: \"a (Grün bis Rot)\" } },\n    colourLabB: { label: { normal: \"b (Blau bis Gelb)\", beginner: \"b (Blau bis Gelb)\" } },\n    colourChroma: { label: { normal: \"Buntheit\", beginner: \"Buntheit\" } },\n    colourOutOfGamut: { label: { normal: \"Außerhalb von sRGB; die nächste Farbe wird verwendet.\", beginner: \"Außerhalb von sRGB; die nächste Farbe wird verwendet.\" } },\n    colourUnreadable: { label: { normal: \"Das ist keine Farbe.\", beginner: \"Das ist keine Farbe.\" } },\n    colourPalette: { label: { normal: \"Palette\", beginner: \"Palette\" } },\n    screenEyedropper: { label: { normal: \"Vom Bildschirm aufnehmen\", beginner: \"Vom Bildschirm aufnehmen\" } },\n    screenEyedropperRefused: { label: { normal: \"Der Browser hat das Aufnehmen vom Bildschirm nicht erlaubt.\", beginner: \"Der Browser hat das Aufnehmen vom Bildschirm nicht erlaubt.\" } },\n    screenEyedropperUnavailable: { label: { normal: \"Aufnehmen vom Bildschirm ist in dieser App nicht verfügbar.\", beginner: \"Aufnehmen vom Bildschirm ist in dieser App nicht verfügbar.\" } },\n    colourHarmony: { label: { normal: \"Farbharmonien\", beginner: \"Farbharmonien\" } },\n    harmonyComplementary: { label: { normal: \"Komplementär\", beginner: \"Komplementär\" } },\n    harmonyAnalogous: { label: { normal: \"Analog\", beginner: \"Analog\" } },\n    harmonyTriadic: { label: { normal: \"Triadisch\", beginner: \"Triadisch\" } },\n    harmonySplit: { label: { normal: \"Geteilt komplementär\", beginner: \"Geteilt komplementär\" } },\n    harmonyTetradic: { label: { normal: \"Tetradisch\", beginner: \"Tetradisch\" } },\n    harmonyMonochromatic: { label: { normal: \"Monochrom\", beginner: \"Monochrom\" } },\n    colourContrast: { label: { normal: \"Kontrastprüfung\", beginner: \"Kontrastprüfung\" } },\n    contrastAgainst: { label: { normal: \"Gegen\", beginner: \"Gegen\" } },\n    contrastRatio: { label: { normal: \"Kontrastverhältnis\", beginner: \"Kontrastverhältnis\" } },\n    contrastAaNormal: { label: { normal: \"AA, normaler Text\", beginner: \"AA, normaler Text\" } },\n    contrastAaLarge: { label: { normal: \"AA, großer Text\", beginner: \"AA, großer Text\" } },\n    contrastAaGraphics: { label: { normal: \"AA, Grafiken\", beginner: \"AA, Grafiken\" } },\n    contrastAaaNormal: { label: { normal: \"AAA, normaler Text\", beginner: \"AAA, normaler Text\" } },\n    contrastAaaLarge: { label: { normal: \"AAA, großer Text\", beginner: \"AAA, großer Text\" } },\n    contrastPass: { label: { normal: \"bestanden\", beginner: \"bestanden\" } },\n    contrastFail: { label: { normal: \"nicht bestanden\", beginner: \"nicht bestanden\" } },\n    contrastFix: { label: { normal: \"Nächste bestehende Farbe verwenden\", beginner: \"Nächste bestehende Farbe verwenden\" } },\n    contrastNoFix: { label: { normal: \"Keine Helligkeit dieses Farbtons besteht.\", beginner: \"Keine Helligkeit dieses Farbtons besteht.\" } },\n"
+  },
+  {
+   "id": "1.1.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
+   "find": "    recentColor: { label: { normal: \"Recent colour\", beginner: \"Recent colour\" } },\n",
+   "replace": "    recentColor: { label: { normal: \"Recent colour\", beginner: \"Recent colour\" } },\n    colourAlphaDropped: { label: { normal: \"The typed opacity was not applied. Set it in the Opacity field.\", beginner: \"The typed opacity was not applied. Set it in the Opacity field.\" } },\n    colourModel: { label: { normal: \"Model\", beginner: \"Model\" } },\n    colourText: { label: { normal: \"Colour value\", beginner: \"Colour value\" } },\n    colourArea: { label: { normal: \"Saturation and brightness\", beginner: \"Saturation and brightness\" } },\n    colourHue: { label: { normal: \"Hue\", beginner: \"Hue\" } },\n    colourSaturation: { label: { normal: \"Saturation\", beginner: \"Saturation\" } },\n    colourLightness: { label: { normal: \"Lightness\", beginner: \"Lightness\" } },\n    colourBrightness: { label: { normal: \"Brightness\", beginner: \"Brightness\" } },\n    colourWhiteness: { label: { normal: \"Whiteness\", beginner: \"Whiteness\" } },\n    colourBlackness: { label: { normal: \"Blackness\", beginner: \"Blackness\" } },\n    colourCyan: { label: { normal: \"Cyan\", beginner: \"Cyan\" } },\n    colourMagenta: { label: { normal: \"Magenta\", beginner: \"Magenta\" } },\n    colourYellow: { label: { normal: \"Yellow\", beginner: \"Yellow\" } },\n    colourKey: { label: { normal: \"Black\", beginner: \"Black\" } },\n    colourRed: { label: { normal: \"Red\", beginner: \"Red\" } },\n    colourGreen: { label: { normal: \"Green\", beginner: \"Green\" } },\n    colourBlue: { label: { normal: \"Blue\", beginner: \"Blue\" } },\n    colourLabA: { label: { normal: \"a (green to red)\", beginner: \"a (green to red)\" } },\n    colourLabB: { label: { normal: \"b (blue to yellow)\", beginner: \"b (blue to yellow)\" } },\n    colourChroma: { label: { normal: \"Chroma\", beginner: \"Chroma\" } },\n    colourOutOfGamut: { label: { normal: \"Outside sRGB; the nearest colour is used.\", beginner: \"Outside sRGB; the nearest colour is used.\" } },\n    colourUnreadable: { label: { normal: \"This is not a colour.\", beginner: \"This is not a colour.\" } },\n    colourPalette: { label: { normal: \"Palette\", beginner: \"Palette\" } },\n    screenEyedropper: { label: { normal: \"Pick from screen\", beginner: \"Pick from screen\" } },\n    screenEyedropperRefused: { label: { normal: \"The browser did not allow picking from the screen.\", beginner: \"The browser did not allow picking from the screen.\" } },\n    screenEyedropperUnavailable: { label: { normal: \"Picking from the screen is not available in this app.\", beginner: \"Picking from the screen is not available in this app.\" } },\n    colourHarmony: { label: { normal: \"Harmonies\", beginner: \"Harmonies\" } },\n    harmonyComplementary: { label: { normal: \"Complementary\", beginner: \"Complementary\" } },\n    harmonyAnalogous: { label: { normal: \"Analogous\", beginner: \"Analogous\" } },\n    harmonyTriadic: { label: { normal: \"Triadic\", beginner: \"Triadic\" } },\n    harmonySplit: { label: { normal: \"Split complementary\", beginner: \"Split complementary\" } },\n    harmonyTetradic: { label: { normal: \"Tetradic\", beginner: \"Tetradic\" } },\n    harmonyMonochromatic: { label: { normal: \"Monochromatic\", beginner: \"Monochromatic\" } },\n    colourContrast: { label: { normal: \"Contrast check\", beginner: \"Contrast check\" } },\n    contrastAgainst: { label: { normal: \"Against\", beginner: \"Against\" } },\n    contrastRatio: { label: { normal: \"Contrast ratio\", beginner: \"Contrast ratio\" } },\n    contrastAaNormal: { label: { normal: \"AA, normal text\", beginner: \"AA, normal text\" } },\n    contrastAaLarge: { label: { normal: \"AA, large text\", beginner: \"AA, large text\" } },\n    contrastAaGraphics: { label: { normal: \"AA, graphics\", beginner: \"AA, graphics\" } },\n    contrastAaaNormal: { label: { normal: \"AAA, normal text\", beginner: \"AAA, normal text\" } },\n    contrastAaaLarge: { label: { normal: \"AAA, large text\", beginner: \"AAA, large text\" } },\n    contrastPass: { label: { normal: \"passes\", beginner: \"passes\" } },\n    contrastFail: { label: { normal: \"fails\", beginner: \"fails\" } },\n    contrastFix: { label: { normal: \"Use the nearest passing colour\", beginner: \"Use the nearest passing colour\" } },\n    contrastNoFix: { label: { normal: \"No lightness of this hue passes.\", beginner: \"No lightness of this hue passes.\" } },\n"
+  },
+  {
+   "id": "1.1.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx",
+   "find": "      readonly recentColor: UiLabelValue;\n",
+   "replace": "      readonly recentColor: UiLabelValue;\n      readonly colourAlphaDropped: UiLabelValue;\n      readonly colourModel: UiLabelValue;\n      readonly colourText: UiLabelValue;\n      readonly colourArea: UiLabelValue;\n      readonly colourHue: UiLabelValue;\n      readonly colourSaturation: UiLabelValue;\n      readonly colourLightness: UiLabelValue;\n      readonly colourBrightness: UiLabelValue;\n      readonly colourWhiteness: UiLabelValue;\n      readonly colourBlackness: UiLabelValue;\n      readonly colourCyan: UiLabelValue;\n      readonly colourMagenta: UiLabelValue;\n      readonly colourYellow: UiLabelValue;\n      readonly colourKey: UiLabelValue;\n      readonly colourRed: UiLabelValue;\n      readonly colourGreen: UiLabelValue;\n      readonly colourBlue: UiLabelValue;\n      readonly colourLabA: UiLabelValue;\n      readonly colourLabB: UiLabelValue;\n      readonly colourChroma: UiLabelValue;\n      readonly colourOutOfGamut: UiLabelValue;\n      readonly colourUnreadable: UiLabelValue;\n      readonly colourPalette: UiLabelValue;\n      readonly screenEyedropper: UiLabelValue;\n      readonly screenEyedropperRefused: UiLabelValue;\n      readonly screenEyedropperUnavailable: UiLabelValue;\n      readonly colourHarmony: UiLabelValue;\n      readonly harmonyComplementary: UiLabelValue;\n      readonly harmonyAnalogous: UiLabelValue;\n      readonly harmonyTriadic: UiLabelValue;\n      readonly harmonySplit: UiLabelValue;\n      readonly harmonyTetradic: UiLabelValue;\n      readonly harmonyMonochromatic: UiLabelValue;\n      readonly colourContrast: UiLabelValue;\n      readonly contrastAgainst: UiLabelValue;\n      readonly contrastRatio: UiLabelValue;\n      readonly contrastAaNormal: UiLabelValue;\n      readonly contrastAaLarge: UiLabelValue;\n      readonly contrastAaGraphics: UiLabelValue;\n      readonly contrastAaaNormal: UiLabelValue;\n      readonly contrastAaaLarge: UiLabelValue;\n      readonly contrastPass: UiLabelValue;\n      readonly contrastFail: UiLabelValue;\n      readonly contrastFix: UiLabelValue;\n      readonly contrastNoFix: UiLabelValue;\n"
+  },
+  {
+   "id": "1.3.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches/🟦️.tsx",
+   "find": "from \"../../⚛️react-port/🟦️.ts\";",
+   "replace": "from \"react\";"
+  },
+  {
+   "id": "1.3.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches/🟦️.tsx",
+   "find": "{@link ../🟦️.tsx | Interpreter}",
+   "replace": "{@link ../🟦️.tsx | ColourPicker}"
+  },
+  {
+   "id": "1.3.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🧪️tests/🧫️fixtures/🔣️.json",
+   "replace": "../../🧱️elements/🎨️ColourPicker/🎨️swatches/🧪️tests/🧫️fixtures/🔣️.json"
+  },
+  {
+   "id": "1.3.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/package.json",
+   "find": "\"./elements/Collapsible\": \"./🧱️elements/↕️Collapsible/🟦️.tsx\",",
+   "replace": "\"./elements/Collapsible\": \"./🧱️elements/↕️Collapsible/🟦️.tsx\",\n    \"./elements/ColourPicker\": \"./🧱️elements/🎨️ColourPicker/🟦️.tsx\",\n    \"./elements/ColourPicker/swatches\": \"./🧱️elements/🎨️ColourPicker/🎨️swatches/🟦️.tsx\","
+  },
+  {
+   "id": "1.3.5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📚️component-exports/🟦️.ts",
+   "find": "export { Button, type ButtonProps };",
+   "replace": "export { Button, type ButtonProps };\nexport { ColourPicker, type ColourPickerProps } from \"@semio-tech/ui/elements/ColourPicker\";"
+  },
+  {
+   "id": "1.3.6",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/📥️source/🟦️.ts",
+   "find": "Collapsible, CollapsibleContent, ",
+   "replace": "Collapsible, ColourPicker, CollapsibleContent, "
+  },
+  {
+   "id": "1.4.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "import { RecentSwatches, Swatch, recordRecentColor } from \"../🎨️swatches/🟦️.tsx\";",
+   "replace": "import { Swatch, recordRecentColor } from \"@semio-tech/ui/elements/ColourPicker/swatches\";"
+  },
+  {
+   "id": "1.4.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  const recentColorLabel = useLabel(\"ui.host.recentColor\");\n",
+   "replace": ""
+  },
+  {
+   "id": "1.4.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  const inputType = HTML_INPUT_TYPES[component.kind ?? \"text\"];",
+   "replace": "  if (component.kind === \"color\") {\n    const stored = String(commitOnBlur ? draft : published);\n    return (<>\n      <ColourPicker id={controlDomId(context, record)} value={/^#[0-9a-fA-F]{6}$/.test(stored) ? stored : \"#000000\"} label={record.accessibility.label ?? undefined} labelledBy={context.field?.label} describedBy={context.field?.describedBy} disabled={context.controls.disabled(record)}\n        onPreview={hex => { if (!commitOnBlur) commitValue(hex); }} onPick={hex => { commitValue(hex); if (continuous) lane.commit(); }} />\n      <HexColourField key={draftScope} id={`${controlDomId(context, record)}-hex`} value={/^#[0-9a-fA-F]{6}$/.test(stored) ? stored : \"#000000\"} label={record.accessibility.label ?? undefined} disabled={context.controls.disabled(record)} onCommit={hex => { commitValue(hex); if (continuous) lane.commit(); }} />\n      {recovery}\n    </>);\n  }\n  const inputType = HTML_INPUT_TYPES[component.kind ?? \"text\"];"
+  },
+  {
+   "id": "1.4.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "      {component.kind === \"color\" ? <span className=\"flex w-full min-w-0 flex-col\"><span className=\"flex w-full min-w-0 items-center gap-single\">{input}<HexColourField key={draftScope} id={`${controlDomId(context, record)}-hex`} value={published} label={record.accessibility.label ?? undefined} disabled={context.controls.disabled(record)} onCommit={commitValue} /></span><RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}",
+   "replace": "      {input}"
+  },
+  {
+   "id": "1.4.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  classifyIconSelectorMode,\n  useLabel\n} from \"@semio-tech/ui-react\";",
+   "replace": "  classifyIconSelectorMode,\n  ColourPicker,\n  useLabel\n} from \"@semio-tech/ui-react\";"
+  },
+  {
+   "id": "1.4.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "/** 🎨️ The release of a colour field's press: the native `change` a colour picker fires when it commits (React's `onChange`\n * is the per-move `input`, so it never sees it). A `display: contents` wrapper catches the bubbling event; the release is\n * deferred past React's own handler of the same event (which offers the value when the picker reports only `change`) and\n * names no value — the field is controlled, so its DOM value may already be the published one again; the lane releases\n * the press on the value last offered (design §13.1 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING). */\nfunction usePickerRelease(enabled: boolean, lane: ContinuousGestureLane<UiValue>): RefObject<HTMLSpanElement | null> {\n  const ref = useRef<HTMLSpanElement | null>(null);\n  useEffect(() => {\n    const element = ref.current;\n    if (!enabled || element === null) return undefined;\n    const release = () => queueMicrotask(() => lane.commit());\n    element.addEventListener(\"change\", release);\n    return () => element.removeEventListener(\"change\", release);\n  }, [enabled, lane]);\n  return ref;\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "1.4.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  type KeyboardEvent as ReactKeyboardEvent,\n  type RefObject\n",
+   "replace": "  type KeyboardEvent as ReactKeyboardEvent\n"
+  },
+  {
+   "id": "1.4.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  const picker = continuous && component.kind === \"color\";\n  const pickerRef = usePickerRelease(picker, lane);\n",
+   "replace": ""
+  },
+  {
+   "id": "1.4.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "value={idlePresentation ?? (component.kind === \"color\" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? \"#000000\" : commitOnBlur ? draft : published)}",
+   "replace": "value={idlePresentation ?? (commitOnBlur ? draft : published)}"
+  },
+  {
+   "id": "1.4.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "  return picker ? <span ref={pickerRef} className=\"contents\">{field}</span> : field;",
+   "replace": "  return field;"
+  },
+  {
+   "id": "1.5.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️declarative-controls/🟦️.tsx",
+   "find": "      const inputType = control.inputKind === \"dateTime\" ? \"datetime-local\" : [\"number\", \"date\", \"color\", \"email\", \"url\", \"tel\", \"time\"].includes(control.inputKind) ? control.inputKind : \"text\";",
+   "replace": "      if (control.inputKind === \"color\") return <ColourPicker id={control.id} value={control.value} onPick={commitValue} />;\n      const inputType = control.inputKind === \"dateTime\" ? \"datetime-local\" : [\"number\", \"date\", \"color\", \"email\", \"url\", \"tel\", \"time\"].includes(control.inputKind) ? control.inputKind : \"text\";"
+  },
+  {
+   "id": "1.5.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🕹️control-tree/🟦️.tsx",
+   "find": "      return <Input id={controlId} type=\"color\" value={def.value} onChange={(e) => def.onChange(e.target.value)} />;",
+   "replace": "      return <ColourPicker id={controlId} value={def.value} label={typeof def.meta?.label === \"string\" ? def.meta.label : def.key} onPreview={def.onChange} onPick={def.onChange} />;"
+  },
+  {
+   "id": "1.5.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🎨️settings-theme/🟦️.tsx",
+   "find": "                <input\n                  type=\"color\"\n                  data-shared-border-cell=\"\"\n                  className={cn(borderElementClass, \"h-small w-10 shrink-0 bg-transparent\")}\n                  value={hex}\n                  aria-label={paintKey}\n                  aria-describedby={describedBy}\n                  aria-invalid={contrast?.warning ? true : undefined}\n                  onChange={(event) => host.setThemeAppearancePaint(appearance, group, paintKey, event.target.value, alpha)}\n                />",
+   "replace": "                <ColourPicker id={rowId} sharedBorderCell className=\"shrink-0\" value={hex} label={paintKey} describedBy={describedBy}\n                  onPreview={(next) => host.setThemeAppearancePaint(appearance, group, paintKey, next, alpha)} onPick={(next) => host.setThemeAppearancePaint(appearance, group, paintKey, next, alpha)} />"
+  },
+  {
+   "id": "1.5.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx",
+   "find": "        <input\n          id={`${id}.swatch`}\n          type=\"color\"\n          aria-labelledby={labelledBy}\n          data-shared-border-cell=\"\"\n          className=\"h-medium w-medium shrink-0 cursor-pointer bg-transparent p-0\"\n          value={uiColorHex(rgba, false)}\n          disabled={disabled}\n          onChange={(event) => {\n            const parsed = parseUiColorHex(event.target.value);\n            if (parsed) commit([...parsed.slice(0, 3), rgba[3]!]);\n          }}\n        />",
+   "replace": "        <ColourPicker id={`${id}.swatch`} sharedBorderCell className=\"shrink-0\" labelledBy={labelledBy} value={uiColorHex(rgba, false)} disabled={disabled}\n          onPick={(next) => { const parsed = parseUiColorHex(next); if (parsed) commit([...parsed.slice(0, 3), rgba[3]!]); }} />"
+  },
+  {
+   "id": "1.5.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️declarative-controls/🟦️.tsx",
+   "find": "  Button,\n  IconSelector,\n",
+   "replace": "  Button,\n  ColourPicker,\n  IconSelector,\n"
+  },
+  {
+   "id": "1.5.6",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🕹️control-tree/🟦️.tsx",
+   "find": "import { Input } from \"../../✏️Input/🟦️.tsx\";\n",
+   "replace": "import { Input } from \"../../✏️Input/🟦️.tsx\";\nimport { ColourPicker } from \"../../🎨️ColourPicker/🟦️.tsx\";\n"
+  },
+  {
+   "id": "1.5.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🎨️settings-theme/🟦️.tsx",
+   "find": "import { Button, Input, Select,",
+   "replace": "import { Button, ColourPicker, Input, Select,"
+  },
+  {
+   "id": "1.5.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx",
+   "find": "import { Icon, IconSelector, Input,",
+   "replace": "import { ColourPicker, Icon, IconSelector, Input,"
+  },
+  {
+   "id": "2.1.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎨️colour-picker-model/🦀️.rs",
+   "find": "use semio_ui_theme::geometry::Rect;\n",
+   "replace": "use semio_ui_theme::geometry::Rect;\nuse semio_ui_contract_colour::contrast::{contrast_ratio, contrast_verdicts, nearest_lightness};\nuse semio_ui_contract_colour::harmony::{harmony, Harmony, HueModel};\nuse semio_ui_contract_colour::picker::PickerSession;\nuse semio_ui_contract_colour::spaces::{format_colour, parse_colour, to_rgb, ColourModel};\n"
+  },
+  {
+   "id": "2.1.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎨️colour-picker-model/🦀️.rs",
+   "find": "/// 🔢️ A typed channel: a whole number `0..=255`; anything else is refused and the draft kept.\npub fn parse_channel(text: &str) -> Option<u8> {\n    let trimmed = text.trim();\n    if trimmed.is_empty() || !trimmed.bytes().all(|byte| byte.is_ascii_digit()) {\n        return None;\n    }\n    trimmed.parse::<u8>().ok()\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "2.1.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎨️colour-picker-model/🦀️.rs",
+   "find": "/// 🖊️ A field of the popup: how a draft of it becomes the stored value.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ColourField {\n    Hex,\n    Red,\n    Green,\n    Blue,\n}\n\n/// 🖊️ The stored value a draft of `field` makes over `current`, `None` while the draft is not (yet) a value — the field keeps its text and nothing is offered.\npub fn colour_apply_field(current: &str, field: ColourField, draft: &str) -> Option<String> {\n    if field == ColourField::Hex {\n        return colour_value(draft);\n    }\n    let mut channels = colour_channels(current)?;\n    channels[match field {\n        ColourField::Red => 0,\n        ColourField::Green => 1,\n        _ => 2,\n    }] = parse_channel(draft)?;\n    Some(colour_from_channels(channels))\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "2.1.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎨️colour-picker-model/🦀️.rs",
+   "find": "/// 📐️ Where a colour popup's parts sit; every rect is absolute.\n#[derive(Clone, Debug, PartialEq)]\npub struct ColourPopupLayout {\n    pub panel: Rect,\n    pub preview: Rect,\n    pub swatches: [Rect; COLOUR_SWATCHES.len()],\n    pub hex: Rect,\n    pub channels: [Rect; 3],\n    pub recent: [Rect; RECENT_COLOUR_CAPACITY],\n    pub recent_heading: Rect,\n}\n\n/// 📐️ The popup below `anchor` (above it when the viewport has no room): a preview band, the swatch grid, the hex field and the three channel fields, `cell` high rows inside a `pad` frame.\npub fn colour_popup_layout(anchor: Rect, viewport_h: f32, cell: f32, pad: f32, rtl: bool) -> ColourPopupLayout {\n    colour_popup_layout_with(anchor, viewport_h, cell, pad, rtl, 0)\n}\n\n/// 📐️ [`colour_popup_layout`] with one more row for `recent` colours between the palette and the hex field.\npub fn colour_popup_layout_with(anchor: Rect, viewport_h: f32, cell: f32, pad: f32, rtl: bool, recent: usize) -> ColourPopupLayout {\n    let extra = if recent > 0 { 2 } else { 0 };\n    let width = cell * COLOUR_SWATCH_COLUMNS as f32 + pad * 2.0;\n    let height = pad * 2.0 + cell * (1.0 + (COLOUR_SWATCH_ROWS + extra) as f32 + 2.0);\n    let below = anchor.y + anchor.h;\n    let y = if below + height <= viewport_h || anchor.y < height { below } else { anchor.y - height };\n    let panel = Rect::new(anchor.x, y, width, height);\n    let inner = width - pad * 2.0;\n    let column_x = |column: usize, span: f32| if rtl { panel.x + pad + inner - (column as f32 + 1.0) * span } else { panel.x + pad + column as f32 * span };\n    let row_y = |row: usize| panel.y + pad + row as f32 * cell;\n    let channel = inner / 3.0;\n    ColourPopupLayout {\n        panel,\n        preview: Rect::new(panel.x + pad, row_y(0), inner, cell),\n        swatches: std::array::from_fn(|index| Rect::new(column_x(index % COLOUR_SWATCH_COLUMNS, cell), row_y(1 + index / COLOUR_SWATCH_COLUMNS), cell, cell)),\n        hex: Rect::new(panel.x + pad, row_y(1 + COLOUR_SWATCH_ROWS + extra), inner, cell),\n        channels: std::array::from_fn(|index| Rect::new(column_x(index, channel), row_y(2 + COLOUR_SWATCH_ROWS + extra), channel, cell)),\n        recent: std::array::from_fn(|index| Rect::new(column_x(index, cell), row_y(2 + COLOUR_SWATCH_ROWS), cell, cell)),\n        recent_heading: Rect::new(panel.x + pad, row_y(1 + COLOUR_SWATCH_ROWS), inner, cell),\n    }\n}\n",
+   "replace": "pub const PICKER_PANEL: usize = 0;\npub const PICKER_PREVIEW: usize = 1;\npub const PICKER_AREA: usize = 2;\npub const PICKER_STRIP: usize = 3;\npub const PICKER_PALETTE: usize = 4;\npub const PICKER_MODEL: usize = PICKER_PALETTE + COLOUR_SWATCHES.len();\npub const PICKER_TEXT: usize = PICKER_MODEL + 1;\npub const PICKER_FIELD: usize = PICKER_TEXT + 1;\npub const PICKER_STATUS: usize = PICKER_FIELD + 4;\npub const PICKER_EYEDROPPER: usize = PICKER_STATUS + 1;\npub const PICKER_HARMONY: usize = PICKER_EYEDROPPER + 1;\npub const PICKER_CONTRAST: usize = PICKER_HARMONY + 1;\npub const PICKER_RECENT_HEADING: usize = PICKER_CONTRAST + 1;\npub const PICKER_RECENT: usize = PICKER_RECENT_HEADING + 1;\npub const PICKER_EXTRA: usize = PICKER_RECENT + RECENT_COLOUR_CAPACITY;\n/// 🎡️ One row per harmony: its name, then at most five colours.\npub const PICKER_HARMONY_CELLS: usize = 36;\n/// ♿️ Against field, ratio, five verdicts and the fix button.\npub const PICKER_CONTRAST_CELLS: usize = 8;\nconst AREA_ROWS: usize = 5;\n\n/// 🎡️ The harmony rows in order, with the key of each name.\npub const PICKER_HARMONIES: [(Harmony, &str); 6] = [(Harmony::Complementary, \"harmonyComplementary\"), (Harmony::Analogous, \"harmonyAnalogous\"), (Harmony::Triadic, \"harmonyTriadic\"), (Harmony::SplitComplementary, \"harmonySplit\"), (Harmony::Tetradic, \"harmonyTetradic\"), (Harmony::Monochromatic, \"harmonyMonochromatic\")];\n\n/// 🎛️ The open popup: the shared session and what only this host remembers about it.\n#[derive(Clone)]\npub struct PickerUi {\n    pub session: PickerSession,\n    pub harmonies: bool,\n    pub contrast: bool,\n    pub against: [f64; 3],\n    pub unreadable: bool,\n    published: String,\n    opened: String,\n}\n\nthread_local! {\n    static PICKER: std::cell::RefCell<Option<PickerUi>> = const { std::cell::RefCell::new(None) };\n    static MODEL: std::cell::Cell<(ColourModel, bool)> = const { std::cell::Cell::new((ColourModel::Rgb, false)) };\n}\n\nfn bytes(rgb: [f64; 3]) -> [u8; 3] {\n    rgb.map(|value| (value.clamp(0.0, 1.0) * 255.0).round() as u8)\n}\n\nfn hex_of(rgb: [f64; 3]) -> String {\n    colour_from_channels(bytes(rgb))\n}\n\n/// 🌈️ The sRGB bytes of one hue, saturation and brightness.\npub fn hsb_bytes(hsb: [f64; 3]) -> [u8; 3] {\n    bytes(to_rgb(ColourModel::Hsb, &hsb).rgb)\n}\n\n/// 🎛️ Runs `work` on the open popup, opening it on `value` first. The session follows the field only when the published value changes, so a drag is not undone by the value it started from.\npub fn with_picker<T>(value: &str, work: impl FnOnce(&mut PickerUi) -> T) -> T {\n    PICKER.with(|cell| {\n        let mut held = cell.borrow_mut();\n        let ui = held.get_or_insert_with(|| {\n            let session = PickerSession::new(value, MODEL.get().0);\n            PickerUi { opened: session.hex(), published: value.to_string(), session, harmonies: false, contrast: false, against: [1.0; 3], unreadable: false }\n        });\n        if ui.published != value {\n            ui.published = value.to_string();\n            ui.session.follow(value);\n        }\n        work(ui)\n    })\n}\n\n/// 🎛️ `work` on the popup when one is open.\npub fn with_open_picker<T>(work: impl FnOnce(&mut PickerUi) -> T) -> Option<T> {\n    PICKER.with(|cell| cell.borrow_mut().as_mut().map(work))\n}\n\n/// 🚪️ Forgets the popup and remembers its colour when it changed.\npub fn close_picker_session() {\n    if let Some(ui) = PICKER.with(|cell| cell.borrow_mut().take()) {\n        let hex = ui.session.hex();\n        if hex != ui.opened {\n            record_recent_colour(&hex);\n        }\n    }\n}\n\n/// 🔢️ How many cells the popup holds now.\npub fn colour_popup_cells() -> usize {\n    let (harmonies, contrast) = with_open_picker(|ui| (ui.harmonies, ui.contrast)).unwrap_or((false, false));\n    PICKER_EXTRA + usize::from(harmonies) * PICKER_HARMONY_CELLS + usize::from(contrast) * PICKER_CONTRAST_CELLS\n}\n\npub fn colour_fix_index(harmonies: bool) -> usize {\n    PICKER_EXTRA + usize::from(harmonies) * PICKER_HARMONY_CELLS + PICKER_CONTRAST_CELLS - 1\n}\n\n/// 🌈️ Shows the next model and remembers it on this device.\npub fn cycle_colour_model(value: &str) {\n    with_picker(value, |ui| {\n        let at = ColourModel::ALL.iter().position(|model| *model == ui.session.model()).unwrap_or(0);\n        let next = ColourModel::ALL[(at + 1) % ColourModel::ALL.len()];\n        ui.session.set_model(next);\n        MODEL.set((next, true));\n    });\n}\n\npub fn restore_colour_model(id: &str) {\n    if let Some(model) = ColourModel::ALL.into_iter().find(|model| model.id() == id) {\n        MODEL.set((model, false));\n    }\n}\n\npub fn take_unsaved_colour_model() -> Option<&'static str> {\n    let (model, unsaved) = MODEL.get();\n    MODEL.set((model, false));\n    unsaved.then(|| model.id())\n}\n\n/// 📝️ Any typed notation as the stored value; a refusal is shown by the status cell.\npub fn commit_typed_colour(text: &str) -> Option<String> {\n    let parsed = parse_colour(text).ok();\n    with_open_picker(|ui| {\n        ui.unreadable = ui.session.set_text(text).is_err();\n    });\n    parsed.map(|parsed| hex_of(parsed.rgb))\n}\n\n/// 🎚️ One channel field, its tag `colour:<index>:<value>`.\npub fn commit_channel(tag: Option<&str>, text: &str) -> Option<String> {\n    let (index, current) = tag?.strip_prefix(\"colour:\")?.split_once(':')?;\n    let (index, typed) = (index.parse::<usize>().ok()?, text.trim().parse::<f64>().ok()?);\n    with_open_picker(|ui| {\n        ui.session.follow(current);\n        ui.session.set_field(index, typed).then(|| ui.session.hex())\n    })\n    .flatten()\n}\n\npub fn set_contrast_against(text: &str) {\n    if let Ok(parsed) = parse_colour(text) {\n        with_open_picker(|ui| ui.against = parsed.rgb);\n    }\n}\n\n/// ♿️ The contrast of the session colour: ratio, the five verdicts with their keys, and the nearest passing colour.\npub fn picker_contrast(ui: &PickerUi) -> (f64, [(&'static str, bool); 5], Option<[f64; 3]>) {\n    let [r, g, b] = ui.session.rgb();\n    let ratio = contrast_ratio([r, g, b, 1.0], ui.against);\n    let verdicts = contrast_verdicts(ratio);\n    let rows = [(\"contrastAaNormal\", verdicts.aa_normal), (\"contrastAaLarge\", verdicts.aa_large), (\"contrastAaGraphics\", verdicts.aa_graphics), (\"contrastAaaNormal\", verdicts.aaa_normal), (\"contrastAaaLarge\", verdicts.aaa_large)];\n    (ratio, rows, nearest_lightness([r, g, b, 1.0], ui.against, 4.5).map(|fix| fix.rgb))\n}\n\n/// 🎡️ The colours of one harmony row as stored values, each with whether it lay inside sRGB.\npub fn picker_harmony(ui: &PickerUi, kind: Harmony) -> Vec<(String, bool)> {\n    harmony(kind, HueModel::Oklch, ui.session.rgb()).into_iter().map(|colour| (hex_of(colour.rgb), colour.in_gamut)).collect()\n}\n\n/// 🖨️ The text field of the session's model.\npub fn picker_notation(ui: &PickerUi) -> String {\n    format_colour(ui.session.model(), ui.session.values(), 1.0)\n}\n\n/// 📐️ One rect per cell index below `anchor`, else above it, else clamped into the viewport. Harmony and contrast rows open in a second column.\npub fn colour_popup_rects(anchor: Rect, viewport_h: f32, cell: f32, pad: f32, recent: usize, harmonies: bool, contrast: bool) -> Vec<Rect> {\n    let columns = COLOUR_SWATCH_COLUMNS as f32;\n    let column = cell * columns;\n    let palette_rows = COLOUR_SWATCH_ROWS;\n    let top_of_palette = 2 + AREA_ROWS;\n    let left_rows = top_of_palette + palette_rows + 7 + if recent > 0 { 2 } else { 0 };\n    let right_rows = usize::from(harmonies) * PICKER_HARMONIES.len() + usize::from(contrast) * PICKER_CONTRAST_CELLS;\n    let width = pad * 2.0 + column + if right_rows > 0 { column + pad } else { 0.0 };\n    let height = pad * 2.0 + cell * left_rows.max(right_rows) as f32;\n    let below = anchor.y + anchor.h;\n    let y = if below + height <= viewport_h { below } else if anchor.y >= height { anchor.y - height } else { (viewport_h - height).max(0.0) };\n    let x = anchor.x;\n    let none = Rect::new(x, y, 0.0, 0.0);\n    let at = |row: usize, col: f32, span: f32, rows: usize| Rect::new(x + pad + col * cell, y + pad + row as f32 * cell, span * cell, rows as f32 * cell);\n    let extra = |row: usize, col: f32, span: f32| Rect::new(x + pad * 2.0 + column + col * cell, y + pad + row as f32 * cell, span * cell, cell);\n    let mut rects = vec![none; PICKER_EXTRA + usize::from(harmonies) * PICKER_HARMONY_CELLS + usize::from(contrast) * PICKER_CONTRAST_CELLS];\n    rects[PICKER_PANEL] = Rect::new(x, y, width, height);\n    rects[PICKER_PREVIEW] = at(0, 0.0, columns, 1);\n    rects[PICKER_AREA] = at(1, 0.0, columns, AREA_ROWS);\n    rects[PICKER_STRIP] = at(1 + AREA_ROWS, 0.0, columns, 1);\n    for slot in 0..COLOUR_SWATCHES.len() {\n        rects[PICKER_PALETTE + slot] = at(top_of_palette + slot / COLOUR_SWATCH_COLUMNS, (slot % COLOUR_SWATCH_COLUMNS) as f32, 1.0, 1);\n    }\n    let mut row = top_of_palette + palette_rows;\n    rects[PICKER_MODEL] = at(row, 0.0, columns, 1);\n    rects[PICKER_TEXT] = at(row + 1, 0.0, columns, 1);\n    for channel in 0..4 {\n        rects[PICKER_FIELD + channel] = at(row + 2, channel as f32 * 2.0, 2.0, 1);\n    }\n    for (offset, index) in [PICKER_STATUS, PICKER_EYEDROPPER, PICKER_HARMONY, PICKER_CONTRAST].into_iter().enumerate() {\n        rects[index] = at(row + 3 + offset, 0.0, columns, 1);\n    }\n    row += 7;\n    if recent > 0 {\n        rects[PICKER_RECENT_HEADING] = at(row, 0.0, columns, 1);\n        for slot in 0..recent.min(RECENT_COLOUR_CAPACITY) {\n            rects[PICKER_RECENT + slot] = at(row + 1, slot as f32, 1.0, 1);\n        }\n    }\n    let mut index = PICKER_EXTRA;\n    let mut side = 0;\n    if harmonies {\n        for _ in 0..PICKER_HARMONIES.len() {\n            rects[index] = extra(side, 0.0, 3.0);\n            for slot in 0..5 {\n                rects[index + 1 + slot] = extra(side, 3.0 + slot as f32, 1.0);\n            }\n            index += 6;\n            side += 1;\n        }\n    }\n    if contrast {\n        for slot in 0..PICKER_CONTRAST_CELLS {\n            rects[index + slot] = extra(side + slot, 0.0, columns);\n        }\n    }\n    rects\n}\n\n/// 🗣️ The picker's words as `[English, German]`; the caller's locale picks, there is no default.\npub fn picker_text(key: &str) -> [&'static str; 2] {\n    match key {\n        \"colourModel\" => [\"Model\", \"Modell\"],\n        \"colourText\" => [\"Colour value\", \"Farbwert\"],\n        \"colourArea\" => [\"Saturation and brightness\", \"Sättigung und Helligkeit\"],\n        \"colourHue\" => [\"Hue\", \"Farbton\"],\n        \"colourSaturation\" => [\"Saturation\", \"Sättigung\"],\n        \"colourLightness\" => [\"Lightness\", \"Helligkeit (L)\"],\n        \"colourBrightness\" => [\"Brightness\", \"Helligkeit\"],\n        \"colourWhiteness\" => [\"Whiteness\", \"Weißanteil\"],\n        \"colourBlackness\" => [\"Blackness\", \"Schwarzanteil\"],\n        \"colourCyan\" => [\"Cyan\", \"Cyan\"],\n        \"colourMagenta\" => [\"Magenta\", \"Magenta\"],\n        \"colourYellow\" => [\"Yellow\", \"Gelb\"],\n        \"colourKey\" => [\"Black\", \"Schwarz\"],\n        \"colourRed\" => [\"Red\", \"Rot\"],\n        \"colourGreen\" => [\"Green\", \"Grün\"],\n        \"colourBlue\" => [\"Blue\", \"Blau\"],\n        \"colourLabA\" => [\"a (green to red)\", \"a (Grün bis Rot)\"],\n        \"colourLabB\" => [\"b (blue to yellow)\", \"b (Blau bis Gelb)\"],\n        \"colourChroma\" => [\"Chroma\", \"Buntheit\"],\n        \"colourOutOfGamut\" => [\"Outside sRGB; the nearest colour is used.\", \"Außerhalb von sRGB; die nächste Farbe wird verwendet.\"],\n        \"colourUnreadable\" => [\"This is not a colour.\", \"Das ist keine Farbe.\"],\n        \"colourPalette\" => [\"Palette\", \"Palette\"],\n        \"screenEyedropper\" => [\"Pick from screen\", \"Vom Bildschirm aufnehmen\"],\n        \"screenEyedropperRefused\" => [\"The browser did not allow picking from the screen.\", \"Der Browser hat das Aufnehmen vom Bildschirm nicht erlaubt.\"],\n        \"screenEyedropperUnavailable\" => [\"Picking from the screen is not available in this app.\", \"Aufnehmen vom Bildschirm ist in dieser App nicht verfügbar.\"],\n        \"colourHarmony\" => [\"Harmonies\", \"Farbharmonien\"],\n        \"harmonyComplementary\" => [\"Complementary\", \"Komplementär\"],\n        \"harmonyAnalogous\" => [\"Analogous\", \"Analog\"],\n        \"harmonyTriadic\" => [\"Triadic\", \"Triadisch\"],\n        \"harmonySplit\" => [\"Split complementary\", \"Geteilt komplementär\"],\n        \"harmonyTetradic\" => [\"Tetradic\", \"Tetradisch\"],\n        \"harmonyMonochromatic\" => [\"Monochromatic\", \"Monochrom\"],\n        \"colourContrast\" => [\"Contrast check\", \"Kontrastprüfung\"],\n        \"contrastAgainst\" => [\"Against\", \"Gegen\"],\n        \"contrastRatio\" => [\"Contrast ratio\", \"Kontrastverhältnis\"],\n        \"contrastAaNormal\" => [\"AA, normal text\", \"AA, normaler Text\"],\n        \"contrastAaLarge\" => [\"AA, large text\", \"AA, großer Text\"],\n        \"contrastAaGraphics\" => [\"AA, graphics\", \"AA, Grafiken\"],\n        \"contrastAaaNormal\" => [\"AAA, normal text\", \"AAA, normaler Text\"],\n        \"contrastAaaLarge\" => [\"AAA, large text\", \"AAA, großer Text\"],\n        \"contrastPass\" => [\"passes\", \"bestanden\"],\n        \"contrastFail\" => [\"fails\", \"nicht bestanden\"],\n        \"contrastFix\" => [\"Use the nearest passing colour\", \"Nächste bestehende Farbe verwenden\"],\n        \"contrastNoFix\" => [\"No lightness of this hue passes.\", \"Keine Helligkeit dieses Farbtons besteht.\"],\n        \"colourAlphaDropped\" => [\"The typed opacity was not applied. Set it in the Opacity field.\", \"Die eingegebene Deckkraft wurde nicht übernommen. Stelle sie im Feld „Deckkraft“ ein.\"],\n        \"colour\" => [\"Colour\", \"Farbe\"],\n        \"recentColour\" => [\"Recent colour\", \"Zuletzt verwendete Farbe\"],\n        \"recentColours\" => [\"Recent colours\", \"Zuletzt verwendet\"],\n        _ => [\"\", \"\"],\n    }\n}\n"
+  },
+  {
+   "id": "2.1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖼️chrome-frame-and-main-window/🦀️.rs",
+   "find": "        if !self.surfaces.retired_world3d_states.is_empty() {",
+   "replace": "        if let Some(model) = semio_ui_wgpu_layout::colour_picker::take_unsaved_colour_model() {\n            stored_field_set(\"semio.color.model\", model);\n        }\n        if !self.surfaces.retired_world3d_states.is_empty() {"
+  },
+  {
+   "id": "2.1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖼️chrome-frame-and-main-window/🦀️.rs",
+   "find": "            self.docs.advance_chrome_preferences_load_step(&mut self.chrome, &mut self.prefs);",
+   "replace": "            if let Some(model) = stored_field_get(\"semio.color.model\") {\n                semio_ui_wgpu_layout::colour_picker::restore_colour_model(&model);\n            }\n            self.docs.advance_chrome_preferences_load_step(&mut self.chrome, &mut self.prefs);"
+  },
+  {
+   "id": "2.2.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔄️interactive-state-sync/🗓️picker-cells/🦀️.rs",
+   "find": "use semio_ui_wgpu_layout::colour_picker::{colour_channels, colour_popup_layout_with, colour_value, recent_colours, swatch_colour, COLOUR_SWATCHES};",
+   "replace": "use semio_ui_wgpu_layout::colour_picker::*;"
+  },
+  {
+   "id": "2.2.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔄️interactive-state-sync/🗓️picker-cells/🦀️.rs",
+   "find": "        \"color\" => {\n            let recent = recent_colours().len();\n            2 + COLOUR_SWATCHES.len() + 4 + recent + usize::from(recent > 0)\n        }",
+   "replace": "        \"color\" => colour_popup_cells(),"
+  },
+  {
+   "id": "2.2.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔄️interactive-state-sync/🦀️.rs",
+   "find": "            if cursor.item >= count {\n                return cursor.finish();\n            }\n            cursor.matched = None;\n            cursor.child_scan = tree.node(id).and_then(|node| node.first_child);\n            cursor.phase = RetainedInteractiveSyncPhase::PickerFind;",
+   "replace": "            if cursor.item >= count {\n                if tree.composite_rows_of(id) > count {\n                    let _ = tree.retire_composite_row_of_step(id);\n                    return RetainedInteractiveSyncStep::Pending;\n                }\n                return cursor.finish();\n            }\n            cursor.matched = None;\n            cursor.child_scan = tree.node(id).and_then(|node| node.first_child);\n            cursor.phase = RetainedInteractiveSyncPhase::PickerFind;"
+  },
+  {
+   "id": "2.2.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔄️interactive-state-sync/🗓️picker-cells/🦀️.rs",
+   "find": "        \"color\" => {\n            let recent = recent_colours();\n            let layout = colour_popup_layout_with(anchor, viewport_h, cell, pad, false, recent.len());\n            let current = colour_value(&input.value).unwrap_or_else(|| \"#000000\".into());\n            let channels = colour_channels(&current).unwrap_or([0, 0, 0]);\n            let swatches = COLOUR_SWATCHES.len();\n            let (node, rect) = match index {\n                0 => (panel(index), layout.panel),\n                1 => (button(index, highlighted.and_then(|slot| swatch_colour(slot, &recent)).unwrap_or_else(|| current.clone()), inert(), false, false), layout.preview),\n                i if i < 2 + swatches => {\n                    let hex = COLOUR_SWATCHES[i - 2];\n                    (swatch(index, hex, \"Colour\", \"Farbe\", locale, &input.on_change), layout.swatches[i - 2])\n                }\n                i if i == 2 + swatches => (field(input, index, \"colourHex\", current.clone(), \"blur\".into()), layout.hex),\n                i if i < 2 + swatches + 4 => {\n                    let channel = i - 3 - swatches;\n                    (field(input, index, \"colourChannel\", channels[channel].to_string(), format!(\"colour:{}:{current}\", [\"r\", \"g\", \"b\"][channel])), layout.channels[channel])\n                }\n                i if i == 2 + swatches + 4 && !recent.is_empty() => (button(index, if german(locale) { \"Zuletzt verwendet\" } else { \"Recent colours\" }, inert(), false, false), layout.recent_heading),\n                _ => {\n                    let slot = index.checked_sub(2 + swatches + 5)?;\n                    (swatch(index, recent.get(slot)?, \"Recent colour\", \"Zuletzt verwendete Farbe\", locale, &input.on_change), layout.recent[slot])\n                }\n            };\n            let slot = if index < 2 + swatches { index.checked_sub(2) } else { index.checked_sub(2 + 5) };\n            let focused = !(2 + swatches..2 + swatches + 5).contains(&index) && slot.is_some() && highlighted == slot;\n            Some(PickerCell { node, rect, focused })\n        }\n        _ => None,\n    }\n}\n",
+   "replace": "        \"color\" => colour_cell(input, highlighted, anchor, viewport_h, cell, pad, locale, index),\n        _ => None,\n    }\n}\n\n/// 🫙️ A slot that shows nothing now: no size, no control, so it takes neither focus nor paint.\nfn blank(index: usize) -> UiNode {\n    UiNode::Stack(UiStackNode { direction: \"column\".into(), gap: None, padding: None, id: Some(picker_cell_key(index)), children: Vec::new(), presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None })\n}\n\n/// 🏷️ A field cell with the name a reader hears.\nfn named(node: UiNode, name: impl Into<String>) -> UiNode {\n    match node {\n        UiNode::Input(mut input) => {\n            input.accessibility_label = Some(Label::data(name.into()));\n            UiNode::Input(input)\n        }\n        other => other,\n    }\n}\n\nconst CHANNEL_KEYS: [(&str, [&str; 4]); 7] = [\n    (\"rgb\", [\"colourRed\", \"colourGreen\", \"colourBlue\", \"\"]),\n    (\"hsl\", [\"colourHue\", \"colourSaturation\", \"colourLightness\", \"\"]),\n    (\"hsb\", [\"colourHue\", \"colourSaturation\", \"colourBrightness\", \"\"]),\n    (\"hwb\", [\"colourHue\", \"colourWhiteness\", \"colourBlackness\", \"\"]),\n    (\"cmyk\", [\"colourCyan\", \"colourMagenta\", \"colourYellow\", \"colourKey\"]),\n    (\"lab\", [\"colourLightness\", \"colourLabA\", \"colourLabB\", \"\"]),\n    (\"oklch\", [\"colourLightness\", \"colourChroma\", \"colourHue\", \"\"]),\n];\n\n#[allow(clippy::too_many_arguments, reason = \"one popup context: the field, its highlight, its place and the host's language\")]\nfn colour_cell(input: &UiInputNode, highlighted: Option<usize>, anchor: Rect, viewport_h: f32, cell: f32, pad: f32, locale: Option<Locale>, index: usize) -> Option<PickerCell> {\n    let recent = recent_colours();\n    let ui = with_picker(&input.value, |ui| ui.clone());\n    let rect = *colour_popup_rects(anchor, viewport_h, cell, pad, recent.len(), ui.harmonies, ui.contrast).get(index)?;\n    let german = german(locale);\n    let say = |key: &str| picker_text(key)[usize::from(german)];\n    let session = &ui.session;\n    let hex = session.hex();\n    let [hue, saturation, brightness] = session.hsb();\n    let note = |text: String| button(index, text, inert(), false, false);\n    let field_area = |kind: &str, name: &str| named(field(input, index, kind, format!(\"{hue:.2} {saturation:.2} {brightness:.2}\"), String::new()), say(name));\n    let colour = |hex: &str, english: &str, translated: &str| swatch(index, hex, english, translated, locale, &input.on_change);\n    let node = match index {\n        PICKER_PANEL => panel(index),\n        PICKER_PREVIEW => note(hex.clone()),\n        PICKER_AREA => field_area(\"colourArea\", \"colourArea\"),\n        PICKER_STRIP => field_area(\"colourHue\", \"colourHue\"),\n        i if i < PICKER_MODEL => colour(COLOUR_SWATCHES[i - PICKER_PALETTE], picker_text(\"colour\")[0], picker_text(\"colour\")[1]),\n        PICKER_MODEL => button(index, format!(\"{}: {}\", say(\"colourModel\"), session.model().id().to_uppercase()), inert(), false, true),\n        PICKER_TEXT => named(field(input, index, \"colourHex\", picker_notation(&ui), \"blur\".into()), say(\"colourText\")),\n        i if i < PICKER_STATUS => {\n            let channel = i - PICKER_FIELD;\n            match session.model().channels().get(channel) {\n                Some(spec) => {\n                    let keys = CHANNEL_KEYS.iter().find(|(id, _)| *id == session.model().id()).map_or(\"\", |(_, keys)| keys[channel]);\n                    let shown = format!(\"{:.*}\", usize::from(spec.decimals), session.values()[channel]);\n                    named(field(input, index, \"colourChannel\", shown, format!(\"colour:{channel}:{hex}\")), say(keys))\n                }\n                None => blank(index),\n            }\n        }\n        PICKER_STATUS => {\n            if ui.unreadable {\n                note(say(\"colourUnreadable\").to_string())\n            } else if let Some(alpha) = session.alpha_dropped() {\n                note(format!(\"{} (\\u{3b1} {:.0} %)\", say(\"colourAlphaDropped\"), alpha * 100.0))\n            } else if !session.in_gamut() {\n                note(say(\"colourOutOfGamut\").to_string())\n            } else {\n                blank(index)\n            }\n        }\n        PICKER_EYEDROPPER => note(say(\"screenEyedropperUnavailable\").to_string()),\n        PICKER_HARMONY => button(index, say(\"colourHarmony\"), inert(), ui.harmonies, true),\n        PICKER_CONTRAST => button(index, say(\"colourContrast\"), inert(), ui.contrast, true),\n        PICKER_RECENT_HEADING if !recent.is_empty() => note(say(\"recentColours\").to_string()),\n        i if (PICKER_RECENT..PICKER_EXTRA).contains(&i) => recent.get(i - PICKER_RECENT).map_or_else(|| blank(index), |hex| colour(hex, picker_text(\"recentColour\")[0], picker_text(\"recentColour\")[1])),\n        i if i >= PICKER_EXTRA && ui.harmonies && i < PICKER_EXTRA + PICKER_HARMONY_CELLS => {\n            let (row, column) = ((i - PICKER_EXTRA) / 6, (i - PICKER_EXTRA) % 6);\n            let (kind, key) = PICKER_HARMONIES[row];\n            match column.checked_sub(1) {\n                None => note(say(key).to_string()),\n                Some(slot) => picker_harmony(&ui, kind).get(slot).map_or_else(|| blank(index), |(hex, inside)| {\n                    let outside = |language: usize| if *inside { picker_text(key)[language].to_string() } else { format!(\"{}, {}\", picker_text(key)[language], picker_text(\"colourOutOfGamut\")[language]) };\n                    colour(hex, &outside(0), &outside(1))\n                }),\n            }\n        }\n        i if i >= PICKER_EXTRA => {\n            let slot = i - PICKER_EXTRA - usize::from(ui.harmonies) * PICKER_HARMONY_CELLS;\n            let (ratio, rows, fix) = picker_contrast(&ui);\n            match slot {\n                0 => {\n                    let [r, g, b] = ui.against.map(|value| (value * 255.0).round() as u8);\n                    named(field(input, index, \"colourAgainst\", format!(\"#{r:02x}{g:02x}{b:02x}\"), \"blur\".into()), say(\"contrastAgainst\"))\n                }\n                1 => note(format!(\"{} {ratio:.2} : 1\", say(\"contrastRatio\"))),\n                2..=6 => {\n                    let (key, passes) = rows[slot - 2];\n                    note(format!(\"{}: {}\", say(key), say(if passes { \"contrastPass\" } else { \"contrastFail\" })))\n                }\n                _ if rows[0].1 => blank(index),\n                _ if fix.is_some() => button(index, say(\"contrastFix\"), inert(), false, true),\n                _ => note(say(\"contrastNoFix\").to_string()),\n            }\n        }\n        _ => blank(index),\n    };\n    let chosen = highlighted.is_some_and(|slot| (slot < COLOUR_SWATCHES.len() && index == PICKER_PALETTE + slot) || (slot >= COLOUR_SWATCHES.len() && index == PICKER_RECENT + slot - COLOUR_SWATCHES.len()));\n    let rect = if matches!(&node, UiNode::Stack(stack) if stack.activate.is_none()) { Rect::new(rect.x, rect.y, 0.0, 0.0) } else { rect };\n    Some(PickerCell { node, rect, focused: chosen })\n}\n"
+  },
+  {
+   "id": "2.3.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🎛️control-nodes/🦀️.rs",
+   "find": "    let shown = input_node.display_factor.filter(|_| input_node.input_kind == \"number\")",
+   "replace": "    if matches!(input_node.input_kind.as_str(), \"colourArea\" | \"colourHue\") {\n        return paint_colour_field_step(input_node, draw, cursor, theme, bounds, presence, flags);\n    }\n    let shown = input_node.display_factor.filter(|_| input_node.input_kind == \"number\")"
+  },
+  {
+   "id": "2.3.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🎛️control-nodes/🦀️.rs",
+   "find": "                    RetainedNodePaintStep::Pending\n                }\n                step => step,\n            }\n        }\n        _ if presence.state == UiState::Disabled => retained_presence_step(draw, bounds, theme, &UiPresence { state: UiState::Normal, ..presence.clone() }),\n        _ => retained_presence_step(draw, bounds, theme, presence),\n    }\n}\n\n/// 🖼️ React's `<Icon size={56} />` preview edge.\nconst ICON_PREVIEW_SIZE: f32 = 56.0;",
+   "replace": "                    RetainedNodePaintStep::Pending\n                }\n                step => step,\n            }\n        }\n        _ if presence.state == UiState::Disabled => retained_presence_step(draw, bounds, theme, &UiPresence { state: UiState::Normal, ..presence.clone() }),\n        _ => retained_presence_step(draw, bounds, theme, presence),\n    }\n}\n\n/// 🖼️ React's `<Icon size={56} />` preview edge.\nconst ICON_PREVIEW_SIZE: f32 = 56.0;\n\n/// 🌈️ The saturation and brightness area or the hue strip: one row of solid cells per step, then the frame and a two-tone mark.\nfn paint_colour_field_step(input_node: &semio_ui_declaration::ui::UiInputNode, draw: &mut DrawList, cursor: &mut RetainedNodePaintCursor, theme: &Theme, bounds: Rect, presence: &UiPresence, flags: NodeFlags) -> RetainedNodePaintStep {\n    let mut parts = input_node.value.split(' ').map(|part| part.parse::<f64>().unwrap_or(0.0));\n    let hsb: [f64; 3] = std::array::from_fn(|_| parts.next().unwrap_or(0.0));\n    let strip = input_node.input_kind == \"colourHue\";\n    let (columns, rows): (u16, u16) = if strip { (36, 1) } else { (24, 16) };\n    let (width, height) = (bounds.w / f32::from(columns), bounds.h / f32::from(rows));\n    let row = cursor.phase;\n    if row > rows {\n        return retained_presence_step(draw, bounds, theme, presence);\n    }\n    let result = retained_fixed_output_budgeted(draw, 64, |draw| {\n        if row < rows {\n            for column in 0..columns {\n                let values = if strip { [f64::from(column) * 10.0 + 5.0, 100.0, 100.0] } else { [hsb[0], f64::from(column) / f64::from(columns - 1) * 100.0, 100.0 - f64::from(row) / f64::from(rows - 1) * 100.0] };\n                let [r, g, b] = semio_ui_wgpu_layout::colour_picker::hsb_bytes(values);\n                draw.push_solid([bounds.x + f32::from(column) * width, bounds.y + f32::from(row) * height, width, height], Rgba::from_srgb8(r, g, b, 255));\n            }\n        } else {\n            push_control_border(draw, bounds, theme, if focus_ring_visible(flags) { theme.selected } else { theme.border_normal }, Rgba::TRANSPARENT, if focus_ring_visible(flags) { semio_ui_draw_contract::SharedBorderState::Focus } else { semio_ui_draw_contract::SharedBorderState::Normal });\n            let (x, y) = if strip { ((hsb[0] / 359.0) as f32, 0.5) } else { ((hsb[1] / 100.0) as f32, (1.0 - hsb[2] / 100.0) as f32) };\n            let (x, y) = (bounds.x + x * bounds.w, bounds.y + y * bounds.h);\n            draw.push_solid([x - 4.0, y - 4.0, 8.0, 8.0], Rgba::from_srgb8(0, 0, 0, 255));\n            draw.push_solid([x - 2.0, y - 2.0, 4.0, 4.0], Rgba::from_srgb8(255, 255, 255, 255));\n        }\n    });\n    cursor.advance(row + 1);\n    if result.is_err() { RetainedNodePaintStep::Fault } else { RetainedNodePaintStep::Pending }\n}\n",
+   "note": "appends at the end of the file"
+  },
+  {
+   "id": "2.4.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/🦀️.rs",
+   "find": "    matches!(node, UiNode::Slider(_) | UiNode::Ring(_))\n}",
+   "replace": "    matches!(node, UiNode::Slider(_) | UiNode::Ring(_)) || matches!(node, UiNode::Input(input) if matches!(input.input_kind.as_str(), \"colourArea\" | \"colourHue\"))\n}"
+  },
+  {
+   "id": "2.4.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/🦀️.rs",
+   "find": "        UiNode::Input(input) if matches!(input.input_kind.as_str(), \"file\" | \"color\" | \"colorSwatch\") => None,",
+   "replace": "        UiNode::Input(input) if matches!(input.input_kind.as_str(), \"file\" | \"color\" | \"colorSwatch\" | \"colourArea\" | \"colourHue\") => None,"
+  },
+  {
+   "id": "2.4.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/🦀️.rs",
+   "find": "                if matches!(input.input_kind.as_str(), \"color\" | \"colourHex\" | \"colourChannel\") {",
+   "replace": "                if input.input_kind == \"color\" {"
+  },
+  {
+   "id": "2.4.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs",
+   "find": "        let node = tree.node(id)?;\n        if press && matches!(node.spec.0, UiNode::Ring(_)) {",
+   "replace": "        let node = tree.node(id)?;\n        if let UiNode::Input(input) = &node.spec.0 {\n            if matches!(input.input_kind.as_str(), \"colourArea\" | \"colourHue\") {\n                let (left, top) = (f64::from((x - bounds.x) / bounds.w.max(1.0)), f64::from((y - bounds.y) / bounds.h.max(1.0)));\n                let strip = input.input_kind == \"colourHue\";\n                semio_ui_wgpu_layout::colour_picker::with_open_picker(|ui| if strip { ui.session.set_hue_position(left) } else { ui.session.set_area(left, top) });\n                let owner = node.parent?;\n                tree.mark_dirty(owner, NodeFlags::DIRTY_PAINT);\n                return None;\n            }\n        }\n        if press && matches!(node.spec.0, UiNode::Ring(_)) {"
+  },
+  {
+   "id": "2.4.5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs",
+   "find": "            UiNode::Input(input) if input.input_kind == \"colorSwatch\" => {\n                semio_ui_wgpu_layout::colour_picker::record_recent_colour(&input.value);",
+   "replace": "            UiNode::Input(input) if matches!(input.input_kind.as_str(), \"colourArea\" | \"colourHue\") => {\n                let Some(owner) = node.parent else { return false };\n                self.commit_picker_colour(tree, owner, out)\n            }\n            UiNode::Input(input) if input.input_kind == \"colorSwatch\" => {\n                semio_ui_wgpu_layout::colour_picker::record_recent_colour(&input.value);\n                semio_ui_wgpu_layout::colour_picker::with_open_picker(|ui| ui.session.set_text(&input.value).is_ok());"
+  },
+  {
+   "id": "2.4.6",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs",
+   "find": "            UiNode::Button(button) => {\n                let step = match button.id.as_deref() {",
+   "replace": "            UiNode::Button(button) => {\n                let colour_cell = button.id.as_deref().and_then(|id| id.strip_prefix(\"picker.\")).and_then(|id| id.parse::<usize>().ok()).zip(node.parent.filter(|parent| tree.node(*parent).is_some_and(|parent| matches!(&parent.spec.0, UiNode::Input(input) if input.input_kind == \"color\"))));\n                if let Some((index, owner)) = colour_cell {\n                    return self.colour_button_release(tree, owner, index, out);\n                }\n                let step = match button.id.as_deref() {"
+  },
+  {
+   "id": "2.4.7",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs",
+   "find": "    /// ⌨️ The keys of a focused `date` or `color` field",
+   "replace": "    /// 🎨️ Fires the owner's change with the session colour and keeps the popup open.\n    pub(super) fn commit_picker_colour(&mut self, tree: &mut UiTree, owner: NodeId, out: &mut Vec<UiCommand>) -> bool {\n        let Some(UiNode::Input(input)) = tree.node(owner).map(|node| &node.spec.0) else { return false };\n        let (change, value) = (input.on_change.clone(), input.value.clone());\n        let hex = semio_ui_wgpu_layout::colour_picker::with_picker(&value, |ui| ui.session.hex());\n        if let Some(fired) = fired_action(&change, Trigger::Change, DslValue::String(hex)) {\n            self.push_app_command(tree, owner, fired, out);\n        }\n        tree.mark_dirty(owner, NodeFlags::DIRTY_PAINT);\n        true\n    }\n\n    /// 🔘️ The model, harmony, contrast and fix buttons; every other button cell is text and swallows the press.\n    fn colour_button_release(&mut self, tree: &mut UiTree, owner: NodeId, index: usize, out: &mut Vec<UiCommand>) -> bool {\n        use semio_ui_wgpu_layout::colour_picker::*;\n        let Some(UiNode::Input(input)) = tree.node(owner).map(|node| &node.spec.0) else { return false };\n        let value = input.value.clone();\n        match index {\n            PICKER_MODEL => cycle_colour_model(&value),\n            PICKER_HARMONY => with_picker(&value, |ui| ui.harmonies = !ui.harmonies),\n            PICKER_CONTRAST => with_picker(&value, |ui| ui.contrast = !ui.contrast),\n            _ => {\n                let fixed = with_picker(&value, |ui| (ui.contrast && index == colour_fix_index(ui.harmonies)).then(|| picker_contrast(ui).2).flatten().map(|rgb| ui.session.set_rgb(rgb)).is_some());\n                return !fixed || self.commit_picker_colour(tree, owner, out);\n            }\n        }\n        tree.mark_dirty(owner, NodeFlags::DIRTY_PAINT);\n        true\n    }\n\n    /// ⌨️ Keys while focus is in an open colour popup: Tab stays inside it, the area and strip take their arrows, buttons Enter and Space.\n    fn route_colour_popup_key(&mut self, tree: &mut UiTree, id: NodeId, key: &str, modifiers: EventModifiers, out: &mut Vec<UiCommand>) -> Option<bool> {\n        let is_colour = |tree: &UiTree, id: NodeId| tree.node(id).is_some_and(|node| node.state.open && matches!(&node.spec.0, UiNode::Input(input) if input.input_kind == \"color\"));\n        let owner = if is_colour(tree, id) { id } else { tree.node(id)?.parent.filter(|parent| is_colour(tree, *parent))? };\n        if key == \"Tab\" {\n            let committed = if modifiers.shift { self.focus.focus_prev(tree, owner) } else { self.focus.focus_next(tree, owner) };\n            if let Some((blurred, fired)) = committed {\n                self.push_app_command(tree, blurred, fired, out);\n            }\n            out.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: self.focus.focused });\n            return Some(true);\n        }\n        if owner == id || modifiers.ctrl || modifiers.meta {\n            return None;\n        }\n        let activates = matches!(key, \"Enter\" | \"NumpadEnter\" | \" \");\n        match &tree.node(id)?.spec.0 {\n            UiNode::Input(input) if matches!(input.input_kind.as_str(), \"colourArea\" | \"colourHue\") => {\n                let area = input.input_kind == \"colourArea\";\n                let taken = semio_ui_wgpu_layout::colour_picker::with_open_picker(|ui| if area { ui.session.area_key(key, modifiers.shift) } else { ui.session.hue_key(key, modifiers.shift) }).unwrap_or(false);\n                if taken {\n                    self.commit_picker_colour(tree, owner, out);\n                }\n                Some(taken)\n            }\n            UiNode::Button(_) if activates => Some(self.picker_release(tree, id, out)),\n            _ => None,\n        }\n    }\n\n    /// ⌨️ The keys of a focused `date` or `color` field"
+  },
+  {
+   "id": "2.4.8",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⏱️tooltip-clock-and-overlay-api/🦀️.rs",
+   "find": "                node.state.picker_day = None;",
+   "replace": "                node.state.picker_day = None;\n                if matches!(&node.spec.0, UiNode::Input(input) if input.input_kind == \"color\") {\n                    semio_ui_wgpu_layout::colour_picker::close_picker_session();\n                }"
+  },
+  {
+   "id": "2.4.9",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "find": "            AccessibilityUiEvent::Value(value) => {",
+   "replace": "            AccessibilityUiEvent::Value(value) => {\n                let field = tree.node(target).and_then(|node| match &node.spec.0 {\n                    UiNode::Input(input) if matches!(input.input_kind.as_str(), \"colourArea\" | \"colourHue\") => Some((node.parent?, input.input_kind == \"colourHue\")),\n                    _ => None,\n                });\n                if let (Some((owner, strip)), Ok(number)) = (field, value.parse::<f64>()) {\n                    semio_ui_wgpu_layout::colour_picker::with_open_picker(|ui| {\n                        let [hue, saturation, brightness] = ui.session.hsb();\n                        let (hue, saturation) = if strip { (number, saturation) } else { (hue, number) };\n                        ui.session.set_hsb(hue, saturation, brightness);\n                    });\n                    self.commit_picker_colour(tree, owner, &mut commands);\n                    return commands;\n                }"
+  },
+  {
+   "id": "2.4.10",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/⌨️widget-keyboard-and-commit/🦀️.rs",
+   "find": "                    record_recent_colour(&hex);\n",
+   "replace": "                    record_recent_colour(&hex);\n                    semio_ui_wgpu_layout::colour_picker::with_open_picker(|ui| ui.session.set_text(&hex).is_ok());\n"
+  },
+  {
+   "id": "2.5.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/♿️accessibility/🦀️.rs",
+   "find": "    } else {\n        let mut listbox = base(\"listbox\", \"listbox\", 0);\n        listbox.label = Some(names[2].to_string());\n        if let Some(panel) = cell(0) {\n            place(&mut listbox, panel);\n        }\n        nodes.push(listbox);\n        let current = ui_contract::parse_ui_color_hex(&input.value).map(|rgba| ui_contract::ui_color_hex(&rgba, false));\n        for index in 2..2 + semio_ui_wgpu_layout::colour_picker::COLOUR_SWATCHES.len() {\n            let Some(cell_node) = cell(index) else { continue };\n            let mut node = base(&index.to_string(), \"option\", 1);\n            node.label = Some(label_of(cell_node));\n            node.selected = Some(current.as_deref() == Some(label_of(cell_node).as_str()));\n            node.focusable = !record.disabled;\n            node.actionable = !record.disabled;\n            place(&mut node, cell_node);\n            nodes.push(node);\n        }\n        for (index, name) in [(18, \"Hex\"), (19, \"R\"), (20, \"G\"), (21, \"B\")] {\n            let Some(cell_node) = cell(index) else { continue };\n            let mut node = base(&index.to_string(), \"textbox\", 0);\n            node.label = Some(name.to_string());\n            node.value_text = Some(cell_node.state.edit.as_ref().map_or_else(|| label_of(cell_node), |edit| edit.text.clone()));\n            node.editable = !record.disabled;\n            node.focusable = !record.disabled;\n            node.tabbable = node.focusable;\n            node.focused = cell_node.flags.contains(NodeFlags::FOCUSED);\n            place(&mut node, cell_node);\n            nodes.push(node);\n        }\n    }\n",
+   "replace": "    } else {\n        use semio_ui_wgpu_layout::colour_picker::{colour_popup_cells, colour_value, with_open_picker, PICKER_AREA, PICKER_PANEL, PICKER_STATUS, PICKER_STRIP, PICKER_TEXT};\n        let mut dialog = base(\"dialog\", \"dialog\", 0);\n        dialog.label = Some(names[2].to_string());\n        if let Some(panel) = cell(PICKER_PANEL) {\n            place(&mut dialog, panel);\n        }\n        nodes.push(dialog);\n        let current = colour_value(&input.value);\n        let unreadable = with_open_picker(|ui| ui.unreadable).unwrap_or(false);\n        for index in 1..colour_popup_cells() {\n            let Some(cell_node) = cell(index) else { continue };\n            let mut node = base(&index.to_string(), \"text\", 1);\n            node.focused = cell_node.flags.contains(NodeFlags::FOCUSED);\n            let enabled = !record.disabled;\n            match &cell_node.spec.0 {\n                UiNode::Button(button) => {\n                    let active = enabled && button.presence.state != semio_ui_declaration::ui::UiState::Disabled;\n                    node.label = Some(button.label.as_str().to_string());\n                    if active {\n                        node.role = \"button\".to_string();\n                        node.expanded = (index != semio_ui_wgpu_layout::colour_picker::PICKER_MODEL).then_some(button.presence.selected);\n                        (node.focusable, node.tabbable, node.actionable) = (true, true, true);\n                    } else if index == PICKER_STATUS {\n                        node.live = \"polite\".to_string();\n                    }\n                }\n                UiNode::Input(field) => {\n                    node.label = field.accessibility_label.as_ref().map(|label| label.as_str().to_string());\n                    (node.focusable, node.tabbable) = (enabled, enabled);\n                    match field.input_kind.as_str() {\n                        \"colorSwatch\" => {\n                            node.role = \"button\".to_string();\n                            node.pressed = Some(current.as_deref() == Some(field.value.as_str()));\n                            node.actionable = enabled;\n                        }\n                        \"colourArea\" | \"colourHue\" => {\n                            let mut parts = field.value.split(' ').map(|part| part.parse::<f64>().unwrap_or(0.0));\n                            let [hue, saturation, brightness]: [f64; 3] = std::array::from_fn(|_| parts.next().unwrap_or(0.0));\n                            node.role = \"slider\".to_string();\n                            node.value_min = Some(0.0);\n                            node.value_max = Some(if index == PICKER_STRIP { 359.0 } else { 100.0 });\n                            node.value_now = Some(if index == PICKER_AREA { saturation.round() } else { hue.round() });\n                            node.value_text = Some(if index == PICKER_AREA { format!(\"{saturation:.0} %, {brightness:.0} %\") } else { format!(\"{hue:.0}\\u{b0}\") });\n                        }\n                        _ => {\n                            node.role = \"textbox\".to_string();\n                            node.value_text = Some(cell_node.state.edit.as_ref().map_or_else(|| field.value.clone(), |edit| edit.text.clone()));\n                            node.editable = enabled;\n                            node.invalid = index == PICKER_TEXT && unreadable;\n                        }\n                    }\n                }\n                _ => continue,\n            }\n            place(&mut node, cell_node);\n            nodes.push(node);\n        }\n    }\n"
+  },
+  {
+   "id": "2.6.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "#[test]\nfn colour_fields_make_a_value_or_keep_the_draft() {\n    for case in law()[\"colour\"][\"fields\"].as_array().unwrap() {\n        let field = match case[\"field\"].as_str().unwrap() {\n            \"hex\" => ColourField::Hex,\n            \"red\" => ColourField::Red,\n            \"green\" => ColourField::Green,\n            _ => ColourField::Blue,\n        };\n        assert_eq!(colour_apply_field(case[\"current\"].as_str().unwrap(), field, case[\"draft\"].as_str().unwrap()).as_deref(), case[\"expected\"].as_str(), \"{case}\");\n    }\n",
+   "replace": "#[test]\nfn swatch_keys_walk_the_palette() {\n"
+  },
+  {
+   "id": "2.6.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "fn the_colour_popup_holds_every_swatch_inside_the_panel() {\n    let layout = colour_popup_layout(semio_ui_theme::geometry::Rect::new(10.0, 10.0, 120.0, 22.4), 600.0, 22.4, 3.2, false);\n    assert!(layout.swatches.iter().chain(layout.channels.iter()).chain([&layout.hex, &layout.preview]).all(|rect| rect.x >= layout.panel.x - 1e-3 && rect.x + rect.w <= layout.panel.x + layout.panel.w + 1e-3 && rect.y + rect.h <= layout.panel.y + layout.panel.h + 1e-3));\n}\n",
+   "replace": "fn the_colour_popup_holds_every_swatch_inside_the_panel() {\n    let rects = colour_popup_rects(semio_ui_theme::geometry::Rect::new(10.0, 10.0, 120.0, 22.4), 900.0, 22.4, 3.2, 8, true, true);\n    let panel = rects[PICKER_PANEL];\n    assert!(rects.iter().filter(|rect| rect.w > 0.0).all(|rect| rect.x >= panel.x - 1e-3 && rect.x + rect.w <= panel.x + panel.w + 1e-3 && rect.y + rect.h <= panel.y + panel.h + 1e-3));\n}\n"
+  },
+  {
+   "id": "2.6.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "    let (plain, with) = (colour_popup_layout(anchor, 600.0, 22.4, 3.2, false), colour_popup_layout_with(anchor, 600.0, 22.4, 3.2, false, 2));\n    assert_eq!(plain.swatches, with.swatches);\n    assert!(with.recent[0].y >= with.swatches[15].y + with.swatches[15].h - 1e-3 && with.hex.y >= with.recent[0].y + with.recent[0].h - 1e-3);\n}\n",
+   "replace": "    let rects = colour_popup_rects(anchor, 900.0, 22.4, 3.2, 2, false, false);\n    assert!(rects[PICKER_RECENT].y >= rects[PICKER_PALETTE + 15].y + rects[PICKER_PALETTE + 15].h - 1e-3);\n}\n"
+  },
+  {
+   "id": "2.6.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "assert_eq!(picker_cell_count(\"color\"), 22);",
+   "replace": "assert_eq!(picker_cell_count(\"color\"), semio_ui_wgpu_layout::colour_picker::PICKER_EXTRA);"
+  },
+  {
+   "id": "2.6.5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "Some(Locale::En), 2).map(",
+   "replace": "Some(Locale::En), semio_ui_wgpu_layout::colour_picker::PICKER_PALETTE).map("
+  },
+  {
+   "id": "2.6.6",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "Some(Locale::En), 19 + 1).map(",
+   "replace": "Some(Locale::En), semio_ui_wgpu_layout::colour_picker::PICKER_FIELD + 1).map("
+  },
+  {
+   "id": "2.6.7",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/📅️picker-models/🦀️.rs",
+   "find": "input.commit.as_deref() == Some(\"colour:g:#ff8000\")",
+   "replace": "input.commit.as_deref() == Some(\"colour:1:#ff8000\")"
+  },
+  {
+   "id": "3.1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "}\n\n/// 🔲️ The grid spacing a new Canvas window starts with, in document units.",
+   "replace": "    pub vision: String,\n}\n\n/// 🔲️ The grid spacing a new Canvas window starts with, in document units.",
+   "note": "before the closing brace, so fields appended by the view features do not move the anchor"
+  },
+  {
+   "id": "3.1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "pub const DRAWING_FIT_SCOPES: [&str; 4] = [\"scene\", \"artboard\", \"drawing\", \"selection\"];\n",
+   "replace": "pub const DRAWING_FIT_SCOPES: [&str; 4] = [\"scene\", \"artboard\", \"drawing\", \"selection\"];\n/// 👁️ The colour visions a window can simulate; `none` shows the drawing as it is.\npub const DRAWING_VISION_MODES: [&str; 5] = [\"none\", \"protan\", \"deutan\", \"tritan\", \"achroma\"];\n"
+  },
+  {
+   "id": "3.1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": " }\n    }\n}\n\nimpl DrawingCanvasWindowConfig {",
+   "replace": ", vision: \"none\".into() }\n    }\n}\n\nimpl DrawingCanvasWindowConfig {"
+  },
+  {
+   "id": "3.1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "}\n\nimpl store::ConfigRecord for DrawingCanvasWindowConfig {}",
+   "replace": "    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub vision: Option<String>,\n}\n\nimpl store::ConfigRecord for DrawingCanvasWindowConfig {}",
+   "note": "before the closing brace, so fields appended by the view features do not move the anchor"
+  },
+  {
+   "id": "3.1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "    }\n\n    fn apply(&self, unpublished: &mut DrawingCanvasWindowConfig",
+   "replace": "        if other.vision.is_some() {\n            self.vision = other.vision;\n        }\n    }\n\n    fn apply(&self, unpublished: &mut DrawingCanvasWindowConfig"
+  },
+  {
+   "id": "3.1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": " };\n        Ok(())\n    }\n}\n\nimpl protocol::DiffAlgebra<DrawingCanvasWindowConfig>",
+   "replace": ", vision: self.vision.clone().unwrap_or_else(|| base.vision.clone()) };\n        Ok(())\n    }\n}\n\nimpl protocol::DiffAlgebra<DrawingCanvasWindowConfig>"
+  },
+  {
+   "id": "3.1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "\n    }\n}\n\nimpl protocol::ColdDiffAlgebra<DrawingCanvasWindowConfig>",
+   "replace": " && self.vision.is_none()\n    }\n}\n\nimpl protocol::ColdDiffAlgebra<DrawingCanvasWindowConfig>"
+  },
+  {
+   "id": "3.1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": " }\n    }\n}\n\n#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]\n#[canonical_json(owner=semio_framework_pack_json)]\n#[value(tag",
+   "replace": ", vision: self.vision.as_ref().map(|_| base.vision.clone()) }\n    }\n}\n\n#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]\n#[canonical_json(owner=semio_framework_pack_json)]\n#[value(tag"
+  },
+  {
+   "id": "3.1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "}\n\nimpl semio_plugin::WindowConfigApplyMutation<DrawingCanvasWindowConfig>",
+   "replace": "    pub vision: String,\n}\n\nimpl semio_plugin::WindowConfigApplyMutation<DrawingCanvasWindowConfig>",
+   "note": "before the closing brace, so fields appended by the view features do not move the anchor"
+  },
+  {
+   "id": "3.1.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "Ok(match self {\n            Self::Set(DrawingCanvasWindowConfigSet { ",
+   "replace": "Ok(match self {\n            Self::Set(DrawingCanvasWindowConfigSet { vision, "
+  },
+  {
+   "id": "3.1.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "=> Self::Set(DrawingCanvasWindowConfigSet { viewport: std::mem::replace(",
+   "replace": "=> Self::Set(DrawingCanvasWindowConfigSet { vision: std::mem::replace(&mut post.vision, vision), viewport: std::mem::replace("
+  },
+  {
+   "id": "3.1.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "Self::Set(DrawingCanvasWindowConfigSet { viewport, grid_spacing, fit_scope,",
+   "replace": "Self::Set(DrawingCanvasWindowConfigSet { vision, viewport, grid_spacing, fit_scope,"
+  },
+  {
+   "id": "3.1.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "DRAWING_FIT_SCOPES.contains(&fit_scope.as_str())",
+   "replace": "DRAWING_FIT_SCOPES.contains(&fit_scope.as_str()) && DRAWING_VISION_MODES.contains(&vision.as_str())"
+  },
+  {
+   "id": "3.1.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "fn diff(&self, base: &DrawingCanvasWindowConfig) -> protocol::MutationOutcome<Self::ReferenceDiff> {\n        match self {\n            Self::Set(DrawingCanvasWindowConfigSet { ",
+   "replace": "fn diff(&self, base: &DrawingCanvasWindowConfig) -> protocol::MutationOutcome<Self::ReferenceDiff> {\n        match self {\n            Self::Set(DrawingCanvasWindowConfigSet { vision, "
+  },
+  {
+   "id": "3.1.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "protocol::MutationOutcome::new(DrawingCanvasWindowConfigDiff {\n",
+   "replace": "protocol::MutationOutcome::new(DrawingCanvasWindowConfigDiff {\n                vision: (base.vision != *vision).then(|| vision.clone()),\n"
+  },
+  {
+   "id": "3.1.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "Self::Set(DrawingCanvasWindowConfigSet { viewport: base.viewport.clone(),",
+   "replace": "Self::Set(DrawingCanvasWindowConfigSet { vision: base.vision.clone(), viewport: base.viewport.clone(),"
+  },
+  {
+   "id": "3.1.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "DrawingCanvasWindowConfigSet { viewport: config.viewport,",
+   "replace": "DrawingCanvasWindowConfigSet { vision: config.vision, viewport: config.viewport,"
+  },
+  {
+   "id": "3.1.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔗️.graphql",
+   "find": "type DrawingCanvasWindowConfig {\n",
+   "replace": "type DrawingCanvasWindowConfig {\n  vision: String!\n"
+  },
+  {
+   "id": "3.1.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🛰️.proto",
+   "find": "message DrawingCanvasWindowConfig {\n",
+   "replace": "message DrawingCanvasWindowConfig {\n  string vision = 40;\n",
+   "note": "40 leaves room for the numbers the view features take"
+  },
+  {
+   "id": "3.1.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "  \"required\": [\n",
+   "replace": "  \"required\": [\n    \"vision\",\n"
+  },
+  {
+   "id": "3.1.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "  \"properties\": {\n",
+   "replace": "  \"properties\": {\n    \"vision\": {\n      \"type\": \"string\",\n      \"enum\": [\"none\", \"protan\", \"deutan\", \"tritan\", \"achroma\"]\n    },\n"
+  },
+  {
+   "id": "3.1.22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "export interface DrawingCanvasWindowConfig {\n",
+   "replace": "export interface DrawingCanvasWindowConfig {\n  vision: DrawingVisionMode;\n"
+  },
+  {
+   "id": "3.1.23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "export type DrawingFitScope = typeof DRAWING_FIT_SCOPES[number];\n",
+   "replace": "export type DrawingFitScope = typeof DRAWING_FIT_SCOPES[number];\nexport const DRAWING_VISION_MODES = [\"none\",\"protan\",\"deutan\",\"tritan\",\"achroma\"] as const;\nexport type DrawingVisionMode = typeof DRAWING_VISION_MODES[number];\n"
+  },
+  {
+   "id": "3.1.24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "kind: \"set\"; viewport: Viewport2d;",
+   "replace": "kind: \"set\"; vision: DrawingVisionMode; viewport: Viewport2d;"
+  },
+  {
+   "id": "3.1.25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "keys.length !== 21 || keys.some(key => key !== \"viewport\" && key !== \"fitScope\" &&",
+   "replace": "keys.length !== 22 || keys.some(key => key !== \"viewport\" && key !== \"fitScope\" && key !== \"vision\" &&",
+   "note": "the key count is shared with the view features: whoever applies second adds one more to this number"
+  },
+  {
+   "id": "3.1.26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "  return { gridVisible: row.gridVisible as boolean,",
+   "replace": "  if (!DRAWING_VISION_MODES.includes(row.vision as DrawingVisionMode)) throw new TypeError(\"$.vision is unknown\");\n  return { gridVisible: row.gridVisible as boolean,"
+  },
+  {
+   "id": "3.1.27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "return { gridVisible: row.gridVisible as boolean,",
+   "replace": "return { vision: row.vision as DrawingVisionMode,gridVisible: row.gridVisible as boolean,"
+  },
+  {
+   "id": "3.1.28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "return parseDrawingCanvasWindowConfig({ viewport: mutation.viewport,",
+   "replace": "return parseDrawingCanvasWindowConfig({ vision: mutation.vision, viewport: mutation.viewport,"
+  },
+  {
+   "id": "3.1.29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "DrawingCanvasWindowConfigSet { viewport: store::Viewport2d {",
+   "replace": "DrawingCanvasWindowConfigSet { vision: \"none\".into(), viewport: store::Viewport2d {"
+  },
+  {
+   "id": "3.1.30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "\"kind\": \"set\", \"viewport\":",
+   "replace": "\"kind\": \"set\", \"vision\": \"none\", \"viewport\":"
+  },
+  {
+   "id": "3.1.31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "find": "#[path = \"🌐️set-snap-grid/🦀️.rs\"]\npub mod set_snap_grid;\n",
+   "replace": "#[path = \"🌐️set-snap-grid/🦀️.rs\"]\npub mod set_snap_grid;\n#[path = \"👁️set-colour-vision/🦀️.rs\"]\npub mod set_colour_vision;\n"
+  },
+  {
+   "id": "3.1.32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "toggle_layer_visible, set_snap_grid,",
+   "replace": "toggle_layer_visible, set_colour_vision, set_snap_grid,"
+  },
+  {
+   "id": "3.1.33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "    }\n}\n\n// 🧷️ `app_commands!`",
+   "replace": "        \"setColourVision\" as \"colour-vision\" => set_colour_vision::SetColourVision,\n    }\n}\n\n// 🧷️ `app_commands!`",
+   "note": "the common anchor for new command rows"
+  },
+  {
+   "id": "3.1.34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_interactive_job(\"setSnapGrid\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": "            .action_interactive_job(\"setSnapGrid\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setColourVision\", LocalizedLabel::native(\"Colour Vision\", \"Farbsehen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows the drawing of this canvas window as seen with a colour vision deficiency; nothing in the document or an export changes.\",\n                    \"Zeigt die Zeichnung dieses Fensters so, wie sie bei einer Farbfehlsichtigkeit erscheint; Dokument und Export bleiben unverändert.\",\n                ))\n                .use_when([\"simulate colour blindness\", \"check the drawing without colour\"])\n                .with_args([semio_plugin::ActionArgDef::text(\"value\", LocalizedLabel::native(\"Colour Vision\", \"Farbsehen\")).required()]))\n            .action_interactive_job(\"setColourVision\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  },
+  {
+   "id": "3.1.35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    \"setSnapGrid\",\n",
+   "replace": "    \"setSnapGrid\",\n    \"setColourVision\",\n"
+  },
+  {
+   "id": "3.1.36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setSnapGrid\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setSnapGrid\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setColourVision\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n"
+  },
+  {
+   "id": "3.1.37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "| DrawingCommand::SetSnapGrid(_) |",
+   "replace": "| DrawingCommand::SetSnapGrid(_) | DrawingCommand::SetColourVision(_) |"
+  },
+  {
+   "id": "3.1.38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "            DrawingCommand::SetKeepToolActive(payload) => {",
+   "replace": "            DrawingCommand::SetColourVision(payload) => {\n                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"drawing-canvas-window-required\"))?;\n                let mut config = session.window_config;\n                if !canvas_window::config::DRAWING_VISION_MODES.contains(&payload.value.as_str()) { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"drawing-colour-vision-unknown\")); }\n                config.vision = payload.value.clone();\n                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);\n            }\n            DrawingCommand::SetKeepToolActive(payload) => {"
+  },
+  {
+   "id": "3.1.39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "\"setSnapGrid\", ",
+   "replace": "\"setSnapGrid\", \"setColourVision\", "
+  },
+  {
+   "id": "3.1.40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ]\n}\n\n#[test]\nfn drawing_action_brid",
+   "replace": "        DrawingCommand::SetColourVision(set_colour_vision::SetColourVision { value: \"protan\".into() }),\n    ]\n}\n\n#[test]\nfn drawing_action_brid"
+  },
+  {
+   "id": "3.1.41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ];\n    assert_eq!(every_command().len(), expected_keywords.len()",
+   "replace": "        \"colour-vision\",\n    ];\n    assert_eq!(every_command().len(), expected_keywords.len()"
+  },
+  {
+   "id": "3.1.42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧬️prelude/🦀️.rs",
+   "find": "editor_commands::{set_snap_grid,",
+   "replace": "editor_commands::{set_colour_vision, set_snap_grid,"
+  },
+  {
+   "id": "3.1.43",
+   "splitNote": "2026-12-23, aae0: the crate split moved the snapping options into the gesture crate; the window re-exports them. Only that line changed.",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "pub use crate::snapping_options;\n",
+   "replace": "pub use crate::snapping_options;\n#[path = \"☑️options/👁️vision/🦀️.rs\"]\npub mod vision_options;\n"
+  },
+  {
+   "id": "3.1.44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        measures.push(canvas_window::guide_options::measure(&config, labels));\n",
+   "replace": "        measures.push(canvas_window::guide_options::measure(&config, labels));\n        measures.push(canvas_window::vision_options::measure(&config, labels));\n"
+  },
+  {
+   "id": "3.1.45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        snap_to_grid: native_en \"Snap to Grid\", native_de \"Am Raster ausrichten\", reuse_en \"Snap to Grid\", reuse_de \"Am Raster ausrichten\";\n",
+   "replace": "        snap_to_grid: native_en \"Snap to Grid\", native_de \"Am Raster ausrichten\", reuse_en \"Snap to Grid\", reuse_de \"Am Raster ausrichten\";\n        colour_vision: native_en \"Colour vision\", native_de \"Farbsehen\", reuse_en \"Colour vision\", reuse_de \"Farbsehen\";\n        vision_none: native_en \"Normal\", native_de \"Normal\", reuse_en \"Normal\", reuse_de \"Normal\";\n        vision_protan: native_en \"Protanopia (no red)\", native_de \"Protanopie (ohne Rot)\", reuse_en \"Protanopia (no red)\", reuse_de \"Protanopie (ohne Rot)\";\n        vision_deutan: native_en \"Deuteranopia (no green)\", native_de \"Deuteranopie (ohne Grün)\", reuse_en \"Deuteranopia (no green)\", reuse_de \"Deuteranopie (ohne Grün)\";\n        vision_tritan: native_en \"Tritanopia (no blue)\", native_de \"Tritanopie (ohne Blau)\", reuse_en \"Tritanopia (no blue)\", reuse_de \"Tritanopie (ohne Blau)\";\n        vision_achroma: native_en \"Achromatopsia (no colour)\", native_de \"Achromatopsie (ohne Farbe)\", reuse_en \"Achromatopsia (no colour)\", reuse_de \"Achromatopsie (ohne Farbe)\";\n        vision_unavailable: native_en \"Colour-vision simulation is not available at this size\", native_de \"Farbsehsimulation ist bei dieser Größe nicht verfügbar\", reuse_en \"Colour-vision simulation is not available at this size\", reuse_de \"Farbsehsimulation ist bei dieser Größe nicht verfügbar\";\n"
+  },
+  {
+   "id": "3.2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if config.rulers_visible { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }\n",
+   "replace": "    if config.rulers_visible { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }\n    if config.vision != \"none\" { meta.push((\"colourVision\".to_string(), DslValue::object([(\"mode\".to_string(), DslValue::String(config.vision.clone())), (\"unavailable\".to_string(), DslValue::String(labels.vision_unavailable.as_str().to_string()))]))); }\n"
+  },
+  {
+   "id": "3.3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+   "find": "import { announceV1 } from \"../📢️announce/🟦️.ts\";\n",
+   "replace": "import { announceV1 } from \"../📢️announce/🟦️.ts\";\nimport { CanvasColourVisionV1 } from \"./👁️colour-vision/🟦️.tsx\";\n"
+  },
+  {
+   "id": "3.3.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+   "find": "      <WasmCanvas className=\"h-full w-full\" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />\n",
+   "replace": "      <CanvasColourVisionV1 layersJson={scene.layersJson} surfaceId={node.surfaceId}><WasmCanvas className=\"h-full w-full\" sessionFactory={sessionFactory} onSessionReady={onSessionReady} /></CanvasColourVisionV1>\n"
+  },
+  {
+   "id": "3.4.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🫥️group-alpha/🦀️.rs",
+   "find": "    pub revision: u64,\n    pub settling: bool,\n}",
+   "replace": "    pub revision: u64,\n    pub settling: bool,\n    pub tint: Option<[[f32; 3]; 3]>,\n}\n\nstatic TINT_REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n\n/// 🚫️ Whether the last tinted scope had to be painted untinted.\npub fn tint_refused() -> bool {\n    TINT_REFUSED.load(std::sync::atomic::Ordering::Relaxed)\n}\n\npub fn set_tint_refused(refused: bool) {\n    TINT_REFUSED.store(refused, std::sync::atomic::Ordering::Relaxed);\n}"
+  },
+  {
+   "id": "3.4.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🦀️.rs",
+   "find": "    mode: [u32; 4],\n}",
+   "replace": "    mode: [u32; 4],\n    tint: [[f32; 4]; 3],\n}"
+  },
+  {
+   "id": "3.4.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🦀️.rs",
+   "find": "        let Some(size) = pool.admit(full.size, [area.w, area.h], scope.effect.is_some()) else {\n            self.scopes.open.push(OpenScope::Inline { group, discard: scope.blend.masks() });\n            return Ok(());\n        };",
+   "replace": "        let admitted = pool.admit(full.size, [area.w, area.h], scope.effect.is_some());\n        if scope.tint.is_some() {\n            let refused = admitted.is_none_or(|size| size.scale < 1.0);\n            semio_ui_draw_contract::set_tint_refused(refused);\n            if refused {\n                if let Some(size) = admitted {\n                    pool.settle(size);\n                }\n                self.scopes.open.push(OpenScope::Inline { group, discard: false });\n                return Ok(());\n            }\n        }\n        let Some(size) = admitted else {\n            self.scopes.open.push(OpenScope::Inline { group, discard: scope.blend.masks() });\n            return Ok(());\n        };"
+  },
+  {
+   "id": "3.4.4",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🦀️.rs",
+   "find": "        let Some(slot) = self.scope_texture(ScopeTextureKind::Surface, size.texture) else {\n            if let Some(pool) = self.scopes.pool.as_mut() {\n                pool.settle(size);\n            }",
+   "replace": "        let Some(slot) = self.scope_texture(ScopeTextureKind::Surface, size.texture) else {\n            if let Some(pool) = self.scopes.pool.as_mut() {\n                pool.settle(size);\n            }\n            if scope.tint.is_some() {\n                semio_ui_draw_contract::set_tint_refused(true);\n            }"
+  },
+  {
+   "id": "3.4.5",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🦀️.rs",
+   "find": "        let mut shadow_view = source.clone();",
+   "replace": "        if let Some(rows) = scope.tint {\n            params.tint = rows.map(|[r, g, b]| [r, g, b, 0.0]);\n            params.mode[2] = 1;\n        }\n        let mut shadow_view = source.clone();"
+  },
+  {
+   "id": "3.4.6",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🎨️.wgsl",
+   "find": "    mode: vec4<u32>,\n}",
+   "replace": "    mode: vec4<u32>,\n    tint: array<vec4<f32>, 3>,\n}"
+  },
+  {
+   "id": "3.4.7",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🫥️scope-compositing/🎨️.wgsl",
+   "find": "        if (source.a > 0.0) { front = source.rgb / source.a; }",
+   "replace": "        if (source.a > 0.0) { front = source.rgb / source.a; }\n        if (params.mode.z == 1u) {\n            let light = decode(front);\n            front = encode(clamp(vec3<f32>(dot(params.tint[0].rgb, light), dot(params.tint[1].rgb, light), dot(params.tint[2].rgb, light)), vec3<f32>(0.0), vec3<f32>(1.0)));\n        }"
+  },
+  {
+   "id": "3.4.8",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/🦀️.rs",
+   "find": "pub use group_alpha::{",
+   "replace": "pub use group_alpha::{set_tint_refused, tint_refused, "
+  },
+  {
+   "id": "3.4.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️gpu-export/🦀️.rs",
+   "find": "CompositeScope { region: [0.0, 0.0, side, side], blend, effect, revision: 0, settling: false }));",
+   "replace": "CompositeScope { region: [0.0, 0.0, side, side], blend, effect, revision: 0, tint: None, settling: false }));"
+  },
+  {
+   "id": "3.4.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs",
+   "find": "    #[serde(default, rename = \"textEdit\")]\n    pub text_edit: Option<serde_json::Value>,\n",
+   "replace": "    #[serde(default, rename = \"textEdit\")]\n    pub text_edit: Option<serde_json::Value>,\n    /// 👁️ On the meta record: the simulated colour vision `{mode, unavailable}`.\n    #[serde(default, rename = \"colourVision\")]\n    pub colour_vision: Option<serde_json::Value>,\n"
+  },
+  {
+   "id": "3.4.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "    ctx.draw.begin_srgb_paint();\n    let mut order = CanvasPaintOrder::open(ctx.draw, inner);\n    ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], theme.canvas_clear);\n",
+   "replace": "    let colour_vision = semio_renderer_wgpu_scene_state::canvas_layers::<CanvasLayer>(canvas).iter().find(|layer| layer.role.as_deref() == Some(\"meta\")).and_then(|layer| layer.colour_vision.clone());\n    let tint = colour_vision.as_ref().and_then(|vision| semio_ui_contract_colour::vision::Deficiency::of(vision.get(\"mode\")?.as_str()?)).map(|deficiency| semio_ui_contract_colour::vision::vision_matrix(deficiency, 1.0).map(|row| row.map(|value| value as f32)));\n    let mut vision = tint.map(|tint| ctx.draw.begin_scope(inner, 1.0, semio_ui_draw_contract::CompositeScope { region: [inner.x, inner.y, inner.w, inner.h], blend: semio_ui_draw_contract::ScopeBlend::Normal, effect: None, revision: 0, settling: false, tint: Some(tint) }));\n    let unavailable = colour_vision.as_ref().and_then(|vision| vision.get(\"unavailable\")?.as_str()).unwrap_or_default().to_string();\n    ctx.draw.begin_srgb_paint();\n    let mut order = CanvasPaintOrder::open(ctx.draw, inner);\n    ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], theme.canvas_clear);\n"
+  },
+  {
+   "id": "3.4.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "        order.close(ctx.draw);\n        ctx.draw.end_srgb_paint();\n        ctx.input.register_hit(",
+   "replace": "        order.close(ctx.draw);\n        ctx.draw.end_srgb_paint();\n        if let Some(mark) = vision.take() {\n            ctx.draw.end_scope(mark);\n            if semio_ui_draw_contract::tint_refused() {\n                draw_text(ctx, &unavailable, inner.x + theme.padding_standard, inner.y + inner.h - theme.padding_standard, theme.font_size_small, theme.error);\n            }\n        }\n        ctx.input.register_hit("
+  },
+  {
+   "id": "3.4.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "\n    order.close(ctx.draw);\n    ctx.draw.end_srgb_paint();\n    ctx.input.register_hit(",
+   "replace": "\n    order.close(ctx.draw);\n    ctx.draw.end_srgb_paint();\n    if let Some(mark) = vision.take() {\n        ctx.draw.end_scope(mark);\n        if semio_ui_draw_contract::tint_refused() {\n            draw_text(ctx, &unavailable, inner.x + theme.padding_standard, inner.y + inner.h - theme.padding_standard, theme.font_size_small, theme.error);\n        }\n    }\n    ctx.input.register_hit("
+  },
+  {
+   "id": "4.1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️edit-fill/🦀️.rs",
+   "find": "    pub layer_id: String,\n    #[dsl(statements, block)]",
+   "replace": "    pub layer_id: String,\n    #[value(default, skip_serializing_if = \"Option::is_none\")]\n    pub stroke: Option<bool>,\n    #[dsl(statements, block)]"
+  },
+  {
+   "id": "4.1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️edit-fill/🦀️.rs",
+   "find": "    let source = semio_s_artifact_draw_drawing_model::layer_base(layer).attributes.fill.as_ref();",
+   "replace": "    if payload.stroke == Some(true) {\n        let source = semio_s_artifact_draw_drawing_model::layer_base(layer).attributes.stroke.as_ref().ok_or_else(|| Fault::from(\"drawing.fill.stroke-needs-paint\"))?;\n        let stroke = semio_s_artifact_draw_drawing_model::fill::stroke_paint::edit_stroke_paint(source, &payload.edit).map_err(Fault::from)?;\n        return Ok(Emit::mutations(vec![semio_s_artifact_draw_drawing_style::replace_layer_stroke::mutation::replace_layer_stroke(payload.layer_id.clone().into(), Some(stroke))]));\n    }\n    let source = semio_s_artifact_draw_drawing_model::layer_base(layer).attributes.fill.as_ref();"
+  },
+  {
+   "id": "4.1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️edit-fill/🧬️schema/🔣️.json",
+   "find": "  \"properties\": {\n",
+   "replace": "  \"properties\": {\n    \"stroke\": {\n      \"type\": \"boolean\"\n    },\n"
+  },
+  {
+   "id": "4.1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "edit_fill::EditFill { layer_id: \"a\".into(), edit:",
+   "replace": "edit_fill::EditFill { layer_id: \"a\".into(), stroke: None, edit:"
+  },
+  {
+   "id": "4.1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌉️args-bridge/🦀️.rs",
+   "find": "edit_fill::EditFill { layer_id:\"a\".into(),edit:",
+   "replace": "edit_fill::EditFill { layer_id:\"a\".into(),stroke:None,edit:"
+  },
+  {
+   "id": "4.1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "edit_fill::EditFill { layer_id: id, edit:",
+   "replace": "edit_fill::EditFill { layer_id: id, stroke: None, edit:"
+  },
+  {
+   "id": "4.1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"Edits one unlocked layer's fill in one undoable step,",
+   "replace": "\"Edits one unlocked layer's fill, or with stroke set its stroke paint, in one undoable step,"
+  },
+  {
+   "id": "4.1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"Bearbeitet die Füllung einer entsperrten Ebene in einem rückgängig machbaren Schritt,",
+   "replace": "\"Bearbeitet die Füllung einer entsperrten Ebene oder mit gesetzter Kontur deren Konturfarbe in einem rückgängig machbaren Schritt,"
+  },
+  {
+   "id": "4.1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.fill.stops-two\", LocalizedLabel::native(\"A gradient needs at least two stops. Add a stop instead of removing one.\", \"Ein Verlauf braucht mindestens zwei Farbpunkte. Füge einen Farbpunkt hinzu, statt einen zu entfernen.\")),\n",
+   "replace": "            (\"drawing.fill.stops-two\", LocalizedLabel::native(\"A gradient needs at least two stops. Add a stop instead of removing one.\", \"Ein Verlauf braucht mindestens zwei Farbpunkte. Füge einen Farbpunkt hinzu, statt einen zu entfernen.\")),\n            (\"drawing.fill.stroke-needs-paint\", LocalizedLabel::native(\"Switch the stroke on to paint it.\", \"Schalte die Kontur ein, um sie zu färben.\")),\n"
+  },
+  {
+   "id": "4.2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🦀️.rs",
+   "find": "pub enum FillAxis { X1, Y1, X2, Y2, Cx, Cy, R, Angle, Width, Height }",
+   "replace": "pub enum FillAxis { X1, Y1, X2, Y2, Cx, Cy, R, Angle, Width, Height, TileX, TileY, TileAngle, TileScaleX, TileScaleY }"
+  },
+  {
+   "id": "4.2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🦀️.rs",
+   "find": "            let target = match (&mut fill,axis) {",
+   "replace": "            if let FillStyle::Pattern { transform, .. } = &mut fill {\n                if matches!(axis, FillAxis::TileX | FillAxis::TileY | FillAxis::TileAngle | FillAxis::TileScaleX | FillAxis::TileScaleY) {\n                    let mut placed = pattern_transform::decompose_pattern_transform(*transform).ok_or(\"drawing.fill.pattern-invalid\")?;\n                    *match axis { FillAxis::TileX => &mut placed.x, FillAxis::TileY => &mut placed.y, FillAxis::TileAngle => &mut placed.angle, FillAxis::TileScaleX => &mut placed.scale_x, _ => &mut placed.scale_y } = *value;\n                    *transform = pattern_transform::compose_pattern_transform(placed).ok_or(\"drawing.fill.pattern-invalid\")?;\n                    return Ok(Some(fill));\n                }\n            }\n            let target = match (&mut fill,axis) {"
+  },
+  {
+   "id": "4.2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🟦️.ts",
+   "find": "|\"angle\"|\"width\"|\"height\";value:number}",
+   "replace": "|\"angle\"|\"width\"|\"height\"|\"tileX\"|\"tileY\"|\"tileAngle\"|\"tileScaleX\"|\"tileScaleY\";value:number}"
+  },
+  {
+   "id": "4.2.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🟦️.ts",
+   "find": "import {sampleGradientStops} from \"./🎨️sampling/🟦️.ts\";\n",
+   "replace": "import {sampleGradientStops} from \"./🎨️sampling/🟦️.ts\";\nimport {composePatternTransform,decomposePatternTransform,type PatternPlacement} from \"./🧭️pattern-transform/🟦️.ts\";\n"
+  },
+  {
+   "id": "4.2.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🟦️.ts",
+   "find": "    case \"coordinate\":\n",
+   "replace": "    case \"coordinate\":\n      if (fill.kind===\"pattern\" && edit.axis.startsWith(\"tile\")) {\n        const placed=decomposePatternTransform(fill.transform),field=({tileX:\"x\",tileY:\"y\",tileAngle:\"angle\",tileScaleX:\"scaleX\",tileScaleY:\"scaleY\"} as Record<string,keyof PatternPlacement>)[edit.axis]!;\n        const transform=placed&&composePatternTransform({...placed,[field]:edit.value});\n        if (!transform) return invalid(\"drawing.fill.pattern-invalid\");\n        fill.transform=transform; break;\n      }\n"
+  },
+  {
+   "id": "4.2.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🧬️schema/🔣️.json",
+   "find": "\"width\",\n            \"height\"\n          ]",
+   "replace": "\"width\",\n            \"height\",\n            \"tileX\",\n            \"tileY\",\n            \"tileAngle\",\n            \"tileScaleX\",\n            \"tileScaleY\"\n          ]"
+  },
+  {
+   "id": "4.2.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️fill/🔣️.json",
+   "find": "    \"kind\": \"linearGradient\",\n      \"x1\": 0,\n      \"y1\": 0,\n      \"x2\": 100,\n      \"y2\": 0,\n      \"stops\": [\n        {\n          \"offset\": 0,\n          \"color\": [\n            0,\n            0,\n            0,\n            1\n          ]\n        },\n        {\n          \"offset\": 1,\n          \"color\": [\n            1,\n            1,\n            1,\n            1\n          ]\n        }\n      ]\n    }\n  }\n]\n",
+   "replace": "    \"kind\": \"linearGradient\",\n      \"x1\": 0,\n      \"y1\": 0,\n      \"x2\": 100,\n      \"y2\": 0,\n      \"stops\": [\n        {\n          \"offset\": 0,\n          \"color\": [\n            0,\n            0,\n            0,\n            1\n          ]\n        },\n        {\n          \"offset\": 1,\n          \"color\": [\n            1,\n            1,\n            1,\n            1\n          ]\n        }\n      ]\n    }\n  },\n  {\n    \"name\": \"move-pattern-tile\",\n    \"before\": { \"kind\": \"pattern\", \"asset\": \"tile\", \"width\": 16, \"height\": 16, \"transform\": [1, 0, 0, 1, 0, 0] },\n    \"edit\": { \"kind\": \"coordinate\", \"axis\": \"tileX\", \"value\": 5 },\n    \"after\": { \"kind\": \"pattern\", \"asset\": \"tile\", \"width\": 16, \"height\": 16, \"transform\": [1, 0, 0, 1, 5, 0] }\n  }\n]\n"
+  },
+  {
+   "id": "4.3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "pub mod transform_section;\n",
+   "replace": "pub mod transform_section;\n#[path=\"🧱️pattern/🦀️.rs\"]\nmod pattern;\n"
+  },
+  {
+   "id": "4.3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "fn fill_input(layer_id: &(impl std::fmt::Display + ?Sized), id: &str, label: LabelText, kind: InputKind, value: &str, edit: semio_plugin::UiValue, disabled: bool) -> UiAssemblyResult<BuiltNode> {\n    let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"edit\",edit)])?;\n    let (action,args) = drawing_play_action(\"editFill\",Some(args))?;\n    let mut input = ui::input(kind).value(text(value)?).disabled(disabled).commit(text(\"blur\")?)\n        .try_id(id).map_err(|_| error())?.try_label(label.as_str()).map_err(|_| error())?;\n    if kind == InputKind::Number { input = input.step(0.01); }\n    input.try_on_with(Trigger::Commit,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())\n}\n\n",
+   "replace": "fn fill_input(layer_id: &(impl std::fmt::Display + ?Sized), slot: &str, id: &str, label: LabelText, kind: InputKind, value: &str, edit: semio_plugin::UiValue, disabled: bool) -> UiAssemblyResult<BuiltNode> {\n    let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"stroke\",crate::ui_value_bool(slot==\"stroke\")),(\"edit\",edit)])?;\n    let (action,args) = drawing_play_action(\"editFill\",Some(args))?;\n    let mut input = ui::input(kind).value(text(value)?).disabled(disabled).commit(text(\"blur\")?)\n        .try_id(id).map_err(|_| error())?.try_label(label.as_str()).map_err(|_| error())?;\n    if kind == InputKind::Number { input = input.step(0.01); }\n    input.try_on_with(Trigger::Commit,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())\n}\n\n"
+  },
+  {
+   "id": "4.3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "pub fn fill_controls(layer_id: &(impl std::fmt::Display + ?Sized), fill: Option<&FillStyle>, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {\n    let kind = match fill { None => \"none\",Some(FillStyle::Solid { .. }) => \"solid\",Some(FillStyle::LinearGradient { .. }) => \"linearGradient\",Some(FillStyle::RadialGradient { .. }) => \"radialGradient\",Some(FillStyle::ConicGradient { .. }) => \"conicGradient\",Some(FillStyle::Pattern { .. }) => \"pattern\" };\n    let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"type\")?),(\"value\",ui_value_text(kind)?)])?)])?;\n    let (action,args) = drawing_play_action(\"editFill\",Some(args))?;\n    let mut select = ui::select(text(kind)?).disabled(disabled).try_id(\"drawing-inspector.fill.type\").map_err(|_| error())?.try_label(labels.fill_type.as_str()).map_err(|_| error())?;\n    for (value,label) in [(\"none\",labels.fill_none),(\"solid\",labels.fill_solid),(\"linearGradient\",labels.fill_linear),(\"radialGradient\",labels.fill_radial),(\"conicGradient\",labels.fill_conic)].into_iter().chain((kind==\"pattern\").then_some((\"pattern\",labels.fill_pattern))) { select = select.try_item(text(value)?,ui::Label(text(label.as_str())?)).map_err(|_| error())?; }\n    let select = select.try_on_with(Trigger::Change,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())?;\n    let mut row = ui::tree_item(ui::Label(text(labels.fill_type.as_str())?)).default_open(true).try_id(\"drawing-inspector.fill.controls\").map_err(|_| error())?.try_child(select).map_err(|_| error())?;\n    let coordinates = match fill {\n        Some(FillStyle::LinearGradient { x1,y1,x2,y2,.. }) => vec![(\"x1\",*x1,labels.gradient_start_x),(\"y1\",*y1,labels.gradient_start_y),(\"x2\",*x2,labels.gradient_end_x),(\"y2\",*y2,labels.gradient_end_y)],\n        Some(FillStyle::RadialGradient { cx,cy,r,.. }) => vec![(\"cx\",*cx,labels.gradient_center_x),(\"cy\",*cy,labels.gradient_center_y),(\"r\",*r,labels.gradient_radius)],\n        Some(FillStyle::ConicGradient { cx,cy,angle,.. }) => vec![(\"cx\",*cx,labels.gradient_center_x),(\"cy\",*cy,labels.gradient_center_y),(\"angle\",*angle,labels.gradient_angle)],\n        Some(FillStyle::Pattern { width,height,.. }) => vec![(\"width\",*width,labels.width),(\"height\",*height,labels.height)],\n        _ => Vec::new(),\n    };\n    for (axis,value,label) in coordinates {\n        let edit = ui_value_map([(\"kind\",ui_value_text(\"coordinate\")?),(\"axis\",ui_value_text(axis)?),(\"value\",ui_value_number(value))])?;\n        let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!(\"{ROOT}.fill.{axis}.row\")).map_err(|_| error())?\n            .try_child(fill_input(layer_id,&format!(\"{ROOT}.fill.{axis}\"),label,InputKind::Number,&value.to_string(),edit,disabled)?).map_err(|_| error())?\n            .try_build().map_err(|_| error())?;\n        row = row.try_child(field).map_err(|_| error())?;\n    }\n    if let Some(FillStyle::Solid { color }) = fill {\n        let edit = ui_value_map([(\"kind\",ui_value_text(\"alpha\")?),(\"value\",ui_value_number(color[3]))])?;\n        row = row.try_child(fill_input(layer_id,\"drawing-inspector.fill.alpha\",labels.opacity,InputKind::Number,&color[3].to_string(),edit,disabled)?).map_err(|_| error())?;\n    }\n    if let Some(fill) = fill {\n        let stops = semio_s_artifact_draw_drawing_model::fill::stops(fill);\n        if !disabled && !stops.is_empty() && stops.len() < 64 {\n            let offset = (1..stops.len()).max_by(|a,b| (stops[*a].offset-stops[*a-1].offset).total_cmp(&(stops[*b].offset-stops[*b-1].offset))).map_or(0.5,|index| (stops[index-1].offset+stops[index].offset)/2.0);\n            let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"addStop\")?),(\"offset\",ui_value_number(offset))])?)])?;\n            row = row.try_child(semio_plugin::tree_item_with_action(\"drawing-inspector.fill.add\",ui::Label(text(labels.add_stop.as_str())?),None,drawing_play_action(\"editFill\",Some(args))?)?).map_err(|_| error())?;\n        }\n    }\n    row.try_build().map_err(|_| error())\n}\n\n",
+   "replace": "pub fn fill_controls(layer_id: &(impl std::fmt::Display + ?Sized), slot: &str, fill: Option<&FillStyle>, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {\n    let kind = match fill { None => \"none\",Some(FillStyle::Solid { .. }) => \"solid\",Some(FillStyle::LinearGradient { .. }) => \"linearGradient\",Some(FillStyle::RadialGradient { .. }) => \"radialGradient\",Some(FillStyle::ConicGradient { .. }) => \"conicGradient\",Some(FillStyle::Pattern { .. }) => \"pattern\" };\n    let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"stroke\",crate::ui_value_bool(slot==\"stroke\")),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"type\")?),(\"value\",ui_value_text(kind)?)])?)])?;\n    let (action,args) = drawing_play_action(\"editFill\",Some(args))?;\n    let mut select = ui::select(text(kind)?).disabled(disabled).try_id(format!(\"{ROOT}.{slot}.type\")).map_err(|_| error())?.try_label(labels.fill_type.as_str()).map_err(|_| error())?;\n    for (value,label) in [(\"none\",labels.fill_none),(\"solid\",labels.fill_solid),(\"linearGradient\",labels.fill_linear),(\"radialGradient\",labels.fill_radial),(\"conicGradient\",labels.fill_conic)].into_iter().chain((kind==\"pattern\").then_some((\"pattern\",labels.fill_pattern))).filter(|(value,_)| slot==\"fill\" || *value!=\"none\") { select = select.try_item(text(value)?,ui::Label(text(label.as_str())?)).map_err(|_| error())?; }\n    let select = select.try_on_with(Trigger::Change,action,args.ok_or_else(error)?).map_err(|_| error())?.try_build().map_err(|_| error())?;\n    let mut row = ui::tree_item(ui::Label(text(labels.fill_type.as_str())?)).default_open(true).try_id(format!(\"{ROOT}.{slot}.controls\")).map_err(|_| error())?.try_child(select).map_err(|_| error())?;\n    let coordinates = match fill {\n        Some(FillStyle::LinearGradient { x1,y1,x2,y2,.. }) => vec![(\"x1\",*x1,labels.gradient_start_x),(\"y1\",*y1,labels.gradient_start_y),(\"x2\",*x2,labels.gradient_end_x),(\"y2\",*y2,labels.gradient_end_y)],\n        Some(FillStyle::RadialGradient { cx,cy,r,.. }) => vec![(\"cx\",*cx,labels.gradient_center_x),(\"cy\",*cy,labels.gradient_center_y),(\"r\",*r,labels.gradient_radius)],\n        Some(FillStyle::ConicGradient { cx,cy,angle,.. }) => vec![(\"cx\",*cx,labels.gradient_center_x),(\"cy\",*cy,labels.gradient_center_y),(\"angle\",*angle,labels.gradient_angle)],\n        Some(FillStyle::Pattern { width,height,.. }) => vec![(\"width\",*width,labels.width),(\"height\",*height,labels.height)],\n        _ => Vec::new(),\n    };\n    for (axis,value,label) in coordinates {\n        let edit = ui_value_map([(\"kind\",ui_value_text(\"coordinate\")?),(\"axis\",ui_value_text(axis)?),(\"value\",ui_value_number(value))])?;\n        let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!(\"{ROOT}.{slot}.{axis}.row\")).map_err(|_| error())?\n            .try_child(fill_input(layer_id,slot,&format!(\"{ROOT}.{slot}.{axis}\"),label,InputKind::Number,&value.to_string(),edit,disabled)?).map_err(|_| error())?\n            .try_build().map_err(|_| error())?;\n        row = row.try_child(field).map_err(|_| error())?;\n    }\n    if let Some(FillStyle::Pattern { transform,.. }) = fill {\n        if let Some(placed) = semio_s_artifact_draw_drawing_model::fill::pattern_transform::decompose_pattern_transform(*transform) {\n            for (axis,value,label) in [(\"tileX\",placed.x,labels.tile_x),(\"tileY\",placed.y,labels.tile_y),(\"tileAngle\",placed.angle,labels.tile_angle),(\"tileScaleX\",placed.scale_x,labels.tile_scale_x),(\"tileScaleY\",placed.scale_y,labels.tile_scale_y)] {\n                let edit = ui_value_map([(\"kind\",ui_value_text(\"coordinate\")?),(\"axis\",ui_value_text(axis)?),(\"value\",ui_value_number(value))])?;\n                let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!(\"{ROOT}.{slot}.{axis}.row\")).map_err(|_| error())?\n                    .try_child(fill_input(layer_id,slot,&format!(\"{ROOT}.{slot}.{axis}\"),label,InputKind::Number,&value.to_string(),edit,disabled)?).map_err(|_| error())?\n                    .try_build().map_err(|_| error())?;\n                row = row.try_child(field).map_err(|_| error())?;\n            }\n        }\n    }\n    if let Some(FillStyle::Solid { color }) = fill {\n        let edit = ui_value_map([(\"kind\",ui_value_text(\"alpha\")?),(\"value\",ui_value_number(color[3]))])?;\n        row = row.try_child(fill_input(layer_id,slot,&format!(\"{ROOT}.{slot}.alpha\"),labels.opacity,InputKind::Number,&color[3].to_string(),edit,disabled)?).map_err(|_| error())?;\n    }\n    if let Some(fill) = fill {\n        let stops = semio_s_artifact_draw_drawing_model::fill::stops(fill);\n        if !disabled && !stops.is_empty() && stops.len() < 64 {\n            let offset = (1..stops.len()).max_by(|a,b| (stops[*a].offset-stops[*a-1].offset).total_cmp(&(stops[*b].offset-stops[*b-1].offset))).map_or(0.5,|index| (stops[index-1].offset+stops[index].offset)/2.0);\n            let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"stroke\",crate::ui_value_bool(slot==\"stroke\")),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"addStop\")?),(\"offset\",ui_value_number(offset))])?)])?;\n            row = row.try_child(semio_plugin::tree_item_with_action(format!(\"{ROOT}.{slot}.add\"),ui::Label(text(labels.add_stop.as_str())?),None,drawing_play_action(\"editFill\",Some(args))?)?).map_err(|_| error())?;\n        }\n    }\n    row.try_build().map_err(|_| error())\n}\n\n"
+  },
+  {
+   "id": "4.3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "pub fn stop_row(layer_id: &(impl std::fmt::Display + ?Sized), index: usize, stop: &semio_s_artifact_draw_drawing_model::GradientStop, removable: bool, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {\n    let id = format!(\"{ROOT}.fill.stop.{index}\");\n    let mut row = ui::tree_item(ui::Label(text(&format!(\"{} {}\",labels.gradient_stop.as_str(),index+1))?)).default_open(true).try_id(&id).map_err(|_| error())?;\n    for (kind,label,input,value) in [(\"color\",labels.fill,InputKind::Color,color_text(stop.color)?),(\"alpha\",labels.opacity,InputKind::Number,stop.color[3].to_string()),(\"offset\",labels.stop_position,InputKind::Number,stop.offset.to_string())] {\n        let value_arg = if input == InputKind::Color { ui_value_list(stop.color.into_iter().map(ui_value_number))? } else { ui_value_number(if kind == \"alpha\" { stop.color[3] } else { stop.offset }) };\n        let edit = ui_value_map([(\"kind\",ui_value_text(kind)?),(\"index\",ui_value_number(index as f64)),(\"value\",value_arg)])?;\n        let control = fill_input(layer_id,&format!(\"{id}.{kind}\"),label,input,&value,edit,disabled)?;\n        if kind == \"color\" {\n            row = row.try_child(control).map_err(|_| error())?;\n        } else {\n            let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!(\"{id}.{kind}.row\")).map_err(|_| error())?\n                .try_child(control).map_err(|_| error())?.try_build().map_err(|_| error())?;\n            row = row.try_child(field).map_err(|_| error())?;\n        }\n    }\n    if removable && !disabled {\n        let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"removeStop\")?),(\"index\",ui_value_number(index as f64))])?)])?;\n        row = row.try_child(semio_plugin::tree_item_with_action(format!(\"{id}.remove\"),ui::Label(text(labels.remove_stop.as_str())?),None,drawing_play_action(\"editFill\",Some(args))?)?).map_err(|_| error())?;\n    }\n    row.try_build().map_err(|_| error())\n}\n\n",
+   "replace": "pub fn stop_row(layer_id: &(impl std::fmt::Display + ?Sized), slot: &str, index: usize, stop: &semio_s_artifact_draw_drawing_model::GradientStop, removable: bool, disabled: bool, labels: &DrawingPlayLabels) -> UiAssemblyResult<BuiltNode> {\n    let id = format!(\"{ROOT}.{slot}.stop.{index}\");\n    let mut row = ui::tree_item(ui::Label(text(&format!(\"{} {}\",labels.gradient_stop.as_str(),index+1))?)).default_open(true).try_id(&id).map_err(|_| error())?;\n    for (kind,label,input,value) in [(\"color\",labels.fill,InputKind::Color,color_text(stop.color)?),(\"alpha\",labels.opacity,InputKind::Number,stop.color[3].to_string()),(\"offset\",labels.stop_position,InputKind::Number,stop.offset.to_string())] {\n        let value_arg = if input == InputKind::Color { ui_value_list(stop.color.into_iter().map(ui_value_number))? } else { ui_value_number(if kind == \"alpha\" { stop.color[3] } else { stop.offset }) };\n        let edit = ui_value_map([(\"kind\",ui_value_text(kind)?),(\"index\",ui_value_number(index as f64)),(\"value\",value_arg)])?;\n        let control = fill_input(layer_id,slot,&format!(\"{id}.{kind}\"),label,input,&value,edit,disabled)?;\n        if kind == \"color\" {\n            row = row.try_child(control).map_err(|_| error())?;\n        } else {\n            let field = ui::tree_item(ui::Label(text(label.as_str())?)).try_id(format!(\"{id}.{kind}.row\")).map_err(|_| error())?\n                .try_child(control).map_err(|_| error())?.try_build().map_err(|_| error())?;\n            row = row.try_child(field).map_err(|_| error())?;\n        }\n    }\n    if removable && !disabled {\n        let args = ui_value_map([(\"layerId\",ui_value_text(layer_id)?),(\"stroke\",crate::ui_value_bool(slot==\"stroke\")),(\"edit\",ui_value_map([(\"kind\",ui_value_text(\"removeStop\")?),(\"index\",ui_value_number(index as f64))])?)])?;\n        row = row.try_child(semio_plugin::tree_item_with_action(format!(\"{id}.remove\"),ui::Label(text(labels.remove_stop.as_str())?),None,drawing_play_action(\"editFill\",Some(args))?)?).map_err(|_| error())?;\n    }\n    row.try_build().map_err(|_| error())\n}\n\n"
+  },
+  {
+   "id": "4.3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "FillRow::Controls => fill_controls(&base.id,base.attributes.fill.as_ref(),disabled,labels),",
+   "replace": "FillRow::Controls => fill_controls(&base.id,\"fill\",base.attributes.fill.as_ref(),disabled,labels),"
+  },
+  {
+   "id": "4.3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "            if !rows.is_empty() { tree = tree.window_section(windows,\"drawing-inspector.fill.stops\",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(&base.id,*index,stop,stops.len()>2,disabled,labels))?; }\n        }",
+   "replace": "            if !rows.is_empty() { tree = tree.window_section(windows,\"drawing-inspector.fill.stops\",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(&base.id,\"fill\",*index,stop,stops.len()>2,disabled,labels))?; }\n        }\n        tree = pattern::pattern_section(tree,document,&base.id,\"fill\",base.attributes.fill.as_ref(),disabled,labels,windows)?;\n        if let Some(stroke) = base.attributes.stroke.as_ref() {\n            let paint = semio_s_artifact_draw_drawing_model::fill::stroke_paint::stroke_fill(stroke);\n            tree = tree.window_section(windows,\"drawing-inspector.stroke\",Some(ui::Label(text(labels.stroke_paint.as_str())?)),true,&[()],|_| fill_controls(&base.id,\"stroke\",Some(&paint),disabled,labels))?;\n            let stops = semio_s_artifact_draw_drawing_model::fill::stops(&paint);\n            let rows = stops.iter().enumerate().collect::<Vec<_>>();\n            if !rows.is_empty() { tree = tree.window_section(windows,\"drawing-inspector.stroke.stops\",Some(ui::Label(text(labels.gradient_stops.as_str())?)),true,&rows,|(index,stop)| stop_row(&base.id,\"stroke\",*index,stop,stops.len()>2,disabled,labels))?; }\n            tree = pattern::pattern_section(tree,document,&base.id,\"stroke\",stroke.paint.as_ref(),disabled,labels,windows)?;\n        }"
+  },
+  {
+   "id": "4.3.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "\n    let compositing = base.attributes.compositing.as_ref();\n",
+   "replace": "\n    if base.attributes.stroke.as_ref().is_some_and(|stroke| stroke.paint.is_some()) { rows.retain(|row| row.key != \"strokeColor\"); }\n    let compositing = base.attributes.compositing.as_ref();\n"
+  },
+  {
+   "id": "4.3.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "fill_controls(\"path\", Some(&fill),",
+   "replace": "fill_controls(\"path\", \"fill\", Some(&fill),"
+  },
+  {
+   "id": "4.3.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "stop_row(\"path\", 0,",
+   "replace": "stop_row(\"path\", \"fill\", 0,"
+  },
+  {
+   "id": "4.5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "pub replace_id:Option<String>}",
+   "replace": "pub replace_id:Option<String>,/** 🧱️ Adds only the image, without a layer: a new pattern tile. */ #[value(default)] pub asset_only:Option<bool>}"
+  },
+  {
+   "id": "4.5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "pub fn asks_for_replacement(input:&ImportImage)->bool {input.payload.is_empty()&&input.replace_id.as_ref().is_some_and(|id|!id.is_empty()&&id.len()<=1024)}",
+   "replace": "pub fn asks_for_replacement(input:&ImportImage)->bool {input.payload.is_empty()&&(input.asset_only==Some(true)||input.replace_id.as_ref().is_some_and(|id|!id.is_empty()&&id.len()<=1024))}\n/// 📂️ Opens the file picker whose chosen image becomes a new asset only.\npub fn request_asset()->Emit<DrawingMutation,NoConfigMutation> {use semio_framework_value::ToValue;picker(semio_framework_value::DslValue::object([(\"assetOnly\".into(),true.to_value())]))}"
+  },
+  {
+   "id": "4.5.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "let emit=import_image::request_replacement(payload.replace_id.clone().unwrap_or_default());",
+   "replace": "let emit=if payload.asset_only==Some(true){import_image::request_asset()}else{import_image::request_replacement(payload.replace_id.clone().unwrap_or_default())};"
+  },
+  {
+   "id": "4.5.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🦀️.rs",
+   "find": "asset:self.asset.take().unwrap()}));self.phase=6;},",
+   "replace": "asset:self.asset.take().unwrap()}));self.phase=if input.asset_only==Some(true){14}else{6};},"
+  },
+  {
+   "id": "4.5.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "x:None,y:None,replace_id:None}),",
+   "replace": "x:None,y:None,replace_id:None,asset_only:None}),"
+  },
+  {
+   "id": "4.5.6a",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None}",
+   "replace": "name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None,asset_only:None}"
+  },
+  {
+   "id": "4.5.6d",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️image-import-laws/🦀️.rs",
+   "find": "x: None, y: None, replace_id: None })",
+   "replace": "x: None, y: None, replace_id: None, asset_only: None })"
+  },
+  {
+   "id": "4.5.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None}",
+   "replace": "name:Some(\"Artwork.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None,asset_only:None}"
+  },
+  {
+   "id": "4.5.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "y: None, replace_id: Some(replace_id.clone()) };",
+   "replace": "y: None, replace_id: Some(replace_id.clone()), asset_only: None };"
+  },
+  {
+   "id": "4.5.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "y: None, replace_id };",
+   "replace": "y: None, replace_id, asset_only: None };"
+  },
+  {
+   "id": "4.6.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        fill_pattern: native_en \"Pattern\", native_de \"Muster\", reuse_en \"Pattern\", reuse_de \"Muster\";\n",
+   "replace": "        fill_pattern: native_en \"Pattern\", native_de \"Muster\", reuse_en \"Pattern\", reuse_de \"Muster\";\n        stroke_paint: native_en \"Stroke Paint\", native_de \"Konturfüllung\", reuse_en \"Stroke Paint\", reuse_de \"Konturfüllung\";\n        pattern_image: native_en \"Image\", native_de \"Bild\", reuse_en \"Image\", reuse_de \"Bild\";\n        pattern_apply: native_en \"Use as pattern\", native_de \"Als Muster verwenden\", reuse_en \"Use as pattern\", reuse_de \"Als Muster verwenden\";\n        pattern_import: native_en \"Import image\", native_de \"Bild importieren\", reuse_en \"Import image\", reuse_de \"Bild importieren\";\n        pattern_current: native_en \"current\", native_de \"aktuell\", reuse_en \"current\", reuse_de \"aktuell\";\n        tile_x: native_en \"Tile Offset X\", native_de \"Kachelversatz X\", reuse_en \"Tile Offset X\", reuse_de \"Kachelversatz X\";\n        tile_y: native_en \"Tile Offset Y\", native_de \"Kachelversatz Y\", reuse_en \"Tile Offset Y\", reuse_de \"Kachelversatz Y\";\n        tile_angle: native_en \"Tile Angle\", native_de \"Kachelwinkel\", reuse_en \"Tile Angle\", reuse_de \"Kachelwinkel\";\n        tile_scale_x: native_en \"Tile Scale X\", native_de \"Kachelskalierung X\", reuse_en \"Tile Scale X\", reuse_de \"Kachelskalierung X\";\n        tile_scale_y: native_en \"Tile Scale Y\", native_de \"Kachelskalierung Y\", reuse_en \"Tile Scale Y\", reuse_de \"Kachelskalierung Y\";\n"
+  },
+  {
+   "id": "4.3.1.manifest",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dependencies]\n",
+   "replace": "[dependencies]\nsemio-framework-pixels = { workspace = true }\n",
+   "note": "the pattern picker encodes its swatch as PNG"
+  }
+ ],
+ "moves": [
+  {
+   "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🟦️.tsx",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches/🟦️.tsx"
+  },
+  {
+   "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🧪️tests/🔬️unit/🟦️.ts",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🧪️tests/🧫️fixtures/🔣️.json",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches/🧪️tests/🧫️fixtures/🔣️.json"
+  }
+ ],
+ "open": [
+  "Existing UI tests that fire change on input[type=color] (test folders of 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter and 🧰️framework/🔨️modules/🖱️ui/🧱️elements) must drive the popup; not searched test by test.",
+  "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📅️picker-models/🔣️.json: the rows under colour.fields lose their reader; delete them by hand.",
+  "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs and picker cells: uncompiled; check the early return in the accessibility Value arm and that marking the owner dirty resyncs the cells during a drag.",
+  "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json: every config and set mutation object gains \"vision\": \"none\" (repeated text, hand edit).",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs: the Cargo.toml of the crate that owns this file needs a path dependency on 🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎨️colour/📦️packages/🦀️rust (semio-ui-contract-colour).",
+  "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs: new stroke and pattern test cases are not written.",
+  "Section 5 (swatch panel) depends on schema batches 1 to 3: ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties and a new editSwatches command; its DrawingCommand row uses the common anchor.",
+  "🎨️plan-swatch-schema.md (batches 3 and 4) depends on schema batches 1 and 2; every file it names.",
+  "check-all-plans.py does not apply `moves`, so it reports edits 1.3.1 and 1.3.2 (files under 🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️ColourPicker/🎨️swatches) as missing; they apply after the move.",
+  "2026-12-24: 4.5.6b retargeted to the one ImportImage literal left in the admission test; 4.5.6c dropped, its literal is gone.",
+  "4.5.6b removed (2026-12-24): the admission test builds one ImportImage literal now, which 4.5.6a covers."
+ ]
+}

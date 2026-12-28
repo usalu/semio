@@ -35,6 +35,31 @@
         "dropShadow": { "color": "#000000", "opacity": 0.6, "offsetX": 5, "offsetY": 5, "blur": 6 }
       },
       "samples": [[32, 32, 230, 40, 40, 255], [18, 32, 255, 255, 255, 255], [46, 32, 255, 255, 255, 255], [32, 44, 0, 0, 0, 132]]
+    },
+    {
+      "name": "a colour overlay tints only the content",
+      "style": {"colorOverlay":{"color":"#0000ff80"}},
+      "samples": [[32,32,115,20,148,255],[18,32,0,0,0,0]]
+    },
+    {
+      "name": "a gradient overlay runs down the content box",
+      "style": {"gradientOverlay":{"from":"#000000ff","to":"#ffffffff","angle":90}},
+      "samples": [[32,24,8,8,8,255],[32,32,135,135,135,255],[32,39,247,247,247,255],[32,42,0,0,0,0]]
+    },
+    {
+      "name": "an outer glow surrounds the content at full strength on its edge",
+      "style": {"outerGlow":{"color":"#00ff00","opacity":1,"size":8}},
+      "samples": [[32,32,230,40,40,255],[46,32,0,255,0,136],[50,32,0,255,0,30],[60,60,0,0,0,0]]
+    },
+    {
+      "name": "an inner glow lights the content edge",
+      "style": {"innerGlow":{"color":"#ffffff","opacity":0.8,"size":8}},
+      "samples": [[20,32,249,206,206,255],[24,32,238,106,106,255],[32,32,232,58,58,255],[18,32,0,0,0,0]]
+    },
+    {
+      "name": "an inner shadow falls from the upper left edge",
+      "style": {"innerShadow":{"color":"#000000","opacity":0.8,"offsetX":4,"offsetY":4,"blur":4}},
+      "samples": [[20,32,55,10,10,255],[32,24,55,10,10,255],[32,32,228,40,40,255],[43,39,225,39,39,255],[18,32,0,0,0,0]]
     }
   ],
   "refused": [

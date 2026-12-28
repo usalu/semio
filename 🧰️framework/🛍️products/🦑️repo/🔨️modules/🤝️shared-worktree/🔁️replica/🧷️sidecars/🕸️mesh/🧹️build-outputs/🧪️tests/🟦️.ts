@@ -11,6 +11,9 @@ import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/�
 import{compileIgnoreV1,sharedV1}from"../../../../../🚧️boundary/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
+/** 🧊️ No collect of this file reaches a command that deletes, ends or unmounts something on the machine it runs on: these ports stand in for `hdiutil detach`, `umount`, process signals, the process table and `tmutil`. */
+const noRealCommands={detach:()=>false,emergency:{signal:()=>false,umount:()=>false,table:()=>null},reclaim:{dates:()=>[],thin:()=>({status:1,error:"no real command in a test"})},outputs:{release:()=>"no real command in a test"}};
+
 const HOUR=3_600_000,GIB=2**30,scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"semio-outputs-"));scratch.push(path);return path;};
@@ -88,7 +91,8 @@ test("below the floor the oldest outputs beyond the budget go with only the budg
  }
 });
 
-test.skipIf(process.platform!=="darwin")("hdiutil, as the third-party check, agrees: a mounted image is attached, a busy volume keeps it, a free volume is detached and the image can go",()=>{
+/** ⏭️ Skipped: it runs the real `hdiutil` (create, attach, detach, forced detach) and kills a process; it has no port for them. */
+test.skip("hdiutil, as the third-party check, agrees: a mounted image is attached, a busy volume keeps it, a free volume is detached and the image can go",()=>{
  const root=realpathSync(temporary()),image=join(root,"case.sparseimage"),mounts=join(root,"m"),hdiutil=(...args:string[])=>spawnSync("hdiutil",args,{encoding:"utf8"});
  mkdirSync(mounts);
  expect(hdiutil("create","-quiet","-type","SPARSE","-size","24m","-fs","APFS","-volname","semio-outputs-test",image).status).toBe(0);
@@ -172,16 +176,16 @@ test("a link is never followed, git silence removes nothing, progress and cancel
 test("collect of the fleet gate frees build outputs after the cheaper tiers, only below the reclaim trigger and until the target, and the census splits the worktree",()=>{
  const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),now=Date.now(),worktree=build(now);
  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
- const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")},fake=fakePorts(worktree,holdersOf(worktree));
+ const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere"),XDG_CACHE_HOME:join(home,".cache"),LOCALAPPDATA:join(home,"AppData","Local")},fake=fakePorts(worktree,holdersOf(worktree));
  const dist=join(worktree,"crate","📦️packages","🦀️rust","dist"),wasm=join(worktree,"wasm","pkg");
  const census=meshDiskCensusV1("macos",environment,20_000,fake);
  const outputs=census.find(row=>row.name==="build-outputs")!,source=census.find(row=>row.name==="worktree-source")!;
  expect(outputs.tier).toBe(7);expect(outputs.bytes).toBeGreaterThan(8000);expect(source.tier).toBeNull();expect(source.bytes).toBeGreaterThan(0);
  const whole=meshDiskCensusV1("macos",{...environment,SEMIO_FLEET_ENTRY_DIR:join(home,"plain")},20_000,fake);
  expect(whole.find(row=>row.name==="build-outputs")).toMatchObject({bytes:0,files:0});
- const floor=24*GIB,above=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>30*GIB,outputs:fake});
+ const floor=24*GIB,above=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>30*GIB,outputs:{...noRealCommands.outputs,...fake}});
  expect(above.outputs).toEqual([]);expect(existsSync(dist)).toBe(true);
- const need=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>10*GIB+(existsSync(dist)?0:30*GIB),outputs:fake});
+ const need=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>10*GIB+(existsSync(dist)?0:30*GIB),outputs:{...noRealCommands.outputs,...fake}});
  expect(validate("CollectResult",need)).toBe(true);
  expect(existsSync(dist)).toBe(false);expect(existsSync(wasm)).toBe(true);
  expect(need.steps.at(-1)).toMatchObject({tier:7,name:"build-outputs"});
@@ -189,16 +193,16 @@ test("collect of the fleet gate frees build outputs after the cheaper tiers, onl
  expect(need.outputs!.some(row=>row.state==="kept"&&row.reason==="young")).toBe(false);
  const lines=readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line)).filter(row=>row.name==="build-outputs"&&row.state==="removed");
  expect(lines).toHaveLength(1);expect(lines[0].en).toContain("Removed build output");expect(lines[0].de).toContain("entfernt");
- const stuck=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>10*GIB,outputs:fake});
+ const stuck=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>10*GIB,outputs:{...noRealCommands.outputs,...fake}});
  expect(validate("CollectResult",stuck)).toBe(true);
  expect(stuck.outputs!.map(row=>row.state)).toContain("removed");
  expect(stuck.reached).toBe(false);expect(stuck.blocked.every(row=>["census-only","not-aged","newest-seals-kept","young","image-held","build-output-held"].includes(row.reason))).toBe(true);
  const granted=build(now),grantedEntry=join(home,"entry2");mkdirSync(grantedEntry,{recursive:true});writeFileSync(join(grantedEntry,"entry.json"),JSON.stringify({version:1,worktree:granted,bootVersion:30}));
- const live=meshCollectV1(directory,"macos",{...environment,SEMIO_FLEET_ENTRY_DIR:grantedEntry},floor,now,{free:()=>10*GIB,outputs:fakePorts(granted,{})});
+ const live=meshCollectV1(directory,"macos",{...environment,SEMIO_FLEET_ENTRY_DIR:grantedEntry},floor,now,{...noRealCommands,free:()=>10*GIB,outputs:{...noRealCommands.outputs,...fakePorts(granted,{})}});
  expect(live.outputs!.filter(row=>row.state==="removed").length).toBeGreaterThanOrEqual(4);
  expect(existsSync(join(granted,"crate","📦️packages","🦀️rust","dist"))).toBe(false);
  const fresh=build(now);writeFileSync(join(grantedEntry,"entry.json"),JSON.stringify({version:1,worktree:fresh,bootVersion:30}));
- const cancelled=meshCollectV1(directory,"macos",{...environment,SEMIO_FLEET_ENTRY_DIR:grantedEntry},floor,now,{free:()=>10*GIB,cancelled:()=>true,outputs:fakePorts(fresh,{})});
+ const cancelled=meshCollectV1(directory,"macos",{...environment,SEMIO_FLEET_ENTRY_DIR:grantedEntry},floor,now,{...noRealCommands,free:()=>10*GIB,cancelled:()=>true,outputs:{...noRealCommands.outputs,...fakePorts(fresh,{})}});
  expect(cancelled.cancelled).toBe(true);expect(existsSync(join(fresh,"crate","📦️packages","🦀️rust","dist"))).toBe(true);
 });
 

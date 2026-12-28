@@ -15,7 +15,7 @@
           "name": { "type": "string" },
           "bodyWidthPx": { "type": "number" },
           "open": { "$ref": "#/$defs/panes" },
-          "widthsPx": { "type": "object", "required": ["engagement", "measures"], "additionalProperties": false, "properties": { "engagement": { "type": "number" }, "measures": { "type": "number" } } },
+          "widthsPx": { "type": "object", "required": ["engagement", "search", "measures"], "additionalProperties": false, "properties": { "engagement": { "type": "number" }, "search": { "type": "number" }, "measures": { "type": "number" } } },
           "exclusive": { "type": "boolean" }
         }
       }

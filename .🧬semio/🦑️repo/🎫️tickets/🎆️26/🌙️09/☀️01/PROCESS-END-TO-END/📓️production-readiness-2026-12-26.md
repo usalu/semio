@@ -153,3 +153,85 @@ The live shell now displays a localized contribution failure from the shared pri
 The catalog publication target is `repo run @semio-tech/s-dev-composition:generate`. Its publication manifest selects `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated`; the static preparation reads the absolute root from `SEMIO_PLUGIN_CATALOG` and requires its `🎠️playgrounds.json`. The current generated directory contains that projection and the dedicated catalog `🧾️receipt.json`; its inputs should be revalidated or regenerated for the production invocation. A catalog receipt is distinct from the final static site's `.semio-artifact.json`.
 
 The native fallback is still processing the first of five components. At 03:13 UTC it was above 790 compiler units. Fleet status's aggregate remote concurrency is not a promise of eligible per-unit scheduling. A direct scheduler sample later showed no queued actions and one executing action, with half the registered workers reporting headroom. There is no supported adjustment for the already-admitted native invocation. No other session or shared service was interrupted.
+
+The canonical catalog check could not execute. The read-only CLI check `20261227T033357490Z-6792-3qrz8m` and the repo MCP Nx check `20261227T033442584Z-8151-t57rxh` both encountered the promoter's format 10/11 refusal and a missing task-door kernel in the last coherent group. Invoking the owned catalog script directly was refused by its original-parent requirement. The registered root repository route itself reaches the typed `binaryOutdated` gate before task work. No catalog publication or manual receipt creation occurred. The native component run, which was admitted earlier, kept progressing and reached 822 units with 15 fleet units active at the next frontier.
+
+## Native browser build reached the Process editor
+
+The first component's Cargo build reached the Process editor after more than 1,000 processed units. Its captured cut failed with E0433 on `semio_plugin::EphemeralWrite` in transient placement and `semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl` in store preparation. The exact diagnostic is in the native run's `cargo-release-00-lean.jsonl`, which records a failed Cargo result. The scheduler subsequently started `cargo-release-10-lean` for Metal, continuing independent extension work. A main component receipt was not emitted from the failed capture. The live fixes are being traced against the current owner interfaces and must be tried in a fresh authorized native invocation. Recorded as `g1-m03-478`.
+
+## Fresh source retry and source recovery
+
+The native scheduler continued Metal after the first component's editor errors. Its older extension Cargo lockfiles did not match the live locks. The stale attempt was cancelled through its own terminal after 1,182 processed units and zero staged components. Its terminal reported lease release; no unrelated process was interrupted. The corrected fresh native command then reached its normal preflight and returned 17 refusals before compilation. These included a Process descriptor at channel 25 while the host uses channel 28, two oversized crates, missing Rust source modules, missing Process IO imports, and missing TypeScript inputs.
+
+The editor now reuses the already-owned edit-store implementation and infers the standard ephemeral-write conversion. The IO manifest and both lockfiles include the exact missing base and BREP dependencies. Received-pool authority code and its synthetic test inputs were restored from matching fleet sources; the focused test passed two cases and ten assertions. The browser birth module reappeared from a concurrent update. The typed-ops store fault classifiers were moved to the existing store owner to reduce the over-budget crate. Formal size and Rust build verification are still pending.
+
+The UI row-action sweep, SQLite snapshot format steps and reactor containment authored modules and adjacent tests/fixtures were restored as exact byte matches from g1-m02 and g1-m14. Their owning declarations matched the local bytes. Raster image metadata and its adjacent tests and fixture were restored from g1-m20 after matching its owning raster declaration byte-for-byte. Existing peer files were protected by exclusive-create and live-content checks. The recommended descriptor refresh is `repo components describe process --profile release --facet browser`; it generates the owned semantic pair and requires the corrected source closure.
+
+The glTF Draco, Meshopt and scene assembly code and their tests were restored from matching g1-m20 and g1-m10 sources after matching all three owning declarations. Twenty-one common files matched byte-for-byte; the exact g1-m10 authored test fixture set supplied 37 additional test inputs. A total of 58 files and 832,951 bytes were restored. The Paint gesture and document behavior is owned by current existing modules. The two missing package edges were unused and removed from the manifest and surface route registry; the focused source regression passed 22 assertions with a Bun and TOML parser comparison.
+
+The fresh normal preflight then reduced seventeen refusals to **one**. Source resolution, type import closure and both crate size checks passed this preflight. The sole refusal is the Process descriptor at channel 25 while the host uses channel 28. The repeat Process Bun test run `20261227T042818848Z-20127-695w52` passed 37 tests with 2,306 assertions. Rust compilation remains pending. Official descriptor generation `20261227T042652454Z-18258-gnukf3` failed at the same repository task kernel and capacity format transition; its registered root entry reached the same typed capacity refusal. Three targeted native Viewer/editor checks could not start for that reason in `20261227T042844948Z-21151-9raf21`. No descriptor/version or artifact receipt was edited to get past verification.
+
+## Remaining release blockers and deployment status
+
+Fourteen reachable peers had the exact same authored Process descriptor bytes as the checkout. All report app channel 25. The canonical pair lives under `🌎️hub/🧩️compositions/🏭️process/🧩️component`. The workspace driver validates and publishes both files from its actual linked component and authorized descriptor emitter. A standalone descriptor emitter can inspect a real component and produce staged semantic files. The repository has no verified supported path to publish that output as the owned pair without the enclosing driver, and the standalone emitter does not issue the separate profile-specific component receipt.
+
+Both ordinary release launch and prototype source-cut launch reached the stale descriptor preflight before the legitimate inner readmission path. The current implementation also cannot prove that a deferred selected descriptor was repaired when the playground row drops out. The gate remains strict; a coordinated fail-closed readmission design is documented in `playground-descriptor-readmission.md`. This is tracked alongside the verified stale descriptor in `g1-m03-481`.
+
+The direct shared Cargo ingress reached normal source producers but failed native disk observation in `20261227T043627874Z-43013-exl1tn`. The declared isolated ingress preserved the disk gate and progressed further. Its native Cargo launch was refused because the installed repo binary cannot read the checkout's newer Cargo tool registry (`20261227T044027248Z-49984-l4cz4m`). A read-only replica verification made no progress for several minutes and was cancelled in its own session. The last official readiness check still had a stale replica cut, and no current fitting signed green repo release was available.
+
+Current evidence remains 37 passed Process Bun tests and supporting targeted source checks, no successful fresh Rust/WASM build, and no fresh browser release acceptance. The release descriptor, compatible verified task runner, and bounded atomic contribution configuration are outstanding. The GitHub Pages checkout `/Users/ueli/Documents/process.semio-tech.com` is clean and contains the prior build. The ticket stays open.
+
+## Browser core boot and release verification follow-up
+
+The [streamed browser core report](streamed-core-memory-grants.md) records reduced browser core buffering, exact memory-grant reuse, the current green Process suite, and the canonical release run. The ordinary launch reached generated staging with zero source refusals. The format-10 runner and active format-11 capacity grant still prevent release staging and a Pages candidate.
+
+## Current Pages Workshop transfer size
+
+The [release wire measurement](workshop-release-wire-measurement.md) decodes the actual deployed Workshop descriptors and measures the complete 91-entry topic. Each of the four material machine aggregates individually exceeds the ordinary command limit. The current canonical release retry still refused the incompatible capacity format before building.
+
+## Browser startup after a worker-side failure
+
+The [posted activation recovery report](posted-activation-recovery.md) records exact proof that a failed browser worker never took ownership, then returns that admission and allows retry. The integrated worker, shard and WIT checks passed. The release artifact still needs the compatible build runner.
+
+## Native manifest recovery and final worker verification
+
+The [runner recovery report](runner-recovery.md) records the peer-verified UI package restoration, the three unused paint dependency declarations removed, and the successful Cargo workspace metadata checks. The [posted activation recovery report](posted-activation-recovery.md) records the current integrated 70-test pass. The production build still fails before publishing an artifact. Its Pages checkout has the previous release.
+
+The [host contribution limit regression](host-contribution-oversize.md) records the source change that refuses an oversized catalog instead of emitting an empty update. Its independent Ajv and UTF-8 length oracle passed four Process and Sourcing cases. The native regression remains unexecuted because the managed shared and isolated Cargo paths failed before compilation. Atomic transfer of the full browser Workshop catalog remains open.
+
+## Structured Workshop sender and current Process checks
+
+The [structured sender report](workshop-structured-sender.md) records the browser Pack transfer and Play projection repair. The [clipboard regression](clipboard-paste-progress.md) covers paste placement when floating-point offsets stop moving, and the [Tree recovery](tree-sweep-recovery.md) restores the renderer row sweep from matching replicas. The combined source run passed 74 tests and 2,438 assertions. The app-owned Workshop receiver and fresh native/browser release remain open. The canonical release and explicit local MCP route both stopped at the incompatible capacity ledger and missing sealed task kernel. No fresh GitHub Pages build was produced.
+
+The Process host projector now rejects a roster that would exceed its current output budget before publishing a mutation. The [updated Workshop report](workshop-structured-sender.md) records the independent boundary measurement, the 75-test renderer and Process run, and the managed native refusal before compile. Scoped host-only cache collection reclaimed zero bytes.
+
+Browser WGPU now sends the same catalog Pack it measures for admission. The [updated Workshop report](workshop-structured-sender.md) records the current 75-test, 2,441-assertion run and clean Pages checkout. The release directory was absent at the final local check.
+
+## Workshop catalog configuration and publication
+
+The [config and publication report](workshop-catalog-config.md) records the schema and runtime roster changes, localized labels, and resumable Store sealer. The current source run passed 79 tests and 2,448 assertions. Native verification still stops before compilation and the structured host producer is unfinished. No Pages build is staged.
+
+The live browser command adapter reuses the structured invocation at its Pack boundary. The last combined run passed 79 tests and 2,450 assertions. The [config report](workshop-catalog-config.md) records recovered locked metadata for the framework and Hub and the remaining native and structured handoff gates. The release output check found no Pages candidate.
+
+## Mounted Workshop registration
+
+The [mounted Workshop registration report](workshop-mounted-registration.md) records the app command, mounted and wire fixtures, the 79-test browser and Process pass, and the precise local and fleet release refusals. Native producer settlement, native WGPU transfer and a fresh verified Pages artifact remain open.
+
+## Workshop roster and receiver isolation
+
+The [decoded roster report](workshop-roster-identity.md) records bounded memoization without retaining configuration custody and an isolated Rust red and green verification. The [receiver routing report](workshop-receiver-routing.md) records app-specific host delivery, a bounded latest-generation pack cache, and the 87-test Process and renderer pass. The native integration and fresh Pages build remain unverified.
+
+The [release route recheck](release-runner-route-recheck.md) records the alternate backend refusal, the separate Cargo disk observation failure, and the scoped publisher TypeScript pass. The measured Workshop test fixture now covers all five machine catalogs in the 91-entry Pages roster.
+
+## Renderer source recovery
+
+The [renderer source recovery report](renderer-source-closure.md) records the 73 source restorations, peer provenance and focused renderer checks. The remaining absent production import is the WGPU frame worker linked-artifact bridge. A later fleet test still refused the exact live cut before dispatch.
+
+After a direct React Vitest run exposed stale activation and Shell document fixtures, the [restoration report](renderer-source-closure.md) records a 192-test green rerun across the plugin lifecycle and document effects. Store closure is green and the release candidate is still absent.
+
+The mounted World tests passed 102 checks, including interaction, mesh ownership and the new terrainless-preview canvas allocation regression. The work and results are in the [renderer source recovery report](renderer-source-closure.md).
+
+The [Shell startup and folder cancellation report](shell-startup-and-folder-cancellation.md) records two live Shell boot failures restored from matching replicas, a green actual Shell mount check, and the 70-test WGPU folder and transport pass.
+
+The [current release acceptance report](release-acceptance-2026-12-27.md) records the final focused suite runs for this cut, the remaining native ownership and runtime gates, and the canonical release refusal before compilation. The Pages checkout is clean and has the previous output.

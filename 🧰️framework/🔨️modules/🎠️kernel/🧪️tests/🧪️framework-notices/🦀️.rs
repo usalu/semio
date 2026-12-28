@@ -68,3 +68,15 @@ fn the_clipboard_refusals_resolve_to_their_notices_in_both_locales_without_an_ap
         }
     }
 }
+
+/// 🗣️ LAW: every `app.history.*` code the history route raises is told in both languages.
+#[test]
+fn every_app_history_code_the_route_raises_has_a_text_in_both_languages() {
+    let route = include_str!("../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs");
+    let codes: Vec<String> = route.split("\"app.history.").skip(1).map(|rest| format!("app.history.{}", rest.split('"').next().expect("a closed literal"))).collect();
+    assert!(codes.len() >= 3, "the route raises its history codes as literals: {codes:?}");
+    for code in &codes {
+        let (en, de) = framework_fault_notice(code).unwrap_or_else(|| panic!("{code} has no text"));
+        assert!(!en.is_empty() && !de.is_empty() && en != de, "{code} names both languages");
+    }
+}

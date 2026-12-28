@@ -1,0 +1,20 @@
+{
+ "plan": "🛠️emitter-mount.md",
+ "owner": "Draw: live to green",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts",
+   "find": "    if(await descriptorEmitterAbsentV1(request.path,intent,actual))return {kind:\"missing\"};\n",
+   "replace": "    if(await descriptorEmitterUnpublishedV1(workspace,invocation,request.path,intent,actual,phase()))return {kind:\"missing\"};\n"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts",
+   "find": "/** 🥾️ Makes the published emitter current before a component build",
+   "replace": "/** 🪣️ Asks `descriptorEmitterAbsentV1` while the products image is mounted, so an unmounted image never reads as an absent publication; the mapping is released before the answer is used. */\nfunction descriptorEmitterUnpublishedV1(workspace:string,invocation:ScriptInvocation,directory:string,intent:DescriptorEmitterIntentV1,control:CompilerAdmissionControl,phase:CompilerAdmissionControl):Promise<boolean>{\n return withRepositoryCacheStoreV1(workspace,\"products\",invocation,phase,()=>descriptorEmitterAbsentV1(directory,intent,control));\n}\n\n/** 🥾️ Makes the published emitter current before a component build"
+  }
+ ]
+}

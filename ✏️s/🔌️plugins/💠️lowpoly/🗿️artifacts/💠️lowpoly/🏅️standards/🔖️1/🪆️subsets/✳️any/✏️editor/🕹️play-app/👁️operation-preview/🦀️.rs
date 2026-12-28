@@ -22,7 +22,7 @@ fn cut_lines(base: &LowpolySnapshot, object_id: &str, cut: &LowpolySnapshot) -> 
     let before = semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(&base.objects[index]).ok()?.halfedge.vertex_count();
     let cut = semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(&cut.objects[index]).ok()?;
     let mesh = &cut.halfedge;
-    let [x, y, z, w] = semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion(transform.rotation);
+    let [x, y, z, w] = semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion(transform.rotation);
     let world = |vertex: VertexId| -> Option<[f64; 3]> {
         let position = mesh.vertex_position(vertex).ok()?;
         let v: [f64; 3] = std::array::from_fn(|axis| f64::from(position.0[axis] * transform.scale[axis]));

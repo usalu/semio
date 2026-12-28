@@ -252,3 +252,35 @@ fn vector_scene_cache_survives_a_drag_that_stays_within_one_tile_set() {
     assert_eq!(host.visible_vector_tiles_revision(), revision, "this drag must stay inside one tile set for the test to mean anything");
     assert_eq!(host.vector_scene_rebuild_count.get(), 1, "a drag within one tile set must never rebuild the vector scene");
 }
+
+#[test]
+fn the_drawn_tile_level_follows_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔭️tile-level/🔣️.json")).expect("tile level fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let covered = case["covered"].as_object().expect("covered").iter().map(|(z, pixels)| (z.parse().expect("level"), pixels.as_f64().expect("pixels"))).collect();
+        assert_eq!(serde_json::json!(super::tiles::drawn_level(&covered, case["wanted"].as_u64().expect("wanted") as u32)), case["drawn"], "{case}");
+    }
+}
+
+#[test]
+fn leftovers_of_a_closer_view_do_not_displace_the_tiles_of_a_wider_one() {
+    let mut host = super::MapHost::new();
+    host.set_size(800, 600, 1.0);
+    host.fit_world_camera();
+    let wanted = host.pick_vector_tile_zoom();
+    let centre = 1 << (wanted + 3);
+    host.tiles.vector_tiles.insert(super::tiles::tile_key(wanted + 4, centre, centre), synthetic_land_tile());
+    assert_eq!(host.vector_tile_render_z(), Some(wanted + 4), "leftovers show until the tiles of the view are there");
+    for (z, x, y) in super::tiles::visible_tiles(&host.camera, &host.viewport, wanted) {
+        host.tiles.vector_tiles.insert(super::tiles::tile_key(z, x, y), synthetic_land_tile());
+    }
+    assert!(host.visible_vector_tiles().iter().all(|(z, ..)| *z == wanted));
+}
+
+#[test]
+fn buildings_tint_the_raster_below_as_the_neutral_fixture_says() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🏢️building-tint/🔣️.json")).expect("building tint fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        assert_eq!(serde_json::json!(super::MapHost::building_alpha(case["rasterBelow"].as_bool().expect("raster"), case["weight"].as_f64().expect("weight"))), case["alpha"], "{case}");
+    }
+}

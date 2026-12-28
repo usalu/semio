@@ -1,0 +1,6 @@
+{
+  "path": "index.html",
+  "before": "old unmanaged page",
+  "after": "new candidate page",
+  "sha256": "c307e102003744f7c0162e85e369a23a64e0c59ab7a4f46b4026519ed376086f"
+}

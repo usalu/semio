@@ -1,5 +1,7 @@
 /** 🎭️ Canonical document types shared by mutation payloads. */
 import type { ChangeLayerContent } from "./🔤️change-layer-content/🟦️.ts";
+import type { ChangeLayerStyle } from "./💄️change-layer-style/🟦️.ts";
+export type { ChangeLayerStyle };
 import {RASTER_EFFECT_FILTERS, effectFromParams} from "./🖌️pixels/🧮️kernel-job/🟦️.ts";
 import type {RasterBlendMode, RasterCanvas, RasterGuide, RasterLayerNode, RasterLayerMask, RasterTransform, SemioImageSnapshot} from "../🟦️.ts";
 export type {RasterLayerNode, RasterLayerMask, RasterTransform, SemioImageSnapshot} from "../🟦️.ts";
@@ -36,7 +38,10 @@ export type RasterMutation =
   | { mutation: 'changeCanvas'; expected: RasterCanvas; canvas: RasterCanvas }
   | { mutation: 'changeGuides'; expected: RasterGuide[]; guides: RasterGuide[] }
   | { mutation: 'changeLayerClipping'; layerId: string; clipping: boolean }
-  | ({ mutation: 'changeLayerContent' } & ChangeLayerContent);
+  | ({ mutation: 'changeLayerContent' } & ChangeLayerContent)
+  | ({ mutation: 'eraseSimilar' } & EraseSimilar)
+  | ({ mutation: 'changeLayerStyle' } & ChangeLayerStyle)
+  | { mutation: 'changeLayerAlphaLocked'; layerId: string; alphaLocked: boolean };
 
 /** 🛑️ One colour stop: its position in 65536ths from start to end and its straight RGBA8 colour. */
 export interface RasterGradientStop { at: number; color: [number, number, number, number] }
@@ -52,9 +57,9 @@ export interface RasterRetouchPath { points: [number, number][]; size: number; h
 export interface RetouchStroke { layerId: string; retouch: RasterRetouch; stroke: RasterRetouchPath; selection: RasterSelectionSpan[] | null }
 
 /** 📍️ One stroke point in the target image's pixels, on the grid: pixel edges at whole numbers, centres at `+ 0.5`. */
-export interface RasterStrokePoint { x: number; y: number }
+export interface RasterStrokePoint { x: number; y: number; pressure: number }
 /** 🖌️ A stroke's brush: diameter in pixels, hard-core fraction, opacity, straight-alpha sRGB colour (four channels 0..1). */
-export interface RasterBrush { size: number; hardness: number; opacity: number; color: [number, number, number, number] }
+export interface RasterBrush { size: number; hardness: number; opacity: number; color: [number, number, number, number]; pressureSize: boolean; pressureOpacity: boolean }
 /** ✂️ One selection run the stroke is clipped to: `length` pixels from row-major index `start`, covered `coverage`/255. */
 export interface RasterSelectionSpan { start: number; length: number; coverage: number }
 /** 🧵️ What makes a stroke a part of a longer one: the asset keeping the image the longer stroke started on, and whether
@@ -67,13 +72,17 @@ export interface RasterSeed { x: number; y: number }
 /** 🪣️ One bucket fill on a layer's pixels or on its mask: the 4-connected region around the seed within the channel
  * tolerance, filled with a straight-alpha sRGB colour (four channels 0..1), optionally clipped to a pixel selection. */
 export interface FillRegion { layerId: string; target: "pixels" | "mask"; seed: RasterSeed; tolerance: number; color: [number, number, number, number]; selection: RasterSelectionSpan[] | null }
+export interface EraseSimilar { layerId: string; target: "pixels" | "mask"; seed: RasterSeed; tolerance: number; contiguous: boolean; selection: RasterSelectionSpan[] | null }
 /** 🌈️ Every filter a layer image takes in place, with the closed range of its one `amount` parameter (`null`: it takes
  * none; the effect filters take the named parameters of their kind). */
 export const RASTER_FILTERS = {
   invert: null, grayscale: null, clear: null, flipHorizontal: null, flipVertical: null,
   brightness: [-1, 1], contrast: [-1, 1], saturation: [-1, 1], gamma: [0.01, 10], blur: [0, 16], sharpen: [0, 5],
-  levels: null, curves: null, hueSaturation: null, colorBalance: null, threshold: null, posterize: null, noise: null,
+  gaussianBlur: [0, 100], unsharpMask: null, decontaminate: [1, 16],
+  levels: null, curves: null, hueSaturation: null, colorBalance: null, threshold: null, posterize: null, noise: null, exposure: null, vibrance: null, lut: null,
 } as const satisfies Record<string, readonly [number, number] | null>;
+/** 🔪️ The bounds of the optional `unsharpMask` parameters; only `radius` may be a fraction. */
+export const RASTER_UNSHARP_PARAMETERS = { amount: [0, 500], radius: [0.1, 100], threshold: [0, 255] } as const;
 /** 🌈️ The name of one in-place image filter. */
 export type RasterFilter = keyof typeof RASTER_FILTERS;
 /** 🌈️ One image filter on a layer's pixels with its parameters, optionally clipped to a pixel selection (a flip takes none). */
@@ -131,13 +140,15 @@ export function parsePaintStroke(value: unknown): PaintStroke {
   if (typeof row.layerId !== "string" || row.layerId.length === 0) throw new TypeError("Invalid stroke layer");
   if (row.target !== "pixels" && row.target !== "mask") throw new TypeError("Invalid paint target");
   if (row.tool !== "brush" && row.tool !== "eraser") throw new TypeError("Invalid paint tool");
-  const brush = record(row.brush, ["size", "hardness", "opacity", "color"], "brush");
+  const brush = record(row.brush, ["size", "hardness", "opacity", "color", "pressureSize", "pressureOpacity"], "brush");
+  if (typeof brush.pressureSize !== "boolean" || typeof brush.pressureOpacity !== "boolean") throw new TypeError("Invalid brush pressure");
   if (!Array.isArray(brush.color) || brush.color.length !== 4) throw new TypeError("Invalid brush colour");
   const color = brush.color.map((channel) => number(channel, "brush colour", 0, 1)) as [number, number, number, number];
   if (!Array.isArray(row.points) || row.points.length < 1 || row.points.length > RASTER_STROKE_MAXIMUM_LEAF_POINTS) throw new TypeError("A stroke carries 1 to 131072 points");
   const points = row.points.map((point): RasterStrokePoint => {
-    const entry = record(point, ["x", "y"], "stroke point");
-    const at = { x: number(entry.x, "stroke point"), y: number(entry.y, "stroke point") };
+    const entry = record(point, ["x", "y", "pressure"], "stroke point");
+    const at = { x: number(entry.x, "stroke point"), y: number(entry.y, "stroke point"), pressure: number(entry.pressure, "stroke pressure", 0, 255) };
+    if (!Number.isInteger(at.pressure)) throw new TypeError("Invalid stroke pressure");
     if (rasterStrokeCoordinate(at.x) !== at.x || rasterStrokeCoordinate(at.y) !== at.y) throw new TypeError("Invalid stroke point");
     return at;
   });
@@ -156,7 +167,7 @@ export function parsePaintStroke(value: unknown): PaintStroke {
     layerId: row.layerId,
     target: row.target,
     tool: row.tool,
-    brush: { size: number(brush.size, "brush size", 0.1, 4096), hardness: number(brush.hardness, "brush hardness", 0, 1), opacity: number(brush.opacity, "brush opacity", 0, 1), color },
+    brush: { size: number(brush.size, "brush size", 0.1, 4096), hardness: number(brush.hardness, "brush hardness", 0, 1), opacity: number(brush.opacity, "brush opacity", 0, 1), color, pressureSize: brush.pressureSize, pressureOpacity: brush.pressureOpacity },
     points,
     selection,
     split: part === null ? null : { original: part.original as string, opens: part.opens as boolean },
@@ -241,11 +252,17 @@ export function parseApplyFilter(value: unknown): ApplyFilter {
   if (typeof row.filter !== "string" || !Object.hasOwn(RASTER_FILTERS, row.filter)) throw new TypeError("Invalid filter");
   const filter = row.filter as RasterFilter;
   const range: readonly [number, number] | null = RASTER_FILTERS[filter];
-  const params = record(row.params, (RASTER_EFFECT_FILTERS as readonly string[]).includes(filter) ? Object.keys((row.params ?? {}) as object) : range === null ? [] : ["amount"], "filter parameters");
+  const params = record(row.params, (RASTER_EFFECT_FILTERS as readonly string[]).includes(filter) ? Object.keys((row.params ?? {}) as object) : filter === "unsharpMask" ? Object.keys(RASTER_UNSHARP_PARAMETERS) : range === null ? [] : ["amount"], "filter parameters");
   if ((RASTER_EFFECT_FILTERS as readonly string[]).includes(filter)) effectFromParams(filter, params);
+  else if (filter === "unsharpMask") {
+    for (const [name, [least, most]] of Object.entries(RASTER_UNSHARP_PARAMETERS)) {
+      const stated = params[name];
+      if (stated !== undefined && (typeof stated !== "number" || !(stated >= least && stated <= most) || (name !== "radius" && !Number.isInteger(stated)))) throw new TypeError("Invalid filter parameters");
+    }
+  }
   else if (range !== null) {
     const amount = params.amount;
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < range[0] || amount > range[1] || (filter === "blur" && !Number.isInteger(amount))) throw new TypeError("Invalid filter amount");
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < range[0] || amount > range[1] || ((filter === "blur" || filter === "decontaminate") && !Number.isInteger(amount))) throw new TypeError("Invalid filter amount");
   }
   if (row.selection !== null && !Array.isArray(row.selection)) throw new TypeError("Invalid filter selection");
   if (row.selection !== null && (filter === "flipHorizontal" || filter === "flipVertical")) throw new TypeError("Invalid filter selection");

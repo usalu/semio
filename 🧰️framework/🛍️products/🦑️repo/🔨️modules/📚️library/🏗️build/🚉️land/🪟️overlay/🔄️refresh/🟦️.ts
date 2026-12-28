@@ -1,6 +1,6 @@
-import {existsSync,lstatSync,readdirSync,rmSync,type Dirent} from "node:fs";
+import {existsSync,lstatSync,readdirSync,rmSync,statSync,writeFileSync,type Dirent} from "node:fs";
 import {basename,join} from "node:path";
-import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1} from "../../🎭️stage-run/🔁️change-sync/🟦️.ts";
+import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageBreatheV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncPaceV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncManifestV1} from "../../🎭️stage-run/🔁️change-sync/🟦️.ts";
 import {landBuildOverlayV1,landOverlayMarkerV1,landUpdateTreeV1,type LandOverlayPortsV1} from "../🟦️.ts";
 import {refuseLandV1,type LandTextKeyV1} from "../../📖️texts/🟦️.ts";
 import type {LandChangesetV1,LandPolicyV1} from "../../🟦️.ts";
@@ -35,10 +35,44 @@ export function landExcludedPathsV1(root:string,top:string,excluded:(path:string
  return found.sort();
 }
 
-/** 🧭️ Plans the refresh of a warm land overlay and keeps its record: the rows of the change journal since the last complete sync, replayed by `stageSyncRowsV1`, plus the staged paths of the last landing and the folders the journal never reports; a top folder the record does not vouch for, or any run the journal cannot vouch for, is walked (`landUpdateTreeV1`, with progress and cancellation). A run that dies keeps the record of the last complete sync (`stageKeepSyncManifestV1`), so the next run replays instead of walking. */
+/** 🕰️ The time of the file system of an overlay now, read from a probe file beside it, so it compares with the change times inside whatever the process clock says. */
+export function landOverlayTimeV1(overlay:string):number{
+ const probe=overlay+".since";writeFileSync(probe,"");
+ try{return Math.floor(statSync(probe).ctimeMs);}finally{rmSync(probe,{force:true});}
+}
+
+/** 🚪️ Stores in the open record of an overlay the moment code that writes anywhere may begin, so a run that ends without listing what it wrote (cancelled, killed) is listed by the next one. */
+export function landMarkGatesV1(overlay:string):number{
+ const manifest=pending(overlay),held=readStageSyncManifestV1(manifest),gated=landOverlayTimeV1(overlay);
+ if(held?.open===true)writeStageSyncManifestV1(manifest,{...held,gated});
+ return gated;
+}
+
+/** 🩺️ The record of an open manifest that holds `gated`: what changed in its roots since then becomes `dirty` and the manifest closes; a cancellation leaves it as it is, a listing that fails or is too large removes it. */
+async function landRecoverRecordV1(overlay:string,held:StageSyncManifestV1&Readonly<{gated:number}>,ports:Pick<LandRefreshPortsV1,"text"|"notice"|"now"|"signal">):Promise<StageSyncManifestV1|undefined>{
+ const manifest=pending(overlay),begin=ports.now(),pace=stageSyncPaceV1();
+ let dirty:readonly string[];
+ try{
+  const listing=landGateListingV1(overlay,held.roots,held.gated,cancelled,ports.signal);
+  let step=listing.next();
+  for(;!step.done;step=listing.next())await stageBreatheV1(pace,step.value);
+  dirty=step.value;
+ }catch(error){
+  if(ports.signal?.aborted)throw error;
+  writeStageSyncManifestV1(manifest,undefined);return undefined;
+ }
+ ports.notice(ports.text("progress.refresh.recovered",{count:dirty.length,seconds:Math.round((ports.now()-begin)/100)/10}));
+ return landCloseRecordV1(manifest,held,dirty,ports)<0?undefined:readStageSyncManifestV1(manifest);
+}
+
+/** 🧭️ Plans the refresh of a warm land overlay and keeps its record: the rows of the change journal since the last complete sync, replayed by `stageSyncRowsV1`, plus the staged paths of the last landing and the folders the journal never reports; a top folder the record does not vouch for, or any run the journal cannot vouch for, is walked (`landUpdateTreeV1`, with progress and cancellation). A run that dies keeps the record of the last complete sync (`stageKeepSyncManifestV1`), so the next run replays instead of walking; one that ended while its record was open is first listed since `gated` (without `gated` it died during the build and the overlay is walked). */
 export async function landPrepareRefreshV1(input:Readonly<{root:string;overlay:string;staged:readonly string[];warm:boolean}>,ports:LandRefreshPortsV1):Promise<LandRefreshV1>{
- const {root,overlay}=input,manifest=pending(overlay),recorded=readStageSyncManifestV1(manifest),held=recorded?.open===true?undefined:recorded,quiet=ports.journal===null,excluder=ports.journal?.excluder()??never;
- if(recorded!==undefined&&held===undefined)writeStageSyncManifestV1(manifest,undefined);
+ const {root,overlay}=input,manifest=pending(overlay),recorded=readStageSyncManifestV1(manifest),quiet=ports.journal===null,excluder=ports.journal?.excluder()??never;
+ let held=recorded?.open===true?undefined:recorded;
+ if(recorded?.open===true){
+  if(input.warm&&recorded.gated!==undefined)held=await landRecoverRecordV1(overlay,{...recorded,gated:recorded.gated},ports);
+  else{writeStageSyncManifestV1(manifest,undefined);ports.notice(ports.text("progress.refresh.unfinished"));}
+ }
  const plan=await stagePlanSyncV1({manifest,journal:ports.journal,warm:input.warm,resync:false,names:[],walked:[],now:ports.now,render:ports.render,...ports.signal?{signal:ports.signal}:{}});
  const current=new Set<string>(),scanned=new Set<string>(),handled=new Set<string>(),previous=new Set(held?.excluded??[]),kept=stageKeepSyncManifestV1(held,plan,input.staged);
  let roots:readonly string[]|undefined;
@@ -58,15 +92,16 @@ export async function landPrepareRefreshV1(input:Readonly<{root:string;overlay:s
  };
  const update=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
   const name=basename(source);
+  for(const path of held?.dirty??[])if(under(path,name)&&lstatSync(join(overlay,path),{throwIfNoEntry:false})?.isDirectory()===false)rmSync(join(overlay,path),{force:true});
   if(roots===undefined){roots=plan.mode==="journal"&&held!==undefined?held.roots.filter(entry=>existsSync(join(overlay,entry))):[];retain();}
   if(plan.mode==="journal"&&roots.includes(name)&&lstatSync(target,{throwIfNoEntry:false})?.isDirectory()===true){
    const found=scan(name,signal);
    retain();
    const dirty=(held?.dirty??[]).map(path=>["m",lstatSync(join(overlay,path),{throwIfNoEntry:false})?.isDirectory()===true?1:0,path] as const);
-   stageSyncRowsV1(root,overlay,name,[...plan.rows,...dirty],never,cancelled,signal);
+   await stageSyncRowsV1(root,overlay,name,[...plan.rows,...dirty],never,cancelled,signal);
    for(const path of found){
-    if(lstatSync(join(root,path),{throwIfNoEntry:false})?.isDirectory()===true)stageSyncTreeV1(join(root,path),join(overlay,path),path,never,cancelled,signal);
-    else stageSyncRowsV1(root,overlay,name,[["m",0,path] as const],never,cancelled,signal);
+    if(lstatSync(join(root,path),{throwIfNoEntry:false})?.isDirectory()===true)await stageSyncTreeV1(join(root,path),join(overlay,path),path,never,cancelled,signal);
+    else await stageSyncRowsV1(root,overlay,name,[["m",0,path] as const],never,cancelled,signal);
    }
    for(const path of previous)if(under(path,name)&&!found.includes(path)&&gone(join(root,path)))rmSync(join(overlay,path),{recursive:true,force:true});
    return;
@@ -83,38 +118,51 @@ export async function landPrepareRefreshV1(input:Readonly<{root:string;overlay:s
 
 /** 🧹️ Lists what changed in the folders `tops` of the overlay since `since` (milliseconds): every file, link and folder whose change time is not before it, by reading each folder once and the status of each entry, never the live tree; a gate that wrote, replaced, deleted or touched a path is named, whatever it ran. Sorted, relative to the checkout. */
 export function landGateWritesV1(overlay:string,tops:readonly string[],since:number,fail:()=>Error,signal?:AbortSignal):readonly string[]{
+ const walk=landGateListingV1(overlay,tops,since,fail,signal);
+ for(;;){const step=walk.next();if(step.done)return step.value;}
+}
+
+/** 🧹️ The listing of {@link landGateWritesV1} as steps, one per entry, so a caller may let the event loop run in between; `opaque` names a written folder that is recorded and not entered (the run made it, so its content goes with it).
+ * @see ../🟦️.ts */
+export function* landGateListingV1(overlay:string,tops:readonly string[],since:number,fail:()=>Error,signal?:AbortSignal,opaque:(path:string)=>boolean=never):Generator<"files"|"folders",readonly string[]>{
  const found:string[]=[],stack=[...tops];
  while(stack.length>0){
   if(signal?.aborted)throw fail();
   const folder=stack.pop()!,own=lstatSync(join(overlay,folder),{throwIfNoEntry:false});
-  if(own===undefined||!own.isDirectory())continue;
-  if(own.ctimeMs>=since)found.push(folder);
+  if(own===undefined)continue;
+  if(!own.isDirectory()){if(folder!==""&&own.ctimeMs>=since)found.push(folder);continue;}
+  yield "folders";
+  if(folder!==""&&own.ctimeMs>=since){found.push(folder);if(opaque(folder))continue;}
   let entries:Dirent[];
   try{entries=readdirSync(join(overlay,folder),{withFileTypes:true});}catch{continue;}
   for(const entry of entries){
-   const child=folder+"/"+entry.name;
+   const child=folder===""?entry.name:folder+"/"+entry.name;
    if(entry.isDirectory())stack.push(child);
-   else{const status=lstatSync(join(overlay,child),{throwIfNoEntry:false});if(status===undefined||status.ctimeMs>=since)found.push(child);}
+   else{yield "files";const status=lstatSync(join(overlay,child),{throwIfNoEntry:false});if(status===undefined||status.ctimeMs>=since)found.push(child);}
   }
  }
  return found.sort();
 }
 
-/** 📒️ Records what the gates wrote into the overlay as the `dirty` paths of its manifest and closes the manifest (`open` ends), so the next refresh restores them from the live tree; a listing that fails or exceeds `maximumDirtyPaths` removes the manifest, so the next run walks. Returns the number of recorded paths, -1 when none could be trusted; never throws, a verdict that is known is never lost to it. */
+/** 📒️ Records what the gates wrote into the overlay as the `dirty` paths of its manifest and closes the manifest (`open` ends), so the next refresh restores them from the live tree; a listing that fails or exceeds `maximumDirtyPaths` removes the manifest, so the next run walks; a cancelled run lists nothing and leaves the record open for the next one. Returns the number of recorded paths, -1 when none could be trusted; never throws, a verdict that is known is never lost to it. */
 export function landRecordGateWritesV1(overlay:string,since:number,ports:Pick<LandRefreshPortsV1,"journal"|"text"|"notice"|"signal">):number{
  const manifest=pending(overlay),held=readStageSyncManifestV1(manifest);
- if(ports.journal===null||held===undefined||held.open!==true)return 0;
- try{
-  const dirty=landGateWritesV1(overlay,held.roots,since,cancelled,ports.signal);
-  if(dirty.length>LAND_REFRESH_POLICY_V1.maximumDirtyPaths){writeStageSyncManifestV1(manifest,undefined);ports.notice(ports.text("progress.refresh.gate-cold",{count:dirty.length}));return -1;}
-  const {open:_,...closed}=held;
-  writeStageSyncManifestV1(manifest,{...closed,dirty});
-  if(dirty.length>0)ports.notice(ports.text("progress.refresh.gate-writes",{count:dirty.length}));
-  return dirty.length;
- }catch{
+ if(ports.journal===null||held===undefined||held.open!==true||ports.signal?.aborted)return 0;
+ try{return landCloseRecordV1(manifest,held,landGateWritesV1(overlay,held.roots,since,cancelled,ports.signal),ports);}
+ catch{
+  if(ports.signal?.aborted)return 0;
   writeStageSyncManifestV1(manifest,undefined);
   return -1;
  }
+}
+
+/** 📒️ Closes an open manifest with the written paths `dirty`; more than `maximumDirtyPaths` removes it and answers -1. */
+export function landCloseRecordV1(manifest:string,held:StageSyncManifestV1,dirty:readonly string[],ports:Pick<LandRefreshPortsV1,"text"|"notice">):number{
+ if(dirty.length>LAND_REFRESH_POLICY_V1.maximumDirtyPaths){writeStageSyncManifestV1(manifest,undefined);ports.notice(ports.text("progress.refresh.gate-cold",{count:dirty.length}));return -1;}
+ const {open:_,gated:__,...closed}=held;
+ writeStageSyncManifestV1(manifest,{...closed,dirty});
+ if(dirty.length>0)ports.notice(ports.text("progress.refresh.gate-writes",{count:dirty.length}));
+ return dirty.length;
 }
 
 /** 🏗️ Builds the scratch overlay of a landing with the refresh: a retained overlay is brought up to date from the change journal (or walked), a build without retention or with its own `update` port is the plain build. */

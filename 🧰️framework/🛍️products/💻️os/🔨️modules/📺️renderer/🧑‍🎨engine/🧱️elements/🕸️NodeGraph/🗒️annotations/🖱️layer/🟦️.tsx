@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.ts | annotations}.
  */
 
+import { editorCanvasOwnsKey } from "../../../⌨️editor-input/🟦️.ts";
+import { SharedBorderRow } from "@semio-tech/ui-react";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { catalogueText } from "../../🧩️extension-texts/🟦️.ts";
 import LABELS from "../🗣️labels/🔣️.json";
@@ -57,6 +59,13 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
   const [editing, setEditing] = React.useState<string | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const labels = annotationLabels(language);
+  const keysId = React.useId();
+  const entryRef = React.useRef<HTMLButtonElement | null>(null);
+  const closeEditor = () => {
+    setEditing(null);
+    entryRef.current?.focus({ preventScroll: true });
+    entryRef.current = null;
+  };
   const name = (annotation: Annotation) => `${labels.text(annotation.kind === "canvasFrame" ? "frame" : "comment")}: ${annotation.text.replace(/\s+/g, " ")}`;
 
   const create = (kind: AnnotationKind) => {
@@ -68,12 +77,12 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
   createRef.current = create;
 
   React.useEffect(() => {
-    const host = rootRef.current?.closest('[role="application"]');
+    const host = rootRef.current?.closest<HTMLElement>('[role="application"]');
     if (!host || !editable) return;
     const onKey = (event: Event) => {
       const key = event as KeyboardEvent;
       const kind = annotationCreateKey(key);
-      if (!kind || key.defaultPrevented || (key.target as Element).closest("input,textarea,select,[contenteditable=true]")) return;
+      if (!kind || !editorCanvasOwnsKey(host, key)) return;
       key.preventDefault();
       createRef.current(kind);
     };
@@ -100,23 +109,26 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
       if (onClipboard) onClipboard(intent.type, intent.ids);
       else if (intent.type === "copy") void navigator.clipboard?.writeText(annotationFragment(target));
     } else if (!editable) return;
-    else if (intent.type === "edit") setEditing(target.id);
+    else if (intent.type === "edit") {
+      entryRef.current = event.currentTarget as HTMLButtonElement;
+      setEditing(target.id);
+    }
     else if (intent.type === "rows") onEdit(intent.operations);
   };
 
   const entries = React.useMemo(
     () => (
-      <ul>
+      <ul data-shared-border-cells="" data-orientation="vertical" className="m-0 list-none p-0">
         {annotations.map((annotation) => (
-          <li key={annotation.id}>
-            <button type="button" aria-describedby="flow-annotation-keys" data-annotation-entry={annotation.id} onKeyDown={(event) => keyRef.current(event, annotation)} onClick={() => editable && setEditing(annotation.id)}>
+          <li key={annotation.id} data-shared-border-cell="">
+            <button type="button" className="w-full px-single py-1 text-left hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-11" aria-describedby={keysId} data-annotation-entry={annotation.id} onKeyDown={(event) => keyRef.current(event, annotation)} onClick={(event) => { if (editable) { entryRef.current = event.currentTarget; setEditing(annotation.id); } }}>
               {name(annotation)}
             </button>
           </li>
         ))}
       </ul>
     ),
-    [annotations, editable, language],
+    [annotations, editable, language, keysId],
   );
 
   const startDrag = (event: React.PointerEvent<HTMLElement>, target: Annotation, resize: boolean) => {
@@ -155,11 +167,11 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
   return (
     <div ref={rootRef} className="pointer-events-none absolute inset-0 overflow-hidden" data-graph-annotations={annotations.length}>
       {looks.map(({ annotation, look }) => (
-        <div key={annotation.id} aria-hidden="true" data-annotation={annotation.id} data-annotation-level={look.level} className="absolute rounded-md border" style={{ ...look.rect, borderColor: ANNOTATION_HUES[annotation.color], background: tint(annotation.color) }} />
+        <div key={annotation.id} aria-hidden="true" data-annotation={annotation.id} data-annotation-level={look.level} className="absolute border" style={{ ...look.rect, borderColor: ANNOTATION_HUES[annotation.color], background: tint(annotation.color) }} />
       ))}
       {carried.map((box) => {
         const rect = annotationLook({ id: box.id, kind: "canvasComment", x: box.left + drag!.dx, y: box.top + drag!.dy, width: box.width, height: box.height, text: "", color: "neutral" }, camera, size, near).rect;
-        return <div key={box.id} aria-hidden="true" data-annotation-carried={box.id} className="absolute rounded-sm border border-dashed border-foreground" style={rect} />;
+        return <div key={box.id} aria-hidden="true" data-annotation-carried={box.id} className="absolute border border-dashed border-foreground" style={rect} />;
       })}
       {looks.map(({ annotation, look }) => (
         <React.Fragment key={annotation.id}>
@@ -173,35 +185,43 @@ export function AnnotationLayer({ capabilitiesJson, nodes, selection, camera, si
               onPointerDown={(event) => startDrag(event, annotation, false)} onDoubleClick={() => setEditing(annotation.id)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); setEditing(annotation.id); }} {...pointer} />
           ) : null}
           {editable && look.level !== "far" ? (
-            <button type="button" tabIndex={-1} aria-hidden="true" title={labels.text("resize")} data-annotation-resize={annotation.id} className="pointer-events-auto absolute z-[35] h-3 w-3 cursor-nwse-resize rounded-sm border bg-background" style={{ left: look.rect.left + look.rect.width - 12, top: look.rect.top + look.rect.height - 12, borderColor: ANNOTATION_HUES[annotation.color] }}
+            <button type="button" tabIndex={-1} aria-hidden="true" title={labels.text("resize")} data-annotation-resize={annotation.id} className="pointer-events-auto absolute z-[35] h-3 w-3 cursor-nwse-resize border bg-background" style={{ left: look.rect.left + look.rect.width - 12, top: look.rect.top + look.rect.height - 12, borderColor: ANNOTATION_HUES[annotation.color] }}
               onPointerDown={(event) => startDrag(event, annotation, true)} {...pointer} />
           ) : null}
         </React.Fragment>
       ))}
-      <section className="sr-only focus-within:not-sr-only focus-within:pointer-events-auto focus-within:absolute focus-within:left-2 focus-within:top-2 focus-within:z-50 focus-within:max-h-48 focus-within:overflow-auto focus-within:rounded-md focus-within:border focus-within:bg-background focus-within:p-2" aria-label={labels.text("list")}>
-        <p id="flow-annotation-keys">{labels.text("keys")}</p>
-        {entries}
-        {editable ? (["canvasComment", "canvasFrame"] as const).map((kind) => (
-          <button key={kind} type="button" onClick={() => create(kind)}>
-            {labels.text(kind === "canvasFrame" ? "addFrame" : "addComment")}
-          </button>
-        )) : null}
+      <section className="sr-only focus-within:not-sr-only focus-within:pointer-events-auto focus-within:absolute focus-within:left-0 focus-within:top-0 focus-within:z-50 focus-within:max-w-full" aria-label={labels.text("list")}>
+        <SharedBorderRow orientation="vertical" className="max-w-full bg-background [overflow-wrap:anywhere]">
+          <p id={keysId} data-shared-border-cell="" className="m-0 px-single py-1">{labels.text("keys")}</p>
+          <div data-shared-border-cell="" className="min-h-0 overflow-y-auto overscroll-contain" style={{ maxHeight: Math.max(0, size.h / 2) }}>{entries}</div>
+          {editable ? (
+            <SharedBorderRow framed={false} wrap data-shared-border-cell="">
+              {(["canvasComment", "canvasFrame"] as const).map((kind) => (
+                <button key={kind} data-shared-border-cell="" type="button" className={actionClass} onClick={() => create(kind)}>
+                  {labels.text(kind === "canvasFrame" ? "addFrame" : "addComment")}
+                </button>
+              ))}
+            </SharedBorderRow>
+          ) : null}
+        </SharedBorderRow>
       </section>
       {edited && editable ? (
         <AnnotationEditor key={edited.id} annotation={edited} title={name(edited)} labels={labels} at={annotationLook(edited, camera, size, near).rect} size={size}
-          onClose={() => setEditing(null)}
+          onClose={closeEditor}
           onApply={(text, color) => {
             const operations = [...(text === null ? [] : [paramOperation(edited.id, "text", text)]), ...(color === null ? [] : [paramOperation(edited.id, "color", color)])];
             if (operations.length > 0) onEdit(operations);
-            setEditing(null);
+            closeEditor();
           }}
-          onDuplicate={() => { onEdit([duplicateOperation(annotationScope(edited.id, annotationMembers(edited, boxes, annotations), selection, false))]); setEditing(null); }}
-          onDelete={() => { onEdit([deleteOperation(edited.id)]); setEditing(null); }}
+          onDuplicate={() => { onEdit([duplicateOperation(annotationScope(edited.id, annotationMembers(edited, boxes, annotations), selection, false))]); closeEditor(); }}
+          onDelete={() => { onEdit([deleteOperation(edited.id)]); closeEditor(); }}
         />
       ) : null}
     </div>
   );
 }
+
+const actionClass = "min-h-6 min-w-0 max-w-full flex-[1_1_auto] px-single py-1 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-11 [overflow-wrap:anywhere]";
 
 function AnnotationEditor({ annotation, title, labels, at, size, onApply, onClose, onDuplicate, onDelete }: {
   readonly annotation: Annotation;
@@ -218,31 +238,38 @@ function AnnotationEditor({ annotation, title, labels, at, size, onApply, onClos
   const [color, setColor] = React.useState(annotation.color);
   const [opened] = React.useState(annotation);
   const apply = () => onApply(text === opened.text ? null : text, color === opened.color ? null : color);
+  const left = Math.max(0, Math.min(at.left, size.w - 256));
+  const top = Math.max(0, Math.min(at.top, size.h - 192));
   return (
-    <form aria-label={title} data-annotation-editor={annotation.id} className="pointer-events-auto absolute z-50 flex w-64 flex-col gap-2 rounded-md border bg-background p-2 text-xs text-foreground shadow-md"
-      style={{ left: Math.max(4, Math.min(at.left, size.w - 264)), top: Math.max(4, Math.min(at.top, size.h - 180)) }}
+    <SharedBorderRow as="form" orientation="vertical" aria-label={title} data-annotation-editor={annotation.id}
+      className="pointer-events-auto z-50 w-64 max-w-full bg-background text-xs text-foreground"
+      style={{ position: "absolute", left, top, maxWidth: size.w - left, maxHeight: size.h - top }}
       onSubmit={(event) => { event.preventDefault(); apply(); }}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === "Escape") onClose();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "Escape") { event.preventDefault(); onClose(); }
         else if (event.key === "Enter" && !event.shiftKey && (event.target as Element).tagName === "TEXTAREA") { event.preventDefault(); apply(); }
       }}
     >
-      <textarea autoFocus aria-label={labels.text("text")} rows={3} className="w-full rounded-sm border bg-background p-1" value={text} onChange={(event) => setText(event.target.value)} onFocus={(event) => event.target.select()} />
-      <fieldset className="flex gap-1">
-        <legend className="sr-only">{labels.text("color")}</legend>
-        {ANNOTATION_COLORS.map((choice) => (
-          <label key={choice} title={labels.color(choice)} className="relative h-5 w-5 rounded-full border-2" style={{ background: ANNOTATION_HUES[choice], borderColor: choice === color ? "var(--color-foreground)" : "transparent" }}>
-            <input type="radio" name="annotation-color" className="absolute inset-0 opacity-0" aria-label={labels.color(choice)} checked={choice === color} onChange={() => setColor(choice)} />
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onDelete}>{labels.text("delete")}</button>
-        <button type="button" onClick={onDuplicate}>{labels.text("duplicate")}</button>
-        <button type="button" onClick={onClose}>{labels.text("cancel")}</button>
-        <button type="submit" className="font-semibold">{labels.text("apply")}</button>
-      </div>
-    </form>
+      <SharedBorderRow framed={false} orientation="vertical" className="min-h-0 overflow-y-auto overscroll-contain">
+        <textarea autoFocus data-shared-border-cell="" aria-label={labels.text("text")} rows={3} className="w-full min-w-0 shrink-0 resize-y bg-background px-single py-1 focus-visible:outline-2 focus-visible:-outline-offset-2" value={text} onChange={(event) => setText(event.target.value)} onFocus={(event) => event.target.select()} />
+        <SharedBorderRow as="fieldset" framed={false} data-shared-border-cell="" wrap className="m-0 shrink-0 p-0">
+          <legend className="sr-only">{labels.text("color")}</legend>
+          {ANNOTATION_COLORS.map((choice) => (
+            <label key={choice} data-shared-border-cell="" title={labels.color(choice)} className="relative flex min-h-6 min-w-6 flex-1 items-center justify-center has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+              <input type="radio" name="annotation-color" className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" aria-label={labels.color(choice)} checked={choice === color} onChange={() => setColor(choice)} />
+              <span aria-hidden="true" className={`pointer-events-none size-3 rounded-full forced-colors:[forced-color-adjust:none] ${choice === color ? "outline-2 outline-offset-2 outline-foreground" : ""}`} style={{ background: ANNOTATION_HUES[choice] }} />
+            </label>
+          ))}
+        </SharedBorderRow>
+        <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="shrink-0">
+          <button type="button" data-shared-border-cell="" className={actionClass} onClick={onDelete}>{labels.text("delete")}</button>
+          <button type="button" data-shared-border-cell="" className={actionClass} onClick={onDuplicate}>{labels.text("duplicate")}</button>
+          <button type="button" data-shared-border-cell="" className={actionClass} onClick={onClose}>{labels.text("cancel")}</button>
+          <button type="submit" data-shared-border-cell="" className={`${actionClass} font-semibold`}>{labels.text("apply")}</button>
+        </SharedBorderRow>
+      </SharedBorderRow>
+    </SharedBorderRow>
   );
 }

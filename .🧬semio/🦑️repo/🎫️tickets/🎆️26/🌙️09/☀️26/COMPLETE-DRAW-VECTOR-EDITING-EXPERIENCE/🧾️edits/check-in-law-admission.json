@@ -1,0 +1,24 @@
+{
+ "plan": "check-in-law-admission",
+ "owner": "a063",
+ "after": [
+  "check-in-load-law"
+ ],
+ "complete": true,
+ "note": "Law fix: a check-in is a framework reserved action and needs its admission settled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "for _ in 0..2 {\n                    artifact_laws::dispatch_fixture_action(&mut app.0, \"commitCheckpoint\", None, &meta, &mut identity, app.1.cx(), policy.close).await.expect(\"check-in\");\n",
+   "replace": "for _ in 0..2 {\n                    let admitted = artifact_laws::dispatch_fixture_action(&mut app.0, \"commitCheckpoint\", None, &meta, &mut identity, app.1.cx(), policy.close).await.expect(\"check-in\");\n                    artifact_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect(\"check-in admission\");\n"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "if after == 0 {\n            artifact_laws::dispatch_fixture_action(&mut app.0, \"commitCheckpoint\", None, &meta, &mut identity, app.1.cx(), policy.close).await.expect(\"check-in\");\n",
+   "replace": "if after == 0 {\n            let admitted = artifact_laws::dispatch_fixture_action(&mut app.0, \"commitCheckpoint\", None, &meta, &mut identity, app.1.cx(), policy.close).await.expect(\"check-in\");\n            artifact_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect(\"check-in admission\");\n"
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>⏱️ draw wasm timing</title>
+<p>⏱️ Reload for the second visit. / Für den zweiten Besuch neu laden.</p>
+<pre id="log" role="status"></pre>
+<script type="module">
+const log = line => { document.getElementById("log").textContent += line + "\n"; console.log(line); };
+const timed = async (name, work) => { const start = performance.now(), value = await work(); log(name + ": " + Math.round(performance.now() - start) + " ms"); return value; };
+const visit = Number(localStorage.getItem("semio.measure.visit") ?? 0) + 1;
+localStorage.setItem("semio.measure.visit", String(visit));
+log("visit " + visit + " · " + navigator.userAgent);
+const release = await (await fetch("/semio-release.json", { cache: "no-cache" })).json();
+const core = release.files.filter(file => file.path.endsWith(".wasm.gz.bin")).sort((a, b) => b.bytes - a.bytes)[0];
+const url = new URL("/" + core.path.split("/").map(encodeURIComponent).join("/"), location.href).href;
+log((core.bytes / 1e6).toFixed(1) + " MB gzip, " + (core.content.bytes / 1e6).toFixed(1) + " MB wasm");
+const store = await caches.open("semio-measure");
+await timed("download", async () => { if (!await store.match(url)) await store.put(url, await fetch(url)); });
+const module = await timed("decompress + compile", async () => {
+  const response = await store.match(url), bytes = response.body.pipeThrough(new DecompressionStream("gzip"));
+  return WebAssembly.compileStreaming(new Response(bytes, { headers: { "content-type": "application/wasm" } }));
+});
+const stubs = new Proxy({}, { get: () => new Proxy({}, { get: () => () => 0 }) });
+await timed("instantiate (stub imports)", () => WebAssembly.instantiate(module, stubs)).catch(error => log("instantiate failed: " + error.message));
+log("done");
+</script>

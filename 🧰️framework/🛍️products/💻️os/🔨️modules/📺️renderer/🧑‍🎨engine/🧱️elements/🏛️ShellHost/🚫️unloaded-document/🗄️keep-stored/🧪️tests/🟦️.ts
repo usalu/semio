@@ -102,6 +102,7 @@ function browserOrigin() {
     archive: async (key) => archives.get(key),
     commit: async (head, archive) => void (heads.set(head.key, head), archives.set(head.key, archive)),
     remove: async () => {},
+    removeIfUnchanged: async () => false,
     append: async () => {},
     events: async () => [],
   };

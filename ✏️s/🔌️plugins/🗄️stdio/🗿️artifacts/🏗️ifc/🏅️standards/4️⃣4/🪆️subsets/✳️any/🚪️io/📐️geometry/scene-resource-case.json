@@ -1,0 +1,10 @@
+{
+  "window": "ifc-geometry",
+  "body": "framework.window.mesh",
+  "support": "framework.resource.scene.v1",
+  "resourcePrefix": "framework.resource.v1.",
+  "triangles": 30000,
+  "pageBytes": 131072,
+  "vertices": [[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+  "expectedNormal": [0, 0, 1]
+}

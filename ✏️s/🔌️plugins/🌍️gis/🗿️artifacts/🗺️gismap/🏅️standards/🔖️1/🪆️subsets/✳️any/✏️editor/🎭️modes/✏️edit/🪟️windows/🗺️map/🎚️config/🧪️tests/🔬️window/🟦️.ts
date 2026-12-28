@@ -38,6 +38,7 @@ const patch = (base: MapWindowConfig, mutation: MapWindowConfigMutation): MapWin
       case "setLodMode": return { op: "replace", path: "/lodMode", value: mutation.value };
       case "setLayerOrder": return { op: "replace", path: "/layerOrder", value: mutation.order };
       case "setFreePlacement": return { op: "replace", path: "/freePlacement", value: mutation.value };
+      case "setTableView": return { op: "replace", path: "/tableView", value: mutation.value };
       case "setLayerStrokeScale": return mutation.value === null ? { op: "remove", path: `/layerStrokeScale/${mutation.layerId}` } : { op: "add", path: `/layerStrokeScale/${mutation.layerId}`, value: mutation.value };
     }
   })();

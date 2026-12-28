@@ -1,0 +1,5 @@
+# Video group across compositions
+
+The video group includes stdio-video for MP4 and AVI handling and Animate for presentation-to-MP4 export. Animate requests the shipped `media.video-render` hosted capability and implements the export command. Group membership is attached to the whole plugin, so unloading Animate also retires its presentation editor when protection and dependency checks permit. Artifact-kind ownership and activation are unaffected by the new tag.
+
+The authored [Animate check](plugin-video-group-proof.ts) reproduced the missing tag before the change and passed afterward. It verifies the real constructor, capability request, editor descriptor, and tag grammar independently with Ajv. The published mode rejected the current Animate JSON and packed descriptor because their semantics disagree. That descriptor pair needs the standard publisher after the existing stdio run. The browser smoke input now covers all five requested group controls and still requires a built renderer.

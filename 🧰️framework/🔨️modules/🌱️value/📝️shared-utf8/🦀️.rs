@@ -3,10 +3,10 @@ pub use semio_framework_value_retained_clone::*;
 pub use semio_framework_value_retirement::{retirement,RetainedWorkOutcome};
 pub use semio_framework_value_intrinsic::{ToValue,FromValue};
 use crate::{retained_clone::{RetainedCloneGrant,RetainedCloneProgress},retirement::{RetireOwned,arc_custody::{ArcLeaseRetirement,shared_retirement_allocation_bytes}},ValueError,ValueRefusalKind};
-use std::{sync::Arc,mem::size_of};
+use std::{mem::size_of, sync::{Arc, atomic::{AtomicU64, Ordering}}};
 
 #[derive(Clone,Debug,Default)]
-pub struct SharedUtf8(Option<Arc<String>>);
+pub struct SharedUtf8(Option<Arc<String>>, u64);
 impl SharedUtf8 {
     /// ♻️ Releases one original lease under independent full authority and returns its final unchanged String.
     pub fn close_original_lease(mut self,grant:RetainedCloneGrant)->Result<(Option<String>,RetainedCloneProgress),(ValueError,Self)> {
@@ -18,21 +18,29 @@ impl SharedUtf8 {
         Ok((original,RetainedCloneProgress{copied_items:1,copied_bytes:if final_lease{copied}else{0},retained_capacity_bytes:0,released_bytes:if final_lease{released}else{0}}))
     }
     /// 🧳️ Adopts a shared allocation whose birth an earlier funded turn already reported, so the transfer itself allocates nothing.
-    pub fn from_funded_arc(original:Arc<String>)->Self {Self(Some(original))}
+    pub fn from_funded_arc(original:Arc<String>)->Self {
+        static NEXT_LEASE_ID: AtomicU64 = AtomicU64::new(1);
+        let id = NEXT_LEASE_ID.try_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1)).unwrap_or(0);
+        Self(Some(original), id)
+    }
+    /// 🪪️ A process-local identity shared by clones of this lease. The identifier owns no backing bytes.
+    pub fn lease_id(&self) -> Option<u64> {
+        (self.1 != 0).then_some(self.1)
+    }
     pub fn admission_demand()->crate::RetirementDemand{crate::RetirementDemand{copy_bytes:crate::retirement::arc_custody::shared_allocation_value_demand::<String>().map_or(usize::MAX,|demand|demand.copy_bytes),capacity_bytes:shared_retirement_allocation_bytes::<String>(),depth:1,..Default::default()}}
     /// ⏱️ Quotes the work needed to adopt a string without copying its payload.
     pub fn admission_work_demand() -> u64 { crate::retirement::arc_custody::shared_allocation_work_demand() }
     pub fn lease_demand()->crate::RetirementDemand{crate::RetirementDemand{copy_bytes:0,depth:1,..Default::default()}}
     pub fn admit(original:String,grant:RetainedCloneGrant,actual:&mut Option<usize>)->crate::RetainedWorkOutcome<(Self,RetainedCloneProgress),(ValueError,String)> {
         let turn=crate::retirement::arc_custody::admit_shared_allocation(original,grant,actual);
-        crate::RetainedWorkOutcome{result:turn.result.map(|(owner,progress)|(Self(Some(owner)),progress)),work:turn.work}
+        crate::RetainedWorkOutcome{result:turn.result.map(|(owner,progress)|(Self::from_funded_arc(owner),progress)),work:turn.work}
     }
     pub fn admit_clone(&self,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::RetainedWorkOutcome<(Self,RetainedCloneProgress),ValueError> {let grant=effect.grant();
         if grant.maximum_items==0{return crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"shared UTF8 lease requires one admitted item")),work:0};}
         if grant.maximum_depth==0{return crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::DepthLimit,"shared UTF8 lease requires admitted original depth")),work:0};}
         let before=effect.performed_work();let performed=effect.performed(1);let work=effect.performed_work().saturating_sub(before);
         match performed{Ok(true)=>{},Ok(false)=>return crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"shared UTF8 lease exceeded its original work")),work},Err(error)=>return crate::RetainedWorkOutcome{result:Err(error),work}}
-        crate::RetainedWorkOutcome{result:Ok((Self(self.0.as_ref().map(Arc::clone)),RetainedCloneProgress{copied_items:1,copied_bytes:0,..Default::default()})),work}}
+        crate::RetainedWorkOutcome{result:Ok((Self(self.0.as_ref().map(Arc::clone), self.1),RetainedCloneProgress{copied_items:1,copied_bytes:0,..Default::default()})),work}}
     pub fn as_str(&self)->&str {self.0.as_ref().map_or("",|source|source.as_str())}
     pub fn as_bytes(&self)->&[u8] {self.as_str().as_bytes()}
     pub fn as_ptr(&self)->*const u8 {self.as_str().as_ptr()}
@@ -54,7 +62,7 @@ impl std::ops::Deref for SharedUtf8 {type Target=str;fn deref(&self)->&str{self.
 impl std::borrow::Borrow<str> for SharedUtf8 {fn borrow(&self)->&str{self.as_str()}}
 impl AsRef<str> for SharedUtf8 {fn as_ref(&self)->&str{self.as_str()}}
 impl std::fmt::Display for SharedUtf8 {fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{self.as_str().fmt(f)}}
-impl From<String> for SharedUtf8 {fn from(original:String)->Self{Self(Some(Arc::new(original)))}}
+impl From<String> for SharedUtf8 {fn from(original:String)->Self{Self::from_funded_arc(Arc::new(original))}}
 impl From<&str> for SharedUtf8 {fn from(original:&str)->Self{Self::from(original.to_owned())}}
 impl serde::Serialize for SharedUtf8 {fn serialize<S:serde::Serializer>(&self,serializer:S)->Result<S::Ok,S::Error>{serializer.serialize_str(self.as_str())}}
 impl<'de> serde::Deserialize<'de> for SharedUtf8 {fn deserialize<D:serde::Deserializer<'de>>(deserializer:D)->Result<Self,D::Error>{<String as serde::Deserialize>::deserialize(deserializer).map(Self::from)}}

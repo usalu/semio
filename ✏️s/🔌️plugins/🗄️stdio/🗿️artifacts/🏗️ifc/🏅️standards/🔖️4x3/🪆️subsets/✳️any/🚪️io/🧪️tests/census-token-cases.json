@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "source": "#1=TYPE(#2,$);#3=TYPE((#1));",
+      "entities": 2,
+      "references": 4,
+      "lists": 3,
+      "tokens": 18
+    },
+    {
+      "source": "HEADER;A();ENDSEC;",
+      "entities": 0,
+      "references": 0,
+      "lists": 1,
+      "tokens": 8
+    },
+    {
+      "source": "#9,#8=F();",
+      "entities": 1,
+      "references": 2,
+      "lists": 1,
+      "tokens": 8
+    }
+  ]
+}

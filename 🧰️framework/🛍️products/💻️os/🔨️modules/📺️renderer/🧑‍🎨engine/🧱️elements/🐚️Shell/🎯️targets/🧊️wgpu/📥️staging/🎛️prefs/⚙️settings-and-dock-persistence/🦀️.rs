@@ -215,6 +215,7 @@ impl PrefsState {
                     id: format!("{row_id}.{suffix}"),
                     label: Label::data(shell_chrome_string(label_key, is_de)),
                     icon_id: Some(icon),
+                    thumbnail: None,
                     action: Some(ActionDescriptor { controller_id: "framework".into(), action: "resolveConflict".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "conflictId": conflict.id.clone(), "accept": accept }) }),
                     ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
                 };
@@ -222,6 +223,7 @@ impl PrefsState {
                     id: row_id.clone(),
                     label: Label::data(format!("{kind} \u{2014} {} \u{2014} {}", conflict.code, conflict.message)),
                     icon_id: Some(IconName::TriangleAlert),
+                    thumbnail: None,
                     default_open: None,
                     action: Some(ActionDescriptor { controller_id: "framework".into(), action: "selectConflict".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "conflictId": conflict.id.clone() }) }),
                     items: Some(vec![verb("accept", "conflict.accept", IconName::Check, true), verb("discard", "conflict.discard", IconName::X, false)]),

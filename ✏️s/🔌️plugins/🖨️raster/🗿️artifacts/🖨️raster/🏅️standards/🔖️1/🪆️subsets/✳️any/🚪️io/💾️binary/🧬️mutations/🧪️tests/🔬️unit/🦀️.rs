@@ -43,7 +43,7 @@ async fn op_binary_round_trips_and_agrees_with_text() {
         layer: Box::new(RasterLayerNode::Pixel {
             id: "op-binary-test".into(),
             name: "Op Binary Test".into(),
-            visible: true, locked: false, clipping: false,
+            visible: true, locked: false, clipping: false, alpha_locked: false,
             opacity: 1.0,
             blend_mode: Default::default(),
             transform: RasterTransform::default(),
@@ -52,6 +52,7 @@ async fn op_binary_round_trips_and_agrees_with_text() {
             height: Some(64),
             image_key: None,
             content: None,
+            style: None,
         }),
     });
     semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
@@ -141,7 +142,7 @@ fn retained_mask_keys_and_transforms_survive_clone_and_bounded_retirement() {
         let id=semio_s_artifact_raster_raster_model::layer_node_id(&base.layers[0]).to_owned();
         if let RasterLayerNode::Pixel {mask:target,..}=&mut base.layers[0] {*target=Some(mask.clone());}
         let children=std::mem::take(&mut base.layers);
-        base.layers.push(RasterLayerNode::Group {id:"masked-group".into(),name:"Masked Group".into(),visible:true, locked: false, clipping: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:Some(mask.clone()),children});
+        base.layers.push(RasterLayerNode::Group {id:"masked-group".into(),name:"Masked Group".into(),visible:true, locked: false, clipping: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:Some(mask.clone()),children, style: None});
         let operation=RasterMutation::RenameLayer(rename_layer::RenameLayer {layer_id:id,new_name:"Renamed".into()});
         let candidate=drive_raster_candidate(&base,&operation,700+index as u64);
         let RasterLayerNode::Group {mask:group_mask,children,..}=&candidate.layers[0] else {panic!("group missing")};
@@ -431,7 +432,7 @@ fn raster_maximum_combined_layer_and_value_depth_retires_to_terminal() {
     params.insert("deep".into(), value).expect("one fixed parameter page");
     let mut layer = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
     for index in 1..32 {
-        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![layer] };
+        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![layer], style: None };
     }
     retire_raster_value_cold(RasterSnapshot { schema: String::new(), id: String::new(), title: None, canvas: Default::default(), guides: Vec::new(), layers: vec![layer], assets: RasterOwnedMap::new() });
 }
@@ -443,7 +444,7 @@ fn raster_nested_snapshot_and_child_handles_retire_one_owner_per_grant() {
     let adjustment = RasterLayerNode::Adjustment { id: "adjustment".into(), name: "Adjustment".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "levels".into(), params };
     let mut snapshot = empty_raster_document();
     snapshot.title = Some("Nested raster".into());
-    snapshot.layers.push(RasterLayerNode::Group { id: "group".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![adjustment] });
+    snapshot.layers.push(RasterLayerNode::Group { id: "group".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![adjustment], style: None });
     snapshot
         .assets
         .insert(
@@ -474,7 +475,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
         operation.selection.expect("the Raster wire carries its packed selection")
     };
     let pixel =
-        || Box::new(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None, content: None });
+        || Box::new(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None, content: None, style: None });
     let mutations = vec![
         RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: Some("root".into()), index: 0, layer: pixel() }),
         RasterMutation::DeleteLayer(delete_layer::mutation::DeleteLayer { layer_id: "pixel".into() }),
@@ -501,8 +502,8 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             layer_id: "pixel".into(),
             target: "mask".into(),
             tool: "eraser".into(),
-            brush: semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterBrush { size: 3.0, hardness: 0.5, opacity: 0.75, color: vec![0.2, 0.2, 0.2, 1.0] },
-            points: vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 0.5, y: 0.5 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 1.5, y: 2.5 }],
+            brush: semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterBrush { pressure_size: false, pressure_opacity: false, size: 3.0, hardness: 0.5, opacity: 0.75, color: vec![0.2, 0.2, 0.2, 1.0] },
+            points: vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { pressure: 255, x: 0.5, y: 0.5 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { pressure: 255, x: 1.5, y: 2.5 }],
             selection: Some(selection(255)),
             split: None,
         }),
@@ -559,6 +560,9 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             pixels: semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: Some("next".into()), width: Some(1), height: Some(1) },
             transform: None,
         }),
+        RasterMutation::ChangeLayerAlphaLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_alpha_locked::ChangeLayerAlphaLocked { layer_id: "pixel".into(), alpha_locked: true }),
+        RasterMutation::EraseSimilar(semio_s_artifact_raster_raster_mutations_pixels::erase_similar::EraseSimilar { layer_id: "pixel".into(), target: "pixels".into(), seed: semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 0, y: 0 }, tolerance: 32, contiguous: true, selection: None }),
+        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "pixel".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), ..Default::default() }) }),
     ];
     assert_eq!(mutations.len(), <RasterMutation as protocol::SemanticMutation<RasterSnapshot>>::kinds().len());
     for mutation in mutations {
@@ -600,7 +604,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
                 layer: Box::new(RasterLayerNode::Pixel {
                     id: "command-envelope-pixel".into(),
                     name: "Command Envelope Pixel".into(),
-                    visible: true, locked: false, clipping: false,
+                    visible: true, locked: false, clipping: false, alpha_locked: false,
                     opacity: 1.0,
                     blend_mode: Default::default(),
                     transform: RasterTransform::default(),
@@ -609,6 +613,7 @@ async fn command_envelope_round_trip_holds_for_an_applied_operation() {
                     height: Some(32),
                     image_key: None,
                     content: None,
+                    style: None,
                 }),
             })],
             transaction: None,
@@ -870,4 +875,34 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
     assert_eq!(region.samples,bytes);
     assert_eq!(received.encode_op().unwrap(),wire.encode_op().unwrap());
     retire_raster_value_cold((received,wire,expected)).expect("retire received and authored Raster samples");
+}
+
+/// ⚖️ An added image loads through the cursor a plugin uses, quoted as the document load quotes it, in
+/// turns that grow with 64 KiB pages and not with bytes, and arrives equal to the authored one.
+#[test]
+fn an_added_image_loads_in_page_runs_as_hydration_quotes_it() {
+    use semio_os_kernel::{original_receiving::{ReceivingStock,receive_as_hydration},OpBinary};
+    use semio_s_artifact_raster_raster_mutations::text::raster_mutation_to_dsl;
+
+    let stock=ReceivingStock {
+        stock:semio_framework_value::RetainedCloneGrant {maximum_items:1<<30,maximum_copy_bytes:1<<40,maximum_capacity_bytes:1<<40,maximum_release_bytes:1<<40,maximum_depth:128},
+        quantum:semio_framework_value::RetainedCloneGrant {maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:128},
+        fuel:1<<40,
+    };
+    for side in [128u32,1000,2048] {
+        let pixels=(0..side as usize*side as usize*4).map(|index|(index*31+7) as u8).collect::<Vec<_>>();
+        let pages=pixels.len().div_ceil(65_536);
+        let expected=RasterMutation::AddLayerAsset(add_layer_asset::AddLayerAsset {
+            asset_id:"load-law".into(),asset:raster_fixture_payload(semio_s_artifact_raster_raster_model::semio_image_from_rgba8(side,side,pixels)),
+        });
+        let original=raster_mutation_to_dsl(&expected);
+        let source=original.encode_op().expect("authored Raster binary");
+        let (received,turns)=receive_as_hydration::<RasterMutation>(&source,(0,source.len()),stock)
+            .unwrap_or_else(|error|panic!("{side}x{side}: {}",error.message()));
+        println!("LOAD {side}x{side} turns={turns} pages={pages}");
+        assert!(turns<=2*pages+400,"{side}x{side} takes {turns} turns for {pages} pages");
+        assert_eq!(received,expected);
+        for value in [received,expected] {retire_raster_value_cold(value).expect("retire loaded Raster image");}
+        retire_raster_value_cold(original).expect("retire authored Raster image");
+    }
 }

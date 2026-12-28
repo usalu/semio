@@ -121,7 +121,8 @@ export function worldMergedParts(visuals: MeshVisuals): readonly Part[] {
   const groups = geometry.groups.length > 0 ? geometry.groups : [{ start: 0, count: corners, materialIndex: 0 }];
   const found = new Map<string, { material: MeshStandardMaterial | null; blended: boolean; local: Map<number, number>; corners: number[]; triangles: number[] }>();
   for (const group of groups) {
-    const material = visuals.appearance?.materials[group.materialIndex ?? 0] ?? null;
+    const source = visuals.appearance?.materials[group.materialIndex ?? 0];
+    const material = source instanceof MeshStandardMaterial ? source : null;
     const blended = material ? material.transparent : geometry.userData.world3dBlended === true && group.materialIndex === WORLD_BLENDED_GROUP;
     const key = material ? `surface:${vertexColors}:${materialKey(material)}` : `plain:${vertexColors}:${blended}`;
     let entry = found.get(key);

@@ -210,3 +210,193 @@ The managed fleet retry passed replica-cut selection, chose a worker and opened 
 
 - GIS idle catalog transitions are connected to the watcher. Current-authority drain, exclusive quiescence check, parking, restoration and shutdown are implemented in source. The direct ownership and SQLite checks pass; the native drain laws and live publication smoke remain open. See [the GIS process audit](gis-inference-process-owner.md).
 - The public archive tests moved to the existing integration target. Scoped compile budgets report zero over, and native laws remain queued. See [the native admission audit](native-replacement-admission-audit.md).
+
+- All source work for the stdio partition, the shared group tags and the native, React and Browser WGPU lifecycle paths is in place. The authored and portable checks were rerun, including the actual React lockstep hook and Browser worker/host batch seam. The generated release assets and binary-backed checks are still required.
+- The previous standard descriptor operation failed on source drift and a missing inherited Nx image. Its canceled retry left an orphaned supervisor. The verified process tree was stopped, normal dependency provisioning passed, and the repository now fails quickly if inherited Nx backing is missing. The standard snapshot-backed replacement and native smoke dependency runner are active. See [managed verification runs](verification-runs.md).
+- Browser WGPU has an explicit, same-origin Hub discovery option and an authored mounted test. The Play relay does not yet issue the coupled variant-roster and relay capability that would enable it by default. See [the deployment boundary](browser-live-catalogue-discovery.md).
+
+- WGPU group unload now retires independent resident members while reporting retained owners. Shared Bun planner cases and Graphlib checks passed. Compiled WGPU runtime verification remains queued.
+
+- WGPU scoped discovery can be replaced or withdrawn through the owning mount. The worker applies availability before notifying Rust to clear stale rows and cancel scoped candidates. Both retained scope proofs and the extended mounted smoke source check passed. The managed mounted test and hosted Play issuer remain outstanding.
+- GIS expiry now keeps both catalog and supervisor custody while the scoped SQLite task finishes. The SQLite/Ajv proof passed; the exact three-law Rust request is active.
+
+- A prepared loopback WGPU server now has a scoped public module proxy and grant settlement recovery. The canonical loopback fixture and extracted worker race checks passed. The managed descriptor and native checks remain active.
+
+- The ordinary and received-cut loopback Play launchers now issue discovery from the actual retained session when a Hub session is available. The final TCP/source proofs and source limits passed. The managed launch, dynamically reissued successor roster and advertised origin for wildcard devcontainer listeners remain open.
+
+- Live Play receives roster changes on Refresh Hub list. A changed scope gets a fresh browser admission even when the Hub generation stays the same. Issued pages start without a scope request, and the real TCP proof passes transient failure and later refresh.
+- Native generation waits now show the exact retained-capacity state without displacing existing actors. Real broker TCP cases passed.
+- The descriptor publisher has a real source snapshot and its receipt followers are attached. Browser Wasm progressed to early compiler units and is managed through temporary admission retries. Published and mounted runtime results remain pending.
+
+- Devcontainer WGPU discovery accepts loopback forwards with remapped ports. Actual wildcard TCP and authored scope tests passed, with the physical forward still to verify.
+- WGPU group reload now partitions protected dependency closures on desktop and browser. Shared SQLite and Rust source proofs passed. Exact native tests remain queued.
+- The broker now withdraws invalid pending offers and retries the current head while preserving accepted leases. The real TCP recovery passed.
+
+- Browser staging now reports real discovered-closure progress with independent candidate deadlines. Twelve authored cases and the routed worker proof passed.
+- Native pending advertisement rechecks the current roster and heads before preflight. The direct TCP race regression passed.
+- Exact managed publisher, Wasm, native and follower handles remain live. Physical devcontainer forwarding remains unverified.
+
+- Native pending offers reuse inspection after an abandoned response, with fresh roster and acceptance checks. The real TCP proof and source limits passed.
+- The Browser WGPU compiler offload retry was interrupted. The local-only managed replacement is waiting for its compiler lane. Descriptor publication and its runtime follower remain live.
+
+- The single-process Hub scenario now proves the exact split stdio roster and pins, with a second publication adding Office to spreadsheets. Six direct index cases passed independently. Real registry preflight remains pending managed generation.
+
+- Native group reload now admits an independent replacement after it drops an old protected dependency, with nine direct graph cases passing.
+- React mounted smoke requires a fresh reload outcome. The WGPU TCP proof preserved tags across a live scope change. Registered Chromium provisioning remains queued.
+
+- Browser scoped unload now obtains and renews the current Hub admission. Worker, SQLite, host TCP and transport proofs passed.
+- React group unload now retires admitted residents when provider listing fails. Hook regressions passed.
+- The active Hub follower regenerates and checks the registry after descriptor publication. A real mounted WGPU harness is ready for the generated artifacts and pinned browser.
+
+- React group unload now settles without waiting on optional provider discovery. Actual hook and neutral fixture checks passed.
+- The WGPU mounted smoke now verifies Hub member actions even when a Hub-only row disappears from the local list. Six status cases passed.
+
+- Native roster updates now defer branches that need a manually unloaded prerequisite while independent branches can proceed. Eight portable cases passed.
+- Browser WGPU group staging keeps suppressed dependencies unloaded unless selected explicitly. Fifteen authored staging cases passed.
+
+- React group cancellation respects the retirement commit boundary and reports the exact removed count even on cleanup failure. Direct hook and callback proofs passed.
+- Broader module-loader verification discovered a missing live commit-order import. The existing commit-hold contract remains in the callers.
+
+- Native unbrokered group staging now verifies the original tag selection again and checks the catalogue root, filter and broker mode before publication. Six SQLite cases and related native source checks passed.
+- The restored React runtime helper unblocked the broader production reload, unload, directory close and lockstep proofs.
+
+- React and native groups honor exact selected IDs when a required plugin was manually unloaded. React source events preserve manual suppression through async acquisition and retirement. Direct callbacks, six SQLite-backed selection cases and six native admission cases passed.
+- Both WGPU shells show success only for settled, nonempty group operations. Five portable outcome checks passed. Managed descriptor, browser provisioning and Wasm checks still await admission.
+
+- React source withdrawal now aborts and drains that plugin’s automatic work. The queue serializes each plugin’s changes, honors current operation owners, and aborts when its subscription closes. Eight portable regressions passed.
+
+- Browser WGPU preserves the authorized Hub group snapshot across explicit reload cancellation. Scope changes still invalidate it. Portable checks passed.
+
+- React group publication checks the committed source and exact tag selection. Three SQLite-backed cases and the production coordinator race passed.
+- Both mounted smokes use the full Chromium launcher. The system Chrome WebGPU readback probe passed. The managed full Chromium provisioning, descriptor run and Wasm build are pending.
+
+- Current descriptor bytes reject 13 owners. The tagged source routing and remount proofs passed. A pair diagnostic isolates the ten present JSON/Pack tag mismatches, the stale PDF protocol and two missing leaves.
+- A stale replica watermark blocks fleet admission while local lanes remain capacity constrained. Source now renews the last settled cut during publish progress. Native compilation and activation are pending, and a live doctor watch remains armed.
+
+- React group reload now merges exact replacements into the current resident roster, allowing compatible unrelated changes and refusing incompatible live dependents. Five concurrency cases passed.
+
+- React single manual unload retains only reauthorized group metadata, including a coalesced refresh for multiple removals.
+- Native WGPU accepts compatible unrelated resident changes during a group reload while rechecking exact tag membership and dependency identities. Six portable cases passed.
+
+- Browser WGPU now preserves unrelated single retirement through a concurrent reload. Worker closure ownership and both shell grant checks remain enforced. Eight worker and six shell portable cases passed.
+
+- Canonical four-entry Browser WGPU rendering produced eight artifacts from 591 exact modules. Chrome executed both emitted workers and verified the drag highlight lifecycle. Managed browser asset publication, Wasm, descriptors and mounted verification remain pending.
+
+- Actual WGPU Vite worker serving, Chrome registration and clean teardown passed. Managed JavaScript generation is back in a durable native-run capacity queue. Wasm and descriptor gates remain open.
+
+- The native Hub smoke now covers a mixed group replacement, all five group tags and withdrawal of retired module URLs. The ten-case portable oracle passed. Actual Hub startup remains gated by the generated registry and descriptors.
+
+- Verified why the current deployed registry is empty. The descriptor audit rejected 75 channel-mismatched owners and found three missing descriptor files among the existing source rows. Both Hub preflight entry points now reject descriptor pairs whose forms or selected identity disagree.
+
+- WGPU workers now validate before publication, and all four browser JavaScript outputs use atomic change-aware file replacement. The publication regression and real Chrome frame-worker proof passed.
+
+- Real React Settings and group lifecycle code passed Chrome operations with fixture guest modules, including two-owner reload, cancellation and selective unload in one document. Managed releases and full Play mounting remain open.
+
+- Actual React descriptor loading and activation registry publication passed in Chrome. A group can no longer replace a foreign registration for a newly discovered plugin. The browser test proves refusal, release, subsequent group admission and selective unload.
+
+- Browser WGPU now publishes an admitted group in one activation transaction. The exact worker bundle and focused staging, foreign-owner, deadline, and scoped Hub cases passed. Managed builds and real Play mounts remain open.
+
+- Ordinary Browser WGPU install protects live activation entries. Dynamic extension updates now stage a lease for shell admission, preserve the prior owner on refusal and serialize same-owner retirement and replacement. Seventeen repository cases passed. The fleet Wasm attempt ended with a stale cut after local tooling capacity timeout.
+
+- Chrome exercised the complete extension lease sequence in the declared WGPU worker and verified the old handle survived refusal and cancellation. The fixture used served canonical receipts and did not open guest actors.
+
+- Failed WGPU actor retirement retains the exact registration and blocks new work until retry succeeds. Shell uninstall waits for retirement and verifies the Store acknowledgement. Actual loader retry and emitted Chrome worker tests passed.
+
+- Installed browser packages now publish immutable digest-qualified generations. The actual browser materializer preserved the old URL through a same-version update and withdrawal. Native integrated verification, retained-generation reclamation and full Play remain open.
+
+- The WGPU mount now receives Store snapshots and wakes its shell to reconcile the current install roster. Real loopback stream, Chromium Worker, localized label and browser materialization checks passed. Native and browser Wasm compilation remain pending.
+
+- The managed descriptor retry is live in memory admission. A follower is armed for its exact receipt and subsequent Hub checks. Video WASI reported a stale Hub workspace lock, and the managed workspace-only lock reconciliation is queued.
+
+- Cross-process Browser Store publication, actual watcher reconfiguration, browser receipt admission and the React group test passed. WGPU discovery survived an initial transient failure. The ProgramBridge exact-registration predicate passed seven portable cases and still requires compiled execution.
+
+- Store signal failures now preserve the prior roster and cancelled readers leave the publication queue. The Native Store has detached admission and a lock-pinned roster for group publication. Frame-driven native retirement and the shared request-actor custody fix landed. Store-backed plugin group integration remains in progress on native, WGPU browser, and React.
+
+- React and the emitted WGPU worker passed Store-backed group unload and explicit reactivation. Native Store group publication now compares the complete locked roster. The final focused suite passed 40 tests. The browser Store grant through commit is in progress. Native and WASM compilation, the exact descriptor fleet, and complete Play and Hub verification remain open.
+
+- Browser Store now uses a durable roster revision with ordered WGPU admission. Actual Chromium refused a stale or unchecked group and restored an explicitly selected Store plugin. React retains and retries detached request-actor retirement. Native and Browser file custody are separated, and native group lock waits run off the shell turn. The exact descriptor launcher and follower are confirmed live. See [ordered Store and retirement verification](ordered-store-and-react-retirement.md).
+
+- Native automatic refresh now prepares Store generations off the Shell turn and defers changes affecting protected owners. Browser WGPU uses the worker's exact active Store-owner roster and retries when work settles. Both React and WGPU preserve a completed close across actor-release retry. The emitted worker and the 41-test focused suite passed. See [active-owner verification](store-active-owner-verification.md).
+
+- React automatic source changes now wait behind active requests and document ownership. Single-plugin reload publishes against the exact registry predecessor before cleanup. Chromium exercised individual and grouped changes in one document. The native retry fix handles genuinely new Store notifications. All 13 current stdio descriptor pairs still fail production admission, and managed builds remain live.
+
+- React publication now occurs before detaching the exact admitted document owners. The refusal kept the old document attached in the production retirement proof. Chromium passed after the per-shell selection context migration. The emitted WGPU worker blocked group changes during a real Store-backed opening. See [retirement commit verification](retirement-commit-verification.md).
+
+- React and Browser WGPU refuse fresh work on a displaced handle before disposal. Chromium also exercised React group reload and unload protection during an application opening. Native automatic refresh now partitions protected or invalid branches from verified independent changes. The managed Rust and descriptor runs remain queued.
+
+- React group discovery now follows source announcements and fences selected module URL changes. The Store stream supplies descriptor-verified metadata for unloaded extensions. Browser WGPU now has a mixed replacement and withdrawal transaction, with focused mixed cases and a real removal-only Chromium proof. Native preserves queued invocations across Store changes. See [live discovery and mixed publication](live-discovery-and-mixed-publication.md).
+
+- Browser WGPU prepares Store deltas off the Shell frame and cancels them without affecting a manual reload. React group reload retains failed dependency branches, commits independent updates and keeps predecessor cleanup off the group completion path. Both Chromium fixtures and the 601-module browser projection passed. See [detached refresh and branch isolation](detached-refresh-and-react-branch-isolation.md).
+
+- React group unload completed all three exact registration withdrawals in Chromium while disposal remained held. Browser WGPU manual group staging proceeded in Chromium while a cancelled automatic Store download was held. Native settlement passed portable checks and still needs a compiled run. The managed release and compiled jobs remain queued. See [exact withdrawal and manual priority](react-group-withdrawal-and-priority.md).
+
+- React group unload now revalidates manifest-only tags across in-flight discovery and cancellation after a committed withdrawal. The portable and production-hook cases passed for overlapping listing, source update and Store withdrawal. See [exact withdrawal and manual priority](react-group-withdrawal-and-priority.md).
+
+- React keeps valid branches eligible when other candidates cannot claim required plugins. Single and group reload cancellation release claims before unpublished candidates finish disposal. The emitted WGPU Worker and production Store watch transport delivered a second page's install and converged through a fixture scheduler. Managed Rust compilation and the full release roster remain pending. See [React lifecycle checks](react-group-withdrawal-and-priority.md) and [WGPU watch convergence](wgpu-store-watch-convergence.md).
+
+- React refuses a superseded group before catalogue discovery finishes and checks any newly staged prerequisite before publication. Chromium verified the held-source case. The Browser WGPU Worker releases cancelled manual reservations immediately, and Native production now requires an exact tenure for extension writes. Managed Rust and published roster checks remain pending. See [source announcements and manual cancellation](plugin-source-announcements-and-manual-cancel.md).
+
+- React loads valid branches beside unavailable prerequisites. Native unload protects queued invocations while allowing independent members to retire. Browser WGPU publishes a checked healthy subset with exact Hub grant order and follows it with the matching Store projection. The Chromium Worker and portable graph checks passed. Managed native and Wasm compilation, descriptor publication and full mounted Play and Hub remain pending. See [independent plugin-group branches](plugin-group-branch-isolation.md).
+
+- React keeps independent unloads moving while another operation waits. Both replacement planners retain shared new prerequisites needed by healthy branches. Browser WGPU now exposes receipt-verified group metadata before mounting and fences it at settlement. Chromium, loopback and portable source checks passed. Managed publication and compiled native, Wasm, Hub and Play checks remain pending. See [prerequisite custody and Store discovery](plugin-group-prerequisite-custody.md).
+
+- Browser WGPU rechecks known Store group membership when only bundled plugins were staged. Chromium verified the Store roster race through the emitted Worker and exercised React reloads during independent and selected source withdrawals. Managed native and Wasm compilation, descriptor publication and full mounted Play and Hub checks remain queued. See [group membership during source changes](plugin-group-authority-refresh.md).
+
+- Browser WGPU now advertises bundled group reload on static hosts and preserves configured Store authority across failed initial discovery. Native and browser direct replacement paths check unaffected resident dependencies. The emitted Worker and portable checks passed. Managed compilation and full mounted Play and Hub checks remain queued. See [source authority and resident pins](plugin-source-authority-and-resident-pins.md).
+
+- Browser and native group unload now include known dormant owners, protecting prerequisites of retained residents. The emitted Worker proved suppression, the portable cases passed, and the managed Browser bundle closure remained exact. Published descriptor, compiled native and Wasm, Play and Hub gates remain pending. See [dormant group retirement](plugin-group-dormant-retirement.md).
+
+- Browser Store-backed unload now uses fresh verified membership and a cancellable detached observation. Chromium verified a newly tagged dormant owner in the mixed retirement receipt, and native/browser dependency selection passed the expanded portable cases. See [fresh Store membership before unload](plugin-group-fresh-unload.md).
+
+- React now settles each dormant unload separately. Chromium exercised dormant-only 3D group unload without fetching the CAD descriptor. Twenty planner tests and the portable lifecycle cases passed. Full native, Wasm, Play and Hub verification remains queued. See [React dormant retirement](react-group-dormant-retirement.md).
+
+- Native Store group discovery now isolates individual generation preparation failures while keeping promotion tied to the complete observed roster. Four SQLite oracle cases and the source checks passed. Compiled Stack and Store integration remain pending. See [native Store group integration](native-store-group-integration.md).
+
+- React now accepts the exact descriptor generation confirmed during discovery and preserves newer announcements across stale listings. Chromium verified successful publication and refusal when a selected source or its tag was withdrawn. The managed release and compiled checks remain pending. See [React acquired source confirmation](react-group-acquired-source.md).
+
+- Nine authored stdio tests pass, including the composition output witness and the full catalogue boundary. The absent unused ProgramBridge module declaration was removed and the scoped source check passed. All 13 published descriptor pairs still fail canonical admission, and managed runtime verification remains queued. See [Stdio source gates](stdio-publication-source-gates.md).
+
+- Native Store settlement now checks the full current roster under a publication pin before withdrawing failed dormant metadata. The five portable regression cases passed. The Hub rotation scenario now covers all 13 stdio owners, with 12 portable cases passing. The original registry generator failed during graph planning and the current exact descriptor producer is still waiting for host admission. See [native Store settlement](native-group-failed-roster-audit.md) and [Hub rotation coverage](hub-live-catalog-scenario.md).
+
+- Native group unload uses verified Store metadata without compiling components. Chromium verified the production Store worker admission and ran scoped cancellation and atomic retirement with two fixture-owned handles and the real host grant. Fresh descriptors, compiled Rust and Wasm, and full mounted Play and Hub verification remain open. See [native unload and browser admission](native-unload-and-browser-admission.md).
+
+- Native load and reload now preflight only the selected mount closure after full Store verification. Verified compiler failures retain tags, and a changed resident prerequisite invalidates preflight settlement. Chromium verified same-Worker replacement after stale scope refusal using fixture descriptors and host grant authority. The compiler and published product gates remain queued. See [native selected preflight](native-selected-preflight.md).
+
+- The release follower now runs the mounted React and WGPU checks against its isolated live Hub after both publications settle. Fixture Chromium runs exercised all five groups in each shell. WGPU verifies the issued Hub origin, exact generation and scoped membership before the browser work. The descriptor publisher is still waiting for host capacity. See [mounted Play release gate](mounted-play-release-gate.md).
+
+- The running release follower now requires the complete stdio snapshot invocation and corresponding run receipt. The publisher remains alive before admission. No eligible alternate producer or reclaimable lease was found. See [exact descriptor handoff](descriptor-release-handoff.md).
+
+- WGPU groups now allow manual retry after terminal notices and window local tag rows. Browser scope admission uses the shared tag contract, accepts the full issued response and retains its byte bound. The loopback discovery and real Shard JavaScript actor proofs passed. Managed compilation and descriptor publication remain open. See [Marketplace retry, scope and Shard](marketplace-retry-scope-and-shard.md).
+
+- Browser WGPU now starts its live scope handler while the roster is unavailable and retains the exact configured live Hub origin through a readiness timeout. The reader retries under server custody, and browser boot rejects foreign HTTP pages that carry the scope marker. The real TCP rotation and forwarded origin checks passed. Descriptor publication, compiled components and the mounted release check remain open. See [WGPU live scope recovery](wgpu-live-scope-recovery.md).
+
+- React keeps progress, Cancel, and the terminal result visible through last-member withdrawal. Canonical controls passed in English and German and Chromium exercised withdrawal and cancellation during a real descriptor request with fixture inputs. The mounted React release check now verifies every member named by the trusted Hub index. The earlier exact publisher ended before admission and its ordered replacement is live. Current compiled artifacts, generated publication and mounted integration still await that pipeline. See [group withdrawal controls](react-withdrawn-group-controls.md) and [mounted membership and descriptor recovery](mounted-membership-and-descriptor-recovery.md).
+
+- The canonical runtime catalog is a single versioned projection. The production reader accepted mixed plugin and playground rows before the change. It now reads a whole generation in live, prepared and direct session paths. Concurrent tests passed, including 200 alternating publications and the two-writer staging regression. The following verification records the shared writer custody for the auxiliary build files and receipt. See [atomic runtime catalog](atomic-runtime-catalog.md).
+
+- React now drops prior discovery results and group operation status at source rotation, including when a source object is reused. Two actual hook regressions went red and passed after the source ownership change. The Chromium lifecycle regression passed again. Both real catalog writer entry points now share an exclusive lease through rendering, atomic output replacement and receipt verification. The replacement descriptor publisher and its exact follower were alive before admission in `20261227T152031150Z-50451-hvi6pe`. See [React source rotation](react-group-source-rotation.md) and [atomic runtime catalog](atomic-runtime-catalog.md).
+
+- Native load and reload now keep unrelated healthy roots when a selected source or dependency branch fails admission, while revalidating the final resident graph. Six portable cases passed against SQLite and the production wiring was checked. The descriptor release plan now discovers the full authored dependency closure, including Flow and Sourcing. The Hub rotation gate checks exact expected tag membership and requires an actual retired digest. The real WGPU frame Worker and Shard Chromium fixture verified scope rotation, progress, replacement, retirement and a fresh load. The catalog plans now use one committed generation across source owners, playgrounds and diagnostics. Production pairs and full compiled and mounted verification remain open. See [native admission and release closure](native-group-dependency-admission.md), [Hub rotation gate](hub-live-rotation-gate-audit.md), [WGPU Shard integration](wgpu-shard-group-audit.md) and [catalog selection generation](catalog-selection-generation.md).
+
+- Play boot now re-admits only its required closure. The current catalog probe requested Space and left 76 optional diagnostics alone. React and WGPU Marketplace identity regressions passed. The restored React planner and lockstep fixture passed actual hook and Chromium checks. The Hub gate now preflights and publishes all 26 authored group owners in its third live generation. Managed publication and mounted verification remain open. See [Play boot, Marketplace identity and React group recovery](play-boot-marketplace-and-react-progress.md) and [the full mounted Hub stage](hub-full-mounted-stage.md).
+
+- React rejects stale staged candidates after a selected source withdraws and returns at the same URL or announces a newer mutable build. A fresh request succeeds after the owner returns. The dev provider now supplies the observed build and a fresh cache key. The 42 canonical focus tests and Chromium fixture passed. The Browser WGPU dormant scoped-unload gap and native remote Hub discovery gap are recorded and remain open alongside production publication. See [same-URL plugin withdrawal and rebuild](same-url-plugin-withdrawal-and-rebuild.md).
+
+- Native Store group selection now reads executable bytes only for selected owners and required candidates. The Hub and Directory client have an authenticated roster discovery slice with one shared wire contract. Actual native artifact delivery, compilation and mounted hot-swap remain open. The Hub store two-tab Chromium custody test passed. See [native Store and Hub roster progress](native-store-and-hub-roster-progress.md).
+
+- Native Marketplace Settings now reaches the authenticated Hub roster, renders its tag groups and rejects a prior space or session tenure. Its focused source and SQLite checks passed. Bounded package acquisition and cancellable staging are in place as separate steps. Native group actions and mounted verification remain open. See [native Marketplace discovery](native-marketplace-discovery.md).
+
+- Native WGPU Settings now sends scoped Hub group load, reload and unload to the runtime. The detached closure stage rechecks the roster and publishes resident changes and source-qualified ownership together. The stale-offer and publication order cases passed their SQLite/source checks. Browser WGPU mixed provenance passed on the actual emitted Worker and Shard. Managed Rust and real mounted verification remain open. See [native Hub group lifecycle](native-hub-group-lifecycle.md).
+
+- The native Marketplace progress banner now reports the package, stage and byte progress in both shell languages. The retained native smoke also has a protected-session group driver for load, reload, cancel and unload. Its SQLite contract checks passed. The managed descriptor publisher failed with a sealed host implementation digest mismatch and the workers-off retry is queued. One of thirteen published pairs currently verifies. The native Cargo registry is fully hydrated and compilation is queued for memory. See [native staging progress](native-hub-stage-progress.md) and [native mounted group gate](native-mounted-group-gate.md).
+
+- Native Hub group actions now distinguish full refusal from a partial commit. The SQLite outcome cases passed and the native test consumes the same fixture. Fleet denied its Cargo check because the replica cut was unavailable. The managed local verification remains queued. See [native Hub group outcomes](native-hub-group-outcomes.md).
+
+- The production Hub test now has a protected native mode that holds the verified Space runtime and test executable through the spreadsheet group lifecycle. Its three evidence checks and release selection passed. The replacement managed publisher progressed past the implementation-digest failure into prerequisite planning. See [protected native group process verification](native-mounted-group-protected-run.md).
+
+- Publisher planning reached all owners and exposed missing Forms and Energy playground inputs. Both required sites and local assets are restored. Six focused tests passed, including the independent Ajv checks and native smoke evidence checks. All four declared path kinds resolve across 28 playground owners. [Release prerequisite recovery](release-playground-prerequisite-recovery.md)
+
+- The current exact publisher snapshot `fef703b3dbff` contains both sites. Their regression uses the real static publisher on the framework shell fixture and verifies both language titles and assets. The six focused tests passed with 31 assertions. Fleet submission reached worker selection for the focused check, then its three offered workers declined execution. The managed local publisher and native Rust law are still queued.
+- The shared site suite passed Flow, Forms and Energy publication, and the final two focused native evidence files passed four tests with 31 assertions. The exact local publisher and Rust group law were left running in their managed capacity queues. The publisher follower remains responsible for descriptor and catalog parity, the mounted Play checks, and the protected native group run after capacity and publication settle.
+
+- The descriptor publisher advanced from its outer memory queue into managed graph planning while the native Rust law remained alive. The native mounted gate now covers three 3D actors and verifies the unrelated spreadsheet actor stays resident with the same identity through load, reload, cancellation and unload. Four focused evidence tests passed with 39 assertions. The actual mounted gate remains queued downstream. [Native group process verification](native-mounted-group-protected-run.md)

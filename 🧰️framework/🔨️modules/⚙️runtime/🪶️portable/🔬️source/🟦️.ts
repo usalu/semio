@@ -159,5 +159,6 @@ export function createPortableTranspilerV1(options: RuntimeTranspilerOptionsV1 =
     if (options.deadCodeElimination === true) code = removeDeadBranches(code);
     return code;
   };
-  return { transformSync, scan: source => ({ exports: scanExportsV1(source), imports: scanImportsV1(source) }), scanImports: scanImportsV1 };
+  const scanImports = (source: string): RuntimeImportRecordV1[] => { if (options.jsxRuntime === "automatic-development") throw new Error(runtimeMessageV1("loaderUnsupported", { loader: options.loader ?? "jsx" })); return scanImportsV1(source); };
+  return { transformSync, scan: source => ({ exports: scanExportsV1(source), imports: scanImports(source) }), scanImports };
 }

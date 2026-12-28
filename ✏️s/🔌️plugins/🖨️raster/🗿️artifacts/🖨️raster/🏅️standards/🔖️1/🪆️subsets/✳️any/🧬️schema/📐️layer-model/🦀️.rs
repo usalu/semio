@@ -1,7 +1,8 @@
 //! 📐️ Viewport, camera, transform, mask and the layer node tree of the raster document.
 
-pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterTextAlignment};
+pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment};
 use super::*;
+pub use semio_framework_pixels_layer_style::{LayerColorOverlay, LayerDropShadow, LayerGlow, LayerGradientOverlay, LayerOutline, LayerOutlinePosition, LayerStyle, LayerStyleFault, parse_style_color, MAX_GLOW_SIZE, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MIN_OUTLINE_WIDTH};
 
 pub fn default_one() -> f64 {
     1.0
@@ -309,6 +310,8 @@ pub enum RasterLayerNode {
         locked: bool,
         #[value(default, skip_serializing_if = "is_false")]
         clipping: bool,
+        #[value(default, skip_serializing_if = "is_false")]
+        alpha_locked: bool,
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
@@ -326,6 +329,9 @@ pub enum RasterLayerNode {
         #[value(default, skip_serializing_if = "Option::is_none")]
         #[dsl(statements, block)]
         content: Option<semio_s_artifact_raster_raster_content::RasterLayerContent>,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        #[dsl(block)]
+        style: Option<LayerStyle>,
     },
     #[value(rename = "group", rename_all = "camelCase")]
     Group {
@@ -349,6 +355,9 @@ pub enum RasterLayerNode {
         mask: Option<RasterLayerMask>,
         #[dsl(statements, block)]
         children: Vec<RasterLayerNode>,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        #[dsl(block)]
+        style: Option<LayerStyle>,
     },
     #[value(rename = "adjustment", rename_all = "camelCase")]
     Adjustment {
@@ -380,6 +389,13 @@ pub enum RasterLayerNode {
 /// arbitrarily many of them below it, so every seam that throws a layer away — a displaced replay
 /// projection, a cold diff, an inverted `create-layer` — closes it through here instead of dropping
 /// it and aborting the guest.
+/// 💄️ The layer style of a pixel or group layer; an adjustment layer has no silhouette to style.
+pub fn layer_style(layer: &RasterLayerNode) -> Option<&LayerStyle> {
+    match layer {
+        RasterLayerNode::Pixel { style, .. } | RasterLayerNode::Group { style, .. } => style.as_ref(),
+        RasterLayerNode::Adjustment { .. } => None,
+    }
+}
 pub fn retire_raster_layer(layer: RasterLayerNode) {
     match layer {
         RasterLayerNode::Adjustment { mut params, .. } => params.retire(),

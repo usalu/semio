@@ -1,0 +1,10 @@
+[
+  {
+    "dynamic": false,
+    "expected": false
+  },
+  {
+    "dynamic": true,
+    "expected": true
+  }
+]

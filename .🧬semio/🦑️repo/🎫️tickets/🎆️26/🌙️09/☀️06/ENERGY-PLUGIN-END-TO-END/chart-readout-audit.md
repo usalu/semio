@@ -1,0 +1,5 @@
+# Chart readout audit
+
+Energy results publish chart readout headers and series as canvas layer metadata. `Canvas2dHost` passes the layers to its readout component, which parses those records, converts pointer coordinates into chart coordinates, and offers hover and keyboard navigation. The shared fixture covers EN/DE labels and records. Hourly labels use the same filtered samples as the plotted line; monthly labels come from the chart's month ticks.
+
+The duration curve plots descending hourly values at equally spaced indices. Its old axis said “Hours at or above” and the first hover said `0 h`, which was not a count at or above the maximum; ties also make an index different from a count. The axis now says “Ranked hour [h]” / “Rang der Stunde [h]”, with one-based ticks and readout. A language-neutral fixture covers a maximum, tied values and minimum. `duration-rank-oracle.ts` independently checked its order with Lodash and passed. Targeted Rust and host tests were requested but remained queued behind capacity (blocker g1-m15-549); browser behavior on a fresh component build remains unverified.

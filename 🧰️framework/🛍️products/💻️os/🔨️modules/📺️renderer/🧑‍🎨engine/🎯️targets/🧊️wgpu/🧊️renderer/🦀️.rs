@@ -205,6 +205,20 @@ pub fn semio_wgpu_host_local_catalog(catalog_json: String) {
     shell::note_host_local_catalog_json(&catalog_json);
 }
 
+/// 📣️ Invalidates Hub discovery state after the browser owner commits a scope change.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = semioWgpuHostHubPluginScopeChanged)]
+pub fn semio_wgpu_host_hub_plugin_scope_changed() {
+    shell::note_host_hub_plugin_scope_change();
+}
+
+/// 🔌️ Wakes the owning shell after the host observes an extension Store change.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = semioWgpuHostExtensionStoreChanged)]
+pub fn semio_wgpu_host_extension_store_changed() {
+    shell::note_host_extension_store_change();
+}
+
 /// 🗄️ wasm host storage hook: the page seeds the Shell's persisted keys from its own storage.
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen(js_name = semioWgpuSetHostStorage)]

@@ -1,0 +1,7 @@
+[
+  {"name":"withdraw", "value":null, "accepted":true},
+  {"name":"bounded scope", "value":{"pluginIds":["new"]}, "accepted":true},
+  {"name":"empty IDs", "value":{"pluginIds":[]}, "accepted":false},
+  {"name":"duplicate IDs", "value":{"pluginIds":["new","new"]}, "accepted":false},
+  {"name":"extra authority", "value":{"pluginIds":["new"],"origin":"other"}, "accepted":false}
+]

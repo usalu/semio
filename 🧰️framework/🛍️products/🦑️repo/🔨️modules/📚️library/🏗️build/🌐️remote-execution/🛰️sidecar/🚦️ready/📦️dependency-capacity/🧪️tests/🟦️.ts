@@ -3,11 +3,13 @@ import Ajv from "ajv";
 import {resolve} from "node:path";
 import {emptyReadyStateV1,READY_STAGES_V1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
 import {dependencyCapacityEvidenceV1,dependencyCapacityFitsV1} from "../🟦️.ts";
+import {nativeDirectoryCapacityRefusalV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+import {faultDetailLineV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 import schema from "../🔣️.json" with {type:"json"};
 import fixtures from "./🔣️.json" with {type:"json"};
 
-const root=resolve("workspace/.cache/b/d/m"),proof={root,usedBytes:fixtures.usedBytes,requestBytes:0,maximumPhysicalBytes:fixtures.capBytes};
-const lineOf=(cause:unknown)=>"[DATA] Fault detail / Fehlerdetail d3edb00a "+JSON.stringify([{name:"NativeDirectoryCapacityExceeded",message:"Directory partition capacity exceeded"},{name:"object",message:JSON.stringify(cause)}]);
+const root=resolve("workspace/.cache/b/d/m"),proof={root,usedBytes:fixtures.usedBytes,requestBytes:0 as const,maximumPhysicalBytes:fixtures.capBytes};
+const lineOf=(cause:Readonly<{root:string;usedBytes:number;requestBytes:number;maximumPhysicalBytes:number}>)=>faultDetailLineV1(nativeDirectoryCapacityRefusalV1({partition:cause.root,capacityBytes:cause.maximumPhysicalBytes,measuredBytes:cause.usedBytes,requestBytes:cause.requestBytes}));
 const line=lineOf(proof),ajv=new Ajv({strict:true}),validate=ajv.compile({...schema,$ref:"#/definitions/Observation"});
 
 test("the dependency hold accepts authoritative typed detail for its own over-cap root",()=>{

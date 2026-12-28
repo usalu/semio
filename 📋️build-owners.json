@@ -11520,6 +11520,12 @@
       "packages": []
     },
     {
+      "name": "semio-framework-pixels-kernel-laws",
+      "root": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-pixels-layer-style",
       "root": "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust/Cargo.toml",
@@ -11784,9 +11790,27 @@
       "packages": []
     },
     {
+      "name": "semio-framework-surface-paint-auto-pick",
+      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-surface-paint-model",
       "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-surface-paint-wasm-session",
+      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-surface-paint-zoom",
+      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -11880,15 +11904,105 @@
       "packages": []
     },
     {
+      "name": "semio-hub-stdio-documents-component",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-hub-stdio-dwg-owner-component",
       "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️dwg-owner/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️dwg-owner/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
+      "name": "semio-hub-stdio-gltf-editor-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-gltf-editor-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/✏️editor/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-gltf-owner-component",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️gltf-owner/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️gltf-owner/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-gltf-viewer-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-gltf-viewer-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧊️gltf/👁️viewer/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-las-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-las-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/☁️las/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-mesh-gltf-prototype-component",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️gltf-prototype/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️gltf-prototype/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-obj-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-obj-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🗽️obj/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-hub-stdio-office-xlsx-prototype-component",
       "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-ply-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-ply-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🧱️ply/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-stl-apps",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-hub-stdio-stl-registration",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/🪪️registration/📦️packages/🦀️rust",
+      "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🗃️apps/🔺️stl/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14916,6 +15030,24 @@
       "packages": []
     },
     {
+      "name": "semio-plugin-instance-jobs-declarations",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-plugin-instance-typed-ops-child-turn",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-plugin-instance-typed-ops-quote-laws",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-plugin-interpreter-instance",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust/Cargo.toml",
@@ -15410,6 +15542,12 @@
       "packages": []
     },
     {
+      "name": "semio-plugin-runtime-ops-laws",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-plugin-runtime-ops-raw-media",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust/Cargo.toml",
@@ -15431,6 +15569,12 @@
       "name": "semio-renderer-camera",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "semio-renderer-projected-linework-edges",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -15880,6 +16024,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-draw-drawing-editor-tests-3",
+      "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-editor-tool",
       "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust/Cargo.toml",
@@ -16249,6 +16399,36 @@
       "name": "semio-s-artifact-layout-original-body",
       "root": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔎️original-body/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-commands-dispatch",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️dispatch/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️dispatch/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-commands-media",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-commands-paint",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-mut-groups",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👥️groups/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/👥️groups/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-mut-paint-content",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-content/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-content/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -17254,6 +17434,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-puzzle-2d-pdf-export",
+      "root": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-puzzle-2d-retained-engine",
       "root": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️retained-engine/📦️packages/🦀️rust/Cargo.toml",
@@ -17353,6 +17539,36 @@
       "name": "semio-s-artifact-raster-raster-editor-mounted-tests",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-mounted-fixtures",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-load-tests",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-documents-tests",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-photo-tests",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-reopen-tests",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -17503,6 +17719,12 @@
       "name": "semio-s-artifact-stdio-exchange-table",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📊️table/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/📊️table/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-gltf-draco",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -17950,6 +18172,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-xlsx-base-worksheet-primitives",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🧩️worksheet-primitives/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🧩️worksheet-primitives/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-xlsx-base-worksheet-read",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📖️worksheet-read/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📖️worksheet-read/📦️packages/🦀️rust/Cargo.toml",
@@ -18253,6 +18481,12 @@
       "name": "semio-ui-contract-values-original",
       "root": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-ui-point-plot",
+      "root": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -30040,9 +30274,21 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-raster-raster-editor-store-preparation",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-raster-raster-editor-view",
       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-mask-work",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -31522,6 +31768,18 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-stdio-gltf-examples",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-gltf-viewer",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-stdio-gltf-exports-graphql",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔗️graphql/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📤️exports/🔗️graphql/📦️packages/🦀️rust/Cargo.toml",
@@ -31753,6 +32011,12 @@
       "name": "semio-s-artifact-stdio-gltf-mutations-mut-any-10",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🦴️skin/🔀️reorder/🧪️tests/🔀️flips/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🦴️skin/🔀️reorder/🧪️tests/🔀️flips/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-gltf-mutations-mut-any-11",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/💎️material/🏷️rename/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/💎️material/🏷️rename/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -36321,6 +36585,24 @@
       "name": "semio-s-artifact-draw-drawing-editor-surface-tests",
       "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-stroke",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-stroke-work",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-raster-raster-editor-commands-3",
+      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     }
   ],

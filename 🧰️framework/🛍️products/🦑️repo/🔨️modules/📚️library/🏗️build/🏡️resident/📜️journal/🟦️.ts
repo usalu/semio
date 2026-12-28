@@ -122,10 +122,14 @@ export async function runChangeJournalServiceV1(options:ChangeJournalServiceOpti
   await stop(reason);
   throw refuseBuildV1("refused","journal.cannot-vouch",{reason});
  };
+ let probe:string|undefined,probes=0,misses=0,probedAt=now();
  try{
   supervisor=createSupervisor({
    root,policy:{...watcherPolicy,watcherLatencyMilliseconds:policy.watcherLatencyMilliseconds},filter:{excluded},rooted:exclude.rooted,names:exclude.names,binary,backend:binary?"native":"portable",latencyMs:policy.watcherLatencyMilliseconds,fenceDirectory:fence,instance,log,
-   onBatch:async rows=>{writer.append(rows as readonly ChangeRowV1[],now());},
+   onBatch:async rows=>{
+    if(probe!==undefined&&(rows as readonly ChangeRowV1[]).some(row=>row[2]===probe)){probe=undefined;misses=0;}
+    writer.append(rows as readonly ChangeRowV1[],now());
+   },
    onLost:(scope,reason)=>{writer.lost(reason,scope,now());},
    onTrust:state=>{
     const lost=trust==="exact"&&state.trust!=="exact";trust=state.trust;
@@ -154,6 +158,11 @@ export async function runChangeJournalServiceV1(options:ChangeJournalServiceOpti
   if(!changeLockOwnedV1(directory)){void stop("lock-lost");return;}
   if(at-activity>policy.idleShutdownMilliseconds){void stop("idle");return;}
   if(residentBytes()>policy.maximumResidentBytes){void stop("memory");return;}
+  if(at-probedAt>=policy.deafProbeMilliseconds){
+   if(probe!==undefined&&++misses>=policy.deafProbeMisses){void stop("deaf");return;}
+   probedAt=at;probe=fence+"/deaf-"+process.pid+"-"+(++probes);
+   try{mkdirSync(join(root,...fence.split("/")),{recursive:true});writeFileSync(join(root,...probe.split("/")),"");}catch{probe=undefined;}
+  }
   if(at-swept>10000){
    swept=at;
    const base=join(root,...fence.split("/"));

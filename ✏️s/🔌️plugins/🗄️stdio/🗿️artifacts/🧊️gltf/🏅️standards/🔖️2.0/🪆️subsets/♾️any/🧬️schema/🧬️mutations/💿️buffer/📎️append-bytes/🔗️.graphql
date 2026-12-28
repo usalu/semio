@@ -1,0 +1,8 @@
+# append-buffer-bytes mutation facet.
+input GltfAppendedBufferViewV1Input { buffer: Int!, byteOffset: Int, byteLength: Int!, byteStride: Int, target: Int, name: String }
+input GltfAppendBufferBytesPayloadV1 {
+  buffer: Int!
+  data: String!
+  bufferView: GltfAppendedBufferViewV1Input
+}
+type GltfAppendBufferBytesMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

@@ -1,0 +1,6 @@
+[
+  {"owner":"plan","answer":"plan","sameShell":true,"before":true,"stale":true},
+  {"owner":"plan","answer":"world","sameShell":true,"before":true,"stale":false},
+  {"owner":"plan","answer":"plan","sameShell":false,"before":true,"stale":false},
+  {"owner":"plan","answer":"plan","sameShell":true,"before":false,"stale":false}
+]

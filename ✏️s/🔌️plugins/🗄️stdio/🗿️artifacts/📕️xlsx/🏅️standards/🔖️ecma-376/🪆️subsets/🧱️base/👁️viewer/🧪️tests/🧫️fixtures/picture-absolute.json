@@ -1,0 +1,11 @@
+{
+  "sheet": "Absolute",
+  "xEmu": 95250,
+  "yEmu": -47625,
+  "widthEmu": 190500,
+  "heightEmu": 95250,
+  "captions": {
+    "en": "Picture at absolute position x +10 px, y -5 px: Picture (20 \u00d7 10 px; preview below)",
+    "de": "Bild an absoluter Position x +10 px, y -5 px: Picture (20 \u00d7 10 px; Vorschau unten)"
+  }
+}

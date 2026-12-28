@@ -100,7 +100,10 @@ type ChangeLayerAdjustmentParameter {layerId: String! parameter: String! expecte
 type ChangeCanvas { expected: RasterCanvas! canvas: RasterCanvas! }
 type ChangeGuides { expected: [RasterGuide!]! guides: [RasterGuide!]! }
 type ChangeLayerClipping { layerId: String! clipping: Boolean! }
+type EraseSimilar { layerId: String!, target: String!, seed: RasterSeed!, tolerance: Int!, contiguous: Boolean!, selection: [RasterSelectionSpan!] }
 type ChangeLayerContent { layerId: String! expectedImageKey: String content: RasterLayerContent pixels: RasterPixelContent! transform: RasterTransform }
+type ChangeLayerAlphaLocked { layerId: String! alphaLocked: Boolean! }
+type ChangeLayerStyle { layerId: String! style: LayerStyle }
 
 union RasterMutation =
     ChangeLayerAdjustmentParameter |
@@ -113,6 +116,9 @@ union RasterMutation =
   | ChangeGuides
   | ChangeLayerClipping
   | ChangeLayerContent
+  | EraseSimilar
+  | ChangeLayerStyle
+  | ChangeLayerAlphaLocked
   | ReorderLayers
   | RenameLayer
   | ChangeLayerLocked
@@ -136,8 +142,8 @@ union RasterMutation =
 
 type ChangeLayerTransform {layerId: String! expected: RasterTransform! transform: RasterTransform!}
 
-type RasterStrokePoint { x: Float!, y: Float! }
-type RasterBrush { size: Float!, hardness: Float!, opacity: Float!, color: [Float!]! }
+type RasterStrokePoint { x: Float!, y: Float!, pressure: Int! }
+type RasterBrush { size: Float!, hardness: Float!, opacity: Float!, color: [Float!]!, pressureSize: Boolean!, pressureOpacity: Boolean! }
 type RasterSelectionSpan { start: Int!, length: Int!, coverage: Int! }
 type PaintStroke { layerId: String!, target: String!, tool: String!, brush: RasterBrush!, points: [RasterStrokePoint!]!, selection: [RasterSelectionSpan!], split: RasterStrokeSplit }
 type RasterStrokeSplit { original: String!, opens: Boolean! }

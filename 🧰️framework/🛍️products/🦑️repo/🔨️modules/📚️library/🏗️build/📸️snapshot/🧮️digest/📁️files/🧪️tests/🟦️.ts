@@ -24,3 +24,18 @@ test("copied files stream their bytes and links retain their portable targets",a
   await expect(snapshotFillHashesV1(copied,root,entries,["text"],AbortSignal.abort(Error("stop hashing")))).rejects.toThrow("stop hashing");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("refreshed source hashing uses the issued parent and rejects foreign authority",async()=>{
+ const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const parent=routing.createScriptProcessEnvelope({version:1,owner:"fixture:snapshot-parent",maximumElapsedMilliseconds:600000},{fixture:"parent"},Date.now());
+ const foreign=routing.createScriptProcessEnvelope({version:1,owner:"fixture:foreign",maximumElapsedMilliseconds:600000},{fixture:"foreign"},Date.now());
+ const keys=["SEMIO_ADMITTED_SOURCE_FILE_OBSERVATION_V2","SEMIO_TOOL_SOURCE_SNAPSHOT",routing.SCRIPT_PROCESS_INVOCATION_ENV],saved=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
+ try{
+  process.env.SEMIO_ADMITTED_SOURCE_FILE_OBSERVATION_V2="1";process.env.SEMIO_TOOL_SOURCE_SNAPSHOT=process.execPath;process.env[routing.SCRIPT_PROCESS_INVOCATION_ENV]=JSON.stringify(foreign);
+  await routing.withScriptProcessEnvelope(parent,async owner=>{
+   const environment=routing.scriptInvocationEnvironment(owner,process.env);
+   await snapshotFillHashesV1("/","/",{},[],undefined,undefined,environment);
+   await expect(snapshotFillHashesV1("/","/",{},[],undefined,undefined,process.env)).rejects.toThrow("Nested Original process envelope must preserve its actual parent");
+  });
+ }finally{for(const key of keys){if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];}}
+});

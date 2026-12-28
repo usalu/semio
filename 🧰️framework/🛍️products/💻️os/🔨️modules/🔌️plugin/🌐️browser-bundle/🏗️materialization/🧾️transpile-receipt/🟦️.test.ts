@@ -7,7 +7,7 @@ import { admitTranspileReceiptV1, selectedTranspileCoresV1, verifyPublishedCores
 test("durable receipt binds stage observations and selected cores", () => {
   const receipt = admitTranspileReceiptV1(fixture);
   expect(selectedTranspileCoresV1(receipt)).toEqual([{ path: "example.core.wasm", sha256: fixture.optimized[0]!.observation.files[0]!.sha256, bytes: 9 }]);
-  const local = structuredClone(fixture); local.profile = "prototype"; local.optimized = [];
+  const local = structuredClone(fixture); local.profile = "prototype"; local.optimization = "omitted"; local.optimized = [];
   expect(selectedTranspileCoresV1(admitTranspileReceiptV1(local))[0]!.sha256).toBe(fixture.transpile.files[0]!.sha256);
   for (const change of [
     (x: any) => x.transpile.digest = "0".repeat(64),
@@ -18,6 +18,23 @@ test("durable receipt binds stage observations and selected cores", () => {
     (x: any) => x.optimized.push(x.optimized[0]),
     (x: any) => x.optimized[0].observation.files[0].path = "other.wasm",
   ]) { const invalid = structuredClone(fixture); change(invalid); expect(() => admitTranspileReceiptV1(invalid)).toThrow(); }
+});
+
+test("a release states whether optimization was applied or omitted", () => {
+  const validate = new Ajv().compile({ ...schema, $ref: "#/definitions/Receipt" });
+  for (const [optimization, rows, admitted] of [["applied", 1, true], ["applied", 0, false], ["omitted", 0, true], ["omitted", 1, false]] as const) {
+    const receipt = structuredClone(fixture); receipt.optimization = optimization; receipt.optimized = receipt.optimized.slice(0, rows);
+    expect(validate(receipt)).toBe(true);
+    if (!admitted) { expect(() => admitTranspileReceiptV1(receipt)).toThrow(); continue; }
+    expect(selectedTranspileCoresV1(admitTranspileReceiptV1(receipt))[0]!.sha256).toBe((rows ? fixture.optimized[0]!.observation : fixture.transpile).files[0]!.sha256);
+  }
+  for (const rows of [0, 1]) {
+    const silent: any = structuredClone(fixture); delete silent.optimization; silent.optimized = silent.optimized.slice(0, rows);
+    expect(validate(silent)).toBe(false);
+    expect(() => admitTranspileReceiptV1(silent)).toThrow();
+  }
+  const local = structuredClone(fixture); local.profile = "prototype";
+  expect(() => admitTranspileReceiptV1(local)).toThrow();
 });
 
 test("receipt schema agrees with independent validator", () => {

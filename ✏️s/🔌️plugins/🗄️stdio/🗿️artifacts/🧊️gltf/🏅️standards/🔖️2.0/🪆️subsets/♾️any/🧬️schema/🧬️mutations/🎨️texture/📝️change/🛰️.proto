@@ -1,0 +1,11 @@
+// change-texture mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeTexturePayloadV1 {
+  uint64 texture = 1;
+  optional string name = 2;
+  optional uint64 source = 3;
+  optional uint64 sampler = 4;
+  bool restoring = 5;
+}
+message GltfChangeTextureMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

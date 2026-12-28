@@ -1,0 +1,126 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "cases"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "cases": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "before",
+     "after",
+     "expected",
+     "status"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "before": {
+      "type": "object",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "lines"
+         ],
+         "properties": {
+          "lines": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       ]
+      }
+     },
+     "after": {
+      "type": "object",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "lines"
+         ],
+         "properties": {
+          "lines": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       ]
+      }
+     },
+     "status": {
+      "enum": [
+       0,
+       1
+      ]
+     },
+     "expected": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "kind",
+        "change",
+        "status"
+       ],
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "change": {
+         "enum": [
+          "new",
+          "worsened",
+          "inherited"
+         ]
+        },
+        "status": {
+         "enum": [
+          "near",
+          "over"
+         ]
+        },
+        "item": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -7,6 +7,7 @@ use super::*;
 
 use semio_framework_surface_paint_model::{stroke_tool, samples_source, tonal_range_name};
 
+
 struct RetouchSource {
     layer_id: String,
     point: [f64; 2],
@@ -21,9 +22,47 @@ pub(super) struct PixelToolState {
     dither: bool,
     pub(super) stops: Vec<(u32, [u8; 4])>,
     tonal_range: &'static str,
+    ends: std::collections::HashMap<StrokeKey, [f64; 2]>,
+    hover: Option<Point>,
 }
 
+/// 🔚️ Whose stroke an end belongs to: layer, tool, whether it painted the mask, and the pixel grid.
+type StrokeKey = (String, &'static str, bool, u32, u32);
+
 impl RasterHost {
+    fn stroke_key(&self, id: &str, tool: &'static str) -> Option<StrokeKey> {
+        let (_, (width, height)) = gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true)?;
+        Some((id.to_owned(), tool, self.paint_target == PaintTarget::Mask, width, height))
+    }
+
+    /// 🔚️ Where the last stroke of `tool` on the selected layer's target ended, in its image pixels, whatever made it.
+    pub(super) fn stroke_end(&self, tool: &'static str) -> Option<[f64; 2]> {
+        self.pixel_tools.ends.get(&self.stroke_key(self.selected_ids.first()?, tool)?).copied()
+    }
+
+    pub(super) fn remember_stroke_end(&mut self, id: &str, tool: &'static str, point: [f64; 2]) {
+        if let Some(key) = self.stroke_key(id, tool) {
+            self.pixel_tools.ends.insert(key, point);
+        }
+    }
+
+    pub(super) fn hover_stroke(&mut self, world: Point) {
+        self.pixel_tools.hover = Some(world);
+    }
+
+    /// 📏️ The line a Shift+click would paint now: from the last stroke end to the hovered pixel, while Shift is held and no
+    /// stroke is in flight.
+    pub(super) fn straight_line_preview(&self) -> Option<([f64; 2], [f64; 2])> {
+        if !self.pointer_shift() || self.paint_gesture.is_some() {
+            return None;
+        }
+        let tool = stroke_tool(&self.active_utility).filter(|tool| *tool != "gradient")?;
+        let from = self.stroke_end(tool)?;
+        let (placement, _) = gesture::target(self, &self.document.layers, self.selected_ids.first()?, Affine::IDENTITY, true)?;
+        let to = gesture::inverted(placement)? * self.pixel_tools.hover?;
+        Some((from, [to.x, to.y]))
+    }
+
     /// 🎛️ The gradient shape, dithering and colour stops (`at` in 0..=65536) the next gradient paints and the tonal range
     /// dodge and burn strokes act on; `true` when anything changed.
     pub fn set_paint_tool_options(&mut self, radial: bool, dither: bool, stops: &[(u32, [u8; 4])], tonal_range: &str) -> bool {
@@ -73,7 +112,12 @@ impl RasterHost {
             }
             return;
         }
-        let Some(mut gesture) = PaintGesture::begin(self, world, tool) else {
+        let from = if self.pointer_shift() && tool != "gradient" { self.stroke_end(tool) } else { None };
+        let start = from.and_then(|from| {
+            let (placement, _) = gesture::target(self, &self.document.layers, self.selected_ids.first()?, Affine::IDENTITY, false)?;
+            Some(placement * Point::new(from[0], from[1]))
+        });
+        let Some(mut gesture) = PaintGesture::begin(self, start.unwrap_or(world), tool) else {
             self.paint_edit = PaintGesture::locked_edit(self, world, tool);
             return;
         };
@@ -85,6 +129,19 @@ impl RasterHost {
             }
         }
         gesture.preview_retouch(self, tool);
+        if let (Some(from), Some(start)) = (from, start) {
+            let mut end = world;
+            if matches!(gesture.command.params, EditParams::Retouch { .. }) {
+                if let Some((placement, back)) = gesture::target(self, &self.document.layers, &gesture.command.layer_id, Affine::IDENTITY, false).and_then(|(placement, _)| Some((placement, gesture::inverted(placement)?))) {
+                    let local = back * end;
+                    let [x, y] = gesture::straight_retouch_end(from, [local.x, local.y], f64::from(self.brush_size));
+                    end = placement * Point::new(x, y);
+                }
+            }
+            if end != start {
+                gesture.push(end, self.pointer_pressure);
+            }
+        }
         self.paint_gesture = Some(gesture);
     }
 
@@ -153,6 +210,13 @@ impl RasterHost {
         let Some((placement, extent)) = gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true) else { return };
         let world = camera * placement;
         let zoom = self.camera.zoom.max(f64::EPSILON);
+        if let Some((from, to)) = self.straight_line_preview() {
+            let mut path = BezPath::new();
+            path.move_to((from[0], from[1]));
+            path.line_to((to[0], to[1]));
+            scene.stroke(&Stroke::new(3.0 / zoom), world, Color::from_rgba8(0, 0, 0, 200), None, &path);
+            scene.stroke(&Stroke::new(1.0 / zoom), world, Color::from_rgba8(255, 204, 0, 255), None, &path);
+        }
         if tool == "gradient" {
             let dragged = self.paint_gesture.as_ref().and_then(|gesture| Some((*gesture.points.first()?, *gesture.points.get(1)?)));
             let keyed = self.keyboard.anchor.zip(self.keyboard.cursor).map(|(a, b)| ([f64::from(a.x) + 0.5, f64::from(a.y) + 0.5], [f64::from(b.x) + 0.5, f64::from(b.y) + 0.5]));

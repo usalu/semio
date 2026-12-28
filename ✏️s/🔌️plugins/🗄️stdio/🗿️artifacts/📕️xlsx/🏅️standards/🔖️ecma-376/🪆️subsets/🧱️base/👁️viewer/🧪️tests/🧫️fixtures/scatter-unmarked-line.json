@@ -1,0 +1,38 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "xValues": [
+      100,
+      -10,
+      2
+    ],
+    "values": [
+      3,
+      9,
+      -3
+    ],
+    "connected": true,
+    "additionalSeries": [],
+    "markers": false
+  },
+  "positions": [
+    [
+      300,
+      80
+    ],
+    [
+      20,
+      20
+    ],
+    [
+      50.54545454545455,
+      140
+    ]
+  ],
+  "captions": {
+    "en": "Scatter chart with connecting lines “Sales <svg onload=\"alert(1)\">” at E3 — cached pairs: (100; 3); (-10; 9); (2; -3) (may be outdated)",
+    "de": "Punktdiagramm mit Verbindungslinien “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Paare: (100; 3); (-10; 9); (2; -3) (möglicherweise veraltet)"
+  }
+}

@@ -836,7 +836,7 @@ pub enum MessageEndpoint {
 }
 
 pub use ::replication::wire::command_ingress::{
-    FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+    command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
     OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
 };
@@ -1109,7 +1109,7 @@ use semio_framework_pack_json::ArtifactCanonicalJsonNode as Node;
 #[cfg(test)]
 use semio_framework_value::Number;
 #[cfg(test)]
-use semio_framework_kernel_media_jobs::{FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_RUNS, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_SCHEMA, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion};
+use semio_framework_kernel_media_jobs::{FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_RUNS, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, ImportStagingScope, IMPORT_ARGUMENT_RUN, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_SCHEMA, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion};
 
 //#region 🔖️Effect
 #[cfg(test)]

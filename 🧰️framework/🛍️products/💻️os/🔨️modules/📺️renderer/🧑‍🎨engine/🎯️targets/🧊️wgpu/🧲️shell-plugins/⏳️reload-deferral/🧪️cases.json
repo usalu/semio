@@ -1,0 +1,281 @@
+[
+  {
+    "name": "independent selected plugins progress while the active closure stays resident",
+    "selected": [
+      "active",
+      "codec",
+      "other"
+    ],
+    "blocked": [
+      "active"
+    ],
+    "edges": [
+      [
+        "active",
+        [
+          "codec"
+        ]
+      ],
+      [
+        "other",
+        [
+          "shared"
+        ]
+      ],
+      [
+        "codec",
+        [
+          "shared"
+        ]
+      ]
+    ],
+    "safe": [
+      "other"
+    ],
+    "deferred": [
+      "active",
+      "codec"
+    ]
+  },
+  {
+    "name": "an unchanged active owner protects a changed transitive prerequisite",
+    "selected": [
+      "base",
+      "foreign"
+    ],
+    "blocked": [
+      "active"
+    ],
+    "edges": [
+      [
+        "active",
+        [
+          "middle"
+        ]
+      ],
+      [
+        "middle",
+        [
+          "base"
+        ]
+      ]
+    ],
+    "safe": [
+      "foreign"
+    ],
+    "deferred": [
+      "base"
+    ]
+  },
+  {
+    "name": "changed dependents of a deferred prerequisite stay in its transaction",
+    "selected": [
+      "base",
+      "dependent",
+      "sibling"
+    ],
+    "blocked": [
+      "active"
+    ],
+    "edges": [
+      [
+        "active",
+        [
+          "base"
+        ]
+      ],
+      [
+        "dependent",
+        [
+          "bridge"
+        ]
+      ],
+      [
+        "bridge",
+        [
+          "base",
+          "shared"
+        ]
+      ],
+      [
+        "sibling",
+        [
+          "shared"
+        ]
+      ]
+    ],
+    "safe": [
+      "sibling"
+    ],
+    "deferred": [
+      "base",
+      "dependent"
+    ]
+  },
+  {
+    "name": "an unchanged active dependency does not prevent an independent dependent update",
+    "selected": [
+      "consumer"
+    ],
+    "blocked": [
+      "active"
+    ],
+    "edges": [
+      [
+        "consumer",
+        [
+          "active"
+        ]
+      ]
+    ],
+    "safe": [
+      "consumer"
+    ],
+    "deferred": []
+  },
+  {
+    "name": "cycles terminate and unrelated selections remain eligible",
+    "selected": [
+      "cycle-a",
+      "cycle-b",
+      "independent"
+    ],
+    "blocked": [
+      "cycle-a"
+    ],
+    "edges": [
+      [
+        "cycle-a",
+        [
+          "cycle-b"
+        ]
+      ],
+      [
+        "cycle-b",
+        [
+          "cycle-a"
+        ]
+      ]
+    ],
+    "safe": [
+      "independent"
+    ],
+    "deferred": [
+      "cycle-a",
+      "cycle-b"
+    ]
+  },
+  {
+    "name": "an unidentifiable blocked owner does not stall the catalogue",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "blocked": [
+      "unknown"
+    ],
+    "edges": [],
+    "safe": [
+      "a",
+      "b"
+    ],
+    "deferred": []
+  },
+  {
+    "name": "deferred dependency chains can run in either direction at a selected generation",
+    "selected": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        [
+          "x"
+        ]
+      ],
+      [
+        "x",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        [
+          "y"
+        ]
+      ],
+      [
+        "y",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        [
+          "d"
+        ]
+      ]
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ]
+  },
+  {
+    "name": "incumbent and candidate edges from the same owner both protect their selected prerequisites",
+    "selected": [
+      "abandoned",
+      "candidate",
+      "independent",
+      "owner"
+    ],
+    "blocked": [
+      "owner"
+    ],
+    "edges": [
+      [
+        "owner",
+        [
+          "abandoned"
+        ]
+      ],
+      [
+        "owner",
+        [
+          "candidate"
+        ]
+      ],
+      [
+        "independent",
+        [
+          "shared"
+        ]
+      ],
+      [
+        "candidate",
+        [
+          "shared"
+        ]
+      ]
+    ],
+    "safe": [
+      "independent"
+    ],
+    "deferred": [
+      "abandoned",
+      "candidate",
+      "owner"
+    ]
+  }
+]

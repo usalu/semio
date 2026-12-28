@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "omitted": [".🧬semio/🌐hub", ".🧬semio/🎓️teaching", ".🧬semio/🔗space", ".🧬semio/🦑️repo/🎫️tickets"],
+  "needed": [],
+  "outputFolder": "🗑️generated"
+}

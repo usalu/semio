@@ -5,7 +5,7 @@ use crate::theme::Rgba;
 
 #[test]
 fn fixed_mesh_gpu_registry_rejects_capacity_plus_one_and_returns_exact_owner() {
-    let mut registry = FixedMeshGpuRegistry::default();
+    let mut registry = FixedMeshGpuRegistry::<_>::default();
     for index in 0..MESH_GPU_TABLE_CAPACITY {
         let key = MeshGpuKey::new(&format!("mesh-{index}")).expect("bounded key");
         registry.insert(MeshGpuEntry { key, version: index as u64, value: Box::new(index) }).ok().expect("fixed mesh slot");
@@ -23,7 +23,7 @@ fn fixed_mesh_gpu_registry_rejects_capacity_plus_one_and_returns_exact_owner() {
 
 #[test]
 fn fixed_mesh_gpu_registry_version_identity_rejects_stale_aba_lookup() {
-    let mut registry = FixedMeshGpuRegistry::default();
+    let mut registry = FixedMeshGpuRegistry::<_>::default();
     registry.insert(MeshGpuEntry { key: MeshGpuKey::new("terrain").expect("bounded key"), version: 7, value: 70u64 }).ok().expect("first generation");
     assert_eq!(registry.get("terrain", 7), Some(&70));
     let old = registry.take(0).expect("old generation owner");
@@ -111,4 +111,20 @@ fn world_mesh_instance_packs_policy_and_standard_material_into_one_fixed_stride(
     assert_eq!(gpu.surface_parameters, [1.0, 1.0, 1.0, 0.0]);
     assert_eq!(gpu.flags, [3.0, 0.2, 0.63, 0.27]);
     assert_eq!(gpu.emissive_cutoff, [0.0, 0.0, 0.0, -1.0]);
+}
+
+#[test]
+fn preview_registry_retains_only_accepted_generations_and_one_staged_generation() {
+    const CAPACITY: usize = MESH_GPU_ACCEPTED_PREVIEW_CAPACITY + 1;
+    let mut registry = FixedMeshGpuRegistry::<usize, CAPACITY>::default();
+    let key = MeshGpuKey::new("@world-preview/test").unwrap();
+    for index in 0..CAPACITY {
+        assert!(registry.insert(MeshGpuEntry { key, version: index as u64, value: index }).is_ok());
+    }
+    let next = MeshGpuEntry { key, version: CAPACITY as u64, value: CAPACITY };
+    assert!(registry.is_full());
+    let refused = registry.insert(next).err().unwrap();
+    assert_eq!(registry.take(0).unwrap().value, 0);
+    assert!(registry.insert(refused).is_ok());
+    assert_eq!(registry.get("@world-preview/test", CAPACITY as u64), Some(&CAPACITY));
 }

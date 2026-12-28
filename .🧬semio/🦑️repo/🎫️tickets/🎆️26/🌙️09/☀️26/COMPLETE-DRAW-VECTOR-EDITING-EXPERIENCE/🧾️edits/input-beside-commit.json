@@ -1,0 +1,62 @@
+{
+ "plan": "input-beside-commit",
+ "owner": "a063",
+ "after": [
+  "input-beside-commit-law",
+  "input-beside-commit-owner-law",
+  "hover-never-holds-the-queue-law"
+ ],
+ "complete": true,
+ "note": "Edits 1.5-1.8 are the cure for the order hover, press, drag, release: a hover waits at most 250 ms (4096 steps without a clock) for the scene; a gesture job cannot see the commands queued behind it. 1.1-1.4 are the stale-revision path. Never compiled. Not to be applied before the coordinator says so.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{prepare_source(source,document)}",
+   "replace": "pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{\n let newer=MOUNTED.with(|r|r.borrow().instances[source.instance as usize%INSTANCES].is_some_and(|i|i.identity.instance==source.instance&&i.identity.generation>source.generation));\n !newer&&prepare_source(source,document)\n}"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "    /// 🚪️ Admits the live owner after retiring its slot's cancelled predecessor",
+   "replace": "    /// 🫳️ Whether `command` is a hover of an older revision than the session at rest: it has nothing left to say. A move while the session owns a press is never one, so a drag keeps every point.\n    pub fn hover_is_superseded(&mut self, command: &DrawingCommand, source: SceneIdentity) -> bool {\n        if !matches!(command, DrawingCommand::CanvasPointerMove(_)) {\n            return false;\n        }\n        let Some((active, observed)) = self.active else { return false };\n        observed.instance == source.instance && source.generation < observed.generation && self.operations.get_mut(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.tool.at_rest())\n    }\n\n    /// 🚪️ Admits the live owner after retiring its slot's cancelled predecessor"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "        let mut moved = false;\n        if let Some((active, observed_revision)) = self.active {\n",
+   "replace": "        if self.hover_is_superseded(command, source_identity) {\n            return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));\n        }\n        let mut moved = false;\n        if let Some((active, observed_revision)) = self.active {\n"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            let admitted=semio_s_artifact_draw_drawing_scene_mounted::with_query(source_identity,|status,borrowed|match status {\n                semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Pending=>Ok(None),\n                semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Ready=>{\n                    let borrowed=borrowed.unwrap();\n                    if query.traversal_complete{query.cursor.validate_cache(&borrowed)?;Ok(Some(true))}\n                    else{Ok(Some(query.cursor.advance(snapshot,&borrowed)))}\n                },\n                _=>Err(Fault::from(\"drawing.operation.pointer-geometry-is-unavailable-or-changed\")),\n            });\n            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{self.abandon(live_key);return Err(fault)}};",
+   "replace": "            let mut gone=false;\n            let admitted=semio_s_artifact_draw_drawing_scene_mounted::with_query(source_identity,|status,borrowed|match status {\n                semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Pending=>Ok(None),\n                semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Ready=>{\n                    let borrowed=borrowed.unwrap();\n                    if query.traversal_complete{query.cursor.validate_cache(&borrowed)?;Ok(Some(true))}\n                    else{Ok(Some(query.cursor.advance(snapshot,&borrowed)))}\n                },\n                status=>{\n                    gone=matches!(status,semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Stale|semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Unavailable);\n                    Err(Fault::from(\"drawing.operation.pointer-geometry-is-unavailable-or-changed\"))\n                },\n            });\n            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{let (quiet,window_transient)=(gone&&query.hover,session.window_transient.clone());self.abandon(live_key);return if quiet{Ok(Some((Emit::default(),window_transient)))}else{Err(fault)}}};"
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "    /// 🚪️ Sweep the slots before advancing the shared retirement cursor.\n    close_begun: bool,\n}",
+   "replace": "    /// 🚪️ Sweep the slots before advancing the shared retirement cursor.\n    close_begun: bool,\n    /// ⏳️ When the pending hover began to wait for the scene, and the steps it has waited.\n    hover_waits: (Option<u64>, u32),\n}\n\n/// ⏳️ How long a hover waits for the scene before it completes without an answer: the commands behind it run one at a time and never wait for a hover.\nconst HOVER_PATIENCE_MS: u64 = 250;\n/// 🪢️ The most steps a hover waits where no clock answers.\nconst HOVER_PATIENCE_STEPS: u32 = 4_096;"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "shared_at: 0, close_begun: false }",
+   "replace": "shared_at: 0, close_begun: false, hover_waits: (None, 0) }"
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                session.point_query = Some(canvas_pointer_down::DrawingPointQuery::new(\n                    command.command_id(),",
+   "replace": "                self.hover_waits = (semio_framework_job::default_now_ms(), 0);\n                session.point_query = Some(canvas_pointer_down::DrawingPointQuery::new(\n                    command.command_id(),"
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "let Some(complete)=admitted else{return Ok(None)};",
+   "replace": "let Some(complete)=admitted else{if query.hover{self.hover_waits.1+=1;let late=self.hover_waits.0.zip(semio_framework_job::default_now_ms()).is_some_and(|(since,now)|now.saturating_sub(since)>=HOVER_PATIENCE_MS);if late||self.hover_waits.1>HOVER_PATIENCE_STEPS{let window_transient=session.window_transient.clone();self.abandon(live_key);return Ok(Some((Emit::default(),window_transient)))}}return Ok(None)};"
+  }
+ ]
+}

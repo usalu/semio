@@ -1,28 +1,21 @@
 /** 🧊️ The pure rules of the interactive 3D view: the camera presets, the mapping of the seven representations onto the variants of a model, the level of detail of a scale, the key that says when a model must be built again, and the spoken description of the model state. No 3D code is loaded here; the viewer, the model pipeline and the exporters sit behind {@link ./🚪️gate/🟦️.ts}, so a page that only draws pays nothing for them.
  *
- * A model is built for an asset at one pose or clip and one analytic setting and holds every authored scale and mode as a scene (`modelOfAsset`): the scale and the representation only select the scene (`sceneOf`: the scale and the mode of the view) and the variant of the view, so changing them never rebuilds the model; a preset only turns the camera.
+ * A model is built for the selected scale, pose or clip and analytic setting, with a scene for each representation mode. Other authored scales are prepared on demand and cached; the view selects a scene and variant and a preset only turns the camera.
  *
  * @see ./🚪️gate/🟦️.ts — the lazy entries
  * @see ../🧍️figure/🟦️.tsx — the figure that mounts it for the `model` viewpoint
  * @see ../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts — the owned WebGL2 viewer
  */
 import { VIEWS, authoredScales, modeOf, sceneIdOf } from "@teaching/staffage";
-import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowLayer, ForceQuantity, Language, StyleId, Styling, ThermalQuantity, View } from "@teaching/staffage";
+import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowLayer, ForceQuantity, Language, Mode, StyleId, Styling, ThermalQuantity, View } from "@teaching/staffage";
 import { formatNumber } from "@teaching/staffage";
 import { translator, type Key } from "../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../🗣️labels/🟦️.ts";
 
-/** 📷️ The camera presets of the 3D view, in the order of the keys 1 to 5: the three planar viewpoints, the axonometric drawing's direction and a perspective view. */
-export const CAMERA_PRESETS = ["elevation", "front", "plan", "axonometric", "perspective"] as const;
+import type { ModelGeometryQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
+import type { CameraPresetName } from "./📷️camera/🟦️.ts";
 
-/** 🔭️ One of {@link CAMERA_PRESETS}. */
-export type CameraPresetName = (typeof CAMERA_PRESETS)[number];
-
-/** 👁️ The preset a reader first sees. */
-export const DEFAULT_CAMERA: CameraPresetName = "perspective";
-
-/** ❓️ Whether a string names a camera preset. */
-export const isCameraPreset = (value: string | null | undefined): value is CameraPresetName => (CAMERA_PRESETS as readonly string[]).includes(value ?? "");
+export { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "./📷️camera/🟦️.ts";
 
 /** 🎭️ The variant of a model that shows a representation: the seven views are the variants of the model, under the id of the view. */
 export const variantOf = (view: View): string => view;
@@ -30,7 +23,7 @@ export const variantOf = (view: View): string => view;
 /** 🎥️ The views of a model in variant order. */
 export const MODEL_VIEWS: readonly View[] = VIEWS;
 
-/** 🧾️ What a model is built from. The `query` is a named pose or one clip (its time is the clock's, not part of the model); `scales` (default every authored scale) limits the model to those scales, as the 3D playground needs one scale for many assets. */
+/** 🧾️ What a model is built from. The `query` is a named pose or one clip (its time is the clock's, not part of the model); `scales` defaults to the selected scale and can explicitly request several. */
 export type SpatialRequest = {
   readonly view: View;
   /** 🎭️ The style the model is made in, never defaulted: `realistic` is the asset itself, every other style is built from the `volumes` of its rendition (the measured views stay realistic inside the same model). */
@@ -46,6 +39,8 @@ export type SpatialRequest = {
   readonly range?: DisplayRange;
   readonly theme?: "light" | "dark";
   readonly scales?: readonly number[];
+  readonly modes?: readonly Mode[];
+  readonly geometryQuality?: ModelGeometryQuality;
   /** 🌊️ The layers of the air flow the stage animates over the thermal view. They are not part of the model: the model of the stage never carries flow geometry, so the flow is shown once. */
   readonly flow?: readonly FlowLayer[];
 };
@@ -73,11 +68,11 @@ export function scaleChoices(asset: Asset, language: Language): readonly ScaleCh
   });
 }
 
-/** 🔑️ What, when it changes, makes the model a new one: the pose or clip, the style, and the analytic settings of the thermal and structural looks. The scale, the view and the camera are not part of it: they select a scene and a variant of the one model. */
+/** 🔑️ The prepared scale set, pose or clip, style and analytic settings; the view and camera select within a prepared model. */
 export function modelKey(asset: Asset, request: SpatialRequest): string {
   const { query } = request;
   const what = query.kind === "pose" ? ["pose", query.pose] : query.kind === "clip" ? ["clip", query.clip, query.space ?? "actor"] : [query.kind];
-  return JSON.stringify([asset.id, request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? null]);
+  return JSON.stringify([asset.id, request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? [request.scale], request.modes === undefined ? null : [...request.modes].sort(), request.geometryQuality ?? "authored"]);
 }
 
 /** 🗣️ The spoken description of the model state in a language: the asset, pose or clip with its time, the representation, the scale and the camera. */

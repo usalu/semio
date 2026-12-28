@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A small Cargo tree, the changes a journal reports about it and an overlay staged on it",
+  "type": "object", "additionalProperties": false, "required": ["version", "tree", "coverage", "steps", "overlay"],
+  "properties": {
+    "version": {"const": 1},
+    "tree": {"$ref": "#/definitions/Files"},
+    "coverage": {"type": "object", "additionalProperties": false, "required": ["rooted", "names"], "properties": {"rooted": {"type": "array", "items": {"type": "string"}}, "names": {"type": "array", "items": {"type": "string"}}}},
+    "steps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "write", "remove", "rename", "rows"], "properties": {"name": {"type": "string"}, "write": {"$ref": "#/definitions/Files"}, "remove": {"type": "array", "items": {"type": "string"}}, "rename": {"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}}, "rows": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3}}}}},
+    "overlay": {"type": "object", "additionalProperties": false, "required": ["write", "delete"], "properties": {"write": {"$ref": "#/definitions/Files"}, "delete": {"type": "array", "items": {"type": "string"}}}}
+  },
+  "definitions": {"Files": {"type": "object", "additionalProperties": {"type": "string"}}}
+}

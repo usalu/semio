@@ -2,7 +2,17 @@
   "schema": "semio.os.shell-history-traversal/v1",
   "code": "history.step-not-traversed",
   "notTraversed": {
-    "undo": { "en": "That change was not undone: the document changed meanwhile. Undo again.", "de": "Die Änderung wurde nicht rückgängig gemacht: Das Dokument hat sich inzwischen geändert. Mache sie erneut rückgängig." },
-    "redo": { "en": "That change was not redone: the document changed meanwhile. Redo again.", "de": "Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her." }
+    "undo": {
+      "en": "That change was not undone: the document changed meanwhile. Undo again.",
+      "de": "Die Änderung wurde nicht rückgängig gemacht: Das Dokument hat sich inzwischen geändert. Mache sie erneut rückgängig."
+    },
+    "redo": {
+      "en": "That change was not redone: the document changed meanwhile. Redo again.",
+      "de": "Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her."
+    }
+  },
+  "overtaken": {
+    "en": "The document kept changing, so this action was not applied — do it again.",
+    "de": "Das Dokument hat sich laufend geändert, deshalb wurde diese Aktion nicht angewendet — bitte wiederholen."
   }
 }

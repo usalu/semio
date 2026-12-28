@@ -28,6 +28,7 @@ message RasterConfig {
   string secondary_color = 17;
   // @state config
   string recent_colors = 19;
+  string copied_layer_style = 22;
   // @state config
   RasterViewAids view_aids = 18;
   // @state config
@@ -44,6 +45,16 @@ message RasterPaintTools {
   string shape_kind = 5;
   string text_edit = 6;
   uint32 shape_sides = 7;
+  bool magic_contiguous = 8;
+  bool sample_all_layers = 9;
+  bool eyedropper_sample_all = 10;
+  uint32 eyedropper_sample_size = 11;
+  bool pressure_size = 12;
+  bool pressure_opacity = 13;
+  string brush_presets = 14;
+  uint32 stroke_width = 15;
+  string stroke_position = 16;
+  uint32 stroke_opacity = 17;
 }
 
 message RasterSizeOptions {
@@ -66,6 +77,7 @@ message RasterViewAids {
   uint32 grid_spacing = 3;
   bool guides = 4;
   bool snapping = 5;
+  bool auto_select = 6;
 }
 
 message RasterPixelSelection {

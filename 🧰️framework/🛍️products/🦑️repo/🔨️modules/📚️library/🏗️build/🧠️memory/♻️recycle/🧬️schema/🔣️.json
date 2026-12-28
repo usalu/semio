@@ -33,7 +33,8 @@
         "passes": {"type": "integer", "minimum": 0, "maximum": 4096},
         "owners": {"type": "integer", "minimum": 0},
         "heapMegabytes": {"type": "integer", "minimum": 0},
-        "limitMegabytes": {"type": "integer", "minimum": 0}
+        "limitMegabytes": {"type": "integer", "minimum": 0},
+        "inventoryHandedOver": {"type": "boolean", "description": "EN: The initial inventory boundary already handed this read over. DE: Die erste Verzeichnisgrenze hat dieses Lesen bereits übergeben."}
       }
     },
     "Messages": {

@@ -1,0 +1,29 @@
+Cargo.toml
+🧰️framework/Cargo.toml
+# kernel history and its export list
+🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+🧰️framework/📦️packages/🦀️rust/🦀️.rs
+# instance registry, view split, turn split
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📥️staging/♻️reactor-lifecycle/🗃️instance-registry/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫙️empty-state/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📦️packages/🦀️rust/Cargo.toml
+# execution lease, scene, raster
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🟦️.ts
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🖨️raster.json
+# line scanner, leases, admission
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📏️lines/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🔒️leases/🪟️windows/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🔒️leases/🪟️windows/🧬️schema/🔣️.json
+🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/🔁️replaced-file/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🔣️.json
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/↔️width/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/↔️width/🔣️.json

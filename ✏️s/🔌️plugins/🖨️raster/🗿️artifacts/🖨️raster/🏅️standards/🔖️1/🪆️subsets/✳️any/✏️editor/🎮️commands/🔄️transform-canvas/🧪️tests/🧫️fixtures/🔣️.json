@@ -1,0 +1,163 @@
+{
+  "canvas": {
+    "x": -3,
+    "y": 2,
+    "width": 8,
+    "height": 5
+  },
+  "placement": [
+    2,
+    0.5,
+    -0.25,
+    1.5,
+    4,
+    -1
+  ],
+  "guides": [
+    {
+      "axis": "vertical",
+      "position": -1
+    },
+    {
+      "axis": "horizontal",
+      "position": 6
+    }
+  ],
+  "cases": [
+    {
+      "operation": "rotateClockwise",
+      "canvas": {
+        "x": -3,
+        "y": 2,
+        "width": 5,
+        "height": 8
+      },
+      "placement": [
+        -0.5,
+        2.0,
+        -1.5,
+        -0.25,
+        5,
+        9
+      ],
+      "guides": [
+        {
+          "axis": "horizontal",
+          "position": 4
+        },
+        {
+          "axis": "vertical",
+          "position": -2
+        }
+      ]
+    },
+    {
+      "operation": "rotateCounterclockwise",
+      "canvas": {
+        "x": -3,
+        "y": 2,
+        "width": 5,
+        "height": 8
+      },
+      "placement": [
+        0.5,
+        -2.0,
+        1.5,
+        0.25,
+        -6,
+        3
+      ],
+      "guides": [
+        {
+          "axis": "horizontal",
+          "position": 8
+        },
+        {
+          "axis": "vertical",
+          "position": 1
+        }
+      ]
+    },
+    {
+      "operation": "rotate180",
+      "canvas": {
+        "x": -3,
+        "y": 2,
+        "width": 8,
+        "height": 5
+      },
+      "placement": [
+        -2.0,
+        -0.5,
+        0.25,
+        -1.5,
+        -2,
+        10
+      ],
+      "guides": [
+        {
+          "axis": "vertical",
+          "position": 3
+        },
+        {
+          "axis": "horizontal",
+          "position": 3
+        }
+      ]
+    },
+    {
+      "operation": "flipHorizontal",
+      "canvas": {
+        "x": -3,
+        "y": 2,
+        "width": 8,
+        "height": 5
+      },
+      "placement": [
+        -2.0,
+        0.5,
+        0.25,
+        1.5,
+        -2,
+        -1
+      ],
+      "guides": [
+        {
+          "axis": "vertical",
+          "position": 3
+        },
+        {
+          "axis": "horizontal",
+          "position": 6
+        }
+      ]
+    },
+    {
+      "operation": "flipVertical",
+      "canvas": {
+        "x": -3,
+        "y": 2,
+        "width": 8,
+        "height": 5
+      },
+      "placement": [
+        2.0,
+        -0.5,
+        -0.25,
+        -1.5,
+        4,
+        10
+      ],
+      "guides": [
+        {
+          "axis": "vertical",
+          "position": -1
+        },
+        {
+          "axis": "horizontal",
+          "position": 3
+        }
+      ]
+    }
+  ]
+}

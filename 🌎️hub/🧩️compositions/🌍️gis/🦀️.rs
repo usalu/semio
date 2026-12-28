@@ -45,7 +45,7 @@ pub fn plugin() -> Result<Plugin<GisApps>, PluginAssemblyError> {
         .version("0.1.0")
         .package_id("semio:gis")
         .tags(["3d-artifacts"])
-        .depends_on(dependency.plugin_id, dependency.version)
+        .depends_on_demand(dependency.plugin_id, dependency.version)
         .contributes_topic(catalog)
         .contributes_topic(TopicContribution::new(protocol::os_directory::client::DOCUMENT_HTTP_PORT_TOPIC, semio_framework_value_intrinsic::ToValue::to_value(&semio_s_artifact_gis_gismap::inference_client::declaration())))
         .artifact_kind(semio_s_artifact_gis_gismap::artifact_kind())

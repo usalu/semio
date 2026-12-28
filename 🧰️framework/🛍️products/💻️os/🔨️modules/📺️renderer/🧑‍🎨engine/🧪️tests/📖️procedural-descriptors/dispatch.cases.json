@@ -1,0 +1,9 @@
+[
+  {"action": "addGeneration", "target": "generation3d-generations", "allowed": true},
+  {"action": "addGeneration", "target": "procedural-main", "allowed": false},
+  {"action": "nodeGraphEdit", "target": "generation3d-generations", "allowed": false},
+  {"action": "nodeGraphEdit", "target": "procedural-main", "allowed": true},
+  {"action": "addGeneration", "target": "removed", "allowed": false},
+  {"action": "clearSelection", "target": "procedural-main", "allowed": false},
+  {"action": "refreshPreview", "target": "removed", "allowed": false}
+]

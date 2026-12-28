@@ -1,0 +1,1153 @@
+{
+ "reference": "three.js r182 GLTFLoader",
+ "document": {
+  "asset": {
+   "version": "2.0"
+  },
+  "extensionsUsed": [
+   "KHR_lights_punctual",
+   "KHR_mesh_quantization",
+   "KHR_texture_transform",
+   "KHR_materials_clearcoat",
+   "KHR_materials_ior",
+   "KHR_materials_transmission",
+   "KHR_materials_volume",
+   "KHR_materials_emissive_strength",
+   "KHR_materials_specular",
+   "KHR_materials_sheen",
+   "KHR_materials_iridescence",
+   "KHR_materials_anisotropy",
+   "KHR_materials_dispersion",
+   "KHR_materials_unlit"
+  ],
+  "extensionsRequired": [
+   "KHR_mesh_quantization"
+  ],
+  "extensions": {
+   "KHR_lights_punctual": {
+    "lights": [
+     {
+      "type": "point",
+      "color": [
+       1,
+       0.5,
+       0.25
+      ],
+      "intensity": 3,
+      "range": 7
+     },
+     {
+      "type": "spot",
+      "intensity": 2,
+      "spot": {
+       "innerConeAngle": 0.1,
+       "outerConeAngle": 0.4
+      }
+     }
+    ]
+   }
+  },
+  "scene": 0,
+  "scenes": [
+   {
+    "nodes": [
+     0,
+     4
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "name": "root",
+    "translation": [
+     1,
+     2,
+     3
+    ],
+    "rotation": [
+     0,
+     0.7071067811865476,
+     0,
+     0.7071067811865476
+    ],
+    "scale": [
+     2,
+     2,
+     2
+    ],
+    "children": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "name": "matrix",
+    "mesh": 0,
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     5,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "name": "shapes",
+    "mesh": 1,
+    "translation": [
+     0,
+     -2,
+     0
+    ]
+   },
+   {
+    "name": "lamp",
+    "extensions": {
+     "KHR_lights_punctual": {
+      "light": 0
+     }
+    },
+    "camera": 0,
+    "children": []
+   },
+   {
+    "name": "rig",
+    "children": [
+     5,
+     6
+    ]
+   },
+   {
+    "name": "skinned",
+    "mesh": 2,
+    "skin": 0,
+    "extensions": {
+     "KHR_lights_punctual": {
+      "light": 1
+     }
+    }
+   },
+   {
+    "name": "bone",
+    "translation": [
+     0,
+     1,
+     0
+    ],
+    "camera": 1,
+    "children": []
+   }
+  ],
+  "cameras": [
+   {
+    "name": "Front",
+    "type": "perspective",
+    "perspective": {
+     "yfov": 0.6,
+     "aspectRatio": 1.5,
+     "znear": 0.2,
+     "zfar": 50
+    }
+   },
+   {
+    "type": "orthographic",
+    "orthographic": {
+     "xmag": 2,
+     "ymag": 3,
+     "znear": 0,
+     "zfar": 10
+    }
+   }
+  ],
+  "meshes": [
+   {
+    "name": "quad",
+    "weights": [
+     0.25
+    ],
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0,
+       "NORMAL": 1,
+       "TEXCOORD_0": 2,
+       "TEXCOORD_1": 3,
+       "COLOR_0": 4
+      },
+      "indices": 5,
+      "material": 0,
+      "targets": [
+       {
+        "POSITION": 13
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "shapes",
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 6
+      },
+      "mode": 5,
+      "material": 1
+     },
+     {
+      "attributes": {
+       "POSITION": 0
+      },
+      "indices": 7,
+      "mode": 6
+     },
+     {
+      "attributes": {
+       "POSITION": 8
+      }
+     },
+     {
+      "attributes": {
+       "POSITION": 9
+      },
+      "mode": 1
+     },
+     {
+      "attributes": {
+       "POSITION": 9
+      },
+      "mode": 2
+     },
+     {
+      "attributes": {
+       "POSITION": 9
+      },
+      "mode": 0
+     }
+    ]
+   },
+   {
+    "name": "skinned",
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0,
+       "JOINTS_0": 10,
+       "WEIGHTS_0": 11
+      },
+      "indices": 5
+     }
+    ]
+   }
+  ],
+  "skins": [
+   {
+    "joints": [
+     4,
+     6
+    ],
+    "inverseBindMatrices": 12
+   }
+  ],
+  "animations": [
+   {
+    "name": "Walk",
+    "samplers": [
+     {
+      "input": 14,
+      "output": 15
+     },
+     {
+      "input": 14,
+      "output": 16,
+      "interpolation": "CUBICSPLINE"
+     }
+    ],
+    "channels": [
+     {
+      "sampler": 0,
+      "target": {
+       "node": 6,
+       "path": "translation"
+      }
+     },
+     {
+      "sampler": 1,
+      "target": {
+       "node": 4,
+       "path": "rotation"
+      }
+     }
+    ]
+   }
+  ],
+  "materials": [
+   {
+    "name": "full",
+    "pbrMetallicRoughness": {
+     "baseColorFactor": [
+      0.5,
+      0.25,
+      0.125,
+      1
+     ],
+     "metallicFactor": 0.3,
+     "roughnessFactor": 0.7,
+     "baseColorTexture": {
+      "index": 0,
+      "extensions": {
+       "KHR_texture_transform": {
+        "offset": [
+         0.1,
+         0.2
+        ],
+        "rotation": 0.3,
+        "scale": [
+         2,
+         3
+        ],
+        "texCoord": 1
+       }
+      }
+     }
+    },
+    "normalTexture": {
+     "index": 0,
+     "scale": 0.8
+    },
+    "occlusionTexture": {
+     "index": 0,
+     "texCoord": 1,
+     "strength": 0.6
+    },
+    "emissiveFactor": [
+     0.1,
+     0.2,
+     0.3
+    ],
+    "alphaMode": "MASK",
+    "alphaCutoff": 0.4,
+    "doubleSided": true,
+    "extensions": {
+     "KHR_materials_clearcoat": {
+      "clearcoatFactor": 0.9,
+      "clearcoatRoughnessFactor": 0.15
+     },
+     "KHR_materials_ior": {
+      "ior": 1.33
+     },
+     "KHR_materials_transmission": {
+      "transmissionFactor": 0.8
+     },
+     "KHR_materials_volume": {
+      "thicknessFactor": 0.5,
+      "attenuationDistance": 4,
+      "attenuationColor": [
+       0.9,
+       0.8,
+       0.7
+      ]
+     },
+     "KHR_materials_emissive_strength": {
+      "emissiveStrength": 5
+     },
+     "KHR_materials_specular": {
+      "specularFactor": 0.45,
+      "specularColorFactor": [
+       0.2,
+       0.4,
+       0.6
+      ]
+     },
+     "KHR_materials_sheen": {
+      "sheenColorFactor": [
+       0.3,
+       0.2,
+       0.1
+      ],
+      "sheenRoughnessFactor": 0.35
+     },
+     "KHR_materials_iridescence": {
+      "iridescenceFactor": 0.55,
+      "iridescenceIor": 1.8
+     },
+     "KHR_materials_anisotropy": {
+      "anisotropyStrength": 0.65,
+      "anisotropyRotation": 1.1
+     },
+     "KHR_materials_dispersion": {
+      "dispersion": 0.05
+     }
+    }
+   },
+   {
+    "name": "flat",
+    "extensions": {
+     "KHR_materials_unlit": {}
+    }
+   }
+  ],
+  "textures": [
+   {
+    "source": 0,
+    "sampler": 0
+   }
+  ],
+  "samplers": [
+   {
+    "wrapS": 33071,
+    "magFilter": 9728
+   }
+  ],
+  "images": [
+   {
+    "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEbwAAAABJRU5ErkJggg==",
+    "name": "pixel"
+   }
+  ],
+  "accessors": [
+   {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     2,
+     1,
+     0
+    ]
+   },
+   {
+    "bufferView": 1,
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     1
+    ],
+    "max": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "bufferView": 2,
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC2"
+   },
+   {
+    "bufferView": 3,
+    "componentType": 5123,
+    "count": 4,
+    "type": "VEC2",
+    "normalized": true
+   },
+   {
+    "bufferView": 4,
+    "componentType": 5121,
+    "count": 4,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     255,
+     255,
+     255
+    ],
+    "normalized": true
+   },
+   {
+    "bufferView": 5,
+    "componentType": 5123,
+    "count": 6,
+    "type": "SCALAR",
+    "min": [
+     0
+    ],
+    "max": [
+     3
+    ]
+   },
+   {
+    "bufferView": 6,
+    "componentType": 5126,
+    "count": 5,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     1,
+     2,
+     0
+    ]
+   },
+   {
+    "bufferView": 7,
+    "componentType": 5121,
+    "count": 4,
+    "type": "SCALAR",
+    "min": [
+     0
+    ],
+    "max": [
+     3
+    ]
+   },
+   {
+    "bufferView": 8,
+    "componentType": 5122,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     -32767
+    ],
+    "max": [
+     32767,
+     16384,
+     0
+    ],
+    "normalized": true
+   },
+   {
+    "bufferView": 9,
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "bufferView": 10,
+    "componentType": 5121,
+    "count": 4,
+    "type": "VEC4"
+   },
+   {
+    "bufferView": 11,
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC4"
+   },
+   {
+    "bufferView": 12,
+    "componentType": 5126,
+    "count": 2,
+    "type": "MAT4"
+   },
+   {
+    "componentType": 5126,
+    "count": 4,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     0,
+     0,
+     3
+    ],
+    "sparse": {
+     "count": 1,
+     "indices": {
+      "bufferView": 13,
+      "componentType": 5123
+     },
+     "values": {
+      "bufferView": 14
+     }
+    }
+   },
+   {
+    "bufferView": 15,
+    "componentType": 5126,
+    "count": 3,
+    "type": "SCALAR",
+    "min": [
+     0
+    ],
+    "max": [
+     1.5
+    ]
+   },
+   {
+    "bufferView": 16,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     0,
+     1,
+     0
+    ]
+   },
+   {
+    "bufferView": 17,
+    "componentType": 5126,
+    "count": 9,
+    "type": "VEC4"
+   }
+  ],
+  "bufferViews": [
+   {
+    "buffer": 0,
+    "byteOffset": 0,
+    "byteLength": 48
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 48,
+    "byteLength": 48
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 96,
+    "byteLength": 32
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 128,
+    "byteLength": 16
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 144,
+    "byteLength": 16,
+    "byteStride": 4
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 160,
+    "byteLength": 12
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 172,
+    "byteLength": 60
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 232,
+    "byteLength": 4
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 236,
+    "byteLength": 24,
+    "byteStride": 8
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 260,
+    "byteLength": 48
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 308,
+    "byteLength": 16
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 324,
+    "byteLength": 64
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 388,
+    "byteLength": 128
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 516,
+    "byteLength": 2
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 520,
+    "byteLength": 12
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 532,
+    "byteLength": 12
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 544,
+    "byteLength": 36
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 580,
+    "byteLength": 144
+   }
+  ],
+  "buffers": [
+   {
+    "byteLength": 724,
+    "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAQAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAA//8AAP////8AAP///wAAAAD/AAAAAP8A////AAAAAQACAAAAAgADAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAABAAAAAAAABAgMAAAAAAAAAAP9/AAAAAAAAAAAAQAGAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAQAAAAEAAAEAAAABAAAAAACAPwAAAAAAAAAAAAAAAAAAAD8AAAA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AgAAAAAAAAAAAAAAAABAQAAAAAAAAAA/AADAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAA=="
+   }
+  ]
+ },
+ "expected": {
+  "instances": [
+   {
+    "id": "node-1-0",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     0.9999999999999978,
+     7.000000000000002,
+     1.9999999999999996,
+     1
+    ],
+    "triangles": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "node-2-0",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       1,
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       0
+      ],
+      [
+       1,
+       1,
+       0
+      ],
+      [
+       0,
+       2,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "node-2-1",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "node-2-2",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       0,
+       0.500015259254738,
+       -1
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "node-2-3",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": null
+   },
+   {
+    "id": "node-2-4",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": null
+   },
+   {
+    "id": "node-2-5",
+    "matrix": [
+     -4.440892098500626e-16,
+     2.0000000000000004,
+     -1.2246467991473535e-16,
+     0,
+     0,
+     1.2246467991473532e-16,
+     2,
+     0,
+     2.0000000000000004,
+     4.440892098500626e-16,
+     -2.719262146893782e-32,
+     0,
+     1,
+     -3,
+     -1.9999999999999998,
+     1
+    ],
+    "triangles": null
+   },
+   {
+    "id": "node-5-0",
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     6.123233995736766e-17,
+     1,
+     0,
+     0,
+     -1,
+     6.123233995736766e-17,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "triangles": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ],
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ],
+      [
+       0,
+       1,
+       0
+      ]
+     ]
+    ]
+   }
+  ],
+  "material": {
+   "baseColor": [
+    0.5,
+    0.25,
+    0.125,
+    1
+   ],
+   "metallic": 0.3,
+   "roughness": 0.7,
+   "emissive": [
+    0.1,
+    0.2,
+    0.3
+   ],
+   "emissiveStrength": 5,
+   "ior": 1.33,
+   "clearcoat": 0.9,
+   "clearcoatRoughness": 0.15,
+   "transmission": 0.8,
+   "thickness": 0.5,
+   "attenuationDistance": 4,
+   "attenuationColor": [
+    0.9,
+    0.8,
+    0.7
+   ],
+   "specular": 0.45,
+   "specularColor": [
+    0.2,
+    0.4,
+    0.6
+   ],
+   "sheenColor": [
+    0.3,
+    0.2,
+    0.1
+   ],
+   "sheenRoughness": 0.35,
+   "iridescence": 0.55,
+   "iridescenceIor": 1.8,
+   "anisotropy": 0.65,
+   "anisotropyRotation": 1.1,
+   "dispersion": 0.05
+  },
+  "clips": [
+   {
+    "name": "Walk",
+    "duration": 1.5,
+    "channels": 2
+   }
+  ],
+  "bounds": [
+   [
+    -1.0000000000000004,
+    -3.0000000000000004,
+    -2
+   ],
+   [
+    2,
+    11.000000000000004,
+    3.9999999999999996
+   ]
+  ]
+ }
+}

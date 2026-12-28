@@ -1,0 +1,22 @@
+{
+ "plan": "producer-retire-stays-retiring",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "An operation in Retiring whose producer is still pending (a write refused before its worker was built, after its fault page was acknowledged) was moved back to Publishing by retiring that producer and never left. Red law: a_load_refuses_uncommitted_writes_and_replaces_committed_ones, Worker case. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs",
+   "find": "if reserved{self.stage=MountedTypedCommandFullOperationStage::Publishing;",
+   "replace": "if reserved{if self.stage!=MountedTypedCommandFullOperationStage::Retiring{self.stage=MountedTypedCommandFullOperationStage::Publishing;}"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs",
+   "find": "if !self.original_producer_pending(){self.stage=MountedTypedCommandFullOperationStage::Publishing;if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}}",
+   "replace": "if !self.original_producer_pending(){if self.stage!=MountedTypedCommandFullOperationStage::Retiring{self.stage=MountedTypedCommandFullOperationStage::Publishing;}if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();}}"
+  }
+ ]
+}

@@ -392,7 +392,62 @@ fn push_element_outline(lines: &mut Vec<LineVertex3d>, mesh: Mesh3dLease, model:
     }
 }
 
-pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_state: &WorldGumballState, scene_state: &WorldSceneState, overlay_state: &WorldOverlayState, theme: &semio_ui_theme::Theme, camera: &Camera3d, viewport: Rect, lines: &mut Vec<LineVertex3d>) {
+/// 🌐️ The held view-space motion of the selected topology of one instance.
+#[derive(Clone, Copy)]
+pub struct WorldComponentPreviewMotion<'a> {
+    pub target: &'a WorldComponentTransform,
+    pub pivot: Vec3,
+    pub translation: Vec3,
+    pub axis: Vec3,
+    pub angle: f32,
+    pub scale: Vec3,
+    pub scale_frame: [f32; 4],
+}
+
+impl WorldComponentPreviewMotion<'_> {
+    /// 📍️ Moves a selected world point around the same pivot as the native edit.
+    pub fn point(self, vertex_id: u32, point: Vec3) -> Vec3 {
+        if self.target.vertex_ids.binary_search(&vertex_id).is_err() {
+            return point;
+        }
+        let offset = point.sub(self.pivot);
+        let scaled = if self.scale == Vec3::new(1.0, 1.0, 1.0) {
+            offset
+        } else {
+            let [x, y, z, w] = self.scale_frame;
+            let local = gumball_turned([-x, -y, -z, w], offset);
+            gumball_turned(self.scale_frame, Vec3::new(local.x * self.scale.x, local.y * self.scale.y, local.z * self.scale.z))
+        };
+        let turned = if self.angle == 0.0 { scaled } else { rotate_vector(scaled, self.axis, self.angle) };
+        self.pivot.add(turned).add(self.translation)
+    }
+}
+
+fn component_overlay_vertex(preview: Option<WorldComponentPreviewMotion<'_>>, mesh: Mesh3dLease, field: Mesh3dField, index: u32, model: Mat4, local: Vec3) -> Vec3 {
+    let point = model.transform_point(local);
+    match preview {
+        Some(motion) => mesh.u32(field, index).map_or(point, |vertex_id| motion.point(vertex_id, point)),
+        None => point,
+    }
+}
+
+fn component_overlay_edge(preview: Option<WorldComponentPreviewMotion<'_>>, mesh: Mesh3dLease, edge_index: u32, model: Mat4) -> Option<[Vec3; 2]> {
+    let (edge, ids) = if preview.is_some() {
+        mesh.edge_with_vertex_ids(edge_index).ok()?
+    } else {
+        (mesh.edge(edge_index).ok()?, None)
+    };
+    Some([0, 1].map(|endpoint| {
+        let [x, y, z] = edge[endpoint];
+        let point = model.transform_point(Vec3::new(x, y, z));
+        match preview.zip(ids) {
+            Some((motion, ids)) => motion.point(ids[endpoint], point),
+            None => point,
+        }
+    }))
+}
+
+pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_state: &WorldGumballState, scene_state: &WorldSceneState, overlay_state: &WorldOverlayState, theme: &semio_ui_theme::Theme, camera: &Camera3d, viewport: Rect, motion: Option<WorldComponentPreviewMotion<'_>>, lines: &mut Vec<LineVertex3d>) {
     let wire_color = [0.55, 0.65, 0.8, 0.75];
     let outline_color = selection_state.show_edges.then(|| environment_outline_color(&scene_state.environment, theme)).flatten();
     let requested_wire = selection_state.interaction_mode == "paint" || component_mode_active(selection_state) || outline_color.is_some() || selection_state.selection_targets.edge || (selection_state.granularity == "mesh" && !selection_state.component_ids.is_empty());
@@ -408,11 +463,10 @@ pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_
                 continue;
             }
             for instance in &draw.instances {
+                let preview = motion.filter(|preview| preview.target.instance_id == instance.id);
                 let color = if primary_wire { mesh_style_paint(theme, resolve_mesh_style(world_instance_style(selection_state, instance))).line } else { outline_color.unwrap_or(wire_color) };
                 for edge_index in 0..schema.edges {
-                    let Ok(edge) = mesh.edge(edge_index) else { continue };
-                    let a = instance.model.transform_point(Vec3::new(edge[0][0], edge[0][1], edge[0][2]));
-                    let b = instance.model.transform_point(Vec3::new(edge[1][0], edge[1][1], edge[1][2]));
+                    let Some([a, b]) = component_overlay_edge(preview, mesh, edge_index, instance.model) else { continue };
                     lines.push(LineVertex3d { position: a.to_array(), color });
                     lines.push(LineVertex3d { position: b.to_array(), color });
                 }
@@ -438,13 +492,12 @@ pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_
                 continue;
             }
             for edge_index in 0..schema.edges {
-                let Ok(edge) = mesh.edge(edge_index) else { continue };
                 let id = world_mesh_component_id(mesh, Mesh3dField::EdgeIds, edge_index).to_string();
                 let Some((color, _)) = component_overlay_color(&id, &selected, &preview, &hovered, (overlay_state.sub_element_paint.edge_select, overlay_state.sub_element_paint.edge_hover)) else {
                     continue;
                 };
-                let a = instance.model.transform_point(Vec3::new(edge[0][0], edge[0][1], edge[0][2]));
-                let b = instance.model.transform_point(Vec3::new(edge[1][0], edge[1][1], edge[1][2]));
+                let motion = motion.filter(|preview| preview.target.instance_id == instance.id);
+                let Some([a, b]) = component_overlay_edge(motion, mesh, edge_index, instance.model) else { continue };
                 push_line_segment(lines, a, b, color);
             }
         }
@@ -468,11 +521,13 @@ pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_
                     let Some((color, _)) = component_overlay_color(&id, &selected, &preview, &hovered, (overlay_state.sub_element_paint.face_select, overlay_state.sub_element_paint.face_hover)) else {
                         continue;
                     };
-                    let Some(verts) = Option::zip(Option::zip(mesh_vertex(mesh, tri[0]), mesh_vertex(mesh, tri[1])), mesh_vertex(mesh, tri[2]))
-                        .map(|((a, b), c)| [instance.model.transform_point(a), instance.model.transform_point(b), instance.model.transform_point(c)])
-                    else {
+                    let motion = motion.filter(|preview| preview.target.instance_id == instance.id);
+                    let [Some(a), Some(b), Some(c)] = tri.map(|index| {
+                        mesh_vertex(mesh, index).map(|local| component_overlay_vertex(motion, mesh, Mesh3dField::VertexIds, index, instance.model, local))
+                    }) else {
                         continue;
                     };
+                    let verts = [a, b, c];
                     push_line_segment(lines, verts[0], verts[1], color);
                     push_line_segment(lines, verts[1], verts[2], color);
                     push_line_segment(lines, verts[2], verts[0], color);
@@ -499,6 +554,7 @@ pub fn append_component_overlays(selection_state: &WorldSelectionState, gumball_
                     if group == u32::MAX && !primary_point { continue; }
                     let id = group.to_string();
                     let center = instance.model.transform_point(Vec3::new(point[0], point[1], point[2]));
+                    let center = motion.filter(|preview| preview.target.instance_id == instance.id).map_or(center, |preview| preview.point(group, center));
                     let base_color = if primary_point { mesh_style_paint(theme, resolve_mesh_style(world_instance_style(selection_state, instance))).line } else { wire_color };
                     let vertex_tokens = (overlay_state.sub_element_paint.vertex_select, overlay_state.sub_element_paint.vertex_hover);
                     let (color, scale) = component_overlay_color(&id, &selected, &preview, &hovered, vertex_tokens).unwrap_or((base_color, VERTEX_BASE_SCALE));

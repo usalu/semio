@@ -1,12 +1,16 @@
-/** 🧭️ The published site keeps work: open a workbook, edit, undo, Save File (checked by openpyxl), reload and find the last edit again, load the second time from cache, then start a new document and go back to the first one, both kept over a reload. `journey.ts <en|de> <server-log> <out>` */
+/** 🧭️ The published site keeps work: open a workbook, edit, undo, Save File (checked by openpyxl), reload and find the last edit again, load the second time from cache, then start a new document and go back to the first one, both kept over a reload. `journey.ts <en|de> <server-log> <out> <receipt-sha256>` */
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
-import { inBrowser, target } from "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END/xlsx-user-grid.ts";
-import { rowCells, workbook } from "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END/xlsx-user-workbook.ts";
+import { inBrowser, target } from "../xlsx-user-grid.ts";
+import { rowCells, workbook } from "../xlsx-user-workbook.ts";
+import { verifyServedReceipt } from "../xlsx-release-receipt.ts";
 
-const [locale, log, out] = process.argv.slice(2) as ["en" | "de", string, string];
-mkdirSync(out, { recursive: true });
+const [locale, log, out, receipt] = process.argv.slice(2);
+assert(locale === "en" || locale === "de", "choose the EN or DE browser journey");
+assert(log && out && receipt, "provide the server log, output folder and candidate receipt SHA-256");
 target.url = "http://127.0.0.1:6290/";
+await verifyServedReceipt(target.url, receipt);
+mkdirSync(out, { recursive: true });
 const sent = (): number => readFileSync(log, "utf8").split("\n").reduce((sum, line) => sum + Number(line.split(" ")[1] ?? 0), 0);
 const step = (text: string) => console.log(`[${locale}] ${text} ${new Date().toTimeString().slice(0, 8)}`);
 
@@ -40,30 +44,40 @@ await inBrowser(async (j) => {
   assert.deepEqual(j.s.faults.slice(faults), [], "no page fault after the reload");
   const band = (action: string) => j.page.locator(`[data-semio-browser-document-action="${action}"]`);
   const stored = () => j.page.locator('[data-semio-browser-documents="saved"]').waitFor({ timeout: 60_000 });
-  const openOther = async (which: string) => {
+  const openOther = async (name?: string) => {
     await band("list").click();
-    await j.page.locator(which).locator('[data-semio-browser-document-action="open"]').first().click();
-    await band("list").click();
+    const dialog = j.page.locator("[data-semio-documents]");
+    await dialog.waitFor();
+    const other = dialog.locator('[data-document-open]:not([aria-current="true"])');
+    await (name === undefined ? other : other.filter({ hasText: name })).click();
+    await dialog.waitFor({ state: "hidden" });
   };
   await j.page.evaluate(() => void ((window as unknown as { stayed: boolean }).stayed = true));
   await band("new").click();
   await j.grid("Data").waitFor({ state: "detached", timeout: 60_000 });
   const fresh = (await j.page.getByRole("grid").first().getAttribute("aria-label"))!;
+  await j.expectCells(fresh, { A1: "" }, "the new workbook starts blank");
   await j.type(fresh, "A1", "second");
   await j.expectCells(fresh, { A1: "second" }, "the new document takes typing");
   await stored();
   step("new document in the page, typed");
-  await openOther('[data-semio-browser-document]:has-text("Site")');
+  await openOther("Site");
   await j.expectCells("Data", { A2: "apple", A3: "pear", B2: "3" }, "the first document opens from the list");
   assert.ok(await j.page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed), "New and Open happened without a reload");
   await stored();
   await j.page.waitForTimeout(2_000);
   await j.page.reload();
   await j.expectCells("Data", { A2: "apple", A3: "pear", B2: "3" }, "the document in front comes back in front", 180_000);
-  await openOther('[data-semio-browser-document]:not([aria-current])');
+  await openOther();
   await j.expectCells(fresh, { A1: "second" }, "the new document kept its edit");
   await j.shot("two-documents");
   step("both documents are right after the reload");
   assert.deepEqual(j.s.faults.slice(faults), [], "no page fault with two documents");
-})(locale, "site", out).then(() => step("PASSED"), (error) => { step(`FAILED ${String(error).slice(0, 1500)}`); process.exitCode = 1; });
+})(locale, "site", out).then(async () => {
+  await verifyServedReceipt(target.url, receipt);
+  step("PASSED");
+}).catch(error => {
+  step(`FAILED ${String(error).slice(0, 1500)}`);
+  process.exitCode = 1;
+});
 process.exit(process.exitCode ?? 0);

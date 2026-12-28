@@ -1,0 +1,254 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": " step\n  }\n  _",
+   "replace": " step\n  }\n  DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": " let own=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),_",
+   "replace": " let own=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "of(create)),_",
+   "replace": "of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "});\n   }\n   _",
+   "replace": "});\n   }\n   DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🦀️.rs",
+   "find": "n true},\n   _",
+   "replace": "n true},\n   DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": ")),\n        _ ",
+   "replace": ")),\n        DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "d.as_ref(),\n            _ ",
+   "replace": "d.as_ref(),\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": ", 0.0], 2),\n            _ ",
+   "replace": ", 0.0], 2),\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": ";\n                }\n                _ ",
+   "replace": ";\n                }\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "        }\n            }\n            _ ",
+   "replace": "        }\n            }\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "          }\n            _ ",
+   "replace": "          }\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "ondary,\n                _ ",
+   "replace": "ondary,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": ".index,\n                _ ",
+   "replace": ".index,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "_ ",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "matches!(mutation, DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::DragLayers(_) | DrawingMutation::RotateLayers(_) | DrawingMutation::ScaleLayers(_) | DrawingMutation::DragPathPoints(_))",
+   "replace": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::DragLayers(_) | DrawingMutation::RotateLayers(_) | DrawingMutation::ScaleLayers(_) | DrawingMutation::DragPathPoints(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => false }",
+   "note": "was matches!: a new mutation has to say which side it is on"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "matches!(mutation, DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::ReplaceLayerCompositing(_) | DrawingMutation::ReplaceTextPath(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_))",
+   "replace": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::ReplaceLayerCompositing(_) | DrawingMutation::ReplaceTextPath(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_) => false }",
+   "note": "was matches!: a new mutation has to say which side it is on"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "&p.layer_id,_",
+   "replace": "&p.layer_id,DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "inverse\")}),_",
+   "replace": "inverse\")}),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "::Shape(_)),_",
+   "replace": "::Shape(_)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "_sub(1))?)?,_",
+   "replace": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "demand()?)?,_",
+   "replace": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "ax)?),\n     _",
+   "replace": "ax)?),\n     DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "f.phase=5}},_",
+   "replace": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "p.image_key,_",
+   "replace": "p.image_key,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "nvalid)?))},_",
+   "replace": "nvalid)?))},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "nvalid())?},_",
+   "replace": "nvalid())?},DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "matches!(m,DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateText(_)|DrawingMutation::UpdateImage(_))",
+   "replace": "(match m { DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateText(_)|DrawingMutation::UpdateImage(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => false })",
+   "note": "was matches!: a new mutation has to say which side it is on"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "matches!(m,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_))",
+   "replace": "(match m { DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => true, DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_) => false })",
+   "note": "was matches!: a new mutation has to say which side it is on"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "matches!(m.get(),DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::UpdatePathGeometry(_))",
+   "replace": "(match m.get() { DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::UpdatePathGeometry(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_) => false })",
+   "note": "was matches!: a new mutation has to say which side it is on"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "hable!()})),_",
+   "replace": "hable!()})),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "}) $(,$g)?),_",
+   "replace": "}) $(,$g)?),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "ant\")}None},_",
+   "replace": "ant\")}None},DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "rop==n.crop,_",
+   "replace": "rop==n.crop,(DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_),_)"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "_sub(1))?)?,_",
+   "replace": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "demand()?)?,_",
+   "replace": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "max)?),\n    _",
+   "replace": "max)?),\n    DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "f.phase=5}},_",
+   "replace": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "key=Some(v),_",
+   "replace": "key=Some(v),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": ";p=paid(q)},_",
+   "replace": ";p=paid(q)},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "v.value});},_",
+   "replace": "v.value});},DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)"
+  }
+ ],
+ "open": []
+}

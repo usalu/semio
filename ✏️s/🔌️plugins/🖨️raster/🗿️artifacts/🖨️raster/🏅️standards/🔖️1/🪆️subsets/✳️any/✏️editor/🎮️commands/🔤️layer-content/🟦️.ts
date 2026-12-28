@@ -6,7 +6,7 @@ export type AddTextLayer = { x: number; y: number; text: string; fontFamily?: st
 
 export type AddShapeLayer = { shape: string; x1: number; y1: number; x2: number; y2: number; xs: number[]; ys: number[]; fill?: string; stroke?: string; strokeWidth?: number; radius?: number; sides?: number };
 
-export type EditLayerContent = { layerId: string; text?: string; fontFamily?: string; size?: number; italic?: boolean; alignment?: string; color?: string; lineHeight?: number; boxWidth?: number; x?: number; y?: number; width?: number; height?: number; radius?: number; x2?: number; y2?: number; fill?: string; stroke?: string; strokeWidth?: number; weight?: number; shape?: string; sides?: number };
+export type EditLayerContent = { layerId: string; text?: string; fontFamily?: string; size?: number; italic?: boolean; alignment?: string; color?: string; lineHeight?: number; boxWidth?: number; x?: number; y?: number; width?: number; height?: number; radius?: number; x2?: number; y2?: number; fill?: string; stroke?: string; strokeWidth?: number; strokePosition?: "inside" | "center" | "outside"; weight?: number; shape?: string; sides?: number };
 
 export type RasterizeLayer = { layerId: string };
 
@@ -24,7 +24,7 @@ export const DEFAULT_STROKE_WIDTH = 4;
 const FAMILIES = ["anta", "kellySlab", "shareTechMono", "notoEmoji", "libertinusSerif"];
 const ALIGNMENTS = ["left", "center", "right"];
 const TEXT_MEMBERS = ["text", "fontFamily", "size", "italic", "alignment", "color", "lineHeight", "boxWidth", "weight"] as const;
-const SHAPE_MEMBERS = ["x", "y", "width", "height", "radius", "x2", "y2", "fill", "stroke", "strokeWidth", "shape", "sides"] as const;
+const SHAPE_MEMBERS = ["x", "y", "width", "height", "radius", "x2", "y2", "fill", "stroke", "strokeWidth", "strokePosition", "shape", "sides"] as const;
 
 function refuse(code: string): never {
   throw new RangeError(code);
@@ -128,7 +128,8 @@ export function editedContent(payload: EditLayerContent, current: RasterLayerCon
   const fill = payload.fill === undefined ? current.fill : payload.fill || undefined;
   const color = payload.stroke === undefined ? (current.stroke?.color ?? (payload.shape === "line" ? fill : undefined)) : payload.stroke || undefined;
   const width = payload.strokeWidth ?? current.stroke?.width ?? DEFAULT_STROKE_WIDTH;
-  return admitted({ kind: "shape", shape: shape as RasterShape, ...(fill ? { fill } : {}), ...(color ? { stroke: { color, width } } : {}) });
+  const position = payload.strokePosition ?? current.stroke?.position;
+  return admitted({ kind: "shape", shape: shape as RasterShape, ...(fill ? { fill } : {}), ...(color ? { stroke: { color, width, ...(position ? { position } : {}) } } : {}) });
 }
 
 const center = (extent: ContentExtent): [number, number] => [extent.offset[0] + extent.size[0] / 2, extent.offset[1] + extent.size[1] / 2];

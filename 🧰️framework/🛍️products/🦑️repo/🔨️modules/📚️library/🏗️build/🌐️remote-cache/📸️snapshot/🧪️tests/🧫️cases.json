@@ -7,4 +7,12 @@
 {"name":"wrong count","savedAt":10,"damage":"count","rows":[["main/cas/ab/x",1,2]]},
 {"name":"other version","savedAt":10,"damage":"version","rows":[["main/cas/ab/x",1,2]]},
 {"name":"garbage line","savedAt":10,"damage":"garbage","rows":[["main/cas/ab/x",1,2]]}
+],
+"scans":[
+{"name":"a cold start without rows","indexed":false,"sinceFullMilliseconds":0,"full":true},
+{"name":"the next pass","indexed":true,"sinceFullMilliseconds":60000,"full":false},
+{"name":"an hour after the last full scan","indexed":true,"sinceFullMilliseconds":3600000,"full":false},
+{"name":"a restart from a snapshot of this morning","indexed":true,"sinceFullMilliseconds":43200000,"full":false},
+{"name":"just under a day","indexed":true,"sinceFullMilliseconds":86399999,"full":false},
+{"name":"a day after the last full scan","indexed":true,"sinceFullMilliseconds":86400000,"full":true}
 ]}

@@ -2,6 +2,7 @@ import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { useLayoutEffect, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, SharedBorderRowCell, useShellScopeOptional } from "@semio-tech/ui-react";
 import type { createOperationDocumentLoadsV1 } from "../🟦️.ts";
+import { cancelOperationTaskV1, importOperationTasksV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "../🧵️tasks/🟦️.ts";
 
 type Loads = ReturnType<typeof createOperationDocumentLoadsV1>;
 
@@ -40,6 +41,19 @@ export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: L
     return <SharedBorderRow key={`${row.pluginId}:${row.operation.instanceId}:${id}:${row.operation.generation}`} data-operation-handoff="" role="status" aria-live="polite">
       <SharedBorderRowCell><span id={`${id}.status`}>{row.label}: {text}</span></SharedBorderRowCell>
       <SharedBorderRowCell><Button id={`${id}.cancel`} icon="x" type="button" text={localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)} aria-describedby={`${id}.status`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }} /></SharedBorderRowCell>
+    </SharedBorderRow>;
+  })}</>;
+}
+
+/** 📷️ Keeps a running file import visible, with its cancel control, once it has run long enough to be noticed. */
+export function OperationImportBand({ locale }: { readonly locale: string }) {
+  const rows = importOperationTasksV1(useSyncExternalStore(subscribeOperationTasksV1, operationTasksSnapshotV1, operationTasksSnapshotV1));
+  return <>{rows.map((row) => {
+    const text = localizedLabelTextV1(row.cancelling ? { en: "Cancelling import", de: "Import wird abgebrochen" } : { en: "Importing", de: "Wird importiert" }, locale);
+    return <SharedBorderRow key={row.id} data-semio-import-band="" role="status" aria-live="polite">
+      <SharedBorderRowCell><span id={`${row.id}.band`}>{row.title}: {text}</span></SharedBorderRowCell>
+      <SharedBorderRowCell><progress data-slot="progress-bar" aria-labelledby={`${row.id}.band`} /></SharedBorderRowCell>
+      <SharedBorderRowCell><Button id={`${row.id}.band.cancel`} icon="x" type="button" text={localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)} aria-describedby={`${row.id}.band`} disabled={row.cancelling} onClick={() => { cancelOperationTaskV1(row.id); }} /></SharedBorderRowCell>
     </SharedBorderRow>;
   })}</>;
 }

@@ -68,25 +68,28 @@ def scenario(case):
     rule = dict(wait["backfill"])
     if "backfillMaximumBasisPoints" in case:
         rule["maximumBasisPoints"] = case["backfillMaximumBasisPoints"]
-    total, available = FIX["totalMegabytes"], FIX["availableMegabytes"]
-    grants = list(FIX["grants"])
+    total, available = FIX["totalMegabytes"], case.get("availableMegabytes", FIX["availableMegabytes"])
+    grants = list(case.get("grants", FIX["grants"]))
     if "released" in case:
         gone = grants.pop(case["released"])
         available += gone["observed"]
     head = FIX["headMegabytes"]
     held = sum(row["observed"] for row in grants)
+    ramping = lambda row: row["ageSeconds"] * 1000 < mem["rampMilliseconds"]
+    freed = lambda row: row["reserved"] if ramping(row) else row["observed"]
+    committed = sum(freed(row) for row in grants)
     floor = min(total, max(mem["floorMinimumMegabytes"], min(mem["floorMaximumMegabytes"], total * mem["floorBasisPoints"] // 10000)))
     reserve = min(total, max(mem["interactiveReserveMinimumMegabytes"], min(mem["interactiveReserveMaximumMegabytes"], total * mem["interactiveReserveBasisPoints"] // 10000)))
     unmanaged = max(max(0, total - available - held), reserve)
     share = (total - floor) - unmanaged
-    free = min(available - floor, share * mem["budgetBasisPoints"] // 10000 - held)
+    free = min(available - floor - (committed - held), share * mem["budgetBasisPoints"] // 10000 - committed)
     drained = min(min(available + held, total) - floor, share * mem["budgetBasisPoints"] // 10000)
     waited = case["headWaitedSeconds"] * 1000
     if head <= free:
         return {"ahead": [], "head": True}
     drains = head <= drained
     spare0 = free
-    running = [{"megabytes": row["observed"], "ageMilliseconds": row["ageSeconds"] * 1000, "durationMilliseconds": row["durationSeconds"] * 1000} for row in grants]
+    running = [{"megabytes": freed(row), "ageMilliseconds": row["ageSeconds"] * 1000, "durationMilliseconds": row["durationSeconds"] * 1000} for row in grants]
     ahead, admitted, cold = [], 0, 0
     for index, request in enumerate(case["stream"]):
         need = request["megabytes"]

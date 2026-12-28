@@ -1,0 +1,22 @@
+{
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+  "port": {
+    "action": "importImage",
+    "mimeTypes": [
+      "image/svg+xml",
+      "image/png"
+    ],
+    "maximumBytes": 32,
+    "pictureMaximumBytes": 16
+  },
+  "refused": [
+    [
+      "image/svg+xml",
+      32
+    ],
+    [
+      "image/png",
+      16
+    ]
+  ]
+}

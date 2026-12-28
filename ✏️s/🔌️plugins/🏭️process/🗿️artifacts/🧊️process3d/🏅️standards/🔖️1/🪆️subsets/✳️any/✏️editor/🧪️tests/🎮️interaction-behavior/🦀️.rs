@@ -232,8 +232,8 @@ async fn process_machine_contributions_are_configuration_owned() {
         )),
     };
     let json = semio_framework_pack_json::to_json_string(&vec![entry]);
-    assert!(installed_catalogs(&json).iter().any(|catalog| catalog.catalog_id() == "hot-catalog"));
-    assert!(!installed_catalogs("[]").iter().any(|catalog| catalog.catalog_id() == "hot-catalog"));
+    assert!(installed_catalogs(&[semio_s_artifact_process_process3d_config::SharedUtf8::from(json)]).iter().any(|catalog| catalog.catalog_id() == "hot-catalog"));
+    assert!(!installed_catalogs(&[]).iter().any(|catalog| catalog.catalog_id() == "hot-catalog"));
 }
 
 #[semio_framework_async_macros::async_test]

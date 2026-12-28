@@ -20,6 +20,8 @@ mod set_lod_mode;
 mod set_render_mode;
 #[path = "🎨️set-vector-style/🦀️.rs"]
 mod set_vector_style;
+#[path = "📊️set-table-view/🦀️.rs"]
+mod set_table_view;
 pub use set_camera::SetCamera;
 pub use set_free_placement::SetFreePlacement;
 pub use set_layer_order::SetLayerOrder;
@@ -27,6 +29,7 @@ pub use set_layer_stroke_scale::SetLayerStrokeScale;
 pub use set_layer_visibility::SetLayerVisibility;
 pub use set_lod_mode::SetLodMode;
 pub use set_render_mode::SetRenderMode;
+pub use set_table_view::SetTableView;
 pub use set_vector_style::SetVectorStyle;
 //#endregion 🧬️Leaves
 
@@ -44,6 +47,7 @@ pub enum MapWindowConfigMutation {
     SetLayerStrokeScale(SetLayerStrokeScale),
     SetLayerOrder(SetLayerOrder),
     SetFreePlacement(SetFreePlacement),
+    SetTableView(SetTableView),
 }
 impl store::snapshot_clone_preparation::ConfigApplyMutation<MapWindowConfig> for MapWindowConfigMutation {
     fn exchange(self, post: &mut MapWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
@@ -68,13 +72,14 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<MapWindowConfig> for
             }
             Self::SetLayerOrder(SetLayerOrder { order }) => Self::SetLayerOrder(SetLayerOrder { order: std::mem::replace(&mut post.layer_order, order) }),
             Self::SetFreePlacement(SetFreePlacement { value }) => Self::SetFreePlacement(SetFreePlacement { value: std::mem::replace(&mut post.free_placement, value) }),
+            Self::SetTableView(SetTableView { value }) => Self::SetTableView(SetTableView { value: std::mem::replace(&mut post.table_view, value) }),
         })
     }
     fn payload_bytes(&self) -> usize {
         match self {
             Self::SetLayerVisibility(SetLayerVisibility { layer_id, .. }) | Self::SetLayerStrokeScale(SetLayerStrokeScale { layer_id, .. }) => layer_id.len(),
             Self::SetCamera(SetCamera { camera_json }) => camera_json.len(),
-            Self::SetRenderMode(SetRenderMode { value }) | Self::SetVectorStyle(SetVectorStyle { value }) | Self::SetLodMode(SetLodMode { value }) => value.len(),
+            Self::SetRenderMode(SetRenderMode { value }) | Self::SetVectorStyle(SetVectorStyle { value }) | Self::SetLodMode(SetLodMode { value }) | Self::SetTableView(SetTableView { value }) => value.len(),
             Self::SetLayerOrder(SetLayerOrder { order }) => order.iter().map(String::len).sum(),
             Self::SetFreePlacement(_) => 0,
         }

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "bound-directory",
+      "kind": "directory",
+      "bound": true,
+      "accepted": true
+    },
+    {
+      "id": "missing-parent",
+      "kind": "missing",
+      "bound": true,
+      "accepted": false
+    },
+    {
+      "id": "non-directory",
+      "kind": "file",
+      "bound": true,
+      "accepted": false
+    },
+    {
+      "id": "foreign-binding",
+      "kind": "directory",
+      "bound": false,
+      "accepted": false
+    }
+  ]
+}

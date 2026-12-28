@@ -76,6 +76,13 @@ pub fn fit_zoom(camera: &Camera, viewport: &Viewport, mut z: u32) -> u32 {
     z
 }
 
+/// 🔭️ Of the tile levels in `covered` (level to covered pixels of the view) that cover the view as well as any, the finest up to `wanted`,
+/// else the next finer one. Leftovers of a closer view thus never displace the tiles of a wider one.
+pub fn drawn_level(covered: &std::collections::BTreeMap<u32, f64>, wanted: u32) -> Option<u32> {
+    let enough = covered.values().copied().fold(0.0, f64::max) * 0.999;
+    covered.iter().filter(|(_, pixels)| **pixels >= enough).map(|(z, _)| *z).min_by_key(|z| (*z > wanted, z.abs_diff(wanted)))
+}
+
 pub fn visible_tile_cursor(camera: &Camera, viewport: &Viewport, z: u32) -> VisibleTileCursor {
     let corners = [
         map_viewport::screen_to_world(camera, viewport, Point::new(0.0, 0.0)),

@@ -77,6 +77,7 @@ pub fn file_open_import_actions(controller_id: &str, import_action: &str, opened
 pub fn import_transfer_notice(notice: &str, file: &str, maximum_bytes: Option<u32>, locale: Locale) -> String {
     let (en, de) = match notice {
         "import-cancelled" => ("Import of “{file}” cancelled.", "Import von „{file}“ abgebrochen."),
+        "import-unconfirmed" => ("The outcome of importing “{file}” could not be confirmed.", "Das Ergebnis des Imports von „{file}“ konnte nicht bestätigt werden."),
         "import-size-limit" => ("“{file}” exceeds the {limit} limit for this import.", "„{file}“ überschreitet die Grenze von {limit} für diesen Import."),
         _ => ("“{file}” could not be opened as a document.", "„{file}“ konnte nicht als Dokument geöffnet werden."),
     };
@@ -101,6 +102,11 @@ pub fn byte_limit_text(bytes: u32) -> String {
 
 /// 🛑️ The shell verb a Task Manager row's Cancel sends (`{transfer}` on the `framework` controller).
 pub const IMPORT_TRANSFER_CANCEL_ACTION: &str = "cancelImportTransfer";
+
+fn next_import_staging_issuer() -> Option<u64> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |current| current.checked_add(1)).ok()
+}
 
 /// 🎞️ What one transfer moves into the guest: a picked document's chunks, or the frames one decoded video yields
 /// (`RequestMediaFrames`: one `frameAction` per sampled frame, then its `doneAction` — or its one `fallbackAction`).
@@ -128,19 +134,29 @@ pub struct ImportTransfer {
     pub id: u64,
     pub file: String,
     pub first_file: String,
-    pub owner: String,
+    pub owner: (String, u32),
     pub controller_id: String,
     pub lane: TransferLane,
     pub chunks: VecDeque<ActionDescriptor>,
     pub delivered: usize,
     pub total: usize,
+    pub guest_delivered: usize,
+    pub staging: Option<(String, String)>,
+}
+
+impl ImportTransfer {
+    /// 🛑️ Addresses this transfer's exact current staging reservation.
+    pub fn staging_control(&self, begin: bool) -> Option<(ActionDescriptor, (String, u32))> {
+        let (run, action) = self.staging.as_ref()?;
+        Some((ActionDescriptor { controller_id: self.controller_id.clone(), action: if begin { semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID } else { semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID }.into(), args: Some(semio_framework::DslValue::Object(vec![("importRun".into(), semio_framework::DslValue::String(run.clone())), ("importAction".into(), semio_framework::DslValue::String(action.clone()))])) }, self.owner.clone()))
+    }
 }
 
 impl OpeningState {
     /// 📥️ Starts a picked-file import as an [`ImportTransfer`] the drain steps; an empty pick starts nothing. `true` when one
     /// started or a refusal was told to the person.
-    pub fn begin_import_transfer(&mut self, picked: PickedImport, docs: &DocumentState, chrome: &mut ChromeState, locale: Locale) -> bool {
-        let PickedImport { controller_id, import_action, opened, args, multiple, refusal } = picked;
+    pub fn begin_import_transfer(&mut self, picked: PickedImport, chrome: &mut ChromeState, locale: Locale) -> bool {
+        let PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal } = picked;
         if let Some(FileOpenRefusal { notice, file, maximum_bytes }) = refusal {
             debug_log(&format!("[TRACE] wgpu-shell file open refused: {notice} file={file}"));
             chrome.show_transient_notice(import_transfer_notice(notice, &file, maximum_bytes, locale), semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{notice}")));
@@ -150,24 +166,36 @@ impl OpeningState {
         let file = opened.iter().map(|file| file.name.as_str()).collect::<Vec<_>>().join(", ");
         let chunks: VecDeque<ActionDescriptor> = file_open_import_actions(&controller_id, &import_action, opened, multiple, args.as_ref()).into();
         debug_log(&format!("[TRACE] wgpu-shell import {import_action} file={file} chunks={}", chunks.len()));
-        self.queue_transfer(TransferLane::DocumentImport, file, first_file, controller_id, chunks, docs)
+        self.queue_transfer(TransferLane::DocumentImport, file, first_file, controller_id, chunks, owner)
     }
 
     /// 🎞️ Starts the frame dispatches of one decoded video as an [`ImportTransfer`] on the [`TransferLane::VideoFrames`]
     /// lane — the host cancel `RequestMediaFrames` lacked: listed with its progress and a Cancel, stepped within the same
     /// turn budget as an import, and a cancelled stream that already handed the guest a frame is freed by the app's
     /// `importAbort`, so its open import transaction (design §15) leaves zero trace. An empty answer starts nothing.
-    pub fn begin_media_frames_transfer(&mut self, controller_id: String, frames: Vec<ActionDescriptor>, docs: &DocumentState) -> bool {
+    pub fn begin_media_frames_transfer(&mut self, controller_id: String, frames: Vec<ActionDescriptor>, owner: (String, u32)) -> bool {
         let Some(file) = frames.first().map(|frame| frame.args.as_ref().and_then(|args| args.get("name")).and_then(semio_framework::DslValue::as_str).unwrap_or("video").to_string()) else { return false };
-        self.queue_transfer(TransferLane::VideoFrames, file.clone(), file, controller_id, frames.into(), docs)
+        self.queue_transfer(TransferLane::VideoFrames, file.clone(), file, controller_id, frames.into(), owner)
     }
 
-    /// 🧾️ Queues one transfer behind the running ones under a fresh id, owned by the session's plugin.
-    pub fn queue_transfer(&mut self, lane: TransferLane, file: String, first_file: String, controller_id: String, chunks: VecDeque<ActionDescriptor>, docs: &DocumentState) -> bool {
-        let owner = docs.session.as_ref().map(|session| session.plugin_id.clone()).unwrap_or_default();
+    fn queue_transfer(&mut self, lane: TransferLane, file: String, first_file: String, controller_id: String, mut chunks: VecDeque<ActionDescriptor>, owner: (String, u32)) -> bool {
         let id = self.import_transfer_next;
-        self.import_transfer_next = self.import_transfer_next.wrapping_add(1).max(1);
-        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0 });
+        let Some(next) = id.checked_add(1) else { return false };
+        self.import_transfer_next = next;
+        if lane == TransferLane::DocumentImport {
+            let Some(issuer) = next_import_staging_issuer() else { return false };
+            let mut ordinal = 0usize;
+            let mut run = None;
+            for action in &mut chunks {
+                let Some(semio_framework::DslValue::Object(fields)) = action.args.as_mut() else { continue };
+                let chunk = fields.iter().find(|(key, _)| key == semio_framework::kernel::IMPORT_ARGUMENT_CHUNK).and_then(|(_, value)| value.as_u64());
+                let count = fields.iter().find(|(key, _)| key == semio_framework::kernel::IMPORT_ARGUMENT_CHUNK_COUNT).and_then(|(_, value)| value.as_u64());
+                if chunk == Some(0) { run = count.filter(|count| *count > 1).map(|_| format!("wgpu:{issuer}:{ordinal}")); ordinal += 1; }
+                fields.retain(|(key, _)| key != semio_framework::kernel::IMPORT_ARGUMENT_RUN);
+                if let Some(run) = &run { fields.push((semio_framework::kernel::IMPORT_ARGUMENT_RUN.into(), semio_framework::DslValue::String(run.clone()))); }
+            }
+        }
+        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0, guest_delivered: 0, staging: None });
         true
     }
 
@@ -191,7 +219,7 @@ impl OpeningState {
         for transfer in &self.import_transfers {
             let task = format!("documentTransfer:{}", transfer.id);
             let progress = format!("{}/{}", transfer.delivered, transfer.total);
-            children.push(settings_text_row(&format!("{} · {} · {} · {}", transfer.file, transfer.lane.label(is_de), transfer.owner, pick("Running", "Läuft"))));
+            children.push(settings_text_row(&format!("{} · {} · {} · {}", transfer.file, transfer.lane.label(is_de), transfer.owner.0, pick("Running", "Läuft"))));
             children.push(UiNode::Progress(semio_ui_declaration::ui::UiProgressNode {
                 id: format!("os.task-manager.progress.{task}"),
                 completed: transfer.delivered as f64,

@@ -183,6 +183,10 @@ pub trait DirectoryTransport: DirectoryTransportPlatform {
     /// 🪢️ One GET that names the exact media type it accepts — a binary route such as the canonical checkpoint
     /// pair, whose hub refuses any other `Accept` — answered with the raw body bytes.
     async fn get_accepting(&self, ctx: &OperationContext, url: &str, bearer: Option<&str>, accept: &str) -> Result<HttpResponse, TransportError>;
+    /// 🧱️ Reads a binary response with a transport-enforced byte ceiling.
+    async fn get_accepting_bounded(&self, _ctx: &OperationContext, _url: &str, _bearer: Option<&str>, _accept: &str, _max_bytes: usize) -> Result<HttpResponse, TransportError> {
+        Err(TransportError::Io("bounded response streaming is unavailable".into()))
+    }
     fn issue_socket_grant(&self, ctx: &OperationContext, url: &str, bearer: &str, body: &[u8], timeout_ms: u64) -> Result<HttpResponse, TransportError>;
     fn open_ws(&self, ctx: &OperationContext, url: &str, protocols: &[String], timeout_ms: u64) -> Result<Self::Ws, TransportError>;
 }

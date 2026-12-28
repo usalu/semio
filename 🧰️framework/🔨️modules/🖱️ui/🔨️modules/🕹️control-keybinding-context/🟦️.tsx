@@ -11,7 +11,7 @@ import { formatKeybindingShortcut, keybindingPlatformUsesMetaV1 } from "../🔤�
 import { reactHostPort } from "../../🧱️elements/🔌️Ports/⚛️react/🟦️.ts";
 import { keybindingControlIdV1 } from "../../../🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { resolveControlLabelId } from "../../🧱️elements/🚗️UiDriver/🟦️.tsx";
-import { activeShellRoot, useShellScopeOptional } from "../../🧱️elements/🐚️ShellScope/🟦️.tsx";
+import { shellOwnsInputV1, useShellScopeOptional } from "../../🧱️elements/🐚️ShellScope/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region ⌨️ControlKeybindingContext
@@ -142,10 +142,7 @@ export function useHotkeys(keys: string, callback: ControlKeybindingCallback, op
     const root = scope?.rootRef.current ?? null;
     if (scope && !root) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (root && !(event.target instanceof Node && root.contains(event.target))) {
-        if (event.target !== window && event.target !== document && event.target !== document.body && event.target !== document.documentElement) return;
-        if (activeShellRoot() !== root) return;
-      }
+      if (root && !shellOwnsInputV1(root, event.target)) return;
       if (!enableOnFormTags && isHotkeyFormTarget(event.target)) return;
       if (!chords.some((chord) => keyboardEventMatchesOwnedHotkey(event, chord))) return;
       if (preventDefault) event.preventDefault();
@@ -215,6 +212,7 @@ export const SHELL_KEYBINDINGS: Readonly<Record<string, string>> = {
   "ui.timeTravel.accept": "alt+enter",
   "ui.timeTravel.discard": "alt+backspace",
   "ui.timeTravel.exit": "alt+shift+backspace",
+  "ui.paint.straightLine": "shift+enter",
 };
 
 /** 🔀️ Merges shell defaults, app action bindings, and user overrides. */

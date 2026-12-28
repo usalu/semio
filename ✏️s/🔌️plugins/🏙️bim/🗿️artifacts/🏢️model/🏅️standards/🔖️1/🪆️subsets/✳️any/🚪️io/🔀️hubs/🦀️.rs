@@ -6,7 +6,7 @@
 use semio_framework::io_schema::{IoError, IoPayload, IoResult};
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 use semio_framework_diagnostic::{Diagnostic, FaultCode, Severity};
-use semio_framework_pack::snapshot::ArtifactPack;
+use pack::snapshot::ArtifactPack;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, IoEntry, IoRunControl};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;

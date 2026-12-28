@@ -1,10 +1,17 @@
 //! 🖌️ The session settings of the gradient, retouch, shape and text tools: gradient shape, dithering and custom colour
-//! stops, the tonal range of dodge and burn, the shape the shape tool draws with its polygon side count, and the text being typed on the canvas.
+//! stops, the tonal range of dodge and burn, the shape the shape tool draws with its polygon side count, the text being typed on the canvas and whether the magic wand takes only the connected region.
 
-use super::RasterConfig;
+use super::{RasterConfig, RasterConfigMutation, SetBrushHardnessEdit, SetBrushOpacityEdit, SetBrushSizeEdit};
+
+#[path = "🖊️presets/🦀️.rs"]
+mod presets;
+pub use presets::*;
 
 /// 🌈️ The most colour stops a gradient holds.
 pub const RASTER_GRADIENT_STOPS_MAXIMUM: usize = 16;
+
+/// 📏️ Widest stroke outline the options hold.
+pub const RASTER_STROKE_OPTION_WIDTH_MAXIMUM: u32 = 256;
 
 /// 📏️ The longest identity an on-canvas text edit carries.
 const TEXT_EDIT_MAXIMUM_BYTES: usize = 4096;
@@ -31,10 +38,30 @@ pub struct RasterPaintTools {
     pub shape_sides: u32,
     #[state(config)]
     pub text_edit: String,
+    #[state(config)]
+    pub magic_contiguous: bool,
+    #[state(config)]
+    pub sample_all_layers: bool,
+    #[state(config)]
+    pub eyedropper_sample_all: bool,
+    #[state(config)]
+    pub eyedropper_sample_size: u32,
+    #[state(config)]
+    pub pressure_size: bool,
+    #[state(config)]
+    pub pressure_opacity: bool,
+    #[state(config)]
+    pub brush_presets: String,
+    #[state(config)]
+    pub stroke_width: u32,
+    #[state(config)]
+    pub stroke_position: String,
+    #[state(config)]
+    pub stroke_opacity: u32,
 }
 
 impl Default for RasterPaintTools {
-    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new() } }
+    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), magic_contiguous: true, sample_all_layers: false, eyedropper_sample_all: false, eyedropper_sample_size: 1, pressure_size: true, pressure_opacity: false, brush_presets: String::new(), stroke_width: 4, stroke_position: "center".into(), stroke_opacity: 100 } }
 }
 
 semio_s_artifact_raster_raster_model::raster_native_default!(RasterPaintTools);
@@ -45,9 +72,29 @@ impl RasterPaintTools {
             && matches!(self.tonal_range.as_str(), "shadows" | "midtones" | "highlights" | "all")
             && matches!(self.shape_kind.as_str(), "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon")
             && (3..=64).contains(&self.shape_sides)
+            && matches!(self.eyedropper_sample_size, 1 | 3 | 5)
+            && (1..=RASTER_STROKE_OPTION_WIDTH_MAXIMUM).contains(&self.stroke_width)
+            && matches!(self.stroke_position.as_str(), "inside" | "center" | "outside")
+            && (1..=100).contains(&self.stroke_opacity)
             && (self.text_edit.is_empty() || (self.text_edit.len() <= TEXT_EDIT_MAXIMUM_BYTES && (self.text_edit.starts_with("new:") || self.text_edit.starts_with("layer:"))))
+            && parse_brush_presets(&self.brush_presets).is_some()
             && (self.gradient_stops.is_empty() || parse_gradient_stops(&self.gradient_stops).is_some())
     }
+}
+
+/// 🖌️ The brush as it is set now, as a preset called `name`.
+pub fn current_brush(config: &RasterConfig, name: &str) -> BrushPreset {
+    BrushPreset::new(name, config.brush_size, config.brush_hardness, config.brush_opacity, config.paint_tools.pressure_size, config.paint_tools.pressure_opacity)
+}
+
+/// 🖊️ The edits choosing `preset` makes: the brush's size, hardness, opacity and what its pressure scales.
+pub fn brush_preset_edits(preset: &BrushPreset, config: &RasterConfig) -> Vec<RasterConfigMutation> {
+    let tools = RasterPaintTools { pressure_size: preset.pressure_size, pressure_opacity: preset.pressure_opacity, ..config.paint_tools.clone() };
+    let mut edits = vec![RasterConfigMutation::SetBrushSize(SetBrushSizeEdit { value: preset.size }), RasterConfigMutation::SetBrushHardness(SetBrushHardnessEdit { value: preset.hardness }), RasterConfigMutation::SetBrushOpacity(SetBrushOpacityEdit { value: preset.opacity })];
+    if tools != config.paint_tools {
+        edits.push(RasterConfigMutation::SetPaintTools(tools));
+    }
+    edits
 }
 
 /// 🔎️ The stops of the text form, `None` unless it holds 2 to 16 well-formed ascending entries.

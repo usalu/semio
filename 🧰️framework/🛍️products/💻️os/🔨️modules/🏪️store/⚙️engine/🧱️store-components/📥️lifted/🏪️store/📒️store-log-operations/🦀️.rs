@@ -691,7 +691,19 @@ where
     /// mutation id alone for a requested transaction (`TransactionRef::requested_edit_id`), whose request names the change.
     pub fn same_operation_identity_and_payload(left: &semio_os_spr::MutationEnvelope, right: &semio_os_spr::MutationEnvelope) -> bool {
         let requested = left.transaction == right.transaction && left.transaction.as_ref().and_then(|transaction| transaction.requested_edit_id()).is_some();
-        left.mutation_id == right.mutation_id && (requested || left.diff.schema == right.diff.schema && left.diff.payload == right.diff.payload)
+        left.mutation_id == right.mutation_id && (requested || left.diff.schema == right.diff.schema && Self::same_operation_payload(&left.diff.payload.to_vec_owner(), &right.diff.payload.to_vec_owner()))
+    }
+
+    /// ⚖️ Whether two payloads carry the same operation. The bytes decide first; where they differ, both are read and written
+    /// once more, because an operation read back from a stored history spells a whole float as an integer.
+    pub fn same_operation_payload(left: &[u8], right: &[u8]) -> bool {
+        let canonical = |payload: &[u8]| {
+            let operation = Mutation::decode_op(payload).ok()?;
+            let written = operation.encode_op().ok();
+            retire_scratch_operations::<P, Mutation>([operation]);
+            written
+        };
+        left == right || canonical(left).is_some_and(|written| canonical(right).as_ref() == Some(&written))
     }
 
     fn take_candidate_envelope(&mut self) -> ArtifactEnvelope<P, Mutation> {
@@ -709,9 +721,9 @@ where
         Ok(())
     }
 
-    /// 🖋️ Whether `edit_id` was authored by this opened actor; every other actor is foreign.
+    /// 🖋️ Whether `edit_id` was authored by the person of this opened actor, in this session or an earlier one.
     pub fn edit_is_local(&self, edit_id: &str) -> bool {
-        self.envelope.vcs.edits.find_near(|edit| edit.id == edit_id).is_some_and(|edit| edit.actor.as_deref() == Some(self.local_actor_id().0.as_str()))
+        self.envelope.vcs.edits.find_near(|edit| edit.id == edit_id).is_some_and(|edit| edit.actor.as_deref().is_some_and(|actor| protocol::actor_person(actor) == protocol::actor_person(self.local_actor_id().0.as_str())))
     }
 }
 //#endregion 🔖️ArtifactStore

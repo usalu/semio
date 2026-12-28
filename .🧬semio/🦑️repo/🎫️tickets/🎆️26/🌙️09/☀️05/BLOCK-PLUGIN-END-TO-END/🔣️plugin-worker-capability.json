@@ -1,0 +1,6 @@
+{
+  "workerUrl": "/plugin-worker.js",
+  "capability": "semio.plugin-module-store.capability.v1",
+  "accepted": true,
+  "rejected": "wrong store"
+}

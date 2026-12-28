@@ -159,6 +159,10 @@ impl ArtifactEditor for LowpolyPlayApp {
         static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| {
             let mut notices = semio_s_artifact_lowpoly_lowpoly_model::faults::lowpoly_fault_notices().to_vec();
             notices.extend([("lowpoly.snapshot-json.capacity", semio_ui_locale::LocalizedLabel::native("Snapshot JSON must be at most 2 MiB. Import a smaller document.", "Snapshot-JSON darf höchstens 2 MiB groß sein. Importieren Sie ein kleineres Dokument.")), ("lowpoly.snapshot-json.invalid", semio_ui_locale::LocalizedLabel::native("The snapshot JSON is invalid. Check the file and export it again.", "Das Snapshot-JSON ist ungültig. Prüfen Sie die Datei und exportieren Sie sie erneut."))]);
+            notices.extend([
+                ("lowpoly.camera.plane-invalid", semio_ui_locale::LocalizedLabel::native("The UV camera needs finite coordinates and a positive zoom.", "Die UV-Kamera benötigt endliche Koordinaten und einen positiven Zoom.")),
+                ("lowpoly.camera.pose-incomplete", semio_ui_locale::LocalizedLabel::native("Provide the camera position, target and field of view.", "Geben Sie Kameraposition, Ziel und Sichtfeld an.")),
+            ]);
             notices
         });
         NOTICES.as_slice()

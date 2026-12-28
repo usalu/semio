@@ -13,7 +13,7 @@ enum OriginalPublicationAdvanceFailure{Primary(semio_plugin_ownership::bounded_o
 
 use semio_plugin_ownership::bounded_ownership::granted_effect;
 
-/// 🔁️ Runs consecutive units of one durable store lane inside ONE receiving scope while its body grant still funds another item, so the scope's control headroom is paid once per run instead of once per unit (as the store's own preparation loop already does): each unit is granted exactly what the run has not spent, the run returns the summed receipt of its earlier units beside the last result, and a later unit that is blocked reports the earlier progress instead. `step` answers the unit, its work and whether the lane admits a further unit.
+/// 🔁️ Runs consecutive units of one durable store lane inside ONE receiving scope, paying its headroom once per run: each unit gets what the run has not spent, the result carries the summed receipt, and a later blocked unit reports the earlier progress. `step` answers the unit, its work and whether another unit is admitted.
 fn store_unit_run(body:RetainedCloneGrant,work_quote:u64,mut step:impl FnMut(RetainedCloneGrant)->(Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance,OriginalPublicationAdvanceFailure>,u64,bool))->(Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance,OriginalPublicationAdvanceFailure>,RetainedCloneProgress,u64){
     use store::os_store::one_item_publication::ArtifactStoreOneItemAdvance as Advance;
     let(mut prior,mut work,mut last)=(RetainedCloneProgress::default(),0u64,None);
@@ -165,7 +165,37 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
                 .is_none_or(|live| !authority.matches_committed(&live))
         });
-        if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {
+        let outlives_document_edit = (mounted.published_artifact || mounted.published_config || mounted.published_window_config || A::command_ignores_document(&mounted.verb) || matches!(mounted.verb.as_str(), semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID))
+            && matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) if !emit.has_artifact_mutations() && emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.child_preparations.is_empty() && emit.transaction.is_none() && emit.draft_mutations.is_empty() && emit.extension_invocations.is_empty() && emit.events.is_empty() && emit.tasks.is_empty() && emit.effects.iter().all(|effect| matches!(effect, Effect::Notify { .. } | Effect::SetActiveTool { .. } | Effect::SetActiveUtility { .. } | Effect::OpenWindow { .. } | Effect::CloseWindow { .. } | Effect::DispatchAction { .. } | Effect::ReplayShellCommand { .. })) && ephemeral.presence.is_empty() && ephemeral.transient.is_empty() && ephemeral.window_transient.is_empty());
+        if outlives_document_edit && matches!(mounted.pending_artifact_publication, None | Some(PendingArtifactStorePublication::Config(_) | PendingArtifactStorePublication::WindowConfig(_))) && mounted.pending_child_publication.is_none() && mounted.owned_child_group.is_none() && mounted.pending_stream_abort.is_none() && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
+            mounted.artifact_generation = live_generation;
+            mounted.canonical_revision = live_revision;
+            mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
+            mounted.operation.generation = semio_framework_job::Generation(live_generation);
+        }
+        let rebasable = !stale_window_config && mounted.pending_artifact_publication.is_none() && mounted.contract.is_some_and(|contract| contract.rebases());
+        if rebasable && self.stores.store.open_transaction().is_some() {
+            mounted.publication_stall_streak = 0;
+            note_publication_wait(op, "the rebasable publication waits for the open tool transaction to close", [live_generation, 0, 0]);
+            return Ok(());
+        }
+        if rebasable && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
+            let locale = mounted.meta.view_state.as_deref().map_or("en", |view| view.locale.as_str());
+            let verdict = match mounted.publication.as_ref() {
+                Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) => A::admit_rebased_publication(self.stores.store.snapshot_ref(), &emit.artifact_mutations, locale),
+                _ => Ok(false),
+            };
+            match verdict {
+                Ok(true) => {
+                    mounted.artifact_generation = live_generation;
+                    mounted.canonical_revision = live_revision;
+                }
+                Ok(false) => {}
+                Err(fault) => return self.end_publication(mounted, cx, fault.code.as_str(), &fault.message),
+            }
+        }
+        let adopted = mounted.contract.is_some_and(|contract| contract.rebases()) && mounted.canonical_revision == live_revision && mounted.artifact_generation == live_generation;
+        if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config {
             let message = if stale_window_config {
                 "typed-operation pending publication rejected a stale window configuration root"
             } else {
@@ -259,6 +289,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             cx.consume_fuel(work);
             let ownership=prior.checked_add(match &result{Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(_,receipt)|store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_,receipt))=>*receipt,Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused)=>pending.preparation_refusal_progress().ok_or_else(||plugin_sdk_fault("typed preparation refused without its original retained failure"))?,Err(OriginalPublicationAdvanceFailure::Primary(error))=>error.retained_progress(),Err(OriginalPublicationAdvanceFailure::Domain(error))=>{let mut progress=match error{store::VcsError::InverseRefused(error)|store::VcsError::NativeEncoding(error)=>error.retained_progress(),_=>Default::default()};progress.copied_items=progress.copied_items.max(1);progress.copied_bytes=progress.copied_bytes.checked_add(capture).ok_or_else(||semio_framework_value::ValueError::invariant("publication failure capture exceeds original receipt"))?;progress},_=>Default::default()})?;
             let receipt = cx.consume_receiving_retained(funded, ownership);
+            semio_plugin_operation::record_publication_admission(ownership == RetainedCloneProgress::default());
+            if semio_framework_trace::runtime_diagnostics_enabled() {
+                eprintln!("[TRACE] publication admission lane={:?} stage={} receipt={receipt:?}", pending.lane().0, cx.stage());
+            }
             if scope.source_refusal.is_some()||scope.call.is_err(){let mut failure=semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(scope));failure.receipt_refusal=receipt.err();return Err(failure.into())}
             let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
             return match advance {
@@ -418,6 +452,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         mounted.publication_progress = mounted.publication_progress.saturating_add(1);
                         return Ok(());
                     }
+                    if self.stores.window_transient_store.overtaken(authority) {
+                        ephemeral.window_transient.push(mutation);
+                        note_publication_wait(op,"another write moved the window transient root past the refreshed authority",[authority.generation,0,0]);
+                        return Ok(());
+                    }
                     let kept = semio_plugin_window_transient::window_transient::WindowTransientMutation { window_id: mutation.window_id.clone(), window_kind_id: mutation.window_kind_id, mutation: mutation.mutation.clone_boxed() };
                     match self.stores.window_transient_store.begin(mounted.operation.operation, authority, mutation) {
                         Ok(mut publication) => {
@@ -536,6 +575,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                     if let Err(error) = store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture_iter::<A::Snapshot, A::Mutation>(emit.artifact_mutation_iter()) {
                         return Err(error.into_fault().into());
+                    }
+                    let growth = store::os_store::one_item::ArtifactStoreOneItemFootprint::history_growth::<A::Snapshot, A::Mutation>(emit.artifact_mutation_iter()).map_err(|error| error.into_fault())?;
+                    if !protocol::admit_document_archive_growth(mounted.operation.operation.0, growth) {
+                        return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("document.archive-full"), "the document is as large as it can be saved and opened again").into());
                     }
                     if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {
                         return Err(store_publication_fault(error).into());
@@ -706,11 +749,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
     /// 🛑️ Cancels one mounted publication whose captured root a newer commit superseded, as a benign `interactive-job.stale` terminal fault.
     fn cancel_stale_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, message: &'static str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let landed = mounted.published_artifact || mounted.published_config || mounted.published_window_config;
+        self.end_publication(mounted, cx, if landed { "interactive-job.partially-applied" } else { "interactive-job.stale" }, message)
+    }
+    /// 🧾️ Cancels one mounted publication under the terminal fault it is refused with.
+    fn end_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, code: &str, message: &str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
             let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of_val(&mounted.terminal_fault), depth: 1, ..Default::default() };
             cx.with_original_retirement(|cx| {
                 semio_framework_job::close_original_retained_step(cx, demand, |_| {
                     mounted.terminal_fault = Some(semio_plugin_decl_app::completion_fault::borrowed_report(
-                        FaultOrigin::Framework, "interactive-job.stale", semio_framework::Severity::Error,
+                        FaultOrigin::Framework, code, semio_framework::Severity::Error,
                         message, false,
                     ));
                     mounted.cancellation_lease.as_ref().expect("claimed publication lease").cancel();

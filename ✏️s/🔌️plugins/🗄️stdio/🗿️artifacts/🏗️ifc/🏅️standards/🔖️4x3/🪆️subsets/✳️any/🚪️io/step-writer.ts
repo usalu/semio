@@ -1,5 +1,5 @@
 /** 📤️ Owned document export emits bounded chunks through the central graph admission. */
-import type {IfcSnapshot,IfcValue,IfcComplexType} from "../🧬️schema/📸️snapshot/🟦️.ts";
+import type {IfcSnapshot,IfcEntity,IfcValue,IfcComplexType} from "../🧬️schema/📸️snapshot/🟦️.ts";
 import {captureIfcGraphSteps,runIfcEditAsync,IfcEditError} from "../🧬️schema/🔺️diff/🟦️.ts";
 import {captureIfcIoControlScope,ifcCheckpoint,ifcIoLimit,IfcStepError,type IfcIoControl} from "./control.ts";
 import {writeIfcStepValue} from "./step-values.ts";
@@ -12,9 +12,14 @@ function* name(value:string):Generator<string>{for(let at=0;at<value.length;at+=
 function* args(items:readonly IfcValue[],depth:number,maximum:number):Generator<string>{if(depth>maximum)throw new IfcStepError("step.depth","Argument nesting limit exceeded");yield"(";for(let i=0;i<items.length;i++){if(i)yield",";yield* value(items[i]!,depth+1,maximum);}yield")";}
 function* value(item:IfcValue,depth:number,maximum:number):Generator<string>{if(depth>maximum)throw new IfcStepError("step.depth","Argument nesting limit exceeded");switch(item.kind){case"string":yield* text(item.value);break;case"binary":yield'"';for(let at=0;at<item.value.length;at+=2048)yield item.value.slice(at,at+2048);yield'"';break;case"enum":yield".";yield* name(item.value);yield".";break;case"aggregate":yield* args(item.value,depth,maximum);break;case"typedValue":yield* name(item.value.name);yield* args(item.value.items,depth,maximum);break;default:yield writeIfcStepValue(item);}}
 function* member(item:IfcComplexType,maximum:number):Generator<string>{yield* name(item.name);yield* args(item.args,-1,maximum);}
+function* record(entity:IfcEntity,maximum:number,newline:string):Generator<string>{
+ yield`#${entity.id}=`;if(entity.complex?.length)yield"(";yield* member(entity,maximum);
+ for(const part of entity.complex??[]){yield" ";yield* member(part,maximum);}
+ if(entity.complex?.length)yield")";yield";"+newline;
+}
 function* document(snapshot:IfcSnapshot,maximum:number):Generator<string>{
  yield"ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION";yield* args(snapshot.header.fileDescription,-1,maximum);yield";\nFILE_NAME";yield* args(snapshot.header.fileName,-1,maximum);yield";\nFILE_SCHEMA";yield* args(snapshot.header.fileSchema,-1,maximum);yield";\nENDSEC;\nDATA;\n";
- for(const entity of snapshot.entities){yield`#${entity.id}=`;if(entity.complex?.length)yield"(";yield* member(entity,maximum);for(const part of entity.complex??[]){yield" ";yield* member(part,maximum);}if(entity.complex?.length)yield")";yield";\n";}yield"ENDSEC;\nEND-ISO-10303-21;\n";
+ for(const entity of snapshot.entities)yield* record(entity,maximum,"\n");yield"ENDSEC;\nEND-ISO-10303-21;\n";
 }
 
 function* roots(snapshot:IfcSnapshot):Generator<IfcValue>{for(const lane of[snapshot.header.fileDescription,snapshot.header.fileName,snapshot.header.fileSchema])yield* lane;for(const entity of snapshot.entities){yield* entity.args;for(const part of entity.complex??[])yield* part.args;}}
@@ -35,6 +40,23 @@ export async function* writeIfc4x3StepChunks(source:IfcSnapshot,control:IfcIoCon
  await validateIfcStepHeader(snapshot.header,control);await validateText(snapshot,control);await ifcCheckpoint(control,"write",0,snapshot.entities.length);let pending="",completed=0;
  for(const part of document(snapshot,depth)){let at=0;while(at<part.length){const count=Math.min(4096-pending.length,part.length-at);pending+=part.slice(at,at+count);at+=count;if(pending.length===4096){completed+=pending.length;await ifcCheckpoint(control,"write-text",completed,0);yield pending;pending="";}}}
  if(pending){completed+=pending.length;await ifcCheckpoint(control,"write-text",completed,0);yield pending;}await ifcCheckpoint(control,"write",snapshot.entities.length,snapshot.entities.length);scope.rethrowCallerFailure();
+ }catch(error){scope.rethrowCallerFailure();throw error;}
+}
+
+/** 🧾️ Emit already graph-admitted owned records in bounded chunks for source-preserving append. */
+export async function* writeIfc4x3OwnedEntityChunks(entities:readonly IfcEntity[],newline:"\n"|"\r\n",source:IfcIoControl={}):AsyncGenerator<string>{
+ const scope=captureIfcIoControlScope(source),control=scope.control,depth=ifcIoLimit(control.maxDepth,256,"maxDepth");let pending="",completed=0;
+ try{
+  for(const [index,entity] of entities.entries()){
+   if(index%256===0)await ifcCheckpoint(control,"source-append-records",index,entities.length);
+   for(const part of record(entity,depth,newline)){
+    let at=0;while(at<part.length){const count=Math.min(4096-pending.length,part.length-at);pending+=part.slice(at,at+count);at+=count;
+     if(pending.length===4096){completed+=pending.length;await ifcCheckpoint(control,"source-append-text",completed,0);yield pending;pending="";}
+    }
+   }
+  }
+  if(pending){completed+=pending.length;await ifcCheckpoint(control,"source-append-text",completed,0);yield pending;}
+  await ifcCheckpoint(control,"source-append-records",entities.length,entities.length);scope.rethrowCallerFailure();
  }catch(error){scope.rethrowCallerFailure();throw error;}
 }
 

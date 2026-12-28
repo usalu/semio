@@ -1,0 +1,17 @@
+{
+  "files": {
+    "parent": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/🦀️.rs",
+    "owned-page": "🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/📥️owned-page/🦀️.rs"
+  },
+  "methods": [
+    "source_admission_demand",
+    "admit_source_step",
+    "source_capture_demand",
+    "capture_source_step",
+    "try_new",
+    "try_push",
+    "try_push_input",
+    "close_step",
+    "capture_page_source_step"
+  ]
+}

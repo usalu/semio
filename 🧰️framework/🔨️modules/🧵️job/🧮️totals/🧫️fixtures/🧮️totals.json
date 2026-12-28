@@ -1,0 +1,9 @@
+{
+  "turnBytesLimit": 1048576,
+  "cases": [
+    { "name": "unused loans leave nothing", "turns": 100000, "copiedBytesPerTurn": 0, "total": 0 },
+    { "name": "ten gibibytes copied outlive a 32-bit address space", "turns": 10240, "copiedBytesPerTurn": 1048576, "total": 10737418240 },
+    { "name": "one byte past the 32-bit maximum", "turns": 4097, "copiedBytesPerTurn": 1048575, "total": 4296011775 }
+  ],
+  "refusedTurnBytes": 1048577
+}

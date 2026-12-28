@@ -151,7 +151,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(false)
         }
         let original=self.media_export_preparation.as_deref_mut().unwrap();if original.retirement.is_some(){return Ok(false)}
-        if original.child_root_identity!=children.root.as_ref().map(|root|std::sync::Arc::as_ptr(root)as usize){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media preparation requires its exact original child-content root").into())}
+        if original.child_root_identity!=children.root.as_ref().map(|root|std::sync::Arc::as_ptr(root)as usize){return Err(MediaError::Payload(port.to_owned(),"the document changed while this export was prepared".into()).into())}
 
         if original.published{
             self.snapshot_retirements.get(original.key.operation_id.0).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"published media lost its original supplier"))?.validate(cx)?;
@@ -172,7 +172,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             self.media_export_preparation.take();
             cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(true)
         }
-        if stores.store.content_revision_now()!=original.canonical_revision||stores.store.generation_now()!=original.key.generation.0{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media preparation requires its exact captured canonical revision and generation").into())}
+        if stores.store.content_revision_now()!=original.canonical_revision||stores.store.generation_now()!=original.key.generation.0{return Err(MediaError::Payload(port.to_owned(),"the document changed while this export was prepared".into()).into())}
         let(id,registration)=tools.app_registrations().find(|(id,_)|id.strip_prefix("export-media:")==Some(port)).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"media output lacks its published application factory"))?;
         if registration.owner!=semio_plugin_decl_tool_records::ToolOwnerWitness::of::<A>()||registration.key.tool_id!=*id{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"media output requires its exact registered concrete application owner").into())}let contract=registration.contract;
         if let Some(checkpoint)=original.checkpoint.as_mut(){if !checkpoint.captured(){let id=checkpoint_id.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"checkpoint source lost its original selection"))?;if !checkpoint.advance(stores,id,&mut original.original_read,cx)?{return Ok(false)}}}

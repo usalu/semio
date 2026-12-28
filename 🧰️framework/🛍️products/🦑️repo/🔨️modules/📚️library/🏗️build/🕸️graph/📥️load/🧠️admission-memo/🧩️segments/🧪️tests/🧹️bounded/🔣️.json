@@ -1,0 +1,31 @@
+{
+  "capacityBytes": 40000,
+  "scenarios": [
+    {"id": "below the share nothing goes", "files": [
+      {"name": "old", "scope": "a", "format": "current", "bytes": 4000, "ageSeconds": 900},
+      {"name": "new", "scope": "b", "format": "current", "bytes": 4000, "ageSeconds": 100}]},
+    {"id": "another format goes even below the share", "files": [
+      {"name": "foreign", "scope": "a", "format": "other", "bytes": 2000, "ageSeconds": 100},
+      {"name": "own", "scope": "b", "format": "current", "bytes": 2000, "ageSeconds": 900}]},
+    {"id": "above the share the oldest go first", "files": [
+      {"name": "first", "scope": "a", "format": "current", "bytes": 4000, "ageSeconds": 900},
+      {"name": "second", "scope": "b", "format": "current", "bytes": 4000, "ageSeconds": 800},
+      {"name": "third", "scope": "c", "format": "current", "bytes": 4000, "ageSeconds": 700},
+      {"name": "fourth", "scope": "d", "format": "current", "bytes": 4000, "ageSeconds": 600}]},
+    {"id": "a living holder keeps its scope, of any format and age", "files": [
+      {"name": "held-old", "scope": "a", "format": "current", "bytes": 6000, "ageSeconds": 900},
+      {"name": "held-foreign", "scope": "a", "format": "other", "bytes": 2000, "ageSeconds": 900},
+      {"name": "free-old", "scope": "b", "format": "current", "bytes": 4000, "ageSeconds": 500},
+      {"name": "free-new", "scope": "c", "format": "current", "bytes": 4000, "ageSeconds": 100}],
+      "holders": [{"scope": "a", "alive": true}]},
+    {"id": "the holder of a process that is gone counts for nothing", "files": [
+      {"name": "orphan", "scope": "a", "format": "other", "bytes": 2000, "ageSeconds": 100}],
+      "holders": [{"scope": "a", "alive": false}]},
+    {"id": "an abandoned staging file goes, a young or held one stays", "files": [
+      {"name": "abandoned", "scope": "a", "format": "current", "bytes": 1000, "ageSeconds": 1200, "staging": true},
+      {"name": "young", "scope": "b", "format": "current", "bytes": 1000, "ageSeconds": 5, "staging": true},
+      {"name": "writing", "scope": "c", "format": "current", "bytes": 1000, "ageSeconds": 1200, "staging": true}],
+      "holders": [{"scope": "c", "alive": true}]}
+  ],
+  "writer": {"capacityBytes": 40000, "ownerBytes": 3000, "appends": 6}
+}

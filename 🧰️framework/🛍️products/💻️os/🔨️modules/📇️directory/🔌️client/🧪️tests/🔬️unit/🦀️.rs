@@ -12,3 +12,4 @@ use std::sync::{Arc, Mutex};
 include!("🔐️credential-wipe-fakes-and-event-page-laws/🦀️.rs");
 include!("🛰️execution-target-admission-and-stream-laws/🦀️.rs");
 include!("🚦️turns-receipts-cancellation-and-store-laws/🦀️.rs");
+include!("📇️native-plugin-roster.rs");

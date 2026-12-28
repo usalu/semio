@@ -3,7 +3,7 @@ import { ANCHORS, uiDataLabel, type Anchor } from "@semio-tech/ui-react";
 import { type WindowLayoutNode, windowIdOf } from "@semio-tech/ui-layout";
 import { DEFAULT_PANEL_WIDTH_PX } from "../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import type { LoadedProgramState } from "../📦️program-sessions/🟦️.ts";
-import { type ActionPaneState, actionStageKey, type CommandPanelState, type InferenceState, type MergeState, type OverlayState, type PanelState, type PluginRuntimeState, resolveUpdatable, type ShellLayoutState, type SpawnedWindowState, type SyncState, type TutorialState, type UiPrefsState, type WindowUiState, ownedByReplacedInstanceV1, stageKeyRetiredV1, staleAfterReplacementV1, windowKeyRetiredV1, withField, withFieldsV1, withoutRetiredKeysV1 } from "../🗃️state-shapes/🟦️.ts";
+import { type ActionPaneState, actionStageAddress, actionStageKey, type CommandPanelState, type InferenceState, type MergeState, type OverlayState, type PanelState, type PluginRuntimeState, resolveUpdatable, type ShellLayoutState, type SpawnedWindowState, type SyncState, type TutorialState, type UiPrefsState, type WindowUiState, ownedByReplacedInstanceV1, stageKeyRetiredV1, staleAfterReplacementV1, windowKeyRetiredV1, withField, withFieldsV1, withoutRetiredKeysV1 } from "../🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../🎛️shell-actions/🟦️.ts";
 
 //#region 🧮️ShellStore
@@ -143,7 +143,7 @@ export function actionPaneReducer(state: ActionPaneState, action: ShellAction): 
       return withFieldsV1(state, {
         foldedByWindowId: withoutRetiredKeysV1(state.foldedByWindowId, owned),
         expandedByWindowId: withoutRetiredKeysV1(state.expandedByWindowId, owned),
-        stagedArgsByKey: withoutRetiredKeysV1(state.stagedArgsByKey, owned),
+        stagedArgsByKey: withoutRetiredKeysV1(state.stagedArgsByKey, (key) => owned(actionStageAddress(key)[0])),
         activeUtilityByWindowId: withoutRetiredKeysV1(state.activeUtilityByWindowId, owned),
       });
     }

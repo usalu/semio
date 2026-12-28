@@ -32,7 +32,11 @@ pub use semio_s_artifact_raster_raster_editor_geometry_work::{raster_geometry_co
 /// 📐️ The geometry factory of the raster editor.
 pub type RasterGeometryJobFactory = semio_s_artifact_raster_raster_editor_geometry_work::RasterGeometryJobFactory<EditorApp<RasterPlayApp>>;
 
-pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"];
+pub use semio_s_artifact_raster_raster_editor_stroke_work::{raster_stroke_contract, RASTER_STROKE_TOOL_IDS};
+/// 🖊️ The selection stroke factory of the raster editor.
+pub type RasterStrokeJobFactory = semio_s_artifact_raster_raster_editor_stroke_work::RasterStrokeJobFactory<EditorApp<RasterPlayApp>>;
+
+pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","magicErase","applyFilter","transformImage","fillSelection"];
 const PIXEL_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
 const PIXEL_LEAF_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS;
 const PIXEL_FIELD:usize=semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES;
@@ -46,25 +50,28 @@ pub(super) const RASTER_RETAINED_PAYLOAD_SCHEMA: &str = "raster.tool-command.v1"
 pub(super) const RASTER_RETAINED_RAW_BYTES: usize = 65_536;
 pub const RASTER_SELECT_PIXELS_RAW_BYTES:usize=2*1_048_576+3*4096*6+65_536;
 pub const RASTER_SELECT_PIXELS_OUTPUT_BYTES:usize=16_777_216*64+8192;
-pub fn raster_select_pixels_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,1024,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
+pub fn raster_select_pixels_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
 pub const RASTER_MASK_SELECTION_RAW_BYTES:usize=3*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+65_536;
 pub const RASTER_MASK_SELECTION_OUTPUT_BYTES:usize=16_777_216*4*4+4*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+8192;
 pub fn raster_mask_selection_contract()->ToolExecutionContract{
     let work=1+semio_s_artifact_raster_raster_model::RasterImagePayload::owned_birth_work();
     ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,work,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)
 }
-pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit"];
+pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit","strokeShape"];
 pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
-pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+/// ⛽️ The work one step of a whole-picture pixel tool may perform: about one unit per pixel, so a turn moves a
+/// block of 256 × 256 pixels and is still ended by its time grant; fewer leaves a 12 MP action running for minutes.
+pub const RASTER_PIXEL_TURN_WORK_UNITS:u64=1<<16;
+pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
 
-pub(super) const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
+pub(super) use semio_s_artifact_raster_raster_editor_session::RASTER_RETAINED_WORK_ITEMS;
 
 
 pub fn raster_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(RASTER_RETAINED_RAW_BYTES, 4_096, 1, 262_144, 7_500)
 }
 
-pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)||RASTER_GEOMETRY_TOOL_IDS.contains(&tool)}
+pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)||RASTER_GEOMETRY_TOOL_IDS.contains(&tool)||RASTER_STROKE_TOOL_IDS.contains(&tool)}
 
 /// 📏️ One bounded first step per retained route, admitted only while the WHOLE layer tree (groups and
 /// their nested children, via `flatten_raster_layers`) plus the asset pool plus this edit fit inside
@@ -109,10 +116,11 @@ pub(super) fn raster_retained_reduce(
         return Ok(emit);
     }
 
-    if let RasterCommand::DeleteSelection(_) | RasterCommand::DuplicateSelection(_) | RasterCommand::SelectAllPixels(_) | RasterCommand::DeselectPixels(_) | RasterCommand::InvertPixelSelection(_) = command {
-        use semio_s_artifact_raster_raster_editor_commands::commands::{delete_selection, deselect_pixels, duplicate_selection, invert_pixel_selection, select_all_pixels};
+    if let RasterCommand::DeleteSelection(_) | RasterCommand::DuplicateSelection(_) | RasterCommand::SelectAllPixels(_) | RasterCommand::DeselectPixels(_) | RasterCommand::InvertPixelSelection(_) | RasterCommand::SelectOpaquePixels(_) = command {
+        use semio_s_artifact_raster_raster_editor_commands::commands::{delete_selection, deselect_pixels, duplicate_selection, invert_pixel_selection, select_all_pixels, select_opaque_pixels};
         let layer = match interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()) {
             Some([layer]) => layer.as_str(),
+            Some([]) | None => return Err(Fault::from("raster.selection.none")),
             _ => return Err(Fault::from("raster.selection.one-layer-required")),
         };
         let document = ArtifactView::with_operation(snapshot, history, operation.clone());
@@ -122,8 +130,18 @@ pub(super) fn raster_retained_reduce(
             RasterCommand::DuplicateSelection(_) => duplicate_selection::on_layer(layer, &document, &session),
             RasterCommand::SelectAllPixels(_) => select_all_pixels::on_layer(layer, &session),
             RasterCommand::DeselectPixels(_) => deselect_pixels::on_layer(layer, &session),
+            RasterCommand::SelectOpaquePixels(_) => select_opaque_pixels::on_layer(layer, &session),
             _ => invert_pixel_selection::on_layer(layer, &session),
         };
+    }
+
+    if let RasterCommand::SetFilterParameter(payload) = command {
+        let locale = context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+        return semio_s_artifact_raster_raster_editor_commands::commands::set_filter_parameter::handle_localized(payload, &ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }, locale);
+    }
+
+    if let Some(command) = style_on_selection(command, interaction) {
+        return command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None });
     }
 
     if let Some((layer_ids, arrangement)) = layer_arrangement(command, interaction, context) {
@@ -171,6 +189,21 @@ pub(super) fn raster_retained_reduce(
     Ok(emit)
 }
 
+/// 💄️ A layer style command that names no layer acts on the framework selection; copying needs exactly one selected layer.
+fn style_on_selection(command: &RasterCommand, interaction: &protocol::InteractionState) -> Option<RasterCommand> {
+    let selected: Vec<String> = interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.iter().map(ToString::to_string).collect()).unwrap_or_default();
+    let mut command = command.clone();
+    match &mut command {
+        RasterCommand::ToggleDropShadow(payload) if payload.layer_ids.is_empty() => payload.layer_ids = selected,
+        RasterCommand::ToggleOutline(payload) if payload.layer_ids.is_empty() => payload.layer_ids = selected,
+        RasterCommand::PasteLayerStyle(payload) if payload.layer_ids.is_empty() => payload.layer_ids = selected,
+        RasterCommand::ClearLayerStyle(payload) if payload.layer_ids.is_empty() => payload.layer_ids = selected,
+        RasterCommand::CopyLayerStyle(payload) if payload.layer_id.is_empty() && selected.len() == 1 => payload.layer_id = selected[0].clone(),
+        _ => return None,
+    }
+    Some(command)
+}
+
 /// 🔭️ The camera fields a relative zoom publishes from the addressed Composite or Navigator window.
 fn zoomed_camera(
     zoom: ViewZoom,
@@ -183,8 +216,6 @@ fn zoomed_camera(
     Ok(camera_patch(zoom, current, snapshot))
 }
 
-/// 🗂️ The arrangement a layer command asks for, on the layers it names or else on the framework selection. A dragged row of a
-/// multi-selection carries the whole selection with it.
 fn layer_arrangement(
     command: &RasterCommand,
     interaction: &protocol::InteractionState,
@@ -276,6 +307,7 @@ impl ArtifactOwnedToolJobFactory for RasterPixelEditJobFactory{
   ArtifactToolPublicationContract{tool_id:"applyFilter",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
   ArtifactToolPublicationContract{tool_id:"transformImage",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
   ArtifactToolPublicationContract{tool_id:"fillSelection",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
+  ArtifactToolPublicationContract{tool_id:"magicErase",lanes:&[ArtifactToolPublicationLane::Artifact]},
  ];
 }
 
@@ -339,6 +371,7 @@ impl ArtifactOwnedToolJobFactory for RasterLayerBakeJobFactory {
         ArtifactToolPublicationContract{tool_id:"editLayerContent",lanes:&[ArtifactToolPublicationLane::Artifact]},
         ArtifactToolPublicationContract{tool_id:"rasterizeLayer",lanes:&[ArtifactToolPublicationLane::Artifact]},
         ArtifactToolPublicationContract{tool_id:"commitTextEdit",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
+        ArtifactToolPublicationContract{tool_id:"strokeShape",lanes:&[ArtifactToolPublicationLane::Artifact]},
     ];
 }
 

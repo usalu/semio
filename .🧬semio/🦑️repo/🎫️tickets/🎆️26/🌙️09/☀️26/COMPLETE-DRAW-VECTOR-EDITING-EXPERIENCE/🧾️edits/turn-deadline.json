@@ -1,0 +1,50 @@
+{
+ "plan": "⏱️speed.md",
+ "owner": "Draw: close demand",
+ "after": [
+  "cleanup-slice"
+ ],
+ "complete": true,
+ "note": "Goes in only together with cleanup-slice, in the third build. A turn deadline reached during cleanup must pause the pump, not end it. Not measured alone.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "/**\n",
+   "replace": "/** ⏰️ The deadline of one guest turn, in the clock the guest reads: the wall its crossing is granted, about one frame for a turn that carries input, never past the deadline its Source was issued with. */\nexport function guestTurnDeadlineUsV1(issuedDeadlineUs: bigint, nowUs: bigint, wallMs: number | undefined, carriesInput: boolean): bigint {\n  const granted = typeof wallMs === \"number\" && wallMs > 0 ? wallMs : 100;\n  const end = nowUs + BigInt(Math.ceil((carriesInput ? Math.min(granted, 16) : granted) * 1000));\n  return end < issuedDeadlineUs ? end : issuedDeadlineUs;\n}\n\n/**\n",
+   "note": "the deadline of a turn"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "const admitGuestChannelVersion = ${admitGuestChannelVersion.toString()};\n",
+   "replace": "const admitGuestChannelVersion = ${admitGuestChannelVersion.toString()};\nconst guestTurnDeadlineUsV1 = ${guestTurnDeadlineUsV1.toString()};\n",
+   "note": "emit it into the module"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "        if (typeof budget.fuel === \"number\" && budget.fuel > 0 && BigInt(budget.fuel) < slice.fuel) slice.fuel = BigInt(budget.fuel);\n",
+   "replace": "        if (typeof budget.fuel === \"number\" && budget.fuel > 0 && BigInt(budget.fuel) < slice.fuel) slice.fuel = BigInt(budget.fuel);\n        slice.deadlineUs = guestTurnDeadlineUsV1(slice.deadlineUs, originalSource.operationClockUs(), budget.wallMs, Boolean(commandPage) || events.some((event) => event.kind === \"ui-intent\"));\n",
+   "note": "apply it to the poll crossing only"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🧪️tests/core-url.test.ts",
+   "find": "import { pluginComponentBridgeSource } from \"../🟦️.ts\";\r\n",
+   "replace": "import { Database } from \"bun:sqlite\";\r\nimport { guestTurnDeadlineUsV1, pluginComponentBridgeSource } from \"../🟦️.ts\";\r\n",
+   "note": "law imports"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🧪️tests/core-url.test.ts",
+   "find": "L(url).searchParams.get(\"v\")).toBe(\"333\");\r\n      expect(new URL(url).searchParams.get(\"h\")).toBeNull();\r\n    }\r\n  });\r\n});\r\n",
+   "replace": "L(url).searchParams.get(\"v\")).toBe(\"333\");\r\n      expect(new URL(url).searchParams.get(\"h\")).toBeNull();\r\n    }\r\n  });\r\n});\r\n\r\ndescribe(\"component bridge turn deadline\", () => {\r\n  const rows = [[31536000000000, 1000, 100, 0, 101000], [31536000000000, 1000, 100, 1, 17000], [31536000000000, 1000, 8, 1, 9000], [31536000000000, 1000, null, 0, 101000], [5000, 1000, 100, 0, 5000]] as const;\r\n  it(\"ends a turn with its grant, as SQLite computes it\", () => {\r\n    const db = new Database(\":memory:\");\r\n    const oracle = db.query(\"select min(?1, ?2 + (case when ?4 then min(coalesce(?3, 100), 16) else coalesce(?3, 100) end) * 1000) as deadline\");\r\n    for (const [issued, now, wall, input, expected] of rows) {\r\n      expect((oracle.get(issued, now, wall, input) as { deadline: number }).deadline).toBe(expected);\r\n      expect(guestTurnDeadlineUsV1(BigInt(issued), BigInt(now), wall ?? undefined, input === 1)).toBe(BigInt(expected));\r\n    }\r\n    db.close();\r\n  });\r\n  it(\"narrows the guest's slice and never the Source deadline\", () => {\r\n    const source = pluginComponentBridgeSource(\"semio_x\");\r\n    expect(source).toContain(\"slice.deadlineUs = guestTurnDeadlineUsV1(slice.deadlineUs, originalSource.operationClockUs(), budget.wallMs,\");\r\n    expect(source).not.toContain(\"absoluteDeadlineUs = guestTurnDeadlineUsV1\");\r\n  });\r\n});\r\n",
+   "note": "law"
+  }
+ ],
+ "with": [
+  "cleanup-slice"
+ ]
+}

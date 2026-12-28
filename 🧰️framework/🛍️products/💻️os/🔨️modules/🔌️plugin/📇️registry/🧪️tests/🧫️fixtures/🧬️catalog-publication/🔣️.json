@@ -257,7 +257,7 @@
     {
       "id": "future-app-channel-version",
       "change": "protocol",
-      "appChannelVersion": 28,
+      "appChannelVersion": 29,
       "valid": false
     }
   ],

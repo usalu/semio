@@ -1,0 +1,18 @@
+{
+  "markup": "<div data-slot='panel'><div role='tree'><div id='row' role='treeitem' tabindex='0'><button id='label' type='button'>Layer 1</button></div><div role='treeitem'><button id='inspector' type='button'>Apply Offset</button><button id='toggle' type='button' role='switch' aria-checked='true'>Visible</button><input id='name' type='text'><input id='number' type='number'></div></div><button id='tab' type='button'>Artifact</button><button id='icon' type='button' aria-label='Add layer'>+</button></div>",
+  "editable": ["name", "number"],
+  "elements": ["row", "label", "inspector", "toggle", "tab", "icon"],
+  "tools": [{ "id": "select", "keys": "v" }, { "id": "pen", "keys": "p" }],
+  "shortcuts": [
+    { "key": "v", "tool": "select" },
+    { "key": "p", "tool": "pen" },
+    { "key": "a" },
+    { "key": "b" },
+    { "key": "Delete" },
+    { "key": "Backspace" },
+    { "key": "z", "metaKey": true },
+    { "key": "g", "metaKey": true }
+  ],
+  "own": ["Enter", " ", "F2"],
+  "arrows": { "keys": ["ArrowLeft", "ArrowUp", "Home"], "used": ["row", "label", "inspector", "toggle"], "passed": ["tab", "icon"] }
+}

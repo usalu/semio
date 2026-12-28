@@ -1,15 +1,26 @@
-//! 🌐️ Browser session of surface paint: the canvas-bound raster session and its inner state, compiled only for the browser target. See [`super`].
+//! 🌐️ Browser session of surface paint: the canvas-bound raster session and its inner state, compiled only for the browser target. Its own crate, so the paint library stays within its source limit.
 
-use super::*;
+#![cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+
+use semio_framework_surface_paint::*;
+use semio_framework_surface_paint_model::FRAME_UPLOAD_UNITS;
+use semio_framework_async::browser::future_to_promise;
+use std::cell::RefCell;
+use std::rc::Rc;
+use wasm_bindgen::prelude::*;
+use web_sys::HtmlCanvasElement;
 
 // #region 🔖️WasmSession
 /// ⏱️ The share of one animation frame spent decoding queued images.
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 const FRAME_DECODE_MILLIS: f64 = 8.0;
+/// 🧮️ The composite steps asked for between two looks at the frame's clock.
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+const FRAME_COMPOSITE_SLICE: usize = 1 << 16;
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 struct RasterSessionInner {
-    pub(super) host: RasterHost,
+    host: RasterHost,
     gpu: gpu_session::CanvasGpuSession,
     isolated_view: Option<String>,
     view_mode: String,
@@ -30,7 +41,10 @@ impl RasterSessionInner {
         let pending = host.composite_pending();
         let started = js_sys::Date::now();
         while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
-            let _ = host.advance_uploads(image_upload::FRAME_UPLOAD_UNITS);
+            let _ = host.advance_uploads(FRAME_UPLOAD_UNITS);
+        }
+        while host.composite_pending() && !host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+            if host.advance_composite(FRAME_COMPOSITE_SLICE).is_err() { break; }
         }
         gate.frame(pending, |revision| {
             let scene = scenes.get_or_build(revision, || match view_mode.as_str() {
@@ -127,6 +141,9 @@ impl RasterSession {
 
     #[wasm_bindgen(js_name = cancelRender)]
     pub fn cancel_render(&mut self){let mut state=self.mutate();state.host.cancel_uploads();state.host.cancel_composite();}
+
+    #[wasm_bindgen(js_name = sampleComposite)]
+    pub fn sample_composite(&self,x:f64,y:f64,size:u32)->Option<Vec<u8>>{self.state.borrow().host.sample_composite(x,y,size).map(|color|color.to_vec())}
 
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
@@ -238,6 +255,11 @@ impl RasterSession {
         g.view_mode = mode.to_string();
         g.isolated_view = layer_id;
         g.host.set_show_selection_chrome(mode != "navigator" && mode != "viewer");
+    }
+
+    #[wasm_bindgen(js_name = pickLayerAtScreenJson)]
+    pub fn pick_layer_at_screen_json(&self, sx: f64, sy: f64) -> String {
+        self.state.borrow().host.pick_layer_at_screen(sx, sy).map_or_else(|| "null".into(), |hit| serde_json::json!({ "id": hit.id, "groups": hit.groups }).to_string())
     }
 
     #[wasm_bindgen(js_name = pickTargetsAtScreenJson)]

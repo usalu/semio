@@ -1,0 +1,346 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "What an export says, by format",
+ "type": "object",
+ "required": [
+  "halfTransparentArea",
+  "formats"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "halfTransparentArea": {
+   "type": "object",
+   "required": [
+    "minimumAlpha",
+    "maximumAlpha",
+    "side"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "minimumAlpha": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 254
+    },
+    "maximumAlpha": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 254
+    },
+    "side": {
+     "type": "integer",
+     "enum": [
+      3,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  "formats": {
+   "type": "object",
+   "required": [
+    "png",
+    "jpg",
+    "webp",
+    "gif",
+    "svg",
+    "pdf",
+    "eps",
+    "dxf",
+    "dwg",
+    "txt",
+    "json"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "png": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "jpg": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "webp": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "gif": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "svg": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "pdf": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "eps": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "dxf": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "dwg": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "txt": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    },
+    "json": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "draw.export.hiddenLayer",
+       "draw.export.image",
+       "draw.export.gradientOrPatternFill",
+       "draw.export.strokeDetail",
+       "draw.export.opacity",
+       "draw.export.blendMode",
+       "draw.export.blur",
+       "draw.export.colour",
+       "drawing.notice.epsRasterised",
+       "drawing.notice.layerRasterised",
+       "drawing.notice.textOutlined",
+       "drawing.notice.textNeedsFont",
+       "drawing.notice.imageUnsmoothed",
+       "drawing.notice.patternUnsmoothed",
+       "drawing.notice.conicStepped",
+       "drawing.notice.rasterReduced",
+       "drawing.notice.transparencyFilled",
+       "drawing.notice.transparencyFlattened"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

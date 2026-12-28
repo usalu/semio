@@ -370,7 +370,7 @@ export async function fleetInstallIndexV1(directory:string,manifest:FleetInstall
  }catch{return undefined;}
 }
 
-/** 🧹️ Keeps the newest `installKeepStates` published states and drops every older manifest, then every blob no kept manifest or index names (blobs and temporary files younger than an hour stay: a publisher may be about to name them); a store holds a few lock states, never every one the fleet has seen. */
+/** 🧹️ Keeps the newest `installKeepStates` published states of each runtime (platform and architecture) and drops every older manifest, then every blob no kept manifest or index names (blobs and temporary files younger than an hour stay: a publisher may be about to name them); a store holds a few lock states, never every one the fleet has seen. */
 export async function pruneFleetInstallsV1(directory:string,now:number,keep:number=policy.installKeepStates):Promise<number>{
  const rows:{name:string;createdAtMs:number;manifest:FleetInstallManifestV1}[]=[];let removed=0;
  for(const name of await readdir(directory).catch(()=>[] as string[])){
@@ -380,9 +380,14 @@ export async function pruneFleetInstallsV1(directory:string,now:number,keep:numb
   try{const value=JSON.parse(await readFile(path,"utf8")) as FleetInstallManifestV1;guard(value,"Closed install manifest required");rows.push({name,createdAtMs:value.createdAtMs,manifest:value});}catch{}
  }
  rows.sort((left,right)=>right.createdAtMs-left.createdAtMs);
- for(const row of rows.slice(keep)){await rm(join(directory,row.name),{force:true});removed++;}
+ const seen=new Map<string,number>(),kept:typeof rows=[];
+ for(const row of rows){
+  const runtime=`${row.manifest.runtime.platform}-${row.manifest.runtime.arch}`,newer=seen.get(runtime)??0;
+  seen.set(runtime,newer+1);
+  if(newer<keep)kept.push(row);else{await rm(join(directory,row.name),{force:true});removed++;}
+ }
  const referenced=new Set<string>();
- for(const row of rows.slice(0,keep)){
+ for(const row of kept){
   const index=await fleetInstallIndexV1(directory,row.manifest);
   if(index===undefined)return removed;
   referenced.add(row.manifest.index.sha256);for(const unit of index.units)referenced.add(unit.sha256);

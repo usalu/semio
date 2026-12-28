@@ -1,0 +1,21 @@
+{
+ "plan": "🧱️plan-history-room.md",
+ "owner": "main session",
+ "after": [
+  "history-room-gaps",
+  "multi-user"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs",
+   "find": "store.log.peer_operations_fit(std::slice::from_ref(&envelope))",
+   "replace": "store.log.peer_operations_fit(&unit)",
+   "note": "after multi-user a received commit is one unit and must fit as a whole"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": []
+}

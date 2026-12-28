@@ -30,6 +30,7 @@ import { GRAVITY_MS2, dewPointC } from "../🌫️air/🟦️.ts";
 import { hash32, uniform } from "../🎲️noise/🟦️.ts";
 import { ALPHA_JET, ALPHA_PLUME, RI_PLUME } from "../🧮️parcels/🟦️.ts";
 import { STEPS_PER_S, emissionSteps } from "../🔥️sources/🟦️.ts";
+import { TRACER_EXPOSURE_S, TRACER_PERIOD_S } from "../🎚️defaults/🟦️.ts";
 import { type Walls, deflect, flowVisibility, insideWall, openingsOf, packWalls, pushOut } from "./🪨️obstacles/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
 
@@ -64,12 +65,9 @@ export const PASSIVE_SPEED_MS = 0.01;
 export const ENTRAINMENT_SEED_RADII = 2.2;
 /** 🌱️ Distance of the interior seeds from the plume axis in parcel radii (first and third station). */
 export const INTERIOR_SEED_RADII = 0.6;
-/** ⏱️ Seconds between two tracers on one stream. */
-export const TRACER_PERIOD_S = 1.5;
+export { TRACER_EXPOSURE_S, TRACER_PERIOD_S } from "../🎚️defaults/🟦️.ts";
 /** 📏️ Smallest mean distance between two tracers of one stream in shortest streaks: on slow streams the release period grows to `travel time · TRACER_GAP_STREAKS · minStreakM / length`. */
 export const TRACER_GAP_STREAKS = 4;
-/** 📸️ Seconds of travel a tracer streak covers. */
-export const TRACER_EXPOSURE_S = 0.4;
 
 const STRIDE = 16;
 const X = 0, Y = 1, Z = 2, UX = 3, UY = 4, UZ = 5, DX = 6, DY = 7, DZ = 8, B = 9, H = 10, Q = 11, TK = 12, WV = 13, WL = 14, PASSIVE = 15;

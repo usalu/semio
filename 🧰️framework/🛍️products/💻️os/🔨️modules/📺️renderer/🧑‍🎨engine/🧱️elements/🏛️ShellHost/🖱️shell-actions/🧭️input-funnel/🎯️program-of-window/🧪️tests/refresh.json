@@ -1,0 +1,60 @@
+{
+  "windows": [
+    "page",
+    "page-2",
+    "board"
+  ],
+  "utilities": {
+    "page": "select",
+    "page-2": null,
+    "child::page": "draw",
+    "child::board": "grips",
+    "outside::board": "unrelated"
+  },
+  "cases": [
+    {
+      "instanceId": 1,
+      "spawnedId": null,
+      "window": "page",
+      "map": {
+        "page": "select",
+        "page-2": null
+      },
+      "tool": "fill",
+      "utility": "select"
+    },
+    {
+      "instanceId": 1,
+      "spawnedId": null,
+      "window": "page-2",
+      "map": {
+        "page": "select",
+        "page-2": null
+      },
+      "tool": "fill",
+      "utility": null
+    },
+    {
+      "instanceId": 2,
+      "spawnedId": "child",
+      "window": "board",
+      "map": {
+        "page": "draw",
+        "board": "grips"
+      },
+      "tool": "solve",
+      "utility": "grips"
+    },
+    {
+      "instanceId": 2,
+      "spawnedId": "child",
+      "window": "page-2",
+      "map": {
+        "page": "draw",
+        "board": "grips"
+      },
+      "tool": "solve",
+      "utility": null
+    }
+  ]
+}

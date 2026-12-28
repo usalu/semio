@@ -80,6 +80,7 @@ where
             Ok(None) => return PersistedDocumentHydrationStep::Pending(self.progress()),
         };
         if semio_framework_value::retained_clone::admit_retained_clone_close(child, step, owners.uninstalled_owners_terminal_is_empty(), "hydration envelope owner catalog").is_err() { return self.reject(MemberOpenDiagnostic::Initialization); }
+        self.note_retired(cx, before);
         match step {
             RetainedCloneStep::Complete(_) => {
                 self.owners.take();

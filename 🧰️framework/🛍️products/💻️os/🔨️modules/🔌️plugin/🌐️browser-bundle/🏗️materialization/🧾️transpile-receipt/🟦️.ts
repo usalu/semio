@@ -6,7 +6,7 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 export type TranspileObservationV1 = Readonly<{ key: StageKeyV1; digest: string; files: readonly StageFileV1[] }>;
 
 /** 🔗️ The build evidence linking a component and its selected browser cores. */
-export type TranspileReceiptV1 = Readonly<{ version: 1; profile: "prototype" | "release"; componentReceiptSha256: string; rawComponentSha256: string; strippedComponentSha256: string; transpile: TranspileObservationV1; optimized: readonly Readonly<{ core: string; observation: TranspileObservationV1 }>[] }>;
+export type TranspileReceiptV1 = Readonly<{ version: 1; profile: "prototype" | "release"; optimization: "applied" | "omitted"; componentReceiptSha256: string; rawComponentSha256: string; strippedComponentSha256: string; transpile: TranspileObservationV1; optimized: readonly Readonly<{ core: string; observation: TranspileObservationV1 }>[] }>;
 
 /** 🛂️ Admits a receipt only when its cache keys, file rows and optimization links agree. */
 export function admitTranspileReceiptV1(value: unknown): TranspileReceiptV1 {
@@ -35,7 +35,8 @@ export function admitTranspileReceiptV1(value: unknown): TranspileReceiptV1 {
     verify(row.observation, "optimize", 2);
     if (row.observation.key.inputs.core !== source.sha256 || row.observation.files.length !== 1 || row.observation.files[0]!.path !== "core.wasm") throw Error("Invalid optimization binding");
   }
-  if (receipt.profile === "release" ? seen.size !== cores.length : seen.size !== 0) throw Error("Invalid profile optimization coverage");
+  if (receipt.optimization === "applied" && receipt.profile !== "release") throw Error("Invalid profile optimization statement");
+  if (seen.size !== (receipt.optimization === "applied" ? cores.length : 0)) throw Error("Invalid optimization coverage");
   return receipt;
 }
 

@@ -7,6 +7,7 @@ import type {OwnedUiSurfaceLease} from "../../🔌️PluginRuntime/🧺️handle
 export interface StagedActionLease {readonly source:StagedOwnedSurface;readonly signal:AbortSignal;current():boolean;close():Promise<void>}
 export interface StagedActionSource<Lease extends StagedActionLease=OwnedUiSurfaceLease> {
  readonly owner:StagedFormOwner;
+ readonly revisionPolicy?:import("@semio-tech/framework/manifest/staging").StagedRevisionPolicy;
  readonly surface:string;
  current():boolean;
  revision():string|null;
@@ -49,7 +50,7 @@ class StagedActionRun<Lease extends StagedActionLease> {
   this.publish=publish;
   this.finish=finish;
   this.retired=retired;
-  this.session=new StagedFormSession(source.owner,args);
+  this.session=new StagedFormSession(source.owner,args,source.revisionPolicy);
   this.#unsubscribe=source.subscribe(()=>this.changed());
  }
  presentation():StagedActionPresentation{return {locale:this.source.owner.locale,controls:this.#controls,pending:this.#query!==null,executing:this.#executing,closing:this.#closing!==null,error:this.#failure,ready:!this.#executing&&this.current()&&this.#lease?.current()===true&&this.session.canExecute()};}
@@ -58,14 +59,14 @@ class StagedActionRun<Lease extends StagedActionLease> {
   if(this.#closed||this.#executing)return;
   if(!this.source.current()){void this.close("cancelled").catch(()=>{});return;}
   const revision=this.source.revision(),request=this.session.request();
-  if(revision!==null&&request){const revised=revision!==request.token.revision;if(revised){this.#initial=false;this.session.revise(revision);}if(revised||this.#query===null&&!this.#lease?.current())void this.refresh();}
+  if(revision!==null&&request){const revised=revision!==request.token.revision;if(revised){this.#initial=false;if(!this.session.revise(revision)){this.#query?.abort();this.#failure="staging.document-revision";this.publish();return;}}if(revised||this.#query===null&&!this.#lease?.current())void this.refresh();}
   this.publish();
  }
  async refresh():Promise<void>{
   if(this.#closed||this.#executing)return;
   if(!this.source.current()){await this.close("cancelled").catch(()=>{});return;}
   const revision=this.source.revision(),prior=this.session.request();
-  if(revision!==null&&prior&&revision!==prior.token.revision){this.#initial=false;this.session.revise(revision);}
+  if(revision!==null&&prior&&revision!==prior.token.revision){this.#initial=false;if(!this.session.revise(revision)){this.#query?.abort();this.#failure="staging.document-revision";this.publish();return;}}
   const request=this.session.request();if(!request||!this.current()){this.publish();return;}
   this.#query?.abort();const controller=new AbortController(),epoch=++this.#epoch;this.#query=controller;this.#failure=null;++this.#queries;
   try{

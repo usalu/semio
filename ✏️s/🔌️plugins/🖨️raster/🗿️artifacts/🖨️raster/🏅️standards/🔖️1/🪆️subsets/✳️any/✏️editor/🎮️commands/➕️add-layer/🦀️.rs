@@ -17,7 +17,7 @@ pub struct AddLayer {
 /// 🖱️ Creates a layer and selects it through the framework interaction lane after publication.
 pub fn handle(payload: &AddLayer, doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     let document = doc.snapshot;
-    let mut layer = create_layer_of_kind(&payload.kind);
+    let mut layer = create_layer_of_kind(&payload.kind).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("raster.layer.kind-unknown"), error.to_string()))?;
     if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { width, height, .. } = &mut layer {
         (*width, *height) = (Some(document.canvas.width), Some(document.canvas.height));
     }

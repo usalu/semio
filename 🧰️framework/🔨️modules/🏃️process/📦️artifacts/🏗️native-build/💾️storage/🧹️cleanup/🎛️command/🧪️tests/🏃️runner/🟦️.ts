@@ -3,18 +3,18 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { receiveScriptProcessInvocation } from "../../../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { receiveOrOpenScriptProcessInvocationV1 } from "../../../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🏗️build/🎟️capacity/🟦️.ts";
 import { createNativeImageBackingProbeV1 } from "../../../../🍎️image/🔁️detach/🟦️.ts";
-import { ownedNativeImageRunnerV1 } from "../../🟦️.ts";
+import { nativeImageOwnedProbeRunnerV1 } from "../../🔭️probe.ts";
 import cases from "./🔣️.json" with { type: "json" };
 
 const expected = { acceptedStatuses: [0, 1], holderCensus: true } as const;
 
 test("the owned image runner requires complete separated evidence for unheld and held backings", async () => {
-  await receiveScriptProcessInvocation(process.env, async invocation => {
+  await receiveOrOpenScriptProcessInvocationV1(process.env, "native-image-runner-test", async invocation => {
     const control = scriptCompilerAdmissionControlV1(invocation, "image-holder-census", 10000);
-    const run = ownedNativeImageRunnerV1(process.cwd(), { control, output: { maximumBytes: 65536, maximumLines: 4096 } });
+    const run = nativeImageOwnedProbeRunnerV1(process.cwd(), control, { maximumBytes: 65536, maximumLines: 4096 });
     for (const row of cases) {
       if (row.signal !== null && process.platform === "win32") continue;
       const script = row.signal === null
@@ -33,7 +33,7 @@ test("the owned image runner requires complete separated evidence for unheld and
       writeFileSync(image, "x");
       const probe = createNativeImageBackingProbeV1({
         image,
-        run: ownedNativeImageRunnerV1(directory, { control: probeControl, output: { maximumBytes: 4194304, maximumLines: 65536 } }),
+        run: nativeImageOwnedProbeRunnerV1(directory, probeControl, { maximumBytes: 4194304, maximumLines: 65536 }),
       });
       const oracle = () => spawnSync("python3", ["-I", "-c", "import subprocess,sys\nr=subprocess.run(['lsof','-F','p','--',sys.argv[1]],capture_output=True,text=True)\nprint(1 if r.stdout.strip() else 0)", image], { encoding: "utf8" }).stdout.trim() === "1";
       expect(oracle()).toBe(false);

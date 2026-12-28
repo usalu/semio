@@ -1,0 +1,26 @@
+{
+ "steps": [
+  { "do": "create", "id": "a", "name": "Plan" },
+  { "do": "read", "id": "a", "want": null },
+  { "do": "write", "id": "a", "text": "one", "expected": null, "want": { "ok": true, "revision": 1 } },
+  { "do": "write", "id": "a", "text": "two", "expected": 1, "want": { "ok": true, "revision": 2 } },
+  { "do": "write", "id": "a", "text": "stale tab", "expected": 1, "want": { "ok": false, "reason": "conflict" } },
+  { "do": "write", "id": "a", "text": "two", "expected": 2, "want": { "ok": true, "revision": 2 } },
+  { "do": "read", "id": "a", "want": { "text": "two", "revision": 2, "recovered": false } },
+  { "do": "write", "id": "a", "text": "three", "expected": 2, "want": { "ok": true, "revision": 3 } },
+  { "do": "write", "id": "a", "text": "four", "expected": 3, "want": { "ok": true, "revision": 4 } },
+  { "do": "rename", "id": "a", "name": "Grundriss" },
+  { "do": "duplicate", "id": "a", "copy": "b", "name": "Grundriss (Kopie)" },
+  { "do": "read", "id": "b", "want": { "text": "four", "revision": 1, "recovered": false } },
+  { "do": "remove", "id": "a" },
+  { "do": "names", "want": ["Grundriss (Kopie)"] },
+  { "do": "deleted", "want": ["Grundriss"] },
+  { "do": "restore", "id": "a" },
+  { "do": "read", "id": "a", "want": { "text": "four", "revision": 4, "recovered": false } },
+  { "do": "remove", "id": "b" },
+  { "do": "purge", "id": "b" },
+  { "do": "read", "id": "b", "want": null },
+  { "do": "names", "want": ["Grundriss"] },
+  { "do": "kinds", "want": ["created", "renamed", "created", "deleted", "restored", "deleted", "purged"] }
+ ]
+}

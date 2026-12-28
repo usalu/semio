@@ -6,10 +6,16 @@ const ACTIVE_LIMIT = 2;
 export const SPECULATION_FAILED_EVENT = "staffage:speculation-failed";
 /** 🧭️ Allows recovery when a reader opens a destination while its warm request is active. */
 export const REQUIRED_PRELOAD_FAILED_EVENT = "staffage:required-preload-failed";
+/** ⏳️ Lets a rejected import remain recoverable while its catalog fallback finishes. */
+export const PRELOAD_FALLBACK_EVENT = "staffage:preload-fallback";
 /** 🔖️ Identifies a fresh document opened by the static recovery page. */
 export const RECOVERY_REVISION_ATTRIBUTE = "data-staffage-recovery";
 /** 🔬️ Names the release document's asset viewer entry point. */
 export const ASSET_DETAIL_MODULE_META = "staffage-asset-detail-module";
+/** 🖥️ Names the layered overview entry point in the release document. */
+export const DESKTOP_OVERVIEW_MODULE_META = "staffage-desktop-module";
+/** 📱️ Names the phone catalog entry point in the release document. */
+export const PHONE_CATALOG_MODULE_META = "staffage-phone-catalog-module";
 
 /** 🧭️ Gives a failed module a fresh URL so browsers retry a cached network failure. */
 export function recoveredModuleUrl(meta: string, retry: boolean): string | undefined {
@@ -28,6 +34,19 @@ type Channel = "pointer" | "focus" | "touch";
 /** 🛟️ Marks an error consumed by navigation so it can recover even when shared with a warm request. */
 export function requirePreloadRecovery(error: unknown): void {
   if (typeof window !== "undefined" && typeof error === "object" && error !== null) window.dispatchEvent(new CustomEvent(REQUIRED_PRELOAD_FAILED_EVENT, { detail: error }));
+}
+
+type FallbackOutcome = "recovered" | "failed" | "cancelled";
+
+/** 🤝️ Holds the recovery decision for this consumer and reports its eventual outcome. */
+export function deferPreloadRecovery(error: unknown): ((outcome: FallbackOutcome) => void) | undefined {
+  if (typeof window === "undefined" || typeof error !== "object" || error === null) return;
+  const token = {};
+  const announce = (outcome: "pending" | FallbackOutcome): void => {
+    window.dispatchEvent(new CustomEvent(PRELOAD_FALLBACK_EVENT, { detail: { error, token, outcome } }));
+  };
+  announce("pending");
+  return announce;
 }
 
 /** 📶️ Avoid speculative transfer when the browser signals a constrained connection. */

@@ -19,7 +19,11 @@ export type LandBaselineRequestV1=Readonly<{files:readonly string[];fresh?:reado
 export type LandBaselinePortV1=(request:LandBaselineRequestV1)=>Promise<readonly LandBaselineRowV1[]>;
 export type LandBaselineVerdictV1="stage-caused"|"unknown"|"unverified"|"live-red";
 export type LandBaselineClassV1=Readonly<{verdict:LandBaselineVerdictV1;stage:readonly string[];preexisting:readonly string[]}>;
-export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];unverified:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[];loadTimeouts:readonly string[]}>;
+export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];unverified:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];unsteady:readonly string[];loadTimeouts:readonly string[]}>;
+/** 🔂️ What the one repeat of a red file answered; a file the repeat did not verify has no answer. */
+export type LandBaselineRepeatV1=Readonly<{passed:boolean;names:readonly string[];detail:string}>;
+/** 🚧️ Why a red file that is green on the live tree gets no repeat: it had its one in this landing, too many files are red, or it was unsteady too often. */
+export type LandBaselineNoRepeatV1="already"|"limit"|"often";
 export type LandBaselineHostV1=Readonly<{load:number;cpus:number}>;
 export type LandBaselineTimeoutVerdictV1="failure"|"live-red"|"quiet"|"again"|"load-timeout";
 export type LandBaselineLedgerV1=LedgerV1;
@@ -30,8 +34,9 @@ export type LandBaselineScopeRuleV1=Readonly<{paths:readonly string[];testSegmen
 type RowV1=LandBaselineStoredV1;
 type RedV1=Readonly<{file:string;key:string;names:readonly string[];since:number;checkedAt:number}>;
 type TypecheckRedV1=Readonly<{file:string;key:string;diagnostics:readonly Readonly<{code:string;message:string}>[];since:number;checkedAt:number}>;
-export type LandBaselineFlakyV1=Readonly<{file:string;names:readonly string[];message:string}>;
-type LedgerV1=Readonly<{version:1;at:number;reds:readonly RedV1[];typecheck?:readonly TypecheckRedV1[];flaky?:readonly (LandBaselineFlakyV1&Readonly<{at:number;count:number}>)[]}>;
+export type LandBaselineUnsteadyV1=Readonly<{file:string;names:readonly string[];first:string;second:string;load:number;cpus:number;stage:string}>;
+type UnsteadyRowV1=LandBaselineUnsteadyV1&Readonly<{times:readonly number[]}>;
+type LedgerV1=Readonly<{version:1;at:number;reds:readonly RedV1[];typecheck?:readonly TypecheckRedV1[];unsteady?:readonly UnsteadyRowV1[]}>;
 type MeasureV1=Readonly<{status:LandBaselineStatusV1;names:readonly string[];reason?:string;volatile?:true}>;
 
 /** 📒️ The declared numbers: where the live verdicts and the ledger of live reds are kept, how long a verdict holds and the bounds; the schema file is the single source.
@@ -92,13 +97,13 @@ export async function landBaselineAgainV1<Row extends Readonly<{status:string}>>
  return answers;
 }
 
-/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` depends on the whole tree: its verdict is reused only under the scope digest of the port). A red whose live measurement did not complete is neither: it is `unverified` (its own list, never refused, never counted as a pass), so the gate can report an unverified outcome the train retries without a restage. Every refused or unverified file carries a bilingual suffix naming why. */
-export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>;host?:()=>LandBaselineHostV1;record?:(rows:readonly LandBaselineFlakyV1[])=>void;policy?:LandBaselinePolicyV1}>):Promise<LandBaselineSplitV1>{
+/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` depends on the whole tree: its verdict is reused only under the scope digest of the port). A red whose live measurement did not complete is neither: it is `unverified` (its own list, never refused, never counted as a pass), so the gate can report an unverified outcome the train retries without a restage. A file that is red with the stage while the failing tests are green on the live tree (also when other tests of the file are red there) is run once more, alone, with the stage (`retry`; never a file of `fresh`): red again it is refused, green it is unsteady, named in a warning and handed to `record`. No file is repeated twice in one landing (`repeated`), more than `unsteadyFilesPerLanding` such files refuse without any repeat, and a file that was unsteady `unsteadyTimesBeforeRed` times within the window counts as red. Every refused or unverified file carries a bilingual suffix naming why. */
+export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlyMap<string,LandBaselineRepeatV1>>;repeated?:Set<string>;history?:(file:string)=>number;stage?:string;host?:()=>LandBaselineHostV1;record?:(rows:readonly LandBaselineUnsteadyV1[])=>void;policy?:LandBaselinePolicyV1}>):Promise<LandBaselineSplitV1>{
  const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures;
  let rows:readonly LandBaselineRowV1[]=[];
  if(asked.length)try{rows=await input.port({files:asked.map(row=>row.file),...input.fresh?{fresh:input.fresh}:{},language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
  catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unverified" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
- const refused:LandTestFailureV1[]=[],unverified:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],liveGreen=new Set<string>(),timeouts:string[]=[],loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
+ const refused:LandTestFailureV1[]=[],unverified:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],unsteady:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],eligible=new Map<string,readonly string[]>(),loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
  for(const row of input.failures){
   const killed=landBaselineKilledV1(row.detail);
   if(killed!==undefined){unverified.push(row);suffix.set(row.file,text("refused.unverified",{reason:text("unknown.killed",{signal:killed})}));continue;}
@@ -109,32 +114,45 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
    continue;
   }
   if(verdict.verdict==="unverified")unverified.push(row);else refused.push({...row,names:verdict.stage});
-  if(verdict.verdict==="stage-caused"&&live.status==="passed")liveGreen.add(row.file);
+  if(verdict.verdict==="stage-caused"&&!input.fresh?.includes(row.file)&&(live.status==="passed"||live.status==="failed"&&live.names.length>0&&verdict.stage.length>0))eligible.set(row.file,live.status==="passed"?[]:live.names);
   if(verdict.verdict==="stage-caused"&&row.names.length===0&&live.status==="passed")crashed.push(row.file);
   suffix.set(row.file,verdict.verdict==="unverified"?text("refused.unverified",{reason:live.reason??""}):verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
-  if(verdict.verdict!=="unknown"&&landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]))timeouts.push(row.file);
  }
- const policy=input.policy??LAND_BASELINE_POLICY_V1,loaded=landBaselineLoadedV1(host),green=new Set<string>();
- let again=[...new Set([...liveGreen,...loaded?timeouts:[]])];
- for(let attempt=0;attempt<policy.flakyReruns&&again.length>0&&input.retry!==undefined&&input.signal?.aborted!==true;attempt++){
-  const passed=await input.retry(again).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();});
-  for(const file of again)if(passed.has(file))green.add(file);
-  again=again.filter(file=>!green.has(file));
+ const policy=input.policy??LAND_BASELINE_POLICY_V1,repeated=input.repeated??new Set<string>(),times=Object.fromEntries([...eligible.keys()].map(file=>[file,input.history?.(file)??0] as const));
+ const plan=input.retry===undefined?{repeat:[] as readonly string[],refused:{} as Readonly<Record<string,LandBaselineNoRepeatV1>>}:landBaselineRepeatPlanV1({files:[...eligible.keys()],repeated,times},policy);
+ for(const [file,why] of Object.entries(plan.refused))suffix.set(file,suffix.get(file)!+text("refused."+why,{count:eligible.size,maximum:policy.unsteadyFilesPerLanding,times:times[file]??0,days:Math.round(policy.unsteadyWindowMilliseconds/86400000)}));
+ let answers:ReadonlyMap<string,LandBaselineRepeatV1>=new Map();
+ if(plan.repeat.length&&input.signal?.aborted!==true){
+  for(const file of plan.repeat)repeated.add(file);
+  answers=await input.retry!(plan.repeat).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Map<string,LandBaselineRepeatV1>();});
  }
- for(const file of timeouts){
-  const row=input.failures.find(found=>found.file===file)!,live=rows.find(found=>found.file===file)??{status:"unknown" as const,names:[]},kind=landBaselineTimeoutVerdictV1({names:row.names,timedOut:row.timedOut??[],live,host,rerunPassed:green.has(file)});
-  if(kind==="load-timeout"){loadTimeouts.push(file);warnings.push(text("load-timeout",{file,count:row.names.length,names:row.names.join("; "),...hostValues}));suffix.delete(file);}
-  else if(!green.has(file))suffix.set(file,suffix.get(file)!+text(kind==="quiet"?"refused.timeout-quiet":"refused.timeout-again",hostValues));
- }
- const recorded:LandBaselineFlakyV1[]=[];
+ const green=new Set(plan.repeat.filter(file=>landBaselineRepeatGreenV1(eligible.get(file)!,answers.get(file)))),recorded:LandBaselineUnsteadyV1[]=[];
  for(const row of input.failures){
-  if(!green.has(row.file)||loadTimeouts.includes(row.file))continue;
-  flaky.push(row.file);suffix.delete(row.file);recorded.push({file:row.file,names:row.names,message:row.detail.slice(0,policy.maximumMessageCharacters)});
-  warnings.push(crashed.includes(row.file)?text("flaky",{file:row.file}):text("flaky.tests",{file:row.file,names:row.names.join("; "),ledger}));
+  if(!plan.repeat.includes(row.file))continue;
+  const timedOut=landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]),live=rows.find(found=>found.file===row.file)!,kind=landBaselineTimeoutVerdictV1({names:row.names,timedOut:row.timedOut??[],live,host,rerunPassed:green.has(row.file)});
+  if(!green.has(row.file)){suffix.set(row.file,suffix.get(row.file)!+text(timedOut?kind==="quiet"?"refused.timeout-quiet":"refused.timeout-again":"refused.repeat",hostValues));continue;}
+  unsteady.push(row.file);suffix.delete(row.file);
+  recorded.push({file:row.file,names:row.names.slice(0,policy.maximumNames),first:row.detail.slice(0,policy.maximumMessageCharacters),second:(answers.get(row.file)!.passed?"passed":answers.get(row.file)!.detail).slice(0,policy.maximumMessageCharacters),load:host.load,cpus:host.cpus,stage:input.stage??""});
+  if(kind==="load-timeout"){loadTimeouts.push(row.file);warnings.push(text("load-timeout",{file:row.file,count:row.names.length,names:row.names.join("; "),...hostValues}));}
+  else warnings.push(crashed.includes(row.file)?text("flaky",{file:row.file}):text("flaky.tests",{file:row.file,names:row.names.join("; "),ledger,...hostValues}));
  }
  if(recorded.length>0)input.record?.(recorded);
- return {refused:refused.filter(row=>!green.has(row.file)),unverified:unverified.filter(row=>!green.has(row.file)),suffix,warnings,preexisting,flaky,loadTimeouts};
+ return {refused:refused.filter(row=>!green.has(row.file)),unverified,suffix,warnings,preexisting,unsteady,loadTimeouts};
 }
+
+/** 🔂️ Which of the red files that are green on the live tree run once more: none twice in one landing, none that was unsteady `unsteadyTimesBeforeRed` times within the window, and none at all when the landing would repeat more than `unsteadyFilesPerLanding` files.
+ * @see ./🧪️tests/🎲️flaky/🔣️.json */
+export function landBaselineRepeatPlanV1(input:Readonly<{files:readonly string[];repeated:ReadonlySet<string>;times:Readonly<Record<string,number>>}>,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):Readonly<{repeat:readonly string[];refused:Readonly<Record<string,LandBaselineNoRepeatV1>>}>{
+ const refused:Record<string,LandBaselineNoRepeatV1>={},open:string[]=[];
+ for(const file of input.files)if(input.repeated.has(file))refused[file]="already";else if((input.times[file]??0)>=policy.unsteadyTimesBeforeRed)refused[file]="often";else open.push(file);
+ if(input.repeated.size+open.length<=policy.unsteadyFilesPerLanding)return {repeat:open,refused};
+ for(const file of open)refused[file]="limit";
+ return {repeat:[],refused};
+}
+
+/** 🟢️ Whether a repeat cleared a file: it passed, or every test it failed is one that fails on the live tree too (`live`). No answer, and a crash that names no test, are red.
+ * @see ./🧪️tests/🎲️flaky/🔣️.json */
+export const landBaselineRepeatGreenV1=(live:readonly string[],repeat:LandBaselineRepeatV1|undefined):boolean=>repeat!==undefined&&(repeat.passed||repeat.names.length>0&&repeat.names.every(name=>live.includes(name)));
 
 const keyOf=(root:string,file:string,toolchain:Readonly<Record<string,string>>):string|undefined=>{try{const found=verdictReuseKeyV1({file:join(root,file),root,toolchain});return found.kind==="key"?found.key:undefined;}catch{return undefined;}};
 /** 📖️ Reads one schema-checked document (`definition` of the baseline schema) of the baseline state, `undefined` when it is missing, unreadable or violates the schema. */
@@ -159,9 +177,10 @@ function interpret(files:readonly string[],outcome:Readonly<{passed:boolean;fail
 async function measure(setup:LandBaselineSetupV1,request:LandBaselineRequestV1,files:readonly string[]):Promise<Map<string,MeasureV1>>{
  try{
   const answer=setup.remote===undefined?undefined:await setup.remote({gate:{kind:"tests",paths:files},changeset:EMPTY,language:request.language,measurement:true,...request.notice?{notice:request.notice}:{},...request.signal?{signal:request.signal}:{}});
-  if(answer?.kind==="verdict")return interpret(files,{passed:answer.passed,failures:answer.failures??[],notVerified:answer.notVerified??[],expired:[]},request.language);
-  const local=await setup.tests({overlay:setup.root,state:machinePathV1(realpathSync(setup.root),".cache"),files,...request.signal?{signal:request.signal}:{}});
-  return interpret(files,{passed:local.passed,failures:local.failures??[],notVerified:local.notVerified??[],expired:local.expired??[]},request.language);
+  if(answer?.kind==="verdict")return interpret(files,{passed:answer.passed,failures:answer.failures??[],notVerified:answer.notVerified??[],expired:answer.expired??[]},request.language);
+  const open=answer?.kind==="partial"?answer.open.map(row=>row.file):files,there=answer?.kind==="partial"?interpret(files.filter(file=>!open.includes(file)),{passed:answer.passed,failures:answer.failures??[],notVerified:answer.notVerified??[],expired:answer.expired??[]},request.language):new Map<string,MeasureV1>();
+  const local=await setup.tests({overlay:setup.root,state:machinePathV1(realpathSync(setup.root),".cache"),files:open,...request.signal?{signal:request.signal}:{}});
+  return new Map([...there,...interpret(open,{passed:local.passed,failures:local.failures??[],notVerified:local.notVerified??[],expired:local.expired??[]},request.language)]);
  }catch(error){
   if(request.signal?.aborted)throw error;
   const reason=landBaselineTextV1(request.language,"unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)});
@@ -173,19 +192,22 @@ async function measure(setup:LandBaselineSetupV1,request:LandBaselineRequestV1,f
 export function landBaselineLedgerV1(root:string,now:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LedgerV1{
  const directory=machinePathV1(root,...policy.directory),toolchain=detectVerdictToolchainV1(root),rows=landBaselineReadV1<{rows:readonly RowV1[]}>(join(directory,policy.verdictsFile),"Verdicts")?.rows??[],previous=landBaselineReadV1<LedgerV1>(join(directory,policy.redsFile),"Ledger"),before=previous?.reds??[];
  const reds=rows.filter(row=>row.status==="failed"&&keyOf(root,row.file,toolchain)===row.key).map(row=>({file:row.file,key:row.key,names:row.names,since:before.find(red=>red.file===row.file)?.since??row.at,checkedAt:row.at})).sort((left,right)=>left.file<right.file?-1:left.file>right.file?1:0);
- const ledger:LedgerV1={version:1,at:now,reds,...previous?.typecheck===undefined?{}:{typecheck:previous.typecheck},...previous?.flaky===undefined?{}:{flaky:previous.flaky}};
+ const ledger:LedgerV1={version:1,at:now,reds,...previous?.typecheck===undefined?{}:{typecheck:previous.typecheck},...previous?.unsteady===undefined?{}:{unsteady:previous.unsteady}};
  landBaselineWriteV1(join(directory,policy.redsFile),ledger);
  return ledger;
 }
 
-/** 🎲️ Records in the ledger of the live reds the test files that were red once and green on a run of their own: one row per file with the names and the message of its last red and how often it happened. */
-export function landBaselineFlakyV1(root:string,flaky:readonly LandBaselineFlakyV1[],now:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LedgerV1{
- const path=landBaselineLedgerPathV1(root,policy),previous=landBaselineReadV1<LedgerV1>(path,"Ledger")??{version:1 as const,at:now,reds:[]},before=previous.flaky??[];
- const seen=flaky.map(row=>({file:row.file,names:row.names.slice(0,policy.maximumNames),message:row.message,at:now,count:(before.find(found=>found.file===row.file)?.count??0)+1}));
- const ledger:LedgerV1={...previous,at:now,flaky:[...seen,...before.filter(row=>!flaky.some(found=>found.file===row.file))].slice(0,policy.maximumRows)};
+/** 🎲️ Records in the ledger of the live reds the test files that were unsteady: one row per file with its failing tests, both results, the load, the stage and the times within the window, newest files first, at most `maximumUnsteady` rows. */
+export function landBaselineUnsteadyV1(root:string,unsteady:readonly LandBaselineUnsteadyV1[],now:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LedgerV1{
+ const path=landBaselineLedgerPathV1(root,policy),previous=landBaselineReadV1<LedgerV1>(path,"Ledger")??{version:1 as const,at:now,reds:[]},before=previous.unsteady??[];
+ const seen=unsteady.map(row=>({...row,times:[...(before.find(found=>found.file===row.file)?.times??[]).filter(at=>now-at<policy.unsteadyWindowMilliseconds),now].slice(-policy.unsteadyTimesBeforeRed)}));
+ const ledger:LedgerV1={...previous,at:now,unsteady:[...seen,...before.filter(row=>!unsteady.some(found=>found.file===row.file))].slice(0,policy.maximumUnsteady)};
  landBaselineWriteV1(path,ledger);
  return ledger;
 }
+
+/** 🔢️ The unsteady files of the ledger with the times they were unsteady within the window. */
+export const landBaselineUnsteadyListV1=(root:string,now:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):readonly UnsteadyRowV1[]=>(landBaselineReadV1<LedgerV1>(landBaselineLedgerPathV1(root,policy),"Ledger")?.unsteady??[]).map(row=>({...row,times:row.times.filter(at=>now-at<policy.unsteadyWindowMilliseconds)})).filter(row=>row.times.length>0);
 
 /** ♻️ The stored verdict a request reuses: the row of the file whose key equals the key of the file on the live tree, that is not volatile and whose scope is the scope digest asked (a scoped file needs a digest and takes only a row stored under it, a plain file takes only a row stored without a scope). There is no clock: a verdict holds exactly as long as its inputs are unchanged. */
 export function landBaselineHitV1(rows:readonly LandBaselineStoredV1[],file:string,key:string|undefined,scope:Readonly<{scoped:boolean;digest?:string}>):LandBaselineStoredV1|undefined{

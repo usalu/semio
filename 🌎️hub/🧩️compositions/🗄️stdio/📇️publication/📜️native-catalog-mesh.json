@@ -7,7 +7,7 @@
     {
       "artifactKind": "s.stdio.gltf",
       "artifactSchema": "stdio.gltf",
-      "packSchemaHash": "f00bfa9ea08ec5235139f7b262adf94c2f53908efbdeae1f98540d23cbf9c01f",
+      "packSchemaHash": "bdf54331d4c17d7a7a7e6fa68a96a4dafe16132fb78f9c15d22ff18e8285b45d",
       "factoryId": "stdio.native.gltf.v1",
       "extension": "gltf",
       "protocolSourceSha256": "61c5bbfcfc6428c9a2032ed51b3137d916b8b28375ee1e7e6f0300ce9ea2a6fb"

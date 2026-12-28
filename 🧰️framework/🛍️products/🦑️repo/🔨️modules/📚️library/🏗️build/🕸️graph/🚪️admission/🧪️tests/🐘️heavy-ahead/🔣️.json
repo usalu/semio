@@ -1,0 +1,20 @@
+{
+ "owners": [
+  "alpha",
+  "beta",
+  "gamma-one",
+  "gamma-three",
+  "gamma-two",
+  "zeta"
+ ],
+ "cut": 1,
+ "expectedPeak": 1,
+ "expectedOwners": [
+  "alpha",
+  "beta",
+  "gamma-one",
+  "gamma-three",
+  "gamma-two",
+  "zeta"
+ ]
+}

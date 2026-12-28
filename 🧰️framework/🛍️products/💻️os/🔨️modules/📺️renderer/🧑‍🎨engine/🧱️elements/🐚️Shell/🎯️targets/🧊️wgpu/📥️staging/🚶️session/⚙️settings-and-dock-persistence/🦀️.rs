@@ -8,13 +8,19 @@ use super::*;
 const HUB_MARKETPLACE_ACTION: &str = "reloadPlugin";
 
 #[cfg(any(test, target_arch = "wasm32"))]
-fn hub_marketplace_target(plugin_id: &str, generation: &str) -> Option<semio_framework::DslValue> {
-    semio_renderer_wgpu_host_base::action_args_json!({ "pluginId": plugin_id, "hubGeneration": generation })
+/// 🔑️ Keeps Hub plugin rows distinct from their section and action keys.
+fn hub_marketplace_plugin_key(plugin_id: &str) -> String {
+    format!("framework.marketplace.hub.plugin.{}", plugin_id)
 }
 
 #[cfg(any(test, target_arch = "wasm32"))]
-fn hub_marketplace_group_target(tag: &str, generation: &str) -> Option<semio_framework::DslValue> {
-    semio_renderer_wgpu_host_base::action_args_json!({ "tag": tag, "hubGeneration": generation })
+fn hub_marketplace_target(plugin_id: &str, admission: &str) -> Option<semio_framework::DslValue> {
+    semio_renderer_wgpu_host_base::action_args_json!({ "pluginId": plugin_id, "hubAdmission": admission })
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+fn hub_marketplace_group_target(tag: &str, admission: &str) -> Option<semio_framework::DslValue> {
+    semio_renderer_wgpu_host_base::action_args_json!({ "tag": tag, "hubAdmission": admission })
 }
 
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -28,17 +34,18 @@ fn hub_marketplace_rows_preserve_scoped_action_identity() {
     let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("hub-marketplace-cases.json")).unwrap();
     for row in rows {
         let id = row["id"].as_str().unwrap();
-        let generation = row["generation"].as_str().unwrap();
+        let admission = row["admission"].as_str().unwrap();
         let tags: Vec<String> = serde_json::from_value(row["tags"].clone()).unwrap();
-        let target = hub_marketplace_target(id, generation).unwrap();
+        assert_eq!(hub_marketplace_plugin_key(id), row["key"].as_str().unwrap());
+        let target = hub_marketplace_target(id, admission).unwrap();
         assert_eq!(target.get("pluginId").and_then(|value| value.as_str()), Some(id));
-        assert_eq!(target.get("hubGeneration").and_then(|value| value.as_str()), Some(generation));
+        assert_eq!(target.get("hubAdmission").and_then(|value| value.as_str()), Some(admission));
         assert_eq!(hub_marketplace_label(id, &tags), row["label"].as_str().unwrap());
         assert_eq!(HUB_MARKETPLACE_ACTION, row["action"].as_str().unwrap());
         for tag in tags {
-            let group = hub_marketplace_group_target(&tag, generation).unwrap();
+            let group = hub_marketplace_group_target(&tag, admission).unwrap();
             assert_eq!(group.get("tag").and_then(|value| value.as_str()), Some(tag.as_str()));
-            assert_eq!(group.get("hubGeneration").and_then(|value| value.as_str()), Some(generation));
+            assert_eq!(group.get("hubAdmission").and_then(|value| value.as_str()), Some(admission));
         }
     }
 }
@@ -141,7 +148,7 @@ impl<'ctx> SessionCtx<'ctx> {
         let target = semio_renderer_wgpu_host_base::action_args_json!({ "extensionId": extension_id.clone(), "enabled": !entry.enabled });
         UiTreeItemNode {
             id: format!("framework.marketplace.plugin.{}.extension.{extension_id}", entry.record.extends_host),
-            label: Label::data(format!("{} · {} · {}", entry.record.label, entry.record.version, shell_chrome_string(if entry.enabled { "plugins.extension.enabled" } else { "plugins.extension.disabled" }, is_de))),
+            label: Label::data(format!("{} · {} · {}", entry.record.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()), entry.record.version, shell_chrome_string(if entry.enabled { "plugins.extension.enabled" } else { "plugins.extension.disabled" }, is_de))),
             actions: Some(vec![
                 Self::panel_verb(is_de, "setExtensionEnabled", target.clone(), if entry.enabled { IconName::EyeOff } else { IconName::Eye }, if entry.enabled { "plugins.extension.disable" } else { "plugins.extension.enable" }, (!can_toggle).then_some("plugins.reason.extensionUnavailable")),
                 Self::panel_verb(is_de, "uninstallExtension", target, IconName::Trash2, "plugins.action.uninstall", None),
@@ -179,14 +186,15 @@ impl<'ctx> SessionCtx<'ctx> {
         let is_de = self.prefs.locale_id == "de";
         let session_plugin = self.docs.session.as_ref().map(|session| session.plugin_id.clone());
         let ids = self.plugins.marketplace_roster();
-        let installing = self.plugins.plugin_install.as_ref().map(|install| install.plugin_id.clone());
+        let installing = self.plugins.plugin_install.as_ref().filter(|install| install.is_running()).map(|install| install.plugin_id.as_str());
+        let group_busy = self.plugins.plugin_operation_running().then_some("plugins.reason.installing");
         #[cfg(target_arch = "wasm32")]
         let can_reload = semio_renderer_wgpu_program_bridge::can_reload_js_plugin_group();
         #[cfg(not(target_arch = "wasm32"))]
         let can_reload = true;
         let plugin_item = |plugin_id: &str| {
             let resident = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id);
-            let in_flight = installing.as_deref() == Some(plugin_id);
+            let in_flight = installing == Some(plugin_id);
             let status_key = if in_flight {
                 "plugins.status.installing"
             } else if resident.is_some() {
@@ -284,7 +292,7 @@ impl<'ctx> SessionCtx<'ctx> {
         #[cfg(target_arch = "wasm32")]
         if semio_renderer_wgpu_program_bridge::can_discover_js_hub_plugins() {
             let refreshing = self.plugins.browser_hub_refresh.is_some();
-            let blocked = self.plugins.plugin_install.as_ref().is_some_and(|install| matches!(install.phase, semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Resolving | semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Loading));
+            let blocked = group_busy.is_some();
             let refresh = UiTreeItemNode {
                 id: "framework.marketplace.hub.refresh".into(),
                 label: Label::data(match (refreshing, is_de) { (true, true) => "Hub-Liste wird aktualisiert", (true, false) => "Refreshing Hub list", (false, true) => "Hub-Liste aktualisieren", (false, false) => "Refresh Hub list" }),
@@ -300,12 +308,11 @@ impl<'ctx> SessionCtx<'ctx> {
                 let items = snapshot.plugins.iter().skip(offset).take((rows as usize).min(MARKETPLACE_WINDOW_NODE_BUDGET)).map(|plugin| {
                     let resident = self.plugins.plugins.iter().any(|entry| entry.plugin_id == plugin.plugin_id);
                     let in_use = session_plugin.as_deref() == Some(plugin.plugin_id.as_str()) || self.docs.spawned_session.as_ref().is_some_and(|session| session.plugin_id == plugin.plugin_id);
-                    let busy = self.plugins.plugin_install.is_some();
-                    let reason = busy.then_some("plugins.reason.installing").or_else(|| in_use.then_some("plugins.reason.inUse"));
-                    let target = hub_marketplace_target(&plugin.plugin_id, &snapshot.generation_id);
+                    let reason = group_busy.or_else(|| in_use.then_some("plugins.reason.inUse"));
+                    let target = hub_marketplace_target(&plugin.plugin_id, &snapshot.admission_id);
                     let label = hub_marketplace_label(&plugin.plugin_id, &plugin.tags);
                     UiTreeItemNode {
-                        id: format!("framework.marketplace.hub.{}", plugin.plugin_id),
+                        id: hub_marketplace_plugin_key(&plugin.plugin_id),
                         label: Label::data(label),
                         actions: Some(vec![Self::panel_verb(is_de, HUB_MARKETPLACE_ACTION, target, if resident { IconName::RotateCcw } else { IconName::Download }, if resident { "plugins.action.reload" } else { "plugins.action.install" }, reason)]),
                         ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
@@ -314,14 +321,11 @@ impl<'ctx> SessionCtx<'ctx> {
                 let window = (!snapshot.plugins.is_empty()).then_some(UiTreeWindow { row_extent: UiTreeWindowRowExtent::Standard, total: snapshot.plugins.len() as u32, offset: offset as u32 });
                 sections.insert(0, UiTreeSectionNode { header_toolbar: None, id: "framework.marketplace.hub".into(), label: None, default_open: Some(true), presence: UiPresence::default(), items, window });
                 let residents: std::collections::BTreeSet<_> = self.plugins.plugins.iter().map(|entry| entry.plugin_id.as_str()).collect();
-                let mut tags = std::collections::BTreeMap::<&str, (bool, bool)>::new();
+                let mut tags = std::collections::BTreeMap::<&str, bool>::new();
                 for plugin in &snapshot.plugins {
                     let resident = residents.contains(plugin.plugin_id.as_str());
-                    let in_use = session_plugin.as_deref() == Some(plugin.plugin_id.as_str()) || self.docs.spawned_session.as_ref().is_some_and(|session| session.plugin_id == plugin.plugin_id);
                     for tag in &plugin.tags {
-                        let group = tags.entry(tag).or_default();
-                        group.0 |= resident;
-                        group.1 |= in_use;
+                        *tags.entry(tag).or_default() |= resident;
                     }
                 }
                 if !tags.is_empty() {
@@ -330,14 +334,12 @@ impl<'ctx> SessionCtx<'ctx> {
                     let (offset, rows) = self.dock.tree_windows.window_of(FRAMEWORK_MARKETPLACE_TAB_ID, &group_key).unwrap_or((0, self.dock.tree_windows.viewport_rows_or_default()));
                     let offset = (offset as usize).min(tags.len() - 1);
                     let window = Some(UiTreeWindow { row_extent: UiTreeWindowRowExtent::Standard, total: tags.len() as u32, offset: offset as u32 });
-                    let items = tags.into_iter().skip(offset).take((rows as usize).min(MARKETPLACE_WINDOW_NODE_BUDGET)).map(|(tag, (resident, in_use))| {
-                        let target = hub_marketplace_group_target(tag, &snapshot.generation_id);
-                        let busy = self.plugins.plugin_install.is_some().then_some("plugins.reason.installing");
-                        let replace = busy.or_else(|| in_use.then_some("plugins.reason.inUse"));
-                        let unload = replace.or_else(|| (!resident).then_some("plugins.reason.groupUnloaded"));
+                    let items = tags.into_iter().skip(offset).take((rows as usize).min(MARKETPLACE_WINDOW_NODE_BUDGET)).map(|(tag, _resident)| {
+                        let target = hub_marketplace_group_target(tag, &snapshot.admission_id);
+                        let unload = group_busy;
                         let actions = vec![
-                            Self::panel_verb(is_de, "loadPluginGroup", target.clone(), IconName::Download, "plugins.action.loadGroup", busy),
-                            Self::panel_verb(is_de, "reloadPluginGroup", target.clone(), IconName::RotateCcw, "plugins.action.reloadGroup", replace),
+                            Self::panel_verb(is_de, "loadPluginGroup", target.clone(), IconName::Download, "plugins.action.loadGroup", group_busy),
+                            Self::panel_verb(is_de, "reloadPluginGroup", target.clone(), IconName::RotateCcw, "plugins.action.reloadGroup", group_busy),
                             Self::panel_verb(is_de, "unloadPluginGroup", target, IconName::Trash2, "plugins.action.unloadGroup", unload),
                         ];
                         UiTreeItemNode { id: format!("{id}.{tag}"), label: Label::data(tag.to_string()), actions: Some(actions), ..UiTreeItemNode::base(String::new(), Label::data(String::new())) }
@@ -347,30 +349,93 @@ impl<'ctx> SessionCtx<'ctx> {
             }
             sections.insert(0, UiTreeSectionNode { header_toolbar: None, id: "framework.marketplace.hub.actions".into(), label: Some(Label::data("Hub")), default_open: Some(true), presence: UiPresence::default(), items: vec![refresh], window: None });
         }
-        let tags: std::collections::BTreeSet<String> = self.plugins.plugin_group_metadata().into_values()
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.directory.can_discover_native_hub_plugins() {
+            let refreshing = self.directory.native_hub_plugin_roster_loading();
+            let action = if refreshing { "cancelNativeHubPluginRoster" } else { "refreshHubPlugins" };
+            let label = match (refreshing, is_de) {
+                (true, true) => "Hub-Aktualisierung abbrechen",
+                (true, false) => "Cancel Hub refresh",
+                (false, true) => "Hub-Liste aktualisieren",
+                (false, false) => "Refresh Hub list",
+            };
+            let refresh = UiTreeItemNode {
+                id: "framework.marketplace.hub.refresh".into(),
+                label: Label::data(label),
+                icon_id: Some(if refreshing { IconName::X } else { IconName::RotateCcw }),
+                presence: UiPresence { status: if refreshing { semio_ui_declaration::ui::UiStatus::Loading } else { semio_ui_declaration::ui::UiStatus::Idle }, ..UiPresence::default() },
+                action: Some(ActionDescriptor { controller_id: "framework".into(), action: action.into(), args: None }),
+                ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
+            };
+            if let Some((offer, snapshot)) = self.directory.native_hub_plugin_roster() {
+                let tags: std::collections::BTreeSet<_> = snapshot.roster.packages.iter().flat_map(|package| &package.tags).collect();
+                if !tags.is_empty() {
+                    let id = "framework.marketplace.hub.groups";
+                    let key = format!("{FRAMEWORK_MARKETPLACE_TAB_ID}/{id}");
+                    let (offset, rows) = self.dock.tree_windows.window_of(FRAMEWORK_MARKETPLACE_TAB_ID, &key).unwrap_or((0, self.dock.tree_windows.viewport_rows_or_default()));
+                    let offset = (offset as usize).min(tags.len() - 1);
+                    let window = Some(UiTreeWindow { row_extent: UiTreeWindowRowExtent::Standard, total: tags.len() as u32, offset: offset as u32 });
+                    let items = tags.into_iter().skip(offset).take((rows as usize).min(MARKETPLACE_WINDOW_NODE_BUDGET)).map(|tag| {
+                        let target = semio_renderer_wgpu_host_base::action_args_json!({ "tag": tag, "nativeHubOffer": offer.to_string() });
+                        let actions = vec![
+                            Self::panel_verb(is_de, "loadPluginGroup", target.clone(), IconName::Download, "plugins.action.loadGroup", group_busy),
+                            Self::panel_verb(is_de, "reloadPluginGroup", target.clone(), IconName::RotateCcw, "plugins.action.reloadGroup", group_busy),
+                            Self::panel_verb(is_de, "unloadPluginGroup", target, IconName::Trash2, "plugins.action.unloadGroup", group_busy),
+                        ];
+                        UiTreeItemNode { id: format!("{id}.{tag}"), label: Label::data(tag.to_string()), actions: Some(actions), ..UiTreeItemNode::base(String::new(), Label::data(String::new())) }
+                    }).collect();
+                    sections.insert(0, UiTreeSectionNode { header_toolbar: None, id: id.into(), label: Some(Label::data(if is_de { "Hub-Gruppen" } else { "Hub groups" })), default_open: Some(true), presence: UiPresence::default(), items, window });
+                }
+            }
+            sections.insert(0, UiTreeSectionNode { header_toolbar: None, id: "framework.marketplace.hub.actions".into(), label: Some(Label::data("Hub")), default_open: Some(true), presence: UiPresence::default(), items: vec![refresh], window: None });
+        }
+        let group_metadata = self.plugins.plugin_group_metadata();
+        #[cfg(not(target_arch = "wasm32"))]
+        let group_metadata = {
+            let mut metadata = group_metadata;
+            for entry in self.plugins.plugins.iter().filter(|entry| self.plugins.native_hub_ownership.resident_source(entry).is_some()) {
+                metadata.remove(&entry.plugin_id);
+            }
+            metadata
+        };
+        #[cfg(target_arch = "wasm32")]
+        let unsuppressed_tags: std::collections::BTreeSet<_> = group_metadata.iter()
+            .filter(|(id, _)| !semio_renderer_wgpu_program_bridge::js_plugin_suppressed(id))
+            .flat_map(|(_, metadata)| metadata.tags.iter().cloned()).collect();
+        #[cfg(not(target_arch = "wasm32"))]
+        let unsuppressed_tags: std::collections::BTreeSet<_> = group_metadata.iter()
+            .filter(|(id, _)| !self.plugins.suppressed_native_plugins.contains(*id))
+            .flat_map(|(_, metadata)| metadata.tags.iter().cloned()).collect();
+        let tags: std::collections::BTreeSet<String> = group_metadata.into_values()
             .flat_map(|metadata| metadata.tags).collect();
         if !tags.is_empty() {
-            let groups = tags.into_iter().map(|tag| {
+            let id = "framework.marketplace.groups";
+            let group_key = format!("{FRAMEWORK_MARKETPLACE_TAB_ID}/{id}");
+            let (offset, rows) = self.dock.tree_windows.window_of(FRAMEWORK_MARKETPLACE_TAB_ID, &group_key).unwrap_or((0, self.dock.tree_windows.viewport_rows_or_default()));
+            let offset = (offset as usize).min(tags.len() - 1);
+            let window = UiTreeWindow { row_extent: UiTreeWindowRowExtent::Standard, total: tags.len() as u32, offset: offset as u32 };
+            let resident_tags: std::collections::BTreeSet<_> = self.plugins.plugins.iter().flat_map(|entry| &entry.manifest.tags).map(String::as_str).collect();
+            let groups = tags.into_iter().skip(offset).take((rows as usize).min(MARKETPLACE_WINDOW_NODE_BUDGET)).map(|tag| {
                 let target = semio_renderer_wgpu_host_base::action_args_json!({ "tag": tag.clone() });
-                let in_use = self.plugins.plugins.iter().any(|entry| entry.manifest.tags.contains(&tag) && (session_plugin.as_deref() == Some(entry.plugin_id.as_str()) || self.docs.spawned_session.as_ref().is_some_and(|session| session.plugin_id == entry.plugin_id)));
-                let any_loaded = self.plugins.plugins.iter().any(|entry| entry.manifest.tags.contains(&tag));
-                let reason = in_use.then_some("plugins.reason.inUse").or_else(|| (!any_loaded).then_some("plugins.reason.groupUnloaded"));
-                let mut actions = vec![Self::panel_verb(is_de, "loadPluginGroup", target.clone(), IconName::Download, "plugins.action.loadGroup", None)];
+                let any_loaded = resident_tags.contains(tag.as_str());
+                let reason = group_busy.or_else(|| (!any_loaded).then_some("plugins.reason.groupUnloaded"));
+                let mut actions = vec![Self::panel_verb(is_de, "loadPluginGroup", target.clone(), IconName::Download, "plugins.action.loadGroup", group_busy)];
                 if can_reload {
                     actions.push(Self::panel_verb(is_de, "reloadPluginGroup", target.clone(), IconName::RotateCcw, "plugins.action.reloadGroup", reason));
                 }
-                actions.push(Self::panel_verb(is_de, "unloadPluginGroup", target, IconName::Trash2, "plugins.action.unloadGroup", reason));
+                let can_unload = any_loaded || unsuppressed_tags.contains(&tag);
+                actions.push(Self::panel_verb(is_de, "unloadPluginGroup", target, IconName::Trash2, "plugins.action.unloadGroup", group_busy.or_else(|| (!can_unload).then_some("plugins.reason.groupUnloaded"))));
                 UiTreeItemNode {
                     id: format!("framework.marketplace.group.{tag}"),
-                    label: Label::data(tag.clone()),
+                    label: Label::data(tag),
                     actions: Some(actions),
                     ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
                 }
             }).collect();
             sections.insert(0, UiTreeSectionNode {
-                header_toolbar: None, id: "framework.marketplace.groups".into(),
+                header_toolbar: None, id: id.into(),
                 label: Some(Label::data(if is_de { "Gruppen" } else { "Groups" })),
-                default_open: Some(true), presence: UiPresence::default(), items: groups, window: None,
+                default_open: Some(true), presence: UiPresence::default(), items: groups, window: Some(window),
             });
         }
         sections.extend(missing_hosts.into_iter().map(|host| UiTreeSectionNode {

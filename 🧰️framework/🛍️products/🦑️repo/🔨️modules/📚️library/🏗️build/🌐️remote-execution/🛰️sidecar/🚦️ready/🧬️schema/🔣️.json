@@ -54,7 +54,7 @@
         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
         "leaseRenewMilliseconds": 10000,
-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard", "dependency-capacity", "stage-held"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "dependency-capacity", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard", "dependency-capacity", "stage-held"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "dependency-capacity", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "host-starved", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
         "humanFreshMilliseconds": 90000,
         "humanMaximumMilliseconds": 7200000,
         "graceMilliseconds": 10000,
@@ -160,7 +160,7 @@
         "sourceChangeRetryFloorMilliseconds": 120000,
         "stageChangeRetryFloorMilliseconds": 300000,
         "sourceChangeRetryCodes": ["stage-failed", "stale-launcher"],
-        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "dependency-capacity", "host-room", "case-capability"],
+        "resourceBackoffCodes": ["host-starved", "memory-cancelled", "disk-guard", "image-full", "store-full", "dependency-capacity", "host-room", "case-capability"],
         "capabilityRetryMilliseconds": 1800000,
         "treeStampDirectory": "heads",
         "tailCharacters": 300,
@@ -188,7 +188,7 @@
     "InodeBaseline": {"type":"object","additionalProperties":false,"required":["origin","stage","digest","device","total","free"],"properties":{"origin":{"type":"string","minLength":1},"stage":{"type":"string","minLength":1},"digest":{"$ref":"#/definitions/Hex"},"device":{"type":"string","pattern":"^[0-9]+$"},"total":{"type":"integer","minimum":1},"free":{"type":"integer","minimum":0}}},
     "InodeGuard": {"type":"object","additionalProperties":false,"required":["baseline","free","floor"],"properties":{"baseline":{"$ref":"#/definitions/InodeBaseline"},"free":{"type":"integer","minimum":0},"floor":{"type":"integer","minimum":1}}},
     "Inflight": {"type": "object", "additionalProperties": false, "required": ["stage", "pid", "startedMs", "exitFile", "log"], "if":{"required":["toolsGraceDenial"]},"then":{"required":["launch","stop","deadline"],"properties":{"stage":{"const":"tools"},"stop":{"const":"timeout"},"deadline":{"const":"hard-cap"}}},"properties": {"stage": {"type": "string"}, "pid": {"type": "integer", "minimum": 1}, "startedMs": {"type": "integer", "minimum": 1}, "exitFile": {"type": "string"}, "log": {"type": "string"}, "supervisor": {"type": "integer", "minimum": 1}, "code": {"type": "string"}, "inodeBaseline":{"$ref":"#/definitions/InodeBaseline"}, "inodeGuard":{"$ref":"#/definitions/InodeGuard"}, "watchdog": {"$ref": "#/definitions/Watchdog"}, "launch": {"$ref": "#/definitions/StageLaunch"}, "stop": {"$ref": "#/definitions/StageStop"}, "stopBy": {"$ref": "#/definitions/StopBy"}, "toolsGraceDenial":{"$ref":"#/definitions/ToolsGraceDenial"},"deadline": {"$ref": "#/definitions/DeadlineStop"}, "stepOverdue": {"$ref": "#/definitions/StepOverdueEvidence"}}},
-    "StageStop": {"enum": ["timeout", "cancel", "stall", "overdue", "restart"]},
+    "StageStop": {"enum": ["timeout", "cancel", "stall", "overdue", "restart", "starved"]},
     "StopBy": {"type": "object", "additionalProperties": false, "required": ["supervisor", "reason", "atMs"], "properties": {"supervisor": {"type": "integer", "minimum": 1}, "reason": {"$ref": "#/definitions/StageStop"}, "atMs": {"type": "integer", "minimum": 1}}, "description": "Who stopped the stage and why, written into the stage record BEFORE the signal is sent (also for a stage that has no launch record): the readiness supervisor that sends it, the reason and the time. A supervisor that adopts the stage later, or any reader of the end, finds the sender here instead of an unknown SIGTERM."},
     "ReceivedSignals": {"type": "array", "maxItems": 8, "items": {"type": "object", "additionalProperties": false, "required": ["signal", "atMs"], "properties": {"signal": {"type": "string"}, "atMs": {"type": "integer"}}}, "description": "The termination signals the stage wrapper itself received (and forwarded to its command), with the time: a command that ended by a signal without an entry here was signalled directly below the wrapper."},
     "SentSignals": {"type": "array", "maxItems": 4, "items": {"type": "object", "additionalProperties": false, "required": ["signal", "reason", "atMs"], "properties": {"signal": {"type": "string"}, "reason": {"enum": ["deadline"]}, "atMs": {"type": "integer"}}}, "description": "The signals the stage wrapper sent to its command by its own deadline, written before they are sent."},
@@ -372,6 +372,7 @@
           "source-transient": "Stage {stage} failed on a source file of the checkout that is missing or refused, or on a graph read whose service was replaced by newer code ({ending}), usually a peer's edit or landing in progress; it starts again {seconds} seconds after the next change of the replicated tree, or after the back-off if the tree does not change.",
           "source-in-flux": "Stage {stage} failed on a compile or resolve error in a file of the checkout that a peer changed a moment ago ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds after the replicated tree was quiet.",
           "promotion-deferred": "Stage {stage} ended with exit 75 because its tooling promotion did not get its memory and was deferred ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds later, in the next memory window of this machine; a deferral that lasts {minutes} minutes is reported once as a friction blocker.",
+          "host-starved": "Stage {stage} ended because this machine's own work held the capacity (preempted, stopped while it waited, or its plan could not be funded); this is no failed attempt: the worker offers what it offered before and the stage starts again later, with a growing wait.",
           "disk-warden-hard": "Stage {stage} is background work and the host volume {partition} is below its hard disk watermark ({free} MB free, {lookahead} MB needed ahead); the worker stays ready on its installed generation and starts the stage when the watermark clears, looking again every minute.",
           "store-full": "Stage {stage} cannot create files in {path}: the disk or the quota of the user is full ({errno}); free space there. Retrying with back-off.",
           "dependency-capacity": "Dependencies is waiting for its storage manager to confirm that {path} fits its quota (last known: {used} MiB used, {cap} MiB limit).",
@@ -424,6 +425,7 @@
           "source-transient": "Stufe {stage} scheiterte an einer Quelldatei des Arbeitsbaums, die fehlt oder abgelehnt wurde, oder an einem Lesen des Graphen, dessen Dienst durch neueren Code ersetzt wurde ({ending}), meist die Änderung oder Landung eines Peers in Arbeit; sie startet {seconds} Sekunden nach der nächsten Änderung des replizierten Baums neu, oder nach der Wartezeit, wenn sich der Baum nicht ändert.",
           "source-in-flux": "Stufe {stage} scheiterte an einem Übersetzungs- oder Auflösungsfehler in einer Datei des Arbeitsbaums, die ein Peer soeben geändert hat ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation, und die Stufe startet {seconds} Sekunden nachdem der replizierte Baum ruhig war neu.",
           "promotion-deferred": "Stufe {stage} endete mit Exit 75, weil ihre Beförderung der Werkzeuge ihren Speicher nicht erhielt und zurückgestellt wurde ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation und die Stufe startet {seconds} Sekunden später im nächsten Speicherfenster dieser Maschine neu; eine Zurückstellung, die {minutes} Minuten dauert, wird einmal als Blocker der Schwere friction gemeldet.",
+          "host-starved": "Stufe {stage} endete, weil die eigene Arbeit dieser Maschine die Kapazität hielt (verdrängt, beim Warten gestoppt oder ihr Plan ließ sich nicht finanzieren); das ist kein fehlgeschlagener Versuch: der Worker bietet weiter an, was er angeboten hat, und die Stufe startet später mit wachsender Wartezeit neu.",
           "disk-warden-hard": "Stufe {stage} ist Hintergrundarbeit und das Wirtsvolumen {partition} liegt unter seiner harten Plattenmarke ({free} MB frei, {lookahead} MB Vorlauf nötig); der Worker bleibt mit seiner installierten Generation bereit und startet die Stufe, sobald die Marke wieder frei ist, und schaut jede Minute neu nach.",
           "store-full": "Stufe {stage} kann in {path} keine Dateien anlegen: der Datenträger oder die Quote des Benutzers ist voll ({errno}); dort Platz freigeben. Neuer Versuch mit Wartezeit.",
           "dependency-capacity": "Die Abhängigkeitsstufe wartet auf die Bestätigung der Speicherverwaltung, dass {path} wieder innerhalb der Quote liegt (zuletzt {used} MiB belegt, Grenze {cap} MiB).",
@@ -458,7 +460,7 @@
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "dependency-capacity", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked", "stage-held"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "dependency-capacity", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "host-starved", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked", "stage-held"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -508,16 +510,23 @@
         },
         "texts": {
           "en": {"degraded": "Stage {stage} failed {attempts} times ({fault}); this worker stays ready with its installed repo, withholds {withheld} and retries the stage in the background.",
-            "held": "Stage {stage} is held; last fault of {date}: {fault}. This worker stays ready with its installed repo and withholds now {withheld}.", "none": "no capability"},
+            "held": "Stage {stage} is held ({reason}). {last}This worker serves {served} and withholds {withheld}. Missing: {missing}.", "lastFault": "Last fault of {date}: {fault}. ", "probing": "the first probe round has not finished", "nothing": "nothing", "none": "no capability"},
           "de": {"degraded": "Stufe {stage} schlug {attempts} Mal fehl ({fault}); dieser Worker bleibt mit seinem installierten repo bereit, hält {withheld} zurück und versucht die Stufe im Hintergrund erneut.",
-            "held": "Stufe {stage} ist angehalten; letzter Fehler vom {date}: {fault}. Dieser Worker bleibt mit seinem installierten repo bereit und hält jetzt {withheld} zurück.", "none": "keine Fähigkeit"}
-        }
+            "held": "Stufe {stage} ist angehalten ({reason}). {last}Dieser Worker bedient {served} und hält {withheld} zurück. Es fehlt: {missing}.", "lastFault": "Letzter Fehler vom {date}: {fault}. ", "probing": "der erste Prüflauf ist noch nicht fertig", "nothing": "nichts", "none": "keine Fähigkeit"}
+        },
+        "needs": {
+          "repo": {"commands": [["repo", "--version"]], "en": "a working installed repo command", "de": "ein lauffähiger installierter repo-Befehl"},
+          "toolchain": {"commands": [["cargo", "--version"], ["rustc", "--version"], ["bun", "--version"]], "en": "a toolchain that answers (cargo, rustc, bun)", "de": "eine antwortende Werkzeugkette (cargo, rustc, bun)"},
+          "dependencies": {"commands": [["bun", "--no-install", "-e", "Bun.resolveSync(\"typescript\",process.cwd());Bun.resolveSync(\"nx/package.json\",process.cwd());for(const name of [\"typescript\",\"nx\"])require(\"node:fs\").statSync(`node_modules/${name}/package.json`)"]], "en": "the installed packages of the checkout", "de": "die installierten Pakete des Arbeitsbaums"},
+          "workspace": {"commands": [["cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"]], "en": "a Cargo workspace that loads", "de": "ein ladbarer Cargo-Arbeitsbereich"}
+        },
+        "requires": {"graph": ["repo", "dependencies"], "tools": ["repo", "toolchain"], "doctor": ["repo"], "leases": ["repo"], "cache": ["repo"], "typecheck": ["repo", "dependencies"], "test": ["repo", "dependencies"], "cargo": ["repo", "toolchain", "workspace"], "clean": ["repo"], "run": ["repo", "dependencies"]}
       }
     },
     "Degraded": {
       "description": "EN: The typed degraded readiness of a worker: the stage that failed, its first fault line, the capabilities no request may be given, the stages that wait for the failed one and when the background retry is due. DE: Die typisierte eingeschränkte Bereitschaft eines Workers: die gescheiterte Stufe, ihre erste Fehlerzeile, die Fähigkeiten, die keine Anfrage bekommen darf, die Stufen, die auf die gescheiterte warten, und wann der Hintergrundversuch fällig ist.",
       "type": "object", "additionalProperties": false,
-      "required": ["stage", "fault", "attempts", "capabilitiesWithheld", "skippedStages", "nextAttemptMs", "en", "de"],
+      "required": ["stage", "fault", "attempts", "capabilitiesWithheld", "skippedStages", "nextAttemptMs", "missing", "en", "de"],
       "properties": {
         "stage": {"type": "string"},
         "fault": {"type": ["string", "null"]},
@@ -525,6 +534,7 @@
         "capabilitiesWithheld": {"type": "array", "items": {"enum": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run"]}},
         "skippedStages": {"type": "array", "items": {"type": "string"}},
         "nextAttemptMs": {"type": ["integer", "null"]},
+        "missing": {"description": "EN: The first thing a held stage leaves unproven, so that a capability is withheld; `null` when nothing is missing or before the first probe round. DE: Das erste, was eine angehaltene Stufe unbewiesen lässt, sodass eine Fähigkeit zurückgehalten wird; `null`, wenn nichts fehlt oder vor dem ersten Prüflauf.", "enum": ["repo", "toolchain", "dependencies", "workspace", null]},
         "en": {"type": "string"},
         "de": {"type": "string"}
       }
@@ -580,9 +590,23 @@
       "description": "EN: The serve verdict a fleet worker publishes for itself as a whole (`🔬️checkout-test/🍽️serves`, judged without a job and without the readiness record) at every refresh of its placement properties, under `v1/origins/<origin>/<name>`: at most `maximumBytes`, and read only while younger than `freshMilliseconds`, so a worker whose agent stopped shows no verdict rather than an old one. DE: Das Bedienurteil, das ein Flotten-Worker für sich als Ganzes (`🔬️checkout-test/🍽️serves`, ohne Arbeit und ohne Bereitschaftsdatensatz gefällt) bei jeder Erneuerung seiner Platzierungseigenschaften unter `v1/origins/<origin>/<name>` veröffentlicht: höchstens `maximumBytes`, und nur gelesen, solange es jünger als `freshMilliseconds` ist, damit ein Worker, dessen Agent stand, kein Urteil statt eines alten zeigt.",
       "const": {"name": "serving.json", "maximumBytes": 8192, "freshMilliseconds": 60000}
     },
-    "ServingReason": {"enum": ["sealed", "previous", "not-ready", "promoting", "promotion-failed", "recovery"]},
+    "PromotionFailurePolicy": {
+      "description": "EN: The exit code and last output lines of the worker's failed promotion, a file of its own beside the serve verdict (`v1/origins/<origin>/<name>`, so that readers of the verdict keep their exact keys): written atomically after every failed run, removed when a promotion succeeds, at most `maximumLines` lines and `maximumBytes`, the oldest lines go first. The lines are redacted like the published cause (`🔬️checkout-test/🩺️cause`). DE: Exitcode und letzte Ausgabezeilen der gescheiterten Beförderung des Workers, eine eigene Datei neben dem Bedienurteil (`v1/origins/<origin>/<name>`, damit die Leser des Urteils ihre genauen Schlüssel behalten): nach jedem gescheiterten Lauf atomar geschrieben, beim Erfolg einer Beförderung entfernt, höchstens `maximumLines` Zeilen und `maximumBytes`, die ältesten Zeilen fallen zuerst. Die Zeilen sind wie die veröffentlichte Ursache bereinigt (`🔬️checkout-test/🩺️cause`).",
+      "const": {"name": "promotion-failure.json", "maximumBytes": 4096, "maximumLines": 20}
+    },
+    "PromotionFailure": {
+      "type": "object", "additionalProperties": false, "required": ["version", "origin", "updatedMs", "code", "lines"],
+      "properties": {
+        "version": {"const": 1},
+        "origin": {"type": "string", "minLength": 1},
+        "updatedMs": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "code": {"type": ["integer", "null"]},
+        "lines": {"type": "array", "maxItems": 20, "items": {"type": "string"}}
+      }
+    },
+    "ServingReason": {"enum": ["sealed", "previous", "not-ready", "promoting", "waiting-memory", "promotion-failed", "recovery"]},
     "Serving": {
-      "description": "EN: The serve verdict record of one worker: whether it serves, the reason (`previous`: ready, serving the previous implementation while the new one is promoted; `promoting` and `promotion-failed`: not serving until promoted), its machine detail and the sentence in English and German; `repo fleet status` shows it on the worker row and `repo fleet why-not-ready` names it. The verdict equals `Verdict` of `🔬️checkout-test/🍽️serves`. DE: Der Bedienurteil-Datensatz eines Workers: ob er bedient, der Grund (`previous`: bereit, bedient mit der vorigen Implementierung, während die neue befördert wird; `promoting` und `promotion-failed`: bedient nicht bis zur Beförderung), sein maschinelles Detail und der Satz auf Englisch und Deutsch; `repo fleet status` zeigt ihn in der Worker-Zeile und `repo fleet why-not-ready` nennt ihn. Das Urteil gleicht `Verdict` von `🔬️checkout-test/🍽️serves`.",
+      "description": "EN: The serve verdict record of one worker: whether it serves, the reason (`previous`: ready, serving the previous implementation while the new one is promoted; `promoting`, `waiting-memory` (the promotion waits or waited for memory) and `promotion-failed`: not serving until promoted), its machine detail and the sentence in English and German; `repo fleet status` shows it on the worker row and `repo fleet why-not-ready` names it. The verdict equals `Verdict` of `🔬️checkout-test/🍽️serves`. DE: Der Bedienurteil-Datensatz eines Workers: ob er bedient, der Grund (`previous`: bereit, bedient mit der vorigen Implementierung, während die neue befördert wird; `promoting`, `waiting-memory` (die Beförderung wartet oder wartete auf Speicher) und `promotion-failed`: bedient nicht bis zur Beförderung), sein maschinelles Detail und der Satz auf Englisch und Deutsch; `repo fleet status` zeigt ihn in der Worker-Zeile und `repo fleet why-not-ready` nennt ihn. Das Urteil gleicht `Verdict` von `🔬️checkout-test/🍽️serves`.",
       "type": "object", "additionalProperties": false, "required": ["version", "origin", "updatedMs", "verdict"],
       "properties": {
         "version": {"const": 1},
@@ -640,6 +664,7 @@
         "degraded": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Degraded"}]},
         "generation": {"description": "The generation of the `repo` binary this worker runs (`current.json` of its native installation); null when no installation records one. The coordinator compares it with its own to see whether a worker adopted the fresh binary. | Die Generation des `repo`-Binärs, das dieser Worker ausführt (`current.json` seiner nativen Installation); null, wenn keine Installation eine nennt. Der Koordinator vergleicht sie mit seiner eigenen und sieht so, ob ein Worker das frische Binär übernommen hat.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Hex"}]},
         "holds": {"description": "The hold of every holdable stage at the last decision. | Die Sperre jeder sperrbaren Stufe bei der letzten Entscheidung.", "type": "array", "items": {"$ref": "#/definitions/StageHold"}},
+        "starvation": {"description": "The starved runs of a stage since one of its runs last ended, apart from the attempts, with the sentence in both languages; null once a run ended. | Die ausgehungerten Läufe einer Stufe, seit zuletzt einer ihrer Läufe endete, getrennt von den Versuchen, mit dem Satz in beiden Sprachen; null, sobald ein Lauf endete.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["stage", "count", "firstMs", "lastMs", "en", "de"], "properties": {"stage": {"type": "string"}, "count": {"type": "integer", "minimum": 1}, "firstMs": {"type": "integer"}, "lastMs": {"type": "integer"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
         "fallback": {"description": "Set while the readiness role runs from a sealed code snapshot because the live tree does not import; null or missing when it runs the live tree. | Gesetzt, solange die Bereitschaftsrolle aus einem versiegelten Code-Snapshot läuft, weil der lebende Baum nicht importierbar ist; null oder fehlend, wenn sie den lebenden Baum ausführt.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Fallback"}]},
         "startedMs": {"type": "integer"},
         "updatedMs": {"type": "integer"},

@@ -135,7 +135,7 @@ describe("boot execution capabilities", () => {
       const before = MountWorker.owners.length;
       const events: string[] = [];
       const abort = new AbortController();
-      const pending = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: root.id }, { rendererWasmUrl: "https://example.test/custom.wasm", frameWorkerUrl: "https://example.test/frame.js", suppressAutoIntroduction: true, signal: abort.signal, onProgress: event => events.push(event.stage) });
+      const pending = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: root.id }, { rendererWasmUrl: "https://example.test/custom.wasm", frameWorkerUrl: "https://example.test/frame.js", suppressAutoIntroduction: true, signal: abort.signal, onProgress: event => events.push(event.stage) });
       if (row.expected === null) {
         await expect(pending).rejects.toThrow("locale");
         expect(MountWorker.owners).toHaveLength(before);
@@ -219,15 +219,22 @@ describe("embedded WGPU mount lifecycle", () => {
     vi.stubGlobal("caches", {});
     const hash = "a".repeat(64);
     const entry = (pluginId: string) => ({ pluginId, packageId: "semio:" + pluginId, version: "0.1.0", bundleSha256: hash, componentSha256: hash, descriptorByteSha256: hash, receiptSha256: hash, dependencies: [], tags: [], dialectArtifactKinds: [], extendsPluginId: null, bundleByteLength: 100, entry: "index.js" });
-    const fetchIndex = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ schema: "semio.os.plugin-module-index/v1", generationId: hash, modules: [entry("video"), entry("outside")] }));
+    const fetchIndex = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ schema: "semio.os.plugin-module-index/v1", generationId: hash, modules: [entry("outside"), entry("video")] }));
     try {
-      const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: root.id, hub: { hubUrl: location.origin, user: "", dataDir: "" }, hubPluginDiscovery: { pluginIds: ["video"] }, locks: { locale: "en" } });
+      const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: root.id, hub: { hubUrl: location.origin, user: "", dataDir: "" }, hubPluginDiscovery: { pluginIds: ["video"] }, locks: { locale: "en" } });
       cleanups.push(dispose);
       const boot = MountWorker.owners.at(-1)!.messages.find(message => message.kind === "boot");
       expect(boot.hubPluginDiscoveryAvailable).toBe(true);
       const result = await dispose.discoverHubPlugins(new AbortController().signal);
       expect(result.plugins.map(plugin => plugin.pluginId)).toEqual(["video"]);
       expect(fetchIndex).toHaveBeenCalledWith("/_semio/hub/trusted-catalog/plugin-modules", expect.anything());
+      const owner = MountWorker.owners.at(-1)!;
+      await dispose.replaceHubPluginDiscoveryScope(null, new AbortController().signal);
+      expect(owner.messages.at(-1)).toEqual({ kind: "host-hub-plugin-scope-changed", lifecycle: boot.lifecycle, enabled: false });
+      await expect(dispose.discoverHubPlugins(new AbortController().signal)).rejects.toThrow();
+      await dispose.replaceHubPluginDiscoveryScope({ pluginIds: ["outside"] }, new AbortController().signal);
+      expect(owner.messages.at(-1)).toEqual({ kind: "host-hub-plugin-scope-changed", lifecycle: boot.lifecycle, enabled: true });
+      expect((await dispose.discoverHubPlugins(new AbortController().signal)).plugins.map(plugin => plugin.pluginId)).toEqual(["outside"]);
       await dispose();
       await expect(dispose.discoverHubPlugins(new AbortController().signal)).rejects.toThrow();
     } finally {
@@ -256,8 +263,7 @@ describe("embedded WGPU mount lifecycle", () => {
     const roots = mountRoots();
     const disposers: (() => Promise<void>)[] = [];
     for (const row of fixture.roots) {
-      const dispose = await bootFrameworkOsWgpu({
-        catalog: emptyCatalogRows, rootId: row.id, plugin: row.variant, locks: { locale: row.locale },
+      const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: row.id, plugin: row.variant, locks: { locale: row.locale },
         rendererModuleUrl: "data:text/javascript,export default async function(){};export function semioWgpuWorkerBootstrap(){}",
       });
       disposers.push(dispose);
@@ -284,7 +290,7 @@ describe("embedded WGPU mount lifecycle", () => {
   it("retires descendant shards and refuses late shard creation after its owner closes", async () => {
     installBrowserRuntime();
     mountRoots();
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
     cleanups.push(dispose);
     const frame = MountWorker.owners[0]!;
     frame.onmessage?.({ data: { kind: "shard-spawn", shardIndex: 0, url: "https://example.test/shard.js" } } as MessageEvent);
@@ -300,8 +306,8 @@ describe("embedded WGPU mount lifecycle", () => {
   it("exposes accepted introspection through its own mount and refuses retired owners", async () => {
     installBrowserRuntime();
     mountRoots();
-    const first = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: fixture.roots[0]!.variant });
-    const second = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[1]!.id, plugin: fixture.roots[1]!.variant });
+    const first = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: fixture.roots[0]!.variant });
+    const second = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[1]!.id, plugin: fixture.roots[1]!.variant });
     cleanups.push(first, second);
     expect(JSON.parse(await first.introspection.dumpChrome()).owner).toBe(fixture.roots[0]!.variant);
     expect(JSON.parse(await second.introspection.dumpChrome()).owner).toBe(fixture.roots[1]!.variant);
@@ -313,7 +319,7 @@ describe("embedded WGPU mount lifecycle", () => {
   it("makes every disposal caller wait for the same Worker retirement", async () => {
     installBrowserRuntime();
     mountRoots();
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
     cleanups.push(dispose);
     MountWorker.holdClose = true;
     let firstDone = false;
@@ -332,9 +338,9 @@ describe("embedded WGPU mount lifecycle", () => {
   it("retires the previous root owner before installing its replacement", async () => {
     installBrowserRuntime();
     const roots = mountRoots();
-    const first = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
+    const first = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
     cleanups.push(first);
-    const second = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: fixture.roots[1]!.variant });
+    const second = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: fixture.roots[1]!.variant });
     cleanups.push(second);
     expect(MountWorker.owners[0]!.terminated).toBe(fixture.expected.replacementRetiresPrevious);
     expect(MountWorker.owners[1]!.terminated).toBe(false);
@@ -346,7 +352,7 @@ describe("embedded WGPU mount lifecycle", () => {
   it.each(["error", "unreachable-close"] as const)("settles retirement when the Worker is %s", async failure => {
     installBrowserRuntime();
     mountRoots();
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
     cleanups.push(dispose);
     const owner = MountWorker.owners[0]!;
     if (failure === "error") {
@@ -388,8 +394,8 @@ describe("embedded WGPU introduction policy", () => {
 it("carries initial and live suppression to only its owning frame Worker", async () => {
     installBrowserRuntime();
     mountRoots();
-    const first = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { suppressAutoIntroduction: true });
-    const second = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[1]!.id }, { suppressAutoIntroduction: false });
+    const first = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { suppressAutoIntroduction: true });
+    const second = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[1]!.id }, { suppressAutoIntroduction: false });
     cleanups.push(first, second);
     expect(MountWorker.owners.map(owner => owner.messages.find(message => message.kind === "boot").introductionSuppressed)).toEqual([true, false]);
     (first as any).setIntroductionSuppressed(false);
@@ -411,7 +417,7 @@ describe("explicit embedded plugin registry", () => {
     installBrowserRuntime();
     mountRoots();
     const plugins = pluginModulesFixture.valid;
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: "custom.host", plugins });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: "custom.host", plugins });
     cleanups.push(dispose);
     const boot = MountWorker.owners[0]!.messages.find(message => message.kind === "boot");
     expect(boot.plugins).toEqual(plugins.map(row => ({ ...row, moduleUrl: new URL(row.moduleUrl, window.location.href).href })));
@@ -501,10 +507,10 @@ describe("explicit embedded plugin registry admission", () => {
   it("refuses an invalid replacement registry before retiring its existing owner", async () => {
     installBrowserRuntime();
     mountRoots();
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id });
     cleanups.push(dispose);
     const worker = MountWorker.owners[0]!;
-    await expect(bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugins: pluginModulesFixture.semanticInvalid[0] })).rejects.toThrow();
+    await expect(bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugins: pluginModulesFixture.semanticInvalid[0] })).rejects.toThrow();
     expect(MountWorker.owners).toHaveLength(1);
     expect(worker.messages.some(message => message.kind === "close")).toBe(false);
   });
@@ -515,7 +521,7 @@ it("matches neutral public React registry omission and unfiltered primary select
   installBrowserRuntime();
   mountRoots();
   for (const row of pluginModulesFixture.libraryDefaults) {
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: "plugin" in row ? row.plugin : undefined, plugins: row.supplied ? pluginModulesFixture.valid : undefined });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id, plugin: "plugin" in row ? row.plugin : undefined, plugins: row.supplied ? pluginModulesFixture.valid : undefined });
     cleanups.push(dispose);
     const boot = MountWorker.owners.at(-1)!.messages.find(message => message.kind === "boot");
     expect(boot.plugins).toHaveLength(row.expectedCount);
@@ -537,7 +543,7 @@ describe("public WGPU boot progress and cancellation", () => {
     root.textContent = "existing owned DOM";
     const abort = new AbortController();
     abort.abort();
-    const outcome = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: root.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
+    const outcome = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: root.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
     expect(outcome?.name).toBe("AbortError");
     expect(MountWorker.owners).toHaveLength(bootLifecycle.cancellation[0]!.expectedWorkers);
     expect(root.textContent).toBe("existing owned DOM");
@@ -547,7 +553,7 @@ describe("public WGPU boot progress and cancellation", () => {
     installBrowserRuntime();
     mountRoots();
     const events: { stage: string; progress: number }[] = [];
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { onProgress: event => { events.push({ stage: event.stage, progress: event.progress }); if (event.stage === "plugin-graph") throw new Error("observer fault"); } });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { onProgress: event => { events.push({ stage: event.stage, progress: event.progress }); if (event.stage === "plugin-graph") throw new Error("observer fault"); } });
     cleanups.push(dispose);
     expect(events).toEqual(bootLifecycle.progress);
     await dispose();
@@ -561,7 +567,7 @@ describe("public WGPU boot progress and cancellation", () => {
     mountRoots();
     MountWorker.holdBoot = true;
     const events: { stage: string; progress: number }[] = [];
-    const pending = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { onProgress: event => events.push(event) });
+    const pending = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { onProgress: event => events.push(event) });
     await browserTurn();
     const worker = MountWorker.owners[0]!;
     try {
@@ -583,7 +589,7 @@ describe("public WGPU boot progress and cancellation", () => {
     MountWorker.holdClose = true;
     const abort = new AbortController();
     let settled = false;
-    const pending = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); settled = true; return undefined; }, error => { settled = true; return error; });
+    const pending = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); settled = true; return undefined; }, error => { settled = true; return error; });
     await browserTurn();
     const worker = MountWorker.owners[0]!;
     try {
@@ -610,7 +616,7 @@ describe("public WGPU boot progress and cancellation", () => {
     MountWorker.holdClose = true;
     let settled = false;
     let outcome: unknown;
-    const pending = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }).then(dispose => { cleanups.push(dispose); settled = true; }, error => { outcome = error; settled = true; });
+    const pending = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }).then(dispose => { cleanups.push(dispose); settled = true; }, error => { outcome = error; settled = true; });
     await browserTurn();
     const worker = MountWorker.owners[0]!;
     try {
@@ -636,11 +642,11 @@ describe("public WGPU boot progress and cancellation", () => {
     mountRoots();
     MountWorker.holdBoot = true;
     MountWorker.holdClose = true;
-    const first = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
+    const first = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
     await browserTurn();
     const worker = MountWorker.owners[0]!;
     const abort = new AbortController();
-    const second = bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
+    const second = bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: fixture.roots[0]!.id }, { signal: abort.signal }).then(dispose => { cleanups.push(dispose); return undefined; }, error => error);
     try {
       await browserTurn();
       expect(worker.messages.some(message => message.kind === "close")).toBe(true);
@@ -669,7 +675,7 @@ describe("public WGPU boot progress and cancellation", () => {
     oracle.unmount();
     expect(root.childElementCount).toBe(0);
     const abort = new AbortController();
-    const dispose = await bootFrameworkOsWgpu({ catalog: emptyCatalogRows, rootId: root.id }, { signal: abort.signal });
+    const dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog: emptyCatalogRows, rootId: root.id }, { signal: abort.signal });
     cleanups.push(dispose);
     abort.abort();
     await browserTurn();

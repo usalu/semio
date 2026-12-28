@@ -1,0 +1,10 @@
+{
+ "cases": [
+  {"name": "an overlay whose launch was killed goes", "entry": "o-0123456789ab", "directory": true, "owned": false, "open": false, "claimed": true, "goes": true},
+  {"name": "an overlay with a living owner or reader stays", "entry": "o-0123456789ab", "directory": true, "owned": true, "open": false, "claimed": true, "goes": false},
+  {"name": "an overlay something has open stays", "entry": "o-0123456789ab", "directory": true, "owned": false, "open": true, "claimed": true, "goes": false},
+  {"name": "an overlay whose lease another process takes first stays", "entry": "o-0123456789ab", "directory": true, "owned": false, "open": false, "claimed": false, "goes": false},
+  {"name": "a folder of another name is not this rule's", "entry": "o-short", "directory": true, "owned": false, "open": false, "claimed": true, "goes": false},
+  {"name": "a file of the name is not an overlay", "entry": "o-0123456789ab", "directory": false, "owned": false, "open": false, "claimed": true, "goes": false}
+ ]
+}

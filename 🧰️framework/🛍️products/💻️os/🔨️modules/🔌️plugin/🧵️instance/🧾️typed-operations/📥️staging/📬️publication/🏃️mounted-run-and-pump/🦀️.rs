@@ -23,7 +23,7 @@ fn publication_turn_funds_step(phase_items: usize, receiving_scope_items: Option
     receiving_scope_items.is_none_or(|scope_items| phase_items > scope_items)
 }
 
-/// 🤝️ The turn's answer to a step that settles through ONE indivisible construction quoting `quote_items`: it runs while the turn still owns the whole quote, hands the turn back once an earlier unit of the same pump left less (the next exchange issues a fresh grant that funds it whole), and is a typed refusal when not even a fresh policy grant could ever fund it.
+/// 🤝️ The turn's answer to a step that settles through ONE indivisible construction quoting `quote_items`: it runs while the turn owns the whole quote, hands the turn back when less is left, and refuses when no fresh policy grant could fund it.
 fn publication_turn_funds_quote(policy_items: usize, remaining_items: usize, quote_items: usize) -> Result<bool, (usize, usize)> {
     if quote_items > policy_items { return Err((quote_items, policy_items)) }
     Ok(remaining_items >= quote_items)
@@ -242,7 +242,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         outcome
     }
 
-    /// 🏃️ Spends ONE host turn's grant on consecutive publication units: each unit receives what the turn still owns, its receipt is summed into `spent`, and the pump hands the turn back as soon as the grant is exhausted — so a grant of one item still publishes one unit per turn, and a larger grant batches exactly as many units as it pays for.
+    /// 🏃️ Spends ONE host turn's grant on consecutive publication units: each receives what the turn still owns, receipts are summed into `spent`, and the turn is handed back once the grant is exhausted.
     async fn publish_mounted_typed_operation_pump(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, mut identity: Option<&mut EntityIdentityAuthority<'_>>, retained:RetainedCloneGrant, spent: &mut RetainedCloneProgress,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let started_us=cx.now_us();
         let turn = semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation, retained);

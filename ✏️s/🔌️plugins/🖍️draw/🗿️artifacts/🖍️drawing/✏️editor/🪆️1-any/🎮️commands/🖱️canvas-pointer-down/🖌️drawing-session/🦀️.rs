@@ -65,6 +65,46 @@ pub struct HeldNudge {
     pub node_translation: Option<DrawingNodeTranslation>,
 }
 
+thread_local! {
+    static HELD_NUDGES: std::cell::RefCell<(u64, std::collections::BTreeMap<u32, (HeldNudge, u64, String)>)> = Default::default();
+}
+
+/// 🫴️ The held arrow-key press of one app instance and the turn that last moved it. Each step and the commit are commands of their own, so the press cannot live in a session.
+pub fn held_nudge(instance: u32, document: &str) -> Option<(HeldNudge, u64)> {
+    HELD_NUDGES.with_borrow(|store| store.1.get(&instance).filter(|entry| entry.2 == document).map(|(held, turn, _)| (held.clone(), *turn)))
+}
+
+/// 📌️ Keeps the press of `instance` between two of its commands; `None` ends it. A press of another document is gone, so a lost release cannot outlive a switch.
+pub fn keep_held_nudge(instance: u32, document: &str, held: Option<HeldNudge>) {
+    HELD_NUDGES.with_borrow_mut(|store| match held {
+        Some(held) => {
+            store.0 += 1;
+            let turn = store.0;
+            store.1.insert(instance, (held, turn, document.to_owned()));
+        }
+        None => {
+            store.1.remove(&instance);
+        }
+    })
+}
+
+thread_local! {
+    static OPEN_DRAFTS: std::cell::RefCell<std::collections::BTreeMap<u32, String>> = Default::default();
+}
+
+/// 🖊️ Remembers the utility under which `instance` has a pen or polygon draft open; `None` once it has none.
+pub fn keep_open_draft(instance: u32, utility: Option<String>) {
+    OPEN_DRAFTS.with_borrow_mut(|drafts| match utility {
+        Some(utility) => { drafts.insert(instance, utility); }
+        None => { drafts.remove(&instance); }
+    })
+}
+
+/// 🔑️ Whether the draft of `instance` owns the editing keys under `utility`.
+pub fn draft_is_open(instance: u32, utility: &str) -> bool {
+    OPEN_DRAFTS.with_borrow(|drafts| drafts.get(&instance).is_some_and(|open| open == utility))
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DrawingGesturePreviewPhase {
     Move,
@@ -439,8 +479,9 @@ fn resolve_pick(query: &mut DrawingPointQuery, document: &DrawingSnapshot, ids: 
     };
     if query.marquee {
         let mut chosen: Vec<String> = Vec::new();
+        let deep = query.pick_deep;
         for hit in query.cursor.hits.iter() {
-            if let Some(id) = resolve(hit, false) { if !chosen.contains(&id) { chosen.push(id); } }
+            if let Some(id) = resolve(hit, deep) { if !chosen.contains(&id) { chosen.push(id); } }
         }
         let mut hits = semio_plugin::UiFixedList::default();
         for id in chosen { let _ = hits.try_push(id); }
@@ -811,7 +852,11 @@ impl DrawingSession {
             }
             self.point_query = Some(if context.active {
                 let query = if context.method == "lasso" { TracePointerJob::new_lasso(&document, LassoPolygon::from_points(&context.points, end)) } else { TracePointerJob::new_marquee(&document, context.start, end, end[0] < context.start[0]) };
-                DrawingPointQuery::new(command_id, query, false, context.merge.clone(), true)
+                let deep = (pointer.ctrl || pointer.meta) && pointer.utility == "selectDirect";
+                let merge = if !deep { context.merge.clone() } else if pointer.shift { "invertive".into() } else { "replace".into() };
+                let mut query = DrawingPointQuery::new(command_id, query, false, merge, true);
+                query.pick_deep = deep;
+                query
             } else {
                 clicked(command_id, TracePointerJob::new_query(&document, end, tolerance, false), &pointer)
             });
@@ -907,7 +952,15 @@ impl DrawingSession {
                 query.preserve_selection=true;
                 ids.to_vec()
             } else {
-                let Some(candidate)=query.cursor.best.as_ref() else {query.grab_prepared=true;query.preserve_selection|=query.constrained;return Ok(true);};
+                let Some(candidate)=query.cursor.best.as_ref() else {
+                    query.grab_prepared=true;
+                    query.preserve_selection|=query.constrained;
+                    let mode=query.point_pick_mode;
+                    self.step(canvas_tool::Event::NodeMarquee(DrawingPointer { utility:"selectMarquee".into(),world:start,shift:mode==points::PointPickMode::Toggle,alt:false,ctrl:false,meta:false }))?;
+                    let marqueeing=self.tool.matches("marqueeing");
+                    if let Some(query)=self.point_query.as_mut() {query.preserve_selection|=marqueeing;}
+                    return Ok(true);
+                };
                 let mut prefix=candidate.path;
                 while prefix.len>0 {
                     if drawing_layer_at_path(&document.layers,&prefix).is_some_and(|layer|ids.iter().any(|id|trace_layer_base(layer).id.eq_str(id))) {query.preserve_selection=true;break;}

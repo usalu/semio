@@ -1,0 +1,24 @@
+{
+ "plan": "raster-export-refuses-long-stroke",
+ "owner": "a063",
+ "after": [
+  "raster-export-refuses-long-stroke-law"
+ ],
+ "complete": true,
+ "note": "A raster export whose stroke exceeds the outline or raster point budget refuses with a sentence for that command. The later raster steps pass domain_message() of the scene error, which carries the budget text, so they end as the same sentence (by reading). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(named.unwrap_or_else(|| \"drawing.internal.invariant\".to_owned())), detail)\n}",
+   "replace": "    let named = named.or_else(|| (detail.contains(\"Stroke outline exceeds\") || detail.contains(\"Path raster geometry exceeds point budget\")).then(|| \"drawing.export.stroke-too-long\".to_owned()));\n    semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(named.unwrap_or_else(|| \"drawing.internal.invariant\".to_owned())), detail)\n}"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.gesture.delete-capacity\", LocalizedLabel::native(\"The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.\", \"Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten.\")),\n",
+   "replace": "            (\"drawing.gesture.delete-capacity\", LocalizedLabel::native(\"The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.\", \"Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten.\")),\n            (\"drawing.export.stroke-too-long\", LocalizedLabel::native(\"A stroke is too long to export as a picture. Split it, or export as SVG or PDF. The drawing is unchanged.\", \"Ein Strich ist zu lang, um als Bild exportiert zu werden. Teile ihn, oder exportiere als SVG oder PDF. Die Zeichnung bleibt unverändert.\")),\n"
+  }
+ ]
+}

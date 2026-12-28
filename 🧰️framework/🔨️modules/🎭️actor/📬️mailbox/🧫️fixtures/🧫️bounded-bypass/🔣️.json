@@ -1,0 +1,450 @@
+{
+  "bypassLimit": 4,
+  "cases": [
+    {
+      "name": "a background step behind a poll stream is served after four polls",
+      "steps": [
+        {
+          "enqueue": {
+            "lane": "Background",
+            "payload": "step"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-1"
+          }
+        },
+        {
+          "pop": "poll-1"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-2"
+          }
+        },
+        {
+          "pop": "poll-2"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-3"
+          }
+        },
+        {
+          "pop": "poll-3"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-4"
+          }
+        },
+        {
+          "pop": "poll-4"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-5"
+          }
+        },
+        {
+          "pop": "step"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-6"
+          }
+        },
+        {
+          "pop": "poll-5"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-7"
+          }
+        },
+        {
+          "pop": "poll-6"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-8"
+          }
+        },
+        {
+          "pop": "poll-7"
+        }
+      ]
+    },
+    {
+      "name": "two lower lanes behind a stream are both served",
+      "steps": [
+        {
+          "enqueue": {
+            "lane": "Background",
+            "payload": "step"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "Maintenance",
+            "payload": "sweep"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-1"
+          }
+        },
+        {
+          "pop": "poll-1"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-2"
+          }
+        },
+        {
+          "pop": "poll-2"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-3"
+          }
+        },
+        {
+          "pop": "poll-3"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-4"
+          }
+        },
+        {
+          "pop": "poll-4"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-5"
+          }
+        },
+        {
+          "pop": "step"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-6"
+          }
+        },
+        {
+          "pop": "sweep"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-7"
+          }
+        },
+        {
+          "pop": "poll-5"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-8"
+          }
+        },
+        {
+          "pop": "poll-6"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-9"
+          }
+        },
+        {
+          "pop": "poll-7"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-10"
+          }
+        },
+        {
+          "pop": "poll-8"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-11"
+          }
+        },
+        {
+          "pop": "poll-9"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-12"
+          }
+        },
+        {
+          "pop": "poll-10"
+        },
+        {
+          "pop": "poll-11"
+        },
+        {
+          "pop": "poll-12"
+        },
+        {
+          "pop": null
+        },
+        {
+          "pop": null
+        }
+      ]
+    },
+    {
+      "name": "an interactive stream cannot starve a user-visible ask",
+      "steps": [
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-1"
+          }
+        },
+        {
+          "pop": "move-1"
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-2"
+          }
+        },
+        {
+          "pop": "move-2"
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-3"
+          }
+        },
+        {
+          "pop": "move-3"
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-4"
+          }
+        },
+        {
+          "pop": "move-4"
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-5"
+          }
+        },
+        {
+          "pop": "poll"
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "move-6"
+          }
+        },
+        {
+          "pop": "move-5"
+        }
+      ]
+    },
+    {
+      "name": "a lane that is served or empty starts counting anew",
+      "steps": [
+        {
+          "enqueue": {
+            "lane": "Background",
+            "payload": "a"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-1"
+          }
+        },
+        {
+          "pop": "poll-1"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-2"
+          }
+        },
+        {
+          "pop": "poll-2"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-3"
+          }
+        },
+        {
+          "pop": "poll-3"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-4"
+          }
+        },
+        {
+          "pop": "poll-4"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-5"
+          }
+        },
+        {
+          "pop": "a"
+        },
+        {
+          "enqueue": {
+            "lane": "Background",
+            "payload": "b"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-6"
+          }
+        },
+        {
+          "pop": "poll-5"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-7"
+          }
+        },
+        {
+          "pop": "poll-6"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-8"
+          }
+        },
+        {
+          "pop": "poll-7"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-9"
+          }
+        },
+        {
+          "pop": "poll-8"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-10"
+          }
+        },
+        {
+          "pop": "b"
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "poll-11"
+          }
+        },
+        {
+          "pop": "poll-9"
+        }
+      ]
+    },
+    {
+      "name": "without a lower lane the order is by lane then arrival",
+      "steps": [
+        {
+          "enqueue": {
+            "lane": "Background",
+            "payload": "b1"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "i1"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "UserVisible",
+            "payload": "u1"
+          }
+        },
+        {
+          "enqueue": {
+            "lane": "Interactive",
+            "payload": "i2"
+          }
+        },
+        {
+          "pop": "i1"
+        },
+        {
+          "pop": "i2"
+        },
+        {
+          "pop": "u1"
+        },
+        {
+          "pop": "b1"
+        },
+        {
+          "pop": null
+        }
+      ]
+    }
+  ]
+}

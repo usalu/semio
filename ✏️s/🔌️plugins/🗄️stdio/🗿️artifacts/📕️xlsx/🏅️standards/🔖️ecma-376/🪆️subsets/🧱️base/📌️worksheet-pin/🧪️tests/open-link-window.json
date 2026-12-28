@@ -1,0 +1,152 @@
+{
+  "cases": [
+    {
+      "name": "pinned",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": "rId1",
+      "navigator": "rId2",
+      "expected": "pinned"
+    },
+    {
+      "name": "navigator",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": null,
+      "navigator": "rId1",
+      "expected": "navigator"
+    },
+    {
+      "name": "default-needs-workbook-proof",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": null,
+      "pin": null,
+      "navigator": null,
+      "expected": "default"
+    },
+    {
+      "name": "stale-revision",
+      "instance": 7,
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": "rId1",
+      "navigator": null,
+      "expected": "reject"
+    },
+    {
+      "name": "wrong-instance",
+      "instance": 8,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": "rId1",
+      "navigator": null,
+      "expected": "reject"
+    },
+    {
+      "name": "wrong-sheet",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": "rId2",
+      "navigator": "rId1",
+      "expected": "reject"
+    },
+    {
+      "name": "wrong-kind",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.tree"
+        ]
+      ],
+      "config": "grid",
+      "pin": null,
+      "navigator": "rId1",
+      "expected": "reject"
+    },
+    {
+      "name": "duplicate-window",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ],
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "grid",
+      "pin": null,
+      "navigator": "rId1",
+      "expected": "reject"
+    },
+    {
+      "name": "wrong-config",
+      "instance": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "window": "grid",
+      "windows": [
+        [
+          "grid",
+          "framework.window.table"
+        ]
+      ],
+      "config": "other",
+      "pin": null,
+      "navigator": "rId1",
+      "expected": "reject"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[
+  { "commands": [{ "id": "setContributions", "args": [{ "id": "pageCount" }] }], "pack": "[]", "id": "setContributions", "arguments": { "json": "[]", "page": 0, "pageCount": 1 } },
+  { "commands": [{ "id": "setContributions", "args": [{ "id": "json" }, { "id": "unit" }, { "id": "unitCount" }] }], "pack": "[]", "id": "setContributions", "arguments": { "json": "[]", "unit": 0, "unitCount": 1 } },
+  { "commands": [{ "id": "setContributions", "args": [{ "id": "json" }] }], "pack": "[]", "id": "setContributions", "arguments": { "json": "[]" } },
+  { "commands": [{ "id": "setContributions", "args": [{ "id": "json" }, { "id": "pageCount" }] }, { "id": "setContributionEntries", "args": [{ "id": "entries" }] }], "pack": "[{\"pluginId\":\"ü\"}]", "id": "setContributionEntries", "arguments": { "entries": [{ "pluginId": "ü" }] } },
+  { "commands": [{ "id": "setContributions" }], "pack": "[]", "id": null, "arguments": null },
+  { "commands": [{ "id": "removeEntries", "args": [{ "id": "entries" }] }], "pack": "[]", "id": null, "arguments": null }
+]

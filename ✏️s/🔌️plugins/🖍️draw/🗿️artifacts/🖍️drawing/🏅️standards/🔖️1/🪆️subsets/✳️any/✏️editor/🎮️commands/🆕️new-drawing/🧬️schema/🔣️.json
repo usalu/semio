@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.draw.new-drawing.v1",
+  "title": "NewDrawing",
+  "description": "The arguments of newDrawing. An empty preset asks for the dialog; width and height count only for the preset custom; an empty name becomes the size.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "preset": { "enum": ["", "custom", "square", "a4", "a3", "letter", "fullHd", "laptop", "hd", "tablet", "phone"] },
+    "width": { "type": "number" },
+    "height": { "type": "number" },
+    "name": { "type": "string" }
+  }
+}

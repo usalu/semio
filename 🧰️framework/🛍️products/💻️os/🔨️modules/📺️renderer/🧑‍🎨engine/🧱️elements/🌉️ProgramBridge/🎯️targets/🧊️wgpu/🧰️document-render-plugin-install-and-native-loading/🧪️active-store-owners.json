@@ -1,0 +1,37 @@
+[
+  {
+    "name": "idle",
+    "owners": [],
+    "valid": true
+  },
+  {
+    "name": "two active",
+    "owners": [
+      "alpha",
+      "beta"
+    ],
+    "valid": true
+  },
+  {
+    "name": "duplicate",
+    "owners": [
+      "alpha",
+      "alpha"
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty identity",
+    "owners": [
+      ""
+    ],
+    "valid": false
+  },
+  {
+    "name": "non-string",
+    "owners": [
+      7
+    ],
+    "valid": false
+  }
+]

@@ -35,6 +35,11 @@
     "ansi": "\\u001b\\[[0-9;?]*[A-Za-z]",
     "bilingualTail": " / .*$",
     "errorPatterns": [
+      {"rank": 0, "pattern": "unexpected failure(?: \\d+ times in a row)? \\(reference [0-9a-f]+\\): (?:\\w*Error )?\\[([\\w-]+)\\]: ([^:;]+)", "render": "{1}: {2}"},
+     {"rank": 0, "pattern": "unexpected failure(?: \\d+ times in a row)? \\(reference [0-9a-f]+\\): (?:\\w*Error: )?(.*?)(?:; (?:it is deterministic|try again).*)?(?: / .*)?$"},
+     {"rank": 1, "pattern": "^\\s*(The project graph could not be read: the source )(?:\\S*?/\\.l/[0-9a-f]+/[a-z]/[^/]+/)?(.+? of its owner cannot be loaded)", "render": "{1}{2}"},
+     {"rank": 1, "pattern": "^\\s*(Der Projektgraph konnte nicht gelesen werden: die Quelle )(?:\\S*?/\\.l/[0-9a-f]+/[a-z]/[^/]+/)?(.+? des zugehörigen Projekts lässt sich nicht laden)", "render": "{1}{2}"},
+     {"rank": 1, "pattern": "^\\s*(The project graph could not be read: the dependency )(?:\\S*?/\\.l/[0-9a-f]+/[a-z]/[^/]+/)?(.+? of )(?:\\S*?/\\.l/[0-9a-f]+/[a-z]/[^/]+/)?(.+? is missing)", "render": "{1}{2}{3}"},
      {"rank": 4, "pattern": "^\\s*\\[DATA\\] Fault detail / Fehlerdetail [0-9a-f]+ \\[\\{\"name\":\"\\w+\",\"message\":\"([^\"]*failed with exit \\d+)\""},
      {"rank": 4, "pattern": "^\\s*(?:Internal error|Interner Fehler): ([^/]*failed with exit \\d+)(?: \\(reference [0-9a-f]+\\))?\\s*$"},
      {"rank": 4, "pattern": "^\\s*(?:Internal error|Interner Fehler): ((?:/|[A-Za-z]:\\\\)\\S* failed \\(\\d+\\))"},
@@ -60,6 +65,10 @@
      {"rank": 2, "pattern": "^\\s*(.*\\bENOSPC\\b.*)$"}
     ],
     "wrapperPatterns": [
+      "^\\s*The graph used a planning snapshot",
+     "^\\s*Der Projektgraph nutzte eine Quelltext-Momentaufnahme",
+     "^\\s*\\[watchdog\\] Process \\d+ received SIG",
+     "^\\s*(?:SIGTERM received: |Cancelled \\(SIG)",
      "^\\s*\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z \\S+\\s*$",
      "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) ",
      "^\\s*\\S+ failed with exit code \\d+\\s*$",
@@ -81,13 +90,15 @@
      "^\\s*\\^+\\s*$"
     ],
     "waitingPatterns": [
+     {"pattern": "^\\s*\\[capacity\\] the .{1,80}? grant was (?:cancelled|preempted) after \\d+ s ", "key": "[capacity] preempted: a speculative grant was taken back"},
+     {"pattern": "^\\s*\\[capacity\\] die Zusage .{1,80}? wurde nach \\d+ s (?:abgebrochen|verdrängt)", "key": "[capacity] preempted: a speculative grant was taken back"},
      {"pattern": "^\\s*(Waiting for [^,(/]*?)\\s*(?:,|\\(|/|$)", "key": "{1}"},
      {"pattern": "^\\s*\\[capacity\\] (?:\\S+: work has to run, )?waiting \\d+s (?:for \\S+|to grow the reservation from \\d+ MB to \\d+ MB): ([^(,;]*?)\\s*(?:\\(|,|;|$)", "key": "[capacity] waiting: {1}"},
      {"pattern": "^\\s*Reading the project graph slice \\(\\d+ s\\): ([^;(]*?)\\s*(?:;|\\(|$)", "key": "Reading the project graph slice: {1}"},
      {"pattern": "^\\s*\\[repo cargo\\] waiting \\d+ s for ([^:]*?)\\s*(?::|$)", "key": "[repo cargo] waiting for {1}"},
      {"pattern": "^\\s*Waited \\d+ s to read the project graph slice\\. ([^(.]*?)\\s*(?:\\(|\\.|$)", "key": "{1}"}
     ],
-    "stopReasons": {"stall": "supervisor", "overdue": "supervisor", "restart": "supervisor", "timeout": "timeout", "cancel": "cancel"},
+    "stopReasons": {"stall": "supervisor", "overdue": "supervisor", "restart": "supervisor", "starved": "supervisor", "timeout": "timeout", "cancel": "cancel"},
     "senders": {"supervisor": "supervisor", "warden": "warden", "deadline": "timeout", "outside": "outside", "runner": "outside"},
     "outcomeStoppers": {"stalled": "supervisor", "stage-timeout": "timeout", "interrupted": "outside", "stage-stall-exhausted": "supervisor", "memory-cancelled": "warden"},
     "kinds": {"supervisor": "stalled", "warden": "warden", "timeout": "timeout", "cancel": "cancelled", "outside": "signal"},

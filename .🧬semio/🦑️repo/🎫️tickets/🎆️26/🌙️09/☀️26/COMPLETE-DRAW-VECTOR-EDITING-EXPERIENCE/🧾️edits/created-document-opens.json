@@ -1,0 +1,52 @@
+{
+ "plan": "🧩️e12/plan.md",
+ "owner": "OS shell: browser documents",
+ "after": [],
+ "complete": true,
+ "note": "APPLIED 28 Dec. A document a program creates (draw's New Drawing: Cmd/Ctrl+Alt+N and the command) is kept in the browser, but open-by-identity looked only at the list of disk files and said the document could not be opened.",
+ "moves": [],
+ "newFiles": [
+  {
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🆕️created-document/🟦️.ts",
+   "content": "/** 🆕️ Law: a document a program created and kept in the browser opens when its maker asks for it by identity. */\nimport { expect, test } from \"bun:test\";\nimport { readFileSync } from \"node:fs\";\nimport { createCreatedDocumentsV1 } from \"../../🚪️opening/🟦️.ts\";\n\ntest(\"a created document opens by the identity its maker answers with, and an unknown identity opens nothing\", async () => {\n  const created = createCreatedDocumentsV1(), opened: string[] = [], open = async (key: string) => { opened.push(key); return true; };\n  expect(await created.open(\"artifact-1\", open)).toBe(false);\n  created.keep(\"artifact-1\", \"key-1\");\n  expect([await created.open(\"artifact-1\", open), await created.open(\"artifact-2\", open), opened]).toEqual([true, false, [\"key-1\"]]);\n});\n\ntest(\"keeping a created document records it, and the shell's open-by-identity asks for it when no listed file answers\", () => {\n  const shell = readFileSync(new URL(\"../../🪝️shell/🟦️.tsx\", import.meta.url), \"utf8\"), host = readFileSync(new URL(\"../../../🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx\", import.meta.url), \"utf8\");\n  expect(shell).toContain(\"createdDocuments.keep(documentId\");\n  expect(host).toContain(\"openCreatedBrowserDocumentV1(documentId)\");\n});\n"
+  }
+ ],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🚪️opening/🟦️.ts",
+   "find": "/** 🧩️ One fresh program instance the shell started",
+   "replace": "/** 📇️ The documents this page's programs created and kept in the browser, by the identity their maker answers with: the\n * maker then asks the shell to open exactly that one, which no list of files on a disk knows. */\nexport function createCreatedDocumentsV1(): Readonly<{ keep(documentId: string, key: string): void; open(documentId: string, open: (key: string) => Promise<boolean>): Promise<boolean> }> {\n  const keys = new Map<string, string>();\n  return Object.freeze({\n    keep(documentId: string, key: string) { keys.set(documentId, key); },\n    open: async (documentId: string, open: (key: string) => Promise<boolean>) => {\n      const key = keys.get(documentId);\n      return key === undefined ? false : open(key);\n    },\n  });\n}\n\n/** 🧩️ One fresh program instance the shell started"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "createBrowserDocumentV1, openBrowserDocumentV1, ",
+   "replace": "createBrowserDocumentV1, createCreatedDocumentsV1, openBrowserDocumentV1, "
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  /** 🚚️ One opening through the shell:",
+   "replace": "  const createdDocuments = createCreatedDocumentsV1();\n\n  /** 🆕️ Opens a document a program of this page created and kept in the browser, the way the list opens one; `false` when\n   * `documentId` names none. */\n  function openCreatedBrowserDocumentV1(documentId: string): Promise<boolean> {\n    return createdDocuments.open(documentId, async (key) => {\n      const { library } = await browserSession(), entry = (await library.list()).find((row) => row.id === key);\n      if (entry === undefined) return false;\n      await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(key); await openBrowserDocumentV1(port, entry, signal); return key; });\n      return true;\n    });\n  }\n\n  /** 🚚️ One opening through the shell:"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "      if (receipt === null) throw new Error(\"browser-document.attachment-refused\");\n      check();\n",
+   "replace": "      if (receipt === null) throw new Error(\"browser-document.attachment-refused\");\n      check();\n      createdDocuments.keep(documentId, key);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    keepInBrowserV1,\n",
+   "replace": "    keepInBrowserV1,\n    openCreatedBrowserDocumentV1,\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    if (kept === undefined) return false;\n    await openKeptFile(kept,",
+   "replace": "    if (kept === undefined) return core.documents.openCreatedBrowserDocumentV1(documentId);\n    await openKeptFile(kept,"
+  }
+ ]
+}

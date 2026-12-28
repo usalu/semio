@@ -5,6 +5,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { OsShellConfig, type ActionBinding, type BuiltNode, type StoragePort } from "@semio-tech/framework";
 import { Button, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
@@ -114,8 +115,10 @@ const INTERRUPTED_RUN_TEXTS = {
 } as const;
 
 /** 🛎️ A polite status naming the interrupted run; "Start again" appears once the program's panel offers that Start. */
-export function InterruptedRunBand(props: Readonly<{ run: string; locale: "en" | "de"; onRestart: (() => void) | null; onDismiss: () => void }>): React.ReactElement {
-  const texts = INTERRUPTED_RUN_TEXTS[props.locale];
+export function InterruptedRunBand(props: Readonly<{ run: string; locale: string; onRestart: (() => void) | null; onDismiss: () => void }>): React.ReactElement {
+  const { en, de } = INTERRUPTED_RUN_TEXTS;
+  const word = (english: string, german: string) => localizedLabelTextV1({ en: english, de: german }, props.locale);
+  const texts = { label: word(en.label, de.label), message: (run: string) => word(en.message(run), de.message(run)), restart: word(en.restart, de.restart), dismiss: word(en.dismiss, de.dismiss) };
   return (
     <SharedBorderRow role="status" aria-live="polite" aria-label={texts.label} data-semio-interrupted-run="" className="max-w-[90vw] bg-menu text-sm">
       <SharedBorderRowCell className="px-double py-single"><span id="s-interrupted-run-message">{texts.message(props.run)}</span></SharedBorderRowCell>

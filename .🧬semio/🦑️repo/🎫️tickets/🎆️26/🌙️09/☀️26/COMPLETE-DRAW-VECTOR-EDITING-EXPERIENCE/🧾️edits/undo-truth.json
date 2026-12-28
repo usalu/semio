@@ -1,0 +1,269 @@
+{
+ "plan": "Undo and Redo say the truth per actor: guest canUndo/canRedo count only the actor's own edits, a refused step is told in words (EN, DE), and the history panel, menu bar, command search and announcement follow",
+ "owner": "main session (undo truth)",
+ "after": [
+  "after-picture-fixes",
+  "history-room-gaps",
+  "history-room-open"
+ ],
+ "note": "Edit 1 finds the array length history-room-open leaves (the live tree says 16 until that list is applied); every other find occurs once in the live tree.",
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 20] = [",
+   "replace": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 23] = ["
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "\"Es gibt nichts festzuschreiben — zuerst etwas ändern.\"),\n];",
+   "replace": "\"Es gibt nichts festzuschreiben — zuerst etwas ändern.\"),\n    (\"history.nothing-to-undo\", \"There is nothing to undo.\", \"Es gibt nichts rückgängig zu machen.\"),\n    (\"history.undo-of-another-author\", \"Nothing of yours is left to undo: another author made the remaining changes, and only that author can undo them.\", \"Nichts Eigenes mehr rückgängig zu machen: Die übrigen Änderungen stammen von einem anderen Autor und lassen sich nur von diesem rückgängig machen.\"),\n    (\"history.nothing-to-redo\", \"There is nothing of yours to redo.\", \"Es gibt nichts Eigenes zu wiederholen.\"),\n];"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts",
+   "find": "de: \"Es gibt nichts festzuschreiben — zuerst etwas ändern.\" },\n] as const;",
+   "replace": "de: \"Es gibt nichts festzuschreiben — zuerst etwas ändern.\" },\n  { code: \"history.nothing-to-undo\", en: \"There is nothing to undo.\", de: \"Es gibt nichts rückgängig zu machen.\" },\n  { code: \"history.undo-of-another-author\", en: \"Nothing of yours is left to undo: another author made the remaining changes, and only that author can undo them.\", de: \"Nichts Eigenes mehr rückgängig zu machen: Die übrigen Änderungen stammen von einem anderen Autor und lassen sich nur von diesem rückgängig machen.\" },\n  { code: \"history.nothing-to-redo\", en: \"There is nothing of yours to redo.\", de: \"Es gibt nichts Eigenes zu wiederholen.\" },\n] as const;"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json",
+   "find": "{\n      \"code\": \"history.nothing-to-commit\",\n      \"en\": \"There is nothing to commit — make an edit first.\",\n      \"de\": \"Es gibt nichts festzuschreiben — zuerst etwas ändern.\"\n    }",
+   "replace": "{\n      \"code\": \"history.nothing-to-commit\",\n      \"en\": \"There is nothing to commit — make an edit first.\",\n      \"de\": \"Es gibt nichts festzuschreiben — zuerst etwas ändern.\"\n    },\n    {\n      \"code\": \"history.nothing-to-undo\",\n      \"en\": \"There is nothing to undo.\",\n      \"de\": \"Es gibt nichts rückgängig zu machen.\"\n    },\n    {\n      \"code\": \"history.undo-of-another-author\",\n      \"en\": \"Nothing of yours is left to undo: another author made the remaining changes, and only that author can undo them.\",\n      \"de\": \"Nichts Eigenes mehr rückgängig zu machen: Die übrigen Änderungen stammen von einem anderen Autor und lassen sich nur von diesem rückgängig machen.\"\n    },\n    {\n      \"code\": \"history.nothing-to-redo\",\n      \"en\": \"There is nothing of yours to redo.\",\n      \"de\": \"Es gibt nichts Eigenes zu wiederholen.\"\n    }"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs",
+   "find": "use semio_plugin_instance_stores::stores_components::InstanceStores;\nuse store::{MemberFactory, Mutation, SpaceMember};\n",
+   "replace": "use semio_plugin_instance_stores::stores_components::InstanceStores;\nuse store::{MemberFactory, Mutation, SpaceMember, os_store::store_schema::HistoryLane};\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs",
+   "find": "    /// ↩️ The history body's undo and redo availability: a document edit, a composed member's applied tail, a live shell\n    /// row (`inverse_rows` of them, the undone ones aside), a history edit or a document load to undo; a redo of any of them.\n",
+   "replace": "    /// ↩️ The history body's undo and redo availability for this actor: a document edit it authored, a composed member's\n    /// applied tail, a live shell row (`inverse_rows` of them, the undone ones aside), a history edit or a document load to\n    /// undo; a redo of any of them. Another actor's edits count for neither: undo withdraws only the actor's own.\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs",
+   "find": "        let can_undo = !stores.store.applied_edit_ids().is_empty() || !child_applied_tails.is_empty() || inverse_rows > self.shell_undone.len() || self.supersede_can_undo(stores) || stores.kept_document_due(false);\n        let can_redo = !stores.store.redo_edit_ids().is_empty() || child_has_redo_tail",
+   "replace": "        let own = |edit_id: &String| stores.store.edit_is_local(edit_id) && stores.store.edit_lane(edit_id) == HistoryLane::Document;\n        let can_undo = stores.store.applied_edit_ids().iter().rev().any(own) || !child_applied_tails.is_empty() || inverse_rows > self.shell_undone.len() || self.supersede_can_undo(stores) || stores.kept_document_due(false);\n        let can_redo = stores.store.redo_edit_ids().iter().rev().any(own) || child_has_redo_tail"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "find": "use store::os_store::store_schema::ArtifactCommand;\n",
+   "replace": "use store::os_store::store_schema::{ArtifactCommand, HistoryLane};\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "find": "enum FrameworkHistoryRouteOutcome{Complete(InvocationResult),Pins{changed:bool}}\n",
+   "replace": "enum FrameworkHistoryRouteOutcome{Complete(InvocationResult),Pins{changed:bool}}\n\n/// 🙅️ The history notice code of an `undo` or `redo` that found no step of this actor: an undo while the document still holds applied edits names their other author.\n#[doc(hidden)]\npub fn history_step_refusal(redo: bool, edits_applied: bool) -> &'static str {\n    match (redo, edits_applied) {\n        (true, _) => \"history.nothing-to-redo\",\n        (false, true) => \"history.undo-of-another-author\",\n        (false, false) => \"history.nothing-to-undo\",\n    }\n}\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "find": "Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},\n            Err(vcs::VcsError::ValidationFailed(",
+   "replace": "let mut result=ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await;self.name_refused_history_step(action,&mut result);Ok(FrameworkHistoryRouteOutcome::Complete(result))},\n            Err(vcs::VcsError::ValidationFailed("
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "find": "                Ok(Some(ToolOperations::<A>::empty_result(&commit.action,commit.meta.get(),Vec::new(),if changed{vec![history_changed_event().await]}else{Vec::new()},if changed{UiDirtyScope::Full}else{UiDirtyScope::None}).await))\n",
+   "replace": "                let mut result=ToolOperations::<A>::empty_result(&commit.action,commit.meta.get(),Vec::new(),if changed{vec![history_changed_event().await]}else{Vec::new()},if changed{UiDirtyScope::Full}else{UiDirtyScope::None}).await;\n                if !changed{self.name_refused_history_step(&commit.action,&mut result);}\n                Ok(Some(result))\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "find": "    async fn commit_framework_history_route(&mut self,",
+   "replace": "    /// 🗣️ Says in an `undo` or `redo` result that nothing was stepped and why, as the `{rejected: <code>}` every shell tells in words.\n    fn name_refused_history_step(&self, action: &str, result: &mut InvocationResult) {\n        if !matches!(action, \"undo\" | \"redo\") {\n            return;\n        }\n        let edits_applied = self.stores.store.applied_edit_ids().iter().any(|edit_id| self.stores.store.edit_lane(edit_id) == HistoryLane::Document);\n        result.output = DslValue::Object(vec![(\"rejected\".into(), DslValue::String(history_step_refusal(action == \"redo\", edits_applied).into()))]);\n    }\n\n    async fn commit_framework_history_route(&mut self,"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs",
+   "find": "use semio_framework::{IconName, REVERT_TO_COMMAND_ACTION_ID,",
+   "replace": "use semio_framework::kernel::history_notice;\nuse semio_framework::{IconName, REVERT_TO_COMMAND_ACTION_ID,"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs",
+   "find": "/// ↩️ Undo is enabled exactly where its chord and palette entry are: for every editor outside a history edit. The\n/// host routes an `undo` to a remote (inference) history it owns, which this guest cannot see, and an undo with\n/// nothing to undo is a benign no-op; `can_undo` therefore never disables it here.\n",
+   "replace": "/// ↩️ Undo and Redo are enabled only while this actor has a step to take (`can_undo`, `can_redo`); disabled, each row\n/// says why in the viewer's language, naming another author when applied edits of theirs are all that is left.\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs",
+   "find": "    let mut action_items = BuiltChildren::default();\n    for item in [",
+   "replace": "    let others_applied = history.commands.iter().any(|row| row.applied && row.edit_id.is_some() && row.author.is_some() && !row.revertible);\n    let refusal = |code: &str| history_notice(code).map(|(en, de)| match locale {\n        Locale::En => en,\n        Locale::De => de,\n    });\n    let undo_refusal = (mutable && !history.can_undo).then(|| refusal(if others_applied { \"history.undo-of-another-author\" } else { \"history.nothing-to-undo\" })).flatten();\n    let redo_refusal = (mutable && !history.can_redo).then(|| refusal(\"history.nothing-to-redo\")).flatten();\n    let mut action_items = BuiltChildren::default();\n    for item in ["
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs",
+   "find": "\"undo\", mutable, Some(HISTORY_UNDO_SHORTCUT), None)?),",
+   "replace": "\"undo\", history.can_undo && mutable, Some(HISTORY_UNDO_SHORTCUT), undo_refusal)?),"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs",
+   "find": "\"redo\", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT), None)?),",
+   "replace": "\"redo\", history.can_redo && mutable, Some(HISTORY_REDO_SHORTCUT), redo_refusal)?),"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🎨️references-colours-nullable-and-replay/🦀️.rs",
+   "find": "detail is appended in every locale; undo is enabled wherever its chord is, even with nothing local to undo.\n",
+   "replace": "detail is appended in every locale; Undo is disabled while this actor has nothing to undo and says so.\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🎨️references-colours-nullable-and-replay/🦀️.rs",
+   "find": "async fn noted_shell_commands_keep_every_locale_and_undo_matches_its_chord() {",
+   "replace": "async fn noted_shell_commands_keep_every_locale_and_undo_is_disabled_without_an_own_step() {"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🎨️references-colours-nullable-and-replay/🦀️.rs",
+   "find": "    assert_ne!(undo[\"disabled\"], Value::Bool(true), \"undo is enabled like its chord: the host routes a remote undo this guest cannot see\");\n",
+   "replace": "    assert_eq!(undo[\"disabled\"], Value::Bool(true), \"a fresh document holds no step of this actor\");\n"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-panel-kit/🦀️.rs",
+   "find": "    /// ⌨️ The History panel's Undo and Redo buttons announce the chords",
+   "replace": "    /// 🚧️ LAW: Undo and Redo are disabled exactly when this actor has no step, and each disabled row names why in English and German; the cases are the shared `🧫️history-availability` fixture.\n    #[semio_framework_async_macros::async_test]\n    async fn history_panel_disables_undo_and_redo_without_an_own_step_and_says_why() {\n        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();\n        let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../🧫️fixtures/🧫️history-availability/🔣️.json\")).expect(\"the history availability fixture is JSON\");\n        let row = |panel: &BuiltNode, key: &str| {\n            let item = panel.children[0].children.iter().find(|item| item.key.as_str() == key).expect(\"the Actions section lists the history row\");\n            let Component::TreeItem(props) = &item.component else { panic!(\"expected a TreeItem\") };\n            (item.disabled, props.description.as_ref().map(|text| text.to_string()))\n        };\n        for case in fixture[\"cases\"].as_array().expect(\"cases\") {\n            let commands = case[\"rows\"].as_array().expect(\"rows\").iter().enumerate().map(|(index, entry)| CommandView {\n                seq: index as u64 + 1, action_id: \"addLayer\".into(), label: LocalizedLabel::data(format!(\"row {index}\")), kind: ActionKind::Mutation, timestamp: \"0\".into(),\n                edit_id: Some(format!(\"edit-{index}\")), child_edit_ids: Vec::new(), transition_id: None, author: entry[\"author\"].as_str().map(str::to_string), op_lines: Vec::new(), op_count: 0,\n                applied: entry[\"applied\"].as_bool().expect(\"applied\"), revertible: entry[\"revertible\"].as_bool().expect(\"revertible\"), count: 1, inverse: None, transaction: None, mutations: Vec::new(),\n            }).collect();\n            let history = HistoryView { columns: Vec::new(), can_undo: case[\"canUndo\"].as_bool().expect(\"canUndo\"), can_redo: case[\"canRedo\"].as_bool().expect(\"canRedo\"), active_alternative_id: None, alternatives: Vec::new(), current_checkpoint_id: None, commands, command_filter: HistoryCommandFilter::All };\n            for (locale, language) in [(Locale::En, 0), (Locale::De, 1)] {\n                let panel = ui_history_panel(&history, None, None, &Default::default(), \"ctrl\", locale, false, false, &ViewModel::new(locale, semio_ui_locale::Terminology::Native)).await.expect(\"history panel assembles\");\n                for (verb, key) in [(\"undo\", \"framework.history.undo\"), (\"redo\", \"framework.history.redo\")] {\n                    let reason = case[verb].as_str().map(|code| { let (en, de) = semio_framework::kernel::history_notice(code).expect(\"a catalogued notice\"); [en, de][language].to_string() });\n                    assert_eq!(row(&panel, key), (reason.is_some(), reason), \"{} {verb} {locale:?}\", case[\"name\"]);\n                }\n            }\n        }\n    }\n\n    /// ⌨️ The History panel's Undo and Redo buttons announce the chords"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "            semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!(\"{error:?}\"))?;\n",
+   "replace": "            let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!(\"{error:?}\"))?;\n            let rejected = settled.output.get(\"rejected\").and_then(|code| code.as_str());\n            if rejected != row[\"rejected\"].as_str() { return Err(format!(\"{action} told {rejected:?} instead of {:?}\", row[\"rejected\"])); }\n"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🧫️fixtures/🕰️history/🔣️.json",
+   "find": "{\"verb\":\"undo\",\"actor\":\"observer\",\"layerDelta\":1,\"name\":\"Retained Drawing\"}",
+   "replace": "{\"verb\":\"undo\",\"actor\":\"observer\",\"layerDelta\":1,\"name\":\"Retained Drawing\",\"rejected\":\"history.undo-of-another-author\"}"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "[\"author\",\"redo\",fixture.after]]);\n",
+   "replace": "[\"author\",\"redo\",fixture.after]]);\n expect(fixture.actions.map(row=>row.rejected??null)).toEqual([\"history.undo-of-another-author\",null,null,null,null]);\n"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "/** 🧾️ `current` after one admitted patch ({@link historyPatchShouldApplyV1})",
+   "replace": "/** 🚧️ The history notice code that says why `verb` has nothing to act on for this actor, `null` while it has a step or\n * the program's history was never read. The guest answers `canUndo`/`canRedo` per actor; applied rows of another author\n * the actor cannot revert name them. */\nexport function historyStepBlockV1(projection: ShellHistoryProjectionV1, verb: \"undo\" | \"redo\"): \"history.nothing-to-undo\" | \"history.undo-of-another-author\" | \"history.nothing-to-redo\" | null {\n  if (projection === EMPTY_SHELL_HISTORY_PROJECTION_V1) return null;\n  if (verb === \"redo\") return projection.canRedo ? null : \"history.nothing-to-redo\";\n  if (projection.canUndo) return null;\n  return Object.values(projection.entries).some((entry) => entry.applied === true && entry.editId !== undefined && entry.author !== undefined && entry.revertible !== true) ? \"history.undo-of-another-author\" : \"history.nothing-to-undo\";\n}\n\n/** 🧾️ `current` after one admitted patch ({@link historyPatchShouldApplyV1})"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts\";",
+   "replace": "import { EMPTY_SHELL_HISTORY_PROJECTION_V1, historyStepBlockV1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts\";"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "  const historyCheckpointId = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().currentCheckpointId, () => undefined);\n",
+   "replace": "  const historyCheckpointId = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().currentCheckpointId, () => undefined);\n  const historyUndoBlock = useSyncExternalStore(historyStore.subscribe, () => historyStepBlockV1(focusedHistoryV1(), \"undo\"), () => null);\n  const historyRedoBlock = useSyncExternalStore(historyStore.subscribe, () => historyStepBlockV1(focusedHistoryV1(), \"redo\"), () => null);\n"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx",
+   "find": "import { type AppDefinition, type LocalizedLabel, FOCUS_WINDOW_ACTION_ID,",
+   "replace": "import { type AppDefinition, type LocalizedLabel, historyNotice, FOCUS_WINDOW_ACTION_ID,"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx",
+   "find": "hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } &",
+   "replace": "hostControllerId, activeWindowId, focusedApp, historyUndoBlock, historyRedoBlock }: { readonly focusedApp?: AppDefinition | null; readonly historyUndoBlock: string | null; readonly historyRedoBlock: string | null } &"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx",
+   "find": "    return items;\n  }, [activeWindowId,",
+   "replace": "    return items.map((item): UISearchItem => {\n      const block = item.menu?.controlId === \"undo\" ? historyUndoBlock : item.menu?.controlId === \"redo\" ? historyRedoBlock : null;\n      const notice = block === null ? undefined : historyNotice(block);\n      return notice === undefined ? item : { ...item, disabled: true, reason: notice[uiLocale] };\n    });\n  }, [historyUndoBlock, historyRedoBlock, activeWindowId,"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx",
+   "find": "hostControllerId, activeWindowId, focusedApp: core.focusedApp });",
+   "replace": "hostControllerId, activeWindowId, focusedApp: core.focusedApp, historyUndoBlock: Object.values(core.inferenceHistoryByRuntimeKeyRef.current).some((history) => history.status.canUndo) ? null : core.historyUndoBlock, historyRedoBlock: core.historyRedoBlock });"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔎️ShellSearch/🟦️.tsx",
+   "find": "  readonly menu?: { readonly category: string; readonly controlId?: string; readonly shortcut?: string };\n  readonly onSelect: () => void;\n",
+   "replace": "  readonly menu?: { readonly category: string; readonly controlId?: string; readonly shortcut?: string };\n  /** 🚫️ A disabled entry is listed but never runs; `reason` says why in the viewer's language. */\n  readonly disabled?: boolean;\n  readonly reason?: string;\n  readonly onSelect: () => void;\n"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔎️ShellSearch/🟦️.tsx",
+   "find": "              <CommandItem key={`${result.item.id}-${idx}`} data-command-item-id={result.item.id} aria-label={result.item.label} aria-description={result.item.description} value",
+   "replace": "              <CommandItem key={`${result.item.id}-${idx}`} data-command-item-id={result.item.id} disabled={result.item.disabled} title={result.item.reason} aria-label={result.item.label} aria-description={result.item.reason ?? result.item.description} value"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔎️ShellSearch/🟦️.tsx",
+   "find": "                  {result.item.icon}\n                  <div className=\"flex flex-col\">\n                    <span>{result.item.label}</span>\n                    {result.item.description ? <span aria-hidden=\"true\" className=\"text-xs text-muted-foreground\">{result.item.description}</span> : null}",
+   "replace": "                  {result.item.icon}\n                  <div className=\"flex flex-col\">\n                    <span>{result.item.label}</span>\n                    {result.item.reason ?? result.item.description ? <span aria-hidden=\"true\" className=\"text-xs text-muted-foreground\">{result.item.reason ?? result.item.description}</span> : null}"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🍔️MenuBar/🟦️.tsx",
+   "find": "formatKeybindingShortcut(keys) : undefined, onSelect: () => entry.onSelect() };",
+   "replace": "formatKeybindingShortcut(keys) : undefined, disabled: entry.disabled, reason: entry.reason === undefined ? undefined : uiDataLabel(entry.reason), onSelect: () => entry.onSelect() };"
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "  if (spokenHistory) announceV1(spokenHistory);\n",
+   "replace": "  if (spokenHistory && historyStepBlockV1(programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1), action.action === \"redo\" ? \"redo\" : \"undo\") === null) announceV1(spokenHistory);\n"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "windowProgramGoneV1, programHistoryKeyV1 } from \"../../🪟️spawned-program/🟦️.ts\";",
+   "replace": "windowProgramGoneV1, programHistoryKeyV1, programHistoryProjectionV1 } from \"../../🪟️spawned-program/🟦️.ts\";\nimport { EMPTY_SHELL_HISTORY_PROJECTION_V1, historyStepBlockV1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts\";"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "  return { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };",
+   "replace": "  return { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };"
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🟦️.tsx",
+   "find": "  const { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor } = useFocusedProgramAndIntroductionState({ core });",
+   "replace": "  const { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor } = useFocusedProgramAndIntroductionState({ core });"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🟦️.tsx",
+   "find": "    focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries,",
+   "replace": "    focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries,"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "find": "  elementSuite(\"🛠️ShellHelpers\", \"🌐️chrome-history-locale\"),\n",
+   "replace": "  elementSuite(\"🛠️ShellHelpers\", \"🌐️chrome-history-locale\"),\n  elementSuite(\"🛠️ShellHelpers\", \"🕰️history-availability\", \"tsx\"),\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/undo-truth/history-availability.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🧫️history-availability/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/undo-truth/history-availability.test.tsx",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🕰️history-availability/🟦️.tsx"
+  }
+ ]
+}

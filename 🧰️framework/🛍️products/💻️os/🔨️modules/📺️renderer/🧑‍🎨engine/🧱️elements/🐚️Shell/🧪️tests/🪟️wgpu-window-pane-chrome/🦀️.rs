@@ -45,7 +45,13 @@ fn guest_utility_assignments_preserve_armed_tools_and_window_scope() {
             if step["kind"] == "set" {
                 WindowActionsCtx::of(&mut shell).queue_host_effects(&session.app.controller_id, vec![semio_framework::kernel::Effect::SetActiveUtility { window_id: window.into(), utility_id: utility.into() }]);
             } else {
-                shell.windows.toggle_active_utility(window, utility, &mut shell.chrome, &mut shell.docs);
+                let action = ActionDescriptor {
+                    controller_id: session.app.controller_id.clone(),
+                    action: semio_framework::SET_ACTIVE_UTILITY_ACTION_ID.into(),
+                    args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": window, "utilityId": utility, "select": step["select"].as_bool().unwrap_or(false) }),
+                };
+                let result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(action));
+                assert_eq!(result.unwrap_err(), "action program missing");
             }
             assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
             for window in fixture["windowIds"].as_array().unwrap() {
@@ -72,6 +78,13 @@ fn app_tool_transitions_preserve_window_utilities() {
     let window = fixture["windowIds"][0].as_str().unwrap();
     let utility = fixture["cases"][0]["steps"][0]["utilityId"].as_str().unwrap();
     shell.windows.set_active_utility(window, Some(utility), &mut shell.chrome, &mut shell.docs);
+    let invalid = ActionDescriptor {
+        controller_id: controller_id.clone(),
+        action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(),
+        args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": "foreign" }),
+    };
+    assert!(semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(invalid)).unwrap_err().contains("does not own tool"));
+    assert!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.is_none());
     for step in fixture["toolTransitions"].as_array().unwrap() {
         let tool_id = step["toolId"].as_str().unwrap();
         if step["kind"] == "set" {
@@ -152,7 +165,7 @@ fn chip_of(name: &str) -> WindowPaneChip {
 /// 📐️ The two pane bodies this frame's dock plans at the React reference viewport.
 fn planned_panes(shell: &mut ShellState, theme: &Theme, atlas: &mut FontAtlas, width: f32, height: f32) -> Vec<(String, Rect)> {
     shell.chrome.screen_w = width;
-    ChromeViewCtx::of(shell).plan_dock_windows(Rect::new(0.0, theme.navbar_height, width, height - theme.navbar_height - theme.footer_height).inset(theme.panel_inset), theme, atlas);
+    ChromeViewCtx::of(shell).plan_dock_windows(Rect::new(0.0, theme.navbar_height, width, height - theme.navbar_height - theme.footer_height), theme, atlas);
     shell.dock.dock_window_plan.clone()
 }
 
@@ -179,11 +192,38 @@ fn pane_chips_match_the_react_pane_fixture() {
     }
 }
 
+/// 📏️ Pane bodies and hit targets share the same edges at every tested editor size.
+#[test]
+fn editor_pane_geometry_matches_shared_window_edges() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🪟️Window/🧪️tests/🧫️fixtures/🪟️pane-geometry.json")).unwrap();
+    let theme = Theme::light();
+    let inset = fixture["edgeInsetPx"].as_f64().unwrap() as f32;
+    let seam = fixture["seamPx"].as_f64().unwrap() as f32;
+    for layout in fixture["layouts"].as_array().unwrap() {
+        let body = Rect::new(17.0, 29.0, layout["width"].as_f64().unwrap() as f32, layout["height"].as_f64().unwrap() as f32);
+        for anchor in [PanelAnchor::TopLeft, PanelAnchor::TopMiddle, PanelAnchor::TopRight, PanelAnchor::BottomRight] {
+            let chip = window_pane_chip_rect(&theme, body, anchor, theme.control_height);
+            let pane = anchor.pane_body_rect(body, &theme, 300.0, body.h);
+            let bottom = body.y + body.h;
+            if anchor.vertical() == "top" {
+                assert!((chip.y - body.y - inset).abs() < 0.01);
+                assert!((pane.y - chip.y - chip.h - seam).abs() < 0.01);
+            } else {
+                assert!((bottom - chip.y - chip.h - inset).abs() < 0.01);
+                assert!((chip.y - pane.y - pane.h - seam).abs() < 0.01);
+            }
+            assert!(pane.x >= body.x && pane.x + pane.w <= body.x + body.w + 0.01);
+            assert!(pane.y >= body.y + theme.control_height - 0.01);
+            assert!(pane.y + pane.h <= bottom - theme.control_height + 0.01);
+        }
+    }
+}
+
 /// 📐️ **The banding pin.** Every chip sits on its anchor's own two edges — React's
 /// `anchorPositionStyle` — inside the pane it belongs to, for BOTH panes of a two-pane split at
 /// 1440×900, and the two rows never overlap each other or leave the body.
 #[test]
-fn pane_chip_rects_band_a_two_pane_split_at_reacts_anchor_insets() {
+fn pane_chip_rects_meet_the_edges_of_both_split_panes() {
     let fixture = pane_fixture();
     let (width, height) = (fixture["viewport"]["width"].as_f64().expect("fixture width") as f32, fixture["viewport"]["height"].as_f64().expect("fixture height") as f32);
     let theme = Theme::light();
@@ -199,13 +239,13 @@ fn pane_chip_rects_band_a_two_pane_split_at_reacts_anchor_insets() {
             let rect = window_pane_chip_rect(&theme, *body, chip.anchor(), chip_width);
             let sides = fixture["paneAnchorInsets"][chip.anchor().as_str()].as_array().expect("fixture pane anchor insets");
             match sides[0].as_str().expect("horizontal edge") {
-                "left" => assert!((rect.x - (body.x + theme.panel_inset)).abs() < 0.01, "📐️ {window_id}/{:?} hugs the pane's leading edge", chip),
-                "right" => assert!(((rect.x + rect.w) - (body.x + body.w - theme.panel_inset)).abs() < 0.01, "📐️ {window_id}/{:?} ends at the pane's trailing edge", chip),
+                "left" => assert!((rect.x - (body.x)).abs() < 0.01, "📐️ {window_id}/{:?} hugs the pane's leading edge", chip),
+                "right" => assert!(((rect.x + rect.w) - (body.x + body.w)).abs() < 0.01, "📐️ {window_id}/{:?} ends at the pane's trailing edge", chip),
                 _ => assert!((rect.x + rect.w * 0.5 - (body.x + body.w * 0.5)).abs() < 0.01, "📐️ {window_id}/{:?} centres on the pane", chip),
             }
             match sides[1].as_str().expect("vertical edge") {
-                "top" => assert!((rect.y - (body.y + theme.panel_inset)).abs() < 0.01, "📐️ {window_id}/{:?} rides the pane's top row", chip),
-                _ => assert!(((rect.y + rect.h) - (body.y + body.h - theme.panel_inset)).abs() < 0.01, "📐️ {window_id}/{:?} rides the pane's bottom row", chip),
+                "top" => assert!((rect.y - (body.y)).abs() < 0.01, "📐️ {window_id}/{:?} rides the pane's top row", chip),
+                _ => assert!(((rect.y + rect.h) - (body.y + body.h)).abs() < 0.01, "📐️ {window_id}/{:?} rides the pane's bottom row", chip),
             }
             assert!(rect.x >= body.x && rect.x + rect.w <= body.x + body.w + 0.01, "📐️ {window_id}/{:?} never leaves its own pane", chip);
             rows.push((chip, rect));
@@ -466,6 +506,38 @@ fn a_panes_utility_rail_is_derived_per_pane() {
     assert!(pressed(&shell, "pane-perspective").is_empty(), "🧰️ its sibling pane of the same kind does not");
 }
 
+/// 🧰️ A pane resolves labels from the app while preserving its own membership and ordering.
+#[test]
+fn pane_utility_groups_resolve_the_app_registry_in_both_languages() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json")).unwrap();
+    let mut shell = split_pane_shell();
+    for row in fixture["paneCases"].as_array().unwrap() {
+        let mut session = shell.docs.session.clone().unwrap();
+        session.app.utility_groups = serde_json::from_value(fixture["utilityGroups"].clone()).unwrap();
+        session.app.utilities = serde_json::from_value(fixture["utilities"].clone()).unwrap();
+        if row["omitInline"] == true {
+            for utility in &mut session.app.utilities { utility.group_label = None; }
+        }
+        let visible = row["visible"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
+        session.app.window_kinds.first_mut().utilities = visible.iter().map(|id| (*id).into()).collect();
+        for locale in ["en", "de"] {
+            shell.prefs.locale_id = locale.into();
+            let nodes = shell.dock.derive_window_utility_nodes(&session, "pane-top", &shell.prefs, &shell.windows);
+            let (label, leaves) = match nodes.as_slice() {
+                [UtilityNode::Collection { label, children, .. }] => (label, children.as_slice()),
+                [UtilityNode::Toggle { label, .. }] => (label, nodes.as_slice()),
+                _ => panic!("expected exactly one group or leaf"),
+            };
+            assert_eq!(label.as_deref(), row["expected"][locale].as_str());
+            let ids = leaves.iter().map(|node| match node {
+                UtilityNode::Toggle { id, .. } => id.as_str(),
+                _ => panic!("expected utility toggle"),
+            }).collect::<Vec<_>>();
+            assert_eq!(ids, visible);
+        }
+    }
+}
+
 /// 🧰️ A retained utility hit carries its pane identity through the same shell route as accessibility.
 #[test]
 fn utility_pointer_dispatch_preserves_the_originating_pane() {
@@ -473,6 +545,8 @@ fn utility_pointer_dispatch_preserves_the_originating_pane() {
     let window = fixture["windowId"].as_str().unwrap();
     let other = fixture["otherWindowId"].as_str().unwrap();
     let utility = fixture["utilityId"].as_str().unwrap();
+    let key = semio_renderer_wgpu_shell_windows::WindowState::utility_key(window, utility);
+    assert_eq!(format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.{key}"), fixture["controlId"].as_str().unwrap());
     let mut shell = split_pane_shell();
     shell.windows.active_window_id = Some(other.to_string());
     let session = shell.docs.session.clone().unwrap();
@@ -662,7 +736,7 @@ fn an_unfolded_pane_utility_rail_paints_inside_its_own_pane() {
     for (id, rect) in &painted {
         assert!((rect.x - previous_right).abs() < 0.01, "🧰️ {id} shares the edge of the adjacent rail control");
         assert!(rect.x + rect.w <= body.x + body.w, "🧰️ {id} stays inside its own pane");
-        assert!((rect.y + rect.h - (body.y + body.h - theme.panel_inset)).abs() < 0.01, "🧰️ {id} rides the pane's bottom row");
+        assert!((rect.y + rect.h - (body.y + body.h)).abs() < 0.01, "🧰️ {id} rides the pane's bottom row");
         previous_right = rect.x + rect.w;
     }
 }
@@ -796,7 +870,7 @@ fn unfolding_the_utilities_chip_publishes_reacts_own_rail_census() {
 fn a_pane_utility_row_is_claimed_by_the_shell_and_not_by_the_world_under_it() {
     let rect = Rect::new(10.0, 10.0, 80.0, 24.0);
     for (control_id, kind) in
-        [(format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.pane.brush"), HitKind::Toggle), (format!("{WINDOW_UTILITY_RAIL_PARENT}button.pane.undo"), HitKind::Button), (format!("{WINDOW_UTILITY_RAIL_PARENT}collection.group"), HitKind::Button)]
+        [(format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.4:panebrush"), HitKind::Toggle), (format!("{WINDOW_UTILITY_RAIL_PARENT}button.4:paneundo"), HitKind::Button), (format!("{WINDOW_UTILITY_RAIL_PARENT}collection.4:panegroup"), HitKind::Button)]
     {
         let hit = HitTarget { rect, event: None, control_id: Some(control_id.clone()), kind, drag_axis: None, drag_data: None };
         assert!(pointer_press_belongs_to_shell_chrome(Some(&hit)), "🧰️ {control_id} is chrome, not surface");
@@ -840,4 +914,94 @@ fn no_window_publishes_an_empty_window_control_group() {
         let id = format!("{group}.{}", item.as_str().expect("window control item"));
         assert_eq!(shell.dock.window_pane_chip_target(&id, &shell.docs), None, "🪪️ {id} is a window control, never a pane chip");
     }
+}
+
+/// 🧭️ The same owner matrix drives native invocation and browser diagnostics.
+#[test]
+fn action_invocation_requires_the_addressed_window_owner() {
+    use semio_framework::{ActionDefinition, ActionKind, WindowKinds};
+    let mut shell = split_pane_shell();
+    let session = shell.docs.session.as_mut().unwrap();
+    let action = |id: &str| ActionDefinition::new_catalog(id, semio_ui_locale::LocalizedLabel::data(id), ActionKind::View);
+    let kind = |id: &str, verb: &str| {
+        let mut kind = session.app.window_kinds.first().clone();
+        kind.id = id.into();
+        kind.actions = vec![action(verb)];
+        kind
+    };
+    session.app.window_kinds = WindowKinds::try_from(vec![kind("generation3d-generations", "addGeneration"), kind("procedural-main", "nodeGraphEdit")]).unwrap();
+    let cases: Value = serde_json::from_str(include_str!("../../../../🧪️tests/📖️procedural-descriptors/dispatch.cases.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let id = row["action"].as_str().unwrap();
+        let target = row["target"].as_str().unwrap();
+        session.app.actions = vec![action(id)];
+        session.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "secondary".into(), window_kind_id: target.into() }];
+        let descriptor = ActionDescriptor {
+            controller_id: session.app.controller_id.clone(),
+            action: id.into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": "secondary" }),
+        };
+        let result = shell.prefs.session_action_invocation(session, &descriptor, &session.view_state);
+        assert_eq!(result.is_ok(), row["allowed"].as_bool().unwrap(), "{row}");
+        if let Ok(invocation) = result {
+            assert_eq!(invocation.address.window_instance_id, "secondary");
+            assert_eq!(invocation.address.window_kind_id, target);
+        }
+    }
+}
+
+/// 🪟️ A staged action on the second instance of a kind reaches dispatch even with focus on its sibling.
+#[test]
+fn staged_action_uses_its_pane_instance() {
+    let mut shell = actions_shell();
+    shell.plugins.plugins.clear();
+    let result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-perspective", "addObjectKind"));
+    assert_eq!(result.unwrap_err(), "action program missing");
+}
+
+#[test]
+fn fixed_stage_without_native_frontier_is_refused_and_refresh_is_allowed() {
+    use semio_framework::{ActionDefinition, ActionKind};
+    let mut shell = split_pane_shell();
+    let session = shell.docs.session.as_mut().unwrap();
+    let mut action = ActionDefinition::new_catalog("fixedStage", semio_ui_locale::LocalizedLabel::data("Stage"), ActionKind::View).with_staging("framework.action.form");
+    for (policy, accepted) in [("fixed", false), ("refresh", true)] {
+        action.staging.as_mut().unwrap().revision_policy = Some(serde_json::from_value(serde_json::json!(policy)).unwrap());
+        session.app.actions = vec![action.clone()];
+        session.app.window_kinds.first_mut().actions = vec![action.clone()];
+        let descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action.id.clone(), args: None };
+        assert_eq!(shell.prefs.session_action_invocation(session, &descriptor, &session.view_state).is_ok(), accepted);
+    }
+}
+
+#[test]
+fn effect_switches_require_the_emitting_instance_and_window_roster() {
+    use semio_framework::kernel::Effect;
+    let mut shell = split_pane_shell();
+    let controller = shell.docs.session.as_ref().unwrap().app.controller_id.clone();
+    for (instance, tool, utility) in [(2, "paintBrush", "pane.brush"), (1, "foreign", "foreign")] {
+        WindowActionsCtx::of(&mut shell).queue_owned_host_effects(&controller, vec![
+            Effect::SetActiveTool { tool_id: tool.into() },
+            Effect::SetActiveUtility { window_id: "pane-top".into(), utility_id: utility.into() },
+        ], Some(("pane".into(), instance)));
+        assert!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.is_none());
+        assert_eq!(shell.windows.active_utility_for_window("pane-top"), None);
+    }
+}
+
+#[test]
+fn stale_command_rows_cannot_stage_or_collapse_another_form() {
+    let mut shell = split_pane_shell();
+    let key = "os:os.setLocale";
+    shell.commands.expanded_command_id = Some(key.into());
+    for (action, args) in [
+        ("stageCommandArg", semio_renderer_wgpu_host_base::action_args_json!({ "command": key, "arg": "unknown", "value": "de" })),
+        ("stageCommandArg", semio_renderer_wgpu_host_base::action_args_json!({ "command": "missing", "arg": "locale", "value": "de" })),
+        ("executeStagedCommand", semio_renderer_wgpu_host_base::action_args_json!({ "value": "missing" })),
+    ] {
+        let descriptor = ActionDescriptor { controller_id: "framework".into(), action: action.into(), args };
+        semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(descriptor)).unwrap();
+    }
+    assert!(shell.commands.staged_command_args.is_empty());
+    assert_eq!(shell.commands.expanded_command_id.as_deref(), Some(key));
 }

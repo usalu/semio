@@ -3,7 +3,7 @@
 use crate::context::{self, published_a_document_mutation, settled_action};
 use semio_framework::DslValue;
 use semio_plugin::PluginApp;
-use semio_s_artifact_process_process3d_kit::{catalog_machine, installable_contributions, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS_3D_PLAY_APP_ID};
+use semio_s_artifact_process_process3d_kit::{SharedUtf8, catalog_machine, installable_contributions, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS_3D_PLAY_APP_ID};
 use semio_s_artifact_process_process3d_model::snapshot::{MeasureRecipe, Process3dSnapshot, ProcessMeasure, WorkingSolid, WorkshopMachine};
 use semio_s_artifact_process_process3d_panels::workshop::PROCESS_3D_PLAY_BODY_WORKSHOP;
 include!("../../../../../🧰️kit/🧪️tests/🔧️capability-recipes/🧩️law/🦀️.rs");
@@ -33,7 +33,7 @@ fn shipped_extension_descriptors_deliver_installable_machines() {
     for (catalog_id, machines) in expected {
         let available = machines.iter().find(|machine| !machine.capabilities.is_empty()).expect("machine with a capability").clone();
         for mut machine in machines {
-            let installed = catalog_machine(&distilled, catalog_id, &machine.id).expect("extension machine is installable");
+            let installed = catalog_machine(&[SharedUtf8::from(distilled.as_str())], catalog_id, &machine.id).expect("extension machine is installable");
             machine.catalog_id = Some(catalog_id.into());
             assert_eq!(installed, machine, "{catalog_id} payload differs from the installed machine");
         }
@@ -92,7 +92,7 @@ fn shipped_extension_descriptors_deliver_installable_machines() {
     }
     let before = app.snapshot().expect("document before uninstall");
     context::install_contributions(&mut app, "[]".into());
-    assert!(catalog_machine("[]", "wood", "circularSaw").is_none());
+    assert!(catalog_machine(&[], "wood", "circularSaw").is_none());
     let rendered = context::render(&mut app, PROCESS_3D_PLAY_BODY_WORKSHOP);
     assert!(!rendered.contains("process3d-play-workshop.catalog.wood"), "the removed provider no longer appears in the mounted catalog");
     let after = app.snapshot().expect("document after uninstall");

@@ -273,6 +273,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     else { self.settle.deferred_actions.push_caused(action, action_owner.clone(), cause); }
                 }
                 semio_framework::kernel::Effect::RequestMediaFrames { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args, .. } => {
+                    let Some(owner) = action_owner.clone().or_else(|| self.document_effect_session()) else { continue };
                     for action in [&frame_action, &done_action, &fallback_action] {
                         self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, action);
                     }
@@ -282,13 +283,13 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         let args = optional_dsl_value_as_json(args);
                         self.settle.submit_shell_io_future(async move {
                             let frames = request_media_frames(&controller_id, &accept, &frame_action, &done_action, &fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload.as_deref(), args).await;
-                            ShellIoCompletion::MediaFrames { controller_id, frames }
+                            ShellIoCompletion::MediaFrames { owner, controller_id, frames }
                         });
                     }
                     #[cfg(target_arch = "wasm32")]
                     {
                         let frames = request_media_frames(controller_id, &accept, &frame_action, &done_action, &fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload.as_deref(), optional_dsl_value_as_json(args));
-                        self.opening.begin_media_frames_transfer(controller_id.to_string(), frames, &self.docs);
+                        self.opening.begin_media_frames_transfer(controller_id.to_string(), frames, owner);
                     }
                 }
                 semio_framework::kernel::Effect::SendMessage { target: semio_framework::kernel::MessageEndpoint::Backbone { uri }, payload } => {
@@ -318,7 +319,12 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == crate::artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
                     let (owner, instance) = action_owner.clone().or_else(|| self.document_effect_session()).unwrap_or_else(|| (controller_id.to_string(), 0));
                     let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
-                    for reply in crate::artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None) {
+                    let mut replies = Vec::new();
+                    semio_framework_async::poll::resolve_ready(crate::artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None::<&mut crate::artifact_access::NoArtifactPortV1>, &mut |reply| {
+                        replies.push(reply);
+                        true
+                    }, &|_| false));
+                    for reply in replies {
                         let action = ActionDescriptor { controller_id: controller_id.to_string(), action: reply.action, args: Some(reply.args) };
                         if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
                     }
@@ -329,9 +335,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     self.opening.enqueue_video_render(filename, &owner, &capabilities, program, &mut self.chrome, self.prefs.locale_id == "de");
                 }
                 semio_framework::kernel::Effect::RequestFileOpen { accept, read_as, import_action, args, multiple, max_file_bytes, .. } => {
+                    let Some(owner) = action_owner.clone().or_else(|| self.document_effect_session()) else { continue };
                     self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);
                     #[cfg(target_arch = "wasm32")]
-                    self.opening.pending_file_opens.push(PendingFileOpen { controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
+                    self.opening.pending_file_opens.push(PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
                     #[cfg(not(target_arch = "wasm32"))]
                     {
                         if self.queue_original_media(controller_id, args.as_ref()) { continue; }
@@ -339,7 +346,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         self.settle.submit_shell_io_future(async move {
                             let FileOpenAnswer { opened, refusal } =
                                 request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
-                            ShellIoCompletion::Import(PickedImport { opened, refusal, controller_id, import_action, args, multiple })
+                            ShellIoCompletion::Import(PickedImport { owner, opened, refusal, controller_id, import_action, args, multiple })
                         });
                     }
                 }

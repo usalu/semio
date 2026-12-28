@@ -26,6 +26,7 @@ semio-plugin-decl-viewer-actions = { path = "../../../../📜️declaration/🧩
 semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-framework-value-factory = {path = "../../../../../../../../🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust"}
 semio-framework-value-snapshot-read = {path = "../../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust"}
+semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
 semio-plugin-interaction = { path = "../../../../🕹️interaction/📦️packages/🦀️rust" }
 semio-plugin-operation = { path = "../../../../♻️cancellation/📦️packages/🦀️rust" }
 semio-plugin-window-config = { path = "../../../../🪟️window/🎚️config/📦️packages/🦀️rust" }

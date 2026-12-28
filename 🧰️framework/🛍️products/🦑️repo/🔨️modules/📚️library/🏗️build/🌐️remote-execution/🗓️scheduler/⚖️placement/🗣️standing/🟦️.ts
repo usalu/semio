@@ -1,10 +1,10 @@
 import {OFFLOAD_POLICY_V1} from "../../../🚀️offload/📐️policy/🟦️.ts";
 import {remoteExecutionMatchPropertiesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationTextV1,remoteOperationUsableMegabytesV1} from "../../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
-import {placementHasHeadroomV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,placementServesV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1,type RemoteExecutionLoadTableV1} from "../🟦️.ts";
+import {placementSparedV1,placementHasHeadroomV1,placementKeyV1,placementNeedWhyV1,placementRequiredV1,placementServesV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1,type RemoteExecutionLoadTableV1} from "../🟦️.ts";
 
-/** 🧭️ Why one worker takes or does not take an action: `open` it can; `requester` and `tried` exclude it by identity; `platform` it lacks a required property (the pin is not one: it is counted apart); `not-serving` it serves only recovery operations until its implementation is promoted and this is none; `draining`, `slots`, `cooling`, `need`, `silent`, `pressure`, `headroom`, `memory` (the free memory of its capacity ledger is below the declared peak), `generation` (an older generation that reports no free physical memory, which a remote operation is judged by) and `physical` (the physical memory above the reserve is below the declared peak) are the ways it has no room; `absent` is a pinned machine that has no registered worker. */
-export type PlacementStandingStateV1="open"|"requester"|"tried"|"platform"|"not-serving"|"draining"|"slots"|"cooling"|"need"|"silent"|"pressure"|"headroom"|"memory"|"generation"|"physical"|"absent";
+/** 🧭️ Why one worker takes or does not take an action: `open` it can; `requester` and `tried` exclude it by identity; `platform` it lacks a required property (the pin is not one: it is counted apart); `not-serving` it serves only recovery operations until its implementation is promoted and this is none; `draining`, `slots`, `cooling`, `need`, `silent`, `pressure`, `headroom`, `memory` (the free memory of its capacity ledger is below the declared peak), `reserved` (the strained coordinator, left out while another machine can take the action), `generation` (an older generation that reports no free physical memory, which a remote operation is judged by) and `physical` (the physical memory above the reserve is below the declared peak) are the ways it has no room; `absent` is a pinned machine that has no registered worker. */
+export type PlacementStandingStateV1="open"|"requester"|"tried"|"platform"|"not-serving"|"draining"|"slots"|"cooling"|"need"|"silent"|"pressure"|"headroom"|"memory"|"generation"|"physical"|"reserved"|"absent";
 
 /** 👷️ One worker's standing for one action: the identity that names it (origin, else name), its state and the reason in English and German. */
 export type PlacementStandingRowV1=Readonly<{key:string;state:PlacementStandingStateV1;why:string;have?:number;need?:number}>;
@@ -51,6 +51,7 @@ export function placementStandingV1(operation:PlacementOperationV1,workers:reado
   if(missing!==undefined){const offered=worker.properties.filter(row=>row.name===missing.name).map(row=>row.value).join(",");rows.push({key,state:"platform",why:bilingual(`lacks ${missing.name}=${missing.value} (offers ${offered===""?"nothing":offered})`,`bietet ${missing.name}=${missing.value} nicht (hat ${offered===""?"nichts":offered})`)});continue;}
   if(!placementServesV1(operation.platform,worker.properties)){rows.push({key,state:"not-serving",why:bilingual(remoteOperationTextV1("en","standing.not-serving"),remoteOperationTextV1("de","standing.not-serving"))});continue;}
   compatible++;
+  if(room&&placementSparedV1(operation,worker,workers,table,required,nowMs)){rows.push({key,state:"reserved",why:bilingual("is the coordinator and keeps its load and memory for its own services while another machine can take this action","ist der Koordinator und behält Last und Speicher für seine eigenen Dienste, solange ein anderer Rechner diese Aktion übernehmen kann")});continue;}
   if(room){fit++;rows.push({key,state:"open",why:bilingual("has room","hat Platz")});continue;}
   rows.push({key,...noRoomV1(worker,entry,nowMs,operation)});
  }

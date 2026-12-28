@@ -1,3 +1,4 @@
+import chromeParityConstants from "../../🧬️schema/📐️chrome-parity-constants/🧮️values.json";
 import type { Anchor } from "../⚓️panel-anchor/🟦️.ts";
 
 /** 🪟️ Narrow windows show one chrome pane body at a time: the chips stay a row of tabs, panes never overlap. */
@@ -16,13 +17,15 @@ export function spansOverlapV1(a: SpanPxV1, b: SpanPxV1): boolean {
 }
 
 /** 📏️ A window body narrower than this cannot hold two pane bodies side by side. */
-export const windowPaneExclusiveMaxWidthPx = 480;
+export const windowPaneExclusiveMaxWidthPx = chromeParityConstants.sizes.windowPaneCompactBelowPx;
 
-/** 🚦️ Whether the open pane bodies must take turns: a window body narrower than {@link windowPaneExclusiveMaxWidthPx} always does, and Actions plus Window Options do as soon as their widths together exceed the body, so the two corner panes never overlap. */
-export function windowPanesExclusive(bodyWidthPx: number, open: WindowPaneOpen, widthsPx: { readonly engagement: number; readonly measures: number }): boolean {
+/** 📐️ A centered search pane must fit between both corner panes in the usable top row. */
+export function windowPanesExclusive(bodyWidthPx: number, open: WindowPaneOpen, widthsPx: { readonly engagement: number; readonly search: number; readonly measures: number }): boolean {
   if (bodyWidthPx <= 0) return false;
-  if (bodyWidthPx < windowPaneExclusiveMaxWidthPx) return true;
-  return open.engagement && open.measures && spansOverlapV1({ leftPx: 0, rightPx: widthsPx.engagement }, { leftPx: bodyWidthPx - widthsPx.measures, rightPx: bodyWidthPx });
+  const left = open.engagement ? widthsPx.engagement : 0;
+  const right = open.measures ? widthsPx.measures : 0;
+  const required = open.search ? 2 * Math.max(left, right) + widthsPx.search : left + right;
+  return bodyWidthPx < Math.max(windowPaneExclusiveMaxWidthPx, required);
 }
 
 /** 🔎️ The pane bodies that are actually shown: everything open, or in an exclusive (narrow) window only the pane opened last, falling back to the highest priority open pane. */
@@ -158,3 +161,4 @@ export function registerEscapeSurfaceV1(rank: number, handle: (event: KeyboardEv
     if (escapeSurfaces.size === 0) document.removeEventListener("keydown", onEscapeKeyDown, true);
   };
 }
+

@@ -1,0 +1,6 @@
+[
+  { "status": "admission-blocked", "release": false },
+  { "status": "pending", "release": false },
+  { "status": "fault", "release": false },
+  { "status": "complete", "release": true }
+]

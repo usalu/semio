@@ -25,6 +25,10 @@ pub use spatial_material_and_gain_entities::*;
 mod hvac_entities;
 pub use hvac_entities::*;
 
+#[path = "🌬️air-system-design/🦀️.rs"]
+mod air_system_design;
+pub use air_system_design::*;
+
 #[path = "🚫️refusal/🦀️.rs"]
 mod refusal;
 pub use refusal::*;

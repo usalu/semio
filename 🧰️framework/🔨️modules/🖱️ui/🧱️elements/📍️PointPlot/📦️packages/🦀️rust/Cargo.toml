@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-ui-point-plot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "semio plot with draggable points: geometry, hit testing and editing law"
+
+[package.metadata.semio]
+role = "framework"
+id = "ui-point-plot"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+semio-framework-pixels-adjust = { path = "../../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

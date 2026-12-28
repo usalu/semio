@@ -1,0 +1,60 @@
+{
+  "tab": "raster.panel.image",
+  "body": "raster.play.image",
+  "label": {
+    "en": "Image",
+    "de": "Bild"
+  },
+  "sections": [
+    {
+      "key": "view",
+      "label": "view_aids",
+      "en": "View",
+      "de": "Ansicht"
+    },
+    { "key": "guides", "label": "show_guides", "en": "Guides", "de": "Hilfslinien" },
+    {
+      "key": "canvas-size",
+      "label": "canvas_size",
+      "en": "Canvas Size",
+      "de": "Leinwandgröße"
+    },
+    {
+      "key": "image-size",
+      "label": "image_size",
+      "en": "Image Size",
+      "de": "Bildgröße"
+    }
+  ],
+  "controls": [
+    "view-rulers.input",
+    "view-grid.input",
+    "view-guides.input",
+    "view-snapping.input",
+    "view-grid-spacing.input",
+    "add-horizontal-guide.input",
+    "add-vertical-guide.input",
+    "canvas-width.input",
+    "canvas-height.input",
+    "canvas-anchor.input",
+    "canvas-constrain.input",
+    "canvas-apply",
+    "image-width.input",
+    "image-height.input",
+    "image-filter.input",
+    "image-constrain.input",
+    "image-apply"
+  ],
+  "commands": [
+    "setViewAid",
+    "addGuide",
+    "setSizeOption",
+    "changeCanvasSize",
+    "resizeImage"
+  ],
+  "selectedLayers": [
+    0,
+    1,
+    2
+  ]
+}

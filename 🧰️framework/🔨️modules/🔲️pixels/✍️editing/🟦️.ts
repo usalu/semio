@@ -305,7 +305,7 @@ export async function editImage(image: PixelImage, operation: PixelOperation, op
 
 function validateShape(shape:SelectionShape):void {
   if (shape.kind === "polygon") {
-    if (shape.points.length < 3 || shape.points.length > 4096 || shape.points.some(p => p.length !== 2 || !p.every(Number.isFinite))) invalid("Polygon needs 3–4096 finite points");
+    if (shape.points.length < 3 || shape.points.length > 32768 || shape.points.some(p => p.length !== 2 || !p.every(Number.isFinite))) invalid("Polygon needs 3–4096 finite points");
   } else if (!["rectangle","ellipse"].includes(shape.kind) || ![shape.x,shape.y,shape.width,shape.height].every(Number.isFinite)) invalid("Invalid selection shape");
 }
 

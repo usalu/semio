@@ -66,6 +66,12 @@ export function encodeBackboneWorkerRequest(request: BackboneWorkerRequest): Uin
   return withWireMagic(packed);
 }
 
+/** 📮️ Transfers a freshly encoded request without detaching its source data. */
+export function postBackboneWorkerRequest(worker: Readonly<{ postMessage(message: { wire: Uint8Array }, transfer: ArrayBuffer[]): void }>, request: BackboneWorkerRequest): void {
+  const wire = encodeBackboneWorkerRequest(request);
+  worker.postMessage({ wire }, [wire.buffer as ArrayBuffer]);
+}
+
 /** 🧵️ Decodes a {@link BackboneWorkerRequest} from the wasm actor or structured-clone twin. */
 export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerRequest {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);

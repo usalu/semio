@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { VIEWS, authoredScales, modeOf, sceneIdOf } from "@teaching/staffage";
 import type { Asset, Language, StyleId, Styling, View } from "@teaching/staffage";
-import { ModelViewer, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
+import { ModelViewer, encodeViewportPng, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { ModelDocument } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
@@ -23,37 +23,23 @@ import { figureAir, type AirView } from "../../🌊️flow/🌬️air/🟦️.ts
 import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
 import { evaluateState } from "../../🧮️pipeline/🟦️.ts";
 import { trackedQuery } from "../../📍️placed/🟦️.tsx";
-import { prepareModel } from "../../🧊️spatial/🏭️prepare/🟦️.ts";
 import { newMatrices, viewerProjection } from "../../🧊️spatial/🌊️projection/🟦️.ts";
 import { CAMERA_PRESETS, variantOf, type CameraPresetName } from "../../🧊️spatial/🟦️.ts";
 import { ContextActions, targetAnchor } from "../../🪟️chrome/📋️context/🟦️.tsx";
 import { Bar, Button, Note, Notice, NumberField, ProgressNotice, SelectField } from "../../🪟️chrome/🟦️.tsx";
 import { downloadBlob } from "../📤️export/🟦️.ts";
-import { QuickExportMenu } from "../📤️export/⚡️quick/🟦️.tsx";
+import { QuickExportMenu } from "../../📤️downloads/⚡️quick/🟦️.tsx";
 import type { PlaygroundModelFormat } from "../📤️export/🧊️model/🟦️.ts";
-import { clipOf, restQuery, routeClips, windowEndS, playable } from "../🎞️timeline/🟦️.ts";
-import { headingAt, positionAt } from "../🚶️movement/🟦️.ts";
-import { composePlayground, placementOf, TIMELINE_ANIMATION, type Floor, type Part } from "./🧩️compose/🟦️.ts";
+import { restQuery, routePlayback } from "../🎞️timeline/🟦️.ts";
+import { positionAt } from "../🚶️movement/🟦️.ts";
+import { placementOf, TIMELINE_ANIMATION } from "./🧩️compose/🟦️.ts";
+import { preparePlayground } from "./🏭️prepare/🟦️.ts";
+import { routeOverlayPath } from "./🛤️route/🟦️.ts";
+import { WaypointHandles } from "./🛤️route/🎚️handles/🟦️.tsx";
+import { DrawSurface } from "./🛤️route/🖊️draw/🟦️.tsx";
 
 const MODEL_FORMATS: readonly { readonly value: PlaygroundModelFormat; readonly label: string }[] = [{ value: "glb", label: "GLB" }, { value: "fbx", label: "FBX" }, { value: "json", label: "JSON" }];
-
-/** 🟫️ The floor under the placements: their footprints and a margin, at least 4 m by 4 m, a grid line every metre. */
-export function floorOf(placements: readonly Placement[], assets: ReadonlyMap<string, Asset>): Floor {
-  const margin = 1.5;
-  const boxes = placements.map((placement) => {
-    const asset = assets.get(placement.asset);
-    const reach = Math.max(asset?.dimensions.widthM ?? 0.5, asset?.dimensions.depthM ?? 0.5) / 2;
-    return { minX: placement.xM - reach, maxX: placement.xM + reach, minZ: placement.zM - reach, maxZ: placement.zM + reach };
-  });
-  const minX = Math.min(...boxes.map((box) => box.minX), 0) - margin;
-  const maxX = Math.max(...boxes.map((box) => box.maxX), 0) + margin;
-  const minZ = Math.min(...boxes.map((box) => box.minZ), 0) - margin;
-  const maxZ = Math.max(...boxes.map((box) => box.maxZ), 0) + margin;
-  const grow = (low: number, high: number): readonly [number, number] => (high - low >= 4 ? [low, high] : [(low + high) / 2 - 2, (low + high) / 2 + 2]);
-  const [lowX, highX] = grow(minX, maxX);
-  const [lowZ, highZ] = grow(minZ, maxZ);
-  return { minXM: Math.floor(lowX), maxXM: Math.ceil(highX), minZM: Math.floor(lowZ), maxZM: Math.ceil(highZ), stepM: 1 };
-}
+type ModelExportOption = PlaygroundModelFormat | "png";
 
 /** 🧾️ What {@link ModelPlayground} shows. */
 export type ModelPlaygroundProps = {
@@ -77,6 +63,9 @@ export type ModelPlaygroundProps = {
   readonly onSelect?: (id: string) => void;
   readonly onDuplicate?: (id: string) => void;
   readonly onRemove?: (id: string) => void;
+  readonly ground?: { readonly lengthM: number; readonly depthM: number };
+  readonly onPath?: (placement: Placement, path: readonly { readonly xM: number; readonly zM: number }[]) => void;
+  readonly onAddWaypoint?: (placement: Placement, point: { readonly xM: number; readonly zM: number }) => void;
   readonly onCamera?: (camera: CameraPresetName) => void;
   readonly reducedMotion?: boolean;
   readonly settleMs?: number;
@@ -109,8 +98,10 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   const job = useRef<AbortController | null>(null);
   const documentRef = useRef<ModelDocument | null>(null);
   const exportJob = useRef<AbortController | null>(null);
-  const [exportFormat, setExportFormat] = useState<PlaygroundModelFormat>("glb");
+  const [exportFormat, setExportFormat] = useState<ModelExportOption>("glb");
+  const [contextLost, setContextLost] = useState(false);
   const [exportView, setExportView] = useState<View | null>(null);
+  const [geometryQuality, setGeometryQuality] = useState<"authored" | "fine">("authored");
   const [exportMotion, setExportMotion] = useState<"animation" | "still">("animation");
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState<number | null>(null);
@@ -122,11 +113,17 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   const host = useRef<HTMLDivElement | null>(null);
   const marker = useRef<HTMLDivElement | null>(null);
   const hoverMarker = useRef<HTMLDivElement | null>(null);
+  const routeOverlay = useRef<SVGSVGElement | null>(null);
+  const waypointPreview = useRef<{ readonly id: string; readonly index: number; readonly point: { readonly xM: number; readonly zM: number } } | null>(null);
   const hovered = useRef<string | null>(null);
   const hoverFrame = useRef(0);
   const [menu, setMenu] = useState<string | null>(null);
+  const [drawingId, setDrawingId] = useState<string | null>(null);
+  const drawOrigin = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 });
   const menuOrigin = useRef<HTMLButtonElement | null>(null);
+  const finishDrawing = (): void => { setDrawingId(null); const target = drawOrigin.current; requestAnimationFrame(() => { if (target?.isConnected) target.focus({ preventScroll: true }); else canvas.current?.focus({ preventScroll: true }); }); };
+  useEffect(() => { if (drawingId !== null && drawingId !== props.selected) setDrawingId(null); }, [drawingId, props.selected]);
   const flows = useRef(new Map<string, FlowStage>());
   const matrices = useMemo(newMatrices, []);
   const updateMarker = (): void => {
@@ -135,7 +132,9 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       if (mark === null) continue;
       const placement = latest.current.placements.find((item) => item.id === id);
       if (target === null || element === null || loaded.current === "" || placement === undefined) { mark.hidden = true; continue; }
-      const position = positionAt(placement, latest.current.clock.state.frame / latest.current.clock.state.fps, latest.current.timelineS);
+      const time = latest.current.clock.state.frame / latest.current.clock.state.fps;
+      const asset = latest.current.assets.get(placement.asset);
+      const position = asset === undefined ? positionAt(placement, time, latest.current.timelineS) : routePlayback(asset, placement, time, latest.current.timelineS).position;
       const projection = viewerProjection(target, element, matrices);
       const point: [number, number] = [0, 0];
       if (projection === null || !projection.project({ x: position.xM, y: 0, z: position.zM }, point)) { mark.hidden = true; continue; }
@@ -144,13 +143,24 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       mark.style.top = `${point[1]}px`;
     }
   };
+  const updateRoute = (): void => {
+    const overlay = routeOverlay.current;
+    if (overlay === null) return;
+    const target = viewer.current, element = canvas.current;
+    const placement = latest.current.placements.find((item) => item.id === latest.current.selected);
+    const projection = target === null || element === null || loaded.current === "" ? null : viewerProjection(target, element, matrices);
+    const preview = waypointPreview.current;
+    const shown = placement !== undefined && preview?.id === placement.id ? { ...placement, path: (placement.path ?? []).map((point, index) => index === preview.index ? preview.point : point) } : placement;
+    const path = shown === undefined || projection === null ? "" : routeOverlayPath(shown, projection);
+    for (const line of overlay.querySelectorAll("path")) line.setAttribute("d", path);
+  };
   const drawn = useMemo(() => placements.filter((placement) => {
     const asset = assets.get(placement.asset);
     return asset !== undefined && authoredScales(asset.volumes).includes(scale);
   }), [placements, assets, scale]);
   const skipped = useMemo(() => placements.filter((placement) => !drawn.includes(placement) && assets.has(placement.asset)), [placements, drawn, assets]);
   const stylingOf = (placement: Placement): Styling | undefined => (style === "realistic" ? undefined : stylings?.get(placement.asset));
-  const key = JSON.stringify([scale, timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), stylingOf(placement) === undefined ? "realistic" : style, placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS, placement.path, placement.autoTiming, placement.speedMS, placement.phases])]);
+  const key = JSON.stringify([scale, timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), stylingOf(placement) === undefined ? "realistic" : style, placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS, placement.holdRouteS, placement.path, placement.autoTiming, placement.speedMS, placement.facing, placement.phases, placement.dwells])]);
   useEffect(() => {
     const element = canvas.current;
     if (element === null) return;
@@ -167,6 +177,8 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
     };
     const created = new ModelViewer({ canvas: element, strings: { label: t("playground.model.label", { count: latest.current.placements.length }), roleDescription: t("model.roleDescription"), description: t("playground.model.instructions"), status }, fallback: true, background: null, autoplay: false, ...(latest.current.reducedMotion === undefined ? {} : { reducedMotion: latest.current.reducedMotion }), preset: latest.current.camera });
     viewer.current = created;
+    setContextLost(false);
+    created.on("backend", ({ status }) => setContextLost(status === "lost"));
     created.on("pick", ({ hit }) => {
       if (hit === null) return;
       const id = placementOf(hit.node, order.current);
@@ -175,6 +187,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
     created.on("camera", () => {
       for (const flow of flows.current.values()) flow.redraw();
       updateMarker();
+      updateRoute();
     });
     created.on("preset", ({ preset }) => {
       if (preset !== null && preset !== latest.current.camera) latest.current.onCamera?.(preset as CameraPresetName);
@@ -215,7 +228,8 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
           const element = canvas.current;
           if (target === null || element === null || loaded.current === "") return null;
           const rootM = evaluateState(asset, trackedQuery({ asset, selection: placement.pick, offsetS: placement.offsetS, track: { input: placement, timelineS } }, clock.state.frame / clock.state.fps)).bones[asset.rig.root]?.origin.x ?? 0;
-          return viewerProjection(target, element, matrices, { ...positionAt(placement, clock.state.frame / clock.state.fps, timelineS), yawDeg: placement.yawDeg + headingAt(placement, clock.state.frame / clock.state.fps, timelineS), rootM });
+          const reading = routePlayback(asset, placement, clock.state.frame / clock.state.fps, timelineS);
+          return viewerProjection(target, element, matrices, { ...reading.position, yawDeg: placement.yawDeg + reading.heading, rootM });
         },
       };
       const layer = known.get(placement.id);
@@ -268,45 +282,11 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       void (async () => {
         setStage({ phase: "preparing", fraction: 0, message: t("model.phase.model") });
         try {
-          const parts: Part[] = [];
-          for (const [index, placement] of drawn.entries()) {
-            const asset = assets.get(placement.asset)!;
-            const styling = stylingOf(placement);
-            const chosen = playable(asset, placement.pick);
-            const query = restQuery(asset, chosen);
-            let document = await prepareModel(asset, { view, style: styling === undefined ? "realistic" : style, ...(styling === undefined ? {} : { styling }), scale, language, query, scales: [scale] }, {
-              signal: controller.signal,
-              progress: (fraction, phase) => setStage({ phase: "preparing", fraction: ((index + fraction) / drawn.length) * WEIGHTS.prepare, message: t(`model.phase.${phase}` as Key) }),
-            });
-            const routeWindows = routeClips(asset, placement, chosen, timelineS);
-            const additional = [...new Set(routeWindows.flatMap((entry) => entry.pick?.kind === "clip" ? [entry.pick.clip] : []))].filter((id) => !document.animations.some((animation) => animation.id === id));
-            for (const id of additional) {
-              const phaseDocument = await prepareModel(asset, { view, style: styling === undefined ? "realistic" : style, ...(styling === undefined ? {} : { styling }), scale, language, query: { kind: "clip", clip: id, timeS: 0 }, scales: [scale] }, { signal: controller.signal, progress: (fraction, phase) => setStage({ phase: "preparing", fraction: ((index + fraction) / drawn.length) * WEIGHTS.prepare, message: t(`model.phase.${phase}` as Key) }) });
-              document = { ...document, animations: [...document.animations, ...phaseDocument.animations] };
-            }
-            const segments = routeWindows.flatMap((entry, phaseIndex) => {
-              const phaseClip = clipOf(asset, entry.pick);
-              return phaseClip === undefined ? [] : [{ animation: phaseClip.id, window: { startS: entry.startS, endS: entry.endS, speed: entry.speed, offsetS: phaseIndex === 0 ? placement.offsetS : 0, loop: placement.loop, holdS: placement.holdS, clipS: phaseClip.durationS } }];
-            });
-            const clip = clipOf(asset, chosen);
-            parts.push({
-              id: placement.id,
-              document,
-              xM: placement.xM,
-              zM: placement.zM,
-              yawDeg: placement.yawDeg,
-              route: placement,
-              segments,
-              animation: query.kind === "clip" ? query.clip : null,
-              pose: query.kind === "pose" ? query.pose : null,
-              window: clip === undefined ? null : { startS: placement.startS, endS: windowEndS(placement, timelineS), speed: placement.speed, offsetS: placement.offsetS, loop: placement.loop, holdS: placement.holdS, clipS: clip.durationS },
-              plantNode: asset.rig.root,
-            });
-          }
-          controller.signal.throwIfAborted();
-          setStage({ phase: "preparing", fraction: WEIGHTS.prepare, message: t("playground.model.composing") });
-          order.current = parts.map((part) => part.id);
-          const document = composePlayground(parts, { id: "playground", timelineS, floor: floorOf(drawn, assets) });
+          const document = await preparePlayground({ placements: drawn, assets, scale, view, style, stylings, language, timelineS }, {
+            signal: controller.signal,
+            progress: (fraction, phase) => setStage({ phase: "preparing", fraction: fraction * WEIGHTS.prepare, message: fraction === 1 ? t("playground.model.composing") : t(`model.phase.${phase}` as Key) }),
+          });
+          order.current = drawn.map((placement) => placement.id);
           const target = viewer.current;
           if (target === null) return;
           let ready = false;
@@ -336,10 +316,10 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
     };
   }, [key, attempt, t]);
   useEffect(() => () => { job.current?.abort(); exportJob.current?.abort(); }, []);
-  useEffect(() => { updateMarker(); }, [props.selected, placements, stage.phase, timelineS]);
+  useEffect(() => { updateMarker(); updateRoute(); }, [props.selected, placements, stage.phase, timelineS]);
   useEffect(() => {
     if (host.current === null || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updateMarker);
+    const observer = new ResizeObserver(() => { updateMarker(); updateRoute(); });
     observer.observe(host.current);
     return () => observer.disconnect();
   }, []);
@@ -350,25 +330,41 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   };
   const names = skipped.map((placement) => assets.get(placement.asset)?.title[language] ?? placement.asset);
   const rangeEnd = exportEnd ?? timelineS;
-  const animatedExport = exportFormat === "json" || exportMotion === "animation";
+  const animatedExport = exportFormat === "json" || (exportFormat !== "png" && exportMotion === "animation");
   const trackCount = documentRef.current?.animations.find((animation) => animation.id === TIMELINE_ANIMATION)?.tracks.length ?? 0;
   const validRange = Number.isFinite(exportStart) && Number.isFinite(rangeEnd) && exportStart >= 0 && rangeEnd <= timelineS && rangeEnd - exportStart >= 1e-6 && Number.isInteger(exportFps) && exportFps >= 1 && exportFps <= 60 && Math.ceil((rangeEnd - exportStart) * exportFps) + 1 <= 36000 && (Math.ceil((rangeEnd - exportStart) * exportFps) + 1) * trackCount <= 2000000;
   const canExport = stage.phase === "ready" && skipped.length === 0 && exportProgress === null;
-  const exportModel = async (format: PlaygroundModelFormat, quick = false): Promise<void> => {
+  const canCapture = canExport && !contextLost && viewer.current !== null;
+  const exportModel = async (format: ModelExportOption, quick = false): Promise<void> => {
     const document = documentRef.current;
     if (document === null || exportJob.current !== null || skipped.length > 0) return;
     const controller = new AbortController();
     exportJob.current = controller;
     setExportOutcome(null);
     setExportProgress({ done: 0, total: 1, label: t("playground.export.progress") });
-    const timeS = clock.state.frame / clock.state.fps;
     try {
+      if (format === "png") {
+        controller.signal.throwIfAborted();
+        if (viewer.current === null || contextLost || stage.phase !== "ready") throw new Error(t("detail.export.viewportWait"));
+        const timeS = clock.state.frame / clock.state.fps;
+        const blob = await encodeViewportPng(viewer.current.snapshot(), [...flows.current.values()].map((flow) => flow.captureCanvas()), controller.signal);
+        controller.signal.throwIfAborted();
+        const filename = `staffage-playground_${view}_1-${scale}-t${timeS.toFixed(2).replace(".", "p")}.png`;
+        downloadBlob(filename, blob);
+        setExportOutcome({ kind: "info", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(blob.size / 1024)) }) });
+        return;
+      }
+      const timeS = clock.state.frame / clock.state.fps;
       const { exportPlaygroundModel } = await import("../📤️export/🧊️model/🟦️.ts");
       const selectedView = quick ? view : exportView ?? view;
       const still = !quick && format !== "json" && exportMotion === "still";
-      const blob = await exportPlaygroundModel(document, format, { signal: controller.signal, scene: sceneIdOf(scale, modeOf(selectedView)), variant: variantOf(selectedView), ...(still ? { stillTimeS: timeS } : !quick ? { range: { startS: exportStart, endS: rangeEnd, fps: exportFps } } : {}), progress: (fraction) => setExportProgress({ done: Math.round(fraction * 100), total: 100, label: t("playground.export.progress") }) });
+      const options = { signal: controller.signal, ...(format === "json" ? {} : { scene: sceneIdOf(scale, modeOf(selectedView)), variant: variantOf(selectedView) }), ...(still ? { stillTimeS: timeS } : !quick ? { range: { startS: exportStart, endS: rangeEnd, fps: exportFps } } : {}), progress: (fraction: number) => setExportProgress({ done: Math.round(fraction * 100), total: 100, label: t("playground.export.progress") }) };
+      const fine = !quick && format !== "json" && geometryQuality === "fine";
+      const blob = fine
+        ? await (await import("../📤️export/🧊️model/🎚️quality/🟦️.ts")).exportFinePlaygroundModel({ placements: drawn, assets: new Map(drawn.map((placement) => [placement.asset, assets.get(placement.asset)!])), scale, view, style, ...(stylings === undefined ? {} : { stylings: new Map(drawn.flatMap((placement) => { const styling = stylings.get(placement.asset); return styling === undefined ? [] : [[placement.asset, styling] as const]; })) }), language, timelineS }, format, options)
+        : await exportPlaygroundModel(document, format, options);
       controller.signal.throwIfAborted();
-      const filename = `staffage-playground_${selectedView}_1-${scale}${still ? `-t${timeS.toFixed(2).replace(".", "p")}` : !quick ? `-t${exportStart.toFixed(2).replace(".", "p")}-${rangeEnd.toFixed(2).replace(".", "p")}` : ""}.${format}`;
+      const filename = `staffage-playground${format === "json" ? "" : `_${selectedView}`}_1-${scale}${fine ? "-fine" : ""}${still ? `-t${timeS.toFixed(2).replace(".", "p")}` : !quick ? `-t${exportStart.toFixed(2).replace(".", "p")}-${rangeEnd.toFixed(2).replace(".", "p")}` : ""}.${format}`;
       downloadBlob(filename, blob);
       setExportOutcome({ kind: "info", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(blob.size / 1024)) }) });
     } catch (error) {
@@ -384,18 +380,21 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
         {CAMERA_PRESETS.map((name) => (
           <Button key={name} grouped aria-pressed={camera === name} onClick={() => props.onCamera?.(name)} data-preset={name}>{t(`model.camera.${name}` as Key)}</Button>
         ))}
+        {drawingId === null ? null : <><Button onClick={finishDrawing}>{t("playground.path.done")}</Button><Button title={language === "de" ? "Bereits hinzugefügte Wegpunkte bleiben erhalten" : "Waypoints already added remain"} onClick={finishDrawing}>{language === "de" ? "Zeichnen abbrechen" : "Cancel drawing"}</Button></>}
         {props.selected && placements.some((placement) => placement.id === props.selected) ? <button type="button" aria-label={language === "de" ? "Aktionen für Platzierung" : "Placement actions"} aria-haspopup="menu" aria-expanded={menu !== null} className="min-h-11 min-w-11 border border-current bg-background px-2 text-foreground focus-visible:outline-2" onClick={(event) => { menuOrigin.current = event.currentTarget; setMenuAnchor(targetAnchor(event.currentTarget)); setMenu(props.selected ?? null); }}>{language === "de" ? "Aktionen" : "Actions"} ⋯</button> : null}
       </Bar>
       <Bar wrap>
         <Button grouped variant="primary" disabled={!canExport} onClick={() => void exportModel("glb", true)}>{t("playground.export.quickGlb")}</Button>
-        <QuickExportMenu label={t("playground.export.quickFormats")} disabled={!canExport} actions={() => MODEL_FORMATS.map(({ value, label }) => ({ label, run: () => void exportModel(value, true) }))} />
-        <SelectField label={t("playground.export.format")} value={exportFormat} onChange={setExportFormat} options={MODEL_FORMATS} />
-        {exportFormat === "json" ? null : <SelectField label={t("playground.export.modelView")} value={exportView ?? view} onChange={(value: View) => setExportView(value)} options={VIEWS.map((candidate) => ({ value: candidate, label: t(`playground.view.${candidate}` as Key) }))} />}
-        {exportFormat !== "json" ? <SelectField label={t("playground.export.motion")} value={exportMotion} onChange={(value: "animation" | "still") => setExportMotion(value)} options={[{ value: "animation", label: t("playground.export.animated") }, { value: "still", label: t("playground.export.still") }]} /> : null}
+        <QuickExportMenu label={t("action.quickExportFormats")} disabled={!canExport} actions={() => [...MODEL_FORMATS.map(({ value, label }) => ({ label, run: () => void exportModel(value, true) })), { label: t("detail.format.viewport-png"), unavailable: canCapture ? undefined : t("detail.export.viewportWait"), run: () => void exportModel("png", true) }]} />
+        <SelectField label={t("playground.export.format")} value={exportFormat} onChange={setExportFormat} options={[...MODEL_FORMATS, { value: "png", label: t("detail.format.viewport-png") }]} />
+        {exportFormat === "json" || exportFormat === "png" ? null : <SelectField label={t("playground.export.modelView")} value={exportView ?? view} onChange={(value: View) => setExportView(value)} options={VIEWS.map((candidate) => ({ value: candidate, label: t(`playground.view.${candidate}` as Key) }))} />}
+        {exportFormat !== "json" && exportFormat !== "png" ? <SelectField label={t("detail.export.geometryQuality")} value={geometryQuality} onChange={(value: "authored" | "fine") => setGeometryQuality(value)} options={[{ value: "authored", label: t("detail.export.geometryAuthored") }, { value: "fine", label: t("detail.export.geometryFine") }]} /> : null}
+        {exportFormat !== "json" && exportFormat !== "png" ? <SelectField label={t("playground.export.motion")} value={exportMotion} onChange={(value: "animation" | "still") => setExportMotion(value)} options={[{ value: "animation", label: t("playground.export.animated") }, { value: "still", label: t("playground.export.still") }]} /> : null}
         {animatedExport ? <><NumberField label={t("playground.export.start")} unit="s" value={exportStart} min={0} max={timelineS} step={0.1} onChange={(value) => value !== null && setExportStart(value)} /><NumberField label={t("playground.export.end")} unit="s" value={rangeEnd} min={0} max={timelineS} step={0.1} onChange={setExportEnd} /><NumberField label={t("playground.export.modelFps")} unit="fps" value={exportFps} min={1} max={60} step={1} onChange={(value) => value !== null && setExportFps(value)} /></> : null}
-        <Button grouped disabled={!canExport || (animatedExport && !validRange)} onClick={() => void exportModel(exportFormat)}>{t("playground.export.run")}</Button>
+        <Button grouped disabled={!canExport || (exportFormat === "png" && !canCapture) || (animatedExport && !validRange)} onClick={() => void exportModel(exportFormat)}>{t("playground.export.run")}</Button>
       </Bar>
       {animatedExport ? <Note>{t(validRange ? "playground.export.modelRangeHint" : "playground.export.modelRangeInvalid")}</Note> : null}
+      {exportFormat === "png" ? <Note>{t("detail.export.viewportHint")}</Note> : exportFormat !== "json" ? <Note>{t("detail.export.geometryHint")}</Note> : null}
       {exportFormat === "fbx" ? <Note>{t("playground.export.fbxLimits")}</Note> : null}
       {exportProgress === null ? null : <ProgressNotice label={exportProgress.label} done={exportProgress.done} total={exportProgress.total} cancelLabel={t("action.cancel")} onCancel={() => exportJob.current?.abort()} />}
       {exportOutcome === null ? null : <Notice kind={exportOutcome.kind} compact title={exportOutcome.text} />}
@@ -415,9 +414,21 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
           const id = hit ? placementOf(hit.node, order.current) : null;
           if (id !== null) { event.preventDefault(); menuOrigin.current = null; props.onSelect?.(id); setMenuAnchor({ x: event.clientX, y: event.clientY }); setMenu(id); }
         }} />
+        <svg ref={routeOverlay} aria-hidden="true" data-model-route="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }}>
+          <path d="" fill="none" stroke="var(--background, white)" strokeWidth="5" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {viewer.current !== null && canvas.current !== null && host.current !== null && loaded.current !== "" && props.ground !== undefined && props.onPath !== undefined && drawingId === null && props.selected !== null && props.selected !== undefined ? (() => {
+          const placement = placements.find((item) => item.id === props.selected);
+          return placement === undefined ? null : <WaypointHandles viewer={viewer.current!} canvas={canvas.current!} host={host.current!} placement={placement} lengthM={props.ground!.lengthM} depthM={props.ground!.depthM} language={language} onPath={props.onPath!} onPreview={(index, point) => { waypointPreview.current = point === null ? null : { id: placement.id, index, point }; updateRoute(); }} />;
+        })() : null}
+        {drawingId !== null && viewer.current !== null && canvas.current !== null && host.current !== null && loaded.current !== "" && props.ground !== undefined && props.onAddWaypoint !== undefined ? (() => {
+          const placement = placements.find((item) => item.id === drawingId);
+          return placement === undefined ? null : <DrawSurface viewer={viewer.current!} canvas={canvas.current!} host={host.current!} placement={placement} lengthM={props.ground!.lengthM} depthM={props.ground!.depthM} language={language} onAdd={props.onAddWaypoint!} onDone={finishDrawing} />;
+        })() : null}
         <div ref={hoverMarker} hidden aria-hidden="true" data-hover-marker="" style={{ position: "absolute", pointerEvents: "none", width: "2rem", height: "2rem", border: "2px dashed currentColor", borderRadius: "50%", transform: "translate(-50%, -50%)" }} />
         <div ref={marker} hidden aria-hidden="true" data-selection-marker="" style={{ position: "absolute", pointerEvents: "none", width: "2rem", height: "2rem", border: "3px solid currentColor", borderRadius: "50%", boxShadow: "0 0 0 2px var(--background, white)", transform: "translate(-50%, -50%)" }} />
-        {menu !== null ? <ContextActions anchor={menuAnchor} label={language === "de" ? "Aktionen für Platzierung" : "Placement actions"} actions={[{ label: language === "de" ? "Duplizieren" : "Duplicate", run: () => props.onDuplicate?.(menu) }, { label: language === "de" ? "Entfernen" : "Remove", run: () => props.onRemove?.(menu) }]} close={(restore) => { if (restore) { if (menuOrigin.current?.isConnected) menuOrigin.current.focus(); else canvas.current?.focus(); } setMenu(null); }} /> : null}
+        {menu !== null ? <ContextActions anchor={menuAnchor} label={language === "de" ? "Aktionen für Platzierung" : "Placement actions"} actions={[...(props.onAddWaypoint === undefined || props.ground === undefined ? [] : [{ label: t("playground.path.draw"), run: () => { drawOrigin.current = menuOrigin.current ?? canvas.current; setDrawingId(menu); } }]), { label: language === "de" ? "Duplizieren" : "Duplicate", run: () => props.onDuplicate?.(menu) }, { label: language === "de" ? "Entfernen" : "Remove", run: () => props.onRemove?.(menu) }]} close={(restore) => { if (restore) { if (menuOrigin.current?.isConnected) menuOrigin.current.focus(); else canvas.current?.focus(); } setMenu(null); }} /> : null}
       </div>
     </div>
   );

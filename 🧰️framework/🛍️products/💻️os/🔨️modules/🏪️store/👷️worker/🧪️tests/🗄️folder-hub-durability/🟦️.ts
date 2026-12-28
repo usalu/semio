@@ -21,7 +21,7 @@ function document(bindings: readonly unknown[]) {
   const state = {
     config: { documentId: "document", bindings }, status: {}, closed: false, docAbort: new AbortController(), socket: null, frontier: null,
     pendingMutations: [] as MutationEnvelope[], outbox: [] as MutationEnvelope[], pendingBatches: new Map(), exactLocalEnvelopes: new Map(), ingestedMutationIds: new Set(), localOnly: new Map(),
-    pendingDocumentBackboneBytes: 0, pendingDocumentBackboneMessages: 0, folderArchive: null, folderBootstrapped: false, canonicalFolderMirror: null,
+    pendingDocumentBackboneBytes: 0, pendingDocumentBackboneMessages: 0, folderArchive: null, folderBootstrapped: false, canonicalFolderMirror: null, follows: () => false, followedPeer: false, peerEdits: [], channel: { postMessage: () => undefined },
   } as unknown as ArtifactState;
   bindDurableOutbox(state, { append: (records: readonly { id: string }[]) => records.forEach((record) => stored.add(record.id)), remove: (ids: readonly string[]) => ids.forEach((id) => stored.delete(id)) } as never);
   const admit = (id: string) => {

@@ -1,0 +1,239 @@
+{
+ "plan": "large-documents: an edit's work follows its changed rows",
+ "owner": "Draw: limits",
+ "after": [
+  "limit-refusal",
+  "picture-asset",
+  "layer-buttons",
+  "new-drawing",
+  "fonts-on-demand"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "//! 💾️ Drawing store preparation: the one item publication preparation factory, bounded by the drawing work items and otherwise the cold mutation preparation of the store.",
+   "replace": "//! 💾️ Drawing store preparation: the one item publication preparation factory, bounded by the bytes an edit copies and otherwise the cold mutation preparation of the store.",
+   "note": "module docstring"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "/// 🧮️ Work item bound shared by the bounded drawing commands and the store preparation.\npub const DRAWING_BOUNDED_WORK_ITEMS: usize = semio_s_artifact_draw_drawing_model::limits::EDITABLE_ITEMS;\n",
+   "replace": "/// 📏️ The bytes an edit of `document` copies whatever it changes: one handle per root layer and every catalog entry. Layers and their geometry are shared.\npub fn drawing_edit_copy_bytes(document: &DrawingSnapshot) -> usize {\n    let layers = document.layers.len().saturating_mul(size_of::<std::sync::Arc<semio_s_artifact_draw_drawing_model::DrawingLayerNode>>());\n    let assets = document.assets.iter().map(|(key, asset)| key.len() + size_of_val(asset) + asset.root.len() + asset.media_type.len());\n    let fonts = document.fonts.iter().map(|(key, font)| key.len() + size_of_val(font) + font.family.len() + font.style.len() + font.root.len());\n    let guides = document.guides.iter().map(|(key, guide)| key.len() + size_of_val(guide));\n    assets.chain(fonts).chain(guides).fold(layers, usize::saturating_add)\n}\n\n/// 🚧️ Whether that copy fits the one grant a publication turn has.\npub fn drawing_edit_copy_fits(document: &DrawingSnapshot) -> bool {\n    drawing_edit_copy_bytes(document) <= store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES\n}\n",
+   "note": "the unshared copy is the bound"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "/// 📬️ The drawing document lane: the store's cold preparation behind the drawing work item bound.",
+   "replace": "/// 📬️ The drawing document lane: the store's cold preparation behind the drawing copy bound.",
+   "note": "docstring"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "        let items = request.base.get().layers.len().saturating_add(request.base.get().assets.len());\n        if items > DRAWING_BOUNDED_WORK_ITEMS {\n            return Err((semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, \"drawing preparation exceeds its bounded work items\"), request));\n        }\n",
+   "replace": "        if !drawing_edit_copy_fits(request.base.get()) {\n            return Err((semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, \"drawing preparation base exceeds the copy of one grant\"), request));\n        }\n",
+   "note": "4,096 root layers and assets no longer refuse an edit"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "#[path=\"🏭️member/🦀️.rs\"]pub mod member;",
+   "replace": "#[cfg(test)]\n#[path=\"🧪️tests/🧮️changed-row-work/🦀️.rs\"]\nmod changed_row_work_tests;\n\n#[path=\"🏭️member/🦀️.rs\"]pub mod member;",
+   "note": "mount the copy law"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_store_preparation::DRAWING_BOUNDED_WORK_ITEMS;",
+   "replace": "use semio_s_artifact_draw_drawing_editor_store_preparation::drawing_edit_copy_fits;",
+   "note": "import"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "const DRAWING_BOUNDED_RAW_BYTES: usize = 65_536;\n",
+   "replace": "const DRAWING_BOUNDED_RAW_BYTES: usize = 65_536;\n\n/// 🧮️ The work items a bounded drawing command declares; it is admitted as one item whatever the document holds.\nconst DRAWING_BOUNDED_WORK_ITEMS: usize = 4_096;\n",
+   "note": "the constant is a declared contract ceiling, not a document size"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "/// 📏️ One work item per bounded dispatch, admitted only while the live document still fits the\n/// declared envelope — a gesture id or an oversized document answers `None`, which fails the route\n/// closed instead of publishing an unbounded step.\nfn drawing_bounded_extent(command: &DrawingCommand, snapshot: &DrawingSnapshot, _interaction: &::protocol::InteractionState) -> Option<usize> {\n    if !DRAWING_BOUNDED_TOOL_IDS.contains(&command.command_id()) && !DRAWING_ADD_LAYER_TOOL_IDS.contains(&command.command_id()) {\n        return None;\n    }\n    let items = [snapshot.layers.len(), snapshot.assets.len()].into_iter().try_fold(1usize, |total, count| total.checked_add(count))?;\n    (items <= DRAWING_BOUNDED_WORK_ITEMS).then_some(1)\n}\n\n",
+   "replace": "/// 📏️ One work item per bounded dispatch, whatever the document holds; a gesture id answers `None`, which fails the route\n/// closed instead of publishing an unbounded step.\nfn drawing_bounded_extent(command: &DrawingCommand) -> Option<usize> {\n    (DRAWING_BOUNDED_TOOL_IDS.contains(&command.command_id()) || DRAWING_ADD_LAYER_TOOL_IDS.contains(&command.command_id())).then_some(1)\n}\n\n",
+   "note": "the extent no longer counts the document"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "        snapshot: &DrawingSnapshot,\n        interaction: &protocol::InteractionState,\n        context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<DrawingPlayApp>>>,\n    ) -> Option<usize> {\n        if self.completed || command.command_id() != self.tool_id || drawing_bounded_extent(command, snapshot, interaction) != Some(1) { return None; }",
+   "replace": "        _snapshot: &DrawingSnapshot,\n        _interaction: &protocol::InteractionState,\n        context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<DrawingPlayApp>>>,\n    ) -> Option<usize> {\n        if self.completed || command.command_id() != self.tool_id || drawing_bounded_extent(command) != Some(1) { return None; }",
+   "note": "extent"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "        if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"drawing-window-work-terminal\")); }\n        let doc",
+   "replace": "        if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"drawing-window-work-terminal\")); }\n        let edits = DRAWING_ADD_LAYER_TOOL_IDS.contains(&self.tool_id) || DRAWING_BOUNDED_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == self.tool_id && contract.lanes.iter().any(|lane| matches!(lane, semio_plugin::ArtifactToolPublicationLane::Artifact)));\n        if edits && !drawing_edit_copy_fits(input.snapshot) { return Err(Fault::from(\"drawing.document.too-large-to-edit\")); }\n        let doc",
+   "note": "the refusal is a fault notice in both languages; view commands are never refused"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "drawing_bounded_extent(&original.command, &original.snapshot, &original.interaction_state) != Some(1)",
+   "replace": "drawing_bounded_extent(&original.command) != Some(1)",
+   "note": "extent"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.artboard.exceeds-arrangement-capacity\", LocalizedLabel::native(\"The drawing is too large for this action. Select fewer layers or split the drawing.\", \"Die Zeichnung ist für diese Aktion zu groß. Wähle weniger Ebenen aus oder teile die Zeichnung.\")),\n",
+   "replace": "",
+   "note": "its only raiser is gone"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.gesture.delete-capacity\", LocalizedLabel::native(\"The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.\", \"Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten.\")),\n",
+   "replace": "            (\"drawing.gesture.delete-capacity\", LocalizedLabel::native(\"The selection is too large to delete at once (at most 4096 items or path segments). Delete it in several steps.\", \"Die Auswahl ist zu groß, um sie auf einmal zu löschen (höchstens 4096 Elemente oder Pfadsegmente). Lösche in mehreren Schritten.\")),\n            (\"drawing.document.too-large-to-edit\", LocalizedLabel::native(\"This drawing holds too many layers or pictures to be edited. Nothing was changed.\", \"Diese Zeichnung enthält zu viele Ebenen oder Bilder, um bearbeitet zu werden. Es wurde nichts geändert.\")),\n",
+   "note": "new notice"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "fn extent(&self, source: &A::Command, snapshot: &DrawingSnapshot, interaction",
+   "replace": "fn extent(&self, source: &A::Command, _snapshot: &DrawingSnapshot, interaction",
+   "note": "unused"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": " && snapshot.layers.len() + snapshot.assets.len() <= 4096",
+   "replace": "",
+   "note": "a region command's operands bound its work, not the document"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "pub fn drawing_selection_targets(document:&DrawingSnapshot,nodes:bool,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool),Fault> {\n    if ids.is_empty() || (nodes && point_ids.is_empty()) {return Ok((None,false));}",
+   "replace": "pub fn drawing_selection_targets(document:&DrawingSnapshot,nodes:bool,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool),Fault> {\n    drawing_selection_targets_counted(document,nodes,ids,point_ids,delta).map(|(targets,lost,_)|(targets,lost))\n}\n\n/// 🧮️ [`drawing_selection_targets`] with the number of layers its walk visited: the walk ends at the last named layer.\npub fn drawing_selection_targets_counted(document:&DrawingSnapshot,nodes:bool,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool,usize),Fault> {\n    if ids.is_empty() || (nodes && point_ids.is_empty()) {return Ok((None,false,0));}",
+   "note": "counted walk"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "    if wanted.is_empty() {return Ok((None,false));}\n    let mut stack=vec![(&document.layers,0usize,[1.0,0.0,0.0,1.0,0.0,0.0],true,false)];",
+   "replace": "    if wanted.is_empty() {return Ok((None,false,0));}\n    let mut stack=vec![(&document.layers,0usize,[1.0,0.0,0.0,1.0,0.0,0.0],true,false)];",
+   "note": "early answer"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "    let mut remaining=4_096usize;\n    while let Some((children,index,parent,editable,ancestor_selected))=stack.last_mut() {\n        let Some(layer)=children.get(*index) else {stack.pop();continue;};\n        *index+=1;\n        remaining=remaining.checked_sub(1).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new(\"drawing.gesture.keyboard-capacity\"),\"Drawing exceeds keyboard movement capacity\"))?;\n",
+   "replace": "    let (mut remaining,mut visited)=(4_096usize,0usize);\n    while let Some((children,index,parent,editable,ancestor_selected))=stack.last_mut() {\n        if found.len()==wanted.len() {break;}\n        let Some(layer)=children.get(*index) else {stack.pop();continue;};\n        *index+=1;\n        visited+=1;\n",
+   "note": "no node cap; the segment budget of the selected paths stays"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "    Ok((if nodes {(!targets.is_empty()).then_some(DrawingSelectionTargets::Points(targets))} else {(!layers.is_empty()).then_some(DrawingSelectionTargets::Layers(layers))},lost))\n}",
+   "replace": "    Ok((if nodes {(!targets.is_empty()).then_some(DrawingSelectionTargets::Points(targets))} else {(!layers.is_empty()).then_some(DrawingSelectionTargets::Layers(layers))},lost,visited))\n}",
+   "note": "answer"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "//#region 🪢️TaxonomyMounts\n",
+   "replace": "#[cfg(test)]\n#[path = \"../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🧮️changed-row-work/🦀️.rs\"]\nmod changed_row_work_tests;\n\n//#region 🪢️TaxonomyMounts\n",
+   "note": "mount the walk law"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🦀️.rs",
+   "find": "    while let Some((layers,index,editable,ancestor_selected))=stack.last_mut() {\n        let Some(layer)=layers.get(*index) else {stack.pop();continue;};\n        *index+=1;\n        remaining=remaining.checked_sub(1).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new(\"drawing.gesture.delete-capacity\"),\"Drawing exceeds deletion capacity\"))?;\n",
+   "replace": "    while let Some((layers,index,editable,ancestor_selected))=stack.last_mut() {\n        if found.len()==wanted.len() {break;}\n        let Some(layer)=layers.get(*index) else {stack.pop();continue;};\n        *index+=1;\n",
+   "note": "no node cap; the walk ends at the last selected layer"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🎚️transform/🦀️.rs",
+   "find": "    let mut remaining=4_096usize;\n    while let Some((layers,index,parent,editable,ancestor_selected))=stack.last_mut() {\n        let Some(layer)=layers.get(*index) else {stack.pop();continue;};\n        *index+=1;\n        remaining=remaining.checked_sub(1).ok_or_else(||Fault::from(\"drawing.artboard.exceeds-arrangement-capacity\"))?;\n",
+   "replace": "    let mut found=0usize;\n    while let Some((layers,index,parent,editable,ancestor_selected))=stack.last_mut() {\n        if found==wanted.len() {break;}\n        let Some(layer)=layers.get(*index) else {stack.pop();continue;};\n        *index+=1;\n",
+   "note": "no node cap"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🎚️transform/🦀️.rs",
+   "find": "        if chosen {\n            if !editable {",
+   "replace": "        if chosen {\n            found+=1;\n            if !editable {",
+   "note": "count the found layers"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "    let mut remaining = 4_096usize;\n    while let Some((layers, index, parent)) = stack.last_mut() {",
+   "replace": "    while let Some((layers, index, parent)) = stack.last_mut() {",
+   "note": "the walk ends at the named path"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "        *index += 1;\n        remaining = remaining.checked_sub(1)?;\n",
+   "replace": "        *index += 1;\n",
+   "note": "no node cap"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "const PEN_LOOKUP_NODES: usize = 16_384;\n",
+   "replace": "",
+   "note": "unused"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "        let mut remaining = PEN_LOOKUP_NODES;\n",
+   "replace": "",
+   "note": "no node cap"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "            let Some(layer) = layers.get(index).filter(|_| remaining > 0) else {",
+   "replace": "            let Some(layer) = layers.get(index).filter(|_| sources.len() < wanted.len()) else {",
+   "note": "ends when every selected path is found instead of dropping paths silently"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖊️pen-draft/🦀️.rs",
+   "find": "            *next += 1;\n            remaining -= 1;\n",
+   "replace": "            *next += 1;\n",
+   "note": "no node cap"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/changed-row-work/fixture.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧫️fixtures/🧮️changed-row-work/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/changed-row-work/walk.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🧮️changed-row-work/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/changed-row-work/oracle.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🧮️changed-row-work/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/changed-row-work/copy.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🧮️changed-row-work/🦀️.rs"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "cold-apply: ColdPreparationBounds are not installed for draw. The publication copy demand is snapshot_bytes(base), which does not see the mutation, and one uninterruptible Decide turn must be granted all of it: billing changed rows would leave a large list operation Blocked for ever, and any bounds also turn off one-copy adoption (adopts_staged). Needs a resumable apply in the framework store."
+ ]
+}

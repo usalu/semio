@@ -1,0 +1,45 @@
+[
+  {
+    "target": "native generation",
+    "phase": "resolving",
+    "progress": [
+      1,
+      3
+    ],
+    "en": "Preparing plugin updates · 1/3",
+    "de": "Plugin-Aktualisierungen werden vorbereitet · 1/3"
+  },
+  {
+    "target": "native generation",
+    "phase": "loading",
+    "progress": [
+      2,
+      3
+    ],
+    "en": "Applying plugin updates · 2/3",
+    "de": "Plugin-Aktualisierungen werden angewendet · 2/3"
+  },
+  {
+    "target": "native generation",
+    "phase": "cancelled",
+    "en": "Plugin update cancelled",
+    "de": "Plugin-Aktualisierung abgebrochen"
+  },
+  {
+    "target": "native generation",
+    "phase": "failed",
+    "reason": "E42",
+    "en": "Plugins could not be updated: E42",
+    "de": "Plugins konnten nicht aktualisiert werden: E42"
+  },
+  {
+    "target": "stdio-video",
+    "phase": "loading",
+    "progress": [
+      1,
+      2
+    ],
+    "en": "Loading plugin stdio-video · 1/2",
+    "de": "Plugin wird geladen stdio-video · 1/2"
+  }
+]

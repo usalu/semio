@@ -247,3 +247,17 @@ fn paste_honours_the_placement_position_and_never_coincides() {
     assert_ne!(twice.step_payloads[4].measure, twice.step_payloads[3].measure);
     assert_ne!(twice.step_payloads[4].measure, twice.step_payloads[1].measure);
 }
+
+
+/// 🛑️ A finite coordinate whose next paste offset rounds back to itself must not hang the editor.
+#[test]
+fn paste_refuses_when_no_distinct_offset_is_representable() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📋️paste-placement.json")).expect("paste fixture");
+    let x = fixture["cases"][1]["x"].as_f64().expect("finite coordinate");
+    let mut snapshot = base();
+    let ProcessMeasure::Drill { pose, .. } = &mut snapshot.step_payloads[1].measure else { panic!("drill fixture") };
+    pose.position[0] = x;
+    let fragment = clipboard::copy_fragment(&snapshot, &ids(&["b"])).expect("copy");
+    let Err(ClipboardError::Refused(fault)) = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation("first")) else { panic!("distinct placement must be refused") };
+    assert_eq!(fault.code.as_str(), "process3d.clipboard.no-distinct-position");
+}

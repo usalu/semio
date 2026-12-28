@@ -112,3 +112,30 @@ async fn appended_transitions_decode_in_append_order_across_commits() {
     assert_eq!(decoded.transitions, log.transitions.iter().rev().cloned().collect::<Vec<_>>());
 }
 //#endregion 🔖️Append
+
+/// 🧮️ Every emitted edit fits the reader's separate forward and inverse operation authorities.
+#[semio_framework_async_macros::async_test]
+async fn history_operation_count_authority_matches_reader() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("operations.json")).unwrap();
+    let count = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+    assert_eq!(count(&corpus["maximum"]), ProtocolLimits::default().max_op_count_per_edit as usize);
+    for row in corpus["cases"].as_array().unwrap() {
+        let mut log = sample_log().await;
+        let payload = OpPayload { text: Some("set x 1".to_string()), binary: None };
+        let forward = count(&row["forward"]);
+        let inverse = count(&row["inverse"]);
+        let write_inverse = row["writeInverse"].as_bool().unwrap();
+        log.edits[0].ops = vec![payload.clone(); forward].into();
+        log.edits[0].inverse = vec![payload; inverse].into();
+        log.edits[0].meta = None;
+        let result = encode_history(&log, &EncodeOptions { write_backwards_section: write_inverse, ..EncodeOptions::default() }).await;
+        if row["accepted"].as_bool().unwrap() {
+            let bytes = result.unwrap();
+            let reopened = decode_history(&bytes, &DecodeOptions::default()).await.unwrap();
+            assert_eq!(reopened.edits[0].ops.len(), forward, "{}", row["id"]);
+            assert_eq!(reopened.edits[0].inverse.len(), if write_inverse { inverse } else { 0 }, "{}", row["id"]);
+        } else {
+            assert!(matches!(result, Err(ProtocolError::LimitExceeded(_))), "{}", row["id"]);
+        }
+    }
+}

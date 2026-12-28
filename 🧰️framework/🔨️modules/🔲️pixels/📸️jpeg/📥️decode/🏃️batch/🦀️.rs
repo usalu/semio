@@ -1,7 +1,11 @@
-//! 🏃️ Batched hot actions of the JPEG decoder. A batch performs many actions of one kind in one
-//! tight loop and charges exactly what the same actions cost one at a time. See [`super`].
+//! 🏃️ The hot actions of the JPEG decoder. One action is a run of at most [`RUN_WORK`] work units,
+//! less when the turn's work runs short, so the actions a turn grants move whole images while the
+//! time between two cancellation checks stays well under a millisecond. See [`super`].
 
 use super::*;
+
+/// 📏️ The most work units one action performs.
+const RUN_WORK:u64=32_768;
 
 /// 🎫️ What the turn may still spend.
 #[derive(Clone,Copy)]
@@ -18,39 +22,61 @@ impl Batch{
 }
 
 impl JpegDecodeJob{
- /// ⏩️ Runs the hot phase as far as the turn allows; an empty batch leaves the next action to the single step.
- pub(super) fn batch(&mut self,left:Left)->Batch{
+ /// ⏩️ Runs the hot phase as far as the grant and `continue_work` allow; an empty batch leaves the next action to the single step.
+ pub(super) fn batch(&mut self,left:Left,continue_work:&mut dyn FnMut()->bool)->Batch{
   let mut batch=Batch::default();
   match self.phase{
-   "entropy"=>self.entropy_batch(left,&mut batch),
-   "transform"=>self.transform_batch(left,&mut batch),
-   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch),
+   "initialize"=>self.initialize_batch(left,&mut batch,continue_work),
+   "entropy"=>self.entropy_batch(left,&mut batch,continue_work),
+   "transform"=>self.transform_batch(left,&mut batch,continue_work),
+   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch,continue_work),
    _=>{}
   }
   batch
  }
- fn entropy_batch(&mut self,left:Left,batch:&mut Batch){
-  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window(){
-   self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
-   batch.items+=1;batch.copy_bytes+=256;batch.work+=performed;
-   batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
+ fn initialize_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
+  while self.phase=="initialize"&&batch.affords(left,1,256,256)==1&&continue_work(){
+   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
+   while self.phase=="initialize"&&run+256<=room{run+=self.initialize_step();}
+   batch.add(1,256,run);
+  }
+ }
+ fn entropy_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
+  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window()&&continue_work(){
+   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
+   while run+64<=room&&self.phase=="entropy"&&!self.pending_source_window(){
+    self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
+    run+=performed;
+    batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
+    if batch.failure.is_some(){break}
+   }
+   batch.add(1,256,run);
    if batch.failure.is_some(){return}
   }
  }
- fn transform_batch(&mut self,left:Left,batch:&mut Batch){
-  while self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1{
-   let work=if self.transform_stage==0{1}else{self.points as u64};let count=batch.affords(left,usize::MAX,64,work);
-   if count==0{return}
-   let done=self.transform_span(count);batch.add(done,64,work);
+ fn transform_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
+  while self.transform_ready()&&batch.affords(left,1,64,self.points as u64)==1&&continue_work(){
+   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
+   while self.transform_ready(){
+    let cost=if self.transform_stage==0{1}else{self.points as u64};let count=(room-run)/cost;
+    if count==0{break}
+    run+=self.transform_span(usize::try_from(count).unwrap_or(usize::MAX))as u64*cost;
+   }
+   batch.add(1,64,run);
   }
  }
- fn pixel_batch(&mut self,left:Left,batch:&mut Batch){
+ /// 🧮️ Whether a block still waits for its inverse transform.
+ fn transform_ready(&self)->bool{self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1&&self.transform_stage<=2}
+ fn pixel_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
   let width=self.output_width();
-  while self.pixels<self.output_pixels(){
-   let count=batch.affords(left,width-self.pixels%width,4,1);
-   if count==0{return}
-   let mut output=std::mem::take(&mut self.image.pixels);self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.image.pixels=output;
-   self.pixels+=count;batch.add(count,4,1);
+  while self.pixels<self.output_pixels()&&batch.affords(left,1,4,1)==1&&continue_work(){
+   let room=usize::try_from(RUN_WORK.min(left.work-batch.work)).unwrap_or(usize::MAX);let from=self.pixels;
+   let mut output=std::mem::take(&mut self.image.pixels);
+   while self.pixels<self.output_pixels()&&self.pixels-from<room{
+    let count=(width-self.pixels%width).min(room-(self.pixels-from));
+    self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.pixels+=count;
+   }
+   self.image.pixels=output;batch.add(1,4,(self.pixels-from)as u64);
   }
  }
 }

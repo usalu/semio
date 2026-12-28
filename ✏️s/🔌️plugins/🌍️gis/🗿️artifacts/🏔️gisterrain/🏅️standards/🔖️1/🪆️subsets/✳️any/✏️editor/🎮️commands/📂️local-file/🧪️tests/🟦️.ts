@@ -22,17 +22,18 @@ test("a callback is accepted when the picker schema holds and the payload fits t
 
 test("each wire envelope holds one file with every byte escaped", () => {
   expect(fixture.limits.wireBytes).toBe(2 * fixture.limits.geoJsonBytes + 4096);
-  expect(fixture.limits.terrainFileWireBytes).toBe(2 * fixture.limits.elevationBytes + 8192);
+  expect(fixture.limits.terrainFileWireBytes).toBe(Math.ceil(fixture.limits.tileBytes / 3) * 4 + 256 + 8192);
+  expect(fixture.limits.terrainFileWireBytes).toBeGreaterThan(2 * fixture.limits.elevationBytes);
   expect(new Set(fixture.fileActions).size).toBe(fixture.fileActions.length);
 });
 
 const dropApp = {
-  commands: drop.ports.map((port) => ({ id: port.command, args: [{ id: "fileDrop", schema: { options: port.accept.map((value) => ({ value })) } }, { id: "fileDropBytes", schema: { max: port.maximumBytes } }, { id: "fileDropText", schema: {} }] })),
+  commands: drop.ports.map((port) => ({ id: port.command, args: [{ id: "fileDrop", schema: { options: port.accept.map((value) => ({ value })) } }, { id: "fileDropBytes", schema: { max: port.maximumBytes } }, ...(port.readAs === "text" ? [{ id: "fileDropText", schema: {} }] : [])] })),
 } as unknown as Parameters<typeof fileDropPortV1>[0];
 
 test("each dropped file goes to the command that imports its format", () => {
   for (const file of drop.files) {
     const port = drop.ports.find((entry) => entry.command === file.command);
-    expect(fileDropPortV1(dropApp, { name: file.name, type: "" })).toEqual(port && { action: port.command, accept: port.accept, maximumBytes: port.maximumBytes, readAs: "text" });
+    expect(fileDropPortV1(dropApp, { name: file.name, type: "" })).toEqual(port && { action: port.command, accept: port.accept, maximumBytes: port.maximumBytes, ...(port.readAs === "text" ? { readAs: "text" } : {}) });
   }
 });

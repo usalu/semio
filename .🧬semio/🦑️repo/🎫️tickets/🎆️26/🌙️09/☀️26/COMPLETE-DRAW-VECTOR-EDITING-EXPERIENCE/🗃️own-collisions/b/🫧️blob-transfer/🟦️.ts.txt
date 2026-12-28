@@ -1,0 +1,235 @@
+/** 🫧️ Moves the stored content that references name between the browser blob store and an authority, over any socket that
+ * carries blob frames. Content addressed, so a transfer resumes by asking again: nothing about progress is persisted. It knows
+ * image trees and byte files and no artifact type.
+ * @see ../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts */
+import { byteChunks } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts";
+import { isByteReference, type BlobReference } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🫧️blob-reference/🟦️.ts";
+import { BLOB_QUERY_MAXIMUM, type BlobReply, type BlobRequest } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+import { blobLinks, imageLink, unwrapBlob, type TileLink } from "../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import type { BrowserBlobStore } from "../🧱️blob-cache/🗄️store/🟦️.ts";
+
+export type BlobTransferStore = Pick<BrowserBlobStore, "get" | "cache">;
+export type BlobTransferFaultCode = "blob.missing-local" | "blob.absent" | "blob.corrupt" | "blob.refused" | "blob.disconnected";
+export type BlobTransferProgress = Readonly<{ phase: "upload" | "download"; done: number; total: number; bytes: number }>;
+export type BlobTransferOptions = Readonly<{ signal?: AbortSignal; urgent?: boolean; onProgress?: (progress: BlobTransferProgress) => void }>;
+
+/** ⛔️ Why a transfer stopped; `wire` is the authority's refusal code. */
+export class BlobTransferFault extends Error {
+  readonly code: BlobTransferFaultCode;
+  readonly wire: string | undefined;
+  constructor(code: BlobTransferFaultCode, wire?: string) {
+    super(wire === undefined ? code : `${code} ${wire}`);
+    this.name = "BlobTransferFault";
+    this.code = code;
+    this.wire = wire;
+  }
+}
+
+/** 🚥️ Hands out a bounded number of transfers, urgent callers first; the answer releases the one taken. */
+export type BlobSlots = (signal?: AbortSignal, urgent?: boolean) => Promise<() => void>;
+
+export function blobSlots(limit: number): BlobSlots {
+  let free = limit;
+  const first: (() => void)[] = [], later: (() => void)[] = [];
+  const release = () => {
+    const next = first.shift() ?? later.shift();
+    if (next) next();
+    else free += 1;
+  };
+  return async (signal, urgent) => {
+    signal?.throwIfAborted();
+    if (free > 0) free -= 1;
+    else
+      await new Promise<void>((resolve, reject) => {
+        const waiting = urgent ? first : later;
+        const grant = () => {
+          signal?.removeEventListener("abort", abandon);
+          resolve();
+        };
+        const abandon = () => {
+          waiting.splice(waiting.indexOf(grant), 1);
+          reject(signal!.reason);
+        };
+        waiting.push(grant);
+        signal?.addEventListener("abort", abandon, { once: true });
+      });
+    let held = true;
+    return () => {
+      if (held) release();
+      held = false;
+    };
+  };
+}
+
+type Link = Readonly<{ hash: string; expand: (bytes: Uint8Array) => readonly Link[] }>;
+type Waiter = Readonly<{ resolve: (reply: BlobReply) => void; reject: (reason: unknown) => void }>;
+
+const leaf = (hash: string): Link => ({ hash, expand: () => [] });
+const tileLink = (link: TileLink): Link => ({ hash: link.hash, expand: bytes => blobLinks(link, bytes).map(tileLink) });
+const referenceLink = (reference: BlobReference): Link => (isByteReference(reference) ? { hash: reference.root, expand: bytes => byteChunks(reference, bytes).map(chunk => leaf(chunk.hash)) } : tileLink(imageLink(reference)));
+const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+async function pool<T>(items: readonly T[], workers: number, run: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const failures: unknown[] = [];
+  const work = async () => {
+    while (failures.length === 0 && next < items.length) await run(items[next++]!).catch(error => void failures.push(error));
+  };
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, work));
+  if (failures.length) throw failures[0];
+}
+
+export type BlobTransferPorts = Readonly<{
+  send: (request: BlobRequest) => void;
+  store: BlobTransferStore;
+  slots: BlobSlots;
+  workers: number;
+  busyDelayMs?: number;
+}>;
+
+/** 🔁️ The transfers of one socket. */
+export function createBlobTransfer({ send, store, slots, workers, busyDelayMs = 250 }: BlobTransferPorts) {
+  const waiters = new Map<string, Waiter[]>();
+  let queries = 0;
+
+  const settle = (key: string, reply: BlobReply) => {
+    const waiting = waiters.get(key);
+    waiters.delete(key);
+    for (const waiter of waiting ?? []) waiter.resolve(reply);
+  };
+
+  const ask = (key: string, request: BlobRequest, signal: AbortSignal | undefined): Promise<BlobReply> =>
+    new Promise((resolve, reject) => {
+      const abandon = () => waiter.reject(signal!.reason);
+      const done = () => signal?.removeEventListener("abort", abandon);
+      const waiter: Waiter = {
+        resolve: reply => (done(), resolve(reply)),
+        reject: reason => {
+          done();
+          waiters.set(key, (waiters.get(key) ?? []).filter(other => other !== waiter));
+          reject(reason);
+        },
+      };
+      signal?.addEventListener("abort", abandon, { once: true });
+      waiters.set(key, [...(waiters.get(key) ?? []), waiter]);
+      try {
+        send(request);
+      } catch (error) {
+        waiter.reject(error);
+      }
+    });
+
+  async function exchange(key: string, request: BlobRequest, signal: AbortSignal | undefined, urgent?: boolean): Promise<BlobReply> {
+    const release = await slots(signal, urgent);
+    try {
+      for (;;) {
+        signal?.throwIfAborted();
+        const reply = await ask(key, request, signal);
+        if (reply.kind !== "refused" || reply.code !== "sync.blob-busy") return reply;
+        await pause(busyDelayMs);
+      }
+    } finally {
+      release();
+    }
+  }
+
+  async function missingOf(hashes: readonly string[], signal: AbortSignal | undefined): Promise<Set<string>> {
+    const missing = new Set<string>();
+    for (let at = 0; at < hashes.length; at += BLOB_QUERY_MAXIMUM) {
+      const request = ++queries;
+      const reply = await exchange(`query:${request}`, { kind: "query", request, hashes: hashes.slice(at, at + BLOB_QUERY_MAXIMUM) }, signal);
+      if (reply.kind !== "missing") throw new BlobTransferFault("blob.refused");
+      for (const hash of reply.hashes) missing.add(hash);
+    }
+    return missing;
+  }
+
+  async function fetched(hash: string, signal: AbortSignal | undefined, urgent?: boolean): Promise<Uint8Array> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const reply = await exchange(`get:${hash}`, { kind: "get", hashes: [hash] }, signal, urgent);
+      if (reply.kind === "absent") throw new BlobTransferFault("blob.absent");
+      if (reply.kind !== "data") throw new BlobTransferFault("blob.refused", reply.kind === "refused" ? reply.code : undefined);
+      let raw: Uint8Array;
+      try {
+        raw = unwrapBlob(reply.encoding, reply.bytes, hash);
+      } catch {
+        continue;
+      }
+      await store.cache([{ hash, mediaType: "application/octet-stream", encoding: reply.encoding, bytes: reply.bytes }], { signal });
+      return raw;
+    }
+    throw new BlobTransferFault("blob.corrupt");
+  }
+
+  return {
+    /** 📨️ Takes one reply of the socket. */
+    receive(reply: BlobReply): void {
+      if (reply.kind === "missing") return settle(`query:${reply.request}`, reply);
+      if (reply.kind === "ack") return settle(`put:${reply.hash}`, reply);
+      if (reply.kind === "refused") settle(`put:${reply.hash}`, reply);
+      settle(`get:${reply.hash}`, reply);
+    },
+
+    /** 📤️ Sends every blob of `references` the authority does not show yet, children before the blobs that name them. A blob
+     * this store lacks is fine when the authority already shows it. */
+    async upload(references: readonly BlobReference[], { signal, onProgress }: BlobTransferOptions = {}): Promise<void> {
+      const seen = new Set<string>(), elsewhere: string[] = [];
+      for (let level = references.map(referenceLink); level.length; ) {
+        const next: Link[] = [];
+        for (const link of level) {
+          if (seen.has(link.hash)) continue;
+          seen.add(link.hash);
+          signal?.throwIfAborted();
+          const blob = await store.get(link.hash);
+          if (blob) next.push(...link.expand(unwrapBlob(blob.encoding, blob.bytes, link.hash)));
+          else elsewhere.push(link.hash);
+        }
+        level = next;
+      }
+      const missing = await missingOf([...seen], signal);
+      if (elsewhere.some(hash => missing.has(hash))) throw new BlobTransferFault("blob.missing-local");
+      const todo = [...seen].reverse().filter(hash => missing.has(hash));
+      let done = 0, bytes = 0;
+      await pool(todo, workers, async hash => {
+        const blob = await store.get(hash);
+        if (!blob) throw new BlobTransferFault("blob.missing-local");
+        const reply = await exchange(`put:${hash}`, { kind: "put", hash, encoding: blob.encoding, bytes: blob.bytes }, signal);
+        if (reply.kind !== "ack") throw new BlobTransferFault("blob.refused", reply.kind === "refused" ? reply.code : undefined);
+        onProgress?.({ phase: "upload", done: ++done, total: todo.length, bytes: (bytes += blob.bytes.length) });
+      });
+    },
+
+    /** 📥️ Fetches what this store lacks of `references`, tree level by tree level, verifying every blob before it is kept. */
+    async download(references: readonly BlobReference[], { signal, urgent, onProgress }: BlobTransferOptions = {}): Promise<void> {
+      const seen = new Set<string>();
+      let done = 0, bytes = 0, total = 0;
+      for (let level = references.map(referenceLink); level.length; ) {
+        const fresh = level.filter(link => !seen.has(link.hash) && Boolean(seen.add(link.hash))), next: Link[] = [];
+        total += fresh.length;
+        await pool(fresh, workers, async link => {
+          signal?.throwIfAborted();
+          const blob = await store.get(link.hash);
+          const raw = blob ? unwrapBlob(blob.encoding, blob.bytes, link.hash) : await fetched(link.hash, signal, urgent);
+          next.push(...link.expand(raw));
+          onProgress?.({ phase: "download", done: ++done, total, bytes: (bytes += raw.length) });
+        });
+        level = next;
+      }
+    },
+
+    /** 🎯️ The raw bytes of one blob, from this store or else from the authority: what a load that missed asks for. */
+    async blob(hash: string, { signal, urgent }: BlobTransferOptions = {}): Promise<Uint8Array> {
+      const held = await store.get(hash);
+      return held ? unwrapBlob(held.encoding, held.bytes, hash) : fetched(hash, signal, urgent);
+    },
+
+    /** 🔌️ The socket is gone: every waiting call stops; calling again resumes. */
+    reset(): void {
+      const waiting = [...waiters.values()].flat();
+      waiters.clear();
+      for (const waiter of waiting) waiter.reject(new BlobTransferFault("blob.disconnected"));
+    },
+  };
+}
+
+export type BlobTransfer = ReturnType<typeof createBlobTransfer>;

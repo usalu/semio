@@ -340,6 +340,66 @@ fn retained_window_input_refresh_admits_live_generation_after_a_committed_write_
     assert!(registry.terminal_is_empty());
 }
 
+/// ⏭️ A write that lands between the turns of one authority refresh never costs the refreshed write: the authority is
+/// taken from the root as it is in the turn that hands it over.
+fn a_write_between_refresh_turns_keeps_the_refreshed_write_body(cx: &mut semio_framework_job::StepContext<'_>) {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪟️retained-window-input/🔣️.json")).unwrap();
+    let expected = &fixture["liveWriteGeneration"];
+    let mut registry = WindowTransientOwnerRegistry::default();
+    registry.register::<ReplacementWindow>().unwrap();
+    let view = ViewModel {
+        window_id: Some("canvas-left".into()),
+        window_instances: vec![semio_framework::ViewWindowInstance { id: "canvas-left".into(), window_kind_id: "canvas".into() }],
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    let mutation = |revision| WindowTransientMutation::of::<ReplacementWindow>("canvas-left", semio_plugin_testing_fixtures_publication::publication_fixture::transient::mutations::change_publication_transient::ChangePublicationTransient { revision }.into());
+    let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 64 };
+    let publish = |registry: &mut WindowTransientOwnerRegistry, authority: &WindowTransientAuthority, revision: u64, cx: &mut semio_framework_job::StepContext<'_>| {
+        let mut publication = registry.begin(semio_framework_job::OperationId(1), authority, mutation(revision)).unwrap();
+        for _ in 0..1024 {
+            if matches!(advance_turn(registry, publication.as_mut(), grant, cx).unwrap(), store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_, _)) {
+                assert!(publication.acknowledge());
+                break;
+            }
+        }
+        publication.begin_close();
+        for _ in 0..1024 {
+            if matches!(polled_original(grant.retained_grant(),|effect|publication.close_step(grant.retained_grant().maximum_copy_bytes,effect)).unwrap(), RetainedCloneStep::Complete(_)) {
+                break;
+            }
+        }
+        assert!(publication.terminal_is_empty());
+    };
+    let mut live = registry.capture(Some(&view)).unwrap().unwrap();
+    let demand=registry.refresh_demands(&live,4096).unwrap();
+    funded_original(quoted(demand,1),|effect|registry.refresh(&mut live,effect)).unwrap();
+    let other = registry.capture(Some(&view)).unwrap().unwrap();
+    publish(&mut registry, &other, expected["firstRevision"].as_u64().unwrap(), cx);
+    for _ in 0..1024 {let demand=registry.refresh_demands(&live,4096).unwrap();if matches!(funded_original(quoted(demand,1),|effect|registry.refresh(&mut live,effect)).unwrap(),semio_plugin_window_config_mutation::refresh::WindowAuthorityRefreshStep::Ready(_)){break;}}
+    assert!(!registry.overtaken(&live), "the refreshed authority is the root as it is now");
+    publish(&mut registry, &live, expected["liveRevision"].as_u64().unwrap(), cx);
+    assert!(registry.overtaken(&live), "its own write moves the root past it");
+    for authority in [other, live] {
+        crate::window_mutation_tests::tests::close_with(authority,||{let demand=registry.maintenance_demands(4096).unwrap();funded_original(quoted(demand,1),|effect|registry.maintenance_step(effect)).unwrap();});
+    }
+    for _ in 0..2048 {
+        if matches!(funded_original(original_transient_grant(),|effect|registry.close_step(effect)).unwrap(), PluginLifecycleStep::Complete(_)) {
+            break;
+        }
+    }
+    assert!(registry.terminal_is_empty());
+}
+
+#[test]
+fn a_write_between_refresh_turns_keeps_the_refreshed_write() {
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");
+    let mut context = caller.context();
+    a_write_between_refresh_turns_keeps_the_refreshed_write_body(&mut context);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("original caller paid terminal retirement");
+}
+
 #[test]
 fn retained_window_input_replacement_rejects_old_authority_and_publication() {
     let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original caller policy admission");

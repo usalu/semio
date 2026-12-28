@@ -1,0 +1,19 @@
+{
+  "rules": [{"minimumMemoryGibibytes": 32, "minimumCores": 8, "count": 4}],
+  "otherwise": 2,
+  "counts": [
+    {"memoryGibibytes": 32, "cores": 10, "count": 4},
+    {"memoryGibibytes": 64, "cores": 16, "count": 4},
+    {"memoryGibibytes": 16, "cores": 10, "count": 2},
+    {"memoryGibibytes": 64, "cores": 4, "count": 2}
+  ],
+  "picks": [
+    {"name": "same stage wins over older", "stage": "a", "slots": [{"index": 0, "free": true, "exists": true, "finished": true, "stage": "b", "usedAt": 1}, {"index": 1, "free": true, "exists": true, "finished": true, "stage": "a", "usedAt": 9}], "pick": 1},
+    {"name": "unused longest", "stage": "c", "slots": [{"index": 0, "free": true, "exists": true, "finished": true, "stage": "b", "usedAt": 7}, {"index": 1, "free": true, "exists": true, "finished": true, "stage": "a", "usedAt": 3}], "pick": 1},
+    {"name": "finished before empty", "stage": "c", "slots": [{"index": 0, "free": true, "exists": false, "finished": false, "usedAt": 0}, {"index": 1, "free": true, "exists": true, "finished": true, "stage": "a", "usedAt": 3}], "pick": 1},
+    {"name": "unfinished before empty, so its number is used again", "stage": "c", "slots": [{"index": 0, "free": true, "exists": true, "finished": false, "usedAt": 0}, {"index": 1, "free": true, "exists": false, "finished": false, "usedAt": 0}], "pick": 0},
+    {"name": "same stage unfinished is not preferred", "stage": "a", "slots": [{"index": 0, "free": true, "exists": true, "finished": false, "stage": "a", "usedAt": 9}, {"index": 1, "free": true, "exists": true, "finished": true, "stage": "b", "usedAt": 3}], "pick": 1},
+    {"name": "held are never taken", "stage": "a", "slots": [{"index": 0, "free": false, "exists": true, "finished": false, "stage": "a", "usedAt": 9}, {"index": 1, "free": true, "exists": true, "finished": false, "usedAt": 0}], "pick": 1},
+    {"name": "all held", "stage": "a", "slots": [{"index": 0, "free": false, "exists": true, "finished": false, "usedAt": 0}], "pick": null}
+  ]
+}

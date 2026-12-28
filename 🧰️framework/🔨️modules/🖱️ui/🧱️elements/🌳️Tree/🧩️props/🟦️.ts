@@ -48,10 +48,20 @@ export interface TreeSectionProps {
   windowAttributes?: TreeWindowDomAttributes;
 }
 
+/** 🧭️ Alternative branches of a single tree item. */
+export interface TreeBranchProps {
+  /** 🌿️ Total number of alternative branches. When > 0, shows branch navigation. */
+  branchCount?: number;
+  /** 🟢️ Currently active branch index (0-based). */
+  activeBranchIndex?: number;
+  /** 🍴️ Callback when the user navigates to a different branch. */
+  onBranchChange?: (index: number) => void;
+}
+
 /**
  * 🪾️ SortableTreeItemProps holds the data fields for a SortableTreeItemProps record.
  **/
-export interface SortableTreeItemProps {
+export interface SortableTreeItemProps extends TreeBranchProps, Pick<TreeItemProps, "open" | "onOpenChange" | "focusPath"> {
   id: string;
   /** 🗝️ The authored node key of the row, stamped as `data-ui-node-key`: what a scripted or assistive reader finds the row by when its name is model data or changes with the language. */
   nodeKey?: string;
@@ -81,7 +91,7 @@ export interface SortableTreeItemProps {
 /**
  * 🌴️ TreeItemProps holds the data fields for a TreeItemProps record.
  **/
-export interface TreeItemProps {
+export interface TreeItemProps extends TreeBranchProps {
   focusPath?: readonly string[];
   label?: React.ReactNode;
   ariaLabel?: string;
@@ -113,12 +123,6 @@ export interface TreeItemProps {
   onDragOver?: React.DragEventHandler<HTMLDivElement>;
   onDragLeave?: React.DragEventHandler<HTMLDivElement>;
   onDrop?: React.DragEventHandler<HTMLDivElement>;
-  /** 🌿️ Total number of alternative branches. When > 0, shows branch navigation. */
-  branchCount?: number;
-  /** 🟢️ Currently active branch index (0-based). */
-  activeBranchIndex?: number;
-  /** 🍴️ Callback when the user navigates to a different branch. */
-  onBranchChange?: (index: number) => void;
   onPointerEnter?: () => void;
   onPointerLeave?: () => void;
   onPointerDown?: React.PointerEventHandler<HTMLDivElement>;

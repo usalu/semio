@@ -50,7 +50,7 @@ export function provisionalMarks(ids: readonly string[], frame: CanvasLabelFrame
   });
 }
 
-const SHAPES: Record<ProvisionalMark["shape"], string> = { frame: "rounded-sm border border-dashed border-foreground", rule: "border-t border-dashed border-foreground", dot: "rounded-full bg-foreground ring-2 ring-background" };
+const SHAPES: Record<ProvisionalMark["shape"], string> = { frame: "border border-dashed border-foreground", rule: "border-t border-dashed border-foreground", dot: "rounded-full bg-foreground ring-2 ring-background" };
 
 export function GraphProvisionalMarks({ ids, marks, label }: { readonly ids: readonly string[]; readonly marks: readonly ProvisionalMark[]; readonly label: string }) {
   return (

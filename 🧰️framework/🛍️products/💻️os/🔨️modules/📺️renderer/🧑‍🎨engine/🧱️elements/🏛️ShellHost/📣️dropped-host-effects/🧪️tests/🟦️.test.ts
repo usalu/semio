@@ -9,6 +9,8 @@ test("only the loss of a person's work is a message to the person", () => {
     expect(persons, row.name).toBe(row.notice);
     const shown: string[] = [];
     reportDroppedHostEffectsV1(["requestSync"], persons, "de", (text) => shown.push(text));
+    expect(shown, `${row.name}: a sync request is nothing to lose`).toEqual([]);
+    reportDroppedHostEffectsV1(["requestSync", { setActiveUtility: {} }], persons, "de", (text) => shown.push(text));
     expect(shown.length, row.name).toBe(row.notice ? 1 : 0);
   }
 });

@@ -247,8 +247,13 @@ describe("pure journey rules", () => {
   test("the runner lists the most basic journeys first and the heaviest last", () => {
     const run = spawnSync(process.execPath, [join(import.meta.dir, "xlsx-user-journeys.ts"), "--list"], { encoding: "utf8", cwd: root });
     const names = run.stdout.trim().split("\n");
-    expect([run.status, names.length, new Set(names).size]).toEqual([0, 26, 26]);
-    expect([...names.slice(0, 4), ...names.slice(-2)]).toEqual(["roundtrip", "localized", "selection", "formula-bar", "large", "screen"]);
+    expect(run.status).toBe(0);
+    expect(names).toEqual([
+      "typing", "typing-slow", "typing-past-the-end", "roundtrip", "localized", "selection", "formula-bar",
+      "formula-entry", "history", "bulk", "structure", "layout", "formats", "styles", "fill", "find",
+      "sort-filter", "tables", "notes", "rules", "protection", "today", "csv", "viewer", "arrays", "chain",
+      "window-model", "large", "screen",
+    ]);
   }, 60_000);
 
   test("every English entry has a German one", () => {

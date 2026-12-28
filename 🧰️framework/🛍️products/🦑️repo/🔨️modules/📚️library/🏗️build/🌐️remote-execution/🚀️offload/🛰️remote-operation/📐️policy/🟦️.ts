@@ -36,7 +36,7 @@ export const remoteImplementationFloorWantedV1=(operation:string):boolean=>(REMO
  * @see ../🧬️schema/🔣️.json */
 export type RemoteNativeSourceRequestV1=Readonly<{version:1;source:Readonly<{version:1;algorithm:"sha256-path-content-v1";digest:string;files:number}>;platform:"linux"|"win32"|"darwin";arch:"x64"|"arm64"}>;
 export type RemoteRetainedSourceRequestV1=Readonly<{version:1;digest:string}>;
-export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;nativeSource?:RemoteNativeSourceRequestV1;retainedSource?:RemoteRetainedSourceRequestV1;carriedSource?:import("../🧳️carried-source/🟦️.ts").CarriedSourceRequestV1;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[];implementationFloor?:RemoteImplementationFloorV1;pins?:readonly RemotePinV1[];closure?:RemoteClosureV1}>;
+export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;nativeSource?:RemoteNativeSourceRequestV1;retainedSource?:RemoteRetainedSourceRequestV1;carriedSource?:import("../🧳️carried-source/🟦️.ts").CarriedSourceRequestV1;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[];implementationFloor?:RemoteImplementationFloorV1;toolSources?:Readonly<{entries:readonly string[];sources:string}>;pins?:readonly RemotePinV1[];closure?:RemoteClosureV1}>;
 
 /** 🚨️ A typed bilingual fault. */
 export type RemoteFaultV1=Readonly<{code:string;en:string;de:string}>;
@@ -226,13 +226,13 @@ export function remoteProgressLineV1(language:"en"|"de",operation:string,worker:
 
 /** 🔎️ The part of a failed worker's output that tells why it failed: without the run footer (`Run <id> ended with exit code N: ...`), the bracketed capacity and implementation notices and the compiler command lines (`process didn't exit successfully: `rustc ...``, with the `Caused by:` line above). When compiler diagnostics (`error:` or `error[E....]:` blocks, each up to its blank line, with their `-->` location lines) other than the closing summaries (`could not compile`, `aborting due to`) are present, the tail is those blocks followed by the summaries, bounded to the FIRST `characters` (the first error is the cause, the rest cascades); otherwise the remaining lines, bounded to the last `characters`.
  * @see ../🧪️tests/failure-tail.json the vectors, ../🧪️tests/failure-tail.py the independent oracle */
-export function remoteFailureTailV1(text:string,characters:number):string{
+export function remoteFailureTailV1(text:string,characters:number,diagnosticsOnly=false):string{
  const noise=/^(Run \S+ ended with exit code|\[(capacity|implementation)\]|Reading the project graph slice|\[repo\] still working)/u,command=/process didn't exit successfully:/u,all=text.split("\n"),lines:string[]=[];
  for(const [at,line] of all.entries())if(!noise.test(line)&&!command.test(line)&&!(/^Caused by:\s*$/u.test(line)&&command.test(all[at+1]??"")))lines.push(line);
  const starts=/^error(\[E\d+\])?:/u,summary=/^error: (could not compile|aborting due to)/u,blocks:string[][]=[];
  for(let at=0;at<lines.length;at++)if(starts.test(lines[at]!)){const block=[lines[at]!];while(++at<lines.length&&lines[at]!.trim()!=="")block.push(lines[at]!);blocks.push(block);}
  const cause=blocks.filter(block=>!summary.test(block[0]!)),closing=blocks.filter(block=>summary.test(block[0]!));
- if(cause.length===0)return lines.join("\n").trim().slice(-characters);
+ if(cause.length===0&&!diagnosticsOnly)return lines.join("\n").trim().slice(-characters);
  return [...cause,...closing].map(block=>block.join("\n")).join("\n\n").slice(0,characters);
 }
 

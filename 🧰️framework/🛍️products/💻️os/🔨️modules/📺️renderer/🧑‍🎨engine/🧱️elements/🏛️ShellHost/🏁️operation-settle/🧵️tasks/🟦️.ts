@@ -31,28 +31,34 @@ export function cancelOperationTaskV1(id: string): boolean {
 }
 /** 📸️ Stable published operation rows. */
 export function operationTasksSnapshotV1(): readonly OperationTaskV1[] { return snapshot; }
+/** 📷️ The shown file imports, which the window reports next to its content and not only in the task list. */
+export function importOperationTasksV1(rows: readonly OperationTaskV1[]): readonly OperationTaskV1[] { return rows.filter(row => /(?:^|[.:/])import(?:[A-Z]|$)/.test(row.actionId ?? "")); }
 /** 👂️ Subscribes to operation inventory changes. */
 export function subscribeOperationTasksV1(listener: () => void): () => void { listeners.add(listener); return () => listeners.delete(listener); }
 
 /** 🏁️ Owns an admitted operation until its exact completion or owner retirement. */
-export function beginDispatchedOperationTaskV1(input: { readonly title: string; readonly actionId?: string; readonly owner: string; readonly instanceId: number; readonly current: () => boolean; readonly subscribe: (listener: (event: { instanceId: number; operation: bigint }) => void) => () => void; readonly subscribeTerminal?: (listener: (event: { receiver: number; operation: bigint; generation: bigint; payloadLength?: number }) => void) => () => void; readonly revealMs?: number }) {
+export function beginDispatchedOperationTaskV1(input: { readonly title: string; readonly actionId?: string; readonly owner: string; readonly instanceId: number; readonly current: () => boolean; readonly signal?: AbortSignal; readonly subscribe: (listener: (event: { instanceId: number; operation: bigint }) => void) => () => void; readonly subscribeTerminal?: (listener: (event: { receiver: number; operation: bigint; generation: bigint; payloadLength?: number }) => void) => () => void; readonly revealMs?: number }) {
   let operation: bigint | undefined, generation: bigint | undefined, task: ReturnType<typeof beginOperationTaskV1> | undefined, ended = false;
   const early: { operation: bigint; generation?: bigint }[] = [];
   let disposeCompletion = () => {}, disposeTerminal = () => {};
-  const finish = () => { if (ended) return; ended = true; disposeCompletion(); disposeTerminal(); task?.end(); };
+  const abort = () => { if (!ended) task?.cancel(); };
+  const finish = () => { if (ended) return; ended = true; input.signal?.removeEventListener("abort", abort); disposeCompletion(); disposeTerminal(); task?.end(); };
   const receive = (id: bigint, gen?: bigint) => {
     if (ended) return;
     if (operation === undefined) { early.push({ operation: id, generation: gen }); if (early.length > 64) early.shift(); return; }
     if (operation === id && (gen === undefined || gen === generation)) finish();
   };
   disposeCompletion = input.subscribe(event => { if (event.instanceId === input.instanceId) receive(event.operation); });
-  disposeTerminal = input.subscribeTerminal?.(event => { if (event.receiver === input.instanceId) receive(event.operation, event.generation); }) ?? (() => {});
+  try { disposeTerminal = input.subscribeTerminal?.(event => { if (event.receiver === input.instanceId) receive(event.operation, event.generation); }) ?? (() => {}); }
+  catch (error) { finish(); throw error; }
+  if (!input.signal?.aborted) input.signal?.addEventListener("abort", abort, { once: true });
   return {
-    admit(id: bigint, cancel: () => Promise<{ readonly kind: string }>, gen?: bigint) {
+    admit(id: bigint, cancel: () => Promise<{ readonly kind: string }>, gen?: bigint, revealMs: number | undefined = input.revealMs) {
       if (ended) return;
       operation = id; generation = gen;
       if (!input.current() || early.some(event => event.operation === id && (event.generation === undefined || event.generation === gen))) { finish(); return; }
-      task = beginOperationTaskV1({ title: input.title, actionId: input.actionId, owner: input.owner, current: input.current, cancel, revealMs: input.revealMs, onEnd: finish });
+      task = beginOperationTaskV1({ title: input.title, actionId: input.actionId, owner: input.owner, current: input.current, cancel, revealMs, onEnd: finish });
+      if (input.signal?.aborted) task.cancel();
     },
     /** 🛑️ Cancels the admitted operation, shown or not; without one nothing happens. */
     cancel() { if (!ended) task?.cancel(); },

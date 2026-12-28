@@ -11,7 +11,7 @@ import { resolvePlaygroundBoot } from "@semio-tech/framework";
 import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️registry/🟦️.ts";
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
-import { resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
+import { readBootDefaultExampleV1, resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
 import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
@@ -55,7 +55,7 @@ const locks = {
  * the same document on 6018 and 6118. A static site's editor page seeds the example its declaration names.
  * It seeds a DEFAULT, never a lock: the picker stays live. */
 const defaults = {
-  exampleId: typeof window === "undefined" ? import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined : resolveBootQueryExampleId(window.location.search, siteExampleV1(site) || import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined),
+  exampleId: typeof window === "undefined" ? import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined : resolveBootQueryExampleId(window.location.search, siteExampleV1(site) || readBootDefaultExampleV1(document) || import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined),
 };
 
 if (typeof document !== "undefined" && document.getElementById("root") != null ) {

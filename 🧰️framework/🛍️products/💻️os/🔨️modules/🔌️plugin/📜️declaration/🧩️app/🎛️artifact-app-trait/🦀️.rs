@@ -212,6 +212,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
     /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
     fn config_follows_document_edit(_verb: &str) -> bool { false }
+    /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
+    /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
+    /// running it again on the edited document. No verb declares it unless the app says so.
+    fn command_ignores_document(_verb: &str) -> bool { false }
     /// ⏳️ What a typed operation's progress change or retirement dirties in THIS app: the bodies that render
     /// `ArtifactView::operations`. Only the app knows which of its bodies show them, so the default refreshes
     /// nothing — an operation's progress never widens the dirty scope its own result declared.
@@ -637,7 +641,7 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 📋️ The whole emission of one `copy`, `cut` or `paste` against the given document and selection — what the agent lane
     /// previews, carrying the copied fragment in its result instead of writing any clipboard. Default: nothing.
-    fn clipboard_emit(_verb: &str, _args: Option<&semio_framework_value::DslValue>, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &protocol::InteractionState) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+    fn clipboard_emit(_verb: &str, _args: Option<&semio_framework_value::DslValue>, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &protocol::InteractionState, _locale: Option<semio_ui_locale::Locale>) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         Ok(semio_plugin_decl_emission::Emit::default())
     }
     async fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
@@ -863,6 +867,9 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         Err(MediaError::NotImplemented)
     }
+    /// 🔁️ Judges the mutations of a rebasable operation against the document that moved meanwhile: `true` publishes them on it, `false` keeps the operation strict, a fault refuses it.
+    fn admit_rebased_publication(_snapshot: &Self::Snapshot, _mutations: &[Self::Mutation], _locale: &str) -> Result<bool, Fault> { Ok(false) }
+
     /// 📥️ Declares one exact binary archive input independently of natural-file export.
     fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
 

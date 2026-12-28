@@ -305,8 +305,8 @@
                 cells.try_push(text(cell)).unwrap_or_else(|_| panic!("bounded fixture"));
                 cell_ids.try_push(text(id)).unwrap_or_else(|_| panic!("bounded fixture"));
             }
-            let row = TreeNode::try_new("row-1", Component::TableRow(TableRowProps { cells, row_actions: UiFixedList::default(), target: None, cell_ids })).expect("bounded fixture");
-            let table = TreeNode::try_new("grid", Component::Table(TableProps { label: Label(text("Sheet")), columns: UiFixedList::default(), row_label: None, column_label: None, actions_label: None, window: None, column_window: None, interaction_domain: Some(text("items")), granularity: Some(text("item")) }))
+            let row = TreeNode::try_new("row-1", Component::TableRow(TableRowProps { cells, row_actions: UiFixedList::default(), target: None, cell_ids, header: None })).expect("bounded fixture");
+            let table = TreeNode::try_new("grid", Component::Table(TableProps { row_headers: None, label: Label(text("Sheet")), columns: UiFixedList::default(), row_label: None, column_label: None, actions_label: None, window: None, column_window: None, frozen_rows: None, frozen_columns: None, keyboard_end: None, interaction_domain: Some(text("items")), granularity: Some(text("item")) }))
                 .expect("bounded fixture")
                 .try_with_children([row])
                 .unwrap_or_else(|_| panic!("bounded fixture"));

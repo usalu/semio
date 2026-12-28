@@ -64,7 +64,7 @@ use tree_props::credited_target;
 #[path = "🗃️table-image-extension-and-component/🦀️.rs"]
 mod table_image_extension_and_component;
 pub use table_image_extension_and_component::{
-    Component, ExtensionProps, ImageProps, TableProps, TableRowProps,
+    Component, ExtensionProps, ImageProps, TableCellCoordinate, TableProps, TableRowProps,
 };
 
 //#endregion 🎛️Enums

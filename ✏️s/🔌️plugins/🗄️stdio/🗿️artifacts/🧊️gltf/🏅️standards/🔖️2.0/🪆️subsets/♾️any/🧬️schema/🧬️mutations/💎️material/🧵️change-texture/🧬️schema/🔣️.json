@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-material-texture/schema.json",
+  "title": "GltfChangeMaterialTexturePayload",
+  "x-semio-inverse-rows": {
+    "bounded": 2
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "material",
+    "slot",
+    "binding",
+    "prune"
+  ],
+  "properties": {
+    "material": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Material",
+          "de": "Material"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "slot": {
+      "type": "string",
+      "enum": [
+        "baseColor",
+        "metallicRoughness",
+        "normal",
+        "occlusion",
+        "emissive"
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Texture slot",
+          "de": "Texturplatz"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "binding": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfTextureInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Texture",
+          "de": "Textur"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "prune": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Drop empty block",
+          "de": "Leeren Block entfernen"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "restoring": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Restores an earlier state",
+          "de": "Stellt einen früheren Stand wieder her"
+        },
+        "description": {
+          "en": "Set only by undo: the references are taken as they were.",
+          "de": "Setzt nur das Rückgängigmachen: die Verweise gelten, wie sie waren."
+        },
+        "group": "value",
+        "order": 50
+      }
+    }
+  },
+  "$defs": {
+    "ChangeMaterialTextureMutation": {
+      "description": "The whole wire of ChangeMaterialTextureMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

@@ -2814,7 +2814,6 @@ dependencies = [
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-operations-kernel",
- "semio-framework-3d-mesh-reconstruction",
  "semio-framework-value",
 ]
 
@@ -13985,6 +13984,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-gltf-draco"
+version = "0.1.0"
+
+[[package]]
 name = "semio-s-artifact-stdio-gltf-exports-graphql"
 version = "0.1.0"
 
@@ -14587,6 +14590,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-s-artifact-stdio-gltf-draco",
  "semio-s-artifact-stdio-gltf-exports-graphql",
  "semio-s-artifact-stdio-gltf-exports-json",
  "semio-s-artifact-stdio-gltf-exports-proto",

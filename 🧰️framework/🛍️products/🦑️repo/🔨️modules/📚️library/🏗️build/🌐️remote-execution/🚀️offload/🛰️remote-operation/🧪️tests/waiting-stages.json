@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "stages": [
+        "QUEUED"
+      ],
+      "accepted": false
+    },
+    {
+      "stages": [
+        "QUEUED",
+        "EXECUTING",
+        "QUEUED"
+      ],
+      "accepted": true
+    }
+  ]
+}

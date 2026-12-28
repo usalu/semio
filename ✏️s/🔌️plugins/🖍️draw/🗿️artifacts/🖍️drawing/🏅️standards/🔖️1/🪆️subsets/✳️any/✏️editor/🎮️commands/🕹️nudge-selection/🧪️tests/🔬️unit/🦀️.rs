@@ -54,11 +54,12 @@ fn nudge_rejects_unavailable_targets_without_mutating_source() {
 }
 
 #[test]
-fn other_utilities_and_empty_point_selection_do_not_move_layers() {
+fn every_tool_moves_the_selected_layers_and_node_editing_without_points_moves_nothing() {
     let source=document();let mut session=DrawingSession::default();session.interaction.ids=vec!["child".into()];
-    for utility in ["editNodes","pen","trace","shapeRect"] {
-        session.active_utility_id=utility.into();assert!(plan(&source,&session,[1.0,0.0]).unwrap().artifact_mutations.is_empty());
+    for utility in ["pen","trace","shapeRect","pencil"] {
+        session.active_utility_id=utility.into();assert_eq!(plan(&source,&mut session,[1.0,0.0]).unwrap().artifact_mutations.len(),1,"{utility}");
     }
+    session.active_utility_id="editNodes".into();assert!(plan(&source,&mut session,[1.0,0.0]).unwrap().artifact_mutations.is_empty());
 }
 
 #[test]
@@ -70,19 +71,19 @@ fn stale_point_reference_rejects_the_entire_selection() {
     let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("editNodes","");session.interaction.ids=vec!["first".into(),"second".into()];
     let geometry=points::geometry_id(&segments).unwrap();
     session.interaction.points=vec![points::point_id("first",&geometry,1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap(),points::point_id("second",&"0".repeat(64),1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap()];
-    assert!(plan(&source,&session,[1.0,0.0]).is_err());assert_eq!(source,saved);
+    assert!(plan(&source,&mut session,[1.0,0.0]).is_err());assert_eq!(source,saved);
 }
 
 #[test]
 fn one_nudge_is_one_tool_transaction_of_one_relative_leaf() {
     let source=document();
     let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("selectDirect","nudge-seed");session.interaction.ids=vec!["parent".into(),"child".into()];
-    let first=plan(&source,&session,[10.0,-5.0]).unwrap();
+    let first=plan(&source,&mut session,[10.0,-5.0]).unwrap();
     assert_eq!(first.artifact_mutations,vec![drag_layers(vec!["parent".into()].into(),10.0,-5.0)],"the ancestor owns its descendant's movement");
     let transaction=first.transaction.clone().expect("a nudge commits as one tool transaction");
     assert_eq!(transaction.tool,"s.draw.drawing@1/*#editor#nudgeSelectionRight");
 
-    let second=plan(&source,&session,[10.0,-5.0]).unwrap();
+    let second=plan(&source,&mut session,[10.0,-5.0]).unwrap();
     assert_ne!(second.transaction.expect("a second nudge is its own transaction").id,transaction.id);
     let label=<DrawingMutation as protocol::SemanticMutation<DrawingSnapshot>>::label(&first.artifact_mutations[0]);
     assert_eq!(label.resolve(semio_ui_locale::Terminology::Native,semio_ui_locale::Locale::En),"Drag 1 layer by (10, -5)");
@@ -97,7 +98,7 @@ fn a_node_nudge_drags_the_selected_points_and_rebinds_them() {
     let geometry=points::geometry_id(&segments).unwrap();
     let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("editNodes","");session.interaction.ids=vec!["path".into()];
     session.interaction.points=vec![points::point_id("path",&geometry,1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap()];
-    let emit=plan(&source,&session,[1.0,0.0]).unwrap();
+    let emit=plan(&source,&mut session,[1.0,0.0]).unwrap();
     assert_eq!(emit.artifact_mutations,vec![drag_path_points(vec![DrawingPathPointTarget {layer_id:"path".into(),index:1,point:semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor}].into(),1.0,0.0)]);
     assert!(emit.transaction.is_some());
     let mut moved=source.clone();semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut moved,&emit.artifact_mutations[0]).unwrap();
@@ -111,7 +112,7 @@ fn a_node_nudge_drags_the_selected_points_and_rebinds_them() {
 fn eight_back_to_back_nudges_move_the_selection_by_eight_steps() {
     let base=document();let mut live=base.clone();
     let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("selectDirect","nudge-seed");session.interaction.ids=vec!["parent".into()];
-    let plans:Vec<_>=(0..8).map(|_|plan(&base,&session,[10.0,-5.0]).unwrap()).collect();
+    let plans:Vec<_>=(0..8).map(|_|plan(&base,&mut session,[10.0,-5.0]).unwrap()).collect();
     for emit in plans {assert_eq!(emit.artifact_mutations.len(),1);for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut live,&mutation).unwrap();}}
     let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&base)[0].transform;
     let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&live)[0].transform;

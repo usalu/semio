@@ -230,6 +230,11 @@ pub(super) fn retained_tree_item_node_at(retained: &UiTree, tree_id: NodeId, tre
 pub(super) fn retained_tree_item_row(retained: &UiTree, tree_id: NodeId, tree: &UiTreeNode, bounds: Rect, cursor: &RetainedNodePaintCursor, metrics: &TreeRowMetrics, reversed: bool) -> Option<(Rect, bool)> {
     let item = retained_tree_item_at(tree, cursor, reversed)?;
     let row_id = retained_tree_item_node_at(retained, tree_id, tree, cursor, reversed)?;
+    if semio_ui_wgpu_mounted_layout::document_table(retained, tree_id).is_some_and(|table| table.frozen_rows.unwrap_or(0) > 0 || table.frozen_columns.unwrap_or(0) > 0) {
+        let parent = retained.absolute_rect(tree_id)?;
+        let row = retained.absolute_rect(row_id)?;
+        return Some((Rect::new(row.x + bounds.x - parent.x, row.y + bounds.y - parent.y, row.w, row.h), false));
+    }
     let open = retained.disclosure_open(row_id).unwrap_or(item.default_open.unwrap_or(false)) && item.items.as_deref().is_some_and(|items| !items.is_empty());
     let height = semio_ui_wgpu_mounted_layout::live_tree_item_height(retained, row_id, item, metrics, cursor.depth - 1);
     let row_height = metrics.for_item(item).row_height;
@@ -293,11 +298,32 @@ pub(super) fn retained_table_header_step(
     let actions = semio_ui_wgpu_mounted_layout::table_actions_width_of(tree, metrics);
     let columns = table.columns.len();
     let scroll_left = retained.node(tree_id).map_or(0.0, |node| node.state.scroll_offset.0);
-    let content = semio_ui_wgpu_layout::table::table_content_width(columns, actions).max(bounds.w);
+    let gutter = semio_ui_wgpu_layout::table::table_row_header_width(table.row_headers.unwrap_or(false));
+    let content = (semio_ui_wgpu_layout::table::table_content_width(columns, actions) + gutter).max(bounds.w);
+    let corner_index = columns + usize::from(table.actions_label.is_some() && actions > 0.0);
+    if gutter > 0.0 && cursor.item == corner_index {
+        if let Some(label) = table.row_label.as_ref() {
+            let y = if reversed { cursor.row_y + retained_tree_content_height(retained, tree_id, tree, metrics) - header } else { cursor.row_y };
+            let x = if inline.is_rtl() { bounds.x + bounds.w - gutter } else { bounds.x };
+            match begin_table_cell_clip(draw, cursor, Rect::new(x, y, gutter, header)) {
+                Ok(true) => return RetainedNodePaintStep::Pending,
+                Ok(false) => (),
+                Err(_) => return RetainedNodePaintStep::Fault,
+            }
+            return match retained_tree_text_step(label.0.as_str(), Rect::new(x + metrics.gap, y, (gutter - metrics.gap * 2.0).max(0.0), header), theme.font_size_small, theme.text_muted, inline, atlas, draw, cursor) {
+                RetainedNodePaintStep::Complete => {
+                    if end_table_cell_clip(draw, cursor).is_err() { return RetainedNodePaintStep::Fault; }
+                    cursor.next_part();
+                    RetainedNodePaintStep::Pending
+                }
+                step => step,
+            };
+        }
+    }
     let (label, rect) = match (table.columns.get(cursor.item), table.actions_label.as_ref()) {
         (Some(label), _) => {
-            let rect = semio_ui_wgpu_layout::layout::table_column_rect(content, header, cursor.item, metrics);
-            (label, Rect::new(rect.x - scroll_left, rect.y, rect.w, rect.h))
+            let (x, width) = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(content, cursor.item, metrics.gap, inline.is_rtl(), gutter);
+            (label, Rect::new(x - scroll_left, 0.0, width, header))
         }
         (None, Some(label)) if cursor.item == columns && actions > 0.0 => (label, Rect::new(if inline.is_rtl() { 0.0 } else { content - actions } - scroll_left, 0.0, actions, header)),
         _ => {
@@ -309,13 +335,39 @@ pub(super) fn retained_table_header_step(
         }
     };
     let y = if reversed { cursor.row_y + retained_tree_content_height(retained, tree_id, tree, metrics) - header } else { cursor.row_y };
-    match retained_tree_text_step(label.0.as_str(), Rect::new(bounds.x + rect.x, y, rect.w, header), theme.font_size_small, theme.text_muted, inline, atlas, draw, cursor) {
+    let fixed = (table.frozen_columns.unwrap_or(0) as usize).min(columns);
+    let frame_x = bounds.x + if inline.is_rtl() { 0.0 } else { gutter };
+    let (fixed_x, span) = semio_ui_wgpu_layout::table::column_frame(frame_x, (bounds.w - gutter).max(0.0), cursor.item, fixed, semio_ui_wgpu_layout::table::TABLE_COLUMN_WIDTH_PX, metrics.gap, inline.is_rtl());
+    if fixed > 0 || gutter > 0.0 {
+        match begin_table_cell_clip(draw, cursor, Rect::new(span[0], y, (span[1] - span[0]).max(0.0), header)) {
+            Ok(true) => return RetainedNodePaintStep::Pending,
+            Ok(false) => (),
+            Err(_) => return RetainedNodePaintStep::Fault,
+        }
+    }
+    match retained_tree_text_step(label.0.as_str(), Rect::new(fixed_x.unwrap_or(bounds.x + rect.x), y, rect.w, header), theme.font_size_small, theme.text_muted, inline, atlas, draw, cursor) {
         RetainedNodePaintStep::Complete => {
+            if end_table_cell_clip(draw, cursor).is_err() { return RetainedNodePaintStep::Fault; }
             cursor.next_part();
             RetainedNodePaintStep::Pending
         }
         step => step,
     }
+}
+
+fn begin_table_cell_clip(draw: &mut DrawList, cursor: &mut RetainedNodePaintCursor, clip: Rect) -> Result<bool, semio_ui_draw_contract::RetainedOutputError> {
+    if cursor.table_cell_clip_checked { return Ok(false); }
+    cursor.table_cell_clip_checked = true;
+    retained_fixed_output(draw, |draw| draw.push_scissor(clip))?;
+    cursor.table_cell_clip_active = true;
+    Ok(true)
+}
+
+fn end_table_cell_clip(draw: &mut DrawList, cursor: &mut RetainedNodePaintCursor) -> Result<(), semio_ui_draw_contract::RetainedOutputError> {
+    if cursor.table_cell_clip_active { retained_fixed_output(draw, DrawList::pop_scissor)?; }
+    cursor.table_cell_clip_active = false;
+    cursor.table_cell_clip_checked = false;
+    Ok(())
 }
 
 /// 🏓️ Advances one table row's cells by one glyph (`cursor.item` is the column): column `i` paints `TableRowProps::cells[i]` in
@@ -342,6 +394,29 @@ pub(super) fn retained_table_cells_step(
     };
     let columns = table.columns.len();
     let index = cursor.item;
+    let gutter = semio_ui_wgpu_layout::table::table_row_header_width(table.row_headers.unwrap_or(false));
+    if index == columns && gutter > 0.0 {
+        let Some(header) = semio_ui_wgpu_mounted_layout::document_table_row(retained, row_id).and_then(|props| props.header.as_ref()) else {
+            cursor.next_part();
+            return RetainedNodePaintStep::Pending;
+        };
+        let (Some(parent), Some(original_row)) = (retained.absolute_rect(tree_id), retained.absolute_rect(row_id)) else { return RetainedNodePaintStep::Fault };
+        let frame_x = parent.x + row.x - original_row.x;
+        let x = if inline.is_rtl() { frame_x + parent.w - gutter } else { frame_x };
+        match begin_table_cell_clip(draw, cursor, Rect::new(x, row.y, gutter, row.h)) {
+            Ok(true) => return RetainedNodePaintStep::Pending,
+            Ok(false) => (),
+            Err(_) => return RetainedNodePaintStep::Fault,
+        }
+        return match retained_tree_text_step(header.0.as_str(), Rect::new(x + metrics.gap, row.y, (gutter - metrics.gap * 2.0).max(0.0), row.h), font_size, theme.text_muted, inline, atlas, draw, cursor) {
+            RetainedNodePaintStep::Complete => {
+                if end_table_cell_clip(draw, cursor).is_err() { return RetainedNodePaintStep::Fault; }
+                cursor.next_part();
+                RetainedNodePaintStep::Pending
+            }
+            step => step,
+        };
+    }
     if index >= columns {
         cursor.advance(5);
         return RetainedNodePaintStep::Pending;
@@ -351,11 +426,27 @@ pub(super) fn retained_table_cells_step(
         cursor.next_part();
         return RetainedNodePaintStep::Pending;
     };
-    let column = semio_ui_wgpu_layout::layout::table_column_rect(row.w, row.h, index, metrics);
+    let (column_x, column_width) = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(row.w, index, metrics.gap, inline.is_rtl(), gutter);
+    let column = Rect::new(column_x, 0.0, column_width, row.h);
+    let fixed = (table.frozen_columns.unwrap_or(0) as usize).min(columns);
+    let (fixed_x, span) = if fixed > 0 || gutter > 0.0 {
+        let Some(parent) = retained.absolute_rect(tree_id) else { return RetainedNodePaintStep::Fault };
+        let Some(original_row) = retained.absolute_rect(row_id) else { return RetainedNodePaintStep::Fault };
+        let frame_x = parent.x + row.x - original_row.x + if inline.is_rtl() { 0.0 } else { gutter };
+        semio_ui_wgpu_layout::table::column_frame(frame_x, (parent.w - gutter).max(0.0), index, fixed, semio_ui_wgpu_layout::table::TABLE_COLUMN_WIDTH_PX, metrics.gap, inline.is_rtl())
+    } else { (None, [0.0, 0.0]) };
+    if fixed > 0 || gutter > 0.0 {
+        match begin_table_cell_clip(draw, cursor, Rect::new(span[0], row.y, (span[1] - span[0]).max(0.0), row.h)) {
+            Ok(true) => return RetainedNodePaintStep::Pending,
+            Ok(false) => (),
+            Err(_) => return RetainedNodePaintStep::Fault,
+        }
+    }
     let color = foreground_on_fill(theme, theme.text_element, item.presence.selected, item.presence.state == UiState::Previewed || item.presence.hover);
     let color = if item.presence.state == UiState::Disabled { color.with_alpha(color.a * 0.5) } else { color };
-    match retained_tree_text_step(text.as_str(), Rect::new(row.x + column.x, row.y + column.y, column.w, column.h), font_size, color, inline, atlas, draw, cursor) {
+    match retained_tree_text_step(text.as_str(), Rect::new(fixed_x.unwrap_or(row.x + column.x), row.y + column.y, column.w, column.h), font_size, color, inline, atlas, draw, cursor) {
         RetainedNodePaintStep::Complete => {
+            if end_table_cell_clip(draw, cursor).is_err() { return RetainedNodePaintStep::Fault; }
             cursor.next_part();
             RetainedNodePaintStep::Pending
         }

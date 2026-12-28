@@ -2,6 +2,8 @@
 
 use super::*;
 
+use semio_framework_pixels_layer_style_render::StyledStackJob;
+
 #[path="🧵️prepare/🦀️.rs"]
 mod retained_prepare;
 pub use retained_prepare::RasterStackPreparation as RasterStackPreparationWork;
@@ -20,6 +22,16 @@ fn adjustment_content(kind:&str,params:&semio_s_artifact_raster_raster_model::Ra
 
 fn stack_transform(value:&RasterTransform)->RasterStackTransform {
     RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}
+}
+
+/// 💄️ The layer styles of a tree, keyed by layer id as the compositor stack is.
+pub fn layer_styles(layers:&[RasterLayerNode])->BTreeMap<String,semio_s_artifact_raster_raster_model::LayerStyle> {
+    let mut styles=BTreeMap::new();let mut pending:Vec<&RasterLayerNode>=layers.iter().collect();
+    while let Some(layer)=pending.pop() {
+        if let Some(style)=semio_s_artifact_raster_raster_model::layer_style(layer) {styles.insert(layer_node_id(layer).to_owned(),style.clone());}
+        if let RasterLayerNode::Group {children,..}=layer {pending.extend(children);}
+    }
+    styles
 }
 
 /// 🌉️ Resolves materialized asset children once; geometry and mask coverage belong to the shared stack job.
@@ -63,6 +75,51 @@ impl RasterStackAssets<'_> {
     }
 }
 
+/// 🏁️ How far the first unturned, unscaled picture of `layers` starts from the pixel grid of its group, `offset` being where
+/// their parent groups moved them.
+fn grid_phase(layers:&[RasterLayerNode],offset:[f64;2])->Option<[f64;2]> {
+    layers.iter().find_map(|layer| {
+        let transform=semio_s_artifact_raster_raster_model::layer_transform(layer);
+        if [transform.a,transform.b,transform.c,transform.d]!=[1.0,0.0,0.0,1.0] {return None;}
+        let at=[offset[0]+transform.x,offset[1]+transform.y];
+        match layer {
+            RasterLayerNode::Pixel {width:Some(width),height:Some(height),..} => {
+                let corner=[at[0]-f64::from(*width)/2.0,at[1]-f64::from(*height)/2.0];
+                let first=semio_framework_pixels::compositing::layers::on_pixel_grid(corner);
+                Some([corner[0]-first[0],corner[1]-first[1]])
+            }
+            RasterLayerNode::Group {children,..} => grid_phase(children,at),
+            _ => None,
+        }
+    })
+}
+
+/// 🧭️ The placement under which the `merged` layers inside the groups at `path` are baked: the product of those groups'
+/// transforms, so the bake samples the very points the picture shows. Where that product shrinks, baking there would drop
+/// pixels the group keeps at full size, so the bake keeps the layers' own size and only puts them on their own pixel grid;
+/// [`raster_placed_under`] carries that shift into the merged layer's placement. Layers on one grid then merge exactly;
+/// a layer half a pixel off that grid lands at most half a layer pixel, less than half a document pixel, from where it was.
+pub fn raster_bake_parent(document:&RasterSnapshot,path:&[usize],merged:&[RasterLayerNode])->[f64;6] {
+    const IDENTITY:[f64;6]=[1.0,0.0,0.0,1.0,0.0,0.0];
+    let mut layers=document.layers.as_slice();let mut world=IDENTITY;
+    for &index in path {
+        let Some(node @ RasterLayerNode::Group {children,..})=layers.get(index) else {return IDENTITY;};
+        world=multiply(world,semio_s_artifact_raster_raster_model::layer_transform(node).as_affine());layers=children;
+    }
+    let [a,b,c,d,..]=world;let (square,determinant)=(a*a+b*b+c*c+d*d,a*d-b*c);
+    let smallest=(square-(square*square-4.0*determinant*determinant).max(0.0).sqrt())/2.0;
+    if smallest>=1.0-1e-9 {return world;}
+    let [across,down]=grid_phase(merged,[0.0;2]).unwrap_or([0.0;2]);
+    [1.0,0.0,0.0,1.0,-across,-down]
+}
+
+/// 🧩️ The transform inside `parent` of a picture baked under it whose centre lies at `centre` of the document: `parent`
+/// undone, so the groups show the baked pixels exactly where they were.
+pub fn raster_placed_under(parent:[f64;6],centre:[f64;2])->RasterTransform {
+    let [a,b,c,d,x,y]=parent;let determinant=a*d-b*c;let (across,down)=(centre[0]-x,centre[1]-y);
+    RasterTransform {x:(d*across-c*down)/determinant,y:(a*down-b*across)/determinant,a:d/determinant,b:-b/determinant,c:-c/determinant,d:a/determinant}
+}
+
 /// 📐️ The top left corner of the composite view: the least corner of every visible pixel layer, computed as the stack job does.
 pub fn raster_view_origin(document:&RasterSnapshot)->Option<[f64;2]> {raster_view_bounds(document).map(|[left,top,_,_]|[left,top])}
 
@@ -98,6 +155,7 @@ pub struct RasterStackPreparation {
     pub layers:Vec<RasterStackLayer>,
     pub images:BTreeMap<String,Arc<RasterImage>>,
     keys:Vec<String>,
+    styles:BTreeMap<String,semio_s_artifact_raster_raster_model::LayerStyle>,
     pub index:usize,
     cancelled:bool,
 }
@@ -107,7 +165,7 @@ impl RasterStackPreparation {
         let mut assets=RasterStackAssets {assets:&document.assets,images:BTreeMap::new(),nodes:0};
         let layers=assets.layers(source,0)?;
         let keys=assets.images.keys().cloned().collect();
-        Ok(Self {layers,images:assets.images,keys,index:0,cancelled:false})
+        Ok(Self {layers,images:assets.images,keys,styles:layer_styles(source),index:0,cancelled:false})
     }
     pub fn advance(&mut self,document:&RasterSnapshot,maximum:usize)->Result<bool,String> {
         if self.cancelled {return Err("Composite preparation cancelled".into());}
@@ -125,11 +183,15 @@ impl RasterStackPreparation {
         }
         Ok(self.index==self.keys.len())
     }
-    pub fn into_job(self)->Result<RasterStackJob,String> {
+    /// 💄️ Paints the layer styles in bounded turns, asking `checkpoint` between them; `anchor` is the pixel grid of the composite.
+    pub fn into_job(self,anchor:Option<[f64;2]>,checkpoint:&mut dyn FnMut()->Result<(),String>)->Result<RasterStackJob,String> {
         if self.cancelled||self.index!=self.keys.len() {return Err("Composite preparation is incomplete or cancelled".into());}
-        Ok(RasterStackJob::new(RasterStackInput {layers:self.layers,images:self.images.into_iter().map(|(key,image)|(key,semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(image)))).collect()}))
+        let input=RasterStackInput {layers:self.layers,images:self.images.into_iter().map(|(key,image)|(key,semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(image)))).collect()};
+        let mut styling=StyledStackJob::new(input,self.styles,anchor);
+        while !styling.done() {checkpoint()?;styling.advance(65536).map_err(|error|error.to_string())?;}
+        Ok(RasterStackJob::new(styling.take_input().map_err(|error|error.to_string())?))
     }
-    pub fn cancel(&mut self) {self.cancelled=true;self.layers.clear();self.images.clear();self.keys.clear();}
+    pub fn cancel(&mut self) {self.cancelled=true;self.layers.clear();self.images.clear();self.keys.clear();self.styles.clear();}
 }
 
 const STACK_STOCK:semio_framework_value::RetainedCloneGrant=semio_framework_value::RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
@@ -191,11 +253,15 @@ pub fn advance_stack(job:&mut RasterStackJob,budget:usize)->Result<semio_framewo
 }
 
 /// 🧱️ Prepares exports with the same mask and layer compositor used by interactive surfaces.
-pub fn raster_composite_job(document:&RasterSnapshot)->Result<RasterStackJob,String>{
+pub fn raster_composite_job(document:&RasterSnapshot)->Result<RasterStackJob,String>{raster_composite_job_with(document,&mut ||Ok(()))}
+
+/// ⏱️ [`raster_composite_job`] that asks `checkpoint` between bounded turns, so a caller can cancel.
+pub fn raster_composite_job_with(document:&RasterSnapshot,checkpoint:&mut dyn FnMut()->Result<(),String>)->Result<RasterStackJob,String>{
     let mut preparation=RasterStackPreparation::new(document)?;
-    while !preparation.advance(document,32768)? {}
-    let mut job=preparation.into_job()?;
-    let canvas=&document.canvas;job.frame([canvas.x,canvas.y],[canvas.width,canvas.height]);
+    while !preparation.advance(document,32768)? {checkpoint()?;}
+    let canvas=&document.canvas;
+    let mut job=preparation.into_job(Some([canvas.x,canvas.y]),checkpoint)?;
+    job.frame([canvas.x,canvas.y],[canvas.width,canvas.height]);
     Ok(job)
 }
 
@@ -204,7 +270,7 @@ pub fn raster_composite_image(document:&RasterSnapshot)->Result<SemioImageSnapsh
 
 /// ⏱️ [`raster_composite_image`] that asks `checkpoint` between bounded turns, so a caller can cancel.
 pub fn raster_composite_image_with(document:&RasterSnapshot,checkpoint:&mut dyn FnMut()->Result<(),String>)->Result<SemioImageSnapshot,String> {
-    let mut job=raster_composite_job(document)?;
+    let mut job=raster_composite_job_with(document,checkpoint)?;
     loop {checkpoint()?;if advance_stack(&mut job,65536)?.done {break;}}
     let output=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).map_err(|e|e.to_string())?;
     if output.empty{return Err("no visible pixel layer: there is nothing to flatten into a raster composite".into());}
@@ -242,7 +308,14 @@ pub fn raster_document_from_semio_image(image: SemioImageSnapshot, id_prefix: &s
 /// serializer instead of storing the caller's bytes verbatim.
 pub fn raster_image_layer_and_asset(png_base64: &str) -> Result<(String, SemioImageSnapshot, RasterLayerNode), String> {
     let bytes = semio_framework_io_base64::base64_standard_decode(png_base64.as_bytes()).map_err(|error| error.to_string())?;
-    let image = semio_image_from_png_bytes(&bytes)?;
+    let mut image = semio_image_from_png_bytes(&bytes)?;
+    if let Some(transform) = semio_framework_pixels_colour::transform_for(&bytes).map_err(|refusal| refusal.message().to_string())? {
+        for frame in &mut image.frames {
+            transform.apply(&mut frame.rgba8);
+        }
+    }
+    image.bit_depth = 8;
+    image.icc = None;
     let asset_key = semio_s_artifact_raster_raster_model::create_raster_id("image-in-asset");
     let mut layer = semio_s_artifact_raster_raster_model::create_pixel_layer("Imported Image", image.width, image.height);
     if let RasterLayerNode::Pixel { image_key, .. } = &mut layer {

@@ -234,8 +234,8 @@ pub(super) fn flow_for(kind: LayoutNodeKind, parent_kind: Option<LayoutNodeKind>
         }
         LayoutNodeKind::TreeRow { row, height, reversed, lead, .. } => FlowStyle { lead, ..band(height, row, reversed) },
         LayoutNodeKind::TreeDetail { height } => FlowStyle { width: Dim::Fill, height: Dim::Length(height), shrink: 0.0, ..FlowStyle::default() },
-        LayoutNodeKind::TableRow { height, actions, content, lead } => {
-            let (left, right) = if metrics.inline.is_rtl() { (actions, metrics.gap) } else { (metrics.gap, actions) };
+        LayoutNodeKind::TableRow { height, actions, content, lead, gutter } => {
+            let (left, right) = if metrics.inline.is_rtl() { (actions, metrics.gap + gutter) } else { (metrics.gap + gutter, actions) };
             FlowStyle {
                 row: true,
                 reverse: metrics.inline.is_rtl(),

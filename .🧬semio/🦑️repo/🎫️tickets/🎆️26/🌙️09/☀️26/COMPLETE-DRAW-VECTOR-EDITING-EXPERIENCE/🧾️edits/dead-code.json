@@ -1,0 +1,181 @@
+{
+ "withdrawn": "2026-12-24, coordinator: written against `samples` pictures and the import code picture-bytes and paged-imports replaced; what is still wanted is in 🖼️pictures-after-release.md. Kept for reference.",
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "publication-path"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    pub(super) picker_custody: bool,\n",
+   "replace": ""
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    pub(super) fn new(tool_id: &'static str, picker_custody:bool) -> Self { Self { tool_id, completed: false, picker_custody } }\n",
+   "replace": "    pub(super) fn new(tool_id: &'static str) -> Self { Self { tool_id, completed: false } }\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "impl DrawingWindowCommandWork {\n    fn picker_step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,semio_plugin::EditorApp<DrawingPlayApp>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::retained_command::ArtifactCommandWorkStep<semio_plugin::EditorApp<DrawingPlayApp>>,semio_framework_job::OriginalTurnFailure>{\n        use semio_plugin::original_media::{OriginalMediaLoan,RawMediaIntent,ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,issue::issue_args};\n        use semio_plugin::retained_command::ArtifactCommandWorkStep;\n        use semio_framework_value::{RetainedCloneProgress,ValueError};\n        if !matches!(input.command,DrawingCommand::AddLayer(payload) if payload.kind==\"image\") || self.tool_id!=\"addLayer\" || input.operation.operation_id!=cx.operation().0 || input.operation.generation!=cx.generation().0 {return Err(ValueError::invariant(\"drawing picker changed its mounted image operation\").into())}\n        let grant=cx.retained_grant();\n        if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()<RawMediaIntent::ISSUE_WORK+2||grant.maximum_items<3||grant.maximum_copy_bytes<8192||grant.maximum_capacity_bytes<8192||grant.maximum_depth<2{return Ok(ArtifactCommandWorkStep::Pending{stage:\"drawing-image-picker\",preview:b\"\"})}\n        let loan=OriginalMediaLoan{operation_id:input.operation.operation_id,generation:input.operation.generation,instance_id:input.operation.app_instance_id,document_id:&input.operation.parent_document_id,base_revision:&input.operation.canonical_base_revision};\n        let mut intent=None;\n        if !RawMediaIntent::issue(loan,[0;8],ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,&mut intent,cx)? {return Ok(ArtifactCommandWorkStep::Pending{stage:\"drawing-image-picker\",preview:b\"\"})}\n        let Some(args)=issue_args(intent.as_ref().expect(\"funded picker intent\"),cx)? else{return Ok(ArtifactCommandWorkStep::Pending{stage:\"drawing-image-picker\",preview:b\"\"})};\n        let effect=semio_plugin::Effect::RequestFileOpen{req:semio_plugin::RequestId(input.operation.operation_id),accept:\"image/png,image/jpeg,.png,.jpg,.jpeg\".into(),read_as:None,import_action:\"importImage\".into(),multiple:false,args:Some(args),max_file_bytes:Some(RAW_MEDIA_BYTES as u32)};\n        let emit=Emit::effect(effect);\n        let (strings,copy)=match &emit.effects[0]{semio_plugin::Effect::RequestFileOpen{accept,import_action,..}=>(accept.capacity()+import_action.capacity(),accept.len()+import_action.len()),_=>unreachable!()};\n        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<semio_plugin::Effect>()+copy,retained_capacity_bytes:emit.effects.capacity()*size_of::<semio_plugin::Effect>()+strings,..Default::default()})?;cx.consume_fuel(1);\n        self.completed=true;Ok(ArtifactCommandWorkStep::Complete(emit))\n    }\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "Ok(if self.picker_custody { semio_framework_value::RetirementDemand { copy_bytes:8192,capacity_bytes:8192,depth:2,..Default::default() } } else { semio_framework_value::RetirementDemand { depth:1,..Default::default() } })",
+   "replace": "Ok(semio_framework_value::RetirementDemand { depth:1,..Default::default() })"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "        if self.picker_custody { return self.picker_step(input,cx); }\n",
+   "replace": ""
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "|input| DrawingWindowCommandWork::new(tool_id,input.picker_custody))",
+   "replace": "|_| DrawingWindowCommandWork::new(tool_id))"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🦀️.rs",
+   "find": "    #[path = \".\"]\n    pub mod publication {\n        #[path = \"../../📥️import-image/🧵️publication/🧪️tests/🦀️.rs\"]\n        pub mod tests;\n    }\n",
+   "replace": ""
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "join(imported,\"🧵️publication/🧪️tests/🟦️.ts\")]);typecheckPathRaster(this.repoRoot,imported,[join(imported,\"🧵️publication/🟦️.ts\"),join(imported,\"🧵️publication/🧪️tests/🟦️.ts\")])",
+   "replace": "join(imported,\"🧱️place/🧪️tests/🔬️unit/🟦️.ts\")]);typecheckPathRaster(this.repoRoot,imported,[join(imported,\"🧱️place/🧪️tests/🔬️unit/🟦️.ts\")])"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🧪️tests/📁fixture-placement/🧫️fixtures/🔣️.json",
+   "find": "    \"🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧬️schema/🔣️.json\",\n",
+   "replace": ""
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🦀️page-original-emission.rs\",\n",
+   "replace": ""
+  }
+ ],
+ "moves": [],
+ "deletes": [
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎟️reserved-image.rs",
+   "sha256": "7ff5470b2e5c9a7c6e99ef5348ca637d8b5c19d87b1ddb0aff031691771a5d84"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-png.rs",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🎞️original-jpeg.rs",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🦀️page-original-emission.rs",
+   "sha256": "f2bd2033a92b43100b2d963b435d74c01819a592467b809f8235e9fad309ac98"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/📥️original-picker/encoded-fixture.json",
+   "sha256": "68fa870be0ff36f6b533cc1a13da4fa965c7cb23f9751c41a5d9e516c3bb9f10"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/📥️original-picker/🦀️.rs",
+   "sha256": "b79b70061c1357c25c04b6fdf7cb2ceeac05bcd3380aa77e92054d9b693c47e4"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🎟️close/📐️.json",
+   "sha256": "5c6cff3da70728eaf5f2293ee7ca48fffb2c9ca9e39d952fed9c46a33339b344"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🎟️close/🔣️.json",
+   "sha256": "391ab773f0ba4650b30446bf9398628b7b769fd29efd88efcc2d3accebd5379f"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🎟️close/🧪️tests/🦀️.rs",
+   "sha256": "f305cbe00ec2b307117db017d31bda7885e3c1b03528dd9544e73038df0cdaa2"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🟦️.ts",
+   "sha256": "7b08b79811fa0c48f4642a191915b920bf0d4b6a6faf4959577410350ad915b1"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🦀️.rs",
+   "sha256": "06b85e1d03d405e25fd0b5cdf1d1e220034a5228e83d83bcb593512aca87e332"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🟦️.ts",
+   "sha256": "97424e87be8d612efdf419f334cbfb581e57117d408282871ad5bf7c81076625"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🦀️.rs",
+   "sha256": "ae11dc3590b6ed76ea0c1d2aceb950df846c9dfd5c980fc6d84ec55f906f24ce"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️publication/🧪️tests/🧫️fixtures/🔣️.json",
+   "sha256": "bebb7d89cbb403c93460c9bf1ea04ca99aa8264d89e26d54d4b0f67a3ed72ae5"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_flow.rs",
+   "sha256": "ac35c8de11746fdf4d06fa26076f5f2fc2dd502bb9ed6c874bacef3150aa49aa"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/blob_owner.rs",
+   "sha256": "b706bf2876577044c2eac419d9e587a90d7e676d57a0c106450a4bc640958278"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/buffer.rs",
+   "sha256": "c3063c52a37f0ef552a02cec1772c5e9759b601ff0b75a902d5f9dd9bd9f7b56"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/chain.rs",
+   "sha256": "90ea32a5f9bec8e43b034b839c3b16f5613f7f34874e40c6a580ca2aba6bdc43"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/compact_asset.rs",
+   "sha256": "d47ddc8bf43cdbca29695200cf9dd57b06acb35fbf36d798710e85ac5f289b6b"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/cursor.rs",
+   "sha256": "7dfa6d5cba9191496c96381723319f49d298fa1de57bbd7ffbe95d0bc1e49953"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_retirement.rs",
+   "sha256": "cbee23018e2c7759ecd6f4b6401946bb503bdb0897eb1a9566a1ccf783c69b71"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/page_transfer.rs",
+   "sha256": "8e420027d7fe12c64617534ac7465621a1bff84c910f25eaf420a6616f6533f1"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/port_close.rs",
+   "sha256": "7d523dec0bf5dfb7def91ec4268a476987b4b6699f712231fd070f58ac1e78fb"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/receipt.rs",
+   "sha256": "cad35e4da4a8ea8f3f64846e4babdb6d2394f637a31e9732fe517a295ef420aa"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/root_text.rs",
+   "sha256": "aee0517605dd51e3d61c6a733cc6f4536ddc30aa9e3b91c61fdc7577d5199816"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧬️blob/🦀️.rs",
+   "sha256": "ee16d3251587d269e46bdfc3779ff2b6752f17675e08cf2ff0a482aedf77361b"
+  }
+ ],
+ "open": [
+  "Edits 1 to 6 change E/🧾️bounded-commands/🦀️.rs, shared with other sessions: ask its owner before applying."
+ ]
+}

@@ -1,3 +1,4 @@
+/** 🗿️ What the framework re-exports from the UI packages, React Flow and Three.js, texture filter types included. */
 import { Window, type WindowConfig } from "@semio-tech/ui/elements/Window";
 import { applyNodeChanges, Background, BackgroundVariant, BaseEdge, getBezierPath, Handle, Position, ReactFlow, ReactFlowProvider, SelectionMode, useInternalNode, useReactFlow, useStoreApi, ViewportPortal } from "@xyflow/react";
 import type { Connection, ConnectionLineComponentProps, Edge, EdgeProps, EdgeTypes, MiniMapNodeProps, Node as FlowNode, NodeProps, NodeTypes, OnSelectionChangeParams, ReactFlowInstance } from "@xyflow/react";
@@ -150,7 +151,7 @@ export { type EngagementOption, type EngagementStatus, type EngagementRingOption
 export { UI_WINDOW_SEARCH, type SearchInput, type SearchPossible, filterSearchPossibles, type SearchInlineCompletion, searchInlineCompletion, searchActiveInlineCompletion, searchHighlightedLabel, isUiTypingTarget, isWindowSearchTypingTarget, shouldRouteKeysToWindowSearch, queryWindowSearchInput, focusActiveSearchInput, revealActiveSearchInput, type SearchLineEdit, SEARCH_LINE_EDIT_SENT_LIMIT, searchControlledLineV1, shouldActivateSearchPossibleOnConfirm, searchSpaceConfirmsLine, applySearchSpaceAction, routeWindowSearchSpace, routeWindowSearchKeydown, routeWindowSearchEscape, SEARCH_LINE_RELEASE_EVENT_V1, type SearchSpec, type SearchProps, normalizeEngagementActionText, Search } from "@semio-tech/ui/elements/WindowSearch";
 export { ContextMenuChrome } from "@semio-tech/ui/elements/ContextMenu/chrome";
 export { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowChromeClearedTopOffset, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON } from "@semio-tech/ui/modules/window-measures";
-export { shellNavbarTrailingEndWidthByRoot, useShellNavbarTrailingEndWidthPx, publishShellNavbarLeadingEndPx, type SafeAreaBox, type ChromePanelOccupancy, type SafeAreaYield, type ChromePanelSafeArea, safeAreaBoxFromRect, windowChromeInsets, measureWindowChromeInsets, useWindowChromeInsetVariables, type WindowChromeInsets, type WindowChromeChip, publishShellChromePanelBox, useShellChromePanelBoxes, chromeHostedPanelTrailingClearStyle, chromePanelSafeArea, chromePanelSafeAreaStyle, useChromePanelSafeArea } from "@semio-tech/ui/modules/chrome-safe-area";
+export { publishShellNavbarLeadingEndPx, shellNavbarTrailingEndWidthByRoot, useShellNavbarTrailingEndWidthPx, type SafeAreaBox, type ChromePanelOccupancy, type SafeAreaYield, type ChromePanelSafeArea, safeAreaBoxFromRect, windowChromeInsets, measureWindowChromeInsets, useWindowChromeInsetVariables, type WindowChromeInsets, type WindowChromeChip, publishShellChromePanelBox, useShellChromePanelBoxes, chromeHostedPanelTrailingClearStyle, chromePanelSafeArea, chromePanelSafeAreaStyle, useChromePanelSafeArea } from "@semio-tech/ui/modules/chrome-safe-area";
 export { type PanelTabDockTarget, type PanelTreeUnitDockTarget, type PanelTreeUnitDockMove, PANEL_TREE_UNIT_MIME, TREE_SECTION_REORDER_MIME, type PanelTreeUnitDragSession, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelTreeUnitDragActive, type PanelDockContextValue, PanelDockContext, usePanelDockContext } from "@semio-tech/ui/modules/panel-dock";
 export { ANCHORS, type Anchor, anchorVertical, anchorHorizontal, flowFromAnchor, anchorPositionStyle, chromeHostedOpenPanelPositionStyle, nearestAnchor } from "@semio-tech/ui/modules/panel-anchor";
 export { windowMeasureTreeLeafLabelClass, windowMeasureTreeGroupLabelClass, panelTabLabelClass, panelTabIconSlotClass, GLASS_OVERLAY_BOX_CLASS, borderNormalTopClass, floatingMenuItemClass, panelTabBarClass, panelTabBarScrollRowClass, panelTabBarEdge, panelTabButtonDividerClass, panelTabButtonClass, panelAnchorTabBarClass, panelAnchorTabButtonClass, mobilePanelTabBarClass, mobilePanelTabButtonClass, modeDockInactiveTabClass, modeDockInactiveTabBeforeGapClass, panelWindowInactiveTabClass, modeDockTabLabelClassName, modeDockActiveTabFillClass, modeDockActiveTabClass, windowEngagementBodyClass, utilityBarBodyClass, windowMeasuresBodyClass } from "@semio-tech/ui/modules/chrome-class-names";
@@ -235,6 +236,9 @@ export { Sphere } from "@react-three/drei/core/shapes.js";
 export { useFBX } from "@react-three/drei/core/Fbx.js";
 export { Canvas as ThreeCanvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 export {
+  ACESFilmicToneMapping,
+  AgXToneMapping,
+  Bone,
   Box3,
   BoxGeometry,
   BufferAttribute,
@@ -252,6 +256,8 @@ export {
   Color,
   ConeGeometry,
   CylinderGeometry,
+  DataTexture,
+  DirectionalLight,
   DoubleSide,
   DynamicDrawUsage,
   EdgesGeometry,
@@ -263,14 +269,26 @@ export {
   LineDashedMaterial,
   LineSegments,
   Mesh,
+  MeshNormalMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  NeutralToneMapping,
+  NoToneMapping,
   Object3D,
   OrthographicCamera,
   PlaneGeometry,
+  PMREMGenerator,
+  PointLight,
   PointsMaterial,
   Quaternion,
+  Scene as ThreeSceneGraph,
   ShaderMaterial,
+  Skeleton,
+  SkinnedMesh,
+  Source,
+  Sphere as ThreeSphere,
   SphereGeometry,
+  SpotLight,
   Texture,
   TextureLoader,
   FrontSide,
@@ -288,19 +306,10 @@ export {
   IncrementWrapStencilOp,
   DecrementWrapStencilOp,
   ReplaceStencilOp,
-  ACESFilmicToneMapping,
-  AgXToneMapping,
-  DataTexture,
-  MeshNormalMaterial,
-  MeshPhysicalMaterial,
-  NeutralToneMapping,
-  NoToneMapping,
-  PMREMGenerator,
-  Scene as ThreeSceneGraph,
-  Source,
+  type ToneMapping,
+  type WebGLRenderer,
 } from "three";
-export type { Material, MagnificationTextureFilter, MinificationTextureFilter, ToneMapping, WebGLRenderer } from "three";
-export { Bone, DirectionalLight, PointLight, Skeleton, SkinnedMesh, SpotLight } from "three";
+export type { Material, MagnificationTextureFilter, MinificationTextureFilter } from "three";
 export { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 export { GLTFLoader };
 export { OBJLoader } from "three/addons/loaders/OBJLoader.js";

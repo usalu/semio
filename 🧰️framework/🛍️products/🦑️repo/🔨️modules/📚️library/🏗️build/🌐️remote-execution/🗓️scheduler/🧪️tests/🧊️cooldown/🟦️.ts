@@ -6,6 +6,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
+import type {RemoteExecutionRefusalV1} from "../../../🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../../🟦️.ts";
 import {RefusalCooldownsV1,type RefusalCooldownPolicyV1} from "../../🧊️cooldown/🟦️.ts";
 import {readRemoteExecutionPolicyV1,requireRemoteExecutionShapeV1,type RemoteExecutionDigestV1,type RemoteExecutionWorkerRegistrationV1} from "../../../🟦️.ts";
@@ -54,7 +55,7 @@ const peak=(megabytes:number)=>[{name:"semio-peak-mb",value:String(megabytes)}];
 const worker=(scheduler:RemoteExecutionSchedulerV1,origin:string)=>scheduler.register({...profile(origin,properties,4),origin} as RemoteExecutionWorkerRegistrationV1);
 const claim=(scheduler:RemoteExecutionSchedulerV1,origin:string)=>(scheduler.fleetLoad().machines as readonly Record<string,any>[]).find(row=>row.origin===origin)!;
 
-const policy:RefusalCooldownPolicyV1={baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,scopes:readRemoteExecutionPolicyV1().server.refusalScopes as RefusalCooldownPolicyV1["scopes"]};
+const policy:RefusalCooldownPolicyV1={baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,kindMaximumSeconds:60,scopes:readRemoteExecutionPolicyV1().server.refusalScopes as RefusalCooldownPolicyV1["scopes"]};
 
 test("the policy names the scope of every refusal cause of the schema",()=>{
  const server=readRemoteExecutionPolicyV1().server;
@@ -85,8 +86,8 @@ test("a memory cool-down stops the requests that need at least the refused memor
  now+=60_000;expect(cooldowns.blocking("w",9000)).toEqual([]);
 });
 
-test("a worker that refuses because its replica is behind is not cooled down: another request goes to it at once, the refused one is held off for the replica wait and asked again, and fails back after a second refusal",async()=>{
- const {memory,scheduler,advance}=harness({maximumAttempts:5}),control=[{name:"semio-offload",value:"queue"},{name:"semio-origin",value:"requester"},{name:"semio-offload-format",value:"argv-1"}];
+test("a worker that refuses because its replica is behind is not cooled down: another request goes to it at once, the refused one is held off for the replica wait and asked again, and after a second momentary refusal for twice as long, never given up",async()=>{
+ const {memory,scheduler,advance,elapse}=harness({maximumAttempts:5}),control=[{name:"semio-offload",value:"queue"},{name:"semio-origin",value:"requester"},{name:"semio-offload-format",value:"argv-1"}];
  scheduler.acceptLoad(report("requester"));scheduler.acceptLoad(report("one"));const one=worker(scheduler,"one");
  const first=submitted(scheduler,memory.action(control,"x")),opening=await polled(scheduler,one.id,200);expect(opening.task).not.toBeNull();
  scheduler.report(one.id,opening.task!.id,refused("replica-behind"));
@@ -99,7 +100,10 @@ test("a worker that refuses because its replica is behind is not cooled down: an
  const waiting=polled(scheduler,one.id,2000);advance(9);
  const again=await waiting;expect(again.task?.id.split(".")[0]).toBe(opening.task!.id.split(".")[0]);expect(again.task?.attempt).toBe(2);
  scheduler.report(one.id,again.task!.id,refused("input-differs"));
- await first.done;expect(first.rows.at(-1)!.outcome!.status.code,"a second refusal from the only machine sends it back to the requester to run locally").toBe(14);
+ elapse(9);expect((await polled(scheduler,one.id,30)).task,"the second pause is twice the replica wait").toBeNull();
+ expect(first.rows.at(-1)!.stage,"a momentary refusal of the only machine keeps the request queued").toBe("QUEUED");
+ elapse(8);const third=await polled(scheduler,one.id,200);expect(third.task?.id.split(".")[0]).toBe(opening.task!.id.split(".")[0]);
+ scheduler.acceptLoad(report("one"));
  expect(claim(scheduler,"one").claim.cooldowns,"no worker-wide cool-down ever").toEqual([]);
 });
 
@@ -240,4 +244,21 @@ test("fleet load exposes only the optional physical available memory",()=>{
   const load=structuredClone(scheduler.fleetLoad()) as any;load.machines[0].availableMegabytes=value;
   expect(()=>requireRemoteExecutionShapeV1("FleetLoad",load,"fleet load")).toThrow();expect(validate(load)).toBe(false);
  }
+});
+
+
+test("fleet ingress retains a precise behind-implementation refusal and rejects unknown causes",async()=>{
+ const fixture=await Bun.file(new URL("./ingress-refusal.json",import.meta.url)).json() as Readonly<{cause:RemoteExecutionRefusalV1;scope:string;count:number;invalid:string}>;
+ const {memory,scheduler}=harness();scheduler.acceptLoad(report("one"));const one=worker(scheduler,"one");
+ const waiting=polled(scheduler,one.id,200);submitted(scheduler,memory.action([],"behind-ingress"));const given=await waiting;
+ scheduler.report(one.id,given.task!.id,refused(fixture.cause));
+ const load=scheduler.fleetLoad() as any;
+ expect(readRemoteExecutionPolicyV1().server.refusalScopes[fixture.cause]).toBe(fixture.scope);
+ expect(load.machines[0].refusals).toEqual([{cause:fixture.cause,count:fixture.count}]);
+ expect(load.refusals).toEqual([{cause:fixture.cause,count:fixture.count}]);
+ expect(load.machines[0].claim.cooldowns).toEqual([]);
+ const independent=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/FleetLoad"});
+ expect(()=>requireRemoteExecutionShapeV1("FleetLoad",load,"closed")).not.toThrow();expect(independent(load),JSON.stringify(independent.errors)).toBe(true);
+ const invalid=structuredClone(load);invalid.machines[0].refusals[0].cause=fixture.invalid;
+ expect(()=>requireRemoteExecutionShapeV1("FleetLoad",invalid,"closed")).toThrow();expect(independent(invalid)).toBe(false);
 });

@@ -1,5 +1,6 @@
+import {AsyncLocalStorage} from "node:async_hooks";
 import {readFileSync} from "node:fs";
-import {join,posix} from "node:path";
+import {join,posix,resolve} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -62,10 +63,20 @@ export function rustGraphOfIndexV1(index:RustIndexV1):RustGraphV1{
  return {directories,byDirectory:index.byDirectory,dependencies,reverse,workspaces,owners:index.owners??index.byDirectory};
 }
 
+/** 🔂️ What one round of a landing shares: the manifest list per tree, the reader and the progress of a graph read. */
+export type RustGraphRoundV1=Readonly<{manifests?:ReadonlyMap<string,readonly string[]>;read?:typeof rustReadCratesV1;tick?:(done:number,total:number)=>void}>;
+const round=new AsyncLocalStorage<RustGraphRoundV1&Readonly<{graphs:Map<string,RustGraphV1>}>>();
+/** 🔂️ Runs one round: inside it each tree's graph is read once and handed to every later asker; the next round reads again, so no graph outlives the manifests it was read from. `manifests` is keyed by resolved tree path. */
+export const rustGraphRoundV1=<Value>(input:RustGraphRoundV1,work:()=>Value):Value=>round.run({...input,graphs:new Map()},work);
+
 /** 🗺️ The graph of the crates below the policy roots of a checkout: manifests read as TOML, each crate linked to its Cargo workspace and to the sources mounted for it from outside its directory. */
 export function rustGraphV1(root:string):RustGraphV1{
- const crates=rustReadCratesV1(root,rules) as ReadonlyMap<string,RustCrateRowV1>;
- return rustGraphOfIndexV1({byDirectory:new Map([...crates].map(([directory,row])=>[directory,row.name] as const)),dependencies:new Map([...crates.values()].map(row=>[row.name,row.needs] as const)),workspaces:new Map([...crates.values()].map(row=>[row.name,row.workspace] as const)),owners:rustOwnersV1(crates)});
+ const held=round.getStore(),key=resolve(root),known=held?.graphs.get(key);
+ if(known!==undefined)return known;
+ const crates=(held?.read??rustReadCratesV1)(root,rules,held?.manifests?.get(key),held?.tick) as ReadonlyMap<string,RustCrateRowV1>;
+ const graph=rustGraphOfIndexV1({byDirectory:new Map([...crates].map(([directory,row])=>[directory,row.name] as const)),dependencies:new Map([...crates.values()].map(row=>[row.name,row.needs] as const)),workspaces:new Map([...crates.values()].map(row=>[row.name,row.workspace] as const)),owners:rustOwnersV1(crates)});
+ held?.graphs.set(key,graph);
+ return graph;
 }
 
 /** 🔀️ The union of two graphs (the checkout before and after a changeset): an edge of either counts, so a removed dependency still names the crates that used it. */

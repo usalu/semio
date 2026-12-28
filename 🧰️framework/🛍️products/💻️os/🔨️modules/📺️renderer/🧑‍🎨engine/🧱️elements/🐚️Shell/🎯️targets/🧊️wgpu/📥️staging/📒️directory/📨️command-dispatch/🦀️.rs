@@ -6,6 +6,15 @@ use super::*;
 
 //#region ShellActions
 impl DirectoryState {
+    /// 🚪️ Changes the Hub workspace and retires the previous native discovery tenure.
+    pub fn set_hub_workspace_open_space(&mut self, space_id: Option<String>) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.hub_workspace.open_space_id != space_id {
+            self.native_hub_plugin_marketplace = Default::default();
+        }
+        self.hub_workspace.open_space_id = space_id;
+    }
+
     /// 🏛️ Installs the one retained administration operation for exactly one space, retiring any
     /// predecessor first. Nothing is administrable until the hub's own canonical page has landed.
     pub fn open_space_administration(&mut self, space_id: &str) {
@@ -278,7 +287,7 @@ impl DirectoryState {
         self.clear_hub_session_owner();
         self.hub_workspace.rows.clear();
         self.hub_workspace.members.clear();
-        self.hub_workspace.open_space_id = None;
+        self.set_hub_workspace_open_space(None);
         self.hub_workspace.session = reduce_hub_session(&self.hub_workspace.session, &HubSessionEvent::SignedOut);
     }
 

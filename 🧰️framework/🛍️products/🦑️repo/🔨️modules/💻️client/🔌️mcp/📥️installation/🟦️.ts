@@ -1,3 +1,4 @@
+import {refuseHeldInstallerV1} from "../../../📚️library/🏗️build/✋️holds/🟦️.ts";
 import { BundleScript, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkScriptInvocation, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationBudget, scriptInvocationEnvironment, scriptResourceProcessEnvironmentV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -18,6 +19,8 @@ import generationSchema from "./🧬️schema/🧬️generation.json" with { typ
 
 const generationPolicy = generationSchema.$defs.Protocol.const;
 const installationPolicy = installationSchema.$defs.Protocol.const;
+import {automaticInstallRefusedV1,publicationHoldTextV1,publicationRefusedV1} from "../../../📚️library/🏗️build/✋️holds/📤️publication/🟦️.ts";
+import {readyFitBackgroundInstallV1} from "../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts";
 
 /** 📍️Selects the real native executable's user installation without a shell alias or wrapper. */
 export function nativeRepoInstallationPlanV1(platform:string,home:string,localAppData:string,digest:string):Readonly<{platform:string;home:string;localAppData:string;digest:string;directory:string;executable:string;root:string}> {
@@ -57,6 +60,8 @@ export class InstallScript extends BundleScript {
  expectedRelease?:ExpectedNativeRepoReleaseV1;
  async run(segments:string[]):Promise<void>{
   if(segments.length)throw Error("Expected install without arguments");
+  const {fleetFetchContextV1:heldContextV1}=await import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts");
+  if(automaticInstallRefusedV1(this.repoRoot,heldContextV1(process.env,this.repoRoot).storeRoot!==undefined,line=>console.log(line),process.env))return;
   const control=this.incomingControl??createIssuedResourceControlV1(this.invocation,"repo:install",0);
   requireIssuedResourceControlInvocationV1(control,this.invocation);
   const check=()=>{checkScriptInvocation(this.invocation);checkResourceLeaseControl(control);};
@@ -138,12 +143,16 @@ export async function publishNativeAfterInstallV1(binary:string,generation:strin
  try{
   const [{publishNativeV1,nativeSelfCheckV1,limitsV1},{fleetFetchContextV1},{readFleetMachineV1}]=await Promise.all([import("../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts")]);
   const store=fleetFetchContextV1(environment,worktree).storeRoot,machine=readFleetMachineV1(worktree);
+  if(readyFitBackgroundInstallV1(environment)){say(publicationHoldTextV1("background",{},environment));return false;}
+  const held=()=>publicationRefusedV1(worktree,store!==undefined,say,environment);
+  if(held())return false;
   if(store===undefined||machine===undefined){say("[repo] This machine belongs to no fleet, no native binary is published / Dieser Rechner gehört zu keiner Flotte, es wird keine native Binärdatei veröffentlicht");return false;}
   if(!nativeReleaseOriginV1(machine)){say("[repo] This worker publishes no native binary; only the server of the group releases one / Dieser Arbeiter veröffentlicht keine native Binärdatei; nur der Server der Gruppe gibt eine frei");return false;}
   const check=await nativeSelfCheckV1(binary,environment,limitsV1(environment));
   if(!check.ok){say(`[repo] The native binary is not published, its self-check failed (${check.reason}) / Die native Binärdatei wird nicht veröffentlicht, ihr Selbsttest ist fehlgeschlagen (${check.reason})`);return false;}
   const release=await nativeReleaseMembersV1(binary,released);
   if(typeof release==="string")say(`[repo] The native binary is published without its release members (${release}); workers compile instead of adopting it / Die native Binärdatei wird ohne ihre Release-Teile veröffentlicht (${release}); Arbeiter kompilieren, statt sie zu übernehmen`);
+  if(held())return false;
   const written=publishNativeV1(store,binary,{sourceDigest:check.digest,generation,publisher:machine.originId,...typeof release==="string"?{}:{release}});
   say(written?`[repo] The native binary is published for the fleet (sources ${check.digest===null?"unknown":check.digest.slice(0,12)}) / Die native Binärdatei ist für die Flotte veröffentlicht (Quellen ${check.digest===null?"unbekannt":check.digest.slice(0,12)})`:"[repo] The store already holds this native binary / Der Store enthält diese native Binärdatei schon");
   return written;
@@ -175,5 +184,6 @@ export async function startGraphServiceAfterInstallV1(run:(program:string,args:s
 
 /** 🔗️Invokes the native installer with the existing authenticated root invocation. */
 export async function installNativeRepoV1(context:Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control?:ResourceLeaseControl;expectedRelease?:ExpectedNativeRepoReleaseV1}>):Promise<void>{
+ refuseHeldInstallerV1("repo");
  await Object.assign(new InstallScript(context.root,context.repoRoot,context.invocation),{incomingControl:context.control,expectedRelease:context.expectedRelease}).run([]);
 }

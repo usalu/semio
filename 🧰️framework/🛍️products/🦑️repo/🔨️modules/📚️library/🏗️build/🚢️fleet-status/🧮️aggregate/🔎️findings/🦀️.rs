@@ -6,6 +6,9 @@ use crate::access::{compare, n, Q};
 use crate::obj;
 use crate::text::{disk_bytes, disk_level, duration, fill, fill_object, gib, limit, CAS};
 use semio_framework_io_ordered_json::Json;
+use std::sync::LazyLock;
+
+static TARGETS: LazyLock<serde_json::Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🚧️limits/🕳️missing-targets/🔣️.json")).expect("missing targets policy"));
 
 struct Finding { id: String, severity: &'static str, subject: String, values: Json }
 
@@ -301,6 +304,23 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
         let tenths = ((row.at("bytes").num() * 10.0 + 524288.0) / 1048576.0).floor() as i64;
         let megabytes = format!("{}.{}", tenths / 10, tenths % 10);
         out.say("ticket-tool-output", "info", row.at("path").text(), obj! {"path" => row.at("path").clone(), "megabytes" => megabytes, "rewrites" => row.at("rewrites").clone(), "hours" => row.at("hours").clone(), "folder" => "🗑️generated"});
+    }
+    let missing = facts.at("missingTargets");
+    if facts.is_defined("missingTargets") {
+        let (origin, age) = (missing.at("origin").text(), duration(language, missing.at("ageSeconds").num()));
+        for row in missing.at("rows").list() {
+            let id = match row.at("operation").text() { "put" => "missing-target-sent", "delete" => "missing-target-deleted", _ => "missing-target" };
+            let target = row.at("target").text();
+            let mut tail: Vec<&str> = target.rsplit('/').take(3).collect();
+            tail.reverse();
+            out.say(id, "warn", tail.join("/"), obj! {"importer" => row.at("importer").clone(), "target" => target, "others" => row.at("others").clone(), "origin" => origin, "holder" => row.at("holder").text(), "age" => age.clone()});
+        }
+        if missing.at("total").num() as usize > missing.at("rows").list().len() {
+            out.say("missing-targets-more", "info", origin, obj! {"origin" => origin, "total" => missing.at("total").clone(), "shown" => n(missing.at("rows").list().len() as f64)});
+        }
+        if missing.at("ageSeconds").num() > TARGETS["limits"]["staleHours"].as_f64().unwrap_or(f64::INFINITY) * 3600.0 {
+            out.say("missing-targets-stale", "warn", origin, obj! {"origin" => origin, "age" => age});
+        }
     }
     for source in facts.at("sources").list() {
         if !source.at("ok").flag() {

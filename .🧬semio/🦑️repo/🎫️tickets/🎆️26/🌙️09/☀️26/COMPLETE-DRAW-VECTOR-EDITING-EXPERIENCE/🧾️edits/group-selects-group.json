@@ -1,0 +1,20 @@
+{
+ "plan": "group-selects-group",
+ "owner": "nodes/text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "select",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🦀️.rs",
+   "find": "    let mutations=session.with_identity_control(|control|plan_measured(doc.snapshot,&ids,&payload.operation,admission,control,copy_suffix,texts))?;\n    Ok(if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) })\n",
+   "replace": "    let mutations=session.with_identity_control(|control|plan_measured(doc.snapshot,&ids,&payload.operation,admission,control,copy_suffix,texts))?;\n    let grouped=match (payload.operation.as_str(),mutations.first()) {(\"group\"|\"makeClippingMask\",Some(DrawingMutation::CreateLayer(create)))=>Some(semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()),_=>None};\n    let mut emit=if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) };\n    if let Some(group)=grouped {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&[group],\"replace\"));}\n    Ok(emit)\n"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️selection-laws/🦀️.rs",
+   "find": "async fn selecting_app(layers: Vec<DrawingLayerNode>)",
+   "replace": "#[semio_framework_async_macros::async_test]\nasync fn grouping_selects_the_group_and_ungrouping_its_former_children() {\n    let (mut app, meta) = selecting_app(vec![block(\"left\", 0.0), block(\"right\", 200.0)]).await;\n    let command = |operation: &str, ids: &[&str]| DrawingCommand::EditSelection(edit_selection::EditSelection { operation: operation.into(), ids: ids.iter().map(|id| (*id).into()).collect(), value: String::new() });\n    settled(&mut app, command(\"group\", &[\"left\", \"right\"]), &meta).await;\n    let snapshot = app.snapshot().unwrap();\n    let group = semio_s_artifact_draw_drawing_model::layer_base(snapshot.layers.first().unwrap()).id.to_string_owner();\n    assert_eq!(selected_strokes(&app).await, [group]);\n    settled(&mut app, command(\"ungroup\", &[]), &meta).await;\n    assert_eq!(selected_strokes(&app).await, [\"left\", \"right\"]);\n}\n\nasync fn selecting_app(layers: Vec<DrawingLayerNode>)"
+  }
+ ]
+}

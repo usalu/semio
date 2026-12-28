@@ -294,7 +294,7 @@ function strokeCanvas(dispatch:ComponentProps<typeof ControlledPixelEditingOverl
   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
   return canvas;
 }
-const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;gesture?:string;reason?:string;xs:number[];ys:number[]});
+const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;press?:string;reason?:string;xs:number[];ys:number[]});
 
 test("a confirmed cancellation releases the editor without an error",async()=>{
   const dispatch=vi.fn().mockResolvedValueOnce({kind:"refused",reason:"not-applied",detail:"interactive-job.cancelled"}).mockResolvedValueOnce({kind:"applied"});
@@ -317,8 +317,8 @@ test("a long brush stroke streams batches under one press and commits the rest",
   await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(3),10_000);
   const strokes=strokeCalls(dispatch);
   expect(strokes.map(args=>args.phase)).toEqual(["stream","stream","commit"]);
-  expect(new Set(strokes.map(args=>args.gesture)).size).toBe(1);
-  expect(strokes[0]!.gesture).toMatch(/^paint:/);
+  expect(new Set(strokes.map(args=>args.press)).size).toBe(1);
+  expect(strokes[0]!.press).toMatch(/^paint:/);
   expect(strokes.map(args=>args.xs.length)).toEqual([16,16,10]);
   const xs=strokes.flatMap(args=>args.xs);
   expect(xs).toEqual([...xs].sort((a,b)=>a-b));
@@ -335,7 +335,7 @@ test("a cancelled streamed stroke aborts its press and a short stroke stays one 
   await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(2),10_000);
   const [stream,abort]=strokeCalls(dispatch);
   expect([stream!.phase,abort!.phase,abort!.reason]).toEqual(["stream","abort","captureLost"]);
-  expect(abort!.gesture).toBe(stream!.gesture);
+  expect(abort!.press).toBe(stream!.press);
   expect(abort!.xs).toEqual([]);
   dispatch.mockClear();
   act(()=>{
@@ -412,7 +412,7 @@ test("an app tool submission aborts a streamed brush gesture",()=>{
   const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" readUtility={()=>({value:null,generation:0})} readTool={()=>({value:"paintBrush",generation:1,revision})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
   const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
   act(()=>{input.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:20,clientY:50}));for(let i=1;i<=20;i++)input.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,button:0,clientX:20+i,clientY:50}));revision++;input.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:42,clientY:50}));});
-  const strokes=strokeCalls(dispatch);expect(strokes.map(row=>row.phase)).toEqual(["stream","abort"]);expect(strokes[1]!.gesture).toBe(strokes[0]!.gesture);
+  const strokes=strokeCalls(dispatch);expect(strokes.map(row=>row.phase)).toEqual(["stream","abort"]);expect(strokes[1]!.press).toBe(strokes[0]!.press);
 });
 
 test("a brush press without a selected layer says so instead of silently painting nothing",()=>{

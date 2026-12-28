@@ -20,7 +20,7 @@ test("seeded owner facts are published as segments and only new owners are writt
   expect(await publishPartialAdmissionMemoV1(scope,writer)).toEqual({owners:2,fresh:2,published:true});
   selectedAdmissionFactsV1.seed(scope,"third\0[[],[]]",{closure:"third"},[row("/w/third/project.json",4)]);
   expect(await publishPartialAdmissionMemoV1(scope,writer)).toEqual({owners:3,fresh:1,published:true});
-  const files=readdirSync(root).sort();
+  const files=readdirSync(root).filter(name=>name.includes(".partial.")).sort();
   expect(files.map(name=>suffixesOf(join(root,name)))).toEqual([["giant\0[[],[]]","small\0[[],[]]"],["third\0[[],[]]"]]);
   expect(JSON.parse(readFileSync(join(root,files[0]!),"utf8")).partial).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}

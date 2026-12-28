@@ -12,9 +12,10 @@ import {checkoutShortParentV1} from "../../../../../../🔨️modules/🏃️pro
 
 /** 📐️ The closed policy of `repo land`: areas and cadence classes, lock protocol, overlay roots, gates and limits.
  * @see ./🧬️schema/🔣️.json */
-export type LandPolicyV1=Readonly<typeof policy>;
+type LandWithheldV1=Omit<(typeof policy.overlay.withheld)[number],"neededBy">&{neededBy:string[]};
+export type LandPolicyV1=Readonly<Omit<typeof policy,"overlay">&{overlay:Omit<typeof policy.overlay,"withheld">&{withheld:LandWithheldV1[]}}>;
 /** 📝️ The closed arguments of `repo land`. */
-export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;list:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
+export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;list:boolean;hold:boolean;awaitRelease:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
 /** 🗂️ A staged changeset on disk: the base hash of every path when it was staged, the paths staged for deletion (`null` base = a new file) and the ids of the stages of the same batch it needs landed before it (`after`). */
 export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[];after?:readonly string[]}>;
 /** 🧾️ One change: the content hash it was staged against and the one it leaves. */
@@ -28,7 +29,7 @@ export type LandAreaV1=Readonly<{area:string;cadence:"closure"|"fixed"|undefined
 /** 📍️ A rollback point on disk: the entries as landed; the previous bytes sit beside it. */
 export type LandRollbackPointV1=Readonly<{version:1;id:string;lane:string;title:string;atMs:number;entries:readonly LandEntryV1[]}>;
 
-const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--language"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list"] as const;
+const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--language"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list","--hold","--await-release"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,"");
 
@@ -63,7 +64,7 @@ export function landArgumentsV1(args:readonly string[]):LandOptionsV1{
  const language=values.get("--language");
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseLandV1("usage","language.unknown",{value:language});
  if(!words.length)throw refuseLandV1("usage","usage");
- return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
+ return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),hold:flags.has("--hold"),awaitRelease:flags.has("--await-release"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
 }
 
 /** #️⃣ The SHA-256 of bytes as lowercase hex. */

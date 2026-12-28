@@ -39,8 +39,8 @@
     "page-b"
   ],
   "unsupported": {
-    "en": "This browser cannot run the editors. They work in Chrome and Edge 137, Firefox 153, Safari and iOS 27, or newer.",
-    "de": "Dieser Browser kann die Editoren nicht ausführen. Sie laufen in Chrome und Edge 137, Firefox 153, Safari und iOS 27 oder neuer."
+    "en": "This browser cannot run the editors. Try Chrome 137, Edge 137, Firefox 153, Safari 27, or a later version.",
+    "de": "Dieser Browser kann die Editoren nicht ausführen. Verwenden Sie Chrome 137, Edge 137, Firefox 153, Safari 27 oder eine neuere Version."
   },
   "support": [
     {

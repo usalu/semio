@@ -4,13 +4,65 @@
   "cases": [
     {
       "name": "process3d authored roster",
-      "consumes": ["process.machines"],
+      "consumes": [
+        "process.machines"
+      ],
       "providers": [
-        ["🧱️concrete", "process-extension-concrete"],
-        ["🔩️metal", "process-extension-metal"],
-        ["🤖️robotic", "process-extension-robotic"],
-        ["🪵️wood", "process-extension-wood"]
+        [
+          "🧱️concrete",
+          "process-extension-concrete"
+        ],
+        [
+          "🔩️metal",
+          "process-extension-metal"
+        ],
+        [
+          "🤖️robotic",
+          "process-extension-robotic"
+        ],
+        [
+          "🪵️wood",
+          "process-extension-wood"
+        ]
       ]
+    }
+  ],
+  "transport": [
+    {
+      "args": [
+        "json",
+        "unit",
+        "unitCount"
+      ],
+      "indices": {
+        "unit": 0,
+        "unitCount": 1
+      }
+    },
+    {
+      "args": [
+        "json",
+        "page",
+        "pageCount"
+      ],
+      "indices": {
+        "page": 0,
+        "pageCount": 1
+      }
+    },
+    {
+      "args": [
+        "json",
+        "unrelated"
+      ],
+      "indices": {}
+    },
+    {
+      "args": [
+        "unit",
+        "unitCount"
+      ],
+      "indices": null
     }
   ]
 }

@@ -6,7 +6,7 @@ import {testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts
 export type TestFilePoolJobV1=Readonly<{file:string;index:number;budgetMs:number}>;
 
 /** 📬️ What one finished child run reports: the rows of the file, the output it printed, and its exit code. */
-export type TestFilePoolVerdictV1=Readonly<{rows:readonly TestFileRowV1[];output:string;exit:number|null}>;
+export type TestFilePoolVerdictV1=Readonly<{rows:readonly TestFileRowV1[];output:string;exit:number|null;signal?:string|null}>;
 
 /** 🏁️ How one file ended: it ran (whatever its rows say), exceeded its deadline (naming the running test, when one reported), failed to run, was cancelled while running, or was never started. */
 export type TestFilePoolOutcomeV1=
@@ -89,9 +89,9 @@ export function testFilePoolRowsV1(outcome:TestFilePoolOutcomeV1,identity:Pick<T
  switch(outcome.kind){
   case "ran":
    if(outcome.verdict.rows.length>0)return outcome.verdict.rows;
-   return [{...identity,status:"failed",seconds:outcome.seconds,error:testFileTextV1(language,"run.pool-no-verdict",{file:identity.file,exit:String(outcome.verdict.exit)}).slice(0,limit),tail:tail(outcome.verdict.output)}];
+   return [{...identity,status:"not-run",notRun:"fault",fault:{exitCode:typeof outcome.verdict.exit==="number"?outcome.verdict.exit:null,signal:outcome.verdict.signal??null},seconds:outcome.seconds,error:testFileTextV1(language,"run.pool-no-verdict",{file:identity.file,exit:String(outcome.verdict.signal??outcome.verdict.exit)}).slice(0,limit),tail:tail(outcome.verdict.output)}];
   case "timeout":return [{...identity,status:"failed",seconds:outcome.seconds,error:testFileTextV1(language,"run.pool-timeout",{file:identity.file,seconds:Math.ceil(outcome.job.budgetMs/1000),test:outcome.test??testFileTextV1(language,"run.pool-test-unknown")}).slice(0,limit),tail:tail(outcome.output)}];
-  case "failed":return [{...identity,status:"failed",seconds:outcome.seconds,error:outcome.error.slice(0,limit)}];
+  case "failed":return [{...identity,status:"not-run",notRun:"fault",fault:{exitCode:null,signal:null},seconds:outcome.seconds,error:outcome.error.slice(0,limit)}];
   case "cancelled":return [{...identity,status:"not-run",seconds:outcome.seconds}];
   case "not-run":return [{...identity,status:"not-run",seconds:0}];
  }

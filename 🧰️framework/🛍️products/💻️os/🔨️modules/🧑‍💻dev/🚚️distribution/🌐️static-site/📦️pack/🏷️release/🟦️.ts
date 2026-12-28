@@ -6,7 +6,7 @@ import type { StaticSiteManifest } from "../../🛰️routes/🟦️.ts";
 
 export type StaticSiteReleasePaths = Readonly<{ stableRoots: readonly string[]; releaseRoots?: readonly string[] }>;
 
-const ROOT_FILES = [".nojekyll", "CNAME", "index.html", "404.html", "favicon.ico", "favicon.svg", "🔖️favicon.ico", "🛡️favicon.svg", "semio-site.json", "LICENSE.md", "NOTICE.txt"];
+const ROOT_FILES = [".nojekyll", "CNAME", "index.html", "404.html", "favicon.ico", "favicon.svg", "🔖️favicon.ico", "🛡️favicon.svg", "semio-site.json", "semio-update-worker.js", "🧾️packed.json", "LICENSE.md", "NOTICE.txt"];
 const RELEASE_SLOT = "__SEMIO_STATIC_RELEASE_ID__";
 const RELEASE_PREFIX = "/r/" + RELEASE_SLOT;
 const absoluteAsset = /(["'\x60(=])\/((?:[^\s/"'\x60?#[\](){},;=<>]+\/)*[^\s/"'\x60?#[\](){},;=<>]+)(?=\/|["'\x60)?#])/gu;

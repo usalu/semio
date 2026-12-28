@@ -1,0 +1,28 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [],
+ "complete": true,
+ "note": "A new drawing is born without the empty Layer 1 path",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        Ok(semio_s_artifact_draw_drawing_model::default_drawing_document(\"empty\", None))\n",
+   "replace": "        let mut born = semio_s_artifact_draw_drawing_model::default_drawing_document(\"empty\", None);\n        born.layers = Default::default();\n        Ok(born)\n"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+   "find": "        Ok(default_drawing_document(\"empty\", None))\n    })}",
+   "replace": "        let mut born = default_drawing_document(\"empty\", None);\n        born.layers = Default::default();\n        Ok(born)\n    })}"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "use super::*;\n",
+   "replace": "use super::*;\n\n#[test]\nfn a_new_drawing_is_born_without_layers() {\n    let born = <DrawingViewer as ArtifactViewer>::reference_birth().expect(\"birth\")().expect(\"born\");\n    assert_eq!(born.layers.len(), 0);\n}\n"
+  }
+ ]
+}

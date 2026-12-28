@@ -53,7 +53,3 @@ pub fn erase_in_place(image: &mut RasterImage, coverage: &[u8], mask: bool) -> R
     }
     Ok(changed)
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

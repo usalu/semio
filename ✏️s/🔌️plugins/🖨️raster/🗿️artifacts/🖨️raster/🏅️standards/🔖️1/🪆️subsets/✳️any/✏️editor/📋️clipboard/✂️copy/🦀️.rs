@@ -73,7 +73,8 @@ fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefus
 
 fn selected_id<A: RasterClipboardApp>(request: &ArtifactReservedToolJobRequest<A>) -> Result<&str, ValueError> {
     let Some(ArtifactReservedToolInput::Action { interaction, .. }) = request.input.as_ref() else { return Err(invalid("clipboard requires an action")); };
-    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.clipboard.one-layer-required"))?.ids;
+    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.selection.none"))?.ids;
+    if ids.is_empty() { return Err(invalid("raster.selection.none")); }
     if ids.len() != 1 { return Err(invalid("raster.clipboard.one-layer-required")); }
     Ok(ids[0].as_str())
 }

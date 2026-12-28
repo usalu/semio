@@ -165,3 +165,9 @@ fn edge_property_summary_keeps_both_long_endpoint_labels() {
     let (_, _, _, summaries) = replay(nodes, edges, &steps, Locale::En);
     assert!(summaries[0].contains(" → BBB"), "{}", summaries[0]);
 }
+
+#[test]
+fn preview_status_is_a_polite_live_region() {
+    let status = preview_status("preview", "Searching for matches…").unwrap();
+    assert!(matches!(status.accessibility.live, semio_ui_contract::Liveness::Polite));
+}

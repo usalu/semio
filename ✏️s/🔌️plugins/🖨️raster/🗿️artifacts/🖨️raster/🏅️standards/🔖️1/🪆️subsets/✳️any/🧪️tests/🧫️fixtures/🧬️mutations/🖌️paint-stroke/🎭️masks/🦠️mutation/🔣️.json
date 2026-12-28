@@ -8,6 +8,8 @@
     ],
     "hardness": 0.5,
     "opacity": 1.0,
+    "pressureOpacity": false,
+    "pressureSize": false,
     "size": 1.5
   },
   "layerId": "paint",
@@ -15,11 +17,11 @@
   "points": [
     {
       "x": 1.0,
-      "y": 1.0
+      "y": 1.0, "pressure": 255
     },
     {
       "x": 4.0,
-      "y": 2.0
+      "y": 2.0, "pressure": 255
     }
   ],
   "selection": null,

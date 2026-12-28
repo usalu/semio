@@ -80,7 +80,7 @@ impl ActionDefinition {
 
     /// 📝️ Declares the source-owned body that stages this action's ephemeral arguments.
     pub fn with_staging(mut self, body_key: impl Into<String>) -> Self {
-        self.staging = Some(semio_framework_manifest_arg_schema::StagedActionDefinition { body_key: body_key.into(), limits:Some(semio_framework_manifest_arg_schema::StagedFormLimits::FRAMEWORK) });
+        self.staging = Some(semio_framework_manifest_arg_schema::StagedActionDefinition { body_key: body_key.into(), limits:Some(semio_framework_manifest_arg_schema::StagedFormLimits::FRAMEWORK), revision_policy:None });
         self
     }
 

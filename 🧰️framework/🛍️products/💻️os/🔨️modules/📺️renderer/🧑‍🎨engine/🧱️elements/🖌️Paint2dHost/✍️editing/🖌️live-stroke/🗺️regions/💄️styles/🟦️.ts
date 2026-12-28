@@ -1,4 +1,4 @@
-/** 💄️ Layer styles for the region preview: each styled layer becomes a group of its shadow and outline planes around its
+/** 💄️ Layer styles for the region preview: each styled layer becomes a group of its effect planes around its
  * rendered content, the twin of the styled stack pass of the compositor, but filled tile by tile. A tile reads the content
  * within the style's reach around it, so it equals the whole rendering, and painting a layer only empties the tiles the
  * change can reach. */
@@ -15,7 +15,10 @@ const TILE=64;
 const IDENTITY:CompositeAffine=[1,0,0,1,0,0];
 const placed=(matrix:CompositeAffine)=>({a:matrix[0],b:matrix[1],c:matrix[2],d:matrix[3],x:matrix[4],y:matrix[5]});
 const affine=(value:unknown):CompositeAffine=>{const t=value as {a:number;b:number;c:number;d:number;x:number;y:number};return [t.a,t.b,t.c,t.d,t.x,t.y];};
-export const styled=(layer:{style?:LayerStyle|null}):boolean=>!!(layer.style?.dropShadow||layer.style?.outline);
+export const styled=(layer:{style?:LayerStyle|null}):boolean=>Object.values(layer.style??{}).some(Boolean);
+
+/** 🖊️ Whether a style paints anything atop its content. */
+const atop=(style:LayerStyle):boolean=>!!((style.outline&&style.outline.position!=="outside")||style.innerShadow||style.innerGlow||style.colorOverlay||style.gradientOverlay);
 
 /** 🖼️ One styled layer: the regions that render it alone, where its content lies, and its planes. */
 export class StylePlanesOf {
@@ -39,7 +42,7 @@ export class StylePlanesOf {
     const plane=(w:number,h:number):Image=>({width:w,height:h,pixels:new Uint8Array(w*h*4)});
     this.content=plane(width,height);
     this.under=plane(width+2*this.pad,height+2*this.pad);
-    this.over=style.outline&&style.outline.position!=="outside"?plane(width+2*this.pad,height+2*this.pad):null;
+    this.over=atop(style)?plane(width+2*this.pad,height+2*this.pad):null;
   }
 
   /** 📍️ The layer of plane `image` in the frame `parent`: its pixels lie on the content's own grid, `pad` out. */
@@ -69,7 +72,7 @@ export class StylePlanesOf {
     const x1=Math.max(x0+1,Math.min(this.content.width,left+width+1)),y1=Math.max(y0+1,Math.min(this.content.height,top+height+1));
     for(const inner of this.inner)inner.ensure([this.origin[0]+x0,this.origin[1]+y0,this.origin[0]+x1,this.origin[1]+y1]);
     while(!this.regions.advance(1048576).done);
-    const window=this.regions.region({x:this.origin[0]+x0,y:this.origin[1]+y0,width:x1-x0,height:y1-y0}),planes=stylePlanes(window,this.style);
+    const window=this.regions.region({x:this.origin[0]+x0,y:this.origin[1]+y0,width:x1-x0,height:y1-y0}),planes=stylePlanes(window,this.style,{x:-x0,y:-y0,width:this.content.width,height:this.content.height});
     const copy=(from:Image,to:Image,fromX:number,fromY:number,toX:number,toY:number,w:number,h:number)=>{
       for(let line=0;line<h;line++){
         const sy=fromY+line,at=((toY+line)*to.width+toX)*4;

@@ -13,5 +13,5 @@ fn raster_native_registration_keeps_its_actual_lane_and_window_types(){
  fn windows<D:OriginalInstanceDeclarations<EditorApp<RasterPlayApp>,ConfigWindows=ConfigWindows,TransientWindows=TransientWindows>>(){}
  windows::<RasterInstanceDeclarations>();
  assert_eq!(fixture["persistedWindowOwners"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()).collect::<Vec<_>>(),[RasterCompositeWindowConfigOwner::WINDOW_KIND_ID,RasterNavigatorWindowConfigOwner::WINDOW_KIND_ID]);assert_eq!(fixture["transientWindowOwners"][0],RasterCompositeWindowTransientOwner::WINDOW_KIND_ID);
- assert_eq!(std::any::TypeId::of::<<RasterPlayApp as ArtifactEditor>::Members>(),std::any::TypeId::of::<semio_s_artifact_stdio_semio::SemioMembers>());
+ assert_eq!(std::any::TypeId::of::<<RasterPlayApp as ArtifactEditor>::Members>(),std::any::TypeId::of::<semio_os_kernel::NoMembers>());
 }

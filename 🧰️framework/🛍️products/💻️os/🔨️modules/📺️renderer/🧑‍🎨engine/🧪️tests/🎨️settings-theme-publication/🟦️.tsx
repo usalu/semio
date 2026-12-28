@@ -6,6 +6,7 @@ import Ajv from "ajv";
 import { fireEvent, render } from "@testing-library/react";
 import { createElement as h, useState } from "react";
 import { describe, expect, test } from "vitest";
+import { themeColorInputRow } from "../../🧱️elements/📌️ChromePanels/🎨️settings-theme/🟦️.tsx";
 import { Button } from "@semio-tech/ui-react";
 import { Input } from "@semio-tech/ui-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@semio-tech/ui-react";
@@ -107,20 +108,10 @@ function ThemePublicationHarness({ importText }: { readonly importText: string }
         label: "Colors",
         defaultOpen: true,
         items: [
-          {
-            id: "framework.settings.theme.colors.primary",
-            label: "primary",
-            control: h("input", {
-              id: "framework.settings.theme.colors.primary",
-              "aria-label": "framework.settings.theme.colors.primary",
-              type: "color",
-              value: primary,
-              onChange: (event) => {
-                setPrimary((event.currentTarget as HTMLInputElement).value);
-                setDirty(true);
-              },
-            }),
-          },
+          themeColorInputRow("framework.settings.theme.colors.primary", "primary", primary, value => {
+            setPrimary(value);
+            setDirty(true);
+          }),
         ],
       },
     ],
@@ -131,8 +122,8 @@ const observe = (view: ReturnType<typeof render>, controlId: string) => {
   if (controlId.endsWith(".select")) return `select:${view.getByRole("combobox", { name: controlId }).textContent?.trim()}`;
   const textbox = view.queryByRole("textbox", { name: controlId }) as HTMLInputElement | null;
   if (textbox) return `input:${textbox.value}`;
-  const color = view.container.querySelector<HTMLInputElement>(`input[aria-label='${controlId}']`);
-  if (color) return `input:${color.value}`;
+  const color = view.container.querySelector(`[data-slot="colour-picker"][id="${controlId}"]`);
+  if (color) return `input:${color.textContent}`;
   const button = view.queryByRole("button", { name: controlId }) as HTMLButtonElement | null;
   return button ? `button:${button.disabled ? "disabled" : "enabled"}` : "absent";
 };
@@ -160,7 +151,12 @@ describe("🎨️ Theme retained preference publication", () => {
         fireEvent.click(view.getByRole("combobox", { name: "framework.settings.theme.select" }));
         fireEvent.click(view.getByRole("option", { name: value }));
       } else if (step.action === "setThemeColor") {
-        fireEvent.change(view.container.querySelector("input[type='color']")!, { target: { value } });
+        fireEvent.click(view.container.querySelector('[data-slot="colour-picker"]')!);
+        const dialog = view.getByRole("dialog");
+        const field = dialog.querySelector('input:not([type="number"])')!;
+        fireEvent.change(field, { target: { value } });
+        fireEvent.keyDown(field, { key: "Enter" });
+        fireEvent.keyDown(dialog, { key: "Escape" });
       } else if (step.action === "setThemeSaveLabel") {
         fireEvent.change(view.getByRole("textbox", { name: "framework.settings.theme.saveLabel" }), { target: { value } });
       } else if (step.action === "applyImportedTheme") {

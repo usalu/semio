@@ -4,7 +4,8 @@
   "grid": false,
   "gridSpacing": 32,
   "guides": true,
-  "snapping": true
+  "snapping": true,
+  "autoSelect": true
  },
  "accepted": [
   {
@@ -15,7 +16,8 @@
     "grid": false,
     "gridSpacing": 32,
     "guides": true,
-    "snapping": true
+    "snapping": true,
+    "autoSelect": true
    }
   },
   {
@@ -26,7 +28,8 @@
     "grid": true,
     "gridSpacing": 32,
     "guides": true,
-    "snapping": true
+    "snapping": true,
+    "autoSelect": true
    }
   },
   {
@@ -37,7 +40,8 @@
     "grid": false,
     "gridSpacing": 32,
     "guides": false,
-    "snapping": true
+    "snapping": true,
+    "autoSelect": true
    }
   },
   {
@@ -48,7 +52,8 @@
     "grid": false,
     "gridSpacing": 32,
     "guides": true,
-    "snapping": false
+    "snapping": false,
+    "autoSelect": true
    }
   },
   {
@@ -59,7 +64,8 @@
     "grid": false,
     "gridSpacing": 8,
     "guides": true,
-    "snapping": true
+    "snapping": true,
+    "autoSelect": true
    }
   },
   {
@@ -70,7 +76,8 @@
     "grid": false,
     "gridSpacing": 16384,
     "guides": true,
-    "snapping": true
+    "snapping": true,
+    "autoSelect": true
    }
   }
  ],

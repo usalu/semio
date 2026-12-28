@@ -50,7 +50,7 @@ impl super::MapEditView for FixtureView<'_> {
             .into_iter()
             .flat_map(|layer| self.features(layer).into_iter().map(move |feature| (layer, feature)))
             .filter(|(_, feature)| selected.contains(&feature.id))
-            .map(|(layer, feature)| super::MapEditTarget { collection: layer.to_string(), label: feature.id.clone(), feature_id: feature.id, points: feature.coordinates, closed: layer == "regions" })
+            .map(|(layer, feature)| super::MapEditTarget { collection: layer.to_string(), label: feature.id.clone(), feature_id: feature.id, points: feature.coordinates, holes: feature.holes, closed: layer == "regions" })
             .collect()
     }
 
@@ -58,9 +58,9 @@ impl super::MapEditView for FixtureView<'_> {
         ["positions", "routes", "regions"]
             .into_iter()
             .flat_map(|layer| self.features(layer))
-            .flat_map(|feature| feature.coordinates.iter().copied().enumerate().map(|(index, place)| (feature.id.clone(), index, place)).collect::<Vec<_>>())
-            .filter(|(id, index, _)| !except.is_some_and(|handle| !handle.midpoint && handle.index == *index && &handle.feature_id == id))
-            .map(|(_, _, place)| {
+            .flat_map(|feature| std::iter::once(&feature.coordinates).chain(&feature.holes).enumerate().flat_map(|(ring, vertices)| vertices.iter().copied().enumerate().map(move |(index, place)| (ring, index, place))).map(|(ring, index, place)| (feature.id.clone(), ring, index, place)).collect::<Vec<_>>())
+            .filter(|(id, ring, index, _)| !except.is_some_and(|handle| !handle.midpoint && handle.ring == *ring && handle.index == *index && &handle.feature_id == id))
+            .map(|(_, _, _, place)| {
                 let screen = self.screen(place);
                 ((screen[0] - at[0]).hypot(screen[1] - at[1]), place)
             })
@@ -159,7 +159,7 @@ fn map_measures_match_the_fixture() {
         }
         for case in fixture["handleNames"].as_array().expect("handle names") {
             let index = usize::try_from(case["index"].as_u64().expect("index")).expect("index");
-            let handle = super::MapHandle { collection: "routes".into(), feature_id: "r".into(), label: case["label"].as_str().expect("label").into(), index, midpoint: case["midpoint"] == true, at: [0.0, 0.0] };
+            let handle = super::MapHandle { collection: "routes".into(), feature_id: "r".into(), label: case["label"].as_str().expect("label").into(), ring: usize::try_from(case["ring"].as_u64().unwrap_or(0)).expect("ring"), index, midpoint: case["midpoint"] == true, at: [0.0, 0.0] };
             assert_eq!(handle.name(german), case[language].as_str().expect("text"));
         }
     }

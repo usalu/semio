@@ -443,6 +443,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if permit.lease.is_cancelled().await {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancelled"), format!("framework route '{action}' was cancelled at commit")));
         }
+        if action == "undo" && self.tools.cancel_unpublished_preparation(meta) {
+            return Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await));
+        }
         if action == "undo" || action == "redo" {
             if let Some(result) = self.as_time_travel().dispatch_supersede_history_action(action, meta, identity).await? {
                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
@@ -510,7 +513,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Err(ref end @ (vcs::VcsError::NothingToUndo | vcs::VcsError::NothingToRedo)) if !defer_receipt => {
                 let code = if matches!(end, vcs::VcsError::NothingToUndo) { "app.history.nothing-to-undo" } else { "app.history.nothing-to-redo" };
                 let table = semio_framework::fault_notice_definitions(A::fault_notices());
-                let notice = meta.view_state.as_deref().and_then(|view| semio_framework::fault_notice_text(&table, code, None, view.terminology, view.locale));
+                let refusal = Fault::new(FaultOrigin::App, FaultCode::new(code), code.to_string());
+                let notice = meta.view_state.as_deref().and_then(|view| semio_framework::kernel::fault_notice(&refusal, &table, view.terminology, view.locale)).map(|notice| notice.text);
                 Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, notice.map(|message| Effect::Notify { message }).into_iter().collect(), Vec::new(), UiDirtyScope::None).await))
             }
             Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::NothingToRedo) | Err(vcs::VcsError::ForeignEdit(_)) => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},

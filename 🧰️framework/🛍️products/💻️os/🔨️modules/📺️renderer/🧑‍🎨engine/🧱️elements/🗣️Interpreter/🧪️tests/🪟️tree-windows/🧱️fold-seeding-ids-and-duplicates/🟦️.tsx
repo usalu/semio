@@ -86,7 +86,7 @@ export function registerFoldSeedingIdsAndDuplicateTests(kit: TreeWindowsTestKit)
     await frame();
     expect(reports.at(-1)?.requests.some(request => request.nodeKey === path && request.rows > 0)).toBe(true);
     const { fireEvent } = await import("@semio-tech/ui-react/test");
-    const header = rendered.container.querySelector('[id$="add"][role="button"]');
+    const header = rendered.container.querySelector('[id$="add"]:is([role="treeitem"], [role="button"])');
     if (!header) throw Error("Embedded section header required");
     fireEvent.click(header);
     expect(toggles).toContainEqual({ key: path, open: false });

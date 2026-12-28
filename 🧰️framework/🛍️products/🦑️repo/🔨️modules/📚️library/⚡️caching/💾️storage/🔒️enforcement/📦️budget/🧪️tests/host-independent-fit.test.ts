@@ -7,6 +7,9 @@ import {repositoryPartitionBaseDirectoryV1,requireRepositoryPartitionFitsHostV1,
 import {pinHostFreeBytesForSizingV1,pinVolumeBytesForSizingV1} from "../📐️elastic/🟦️.ts";
 import policy from "../🔣️policy.json" with {type:"json"};
 import cases from "./host-independent-fit.json" with {type:"json"};
+import {requireOwnTestStateV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
+
+requireOwnTestStateV1(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());
 
 test("a partition checks only its own host fit",()=>{
  using db=new Database(":memory:");

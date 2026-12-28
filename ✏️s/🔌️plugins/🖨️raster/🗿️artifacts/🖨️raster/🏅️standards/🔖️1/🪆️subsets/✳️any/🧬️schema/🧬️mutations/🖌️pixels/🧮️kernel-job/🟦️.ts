@@ -1,5 +1,6 @@
 /** 🧮️ The TypeScript twin of the one kernel pixel job (filter effects, gradient fills and retouch strokes) over a whole
  * RGBA8 image, and of the parser that turns a filter's parameter map into its pixel effect. */
+import { parseCube } from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🧊️cube/🟦️.ts";
 import {BrushJob,EffectJob,SmudgeStroke,applyEffect,brushReach,cloneSource,strokeRegion,type Effect,type Retouch,type Stroke} from "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
 
 export type RasterKernelIntent =
@@ -8,7 +9,7 @@ export type RasterKernelIntent =
   | { kind: "retouch"; retouch: Retouch; stroke: Stroke };
 
 /** 🎛️ The filters that run as a pixel effect over the adjustment parameters of their kind. */
-export const RASTER_EFFECT_FILTERS = ["levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"] as const;
+export const RASTER_EFFECT_FILTERS = ["levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise", "exposure", "vibrance", "lut"] as const;
 
 const NAMES: Record<string, readonly string[]> = {
   levels: ["channel", "inputBlack", "inputWhite", "gamma", "outputBlack", "outputWhite"],
@@ -18,6 +19,9 @@ const NAMES: Record<string, readonly string[]> = {
   threshold: ["level"],
   posterize: ["levels"],
   noise: ["seed", "amount", "distribution", "monochrome"],
+  exposure: ["exposure", "offset", "gamma"],
+  vibrance: ["vibrance", "saturation"],
+  lut: ["cube", "amount"],
 };
 
 /** 🚦️ The pixel effect of one effect filter's parameters, an absent one at its default; throws on a kind that is no effect,
@@ -59,6 +63,13 @@ export function effectFromParams(kind: string, params: Record<string, unknown>):
     case "colorBalance": return { kind, shadows: balance("shadows"), midtones: balance("midtones"), highlights: balance("highlights"), preserveLuminosity: flag("preserveLuminosity", true) };
     case "threshold": return { kind, level: number("level", 128, 0, 255) };
     case "posterize": return { kind, levels: number("levels", 4, 2, 256) };
+    case "exposure": return { kind, exposure: number("exposure", 0, -500, 500), offset: number("offset", 0, -500, 500), gamma: number("gamma", 100, 10, 999) };
+    case "vibrance": return { kind, vibrance: number("vibrance", 0, -100, 100), saturation: number("saturation", 0, -100, 100) };
+    case "lut": {
+      const text = params.cube ?? "";
+      const cube = text === "" ? { size: 2, table: Uint8Array.from({ length: 24 }, (_, at) => ((Math.floor(at / 3) >> at % 3) & 1) * 255) } : typeof text === "string" && new TextEncoder().encode(text).length <= 4096 ? parseCube(text) : fail("cube");
+      return { kind, ...cube, amount: number("amount", 100, 0, 100) };
+    }
     default: return { kind: "noise", seed: number("seed", 1, 0, 4294967295), amount: number("amount", 0, 0, 255), distribution: choice("distribution", ["uniform", "gaussian"]), monochrome: flag("monochrome", false) };
   }
 }

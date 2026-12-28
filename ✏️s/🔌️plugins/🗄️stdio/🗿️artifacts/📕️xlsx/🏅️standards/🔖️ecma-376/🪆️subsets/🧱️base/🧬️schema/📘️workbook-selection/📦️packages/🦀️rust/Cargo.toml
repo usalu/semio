@@ -20,3 +20,6 @@ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️
 semio-s-artifact-stdio-xlsx-base-vocabulary = { path = "../../../🗣️vocabulary/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip-opc = { path = "../../../../../../../../../🎒️zip/📦️opc/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

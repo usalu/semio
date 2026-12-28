@@ -1,22 +1,9 @@
-/** 🧪️ Merge admission vectors against the TypeScript twin, and the pixel vector against sharp's compositor. */
+/** 🧪️ The merge pixel vector and the fidelity cases against sharp's compositor. */
 import { describe, expect, test } from "bun:test";
 import sharp from "sharp";
-import { mergeRange, type MergeNode } from "../🟦️.ts";
+import { mergeSet } from "../🪢️selection/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import fidelity from "./🧫️fixtures/🎲️fidelity.json";
-
-const parse = (outline: string): MergeNode[] => {
-  const stack: MergeNode[][] = [[]];
-  for (const [token, mark, id, open] of outline.matchAll(/([!~]?)([^\s[\]!~]+)(\[?)|\]/gu)) {
-    if (token === "]") stack.pop();
-    else {
-      const layer: MergeNode = { id: id!, locked: mark === "!", blendsPlainly: mark !== "~", ...(open ? { children: [] } : {}) };
-      stack.at(-1)!.push(layer);
-      if (open) stack.push(layer.children!);
-    }
-  }
-  return stack[0]!;
-};
 
 const size = fixture.pixels.size;
 const raw = { width: size, height: size, channels: 4 as const };
@@ -27,12 +14,10 @@ const over = async (layers: number[][]): Promise<number[]> => {
 };
 
 describe("merge selected layers", () => {
-  for (const row of fixture.admitted)
-    test(row.name, () => expect(mergeRange(parse(row.outline), row.selection)).toEqual({ ...("parent" in row ? { parent: row.parent! } : {}), start: row.start, count: row.count }));
-  for (const row of fixture.refused) test(row.name, () => expect(() => mergeRange(parse(row.outline), row.selection)).toThrow(row.code));
   test("the merged pixels keep the composite view", async () => {
     const { layers, selection, merged, composite } = fixture.pixels;
-    const range = mergeRange(parse(layers.map((layer) => layer.id).join(" ")), selection);
+    const { removed } = mergeSet(layers.map((layer) => ({ id: layer.id })), selection);
+    const range = { start: layers.findIndex((layer) => layer.id === removed[0]), count: removed.length };
     const selected = layers.slice(range.start, range.start + range.count);
     expect(await over(selected.map((layer) => layer.rgba))).toEqual(merged);
     const replaced = [...layers.slice(0, range.start).map((layer) => layer.rgba), merged, ...layers.slice(range.start + range.count).map((layer) => layer.rgba)];

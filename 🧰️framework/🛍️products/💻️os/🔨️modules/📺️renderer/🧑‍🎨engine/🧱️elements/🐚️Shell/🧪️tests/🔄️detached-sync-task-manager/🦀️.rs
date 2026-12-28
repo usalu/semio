@@ -76,7 +76,7 @@ fn task_manager_leaf_body_and_command_report_the_unattached_runtime_truthfully()
 #[test]
 fn shell_owned_retained_document_closure_includes_sync_and_task_manager() {
     let shell = host_test_shell();
-    let leaves = shell.docs.shell_owned_panel_leaves(&shell.chrome, &shell.plugins, &shell.prefs);
+    let leaves = shell.docs.shell_owned_panel_leaves(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     assert!(leaves.iter().any(|leaf| leaf == FRAMEWORK_SYNC_PANEL_TAB_ID));
     assert!(leaves.iter().any(|leaf| leaf == FRAMEWORK_TASK_MANAGER_PANEL_ID));
     for (id, body) in [(FRAMEWORK_SYNC_PANEL_TAB_ID, shell.sync.build_sync_attach_ui(&shell.prefs)), (FRAMEWORK_TASK_MANAGER_PANEL_ID, shell.opening.build_task_manager_ui(&shell.prefs))] {

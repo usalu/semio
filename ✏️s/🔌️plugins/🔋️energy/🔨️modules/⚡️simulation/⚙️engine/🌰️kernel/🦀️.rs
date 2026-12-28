@@ -21,6 +21,7 @@ extern crate semio_s_plugin_energy_engine_error as error;
 extern crate semio_s_plugin_energy_engine_fans as fans;
 extern crate semio_s_plugin_energy_engine_fenestration as fenestration;
 extern crate semio_s_plugin_energy_engine_gains as gains;
+extern crate semio_s_plugin_energy_engine_heat_recovery as heat_recovery;
 extern crate semio_s_plugin_energy_engine_ideal_hvac as ideal_hvac;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_num as num;
@@ -130,6 +131,9 @@ impl SimulationKernel {
     }
 }
 // #endregion 🔖️Kernel
+
+#[path = "🌬️air-loop/🦀️.rs"]
+mod air_loop;
 
 #[path = "🧾️coverage/🦀️.rs"]
 pub mod coverage;

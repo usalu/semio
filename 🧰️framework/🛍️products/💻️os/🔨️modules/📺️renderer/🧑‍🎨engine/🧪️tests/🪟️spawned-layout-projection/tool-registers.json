@@ -1,0 +1,7 @@
+[
+  { "app": "draw-1", "tool": "brush", "expected": 0, "value": "brush", "generation": 1 },
+  { "app": "draw-2", "tool": "pen", "expected": 0, "value": "pen", "generation": 1 },
+  { "app": "draw-1", "tool": "erase", "expected": 0, "value": "brush", "generation": 1 },
+  { "app": "draw-2", "tool": null, "expected": 1, "value": null, "generation": 2 },
+  { "app": "draw-1", "retire": true, "value": null, "generation": 0 }
+]

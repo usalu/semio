@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-instance-typed-ops-child-turn"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Child publication turn helpers of typed plugin operations"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-instance-typed-ops-child-turn"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+semio-plugin-retained-command-operation = { path = "../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}

@@ -41,7 +41,7 @@ test("every scenario tells the states of its script in order, with their texts, 
  for(const scenario of scenarios as readonly Record<string,any>[]){
   const run=replay(scenario.events);
   if(scenario.emitted)expect(run.told.map(brief),scenario.name).toEqual(scenario.emitted);
-  for(const [index,shown] of Object.entries(scenario.shown??{}))expect(run.shown[index],`${scenario.name} output ${index}`).toBe(shown);
+  for(const [index,shown] of Object.entries(scenario.shown??{}))expect(run.shown[index],`${scenario.name} output ${index}`).toBe(shown as string);
   for(const [index,row] of Object.entries(scenario.lines??{}) as [string,{en:string;de:string}][]){expect(run.told[Number(index)]!.en,`${scenario.name} en ${index}`).toContain(row.en);expect(run.told[Number(index)]!.de,`${scenario.name} de ${index}`).toContain(row.de);}
   if(scenario.heartbeats!==undefined)expect(run.told.filter(event=>event.heartbeat).map(event=>event.elapsedMilliseconds),scenario.name).toEqual(scenario.heartbeats);
   if(scenario.finalState!==undefined)expect(run.final,scenario.name).toBe(scenario.finalState);
@@ -70,7 +70,7 @@ test("the scenarios equal the independent Python oracle",()=>{
  expect(found.length).toBe(scenarios.length);
  for(const [at,scenario] of (scenarios as readonly Record<string,any>[]).entries()){
   const run=replay(scenario.events);
-  expect(run.told.map(brief),scenario.name).toEqual(found[at]!.emitted);
+  expect(run.told.map(brief),scenario.name).toEqual(found[at]!.emitted as ReturnType<typeof brief>[]);
   expect(run.shown,scenario.name).toEqual(found[at]!.shown);
   expect(run.told.filter(event=>event.heartbeat).map(event=>event.elapsedMilliseconds),scenario.name).toEqual(found[at]!.heartbeats);
   expect(run.aborts,scenario.name).toBe(found[at]!.aborts);expect(run.final,scenario.name).toBe(found[at]!.final);
@@ -98,4 +98,19 @@ test("a worker tells where it waits before its child runs, through the note port
  expect(who[0]).toEqual({nonce:"2".repeat(32),origin:"g1-m04"});
  const quiet=await createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["test"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:()=>1,directory:"/nonexistent-remote-operations"}).begin((({implementationFloor:_floor,...rest})=>rest)(request) as never,signal);
  expect(quiet.kind).toBe("run");
+});
+
+test("the worker reports changing replica gaps and refuses at the existing deadline",async()=>{
+ let clock=0;
+ const cut={"g1-m01":{segment:2,bytes:50}},notes:Parameters<typeof remoteStateNoteLineV1>[0][]=[];
+ const request={version:1 as const,kind:"operation" as const,nonce:"2".repeat(32),operation:{id:"test-file",arguments:{paths:["a/🟦️.test.ts"]}},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:600,memoryMegabytes:3072}};
+ const worker=createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>({"g1-m01":clock<2000?{segment:1,bytes:25}:{segment:2,bytes:40}}),ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["test"],available:async()=>20000,waitMilliseconds:8000,pollMilliseconds:1000,sleep:async milliseconds=>{clock+=milliseconds;},now:()=>clock,directory:"/nonexistent-remote-operations"});
+ const ended=await worker.begin(request,new AbortController().signal,undefined,note=>notes.push(note));
+ expect(ended).toMatchObject({kind:"refuse",reason:"replica-behind"});
+ expect(notes.map(note=>note.fields)).toEqual([
+  undefined,
+  {seconds:0,detail:"g1-m01 2:50 > 1:25",left:8},
+  {seconds:2,detail:"g1-m01 2:50 > 2:40",left:6},
+  {seconds:7,detail:"g1-m01 2:50 > 2:40",left:1},
+ ]);
 });

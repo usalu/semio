@@ -1,0 +1,13 @@
+{
+  "initial": "#336699",
+  "drag": [
+    { "x": 0, "y": 0, "value": "#ffffff" },
+    { "x": 0, "y": 100, "value": "#000000" }
+  ],
+  "discrete": "#ff0000",
+  "interruptions": [
+    { "event": "pointercancel", "reason": "captureLost" },
+    { "event": "lostpointercapture", "reason": "captureLost" },
+    { "event": "escape", "reason": "blur" }
+  ]
+}

@@ -43,7 +43,7 @@ fn advance_actor_body(
 ) -> Result<RetainedCloneProgress, VcsError> {
         let Backbones::Port(port) = endpoint else { return Err(VcsError::InverseRefused(invalid())); };
         let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return Err(VcsError::InverseRefused(invalid())); };
-        let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0];
+        let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0, 0];
         let mut len = body.byte_len();
         if len > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(VcsError::InverseRefused(invalid())); }
         let mut width = 6;
@@ -184,7 +184,12 @@ fn an_ordinary_actor_wire_carries_an_edit_up_to_one_hot_message() {
             refused = test_effect::funded(grant, |effect| delivery.advance_ordinary_wire(&body, &endpoint, effect).is_err());
         }
         assert_eq!(!refused, row["accepted"].as_bool().unwrap(), "{}", row["name"]);
-        assert_eq!(host.take_outbound().unwrap().is_some(), !refused, "{}", row["name"]);
+        let wire = host.take_outbound().unwrap();
+        assert_eq!(wire.is_some(), !refused, "{}", row["name"]);
+        if let Some(wire) = wire {
+            let BackboneMessage::Mutations { envelopes } = decode_hot_backbone_message_exact(&wire).unwrap_or_else(|error| panic!("{}: {error}", row["name"])) else { panic!("{}: not its mutation wire", row["name"]) };
+            assert_eq!(envelopes.to_vec_owner().len(), body.byte_len(), "{}", row["name"]);
+        }
         if refused {
             let close = semio_framework_value::RetainedCloneGrant { maximum_release_bytes: delivery.close_demand().release_bytes, ..grant };
             test_effect::funded(close, |effect| delivery.close(effect).unwrap());

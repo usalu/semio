@@ -49,7 +49,8 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
         let is_de = self.prefs.locale_id == "de";
         let label = shell_chrome_string(chip.label_key(), is_de);
         let control_id = chip.control_id(window_id, folded);
-        let item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some(self.windows.window_pane_chip_icon_id(chip, window_id, &self.surfaces)), label: Some(label), active: !folded, disabled, kind: HitKind::Toggle };
+        let compact = chip.anchor().vertical() == "top" && window_rect.w < semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().sizes.window_pane_compact_below_px;
+        let mut item = ChromeGroupItem { control_id: control_id.as_str(), icon_id: Some(self.windows.window_pane_chip_icon_id(chip, window_id, &self.surfaces)), label: (!compact).then_some(label), active: !folded, disabled, kind: HitKind::Toggle };
         if cursor.rect.is_none() {
             let Some(width) = retained_chrome_group_item_width(atlas, theme, &item) else {
                 self.chrome.error = Some("Shell pane chip exceeded the retained chrome boundary".to_string());
@@ -70,6 +71,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
             RetainedChromeGroupStep::Fault => self.chrome.error = Some("Shell pane chip exceeded the retained glyph boundary".to_string()),
         }
         if !disabled {
+            item.label = Some(label);
             note_chrome_group_item(&item);
             with_chrome_control_names(|names| {
                 if let Some(presentation) = names.get_mut(item.control_id) {

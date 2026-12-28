@@ -9,15 +9,17 @@ import{fileURLToPath}from"node:url";
 
 setDefaultTimeout(180000);
 const scripts=fileURLToPath(new URL("../../../🟨️.mjs",import.meta.url)),inference=fileURLToPath(new URL("../../../../🟨️.mjs",import.meta.url));
+const observation=fileURLToPath(new URL("../../../../../../👁️observation/🟨️.mjs",import.meta.url));
 const child=`
 const inference=await import(${JSON.stringify(inference)});await inference.libraryBootstrap;
 const scripts=await import(${JSON.stringify(scripts)});
+const observation=await import(${JSON.stringify(observation)});
 const root=process.env.ROOT;
 if(process.env.MODE==="write"){
  const cache=Object.assign(scripts.createScriptInputCache({workspaceRoot:root}),{generatedOutput:()=>undefined});
  (await import("node:fs")).mkdirSync((await import("node:path")).dirname(scripts.closureContentDirectoryV1(root)),{recursive:true});
- const question={roots:[root+"/a.ts"],requiredSources:true},fact=await scripts.closureGraphAnswerV1(cache,root,question,{});
- console.log(JSON.stringify({fact,segments:scripts.closureGraphSegmentsV1(cache,root,question),directory:scripts.closureContentDirectoryV1(root)}));
+ const question={roots:[root+"/a.ts"],requiredSources:true},captured=await observation.captureObservedSourceInputsV1(()=>scripts.closureGraphAnswerV1(cache,root,question,{}),undefined,false),fact=captured.value;
+ console.log(JSON.stringify({fact,segments:scripts.closureGraphSegmentsV1(cache,root,question),directory:scripts.closureContentDirectoryV1(root),cacheObservations:captured.observations.filter(row=>row.path.includes("closure-content")),sourceObservations:captured.observations.length}));
 }else{
  const given=JSON.parse(process.env.GIVEN);
  console.log(JSON.stringify({holds:scripts.closureGraphFactHoldsV1(root,given.segments,given.fact)}));
@@ -34,6 +36,7 @@ test("a fresh process judges a row by the bytes of its closure when no stored gr
  try{
   writeFileSync(join(root,"a.ts"),'import "./b"; export const a=1;\n');writeFileSync(join(root,"b.ts"),'import "./c"; export const b=2;\n');writeFileSync(join(root,"c.ts"),"export const c=3;\n");writeFileSync(join(root,"unrelated.ts"),"export const u=1;\n");
   const env={ROOT:root,SEMIO_MACHINE_STATE_DIRECTORY:stores},written=run({...env,MODE:"write"});
+  expect(written.sourceObservations).toBeGreaterThan(0);expect(written.cacheObservations).toEqual([]);
   const record=JSON.parse(readFileSync(join(written.directory,readdirSync(written.directory)[0]!),"utf8"));
   const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify({root,entry:"a.ts"}),encoding:"utf8"});
   expect(oracle.status,oracle.stderr).toBe(0);

@@ -122,3 +122,20 @@ fn an_exact_receiving_scope_over_a_held_scope_is_served_every_axis_it_quotes(){
  assert!(grant.maximum_items>=quote.0.maximum_items&&grant.maximum_copy_bytes>=quote.0.maximum_copy_bytes&&grant.maximum_capacity_bytes>=quote.0.maximum_capacity_bytes&&grant.maximum_release_bytes>=quote.0.maximum_release_bytes&&grant.maximum_depth>=quote.0.maximum_depth,"an exact scope was served {grant:?} for the quote {:?}",quote.0);
  close(caller,decoder);
 }
+
+#[test]
+fn nested_native_decoder_obeys_the_exact_original_grant() {
+ use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll};
+ let law:Value=serde_json::from_str(include_str!("../../../🛬️nested-receiving/🧪️tests/🔣️.json")).unwrap();
+ for case in law["cases"].as_array().unwrap(){
+  let mut caller=caller();let mut decoder=caller.admitted_decoder();let mut calls=0usize;
+  let copy=if case["copyBeyondTurn"].as_bool().unwrap(){quantum().maximum_copy_bytes+1}else{1};
+  let quote=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_depth:1,..Default::default()};
+  for _ in 0..64{if calls>0{break}measured(&mut caller,&mut decoder,|cx|{
+   account(cx,|cx|semio_framework_job::run_nested_native_receiving(cx,quote,1,|_,_|{calls+=1;RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:1})}))?;
+   Ok(())
+  });}
+  assert_eq!(calls,case["expectedCalls"].as_u64().unwrap() as usize,"{}",case["id"]);
+  close(caller,decoder);
+ }
+}

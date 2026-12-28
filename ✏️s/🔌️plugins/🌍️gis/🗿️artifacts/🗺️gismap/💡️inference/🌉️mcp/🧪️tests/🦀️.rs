@@ -248,7 +248,7 @@ fn installed_gis_descriptor_discovery_uses_the_registered_tool_without_granting_
     use semio_os_mcp::{catalog::{CatalogSource,compile},workspace::HeadlessWorkspace,protocol::{ToolRegistry,InMemoryToolRegistry}};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🗺️discovery/🔣️.json")).unwrap();
     let repo=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(9).unwrap();
-    let descriptor=semio_os_mcp::workspace::load_package_descriptor(&repo.join("🌎️hub/🧩️compositions/🌍️gis")).unwrap();
+    let descriptor=semio_os_mcp::workspace::load_package_descriptor(&repo.join("🌎️hub/🧩️compositions/🌍️gis/🧩️component")).unwrap();
     let catalog=std::sync::Arc::new(compile(&CatalogSource {descriptors:vec![descriptor],..Default::default()},semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native).unwrap());
     let output=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).expect("select generated output for owner discovery");
     let folder=output.join("owner-discovery");std::fs::create_dir_all(&folder).unwrap();
@@ -256,6 +256,6 @@ fn installed_gis_descriptor_discovery_uses_the_registered_tool_without_granting_
     let mut registry=InMemoryToolRegistry::new();register_inference_tools(&mut registry,Some(workspace));
     let result=registry.call(fixture["tool"].as_str().unwrap(),fixture["arguments"].clone()).unwrap();
     assert!(!result.is_error);assert_eq!(result.structured_content.unwrap(),fixture["expected"]);
-    let denied=registry.call("inference_get",serde_json::json!({"artifactId":fixture["unboundArtifact"],"inferenceSchema":GIS_MAP_INFERENCE_SERVICE_ID})).unwrap();
-    assert!(denied.is_error);assert_eq!(denied.structured_content.unwrap()["code"],fixture["executionError"]);
+    let refused=registry.call("inference_get",serde_json::json!({"artifactId":fixture["unboundArtifact"],"inferenceSchema":GIS_MAP_INFERENCE_SERVICE_ID})).unwrap_err();
+    assert_eq!(serde_json::to_value(refused.code).unwrap(),fixture["executionError"],"discovery alone registers no executing tool");
 }

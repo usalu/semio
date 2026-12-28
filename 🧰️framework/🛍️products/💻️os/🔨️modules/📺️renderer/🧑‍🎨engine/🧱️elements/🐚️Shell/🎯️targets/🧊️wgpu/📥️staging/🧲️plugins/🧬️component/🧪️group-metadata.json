@@ -1,0 +1,44 @@
+[
+  {
+    "name": "boot metadata is available before installation",
+    "catalog": [{"id":"video","tags":["stdio","old"],"dependencies":["base"]}],
+    "retained": [],
+    "resident": [],
+    "expected": [{"id":"video","tags":["stdio","old"],"dependencies":["base"]}]
+  },
+  {
+    "name": "a verified replacement supplies group and prerequisite metadata after unload",
+    "catalog": [{"id":"video","tags":["stdio","old"],"dependencies":["base"]}],
+    "retained": [{"id":"video","tags":["stdio","video"],"dependencies":["decoder"]}],
+    "resident": [],
+    "expected": [{"id":"video","tags":["stdio","video"],"dependencies":["decoder"]}]
+  },
+  {
+    "name": "a resident generation overrides both retained and boot metadata",
+    "catalog": [{"id":"video","tags":["old"],"dependencies":["base"]}],
+    "retained": [{"id":"video","tags":["retained"],"dependencies":["decoder"]}],
+    "resident": [{"id":"video","tags":["live"],"dependencies":["codec"]}],
+    "expected": [{"id":"video","tags":["live"],"dependencies":["codec"]}]
+  },
+  {
+    "name": "a replacement may remove every previously advertised tag",
+    "catalog": [{"id":"video","tags":["obsolete"],"dependencies":["base"]}],
+    "retained": [{"id":"video","tags":[],"dependencies":[]}],
+    "resident": [],
+    "expected": [{"id":"video","tags":[],"dependencies":[]}]
+  },
+  {
+    "name": "additional available and resident owners coexist",
+    "catalog": [{"id":"base","tags":["core"],"dependencies":[]}],
+    "retained": [{"id":"hub","tags":["video"],"dependencies":["base"]}],
+    "resident": [{"id":"local","tags":["editing"],"dependencies":[]}],
+    "expected": [{"id":"base","tags":["core"],"dependencies":[]},{"id":"hub","tags":["video"],"dependencies":["base"]},{"id":"local","tags":["editing"],"dependencies":[]}]
+  },
+  {
+    "name": "a removed unknown owner does not create an empty group",
+    "catalog": [],
+    "retained": [],
+    "resident": [],
+    "expected": []
+  }
+]

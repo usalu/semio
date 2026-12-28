@@ -3,6 +3,29 @@
   "app": "editor",
   "instance": 41,
   "request": "7",
-  "link": { "target": { "artifactId": "weather", "dialect": { "artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*" } }, "pin": { "kind": "head" }, "role": "weather" },
-  "answer": [1, 2, 3, 255]
+  "link": {
+    "target": {
+      "artifactId": "weather",
+      "dialect": {
+        "artifactKind": "s.stdio.epw",
+        "standard": "energyplus",
+        "subset": "*"
+      }
+    },
+    "pin": {
+      "kind": "head"
+    },
+    "role": "weather"
+  },
+  "answer": [
+    1,
+    2,
+    3,
+    255
+  ],
+  "program": {
+    "pluginId": "weather",
+    "appId": "editor",
+    "instanceId": 41
+  }
 }

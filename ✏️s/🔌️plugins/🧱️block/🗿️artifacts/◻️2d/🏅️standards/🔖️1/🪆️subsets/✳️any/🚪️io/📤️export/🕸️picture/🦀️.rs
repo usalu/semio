@@ -4,7 +4,8 @@
 
 use semio_framework_diagnostic::notice::{Notice, Noticed};
 use semio_s_artifact_block_2d_model::Block2dSnapshot;
-use semio_s_artifact_stdio_semio_drawing::io::{diagram_drawing, SemioDiagram, SemioDiagramNode, SemioDiagramShape, SemioDrawingFormat};
+use semio_s_artifact_stdio_semio_drawing::io::{diagram_drawing, SemioDiagram, SemioDiagramNode, SemioDiagramShape};
+pub use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawingNamedFamily, DrawingSourceTextMetadata, SemioDrawingSnapshot};
 use semio_s_artifact_stdio_semio_drawing_export::encode_drawing_reporting;
 use semio_s_artifact_stdio_semio_drawing_pdf_export::encode_drawing_pdf_reporting;

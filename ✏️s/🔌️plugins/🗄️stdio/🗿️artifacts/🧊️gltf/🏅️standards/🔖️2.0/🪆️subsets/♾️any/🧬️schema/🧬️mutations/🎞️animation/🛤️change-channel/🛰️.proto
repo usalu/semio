@@ -1,0 +1,12 @@
+// change-animation-channel mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeAnimationChannelPayloadV1 {
+  uint64 animation = 1;
+  uint64 channel = 2;
+  uint64 sampler = 3;
+  optional uint64 node = 4;
+  string path = 5;
+  bool restoring = 6;
+}
+message GltfChangeAnimationChannelMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

@@ -1,0 +1,187 @@
+{
+ "version": 1,
+ "tree": {
+  "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\",\"c\",\"gone\"]\n",
+  "a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.0.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+  "a/src/lib.rs": "#[path=\"../../shared/mounted.rs\"]\nmod mounted;\n",
+  "b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.0.0\"\n",
+  "c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.0.0\"\n[dependencies]\na={path=\"../a\"}\n",
+  "gone/Cargo.toml": "[package]\nname=\"gone\"\nversion=\"0.0.0\"\n",
+  "deep/old/Cargo.toml": "[package]\nname=\"old\"\nversion=\"0.0.0\"\n",
+  "shared/mounted.rs": "",
+  "target/x/Cargo.toml": "[package]\nname=\"built\"\nversion=\"0.0.0\"\n",
+  ".r/copy/Cargo.toml": "[package]\nname=\"blind\"\nversion=\"0.0.0\"\n"
+ },
+ "coverage": {
+  "rooted": [
+   ".r",
+   ".cache"
+  ],
+  "names": [
+   "node_modules"
+  ]
+ },
+ "steps": [
+  {
+   "name": "an added untracked crate",
+   "write": {
+    "fresh/Cargo.toml": "[package]\nname=\"fresh\"\nversion=\"0.0.0\"\n"
+   },
+   "remove": [],
+   "rename": [],
+   "rows": [
+    [
+     "a",
+     0,
+     "fresh/Cargo.toml"
+    ]
+   ]
+  },
+  {
+   "name": "a removed manifest",
+   "write": {},
+   "remove": [
+    "gone/Cargo.toml"
+   ],
+   "rename": [],
+   "rows": [
+    [
+     "r",
+     0,
+     "gone/Cargo.toml"
+    ]
+   ]
+  },
+  {
+   "name": "a renamed folder",
+   "write": {},
+   "remove": [],
+   "rename": [
+    [
+     "deep",
+     "moved"
+    ]
+   ],
+   "rows": [
+    [
+     "r",
+     1,
+     "deep"
+    ],
+    [
+     "a",
+     1,
+     "moved"
+    ]
+   ]
+  },
+  {
+   "name": "a modified folder and an excluded one",
+   "write": {
+    "target/y/Cargo.toml": "[package]\nname=\"more\"\nversion=\"0.0.0\"\n"
+   },
+   "remove": [],
+   "rename": [],
+   "rows": [
+    [
+     "m",
+     1,
+     "a"
+    ],
+    [
+     "a",
+     0,
+     "target/y/Cargo.toml"
+    ]
+   ]
+  },
+  {
+   "name": "a new crate in a folder the journal never reports",
+   "write": {
+    ".r/late/Cargo.toml": "[package]\nname=\"late\"\nversion=\"0.0.0\"\n"
+   },
+   "remove": [],
+   "rename": [],
+   "rows": []
+  },
+  {
+   "name": "a new crate folder arrives as one renamed folder and only the folder is named",
+   "write": {
+    "tmp/pack/inner/Cargo.toml": "[package]\nname=\"inner\"\nversion=\"0.0.0\"\n"
+   },
+   "remove": [],
+   "rename": [
+    [
+     "tmp/pack",
+     "arrived"
+    ]
+   ],
+   "rows": [
+    [
+     "r",
+     1,
+     "arrived"
+    ]
+   ]
+  },
+  {
+   "name": "a folder is renamed away",
+   "write": {},
+   "remove": [],
+   "rename": [
+    [
+     "moved",
+     "tmp/gone-away"
+    ]
+   ],
+   "rows": [
+    [
+     "r",
+     1,
+     "moved"
+    ]
+   ]
+  },
+  {
+   "name": "a folder is deleted and reported as a file",
+   "write": {},
+   "remove": [
+    "arrived"
+   ],
+   "rename": [],
+   "rows": [
+    [
+     "r",
+     0,
+     "arrived"
+    ]
+   ]
+  },
+  {
+   "name": "a listed manifest is gone without any row",
+   "write": {},
+   "remove": [
+    "c/Cargo.toml"
+   ],
+   "rename": [],
+   "rows": []
+  },
+  {
+   "name": "a manifest in a folder the walk skips too",
+   "write": {
+    "a/__pycache__/x/Cargo.toml": "[package]\nname=\"skipped\"\nversion=\"0.0.0\"\n"
+   },
+   "remove": [],
+   "rename": [],
+   "rows": []
+  }
+ ],
+ "overlay": {
+  "write": {
+   "staged/Cargo.toml": "[package]\nname=\"staged\"\nversion=\"0.0.0\"\n"
+  },
+  "delete": [
+   "b/Cargo.toml"
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "furnished-room",
+  "nodes": 38,
+  "meshes": 30,
+  "primitives": 30,
+  "materials": 6,
+  "textures": 2,
+  "skins": 0,
+  "morphTargets": 0,
+  "animations": [],
+  "lights": [],
+  "cameras": [],
+  "extensionsUsed": [
+    "KHR_materials_emissive_strength"
+  ]
+}

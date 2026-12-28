@@ -21,7 +21,7 @@ pub fn handle(payload: &ExportResponses, doc: &ArtifactView<'_, FormsSnapshot>, 
 pub fn workbook(rows: &[Vec<String>]) -> Result<Vec<u8>, Fault> {
     let cells = rows.iter().enumerate().flat_map(|(row, values)| values.iter().enumerate().filter(|(_, value)| !value.is_empty()).map(move |(col, value)| XlsxCell { row: row as u32 + 1, col: col as u32, value: XlsxCellValue::InlineString(value.clone()) })).collect();
     let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Responses".into(), cells }], shared_strings: Vec::new() });
-    semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&snapshot).map_err(|_| Fault::from("forms-export-xlsx-failed"))
+    semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&snapshot).map_err(|_| Fault::from("forms-export-xlsx-failed"))
 }
 
 pub fn download(payload: &ExportResponses, snapshot: &FormsSnapshot, output: ResponseExportOutput) -> Result<Emit<FormMutation, FormsConfigMutation>, Fault> {

@@ -116,12 +116,21 @@ impl ReferenceLiteralCursor {
     pub fn demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<LiteralCellCursor>()+size_of::<bool>(),depth:1,..Default::default()}}
     /// ⏭️ Resolves one bounded unit against the unchanged original worksheet.
     pub fn advance(&mut self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,reference:&ReferenceCursor,lookup:&ReferenceLookup,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        self.advance_inner(read,generation,revision,owner,preview,reference,lookup,None,cx)
+    }
+    /// 📅 Advances using only an epoch paid from the same authenticated original workbook.
+    pub fn advance_with_epoch(&mut self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,reference:&ReferenceCursor,lookup:&ReferenceLookup,source:&semio_s_artifact_stdio_xlsx_base_worksheet_source::workbook_source::WorkbookSource<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if !source.matches_read(read,cx)?{return Err(ValueError::invariant("reference workbook epoch source changed").into())}
+        let Some(epoch)=source.epoch(cx)? else{return Ok(false)};
+        self.advance_inner(read,generation,revision,owner,preview,reference,lookup,Some(epoch),cx)
+    }
+    fn advance_inner(&mut self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,preview:&NumericPreview,reference:&ReferenceCursor,lookup:&ReferenceLookup,epoch:Option<semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::iso_date::XlsxIsoEpoch>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         cx.original_source_parent()?.validate_borrowed_context(cx)?;reference.current(read,generation,revision,owner,preview,cx)?;
         if !self.settled||!self.binding.matches(cx)||read.lease()!=Some(self.lease)||std::ptr::from_ref(read.snapshot()) as usize!=self.snapshot||lookup.snapshot!=self.snapshot||lookup.part!=self.part||lookup.location()!=ReferenceLocation::Cell(self.path)||lookup.formula!=preview.parser_identity(read,generation,revision,owner,cx)?||preview.reference_part(read,generation,revision,owner,cx)?!=self.part{return Err(ValueError::invariant("reference literal source changed").into())}
         if self.status()!=ReferenceLiteral::Progress{return Ok(false)}
         let root=read.snapshot().xml_parts.get(self.part).and_then(|part|part.document.root.as_ref()).ok_or_else(||ValueError::invariant("reference worksheet root absent"))?;
         let namespace=lookup.cursor.namespace(root).ok_or_else(||ValueError::invariant("reference worksheet namespace absent"))?;
-        let mut failure=None;let result=crate::array_input::paid_input_step(cx,Self::demand(),1,||{self.settled=false;if let Err(error)=self.cursor.advance(root,namespace){failure=Some(error)}});
+        let mut failure=None;let result=crate::array_input::paid_input_step(cx,Self::demand(),1,||{self.settled=false;if let Err(error)=self.cursor.advance_with_epoch(root,namespace,epoch){failure=Some(error)}});
         if matches!(result,Ok(true)){self.settled=true}let advanced=result?;if let Some(error)=failure{return Err(ValueError::invariant(error).into())}Ok(advanced)
     }
     /// 📏 Quotes retirement of the allocation-free decoder.

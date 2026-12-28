@@ -95,7 +95,7 @@
 # reorder-cameras
 # reorder-images
 # reorder-materials
-# reorder-meshs
+# reorder-meshes
 # reorder-morph-target-attributes
 # reorder-morph-targets
 # reorder-node-children
@@ -119,6 +119,27 @@
 # unbind-primitive-indices
 # unbind-primitive-material
 # unbind-scene-root-node
+# change-material-name
+# change-material-base-color
+# change-material-metallic-roughness
+# change-material-emissive
+# change-material-alpha-cutoff
+# change-material-texture
+# change-material-normal-scale
+# change-material-occlusion-strength
+# change-material-extensions
+# change-texture
+# change-sampler
+# change-image
+# change-camera
+# change-animation-name
+# change-animation-channel
+# change-animation-sampler
+# change-skin
+# change-accessor-name
+# change-buffer-view-name
+# append-buffer-bytes
+# remove-buffer-bytes
 enum GltfMutationKind {
   BIND_DEFAULT_SCENE
   BIND_MORPH_TARGET_ATTRIBUTE
@@ -211,7 +232,7 @@ enum GltfMutationKind {
   REORDER_CAMERAS
   REORDER_IMAGES
   REORDER_MATERIALS
-  REORDER_MESHS
+  REORDER_MESHES
   REORDER_MORPH_TARGET_ATTRIBUTES
   REORDER_MORPH_TARGETS
   REORDER_NODE_CHILDREN
@@ -240,6 +261,27 @@ enum GltfMutationKind {
   UNBIND_SCENE_ROOT_NODE
   REMOVE_REQUIRED_EXTENSION
   REMOVE_USED_EXTENSION
+  CHANGE_MATERIAL_NAME
+  CHANGE_MATERIAL_BASE_COLOR
+  CHANGE_MATERIAL_METALLIC_ROUGHNESS
+  CHANGE_MATERIAL_EMISSIVE
+  CHANGE_MATERIAL_ALPHA_CUTOFF
+  CHANGE_MATERIAL_TEXTURE
+  CHANGE_MATERIAL_NORMAL_SCALE
+  CHANGE_MATERIAL_OCCLUSION_STRENGTH
+  CHANGE_MATERIAL_EXTENSIONS
+  CHANGE_TEXTURE
+  CHANGE_SAMPLER
+  CHANGE_IMAGE
+  CHANGE_CAMERA
+  CHANGE_ANIMATION_NAME
+  CHANGE_ANIMATION_CHANNEL
+  CHANGE_ANIMATION_SAMPLER
+  CHANGE_SKIN
+  CHANGE_ACCESSOR_NAME
+  CHANGE_BUFFER_VIEW_NAME
+  APPEND_BUFFER_BYTES
+  REMOVE_BUFFER_BYTES
 }
 scalar GltfMutationPayload
 input GltfMutationInput { kind: GltfMutationKind!, payload: GltfMutationPayload! }

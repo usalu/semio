@@ -3,6 +3,7 @@
 
 use crate::change_canvas_size::{self, ChangeCanvasSize};
 use crate::crop_canvas::{self, CropCanvas};
+use crate::transform_canvas::{self, TransformCanvas};
 use crate::nudge_layer::{move_layer, NudgeLayer};
 use crate::resize_image::{ImageResize, ResizeImage};
 use crate::transform_layer::{self, TransformLayer};
@@ -172,7 +173,9 @@ fn every_other_geometry_command_undoes() {
     let sized = change_canvas_size::change(&size, before.canvas).expect("valid").expect("it changes");
     let crop: CropCanvas = decoded(&commands["cropCanvas"]);
     let cropped = crop_canvas::change(&crop, before.canvas).expect("valid").expect("it changes");
+    let quarter = transform_canvas::mutations(&TransformCanvas { operation: "rotateClockwise".into() }, &before).expect("every layer is editable");
     retire_raster_snapshot(before);
+    round_trip("transformCanvas", quarter, |_| {});
     round_trip("transformLayer", vec![RasterMutation::ChangeLayerTransform(turned)], |_| {});
     round_trip("nudgeLayer", vec![RasterMutation::ChangeLayerTransform(nudged)], |_| {});
     let (nudge_mutations, nudged_selection) = pixel_nudge.into_parts();

@@ -15,9 +15,9 @@ semio_framework_dispatch_macros::dyn_enum_close! {
 
 /// 🔌️ Builds the exact present artifact and app contributions.
 pub fn plugin() -> Result<Plugin<StdioApps>, PluginAssemblyError> {
-    let registry = semio_s_artifact_stdio_contract::registry::ContributionRegistry::new(vec![semio_s_artifact_stdio_binary::contribution(), semio_s_artifact_stdio_md::contribution(), semio_s_artifact_stdio_epw::contribution(), semio_s_artifact_stdio_idf::contribution()])?;
-    let plan = semio_s_plugin_stdio::AssemblyPlan::new(&registry, semio_s_plugin_stdio::AssemblyOwner { plugin_id: "stdio", package_id: semio_hub_stdio_catalog_definition::component_package_id()?, package_version: env!("CARGO_PKG_VERSION") })?;
     let (definitions, catalog) = semio_hub_stdio_catalog_definition::prepared_assembly()?;
+    let registry = semio_s_artifact_stdio_contract::registry::ContributionRegistry::beside_prepared(vec![semio_s_artifact_stdio_binary::contribution(), semio_s_artifact_stdio_md::contribution(), semio_s_artifact_stdio_epw::contribution(), semio_s_artifact_stdio_idf::contribution()], &definitions)?;
+    let plan = semio_s_plugin_stdio::AssemblyPlan::new(&registry, semio_s_plugin_stdio::AssemblyOwner { plugin_id: "stdio", package_id: semio_hub_stdio_catalog_definition::component_package_id()?, package_version: env!("CARGO_PKG_VERSION") })?;
     build(plan, Some(definitions), catalog)
 }
 

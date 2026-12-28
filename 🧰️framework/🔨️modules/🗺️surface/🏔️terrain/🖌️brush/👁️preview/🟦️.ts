@@ -1,7 +1,8 @@
-/** 👁️ The heights a raise-lower, smooth or level stroke will produce, computed stamp by stamp without editing the document. Native twin: {@link ./🦀️.rs}; the real edit is the GIS terrain `📐️elevation-edit` inference. */
+/** 👁️ The heights a raise-lower, smooth, level, ramp or noise stroke will produce, computed without editing the document. Native twin: {@link ./🦀️.rs}; the real edit is the GIS terrain `📐️elevation-edit` inference. */
 export type TerrainPreviewBrush = { readonly operation: string; readonly radius: number; readonly value: number };
 type Sample = readonly [column: number, row: number];
-type Operation = "raise-lower" | "smooth" | "level";
+type Operation = "raise-lower" | "smooth" | "level" | "ramp" | "noise";
+const OPERATIONS: readonly string[] = ["raise-lower", "smooth", "level", "ramp", "noise"];
 
 const missingAt = (hex: string | undefined, ordinal: number): boolean =>
   hex !== undefined && (parseInt(hex.slice(2 * (ordinal >> 3), 2 * (ordinal >> 3) + 2), 16) & (1 << (ordinal % 8))) !== 0;
@@ -9,11 +10,38 @@ const missingAt = (hex: string | undefined, ordinal: number): boolean =>
 const ratio = (numerator: number, denominator: number): number =>
   Math.floor((Math.abs(numerator) + Math.floor(denominator / 2)) / denominator) * Math.sign(numerator);
 
+const lattice = (x: number, y: number, seed: number): number => {
+  let hash = seed ^ 0x9e3779b9;
+  for (const value of [x, y]) {
+    hash = Math.imul(hash ^ value, 0x85ebca6b) >>> 0;
+    hash ^= hash >>> 13;
+  }
+  hash = Math.imul(hash, 0xc2b2ae35) >>> 0;
+  return (((hash ^ (hash >>> 16)) >>> 0) % 2049) - 1024;
+};
+
+/** 🌾️ Integer value noise from -1024 to 1024: two thirds of a four-sample lattice and one third per sample. */
+const noise = (x: number, y: number, seed: number): number => {
+  const cellX = x >> 2;
+  const cellY = y >> 2;
+  const east = x % 4;
+  const north = y % 4;
+  const coarse = Math.trunc(((4 - east) * (4 - north) * lattice(cellX, cellY, seed)
+    + east * (4 - north) * lattice(cellX + 1, cellY, seed)
+    + (4 - east) * north * lattice(cellX, cellY + 1, seed)
+    + east * north * lattice(cellX + 1, cellY + 1, seed)) / 16);
+  return Math.trunc((2 * coarse + lattice(x, y, (seed ^ 0x5851f42d) >>> 0)) / 3);
+};
+
 export class TerrainStrokePreview {
   /** 🗺️ South-first row-major millimetres. */
   readonly heights: Int32Array;
   private applied = 0;
   private last: Sample;
+  private readonly first: Sample;
+  private readonly base: Int32Array;
+  private readonly weights = new Map<number, number>();
+  private sloped: number[] = [];
   private readonly width: number;
   private readonly missing: string | undefined;
   private readonly operation: Operation;
@@ -28,20 +56,23 @@ export class TerrainStrokePreview {
     this.radius = radius;
     this.value = value;
     this.last = first;
+    this.first = first;
+    this.base = operation === "ramp" || operation === "noise" ? Int32Array.from(heights) : heights;
   }
 
   /** 🎟️ `brush.value` is the authored action value: metres, or percent for smoothing. */
   static create(heights: ArrayLike<number>, width: number, missing: string | undefined, { operation, radius, value }: TerrainPreviewBrush, first: Sample): TerrainStrokePreview | undefined {
-    if (operation !== "raise-lower" && operation !== "smooth" && operation !== "level") return undefined;
+    if (!OPERATIONS.includes(operation)) return undefined;
     const anchor = first[1] * width + first[0];
-    if (first[0] >= width || anchor >= heights.length || (operation === "level" && missingAt(missing, anchor))) return undefined;
+    if (first[0] >= width || anchor >= heights.length || ((operation === "level" || operation === "ramp") && missingAt(missing, anchor))) return undefined;
     const amount = operation === "level" ? heights[anchor]! : operation === "smooth" ? value : Math.round(value * 1000);
-    return new TerrainStrokePreview(Int32Array.from(heights), width, missing, operation, radius, amount, first);
+    return new TerrainStrokePreview(Int32Array.from(heights), width, missing, operation as Operation, radius, amount, first);
   }
 
   /** 🖌️ Stamps the samples not seen yet and returns the ordinals whose height changed. */
   follow(samples: readonly Sample[]): number[] {
     const changed = new Set<number>();
+    if (this.operation === "ramp") return this.applied < samples.length ? this.ramp(samples[(this.applied = samples.length) - 1]!) : [];
     const spacing = Math.max(1, Math.floor((this.radius + 1) / 2));
     for (; this.applied < samples.length; this.applied += 1) {
       const to = samples[this.applied]!;
@@ -56,6 +87,36 @@ export class TerrainStrokePreview {
         const at = (axis: 0 | 1): number => Math.floor((from[axis] * (steps - step) + to[axis] * step + Math.floor(steps / 2)) / steps);
         this.stamp([at(0), at(1)], changed);
       }
+    }
+    return [...changed];
+  }
+
+  /** 📐️ Slopes from the first sample to `to`, taking back the slope drawn before. */
+  private ramp([column, row]: Sample): number[] {
+    const { heights, base, width, radius, first } = this;
+    const changed = new Set(this.sloped);
+    for (const ordinal of this.sloped) heights[ordinal] = base[ordinal]!;
+    this.sloped = [];
+    const end = row * width + column;
+    if ((column === first[0] && row === first[1]) || column >= width || end >= heights.length || missingAt(this.missing, end)) return [...changed];
+    const start = base[first[1] * width + first[0]]!;
+    const dx = column - first[0];
+    const dy = row - first[1];
+    const limit = (radius + 1) * (radius + 1);
+    for (let ordinal = 0; ordinal < heights.length; ordinal += 1) {
+      const px = (ordinal % width) - first[0];
+      const py = Math.floor(ordinal / width) - first[1];
+      const along = Math.min(1, Math.max(0, (px * dx + py * dy) / (dx * dx + dy * dy)));
+      const ox = px - along * dx;
+      const oy = py - along * dy;
+      const weight = 1 - (ox * ox + oy * oy) / limit;
+      if (weight <= 0 || missingAt(this.missing, ordinal)) continue;
+      const change = (start + (base[end]! - start) * along - base[ordinal]!) * weight;
+      const next = base[ordinal]! + Math.sign(change) * Math.floor(Math.abs(change) + 0.5);
+      if (next === base[ordinal]) continue;
+      heights[ordinal] = next;
+      this.sloped.push(ordinal);
+      changed.add(ordinal);
     }
     return [...changed];
   }
@@ -83,7 +144,11 @@ export class TerrainStrokePreview {
         if (weight <= 0 || missingAt(this.missing, ordinal)) continue;
         const current = heights[ordinal]!;
         let next = this.value;
-        if (this.operation === "raise-lower") next = current + ratio(this.value * weight, limit);
+        if (this.operation === "noise") {
+          if (weight <= (this.weights.get(ordinal) ?? 0)) continue;
+          this.weights.set(ordinal, weight);
+          next = this.base[ordinal]! + ratio(this.value * noise(x, y, this.first[1] * 129 + this.first[0]) * weight, limit * 1024);
+        } else if (this.operation === "raise-lower") next = current + ratio(this.value * weight, limit);
         else if (this.operation === "smooth") {
           let sum = 0;
           let count = 0;

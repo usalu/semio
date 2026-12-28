@@ -10,9 +10,9 @@ pub const DEFAULT_QUALITY:u8=90;
 /// ⬜️ Opaque colour behind transparent pixels when the command names none.
 pub const DEFAULT_BACKGROUND:[u8;3]=[255,255,255];
 
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword="export-jpeg")]
-pub struct ExportJpeg {pub quality:Option<u32>,pub background:Option<String>}
+pub struct ExportJpeg {pub quality:Option<u32>,pub background:Option<String>,pub percent:Option<u32>,pub width:Option<u32>,pub height:Option<u32>,pub pixelated:Option<bool>}
 
 impl ExportJpeg {
     /// 🎛️ The quality 1..=100 and `#rrggbb` background this export uses.

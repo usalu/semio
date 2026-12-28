@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "state": null,
+      "result": "visible"
+    },
+    {
+      "state": "visible",
+      "result": "visible"
+    },
+    {
+      "state": "hidden",
+      "result": "hidden"
+    },
+    {
+      "state": "veryHidden",
+      "result": "hidden"
+    },
+    {
+      "state": "Hidden",
+      "result": "invalid"
+    },
+    {
+      "state": "",
+      "result": "invalid"
+    }
+  ]
+}

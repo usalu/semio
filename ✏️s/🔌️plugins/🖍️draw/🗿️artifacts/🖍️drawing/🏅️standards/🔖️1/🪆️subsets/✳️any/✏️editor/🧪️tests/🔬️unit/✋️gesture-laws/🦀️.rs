@@ -4,6 +4,605 @@ use super::*;
 use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 
+/// 🐚️ The gesture sequence as the shard worker drives it: command pages, more-work turns, result page acknowledgements and UI refreshes through the real reactor.
+mod shard_gestures {
+use super::*;
+use semio_plugin::{artifact_app_laws as laws, kernel::{self, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandEnvelope, CommandEnvelopeSet, Effect, Event, MessageEndpoint, PluginInstanceId}};
+
+type ShardApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<DrawingPlayApp>>;
+type Runtime = semio_plugin::plugin_runtime::PluginRuntime<ShardApp>;
+
+/// ⛽️ The fuel one shard turn grants in the browser.
+const SHARD_TURN_FUEL: u64 = 50_000_000;
+/// 🔢️ Host turns one command's ingress or one final drain may spend.
+const COMMAND_TURN_LIMIT: usize = 4_096;
+
+async fn shard_turn(runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, event: &mut Option<Event>, page: &mut Option<(kernel::CommandPageCursor, kernel::FixedCommandPage)>) -> kernel::TurnResult {
+    let grant = scope.cx().original_turn_ceiling().0;
+    shard_turn_with_grant(runtime, turn_state, scope, event, page, grant).await
+}
+
+/// 🎟️ Renews the original caller stock independently of the mounted owner's phase budget.
+async fn shard_turn_with_grant(
+    runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
+    scope: &mut laws::OriginalFixtureScope, event: &mut Option<Event>,
+    page: &mut Option<(kernel::CommandPageCursor, kernel::FixedCommandPage)>,
+    grant: semio_plugin::app::RetainedCloneGrant,
+) -> kernel::TurnResult {
+    laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant).expect("the turn renews");
+    let input = kernel::RetainedTurnInput { operation: scope.cx().operation().0, generation: scope.cx().generation().0, epoch: 1, work: kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: u64::MAX, fuel: SHARD_TURN_FUEL }, grant: scope.cx().retained_grant() };
+    let budget = kernel::Budget::from_retained(input, 64, 64, 1 << 20, 8);
+    semio_plugin::reactor_turn_laws::poll_kernel(runtime, turn_state, event, page, None, budget, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("shard reactor turn: {failure:?}"))
+}
+
+/// 🐚️ The acknowledgement the shell posts back for one typed-operation result page: the ack magic followed by the page's own token, `None` for any other message.
+fn shell_ack_of(payload: &[u8]) -> Option<Vec<u8>> {
+    const PAGE: &[u8] = b"semio.typed-operation-page.v1\0";
+    const ACK: &[u8] = b"semio.typed-operation-ack.v1\0";
+    let token = payload.strip_prefix(PAGE)?.get(..25)?;
+    Some([ACK, token].concat())
+}
+
+/// 🚪️ Opens one instance through the real lifecycle (`InstanceOpen`, `Captured`, acknowledgement) like the shell's `createApp`.
+async fn shard_open_instance(runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, instance: u32, app_id: &str) -> kernel::ActorInstanceLifetime {
+    use kernel::{ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, ActorInstanceOpenPurpose, ActorInstanceOpenRequest, AppInstanceId};
+    let mut event = Some(Event::InstanceOpen { purpose: ActorInstanceOpenPurpose::Ordinary, request: ActorInstanceOpenRequest { activation_generation: 41, instance_id: instance, request_sequence: 8 }, app_id: AppInstanceId(app_id.into()), actor: semio_os_kernel::LOCAL_ACTOR_ID.into(), config: Vec::new(), assets: Vec::new(), capabilities: Vec::new(), quotas: Default::default() });
+    let mut captured = None;
+    for _ in 0..4_096 {
+        let result = shard_turn(runtime, turn_state, scope, &mut event, &mut None).await;
+        if let Some(receipt) = result.lifecycle_receipt { captured = Some(receipt); break }
+    }
+    let receipt = captured.expect("the instance publishes its Captured receipt");
+    let Receipt::Captured { lifetime, .. } = receipt else { panic!("open must publish Captured, got {receipt:?}") };
+    let mut ack = Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt }));
+    shard_turn(runtime, turn_state, scope, &mut ack, &mut None).await;
+    lifetime
+}
+
+/// 🧹️ Closes the instance through the lifecycle until the owner is gone.
+async fn shard_close_instance(
+    runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
+    scope: &mut laws::OriginalFixtureScope, lifetime: kernel::ActorInstanceLifetime, source_release: Option<usize>,
+) {
+    use kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt};
+    let mut grant = scope.cx().original_turn_ceiling().0;
+    let _source_limit = source_release.map(|release| {
+        grant.maximum_release_bytes = release;
+        laws::arm_host_turn_grant(grant)
+    });
+    let mut pending = std::collections::VecDeque::from([Event::InstanceClose(ActorInstanceCloseRequest { lifetime, request_sequence: 9 })]);
+    let mut retired = None;
+    for _ in 0..16_384 {
+        let mut event = pending.pop_front();
+        let result = shard_turn_with_grant(runtime, turn_state, scope, &mut event, &mut None, grant).await;
+        if let Some(unconsumed) = event { pending.push_front(unconsumed) }
+        if let Some(receipt) = result.ui_patch_receipt { for patch in result.ui_patches.iter() { pending.push_back(Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) } }
+        match result.lifecycle_receipt {
+            Some(receipt @ Receipt::Retired { .. }) => { retired = Some(receipt); break }
+            Some(receipt) => pending.push_back(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })),
+            None => {}
+        }
+    }
+    let retired = retired.expect("the instance retires");
+    for _ in 0..8 {
+        let mut event = Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: retired }));
+        shard_turn_with_grant(runtime, turn_state, scope, &mut event, &mut None, grant).await;
+        if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { return }
+    }
+    panic!("the shell's retirement acknowledgement must remove the instance lifetime");
+}
+
+/// 🐚️ The shell's side of one instance: the events it posts back (acknowledgements of pages and patches) and the effects it received.
+struct Shell { instance: u32, events: std::collections::VecDeque<Event>, effects: Vec<Effect>, last: String, published: Vec<String>, revisions: std::collections::BTreeMap<String, u64>, idle: bool }
+
+impl Shell {
+    async fn turn(&mut self, runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, page: &mut Option<(kernel::CommandPageCursor, kernel::FixedCommandPage)>) -> kernel::CommandIngressStatus {
+        let mut event = self.events.pop_front();
+        let mut result = shard_turn(runtime, turn_state, scope, &mut event, page).await;
+        if let Some(event) = event { self.events.push_front(event) }
+        if let Some(receipt) = result.ui_patch_receipt { for patch in result.ui_patches.iter() { self.published.push(patch.surface.as_ref().to_string()); self.revisions.insert(patch.surface.as_ref().to_string(), patch.revision.0); self.events.push_back(Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) } }
+        for effect in std::mem::take(&mut result.effects) {
+            match effect {
+                Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload } if shell_ack_of(payload).is_some() => {
+                    let payload = shell_ack_of(payload).expect("typed-operation page");
+                    self.events.push_back(Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(self.instance.to_string()) }, payload });
+                }
+                Effect::SpawnJob { job, kind, input, .. } if kind == kernel::FRAMEWORK_RESERVED_JOB_KIND => {
+                    let (output, _) = semio_plugin::reactor::jobs::reserved::drive_framework_reserved_registry_job(job, input, scope.cx(), &mut |_| Ok(())).expect("the host drives the reserved job to its output");
+                    self.events.push_back(Event::JobCompleted { job, result: kernel::RequestOutcome::Ok(output) });
+                }
+                Effect::SpawnJob { job, ref kind, ref input, .. } if kind == "semio.draw.mounted-vector" => {
+                    let mut driver = semio_plugin::reactor::jobs::registry_driver::RegistryJobDriver::generous(job);
+                    driver.start(kind, input.clone(), None).expect("the host admits the scene job");
+                    let done = (0..100_000).any(|_| matches!(driver.step().expect("the host steps the scene job"), semio_plugin::reactor::jobs::JobStep::Done(_)));
+                    assert!(done, "the scene job ends");
+                }
+                effect => { eprintln!("[shell-effect] {}", match &effect { Effect::SendMessage { payload, .. } => String::from_utf8_lossy(payload).into_owned(), other => format!("{other:?}").chars().take(200).collect::<String>() }); self.effects.push(effect) }
+            }
+        }
+        self.idle = matches!(result.status, kernel::TurnStatus::Idle);
+        self.last = format!("{:?} {:?}", result.status, semio_plugin::reactor_turn_laws::last_turn_more_work_sources().names());
+        std::mem::replace(&mut result.command_ingress, kernel::CommandIngressStatus::Idle)
+    }
+}
+
+fn host<T>(runtime: &Runtime, instance: u32, read: impl FnOnce(&mut ShardApp) -> T) -> T {
+    let cell = runtime.instances.borrow().get(instance).cloned().expect("the live instance");
+    let mut host = cell.host_instance().expect("the instance is not held by a turn");
+    read(&mut host.app)
+}
+
+/// 🪟️ The declared windows of an app in the order its default layout shows them, then every declared window the layout leaves out, each as (window kind id, body key).
+fn declared_windows(definition: &serde_json::Value) -> Vec<(String, String)> {
+    fn leaves(node: &serde_json::Value, out: &mut Vec<String>) {
+        match node {
+            serde_json::Value::Object(map) => {
+                if let Some(kind) = map.get("windowKindId").and_then(serde_json::Value::as_str) { if !out.iter().any(|known| known == kind) { out.push(kind.into()) } }
+                map.values().for_each(|value| leaves(value, out));
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| leaves(item, out)),
+            _ => {}
+        }
+    }
+    let kinds = definition["windowKinds"].as_array().expect("the descriptor lists its window kinds");
+    let mut order = Vec::new();
+    leaves(&definition["defaultLayout"], &mut order);
+    for kind in kinds { let id = kind["id"].as_str().expect("a window kind id"); if !order.iter().any(|known| known == id) { order.push(id.into()) } }
+    order.into_iter().map(|id| { let key = kinds.iter().find(|kind| kind["id"] == id).and_then(|kind| kind["bodyKey"].as_str()).expect("a declared body key").to_string(); (id, key) }).collect()
+}
+
+/// 🪟️ The view the shell sends with a surface request or a command: every declared window, the named one focused, the rectangle tool active.
+fn window_view(windows: &[(String, String)], kind: &str, mode: &str) -> semio_plugin::ViewModel {
+    semio_plugin::ViewModel { active_mode_id: Some(mode.into()), active_window_kind_id: Some(kind.into()), window_id: Some(kind.into()), focused_window_id: Some(kind.into()), active_utility_id: Some("shapeRect".into()), window_instances: windows.iter().map(|(kind, _)| semio_plugin::ViewWindowInstance { id: kind.clone(), window_kind_id: kind.clone() }).collect(), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }
+}
+
+/// 🔄️ The shell's UI refresh: every surface is requested again and stays queued, so it runs while the next command arrives.
+fn queue_refresh(shell: &mut Shell, windows: &[(String, String)], mode: &str) {
+    for (kind, body_key) in windows {
+        shell.events.push_back(Event::SurfaceVisible { surface: format!("{}:{kind}", shell.instance), body_key: body_key.clone(), view_state: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&window_view(windows, kind, mode))) });
+    }
+}
+
+async fn shell_ingress(
+    shell: &mut Shell, runtime: &Runtime,
+    turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
+    scope: &mut laws::OriginalFixtureScope, seq: u64,
+    command: &semio_os_kernel::AppCommand, turn_limit: usize,
+) -> Result<usize, String> {
+    let encoded = semio_os_kernel::encode_app_command(command).await.expect("the command encodes");
+    let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
+    envelopes.try_push(CommandEnvelope { instance: shell.instance, seq, command: encoded }).unwrap_or_else(|(fault, _)| panic!("admit command: {fault:?}"));
+    let batch = CommandBatch::try_new(seq, envelopes).unwrap_or_else(|(fault, _)| panic!("admit command batch: {fault:?}"));
+    let mut driver = CommandBatchDriver::new(seq, batch);
+    let mut census = std::collections::BTreeMap::<String, usize>::new();
+    let mut turns = 0;
+    loop {
+        let mut page = driver.next_page().map_err(|fault| format!("{fault:?}"))?;
+        let status = shell.turn(runtime, turn_state, scope, &mut page).await;
+        turns += 1;
+        *census.entry(format!("{} / {}", format!("{status:?}").chars().take(24).collect::<String>(), shell.last)).or_default() += 1;
+        match driver.observe(&status, kernel::COMMAND_PAGE_MAXIMUM_BYTES).map_err(|fault| format!("{fault:?}"))? {
+            CommandBatchProgress::Complete => break,
+            CommandBatchProgress::Faulted => return Err(format!("faulted after {turns} turns: {census:?}")),
+            _ => {}
+        }
+        if turns >= turn_limit { return Err(format!("ingress did not complete in {turns} turns: {census:?} live={} diagnostic: {}", host(runtime, shell.instance, |app| app.live_typed_operation_slots()), host(runtime, shell.instance, |app| app.typed_operation_diagnostic()))) }
+    }
+    Ok(turns)
+}
+
+
+/// 🧪️ Two rectangle gestures, each followed by a hover move. After a command's ingress completed the host waits `gap` turns, or for `None` until no typed operation is pending, then queues a UI refresh and sends the next command.
+async fn run_gestures(gap: Option<usize>) {
+    drop(drawing_app().await);
+    semio_framework_trace::set_runtime_diagnostics(true);
+    let _arena = laws::FixtureUiArena::admit();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let fuel = laws::arm_host_turn_fuel(SHARD_TURN_FUEL);
+    let definition = create_drawing_app();
+    let app_id = definition.id.clone();
+    let described = serde_json::to_value(&definition).expect("the app definition serializes as the descriptor does");
+    let plugin = semio_plugin::plugin_app_close_prelude::PluginBuilder::<_, ShardApp>::new("draw").label(semio_plugin::LocalizedLabel::native("Draw", "Zeichnen")).version("0.0.1").package_id("semio:draw")
+        .document_app::<semio_plugin::EditorApp<DrawingPlayApp>>(semio_plugin::App { definition, examples: Vec::new() }).try_build().expect("the drawing editor plugin assembles");
+    let runtime = Runtime::new(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT).expect("plugin runtime");
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
+    semio_plugin::plugin_runtime::install_plugin_bundle(&runtime, plugin);
+    let instance = 4_023;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
+    let mut shell = Shell { instance, events: Default::default(), effects: Vec::new(), last: String::new(), published: Vec::new(), revisions: Default::default(), idle: false };
+    let windows = declared_windows(&described);
+    let mode = described["defaultModeId"].as_str().expect("the app names its default mode").to_string();
+    queue_refresh(&mut shell, &windows, &mode);
+    for _ in 0..COMMAND_TURN_LIMIT {
+        shell.turn(&runtime, turn_state.as_ref(), &mut scope, &mut None).await;
+        if shell.events.is_empty() && shell.idle { break }
+    }
+    let view = window_view(&windows, DRAWING_PLAY_WINDOW_CANVAS, &mode);
+    let before = host(&runtime, instance, |app| app.snapshot().expect("the drawing is open").layers.len());
+    let mut seq = 700;
+    for (index, (command_id, x, y)) in [200.0, 500.0].into_iter().flat_map(|x| [("canvasPointerDown", x, 300.0), ("canvasPointerMove", x + 100.0, 420.0), ("canvasPointerUp", x + 100.0, 420.0), ("canvasPointerMove", x + 120.0, 440.0)]).enumerate() {
+        seq += 1;
+        let pointer = [("x", x), ("y", y), ("width", 1000.0), ("height", 800.0)].into_iter().map(|(name, value)| (name.to_string(), semio_framework_value::DslValue::from(&serde_json::json!(value))));
+        let modifiers = ["shift", "ctrl", "meta"].into_iter().map(|name| (name.to_string(), semio_framework_value::DslValue::from(&serde_json::json!(false))));
+        let invocation = semio_framework::manifest::ActionInvocation { expected_document_revision: None, address: semio_framework::manifest::ActionAddress { plugin_id: "draw".into(), app_id: app_id.clone(), mode_id: mode.clone(), window_kind_id: DRAWING_PLAY_WINDOW_CANVAS.into(), window_instance_id: DRAWING_PLAY_WINDOW_CANVAS.into(), action_id: command_id.into() }, arguments: pointer.chain(modifiers).collect() };
+        let command = semio_os_kernel::AppCommand::Command { seq, command: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&invocation)), view_state: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&view)) };
+        shell_ingress(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, &command, COMMAND_TURN_LIMIT).await.unwrap_or_else(|census| panic!("gap {gap:?}, command {index} {command_id}: {census}"));
+        match gap {
+            Some(turns) => for _ in 0..turns { shell.turn(&runtime, turn_state.as_ref(), &mut scope, &mut None).await; },
+            None => for _ in 0..COMMAND_TURN_LIMIT {
+                if !host(&runtime, instance, |app| app.has_pending_typed_operations()) { break }
+                shell.turn(&runtime, turn_state.as_ref(), &mut scope, &mut None).await;
+            },
+        }
+        eprintln!("[TRACE] gap {gap:?} command {index} {command_id} sent: {} {}", shell.last, host(&runtime, instance, |app| app.typed_operation_diagnostic()));
+        queue_refresh(&mut shell, &windows, &mode);
+    }
+    let mut settled = false;
+    for _ in 0..COMMAND_TURN_LIMIT {
+        if shell.events.is_empty() && !host(&runtime, instance, |app| app.has_pending_typed_operations()) { settled = true; break }
+        shell.turn(&runtime, turn_state.as_ref(), &mut scope, &mut None).await;
+    }
+    assert!(settled, "gap {gap:?}: an operation never ended: {} {}", shell.last, host(&runtime, instance, |app| app.typed_operation_diagnostic()));
+    assert_eq!(host(&runtime, instance, |app| app.snapshot().expect("the drawing is open").layers.len()), before + 2, "gap {gap:?}: both gestures commit");
+    fuel.settle(scope.cx());
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime, None).await;
+}
+
+/// ⚖️ Law: two rectangle gestures sent as the shell sends them, canvas actions addressed to the window, both commit and every operation ends, however many turns after a command's ingress the host sends the next one, while the previous drain and UI refresh still run.
+#[semio_framework_async_macros::async_test]
+async fn gestures_admitted_while_the_previous_drain_and_refresh_run_all_end_through_the_shard_turns() {
+    for gap in [None, Some(0), Some(1), Some(2), Some(4), Some(8), Some(16)] {
+        run_gestures(gap).await;
+    }
+}
+}
+
+
+/// 🛎️ Law: whatever is admitted while the committed gesture still settles, the hover move or the next gesture's press, ends, and the next gesture commits, wherever in that settlement it lands.
+#[semio_framework_async_macros::async_test]
+async fn a_hover_move_admitted_while_the_commit_settles_ends_and_the_next_gesture_commits() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let down = |x: f64| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+    let drag = |x: f64| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    let up = |x: f64| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 420.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    for (units, pressed) in [false, true].into_iter().flat_map(|pressed| [0usize, 1, 2, 4, 8, 16, 32, 64, 128, 256].map(move |units| (units, pressed))) {
+        let mut app = drawing_app().await;
+        let meta = meta_with_utility("shapeRect");
+        let before = app.snapshot().expect("initial snapshot").layers.len();
+        settled(&mut app, down(200.0), &meta).await;
+        settled(&mut app, drag(300.0), &meta).await;
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &up(300.0), &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("units {units}: pointer up {fault:?}"));
+        let grant = app.1.cx().original_turn_ceiling().0;
+        for _ in 0..units {
+            semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("one settling turn");
+            app.0.advance_typed_operation_publication(&mut identity, app.1.cx()).await.expect("one settling publication unit");
+            app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("one settling maintenance turn");
+        }
+        println!("[TRACE] units={units} pressed={pressed} before the follow-up: {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0));
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &if pressed { down(500.0) } else { drag(320.0) }, &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("units {units} pressed {pressed}: follow-up {fault:?}"));
+        let ended = artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await;
+        match ended {
+            Ok(receipt) => assert!(!receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Fault), "units {units} pressed {pressed}: the follow-up ended only with a fault: {:?}", receipt.lanes),
+            Err(failure) => panic!("units {units} pressed {pressed}: the follow-up never ended: {failure:?} {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0)),
+        }
+        if !pressed {
+            settled(&mut app, down(500.0), &meta).await;
+        }
+        settled(&mut app, drag(600.0), &meta).await;
+        settled(&mut app, up(600.0), &meta).await;
+        assert_eq!(app.snapshot().expect("published snapshot").layers.len(), before + 2, "units {units} pressed {pressed}: both gestures commit");
+    }
+}
+
+/// 🎨️ Law: a pointer move or press admitted beside a commit from the inspector, at any turn up to and while that commit's presented page awaits its acknowledgement, ends, and the next gesture commits.
+#[semio_framework_async_macros::async_test]
+async fn a_press_admitted_after_an_inspector_fill_edit_ends_and_the_next_gesture_commits() {
+    use semio_s_artifact_draw_drawing_model::fill::{FillEdit, FillType};
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let down = |x: f64| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+    let drag = |x: f64| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    let up = |x: f64| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 420.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    for (turns, pressed) in (0..=64usize).chain([4_096]).flat_map(|turns| [(turns, false), (turns, true)]) {
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: drawing the shape");
+        let mut app = drawing_app().await;
+        semio_plugin::artifact_app_laws::OriginalFixtureCaller::run_clock();
+        let meta = meta_with_utility("shapeRect");
+        settled(&mut app, down(200.0), &meta).await;
+        settled(&mut app, drag(300.0), &meta).await;
+        settled(&mut app, up(300.0), &meta).await;
+        let layers = app.snapshot().expect("snapshot with the shape").layers.len();
+        let id = app.snapshot_ref().layers.iter().next().map(|layer| semio_s_artifact_draw_drawing_model::layer_base(layer).id.to_string_owner()).expect("drawn shape");
+        let fill = DrawingCommand::EditFill(semio_s_artifact_draw_drawing_editor_commands::edit_fill::EditFill { layer_id: id, edit: Box::new(FillEdit::Type { value: FillType::LinearGradient }) });
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: dispatching the fill edit");
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &fill, &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("turns {turns}: fill edit {fault:?}"));
+        let grant = app.1.cx().original_turn_ceiling().0;
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: settling beside it");
+        let mut owed = Vec::new();
+        for _ in 0..turns {
+            if turns > 64 && !owed.is_empty() { break; }
+            semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("one turn after the fill edit");
+            app.0.advance_typed_operation_publication(&mut identity, app.1.cx()).await.expect("one publication unit");
+            app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("one maintenance turn");
+            while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, policy.preparation, app.1.cx()).expect("presented page") {
+                owed.push(semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("page close"));
+            }
+        }
+        assert!(turns <= 64 || !owed.is_empty() && semio_plugin::PluginApp::typed_operation_diagnostic(&app.0).contains("'editFill' AwaitingAck"), "the fill edit never awaited its acknowledgement: {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0));
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: dispatching the pointer beside {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0));
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &if pressed { down(500.0) } else { drag(320.0) }, &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("turns {turns} pressed {pressed}: pointer {fault:?}"));
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: pointer admitted");
+        for token in owed {
+            semio_plugin::PluginApp::acknowledge_typed_operation_result(&mut app.0, token).expect("acknowledgement of the fill edit's page");
+        }
+        eprintln!("[TRACE] law turns={turns} pressed={pressed}: settling both");
+        let ended = artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await;
+        match ended {
+            Ok(receipt) => assert!(!receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Fault), "turns {turns}: ended only with a fault: {:?}", receipt.lanes),
+            Err(failure) => panic!("turns {turns}: the press never ended: {failure:?} {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0)),
+        }
+        if !pressed { settled(&mut app, down(500.0), &meta).await; }
+        settled(&mut app, drag(600.0), &meta).await;
+        settled(&mut app, up(600.0), &meta).await;
+        assert_eq!(app.snapshot().expect("snapshot after the gesture").layers.len(), layers + 1, "turns {turns}: the next gesture commits");
+    }
+}
+
+/// ✏️ Law: the first press after a pencil stroke of 400 samples answers as quickly as the press after it.
+#[semio_framework_async_macros::async_test]
+async fn the_first_press_after_a_pencil_stroke_is_as_quick_as_the_next() {
+    let mut slow = Vec::new();
+    for count in [40_usize, 120, 400, 1400] {
+        let mut app = drawing_app().await;
+        let pencil = meta_with_utility("pencil");
+        let at = |p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + (((p / 233) * 9) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];
+        let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+        let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+        settled(&mut app, down(at(0)), &pencil).await;
+        let samples = (1..count).map(at).collect::<Vec<_>>();
+        for batch in samples.chunks(256) {
+            let [x, y] = batch[batch.len() - 1];
+            settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples: batch.to_vec() }), &pencil).await;
+        }
+        settled(&mut app, up(at(count - 1)), &pencil).await;
+        let cubics = format!("{:?}", app.snapshot_ref().layers).matches("Cubic").count();
+        let select = meta_with_utility("selectMarquee");
+        let mut took = Vec::new();
+        for press in ["first", "second"] {
+            eprintln!("[TRACE] {press} press begins samples={count} cubics={cubics}");
+            let census = semio_plugin::app::typed_operation_unit_census();
+            let stages = semio_plugin::app::maintenance_stage_census();
+            let started = std::time::Instant::now();
+            settled(&mut app, down([760.0, 760.0]), &select).await;
+            took.push(started.elapsed());
+            eprintln!("[TRACE] {press} press took {:?} samples={count} cubics={cubics}", took[took.len() - 1]);
+            let counted = semio_plugin::app::typed_operation_unit_census() - census;
+            eprintln!("[TRACE] {press} press counted samples={count} {counted}");
+            let moved = semio_plugin::app::maintenance_stage_census().iter().zip(stages).enumerate().filter(|(_, (now, then))| *now > then).map(|(stage, (now, then))| (stage, now - then)).collect::<Vec<_>>();
+            eprintln!("[TRACE] {press} press units by stage samples={count} {moved:?}");
+            assert!(counted.walks > 0 && (press == "second" || counted.admissions > 0), "{press} press: the counters count: {counted}");
+            settled(&mut app, up([760.0, 760.0]), &select).await;
+        }
+        if took[0] >= took[1] * 4 + std::time::Duration::from_millis(500) { slow.push((count, cubics, took[0], took[1])); }
+    }
+    assert!(slow.is_empty(), "(samples, cubics, first press, second press): {slow:?}");
+}
+
+/// 🧠️ Law: 500 pencil strokes with the tool kept leave live memory growing by what each drawing keeps and never faster, stroke 200 to 500 as stroke 20 to 200.
+#[semio_framework_async_macros::async_test]
+async fn five_hundred_pencil_strokes_keep_live_memory_growth_constant() {
+    let mut app = drawing_app().await;
+    let pencil = meta_with_utility("pencil");
+    let at = |stroke: usize, p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + ((stroke * 11) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];
+    let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+    let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    let layers = app.snapshot().expect("initial snapshot").layers.len();
+    let mut live = vec![semio_framework_trace::retained_heap_bytes()];
+    for stroke in 0..500usize {
+        let started = std::time::Instant::now();
+        settled(&mut app, down(at(stroke, 0)), &pencil).await;
+        let samples = (1..80).map(|p| at(stroke, p)).collect::<Vec<_>>();
+        let [x, y] = samples[samples.len() - 1];
+        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples }), &pencil).await;
+        settled(&mut app, up(at(stroke, 79)), &pencil).await;
+        live.push(semio_framework_trace::retained_heap_bytes());
+        if stroke < 5 || (stroke + 1) % 10 == 0 {
+            eprintln!("[TRACE] stroke {} live={} grew={} peak={} took={:?} slots={} {}", stroke + 1, live[stroke + 1], live[stroke + 1] - live[stroke], semio_framework_trace::peak_heap_bytes(), started.elapsed(), app.0.live_typed_operation_slots(), semio_plugin::PluginApp::typed_operation_diagnostic(&app.0).chars().take(160).collect::<String>());
+        }
+    }
+    assert_eq!(app.snapshot().expect("snapshot after the strokes").layers.len(), layers + 500, "every stroke commits");
+    let early = (live[200] - live[20]) / 180;
+    let late = (live[500] - live[200]) / 300;
+    eprintln!("[TRACE] per stroke: early={early} late={late}");
+    assert!(late <= early + early / 4 + 16_384 && late <= 524_288, "live memory per stroke: {early} bytes up to stroke 200, {late} bytes after");
+}
+
+/// 🖱️ Law: a hit test retained from an older revision never takes the scene from a newer one, so it sees that it is stale and ends.
+#[semio_framework_async_macros::async_test]
+async fn an_older_hit_test_cannot_take_the_scene_from_a_newer_revision() {
+    use semio_s_artifact_draw_drawing_scene::identity::{admission::SceneAdmissionStatus, SceneIdentity};
+    use semio_s_artifact_draw_drawing_scene_mounted::{prepare_query, with_query};
+    let app = drawing_app().await;
+    let document = app.snapshot().expect("initial snapshot");
+    let newer = SceneIdentity { instance: 4_321, base: 9, generation: 5, revision: [5; 32] };
+    let older = SceneIdentity { instance: 4_321, base: 8, generation: 4, revision: [4; 32] };
+    assert!(prepare_query(newer, &document), "the newer revision claims the scene");
+    assert!(!prepare_query(older, &document), "the older hit test is not admitted");
+    assert!(with_query(older, |status, _| status == SceneAdmissionStatus::Stale), "the older hit test sees that it is stale");
+    assert!(with_query(newer, |status, _| status == SceneAdmissionStatus::Pending), "the newer revision keeps the scene");
+}
+
+/// 🖱️ Law: a hover whose hit test cannot be answered, then a press, eleven drag moves and a release admitted behind it: the shape lands.
+#[semio_framework_async_macros::async_test]
+async fn a_shape_drawn_behind_an_unanswered_hover_lands() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let meta = meta_with_utility("shapeRect");
+    let down = |x: f64| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+    let drag = |x: f64| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    let up = |x: f64| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 420.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    let mut app = drawing_app().await;
+    settled(&mut app, down(200.0), &meta).await;
+    settled(&mut app, drag(300.0), &meta).await;
+    settled(&mut app, up(300.0), &meta).await;
+    let layers = app.snapshot().expect("snapshot with the first shape").layers.len();
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let commands = std::iter::once(drag(500.0)).chain(std::iter::once(down(500.0))).chain((1..=11).map(|step| drag(500.0 + f64::from(step) * 10.0))).chain(std::iter::once(up(610.0)));
+    for (index, command) in commands.enumerate() {
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("command {index}: {fault:?}"));
+    }
+    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|failure| panic!("the gesture never ended: {failure:?} {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0)));
+    assert_eq!(app.snapshot().expect("snapshot after the second shape").layers.len(), layers + 1, "the shape lands");
+}
+
+/// 📏️ Law: after a pencil stroke of 1 400 or 10 000 samples the document still answers a press and takes the next shape.
+#[semio_framework_async_macros::async_test]
+async fn a_long_pencil_stroke_keeps_the_document_alive() {
+    let at = |p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + (((p / 233) * 9) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];
+    let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });
+    let drag = |[x, y]: [f64; 2], samples: Vec<[f64; 2]>| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples });
+    let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    for length in [1_400usize, 10_000] {
+        eprintln!("[TRACE] stroke of {length} samples");
+        let mut app = drawing_app().await;
+        let layers = app.snapshot().expect("initial snapshot").layers.len();
+        let pencil = meta_with_utility("pencil");
+        settled(&mut app, down(at(0)), &pencil).await;
+        let samples = (1..length).map(at).collect::<Vec<_>>();
+        for batch in samples.chunks(256) {
+            settled(&mut app, drag(batch[batch.len() - 1], batch.to_vec()), &pencil).await;
+        }
+        settled(&mut app, up(at(length - 1)), &pencil).await;
+        let select = meta_with_utility("selectDirect");
+        settled(&mut app, down([760.0, 760.0]), &select).await;
+        settled(&mut app, up([760.0, 760.0]), &select).await;
+        let shape = meta_with_utility("shapeRect");
+        settled(&mut app, down([100.0, 600.0]), &shape).await;
+        settled(&mut app, drag([200.0, 700.0], Vec::new()), &shape).await;
+        settled(&mut app, up([200.0, 700.0]), &shape).await;
+        assert_eq!(app.snapshot().expect("snapshot after the shape").layers.len(), layers + 2, "{length} samples: the stroke and the shape stand");
+    }
+}
+
+/// 🎯️ Law: a press on a shape selects it, when the scene of the current revision is ready and when it is still being prepared.
+#[semio_framework_async_macros::async_test]
+async fn a_press_on_a_shape_selects_it_before_and_after_its_scene_is_ready() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    for late in [false, true] {
+        let (mut app, mut meta) = inline_selection_app().await;
+        let mut target = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Target".to_string().into()).expect("nonempty authored identity"), "Target");
+        semio_s_artifact_draw_drawing_model::layer_base_mut(&mut target).attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [0.2, 0.7, 0.6, 1.0] });
+        let target_id = layer_id(&target).to_string();
+        load_drawing_fixture(&mut app, &DrawingSnapshot { id: "late-scene".into(), layers: vec![target].into(), ..Default::default() }).await;
+        settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
+        std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_utility_id = Some("selectDirect".into());
+        let down = DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 400.0, y: 300.0, width: 800.0, height: 600.0, ..Default::default() });
+        let up = DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 400.0, y: 300.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false });
+        if late {
+            let fill = DrawingCommand::EditFill(semio_s_artifact_draw_drawing_editor_commands::edit_fill::EditFill { layer_id: target_id.clone(), edit: Box::new(semio_s_artifact_draw_drawing_model::fill::FillEdit::Type { value: semio_s_artifact_draw_drawing_model::fill::FillType::LinearGradient }) });
+            settled(&mut app, fill, &meta).await;
+            let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+            semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &down, &meta, policy, &mut identity, app.1.cx()).await.expect("the press");
+            turn_then_render(&mut app, &meta, 32).await;
+            artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect("the press settles once its scene is there");
+        } else {
+            settled(&mut app, down, &meta).await;
+        }
+        settled(&mut app, up, &meta).await;
+        assert_eq!(selected_strokes(&app).await, vec![target_id.clone()], "late {late}: the pressed shape is selected");
+    }
+}
+
+/// 🖱️ A selection app whose shape was changed after the last render, so the next hit test finds no scene yet.
+async fn an_app_before_its_scene() -> (DrawingAppFixture, semio_plugin::ActionMeta) {
+    let (mut app, mut meta) = inline_selection_app().await;
+    let target = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Target".to_string().into()).expect("nonempty authored identity"), "Target");
+    load_drawing_fixture(&mut app, &DrawingSnapshot { id: "late-press".into(), layers: vec![target].into(), ..Default::default() }).await;
+    settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
+    std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_utility_id = Some("selectDirect".into());
+    let fill = DrawingCommand::EditFill(semio_s_artifact_draw_drawing_editor_commands::edit_fill::EditFill { layer_id: "Target".into(), edit: Box::new(semio_s_artifact_draw_drawing_model::fill::FillEdit::Type { value: semio_s_artifact_draw_drawing_model::fill::FillType::LinearGradient }) });
+    settled(&mut app, fill, &meta).await;
+    (app, meta)
+}
+
+/// ⏳️ Law: a press whose scene never comes ends with a sentence of its own, and the next gesture still draws.
+#[semio_framework_async_macros::async_test]
+async fn a_press_whose_scene_never_comes_ends_and_frees_the_queue() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let (mut app, meta) = an_app_before_its_scene().await;
+    let down = DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 400.0, y: 300.0, width: 800.0, height: 600.0, ..Default::default() });
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &down, &meta, policy, &mut identity, app.1.cx()).await.expect("the press");
+    let grant = app.1.cx().original_turn_ceiling().0;
+    let (mut faults, started) = (String::new(), std::time::Instant::now());
+    while !faults.contains("drawing.gesture.press-unanswered") {
+        assert!(started.elapsed() < std::time::Duration::from_secs(30), "the press still waits: {}", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0));
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("one turn");
+        app.0.advance_typed_operation_publication(&mut identity, app.1.cx()).await.expect("publication unit");
+        semio_plugin::PluginApp::maintenance_step(&mut app.0, app.1.cx(), policy.maintenance).expect("maintenance");
+        while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, policy.preparation, app.1.cx()).expect("presented page") {
+            if page.lane == semio_plugin::app::TypedOperationResultLane::Fault { faults.push_str(&String::from_utf8_lossy(page.bytes())); }
+            let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("page close");
+            semio_plugin::PluginApp::acknowledge_typed_operation_result(&mut app.0, token).expect("acknowledgement");
+        }
+    }
+    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect("the refused press ends");
+    let shape = meta_with_utility("shapeRect");
+    let layers = app.snapshot_ref().layers.len();
+    settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 100.0, y: 100.0, width: 800.0, height: 600.0, ..Default::default() }), &shape).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 200.0, y: 200.0, width: 800.0, height: 600.0, samples: Vec::new() }), &shape).await;
+    settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 200.0, y: 200.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &shape).await;
+    assert_eq!(app.snapshot_ref().layers.len(), layers + 1, "the queue goes on");
+}
+
+/// 🔁️ Law: a press whose scene moved on to a newer revision asks again with the same point instead of faulting.
+#[semio_framework_async_macros::async_test]
+async fn a_press_under_a_newer_scene_asks_again() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let (mut app, meta) = an_app_before_its_scene().await;
+    let down = DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 400.0, y: 300.0, width: 800.0, height: 600.0, ..Default::default() });
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &down, &meta, policy, &mut identity, app.1.cx()).await.expect("the press");
+    let document = app.snapshot().expect("the document");
+    let newer = semio_s_artifact_draw_drawing_scene::identity::SceneIdentity { instance: meta.instance_id, base: 0, generation: u64::MAX, revision: [9; 32] };
+    assert!(semio_s_artifact_draw_drawing_scene_mounted::prepare_query(newer, &document), "a newer revision claims the scene");
+    let receipt = artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect("the press ends without a fault");
+    assert!(!receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Fault), "no fault notice: {:?}", receipt.lanes);
+    assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { action, .. } if action == "canvasPointerDown")), "the press asks again: {:?}", receipt.effects);
+}
+
+/// 🧺️ Law: the press that is sent again selects what is under it, unless a newer press, Escape or another tool came first; then it changes nothing.
+#[semio_framework_async_macros::async_test]
+async fn a_press_sent_again_falls_away_behind_newer_input() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let press = |x: f64, y: f64, asked: Option<u64>| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 600.0, checkpoint_pending_work: asked, ..Default::default() });
+    let release = |x: f64, y: f64| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false });
+    for meanwhile in ["nothing", "press", "escape", "tool"] {
+        let (mut app, mut meta) = an_app_before_its_scene().await;
+        let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &press(400.0, 300.0, None), &meta, policy, &mut identity, app.1.cx()).await.expect("the press");
+        let document = app.snapshot().expect("the document");
+        let newer = semio_s_artifact_draw_drawing_scene::identity::SceneIdentity { instance: meta.instance_id, base: 0, generation: u64::MAX, revision: [9; 32] };
+        assert!(semio_s_artifact_draw_drawing_scene_mounted::prepare_query(newer, &document), "a newer revision claims the scene");
+        artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect("the press ends and asks again");
+        settled(&mut app, release(400.0, 300.0), &meta).await;
+        match meanwhile {
+            "press" => {
+                settled(&mut app, press(20.0, 20.0, None), &meta).await;
+                settled(&mut app, release(20.0, 20.0), &meta).await;
+            }
+            "escape" => {
+                settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &meta).await;
+            }
+            "tool" => std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_utility_id = Some("selectLasso".into()),
+            _ => {}
+        }
+        settled(&mut app, press(400.0, 300.0, Some(1)), &meta).await;
+        let expected = if meanwhile == "nothing" { vec!["Target".to_string()] } else { Vec::new() };
+        assert_eq!(selected_strokes(&app).await, expected, "{meanwhile}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {
     let mut app = drawing_app().await;
@@ -89,7 +688,28 @@ async fn pen_draft_commits_path_layer_on_enter() {
     let created=projection.layers.last().unwrap();
     assert_eq!(selected_strokes(&app).await,vec![layer_id(created).to_string()]);
     assert!(semio_s_artifact_draw_drawing_model::layer_base(created).attributes.stroke.as_ref().is_some_and(|stroke|stroke.width>0.0));
-    assert!(matches!(receipt.effects.as_slice(), [Effect::SetActiveUtility { utility_id, .. }] if utility_id == "selectDirect"));
+    assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })));
+}
+
+/// 🖊️ Law: Escape on a pen or polygon draft of two points ends it there: the path is kept, selected and one undo takes it away.
+#[semio_framework_async_macros::async_test]
+async fn canvas_escape_keeps_a_draft_of_two_points() {
+    for utility in ["pen", "shapePolygon"] {
+        let mut app = drawing_app().await;
+        let before = app.snapshot().unwrap().layers.len();
+        let utility_meta = meta_with_utility(utility);
+        for x in [400.0, 500.0] {
+            settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 800.0, height: 600.0, ..Default::default() }), &utility_meta).await;
+            settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 300.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
+        }
+        let (_, receipt) = settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &utility_meta).await;
+        assert_one_artifact_publication(&receipt);
+        let after = app.snapshot().unwrap();
+        assert_eq!(after.layers.len(), before + 1, "{utility}: the drawn points stay");
+        assert_eq!(selected_strokes(&app).await, vec![layer_id(after.layers.last().unwrap()).to_string()], "{utility}");
+        artifact_laws::settle_history_verb_as(&mut app.0, "undo", &utility_meta, utility_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        assert_eq!(app.snapshot().unwrap().layers.len(), before, "{utility}: one undo takes it away");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

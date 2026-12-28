@@ -12,9 +12,10 @@ import type { UnifiedGumballProps } from "@semio-tech/ui-react";
 import type { ComponentSceneHostProps } from "@semio-tech/framework";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type PerspectiveCamera } from "three";
+import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type PerspectiveCamera } from "three";
 import fixture from "../🧫️fixtures/⏯️tool-run-trace-mount.json" with { type: "json" };
 import computeLocaleFixture from "../🧫️fixtures/⏳️compute-locale.json" with { type: "json" };
+import cameraFitRemount from "../🧫️fixtures/camera-fit-remount.json" with { type: "json" };
 import cameraSyncFixture from "../🧫️fixtures/📷️camera-sync.json" with { type: "json" };
 import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
 import {createMemoryStoragePort} from "@semio-tech/framework";
@@ -72,7 +73,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   recorded.camera = camera;
   const canvas = Object.assign(new EventTarget(), { clientWidth: 800, clientHeight: 800 });
   recorded.canvas = canvas;
-  const state = { camera, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
+  const state = { camera, events: { connected: canvas }, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: 800, height: 800 }, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 } };
   return {
     ...actual,
     useFrame: (callback: (value: typeof state, delta: number) => void) => void recorded.frames.push(callback as never),
@@ -97,10 +98,10 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
   };
 });
 
-import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🟦️.tsx";
+import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 import { World3dHost } from "../../🟦️.tsx";
 import { WorldVortexMarkers } from "../../🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
-import { allowsWorld3dCameraSync, World3dCameraSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
+import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext, World3dWindowViewStoreV1 } from "../../🪟️window-view-store/🟦️.tsx";
 import { buildMeshVisuals, disposeMeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dComponentInteractionTarget } from "../../🔗️instance-selection/🟦️.ts";
 import { world3dGumballSelectionArgsV1, getWorldGumballTransformPreview } from "../../🧮️gumball-math/🟦️.ts";
@@ -108,6 +109,7 @@ import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scen
 import { loadComponentSelectionMergesFixture, loadSceneComponentSourceFixture } from "@semio-tech/ui/testing/fixtures";
 import { loadEngineVertexProvenanceFixture } from "@semio-tech/framework-3d-js/testing/fixtures";
 import { loadPrimaryGeometryStyleFixture } from "@semio-tech/framework-os/modules/infinite/testing/fixtures";
+import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { SurfaceNameContext } from "../../../🗣️Interpreter/🏷️surface-name/🟦️.ts";
 
 type Batch = { readonly mesh: number; readonly verdict: string; readonly count: number };
@@ -233,6 +235,116 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("reports the retained physical camera during a document opening and on explicit request", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const scope = createShellScope({ shellId: "camera-opening", storage: createMemoryStoragePort(), initialLocale: "en" });
+    const activity = documentActivityForRootV1(scope.rootRef);
+    const store = new World3dWindowViewStoreV1();
+    const onAction = vi.fn(async (_action: { action: string; args?: Record<string, unknown> }) => {});
+    const scene = () => createElement(ShellScopeProvider, { scope },
+      createElement(World3dWindowViewStoreContext.Provider, { value: store },
+        sceneNode(null, { instancesJson: "[]", meshesJson: "[]", referencesJson: "[]" }, onAction)));
+    const moved = recorded.camera!.position.clone().multiplyScalar(0.8).toArray();
+    expect(moved).toEqual(cameraSyncFixture.pose.position);
+    try {
+      const current = render(scene());
+      act(() => recorded.onCamera!(cameraSyncFixture.pose as unknown as WorldCameraState));
+      current.unmount();
+      onAction.mockClear();
+      activity.openingStateV1.begin();
+      render(scene());
+      const reports = () => onAction.mock.calls.filter(([entry]) => entry.action === "setCamera");
+      expect(reports()).toHaveLength(cameraSyncFixture.opening.mountReports);
+      expect(reports()[0]?.[0]).toMatchObject({ args: { camera: { position: moved } }, provenance: { origin: cameraSyncFixture.opening.origin } });
+      act(() => activity.askCameraV1());
+      expect(reports()).toHaveLength(cameraSyncFixture.opening.mountReports + cameraSyncFixture.opening.requestedReports);
+      expect(reports()[1]?.[0]).toMatchObject({ args: { camera: { position: moved } }, provenance: { origin: cameraSyncFixture.opening.origin } });
+    } finally {
+      activity.openingStateV1.end();
+      disposeShellI18nInstance(scope.i18n);
+    }
+  });
+
+  it("retains the first fitted camera when the same window remounts with edited geometry", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const { firstRevision, otherRevision, padding, original, added, positions } = cameraFitRemount;
+    const store = new World3dWindowViewStoreV1();
+    const scene = (revision: number, instances: readonly (typeof original)[]) =>
+      createElement(World3dWindowViewStoreContext.Provider, { value: store }, sceneNode(null, {
+        fitJson: JSON.stringify({ enabled: true, revision, padding }),
+        instancesJson: JSON.stringify(instances.flatMap(instance => Array.from({ length: WORLD_INSTANCE_BATCH_THRESHOLD + 1 },
+          (_, index) => ({ ...instance, id: `${instance.id}-${index}` })))),
+        meshesJson: JSON.stringify([{ id: original.meshId, data: { positions, indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] } }]),
+      }));
+    const target = (view: ReturnType<typeof render>) => JSON.parse(view.container.querySelector(".semio-world-3d-host")!.getAttribute("data-viewport-camera-json")!).target;
+    const center = (instances: readonly (typeof original)[]) => new Box3().setFromPoints(instances.flatMap(instance => {
+      const points: Vector3[] = [];
+      for (let i = 0; i < positions.length; i += 3) points.push(new Vector3().fromArray(positions, i).add(new Vector3().fromArray(instance.position)));
+      return points;
+    })).getCenter(new Vector3()).toArray();
+
+    const opened = render(scene(firstRevision, [original]));
+    act(runFrames);
+    expect(target(opened)).toEqual(center([original]));
+    opened.unmount();
+    recorded.frames.length = 0;
+    const edited = render(scene(firstRevision, [original, added]));
+    act(runFrames);
+    expect(target(edited)).toEqual(center([original]));
+    edited.unmount();
+    recorded.frames.length = 0;
+    const other = render(scene(otherRevision, [original, added]));
+    act(runFrames);
+    expect(target(other)).toEqual(center([original, added]));
+  });
+
+  it.each([false, true])("withdraws a painted hover when its owner disappears (with handoff %s)", async (handedOff) => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const law = (await import("../🧫️fixtures/retired-hover.json")).default;
+    const { Mesh, MeshBasicMaterial, Raycaster } = await import("three");
+    const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(law.positions, 3)).setIndex(law.indices);
+    const objects = [law.hovered, law.peer].map((id, i) => {
+      const mesh = new Mesh(geometry, new MeshBasicMaterial());
+      mesh.name = id;
+      mesh.position.x = i * 2;
+      mesh.updateMatrixWorld(true);
+      return mesh;
+    });
+    const ray = new Raycaster(new Vector3().fromArray(law.rayOrigin), new Vector3().fromArray(law.rayDirection));
+    expect(ray.intersectObjects(objects)[0]?.object.name).toBe(law.hovered);
+    expect(ray.intersectObjects(objects.slice(1))[0]?.object.name ?? null).toBe(law.afterDelete);
+    const instances = [law.hovered, law.peer, ...Array.from({ length: WORLD_INSTANCE_BATCH_THRESHOLD }, (_, index) => `extra-${index}`)]
+      .map((id, index) => ({ id, meshId: "box", position: [index * 2, 0, 0] }));
+    const onAction = vi.fn(async (_action: { action: string; args?: Record<string, unknown> }) => {});
+    const scene = (retired: boolean) => sceneNode(null, {
+      meshesJson: JSON.stringify([{ id: "box", data: { positions: law.positions, indices: law.indices, normals: [] } }]),
+      instancesJson: JSON.stringify(retired ? instances.slice(1) : instances),
+      referencesJson: "[]",
+      selectionJson: JSON.stringify({
+        ids: [],
+        hoveredId: retired ? (handedOff ? law.handoff.hoveredId : law.hovered) : null,
+        hoverSourceWindowId: retired && handedOff ? law.handoff.windowId : undefined,
+        selectionMode: "object",
+      }),
+    }, onAction);
+    const view = render(scene(false));
+    const host = view.container.querySelector(".semio-world-3d-host")!;
+    const handlers = () => [...view.container.querySelectorAll("primitive")].map(element => {
+      const key = Object.keys(element).find(name => name.startsWith("__reactProps$"));
+      return key ? (element as unknown as Record<string, unknown>)[key] as { onPointerMove?: (event: unknown) => void } : undefined;
+    }).find(props => props?.onPointerMove);
+    await vi.waitFor(() => {
+      act(runFrames);
+      expect(handlers()).toBeDefined();
+    });
+    await act(async () => handlers()!.onPointerMove!({ instanceId: 0, faceIndex: 0, stopPropagation() {} }));
+    expect(host.getAttribute("data-hover-paint-id")).toBe(law.hovered);
+    view.rerender(scene(true));
+    expect(host.getAttribute("data-hover-paint-id")).toBe(handedOff ? law.handoff.hoveredId : law.afterDelete);
+    await vi.waitFor(() => expect(onAction.mock.calls.filter(([entry]) => entry.action === "setHover")
+      .map(([entry]) => entry.args?.objectId ?? null)).toEqual(handedOff ? [law.hovered] : [law.hovered, law.afterDelete]));
   });
 
   it("prints one gated accepted-frame receipt and only repeats when the live camera changes", () => {

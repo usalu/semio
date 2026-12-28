@@ -1,0 +1,68 @@
+{
+ "plan": "🧱️plan-refusal-not-trap.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🗺️fixed-map-and-bytes/🦀️.rs",
+   "find": "    #[expect(clippy::result_large_err, reason = \"Sorted fixed-map admission returns both original inputs when order or capacity rejects them.\")]\n    pub fn try_push(&mut self, key: UiText, value: V) -> Result<(), (UiText, V)> {\n        if self.entries.len().checked_sub(1).and_then(|index| self.entries.get(index)).is_some_and(|(last, _)| last >= &key) {\n            return Err((key, value));\n        }\n        self.entries.try_push((key, value))\n    }\n\n",
+   "replace": "    /// 📥️ Appends one entry whose key sorts after every admitted one; a refusal names its cause and returns both inputs.\n    #[expect(clippy::result_large_err, reason = \"Sorted fixed-map admission returns both original inputs when order or capacity rejects them.\")]\n    pub fn try_push(&mut self, key: UiText, value: V) -> Result<(), UiFixedMapPushRefusal<V>> {\n        if let Some((last, _)) = self.entries.len().checked_sub(1).and_then(|index| self.entries.get(index)).filter(|(last, _)| last >= &key) {\n            let message = format!(\"UiFixedMap takes keys in ascending order: '{key}' arrived after '{last}'\");\n            return Err(UiFixedMapPushRefusal { cause: UiFixedMapPushCause::OutOfOrder, message, key, value });\n        }\n        match self.entries.try_push((key, value)) {\n            Ok(()) => Ok(()),\n            Err((key, value)) => Err(UiFixedMapPushRefusal { cause: UiFixedMapPushCause::NoRoom, message: self.refusal(), key, value }),\n        }\n    }\n\n",
+   "note": "out of order and full are told apart"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🗺️fixed-map-and-bytes/🦀️.rs",
+   "find": "#[derive(Debug, PartialEq)]\npub struct UiFixedMap<V> {\n",
+   "replace": "/// 🚦️ Why [`UiFixedMap::try_push`] refused one entry: the caller broke the ascending key order, or the map has no room.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum UiFixedMapPushCause {\n    OutOfOrder,\n    NoRoom,\n}\n\n/// 🚧️ A refused entry with its cause, its sentence for a developer and both original inputs.\n#[derive(Debug, PartialEq)]\npub struct UiFixedMapPushRefusal<V> {\n    pub cause: UiFixedMapPushCause,\n    pub message: String,\n    pub key: UiText,\n    pub value: V,\n}\n\nimpl<V> fmt::Display for UiFixedMapPushRefusal<V> {\n    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {\n        formatter.write_str(&self.message)\n    }\n}\n\n#[derive(Debug, PartialEq)]\npub struct UiFixedMap<V> {\n"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🦀️.rs",
+   "find": "pub use fixed_map_and_bytes::{UiFixedBytes, UiFixedMap};",
+   "replace": "pub use fixed_map_and_bytes::{UiFixedBytes, UiFixedMap, UiFixedMapPushCause, UiFixedMapPushRefusal};"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌳️tree/🦀️.rs",
+   "find": "fixed.try_push(key, value).map_err(|_| ui_assembly_error(\"draggable-tree-item.drag-data\"))?;",
+   "replace": "fixed.try_push(key, value).map_err(|refusal| PluginAssemblyError::new(\"ui.fixed-capacity\", format!(\"fixed UI admission failed at draggable-tree-item.drag-data: {refusal}\")))?;",
+   "note": "the sentence reaches the fault"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs",
+   "find": "attributes.try_push(key, attr).map_err(|_| ui_assembly_error(\"section-chunk-attr-order\"))?;",
+   "replace": "attributes.try_push(key, attr).map_err(|refusal| ui_assembly_error_because(\"section-chunk-attr\", refusal))?;"
+  },
+  {
+   "id": "2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs",
+   "find": "drag_data.try_push(key, value).map_err(|_| PluginAssemblyError::new(\"ui.fixed-capacity\", \"drawing drag map admission failed\"))?;",
+   "replace": "drag_data.try_push(key, value).map_err(|refusal| PluginAssemblyError::new(\"ui.fixed-capacity\", format!(\"drawing drag map admission failed: {refusal}\")))?;"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn readonly_arena_pages_preserve_actual_borrowed_values() {\n",
+   "replace": "#[test]\nfn a_refused_push_says_whether_the_order_or_the_room_was_wrong() {\n    let _arena = UiArenaFixture::new();\n    let law: serde_json::Value = serde_json::from_str(include_str!(\"../../🧫️fixtures/🚦️map-push/🔣️.json\")).expect(\"map push fixture\");\n    for row in law[\"rows\"].as_array().expect(\"rows\") {\n        let mut map = UiFixedMap::default();\n        for key in row[\"held\"].as_array().expect(\"held\") {\n            map.try_push(ui_text(key.as_str().expect(\"key\")), UiValue::Null).expect(\"ascending fixture key\");\n        }\n        let refused = map.try_push(ui_text(row[\"next\"].as_str().expect(\"next\")), UiValue::Null).err();\n        let cause = refused.as_ref().map(|refusal| match refusal.cause { UiFixedMapPushCause::OutOfOrder => \"outOfOrder\", UiFixedMapPushCause::NoRoom => \"noRoom\" });\n        assert_eq!(cause, row[\"cause\"].as_str(), \"{}\", row[\"name\"]);\n        assert!(refused.is_none_or(|refusal| refusal.to_string().contains(row[\"says\"].as_str().expect(\"says\"))), \"{}\", row[\"name\"]);\n    }\n}\n\n#[test]\nfn readonly_arena_pages_preserve_actual_borrowed_values() {\n",
+   "note": "law"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-map-order/law.ts",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️tests/🚦️map-push/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-map-order/fixture.json",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧫️fixtures/🚦️map-push/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-map-order/schema.json",
+   "to": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧬️schema/🚦️map-push/🔣️.json"
+  }
+ ],
+ "open": []
+}

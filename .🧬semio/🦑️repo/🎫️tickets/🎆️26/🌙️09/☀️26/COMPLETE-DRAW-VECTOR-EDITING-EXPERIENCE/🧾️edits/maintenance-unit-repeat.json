@@ -1,0 +1,57 @@
+{
+ "plan": "maintenance-unit-repeat",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "rule",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🦀️.rs",
+   "find": "/// 🪪️ The owner a funded archive phase waits on while its quote is funded and nothing moves.\n",
+   "replace": "/// 🔁️ The stage a pass steps again without walking the ladder: the walk prices every stage before the one it steps, so a stage that\n/// advanced is stepped again before anything is priced anew. A pending load repeats only its own phases; the walk gates the others.\npub fn unit_repeat(last_unit:u64,loading:bool,stages:u8)->Option<u8>{\n    u8::try_from(last_unit).ok().filter(|stage|*stage<stages&&(!loading||matches!(stage,14|24)))\n}\n\n#[cfg(test)]\nmod unit_repeat_laws{\n    #[test]\n    fn the_repeated_stage_matches_the_language_agnostic_cases(){\n        let cases:serde_json::Value=serde_json::from_str(include_str!(\"🔁️unit-repeat/🔣️.json\")).expect(\"unit repeat cases\");\n        let stages=cases[\"maintenanceStages\"].as_u64().expect(\"stages\") as u8;\n        for row in cases[\"cases\"].as_array().expect(\"cases\"){\n            let repeat=super::unit_repeat(row[\"lastUnit\"].as_u64().expect(\"unit\"),row[\"loading\"].as_bool().expect(\"loading\"),stages);\n            assert_eq!(repeat.map(u64::from),row[\"repeat\"].as_u64(),\"{}\",row[\"name\"]);\n        }\n    }\n}\n\n/// 🪪️ The owner a funded archive phase waits on while its quote is funded and nothing moves.\n",
+   "note": ""
+  },
+  {
+   "id": "export",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs",
+   "find": "MAINTENANCE_PASS_SLICE_US, maintenance_pass_open, archive_gate,",
+   "replace": "MAINTENANCE_PASS_SLICE_US, maintenance_pass_open, unit_repeat, archive_gate,",
+   "note": ""
+  },
+  {
+   "id": "doc",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "/// 🚄️ How many load units run before the ladder is walked again, so that no other unit starves.\n",
+   "replace": "/// 🚄️ How many units of one stage run before the ladder is walked again, so that no other unit starves.\n",
+   "note": ""
+  },
+  {
+   "id": "pair",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                for stage in [stage, if stage == 24 { 14 } else { 24 }] {\n",
+   "replace": "                for stage in [Some(stage), match stage { 24 => Some(14), 14 => Some(24), _ => None }].into_iter().flatten() {\n",
+   "note": ""
+  },
+  {
+   "id": "choose",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                    load = match LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed) {\n                        stage @ (14 | 24) => Some((stage as u8, LOAD_UNIT_REPEATS)),\n                        _ => None,\n                    };\n",
+   "replace": "                    load = semio_plugin_instance_ladders::unit_repeat(LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed), self.shared().ladder_ref().document_archive_load_is_live(), MAINTENANCE_STAGES).map(|stage| (stage, LOAD_UNIT_REPEATS));\n",
+   "note": ""
+  },
+  {
+   "id": "wrap",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "        let step=self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?;\n        Ok(matches!(step,PluginLifecycleStep::Progress(progress) if progress.copied_items!=0).then_some(step))\n",
+   "replace": "        let step=if matches!(unit,MaintenanceUnit::Stage(0|7|14|24)){self.ladder_ctx().maintenance_unit_step(unit,cx,loan)?}else{semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,actual|{Ok((self.ladder_ctx().maintenance_unit_step(unit,same,actual)?,true))})?};\n        Ok(matches!(step,PluginLifecycleStep::Progress(progress) if progress.copied_items!=0).then_some(step))\n",
+   "note": "the same wrapper as the walk"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/maintenance-units/🔣️.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔁️unit-repeat/🔣️.json"
+  }
+ ]
+}

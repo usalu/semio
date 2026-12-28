@@ -32,7 +32,7 @@ fn config(target: &str) -> RasterConfig {
 }
 
 fn stroke(layer: &str, tool: &str) -> PaintStroke {
-    PaintStroke { layer_id: layer.into(), tool: tool.into(), xs: vec![0.5, 3.5], ys: vec![1.5, 1.5], phase: None, reason: None, gesture: None }
+    PaintStroke { ps: None, layer_id: layer.into(), tool: tool.into(), xs: vec![0.5, 3.5], ys: vec![1.5, 1.5], phase: None, reason: None, press: None }
 }
 
 fn leaf(mutation: RasterMutation) -> PaintStrokeLeaf {
@@ -50,8 +50,8 @@ fn a_released_stroke_paints_with_the_session_brush() {
     let document = document(false, true);
     let built = leaf(paint_stroke_leaf(&stroke("ink", "brush"), &document, &config("pixels")).expect("the stroke paints"));
     assert_eq!((built.layer_id.as_str(), built.target.as_str(), built.tool.as_str()), ("ink", "pixels", "brush"));
-    assert_eq!(built.brush, RasterBrush { size: 4.0, hardness: 0.25, opacity: 0.5, color: vec![1.0, 128.0 / 255.0, 0.0, 1.0] });
-    assert_eq!(built.points, vec![RasterStrokePoint { x: 0.5, y: 1.5 }, RasterStrokePoint { x: 3.5, y: 1.5 }]);
+    assert_eq!(built.brush, RasterBrush { pressure_size: true, pressure_opacity: false, size: 4.0, hardness: 0.25, opacity: 0.5, color: vec![1.0, 128.0 / 255.0, 0.0, 1.0] });
+    assert_eq!(built.points, vec![RasterStrokePoint { pressure: 255, x: 0.5, y: 1.5 }, RasterStrokePoint { pressure: 255, x: 3.5, y: 1.5 }]);
     assert_eq!(built.selection, None);
     retire(document);
 }
@@ -140,7 +140,7 @@ fn the_handler_publishes_one_edit_stamped_with_the_transaction() {
 
 //#region 🌊️Stream
 fn tick(phase: &str, gesture: &str, xs: &[f64], ys: &[f64]) -> PaintStroke {
-    PaintStroke { layer_id: "ink".into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: Some(phase.into()), reason: None, gesture: Some(gesture.into()) }
+    PaintStroke { ps: None, layer_id: "ink".into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: Some(phase.into()), reason: None, press: Some(gesture.into()) }
 }
 
 fn operation(seed: &str) -> AppOperationContext {
@@ -206,7 +206,7 @@ fn a_cancel_or_another_press_ends_the_open_stroke_with_zero_trace() {
     assert!(late.artifact_mutations.is_empty());
     assert_eq!(unchanged, closed);
     let (_, open) = handle_in_window(&tick("stream", "press-3", &[0.5], &[0.5]), &doc, &cfg, &rest).expect("the tick opens the stroke");
-    let (_, host) = handle_in_window(&PaintStroke { layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".into()), reason: Some("captureLost".into()), gesture: None }, &doc, &cfg, &open).expect("a host fact ends the open stroke");
+    let (_, host) = handle_in_window(&PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".into()), reason: Some("captureLost".into()), press: None }, &doc, &cfg, &open).expect("a host fact ends the open stroke");
     assert_eq!(host, RasterCompositeWindowTransient { stroke: None, closed: Some("press-3".into()) }, "a host abort closes whatever press is open");
     let (_, first) = handle_in_window(&tick("stream", "press-4", &[0.5], &[0.5]), &doc, &cfg, &rest).expect("the tick opens the stroke");
     let next = ArtifactView::with_operation(&document, &history, operation("seed-cancel-next"));
@@ -215,7 +215,7 @@ fn a_cancel_or_another_press_ends_the_open_stroke_with_zero_trace() {
     assert_eq!(state.gesture, "press-5");
     assert_ne!(Some(&state.transaction), first.stroke.as_deref().map(|state| &state.transaction), "the interrupted press's transaction is gone");
     let leaf=&state.stroke;
-    assert_eq!(leaf.points, vec![RasterStrokePoint { x: 3.5, y: 2.5 }], "the new press holds only its own samples");
+    assert_eq!(leaf.points, vec![RasterStrokePoint { pressure: 255, x: 3.5, y: 2.5 }], "the new press holds only its own samples");
     retire(document);
 }
 
@@ -227,7 +227,7 @@ fn streamed_phases_need_a_press_and_a_window() {
     let session = config("pixels");
     let cfg = ConfigView { snapshot: &session, window: None };
     assert!(handle(&tick("stream", "press-6", &[0.5], &[0.5]), &doc, &cfg).is_err(), "a stream without a window is refused");
-    assert!(handle_in_window(&PaintStroke { gesture: None, ..tick("stream", "press-6", &[0.5], &[0.5]) }, &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "a stream without a press is refused");
+    assert!(handle_in_window(&PaintStroke { press: None, ..tick("stream", "press-6", &[0.5], &[0.5]) }, &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "a stream without a press is refused");
     assert!(handle_in_window(&tick("smear", "press-6", &[0.5], &[0.5]), &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "an unknown phase is refused");
     assert!(handle(&PaintStroke { phase: Some("abort".into()), ..stroke("ink", "brush") }, &doc, &cfg).expect("an abort without a window ends nothing").artifact_mutations.is_empty());
     retire(document);

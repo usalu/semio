@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "owned": true,
+      "marker": true
+    },
+    {
+      "owned": false,
+      "marker": null
+    },
+    {
+      "owned": true,
+      "marker": true
+    },
+    {
+      "owned": false,
+      "marker": null
+    }
+  ]
+}

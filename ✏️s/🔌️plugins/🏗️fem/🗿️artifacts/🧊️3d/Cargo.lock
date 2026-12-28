@@ -38,12 +38,6 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
-
-[[package]]
-name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
@@ -97,16 +91,6 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
-dependencies = [
- "find-msvc-tools",
- "shlex",
-]
-
-[[package]]
-name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
@@ -120,20 +104,6 @@ name = "cfg-if"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
-
-[[package]]
-name = "chrono"
-version = "0.4.45"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
-dependencies = [
- "iana-time-zone",
- "js-sys",
- "num-traits 0.2.19",
- "serde",
- "wasm-bindgen",
- "windows-link",
-]
 
 [[package]]
 name = "chrono"
@@ -277,12 +247,6 @@ checksum = "c6e8948ce679d00a02a94739ea185595dca7118ed04feb991127e443bd3d761f"
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
-
-[[package]]
-name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
@@ -395,17 +359,6 @@ name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
-dependencies = [
- "cfg-if",
- "libc",
- "r-efi",
-]
-
-[[package]]
-name = "getrandom"
-version = "0.4.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
 dependencies = [
  "cfg-if",
  "libc",
@@ -555,16 +508,6 @@ dependencies = [
 
 [[package]]
 name = "moxcms"
-version = "0.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b"
-dependencies = [
- "num-traits 0.2.19",
- "pxfm",
-]
-
-[[package]]
-name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c43bc72de2af4ccf9054523f29f90a5d5358c7fa55b10cbed92de2208ba71191"
@@ -693,12 +636,6 @@ dependencies = [
 
 [[package]]
 name = "pxfm"
-version = "0.1.30"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
-
-[[package]]
-name = "pxfm"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea015e6c901a4b227b5ac92585b059d1720fe90df351638af4557da4823a5aca"
@@ -727,12 +664,6 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
-
-[[package]]
-name = "r-efi"
-version = "7.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rustversion"
@@ -3740,6 +3671,7 @@ dependencies = [
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
  "semio-framework-value-shared-issuance",
+ "semio-framework-value-shared-utf8",
 ]
 
 [[package]]
@@ -5268,6 +5200,7 @@ name = "semio-os-store-engine-bundle"
 version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
@@ -7216,6 +7149,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-child",
  "semio-plugin-command",
  "semio-plugin-decl-app",
@@ -7589,6 +7523,59 @@ dependencies = [
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
  "semio-plugin-instance-history",
+ "semio-plugin-instance-jobs-declarations",
+ "semio-plugin-instance-reserved",
+ "semio-plugin-instance-stores",
+ "semio-plugin-interaction",
+ "semio-plugin-job",
+ "semio-plugin-mounted-owner",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
+ "semio-plugin-reactor-app",
+ "semio-plugin-reactor-tasks",
+ "semio-plugin-retained-command",
+ "semio-plugin-retained-command-operation",
+ "semio-plugin-scrub-host",
+ "semio-plugin-store-lifecycle",
+ "semio-plugin-time-travel",
+ "semio-plugin-tool-machine",
+ "semio-plugin-tool-run",
+ "semio-plugin-typing-edit",
+ "semio-plugin-window-config",
+ "semio-plugin-window-kits",
+ "semio-plugin-window-transient",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "semio-ui-runtime",
+]
+
+[[package]]
+name = "semio-plugin-instance-jobs-declarations"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-fault-publication",
+ "semio-framework-job-worker",
+ "semio-framework-job-worker-authority",
+ "semio-framework-pack-json",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-plugin-command",
+ "semio-plugin-composition-publication",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-views",
+ "semio-plugin-document-media",
+ "semio-plugin-instance-children",
+ "semio-plugin-instance-history",
  "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
@@ -7675,6 +7662,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-child",
  "semio-plugin-command",
  "semio-plugin-composition-publication",
@@ -7893,6 +7881,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-tool-machine",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
@@ -7915,6 +7904,7 @@ dependencies = [
  "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
  "semio-plugin-instance-stores",
+ "semio-plugin-instance-typed-ops-child-turn",
  "semio-plugin-interaction",
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
@@ -7934,6 +7924,16 @@ dependencies = [
  "semio-plugin-window-config-mutation",
  "semio-plugin-window-transient",
  "semio-ui-contract",
+]
+
+[[package]]
+name = "semio-plugin-instance-typed-ops-child-turn"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-plugin-ownership",
+ "semio-plugin-retained-command-operation",
 ]
 
 [[package]]
@@ -8083,6 +8083,7 @@ dependencies = [
  "semio-framework-job-fault-publication",
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
+ "semio-framework-pack-json",
  "semio-framework-pack-record-encode-cursor",
  "semio-framework-value",
  "semio-plugin-abi",
@@ -8692,6 +8693,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-decl-app",
  "semio-plugin-decl-registry",
  "semio-plugin-job",
@@ -13315,6 +13317,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-gltf-draco"
+version = "0.1.0"
+
+[[package]]
 name = "semio-s-artifact-stdio-gltf-exports-graphql"
 version = "0.1.0"
 
@@ -13449,6 +13455,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-s-artifact-stdio-gltf-draco",
  "semio-s-artifact-stdio-gltf-exports-graphql",
  "semio-s-artifact-stdio-gltf-exports-json",
  "semio-s-artifact-stdio-gltf-exports-proto",
@@ -18101,7 +18108,6 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
- "semio-s-artifact-stdio-png",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-document",
  "semio-s-artifact-stdio-semio-drawing",
@@ -18110,8 +18116,6 @@ dependencies = [
  "semio-s-artifact-stdio-semio-drawing-svg-export",
  "semio-s-artifact-stdio-semio-image",
  "semio-s-artifact-stdio-semio-image-export",
- "semio-s-artifact-stdio-svg",
- "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -19964,6 +19968,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-xlsx-base-destination-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-stdio-xlsx-base-commands",
+ "semio-s-artifact-stdio-xlsx-base-direct-work",
+ "semio-s-artifact-stdio-xlsx-base-model",
+ "semio-s-artifact-stdio-xlsx-base-mutations",
+ "semio-s-artifact-stdio-xlsx-base-worksheet-source",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-xlsx-base-direct-work"
 version = "0.1.0"
 dependencies = [
@@ -19991,6 +20008,8 @@ dependencies = [
  "semio-os-command",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+ "semio-s-artifact-stdio-xlsx-base-workbook-selection",
+ "semio-s-artifact-stdio-xlsx-base-worksheet-primitives",
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
 ]
@@ -20114,6 +20133,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-xlsx-base-calculation",
  "semio-s-artifact-stdio-xlsx-base-commands",
+ "semio-s-artifact-stdio-xlsx-base-destination-work",
  "semio-s-artifact-stdio-xlsx-base-direct-work",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-mutations",
@@ -20294,7 +20314,9 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-mutations",
+ "semio-s-artifact-stdio-xlsx-base-workbook-selection",
  "semio-s-artifact-stdio-xlsx-base-workbook-source",
+ "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -20374,6 +20396,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-xlsx-base-worksheet-primitives"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-mutation-diff",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-command",
+ "semio-s-artifact-stdio-xlsx-base-model",
+ "semio-s-artifact-stdio-xml",
+ "semio-s-artifact-stdio-zip",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-xlsx-base-worksheet-read"
 version = "0.1.0"
 dependencies = [
@@ -20393,6 +20429,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-mutations",
+ "semio-s-artifact-stdio-xlsx-base-workbook-selection",
  "semio-s-artifact-stdio-xlsx-base-worksheet-read",
 ]
 
@@ -20414,6 +20451,8 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-xlsx-base-commands",
  "semio-s-artifact-stdio-xlsx-base-model",
+ "semio-s-artifact-stdio-xlsx-base-workbook-selection",
+ "semio-s-artifact-stdio-zip-opc",
  "semio-ui-locale",
 ]
 
@@ -21835,18 +21874,6 @@ checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
-dependencies = [
- "getrandom",
- "js-sys",
- "serde_core",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "uuid"
 version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
@@ -22152,12 +22179,6 @@ dependencies = [
  "typed-path",
  "zopfli",
 ]
-
-[[package]]
-name = "zlib-rs"
-version = "0.6.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
 
 [[package]]
 name = "zlib-rs"

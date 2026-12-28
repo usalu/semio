@@ -88,7 +88,7 @@ pub enum CompositeAlphaMode { #[default] PreMultiplied, Auto, Opaque, PostMultip
 
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
 pub struct BufferUsages(pub u32);
-impl BufferUsages { pub const fn empty()->Self{Self(0)} pub const COPY_DST:Self=Self(1);pub const INDEX:Self=Self(2);pub const MAP_READ:Self=Self(4);pub const STORAGE:Self=Self(8);pub const UNIFORM:Self=Self(16);pub const VERTEX:Self=Self(32); }
+impl BufferUsages { pub const fn empty()->Self{Self(0)} pub const COPY_DST:Self=Self(1);pub const INDEX:Self=Self(2);pub const MAP_READ:Self=Self(4);pub const STORAGE:Self=Self(8);pub const UNIFORM:Self=Self(16);pub const VERTEX:Self=Self(32);pub const COPY_SRC:Self=Self(64); }
 impl std::ops::BitOr for BufferUsages { type Output=Self;fn bitor(self,right:Self)->Self{Self(self.0|right.0)} }
 
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]

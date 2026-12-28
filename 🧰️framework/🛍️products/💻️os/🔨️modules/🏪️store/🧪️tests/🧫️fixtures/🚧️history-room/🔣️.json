@@ -1,0 +1,28 @@
+{
+  "schema": "semio.store.history-room/v1",
+  "limit": 32,
+  "leastAccepted": 28,
+  "refusal": "is full",
+  "gesture": { "limit": 64, "reserve": 4, "editsBefore": 58, "ticksAccepted": 1 },
+  "replicas": {
+    "rule": "A peer's identities count against this replica's limit. A replica stops its own edits at limit - reserve. With `shared` identities held by both and a, b authored unseen, both hold shared + a + b after the exchange: nothing is kept out while a + b <= limit - shared, and the reserve is used up by the other one's unseen identities. What does not fit is kept out, said, and never acknowledged. With the shipped numbers: limit 8192, reserve 512, own edits stop at 7680.",
+    "limit": 64,
+    "reserve": 4,
+    "cases": [
+      { "name": "both near the bound, unseen edits within the reserve", "shared": 58, "unseenEach": 2, "heldEach": 62, "keptOut": false, "heldAfterBothUndo": 64 },
+      { "name": "more unseen edits than the room left", "shared": 50, "unseenEach": 10, "heldEach": 64, "keptOut": true, "heldAfterBothUndo": 64 }
+    ]
+  },
+  "readOnly": { "limit": 32, "edits": 33 },
+  "folder": { "limit": 4, "held": 5, "received": 1 },
+  "hub": {
+    "limit": 4,
+    "steps": [
+      { "actor": "alice", "ids": ["a1", "a2"], "accepted": true },
+      { "actor": "bob", "ids": ["b1", "b2"], "accepted": true },
+      { "actor": "alice", "ids": ["a1"], "accepted": true },
+      { "actor": "bob", "ids": ["b3"], "accepted": false }
+    ],
+    "refusal": "history.hub-full"
+  }
+}

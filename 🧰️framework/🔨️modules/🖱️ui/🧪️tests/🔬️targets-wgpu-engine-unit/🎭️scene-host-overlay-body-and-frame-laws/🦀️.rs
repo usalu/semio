@@ -371,7 +371,7 @@ fn unavailable_extensions_and_reserved_media_use_the_owner_surface() {
     let painted = |body_key: &str| -> (DrawList, Rect) {
         let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
         let mut atlas = FontAtlas::builtin();
-        let slot = UiNode::ExternalSlot(UiExternalSlotNode {
+        let slot = UiNode::ExternalSlot(UiExternalSlotNode { on_change: None,
             plugin_id: "plugin".into(),
             app_id: "app".into(),
             body_key: body_key.into(),

@@ -1,0 +1,5 @@
+# Table selection fixture recovery
+
+The new Rust `TableCellPick::active` unit test reads `selection`, but the live neutral fixture had no such key. Authenticated peers m01, m08, m20 and m14 all held the same old fixture SHA `657d4af933803dab169d7e441096482a1bf6894088e8161ea8a752bf7404d6bb`; m01, m20 and m14 also held exact current source SHA `7fc4cce1f17cbbe98024b05da2d5386b29781ea8f309b00a712686e95838c662`. No peer supplied a newer authored fixture.
+
+Added seven cases to the existing shared JSON with a guard on its old SHA. They cover empty selections, matching and nonmatching window, invalid or differently owned final selection, Unicode framing, and last-wins ordering. No production Rust changed. `🧪️table-pick-oracle.test.ts` independently parses framed UTF-8 bytes with JavaScript TextEncoder and fatal TextDecoder and checks existing valid/invalid identities plus the new selection cases. It failed before the edit for the missing field (`20261227T111003561Z-70356-ohtwfe`), then passed 1 test and 27 assertions (`20261227T111023941Z-71251-c1pfrs`). The Rust unit test was not run and browser behavior remains unproved.

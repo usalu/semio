@@ -86,6 +86,18 @@ def owned(environment, variable, marker):
     return [variable, marker] if marker in environment else []
 
 
+def refused(rows, machine, holds_file):
+    return {install: next(name for name in row["holds"] if decide(name, False, machine, holds_file)["held"]) for install, row in rows.items() if any(decide(name, False, machine, holds_file)["held"] for name in row["holds"])}
+
+
+def refusal_of(output, prefix):
+    for line in output.splitlines():
+        found = re.search(re.escape(prefix) + r" (\S+) ([a-z-]+): ", line)
+        if found:
+            return {"install": found.group(1), "hold": found.group(2)}
+    return None
+
+
 def main():
     paths = sys.argv[1:5]
     vectors, schema, policy = [json.load(open(path, encoding="utf-8")) for path in paths[:3]]
@@ -100,7 +112,10 @@ def main():
     summary = {name: {"released": delivered[1][name]["released"], "fleet": decide(name, False, ("origin", "g1-m05"), delivered), "devCheckout": decide(name, False, ("absent", None), delivered)} for name in delivered[1]}
     cuts = [read_file(raw[:length].decode("utf-8", "replace"), protocol["maximumBytes"]) for length in range(len(raw.rstrip()))]
     free = sum(1 for cut in cuts for name in NAMES if not decide(name, False, ("origin", "g1-m05"), cut)["held"])
-    print(json.dumps({"verdicts": verdicts, "brakes": brakes, "owned": owners, "delivered": summary, "truncatedFree": free}, sort_keys=True))
+    installers = schema["definitions"]["Installers"]["const"]
+    refusals = [refused(installers["installers"], read_machine(text("machines", row["machine"]), protocol["originField"]), read_file(row["holds"], protocol["maximumBytes"])) for row in vectors["installers"]]
+    outputs = [refusal_of(row["output"], installers["prefix"]) for row in vectors["outputs"]]
+    print(json.dumps({"refusals": refusals, "outputs": outputs, "verdicts": verdicts, "brakes": brakes, "owned": owners, "delivered": summary, "truncatedFree": free}, sort_keys=True))
 
 
 main()

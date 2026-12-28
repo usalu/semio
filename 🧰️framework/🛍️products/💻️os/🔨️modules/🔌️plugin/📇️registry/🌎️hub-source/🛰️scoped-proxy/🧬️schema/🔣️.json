@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.hub.scoped-trusted-module-proxy/v1",
+  "$defs": {
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "pluginIds"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pluginIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          }
+        }
+      }
+    },
+    "Policy": {
+      "const": {
+        "mount": "/_semio/hub/trusted-catalog/plugin-modules",
+        "maximumIndexBytes": 4194304,
+        "maximumRequests": 8,
+        "deadlineMs": 120000
+      }
+    }
+  }
+}

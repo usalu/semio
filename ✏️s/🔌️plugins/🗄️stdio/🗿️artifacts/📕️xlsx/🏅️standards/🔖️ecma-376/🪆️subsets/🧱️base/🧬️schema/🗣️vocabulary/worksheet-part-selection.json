@@ -1,0 +1,57 @@
+[
+  {
+    "workbook": "xl/workbook.xml",
+    "xml": [
+      "xl/workbook.xml",
+      "xl/worksheets/sheet1.xml"
+    ],
+    "opaque": [
+      "XL/Worksheets/Sheet2.xml"
+    ],
+    "overrides": [
+      "/xl/worksheets/sheet3.xml"
+    ],
+    "expect": 4
+  },
+  {
+    "workbook": "custom/bare/workbook.xml",
+    "xml": [
+      "custom/bare/worksheets/sheet1.xml",
+      "custom/bare/worksheets/sheet03.xml"
+    ],
+    "opaque": [
+      "custom/worksheets/sheet2.xml"
+    ],
+    "overrides": [
+      "/custom/bare/worksheets/sheet4.xml",
+      "/CUSTOM/BARE/WORKSHEETS/SHEET1.XML"
+    ],
+    "expect": 2
+  },
+  {
+    "workbook": "workbook.xml",
+    "xml": [],
+    "opaque": [],
+    "overrides": [],
+    "expect": 1
+  },
+  {
+    "workbook": "xl/workbook.xml",
+    "dense": 65,
+    "expect": 66
+  },
+  {
+    "workbook": "xl/book.xml",
+    "xml": [
+      "xl/worksheets/sheet4294967296.xml"
+    ],
+    "opaque": [
+      "/XL/worksheets/sheet0001.xml",
+      "xl/worksheets/sheet1.xml.tmp"
+    ],
+    "overrides": [
+      "/xl/worksheets/sheet2.xml"
+    ],
+    "expect": 1
+  }
+]

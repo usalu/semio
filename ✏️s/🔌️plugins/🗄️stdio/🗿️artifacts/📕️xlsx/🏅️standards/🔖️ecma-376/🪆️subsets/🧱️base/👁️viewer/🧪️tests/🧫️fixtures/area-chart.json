@@ -1,0 +1,37 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "values": [
+      -3,
+      2,
+      6,
+      -1
+    ]
+  },
+  "captions": {
+    "en": "Area chart “Sales <svg onload=\"alert(1)\">” at E3 — cached values: -3; 2; 6; -1 (may be outdated)",
+    "de": "Flächendiagramm “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Werte: -3; 2; 6; -1 (möglicherweise veraltet)"
+  },
+  "baseline": 100,
+  "positions": [
+    [
+      20,
+      140
+    ],
+    [
+      113.33333333333333,
+      73.33333333333333
+    ],
+    [
+      206.66666666666666,
+      20
+    ],
+    [
+      300,
+      113.33333333333333
+    ]
+  ],
+  "unsafeTitle": "Sales <svg onload=\"alert(1)\">"
+}

@@ -64,6 +64,18 @@ fn assemble_png(width: u32, height: u32, color_type: u8, bit_depth: u8, compress
     out
 }
 
+/// 🏷️ Adds one Latin-1 `tEXt` entry right behind the header of an encoded PNG. <https://www.w3.org/TR/png-3/#11tEXt>
+pub fn with_png_text(png: &[u8], keyword: &str, text: &str) -> Result<Vec<u8>, RasterError> {
+    const HEADER_END: usize = 33;
+    if png.len() < HEADER_END || !png.starts_with(&PNG_SIGNATURE) || !(1..=79).contains(&keyword.len()) || !keyword.is_ascii() || !text.is_ascii() || text.contains('\0') {
+        return Err(RasterError::Codec("PNG text entry refused".into()));
+    }
+    let mut out = png[..HEADER_END].to_vec();
+    write_chunk(&mut out, b"tEXt", &[keyword.as_bytes(), &[0], text.as_bytes()].concat());
+    out.extend_from_slice(&png[HEADER_END..]);
+    Ok(out)
+}
+
 /// 📥️ Reconstructs cold synchronous callers through the existing scanline codec.
 /// Caller-scheduled image preparation uses [png_decoding::PngDecodeJob] with explicit grants.
 pub fn decode_png(data: &[u8]) -> Result<RasterImage, RasterError> {

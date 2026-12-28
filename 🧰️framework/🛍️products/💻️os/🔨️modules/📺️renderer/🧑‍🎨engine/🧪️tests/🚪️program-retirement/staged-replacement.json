@@ -1,0 +1,45 @@
+[
+  {
+    "name": "dispose a detached replacement exactly once",
+    "steps": [
+      "dispose",
+      "dispose",
+      "publish"
+    ],
+    "outcomes": [
+      "ok",
+      "ok",
+      "refused"
+    ],
+    "published": 0,
+    "disposed": 1
+  },
+  {
+    "name": "transfer a staged replacement exactly once",
+    "steps": [
+      "publish",
+      "dispose",
+      "publish"
+    ],
+    "outcomes": [
+      "ok",
+      "ok",
+      "refused"
+    ],
+    "published": 1,
+    "disposed": 0
+  },
+  {
+    "name": "share concurrent disposal before refusing publication",
+    "steps": [
+      "dispose-together",
+      "publish"
+    ],
+    "outcomes": [
+      "ok",
+      "refused"
+    ],
+    "published": 0,
+    "disposed": 1
+  }
+]

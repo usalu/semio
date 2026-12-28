@@ -168,6 +168,10 @@ pub struct UiTreeItemNode {
     #[serde(skip_serializing_if = "Option::is_none", alias = "icon")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub icon_id: Option<IconName>,
+    /// 🖼️ A 16×16 picture of the row's content as an indexed PNG data URL, painted in place of the icon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<String>,
     #[serde(default, skip_serializing_if = "UiPresence::is_default")]
     #[value(default, skip_serializing_if = "UiPresence::is_default")]
     pub presence: UiPresence,
@@ -243,6 +247,7 @@ impl UiTreeItemNode {
             label: label.into(),
             description: None,
             icon_id: None,
+            thumbnail: None,
             presence: UiPresence::default(),
             default_open: None,
             action: None,

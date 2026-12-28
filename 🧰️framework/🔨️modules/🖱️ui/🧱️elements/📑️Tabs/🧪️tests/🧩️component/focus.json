@@ -1,0 +1,7 @@
+[
+  { "name": "a selected tab becomes disabled", "selected": "alpha", "before": ["alpha", "beta"], "after": ["alpha", "beta"], "disabled": ["alpha"], "expected": ["beta"] },
+  { "name": "a selected tab leaves the strip", "selected": "beta", "before": ["alpha", "beta"], "after": ["alpha", "gamma"], "disabled": [], "expected": ["alpha"] },
+  { "name": "a manually focused tab closes", "selected": "beta", "focus": "gamma", "before": ["alpha", "beta", "gamma"], "after": ["alpha", "beta"], "disabled": [], "expected": ["beta"] },
+  { "name": "only disabled tabs remain", "selected": "beta", "before": ["alpha", "beta"], "after": ["alpha", "beta"], "disabled": ["alpha", "beta"], "expected": [] },
+  { "name": "a missing selection arrives before its trigger", "selected": "waiting", "before": [], "after": ["alpha", "beta"], "disabled": ["alpha"], "expected": ["beta"] }
+]

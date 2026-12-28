@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { Validator } from "jsonschema";
+const root = "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️in-port-and-lane-verbs/🧫️fixtures/";
+const read=p=>JSON.parse(readFileSync(root+p,"utf8"));
+const data=read("compatibility-preservation.json");
+assert(new Validator().validate(data,read("compatibility-preservation.schema.json")).valid);
+assert.equal(new Set(data.kindCompatibility.map(row=>JSON.stringify([row.source,row.target]))).size,2);
+assert.deepEqual(data.kindCompatibility.map(row=>row.bidirectional),[false,true]);
+assert.deepEqual(data.kindCompatibility.map(row=>row.specificity),["grip","general"]);
+console.log("directional compatibility fixture validated independently");

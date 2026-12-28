@@ -20,7 +20,7 @@ message Process3dConfig {
   // @state config
   string sun_color = 9;
   // @state config
-  string contributions_json = 12;
+  repeated string workshop_catalog = 12;
   // @state config
   optional uint64 resolved_up_to = 13;
   // @state config

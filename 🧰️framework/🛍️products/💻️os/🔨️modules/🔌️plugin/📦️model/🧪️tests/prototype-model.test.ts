@@ -6,13 +6,15 @@ import {componentStageTargetV1} from "../../🖨️describe/🧩️component-sta
 import fixture from "./prototype-model.json" with {type:"json"};
 
 const workspace = resolve(import.meta.dir, "../../../../../../..");
-const authored = JSON.parse(readFileSync(join(workspace, "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🧬️schema/🔣️.json"), "utf8")).components.plugins[0];
+const declared = (variant:string) => JSON.parse(readFileSync(join(workspace, `✏️s/🧑‍💻dev/🎭️variants/${variant}/🧬️schema/🔣️.json`), "utf8")).components.plugins;
+const xlsx = declared("📕️stdio-xlsx"), gltf = declared("🧊️stdio-gltf");
+const subjects = [{selected:xlsx, authored:xlsx[0]}, ...gltf.map((authored:(typeof gltf)[number]) => ({selected:gltf, authored}))];
 const ordinary = "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml";
 const file = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
 const source = file.slice(file.indexOf("export function describeComponentModelV1("), file.indexOf("/** 📦️ Creates and publishes"));
 const code = new Bun.Transpiler({loader:"ts"}).transformSync(source.replace(/^export /u, "") + "\nreturn describeComponentModelV1;");
 
-for (const row of fixture) test(row.name, async () => {
+for (const {selected, authored} of subjects) for (const row of fixture.filter(row => row.target === "alternate" || !selected.some((plugin:{pluginId:string}) => plugin.pluginId === "stdio"))) test(`${row.name}: ${authored.alternatePackage}`, async () => {
   const alternate = row.target === "alternate", mode = "mode" in row ? row.mode : "prototype";
   const owner = alternate ? authored.alternatePackage : "semio-hub-stdio-component";
   const pluginId = alternate ? authored.pluginId : "stdio";
@@ -34,7 +36,7 @@ for (const row of fixture) test(row.name, async () => {
     componentProfileV1:() => mode, componentStageTargetV1,
     requirePreparedVariantPluginsV1:(held:unknown, caller:unknown, operation:unknown) => {
       expect([held, caller, operation]).toEqual([proof, invocation, control]);
-      return [authored];
+      return selected;
     },
     describeComponentStageV1:async (_:unknown, __:unknown, target:{pluginId:string;packageName:string;packageId:string;role:string}) => {
       expect(target).toMatchObject({pluginId, packageName:owner, packageId, role:"plugin"});

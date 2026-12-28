@@ -1,0 +1,11 @@
+# Release update routing audit
+
+The first-class browser packer at `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts` writes its own relative-path packed manifest and gzip parts. Its loader `📥️loader/🟦️.ts` fetches the manifest from the origin root and resolves each part against the origin root. Moving these files into a release folder alone therefore makes an old worker read the new manifest or miss the old parts. Anchor manifest and part resolution to the immutable release root and keep the original relative paths consistent.
+
+The older `🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🏷️release/🟦️.ts` versions its own `semio-site.json` format, rewrites references and moves scoped roots. Its publisher `static-site/🟦️.ts` validates `r/<release>/semio-boot.js`, retains prior and confirmed deployed release entries under the receipt, rejects changed stable URLs and enforces host budget. These retention and admission semantics are reusable, but its pack/boot format is not a direct replacement for the first-class browser packer.
+
+`🧰️framework/🔨️modules/🖼️assets/🌐️published-page/🟦️.ts` reads the explicit `semio-runtime-base` meta tag. `publishedPageUrl` already prefixes root URLs and is used by shard worker and plugin module loading. An index and generated 404 can state the immutable release base while retaining the 404 root base for deep links. The global installed fetch wrapper must exclude document and blob service routes and user-owned stable assets: it currently relocates GET/HEAD Requests and, for string or URL input, does not exclude other methods. Do not treat all same-origin requests as release assets.
+
+Focused browser test: publish A, boot a real page with an uncached delayed worker/core, publish B, then have the A tab fetch its remaining worker, manifest, parts and plugin modules and verify they remain A; a new root and deep-link 404 page use B. Verify storage reads/writes and user asset URLs remain origin-stable across both releases, test shared/retained paths and deletion only after owner admission, budget refusal, and cancellation or failed install preserves A. Test the actual first-class manifest format, not a stand-in from the older packer.
+
+Source audit only; no build or browser test was run.

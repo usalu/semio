@@ -3,6 +3,31 @@
 use super::*;
 
 impl InferenceJobLedgerV1 {
+    /// 🧹️ Retires one bounded batch of expired active jobs through their normal terminal event.
+    pub fn expire_active_jobs_step(&self, now: u64) -> Result<usize, InferenceErrorV1> {
+        let now_sql = sql_integer(now)?;
+        let mut connection = match self.connection.try_lock() {
+            Ok(connection) => connection,
+            Err(std::sync::TryLockError::WouldBlock) => return Ok(0),
+            Err(std::sync::TryLockError::Poisoned(_)) => return Err(InferenceErrorV1::Storage),
+        };
+        connection.busy_timeout(std::time::Duration::ZERO).map_err(storage)?;
+        let result = (|| {
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate).map_err(storage)?;
+            let ids = {
+                let mut query = tx.prepare("SELECT job_id FROM inference_job_v1 INDEXED BY inference_active_expiry_v1 WHERE state IN ('accepted','running') AND expires_at<=?1 ORDER BY expires_at,job_id LIMIT ?2").map_err(storage)?;
+                let rows = query.query_map(params![now_sql, semio_hub_inference::schema::EXPIRED_JOB_SWEEP_LIMIT as i64], |row| row.get::<_, String>(0)).map_err(storage)?;
+                rows.collect::<Result<Vec<_>, _>>().map_err(storage)?
+            };
+            for id in &ids { terminate(&tx, id, "cancelled", now)?; }
+            tx.commit().map_err(storage)?;
+            Ok(ids.len())
+        })();
+        let restored = connection.busy_timeout(std::time::Duration::from_secs(2)).map_err(storage);
+        restored?;
+        result
+    }
+
     /// 🛑️ Nonblocking read of durable facts that prohibit inference owner retirement.
     pub fn try_quiescent(&self) -> Result<bool, InferenceErrorV1> {
         let connection = match self.connection.try_lock() {

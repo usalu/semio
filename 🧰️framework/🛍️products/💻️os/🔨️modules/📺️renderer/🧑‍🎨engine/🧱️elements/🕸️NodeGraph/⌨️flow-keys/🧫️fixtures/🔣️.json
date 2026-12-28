@@ -1,4 +1,21 @@
 {
+  "origins": [
+    { "origin": "canvas", "composing": false, "zoom": true },
+    { "origin": "canvas", "composing": true, "zoom": false },
+    { "origin": "button", "composing": false, "zoom": false },
+    { "origin": "searchbox", "composing": false, "zoom": false },
+    { "origin": "menuitem", "composing": false, "zoom": false },
+    { "origin": "tab", "composing": false, "zoom": false },
+    { "origin": "treeitem", "composing": false, "zoom": false },
+    { "origin": "checkbox", "composing": false, "zoom": false },
+    { "origin": "radio", "composing": false, "zoom": false },
+    { "origin": "switch", "composing": false, "zoom": false },
+    { "origin": "gridcell", "composing": false, "zoom": false },
+    { "origin": "link", "composing": false, "zoom": false },
+    { "origin": "spinbutton", "composing": false, "zoom": false },
+    { "origin": "slider", "composing": false, "zoom": false },
+    { "origin": "dialog", "composing": false, "zoom": false }
+  ],
   "exactValues": [
     { "text": "3.5", "min": 0, "max": 10, "value": 3.5 },
     { "text": " 3,5 ", "min": 0, "max": 10, "value": 3.5 },

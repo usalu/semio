@@ -1,0 +1,19 @@
+{
+  "coordinateFields": 2,
+  "coveredRows": 10,
+  "collapsed": true,
+  "scroll": "overflow-y-auto",
+  "overscroll": "overscroll-contain",
+  "escape": [
+    {
+      "origin": "right",
+      "active": "left",
+      "retained": "left"
+    },
+    {
+      "origin": null,
+      "active": "right",
+      "retained": "left"
+    }
+  ]
+}

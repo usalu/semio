@@ -30,6 +30,7 @@ import {
   type AppCatalogue,
   type AppCatalogueConversion,
 } from "@semio-tech/framework";
+import { editorCanvasOwnsKey } from "../../⌨️editor-input/🟦️.ts";
 import { graphKeyIntent, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
 
 //#region 🔖️NodeGraphHost
@@ -58,7 +59,7 @@ export type FrameworkGraphSession = WasmCanvasSession & {
   selectionPreviewPointsJson(): string;
   selectionPreviewCrossing(): boolean;
   selectionPreviewMethod?(): string;
-  selectedNodeIdsJson(): string;
+  selectedNodeIds(): string[];
   selectionDomainsJson?(): string;
   hoveredNodeId(): string | null | undefined;
   hoveredChannelJson(): string;
@@ -301,14 +302,6 @@ export function portHandleId(port: NodeGraphPortRecord): string {
 //#endregion Parsing
 
 //#region Keyboard
-export function isEditableGraphKeyTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (target.isContentEditable) return true;
-  return target.closest("[contenteditable='true'], [role='textbox']") != null;
-}
-
 /** ⎋️ `Escape` on a graph surface clears the FRAMEWORK selection — `clearSelection`, one of the six
  * reserved interaction verbs every app answers, which is what retires the mark the Artifact panel's
  * outline rows and the canvas both paint.
@@ -351,7 +344,7 @@ export function handleGraphKeyboard(
   onStep: (focusedId: string | null, announcement: string) => void,
   translate: ReturnType<typeof useDiagramTranslate>,
 ) {
-  if (event.defaultPrevented || isEditableGraphKeyTarget(event.target)) return;
+  if (event.defaultPrevented || !editorCanvasOwnsKey(event.currentTarget, event.nativeEvent)) return;
   const intent = graphKeyIntent(event);
   if (intent) {
     if (port?.intent?.(intent, focusedId)) event.preventDefault();

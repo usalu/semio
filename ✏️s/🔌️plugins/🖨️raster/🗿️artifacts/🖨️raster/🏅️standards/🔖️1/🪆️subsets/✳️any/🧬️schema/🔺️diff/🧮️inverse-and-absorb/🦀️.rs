@@ -40,7 +40,10 @@ fn id_ancestors(forest: &[IdNode], target: &str) -> Vec<String> {
 fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> RasterLayerPatch {
     let mut inverse = RasterLayerPatch::default();
     match node {
-        RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, image_key, content, .. } => {
+        RasterLayerNode::Pixel { name, visible, locked, clipping, alpha_locked, opacity, blend_mode, transform, mask, width, height, image_key, content, style, .. } => {
+            if patch.layer_style.is_some() {
+                inverse.layer_style = Some(semio_s_artifact_raster_raster_model::RasterLayerStyleChange { style: style.clone() });
+            }
             if patch.layer_content.is_some() {
                 inverse.layer_content = Some(semio_s_artifact_raster_raster_model::RasterLayerContentChange { content: content.clone() });
             }
@@ -57,12 +60,16 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
             inverse.clipping = patch.clipping.map(|_| *clipping);
+            inverse.alpha_locked = patch.alpha_locked.map(|_| *alpha_locked);
             inverse.opacity = patch.opacity.map(|_| *opacity);
             inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
         }
-        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, .. } => {
+        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, style, .. } => {
+            if patch.layer_style.is_some() {
+                inverse.layer_style = Some(semio_s_artifact_raster_raster_model::RasterLayerStyleChange { style: style.clone() });
+            }
             if patch.mask_content.is_some() {
                 inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: mask.clone() });
             }
@@ -185,6 +192,7 @@ fn absorb_layer_patch(dst: &mut RasterLayerPatch, src: RasterLayerPatch) {
     take!(visible);
     take!(locked);
     take!(clipping);
+    take!(alpha_locked);
     take!(opacity);
     take!(blend_mode);
     if let Some(mut transform)=src.transform {
@@ -207,6 +215,7 @@ fn absorb_layer_patch(dst: &mut RasterLayerPatch, src: RasterLayerPatch) {
     take!(mask_content);
     take!(pixel_content);
     take!(layer_content);
+    take!(layer_style);
 }
 
 /// 🔑️ One row of a per-container list during `absorb`: the id of an inserted subtree (`fresh`), or the arrival of a layer that moved in.

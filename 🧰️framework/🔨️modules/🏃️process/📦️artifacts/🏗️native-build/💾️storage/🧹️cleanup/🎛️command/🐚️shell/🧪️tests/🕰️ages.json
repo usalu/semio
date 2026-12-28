@@ -1,0 +1,31 @@
+{
+ "cases": [
+  {
+   "name": "old stranded entries beside a fresh image are moved",
+   "files": {
+    "fixed.dmg": "fresh",
+    "m/x": "old"
+   },
+   "held": null,
+   "outcome": "moved"
+  },
+  {
+   "name": "fresh stranded entries beside a fresh image stay",
+   "files": {
+    "fixed.dmg": "fresh",
+    "m/x": "fresh"
+   },
+   "held": null,
+   "outcome": "stays"
+  },
+  {
+   "name": "old stranded entries beside an image held open stay",
+   "files": {
+    "fixed.dmg": "fresh",
+    "m/x": "old"
+   },
+   "held": "fixed.dmg",
+   "outcome": "stays"
+  }
+ ]
+}

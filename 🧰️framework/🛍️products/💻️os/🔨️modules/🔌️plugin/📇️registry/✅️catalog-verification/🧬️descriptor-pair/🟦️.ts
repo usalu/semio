@@ -1,7 +1,7 @@
 /** 🧬️ Descriptor pair of the catalog verification: the execution protocol and descriptor shape validation, the placeholder identity refusal, the descriptor pair decoding and the semantic descriptor pair verification. */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { APP_CHANNEL_VERSION } from "../../../../../../../🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
+import channelPin from "../../../../🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json" with { type: "json" };
 import { readPackageComponents } from "../../../../../../../🔨️modules/🎠️kernel/🧩️package-components/🟦️.ts";
 import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "../../../../../../../🔨️modules/🎁️packs/🟦️.ts";
 import { parseLocalizedLabelV1 } from "../../../../../../../🔨️modules/🛂️manifest/🏷️localized-labels/🟦️.ts";
@@ -14,7 +14,7 @@ export function validateCatalogExecutionProtocol(pluginId: string, candidate: un
   if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) throw new Error(`${pluginId}: descriptor executionProtocol must be an object`);
   const protocol = candidate as Record<string, unknown>;
   if (Object.keys(protocol).length !== 1 || !("appChannelVersion" in protocol)) throw new Error(`${pluginId}: descriptor executionProtocol must contain exactly appChannelVersion`);
-  if (protocol.appChannelVersion !== APP_CHANNEL_VERSION) throw new Error(`${pluginId}: descriptor executionProtocol.appChannelVersion is unsupported`);
+  if (protocol.appChannelVersion !== channelPin.channelVersion) throw new Error(`${pluginId}: descriptor executionProtocol.appChannelVersion is unsupported`);
 }
 
 /** 🧩️ Admits every member of a semantic descriptor value against the identity it must carry; a byte binding is an unknown member. */

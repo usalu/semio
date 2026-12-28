@@ -1,0 +1,163 @@
+{
+ "withdrawn": "2026-12-24, coordinator: written against `samples` pictures and the import code picture-bytes and paged-imports replaced; what is still wanted is in 🖼️pictures-after-release.md. Kept for reference.",
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "picture-names",
+  "colour-interface",
+  "rebase-step-a"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "P1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "#[path=\"🧵️publication/🦀️.rs\"]\npub mod publication;\n",
+   "replace": "",
+   "note": "The place mount came with picture-names."
+  },
+  {
+   "id": "P1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "#[cfg(any(test, feature = \"testkit\"))]\npub fn publish(snapshot:&DrawingSnapshot,operation:&semio_plugin::AppOperationContext,payload:&ImportImage,asset:DrawingImageAsset)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault>{\n use semio_framework_value::retained_clone::RetainedCloneGrant;\n let mut job=publication::DrawingImagePublicationJob::new(asset,operation);\n let result=(||{while !job.ready(){let quote=job.work_demands(payload,operation,262144).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:quote.copy_bytes,maximum_capacity_bytes:quote.capacity_bytes,maximum_release_bytes:quote.release_bytes,maximum_depth:quote.depth};job.advance(snapshot,payload,operation,grant).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;}let quote=job.work_demands(payload,operation,262144).unwrap();let(output,_)=job.take_result(payload,operation,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:quote.copy_bytes,maximum_depth:quote.depth,..Default::default()}).unwrap().unwrap();let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;Ok(emit)})();\n let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::retain(job);\n let stock = RetainedCloneGrant {\n  maximum_items: 2_000_000, maximum_copy_bytes: 1 << 29, maximum_capacity_bytes: 1 << 28,\n  maximum_release_bytes: 1 << 28, maximum_depth: 256,\n };\n let mut wallet=semio_framework_value::AuthoringWallet::new(stock, 8_000_000);\n for _ in 0..2_000_000 {\n  if close.terminal_is_empty() { return result; }\n  let body=wallet.remaining().maximum_copy_bytes.min(262144);\n  let quote=close.next_demand(body).unwrap();\n  let grant=RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:quote.copy_bytes, maximum_capacity_bytes:quote.capacity_bytes, maximum_release_bytes:quote.release_bytes, maximum_depth:quote.depth };\n  let (turn,_)=wallet.run_settled(grant,1 << 20,|effect|close.step(body,effect)).unwrap().unwrap();\n  let step=turn.result.unwrap();\n  assert!(step.progress().fits(grant));\n  wallet.post(step.progress()).unwrap();\n }\n panic!(\"image publication fixture close stalled\")\n}\n",
+   "replace": "/// 📤️ The one edit of a single-file `importImage`: additive, so it settles with whatever the drawing is by then. With `asset_only` it adds the picture and no layer.\npub fn emission(snapshot:&DrawingSnapshot,operation:&semio_plugin::AppOperationContext,input:&ImportImage,pixels:&mut Option<DrawingImageAsset>,asset:String)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault>{\n let Some(size)=pixels.as_ref().map(|pixels|[pixels.width,pixels.height]) else{return Err(Fault::from(\"drawing.import.image-choose\"));};\n let held=(0..snapshot.assets.len()).filter_map(|at|snapshot.assets.entry_at(at)).any(|(key,_)|key.eq_str(&asset));\n let mut emit=Emit::default();\n emit.depends=semio_plugin::PublicationDependency::Additions;\n if input.asset_only==Some(true){\n  emit.artifact_mutations=(!held).then(||pixels.take()).flatten().map(|added|DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset{asset_id:asset.into(),asset:added})).into_iter().collect();\n  return Ok(emit);\n }\n let destination=place::resolve(snapshot,input.parent_id.clone(),input.insert_index,input.replace_id.as_deref()).map_err(Fault::from)?;\n let mut seed=operation.canonical_base_revision.to_vec();\n seed.extend_from_slice(&operation.app_instance_id.to_be_bytes());\n seed.extend_from_slice(&operation.operation_id.to_be_bytes());\n seed.extend_from_slice(&operation.generation.to_be_bytes());\n seed.extend_from_slice(operation.authoring_seed.as_bytes());\n let placed=place::place(&destination,(!held).then(||pixels.take()).flatten(),place::Placement{layer:place::layer_identity(&seed,0),name:input.name.as_deref().unwrap_or(\"\"),asset,size,point:input.x.zip(input.y).map(|(x,y)|[x,y]),left:None,shift:0});\n emit.artifact_mutations=placed.mutations;\n emit.interaction_writes=vec![semio_plugin::InteractionWrite::replace(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN,semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_GRANULARITY,vec![placed.selected])];\n Ok(emit)\n}\n#[cfg(any(test, feature = \"testkit\"))]\npub fn publish(snapshot:&DrawingSnapshot,operation:&semio_plugin::AppOperationContext,input:&ImportImage,asset:DrawingImageAsset)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault>{\n let mut name=place::AssetName::new(asset.width,asset.height);\n while !name.turn(&asset,place::NAME_STEP){}\n emission(snapshot,operation,input,&mut Some(asset),name.finish())\n}\n"
+  },
+  {
+   "id": "P2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::import_image::publication::DrawingImagePublicationJob;",
+   "replace": "use semio_s_artifact_draw_drawing_editor_commands::import_image::place::{AssetName,NAME_STEP};"
+  },
+  {
+   "id": "P2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "const PICKER_BYTES:usize=8192;\n",
+   "replace": "const PICKER_BYTES:usize=8192;\n/// 🧱️ Funding of the one turn that turns the named asset into its edit.\nconst PLACE_BYTES:usize=16_384;\nfn naming_bytes(maximum_copy_bytes:usize)->usize{NAME_STEP.min(maximum_copy_bytes/4).max(1)*4}\n"
+  },
+  {
+   "id": "P2.2a",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "const UNREADABLE:&str=\"drawing.import.image-unreadable\";",
+   "replace": "const UNREADABLE:&str=\"drawing.import.image-damaged\";"
+  },
+  {
+   "id": "P2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "struct Workspace {job:Option<DrawingImageAdmissionJob>,publication:Option<DrawingImagePublicationJob>}\npub struct Work {workspace:Option<ControlledRetirement<Workspace>>,identity:Option<usize>,complete:bool,closing:bool}\nimpl Work {pub fn new()->Self {Self {workspace:None,identity:None,complete:false,closing:false}}}\n",
+   "replace": "struct Workspace {job:Option<DrawingImageAdmissionJob>,asset:Option<DrawingImageAsset>}\npub struct Work {workspace:Option<ControlledRetirement<Workspace>>,naming:Option<AssetName>,name:Option<String>,identity:Option<usize>,complete:bool,closing:bool}\nimpl Work {pub fn new()->Self {Self {workspace:None,naming:None,name:None,identity:None,complete:false,closing:false}}}\n"
+  },
+  {
+   "id": "P2.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "Workspace{job:None,publication:None}",
+   "replace": "Workspace{job:None,asset:None}"
+  },
+  {
+   "id": "P2.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "  if let Some(publication)=&workspace.publication{let mut demand=publication.work_demands(payload,input.operation,_maximum_copy_bytes)?;if publication.ready(){demand.copy_bytes+=size_of::<Emit<DrawingMutation,NoConfigMutation>>();}return Ok(demand);}\n  let job=workspace.job.as_ref().unwrap();if job.progress().done{return Ok(RetirementDemand{copy_bytes:size_of::<DrawingImageAsset>()+size_of::<DrawingImagePublicationJob>(),depth:1,..Default::default()});}\n",
+   "replace": "  if workspace.asset.is_some(){return Ok(if self.name.is_some(){RetirementDemand{copy_bytes:PLACE_BYTES,capacity_bytes:PLACE_BYTES,depth:2,..Default::default()}}else{RetirementDemand{copy_bytes:naming_bytes(_maximum_copy_bytes),depth:1,..Default::default()}});}\n  let job=workspace.job.as_ref().unwrap();if job.progress().done{return Ok(RetirementDemand{copy_bytes:size_of::<Option<DrawingImageAsset>>(),depth:1,..Default::default()});}\n"
+  },
+  {
+   "id": "P2.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "   if let Some(publication)=&mut workspace.publication{\n    if publication.ready(){let extra=size_of::<Emit<DrawingMutation,NoConfigMutation>>();let Some((output,mut receipt))=publication.take_result(payload,input.operation,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?else{break;};let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;tell(&mut emit,workspace.job.as_ref(),input);receipt.copied_bytes+=extra;cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(emit));}\n    let receipt=publication.advance(input.snapshot,payload,input.operation,grant).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.set_stage(\"image-publication\");cx.consume_fuel(1);if receipt.copied_items==0{break;}continue;\n   }\n   if workspace.job.as_ref().unwrap().progress().done{let Some((asset,mut receipt))=workspace.job.as_mut().unwrap().take_result(grant).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"Image asset handoff refused\"))?else{break;};workspace.publication=Some(DrawingImagePublicationJob::new(asset,input.operation));receipt.copied_bytes+=size_of::<DrawingImagePublicationJob>();cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);continue;}\n",
+   "replace": "   if let Some(asset)=workspace.asset.as_ref(){\n    let fault=|error:semio_framework_value::ValueError|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message());\n    if self.name.is_none(){\n     let naming=self.naming.get_or_insert_with(||AssetName::new(asset.width,asset.height));\n     if naming.turn(asset,demand.copy_bytes/4){self.name=self.naming.take().map(AssetName::finish);}\n     cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}).map_err(fault)?;cx.set_stage(\"image-naming\");cx.consume_fuel(1);continue;\n    }\n    let mut emit=import_image::emission(input.snapshot,input.operation,payload,&mut workspace.asset,self.name.take().unwrap())?;tell(&mut emit,workspace.job.as_ref(),input);\n    cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Emit<DrawingMutation,NoConfigMutation>>(),retained_capacity_bytes:emit.artifact_mutations.capacity()*size_of::<DrawingMutation>(),..Default::default()}).map_err(fault)?;\n    cx.consume_fuel(1);self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(emit));\n   }\n   if workspace.job.as_ref().unwrap().progress().done{let Some((asset,receipt))=workspace.job.as_mut().unwrap().take_result(grant).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"Image asset handoff refused\"))?else{break;};workspace.asset=Some(asset);cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);continue;}\n"
+  },
+  {
+   "id": "P3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_read::deserializers::artifacts::pdf::v1_7::any::document::insert::insertion_parent;\nuse semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop;\nuse semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_model::{default_drawing_transform, layer_base, layer_id, DrawingImageAsset, DrawingImageBody, DrawingLayerBase, DrawingLayerNode};\nuse semio_s_artifact_draw_drawing_mutations::DrawingMutation;",
+   "replace": "use semio_s_artifact_draw_drawing_read::deserializers::artifacts::pdf::v1_7::any::document::insert::insertion_parent;\nuse semio_s_artifact_draw_drawing_editor_commands::import_image::place::{layer_identity, place, resolve, AssetName, Destination, Placement};\nuse semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_model::{DrawingImageAsset, DrawingLayerNode};\nuse semio_s_artifact_draw_drawing_mutations::DrawingMutation;"
+  },
+  {
+   "id": "P3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "/// 🔁️ The image layer whose asset the one picked file replaces.\n#[derive(Clone)]\nstruct Replacement {\n    layer: String,\n    size: [f64; 2],\n    old_pixels: Option<[f64; 2]>,\n    crop: Option<DrawingImageCrop>,\n}\n\n/// 📍️ Where the images go, as it was when the import began.\n#[derive(Clone)]\nstruct Target {\n    seed: Vec<u8>,\n    parent: Option<String>,\n    index: Option<usize>,\n    point: Option<[f64; 2]>,\n    replacement: Option<Replacement>,\n}\n\nimpl Target {\n    fn identity(&self, kind: &[u8], index: usize) -> String {\n        let mut hash = semio_framework_hash::Sha256::new();\n        hash.update(b\"semio.draw.image-batch/v1\");\n        hash.update(kind);\n        hash.update(&(self.seed.len() as u64).to_be_bytes());\n        hash.update(&self.seed);\n        hash.update(&(index as u64).to_be_bytes());\n        hash.finalize().iter().map(|byte| format!(\"{byte:02x}\")).collect()\n    }\n}\n\n",
+   "replace": "/// 📍️ Where the images go, as it was when the import began.\n#[derive(Clone)]\nstruct Target {\n    seed: Vec<u8>,\n    destination: Destination,\n    point: Option<[f64; 2]>,\n}\n\n"
+  },
+  {
+   "id": "P3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "/// 🧱️ The decoded pixels moving into the asset, a bounded run at a time, while their content is hashed.\nstruct Fill {\n    image: RasterImage,\n    asset: DrawingImageAsset,\n    hash: semio_framework_hash::Sha256,\n}\n\nimpl Fill {\n    fn new(image: RasterImage) -> Self {\n        let mut hash = semio_framework_hash::Sha256::new();\n        hash.update(b\"semio.draw.image-asset/v1\");\n        hash.update(&image.width.to_be_bytes());\n        hash.update(&image.height.to_be_bytes());\n        let asset = DrawingImageAsset { width: image.width, height: image.height, samples: Default::default() };\n        Self { image, asset, hash }\n    }\n\n    fn turn(&mut self) -> Result<bool, &'static str> {\n        let from = self.asset.samples.len() * 4;\n        let run = &self.image.pixels[from..self.image.pixels.len().min(from + STEP_SAMPLES * 4)];\n        for sample in run.chunks_exact(4) {\n            self.asset.samples.try_push([sample[0], sample[1], sample[2], sample[3]]).map_err(|_| DAMAGED)?;\n        }\n        self.hash.update(run);\n        Ok(self.asset.samples.len() * 4 == self.image.pixels.len())\n    }\n}\n\n",
+   "replace": "/// 🧱️ The decoded pixels moving into the asset, a bounded run at a time, while their content is hashed.\nstruct Fill {\n    image: RasterImage,\n    asset: DrawingImageAsset,\n    name: AssetName,\n}\n\nimpl Fill {\n    fn new(image: RasterImage) -> Self {\n        let name = AssetName::new(image.width, image.height);\n        let asset = DrawingImageAsset { width: image.width, height: image.height, samples: Default::default() };\n        Self { image, asset, name }\n    }\n\n    fn turn(&mut self) -> Result<bool, &'static str> {\n        let from = self.asset.samples.len() * 4;\n        let run = &self.image.pixels[from..self.image.pixels.len().min(from + STEP_SAMPLES * 4)];\n        for sample in run.chunks_exact(4) {\n            self.asset.samples.try_push([sample[0], sample[1], sample[2], sample[3]]).map_err(|_| DAMAGED)?;\n        }\n        self.name.update(run);\n        Ok(self.asset.samples.len() * 4 == self.image.pixels.len())\n    }\n}\n\n"
+  },
+  {
+   "id": "P3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    fn place(&self, fill: Fill, budget: &mut Budget) -> BatchFileOutput<DrawingMutation> {\n        let [width, height] = [f64::from(fill.asset.width), f64::from(fill.asset.height)];\n        let digest = fill.hash.finalize().iter().map(|byte| format!(\"{byte:02x}\")).collect::<String>();\n        let asset_id = format!(\"image-asset-{digest}\");\n        let mut mutations = Vec::with_capacity(2);\n        if budget.assets.insert(asset_id.clone()) {\n            mutations.push(DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset { asset_id: asset_id.clone().into(), asset: fill.asset }));\n        }\n        if let Some(replacement) = &self.target.replacement {\n            let crop = replacement.crop.and_then(|crop| replacement.old_pixels.and_then(|old| crop.rescaled(old, [width, height])));\n            mutations.push(DrawingMutation::UpdateImage(semio_s_artifact_draw_drawing_style::update_image::mutation::UpdateImage { layer_id: replacement.layer.clone().into(), image_key: asset_id.into(), width: replacement.size[0], height: replacement.size[1], crop }));\n            return BatchFileOutput { mutations, select: vec![replacement.layer.clone()] };\n        }\n        let mut transform = default_drawing_transform();\n        transform.x = budget.right.map_or_else(|| self.target.point.map_or(0.0, |[x, _]| x - width / 2.0), |right| right + GAP);\n        transform.y = self.target.point.map_or(0.0, |[_, y]| y - height / 2.0);\n        budget.right = Some(transform.x + width);\n        let id = format!(\"layer-{}\", self.target.identity(b\"layer\", self.index));\n        let name = if self.name.is_empty() { \"Image\".to_string() } else { self.name.clone() };\n        let base = DrawingLayerBase { id: id.clone().into(), name: name.into(), visible: true, locked: false, opacity: 1.0, blend_mode: \"normal\".to_string().into(), transform, attributes: Default::default() };\n        let layer = DrawingLayerNode::Image(DrawingImageBody { base, image_key: asset_id.into(), width, height, crop: None });\n        let index = self.target.index.map(|index| index + self.accepted);\n        mutations.push(DrawingMutation::CreateLayer(semio_s_artifact_draw_drawing_structure::create_layer::mutation::CreateLayer { parent_id: self.target.parent.clone().map(Into::into), index, layer: Box::new(layer) }));\n        BatchFileOutput { mutations, select: vec![id] }\n    }\n}\n\n",
+   "replace": "    fn place(&self, fill: Fill, budget: &mut Budget) -> BatchFileOutput<DrawingMutation> {\n        let asset = fill.name.finish();\n        let size = [fill.asset.width, fill.asset.height];\n        let pixels = budget.assets.insert(asset.clone()).then_some(fill.asset);\n        let placed = place(&self.target.destination, pixels, Placement { layer: layer_identity(&self.target.seed, self.index), name: &self.name, asset, size, point: self.target.point, left: budget.right.map(|right| right + GAP), shift: self.accepted });\n        budget.right = placed.right.or(budget.right);\n        BatchFileOutput { mutations: placed.mutations, select: vec![placed.selected] }\n    }\n}\n\n"
+  },
+  {
+   "id": "P3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "fn find<'a>(node: &'a DrawingLayerNode, id: &str, locked: bool) -> Option<(&'a DrawingLayerNode, bool)> {\n    let locked = locked || layer_base(node).locked;\n    if layer_id(node).eq_str(id) {\n        return Some((node, locked));\n    }\n    let DrawingLayerNode::Group(group) = node else { return None };\n    (0..group.children.len()).filter_map(|index| group.children.get(index)).find_map(|child| find(child, id, locked))\n}\n\nfn locate<'a>(snapshot: &'a DrawingSnapshot, id: &str) -> Option<(&'a DrawingLayerNode, bool)> {\n    (0..snapshot.layers.len()).filter_map(|index| snapshot.layers.get(index)).find_map(|node| find(node, id, false))\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "P3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    let extent = match parent.as_deref() {\n        None => snapshot.layers.len(),\n        Some(id) => match locate(snapshot, id) {\n            Some((DrawingLayerNode::Group(group), false)) => group.children.len(),\n            Some((DrawingLayerNode::Group(_), true)) => return Err(refusal(\"drawing.layer.destination-locked\")),\n            _ => return Err(refusal(\"drawing.layer.drop-target-gone\")),\n        },\n    };\n    let index = get(\"insertIndex\").and_then(DslValue::as_u64).and_then(|index| usize::try_from(index).ok()).map(|index| index.min(extent));\n    let replacement = match text(\"replaceId\") {\n        None => None,\n        Some(layer) => {\n            let one = get(\"files\").and_then(DslValue::as_array).is_some_and(|files| files.len() == 1);\n            let Some((DrawingLayerNode::Image(image), false)) = locate(snapshot, &layer).filter(|_| one) else { return Err(refusal(\"drawing.import.replace-target\")) };\n            let old_pixels = snapshot.assets.get(&image.image_key).map(|asset| [f64::from(asset.width), f64::from(asset.height)]);\n            Some(Replacement { layer, size: [image.width, image.height], old_pixels, crop: image.crop })\n        }\n    };\n    let target = Target { seed: source.seed.as_bytes().to_vec(), parent, index, point, replacement };\n",
+   "replace": "    let index = get(\"insertIndex\").and_then(DslValue::as_u64).and_then(|index| usize::try_from(index).ok());\n    let replace = text(\"replaceId\");\n    if replace.is_some() && !get(\"files\").and_then(DslValue::as_array).is_some_and(|files| files.len() == 1) {\n        return Err(refusal(\"drawing.import.replace-target\"));\n    }\n    let destination = resolve(snapshot, parent, index, replace.as_deref()).map_err(refusal)?;\n    let target = Target { seed: source.seed.as_bytes().to_vec(), destination, point };\n"
+  },
+  {
+   "id": "P3.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "let target = Target { seed: b\"seed\".to_vec(), parent: None, index: Some(0), point: Some([100.0, 50.0]), replacement: None };",
+   "replace": "let target = Target { seed: b\"seed\".to_vec(), destination: Destination { parent: None, index: Some(0), replacement: None }, point: Some([100.0, 50.0]) };",
+   "note": "The plan does not name this test, but P3.2 changes Target."
+  },
+  {
+   "id": "T.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "let second = publish(&document, &operation(3), &import(Some(id)), asset).unwrap();\n    assert!(second.interaction_writes.is_empty());",
+   "replace": "let second = publish(&document, &operation(3), &import(Some(id)), serde_json::from_value(fixture[\"cases\"][4][\"expected\"].clone()).unwrap()).unwrap();\n    assert_eq!(second.interaction_writes.len(), 1);"
+  },
+  {
+   "id": "T.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ArtifactCommandWorkStep::Complete(emit)=>{assert_eq!(emit.artifact_mutations.len(),2);",
+   "replace": "ArtifactCommandWorkStep::Complete(emit)=>{assert_eq!(emit.depends,semio_plugin::PublicationDependency::Additions);assert_eq!(emit.artifact_mutations.len(),2);"
+  },
+  {
+   "id": "N.0",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.image-unreadable\", LocalizedLabel::native(\"The picture could not be read. Use an intact PNG or JPEG of at most 16 megapixels.\", \"Das Bild konnte nicht gelesen werden. Verwende eine unbeschädigte PNG- oder JPEG-Datei mit höchstens 16 Megapixeln.\")),\n",
+   "replace": ""
+  },
+  {
+   "id": "N.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.image-choose\", LocalizedLabel::native(\"Choose a PNG or JPEG image within the import limits.\", \"Wähle ein PNG- oder JPEG-Bild innerhalb der Importgrenzen.\")),\n",
+   "replace": "            (\"drawing.import.image-choose\", LocalizedLabel::native(\"Choose a PNG or JPEG image within the import limits.\", \"Wähle ein PNG- oder JPEG-Bild innerhalb der Importgrenzen.\")),\n            (\"drawing.import.image-unreadable\", LocalizedLabel::native(\"This file is not a PNG or JPEG picture.\", \"Diese Datei ist kein PNG- oder JPEG-Bild.\")),\n            (\"drawing.import.image-damaged\", LocalizedLabel::native(\"This picture is incomplete or damaged.\", \"Dieses Bild ist unvollständig oder beschädigt.\")),\n            (\"drawing.import.image-variant\", LocalizedLabel::native(\"This kind of JPEG is not supported. Save it as a standard RGB JPEG or as PNG.\", \"Diese JPEG-Variante wird nicht unterstützt. Speichere das Bild als gewöhnliches RGB-JPEG oder als PNG.\")),\n            (\"drawing.import.image-pixel-limit\", LocalizedLabel::native(\"The pictures of one import may have 16,777,216 pixels together.\", \"Die Bilder eines Imports dürfen zusammen 16.777.216 Pixel haben.\")),\n"
+  },
+  {
+   "id": "W.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+   "find": "#[path = \"../🎮️commands/📤️export-document/🧵️export/🦀️.rs\"]\npub mod export;\n",
+   "replace": "#[path = \"../🔀️rebase/🦀️.rs\"]\npub mod rebase;\n#[path = \"../🎮️commands/📤️export-document/🧵️export/🦀️.rs\"]\npub mod export;\n",
+   "note": "🔀️plan-import-rebase.md: the settling module is mounted in no crate and in no other list."
+  },
+  {
+   "id": "W.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-interaction = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/🕹️interaction/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-interaction = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/🕹️interaction/📦️packages/🦀️rust\" }\n\n[dev-dependencies]\nserde_json = { workspace = true }\nsemio-s-artifact-draw-drawing-style = { workspace = true }\n",
+   "note": "For the tests of 🔀️rebase and 🖼️images."
+  },
+  {
+   "id": "W.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "    /// 📢️ The localized notices of the retained gesture owner's refusals (design §20.12).\n",
+   "replace": "    /// 🔀️ How a finished job settles with the drawing as it is now.\n    fn rebase_publication(verb: &str, base: &DrawingSnapshot, current: &DrawingSnapshot, emission: semio_plugin::PublicationEmission<'_, DrawingMutation>) -> semio_plugin::PublicationRebase<DrawingMutation> {\n        semio_s_artifact_draw_drawing_editor_io_commands::rebase::rebase_publication(verb, base, current, emission)\n    }\n\n    /// 📢️ The localized notices of the retained gesture owner's refusals (design §20.12).\n",
+   "note": "The hook comes from step A (rebase-step-a R4 to R6)."
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Depends on step A (rebase-step-a.json): semio_plugin::PublicationDependency, PublicationRebase, Emit.depends and the rebase_publication hook. None of it is in the tree.",
+  "One batch with dead-code and asset-rules: P2 (content names) must not go in before asset-rules.",
+  "The mount of 🧵️stream, FILE_ACTION and file_args is stream-mount.json.",
+  "W.1 to W.3 wire 🔀️rebase for importSvg, importPdf and importImage; W.2 assumes these two dev-dependencies are all the mounted tests need (not compiled)."
+ ]
+}

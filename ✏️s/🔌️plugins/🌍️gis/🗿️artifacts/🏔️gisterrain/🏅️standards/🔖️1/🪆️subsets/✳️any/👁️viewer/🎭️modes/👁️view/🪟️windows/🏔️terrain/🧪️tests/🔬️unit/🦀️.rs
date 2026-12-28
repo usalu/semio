@@ -42,7 +42,10 @@ async fn definition_declares_a_world3d_terrain_window() {
 async fn render_produces_a_scene_node_for_the_default_document() {
     let document = semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::snapshot::default_terrain_document();
     let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    let _node = render(&document, Default::default(), &view);
+    let marked = vec!["r_sart_tilman".to_string()];
+    let node = render(&document, Default::default(), &marked, &view).expect("render");
+    let scene = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::World3dScene>(&node).expect("terrain scene");
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.selection_json).expect("selection lane")["ids"], serde_json::json!(marked));
 }
 
 #[semio_framework_async_macros::async_test]

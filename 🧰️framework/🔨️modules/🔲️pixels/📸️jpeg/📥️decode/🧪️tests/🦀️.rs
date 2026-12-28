@@ -87,3 +87,44 @@ fn paged_original_jpeg_preserves_donor_and_matches_independent_decoder(){
 #[test] fn paged_progressive_jpeg_decodes_one_byte_pages_under_64_work(){
  use semio_framework_value::{PagedList,paged::PagedBytes,retirement::controlled::ControlledRetirement};let fixture=fixture();let row=fixture["cases"].as_array().unwrap().iter().find(|row|row["name"]=="color-progressive").unwrap();let input=request(row);let reference=image::load_from_memory_with_format(&input.data,image::ImageFormat::Jpeg).unwrap().into_rgba8();let mut list=PagedList::<u8,{64*1024*1024}>::with_page_items(1);for &byte in &input.data{list.try_push(byte).unwrap()}let pages=PagedBytes::from_retained_bytes(list);let depth=pages.byte_read_depth(0).unwrap();let mut donor=ControlledRetirement::new(pages).ok().unwrap();let limits=JpegPagedLimits{max_pixels:input.max_pixels,max_bytes:input.max_bytes,max_segments:input.max_segments,max_working_bytes:input.max_working_bytes};let demand=JpegDecodeJob::paged_birth_demand();let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth.max(depth),..Default::default()};let(mut decoder,_)=effect::with_effect(funded,64,&mut None,|e|JpegDecodeJob::admit_paged(&mut donor,limits,e)).unwrap().unwrap();for _ in 0..1000000{if decoder.progress().done{break}let mut funded=grant(&decoder);funded.maximum_depth=decoder.next_depth_demand();assert!(decoder.next_work_unit_demand()<=64);let before=decoder.progress();let(after,receipt)=effect::with_effect(funded,64,&mut None,|e|decoder.advance(e)).unwrap();assert!(receipt.fits(funded));assert_ne!(after,before,"funded JPEG made no progress");}assert!(decoder.progress().done);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<crate::PagedRaster>(),maximum_depth:1,..Default::default()};let(image,_)=effect::with_effect(grant,64,&mut None,|e|decoder.take_paged_result(e)).unwrap().unwrap();assert_eq!(image.samples.len()*4,reference.as_raw().len());let tolerance=row["oracleTolerance"].as_u64().unwrap() as u8;for(actual,expected)in image.samples.iter().flat_map(|p|p.iter()).zip(reference.as_raw()){assert!(actual.abs_diff(*expected)<=tolerance)}drain(decoder);drain(image);
 }
+
+/// ⚖️ Decoding 1, 6 and 12 megapixels takes a handful of turns under the grant a browser turn lends
+/// (4,096 actions, 256 KiB of copy). A turn that allocates ends at the next allocation and is not counted. The input is a flat grayscale baseline stream built here.
+#[test] fn jpeg_turns_stay_few_under_the_browser_turn_grant(){
+    fn flat(width:u16,height:u16)->Vec<u8>{
+        let segment=|out:&mut Vec<u8>,marker:u8,body:&[u8]|{out.extend([255,marker]);out.extend((body.len()as u16+2).to_be_bytes());out.extend(body);};
+        let mut out=vec![255,216];
+        let mut quant=vec![0];quant.extend([1;64]);segment(&mut out,219,&quant);
+        let mut frame=vec![8];frame.extend(height.to_be_bytes());frame.extend(width.to_be_bytes());frame.extend([1,1,17,0]);segment(&mut out,192,&frame);
+        for class in [0,16]{let mut table=vec![class,1];table.extend([0;15]);table.push(0);segment(&mut out,196,&table);}
+        segment(&mut out,218,&[1,1,0,0,63,0]);
+        let bits=(usize::from(width).div_ceil(8))*(usize::from(height).div_ceil(8))*2;
+        out.extend(std::iter::repeat_n(0,bits/8));
+        if bits%8!=0{out.push(255>>(bits%8));}
+        out.extend([255,217]);out
+    }
+    for(width,height,most)in [(1000u16,1000u16,4u32),(3000,2000,12),(4000,3000,24)]{
+        let mut decoder=job(JpegDecodeInput{data:flat(width,height),max_pixels:1<<26,max_bytes:1<<26,max_segments:64,max_working_bytes:1<<29});
+        let mut turns=0;
+        for _ in 0..10000{
+            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:decoder.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:1};
+            let(progress,receipt)=effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect)).unwrap();
+            if receipt.retained_capacity_bytes==0{turns+=1;assert!(turns<=most,"{width}x{height} takes more than {most} turns");}
+            if progress.done{break}
+        }
+        assert!(decoder.progress().done);
+        drain(decoder);
+    }
+}
+
+/// ⏱️ A turn whose time is over performs one action and yields; the next turn continues.
+#[test] fn jpeg_turn_stops_when_its_time_is_over(){
+    let fixture=fixture();let mut decoder=job(request(&fixture["cases"][0]));
+    for _ in 0..1000000{
+        let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:1};
+        let result=effect::with_effect(funded,1<<20,&mut None,|effect|decoder.advance_while(effect,&mut||false));
+        assert!(decoder.last_turn_progress().copied_items<=1);
+        if result.unwrap().0.done{break}
+    }
+    assert!(decoder.progress().done);drain(decoder);
+}

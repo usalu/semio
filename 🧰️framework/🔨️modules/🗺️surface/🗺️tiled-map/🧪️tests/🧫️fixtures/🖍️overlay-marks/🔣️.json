@@ -1,5 +1,6 @@
 {
   "_comment": "🖍️ Language-agnostic vectors of the selection and hover paint: an area (with its own colour) drawn before a line, both 2 px wide. `strokeWidths` lists every stroke in paint order; a marked feature adds halo, mark and core above all layers, hovered before selected.",
+  "zone": { "outer": [[100, 100], [300, 100], [300, 300]], "holes": [[[220, 140], [260, 140], [260, 180]]], "pathElements": 8 },
   "cases": [
     { "granularity": "zone", "selected": [], "hovered": null, "strokeWidths": [2.0, 2.0] },
     { "granularity": "zone", "selected": ["zone"], "hovered": null, "strokeWidths": [2.0, 2.0, 10.0, 6.0, 2.0] },

@@ -1,0 +1,51 @@
+{
+  "valid": {
+    "kind": "original-activation-unadopted",
+    "requestId": "r1",
+    "actorId": "alpha",
+    "activationGeneration": "1",
+    "operation": "7",
+    "generation": "2"
+  },
+  "foreign": {
+    "requestId": "r2",
+    "actorId": "beta",
+    "activationGeneration": "2",
+    "operation": "8",
+    "generation": "3"
+  },
+  "workerCases": [
+    {
+      "kind": "import",
+      "proof": true
+    },
+    {
+      "kind": "before",
+      "proof": true
+    },
+    {
+      "kind": "after",
+      "proof": false
+    },
+    {
+      "kind": "late",
+      "proof": true
+    },
+    {
+      "kind": "no-adoption",
+      "proof": true
+    }
+  ],
+  "preacceptCases": [
+    {
+      "name": "invalid-generation",
+      "actor": "first",
+      "generation": "0"
+    },
+    {
+      "name": "duplicate-actor",
+      "actor": "same",
+      "generation": "2"
+    }
+  ]
+}

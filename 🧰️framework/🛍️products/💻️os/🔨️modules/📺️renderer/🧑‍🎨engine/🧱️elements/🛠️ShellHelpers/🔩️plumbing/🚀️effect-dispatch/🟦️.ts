@@ -1,5 +1,5 @@
 /** 🚀️ Shell plumbing, effect dispatch: the host effect dispatcher that encodes action and command invocations. */
-import { type CommandAddress, type HostEffectDispatchScope, hostEffectInvocationV1, resolveProgramCommandAddressV1, type InvocationResponse } from "@semio-tech/framework";
+import { type CommandAddress, type HostEffectDispatchScope, hostEffectInvocationV1, windowViewContext, resolveProgramCommandAddressV1, type InvocationResponse } from "@semio-tech/framework";
 import { causalOrderKeyV1, type InputProvenanceV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
@@ -76,11 +76,22 @@ export function makeEffectDispatchOne(
   const dispatch = provenance !== undefined && provenance.causedBy !== null ? { order: causalOrderKeyV1({ inputSeq: provenance.causedBy, causedBy: provenance.causedBy }) } : undefined;
   return async (action, args) => {
     if (!isCurrent()) return;
-    const viewState = resolveViewState(baseSession);
+    const resolved = resolveViewState(baseSession);
+    const command = resolveEffectCommandV1({ ...baseSession, viewState: resolved }, action);
+    if (command && !pluginEntry.handle.handleCommand) return;
+    let viewState = resolved;
+    if (!command && typeof args?.windowId === "string" && args.windowId) {
+      const window = windowViewContext(resolved, args.windowId);
+      if (window) viewState = window;
+      else {
+        const kind = args.windowKindId;
+        if (typeof kind !== "string" || !baseSession.app.windowKinds.some(entry => entry.id === kind)) return;
+        viewState = { ...resolved, windowId: args.windowId, activeWindowKindId: kind, activeUtilityId: undefined };
+      }
+    }
     const targetSession = { ...baseSession, viewState };
-    const command = resolveEffectCommandV1(targetSession, action);
-    const response = command !== null && pluginEntry.handle.handleCommand
-      ? await pluginEntry.handle.handleCommand(baseSession.instanceId, encodeEffectCommandInvocation(targetSession, command, args), viewState, dispatch)
+    const response = command
+      ? await pluginEntry.handle.handleCommand!(baseSession.instanceId, encodeEffectCommandInvocation(targetSession, command, args), viewState, dispatch)
       : await pluginEntry.handle.handleAction(baseSession.instanceId, encodeEffectActionInvocation(targetSession, action, args), viewState, dispatch);
     if (isCurrent()) await applyResponse(response, targetSession);
   };

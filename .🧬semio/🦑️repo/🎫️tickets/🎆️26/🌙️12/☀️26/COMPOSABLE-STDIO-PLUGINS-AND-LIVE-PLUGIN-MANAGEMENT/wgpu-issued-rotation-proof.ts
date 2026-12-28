@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createServer,type IncomingMessage,type ServerResponse} from "node:http";
+import {createHubPluginSource} from "@semio-tech/plugin-registry/hub-source";
+import {createScopedTrustedModuleProxyV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
+import {issuedWgpuScopePluginV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎫️issued-scope/🟦️.ts";
+import {readIssuedWgpuHubOriginV1,readIssuedWgpuScopeV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚀️browser-boot/🎫️issued-scope/🟦️.ts";
+import {createWgpuHubDiscoveryV1,routeWgpuHubDiscoveryV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/📇️hub-discovery/🟦️.ts";
+import { scopedPluginRosterV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/🟦️.ts";
+import { blockUnscopedWgpuModuleRelayV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎫️issued-scope/🛑️relay/🟦️.ts";
+import scopeSchema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎫️issued-scope/🧬️schema/🔣️.json" with { type: "json" };
+
+const fixture=JSON.parse(await readFile("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧪️tests/🧫️fixtures/🧩️plugin-module/🔣️.json","utf8"));
+const noteTags = ["stdio", "spreadsheets", ...Array.from({ length: 127 }, (_, i) => "feature-" + i)].sort();
+const manifest=new TextEncoder().encode(fixture.canonical.bytesUtf8),bundle=JSON.parse(fixture.canonical.bytesUtf8),hash=fixture.canonical.sha256,generation="a".repeat(64),record={...fixture.record,bundleSha256:hash,bundleByteLength:manifest.length,entry:bundle.entry,dependencies:[],tags:noteTags,dialectArtifactKinds:[],extendsPluginId:null},old={...record,pluginId:"outside",packageId:"semio:outside",tags:["3d-artifacts"],bundleSha256:"b".repeat(64)},index={schema:"semio.os.plugin-module-index/v1",generationId:generation,modules:[record,old]};
+let upstreamReads=0;const upstream=Bun.serve({hostname:"127.0.0.1",port:0,fetch(request){upstreamReads++;const path=new URL(request.url).pathname;if(path==="/trusted-catalog/plugin-modules")return Response.json(index);if(path==="/trusted-catalog/plugin-modules/"+hash)return new Response(manifest);return new Response(null,{status:404});}});
+let scopeReads=0,scopeReady=false,scope={revision:"c".repeat(64),pluginIds:["outside"]};
+const handlers: ((request: IncomingMessage, response: ServerResponse, next: () => void) => void)[] = [];
+const server=createServer((req,res)=>{
+ let position=0;
+ const next=()=>{const handler=handlers[position++];if(handler)handler(req,res,next);else {res.writeHead(502);res.end();}};
+ next();
+});await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));const address=server.address();assert(address&&typeof address!=="string");const origin=`http://127.0.0.1:${address.port}`,hub=`http://127.0.0.1:${upstream.port}`,readScope=async(signal:AbortSignal)=>{scopeReads++;signal.throwIfAborted();if(!scopeReady)throw Error("temporarily unavailable");return scope;},proxy=createScopedTrustedModuleProxyV1({hubOrigin:hub,uiOrigin:origin,readScope});
+const plugin=issuedWgpuScopePluginV1(origin,hub,readScope,proxy,new AbortController().signal), guard=blockUnscopedWgpuModuleRelayV1();
+assert.equal(plugin.enforce,guard.enforce);
+const install={middlewares:{ use:(fn: typeof handlers[number])=>{handlers.push(fn);} }};
+plugin.configureServer(install);
+guard.configureServer(install);
+const original=globalThis.fetch;globalThis.fetch=((input:any,init:any)=>original(typeof input==="string"&&input.startsWith("/")?origin+input:input,init)) as typeof fetch;
+try{
+ const forbidden=()=>{throw Error("discovery must not install");};const source=createHubPluginSource({hubMount:"/_semio/hub",origin,storeWorkerUrl:"/worker.js",onNotice:forbidden,caches:{open:forbidden},locks:{request:forbidden},serviceWorker:{register:forbidden,getRegistration:forbidden,controller:null,ready:Promise.resolve(),addEventListener:forbidden,removeEventListener:forbidden}});
+ const tags=plugin.transformIndexHtml(),document={querySelectorAll(selector:string){const name=/^meta\[name="([^"]+)"\]$/.exec(selector)?.[1];return tags.filter(row=>row.attrs.name===name).map(tag=>({getAttribute:(key:"content"|"name")=>tag.attrs[key]??null}));}} as unknown as Document;
+ const fixedOrigin=readIssuedWgpuHubOriginV1(document,new URL(origin));assert.equal(fixedOrigin,hub);assert.equal(readIssuedWgpuHubOriginV1({querySelectorAll:()=>[]} as never,new URL(origin)),undefined);
+ const signal=new AbortController().signal,readIssuer=async(signal:AbortSignal)=>{const issued=await readIssuedWgpuScopeV1(signal);if(!issued||issued.hubOrigin!==fixedOrigin)throw Error("issuer missing or changed");return issued;},owner=createWgpuHubDiscoveryV1(undefined,source,readIssuer);assert.equal(scopeReads,0);assert.equal(upstreamReads,0);
+ const scopedHandler=handlers.shift()!;
+ assert.equal((await fetch(origin+"/_semio/hub/trusted-catalog/plugin-modules")).status,404);
+ assert.equal(upstreamReads,0);
+ handlers.unshift(scopedHandler);
+ await assert.rejects(owner.read(signal));assert.equal(upstreamReads,0);scopeReady=true;
+ const before=await owner.read(signal);assert.equal(before.generationId,generation);assert.deepEqual(before.plugins.map(row=>[row.pluginId,row.tags]),[["outside",["3d-artifacts"]]]);await owner.check("outside",before.admissionId,signal);
+ const retirement={op:"plugin-generation-scoped-grant",pluginIds:["outside"],admissionId:before.admissionId};
+ const retained=new AbortController();
+ const raw=await routeWgpuHubDiscoveryV1(retirement,owner,retained.signal);
+ assert(raw);assert.match(JSON.parse(raw).token,/^[a-f0-9]{32}$/);
+ await assert.rejects(owner.read(signal),/publication in progress/);
+ retained.abort();
+ const retainedRoster = scopedPluginRosterV1({ profile: "prototype", session: { variant: "s", plugins: [record] }, projection: { entries: [record] } });
+ scope={revision:retainedRoster.revision,pluginIds:retainedRoster.plugins.map(row=>row.pluginId)};
+ await assert.rejects(routeWgpuHubDiscoveryV1(retirement,owner,signal),/scope superseded/);
+ const after=await owner.read(signal);assert.equal(after.generationId,generation);assert.notEqual(after.admissionId,before.admissionId);assert.deepEqual(after.plugins.map(row=>[row.pluginId,row.tags]),[["note",noteTags]]);await owner.check("note",after.admissionId,signal);await assert.rejects(owner.check("outside",before.admissionId,signal));
+ const fetched=await fetch(origin+"/_semio/hub/trusted-catalog/plugin-modules/"+hash);assert.equal(fetched.status,200);assert.deepEqual(new Uint8Array(await fetched.arrayBuffer()),manifest);
+ scope={revision:"e".repeat(64),pluginIds:["outside"]};const returned=await owner.read(signal);assert.equal(returned.generationId,generation);assert.notEqual(returned.admissionId,before.admissionId);await assert.rejects(owner.check("outside",before.admissionId,signal));await owner.check("outside",returned.admissionId,signal);owner.close();
+ globalThis.fetch=(async()=>new Response(" ".repeat(scopeSchema.$defs.Policy.const.maximumBytes+1))) as typeof fetch;
+ await assert.rejects(readIssuedWgpuScopeV1(signal),/too large/u);
+ globalThis.fetch=(async()=>Response.json({...scope,hubOrigin:hub,unexpected:true})) as typeof fetch;
+ await assert.rejects(readIssuedWgpuScopeV1(signal),/scope invalid/u);
+}finally{globalThis.fetch=original;server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await upstream.stop(true);}
+console.log("PASS actual TCP scope middleware, browser reader, discovery and scoped proxy: same generation changed roster rejects old admission and serves new member");

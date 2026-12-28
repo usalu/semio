@@ -277,7 +277,7 @@ pub fn mesh3d_write_vec4(token: Mesh3dWriteToken, field: Mesh3dField, value: [f3
 }
 
 pub fn mesh3d_write_u32(token: Mesh3dWriteToken, field: Mesh3dField, value: u32) -> Result<(), Mesh3dFault> {
-    if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds) {
+    if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds | Mesh3dField::EdgeVertexIds) {
         return Err(Mesh3dFault::Schema);
     }
     mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?.writing(token)?.write(field, &value.to_le_bytes())?;
@@ -298,7 +298,7 @@ pub fn mesh3d_read_write_vec3(token: Mesh3dWriteToken, field: Mesh3dField, item:
 }
 
 pub fn mesh3d_read_write_u32(token: Mesh3dWriteToken, field: Mesh3dField, item: u32) -> Result<u32, Mesh3dFault> {
-    if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds) {
+    if !matches!(field, Mesh3dField::Indices | Mesh3dField::FaceIds | Mesh3dField::VertexIds | Mesh3dField::EdgeIds | Mesh3dField::EdgeVertexIds) {
         return Err(Mesh3dFault::Schema);
     }
     let authority = mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?;

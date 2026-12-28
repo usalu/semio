@@ -1,0 +1,7 @@
+# Graph checkpoint codec repair
+
+Both the persisted owner facts and the owner-checkpoint reader imported the absent shared `🏗️build/🕸️graph/🗜️codec/🟨️.mjs`; the live repo tool fell back to its stored generation. The codec now compresses each record with the system gzip implementation, indexes the packed and plain lengths and SHA-256 digests, and checks both digests, exact lengths and a bounded decompression limit on read. Type declarations describe the shared interface. The compressor is injectable for interoperability testing.
+
+The existing schema-backed fixture and independent fflate library exercise round trips in both directions. The added cases reject incorrect packed length, incorrect plain digest, and a declared plain length smaller than the actual output. The checkpoint pack and persisted-graph suites passed together: 22 tests, 132 assertions (run `20261226T175111527Z-63196-mgpk4y`). A separate Node runtime check covered bounded, oversized and empty records (run `20261226T175122421Z-64829-pyfajq`). Before the repair, the two codec tests could not import the module (run `20261226T174902410Z-44638-wix5ir`).
+
+The targeted build-site fixture progressed past this error but reached another missing shared WIP module, `📥️inference/🎮️playground-targets/🎯️release-source.mjs` (run `20261226T175014172Z-54908-gn82ox`). That module is being handled separately; the site fixture is not yet reported as passing here.

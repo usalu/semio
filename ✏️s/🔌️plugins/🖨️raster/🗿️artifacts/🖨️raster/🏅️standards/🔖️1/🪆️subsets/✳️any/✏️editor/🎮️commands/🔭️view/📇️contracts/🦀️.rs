@@ -34,6 +34,8 @@ pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
     "setSelectionRadius",
     "recenterComposite",
     "importPng",
+    "importCube",
+    "importCubeFile",
     "deleteSelection",
     "duplicateSelection",
     "selectAllPixels",
@@ -54,6 +56,8 @@ pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
     "extendLayersAbove",
     "extendLayersBelow",
     "increaseBrushHardness",
+    "nextBrushPreset",
+    "previousBrushPreset",
     "decreaseBrushHardness",
     "resetColors",
     "zoomIn",
@@ -69,6 +73,13 @@ pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
     "setShapeKind",
     "beginTextEdit",
     "cancelTextEdit",
+    "editLayerStyle",
+    "toggleDropShadow",
+    "toggleOutline",
+    "pasteLayerStyle",
+    "clearLayerStyle",
+    "copyLayerStyle",
+    "selectOpaquePixels",
 ];
 
 /// 🛣️ Publication lanes per route, read off each handler's own `Emit` in `🎮️commands/*/🦀️.rs` — the
@@ -117,6 +128,8 @@ pub const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "importPng", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importCube", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importCubeFile", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "selectAllPixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -126,6 +139,10 @@ pub const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "decreaseBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "swapColors", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setSecondaryColor", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "editLayerStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "toggleDropShadow", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "toggleOutline", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "selectOpaquePixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "groupLayers", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "ungroupLayers", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "raiseLayers", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -137,6 +154,8 @@ pub const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "extendLayersAbove", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "extendLayersBelow", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "increaseBrushHardness", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "nextBrushPreset", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "previousBrushPreset", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "decreaseBrushHardness", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "resetColors", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -152,6 +171,9 @@ pub const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "setShapeKind", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "beginTextEdit", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "cancelTextEdit", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "pasteLayerStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "clearLayerStyle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "copyLayerStyle", lanes: &[ArtifactToolPublicationLane::Config] },
 ];
 
 /// ⌨️ The view and brush commands this crate declares: id, label, description (English, German), category and chords.
@@ -163,4 +185,6 @@ pub const RASTER_VIEW_COMMANDS: &[(&str, [&str; 2], [&str; 2], &str, &str)] = &[
     ("zoomOut", ["Zoom Out", "Verkleinern"], ["Shrinks the view by one step.", "Verkleinert die Ansicht um eine Stufe."], "view", "mod+-"),
     ("zoomToActualSize", ["Actual Size", "Originalgröße"], ["Shows one image pixel per screen pixel.", "Zeigt ein Bildpixel je Bildschirmpixel."], "view", "shift+0"),
     ("zoomToFit", ["Fit to Window", "In Fenster einpassen"], ["Shows the whole canvas in the window.", "Zeigt die ganze Arbeitsfläche im Fenster."], "view", "mod+0,shift+1"),
+    ("nextBrushPreset", ["Next Brush Preset", "Nächste Pinselvorgabe"], ["Sets the brush to the next saved or built-in preset.", "Stellt den Pinsel auf die nächste gespeicherte oder mitgelieferte Vorgabe."], "painting", "n"),
+    ("previousBrushPreset", ["Previous Brush Preset", "Vorherige Pinselvorgabe"], ["Sets the brush to the previous saved or built-in preset.", "Stellt den Pinsel auf die vorherige gespeicherte oder mitgelieferte Vorgabe."], "painting", "shift+n"),
 ];

@@ -111,6 +111,7 @@ export function handleAppFindAction({ mobile, dispatch, session, find, refuse, a
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string) => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
 }) {
+  if (!("panelTabId" in find)) return refuse("undeclared-action", "openAppFind requires a window");
   const leaf = flattenPanelTabLeaves(session.app.panelTabs).find((tab) => panelTabKindId(tab.kind) === find.panelTabId);
   const path = panelDefinitionPath(session.app.panelTabs, find.panelTabId);
   if (!leaf || !path) return refuse("undeclared-action", `${APP_FIND_ACTION_ID}: unknown tab "${find.panelTabId}"`);

@@ -1,14 +1,14 @@
-//! 🚫️ Coded, localized refusals of Terrain commands and workflow inputs.
+//! 🚫️ Coded, localized refusals of Terrain commands, window settings and workflow inputs.
 
 use semio_plugin::{Fault, FaultCode, FaultOrigin};
 use semio_ui_locale::LocalizedLabel;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Refusal { GridInput, GridBounds, ElevationInput, ElevationStroke, ElevationStrokeLimit, ElevationCancelled, ElevationRejected, ElevationSampleMissing, ElevationSourceRequired, GradingRegionRequired, GradingHeight, GradingRegionMissing, GradingRegionInvalid, GradingRegionSize, GradingPoint, CommandSize, Example, MediaElevation, MediaMap, MediaInput }
+pub(crate) enum Refusal { GridInput, GridBounds, ElevationInput, ElevationStroke, ElevationStrokeLimit, ElevationCancelled, ElevationRejected, ElevationSampleMissing, ElevationSourceRequired, GradingRegionRequired, GradingHeight, GradingRegionMissing, GradingRegionInvalid, GradingRegionSize, GradingPoint, CommandSize, Example, MediaElevation, MediaMap, MediaInput, Camera, Action }
 
 use Refusal::*;
 
-const TABLE: [(Refusal, &str, &str, &str); 20] = [
+const TABLE: [(Refusal, &str, &str, &str); 22] = [
     (GridInput, "gis.terrain.grid.input", "Check the grid bounds, the sizes from 2 to 129 and the initial height.", "Prüfe die Rastergrenzen, die Größen von 2 bis 129 und die Starthöhe."),
     (GridBounds, "gis.terrain.grid.bounds", "The west edge must lie west of the east edge and the south edge below the north edge, inside WGS84.", "Der westliche Rand muss westlich des östlichen Randes liegen, der südliche unterhalb des nördlichen, innerhalb von WGS84."),
     (ElevationInput, "gis.terrain.elevation.input", "Check the elevation edit values.", "Prüfe die Werte der Höhenbearbeitung."),
@@ -29,6 +29,8 @@ const TABLE: [(Refusal, &str, &str, &str); 20] = [
     (MediaElevation, "gis.terrain.media.elevation", "The incoming elevation source does not fit the terrain grid.", "Die eingehende Höhenquelle passt nicht zum Geländeraster."),
     (MediaMap, "gis.terrain.media.map", "The incoming map cannot be read.", "Die eingehende Karte kann nicht gelesen werden."),
     (MediaInput, "gis.terrain.media.input", "The terrain accepts only elevation and map inputs.", "Das Gelände nimmt nur Höhen- und Karteneingänge an."),
+    (Camera, "gis.terrain.camera.invalid", "The camera position is invalid.", "Die Kameraposition ist ungültig."),
+    (Action, "gis.terrain.action.unknown", "This action is not available for the terrain.", "Diese Aktion ist für das Gelände nicht verfügbar."),
 ];
 
 impl Refusal {
@@ -46,6 +48,6 @@ impl Refusal {
 
 /// 🔔️ Registers every refusal in both supported locales.
 pub(crate) fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 20]> = std::sync::LazyLock::new(|| TABLE.map(|(_, code, en, de)| (code, LocalizedLabel::native(en, de))));
+    static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 22]> = std::sync::LazyLock::new(|| TABLE.map(|(_, code, en, de)| (code, LocalizedLabel::native(en, de))));
     NOTICES.as_slice()
 }

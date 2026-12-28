@@ -1,0 +1,10 @@
+{
+  "instances": [
+    {"id":"wall-east","meshId":"wall"},
+    {"id":"slab-south","meshId":"slab"},
+    {"id":"wall-west","meshId":"wall"},
+    {"id":"hidden","meshId":"unpublished"}
+  ],
+  "drawMeshes": ["slab", "wall", "empty", "wall"],
+  "expectedDrawInstances": [["slab-south"], ["wall-east", "wall-west"], ["wall-east", "wall-west"]]
+}

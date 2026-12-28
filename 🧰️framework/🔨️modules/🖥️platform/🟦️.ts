@@ -193,8 +193,9 @@ export class OsShellConfig extends Store<OsShellConfigSnapshot> {
     if (!raw) return emptyOsShellConfig();
     try {
       const parsed = JSON.parse(raw) as Partial<OsShellConfigSnapshot>;
-      if (parsed.version !== 1 || !parsed.preferences || !parsed.dockLayouts?.apps || !parsed.dockUi?.apps || !parsed.windowPanes?.apps) return emptyOsShellConfig();
-      return parsed as OsShellConfigSnapshot;
+      if (parsed.version !== 1) return emptyOsShellConfig();
+      const empty = emptyOsShellConfig();
+      return { ...empty, ...parsed, preferences: parsed.preferences ?? empty.preferences, dockLayouts: parsed.dockLayouts?.apps ? parsed.dockLayouts : empty.dockLayouts, dockUi: parsed.dockUi?.apps ? parsed.dockUi : empty.dockUi, windowPanes: parsed.windowPanes?.apps ? parsed.windowPanes : empty.windowPanes };
     } catch {
       return emptyOsShellConfig();
     }

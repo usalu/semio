@@ -81,7 +81,7 @@ fn layer_item(windows: &TreeWindows<'_>, id: &str, icon: &str, cfg: &MapWindowCo
 
 pub fn render(snapshot: &GisMapSnapshot, cfg: &MapWindowConfig, labels: &Gis2dPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     PanelTreeBuilder::new(GIS2D_PLAY_DOCUMENT_ROOT)?
-        .window_section(windows, GIS2D_PLAY_DOCUMENT_LAYERS, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, GIS_MAP_LAYER_IDS, |(id, _, icon)| {
+        .window_section(windows, GIS2D_PLAY_DOCUMENT_LAYERS, Some(ui_label(labels.layers.as_str())?), true, GIS_MAP_LAYER_IDS, |(id, _, icon)| {
             let features: &[MapFeature] = match *id {
                 "positions" => &snapshot.positions,
                 "routes" => &snapshot.routes,

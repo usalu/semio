@@ -53,23 +53,11 @@ impl<A: ArtifactApp> PendingReserved<A> {
 }
 
 impl<A: ArtifactApp> ToolOperations<A> {
-    /// 🧾️ The single entry point every live dispatch logs through (`push_log_entry` remains for
-    /// backfill, which never folds). Consecutive `View`/`🐚️Shell` dispatches of the SAME `(action_id,
-    /// kind)` with no `edit_id` fold into one row — its `count` increments and its `label`/`timestamp`
-    /// refresh, but its ORIGINAL `seq` is kept so the panel's tree-item id stays stable across
-    /// re-renders. `Mutation`/`History`/`Clipboard` entries and anything with an `edit_id` never fold.
-    /// `inverse` (computed from state BEFORE this dispatch) is only stored on a FRESH row — a folded
-    /// row keeps its original inverse, since inverse on a folded "×N" row must undo the whole run,
-    /// not just the last dispatch that folded into it.
+    /// 🧾️ The single entry point every live dispatch logs through (`push_log_entry` remains for backfill). Consecutive `View`/`🐚️Shell` dispatches of the same `(action_id, kind)` without `edit_id` fold into one row that keeps its `seq` and its original `inverse`, so undo covers the whole run.
     ///
-    /// 🙈️ Interaction verbs (hover, pick, clear selection) and pure view verbs (a `View` that edited no store and
-    /// carries no inverse) are never rows: they change no history and undo cannot reach them
-    /// ([`history_row_is_recorded`]).
+    /// 🙈️ Interaction verbs and pure view verbs are never rows ([`history_row_is_recorded`]).
     ///
-    /// 🌐️ The row keeps the action's FULL locale matrix — no resolve happens here, so the
-    /// History panel renders every row in whatever locale the shell is showing right now.
-    /// A row with no declaring definition falls back to its `action_id`, which is
-    /// locale-invariant data, not untranslated English.
+    /// 🌐️ The row keeps the action's full locale matrix; without a declaring definition it shows its `action_id`.
     pub fn record_command(&mut self, history: &mut CommandHistory<A>, action_id: &str, kind: ActionKind, label: Option<LocalizedLabel>, edit_id: Option<String>, child_edit_ids: Vec<String>, inverse: Option<InverseAction>) {
         if !history_row_is_recorded(kind, edit_id.is_some() || !child_edit_ids.is_empty(), inverse.is_some()) {
             return;
@@ -112,7 +100,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 op_lines: Vec::new(),
                 op_count: 0,
                 applied: history.supersedes.row_applied(index, &reads.applied_entries),
-                revertible: record.role != SupersedeRole::Undo && record.actor.as_str() == supersede_author && history.supersedes.undoable(supersede_author, record.entry, &reads.applied_entries),
+                revertible: record.role != SupersedeRole::Undo && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(supersede_author) && history.supersedes.undoable(supersede_author, record.entry, &reads.applied_entries),
                 count: entry.count,
                 inverse: None,
                 transaction: None,
@@ -140,7 +128,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let document_applied = position.is_some();
         let child_applied = entry.child_edit_ids.iter().any(|edit_id| reads.child_applied_tails.contains(edit_id));
         let local_actor = stores.store.local_actor_id();
-        let revertible = (document_applied && edit.is_some_and(|edit| edit.actor.as_deref() == Some(local_actor.0.as_str()))) || child_applied || (entry.inverse.is_some() && !history.shell_undone.contains(&entry.seq));
+        let revertible = (document_applied && edit.is_some_and(|edit| edit.actor.as_deref().is_some_and(|actor| protocol::actor_person(actor) == protocol::actor_person(local_actor.0.as_str())))) || child_applied || (entry.inverse.is_some() && !history.shell_undone.contains(&entry.seq));
         let child_edits: Vec<&time_travel::MemberEditHistory> = entry.child_edit_ids.iter().filter_map(|edit_id| reads.members.get(edit_id.as_str())).collect();
         if edit.is_none() {
             op_count = child_edits.iter().map(|child| child.op_count).sum();

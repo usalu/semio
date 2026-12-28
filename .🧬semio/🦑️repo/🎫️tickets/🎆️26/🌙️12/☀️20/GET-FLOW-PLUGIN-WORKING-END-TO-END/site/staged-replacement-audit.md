@@ -1,0 +1,7 @@
+# Staged replacement source audit
+
+`ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/🟦️.ts:7` imports missing `staged-replacement.ts`; the directory contained only the caller when inspected at 02:27 UTC. Caller mtime was 02:18:06 UTC, evidence of recent shared-tree editing but not of a particular owner. No alternate definition of the missing exports was found in the renderer.
+
+The established lower-level staging API is `🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx:466` `preparePluginModuleResilient`. `🔌️PluginRuntime/🧩️module-loader/🟦️.ts:647–664` exposes `capturePreparedPluginModuleBatchV1(preparedModules, predecessorHandles)` and the wrapper must retain actual prepared module identities. The group caller at lines 229–289 stages each candidate and dependencies, validates, captures predecessor-aligned batch before retirement, publishes before replacing residents, and disposes uncommitted stages on failure. Single reload publishes only after retirement and cleans the candidate on refusal.
+
+`🧪️tests/🚪️program-retirement/🔁️callbacks.tsx:50–62` specifies detached acquisition, exactly one publish, idempotent disposal before publish and no disposal after ownership transfers. The same file tests cancellation and preservation of old instances; `🔌️PluginRuntime/🧩️module-loader/manifest-publication.test.ts:14–39` covers atomic capture, stale, duplicate, foreign and predecessor cases. No implementation or tests were run in this read-only audit.

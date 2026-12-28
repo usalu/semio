@@ -1,0 +1,20 @@
+{
+ "plan": "🧱️reader-limits.md",
+ "owner": "a9ff",
+ "after": [
+  "paged-imports",
+  "history-edit-op-limit"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn noise_png(width: u32, height: u32) -> Vec<u8> {",
+   "replace": "fn applied(mutations: &[DrawingMutation]) -> DrawingSnapshot {\n    let mut snapshot = DrawingSnapshot::default();\n    for mutation in mutations {\n        semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut snapshot, mutation).expect(\"an imported operation applies\");\n    }\n    snapshot\n}\n\n/// 🧷️ Law: a drawing exported as JSON arrives whole at 100, 110, 129, 500 and 1 000 layers, below and far above the command wire, as one\n/// edit whose layers are the exported ones.\n#[test]\nfn an_exported_drawing_of_many_layers_is_imported_whole() {\n    for count in [100_usize, 110, 129, 500, 1_000] {\n        let rectangles: String = (0..count - 1).map(|at| format!(\"<rect x=\\\"{}\\\" y=\\\"{}\\\" width=\\\"5\\\" height=\\\"5\\\"/>\", at % 40 * 6, at / 40 * 6)).collect();\n        let svg = format!(\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" viewBox=\\\"0 0 240 200\\\"><g>{rectangles}</g></svg>\");\n        let drawn = applied(&run(\"importDocument\", \"many.svg\", svg.as_bytes()).expect(\"svg\").mutations);\n        let json = semio_framework_pack_json::to_json_string(&drawn);\n        let imported = run(\"importDocument\", \"many.json\", json.as_bytes()).unwrap_or_else(|error| panic!(\"{count} layers, {} bytes: {error:?}\", json.len()));\n        eprintln!(\"[TRACE] {count} layers: {} bytes, {} operations, {} steps\", json.len(), imported.mutations.len(), imported.steps);\n        assert_eq!(applied(&imported.mutations).layers, drawn.layers, \"{count} layers, {} bytes\", json.len());\n    }\n}\n\nfn noise_png(width: u32, height: u32) -> Vec<u8> {",
+   "note": "JSON import of many layers"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

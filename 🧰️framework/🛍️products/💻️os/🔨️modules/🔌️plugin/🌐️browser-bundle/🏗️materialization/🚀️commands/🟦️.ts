@@ -36,7 +36,8 @@ import { artifactFiles, fileDigest,readArtifactBytesV1 } from "../../📦️dist
 import { ensureGuestSlimTypstFontsAt } from "../🔤️guestslim-fonts/🟦️.ts";
 import { ensurePreview2ShimVendorAt,requirePreview2DependencyIdentityV1 } from "../🩹️preview2-shim-patches/🟦️.ts";
 import { hostShimSource } from "../🪢️host-shim-source/🟦️.ts";
-import { optimizePluginCoreModuleAsync, pluginCoreExtentV1, pluginCoreModuleFilesV1, pluginWasmOptToolV1 } from "../🪶️wasm-opt/🟦️.ts";
+import { MAXIMUM_OPTIMIZED_CORE_BYTES_V1, optimizePluginCoreModuleAsync, pluginCoreExtentV1, pluginCoreModuleFilesV1, pluginWasmOptToolV1 } from "../🪶️wasm-opt/🟦️.ts";
+import { componentCoreExtentsV1, requireComponentCoreBoundsV1 } from "../📏️core-bounds/🟦️.ts";
 import { PLUGIN_HOST_SHIM_FILE, SHARD_WORKER_FILE } from "../🧾️contract/🟦️.ts";
 import { monolithicComponentTable, pluginComponentBridgeSource } from "../🌉️component-bridge-source/🟦️.ts";
 import { PREVIEW2_VENDOR_RELATIVE } from "../../🕸️imports/🟦️.ts";
@@ -213,7 +214,10 @@ export async function transpileComponentModulesV1(work: ComponentModuleWorkV1): 
   checkResourceLeaseControl(work.control);if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   const base = componentBaseV1(work.target), output = join(work.work, "transpiled");
   const nativeBinary = nativeTranspileBinaryV1(work.repoRoot, work.deliverable.profile, work.environment);
-  const { rawBytes, rawSha256, strippedSha256 } = wasmTranspileInputIdentityV1(readFileSync(work.deliverable.wasm));
+  const linked = readFileSync(work.deliverable.wasm), cores = componentCoreExtentsV1(linked);
+  console.log(`[component] ${work.target.pluginId} linked cores: ${cores.map(core => `${core.bytes} bytes, ${core.functions} functions`).join("; ")}`);
+  requireComponentCoreBoundsV1(cores, COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped && (work.environment?.SEMIO_WASM_OPT ?? process.env.SEMIO_WASM_OPT) !== "0" ? MAXIMUM_OPTIMIZED_CORE_BYTES_V1 : null);
+  const { rawBytes, rawSha256, strippedSha256 } = wasmTranspileInputIdentityV1(linked);
   const [materialization, native] = await Promise.all([
     toolIdentityV1("materialization", materializationIdentityV1),
     fileDigest(nativeBinary, work.control.signal),
@@ -271,11 +275,11 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
   });
 }
 
-/** 🪶️ Optimizes shipped cores with Binaryen and verifies inputs and outputs. A core beyond the declared optimizer bound fails the build. */
+/** 🪶️ Optimizes shipped cores with Binaryen and verifies inputs and outputs. A core beyond the declared optimizer bound fails the build; `SEMIO_WASM_OPT=0` ships the transpiled cores as they are. */
 export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, transpiled: TranspiledComponentV1, cores?: number): Promise<OptimizedComponentV1 | null> {
   if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   checkResourceLeaseControl(work.control);
-  if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped) return null;
+  if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped || (work.environment.SEMIO_WASM_OPT ?? process.env.SEMIO_WASM_OPT) === "0") return null;
   const output = join(work.work, "optimized"), signal = work.control.signal;
   mkdirSync(output, { recursive: true });
   const observations: { core: string; observation: TranspileObservationV1 }[] = [];
@@ -437,7 +441,7 @@ export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,trans
    const {module,semantic,transpileReceipt}=await withCompilerFiles(sink.control,async writer=>{
     const compilerWork={...work,control:writer};
     if (receipt.wasmSha256 !== transpiled.rawSha256 || receipt.wasmBytes !== transpiled.rawBytes || await fileDigest(work.deliverable.wasm, writer.signal) !== transpiled.rawSha256) throw Error("Component receipt does not bind the transpile input");
-    const transpileReceipt = admitTranspileReceiptV1({ version: 1, profile: receipt.profile, componentReceiptSha256: createHash("sha256").update(encodeComponentReceiptV1(receipt)).digest("hex"), rawComponentSha256: transpiled.rawSha256, strippedComponentSha256: transpiled.strippedSha256, transpile: transpiled.observation, optimized: optimized?.cores ?? [] });
+    const transpileReceipt = admitTranspileReceiptV1({ version: 1, profile: receipt.profile, optimization: optimized ? "applied" : "omitted", componentReceiptSha256: createHash("sha256").update(encodeComponentReceiptV1(receipt)).digest("hex"), rawComponentSha256: transpiled.rawSha256, strippedComponentSha256: transpiled.strippedSha256, transpile: transpiled.observation, optimized: optimized?.cores ?? [] });
     const module=await assembleComponentModuleV1(compilerWork,transpiled.directory,optimized?.directory ?? null,join(sink.directory,"module"),vendor,maximumFiles,maximumBytes);
     artifactFiles(sink.directory);
     return {module,transpileReceipt,semantic:await probeComponentModuleV1(compilerWork,module,vendor,transpileReceipt)};

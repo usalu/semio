@@ -1,6 +1,6 @@
 //! 📏️ The scaled export: composited bands pass through [`ScaledBands`] before the row encoder reads them.
 use super::*;
-use semio_framework_pixels_export_scale::{Feed,ScaleRequest,ScaledBands};
+use semio_framework_pixels_export_scale::{Feed,ScaleError,ScaleRequest,ScaledBands};
 
 impl ImageExportWork{
  /// 🗂️ Work for an export to `format` at the size `request` names.
@@ -8,7 +8,7 @@ impl ImageExportWork{
  /// 📐️ Decides the destination once the first band names the canvas; `true` when the export is resampled.
  pub(super) fn plan_scale(&mut self)->Result<bool,ValueError>{
   let Some((width,height,..))=self.composite.as_ref().unwrap().band() else{return Err(fault("raster.export-phase"))};
-  let Some(size)=self.request.resolve(width,height).map_err(|error|fault(error.code()))? else{return Ok(false)};
+  let Some(size)=self.request.resolve(width,height).map_err(|error|fault(match error{ScaleError::Invalid=>"raster.export.scale-invalid",ScaleError::TooLarge=>"raster.export.scale-too-large",ScaleError::TooSmall=>"raster.export.scale-too-small"}))? else{return Ok(false)};
   self.scale=Some(ScaledBands::new((width,height),size,self.request.filter()).map_err(|_|fault("raster.export-phase"))?);
   Ok(true)
  }

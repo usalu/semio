@@ -1,0 +1,16 @@
+{
+ "plan": "worker-pass-page-renewal",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Candidate cure for the press that never ends: apply only after press-after-fill-edit-law ran red. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "        for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {\n",
+   "replace": "        for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {\n            cx.renew_payload_page_grant();\n"
+  }
+ ]
+}

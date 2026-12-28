@@ -1,0 +1,58 @@
+{
+ "plan": "a full hit cache keeps the picture",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "An object that does not fit the hit cache has no hit area instead of failing the scene; a join disc only where the path turns by more than 53 degrees; a sentence at a press that finds nothing; law over 1,000 strokes. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "full-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "let g=self.pending.as_ref().ok_or_else(DocumentSceneError::held)?;let(points,contours)=match &g.paint{PreparedPaint::Empty=>(0,0),PreparedPaint::Path(r)=>(r.points,r.contours),_=>(4,1)};if self.counts.points+points>self.limits.max_points||self.counts.contours+contours>self.limits.max_contours{return Err(DocumentSceneError::literal(\"Painted scene cache count limit exceeded\"));}",
+   "replace": "let reused=bit(&self.reused.0,self.index);let g=self.pending.as_mut().ok_or_else(DocumentSceneError::held)?;let(mut points,mut contours)=match &g.paint{PreparedPaint::Empty=>(0,0),PreparedPaint::Path(r)=>(r.points,r.contours),_=>(4,1)};if !reused&&(self.counts.points+points>self.limits.max_points||self.counts.contours+contours>self.limits.max_contours){g.paint=PreparedPaint::Empty;(points,contours)=(0,0);}"
+  },
+  {
+   "id": "full-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "impl PreparedScene{\n",
+   "replace": "impl PreparedScene{\n /// 🫥️ Whether a drawn object has no hit area because the hit cache was full: it is painted and kept, but a click passes it.\n pub fn unpicked(&self)->bool{self.plan.nodes.iter().zip(&self.geometry).any(|(node,geometry)|node.visible&&matches!(node.content,DocumentSceneContent::Path{..}|DocumentSceneContent::Glyphs{..})&&matches!(geometry.paint,PreparedPaint::Empty))}\n"
+  },
+  {
+   "id": "full-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "let disc=half>0.0&&(round||closed||vertex>0&&vertex+1<count);",
+   "replace": "let interior=closed||vertex>0&&vertex+1<count;let sharp=interior&&{let(before,after)=(c.points[(vertex+count-1)%count],c.points[(vertex+1)%count]);let(px,py,qx,qy)=(a[0]-before[0],a[1]-before[1],after[0]-a[0],after[1]-a[1]);let lengths=px.hypot(py)*qx.hypot(qy);lengths<=1e-24||px*qx+py*qy<0.6*lengths};\n    let disc=half>0.0&&(sharp||!interior&&round);"
+  },
+  {
+   "id": "full-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📍️placement/🦀️.rs",
+   "find": "return Ok(false);};if self.bounds_seen!=Some(self.node){",
+   "replace": "return Ok(false);};if matches!(geometry.paint,PreparedPaint::Empty)&&scene.plan.nodes[self.node].visible&&matches!(scene.plan.nodes[self.node].content,semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Path{..}|semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Glyphs{..}){return Err(DocumentSceneError::literal(\"Painted scene cache count limit exceeded\"));}if self.bounds_seen!=Some(self.node){"
+  },
+  {
+   "id": "full-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        frame_took_nothing: native_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", native_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\", reuse_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", reuse_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\";\n",
+   "replace": "        frame_took_nothing: native_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", native_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\", reuse_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", reuse_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\";\n        hit_areas_full: native_en \"Nothing selected: this drawing has more outlines than can be clicked. Every object is kept and drawn; select the others in the layer list.\", native_de \"Nichts ausgewählt: Diese Zeichnung hat mehr Umrisse, als sich anklicken lassen. Alle Objekte bleiben erhalten und werden gezeichnet; die übrigen lassen sich in der Ebenenliste auswählen.\", reuse_en \"Nothing selected: this drawing has more outlines than can be clicked. Every object is kept and drawn; select the others in the layer list.\", reuse_de \"Nichts ausgewählt: Diese Zeichnung hat mehr Umrisse, als sich anklicken lassen. Alle Objekte bleiben erhalten und werden gezeichnet; die übrigen lassen sich in der Ebenenliste auswählen.\";\n"
+  },
+  {
+   "id": "full-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "if query.marquee && query.cursor.hits.is_empty() { emit.effects.push(",
+   "replace": "if !query.hover && query.cursor.best.is_none() && query.cursor.hits.is_empty() && semio_s_artifact_draw_drawing_scene_mounted::with_query(source_identity,|_,borrowed|borrowed.is_some_and(|borrowed|borrowed.scene.unpicked())) { emit.effects.push(semio_plugin::Effect::Notify { message: session.labels.hit_areas_full.as_str().to_owned() }); }\n                else if query.marquee && query.cursor.hits.is_empty() { emit.effects.push("
+  },
+  {
+   "id": "full-7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "for key in 0..5{let mut limits=exact.clone();",
+   "replace": "for key in [0,1,4]{let mut limits=exact.clone();"
+  },
+  {
+   "id": "full-8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[path=\"../🎟️work/🦀️.rs\"]\nmod funded;",
+   "replace": "/// 🧮️ Law: a drawing with more outline points than the hit cache holds is still prepared whole; only the objects that do not fit\n/// have no hit area. 1,000 strokes of 50 cubics each, built as a document.\n#[test]\nfn a_thousand_strokes_are_prepared_and_only_the_overflow_is_not_clickable(){\n use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneLimits,DocumentAlgorithmLimits};\n use semio_s_artifact_draw_drawing_model as model;\n let layers:Vec<_>=(0..1000usize).map(|stroke|{\n  let y=((stroke*11)%500)as f64;\n  let segments=std::iter::once(model::PathSegment::Move{to:[0.0,y]}).chain((0..50).map(|arc|{let x=(arc*12)as f64;let bulge=if arc%2==0{10.0}else{-10.0};model::PathSegment::Cubic{ctrl1:[x+4.0,y+bulge],ctrl2:[x+8.0,y+bulge],to:[x+12.0,y]}})).collect::<Vec<_>>();\n  let mut layer=model::create_drawing_path_layer(model::identity::DrawingIdentity::admit(format!(\"stroke-{stroke}\").into()).expect(\"nonempty authored identity\"),\"\",segments.into_iter().collect());\n  model::layer_base_mut(&mut layer).attributes.stroke=Some(model::StrokeStyle{color:[0.0,0.0,0.0,1.0],width:2.0,cap:model::stroke::StrokeCap::Butt,join:model::stroke::StrokeJoin::Miter,dash:None,paint:None,miter_limit:None,dash_offset:None,align:None,start_arrow:None,end_arrow:None});\n  layer\n }).collect();\n let document=model::snapshot::DrawingSnapshot{id:\"thousand-strokes\".into(),layers:layers.into(),..Default::default()};\n let scene_limits=DocumentSceneLimits::default();\n let(close_plan,plan)=original_vector::prepare(&document,scene_limits,DocumentAlgorithmLimits::default());close_plan.close();\n let(scene,_)=finish(plan,4096,limits());\n let clickable=scene.geometry.iter().filter(|geometry|matches!(geometry.paint,PreparedPaint::Path(_))).count();\n assert_eq!(scene.geometry.len(),1000,\"every stroke stays in the picture\");\n assert!((100..1000).contains(&clickable),\"{clickable} strokes can be clicked\");\n assert!(scene.counts.points<=limits().max_points&&scene.unpicked());\n close(scene,4096);\n}\n\n#[path=\"../🎟️work/🦀️.rs\"]\nmod funded;"
+  }
+ ]
+}

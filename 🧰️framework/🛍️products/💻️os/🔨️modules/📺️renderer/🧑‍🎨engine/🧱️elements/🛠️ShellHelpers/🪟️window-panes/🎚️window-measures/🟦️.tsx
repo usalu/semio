@@ -21,17 +21,13 @@ function windowMeasureUsesProbabilityReadout(measure: Extract<WindowMeasure, { k
   return measure.min === 0 && measure.max <= 1 && step < 1;
 }
 
-function windowMeasureProbabilityReadout(value: number): string {
-  return `${Math.round(value * 100)}%`;
-}
-
 /** 🎚️ Keeps a measure slider live without accumulating stale document actions behind the pointer. */
 function WindowMeasureSlider({ measure, onAction }: { readonly measure: Extract<WindowMeasure, { kind: "slider" }>; readonly onAction: (action: ActionDescriptor) => unknown }) {
   const dispatchValue = useMemo(
     () => createDirectionalAsyncDispatcher((value) => onAction({ ...measure.onChange, args: { ...(measure.onChange.args as object | undefined), value } })),
     [measure.onChange, onAction],
   );
-  const formatDisplayValue = windowMeasureUsesProbabilityReadout(measure) ? windowMeasureProbabilityReadout : undefined;
+  const probability = windowMeasureUsesProbabilityReadout(measure);
   const disabled = measure.disabled === true;
 
   return (
@@ -47,7 +43,9 @@ function WindowMeasureSlider({ measure, onAction }: { readonly measure: Extract<
       waiting={measure.waiting === true}
       step={measure.step}
       disabled={disabled}
-      formatDisplayValue={formatDisplayValue}
+      displayFactor={probability ? 100 : undefined}
+      precision={probability ? 0 : undefined}
+      unit={probability ? "%" : undefined}
       onValueChange={(values) => {
         if (disabled) return;
         dispatchValue(values[0] ?? measure.value);

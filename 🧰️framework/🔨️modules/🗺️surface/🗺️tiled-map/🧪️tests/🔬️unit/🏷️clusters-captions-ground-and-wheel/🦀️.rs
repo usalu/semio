@@ -119,6 +119,18 @@ fn clusters_are_picked_zoomed_apart_and_selected_with_their_members() {
 }
 
 #[test]
+fn a_line_under_a_cluster_disc_does_not_take_its_click() {
+    let mut host = overlay_host();
+    host.set_camera(0.0, 0.0, LAYOUT_ZOOM);
+    let at = |x: f64, y: f64| lon_lat_at(&host, x, y);
+    let pins: Vec<serde_json::Value> = (0..40).map(|index| serde_json::json!({ "id": format!("pin-{index:02}"), "coordinates": [at(400.0 + f64::from(index % 4), 300.0)] })).collect();
+    let paths = serde_json::json!([{ "id": "under", "coordinates": [at(300.0, 304.0), at(500.0, 304.0)] }]);
+    host.sync_map_json(&serde_json::json!({ "overlays": { "pins": pins, "paths": paths } }).to_string()).expect("sync");
+    assert_eq!(parsed(&host.hit_test_feature_json(402.0, 304.0))["kind"], super::MAP_CLUSTER_KIND);
+    assert_eq!(parsed(&host.hit_test_feature_json(470.0, 304.0))["id"], "under");
+}
+
+#[test]
 fn basemap_captions_keep_clear_of_overlay_boxes() {
     let viewport = Viewport { width: 800, height: 600, dpr: 1.0 };
     let mut boxes = super::BoxGrid::default();
@@ -183,8 +195,12 @@ fn selected_and_hovered_features_are_outlined_above_every_layer() {
         let mut host = overlay_host();
         host.set_camera(0.0, 0.0, LAYOUT_ZOOM);
         let ring = |points: &[[f64; 2]]| points.iter().map(|[x, y]| lon_lat_at(&host, *x, *y)).collect::<Vec<_>>();
+        let rows = |key: &str| -> Vec<Vec<[f64; 2]>> {
+            let value = &fixture["zone"][key];
+            serde_json::from_value(if key == "outer" { serde_json::json!([value]) } else { value.clone() }).expect("zone rings")
+        };
         let overlays = serde_json::json!({ "overlays": {
-            "zones": [{ "id": "zone", "color": "#102030", "coordinates": ring(&[[100.0, 100.0], [300.0, 100.0], [300.0, 300.0], [100.0, 100.0]]) }],
+            "zones": [{ "id": "zone", "color": "#102030", "coordinates": ring(&rows("outer")[0]), "holes": rows("holes").iter().map(|hole| ring(hole)).collect::<Vec<_>>() }],
             "paths": [{ "id": "path", "color": "#405060", "coordinates": ring(&[[100.0, 400.0], [300.0, 400.0]]) }]
         } });
         let mut descriptor = host.policy().descriptor().clone();
@@ -196,5 +212,8 @@ fn selected_and_hovered_features_are_outlined_above_every_layer() {
         let list: serde_json::Value = serde_json::from_str(&scene_draw_list_json(&host.build_vector_scene(), DrawListOptions::default())).expect("draw list");
         let widths: Vec<f64> = list["commands"].as_array().expect("commands").iter().filter(|command| command[0] == "s").map(|command| command[1].as_f64().expect("width")).collect();
         assert_eq!(serde_json::json!(widths), case["strokeWidths"], "{case}");
+        let zone = host.overlays.features("zones").next().expect("zone");
+        let path = host.overlay_path(super::MapOverlayGeometry::Area, zone).expect("zone path");
+        assert_eq!(serde_json::json!(path.elements().len()), fixture["zone"]["pathElements"], "{case}");
     }
 }

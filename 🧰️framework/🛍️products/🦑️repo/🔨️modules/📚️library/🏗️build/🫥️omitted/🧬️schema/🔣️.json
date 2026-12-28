@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Folders a copy of the checkout leaves out / Ordner, die eine Kopie des Checkouts auslässt",
+  "$comment": "EN: `omitted` are rooted, git-ignored or record folders that a copy of the checkout keeps as empty real folders; `needed` are the exceptions below them that a build or test reads and that are copied, and a missing one is refused by name; `outputFolder` is the name of a folder a test writes into and whose parent it may expect. DE: `omitted` sind gewurzelte, von git ignorierte oder Protokollordner, die eine Kopie des Checkouts als leere echte Ordner hält; `needed` sind die Ausnahmen darunter, die ein Build oder Test liest und die kopiert werden, eine fehlende wird mit ihrem Namen abgelehnt; `outputFolder` ist der Name eines Ordners, in den ein Test schreibt und dessen Elternordner er erwarten darf.",
+  "definitions": {
+    "List": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "omitted", "needed", "outputFolder"],
+      "properties": {
+        "version": {"const": 1},
+        "omitted": {"type": "array", "items": {"type": "string", "pattern": "^[^/].*[^/]$"}},
+        "needed": {"type": "array", "items": {"type": "string", "pattern": "^[^/].*[^/]$"}},
+        "outputFolder": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

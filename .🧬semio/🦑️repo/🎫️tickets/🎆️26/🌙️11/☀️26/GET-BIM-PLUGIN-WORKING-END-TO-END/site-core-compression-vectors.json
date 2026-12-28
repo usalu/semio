@@ -1,0 +1,32 @@
+[
+  {
+    "profile": "release",
+    "site": true,
+    "staticSite": false,
+    "compressed": true
+  },
+  {
+    "profile": "prototype",
+    "site": true,
+    "staticSite": false,
+    "compressed": false
+  },
+  {
+    "profile": "release",
+    "site": false,
+    "staticSite": false,
+    "compressed": false
+  },
+  {
+    "profile": "prototype",
+    "site": false,
+    "staticSite": true,
+    "compressed": true
+  },
+  {
+    "profile": "release",
+    "site": false,
+    "staticSite": true,
+    "compressed": true
+  }
+]

@@ -12,7 +12,7 @@ import { APP_CONFIG, previewLayout } from "../../🔨️modules/⚙️config/�
 import type { AssetCheck, CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { walker } from "../🧰️support/🧰️.ts";
 import { tracks } from "../../🔨️modules/🥞️levels/🟦️.tsx";
-import { ROOT_PAGES } from "../../🔨️modules/🏠️overview/🟦️.tsx";
+import { ROOT_PAGES } from "../../🔨️modules/🏠️overview/🧭️index/🟦️.ts";
 
 const text = (value: string) => ({ en: value, de: value });
 const human = (id: string): ManifestEntry => ({ id, category: "humans", title: text(id), heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "unavailable", "100": "authored", "50": "unavailable" }, symbols: [], styles: ["realistic"], analytics: [], exports: ["svg"], distinction: text(id), completion: "planned" });

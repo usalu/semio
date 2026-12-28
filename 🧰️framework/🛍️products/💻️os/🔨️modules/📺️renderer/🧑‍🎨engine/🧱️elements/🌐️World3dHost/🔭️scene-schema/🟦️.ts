@@ -179,7 +179,10 @@ export type WorldSelectionRecord = {
   readonly selectionMode?: string;
   readonly activeObjectId?: string | null;
   readonly componentIds?: readonly number[];
+  /** 🎨️ Object-qualified component targets to highlight independently of transform targets. */
+  readonly componentSelectionIds?: readonly string[];
   readonly componentTransform?: { readonly instanceId: string; readonly vertexIds: readonly number[] };
+  readonly componentTransforms?: readonly { readonly instanceId: string; readonly vertexIds: readonly number[] }[];
   readonly targets?: WorldSelectionTargets;
   readonly transformMode?: string;
   readonly interactionMode?: "model" | "paint";
@@ -219,6 +222,8 @@ export type WorldSelectionRecord = {
   readonly engagementSurface?: boolean;
   /** 🤏️ Whether the engaged tool takes the release of a press (`worldPointerUp`), so it can press, drag and let go. */
   readonly engagementDrag?: boolean;
+  /** 🛑 Whether the engaged tool accepts cancellation of a delivered press. */
+  readonly engagementCancel?: boolean;
   /** 👆️ Whether only a press on an already selected element engages (the select tool); every other press selects and navigates as usual. */
   readonly engagementOnSelection?: boolean;
   /** ✏️ Whether a gesture is in progress, so Escape, Backspace and Tab belong to it. */

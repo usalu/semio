@@ -1,0 +1,82 @@
+{
+ "plan": "night law cures",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Test files only: empty fixture in the marquee law, captured grant without release bytes, unreal tool name, unpainted shapes, editNodes without a path, menu rows in submenus, patchLayers dispatched as the command it is.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "night-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "    let initial_id = layer_id(&app.snapshot().unwrap().layers[0]).to_string();\n    settled(&mut app, DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: initial_id }), &meta).await;\n",
+   "replace": ""
+  },
+  {
+   "id": "night-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &up(300.0), &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!(\"units {units}: pointer up {fault:?}\"));\n        let grant = app.1.cx().retained_grant();\n",
+   "replace": "        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &up(300.0), &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!(\"units {units}: pointer up {fault:?}\"));\n        let grant = app.1.cx().original_turn_ceiling().0;\n"
+  },
+  {
+   "id": "night-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "        let grant = app.1.cx().retained_grant();\n",
+   "replace": "        let grant = app.1.cx().original_turn_ceiling().0;\n"
+  },
+  {
+   "id": "night-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "    let grant = app.1.cx().retained_grant();\n",
+   "replace": "    let grant = app.1.cx().original_turn_ceiling().0;\n"
+  },
+  {
+   "id": "night-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "Some(\"selectMarquee\".into()),",
+   "replace": "Some(\"selectLasso\".into()),"
+  },
+  {
+   "id": "night-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "        semio_s_artifact_draw_drawing_model::layer_base_mut(&mut child).id = \"child\".into();\n",
+   "replace": "        semio_s_artifact_draw_drawing_model::layer_base_mut(&mut child).id = \"child\".into();\n        semio_s_artifact_draw_drawing_model::layer_base_mut(&mut child).attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [1.0, 0.0, 0.0, 1.0] });\n"
+  },
+  {
+   "id": "night-7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "        base.id = id.into();\n        base.transform.x = x;\n        layer\n",
+   "replace": "        base.id = id.into();\n        base.transform.x = x;\n        base.attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [1.0, 0.0, 0.0, 1.0] });\n        layer\n"
+  },
+  {
+   "id": "night-8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": ".filter(|id| id != \"transformMove\" && id != \"trace\").collect();",
+   "replace": ".filter(|id| ![\"transformMove\", \"trace\", \"editNodes\"].contains(&id.as_str())).collect();"
+  },
+  {
+   "id": "night-9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "assert!(!menu.iter().any(|item| item.id == \"combine\"), \"{menu:?}\");",
+   "replace": "assert!(menu_row(&menu, \"combine\").is_none(), \"{menu:?}\");"
+  },
+  {
+   "id": "night-10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "let combine = menu.iter().find(|item| item.id == \"combine\").unwrap_or_else(|| panic!(\"{menu:?}\"));",
+   "replace": "let combine = menu_row(&menu, \"combine\").unwrap_or_else(|| panic!(\"{menu:?}\"));"
+  },
+  {
+   "id": "night-11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🔗️ Two selected shapes offer the combine group on the canvas menu;",
+   "replace": "/// 🔎️ The row `id` anywhere in the menu; rows over the row budget sit in submenus.\nfn menu_row<'a>(rows: &'a [semio_plugin::ContextMenuItemSpec], id: &str) -> Option<&'a semio_plugin::ContextMenuItemSpec> {\n    rows.iter().find_map(|row| if row.id == id { Some(row) } else { menu_row(row.children.as_deref().unwrap_or_default(), id) })\n}\n\n/// 🔗️ Two selected shapes offer the combine group on the canvas menu;"
+  },
+  {
+   "id": "night-12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️harness/🦀️.rs",
+   "find": "    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, \"patchLayers\", Some(args), meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close.close).await.unwrap_or_else(|fault| panic!(\"patchLayers: {fault:?}\"));\n",
+   "replace": "    let app_id = semio_plugin::ArtifactApp::instance_id(&app.0.app).await.to_string();\n    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: \"draw\".into(), app_id }, command_id: \"patchLayers\".into() };\n    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close.close).await.unwrap_or_else(|fault| panic!(\"patchLayers: {fault:?}\"));\n"
+  }
+ ]
+}

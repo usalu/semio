@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "unavailable-first",
+      "availability": [
+        false,
+        true,
+        true
+      ],
+      "next": 0,
+      "assignments": [
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "all-unavailable",
+      "availability": [
+        false,
+        false
+      ],
+      "next": 0,
+      "assignments": [],
+      "reason": "worker startup requires JSPI"
+    },
+    {
+      "name": "exclusive-skipped",
+      "availability": [
+        true,
+        false,
+        true
+      ],
+      "exclusive": [
+        0
+      ],
+      "next": 0,
+      "assignments": [
+        2,
+        2
+      ]
+    }
+  ]
+}

@@ -11,7 +11,16 @@ pub fn plugin() -> Result<Plugin<StdioXlsxApps>, PluginAssemblyError> {
         .version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-office")
         .schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS)
         .depends_on("stdio", semio_framework::tree_pin!());
-    builder = builder.host_artifact(semio_s_artifact_stdio_xlsx::declaration(semio_s_artifact_stdio_xlsx::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_xlsx::assembly()?.into_runtime()?);
+    let native_factories = semio_s_artifact_stdio_xlsx::native_codecs().into_iter().filter(|factory| factory.id == "stdio.native.xlsx.v1");
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? {
+        builder = builder.artifact_kind(kind);
+    }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for(
+        "stdio-office",
+        "semio:stdio-office",
+        &[semio_s_artifact_stdio_xlsx::contribution()],
+    )?);
     builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxEditorCreate>(semio_hub_stdio_xlsx_registration::xlsx_editor_registration());
     builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxViewerCreate>(semio_hub_stdio_xlsx_registration::xlsx_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_xlsx_registration::XlsxStrictEditorCreate>(semio_hub_stdio_xlsx_registration::xlsx_strict_editor_registration());
@@ -26,3 +35,18 @@ pub fn plugin() -> Result<Plugin<StdioXlsxApps>, PluginAssemblyError> {
 }
 
 semio_plugin::plugin_exports!(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, plugin, StdioXlsxApps);
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn scoped_component_retains_the_workbook_contract() {
+        let manifest = super::plugin().unwrap().manifest;
+        let mut rows = vec![format!("plugin {}", manifest.plugin_id)];
+        rows.extend(manifest.apps.iter().map(|app| format!("app {}", app.id)));
+        rows.extend(manifest.hosted_artifact_kinds.iter().map(|kind| format!("host {} {} {}", kind.id, kind.schema, kind.owner)));
+        rows.extend(manifest.artifact_kinds.iter().map(|kind| format!("kind {}", kind.id)));
+        rows.extend(manifest.topic_contributions.iter().map(|topic| format!("topic {}", topic.topic)));
+        rows.sort();
+        assert_eq!(rows.join("\n") + "\n", include_str!("🧪️tests/contract.txt"));
+    }
+}

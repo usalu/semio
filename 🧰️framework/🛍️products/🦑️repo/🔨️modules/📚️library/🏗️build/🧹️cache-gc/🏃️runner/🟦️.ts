@@ -17,6 +17,8 @@ import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️ty
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
+/** 🪨️ The roots whose undeclared entries no collection removes, however old they are and however little room is left: below `.cache` people and tools keep trees the ledger does not know yet, so the collector only names them. Held here and not in the ledger policy, whose closed shape older installed readers check. */
+const CACHE_NAMED_ONLY_ROOTS_V1:ReadonlySet<string>=new Set(["native"]);
 const runtime=CACHE_RUNTIME_V1,protocol=ticket.definitions.Protocol.const,mount="m",tickets=new RegExp(protocol.ticketPattern,"u");
 
 /** 🔌️ Everything the runner needs from its host: cancellation, a clock, progress, the exclusive non-blocking lease and the liveness probes; tests replace them. */
@@ -471,14 +473,22 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     const base=join(workspace,...stray.split("/")),reader=cacheImageReaderOfV1(ports.images,base),real=await reader.run(()=>realpath(base).catch(()=>base)),mounted=mounts.find(point=>[base,real].some(path=>point===path||point.startsWith(path+sep)));
     if(mounted!==undefined){notes.push(text("gc.held",{path:"stray:"+stray,holder:"mount:"+mounted}));continue;}
     if(!(await reader.run(()=>lstat(base).catch(()=>undefined)))?.isDirectory())continue;
-    resolved.push({target:{id:"stray:"+stray,kind:"retired",budgetBytes:null,unusedAgeMs:0,quietMs:ledger.strays.quietMs,units:await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports,undefined,undefined,false,ledger.strays.quietMs)},base,prefix:[],unusedAgeMs:0});
+    for(const unit of await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports))notes.push(text("gc.unknown",{path:stray+"/"+unit.name,bytes:formatCacheBytesV1(unit.bytes),days:Math.max(0,Math.floor((now-unit.recencyMs)/86400000))}));
    }
   }
+  let namedOnlyBytes=0;const namedOnly:Record<string,CacheSizeRecordV1>={};
   if(request.only===undefined||request.only.has("undeclared"))for(const root of cacheRootIdsV1(ledger)){
    const base=cacheRootDirectoryV1(workspace,ledger,root),names=await undeclaredEntriesV1(workspace,ledger,root,ports.images);
+   if(CACHE_NAMED_ONLY_ROOTS_V1.has(root)){
+    for(const unit of await observe(base,names,root+":undeclared","quiet",ports)){
+     namedOnlyBytes+=unit.bytes;namedOnly["undeclared:"+root+":"+unit.name]={usedBytes:unit.bytes,partial:false,atMs:now};
+     notes.push(text("gc.unknown",{path:root+":"+unit.name,bytes:formatCacheBytesV1(unit.bytes),days:Math.max(0,Math.floor((now-unit.recencyMs)/86400000))}));
+    }
+    continue;
+   }
    if(names.length)resolved.push({target:{id:root+":undeclared",kind:"undeclared",budgetBytes:null,unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,quietMs:ledger.roots[root].undeclaredQuietMs,units:await observe(base,names,root+":undeclared","quiet",ports,undefined,undefined,false,ledger.roots[root].undeclaredQuietMs)},base,prefix:[],unusedAgeMs:ledger.roots[root].undeclaredUnusedAgeMs,loose:true});
   }
-  const updates:Record<string,CacheSizeRecordV1|null>={};
+  const updates:Record<string,CacheSizeRecordV1|null>={...namedOnly};
   let machine:MachinePlanV1|null=null,fleetStatePartial=false,targets=resolved.map(row=>row.target);
   if(request.machine){
    const report=await reportCacheLedgerV1(workspace,ledger,ports,partitions,undefined,{deep:false,measureFleetForCollection:true}),fleet=report.partitions.filter(fleetControl);
@@ -486,7 +496,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    fleetStatePartial=fleet.some(row=>row.state!=="absent"&&(row.usedBytes===null||row.partial));
    if(fleetStatePartial)notes.push(text("machine.gc.fleetIncomplete"));
    else{
-    const first=planCacheCollectionV1(targets,now),retained=new Map(first.map(plan=>[plan.id,plan.retainedBytes])),members=resolved.filter(row=>row.loose&&row.target.kind==="area"),looseBytes=resolved.filter(row=>row.loose).reduce((sum,row)=>sum+(retained.get(row.target.id)??0),0);
+    const first=planCacheCollectionV1(targets,now),retained=new Map(first.map(plan=>[plan.id,plan.retainedBytes])),members=resolved.filter(row=>row.loose&&row.target.kind==="area"),looseBytes=resolved.filter(row=>row.loose).reduce((sum,row)=>sum+(retained.get(row.target.id)??0),namedOnlyBytes);
     const evictableBytes=resolved.filter(row=>row.loose&&row.target.heldBy===undefined&&!row.target.pinned).reduce((sum,row)=>sum+row.target.units.filter(unit=>unit.held===undefined&&now-unit.recencyMs>=row.target.quietMs).reduce((inner,unit)=>inner+unit.bytes,0),0);
     machine=planMachineBudgetV1({totalBytes:request.machine.totalBytes,hostFreeBytes:machineHostFreeBytesV1(workspace),hostTotalBytes:machineHostTotalBytesV1(workspace),uses:machineUsesV1(report,{usedBytes:looseBytes,evictableBytes})},request.machine.policy);
     const quota=machine.stores.find(store=>store.id==="loose");

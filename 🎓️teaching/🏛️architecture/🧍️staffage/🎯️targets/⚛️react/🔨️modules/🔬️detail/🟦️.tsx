@@ -8,7 +8,7 @@
  * @see ../🎛️viewer/🟦️.tsx — the viewer
  * @see ./📐️dimensions/🟦️.tsx — and the other sections
  */
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement } from "react";
 import type { Asset, EvaluationQuery } from "@teaching/staffage";
 import { useClock } from "../⏱️clock/🟦️.ts";
 import { ViewerBoundary } from "../🎛️viewer/🛡️boundary/🟦️.tsx";
@@ -31,6 +31,7 @@ import { warmAssetExports } from "./📤️export-panel/🪶️load/🟦️.ts";
 import { ModelSection } from "./🧬️model/🟦️.tsx";
 import { isDrawn } from "../🔭️viewpoints/🟦️.ts";
 import { ProvenanceSection } from "./📚️provenance/🟦️.tsx";
+import type { ViewportCapture } from "../🧊️spatial/🖥️stage/🟦️.ts";
 
 function Timeline(props: { readonly asset: Asset; readonly frame: ViewerFrame | null; readonly viewer: ViewerState; readonly onSeek: (timeS: number) => void }): ReactElement | null {
   const { asset, frame, viewer } = props;
@@ -43,7 +44,7 @@ function Timeline(props: { readonly asset: Asset; readonly frame: ViewerFrame | 
 
 /** 🔭️ The full asset page, mounted while its address is open. */
 export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { readonly row: Row; readonly params: URLSearchParams; readonly cancelled: boolean; readonly cancel: () => void; readonly retry: () => void }): ReactElement {
-  const { t, language, store } = useArchive();
+  const { t, language, store, catalog } = useArchive();
   const { manifest } = useRows();
   const { playground } = useLocal();
   const viewer = useMemo(() => viewerFromParams(params), [params]);
@@ -51,6 +52,8 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
   const latest = useRef(viewer);
   latest.current = viewer;
   const [frame, setFrame] = useState<ViewerFrame | null>(null);
+  const [capture3d, setCapture3d] = useState<ViewportCapture | null>(null);
+  const onCapture = useCallback((capture: ViewportCapture | null) => setCapture3d(() => capture), []);
   const [copied, setCopied] = useState<"idle" | "done" | "blocked">("idle");
   const [exportOpen, setExportOpen] = useState(false);
   const [ExportPanel, setExportPanel] = useState<ComponentType<ExportPanelProps> | null>(null);
@@ -75,7 +78,7 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
   };
   const asset = row.asset;
   const title = row.entry.title[language];
-  const category = manifest?.categories.find((entry) => entry.id === row.entry.category)?.title[language] ?? row.entry.category;
+  const category = (manifest?.categories ?? catalog.bootstrapCategories)?.find((entry) => entry.id === row.entry.category)?.title[language] ?? row.entry.category;
   const selected: EvaluationQuery | undefined =
     asset === undefined
       ? undefined
@@ -129,11 +132,11 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
         <>
           <div id="asset-export" hidden={!exportOpen}>
             {ExportPanel === null ? exportOpen && (exportFailed ? <Notice kind="error" compact title={t("detail.export.failed")} actions={<Button onClick={() => setExportFailed(false)}>{t("model.retry")}</Button>} /> : <Notice kind="loading" compact title={t("detail.export.probing")} />) :
-              <ExportPanel asset={asset} query={query} language={language} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />}
+              <ExportPanel asset={asset} query={query} language={language} capture3d={capture3d} options={{ sheet: viewer.sheet, fps: viewer.fps, durationS: viewer.durationS }} onOptions={(settings) => change({ sheet: settings.sheet, fps: settings.fps, durationS: settings.durationS })} viewpoint={viewer.viewpoint} request={{ view: viewer.view, style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), viewpoint: isDrawn(viewer.viewpoint) ? viewer.viewpoint : "elevation", scale: { denominator: viewer.scale }, language, theme: viewer.theme === "auto" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : viewer.theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, flow: viewer.flow, flowConditions: flowConditionsOf(viewer.flowSettings), flowDetail: viewer.flowDetail, ...(environmentOf(asset, viewer.preset, viewer.environment).own ? {} : { environment: environmentOf(asset, viewer.preset, viewer.environment).environment }) }} />}
           </div>
           <h2 className="sr-only">{t("detail.viewerHeading")}</h2>
           <ViewerBoundary resetKey={asset}>
-            <Viewer asset={asset} viewer={viewer} onChange={change} onFrame={setFrame} />
+            <Viewer asset={asset} viewer={viewer} onChange={change} onFrame={setFrame} onCapture={onCapture} />
           </ViewerBoundary>
           <PosesAndClips asset={asset} selection={viewer.selection} onSelect={(selection) => change({ selection, timeS: null })} />
           <Timeline asset={asset} frame={frame} viewer={viewer} onSeek={(timeS) => change({ timeS })} />

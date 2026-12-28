@@ -1,0 +1,54 @@
+{
+ "plan": "gradient-fits-layer",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "rust",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🦀️.rs",
+   "find": "pub fn edit_fill(",
+   "replace": "/// 📐️ Places the gradient a type change made: the previous gradient's geometry where it has a meaning, else across the layer's bounds `[x, y, width, height]`; without either the defaults stay.\npub fn place_gradient(previous: Option<&FillStyle>, next: &mut FillStyle, bounds: Option<[f64; 4]>) {\n    let fitted = bounds.map(|[x, y, width, height]| ([x + width / 2.0, y + height / 2.0], width, width.max(height) / 2.0));\n    let carried = match previous {\n        Some(FillStyle::LinearGradient { x1, y1, x2, y2, .. }) if x1 != x2 || y1 != y2 => Some(([(x1 + x2) / 2.0, (y1 + y2) / 2.0], Some((x2 - x1).hypot(y2 - y1) / 2.0), (y2 - y1).atan2(x2 - x1))),\n        Some(FillStyle::RadialGradient { cx, cy, r, .. }) => Some(([*cx, *cy], Some(*r), 0.0)),\n        Some(FillStyle::ConicGradient { cx, cy, angle, .. }) => Some(([*cx, *cy], None, *angle)),\n        _ => None,\n    };\n    let Some(center) = carried.map(|(center, ..)| center).or(fitted.map(|(center, ..)| center)) else { return };\n    let half = carried.and_then(|(_, half, _)| half).or(fitted.map(|(_, _, half)| half)).filter(|half| *half > 0.0);\n    let angle = carried.map_or(0.0, |(_, _, angle)| angle);\n    match next {\n        FillStyle::LinearGradient { x1, y1, x2, y2, .. } => {\n            let reach = if carried.is_some() { half } else { fitted.map(|(_, width, _)| width / 2.0).filter(|reach| *reach > 0.0) };\n            if let Some(reach) = reach {\n                let (dx, dy) = (reach * angle.cos(), reach * angle.sin());\n                (*x1, *y1, *x2, *y2) = (center[0] - dx, center[1] - dy, center[0] + dx, center[1] + dy);\n            }\n        }\n        FillStyle::RadialGradient { cx, cy, r, .. } => {\n            if let Some(half) = half { (*cx, *cy, *r) = (center[0], center[1], half); }\n        }\n        FillStyle::ConicGradient { cx, cy, angle: turned, .. } => (*cx, *cy, *turned) = (center[0], center[1], angle),\n        _ => {}\n    }\n}\n\npub fn edit_fill("
+  },
+  {
+   "id": "command",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️edit-fill/🦀️.rs",
+   "find": "    let fill = edit_fill(source,&payload.edit).map_err(Fault::from)?;\n",
+   "replace": "    let mut fill = edit_fill(source,&payload.edit).map_err(Fault::from)?;\n    if let (FillEdit::Type { .. }, Some(next)) = (&*payload.edit, fill.as_mut()) {\n        if source.is_none_or(|previous| std::mem::discriminant(previous) != std::mem::discriminant(next)) {\n            let bounds = semio_s_artifact_draw_drawing_geometry::path_segments_bounds(&semio_s_artifact_draw_drawing_geometry::layer_to_path_segments(layer));\n            semio_s_artifact_draw_drawing_model::fill::place_gradient(source, next, bounds.map(|(x, y, width, height)| [x, y, width, height]));\n        }\n    }\n"
+  },
+  {
+   "id": "typescript",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🟦️.ts",
+   "find": "export function editFill(",
+   "replace": "/** 📐️ Places the gradient a type change made: the previous gradient's geometry where it has a meaning, else across the layer's bounds `[x, y, width, height]`; without either the defaults stay. */\nexport function placeGradient(previous:Fill|null, next:Fill, bounds:readonly [number,number,number,number]|null):Fill {\n  const fitted=bounds&&{center:[bounds[0]+bounds[2]/2,bounds[1]+bounds[3]/2] as const,width:bounds[2],half:Math.max(bounds[2],bounds[3])/2};\n  const carried=previous?.kind===\"linearGradient\"&&(previous.x1!==previous.x2||previous.y1!==previous.y2)?{center:[(previous.x1+previous.x2)/2,(previous.y1+previous.y2)/2] as const,half:Math.hypot(previous.x2-previous.x1,previous.y2-previous.y1)/2,angle:Math.atan2(previous.y2-previous.y1,previous.x2-previous.x1)}\n    :previous?.kind===\"radialGradient\"?{center:[previous.cx,previous.cy] as const,half:previous.r,angle:0}\n    :previous?.kind===\"conicGradient\"?{center:[previous.cx,previous.cy] as const,half:undefined,angle:previous.angle}:undefined;\n  const center=carried?.center??fitted?.center;\n  if(!center)return next;\n  const found=carried?.half??fitted?.half,half=found!==undefined&&found>0?found:undefined,angle=carried?.angle??0;\n  if(next.kind===\"linearGradient\"){\n    const reach=carried?half:fitted&&fitted.width>0?fitted.width/2:undefined;\n    if(reach===undefined)return next;\n    const dx=reach*Math.cos(angle),dy=reach*Math.sin(angle);\n    return {...next,x1:center[0]-dx,y1:center[1]-dy,x2:center[0]+dx,y2:center[1]+dy};\n  }\n  if(next.kind===\"radialGradient\")return half===undefined?next:{...next,cx:center[0],cy:center[1],r:half};\n  if(next.kind===\"conicGradient\")return {...next,cx:center[0],cy:center[1],angle};\n  return next;\n}\nexport function editFill("
+  },
+  {
+   "id": "ts-import",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "import { editFill } from \"../../🟦️.ts\";\n",
+   "replace": "import { editFill, placeGradient } from \"../../🟦️.ts\";\nimport fit from \"../../../../🧪️tests/🧫️fixtures/🎨️fill/📐️fit/🔣️.json\";\n"
+  },
+  {
+   "id": "ts-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "test(\"fill editing preserves stops, geometry, alpha and source on rejection\", () => {\n",
+   "replace": "test(\"a new gradient spans its layer and a changed type keeps its geometry, as librsvg draws the bounding-box gradient\", async () => {\n  for (const row of fit) {\n    const [x,y,width,height]=row.bounds as [number,number,number,number];\n    const previous=(row.previous??{kind:\"solid\",color:[0,0,0,1]}) as Fill;\n    const fitted=placeGradient(previous,editFill(previous,{kind:\"type\",value:row.kind as \"linearGradient\"}) as Fill,[x,y,width,height]);\n    for (const [key,value] of Object.entries(row.expect)) if (typeof value===\"number\") expect((fitted as unknown as Record<string,number>)[key],`${row.kind} ${key}`).toBeCloseTo(value,9); else expect((fitted as unknown as Record<string,unknown>)[key]).toBe(value);\n    if (fitted.kind!==\"linearGradient\"||row.previous) continue;\n    const draw=async(attributes:string)=>(await sharp(Buffer.from(`<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"400\"><linearGradient id=\"g\" ${attributes}><stop offset=\"0\" stop-color=\"#000\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect x=\"${x}\" y=\"${y}\" width=\"${width}\" height=\"${height}\" fill=\"url(#g)\"/></svg>`)).raw().toBuffer());\n    const [ours,theirs]=[await draw(`gradientUnits=\"userSpaceOnUse\" x1=\"${fitted.x1}\" y1=\"${fitted.y1}\" x2=\"${fitted.x2}\" y2=\"${fitted.y2}\"`),await draw(\"\")];\n    expect(Math.max(...Array.from(ours,(value,at)=>Math.abs(value-theirs[at]!)))).toBeLessThanOrEqual(2);\n  }\n});\n\ntest(\"fill editing preserves stops, geometry, alpha and source on rejection\", () => {\n"
+  },
+  {
+   "id": "rust-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎨️fill/🦀️.rs",
+   "find": "eprintln!(\"[TRACE] typed fill edits matched the shared gradient fixtures\");\n    }\n",
+   "replace": "eprintln!(\"[TRACE] typed fill edits matched the shared gradient fixtures\");\n    }\n\n    #[test]\n    fn a_new_gradient_spans_its_layer_and_a_changed_type_keeps_its_geometry() {\n        let rows: serde_json::Value = serde_json::from_str(fixture_text!(\"../../../🧪️tests/🧫️fixtures/🎨️fill/📐️fit/🔣️.json\")).unwrap();\n        for row in rows.as_array().unwrap() {\n            let bounds: [f64; 4] = serde_json::from_value(row[\"bounds\"].clone()).unwrap();\n            let value = serde_json::from_value(row[\"kind\"].clone()).unwrap();\n            let previous: Option<crate::FillStyle> = row.get(\"previous\").map(|fill| serde_json::from_value(fill.clone()).unwrap());\n            let mut fill = super::edit_fill(previous.as_ref(), &crate::fill::FillEdit::Type { value }).unwrap().unwrap();\n            super::place_gradient(previous.as_ref(), &mut fill, Some(bounds));\n            let actual = serde_json::to_value(&fill).unwrap();\n            for (key, expected) in row[\"expect\"].as_object().unwrap() {\n                if key != \"kind\" { assert!((actual[key].as_f64().unwrap() - expected.as_f64().unwrap()).abs() < 1e-9, \"{} {key}: {}\", row[\"kind\"], actual[key]); }\n            }\n        }\n    }\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/gradient-fits-layer/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️fill/📐️fit/🔣️.json"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "Not compiled. Stroke gradients have no editing command in the tree yet (colour-interface adds it): gradient-fits-stroke gives that branch the same rule."
+ ]
+}

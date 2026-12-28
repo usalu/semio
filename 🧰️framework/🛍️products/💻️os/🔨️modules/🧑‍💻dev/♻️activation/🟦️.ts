@@ -1,10 +1,11 @@
 import type {SourceCutProductIdentityV1} from "./📂️paths/📸️source-cut/🟦️.ts";
 import {browserProductRootsV1} from "./📂️paths/🟦️.ts";
 import { readBuildMode, type BuildMode } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { processWatchCanaryV1, type WatchCanaryV1 } from "../../../../🦑️repo/🔨️modules/📚️library/🏗️build/💓️watch-liveness/🟦️.ts";
 import { hostGuestContractNoticeV1, hostGuestRebuildNoticeV1 } from "../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import { componentSourceVerdictNoticeV1, type ComponentSourceVerdictV1 } from "../../🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 
@@ -116,7 +117,7 @@ export function publishActivationReceipt(directory: string, receipt: ActivationR
 }
 
 /** 👀️ Observes atomic completion receipts and owns its filesystem subscription. */
-export function observeActivationReceipts(directory: string, listener: (receipt: ActivationReceipt) => void, onError: (error: unknown) => void): { snapshot: () => ActivationReceipt; close: () => void } {
+export function observeActivationReceipts(directory: string, listener: (receipt: ActivationReceipt) => void, onError: (error: unknown) => void, canary: WatchCanaryV1 = processWatchCanaryV1): { snapshot: () => ActivationReceipt; close: () => void } {
   let current: ActivationReceipt, serialized: string | undefined, closed = false;
   const refresh = (): void => {
     if (closed) return;
@@ -126,9 +127,9 @@ export function observeActivationReceipts(directory: string, listener: (receipt:
     serialized = text;
     listener(next);
   };
-  const watcher = watch(directory, () => {
+  const watcher = canary.watch(directory, {}, () => {
     try { refresh(); } catch (error) { onError(error); }
-  });
+  }, { resubscribed: refresh });
   watcher.on("error", onError);
   const close = (): void => { if (!closed) { closed = true; watcher.close(); } };
   try { refresh(); } catch (error) { close(); throw error; }

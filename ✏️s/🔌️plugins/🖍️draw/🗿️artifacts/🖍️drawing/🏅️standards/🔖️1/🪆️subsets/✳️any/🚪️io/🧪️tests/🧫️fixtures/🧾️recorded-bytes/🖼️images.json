@@ -1,0 +1,76 @@
+{
+  "document": {
+    "schema": "drawing.document",
+    "id": "images",
+    "layers": [
+      {
+        "id": "photo",
+        "kind": "image",
+        "name": "photo",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero"
+        },
+        "imageKey": "tile",
+        "width": 40,
+        "height": 20,
+        "crop": {
+          "x": 0.5,
+          "y": 0,
+          "width": 1.5,
+          "height": 1
+        }
+      },
+      {
+        "id": "photo-whole",
+        "kind": "image",
+        "name": "photo-whole",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero"
+        },
+        "imageKey": "tile",
+        "width": 40,
+        "height": 20
+      }
+    ],
+    "assets": {
+      "tile": {
+        "width": 2,
+        "height": 1,
+        "mediaType": "image/png",
+        "source": {
+          "kind": "inline",
+          "hash": "d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII="
+        }
+      }
+    },
+    "artboard": {
+      "width": 200,
+      "height": 100
+    }
+  }
+}

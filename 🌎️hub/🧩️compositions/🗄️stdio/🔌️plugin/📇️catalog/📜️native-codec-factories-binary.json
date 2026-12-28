@@ -1,0 +1,34 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-binary/native-codecs/v1",
+  "plugin_id": "stdio-binary",
+  "package_id": "semio:stdio-binary",
+  "receipts": [
+    {
+      "artifact": "deflate",
+      "factory_id": "stdio.native.deflate.v1",
+      "artifact_kind": "s.stdio.deflate",
+      "artifact_schema": "stdio.deflate",
+      "extension": "zz",
+      "pack_schema_hash": "8fb3ab47840a0b86ee612f4dae7b1922f080bb881d24fd691b1cb08b2bcd8035",
+      "runtime_capability_id": "s.stdio.deflate.standard.rfc1950.codec.codec-stdio-deflate-extension-zz.v1",
+      "descriptor_codec_id": "s.stdio.deflate.standard.rfc1950.codec.native-document.v1",
+      "protocol_source_sha256": "8fb3ab47840a0b86ee612f4dae7b1922f080bb881d24fd691b1cb08b2bcd8035",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "zip",
+      "factory_id": "stdio.native.zip.v1",
+      "artifact_kind": "s.stdio.zip",
+      "artifact_schema": "stdio.zip",
+      "extension": "zip",
+      "pack_schema_hash": "1007b6c067adf4d961d088cc640268bf897c8ca59109631e9baf4c92cfa9b6c8",
+      "runtime_capability_id": "s.stdio.zip.standard.2-0.codec.codec-stdio-zip-extension-zip.v1",
+      "descriptor_codec_id": "s.stdio.zip.standard.2-0.codec.native-document.v1",
+      "protocol_source_sha256": "451102004b6a9f904fafbd8b936523ea1cb83a38cc632fc0b507ee9ad706b63e",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/📜️artifact-definition.json"
+    }
+  ]
+}

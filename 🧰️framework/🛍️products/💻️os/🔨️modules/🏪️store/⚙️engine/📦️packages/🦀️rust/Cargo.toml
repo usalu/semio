@@ -22,7 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-replay-census = []
+replay-census = ["semio-os-store-engine-derived/replay-census"]
 history-limit = ["semio-os-spr/history-limit"]
 
 [dependencies]

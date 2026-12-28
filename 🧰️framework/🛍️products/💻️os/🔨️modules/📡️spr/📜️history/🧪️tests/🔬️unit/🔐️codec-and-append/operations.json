@@ -1,0 +1,33 @@
+{
+  "maximum": 100000,
+  "cases": [
+    {
+      "id": "forward and inverse maximum are independent",
+      "forward": 100000,
+      "inverse": 100000,
+      "writeInverse": true,
+      "accepted": true
+    },
+    {
+      "id": "an oversized inverse cannot be emitted",
+      "forward": 1,
+      "inverse": 100001,
+      "writeInverse": true,
+      "accepted": false
+    },
+    {
+      "id": "an oversized forward edit cannot be emitted",
+      "forward": 100001,
+      "inverse": 1,
+      "writeInverse": true,
+      "accepted": false
+    },
+    {
+      "id": "an omitted inverse does not affect a portable history",
+      "forward": 1,
+      "inverse": 100001,
+      "writeInverse": false,
+      "accepted": true
+    }
+  ]
+}

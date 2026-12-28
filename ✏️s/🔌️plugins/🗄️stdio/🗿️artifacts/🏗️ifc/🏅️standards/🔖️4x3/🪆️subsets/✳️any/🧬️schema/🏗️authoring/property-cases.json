@@ -1,0 +1,13 @@
+{
+  "objectId": "16",
+  "setName": "CustomProperties",
+  "propertyName": "Mark",
+  "value": {
+    "type": "IFCLABEL",
+    "value": "North"
+  },
+  "guids": {
+    "set": "0CCCCCCCCCCCCCCCCCCCCC",
+    "relation": "0DDDDDDDDDDDDDDDDDDDDD"
+  }
+}

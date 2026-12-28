@@ -148,10 +148,10 @@ export function readUnitEventsV1(unitCacheRoot:string):readonly UnitEventRowV1[]
  return rows;
 }
 
-/** ♻️ Counts cache restores of registered attempts in one lane, reading incrementally and replaying the retained tail after the log shrinks. */
-export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonly<{register:(attempt:string)=>void;read:()=>Readonly<{local:number;fleet:number}>}>{
+/** ♻️ Counts cache restores and successful remote compilations of registered attempts in one lane. */
+export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonly<{register:(attempt:string)=>void;read:()=>Readonly<{local:number;fleet:number;offloaded:number}>}>{
  const file=join(unitCacheRoot,PHASE_LEDGER_POLICY_V1.eventsDirectory,lane+".jsonl");
- let offset=0,pending="",local=0,fleet=0;const attempts=new Set<string>();
+ let offset=0,pending="",local=0,fleet=0,offloaded=0;const attempts=new Set<string>(),seenOffloads=new Set<string>();
  try{offset=statSync(file).size;}catch{}
  return Object.freeze({register:(attempt:string)=>{attempts.add(attempt);},read:()=>{
   try{
@@ -161,10 +161,27 @@ export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonl
     const descriptor=openSync(file,"r");
     try{const buffer=Buffer.allocUnsafe(Math.min(size-offset,1<<24)),bytes=readSync(descriptor,buffer,0,buffer.length,offset);offset+=bytes;pending+=buffer.toString("utf8",0,bytes);}finally{closeSync(descriptor);}
     const lines=pending.split("\n");pending=lines.pop()!;
-    for(const line of lines){if(!line)continue;try{const row=JSON.parse(line);if(!attempts.has(row.attempt))continue;const kind=row.kind;if(kind==="hit"||kind==="script-hit")local++;else if(kind==="remote-hit")fleet++;}catch{}}
+    for (const line of lines) {
+     if (!line) continue;
+     try {
+      const row = JSON.parse(line);
+      if (!attempts.has(row.attempt)) continue;
+      if (row.kind === "hit" || row.kind === "script-hit") local++;
+      else if (row.kind === "remote-hit") fleet++;
+      else if (
+       row.kind === "miss" && typeof row.reason === "string" && /(?:^| )offloaded:/u.test(row.reason)
+       && typeof row.pid === "number" && typeof row.atMs === "number" && typeof row.key === "string"
+      ) {
+       const identity = JSON.stringify([row.attempt, row.pid, row.atMs, row.key]);
+       if (seenOffloads.has(identity)) continue;
+       seenOffloads.add(identity);
+       offloaded++;
+      }
+     } catch {}
+    }
    }
   }catch{}
-  return{local,fleet};
+   return{local,fleet,offloaded};
  }});
 }
 

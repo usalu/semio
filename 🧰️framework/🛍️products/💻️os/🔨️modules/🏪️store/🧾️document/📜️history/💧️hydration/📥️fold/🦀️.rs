@@ -133,7 +133,7 @@ fn wait_trace(cx:&StepContext<'_>,job:&FoldJob)->String{
 }
 
 /// 🕰️ Names a native fold turn that opened no scope or ran no step: the silent gate it noted, the quote and the context.
-fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
+pub(super) fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
     format!("native fold turn made no step: scope_admitted={admitted} ran={ran} quote={quote:?} {} {}",StepLedger::silent_gate_text(),context_trace(cx))
 }
 

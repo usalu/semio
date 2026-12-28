@@ -1,0 +1,4 @@
+{
+  "afterRefusal": { "attempts": 1, "available": false, "reported": 1 },
+  "afterRetry": { "attempts": 2, "available": true, "reported": 1 }
+}

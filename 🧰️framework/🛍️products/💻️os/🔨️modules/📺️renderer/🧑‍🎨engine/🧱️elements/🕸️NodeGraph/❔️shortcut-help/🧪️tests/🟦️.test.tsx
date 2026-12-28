@@ -74,6 +74,17 @@ describe("shortcut dialog", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it.each(fixture.sections)("folds a shortcut section in $language", ({ language, initial, toggled }) => {
+    const view = render(<Surface language={language} />);
+    fireEvent.click(view.getByRole("button", { name: shortcuts.text.open[language as "en" | "de"] }));
+    const heading = view.getAllByRole("heading", { level: 3 })[0]!;
+    const trigger = heading.querySelector("button")!;
+    expect(trigger.getAttribute("aria-expanded")).toBe(String(initial));
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe(String(toggled));
+    expect(document.getElementById(trigger.getAttribute("aria-controls")!)?.hidden).toBe(true);
+  });
+
   it("keeps keys pressed in the dialog off the graph", () => {
     const heard: string[] = [];
     const view = render(<div onKeyDown={(event) => heard.push(event.key)}><Surface language="en" /></div>);

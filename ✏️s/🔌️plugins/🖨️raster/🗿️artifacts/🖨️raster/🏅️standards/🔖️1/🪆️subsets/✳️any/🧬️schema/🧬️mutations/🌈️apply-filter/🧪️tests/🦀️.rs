@@ -28,7 +28,7 @@ fn base(locked: bool) -> RasterSnapshot {
 
 /// 🧱️ A half-opaque red wall down column 2 of the blank layer.
 fn walled() -> RasterMutation {
-    paint_stroke("paint", "pixels", "brush", RasterBrush { size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![0.8, 0.2, 0.1, 0.5] }, vec![RasterStrokePoint { x: 2.5, y: 0.0 }, RasterStrokePoint { x: 2.5, y: 4.0 }])
+    paint_stroke("paint", "pixels", "brush", RasterBrush { pressure_size: false, pressure_opacity: false, size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![0.8, 0.2, 0.1, 0.5] }, vec![RasterStrokePoint { pressure: 255, x: 2.5, y: 0.0 }, RasterStrokePoint { pressure: 255, x: 2.5, y: 4.0 }])
 }
 
 /// ✂️ `filter` clipped to the selection runs `(start, length, coverage)`.
@@ -269,3 +269,10 @@ fn the_case_table_names_every_scenario_of_the_leaf() {
     assert_eq!(listed, printed);
 }
 //#endregion 🗂️CaseTable
+
+#[test]
+fn an_unknown_filter_is_refused_instead_of_sharpening() {
+    let payload = ApplyFilter { layer_id: "l".into(), filter: "emboss".into(), params: no_params(), selection: None };
+    assert!(operation(&payload).is_none());
+    assert!(filtered_pixels(&payload, RasterImage { width: 1, height: 1, pixels: vec![1, 2, 3, 4] }, None).is_err());
+}

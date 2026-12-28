@@ -1,0 +1,112 @@
+{
+ "plan": "Delete and the arrow keys act on the selection under every tool",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Under a drawing tool the selection stays painted, but Delete and the arrows did nothing, silently. Now they act on it, except while a pen or polygon draft or an open text owns the keys; under Edit Nodes they act on the points as before. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🦀️.rs",
+   "find": "    if !nodes && !matches!(utility,\"selectDirect\"|\"selectMarquee\"|\"selectLasso\"|\"transformMove\") {return Ok(Emit::default());}\n",
+   "replace": ""
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "    if !nodes && !matches!(utility,\"selectDirect\"|\"selectMarquee\"|\"selectLasso\"|\"transformMove\") {return Ok((None,false));}\n",
+   "replace": ""
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🦀️.rs",
+   "find": "/// 🎯️ What `utility` moves of the selection by `delta`; nothing under a tool that does not move.",
+   "replace": "/// 🎯️ What moves of the selection by `delta`: the selected points under `editNodes`, else the selected layers, whatever tool is armed."
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]\npub enum DrawingGesturePreviewPhase {",
+   "replace": "thread_local! {\n    static OPEN_DRAFTS: std::cell::RefCell<std::collections::BTreeMap<u32, String>> = Default::default();\n}\n\n/// 🖊️ Remembers the utility under which `instance` has a pen or polygon draft open; `None` once it has none.\npub fn keep_open_draft(instance: u32, utility: Option<String>) {\n    OPEN_DRAFTS.with_borrow_mut(|drafts| match utility {\n        Some(utility) => { drafts.insert(instance, utility); }\n        None => { drafts.remove(&instance); }\n    })\n}\n\n/// 🔑️ Whether the draft of `instance` owns the editing keys under `utility`.\npub fn draft_is_open(instance: u32, utility: &str) -> bool {\n    OPEN_DRAFTS.with_borrow(|drafts| drafts.get(&instance).is_some_and(|open| open == utility))\n}\n\n#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]\npub enum DrawingGesturePreviewPhase {"
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            emit.effects.extend(self.notice.take().or(live).map(|message| semio_plugin::Effect::Notify { message }));\n        }\n",
+   "replace": "            emit.effects.extend(self.notice.take().or(live).map(|message| semio_plugin::Effect::Notify { message }));\n        }\n        if let Some(original) = payload.original.as_ref() {\n            let draft = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_ref()).filter(|session| session.drafting()).map(|session| session.active_utility_id.clone());\n            semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(original.app_instance_id, draft);\n        }\n"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "        let mut emit = Emit::default();\n        let mut transient = None;\n        match input.command {\n",
+   "replace": "        let editing_key = input.command.command_id() == \"deleteSelection\" || input.command.command_id().starts_with(\"nudgeSelection\");\n        let keys_taken = editing_key && (!session.window_transient.text_edit.is_empty() || semio_s_artifact_draw_drawing_editor_tool::draft_is_open(input.operation.app_instance_id, active_utility));\n        let mut emit = Emit::default();\n        let mut transient = None;\n        match input.command {\n            _ if keys_taken => {}\n"
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    for utility in [\"editNodes\",\"pen\",\"shapeRect\"] {assert!(plan(&before,utility,&ids,&[]).unwrap().artifact_mutations.is_empty());}\n",
+   "replace": "    assert!(plan(&before,\"editNodes\",&ids,&[]).unwrap().artifact_mutations.is_empty(),\"node editing deletes points only\");\n"
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "the select family deletes the selected layers, the drawing utilities delete nothing.",
+   "replace": "every other utility deletes the selected layers."
+  },
+  {
+   "id": "1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    for utility in [\"selectDirect\",\"selectMarquee\",\"selectLasso\",\"transformMove\"] {\n",
+   "replace": "    for utility in [\"selectDirect\",\"selectLasso\",\"transformMove\",\"pen\",\"pencil\",\"brush\",\"eraser\",\"text\",\"shapeRect\",\"shapeEllipse\",\"shapeLine\",\"shapePolygon\",\"trace\"] {\n"
+  },
+  {
+   "id": "1.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✂️delete-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    for utility in [\"pen\",\"shapeRect\",\"shapeEllipse\",\"shapeLine\",\"shapePolygon\",\"trace\"] {\n        assert!(plan(&before,utility,&ids,&selected).unwrap().artifact_mutations.is_empty(),\"{utility} deletes nothing, as before\");\n    }\n",
+   "replace": ""
+  },
+  {
+   "id": "1.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn other_utilities_and_empty_point_selection_do_not_move_layers() {\n    let source=document();let mut session=DrawingSession::default();session.interaction.ids=vec![\"child\".into()];\n    for utility in [\"editNodes\",\"pen\",\"trace\",\"shapeRect\"] {\n        session.active_utility_id=utility.into();assert!(plan(&source,&session,[1.0,0.0]).unwrap().artifact_mutations.is_empty());\n    }\n}\n\n",
+   "replace": "#[test]\nfn every_tool_moves_the_selected_layers_and_node_editing_without_points_moves_nothing() {\n    let source=document();let mut session=DrawingSession::default();session.interaction.ids=vec![\"child\".into()];\n    for utility in [\"pen\",\"trace\",\"shapeRect\",\"pencil\"] {\n        session.active_utility_id=utility.into();assert_eq!(plan(&source,&mut session,[1.0,0.0]).unwrap().artifact_mutations.len(),1,\"{utility}\");\n    }\n    session.active_utility_id=\"editNodes\".into();assert!(plan(&source,&mut session,[1.0,0.0]).unwrap().artifact_mutations.is_empty());\n}\n\n"
+  },
+  {
+   "id": "1.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🛑️ Document publication retires armed-tool previews before a stale pointer release.",
+   "replace": "/// ⌫️ The table is the manifest: under every tool but node editing an arrow moves the selection and Delete removes it.\n#[semio_framework_async_macros::async_test]\nasync fn the_arrow_keys_and_delete_act_on_the_selection_under_every_tool() {\n    let tools: Vec<String> = create_drawing_app().utilities.iter().map(|utility| utility.id.clone()).filter(|id| id != \"editNodes\").collect();\n    for tool in tools {\n        let (mut app, meta) = arrow_app(&[(\"held\", false)]).await;\n        let meta = with_utility(&meta, &tool);\n        settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;\n        assert_eq!(place(&app, 0), [1.0, 0.0], \"{tool}: an arrow moves the selection\");\n        settled(&mut app, DrawingCommand::DeleteSelection(delete_selection::DeleteSelection {}), &meta).await;\n        assert!(app.snapshot().unwrap().layers.is_empty(), \"{tool}: Delete removes the selection\");\n    }\n}\n\n/// 🖊️ While a pen draft is open the keys are the draft's; after Escape they act on the selection again.\n#[semio_framework_async_macros::async_test]\nasync fn an_open_pen_draft_keeps_delete_and_the_arrow_keys_from_the_selection() {\n    let (mut app, meta) = arrow_app(&[(\"held\", false)]).await;\n    settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;\n    let meta = with_utility(&meta, \"pen\");\n    for x in [600.0, 650.0] {\n        settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 500.0, width: 800.0, height: 600.0, ..Default::default() }), &meta).await;\n        settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 500.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;\n    }\n    let before = app.snapshot().unwrap();\n    settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;\n    settled(&mut app, DrawingCommand::DeleteSelection(delete_selection::DeleteSelection {}), &meta).await;\n    assert_eq!(app.snapshot().unwrap(), before, \"the draft owns the keys\");\n    settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &meta).await;\n    settled(&mut app, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &meta).await;\n    assert_eq!(place(&app, 0), [1.0, 0.0], \"without a draft the arrow moves the selection\");\n}\n\n/// 🛑️ Document publication retires armed-tool previews before a stale pointer release."
+  },
+  {
+   "id": "1.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assert!(plan(&source,&session,",
+   "replace": "    assert!(plan(&source,&mut session,"
+  },
+  {
+   "id": "1.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let first=plan(&source,&session,",
+   "replace": "    let first=plan(&source,&mut session,"
+  },
+  {
+   "id": "1.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let second=plan(&source,&session,",
+   "replace": "    let second=plan(&source,&mut session,"
+  },
+  {
+   "id": "1.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let emit=plan(&source,&session,",
+   "replace": "    let emit=plan(&source,&mut session,"
+  },
+  {
+   "id": "1.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕹️nudge-selection/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let plans:Vec<_>=(0..8).map(|_|plan(&base,&session,",
+   "replace": "    let plans:Vec<_>=(0..8).map(|_|plan(&base,&mut session,"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Artifact kind label type
+
+The native `ArtifactKindSpec` and generated TypeScript mirror require a localized `label` for every declared kind. The renderer's `PluginManifest.artifactKinds` projection retained only `id`, causing TS2339 when the artifact-request bridge read the already-existing owner label. Absence of the label from the renderer type was not a contract permission to omit it.
+
+The framework manifest now reexports the existing generated `ArtifactKindSpec`, and the renderer projection uses its `id` and `label` fields. The bridge's existing selection, localization and missing-kind fallback did not change. Neutral fixture cases exercise English, German, reuse terminology and the missing-kind fallback. The focused bridge suite passed 20 tests / 38 assertions, run `20261227T001418547Z-71861-fu5v6i`; it also passed before the type-only change. The prior Shell strict diagnostic was `20261227T000628508Z-26454-388ocx`. Full strict verification remains for the coordinator; no heavy build was started.

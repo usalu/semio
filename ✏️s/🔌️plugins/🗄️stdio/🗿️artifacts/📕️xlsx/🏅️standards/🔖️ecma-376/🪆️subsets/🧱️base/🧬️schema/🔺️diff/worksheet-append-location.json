@@ -1,0 +1,38 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "prefixedWorkbook",
+    "expected": true
+  },
+  {
+    "change": "wrongRoot",
+    "expected": false
+  },
+  {
+    "change": "unboundRoot",
+    "expected": false
+  },
+  {
+    "change": "foreignContainer",
+    "expected": false
+  },
+  {
+    "change": "wrongChild",
+    "expected": false
+  },
+  {
+    "change": "insertBeforeLast",
+    "expected": false
+  },
+  {
+    "change": "staleTrailingComment",
+    "expected": false
+  },
+  {
+    "change": "afterTrailingComment",
+    "expected": true
+  }
+]

@@ -225,7 +225,7 @@ async fn hide_and_lock_are_local_and_enforced() {
     select(&mut a, &[("object", &row(&first))]).await;
     for command in [
         LowpolyCommand::DeleteSelection(delete_selection::DeleteSelection {}),
-        LowpolyCommand::TranslateSelection(semio_s_artifact_lowpoly_lowpoly_commands::transform::translate_selection::TranslateSelection { dx: 1.0, dy: 0.0, dz: 0.0 }),
+        LowpolyCommand::TranslateSelection(semio_s_artifact_lowpoly_lowpoly_commands::transform::translate_selection::TranslateSelection { dx: 1.0, dy: 0.0, dz: 0.0, mode: None, ids: None }),
     ] {
         let refusal = dispatch_refused(&mut a, command).await;
         assert!(refusal.contains("lowpoly.object.locked"), "{refusal}");

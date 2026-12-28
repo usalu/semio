@@ -1,0 +1,6 @@
+# change-animation-name mutation facet.
+input GltfChangeAnimationNamePayloadV1 {
+  animation: Int!
+  value: String
+}
+type GltfChangeAnimationNameMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

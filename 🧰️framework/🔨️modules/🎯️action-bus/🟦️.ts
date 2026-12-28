@@ -1,6 +1,7 @@
 // #region 🎯️ActionBus
 /// <reference types="vitest/importMeta" />
 /** 🎯️ `@semio-tech/framework` — utility and tool derivation helpers. */
+import type { AppRole } from "../🛂️manifest/🧬️schema/🟦️.ts";
 import type { IconName } from "@semio-tech/assets";
 import { type UtilityCategory, type UtilityNode } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import { type ActionDefinition } from "@semio-tech/framework-manifest/action-types-and-semantics";
@@ -86,6 +87,11 @@ export function windowKindHasSelection(windowKind: { readonly interactions?: rea
   return (windowKind.interactions?.length ?? 0) > 0;
 }
 
+/** 🧲️ An unclaimed app action enters a window's roster only when its interaction domain is available. */
+export function windowAcceptsAppAction(windowKind: { readonly interactions?: readonly unknown[] }, id: string): boolean {
+  return !INTERACTION_VERB_IDS.has(id) || windowKindHasSelection(windowKind);
+}
+
 /**
  * 🕹️ Every action dispatchable in one window kind, in declaration order: the window kind's OWN
  * roster first, then every `AppDefinition.actions` row that no window kind of this app claims for
@@ -101,7 +107,6 @@ export function resolveWindowActions(
   app: { readonly windowKinds: readonly { readonly actions?: readonly ActionDefinition[] }[]; readonly actions?: readonly ActionDefinition[] },
   windowKind: { readonly actions?: readonly ActionDefinition[]; readonly interactions?: readonly unknown[] },
 ): ActionDefinition[] {
-  const selectable = windowKindHasSelection(windowKind);
   const claimed = new Set<string>();
   for (const kind of app.windowKinds ?? []) for (const action of kind.actions ?? []) if (action) claimed.add(action.id);
   const resolved: ActionDefinition[] = [];
@@ -113,7 +118,7 @@ export function resolveWindowActions(
     }
   }
   for (const action of app.actions ?? []) {
-    if (action && !claimed.has(action.id) && !seen.has(action.id) && (selectable || !INTERACTION_VERB_IDS.has(action.id))) {
+    if (action && !claimed.has(action.id) && !seen.has(action.id) && windowAcceptsAppAction(windowKind, action.id)) {
       seen.add(action.id);
       resolved.push(action);
     }
@@ -121,17 +126,17 @@ export function resolveWindowActions(
   return resolved;
 }
 
-/** 🧲️ Whether a window's Actions pane may list `action`: never a History-kind verb (the framework History rail owns undo, redo, checkpoints, alternatives, history edits and tool runs) and never the utility/tool switches. Hand-written twin of Rust `action_is_panel_eligible`; pinned by the host component fixture in `🧪️tests/🧲️pane-eligibility`. */
-export function actionIsPanelEligibleV1(action: Pick<ActionDefinition, "id" | "kind">): boolean {
-  return action.kind !== "history" && action.id !== SET_ACTIVE_UTILITY_ACTION_ID && action.id !== SET_ACTIVE_TOOL_ACTION_ID;
+/** 🧲️ A viewer omits mutations. Every window's Actions pane excludes a History-kind verb (the framework History rail owns undo, redo, checkpoints, alternatives, history edits and tool runs) and the utility/tool switches. Hand-written twin of Rust `action_is_panel_eligible`; pinned by the host component fixture in `🧪️tests/🧲️pane-eligibility`. */
+export function actionIsPanelEligibleV1(action: Pick<ActionDefinition, "id" | "kind">, role?: AppRole): boolean {
+  return !(role === "viewer" && action.kind === "mutation") && action.kind !== "history" && action.id !== SET_ACTIVE_UTILITY_ACTION_ID && action.id !== SET_ACTIVE_TOOL_ACTION_ID;
 }
 
 /** 🪟️ The rows one window's Actions pane offers: {@link resolveWindowActions} that are in the palette and panel-eligible. Twin of the wgpu pane's `resolve_window_actions(..).filter(in_palette)`. */
 export function resolveWindowPaneActionsV1(
-  app: Parameters<typeof resolveWindowActions>[0],
+  app: Parameters<typeof resolveWindowActions>[0] & { readonly role?: AppRole },
   windowKind: Parameters<typeof resolveWindowActions>[1],
 ): ActionDefinition[] {
-  return resolveWindowActions(app, windowKind).filter((action) => action.inPalette && actionIsPanelEligibleV1(action));
+  return resolveWindowActions(app, windowKind).filter((action) => action.inPalette && actionIsPanelEligibleV1(action, app.role));
 }
 
 /**

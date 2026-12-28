@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "🎟️paid-page/🦀️.rs"]
+mod paid_page;
+
 //#region 🔖️PagedCommandIngress
 impl CommandBatchDriver {
     pub fn new(owner: u64, batch: CommandBatch) -> Self {

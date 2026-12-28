@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+#[path = "🧬️component-draws.rs"]
+mod component_draws;
+
 /// 📏️ Fits near and far of an export camera to what it draws, so that depth resolves thin layers.
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 fn fit_export_depth(camera: &mut ui_scene::math::Camera3d, scene: &WorldSceneState) {
@@ -109,12 +113,20 @@ pub fn render_world_3d(
     let mut culled_count = 0u32;
     let mut needed_mesh_keys = HashSet::new();
     offer_missing_mesh_fetches(&mut state.session, &mut state.scene, &mut state.assets);
+    let resident_preview = super::component_preview_selection_owner::paint_world_component_preview(state, gpu).and_then(|(identity, bounds)| {
+        let target = state.gumball.component_transform.as_ref()?.instance_id.clone();
+        Some((identity, bounds, target))
+    });
+    let component_preview = semio_os_infinite_world_interaction::retained_component_preview(&state.gumball, &state.authority, &state.interaction, &state.scene);
+    let component_preview_active = component_preview.is_some();
     for (draw_index, draw) in state.scene.draws.iter().enumerate() {
         let Some(&mesh) = state.scene.meshes.get(&draw.mesh_key) else {
             continue;
         };
         let Ok((mesh_min, mesh_max)) = mesh.aabb() else { continue };
         let mesh_version = live_world3d_mesh_version(&state.scene, &draw.mesh_key);
+        let preview_bounds = resident_preview.as_ref().filter(|(identity, _, _)| identity.base_key() == draw.mesh_key && identity.base_version() == mesh_version);
+        let component_target = component_preview.as_ref().map(|preview| preview.target.instance_id.as_str());
         let mut instances = Vec::new();
         let mut painted_instances = Vec::new();
         let mut celebration_instances = Vec::new();
@@ -139,10 +151,12 @@ pub fn render_world_3d(
             instance.material.roughness = roughness;
             instance.model = retained_gumball_preview_model(&state.interaction, &state.authority, draw_index, instance_index, instance.model);
             let position = state.scene.instance_positions.get(&instance.id).copied().unwrap_or([0.0, 0.0, 0.0]);
-            if !instance_chunk_visible(&state.scene, position) {
+            let bounds = preview_bounds.filter(|(_, _, target)| target == &instance.id).map(|(_, bounds, _)| *bounds);
+            if bounds.is_none() && !instance_chunk_visible(&state.scene, position) {
                 continue;
             }
-            let (min, max) = transform_aabb(instance.model, mesh_min, mesh_max);
+            let (local_min, local_max) = bounds.unwrap_or((mesh_min, mesh_max));
+            let (min, max) = transform_aabb(instance.model, local_min, local_max);
             if shadow.enabled && aabb_intersects_frustum(&shadow_planes, min, max) {
                 shadow_instances.push(instance.clone());
             }
@@ -160,7 +174,8 @@ pub fn render_world_3d(
                 culled_count += 1;
             }
         }
-        if !instances.is_empty() || !painted_instances.is_empty() || !celebration_instances.is_empty() || !authored_instances.is_empty() || !shadow_instances.is_empty() {
+        let preview_source = component_target.is_some_and(|target| draw.instances.iter().any(|instance| instance.id == target));
+        if preview_source || !instances.is_empty() || !painted_instances.is_empty() || !celebration_instances.is_empty() || !authored_instances.is_empty() || !shadow_instances.is_empty() {
             needed_mesh_keys.insert(draw.mesh_key.clone());
             gpu.ensure_mesh(&draw.mesh_key, mesh_version, mesh);
         }
@@ -249,7 +264,7 @@ pub fn render_world_3d(
     } else {
         None
     };
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, theme, &camera, inner, &mut line_vertices);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, theme, &camera, inner, component_preview, &mut line_vertices);
     append_engagement_preview_lines(&state.scene, theme, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
     append_pick_target_hover_lines(&state.selection, theme, &camera, inner, &mut line_vertices);
     append_tool_pick_lines(&state.selection, &state.interaction, &state.scene, &state.overlay, theme, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
@@ -395,7 +410,14 @@ pub fn render_world_3d(
     }
     culled_draws.extend(extra_draws);
     culled_draws.extend(terrain_draws);
-    sort_world3d_translucent_material_draws(&state.scene.meshes, view_proj, &mut material_draws);
+    if let Some((identity, _, instance_id)) = resident_preview.as_ref() {
+        component_draws::retarget_draws(&mut shadow_draws, identity, instance_id);
+        component_draws::retarget_draws(&mut culled_draws, identity, instance_id);
+        component_draws::retarget_draws(&mut translucent_draws, identity, instance_id);
+        component_draws::retarget_material_draws(&mut material_draws, identity, instance_id);
+    }
+    let preview_sort_bounds = resident_preview.as_ref().map(|(identity, bounds, _)| (identity.key(), identity.version(), *bounds));
+    semio_os_infinite_world_scene::sort_world3d_translucent_material_draws_with_preview(&state.scene.meshes, view_proj, &mut material_draws, preview_sort_bounds);
     retain_ensured_world_draws(gpu, &mut shadow_draws);
     retain_ensured_world_draws(gpu, &mut culled_draws);
     retain_ensured_world_draws(gpu, &mut translucent_draws);
@@ -490,6 +512,15 @@ pub fn render_world_3d(
         let ratio = (status.progress[2].min(total) / total) as f32;
         let tone = if status.state == 6 { theme.text } else { theme.text_element };
         ctx.draw.push_solid([inner.x + 12.0, inner.y + 54.0, 160.0 * ratio, 3.0], tone);
+    }
+    if component_preview_active {
+        if let Some(progress) = state.component_preview_selection.progress() {
+            let (label, fraction) = progress.presentation(state.session.modelling_locale);
+            let x = inner.x + 12.0;
+            let y = inner.y + 22.0;
+            draw_text(ctx, label, x, y, theme.font_size_small, theme.text);
+            ctx.draw.push_solid([x, y + theme.font_size_small + 3.0, inner.w.min(160.0) * fraction, 3.0], theme.text_element);
+        }
     }
     if scene.world_3d.is_none() {
         draw_text(ctx, "world-3d (empty)", inner.x + 12.0, inner.y + 20.0, theme.font_size_small, theme.text_muted);

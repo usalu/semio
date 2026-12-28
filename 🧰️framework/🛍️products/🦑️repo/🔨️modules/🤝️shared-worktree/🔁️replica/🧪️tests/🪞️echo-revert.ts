@@ -43,6 +43,7 @@ test("a local write of the content an apply just replaced is held back, reported
   await followOnceV1(b);
   expect(readFileSync(join(second,path),"utf8")).toBe(applied);
   expect(events.some(event=>event.event==="echo-restored"&&event.path===path)).toBe(true);
+  expect(JSON.parse(readFileSync(join(second,".cache/f/pending-restores.json"),"utf8")).rows[path]).toBeUndefined();
   await settle();
   expect(a.files.get(path)?.sha256).toBe(head);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
@@ -81,4 +82,9 @@ test("a fresh local write of the older content on the machine that applied the h
   expect(readFileSync(join(second,path),"utf8")).toBe(committed);
   expect(a.files.get(path)?.sha256).toBe(b.files.get(path)?.sha256);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
+},120_000);
+
+test("an edit made after a restore was queued is retained",async()=>{
+ const {a,b,second,first,clock,write,settle}=await world();
+ try{write(first,committed);await settle();write(first,applied);await settle();write(second,committed);const old=new Date(Date.now()-3_600_000);utimesSync(join(second,path),old,old);await publishOnceV1(b);clock.now+=b.settings.echoRevertSeconds*1000+1;await publishOnceV1(b);write(second,"later edit\n");await followOnceV1(b);expect(readFileSync(join(second,path),"utf8")).toBe("later edit\n");}finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);

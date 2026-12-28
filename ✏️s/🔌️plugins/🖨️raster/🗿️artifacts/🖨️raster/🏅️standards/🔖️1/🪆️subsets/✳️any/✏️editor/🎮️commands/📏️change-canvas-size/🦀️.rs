@@ -53,6 +53,16 @@ pub fn change(payload: &ChangeCanvasSize, expected: RasterCanvas) -> Result<Opti
     Ok((canvas != expected).then(|| ChangeCanvas { expected, canvas }))
 }
 
+/// 🖼️ The canvas an image imported into a document without layers takes, in the import's own edit: the image's size,
+/// centred where its layer sits. `None` when the document has layers, already has that canvas, or cannot cover it.
+pub fn first_image(snapshot: &RasterSnapshot, width: u32, height: u32) -> Option<RasterMutation> {
+    if !snapshot.layers.is_empty() {
+        return None;
+    }
+    let canvas = RasterCanvas::centered(width, height);
+    (canvas.validate().is_ok() && canvas != snapshot.canvas).then(|| RasterMutation::ChangeCanvas(ChangeCanvas { expected: snapshot.canvas, canvas }))
+}
+
 pub fn handle(payload: &ChangeCanvasSize, doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     Ok(Emit::mutations(change(payload, doc.snapshot.canvas).map_err(fault)?.map(RasterMutation::ChangeCanvas).into_iter().collect()))
 }

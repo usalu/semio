@@ -1,0 +1,56 @@
+{
+  "groups": [
+    {
+      "tag": "stdio",
+      "members": [
+        {
+          "pluginId": "stdio-text",
+          "status": "loaded"
+        },
+        {
+          "pluginId": "stdio-video",
+          "status": "available"
+        }
+      ]
+    },
+    {
+      "tag": "video",
+      "members": [
+        {
+          "pluginId": "stdio-video",
+          "status": "available"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "locale": "en",
+      "load": "Load",
+      "reload": "Reload",
+      "unload": "Unload",
+      "cancel": "Cancel",
+      "progress": "Updating stdio · 1 / 2",
+      "result": "stdio · Cancelled · 1 / 2"
+    },
+    {
+      "locale": "de",
+      "load": "Laden",
+      "reload": "Neu laden",
+      "unload": "Entladen",
+      "cancel": "Abbrechen",
+      "progress": "Gruppe stdio wird aktualisiert · 1 / 2",
+      "result": "stdio · Abgebrochen · 1 / 2"
+    }
+  ],
+  "identifierCases": [
+    {
+      "tag": "discovery",
+      "pluginIds": [
+        "actions",
+        "result",
+        "refresh"
+      ]
+    }
+  ]
+}

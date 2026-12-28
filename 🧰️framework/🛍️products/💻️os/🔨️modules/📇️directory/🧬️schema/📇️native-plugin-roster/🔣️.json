@@ -1,0 +1,39 @@
+{
+  "schema": "semio.hub.space-native-roster/v1",
+  "spaceId": "atelier-1",
+  "roster": {
+    "packages": [
+      {
+        "pluginId": "base",
+        "packageId": "semio:base",
+        "version": "1.0.0",
+        "componentSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "descriptorSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "receiptSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "dependencies": [],
+        "tags": [
+          "core"
+        ]
+      },
+      {
+        "pluginId": "editor",
+        "packageId": "semio:editor",
+        "version": "1.0.0",
+        "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "descriptorSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "receiptSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "dependencies": [
+          {
+            "pluginId": "base",
+            "version": "=1.0.0"
+          }
+        ],
+        "tags": [
+          "native",
+          "render"
+        ]
+      }
+    ],
+    "identity": "46f03e2c94b1eef5e053287b58d697aad00f4ba612fa85bcbaf5eae47f0c842d"
+  }
+}

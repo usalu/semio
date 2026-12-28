@@ -63,6 +63,7 @@ mod worker {
     fn accept() -> Attest { Arc::new(|_, _, _, _| true) }
     fn until(check: impl Fn() -> bool) -> bool { let end = Instant::now() + Duration::from_secs(3); while !check() && Instant::now() < end { std::thread::sleep(Duration::from_millis(10)); } check() }
 
+
     const PRINT: &str = r#"echo "Waiting / Warten" >&2; cat "$CHUNKS"; if [ "$EXITS" = 1 ]; then exit 1; fi; cat >/dev/null; echo closed > "$MARKER""#;
 
     #[test]

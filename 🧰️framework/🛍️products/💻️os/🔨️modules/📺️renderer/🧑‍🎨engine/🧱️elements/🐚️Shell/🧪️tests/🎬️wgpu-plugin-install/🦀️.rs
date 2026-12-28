@@ -192,3 +192,62 @@ fn retained_cancellation_targets_only_the_painted_plugin_operation() {
     dispatch(&mut shell, next_id);
     assert!(cancel.is_cancelled_now());
 }
+
+/// 🧪️ Drives real Hub group actions in one native Shell with release-produced artifacts.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+#[ignore = "requires a live authenticated Hub and release-produced native module catalogue"]
+fn live_native_hub_group_actions_preserve_the_retained_session() {
+    use std::time::{Duration, Instant};
+    let modules = std::path::PathBuf::from(std::env::var("SEMIO_NATIVE_GROUP_MODULES").expect("release module root"));
+    let anchor = std::env::var("SEMIO_NATIVE_GROUP_ANCHOR").expect("resident anchor plugin");
+    let space = std::env::var("SEMIO_NATIVE_GROUP_SPACE").expect("authenticated Hub space");
+    let tag = std::env::var("SEMIO_NATIVE_GROUP_TAG").expect("remote group tag");
+    let entries = semio_framework_async::block_on(semio_renderer_wgpu_program_bridge::load_wasm_plugins(&anchor, &modules)).expect("release native modules");
+    let mut shell = ShellState::new(entries, anchor, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).boot()).expect("native Shell boot");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while shell.directory.identity.is_none() && Instant::now() < deadline {
+        semio_framework_async::block_on(PointerCtx::of(&mut shell).pump_sync_events());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(shell.directory.identity.is_some(), "live Hub identity unavailable");
+    let session = shell.docs.session.as_ref().map(|s| (s.plugin_id.clone(), s.app.id.clone(), s.instance_id)).expect("anchor session retained");
+    shell.directory.set_hub_workspace_open_space(Some(space));
+    let dispatch = |shell: &mut ShellState, action: &str, args: Option<semio_framework::DslValue>| {
+        semio_framework_async::block_on(ActionsCtx::of(shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: action.into(), args })).expect("framework action");
+    };
+    dispatch(&mut shell, "refreshHubPlugins", None);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while shell.directory.native_hub_plugin_roster().is_none() && Instant::now() < deadline {
+        semio_framework_async::block_on(ActionsCtx::of(&mut shell).poll_native_plugin_reload());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let (offer, roster) = shell.directory.native_hub_plugin_roster().expect("authenticated native roster");
+    let members: Vec<String> = roster.roster.packages.iter().filter(|p| p.tags.contains(&tag)).map(|p| p.plugin_id.clone()).collect();
+    assert!(!members.is_empty(), "Hub roster has no selected tag");
+    assert!(members.iter().all(|id| shell.plugins.plugins.iter().all(|entry| &entry.plugin_id != id)), "fixture group must not already reside");
+    let args = || semio_renderer_wgpu_host_base::action_args_json!({ "tag": tag, "nativeHubOffer": offer.to_string() });
+    let wait = |shell: &mut ShellState| {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while shell.plugins.native_hub_group_load.is_some() && Instant::now() < deadline {
+            semio_framework_async::block_on(ActionsCtx::of(shell).poll_native_plugin_reload());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(shell.plugins.native_hub_group_load.is_none(), "native Hub group timed out");
+        assert_eq!(shell.docs.session.as_ref().map(|s| (s.plugin_id.clone(), s.app.id.clone(), s.instance_id)), Some(session.clone()), "anchor session changed");
+    };
+    dispatch(&mut shell, "loadPluginGroup", args()); wait(&mut shell);
+    assert!(members.iter().all(|id| shell.plugins.plugins.iter().any(|entry| &entry.plugin_id == id)), "group load incomplete");
+    let old: Vec<_> = shell.plugins.plugins.iter().filter(|entry| members.contains(&entry.plugin_id)).cloned().collect();
+    dispatch(&mut shell, "reloadPluginGroup", args()); wait(&mut shell);
+    assert!(old.iter().all(|entry| shell.plugins.plugins.iter().any(|current| current.plugin_id == entry.plugin_id && !current.same_native_identity(entry))), "reload did not replace every member");
+    let before_cancel: Vec<_> = shell.plugins.plugins.iter().filter(|entry| members.contains(&entry.plugin_id)).cloned().collect();
+    dispatch(&mut shell, "reloadPluginGroup", args());
+    let operation = shell.plugins.plugin_install.as_ref().expect("reload operation").operation_id().to_string();
+    dispatch(&mut shell, semio_renderer_wgpu_shell_plugins::CANCEL_PLUGIN_INSTALL_ACTION, semio_renderer_wgpu_host_base::action_args_json!({ "operation": operation }));
+    wait(&mut shell);
+    assert!(before_cancel.iter().all(|entry| shell.plugins.plugins.iter().any(|current| current.plugin_id == entry.plugin_id && current.same_native_identity(entry))), "cancel changed resident tenure");
+    dispatch(&mut shell, "unloadPluginGroup", args()); wait(&mut shell);
+    assert!(members.iter().all(|id| shell.plugins.plugins.iter().all(|entry| &entry.plugin_id != id)), "group unload incomplete");
+}

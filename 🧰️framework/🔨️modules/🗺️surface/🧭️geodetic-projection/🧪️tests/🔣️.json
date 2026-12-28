@@ -1,0 +1,126 @@
+{
+ "inverseToleranceMetres": 1.0,
+ "cases": [
+  {
+   "epsg": 32632,
+   "geographic": [
+    9.0,
+    47.0
+   ],
+   "projected": [
+    500000.0,
+    5205164.1105
+   ],
+   "tolerance": 0.01
+  },
+  {
+   "epsg": 32632,
+   "geographic": [
+    7.4386,
+    46.9511
+   ],
+   "projected": [
+    381186.3862,
+    5200913.2632
+   ],
+   "tolerance": 0.01
+  },
+  {
+   "epsg": 32633,
+   "geographic": [
+    16.5,
+    68.2
+   ],
+   "projected": [
+    562160.4136,
+    7565918.334
+   ],
+   "tolerance": 0.01
+  },
+  {
+   "epsg": 32756,
+   "geographic": [
+    151.21,
+    -33.87
+   ],
+   "projected": [
+    334435.7061,
+    6250816.3977
+   ],
+   "tolerance": 0.01
+  },
+  {
+   "epsg": 32632,
+   "geographic": [
+    11.9,
+    0.5
+   ],
+   "projected": [
+    822823.9625,
+    55336.3776
+   ],
+   "tolerance": 0.01
+  },
+  {
+   "epsg": 3857,
+   "geographic": [
+    8.55,
+    47.37
+   ],
+   "projected": [
+    951781.6463,
+    6002677.9975
+   ],
+   "tolerance": 0.001
+  },
+  {
+   "epsg": 3857,
+   "geographic": [
+    -122.4194,
+    37.7749
+   ],
+   "projected": [
+    -13627665.2712,
+    4547675.3543
+   ],
+   "tolerance": 0.001
+  },
+  {
+   "epsg": 3857,
+   "geographic": [
+    151.21,
+    -33.87
+   ],
+   "projected": [
+    16832620.2029,
+    -4011359.5311
+   ],
+   "tolerance": 0.001
+  },
+  {
+   "epsg": 2056,
+   "tolerance": 0.05,
+   "source": "swisstopo, approximate formulas, worked example",
+   "geographic": [
+    8.730497222222223,
+    46.044130555555554
+   ],
+   "projected": [
+    2699999.76,
+    1099999.97
+   ]
+  },
+  {
+   "epsg": 21781,
+   "tolerance": 0.05,
+   "geographic": [
+    8.730497222222223,
+    46.044130555555554
+   ],
+   "projected": [
+    699999.76,
+    99999.97
+   ]
+  }
+ ]
+}

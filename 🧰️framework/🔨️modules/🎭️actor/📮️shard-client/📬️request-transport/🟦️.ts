@@ -13,6 +13,8 @@ export class ShardRequestTransport {
   private readonly closingSources = new Set<bigint>();
   private readonly terminalActorFailures = new WeakMap<Error, ShardActivation>();
   private readonly reportedTerminalActors = new WeakSet<ShardActivation>();
+  private readonly announcedTerminalActors = new WeakSet<ShardActivation>();
+  private readonly unfinishedCommands = new Set<string>();
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
 
   /** 📍 Claims the first accounted terminal Poll failure of this live activation for host reporting. */
@@ -109,7 +111,25 @@ export class ShardRequestTransport {
     }
     if (message.kind === "core-module") {
       const activation = this.state.actorActivations.get(message.actorId);
-      if (activation && activation.available && activation.slot === slot && activation.generation === message.activationGeneration) void this.state.coreModules.acquire(String(activation.generation), message.url, message.module);
+      if (activation && activation.available && activation.slot === slot && activation.generation === message.activationGeneration) void this.state.coreModules.acquire(String(activation.generation), message.url, message.module, activation.memoryBytes);
+      return;
+    }
+    if (message.kind === "original-activation-unadopted") {
+      const original = this.state.originalClosures.get(message.operation);
+      if (!original || original.slot !== slot || original.actorId !== message.actorId || original.generation !== message.activationGeneration || original.originalAdmission.operation !== message.operation || original.originalAdmission.generation !== message.generation || original.unadoptedRequestId !== message.requestId || original.activated || this.closingSources.has(message.operation)) return;
+      this.closingSources.add(message.operation);
+      void this.state.originalWorkStock.returnClosed(original.originalAdmission, true).then(() => {
+        this.state.originalClosures.delete(message.operation);
+        this.state.originalReturns.delete(message.operation);
+        this.state.coreModules.release(String(original.generation));
+        if (this.state.actorActivations.get(original.actorId) === original) {
+          this.state.actorActivations.delete(original.actorId);
+          if (this.state.actorShard.get(original.actorId) === slot.index) this.state.actorShard.delete(original.actorId);
+          slot.actorIds.delete(original.actorId);
+        }
+        original.available = false;
+        this.hub.routing.recycleIdle(slot, message.operation);
+      }).catch(() => {}).finally(() => this.closingSources.delete(message.operation));
       return;
     }
     if (message.kind === "original-source-close") {
@@ -129,7 +149,11 @@ export class ShardRequestTransport {
       slot.pendingRequestIds.delete(message.requestId);
       if (entry.kind === "turn" && entry.actorId !== "") this.state.actorsPastFirstTurn.add(entry.actorId);
       this.recomputeOldestPending(slot);
-      if (message.ok) entry.resolve(message.value);
+      if (message.ok) {
+        const last = Array.isArray(message.value) ? message.value.at(-1) : message.value;
+        if (entry.kind === "turn" && (last as { status?: { tag?: string } } | undefined)?.status?.tag === "idle") this.unfinishedCommands.delete(entry.actorId);
+        entry.resolve(message.value);
+      }
       else {
         const error = graftWorkerStack(entry.actorId, message.error, message.stack, message.type, message.framesBytes, message.retryableLifecycle, message.fault);
         const terminal = message.terminalActor;
@@ -137,6 +161,10 @@ export class ShardRequestTransport {
           terminal.actorId === entry.actorId && terminal.activationGeneration === entry.activationGeneration) {
           const activation = this.hub.activations.inboundActivation(slot, terminal.actorId, terminal.activationGeneration);
           if (activation) this.terminalActorFailures.set(error, activation);
+          if (activation && !this.announcedTerminalActors.has(activation)) {
+            this.announcedTerminalActors.add(activation);
+            this.state.onActorTerminal?.(terminal.actorId, error.message, this.unfinishedCommands.delete(terminal.actorId));
+          }
         }
         entry.reject(error);
       }
@@ -215,6 +243,7 @@ export class ShardRequestTransport {
       const activationGeneration = message.kind === "turn" || message.kind === "frame" ? message.activationGeneration : undefined;
       this.state.pending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, slot, startedAtMs, actorId, activationGeneration, kind: message.kind, firstTurn, output });
       slot.pendingRequestIds.add(requestId);
+      if (message.kind === "turn" && message.commandPage !== undefined) this.unfinishedCommands.add(actorId);
       if (slot.heartbeat.oldestPendingStartedAtMs === null) slot.heartbeat.oldestPendingStartedAtMs = startedAtMs;
       try { slot.worker.postMessage(message.kind === "turn" ? { ...message, postedAtEpochMs: hopTraceEpochNowMs() } : message); posted?.(); }
       catch (error) {

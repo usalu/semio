@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ui.row-action-sweep.v1",
+  "title": "RowActionSweep",
+  "description": "A drag that starts on a toggle row action and passes further rows of the same action dispatches its verb once. The targets' argument objects are joined: list members are concatenated without repeats, every other member must be equal in all of them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rows", "merged"],
+  "properties": {
+    "name": { "type": "string" },
+    "rows": { "type": "array", "items": { "type": "object" } },
+    "merged": { "type": ["object", "null"] }
+  }
+}

@@ -88,6 +88,18 @@ for (const fixture of fieldOwnership.labelRows) it("associates the published con
   act(() => publish(4, replacement, { type: "text", text: fixture.description }));
   expect(label().tagName).toBe("SPAN");
   expect(label().hasAttribute("for")).toBe(false);
+
+  act(() => store.loadSnapshot({ surface, revision: 5, root: 0, layoutEpoch: 0n, nodes: [
+    record(0, "fields", { type: "container" }, [1, 3]),
+    record(1, field, { type: "container", role: "field", label: fixture.label }, [2]),
+    record(2, control, { type: "input", kind: "number", value: "1" }, []),
+    record(3, fieldOwnership.otherField, { type: "container", role: "field", label: fixture.otherLabel }, [4]),
+    { ...record(4, fieldOwnership.otherControl, { type: "input", kind: "number", value: "2" }, []), disabled: true },
+  ] } as any));
+  const first = view.getByRole("spinbutton", { name: fixture.label }) as HTMLInputElement;
+  const second = view.getByRole("spinbutton", { name: fixture.otherLabel }) as HTMLInputElement;
+  expect([first.value, second.value]).toEqual(["1", "2"]);
+  expect([first.disabled, second.disabled]).toEqual([false, true]);
 });
 
 
@@ -549,19 +561,25 @@ for (const ending of ["applied", "refused", "rejected"] as const) it(`keeps a re
   publish(crossInputs.baseRevision, 1);
   const view = render(createElement(UiNodeView, { store, id: 1, context }));
   const button = view.getByRole("button", { name: law.button.label }) as HTMLButtonElement;
+  button.focus();
   fireEvent.click(button);
   fireEvent.click(button);
   expect(intents).toHaveLength(law.button.pendingDispatches);
-  expect(button.disabled).toBe(true);
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
   expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(document.activeElement).toBe(button);
   act(() => publish(crossInputs.firstRevision, 2));
-  expect(button.disabled).toBe(true);
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
   await act(async () => {
     if (ending === "rejected") reject(new Error("transport ended"));
     else complete(ending === "applied" ? { kind: "applied", inputSeq: 1, commit: { operation: "1", revision: crossInputs.firstRevision } } : { kind: "refused", inputSeq: 1, reason: "mutation-rejected", retryable: false });
   });
   expect(button.disabled).toBe(false);
   expect(button.hasAttribute("aria-busy")).toBe(false);
+  expect(button.hasAttribute("aria-disabled")).toBe(false);
+  expect(document.activeElement).toBe(button);
   fireEvent.click(button);
   expect(intents).toHaveLength(law.button.settledDispatches);
   expect(intents[1].args.revision).toBe(crossInputs.firstRevision);
@@ -585,9 +603,11 @@ it("a retired button completion cannot release the replacement owner's pending a
   fireEvent.click(button);
   expect(completions).toHaveLength(law.settledDispatches);
   await act(async () => completions[0]!());
-  expect(button.disabled).toBe(true);
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
   await act(async () => completions[1]!());
   expect(button.disabled).toBe(false);
+  expect(button.hasAttribute("aria-disabled")).toBe(false);
   owners.retireAll();
 });
 
@@ -921,8 +941,11 @@ for (const [provider, label] of [["xlsx-formula-en", "Function suggestions"], ["
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "=SU", selectionStart: 3, selectionEnd: 3 } });
   expect(view.getByRole("listbox", { name: label })).toBeDefined();
-  expect(view.getByRole("option", { name: "SUM" })).toBeDefined();
+  expect(view.getByRole("option", { name: "SUBSTITUTE", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
   fireEvent.keyDown(input, { key: "ArrowDown" });
+  expect(view.getByRole("option", { name: "SUBTOTAL", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  expect(view.getByRole("option", { name: "SUM", selected: true }).id).toBe(input.getAttribute("aria-activedescendant"));
   fireEvent.keyDown(input, { key: "Enter" });
   expect(input.value).toBe("=SUM(");
   expect(view.getByRole("status", { name: provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments" }).textContent).toContain(provider === "xlsx-formula-de" ? "Zahl1" : "number1");

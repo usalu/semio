@@ -6,5 +6,6 @@
   "lodMode": "automatic",
   "layerStrokeScale": {},
   "layerOrder": [],
-  "freePlacement": true
+  "freePlacement": true,
+  "tableView": ""
 }

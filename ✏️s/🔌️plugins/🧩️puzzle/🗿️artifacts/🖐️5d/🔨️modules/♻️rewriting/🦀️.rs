@@ -222,7 +222,7 @@ fn grip_templates(basis: &Puzzle5dSnapshot, catalog: &Puzzle5dKindCatalogs, kind
         return entry.grips.iter().enumerate().map(|(index, template)| Puzzle5dGrip {
             id: if template.id.is_empty() { format!("v{index}") } else { template.id.clone() },
             grip_kind: template.grip_kind.clone(),
-            grip_2d: Puzzle5dGrip2d { angle: template.t.unwrap_or_default(), radius: template.radius, ..Default::default() },
+            grip_2d: Puzzle5dGrip2d { angle: template.angle_2d.unwrap_or_default(), radius: template.radius_2d, ..Default::default() },
             grip_3d: Puzzle5dGrip3d {
                 position: template.point, direction: Some(template.direction), radius: template.radius,
                 label: (!template.label.is_empty()).then(|| template.label.clone()),

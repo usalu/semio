@@ -7,10 +7,12 @@ import { canvasFitKeyScopeV1 } from "../../📐️Canvas2dHost/🧭️navigation
 import { fitCameraFromBounds, world3dBoundsRadius, WORLD3D_FRAME_BOUNDS_MARGIN, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
 import { worldFitBoundsV1, worldViewFitShareV1, type WorldBoundsV1 } from "./🟦️.ts";
 import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
+import { worldDrawnScene } from "../🧱️instance-layers/🔲️drawn-scene/🟦️.ts";
 
 type Flight = { startedAt: number; readonly from: WorldCameraState; readonly to: WorldCameraState };
 
-export function WorldViewFit({ hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
+export function WorldViewFit({ keyBound, hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
+  readonly keyBound: (event: KeyboardEvent) => boolean;
   readonly hostRef: RefObject<HTMLDivElement | null>;
   readonly groupRef: RefObject<Group | null>;
   readonly instances: readonly WorldInstanceRecord[];
@@ -27,12 +29,16 @@ export function WorldViewFit({ hostRef, groupRef, instances, meshes, selectedIds
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const scope = canvasFitKeyScopeV1(event, hostRef.current);
-      if (!scope) return;
+      if (!scope || keyBound(event)) return;
       const now = latest.current;
       const selected = new Set([...now.selectedIds, ...now.instances.filter((instance) => instance.selected).map((instance) => instance.id)]);
-      let bounds: WorldBoundsV1 | null = worldFitBoundsV1(now.instances, now.meshes, scope === "selection" ? selected : null);
       const drawn = scope === "all" && groupRef.current ? new Box3().setFromObject(groupRef.current) : null;
+      let bounds: WorldBoundsV1 | null = null;
       if (drawn && !drawn.isEmpty()) bounds = [[drawn.min.x, drawn.min.y, drawn.min.z], [drawn.max.x, drawn.max.y, drawn.max.z]];
+      else {
+        const posed = worldDrawnScene(groupRef.current, now.instances, now.meshes);
+        bounds = worldFitBoundsV1(posed.instances, posed.meshes, scope === "selection" ? selected : null);
+      }
       if (!bounds) return;
       event.preventDefault();
       const [minimum, maximum] = bounds;
@@ -45,7 +51,7 @@ export function WorldViewFit({ hostRef, groupRef, instances, meshes, selectedIds
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [controls, groupRef, hostRef, invalidate, rig]);
+  }, [controls, groupRef, hostRef, invalidate, keyBound, rig]);
   useFrame(() => {
     const current = flight.current;
     if (!current) return;

@@ -15,9 +15,10 @@
  * `WorldCanvas`/`WorldOrbitGated` become DOM stand-ins that expose the two callbacks a real canvas would
  * call (`onPointerMissed`, `onCamera`). Every handler under test is the host's own.
  */
+import { Blob as NodeBlob } from "node:buffer";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactNode } from "react";
-import { PerspectiveCamera, Vector3 } from "three";
+import { Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🖱️pointer-gestures.json" with { type: "json" };
 import relocate from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🚚️relocate-gesture.json" with { type: "json" };
@@ -66,6 +67,13 @@ function gizmoPose(camera: { readonly position: readonly number[]; readonly targ
  * render so a test can play a background click or a completed orbit without a WebGL context. */
 const seams: { resetCamera: (() => void) | null; onPointerMissed: ((event: MouseEvent) => void) | null; onCamera: ((camera: CameraPose) => void) | null; onGizmo: ((camera: CameraPose & { projectionSpec: WorldProjectionSpec }) => void) | null; onPendingProjectionClear: (() => void) | null; externalPendingProjection: WorldProjectionSpec | null; projectionSpec: WorldProjectionSpec | null; rigState: (CameraPose & { readonly fov: number; readonly projection: string; readonly projectionSpec?: WorldProjectionSpec }) | null } = { resetCamera: null, onPointerMissed: null, onCamera: null, onGizmo: null, onPendingProjectionClear: null, externalPendingProjection: null, projectionSpec: null, rigState: null };
 let canvasRenders = 0;
+let pictureView: WorldPictureView | null = null;
+const downloads = vi.hoisted(() => ({ picture: vi.fn() }));
+
+vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({
+  ...(await original<object>()),
+  downloadMediaExportBytes: downloads.picture,
+}));
 
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
@@ -79,7 +87,12 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   camera.updateMatrixWorld(true);
   camera.updateProjectionMatrix();
   const initialCamera = camera.clone();
-  const state = { camera, gl: { domElement: { clientWidth: localFixture.viewport.width, clientHeight: localFixture.viewport.height } }, scene: new three.Scene(), size: { width: localFixture.viewport.width, height: localFixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: (): { camera: typeof camera; controls: null } => ({ camera, controls: null }) };
+  const canvas = document.createElement("canvas");
+  Object.defineProperties(canvas, {
+    clientWidth: { value: localFixture.viewport.width },
+    clientHeight: { value: localFixture.viewport.height },
+  });
+  const state = { camera, gl: { domElement: canvas }, scene: new three.Scene(), size: { width: localFixture.viewport.width, height: localFixture.viewport.height }, raycaster: new three.Raycaster(), invalidate: () => {}, get: () => pictureView ?? { camera, controls: null } };
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => { seams.resetCamera = () => camera.copy(initialCamera); return selector ? selector(state) : state; }, useLoader: () => null };
 });
 
@@ -115,6 +128,9 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
   };
 });
 
+import picturePublication from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🖼️picture-publication.json";
+import { WorldPictureRequest } from "../../🧱️elements/🌐️World3dHost/🖼️picture/🟦️.tsx";
+import type { WorldPictureStatus, WorldPictureView } from "../../🧱️elements/🌐️World3dHost/🖼️picture/🟦️.ts";
 import { World3dHost } from "../../🧱️elements/🌐️World3dHost/🟦️.tsx";
 import { getWorldCatalogueDropPreview } from "../../🧱️elements/🌐️World3dHost/🗂️catalogue-drop/🟦️.tsx";
 import { componentPickMergeMode } from "../../🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx";
@@ -126,6 +142,76 @@ import { SetWindowIconContext, SetWindowTitleContext } from "../../🧱️elemen
 import { LocalDocumentOwnerContext, LocalDocumentOwnerRegistryV1 } from "../../🧱️elements/🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { collectLocalPresenceWindowViewsV1, publishArtifactPresenceRosterV1, clearArtifactPresenceRosterV1, publishLocalPresenceActorV1 } from "../../🧱️elements/👕️canvas-presence/🟦️.ts";
 const presenceOwners = new LocalDocumentOwnerRegistryV1();
+
+it("publishes only the live mounted picture request", async () => {
+  const { initial, retired, current, bytes } = picturePublication;
+  const completion: Array<(blob: Blob | null) => void> = [];
+  pictureView = {
+    gl: {
+      domElement: { toBlob: (done) => { completion.push(done); } },
+      capabilities: { maxTextureSize: 4096 },
+      getPixelRatio: () => 1,
+      setPixelRatio: () => {},
+      getSize: () => new Vector2(32, 24),
+      setSize: () => {},
+      getClearAlpha: () => 0,
+      setClearAlpha: () => {},
+      render: () => {},
+    },
+    scene: new Scene(),
+    camera: new PerspectiveCamera(),
+    invalidate: () => {},
+  };
+  downloads.picture.mockClear();
+  let frameId = 0;
+  let status: WorldPictureStatus | null = null;
+  const frames = new Map<number, FrameRequestCallback>();
+  const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+    frames.set(++frameId, callback);
+    return frameId;
+  });
+  const cancelFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(id => { frames.delete(id); });
+  const flushFrame = () => {
+    const pending = [...frames.values()];
+    frames.clear();
+    act(() => { for (const callback of pending) callback(0); });
+  };
+  const onStatus = (next: WorldPictureStatus | null) => { status = next; };
+  const element = (id: string) => <WorldPictureRequest request={{ id, filename: id, transparent: true }} onStatus={onStatus} />;
+  const canvas = render(element(initial));
+  try {
+    expect(completion).toHaveLength(0);
+    canvas.rerender(element(retired));
+    expect(status).toMatchObject({ error: false });
+    expect(completion).toHaveLength(0);
+    flushFrame();
+    expect(completion).toHaveLength(0);
+    flushFrame();
+    expect(completion).toHaveLength(1);
+    canvas.rerender(element(current));
+    flushFrame();
+    flushFrame();
+    expect(completion).toHaveLength(2);
+    await act(async () => {
+      const png = new NodeBlob([new Uint8Array(bytes)], { type: "image/png" });
+      completion[0]!(png);
+      completion[1]!(png);
+    });
+    expect(downloads.picture).toHaveBeenCalledExactlyOnceWith(`${current}.png`, "image/png", new Uint8Array(bytes));
+    canvas.rerender(element(current));
+    expect(frames.size).toBe(0);
+    canvas.rerender(element("cancel-before-frame"));
+    act(() => status?.cancel());
+    flushFrame();
+    expect(completion).toHaveLength(2);
+    expect(status).toBeNull();
+  } finally {
+    canvas.unmount();
+    requestFrame.mockRestore();
+    cancelFrame.mockRestore();
+    pictureView = null;
+  }
+});
 
 describe("leftover brush guest hover retain", () => {
   it("keeps the leftover vortex id on an armed brush window", () => {
@@ -199,7 +285,31 @@ function expectSelection(entry: Dispatched | undefined, expected: Gesture["expec
 
 export function testWorld3dInteraction(): void {
   describe("🖱️ world 3d host gestures on a domain-bound scene", () => {
-    beforeEach(() => seams.resetCamera?.());
+    beforeEach(() => {
+      seams.resetCamera?.();
+      const createElement = document.createElement.bind(document);
+      vi.spyOn(document, "createElement").mockImplementation((name, options) => {
+        const element = createElement(name, options);
+        if (name === "group") {
+          const ref = new Group();
+          Object.assign(element, {
+            userData: ref.userData, matrix: ref.matrix, position: ref.position, quaternion: ref.quaternion,
+            scale: ref.scale, updateMatrixWorld: ref.updateMatrixWorld.bind(ref),
+          });
+        } else if (name === "mesh") {
+          const ref = new Mesh();
+          Object.assign(element, { geometry: ref.geometry, updateMorphTargets: ref.updateMorphTargets.bind(ref) });
+        }
+        return element;
+      });
+    });
+
+    it("allocates no canvas texture for a terrainless preview", () => {
+      const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+      const view = mountHost();
+      expect(view.meshes).toHaveLength(fixture.scene.instances.length);
+      expect(getContext).not.toHaveBeenCalled();
+    });
     it("publishes the mounted orbit camera through the canonical document view and clears it on owner retirement", async () => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(fixture.viewport.width);
       vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(fixture.viewport.height);

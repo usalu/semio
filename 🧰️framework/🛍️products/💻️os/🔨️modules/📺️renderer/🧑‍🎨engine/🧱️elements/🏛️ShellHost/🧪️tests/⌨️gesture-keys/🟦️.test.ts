@@ -1,8 +1,9 @@
 /** ⌨️ The gesture key table, checked against a decision table SQLite evaluates on its own. */
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { cycleWindowV1, canvasKeepsEscapeV1, drawingSurfaceWindowV1, gestureWindowV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { cycleWindowV1, canvasKeepsEscapeV1, drawingSurfaceWindowV1, gestureInputWindowV1, windowGestureRunningV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import rows from "../🧫️fixtures/⌨️gesture-keys/🔣️.json";
+import inputs from "../🧫️fixtures/⌨️gesture-keys/input-window.json";
 
 const vote = new Database(":memory:").query(`
   WITH s AS (SELECT
@@ -38,9 +39,11 @@ for (const row of rows) test(row.name, () => {
 test("each window answers for its own canvas", () => {
   let held = { running: false, cycle: false };
   const remove = registerGestureProbeV1("plan", () => held);
-  expect(gestureWindowV1(["world", "plan"])).toBeNull();
+  expect(windowGestureRunningV1("plan")).toBe(false);
   held = { running: true, cycle: false };
-  expect(gestureWindowV1([null, "world", "plan"])).toBe("plan");
+  expect(windowGestureRunningV1("world")).toBe(false);
+  expect(windowGestureRunningV1(null)).toBe(false);
+  expect(windowGestureRunningV1("plan")).toBe(true);
   expect(cycleWindowV1("plan")).toBe(false);
   held = { running: false, cycle: true };
   expect(cycleWindowV1("plan")).toBe(true);
@@ -55,4 +58,17 @@ test("keeps Escape on a canvas that runs a gesture or holds an armed tool", () =
   expect(canvasKeepsEscapeV1({ running: false, surface: true, utility: "wall" })).toBe(true);
   expect(canvasKeepsEscapeV1({ running: false, surface: true, utility: "select" })).toBe(false);
   expect(canvasKeepsEscapeV1({ running: false, surface: false, utility: "wall" })).toBe(false);
+});
+
+test("gesture input uses the addressed mounted canvas", () => {
+  const oracle = new Database(":memory:");
+  try {
+    const expected = oracle.query(`SELECT key.id FROM (
+      SELECT coalesce(json_extract(?1,'$.entry'),json_extract(?1,'$.surface'),json_extract(?1,'$.focused')) AS id
+    ) AS key JOIN json_each(?1,'$.mounted') AS mounted ON mounted.value=key.id`);
+    for (const input of inputs) {
+      expect((expected.get(JSON.stringify(input)) as { id: string } | null)?.id ?? null,input.name).toBe(input.expected);
+      expect(gestureInputWindowV1(input.mounted,input.focused,input.entry,input.surface),input.name).toBe(input.expected);
+    }
+  } finally { oracle.close(); }
 });

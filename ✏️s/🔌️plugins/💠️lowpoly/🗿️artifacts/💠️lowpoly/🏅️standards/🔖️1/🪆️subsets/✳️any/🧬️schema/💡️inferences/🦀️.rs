@@ -46,6 +46,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
+use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::LowpolySnapshot, snapshot::LowpolyTransform};
 use framework_schema::ArtifactSchema;
 
@@ -107,16 +108,6 @@ mod tests;
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
 pub use crate::bounds::LowpolyBounds;
 //#endregion 🔁️Re-exports
-
-/// 🔄️ Semantic XYZ Euler degrees → quaternion `[x,y,z,w]`.
-
-pub fn euler_degrees_to_quaternion(rotation: [f32; 3]) -> [f64; 4] {
-    let to_rad = std::f64::consts::PI / 180.0;
-    let (sx, cx) = (f64::from(rotation[0]) * to_rad * 0.5).sin_cos();
-    let (sy, cy) = (f64::from(rotation[1]) * to_rad * 0.5).sin_cos();
-    let (sz, cz) = (f64::from(rotation[2]) * to_rad * 0.5).sin_cos();
-    [sx * cy * cz + cx * sy * sz, cx * sy * cz - sx * cy * sz, cx * cy * sz + sx * sy * cz, cx * cy * cz - sx * sy * sz]
-}
 
 /// 🧭️ Applies a unit quaternion to a local vector.
 pub fn rotate(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {

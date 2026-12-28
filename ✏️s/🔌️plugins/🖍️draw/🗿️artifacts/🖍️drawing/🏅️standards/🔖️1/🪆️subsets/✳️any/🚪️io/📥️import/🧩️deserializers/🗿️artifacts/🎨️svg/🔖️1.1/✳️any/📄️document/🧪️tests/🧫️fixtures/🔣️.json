@@ -9,15 +9,15 @@
       "layers": [
         {
           "kind": "group",
-          "id": "svg",
-          "name": "SVG",
+          "id": "svg.0",
+          "name": "Art",
           "visible": true,
           "locked": false,
-          "opacity": 1,
+          "opacity": 0.5,
           "blendMode": "normal",
           "transform": {
-            "x": 0,
-            "y": 0,
+            "x": 10,
+            "y": 20,
             "scaleX": 1,
             "scaleY": 1,
             "rotation": 0,
@@ -28,7 +28,7 @@
             "fill": {
               "kind": "solid",
               "color": [
-                0,
+                1,
                 0,
                 0,
                 1
@@ -37,16 +37,16 @@
           },
           "children": [
             {
-              "kind": "group",
-              "id": "svg.0",
-              "name": "Art",
+              "kind": "path",
+              "id": "svg.0.0",
+              "name": "Line",
               "visible": true,
               "locked": false,
-              "opacity": 0.5,
+              "opacity": 1,
               "blendMode": "normal",
               "transform": {
-                "x": 10,
-                "y": 20,
+                "x": 0,
+                "y": 0,
                 "scaleX": 1,
                 "scaleY": 1,
                 "rotation": 0,
@@ -64,113 +64,82 @@
                   ]
                 }
               },
-              "children": [
+              "segments": [
                 {
-                  "kind": "path",
-                  "id": "svg.0.0",
-                  "name": "Line",
-                  "visible": true,
-                  "locked": false,
-                  "opacity": 1,
-                  "blendMode": "normal",
-                  "transform": {
-                    "x": 0,
-                    "y": 0,
-                    "scaleX": 1,
-                    "scaleY": 1,
-                    "rotation": 0,
-                    "shear": 0
-                  },
-                  "attributes": {
-                    "fillRule": "nonzero",
-                    "fill": {
-                      "kind": "solid",
-                      "color": [
-                        1,
-                        0,
-                        0,
-                        1
-                      ]
-                    }
-                  },
-                  "segments": [
-                    {
-                      "kind": "move",
-                      "to": [
-                        0,
-                        0
-                      ]
-                    },
-                    {
-                      "kind": "line",
-                      "to": [
-                        20,
-                        10
-                      ]
-                    }
+                  "kind": "move",
+                  "to": [
+                    0,
+                    0
                   ]
                 },
                 {
-                  "kind": "path",
-                  "id": "svg.0.1",
-                  "name": "Box",
-                  "visible": true,
-                  "locked": false,
-                  "opacity": 0.75,
-                  "blendMode": "normal",
-                  "transform": {
-                    "x": 0,
-                    "y": 0,
-                    "scaleX": 1,
-                    "scaleY": 1,
-                    "rotation": 0,
-                    "shear": 0
-                  },
-                  "attributes": {
-                    "fillRule": "nonzero",
-                    "fill": {
-                      "kind": "solid",
-                      "color": [
-                        0,
-                        0,
-                        1,
-                        1
-                      ]
-                    }
-                  },
-                  "segments": [
-                    {
-                      "kind": "move",
-                      "to": [
-                        2,
-                        3
-                      ]
-                    },
-                    {
-                      "kind": "line",
-                      "to": [
-                        6,
-                        3
-                      ]
-                    },
-                    {
-                      "kind": "line",
-                      "to": [
-                        6,
-                        8
-                      ]
-                    },
-                    {
-                      "kind": "line",
-                      "to": [
-                        2,
-                        8
-                      ]
-                    },
-                    {
-                      "kind": "close"
-                    }
+                  "kind": "line",
+                  "to": [
+                    20,
+                    10
                   ]
+                }
+              ]
+            },
+            {
+              "kind": "path",
+              "id": "svg.0.1",
+              "name": "Box",
+              "visible": true,
+              "locked": false,
+              "opacity": 0.75,
+              "blendMode": "normal",
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "rotation": 0,
+                "shear": 0
+              },
+              "attributes": {
+                "fillRule": "nonzero",
+                "fill": {
+                  "kind": "solid",
+                  "color": [
+                    0,
+                    0,
+                    1,
+                    1
+                  ]
+                }
+              },
+              "segments": [
+                {
+                  "kind": "move",
+                  "to": [
+                    2,
+                    3
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    6,
+                    3
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    6,
+                    8
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    2,
+                    8
+                  ]
+                },
+                {
+                  "kind": "close"
                 }
               ]
             }

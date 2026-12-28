@@ -7,7 +7,15 @@
 // #endregion 🧲️Header
 
 /** 🧩️ The session a contributions closure is installed INTO — the receiver, never the contributor. */
-export type ContributionsSessionKey = { readonly pluginId: string; readonly instanceId: number };
+export type ContributionsSessionKey = {
+  readonly pluginId: string;
+  readonly appId: string;
+  readonly instanceId: number;
+  readonly consumedTopics: readonly string[];
+};
+
+/** 🪪️ The receiving instance: instance numbers are counted per plugin, so both name it. */
+export type ContributionsReceiverKey = Pick<ContributionsSessionKey, "pluginId" | "instanceId">;
 
 /** 🧩️ What ONE `publish` call actually did, so a caller logs a decision instead of inferring one. */
 export type ContributionsPublishOutcome =
@@ -25,10 +33,16 @@ export type ContributionsPublisherPorts<E> = {
   readonly install: (session: ContributionsSessionKey, json: string, environment: E) => Promise<void>;
 };
 
+/** 🎟️ The owner of a contributor mounted inside another app's surface. */
+export type ContributionsReceiverLease = {
+  readonly owner: object;
+  readonly isCurrent: () => boolean;
+};
+
 export type ContributionsPublisher<E> = {
-  readonly publish: (session: ContributionsSessionKey, environment: E) => Promise<ContributionsPublishOutcome>;
-  readonly retire: (instanceId: number) => void;
-  readonly installedFor: (instanceId: number) => string | null;
+  readonly publish: (session: ContributionsSessionKey, environment: E, lease?: ContributionsReceiverLease) => Promise<ContributionsPublishOutcome>;
+  readonly retire: (receiver: ContributionsReceiverKey) => void;
+  readonly installedFor: (receiver: ContributionsReceiverKey) => string | null;
 };
 
 /** 🔢️ One serial per manifest object: a reloaded or updated program carries a new manifest, so its contributions are packed and pushed again. */
@@ -53,40 +67,52 @@ let lastManifestSerial = 0;
  * The pack now depends on the receiver's `consumes` row and the loaded closure alone, so nothing is
  * awaited before the crossing.
  *
- * The pack is cut once per `(receiver plugin, registry generation)` and installed per
- * `(instanceId, content)`: the content is claimed BEFORE the guest crossing, so two overlapping
+ * Each receiver app reuses its latest pack for the same topic scope and registry generation. It is installed per
+ * `(pluginId, instanceId, content)`: the content is claimed BEFORE the guest crossing, so two overlapping
  * publishes never push it twice, and released when the crossing throws so a failure can be retried.
- * `retire(instanceId)` forgets what an instance that went away had installed.
+ * `retire(receiver)` forgets what an instance that went away had installed; a leased receiver is kept per owner of its lease.
  */
 export function createContributionsPublisher<E>(ports: ContributionsPublisherPorts<E>): ContributionsPublisher<E> {
-  const packByKey = new Map<string, string>();
+  const scopedPackLimit = 8;
+  const packsByApp = new Map<string, { revision: string; json: string }>();
   type Delivery = { installed?: string; pending?: { json: string; done: Promise<"installed" | "unchanged" | "retired"> } };
-  const deliveries = new Map<number, Delivery>();
+  const deliveries = new Map<string, Delivery>();
+  const receiverKey = ({ pluginId, instanceId }: ContributionsReceiverKey) => JSON.stringify([pluginId, instanceId]);
+  const leasedDeliveries = new WeakMap<object, Delivery>();
   return {
-    async publish(session, environment) {
+    async publish(session, environment, lease) {
       try {
-        const packKey = `${session.pluginId}::${ports.registryGeneration(environment)}`;
-        let json = packByKey.get(packKey);
-        if (json === undefined) {
-          json = ports.buildPack(session, environment);
-          packByKey.set(packKey, json);
+        if (lease && !lease.isCurrent()) return { status: "retired" };
+        const appKey = JSON.stringify([session.pluginId, session.appId]);
+        const topics = [...new Set(session.consumedTopics)].sort();
+        const revision = JSON.stringify([ports.registryGeneration(environment), topics]);
+        const cached = packsByApp.get(appKey);
+        const json = cached?.revision === revision ? cached.json : ports.buildPack(session, environment);
+        packsByApp.delete(appKey);
+        packsByApp.set(appKey, { revision, json });
+        if (packsByApp.size > scopedPackLimit) {
+          const oldest = packsByApp.keys().next();
+          if (!oldest.done) packsByApp.delete(oldest.value);
         }
-        if (json.length === 0 || (json === "[]" && deliveries.get(session.instanceId)?.installed === undefined && deliveries.get(session.instanceId)?.pending === undefined)) return { status: "empty" };
+        const id = receiverKey(session);
+        const lookup = () => lease ? leasedDeliveries.get(lease.owner) : deliveries.get(id);
+        const delivery: Delivery = lookup() ?? {};
+        if (json.length === 0 || (json === "[]" && delivery.installed === undefined && delivery.pending === undefined)) return { status: "empty" };
+        if (lease) leasedDeliveries.set(lease.owner, delivery);
+        else deliveries.set(id, delivery);
+        const isCurrent = () => lookup() === delivery && (!lease || lease.isCurrent());
         const pack = json;
-        const id = session.instanceId;
-        const delivery: Delivery = deliveries.get(id) ?? {};
-        deliveries.set(id, delivery);
         const previous = delivery.pending;
         if (previous?.json === pack) {
           const status = await previous.done;
-          return { status: status === "retired" || deliveries.get(id) !== delivery ? "retired" : "unchanged" };
+          return { status: status === "retired" || !isCurrent() ? "retired" : "unchanged" };
         }
         if (!previous && delivery.installed === pack) return { status: "unchanged" };
         const install = async () => {
-          if (deliveries.get(id) !== delivery) return "retired" as const;
+          if (!isCurrent()) return "retired" as const;
           if (delivery.installed === pack) return "unchanged" as const;
           await ports.install(session, pack, environment);
-          if (deliveries.get(id) !== delivery) return "retired" as const;
+          if (!isCurrent()) return "retired" as const;
           delivery.installed = pack;
           return "installed" as const;
         };
@@ -102,9 +128,9 @@ export function createContributionsPublisher<E>(ports: ContributionsPublisherPor
         return { status: "failed", reason: error instanceof Error ? error.message : String(error) };
       }
     },
-    retire(instanceId) {
-      deliveries.delete(instanceId);
+    retire(receiver) {
+      deliveries.delete(receiverKey(receiver));
     },
-    installedFor: (instanceId) => deliveries.get(instanceId)?.installed ?? null,
+    installedFor: (receiver) => deliveries.get(receiverKey(receiver))?.installed ?? null,
   };
 }

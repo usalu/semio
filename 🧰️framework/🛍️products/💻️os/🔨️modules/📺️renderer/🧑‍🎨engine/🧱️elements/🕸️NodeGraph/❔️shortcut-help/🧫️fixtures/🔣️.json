@@ -1,4 +1,8 @@
 {
+  "sections": [
+    { "language": "en", "initial": true, "toggled": false },
+    { "language": "de", "initial": true, "toggled": false }
+  ],
   "chords": [
     { "chord": ["mod", "a"], "apple": false, "language": "en", "names": ["Ctrl", "A"] },
     { "chord": ["mod", "a"], "apple": true, "language": "en", "names": ["Cmd", "A"] },

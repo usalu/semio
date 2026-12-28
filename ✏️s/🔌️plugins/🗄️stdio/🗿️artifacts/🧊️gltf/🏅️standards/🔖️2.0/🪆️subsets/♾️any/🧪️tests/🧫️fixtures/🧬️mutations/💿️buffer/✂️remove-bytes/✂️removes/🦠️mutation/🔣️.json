@@ -1,0 +1,12 @@
+{
+  "mutation": "removeBufferBytes",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "buffer": 0,
+      "byteLength": 4,
+      "removeBufferView": true,
+      "uri": null
+    }
+  }
+}

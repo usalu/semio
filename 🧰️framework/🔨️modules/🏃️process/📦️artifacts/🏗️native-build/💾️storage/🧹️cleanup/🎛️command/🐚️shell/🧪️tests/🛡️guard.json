@@ -1,0 +1,258 @@
+{
+ "cases": [
+  {
+   "name": "an empty shell is removed",
+   "mover": "shell",
+   "tree": {
+    "m/data": null
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "removed",
+   "quiet": false
+  },
+  {
+   "name": "a shell with a working directory in it stays",
+   "mover": "shell",
+   "tree": {
+    "m/data": null
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "stays",
+   "quiet": false
+  },
+  {
+   "name": "a removed shell is made again when somebody appears",
+   "mover": "shell",
+   "tree": {
+    "m/data": null
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "returned",
+   "quiet": false
+  },
+  {
+   "name": "a shell with content is moved aside",
+   "mover": "shell",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "moved",
+   "quiet": true
+  },
+  {
+   "name": "content somebody holds stays in the shell",
+   "mover": "shell",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "stays",
+   "quiet": true
+  },
+  {
+   "name": "an unanswered check leaves the shell",
+   "mover": "shell",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "unknown",
+     "reason": "time-out"
+    }
+   ],
+   "outcome": "stays",
+   "quiet": true
+  },
+  {
+   "name": "content goes back into the shell when somebody appears",
+   "mover": "shell",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "returned",
+   "quiet": true
+  },
+  {
+   "name": "stranded entries are moved aside",
+   "mover": "root",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "moved",
+   "quiet": true
+  },
+  {
+   "name": "stranded entries somebody holds stay",
+   "mover": "root",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "stays",
+   "quiet": true
+  },
+  {
+   "name": "stranded entries go back when somebody appears",
+   "mover": "root",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "unknown",
+     "reason": "time-out"
+    }
+   ],
+   "outcome": "returned",
+   "quiet": true
+  },
+  {
+   "name": "a read-only root keeps its mode when entries go back",
+   "mover": "root",
+   "tree": {
+    "m/a/x": "kept"
+   },
+   "readOnly": true,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "m/x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "outcome": "returned",
+   "quiet": true
+  },
+  {
+   "name": "empty stranded folders ask only about who is there now",
+   "mover": "root",
+   "tree": {
+    "m/data": null
+   },
+   "readOnly": false,
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "outcome": "moved",
+   "quiet": false
+  }
+ ]
+}

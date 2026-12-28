@@ -75,6 +75,8 @@ pub fn dsl(value: &Value) -> DslValue {
 thread_local! {
     /// 📨️ Every host event the toy app received on this test thread, in order.
     pub static TOY_HOST_EVENTS: std::cell::RefCell<semio_plugin_testing_laws::host_event_observation::HostEventTrace> = const { std::cell::RefCell::new(semio_plugin_testing_laws::host_event_observation::HostEventTrace::new()) };
+    /// 🚫️ While set, the toy app's open selection names a domain it does not declare, so the poll that finds a load ready is refused.
+    pub static TOY_OPEN_SELECTION_REFUSED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[doc(hidden)]
@@ -102,6 +104,10 @@ impl ArtifactApp for ToyHistoryApp {
     fn host_event(event: &HostEvent) -> Option<TestMutation> {
         TOY_HOST_EVENTS.with(|events| events.borrow_mut().push(event));
         None
+    }
+
+    fn document_open_selection() -> Option<fn(&TestSnapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
+        Some(|_| TOY_OPEN_SELECTION_REFUSED.with(std::cell::Cell::get).then(|| semio_plugin_decl_emission::InteractionWrite { domain: "s.test.undeclared".to_string(), targets: Vec::new(), merge: protocol::MergeMode::Replace }))
     }
 
     fn entity_label(_snapshot: &TestSnapshot, kinds: &[String], id: &str) -> Option<LocalizedLabel> {

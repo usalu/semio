@@ -71,6 +71,9 @@ pub const MANIFEST_ENTRY: &str = "🛂️manifest.semio";
 
 /// 🧬️ Zip path of the raw wasip2 component bytes.
 pub const COMPONENT_ENTRY: &str = "component.wasm";
+pub const DESCRIPTOR_JSON_ENTRY: &str = "🔣️.json";
+pub const DESCRIPTOR_PACK_ENTRY: &str = "🛂️.descriptor.semio";
+pub const COMPONENT_RECEIPT_ENTRY: &str = "🧾️receipt.json";
 
 /// 🗂️ Zip directory prefix for optional package assets.
 pub const ASSETS_PREFIX: &str = "assets/";
@@ -158,7 +161,7 @@ impl ExtensionPackageManifest {
         }
     }
 
-    fn to_json(&self) -> semio_framework_pack_json::Value {
+    pub fn to_json(&self) -> semio_framework_pack_json::Value {
         use semio_framework_pack_json::{object, Value};
         object([
             ("extensionId".to_string(), Value::from(self.extension_id.clone())),
@@ -174,18 +177,22 @@ impl ExtensionPackageManifest {
         ])
     }
 
-    fn from_json(value: &semio_framework_pack_json::Value) -> Result<Self, String> {
+    pub fn from_json(value: &semio_framework_pack_json::Value) -> Result<Self, String> {
         use semio_framework_pack_json::Value;
+        let fields = ["extensionId", "directoryName", "label", "version", "extends", "capabilities", "topicContributions", "dependencies", "contributions", "packageFormat"];
+        let object = value.as_object().ok_or("extension manifest must be an object")?;
+        if object.len() != fields.len() || fields.iter().any(|name| !object.contains_key(name)) { return Err("extension manifest fields do not match its schema".into()); }
         let field_str = |key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned).ok_or_else(|| format!("missing field {key}"));
         let capabilities = match value.get("capabilities").and_then(Value::as_array) {
             Some(entries) => entries.iter().map(|entry| entry.as_str().map(str::to_owned).ok_or_else(|| "capabilities entries must be strings".to_string())).collect::<Result<Vec<_>, _>>()?,
-            None => Vec::new(),
+            None => return Err("capabilities must be an array".into()),
         };
         let dependencies = match value.get("dependencies").and_then(Value::as_array) {
             Some(entries) => entries.iter().map(PackagePluginDependency::from_json).collect::<Result<Vec<_>, _>>()?,
-            None => Vec::new(),
+            None => return Err("dependencies must be an array".into()),
         };
-        let package_format = value.get("packageFormat").and_then(Value::as_u64).ok_or_else(|| "missing field packageFormat".to_string())? as u16;
+        if dependencies.is_empty() || value.get("topicContributions").and_then(Value::as_array).is_none() || value.get("contributions").and_then(Value::as_array).is_none() { return Err("extension manifest contributions and dependencies are invalid".into()); }
+        let package_format = u16::try_from(value.get("packageFormat").and_then(Value::as_u64).ok_or_else(|| "missing field packageFormat".to_string())?).map_err(|error| error.to_string())?;
         Ok(Self {
             extension_id: field_str("extensionId")?,
             directory_name: field_str("directoryName")?,
@@ -208,7 +215,16 @@ impl ExtensionPackageManifest {
 pub struct ExtensionPackage {
     pub manifest: ExtensionPackageManifest,
     pub component_wasm: Vec<u8>,
+    pub evidence: ExtensionPackageEvidence,
     pub assets: BTreeMap<String, Vec<u8>>,
+}
+
+/// 🧾️ Exact descriptor pair and compiler receipt accompanying the component.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExtensionPackageEvidence {
+    pub descriptor_json: Vec<u8>,
+    pub descriptor_pack: Vec<u8>,
+    pub receipt: Vec<u8>,
 }
 
 /// 📨 Canonical semio binary envelope for an `.sxt` package.
@@ -221,9 +237,12 @@ pub async fn extension_package_envelope() -> SemioEnvelope {
 /// 📏️ The largest single entry an `.sxt` package may inflate to (a wasip2 component with its assets stays far below).
 const MAX_PACKAGE_ENTRY_BYTES: usize = 256 * 1024 * 1024;
 
-async fn build_zip_payload(manifest: &ExtensionPackageManifest, component_wasm: &[u8], assets: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ExtensionPackageError> {
+async fn build_zip_payload(manifest: &ExtensionPackageManifest, component_wasm: &[u8], evidence: &ExtensionPackageEvidence, assets: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ExtensionPackageError> {
     if component_wasm.is_empty() {
         return Err(ExtensionPackageError::EmptyComponent);
+    }
+    for (name, bytes) in [(DESCRIPTOR_JSON_ENTRY, &evidence.descriptor_json), (DESCRIPTOR_PACK_ENTRY, &evidence.descriptor_pack), (COMPONENT_RECEIPT_ENTRY, &evidence.receipt)] {
+        if bytes.is_empty() || bytes.len() > MAX_PACKAGE_ENTRY_BYTES { return Err(ExtensionPackageError::MissingEntry(name.into())); }
     }
     if manifest.package_format != EXTENSION_PACKAGE_FORMAT {
         return Err(ExtensionPackageError::InvalidPackageFormat(manifest.package_format));
@@ -231,6 +250,9 @@ async fn build_zip_payload(manifest: &ExtensionPackageManifest, component_wasm: 
     let mut writer = ZipWriter::new();
     writer.add(MANIFEST_ENTRY, semio_framework_pack_json::to_string(&manifest.to_json()).as_bytes())?;
     writer.add(COMPONENT_ENTRY, component_wasm)?;
+    writer.add(DESCRIPTOR_JSON_ENTRY, &evidence.descriptor_json)?;
+    writer.add(DESCRIPTOR_PACK_ENTRY, &evidence.descriptor_pack)?;
+    writer.add(COMPONENT_RECEIPT_ENTRY, &evidence.receipt)?;
     let mut sorted_assets: Vec<&(String, Vec<u8>)> = assets.iter().collect();
     sorted_assets.sort_by(|a, b| a.0.cmp(&b.0));
     for (name, bytes) in sorted_assets {
@@ -249,6 +271,11 @@ async fn parse_zip_payload(payload: &[u8]) -> Result<ExtensionPackage, Extension
         return Err(ExtensionPackageError::InvalidPackageFormat(manifest.package_format));
     }
     let component_wasm = archive.read(COMPONENT_ENTRY, MAX_PACKAGE_ENTRY_BYTES)?;
+    let evidence = ExtensionPackageEvidence {
+        descriptor_json: archive.read(DESCRIPTOR_JSON_ENTRY, MAX_PACKAGE_ENTRY_BYTES)?,
+        descriptor_pack: archive.read(DESCRIPTOR_PACK_ENTRY, MAX_PACKAGE_ENTRY_BYTES)?,
+        receipt: archive.read(COMPONENT_RECEIPT_ENTRY, MAX_PACKAGE_ENTRY_BYTES)?,
+    };
     if component_wasm.is_empty() {
         return Err(ExtensionPackageError::EmptyComponent);
     }
@@ -258,7 +285,7 @@ async fn parse_zip_payload(payload: &[u8]) -> Result<ExtensionPackage, Extension
             assets.insert(relative.to_string(), archive.read_entry(entry, MAX_PACKAGE_ENTRY_BYTES)?);
         }
     }
-    Ok(ExtensionPackage { manifest, component_wasm, assets })
+    Ok(ExtensionPackage { manifest, component_wasm, evidence, assets })
 }
 
 async fn expect_extension_envelope(envelope: &SemioEnvelope) -> Result<(), ExtensionPackageError> {
@@ -272,8 +299,8 @@ async fn expect_extension_envelope(envelope: &SemioEnvelope) -> Result<(), Exten
 
 //#region 🔖️Api
 /// 📦️ Packs an extension into a `.sxt` byte stream (semio binary envelope + deterministic zip).
-pub async fn pack(manifest: &ExtensionPackageManifest, component_wasm: &[u8], assets: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ExtensionPackageError> {
-    let payload = build_zip_payload(manifest, component_wasm, assets).await?;
+pub async fn pack(manifest: &ExtensionPackageManifest, component_wasm: &[u8], evidence: &ExtensionPackageEvidence, assets: &[(String, Vec<u8>)]) -> Result<Vec<u8>, ExtensionPackageError> {
+    let payload = build_zip_payload(manifest, component_wasm, evidence, assets).await?;
     Ok(wrap_binary(&extension_package_envelope().await, &payload))
 }
 

@@ -1,0 +1,130 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [],
+ "complete": true,
+ "note": "One reader of what a canvas picture says about itself (keyboard cursor, cursors, colour vision, entry line, text type-ahead), and typed keys stay with the coming text",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖱️cursors/🟦️.ts",
+   "find": "export function canvasCursorZonesV1(layersJson: string | undefined): readonly CanvasCursorZoneV1[] {\n  if (!layersJson || !layersJson.includes('\"cursors\"')) return [];\n  try {\n    const layers = JSON.parse(layersJson) as { readonly role?: string; readonly cursors?: readonly CanvasCursorZoneV1[] }[];\n    return layers.find(layer => layer.role === \"meta\")?.cursors ?? [];\n  } catch {\n    return [];\n  }\n}\n",
+   "replace": "export function canvasCursorZonesV1(layersJson: string | undefined): readonly CanvasCursorZoneV1[] {\n  return canvasMetaValueV1<readonly CanvasCursorZoneV1[]>(layersJson, \"cursors\") ?? [];\n}\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖱️cursors/🟦️.ts",
+   "find": "/** 🖱️ Canvas2dHost cursors: the world discs a window's meta layer asks a pointer cursor over, such as resize handles. */\n",
+   "replace": "/** 🖱️ Canvas2dHost cursors: the world discs a window's meta layer asks a pointer cursor over, such as resize handles. */\nimport { canvasMetaValueV1 } from \"../🧾️meta/🟦️.ts\";\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️keyboard-cursor/🟦️.tsx",
+   "find": "export function canvasKeyboardCursorModeV1(layersJson: string | undefined): CanvasKeyboardCursorModeV1 | null {\n  if (!layersJson?.includes('\"keyboardCursor\"')) return null;\n  try {\n    const records = JSON.parse(layersJson) as readonly { readonly role?: string; readonly utility?: string; readonly gesture?: boolean; readonly keyboardCursor?: { readonly mode?: string; readonly finish?: string } }[];\n    const meta = records.find((record) => record.role === \"meta\" && record.keyboardCursor);\n    const mode = meta?.keyboardCursor?.mode;\n    return mode === \"click\" || mode === \"drag\" ? { mode, finish: meta!.keyboardCursor!.finish ?? null, drafting: meta!.gesture === true, utility: meta!.utility ?? \"\" } : null;\n  } catch {\n    return null;\n  }\n}\n",
+   "replace": "export function canvasKeyboardCursorModeV1(layersJson: string | undefined): CanvasKeyboardCursorModeV1 | null {\n  const meta = canvasMetaV1(layersJson).find((record) => record.keyboardCursor !== undefined) as { readonly utility?: string; readonly gesture?: boolean; readonly keyboardCursor?: { readonly mode?: string; readonly finish?: string } } | undefined;\n  const mode = meta?.keyboardCursor?.mode;\n  return mode === \"click\" || mode === \"drag\" ? { mode, finish: meta!.keyboardCursor!.finish ?? null, drafting: meta!.gesture === true, utility: meta!.utility ?? \"\" } : null;\n}\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️keyboard-cursor/🟦️.tsx",
+   "find": "import { useEffect, useRef, useState, type KeyboardEvent } from \"../../⚛️react-port/🟦️.ts\";",
+   "replace": "import { canvasMetaV1 } from \"../🧾️meta/🟦️.ts\";\nimport { useEffect, useRef, useState, type KeyboardEvent } from \"../../⚛️react-port/🟦️.ts\";"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👁️colour-vision/🟦️.tsx",
+   "find": "export function canvasColourVisionV1(layersJson: string | undefined): Deficiency | null {\n  if (!layersJson?.includes('\"colourVision\"')) return null;\n  try {\n    const mode = (JSON.parse(layersJson) as { readonly role?: string; readonly colourVision?: { readonly mode?: string } }[]).find(layer => layer.role === \"meta\")?.colourVision?.mode;\n    return DEFICIENCIES.find(entry => entry === mode) ?? null;\n  } catch {\n    return null;\n  }\n}\n",
+   "replace": "export function canvasColourVisionV1(layersJson: string | undefined): Deficiency | null {\n  const mode = canvasMetaValueV1<{ readonly mode?: string }>(layersJson, \"colourVision\")?.mode;\n  return DEFICIENCIES.find(entry => entry === mode) ?? null;\n}\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👁️colour-vision/🟦️.tsx",
+   "find": "import { type ReactNode } from \"../../⚛️react-port/🟦️.ts\";",
+   "replace": "import { canvasMetaValueV1 } from \"../🧾️meta/🟦️.ts\";\nimport { type ReactNode } from \"../../⚛️react-port/🟦️.ts\";"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx",
+   "find": "export function canvasTextEditV1(layersJson: string | undefined): CanvasTextEditV1 | null {\n  if (!layersJson?.includes('\"textEntry\"')) return null;\n  try {\n    const edit = (JSON.parse(layersJson) as { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[]).find((record) => record.role === \"meta\" && record.textEntry)?.textEntry;\n    return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === \"string\" ? edit : null;\n  } catch {\n    return null;\n  }\n}\n",
+   "replace": "export function canvasTextEditV1(layersJson: string | undefined): CanvasTextEditV1 | null {\n  const edit = canvasMetaValueV1<CanvasTextEditV1>(layersJson, \"textEntry\");\n  return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === \"string\" ? edit : null;\n}\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx",
+   "find": "import { memo, useCallback, useLayoutEffect, useRef, useState } from \"../../⚛️react-port/🟦️.ts\";",
+   "replace": "import { canvasMetaValueV1 } from \"../🧾️meta/🟦️.ts\";\nimport { memo, useCallback, useLayoutEffect, useRef, useState } from \"../../⚛️react-port/🟦️.ts\";"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "export function canvasTextAheadV1(layersJson: string | undefined): CanvasTextAheadV1 {\n  const none = { release: false, boxes: [] };\n  if (!layersJson?.includes('\"textAhead\"') && !layersJson?.includes('\"textBoxes\"')) return none;\n  try {\n    const meta = (canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textAhead?: boolean; readonly textBoxes?: CanvasTextAheadV1[\"boxes\"] }[]).find((layer) => layer.role === \"meta\");\n    return { release: meta?.textAhead === true, boxes: meta?.textBoxes ?? [] };\n  } catch {\n    return none;\n  }\n}\n",
+   "replace": "export function canvasTextAheadV1(layersJson: string | undefined): CanvasTextAheadV1 {\n  return { release: canvasMetaValueV1<boolean>(layersJson, \"textAhead\") === true, boxes: canvasMetaValueV1<CanvasTextAheadV1[\"boxes\"]>(layersJson, \"textBoxes\") ?? [] };\n}\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "import { canvas2dLayerRecords } from \"@semio-tech/framework\";\n",
+   "replace": "import { canvasMetaValueV1 } from \"../🧾️meta/🟦️.ts\";\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "import { screenToWorldLogical, type ObservedCameraRefV1 } from \"../📷️camera-math/🟦️.ts\";\n",
+   "replace": "import { screenToWorldLogical, type ObservedCameraRefV1 } from \"../📷️camera-math/🟦️.ts\";\nimport { typedForTextV1 } from \"./🧫️keys/🟦️.ts\";\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  const [waited, setWaited] = useState(false);\n",
+   "replace": "  const [waited, setWaited] = useState(false);\n  const waiting = useRef(false);\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  const close = useCallback(() => {\n    clearTimeout(timer.current);\n",
+   "replace": "  const close = useCallback(() => {\n    waiting.current = false;\n    clearTimeout(timer.current);\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  const wait = useCallback(() => {\n    setWaited(false);\n",
+   "replace": "  const wait = useCallback(() => {\n    waiting.current = true;\n    setWaited(false);\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "      if (field.current?.value) setWaited(true);\n      else {",
+   "replace": "      waiting.current = false;\n      if (field.current?.value) setWaited(true);\n      else {"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "    host.addEventListener(\"pointerup\", press);\n",
+   "replace": "    const keyboard = (event: KeyboardEvent) => {\n      if (open.current || !armed.current.release || (event.key !== \"Enter\" && event.key !== \" \") || !(event.target instanceof Node) || !host.contains(event.target) || event.target === field.current) return;\n      const element = frame.current;\n      if (element) wait();\n    };\n    host.addEventListener(\"keyup\", keyboard);\n    host.addEventListener(\"pointerup\", press);\n"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "      host.removeEventListener(\"pointerup\", press);\n",
+   "replace": "      host.removeEventListener(\"keyup\", keyboard);\n      host.removeEventListener(\"pointerup\", press);\n"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  useEffect(() => () => clearTimeout(timer.current), []);\n",
+   "replace": "  useEffect(() => () => clearTimeout(timer.current), []);\n  useEffect(() => {\n    const keys = (event: KeyboardEvent) => {\n      if (!waiting.current) return;\n      if (event.key === \"Escape\" && !event.isComposing) {\n        event.preventDefault();\n        event.stopImmediatePropagation();\n        close();\n        surface.current?.focus({ preventScroll: true });\n      } else if (document.activeElement !== field.current && typedForTextV1(event)) {\n        field.current?.focus({ preventScroll: true });\n        event.stopImmediatePropagation();\n      }\n    };\n    const elsewhere = (event: PointerEvent) => {\n      if (waiting.current && !(event.target instanceof Node && frame.current?.contains(event.target))) close();\n    };\n    window.addEventListener(\"keydown\", keys, true);\n    window.addEventListener(\"pointerdown\", elsewhere, true);\n    return () => {\n      window.removeEventListener(\"keydown\", keys, true);\n      window.removeEventListener(\"pointerdown\", elsewhere, true);\n    };\n  }, [close, surface]);\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "          if (!event.currentTarget.value) close();\n",
+   "replace": "          if (!event.currentTarget.value && !waiting.current) close();\n"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️type-ahead/🟦️.tsx",
+   "find": "\nit(\"keeps typed text when no editor arrives, offers to copy it and discards on Escape alone\", async () => {\n  vi.useFakeTimers();\n  const writeText = vi.fn(async () => {});\n  Object.defineProperty(navigator, \"clipboard\", { configurable: true, value: { writeText } });\n  try {\n    const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);\n    fireEvent.pointerUp(view.container.querySelector(\"canvas\")!, { button: 0 });\n    const buffer = view.container.querySelector<HTMLTextAreaElement>(\"[data-text-ahead]\")!;\n    fireEvent.input(buffer, { target: { value: \"kept text\" } });\n    act(() => void vi.advanceTimersByTime(CANVAS_TYPE_AHEAD_MILLISECONDS));\n    expect(view.container.querySelector('[role=\"alert\"]')?.textContent).toBe(\"kept\");\n    fireEvent.blur(buffer);\n    expect(buffer.value).toBe(\"kept text\");\n    const [retry, copy] = [...view.container.querySelectorAll(\"button\")];\n    fireEvent.click(copy!);\n    expect(writeText).toHaveBeenCalledWith(\"kept text\");\n    fireEvent.click(retry!);\n    expect(document.activeElement).toBe(buffer);\n    expect(view.container.querySelector('[role=\"alert\"]')).toBeNull();\n    fireEvent.keyDown(buffer, { key: \"Escape\" });\n    expect(buffer.value).toBe(\"\");\n    expect(document.activeElement).toBe(view.container.firstElementChild);\n  } finally {\n    vi.useRealTimers();\n  }\n});\n",
+   "replace": "\nit(\"keeps typed text when no editor arrives, offers to copy it and discards on Escape alone\", async () => {\n  vi.useFakeTimers();\n  const writeText = vi.fn(async () => {});\n  Object.defineProperty(navigator, \"clipboard\", { configurable: true, value: { writeText } });\n  try {\n    const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);\n    fireEvent.pointerUp(view.container.querySelector(\"canvas\")!, { button: 0 });\n    const buffer = view.container.querySelector<HTMLTextAreaElement>(\"[data-text-ahead]\")!;\n    fireEvent.input(buffer, { target: { value: \"kept text\" } });\n    act(() => void vi.advanceTimersByTime(CANVAS_TYPE_AHEAD_MILLISECONDS));\n    expect(view.container.querySelector('[role=\"alert\"]')?.textContent).toBe(\"kept\");\n    fireEvent.blur(buffer);\n    expect(buffer.value).toBe(\"kept text\");\n    const [retry, copy] = [...view.container.querySelectorAll(\"button\")];\n    fireEvent.click(copy!);\n    expect(writeText).toHaveBeenCalledWith(\"kept text\");\n    fireEvent.click(retry!);\n    expect(document.activeElement).toBe(buffer);\n    expect(view.container.querySelector('[role=\"alert\"]')).toBeNull();\n    fireEvent.keyDown(buffer, { key: \"Escape\" });\n    expect(buffer.value).toBe(\"\");\n    expect(document.activeElement).toBe(view.container.firstElementChild);\n  } finally {\n    vi.useRealTimers();\n  }\n});\n\nit(\"takes the focus back for a character, keeps it from every shortcut, and drops the wait on Escape or a press elsewhere\", () => {\n  const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);\n  const surface = view.container.firstElementChild as HTMLDivElement, buffer = view.container.querySelector<HTMLTextAreaElement>(\"[data-text-ahead]\")!;\n  const heard: string[] = [], shortcuts = (event: Event) => void heard.push((event as KeyboardEvent).key);\n  document.addEventListener(\"keydown\", shortcuts);\n  try {\n    fireEvent.pointerUp(view.container.querySelector(\"canvas\")!, { button: 0 });\n    surface.focus();\n    fireEvent.keyDown(surface, { key: \"z\", metaKey: true });\n    expect([document.activeElement === surface, heard]).toEqual([true, [\"z\"]]);\n    fireEvent.keyDown(surface, { key: \"Z\" });\n    expect([document.activeElement === buffer, heard]).toEqual([true, [\"z\"]]);\n    surface.focus();\n    fireEvent.keyDown(surface, { key: \"Escape\" });\n    expect([buffer.value, heard]).toEqual([\"\", [\"z\"]]);\n    fireEvent.keyDown(surface, { key: \"v\" });\n    expect(heard).toEqual([\"z\", \"v\"]);\n    fireEvent.pointerUp(view.container.querySelector(\"canvas\")!, { button: 0 });\n    fireEvent.pointerDown(document.body);\n    surface.focus();\n    fireEvent.keyDown(surface, { key: \"o\" });\n    expect([document.activeElement === surface, heard]).toEqual([true, [\"z\", \"v\", \"o\"]]);\n  } finally {\n    document.removeEventListener(\"keydown\", shortcuts);\n  }\n});\n"
+  }
+ ]
+}

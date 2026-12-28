@@ -79,9 +79,12 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-guides | {"mutation":"changeGuides","expected":[],"guides":[{"axis":"horizontal","position":0},{"axis":"vertical","position":-128.5}]} |
       | change-layer-clipping | {"mutation":"changeLayerClipping","layerId":"brighten","clipping":true} |
       | change-layer-content | {"mutation":"changeLayerContent","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"kind":"text","text":"Semio","fontFamily":"libertinusSerif","size":48,"weight":400,"italic":false,"alignment":"left","color":"#000000ff","lineHeight":1.25},"pixels":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
+      | change-layer-style | {"mutation":"changeLayerStyle","layerId":"backdrop","style":{"dropShadow":{"color":"#000000","opacity":0.5,"offsetX":6,"offsetY":6,"blur":8}}} |
+      | change-layer-alpha-locked | {"mutation":"changeLayerAlphaLocked","layerId":"backdrop","alphaLocked":true} |
 
-      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
+      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1],"pressureSize":false,"pressureOpacity":false},"points":[{"x":2.5,"y":2.5,"pressure":255}],"selection":null,"split":null} |
       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
+      | erase-similar | {"mutation":"eraseSimilar","layerId":"paint","target":"pixels","seed":{"x":0,"y":0},"tolerance":0,"contiguous":true,"selection":null} |
       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
@@ -124,8 +127,11 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-guides | {"mutation":"changeGuides","expected":[],"guides":[{"axis":"horizontal","position":0},{"axis":"vertical","position":-128.5}]} |
       | change-layer-clipping | {"mutation":"changeLayerClipping","layerId":"brighten","clipping":true} |
       | change-layer-content | {"mutation":"changeLayerContent","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"kind":"text","text":"Semio","fontFamily":"libertinusSerif","size":48,"weight":400,"italic":false,"alignment":"left","color":"#000000ff","lineHeight":1.25},"pixels":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
+      | change-layer-style | {"mutation":"changeLayerStyle","layerId":"backdrop","style":{"dropShadow":{"color":"#000000","opacity":0.5,"offsetX":6,"offsetY":6,"blur":8}}} |
+      | change-layer-alpha-locked | {"mutation":"changeLayerAlphaLocked","layerId":"backdrop","alphaLocked":true} |
       | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
+      | erase-similar | {"mutation":"eraseSimilar","layerId":"paint","target":"pixels","seed":{"x":0,"y":0},"tolerance":0,"contiguous":true,"selection":null} |
       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
@@ -163,6 +169,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-guides | applied | 📏️change-guides | 📏️replaces |
       | change-layer-clipping | applied | ✂️change-layer-clipping | ✂️clips |
       | change-layer-content | applied | 🔤️change-layer-content | 🧱️rasterizes |
+      | change-layer-style | applied | 💄️change-layer-style | 🌑️casts |
 
   @id-identity-round-trip
   @level-long

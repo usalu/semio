@@ -1,0 +1,41 @@
+{
+  "sourceId": "CAD-🧱-42",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "inlinePackLimit": 4096,
+  "archivePackLimit": 4194304,
+  "packPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio",
+  "packSha256": "192f9299c12ca86bae4c4c86e6af88a3f23621d190c52cc7fdf028a5b4228d14",
+  "cases": [
+    {
+      "packBytes": 1,
+      "inline": true,
+      "archive": true
+    },
+    {
+      "packBytes": 4096,
+      "inline": true,
+      "archive": true
+    },
+    {
+      "packBytes": 4097,
+      "inline": false,
+      "archive": true
+    },
+    {
+      "packBytes": 4194304,
+      "inline": false,
+      "archive": true
+    },
+    {
+      "packBytes": 4194305,
+      "inline": false,
+      "archive": false
+    }
+  ],
+  "preparation": {
+    "generation": 17,
+    "foreignGeneration": 18,
+    "maximumTurns": 1024
+  }
+}

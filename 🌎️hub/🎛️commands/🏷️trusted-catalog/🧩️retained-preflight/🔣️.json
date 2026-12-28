@@ -21,6 +21,7 @@
           "wrong-cut",
           "foreign-owner",
           "changed-descriptor",
+          "changed-codecs",
           "denied-import",
           "missing-model",
           "different-model",

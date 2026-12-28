@@ -60,3 +60,43 @@ it("warms playground code without mounting a pane, then opens the playground fro
     window.history.replaceState(null, "", previous);
   }
 });
+
+it("shows bundled category titles on the phone without loading the manifest until intent", async () => {
+  const previous = window.location.href;
+  window.history.replaceState(null, "", "#/");
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+  const manifest = vi.spyOn(bundledCatalog, "manifest");
+  const root = document.createElement("div");
+  document.body.append(root);
+  const unmount = mountArchive(root, { storage: memoryStorage(), languages: ["de"] });
+  try {
+    const link = await within(root).findByRole("link", { name: "Menschen" });
+    expect(link.getAttribute("href")).toBe("#/humans");
+    expect(manifest).not.toHaveBeenCalled();
+    fireEvent.focusIn(link);
+    await waitFor(() => expect(manifest).toHaveBeenCalledOnce());
+  } finally {
+    unmount(); root.remove(); manifest.mockRestore(); vi.unstubAllGlobals(); window.history.replaceState(null, "", previous);
+  }
+});
+
+it("uses only a custom catalog's loaded categories on the phone", async () => {
+  const previous = window.location.href;
+  window.history.replaceState(null, "", "#/");
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+  let finish!: (value: Awaited<ReturnType<CatalogSource["manifest"]>>) => void;
+  const pending = new Promise<Awaited<ReturnType<CatalogSource["manifest"]>>>((resolve) => { finish = resolve; });
+  const actual = await bundledCatalog.manifest();
+  const manifest = vi.fn(() => pending);
+  const root = document.createElement("div"); document.body.append(root);
+  const unmount = mountArchive(root, { storage: memoryStorage(), languages: ["en"], catalog: { manifest, category: async () => null } });
+  try {
+    await waitFor(() => expect(manifest).toHaveBeenCalledOnce());
+    expect(within(root).queryByRole("link", { name: "Humans" })).toBeNull();
+    finish({ ...actual, categories: actual.categories.filter(({ id }) => id === "humans") });
+    await within(root).findByRole("link", { name: "Humans" });
+    expect(within(root).queryByRole("link", { name: "Animals" })).toBeNull();
+  } finally {
+    unmount(); root.remove(); vi.unstubAllGlobals(); window.history.replaceState(null, "", previous);
+  }
+});

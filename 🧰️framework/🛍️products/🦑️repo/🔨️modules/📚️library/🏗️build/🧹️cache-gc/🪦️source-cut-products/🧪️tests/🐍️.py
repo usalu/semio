@@ -27,7 +27,7 @@ def line(lang,key,**values):
     return t
 def notice(row):
     o,scope=row["outcome"],row["scope"]
-    key={"retired":"reclaimedLaunch" if scope=="launch" else "reclaimedAdmission","busy":"busy","unknown":"unknown","failed":"failed"}.get(o["status"])
+    key={"retired":"reclaimedLaunch" if scope=="launch" else "reclaimedAdmission","busy":"busy","unknown":"unknown","failed":"failed","unreceipted":"unreceipted"}.get(o["status"])
     if key is None:return {"en":"","de":""}
     values={"count":o["count"],"bytes":size(o["bytes"]),"reason":o.get("reason","")}
     return {lang:line(lang,key,**values) for lang in("en","de")}
@@ -37,4 +37,4 @@ def languages(command):
     wanted=command["operation"]=="gc" and (AREAS&set(only) if only is not None else "products" not in (excepted or []))
     return ([command["language"]] if command["language"] else ["en","de"]) if wanted else []
 data=json.load(sys.stdin)
-print(json.dumps({"verdicts":[decide(case["facts"]) for case in data["cases"]],"notices":[notice(row) for row in data["notices"]],"selections":[languages(row["command"]) for row in data["selections"]]}))
+print(json.dumps({"verdicts":[decide(case["facts"]) for case in data["cases"]],"notices":[notice(row) for row in data["notices"]],"selections":[languages(row["command"]) for row in data["selections"]],"skipped":[row["backing"] is not None and not row["receipt"] for row in data["partitions"]]}))

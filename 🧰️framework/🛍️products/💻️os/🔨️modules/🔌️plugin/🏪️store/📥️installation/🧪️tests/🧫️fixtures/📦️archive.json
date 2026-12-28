@@ -1,0 +1,39 @@
+{
+  "manifest": {
+    "extensionId": "fixture",
+    "directoryName": "🧩️fixture",
+    "label": {
+      "native": { "en": "Fixture", "de": "Beispiel" },
+      "reuse": { "en": "Fixture", "de": "Beispiel" }
+    },
+    "version": "1.0.0",
+    "extends": "space",
+    "capabilities": [],
+    "topicContributions": [],
+    "dependencies": [{ "pluginId": "space", "version": "=1.0.0" }],
+    "contributions": [],
+    "packageFormat": 1
+  },
+  "descriptor": {
+    "descriptorVersion": 1,
+    "packageId": "semio:fixture",
+    "role": "extension",
+    "execution": "declarative",
+    "executionProtocol": { "appChannelVersion": 28 },
+    "quotas": {},
+    "contributions": {},
+    "manifest": {
+      "pluginId": "fixture",
+      "label": {
+        "native": { "en": "Fixture", "de": "Beispiel" },
+        "reuse": { "en": "Fixture", "de": "Beispiel" }
+      },
+      "version": "1.0.0",
+      "apps": [],
+      "examples": [],
+      "dependencies": [{ "pluginId": "space", "version": "=1.0.0" }],
+      "tags": ["semio-artifacts"]
+    }
+  },
+  "wasmHex": "0061736d0d000100"
+}

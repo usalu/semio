@@ -96,6 +96,11 @@ impl DocumentIdentityRegistry {
         true
     }
 
+    /// 🪪️ Returns the generation of the owner's current document identity request.
+    pub fn generation(&self, key: &(String, u32)) -> Option<u64> {
+        self.states.get(key).map(|state| state.0)
+    }
+
     pub fn document(&self, key: &(String, u32)) -> Option<&str> {
         self.states.get(key)?.1.as_deref()
     }

@@ -186,3 +186,20 @@ fn a_plain_result_effect_turn_carries_the_resident_source_turn(){
  })).unwrap();
  caller.retire(stock);
 }
+
+/// 🪫️ With no retained item left the effect does not run and nothing is posted; the next funded turn runs it.
+#[test]
+fn an_exhausted_item_grant_runs_no_effect_and_the_next_turn_does(){
+ let mut sequence=0;let mut receipt=Default::default();let whole=grant();
+ let mut cx=StepContext::new(OperationId(17),Generation(9),StepBudget::new(1,12345,whole),root_cancel_token(),||Some(1),&mut sequence,&mut receipt);
+ let idle=||semio_framework_value::RetainedCloneStep::Progress(Default::default());
+ let mut ran=0;
+ cx.with_retained_loan(RetainedCloneGrant{maximum_items:0,..whole},|same|{
+  let step=plugin_effect_turn::<ValueError>(same,|_|{ran+=1;Ok(idle())})?;
+  assert!(matches!(step,semio_framework_value::RetainedCloneStep::Progress(progress) if progress==Default::default()));
+  Ok(())
+ }).unwrap();
+ assert_eq!((ran,cx.retained_progress()),(0,Default::default()));
+ plugin_effect_turn::<ValueError>(&mut cx,|_|{ran+=1;Ok(idle())}).unwrap();
+ assert_eq!(ran,1);
+}

@@ -1,7 +1,34 @@
 //! 🧊️ Admission of an exact Semio BRep source with explicit frame and unit metadata.
 
-use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{body::body_from_snapshot_with_face_ids, BrepCurve, BrepSurface, SemioBrepSnapshot, STDIO_SEMIOBREP_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{body::body_from_snapshot_with_face_ids, BrepCurve, BrepSurface, STDIO_SEMIOBREP_DOCUMENT_SCHEMA};
+pub use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::SemioBrepSnapshot;
 use std::collections::{HashMap, HashSet};
+
+pub use semio_s_artifact_stdio_semio_brep_schema::OriginalBrepReceiving;
+
+#[path = "📦️carrier/🦀️.rs"]
+mod carrier;
+pub use carrier::{BrepSourceCarrier, SOURCE_CARRIER_HEADER_BYTES, SourceCarrierHeader, encode_source_carrier, parse_source_carrier, parse_source_header};
+
+#[path = "📥️inline-carrier/🦀️.rs"]
+mod inline_carrier;
+pub use inline_carrier::{parse_inline_carrier, CapturedClaim, ClaimCapture, InvalidInlineCarrier, INLINE_CARRIER_MAX_BYTES};
+
+#[path = "🧰️carrier-preparation/🦀️.rs"]
+mod carrier_preparation;
+pub use carrier_preparation::{PreparedSourceCarrier, SourceCarrierPreparation};
+
+#[path = "🛬️inline-receiving/🦀️.rs"]
+mod inline_receiving;
+pub use inline_receiving::InlineBrepReceiving;
+
+#[path = "🖼️inline-preview/🦀️.rs"]
+mod inline_preview;
+pub use inline_preview::InlineBrepPreview;
+
+#[path = "📏️inline-budget/🦀️.rs"]
+mod inline_budget;
+pub use inline_budget::{admit_inline_source_and_event, InlineAdmissionRefusal, INLINE_SOURCE_MAX_DECODED_BYTES};
 
 /// 📏️ Units admitted for a retained BRep source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,12 +79,17 @@ pub struct PackedBrepSource {
 /// 📏️ The maximum native source pack accepted by this bounded seam.
 pub const MAX_SOURCE_PACK_BYTES: usize = 4 * 1024 * 1024;
 
-/// 📤️ Encode the unchanged source with the owned Semio BRep pack codec.
-pub fn pack_source(source: &AdmittedBrep) -> Result<PackedBrepSource, Refusal> {
-    use semio_framework_pack::snapshot::ArtifactPack;
+fn encode_snapshot_pack(source: &AdmittedBrep) -> Result<Vec<u8>, Refusal> {
+    use crate::pack::snapshot::ArtifactPack;
     if source.source_id.chars().count() > 256 || source.snapshot.vertices.iter().any(|row| row.id.len() > 1024) || source.snapshot.edges.iter().any(|row| row.id.len() > 1024 || row.start_vertex.len() > 1024 || row.end_vertex.len() > 1024) || source.snapshot.loops.iter().any(|row| row.id.len() > 1024 || row.edges.iter().any(|edge| edge.edge.len() > 1024)) || source.snapshot.faces.iter().any(|row| row.id.len() > 1024 || row.outer_loop.len() > 1024) { return Err(Refusal::Encoding); }
     let snapshot_pack = source.snapshot.encode_pack();
     if snapshot_pack.is_empty() || snapshot_pack.len() > MAX_SOURCE_PACK_BYTES { return Err(Refusal::Encoding); }
+    Ok(snapshot_pack)
+}
+
+/// 📤️ Encode the unchanged source with the owned Semio BRep pack codec.
+pub fn pack_source(source: &AdmittedBrep) -> Result<PackedBrepSource, Refusal> {
+    let snapshot_pack = encode_snapshot_pack(source)?;
     let unit = match source.unit { Unit::Metre => "m", Unit::Millimetre => "mm" }.into();
     let frame = match source.frame { Frame::YUp => "right-handed-y-up", Frame::ZUp => "right-handed-z-up" }.into();
     Ok(PackedBrepSource { source_id: source.source_id.clone(), unit, frame, snapshot_pack })
@@ -65,7 +97,7 @@ pub fn pack_source(source: &AdmittedBrep) -> Result<PackedBrepSource, Refusal> {
 
 /// 📥️ Decode and revalidate a source pack and its explicit metadata.
 pub fn unpack_source(source: &PackedBrepSource) -> Result<AdmittedBrep, Refusal> {
-    use semio_framework_pack::snapshot::ArtifactPack;
+    use crate::pack::snapshot::ArtifactPack;
     if source.source_id.chars().count() > 256 || source.snapshot_pack.is_empty() || source.snapshot_pack.len() > MAX_SOURCE_PACK_BYTES { return Err(Refusal::Encoding); }
     let snapshot = SemioBrepSnapshot::decode_pack(&source.snapshot_pack).map_err(|_| Refusal::Encoding)?;
     admit(&source.source_id, &source.unit, &source.frame, snapshot)
@@ -73,34 +105,19 @@ pub fn unpack_source(source: &PackedBrepSource) -> Result<AdmittedBrep, Refusal>
 
 /// 📎️ Packs the exact admitted source and its coordinate metadata into the owned raw binary artifact.
 pub fn source_to_binary(source: &AdmittedBrep) -> Result<semio_s_artifact_stdio_binary_snapshot::BinarySnapshot, Refusal> {
-    let source = pack_source(source)?;
-    let id = source.source_id.as_bytes();
-    let id_len = u16::try_from(id.len()).map_err(|_| Refusal::Encoding)?;
-    let pack_len = u32::try_from(source.snapshot_pack.len()).map_err(|_| Refusal::Encoding)?;
-    let unit = match source.unit.as_str() { "m" => 1, "mm" => 2, _ => return Err(Refusal::Unit) };
-    let frame = match source.frame.as_str() { "right-handed-y-up" => 1, "right-handed-z-up" => 2, _ => return Err(Refusal::Frame) };
-    let mut bytes = Vec::with_capacity(13 + id.len() + source.snapshot_pack.len());
-    bytes.extend_from_slice(b"SBRP\x01");
-    bytes.extend_from_slice(&[unit, frame]);
-    bytes.extend_from_slice(&id_len.to_le_bytes());
-    bytes.extend_from_slice(&pack_len.to_le_bytes());
-    bytes.extend_from_slice(id);
-    bytes.extend_from_slice(&source.snapshot_pack);
+    let pack = encode_snapshot_pack(source)?;
+    let bytes = encode_source_carrier(source.source_id(), source.unit(), source.frame(), &pack)?;
     Ok(semio_s_artifact_stdio_binary_snapshot::BinarySnapshot { schema: semio_s_artifact_stdio_binary_snapshot::STDIO_BINARY_DOCUMENT_SCHEMA.into(), bytes })
 }
 
 /// 📬️ Reopens a bounded binary source after its owning artifact has been authenticated.
 pub fn source_from_binary(binary: &semio_s_artifact_stdio_binary_snapshot::BinarySnapshot, expected_source_id: &str) -> Result<AdmittedBrep, Refusal> {
-    let bytes = &binary.bytes;
-    if binary.schema != semio_s_artifact_stdio_binary_snapshot::STDIO_BINARY_DOCUMENT_SCHEMA || bytes.len() < 13 || bytes.len() > MAX_SOURCE_PACK_BYTES + 1037 || &bytes[..5] != b"SBRP\x01" { return Err(Refusal::Encoding); }
-    let unit = match bytes[5] { 1 => "m", 2 => "mm", _ => return Err(Refusal::Unit) };
-    let frame = match bytes[6] { 1 => "right-handed-y-up", 2 => "right-handed-z-up", _ => return Err(Refusal::Frame) };
-    let id_len = u16::from_le_bytes([bytes[7], bytes[8]]) as usize;
-    let pack_len = u32::from_le_bytes([bytes[9], bytes[10], bytes[11], bytes[12]]) as usize;
-    if id_len > 1024 || pack_len == 0 || pack_len > MAX_SOURCE_PACK_BYTES || 13usize.checked_add(id_len).and_then(|n| n.checked_add(pack_len)) != Some(bytes.len()) { return Err(Refusal::Encoding); }
-    let source_id = std::str::from_utf8(&bytes[13..13 + id_len]).map_err(|_| Refusal::Encoding)?;
-    if source_id != expected_source_id { return Err(Refusal::SourceId); }
-    unpack_source(&PackedBrepSource { source_id: source_id.into(), unit: unit.into(), frame: frame.into(), snapshot_pack: bytes[13 + id_len..].to_vec() })
+    use crate::pack::snapshot::ArtifactPack;
+    if binary.schema != semio_s_artifact_stdio_binary_snapshot::STDIO_BINARY_DOCUMENT_SCHEMA { return Err(Refusal::Encoding); }
+    let carrier = parse_source_carrier(&binary.bytes)?;
+    if carrier.claimed_source_id != expected_source_id { return Err(Refusal::SourceId); }
+    let snapshot = SemioBrepSnapshot::decode_pack(carrier.pack).map_err(|_| Refusal::Encoding)?;
+    admit_snapshot(carrier.claimed_source_id, carrier.unit, carrier.frame, snapshot)
 }
 
 /// 🪪️ The owned archive member identity used for an exact BRep source.
@@ -135,20 +152,38 @@ pub async fn reopen_archived_source(member: &semio_os_channel::OwnedDocumentMemb
     reopen_source_member(&member.envelope_pack, expected, owner, expected_source_id).await
 }
 
-fn distinct_numeric_labels<'a>(ids: impl Iterator<Item = &'a str>) -> bool {
-    let mut seen = HashSet::new();
-    ids.filter_map(|id| id.parse::<u64>().ok()).all(|id| seen.insert(id))
-}
+#[path = "🕸️topology/🦀️.rs"]
+mod topology;
 
-/// 📥️ Admit up to 16 strictly convex planar faces with manifold shared edges of three to 64 edges each without holes or coedges, retaining the exact source.
+/// 📥️ Admit bounded planar faces with linear edges as a surface or a closed solid, retaining the exact source.
 pub fn admit(source_id: &str, unit: &str, frame: &str, snapshot: SemioBrepSnapshot) -> Result<AdmittedBrep, Refusal> {
     if source_id.trim().is_empty() { return Err(Refusal::SourceId); }
     let unit = match unit { "m" => Unit::Metre, "mm" => Unit::Millimetre, _ => return Err(Refusal::Unit) };
     let frame = match frame { "right-handed-y-up" => Frame::YUp, "right-handed-z-up" => Frame::ZUp, _ => return Err(Refusal::Frame) };
+    admit_snapshot(source_id, unit, frame, snapshot)
+}
+
+fn admit_snapshot(source_id: &str, unit: Unit, frame: Frame, snapshot: SemioBrepSnapshot) -> Result<AdmittedBrep, Refusal> {
     let total = snapshot.vertices.len();
-    if !(1..=16).contains(&snapshot.faces.len()) || total > 1024 || snapshot.schema != STDIO_SEMIOBREP_DOCUMENT_SCHEMA || snapshot.edges.len() > 1024 || snapshot.loops.len() != snapshot.faces.len() || !snapshot.coedges.is_empty() || !snapshot.shells.is_empty() || !snapshot.solids.is_empty() { return Err(Refusal::Topology); }
-    if snapshot.next_label > u64::MAX - 5000 || snapshot.vertices.iter().map(|value| &value.id).chain(snapshot.edges.iter().map(|value| &value.id)).chain(snapshot.faces.iter().map(|value| &value.id)).any(|id| id.parse::<u64>().ok().is_some_and(|value| value > u64::MAX - 5000)) { return Err(Refusal::Topology); }
-    if !distinct_numeric_labels(snapshot.vertices.iter().map(|value| value.id.as_str())) || !distinct_numeric_labels(snapshot.edges.iter().map(|value| value.id.as_str())) { return Err(Refusal::Topology); }
+    if !(1..=16).contains(&snapshot.faces.len()) || total > 1024 || snapshot.schema != STDIO_SEMIOBREP_DOCUMENT_SCHEMA
+        || snapshot.edges.len() > 1024 || snapshot.loops.len() != snapshot.faces.len() || snapshot.coedges.len() > 1024
+        || snapshot.shells.len() > snapshot.faces.len() || snapshot.solids.len() > snapshot.shells.len()
+        || snapshot.next_label > u64::MAX - 5000
+    {
+        return Err(Refusal::Topology);
+    }
+    let body_ids = snapshot.vertices.iter().map(|item| item.id.as_str())
+        .chain(snapshot.edges.iter().map(|item| item.id.as_str()))
+        .chain(snapshot.faces.iter().map(|item| item.id.as_str()))
+        .chain(snapshot.shells.iter().map(|item| item.id.as_str()))
+        .chain(snapshot.solids.iter().map(|item| item.id.as_str()));
+    let mut labels = HashSet::new();
+    let mut numeric_labels = HashSet::new();
+    for id in body_ids {
+        if id.is_empty() || !labels.insert(id) || id.parse::<u64>().is_ok_and(|value| value > u64::MAX - 5000 || !numeric_labels.insert(value)) {
+            return Err(Refusal::Topology);
+        }
+    }
     let vertices: HashMap<_, _> = snapshot.vertices.iter().map(|vertex| (vertex.id.as_str(), vertex)).collect();
     if vertices.len() != total || snapshot.vertices.iter().any(|vertex| vertex.id.is_empty() || ![vertex.point.x, vertex.point.y, vertex.point.z, vertex.tol].iter().all(|value| value.is_finite()) || vertex.tol <= 0.0) { return Err(Refusal::Topology); }
     let edges: HashMap<_, _> = snapshot.edges.iter().map(|edge| (edge.id.as_str(), edge)).collect();
@@ -157,6 +192,7 @@ pub fn admit(source_id: &str, unit: &str, frame: &str, snapshot: SemioBrepSnapsh
     let mut used: HashMap<&str, (bool, u8)> = HashMap::new();
     let mut used_vertices = HashSet::new();
     let mut used_loops = HashSet::new();
+    let mut solid_rings = HashMap::new();
     for face in &snapshot.faces {
         let ring = loops.get(face.outer_loop.as_str()).ok_or(Refusal::Topology)?;
         let count = ring.edges.len();
@@ -213,9 +249,14 @@ pub fn admit(source_id: &str, unit: &str, frame: &str, snapshot: SemioBrepSnapsh
                 if sign == 0.0 { sign = side.signum(); } else if side.signum() != sign { return Err(Refusal::Topology); }
             }
         }
+        if !snapshot.solids.is_empty() { solid_rings.insert(face.id.as_str(), points); }
     }
     if used.len() != edges.len() || used_vertices.len() != total || used_loops.len() != snapshot.faces.len() { return Err(Refusal::Topology); }
-    body_from_snapshot_with_face_ids(&snapshot).map_err(|_| Refusal::Topology)?;
+    topology::check_coedges(&snapshot, &loops)?;
+    topology::check_closed_solids(&snapshot, &loops, &solid_rings)?;
+    let (body, _) = body_from_snapshot_with_face_ids(&snapshot).map_err(|_| Refusal::Topology)?;
+    if body.shells.len() != snapshot.shells.len() || body.solids.len() != snapshot.solids.len() { return Err(Refusal::Topology); }
+    topology::check_planar_trims(&body)?;
     Ok(AdmittedBrep { source_id: source_id.into(), unit, frame, snapshot })
 }
 
@@ -370,6 +411,15 @@ pub fn preview_glb(preview: Preview) -> Result<EncodedPreview, Refusal> {
     let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&gltf).map_err(|_| Refusal::Encoding)?;
     Ok(EncodedPreview { source: preview.source, approximation: preview.approximation, bytes })
 }
+
+#[path = "🏷️labels/🦀️.rs"]
+pub mod bounded_labels;
+
+#[path = "🔁️ring-census/🦀️.rs"]
+mod bounded_ring_census;
+
+#[path = "🔺️direct-glb/🦀️.rs"]
+mod bounded_direct_glb;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

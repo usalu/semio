@@ -1,0 +1,47 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-documents/native-codecs/v1",
+  "plugin_id": "stdio-documents",
+  "package_id": "semio:stdio-documents",
+  "receipts": [
+    {
+      "artifact": "docx",
+      "factory_id": "stdio.native.docx.v1",
+      "artifact_kind": "s.stdio.docx",
+      "artifact_schema": "stdio.docx",
+      "extension": "docx",
+      "pack_schema_hash": "8ab98ce506ac2e5d6b432dc20a85507f723dafe79071b08bdb0a74e18ebd070c",
+      "runtime_capability_id": "s.stdio.docx.standard.ecma-376.codec.codec-stdio-docx-extension-docx.v1",
+      "descriptor_codec_id": "s.stdio.docx.standard.ecma-376.codec.native-document.v1",
+      "protocol_source_sha256": "8ab98ce506ac2e5d6b432dc20a85507f723dafe79071b08bdb0a74e18ebd070c",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "idml",
+      "factory_id": "stdio.native.idml.v1",
+      "artifact_kind": "s.stdio.idml",
+      "artifact_schema": "stdio.idml",
+      "extension": "idml",
+      "pack_schema_hash": "32afdfb0a01bab498e3b3e63cc557cb8e1b9e5619be657d6bfdbd0993997757e",
+      "runtime_capability_id": "s.stdio.idml.standard.8-0.codec.codec-stdio-idml-extension-idml.v1",
+      "descriptor_codec_id": "s.stdio.idml.standard.8-0.codec.native-document.v1",
+      "protocol_source_sha256": "87cb1a366e6ae92730c77bad5e3e8e1d8fc872cb79a8d689973b5e2c100a1e0c",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "pptx",
+      "factory_id": "stdio.native.pptx.v1",
+      "artifact_kind": "s.stdio.pptx",
+      "artifact_schema": "stdio.pptx",
+      "extension": "pptx",
+      "pack_schema_hash": "324cd57d07e717ff5db917cbbc716e84ffcc10df177e630980a66142f4bc67b2",
+      "runtime_capability_id": "s.stdio.pptx.standard.ecma-376.codec.codec-stdio-pptx-extension-pptx.v1",
+      "descriptor_codec_id": "s.stdio.pptx.standard.ecma-376.codec.native-document.v1",
+      "protocol_source_sha256": "324cd57d07e717ff5db917cbbc716e84ffcc10df177e630980a66142f4bc67b2",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/📜️artifact-definition.json"
+    }
+  ]
+}

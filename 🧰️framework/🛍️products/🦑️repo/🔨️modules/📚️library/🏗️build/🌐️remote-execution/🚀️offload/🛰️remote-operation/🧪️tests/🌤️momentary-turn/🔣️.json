@@ -1,0 +1,64 @@
+{
+ "budgetSeconds": 30,
+ "causes": {
+  "behind": "replica-behind",
+  "no-headroom": "memory",
+  "no-capability": "not-ready"
+ },
+ "scenarios": [
+  {
+   "name": "every worker's replica is catching up",
+   "answers": [
+    "behind",
+    "behind"
+   ],
+   "queued": true
+  },
+  {
+   "name": "one infrastructure failure beside a worker without headroom",
+   "answers": [
+    "infrastructure",
+    "no-headroom"
+   ],
+   "queued": true
+  },
+  {
+   "name": "an infrastructure failure on the only worker asked",
+   "answers": [
+    "infrastructure"
+   ],
+   "queued": true
+  },
+  {
+   "name": "the scheduler says the worker refused because its replica is behind",
+   "answers": [
+    "refused-replica-behind"
+   ],
+   "queued": true
+  },
+  {
+   "name": "a permanent fault beside a replica that is behind",
+   "answers": [
+    "behind",
+    "no-capability"
+   ],
+   "queued": false
+  },
+  {
+   "name": "a refusal without a stated reason",
+   "answers": [
+    "unstated",
+    "unstated"
+   ],
+   "queued": true
+  },
+  {
+   "name": "a refusal without a stated reason beside a permanent one",
+   "answers": [
+    "unstated",
+    "refused-not-ready"
+   ],
+   "queued": false
+  }
+ ]
+}

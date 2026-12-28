@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+const root=process.cwd(),base="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell";
+const source=readFileSync(root+"/"+base+"/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧩️session-and-topology/🦀️.rs","utf8");
+const test=readFileSync(root+"/"+base+"/🧪️tests/🔬️wgpu-shell-input/🖥️display-and-table-transfer/🦀️.rs","utf8");
+const method=source.match(/pub fn take_window_topology_action[\s\S]*?\n    }/)?.[0];
+assert.ok(method);
+assert.match(method,/let removed = self\.window_topology_action_tokens\.remove\(index\);\s*debug_assert_eq!\(removed, Some\(token\)\);\s*self\.window_topology_actions\.remove_at\(index\)/);
+assert.doesNotMatch(method,/debug_assert(?:_eq)?!\([^;]*\.remove(?:_at)?\(/);
+const scenario=test.match(/fn refused_window_publication_does_not_block_a_ready_display_peer\(\)[\s\S]*?\n}/)?.[0];
+assert.ok(scenario);
+assert.match(scenario,/ready peer releases its token/);
+assert.match(scenario,/window_topology_actions\.is_empty\(\)/);
+assert.match(scenario,/window_topology_action_tokens\.is_empty\(\)/);
+console.log("live release-token source and regression structure verified");

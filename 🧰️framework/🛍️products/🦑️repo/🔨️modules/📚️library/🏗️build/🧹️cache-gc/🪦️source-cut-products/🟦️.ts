@@ -1,9 +1,11 @@
-import {lstatSync,readdirSync} from "node:fs";
+import {existsSync,lstatSync,readdirSync} from "node:fs";
 import {rm} from "node:fs/promises";
 import {join} from "node:path";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {nativeStorageBackendsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
+import {repositoryPartitionBaseDirectoryV1,repositoryPartitionBornV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {withRepositoryCacheStoreMaintenanceV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {formatCacheBytesV1,type CacheLanguageV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
@@ -49,14 +51,14 @@ export function bytesBelow(path:string,budget:{left:number}):number{
 const text=(language:CacheLanguageV1,id:keyof typeof policy.messages,values:Readonly<Record<string,string|number>>={}):string=>
  Object.entries(values).reduce((line,[key,value])=>line.replaceAll("{"+key+"}",String(value)),policy.messages[id].properties[language].const);
 
-export type SourceCutProductsOutcomeV1=Readonly<{status:"retired"|"wouldRetire"|"none"|"unknown"|"busy"|"failed";count:number;bytes:number;reason?:string}>;
+export type SourceCutProductsOutcomeV1=Readonly<{status:"retired"|"wouldRetire"|"none"|"unknown"|"busy"|"failed"|"unreceipted";count:number;bytes:number;reason?:string}>;
 export type SourceCutProductsScopeV1="launch"|"admission";
 const outcome=(status:SourceCutProductsOutcomeV1["status"],count=0,bytes=0,reason?:string):SourceCutProductsOutcomeV1=>Object.freeze({status,count,bytes,...reason===undefined?{}:{reason}});
 
 /** 🧾️ The line of one outcome in one language, empty when nothing was or would be reclaimed (a dry run and an empty directory are silent). Pure.
  * @see ./🧬️schema/🔣️.json */
 export function sourceCutProductsNoticeV1(result:SourceCutProductsOutcomeV1,scope:SourceCutProductsScopeV1,language:CacheLanguageV1):string{
- const id=result.status==="retired"?scope==="launch"?"reclaimedLaunch":"reclaimedAdmission":result.status==="busy"||result.status==="unknown"||result.status==="failed"?result.status:undefined;
+ const id=result.status==="retired"?scope==="launch"?"reclaimedLaunch":"reclaimedAdmission":result.status==="busy"||result.status==="unknown"||result.status==="failed"||result.status==="unreceipted"?result.status:undefined;
  return id===undefined?"":text(language,id,{count:result.count,bytes:formatCacheBytesV1(result.bytes),reason:result.reason??""});
 }
 
@@ -83,11 +85,20 @@ export async function retireSourceCutProductsInDirectoryV1(base:string,live:Read
  return outcome("retired",verdict.retire.length,freed);
 }
 
-/** 🪦️ Retires the products of every dead source cut inside the whole-image maintenance scope of the products image, never the cuts in `protect` (digests) nor any a live snapshot carries; an unreadable live set keeps everything and a busy image is a plain outcome.
+/** 🧾️ The directory of a products partition that has a backing but no receipt, else `undefined`: opening it is refused, and that refusal fails the whole invocation, so it is asked before the store is entered.
+ * @see ./🧬️schema/🔣️.json */
+export function unreceiptedProductsDirectoryV1(root:string):string|undefined{
+ const directory=repositoryPartitionBaseDirectoryV1(root,"products");
+ return !repositoryPartitionBornV1(root,"products")&&nativeStorageBackendsV1.some(row=>existsSync(join(directory,row.backingFilename)))?directory:undefined;
+}
+
+/** 🪦️ Retires the products of every dead source cut inside the whole-image maintenance scope of the products image, never the cuts in `protect` (digests) nor any a live snapshot carries; an unreadable live set keeps everything, a partition without a receipt is skipped untouched and a busy image is a plain outcome.
  * @see ./🧬️schema/🔣️.json */
 export async function reclaimDeadSourceCutProductsV1(root:string,dryRun:boolean,protect:readonly string[],phaseControl:ResourceLeaseControl,invocation:ScriptInvocation,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<SourceCutProductsOutcomeV1>{
  const found=liveSourceCutIdsV1(root,environment);
  if(found===null)return outcome("unknown");
+ const unreceipted=unreceiptedProductsDirectoryV1(root);
+ if(unreceipted!==undefined)return outcome("unreceipted",0,0,unreceipted);
  const live=new Set([...found,...protect.map(checkoutSnapshotIdV1)]);
  try{
   return await withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,phaseControl,async(store,control)=>{
@@ -125,6 +136,7 @@ export async function reclaimSourceCutProductsV1(root:string,dryRun:boolean,lang
   case"wouldRetire":return text(language,"wouldRetire",{count:result.count});
   case"unknown":return text(language,"unknown");
   case"busy":return text(language,"busy");
+  case"unreceipted":return text(language,"unreceipted",{reason:result.reason!});
   default:return text(language,"none");
  }
 }

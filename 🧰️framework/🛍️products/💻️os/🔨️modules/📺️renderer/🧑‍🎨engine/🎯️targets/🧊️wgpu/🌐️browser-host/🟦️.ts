@@ -5,9 +5,11 @@ import type { PluginCatalogRowsV1 } from "@semio-tech/framework/plugin-catalog";
 /** 🪆️ Owns one independently rooted browser renderer and its frame Worker lifetime. */
 export type WgpuBrowserHostOptions = {
     readonly catalog: PluginCatalogRowsV1;
+    readonly extensionStoreConfigured: boolean;
   readonly nativeCatalog?: NativeCatalogV1;
     readonly descriptor: WgpuBootDescriptor;
     readonly hubPluginDiscovery?: WgpuHubDiscoveryScopeV1;
+    readonly readHubPluginDiscoveryScope?: (signal: AbortSignal) => Promise<WgpuHubIssuedScopeV1>;
     readonly locale: "en" | "de";
     readonly mountId: string;
     readonly pageBindings?: boolean;
@@ -27,10 +29,10 @@ import { createBrowserTutorialVideoOverlay } from "@semio-tech/framework-os/modu
 import { BrowserFrameTransport } from "../🚚️browser-frame-transport/🟦️.ts";
 import { browserFrameEventFromDom, browserFrameEventIsReplaceable, browserFramePointerDomEvent, browserFrameWheelDomEvent, type BrowserFrameDomEvent } from "../🚚️browser-frame-transport/🖱️dom-events/🟦️.ts";
 import { type BrowserFrameDroppedFile, type BrowserFrameFallbackState, type BrowserFrameIntrospectionProbe, type BrowserFrameWorkerFaultCode, type BrowserFrameWorkerStepReport, type BrowserHubDocumentRemote } from "../🚚️browser-frame-transport/📋️contract/🟦️.ts";
-import { createWgpuPageHostIo } from "../🚪️host-io/🟦️.ts";
-import {admitWgpuHubDiscoveryScopeV1,createWgpuHubDiscoveryV1,routeWgpuHubDiscoveryV1,type WgpuHubDiscoveryScopeV1,type WgpuHubDiscoveryV1} from "./📇️hub-discovery/🟦️.ts";
+import { createWgpuPageHostIo, watchWgpuExtensionStore } from "../🚪️host-io/🟦️.ts";
+import {admitWgpuHubDiscoveryScopeV1,createWgpuHubDiscoveryV1,routeWgpuHubDiscoveryV1,type WgpuHubDiscoveryScopeV1,type WgpuHubDiscoveryV1,type WgpuHubIssuedScopeV1} from "./📇️hub-discovery/🟦️.ts";
 import { createHubPluginSource, HUB_SAME_ORIGIN_MOUNT } from "@semio-tech/plugin-registry/hub-source";
-import pluginModuleStoreWorkerUrl from "@semio-tech/plugin-registry/hub-source/service-worker?worker&url";
+import { WGPU_PLUGIN_STORE_WORKER_V1 } from "../👷️plugin-store-worker/🌐️scope/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import { createWgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
 import { createWgpuPickedFiles, holdDroppedFilesV1 } from "../🛬️picked-files/🟦️.ts";
@@ -254,7 +256,7 @@ function wireInput(root: HTMLElement, canvas: HTMLCanvasElement, transport: Brow
     };
 }
 /** 🎓️ One mount's introduction policy, carried before boot and on live host changes. */
-export type WgpuBrowserMount = (() => Promise<void>) & { readonly setIntroductionSuppressed: (suppressed: boolean) => void; readonly introspection: WgpuIntrospection; readonly discoverHubPlugins: (signal: AbortSignal) => Promise<WgpuHubDiscoveryV1> };
+export type WgpuBrowserMount = (() => Promise<void>) & { readonly setIntroductionSuppressed: (suppressed: boolean) => void; readonly introspection: WgpuIntrospection; readonly discoverHubPlugins: (signal: AbortSignal) => Promise<WgpuHubDiscoveryV1>; readonly replaceHubPluginDiscoveryScope: (scope: WgpuHubDiscoveryScopeV1 | null, signal: AbortSignal) => Promise<void> };
 
 type RootOwner = { readonly ready: Promise<WgpuBrowserMount>; readonly abort: AbortController };
 const mountedRoots = new WeakMap<HTMLElement, RootOwner>();
@@ -262,7 +264,7 @@ const mountedRoots = new WeakMap<HTMLElement, RootOwner>();
 /** 🧵️ Cancels prior pending ownership and serializes replacement through complete retirement. */
 export function mountWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHostOptions): Promise<WgpuBrowserMount> {
     if (options.signal?.aborted) return Promise.reject(options.signal.reason);
-    try { if(options.hubPluginDiscovery && !options.descriptor.hub) throw Error("WGPU Hub discovery requires a configured Hub"); options = { ...options, hubPluginDiscovery: options.hubPluginDiscovery === undefined ? undefined : admitWgpuHubDiscoveryScopeV1(options.hubPluginDiscovery), nativeCatalog: readNativeCatalogV1(options.nativeCatalog ?? emptyNativeCatalogV1()), catalog: admitPluginCatalogV1(options.catalog, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => options.signal?.aborted === true, progress: () => {} }), pluginRegistrySelection: admitWgpuPluginRegistrySelection(options.pluginRegistrySelection), plugins: options.plugins === undefined ? undefined : admitWgpuPluginModules(options.plugins, window.location.href) }; }
+    try { if((options.hubPluginDiscovery || options.readHubPluginDiscoveryScope) && !options.descriptor.hub) throw Error("WGPU Hub discovery requires a configured Hub"); options = { ...options, hubPluginDiscovery: options.hubPluginDiscovery === undefined ? undefined : admitWgpuHubDiscoveryScopeV1(options.hubPluginDiscovery), nativeCatalog: readNativeCatalogV1(options.nativeCatalog ?? emptyNativeCatalogV1()), catalog: admitPluginCatalogV1(options.catalog, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => options.signal?.aborted === true, progress: () => {} }), pluginRegistrySelection: admitWgpuPluginRegistrySelection(options.pluginRegistrySelection), plugins: options.plugins === undefined ? undefined : admitWgpuPluginModules(options.plugins, window.location.href) }; }
     catch (error) { return Promise.reject(error); }
     const abort = new AbortController();
     const relay = () => abort.abort(options.signal?.reason);
@@ -336,8 +338,8 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     };
     const pickedFiles = createWgpuPickedFiles();
     const hubSource = options.descriptor.hub && typeof navigator !== "undefined" && "serviceWorker" in navigator && "locks" in navigator && typeof caches !== "undefined"
-        ? createHubPluginSource({ hubMount: HUB_SAME_ORIGIN_MOUNT, storeWorkerUrl: pluginModuleStoreWorkerUrl, origin: location.origin, onNotice: () => {}, caches, locks: navigator.locks, serviceWorker: navigator.serviceWorker, persist: () => navigator.storage?.persist?.() ?? Promise.resolve(false) }) : null;
-    const hubDiscovery = options.hubPluginDiscovery && hubSource ? createWgpuHubDiscoveryV1(options.hubPluginDiscovery,hubSource) : undefined;
+        ? createHubPluginSource({ hubMount: HUB_SAME_ORIGIN_MOUNT, storeWorkerUrl: new URL(WGPU_PLUGIN_STORE_WORKER_V1.scriptRoute, location.origin).href, origin: location.origin, onNotice: () => {}, caches, locks: navigator.locks, serviceWorker: navigator.serviceWorker, persist: () => navigator.storage?.persist?.() ?? Promise.resolve(false) }) : null;
+    const hubDiscovery = (options.hubPluginDiscovery || options.readHubPluginDiscoveryScope) && hubSource ? createWgpuHubDiscoveryV1(options.hubPluginDiscovery, hubSource, options.readHubPluginDiscoveryScope) : undefined;
     let noteLocalCatalog = (_catalogJson: string): void => { };
     const localCatalog = createWgpuLocalCatalog({ dataDir: options.descriptor.hub?.dataDir || undefined, actor: `os-shell-wgpu:${options.mountId}`, onChange: (catalog) => noteLocalCatalog(JSON.stringify(catalog)) });
     const pageHostIo = createWgpuPageHostIo(pickedFiles, options.formatCatalog, localCatalog);
@@ -361,15 +363,15 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     const transport = new BrowserFrameTransport({
         originalWorkStock: rendererOriginalWorkStock(),
         worker,
-        boot: { catalog: options.catalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), bindingsModuleUrl: options.rendererModuleUrl ?? RENDERER_MODULE_URL, bindingsWasmUrl: options.rendererWasmUrl ?? RENDERER_WASM_URL, canvas: offscreen, width, height, dpr, plugins, hubPluginGenerationAvailable: hubSource !== null, hubPluginDiscoveryAvailable: hubDiscovery !== undefined, pluginRegistrySelection: options.pluginRegistrySelection, locale: options.locale, introductionSuppressed: introductionSuppressed(options.suppressAutoIntroduction === true), descriptor, appearance: hostAppearance(), platformPrefs: hostPlatformPrefs(), platform: hostPlatform(), storage: hostStorage() },
+        boot: { extensionStoreConfigured: options.extensionStoreConfigured, catalog: options.catalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), bindingsModuleUrl: options.rendererModuleUrl ?? RENDERER_MODULE_URL, bindingsWasmUrl: options.rendererWasmUrl ?? RENDERER_WASM_URL, canvas: offscreen, width, height, dpr, plugins, hubPluginGenerationAvailable: hubSource !== null, hubPluginDiscoveryAvailable: hubDiscovery !== undefined, pluginRegistrySelection: options.pluginRegistrySelection, locale: options.locale, introductionSuppressed: introductionSuppressed(options.suppressAutoIntroduction === true), descriptor, appearance: hostAppearance(), platformPrefs: hostPlatformPrefs(), platform: hostPlatform(), storage: hostStorage() },
         requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
         cancelAnimationFrame: (handle) => window.cancelAnimationFrame(handle),
         hostIo: async (request, bytes, requestSignal) => {
-            const parsed = JSON.parse(request) as { op?: string; pluginId?: string; generationId?: string; token?: string };
+            const parsed = JSON.parse(request) as { op?: string; pluginId?: string; admissionId?: string; token?: string };
             const signal = requestSignal ?? options.signal ?? new AbortController().signal;
             const scoped = await routeWgpuHubDiscoveryV1(parsed,hubDiscovery,signal);
             if (scoped !== null) return scoped;
-            if (parsed.op !== "plugin-generation-acquire") return pageHostIo(request, bytes);
+            if (parsed.op !== "plugin-generation-acquire") return pageHostIo(request, bytes, signal);
             if (!hubSource) return JSON.stringify({ available: false });
             if (typeof parsed.pluginId !== "string" || !parsed.pluginId || parsed.pluginId.length > 256) throw new Error("plugin-generation.invalid-id");
             const catalog = await hubSource.catalog(signal);
@@ -469,10 +471,14 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     window.addEventListener("storage", republishHostStorage);
     const stopAgentBridgeOffer = watchAgentBridgeOffer((offer) => transport.setHostAgentBridge(offer), { offerScope: async () => agentBridgeOfferScopeFromJsonV1(await transport.introspect("agent-bridge-scope")) });
     let retirement: Promise<void> | undefined;
+    const extensionWatch = new AbortController();
+    let stopExtensionWatch = () => {};
     const dispose = () => {
         if (retirement)
             return retirement;
         disposed = true;
+        extensionWatch.abort();
+        stopExtensionWatch();
         hubDiscovery?.close();
         if (!bootComplete) rejectReady(new DOMException("Boot retired", "AbortError"));
         options.signal?.removeEventListener("abort", cancel);
@@ -512,5 +518,9 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
         await dispose();
         throw error;
     }
-    return Object.assign(dispose, { discoverHubPlugins: (signal: AbortSignal) => hubDiscovery ? hubDiscovery.read(signal) : Promise.reject(new Error("WGPU Hub discovery not enabled")), introspection: mountIntrospection(transport), setIntroductionSuppressed: (suppressed: boolean) => transport.setHostIntroductionSuppressed(introductionSuppressed(suppressed)) });
+    if (options.extensionStoreConfigured) void watchWgpuExtensionStore(() => transport.noteHostExtensionStoreChanged(), extensionWatch.signal).then(stop => {
+        if (extensionWatch.signal.aborted) stop();
+        else stopExtensionWatch = stop;
+    });
+    return Object.assign(dispose, { discoverHubPlugins: (signal: AbortSignal) => hubDiscovery ? hubDiscovery.read(signal) : Promise.reject(new Error("WGPU Hub discovery not enabled")), replaceHubPluginDiscoveryScope: async (scope: WgpuHubDiscoveryScopeV1 | null, signal: AbortSignal) => { if (!hubDiscovery) throw new Error("WGPU Hub discovery not enabled"); await hubDiscovery.replaceScope(scope, signal); transport.noteHostHubPluginScopeChanged(scope !== null); }, introspection: mountIntrospection(transport), setIntroductionSuppressed: (suppressed: boolean) => transport.setHostIntroductionSuppressed(introductionSuppressed(suppressed)) });
 }

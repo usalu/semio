@@ -1,0 +1,19 @@
+{
+  "title": "Logical change sets that leave whole and compile",
+  "emoji": "🧳️",
+  "status": "open",
+  "description": "Batched changes: logical changes that belong together are only sent after a package compiles successfully. Closed sets, compile gate on workers, no lost updates, fewer tool restarts. Builds on the replica change sets and change groups.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:46:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Batched changes: logical changes that belong together are only sent after a package compiles successfully. Closed sets, compile gate on workers, no lost updates, fewer tool restarts. Builds on the replica change sets and change groups.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

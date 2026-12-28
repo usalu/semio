@@ -14,7 +14,7 @@ import { readPackageReceiptIdentity, type PackageReceiptIdentity, type PackageRe
 import { actionSetsFault, resolveManifestActionSets, validPluginTags, type PluginManifest } from "../../🛂️manifest/🟦️.ts";
 import { readPackageAssetDeclarations, type PackageAssetDeclaration } from "../📦️package-assets/🟦️.ts";
 import { PackageComponentError, readPackageComponents, type PackageComponents } from "../🧩️package-components/🟦️.ts";
-import { parseIoEntryDescriptor, type IoEntryDescriptor } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
+import { parseIoEntryDescriptors, type IoEntryDescriptor } from "../../🚪️io/🧬️schema/📦️packages/🟦️typescript/🟦️.ts";
 import type { GuestMemoryDeclarationV1 } from "../../⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { SemioFaultError } from "../🚨️fault/🟦️.ts";
 
@@ -79,10 +79,8 @@ export async function fetchDescriptorManifest(pluginId: string, moduleUrl: strin
 /** 🚪️ The descriptor's `contributions.ioEntries`, the conversion hops the package registers with the host graph, or a typed descriptor fault. */
 function readPackageIoEntries(pluginId: string, descriptor: object): readonly IoEntryDescriptor[] {
   const rows = (descriptor as { readonly contributions?: { readonly ioEntries?: unknown } }).contributions?.ioEntries;
-  if (rows === undefined) return [];
   try {
-    if (!Array.isArray(rows)) throw new Error("IO entries must be an array");
-    return rows.map(parseIoEntryDescriptor);
+    return parseIoEntryDescriptors(rows);
   } catch (error) {
     throw descriptorFault(pluginId, "plugin.descriptor-invalid", `malformed io entry declaration: ${error instanceof Error ? error.message : String(error)}`);
   }

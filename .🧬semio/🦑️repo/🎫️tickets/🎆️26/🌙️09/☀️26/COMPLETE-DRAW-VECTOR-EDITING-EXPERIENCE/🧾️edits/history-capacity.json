@@ -1,0 +1,26 @@
+{
+ "plan": "🧮️history-bound.md",
+ "owner": "a9ff",
+ "after": [
+  "history-index"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "pub const MUTATION_DAG_CAPACITY: usize = 8_192;",
+   "replace": "pub const MUTATION_DAG_CAPACITY: usize = 65_024;",
+   "note": "the one constant"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️history-room/🔣️.json",
+   "find": "{\n  \"capacity\": 8192,\n  \"reserve\": 512,\n  \"cases\": [\n    {\"name\": \"a new document\", \"edits\": [], \"transitions\": 0, \"identities\": 0, \"more\": 2, \"reserve\": 512, \"admitted\": true, \"percent\": 0},\n    {\"name\": \"one operation is one identity\", \"edits\": [{\"operations\": 1, \"count\": 3}], \"transitions\": 2, \"identities\": 5, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 0},\n    {\"name\": \"several operations cost one more\", \"edits\": [{\"operations\": 100, \"count\": 1}], \"transitions\": 0, \"identities\": 101, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 1},\n    {\"name\": \"the last step before the warning\", \"edits\": [{\"operations\": 1, \"count\": 6143}], \"transitions\": 0, \"identities\": 6143, \"more\": 1, \"reserve\": 512, \"admitted\": true, \"percent\": 79},\n    {\"name\": \"the warning starts at 80 percent\", \"edits\": [{\"operations\": 1, \"count\": 6144}], \"transitions\": 0, \"identities\": 6144, \"more\": 1, \"reserve\": 512, \"admitted\": true, \"percent\": 80},\n    {\"name\": \"the last edit before the reserve\", \"edits\": [{\"operations\": 1, \"count\": 7678}], \"transitions\": 0, \"identities\": 7678, \"more\": 2, \"reserve\": 512, \"admitted\": true, \"percent\": 99},\n    {\"name\": \"the first edit inside the reserve\", \"edits\": [{\"operations\": 1, \"count\": 7679}], \"transitions\": 0, \"identities\": 7679, \"more\": 2, \"reserve\": 512, \"admitted\": false, \"percent\": 99},\n    {\"name\": \"undo uses the reserve\", \"edits\": [{\"operations\": 1, \"count\": 7679}], \"transitions\": 512, \"identities\": 8191, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 100},\n    {\"name\": \"a full history refuses undo too\", \"edits\": [{\"operations\": 1, \"count\": 7680}], \"transitions\": 512, \"identities\": 8192, \"more\": 1, \"reserve\": 0, \"admitted\": false, \"percent\": 100},\n    {\"name\": \"two-operation edits count three\", \"edits\": [{\"operations\": 2, \"count\": 2731}], \"transitions\": 0, \"identities\": 8193, \"more\": 0, \"reserve\": 0, \"admitted\": false, \"percent\": 100}\n  ]\n}\n",
+   "replace": "{\n  \"capacity\": 65024,\n  \"reserve\": 4064,\n  \"cases\": [\n    {\"name\": \"a new document\", \"edits\": [], \"transitions\": 0, \"identities\": 0, \"more\": 2, \"reserve\": 4064, \"admitted\": true, \"percent\": 0},\n    {\"name\": \"one operation is one identity\", \"edits\": [{\"operations\": 1, \"count\": 3}], \"transitions\": 2, \"identities\": 5, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 0},\n    {\"name\": \"several operations cost one more\", \"edits\": [{\"operations\": 1000, \"count\": 1}], \"transitions\": 0, \"identities\": 1001, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 1},\n    {\"name\": \"the last step before the warning\", \"edits\": [{\"operations\": 1, \"count\": 48767}], \"transitions\": 0, \"identities\": 48767, \"more\": 1, \"reserve\": 4064, \"admitted\": true, \"percent\": 79},\n    {\"name\": \"the warning starts at 80 percent\", \"edits\": [{\"operations\": 1, \"count\": 48768}], \"transitions\": 0, \"identities\": 48768, \"more\": 1, \"reserve\": 4064, \"admitted\": true, \"percent\": 80},\n    {\"name\": \"the last edit before the reserve\", \"edits\": [{\"operations\": 1, \"count\": 60958}], \"transitions\": 0, \"identities\": 60958, \"more\": 2, \"reserve\": 4064, \"admitted\": true, \"percent\": 99},\n    {\"name\": \"the first edit inside the reserve\", \"edits\": [{\"operations\": 1, \"count\": 60959}], \"transitions\": 0, \"identities\": 60959, \"more\": 2, \"reserve\": 4064, \"admitted\": false, \"percent\": 99},\n    {\"name\": \"undo uses the reserve\", \"edits\": [{\"operations\": 1, \"count\": 60959}], \"transitions\": 4064, \"identities\": 65023, \"more\": 1, \"reserve\": 0, \"admitted\": true, \"percent\": 100},\n    {\"name\": \"a full history refuses undo too\", \"edits\": [{\"operations\": 1, \"count\": 60960}], \"transitions\": 4064, \"identities\": 65024, \"more\": 1, \"reserve\": 0, \"admitted\": false, \"percent\": 100},\n    {\"name\": \"two-operation edits count three\", \"edits\": [{\"operations\": 2, \"count\": 21675}], \"transitions\": 0, \"identities\": 65025, \"more\": 0, \"reserve\": 0, \"admitted\": false, \"percent\": 100}\n  ]\n}\n",
+   "note": "the table for the new capacity"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

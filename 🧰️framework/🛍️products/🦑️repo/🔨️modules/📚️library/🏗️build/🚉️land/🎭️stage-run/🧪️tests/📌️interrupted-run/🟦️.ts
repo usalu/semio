@@ -20,7 +20,7 @@ const scene=async(body:(context:{live:string;run:(build?:(root:string,overlay:st
  try{await body({live,run,built});}finally{rmSync(directory,{recursive:true,force:true});}
 };
 
-test("a run killed while the real folders were set aside leaves no half folder that the next run trusts",()=>scene(async({live,run,built})=>{
+test("a run killed while the real folders were set aside leaves an overlay the next run sets aside",()=>scene(async({live,run,built})=>{
  const overlay=await run(),folder=fixture.realFolder;
  expect(walk(overlay)).toEqual(walk(live));
  mkdirSync(overlay+STAGE_RUN_PROTOCOL_V1.realSuffix,{recursive:true});
@@ -33,9 +33,10 @@ test("a run killed while the real folders were set aside leaves no half folder t
 }));
 
 test("a journal run that mirrors a real folder from nothing keeps no sync record until it is complete",()=>scene(async({run})=>{
- const overlay=await run(),manifest=overlay+".sync.json",seen:boolean[]=[];
+ const overlay=await run(),manifest=overlay+".sync.json",seen:boolean[]=[],named:boolean[]=[];
  rmSync(join(overlay,fixture.realFolder),{recursive:true});
- await run(undefined,line=>{if(line.includes(fixture.realFolder))seen.push(existsSync(manifest));});
+ await run(undefined,line=>{if(!line.includes(fixture.realFolder))return;named.push(existsSync(manifest));if(line.includes("mirroring"))seen.push(existsSync(manifest));});
  expect(seen).toEqual([false]);
+ expect(named).not.toContain(true);
  expect(existsSync(manifest)).toBe(true);
 }));

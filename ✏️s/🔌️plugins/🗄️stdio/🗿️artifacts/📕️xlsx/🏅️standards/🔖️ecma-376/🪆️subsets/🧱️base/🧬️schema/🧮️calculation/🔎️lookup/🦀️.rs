@@ -1,47 +1,32 @@
-//! 🔎️ Exact spreadsheet lookup over positional references.
+//! 🔎️ Spreadsheet lookup over sparse positional references.
 
 use super::*;
 
-fn matches_lookup(needle: &Val, value: &Val) -> bool {
-    match (needle, value) {
-        (Val::Text(pattern), Val::Text(value)) => {
-            let mut tokens = Vec::new();
-            let folded = pattern.to_lowercase();
-            let mut chars = folded.chars().peekable();
-            while let Some(c) = chars.next() {
-                tokens.push(match c {
-                    '~' if matches!(chars.peek(), Some('*' | '?' | '~')) => (0, chars.next().unwrap()),
-                    '*' => (1, c),
-                    '?' => (2, c),
-                    _ => (0, c),
-                });
-            }
-            let text: Vec<char> = value.to_lowercase().chars().collect();
-            let (mut i, mut j, mut star, mut resume) = (0, 0, None, 0);
-            while j < text.len() {
-                match tokens.get(i) {
-                    Some((1, _)) => { i += 1; star = Some(i); resume = j; }
-                    Some((2, _)) => { i += 1; j += 1; }
-                    Some((0, c)) if *c == text[j] => { i += 1; j += 1; }
-                    _ if star.is_some() => { resume += 1; j = resume; i = star.unwrap(); }
-                    _ => return false,
-                }
-            }
-            while matches!(tokens.get(i), Some((1, _))) { i += 1; }
-            i == tokens.len()
-        }
+fn lookup_matcher(needle: &Val) -> impl Fn(&Val) -> bool + '_ {
+    let pattern = match needle {
+        Val::Text(value) if value.contains(['*', '?', '~']) => Some(super::criteria::tokens(value)),
+        _ => None,
+    };
+    move |value| match (needle, value) {
+        (Val::Text(_), Val::Text(text)) => match &pattern {
+            Some(pattern) => super::criteria::wildcard_matches(pattern, text),
+            None => compare(needle, value) == Ordering::Equal,
+        },
         (Val::Num(a), Val::Num(b)) => a == b,
         (Val::Bool(a), Val::Bool(b)) => a == b,
         _ => false,
     }
 }
 
-impl Calc<'_> {
-    fn lookup_offsets(&self, area: &Area, vertical: bool) -> Eval<Vec<u32>> {
+impl<'a> Calc<'a> {
+    fn lookup_entries<'b>(&'b self, area: &Area, vertical: bool) -> Eval<impl DoubleEndedIterator<Item = (u32, (u32, u32), &'a XlsxCellValue)> + use<'a, 'b>> {
         let rows = if vertical { area.rows } else { (area.rows.0, area.rows.0) };
         let cols = if vertical { (area.cols.0, area.cols.0) } else { area.cols };
         if self.arrays.iter().any(|group| group.sheet == self.workbook.sheets[area.first_sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col) { return Err(Fail::Unsupported); }
-        Ok(Self::area_entries(&self.cells[area.first_sheet], rows, cols).map(|((row, col), _)| if vertical { row - rows.0 } else { col - cols.0 }).collect())
+        Ok(Self::area_entries(&self.cells[area.first_sheet], rows, cols).map(move |((row, col), stored)| {
+            let offset = if vertical { row - rows.0 } else { col - cols.0 };
+            (offset, (row, col), stored)
+        }))
     }
 
     pub(super) fn index_lookup(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Val> {
@@ -67,7 +52,7 @@ impl Calc<'_> {
         if area.first_sheet != area.last_sheet || (area.rows.0 != area.rows.1 && area.cols.0 != area.cols.1) { return Err(VALUE); }
         let vertical = area.cols.0 == area.cols.1;
         let length = if vertical { area.rows.1 - area.rows.0 + 1 } else { area.cols.1 - area.cols.0 + 1 };
-        let offsets = self.lookup_offsets(&area, vertical)?;
+        let mut entries = self.lookup_entries(&area, vertical)?;
         let output = if xlookup {
             let expr = arguments.get(2).and_then(Option::as_ref).ok_or(VALUE)?;
             let Operand::Area(output) = self.operand(home, expr)? else { return Err(VALUE) };
@@ -83,8 +68,8 @@ impl Calc<'_> {
         if search.abs() == 2 {
             if mode == 2 { return Err(Fail::Unsupported); }
             let mut values = Vec::new();
-            for &offset in &offsets {
-                let value = self.cell_value(area.first_sheet, area.rows.0 + if vertical { offset } else { 0 }, area.cols.0 + if vertical { 0 } else { offset })?;
+            for (offset, (row, col), stored) in entries {
+                let value = self.stored_cell_value(area.first_sheet, row, col, Some(stored))?;
                 if matches!((&needle, &value), (Val::Num(_), Val::Num(_)) | (Val::Text(_), Val::Text(_)) | (Val::Bool(_), Val::Bool(_))) { values.push((offset, value)); }
             }
             if search == -2 { values.reverse(); }
@@ -92,19 +77,28 @@ impl Calc<'_> {
             let equal = values.get(position).is_some_and(|(_, value)| compare(value, &needle) == Ordering::Equal);
             let selected = if equal { Some(position) } else if mode == -1 { position.checked_sub(1) } else if mode == 1 && position < values.len() { Some(position) } else { None };
             if let Some(index) = selected { candidate = Some(values[index].clone()); }
-        }
-        for step in 0..if search.abs() == 2 { 0 } else { offsets.len() } {
-            let offset = if search == 1 { offsets[step] } else { offsets[offsets.len() - step - 1] };
-            let row = area.rows.0 + if vertical { offset } else { 0 };
-            let col = area.cols.0 + if vertical { 0 } else { offset };
-            let value = match self.cell_value(area.first_sheet, row, col) { Ok(value) => value, Err(Fail::Excel(_)) => continue, Err(error) => return Err(error) };
-            let compatible = matches!((&needle, &value), (Val::Num(_), Val::Num(_)) | (Val::Text(_), Val::Text(_)) | (Val::Bool(_), Val::Bool(_)));
-            if !compatible { continue; }
-            let order = compare(&value, &needle);
-            let equal = if mode == 2 { matches_lookup(&needle, &value) } else { order == Ordering::Equal };
-            if equal { candidate = Some((offset, value)); break; }
-            if (mode == -1 && order == Ordering::Less) || (mode == 1 && order == Ordering::Greater) {
-                if candidate.as_ref().is_none_or(|(_, previous)| if mode == -1 { compare(&value, previous) == Ordering::Greater } else { compare(&value, previous) == Ordering::Less }) { candidate = Some((offset, value)); }
+        } else {
+            let pattern = (mode == 2).then(|| lookup_matcher(&needle));
+            while let Some((offset, (row, col), stored)) = if search == 1 { entries.next() } else { entries.next_back() } {
+                let value = match self.stored_cell_value(area.first_sheet, row, col, Some(stored)) {
+                    Ok(value) => value,
+                    Err(Fail::Excel(_)) => continue,
+                    Err(error) => return Err(error),
+                };
+                if let Some(matches) = &pattern {
+                    if matches(&value) {
+                        candidate = Some((offset, value));
+                        break;
+                    }
+                    continue;
+                }
+                let compatible = matches!((&needle, &value), (Val::Num(_), Val::Num(_)) | (Val::Text(_), Val::Text(_)) | (Val::Bool(_), Val::Bool(_)));
+                if !compatible { continue; }
+                let order = compare(&value, &needle);
+                if order == Ordering::Equal { candidate = Some((offset, value)); break; }
+                if (mode == -1 && order == Ordering::Less) || (mode == 1 && order == Ordering::Greater) {
+                    if candidate.as_ref().is_none_or(|(_, previous)| if mode == -1 { compare(&value, previous) == Ordering::Greater } else { compare(&value, previous) == Ordering::Less }) { candidate = Some((offset, value)); }
+                }
             }
         }
         if let Some((offset, _)) = candidate {
@@ -151,18 +145,16 @@ impl Calc<'_> {
     }
 
     fn lookup_position(&self, area: &Area, vertical: bool, needle: &Val, mode: i32) -> Eval<Option<u32>> {
-        let offsets = self.lookup_offsets(area, vertical)?;
+        let pattern = (mode == 0).then(|| lookup_matcher(needle));
         let mut candidate = None;
-        for offset in offsets {
-            let row = area.rows.0 + if vertical { offset } else { 0 };
-            let col = area.cols.0 + if vertical { 0 } else { offset };
-            let value = match self.cell_value(area.first_sheet, row, col) {
+        for (offset, (row, col), stored) in self.lookup_entries(area, vertical)? {
+            let value = match self.stored_cell_value(area.first_sheet, row, col, Some(stored)) {
                 Ok(value) => value,
                 Err(Fail::Excel(_)) => continue,
                 Err(error) => return Err(error),
             };
-            if mode == 0 {
-                if matches_lookup(needle, &value) { candidate = Some(offset); break; }
+            if let Some(matches) = &pattern {
+                if matches(&value) { candidate = Some(offset); break; }
             } else {
                 let compatible = matches!((needle, &value), (Val::Num(_), Val::Num(_)) | (Val::Text(_), Val::Text(_)) | (Val::Bool(_), Val::Bool(_)));
                 if !compatible { continue; }

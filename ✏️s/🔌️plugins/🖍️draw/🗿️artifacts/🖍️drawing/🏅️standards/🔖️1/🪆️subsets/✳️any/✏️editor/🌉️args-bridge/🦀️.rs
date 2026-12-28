@@ -83,6 +83,11 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
     }
 
     let default_text = |value: &str| DslValue::String(value.into());
+    if action == "patchLayers" {
+        entries.remove("gesture");
+        entries.remove("commit");
+        if entries.contains_key("abort") { entries.entry("value".into()).or_insert_with(|| default_text("")); }
+    }
     match action {
         "setGridSpacing" | "setArtboardSize" => {
             if let Some(value) = entries.get_mut("value") {

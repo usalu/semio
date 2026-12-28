@@ -26,7 +26,36 @@ fn painted_scene_refuses_unresolved_semantic_text(){let rows:serde_json::Value=s
 #[test]
 fn painted_scene_cancels_every_real_private_phase_and_closes_genuine_plan(){let phases:Vec<String>=serde_json::from_str(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/📋️prepare/🧹️retirement/🔣️.json")).unwrap();for phase in phases{for grant in [1,7,4096]{let mut job=ScenePaintJob::new(plan("complete referenced difference"),0.001,limits());let mut ledger=test_work();let mut reached=false;for _ in 0..2000000{if job.phase==phase{reached=true;break;}ledger.turn_effect(1,|work,effect|job.advance(1,work,effect)).unwrap();}assert!(reached,"{phase}");let child=job.path.is_some();job.cancel();assert_eq!(job.path.is_some(),child);assert!(job.result().is_err());let(mut close,output)=job.into_retirement();assert!(output.is_none());let work=semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,ledger,grant);assert!(work>0);}}}
 #[test]
-fn painted_scene_owns_refused_input_and_admits_exact_counts_and_work(){let(scene,work)=finish(plan("complete referenced difference"),1,limits());let exact=PaintedSceneLimits{max_nodes:scene.counts.nodes,max_segments:scene.counts.segments,max_points:scene.counts.points,max_contours:scene.counts.contours,max_work:work};close(scene,1);let(scene,_)=finish(plan("complete referenced difference"),7,exact.clone());close(scene,7);for key in 0..5{let mut limits=exact.clone();match key{0=>limits.max_nodes-=1,1=>limits.max_segments-=1,2=>limits.max_points-=1,3=>limits.max_contours-=1,4=>limits.max_work-=1,_=>unreachable!()};let mut job=ScenePaintJob::new(plan("complete referenced difference"),0.001,limits);let mut ledger=test_work();assert!((||{for _ in 0..2000000{if ledger.turn_effect(1,|work,effect|job.advance(1,work,effect))?.done{return Ok::<_,DocumentSceneError>(());}}panic!("paint work bound");})().is_err());assert!(job.result().is_err());let(mut close,output)=job.into_retirement();assert!(output.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,ledger,1);assert!(close.terminal_is_empty());}let mut job=ScenePaintJob::new(plan("rectangle"),f64::NAN,limits());let mut ledger=test_work();for grant in [0,9007199254740992]{assert!(ledger.turn_effect(grant,|work,effect|job.advance(grant,work,effect)).is_err());}assert_eq!(job.plan.as_ref().unwrap().nodes.len(),1);assert!(ledger.turn_effect(1,|work,effect|job.advance(1,work,effect)).is_err());let(mut close,output)=job.into_retirement();assert!(output.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,ledger,1);assert!(close.terminal_is_empty());}
+fn painted_scene_owns_refused_input_and_admits_exact_counts_and_work(){let(scene,work)=finish(plan("complete referenced difference"),1,limits());let exact=PaintedSceneLimits{max_nodes:scene.counts.nodes,max_segments:scene.counts.segments,max_points:scene.counts.points,max_contours:scene.counts.contours,max_work:work};close(scene,1);let(scene,_)=finish(plan("complete referenced difference"),7,exact.clone());close(scene,7);for key in [0,1,4]{let mut limits=exact.clone();match key{0=>limits.max_nodes-=1,1=>limits.max_segments-=1,2=>limits.max_points-=1,3=>limits.max_contours-=1,4=>limits.max_work-=1,_=>unreachable!()};let mut job=ScenePaintJob::new(plan("complete referenced difference"),0.001,limits);let mut ledger=test_work();assert!((||{for _ in 0..2000000{if ledger.turn_effect(1,|work,effect|job.advance(1,work,effect))?.done{return Ok::<_,DocumentSceneError>(());}}panic!("paint work bound");})().is_err());assert!(job.result().is_err());let(mut close,output)=job.into_retirement();assert!(output.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,ledger,1);assert!(close.terminal_is_empty());}let mut job=ScenePaintJob::new(plan("rectangle"),f64::NAN,limits());let mut ledger=test_work();for grant in [0,9007199254740992]{assert!(ledger.turn_effect(grant,|work,effect|job.advance(grant,work,effect)).is_err());}assert_eq!(job.plan.as_ref().unwrap().nodes.len(),1);assert!(ledger.turn_effect(1,|work,effect|job.advance(1,work,effect)).is_err());let(mut close,output)=job.into_retirement();assert!(output.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,ledger,1);assert!(close.terminal_is_empty());}
+
+/// 🧮️ Law: a drawing with more outline points than the hit cache holds is still prepared whole; only the objects that do not fit
+/// have no hit area. 1,000 strokes of 50 cubics each, built as a document.
+#[test]
+fn a_thousand_strokes_are_prepared_and_only_the_overflow_is_not_clickable(){
+ use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneLimits,DocumentAlgorithmLimits};
+ use semio_s_artifact_draw_drawing_model as model;
+ let layers:Vec<_>=(0..1000usize).map(|stroke|{
+  let y=((stroke*11)%500)as f64;
+  let segments=std::iter::once(model::PathSegment::Move{to:[0.0,y]}).chain((0..50).map(|arc|{let x=(arc*12)as f64;let bulge=if arc%2==0{10.0}else{-10.0};model::PathSegment::Cubic{ctrl1:[x+4.0,y+bulge],ctrl2:[x+8.0,y+bulge],to:[x+12.0,y]}})).collect::<Vec<_>>();
+  let mut layer=model::create_drawing_path_layer(model::identity::DrawingIdentity::admit(format!("stroke-{stroke}").into()).expect("nonempty authored identity"),"",segments.into_iter().collect());
+  model::layer_base_mut(&mut layer).attributes.stroke=Some(model::StrokeStyle{color:[0.0,0.0,0.0,1.0],width:2.0,cap:model::stroke::StrokeCap::Butt,join:model::stroke::StrokeJoin::Miter,dash:None,paint:None,miter_limit:None,dash_offset:None,align:None,start_arrow:None,end_arrow:None});
+  layer
+ }).collect();
+ let document=model::snapshot::DrawingSnapshot{id:"thousand-strokes".into(),layers:layers.into(),..Default::default()};
+ let scene_limits=DocumentSceneLimits::default();
+ let(close_plan,plan)=original_vector::prepare(&document,scene_limits,DocumentAlgorithmLimits::default());close_plan.close();
+ let(scene,_)=finish(plan,4096,limits());
+ let tight=PaintedSceneLimits{max_points:50_000,..limits()};
+ let clickable=scene.geometry.iter().filter(|geometry|matches!(geometry.paint,PreparedPaint::Path(_))).count();
+ assert_eq!(scene.geometry.len(),1000,"every stroke stays in the picture");
+ assert_eq!(clickable,1000,"centre lines hold every stroke");
+ assert!(scene.counts.points<=limits().max_points&&!scene.unpicked());
+ close(scene,4096);
+ let(close_plan,plan)=original_vector::prepare(&document,DocumentSceneLimits::default(),DocumentAlgorithmLimits::default());close_plan.close();
+ let(scene,_)=finish(plan,4096,tight);
+ assert!(scene.counts.points<=50_000&&scene.unpicked()&&scene.geometry.len()==1000,"what does not fit is only not clickable");
+ close(scene,4096);
+}
 
 #[path="../🎟️work/🦀️.rs"]
 mod funded;

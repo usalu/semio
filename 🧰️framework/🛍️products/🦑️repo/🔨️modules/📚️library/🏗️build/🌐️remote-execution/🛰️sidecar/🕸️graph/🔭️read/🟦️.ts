@@ -13,6 +13,7 @@ import{readMemoryActionV1,type ReadMemorySampleV1}from"../🔬️stall/🌳️tr
 import{ownerCostContextV1,recordOwnerCostFileV1,waveEvidenceV1}from"../../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 import{clearWidthV1,writeWidthV1}from"../../../../🕸️graph/🕰️generations/🧭️steering/🟨️.mjs";
 import{classifyReadFailureV1,readSizingPolicyV1}from"../../../../🪪️graph-state/🙋️wanted/⏱️backoff/🟦️.ts";
+import type{RefreshYieldReasonV1}from"../../../../🪪️graph-state/🙋️wanted/🚦️yield/🟦️.ts";
 import capacitySchema from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with{type:"json"};
 import{GRAPH_READ_BOUND_POLICY_V1,createGraphReadBoundV1,type GraphReadBoundPolicyV1}from"./📏️bound/🟦️.ts";
 
@@ -22,7 +23,7 @@ export const GRAPH_READ_FILES_V1=Object.freeze({record:"read-record.json",log:"r
 /** 🔭️ Everything a graph read of the server needs (`memoryMegabytes`: the size of the capacity request, measured from the peak of the read before, so the gate admits or queues the read at what it really needs; `cancels`: the warden cancels of the process tree of a read, which tell a memory kill from another failure): the command, the directory of the tree, the environment of the read, why it runs, the cancellation of the server (which only lets go of the read, see {@link followGraphReadV1}), the language, where the read keeps its files and the hooks of the server. */
 export type GraphReadCapacityWaitV1=Readonly<{id:string;scope:string;arrivedAtMs:number;reservedMegabytes:number;bookedAtMs?:number}>;
 export type GraphReadCancelV1=Readonly<{megabytes:number;atMs:number}>;
-export type GraphReadInputV1=Readonly<{memoryMegabytes?:number;cancels?:(pids:readonly number[],sinceMs:number)=>Promise<readonly GraphReadCancelV1[]>;command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;reachMegabytes?:()=>Promise<number|undefined>|number|undefined;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
+export type GraphReadInputV1=Readonly<{memoryMegabytes?:number;cancels?:(pids:readonly number[],sinceMs:number)=>Promise<readonly GraphReadCancelV1[]>;command:string;cwd:string;environment:Readonly<Record<string,string|undefined>>;reason:"request"|"refresh";signal:AbortSignal|undefined;language:"en"|"de";directory?:string;steerDirectory?:string;costPath?:string;costCeilingMegabytes?:number;policy?:WantedServerPolicyV1;now?:()=>number;say?:(line:string)=>void;onWave?:(row:GraphWaveRowV1)=>void;diagnose?:(input:Readonly<{pid:number;silentMilliseconds:number;lastOutput:string}>)=>Promise<readonly string[]>;reachMegabytes?:()=>Promise<number|undefined>|number|undefined;yields?:(ranMilliseconds:number)=>Promise<RefreshYieldReasonV1|undefined>;capacityWait?:(record:ReadRecordV1,signal:AbortSignal,prior?:ReadCapacityPauseV1)=>Promise<GraphReadCapacityWaitV1|undefined>;measure?:(pid:number)=>Promise<ReadMemorySampleV1|undefined>;shed?:(pids:readonly number[])=>void;senderPid?:number;cores?:number;boundPolicy?:GraphReadBoundPolicyV1}>;
 
 /** 🧭️ Keeps native process and ledger inspection out of the graph observer's event loop. */
 export function graphReadCapacityProbeV1(environment:GraphReadInputV1["environment"]):NonNullable<GraphReadInputV1["capacityWait"]>{
@@ -137,7 +138,7 @@ export function readGraphReadRefusalV1(file:string):number|undefined{
 
 /** 🧾️ Adds what the server learns from an ended read: its cause (a warden cancel of its process tree is a memory kill whatever the status, else the stop the server ordered, else status 137, else a failure) and the largest footprint it measured (its log, its tree samples, the warden record of its kill), so the next attempt waits by the backoff of that cause and asks the gate for what the read needed. */
 export async function settleGraphReadV1(input:Pick<GraphReadInputV1,"cancels">,directory:string,first:ReadRecordV1,result:WantedInferV1):Promise<WantedInferV1>{
- if(!result.ok&&result.detail==="detached")return result;
+ if(!result.ok&&(result.detail==="detached"||result.yielded!==undefined))return result;
  let peak=Math.max(result.peakMegabytes??0,graphReadLogPeakMegabytesV1(filesOf(directory).log)),cause=result.cause;
  if(!result.ok){
   const cancels=await(input.cancels??wardenCancelsV1)([first.runner,...first.read===null?[]:[first.read]],first.startedMs).catch(()=>[]);
@@ -150,7 +151,7 @@ export async function settleGraphReadV1(input:Pick<GraphReadInputV1,"cancels">,d
 
 /** ⏳️ The policy one read runs under: a background refresh ends after `refreshMaximumMilliseconds` of the schema policy (`Server` in `../../../../../🪪️graph-state/🙋️wanted/🧬️schema/🔣️.json`), a request after `inferMaximumMilliseconds`; the watch stops it with the verdict `too-long` and the runner ends it by its own hard maximum, so a refresh that no progress line proves stuck is cancelled and reported. */
 export function graphReadPolicyV1(policy:WantedServerPolicyV1,reason:"request"|"refresh"):WantedServerPolicyV1{
- return reason==="refresh"?{...policy,inferMaximumMilliseconds:Math.min(policy.inferMaximumMilliseconds,policy.refreshMaximumMilliseconds)}:policy;
+ return reason==="refresh"?{...policy,inferMaximumMilliseconds:policy.refreshMaximumMilliseconds}:policy;
 }
 
 /** 🚀️ Starts the runner of a read in a session of its own and returns its first record (the runner has started the read and knows its pid): the runner and the read outlive this process. */
@@ -177,7 +178,7 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
  const now=input.now??Date.now,files=filesOf(directory);
  const handoff=attached?readCheckpoint(files,first,policy,now()):undefined;
  let restoring=handoff?.row,offset=restoring?.offset??0,complete=offset,tail=handoff?.tail??"",position:ReadPositionV1|undefined;
- let replaying=attached,ended:"stalled"|"too-long"|"memory-overrun"|undefined,overrun:Readonly<{footprintMegabytes:number;grantMegabytes:number;availableMegabytes:number}>|undefined,shedAt:number|undefined,sampling=false,dumpedAt=-Infinity,record=first,stopped=false,done=false;
+ let replaying=attached,ended:"stalled"|"too-long"|"memory-overrun"|"yielded"|undefined,yieldedFor:RefreshYieldReasonV1|undefined,yielding=false,yieldAt=-Infinity,overrun:Readonly<{footprintMegabytes:number;grantMegabytes:number;availableMegabytes:number}>|undefined,shedAt:number|undefined,sampling=false,dumpedAt=-Infinity,record=first,stopped=false,done=false;
  let resizedTo:number|undefined;
  const createWatch=(observation?:ReadWatchObservationV1)=>createGraphReadWatchV1(policy,now,row=>{if(replaying||done)return;try{input.onWave?.(row);}catch{}input.say?.(renderGraphWaveTextV1(row,input.language));const proof=waveEvidenceV1(row);if(proof!==undefined&&input.costPath!==undefined)recordOwnerCostFileV1(input.costPath,{name:proof.name,kind:"wave",megabytes:proof.megabytes,seconds:row.seconds,rows:0,stopped:false,atMs:now()},input.costCeilingMegabytes??ownerCostContextV1().ceilingMegabytes);},first.startedMs,observation);
  let capacityPause=restoring?.capacityPause,reverifyCapacity=capacityPause!==undefined,sampledAt=-Infinity,capacityProbe:AbortController|undefined,reservation:number|undefined;
@@ -206,12 +207,12 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
  };
  let boundStop:Readonly<{en:string;de:string}>|undefined;
  const pid=():number=>record.read??record.runner;
- const reasonText=(language:"en"|"de"):string=>ended==="memory-overrun"?boundStop!==undefined?boundStop[language]:wantedTextV1("memoryOverrun",language,{footprint:overrun?.footprintMegabytes??0,times:((overrun?.footprintMegabytes??0)/Math.max(1,overrun?.grantMegabytes??1)).toFixed(1),grant:Math.round(overrun?.grantMegabytes??0),available:overrun?.availableMegabytes??0,minutes:(watch.silentMilliseconds()/60000).toFixed(1)}):graphReadEndTextV1(ended==="too-long"?"too-long":"stalled",language,policy);
+ const reasonText=(language:"en"|"de"):string=>ended==="yielded"?wantedTextV1(yieldedFor==="landing"?"yieldedLanding":"yieldedInteractive",language):ended==="memory-overrun"?boundStop!==undefined?boundStop[language]:wantedTextV1("memoryOverrun",language,{footprint:overrun?.footprintMegabytes??0,times:((overrun?.footprintMegabytes??0)/Math.max(1,overrun?.grantMegabytes??1)).toFixed(1),grant:Math.round(overrun?.grantMegabytes??0),available:overrun?.availableMegabytes??0,minutes:(watch.silentMilliseconds()/60000).toFixed(1)}):graphReadEndTextV1(ended==="too-long"?"too-long":"stalled",language,policy);
  const shedChildren=(pids:readonly number[]):void=>{for(const child of pids)try{process.kill(child,"SIGTERM");}catch{}};
  const stop=():void=>{
   if(done||stopped)return;stopped=true;
   try{
-   const verdict=ended==="stalled"||ended==="too-long"||ended==="memory-overrun"?ended:"stalled",sender=input.senderPid??process.pid,row=graphReadStopRowV1(watch,verdict,record.runner,record.read,now(),{senderPid:sender,reason:{en:reasonText("en"),de:reasonText("de")}});
+   const verdict=ended??"stalled",sender=input.senderPid??process.pid,row=graphReadStopRowV1(watch,verdict,record.runner,record.read,now(),{senderPid:sender,reason:{en:reasonText("en"),de:reasonText("de")}});
    writeFileSync(files.stop,JSON.stringify(row)+"\n");
    input.say?.(wantedTextV1("readStopped",input.language,{pid:pid(),rule:row.sender.rule,sender,reason:input.language==="de"?row.reason.de:row.reason.en,silent:Math.round(row.silentMilliseconds/1000),generation:row.generation??"-",counters:JSON.stringify(row.counters)}));
   }catch{}
@@ -239,7 +240,8 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    input.say?.(wantedTextV1("detached",input.language,{pid:pid()}));
    finish({ok:false,status:1,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:"detached"},true);
   };
-  const answer=(status:number):WantedInferV1=>({...resizedTo===undefined?{}:{grantableMegabytes:resizedTo},...ended===undefined?{}:{cause:classifyReadFailureV1({status,stopped:ended,wardenKilled:false})},...peakMegabytes>0?{peakMegabytes}:{},ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
+  const reached=():Readonly<{reached?:number}>=>{const done=watch.observation().phases.find(phase=>phase.name==="owners:ledger")?.done;return done===undefined?{}:{reached:done};};
+  const answer=(status:number):WantedInferV1=>({...reached(),...ended==="yielded"?{yielded:yieldedFor}:{},...resizedTo===undefined?{}:{grantableMegabytes:resizedTo},...ended===undefined||ended==="yielded"?{}:{cause:classifyReadFailureV1({status,stopped:ended,wardenKilled:false})},...peakMegabytes>0?{peakMegabytes}:{},ok:status===0&&ended===undefined,status,seconds:(now()-first.startedMs)/1000,generation:watch.generation(),detail:ended!==undefined?reasonText(input.language):status===0?input.reason:tail.trim().split("\n").filter(line=>!line.includes(GRAPH_WAVE_POLICY_V1.marker)).at(-1)?.slice(0,200)??""});
   const tick=():void=>{
    if(done)return;
    const current=recordOf(directory);
@@ -285,6 +287,10 @@ function followGraphReadV1(input:GraphReadInputV1,directory:string,first:ReadRec
    }
    const activeSilent=silent-(capacityPause?.creditedMs??0);
    if(ended===undefined&&(verdict==="too-long"||verdict==="stalled"&&capacityProbe===undefined&&activeSilent>=policy.inferStallMilliseconds)){ended=verdict;stop();}
+   if(input.yields!==undefined&&input.reason==="refresh"&&ended===undefined&&!yielding&&at-yieldAt>=policy.refreshYield.pollMilliseconds){
+    yielding=true;yieldAt=at;
+    void input.yields(at-first.startedMs).then(why=>{if(done||why===undefined||ended!==undefined||record.status!==null)return;yieldedFor=why;ended="yielded";stop();}).catch(()=>undefined).finally(()=>{yielding=false;});
+   }
    if(input.measure!==undefined&&ended===undefined&&!sampling&&silent>=policy.memoryOverrunMilliseconds){
     sampling=true;void input.measure(pid()).then(measured=>{
      if(done||measured===undefined||ended!==undefined)return;

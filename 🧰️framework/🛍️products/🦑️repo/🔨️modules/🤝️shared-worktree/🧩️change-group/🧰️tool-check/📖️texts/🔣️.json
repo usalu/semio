@@ -1,0 +1,38 @@
+{
+ "outside": {
+  "en": "tool check: passed, nothing to examine: the given files ({members}) are unchanged for the tools or outside their reach, so they were not checked, {seconds} s",
+  "de": "Werkzeugprüfung: bestanden, nichts zu untersuchen: die angegebenen Dateien ({members}) sind für die Werkzeuge unverändert oder liegen außerhalb ihrer Reichweite, wurden also nicht geprüft, {seconds} s"
+ },
+ "passed": {
+  "en": "tool check: passed, {files} files examined, {seconds} s",
+  "de": "Werkzeugprüfung: bestanden, {files} Dateien untersucht, {seconds} s"
+ },
+ "red": {
+  "en": "tool check: FAILED, {findings} findings, {files} files examined, {seconds} s. The set stays held; only a release by hand with a reason passes it.",
+  "de": "Werkzeugprüfung: FEHLGESCHLAGEN, {findings} Befunde, {files} Dateien untersucht, {seconds} s. Die Änderung bleibt zurückgehalten; nur eine Freigabe von Hand mit Begründung lässt sie durch."
+ },
+ "byHand": {
+  "en": "tool check: released by hand: {release}",
+  "de": "Werkzeugprüfung: von Hand freigegeben: {release}"
+ },
+ "noLastGood": {
+  "en": "tool check: not run: there is no last good tool list below {store}. The set has not passed.",
+  "de": "Werkzeugprüfung: nicht gelaufen: unter {store} liegt keine Liste der letzten guten Werkzeuge. Die Änderung hat nicht bestanden."
+ },
+ "notRun": {
+  "en": "tool check: not run: {reason}. The set has not passed.",
+  "de": "Werkzeugprüfung: nicht gelaufen: {reason}. Die Änderung hat nicht bestanden."
+ },
+ "usage": {
+  "en": "usage: bun 📜️script.ts [--root <dir>] [--from <stage>]... [--json] (--live | <path>...)",
+  "de": "Aufruf: bun 📜️script.ts [--root <Ordner>] [--from <Stage>]... [--json] (--live | <Pfad>...)"
+ },
+ "chain": {
+  "en": "chain: {chain}",
+  "de": "Kette: {chain}"
+ },
+ "behind": {
+  "en": "… and {count} more behind it (complete with --json)",
+  "de": "… und {count} weitere dahinter (vollständig mit --json)"
+ }
+}

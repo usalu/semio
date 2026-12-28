@@ -22,8 +22,8 @@ export type LinkedArtifactPortV1 = Readonly<{
   openPrograms: () => readonly LinkedOpenProgramV1[];
   plugin: (pluginId: string) => LinkedPluginV1 | undefined;
   loadPlugin: (pluginId: string, signal: AbortSignal) => Promise<void>;
-  keptDocument: (documentId: string) => LocalDocument | undefined | Promise<LocalDocument | undefined>;
-  readKept: (document: LocalDocument) => Promise<Uint8Array | null>;
+  keptDocument: (documentId: string, signal: AbortSignal) => LocalDocument | undefined | Promise<LocalDocument | undefined>;
+  readKept: (document: LocalDocument, signal: AbortSignal) => Promise<Uint8Array | null>;
   drain: (handle: LinkedProgramHandleV1, instanceId: number) => Promise<void>;
   blob: (hash: string) => Promise<Readonly<{ bytes: Uint8Array; mediaType: string }> | undefined>;
   expectedRevision?: bigint;
@@ -93,7 +93,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
 
   const fromKeptDocument = async (target: ArtifactLink["target"], signal: AbortSignal): Promise<Uint8Array> => {
     signal.throwIfAborted();
-    const document = await port.keptDocument(target.artifactId);
+    const document = await port.keptDocument(target.artifactId, signal);
     signal.throwIfAborted();
     const surface = document?.surface;
     if (!document || !surface) throw unavailable();
@@ -102,7 +102,7 @@ export function createLinkedArtifactSourceV1(port: LinkedArtifactPortV1): Linked
     const plugin = port.plugin(surface.pluginId);
     const app = plugin?.apps.find((entry) => entry.id === surface.appId);
     if (!plugin || !app || app.io?.artifactSchema !== document.schema || !plugin.handle.loadAppDocumentArchive) throw unavailable();
-    const bytes = await port.readKept(document);
+    const bytes = await port.readKept(document, signal);
     signal.throwIfAborted();
     if (bytes === null) throw unavailable();
     const archive = decodeDocumentArchiveBytes(bytes);

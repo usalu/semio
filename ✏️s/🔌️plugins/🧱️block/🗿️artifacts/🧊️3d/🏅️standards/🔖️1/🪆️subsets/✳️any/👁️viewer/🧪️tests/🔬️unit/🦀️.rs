@@ -104,3 +104,15 @@ async fn noop_command_round_trips_and_never_mutates() {
 #[cfg(test)]
 #[path = "../🚧️declared-action-law/🦀️.rs"]
 mod declared_action_law;
+
+
+/// 🪆️ The viewer derives the same exact catalog as the editor's shared model owner.
+#[test]
+fn viewer_derives_only_the_matching_catalog() {
+    let snapshot = Block3dSnapshot::default();
+    let id = snapshot.catalog.child_id.as_str();
+    let expected = semio_s_artifact_block_3d_model::genesis_catalog_pack(&snapshot, "catalog", id);
+    assert!(expected.is_some());
+    assert_eq!(<Block3dViewer as ArtifactViewer>::genesis_child_pack(&snapshot, "catalog", id).unwrap(), expected);
+    assert!(<Block3dViewer as ArtifactViewer>::genesis_child_pack(&snapshot, "catalog", "foreign").unwrap().is_none());
+}

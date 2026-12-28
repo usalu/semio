@@ -79,7 +79,7 @@
         "artifact_kind": "s.stdio.gltf",
         "artifact_schema": "stdio.gltf",
         "extension": "gltf",
-        "pack_schema_hash": "f00bfa9ea08ec5235139f7b262adf94c2f53908efbdeae1f98540d23cbf9c01f",
+        "pack_schema_hash": "bdf54331d4c17d7a7a7e6fa68a96a4dafe16132fb78f9c15d22ff18e8285b45d",
         "runtime_capability_id": "s.stdio.gltf.standard.2-0.codec.codec-stdio-gltf-extension-gltf.v1"
       }
     },

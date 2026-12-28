@@ -16,6 +16,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-pixels-layer-style = { workspace = true }
+semio-s-artifact-raster-raster-merge-set = { workspace = true }
+semio-framework-ui-row-thumbnail = { workspace = true }
+semio-ui-point-plot = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }

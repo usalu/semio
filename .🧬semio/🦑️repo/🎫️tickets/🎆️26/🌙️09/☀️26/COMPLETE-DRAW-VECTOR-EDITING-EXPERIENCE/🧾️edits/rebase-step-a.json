@@ -1,0 +1,103 @@
+{
+ "plan": "🔀️plan-import-rebase.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-notices"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "R1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs",
+   "find": "    pub tasks: Vec<AsyncTask<Mutation, ConfigMutation, DraftMutation>>,\n}",
+   "replace": "    pub tasks: Vec<AsyncTask<Mutation, ConfigMutation, DraftMutation>>,\n    /// 🔗️ What these mutations depend on; decides what a newer revision does to them.\n    pub depends: PublicationDependency,\n    /// 🔒️ A read-only value of the job for its publication hook; local, never persisted or sent.\n    pub prepared: Option<semio_framework_value::DslValue>,\n}",
+   "note": "exhaustive `Emit { .. }` literals without `..Default::default()` must add both fields; search them when applying (not searched)."
+  },
+  {
+   "id": "R2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs",
+   "find": "            tasks: Vec::new(),\n        }",
+   "replace": "            tasks: Vec::new(),\n            depends: PublicationDependency::Strict,\n            prepared: None,\n        }",
+   "note": ""
+  },
+  {
+   "id": "R3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs",
+   "find": "/// 🔁️ One extension capability call plus the app command its RESULT is dispatched into",
+   "replace": "/// 🔗️ What a job's mutations depend on.\n#[derive(Clone, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]\npub enum PublicationDependency {\n    #[default]\n    Strict,\n    /// 📤️ Published whatever changed meanwhile; only for emissions without mutations.\n    Nothing,\n    /// ➕️ Only new items. Behaves as `Strict` until the publication can settle it.\n    Additions,\n    /// 🔎️ The ids of the items read, replaced or changed. Behaves as `Strict` until the publication can settle it.\n    Sources(Vec<String>),\n}\npub const PUBLICATION_SOURCES_MAXIMUM: usize = 4_096;\npub const PUBLICATION_COMPARE_ITEMS: usize = 65_536;\npub const PUBLICATION_PREPARED_BYTES: usize = 1_048_576;\npub const PUBLICATION_PREPARED_NODES: usize = 65_536;\n/// 🧭️ Where a comparison of one source stands.\n#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]\npub struct PublicationCompare {\n    pub position: u64,\n    pub items: usize,\n}\n/// 📥️ The job's emission as it made it.\npub struct PublicationEmission<'a, Mutation> {\n    pub sources: &'a [String],\n    pub changed: &'a [String],\n    pub prepared: Option<&'a semio_framework_value::DslValue>,\n    pub mutations: &'a [Mutation],\n    pub effects: &'a [Effect],\n    pub selection: &'a [InteractionWrite],\n}\n/// 🧱️ One mutation of a result: the job's, by index, or a new one.\npub enum PublicationStep<Mutation> {\n    Keep(usize),\n    New(Mutation),\n}\n/// 📤️ What one settling round publishes.\npub struct PublicationResult<Mutation> {\n    pub mutations: Vec<PublicationStep<Mutation>>,\n    pub effects: Option<Vec<Effect>>,\n    pub selection: Option<Vec<InteractionWrite>>,\n}\nimpl<Mutation> PublicationResult<Mutation> {\n    pub fn unchanged(count: usize) -> Self {\n        Self { mutations: (0..count).map(PublicationStep::Keep).collect(), effects: None, selection: None }\n    }\n}\n/// ⚖️ The answer of the publication hook.\npub enum PublicationRebase<Mutation> {\n    Settled(PublicationResult<Mutation>),\n    Refused(semio_framework::Fault),\n    Unhandled,\n}\n\n/// 🔁️ One extension capability call plus the app command its RESULT is dispatched into",
+   "note": "also export these names from `P/🦀️.rs` beside `FileActionSpec`; whether `semio_framework::Fault` is the path this crate uses was not checked."
+  },
+  {
+   "id": "R4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+   "find": "    fn operation_progress_scope() -> UiDirtyScope {",
+   "replace": "    /// 🔎️ Not called yet: the publication cannot settle an emission.\n    fn publication_source_changed(_verb: &str, _base: &Self::Snapshot, _current: &Self::Snapshot, _id: &str, _cursor: &mut semio_plugin_decl_emission::PublicationCompare) -> Option<bool> {\n        Some(true)\n    }\n    /// 🔀️ Not called yet: the publication cannot settle an emission.\n    fn rebase_publication(_verb: &str, _base: &Self::Snapshot, _current: &Self::Snapshot, _emission: semio_plugin_decl_emission::PublicationEmission<'_, Self::Mutation>) -> semio_plugin_decl_emission::PublicationRebase<Self::Mutation> {\n        semio_plugin_decl_emission::PublicationRebase::Unhandled\n    }\n    fn operation_progress_scope() -> UiDirtyScope {",
+   "note": "**after draw-paths-tools**; the docstring above the anchor stays with `operation_progress_scope`: insert above that docstring."
+  },
+  {
+   "id": "R5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+   "find": "    fn operation_progress_scope() -> UiDirtyScope {",
+   "replace": "    /// 🔎️ Not called yet: the publication cannot settle an emission.\n    fn publication_source_changed(_verb: &str, _base: &Self::Snapshot, _current: &Self::Snapshot, _id: &str, _cursor: &mut semio_plugin_decl_emission::PublicationCompare) -> Option<bool> {\n        Some(true)\n    }\n    /// 🔀️ Not called yet: the publication cannot settle an emission.\n    fn rebase_publication(_verb: &str, _base: &Self::Snapshot, _current: &Self::Snapshot, _emission: semio_plugin_decl_emission::PublicationEmission<'_, Self::Mutation>) -> semio_plugin_decl_emission::PublicationRebase<Self::Mutation> {\n        semio_plugin_decl_emission::PublicationRebase::Unhandled\n    }\n    fn operation_progress_scope() -> UiDirtyScope {",
+   "note": "**after draw-paths-tools**; the docstring above the anchor stays with `operation_progress_scope`: insert above that docstring."
+  },
+  {
+   "id": "R6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs",
+   "find": "    fn operation_progress_scope() -> UiDirtyScope {",
+   "replace": "    /// 🔎️ Not called yet: the publication cannot settle an emission.\n    fn publication_source_changed(verb: &str, base: &Self::Snapshot, current: &Self::Snapshot, id: &str, cursor: &mut semio_plugin_decl_emission::PublicationCompare) -> Option<bool> {\n        E::publication_source_changed(verb, base, current, id, cursor)\n    }\n    /// 🔀️ Not called yet: the publication cannot settle an emission.\n    fn rebase_publication(verb: &str, base: &Self::Snapshot, current: &Self::Snapshot, emission: semio_plugin_decl_emission::PublicationEmission<'_, Self::Mutation>) -> semio_plugin_decl_emission::PublicationRebase<Self::Mutation> {\n        E::rebase_publication(verb, base, current, emission)\n    }\n    fn operation_progress_scope() -> UiDirtyScope {",
+   "note": "**after draw-paths-tools**; the docstring above the anchor stays with `operation_progress_scope`: insert above that docstring."
+  },
+  {
+   "id": "R7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+   "find": "    InteractionWrite,\n",
+   "replace": "    InteractionWrite,\n    PublicationCompare,\n    PublicationDependency,\n    PublicationEmission,\n    PublicationRebase,\n    PublicationResult,\n    PublicationStep,\n    PUBLICATION_COMPARE_ITEMS,\n    PUBLICATION_PREPARED_BYTES,\n    PUBLICATION_PREPARED_NODES,\n    PUBLICATION_SOURCES_MAXIMUM,\n",
+   "note": ""
+  },
+  {
+   "id": "R8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs",
+   "find": "ephemeral_writes, tasks } = emit;",
+   "replace": "ephemeral_writes, tasks, depends: _, prepared: _ } = emit;",
+   "note": "if the function rebuilds an `Emit` from these names, carry `depends` and `prepared` over (not checked)."
+  },
+  {
+   "id": "R9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs",
+   "find": "        ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, ephemeral_writes, tasks,\n    } = emit;",
+   "replace": "        ui_scope, child_emits, owned_child_emits, child_preparations, interaction_writes, ephemeral_writes, tasks,\n        depends, prepared,\n    } = emit;",
+   "note": ""
+  },
+  {
+   "id": "R10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🪟️mounted/♻️frontier/🦀️.rs",
+   "find": "    artifact_mutation_pages.is_none() && transaction.is_none()\n",
+   "replace": "    artifact_mutation_pages.is_none() && transaction.is_none() && prepared.is_none()\n        && !matches!(depends, semio_plugin_decl_emission::PublicationDependency::Sources(sources) if sources.capacity() != 0)\n",
+   "note": "`Emit` is also retired field by field somewhere if `RetireOwned` is not derived for it: the derive covers the new fields, a hand written retirement would not (none found by this destructuring search)."
+  },
+  {
+   "id": "R11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "        if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {",
+   "replace": "        let independent = match mounted.publication.as_ref() {\n            Some(ArtifactToolCompletionValue::Download(Ok(_), _)) => true,\n            Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if emit.depends == semio_plugin_decl_emission::PublicationDependency::Nothing => {\n                if emit.has_artifact_mutations() || !emit.config_mutations.is_empty() || !emit.draft_mutations.is_empty() || !emit.window_config_mutations.is_empty() || !emit.child_emits.is_empty() || !emit.owned_child_emits.is_empty() || !emit.child_preparations.is_empty() {\n                    return Err(plugin_sdk_fault(\"an emission that depends on nothing carries mutations\").into());\n                }\n                true\n            }\n            _ => false,\n        };\n        if !independent && (!typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config) {",
+   "note": "`mounted.publication` is popped from, never taken, so the answer is the same on every turn. A `Nothing` emission has no mutations, so no store step runs and the store's own revision checks do not apply (`U:511` admits only mutations)."
+  },
+  {
+   "id": "R12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs",
+   "find": "                let live_revision_bytes = stores.store.content_revision();\n                let live_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision_bytes[..8].try_into().expect(\"revision lane width\")));\n                let live_generation = semio_framework_job::Generation(stores.store.generation());\n                if !matches!(semio_framework_job::validate_commit(&active.operation, live_revision, live_generation), semio_framework_job::CommitValidation::Accepted) {\n                    return self.finish_media_poll(operation_id, active, ArtifactMediaExportPoll::Failed(\"media export completed against a stale revision or generation\".into()));\n                }\n",
+   "replace": "",
+   "note": "media export reads the snapshot it retained at its start and writes nothing; `stores` may become unused here."
+  },
+  {
+   "id": "R13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });",
+   "replace": "  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });\n  emit.depends = semio_plugin::PublicationDependency::Nothing;",
+   "note": "the clipboard export; file downloads need nothing (`Download` counts as `Nothing`)."
+  }
+ ],
+ "moves": [],
+ "open": []
+}

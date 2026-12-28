@@ -1,0 +1,20 @@
+{
+  "title": "Fit Every Build Step to Small Workers",
+  "emoji": "🪶",
+  "status": "open",
+  "description": "Every single build, check and test step runs on a worker with 8 cores, 16 GB and 256 GB: at most 3 GB peak per step, no step only the hub can take, disk above the floor without manual cleaning. Typecheck of the repo library under 3 GB with the same verdict, largest compile units split, hot crates decoupled, every disk area with owner, budget and collector. Coordinated with ticket 26/12/17 SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:44:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Every single build, check and test step runs on a worker with 8 cores, 16 GB and 256 GB: at most 3 GB peak per step, no step only the hub can take, disk above the floor without manual cleaning. Typecheck of the repo library under 3 GB with the same verdict, largest compile units split, hot crates decoupled, every disk area with owner, budget and collector. Coordinated with ticket 26/12/17 SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

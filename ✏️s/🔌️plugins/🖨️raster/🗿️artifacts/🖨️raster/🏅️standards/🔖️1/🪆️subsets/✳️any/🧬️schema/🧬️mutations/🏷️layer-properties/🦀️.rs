@@ -22,6 +22,8 @@ pub mod change_canvas;
 pub mod change_guides;
 #[path = "../✂️change-layer-clipping/🦀️.rs"]
 pub mod change_layer_clipping;
+#[path = "../🔒️change-layer-alpha-locked/🦀️.rs"]
+pub mod change_layer_alpha_locked;
 #[path = "../🌫️change-layer-opacity/🦀️.rs"]
 pub mod change_layer_opacity;
 #[path = "../📐️change-layer-transform/🦀️.rs"]

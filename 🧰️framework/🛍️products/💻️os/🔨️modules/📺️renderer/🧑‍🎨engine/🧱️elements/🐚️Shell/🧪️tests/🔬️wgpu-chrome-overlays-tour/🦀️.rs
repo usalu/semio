@@ -746,30 +746,34 @@ fn utility_subtree_has_active_path_false_when_nothing_pressed() {
     assert!(!utility_subtree_has_active_path(&nodes));
 }
 
-/// 🧪️ Item 5's core regression test: before this fix, `render_utility_nodes` filtered nested
-/// `Collection`s out of `children` before recursing (`.filter(|child| !matches!(child,
-/// UtilityNode::Collection { .. }))`), so a 2nd-level nested toggle never got a hit target at all —
-/// expanding both levels here must reach it.
+/// 🧪 Nested utility groups share borders and expand independently in sibling panes.
 #[test]
-fn render_utility_nodes_recurses_at_least_two_levels_deep() {
+fn nested_utilities_finish_once_per_pane() {
     let action = ActionDescriptor { controller_id: "test".into(), action: "noOperation".into(), args: None };
-    let leaf_toggle = semio_ui_layout::utilities::utility_toggle("leaf", "circle".into(), "Leaf", false, action.clone());
-    let inner_collection = semio_ui_layout::utilities::utility_collection("inner", "circle".into(), "Inner", vec![leaf_toggle]);
-    let outer_collection = semio_ui_layout::utilities::utility_collection("outer", "circle".into(), "Outer", vec![inner_collection]);
-    let utilities = vec![outer_collection];
-
-    let mut collection_expanded = HashMap::new();
-    collection_expanded.insert("outer".to_string(), true);
-    collection_expanded.insert("inner".to_string(), true);
-
-    let mut draw = DrawList::default();
-    let mut atlas = FontAtlas::builtin();
-    let icons = IconAtlas::default();
-    let mut input = InputState::<ActionDescriptor>::default();
-    let theme = Theme::light();
-    render_utility_nodes(&mut ShellChromeBuildState::default(), &mut draw, &mut atlas, &icons, &mut input, &theme, 0.0, 0.0, theme.control_height, &utilities, &collection_expanded);
-
-    assert!(input.staged_hits().iter().any(|hit| hit.control_id.as_deref() == Some("framework.utility.toggle.leaf")), "a toggle nested two Collection levels deep must still get a real hit target once both ancestors are expanded");
+    let leaf = semio_ui_layout::utilities::utility_toggle("leaf", "circle".into(), "Leaf", false, action);
+    let inner = semio_ui_layout::utilities::utility_collection("inner", "circle".into(), "Inner", vec![leaf]);
+    let roots = vec![semio_ui_layout::utilities::utility_collection("outer", "circle".into(), "Outer", vec![inner])];
+    let expanded = HashMap::from([("4:mainouter".to_string(), true), ("4:maininner".to_string(), true)]);
+    for (window, expected) in [("main", 3), ("child::main", 1)] {
+        let mut chrome = ShellChromeBuildState::default();
+        let mut draw = DrawList::default();
+        let mut atlas = FontAtlas::builtin();
+        let icons = IconAtlas::default();
+        let mut input = InputState::<ActionDescriptor>::default();
+        let theme = Theme::light();
+        let mut cursor = ShellChromeChildCursor::default();
+        assert!((0..256).any(|_| render_utility_nodes_step(&mut cursor, &mut chrome, &mut draw, &mut atlas, &icons, &mut input, &theme, 0.0, window, &roots, &expanded).unwrap()));
+        let hits = input.staged_hits();
+        assert_eq!(hits.len(), expected);
+        for pair in hits.windows(2) {
+            assert!((pair[0].rect.x + pair[0].rect.w - pair[1].rect.x).abs() < 0.01);
+        }
+        if window == "main" {
+            assert_eq!(hits[2].control_id.as_deref(), Some("framework.utility.toggle.4:mainleaf"));
+        } else {
+            assert_eq!(hits[0].control_id.as_deref(), Some("framework.utility.collection.11:child::mainouter"));
+        }
+    }
 }
 //#endregion RibbonActivePath
 

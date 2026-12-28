@@ -4,7 +4,7 @@
 pub mod rectangle_scan;
 
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{attribute_value, element_matches, expanded_element_name, namespace_scope, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{attribute_index, attribute_value, element_matches, expanded_element_name, namespace_scope, namespace_scope_for, sheet_id, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT};
 use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 use semio_s_artifact_stdio_zip::opc::resolve_relationship_target;
 
@@ -112,7 +112,26 @@ pub struct Sheets<'a> {
 /// 🔎️ Inventories workbook sheets in logical order.
 pub fn workbook_sheets(snapshot: &XlsxSnapshot) -> Result<Sheets<'_>, String> {
     let workbook_path = workbook_path(snapshot)?;
-    let root = part_root(snapshot, &workbook_path).map_err(|_| format!("missing workbook part {workbook_path}"))?;
+    let (sheets_index, child, namespace, scope) = workbook_sheet_container(snapshot, &workbook_path)?;
+    let XmlNode::Element { name, children, .. } = child else { unreachable!() };
+    let mut entries = Vec::new();
+    for (physical, sheet) in children.iter().enumerate() {
+        let sheet_scope = namespace_scope_for(&scope, sheet);
+        if !element_matches(sheet, &sheet_scope, &[namespace.as_str()], "sheet")? {
+            continue;
+        }
+        entries.push(SheetEntry {
+            physical,
+            name: attribute_value(sheet, &sheet_scope, &[""], "name")?.unwrap_or_default().to_string(),
+            sheet_id: attribute_value(sheet, &sheet_scope, &[""], "sheetId")?.map(|value| sheet_id::parse_sheet_id(value).map_err(str::to_string)).transpose()?,
+            relationship_id: attribute_value(sheet, &sheet_scope, &OFFICE_RELATIONSHIP_NAMESPACES, "id")?.map(str::to_string),
+        });
+    }
+    Ok(Sheets { workbook_path, sheets_index, namespace, scope, sheets_name: qualified_like(name, "sheet"), children, entries })
+}
+
+fn workbook_sheet_container<'a>(snapshot: &'a XlsxSnapshot, workbook_path: &str) -> Result<(usize, &'a XmlNode, String, Vec<(String, String)>), String> {
+    let root = part_root(snapshot, workbook_path)?;
     let root_scope = namespace_scope(&[], root);
     let XmlNode::Element { name: root_name, children, .. } = root else { return Err("workbook root is not an element".into()) };
     let (namespace, local) = expanded_element_name(root_name, &root_scope)?;
@@ -120,26 +139,20 @@ pub fn workbook_sheets(snapshot: &XlsxSnapshot) -> Result<Sheets<'_>, String> {
         return Err("workbook root is not a SpreadsheetML workbook element".into());
     }
     for (sheets_index, child) in children.iter().enumerate() {
-        let scope = namespace_scope(&root_scope, child);
+        let scope = namespace_scope_for(&root_scope, child);
         if !element_matches(child, &scope, &[namespace.as_str()], "sheets")? {
             continue;
         }
-        let XmlNode::Element { name, children, .. } = child else { unreachable!() };
-        let mut entries = Vec::new();
-        for (physical, sheet) in children.iter().enumerate() {
-            let sheet_scope = namespace_scope(&scope, sheet);
-            if !element_matches(sheet, &sheet_scope, &[namespace.as_str()], "sheet")? {
-                continue;
-            }
-            entries.push(SheetEntry {
-                physical,
-                name: attribute_value(sheet, &sheet_scope, &[""], "name")?.unwrap_or_default().to_string(),
-                sheet_id: attribute_value(sheet, &sheet_scope, &[""], "sheetId")?.map(|value| value.parse::<u64>().map_err(|_| "worksheet sheetId is not an unsigned integer".to_string())).transpose()?,
-                relationship_id: attribute_value(sheet, &sheet_scope, &OFFICE_RELATIONSHIP_NAMESPACES, "id")?.map(str::to_string),
-            });
-        }
-        return Ok(Sheets { workbook_path, sheets_index, namespace, scope, sheets_name: qualified_like(name, "sheet"), children, entries });
+        return Ok((sheets_index, child, namespace, scope.into_owned()));
     }
     Err("workbook has no SpreadsheetML sheets element".into())
 }
 
+/// 🔏️ Resolves the exact Office relationship ID attribute on an entry in the workbook sheet context.
+pub fn sheet_relationship_attribute_index(snapshot: &XlsxSnapshot, workbook_path: &str, entry: &XmlNode) -> Result<Option<usize>, String> {
+    let (_, _, _, sheets_scope) = workbook_sheet_container(snapshot, workbook_path)?;
+    let entry_scope = namespace_scope_for(&sheets_scope, entry);
+    attribute_index(entry, &entry_scope, &OFFICE_RELATIONSHIP_NAMESPACES, "id")
+}
+
+pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::PackagePartNames;

@@ -1,0 +1,45 @@
+[
+  {
+    "operation": "prune",
+    "lane": false,
+    "sibling": true,
+    "folderRemoved": false
+  },
+  {
+    "operation": "prune",
+    "lane": true,
+    "sibling": true,
+    "folderRemoved": false
+  },
+  {
+    "operation": "prune",
+    "lane": true,
+    "sibling": false,
+    "folderRemoved": true
+  },
+  {
+    "operation": "retire",
+    "lane": false,
+    "sibling": true,
+    "folderRemoved": false
+  },
+  {
+    "operation": "retire",
+    "lane": true,
+    "sibling": true,
+    "folderRemoved": false
+  },
+  {
+    "operation": "retire",
+    "lane": true,
+    "sibling": false,
+    "folderRemoved": true
+  },
+  {
+    "operation": "prune",
+    "lane": true,
+    "sibling": false,
+    "folderRemoved": false,
+    "namespace": "project"
+  }
+]

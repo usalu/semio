@@ -1,18 +1,20 @@
 //! 🏛️ Original host configuration values retain their accepted input, native JSON owners and exact output through handoff.
-use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration as Declaration,OriginalHostConfigurationProjection as Projection,OriginalContributionProjection as Contributions};
+use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration as Declaration,OriginalHostConfigurationProjection as Projection,OriginalContributionProjection as Contributions,OriginalHostConfigurationMutation as Mutation};
 use semio_framework_job::{OriginalConstructionAdmission,StepContext,OriginalSourceBinding,OriginalTurnFailure,OriginalNativeReceivingOutcome,receive_original_receiving_work};
 use semio_plugin_job_receiving::original_steps::{adopted,built,built_with,construction,fixed,receipt,retired,retired_poll,unbuilt,covering_child,receiving_units};
 use semio_framework_value::{DslValue,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,NativeEncodeControl,NativeEncodeContinuation,retirement::RetireOwned,retained_clone::{NativeAllocationIdentity,RetainedCloneClose}};
 use semio_framework_pack_json::{JsonGrammarCursor,JsonSourceCursor,JsonReadLimits,JsonMemberPolicy,JsonError,JsonBorrowedWriteCursor,JsonWriteSource,JsonWriteNode};
 use std::mem::{ManuallyDrop,size_of};
+#[path = "🧩️structured/🦀️.rs"]
+pub mod structured;
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
 
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-struct Owners<M:RetireOwned+Send+'static>{args:Option<DslValue>,parser:Option<JsonGrammarCursor<DslValue>>,root:Option<DslValue>,error:Option<JsonError>,selected:Option<Vec<usize>>,writer:Option<JsonBorrowedWriteCursor>,encoding:Option<NativeEncodeContinuation>,text:Option<String>,mutation:Option<M>}
+struct Owners<M:RetireOwned+Send+'static>{args:Option<DslValue>,parser:Option<JsonGrammarCursor<DslValue>>,root:Option<DslValue>,error:Option<JsonError>,selected:Option<Vec<usize>>,writer:Option<JsonBorrowedWriteCursor>,encoding:Option<NativeEncodeContinuation>,text:Option<String>,entries:Option<Vec<semio_framework_value::SharedUtf8>>,mutation:Option<M>}
 /// 🧳️ The declared host producer owns every accepted field until its original receiving slot accepts it.
-pub struct OriginalHostConfiguration<M:RetireOwned+Send+'static>{declaration:&'static Declaration<M>,binding:OriginalSourceBinding,decoder:(NativeAllocationIdentity,u64),owners:ManuallyDrop<Option<Owners<M>>>,retirement:RetainedCloneClose,construction:OriginalConstructionAdmission,body:usize,allocation:usize,writer_born:bool,phase:u8,position:usize,entry:usize,output_bytes:usize,empty:bool,in_string:bool,escaped:bool,in_scalar:bool,depth:usize,items:usize,string_bytes:usize,closing:bool}
+pub struct OriginalHostConfiguration<M:RetireOwned+Send+'static>{declaration:&'static Declaration<M>,binding:OriginalSourceBinding,decoder:(NativeAllocationIdentity,u64),owners:ManuallyDrop<Option<Owners<M>>>,retirement:RetainedCloneClose,construction:OriginalConstructionAdmission,nested_construction:OriginalConstructionAdmission,structured:Option<Box<structured::source::StructuredContributionSource>>,structured_admitted:bool,structured_catalog_taken:bool,body:usize,allocation:usize,writer_born:bool,phase:u8,position:usize,entry:usize,output_bytes:usize,empty:bool,in_string:bool,escaped:bool,in_scalar:bool,depth:usize,items:usize,string_bytes:usize,closing:bool}
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"original host configuration changed source or receiving custody")}
 fn funds(g:semio_framework_value::RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes&&g.maximum_depth>=d.depth}
 fn field<'a>(value:&'a DslValue,key:&str)->Option<&'a DslValue>{value.get(key)}
@@ -43,23 +45,24 @@ impl<M:RetireOwned+Send+'static> OriginalHostConfiguration<M>{
     /// 🎟️ A declaration is selected before this paid move of the actual accepted argument owner.
     pub fn admit(declaration:&'static Declaration<M>,args:&mut Option<DslValue>,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>{
         if declaration.maximum_input_bytes==0||declaration.maximum_output_bytes<2{return Err(invalid().into())}
-        if let Projection::Contributions(policy)=declaration.projection{if policy.payload_fields.len()>63||policy.maximum_depth==0||policy.maximum_items==0||policy.maximum_string_bytes==0||policy.maximum_modules<policy.excluded_module_ids.len(){return Err(invalid().into())}}
+        if let Projection::Contributions(policy)|Projection::ContributionEntries(policy)=declaration.projection{if policy.payload_fields.len()>63||policy.maximum_depth==0||policy.maximum_items==0||policy.maximum_string_bytes==0||policy.maximum_modules<policy.excluded_module_ids.len(){return Err(invalid().into())}}
+        if !matches!((&declaration.projection,&declaration.mutation),(Projection::ContributionEntries(_),Mutation::Entries(_))|(Projection::RawText|Projection::Contributions(_),Mutation::Text(_))){return Err(invalid().into())}
         let d=RetirementDemand{capacity_bytes:size_of::<Self>(),..fixed::<(Self,Option<DslValue>,Option<DslValue>)>()};let binding=OriginalSourceBinding::borrow(cx);let body=cx.retained_grant().maximum_copy_bytes;let allocation=cx.retained_grant().maximum_capacity_bytes;
-        let settled=built_with(cx,admission,output,construction(d),|control|Ok((Box::new(Self{declaration,binding,decoder:(control.ledger_identity(),control.retirement_recipient_identity().ok_or_else(invalid)?),owners:ManuallyDrop::new(Some(Owners{args:args.take(),parser:None,root:None,error:None,selected:None,writer:None,encoding:None,text:None,mutation:None})),retirement:Default::default(),construction:Default::default(),body,allocation,writer_born:false,phase:0,position:0,entry:0,output_bytes:2,empty:false,in_string:false,escaped:false,in_scalar:false,depth:0,items:0,string_bytes:0,closing:false}),receipt(d))))?;Ok(adopted(settled,admission,output,|owner|&mut owner.construction))
+        let settled=built_with(cx,admission,output,construction(d),|control|Ok((Box::new(Self{declaration,binding,decoder:(control.ledger_identity(),control.retirement_recipient_identity().ok_or_else(invalid)?),owners:ManuallyDrop::new(Some(Owners{args:args.take(),parser:None,root:None,error:None,selected:None,writer:None,encoding:None,text:None,entries:None,mutation:None})),retirement:Default::default(),construction:Default::default(),nested_construction:Default::default(),structured:None,structured_admitted:false,structured_catalog_taken:false,body,allocation,writer_born:false,phase:0,position:0,entry:0,output_bytes:2,empty:false,in_string:false,escaped:false,in_scalar:false,depth:0,items:0,string_bytes:0,closing:false}),receipt(d))))?;Ok(adopted(settled,admission,output,|owner|&mut owner.construction))
     }
     fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.binding.matches(cx)||cx.native_receiving_identity()!=Some(self.decoder){return Err(invalid().into())}Ok(())}
     fn owners(&self)->Result<&Owners<M>,ValueError>{self.owners.as_ref().ok_or_else(invalid)}
     fn input_text(&self)->Result<&str,ValueError>{Ok(self.owners()?.args.as_ref().and_then(|args|args.get("json")).and_then(DslValue::as_str).unwrap_or("[]"))}
     /// 👁️ The tag producer borrows the same original argument allocation while its config value advances.
-    pub fn args(&self)->Option<&DslValue>{self.owners.as_ref().and_then(|owners|owners.args.as_ref())}
+    pub fn args(&self)->Option<&DslValue>{self.owners.as_ref().and_then(|owners|owners.args.as_ref()).or_else(||self.structured.as_ref().and_then(|source|source.args()))}
     pub fn ready(&self)->bool{!self.closing&&self.phase==10&&self.owners.as_ref().is_some_and(|owners|owners.mutation.is_some())}
     fn born<O>(&mut self,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,slot:fn(&mut Owners<M>)->&mut Option<O>,d:RetirementDemand,construct:impl FnOnce(&mut Self)->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{
         let mut resident=slot(self.owners.as_mut().ok_or_else(invalid)?).take();let settled=built(cx,admission,&mut resident,construction(d),||construct(self));*slot(self.owners.as_mut().ok_or_else(invalid)?)=resident;settled
     }
     fn metadata(&mut self,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,run:impl FnOnce(&mut Self))->Result<bool,OriginalTurnFailure>{let d=fixed::<Self>();let mut done=None;built(cx,admission,&mut done,construction(d),||{run(self);Ok(((),receipt(d)))})}
     fn scan(&mut self)->Result<(),ValueError>{
-        let policy=match self.declaration.projection{Projection::RawText=>{self.phase=1;return Ok(())},Projection::Contributions(policy)=>policy};
-        let text=self.input_text()?;if text.len()>self.declaration.maximum_input_bytes{self.empty=true;self.phase=1;self.position=0;return Ok(())}
+        let policy=match self.declaration.projection{Projection::RawText=>{self.phase=1;return Ok(())},Projection::Contributions(policy)=>policy,Projection::ContributionEntries(_)=>return Err(invalid())};
+        let text=self.input_text()?;if text.len()>self.declaration.maximum_input_bytes{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"host configuration exceeds its declared input extent"))}
         let length=text.len();let end=(self.position+64).min(length);let mut position=self.position;let mut in_string=self.in_string;let mut escaped=self.escaped;let mut in_scalar=self.in_scalar;let mut depth=self.depth;let mut items=self.items;let mut string_bytes=self.string_bytes;let mut invalid=false;
         while position<end{
             let byte=text.as_bytes()[position];position+=1;
@@ -88,6 +91,7 @@ impl<M:RetireOwned+Send+'static> OriginalHostConfiguration<M>{
     }
     fn advance_with(&mut self,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;if self.closing{return Err(invalid().into())}if self.ready(){return Ok(true)}if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original host configuration was cancelled").into())}if cx.should_yield(){return Ok(false)}
+        if let Projection::ContributionEntries(policy)=self.declaration.projection{return self.advance_structured(policy,cx,admission)}
         let grant=cx.retained_grant();
         match self.phase{
             0=>{let d=RetirementDemand{copy_bytes:64+size_of::<Self>(),depth:1,..Default::default()};let mut done=None;built(cx,admission,&mut done,construction(d),||{self.scan()?;Ok(((),receipt(d)))})?;},
@@ -136,7 +140,11 @@ impl<M:RetireOwned+Send+'static> OriginalHostConfiguration<M>{
                 let owners=self.owners.as_ref().unwrap();
                 if !self.writer_born{let d=fixed::<JsonBorrowedWriteCursor>();if self.born(cx,admission,|owners|&mut owners.writer,d,|_|Ok((JsonBorrowedWriteCursor::new(),receipt(d))))?{self.writer_born=true}return Ok(false)}
                 if self.phase==7{if let Some(bytes)=owners.writer.as_ref().unwrap().measured_bytes(){
-                    let additional=bytes.checked_sub(2).and_then(|bytes|bytes.checked_add(usize::from(!owners.selected().is_empty()))).ok_or_else(invalid)?;let accepted=self.output_bytes.checked_add(additional).is_some_and(|bytes|bytes<=self.declaration.maximum_output_bytes);let d=fixed::<Self>();let mut done=None;
+                    let additional=bytes.checked_sub(2).and_then(|bytes|bytes.checked_add(usize::from(!owners.selected().is_empty()))).ok_or_else(invalid)?;let accepted=self.output_bytes.checked_add(additional).is_some_and(|bytes|bytes<=self.declaration.maximum_output_bytes);
+                     if !accepted && matches!(self.declaration.projection,Projection::Contributions(Contributions{require_complete_output:true,..})){
+                         return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"host configuration exceeds its declared output extent").into())
+                     }
+                     let d=fixed::<Self>();let mut done=None;
                     built(cx,admission,&mut done,construction(d),||{let owners=self.owners.as_mut().unwrap();if accepted{owners.selected.get_or_insert_with(Vec::new).push(self.entry);self.output_bytes+=additional}let p=owners.writer.as_mut().unwrap().restart_measurement()?;self.entry+=1;self.phase=6;Ok(((),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes.max(p.copied_bytes),..Default::default()}))})?;return Ok(false)
                 }}
                 let candidate=(self.phase==7).then_some(self.entry);let view=View{root:owners.root.as_ref().ok_or_else(invalid)?,selected:owners.selected.as_deref().unwrap_or(&[]),candidate};let d=owners.writer.as_ref().unwrap().normal_step_demands(&view)?;if !funds(grant,d){return Ok(false)}
@@ -149,19 +157,41 @@ impl<M:RetireOwned+Send+'static> OriginalHostConfiguration<M>{
             },
             9=>{
                 let d=fixed::<(M,M,String,Option<String>)>();
-                if self.born(cx,admission,|owners|&mut owners.mutation,d,|owner|{let text=owner.owners.as_mut().and_then(|owners|owners.text.take()).ok_or_else(invalid)?;Ok(((owner.declaration.mutation)(text),receipt(d)))})?{self.phase=10}
+                if self.born(cx,admission,|owners|&mut owners.mutation,d,|owner|{let text=owner.owners.as_mut().and_then(|owners|owners.text.take()).ok_or_else(invalid)?;let Mutation::Text(make)=&owner.declaration.mutation else{return Err(invalid())};Ok((make(text),receipt(d)))})?{self.phase=10}
             },
             12=>return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"native host JSON source retains its refusal until original retirement").into()),
             _=>return Err(invalid().into()),
         }
         Ok(self.ready())
     }
+    fn advance_structured(&mut self,policy:Contributions,cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission)->Result<bool,OriginalTurnFailure>{
+        use structured::source::StructuredContributionSource as Source;
+        if !self.structured_admitted{
+            let args=&mut self.owners.as_mut().ok_or_else(invalid)?.args;
+            if Source::admit(policy,self.declaration.maximum_input_bytes,self.allocation.min(policy.maximum_string_bytes).min(self.declaration.maximum_output_bytes),self.declaration.maximum_output_bytes,args,cx,&mut self.nested_construction,&mut self.structured)?{self.structured_admitted=true}
+            return Ok(false)
+        }
+        let source=self.structured.as_mut().ok_or_else(invalid)?;
+        if source.entries().is_none(){source.advance(cx)?;return Ok(false)}
+        if !self.structured_catalog_taken{
+            if self.owners.as_ref().ok_or_else(invalid)?.entries.is_some()||source.advance_catalog(cx)?{
+                if source.take_catalog(&mut self.owners.as_mut().ok_or_else(invalid)?.entries,cx)?{self.structured_catalog_taken=true}
+            }
+            return Ok(false)
+        }
+        let d=fixed::<(M,M,Vec<semio_framework_value::SharedUtf8>,Option<Vec<semio_framework_value::SharedUtf8>>)>();
+        if self.born(cx,admission,|owners|&mut owners.mutation,d,|owner|{
+            let entries=owner.owners.as_mut().and_then(|owners|owners.entries.take()).ok_or_else(invalid)?;
+            let Mutation::Entries(make)=&owner.declaration.mutation else{return Err(invalid())};Ok((make(entries),receipt(d)))
+        })?{self.phase=10}
+        Ok(self.ready())
+    }
     /// 📤️ The accepted mutation moves into its actual source slot while every parser and argument owner stays retained.
     pub fn take_into(&mut self,output:&mut Option<M>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if !self.ready()||output.is_some(){return Err(invalid().into())}let d=fixed::<(Option<M>,Option<M>,u8)>();let mut done=None;let mut admission=std::mem::take(&mut self.construction);let settled=built(cx,&mut admission,&mut done,construction(d),||{*output=self.owners.as_mut().unwrap().mutation.take();self.phase=11;Ok(((),receipt(d)))});self.construction=admission;settled}
-    pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(self.body)}if self.owners.is_some(){return self.retirement.next_owner_demands::<Owners<M>>(true,&None,self.body)}Ok(Default::default())}
+    pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{if !self.nested_construction.terminal_is_empty(){return Ok(self.nested_construction.close_demand())}if let Some(source)=self.structured.as_ref(){return if source.terminal_is_empty(){Ok(structured::source::StructuredContributionSource::release_demands())}else{source.close_demands()}}if !self.retirement.is_empty(){return self.retirement.demands(self.body)}if self.owners.is_some(){return self.retirement.next_owner_demands::<Owners<M>>(true,&None,self.body)}Ok(Default::default())}
     /// ♻️ Cancellation and refusal retain all original fields until paid native physical closure.
-    pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;self.closing=true;if self.terminal_is_empty(){return Ok(true)}if self.owners.is_none()&&self.retirement.is_empty(){return unbuilt(cx,&mut self.construction)}let d=self.close_demands()?;if !self.retirement.is_empty(){let body=self.body;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(self.terminal_is_empty())}retired(cx,d,|effect|Ok(self.retirement.begin_granted(&mut self.owners,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default()))))?;Ok(self.terminal_is_empty())}
-    pub fn terminal_is_empty(&self)->bool{self.owners.is_none()&&self.retirement.is_empty()&&self.construction.terminal_is_empty()}
+    pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;self.closing=true;if self.terminal_is_empty(){return Ok(true)}if !self.nested_construction.terminal_is_empty(){unbuilt(cx,&mut self.nested_construction)?;return Ok(false)}if let Some(source)=self.structured.as_mut(){if source.terminal_is_empty(){let d=structured::source::StructuredContributionSource::release_demands();retired(cx,d,|_|{self.structured.take();Ok(RetainedCloneStep::Complete(receipt(d)))})?;}else{source.close_step(cx)?;}return Ok(false)}if self.owners.is_none()&&self.retirement.is_empty(){return unbuilt(cx,&mut self.construction)}let d=self.close_demands()?;if !self.retirement.is_empty(){let body=self.body;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(self.terminal_is_empty())}retired(cx,d,|effect|Ok(self.retirement.begin_granted(&mut self.owners,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default()))))?;Ok(self.terminal_is_empty())}
+    pub fn terminal_is_empty(&self)->bool{self.owners.is_none()&&self.structured.is_none()&&self.nested_construction.terminal_is_empty()&&self.retirement.is_empty()&&self.construction.terminal_is_empty()}
     pub fn release_demands()->RetirementDemand{RetirementDemand{release_bytes:size_of::<Self>(),..fixed::<Option<Box<Self>>>()}}
 }
 impl<M:RetireOwned+Send+'static> Drop for OriginalHostConfiguration<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original host configuration requires paid source retirement")}}

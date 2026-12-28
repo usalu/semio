@@ -1,0 +1,13 @@
+{
+  "phases": [
+    { "cause": "workLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "ownershipLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "depthLimit", "code": "turn.demand-exceeds-turn" },
+    { "cause": "allocationFailed", "code": "turn.out-of-memory" },
+    { "cause": "invalidValue", "code": "turn.operation-refused" },
+    { "cause": "unsupportedOwner", "code": "turn.operation-refused" },
+    { "cause": "invariantViolated", "code": null },
+    { "cause": "pluginFault", "code": "plugin.injected" },
+    { "cause": "custodyFault", "code": null }
+  ]
+}

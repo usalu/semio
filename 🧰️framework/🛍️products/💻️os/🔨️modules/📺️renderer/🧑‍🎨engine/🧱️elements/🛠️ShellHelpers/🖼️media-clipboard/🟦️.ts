@@ -99,6 +99,13 @@ export function pastedMediaImportEffectV1(port: MediaPortV1, files: readonly Fil
   return effect;
 }
 
+/** 🔁️ The same file-open effect over files the page already holds. */
+export function preselectedEffectV1<Held extends object>(effect: Held, files: readonly File[]): Held {
+  const held = { ...effect };
+  preselectedFiles.set(held, files);
+  return held;
+}
+
 /** 🗃️ The files a file-open effect already holds, so no picker opens for it. */
 export function preselectedFilesV1(effect: object): readonly File[] | undefined {
   return preselectedFiles.get(effect);

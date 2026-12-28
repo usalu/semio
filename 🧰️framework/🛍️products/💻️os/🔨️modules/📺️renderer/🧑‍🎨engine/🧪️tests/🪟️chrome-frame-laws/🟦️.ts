@@ -33,10 +33,11 @@ describe("os react chrome: frame and glassy-chip laws", () => {
   });
 
   it.each([
-    ["🌐️World3dHost/🟦️.tsx", 3],
-    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 2],
+    ["🌐️World3dHost/🟦️.tsx", 1],
+    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 4],
     ["🌐️World3dHost/📏️modelling/🟦️.tsx", 1],
-    ["🕸️NodeGraph/🟦️.tsx", 2],
+    ["🕸️NodeGraph/🟦️.tsx", 1],
+    ["🕸️NodeGraph/🎛️controls/🟦️.tsx", 1],
     ["🏛️ShellHost/🧱️notice-bands/🟦️.tsx", 2],
     ["🖌️Paint2dHost/🟦️.tsx", 2],
   ])("%s marks its free-standing chips data-glass-chip (at least %i)", (path, count) => {

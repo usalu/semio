@@ -178,6 +178,14 @@
                   "order": 90
                 }
               },
+              "presentation2d": {
+                "type": ["object", "null"], "additionalProperties": false,
+                "properties": { "shape": {"type":"string"}, "radius": {"type":"number"}, "width": {"type":"number"}, "height": {"type":"number"}, "color": {"type":"string"}, "iconKind": {"type":"string"} }
+              },
+              "presentation3d": {
+                "type": ["object", "null"], "additionalProperties": false,
+                "properties": { "orientation": {"type":"array","minItems":4,"maxItems":4,"items":{"type":"number"}}, "scale": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}} }
+              },
               "representations": {
                 "type": "array",
                 "items": {
@@ -450,7 +458,15 @@
                         "order": 80
                       }
                     },
-                    "t": {
+                    "angle2d": {
+                    "type": "number",
+                    "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Board angle", "de": "Planwinkel" }, "unit": "rad", "group": "geometry", "order": 85 }
+                  },
+                  "radius2d": {
+                    "type": "number",
+                    "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Board radius", "de": "Planradius" }, "group": "geometry", "order": 86 }
+                  },
+                  "t": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 1,
@@ -721,6 +737,9 @@
                   "group": "identity",
                   "order": 10
                 }
+              },
+              "name": {
+                "type": "string"
               },
               "code": {
                 "type": "string",

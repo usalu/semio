@@ -27,7 +27,7 @@ use protocol::OpText;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
 use semio_plugin_composition_publication::PendingArtifactStorePublication;
 use crate::jobs_instance_root::OriginalRenderTreeIdentity;
-use crate::jobs_lease::OriginalToolLeaseAdmission;
+use semio_plugin_operation::OriginalToolLeaseAdmission;
 use semio_plugin_command::command_admission::{PendingLatestWinsCommand, ToolLatestWinsRegistry};
 use semio_plugin_reactor_app::PluginApp;
 use semio_ui_contract::*;
@@ -188,17 +188,8 @@ pub struct ToolOperations<A: ArtifactApp> {
     pub typed_ui_outbox: ArtifactFixedQueue<UiDirtyScope>,
     pub operation_progress_retired: bool,
     pub detached_retirement_receipt:Option<(semio_framework_job::OperationId,semio_framework_value::retained_clone::RetainedCloneGrant,semio_framework_value::retained_clone::RetainedCloneProgress)>,
-    /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C — per mounted typed operation (keyed by
-    /// its operation id), the guest-emitted interaction verbs (`Effect::ReplayShellCommand`/
-    /// `DispatchAction` with an `INTERACTION_ACTION_IDS` action, see [`is_inline_interaction_verb`])
-    /// peeled out of its emit the INSTANT the ladder takes the completion
-    /// (`publish_mounted_typed_operation_unit`'s install step) — before any effect can be popped
-    /// into `typed_effect_outbox` — and parked until `mounted_typed_inline_interaction_verbs_are_next`
-    /// folds them in-reactor. The host never sees one: a verb that reached the effect outbox on
-    /// the install pump was re-dispatched by the shell as a second `onAction` (18
-    /// `replayShellCommand dispatch interactionSelect` lines per battery on the fem2d lane),
-    /// behind any pointer input issued meanwhile. Bounded by the live operation slots; an entry
-    /// is consumed by the fold or dropped with its operation's exact removal.
+    /// 🔀️ Per mounted typed operation (keyed by its id), the guest-emitted interaction verbs (see [`is_inline_interaction_verb`]) taken out of its emit at install, before any effect can reach `typed_effect_outbox`, and parked until `mounted_typed_inline_interaction_verbs_are_next` folds them in-reactor; the shell would otherwise dispatch them a second time.
+    /// Bounded by the live operation slots; an entry leaves with the fold or with its operation.
     pub typed_inline_interaction_verbs: Vec<(u64, Vec<(String, Option<DslValue>)>)>,
     /// 🗜️ The LAST folded verb's leftover `InteractionView` (`AppliedInteractionVerb::leftover`),
     /// one slot, latest wins (a later verb's snapshot already includes the earlier ones — the
@@ -253,8 +244,44 @@ impl OriginalToolOperationsInitialization{
 fn initial_field_bytes<S,T>(_:fn(&S)->&T)->usize{std::mem::size_of::<T>()}
 unsafe fn initialize_manual_absent_at<T:'static>(target:*mut ManuallyDrop<Option<T>>,byte:usize,count:usize)->Result<bool,semio_framework_value::ValueError>{unsafe{semio_framework_value::initialization::initialize_absent_field_at(target.cast::<Option<T>>(),byte,count)}}
 
+fn displaced_write_candidate(issuer: Option<u64>, id: u64, artifact: bool, committed: bool, cancelled: bool, handed_off: bool) -> bool {
+    Some(id) != issuer && artifact && !committed && !cancelled && !handed_off
+}
+
+#[cfg(test)]
+mod displaced_write_tests {
+    use super::displaced_write_candidate;
+    #[test]
+    fn chooses_only_uncommitted_foreign_artifact_writers() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/displaced-writer.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let actual = displaced_write_candidate(row["issuer"].as_u64(), row["id"].as_u64().unwrap(), row["artifact"].as_bool().unwrap(), row["committed"].as_bool().unwrap(), row["cancelled"].as_bool().unwrap(), row["handedOff"].as_bool().unwrap());
+            assert_eq!(actual, row["selected"].as_bool().unwrap(), "{}", row["name"]);
+        }
+    }
+}
 
 impl<A: ArtifactApp> ToolOperations<A> {
+    /// 🛑️ Cancels one not-yet-committed artifact writer displaced by a document load, retaining its normal publication and retirement custody.
+    pub fn cancel_displaced_artifact_write(&mut self, issuer: Option<u64>) -> Result<bool, Fault> {
+        let next = self.tool_operations.entries_from(0).find_map(|(_, (id, mounted))| {
+            if mounted.stage == semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::Retiring { return None; }
+            let artifact = mounted.publication_lanes.contains(&ArtifactToolPublicationLane::Artifact)
+                || matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if emit.has_artifact_mutations())
+                || matches!(mounted.pending_artifact_publication.as_ref(), Some(PendingArtifactStorePublication::Artifact(_)));
+            let committed = mounted.published_artifact
+                || matches!(mounted.pending_artifact_publication.as_ref(), Some(PendingArtifactStorePublication::Artifact(publication)) if publication.published);
+            displaced_write_candidate(issuer, *id, artifact, committed, mounted.user_cancel_requested, mounted.page_publication.effect_handed_off).then_some(*id)
+        });
+        let Some(id) = next else { return Ok(false); };
+        let mounted = self.tool_operations.get_mut(id).expect("selected mounted operation remains in the registry");
+        let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| Fault::from("displaced artifact writer lacks its cancellation lease"))?;
+        mounted.user_cancel_requested = true;
+        lease.cancel();
+        mounted.progress_pending = true;
+        Ok(true)
+    }
+
     /// 🚚️ Whether an accepted document edit has not landed in the store yet: a settlement or publication of artifact
     /// mutations is still under way.
     pub fn document_publication_in_flight(&self) -> bool {
@@ -288,7 +315,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// 📋️ Every enabled runtime field has one retained cursor entry.
     const LATEST_WINS_KEY_FIELD:usize=36;
     const AFTER_LATEST_WINS_KEYS:usize=Self::LATEST_WINS_KEY_FIELD+ToolLatestWinsRegistry::INITIAL_FIELDS;
-    pub const INITIAL_FIELDS:usize=40+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
+    pub const INITIAL_FIELDS:usize=42+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
     /// 📏️ Quotes one bounded absent chunk or one atomic live field and its actual backing.
     pub fn initial_field_demands(field:usize,byte:usize,body:usize,backing:bool)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if (Self::LATEST_WINS_KEY_FIELD..Self::AFTER_LATEST_WINS_KEYS).contains(&field){return ToolLatestWinsRegistry::initial_field_demands(field-Self::LATEST_WINS_KEY_FIELD,byte,body)}
      let field=if field>=Self::AFTER_LATEST_WINS_KEYS{field-(ToolLatestWinsRegistry::INITIAL_FIELDS-1)}else{field};
@@ -333,8 +360,10 @@ impl<A: ArtifactApp> ToolOperations<A> {
   38=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_construction);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   39=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_result);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   40=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.detached_retirement_receipt);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+  41=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes),capacity_bytes:0,depth:1,..Default::default()},
+  42=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket),capacity_bytes:0,depth:1,..Default::default()},
   #[cfg(test)]
-  41=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+  43=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
   _=>return Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
  })}
     /// 🖋️ Copies one funded static absent chunk or initializes one selected live field in place.
@@ -385,8 +414,10 @@ impl<A: ArtifactApp> ToolOperations<A> {
   38=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_construction),byte,count)},
   39=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_result),byte,count)},
   40=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).detached_retirement_receipt),byte,count)},
+  41=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lanes).write(std::collections::VecDeque::new());}Ok(true)},
+  42=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lane_ticket).write(0);}Ok(true)},
   #[cfg(test)]
-  41=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
+  43=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
   _=>Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
  }}
 
@@ -468,9 +499,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
     }
 }
 
-#[path="🏛️declarations/🦀️.rs"]
-mod declared_tools;
-pub use declared_tools::*;
+pub use semio_plugin_instance_jobs_declarations::*;
 
 /// 🧷️ Native job dispatch borrows the committed registry alias until its paid return; reference construction retains its explicit bus.
 pub enum ToolActionBus{Reference(semio_framework::ActionBus),Original(semio_framework::RegisteredActionBusAlias)}

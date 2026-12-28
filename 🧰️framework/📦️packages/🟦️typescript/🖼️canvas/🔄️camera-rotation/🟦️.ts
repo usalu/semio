@@ -1,0 +1,3 @@
+/** 🔄️ SDK entry `@semio-tech/framework/canvas/camera-rotation`: explicit public surface of the framework module. */
+export { ROTATION_SNAP_DEGREES, ROTATED_ZOOM_MINIMUM, ROTATED_ZOOM_MAXIMUM, normaliseRotation, snapRotation, rotationBasis, rotatedWorldToScreen, rotatedScreenToWorld, viewMatrix, inverseViewMatrix, rotatedZoomAt, rotatedWheelAt, rotatedPinch, applyGesture, rotateViewAbout, resetRotation, rotatedViewQuad, rotatedVisibleBounds, fitRotated } from "../../../../🔨️modules/🖼️canvas/📷️camera/🔄️rotation/🟦️.ts";
+export type { RotatedCamera, ViewPoint, ViewMatrix, CameraGestureMove } from "../../../../🔨️modules/🖼️canvas/📷️camera/🔄️rotation/🟦️.ts";

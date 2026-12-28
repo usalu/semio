@@ -151,6 +151,7 @@ impl<P, M> ArtifactReplayPreparationTask<P, M> {
 
     pub fn step(&mut self, generation: u64, revision: [u8; 32], body:usize, grant: ArtifactStoreOneItemGrant, control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>, deadline: &mut dyn FnMut() -> bool) -> Result<ArtifactReplayPreparationStep, semio_framework_value::OriginalRetirementFailure> {
         self.last_work=0;
+        let grant=grant.one_item();
         if generation != self.context.generation || revision != self.context.base_revision {
             return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"history.operation.stale-preparation").into());
         }

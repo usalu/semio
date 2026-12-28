@@ -1,0 +1,10 @@
+restore|restore
+merge|merge
+root|source|1|copy|1|7|source|1|copy|1|7|true|true|true
+root|source|1|copy|1|7|nested|1|copy|1|6|true|false|false
+root|source|1|copy|1|7|source|1|other|1|7|true|true|false
+root||1|copy|1|7||1|copy|1|7|false|false|false
+root|same|1|same|1|7|same|1|same|1|7|false|false|false
+root|é|128|界|85|9|é|128|界|85|9|true|true|true
+root|é|129|copy|1|7|é|129|copy|1|7|false|false|false
+root|source|1|界|86|7|source|1|界|86|7|false|false|false

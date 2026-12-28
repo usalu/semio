@@ -1,0 +1,230 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a repair that shrinks an oversized file is published",
+   "before": {
+    "scripts/long.ts": {
+     "lines": 4100
+    }
+   },
+   "after": {
+    "scripts/long.ts": {
+     "lines": 4050
+    }
+   },
+   "expected": [
+    {
+     "kind": "lines",
+     "change": "inherited",
+     "status": "near"
+    }
+   ],
+   "status": 0
+  },
+  {
+   "name": "an edit that keeps the size of an oversized file is published",
+   "before": {
+    "scripts/long.ts": {
+     "lines": 4100
+    }
+   },
+   "after": {
+    "scripts/long.ts": {
+     "lines": 4100
+    }
+   },
+   "expected": [
+    {
+     "kind": "lines",
+     "change": "inherited",
+     "status": "near"
+    }
+   ],
+   "status": 0
+  },
+  {
+   "name": "growing a file that is over the limit is refused",
+   "before": {
+    "scripts/long.ts": {
+     "lines": 4100
+    }
+   },
+   "after": {
+    "scripts/long.ts": {
+     "lines": 4101
+    }
+   },
+   "expected": [
+    {
+     "kind": "lines",
+     "change": "worsened",
+     "status": "over"
+    }
+   ],
+   "status": 1
+  },
+  {
+   "name": "crossing the limit is refused",
+   "before": {
+    "scripts/long.ts": {
+     "lines": 3999
+    }
+   },
+   "after": {
+    "scripts/long.ts": {
+     "lines": 4001
+    }
+   },
+   "expected": [
+    {
+     "kind": "lines",
+     "change": "new",
+     "status": "over"
+    }
+   ],
+   "status": 1
+  },
+  {
+   "name": "a new oversized file is refused",
+   "before": {
+    "scripts/long.ts": null
+   },
+   "after": {
+    "scripts/long.ts": {
+     "lines": 4001
+    }
+   },
+   "expected": [
+    {
+     "kind": "lines",
+     "change": "new",
+     "status": "over"
+    }
+   ],
+   "status": 1
+  },
+  {
+   "name": "an undeclared crate that was there before is a warning",
+   "before": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::shared_name();\n}\n"
+   },
+   "after": {
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::shared_name();\n}\npub fn more_of_it() {}\n"
+   },
+   "expected": [
+    {
+     "kind": "reference",
+     "change": "inherited",
+     "status": "near",
+     "item": "semio_b"
+    }
+   ],
+   "status": 0
+  },
+  {
+   "name": "an undeclared crate the change brings is refused",
+   "before": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub fn use_it() {}\n"
+   },
+   "after": {
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::shared_name();\n}\n"
+   },
+   "expected": [
+    {
+     "kind": "reference",
+     "change": "new",
+     "status": "over",
+     "item": "semio_b"
+    }
+   ],
+   "status": 1
+  },
+  {
+   "name": "an undefined function beside an inherited one is refused",
+   "before": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub fn use_it() {\n    gone_before();\n}\n"
+   },
+   "after": {
+    "a/src/lib.rs": "pub fn use_it() {\n    gone_before();\n    gone_today();\n}\n"
+   },
+   "expected": [
+    {
+     "kind": "reference",
+     "change": "new",
+     "status": "over",
+     "item": "gone_today"
+    },
+    {
+     "kind": "reference",
+     "change": "inherited",
+     "status": "near",
+     "item": "gone_before"
+    }
+   ],
+   "status": 1
+  },
+  {
+   "name": "a mount that was already absent is a warning",
+   "before": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "#[path = \"none.rs\"]\nmod none;\n"
+   },
+   "after": {
+    "a/src/lib.rs": "#[path = \"none.rs\"]\nmod none;\npub fn added_now() {}\n"
+   },
+   "expected": [
+    {
+     "kind": "module",
+     "change": "inherited",
+     "status": "near",
+     "item": "none.rs"
+    }
+   ],
+   "status": 0
+  },
+  {
+   "name": "deleting a mounted file is refused",
+   "before": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "#[path = \"held.rs\"]\nmod held;\n",
+    "a/src/held.rs": "pub fn held_value() {}\n"
+   },
+   "after": {
+    "a/src/held.rs": null
+   },
+   "expected": [
+    {
+     "kind": "module",
+     "change": "new",
+     "status": "over",
+     "item": "held.rs"
+    }
+   ],
+   "status": 1
+  }
+ ]
+}

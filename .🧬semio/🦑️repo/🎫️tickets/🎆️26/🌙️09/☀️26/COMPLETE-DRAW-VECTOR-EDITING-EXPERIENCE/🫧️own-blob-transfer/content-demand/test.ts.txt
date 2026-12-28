@@ -1,0 +1,36 @@
+/** 🧪️ The renderer's blob demand against a worker double: answered, refused, given up and cancelled. */
+import { expect, test } from "bun:test";
+import { decodeBackboneWorkerRequest, encodeBackboneWorkerResponse, type BackboneWorkerRequest } from "@semio-tech/framework/backbone";
+import { demandDocumentContentV1 } from "../🟦️.ts";
+
+const scope = { spaceId: "space-a", documentId: "document-a" };
+const clientInstanceId = "00000000-0000-4000-8000-000000000001";
+const hash = "a".repeat(64);
+
+function workerDouble(available: boolean | null) {
+  const target = new EventTarget(), sent: BackboneWorkerRequest[] = [];
+  return {
+    sent,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+    postMessage: ({ wire }: { wire: Uint8Array }) => {
+      const request = decodeBackboneWorkerRequest(wire);
+      sent.push(request);
+      if (request.kind !== "document-blob-demand" || available === null) return;
+      queueMicrotask(() => target.dispatchEvent(new MessageEvent("message", { data: { wire: encodeBackboneWorkerResponse({ kind: "document-blob-demanded", requestId: request.requestId, clientInstanceId, scope, available }) } })));
+    },
+  };
+}
+
+test("a demand ends with what the worker says", async () => {
+  for (const available of [true, false]) {
+    const worker = workerDouble(available);
+    expect(await demandDocumentContentV1({ worker: worker as unknown as Worker, scope, clientInstanceId, current: () => true }, hash)).toBe(available);
+  }
+});
+
+test("an unanswered demand is given up and cancelled", async () => {
+  const worker = workerDouble(null);
+  expect(await demandDocumentContentV1({ worker: worker as unknown as Worker, scope, clientInstanceId, current: () => true, deadlineMs: 5 }, hash)).toBe(false);
+  expect(worker.sent.map(request => request.kind)).toEqual(["document-blob-demand", "document-blob-demand-cancel"]);
+});

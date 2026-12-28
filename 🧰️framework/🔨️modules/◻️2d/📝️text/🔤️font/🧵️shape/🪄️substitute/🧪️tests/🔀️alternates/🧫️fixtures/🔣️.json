@@ -1,0 +1,8 @@
+{
+ "glyphs": ["a", "b", "c", "d"],
+ "alternates": [
+  { "glyph": 1, "set": [2, 3], "takes": [2] },
+  { "glyph": 4, "set": [1], "takes": [1] }
+ ],
+ "untouched": [2, 3]
+}

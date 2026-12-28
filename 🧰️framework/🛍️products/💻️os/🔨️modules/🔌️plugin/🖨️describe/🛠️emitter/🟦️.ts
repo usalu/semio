@@ -12,7 +12,7 @@ import type {CompletedCargoCompilationViewV1} from "@semio-tech/process/artifact
 import {CurrentPhysicalOwnerV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {concurrentEditV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {cargoProvenancePhysicalControlV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
-import {acquireResourceLease,checkResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {acquireResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import compilerInventory from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🧬️schema/🔣️json/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {type CompilerAdmissionControl} from "@semio-tech/process/compiler-capacity";
@@ -203,6 +203,10 @@ export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:Scrip
     }
    },
    publish:publishing=>buildDescriptorEmitterV1(workspace,invocation,phase(),publishing,release,sourceRoot,descriptorLaneOrdinary),
+   trySerialize:async body=>{
+    let lease;try{lease=await acquireResourceLease({directory,resource:descriptorEmitterPrerequisiteResourceV1(intent),mode:"exclusive",signal:actual.signal,control:actual,timeoutMs:0});}catch(error){actual.signal.throwIfAborted();if(error instanceof ResourceLeaseTimeoutErrorV1)return false;throw error;}
+    try{await body();return true;}finally{lease.release();}
+   },
    serialize:async body=>{
     const lease=await acquireResourceLease({directory,resource:descriptorEmitterPrerequisiteResourceV1(intent),mode:"exclusive",signal:actual.signal,control:actual});
     try{return await body();}finally{lease.release();}

@@ -1,0 +1,32 @@
+{
+ "plan": "trace-luma-span",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "span",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🦀️.rs",
+   "find": "use crate::preparation::{DocumentScenePlan,DocumentSceneContent,DocumentSceneError};\n",
+   "replace": "use crate::preparation::{DocumentScenePlan,DocumentSceneContent,DocumentSceneError};\n/// 📏️ Pixels of one brightness step.\nconst LUMA_SPAN:usize=256;\n"
+  },
+  {
+   "id": "luma",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🦀️.rs",
+   "find": "if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=image.samples.get(self.pixel).ok_or_else(||invalid(\"Captured trace sample disappeared\"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;\n    work.vec_push(&mut self.mask,value).map_err(|(error,_)|invalid(error))?;self.pixel+=1;\n",
+   "replace": "for at in 0..LUMA_SPAN{\n     if self.pixel==count{break;}\n     if !slot(&mut self.mask,work,effect)?{if at==0{return Ok(false);}break;}let p=image.samples.get(self.pixel).ok_or_else(||invalid(\"Captured trace sample disappeared\"))?;let value=((299.0*p[0]as f64+587.0*p[1]as f64+114.0*p[2]as f64)*p[3]as f64/255000.0).round()as u8;\n     work.vec_push(&mut self.mask,value).map_err(|(error,_)|invalid(error))?;self.pixel+=1;\n    }\n"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn painted_scenes_trace_cancellation_and_exact_budgets_keep_owned_output(){\n",
+   "replace": "#[test]\nfn painted_scenes_trace_brightness_advances_in_spans(){\n let mut source=input(&rows()[0]);let side=64u32;let samples=semio_framework_value_persistent::list::PagedList::try_from_iter((0..side*side).map(|at|[(at%256) as u8,0,0,255])).unwrap();\n source.plan.assets[0].image=Arc::new(PagedRaster{width:side,height:side,samples});source.limits.max_pixels=1<<20;source.limits.max_admitted_pixels=1<<20;source.limits.max_source_bytes=1<<24;\n let mut job=DocumentTraceJob::new(source);let mut bank=wallet();let mut turns=0;\n for _ in 0..2_000_000{let p=bank.turn_effect(1,|work,effect|job.advance(1,work,effect)).unwrap();if p.phase==\"luma\"{turns+=1;}if p.phase==\"tracing\"{break;}}\n assert!(turns<=64,\"{turns} turns for {} pixels\",side*side);close_trace(job,&mut bank);\n}\n#[test]\nfn painted_scenes_trace_cancellation_and_exact_budgets_keep_owned_output(){\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled or run.",
+  "A span of luma ends early when the mask has to grow twice in one step; the next step continues."
+ ]
+}

@@ -1,0 +1,15 @@
+open(f'{S}/slow','w').close()
+def row1(t,p):row(t,p)
+def lostfor(t,text):
+ return [os.path.relpath(os.path.join(dp,f),f'{S}/{t}/.cache/f') for dp,_,fs in os.walk(f'{S}/{t}/.cache/f') for f in fs if read(os.path.join(dp,f))==text]
+print('--- two machines, same new path, different bytes; row on a only, b\'s own file unsent')
+put('b','r/rival.ts','B version\n');put('a','r/rival.ts','A version\n');time.sleep(0.5);row('a','r/rival.ts')
+print('  a journals after',until(lambda:events('r/rival.ts','scratch-a'),15),'s');os.remove(f'{S}/slow');time.sleep(12)
+print('  b has now:',repr(read(f'{S}/b/r/rival.ts')),'| copies of "B version" kept on b:',lostfor('b','B version\n'));show('r/rival.ts')
+open(f'{S}/slow','w').close()
+print('--- head arrives between our check and the daemon pass (a stopped while b publishes)')
+os.killpg(procs['a'].pid,signal.SIGSTOP);put('b','r/late.ts','B late\n');row('b','r/late.ts')
+print('  b journals after',until(lambda:events('r/late.ts','scratch-b'),15),'s')
+put('a','r/late.ts','A late\n');row('a','r/late.ts');os.killpg(procs['a'].pid,signal.SIGCONT)
+print('  a journals after',until(lambda:events('r/late.ts','scratch-a'),12),'s');os.remove(f'{S}/slow');time.sleep(8)
+print('  a:',repr(read(f'{S}/a/r/late.ts')),'b:',repr(read(f'{S}/b/r/late.ts')),'| copies of "B late":',lostfor('a','B late\n')+lostfor('b','B late\n'));show('r/late.ts')

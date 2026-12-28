@@ -74,10 +74,10 @@
   "unit": {
     "value": 2.5,
     "unit": "mm",
-    "internalReadout": "2.5",
-    "externalReadout": "2.5 mm",
+    "editValue": "2.5",
+    "readout": "2.5 mm",
     "accessibleValueText": "2.5 mm",
-    "gap": 3.2,
+    "gap": 0,
     "placements": [
       { "id": "standalone-ltr", "inline": "ltr", "bounds": [10.0, 60.0, 180.0, 22.4], "kind": "standalone" },
       { "id": "tree-control-rtl", "inline": "rtl", "bounds": [10.0, 90.0, 160.0, 22.4], "kind": "treeControl" }

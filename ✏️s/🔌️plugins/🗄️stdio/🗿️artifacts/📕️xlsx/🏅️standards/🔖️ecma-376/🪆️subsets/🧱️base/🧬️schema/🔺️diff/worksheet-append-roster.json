@@ -1,0 +1,38 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "duplicateName",
+    "expected": false
+  },
+  {
+    "change": "unicodeFoldDuplicate",
+    "expected": false
+  },
+  {
+    "change": "contextualSigmaPeer",
+    "expected": true
+  },
+  {
+    "change": "duplicateSheetId",
+    "expected": false
+  },
+  {
+    "change": "invalidSheetId",
+    "expected": false
+  },
+  {
+    "change": "prefixedPeer",
+    "expected": true
+  },
+  {
+    "change": "lastComment",
+    "expected": true
+  },
+  {
+    "change": "nonAsciiTitle",
+    "expected": false
+  }
+]

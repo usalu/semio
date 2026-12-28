@@ -74,7 +74,6 @@ impl ShellState {
                 world3d_close_cancels: BTreeMap::new(),
                 component_world3d_retirement: None,
                 world3d_retirement_epoch: 0,
-                world3d_retirement_sequence: 0,
                 world3d_retirement_fault: None,
                 world3d_status: HashMap::new(),
                 world3d_status_pill_trace: HashMap::new(),
@@ -120,6 +119,8 @@ impl ShellState {
                 native_known_plugins: { let root = semio_renderer_wgpu_shell_plugins::plugin_modules_root_of(&plugins); plugins.iter().filter(|entry| root.as_deref().is_some_and(|root| entry.wasm_artifact_path().is_some_and(|path| path.starts_with(root)))).map(|entry| entry.plugin_id.clone()).collect() },
                 #[cfg(not(target_arch = "wasm32"))]
                 native_channel_loss_reported: false,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_capacity_waiting: false,
                 plugins,
                 trusted_draw_roster_instances: std::array::from_fn(|_| None),
                 trusted_draw_roster_policy: None,
@@ -134,10 +135,22 @@ impl ShellState {
                 app_catalogue_instance: None,
                 active_example_id: None,
                 pending_extension_invocations: Vec::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                draining_native_extension_invocations: Vec::new(),
                 default_app_pins: HashMap::new(),
                 plugin_install: None,
                 #[cfg(target_arch = "wasm32")]
                 browser_reload: None,
+                #[cfg(target_arch = "wasm32")]
+                deferred_browser_store_refresh: false,
+                #[cfg(target_arch = "wasm32")]
+                browser_store_refresh: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_store_groups: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_store_refresh_gate: None,
+                #[cfg(target_arch = "wasm32")]
+                browser_store_refresh_gate_residents: Vec::new(),
                 #[cfg(target_arch = "wasm32")]
                 browser_hub_snapshot: None,
                 #[cfg(target_arch = "wasm32")]
@@ -146,6 +159,16 @@ impl ShellState {
                 native_reload: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_generation_load: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_group_catalog_load: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                deferred_native_store_refresh: false,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_store_refresh: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_store_refresh_gate: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_store_refresh_gate_residents: Vec::new(),
                 #[cfg(not(target_arch = "wasm32"))]
                 pending_native_offer: None,
                 #[cfg(not(target_arch = "wasm32"))]
@@ -333,6 +356,7 @@ impl ShellState {
                 window_icon_overrides: HashMap::new(),
                 window_title_overrides: HashMap::new(),
                 action_panel_expanded: HashMap::new(),
+                tool_measures_owner: None,
                 tool_measures: HashMap::new(),
                 window_engagements: HashMap::new(),
                 utility_request_revisions: HashMap::new(),

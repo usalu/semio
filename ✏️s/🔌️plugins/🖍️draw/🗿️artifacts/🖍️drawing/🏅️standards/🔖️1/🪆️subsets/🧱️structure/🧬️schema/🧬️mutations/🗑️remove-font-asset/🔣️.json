@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-font-asset",
+  "semanticKind": "remove-font-asset",
+  "displayName": "Remove Font Asset",
+  "emoji": "🗑️",
+  "aggregateVariant": "RemoveFontAsset",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "remove-font-asset",
+  "binaryTag": 34,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

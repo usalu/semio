@@ -92,6 +92,7 @@ export function spaceIndexOf(topicContributions: readonly TopicContribution[] | 
 export type ManifestExample = {
   readonly id: string;
   readonly label: string;
+  readonly iconId?: string;
   readonly documentJson?: string;
   readonly artifactJson?: string;
   readonly dialect: ArtifactDialect;

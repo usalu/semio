@@ -22,7 +22,7 @@ use semio_framework::io_schema::{IoError, IoPayload};
 use semio_framework_diagnostic::{Diagnostic, FaultCode, FaultScope, Severity, TextSpan};
 use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule, BlockKindIdentity, BlockRepresentation};
 
-pub use semio_framework_pack as pack;
+pub use ::pack;
 
 //#region 🔖️Dialects
 macro_rules! hub_dialect {
@@ -126,7 +126,7 @@ pub fn refusal(message: impl Into<String>) -> IoError {
 }
 
 /// 📦️ The binary pack a hub or block dialect carries.
-pub fn decode<S: semio_framework_pack::snapshot::ArtifactPack>(payload: &IoPayload) -> Result<S, IoError> {
+pub fn decode<S: pack::snapshot::ArtifactPack>(payload: &IoPayload) -> Result<S, IoError> {
     let IoPayload::Binary(bytes) = payload else { return Err(refusal("block hub import: expected a binary snapshot pack")) };
     S::decode_pack(bytes).map_err(|error| refusal(format!("block hub import: {error:?}")))
 }

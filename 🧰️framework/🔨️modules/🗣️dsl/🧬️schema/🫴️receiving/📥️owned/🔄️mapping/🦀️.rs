@@ -34,3 +34,19 @@ impl<T:DslOwnedReceivingField,M:OwnedReceivingMap<T>>OwnedFieldReceiving<M::Outp
  fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OwnedClose{if self.terminal_is_empty(){return idle(effect)}let g=effect.grant();let d=match self.close_demands(g.maximum_copy_bytes){Ok(d)=>d,Err(error)=>return done(effect,Err(error.into()))};if !admits(effect,d){return idle(effect)}if !self.closing{return local_close(effect,d,||{self.closing=true;Ok(())})}if !self.child.terminal_is_empty(){let poll=self.child.close_step(&mut effect.nested(child_grant(g)));return settle(effect,poll)}if !self.current.terminal_is_empty(){return self.current.close_step(effect)}if !self.child_output.terminal_is_empty(){return self.child_output.close_step(effect)}self.output.close_step(effect)}
  fn terminal_is_empty(&self)->bool{self.child.terminal_is_empty()&&self.current.terminal_is_empty()&&self.child_output.terminal_is_empty()&&self.output.terminal_is_empty()}
 }
+
+/// 📝️ Adopts the original text allocation under the caller's physical authority.
+pub struct SharedUtf8ReceivingMap;
+impl OwnedReceivingMap<String> for SharedUtf8ReceivingMap {
+ type Output=semio_framework_value::SharedUtf8;
+ fn map_demand(_: &String)->Result<RetirementDemand,ValueError>{Ok(Self::Output::admission_demand())}
+ fn map_work_demand(_: &String)->Result<u64,ValueError>{Ok(1)}
+ fn map_into(input:&mut Option<String>,output:&mut Option<Self::Output>,effect:&mut RetainedAllocationEffect<'_>)->OwnedTake{
+  let turn=Self::Output::receive_original(input,output,effect);
+  done(effect,turn.result)
+ }
+}
+impl DslOwnedReceivingField for semio_framework_value::SharedUtf8{
+ type Cursor=MappedReceiving<String,SharedUtf8ReceivingMap>;
+ fn receiving_cursor()->Self::Cursor{Self::Cursor::new()}
+}

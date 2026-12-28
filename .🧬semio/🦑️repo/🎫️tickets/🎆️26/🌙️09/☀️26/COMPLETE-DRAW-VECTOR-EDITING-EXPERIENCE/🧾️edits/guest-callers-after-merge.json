@@ -1,0 +1,46 @@
+{
+ "plan": "🔀️after-the-merge-host.md",
+ "owner": "OS shell: document switch",
+ "after": [],
+ "complete": true,
+ "note": "Names the merged tree's new callers into a program, and lets the panel's export wait for the gestures still queued",
+ "moves": [],
+ "edits": [
+  {
+   "id": "0",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/🚪️guest-callers/🔣️.json",
+   "find": "\"why\": \"the transfers themselves, called by the funnel\",\n      \"calls\": {\n        \"exportDocumentArchive\": 1,",
+   "replace": "\"why\": \"the transfers themselves, called by the funnel; a new document is emptied in a program of its own before it is shown\",\n      \"calls\": {\n        \"exportDocumentArchive\": 1,"
+  },
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/🚪️guest-callers/🔣️.json",
+   "find": "\"exportMediaFile\": 1,\n        \"loadAppDocumentArchive\": 3,",
+   "replace": "\"exportMediaFile\": 1,\n        \"loadAppDocumentArchive\": 4,\n        \"handleAction\": 1,"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/🚪️guest-callers/🔣️.json",
+   "find": "\"🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx\": {",
+   "replace": "\"🏛️ShellHost/📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts\": {\n      \"why\": \"the byte files an archive names, read in a program made for it and destroyed again; nothing reaches a shown drawing\",\n      \"calls\": {\n        \"loadAppDocumentArchive\": 2\n      }\n    },\n    \"🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx\": {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/🚪️guest-callers/🔣️.json",
+   "find": "\"📚️DocumentLibrary/🪝️shell/🟦️.tsx\": {",
+   "replace": "\"🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts\": {\n      \"why\": \"a linked artifact a program asked for: a kept one is loaded into a program made for the read, an open one is only exported\",\n      \"calls\": {\n        \"loadAppDocumentArchive\": 2,\n        \"submitMediaExport\": 1\n      }\n    },\n    \"🏛️ShellHost/🟦️.tsx\": {\n      \"why\": \"the export button of the browser documents panel: it waits behind the gestures still queued, and the panel is inert while a drawing is opening\",\n      \"calls\": {\n        \"exportDocumentArchive\": 1\n      }\n    },\n    \"📚️DocumentLibrary/🪝️shell/🟦️.tsx\": {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+   "find": "import { SurfaceStartsContextV1 } from \"../🈳️empty-state/🟦️.tsx\";\n",
+   "replace": "import { runAfterGestureLanesV1 } from \"./🎯️input-ledger/🟦️.ts\";\nimport { SurfaceStartsContextV1 } from \"../🈳️empty-state/🟦️.tsx\";\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+   "find": "      onExport={() => void documentTransferRef.current.exportDocumentArchive()}\n",
+   "replace": "      onExport={() => void runAfterGestureLanesV1(async () => documentTransferRef.current.exportDocumentArchive())}\n"
+  }
+ ]
+}

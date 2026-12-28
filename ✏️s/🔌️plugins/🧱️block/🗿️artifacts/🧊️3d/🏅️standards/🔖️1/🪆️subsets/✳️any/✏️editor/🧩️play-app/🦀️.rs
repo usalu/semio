@@ -11,6 +11,7 @@ pub struct Block3dPlayApp;
 
 impl ArtifactEditor for Block3dPlayApp {
     type Snapshot = Block3dSnapshot;
+    type Members = semio_s_artifact_stdio_semio_kit_member::SemioKitMember;
     type Mutation = Block3dMutation;
     type Config = Block3dConfig;
     type ConfigMutation = Block3dConfigMutation;
@@ -22,6 +23,11 @@ impl ArtifactEditor for Block3dPlayApp {
     type TransientMutation = semio_plugin::NoTransientMutation;
 
     type Command = Block3dCommand;
+
+    /// 🌱️ Restores only the content-addressed catalog named by the current snapshot.
+    fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, semio_framework_value::ValueError> {
+        Ok(semio_s_artifact_block_3d_model::genesis_catalog_pack(snapshot, slot, child_id))
+    }
 
     const DIALECT: Dialect = BLOCK3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = BLOCK_3D_SCHEMA;

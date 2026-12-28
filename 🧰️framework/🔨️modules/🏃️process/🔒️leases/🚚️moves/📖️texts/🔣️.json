@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "partition-move",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "content-stays-process": {
+      "en": "Cache partition {directory}: its content stays, because process {pid} ({command}) works in it ({path}; further holders: {more}). End that process, then retry",
+      "de": "Cache-Partition {directory}: ihr Inhalt bleibt, weil Prozess {pid} ({command}) darin arbeitet ({path}; weitere Nutzer: {more}). Diesen Prozess beenden, dann erneut versuchen"
+    },
+    "content-stays-lock": {
+      "en": "Cache partition {directory}: its content stays, because the lock {path} is held by process {pid} ({command}; further holders: {more}). Wait until it is released, then retry",
+      "de": "Cache-Partition {directory}: ihr Inhalt bleibt, weil die Sperre {path} von Prozess {pid} gehalten wird ({command}; weitere Nutzer: {more}). Warten, bis sie frei ist, dann erneut versuchen"
+    },
+    "content-stays-lease": {
+      "en": "Cache partition {directory}: its content stays, because a live lease names {path} (process {pid}, {command}; further holders: {more}). Wait until it ends, then retry",
+      "de": "Cache-Partition {directory}: ihr Inhalt bleibt, weil eine laufende Reservierung {path} nennt (Prozess {pid}, {command}; weitere Nutzer: {more}). Warten, bis sie endet, dann erneut versuchen"
+    },
+    "content-stays-written": {
+      "en": "Cache partition {directory}: its content stays, because {path} was written {minutes} minutes ago; try again in {again} minutes",
+      "de": "Cache-Partition {directory}: ihr Inhalt bleibt, weil {path} vor {minutes} Minuten geschrieben wurde; in {again} Minuten erneut versuchen"
+    },
+    "content-stays-unchecked": {
+      "en": "Cache partition {directory}: its content stays, because it cannot be checked whether somebody works in it ({reason}). Make sure nothing uses it and that open files can be listed (lsof), then retry",
+      "de": "Cache-Partition {directory}: ihr Inhalt bleibt, weil sich nicht prüfen lässt, ob jemand darin arbeitet ({reason}). Sicherstellen, dass nichts sie benutzt und offene Dateien aufgelistet werden können (lsof), dann erneut versuchen"
+    },
+    "content-stays-created-again": {
+      "en": "Content of cache partition {directory} was moved to {moved}, then somebody appeared and {names} had been created again; both stay and nothing was merged: {moved} and {names}",
+      "de": "Inhalt der Cache-Partition {directory} wurde nach {moved} verschoben, dann erschien jemand und {names} war neu angelegt; beides bleibt, nichts wurde zusammengeführt: {moved} und {names}"
+    },
+    "origin-note-unwritten": {
+      "en": "The note {note} about where the set-aside folder came from could not be written ({reason}); the folder stays set aside without it",
+      "de": "Die Notiz {note} zur Herkunft des beiseitegelegten Ordners ließ sich nicht schreiben ({reason}); der Ordner bleibt ohne sie beiseitegelegt"
+    }
+  }
+}

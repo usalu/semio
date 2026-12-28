@@ -1,0 +1,5 @@
+cancelled-current,current,current,1,1
+valid-current,current,current,0,0
+cancelled-old,other,current,1,0
+cancelled-undrawn,none,current,1,0
+missing-witness,none,none,1,0

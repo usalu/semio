@@ -285,7 +285,7 @@ impl Work{
   let bytes = size_of::<semio_plugin::Effect>() + 256;
   RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth: 1, ..Default::default() }
  }
- fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
+ fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, german: bool, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
   let demand = Self::clipboard_publication_demands();
   if !cx.retained_work_can_enter(demand) {
    cx.note_silent_gate(self.phase, None);
@@ -296,6 +296,7 @@ impl Work{
   let mut retained_capacity_bytes = fragment.schema.capacity() + fragment.source_app.capacity() + fragment.label.capacity();
   let mut emit = semio_plugin::Emit::default();
   emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });
+  emit.effects.push(semio_plugin::Effect::Notify { message: if german { format!("Als {} kopiert.", format.to_uppercase()) } else { format!("Copied as {}.", format.to_uppercase()) } });
   retained_capacity_bytes += emit.effects.capacity() * size_of::<semio_plugin::Effect>();
   self.complete = true;
   cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<semio_plugin::Effect>(), retained_capacity_bytes: retained_capacity_bytes.min(demand.capacity_bytes), ..Default::default() })?;
@@ -381,7 +382,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
                 ArtifactCommandWorkStep::Progress { stage, preview: b"" }
             });
         }
-        if self.phase == "publish" && self.clipboard { return self.publish_clipboard(&payload.format, cx); }
+        if self.phase == "publish" && self.clipboard { return self.publish_clipboard(&payload.format, input.context.and_then(|context| context.view_state.as_ref()).is_some_and(|view| view.locale == semio_ui_locale::Locale::De), cx); }
         if self.phase == "publish" {
             let demand = Self::download_demands();
             if !cx.retained_work_can_enter(demand) {

@@ -1,0 +1,209 @@
+{
+ "plan": "🙈️tests-that-never-run.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-fixtures"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "mod limit_tests;\n",
+   "replace": "mod limit_tests;\n#[cfg(test)]\n#[path=\"🧪️tests/🏋️budget-bench/🦀️.rs\"]\nmod budget_bench;\n#[cfg(test)]\n#[path=\"🧪️tests/🏋️bulk-bench/🦀️.rs\"]\nmod bulk_bench;\n",
+   "note": "two ignored benchmarks"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🦀️.rs",
+   "find": "//#endregion 🔖️Render\n",
+   "replace": "//#endregion 🔖️Render\n\n#[cfg(test)]\n#[path=\"🧪️tests/🏋️bench/🦀️.rs\"]\nmod panel_bench;\n",
+   "note": "an ignored benchmark"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "#[path=\"../../../../../../🧪️tests/🎟️vector/🦀️.rs\"]\nmod original_vector;\n",
+   "replace": "#[path=\"../../../../../../🧪️tests/🎟️vector/🦀️.rs\"]\nmod original_vector;\n#[path=\"🔏️digests/🦀️.rs\"]\nmod digests;\n",
+   "note": "PDF byte digests"
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔏️digests/🦀️.rs",
+   "find": "data[\"writers\"][\"rust\"].as_object().unwrap().keys().filter(",
+   "replace": "data[\"writers\"][\"rust\"].as_object().into_iter().flat_map(|rows| rows.keys()).filter(",
+   "note": "no Rust record exists yet, so this must not panic"
+  },
+  {
+   "id": "2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-async-macros = { workspace = true }\n",
+   "replace": "semio-framework-async-macros = { workspace = true }\nsemio-framework-hash = { workspace = true }\n",
+   "note": "digests hash"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "pub use member::{DrawingMemberStoreProducer,DrawingMemberWirePreparationFactory,DRAWING_MEMBER_OPERATION_SCHEMA};\n",
+   "replace": "pub use member::{DrawingMemberStoreProducer,DrawingMemberWirePreparationFactory,DRAWING_MEMBER_OPERATION_SCHEMA};\n\n#[cfg(test)]\n#[path=\"🧪️tests/🔬️large-content/🦀️.rs\"]\nmod large_content_tests;\n",
+   "note": "the large gestures through the real codec"
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dev-dependencies]\n",
+   "replace": "[dev-dependencies]\nsemio-framework-value = { workspace = true, features = [\"testkit\"] }\n",
+   "note": "fx"
+  },
+  {
+   "id": "3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🦀️.rs",
+   "find": "fn image_gesture(f: &Value) -> (Vec<DrawingMutation>, Vec<DrawingMutation>) {\n    let image = &f[\"image\"];\n    let (width, height) = (image[\"width\"].as_u64().unwrap(), image[\"height\"].as_u64().unwrap());\n    let samples = vec![image[\"pixel\"].clone(); (width * height) as usize];\n    (\n        vec![mutation(json!({\"mutation\":\"importImageAsset\",\"assetId\":\"photo\",\"asset\":{\"width\":width,\"height\":height,\"samples\":samples}}))],\n        vec![mutation(json!({\"mutation\":\"removeImageAsset\",\"assetId\":\"photo\"}))],\n    )\n}\n\n",
+   "replace": "fn image_gesture(f: &Value) -> (Vec<DrawingMutation>, Vec<DrawingMutation>) {\n    let image = &f[\"image\"];\n    let data = \"AAAA\".repeat((image[\"sourceBytes\"].as_u64().unwrap() / 3) as usize);\n    let asset = json!({\"width\":image[\"width\"],\"height\":image[\"height\"],\"mediaType\":image[\"mediaType\"],\"source\":{\"kind\":\"inline\",\"hash\":\"0\".repeat(64),\"data\":data}});\n    (\n        vec![mutation(json!({\"mutation\":\"importImageAsset\",\"assetId\":\"photo\",\"asset\":asset}))],\n        vec![mutation(json!({\"mutation\":\"removeImageAsset\",\"assetId\":\"photo\"}))],\n    )\n}\n\n",
+   "note": "a picture is its original file since picture-bytes"
+  },
+  {
+   "id": "3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🦀️.rs",
+   "find": "    let pixels = (f[\"image\"][\"width\"].as_u64().unwrap() * f[\"image\"][\"height\"].as_u64().unwrap()) as usize;\n    assert!(image >= pixels * f[\"image\"][\"minimumEncodedBytesPerPixel\"].as_u64().unwrap() as usize);\n",
+   "replace": "    assert!(image >= f[\"image\"][\"sourceBytes\"].as_u64().unwrap() as usize, \"the operation carries the whole file\");\n"
+  },
+  {
+   "id": "3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🔣️.json",
+   "find": "\"pixel\": [120, 130, 140, 255], \"minimumEncodedBytesPerPixel\": 6,",
+   "replace": "\"mediaType\": \"image/png\", \"sourceBytes\": 3145728,"
+  },
+  {
+   "id": "3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🟦️.ts",
+   "find": "/** 🧮️ The least bytes the Rust codec can spend on one image: a list tag, a count and four varints per pixel. */\nconst imageBytes = fixture.image.width * fixture.image.height * fixture.image.minimumEncodedBytesPerPixel;\n",
+   "replace": "/** 🧮️ The least bytes one image operation can take: the original file itself. */\nconst imageBytes = fixture.image.sourceBytes;\n"
+  },
+  {
+   "id": "3.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🟦️.ts",
+   "find": "    const counted = db.query(\"SELECT ?1 * ?2 * ?3 AS bytes\").get(fixture.image.width, fixture.image.height, fixture.image.minimumEncodedBytesPerPixel) as { bytes: number };\n    expect(counted.bytes).toBe(imageBytes);\n    expect(imageBytes).toBe(4_718_592);\n",
+   "replace": "    const counted = db.query(\"SELECT length(zeroblob(?1)) AS bytes\").get(fixture.image.sourceBytes) as { bytes: number };\n    expect(counted.bytes).toBe(imageBytes);\n    expect(imageBytes).toBe(3_145_728);\n"
+  },
+  {
+   "id": "3.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🧪️tests/🔬️large-content/🟦️.ts",
+   "find": "a 1024x768 image row stays on this device",
+   "replace": "a large image row stays on this device"
+  },
+  {
+   "id": "4.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts",
+   "find": "    const inspectorActions=join(subset,",
+   "replace": "    const browserLaws=join(this.repoRoot,\"✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser\");\n    runTests(process.execPath,[\"test\",...[\"🎯️pick\",\"🎛️commands\",\"🌳️imported-svg\",\"🕹️edit-fixture\"].map(name=>join(browserLaws,name+\".test.ts\"))]);\n    const inspectorActions=join(subset,",
+   "note": "four browser laws nothing ran"
+  },
+  {
+   "id": "5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust/📜️script.ts",
+   "find": "const router = new ScriptRouter(import.meta.dir).register(\"native-coverage\", NativeCoverageScript)",
+   "replace": "/** 🌵️ Runs every Draw test platform case: Rust subject, oracle and their parity. */\nclass CasesScript extends BundleScript {\n  run(segments: string[]): void {\n    for (const subset of [\"✳️any\", \"🎨️style\", \"🏷️metadata\", \"🔀️transform\", \"🧱️structure\"]) runCmd(\"repo\", [\"./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts\", \"cases\", relative(this.repoRoot, resolve(this.root, \"../../🏅️standards/🔖️1/🪆️subsets\", subset)), \"exhaustive\", \"--facet\", \"parity\", ...segments], { cwd: this.repoRoot, ...orchestratorBudgetOpts() });\n  }\n}\n\nconst router = new ScriptRouter(import.meta.dir).register(\"native-coverage\", NativeCoverageScript).register(\"test-cases\", CasesScript)",
+   "note": "runs the case adapters"
+  },
+  {
+   "id": "5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust/📜️script.ts",
+   "find": "import { resolve } from \"node:path\";\n",
+   "replace": "import { relative, resolve } from \"node:path\";\nimport { orchestratorBudgetOpts, runCmd } from \"../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🟦️.ts\";\n"
+  },
+  {
+   "id": "5.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust/📋️project.json",
+   "find": "    \"verify-drawing-canvas-window-ownership\": {\n",
+   "replace": "    \"test-cases\": {\n      \"executor\": \"repo:script\",\n      \"outputs\": [],\n      \"options\": {\n        \"cwd\": \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust\",\n        \"command\": \"repo ./📜️script.ts test-cases\",\n        \"forwardAllArgs\": true\n      },\n      \"metadata\": {\n        \"semio\": {\n          \"testCaseOwners\": [\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any\", \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style\", \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata\", \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform\", \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure\"]\n        }\n      }\n    },\n    \"verify-drawing-canvas-window-ownership\": {\n",
+   "note": "declares the case owners"
+  },
+  {
+   "id": "6.1",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🧪️tests/🎯️point-preview/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.2",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎨️mutate-drawing-1-any-style/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.3",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔀️mutate-drawing-1-any-transform/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.4",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔁️round-trips-the-committed-document/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.5",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧱️mutate-drawing-1-any-structure/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.6",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️mutate-drawing-1-any-metadata/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.7",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧪️tests/🎨️mutate-drawing-1-style/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.8",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🪪️mutate-drawing-1-metadata/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.9",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔀️transform/🧪️tests/🔀️mutate-drawing-1-transform/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  },
+  {
+   "id": "6.10",
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json",
+   "find": "\"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧪️tests/🧱️mutate-drawing-1-structure/🦀️.rs\",\n",
+   "replace": "",
+   "note": "reachable or removed now"
+  }
+ ],
+ "moves": [],
+ "open": [],
+ "deletes": [
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎯️point-preview/🦀️.rs",
+   "sha256": "fc7db6bf742a366f77a161dbea01208d6ad7e662cb841e8402718818b307d2a5"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🧪️tests/🎯️point-preview/🦀️.rs",
+   "sha256": "dbec83b53cc71905f0b14a21d9baed155d00a7b577ad88260d7b8edc61ee3830"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🧪️tests/🎯️point-preview/preview.tsv",
+   "sha256": "29513b5aa3b818ddeb03907f18bdd786e9997ffd3f7e8c0e4e6cc46c41311ddc"
+  }
+ ]
+}

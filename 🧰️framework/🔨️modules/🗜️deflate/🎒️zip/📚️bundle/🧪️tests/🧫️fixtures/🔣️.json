@@ -1,0 +1,129 @@
+{
+ "cases": [
+  {
+   "files": [],
+   "archiveBytes": 22
+  },
+  {
+   "files": [
+    {
+     "name": "drawing.png",
+     "text": "one"
+    }
+   ],
+   "archiveBytes": 139
+  },
+  {
+   "files": [
+    {
+     "name": "drawing.png",
+     "text": "small"
+    },
+    {
+     "name": "drawing@2x.png",
+     "text": "pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-pixel-"
+    },
+    {
+     "name": "Zeichnung-ü@0.5x.png",
+     "text": ""
+    }
+   ],
+   "archiveBytes": 9395
+  }
+ ],
+ "names": [
+  {
+   "name": "a.png",
+   "taken": [],
+   "unique": "a.png"
+  },
+  {
+   "name": "a.png",
+   "taken": [
+    "a.png"
+   ],
+   "unique": "a-2.png"
+  },
+  {
+   "name": "a.png",
+   "taken": [
+    "a.png",
+    "a-2.png"
+   ],
+   "unique": "a-3.png"
+  },
+  {
+   "name": ".png",
+   "taken": [
+    ".png"
+   ],
+   "unique": ".png-2"
+  },
+  {
+   "name": "plain",
+   "taken": [
+    "plain"
+   ],
+   "unique": "plain-2"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "taken": [],
+   "unique": null
+  },
+  {
+   "name": "",
+   "taken": [],
+   "unique": null
+  }
+ ],
+ "budget": [
+  {
+   "maximum": 129,
+   "files": [
+    {
+     "nameBytes": 5,
+     "dataBytes": 5,
+     "refusal": null
+    },
+    {
+     "nameBytes": 5,
+     "dataBytes": 0,
+     "refusal": "size"
+    }
+   ]
+  },
+  {
+   "maximum": 1000,
+   "files": [
+    {
+     "nameBytes": 0,
+     "dataBytes": 1,
+     "refusal": "name"
+    },
+    {
+     "nameBytes": 257,
+     "dataBytes": 1,
+     "refusal": "name"
+    },
+    {
+     "nameBytes": 1,
+     "dataBytes": 1000,
+     "refusal": "size"
+    },
+    {
+     "nameBytes": 1,
+     "dataBytes": 1,
+     "refusal": null
+    }
+   ]
+  }
+ ],
+ "count": {
+  "admitted": 1024,
+  "nameBytes": 1,
+  "dataBytes": 0,
+  "maximum": 1000000,
+  "refusal": "count"
+ }
+}

@@ -450,6 +450,33 @@ mod quick {
         assert_eq!(mailbox.pop_next().await.unwrap().lane, Lane::Background);
         assert_eq!(mailbox.pop_next().await.unwrap().lane, Lane::Maintenance);
     }
+
+    /// 🚶️ Law: the shared fixture's asks are granted in its order, and the bypass limit is the fixture's.
+    #[semio_framework_async_macros::async_test]
+    async fn mailbox_bounded_bypass_matches_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📬️mailbox/🧫️fixtures/🧫️bounded-bypass/🔣️.json")).expect("bounded bypass fixture");
+        assert_eq!(fixture["bypassLimit"].as_u64(), Some(u64::from(MAILBOX_LANE_BYPASS_LIMIT)));
+        let actor = ActorId::new(1, 0, 0, 0).await;
+        for case in fixture["cases"].as_array().expect("cases") {
+            let (name, mut mailbox, mut payloads) = (case["name"].as_str().expect("name"), Mailbox::new(64).await, Vec::new());
+            for step in case["steps"].as_array().expect("steps") {
+                if let Some(ask) = step.get("enqueue") {
+                    let lane = match ask["lane"].as_str().expect("lane") {
+                        "Interactive" => Lane::Interactive,
+                        "UserVisible" => Lane::UserVisible,
+                        "Background" => Lane::Background,
+                        _ => Lane::Maintenance,
+                    };
+                    let envelope = env(actor, lane, payloads.len() as u64).await;
+                    payloads.push(ask["payload"].as_str().expect("payload").to_string());
+                    assert_eq!(mailbox.enqueue(envelope).await, Backpressure::Accept, "{name}");
+                } else {
+                    let served = mailbox.pop_next().await.map(|envelope| payloads[envelope.seq as usize].clone());
+                    assert_eq!(served.as_deref(), step["pop"].as_str(), "{name}");
+                }
+            }
+        }
+    }
     //#endregion 🔖️MailboxTests
 
     //#region 🔖️SchedulerFairness

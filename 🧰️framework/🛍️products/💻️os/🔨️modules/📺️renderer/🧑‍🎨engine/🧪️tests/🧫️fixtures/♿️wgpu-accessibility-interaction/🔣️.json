@@ -500,17 +500,18 @@
       "pressed": true
     },
     "utility": {
+      "window": "main",
       "button": {
-        "id": "framework.utility.button.save",
+        "id": "framework.utility.button.4:mainsave",
         "label": "Save"
       },
       "toggle": {
-        "id": "framework.utility.toggle.grid",
+        "id": "framework.utility.toggle.4:maingrid",
         "label": "Grid",
         "pressed": false
       },
       "collection": {
-        "id": "framework.utility.collection.views",
+        "id": "framework.utility.collection.4:mainviews",
         "label": "Views"
       }
     }

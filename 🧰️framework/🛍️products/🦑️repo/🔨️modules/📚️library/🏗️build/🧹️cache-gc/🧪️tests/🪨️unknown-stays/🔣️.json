@@ -1,0 +1,23 @@
+{
+ "$comment": "🪨️ Entries below the checkout cache root and one compiler root: what a collection of a year-old tree removes. `class`: declared (an area with an age), retired, unknown (nothing in the ledger names it).",
+ "ageDays": 365,
+ "entries": [
+  {"root": "native", "path": "live-tree", "class": "unknown"},
+  {"root": "native", "path": "t/old-unit", "class": "declared"},
+  {"root": "native", "path": "t-old", "class": "unknown"},
+  {"root": "native", "path": "gone", "class": "retired"},
+  {"root": "native", "path": "gone-old", "class": "unknown"},
+  {"root": "native", "path": "f/inputs/declared-unit", "class": "declared"},
+  {"root": "native", "path": "f/frozen-tree", "class": "unknown"},
+  {"root": "native", "path": "b/t/old-unit", "class": "declared"},
+  {"root": "native", "path": "b/leftover", "class": "unknown"},
+  {"root": "rust", "path": "leftover", "class": "unknown"}
+ ],
+ "modes": [
+  {"name": "the scheduled whole collection", "request": {}},
+  {"name": "only the undeclared entries", "request": {"only": ["undeclared"]}},
+  {"name": "the reclaim under pressure", "request": {"reclaimBytes": 1099511627776, "reclaimFiles": 100000}},
+  {"name": "no room left: a machine budget of one byte", "request": {"machine": {"totalBytes": 1, "source": "environment"}}},
+  {"name": "a dry run", "request": {"dryRun": true}}
+ ]
+}

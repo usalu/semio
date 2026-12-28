@@ -6,6 +6,7 @@
     "zoom": 1,
     "fov": 45
   },
+  "opening": {"mountReports": 1, "requestedReports": 1, "origin": "tick"},
   "cases": [
     {
       "app": {

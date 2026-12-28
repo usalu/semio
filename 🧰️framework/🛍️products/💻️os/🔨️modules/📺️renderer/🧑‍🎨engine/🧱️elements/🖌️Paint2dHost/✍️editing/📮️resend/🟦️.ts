@@ -13,7 +13,7 @@ const REMEMBERED_EDITS = 64;
 type Sent = { press: string; action: string; args: Record<string, unknown>; style: string; whole: boolean; resent: "no" | "queued" | "yes" };
 
 const pointsOf = (args: Readonly<Record<string, unknown>>, axis: "xs" | "ys") => (args[axis] as readonly number[] | undefined) ?? [];
-export const pressOf = (args: Readonly<Record<string, unknown>>) => (args.gesture ?? args.press) as string | undefined;
+export const pressOf = (args: Readonly<Record<string, unknown>>) => args.press as string | undefined;
 
 export class Resends {
   private kept: Sent[] = [];
@@ -72,6 +72,16 @@ export class Resends {
     if (sent.resent === "queued") return false;
     this.forget(press);
     return true;
+  }
+
+  /** 🚫️ What a refused dispatch of `press` means: `unconfirmed` may still have been applied and waits for the publication,
+   * `resend` was queued once more, `lost` is to be told, `gone` ends quietly because it was cancelled. */
+  refused(press: string, outcome: Readonly<{ reason?: string; retryable?: boolean; detail?: string }>, style: string): "unconfirmed" | "resend" | "lost" | "gone" {
+    if (outcome.reason === "completion-unconfirmed") return "unconfirmed";
+    if (outcome.detail === "interactive-job.cancelled") { this.forget(press); return "gone"; }
+    if (outcome.retryable === true) return this.rejected(press, style) ? "lost" : "resend";
+    this.forget(press);
+    return "lost";
   }
 
   /** 📮️ Queues an edit once more as it was; `true` when that cannot be done, and it is forgotten. */

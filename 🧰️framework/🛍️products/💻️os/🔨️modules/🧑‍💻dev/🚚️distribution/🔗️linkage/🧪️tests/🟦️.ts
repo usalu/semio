@@ -53,3 +53,13 @@ test("authored CommonJS has the default export Node and esbuild expose", async (
   const result = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0]!.contents).toString("base64")}`);
   expect(result.message).toBe(message);
 });
+
+test("the browser linkage preflight reports a missing module inside its worker", async () => {
+  const { entry, source, missing } = fixture.worker;
+  const linked = await linkDistributionEntry({ workspace: root, entry, rendererRoot: root, renderer: "react" });
+  expect(linked.problems).toEqual([missing]);
+  expect(linked.modules).toBe(2);
+  const errors = await build({ absWorkingDir: root, entryPoints: [source], bundle: true, write: false, logLevel: "silent" }).then(() => [], error => (error.errors as { text: string }[]).map(row => row.text));
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toContain("./worker-dependency.ts");
+});

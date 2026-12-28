@@ -33,7 +33,7 @@ impl GpuContext {
         targets.get(open.checked_sub(1)?)?.as_ref()
     }
 
-    pub(super) fn encode_prepared_draw_scalar(&mut self, packet: &PreparedRenderPacket, cursor: DrawMeasureCursor, packet_overlay: bool, scissor: Option<semio_ui_draw_contract::ScissorRect>) -> Result<(), String> {
+    pub(super) fn encode_prepared_draw_scalar(&mut self, packet: &PreparedRenderPacket, cursor: DrawMeasureCursor, packet_overlay: bool, scissor: Option<semio_ui_draw_contract::ScissorRect>, witness: Option<RasterTextureWitness>) -> Result<(), String> {
         let draw = if packet_overlay { packet.overlay().ok_or_else(|| "prepared overlay owner was missing".to_string())? } else { packet.draw() };
         if let DrawMeasureCursor::PassBackdropSnapshot { pass } = cursor {
             let pass_owner = draw.scene_passes.get(pass).ok_or_else(|| "prepared backdrop snapshot pass cursor was stale".to_string())?;
@@ -186,6 +186,7 @@ impl GpuContext {
                     return Ok(());
                 }
                 self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
+                Self::record_preview_draw(&mut self.accepted_previews, witness, &draw_owner.mesh_key, draw_owner.mesh_version);
             }
             DrawMeasureCursor::PassMaterialInstance { pass, draw: draw_index, instance, .. } => {
                 let scissor = scissor.ok_or_else(|| "prepared world material clip piece was missing".to_string())?;
@@ -202,6 +203,7 @@ impl GpuContext {
                     return Ok(());
                 }
                 self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
+                Self::record_preview_draw(&mut self.accepted_previews, witness, &draw_owner.mesh_key, draw_owner.mesh_version);
             }
             DrawMeasureCursor::PassTexturedInstance { pass, draw: draw_index, instance } => {
                 let scissor = scissor.ok_or_else(|| "prepared world textured clip piece was missing".to_string())?;

@@ -1,4 +1,10 @@
 {
+ "dismiss": [
+  { "composing": true, "open": true },
+  { "composing": false, "open": false }
+ ],
+ "selected": { "en": "3 selected", "de": "3 ausgewählt" },
+ "widths": [156, 320, 545, 768],
  "nodes": [
   {
    "id": "a",

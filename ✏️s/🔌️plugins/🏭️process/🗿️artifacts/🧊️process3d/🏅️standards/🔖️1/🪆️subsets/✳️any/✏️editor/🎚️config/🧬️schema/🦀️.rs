@@ -25,7 +25,7 @@ pub struct Process3dConfig {
     #[state(config)]
     pub sun_color: String,
     #[state(config)]
-    pub contributions_json: String,
+    pub workshop_catalog: Vec<String>,
     #[state(config)]
     pub resolved_up_to: Option<usize>,
     #[state(config)]

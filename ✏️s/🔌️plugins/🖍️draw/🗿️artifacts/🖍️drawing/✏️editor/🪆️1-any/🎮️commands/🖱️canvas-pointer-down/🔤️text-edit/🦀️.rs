@@ -187,8 +187,8 @@ impl DrawingSession {
                 if self.begin_text_edit(&base.document, &layer_id, operation)? {
                     return Ok(Emit::default());
                 }
-                if matches!(self.active_utility_id.as_str(), "selectMarquee" | "selectLasso") && matches!(semio_s_artifact_draw_drawing_model::find_drawing_layer(&base.document, &layer_id), Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Path(_))) && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(&base.document, &layer_id) {
-                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: "selectDirect".into() }));
+                if matches!(self.active_utility_id.as_str(), "selectMarquee" | "selectLasso" | "selectDirect") && matches!(semio_s_artifact_draw_drawing_model::find_drawing_layer(&base.document, &layer_id), Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Path(_))) && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(&base.document, &layer_id) {
+                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: "editNodes".into() }));
                 }
             }
         }

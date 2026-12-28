@@ -1,0 +1,16 @@
+{
+ "plan": "raster-export-refuses-long-stroke-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Red today: the code is drawing.internal.invariant. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "/// 🪪️ The refusal a lower layer's error carries:",
+   "replace": "#[cfg(test)]\nmod long_stroke_refusal_law {\n    /// 📣️ Law: the outline budget of a raster export is told as its own sentence, never as an internal fault.\n    #[test]\n    fn a_stroke_over_the_outline_budget_is_refused_by_name() {\n        for text in [\"Stroke outline exceeds point budget\", \"Stroke outline exceeds geometry budget\", \"Path raster geometry exceeds point budget\"] {\n            assert_eq!(super::drawing_fault(text).code.0.as_str(), \"drawing.export.stroke-too-long\", \"{text}\");\n        }\n        assert!(super::drawing_fault_notices().iter().any(|(code, _)| *code == \"drawing.export.stroke-too-long\"), \"the refusal has its sentence\");\n    }\n}\n\n/// 🪪️ The refusal a lower layer's error carries:"
+  }
+ ]
+}

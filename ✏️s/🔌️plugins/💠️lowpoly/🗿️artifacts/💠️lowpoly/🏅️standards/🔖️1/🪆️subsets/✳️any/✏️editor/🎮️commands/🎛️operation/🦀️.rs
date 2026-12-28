@@ -85,7 +85,7 @@ fn run(mesh: &HalfedgeMesh, object: &LowpolyObject, operation: &LowpolyOperation
         OperationKind::Mirror => operations::mirror(mesh, &selection, &MirrorParams { axis: match operation.value as u32 { 1 => MirrorAxis::Y, 2 => MirrorAxis::Z, _ => MirrorAxis::X }, bisect: true, weld: 0.001, offset: mirror_offset(object, operation) }),
         OperationKind::Decimate => operations::decimate(mesh, &selection, &DecimateParams { ratio: value }),
         OperationKind::Merge => operations::merge(mesh, &selection, &MergeParams { mode: MergeMode::ByDistance, distance: value }),
-        OperationKind::Snap => operations::snap(mesh, &selection, &SnapParams { grid: value, position: object.transform.position, rotation: object.transform.rotation.map(f32::to_radians), scale: object.transform.scale }),
+        OperationKind::Snap => operations::snap(mesh, &selection, &SnapParams { grid: value, position: object.transform.position, rotation: object.transform.mesh_placement().rotation.map(f32::to_radians), scale: object.transform.scale }),
     }
 }
 
@@ -377,6 +377,19 @@ pub mod world_pointer_up {
             emit.effects.push(dispatched("confirmOperation"));
         }
         Ok(emit)
+    }
+}
+pub mod world_pointer_cancel {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "world-pointer-cancel")]
+    pub struct WorldPointerCancel {}
+
+    /// ↪️ Rolls back the drag and leaves the operation open.
+    pub fn handle(_payload: &WorldPointerCancel, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let Some(operation) = open_operation(cfg.snapshot).and_then(LowpolyOperation::cancel_drag) else { return Ok(Emit::default()) };
+        Ok(Emit::config(vec![store(cfg.snapshot, &[(OPERATION_PARAM, Some(&operation))])]))
     }
 }
 //#endregion 🔖️Pointer

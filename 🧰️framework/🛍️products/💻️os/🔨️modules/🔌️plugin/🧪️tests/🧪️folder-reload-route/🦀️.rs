@@ -34,7 +34,7 @@ use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_plugin_program::PluginProgram;
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
-use semio_plugin_tests_06::time_travel_support_1::{ToyApp, ToyHistoryApp, fixture, head, rejected, seed_op, text, toy_manifest};
+use semio_plugin_tests_06::time_travel_support_1::{TOY_OPEN_SELECTION_REFUSED, ToyApp, ToyHistoryApp, fixture, head, rejected, seed_op, text, toy_manifest};
 use semio_plugin_window_config::WindowConfigOwner;
 use semio_plugin_window_transient::window_transient::WindowTransientOwner;
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -598,6 +598,58 @@ async fn a_whole_document_load_reports_the_work_it_did_and_never_goes_back() {
     }
     let fuel=cx.fuel_remaining();drop(context);caller.retire(fuel).expect("original load caller paid retirement");
     assert!(findings.0.is_empty(), "the load's progress departs in {} place(s):\n{}", findings.0.len(), findings.0.join("\n"));
+}
+
+/// ⚖️ LAW: a load whose poll is refused releases its slot itself, and a cancelled and acknowledged one is released by
+/// its host: after as many of each as there are slots, on one slot, the next load ends ready (🧫️failed-load-slot).
+#[semio_framework_async_macros::async_test]
+async fn a_refused_or_cancelled_load_leaves_its_slot_free() {
+    let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original load caller");let mut context=caller.context();let cx=&mut context;
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️failed-load-slot/🔣️.json")).expect("failed-load-slot fixture parses");
+    let operations = |key: &str| fixture[key].as_array().expect("operations").iter().map(|operation| operation.as_u64().expect("operation")).collect::<Vec<_>>();
+    let (mut source, archive) = program_with_history(2).await;
+    let mut target = fresh_program("author").await;
+    TOY_OPEN_SELECTION_REFUSED.with(|refused| refused.set(true));
+    for operation in operations("refused") {
+        semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut target, operation, archive.clone(), cx).expect("the slot is free for the next load");
+        let mut polls = 0usize;
+        while let Ok(status) = poll_load(&mut target, operation, cx).await {
+            polls += 1;
+            assert!(polls < 1_000_000 && matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running), "the poll that finds the load ready is refused: {status:?}");
+        }
+    }
+    TOY_OPEN_SELECTION_REFUSED.with(|refused| refused.set(false));
+    for operation in operations("cancelled") {
+        semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut target, operation, archive.clone(), cx).expect("the slot is free after a refused load");
+        PluginApp::cancel_document_archive_load(&mut target, operation).expect("the admitted load is cancelled");
+        let mut polls = 0usize;
+        while matches!(poll_load(&mut target, operation, cx).await.expect("the cancelled load is polled").state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
+            polls += 1;
+            assert!(polls < 1_000_000, "the cancelled load never reaches a terminal status");
+        }
+        PluginApp::acknowledge_document_archive_load(&mut target, operation).expect("the cancelled load is acknowledged");
+    }
+    let operation = fixture["loaded"].as_u64().expect("operation");
+    let outcome = {
+        semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut target, operation, archive, cx).expect("the slot is free after a cancelled load");
+        let mut polls = 0usize;
+        loop {
+            let status = poll_load(&mut target, operation, cx).await.expect("the load is polled");
+            polls += 1;
+            assert!(polls < 1_000_000, "the load never reaches a terminal status");
+            if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
+                break status.state;
+            }
+        }
+    };
+    assert_eq!(outcome, protocol::DocumentArchiveLoadState::Ready);
+    PluginApp::acknowledge_document_archive_load(&mut target, operation).expect("the ready load is acknowledged");
+    assert_eq!(head(&target), head(&source), "the loaded document");
+    for app in [&mut source, &mut target] {
+        pump_until(app, "the program settles", |app| !app.time_travel.has_pending_work(), cx).await;
+        close(app, cx);
+    }
+    let fuel=cx.fuel_remaining();drop(context);caller.retire(fuel).expect("original load caller paid retirement");
 }
 
 /// ⚖️ LAW (live fault F6): a load the person cancels in the history body stops reading as loading at once — no loading

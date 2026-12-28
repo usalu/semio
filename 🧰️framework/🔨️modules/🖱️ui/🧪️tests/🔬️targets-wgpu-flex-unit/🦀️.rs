@@ -216,7 +216,7 @@ fn a_stacks_padding_is_applied_per_side_not_from_one_sampled_side() {
 fn min_width_clamps_a_stretched_cross_axis_item() {
     let mut fixture = Fixture::new();
     let parent = fixture.push(LayoutNodeKind::Stack { horizontal: false, gap: 0.0, padding: 0.0 }, None, Some(&stack(Axis::Vertical, Align::Stretch, Justify::Start, false)));
-    fixture.push(LayoutNodeKind::TableRow { height: 20.0, actions: 0.0, content: 300.0, lead: 0.0 }, Some(parent), None);
+    fixture.push(LayoutNodeKind::TableRow { height: 20.0, actions: 0.0, gutter: 0.0, content: 300.0, lead: 0.0 }, Some(parent), None);
     fixture.solve(100.0, 100.0);
     assert!(close(fixture.rect(1).width, 300.0), "got {}", fixture.rect(1).width);
     fixture.solve(500.0, 100.0);

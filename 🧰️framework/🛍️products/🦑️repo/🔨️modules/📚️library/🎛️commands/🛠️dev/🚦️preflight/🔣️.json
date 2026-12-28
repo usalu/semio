@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "workspaces": ["🌎️hub/Cargo.toml", "🧰️framework/Cargo.toml", "Cargo.toml"],
+ "refusedGraphCodes": ["missing", "manifest", "workspace-dependency", "member-duplicate"],
+ "warnBasisPoints": 8500,
+ "startEntries": ["📜️script.ts", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts"],
+ "storage": { "stageMarginBasisPoints": 5000, "floorBytes": 536870912, "hostReserveBytes": 10737418240 }
+}

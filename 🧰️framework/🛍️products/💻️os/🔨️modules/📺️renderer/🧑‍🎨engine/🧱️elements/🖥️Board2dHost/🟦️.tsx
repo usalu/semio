@@ -12,7 +12,7 @@ import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { ContextMenuController } from "@semio-tech/ui-react";
+import { ContextMenuController, useLabel } from "@semio-tech/ui-react";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { withSuggestionSubmenu } from "../🎣️suggestion-submenu/🟦️.ts";
 // 🐢️ Direct element-to-element imports — `World3dHost`/`🟦️Interpreter` already landed in a prior batch.
@@ -29,6 +29,7 @@ import { useBoardContextMenuAndDrop, type BoardCore5 } from "./🖱️board-cont
 //#region 🔖️Board2dHost
 //#region Board2dHost
 export function Board2dHost(props: ComponentSceneHostProps) {
+  const surfaceLabel = useLabel("ui.host.boardSurface");
   const core = {} as BoardCore5;
   Object.assign(core, useBoardSessionState(props));
   Object.assign(core, useBoardSuggestionsAndEvents(core));
@@ -69,7 +70,7 @@ export function Board2dHost(props: ComponentSceneHostProps) {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 block size-full touch-none" />
+      <canvas ref={canvasRef} tabIndex={scene.interactive ? 0 : undefined} aria-label={surfaceLabel} className="absolute inset-0 block size-full touch-none" />
       <ToolRunTrace2dLayer lane={scene.toolRunTrace} camera={toolRunTraceCamera} pathForShape={toolRunTracePathForShape} onCursor={onToolRunTraceCursor} focus={suggestionFocus} />
       <ContextMenuController
         title={contextMenuTitleLabel}

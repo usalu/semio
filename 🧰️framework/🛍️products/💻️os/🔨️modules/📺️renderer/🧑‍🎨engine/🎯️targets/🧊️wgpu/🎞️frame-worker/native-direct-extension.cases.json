@@ -1,0 +1,54 @@
+[
+  {
+    "name": "resident dependent rejects incompatible replacement",
+    "resident": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          {
+            "id": "e",
+            "version": "=1.0.0"
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "candidate": {
+      "id": "e",
+      "version": "2.0.0",
+      "deps": []
+    },
+    "accepted": false
+  },
+  {
+    "name": "matching dependent allows replacement",
+    "resident": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          {
+            "id": "e",
+            "version": "=1.0.0"
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "candidate": {
+      "id": "e",
+      "version": "1.0.0",
+      "deps": []
+    },
+    "accepted": true
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "hosts": [1200, 300, 137, 64, 0, 820],
+  "anchors": ["top-left", "top-middle", "top-right", "right-middle", "bottom-right", "bottom-middle", "bottom-left", "left-middle"],
+  "request": 300,
+  "edgePx": 0,
+  "seamPx": 0,
+  "fold": { "viewport": 740, "from": 300, "to": 330, "visible": false }
+}

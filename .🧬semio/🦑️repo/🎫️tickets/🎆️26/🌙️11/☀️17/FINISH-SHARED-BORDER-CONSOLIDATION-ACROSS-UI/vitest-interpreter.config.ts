@@ -9,5 +9,5 @@ const uiLib = resolve(repo, "🧰️framework/🔨️modules/🖱️ui");
 export default defineConfig({
   root: os,
   server: { fs: { strict: false } },
-  test: { include: [], includeSource: ["🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx"], environment: "jsdom", setupFiles: [resolve(uiLib, "🧪️tests/🧹️react-environment/🟦️.ts")], testTimeout: 30000 },
+  test: { include: ["🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧩️extension-lifecycle/🧪️tests/🔬️unit/🟦️.ts", "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🧪️tests/🔬️unit/🟦️.ts", "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🗺️element-host-registry/interaction-selection.test.ts", "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🩺️start-watch/🟦️.tsx"], includeSource: ["🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx"], environment: "jsdom", setupFiles: [resolve(uiLib, "🧪️tests/🧹️react-environment/🟦️.ts")], testTimeout: 30000 },
 });

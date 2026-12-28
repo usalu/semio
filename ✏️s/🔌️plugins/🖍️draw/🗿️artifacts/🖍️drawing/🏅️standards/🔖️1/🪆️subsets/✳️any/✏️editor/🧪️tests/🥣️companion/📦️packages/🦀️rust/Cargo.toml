@@ -1,10 +1,10 @@
 [package]
 workspace = "../../../../../../../../.."
-name = "semio-s-artifact-draw-drawing-editor-tests"
+name = "semio-s-artifact-draw-drawing-editor-archive-tests"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Companion test crate of semio-s-artifact-draw-drawing-editor: the shared unit context of the drawing editor (commands, envelopes, gestures, selection, pointer, nodes, canvas, utilities, windows, clipboard runtime) and the archive-load law"
+description = "Companion test crate of semio-s-artifact-draw-drawing-editor: the archive-load and check-in laws with their fixtures"
 
 [package.metadata.semio]
 role = "library"
@@ -32,6 +32,7 @@ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-pixels = { workspace = true }
 semio-s-artifact-draw-drawing-editor = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-editor-commands = { workspace = true }
 semio-s-artifact-draw-drawing-editor-interaction = { workspace = true, features = ["testkit"] }

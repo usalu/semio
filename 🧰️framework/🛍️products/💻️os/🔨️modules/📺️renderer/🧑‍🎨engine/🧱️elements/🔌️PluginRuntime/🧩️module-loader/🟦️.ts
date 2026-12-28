@@ -79,7 +79,11 @@ import {
 } from "../🪢️handle-scope/🟦️.ts";
 import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
 import { createSpawnedJobDriver, createTurnPump } from "../🚚️handle-turn-drive/🟦️.ts";
+import { createPluginActivity } from "./activity.ts";
 import { captureManifestPublicationBatchV1, createManifestPublication, type ManifestPublicationBatchV1, type ManifestPublicationV1 } from "./manifest-publication.ts";
+import { createClosedPluginInstances, createDetachedPluginRetirements, PluginHandleRetirementError } from "../🪢️handle-scope/detached-retirement.ts";
+
+const detachedPluginRetirements = createDetachedPluginRetirements(undefined, error => console.error("React detached plugin retirement failed", error));
 
 //#region 🔖️plugin-runtime
 /** 🚦️ Resolves the small descriptor request before starting the shard-worker module graph, keeping
@@ -110,12 +114,13 @@ function resolvePluginDescriptorAndEntry(pluginId: string, moduleUrl: string, si
 
 /** 🧬️ Phase 8 of {@link loadPluginModule}: the kernel `PluginWasmHandle` this module constructs — instance creation,
  * retirement, the `enqueue`/`outcomes` turn ABI and disposal. */
-function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>, isPublished: () => boolean) {
+function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>, isPublished: () => boolean, settled: () => void) {
   const { pluginId, manifest, registry, shardClient, turnOutcomes, state, actorIdByInstance, appIdByInstance, closingInstances, openingInstances, retiringInstances, documentBindings, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const { requireActorId, releaseInstanceMaps } = instances;
   const { acceptUiPatches, retireInstanceLifecycle } = ui;
   const { retireRequestActor } = requestActors;
   const { runQueuedTurn } = turns;
+  const closedInstances = createClosedPluginInstances();
   const actorTimers = new Map<number, { actorId: string; dispose: () => void }>();
   const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
   const openInstance = (appId: string, actor: Parameters<KernelPluginWasmHandle["createApp"]>[1], purpose: ShardInstanceOpenPurpose): Promise<number> => {
@@ -127,6 +132,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       appIdByInstance.set(instanceId,appId);
       const requireOpening = () => {
         if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("plugin-handle.closed");
+        if (!isPublished()) throw new Error("plugin-handle.unpublished");
       };
       const opening = Promise.resolve().then(async () => {
         requireOpening();
@@ -180,7 +186,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         return instanceId;
       });
       openingInstances.set(instanceId, opening);
-      const forget = () => { if (openingInstances.get(instanceId) === opening) openingInstances.delete(instanceId); };
+      const forget = () => { if (openingInstances.get(instanceId) === opening) openingInstances.delete(instanceId); settled(); };
       return opening.then(value => { forget(); return value; }, error => {
         forget();
         return settleFailedInstanceOpen(error, () => handle.destroyApp(instanceId));
@@ -196,37 +202,33 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
      * `shard 0 terminated` into `Framework OS boot failed: plugin-ui.native-owner-required`: the
      * failed-open cleanup above awaited this call, and its rejection replaced the real cause. */
     destroyApp: (instanceId) => {
-      void hostExtensionSessions.close(extensionSession(pluginId, instanceId));
       const previous = retiringInstances.get(instanceId);
       if (previous) return previous;
-      const actorId = actorIdByInstance.get(instanceId);
+      const actorId = closedInstances.actorFor(instanceId) ?? actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
-      commandStallWatch.retire(actorId);
-      disposeActorTimers(instanceId, actorId);
-      jobs.retireHostDocumentEffects(instanceId);
-      scope.linkedReads.retire?.(instanceId);
-      const opening = openingInstances.get(instanceId);
-      const retirement = documentBindings.get(instanceId)?.port.retire();
-      const retiring = Promise.resolve().then(async () => {
+      const retiring = Promise.resolve().then(() => closedInstances.release(instanceId, actorId, async () => {
+        void hostExtensionSessions.close(extensionSession(pluginId, instanceId));
+        commandStallWatch.retire(actorId);
+        disposeActorTimers(instanceId, actorId);
+        jobs.retireHostDocumentEffects(instanceId);
+        scope.linkedReads.retire?.(instanceId);
+        const opening = openingInstances.get(instanceId);
+        const retirement = documentBindings.get(instanceId)?.port.retire();
         ui.beginOwnedUiSurfaceClose(instanceId);
         await Promise.all([opening?.then(() => {}, () => {}), retirement]);
-        if (actorIdByInstance.get(instanceId) === actorId) {
-          const lease = lifecycleByInstance.get(instanceId);
-          const owner = uiOwnerByInstance.get(instanceId);
-          if (!lease || !owner) {
-            registry.cancel(actorId);
-            releaseInstanceMaps(instanceId, actorId);
-            return;
-          }
-          await Promise.allSettled([...(uiReadsByInstance.get(instanceId) ?? [])]);
-          await retireInstanceLifecycle(instanceId, lease, owner);
-          registry.cancel(actorId);
-          releaseInstanceMaps(instanceId, actorId);
-        }
-      });
+        if (actorIdByInstance.get(instanceId) !== actorId) throw new Error("plugin-retirement.owner-changed");
+        const lease = lifecycleByInstance.get(instanceId);
+        const owner = uiOwnerByInstance.get(instanceId);
+        if (!lease || !owner) return;
+        await Promise.allSettled([...(uiReadsByInstance.get(instanceId) ?? [])]);
+        await retireInstanceLifecycle(instanceId, lease, owner);
+      }, () => {
+        registry.cancel(actorId);
+        releaseInstanceMaps(instanceId, actorId);
+      }));
       retiringInstances.set(instanceId, retiring);
-      const forget = () => { if (retiringInstances.get(instanceId) === retiring) retiringInstances.delete(instanceId); };
+      const forget = () => { if (retiringInstances.get(instanceId) === retiring) retiringInstances.delete(instanceId); settled(); };
       void retiring.then(forget, forget);
       return retiring;
     },
@@ -239,13 +241,21 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
     dispose: () => {
       if (state.disposal) return state.disposal;
       state.disposing = true;
-      const retirements = [...actorIdByInstance.keys()].map(instanceId => handle.destroyApp(instanceId));
-      state.disposal = Promise.allSettled([...retirements, retireRequestActor()]).then(results => {
+      const instances = [...new Set([...actorIdByInstance.keys(), ...closedInstances.pendingInstances()])];
+      const retirements = instances.map(instanceId => handle.destroyApp(instanceId));
+      const attempt = Promise.allSettled([...retirements, retireRequestActor()]).then(results => {
+        const request = results.pop()!;
         const failures = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+        const retryable = results.every((result, index) => result.status === "fulfilled" || closedInstances.actorFor(instances[index]!) !== undefined);
+        if (request.status === "rejected") failures.push(request);
         turnOutcomes.complete();
-        if (failures.length) throw new AggregateError(failures.map(result => result.reason), "plugin-handle.retirement-failed");
+        if (failures.length) {
+          if (retryable) state.disposal = null;
+          throw new PluginHandleRetirementError(failures.map(result => result.reason), retryable);
+        }
       });
-      return state.disposal;
+      state.disposal = attempt;
+      return attempt;
     },
   };
   return handle;
@@ -649,21 +659,33 @@ function createInstanceQuery(
 export type PreparedPluginModule = { readonly handle: PluginWasmHandle; publish(): void };
 const preparedPublications = new WeakMap<PreparedPluginModule, ManifestPublicationV1>();
 const handlePublications = new WeakMap<PluginWasmHandle, ManifestPublicationV1>();
+const handleActivity = new WeakMap<PluginWasmHandle, { readonly busy: () => boolean; readonly idle: Set<() => void> }>();
 
-/** 🔁️ Claims exact predecessors for a set of locally prepared modules. */
-export function capturePreparedPluginModuleBatchV1(modules: readonly PreparedPluginModule[], predecessors?: readonly (PluginWasmHandle | undefined)[]): ManifestPublicationBatchV1 {
+/** 📥️ Reports whether this exact handle owns applications or inbound requests. */
+export function pluginHandleHasActiveWorkV1(handle: PluginWasmHandle): boolean {
+  return handleActivity.get(handle)?.busy() ?? false;
+}
+
+/** 🔔️ Observes application and inbound request activity settling on this exact handle. */
+export function onPluginHandleWorkIdleV1(handle: PluginWasmHandle, listener: () => void): () => void {
+  const state = handleActivity.get(handle);
+  state?.idle.add(listener);
+  return () => { state?.idle.delete(listener); };
+}
+
+/** 🔁️ Claims exact predecessors for a set of locally prepared modules and the registrations of the handles withdrawn with them. */
+export function capturePreparedPluginModuleBatchV1(modules: readonly PreparedPluginModule[], predecessors?: readonly (PluginWasmHandle | undefined)[], withdrawals: readonly PluginWasmHandle[] = []): ManifestPublicationBatchV1 {
   const publications = modules.map(module => {
     const publication = preparedPublications.get(module);
     if (!publication) throw new Error("plugin-publication.unknown-owner");
     return publication;
   });
-  const previous = predecessors?.map(handle => {
-    if (!handle) return undefined;
+  const publicationOf = (handle: PluginWasmHandle): ManifestPublicationV1 => {
     const publication = handlePublications.get(handle);
     if (!publication) throw new Error("plugin-publication.unknown-predecessor");
     return publication;
-  });
-  return captureManifestPublicationBatchV1(publications, previous);
+  };
+  return captureManifestPublicationBatchV1(publications, predecessors?.map(handle => handle && publicationOf(handle)), withdrawals.map(publicationOf));
 }
 
 /** 🧰️ Builds a handle without publishing its activation entry. */
@@ -671,7 +693,18 @@ export async function preparePluginModule(pluginId: string, moduleUrl: string, s
   const { manifest, runtime: registry, entry } = await resolvePluginDescriptorAndEntry(pluginId, moduleUrl, signal, manifestPluginId);
   const publication = createManifestPublication(registry, entry);
   const scope = createPluginHandleScope(pluginId, manifest, registry);
-  const instances = createInstanceTable(scope);
+  let activeInvocations = 0;
+  const activity = {
+    busy: () => activeInvocations > 0 || scope.actorIdByInstance.size > 0 || scope.closingInstances.size > 0,
+    idle: new Set<() => void>(),
+  };
+  const notifyIdle = () => {
+    if (activity.busy()) return;
+    for (const listener of [...activity.idle]) {
+      try { listener(); } catch (error) { console.error("plugin work idle listener failed", error); }
+    }
+  };
+  const instances = createInstanceTable(scope, notifyIdle);
   const ui = createRetainedUiIntake(scope, instances);
   const requestActors = createRequestActor(scope, () => publication.published());
   const inbound = createInboundInvoke(scope, instances, requestActors);
@@ -679,9 +712,22 @@ export async function preparePluginModule(pluginId: string, moduleUrl: string, s
   const jobs = createSpawnedJobDriver(scope, instances, ui, { drainTypedOperations: (instanceId) => turns.drainTypedOperations(instanceId) });
   const turns = createTurnPump(scope, instances, ui, jobs);
   const mediaImportSignals = new Map<number, AbortSignal>();
-  const handle = createKernelHandle(scope, instances, ui, ownedRequestActors, turns, jobs, mediaImportSignals, () => publication.published());
+  const handle = createKernelHandle(scope, instances, ui, ownedRequestActors, turns, jobs, mediaImportSignals, () => publication.published(), () => trackRequest.settled());
 
-  const richHandle = await adaptPluginHandle(pluginId, { handle, release: async () => { publication.beginDispose(); try { await handle.dispose(); } finally { publication.release(); } } }, instances.requireActorId);
+  const release = async () => {
+    publication.beginDispose();
+    await handle.dispose();
+    publication.release();
+  };
+  const richHandle = await adaptPluginHandle(pluginId, { handle, release: async () => {
+    try {
+      await release();
+      retirement.release();
+    } catch (error) {
+      retirement.retire(release, { defer: true, canRetry: failure => failure instanceof PluginHandleRetirementError && failure.retryable });
+      throw error;
+    }
+  } }, instances.requireActorId);
   const importAppMedia = richHandle.importAppMedia;
   /** 📥️ Supplies cancellation only during MediaIn's synchronous enqueue. The queued turn retains the signal until it settles. */
   const importMedia: typeof importAppMedia = importAppMedia && (async (instanceId, port, descriptor, data, signal) => {
@@ -709,16 +755,28 @@ export async function preparePluginModule(pluginId: string, moduleUrl: string, s
     publish: (instanceId, response) => { if (response.requestedEffects?.length) scope.unsolicitedHostEffects.publish(instanceId, [...response.requestedEffects]); },
     report: (instanceId, error) => scope.turnOutcomes.push({ instanceId, error }),
   }));
-  const { invoke } = inbound;
+  const invoke: typeof inbound.invoke = (...args) => trackRequest(async () => {
+    activeInvocations++;
+    try { return await inbound.invoke(...args); }
+    finally {
+      activeInvocations--;
+      notifyIdle();
+    }
+  });
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
   const queryInstance = createInstanceQuery(scope, instances, ui, jobs);
 
+  const retirement = detachedPluginRetirements.reserve();
   const prepared: PreparedPluginModule = {
     handle: { ...richHandle, committed: turns.commitOrder.committed, commitSettled: turns.commitOrder.settled, commitHold: turns.commitOrder.hold, commitTurn: turns.commitOrder.turn, calmAfterLoad: turns.calmAfterLoad, importAppMedia: importMedia, openNaturalSource, sendNaturalSourceAction, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface },
     publish: () => publication.publish(),
   };
+  const trackRequest = createPluginActivity(prepared.handle, () =>
+    scope.actorIdByInstance.size > 0 || scope.openingInstances.size > 0 || scope.retiringInstances.size > 0 || scope.state.disposing,
+  );
   preparedPublications.set(prepared, publication);
   handlePublications.set(prepared.handle, publication);
+  handleActivity.set(prepared.handle, activity);
   return prepared;
 }
 

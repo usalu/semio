@@ -13,7 +13,7 @@
     "type": "object", "additionalProperties": false,
     "required": ["id", "allowsActionsWhileActive"],
     "properties": {
-     "id": {"enum": ["selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"]},
+     "id": {"enum": ["selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "trace", "transformMove"]},
      "allowsActionsWhileActive": {"const": true}
     }
    }

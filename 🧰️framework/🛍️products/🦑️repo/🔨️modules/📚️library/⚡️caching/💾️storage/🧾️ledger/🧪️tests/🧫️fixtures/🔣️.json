@@ -725,7 +725,7 @@
       "",
       "Retired roots still present (repo cache gc removes them)",
       "  repository:tools/nx-tooling: 8.00 GiB (at least) (recorded 2 h ago)",
-      "Undeclared entries (collected after 14 days unused)",
+      "Undeclared entries (collected after 14 days unused; below .cache never)",
       "  repository:e1: ? (not measured)"
     ],
     "de": [
@@ -749,7 +749,7 @@
       "",
       "Stillgelegte Wurzeln noch vorhanden (repo cache gc entfernt sie)",
       "  repository:tools/nx-tooling: 8.00 GiB (mindestens) (vor 2 h erfasst)",
-      "Nicht deklarierte Einträge (werden nach 14 Tagen Nichtbenutzung eingesammelt)",
+      "Nicht deklarierte Einträge (werden nach 14 Tagen Nichtbenutzung eingesammelt; unterhalb von .cache nie)",
       "  repository:e1: ? (nicht gemessen)"
     ]
   },

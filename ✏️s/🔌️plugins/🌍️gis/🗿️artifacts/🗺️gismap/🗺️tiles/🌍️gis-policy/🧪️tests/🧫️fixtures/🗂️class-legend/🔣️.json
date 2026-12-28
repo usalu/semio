@@ -1,0 +1,381 @@
+{
+ "cases": [
+  {
+   "name": "categories",
+   "positions": [
+    {
+     "id": "a",
+     "kind": "school",
+     "color": "#e69f00"
+    },
+    {
+     "id": "b",
+     "kind": "office",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "c",
+     "kind": "school",
+     "color": "#E69F00"
+    },
+    {
+     "id": "d",
+     "kind": "park",
+     "color": "#009e73"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": {
+    "attribute": "kind",
+    "rows": [
+     {
+      "color": "#56b4e9",
+      "values": [
+       "office"
+      ]
+     },
+     {
+      "color": "#009e73",
+      "values": [
+       "park"
+      ]
+     },
+     {
+      "color": "#e69f00",
+      "values": [
+       "school"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "quantile classes",
+   "positions": [
+    {
+     "id": "a",
+     "floors": 1,
+     "color": "#440154"
+    },
+    {
+     "id": "b",
+     "floors": 2,
+     "color": "#440154"
+    },
+    {
+     "id": "c",
+     "floors": 4,
+     "color": "#56b4e9"
+    },
+    {
+     "id": "d",
+     "floors": "5.5",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "e",
+     "floors": 9,
+     "color": "#009e73"
+    },
+    {
+     "id": "f",
+     "floors": 12,
+     "color": "#009e73"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": {
+    "attribute": "floors",
+    "rows": [
+     {
+      "color": "#440154",
+      "min": 1,
+      "max": 2
+     },
+     {
+      "color": "#56b4e9",
+      "min": 4,
+      "max": 5.5
+     },
+     {
+      "color": "#009e73",
+      "min": 9,
+      "max": 12
+     }
+    ]
+   }
+  },
+  {
+   "name": "a contradiction",
+   "positions": [
+    {
+     "id": "a",
+     "kind": "school",
+     "color": "#e69f00"
+    },
+    {
+     "id": "b",
+     "kind": "school",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "c",
+     "kind": "office",
+     "color": "#56b4e9"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": null
+  },
+  {
+   "name": "ranges that overlap list their values",
+   "positions": [
+    {
+     "id": "a",
+     "floors": 1,
+     "color": "#e69f00"
+    },
+    {
+     "id": "b",
+     "floors": 2,
+     "color": "#56b4e9"
+    },
+    {
+     "id": "c",
+     "floors": 3,
+     "color": "#e69f00"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": {
+    "attribute": "floors",
+    "rows": [
+     {
+      "color": "#e69f00",
+      "values": [
+       1,
+       3
+      ]
+     },
+     {
+      "color": "#56b4e9",
+      "values": [
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "routes, positions and regions, some without the attribute or a colour",
+   "positions": [
+    {
+     "id": "a",
+     "use": "home",
+     "color": "#e69f00"
+    },
+    {
+     "id": "x",
+     "color": "#009e73"
+    },
+    {
+     "id": "y",
+     "use": "work"
+    }
+   ],
+   "routes": [
+    {
+     "id": "r",
+     "use": "work",
+     "color": "#56b4e9"
+    }
+   ],
+   "regions": [
+    {
+     "id": "g",
+     "use": "home",
+     "color": "#e69f00"
+    },
+    {
+     "id": "h",
+     "use": "",
+     "color": "#56b4e9"
+    }
+   ],
+   "legend": {
+    "attribute": "use",
+    "rows": [
+     {
+      "color": "#e69f00",
+      "values": [
+       "home"
+      ]
+     },
+     {
+      "color": "#56b4e9",
+      "values": [
+       "work"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a single colour is no legend",
+   "positions": [
+    {
+     "id": "a",
+     "kind": "school",
+     "color": "#e69f00"
+    },
+    {
+     "id": "b",
+     "kind": "office",
+     "color": "#e69f00"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": null
+  },
+  {
+   "name": "no colour is no legend",
+   "positions": [
+    {
+     "id": "a",
+     "kind": "school"
+    },
+    {
+     "id": "b",
+     "kind": "office"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": null
+  },
+  {
+   "name": "the most used attribute that fits is chosen",
+   "positions": [
+    {
+     "id": "a",
+     "code": "x1",
+     "listed": true,
+     "color": "#e69f00"
+    },
+    {
+     "id": "b",
+     "listed": false,
+     "color": "#56b4e9"
+    },
+    {
+     "id": "c",
+     "listed": true,
+     "use": "y",
+     "color": "#e69f00"
+    },
+    {
+     "id": "d",
+     "use": "y",
+     "color": "#56b4e9"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": {
+    "attribute": "listed",
+    "rows": [
+     {
+      "color": "#56b4e9",
+      "values": [
+       false
+      ]
+     },
+     {
+      "color": "#e69f00",
+      "values": [
+       true
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "more than twelve values are no legend",
+   "positions": [
+    {
+     "id": "f0",
+     "code": "c00",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f1",
+     "code": "c01",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f2",
+     "code": "c02",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f3",
+     "code": "c03",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f4",
+     "code": "c04",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f5",
+     "code": "c05",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f6",
+     "code": "c06",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f7",
+     "code": "c07",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f8",
+     "code": "c08",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f9",
+     "code": "c09",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f10",
+     "code": "c10",
+     "color": "#e69f00"
+    },
+    {
+     "id": "f11",
+     "code": "c11",
+     "color": "#56b4e9"
+    },
+    {
+     "id": "f12",
+     "code": "c12",
+     "color": "#e69f00"
+    }
+   ],
+   "routes": [],
+   "regions": [],
+   "legend": null
+  }
+ ]
+}

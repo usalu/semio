@@ -3,10 +3,11 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { JSDOM } from "jsdom";
 import { packStaticSite } from "../🟦️.ts";
 import { publishStaticSite } from "../../🟦️.ts";
-import { installStaticRoutesV1 } from "../../🛰️routes/🟦️.ts";
+import { cachedStaticSitePartV1, installStaticRoutesV1 } from "../../🛰️routes/🟦️.ts";
 import { withStaticSitePublicationLockV1 } from "../../📤️installation/🟦️.ts";
 import publication from "../../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
@@ -38,6 +39,63 @@ for (const row of fixture.entryCases) test(`the packer handles ${row.name}`, asy
     expect(destination).toBe(origin + row.expected);
     expect((await pack).entries).toEqual([row.expected]);
   } finally { await rm(work, { recursive: true, force: true }); }
+});
+
+test("static route ownership includes only the shipped release and declared split files", () => {
+  const { release, splitPath, cases } = fixture.routeOwnership;
+  const origin = "https://fixture.invalid";
+  const scope = {
+    location: new URL(origin),
+    fetch: async () => new Response(),
+  } as unknown as typeof globalThis;
+  installStaticRoutesV1({
+    version: 1,
+    entries: [`/r/${release}/semio-boot.js`],
+    files: [{ path: splitPath, type: "application/octet-stream", bytes: 1, sha256: "0".repeat(64), parts: [] }],
+  }, scope);
+  for (const row of cases) expect(scope.__semioRoutes!(new URL(row.url))).toBe(row.expected);
+});
+
+test("the loader and split routes verify warm part bytes before reuse", async () => {
+  const valid = gzipSync(Buffer.from(fixture.program, "hex"));
+  const stale = Buffer.from(valid);
+  stale[0] = stale[0]! ^ 1;
+  const sha256 = createHash("sha256").update(valid).digest("hex");
+  const path = `/semio-parts/${sha256}.gzpart`;
+  const part = { path, bytes: valid.length };
+  let cached = new Response(stale), deleted = 0, requests = 0;
+  const cache = {
+    match: async () => cached.clone(),
+    delete: async (key: string) => { expect(key).toBe(path); deleted++; return true; },
+    put: async (key: string, response: Response) => { expect(key).toBe(path); cached = response; },
+  } as unknown as Cache;
+  const signal = new AbortController().signal;
+  expect(await cachedStaticSitePartV1(part, cache, signal)).toBeUndefined();
+  expect(deleted).toBe(1);
+
+  const origin = "https://fixture.invalid";
+  const core = "/assets/core.wasm";
+  const scope = {
+    location: new URL(origin),
+    caches: { open: async () => cache },
+    crypto: globalThis.crypto,
+    fetch: async (url: string) => { expect(url).toBe(path); requests++; return new Response(valid); },
+  } as unknown as typeof globalThis;
+  installStaticRoutesV1({
+    version: 1,
+    entries: [],
+    files: [{ path: core, type: "application/octet-stream", encoding: "identity", bytes: valid.length, sha256, parts: [part] }],
+  }, scope);
+  expect(Buffer.from(await (await scope.fetch(origin + core)).arrayBuffer())).toEqual(valid);
+  expect(deleted).toBe(2);
+  expect(requests).toBe(1);
+  expect(Buffer.from(await (await scope.fetch(origin + core)).arrayBuffer())).toEqual(valid);
+  expect(requests).toBe(1);
+  expect(Buffer.from(await (await cachedStaticSitePartV1(part, cache, signal))!.arrayBuffer())).toEqual(valid);
+
+  const cancelled = new AbortController();
+  cancelled.abort();
+  await expect(cachedStaticSitePartV1(part, cache, cancelled.signal)).rejects.toHaveProperty("name", "AbortError");
 });
 
 test("publication refuses an omitted module from a valid versioned pack", async () => {
@@ -114,6 +172,57 @@ test("a managed CAD gzip core is split, served unchanged, and checked inside its
   } finally { await rm(work, { recursive: true, force: true }); }
 });
 
+test("the publisher excludes only verified canonical gzip deflate bytes from text scans", async () => {
+  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-gzip-scan-"));
+  const spec = fixture.compressedScan, plain = Buffer.from(spec.base.repeat(spec.repeat)), gzip = gzipSync(plain, { level: 9 });
+  const site = publication.site;
+  try {
+    expect(gzip[3]).toBe(0);
+    expect(gzip.subarray(10, gzip.length - 8).toString("latin1")).toContain(spec.compressedOnlyWord);
+    expect(plain.toString("latin1")).not.toContain(spec.compressedOnlyWord);
+    const source = join(work, "source"), out = join(work, "site"), target = join(work, "checkout");
+    await put(source, "index.html", `<html><head></head><body><script type="module" src="${fixture.entry}"></script></body></html>`);
+    await put(source, fixture.entry.slice(1), "export {};");
+    await put(source, fixture.core, gzip);
+    await put(target, ".git/HEAD", "fixture");
+    await put(target, "CNAME", site.host);
+    const manifest = await packStaticSite({ source, out, splitAboveBytes: 1, partBytes: spec.partBytes });
+    const parts = await Promise.all(manifest.files[0]!.parts.map(part => readFile(join(out, part.path.slice(1)))));
+    expect(parts.some(part => part.toString("latin1").includes(spec.compressedOnlyWord))).toBe(true);
+    await publishStaticSite({ source: out, target, site, image: new Uint8Array(), forbiddenWords: [spec.compressedOnlyWord] });
+    const unsplit = join(work, "unsplit"), unsplitTarget = join(work, "unsplit-checkout");
+    await packStaticSite({ source, out: unsplit, splitAboveBytes: gzip.length + 1, partBytes: spec.partBytes });
+    await put(unsplitTarget, ".git/HEAD", "fixture");
+    await put(unsplitTarget, "CNAME", site.host);
+    await publishStaticSite({ source: unsplit, target: unsplitTarget, site, image: new Uint8Array(), forbiddenWords: [spec.compressedOnlyWord] });
+
+    const metadataSource = join(work, "metadata-source"), metadataOut = join(work, "metadata-site"), metadataTarget = join(work, "metadata-checkout");
+    const metadataGzip = Buffer.concat([gzip.subarray(0, 3), Buffer.from([8]), gzip.subarray(4, 10), Buffer.from(`${spec.metadataWord}\0`), gzip.subarray(10)]);
+    await put(metadataSource, "index.html", `<html><head></head><body><script type="module" src="${fixture.entry}"></script></body></html>`);
+    await put(metadataSource, fixture.entry.slice(1), "export {};");
+    await put(metadataSource, fixture.core, metadataGzip);
+    await put(metadataTarget, ".git/HEAD", "fixture");
+    await put(metadataTarget, "CNAME", site.host);
+    await packStaticSite({ source: metadataSource, out: metadataOut, splitAboveBytes: 1, partBytes: spec.partBytes });
+    await expect(publishStaticSite({ source: metadataOut, target: metadataTarget, site, image: new Uint8Array(), forbiddenWords: [spec.metadataWord] })).rejects.toThrow(`user-name: ${spec.metadataWord}`);
+
+    const unverifiedSource = join(work, "unverified-source"), unverifiedOut = join(work, "unverified-site"), unverifiedTarget = join(work, "unverified-checkout");
+    await put(unverifiedSource, "index.html", `<html><head></head><body><script type="module" src="${fixture.entry}"></script></body></html>`);
+    await put(unverifiedSource, fixture.entry.slice(1), "export {};");
+    await put(unverifiedSource, fixture.core, gzip);
+    await put(unverifiedTarget, ".git/HEAD", "fixture");
+    await put(unverifiedTarget, "CNAME", site.host);
+    const unverifiedManifest = await packStaticSite({ source: unverifiedSource, out: unverifiedOut, splitAboveBytes: 1, partBytes: spec.partBytes });
+    const firstPart = unverifiedManifest.files[0]!.parts[0]!;
+    const changedPart = Buffer.alloc(firstPart.bytes, 0x20);
+    changedPart.write(spec.unverifiedWord);
+    await put(unverifiedOut, firstPart.path.slice(1), changedPart);
+    const refusal = await publishStaticSite({ source: unverifiedOut, target: unverifiedTarget, site, image: new Uint8Array(), forbiddenWords: [spec.unverifiedWord] }).then(() => "", error => String(error));
+    expect(refusal).toContain(`${firstPart.path.slice(1)}: user-name: ${spec.unverifiedWord}`);
+    expect(refusal).toContain(`${unverifiedManifest.files[0]!.path}: parts: they do not join to the file`);
+  } finally { await rm(work, { recursive: true, force: true }); }
+});
+
 test("a versioned pack preserves document URLs and scopes its executable assets and parts", async () => {
   const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-versioned-"));
   try {
@@ -184,7 +293,7 @@ test("publishing new releases keeps the previous assets live through installatio
 });
 
 test("a nested release root versions CAD definitions while retaining stable roots and the deployed closure", async () => {
-  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "packed-nested-release-root-"));
+  const work = await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "site-"));
   try {
     const source = join(work, "source"), target = join(work, "site");
     const nested = "cad-assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/↔️offsetCurve.json";
@@ -249,4 +358,15 @@ test("nested release roots also route split logical files without a physical sub
     expect(bundled).toContain("\"/" + stable + "\"");
     expect(await readFile(join(out, stable), "utf8")).toBe("stable image");
   } finally { await rm(work, { recursive: true, force: true }); }
+});
+
+test("a packed site answers the module loader's manifest probe with an empty manifest", async () => {
+  const root = await mkdtemp(join(tmpdir(), "packed-probe-")), source = join(root, "dist"), out = join(root, "site");
+  try {
+    await mkdir(source, { recursive: true });
+    await writeFile(join(source, "index.html"), '<html><body><script type="module" src="/a.js"></script></body></html>');
+    await writeFile(join(source, "a.js"), "export {};\n");
+    await packStaticSite({ source, out });
+    expect(JSON.parse(await readFile(join(out, "🧾️packed.json"), "utf8"))).toEqual({ schema: "semio.web.packed-files/v1", files: [] });
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -18,10 +18,14 @@ export async function hostSealedEntryKeyV1():Promise<string>{
  return repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🏛️sealed/🚪️entry/🟦️.ts",import.meta.url)));
 }
 
-/** 🧭️ The identity a running host service compares itself with, from the tree it was started in. A sealed host (the sealed door digest is in its environment) follows the pointer of the store: a pointer exists only for a snapshot that was parsed, booted and checked by the promoter, and it is read back intact (snapshot, loader and receipt) before it counts, so a promotion that failed or a damaged store never moves it. A live host recomputes its identity from the files that make up the service (`HostPolicy.serviceRevisionFiles`) and accepts a changed one only when every named file still parses, so a half-finished edit never replaces a working service. The answer keeps `running` as the implementation whenever nothing newer is wanted.
+/** 🧭️ The identity a running host service compares itself with, from the tree it was started in. A service that keeps failing deterministically (`failing`) takes any newer seal as another implementation: the revision of its host code says nothing about the modules it runs. A pinned host keeps its verified complete group; a door-only sealed host follows the pointer of the store: a pointer exists only for a snapshot that was parsed, booted and checked by the promoter, and it is read back intact (snapshot, loader and receipt) before it counts, so a promotion that failed or a damaged store never moves it. A live host recomputes its identity from the files that make up the service (`HostPolicy.serviceRevisionFiles`) and accepts a changed one only when every named file still parses, so a half-finished edit never replaces a working service. The answer keeps `running` as the implementation whenever nothing newer is wanted.
  * @see ../🛰️plan/🟦️.ts `hostImplementationV1`, ../../🏛️sealed/🟦️.ts the store, ../../🏡️resident/🔄️reload/🟨️.mjs the caller */
-export function hostReloadIdentityV1(root:string,environment:NodeJS.ProcessEnv,running:string,ports:HostIdentityPortsV1={}):()=>Promise<HostIdentityV1>{
- return async()=>{
+export function hostReloadIdentityV1(root:string,environment:NodeJS.ProcessEnv,running:string,ports:HostIdentityPortsV1={}):(signal?:AbortSignal,failing?:boolean)=>Promise<HostIdentityV1>{
+ return async(_signal,failing=false)=>{
+  if(environment.SEMIO_SEALED_PARTITION_PIN){
+   if(hostImplementationV1(root,environment)!==running)throw Error("The sealed host implementation digest disagrees");
+   return {implementation:running};
+  }
   const door=environment.SEMIO_SEALED_DOOR_DIGEST;
   if(door!==undefined&&SHA256.test(door)){
    const store=sealedEntryOfV1(root,ports.entry??await hostSealedEntryKeyV1()),pointer=readSealedPointerV1(store);
@@ -30,7 +34,7 @@ export function hostReloadIdentityV1(root:string,environment:NodeJS.ProcessEnv,r
    const named=pointer.digest.slice(0,12);
    if(readSealedSnapshotV1(store,pointer)===undefined||readSealedLoaderV1(store,pointer)===undefined)return{implementation:pointer.digest,blocked:`the sealed snapshot ${named} is damaged or incomplete / der versiegelte Schnappschuss ${named} ist beschädigt oder unvollständig`};
    if(readSealedReceiptV1(store,pointer.digest)===undefined)return{implementation:pointer.digest,blocked:`the sealed snapshot ${named} has no seal receipt / der versiegelte Schnappschuss ${named} hat keine Siegelquittung`};
-   const kept=sealedServiceRevisionV1(root,store,running);
+   const kept=failing?undefined:sealedServiceRevisionV1(root,store,running);
    if(kept!==undefined&&kept===sealedServiceRevisionV1(root,store,pointer.digest))return{implementation:running};
    return{implementation:pointer.digest};
   }

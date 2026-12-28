@@ -1,0 +1,13 @@
+{
+  "controller": "sample.controller",
+  "action": "changed",
+  "owner": [
+    "sample.plugin",
+    42
+  ],
+  "window": "surface-two",
+  "name": "test.bin",
+  "mediaType": "application/octet-stream",
+  "payload": "AQID",
+  "size": 3
+}

@@ -90,3 +90,13 @@ test('execution borrows only the exact current resident typed commit payload',()
  f.session.close();
  expect(f.session.executionArgs()).toBeUndefined();
 });
+
+
+test('fixed staged drafts retire on a changed full frontier while refresh remains available',()=>{
+ const base='a'.repeat(64),foreign='a'.repeat(16)+'b'.repeat(48);
+ const owner={token:{action:'name',window:'details',generation:'0',revision:base},locale:'en' as const,controllerId:'ifc'};
+ const fixed=new StagedFormSession(owner,{name:'draft'},'fixed');
+ expect(fixed.revise(base)).toBe(true);expect(fixed.revise(foreign)).toBe(false);expect(fixed.request()).toBeUndefined();expect(fixed.revise(base)).toBe(false);
+ const refresh=new StagedFormSession(owner,{name:'draft'},'refresh');
+ expect(refresh.revise(foreign)).toBe(true);expect(refresh.request()?.token.revision).toBe(foreign);expect(refresh.request()?.args).toEqual({name:'draft'});
+});

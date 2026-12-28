@@ -1,9 +1,12 @@
 /** 🗄️ The document store of the static site: a service worker that answers the shell's document and picture requests from IndexedDB, with the
  * answers of the development server (`🧱️backbone-vite-plugin`, `🫧️blob-vite-plugin`), so that everything stays in the visitor's browser. */
-import { blake3Hex } from "semio:blake3";
+import { blake3Hex } from "../../../../../🧰️framework/🔨️modules/🔏️hash/🟦️.ts";
 import texts from "./texts.json";
+import { PLUGIN_MODULE_STORE_V1 } from "@semio-tech/framework/plugin-module/hub-source/schema";
+import { serveStoredPluginModuleFileV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🗄️store/🟦️.ts";
+import { PLUGIN_WORKER_CAPABILITY_V1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/👷️capability/🟦️.ts";
 type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
-const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; skipWaiting(): Promise<void>; clients: { claim(): Promise<void>; matchAll(options: {type: "all"; includeUncontrolled: true}): Promise<readonly {id: string}[]> }; location: Location; navigator?: { languages?: readonly string[] } };
+const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; clients: { claim(): Promise<void>; matchAll(options: {type: "all"; includeUncontrolled: true}): Promise<readonly {id: string}[]> }; location: Location; navigator?: { languages?: readonly string[] } };
 const documents = "documents", pictures = "pictures", observations = "observations", noStore = { "cache-control": "no-store" };
 let opened: Promise<IDBDatabase> | undefined;
 const database = () => opened ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -167,17 +170,11 @@ async function releaseRequest(event: any, key: string): Promise<Response> {
     return reply;
   }
 }
-/** 📴 Opens the current deployment from its installed worker when the host cannot serve the entry page. */
-async function entryRequest(request: Request, page: string): Promise<Response> {
-  const online = await fetch(request).catch(() => undefined);
-  if (online && online.status < 500) return online;
-  return new Response(page, {headers: {...noStore, "content-type": "text/html; charset=utf-8"}});
-}
-/** 🌡️ Checks whether boot assets can be read directly by the editor without warming the release cache. */
-async function startupCached(paths: readonly unknown[]): Promise<boolean> {
+/** 🌡️ Reports which boot assets the editor can read directly from the release cache. */
+async function startupAvailability(paths: readonly unknown[]): Promise<boolean[]> {
   const cache = await caches.open(releaseCache);
   const stored = new Set((await cache.keys()).map(request => pathOf(request.url)));
-  return paths.every(path => {
+  return paths.map(path => {
     const key = typeof path === "string" && releaseKey(path);
     return typeof key === "string" && stored.has(key);
   });
@@ -188,7 +185,6 @@ async function evict(): Promise<void> {
   await Promise.all((await cache.keys()).filter(request => { const path = pathOf(request.url); return !contents.has(path) && !released.trees.some(tree => path.startsWith(tree)); }).map(request => cache.delete(request)));
 }
 
-worker.addEventListener("install", event => event.waitUntil(worker.skipWaiting()));
 worker.addEventListener("activate", event => event.waitUntil(Promise.all([worker.clients.claim(), evict().catch(() => {})])));
 worker.addEventListener("message", event => {
   if (event.data?.type === "semio.startup-cancel" && typeof event.data.downloadId === "string" && typeof event.source?.id === "string") {
@@ -197,20 +193,24 @@ worker.addEventListener("message", event => {
   }
   const port = event.ports[0];
   if (!port) return;
-  if (event.data === "semio.release") port.postMessage([...released.trees, "semio.startup-cancel"]);
-  else if (event.data?.type === "semio.startup-cached" && Array.isArray(event.data.paths)) {
-    event.waitUntil(startupCached(event.data.paths).catch(() => false).then(available => port.postMessage(available)));
+  if (event.data === PLUGIN_WORKER_CAPABILITY_V1) port.postMessage(true);
+  else if (event.data === "semio.release") port.postMessage([...released.trees, "semio.startup-cancel"]);
+  else if (event.data?.type === "semio.startup-availability" && Array.isArray(event.data.paths)) {
+    event.waitUntil(startupAvailability(event.data.paths).catch(() => []).then(available => port.postMessage(available)));
   }
 });
 worker.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== worker.location.origin) return;
-  if (url.pathname === savedPath || url.pathname === rawPath) event.respondWith(savedRequest(event.request, url).catch(failed));
+  if (url.pathname.startsWith(`${PLUGIN_MODULE_STORE_V1.serveRoute}/`) && event.request.method === "GET") event.respondWith((async () => { const answer = await serveStoredPluginModuleFileV1(await caches.open(PLUGIN_MODULE_STORE_V1.name), worker.location.origin, url.pathname); return answer.status === 200 ? new Response(answer.body as Uint8Array<ArrayBuffer>, { status: 200, headers: { "content-type": answer.contentType, "content-length": String(answer.body.byteLength), "cache-control": "no-store" } }) : new Response(JSON.stringify({ error: answer.problem }), { status: 404, headers: { "content-type": "application/json", "cache-control": "no-store" } }); })().catch(failed));
+  else if (url.pathname === savedPath || url.pathname === rawPath) event.respondWith(savedRequest(event.request, url).catch(failed));
   else if (url.pathname.startsWith("/semio-backbone")) {
     event.waitUntil(retirement ??= retireObservations().catch(() => {}));
     event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
   }
   else if (url.pathname.startsWith("/semio-blob")) event.respondWith(pictureRequest(event.request, url).catch(failed));
-  else if (releasePage && event.request.method === "GET" && event.request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) event.respondWith(entryRequest(event.request, releasePage));
+  else if (releasePage && event.request.method === "GET" && event.request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) {
+    event.respondWith(new Response(releasePage, {headers: {...noStore, "content-type": "text/html; charset=utf-8"}}));
+  }
   else if (event.request.method === "GET" || event.request.method === "HEAD") { const key = releaseKey(pathOf(event.request.url)); if (key !== null) event.respondWith(releaseRequest(event, key)); }
 });

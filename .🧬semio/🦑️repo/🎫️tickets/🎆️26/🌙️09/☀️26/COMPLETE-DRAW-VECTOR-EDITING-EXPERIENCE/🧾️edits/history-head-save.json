@@ -1,0 +1,11 @@
+{
+ "about": "The saved document closes with the history head (state snapshot), so opening it replays at most the last 4 edits instead of every edit. The read side already uses the head. Third build; not compiled.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs",
+   "find": "let parent = store::os_store::text_format::print_document_pack(stores.store.envelope()).await.map_err(|error| error.into_fault())?;",
+   "replace": "let parent = stores.store.snapshot_pack().await.map_err(|error| error.into_fault())?;"
+  }
+ ]
+}

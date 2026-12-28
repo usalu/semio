@@ -1,6 +1,6 @@
 import {join} from "node:path";
 import {testFileNeedV1,validateTestFileDocumentV1,type TestFileResultV1} from "../🟦️.ts";
-import type {TestFileLanguageV1} from "../📖️texts/🟦️.ts";
+import {testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
 /** 🏁️ How the remote attempt for one test file ended: it ran on another machine (`ran`: the machine's origin, the seconds, the structured result with every row of the file and the output of its run that was not already shown live, which this machine prints as a local run would have), it stays here (`local`: the reason, whether a remote run was attempted at all) or the run was cancelled. A test file that failed on the other machine is a `ran` result, never a reason to run it again. */
@@ -11,6 +11,14 @@ export type TestFileRemoteInputV1=Readonly<{language:TestFileLanguageV1;notice:(
 
 /** 🌐️ The remote port of a run: asks whether one file leaves this machine, hands it to an idle Ready machine of the same platform and revision, and answers; progress lines go through `notice`, the live output through `output`. `parallel` is how many files the run may have out at once; `measure` records how long a file took here, so the next verdict knows the local and the remote duration. */
 export type TestFileRemoteV1=((file:string,budgetMs:number,input:TestFileRemoteInputV1)=>Promise<TestFileRemoteOutcomeV1>)&Readonly<{parallel?:number;measure?:(file:string,seconds:number)=>Promise<void>}>;
+
+const PROGRAM_FAULT_ATTEMPTS_V1=3;
+
+/** 🚑️ Whether the other machine gave no verdict on the file (its program ended without a test result, or it could not meet a need) and nothing of it failed. */
+function faultedV1(result:unknown,file:string):boolean{
+ const rows=(result as Partial<TestFileResultV1>|undefined)?.files?.filter(row=>row.file===file)??[];
+ return rows.some(row=>row.notRun==="fault"||(row.unverified?.length??0)>0)&&!rows.some(row=>row.status==="failed");
+}
 
 /** 🔌️ The seams of the remote port; tests replace them. Replacing `host` replaces the CPU load signal too (it is read only when neither is given). */
 export type TestFileRemotePortsV1=Readonly<{placementMilliseconds?:number;reportMilliseconds?:number;memoRoot?:string;host?:()=>Promise<"admit"|"wait">;load?:(file:string)=>Promise<"offload"|"keep">;idle?:()=>Promise<number|null>;offload?:typeof import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")["offloadCheckoutTestV1"]}>;
@@ -52,7 +60,14 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   const report=setInterval(()=>{if(!placed&&!controller.signal.aborted)input.notice(checkoutTestTextV1(input.language,"wait.placement",{file,seconds:Math.round((Date.now()-began)/1000),limit}));},wait.reportMilliseconds);
   const bound=setTimeout(()=>{if(!placed){expired=true;controller.abort();}},wait.placementMilliseconds);
   try{
-   outcome=await offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="EXECUTING"){placed=true;clearTimeout(bound);}if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
+   const send=async()=>offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="EXECUTING"){placed=true;clearTimeout(bound);}if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
+   outcome=await send();
+   for(let tried=1;tried<PROGRAM_FAULT_ATTEMPTS_V1&&outcome.kind!=="local"&&outcome.kind!=="unmet"&&faultedV1(outcome.result,file)&&!claim.has(outcome.origin)&&!controller.signal.aborted;tried++){
+    const faulted=outcome.origin;
+    input.notice(testFileTextV1(input.language,"run.remote-fault",{file,origin:faulted}));
+    claim.add(faulted);
+    try{const again=await send();if(again.kind==="local"||again.kind==="unmet")break;outcome=again;}finally{claim.delete(faulted);}
+   }
   }finally{clearInterval(report);clearTimeout(bound);process.off("SIGINT",abort);process.off("SIGTERM",abort);input.signal?.removeEventListener("abort",abort);}
   if(expired&&!placed){input.notice(checkoutTestTextV1(input.language,"wait.local",{file,seconds:limit}));return{kind:"local",reason:"queue-timeout",detail:"",attempted:true};}
   if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};

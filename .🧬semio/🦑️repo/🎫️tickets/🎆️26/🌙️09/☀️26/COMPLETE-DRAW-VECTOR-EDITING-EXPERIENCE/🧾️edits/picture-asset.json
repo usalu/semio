@@ -1,0 +1,359 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "main session",
+ "after": [
+  "asset-rules",
+  "picture-original",
+  "list-operations",
+  "pdf-import-port"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "    \"DrawingImageAsset\": {\n      \"title\": \"DrawingImageAsset\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\n        \"width\",\n        \"height\",\n        \"samples\"\n      ],\n      \"properties\": {\n        \"width\": {\n          \"type\": \"integer\",\n          \"minimum\": 0,\n          \"maximum\": 4294967295\n        },\n        \"height\": {\n          \"type\": \"integer\",\n          \"minimum\": 0,\n          \"maximum\": 4294967295\n        },\n        \"samples\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"array\",\n            \"minItems\": 4,\n            \"maxItems\": 4,\n            \"items\": {\n              \"type\": \"integer\",\n              \"minimum\": 0,\n              \"maximum\": 255\n            }\n          }\n        }\n      },\n      \"description\": \"Ordered logical RGBA samples; admitted sample count equals width multiplied by height.\"\n    }",
+   "replace": "    \"DrawingImageAsset\": {\n      \"title\": \"DrawingImageAsset\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\n        \"width\",\n        \"height\",\n        \"root\",\n        \"byteSize\",\n        \"mediaType\"\n      ],\n      \"properties\": {\n        \"width\": {\n          \"type\": \"integer\",\n          \"minimum\": 1,\n          \"maximum\": 16384\n        },\n        \"height\": {\n          \"type\": \"integer\",\n          \"minimum\": 1,\n          \"maximum\": 16384\n        },\n        \"root\": {\n          \"type\": \"string\",\n          \"pattern\": \"^[0-9a-f]{64}$\"\n        },\n        \"byteSize\": {\n          \"type\": \"integer\",\n          \"minimum\": 1,\n          \"maximum\": 134152192\n        },\n        \"mediaType\": {\n          \"enum\": [\n            \"image/png\",\n            \"image/jpeg\"\n          ]\n        }\n      },\n      \"description\": \"An imported picture: its original file by content, with the upright extent in pixels.\"\n    }",
+   "note": "record"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "export interface DrawingImageAsset {width:number;height:number;samples:[number,number,number,number][]}",
+   "replace": "export interface DrawingImageAsset {width:number;height:number;root:string;byteSize:number;mediaType:\"image/png\"|\"image/jpeg\"}",
+   "note": "record type"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "/** 🖼️ Admits exact dimensions and ordered logical RGBA samples. */\nexport function parseDrawingImageAsset(value: unknown, at = \"$\" ): DrawingImageAsset {\n const row=drawingDrawingArtifactGuardObject(value,at);\n if(Object.keys(row).length!==3 || Object.keys(row).some(key=>![\"width\",\"height\",\"samples\"].includes(key)))drawingDrawingArtifactGuardReject(at,\"image asset has unexpected fields\");\n const width=drawingDrawingArtifactGuardInteger(row.width,at+\".width\",{minimum:0,maximum:4294967295}),height=drawingDrawingArtifactGuardInteger(row.height,at+\".height\",{minimum:0,maximum:4294967295});\n const source=drawingDrawingArtifactGuardArray(row.samples,at+\".samples\");\n if(BigInt(source.length)!==BigInt(width)*BigInt(height))drawingDrawingArtifactGuardReject(at,\"image sample count differs from dimensions\");\n const samples=source.map((sample,index):[number,number,number,number]=>{\n  const path=at+\".samples[\"+index+\"]\",parts=drawingDrawingArtifactGuardArray(sample,path,{minItems:4,maxItems:4});\n  return parts.map((part,component)=>drawingDrawingArtifactGuardInteger(part,path+\"[\"+component+\"]\",{minimum:0,maximum:255})) as [number,number,number,number];\n });\n return {width,height,samples};\n}",
+   "replace": "/** 🖼️ Admits the record of an original picture; a picture that still carries its pixels is refused in English and German. */\nexport function parseDrawingImageAsset(value: unknown, at = \"$\" ): DrawingImageAsset {\n const row=drawingDrawingArtifactGuardObject(value,at);\n if(Object.hasOwn(row,\"samples\"))drawingDrawingArtifactGuardReject(at,\"This drawing stores pictures in an old form and cannot be opened. Import the pictures into a new drawing again. / Diese Zeichnung speichert Bilder in einer alten Form und kann nicht geöffnet werden. Importieren Sie die Bilder erneut in eine neue Zeichnung.\");\n if(Object.keys(row).length!==5 || Object.keys(row).some(key=>![\"width\",\"height\",\"root\",\"byteSize\",\"mediaType\"].includes(key)))drawingDrawingArtifactGuardReject(at,\"image asset has unexpected fields\");\n const width=drawingDrawingArtifactGuardInteger(row.width,at+\".width\",{minimum:1,maximum:16384}),height=drawingDrawingArtifactGuardInteger(row.height,at+\".height\",{minimum:1,maximum:16384});\n const root=drawingDrawingArtifactGuardString(row.root,at+\".root\"),byteSize=drawingDrawingArtifactGuardInteger(row.byteSize,at+\".byteSize\",{minimum:1,maximum:134152192}),mediaType=row.mediaType;\n if(!/^[0-9a-f]{64}$/.test(root))drawingDrawingArtifactGuardReject(at+\".root\",\"expected 64 lower-case hex digits\");\n if(mediaType!==\"image/png\"&&mediaType!==\"image/jpeg\")return drawingDrawingArtifactGuardReject(at+\".mediaType\",\"expected image/png or image/jpeg\");\n return {width,height,root,byteSize,mediaType};\n}",
+   "note": "parser and old-form refusal"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "message DrawingImageSample { uint32 red = 1; uint32 green = 2; uint32 blue = 3; uint32 alpha = 4; }\nmessage DrawingImageAsset {\n  uint32 width = 1;\n  uint32 height = 2;\n  repeated DrawingImageSample samples = 3;\n}\n",
+   "replace": "message DrawingImageAsset {\n  uint32 width = 1;\n  uint32 height = 2;\n  string root = 3;\n  uint64 byte_size = 4;\n  string media_type = 5;\n}\n",
+   "note": "record"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "  height: UInt32!\n  samples: [[Int!]!]!\n}",
+   "replace": "  height: UInt32!\n  root: String!\n  byteSize: Int!\n  mediaType: String!\n}",
+   "note": "record"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,\n}",
+   "replace": "    pub root: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,\n    pub byte_size: u64,\n    pub media_type: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,\n}\n\nimpl DrawingImageAsset {\n    /// 🫧️ The stored original this asset names; `None` when its address or size is not canonical.\n    pub fn original(&self) -> Option<protocol::ByteReference> {\n        protocol::parse_address_text(&self.root.to_string_owner()).map(|root| protocol::ByteReference { root, byte_size: self.byte_size })\n    }\n}",
+   "note": "record"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "/// 🖼️ Project intrinsic ordered RGBA samples into the first-party raster vocabulary.\npub fn drawing_image_samples(asset: &DrawingImageAsset) -> Option<semio_framework_pixels::RasterImage> {\n    let count=(asset.width as usize).checked_mul(asset.height as usize)?;\n    if count==0||count>16_777_216||asset.samples.len()!=count{return None;}\n    let pixels=asset.samples.iter().flat_map(|sample|sample.iter().copied()).collect();\n    Some(semio_framework_pixels::RasterImage{width:asset.width,height:asset.height,pixels})\n}\n\n",
+   "replace": "",
+   "note": "every caller of drawing_image_samples is then named by the compiler"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🧬️schema/🔣️.json",
+   "find": "\"required\":[\"width\",\"height\",\"samples\"],\"properties\":{\"width\":{\"type\":\"integer\",\"minimum\":1},\"height\":{\"type\":\"integer\",\"minimum\":1},\"samples\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"minItems\":4,\"maxItems\":4,\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255}},\"x-semio-ui\":{\"label\":{\"en\":\"Pixel samples\",\"de\":\"Pixelwerte\"}}}}}",
+   "replace": "\"required\":[\"width\",\"height\",\"root\",\"byteSize\",\"mediaType\"],\"properties\":{\"width\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384},\"height\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384},\"root\":{\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\",\"x-semio-ui\":{\"label\":{\"en\":\"Picture file\",\"de\":\"Bilddatei\"}}},\"byteSize\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":134152192,\"x-semio-ui\":{\"label\":{\"en\":\"File size\",\"de\":\"Dateigröße\"}}},\"mediaType\":{\"enum\":[\"image/png\",\"image/jpeg\"],\"x-semio-ui\":{\"label\":{\"en\":\"File type\",\"de\":\"Dateityp\"}}}}}",
+   "note": "leaf schema"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🟦️.ts",
+   "find": "asset.width*asset.height!==asset.samples.length||asset.samples.some(sample=>sample.length!==4||sample.some(value=>!Number.isInteger(value)||value<0||value>255))",
+   "replace": "asset.width>16384||asset.height>16384||!/^[0-9a-f]{64}$/.test(asset.root)||!Number.isSafeInteger(asset.byteSize)||asset.byteSize<1||asset.byteSize>134152192||(asset.mediaType!==\"image/png\"&&asset.mediaType!==\"image/jpeg\")",
+   "note": "leaf invariant"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "    fn target(&self)->Vec<String>{vec![self.asset_id.to_string_owner()]}\n}",
+   "replace": "    fn target(&self)->Vec<String>{vec![self.asset_id.to_string_owner()]}\n    fn references(&self)->Vec<protocol::StoredReference>{self.asset.original().map(protocol::StoredReference::Bytes).into_iter().collect()}\n}",
+   "note": "the envelope carries the original"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "(self.asset.width as usize).checked_mul(self.asset.height as usize)!=Some(self.asset.samples.len()) {",
+   "replace": "self.asset.width>16384 || self.asset.height>16384 || self.asset.original().is_none() || !matches!(self.asset.media_type.to_string_owner().as_str(),\"image/png\"|\"image/jpeg\") {",
+   "note": "leaf invariant"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "identity or sample dimensions",
+   "replace": "identity or picture record",
+   "note": ""
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🦀️.rs",
+   "find": "Target::Asset(asset)=>{let count=u64::from(asset.width)*u64::from(asset.height);require(count>0&&usize::try_from(count).is_ok_and(|count|count==asset.samples.len()),\"drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree\")?},",
+   "replace": "Target::Asset(asset)=>require((1..=16_384).contains(&asset.width)&&(1..=16_384).contains(&asset.height)&&asset.original().is_some()&&matches!(asset.media_type.to_string_owner().as_str(),\"image/png\"|\"image/jpeg\"),\"drawing.document.assets-need-an-admitted-extent-and-an-original-picture-file\")?,",
+   "note": ""
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "check(Number.isSafeInteger(a.width)&&Number.isSafeInteger(a.height)&&a.width>0&&a.height>0&&a.width<=4294967295&&a.height<=4294967295&&BigInt(a.width)*BigInt(a.height)===BigInt(a.samples.length),'Drawing asset dimensions and intrinsic RGBA sample count must agree.');for(const sample of a.samples){yield;check(sample.length===4&&sample.every(n=>Number.isInteger(n)&&n>=0&&n<=255),'Drawing intrinsic RGBA samples must contain unsigned bytes.')}",
+   "replace": "check(Number.isInteger(a.width)&&Number.isInteger(a.height)&&a.width>0&&a.height>0&&a.width<=16384&&a.height<=16384&&/^[0-9a-f]{64}$/.test(a.root)&&Number.isSafeInteger(a.byteSize)&&a.byteSize>0&&a.byteSize<=134152192&&(a.mediaType==='image/png'||a.mediaType==='image/jpeg'),'Drawing assets need an admitted extent and an original picture file.')",
+   "note": ""
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "MAXIMUM_JPEG_WORKING_BYTES},BlockingTurns,EffectTurns};\n",
+   "replace": "MAXIMUM_JPEG_WORKING_BYTES},png_encoding::PngEncodeJob,BlockingTurns,EffectTurns,Orientation,RasterImage};\nuse semio_os_kernel::ByteTreeJob;\nuse semio_s_artifact_draw_drawing_model::DrawingImageAsset;\nuse semio_s_artifact_draw_drawing_model::picture_original::{probe_picture,PictureMediaType};\n",
+   "note": "PDF pictures become original files"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "    if pixels>remaining_pixels {return Err(PdfDroppedKind::ImageLimit);}\n",
+   "replace": "    if pixels>remaining_pixels || raster.width.max(raster.height)>16_384 {return Err(PdfDroppedKind::ImageLimit);}\n",
+   "note": "the side limit of an original picture"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "/// ⏳️ The conversion of one admitted image, resumable between pixels.\npub struct RasterConversion {pub name:String,stencil:[u8;3],jpeg:Option<Box<JpegDecodeJob>>,decoded:Vec<u8>,pub pixels:Vec<[u8;4]>,memo:Option<(Vec<u32>,[u8;3])>,work:usize}\n\nimpl RasterConversion {\n    pub fn new(name:String,raster:&PdfRaster,stencil:[u8;3])->Result<Self,PdfDroppedKind> {\n        let jpeg=if raster.encoding==\"jpeg\" {\n",
+   "replace": "/// 🫧️ One picture of a PDF: its record and the original file the record names.\npub struct PdfPicture {pub asset:DrawingImageAsset,pub file:Vec<u8>}\n\n/// 📷️ The stream of a JPEG image as its own original file, without private metadata, while that file alone shows what the page shows.\nfn original_jpeg(raster:&PdfRaster)->Option<Vec<u8>> {\n    if raster.encoding!=\"jpeg\" || raster.image_mask || raster.soft_mask.is_some() || raster.mask.is_some() {return None;}\n    if raster.decode.chunks(2).any(|range|range!=[0.0,1.0]) || !matches!(components(&space_of(raster)),1|3) {return None;}\n    let file=semio_framework_pixels::remove_image_metadata(&raster.data);\n    let header=probe_picture(&file)?;\n    (header.media_type==PictureMediaType::Jpeg && header.orientation==Orientation::NoTransforms && (header.stored_width,header.stored_height)==(raster.width,raster.height)).then_some(file)\n}\n\n/// ⏳️ The conversion of one admitted image into its original file and record, resumable between pixels, encoder blocks and hashed chunks.\npub struct RasterConversion {pub name:String,size:[u32;2],stencil:[u8;3],jpeg:Option<Box<JpegDecodeJob>>,decoded:Vec<u8>,pixels:Vec<[u8;4]>,memo:Option<(Vec<u32>,[u8;3])>,work:usize,encoder:Option<PngEncodeJob>,file:Vec<u8>,media:PictureMediaType,tree:Option<ByteTreeJob>,hashed:usize,picture:Option<PdfPicture>}\n\nimpl RasterConversion {\n    pub fn new(name:String,raster:&PdfRaster,stencil:[u8;3])->Result<Self,PdfDroppedKind> {\n        let file=original_jpeg(raster).unwrap_or_default();\n        let media=if file.is_empty() {PictureMediaType::Png} else {PictureMediaType::Jpeg};\n        let jpeg=if file.is_empty() && raster.encoding==\"jpeg\" {\n",
+   "note": "a JPEG stream stays the original; everything else becomes PNG"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "        Ok(Self {name,stencil,jpeg,decoded:Vec::new(),pixels:Vec::new(),memo:None,work:IMAGE_COLOUR_WORK})\n",
+   "replace": "        Ok(Self {name,size:[raster.width,raster.height],stencil,jpeg,decoded:Vec::new(),pixels:Vec::new(),memo:None,work:IMAGE_COLOUR_WORK,encoder:None,file,media,tree:None,hashed:0,picture:None})\n",
+   "note": ""
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "    /// ⏭️ Converts at most `budget` pixels; `true` once every pixel is there.\n    pub fn advance(&mut self,resources:&PdfResources,budget:usize)->Result<bool,PdfDroppedKind> {\n        let raster",
+   "replace": "    /// 🧮️ Hashes the next chunk of the original file; `true` once the record names it.\n    fn address(&mut self)->Result<bool,PdfDroppedKind> {\n        let invalid=|_|PdfDroppedKind::ImageInvalid;\n        let mut tree=match self.tree.take() {Some(tree)=>tree,None=>ByteTreeJob::new(self.file.len() as u64).map_err(invalid)?};\n        if let Some(length)=tree.next_length() {tree.push(&self.file[self.hashed..self.hashed+length]).map_err(invalid)?;self.hashed+=length;}\n        if tree.next_length().is_some() {self.tree=Some(tree);return Ok(false);}\n        let (reference,_)=tree.finish().map_err(invalid)?;\n        let [width,height]=self.size;\n        let asset=DrawingImageAsset {width,height,root:reference.root_hex().as_str().into(),byte_size:reference.byte_size,media_type:self.media.name().into()};\n        self.picture=Some(PdfPicture {asset,file:std::mem::take(&mut self.file)});\n        Ok(true)\n    }\n\n    /// 📤️ The finished picture, once [`RasterConversion::advance`] answered `true`.\n    pub fn take(&mut self)->Option<PdfPicture> {self.picture.take()}\n\n    /// ⏭️ Converts at most `budget` pixels, encodes about as much or hashes one chunk; `true` once the picture is there.\n    pub fn advance(&mut self,resources:&PdfResources,budget:usize)->Result<bool,PdfDroppedKind> {\n        if self.picture.is_some() {return Ok(true);}\n        if !self.file.is_empty() {return self.address();}\n        if let Some(encoder)=self.encoder.as_mut() {\n            let from=encoder.progress().completed;\n            while !encoder.progress().done && encoder.progress().completed-from<budget.saturating_mul(4) {encoder.advance().map_err(|_|PdfDroppedKind::ImageLimit)?;}\n            if encoder.progress().done {\n                self.file=encoder.take_result().map_err(|_|PdfDroppedKind::ImageInvalid)?.data;\n                self.encoder=None;\n            }\n            return Ok(false);\n        }\n        let raster",
+   "note": ""
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "        Ok(self.pixels.len()==total)\n",
+   "replace": "        if self.pixels.len()<total {return Ok(false);}\n        let image=RasterImage {width:raster.width,height:raster.height,pixels:std::mem::take(&mut self.pixels).into_flattened()};\n        self.encoder=Some(PngEncodeJob::new(image).map_err(|_|PdfDroppedKind::ImageLimit)?);\n        Ok(false)\n",
+   "note": ""
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "use image::{admit_raster,RasterConversion};",
+   "replace": "use image::{admit_raster,PdfPicture,RasterConversion};",
+   "note": ""
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "    picture:Option<Picture>,assets:BTreeMap<(String,[u8;3]),(String,[u32;2])>,",
+   "replace": "    picture:Option<Picture>,assets:BTreeMap<(String,[u8;3]),(String,[u32;2])>,\n    originals:BTreeMap<String,Vec<u8>>,",
+   "note": ""
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "assets:BTreeMap::new(),root:",
+   "replace": "assets:BTreeMap::new(),originals:BTreeMap::new(),root:",
+   "note": ""
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "self.path=Vec::new();self.assets.clear();",
+   "replace": "self.path=Vec::new();self.assets.clear();self.originals.clear();",
+   "note": ""
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "    pub fn usage(&self)->PdfImportLimits {PdfImportLimits {operators:self.completed,layers:self.layers,segments:self.segments,form_depth:0,image_pixels:self.pixels}}",
+   "replace": "    pub fn usage(&self)->PdfImportLimits {PdfImportLimits {operators:self.completed,layers:self.layers,segments:self.segments,form_depth:0,image_pixels:self.pixels}}\n    /// 🫧️ The original file of every picture the drawing names, by root; the publisher stores them before the drawing's operations.\n    pub fn take_originals(&mut self)->BTreeMap<String,Vec<u8>> {std::mem::take(&mut self.originals)}",
+   "note": ""
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "                let Some(Picture {conversion,key,layer})=self.picture.take() else {return Ok(());};\n                let picture=DrawingImageAsset {width:layer.size[0],height:layer.size[1],samples:conversion.pixels.into_iter().collect()};\n                let asset=asset_name(&self.root,self.assets.len(),&picture);",
+   "replace": "                let Some(Picture {mut conversion,key,layer})=self.picture.take() else {return Ok(());};\n                let Some(PdfPicture {asset:picture,file})=conversion.take() else {return Ok(());};\n                self.originals.insert(picture.root.to_string_owner(),file);\n                let asset=asset_name(&self.root,self.assets.len(),&picture);",
+   "note": ""
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🦀️.rs",
+   "find": "use std::collections::VecDeque;",
+   "replace": "use std::collections::{BTreeMap,VecDeque};",
+   "note": ""
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🦀️.rs",
+   "find": "pub assets:Vec<(String,DrawingImageAsset)>,pub selected:Vec<String>,",
+   "replace": "pub assets:Vec<(String,DrawingImageAsset)>,pub originals:BTreeMap<String,Vec<u8>>,pub selected:Vec<String>,",
+   "note": "the files the publisher stores"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🦀️.rs",
+   "find": "        let (document,report)=match job.take() {Ok(taken)=>taken,Err(refusal)=>return self.refuse(refusal)};",
+   "replace": "        let (document,report)=match job.take() {Ok(taken)=>taken,Err(refusal)=>return self.refuse(refusal)};\n        self.result.originals.append(&mut job.take_originals());",
+   "note": ""
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🟦️.ts",
+   "find": "import {components,rgbWithin} from \"../🎨️paint/🟦️.ts\";\n",
+   "replace": "import {PngEncodeJob} from \"@semio-tech/framework/pixels/png/encode\";\nimport {removeImageMetadata} from \"../../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts\";\nimport {RetainedWorkLedger} from \"../../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts\";\nimport {ByteTreeJob} from \"../../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts\";\nimport {probePicture,type PictureMediaType} from \"../../../../../../../../../🧬️schema/🖼️picture-original/🟦️.ts\";\nimport type {DrawingImageAsset} from \"../../../../../../../../../🧬️schema/🟦️.ts\";\nimport {components,rgbWithin} from \"../🎨️paint/🟦️.ts\";\n",
+   "note": "PDF pictures become original files"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🟦️.ts",
+   "find": "  if(pixels>remainingPixels)return \"image-limit\";\n",
+   "replace": "  if(pixels>remainingPixels||Math.max(raster.width,raster.height)>16_384)return \"image-limit\";\n",
+   "note": ""
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🟦️.ts",
+   "find": "/** ⏳️ The conversion of one admitted image, resumable between pixels. */\nexport class RasterConversion {\n  private jpeg:JpegDecodeJob|undefined;private decoded:Uint8Array|Uint8ClampedArray|undefined;private memo:{key:string;colour:[number,number,number]}|undefined;\n  readonly pixels:[number,number,number,number][]=[];\n  private readonly work={left:IMAGE_COLOUR_WORK};\n  constructor(readonly name:string,raster:PdfRaster,private readonly stencil:[number,number,number]){\n    if(raster.encoding===\"jpeg\")this.jpeg=",
+   "replace": "/** 🫧️ One picture of a PDF: its record and the original file the record names. */\nexport interface PdfPicture {asset:DrawingImageAsset;file:Uint8Array}\n/** 📷️ The stream of a JPEG image as its own original file, without private metadata, while that file alone shows what the page shows. */\nfunction originalJpeg(raster:PdfRaster):Uint8Array|undefined {\n  if(raster.encoding!==\"jpeg\"||raster.imageMask||raster.softMask!==undefined||raster.mask!==undefined)return;\n  const channels=components(spaceOf(raster));\n  if(raster.decode?.some((bound,at)=>bound!==at%2)||channels!==1&&channels!==3)return;\n  const file=removeImageMetadata(Uint8Array.from(raster.data??[])),header=probePicture(file);\n  return header?.mediaType===\"image/jpeg\"&&header.orientation===1&&header.storedWidth===raster.width&&header.storedHeight===raster.height?file:undefined;\n}\n/** 📏️ Both twins refuse the same extents: the most bytes the encoder of `🦀️.rs` reserves for a PNG. */\nconst pngFits=(width:number,height:number):boolean=>{const total=(width*4+1)*height;return Math.ceil(total*9/8)+Math.ceil(total/4096)*32+85<=67_108_864;};\n/** ⏳️ The conversion of one admitted image into its original file and record, resumable between pixels, encoder turns and hashed chunks. */\nexport class RasterConversion {\n  private jpeg:JpegDecodeJob|undefined;private decoded:Uint8Array|Uint8ClampedArray|undefined;private memo:{key:string;colour:[number,number,number]}|undefined;\n  private pixels:[number,number,number,number][]=[];private encoder:PngEncodeJob|undefined;private file:Uint8Array|undefined;private tree:ByteTreeJob|undefined;private hashed=0;private picture:PdfPicture|undefined;\n  private readonly media:PictureMediaType;private readonly size:[number,number];\n  private readonly work={left:IMAGE_COLOUR_WORK};\n  constructor(readonly name:string,raster:PdfRaster,private readonly stencil:[number,number,number]){\n    this.size=[raster.width,raster.height];this.file=originalJpeg(raster);this.media=this.file?\"image/jpeg\":\"image/png\";\n    if(!this.file&&raster.encoding===\"jpeg\")this.jpeg=",
+   "note": ""
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🟦️.ts",
+   "find": "  /** ⏭️ Converts at most `budget` pixels; `true` once every pixel is there. */\n  advance(resources:PdfResources,budget:number):boolean {\n    const raster",
+   "replace": "  /** 🧮️ Hashes the next chunk of the original file; `true` once the record names it. */\n  private address(file:Uint8Array):boolean {\n    const tree=this.tree??=new ByteTreeJob(file.length),length=tree.nextLength;\n    if(length!==undefined){tree.push(file.subarray(this.hashed,this.hashed+length));this.hashed+=length;}\n    if(tree.nextLength!==undefined)return false;\n    const {reference}=tree.finish(),[width,height]=this.size;\n    this.picture={asset:{width,height,root:reference.root,byteSize:reference.byteSize,mediaType:this.media},file};\n    return true;\n  }\n  /** 📤️ The finished picture, once `advance` answered `true`. */\n  take():PdfPicture|undefined {const picture=this.picture;this.picture=undefined;return picture;}\n  /** ⏭️ Converts at most `budget` pixels, encodes one turn or hashes one chunk; `true` once the picture is there. */\n  advance(resources:PdfResources,budget:number):boolean {\n    if(this.picture)return true;\n    if(this.file)return this.address(this.file);\n    if(this.encoder){\n      const turn=new RetainedWorkLedger({maximumItems:budget*4,maximumCopyBytes:2**30,maximumCapacityBytes:2**30,maximumReleaseBytes:2**30,maximumDepth:64});\n      if(this.encoder.advance(budget*4,turn).done){this.file=Uint8Array.from(this.encoder.intoRetirement().output!.bytes);this.encoder=undefined;}\n      return false;\n    }\n    const raster",
+   "note": ""
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🟦️.ts",
+   "find": "    return this.pixels.length===total;\n",
+   "replace": "    if(this.pixels.length<total)return false;\n    if(!pngFits(width,raster.height))throw new RangeError(\"image-limit\");\n    const bytes=new Uint8Array(total*4);\n    this.pixels.forEach((pixel,at)=>bytes.set(pixel,at*4));\n    this.pixels=[];\n    this.encoder=new PngEncodeJob({width,height:raster.height,pixels:bytes},67_108_864);\n    return false;\n",
+   "note": ""
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🟦️.ts",
+   "find": "  private image:{conversion:RasterConversion;key:string;layer:Placed}|undefined;",
+   "replace": "  private image:{conversion:RasterConversion;key:string;layer:Placed}|undefined;private originals=new Map<string,Uint8Array>();",
+   "note": ""
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🟦️.ts",
+   "find": "this.path=[];this.assets=[];this.cache.clear();}",
+   "replace": "this.path=[];this.assets=[];this.originals.clear();this.cache.clear();}",
+   "note": ""
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🟦️.ts",
+   "find": "  usage():PdfImportLimits {return {operators:this.completed,layers:this.layers,segments:this.segments,formDepth:0,imagePixels:this.pixels};}",
+   "replace": "  usage():PdfImportLimits {return {operators:this.completed,layers:this.layers,segments:this.segments,formDepth:0,imagePixels:this.pixels};}\n  /** 🫧️ The original file of every picture the drawing names, by root; the publisher stores them before the drawing's operations. */\n  takeOriginals():Map<string,Uint8Array> {const originals=this.originals;this.originals=new Map();return originals;}",
+   "note": ""
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🟦️.ts",
+   "find": "this.count((error as Error).message===\"colour-function\"?\"colour-function\":\"image-invalid\");",
+   "replace": "const reason=(error as Error).message;this.count(reason===\"colour-function\"||reason===\"image-limit\"?reason:\"image-invalid\");",
+   "note": ""
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🟦️.ts",
+   "find": "    const [width,height]=image.layer.size,picture={width,height,samples:image.conversion.pixels},asset=assetName(this.root,this.assets.length,picture);\n",
+   "replace": "    const {asset:picture,file}=image.conversion.take()!,asset=assetName(this.root,this.assets.length,picture);\n    this.originals.set(picture.root,file);\n",
+   "note": ""
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🟦️.ts",
+   "find": "assets:[string,DrawingImageAsset][];selected:string[];",
+   "replace": "assets:[string,DrawingImageAsset][];originals:Map<string,Uint8Array>;selected:string[];",
+   "note": "the files the publisher stores"
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🟦️.ts",
+   "find": "({layers:[],assets:[],selected:[],",
+   "replace": "({layers:[],assets:[],originals:new Map(),selected:[],",
+   "note": ""
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📚️batch/🟦️.ts",
+   "find": "    const job=this.job!,usage=job.usage(),{document,report}=job.take();",
+   "replace": "    const job=this.job!,usage=job.usage(),{document,report}=job.take();\n    for(const [root,file] of job.takeOriginals())this.result.originals.set(root,file);",
+   "note": ""
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs",
+   "find": "//! 🖼️ One asset per distinct picture of one PDF import, named by content a bounded turn at a time.",
+   "replace": "//! 🖼️ One asset per distinct picture of one PDF import, named by the root of its original file, one picture a turn.",
+   "note": ""
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs",
+   "find": "use crate::import_image::place::{AssetName,NAME_STEP};\n",
+   "replace": "",
+   "note": ""
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs",
+   "find": "name:Option<AssetName>,",
+   "replace": "",
+   "note": ""
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs",
+   "find": "name:None,",
+   "replace": "",
+   "note": ""
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs",
+   "find": " /// 👣️ Reads at most one run of samples; true once every picture is named.\n pub fn turn(&mut self,held:&mut BTreeSet<String>)->bool{\n  let Some((_,asset))=self.pending.front() else{return true;};\n  let name=self.name.get_or_insert_with(||AssetName::new(asset.width,asset.height));\n  if name.turn(asset,NAME_STEP){\n   if let (Some(name),Some((key,asset)))=(self.name.take(),self.pending.pop_front()){\n    let content=asset_key(&name.finish(),&self.seed);\n    self.renamed.insert(key,content.clone());\n    if held.insert(content.clone()){self.assets.push((content,asset));}\n   }\n  }\n  self.pending.is_empty()\n }",
+   "replace": " /// 👣️ Names one picture; true once every picture is named.\n pub fn turn(&mut self,held:&mut BTreeSet<String>)->bool{\n  if let Some((key,asset))=self.pending.pop_front(){\n   let content=asset_key(&asset.root.to_string_owner(),&self.seed);\n   self.renamed.insert(key,content.clone());\n   if held.insert(content.clone()){self.assets.push((content,asset));}\n  }\n  self.pending.is_empty()\n }",
+   "note": ""
+  }
+ ],
+ "open": [
+  "Do not apply: after these 14 edits neither Rust nor TypeScript of draw builds until everything below is done. Nothing here was compiled, typechecked or run.",
+  "Text codes: search the tree for 'drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree' and the old TypeScript sentence 'sample count' (fault-notice tables and fixtures) and rename with edits 13 and 14.",
+  "Check edit 6 against the derives of DrawingImageAsset (DslRecord, DslOwnedReceiving, CanonicalJsonTree, NativeReceive) with u64 and PagedUtf8; whether the drawing model crate re-exports protocol::ByteReference (picture-original edit 3).",
+  "Old form: only parseDrawingImageAsset answers the English and German old-form text. The Rust open path refuses a drawing with `samples` through its derived reader with a technical message; SQLite likewise. Both need picture_original::OLD_PICTURE_FORM (fault notice).",
+  "Production code that reads or writes an asset's pixels, under ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing (found by search, some hits are other `samples`): schema/{📸️snapshot, 🔺️diff, 🔺️diff/🩹️apply-delta} both languages; schema/🎨️fill/🎨️sampling; schema/🎬️scene/{📋️prepare, 📋️prepare/🎟️owned, 📷️raster, 🔍️trace, 🔑️keys, 🗺️plan-model, 🧵️mounted/🗃️raster-cache, 🎨️paint/🪡️region-operations/↔️offset}; schema/🧮️geometry/🔪️knife; schema/🧵️vector; 🚪️io/🖼️image (+ 🧬️blob/*, its schema json); 🚪️io/🪶️sqlite/📸️snapshot (tables and both languages); exports 📖️pdf 1.4 and 📜️eps; import 🎨️svg; ✏️editor: 📋️clipboard (+ 🖼️assets, 🛫️encode, 🛬️decode, 🧵️job), 📥️import-image (all files), the PNG/JPEG import of 📥️import-document, ↔️canvas-pointer-move, canvas-pointer-down (tool-context, drawing-session, canvas-tool), 📌️panels/🔍️properties/🧱️pattern; 🔨️modules/🏠️host/🧰️owned (retirement, arena, footprint, mutation-digest, mutation-candidate, candidate-step).",
+  "Producers: none runs PictureAdmissionJob yet (metadata removal, admission, blob-write of every chunk and the root, receipts, then the edit).",
+  "Readers: no per-client cache keyed by the original's root exists; nothing drives PictureTilesJob (framework 🧱️tiles/🌊️rows/🖼️picture) over fetched chunks, draws the preview or the placeholder ('Picture is loading' / 'Bild wird geladen', 'Picture unavailable' / 'Bild nicht verfügbar').",
+  "SQLite rows, mutation digest, recorded bytes: not designed here.",
+  "Fixtures and tests: the 19 JSON and 44 test files under 'Fixtures and test code with inline pixels' in picture-transfer.md, and examples/assets with pictures.",
+  "Supersede X4.3 and X5.2 of the list `orientation` (inline-sample producers) when the producers are rewritten.",
+  "Byte originals need the blob transfer to move byte files: the built engines (👷️worker/🫧️blob-transfer, 🔄️sync/🫧️blob-transfer) walk image trees only and leave a byte entry out, so the hub would answer sync.blob-missing for ever. Do not apply before they do.",
+  "PDF (edits 15 on): a JPEG stream is kept as the original, private metadata removed before hashing, only without soft or stencil mask, inverted /Decode, CMYK, other extent or a remaining EXIF turn. Every other image (Flate or other raw samples, masks, the rest of the JPEGs) is converted to RGBA and encoded as PNG with the existing PngEncodeJob. A kept JPEG is only header-probed, so a damaged one shows as 'Picture unavailable' instead of being counted image-invalid.",
+  "PDF: converted images above about 14.8 megapixels are refused (PNG encoder cap of 64 MiB; the import allows 16.7). Rust PNGs are deflated, TypeScript PNGs are stored blocks: the twins decode to equal pixels but name different roots, so fixtures must compare decoded pixels, not roots.",
+  "PDF: PdfImportJob::take_originals and PdfBatchResult.originals carry the files; 📥️import-document does not yet check the blob limits (blob_limit_refusal, picture_charge) or store chunks and roots before its operations.",
+  "PDF tests and fixtures still expect samples: 📄️document/🧪️tests (both languages, fixture assets) and 📥️import-document/🖼️pictures tests and fixture; they need the decoded-pixel comparison against a third-party PNG/JPEG decoder."
+ ]
+}

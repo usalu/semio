@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "slowUnits",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "slowUnits": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "mode",
+          "code",
+          "leastTurns",
+          "mostTurns"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "code": {
+            "enum": [
+              "turn.stalled",
+              "turn.demand-exceeds-turn",
+              null
+            ]
+          },
+          "leastTurns": {
+            "type": "integer"
+          },
+          "mostTurns": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

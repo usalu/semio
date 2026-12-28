@@ -1,0 +1,9 @@
+import {readdirSync,readFileSync} from "node:fs";import {join,dirname,resolve} from "node:path";
+const out=process.argv[2]!,renderer="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer",engine=readdirSync(renderer).find(n=>n.endsWith("engine"))!;
+const t=Date.now(),r=await Bun.build({entrypoints:["./"+join(renderer,engine,"🧪️tests/🪆️embedded-browser/⚛️oracle/🟦️.tsx")],target:"browser",outdir:out,naming:{entry:"shell.js",asset:"a-[hash].[ext]",chunk:"c-[hash].js"},sourcemap:"linked",splitting:false,define:{"process.env.NODE_ENV":'"development"',"import.meta.env":"({})"},loader:{".wasm":"file",".svg":"file",".png":"file",".glb":"file",".woff2":"file",".css":"file"},throw:false,plugins:[{name:"suffix",setup(b){
+ b.onResolve({filter:/\?(raw|url|worker|inline)/},a=>{const [q,k]=a.path.split("?");const path=q.startsWith(".")?resolve(dirname(a.importer),q):Bun.resolveSync(q,dirname(a.importer));return{path:path+"?"+k,namespace:"suffix"};});
+ if(process.argv[3])b.onLoad({filter:/shell-core-state\/[^\/]*\.ts$/},()=>({contents:readFileSync(process.argv[3]!,"utf8"),loader:"ts"}));
+ b.onResolve({filter:/^node:url$/},()=>({path:"node-url",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:"export const fileURLToPath=u=>new URL(u).pathname,pathToFileURL=p=>new URL(p,'file:///');export default {fileURLToPath,pathToFileURL}",loader:"js"}));
+ b.onLoad({filter:/.*/,namespace:"suffix"},a=>{const [f,k]=a.path.split("?");return{contents:"export default "+JSON.stringify(k==="raw"?readFileSync(f,"utf8"):"about:blank#"+k),loader:"js"};});
+}}]});
+console.log(r.success,Date.now()-t+" ms");for(const l of r.logs.filter(x=>x.level==="error").slice(0,15))console.log(String(l.message).slice(0,240),"<-",(l.position?.file??"").slice(-90));for(const o of r.outputs.slice(0,4))console.log(o.path.slice(-30),o.size);

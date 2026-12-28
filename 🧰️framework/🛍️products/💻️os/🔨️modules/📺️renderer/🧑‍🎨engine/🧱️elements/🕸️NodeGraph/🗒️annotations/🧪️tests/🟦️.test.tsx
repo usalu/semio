@@ -12,6 +12,7 @@ import { computeAccessibleName } from "dom-accessibility-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import contentCases from "../../../../../../../../../../✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗒️annotations/🧫️cases.json";
 import schema from "../../../../../../../../../../✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗒️annotations/🔣️.json";
+import overlay from "../../../../🧪️tests/overlay-layout.json";
 import fixture from "../🧫️fixtures/🔣️.json";
 import labels from "../🗣️labels/🔣️.json";
 import { AnnotationLayer } from "../🖱️layer/🟦️.tsx";
@@ -116,6 +117,25 @@ describe("annotation gestures", () => {
 
 describe("annotation layer", () => {
   const props = { capabilitiesJson, nodes: fixture.nodes, selection: [], camera: { x: 0, y: 0, zoom: 1 }, size: fixture.size, editable: true, language: "de", request: null, onRequested: () => {} };
+
+  it("keeps help, focus and editor controls in the originating graph", () => {
+    const { container } = render(<>{overlay.locales.map(language => <AnnotationLayer key={language} {...props} language={language} onEdit={vi.fn()} />)}</>);
+    const layers = [...container.querySelectorAll("[data-graph-annotations]")];
+    const entries = layers.map(layer => layer.querySelector<HTMLButtonElement>("[data-annotation-entry]")!);
+    expect(new Set(entries.map(entry => entry.getAttribute("aria-describedby"))).size).toBe(overlay.annotation.entries);
+    for (const [index, entry] of entries.entries()) {
+      const layer = layers[index]!;
+      expect(layer.contains(document.getElementById(entry.getAttribute("aria-describedby")!))).toBe(true);
+      entry.focus();
+      fireEvent.keyDown(entry, { key: "Enter" });
+      const form = layer.querySelector("form")!;
+      expect(form.hasAttribute(overlay.frame)).toBe(true);
+      expect(form.querySelectorAll(`[${overlay.cell}] input[type=radio]`)).toHaveLength(overlay.annotation.colors);
+      expect(form.querySelectorAll(`button[${overlay.cell}]`)).toHaveLength(overlay.annotation.actions);
+      fireEvent.keyDown(form.querySelector("textarea")!, { key: overlay.annotation.returnKey });
+      expect(document.activeElement).toBe(entry);
+    }
+  });
 
   it("lists every annotation by name, passes axe and edits by keyboard", async () => {
     const onEdit = vi.fn();

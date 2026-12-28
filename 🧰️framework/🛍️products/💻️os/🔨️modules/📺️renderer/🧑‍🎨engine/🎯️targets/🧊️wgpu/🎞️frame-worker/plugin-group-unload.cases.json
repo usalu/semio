@@ -1,0 +1,10 @@
+[
+  {"name":"dormant group suppresses every selected owner","selected":["office","cad"],"protected":[],"residents":[],"catalog":[["office",[]],["cad",[]]],"retire":["cad","office"],"retain":[]},
+  {"name":"protected resident keeps its dormant prerequisite","selected":["office","cad","space"],"protected":["space"],"residents":[["space",["office"]]],"catalog":[["office",[]],["cad",[]]],"retire":["cad"],"retain":["office","space"]},
+  {"name":"outside resident keeps the selected dormant prerequisite","selected":["office","cad"],"protected":[],"residents":[["space",["office"]]],"catalog":[["office",[]],["cad",[]]],"retire":["cad"],"retain":["office"]},
+  {"name":"closing a branch also suppresses its dormant prerequisite","selected":["office","space"],"protected":[],"residents":[["space",["office"]]],"catalog":[["office",[]]],"retire":["office","space"],"retain":[]},
+  {"name":"outside resident protects transitive selected owners","selected":["office","space","video"],"protected":[],"residents":[["main",["space"]],["space",["office"]]],"catalog":[["office",[]],["video",[]]],"retire":["video"],"retain":["office","space"]},
+  {"name":"protected dependency can pass through a dormant owner outside the group","selected":["base","video"],"protected":[],"residents":[["space",["office"]],["base",[]]],"catalog":[["office",["base"]],["video",[]]],"retire":["video"],"retain":["base"]},
+  {"name":"an unrelated dormant consumer cannot hold a resident","selected":["base"],"protected":[],"residents":[["base",[]]],"catalog":[["office",["base"]]],"retire":["base"],"retain":[]},
+  {"name":"current resident edges take precedence over catalogue metadata","selected":["base"],"protected":[],"residents":[["space",["office"]],["office",[]],["base",[]]],"catalog":[["office",["base"]]],"retire":["base"],"retain":[]}
+]

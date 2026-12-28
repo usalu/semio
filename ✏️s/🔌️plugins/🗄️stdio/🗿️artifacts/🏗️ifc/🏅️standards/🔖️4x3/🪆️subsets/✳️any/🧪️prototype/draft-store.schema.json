@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Explicit local IFC prototype draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "edition",
+    "source",
+    "filename",
+    "commands"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "edition": {
+      "enum": [
+        "IFC4X3_ADD2",
+        "IFC4",
+        "IFC2X3"
+      ]
+    },
+    "source": {
+      "x-runtime-type": "Blob"
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 1,
+      "x-maxUtf16CodeUnits": 1024
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 16384
+    }
+  },
+  "x-storage": {
+    "database": "semio-ifc-prototype-draft",
+    "store": "draft",
+    "key": "current",
+    "version": 1,
+    "sourceFallback": {
+      "encoding": "array-buffer-chunks",
+      "chunkBytes": 262144
+    }
+  }
+}

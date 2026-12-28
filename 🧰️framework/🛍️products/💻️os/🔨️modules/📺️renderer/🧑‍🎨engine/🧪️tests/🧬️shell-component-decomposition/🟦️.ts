@@ -65,14 +65,14 @@ describe("🧬️ ShellState is fifteen components and a composer", () => {
     expect((await treeSitterStructs(source, names)).get("ShellState")).toEqual(expected);
     expect(tokenizerStructs(source, names).get("ShellState")).toEqual(expected);
   });
-  it("every component struct carries exactly its fields of the table, and the 248 former fields appear once", async () => {
+  it("every component struct carries exactly its fields of the table, and all 326 fields appear once", async () => {
     const sitter = await treeSitterStructs(source, names), ours = tokenizerStructs(source, names), seen = new Map<string, number>();
     for (const component of fixture.components) {
       expect(sitter.get(component.struct), component.struct).toEqual(component.fields);
       expect(ours.get(component.struct), component.struct).toEqual(component.fields);
       for (const field of component.fields) seen.set(field, (seen.get(field) ?? 0) + 1);
     }
-    expect(seen.size).toBe(248);
+    expect(seen.size).toBe(326);
     expect([...seen.values()].every(count => count === 1)).toBe(true);
   });
   it("no inherent `impl ShellState` member reaches a former field directly", async () => {

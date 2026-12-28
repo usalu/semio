@@ -1,0 +1,97 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-27 20:40:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-27 21:01:06
+@@ -52,18 +52,21 @@
+     subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
+   });
+   let admitted = false;
++  let job: bigint | undefined;
+   signal.addEventListener("abort", task.cancel, { once: true });
+   try {
+     await dispatch(async (response, target) => {
+       const started = startedTypedOperationV1(response.output);
+       if (started !== undefined && !admitted) {
+         admitted = true;
++        job = started.operation;
+         const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
+         task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
+         if (signal.aborted) task.cancel();
+       }
+       await apply(response, target);
+     });
++    if (job !== undefined) await core.awaitOperationSettle(handle, session.instanceId, job, signal);
+   } finally {
+     signal.removeEventListener("abort", task.cancel);
+     if (!admitted) task.end();
+@@ -200,7 +203,7 @@
+     const transfers = core.documentTransferRef.current;
+     let pickedName = "";
+     try {
+-      const status = await pickOriginalMedia(request, exchange, () => requestFileSelectionV1(filter), current, (file) => {
++      const status = await pickOriginalMedia(request, exchange, async () => withoutPicturesV1(await requestFileSelectionV1(filter), refusePicture), current, (file) => {
+         pickedName = file.name;
+         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+       });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts	2026-12-27 20:54:40
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts	2026-12-27 20:54:41
+@@ -1,13 +1,15 @@
+ /** 🖼️ This preview takes no pictures: its core stops the program on importing one, so none is ever sent to it. */
+ const PICTURE_NAME = /\.(png|jpe?g|gif|webp|bmp|avif|tiff?|heic|ico)$/i;
++const CAD_NAME = /\.(dxf|dwg)$/i;
+ const CARRIER = /\.(svg|json|pdf)$|svg|json|pdf/i;
+ const PICTURE_CONTENT = /<(?:[\w-]+:)?(?:image|feImage)[\s/>]|data:image\/|"kind"\s*:\s*"image"|\/Subtype\s*\/Image/;
+ 
+ /** 🔎️ Whether a drawing text, document or markup holds a picture. */
+ export const carriesPictureV1 = (text: string): boolean => PICTURE_CONTENT.test(text);
+ 
+-/** 🔎️ Whether a file is a picture or holds one. */
++/** 🔎️ Whether a file is a picture or holds one. The ending decides first: CAD drawings are typed `image/vnd.dxf` and `image/vnd.dwg` on Linux. */
+ export async function pictureFileV1(file: File): Promise<boolean> {
++  if (CAD_NAME.test(file.name)) return false;
+   if ((file.type.startsWith("image/") && file.type !== "image/svg+xml") || PICTURE_NAME.test(file.name)) return true;
+   return (CARRIER.test(file.type) || CARRIER.test(file.name)) && carriesPictureV1(await file.text());
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️pictures-refused/🧪️tests/🟦️.ts	2026-12-27 20:54:40
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️pictures-refused/🧪️tests/🟦️.ts	2026-12-27 21:01:12
+@@ -1,6 +1,7 @@
+ /** 🖼️ Law: no picture, and no file holding one, passes. */
+ import { expect, test } from "bun:test";
+ import { carriesPictureV1, withoutPicturesV1 } from "../🟦️.ts";
++import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ 
+ const cases: readonly (readonly [string, string, string, boolean])[] = [
+   ["a.png", "image/png", "x", true],
+@@ -12,6 +13,18 @@
+   ["a.json", "application/json", '{"layers":[{"kind":"text","content":"image"}]}', false],
+   ["a.pdf", "application/pdf", "<< /Type /XObject /Subtype /Image >>", true],
+   ["a.dxf", "", "0\nSECTION", false],
++  ["a.dxf", "image/vnd.dxf", "0\nSECTION", false],
++  ["a.DXF", "image/x-dxf", "0\nSECTION", false],
++  ["a.dxf", "application/dxf", "0\nSECTION", false],
++  ["a.dwg", "", "0\nSECTION", false],
++  ["a.dwg", "image/vnd.dwg", "0\nSECTION", false],
++  ["a.DWG", "image/x-dwg", "0\nSECTION", false],
++  ["a.dwg", "application/acad", "0\nSECTION", false],
++  ["a", "image/png", "x", true],
++  ["a", "image/jpeg", "x", true],
++  ["a", "image/gif", "x", true],
++  ["a", "image/webp", "x", true],
++  ["a", "image/svg+xml", "<svg><rect/></svg>", false],
+ ];
+ 
+ test("pictures and files holding one are left out and named", async () => {
+@@ -22,3 +35,15 @@
+   expect(kept.length + refused.length).toBe(files.length);
+   expect(carriesPictureV1('<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>')).toBe(false);
+ });
++
++test("a picked picture is refused as a picture before its size is looked at", async () => {
++  const refused: string[] = [], crossed: string[] = [];
++  const status = await pickOriginalMedia(
++    { loan: 1, maximumFileBytes: 1 } as never,
++    { current: () => true, cross: async (frame: { kind: string }) => void crossed.push(frame.kind) } as never,
++    () => withoutPicturesV1([new File(["more than one byte"], "a.png", { type: "image/png" })], (file) => refused.push(file.name)),
++    () => true,
++    () => { throw new Error("no transfer for a refused picture"); },
++  );
++  expect({ status, refused, crossed }).toEqual({ status: "cancelled", refused: ["a.png"], crossed: ["cancel"] });
++});

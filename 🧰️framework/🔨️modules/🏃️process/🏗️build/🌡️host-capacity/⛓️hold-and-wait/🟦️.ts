@@ -31,7 +31,7 @@ export function resolveHostHoldAndWaitV1(policy:HostCapacityPolicyV1,facts:HostH
  const growths=facts.waiters.filter(waiter=>hostStalledGrantV1(facts.ledger,waiter)!==undefined).sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs||(left.request.id<right.request.id?-1:1));
  const stalled=new Set(growths.filter(waiter=>facts.nowMs-waiter.arrivedAtMs>=limit).map(waiter=>hostStalledGrantV1(facts.ledger,waiter)!));
  if(roots.length===0||roots.some(grant=>!stalled.has(grant.id)))return none;
- const spare=Math.max(0,facts.spareMegabytes);
+ const spare=facts.spareMegabytes;
  const rank=[...roots].sort((left,right)=>priorityOf(left)-priorityOf(right)||right.admittedAtMs-left.admittedAtMs||(left.id<right.id?-1:1));
  const victims:string[]=[];let released=0;
  for(const grant of rank){

@@ -1,0 +1,25 @@
+# Native IFC edition selected-edit audit
+
+## Acceptance boundary
+
+`🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🟦️.ts` test `native IFC edition` edits `FILE_NAME` in the STEP header, not a declared product Name: its fixture `nameField` values are `/header/fileName/0/value` (IFC4) and `/document/header/fileName/0/value` (IFC2x3). It asserts schema header, a byte-exact header-only edit, history cursor advancement, undo/redo byte equality, export/reopen, nonempty rendered geometry and blank-file round trip. It does not pick or inspect the declared product, edit its Name, compare geometry before/after, or test selection after reopening. `productId` is present in both edition fixtures but unused by this test. The native wall test covers selected inspection only for IFC4x3, after its separate full-details Name edit.
+
+The IFC4 sample has `#71=IFCCOLUMN(...,'Column #1',...)`; IFC2x3 has `#17=IFCWALL(...,'Placed Wall',...)`. A genuine edition acceptance should pick the product, open the edition inspector, edit the declared Name through the actual selected control, assert exactly the corresponding serialized record changes and the schema stays the same, then undo/redo and reopen with the same interaction identity and nonempty geometry. The static route predicts IFC4 `/ifc-71/name` and IFC2x3 `/ifc-17/entities/0/arguments/2/value`; use the rendered controls as authority in the running browser. Preserve the existing header check as its own test. Neither test currently establishes full schema validation: in particular the IFC2x3 sample leaves required `IfcRoot.OwnerHistory` unset.
+
+## Native IFC4
+
+The editor renders `s.stdio.ifc4.inspector` from its selection domain and the selected semantic projection. Its Name descriptor is the IFC4 root-family attribute at zero-based argument 2, optional, editable, and bounded to 255 characters. The semantic edit path checks the selected stable ID, field and value, then emits `IfcMutation::SetEntityArg { id, index: 2, value }`; equality produces no mutation. The retained shared details work routes semantic paths to the editor contextual handler and then through its domain/publication work. The mutation leaf cold inverse reads the previous argument by ID. The editor uses its IFC4 codec and shared IFC4 model, and the controlled geometry adapter projects that snapshot with IFC4 interaction domain and granularity. These are source traces, not proof of actual selected host publication, undo, or geometry.
+
+## Native IFC2x3
+
+The editor uses its own `Ifc2x3Snapshot`, IFC2x3 codec/catalog and `Ifc2x3Mutation`. The inspector resolves `ifc-<u64>` against the current instance row and presents its declaration-aware provider; its `Name` is argument 2 for the sample wall. The retained work normalizes the stable selected pointer against the captured snapshot, copies the native instance, transfers a scalar payload to its Part21 string, validates its pending mutation against declaration-aware domain work, then passes an `UpsertInstance` to publication. The upsert cold inverse captures the original full instance. Geometry uses the IFC2x3 projector and its own `ifc2x3-entities` interaction domain. These source facts do not establish that the current artifact build, selected input, publication, inverse, render or reopen succeeds at runtime.
+
+## Compile and verification limits
+
+Independent installed tree-sitter parsed 14 current Rust files spanning both editors, inspectors, IFC2x3 retained edit, geometry and recent STEP changes (receipt `20261227T052605787Z-69001-k0698g`). This is syntax evidence only: it does not expand macros, resolve crate paths, type-check ownership, validate target-specific code, or execute tests. The exact native Rust geometry retry was previously cancelled on a 300-second capacity timeout, and the pending hosted native Pages candidate was not run by this audit. No production source, fixture, POC or TS reducer was edited.
+
+## Added edition acceptance
+
+The strict edition browser case now retains its original header, schema and blank-file assertions and additionally requires a viewport pick of each fixture product, opens the edition-specific selected inspector, edits its Name, verifies a single exact entity-record change with schema unchanged, exercises undo/redo, and checks the edited Name after export/reopen and restored selection. Neutral fixture fields specify the selected product IDs, original/edited names and actual inspector/control paths. This acceptance is authored but has not been run against the not-yet-built authentic native candidate.
+
+Independent WebIFC 0.0.81 parsed the original IFC4 #71 and IFC2x3 #17 records, confirmed their Name values and 36 geometry indices each (receipt `20261227T052900089Z-77608-91mdky`; it reported an empty-project warning for the IFC2x3 source). The acceptance TypeScript and its local imports were syntax-transpiled by Bun after the final edit (receipt `20261227T053123594Z-86708-ptxrlt`); this is not browser execution or TypeScript type checking. The independent oracle input is retained as `native-edition-record-oracle.mjs`.

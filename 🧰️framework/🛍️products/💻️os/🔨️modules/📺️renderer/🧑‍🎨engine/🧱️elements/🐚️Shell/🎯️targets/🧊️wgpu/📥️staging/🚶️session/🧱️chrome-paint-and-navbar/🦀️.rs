@@ -116,15 +116,17 @@ impl<'ctx> SessionCtx<'ctx> {
     /// disabled-toggle case — that case is the Utilities/Measures rail, which React mounts
     /// unconditionally — so these two do not mount at all.
     pub fn window_pane_chips(&self, window_id: &str) -> Vec<(WindowPaneChip, bool, bool)> {
-        let has_utilities = self.docs.session.as_ref().is_some_and(|session| !self.dock.derive_window_utility_nodes(session, window_id, &self.prefs, &self.windows).is_empty());
+        let session = self.docs.input_session(Some(window_id), &self.plugins);
+        let interaction_input = self.windows.window_interaction_input(window_id, session.is_some_and(|owner| owner.app.scopes.window_catalogue));
+        let has_utilities = session.is_some_and(|session| !self.dock.derive_window_utility_nodes(session, window_id, &self.prefs, &self.windows).is_empty());
         WindowPaneChip::ALL
             .into_iter()
             .filter_map(|chip| match chip {
                 WindowPaneChip::WindowOptions => Some((chip, self.windows.measures_rail_folded(window_id), !self.docs.window_measures_documents.contains_key(window_id))),
                 WindowPaneChip::Utilities => Some((chip, self.windows.utility_bar_folded(window_id), !has_utilities)),
                 WindowPaneChip::Projection => self.surfaces.world3d_host_id_for_window(window_id).is_some().then_some((chip, self.windows.projection_pane_folded(window_id), false)),
-                WindowPaneChip::Actions => (self.windows.window_has_engagement_spec(window_id) || self.dock.window_has_action_pane(window_id, &self.docs)).then_some((chip, self.windows.window_actions_folded(window_id), false)),
-                WindowPaneChip::Search => self.windows.window_has_search_spec(window_id).then_some((chip, self.windows.window_search_folded(window_id), false)),
+                WindowPaneChip::Actions => (self.windows.window_has_engagement_spec(window_id) || session.is_some_and(|owner| self.dock.window_has_action_pane(window_id, owner))).then_some((chip, self.windows.window_actions_folded(window_id), false)),
+                WindowPaneChip::Search => (!interaction_input && self.windows.window_has_search_spec(window_id)).then_some((chip, self.windows.window_search_folded(window_id), false)),
             })
             .collect()
     }

@@ -9,6 +9,57 @@
         "commandTimeoutMilliseconds": 1000,
         "maximumCommandCharacters": 240
       }
+    },
+    "PartitionPolicy": {
+      "description": "EN: The rules of `partitionUseV1`: the time limit, the lock beside a path and where the leases of a checkout lie; the lease locations are the ones of the mesh emergency policy. DE: Die Regeln von `partitionUseV1`: die Zeitgrenze, die Sperre neben einem Pfad und wo die Sperren eines Checkouts liegen; die Sperrorte sind die der Notfall-Richtlinie des Mesh. EN: quietMilliseconds: a partition in which a file was written more recently is in use (`recent-write`), also without any process or lock (a build between two compiler calls); bookkeepingFiles (the collector's cold files, the inode forecast and the fill samples) are no writes; only content times of files count, never folder times, so a rename alone changes nothing; the backing file beside a mounted image is no write of its own. DE: quietMilliseconds: eine Partition, in der eine Datei jünger geschrieben wurde, gilt als belegt (`recent-write`), auch ohne Prozess oder Sperre (ein Bau zwischen zwei Compiler-Aufrufen); bookkeepingFiles (die kalten Dateien des Sammlers, die Inode-Prognose und die Füllstandsproben) sind keine Schreibvorgänge; nur die Inhaltszeiten von Dateien zählen, nie die der Ordner, ein Umbenennen allein ändert also nichts; die Abbilddatei neben einem eingehängten Abbild ist kein eigener Schreibvorgang.",
+      "const": {
+        "version": 1,
+        "timeoutMilliseconds": 30000,
+        "lockSuffix": ".lock",
+        "lockRecord": "pid",
+        "nativeRoot": ".cache",
+        "leaseDirectory": [
+          "b",
+          "c"
+        ],
+        "leasePartitionDirectory": [
+          "b",
+          "l"
+        ],
+        "leaseMountedDirectory": [
+          "m",
+          "data"
+        ],
+        "leaseMountedBacking": "fixed.dmg",
+        "leaseDirectoryBacking": "fixed.dir",
+        "leaseReceipt": "image.json",
+        "leaseResourcePrefix": "native-fixed-image:",
+        "leaseQueueFreshMilliseconds": 600000,
+        "quietMilliseconds": 600000,
+        "bookkeepingFiles": [
+          "lane.json",
+          "product.json",
+          "lane.size",
+          "lane.builds",
+          "lane.ledger",
+          ".cargo-store.json",
+          "recipe.json",
+          ".cargo-lock",
+          ".cargo-artifact-lock",
+          ".cargo-build-lock",
+          "lane.forecast-inodes",
+          "fill.jsonl"
+        ],
+        "ignoredEntries": [
+          ".DS_Store",
+          ".fseventsd",
+          ".metadata_never_index",
+          ".Spotlight-V100",
+          ".Trashes"
+        ],
+        "backingFile": "fixed.dmg",
+        "mountFolder": "m"
+      }
     }
   }
 }

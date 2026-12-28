@@ -1,0 +1,35 @@
+{
+ "plan": "fault-notices",
+ "owner": "picture readers",
+ "after": [],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧱️lift/🦀️.rs",
+   "find": "    fn label(self, german: bool) -> &'static str {\n",
+   "replace": "    /// 🏷️ The notice code of the warning that this kind was left out.\n    pub fn code(self) -> &'static str {\n        match self { Self::Image => \"drawing.import.dropped-image\", Self::Block => \"drawing.import.dropped-block\", Self::Entity => \"drawing.import.dropped-entity\", Self::LineType => \"drawing.import.dropped-line-type\", Self::Gradient => \"drawing.import.dropped-gradient\", Self::Pattern => \"drawing.import.dropped-pattern\", Self::Clip => \"drawing.import.dropped-clip\", Self::Mask => \"drawing.import.dropped-mask\", Self::Annotation => \"drawing.import.dropped-annotation\", Self::Font => \"drawing.import.dropped-font\", Self::ColorSpace => \"drawing.import.dropped-color-space\", Self::HiddenText => \"drawing.import.dropped-hidden-text\", Self::Tilted => \"drawing.import.dropped-tilted-geometry\", Self::Overflow => \"drawing.import.dropped-too-many-objects\" }\n    }\n    fn label(self, german: bool) -> &'static str {\n"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧱️lift/🦀️.rs",
+   "find": "code: FaultCode::new(\"draw.import.dropped\"),",
+   "replace": "code: FaultCode::new(kind.code()),"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.path.offset-mixed\",",
+   "replace": "            (\"drawing.import.dropped-image\", LocalizedLabel::native(\"The pictures of the file were not imported.\", \"Die Bilder der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-block\", LocalizedLabel::native(\"The block references of the file were not imported.\", \"Die Blockreferenzen der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-entity\", LocalizedLabel::native(\"Unsupported elements of the file were not imported.\", \"Nicht unterstützte Elemente der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-line-type\", LocalizedLabel::native(\"The line types of the file were not imported.\", \"Die Linientypen der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-gradient\", LocalizedLabel::native(\"The gradients of the file were not imported.\", \"Die Verläufe der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-pattern\", LocalizedLabel::native(\"The pattern fills of the file were not imported.\", \"Die Musterfüllungen der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-clip\", LocalizedLabel::native(\"The clipping paths of the file were not imported.\", \"Die Beschneidungspfade der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-mask\", LocalizedLabel::native(\"The masks of the file were not imported.\", \"Die Masken der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-annotation\", LocalizedLabel::native(\"The annotations of the file were not imported.\", \"Die Anmerkungen der Datei wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-font\", LocalizedLabel::native(\"Fonts of the file were replaced by Anta.\", \"Schriften der Datei wurden durch Anta ersetzt.\")),\n            (\"drawing.import.dropped-color-space\", LocalizedLabel::native(\"Colours from an unsupported colour space are shown in black.\", \"Farben aus einem nicht unterstützten Farbraum werden schwarz gezeigt.\")),\n            (\"drawing.import.dropped-hidden-text\", LocalizedLabel::native(\"The invisible text of the file was not imported.\", \"Der unsichtbare Text der Datei wurde nicht übernommen.\")),\n            (\"drawing.import.dropped-tilted-geometry\", LocalizedLabel::native(\"Tilted or three-dimensional objects were not imported.\", \"Geneigte oder räumliche Objekte wurden nicht übernommen.\")),\n            (\"drawing.import.dropped-too-many-objects\", LocalizedLabel::native(\"Objects beyond the import limit were not imported.\", \"Objekte über der Importgrenze wurden nicht übernommen.\")),\n            (\"drawing.path.offset-empty\", LocalizedLabel::native(\"The outward offset came out empty, so nothing was changed. Try another distance.\", \"Der Versatz nach außen ergab nichts, daher wurde nichts geändert. Versuche einen anderen Abstand.\")),\n            (\"drawing.path.offset-mixed\","
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🪡️region-operations/🦀️.rs",
+   "find": "const EMPTY_OUTSET: &str = \"The outward offset came out empty and was not applied / Der Versatz nach außen ergab nichts und wurde nicht angewendet\";",
+   "replace": "const EMPTY_OUTSET: &str = \"drawing.path.offset-empty\";"
+  }
+ ],
+ "open": [
+  "Not compiled."
+ ]
+}

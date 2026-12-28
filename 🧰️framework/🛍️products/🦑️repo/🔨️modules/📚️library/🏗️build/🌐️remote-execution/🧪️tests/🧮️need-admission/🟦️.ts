@@ -114,7 +114,7 @@ test("the placement judges a gate action with the decision of the worker, whatev
 });
 
 test("a gate action refused for the momentary memory state starts no cool-down and takes the machine out of the gate placement until its next report",()=>{
- const now=0,cooldowns=new RefusalCooldownsV1({baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,scopes:readRemoteExecutionPolicyV1().server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},()=>now);
+ const now=0,cooldowns=new RefusalCooldownsV1({baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,kindMaximumSeconds:60,scopes:readRemoteExecutionPolicyV1().server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},()=>now);
  expect(cooldowns.refuse("w","memory",0,true)).toBeUndefined();
  expect(cooldowns.blocking("w",0)).toEqual([]);
  expect(cooldowns.refuse("w","memory",0)).toMatchObject({cause:"memory",streak:1});

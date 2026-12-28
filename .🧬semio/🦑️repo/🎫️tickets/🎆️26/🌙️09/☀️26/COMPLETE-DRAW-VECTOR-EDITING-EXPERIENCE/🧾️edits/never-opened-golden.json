@@ -1,0 +1,18 @@
+{
+ "plan": "never-opened-golden",
+ "owner": "a063",
+ "after": [
+  "check-in-load-law"
+ ],
+ "complete": true,
+ "note": "Run golden_drawings test first: does the drawing that never opens in the browser open natively?",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "let goldens: [(&str, &[u8], &[u8]); 2] = [",
+   "replace": "let goldens: [(&str, &[u8], &[u8]); 3] = [\n        (\"never-opened-in-the-browser\", include_bytes!(\"🧫️fixtures/never-opened.pack\"), include_bytes!(\"🧫️fixtures/never-opened.spr\")),"
+  }
+ ]
+}

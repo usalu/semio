@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/remote-execution/sidecar/awake/v1",
+  "title": "The duty of the build agent to keep its machine awake: how each operating system holds display, idle, disk and system sleep off, and the record the agent publishes about it",
+  "definitions": {
+    "Policy": {
+      "description": "EN: `switch` set to `off` in the service environment turns the duty off and ends a running holder. Every `intervalMilliseconds` the agent looks at the holder and starts a missing one; the record is published on a change and every `publishMilliseconds`, and is unreported after `staleSeconds`. `platforms` names per operating system the holder (`{service}` is the process of the replica service: the holder ends with it), the readers and the assertions that must be held; `null` is not implemented. No setting of the operating system is changed. DE: `switch` auf `off` in der Dienstumgebung schaltet die Pflicht ab und beendet einen laufenden Halter. Alle `intervalMilliseconds` prüft der Agent den Halter und startet einen fehlenden; der Eintrag erscheint bei einer Änderung und alle `publishMilliseconds` und gilt nach `staleSeconds` als nicht gemeldet. `platforms` nennt je Betriebssystem den Halter (`{service}` ist der Prozess des Replikdienstes: der Halter endet mit ihm), die Leser und die nötigen Zusicherungen; `null` ist nicht umgesetzt. Keine Einstellung des Betriebssystems wird geändert.",
+      "const": {
+        "switch": "SEMIO_AWAKE",
+        "file": "awake.json",
+        "serviceWord": "replica",
+        "intervalMilliseconds": 15000,
+        "settleMilliseconds": 1000,
+        "publishMilliseconds": 60000,
+        "staleSeconds": 300,
+        "platforms": {
+          "darwin": {
+            "holder": ["/usr/bin/caffeinate", "-dims", "-w", "{service}"],
+            "processes": ["/bin/ps", "-axo", "pid=,command="],
+            "assertions": ["/usr/bin/pmset", "-g", "assertions"],
+            "screen": ["/usr/sbin/ioreg", "-n", "Root", "-d", "1", "-w0"],
+            "required": ["PreventUserIdleDisplaySleep", "PreventUserIdleSystemSleep", "PreventDiskIdle", "PreventSystemSleep"]
+          },
+          "linux": null,
+          "win32": null
+        }
+      }
+    },
+    "State": {
+      "description": "EN: `held`: one holder runs and every required assertion is held. `partial`: some assertion is not held. `unverified`: the holder runs, but the assertions could not be read. `missing`: no holder runs. `no-service`: the replica service was not found. `disabled`: switched off. `unsupported`: not implemented on this operating system. DE: `held`: ein Halter läuft und jede nötige Zusicherung gilt. `partial`: eine Zusicherung fehlt. `unverified`: der Halter läuft, die Zusicherungen sind nicht lesbar. `missing`: kein Halter läuft. `no-service`: der Replikdienst wurde nicht gefunden. `disabled`: abgeschaltet. `unsupported`: auf diesem Betriebssystem nicht umgesetzt.",
+      "enum": ["held", "partial", "unverified", "missing", "no-service", "disabled", "unsupported"]
+    },
+    "Pid": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+    "Record": {
+      "description": "EN: `origins/<origin>/awake.json` of the fleet store. `starts` counts the holders this agent started, `sinceMs` is when the state began, `screenLocked` is `null` where unknown. DE: `origins/<origin>/awake.json` des Flottenspeichers. `starts` zählt die von diesem Agenten gestarteten Halter, `sinceMs` ist der Beginn des Zustands, `screenLocked` ist `null`, wenn unbekannt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "origin", "atMs", "sinceMs", "state", "service", "holder", "lacking", "starts", "screenLocked"],
+      "properties": {
+        "version": {"const": 1},
+        "origin": {"type": "string", "pattern": "^g[0-9]+-(server|m[0-9]+)$"},
+        "atMs": {"type": "integer", "minimum": 0},
+        "sinceMs": {"type": "integer", "minimum": 0},
+        "state": {"$ref": "#/definitions/State"},
+        "service": {"$ref": "#/definitions/Pid"},
+        "holder": {"$ref": "#/definitions/Pid"},
+        "lacking": {"type": "array", "items": {"type": "string"}},
+        "starts": {"type": "integer", "minimum": 0},
+        "screenLocked": {"oneOf": [{"type": "boolean"}, {"type": "null"}]}
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "started": "awake: started the holder {holder} for the service {service}",
+          "ended": "awake: ended the surplus holder {holder}",
+          "state": "awake: {state}",
+          "failed": "awake: the check failed: {reason}"
+        },
+        "de": {
+          "started": "Wachhalten: Halter {holder} für den Dienst {service} gestartet",
+          "ended": "Wachhalten: überzähligen Halter {holder} beendet",
+          "state": "Wachhalten: {state}",
+          "failed": "Wachhalten: die Prüfung ist fehlgeschlagen: {reason}"
+        }
+      }
+    }
+  }
+}

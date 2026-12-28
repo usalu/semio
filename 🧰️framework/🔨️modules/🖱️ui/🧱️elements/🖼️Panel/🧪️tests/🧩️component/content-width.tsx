@@ -7,7 +7,7 @@ import { singleTreeLeaf } from "../../../🧭️PanelTabBar/🟦️.tsx";
 import { panelWidthStyleV1 } from "../../📐️panel-fit/🟦️.ts";
 // #endregion 🔌️Adapters
 
-/** 📏️ An open panel is as wide as its widest row. Planned state: `Panel` does not size itself with `panelWidthStyleV1` yet; the case that asks for it fails until that is wired (after the release, checked in a browser). */
+/** 📏️ An open panel is as wide as its widest row. */
 // #region 📏️ContentWidth
 const description = "Removes the current selection from the artifact and keeps it for pasting";
 const item = { id: "cut", label: "Cut", description, actions: [] };
@@ -32,16 +32,16 @@ describe("📏️ a floating panel sizes to its content", () => {
   it.each(["bottom-left", "bottom-middle", "bottom-right"] as const)("%s takes its content width, bounded below by the request and above by the viewport", (anchor) => {
     const { root } = mount(anchor, 234);
     expect(root.style.width).toBe("fit-content");
-    expect(root.style.minWidth).toBe("min(234px, 45vw)");
-    expect(root.style.maxWidth).toBe("90vw");
+    expect(root.style.minWidth).toBe("min(234px, 45vw, 100%)");
+    expect(root.style.maxWidth).toBe("min(90vw, 100%)");
   });
 
   it.each(["top-left", "top-middle", "top-right"] as const)("%s sizes to its content like a footer panel, never pinned to the requested px", (anchor) => {
     for (const host of ["chrome", "panel"] as const) {
       const { root } = mount(anchor, 300, host);
       expect(root.style.width, `${anchor}:${host}`).toBe("fit-content");
-      expect(root.style.minWidth, `${anchor}:${host}`).toBe("min(300px, 45vw)");
-      expect(root.style.maxWidth, `${anchor}:${host}`).toMatch(/^(90vw|calc\(100% - \d+px\))$/);
+      expect(root.style.minWidth, `${anchor}:${host}`).toBe("min(300px, 45vw, 100%)");
+      expect(root.style.maxWidth, `${anchor}:${host}`).toBe("min(90vw, 100%)");
       expect(root.className).not.toMatch(/(?:^|\s)w-\[?\d+/);
       cleanup();
     }

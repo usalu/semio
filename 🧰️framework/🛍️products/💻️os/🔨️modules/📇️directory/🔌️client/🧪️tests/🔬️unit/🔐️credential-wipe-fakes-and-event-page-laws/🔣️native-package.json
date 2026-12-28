@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "ok",
+    "ok": true,
+    "requests": 3
+  },
+  {
+    "mode": "stale",
+    "ok": false,
+    "requests": 1
+  },
+  {
+    "mode": "receipt-tampered",
+    "ok": false,
+    "requests": 1
+  },
+  {
+    "mode": "component-tampered",
+    "ok": false,
+    "requests": 3
+  },
+  {
+    "mode": "missing",
+    "ok": false,
+    "requests": 1
+  }
+]

@@ -7,6 +7,7 @@
 
 // #region 🔌️Adapters
 import * as React from "react";
+import { focusTabByKey } from "../📑️Tabs/navigation.ts";
 import { type IconName } from "@semio-tech/assets";
 import { type DockSkeleton, type DockTabSkeleton } from "../../🔨️modules/🐳️dock-skeleton/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
@@ -396,8 +397,7 @@ const PanelTabInsertSlot: React.FC<{ readonly index: number; readonly excluded: 
  *
  * ♿️ Which tab is open was carried by `data-active`/`data-state` alone — styling hooks a screen reader
  * cannot read — so every tab in a bar announced identically and the open one was indistinguishable from the
- * rest. It is a toggle (pressing the open tab folds it), so `aria-pressed` is its state, mirroring the
- * `data-state="on"` the active colour already keys off: a folded panel's active tab is not pressed, nothing is showing.
+ * rest. It is a toggle (pressing the open tab folds it), so `aria-pressed` reflects which content is open independently of the active colour.
  * @see https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction
  */
 const PanelTabButton: React.FC<{
@@ -417,9 +417,9 @@ const PanelTabButton: React.FC<{
   readonly dock: PanelDockContextValue | null;
   readonly onSelect: (tabId: string) => void;
   readonly compactLabels: boolean;
-  readonly grouped: boolean;
+  readonly groupTabIndex?: 0 | -1;
   readonly wrap: boolean;
-}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, grouped, wrap }) => {
+}> = ({ tab, variant, buttonClass, tabSlot, isActive, showActiveColor, stackIndex, stackSize, isDragSource, isChildDropTarget, isNestReady, isUnitDropReady, anchor, dock, onSelect, compactLabels, groupTabIndex, wrap }) => {
   const Icon = tab.icon;
   const inlineText = useControlInlineText(tab.id, tab.name);
   const surfaceDrag = useUiDriverDragSurface();
@@ -432,6 +432,7 @@ const PanelTabButton: React.FC<{
   return (
     <ChromeControlHint id={tab.id} text={tab.name}>
       <button
+        type="button"
         data-slot={`${tabSlot}-tab-button`}
         data-shared-border-cell=""
         data-hover-scope
@@ -444,7 +445,11 @@ const PanelTabButton: React.FC<{
         data-level={level}
         data-active={isActive ? "true" : undefined}
         data-state={isActive && showActiveColor ? "on" : undefined}
-        {...(grouped ? { role: "tab", "aria-selected": isActive && showActiveColor } : { "aria-pressed": isActive && showActiveColor })}
+        {...(groupTabIndex !== undefined ? { role: "tab", "aria-selected": isActive, tabIndex: groupTabIndex } : { "aria-pressed": isActive })}
+        onKeyDown={groupTabIndex === undefined ? undefined : event => {
+          const next = focusTabByKey(event, "horizontal", "ltr");
+          if (next?.dataset.tabId !== undefined && next.getAttribute("aria-selected") !== "true") onSelect(next.dataset.tabId);
+        }}
         onClick={() => onSelect(tab.id)}
         onPointerDown={draggable && surfaceDrag ? (event) => dock!.startTabDrag(anchor!, tab.id, tab.name, event) : undefined}
         onDragEnter={anchor && dock && tab.kind === "leaf" ? unitOver.bind.onDragEnter : undefined}
@@ -515,7 +520,9 @@ interface PanelTabRowProps {
   readonly tabs: readonly PanelTabNode[];
   readonly activeId?: string;
   readonly onSelect: (tabId: string) => void;
-  /** 🎨️ Paints the active tab's fill/border — off for a folded {@link Panel}, whose button group shouldn't claim a tab is "active" while nothing is showing. */
+  /** 🪟 Whether the panel shows its selected content. */
+  readonly panelOpen?: boolean;
+  /** 🎨 Paint the active fill without changing selection or the shared edge. */
   readonly showActiveColor?: boolean;
   /** 🎀️ Stacking direction from {@link PanelTabBar} — flips the row's divider to the content-facing side for `"panel"` variant. */
   readonly direction?: "up" | "down";
@@ -533,7 +540,7 @@ interface PanelTabRowProps {
 const TAB_ARROW_ROOM = "2rem";
 
 /** ↔️ Whether a horizontally scrolling tab row hides tabs before or after what it shows, and the one step its arrows move. When the focused arrow is about to go, focus moves to the tab at that edge. */
-function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, contentKey: string) {
+function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, contentKey: string, wrap: boolean) {
   const [hidden, setHidden] = reactHostPort.useState({ back: false, forward: false });
   const arrows = reactHostPort.useRef<{ back: HTMLButtonElement | null; forward: HTMLButtonElement | null }>({ back: null, forward: null });
   reactHostPort.useLayoutEffect(() => {
@@ -550,27 +557,38 @@ function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, conte
     };
     measure();
     row.addEventListener("scroll", measure, { passive: true });
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    const cap = wrap ? row.closest<HTMLElement>("[data-window-frame-chip]") : null;
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      measure();
+      if (!cap || cap.scrollHeight <= cap.clientHeight) return;
+      const button = cap.querySelector<HTMLElement>("button[data-tab-id]:focus") ?? Array.from(cap.querySelectorAll<HTMLElement>('button[data-tab-id][data-active="true"]')).at(-1);
+      if (!button || !row.contains(button)) return;
+      const bounds = cap.getBoundingClientRect();
+      const tab = button.getBoundingClientRect();
+      if (tab.top < bounds.top) cap.scrollTop -= bounds.top - tab.top;
+      else if (tab.bottom > bounds.bottom) cap.scrollTop += tab.bottom - bounds.bottom;
+    }) : null;
+    if (cap) observer?.observe(cap);
     for (const element of [row, ...row.children]) observer?.observe(element);
     return () => {
       row.removeEventListener("scroll", measure);
       observer?.disconnect();
     };
-  }, [rowRef, contentKey]);
+  }, [rowRef, contentKey, wrap]);
   const scroll = (direction: 1 | -1): void => rowRef.current?.scrollBy({ left: direction * rowRef.current.clientWidth * 0.8, behavior: "smooth" });
   const fade = hidden.back || hidden.forward ? `linear-gradient(to right, ${hidden.back ? `transparent, black ${TAB_ARROW_ROOM}` : "black"}, ${hidden.forward ? `black calc(100% - ${TAB_ARROW_ROOM}), transparent` : "black"})` : undefined;
   return { hidden, arrows, scroll, style: fade === undefined ? undefined : { maskImage: fade, scrollPaddingInline: TAB_ARROW_ROOM } };
 }
 
 /** 🗂️ One row of sibling tabs; stacked by {@link PanelTabBar} into a {@link Ribbon}. Tab rows keep declared left-to-right order independently of a right anchor's spatially mirrored panel flow, so folding and unfolding never reverses visual or keyboard progression. */
-const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName, wrap = false }) => {
+const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath = [], tabs, activeId, onSelect, panelOpen = true, showActiveColor = true, direction = "down", fullWidth = false, compactLabels = false, parentName, wrap = false }) => {
   const groupLabel = useLabel("ui.tree.tabGroups", { target: parentName ?? "" });
   const barRef = reactHostPort.useRef<HTMLDivElement>(null);
   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const dock = usePanelDockContext();
   const tabSlot = variant === "mobile" ? "mobile-panel" : "panel";
   const sortedTabs = reactHostPort.useMemo(() => [...tabs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [tabs]);
-  const resolvedActiveId = activeId;
+  const resolvedActiveId = panelOpen ? activeId : undefined;
 
   const tabIdsKey = sortedTabs.map((tab) => tab.id).join("\u0000");
   reactHostPort.useLayoutEffect(() => {
@@ -581,7 +599,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
     activeButton?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [resolvedActiveId, tabIdsKey, tabSlot]);
 
-  const overflow = useTabRowOverflow(barRef, `${tabIdsKey}\u0000${compactLabels}`);
+  const overflow = useTabRowOverflow(barRef, `${tabIdsKey}\u0000${compactLabels}`, wrap);
   const earlierLabel = useLabel("ui.tree.tabsEarlier");
   const laterLabel = useLabel("ui.tree.tabsLater");
 
@@ -599,7 +617,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
 
   const resolvedVariant = variant === "chrome" ? "panel" : variant;
   const frameClass = resolvedVariant !== "panel" ? mobilePanelTabBarClass : wrap ? panelWrappedTabBarClass : panelAnchorTabBarClass;
-  const edge = panelTabBarEdge(resolvedVariant, direction, showActiveColor);
+  const edge = panelTabBarEdge(resolvedVariant, direction, panelOpen);
   const buttonClass = resolvedVariant === "mobile" ? mobilePanelTabButtonClass : panelAnchorTabButtonClass;
   const dropTarget = dock?.dropTarget;
   const isDropRow = Boolean(anchor && dropTarget?.kind === "insert" && dropTarget.anchor === anchor && dropTarget.parentPath.length === parentPath.length && dropTarget.parentPath.every((id, index) => id === parentPath[index]));
@@ -638,7 +656,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
               onSelect={onSelect}
               compactLabels={compactLabels}
               wrap={wrap}
-              grouped={parentName !== undefined}
+              groupTabIndex={parentName === undefined ? undefined : isActive || (resolvedActiveId === undefined && index === 0) ? 0 : -1}
             />
           </React.Fragment>
         );
@@ -648,8 +666,8 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
     {(["back", "forward"] as const).map((side) =>
       overflow.hidden[side] ? (
         <button
-          {...sharedBorderlessBoxProps}
           key={side}
+          {...sharedBorderlessBoxProps}
           ref={(element) => {
             overflow.arrows.current[side] = element;
           }}
@@ -683,7 +701,9 @@ export interface PanelTabBarProps {
   readonly startDepth?: number;
   /** 🛑️ Stops after this many emitted rows — `1` is the generalization of the old "root row only" (a folded {@link Panel}'s button group, or a chrome-hosted bar, both of which only ever show one row). */
   readonly maxRows?: number;
-  /** 🌈️ Paints the active tab's fill/border — off for a folded {@link Panel}, whose button group shouldn't claim a tab is "active" while nothing is showing. */
+  /** 🪟 Whether the panel shows its selected content. */
+  readonly panelOpen?: boolean;
+  /** 🎨 Paint the active fill without changing selection or the shared edge. */
   readonly showActiveColor?: boolean;
   /** 🔤️ Renders every chip icon-only, its name kept as the button's accessible name (visually hidden, never
    * dropped) — the tablet footer, whose full labelled chrome is wider than a 768–1023 px viewport and would clip its
@@ -694,7 +714,7 @@ export interface PanelTabBarProps {
 }
 
 /** 🦓️ Panel tab strip shared by {@link Panel}, {@link PanelChromeTabBar}, and Layout's private mobile panel — one {@link PanelTabRow} per tree level (within `[startDepth, startDepth + maxRows)`), stacked in a {@link Ribbon}. */
-export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, showActiveColor = true, compactLabels = false, wrap = false }) => {
+export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs, activePath, onActivePathChange, direction = "down", startDepth = 0, maxRows = Infinity, panelOpen = true, showActiveColor = true, compactLabels = false, wrap = false }) => {
   const rows: RibbonRow[] = [];
   let level = tabs;
   let depth = 0;
@@ -714,6 +734,7 @@ export const PanelTabBar: React.FC<PanelTabBarProps> = ({ variant, anchor, tabs,
             parentPath={parentPath}
             tabs={sorted}
             activeId={activeId}
+            panelOpen={panelOpen}
             onSelect={(tabId) => onActivePathChange([...activePath.slice(0, rowDepth), tabId])}
             showActiveColor={showActiveColor}
             direction={direction}

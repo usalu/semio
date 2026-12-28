@@ -1,0 +1,181 @@
+{
+ "plan": "text bold faces (optional: only after the user approves the two Libertinus files)",
+ "owner": "main session",
+ "after": [
+  "text-weight"
+ ],
+ "complete": false,
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️waiting-for-decision/fonts/🏋️LibertinusSerif-Bold.otf",
+   "to": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🏋️LibertinusSerif-Bold.otf"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️waiting-for-decision/fonts/💪️LibertinusSerif-BoldItalic.otf",
+   "to": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/💪️LibertinusSerif-BoldItalic.otf"
+  }
+ ],
+ "edits": [
+  {
+   "id": "F13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🔤️family/🦀️.rs",
+   "find": " /// ⚖️ Whether the family ships a face of this weight and slant; no other face is ever derived from one.\n pub const fn has_face(self,weight:u16,italic:bool)->bool{weight==400&&(!italic||self.has_italic())}\n /// 🔤️ Catalogue name of the face that sets the family upright or italic.\n pub const fn face(self,italic:bool)->&'static str{match(self,italic){(Self::LibertinusSerif,true)=>\"Libertinus Serif Italic\",_=>self.catalog_family()}}\n pub fn from_catalog_family(value:&str)->Result<Self,&'static str>{match value{\"Anta\"=>Ok(Self::Anta),\"Kelly Slab\"=>Ok(Self::KellySlab),\"Share Tech Mono\"=>Ok(Self::ShareTechMono),\"Noto Emoji\"=>Ok(Self::NotoEmoji),\"Libertinus Serif\"|\"Libertinus Serif Italic\"=>Ok(Self::LibertinusSerif),_=>Err(\"drawing.text.font\")}}\n",
+   "replace": " /// ⚖️ Whether the family ships a face of this weight and slant; no other face is ever derived from one.\n pub const fn has_face(self,weight:u16,italic:bool)->bool{(weight==400||weight==700&&matches!(self,Self::LibertinusSerif))&&(!italic||self.has_italic())}\n /// 🔤️ Catalogue name of the face that sets the family at this weight and slant.\n pub const fn face(self,weight:u16,italic:bool)->&'static str{match(self,weight,italic){(Self::LibertinusSerif,700,false)=>\"Libertinus Serif Bold\",(Self::LibertinusSerif,700,true)=>\"Libertinus Serif Bold Italic\",(Self::LibertinusSerif,_,true)=>\"Libertinus Serif Italic\",_=>self.catalog_family()}}\n pub fn from_catalog_family(value:&str)->Result<Self,&'static str>{match value{\"Anta\"=>Ok(Self::Anta),\"Kelly Slab\"=>Ok(Self::KellySlab),\"Share Tech Mono\"=>Ok(Self::ShareTechMono),\"Noto Emoji\"=>Ok(Self::NotoEmoji),\"Libertinus Serif\"|\"Libertinus Serif Italic\"|\"Libertinus Serif Bold\"|\"Libertinus Serif Bold Italic\"=>Ok(Self::LibertinusSerif),_=>Err(\"drawing.text.font\")}}\n"
+  },
+  {
+   "id": "F14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts",
+   "find": "/** ⚖️ Whether the family ships a face of this weight and slant; no other face is ever derived from one. */\nexport function drawingFontHasFace(family:DrawingFontFamily,weight:number,italic:boolean):boolean{return weight===400&&(!italic||drawingFontHasItalic(family));}\n/** 🔤️ Catalogue name of the face that sets the family upright or italic. */\nexport function drawingFontFace(family:DrawingFontFamily,italic:boolean):string{return italic&&drawingFontHasItalic(family)?\"Libertinus Serif Italic\":drawingFontCatalogFamily(family);}\n\nexport function drawingFontFamilyFromCatalog(value:string):DrawingFontFamily{for(const family of DRAWING_FONT_FAMILIES)if(drawingFontFace(family,false)===value||drawingFontFace(family,true)===value)return family;throw Error(\"drawing.text.font\");}",
+   "replace": "/** ⚖️ Whether the family ships a face of this weight and slant; no other face is ever derived from one. */\nexport function drawingFontHasFace(family:DrawingFontFamily,weight:number,italic:boolean):boolean{return(weight===400||weight===700&&family===\"libertinusSerif\")&&(!italic||drawingFontHasItalic(family));}\n/** 🔤️ Catalogue name of the face that sets the family at this weight and slant. */\nexport function drawingFontFace(family:DrawingFontFamily,weight:number,italic:boolean):string{if(family!==\"libertinusSerif\")return drawingFontCatalogFamily(family);return`Libertinus Serif${weight===700?\" Bold\":\"\"}${italic?\" Italic\":\"\"}`;}\n\nexport function drawingFontFamilyFromCatalog(value:string):DrawingFontFamily{for(const family of DRAWING_FONT_FAMILIES)for(const weight of[400,700])if(drawingFontFace(family,weight,false)===value||drawingFontFace(family,weight,true)===value)return family;throw Error(\"drawing.text.font\");}"
+  },
+  {
+   "id": "F50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔮️oracle.mjs",
+   "find": "if(n.typography?.italic)check(n.fontFamily,{const:'libertinusSerif'});if(n.typography?.weight!==undefined){check(n.typography.weight,{enum:[400]});}",
+   "replace": "if(n.typography?.italic)check(n.fontFamily,{const:'libertinusSerif'});if(n.typography?.weight!==undefined){check(n.typography.weight,{enum:[400,700]});if(n.typography.weight===700)check(n.fontFamily,{const:'libertinusSerif'});}"
+  },
+  {
+   "id": "F51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️.json",
+   "find": "    {\n      \"name\": \"Bold Libertinus Text Without A Shipped Bold Face\",\n      \"patch\": [\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/fontFamily\",\n          \"value\": \"libertinusSerif\"\n        },\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/typography\",\n          \"value\": {\n            \"weight\": 700\n          }\n        }\n      ],\n      \"valid\": false\n    },\n    {\n      \"name\": \"Bold Without Bold Face\",\n      \"patch\": [\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/typography\",\n          \"value\": {\n            \"weight\": 700\n          }\n        }\n      ],\n      \"valid\": false\n    },\n    {\n      \"name\": \"Text Follows A Path\",",
+   "replace": "    {\n      \"name\": \"Bold Libertinus Text\",\n      \"patch\": [\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/fontFamily\",\n          \"value\": \"libertinusSerif\"\n        },\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/typography\",\n          \"value\": {\n            \"weight\": 700\n          }\n        }\n      ],\n      \"valid\": true\n    },\n    {\n      \"name\": \"Bold Without Bold Face\",\n      \"patch\": [\n        {\n          \"op\": \"add\",\n          \"path\": \"/layers/0/children/1/typography\",\n          \"value\": {\n            \"weight\": 700\n          }\n        }\n      ],\n      \"valid\": false\n    },\n    {\n      \"name\": \"Text Follows A Path\","
+  },
+  {
+   "id": "F58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.text.style-needs-text\", LocalizedLabel::native(\"Select a text layer to make it bold or italic.\", \"Wähle eine Textebene aus, um sie fett oder kursiv zu setzen.\")),\n            (\"drawing.text.no-bold-face\", LocalizedLabel::native(\"This font has no bold face, so the text was not changed.\", \"Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert.\")),\n            (\"drawing.text.no-italic-face\", LocalizedLabel::native(\"This font has no italic face, so the text was not changed. Libertinus Serif has one.\", \"Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen.\")),\n            (\"drawing.document.text-can-only-follow-a-path-or-shape-layer\"",
+   "replace": "            (\"drawing.text.style-needs-text\", LocalizedLabel::native(\"Select a text layer to make it bold or italic.\", \"Wähle eine Textebene aus, um sie fett oder kursiv zu setzen.\")),\n            (\"drawing.text.no-bold-face\", LocalizedLabel::native(\"This font has no bold face, so the text was not changed. Libertinus Serif has one.\", \"Diese Schrift hat keinen fetten Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen.\")),\n            (\"drawing.text.no-italic-face\", LocalizedLabel::native(\"This font has no italic face, so the text was not changed. Libertinus Serif has one.\", \"Diese Schrift hat keinen kursiven Schnitt, deshalb wurde der Text nicht geändert. Libertinus Serif hat einen.\")),\n            (\"drawing.document.text-can-only-follow-a-path-or-shape-layer\""
+  },
+  {
+   "id": "F77",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    if !text_layer.font_family.has_italic() {\n        items.try_push(ui::tree_item(ui::Label(text(labels.font_single_face.as_str())?)).try_id(format!(\"{ROOT}.font.single-face\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n    }\n    let Ok((missing, features)) = semio_s_artifact_draw_drawing_scene::text::font_report(",
+   "replace": "    if !text_layer.font_family.has_face(700, false) {\n        items.try_push(ui::tree_item(ui::Label(text(labels.font_single_face.as_str())?)).try_id(format!(\"{ROOT}.font.single-face\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n    }\n    let Ok((missing, features)) = semio_s_artifact_draw_drawing_scene::text::font_report("
+  },
+  {
+   "id": "F78",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "text_weight: native_en \"Weight\", native_de \"Schriftstärke\", reuse_en \"Weight\", reuse_de \"Schriftstärke\";\n        text_weight_regular: native_en \"Regular\", native_de \"Normal\", reuse_en \"Regular\", reuse_de \"Normal\";\n        text_weight_bold: native_en \"Bold\", native_de \"Fett\", reuse_en \"Bold\", reuse_de \"Fett\";\n        font_single_face: native_en \"This font has one face only: no bold, no italic. Libertinus Serif has an italic.\", native_de \"Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat einen Kursivschnitt.\", reuse_en \"This font has one face only: no bold, no italic. Libertinus Serif has an italic.\", reuse_de \"Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat einen Kursivschnitt.\";\n                text_path_start_offset: native_en ",
+   "replace": "text_weight: native_en \"Weight\", native_de \"Schriftstärke\", reuse_en \"Weight\", reuse_de \"Schriftstärke\";\n        text_weight_regular: native_en \"Regular\", native_de \"Normal\", reuse_en \"Regular\", reuse_de \"Normal\";\n        text_weight_bold: native_en \"Bold\", native_de \"Fett\", reuse_en \"Bold\", reuse_de \"Fett\";\n        font_single_face: native_en \"This font has one face only: no bold, no italic. Libertinus Serif has both.\", native_de \"Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat beides.\", reuse_en \"This font has one face only: no bold, no italic. Libertinus Serif has both.\", reuse_de \"Diese Schrift hat nur einen Schnitt: kein Fett, kein Kursiv. Libertinus Serif hat beides.\";\n                text_path_start_offset: native_en "
+  },
+  {
+   "id": "F15",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "pub static FONT_SOURCES:[FontSourceLocation;22]=[",
+   "replace": "pub static FONT_SOURCES:[FontSourceLocation;24]=["
+  },
+  {
+   "id": "F16",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "🖋️LibertinusSerif-Italic.otf\"))},\n",
+   "replace": "🖋️LibertinusSerif-Italic.otf\"))},\nFontSourceLocation{family:\"Libertinus Serif Bold\",id:\"bold\",bytes:StaticFontBytes(include_bytes!(\"../../../../📚️compiler/🌍️world/🔤️fonts/🏋️LibertinusSerif-Bold.otf\"))},\n FontSourceLocation{family:\"Libertinus Serif Bold Italic\",id:\"bold-italic\",bytes:StaticFontBytes(include_bytes!(\"../../../../📚️compiler/🌍️world/🔤️fonts/💪️LibertinusSerif-BoldItalic.otf\"))},\n"
+  },
+  {
+   "id": "F17",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🟦️.ts",
+   "find": "🖋️LibertinusSerif-Italic.otf\",import.meta.url)},\n",
+   "replace": "🖋️LibertinusSerif-Italic.otf\",import.meta.url)},\n {family:\"Libertinus Serif Bold\",id:\"bold\",url:new URL(\"../../../../📚️compiler/🌍️world/🔤️fonts/🏋️LibertinusSerif-Bold.otf\",import.meta.url)},\n {family:\"Libertinus Serif Bold Italic\",id:\"bold-italic\",url:new URL(\"../../../../📚️compiler/🌍️world/🔤️fonts/💪️LibertinusSerif-BoldItalic.otf\",import.meta.url)},\n"
+  },
+  {
+   "id": "F18",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"Libertinus Serif Italic\"]",
+   "replace": "\"Libertinus Serif Italic\",\"Libertinus Serif Bold\",\"Libertinus Serif Bold Italic\"]"
+  },
+  {
+   "id": "F19",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧬️schema/🔣️.json",
+   "find": "\"Libertinus Serif Italic\"]",
+   "replace": "\"Libertinus Serif Italic\",\"Libertinus Serif Bold\",\"Libertinus Serif Bold Italic\"]"
+  },
+  {
+   "id": "F20",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧬️schema/🔣️.json",
+   "find": "\"minItems\":6,\"maxItems\":6",
+   "replace": "\"minItems\":8,\"maxItems\":8"
+  },
+  {
+   "id": "F21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "));\n    let face = family.face(typography.italic_or_default())",
+   "replace": "));\n    let face = family.face(typography.weight_or_default(), typography.italic_or_default())"
+  },
+  {
+   "id": "F22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "};\n    let face = family.face(typography.italic_or_default())",
+   "replace": "};\n    let face = family.face(typography.weight_or_default(), typography.italic_or_default())"
+  },
+  {
+   "id": "F23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "family.face(typography.italic_or_default())",
+   "replace": "family.face(typography.weight_or_default(), typography.italic_or_default())"
+  },
+  {
+   "id": "F24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "if typography.is_some_and(|value|value.italic_or_default()){5}else{4}};",
+   "replace": "match typography.map_or((400,false),|value|(value.weight_or_default(),value.italic_or_default())){(700,false)=>6,(700,true)=>7,(_,true)=>5,_=>4}};"
+  },
+  {
+   "id": "F25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "font_family.face(typography.is_some_and(|value|value.italic_or_default())),400,",
+   "replace": "font_family.face(typography.map_or(400,|value|value.weight_or_default()),typography.is_some_and(|value|value.italic_or_default())),400,"
+  },
+  {
+   "id": "F26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "catalog:[Option<FontCatalogAdmissionJob>;6],fonts:[Vec<AdmittedFont<FontBytes>>;6]",
+   "replace": "catalog:[Option<FontCatalogAdmissionJob>;8],fonts:[Vec<AdmittedFont<FontBytes>>;8]"
+  },
+  {
+   "id": "F27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🟦️.ts",
+   "find": "drawingFontFace(parseDrawingFontFamily(content.fontFamily),content.typography?.italic===true)",
+   "replace": "drawingFontFace(parseDrawingFontFamily(content.fontFamily),content.typography?.weight??400,content.typography?.italic===true)"
+  },
+  {
+   "id": "F28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🟦️.ts",
+   "find": "#face5:RetainedWorkBuffer<FontFace>|null=null;",
+   "replace": "#face5:RetainedWorkBuffer<FontFace>|null=null;#face6:RetainedWorkBuffer<FontFace>|null=null;#face7:RetainedWorkBuffer<FontFace>|null=null;"
+  },
+  {
+   "id": "F29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🟦️.ts",
+   "find": "case\"Libertinus Serif\":return this.#face4;default:return this.#face5;}}",
+   "replace": "case\"Libertinus Serif\":return this.#face4;case\"Libertinus Serif Italic\":return this.#face5;case\"Libertinus Serif Bold\":return this.#face6;default:return this.#face7;}}"
+  },
+  {
+   "id": "F30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🟦️.ts",
+   "find": "case\"Libertinus Serif\":this.#face4=value;break;default:this.#face5=value;}",
+   "replace": "case\"Libertinus Serif\":this.#face4=value;break;case\"Libertinus Serif Italic\":this.#face5=value;break;case\"Libertinus Serif Bold\":this.#face6=value;break;default:this.#face7=value;}"
+  },
+  {
+   "id": "F31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🟦️.ts",
+   "find": "   if(this.#face5){if(!retireRetainedWorkBuffer(this.#face5,work,turn))return false;this.#face5=null;turn.commitActualWork();return false;}\n",
+   "replace": "   if(this.#face5){if(!retireRetainedWorkBuffer(this.#face5,work,turn))return false;this.#face5=null;turn.commitActualWork();return false;}\n   if(this.#face6){if(!retireRetainedWorkBuffer(this.#face6,work,turn))return false;this.#face6=null;turn.commitActualWork();return false;}\n   if(this.#face7){if(!retireRetainedWorkBuffer(this.#face7,work,turn))return false;this.#face7=null;turn.commitActualWork();return false;}\n"
+  },
+  {
+   "id": "FL1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🔤️text-style/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"file\": \"🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf\",\n          \"weight\": 400,\n          \"italic\": true\n        }",
+   "replace": "\"file\": \"🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf\",\n          \"weight\": 400,\n          \"italic\": true\n        },\n        {\n          \"file\": \"🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🏋️LibertinusSerif-Bold.otf\",\n          \"weight\": 700,\n          \"italic\": false\n        },\n        {\n          \"file\": \"🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/💪️LibertinusSerif-BoldItalic.otf\",\n          \"weight\": 700,\n          \"italic\": true\n        }"
+  },
+  {
+   "id": "FL2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🔤️text-style/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "  \"cases\": [\n    {\n      \"name\": \"bold without a shipped bold face\",\n      \"operation\": \"toggleBold\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"refusal\": \"drawing.text.no-bold-face\"\n      }\n    },\n    {\n      \"name\": \"italic on\",\n      \"operation\": \"toggleItalic\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"a\",\n            \"weight\": 400,\n            \"italic\": true\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"italic off\",\n      \"operation\": \"toggleItalic\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": true\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"a\",\n            \"weight\": 400,\n            \"italic\": false\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"mixed selection turns all italic\",\n      \"operation\": \"toggleItalic\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": true\n        },\n        {\n          \"id\": \"b\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"b\",\n            \"weight\": 400,\n            \"italic\": true\n          }\n        ]\n      }\n    },\n",
+   "replace": "  \"cases\": [\n    {\n      \"name\": \"bold on\",\n      \"operation\": \"toggleBold\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"a\",\n            \"weight\": 700,\n            \"italic\": false\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"bold off\",\n      \"operation\": \"toggleBold\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 700,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"a\",\n            \"weight\": 400,\n            \"italic\": false\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"mixed selection turns all bold\",\n      \"operation\": \"toggleBold\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 700,\n          \"italic\": false\n        },\n        {\n          \"id\": \"b\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 400,\n          \"italic\": true\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"b\",\n            \"weight\": 700,\n            \"italic\": true\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"italic keeps bold\",\n      \"operation\": \"toggleItalic\",\n      \"texts\": [\n        {\n          \"id\": \"a\",\n          \"family\": \"libertinusSerif\",\n          \"weight\": 700,\n          \"italic\": false\n        }\n      ],\n      \"expected\": {\n        \"changes\": [\n          {\n            \"id\": \"a\",\n            \"weight\": 700,\n            \"italic\": true\n          }\n        ]\n      }\n    },\n"
+  }
+ ],
+ "open": [
+  "Apply only when the user has approved adding the two fonts (🗃️waiting-for-decision/fonts/README.md)",
+  "The moves need the two files in the waiting folder; if they still lie in the compiler fonts folder, drop `moves`",
+  "COMPILER+TEST: nothing of the Rust was compiled"
+ ]
+}

@@ -32,7 +32,7 @@ fn original_manifest_metadata_survives_a_burst_under_shrunken_turns(){
 
 #[test]
 fn abandoned_archive_response_keeps_its_recovery_lease(){
- semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::tests::abandoned_archive_response_keeps_its_recovery_lease();
+ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::archive_tests::abandoned_archive_response_keeps_its_recovery_lease();
 }
 
 struct Rig{caller:OriginalJobFixtureCaller,decoder:OriginalJobDecodeOwner,stock:RetainedCloneGrant,calls:usize,born:usize,released:usize,seed:usize}

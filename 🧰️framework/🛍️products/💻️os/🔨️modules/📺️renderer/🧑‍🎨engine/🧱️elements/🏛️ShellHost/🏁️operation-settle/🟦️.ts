@@ -21,6 +21,35 @@ export const OPERATION_SETTLE_RING_SLOTS = 64;
  * able to recover from a lost frame, never wedge on one. */
 export const OPERATION_SETTLE_WATCHDOG_MS = 30_000;
 
+const operationStallWatchers = new Map<string, Set<Readonly<{ operation: bigint; rearm: () => void }>>>();
+
+/** 🚶️ Restarts the wait of every operation admitted after `operation` in the same lane: the queue ahead of them moved. */
+export function operationProgressedV1(lane: string, operation: bigint): void {
+  for (const watcher of operationStallWatchers.get(lane) ?? []) if (watcher.operation > operation) watcher.rearm();
+}
+
+/** ⏳️ Calls `stalled` once [`OPERATION_SETTLE_WATCHDOG_MS`] passed in which nothing admitted before `operation` completed, so
+ * input queued behind slower work waits for its turn instead of being reported unconfirmed. Answers the stop. */
+export function watchOperationStallV1(lane: string, operation: bigint, stalled: () => void): () => void {
+  const watchers = operationStallWatchers.get(lane) ?? new Set();
+  operationStallWatchers.set(lane, watchers);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const watcher = {
+    operation,
+    rearm: (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(stalled, OPERATION_SETTLE_WATCHDOG_MS);
+    },
+  };
+  watchers.add(watcher);
+  watcher.rearm();
+  return () => {
+    clearTimeout(timer);
+    watchers.delete(watcher);
+    if (watchers.size === 0 && operationStallWatchers.get(lane) === watchers) operationStallWatchers.delete(lane);
+  };
+}
+
 /** 📌️ Uncommitted-since-last-checkpoint count, derived purely from a projection's entries (no new wire field): every applied
  * `mutation`-kind entry counts, reset to 0 the moment a `commitCheckpoint` (`kind: "history"`) entry is seen — mirrors
  * `store::uncommitted_edit_ids`'s own "since the last Change" semantics closely enough for an auto-checkin heuristic
@@ -210,16 +239,19 @@ export function createOperationSettleV1() {
   type Waiter = { resolve: (value: Completion | null) => void };
   const handles = new WeakMap<Handle, number>();
   let nextHandle = 0;
-  const keyOf = (handle: Handle, instanceId: number, operation: bigint) => {
+  const handleId = (handle: Handle) => {
     let id = handles.get(handle);
     if (id === undefined) { id = ++nextHandle; handles.set(handle, id); }
-    return `${id}:${operationSettleKeyV1(instanceId, operation)}`;
+    return id;
   };
+  const keyOf = (handle: Handle, instanceId: number, operation: bigint) => `${handleId(handle)}:${operationSettleKeyV1(instanceId, operation)}`;
+  const laneOf = (handle: Handle, instanceId: number) => `${handleId(handle)}:${instanceId}`;
   const waiters = new Map<string, Waiter>();
   const settled = new Map<string, Completion>();
   return {
     settle(handle: Handle, completion: Completion): void {
       const key = keyOf(handle, completion.instanceId, completion.operation);
+      operationProgressedV1(laneOf(handle, completion.instanceId), completion.operation);
       const waiter = waiters.get(key);
       if (waiter) { waiter.resolve(completion); return; }
       if (completion.fault === undefined && settled.get(key)?.fault !== undefined) return;
@@ -234,9 +266,9 @@ export function createOperationSettleV1() {
       if (existing !== undefined) { settled.delete(key); return Promise.resolve(existing); }
       if (signal?.aborted || waiters.size >= OPERATION_SETTLE_WAITER_SLOTS || waiters.has(key)) return Promise.resolve(null);
       return new Promise(resolve => {
-        const finish = (value: Completion | null) => { waiters.delete(key); clearTimeout(timer); signal?.removeEventListener("abort", abort); resolve(value); };
+        const finish = (value: Completion | null) => { waiters.delete(key); stop(); signal?.removeEventListener("abort", abort); resolve(value); };
         const abort = () => finish(null);
-        const timer = setTimeout(abort, OPERATION_SETTLE_WATCHDOG_MS);
+        const stop = watchOperationStallV1(laneOf(handle, instanceId), operation, abort);
         waiters.set(key, { resolve: finish });
         signal?.addEventListener("abort", abort, { once: true });
       });

@@ -9,14 +9,18 @@
       "label": "X coordinate",
       "description": "Millimetres",
       "error": "Outside the allowed range",
-      "explicit": "Horizontal coordinate"
+      "explicit": "Horizontal coordinate",
+      "otherLabel": "Y coordinate"
     },
     {
       "locale": "de",
       "label": "X-Koordinate",
       "description": "Millimeter",
       "error": "Außerhalb des zulässigen Bereichs",
-      "explicit": "Horizontale Koordinate"
+      "explicit": "Horizontale Koordinate",
+      "otherLabel": "Y-Koordinate"
     }
-  ]
+  ],
+  "otherField": "origin.y.axis",
+  "otherControl": "origin.y.input"
 }

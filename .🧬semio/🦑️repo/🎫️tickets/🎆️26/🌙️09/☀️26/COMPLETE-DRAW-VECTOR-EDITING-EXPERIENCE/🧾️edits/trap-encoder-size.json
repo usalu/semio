@@ -1,0 +1,67 @@
+{
+ "plan": "🧾️edits/trap-encoder-size.json",
+ "owner": "main session",
+ "after": [
+  "trap-encoder"
+ ],
+ "complete": true,
+ "note": "A structured export copied the whole SVG against one turn's copy and capacity grant, so a drawing over the grant still trapped. The text is now moved, so no drawing size is measured against the grant.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🛬️lifted/🧩️app/🦀️.rs",
+   "find": "include!(\"../../../🎞️media/🛫️intrinsic/🦀️.rs\");\n",
+   "replace": "/// 🚚️ Moves a structured payload's text into the artifact instead of copying it, so a drawing's size is never measured against one turn's grant; only the port and schema names are copied.\npub fn structured_media_artifact(port:&str,media_type:MediaType,schema:&str,json:&mut String,owner:&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_ ,'_>)->Result<MediaArtifact,ValueError>{\n    let(port,schema,_)=copy_media_text_parts(port,schema,\"\",owner)?;\n    owner.record_progress(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<String>(),..Default::default()})?;\n    Ok(MediaArtifact{descriptor:MediaArtifactDescriptor{edge_id:None,port_id:Some(port),kind_id:None,media_type:Some(media_type),wire:MediaWireFormat::Binary{format_kind:schema},blob_hash:None},data:std::mem::take(json).into_bytes()})\n}\n\ninclude!(\"../../../🎞️media/🛫️intrinsic/🦀️.rs\");\n",
+   "note": "the drawing text is moved, not copied"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🎞️media-transfer/🦀️.rs",
+   "find": "                let media = slot.as_ref().unwrap();\n                let artifact = match &media.payload {\n                    MediaPayload::Intrinsic { schema, value } => MediaArtifact::encode_intrinsic(port, media.media_type, schema, value, original).map_err(|error| match error { MediaArtifactError::Value(error) => error, _ => media_projection_error() })?,\n                    MediaPayload::Structured { schema, json } => {\n                        let (port, schema, text) = copy_media_text_parts(port, schema, json, original)?;\n                        original.record_progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), ..Default::default() })?;\n                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media.media_type), wire: MediaWireFormat::Binary { format_kind: schema }, blob_hash: None }, data: text.into_bytes() }\n                    }\n",
+   "replace": "                let media = slot.as_mut().unwrap();\n                let media_type = media.media_type;\n                let artifact = match &mut media.payload {\n                    MediaPayload::Intrinsic { schema, value } => MediaArtifact::encode_intrinsic(port, media_type, schema, value, original).map_err(|error| match error { MediaArtifactError::Value(error) => error, _ => media_projection_error() })?,\n                    MediaPayload::Structured { schema, json } => structured_media_artifact(port, media_type, schema, json, original)?,\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🎞️media-transfer/🦀️.rs",
+   "find": "                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media.media_type), wire: MediaWireFormat::Binary { format_kind }, blob_hash: Some(blob_hash) }, data: Vec::new() }",
+   "replace": "                        MediaArtifact { descriptor: MediaArtifactDescriptor { edge_id: None, port_id: Some(port), kind_id: None, media_type: Some(media_type), wire: MediaWireFormat::Binary { format_kind }, blob_hash: Some(blob_hash) }, data: Vec::new() }"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/🦀️.rs",
+   "find": "use semio_plugin_document_media::{ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadState, MediaArtifact, copy_media_text_parts, document_archive_history_decoder, whole_document_media};",
+   "replace": "use semio_plugin_document_media::{ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadState, MediaArtifact, copy_media_text_parts, structured_media_artifact, document_archive_history_decoder, whole_document_media};"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧪️tests/🫴️encoder-lending/🦀️.rs",
+   "find": "use semio_framework_value::{ValueRefusalKind,",
+   "replace": "use semio_framework::{MediaClass,MediaForm,MediaType};\nuse semio_framework_value::{RetainedCloneGrant,ValueRefusalKind,"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧪️tests/🫴️encoder-lending/🦀️.rs",
+   "find": "use semio_plugin_document_media::copy_media_text_parts;",
+   "replace": "use semio_plugin_document_media::{copy_media_text_parts,structured_media_artifact};"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧪️tests/🫴️encoder-lending/🦀️.rs",
+   "find": "the lent ports encode the same parts.",
+   "replace": "the lent ports encode the same parts, and a drawing larger than one turn's grant is moved out whole."
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧪️tests/🫴️encoder-lending/🦀️.rs",
+   "find": "    let fuel=cx.fuel_remaining();\n    drop(context);\n",
+   "replace": "    let number=|key:&str|law[\"turnGrant\"][key].as_u64().unwrap() as usize;\n    let turn=RetainedCloneGrant{maximum_items:number(\"items\"),maximum_copy_bytes:number(\"copyBytes\"),maximum_capacity_bytes:number(\"capacityBytes\"),maximum_release_bytes:number(\"releaseBytes\"),maximum_depth:number(\"depth\")};\n    let drawing=\"d\".repeat(turn.maximum_copy_bytes+1);\n    let mut artifact=None;\n    cx.with_retained_loan(turn,|cx|{\n        let copied=identity.encode(|native|with_media_encoder(native,cx,|encoder,_|copy_media_text_parts(&port,&schema,&drawing,encoder).map_err(MediaArtifactOperationFailure::from)));\n        assert!(copied.is_err(),\"a drawing larger than the turn's grant cannot be copied\");\n        let mut json=drawing.clone();\n        artifact=Some(identity.encode(|native|with_media_encoder(native,cx,|encoder,_|structured_media_artifact(&port,MediaType{class:MediaClass::TwoD,form:MediaForm::Vector},&schema,&mut json,encoder).map_err(MediaArtifactOperationFailure::from))).expect(\"a drawing larger than the turn's grant is exported whole\"));\n        Ok(())\n    }).expect(\"the narrowed turn settles\");\n    assert_eq!(artifact.expect(\"exported\").data,drawing.as_bytes());\n    let fuel=cx.fuel_remaining();\n    drop(context);\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧫️fixtures/🫴️encoder-lending/🔣️.json",
+   "find": " \"bareRefusal\": \"native encoder requires its original construction recipient\"\n",
+   "replace": " \"bareRefusal\": \"native encoder requires its original construction recipient\",\n \"turnGrant\": {\n  \"items\": 65536,\n  \"copyBytes\": 65536,\n  \"capacityBytes\": 65536,\n  \"releaseBytes\": 1048576,\n  \"depth\": 64\n }\n"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+  "firstId": "1",
+  "name": "Authored Wall",
+  "length": 4,
+  "thickness": 0.2,
+  "height": 3,
+  "guids": {
+    "project": "0AAAAAAAAAAAAAAAAAAAAA",
+    "site": "0BBBBBBBBBBBBBBBBBBBBB",
+    "building": "0CCCCCCCCCCCCCCCCCCCCC",
+    "storey": "0DDDDDDDDDDDDDDDDDDDDD",
+    "wall": "0EEEEEEEEEEEEEEEEEEEEE",
+    "projectSite": "0FFFFFFFFFFFFFFFFFFFFF",
+    "siteBuilding": "0GGGGGGGGGGGGGGGGGGGGG",
+    "buildingStorey": "0HHHHHHHHHHHHHHHHHHHHH",
+    "containment": "0IIIIIIIIIIIIIIIIIIIII"
+  }
+}

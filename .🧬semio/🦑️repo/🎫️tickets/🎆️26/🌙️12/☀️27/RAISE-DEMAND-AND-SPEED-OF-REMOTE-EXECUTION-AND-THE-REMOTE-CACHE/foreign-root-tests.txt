@@ -1,0 +1,7 @@
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🎚️placement.test.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🛡️protection.test.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🚧️bare-mount/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/🛣️lane-root/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🪟️cache-alias/🟦️.test.ts

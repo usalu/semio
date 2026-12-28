@@ -21,6 +21,9 @@ import { type Theme, THEMES, divergingColour, mix, overlayColours, tx } from "..
 import { lookingOf, project } from "../🔭️views/🟦️.ts";
 import { flowDetailOf, flowMarks } from "../../💨️transport/🌊️flow/🟦️.ts";
 import { formatNumber } from "../../📐️units/🟦️.ts";
+import { FLOW_STYLE } from "./📏️style/🟦️.ts";
+
+export { FLOW_STYLE } from "./📏️style/🟦️.ts";
 
 /** 🧭️ The projection of a world point (metres: ahead x, up y, left z) to paper millimetres through the camera of the viewpoint of the depiction (`../🔭️views`) at the scale of the context: elevation (x, y), front (z, y), plan (x, z) or the axonometric camera, so the same mark reads in every view at the same instant and scale. */
 export function projector(ctx: Ctx): (p: Vec3) => Vec {
@@ -39,9 +42,6 @@ export const SHARED_FLOW_FOG_GKG = 2;
 
 /** 🩶️ The share of the temperature span around zero in which the colour blends from the neutral grey of ambient air to the warm or cool colour at the edge of that band, so the ramp has no step at zero. */
 export const NEUTRAL_BAND = 0.12;
-
-/** 📏️ The paper sizes of the flow marks in millimetres: stream width from `streamMinMm` (still air) to `streamMaxMm` (the fastest air of the field), arrow head length and width, tracer width and head radius, the dotted vapour line, the vapour excess and the condensate (g/kg) from which a tracer head or a line reads as moist or as fog, the width of a parcel path and the steps of opacity of its trail, the clamp of puff radii and the shells of a vapour cloud (share of the radius, share of the opacity; three stacked discs fade towards the edge as a Gaussian puff does). */
-export const FLOW_STYLE = { streamMinMm: 0.09, streamMaxMm: 0.3, headLengthMm: 1.1, headWidthMm: 0.75, tracerMm: 0.26, tracerHeadMm: 0.24, vapourLineMm: 0.3, vapourDashMm: [0.01, 0.75], pathMm: 0.12, trailBands: 4, puffMinMm: 0.3, puffMaxMm: 14, vapourThresholdGKg: 0.3, fogThresholdGKg: 0.02, bins: 9, puffShells: [[1, 0.3], [0.72, 0.35], [0.42, 0.35]] } as const;
 
 /** 🎨️ The colours and sizes of the marks of one flow field: a pure function of theme, field and range, used by every renderer. */
 export type FlowPaint = {

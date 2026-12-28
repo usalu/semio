@@ -32,7 +32,7 @@ pub use credits_limits_and_fixed_lists::{
 #[path = "🧾️render-commands-and-packet/🦀️.rs"]
 mod render_commands_and_packet;
 pub use render_commands_and_packet::{
-    PreparedRasterKeepCursorV1, PreparedRasterKeepStepV1, PreparedRasterProducers,
+    PreparedMeshUseCursor, PreparedMeshUseStep, PreparedRasterKeepCursorV1, PreparedRasterKeepStepV1, PreparedRasterProducers,
     PreparedRenderCommand, PreparedRenderCommandKind, PreparedRenderCommandPages,
     PreparedRenderDirectives, PreparedRenderEvictions, PreparedRenderPacket, PreparedRenderScissors,
     PreparedRenderUploads,

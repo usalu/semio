@@ -1,0 +1,10 @@
+[
+  { "id": "down", "direction": "down", "cells": ["rId1!A1", "rId1!B1", "rId1!A2", "rId1!B2", "rId1!A3", "rId1!B3"], "sheet": "rId1", "source": [1, 0, 1, 1], "destination": [2, 0, 3, 1] },
+  { "id": "right", "direction": "right", "cells": ["rId1!A1", "rId1!B1", "rId1!C1", "rId1!A2", "rId1!B2", "rId1!C2"], "sheet": "rId1", "source": [1, 0, 2, 0], "destination": [1, 1, 2, 2] },
+  { "id": "duplicates-do-not-create-gaps", "direction": "down", "cells": ["rId1!B1", "rId1!B2", "rId1!B2"], "sheet": "rId1", "source": [1, 1, 1, 1], "destination": [2, 1, 2, 1] },
+  { "id": "last-row", "direction": "down", "cells": ["rId1!XFD1048575", "rId1!XFD1048576"], "sheet": "rId1", "source": [1048575, 16383, 1048575, 16383], "destination": [1048576, 16383, 1048576, 16383] },
+  { "id": "no-destination", "direction": "right", "cells": ["rId1!A1", "rId1!A2"], "empty": true },
+  { "id": "disjoint", "direction": "down", "cells": ["rId1!A1", "rId1!A3"], "refused": true },
+  { "id": "mixed-sheets", "direction": "down", "cells": ["rId1!A1", "rId2!A2"], "refused": true },
+  { "id": "no-selection", "direction": "down", "cells": [], "refused": true }
+]

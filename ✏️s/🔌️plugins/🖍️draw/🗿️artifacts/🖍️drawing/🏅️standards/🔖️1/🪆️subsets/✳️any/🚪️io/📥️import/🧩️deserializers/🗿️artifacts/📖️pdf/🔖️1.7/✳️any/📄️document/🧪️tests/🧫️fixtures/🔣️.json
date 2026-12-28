@@ -1,0 +1,3023 @@
+{
+ "hostile": [
+  {
+   "name": "a-small-array-tree-evaluates",
+   "fanout": 1,
+   "depth": 3,
+   "fill": "solid 1 1 1 1",
+   "dropped": {}
+  },
+  {
+   "name": "a-bushy-tree-is-refused-by-the-work-budget",
+   "fanout": 8,
+   "depth": 4,
+   "fill": "solid 0 0 0 1",
+   "dropped": {
+    "colour-function": 1
+   }
+  }
+ ],
+ "batches": [
+  {
+   "name": "two-good-files",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    },
+    {
+     "index": 4,
+     "id": "pdf-1",
+     "matrix": "1 0 0 1 474 374"
+    }
+   ],
+   "notice": null
+  },
+  {
+   "name": "good-then-bad",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "encrypted": true,
+      "operators": []
+     }
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "1 file was left out: b.pdf (protected).",
+    "de": "1 Datei wurde ausgelassen: b.pdf (geschützt)."
+   }
+  },
+  {
+   "name": "bad-then-good-leaves-no-gap",
+   "files": [
+    {
+     "name": "a.png",
+     "refusal": "drawing.import.pdf-unreadable"
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-1",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "1 file was left out: a.png (not a readable PDF).",
+    "de": "1 Datei wurde ausgelassen: a.png (keine lesbare PDF-Datei)."
+   }
+  },
+  {
+   "name": "two-left-out",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "encrypted": true,
+      "operators": []
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "c.pdf",
+     "refusal": "drawing.import.pdf-structure"
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-1",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "2 files were left out: a.pdf (protected); c.pdf (built in a way the import cannot read).",
+    "de": "2 Dateien wurden ausgelassen: a.pdf (geschützt); c.pdf (so aufgebaut, dass der Import sie nicht lesen kann)."
+   }
+  },
+  {
+   "name": "all-bad",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "encrypted": true,
+      "operators": []
+     }
+    },
+    {
+     "name": "b.pdf",
+     "refusal": "drawing.import.pdf-unreadable"
+    }
+   ],
+   "layers": [],
+   "notice": {
+    "en": "None of the 2 files was imported: a.pdf (protected); b.pdf (not a readable PDF).",
+    "de": "Keine der 2 Dateien wurde importiert: a.pdf (geschützt); b.pdf (keine lesbare PDF-Datei)."
+   }
+  },
+  {
+   "name": "one-bad-without-a-name",
+   "files": [
+    {
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "encrypted": true,
+      "operators": []
+     }
+    }
+   ],
+   "layers": [],
+   "notice": {
+    "en": "The file was not imported: file 1 (protected).",
+    "de": "Die Datei wurde nicht importiert: Datei 1 (geschützt)."
+   }
+  },
+  {
+   "name": "layer-limit-reached-in-the-second-file",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "1 file was left out: b.pdf (over the limit for one drop).",
+    "de": "1 Datei wurde ausgelassen: b.pdf (über der Grenze für einen Ablagevorgang)."
+   },
+   "layerLimit": 6
+  },
+  {
+   "name": "byte-limit-reached-in-the-second-file",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "bytes": 60
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "bytes": 60
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "1 file was left out: b.pdf (over the size limit for one drop).",
+    "de": "1 Datei wurde ausgelassen: b.pdf (über der Größengrenze für einen Ablagevorgang)."
+   },
+   "byteLimit": 100
+  },
+  {
+   "name": "several-pages-and-counts-add-up",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "pages": 3,
+      "annotations": 1,
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "annotations": 1,
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    },
+    {
+     "index": 4,
+     "id": "pdf-1",
+     "matrix": "1 0 0 1 474 374"
+    }
+   ],
+   "notice": {
+    "en": "2 pages of a.pdf were left out. To choose pages, run Import PDF with Pages for one file, for example 1-3 or all. Not imported from the PDF: 2 annotations.",
+    "de": "2 Seiten von a.pdf wurden ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all. Nicht aus dem PDF übernommen: 2 Anmerkungen."
+   }
+  },
+  {
+   "name": "cancelled-in-the-second-file",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    },
+    {
+     "name": "b.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     }
+    }
+   ],
+   "layers": [],
+   "notice": null,
+   "cancelIn": 1
+  },
+  {
+   "name": "chosen-pages-stand-side-by-side",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "count": 5
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0-1",
+     "matrix": "1 0 0 1 326 350"
+    },
+    {
+     "index": 4,
+     "id": "pdf-0-2",
+     "matrix": "1 0 0 1 450 350"
+    },
+    {
+     "index": 5,
+     "id": "pdf-0-3",
+     "matrix": "1 0 0 1 574 350"
+    }
+   ],
+   "notice": null,
+   "pages": "1-3"
+  },
+  {
+   "name": "a-failed-page-is-named-and-the-others-come-in",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "count": 3,
+     "broken": [
+      2
+     ]
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0-1",
+     "matrix": "1 0 0 1 388 350"
+    },
+    {
+     "index": 4,
+     "id": "pdf-0-3",
+     "matrix": "1 0 0 1 512 350"
+    }
+   ],
+   "notice": {
+    "en": "Page 2 of a.pdf was left out (no usable page size).",
+    "de": "Seite 2 von a.pdf wurde ausgelassen (keine verwendbare Seitengröße)."
+   },
+   "pages": "all"
+  },
+  {
+   "name": "a-page-that-does-not-exist",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "count": 3
+    }
+   ],
+   "layers": [],
+   "notice": {
+    "en": "The file was not imported: a.pdf (no such page).",
+    "de": "Die Datei wurde nicht importiert: a.pdf (keine solche Seite)."
+   },
+   "pages": "4"
+  },
+  {
+   "name": "without-pages-the-first-comes-and-the-others-are-named",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "count": 12
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "Imported page 1 of 12. Pages 2-12 were left out. To choose pages, run Import PDF with Pages, for example 1-3 or all.",
+    "de": "Seite 1 von 12 importiert. Die Seiten 2-12 wurden ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel 1-3 oder all."
+   }
+  },
+  {
+   "name": "without-pages-a-second-page-is-named",
+   "files": [
+    {
+     "name": "a.pdf",
+     "program": {
+      "mediaBox": [
+       0,
+       0,
+       100,
+       100
+      ],
+      "operators": [
+       {
+        "op": "re",
+        "args": [
+         10,
+         10,
+         20,
+         30
+        ]
+       },
+       {
+        "op": "f"
+       },
+       {
+        "op": "re",
+        "args": [
+         40,
+         40,
+         10,
+         10
+        ]
+       },
+       {
+        "op": "f"
+       }
+      ]
+     },
+     "count": 2
+    }
+   ],
+   "layers": [
+    {
+     "index": 3,
+     "id": "pdf-0",
+     "matrix": "1 0 0 1 450 350"
+    }
+   ],
+   "notice": {
+    "en": "Imported page 1 of 2. Page 2 was left out. To choose pages, run Import PDF with Pages, for example 1-2 or all.",
+    "de": "Seite 1 von 2 importiert. Seite 2 wurde ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel 1-2 oder all."
+   }
+  }
+ ],
+ "notices": [
+  {
+   "report": {
+    "pages": 1,
+    "page": 1,
+    "dropped": {}
+   },
+   "notice": null
+  },
+  {
+   "report": {
+    "pages": 3,
+    "page": 2,
+    "dropped": {
+     "soft-mask": 1,
+     "annotation": 1
+    }
+   },
+   "notice": {
+    "en": "Imported page 2 of 3. Not imported from the PDF: 1 annotation, 1 soft mask.",
+    "de": "Seite 2 von 3 importiert. Nicht aus dem PDF übernommen: 1 Anmerkung, 1 weiche Maske."
+   }
+  },
+  {
+   "report": {
+    "pages": 1,
+    "page": 1,
+    "dropped": {
+     "soft-mask": 2,
+     "annotation": 3
+    }
+   },
+   "notice": {
+    "en": "Not imported from the PDF: 3 annotations, 2 soft masks.",
+    "de": "Nicht aus dem PDF übernommen: 3 Anmerkungen, 2 weiche Masken."
+   }
+  }
+ ],
+ "inserts": [
+  {
+   "name": "centred-on-the-drop-point",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       20,
+       30
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "re",
+      "args": [
+       40,
+       40,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ]
+   },
+   "placement": {
+    "centre": [
+     500,
+     400
+    ],
+    "index": 3
+   },
+   "chunk": 131072,
+   "layers": [
+    {
+     "index": 3,
+     "layer": {
+      "kind": "group",
+      "id": "pdf",
+      "name": "PDF",
+      "matrix": "1 0 0 1 450 350",
+      "mask": "clip",
+      "children": [
+       {
+        "kind": "path",
+        "id": "pdf.clip",
+        "name": "clip",
+        "path": "M0 0 L100 0 L100 100 L0 100 Z",
+        "fill": "solid 0 0 0 1"
+       },
+       {
+        "kind": "path",
+        "id": "pdf.0",
+        "name": "path",
+        "path": "M10 90 L30 90 L30 60 L10 60 Z",
+        "fill": "solid 0 0 0 1"
+       },
+       {
+        "kind": "path",
+        "id": "pdf.1",
+        "name": "path",
+        "path": "M40 60 L50 60 L50 50 L40 50 Z",
+        "fill": "solid 0 0 0 1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "second-file-of-a-gesture-into-a-group",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       20,
+       30
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "re",
+      "args": [
+       40,
+       40,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ]
+   },
+   "placement": {
+    "parent": "art",
+    "centre": [
+     500,
+     400
+    ],
+    "step": 1
+   },
+   "chunk": 131072,
+   "layers": [
+    {
+     "parent": "art",
+     "layer": {
+      "kind": "group",
+      "id": "pdf",
+      "name": "PDF",
+      "matrix": "1 0 0 1 474 374",
+      "mask": "clip",
+      "children": [
+       {
+        "kind": "path",
+        "id": "pdf.clip",
+        "name": "clip",
+        "path": "M0 0 L100 0 L100 100 L0 100 Z",
+        "fill": "solid 0 0 0 1"
+       },
+       {
+        "kind": "path",
+        "id": "pdf.0",
+        "name": "path",
+        "path": "M10 90 L30 90 L30 60 L10 60 Z",
+        "fill": "solid 0 0 0 1"
+       },
+       {
+        "kind": "path",
+        "id": "pdf.1",
+        "name": "path",
+        "path": "M40 60 L50 60 L50 50 L40 50 Z",
+        "fill": "solid 0 0 0 1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "large-pages-travel-as-shell-and-children",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       20,
+       30
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "re",
+      "args": [
+       40,
+       40,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ]
+   },
+   "placement": {
+    "index": 0
+   },
+   "chunk": 4096,
+   "layers": [
+    {
+     "index": 0,
+     "layer": {
+      "kind": "group",
+      "id": "pdf",
+      "name": "PDF",
+      "mask": "clip",
+      "children": [
+       {
+        "kind": "path",
+        "id": "pdf.clip",
+        "name": "clip",
+        "path": "M0 0 L100 0 L100 100 L0 100 Z",
+        "fill": "solid 0 0 0 1"
+       }
+      ]
+     }
+    },
+    {
+     "parent": "pdf",
+     "index": 1,
+     "layer": {
+      "kind": "path",
+      "id": "pdf.0",
+      "name": "path",
+      "path": "M10 90 L30 90 L30 60 L10 60 Z",
+      "fill": "solid 0 0 0 1"
+     }
+    },
+    {
+     "parent": "pdf",
+     "index": 2,
+     "layer": {
+      "kind": "path",
+      "id": "pdf.1",
+      "name": "path",
+      "path": "M40 60 L50 60 L50 50 L40 50 Z",
+      "fill": "solid 0 0 0 1"
+     }
+    }
+   ]
+  }
+ ],
+ "parents": {
+  "layers": [
+   {
+    "kind": "group",
+    "id": "open",
+    "name": "open",
+    "visible": true,
+    "locked": false,
+    "attributes": {},
+    "children": []
+   },
+   {
+    "kind": "group",
+    "id": "locked",
+    "name": "locked",
+    "visible": true,
+    "locked": true,
+    "attributes": {},
+    "children": []
+   },
+   {
+    "kind": "group",
+    "id": "outer",
+    "name": "outer",
+    "visible": true,
+    "locked": true,
+    "attributes": {},
+    "children": [
+     {
+      "kind": "group",
+      "id": "under",
+      "name": "under",
+      "visible": true,
+      "locked": false,
+      "attributes": {},
+      "children": []
+     }
+    ]
+   },
+   {
+    "kind": "group",
+    "id": "masked",
+    "name": "masked",
+    "visible": true,
+    "locked": false,
+    "attributes": {
+     "compositing": {
+      "mask": {
+       "mode": "clip"
+      }
+     }
+    },
+    "children": []
+   }
+  ],
+  "rows": [
+   {
+    "selected": [
+     "open"
+    ],
+    "parent": "open"
+   },
+   {
+    "named": "locked",
+    "selected": [
+     "open"
+    ],
+    "parent": "locked"
+   },
+   {
+    "selected": [
+     "locked"
+    ]
+   },
+   {
+    "named": "gone",
+    "selected": [
+     "open"
+    ]
+   },
+   {
+    "selected": [
+     "under"
+    ]
+   },
+   {
+    "selected": [
+     "masked"
+    ]
+   },
+   {
+    "selected": [
+     "open",
+     "locked"
+    ]
+   },
+   {
+    "selected": []
+   },
+   {
+    "selected": [
+     "missing"
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "paths-and-paint",
+   "oracle": true,
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "rg",
+      "args": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       20,
+       30
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "RG",
+      "args": [
+       0,
+       0,
+       1
+      ]
+     },
+     {
+      "op": "w",
+      "args": [
+       2
+      ]
+     },
+     {
+      "op": "J",
+      "args": [
+       1
+      ]
+     },
+     {
+      "op": "j",
+      "args": [
+       2
+      ]
+     },
+     {
+      "op": "d",
+      "args": [
+       [
+        3,
+        2
+       ],
+       1
+      ]
+     },
+     {
+      "op": "M",
+      "args": [
+       5
+      ]
+     },
+     {
+      "op": "m",
+      "args": [
+       10,
+       50
+      ]
+     },
+     {
+      "op": "c",
+      "args": [
+       20,
+       60,
+       30,
+       60,
+       40,
+       50
+      ]
+     },
+     {
+      "op": "S"
+     },
+     {
+      "op": "q"
+     },
+     {
+      "op": "cm",
+      "args": [
+       1,
+       0,
+       0,
+       1,
+       50,
+       0
+      ]
+     },
+     {
+      "op": "g",
+      "args": [
+       0
+      ]
+     },
+     {
+      "op": "m",
+      "args": [
+       0,
+       0
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       10,
+       0
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       10,
+       10
+      ]
+     },
+     {
+      "op": "h"
+     },
+     {
+      "op": "f*"
+     },
+     {
+      "op": "Q"
+     },
+     {
+      "op": "k",
+      "args": [
+       0,
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "op": "m",
+      "args": [
+       60,
+       60
+      ]
+     },
+     {
+      "op": "v",
+      "args": [
+       70,
+       80,
+       80,
+       60
+      ]
+     },
+     {
+      "op": "b"
+     },
+     {
+      "op": "m",
+      "args": [
+       60,
+       20
+      ]
+     },
+     {
+      "op": "y",
+      "args": [
+       70,
+       30,
+       80,
+       20
+      ]
+     },
+     {
+      "op": "S"
+     },
+     {
+      "op": "m",
+      "args": [
+       1,
+       1
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       2,
+       2
+      ]
+     },
+     {
+      "op": "n"
+     }
+    ]
+   },
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "path",
+     "path": "M10 90 L30 90 L30 60 L10 60 Z",
+     "fill": "solid 1 0 0 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "path",
+     "path": "M10 50 C20 40 30 40 40 50",
+     "stroke": "solid 0 0 1 1 w2 round bevel m5 dash 3 2 offset 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.2",
+     "name": "path",
+     "path": "M50 100 L60 100 L60 90 Z",
+     "fill": "solid 0 0 0 1",
+     "rule": "evenodd"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.3",
+     "name": "path",
+     "path": "M60 40 C60 40 70 20 80 40 Z",
+     "fill": "solid 1 0 1 1",
+     "stroke": "solid 0 0 1 1 w2 round bevel m5 dash 3 2 offset 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.4",
+     "name": "path",
+     "path": "M60 80 C70 70 80 80 80 80",
+     "stroke": "solid 0 0 1 1 w2 round bevel m5 dash 3 2 offset 1"
+    }
+   ],
+   "oracleSkipFill": [
+    "pdf.3"
+   ]
+  },
+  {
+   "name": "rotated-cropped-page-with-user-unit",
+   "oracle": true,
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     200,
+     100
+    ],
+    "cropBox": [
+     10,
+     20,
+     110,
+     70
+    ],
+    "rotate": 90,
+    "userUnit": 2,
+    "operators": [
+     {
+      "op": "m",
+      "args": [
+       10,
+       20
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       110,
+       20
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       110,
+       70
+      ]
+     },
+     {
+      "op": "S"
+     }
+    ]
+   },
+   "artboard": [
+    100,
+    200
+   ],
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "path",
+     "path": "M0 0 L0 200 L100 200",
+     "stroke": "solid 0 0 0 1 w2 butt miter m10"
+    }
+   ]
+  },
+  {
+   "name": "uneven-scale-keeps-the-stroke-space",
+   "oracle": true,
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "q"
+     },
+     {
+      "op": "cm",
+      "args": [
+       2,
+       0,
+       0,
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "op": "m",
+      "args": [
+       0,
+       0
+      ]
+     },
+     {
+      "op": "l",
+      "args": [
+       10,
+       10
+      ]
+     },
+     {
+      "op": "S"
+     },
+     {
+      "op": "Q"
+     }
+    ]
+   },
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "path",
+     "path": "M0 0 L10 10",
+     "matrix": "2 0 0 -1 0 100",
+     "stroke": "solid 0 0 0 1 w1 butt miter m10"
+    }
+   ]
+  },
+  {
+   "name": "clip-group-and-hidden-optional-content",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "q"
+     },
+     {
+      "op": "re",
+      "args": [
+       0,
+       0,
+       50,
+       50
+      ]
+     },
+     {
+      "op": "W"
+     },
+     {
+      "op": "n"
+     },
+     {
+      "op": "BDC",
+      "args": [
+       "OC",
+       "L1"
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       20,
+       20
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "EMC"
+     },
+     {
+      "op": "Q"
+     },
+     {
+      "op": "re",
+      "args": [
+       70,
+       70,
+       10,
+       10
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ],
+    "resources": {
+     "properties": {
+      "L1": {
+       "ocg": "notes"
+      }
+     },
+     "ocgs": {
+      "notes": {
+       "name": "Notes",
+       "visible": false
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "group",
+     "id": "pdf.0",
+     "name": "clip",
+     "mask": "clip",
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.0.clip",
+       "name": "clip",
+       "path": "M0 100 L50 100 L50 50 L0 50 Z",
+       "fill": "solid 0 0 0 1"
+      },
+      {
+       "kind": "group",
+       "id": "pdf.0.0",
+       "name": "Notes",
+       "visible": false,
+       "children": [
+        {
+         "kind": "path",
+         "id": "pdf.0.0.0",
+         "name": "path",
+         "path": "M10 90 L30 90 L30 70 L10 70 Z",
+         "fill": "solid 0 0 0 1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "path",
+     "path": "M70 30 L80 30 L80 20 L70 20 Z",
+     "fill": "solid 0 0 0 1"
+    }
+   ]
+  },
+  {
+   "name": "graphics-state-and-forms",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "gs",
+      "args": [
+       "half"
+      ]
+     },
+     {
+      "op": "Do",
+      "args": [
+       "Fm"
+      ]
+     },
+     {
+      "op": "Do",
+      "args": [
+       "Fm2"
+      ]
+     }
+    ],
+    "resources": {
+     "extGStates": {
+      "half": {
+       "fillAlpha": 0.5,
+       "blendMode": [
+        "Multiply"
+       ]
+      }
+     },
+     "forms": {
+      "Fm": {
+       "matrix": [
+        1,
+        0,
+        0,
+        1,
+        20,
+        20
+       ],
+       "bbox": [
+        0,
+        0,
+        10,
+        10
+       ],
+       "transparency": true,
+       "operators": [
+        {
+         "op": "re",
+         "args": [
+          0,
+          0,
+          10,
+          10
+         ]
+        },
+        {
+         "op": "f"
+        }
+       ]
+      },
+      "Fm2": {
+       "bbox": [
+        0,
+        0,
+        5,
+        5
+       ],
+       "operators": [
+        {
+         "op": "re",
+         "args": [
+          0,
+          0,
+          10,
+          10
+         ]
+        },
+        {
+         "op": "f"
+        }
+       ]
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "group",
+     "id": "pdf.0",
+     "name": "Fm",
+     "opacity": 0.5,
+     "blend": "multiply",
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.0.0",
+       "name": "path",
+       "path": "M20 80 L30 80 L30 70 L20 70 Z",
+       "fill": "solid 0 0 0 1"
+      }
+     ]
+    },
+    {
+     "kind": "group",
+     "id": "pdf.1",
+     "name": "Fm2",
+     "mask": "clip",
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.1.clip",
+       "name": "clip",
+       "path": "M0 100 L5 100 L5 95 L0 95 Z",
+       "fill": "solid 0 0 0 1"
+      },
+      {
+       "kind": "path",
+       "id": "pdf.1.0",
+       "name": "path",
+       "path": "M0 100 L10 100 L10 90 L0 90 Z",
+       "fill": "solid 0 0 0 0.5",
+       "blend": "multiply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "gradients-and-colour-spaces",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "q"
+     },
+     {
+      "op": "re",
+      "args": [
+       10,
+       10,
+       80,
+       80
+      ]
+     },
+     {
+      "op": "W"
+     },
+     {
+      "op": "n"
+     },
+     {
+      "op": "sh",
+      "args": [
+       "axial"
+      ]
+     },
+     {
+      "op": "Q"
+     },
+     {
+      "op": "cs",
+      "args": [
+       "Pattern"
+      ]
+     },
+     {
+      "op": "scn",
+      "args": [
+       "dots"
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       30,
+       30,
+       40,
+       40
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "cs",
+      "args": [
+       "spot"
+      ]
+     },
+     {
+      "op": "scn",
+      "args": [
+       0.5
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       0,
+       0,
+       5,
+       5
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "cs",
+      "args": [
+       "palette"
+      ]
+     },
+     {
+      "op": "sc",
+      "args": [
+       1
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       5,
+       0,
+       5,
+       5
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "cs",
+      "args": [
+       "profile"
+      ]
+     },
+     {
+      "op": "sc",
+      "args": [
+       0.25
+      ]
+     },
+     {
+      "op": "re",
+      "args": [
+       10,
+       0,
+       5,
+       5
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ],
+    "resources": {
+     "shadings": {
+      "axial": {
+       "kind": 2,
+       "colorSpace": {
+        "family": "rgb"
+       },
+       "coords": [
+        0,
+        0,
+        100,
+        0
+       ],
+       "function": {
+        "kind": 2,
+        "domain": [
+         0,
+         1
+        ],
+        "c0": [
+         1,
+         0,
+         0
+        ],
+        "c1": [
+         0,
+         0,
+         1
+        ],
+        "n": 1
+       },
+       "extend": [
+        true,
+        true
+       ]
+      },
+      "round": {
+       "kind": 3,
+       "colorSpace": {
+        "family": "gray"
+       },
+       "coords": [
+        50,
+        50,
+        0,
+        50,
+        50,
+        25
+       ],
+       "function": {
+        "kind": 2,
+        "domain": [
+         0,
+         1
+        ],
+        "c0": [
+         0
+        ],
+        "c1": [
+         1
+        ],
+        "n": 1
+       },
+       "extend": [
+        true,
+        true
+       ]
+      }
+     },
+     "patterns": {
+      "dots": {
+       "kind": 2,
+       "shading": "round"
+      }
+     },
+     "colorSpaces": {
+      "spot": {
+       "family": "separation",
+       "alternate": {
+        "family": "cmyk"
+       },
+       "tint": {
+        "kind": 2,
+        "domain": [
+         0,
+         1
+        ],
+        "c0": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "c1": [
+         0,
+         1,
+         1,
+         0
+        ],
+        "n": 1
+       }
+      },
+      "palette": {
+       "family": "indexed",
+       "base": {
+        "family": "rgb"
+       },
+       "hival": 1,
+       "lookup": [
+        0,
+        0,
+        0,
+        0,
+        255,
+        0
+       ]
+      },
+      "profile": {
+       "family": "icc",
+       "components": 1
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "group",
+     "id": "pdf.0",
+     "name": "clip",
+     "mask": "clip",
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.0.clip",
+       "name": "clip",
+       "path": "M10 90 L90 90 L90 10 L10 10 Z",
+       "fill": "solid 0 0 0 1"
+      },
+      {
+       "kind": "path",
+       "id": "pdf.0.0",
+       "name": "shading",
+       "path": "M10 90 L90 90 L90 10 L10 10 Z",
+       "fill": "linear 0 100 100 100 | 0 1 0 0 1; 1 0 0 1 1"
+      }
+     ]
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "path",
+     "path": "M30 70 L70 70 L70 30 L30 30 Z",
+     "fill": "radial 50 50 25 | 0 0 0 0 1; 1 1 1 1 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.2",
+     "name": "path",
+     "path": "M0 100 L5 100 L5 95 L0 95 Z",
+     "fill": "solid 1 0.5 0.5 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.3",
+     "name": "path",
+     "path": "M5 100 L10 100 L10 95 L5 95 Z",
+     "fill": "solid 0 1 0 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.4",
+     "name": "path",
+     "path": "M10 100 L15 100 L15 95 L10 95 Z",
+     "fill": "solid 0.25 0.25 0.25 1"
+    }
+   ]
+  },
+  {
+   "name": "image-and-what-is-left-out",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "annotations": 2,
+    "pages": 3,
+    "page": 2,
+    "operators": [
+     {
+      "op": "q"
+     },
+     {
+      "op": "cm",
+      "args": [
+       20,
+       0,
+       0,
+       10,
+       5,
+       5
+      ]
+     },
+     {
+      "op": "Do",
+      "args": [
+       "photo"
+      ]
+     },
+     {
+      "op": "Q"
+     },
+     {
+      "op": "Do",
+      "args": [
+       "missing"
+      ]
+     },
+     {
+      "op": "ri",
+      "args": [
+       "Perceptual"
+      ]
+     },
+     {
+      "op": "zz"
+     },
+     {
+      "op": "Do",
+      "args": [
+       "wavelet"
+      ]
+     }
+    ],
+    "resources": {
+     "images": {
+      "photo": {
+       "width": 2,
+       "height": 1,
+       "bits": 8,
+       "colorSpace": {
+        "family": "rgb"
+       },
+       "data": [
+        255,
+        0,
+        0,
+        0,
+        0,
+        255
+       ]
+      },
+      "wavelet": {
+       "width": 1,
+       "height": 1,
+       "encoding": "jpx"
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "image",
+     "id": "pdf.0",
+     "name": "photo",
+     "matrix": "10 0 0 10 5 85",
+     "image": "pdf.image.0 2 1"
+    }
+   ],
+   "assets": {
+    "pdf.image.0": {
+     "width": 2,
+     "height": 1,
+     "samples": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ]
+    }
+   },
+   "dropped": {
+    "annotation": 2,
+    "missing-resource": 1,
+    "rendering-intent": 1,
+    "unknown-operator": 1,
+    "image-codec": 1
+   }
+  },
+  {
+   "name": "graphics-settings-are-counted-unless-default",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "group": {
+     "isolated": true,
+     "knockout": true
+    },
+    "operators": [
+     {
+      "op": "ri",
+      "args": [
+       "RelativeColorimetric"
+      ]
+     },
+     {
+      "op": "i",
+      "args": [
+       0
+      ]
+     },
+     {
+      "op": "i",
+      "args": [
+       1
+      ]
+     },
+     {
+      "op": "gs",
+      "args": [
+       "defaults"
+      ]
+     },
+     {
+      "op": "ri",
+      "args": [
+       "Saturation"
+      ]
+     },
+     {
+      "op": "i",
+      "args": [
+       5
+      ]
+     },
+     {
+      "op": "gs",
+      "args": [
+       "changed"
+      ]
+     },
+     {
+      "op": "Do",
+      "args": [
+       "veiled"
+      ]
+     }
+    ],
+    "resources": {
+     "extGStates": {
+      "defaults": {
+       "intent": "RelativeColorimetric",
+       "flatness": 1,
+       "smoothness": 0,
+       "strokeAdjust": false,
+       "alphaIsShape": false,
+       "textKnockout": true,
+       "transfer": "Default",
+       "halftone": "Default",
+       "blackGeneration": "Default",
+       "undercolorRemoval": "Default"
+      },
+      "changed": {
+       "intent": "Perceptual",
+       "flatness": 2,
+       "smoothness": 0.02,
+       "strokeAdjust": true,
+       "alphaIsShape": true,
+       "textKnockout": false,
+       "transfer": "function",
+       "halftone": "function",
+       "blackGeneration": "function",
+       "undercolorRemoval": "Identity"
+      }
+     },
+     "images": {
+      "veiled": {
+       "width": 1,
+       "height": 1,
+       "bits": 8,
+       "colorSpace": {
+        "family": "gray"
+       },
+       "data": [
+        0
+       ],
+       "softMask": "mask"
+      },
+      "mask": {
+       "width": 1,
+       "height": 1,
+       "bits": 8,
+       "colorSpace": {
+        "family": "gray"
+       },
+       "data": [
+        255
+       ],
+       "matte": true
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "image",
+     "id": "pdf.0",
+     "name": "veiled",
+     "matrix": "1 0 0 1 0 99",
+     "image": "pdf.image.0 1 1"
+    }
+   ],
+   "assets": {
+    "pdf.image.0": {
+     "width": 1,
+     "height": 1,
+     "samples": [
+      [
+       0,
+       0,
+       0,
+       255
+      ]
+     ]
+    }
+   },
+   "dropped": {
+    "isolated-page-group": 1,
+    "knockout": 1,
+    "rendering-intent": 2,
+    "flatness": 2,
+    "smoothness": 1,
+    "stroke-adjustment": 1,
+    "alpha-is-shape": 1,
+    "text-knockout": 1,
+    "transfer-function": 1,
+    "halftone": 1,
+    "black-generation": 1,
+    "undercolour-removal": 1,
+    "matte": 1
+   }
+  },
+  {
+   "name": "text-by-outlines-else-as-text",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "BT"
+     },
+     {
+      "op": "Tf",
+      "args": [
+       "F1",
+       10
+      ]
+     },
+     {
+      "op": "Tc",
+      "args": [
+       1
+      ]
+     },
+     {
+      "op": "Tw",
+      "args": [
+       2
+      ]
+     },
+     {
+      "op": "Td",
+      "args": [
+       10,
+       20
+      ]
+     },
+     {
+      "op": "Tj",
+      "args": [
+       [
+        65,
+        32,
+        65
+       ]
+      ]
+     },
+     {
+      "op": "ET"
+     },
+     {
+      "op": "BT"
+     },
+     {
+      "op": "Tf",
+      "args": [
+       "F1",
+       10
+      ]
+     },
+     {
+      "op": "Tc",
+      "args": [
+       0
+      ]
+     },
+     {
+      "op": "Tw",
+      "args": [
+       0
+      ]
+     },
+     {
+      "op": "TJ",
+      "args": [
+       [
+        [
+         65
+        ],
+        -1000,
+        [
+         65
+        ]
+       ]
+      ]
+     },
+     {
+      "op": "ET"
+     },
+     {
+      "op": "BT"
+     },
+     {
+      "op": "Tf",
+      "args": [
+       "F2",
+       12
+      ]
+     },
+     {
+      "op": "rg",
+      "args": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "op": "Td",
+      "args": [
+       30,
+       40
+      ]
+     },
+     {
+      "op": "Tj",
+      "args": [
+       [
+        67,
+        67
+       ]
+      ]
+     },
+     {
+      "op": "ET"
+     },
+     {
+      "op": "BT"
+     },
+     {
+      "op": "Tr",
+      "args": [
+       3
+      ]
+     },
+     {
+      "op": "Tf",
+      "args": [
+       "F1",
+       10
+      ]
+     },
+     {
+      "op": "Tj",
+      "args": [
+       [
+        65
+       ]
+      ]
+     },
+     {
+      "op": "ET"
+     }
+    ],
+    "resources": {
+     "fonts": {
+      "F1": {
+       "glyphs": {
+        "65": {
+         "width": 500,
+         "text": "A",
+         "outline": [
+          {
+           "kind": "move",
+           "to": [
+            0,
+            0
+           ]
+          },
+          {
+           "kind": "line",
+           "to": [
+            0.5,
+            0
+           ]
+          },
+          {
+           "kind": "line",
+           "to": [
+            0.25,
+            1
+           ]
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        },
+        "32": {
+         "width": 250,
+         "text": " ",
+         "space": true,
+         "outline": []
+        }
+       }
+      },
+      "F2": {
+       "glyphs": {
+        "67": {
+         "width": 500,
+         "text": "C"
+        }
+       }
+      }
+     }
+    }
+   },
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "A A",
+     "path": "M10 80 L15 80 L12.5 70 Z M21.5 80 L26.5 80 L24 70 Z",
+     "fill": "solid 0 0 0 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "AA",
+     "path": "M0 100 L5 100 L2.5 90 Z M15 100 L20 100 L17.5 90 Z",
+     "fill": "solid 0 0 0 1"
+    },
+    {
+     "kind": "text",
+     "id": "pdf.2",
+     "name": "CC",
+     "matrix": "1 0 0 1 30 60",
+     "fill": "solid 1 0 0 1",
+     "text": "CC 0 -12 12 anta"
+    }
+   ],
+   "dropped": {
+    "font-without-outlines": 1,
+    "invisible-text": 1
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "name": "encrypted",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "encrypted": true,
+    "operators": []
+   },
+   "refusal": "drawing.import.pdf-encrypted"
+  },
+  {
+   "name": "empty-page-box",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     0,
+     100
+    ],
+    "operators": []
+   },
+   "refusal": "drawing.import.pdf-page-box"
+  },
+  {
+   "name": "too-many-layers",
+   "program": {
+    "mediaBox": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "operators": [
+     {
+      "op": "re",
+      "args": [
+       0,
+       0,
+       1,
+       1
+      ]
+     },
+     {
+      "op": "f"
+     },
+     {
+      "op": "re",
+      "args": [
+       2,
+       2,
+       1,
+       1
+      ]
+     },
+     {
+      "op": "f"
+     }
+    ]
+   },
+   "layerLimit": 1,
+   "refusal": "drawing.import.pdf-too-many-layers"
+  }
+ ],
+ "files": [
+  {
+   "file": "📄️shapes.pdf",
+   "pages": 1,
+   "page": 1,
+   "artboard": [
+    200,
+    100
+   ],
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "path",
+     "path": "M10 90 L60 90 L60 60 L10 60 Z",
+     "fill": "solid 1 0 0 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "path",
+     "path": "M100 80 C120 20 160 20 180 80",
+     "stroke": "solid 0 0 1 1 w4 round miter m10"
+    }
+   ]
+  },
+  {
+   "file": "📄️layers.pdf",
+   "pages": 2,
+   "page": 1,
+   "artboard": [
+    100,
+    100
+   ],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "pdf.0",
+     "name": "clip",
+     "mask": "clip",
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.0.clip",
+       "name": "clip",
+       "path": "M0 100 L80 100 L80 20 L0 20 Z",
+       "fill": "solid 0 0 0 1"
+      },
+      {
+       "kind": "path",
+       "id": "pdf.0.0",
+       "name": "shading",
+       "path": "M0 100 L80 100 L80 20 L0 20 Z",
+       "fill": "linear 0 100 80 100 | 0 0 0 0 1; 1 1 1 1 1"
+      }
+     ]
+    },
+    {
+     "kind": "group",
+     "id": "pdf.1",
+     "name": "Hidden",
+     "visible": false,
+     "children": [
+      {
+       "kind": "path",
+       "id": "pdf.1.0",
+       "name": "path",
+       "path": "M10 90 L30 90 L30 70 L10 70 Z",
+       "fill": "solid 0 0 0 0.5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "📄️layers.pdf",
+   "pages": 2,
+   "page": 2,
+   "artboard": [
+    100,
+    100
+   ],
+   "dropped": {},
+   "layers": [
+    {
+     "kind": "path",
+     "id": "pdf.0",
+     "name": "path",
+     "path": "M0 100 L10 100 L10 90 L0 90 Z",
+     "fill": "solid 0.5 0.5 0.5 1"
+    },
+    {
+     "kind": "path",
+     "id": "pdf.1",
+     "name": "Hi",
+     "path": "*",
+     "fill": "solid 0.5 0.5 0.5 1"
+    }
+   ],
+   "textBounds": [
+    10,
+    38,
+    30,
+    50
+   ]
+  }
+ ]
+}

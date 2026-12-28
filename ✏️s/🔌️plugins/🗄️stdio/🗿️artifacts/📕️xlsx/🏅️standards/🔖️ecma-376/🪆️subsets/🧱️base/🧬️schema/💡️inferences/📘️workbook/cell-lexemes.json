@@ -1,0 +1,270 @@
+[
+  {
+    "name": "single numeric text",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          " 42.5 "
+        ]
+      }
+    ],
+    "expected": [
+      "number",
+      42.5
+    ],
+    "allocations": 0
+  },
+  {
+    "name": "fragmented CDATA numeric text",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "12",
+          ".5"
+        ],
+        "cdata": true
+      }
+    ],
+    "expected": [
+      "number",
+      12.5
+    ],
+    "allocations": 1
+  },
+  {
+    "name": "foreign value before local namespace binding",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "99"
+        ],
+        "namespace": "foreign"
+      },
+      {
+        "name": "v",
+        "text": [
+          "16"
+        ],
+        "namespace": "local"
+      }
+    ],
+    "expected": [
+      "number",
+      16
+    ]
+  },
+  {
+    "name": "shared string index zero",
+    "type": "s",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "0"
+        ]
+      }
+    ],
+    "expected": [
+      "shared",
+      0
+    ],
+    "allocations": 0
+  },
+  {
+    "name": "shared string out of range",
+    "type": "s",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "3"
+        ]
+      }
+    ],
+    "error": "cell in worksheet: shared-string index 3 out of range (2 entries)"
+  },
+  {
+    "name": "true boolean",
+    "type": "b",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          " TRUE "
+        ]
+      }
+    ],
+    "expected": [
+      "boolean",
+      true
+    ],
+    "allocations": 0
+  },
+  {
+    "name": "explicit empty number",
+    "elements": [
+      {
+        "name": "v",
+        "text": []
+      }
+    ],
+    "expected": [
+      "empty"
+    ],
+    "allocations": 0
+  },
+  {
+    "name": "number formula with cached zero",
+    "elements": [
+      {
+        "name": "f",
+        "text": [
+          "A2-A2"
+        ]
+      },
+      {
+        "name": "v",
+        "text": [
+          "0"
+        ]
+      }
+    ],
+    "expected": [
+      "formula",
+      "A2-A2",
+      [
+        "number",
+        0
+      ]
+    ],
+    "allocations": 2
+  },
+  {
+    "name": "formula with empty string cache",
+    "type": "str",
+    "elements": [
+      {
+        "name": "f",
+        "text": [
+          "\"\""
+        ]
+      },
+      {
+        "name": "v",
+        "text": []
+      }
+    ],
+    "expected": [
+      "formula",
+      "\"\"",
+      [
+        "text",
+        ""
+      ]
+    ],
+    "allocations": 2
+  },
+  {
+    "name": "formula without a cache",
+    "elements": [
+      {
+        "name": "f",
+        "text": [
+          "SUM(A1:A5)"
+        ]
+      }
+    ],
+    "expected": [
+      "formula",
+      "SUM(A1:A5)",
+      null
+    ],
+    "allocations": 1
+  },
+  {
+    "name": "formula without populated numeric cache",
+    "elements": [
+      {
+        "name": "f",
+        "text": [
+          "1"
+        ]
+      },
+      {
+        "name": "v",
+        "text": []
+      }
+    ],
+    "expected": [
+      "formula",
+      "1",
+      null
+    ],
+    "allocations": 1
+  },
+  {
+    "name": "error value",
+    "type": "e",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "#DIV/0!"
+        ]
+      }
+    ],
+    "expected": [
+      "error",
+      "#DIV/0!"
+    ],
+    "allocations": 1
+  },
+  {
+    "name": "text fallback from unfamiliar type",
+    "type": "vendor",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "pending"
+        ]
+      }
+    ],
+    "expected": [
+      "text",
+      "pending"
+    ],
+    "allocations": 1
+  },
+  {
+    "name": "encoded formula string value",
+    "type": "str",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "a_x000A_b"
+        ]
+      }
+    ],
+    "expected": [
+      "text",
+      "a\nb"
+    ]
+  },
+  {
+    "name": "invalid numeric text",
+    "elements": [
+      {
+        "name": "v",
+        "text": [
+          "x"
+        ]
+      }
+    ],
+    "error": "cell in worksheet: invalid numeric value \"x\""
+  }
+]

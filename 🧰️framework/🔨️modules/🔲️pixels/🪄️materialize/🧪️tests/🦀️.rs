@@ -59,8 +59,8 @@ fn operation(value: &Value) -> PixelOperation {
     match value["kind"].as_str().expect("kind") {
         "fill" => PixelOperation::Fill(color(&value["color"])),
         "alphaFill" => PixelOperation::AlphaFill { alpha: byte(&value["alpha"]), opacity: float("opacity") },
-        "stroke" => PixelOperation::Stroke(PixelBrush { points: points(), size: float("size"), opacity: float("opacity"), hardness: float("hardness"), color: color(&value["color"]), erase: value["erase"].as_bool().expect("erase") }),
-        "alphaStroke" => PixelOperation::AlphaStroke(PixelAlphaBrush { points: points(), size: float("size"), opacity: float("opacity"), hardness: float("hardness"), alpha: byte(&value["alpha"]) }),
+        "stroke" => PixelOperation::Stroke(PixelBrush { pen: None, points: points(), size: float("size"), opacity: float("opacity"), hardness: float("hardness"), color: color(&value["color"]), erase: value["erase"].as_bool().expect("erase") }),
+        "alphaStroke" => PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None, points: points(), size: float("size"), opacity: float("opacity"), hardness: float("hardness"), alpha: byte(&value["alpha"]) }),
         "blur" => PixelOperation::Blur(byte(&value["value"])),
         "sharpen" => PixelOperation::Sharpen(float("value")),
         "brightness" => PixelOperation::Brightness(float("value")),
@@ -230,7 +230,7 @@ fn tiled_strokes_and_flood_fills_equal_the_whole_image_kernels() {
         let result = materialize(&mut Materializer::new(CACHE), &value, &mut shelf);
         assert_eq!(whole(&shelf, result), expected.pixels, "seed {x} {y}");
     }
-    let stroke = PixelOperation::Stroke(PixelBrush { points: vec![[3.5, 7.25], [401.0, 290.5], [30.0, 280.0]], size: 41.0, opacity: 0.7, hardness: 0.3, color: [0, 40, 255, 200], erase: false });
+    let stroke = PixelOperation::Stroke(PixelBrush { pen: None, points: vec![[3.5, 7.25], [401.0, 290.5], [30.0, 280.0]], size: 41.0, opacity: 0.7, hardness: 0.3, color: [0, 40, 255, 200], erase: false });
     let mut job = PixelEditJob::new(image, stroke.clone(), None).expect("job");
     while !job.advance(65_536).expect("advance").done {}
     let value = stored.edit(Intent::operation(stroke), None).expect("intent");
@@ -337,11 +337,11 @@ fn selected_paint_fills_and_filters_equal_the_whole_image_kernels() {
     let soft_disc = dense(&|x, y| (((150.0 - (f64::from(x) - 200.0).hypot(f64::from(y) - 150.0)) / 40.0).clamp(0.0, 1.0) * 255.0).round() as u8);
     let soft_band = dense(&|x, y| if !(100..150).contains(&y) { 0 } else if (120..140).contains(&x) || (260..300).contains(&x) { 64 } else if (140..260).contains(&x) { 255 } else { 0 });
     let selections = [soft_disc, soft_band, dense(&|_, _| 0), dense(&|_, _| 255), dense(&|_, _| 100), dense(&|x, y| u8::from((y * width + x).wrapping_sub(127 * width + 400) < 1000) * 200)];
-    let brush = PixelBrush { points: vec![[3.5, 7.25], [401.0, 290.5], [30.0, 280.0]], size: 61.0, opacity: 0.7, hardness: 0.3, color: [0, 40, 255, 200], erase: false };
+    let brush = PixelBrush { pen: None, points: vec![[3.5, 7.25], [401.0, 290.5], [30.0, 280.0]], size: 61.0, opacity: 0.7, hardness: 0.3, color: [0, 40, 255, 200], erase: false };
     let intents = [
         Intent::operation(PixelOperation::Stroke(brush.clone())),
         Intent::operation(PixelOperation::Stroke(PixelBrush { erase: true, ..brush.clone() })),
-        Intent::operation(PixelOperation::AlphaStroke(PixelAlphaBrush { points: brush.points.clone(), size: 61.0, opacity: 0.6, hardness: 0.5, alpha: 12 })),
+        Intent::operation(PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None, points: brush.points.clone(), size: 61.0, opacity: 0.6, hardness: 0.5, alpha: 12 })),
         Intent::operation(PixelOperation::Fill([0, 255, 0, 128])),
         Intent::operation(PixelOperation::AlphaFill { alpha: 40, opacity: 0.8 }),
         Intent::operation(PixelOperation::Invert),
@@ -438,7 +438,7 @@ fn each_kind_of_edit_prints_its_time() {
     let mut shelf = Shelf::default();
     let base = LayerImage::Stored(encode(&RasterImage { width: side, height: side, pixels }, &mut shelf.blobs));
     let far = f64::from(side - 1);
-    let brush = PixelBrush { points: vec![[0.0, 0.0], [far, far]], size: 40.0, opacity: 0.8, hardness: 0.5, color: [255, 0, 0, 255], erase: false };
+    let brush = PixelBrush { pen: None, points: vec![[0.0, 0.0], [far, far]], size: 40.0, opacity: 0.8, hardness: 0.5, color: [255, 0, 0, 255], erase: false };
     let dab = PixelBrush { points: vec![[300.0, 300.0], [320.0, 310.0]], ..brush.clone() };
     let band: Arc<[Span]> = (side / 4..side / 4 + 400).map(|row| Span { start: row * side + side / 4, length: side / 2, coverage: 200 }).collect();
     let started = Instant::now();
@@ -625,7 +625,7 @@ fn a_two_gibibyte_document_materializes_under_its_memory_ceiling() {
     let mut host = Generated::default();
     let layers: Vec<LayerImage> = (0..LAYERS).map(|layer| host.layer(layer)).collect();
     assert!(u64::from(LAYERS) * u64::from(WIDTH) * u64::from(HEIGHT) * 4 >= 2 << 30);
-    let stroke = |y: f64, color: [u8; 4]| Intent::operation(PixelOperation::Stroke(PixelBrush { points: vec![[0.0, y], [8191.0, y]], size: 40.0, opacity: 0.8, hardness: 0.5, color, erase: false }));
+    let stroke = |y: f64, color: [u8; 4]| Intent::operation(PixelOperation::Stroke(PixelBrush { pen: None, points: vec![[0.0, y], [8191.0, y]], size: 40.0, opacity: 0.8, hardness: 0.5, color, erase: false }));
     let painted = [(100.0, [255, 0, 0, 255]), (3000.0, [0, 255, 0, 255]), (3010.0, [0, 0, 255, 128]), (6100.0, [9, 9, 9, 255])].into_iter().fold(layers[0].clone(), |image, (y, color)| image.edit(stroke(y, color), None).expect("paint"));
     let fill = [250, 250, 0, 255];
     let flooded = layers[1].edit(Intent::flood(0, 0, 0, PixelOperation::Fill(fill)), None).expect("fill");
@@ -1104,11 +1104,11 @@ fn a_stroke_of_many_chunks_equals_one_unbroken_sweep_and_can_be_cancelled_betwee
     let mut shelf = Shelf::default();
     let stored = LayerImage::Stored(encode(&image, &mut shelf.blobs));
     let points = long_points(&serde_json::json!({ "count": 5000, "x": 10, "y": 20, "span": 270 }));
-    let brush = PixelBrush { points: points.clone(), size: 11.0, opacity: 0.35, hardness: 0.3, color: [0, 40, 255, 200], erase: false };
+    let brush = PixelBrush { pen: None, points: points.clone(), size: 11.0, opacity: 0.35, hardness: 0.3, color: [0, 40, 255, 200], erase: false };
     let strokes = [
         PixelOperation::Stroke(brush.clone()),
         PixelOperation::Stroke(PixelBrush { erase: true, ..brush.clone() }),
-        PixelOperation::AlphaStroke(PixelAlphaBrush { points: points.clone(), size: 11.0, opacity: 0.35, hardness: 0.3, alpha: 7 }),
+        PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None, points: points.clone(), size: 11.0, opacity: 0.35, hardness: 0.3, alpha: 7 }),
     ];
     for operation in strokes {
         let mut expected = image.clone();
@@ -1154,7 +1154,7 @@ fn the_new_actions_refuse_what_they_cannot_compute() {
     let (width, height) = start.extent();
     let everything = || Selection::Spans(vec![Span { start: 0, length: width, coverage: 255 }].into());
     let write = |x: u32, width: u32, runs: Vec<Run>, samples: usize| Action::Write(PixelWrite { x, y: 0, width, height: 2, runs: runs.into(), samples: vec![0; samples].into() });
-    let stroke = PixelOperation::Stroke(PixelBrush { points: vec![[1.0, 1.0]], size: 4.0, opacity: 1.0, hardness: 1.0, color: [0; 4], erase: false });
+    let stroke = PixelOperation::Stroke(PixelBrush { pen: None, points: vec![[1.0, 1.0]], size: 4.0, opacity: 1.0, hardness: 1.0, color: [0; 4], erase: false });
     let long = with_points(stroke.clone(), vec![[1.0, 1.0]; MAXIMUM_PAINT_POINTS + 1]);
     let (small, _) = blank_image(width, height - 1, [0; 4]).expect("blank");
     let refused = [

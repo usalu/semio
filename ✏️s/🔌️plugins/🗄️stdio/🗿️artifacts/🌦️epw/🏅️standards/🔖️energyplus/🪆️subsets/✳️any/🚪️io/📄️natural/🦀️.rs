@@ -7,24 +7,12 @@ use crate::standards::energyplus::subsets::any::schema::snapshot::{EpwDataPeriod
 /// (https://bigladdersoftware.com/epx/docs/9-6/auxiliary-programs/energyplus-weather-file-epw-data-dictionary.html#location).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn sniff_real_bytes(bytes: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(bytes);
-    text.trim_start().starts_with("LOCATION,")
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    bytes.starts_with(b"LOCATION,") || String::from_utf8_lossy(bytes).trim_start().starts_with("LOCATION,")
 }
 //#endregion 🔖️Sniff
 
 //#region 🔖️LineSplit
-/// ✂️ Splits on the file's own line-ending convention (CRLF if present anywhere, else bare LF —
-/// real EPW files are CRLF, but decode stays lenient for hand-edited/foreign input); drops a
-/// single trailing empty segment produced by a final line terminator.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn split_lines(text: &str) -> Vec<&str> {
-    let mut lines: Vec<&str> = if text.contains("\r\n") { text.split("\r\n").collect() } else { text.split('\n').collect() };
-    if lines.last() == Some(&"") {
-        lines.pop();
-    }
-    lines
-}
-
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn require_prefix<'a>(line: &'a str, prefix: &str) -> Result<&'a str, String> {
     if line.starts_with(prefix) {
@@ -75,8 +63,8 @@ fn parse_data_periods_line(line: &str) -> Result<EpwDataPeriods, String> {
     let n_periods: usize = fields[1].parse().map_err(|_| format!("epw: bad DATA PERIODS count {:?}", fields[1]))?;
     let records_per_hour: u32 = fields[2].parse().map_err(|_| format!("epw: bad DATA PERIODS records-per-hour {:?}", fields[2]))?;
     let rest = &fields[3..];
-    if rest.len() != n_periods * 4 {
-        return Err(format!("epw: DATA PERIODS expected {} period fields for {n_periods} period(s), got {}", n_periods * 4, rest.len()));
+    if rest.len() % 4 != 0 || rest.len() / 4 != n_periods {
+        return Err(format!("epw: DATA PERIODS count {n_periods} does not match {} period fields", rest.len()));
     }
     let periods = rest.chunks(4).map(|c| EpwDataPeriod { name: c[0].to_string(), start_day_of_week: c[1].to_string(), start_date: c[2].to_string(), end_date: c[3].to_string() }).collect();
     Ok(EpwDataPeriods { records_per_hour, periods })
@@ -97,13 +85,13 @@ fn encode_data_periods_line(d: &EpwDataPeriods) -> String {
 /// coercion; a wrong column count is a hard decode error.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn parse_record_line(line: &str) -> Result<EpwRecord, String> {
-    let fields: Vec<&str> = line.split(',').collect();
-    if fields.len() != EPW_RECORD_FIELD_COUNT {
-        return Err(format!("expected {EPW_RECORD_FIELD_COUNT} columns, got {}: {line:?}", fields.len()));
+    let mut parts = line.split(',');
+    let fields: [Option<&str>; EPW_RECORD_FIELD_COUNT] = std::array::from_fn(|_| parts.next());
+    let count = fields.iter().take_while(|field| field.is_some()).count() + parts.count();
+    if count != EPW_RECORD_FIELD_COUNT {
+        return Err(format!("expected {EPW_RECORD_FIELD_COUNT} columns, got {count}: {line:?}"));
     }
-    let values: Vec<String> = fields.iter().map(|s| s.to_string()).collect();
-    let arr: [String; EPW_RECORD_FIELD_COUNT] = values.try_into().map_err(|_| "record: field count mismatch".to_string())?;
-    Ok(EpwRecord::from_fields(arr))
+    Ok(EpwRecord::from_fields(fields.map(|field| field.expect("the field count was checked").to_owned())))
 }
 //#endregion 🔖️Record
 
@@ -155,21 +143,23 @@ impl From<EpwDecodeError> for String {
 /// data records.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_epw(text: &str) -> Result<EpwSnapshot, EpwDecodeError> {
-    let lines = split_lines(text);
-    if lines.len() < 8 {
-        return Err(EpwDecodeError::new("stdio.epw.header-lines", format!("expected at least 8 header lines, got {}", lines.len()), format!("mindestens 8 Kopfzeilen erwartet, {} gefunden", lines.len())));
-    }
-    let location = parse_location_line(lines[0])?;
-    let design_conditions = require_prefix(lines[1], "DESIGN CONDITIONS")?.to_string();
-    let typical_extreme_periods = require_prefix(lines[2], "TYPICAL/EXTREME PERIODS")?.to_string();
-    let ground_temperatures = require_prefix(lines[3], "GROUND TEMPERATURES")?.to_string();
-    let holidays_dst = require_prefix(lines[4], "HOLIDAYS/DAYLIGHT SAVINGS")?.to_string();
-    let comments_1 = require_prefix(lines[5], "COMMENTS 1")?.to_string();
-    let comments_2 = require_prefix(lines[6], "COMMENTS 2")?.to_string();
-    let data_periods = parse_data_periods_line(lines[7])?;
+    let mut lines = text.strip_prefix('\u{feff}').unwrap_or(text).lines();
+    let headers: [Option<&str>; 8] = std::array::from_fn(|_| lines.next());
+    let [Some(location), Some(design), Some(typical), Some(ground), Some(holidays), Some(first_comment), Some(second_comment), Some(periods)] = headers else {
+        let count = headers.iter().take_while(|line| line.is_some()).count();
+        return Err(EpwDecodeError::new("stdio.epw.header-lines", format!("expected at least 8 header lines, got {count}"), format!("mindestens 8 Kopfzeilen erwartet, {count} gefunden")));
+    };
+    let location = parse_location_line(location)?;
+    let design_conditions = require_prefix(design, "DESIGN CONDITIONS")?.to_string();
+    let typical_extreme_periods = require_prefix(typical, "TYPICAL/EXTREME PERIODS")?.to_string();
+    let ground_temperatures = require_prefix(ground, "GROUND TEMPERATURES")?.to_string();
+    let holidays_dst = require_prefix(holidays, "HOLIDAYS/DAYLIGHT SAVINGS")?.to_string();
+    let comments_1 = require_prefix(first_comment, "COMMENTS 1")?.to_string();
+    let comments_2 = require_prefix(second_comment, "COMMENTS 2")?.to_string();
+    let data_periods = parse_data_periods_line(periods)?;
 
-    let mut records = Vec::with_capacity(lines.len().saturating_sub(8));
-    for (i, line) in lines[8..].iter().enumerate() {
+    let mut records = Vec::new();
+    for (i, line) in lines.enumerate() {
         if line.trim().is_empty() {
             continue;
         }
@@ -187,20 +177,20 @@ pub fn decode_epw(text: &str) -> Result<EpwSnapshot, EpwDecodeError> {
 /// last record.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_epw(snap: &EpwSnapshot) -> String {
-    let mut lines: Vec<String> = Vec::with_capacity(8 + snap.records.len());
-    lines.push(encode_location_line(&snap.location));
-    lines.push(snap.design_conditions.clone());
-    lines.push(snap.typical_extreme_periods.clone());
-    lines.push(snap.ground_temperatures.clone());
-    lines.push(snap.holidays_dst.clone());
-    lines.push(snap.comments_1.clone());
-    lines.push(snap.comments_2.clone());
-    lines.push(encode_data_periods_line(&snap.data_periods));
-    for r in &snap.records {
-        lines.push(r.fields().join(","));
-    }
-    let mut out = lines.join("\r\n");
-    out.push_str("\r\n");
+    let mut out = String::new();
+    write_epw(snap, &mut out).expect("writing to a String does not fail");
     out
+}
+
+#[path = "⏳️writer.rs"]
+mod writer;
+pub use writer::EpwWriter;
+
+/// 📝️ Writes canonical EPW text into the caller's sink without collecting a second copy of the records.
+// 🚫️async: E1 pure codec helper, consumed by the synchronous natural-file format.
+pub fn write_epw(snap: &EpwSnapshot, out: &mut impl std::fmt::Write) -> std::fmt::Result {
+    let mut writer = EpwWriter::new(snap);
+    while !writer.is_done() { writer.advance(out, usize::MAX)?; }
+    Ok(())
 }
 //#endregion 🔖️SnapshotCodec

@@ -33,6 +33,9 @@ const oracle: Record<Exclude<RasterAdjustmentKind, "noise">, (image: Uint8Array)
   colorBalance: image => linear(image, [1 - 100 / 255, 1 + 100 / 255, 1 - 200 / 255], [50, -50, 100]),
   threshold: async image => Array.from(await sharp(image, raw).removeAlpha().threshold(129, { greyscale: false }).raw().toBuffer()),
   posterize: async image => Array.from(await sharp(image, raw).removeAlpha().threshold(128, { greyscale: false }).raw().toBuffer()),
+  exposure: image => linear(image, [2 ** (1 / 2.2), 2 ** (1 / 2.2), 2 ** (1 / 2.2)], [0, 0, 0]),
+  vibrance: async image => Array.from(await sharp(image, raw).removeAlpha().recomb([[0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722]]).raw().toBuffer()),
+  lut: async image => Array.from(await sharp(image, raw).removeAlpha().recomb([[0, 0, 1], [0, 1, 0], [1, 0, 0]]).raw().toBuffer()),
 };
 
 test("the fixture covers every adjustment kind once", () => {

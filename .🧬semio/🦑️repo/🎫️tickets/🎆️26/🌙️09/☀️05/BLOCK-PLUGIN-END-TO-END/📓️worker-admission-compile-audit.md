@@ -1,0 +1,7 @@
+# Worker session admission compile failure
+
+The E0599 in the held `84a77a517786` release source cut is a mismatched producer/consumer pair. Its `🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs` (SHA-256 `0670e045844362df70d2eea146828c98f83c306f9ae23b5bc9169decabc1882b`) calls `session_admission_wait` at lines 85 and 95, but the cut's `🧵️retained-command/🔄️full-operation/🦀️.rs` (SHA-256 `402b25c66c3f12d8c4e873ef663265d1a1b2293d369398113dcf4c7ce91e956a`) does not define it.
+
+Both files have since changed in the shared live source. The retained operation file (SHA-256 `9c399dea604d1cb39bea57f1a2013ca9f3257c9e9dc41858a3dbc415cadb0a6d`) now publicly defines `MountedTypedCommandFullOperation<A>::session_admission_wait` at line 903. The instance jobs file (SHA-256 `c630ef9168f4ad657badaf5d9fe0b0e52e9dfe9899f67953e39a64ecd2f6241d`) uses it once at line 84. The method accesses `RefusedWorkerSource`'s existing public admission methods, returns the expected demand and phase tuple, and its `ValueError` is convertible to the caller's `PluginLifecycleFailure`; Rust method autoderef handles the boxed receiver. This is a static contract check, not an actual Cargo compilation or a claim that the rest of the source tree is coherent.
+
+No source was edited, no peer recovery or compiler was run, and the held cut was not touched. A fresh capture can include the live pair; it must still be validated by the normal build. Receipt: `20261227T072351147Z-57513-twpzsl`.

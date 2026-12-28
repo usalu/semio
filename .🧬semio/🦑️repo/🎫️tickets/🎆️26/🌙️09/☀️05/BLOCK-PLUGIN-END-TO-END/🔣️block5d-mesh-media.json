@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "profile",
+    "maxWireBytes",
+    "maxStoredUrlBytes",
+    "catalog",
+    "inline",
+    "refusals"
+  ],
+  "properties": {
+    "status": {
+      "const": "proposed-not-production"
+    },
+    "profile": {
+      "const": "block5d.catalog.v1"
+    },
+    "maxWireBytes": {
+      "const": 16384
+    },
+    "maxStoredUrlBytes": {
+      "const": 1000000
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "source",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "inline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "bytes",
+        "sha256",
+        "mime",
+        "representationId"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mime": {
+          "const": "model/gltf-binary"
+        },
+        "representationId": {
+          "type": "string"
+        }
+      }
+    },
+    "refusals": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "outcome",
+          "mutations"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "mutations": {
+            "const": 0
+          }
+        }
+      }
+    }
+  }
+}

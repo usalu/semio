@@ -1,0 +1,31 @@
+{
+ "plan": "🎨️colour-modules.md",
+ "owner": "Draw: colour, export, view",
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "Cargo.toml",
+   "find": "    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust\",\n",
+   "replace": "    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust\",\n    \"🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎨️colour/📦️packages/🦀️rust\",\n",
+   "note": "member of the new crate semio-ui-contract-colour"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    #[path = \"🎨️fill/🖍️swatches/🦀️.rs\"]\n    pub mod swatches;\n",
+   "replace": "    #[path = \"🎨️fill/🖍️swatches/🦀️.rs\"]\n    pub mod swatches;\n    #[path = \"🎨️fill/📚️swatch-groups/🦀️.rs\"]\n    pub mod swatch_groups;\n", "note": "Re-anchored after the model split: the swatches mount moved into `pub mod fill` of the model root."
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/package.json",
+   "find": "\"./component\": \"./🧩️component/🟦️.ts\",",
+   "replace": "\"./colour/contrast\": \"./🎨️colour/♿️contrast/🟦️.ts\",\n    \"./colour/harmony\": \"./🎨️colour/🎡️harmony/🟦️.ts\",\n    \"./colour/spaces\": \"./🎨️colour/🌈️spaces/🟦️.ts\",\n    \"./colour/vision\": \"./🎨️colour/👁️vision/🟦️.ts\",\n    \"./component\": \"./🧩️component/🟦️.ts\","
+  }
+ ],
+ "open": [
+  "Cargo.lock: regenerate with `repo dependencies lock`; 📋️build-owners.json and other project lists need a row for 🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎨️colour/📦️packages/🦀️rust/📋️project.json."
+ ],
+ "after": [],
+ "moves": []
+}

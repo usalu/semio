@@ -1,0 +1,6 @@
+[
+  { "field": "vector", "selector": "[data-staged-control=vector]", "orientation": "horizontal", "wrap": true },
+  { "field": "color", "selector": "[data-staged-control=color]", "orientation": "horizontal", "wrap": true },
+  { "field": "reference", "selector": "[data-staged-reference]", "orientation": "vertical", "wrap": false },
+  { "field": "nullable", "selector": "[data-staged-nullable]", "orientation": "horizontal", "wrap": false }
+]

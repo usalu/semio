@@ -1,0 +1,50 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "badName",
+    "expected": false
+  },
+  {
+    "change": "wideUtf16",
+    "expected": false
+  },
+  {
+    "change": "blankName",
+    "expected": false
+  },
+  {
+    "change": "nonemptyPart",
+    "expected": false
+  },
+  {
+    "change": "wrongRelationshipId",
+    "expected": false
+  },
+  {
+    "change": "wrongRelationshipNamespace",
+    "expected": false
+  },
+  {
+    "change": "wrongRelationshipOrdinal",
+    "expected": false
+  },
+  {
+    "change": "zeroSheetId",
+    "expected": false
+  },
+  {
+    "change": "largeSheetId",
+    "expected": false
+  },
+  {
+    "change": "wrongEntryPrefix",
+    "expected": false
+  },
+  {
+    "change": "wrongPartNamespace",
+    "expected": false
+  }
+]

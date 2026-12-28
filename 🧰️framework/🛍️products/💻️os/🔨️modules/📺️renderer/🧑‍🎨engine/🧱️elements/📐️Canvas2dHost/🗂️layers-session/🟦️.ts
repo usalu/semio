@@ -1,6 +1,7 @@
+import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
-import { toolChoiceV1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
+import { nextCanvasInputOrderV1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasImageSource, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { CanvasEffectCache } from "../🎨️paint/✨️effects/🟦️.ts";
@@ -10,7 +11,7 @@ import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/f
 import { canvas2dLayerRecords, fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
 import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen, zoomCameraAtScreen } from "../📷️camera-math/🟦️.ts";
 import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
-import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
+import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, keepsGesturePathV1, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
 import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
 import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
 import { drawsOnDragV1, lostGesturesV1 } from "../🫥️lost-gesture/🟦️.ts";
@@ -60,13 +61,10 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private panning = false;
   private panStart = { x: 0, y: 0 };
   private panCameraStart = { x: 0, y: 0 };
-  private activeUtility = "selectDirect";
+  private interaction = canvasInteractionV1(undefined);
   private panButton = -1;
-  private leftDragPans = false;
-  private releaseAfterMove = false;
   private travelled = false;
   private pressAt = { x: 0, y: 0 };
-  private rightDragPans = false;
   private pendingLeft: { readonly x: number; readonly y: number; readonly modifiers?: CanvasInputModifiers } | null = null;
   private rightDragged = false;
   private secondaryHeld = false;
@@ -80,12 +78,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private lastSample: CanvasPointerSample | null = null;
   private cancelledGestureAwaitingDown = false;
   private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
-  private localDrag: "rectangle" | "lasso" | null = null;
   private localPath: [number, number][] | null = null;
   private readonly frame = createFrameCoalescer(() => this.renderFrame());
   private effects: CanvasEffectCache | null = null;
-  private localSelect = false;
-  private rulers = false;
   private rulerPointer: readonly [number, number] | null = null;
   private pending: { readonly shapes: readonly PendingSelectionShape[]; readonly signature: string; readonly timer: ReturnType<typeof setTimeout> } | null = null;
 
@@ -111,6 +106,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     originalPort?: CanvasOriginalPort,
     readRasterSourcesJson?: () => string | null | undefined,
     onPick?: (args: Record<string, unknown>) => void | Promise<unknown>,
+    gestureRoot?: object,
   ) {
     this.originalPort = originalPort;
     this.onPick = onPick;
@@ -122,8 +118,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.camera = camera;
     this.onCameraChange = onCameraChange;
     this.onPointer = onPointer;
-    this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight }), () => this.activeUtility === "pencil" || this.activeUtility === "brush" || this.activeUtility === "eraser") : null;
-    if (this.lane) registerGestureLaneV1(this.lane);
+    this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight }), () => keepsGesturePathV1(this.interaction.utility)) : null;
+    if (this.lane) registerGestureLaneV1(gestureRoot ?? this, this.lane);
   }
 
   /** 🖱️ The lane's own census, for laws and probes. */
@@ -535,20 +531,11 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     ctx.fillRect(0, 0, deviceWidth, deviceHeight);
     const records = this.parseLayers();
     const rasterSources = this.rasterSources();
-    const meta = records.find((record) => record.role === "meta");
-    if (meta?.utility) this.activeUtility = meta.utility;
-    if (meta) {
-      this.leftDragPans = meta.leftDragPans === true;
-      this.rightDragPans = meta.rightDragPans === true;
-      this.releaseAfterMove = meta.releaseAfterMove === true;
-      this.localDrag = meta.localDrag ?? null;
-      this.localSelect = meta.localSelect === true;
-      this.rulers = meta.rulers === true;
-    }
+    this.interaction = canvasInteractionV1(this.layersJson());
     const system = readCanvasSystemColorsV1(canvas);
     const layers = records.filter((record) => record.role !== "meta").map((record) => (system ? canvasForcedRecordV1(record, system) : record));
     const ring = system ? canvasRgbaCssV1(system.highlight) : LOCAL_DRAG_STROKE;
-    const grid = meta?.grid;
+    const grid = canvasMetaValueV1<CanvasLayerRecord["grid"]>(this.layersJson(), "grid");
     const inks = layers.some((layer) => layer.fill?.ink || layer.stroke?.ink) ? readCanvasInkPalette() : undefined;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -638,7 +625,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       const target=canvas.ownerDocument.createElement("canvas").getContext("2d");
       if(!target) throw new Error("Canvas compositing surface is unavailable");
       return target;
-    },()=>this.frame.request()),draft:meta?.gesture===true||(meta as {readonly effectDraft?:boolean}|undefined)?.effectDraft===true,stamp:`${this.imageCache.size}:${system?1:0}:${inks?JSON.stringify(inks):""}`});
+    },()=>this.frame.request()),draft:this.interaction.running || this.interaction.effectDraft,stamp:`${this.imageCache.size}:${system?1:0}:${inks?JSON.stringify(inks):""}`});
     if (this.hoveredLayerId !== null) {
       ctx.save();
       ctx.globalAlpha = 0.5;
@@ -658,13 +645,13 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       drawGumballGhost(ctx, this.gestureGhost, system ? ring : getComputedStyle(canvas).getPropertyValue("--warning-border").trim() || "#f59e0b");
       ctx.restore();
     }
-    if (this.localPath && this.localDrag && this.travelled) {
+    if (this.localPath && this.interaction.localDrag && this.travelled) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawLocalDrag(ctx, this.localDrag, localDragPath(this.localDrag, this.localPath), ring, system ? "transparent" : LOCAL_DRAG_FILL);
+      drawLocalDrag(ctx, this.interaction.localDrag, localDragPath(this.interaction.localDrag, this.localPath), ring, system ? "transparent" : LOCAL_DRAG_FILL);
       ctx.restore();
     }
-    if (meta?.rulers) {
+    if (this.interaction.rulers) {
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawCanvasRulersV1(ctx, this.camera, logicalWidth, logicalHeight, this.readInsets?.() ?? { top: 0, left: 0 }, { fill: surface.clear, ink: system ? canvasRgbaCssV1(system.ink) : "rgba(128, 128, 128, 0.95)" }, this.rulerPointer);
@@ -675,30 +662,30 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   /** 🧲️ Closes a local drag: the preview goes at once and the path it traced (the release point last) is returned for the one release command; `null` when the press opened no local drag or `release` is `null` (a cancel). */
   private endLocalDrag(release: readonly [number, number] | null): readonly (readonly [number, number])[] | null {
     const path = this.localPath;
-    const shape = this.localDrag;
+    const shape = this.interaction.localDrag;
     this.localPath = null;
     this.frame.cancel();
     const whole = path && shape && release ? localDragPath(shape, [...path, [release[0], release[1]]]) : null;
-    if (whole && shape && this.localSelect) this.previewRegion(shape, shape === "lasso" ? [...path!, [release![0], release![1]]] : whole);
+    if (whole && shape && this.interaction.localSelect) this.previewRegion(shape, shape === "lasso" ? [...path!, [release![0], release![1]]] : whole);
     this.renderFrame();
     return whole;
   }
 
   /** 📏️ The ruler field of a press or release at `(x, y)`: present only on a canvas that shows rulers, over one of their strips. */
   private rulerExtra(x: number, y: number): { readonly ruler?: "horizontal" | "vertical" } {
-    const ruler = this.rulers ? canvasRulerAtV1(x, y, this.readInsets?.() ?? { top: 0, left: 0 }) : null;
+    const ruler = this.interaction.rulers ? canvasRulerAtV1(x, y, this.readInsets?.() ?? { top: 0, left: 0 }) : null;
     return ruler ? { ruler } : {};
   }
 
   /** 📍️ Moves the ruler marker with the pointer, without a round trip to the app. */
   private markRulers(at: readonly [number, number] | null): void {
-    this.rulerPointer = this.rulers ? at : null;
-    if (this.rulers) this.frame.request();
+    this.rulerPointer = this.interaction.rulers ? at : null;
+    if (this.interaction.rulers) this.frame.request();
   }
 
   /** 🧭️ One sample at `(x, y)`, its world position read under the camera the session holds now. */
   private sample(x: number, y: number, modifiers?: CanvasInputModifiers): CanvasPointerSample {
-    return pointerSample(x,y,{ ...modifiersForSelectionMode(modifiers,this.readSelectionMode?.()), space: canvasSpaceHeldV1() },screenToWorldLogical(x,y,this.camera,this.logicalWidth,this.logicalHeight));
+    return pointerSample(x,y,{ ...modifiersForSelectionMode(modifiers,this.readSelectionMode?.()), space: canvasSpaceHeldV1(this.canvas) },screenToWorldLogical(x,y,this.camera,this.logicalWidth,this.logicalHeight));
   }
 
   /** 🖱️ Whether a right drag panned since the last call — the context menu that trails it is swallowed, a plain right click still opens it. */
@@ -720,9 +707,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.pressAt = { x, y };
     this.travelled = false;
     this.gestureCounter += 1;
-    const local = button === 0 && this.localDrag !== null;
+    const local = button === 0 && this.interaction.localDrag !== null;
     this.localPath = local ? [[x, y]] : null;
-    if (button === 0 && this.localSelect && !local) this.previewPick(x, y);
+    if (button === 0 && this.interaction.localSelect && !local) this.previewPick(x, y);
     this.lane?.begin(this.gestureCounter, this.lastSample, {
       button,
       ...(local ? { local } : {}),
@@ -743,8 +730,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.rightDragged = false;
     this.pendingLeft = null;
     this.secondaryHeld = false;
-    const rightPans = button === 2 && this.rightDragPans;
-    if (button === 1 || rightPans || this.activeUtility === "transformMove" || (button === 0 && canvasSpaceHeldV1())) {
+    this.interaction = canvasInteractionV1(this.layersJson());
+    const rightPans = button === 2 && this.interaction.rightDragPans;
+    if (button === 1 || rightPans || this.interaction.utility === "transformMove" || (button === 0 && canvasSpaceHeldV1(this.canvas))) {
       this.beginPan(x, y, button);
       return;
     }
@@ -753,7 +741,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       return;
     }
     const held = modifiersForSelectionMode(modifiers, this.readSelectionMode?.());
-    if (button === 0 && (picksOnClick(this.parseLayers()) || (this.leftDragPans && !(held.shift || held.ctrl || held.meta)))) {
+    if (button === 0 && (picksOnClick(this.parseLayers()) || (this.interaction.leftDragPans && !(held.shift || held.ctrl || held.meta)))) {
       this.pendingLeft = { x, y, modifiers };
       return;
     }
@@ -829,16 +817,33 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
       ...this.rulerExtra(x, y),
     };
     if (this.lane?.activeGesture() != null) {
-      if (this.releaseAfterMove && !this.travelled) {
+      if (this.interaction.releaseAfterMove && !this.travelled) {
         this.lane.drop();
         return;
       }
       const path = this.endLocalDrag([x, y]);
-      const watch = this.travelled && (drawsOnDragV1(this.activeUtility) || drawsOnDragV1(toolChoiceV1.meant())) ? lostGesturesV1.watch() : undefined;
-      this.lane.end(this.lastSample, { ...extra, release: toolChoiceV1.released(), ...(path ? { local: true, path } : {}), ...(watch ? { watch } : {}) });
+      const watch = this.travelled && (drawsOnDragV1(this.interaction.utility ?? "") || drawsOnDragV1(canvasInteractionV1(this.layersJson()).utility ?? "")) ? lostGesturesV1.watch() : undefined;
+      this.lane.end(this.lastSample, { ...extra, release: nextCanvasInputOrderV1(), ...(path ? { local: true, path } : {}), ...(watch ? { watch } : {}) });
       return;
     }
     void this.onPointer?.("canvasPointerUp", { x, y, ...extra, cancelled: false });
+  }
+
+  /** ✋️ The system took the pointer (`pointercancel`, lost capture, the window left): a stroke is released where it stopped, so the drawing is kept, and one undo removes it; a shape and a move are dropped. Either way it is said. The pen's draft stays, and what never
+   * travelled, a marquee and a pan end without a word. */
+  pointerInterrupted(): void {
+    const sample = this.lastSample, utility = this.interaction.utility ?? "";
+    const dragging = sample !== null && sample !== undefined && this.travelled && !this.panning && !this.pendingLeft && this.lane?.activeGesture() != null;
+    if (dragging && (utility === "pencil" || utility === "brush" || utility === "eraser")) {
+      this.pointerUp(sample[0], sample[1], sample[2]);
+      this.cancelledGestureAwaitingDown = true;
+      lostGesturesV1.interrupted("stroke-interrupted");
+      return;
+    }
+    const moving = dragging && !this.localPath && (utility.startsWith("select") || utility.startsWith("transform"));
+    this.pointerCancel();
+    if (dragging && utility.startsWith("shape")) lostGesturesV1.interrupted("shape-interrupted");
+    else if (moving) lostGesturesV1.interrupted("move-interrupted");
   }
 
   /** 🚫️ Pointer left the canvas / capture lost / browser reclaimed the pointer: ends a pan locally and
@@ -867,8 +872,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   /** 🔦️ Highlights the hit layer under `at` when the app leaves hover to the host (`localSelect` or `hover: false`) and selection is armed. */
   private hoverLocally(at: readonly [number, number] | null): void {
     const layers = this.parseLayers();
-    const meta = layers.find((record) => record.role === "meta");
-    const local = at !== null && (meta?.localSelect === true || meta?.hover === false) && (meta.utility ?? "select").startsWith("select");
+    const meta = canvasInteractionV1(this.layersJson());
+    const local = at !== null && (meta.localSelect || !meta.hover) && (meta.utility ?? "select").startsWith("select");
     const hit = local ? hitLayerAt(layers, this.worldOf(at[0], at[1]), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1)) : null;
     if (hit === this.hoveredLayerId) return;
     this.hoveredLayerId = hit;
@@ -877,19 +882,19 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 🖱️ Whether a secondary press is canvas input: the app asks for it on its meta layer, or its running gesture takes it. */
   private takesSecondaryPresses(): boolean {
-    return this.gestureTakesSecondary() || this.parseLayers().some((record) => record.role === "meta" && record.secondaryPresses === true);
+    return this.gestureTakesSecondary() || canvasInteractionV1(this.layersJson()).secondaryPresses;
   }
 
   /** 🖱️ Whether the running gesture takes the secondary button, so no menu opens. */
   gestureTakesSecondary(): boolean {
-    const metas = this.parseLayers().filter((record) => record.role === "meta");
-    return metas.some((meta) => meta.gesture === true) && metas.some((meta) => meta.secondaryGesture === true);
+    const meta = canvasInteractionV1(this.layersJson());
+    return meta.running && meta.secondaryGesture;
   }
 
   /** 🎯️ Asks an app that picks for itself to select what lies at (`x`, `y`) before its menu opens; nothing during a gesture. */
   contextPick(x: number, y: number): Promise<unknown> {
-    const metas = this.parseLayers().filter((record) => record.role === "meta");
-    if (metas.some((meta) => meta.gesture === true) || !metas.some((meta) => meta.contextPick === true)) return Promise.resolve();
+    const meta = canvasInteractionV1(this.layersJson());
+    if (meta.running || !meta.contextPick) return Promise.resolve();
     return Promise.resolve(this.onPointer?.("canvasPointerDown", { x, y, width: this.logicalWidth, height: this.logicalHeight, shift: false, ctrl: false, meta: false, alt: false, context: true }));
   }
 
@@ -899,7 +904,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const at = this.worldOf(x, y);
     const tolerance = LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1);
     const ids = [...canvasSelectedIdsV1(layers)];
-    return { hits: hitLayersAt(layers, at, tolerance).map((id) => ({ domain: "object", id })), selection: ids.length ? [{ domain: "object", ids }] : [], pick: this.holdsGesture() ? undefined : layers.find((record) => record.role === "meta")?.pick };
+    return { hits: hitLayersAt(layers, at, tolerance).map((id) => ({ domain: "object", id })), selection: ids.length ? [{ domain: "object", ids }] : [], pick: this.holdsGesture() ? undefined : canvasMetaValueV1<CanvasLayerRecord["pick"]>(this.layersJson(), "pick") };
   }
 
   /** 🔦️ The id the host highlights under the pointer, `null` when none (laws, probes). */
@@ -909,18 +914,18 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 💤️ Whether a move with nothing pressed reaches the app: an armed utility, a running gesture, or no `hover: false` on the meta layer. */
   private wantsHover(): boolean {
-    const meta = this.parseLayers().find((record) => record.role === "meta");
-    return meta?.hover !== false || meta.gesture === true || !(meta.utility ?? "select").startsWith("select");
+    const meta = canvasInteractionV1(this.layersJson());
+    return meta.hover || meta.running || !(meta.utility ?? "select").startsWith("select");
   }
 
   /** ✏️ Whether a press is under way or the app declares a gesture in progress (`gesture` on its meta layer). */
   holdsGesture(): boolean {
-    return this.lane?.activeGesture() != null || this.parseLayers().some((record) => record.role === "meta" && record.gesture === true);
+    return this.lane?.activeGesture() != null || canvasInteractionV1(this.layersJson()).running;
   }
 
   /** 🔁️ Whether the app says Tab has a target (`gestureCycle` on its meta layer). */
   holdsCycle(): boolean {
-    return this.parseLayers().some((record) => record.role === "meta" && record.gestureCycle === true);
+    return canvasInteractionV1(this.layersJson()).cycle;
   }
 
   /** ⎋️ Cancels the running pointer gesture, `false` when none runs. */
@@ -932,7 +937,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 🧽️ Tells the app to abandon a draft it keeps between clicks: a utility other than selection or transform may hold one. */
   cancelDraft(): void {
-    const utility = this.parseLayers().find((record) => record.role === "meta")?.utility ?? this.activeUtility;
+    const utility = canvasInteractionV1(this.layersJson()).utility ?? "selectDirect";
     if (utility.startsWith("select") || utility.startsWith("transform")) return;
     const [x, y] = this.lastSample ?? [0, 0];
     void this.onPointer?.("canvasPointerUp", { x, y, shift: false, ctrl: false, meta: false, alt: false, width: this.logicalWidth, height: this.logicalHeight, cancelled: true });

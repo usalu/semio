@@ -7,7 +7,7 @@
   "aggregateVariant": "EraseSimilar",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": "erase-similar",
-  "binaryTag": 0,
+  "binaryTag": 30,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

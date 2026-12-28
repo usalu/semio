@@ -1,30 +1,42 @@
 /** 🔍️ Zoom to everything and to the selection in a 3D world: the bounds come from the meshes the host holds, the camera flies there briefly, at once under reduced motion. */
-import type { WorldInstanceRecord, WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
+import { worldInstancePoint, type WorldInstanceRecord, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 
 export type WorldBoundsV1 = readonly [readonly [number, number, number], readonly [number, number, number]];
 
 /** ⏱️ How long the camera flies to a fit. */
 export const WORLD_VIEW_FIT_MS = 200;
 
+/** 🧮️ Above this many instance vertices a fit reads each mesh's box once instead of every vertex of every instance. */
+export const WORLD_FIT_VERTEX_BUDGET = 2_000_000;
+
+const BOXES = new WeakMap<ArrayLike<number>, readonly number[]>();
+
+function corners(vertices: ArrayLike<number>): readonly number[] {
+  let known = BOXES.get(vertices);
+  if (!known) {
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (let at = 0; at + 2 < vertices.length; at += 3) for (let axis = 0; axis < 3; axis++) {
+      low[axis] = Math.min(low[axis]!, vertices[at + axis]!);
+      high[axis] = Math.max(high[axis]!, vertices[at + axis]!);
+    }
+    BOXES.set(vertices, (known = Array.from({ length: 8 }, (_unused, corner) => [0, 1, 2].map((axis) => (corner & (1 << axis) ? high : low)[axis]!)).flat()));
+  }
+  return known;
+}
+
 /** 📦️ The box around the instances named by `ids` (all of them when `null`), from each mesh's vertices under the instance's scale, rotation and place; an instance without vertices counts as its place. */
 export function worldFitBoundsV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], ids: ReadonlySet<string> | null): WorldBoundsV1 | null {
   const byId = new Map(meshes.map((mesh) => [mesh.id, mesh.data?.positions]));
   const minimum: [number, number, number] = [Infinity, Infinity, Infinity];
   const maximum: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  for (const instance of instances) {
-    if (instance.provisional || (ids && !ids.has(instance.id) && !(instance.interactionId && ids.has(instance.interactionId)))) continue;
-    const place = instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0];
-    const [sx, sy, sz] = instance.scale ?? [1, 1, 1];
-    const [qx, qy, qz, qw] = instance.rotation ?? [0, 0, 0, 1];
-    const vertices = (instance.meshId && byId.get(instance.meshId)) || [0, 0, 0];
+  const named = instances.filter((instance) => !instance.provisional && (!ids || ids.has(instance.id) || Boolean(instance.interactionId && ids.has(instance.interactionId))));
+  const verticesOf = (instance: WorldInstanceRecord): ArrayLike<number> => (instance.meshId && byId.get(instance.meshId)) || [0, 0, 0];
+  const boxed = named.reduce((total, instance) => total + verticesOf(instance).length / 3, 0) > WORLD_FIT_VERTEX_BUDGET;
+  for (const instance of named) {
+    const vertices = boxed ? corners(verticesOf(instance)) : verticesOf(instance);
     for (let at = 0; at + 2 < vertices.length; at += 3) {
-      const x = vertices[at]! * sx;
-      const y = vertices[at + 1]! * sy;
-      const z = vertices[at + 2]! * sz;
-      const tx = 2 * (qy * z - qz * y);
-      const ty = 2 * (qz * x - qx * z);
-      const tz = 2 * (qx * y - qy * x);
-      const point = [x + qw * tx + qy * tz - qz * ty + place[0], y + qw * ty + qz * tx - qx * tz + place[1], z + qw * tz + qx * ty - qy * tx + place[2]];
+      const point = worldInstancePoint(instance, vertices[at]!, vertices[at + 1]!, vertices[at + 2]!);
       for (let axis = 0; axis < 3; axis++) {
         minimum[axis] = Math.min(minimum[axis]!, point[axis]!);
         maximum[axis] = Math.max(maximum[axis]!, point[axis]!);

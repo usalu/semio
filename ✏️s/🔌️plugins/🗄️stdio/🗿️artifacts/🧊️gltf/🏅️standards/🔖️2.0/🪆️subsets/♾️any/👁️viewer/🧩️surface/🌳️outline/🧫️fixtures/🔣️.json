@@ -1,0 +1,12 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "scene": 0,
+    "scenes": [{ "name": "Main", "nodes": [0] }],
+    "nodes": [{ "name": "Root", "children": [1, 2] }, { "name": "Left", "children": [3] }, { "name": "Right" }, { "name": "Leaf" }, { "name": "Loose" }]
+  },
+  "hidden": [1],
+  "rows": [["scene-0", 0, false], ["node-0", 1, false], ["node-1", 2, true], ["node-3", 3, true], ["node-2", 2, false], ["node-4", 0, false]],
+  "query": "le",
+  "matches": ["node-1", "node-3"]
+}

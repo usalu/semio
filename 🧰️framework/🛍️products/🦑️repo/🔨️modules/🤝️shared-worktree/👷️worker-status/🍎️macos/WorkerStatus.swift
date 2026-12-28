@@ -155,6 +155,7 @@ final class StatusController: NSObject, NSApplicationDelegate, NSTableViewDataSo
     private let buildItem = NSMenuItem()
     private let freshnessItem = NSMenuItem()
     private let machineItem = NSMenuItem()
+    private let dashboard = DashboardMenu()
     private let machines = MachinesPane()
     private let storage = StoragePane()
     private let accounts = AccountsPane()
@@ -192,6 +193,8 @@ final class StatusController: NSObject, NSApplicationDelegate, NSTableViewDataSo
             entry.target = self
             menu.addItem(entry)
         }
+        dashboard.insert(into: menu, at: menu.items.count - 2)
+        menu.delegate = dashboard
         item.menu = menu
         item.button?.setAccessibilityLabel(L("Semio worker status", "Semio-Workerstatus"))
         machineItem.title = L("This machine · measuring…", "Diese Maschine · wird gemessen…")
@@ -513,6 +516,7 @@ func selfTest(_ path: String) -> Int32 {
         TopologyNode.tree(["groups": [["id": "g1", "roles": ["cache": "g1-server"], "ports": [:], "peerGroups": ["g2"], "storeProtocol": "nfs"]], "workers": []]).count == 2,
         AccountsPane.state(["supported": true, "installed": true, "signedIn": false]) == L("Sign in", "Anmelden"),
         AccountsPane.state(["supported": true, "installed": false]) == L("Not installed", "Nicht installiert"),
+        DashboardState.selfTest(URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("🎛️dashboard/🧪️dashboard.json").path),
         AccountsPane.rows(["catalog": [["id": "codex-cli", "name": "Codex CLI"]], "accounts": ["tools": [["id": "codex-cli", "signedIn": true]]]]).first?.flag("signedIn") == true,
     ]
     return checks.allSatisfy { $0 } ? 0 : 1

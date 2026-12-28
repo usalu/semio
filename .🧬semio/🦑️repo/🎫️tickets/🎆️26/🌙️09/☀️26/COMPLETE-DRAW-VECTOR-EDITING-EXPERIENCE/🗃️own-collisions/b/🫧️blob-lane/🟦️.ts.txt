@@ -1,0 +1,169 @@
+/** 🫧️ The stored content of one hub document: holds a batch back until what it names is uploaded, takes the blob replies of
+ * the socket and fetches what remote edits name. Kept beside the document state, not in it. */
+import { BLOB_LIMITS_DEFAULT, blobReferenceLine, parseBlobReferenceLine, type BlobReference } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🫧️blob-reference/🟦️.ts";
+import { BLOB_MISSING_REFUSAL_CODE, decodeBlobReplyFrame, encodeBlobRequestFrame, isServerBlobFrame } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+import { browserBlobStore } from "../🧱️blob-cache/🗄️store/🟦️.ts";
+import { type ArtifactState } from "../🧾️document-state/🟦️.ts";
+import { setStatus } from "../🚦️document-status/🟦️.ts";
+import { BlobTransferFault, blobSlots, createBlobTransfer, type BlobTransfer } from "../🫧️blob-transfer/🟦️.ts";
+
+type Lane = {
+  transfer: BlobTransfer;
+  held: Set<string>;
+  wanted: Map<string, BlobReference>;
+  uploading: AbortController | null;
+  uploadTimer: ReturnType<typeof setTimeout> | null;
+  downloading: boolean;
+  downloadTimer: ReturnType<typeof setTimeout> | null;
+  failures: number;
+};
+
+const lanes = new WeakMap<ArtifactState, Lane>();
+const slots = blobSlots(BLOB_LIMITS_DEFAULT.transfers);
+const retryMs = (failures: number) => Math.min(30_000, 500 * 2 ** failures);
+
+function laneOf(state: ArtifactState): Lane {
+  let lane = lanes.get(state);
+  if (lane) return lane;
+  const transfer = createBlobTransfer({
+    send: request => {
+      if (state.socket?.readyState !== WebSocket.OPEN) throw new BlobTransferFault("blob.disconnected");
+      state.socket.send(encodeBlobRequestFrame(request, "command"));
+    },
+    store: browserBlobStore({ factory: globalThis.indexedDB }),
+    slots,
+    workers: BLOB_LIMITS_DEFAULT.transfers,
+  });
+  lane = { transfer, held: new Set(), wanted: new Map(), uploading: null, uploadTimer: null, downloading: false, downloadTimer: null, failures: 0 };
+  lanes.set(state, lane);
+  return lane;
+}
+
+const referencesOf = (lines: readonly (string | undefined)[]): BlobReference[] => lines.flatMap(line => (line === undefined ? [] : [...(parseBlobReferenceLine(line) ?? [])]));
+const keyOf = (reference: BlobReference) => blobReferenceLine([reference])!;
+
+/** 🚦️ Whether the batch with these reference lines has to wait; `resume` runs once its content is on the hub. */
+export function holdForBlobs(state: ArtifactState, lines: readonly (string | undefined)[], resume: () => void): boolean {
+  const named = referencesOf(lines);
+  if (named.length === 0 || globalThis.indexedDB === undefined) return false;
+  const lane = laneOf(state), references = named.filter(reference => !lane.held.has(keyOf(reference)));
+  if (references.length === 0) return false;
+  if (lane.uploading || lane.uploadTimer !== null) return true;
+  const uploading = (lane.uploading = new AbortController());
+  lane.transfer.upload(references, { signal: AbortSignal.any([uploading.signal, state.docAbort.signal]) }).then(
+    () => {
+      lane.uploading = null;
+      lane.failures = 0;
+      for (const reference of references) lane.held.add(keyOf(reference));
+      if (state.status.writeFailure?.code === "upload-refused") setStatus(state, { writeFailure: undefined });
+      resume();
+    },
+    error => {
+      lane.uploading = null;
+      if (uploading.signal.aborted || state.docAbort.signal.aborted || (error instanceof BlobTransferFault && error.code === "blob.disconnected")) return;
+      console.error("[backbone-worker] stored content could not be uploaded", state.config.documentId, error);
+      setStatus(state, { writeFailure: { code: "upload-refused" } });
+      lane.uploadTimer = setTimeout(() => {
+        lane.uploadTimer = null;
+        resume();
+      }, retryMs(++lane.failures));
+    },
+  );
+  return true;
+}
+
+function fetchWanted(state: ArtifactState, lane: Lane, failures: number): void {
+  if (lane.downloading || lane.downloadTimer !== null || lane.wanted.size === 0 || state.docAbort.signal.aborted) return;
+  lane.downloading = true;
+  const batch = [...lane.wanted];
+  lane.transfer.download(batch.map(([, reference]) => reference), { signal: state.docAbort.signal }).then(
+    () => {
+      lane.downloading = false;
+      for (const [key] of batch) {
+        lane.wanted.delete(key);
+        lane.held.add(key);
+      }
+      fetchWanted(state, lane, 0);
+    },
+    error => {
+      lane.downloading = false;
+      console.warn("[backbone-worker] stored content could not be fetched yet", state.config.documentId, error);
+      lane.downloadTimer = setTimeout(() => {
+        lane.downloadTimer = null;
+        fetchWanted(state, lane, failures + 1);
+      }, retryMs(failures));
+    },
+  );
+}
+
+/** 📥️ Fetches in the background what delivered remote edits name; the command stream never waits for it. */
+export function followHubReferences(state: ArtifactState, envelopes: readonly Readonly<{ references?: string }>[]): void {
+  const named = referencesOf(envelopes.map(envelope => envelope.references));
+  if (globalThis.indexedDB === undefined || (named.length === 0 && !lanes.has(state))) return;
+  const lane = laneOf(state);
+  for (const reference of named) if (!lane.held.has(keyOf(reference))) lane.wanted.set(keyOf(reference), reference);
+  fetchWanted(state, lane, 0);
+}
+
+async function untilFetched<T>(signal: AbortSignal, run: () => Promise<T>): Promise<T> {
+  for (let failures = 0; ; failures++) {
+    signal.throwIfAborted();
+    try {
+      return await run();
+    } catch (error) {
+      if (!(error instanceof BlobTransferFault) || (error.code !== "blob.disconnected" && error.code !== "blob.absent")) throw error;
+    }
+    await new Promise<void>(resolve => setTimeout(resolve, retryMs(failures)));
+  }
+}
+
+const demandSignal = (state: ArtifactState, signal: AbortSignal | undefined) => (signal ? AbortSignal.any([signal, state.docAbort.signal]) : state.docAbort.signal);
+
+/** 👁️ Fetches what a view shows now ahead of everything fetched in the background. */
+export function showHubReferences(state: ArtifactState, references: readonly BlobReference[], signal?: AbortSignal): Promise<void> {
+  const lane = laneOf(state), stop = demandSignal(state, signal);
+  return untilFetched(stop, () => lane.transfer.download(references, { signal: stop, urgent: true }));
+}
+
+/** 🎯️ Answers a load that missed: stays pending while the socket is down or the author has not uploaded yet, and ends
+ * with the document or the given signal. */
+export function demandHubBlob(state: ArtifactState, hash: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const lane = laneOf(state), stop = demandSignal(state, signal);
+  return untilFetched(stop, () => lane.transfer.blob(hash, { signal: stop, urgent: true }));
+}
+
+/** 📨️ Takes a binary frame if it is a blob reply, outside the serial hub frame chain so an upload never waits on itself. */
+export function receiveHubBlobFrame(state: ArtifactState, frame: Uint8Array): boolean {
+  if (!isServerBlobFrame(frame)) return false;
+  try {
+    lanes.get(state)?.transfer.receive(decodeBlobReplyFrame(frame).reply);
+  } catch (error) {
+    console.error("[backbone-worker] malformed blob frame", state.config.documentId, error);
+  }
+  return true;
+}
+
+/** 🔌️ The socket closed: running uploads stop and start again with the next flush. */
+export function dropHubBlobs(state: ArtifactState): void {
+  const lane = lanes.get(state);
+  if (!lane) return;
+  lane.uploading?.abort();
+  lane.uploading = null;
+  if (lane.uploadTimer !== null) clearTimeout(lane.uploadTimer);
+  lane.uploadTimer = null;
+  lane.transfer.reset();
+}
+
+/** 📭️ Whether a refusal says the hub lacks named content; forgets what was believed uploaded, so the batch is sent again
+ * after an upload and never withdrawn. */
+export function forgetMissingBlobs(state: ArtifactState, messages: ArrayLike<number>): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(messages)));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(parsed) || !parsed.some(message => (message as { code?: unknown } | null)?.code === BLOB_MISSING_REFUSAL_CODE)) return false;
+  lanes.get(state)?.held.clear();
+  return true;
+}

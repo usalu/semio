@@ -1,5 +1,8 @@
 //! 📐️ Spherical measures of map geometry: vertex counts, route lengths, region areas and document bounds.
 
+#[path = "🧮️operations/🦀️.rs"]
+pub mod operations;
+
 use crate::{GisMapSnapshot, MapFeature};
 use semio_framework_value::DslValue;
 use semio_s_artifact_gis_gismap_inferences::standards::v1::subsets::any::schema::inferences::bounds::gis_map_bounds;

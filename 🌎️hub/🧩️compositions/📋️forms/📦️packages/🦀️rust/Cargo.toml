@@ -1,5 +1,5 @@
 [package]
-workspace = "../../../.."
+workspace = "../.."
 name = "semio-hub-forms"
 version.workspace = true
 edition.workspace = true

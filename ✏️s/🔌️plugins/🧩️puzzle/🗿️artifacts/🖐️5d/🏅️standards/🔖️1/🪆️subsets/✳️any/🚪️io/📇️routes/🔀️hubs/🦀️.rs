@@ -1,7 +1,7 @@
 //! 🔀️ puzzle5d to and from the hub dialects and block5d. Part space is right-handed and Z-up and passed through verbatim; board coordinates are y-down like a `drawing` page.
 use super::{Snapshot, NATIVE};
-use crate::standards::v1::subsets::any::io::puzzle5d_board_drawing;
-use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindCompatibility, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale};
+use crate::standards::v1::subsets::any::io::{assembly::part_mesh_url, puzzle5d_board_drawing};
+use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindCompatibility, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale};
 use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::{kind_catalogs_of, split_and_seed_kind_catalogs};
 use semio_s_artifact_puzzle_5d_diff::standards::v1::subsets::any::schema::inferences::flat_position::flatten_snapshot_checkpointed;
 use semio_s_artifact_puzzle_3d_inferences::flatten::plane_to_orientation;
@@ -28,7 +28,6 @@ pub fn assembly(snapshot: &Snapshot, checkpoint: &mut Checkpoint<'_>) -> Result<
         let radius = board.radius.unwrap_or(24.0);
         let round = !(board.shape.as_deref() == Some("rectangle") || (board.shape.is_none() && board.width.is_some()));
         let (width, height) = if round { (radius * 2.0, radius * 2.0) } else { (board.width.unwrap_or(radius * 2.0), board.height.unwrap_or(radius * 2.0)) };
-        let kind_url = || catalogs.parts.iter().find(|kind| Some(&kind.id) == part.part_kind.as_ref())?.representations.first().map(|representation| representation.url.clone());
         Piece {
             id: part.id.clone(),
             kind: part.part_kind.clone().unwrap_or_default(),
@@ -45,7 +44,7 @@ pub fn assembly(snapshot: &Snapshot, checkpoint: &mut Checkpoint<'_>) -> Result<
             height,
             round,
             ports: part.grips.iter().map(|grip| Port { id: grip.id.clone(), kind: grip.grip_kind.clone().unwrap_or_default(), position: grip.grip_3d.position, direction: grip.grip_3d.direction.unwrap_or([0.0, 0.0, 1.0]), angle: grip.grip_2d.angle }).collect(),
-            mesh: solid.mesh_url.clone().filter(|url| !url.is_empty()).or_else(kind_url).unwrap_or_default(),
+            mesh: part_mesh_url(snapshot, part).unwrap_or_default().into(),
         }
     }).collect();
     let mut assembly = Assembly { kinds, pieces, links: Vec::new() };
@@ -126,12 +125,24 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
     block.part_kind.description = kind.map_or_else(String::new, |kind| kind.description.clone());
     block.part_kind.icon = kind.map(|kind| kind.icon.clone()).filter(|icon| !icon.is_empty());
     block.part_kind.unit = kind.map(|kind| kind.unit.clone()).filter(|unit| !unit.is_empty());
-    if let Some(part) = part {
+    if let Some(planar) = kind.and_then(|kind| kind.presentation_2d.as_ref()) {
+        block.part_2d.shape.clone_from(&planar.shape);
+        block.part_2d.radius = planar.radius;
+        block.part_2d.width = planar.width;
+        block.part_2d.height = planar.height;
+        block.part_2d.color.clone_from(&planar.color);
+        block.part_2d.icon_kind.clone_from(&planar.icon_kind);
+    } else if let Some(part) = part {
         block.part_2d.shape = part.part_2d.shape.clone();
         block.part_2d.radius = part.part_2d.radius;
         block.part_2d.width = part.part_2d.width;
         block.part_2d.height = part.part_2d.height;
         block.part_2d.icon_kind = part.part_2d.icon_kind.clone();
+    }
+    if let Some(spatial) = kind.and_then(|kind| kind.presentation_3d.as_ref()) {
+        block.part_3d.orientation = spatial.orientation;
+        block.part_3d.scale = spatial.scale;
+    } else if let Some(part) = part {
         block.part_3d.orientation = part.part_3d.orientation;
         block.part_3d.scale = part.part_3d.scale.map(|scale| match scale {
             Puzzle5dScale::Uniform(value) => [value; 3],
@@ -144,12 +155,17 @@ pub fn block(snapshot: &Snapshot) -> Result<(Block5dSnapshot, Vec<HubDiagnostic>
     }
     block.grips = part.map(|part| part.grips.iter().map(|g| Block5dGripTemplate { id: g.id.clone(), grip_kind: g.grip_kind.clone().unwrap_or_default(), angle: g.grip_2d.angle, radius_2d: g.grip_2d.radius.unwrap_or_default(), position: g.grip_3d.position, direction: g.grip_3d.direction.unwrap_or([0.0, 0.0, 1.0]), radius_3d: g.grip_3d.radius.unwrap_or_default() }).collect()).unwrap_or_default();
     if block.grips.is_empty() {
-        block.grips = kind.into_iter().flat_map(|kind| &kind.grips).map(|g| Block5dGripTemplate { id: g.id.clone(), grip_kind: g.grip_kind.clone().unwrap_or_default(), angle: 0.0, radius_2d: 0.0, position: g.point, direction: g.direction, radius_3d: g.radius.unwrap_or_default() }).collect();
+        block.grips = kind.into_iter().flat_map(|kind| &kind.grips).map(|g| Block5dGripTemplate { id: g.id.clone(), grip_kind: g.grip_kind.clone().unwrap_or_default(), angle: g.angle_2d.unwrap_or_default(), radius_2d: g.radius_2d.unwrap_or_default(), position: g.point, direction: g.direction, radius_3d: g.radius.unwrap_or_default() }).collect();
     }
-    block.grip_kinds = catalogs.grips.iter().filter(|row| block.grips.iter().any(|grip| grip.grip_kind == row.id)).map(|row| {
-        let label = row.label.clone().unwrap_or_else(|| row.id.clone());
-        Block5dGripKind { id: row.id.clone(), name: label.clone(), label, color: row.color.clone(), default_rope_kind: row.default_rope_kind.clone() }
-    }).collect();
+    block.grip_kinds = catalogs.grips.iter()
+        .filter(|row| catalogs.parts.len() == 1 || block.grips.iter().any(|grip| grip.grip_kind == row.id))
+        .map(|row| Block5dGripKind {
+            id: row.id.clone(),
+            name: row.name.clone(),
+            label: row.label.clone().unwrap_or_else(|| row.id.clone()),
+            color: row.color.clone(),
+            default_rope_kind: row.default_rope_kind.clone(),
+        }).collect();
     block.compatibility = snapshot.kind_compatibility.iter().enumerate().map(|(index, rule)| BlockCompatibilityRule { id: format!("compatibility-{index}"), source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional }).collect();
     let others = snapshot.parts.len() > usize::from(part.is_some()) || !snapshot.fasteners.is_empty() || !snapshot.target_volumes.is_empty() || catalogs.parts.len() > 1;
     let diagnostics = others.then(|| warning("puzzle5d.block5d.single-kind", format!("a block5d holds one part kind; only {id:?} was exported, without placed parts or other kinds"))).into_iter().collect();
@@ -167,15 +183,28 @@ pub fn from_block(block: &Block5dSnapshot) -> (Snapshot, Vec<HubDiagnostic>) {
         description: identity.description.clone(),
         icon: identity.icon.clone().unwrap_or_default(),
         unit: identity.unit.clone().unwrap_or_default(),
+        presentation_2d: (&block.part_2d != &Default::default()).then(|| Puzzle5dKindPresentation2d {
+            shape: block.part_2d.shape.clone(),
+            radius: block.part_2d.radius,
+            width: block.part_2d.width,
+            height: block.part_2d.height,
+            color: block.part_2d.color.clone(),
+            icon_kind: block.part_2d.icon_kind.clone(),
+        }),
+        presentation_3d: (&block.part_3d != &Default::default()).then_some(Puzzle5dKindPresentation3d {
+            orientation: block.part_3d.orientation,
+            scale: block.part_3d.scale,
+        }),
         representations: block.representations.iter().map(|r| Puzzle5dRepresentation { id: r.id.clone(), name: r.name.clone(), tags: r.tags.clone(), lod: r.lod.clone(), description: r.description.clone(), ..representation(&identity.id, r.mesh_url.as_deref().unwrap_or_default()) }).collect(),
-        grips: block.grips.iter().map(|g| Puzzle5dGripTemplate { id: g.id.clone(), name: g.id.clone(), label: String::new(), description: String::new(), icon: String::new(), grip_kind: Some(g.grip_kind.clone()).filter(|kind| !kind.is_empty()), point: g.position, direction: g.direction, t: None, mandatory: None, radius: Some(g.radius_3d) }).collect(),
+        grips: block.grips.iter().map(|g| Puzzle5dGripTemplate { id: g.id.clone(), name: g.id.clone(), label: String::new(), description: String::new(), icon: String::new(), grip_kind: Some(g.grip_kind.clone()).filter(|kind| !kind.is_empty()), point: g.position, direction: g.direction, t: None, angle_2d: Some(g.angle), radius_2d: Some(g.radius_2d), mandatory: None, radius: Some(g.radius_3d) }).collect(),
         ..Puzzle5dCatalogPartKind::default()
     };
-    let grips = block.grip_kinds.iter().map(|row| Puzzle5dCatalogGripKind { id: row.id.clone(), label: Some(row.label.clone()), color: row.color.clone(), default_rope_kind: row.default_rope_kind.clone(), ..Puzzle5dCatalogGripKind::default() }).collect();
+    let grips = block.grip_kinds.iter().map(|row| Puzzle5dCatalogGripKind { id: row.id.clone(), name: row.name.clone(), label: Some(row.label.clone()), color: row.color.clone(), default_rope_kind: row.default_rope_kind.clone(), ..Puzzle5dCatalogGripKind::default() }).collect();
     (snapshot.kind_catalogs, snapshot.kind_catalogs_extra) = split_and_seed_kind_catalogs(Some(Puzzle5dKindCatalogs { parts: vec![kind], grips, ..Puzzle5dKindCatalogs::default() }));
     snapshot.kind_compatibility = block.compatibility.iter().map(|rule| Puzzle5dKindCompatibility { source: rule.source.clone(), target: rule.target.clone(), bidirectional: rule.bidirectional, important: false, specificity: Default::default() }).collect();
-    let lost = block.part_2d != Default::default() || block.part_3d != Default::default() || block.grips.iter().any(|g| g.angle != 0.0 || g.radius_2d != 0.0) || !block.attributes.is_empty() || !block.authors.is_empty() || identity.variant.is_some();
-    let diagnostics = lost.then(|| warning("puzzle5d.block5d.detail-dropped", "block presentation, board grip placement, variant, attributes and authors were not imported")).into_iter().collect();
+    let lost = !block.attributes.is_empty() || !block.authors.is_empty() || identity.variant.is_some()
+        || block.representations.iter().any(|representation| !representation.attributes.is_empty());
+    let diagnostics = lost.then(|| warning("puzzle5d.block5d.detail-dropped", "block variant, attributes and authors were not imported")).into_iter().collect();
     (snapshot, diagnostics)
 }
 

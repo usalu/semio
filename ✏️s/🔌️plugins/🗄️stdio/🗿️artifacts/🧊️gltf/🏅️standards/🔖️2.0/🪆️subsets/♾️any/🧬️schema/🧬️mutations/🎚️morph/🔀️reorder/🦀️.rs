@@ -30,8 +30,9 @@ pub fn validate(payload: &GltfReorderMorphTargetAttributesPayload, base: &GltfSn
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn plan(p: &GltfReorderMorphTargetAttributesPayload, base: &GltfSnapshot) -> Result<GltfDiff, GltfTopLevelMutationRejection> {
     validate(p, base)?;
-    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, GltfMorphTarget(p.order.iter().filter_map(|semantic| base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].0.iter().find(|(key, _)| key == semantic).cloned()).collect()));
-    Ok(GltfDiff { meshes: primitive_patch(p.mesh, p.primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() }), ..Default::default() })
+    let target = GltfMorphTarget(p.order.iter().filter_map(|semantic| base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].0.iter().find(|(key, _)| key == semantic).cloned()).collect());
+    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target.clone());
+    Ok(targets_diff(base, p.mesh, p.primitive, targets_with(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target), rows))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn inverse<Op>(p: &GltfReorderMorphTargetAttributesPayload, base: &GltfSnapshot) -> Vec<Op>

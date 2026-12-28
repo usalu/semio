@@ -93,7 +93,7 @@ test("the land checks run the law files exactly when a reason selects them and s
   }
   const rule=limits.gates.suiteLaw;
   for(const[name,row,expected]of rows){
-   const inputs=landChangesetInputsV1(scratch,changeset([row]),join(scratch,"cache"),limits,scratch);
+   const inputs=await landChangesetInputsV1(scratch,changeset([row]),join(scratch,"cache"),limits,scratch);
    expect("suite-law"in inputs,name).toBe(expected.length>0);
    expect<unknown>(landSuiteLawReasonsV1([row],rule),name).toEqual(expected);
   }

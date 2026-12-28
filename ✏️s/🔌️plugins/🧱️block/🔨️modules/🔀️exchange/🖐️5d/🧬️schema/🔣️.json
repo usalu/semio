@@ -1,0 +1,376 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schemas/block5d/catalog-geometry/v2",
+  "title": "Bounded exact Block 5D catalog geometry",
+  "type": "object",
+  "required": [
+    "schema",
+    "partKind",
+    "presentation2d",
+    "presentation3d",
+    "grips",
+    "gripKinds",
+    "representations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "block5d.catalog.geometry.v2"
+    },
+    "partKind": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "label",
+        "description",
+        "icon",
+        "unit"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "presentation2d": {
+      "type": "object",
+      "required": [
+        "shape",
+        "radius",
+        "width",
+        "height",
+        "color",
+        "iconKind"
+      ],
+      "properties": {
+        "shape": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/binary64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/binary64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/binary64"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "iconKind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "presentation3d": {
+      "type": "object",
+      "required": [
+        "orientation",
+        "scale"
+      ],
+      "properties": {
+        "orientation": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/binary64"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "$ref": "#/$defs/binary64"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "grips": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "gripKind",
+          "angle",
+          "radius2d",
+          "position",
+          "direction",
+          "radius3d"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "gripKind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "angle": {
+            "$ref": "#/$defs/binary64"
+          },
+          "radius2d": {
+            "$ref": "#/$defs/binary64"
+          },
+          "position": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/binary64"
+            }
+          },
+          "direction": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/binary64"
+            }
+          },
+          "radius3d": {
+            "$ref": "#/$defs/binary64"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gripKinds": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "label",
+          "color",
+          "defaultRopeKind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "defaultRopeKind": {
+            "const": ""
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "representations": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "tags",
+          "lod",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "binary64": {
+      "type": "object",
+      "required": [
+        "bits"
+      ],
+      "properties": {
+        "bits": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "x-semio-limits": {
+    "encodedUtf8Bytes": 16384,
+    "stringUtf8Bytes": 512,
+    "finiteBinary64Only": true,
+    "uniqueIds": true,
+    "gripKindReferencesMustResolve": true,
+    "sourceRepresentations": "preserve-ordered-rows",
+    "sourceCompatibility": "refuse-nonempty",
+    "sourceAttributes": "refuse-nonempty",
+    "sourceAuthors": "refuse-nonempty",
+    "sourceVariant": "refuse-present",
+    "nondefaultSourceCamerasOrMeta": "refuse",
+    "representationSource": "refuse-present",
+    "sourceRepresentationAttributes": "refuse-nonempty"
+  }
+}

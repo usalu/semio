@@ -513,7 +513,6 @@ dependencies = [
  "semio-framework-3d-mesh-contract",
  "semio-framework-3d-mesh-document",
  "semio-framework-3d-mesh-operations-kernel",
- "semio-framework-3d-mesh-reconstruction",
  "semio-framework-value",
 ]
 
@@ -2915,6 +2914,7 @@ dependencies = [
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
  "semio-framework-value-shared-issuance",
+ "semio-framework-value-shared-utf8",
 ]
 
 [[package]]
@@ -4415,6 +4415,7 @@ name = "semio-os-store-engine-bundle"
 version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
@@ -4709,6 +4710,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-store-one-item",
@@ -6303,6 +6305,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-child",
  "semio-plugin-command",
  "semio-plugin-decl-app",
@@ -6676,6 +6679,59 @@ dependencies = [
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
  "semio-plugin-instance-history",
+ "semio-plugin-instance-jobs-declarations",
+ "semio-plugin-instance-reserved",
+ "semio-plugin-instance-stores",
+ "semio-plugin-interaction",
+ "semio-plugin-job",
+ "semio-plugin-mounted-owner",
+ "semio-plugin-operation",
+ "semio-plugin-ownership",
+ "semio-plugin-reactor-app",
+ "semio-plugin-reactor-tasks",
+ "semio-plugin-retained-command",
+ "semio-plugin-retained-command-operation",
+ "semio-plugin-scrub-host",
+ "semio-plugin-store-lifecycle",
+ "semio-plugin-time-travel",
+ "semio-plugin-tool-machine",
+ "semio-plugin-tool-run",
+ "semio-plugin-typing-edit",
+ "semio-plugin-window-config",
+ "semio-plugin-window-kits",
+ "semio-plugin-window-transient",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "semio-ui-runtime",
+]
+
+[[package]]
+name = "semio-plugin-instance-jobs-declarations"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-fault-publication",
+ "semio-framework-job-worker",
+ "semio-framework-job-worker-authority",
+ "semio-framework-pack-json",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-plugin-command",
+ "semio-plugin-composition-publication",
+ "semio-plugin-decl-app",
+ "semio-plugin-decl-emission",
+ "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-views",
+ "semio-plugin-document-media",
+ "semio-plugin-instance-children",
+ "semio-plugin-instance-history",
  "semio-plugin-instance-reserved",
  "semio-plugin-instance-stores",
  "semio-plugin-interaction",
@@ -6762,6 +6818,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-child",
  "semio-plugin-command",
  "semio-plugin-composition-publication",
@@ -6980,6 +7037,7 @@ dependencies = [
  "semio-framework",
  "semio-framework-job",
  "semio-framework-tool-machine",
+ "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
@@ -7002,6 +7060,7 @@ dependencies = [
  "semio-plugin-instance-original-typing",
  "semio-plugin-instance-render",
  "semio-plugin-instance-stores",
+ "semio-plugin-instance-typed-ops-child-turn",
  "semio-plugin-interaction",
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
@@ -7021,6 +7080,16 @@ dependencies = [
  "semio-plugin-window-config-mutation",
  "semio-plugin-window-transient",
  "semio-ui-contract",
+]
+
+[[package]]
+name = "semio-plugin-instance-typed-ops-child-turn"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-plugin-ownership",
+ "semio-plugin-retained-command-operation",
 ]
 
 [[package]]
@@ -7170,6 +7239,7 @@ dependencies = [
  "semio-framework-job-fault-publication",
  "semio-framework-job-payload",
  "semio-framework-job-return-escrow-publication",
+ "semio-framework-pack-json",
  "semio-framework-pack-record-encode-cursor",
  "semio-framework-value",
  "semio-plugin-abi",
@@ -7777,6 +7847,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-os-kernel",
+ "semio-plugin-abi",
  "semio-plugin-decl-app",
  "semio-plugin-decl-registry",
  "semio-plugin-job",
@@ -8195,6 +8266,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -8411,6 +8483,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-pack",
  "semio-framework-pack-json",
@@ -8463,7 +8536,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-lowpoly-lowpoly-mut-objects"
+name = "semio-s-artifact-lowpoly-lowpoly-mut-groups"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json",
@@ -8477,7 +8550,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-lowpoly-lowpoly-mut-objects"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-lowpoly-lowpoly-model",
+ "semio-s-artifact-lowpoly-lowpoly-model-diff",
+ "semio-s-artifact-lowpoly-lowpoly-mut-groups",
+ "semio-ui-locale",
+ "serde",
+]
+
+[[package]]
 name = "semio-s-artifact-lowpoly-lowpoly-mut-paint"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-lowpoly-lowpoly-model",
+ "semio-s-artifact-lowpoly-lowpoly-model-diff",
+ "semio-s-artifact-lowpoly-lowpoly-mut-paint-content",
+ "semio-ui-locale",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-lowpoly-lowpoly-mut-paint-content"
 version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json",

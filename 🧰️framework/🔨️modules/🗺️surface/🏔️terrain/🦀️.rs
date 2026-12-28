@@ -51,6 +51,9 @@ pub mod measure;
 #[path = "🚦️load-status/🦀️.rs"]
 pub mod load_status;
 
+#[path = "../🧭️geodetic-projection/🦀️.rs"]
+pub mod geodetic_projection;
+
 //#region Projection
 /// 🧭️ Standard Web Mercator slippy-map tile math (Terrarium tiles are tiled this way), kept
 /// independent of the "local meters" world-space used for mesh vertices below — the tile grid

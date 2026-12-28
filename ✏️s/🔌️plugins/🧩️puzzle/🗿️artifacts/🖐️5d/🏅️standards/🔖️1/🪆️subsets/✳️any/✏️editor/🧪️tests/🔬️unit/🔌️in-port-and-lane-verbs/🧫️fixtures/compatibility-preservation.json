@@ -1,0 +1,18 @@
+{
+  "kindCompatibility": [
+    {
+      "source": "socket",
+      "target": "socket-b",
+      "bidirectional": false,
+      "important": true,
+      "specificity": "grip"
+    },
+    {
+      "source": "socket-b",
+      "target": "socket",
+      "bidirectional": true,
+      "important": false,
+      "specificity": "general"
+    }
+  ]
+}

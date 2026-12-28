@@ -6,41 +6,15 @@
     "OpenSetRecord": {
       "description": "EN: The record of a set one publisher appends in more than one batch (`origins/<origin>/open-set.json`): peers apply no member while `complete` is false. DE: Der Eintrag eines Satzes, den ein Publizierender in mehreren Stapeln anhängt: solange `complete` falsch ist, wendet kein Replikat ein Mitglied an.",
       "type": "object",
-      "required": [
-        "version",
-        "id",
-        "complete",
-        "count",
-        "members",
-        "planned"
-      ],
+      "required": ["version", "id", "complete", "count", "members", "planned"],
       "additionalProperties": false,
       "properties": {
-        "version": {
-          "const": 1
-        },
-        "id": {
-          "type": "string"
-        },
-        "complete": {
-          "type": "boolean"
-        },
-        "count": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "members": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "planned": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
+        "version": {"const": 1},
+        "id": {"type": "string"},
+        "complete": {"type": "boolean"},
+        "count": {"type": "integer", "minimum": 1},
+        "members": {"type": "array", "items": {"type": "string"}},
+        "planned": {"type": "array", "items": {"type": "string"}}
       }
     },
     "HintFile": {

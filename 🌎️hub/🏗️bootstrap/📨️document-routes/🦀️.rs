@@ -23,6 +23,9 @@ pub mod artifact_creation;
 #[path = "../💡️inference/🦀️.rs"]
 pub mod inference;
 
+#[path = "../📇️native-roster/🦀️.rs"]
+pub mod native_roster;
+
 #[path = "../🧩️assets/🦀️.rs"]
 pub mod assets;
 

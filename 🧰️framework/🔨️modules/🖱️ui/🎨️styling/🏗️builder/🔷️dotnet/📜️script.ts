@@ -28,7 +28,7 @@ async function withDotnetState(root: string, invocation: ScriptInvocation, actio
 /** 📥️ Restores the dependency-free styling project into isolated native state. */
 export class StylingDotnetDepsScript extends BundleScript {
   async run(): Promise<void> {
-    await withDotnetState(this.root, this.invocation, (state,signal,parallelism,control) => runOwnedCommand("dotnet", ["restore", "🔷️.csproj", "--artifacts-path", state], this.root, "styling-dotnet-restore", 0,{deadline:control,signal}));
+    await withDotnetState(this.root, this.invocation, (state,signal,parallelism,control) => runOwnedCommand("dotnet", ["restore", "🔷️.csproj", "--artifacts-path", state], this.root, "styling-dotnet-restore", 0,{ leavesRunning: "dotnet build servers",deadline:control,signal}));
   }
 }
 
@@ -42,7 +42,7 @@ export class StylingDotnetBuildScript extends BundleScript {
       mkdirSync(temporaryRoot, { recursive: true });
       const temporary = mkdtempSync(join(temporaryRoot, "build-"));
       try {
-        await runOwnedCommand("dotnet", ["build", "🔷️.csproj", "--no-restore", "--configuration", buildModePolicy(mode).dotnetConfiguration, `-maxcpucount:${parallelism}`, "--artifacts-path", state, "--output", temporary, `-p:PathMap=${state}=/_/native%2C${this.repoRoot}=/_/`, "-p:ContinuousIntegrationBuild=true"], this.root, "styling-dotnet-build", 0,{deadline:control,signal});
+        await runOwnedCommand("dotnet", ["build", "🔷️.csproj", "--no-restore", "--configuration", buildModePolicy(mode).dotnetConfiguration, `-maxcpucount:${parallelism}`, "--artifacts-path", state, "--output", temporary, `-p:PathMap=${state}=/_/native%2C${this.repoRoot}=/_/`, "-p:ContinuousIntegrationBuild=true"], this.root, "styling-dotnet-build", 0,{ leavesRunning: "dotnet build servers",deadline:control,signal});
         const files = await collectArtifactFiles(temporary, signal);
         if (!files.has("Semio.Framework.Ui.Styling.dll")) throw new Error("The styling assembly was not produced");
         await stageArtifacts(join(this.root, "dist/build", mode), `@semio-tech/ui-styling-dotnet:build:${mode}`, files, { signal, leaseDirectory:readProcessOwnerContextV1(process.env,this.root).leaseDirectory });

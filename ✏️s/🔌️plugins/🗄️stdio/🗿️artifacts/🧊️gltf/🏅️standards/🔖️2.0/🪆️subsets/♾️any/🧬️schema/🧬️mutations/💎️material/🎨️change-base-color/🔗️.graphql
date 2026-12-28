@@ -1,0 +1,7 @@
+# change-material-base-color mutation facet.
+input GltfChangeMaterialBaseColorPayloadV1 {
+  material: Int!
+  value: [Float!]!
+  prune: Boolean!
+}
+type GltfChangeMaterialBaseColorMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

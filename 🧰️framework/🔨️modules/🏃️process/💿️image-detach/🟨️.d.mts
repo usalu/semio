@@ -1,9 +1,27 @@
-type Port=Readonly<{run(program:string,args:readonly string[],input?:string):{status:number|null;stdout:string;message:string}}>;
-type Request=Readonly<{image:string;mount?:string;device?:string;deviceAttachedByCaller?:boolean;force?:"never"|"direct"|"always"}>;
-export function listDiskImagesV1(port?:Port):readonly Readonly<{image:string;mounts:readonly string[];devices:readonly string[];entities:readonly Readonly<{device:string;mount?:string}>[]}>[]|undefined;
-export function detachDiskImageV1(request:Request,port?:Port):Readonly<{detached:true}|{detached:false;reason:string;message:string}>;
-export function imageDetachRefusalTextV1(reason:string):string;
-
-export function isProtectedDiskImageV1(path:string):boolean;
-
-export function detachUnmountedDiskImageAsyncV1(request:Readonly<{image:string;device:string;verify:()=>Promise<void>;check?:()=>void}>,ports:Readonly<{run(program:string,args:readonly string[]):Promise<{status:number|null;stdout?:string;message?:string}>;list?:()=>Promise<readonly Readonly<{image:string;devices:readonly string[];mounts:readonly string[]}>[]|undefined>}>,real?:(path:string)=>string):Promise<Readonly<{detached:boolean;forced:boolean;reason?:string;status?:number|null;message?:string}>>;
+import type{ImageDetachAsyncPortsV1,ImageDetachPortsV1,ImageDetachReasonV1,ImageDetachRequestV1,ImageDetachResultV1,ImageDetachVerdictV1,ImageRowV1,MountRowV1,ProtectedImageOwnerV1,VolumeUnmountRequestV1}from"./🟦️.ts";
+export type{ImageDetachAsyncPortsV1,ImageDetachPortsV1,ImageDetachReasonV1,ImageDetachRequestV1,ImageDetachResultV1,ImageDetachVerdictV1,ImageRowV1,MountRowV1,ProtectedImageOwnerV1,VolumeUnmountRequestV1};
+export const IMAGE_DETACH_PROTOCOL_V1:typeof import("./🟦️.ts").IMAGE_DETACH_PROTOCOL_V1;
+export function issueProtectedImageOwnerV1(id:string):ProtectedImageOwnerV1;
+export function isProtectedDiskImageV1(path:string,real?:(path:string)=>string):boolean;
+export function planImageDetachV1(rows:readonly ImageRowV1[],request:Pick<ImageDetachRequestV1,"image"|"mount"|"device"|"deviceAttachedByCaller"|"root">,owner:string|undefined,real?:(path:string)=>string):ImageDetachVerdictV1;
+export function parseDiskImagePlistV1(text:string):unknown;
+export function wholeDiskOfV1(device:string):string;
+export function diskImageRowsOfOutputV1(text:string,real?:(path:string)=>string):readonly ImageRowV1[]|undefined;
+export function diskImageRowsOfInfoV1(document:unknown,real?:(path:string)=>string):readonly ImageRowV1[];
+export function realPathV1(path:string):string;
+export const systemImageRunV1:ImageDetachPortsV1["run"];
+export const systemImageRunAsyncV1:ImageDetachAsyncPortsV1["run"];
+export function imageRunOfThrowingV1(run:(program:string,args:readonly string[])=>Promise<unknown>):ImageDetachAsyncPortsV1["run"];
+export function parseMountTableV1(text:string,real?:(path:string)=>string):readonly MountRowV1[];
+export function planVolumeUnmountV1(table:readonly MountRowV1[],request:Pick<VolumeUnmountRequestV1,"mount"|"device"|"root"|"byDevice">,owner:string|undefined,real?:(path:string)=>string):Readonly<{action:"unmount";target:string}|{action:"refuse";reason:ImageDetachReasonV1}>;
+export function unmountVolumeV1(request:VolumeUnmountRequestV1,ports?:ImageDetachPortsV1,real?:(path:string)=>string):ImageDetachResultV1;
+export function unmountVolumeAsyncV1(request:VolumeUnmountRequestV1,ports?:ImageDetachAsyncPortsV1,real?:(path:string)=>string):Promise<ImageDetachResultV1>;
+export function detachDiskImageV1(request:ImageDetachRequestV1,ports?:ImageDetachPortsV1,real?:(path:string)=>string):ImageDetachResultV1;
+export function detachDiskImageAsyncV1(request:ImageDetachRequestV1,ports?:ImageDetachAsyncPortsV1,real?:(path:string)=>string):Promise<ImageDetachResultV1>;
+export function listDiskImagesV1(ports?:ImageDetachPortsV1,real?:(path:string)=>string):readonly ImageRowV1[]|undefined;
+export function listDiskImagesAsyncV1(ports?:ImageDetachAsyncPortsV1,real?:(path:string)=>string):Promise<readonly ImageRowV1[]|undefined>;
+export function imageDetachRefusalTextV1(reason:ImageDetachReasonV1,values?:Readonly<Record<string,string|undefined>>):string;
+export function requireImageDetachedV1(result:ImageDetachResultV1,request:Pick<ImageDetachRequestV1,"image"|"mount"|"device"|"root">):void;
+export function guardedImageDetachArgumentsV1(request:Readonly<{image:string;device:string;force?:boolean}>,ports:ImageDetachAsyncPortsV1):Promise<readonly string[]>;
+export function isBusyDetachFailureV1(text:string):boolean;
+export function detachUnmountedDiskImageAsyncV1(request:Readonly<{image:string;device:string;verify:()=>Promise<void>;check?:()=>void}>,ports:ImageDetachAsyncPortsV1,real?:(path:string)=>string):Promise<ImageDetachResultV1>;

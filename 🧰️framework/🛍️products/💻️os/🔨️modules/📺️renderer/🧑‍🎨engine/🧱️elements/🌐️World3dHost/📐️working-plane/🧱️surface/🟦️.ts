@@ -28,7 +28,7 @@ export function raycastSurfaceHit(ray: { origin: Vector3; direction: Vector3 }, 
   let nearest = Infinity, id: string | null = null;
   instances.forEach((instance, index) => {
     const data = meshById.get(instance.meshId ?? instance.id)?.data;
-    if (instance.disabled || !data?.positions.length) return;
+    if (instance.disabled || instance.provisional || !data?.positions.length) return;
     const place = instancePlacer(instance, [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]);
     const count = data.indices.length || data.positions.length / 3;
     const corner = (at: number): Vector3 => {

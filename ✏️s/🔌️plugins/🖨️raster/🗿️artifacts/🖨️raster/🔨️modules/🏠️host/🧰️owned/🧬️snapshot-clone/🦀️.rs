@@ -531,12 +531,13 @@ impl RasterLayerCloneAuthority {
 
     fn skeleton(source: &RasterLayerNode) -> RasterLayerNode {
         match source {
-            RasterLayerNode::Pixel { visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, .. } => RasterLayerNode::Pixel {
+            RasterLayerNode::Pixel { visible, locked, clipping, alpha_locked, opacity, blend_mode, transform, mask, width, height, style, .. } => RasterLayerNode::Pixel {
                 id: String::new(),
                 name: String::new(),
                 visible: *visible,
                 locked: *locked,
                 clipping: *clipping,
+                alpha_locked: *alpha_locked,
                 opacity: *opacity,
                 blend_mode: *blend_mode,
                 transform: transform.clone(),
@@ -545,8 +546,9 @@ impl RasterLayerCloneAuthority {
                 height: *height,
                 image_key: None,
                 content: None,
+                style: style.clone(),
             },
-            RasterLayerNode::Group { visible, locked, clipping, opacity, blend_mode, transform, mask, children, .. } => RasterLayerNode::Group {
+            RasterLayerNode::Group { visible, locked, clipping, opacity, blend_mode, transform, mask, children, style, .. } => RasterLayerNode::Group {
                 id: String::new(),
                 name: String::new(),
                 visible: *visible,
@@ -557,6 +559,7 @@ impl RasterLayerCloneAuthority {
                 transform: transform.clone(),
                 mask: Self::mask(mask),
                 children: empty_vec(children.len().saturating_add(1)),
+                style: style.clone(),
             },
             RasterLayerNode::Adjustment { visible, locked, clipping, opacity, blend_mode, transform, .. } => RasterLayerNode::Adjustment {
                 id: String::new(),

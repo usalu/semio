@@ -48,9 +48,12 @@ export const scenario: Scenario = {id: "import", title: "Open epJSON, IDF and gb
       const surfaces = file!.text.match(/^\s*BuildingSurface:Detailed,/gmu)?.length ?? 0;
       context.check("exported IDF holds the model", /^\s*Version,\s*25\.2/mu.test(file!.text) && surfaces === count(original, "BuildingSurface:Detailed"), `${surfaces} surfaces`);
     }
-    await example(context, /bestest[ -]?900\b/iu);
-    await openFile(context, join(context.out, file!.name));
-    context.check(`${format} export opens again`, await holds(context, ["South Wall", "East Wall", "Roof", "South Window East"]), (await tree(context)).slice(0, 250));
+    const other = await openFile(context, gbxml);
+    if (!context.check(`${format}: different model opens before reopening`, !other && await holds(context, ["a-south", "South window"]), other ?? (await tree(context)).slice(0, 250))) continue;
+    const reopened = await openFile(context, file!.path);
+    if (!context.check(`${format}: export accepted by file dialog`, !reopened, reopened ?? "")) continue;
+    const restored = await until(async () => {const rows = await tree(context); return ["South Wall", "East Wall", "Roof", "South Window East"].every(name => rows.includes(name)) && !rows.includes("a-south");}, 60_000, 500);
+    context.check(`${format} export opens again`, restored, (await tree(context)).slice(0, 250));
     await context.shot("again-" + format);
   }
 }};

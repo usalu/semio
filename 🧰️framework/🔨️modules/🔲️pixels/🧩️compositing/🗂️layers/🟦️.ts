@@ -1,7 +1,8 @@
 /** 🗂️ Retained preparation of centered raster layers for the shared compositor. */
 import type {WorkRetirement} from "@semio-tech/framework-2d-js/retire";
 import {validateExtent,validateImage,type PixelImage,type PixelProgress} from "../../✍️editing/🟦️.ts";
-import {CompositeJob,inverse,multiply,type Effect,type CompositeAffine,type CompositeBlend,type CompositeLayer,type CompositeMask} from "../🟦️.ts";
+import {CompositeJob,inverse,multiply,onPixelGrid,type Effect,type CompositeAffine,type CompositeBlend,type CompositeLayer,type CompositeMask} from "../🟦️.ts";
+export {onPixelGrid};
 
 /** 🎭️ Effective coverage of imported RGBA masks, shared by compositing and mask authoring. */
 export function maskCoverage(red:number,green:number,blue:number,alpha:number):number {
@@ -28,6 +29,10 @@ function centered(value:CompositeAffine,width:number,height:number,sourceWidth:n
   validateExtent(width,height);
   return multiply(value,[width/sourceWidth,0,0,height/sourceHeight,-width/2,-height/2]);
 }
+
+/** 📎️ Moves a bound past a pixel centre lying exactly on it: a picture owns the sides where its image starts, not those
+ * where it ends, whichever way its placement turns or mirrors them. */
+const EXCLUDED=2e-7;
 
 /** 🗺️ One admitted stack as compositor input: its layers, the borrowed images, the masks still to turn into coverage, where
  * its pictures lie (`bounds`, `null` without one) and how each pixel layer's own image pixels lie in the document. */
@@ -79,9 +84,13 @@ function compileStack(input:RasterStackInput):Compiled {
         local=centered(matrix,width,height,image.width,image.height);
         const world=multiply(parent,local),w=image.width,h=image.height;
         placements.set(layer.id,world);
-        if(active)for(const [x,y] of [[0,0],[w,0],[0,h],[w,h]] as const){
-          const px=world[0]*x+world[2]*y+world[4],py=world[1]*x+world[3]*y+world[5];
-          minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);
+        if(active){
+          const corners=[[0,0],[w,0],[0,h],[w,h]] as const;
+          const [[lowX,highX],[lowY,highY]]=([0,1] as const).map(axis=>{
+            const across=world[axis]!,down=world[axis+2]!,reached=corners.map(([x,y])=>across*x+down*y+world[axis+4]!);
+            return [Math.min(...reached)+(across>=0&&down>=0?0:EXCLUDED),Math.max(...reached)+(across<=0&&down<=0?EXCLUDED:0)] as const;
+          }) as [readonly [number,number],readonly [number,number]];
+          minX=Math.min(minX,lowX);maxX=Math.max(maxX,highX);minY=Math.min(minY,lowY);maxY=Math.max(maxY,highY);
         }
       }
       if((layer.kind==="adjustment"||layer.kind==="effect")&&"mask" in layer&&layer.mask!=null)invalid("Adjustment layers cannot own masks");
@@ -133,8 +142,8 @@ export class RasterStackJob {
   constructor(input:RasterStackInput){
     const {layers,images,preparations,preparationTotal,bounds}=compileStack(input);
     this.preparations=preparations;this.preparationTotal=preparationTotal;
-    this.empty=bounds===null;const canvas=input.canvas,[minX,minY,maxX,maxY]=bounds??[0,0,1,1];this.origin=canvas?[canvas.x,canvas.y]:[minX,minY];
-    this.composite=new CompositeJob({width:canvas?canvas.width:Math.max(1,Math.ceil(maxX-minX)),height:canvas?canvas.height:Math.max(1,Math.ceil(maxY-minY)),origin:this.origin,layers,images});this.compositeTotal=this.composite.progress().total;
+    this.empty=bounds===null;const canvas=input.canvas,[minX,minY,maxX,maxY]=bounds??[0,0,1,1];this.origin=canvas?onPixelGrid(canvas.x,canvas.y):onPixelGrid(minX,minY);
+    this.composite=new CompositeJob({width:canvas?canvas.width:Math.max(1,onPixelGrid(maxX,maxY)[0]-this.origin[0]),height:canvas?canvas.height:Math.max(1,onPixelGrid(maxX,maxY)[1]-this.origin[1]),origin:this.origin,layers,images});this.compositeTotal=this.composite.progress().total;
   }
 
   advance(budget=65536):PixelProgress {

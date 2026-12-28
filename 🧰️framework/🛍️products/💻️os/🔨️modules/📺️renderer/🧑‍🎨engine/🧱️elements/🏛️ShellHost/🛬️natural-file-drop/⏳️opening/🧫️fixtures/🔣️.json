@@ -7,6 +7,7 @@
           "opening": null,
           "shown": "saved",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -20,24 +21,28 @@
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "saved",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -51,18 +56,21 @@
           "opening": "loading",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": "loading",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -76,18 +84,21 @@
           "opening": null,
           "shown": null,
           "loading": true,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": null,
           "loading": true,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -101,6 +112,7 @@
           "opening": "failed",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -114,18 +126,21 @@
           "opening": "loading",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": "loading",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": "failed",
           "shown": null,
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
@@ -139,18 +154,21 @@
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "fresh",
           "loading": false,
+          "starting": false,
           "cancellations": 1
         }
       ],
@@ -164,23 +182,79 @@
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "opening",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         },
         {
           "opening": null,
           "shown": "unopened",
           "loading": false,
+          "starting": false,
           "cancellations": 0
         }
       ],
       "outcome": "not-opened",
       "waited": true
+    },
+    {
+      "name": "a program still starting is waited for",
+      "signals": [
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "starting": true,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "unsaved",
+          "loading": false,
+          "starting": true,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "unsaved",
+          "loading": false,
+          "starting": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "after-wait",
+      "waited": true
+    }
+  ],
+  "kept": [
+    {
+      "name": "a kept drop is placed into the document once",
+      "files": [
+        "a.geojson",
+        "b.csv"
+      ],
+      "placed": true,
+      "expected": [
+        "place a.geojson b.csv"
+      ]
+    },
+    {
+      "name": "a kept drop nothing places opens every file",
+      "files": [
+        "a.spk",
+        "b.spk"
+      ],
+      "placed": false,
+      "expected": [
+        "open a.spk",
+        "open b.spk"
+      ]
     }
   ]
 }

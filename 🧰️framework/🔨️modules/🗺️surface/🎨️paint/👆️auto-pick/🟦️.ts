@@ -1,7 +1,7 @@
 /** 👆️ Which layer the move tool picks under a point, the TypeScript twin of `🦀️.rs`: the topmost visible, unlocked layer
  * whose composited alpha there is not zero, over the layer forest of the raster document. */
 import { maskCoverage } from "../../../🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
-import { multiply, type CompositeAffine } from "../../../🔲️pixels/🧩️compositing/🟦️.ts";
+import { multiply, pixelAt, type CompositeAffine } from "../../../🔲️pixels/🧩️compositing/🟦️.ts";
 
 export type PickTransform = Readonly<{ x: number; y: number; a: number; b: number; c: number; d: number }>;
 export type PickMask = Readonly<{ enabled?: boolean; invert?: boolean; linked?: boolean; imageKey?: string | null; transform?: PickTransform; width?: number | null; height?: number | null }>;
@@ -27,7 +27,7 @@ const centered = (width: number, height: number, image: PickImage): CompositeAff
 function sample([a, b, c, d, e, f]: CompositeAffine, { x, y }: Query, image: PickImage): number {
   const determinant = a * d - b * c;
   if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return -1;
-  const column = Math.floor((d * (x - e) - c * (y - f)) / determinant), row = Math.floor((a * (y - f) - b * (x - e)) / determinant);
+  const [column, row] = pixelAt((d * (x - e) - c * (y - f)) / determinant, (a * (y - f) - b * (x - e)) / determinant);
   return column >= 0 && row >= 0 && column < image.width && row < image.height ? (row * image.width + column) * 4 : -1;
 }
 
@@ -79,9 +79,11 @@ function siblingsAt(layers: readonly PickLayer[], parent: CompositeAffine, inher
   return { alpha, hit };
 }
 
-/** 🎯️ The topmost visible, unlocked pixel layer with non-zero alpha at `point` (document pixels). */
+/** 🎯️ The topmost visible, unlocked pixel layer with non-zero alpha at `point` (document pixels). The whole document pixel
+ * under it answers as the picture shows it: by its centre, where the compositor samples. */
 export function pickLayer(layers: readonly PickLayer[], point: readonly [number, number], image: PickImages): PickHit | null {
-  return siblingsAt(layers, IDENTITY, 1, [], { x: point[0], y: point[1], image }).hit;
+  const [column, row] = pixelAt(point[0], point[1]);
+  return siblingsAt(layers, IDENTITY, 1, [], { x: column + 0.5, y: row + 0.5, image }).hit;
 }
 
 /** 🔀️ Auto-select is the view option, inverted while Control or Command is held. */

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "directory": "/cache/n",
+  "existing": ["/w/tools/link.ld"],
+  "frames": [
+    {
+      "label": "a workspace unit whose names are relative runs in the neutral directory",
+      "cwd": "/w",
+      "source": "a/lib.rs",
+      "args": ["--crate-name", "a", "a/lib.rs", "--out-dir", "t/deps", "-L", "dependency=t/deps", "--extern", "b=t/deps/libb.rmeta", "--extern=c=/x/libc.rlib", "--remap-path-prefix=/w=."],
+      "expected": ["--crate-name", "a", "/w/a/lib.rs", "--out-dir", "/w/t/deps", "-L", "dependency=/w/t/deps", "--extern", "b=/w/t/deps/libb.rmeta", "--extern=c=/x/libc.rlib", "--remap-path-prefix=/w=.", "--remap-path-prefix=/cache/n=."]
+    },
+    {
+      "label": "a remapping in two arguments, a joined search path, a codegen path and a linker script that exists",
+      "cwd": "/w",
+      "source": "lib.rs",
+      "args": ["lib.rs", "--out-dir=o", "-Lnative=n", "-C", "incremental=i", "-Clinker=cc", "-C", "link-arg=tools/link.ld", "-Clink-arg=-Wl,-S", "-Clink-arg=-Wl,-map,tools/link.ld", "--remap-path-prefix", "/w=base"],
+      "expected": ["/w/lib.rs", "--out-dir=/w/o", "-Lnative=/w/n", "-C", "incremental=/w/i", "-Clinker=cc", "-C", "link-arg=/w/tools/link.ld", "-Clink-arg=-Wl,-S", "-Clink-arg=-Wl,-map,/w/tools/link.ld", "--remap-path-prefix", "/w=base", "--remap-path-prefix=/cache/n=base"]
+    },
+    {
+      "label": "an emitted file with its own path",
+      "cwd": "/w",
+      "source": "lib.rs",
+      "args": ["lib.rs", "--emit=dep-info=d/a.d,metadata", "--emit", "link=o/a.rlib", "--remap-path-prefix=/w=."],
+      "expected": ["/w/lib.rs", "--emit=dep-info=/w/d/a.d,metadata", "--emit", "link=/w/o/a.rlib", "--remap-path-prefix=/w=.", "--remap-path-prefix=/cache/n=."]
+    },
+    { "label": "an absolute recorded name resolves nowhere already", "cwd": "/w", "source": "lib.rs", "args": ["lib.rs", "--out-dir", "o", "--remap-path-prefix=/w=/semio/workspace"], "expected": null },
+    { "label": "a directory without a remapping keeps its real names", "cwd": "/w", "source": "lib.rs", "args": ["lib.rs", "--out-dir", "o"], "expected": null },
+    { "label": "a probe without a source is left alone", "cwd": "/w", "source": "", "args": ["-vV", "--remap-path-prefix=/w=."], "expected": null }
+  ],
+  "dependencyFiles": [
+    {
+      "label": "paths below the frame are spelled the way the compiler writes them in the frame, everything else stays",
+      "frame": "/w s",
+      "text": "/w\\ s/o/a.d: /w\\ s/a/lib.rs /x/b.rs\n\n/w\\ s/a/lib.rs:\n# env-dep:CARGO_MANIFEST_DIR=/w s/a\n# checksum:blake3=00 file_len:1 /w\\ s/a/lib.rs\n",
+      "output": "/w s/o",
+      "expected": "/w\\ s/o/a.d: a/lib.rs /x/b.rs\n\na/lib.rs:\n# env-dep:CARGO_MANIFEST_DIR=/w s/a\n# checksum:blake3=00 file_len:1 a/lib.rs\n"
+    }
+  ]
+}

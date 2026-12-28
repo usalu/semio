@@ -1,0 +1,87 @@
+{
+  "slots": 256,
+  "cases": [
+    {
+      "name": "an empty registry visits nothing",
+      "ops": [],
+      "cursor": 0,
+      "visited": []
+    },
+    {
+      "name": "only occupied slots, in order",
+      "ops": [
+        [
+          "set",
+          200
+        ],
+        [
+          "set",
+          0
+        ],
+        [
+          "set",
+          63
+        ],
+        [
+          "set",
+          64
+        ]
+      ],
+      "cursor": 0,
+      "visited": [
+        0,
+        63,
+        64,
+        200
+      ]
+    },
+    {
+      "name": "from the cursor around",
+      "ops": [
+        [
+          "set",
+          1
+        ],
+        [
+          "set",
+          70
+        ],
+        [
+          "set",
+          255
+        ]
+      ],
+      "cursor": 70,
+      "visited": [
+        70,
+        255,
+        1
+      ]
+    },
+    {
+      "name": "a cleared slot is gone",
+      "ops": [
+        [
+          "set",
+          5
+        ],
+        [
+          "set",
+          6
+        ],
+        [
+          "clear",
+          5
+        ],
+        [
+          "clear",
+          9
+        ]
+      ],
+      "cursor": 0,
+      "visited": [
+        6
+      ]
+    }
+  ]
+}

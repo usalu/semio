@@ -1,0 +1,48 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "document-switch-turns"
+ ],
+ "complete": true,
+ "note": "A cover that goes away no longer takes the focus back from a list or form opened meanwhile",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "    button.current?.focus();\n    return () => {",
+   "replace": "    button.current?.focus();\n    const own = cover.current;\n    return () => {"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "      if (focused?.isConnected) focused.focus();",
+   "replace": "      if (focused?.isConnected && returnsFocusV1(document.activeElement, document.body, own)) focused.focus();"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "import { DOCUMENT_SWITCH_CONTRACT_V1, ",
+   "replace": "import { DOCUMENT_SWITCH_CONTRACT_V1, returnsFocusV1, "
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "\n/** 🤫️ Has the program polled, after a load, until its own answer is \"no more work\": an operation admitted before that can\n * stay unadmitted for ever. A program that does not get there within `limit` is said so and left to the start's net. */\nexport async function quietAfterLoadV1(program: Readonly<{ calmAfterLoad?(instanceId: number, limit: number): Promise<boolean> }> | undefined, instanceId: number, limit = QUIET_AFTER_LOAD_MS_V1): Promise<boolean> {\n  const calm = (await program?.calmAfterLoad?.(instanceId, limit)) ?? true;\n  if (!calm) console.warn(`[os-shell] load.not-calm: instance ${instanceId} still answers more-work after ${limit} ms`);\n  return calm;\n}\n\nexport function documentSwitchTextV1(locale: string, word: keyof typeof contract.labels, name = \"\"): string {\n  return contract.labels[word][locale.startsWith(\"de\") ? \"de\" : \"en\"].replace(\"{name}\", () => name);\n}\n",
+   "replace": "\n/** 🤫️ Has the program polled, after a load, until its own answer is \"no more work\": an operation admitted before that can\n * stay unadmitted for ever. A program that does not get there within `limit` is said so and left to the start's net. */\nexport async function quietAfterLoadV1(program: Readonly<{ calmAfterLoad?(instanceId: number, limit: number): Promise<boolean> }> | undefined, instanceId: number, limit = QUIET_AFTER_LOAD_MS_V1): Promise<boolean> {\n  const calm = (await program?.calmAfterLoad?.(instanceId, limit)) ?? true;\n  if (!calm) console.warn(`[os-shell] load.not-calm: instance ${instanceId} still answers more-work after ${limit} ms`);\n  return calm;\n}\n\nexport function documentSwitchTextV1(locale: string, word: keyof typeof contract.labels, name = \"\"): string {\n  return contract.labels[word][locale.startsWith(\"de\") ? \"de\" : \"en\"].replace(\"{name}\", () => name);\n}\n\n/** 🎯️ Whether a cover that goes away gives the focus back to where it was taken from: only when nobody has moved it on,\n * so a list or a form a person opened meanwhile outside the cover stays open. */\nexport const returnsFocusV1 = <Node,>(active: Node | null, body: Node | null, cover: Readonly<{ contains(node: Node): boolean }> | null): boolean => active === null || active === body || (cover?.contains(active) ?? false);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🟦️.ts",
+   "find": "import { DOCUMENT_SWITCH_CONTRACT_V1, ",
+   "replace": "import { DOCUMENT_SWITCH_CONTRACT_V1, returnsFocusV1, "
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🟦️.ts",
+   "find": "\ntest(\"a switch is settled only when every load it counted has reported, also one announced after the wait began\", async () => {\n  const switches = createDocumentSwitchesV1();\n  const running = switches.begin(\"Blank\");\n  const seen: boolean[] = [];\n  const waited = running.settled().then((loaded) => seen.push(loaded));\n  const done = running.track();\n  await Promise.resolve();\n  expect(seen).toEqual([]);\n  done(true);\n  await waited;\n  expect(seen).toEqual([true]);\n  const failing = switches.begin(\"Broken\");\n  failing.track()(false);\n  expect(await failing.settled()).toBe(false);\n  const cancelled = switches.begin(\"Slow\");\n  cancelled.track();\n  const answer = cancelled.settled();\n  cancelled.cancel();\n  expect(await answer).toBe(false);\n});\n",
+   "replace": "\ntest(\"a switch is settled only when every load it counted has reported, also one announced after the wait began\", async () => {\n  const switches = createDocumentSwitchesV1();\n  const running = switches.begin(\"Blank\");\n  const seen: boolean[] = [];\n  const waited = running.settled().then((loaded) => seen.push(loaded));\n  const done = running.track();\n  await Promise.resolve();\n  expect(seen).toEqual([]);\n  done(true);\n  await waited;\n  expect(seen).toEqual([true]);\n  const failing = switches.begin(\"Broken\");\n  failing.track()(false);\n  expect(await failing.settled()).toBe(false);\n  const cancelled = switches.begin(\"Slow\");\n  cancelled.track();\n  const answer = cancelled.settled();\n  cancelled.cancel();\n  expect(await answer).toBe(false);\n});\n\ntest(\"the focus goes back after a cover only when nobody moved it on\", () => {\n  const cover = { contains: (node: string) => node === \"cancel\" };\n  expect([\"cancel\", \"body\", null, \"a list outside\"].map((active) => returnsFocusV1(active, \"body\", cover))).toEqual([true, true, true, false]);\n});\n"
+  }
+ ]
+}

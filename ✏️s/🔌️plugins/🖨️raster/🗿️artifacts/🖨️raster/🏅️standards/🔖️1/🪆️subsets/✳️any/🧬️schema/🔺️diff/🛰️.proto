@@ -1,6 +1,7 @@
 syntax = "proto3";
 package semio.s.raster.raster.diff;
 import "google/protobuf/struct.proto";
+import "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🛰️.proto";
 import "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🛰️.proto";
 import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
 import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto";
@@ -26,12 +27,14 @@ message RasterLayerModification { string id = 1; RasterLayerPatch patch = 2; }
 message RasterPixelContent { optional string image_key = 1; optional uint32 width = 2; optional uint32 height = 3; }
 message RasterMaskContent { optional semio.s.raster.raster.artifact.RasterLayerMask mask = 1; }
 message RasterLayerContentChange { optional semio.s.raster.content.v1.RasterLayerContent content = 1; }
+message RasterLayerStyleChange { optional semio.framework.pixels.layer_style.v1.LayerStyle style = 1; }
 message RasterAdjustmentParameter { string parameter = 1; optional google.protobuf.Value value = 2; }
 message RasterLayerPatch {
   optional string name = 1;
   optional bool visible = 2;
   optional bool locked = 14;
   optional bool clipping = 15;
+  optional bool alpha_locked = 18;
   optional double opacity = 3;
   optional semio.s.raster.raster.artifact.RasterBlendMode blend_mode = 4;
   optional double transform_x = 5;
@@ -44,6 +47,7 @@ message RasterLayerPatch {
   optional RasterMaskContent mask_content = 12;
   repeated RasterAdjustmentParameter adjustment_parameters = 13;
   optional RasterLayerContentChange layer_content = 16;
+  optional RasterLayerStyleChange layer_style = 17;
 }
 message RasterGuideList { repeated semio.s.raster.raster.artifact.RasterGuide rows = 1; }
 message RasterDiff {

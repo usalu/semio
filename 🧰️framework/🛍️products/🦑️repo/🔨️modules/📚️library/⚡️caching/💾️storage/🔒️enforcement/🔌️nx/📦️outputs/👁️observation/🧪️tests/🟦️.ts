@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
+import turnSchema from "../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/🌀️turn.json";
 import rawCorpus from "./🔣️.json";
 import {planOutputObservationV1,createRepositoryOutputObservationV1,type OutputObservationV1,type OutputObservationPortsV1,type OutputObservationEventV1,type OutputObservationScopeV1} from "../🟦️.ts";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -26,8 +27,8 @@ test("closed output scope vectors retain membership and agree with SQLite ancest
 
 test("noncanonical roots and overlong missing coordinates are refused before watching",async()=>{
  const observe=async():Promise<OutputObservationV1>=>({kind:"directory",identity:"r"});
- for(const root of ["/repo/../outside","/repo//other","C:/repo/./other"])await expect(planOutputObservationV1(root,["file"],observe,()=>{})).rejects.toThrow("Canonical");
- await expect(planOutputObservationV1("/repo",["a/"+"x".repeat(250)],async path=>path==="/repo"?{kind:"directory",identity:"r"}:{kind:"missing",identity:""},()=>{})).rejects.toThrow("Bounded");
+ for(const root of ["/repo/../outside","/repo//other","C:/repo/./other"])await expect(planOutputObservationV1(root,["file"],observe,()=>{})).rejects.toThrow("caching.storage.canonical-output-workspace-required");
+ await expect(planOutputObservationV1("/repo",["a/"+"x".repeat(250)],async path=>path==="/repo"?{kind:"directory",identity:"r"}:{kind:"missing",identity:""},()=>{})).rejects.toThrow("caching.storage.bounded-output-observation-path-required");
 });
 
 test("missing components descend without a recursive workspace fallback",()=>issued(async control=>{
@@ -54,7 +55,7 @@ test("a failed extension rolls back only new handles and fails future responses 
 }));
 
 test("flush drains events enqueued by delivery and rejects reentrant awaited admission",()=>issued(async control=>{
- const model=backend(),events:OutputObservationEventV1[]=[];let injected=false;const observer=createRepositoryOutputObservationV1({root:"/repo",control,ports:model.ports,receive:async(error,rows)=>{if(error)return;events.push(...rows);if(rows.some(row=>row.path==="app/first.json")&&!injected){injected=true;observer.receiveSource([{path:"app/second.json",type:"update"}]);await expect(observer.register(["app/third.json"])).rejects.toThrow("own admission");}}});
+ const model=backend(),events:OutputObservationEventV1[]=[];let injected=false;const observer=createRepositoryOutputObservationV1({root:"/repo",control,ports:model.ports,receive:async(error,rows)=>{if(error)return;events.push(...rows);if(rows.some(row=>row.path==="app/first.json")&&!injected){injected=true;observer.receiveSource([{path:"app/second.json",type:"update"}]);await expect(observer.register(["app/third.json"])).rejects.toThrow("caching.storage.output-observer-callback-cannot-await-its-own-18484e");}}});
  await observer.register(["app/receipt.json"]);model.records[0]!.buffer.push({path:"app/first.json",type:"update"});await observer.flush();expect(events.map(row=>row.path)).toEqual(["app/first.json","app/second.json"]);await observer.stop();
 }));
 
@@ -78,14 +79,18 @@ test("cancellation during subscription closes accepted handles with the exact Or
  const stop=new AbortController(),phase=createRequestedIssuedResourceControlV1(control,0,stop.signal),model=backend();let release!:()=>void,enter!:()=>void;const gate=new Promise<void>(done=>release=done),entered=new Promise<void>(done=>enter=done),primary=Object.freeze({cancel:"output-subscription"});model.onStart(async()=>{enter();await gate;});const observer=createRepositoryOutputObservationV1({root:"/repo",control:phase,ports:model.ports,receive:()=>{}}),work=observer.register(["app/receipt.json"]);await entered;stop.abort(primary);release();await expect(work).rejects.toBe(primary);await expect(observer.stop()).rejects.toBe(primary);expect(model.records.every(row=>!row.live)).toBe(true);
 }));
 
+/** ⏳️ The yield of a script process is a macrotask only once `turnMilliseconds` passed since the last one; the test spends them before the delivery starts, so the first counted yield of the expansion (every `deliveryYieldInterval` work units) gives the queued cancellation its turn on any machine. A lower bound only: load makes it more true.
+ * @see ../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/🌀️turn.json */
 test("large event expansion yields to cancellation before delivering a partial batch",()=>issued(async control=>{
- const stop=new AbortController(),phase=createRequestedIssuedResourceControlV1(control,0,stop.signal),model=backend();let delivered=0;const primary=Object.freeze({cancel:"output-event-expansion"}),observer=createRepositoryOutputObservationV1({root:"/repo",control:phase,ports:model.ports,receive:(error,rows)=>{if(!error)delivered+=rows.length;}});await observer.register(["app/receipt.json"]);setImmediate(()=>stop.abort(primary));observer.receiveSource(Array.from({length:10000},(_,index)=>({path:"app/file"+index,type:"update" as const})));await expect(observer.flush()).rejects.toBe(primary);expect(delivered).toBe(0);await expect(observer.stop()).rejects.toBe(primary);
+ const stop=new AbortController(),phase=createRequestedIssuedResourceControlV1(control,0,stop.signal),model=backend();let delivered=0;const primary=Object.freeze({cancel:"output-event-expansion"}),observer=createRepositoryOutputObservationV1({root:"/repo",control:phase,ports:model.ports,receive:(error,rows)=>{if(!error)delivered+=rows.length;}});await observer.register(["app/receipt.json"]);setImmediate(()=>stop.abort(primary));observer.receiveSource(Array.from({length:10000},(_,index)=>({path:"app/file"+index,type:"update" as const})));
+ for(const turned=performance.now()+turnSchema.const.turnMilliseconds;performance.now()<turned;);
+ await expect(observer.flush()).rejects.toBe(primary);expect(delivered).toBe(0);await expect(observer.stop()).rejects.toBe(primary);
 }));
 
 test("stop closes new admission while draining an accepted registration",()=>issued(async control=>{
  const entries=corpus[0]!.entries as Record<string,OutputObservationV1>;let enter!:()=>void,release!:()=>void,stops=0;
  const entered=new Promise<void>(done=>enter=done),gate=new Promise<void>(done=>release=done),ports:OutputObservationPortsV1={observe:async path=>entries[path]??{kind:"missing",identity:""},watch:async()=>{enter();await gate;return{flush:()=>[],stop:()=>{stops++;}};}};
- const observer=createRepositoryOutputObservationV1({root:"/repo",control,ports,receive:()=>{}}),accepted=observer.register(["app/receipt.json"]);await entered;const stopped=observer.stop();release();await accepted;await stopped;expect(stops).toBe(2);await expect(observer.register(["app/other.json"])).rejects.toThrow("admission closed");
+ const observer=createRepositoryOutputObservationV1({root:"/repo",control,ports,receive:()=>{}}),accepted=observer.register(["app/receipt.json"]);await entered;const stopped=observer.stop();release();await accepted;await stopped;expect(stops).toBe(2);await expect(observer.register(["app/other.json"])).rejects.toThrow("caching.storage.output-observer-admission-closed");
 }));
 
 test("terminal backend error retains its identity and drains asynchronous error delivery",()=>issued(async control=>{

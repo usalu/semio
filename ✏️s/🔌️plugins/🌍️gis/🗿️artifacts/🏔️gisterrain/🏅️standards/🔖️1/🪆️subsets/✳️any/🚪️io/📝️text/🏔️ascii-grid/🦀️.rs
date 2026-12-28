@@ -1,14 +1,12 @@
 //! 🗺️ Exchanges a rectangular Esri ASCII Grid in signed millimetres, heights rounded to the nearest one. An extent inside
-//! the degree range is WGS84; any other one is read as metres of an unknown reference system and placed like a mesh. A
-//! grid above the elevation grid limit is sampled bilinearly, two source rows at a time.
+//! the degree range is WGS84; any other one is read as metres of an unknown reference system and placed like a mesh. It is
+//! sampled into the elevation grid by [`elevation_raster`](crate::standards::v1::subsets::any::io::elevation_raster).
 
-use crate::schema::snapshot::{ELEVATION_MAX_SIDE, ELEVATION_MIN_SIDE, ElevationSource, GisTerrainSnapshot};
-use crate::standards::v1::subsets::any::io::exchange::{self, ExchangeError, Notice};
-use semio_framework_surface::terrain::missing_samples::MissingSamples;
+use crate::schema::snapshot::{ELEVATION_MIN_SIDE, ElevationSource, GisTerrainSnapshot};
+use crate::standards::v1::subsets::any::io::elevation_raster::{Declared, Georeference, Payload, Resampler, RowReader, SystemChoice, source_dimensions};
+pub use crate::standards::v1::subsets::any::io::elevation_raster::{Error, ImportError};
+use crate::standards::v1::subsets::any::io::exchange::Notice;
 use std::fmt::Write;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Error { FileSize, Header, Bounds, Dimensions, Samples, Missing }
 
 const HEADERS: [&str; 10] = [
     "ncols", "nrows", "xllcorner", "yllcorner", "xllcenter", "yllcenter", "cellsize", "dx", "dy", "nodata_value",
@@ -34,10 +32,9 @@ impl<'a> Tokens<'a> {
     }
 }
 
-/// 🧭️ Holds the sample-centre extent, in degrees or else `projected` metres, and the position of the next north-first row.
+/// 🧭️ Holds the sample-centre extent in the grid's own units and the position of the next north-first row.
 pub struct GridReader {
     pub bounds: [f64; 4],
-    pub projected: bool,
     pub dimensions: [usize; 2],
     no_data: Decimal,
     offset: usize,
@@ -48,205 +45,103 @@ pub struct GridReader {
 }
 
 impl GridReader {
-    /// 📋️ Admits the bounded text and reads its complete Esri header.
-    pub fn new(text: &str, maximum_bytes: usize) -> Result<Self, Error> {
-        if text.is_empty() || text.len() > maximum_bytes {
+    /// 📋️ Admits the bounded file and reads its complete Esri header.
+    pub fn new(data: &Payload<'_>, maximum_bytes: usize) -> Result<Self, Error> {
+        if data.is_empty() || data.len() > maximum_bytes {
             return Err(Error::FileSize);
         }
-        let body = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let mut end = body.len().min(MAX_HEADER_BYTES);
-        while !body.is_char_boundary(end) { end -= 1; }
-        let mut tokens = Tokens(&body[..end]);
+        let mut head = [0; MAX_HEADER_BYTES + 4];
+        let count = data.read(0, &mut head)?;
+        let start = if head[..count].starts_with(b"\xef\xbb\xbf") { 3 } else { 0 };
+        let body = &head[start..count];
+        let end = body.len().min(MAX_HEADER_BYTES);
+        let text = match std::str::from_utf8(&body[..end]) {
+            Ok(text) => text,
+            Err(error) => std::str::from_utf8(&body[..error.valid_up_to()]).map_err(|_| Error::Header)?,
+        };
+        let mut tokens = Tokens(text);
         let (bounds, dimensions, no_data) = read_header(&mut tokens)?;
-        let offset = text.len() - body.len() + end - tokens.0.len();
-        if tokens.0.is_empty() && end < body.len() && !body.as_bytes()[end].is_ascii_whitespace() {
+        let offset = start + text.len() - tokens.0.len();
+        if tokens.0.is_empty() && start + text.len() < data.len() && body.get(text.len()).is_some_and(|byte| !byte.is_ascii_whitespace()) {
             return Err(Error::Header);
         }
-        if dimensions[0].checked_mul(dimensions[1]).is_none_or(|samples| samples > text.len() / 2 + 1) {
+        source_dimensions(dimensions[0], dimensions[1])?;
+        if dimensions[0] * dimensions[1] > data.len() / 2 + 1 {
             return Err(Error::Samples);
         }
         let [west, south, east, north] = bounds;
-        let projected = !((-180.0..east).contains(&west) && east <= 180.0 && (-90.0..north).contains(&south) && north <= 90.0);
         if !(bounds.iter().all(|value| value.is_finite()) && west < east && south < north) {
             return Err(Error::Bounds);
         }
-        Ok(Self { bounds, projected, dimensions, no_data, offset, text_len: text.len(), remaining_rows: dimensions[1], column: 0, row: Vec::new() })
+        Ok(Self { bounds, dimensions, no_data, offset, text_len: data.len(), remaining_rows: dimensions[1], column: 0, row: Vec::new() })
     }
 
     /// 📍️ Reports the byte extent already consumed from the original source.
     pub fn offset(&self) -> usize { self.offset }
 
-    /// 🔢️ Rows read so far.
-    pub fn rows_read(&self) -> usize { self.dimensions[1] - self.remaining_rows }
-
     /// 🧱️ Reads a bounded chunk and keeps only the columns required by the output lattice.
-    fn next_chunk(&mut self, text: &str, columns: &[usize]) -> Result<(usize, Option<Vec<Option<i32>>>), Error> {
+    fn next_chunk(&mut self, data: &Payload<'_>, columns: &[usize]) -> Result<(usize, Option<Vec<Option<i32>>>), Error> {
         if self.remaining_rows == 0 {
             return Ok((0, None));
         }
-        let bytes = text.as_bytes();
+        let mut chunk = [0; CHUNK_BYTES + 1];
         let start = self.offset;
-        let end = start.saturating_add(1024).min(bytes.len());
+        let count = data.read(start, &mut chunk)?;
+        let (bytes, end) = (&chunk[..count], count.min(CHUNK_BYTES));
+        let last = count == end;
+        let mut at = 0;
         while self.column < self.dimensions[0] {
-            while self.offset < end && bytes[self.offset].is_ascii_whitespace() { self.offset += 1; }
-            if self.offset == end {
-                if end == bytes.len() { return Err(Error::Samples); }
-                return Ok((self.offset - start, None));
+            while at < end && bytes[at].is_ascii_whitespace() { at += 1; }
+            if at == end {
+                if last { return Err(Error::Samples); }
+                self.offset = start + at;
+                return Ok((at, None));
             }
-            let token_start = self.offset;
-            while self.offset < end && !bytes[self.offset].is_ascii_whitespace() {
-                self.offset += 1;
-                if self.offset - token_start > 64 { return Err(Error::Samples); }
+            let token_start = at;
+            while at < end && !bytes[at].is_ascii_whitespace() {
+                at += 1;
+                if at - token_start > 64 { return Err(Error::Samples); }
             }
-            if self.offset == end && end < bytes.len() && !bytes[end].is_ascii_whitespace() {
-                self.offset = token_start;
-                return Ok((self.offset - start, None));
+            if at == end && !last && !bytes[end].is_ascii_whitespace() {
+                self.offset = start + token_start;
+                return Ok((token_start, None));
             }
-            let token = text.get(token_start..self.offset).ok_or(Error::Samples)?;
+            let token = std::str::from_utf8(&bytes[token_start..at]).map_err(|_| Error::Samples)?;
             let decimal = Decimal::parse(token).ok_or(Error::Samples)?;
             let sample = if decimal == self.no_data { None } else { Some(decimal.millimetres().ok_or(Error::Samples)?) };
             while columns.get(self.row.len()) == Some(&self.column) { self.row.push(sample); }
             self.column += 1;
         }
         if self.remaining_rows == 1 {
-            while self.offset < end && bytes[self.offset].is_ascii_whitespace() { self.offset += 1; }
-            if self.offset < end { return Err(Error::Samples); }
-            if self.offset < bytes.len() { return Ok((self.offset - start, None)); }
+            while at < end && bytes[at].is_ascii_whitespace() { at += 1; }
+            if at < end { return Err(Error::Samples); }
+            if !last {
+                self.offset = start + at;
+                return Ok((at, None));
+            }
         }
+        self.offset = start + at;
         self.column = 0;
         self.remaining_rows -= 1;
-        Ok((self.offset - start, Some(std::mem::take(&mut self.row))))
-
+        Ok((at, Some(std::mem::take(&mut self.row))))
     }
 }
 
-/// 🚨️ Why a grid was not imported: the file itself, or placing and sampling its surface.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ImportError {
-    Grid(Error),
-    Surface(ExchangeError),
-}
-
-impl From<Error> for ImportError {
-    fn from(error: Error) -> Self { Self::Grid(error) }
-}
-
-impl From<ExchangeError> for ImportError {
-    fn from(error: ExchangeError) -> Self { Self::Surface(error) }
-}
-
-/// 🧮️ The height at `position / spacings` along two neighbouring rows, `south_share` of the way from the north one: the
-/// weighted mean of the present samples around it, `None` where the nearest of them is missing.
-fn bilinear(north: &[Option<i32>], south: &[Option<i32>], columns: &[usize], position: u128, spacings: u128, south_share: f64) -> Option<i32> {
-    let source_west = (position / spacings) as usize;
-    let source_east = source_west.saturating_add(1).min(*columns.last()?);
-    let west = columns.binary_search(&source_west).ok()?;
-    let east = columns.binary_search(&source_east).ok()?;
-    let east_share = (position % spacings) as f64 / spacings as f64;
-    let corners = [
-        ((1.0 - east_share) * (1.0 - south_share), north[west]),
-        (east_share * (1.0 - south_share), north[east]),
-        ((1.0 - east_share) * south_share, south[west]),
-        (east_share * south_share, south[east]),
-    ];
-    corners.iter().fold(corners[0], |nearest, &corner| if corner.0 > nearest.0 { corner } else { nearest }).1?;
-    let (weight, sum) = corners.iter().filter_map(|&(share, height)| height.map(|height| (share, share * f64::from(height)))).fold((0.0, 0.0), |(weight, sum), (share, part)| (weight + share, sum + part));
-    Some((sum / weight).round() as i32)
-}
-
-/// 🧵️ One grid file becoming an elevation source row by row. Each elevation row is sampled as soon as the two source rows
-/// around it are read, so only those two are held; a grid within the limit keeps every sample.
-pub struct GridImport {
-    reader: GridReader,
-    bounds: [f64; 4],
-    notices: Vec<Notice>,
-    sides: [usize; 2],
-    previous: Vec<Option<i32>>,
-    current: Option<Vec<Option<i32>>>,
-    columns: Vec<usize>,
-    rows: Vec<Vec<i32>>,
-    missing: MissingSamples,
-    gaps: usize,
-}
-
-impl GridImport {
-    /// 📋️ Reads the header, places a projected extent around the current grid centre and chooses the sample lattice.
-    pub fn new(text: &str, maximum_bytes: usize, current: &GisTerrainSnapshot) -> Result<Self, ImportError> {
-        let reader = GridReader::new(text, maximum_bytes)?;
-        let [west, south, east, north] = reader.bounds;
-        let (mut bounds, mut notices) = (reader.bounds, Vec::new());
-        if reader.projected {
-            let shift = exchange::recentre([west, south], [east, north], &mut notices);
-            bounds = exchange::place_on_current([west - shift[0], south - shift[1]], [east - shift[0], north - shift[1]], current, &mut notices)?;
-        }
-        let mut sides = reader.dimensions;
-        if sides[0].max(sides[1]) > ELEVATION_MAX_SIDE {
-            sides = exchange::lattice_sides(ELEVATION_MAX_SIDE, [east - west, north - south]);
-            notices.push(Notice::Resampled { columns: sides[0], rows: sides[1] });
-        }
-        let missing = MissingSamples::new(sides[0] * sides[1]).ok_or(Error::Dimensions)?;
-        let mut columns: Vec<usize> = (0..sides[0]).flat_map(|column| {
-            let west = (column as u128 * (reader.dimensions[0] - 1) as u128 / (sides[0] - 1) as u128) as usize;
-            [west, (west + 1).min(reader.dimensions[0] - 1)]
-        }).collect();
-        columns.sort_unstable();
-        columns.dedup();
-        Ok(Self { reader, bounds, notices, sides, previous: Vec::new(), current: None, columns, rows: Vec::with_capacity(sides[1]), missing, gaps: 0 })
+impl RowReader for GridReader {
+    fn dimensions(&self) -> [usize; 2] {
+        self.dimensions
     }
 
-    /// ✅️ Whether every source row is read.
-    pub fn is_done(&self) -> bool {
-        self.reader.rows_read() == self.reader.dimensions[1] && self.current.is_none()
+    fn rows_read(&self) -> usize {
+        self.dimensions[1] - self.remaining_rows
     }
 
-    /// 📊️ The share done, from 0 to 100.
-    pub fn percent(&self) -> usize {
-        (100 * self.reader.offset() as u128 / self.reader.text_len as u128) as usize
+    fn next(&mut self, data: &Payload<'_>, columns: &[usize]) -> Result<(usize, Option<Vec<Option<i32>>>), Error> {
+        self.next_chunk(data, columns)
     }
 
-    /// ⏭️ Reads a bounded sample chunk or produces one elevation row, returning the work handled.
-    pub fn step(&mut self, text: &str) -> Result<usize, ImportError> {
-        if self.current.is_none() {
-            let (handled, row) = self.reader.next_chunk(text, &self.columns)?;
-            self.current = row;
-            return Ok(handled);
-        }
-        let [columns, source_rows] = self.reader.dimensions;
-        let [width, height] = self.sides;
-        let read = self.reader.rows_read() - 1;
-        let (position, spacings) = (self.rows.len() as u128 * (source_rows - 1) as u128, (height - 1) as u128);
-        if self.rows.len() >= height || position.div_ceil(spacings) > read as u128 {
-            self.reader.row = std::mem::replace(&mut self.previous, self.current.take().ok_or(Error::Samples)?);
-            self.reader.row.clear();
-            return Ok(1);
-        }
-        let current = self.current.as_ref().ok_or(Error::Samples)?;
-        let south_share = (position % spacings) as f64 / spacings as f64;
-        let north = if south_share > 0.0 { &self.previous } else { current };
-        let start = (height - 1 - self.rows.len()) * width;
-        let row = (0..width)
-            .map(|column| {
-                bilinear(north, current, &self.columns, column as u128 * (columns - 1) as u128, (width - 1) as u128, south_share).unwrap_or_else(|| {
-                    self.missing.mark_missing(start + column);
-                    self.gaps += 1;
-                    0
-                })
-            })
-            .collect();
-        self.rows.push(row);
-        Ok(width)
-    }
-
-    /// 🏁️ The south-first elevation source and what the import had to decide.
-    pub fn finish(mut self) -> Result<(ElevationSource, Vec<Notice>), ImportError> {
-        if !self.is_done() {
-            return Err(Error::Samples.into());
-        }
-        if self.sides != self.reader.dimensions && self.gaps > 0 {
-            self.notices.push(Notice::Gaps(self.gaps));
-        }
-        self.rows.reverse();
-        Ok((ElevationSource { rows_millimetres: self.rows, bounds: self.bounds, missing_samples: self.missing.encode() }, self.notices))
+    fn percent(&self) -> usize {
+        (100 * self.offset as u128 / self.text_len.max(1) as u128) as usize
     }
 }
 
@@ -299,9 +194,12 @@ fn read_header(tokens: &mut Tokens<'_>) -> Result<([f64; 4], [usize; 2], Decimal
 
 /// 📥️ The whole grid as one elevation source and its notices, placed around the current grid where it is projected.
 pub fn import(text: &str, maximum_bytes: usize, current: &GisTerrainSnapshot) -> Result<(ElevationSource, Vec<Notice>), ImportError> {
-    let mut grid = GridImport::new(text, maximum_bytes, current)?;
+    let data = Payload::Text(text.as_bytes());
+    let reader = GridReader::new(&data, maximum_bytes)?;
+    let georeference = Georeference::Extent { extent: reader.bounds, system: Declared::Nothing };
+    let mut grid = Resampler::new(Box::new(reader), georeference, SystemChoice::Auto, current)?;
     while !grid.is_done() {
-        grid.step(text)?;
+        grid.step(&data)?;
     }
     grid.finish()
 }
@@ -388,6 +286,7 @@ const EXPORTED_NODATA: &str = "-9999999";
 
 pub const MAX_HEADER_BYTES: usize = 1152;
 pub const MAX_CELL_BYTES: usize = 13;
+const CHUNK_BYTES: usize = 1024;
 
 /// 🧾️ Validates the grid extent and writes `CELLSIZE` for square cells, `DX` and `DY` otherwise, as GDAL does.
 pub fn encode_header(source: &ElevationSource) -> Result<String, Error> {
@@ -437,6 +336,7 @@ pub fn encode(source: &ElevationSource) -> Result<String, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schema::snapshot::ELEVATION_MAX_SIDE;
     use semio_framework_test_fixtures::fixture_text;
 
     const CAP: usize = 256 * 1024;
@@ -448,11 +348,14 @@ mod tests {
         let rows = fixture["rows"].as_u64().unwrap() as usize;
         let row = format!("{}\n", (0..columns).map(|column| column.to_string()).collect::<Vec<_>>().join(" "));
         let text = format!("ncols {columns} nrows {rows} xllcorner 0 yllcorner 0 cellsize 0.00001\n{}", row.repeat(rows));
-        let mut grid = GridImport::new(&text, CAP, &GisTerrainSnapshot::default()).unwrap();
+        let data = Payload::Text(text.as_bytes());
+        let reader = GridReader::new(&data, CAP).unwrap();
+        let georeference = Georeference::Extent { extent: reader.bounds, system: Declared::Nothing };
+        let mut grid = Resampler::new(Box::new(reader), georeference, SystemChoice::Auto, &GisTerrainSnapshot::default()).unwrap();
         let limit = fixture["maxSamplesPerStep"].as_u64().unwrap() as usize;
         let mut steps = 0;
         while !grid.is_done() {
-            assert!(grid.step(&text).unwrap() <= limit + ELEVATION_MAX_SIDE);
+            assert!(grid.step(&data).unwrap() <= limit + ELEVATION_MAX_SIDE);
             steps += 1;
         }
         assert!(steps > rows);
@@ -469,10 +372,10 @@ mod tests {
         row[1024] = "-9999";
         row[5000] = "invalid";
         let text = format!("ncols {columns} nrows 2 xllcorner 0 yllcorner 0 cellsize 0.00001\n{}\n{}", row.join(" "), row.join(" "));
-        let mut reader = GridReader::new(&text, CAP).unwrap();
+        let mut reader = GridReader::new(&Payload::Text(text.as_bytes()), CAP).unwrap();
         let selected = [0, 1024, columns - 1];
         loop {
-            match reader.next_chunk(&text, &selected) {
+            match reader.next_chunk(&Payload::Text(text.as_bytes()), &selected) {
                 Ok((handled, None)) => assert!(handled <= 1024),
                 Err(Error::Samples) => break,
                 other => panic!("unexpected chunk: {other:?}"),
@@ -480,9 +383,9 @@ mod tests {
         }
         row[5000] = "1";
         let text = format!("ncols {columns} nrows 2 xllcorner 0 yllcorner 0 cellsize 0.00001\n{}\n{}", row.join(" "), row.join(" "));
-        let mut reader = GridReader::new(&text, CAP).unwrap();
+        let mut reader = GridReader::new(&Payload::Text(text.as_bytes()), CAP).unwrap();
         let selected_row = loop {
-            let (_, result) = reader.next_chunk(&text, &selected).unwrap();
+            let (_, result) = reader.next_chunk(&Payload::Text(text.as_bytes()), &selected).unwrap();
             if let Some(result) = result { break result; }
         };
         assert_eq!(selected_row, vec![Some(1000), None, Some(1000)]);
@@ -513,36 +416,36 @@ mod tests {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️wide.json")).unwrap();
         let whitespace = " ".repeat(fixture["whitespaceBytes"].as_u64().unwrap() as usize);
         let text = format!("ncols 2 nrows 2 xllcorner 0 yllcorner 0 cellsize 1\n1{whitespace}2 3 4");
-        let mut reader = GridReader::new(&text, CAP).unwrap();
+        let mut reader = GridReader::new(&Payload::Text(text.as_bytes()), CAP).unwrap();
         let mut chunks = 0;
         while reader.rows_read() < 2 {
-            let (handled, _) = reader.next_chunk(&text, &[0, 1]).unwrap();
+            let (handled, _) = reader.next_chunk(&Payload::Text(text.as_bytes()), &[0, 1]).unwrap();
             assert!(handled <= 1024);
             chunks += 1;
         }
         assert!(chunks > 4);
         let text = format!("ncols 2 nrows 2 xllcorner 0 yllcorner 0 cellsize 1\n1 {} 3 4", "1".repeat(65));
-        let mut reader = GridReader::new(&text, CAP).unwrap();
-        assert_eq!(reader.next_chunk(&text, &[0, 1]), Err(Error::Samples));
+        let mut reader = GridReader::new(&Payload::Text(text.as_bytes()), CAP).unwrap();
+        assert_eq!(reader.next_chunk(&Payload::Text(text.as_bytes()), &[0, 1]), Err(Error::Samples));
     }
 
     #[test]
     fn header_scan_is_bounded_and_leaves_sample_whitespace_to_the_reader() {
         let header = "ncols 2 nrows 2 xllcorner 0 yllcorner 0 cellsize 1";
         let text = format!("{header}{}1 2 3 4", " ".repeat(5000));
-        let mut reader = GridReader::new(&text, CAP).unwrap();
+        let mut reader = GridReader::new(&Payload::Text(text.as_bytes()), CAP).unwrap();
         assert_eq!(reader.offset(), header.len());
         let mut chunks = 0;
         while reader.rows_read() < 2 {
-            let (handled, _) = reader.next_chunk(&text, &[0, 1]).unwrap();
+            let (handled, _) = reader.next_chunk(&Payload::Text(text.as_bytes()), &[0, 1]).unwrap();
             assert!(handled <= 1024);
             chunks += 1;
         }
         assert!(chunks > 4);
         let text = format!("{}ncols 2 nrows 2 xllcorner 0 yllcorner 0 cellsize 1 1 2 3 4", " ".repeat(MAX_HEADER_BYTES));
-        assert!(matches!(GridReader::new(&text, CAP), Err(Error::Header)));
+        assert!(matches!(GridReader::new(&Payload::Text(text.as_bytes()), CAP), Err(Error::Header)));
         let text = format!("ncols 2 nrows 2 xllcorner 0 yllcorner 0 cellsize {}1 1 2 3 4", "1".repeat(MAX_HEADER_BYTES));
-        assert!(matches!(GridReader::new(&text, CAP), Err(Error::Header)));
+        assert!(matches!(GridReader::new(&Payload::Text(text.as_bytes()), CAP), Err(Error::Header)));
     }
 
     #[test]

@@ -1,0 +1,60 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-text/native-codecs/v1",
+  "plugin_id": "stdio-text",
+  "package_id": "semio:stdio-text",
+  "receipts": [
+    {
+      "artifact": "html",
+      "factory_id": "stdio.native.html.v1",
+      "artifact_kind": "s.stdio.html",
+      "artifact_schema": "stdio.html",
+      "extension": "html",
+      "pack_schema_hash": "563a275178326c5e528ca2c6a9c5c4b4da8b7e0c83af5d6d49b0ea5b8b0b3e0d",
+      "runtime_capability_id": "s.stdio.html.standard.5.codec.codec-stdio-html-extension-html.v1",
+      "descriptor_codec_id": "s.stdio.html.standard.5.codec.native-document.v1",
+      "protocol_source_sha256": "563a275178326c5e528ca2c6a9c5c4b4da8b7e0c83af5d6d49b0ea5b8b0b3e0d",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/🏅️standards/🔖️5/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "json",
+      "factory_id": "stdio.native.json.v1",
+      "artifact_kind": "s.stdio.json",
+      "artifact_schema": "stdio.json",
+      "extension": "json",
+      "pack_schema_hash": "d6934119d75ee476e8935e7381ce17d6306238a8393cb47ade63a1ea5e5d362a",
+      "runtime_capability_id": "s.stdio.json.standard.rfc8259.codec.codec-stdio-json-extension-json.v1",
+      "descriptor_codec_id": "s.stdio.json.standard.rfc8259.codec.native-document.v1",
+      "protocol_source_sha256": "6882b4def7703800898fd56b237591148e901da200174ac102682d63f647c0b5",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "txt",
+      "factory_id": "stdio.native.txt.v1",
+      "artifact_kind": "s.stdio.txt",
+      "artifact_schema": "stdio.txt",
+      "extension": "txt",
+      "pack_schema_hash": "d416b7a0cf81eff01de894166b9c30e77106920a106bc8406807f9187b519536",
+      "runtime_capability_id": "s.stdio.txt.standard.utf-8.codec.codec-stdio-txt-extension-txt.v1",
+      "descriptor_codec_id": "s.stdio.txt.standard.utf-8.codec.native-document.v1",
+      "protocol_source_sha256": "d416b7a0cf81eff01de894166b9c30e77106920a106bc8406807f9187b519536",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "xml",
+      "factory_id": "stdio.native.xml.v1",
+      "artifact_kind": "s.stdio.xml",
+      "artifact_schema": "stdio.xml",
+      "extension": "xml",
+      "pack_schema_hash": "f49c2064c8186e50901760fc7be69d1ae1ad52978c53a084bceb38975809ceb5",
+      "runtime_capability_id": "s.stdio.xml.standard.1-0.codec.codec-stdio-xml-extension-xml.v1",
+      "descriptor_codec_id": "s.stdio.xml.standard.1-0.codec.native-document.v1",
+      "protocol_source_sha256": "f49c2064c8186e50901760fc7be69d1ae1ad52978c53a084bceb38975809ceb5",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/📜️artifact-definition.json"
+    }
+  ]
+}

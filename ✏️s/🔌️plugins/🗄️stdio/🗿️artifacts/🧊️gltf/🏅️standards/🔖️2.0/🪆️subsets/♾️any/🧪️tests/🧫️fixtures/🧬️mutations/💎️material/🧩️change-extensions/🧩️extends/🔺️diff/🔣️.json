@@ -1,0 +1,17 @@
+{
+  "materials": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "extensions": {
+            "state": "present",
+            "value": {
+              "KHR_materials_unlit": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

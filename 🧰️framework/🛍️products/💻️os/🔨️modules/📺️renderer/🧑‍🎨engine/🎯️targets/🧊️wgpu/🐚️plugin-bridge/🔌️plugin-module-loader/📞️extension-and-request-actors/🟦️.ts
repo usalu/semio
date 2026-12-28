@@ -113,15 +113,18 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
    * capability whose request pulled it up — the declared extension point, not the host's `manual`. */
   let requestOwner: { actorId: string; activation: ReturnType<ReturnType<typeof getShardClient>["captureActorActivation"]>; timers: ReturnType<typeof createWgpuRequestTimers>; retired: ReturnType<typeof createRetiredRequests>; release: () => void } | undefined;
   let requestFailure: unknown;
+  let retiring = false;
+  let cancelled = false;
+  let retirement: Promise<void> | null = null;
   const ensureRequestActor = (capability: string): Promise<string> => {
-    if (state.disposing) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
+    if (state.disposing || retiring) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
     state.requestActor ??= (async () => {
       const actorId = requestActorId;
       await registry.activate(pluginId, actorId, extensionRequestActivationReason(capability));
       try {
         const activation = getShardClient().captureActorActivation(actorId);
         const retired = createRetiredRequests();
-        const live = () => { if (state.disposing || state.requestActor === null) return false; try { activation.assertActive(); return true; } catch { return false; } };
+        const live = () => { if (state.disposing || retiring || state.requestActor === null) return false; try { activation.assertActive(); return true; } catch { return false; } };
         const timers = createWgpuRequestTimers(live, work => serializeWgpuActorCall(actorId, work), async id => {
           for (let turn = 0; turn < INBOUND_REQUEST_TURN_BUDGET; turn += 1) {
             activation.assertActive();
@@ -141,15 +144,22 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
     });
     return state.requestActor;
   };
-  const retireRequestActor = async (): Promise<void> => {
+  const retireRequestActor = (): Promise<void> => {
+    if (retirement) return retirement;
+    retiring = true;
     const pending = state.requestActor;
-    state.requestActor = null;
-    if (!pending) return;
-    const actorId = await pending.catch(() => null);
-    if (!actorId) return;
-    if (requestOwner?.actorId === actorId) { requestOwner.release(); requestOwner = undefined; }
-    registry.cancel(actorId);
-    actorTurnChains.delete(actorId);
+    const attempt = (async () => {
+      if (!pending) return;
+      const actorId = await pending.catch(() => null);
+      if (actorId) {
+        if (!cancelled) { registry.cancel(actorId); cancelled = true; }
+        if (requestOwner?.actorId === actorId) { requestOwner.release(); requestOwner = undefined; }
+        actorTurnChains.delete(actorId);
+      }
+      if (state.requestActor === pending) state.requestActor = null;
+    })();
+    retirement = attempt.catch(error => { retirement = null; throw error; });
+    return retirement;
   };
   const invoke = async (capability: string, request: Uint8Array | string, context?: WgpuPluginInvokeContext): Promise<Uint8Array> => {
     if (typeof capability !== "string" || capability.length === 0) throw new Error("extension.capability-required");

@@ -15,6 +15,7 @@
       "enum": [
         "prepare",
         "composite",
+        "scale",
         "encode",
         "encode-jpeg",
         "encode-bmp",

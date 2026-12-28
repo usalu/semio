@@ -1,0 +1,141 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-image/schema.json",
+  "title": "GltfChangeImagePayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image",
+    "name",
+    "mimeType",
+    "uri",
+    "bufferView"
+  ],
+  "properties": {
+    "image": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Image",
+          "de": "Bild"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "value",
+        "order": 20
+      }
+    },
+    "mimeType": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "Media type",
+          "de": "Medientyp"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "URI",
+          "de": "URI"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "bufferView": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Buffer view",
+          "de": "Pufferansicht"
+        },
+        "group": "value",
+        "order": 50
+      }
+    },
+    "restoring": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Restores an earlier state",
+          "de": "Stellt einen früheren Stand wieder her"
+        },
+        "description": {
+          "en": "Set only by undo: the references are taken as they were.",
+          "de": "Setzt nur das Rückgängigmachen: die Verweise gelten, wie sie waren."
+        },
+        "group": "value",
+        "order": 60
+      }
+    }
+  },
+  "$defs": {
+    "ChangeImageMutation": {
+      "description": "The whole wire of ChangeImageMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

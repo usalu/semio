@@ -9,6 +9,13 @@
  * `(instanceId, content)`. */
 
 import { describe, expect, it } from "vitest";
+import { decodePackValue, encodePackValue } from "@semio-tech/framework/packs";
+import { encodeAppCommand } from "@semio-tech/framework/app-channel";
+import { encodeAppCommandInvocation } from "../../🧱️elements/🏛️ShellHost/📨️window-invocation/🟦️.ts";
+import { inspectEncodedAppCommand } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
+import { type AppDefinition } from "@semio-tech/framework";
+import { appContributionCommandV1, contributionCommandArgumentsV1, hostedContributionReceiversV1 } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/📨️command/🟦️.ts";
+import workshopWire from "./workshop-wire.json";
 import { contributionRevisionV1, createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/🟦️.ts";
 import fixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧩️contributions-push/🔣️.json";
 
@@ -35,7 +42,7 @@ function harness(scenario: Scenario) {
   return { publisher, pushes, releaseCrossing: () => releaseCrossing?.() };
 }
 
-const sessionKey = (instanceId: number): ContributionsSessionKey => ({ pluginId: fixture.session.pluginId, instanceId });
+const sessionKey = (instanceId: number): ContributionsSessionKey => ({ ...fixture.session, instanceId });
 const environment: Environment = { generation: "boot" };
 
 describe("contributions push unit", () => {
@@ -49,7 +56,7 @@ describe("contributions push unit", () => {
         outcomes.push(...(await Promise.all(runs)));
       } else if (scenario.retireInstanceId !== undefined) {
         outcomes.push(await publisher.publish(sessionKey(fixture.session.instanceId), environment));
-        publisher.retire(scenario.retireInstanceId);
+        publisher.retire(sessionKey(scenario.retireInstanceId));
         outcomes.push(await publisher.publish(sessionKey(scenario.nextInstanceId!), environment));
       } else {
         for (let index = 0; index < scenario.refreshes; index++) outcomes.push(await publisher.publish(sessionKey(fixture.session.instanceId), environment));
@@ -60,6 +67,17 @@ describe("contributions push unit", () => {
       for (const push of pushes) expect(push.json).toBe(fixture.pack);
     });
   }
+
+  it("keeps the deliveries of two programs that share an instance number apart", async () => {
+    const publisher = createContributionsPublisher<Environment>({ registryGeneration: ({ generation }) => generation, buildPack: ({ pluginId }) => JSON.stringify([pluginId]), install: async () => {} });
+    const first = sessionKey(1), second = { ...sessionKey(1), pluginId: "process" };
+    expect((await publisher.publish(first, environment)).status).toBe("installed");
+    expect((await publisher.publish(second, environment)).status).toBe("installed");
+    expect([publisher.installedFor(first), publisher.installedFor(second)]).toEqual([JSON.stringify([first.pluginId]), JSON.stringify([second.pluginId])]);
+    publisher.retire(second);
+    expect([publisher.installedFor(first), publisher.installedFor(second)]).toEqual([JSON.stringify([first.pluginId]), null]);
+    expect((await publisher.publish(first, environment)).status).toBe("unchanged");
+  });
 
   it("gives a reloaded manifest a new revision, so an updated extension is pushed again", () => {
     const loaded = { version: "1" };
@@ -94,7 +112,38 @@ describe("contributions push unit", () => {
     expect((await publisher.publish(sessionKey(1), { generation: "boot" })).status).toBe("unchanged");
     expect((await publisher.publish(sessionKey(1), { generation: "one-plugin-more" })).status).toBe("unchanged");
     expect(cuts).toBe(2);
-    expect(publisher.installedFor(1)).toBe(fixture.pack);
+    expect(publisher.installedFor(sessionKey(1))).toBe(fixture.pack);
+  });
+
+  it("cuts distinct packs for the apps and declared topics under one plugin generation", async () => {
+    const cuts: number[] = [];
+    const fixtureScope = fixture.scopedPacks;
+    const publisher = createContributionsPublisher<Environment>({
+      registryGeneration: ({ generation }) => generation,
+      buildPack: ({ instanceId }) => {
+        cuts.push(instanceId);
+        return JSON.stringify([instanceId]);
+      },
+      install: async () => {},
+    });
+    for (const session of fixtureScope.input) {
+      expect((await publisher.publish({ ...sessionKey(session.instanceId), ...session }, environment)).status).toBe("installed");
+    }
+    expect(cuts).toEqual(fixtureScope.cutIndices.map((index) => fixtureScope.input[index]!.instanceId));
+    expect(publisher.installedFor({ ...sessionKey(0), ...fixtureScope.input[2]! })).toBe(publisher.installedFor({ ...sessionKey(0), ...fixtureScope.input[0]! }));
+  });
+
+  it("releases the prior generation of a receiver's scoped pack", async () => {
+    const cuts: string[] = [];
+    const publisher = createContributionsPublisher<Environment>({
+      registryGeneration: ({ generation }) => generation,
+      buildPack: (_, { generation }) => { cuts.push(generation); return JSON.stringify([generation]); },
+      install: async () => {},
+    });
+    for (const generation of fixture.scopedPacks.generationOrder) {
+      expect((await publisher.publish(sessionKey(1), { generation })).status).toBe("installed");
+    }
+    expect(cuts).toEqual(fixture.scopedPacks.generationOrder);
   });
 
   it("shares the guest failure with overlapping refreshes before accepting a retry", async () => {
@@ -135,7 +184,7 @@ describe("contributions push unit", () => {
     const results = await Promise.all(runs);
     expect(observed).toEqual(changes);
     expect(results.map(result => result.status)).toEqual(["failed", "installed", "installed"]);
-    expect(publisher.installedFor(key.instanceId)).toBe(changes.at(-1));
+    expect(publisher.installedFor(key)).toBe(changes.at(-1));
   });
 
   it("releases the installed content when the guest crossing throws, so a failure can be retried", async () => {
@@ -149,8 +198,105 @@ describe("contributions push unit", () => {
       },
     });
     expect((await publisher.publish(sessionKey(3), environment)).status).toBe("failed");
-    expect(publisher.installedFor(3)).toBe(null);
+    expect(publisher.installedFor(sessionKey(3))).toBe(null);
     expect((await publisher.publish(sessionKey(3), environment)).status).toBe("installed");
     expect(attempts).toBe(2);
+  });
+});
+
+describe("structured Workshop contribution crossing", () => {
+  const label = { en: "Workshop", de: "Werkstatt" };
+  const makeApp = (commands: readonly { readonly id: string; readonly args?: readonly { readonly id: string }[] }[]) =>
+    ({ id: workshopWire.appId, label, commands }) as unknown as AppDefinition;
+  const bulk = { id: workshopWire.command, args: [{ id: workshopWire.entryArgument, schema: workshopWire.entrySchema }] };
+  const legacy = { id: workshopWire.legacyCommand, args: [{ id: "pageCount" }] };
+
+  it("uses the app-owned entries command and preserves exact receiver identity", () => {
+    const app = makeApp([legacy, bulk]);
+    const command = appContributionCommandV1(app);
+    expect(command?.id).toBe(workshopWire.command);
+    expect(contributionCommandArgumentsV1(command!, "[]")).toEqual({ entries: [] });
+    expect(appContributionCommandV1(makeApp([{ id: workshopWire.command }]))).toBeUndefined();
+    expect(appContributionCommandV1(makeApp([]))).toBeUndefined();
+  });
+
+  it("routes each hosted slot to its exact app, view and live owner", () => {
+    type Mounts = Parameters<typeof hostedContributionReceiversV1>[1];
+    type Contributor = Mounts extends ReadonlyMap<string, infer Value> ? Value : never;
+    type Programs = Parameters<typeof hostedContributionReceiversV1>[2];
+    const owner = { pluginId: workshopWire.pluginId, instanceId: 7 };
+    const first = makeApp([bulk]);
+    const second = { ...first, id: first.id + ":guide", commands: makeApp([legacy]).commands };
+    const handle = { pluginId: workshopWire.pluginId };
+    const firstView = { panels: [], activeWindowId: "workshop" };
+    const secondView = { panels: [], activeWindowId: "guide" };
+    const mount = (app: AppDefinition, instanceId: number, viewState: object, ownerId: string, program = handle) =>
+      ({ ownerId, appId: app.id, instanceId, viewState, pluginId: owner.pluginId, handle: program }) as unknown as Contributor;
+    const mounts = new Map([
+      ["workshop", mount(first, 9, firstView, `${owner.pluginId}:7:workshop`)],
+      ["guide", mount(second, 10, secondView, `${owner.pluginId}:7:guide`)],
+      ["outside", mount(second, 11, secondView, `${owner.pluginId}:70:outside`)],
+      ["stale", mount(second, 12, secondView, `${owner.pluginId}:7:stale`, { ...handle })],
+    ]);
+    const programs = [{ handle, manifest: { apps: [first, second] } }] as unknown as Programs;
+    const receivers = hostedContributionReceiversV1(owner, mounts, programs);
+    expect(receivers.map(({ session }) => [session.instanceId, session.app.id])).toEqual([[9, first.id], [10, second.id]]);
+    expect(receivers[0]?.session.viewState).toBe(firstView);
+    expect(receivers[1]?.session.viewState).toBe(secondView);
+    expect(receivers.every(({ lease }) => lease.isCurrent())).toBe(true);
+    mounts.set("workshop", mount(first, 9, firstView, `${owner.pluginId}:7:workshop`));
+    expect(receivers[0]?.lease.isCurrent()).toBe(false);
+    expect(receivers[1]?.lease.isCurrent()).toBe(true);
+  });
+
+  it("requires the mounted receiver to declare an array of objects", () => {
+    for (const schema of [{ kind: "string" }, { kind: "array", items: { kind: "string" } }]) {
+      const wrongShape = { id: workshopWire.command, args: [{ id: workshopWire.entryArgument, schema }] };
+      expect(appContributionCommandV1(makeApp([wrongShape]))).toBeUndefined();
+      expect(appContributionCommandV1(makeApp([wrongShape, legacy]))?.id).toBe(workshopWire.legacyCommand);
+    }
+  });
+
+  it("puts the full Workshop catalog in one bounded Pack with independently releasable entries", () => {
+    const app = makeApp([bulk]);
+    const entries = [
+      ...workshopWire.machines.map((bytes, i) => ({ pluginId: `machine-${i}`, topicContribution: { topic: "process.machines", payload: { appId: "process3d-play", moduleId: `material-${i}`, machinesJson: "x".repeat(bytes) } } })),
+      ...Array.from({ length: workshopWire.toolCount }, (_, i) => ({ pluginId: `tool-${i}`, topicContribution: { topic: "process.machines", payload: { appId: "process3d-play", moduleId: `material-${i % 4}`, toolsJson: JSON.stringify([{ id: `tool-${i}`, label: "ü".repeat(workshopWire.toolBytes / 2) }]) } } })),
+    ];
+    const command = appContributionCommandV1(app)!;
+    const args = contributionCommandArgumentsV1(command, JSON.stringify(entries));
+    const invocation = JSON.parse(encodeAppCommandInvocation(workshopWire.pluginId, app, command.id, args));
+    expect(invocation.address.owner).toEqual({ app: { pluginId: workshopWire.pluginId, appId: workshopWire.appId } });
+    expect(invocation.arguments?.entries).toEqual(args.entries);
+    const wire = encodePackValue(invocation);
+    expect(wire.byteLength).toBeGreaterThan(2_000_000);
+    expect(wire.byteLength).toBeLessThan(workshopWire.byteLimit);
+    const decoded = decodePackValue(wire) as typeof invocation;
+    expect(decoded.arguments.entries).toEqual(entries);
+    expect(decoded.arguments).not.toHaveProperty("json");
+    expect(Math.max(...entries.map((entry) => new TextEncoder().encode(JSON.stringify(entry)).byteLength))).toBeLessThan(workshopWire.backingLimit);
+  });
+
+  it("schedules the catalog command on background ingress", () => {
+    const command = appContributionCommandV1(makeApp([bulk]))!;
+    const invocation = {
+      address: { owner: { app: { pluginId: workshopWire.pluginId, appId: workshopWire.appId } }, commandId: command.id },
+      arguments: contributionCommandArgumentsV1(command, "[]"),
+    };
+    const encoded = encodeAppCommand({ Command: { seq: 1, command: Array.from(encodePackValue(invocation)), view_state: [] } });
+    expect(inspectEncodedAppCommand([encoded])).toMatchObject({ actionId: workshopWire.command, lane: workshopWire.ingressLane });
+  });
+
+  it("uses Process text argument names from the mounted descriptor", () => {
+    const command = appContributionCommandV1(makeApp([{ id: workshopWire.legacyCommand, args: [{ id: "json" }, { id: "unit" }, { id: "unitCount" }] }]))!;
+    expect(contributionCommandArgumentsV1(command, "[]")).toEqual({ json: "[]" });
+  });
+
+  it("keeps the existing command contract for receivers that declare it", () => {
+    const app = makeApp([legacy]);
+    const command = appContributionCommandV1(app)!;
+    expect(command.id).toBe(workshopWire.legacyCommand);
+    expect(contributionCommandArgumentsV1(command, "[]"))
+      .toEqual({ json: "[]", page: 0, pageCount: 1 });
   });
 });

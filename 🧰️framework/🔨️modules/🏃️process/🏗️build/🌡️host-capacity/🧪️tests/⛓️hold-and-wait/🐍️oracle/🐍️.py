@@ -70,7 +70,7 @@ def simulate(sc):
         used = sum(held(j) for j in jobs.values() if j["state"] in ("running", "asked", "grown")) + sum(p["megabytes"] for p in plains.values() if p["state"] == "running")
         rows = sum(1 + (j["state"] == "grown") for j in jobs.values() if j["state"] in ("running", "asked", "grown")) + sum(p["state"] == "running" for p in plains.values())
         room_a, room_b = total - foreign - floor - used, budget - used
-        spare = max(0, min(room_a, room_b))
+        spare = min(room_a, room_b)
         growths = sorted([j for j in jobs.values() if j["state"] == "asked"], key=lambda j: (j["askedAt"], j["id"]))
         news = []
         for j in jobs.values():

@@ -58,6 +58,10 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, labels: &
     let filter_names = [labels.resample_nearest, labels.resample_bilinear, labels.resample_bicubic, labels.resample_lanczos];
     let anchors: Vec<_> = RASTER_CANVAS_ANCHORS.into_iter().zip(anchor_names).collect();
     let filters: Vec<_> = RASTER_RESAMPLING_FILTERS.into_iter().zip(filter_names).collect();
+    let turn = |key: &str, label: LabelText, operation: &str| -> UiAssemblyResult<BuiltNode> {
+        let target = raster_action("transformCanvas", Some(ui_value_map([("operation", ui_value_text(operation)?)])?))?;
+        ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity())?.target(activation_target(target)?).try_build().map_err(|_| capacity())
+    };
     Ok([
         vec![
             side("canvas-width", "canvasWidth", labels.canvas_width, form.canvas_width)?,
@@ -65,6 +69,11 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, labels: &
             choice("canvas-anchor", "anchor", labels.anchor, &form.anchor, &anchors)?,
             constrain("canvas-constrain", form.constrain, labels)?,
             apply("canvas-apply", labels.apply_canvas_size, "changeCanvasSize", form.canvas_width, form.canvas_height, ("anchor", &form.anchor))?,
+            turn("canvas-rotate-clockwise", labels.canvas_rotate_clockwise, "rotateClockwise")?,
+            turn("canvas-rotate-counterclockwise", labels.canvas_rotate_counterclockwise, "rotateCounterclockwise")?,
+            turn("canvas-rotate-half", labels.canvas_rotate_half, "rotate180")?,
+            turn("canvas-flip-horizontal", labels.canvas_flip_horizontal, "flipHorizontal")?,
+            turn("canvas-flip-vertical", labels.canvas_flip_vertical, "flipVertical")?,
         ],
         vec![
             side("image-width", "imageWidth", labels.image_width, form.image_width)?,

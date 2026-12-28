@@ -12,13 +12,15 @@ export type PaintTools = {
   readonly tonalRange: TonalRange;
   readonly shapeKind: "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon";
   readonly shapeSides: number;
+  readonly eyedropperSampleAll: boolean;
+  readonly eyedropperSampleSize: 1 | 3 | 5;
 };
 export type Point = readonly [number, number];
 export type RetouchSource = { readonly layerId: string; readonly point: Point; readonly offset: Point | null };
-export type ToolRefusal = "locked" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
+export type ToolRefusal = "locked" | "hidden" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
 
 /** 🎨️ The options a host paints with while the editor publishes none. */
-export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3 };
+export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3, eyedropperSampleAll: false, eyedropperSampleSize: 1 };
 
 /** 🧰️ The pixel tool each active utility id selects. */
 export const surfaceTools: ReadonlyMap<string, Tool> = new Map<string, Tool>([
@@ -54,9 +56,10 @@ export function usesSource(tool: Tool): boolean {
 }
 
 /** 🚫️ Why `tool` cannot edit this layer target, or `null`; selecting and sampling are never refused. */
-export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
+export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly visible?: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
   if (!isStrokeTool(tool) && tool !== "gradient" && tool !== "bucket" && tool !== "magicEraser") return null;
   if (layer.locked) return "locked";
+  if (layer.visible === false) return "hidden";
   if (target === "pixels" && layer.content) return "contentLayer";
   if (target === "pixels" && layer.alphaLocked && (tool === "eraser" || tool === "magicEraser")) return "alphaLocked";
   if (isRetouchTool(tool) && target === "mask") return "pixelsOnly";
@@ -93,6 +96,19 @@ export function retouchFits(points: readonly Point[], spacing: number, share: nu
   let length = 0;
   for (let index = 1; index < points.length; index++) length += Math.hypot(points[index]![0] - points[index - 1]![0], points[index]![1] - points[index - 1]![1]);
   return length / spacing <= MAXIMUM_DABS * share && (points.length <= RETOUCH_COLUMN_CAP || encodePath(points.map(sixteenths)).join("").length <= 49152 * share);
+}
+
+/** 🧱️ The farthest from the image's origin a retouch point lies, in pixels. */
+export const RETOUCH_COORDINATE_REACH = 32767;
+
+/** 📏️ Where the straight retouch line from `from` towards `to` ends for a brush of `size` pixels: `to`, or the farthest point
+ * one edit still carries, inside the retouch coordinates and within `MAXIMUM_DABS` stamps at the kernel's spacing. */
+export function straightRetouchEnd(from: Point, to: Point, size: number): Point {
+  const spacing = Math.max(16, Math.floor(Math.max(16, Math.min(16384, Math.round(size * 16))) / 8)) / 16;
+  const delta: Point = [to[0] - from[0], to[1] - from[1]];
+  let share = Math.min(1, (spacing * (MAXIMUM_DABS - 1)) / Math.hypot(delta[0], delta[1]));
+  for (const axis of [0, 1] as const) if (delta[axis] !== 0) share = Math.min(share, Math.max(0, (Math.sign(delta[axis]) * RETOUCH_COORDINATE_REACH - from[axis]) / delta[axis]));
+  return [from[0] + delta[0] * share, from[1] + delta[1] * share];
 }
 
 const sixteenths = (point: Point): [number, number] => [Math.round(point[0] * 16), Math.round(point[1] * 16)];
@@ -157,7 +173,7 @@ export function strokePreview(tool: StrokeTool, options: { target: "pixels" | "m
 /** ⭕️ The brush outline and source cross in layer coordinates under the view transform. */
 export function guideGeometry(layerMatrix: readonly number[], camera: { x: number; y: number; zoom: number }, viewport: PixelExtent): string {
   const [a, b, c, d, e, f] = layerMatrix as [number, number, number, number, number, number], zoom = camera.zoom;
-  return `matrix(${[a * zoom, b * zoom, c * zoom, d * zoom, (e - camera.x) * zoom + viewport.width / 2, (f - camera.y) * zoom + viewport.height / 2].join(" ")})`;
+  return `matrix(${[a * zoom, b * zoom, c * zoom, d * zoom, (e - camera.x) * zoom + viewport.width / 2, (f - camera.y) * zoom + viewport.height / 2].join(", ")})`;
 }
 
 /** ✛️ A cross of `radius` layer pixels around `point` as an SVG path. */

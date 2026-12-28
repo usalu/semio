@@ -178,13 +178,21 @@ describe("Display window taxonomy order", () => {
     const tree = source.resolveTree();
     const mounted = render(<Tree sections={tree.sections} direction={fixture.displayResolvedOrder.direction} />);
     expect(fixture.displayBranchPublication.rules.huggingPanelReflowsBeforePublication).toBe(true);
+    const search = mounted.getByRole("searchbox");
+    expect(search.closest('[data-slot="tree-search"]')?.hasAttribute("data-shared-border-frame")).toBe(true);
+    expect(search.hasAttribute("data-shared-border-cell")).toBe(true);
+    fireEvent.change(search, { target: { value: "no-such-display-pane" } });
+    expect(mounted.getByRole("status").textContent).not.toBe("");
+    fireEvent.keyDown(search, { key: "Escape" });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(mounted.getByRole("treeitem", { name: "Puzzle 3D" }));
     for (const label of ["Puzzle 3D", "Parallel", "Axonometric", "Oblique", "Perspective"]) {
-      fireEvent.click(mounted.getByRole("button", { name: label }));
+      fireEvent.click(mounted.getByRole(label === "Puzzle 3D" ? "treeitem" : "button", { name: label }));
       if (label === "Puzzle 3D") expect(mounted.getByRole("button", { name: "Parallel" })).toBeTruthy();
       if (label === "Parallel") expect(mounted.container.querySelector('[id$=".projection.parallel.orthographic"]')).toBeTruthy();
     }
     const ids = Array.from(mounted.container.querySelectorAll<HTMLElement>('[role="treeitem"]')).map((row) => row.id);
-    expect(ids).toEqual(fixture.displayResolvedOrder.topToBottomIds);
+    expect(ids).toEqual([...fixture.displayResolvedOrder.topToBottomIds, tree.sections[0]!.id]);
     expect(ids.filter((id) => !isElementId(id)), "every Display row id is one element id").toEqual([]);
   });
 });

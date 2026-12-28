@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {mkdtempSync,mkdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
-import {captureNxAuthorizerSourcesV1,nxAuthorizerCapturedStructureV1} from "../../🟦️.ts";
+import {captureNxAuthorizerSourcesV1,nxAuthorizerCapturedStructureV1,readNxAuthorizerSourceV1} from "../../🟦️.ts";
 import {createNxAuthorizerReadSessionV1,withNxAuthorizerReadSessionV1} from "../../🔒️read-session/🟦️.ts";
 
 test("ordinary cold, verified replay and partial repair retain exact captured ancestry",async()=>{
@@ -36,5 +36,18 @@ test("a shared read session refuses to bind held bytes to a replacement parent",
   expect(nxAuthorizerCapturedStructureV1(await capture())).toBeDefined();
   renameSync(directory,join(root,"retired"));mkdirSync(directory);writeFileSync(join(root,entry),"export const value=1;");
   await expect(capture()).rejects.toThrow();
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("held and newly read sources cannot cross a replaced ancestor",async()=>{
+ const root=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"anc-")),directory=join(root,"child"),session=createNxAuthorizerReadSessionV1(),signal=AbortSignal.timeout(30000);
+ try{
+  mkdirSync(directory);writeFileSync(join(directory,"one.ts"),"one");
+  const read=(path:string)=>withNxAuthorizerReadSessionV1(session,()=>readNxAuthorizerSourceV1(root,path,signal));
+  expect(new TextDecoder().decode(await read("child/one.ts"))).toBe("one");
+  const original=statSync(directory,{bigint:true});renameSync(directory,join(root,"retired"));mkdirSync(directory);writeFileSync(join(directory,"one.ts"),"one");writeFileSync(join(directory,"two.ts"),"two");
+  expect(statSync(directory,{bigint:true}).ino).not.toBe(original.ino);
+  await expect(read("child/one.ts")).rejects.toThrow();
+  await expect(read("child/two.ts")).rejects.toThrow();
  }finally{rmSync(root,{recursive:true,force:true});}
 });

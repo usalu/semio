@@ -33,7 +33,7 @@ async fn one_gumball_translate_is_one_edit_one_row_and_one_transaction() {
     let mut a = app().await;
     let before = a.snapshot().expect("projection").objects[0].clone();
     let edits_before = committed_edits(&mut a).await;
-    dispatch(&mut a, LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx: 0.5, dy: 0.0, dz: 0.0 })).await;
+    dispatch(&mut a, LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx: 0.5, dy: 0.0, dz: 0.0, mode: None, ids: None })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before + 1, "one gesture is one document edit");
     let moved = a.snapshot().expect("projection").objects[0].clone();
     assert_eq!(moved.mesh, before.mesh, "an object move never bakes vertices");
@@ -53,10 +53,10 @@ async fn one_gumball_translate_is_one_edit_one_row_and_one_transaction() {
 async fn a_still_gesture_leaves_zero_trace_and_two_gestures_are_two_transactions() {
     let mut a = app().await;
     let edits_before = committed_edits(&mut a).await;
-    dispatch(&mut a, LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 1.0, sy: 1.0, sz: 1.0 })).await;
+    dispatch(&mut a, LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 1.0, sy: 1.0, sz: 1.0, scale_frame: None, mode: None, ids: None })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before, "unit factors commit nothing");
-    dispatch(&mut a, LowpolyCommand::RotateSelection(rotate_selection::RotateSelection { ax: 0.0, ay: 1.0, az: 0.0, angle: 0.5 })).await;
-    dispatch(&mut a, LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 2.0, sy: 1.0, sz: 1.0 })).await;
+    dispatch(&mut a, LowpolyCommand::RotateSelection(rotate_selection::RotateSelection { ax: 0.0, ay: 1.0, az: 0.0, angle: 0.5, mode: None, ids: None })).await;
+    dispatch(&mut a, LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 2.0, sy: 1.0, sz: 1.0, scale_frame: None, mode: None, ids: None })).await;
     assert_eq!(committed_edits(&mut a).await, edits_before + 2, "two gestures are two edits");
     let rows = edit_rows(&mut a).await;
     let ids: Vec<String> = rows.iter().rev().take(2).map(|row| row.transaction.as_ref().expect("stamped").id.clone()).collect();
@@ -73,7 +73,7 @@ async fn a_gumball_move_edited_in_history_replays_its_downstream() {
     let object_id = base.objects[0].id.clone();
     let mut store = semio_os_store_test_support::plain_test_store(store::os_store::document_materialize::create_document_envelope::<LowpolySnapshot, LowpolyMutation>(LOWPOLY_DOCUMENT_SCHEMA, "gumball-time-travel", base.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
     let moved = |offset: [f32; 3]| LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: Vec::new(), offset });
-    let log = [moved([1.0, 0.0, 0.0]), LowpolyMutation::ScaleSelection(ScaleSelection { topology: None, object_id: object_id.clone(), vertex_ids: Vec::new(), pivot: [0.0; 3], factor: [2.0, 1.0, 1.0] }), LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: vec![0], offset: [0.0, 0.5, 0.0] })];
+    let log = [moved([1.0, 0.0, 0.0]), LowpolyMutation::ScaleSelection(ScaleSelection { topology: None, object_id: object_id.clone(), vertex_ids: Vec::new(), pivot: [0.0; 3], factor: [2.0, 1.0, 1.0], frame: [0.0, 0.0, 0.0, 1.0] }), LowpolyMutation::MoveSelection(MoveSelection { topology: None, object_id: object_id.clone(), vertex_ids: vec![0], offset: [0.0, 0.5, 0.0] })];
     for mutation in &log {
         store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![mutation.clone()], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the edit applies");
     }
@@ -127,7 +127,7 @@ async fn use_selection_retargets_a_vertex_move_onto_the_selected_vertices() {
     let vertex = |id: u32| ("vertex", document_target_row_id(&object_id, "vertex", id));
     let first = vertex(0);
     select(&mut a, &[(first.0, first.1.as_str())]).await;
-    dispatch(&mut a, LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx: 0.5, dy: 0.0, dz: 0.0 })).await;
+    dispatch(&mut a, LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx: 0.5, dy: 0.0, dz: 0.0, mode: None, ids: None })).await;
     let row = edit_rows(&mut a).await.pop().expect("the move's row");
     let mutation_id = row.mutations[0].mutation_id.clone();
     let (two, three) = (vertex(2), vertex(3));
@@ -183,4 +183,139 @@ fn the_gumball_leaves_out_locked_objects_and_refuses_a_wholly_locked_selection()
     assert_eq!(leaves.len(), 1);
     assert!(!format!("{leaves:?}").contains("locked-twin"));
     assert!(moved(&["locked-twin"]).is_err());
+}
+
+/// 🎯️ Component gestures target only the vertices named by the selected topology.
+#[test]
+fn gumball_component_leaves_name_only_selected_vertices() {
+    use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection;
+    use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyTransient;
+    let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let config = LowpolyConfig::default();
+    let object = snapshot.objects[0].id.clone();
+    for mode in ["vertex", "edge", "face"] {
+        let selection = LowpolySelection { mode: mode.into(), ids: vec![0], ..Default::default() };
+        let mut ctx = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection);
+        ctx.set_selection_object_id(Some(object.clone()));
+        let doc = try_build_doc(&snapshot, &config, &ctx).expect("document");
+        let expected: Vec<u32> = doc.selection_vertex_ids().expect("selected vertices").into_iter().map(|vertex| vertex.0).collect();
+        assert!(!expected.is_empty());
+        assert!(expected.len() < doc.mesh_at(0).expect("mesh").vertex_count());
+        for motion in [LowpolyGumballMotion::Translate([1.0, 0.0, 0.0]), LowpolyGumballMotion::Rotate { axis: [0.0, 0.0, 1.0], angle: 0.5 }, LowpolyGumballMotion::Scale { factor: [2.0, 1.0, 1.0], frame: None }] {
+            let leaves = lowpoly_gumball_leaves(&snapshot, &config, &ctx, motion).expect("component leaves");
+            let ids = match &leaves[..] {
+                [LowpolyMutation::MoveSelection(value)] => &value.vertex_ids,
+                [LowpolyMutation::RotateSelection(value)] => &value.vertex_ids,
+                [LowpolyMutation::ScaleSelection(value)] => &value.vertex_ids,
+                _ => panic!("component gesture produced object leaves"),
+            };
+            assert_eq!(ids, &expected);
+        }
+    }
+}
+
+#[test]
+fn grouped_component_gesture_retains_distinct_owners_and_one_world_pivot() {
+    use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection;
+    use semio_s_artifact_lowpoly_lowpoly_view::{document_target_row_id, editor::lowpoly::session::LowpolyTransient};
+    let mut snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let first = snapshot.objects[0].id.clone();
+    let mut second = snapshot.objects[0].clone();
+    second.id = "second".into();
+    second.transform.position = [4.0, -2.0, 1.0];
+    second.transform.scale = [-2.0, 1.0, 0.5];
+    if let Some(state) = &second.mesh_state { second.mesh = Some(semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&second.id, state)); }
+    snapshot.objects.push(second);
+    let config = LowpolyConfig::default();
+    let keys = vec![document_target_row_id(&first, "vertex", 0), document_target_row_id("second", "vertex", 1)];
+    let selection = LowpolySelection { mode: "vertex".into(), ids: vec![1], keys, ..Default::default() };
+    let mut ctx = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection);
+    ctx.set_selection_object_id(Some("second".into()));
+    let doc = try_build_doc(&snapshot, &config, &ctx).unwrap();
+    let sources = snapshot.objects.iter().map(|object| (object.id.clone(), LowpolyComponentSource { mesh_revision: object.mesh.as_ref().unwrap().child_id.clone(), topology: semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id(object.mesh_state.as_ref().unwrap()) })).collect();
+    let group = lowpoly_component_group(&snapshot, &config, &doc, &sources, [0.0, 0.0, 0.0, 1.0]).unwrap();
+    assert_eq!(group.targets.len(), 2);
+    assert_eq!(group.targets[0].object_id, first);
+    assert_eq!(group.targets[0].vertex_ids, vec![0]);
+    assert_eq!(group.targets[1].object_id, "second");
+    assert_eq!(group.targets[1].vertex_ids, vec![1]);
+    let points: Vec<[f32; 3]> = group.targets.iter().map(|target| {
+        let index = doc.object_index(&target.object_id).unwrap();
+        let object = &snapshot.objects[index];
+        let placement = object.transform.mesh_placement();
+        placement.apply(doc.mesh_at(index).unwrap().vertex_position(VertexId(target.vertex_ids[0])).unwrap().0)
+    }).collect();
+    for axis in 0..3 { assert!((group.world_pivot[axis] - (points[0][axis] + points[1][axis]) * 0.5).abs() < 1e-5); }
+    for motion in [LowpolyGumballMotion::Translate([0.5, -1.0, 2.0]), LowpolyGumballMotion::Rotate { axis: [0.0, 0.0, 1.0], angle: std::f32::consts::FRAC_PI_2 }, LowpolyGumballMotion::Scale { factor: [2.0, 0.5, 1.0], frame: None }] {
+        let leaves = lowpoly_grouped_component_leaves(&snapshot, &group, motion).unwrap();
+        assert_eq!(leaves.len(), 2);
+        let mut after = snapshot.clone();
+        let mut inverse = Vec::new();
+        for leaf in &leaves {
+            inverse.push(<LowpolyMutation as protocol::ColdMutation<LowpolySnapshot>>::inverse(leaf, &after).unwrap());
+            after = protocol::apply_mutation(&after, leaf).unwrap().0;
+        }
+        let result = try_build_doc(&after, &config, &ctx).unwrap();
+        for (index, target) in group.targets.iter().enumerate() {
+            let object_index = result.object_index(&target.object_id).unwrap();
+            let object = &after.objects[object_index];
+            let placement = object.transform.mesh_placement();
+            let point = placement.apply(result.mesh_at(object_index).unwrap().vertex_position(VertexId(target.vertex_ids[0])).unwrap().0);
+            let relative = [points[index][0] - group.world_pivot[0], points[index][1] - group.world_pivot[1], points[index][2] - group.world_pivot[2]];
+            let expected = match motion {
+                LowpolyGumballMotion::Translate(delta) => std::array::from_fn(|axis| points[index][axis] + delta[axis]),
+                LowpolyGumballMotion::Rotate { .. } => [group.world_pivot[0] - relative[1], group.world_pivot[1] + relative[0], points[index][2]],
+                LowpolyGumballMotion::Scale { factor, .. } => std::array::from_fn(|axis| group.world_pivot[axis] + relative[axis] * factor[axis]),
+            };
+            for axis in 0..3 { assert!((point[axis] - expected[axis]).abs() < 1e-4); }
+            let untouched = if target.vertex_ids[0] == 0 { 1 } else { 0 };
+            assert_eq!(result.mesh_at(object_index).unwrap().vertex_position(VertexId(untouched)).unwrap().0, doc.mesh_at(object_index).unwrap().vertex_position(VertexId(untouched)).unwrap().0);
+        }
+        for steps in inverse.into_iter().rev() { for step in steps { after = protocol::apply_mutation(&after, &step).unwrap().0; } }
+        for (before, restored) in snapshot.objects.iter().zip(&after.objects) { assert_eq!(before.mesh_state, restored.mesh_state); }
+    }
+}
+
+#[test]
+fn explicit_gumball_capture_does_not_follow_later_selection() {
+    use semio_s_artifact_lowpoly_lowpoly_view::document_target_row_id;
+    let mut snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let first = snapshot.objects[0].id.clone();
+    let mut second = snapshot.objects[0].clone();
+    second.id = "second".into();
+    snapshot.objects.push(second);
+    let captured = vec![document_target_row_id(&first, "vertex", 0), document_target_row_id("second", "vertex", 1)];
+    let selection = lowpoly_capture_gumball_selection(&snapshot, Some("vertex"), Some(&captured)).unwrap().unwrap();
+    assert_eq!(selection.selection.keys, captured);
+    assert_eq!(selection.object_id.as_deref(), Some("second"));
+    assert_eq!(selection.selection.ids, vec![1]);
+    assert!(lowpoly_capture_gumball_selection(&snapshot, Some("face"), Some(&captured)).is_err());
+    assert!(lowpoly_capture_gumball_selection(&snapshot, Some("vertex"), Some(&[])).is_err());
+    assert!(lowpoly_capture_gumball_selection(&snapshot, Some("mesh"), Some(&[])).unwrap().is_none());
+    assert!(lowpoly_capture_gumball_selection(&snapshot, None, Some(&captured)).is_err());
+    assert!(lowpoly_capture_gumball_selection(&snapshot, None, None).unwrap().is_none());
+}
+
+/// 🧯️ A stale mesh on another object cannot prevent an otherwise valid component gesture.
+#[test]
+fn gumball_component_only_opens_the_selected_mesh() {
+    use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection;
+    use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyTransient;
+
+    let mut snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let id = snapshot.objects[0].id.clone();
+    let config = LowpolyConfig::default();
+    let selection = LowpolySelection { mode: "vertex".into(), ids: vec![0], ..Default::default() };
+    let mut ctx = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection);
+    ctx.set_selection_object_id(Some(id.clone()));
+    let motion = LowpolyGumballMotion::Translate([0.5, -1.0, 2.0]);
+    let expected = lowpoly_gumball_leaves(&snapshot, &config, &ctx, motion).unwrap();
+    let mut unavailable = snapshot.objects[0].clone();
+    unavailable.id = "unavailable".into();
+    unavailable.mesh = None;
+    unavailable.mesh_state = None;
+    snapshot.objects.push(unavailable);
+    assert_eq!(lowpoly_gumball_leaves(&snapshot, &config, &ctx, motion).unwrap(), expected);
+    ctx.set_selection_object_id(Some("unavailable".into()));
+    assert!(lowpoly_gumball_leaves(&snapshot, &config, &ctx, motion).is_err());
 }

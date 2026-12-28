@@ -19,8 +19,10 @@ export function Transport(props: { readonly clock: StaffageClock; readonly label
   const { t, language } = useArchive();
   const state = useClock(clock)!;
   const duration = state.durationS ?? 0;
+  const sliderEnd = Math.max(1, Math.ceil(duration * state.fps)) / state.fps;
+  const sliderTime = duration > 0 && state.timeS >= duration ? sliderEnd : Math.min(state.timeS, duration);
   const seek = (timeS: number): void => {
-    clock.seek(timeS);
+    clock.seekPlayhead(timeS);
     onUserTime?.(clock.timeS);
   };
   const step = (frames: number): void => {
@@ -60,7 +62,7 @@ export function Transport(props: { readonly clock: StaffageClock; readonly label
         </Cell>
       </Bar>
       <SharedBorderRowCell className="px-double py-single">
-        <input type="range" aria-label={t("transport.scrub")} aria-valuetext={text} min={0} max={Math.max(duration, 0.001)} step={1 / state.fps} value={Math.min(state.timeS, duration)} disabled={duration <= 0} onChange={(event) => seek(Number(event.target.value))} className="min-h-6 w-full accent-[var(--accent)]" />
+        <input type="range" aria-label={t("transport.scrub")} aria-valuetext={text} min={0} max={sliderEnd} step={1 / state.fps} value={sliderTime} disabled={duration <= 0} onChange={(event) => seek(Number(event.target.value))} className="min-h-6 w-full accent-[var(--accent)]" />
       </SharedBorderRowCell>
       {compact ? null : (
         <Bar below="never" wrap>

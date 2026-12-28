@@ -283,25 +283,25 @@ function SpaceAdministrationProperties({ page, phase, labels, onIntent }: { read
   const canRename = ready && page.capabilities.renameSpace && nameValid && name !== page.space.name;
   const canSetVisibility = ready && page.capabilities.setVisibility && visibility !== page.space.visibility;
   return (
-    <section aria-label={labels.properties} className="flex flex-col gap-2">
+    <section aria-label={labels.properties} className="flex min-w-0 flex-col">
       <h3>{labels.properties}</h3>
       {page.capabilities.renameSpace ? (
-        <form onSubmit={(event) => { event.preventDefault(); if (canRename) onIntent({ kind: "rename-space", name }); }} className="flex flex-col gap-2">
-          <label htmlFor={`${id}-name`}>{labels.name}</label>
-          <input id={`${id}-name`} value={name} disabled={!ready} required aria-invalid={!nameValid} aria-describedby={!nameValid ? `${id}-name-error` : undefined} onChange={(event) => setName(event.target.value)} />
-          {!nameValid ? <p id={`${id}-name-error`}>{labels.invalidName}</p> : null}
+        <SharedBorderRow as="form" wrap edges={["top"]} onSubmit={(event) => { event.preventDefault(); if (canRename) onIntent({ kind: "rename-space", name }); }}>
+          <label data-shared-border-cell="" className="flex min-w-0 items-center px-single" htmlFor={`${id}-name`}>{labels.name}</label>
+          <input data-shared-border-cell="" className="min-h-[24px] min-w-0 flex-1 basis-32 px-single pointer-coarse:min-h-[44px]" id={`${id}-name`} value={name} disabled={!ready} required aria-invalid={!nameValid} aria-describedby={!nameValid ? `${id}-name-error` : undefined} onChange={(event) => setName(event.target.value)} />
+          {!nameValid ? <p data-shared-border-cell="" role="alert" id={`${id}-name-error`}>{labels.invalidName}</p> : null}
           <Button icon="check" type="submit" variant="outline" disabled={!canRename}>{labels.rename}</Button>
-        </form>
+        </SharedBorderRow>
       ) : null}
       {page.capabilities.setVisibility ? (
-        <form onSubmit={(event) => { event.preventDefault(); if (canSetVisibility) onIntent({ kind: "set-visibility", visibility }); }} className="flex flex-col gap-2">
-          <label htmlFor={`${id}-visibility`}>{labels.visibility}</label>
-          <select id={`${id}-visibility`} value={visibility} disabled={!ready} onChange={(event) => { if (event.target.value === "public" || event.target.value === "private") setVisibility(event.target.value); }}>
+        <SharedBorderRow as="form" wrap edges={["top"]} onSubmit={(event) => { event.preventDefault(); if (canSetVisibility) onIntent({ kind: "set-visibility", visibility }); }}>
+          <label data-shared-border-cell="" className="flex min-w-0 items-center px-single" htmlFor={`${id}-visibility`}>{labels.visibility}</label>
+          <select data-shared-border-cell="" className="min-h-[24px] min-w-0 flex-1 basis-24 bg-transparent px-single pointer-coarse:min-h-[44px]" id={`${id}-visibility`} value={visibility} disabled={!ready} onChange={(event) => { if (event.target.value === "public" || event.target.value === "private") setVisibility(event.target.value); }}>
             <option value="private">{labels.private}</option>
             <option value="public">{labels.public}</option>
           </select>
           <Button icon="check" type="submit" variant="outline" disabled={!canSetVisibility}>{labels.applyVisibility}</Button>
-        </form>
+        </SharedBorderRow>
       ) : null}
     </section>
   );
@@ -315,7 +315,12 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
   const labels = useSpaceAdministrationLabels();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const restoreDeleteFocus = useRef(false);
-  const deleteId = useId();
+  const paneId = useId();
+  const deleteId = `${paneId}-delete`;
+  const cancelDelete = () => {
+    restoreDeleteFocus.current = true;
+    setDeleteConfirmation(false);
+  };
   const deleteButtonId = `${deleteId}-trigger`;
   const [inviteRole, setInviteRole] = useState<DirectorySpaceRole>("spectator");
   const [deleteConfirmation, setDeleteConfirmation] = useState(false);
@@ -326,6 +331,8 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
   const invites = page !== null && page.access === "author" ? page.invites : null;
 
   useEffect(() => {
+    const heading = headingRef.current;
+    if (!heading || (document.activeElement !== document.body && !heading.closest("section")?.contains(document.activeElement))) return;
     if (phase === "ready" || phase === "deleted" || phase === "denied" || phase === "stale" || phase === "failed" || phase === "cancelled") headingRef.current?.focus();
   }, [phase]);
 
@@ -334,21 +341,22 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
   }, [canDelete]);
 
   useEffect(() => {
+    if (deleteConfirmation) document.getElementById(`${deleteId}-keep`)?.focus();
     if (!deleteConfirmation && restoreDeleteFocus.current) {
       restoreDeleteFocus.current = false;
       document.getElementById(deleteButtonId)?.focus();
     }
-  }, [deleteButtonId, deleteConfirmation]);
+  }, [deleteButtonId, deleteId, deleteConfirmation]);
 
   const roleLabel = (role: DirectorySpaceRole): string => (role === "author" ? labels.author : labels.spectator);
   const status = `${labels.status[phase]}${code === undefined ? "" : ` (${code})`}${inviteCapabilityStatus === undefined ? "" : ` ${labels.copyStatus[inviteCapabilityStatus]}`}`;
 
   return (
-    <section aria-labelledby="os-space-administration-title" data-space-id={spaceId} data-phase={phase} className="flex flex-col gap-4 p-4">
-      <header className="flex items-center justify-between gap-2">
-        <h2 id="os-space-administration-title" ref={headingRef} tabIndex={-1}>{`${labels.title} — ${spaceId}`}</h2>
+    <section aria-labelledby={`${paneId}-heading`} data-space-id={spaceId} data-phase={phase} className="flex min-w-0 flex-col [overflow-wrap:anywhere] [&_h3]:px-single [&_p]:px-single [&_p]:py-single">
+      <SharedBorderRow as="header" wrap edges={["bottom"]} className="sticky top-0 z-10 bg-background">
+        <h2 data-shared-border-cell="" className="min-w-0 flex-1 self-center px-single" id={`${paneId}-heading`} ref={headingRef} tabIndex={-1}>{`${labels.title} — ${spaceId}`}</h2>
         <Button icon="x" type="button" variant="outline" aria-label={labels.close} onClick={() => onIntent({ kind: "close" })}>{labels.close}</Button>
-      </header>
+      </SharedBorderRow>
 
       <p role="status" aria-live="polite" data-testid="os-space-administration-status" data-receipt={receiptSha256 ?? ""}>{status}</p>
 
@@ -358,17 +366,22 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
       {page?.access === "author" && page.spaceId === spaceId && page.space.id === spaceId && (page.capabilities.renameSpace || page.capabilities.setVisibility) ? <SpaceAdministrationProperties key={`${page.spaceId}:${page.receiptSha256}`} page={page} phase={phase} labels={labels} onIntent={onIntent} /> : null}
 
       {page?.access === "author" && page.spaceId === spaceId && page.space.id === spaceId && page.capabilities.deleteSpace ? (
-        <section className="flex flex-col gap-2">
+        <section className="flex min-w-0 flex-col">
           <Button id={deleteButtonId} icon="trash-2" type="button" variant="outline" disabled={!canDelete || deleteConfirmation} aria-expanded={deleteConfirmation} onClick={() => { if (canDelete) setDeleteConfirmation(true); }}>
             {labels.delete}
           </Button>
           {deleteConfirmation && canDelete ? (
-            <SharedBorderRow role="alertdialog" aria-labelledby={`${deleteId}-title`} aria-describedby={`${deleteId}-description`} orientation="vertical">
+            <SharedBorderRow role="alertdialog" onKeyDown={(event) => {
+              if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.stopPropagation();
+              cancelDelete();
+            }} aria-labelledby={`${deleteId}-title`} aria-describedby={`${deleteId}-description`} orientation="vertical">
               <SharedBorderRowCell><h3 id={`${deleteId}-title`}>{labels.delete}</h3></SharedBorderRowCell>
               <SharedBorderRowCell><p id={`${deleteId}-description`}>{labels.deleteWarning}</p></SharedBorderRowCell>
-              <SharedBorderRow>
+              <SharedBorderRow framed={false} wrap data-shared-border-cell="">
                 <Button icon="trash-2" type="button" variant="outline" onClick={() => { setDeleteConfirmation(false); onIntent({ kind: "delete-space" }); }}>{labels.deleteConfirm}</Button>
-                <Button icon="x" type="button" variant="outline" onClick={() => { restoreDeleteFocus.current = true; setDeleteConfirmation(false); }}>{labels.deleteCancel}</Button>
+                <Button icon="x" type="button" variant="outline" id={`${deleteId}-keep`} onClick={cancelDelete}>{labels.deleteCancel}</Button>
               </SharedBorderRow>
             </SharedBorderRow>
           ) : null}
@@ -376,16 +389,16 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
       ) : null}
 
       {members === null ? null : (
-        <section aria-label={labels.members}>
-          <h3>{labels.members}</h3>
-          <ul>
+        <details open className="min-w-0">
+          <summary className="min-h-[24px] cursor-pointer px-single py-single font-medium pointer-coarse:min-h-[44px]">{labels.members}</summary>
+          <SharedBorderRow as="ul" orientation="vertical" edges={["top", "bottom"]}>
             {members.rows.map((row) => (
-              <li key={row.userId} data-user-id={row.userId} className="flex items-center gap-2">
-                <span>{row.displayName.length > 0 ? row.displayName : row.email}</span>
-                {row.owner ? <span data-testid={`os-space-administration-owner-${row.userId}`}>{labels.owner}</span> : null}
-                <label htmlFor={`os-space-administration-role-${row.userId}`}>{labels.role}</label>
-                <select
-                  id={`os-space-administration-role-${row.userId}`}
+              <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={row.userId} data-user-id={row.userId}>
+                <span data-shared-border-cell="" className="min-w-0 flex-1 basis-32 self-center px-single">{row.displayName.length > 0 ? row.displayName : row.email}</span>
+                {row.owner ? <span data-shared-border-cell="" className="self-center px-single" data-testid={`os-space-administration-owner-${row.userId}`}>{labels.owner}</span> : null}
+                <label data-shared-border-cell="" className="flex min-w-0 items-center px-single" htmlFor={`${paneId}-role-${row.userId}`}>{labels.role}</label>
+                <select data-shared-border-cell="" className="min-h-[24px] min-w-0 flex-1 basis-24 bg-transparent px-single pointer-coarse:min-h-[44px]"
+                  id={`${paneId}-role-${row.userId}`}
                   value={row.role}
                   disabled={capabilities === null || !capabilities.upsertMember || !dispatchable}
                   onChange={(event) => onIntent({ kind: "set-role", userId: row.userId, role: event.target.value === "author" ? "author" : "spectator" })}
@@ -403,37 +416,39 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
                 >
                   {labels.remove}
                 </Button>
-              </li>
+              </SharedBorderRow>
             ))}
-          </ul>
+          </SharedBorderRow>
           {members.nextCursor === undefined ? null : (
             <Button icon="plus" type="button" variant="outline" aria-label={`${labels.more}: ${labels.members}`} disabled={!dispatchable} onClick={() => onIntent({ kind: "page", cursor: members.nextCursor as string })}>
               {labels.more}
             </Button>
           )}
-        </section>
+        </details>
       )}
 
       {invites === null || capabilities === null ? null : (
-        <section aria-label={labels.invites}>
-          <h3>{labels.invites}</h3>
-          <label htmlFor="os-space-administration-invite-role">{labels.role}</label>
-          <select id="os-space-administration-invite-role" value={inviteRole} disabled={!capabilities.createInvite || !dispatchable} onChange={(event) => setInviteRole(event.target.value === "author" ? "author" : "spectator")}>
-            <option value="author">{labels.author}</option>
-            <option value="spectator">{labels.spectator}</option>
-          </select>
-          <Button icon="plus" type="button" variant="outline" aria-label={labels.issue} disabled={!capabilities.createInvite || !dispatchable} onClick={() => onIntent({ kind: "create-invite", role: inviteRole })}>
-            {labels.issue}
-          </Button>
-          {inviteCapabilityPending === true ? (
-            <Button icon="link" type="button" variant="outline" aria-label={labels.copy} disabled={!dispatchable || inviteCapabilityStatus === "copying"} onClick={() => onIntent({ kind: "copy-invite-capability" })}>
-              {labels.copy}
+        <details open className="min-w-0">
+          <summary className="min-h-[24px] cursor-pointer px-single py-single font-medium pointer-coarse:min-h-[44px]">{labels.invites}</summary>
+          <SharedBorderRow wrap edges={["top"]}>
+            <label data-shared-border-cell="" className="flex min-w-0 items-center px-single" htmlFor={`${paneId}-invite-role`}>{labels.role}</label>
+            <select data-shared-border-cell="" className="min-h-[24px] min-w-0 flex-1 basis-24 bg-transparent px-single pointer-coarse:min-h-[44px]" id={`${paneId}-invite-role`} value={inviteRole} disabled={!capabilities.createInvite || !dispatchable} onChange={(event) => setInviteRole(event.target.value === "author" ? "author" : "spectator")}>
+              <option value="author">{labels.author}</option>
+              <option value="spectator">{labels.spectator}</option>
+            </select>
+            <Button icon="plus" type="button" variant="outline" aria-label={labels.issue} disabled={!capabilities.createInvite || !dispatchable} onClick={() => onIntent({ kind: "create-invite", role: inviteRole })}>
+              {labels.issue}
             </Button>
-          ) : null}
-          <ul>
+            {inviteCapabilityPending === true ? (
+              <Button icon="link" type="button" variant="outline" aria-label={labels.copy} disabled={!dispatchable || inviteCapabilityStatus === "copying"} onClick={() => onIntent({ kind: "copy-invite-capability" })}>
+                {labels.copy}
+              </Button>
+            ) : null}
+          </SharedBorderRow>
+          <SharedBorderRow as="ul" orientation="vertical" edges={["top", "bottom"]}>
             {invites.rows.map((row) => (
-              <li key={row.inviteId} data-invite-id={row.inviteId} className="flex items-center gap-2">
-                <span>{`${row.inviteId} · ${roleLabel(row.role)} · ${row.revoked ? labels.revoked : row.accepted ? labels.accepted : labels.pending}`}</span>
+              <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={row.inviteId} data-invite-id={row.inviteId}>
+                <span data-shared-border-cell="" className="min-w-0 flex-1 basis-32 self-center px-single">{`${row.inviteId} · ${roleLabel(row.role)} · ${row.revoked ? labels.revoked : row.accepted ? labels.accepted : labels.pending}`}</span>
                 <Button
                   icon="x"
                   type="button"
@@ -444,15 +459,15 @@ export function SpaceAdministrationPane({ spaceId, phase, page, receiptSha256, c
                 >
                   {labels.revoke}
                 </Button>
-              </li>
+              </SharedBorderRow>
             ))}
-          </ul>
+          </SharedBorderRow>
           {invites.nextCursor === undefined ? null : (
             <Button icon="plus" type="button" variant="outline" aria-label={`${labels.more}: ${labels.invites}`} disabled={!dispatchable} onClick={() => onIntent({ kind: "page", cursor: invites.nextCursor as string })}>
               {labels.more}
             </Button>
           )}
-        </section>
+        </details>
       )}
     </section>
   );

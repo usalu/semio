@@ -1,0 +1,123 @@
+{
+ "program": {
+  "mediaBox": [
+   0,
+   0,
+   100,
+   100
+  ],
+  "resources": {
+   "fonts": {
+    "F1": {
+     "family": "Libertinus Serif",
+     "glyphs": {
+      "72": {
+       "width": 500,
+       "text": "H"
+      },
+      "105": {
+       "width": 500,
+       "text": "i"
+      }
+     }
+    },
+    "F2": {
+     "family": "Helvetica",
+     "glyphs": {
+      "72": {
+       "width": 500,
+       "text": "H"
+      },
+      "105": {
+       "width": 500,
+       "text": "i"
+      }
+     }
+    }
+   }
+  },
+  "operators": [
+   {
+    "op": "BT"
+   },
+   {
+    "op": "Tf",
+    "args": [
+     "F1",
+     12
+    ]
+   },
+   {
+    "op": "Td",
+    "args": [
+     10,
+     80
+    ]
+   },
+   {
+    "op": "TJ",
+    "args": [
+     [
+      [
+       72
+      ],
+      -500,
+      [
+       105
+      ]
+     ]
+    ]
+   },
+   {
+    "op": "ET"
+   },
+   {
+    "op": "BT"
+   },
+   {
+    "op": "Tf",
+    "args": [
+     "F2",
+     12
+    ]
+   },
+   {
+    "op": "Td",
+    "args": [
+     10,
+     40
+    ]
+   },
+   {
+    "op": "TJ",
+    "args": [
+     [
+      [
+       72
+      ],
+      -500,
+      [
+       105
+      ]
+     ]
+    ]
+   },
+   {
+    "op": "ET"
+   }
+  ]
+ },
+ "texts": [
+  {
+   "content": "H i",
+   "fontFamily": "libertinusSerif"
+  },
+  {
+   "content": "H i",
+   "fontFamily": "anta"
+  }
+ ],
+ "dropped": {
+  "font-without-outlines": 1
+ }
+}

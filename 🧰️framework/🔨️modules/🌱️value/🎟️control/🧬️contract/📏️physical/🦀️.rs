@@ -147,6 +147,14 @@ pub struct RetirementDemand {
     pub depth: usize,
 }
 
+impl RetirementDemand {
+    /// ⛽️ The work one step over this demand is quoted: the bytes it copies and its depth. The capacity it takes and the bytes
+    /// it releases are stock held, not work done, so a buffer larger than a turn's fuel still costs one step.
+    pub fn step_work(&self) -> u64 {
+        [self.copy_bytes, self.depth, 1].into_iter().fold(0u64, |total, part| total.saturating_add(u64::try_from(part).unwrap_or(u64::MAX)))
+    }
+}
+
 /// 🎬️ Preserves the exact admitted original action across its enclosing clone frame.
 pub fn retained_clone_grant_admits(grant:RetainedCloneGrant,demand:RetirementDemand)->bool {
     grant.maximum_items>0 && grant.maximum_copy_bytes>=demand.copy_bytes && grant.maximum_capacity_bytes>=demand.capacity_bytes && grant.maximum_release_bytes>=demand.release_bytes && grant.maximum_depth>=demand.depth

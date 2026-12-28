@@ -1,11 +1,11 @@
 import {spawn,spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
-import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync} from "node:fs";
+import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,rmdirSync,statSync} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,join,resolve,sep} from "node:path";
 import {homedir} from "node:os";
 import policy from "../🔣️.json" with {type:"json"};
-import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
 import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
@@ -219,17 +219,25 @@ export function snapshotMountsV1():readonly string[]{
  * @see ../🚉️land/👷️remote-worker/🟦️.ts */
 export const snapshotOverlayRootV1=(root:string):boolean=>{const parent=dirname(resolve(root));return /^[0-9a-f]{4}$/u.test(basename(parent))&&[".l","o"].includes(basename(dirname(parent)));};
 
-/** 🗑️ Removes the snapshot folder a retired overlay root left behind (`<overlay parent>/<hash(root)>`), unless a live command holds a lane lease there or a volume is mounted inside it. Returns whether it is gone.
+function removeSnapshotBaseV1(base:string,folder:string):boolean{
+ rmSync(base,{recursive:true,force:true});
+ let entries:string[];try{entries=readdirSync(folder);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return true;throw error;}
+ const marker=join(folder,MACHINE_STATE_PROTOCOL_V1.spotlightMarker);
+ if(entries.length===1&&entries[0]===MACHINE_STATE_PROTOCOL_V1.spotlightMarker){const info=lstatSync(marker);if(info.isFile()&&info.size===0)rmSync(marker);}
+ try{rmdirSync(folder);return true;}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")return true;if(code==="ENOTEMPTY"||code==="EEXIST")return false;throw error;}
+}
+
+/** 🗑️ Removes the snapshot folder a retired overlay root left behind (`<overlay parent>/<hash(root)>`), unless a live command holds a lane lease there or a volume is mounted inside it. Returns false when a sibling keeps the parent present.
  * @see snapshotPruneOrphansV1 */
 export async function snapshotRetireBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<boolean>{
  const base=await snapshotBaseV1(resolve(root),environment,limits),folder=dirname(base),suffix=limits.storage.lockSuffix;
  return withSnapshotLeaseMutationV1(base,()=>{
  if(!existsSync(folder))return true;
- let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
+ let entries:string[];try{entries=readdirSync(base);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;entries=[];}
  if(entries.some(entry=>entry.endsWith(suffix)&&snapshotLeaseOwnerV1(base,entry.slice(0,-suffix.length),suffix)!==undefined))return false;
  if(snapshotAnyReaderV1(base))return false;
  if(snapshotHasMountV1(folder,snapshotMountsV1()))return false;
- try{rmSync(folder,{recursive:true,force:true});return true;}catch{return false;}
+ return removeSnapshotBaseV1(base,folder);
  });
 }
 
@@ -240,18 +248,19 @@ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:S
  let names:string[];try{names=readdirSync(parent);}catch{return gone;}
  const mounts=snapshotMountsV1();
  for(const name of names){
+  if(!/^[0-9a-f]{4}$/u.test(name))continue;
   const folder=join(parent,name),base=join(folder,limits.storage.directory);
   if(snapshotHasMountV1(folder,mounts))continue;
-  if(name.startsWith(".")||statSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
+  if(statSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
   if(nowMs-(statSync(folder).mtimeMs)<graceMs)continue;
   await withSnapshotLeaseMutationV1(base,()=>{
-   let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
+   let entries:string[];try{entries=readdirSync(base);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;entries=[];}
    if(entries.some(entry=>entry.endsWith(suffix)&&snapshotLeaseOwnerV1(base,entry.slice(0,-suffix.length),suffix)!==undefined))return;
    if(snapshotAnyReaderV1(base))return;
    const roots=entries.filter(entry=>entry.endsWith(".receipt.json")).map(entry=>{try{return String((JSON.parse(readFileSync(join(base,entry),"utf8")) as {liveRoot?:string}).liveRoot??"");}catch{return "";}});
    if(roots.some(root=>root!==""&&existsSync(root)))return;
    if(entries.some(entry=>!entry.endsWith(".receipt.json")&&nowMs-(statSync(join(base,entry),{throwIfNoEntry:false})?.mtimeMs??0)<graceMs))return;
-   try{rmSync(folder,{recursive:true,force:true});gone.push(name);}catch{}
+   if(removeSnapshotBaseV1(base,folder))gone.push(name);
   });
  }
  return gone;

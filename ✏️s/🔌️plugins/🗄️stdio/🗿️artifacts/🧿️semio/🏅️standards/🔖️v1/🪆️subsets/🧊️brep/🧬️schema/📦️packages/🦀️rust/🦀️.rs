@@ -5,6 +5,9 @@
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
+#[cfg(feature = "owned-receiving")]
+pub use semio_s_artifact_stdio_semio_brep_snapshot::original_receiving::OriginalBrepReceiving;
+
 #[path = "."]
 pub mod schema {
     #[path = "../../🦀️.rs"]

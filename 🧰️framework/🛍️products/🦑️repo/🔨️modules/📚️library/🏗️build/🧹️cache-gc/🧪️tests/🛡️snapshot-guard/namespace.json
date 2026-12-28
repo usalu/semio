@@ -1,0 +1,5 @@
+[
+ {"name": "0a1b", "paths": ["snapshot/source.ts"], "removed": false},
+ {"name": "c2d3", "paths": ["1/overlay/source.ts", "2/overlay/source.ts"], "removed": false},
+ {"name": "ffff", "paths": ["source.ts"], "removed": false}
+]

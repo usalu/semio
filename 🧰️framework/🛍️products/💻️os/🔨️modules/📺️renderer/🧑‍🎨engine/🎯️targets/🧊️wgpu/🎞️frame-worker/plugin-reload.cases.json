@@ -1,0 +1,82 @@
+[
+  {
+    "selected": [
+      "b",
+      "a"
+    ],
+    "resident": [],
+    "dependencies": {},
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "selected": [
+      "a"
+    ],
+    "resident": [
+      "b"
+    ],
+    "dependencies": {
+      "a": [
+        "c",
+        "b"
+      ]
+    },
+    "expected": [
+      "a",
+      "c"
+    ]
+  },
+  {
+    "selected": [
+      "a"
+    ],
+    "resident": [],
+    "dependencies": {
+      "a": [
+        "c",
+        "b"
+      ],
+      "b": [
+        "d"
+      ],
+      "c": [
+        "d"
+      ],
+      "d": [
+        "a"
+      ]
+    },
+    "expected": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ]
+  },
+  {
+    "selected": [
+      "b"
+    ],
+    "resident": [
+      "b",
+      "c"
+    ],
+    "dependencies": {
+      "b": [
+        "c",
+        "d"
+      ],
+      "d": [
+        "e"
+      ]
+    },
+    "expected": [
+      "b",
+      "d",
+      "e"
+    ]
+  }
+]

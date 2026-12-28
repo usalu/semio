@@ -1,0 +1,18 @@
+{
+  "sheet": "Sheet1",
+  "merge": "B2:C3",
+  "anchor": [
+    2,
+    1
+  ],
+  "covered": [
+    2,
+    2
+  ],
+  "vacant": [
+    3,
+    2
+  ],
+  "anchorValue": 5,
+  "replacement": 42
+}

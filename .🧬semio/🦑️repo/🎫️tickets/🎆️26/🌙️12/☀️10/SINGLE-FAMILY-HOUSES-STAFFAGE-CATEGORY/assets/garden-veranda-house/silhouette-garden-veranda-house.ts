@@ -22,7 +22,7 @@ for (let i = 0; i < m.truth.cells.length; i++) {
   if (d * 1000 < minMm) continue;
   const x = m.box.minX + ((i % w) + 0.5) * m.cell;
   const y = m.box.minY + (Math.floor(i / w) + 0.5) * m.cell;
-  const k = `${t ? "2d-only" : "3d-only"} x=${(Math.round(x * 4) / 4).toFixed(2)} y=${(Math.round(y * 4) / 4).toFixed(2)}`;
+  const k = `${t ? "2d-only" : "3d-only"} x=${(Math.round(x * 4) / 4).toFixed(2)} y=${(Math.round(y * 4) / 4).toFixed(2)} first cell ${x.toFixed(3)} ${y.toFixed(3)}`.slice(0, process.env.EXACT ? 200 : 31);
   const b = bins.get(k) ?? { n: 0, max: 0 };
   b.n++;
   b.max = Math.max(b.max, d);

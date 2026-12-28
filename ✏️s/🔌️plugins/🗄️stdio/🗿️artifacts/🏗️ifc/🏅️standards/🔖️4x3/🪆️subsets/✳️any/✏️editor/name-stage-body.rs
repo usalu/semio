@@ -1,0 +1,123 @@
+//! 📝️ Original-funded selected Name staged form.
+use super::*;
+use super::name_stage_owner::NameStageOwner;
+use semio_framework_job::{admit_original_construction_settled,OriginalConstructionAdmission,OriginalConstructionDemand};
+use semio_plugin::action_staging::{StagedFormStatus,StagedFormToken,StagedFormLayout};
+use semio_plugin_decl_staged_form::{StagedBodyBinding,StagedBodyControl,StagedBodyCursor,StagedBodyOutput,StagedBodySource,StagedScalarControl,StagedScalarKind,StagedFormBindingSource,StagedBindingEditView};
+use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome};
+use std::sync::Arc;
+
+#[derive(Default,semio_framework_value::RetireOwned)]
+struct Parts{action:Option<String>,generation:Option<String>,revision:Option<String>,window:Option<String>,offset:Option<String>,total:Option<String>}
+#[derive(semio_framework_value::RetireOwned)]
+struct NameBodySource{status:StagedFormStatus,locale:semio_ui_locale::Locale,discarded:Option<(String,DslValue)>}
+static NAME_PATH:[&str;1]=["name"];
+impl StagedFormBindingSource for NameBodySource{
+ fn token(&self)->&StagedFormToken{&self.status.token}
+ fn layout(&self)->StagedFormLayout{StagedFormLayout::Preserve}
+ fn edits(&self)->usize{1}
+ fn edit(&self,index:usize)->Result<StagedBindingEditView<'_>,ValueError>{if index!=0{return Err(invalid("name.body-index"))}Ok(StagedBindingEditView::Text{path:&NAME_PATH})}
+}
+impl StagedBodySource for NameBodySource{
+ fn identity(&self)->usize{self as *const _ as usize}
+ fn title(&self)->&str{match self.locale{semio_ui_locale::Locale::En=>"Edit selected Name",semio_ui_locale::Locale::De=>"Name der Auswahl bearbeiten"}}
+ fn status(&self)->&StagedFormStatus{&self.status}
+ fn controls(&self)->usize{1}
+ fn control(&self,index:usize)->Result<StagedBodyControl<'_>,ValueError>{
+  if index!=0{return Err(invalid("name.body-index"))}
+  let Some(DslValue::Object(fields))=self.status.commit_args.as_ref()else{return Err(invalid("name.body-args"))};
+  let value=fields.iter().find(|(key,_)|key=="name").and_then(|(_,value)|value.as_str()).ok_or_else(||invalid("name.body-value"))?;
+  Ok(StagedBodyControl{scalar:StagedScalarControl{owner:self.identity(),address:0,controller:IFC4X3_CONTROLLER,label:"Name",description:None,disabled:false,kind:StagedScalarKind::Text{value}},required:true,error:None,binding:Some(StagedBodyBinding::Source(self))})
+ }
+}
+#[derive(Default,semio_framework_value::RetireOwned)]
+pub(super) struct NameBodyWork{
+ owner:Option<NameStageOwner>,copy:crate::details::type_guidance_request::RequestCopy,args:Option<DslValue>,
+ parts:Parts,construction:OriginalConstructionAdmission,source:Option<NameBodySource>,
+ body:StagedBodyCursor,output:StagedBodyOutput,phase:u8,
+}
+fn copy_text(target:&mut Option<String>,text:&str,admission:&mut OriginalConstructionAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ let demand=OriginalConstructionDemand{items:1,copy_bytes:text.len()+size_of::<String>(),capacity_bytes:text.len(),release_bytes:0,depth:1};
+ admit_original_construction_settled(cx,admission,target,demand,1,|_,_|crate::details::costed((||{
+  let mut output=String::new();output.try_reserve_exact(text.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"name.body-text"))?;output.push_str(text);
+  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:output.capacity(),..Default::default()};Ok((output,progress))
+ })()))
+}
+impl NameBodyWork{
+ pub(super) fn receive(&mut self,donor:&mut Option<NameStageOwner>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"name.body-cancelled").into())}
+  let owner=donor.as_ref().ok_or_else(||invalid("name.body-owner"))?;
+  if self.owner.is_some()||owner.phase!=3||owner.binding.is_none_or(|binding|!binding.original.matches(cx)){return Err(invalid("name.body-owner").into())}
+  let demand=fixed(2*size_of::<NameStageOwner>());if !fits(cx,demand){return Ok(false)}pay(cx,demand)?;self.owner=donor.take();Ok(true)
+ }
+ pub(super) fn render(&mut self,owner:&Arc<IfcSnapshot>,snapshot:&IfcSnapshot,revision:[u8;32],instance:u32,window:Option<&str>,locale:semio_ui_locale::Locale,cx:&mut StepContext<'_>)->Result<Option<semio_plugin::ComponentTree>,OriginalTurnFailure>{
+  if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"name.body-cancelled").into())}
+  let original=self.owner.as_mut().ok_or_else(||invalid("name.body-owner"))?;
+  if original.phase!=3||original.binding.is_none_or(|binding|!binding.original.matches(cx)||binding.revision!=revision||binding.instance!=instance){return Err(invalid("name.body-owner").into())}
+  if !original.loan.advance(owner,snapshot,revision,cx)?{return Ok(None)}
+  let request=original.request.as_ref().or_else(||self.copy.request()).ok_or_else(||invalid("name.body-request"))?;
+  if request.page.is_some()||request.token.generation.len()>512||request.token.window.len()>512||window.is_none_or(|value|value.len()>512)||!request.context_matches(window,locale){return Err(invalid("name.body-context").into())}
+  match self.phase{
+   0=>{if self.copy.advance(&mut original.request,cx)?{let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase=1;}}return Ok(None)},
+   1=>{if self.args.is_none(){self.copy.take_args(&mut self.args,cx)?;return Ok(None)}let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase=2;}return Ok(None)},
+   2..=7=>{
+    let text=match self.phase{2=>request.token.action.as_str(),3=>request.token.generation.as_str(),4=>request.token.revision.as_str(),5=>request.token.window.as_str(),_=>"0"};
+    let target=match self.phase{2=>&mut self.parts.action,3=>&mut self.parts.generation,4=>&mut self.parts.revision,5=>&mut self.parts.window,6=>&mut self.parts.offset,_=>&mut self.parts.total};
+    if target.is_some()||copy_text(target,text,&mut self.construction,cx)?{let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase+=1;}}return Ok(None)
+   },
+   8=>{
+    let demand=fixed(4096);if !fits(cx,demand){return Ok(None)}pay(cx,demand)?;
+    let Some(DslValue::Object(fields))=self.args.as_mut()else{return Err(invalid("name.body-args").into())};
+    if fields.len()!=5||self.parts.action.is_none()||self.parts.generation.is_none()||self.parts.revision.is_none()||self.parts.window.is_none()||self.parts.offset.is_none()||self.parts.total.is_none(){return Err(invalid("name.body-args").into())}
+    let index=fields.iter().position(|(key,_)|key=="baseName").ok_or_else(||invalid("name.body-base"))?;let discarded=fields.remove(index);
+    let status=StagedFormStatus{token:StagedFormToken{action:self.parts.action.take().unwrap(),generation:self.parts.generation.take().unwrap(),revision:self.parts.revision.take().unwrap(),window:self.parts.window.take().unwrap()},ready:true,commit_args:self.args.take(),diagnostics:Vec::new(),diagnostic_offset:self.parts.offset.take().unwrap(),diagnostic_total:self.parts.total.take().unwrap()};
+    self.source=Some(NameBodySource{status,locale,discarded:Some(discarded)});self.phase=9;return Ok(None)
+   },
+   9=>{
+    let source=self.source.as_ref().ok_or_else(||invalid("name.body-source"))?;
+    let output=self.output.donor()?;let demand=self.body.demand(source)?;let mut complete=false;
+    crate::details::receive_effect(cx,demand,|native,effect|{let grant=effect.grant();let result=self.body.step(source,native,output,grant);if let Ok(step)=&result{let capacity=step.progress().retained_capacity_bytes;if capacity!=0{*effect.actual()=Some(capacity)}}complete=matches!(result,Ok(RetainedCloneStep::Complete(_)));RetainedWorkOutcome{result,work:effect.performed_work()}})?;
+    if complete{let demand=fixed(size_of::<u8>());if fits(cx,demand){pay(cx,demand)?;self.phase=10;}}return Ok(None)
+   },
+   10=>return self.output.take_tree(cx),
+   _=>return Err(invalid("name.body-phase").into()),
+  }
+ }
+}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ use semio_plugin::action_staging::StagedFormRequest;
+ use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+ use semio_framework_value::retained_clone::RetainedCloneGrant;
+ fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:1_048_576,maximum_capacity_bytes:1_048_576,maximum_release_bytes:1_048_576,maximum_depth:256}}
+ #[test]
+ fn original_selected_name_body_matches_locale_vectors_and_retires_on_cancel(){
+  let _arena=semio_plugin::artifact_app_laws::FixtureUiArena::admit();super::super::super::tree_probe::warm_ui();
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("name-stage-body-cases.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap(){for cancel in [false,true]{
+   let locale=if row["locale"]=="en"{semio_ui_locale::Locale::En}else{semio_ui_locale::Locale::De};
+   let source=Arc::new(crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap());let revision=[0xab;32];
+   let args=serde_json::json!({"entityId":"16","baseName":"Demo Wall","name":"Selected Wall","expectedRevision":"ab".repeat(32),"instanceId":7});
+   let mut request=Some(StagedFormRequest{token:StagedFormToken{action:ACTION.into(),window:"ifc-inspector-1".into(),generation:"1".into(),revision:"ab".repeat(32)},args:semio_framework_pack_json::to_dsl_value(&args),locale,page:None});
+   let mut caller=OriginalWorkFixture::with_identity(semio_framework_job::OperationId(921),semio_framework_job::Generation(1));
+   let mut owner=NameStageOwner::default();assert!(caller.work_turn(grant(),1_000_000,|cx|owner.receive(&mut request,cx)).unwrap());
+   let mut ready=false;for _ in 0..100_000{if caller.work_turn(grant(),1_000_000,|cx|owner.advance(&source,source.as_ref(),revision,7,Some("ifc-inspector-1"),locale,cx)).unwrap(){ready=true;break}}assert!(ready);
+   let mut original=Some(owner);let mut work=NameBodyWork::default();let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant()};assert!(!caller.work_turn(denied,1,|cx|work.receive(&mut original,cx)).unwrap());assert!(original.is_some());assert!(caller.work_turn(grant(),1_000_000,|cx|work.receive(&mut original,cx)).unwrap());
+   let mut tree=None;let mut cancelled=false;
+   for _ in 0..100_000{
+    if cancel&&work.phase==9&&!work.body.terminal_is_empty(){caller.cancel().cancel_now();}
+    match caller.work_turn(grant(),1_000_000,|cx|work.render(&source,source.as_ref(),revision,7,Some("ifc-inspector-1"),locale,cx)){
+     Ok(Some(value))=>{tree=Some(value);break},Ok(None)=>{},Err(error)=>{if format!("{error:?}").contains("name.body-cancelled"){cancelled=true;break}panic!("{error:?}")},
+    }
+   }
+   if cancel{assert!(cancelled);assert!(tree.is_none());}else{
+    let prepared=work.source.as_ref().expect("prepared source");assert_eq!(prepared.title(),row["title"].as_str().unwrap());assert!(prepared.status.admitted());
+    let Some(DslValue::Object(fields))=prepared.status.commit_args.as_ref()else{panic!("commit args")};let mut keys=fields.iter().map(|(key,_)|key.as_str()).collect::<Vec<_>>();keys.sort();assert_eq!(keys,vec!["entityId","expectedRevision","instanceId","name"]);
+    let rendered=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree.expect("localized body")).unwrap();assert!(rendered.contains(row["title"].as_str().unwrap()));assert!(rendered.contains("Selected Wall"));
+   }
+   caller.retire_owned(work,grant());caller.finish();
+  }}
+ }
+}

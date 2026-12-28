@@ -481,6 +481,31 @@ impl<'ctx> ChromeOverlaysCtx<'ctx> {
     /// [`ShellPluginInstallPhase::Failed`] carries its message for. A running install's control is a
     /// real cancel ([`ShellState::cancel_plugin_install`]), not a dismiss.
     pub fn render_plugin_install_step(&mut self, cursor: &mut ShellChromeChildCursor, overlay: &mut DrawList, atlas: &mut FontAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, width: f32) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.plugins.plugin_install.is_none() && self.plugins.native_capacity_waiting {
+            let message = shell_chrome_string("plugin.generation.waiting", self.prefs.locale_id == "de");
+            let (border, fill, text_color) = plugin_install_tone(&ShellPluginInstallPhase::Resolving, theme);
+            let band = plugin_install_rect(message, "", width, theme);
+            let hair = theme.stroke_hairline;
+            match cursor.scalar {
+                0 => overlay.push_rounded([band.x, band.y, band.w, band.h], fill, theme.border_radius),
+                1..=4 => {
+                    let edge = match cursor.scalar { 1 => [band.x, band.y, band.w, hair], 2 => [band.x, band.y + band.h - hair, band.w, hair], 3 => [band.x, band.y, hair, band.h], _ => [band.x + band.w - hair, band.y, hair, band.h] };
+                    overlay.push_solid(edge, border);
+                }
+                5 => {
+                    let baseline = band.y + (band.h + theme.font_size_small) * 0.5 - 1.0;
+                    match chrome_text_complete_step(overlay, atlas, message, band.x + theme.padding_standard, baseline, (band.w - theme.padding_standard * 2.0).max(1.0), theme.font_size_small, text_color, &mut cursor.glyph) {
+                        Ok(false) => return false,
+                        Ok(true) => {},
+                        Err(()) => { self.chrome.error = Some("Shell generation wait text exceeded the retained glyph boundary".to_string()); cursor.glyph.reset(); }
+                    }
+                }
+                _ => return true,
+            }
+            cursor.scalar += 1;
+            return false;
+        }
         let Some(install) = self.plugins.plugin_install.as_ref() else { return true };
         let is_de = self.prefs.locale_id == "de";
         let running = matches!(install.phase, ShellPluginInstallPhase::Resolving | ShellPluginInstallPhase::Loading);

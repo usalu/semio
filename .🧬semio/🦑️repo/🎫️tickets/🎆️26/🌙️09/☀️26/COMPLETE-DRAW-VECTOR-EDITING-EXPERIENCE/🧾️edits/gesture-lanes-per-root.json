@@ -1,0 +1,94 @@
+{
+ "plan": "🛤️gesture-lanes-per-root.md",
+ "owner": "OS shell: input",
+ "after": [],
+ "complete": true,
+ "note": "The missing half of the per-root gesture lanes: ledger, key dispatcher, canvas root, two laws",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "const gestureLanesV1: WeakRef<GestureBarrierLaneV1>[] = [];\n\nexport function registerGestureLaneV1(lane: GestureBarrierLaneV1): () => void {\n  for (let index = gestureLanesV1.length - 1; index >= 0; index -= 1) if (gestureLanesV1[index]!.deref() === undefined) gestureLanesV1.splice(index, 1);\n  const reference = new WeakRef(lane);\n  gestureLanesV1.push(reference);\n  return () => {\n    const index = gestureLanesV1.indexOf(reference);\n    if (index >= 0) gestureLanesV1.splice(index, 1);\n  };\n}\n\n",
+   "replace": "const gestureLanesV1 = new WeakMap<object, Set<WeakRef<GestureBarrierLaneV1>>>();\n\n/** 🖇️ Registers a canvas gesture lane under the shell that owns its canvas; the answer takes it out again. */\nexport function registerGestureLaneV1(root: object, lane: GestureBarrierLaneV1): () => void {\n  const lanes = gestureLanesV1.get(root) ?? new Set<WeakRef<GestureBarrierLaneV1>>();\n  for (const reference of lanes) if (reference.deref() === undefined) lanes.delete(reference);\n  const reference = new WeakRef(lane);\n  gestureLanesV1.set(root, lanes.add(reference));\n  return () => void lanes.delete(reference);\n}\n\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "export function runAfterGestureLanesV1<T>(run: () => Promise<T>): Promise<T> {\n  const busy = gestureLanesV1.map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && lane.pending());\n",
+   "replace": "export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>): Promise<T> {\n  const busy = [...(gestureLanesV1.get(root) ?? [])].map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && lane.pending());\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "  const afterGestureLanes = useCallback(<T,>(run: () => Promise<T>): Promise<T> => core.inputBarrier.until(runAfterGestureLanesV1(run)), [core.inputBarrier]);\n",
+   "replace": "  const afterGestureLanes = useCallback(<T,>(run: () => Promise<T>): Promise<T> => core.inputBarrier.until(runAfterGestureLanesV1(core.scope.rootRef, run)), [core.inputBarrier, core.scope.rootRef]);\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "          void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } })));",
+   "replace": "          void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } })));"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "            if (!commandAddress || !(\"app\" in commandAddress.owner) || commandAddress.owner.app.pluginId !== pluginId || commandAddress.owner.app.appId !== keyApp.id || ![\"copy\", \"cut\", \"paste\"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction(addressed))); return; }",
+   "replace": "            if (!commandAddress || !(\"app\" in commandAddress.owner) || commandAddress.owner.app.pluginId !== pluginId || commandAddress.owner.app.appId !== keyApp.id || ![\"copy\", \"cut\", \"paste\"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction(addressed))); return; }"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "            if (binding.action.action === \"paste\") {\n              const readPaste = captureSystemMediaPaste(document);\n              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {",
+   "replace": "            if (binding.action.action === \"paste\") {\n              const readPaste = captureSystemMediaPaste(document);\n              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, async () => {"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "              void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...addressed, args })));",
+   "replace": "              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...addressed, args })));"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "            void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));",
+   "replace": "            void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "            held.press(event.code, definition.id, (step) => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...args, ...step } })), owner);",
+   "replace": "            held.press(event.code, definition.id, (step) => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...binding.action, args: { ...args, ...step } })), owner);"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "            if (paste) {\n              const readPaste = captureSystemMediaPaste(document);\n              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {",
+   "replace": "            if (paste) {\n              const readPaste = captureSystemMediaPaste(document);\n              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, async () => {"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "        void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));",
+   "replace": "        void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx",
+   "find": "        (args) => dispatch(\"interactionSelect\", args),\n      );\n",
+   "replace": "        (args) => dispatch(\"interactionSelect\", args),\n        shellScope?.rootRef,\n      );\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⛓️key-chain/🧪️tests/🟦️.ts",
+   "find": "  test(\"every queued command and history chord dispatches through the chain, after the gesture lanes\", () => {\n    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), \"../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx\"), \"utf8\");\n    expect(source).toContain(\"core.inputBarrier.until(runAfterGestureLanesV1(run))\");\n    expect(source).toContain(\"const dispatchKey = () => afterGestureLanes(() => onAction({ ...binding.action, args:\");\n    expect(source).toContain(\"windowId: targetWindowId } }));\");\n    expect(source).toContain('if (binding.action.action === \"canvasEscape\") void dispatchKey(); else chainKeyDispatch(dispatchKey);');\n    expect(source).toContain(\"void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));\");\n    expect(source).not.toMatch(/^\\s*(?:void )?onAction\\(\\{ controllerId: keyApp\\.controllerId, action: historyVerb \\}\\);/m);\n  });\n\n",
+   "replace": "  test(\"every queued command and history chord dispatches through the chain, after the gesture lanes of its own shell\", () => {\n    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), \"../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx\"), \"utf8\");\n    const waits = [...source.matchAll(/runAfterGestureLanesV1\\(([^,()]+),/g)].map((call) => call[1]);\n    expect(waits.length).toBeGreaterThanOrEqual(8);\n    expect(new Set(waits)).toEqual(new Set([\"core.scope.rootRef\"]));\n    expect(source).toContain('if (binding.action.action === \"canvasEscape\") void dispatchKey(); else chainKeyDispatch(dispatchKey);');\n    expect(source).toContain(\"void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));\");\n    expect(source).not.toMatch(/^\\s*(?:void )?onAction\\(\\{ controllerId: keyApp\\.controllerId, action: historyVerb \\}\\);/m);\n  });\n\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts",
+   "find": "  it(\"runs a key command at once when no lane is busy\", async () => {",
+   "replace": "  it(\"holds back no key of one shell for a busy lane of another\", async () => {\n    const other = {};\n    const held = Promise.withResolvers<void>();\n    const lane = createSendLaneV1();\n    const detach = registerGestureLaneV1(other, lane);\n    try {\n      void lane(() => held.promise);\n      const order: string[] = [];\n      await runAfterGestureLanesV1(gestureRoot, async () => { order.push(\"key\"); });\n      expect(order).toEqual([\"key\"]);\n    } finally {\n      held.resolve();\n      detach();\n    }\n  });\n\n  it(\"runs a key command at once when no lane is busy\", async () => {"
+  }
+ ]
+}

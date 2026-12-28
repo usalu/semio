@@ -1,0 +1,92 @@
+[
+  {
+    "id": "exact live release React session",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "exact",
+    "hub": null,
+    "accepted": true
+  },
+  {
+    "id": "archive hub override",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "exact",
+    "hub": "https://example.invalid",
+    "accepted": false
+  },
+  {
+    "id": "explicit empty hub override",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "exact",
+    "hub": "",
+    "accepted": false
+  },
+  {
+    "id": "prototype profile",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "prototype",
+    "catalog": "exact",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "native renderer",
+    "variant": "trinity-rewriting",
+    "renderer": "wgpu",
+    "profile": "release",
+    "catalog": "exact",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "another variant's session",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "otherVariant",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "shared playground session",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "shared",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "relative path",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "relative",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "missing catalog",
+    "variant": "trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "missing",
+    "hub": null,
+    "accepted": false
+  },
+  {
+    "id": "invalid variant",
+    "variant": "../trinity-rewriting",
+    "renderer": "react",
+    "profile": "release",
+    "catalog": "exact",
+    "hub": null,
+    "accepted": false
+  }
+]

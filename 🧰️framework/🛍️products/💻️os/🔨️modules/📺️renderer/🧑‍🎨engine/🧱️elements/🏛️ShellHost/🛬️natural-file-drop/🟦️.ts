@@ -1,8 +1,6 @@
 /** 🛬️ OS file drop onto the browser shell: files dragged from the desktop take the same picked-file opening path as Open File, so routing, content check, refusal notices and cancellation are the ones the picker already has. */
-import "./🎨️.css";
-
 /** 🎯️ The part of an event target the drop listeners need. */
-export type NaturalFileDropTargetV1 = Readonly<{ addEventListener: (type: string, listener: (event: Event) => void) => void; removeEventListener: (type: string, listener: (event: Event) => void) => void }>;
+export type NaturalFileDropTargetV1 = Readonly<{ addEventListener: (type: string, listener: (event: Event) => void) => void; removeEventListener: (type: string, listener: (event: Event) => void) => void; document?: Document }>;
 
 type DroppedEntryV1 = Readonly<{ name: string; isFile: boolean; isDirectory: boolean; file?: (done: (file: File) => void, failed: (error: unknown) => void) => void; createReader?: () => Readonly<{ readEntries: (done: (entries: readonly DroppedEntryV1[]) => void, failed: (error: unknown) => void) => void }> }>;
 type DropTransferV1 = { readonly types?: ArrayLike<string>; readonly files?: ArrayLike<File>; readonly items?: ArrayLike<Readonly<{ webkitGetAsEntry?: () => DroppedEntryV1 | null }>>; dropEffect?: string };
@@ -45,6 +43,9 @@ export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarge
  * undefined takes them at once. */
 export type NaturalFileHoldV1 = (files: readonly File[], client: Readonly<{ x: number; y: number }>) => Promise<EventTarget | null> | undefined;
 
+/** 📌️ Keeps a whole drop until the document on its way in is there, and says whether it did; the last kept drop counts. */
+export type NaturalFileKeepV1 = (deliver: () => void) => boolean;
+
 /** 🪟️ The window a drop is for: the one it was made on (`under`), else the active one, else the first; null without a window. */
 export function droppedWindowV1(page: Document, target: EventTarget | null, activeWindowId: string | null | undefined): Readonly<{ element: Element; under: boolean }> | null {
   const under = (target as Partial<Element> | null)?.closest?.('[data-slot="window"]');
@@ -56,11 +57,44 @@ export function droppedWindowV1(page: Document, target: EventTarget | null, acti
 /** 🖍️ Marks the window (or the canvas of a painted shell) that would receive the files; the style sheet draws the highlight. */
 export const FILE_DROP_TARGET_ATTRIBUTE = "data-file-drop-target";
 
+const dropHighlights = new WeakMap<Document, { sheet: CSSStyleSheet; mounts: number }>();
+
+/** 🖍️ Shares the drop highlight across shell mounts in one browser document. */
+function retainDropHighlightV1(page: Document): () => void {
+  let highlight = dropHighlights.get(page);
+  if (!highlight) {
+    const sheet = new page.defaultView!.CSSStyleSheet();
+    sheet.replaceSync(`[data-file-drop-target] {
+  outline: var(--stroke-default, 2px) solid var(--focus-stroke, Highlight);
+  outline-offset: calc(-1 * var(--stroke-default, 2px));
+}
+
+@media (forced-colors: active) {
+  [data-file-drop-target] {
+    outline-color: Highlight;
+  }
+}`);
+    page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
+    highlight = { sheet, mounts: 0 };
+    dropHighlights.set(page, highlight);
+  }
+  highlight.mounts++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--highlight.mounts !== 0) return;
+    page.adoptedStyleSheets = page.adoptedStyleSheets.filter(sheet => sheet !== highlight.sheet);
+    dropHighlights.delete(page);
+  };
+}
+
 type MarkableV1 = Readonly<{ setAttribute: (name: string, value: string) => void; removeAttribute: (name: string) => void }>;
 type DropTargetV1 = Readonly<{ closest?: (selector: string) => MarkableV1 | null }>;
 
 /** 🛬️ Accepts dropped OS files: a placement may put them into the open document, otherwise they open one after the other (the single-flight slot of Open File answers a busy shell); returns the uninstall function. */
-export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>, place?: NaturalFilePlacementV1, hold?: NaturalFileHoldV1): () => void {
+export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>, place?: NaturalFilePlacementV1, hold?: NaturalFileHoldV1, keep?: NaturalFileKeepV1): () => void {
+  const releaseHighlight = target.document && retainDropHighlightV1(target.document);
   let marked: MarkableV1 | null = null;
   const mark = (next: MarkableV1 | null): void => {
     if (next === marked) return;
@@ -92,8 +126,14 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
     const take = (at: EventTarget | null): Promise<void> => place?.(files, at, client, tree) ?? (async () => {
       for (const file of files) await open(file);
     })();
+    const failed = (error: unknown): void => console.warn("[os-shell] dropped file opening failed", error);
+    const land = (at: EventTarget | null): void => {
+      const deliver = (): void => void take(at).catch(failed);
+      if (!keep?.(deliver)) deliver();
+    };
     const held = hold?.(files, client);
-    void (held === undefined ? take(event.target) : held.then((at) => (at === null ? undefined : take(at)))).catch((error: unknown) => console.warn("[os-shell] dropped file opening failed", error));
+    if (held === undefined) land(event.target);
+    else void held.then((at) => (at === null ? undefined : land(at))).catch(failed);
   };
   target.addEventListener("dragover", over);
   target.addEventListener("dragleave", leave);
@@ -103,5 +143,6 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
     target.removeEventListener("dragleave", leave);
     target.removeEventListener("drop", drop);
     clear();
+    releaseHighlight?.();
   };
 }

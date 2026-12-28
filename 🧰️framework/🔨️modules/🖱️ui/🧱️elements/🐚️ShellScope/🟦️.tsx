@@ -172,6 +172,7 @@ export function useShellFloatingSurfaceHost(): HTMLElement | null {
  * panel/pane/window activity within ONE page) to the shell level, so a page hosting several mounted
  * shells can tell which one the user is actually interacting with. */
 const shellActivityRoots = ephemeralSet<HTMLElement>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityRoots");
+const shellSubscribers = ephemeralBox("framework.ui.shell.rootRegistrations", new WeakMap<HTMLElement, number>());
 const activeShellRootValue = ephemeralBox<HTMLElement | null>("framework.modules.ui.elements.core.ShellScope.component.tsx.activeShellRootValue", null);
 const shellActivitySubscribers = ephemeralSet<() => void>("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivitySubscribers");
 const shellActivityListenersInstalled = ephemeralBox("framework.modules.ui.elements.core.ShellScope.component.tsx.shellActivityListenersInstalled", false);
@@ -207,9 +208,20 @@ function installShellActivityListeners(): void {
  * immediately, before any pointer/focus activity. Returns an unregister function. */
 export function registerShellActivityRoot(root: HTMLElement): () => void {
   installShellActivityListeners();
+  const counts = shellSubscribers.current;
+  counts.set(root, (counts.get(root) ?? 0) + 1);
   shellActivityRoots.add(root);
   if (activeShellRootValue.current === null) setActiveShellRoot(root);
+  let registered = true;
   return () => {
+    if (!registered) return;
+    registered = false;
+    const remaining = (counts.get(root) ?? 1) - 1;
+    if (remaining > 0) {
+      counts.set(root, remaining);
+      return;
+    }
+    counts.delete(root);
     shellActivityRoots.delete(root);
     if (activeShellRootValue.current === root) setActiveShellRoot(shellActivityRoots.values().next().value ?? null);
   };
@@ -219,6 +231,18 @@ export function registerShellActivityRoot(root: HTMLElement): () => void {
  * shell has registered. */
 export function activeShellRoot(): HTMLElement | null {
   return activeShellRootValue.current;
+}
+
+/** 🎯️ The innermost editor owns a direct event. Page-level shortcuts follow the active shell. */
+export function shellOwnsInputV1(root: HTMLElement | null, target: EventTarget | null): boolean {
+  if (!root || !target) return false;
+  const page = root.ownerDocument;
+  if (target === page.defaultView || target === page || target === page.body || target === page.documentElement) return activeShellRoot() === root;
+  const owner = resolveActiveShellRoot(target);
+  if (owner) return owner === root;
+  if (!(target instanceof Element)) return false;
+  const scope = target.closest("[data-shell-id]");
+  return scope ? scope === root.closest("[data-shell-id]") : root.contains(target);
 }
 
 /** ✅️ True when `rootRef.current` is the page's {@link activeShellRoot} — re-renders on activity
@@ -242,40 +266,58 @@ export function useIsActiveShellRoot(rootRef: { readonly current: HTMLElement | 
   );
 }
 
+/** 🚦️ When a listener is asked for a key: the reserved shortcuts first, then the shortcuts, the typed line only after every shortcut has had the chance to take it. */
+export type ShellKeyTurn = "reserved" | "shortcut" | "typing";
+
+const shellKeyListeners: Readonly<Record<ShellKeyTurn, Set<(event: KeyboardEvent) => void>>> = { reserved: new Set(), shortcut: new Set(), typing: new Set() };
+
+/** 🚏️ Asks every listener of one turn. */
+const askShellKeyTurn = (turn: ShellKeyTurn) => (event: Event): void => {
+  for (const ask of [...shellKeyListeners[turn]]) ask(event as KeyboardEvent);
+};
+
+/** 🚉️ The one `keydown` listener of all shells per turn: the turn decides who is asked first, never the order in which listeners subscribed. */
+const dispatchShellKeydown: Readonly<Record<ShellKeyTurn, (event: Event) => void>> = { reserved: askShellKeyTurn("reserved"), shortcut: askShellKeyTurn("shortcut"), typing: askShellKeyTurn("typing") };
+
 /**
- * ⌨️ A `document`-level `keydown` listener gated to one shell: fires `handler` only when the
+ * ⌨️ A `keydown` listener gated to one shell and asked in its `turn`: fires `handler` only when the
  * event's target is inside `rootRef.current`, or — for a keystroke that lands on `document`/`body` with
  * nothing focused (the common case for a global hotkey) — when this shell is {@link activeShellRoot}.
- * Replaces the old pattern of an unconditional `window`/`document` keydown listener per shell, under
- * which every mounted shell fired its bound action (and could `preventDefault()` out from under another
- * shell) for every keystroke on the page regardless of which shell the user was actually using.
+ * The root and the handler are read when the key arrives, so a root attached or replaced after the last render is heard.
+ * A handler that takes a key calls `preventDefault()`; the later ones ask `defaultPrevented`.
  * `typing` is for a handler that takes the printable keys nobody claimed: it listens on `window`, behind every shortcut on
- * `document`, whichever of them registered last. On the same target the order is the registration order, which each render
- * can change, so a tool key both armed its tool and was typed into the entry field.
+ * `document`, whichever of them registered last.
  * `reserved` is for the few document shortcuts that must beat the browser and every field: it listens in the capture phase.
  */
-export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, deps: readonly unknown[], stage: "shortcut" | "typing" | "reserved" = "shortcut"): void {
+export function useShellKeydown(rootRef: { readonly current: HTMLElement | null }, handler: (event: KeyboardEvent) => void, turn: ShellKeyTurn = "shortcut"): void {
   const handlerRef = React.useRef(handler);
   handlerRef.current = handler;
-  const root = rootRef.current;
+  const rootRefRef = React.useRef(rootRef);
+  rootRefRef.current = rootRef;
+  const activityRef = React.useRef<Readonly<{ root: HTMLElement; release: () => void }> | null>(null);
+  const follow = React.useCallback((root: HTMLElement | null) => {
+    if ((activityRef.current?.root ?? null) === root) return;
+    activityRef.current?.release();
+    activityRef.current = root ? { root, release: registerShellActivityRoot(root) } : null;
+  }, []);
+  React.useEffect(() => follow(rootRefRef.current.current));
   React.useEffect(() => {
-    if (!root) return;
-    const unregister = registerShellActivityRoot(root);
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
-      const withinThisRoot = target instanceof Node && root.contains(target);
-      if (!withinThisRoot && activeShellRoot() !== root) return;
+    const ask = (event: KeyboardEvent): void => {
+      const root = rootRefRef.current.current;
+      follow(root);
+      if (!shellOwnsInputV1(root, event.target)) return;
       handlerRef.current(event);
     };
-    const listening = stage === "shortcut" ? document : window;
-    const capture = stage === "reserved";
-    listening.addEventListener("keydown", onKeyDown as EventListener, capture);
+    const listening = turn === "shortcut" ? document : window;
+    const capture = turn === "reserved";
+    shellKeyListeners[turn].add(ask);
+    listening.addEventListener("keydown", dispatchShellKeydown[turn], capture);
     return () => {
-      listening.removeEventListener("keydown", onKeyDown as EventListener, capture);
-      unregister();
+      shellKeyListeners[turn].delete(ask);
+      follow(null);
+      if (shellKeyListeners[turn].size === 0) listening.removeEventListener("keydown", dispatchShellKeydown[turn], capture);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the caller's own dependency list, spread intentionally
-  }, [root, ...deps]);
+  }, [turn, follow]);
 }
 
 /** 🕳️ Stable no-op root for {@link useShellKeydown} call sites rendered outside a `ShellScopeProvider` (unit tests, storybook) — the hook's `if (!root) return;` guard makes this permanently inert rather than throwing. */

@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import ts from "typescript";
+import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import authored from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json";
 import {checkHoldAndWaitV1,checkLeaseOrderV1,classifyLeaseResourceV1,leaseOrderPolicyV1,readLeaseOrderPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
@@ -204,3 +205,9 @@ test("the prerequisite is ensured without any storage image mapping held, so the
  expect(run.indexOf("ensureFreshDescriptorEmitterV1(")).toBeGreaterThan(0);
  expect(run.indexOf("ensureFreshDescriptorEmitterV1(")).toBeLessThan(run.indexOf('withRepositoryCacheStoreV1(repoRoot,"dependencies"'));
 });
+
+import contention from "./🧫️fixtures/🥊️contention/🔣️.json" with {type:"json"};
+import contentionSchema from "./🧫️fixtures/🥊️contention/🧬️schema/🔣️.json" with {type:"json"};
+test("a busy emitter releases the recipe before waiting and rechecks the publication",async()=>{for(const row of contention){let recipe=false,busy=true,fresh=false,builds=0,waits=0;const result=await ensureFreshDescriptorEmitterWithV1({inspect:async()=>fresh?{kind:"fresh"}:{kind:"missing"},report:()=>{},publish:async publish=>{recipe=true;builds++;try{await publish(async()=>{fresh=true;});}finally{recipe=false;}},trySerialize:async body=>{if(busy)return false;await body();return true;},serialize:async body=>{expect(recipe,row.id).toBe(false);waits++;busy=false;if(row.peerPublishes)fresh=true;return body();}});expect(waits,row.id).toBe(1);expect(builds,row.id).toBe(row.builds);expect(result,row.id).toBe(row.result);}});
+
+test("contention fixtures agree with an independent SQL state oracle",()=>{expect(new Ajv({strict:true}).validate(contentionSchema,contention)).toBe(true);const db=new Database(":memory:");try{for(const row of contention){const oracle=db.query("select case when ?1 then 1 else 2 end builds, case when ?1 then 'fresh' else 'built' end result").get(Number(row.peerPublishes));expect({builds:row.builds,result:row.result}).toEqual(oracle);}}finally{db.close();}});

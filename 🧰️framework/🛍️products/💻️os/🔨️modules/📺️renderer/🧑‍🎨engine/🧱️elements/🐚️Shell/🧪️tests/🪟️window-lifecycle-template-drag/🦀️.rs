@@ -233,13 +233,15 @@ fn closed_world3d_retires_every_input_and_scene_owner_before_id_reuse() {
     let token = shell.surfaces.world3d_states.try_insert("world".into(), reopened).unwrap_or_else(|_| panic!("reopened id is a fresh generation"));
     assert_ne!(token, retired_token.unwrap());
     assert!(shell.surfaces.world3d_states.get_token(token).is_some());
+    let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 1);
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        shell.surfaces.advance_world3d_retirement_step();
+        caller.turn_funded(1 << 20, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
     }
     assert!(shell.surfaces.retired_world3d_states.is_empty(), "the test drives the retired owner to terminal empty before teardown");
+    caller.finish();
 }
 
 #[test]

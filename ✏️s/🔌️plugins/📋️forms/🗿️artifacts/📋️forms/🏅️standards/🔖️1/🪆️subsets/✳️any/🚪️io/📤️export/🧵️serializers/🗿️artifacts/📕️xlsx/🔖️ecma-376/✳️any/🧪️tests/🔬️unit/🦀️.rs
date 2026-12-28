@@ -21,7 +21,7 @@ async fn xlsx_is_a_real_workbook_of_both_tables_a_third_party_reader_agrees() {
     }).expect("xlsx");
     let IoOutcome { value: IoPayload::Binary(pack), .. } = outcome else { panic!("binary") };
     let snapshot = <semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("xlsx pack");
-    let bytes = semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&snapshot).expect("xlsx bytes");
+    let bytes = semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&snapshot).expect("xlsx bytes");
     let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).expect("calamine opens the workbook");
     assert_eq!(reference.sheet_names(), [DEFINITION_SHEET, RESPONSES_SHEET]);
     for (sheet, grid) in [(DEFINITION_SHEET, definition_rows(&spec)), (RESPONSES_SHEET, response_table(&spec).0)] {

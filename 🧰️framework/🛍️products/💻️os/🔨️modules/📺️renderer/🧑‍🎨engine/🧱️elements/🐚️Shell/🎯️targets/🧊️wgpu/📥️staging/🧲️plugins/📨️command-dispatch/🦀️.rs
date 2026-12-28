@@ -4,6 +4,18 @@
 
 use super::*;
 
+/// 📦️ A prevalidated set of browser Store group projections.
+#[cfg(target_arch = "wasm32")]
+pub struct BrowserGroupStoreProjection {
+    entries: Vec<(ShellExtensionStoreRecord, ProgramBridgeEntry, bool)>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct AdmittedExtensionProgram {
+    program: ProgramBridgeEntry,
+    registration: semio_renderer_wgpu_program_bridge::NativeExtensionRegistration,
+}
+
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "🧪️tests/🦀️.rs"]
 mod native_contribution_tests;
@@ -12,6 +24,32 @@ mod native_contribution_tests;
 /// 🪪️ Compares the exact resident and accepted descriptor identity.
 pub fn native_open_identity_matches<T: PartialEq>(left: (&str, Option<&str>, Option<&str>, &T, &[String], &[String]), right: (&str, Option<&str>, Option<&str>, &T, &[String], &[String])) -> bool {
     left.2.is_some() && left == right
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native_store_refresh_blocked(affected: &std::collections::BTreeSet<String>, protected: &std::collections::BTreeSet<String>) -> bool {
+    affected.iter().any(|id| protected.contains(id))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn collect_native_store_candidate<T>(id: &str, result: Result<Option<T>, String>, prepared: &mut Vec<T>, failures: &mut Vec<(String, String)>) {
+    match result {
+        Ok(Some(candidate)) => prepared.push(candidate),
+        Ok(None) => {},
+        Err(error) => failures.push((id.to_string(), error)),
+    }
+}
+
+/// 🔔️ Retries a Store refresh after a fresh publication or changed owner gate.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_store_refresh_should_run(event: bool, deferred: bool, gate_matches: bool) -> bool {
+    event || deferred && !gate_matches
+}
+
+/// 🧾️ Compares the resident dependency descriptor without retaining its runtime.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_store_resident_fingerprint_matches<T: PartialEq>(old: &(String, Option<String>, Option<String>, T), id: &str, package: Option<&str>, component: Option<&str>, manifest: &T) -> bool {
+    old.0 == id && old.1.as_deref() == package && old.2.as_deref() == component && &old.3 == manifest
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -102,7 +140,7 @@ impl PluginState {
         if self.extensions.len() >= SHELL_EXTENSION_LEDGER_CAPACITY {
             return Err("extension projection capacity exceeded".into());
         }
-        self.extensions.push(ShellExtensionProjection { record, enabled: true, load_status: ShellExtensionLoadStatus::Available, program: None });
+        self.extensions.push(ShellExtensionProjection { record, enabled: true, load_status: ShellExtensionLoadStatus::Available, program: None, #[cfg(not(target_arch = "wasm32"))] native_registration: None });
         Ok(self.extensions.len() - 1)
     }
 
@@ -123,24 +161,90 @@ impl PluginState {
         self.plugin_modules_root.as_ref().map(|modules| semio_renderer_wgpu_program_bridge::native_extension_install_root(modules)).ok_or_else(|| "plugin modules root is unavailable".to_string())
     }
 
-    /// 🔌️ Admits one store record as a program on this host (`install_js_extension` in the browser, `install_native_extension` natively) and registers it as the host of its extension nodes.
-    async fn admit_extension_program(&self, record: &ShellExtensionStoreRecord) -> Result<ProgramBridgeEntry, String> {
-        #[cfg(target_arch = "wasm32")]
-        {
-            let record_json = serde_json::to_string(record).map_err(|error| error.to_string())?;
-            semio_renderer_wgpu_program_bridge::install_js_extension(&record_json, &record.extension_id, &record.version).await
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let native: semio_renderer_wgpu_program_bridge::NativeExtensionRecord = serde_json::from_value(serde_json::to_value(record).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
-            semio_renderer_wgpu_program_bridge::install_native_extension(&self.native_extension_root()?, &native)
-        }
+    /// 🏪️ Validates and synchronizes a freshly read browser Store roster.
+    #[cfg(target_arch = "wasm32")]
+    pub fn sync_browser_extension_authority(answer: &str) -> Result<bool, String> {
+        let answer: serde_json::Value = serde_json::from_str(answer).map_err(|error| format!("extension store answer: {error}"))?;
+        if let Some(error) = answer.get("error").and_then(|value| value.as_str()) { return Err(error.to_string()); }
+        parse_extension_store_records(&answer)?;
+        semio_renderer_wgpu_program_bridge::sync_js_extension_records(&answer.to_string())
     }
 
-    pub async fn load_extension_record(&mut self, record: ShellExtensionStoreRecord) -> Result<(), String> {
+    /// 🏷️ Accepts exact Store metadata only after the Worker confirms its paired roster.
+    #[cfg(target_arch = "wasm32")]
+    pub fn accept_browser_store_groups(&mut self, snapshot: BrowserStoreGroups) -> Result<bool, String> {
+        if !Self::sync_browser_extension_authority(&snapshot.base_roster_json()?)? { return Err("extension-store.roster-changed".into()); }
+        let changed = self.browser_store_groups.as_ref() != Some(&snapshot);
+        if let Some(previous) = &self.browser_store_groups {
+            for id in previous.groups.iter().map(|group| &group.extension_id).chain(previous.failures.iter().map(|failure| &failure.extension_id)) { self.retained_plugin_groups.remove(id); }
+        }
+        for id in snapshot.groups.iter().map(|group| &group.extension_id).chain(snapshot.failures.iter().map(|failure| &failure.extension_id)) { self.retained_plugin_groups.remove(id); }
+        self.browser_store_groups = Some(snapshot);
+        Ok(changed)
+    }
+
+    /// 🛑️ Withdraws stale unmounted group metadata after a failed Store observation.
+    #[cfg(target_arch = "wasm32")]
+    fn invalidate_browser_store_groups(&mut self) -> bool {
+        let Some(snapshot) = self.browser_store_groups.as_mut() else { return false; };
+        let changed = !snapshot.groups.is_empty();
+        for group in snapshot.groups.drain(..) {
+            self.retained_plugin_groups.remove(&group.extension_id);
+            snapshot.failures.push(BrowserStoreGroupFailure { extension_id: group.extension_id, package_hash: group.package_hash, error: "extension-store.metadata-unavailable".into() });
+        }
+        changed
+    }
+
+    /// 🔄️ Synchronizes Store authority without mutating resident extension owners.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn refresh_browser_extension_authority(&self) -> Result<bool, String> {
+        let answer = self.extension_store(serde_json::json!({ "op": "extension-store-list" })).await?;
+        Self::sync_browser_extension_authority(&answer.to_string())
+    }
+
+    /// 📌️ Synchronizes the authoritative roster before directly admitting one installed package.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn verify_browser_extension_record(&self, record: &ShellExtensionStoreRecord) -> Result<(), String> {
+        let answer = self.extension_store(serde_json::json!({ "op": "extension-store-list" })).await?;
+        if !parse_extension_store_records(&answer)?.contains(record)
+            || !semio_renderer_wgpu_program_bridge::sync_js_extension_records(&answer.to_string())?
+        {
+            return Err("extension Store generation is no longer current".into());
+        }
+        Ok(())
+    }
+
+    /// 🔌️ Admits one browser Store record through the guarded resident graph.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn load_extension_record(&mut self, record: ShellExtensionStoreRecord, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Result<(), String> {
+        self.load_browser_store_record(record, terminology, locale).await
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    async fn admit_extension_program(&self, record: &ShellExtensionStoreRecord, expected: Option<semio_renderer_wgpu_program_bridge::NativeExtensionRegistration>, enabled: bool) -> Result<AdmittedExtensionProgram, String> {
+        let native: semio_renderer_wgpu_program_bridge::NativeExtensionRecord = serde_json::from_value(serde_json::to_value(record).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
+        let (program, registration) = semio_renderer_wgpu_program_bridge::install_native_extension(&self.native_extension_root()?, &native, expected, enabled)?;
+        Ok(AdmittedExtensionProgram { program, registration })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn load_extension_record(&mut self, record: ShellExtensionStoreRecord, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Result<(), String> {
+        if let Some(extension) = self.extensions.iter().find(|entry| entry.record == record && entry.program.is_some() && entry.load_status == ShellExtensionLoadStatus::Loaded) {
+            let program = extension.program.as_ref().expect("loaded extension retains its program");
+            let registration = extension.native_registration.as_ref().ok_or("native extension registration missing")?;
+            if !semio_renderer_wgpu_program_bridge::native_extension_registration_is_current(&record.extension_id, program, registration) { return Err("native extension predecessor changed".into()); }
+            return Ok(());
+        }
+        let previous = self.extensions.iter().find(|entry| entry.record.extension_id == record.extension_id && entry.program.is_some()).map(|entry| entry.record.clone());
+        if previous.is_none() && self.plugins.iter().any(|entry| entry.plugin_id == record.extension_id) {
+            return Err(format!("extension {} conflicts with a resident plugin", record.extension_id));
+        }
         let index = self.project_extension_record(record.clone())?;
-        match self.admit_extension_program(&record).await {
-            Ok(program) => {
+        let admitted = self.admit_extension_program(&record, self.extensions[index].native_registration.clone(), self.extensions[index].enabled).await;
+        match admitted {
+            Ok(admitted) => {
+                let program = admitted.program;
+                self.extensions[index].native_registration = Some(admitted.registration);
                 let enabled = self.extensions[index].enabled;
                 self.plugins.retain(|entry| entry.plugin_id != record.extension_id);
                 if enabled {
@@ -148,39 +252,549 @@ impl PluginState {
                 }
                 self.extensions[index].program = Some(program);
                 self.extensions[index].load_status = ShellExtensionLoadStatus::Loaded;
-                semio_renderer_wgpu_program_bridge::set_extension_program_enabled(&record.extension_id, enabled);
                 if enabled {
-                    semio_ui_retained_tree::reconcile::register_extension_host(&record.extension_id, &record.label, |_| Vec::new());
+                    semio_ui_retained_tree::reconcile::register_extension_host(&record.extension_id, record.label.resolve(terminology, locale), |_| Vec::new());
                 }
                 Ok(())
             }
             Err(error) => {
-                self.extensions[index].program = None;
-                self.extensions[index].load_status = ShellExtensionLoadStatus::Failed(error.clone());
-                semio_ui_retained_tree::reconcile::retire_extension_host(&record.extension_id);
-                semio_renderer_wgpu_program_bridge::unregister_extension_program(&record.extension_id);
+                if let Some(previous) = previous {
+                    self.extensions[index].record = previous;
+                } else {
+                    self.extensions[index].load_status = ShellExtensionLoadStatus::Failed(error.clone());
+                }
                 Err(error)
             }
         }
     }
 
-    pub async fn refresh_extension_store(&mut self) -> Result<(), String> {
-        let answer = self.extension_store(serde_json::json!({ "op": "extension-store-list" })).await?;
-        let records: Vec<ShellExtensionStoreRecord> = serde_json::from_value(answer.get("extensions").cloned().ok_or("extension store list missing extensions")?).map_err(|error| error.to_string())?;
-        if records.len() > SHELL_EXTENSION_LEDGER_CAPACITY {
-            return Err("extension store list exceeds projection capacity".into());
+    /// 🧭️ Publishes a Store candidate only after validating the resident graph.
+    #[cfg(target_arch = "wasm32")]
+    async fn load_browser_store_record(&mut self, record: ShellExtensionStoreRecord, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Result<(), String> {
+        validate_extension_record(&record)?;
+        let existing = self.extensions.iter().find(|entry| entry.record.extension_id == record.extension_id);
+        if existing.is_none() && self.extensions.len() >= SHELL_EXTENSION_LEDGER_CAPACITY { return Err("extension projection capacity exceeded".into()); }
+        let previous = existing.and_then(|entry| entry.program.as_ref());
+        if let Some(resident) = self.plugins.iter().find(|entry| entry.plugin_id == record.extension_id) {
+            if !previous.is_some_and(|program| program.same_browser_identity(resident) && program.manifest == resident.manifest) {
+                return Err(format!("extension {} conflicts with a resident plugin", record.extension_id));
+            }
         }
-        let retired: Vec<String> = self.extensions.iter().filter(|entry| !records.iter().any(|record| record.extension_id == entry.record.extension_id)).map(|entry| entry.record.extension_id.clone()).collect();
-        retired.iter().for_each(|id| {
-            semio_ui_retained_tree::reconcile::retire_extension_host(id);
-            semio_renderer_wgpu_program_bridge::unregister_extension_program(id);
-        });
-        self.plugins.retain(|entry| !retired.contains(&entry.plugin_id));
-        self.extensions.retain(|entry| !retired.contains(&entry.record.extension_id));
-        for record in records {
-            let _ = self.load_extension_record(record).await;
-        }
+        let had_program = previous.is_some();
+        if had_program && existing.is_some_and(|entry| entry.record == record && entry.load_status == ShellExtensionLoadStatus::Loaded) { return Ok(()); }
+        let enabled = existing.is_none_or(|entry| entry.enabled);
+        let manifests: Vec<_> = self.plugins.iter().filter(|entry| entry.plugin_id != record.extension_id).map(|entry| entry.manifest.clone()).collect();
+        let record_json = serde_json::to_string(&record).map_err(|error| error.to_string())?;
+        let admission = semio_renderer_wgpu_program_bridge::install_js_extension_checked(&record_json, &record.extension_id, &record.version, |candidate| {
+            let mut planned = manifests;
+            if enabled { planned.push(candidate.manifest.clone()); }
+            semio_framework::manifest::resolve_load_order(&planned).map_err(|error| format!("extension dependency graph: {error:?}"))?;
+            Ok(())
+        }).await;
+        let program = match admission {
+            Ok(program) => program,
+            Err(error) => {
+                if !had_program {
+                    let index = self.project_extension_record(record)?;
+                    self.extensions[index].load_status = ShellExtensionLoadStatus::Failed(error.clone());
+                }
+                return Err(error);
+            }
+        };
+        let index = self.project_extension_record(record.clone())?;
+        self.plugins.retain(|entry| entry.plugin_id != record.extension_id);
+        if enabled { self.plugins.push(program.clone()); }
+        self.retained_plugin_groups.insert(record.extension_id.clone(), PluginGroupMetadata::from_manifest(&program.manifest));
+        self.extensions[index].program = Some(program);
+        self.extensions[index].load_status = ShellExtensionLoadStatus::Loaded;
+        semio_renderer_wgpu_program_bridge::set_extension_program_enabled(&record.extension_id, enabled);
+        if enabled { semio_ui_retained_tree::reconcile::register_extension_host(&record.extension_id, record.label.resolve(terminology, locale), |_| Vec::new()); }
         Ok(())
+    }
+
+    /// 🧾️ Validates Store projections before publishing a prepared browser group.
+    #[cfg(target_arch = "wasm32")]
+    pub fn plan_browser_group_store_projection(&self, candidates: &[ProgramBridgeEntry], fresh_roster: &str) -> Result<BrowserGroupStoreProjection, String> {
+        let answer: serde_json::Value = serde_json::from_str(fresh_roster).map_err(|error| format!("extension store answer: {error}"))?;
+        if let Some(error) = answer.get("error").and_then(|value| value.as_str()) { return Err(error.to_string()); }
+        let records = parse_extension_store_records(&answer)?;
+        let mut ids = std::collections::BTreeSet::new();
+        let mut entries = Vec::new();
+        let mut added = 0;
+        for candidate in candidates {
+            if !ids.insert(candidate.plugin_id.as_str()) { return Err("extension Store returned a duplicate candidate".into()); }
+            let record = records.iter().find(|record| record.extension_id == candidate.plugin_id).ok_or("extension Store candidate is missing")?;
+            if candidate.manifest.version != record.version { return Err("extension Store candidate version changed".into()); }
+            let existing = self.extensions.iter().find(|entry| entry.record.extension_id == candidate.plugin_id);
+            if let Some(resident) = self.plugins.iter().find(|entry| entry.plugin_id == candidate.plugin_id) {
+                let owns_resident = existing.and_then(|entry| entry.program.as_ref()).is_some_and(|program| program.same_browser_identity(resident) && program.manifest == resident.manifest);
+                if !owns_resident { return Err(format!("extension {} conflicts with a resident plugin", candidate.plugin_id)); }
+            }
+            if existing.is_none() { added += 1; }
+            entries.push((record.clone(), candidate.clone(), existing.is_none_or(|entry| entry.enabled)));
+        }
+        if self.extensions.len() + added > SHELL_EXTENSION_LEDGER_CAPACITY { return Err("extension projection capacity exceeded".into()); }
+        Ok(BrowserGroupStoreProjection { entries })
+    }
+
+    /// 📌️ Applies a prevalidated group projection without changing the resident roster.
+    #[cfg(target_arch = "wasm32")]
+    pub fn apply_browser_group_store_projection(&mut self, plan: BrowserGroupStoreProjection, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) {
+        for (record, program, enabled) in plan.entries {
+            let index = match self.extensions.iter().position(|entry| entry.record.extension_id == record.extension_id) {
+                Some(index) => index,
+                None => {
+                    self.extensions.push(ShellExtensionProjection { record: record.clone(), enabled, load_status: ShellExtensionLoadStatus::Available, program: None });
+                    self.extensions.len() - 1
+                }
+            };
+            semio_renderer_wgpu_program_bridge::register_extension_program(&record.extension_id, program.clone(), None);
+            semio_renderer_wgpu_program_bridge::set_extension_program_enabled(&record.extension_id, enabled);
+            self.extensions[index].record = record.clone();
+            self.extensions[index].program = Some(program);
+            self.extensions[index].load_status = ShellExtensionLoadStatus::Loaded;
+            if enabled { semio_ui_retained_tree::reconcile::register_extension_host(&record.extension_id, record.label.resolve(terminology, locale), |_| Vec::new()); }
+        }
+    }
+
+    /// 📥️ Reconciles the authoritative Store listing with this shell's admitted extensions.
+    pub async fn refresh_extension_store(&mut self, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Result<(bool, Vec<String>), String> {
+        let (changed, failures, _) = self.refresh_extension_store_inner(terminology, locale, &std::collections::BTreeSet::new()).await?;
+        Ok((changed, failures))
+    }
+
+    /// 🛑️ Gives an explicit lifecycle action priority over automatic Store preparation.
+    #[cfg(target_arch = "wasm32")]
+    pub fn preempt_browser_store_refresh(&mut self) {
+        if self.browser_store_refresh.take().is_some() {
+            self.deferred_browser_store_refresh = true;
+            self.browser_store_refresh_gate = None;
+        }
+    }
+
+    /// 🧵️ Prepares a browser Store roster and candidate delta outside the interactive Shell turn.
+    #[cfg(target_arch = "wasm32")]
+    pub fn begin_browser_store_refresh(&mut self) {
+        if self.browser_store_refresh.is_some() { self.deferred_browser_store_refresh = true; return; }
+        let projections = self.extensions.clone();
+        let residents = self.plugins.clone();
+        let worker_projections = projections.clone();
+        let worker_residents = residents.clone();
+        let cancel = semio_framework_async::CancelToken::root_now();
+        let worker_cancel = cancel.clone();
+        let active = std::rc::Rc::new(std::cell::Cell::new(false));
+        let worker_active = active.clone();
+        let answer = semio_renderer_wgpu_shell_surfaces::ShellDetached::spawn_waking(async move {
+            let request = async {
+                let initial = semio_renderer_wgpu_program_bridge::read_js_extension_store_groups().await?;
+                let groups = parse_browser_store_groups(&initial)?;
+                let records = parse_extension_store_records(&groups.roster)?;
+                if !Self::sync_browser_extension_authority(&groups.base_roster_json()?)? { return Err("extension-store.roster-changed".into()); }
+                let installed: std::collections::BTreeSet<_> = records.iter().map(|record| record.extension_id.clone()).collect();
+                let suppressed: std::collections::BTreeSet<_> = records.iter().filter(|record| semio_renderer_wgpu_program_bridge::js_plugin_suppressed(&record.extension_id)).map(|record| record.extension_id.clone()).collect();
+                let replacements: Vec<_> = records.iter().filter(|record| groups.groups.iter().any(|group| group.extension_id == record.extension_id) && !suppressed.contains(&record.extension_id)
+                    && !worker_projections.iter().any(|entry| entry.record == **record && entry.program.is_some() && entry.load_status == ShellExtensionLoadStatus::Loaded)).map(|record| record.extension_id.clone()).collect();
+                let removals: Vec<_> = worker_projections.iter().filter(|entry| !installed.contains(&entry.record.extension_id) && entry.program.is_some()).map(|entry| entry.record.extension_id.clone()).collect();
+                let (prepared, prepare_error) = if replacements.is_empty() && removals.is_empty() { (None, None) } else {
+                    let ids: Vec<_> = worker_residents.iter().map(|entry| entry.plugin_id.clone()).collect();
+                    worker_active.set(true);
+                    match semio_renderer_wgpu_program_bridge::prepare_js_store_delta("extension-store-refresh", &replacements, &ids, &removals).await {
+                        Ok(prepared) => (Some(prepared), None),
+                        Err(error) => { worker_active.set(false); (None, Some(error)) },
+                    }
+                };
+                let fresh = semio_renderer_wgpu_program_bridge::read_js_extension_store_groups().await?;
+                let current = parse_browser_store_groups(&fresh)?;
+                if current != groups || !Self::sync_browser_extension_authority(&current.base_roster_json()?)? { return Err("extension-store.roster-changed".into()); }
+                Ok(BrowserStoreCandidate { records, groups: current, prepare_error, replacements, removals, suppressed, prepared })
+            };
+            let result = match semio_framework_async::select2(worker_cancel.cancelled(), request).await {
+                semio_framework_async::Either::Left(()) => Err("extension-store.cancelled".into()),
+                semio_framework_async::Either::Right(answer) => answer,
+            };
+            if result.is_err() { worker_active.set(false); }
+            result
+        });
+        self.browser_store_refresh = Some(BrowserStoreRefresh { projections, residents, cancel, armed: true, active, answer });
+    }
+
+    /// 📬️ Settles a staged Store delta against current Shell owners and graph.
+    #[cfg(target_arch = "wasm32")]
+    pub fn poll_browser_store_refresh(&mut self, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale, protected: &std::collections::BTreeSet<String>) -> Result<Option<(bool, Vec<String>, bool)>, String> {
+        let Some(result) = self.browser_store_refresh.as_mut().and_then(|task| task.answer.take()) else { return Ok(None); };
+        let mut task = self.browser_store_refresh.take().expect("browser Store refresh remains present");
+        task.armed = false;
+        let candidate = match result { Ok(candidate) => candidate, Err(error) => { let changed = self.invalidate_browser_store_groups(); return Ok(Some((changed, vec![error], true))); } };
+        let metadata_changed = match self.accept_browser_store_groups(candidate.groups.clone()) {
+            Ok(changed) => changed,
+            Err(error) => return Ok(Some((false, vec![error], true))),
+        };
+        if let Some(error) = candidate.prepare_error { return Ok(Some((metadata_changed, vec![error], true))); }
+        let projections_match = task.projections.len() == self.extensions.len() && task.projections.iter().zip(&self.extensions).all(|(old, current)| {
+            old.record == current.record && old.enabled == current.enabled && old.load_status == current.load_status && match (&old.program, &current.program) {
+                (None, None) => true,
+                (Some(old), Some(current)) => old.same_browser_identity(current) && old.manifest == current.manifest,
+                _ => false,
+            }
+        });
+        let residents_match = task.residents.len() == self.plugins.len() && task.residents.iter().zip(&self.plugins).all(|(old, current)| old.same_browser_identity(current) && old.manifest == current.manifest && old.package_id == current.package_id && old.component_sha256 == current.component_sha256);
+        let suppressed: std::collections::BTreeSet<_> = candidate.records.iter().filter(|record| semio_renderer_wgpu_program_bridge::js_plugin_suppressed(&record.extension_id)).map(|record| record.extension_id.clone()).collect();
+        if !projections_match || !residents_match || suppressed != candidate.suppressed { return Ok(Some((metadata_changed, vec!["extension-store.roster-changed".into()], true))); }
+        let records = candidate.records;
+        let replacements = candidate.replacements;
+        let removals = candidate.removals;
+        let installed: std::collections::BTreeSet<_> = records.iter().map(|record| record.extension_id.clone()).collect();
+        let selected: std::collections::BTreeSet<_> = replacements.iter().chain(&removals).cloned().collect();
+        let mut deferred = false;
+        let mut changed = metadata_changed;
+        let mut failures: Vec<_> = candidate.groups.failures.iter().map(|failure| format!("{}: {}", failure.extension_id, failure.error)).collect();
+        if !selected.is_empty() {
+            let prepared = candidate.prepared.ok_or("browser Store delta omitted its staged candidates")?;
+            let staged: std::collections::BTreeSet<_> = prepared.entries().iter().map(|entry| entry.plugin_id.clone()).collect();
+            let accounted: std::collections::BTreeSet<_> = staged.iter().cloned().chain(prepared.failures().iter().map(|(id, _)| id.clone())).collect();
+            if replacements.iter().any(|id| !accounted.contains(id)) || staged.iter().any(|id| !replacements.contains(id)) { return Err("extension Store returned a different candidate set".into()); }
+            failures.extend(prepared.failures().iter().map(|(id, error)| format!("{id}: {error}")));
+            for entry in prepared.entries() {
+                let record = records.iter().find(|record| record.extension_id == entry.plugin_id).ok_or("extension Store candidate is missing")?;
+                if entry.manifest.version != record.version { return Err("extension Store candidate version changed".into()); }
+                if !self.extensions.iter().any(|extension| extension.record.extension_id == entry.plugin_id && extension.program.is_some()) && self.plugins.iter().any(|resident| resident.plugin_id == entry.plugin_id) { return Err(format!("extension {} conflicts with a resident plugin", entry.plugin_id)); }
+            }
+            let mut blocked = protected.clone();
+            blocked.extend(prepared.failures().iter().map(|(id, _)| id.clone()));
+            blocked.extend(self.plugins.iter().filter(|entry| !selected.contains(&entry.plugin_id)).map(|entry| entry.plugin_id.clone()));
+            let edges: Vec<_> = self.plugins.iter().chain(self.extensions.iter().filter_map(|entry| entry.program.as_ref())).chain(prepared.entries()).map(|entry| (entry.plugin_id.clone(), entry.manifest.dependencies.iter().map(|dependency| dependency.plugin_id.clone()).collect())).collect();
+            let (safe, held, order) = loop {
+                let (safe, held) = partition_plugin_reload(&selected, &edges, &blocked);
+                if safe.is_empty() { return Ok(Some((metadata_changed, failures, !held.is_empty()))); }
+                let safe_replacements: std::collections::BTreeSet<_> = replacements.iter().filter(|id| safe.contains(*id)).cloned().collect();
+                let mut planned: std::collections::BTreeMap<_, _> = self.plugins.iter().filter(|entry| !safe.contains(&entry.plugin_id)).map(|entry| (entry.plugin_id.clone(), entry.manifest.clone())).collect();
+                for entry in prepared.entries().iter().filter(|entry| safe_replacements.contains(&entry.plugin_id)) {
+                    if self.extensions.iter().find(|extension| extension.record.extension_id == entry.plugin_id).is_none_or(|extension| extension.enabled) { planned.insert(entry.plugin_id.clone(), entry.manifest.clone()); }
+                }
+                let manifests: Vec<_> = planned.values().cloned().collect();
+                match semio_framework::manifest::resolve_load_order(&manifests) {
+                    Ok(order) => break (safe, held, order.into_iter().filter(|id| safe_replacements.contains(id)).collect::<Vec<_>>()),
+                    Err(error) => {
+                        failures.push(format!("extension dependency graph: {error:?}"));
+                        match error {
+                            semio_framework::manifest::DependencyGraphError::MissingDependency { plugin_id, depends_on } | semio_framework::manifest::DependencyGraphError::VersionMismatch { plugin_id, depends_on, .. } => { blocked.insert(plugin_id); blocked.insert(depends_on); }
+                            semio_framework::manifest::DependencyGraphError::Cycle { members } => blocked.extend(members),
+                        }
+                        if partition_plugin_reload(&selected, &edges, &blocked).0 == safe { return Ok(Some((metadata_changed, failures, true))); }
+                    }
+                }
+            };
+            deferred = !held.is_empty();
+            let safe_removals: Vec<_> = removals.iter().filter(|id| safe.contains(*id)).cloned().collect();
+            let safe_replacements: std::collections::BTreeSet<_> = replacements.iter().filter(|id| safe.contains(*id)).cloned().collect();
+            let retained = self.extensions.iter().filter(|entry| installed.contains(&entry.record.extension_id) || held.contains(&entry.record.extension_id)).count();
+            let added = records.iter().filter(|record| (safe_replacements.contains(&record.extension_id) || semio_renderer_wgpu_program_bridge::js_plugin_suppressed(&record.extension_id)) && !self.extensions.iter().any(|entry| entry.record.extension_id == record.extension_id)).count();
+            if retained + added > SHELL_EXTENSION_LEDGER_CAPACITY { return Err("extension projection capacity exceeded".into()); }
+            let entries = match prepared.commit_store_delta(&order, &safe_removals) {
+                Ok(entries) => entries,
+                Err(error) => return Ok(Some((metadata_changed, vec![error], true))),
+            };
+            for id in &safe_removals {
+                semio_renderer_wgpu_program_bridge::unregister_extension_program(id);
+                semio_ui_retained_tree::reconcile::retire_extension_host(id);
+                self.plugins.retain(|entry| entry.plugin_id != *id);
+                self.extensions.retain(|entry| entry.record.extension_id != *id);
+                self.retained_plugin_groups.remove(id);
+                changed = true;
+            }
+            let before_projection = self.extensions.len();
+            self.extensions.retain(|entry| installed.contains(&entry.record.extension_id) || entry.program.is_some());
+            changed |= self.extensions.len() != before_projection;
+            for entry in entries {
+                let record = records.iter().find(|record| record.extension_id == entry.plugin_id).expect("validated Store candidate").clone();
+                let index = self.project_extension_record(record.clone())?;
+                let enabled = self.extensions[index].enabled;
+                self.plugins.retain(|resident| resident.plugin_id != entry.plugin_id);
+                if enabled { self.plugins.push(entry.clone()); }
+                semio_renderer_wgpu_program_bridge::register_extension_program(&entry.plugin_id, entry.clone(), None);
+                semio_renderer_wgpu_program_bridge::set_extension_program_enabled(&entry.plugin_id, enabled);
+                self.retained_plugin_groups.insert(entry.plugin_id.clone(), PluginGroupMetadata::from_manifest(&entry.manifest));
+                self.extensions[index].program = Some(entry);
+                self.extensions[index].load_status = ShellExtensionLoadStatus::Loaded;
+                if enabled { semio_ui_retained_tree::reconcile::register_extension_host(&record.extension_id, record.label.resolve(terminology, locale), |_| Vec::new()); }
+                changed = true;
+            }
+        }
+        let before = self.extensions.len();
+        self.extensions.retain(|entry| installed.contains(&entry.record.extension_id) || entry.program.is_some());
+        changed |= self.extensions.len() != before;
+        for record in records.into_iter().filter(|record| semio_renderer_wgpu_program_bridge::js_plugin_suppressed(&record.extension_id)) {
+            if self.extensions.iter().any(|entry| entry.record.extension_id == record.extension_id && entry.program.is_some()) { deferred = true; continue; }
+            let unchanged = self.extensions.iter().any(|entry| entry.record == record);
+            self.project_extension_record(record)?;
+            changed |= !unchanged;
+        }
+        Ok(Some((changed, failures, deferred)))
+    }
+
+
+    async fn refresh_extension_store_inner(&mut self, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale, protected: &std::collections::BTreeSet<String>) -> Result<(bool, Vec<String>, bool), String> {
+        let answer = self.extension_store(serde_json::json!({ "op": "extension-store-list" })).await?;
+        let records = parse_extension_store_records(&answer)?;
+        #[cfg(target_arch = "wasm32")]
+        {
+            let groups = parse_browser_store_groups(&semio_renderer_wgpu_program_bridge::read_js_extension_store_groups().await?)?;
+            if groups.roster != answer { return Err("extension-store.roster-changed".into()); }
+            self.accept_browser_store_groups(groups)?;
+        }
+        let installed: std::collections::BTreeSet<_> = records.iter().map(|record| record.extension_id.as_str()).collect();
+        #[cfg(target_arch = "wasm32")]
+        if !semio_renderer_wgpu_program_bridge::sync_js_extension_records(&answer.to_string())? {
+            return Ok((false, Vec::new(), false));
+        }
+        let retired: Vec<(String, bool)> = self.extensions.iter().filter(|entry| !installed.contains(entry.record.extension_id.as_str())).map(|entry| (entry.record.extension_id.clone(), entry.program.is_some())).collect();
+        drop(installed);
+        let mut changed = false;
+        let mut failures = Vec::new();
+        let mut deferred = false;
+        for (id, has_program) in retired {
+            if browser_store_change_deferred(has_program, true, protected.contains(&id)) { deferred = true; continue; }
+            if has_program {
+                #[cfg(target_arch = "wasm32")]
+                if let Err(failure) = semio_renderer_wgpu_program_bridge::retire_js_extension(&id).await {
+                    deferred |= failure.contains("extension-store.owner-active");
+                    failures.push(format!("{id}: {failure}"));
+                    continue;
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let registration = self.extensions.iter().find(|entry| entry.record.extension_id == id).and_then(|entry| entry.native_registration.as_ref()).ok_or("native extension registration missing")?;
+                    if let Err(failure) = semio_renderer_wgpu_program_bridge::retire_native_extension_registration(&id, registration) { failures.push(format!("{id}: {failure}")); continue; }
+                }
+                semio_ui_retained_tree::reconcile::retire_extension_host(&id);
+                self.plugins.retain(|entry| entry.plugin_id != id);
+            }
+            self.extensions.retain(|entry| entry.record.extension_id != id);
+            #[cfg(target_arch = "wasm32")]
+            self.retained_plugin_groups.remove(&id);
+            changed = true;
+        }
+        for record in records {
+            let resident = self.extensions.iter().find(|entry| entry.record.extension_id == record.extension_id);
+            if resident.is_some_and(|entry| browser_store_change_deferred(entry.program.is_some(), entry.record != record, protected.contains(&record.extension_id))) { deferred = true; continue; }
+            #[cfg(target_arch = "wasm32")]
+            if semio_renderer_wgpu_program_bridge::js_plugin_suppressed(&record.extension_id) {
+                let unchanged = self.extensions.iter().any(|entry| entry.record == record);
+                self.project_extension_record(record)?;
+                changed |= !unchanged;
+                continue;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if self.suppressed_native_plugins.contains(&record.extension_id) {
+                let unchanged = self.extensions.iter().any(|entry| entry.record == record);
+                self.project_extension_record(record)?;
+                changed |= !unchanged;
+                continue;
+            }
+            if self.extensions.iter().any(|entry| entry.record == record && entry.program.is_some() && entry.load_status == ShellExtensionLoadStatus::Loaded) { continue; }
+            let id = record.extension_id.clone();
+            #[cfg(target_arch = "wasm32")]
+            let admission = self.load_browser_store_record(record, terminology, locale).await;
+            #[cfg(not(target_arch = "wasm32"))]
+            let admission = self.load_extension_record(record, terminology, locale).await;
+            match admission {
+                Ok(()) => changed = true,
+                Err(failure) => {
+                    deferred |= failure.contains("extension-store.owner-active") || failure.contains("extension dependency graph:");
+                    #[cfg(not(target_arch = "wasm32"))]
+                    changed |= self.extensions.iter().any(|entry| entry.record.extension_id == id && entry.program.is_none());
+                    failures.push(format!("{id}: {failure}"));
+                }
+            }
+        }
+        Ok((changed, failures, deferred))
+    }
+
+    /// 🧵️ Prepares a Store watch refresh without holding the Shell interaction checkout.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn begin_native_store_refresh(&mut self) -> Result<(), String> {
+        if self.native_store_refresh.is_some() { self.deferred_native_store_refresh = true; return Ok(()); }
+        let root = self.native_extension_root()?;
+        let projections = self.extensions.clone();
+        let registrations: Vec<_> = self.extensions.iter().filter_map(|extension| extension.native_registration.as_ref().map(|registration| (extension.record.extension_id.clone(), registration.clone()))).collect();
+        let residents = self.plugins.clone();
+        let suppressed = self.suppressed_native_plugins.clone();
+        let worker_root = root.clone();
+        let worker_projections = projections.clone();
+        let worker_suppressed = suppressed.clone();
+        let cancel = semio_framework_async::CancelToken::root_now();
+        let worker_cancel = cancel.clone();
+        let answer = semio_renderer_wgpu_shell_surfaces::ShellDetached::spawn_waking(async move {
+            let pool = semio_renderer_wgpu_host_base::renderer_worker_pool();
+            'refresh: loop {
+                let initial = loop {
+                    if worker_cancel.is_cancelled_now() { return Err("native Store refresh cancelled".to_string()); }
+                    if let Some(publication) = semio_renderer_wgpu_program_bridge::try_pin_current_native_extensions(&worker_root, &[])? { break publication; }
+                    let deadline = pool.now_ms().saturating_add(50);
+                    semio_framework_async::race2(pool.timer().sleep_until(deadline), worker_cancel.cancelled()).await;
+                };
+                let records = initial.current_records().to_vec();
+                drop(initial);
+                let mut prepared = Vec::new();
+                let mut failures = Vec::new();
+                for record in &records {
+                    if worker_cancel.is_cancelled_now() { return Err("native Store refresh cancelled".to_string()); }
+                    let result: Result<Option<semio_renderer_wgpu_program_bridge::PreparedNativeExtension>, String> = async {
+                        let shell: ShellExtensionStoreRecord = serde_json::from_value(serde_json::to_value(record).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
+                        validate_extension_record(&shell)?;
+                        if worker_suppressed.contains(&record.extension_id) { return Ok(None); }
+                        if worker_projections.iter().any(|entry| entry.record == shell && entry.program.is_some() && entry.load_status == ShellExtensionLoadStatus::Loaded) { return Ok(None); }
+                        let candidate = semio_renderer_wgpu_program_bridge::prepare_native_extension(&worker_root, record)?;
+                        candidate.entry().preflight_native_component(&worker_cancel).await?;
+                        Ok(Some(candidate))
+                    }.await;
+                    if worker_cancel.is_cancelled_now() { return Err("native Store refresh cancelled".to_string()); }
+                    collect_native_store_candidate(&record.extension_id, result, &mut prepared, &mut failures);
+                }
+                loop {
+                    if worker_cancel.is_cancelled_now() { return Err("native Store refresh cancelled".to_string()); }
+                    let attempt = match semio_renderer_wgpu_program_bridge::try_pin_current_native_extensions(&worker_root, &prepared) {
+                        Err(error) if error == "prepared extension generation is no longer current" => continue 'refresh,
+                        other => other?,
+                    };
+                    if let Some(publication) = attempt {
+                        if publication.current_records() == records.as_slice() { return Ok((records, prepared, failures, publication)); }
+                        break;
+                    }
+                    let deadline = pool.now_ms().saturating_add(50);
+                    semio_framework_async::race2(pool.timer().sleep_until(deadline), worker_cancel.cancelled()).await;
+                }
+            }
+        });
+        self.native_store_refresh = Some(NativeStoreRefresh { root, registrations, projections, residents, suppressed, cancel, answer });
+        Ok(())
+    }
+
+    /// 📬️ Publishes a detached Store refresh only against the Shell custody it captured.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn poll_native_store_refresh(&mut self, terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale, protected: &std::collections::BTreeSet<String>) -> Result<Option<bool>, String> {
+        let Some(result) = self.native_store_refresh.as_mut().and_then(|task| task.answer.take()) else { return Ok(None); };
+        let task = self.native_store_refresh.take().expect("native Store refresh remains present");
+        let (records, prepared, failures, publication) = result?;
+        let projections_match = task.projections.len() == self.extensions.len() && task.projections.iter().zip(&self.extensions).all(|(old, current)| {
+            old.record == current.record && old.enabled == current.enabled && old.load_status == current.load_status && match (&old.native_registration, &current.native_registration) {
+                (None, None) => true,
+                (Some(old), Some(current)) => old.same_tenure(current),
+                _ => false,
+            } && match (&old.program, &current.program) {
+                (None, None) => true,
+                (Some(old), Some(current)) => old.same_native_identity(current),
+                _ => false,
+            }
+        });
+        let residents_match = task.residents.len() == self.plugins.len() && task.residents.iter().zip(&self.plugins).all(|(old, current)| old.same_native_identity(current));
+        if task.cancel.is_cancelled_now() || self.native_extension_root().ok().as_ref() != Some(&task.root) || !projections_match || !residents_match || task.suppressed != self.suppressed_native_plugins {
+            self.deferred_native_store_refresh = true;
+            return Ok(Some(false));
+        }
+        if publication.current_records() != records.as_slice() { self.deferred_native_store_refresh = true; return Ok(Some(false)); }
+        let failed_ids: std::collections::BTreeSet<_> = failures.iter().map(|(id, _)| id.as_str()).collect();
+        let shell_records: Vec<ShellExtensionStoreRecord> = records.iter().filter(|record| !failed_ids.contains(record.extension_id.as_str())).map(|record| serde_json::from_value(serde_json::to_value(record).map_err(|error| error.to_string())?).map_err(|error| error.to_string())).collect::<Result<_, _>>()?;
+        for record in &shell_records { validate_extension_record(record)?; }
+        let installed: std::collections::BTreeSet<_> = records.iter().map(|record| record.extension_id.as_str()).collect();
+        let retired_ids: Vec<_> = self.extensions.iter().filter(|extension| !installed.contains(extension.record.extension_id.as_str())).map(|extension| extension.record.extension_id.clone()).collect();
+        for (id, error) in &failures { debug_log(&format!("[TRACE] extension Store candidate {id} deferred: {error}")); }
+        let selected: std::collections::BTreeSet<_> = prepared.iter().map(|candidate| candidate.record().extension_id.clone()).chain(failures.iter().map(|(id, _)| id.clone())).chain(retired_ids.iter().cloned()).collect();
+        let mut blocked = protected.clone();
+        blocked.extend(failures.iter().map(|(id, _)| id.clone()));
+        let edges: Vec<_> = self.plugins.iter().chain(self.extensions.iter().filter_map(|extension| extension.program.as_ref())).chain(prepared.iter().map(|candidate| candidate.entry())).map(|entry| (entry.plugin_id.clone(), entry.manifest.dependencies.iter().map(|dependency| dependency.plugin_id.clone()).collect())).collect();
+        let (safe, deferred) = partition_plugin_reload(&selected, &edges, &blocked);
+        if !deferred.is_empty() && safe.is_empty() {
+            self.deferred_native_store_refresh = true;
+            self.native_store_refresh_gate = Some(protected.clone());
+            self.native_store_refresh_gate_residents = self.plugins.iter().map(|entry| (entry.plugin_id.clone(), entry.package_id.clone(), entry.component_sha256.clone(), entry.manifest.clone())).collect();
+            return Ok(Some(false));
+        }
+        let prepared: Vec<_> = prepared.into_iter().filter(|candidate| safe.contains(&candidate.record().extension_id)).collect();
+        let retired_ids: Vec<_> = retired_ids.into_iter().filter(|id| safe.contains(id)).collect();
+        let remaining = self.extensions.iter().filter(|extension| installed.contains(extension.record.extension_id.as_str()) || deferred.contains(&extension.record.extension_id)).count();
+        let added = shell_records.iter().filter(|record| !deferred.contains(&record.extension_id) && !self.extensions.iter().any(|extension| extension.record.extension_id == record.extension_id)).count();
+        if remaining + added > SHELL_EXTENSION_LEDGER_CAPACITY { return Err("extension projection capacity exceeded".into()); }
+        for candidate in &prepared {
+            let id = &candidate.record().extension_id;
+            if !self.extensions.iter().any(|extension| extension.record.extension_id == *id && extension.program.is_some()) && self.plugins.iter().any(|entry| entry.plugin_id == *id) { return Err(format!("extension {id} conflicts with a resident plugin")); }
+        }
+        let expected: Vec<_> = prepared.iter().map(|candidate| {
+            let id = &candidate.record().extension_id;
+            let entry = self.extensions.iter().find(|extension| &extension.record.extension_id == id).and_then(|extension| extension.program.as_ref());
+            semio_renderer_wgpu_program_bridge::native_extension_expected_registration(&task.registrations, id, entry)
+        }).collect::<Result<_, String>>()?;
+        let removals: Vec<_> = self.extensions.iter().filter(|extension| retired_ids.contains(&extension.record.extension_id)).filter_map(|extension| extension.program.as_ref().map(|program| (&extension.record.extension_id, program))).map(|(id, program)| semio_renderer_wgpu_program_bridge::native_extension_expected_registration(&task.registrations, id, Some(program)).and_then(|entry| entry.map(|entry| (id.to_string(), entry)).ok_or_else(|| format!("native extension predecessor missing: {id}")))).collect::<Result<_, String>>()?;
+        let graph_current = (|| -> Result<(), String> {
+        let removed: std::collections::BTreeSet<_> = removals.iter().map(|(id, _)| id.as_str()).collect();
+        let replacements: std::collections::BTreeSet<_> = prepared.iter().map(|candidate| candidate.record().extension_id.as_str()).collect();
+        let mut planned: std::collections::BTreeMap<_, _> = self.plugins.iter().filter(|entry| !removed.contains(entry.plugin_id.as_str()) && !replacements.contains(entry.plugin_id.as_str())).map(|entry| (entry.plugin_id.clone(), entry.manifest.clone())).collect();
+        for candidate in &prepared {
+            let enabled = self.extensions.iter().find(|extension| extension.record.extension_id == candidate.record().extension_id).is_none_or(|extension| extension.enabled);
+            if enabled { planned.insert(candidate.entry().plugin_id.clone(), candidate.entry().manifest.clone()); }
+        }
+        if planned.values().any(|manifest| manifest.dependencies.iter().any(|dependency| removed.contains(dependency.plugin_id.as_str()))) { return Err("a resident plugin depends on a removed extension".into()); }
+        let mut closure: std::collections::BTreeSet<_> = prepared.iter().filter(|candidate| planned.contains_key(&candidate.entry().plugin_id)).map(|candidate| candidate.entry().plugin_id.clone()).collect();
+        let mut pending: Vec<_> = closure.iter().cloned().collect();
+        while let Some(id) = pending.pop() {
+            let manifest = planned.get(&id).ok_or_else(|| format!("plugin dependency missing: {id}"))?;
+            for dependency in &manifest.dependencies {
+                if closure.insert(dependency.plugin_id.clone()) { pending.push(dependency.plugin_id.clone()); }
+            }
+        }
+        let manifests: Vec<_> = closure.iter().map(|id| planned.get(id).cloned().ok_or_else(|| format!("plugin dependency missing: {id}"))).collect::<Result<_, _>>()?;
+        semio_framework::manifest::resolve_load_order(&manifests).map_err(|error| format!("plugin dependency graph: {error:?}"))?;
+            Ok(())
+        })();
+        if let Err(error) = graph_current {
+            debug_log(&format!("[TRACE] extension Store refresh deferred: {error}"));
+            self.deferred_native_store_refresh = true;
+            self.native_store_refresh_gate = Some(protected.clone());
+            self.native_store_refresh_gate_residents = self.plugins.iter().map(|entry| (entry.plugin_id.clone(), entry.package_id.clone(), entry.component_sha256.clone(), entry.manifest.clone())).collect();
+            return Ok(Some(false));
+        }
+        let replacements: Vec<_> = prepared.iter().zip(&expected).map(|(candidate, predecessor)| {
+            let enabled = self.extensions.iter().find(|extension| extension.record.extension_id == candidate.record().extension_id).is_none_or(|extension| extension.enabled);
+            (candidate.record().extension_id.clone(), predecessor.clone(), enabled)
+        }).collect();
+        let published = publication.commit_selected_with_removals(&replacements, &removals)?;
+        let mut changed = false;
+        for (id, _) in &removals {
+            self.plugins.retain(|entry| entry.plugin_id != *id);
+            semio_ui_retained_tree::reconcile::retire_extension_host(id);
+        }
+        let before = self.extensions.len();
+        self.extensions.retain(|extension| installed.contains(extension.record.extension_id.as_str()) || deferred.contains(&extension.record.extension_id));
+        changed |= self.extensions.len() != before;
+        for record in shell_records {
+            if deferred.contains(&record.extension_id) { continue; }
+            let id = record.extension_id.clone();
+            let index = match self.extensions.iter().position(|extension| extension.record.extension_id == id) {
+                Some(index) => { changed |= self.extensions[index].record != record; self.extensions[index].record = record; index },
+                None => { self.extensions.push(ShellExtensionProjection { record, enabled: true, load_status: ShellExtensionLoadStatus::Available, program: None, #[cfg(not(target_arch = "wasm32"))] native_registration: None }); changed = true; self.extensions.len() - 1 },
+            };
+            if let Some(candidate) = prepared.iter().find(|candidate| candidate.record().extension_id == id) {
+                let extension = &mut self.extensions[index];
+                extension.program = Some(candidate.entry().clone());
+                extension.native_registration = Some(published.iter().find(|(owner, _)| owner == &id).expect("committed extension tenure").1.clone());
+                extension.load_status = ShellExtensionLoadStatus::Loaded;
+                self.plugins.retain(|entry| entry.plugin_id != id);
+                if extension.enabled {
+                    self.plugins.push(candidate.entry().clone());
+                    semio_ui_retained_tree::reconcile::register_extension_host(&id, extension.record.label.resolve(terminology, locale), |_| Vec::new());
+                }
+                self.retained_plugin_groups.insert(id, PluginGroupMetadata::from_manifest(&candidate.entry().manifest));
+                changed = true;
+            }
+        }
+        for id in &retired_ids { self.retained_plugin_groups.remove(id); }
+        if !deferred.is_empty() {
+            self.deferred_native_store_refresh = true;
+            self.native_store_refresh_gate = Some(protected.clone());
+            self.native_store_refresh_gate_residents = self.plugins.iter().map(|entry| (entry.plugin_id.clone(), entry.package_id.clone(), entry.component_sha256.clone(), entry.manifest.clone())).collect();
+        }
+        drop(publication);
+        Ok(Some(changed))
     }
 
     /// 🎯️ Refuses an install this target could never complete, BEFORE any install record is minted —
@@ -294,11 +908,20 @@ impl PluginState {
         self.install_plugin_with_intent(plugin_id, false).await
     }
 
+    /// 🔒️ Keeps lifecycle actions exclusive until the owner of the detached work has settled.
+    pub fn plugin_operation_running(&self) -> bool {
+        if self.plugin_install.as_ref().is_some_and(ShellPluginInstall::is_running) { return true; }
+        #[cfg(not(target_arch = "wasm32"))]
+        { self.native_reload.is_some() || self.native_generation_load.is_some() || self.native_group_catalog_load.is_some() || self.native_hub_group_load.is_some() }
+        #[cfg(target_arch = "wasm32")]
+        { self.browser_reload.is_some() || self.browser_hub_refresh.is_some() || self.browser_group_retirement.is_some() }
+    }
+
     async fn install_plugin_with_intent(&mut self, plugin_id: &str, explicit: bool) -> Result<(), String> {
         if self.plugins.iter().any(|entry| entry.plugin_id == plugin_id) {
             return Ok(());
         }
-        if self.plugin_install.is_some() {
+        if self.plugin_operation_running() || (!explicit && self.plugin_install.is_some()) {
             return Err(format!("plugin install already in flight, {plugin_id} not admitted"));
         }
         self.plugin_install_precondition()?;
@@ -356,7 +979,7 @@ impl PluginState {
     /// browser the frame Worker's own request is withdrawn too, so a cancel during a long module fetch
     /// settles the awaited promise now instead of at the end of the fetch.
     pub fn cancel_plugin_install(&mut self) {
-        let settled = matches!(self.plugin_install.as_ref().map(|install| &install.phase), Some(ShellPluginInstallPhase::Failed(_)) | Some(ShellPluginInstallPhase::Cancelled));
+        let settled = self.plugin_install.as_ref().is_some_and(|install| !install.is_running());
         if settled {
             self.plugin_install = None;
             return;
@@ -368,7 +991,7 @@ impl PluginState {
                 semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload(&reload.operation);
             } else if self.browser_hub_refresh.is_some() {
                 semio_renderer_wgpu_program_bridge::cancel_js_plugin_reload("hub discovery");
-            } else {
+            } else if self.browser_group_retirement.is_none() {
                 semio_renderer_wgpu_program_bridge::cancel_js_plugin_install(&install.plugin_id);
             }
         }
@@ -420,4 +1043,70 @@ pub fn validate_extension_record(record: &ShellExtensionStoreRecord) -> Result<(
         return Err("extension store returned an incomplete record".into());
     }
     Ok(())
+}
+
+/// 🏷️ Parses a complete Store metadata snapshot bound to its exact roster.
+#[cfg(target_arch = "wasm32")]
+pub fn parse_browser_store_groups(answer: &str) -> Result<BrowserStoreGroups, String> {
+    let snapshot: BrowserStoreGroups = serde_json::from_str(answer).map_err(|error| format!("extension Store groups: {error}"))?;
+    let roster = snapshot.roster.as_object().ok_or("extension Store roster is invalid")?;
+    if roster.len() != 3 || !roster.contains_key("extensions") { return Err("extension Store roster is invalid".into()); }
+    let store_id = roster.get("storeId").and_then(|value| value.as_str()).ok_or("extension Store identity is missing")?;
+    if store_id.len() != 32 || !store_id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || roster.get("revision").and_then(|value| value.as_u64()).is_none_or(|value| value > 9_007_199_254_740_991) { return Err("extension Store identity is invalid".into()); }
+    let records = parse_extension_store_records(&snapshot.roster)?;
+    let mut owners: std::collections::BTreeMap<_, _> = records.iter().map(|record| (record.extension_id.as_str(), record.package_hash.as_str())).collect();
+    for group in &snapshot.groups {
+        let expected = owners.remove(group.extension_id.as_str()).ok_or("extension Store metadata owner is invalid")?;
+        if expected != group.package_hash || group.package_hash.len() != 64 || !group.package_hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) { return Err("extension Store metadata generation changed".into()); }
+        let mut tags = std::collections::BTreeSet::new();
+        if group.tags.len() > 256 || group.tags.iter().any(|tag| tag.len() > 256 || tag.is_empty() || !tag.split('-').all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())) || !tags.insert(tag)) { return Err("extension Store tags are invalid".into()); }
+        let mut dependencies = std::collections::BTreeSet::new();
+        if group.dependencies.is_empty() || group.dependencies.len() > 256 || group.dependencies.iter().any(|dependency| dependency.plugin_id.is_empty() || dependency.plugin_id.len() > 256 || !dependencies.insert(&dependency.plugin_id) || dependency.version.len() > 256 || !exact_extension_dependency(&dependency.version)) { return Err("extension Store dependencies are invalid".into()); }
+        let record = records.iter().find(|record| record.extension_id == group.extension_id).ok_or("extension Store metadata owner is invalid")?;
+        if group.dependencies[0].plugin_id != record.extends_host { return Err("extension Store host dependency changed".into()); }
+    }
+    for failure in &snapshot.failures {
+        let expected = owners.remove(failure.extension_id.as_str()).ok_or("extension Store metadata owner is invalid")?;
+        if expected != failure.package_hash || failure.package_hash.len() != 64 || !failure.package_hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || failure.error.is_empty() || failure.error.len() > 4096 { return Err("extension Store metadata failure is invalid".into()); }
+    }
+    if !owners.is_empty() { return Err("extension Store metadata is incomplete".into()); }
+    Ok(snapshot)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn exact_extension_dependency(version: &str) -> bool {
+    version.strip_prefix('=').is_some_and(|version| { let parts: Vec<_> = version.split('.').collect(); parts.len() == 3 && parts.iter().all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())) })
+}
+
+#[cfg(target_arch = "wasm32")]
+impl BrowserStoreGroups {
+    /// 📋️ Returns the strictly paired base roster for Worker authority synchronization.
+    pub fn base_roster_json(&self) -> Result<String, String> { serde_json::to_string(&self.roster).map_err(|error| error.to_string()) }
+
+    /// 🧩️ Requires the staged manifest to match its current verified Store group evidence.
+    pub fn matches_store_group_candidate(&self, entry: &ProgramBridgeEntry) -> bool {
+        self.groups.iter().find(|group| group.extension_id == entry.plugin_id).is_some_and(|group| group.tags == entry.manifest.tags && group.dependencies.len() == entry.manifest.dependencies.len() && group.dependencies.iter().zip(&entry.manifest.dependencies).all(|(expected, actual)| expected.plugin_id == actual.plugin_id && expected.version == actual.version.to_string()))
+    }
+}
+
+/// 📋️ Validates a complete authoritative extension Store listing before projection.
+pub fn parse_extension_store_records(answer: &serde_json::Value) -> Result<Vec<ShellExtensionStoreRecord>, String> {
+    let records: Vec<ShellExtensionStoreRecord> = serde_json::from_value(answer.get("extensions").cloned().ok_or("extension store list missing extensions")?).map_err(|error| error.to_string())?;
+    if records.len() > SHELL_EXTENSION_LEDGER_CAPACITY { return Err("extension store list exceeds projection capacity".into()); }
+    let mut installed = std::collections::BTreeSet::new();
+    for record in &records {
+        validate_extension_record(record)?;
+        if !installed.insert(record.extension_id.as_str()) { return Err("extension store listed a duplicate owner".into()); }
+    }
+    Ok(records)
+}
+
+/// 🛡️ Keeps an owned predecessor while the Store offers a replacement or withdrawal.
+pub fn browser_store_change_deferred(resident: bool, changed: bool, protected: bool) -> bool {
+    resident && changed && protected
+}
+
+/// 🔔️ Retries a deferred Store change only after a new event or changed protection.
+pub fn browser_store_refresh_should_run(event: bool, deferred: bool, gate_matches: bool) -> bool {
+    event || deferred && !gate_matches
 }

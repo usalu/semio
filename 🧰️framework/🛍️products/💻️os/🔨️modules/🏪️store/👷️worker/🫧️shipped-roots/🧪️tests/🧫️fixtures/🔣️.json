@@ -1,0 +1,6 @@
+{
+ "byteSize": 200000,
+ "multiplier": 31,
+ "modulus": 251,
+ "chunks": [65536, 65536, 65536, 3392]
+}

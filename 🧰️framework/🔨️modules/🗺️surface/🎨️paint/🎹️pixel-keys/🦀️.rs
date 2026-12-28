@@ -141,6 +141,7 @@ pub enum PixelKeyTool {
     /// 🖌️ Smudge, dodge and burn.
     Retouch(&'static str),
     Bucket,
+    MagicEraser,
     SampleColor,
     Wand,
     Rectangle,
@@ -162,6 +163,7 @@ impl PixelKeyTool {
             "retouchBurn" => Self::Retouch("burn"),
             "paintEraser" => Self::Eraser,
             "paintBucket" => Self::Bucket,
+            "paintMagicEraser" => Self::MagicEraser,
             "sampleColor" => Self::SampleColor,
             "selectWand" => Self::Wand,
             "selectMarquee" => Self::Rectangle,
@@ -181,6 +183,8 @@ pub struct PixelKeyInput<'a> {
     pub ctrl: bool,
     pub meta: bool,
     pub repeat: bool,
+    /// 📏️ The press is the straight-line chord in force.
+    pub line: bool,
 }
 
 /// 🎹️ What one key press asks of the caller: nothing, a camera to publish, a published edit already queued on the host, or a pixel selection to compute.

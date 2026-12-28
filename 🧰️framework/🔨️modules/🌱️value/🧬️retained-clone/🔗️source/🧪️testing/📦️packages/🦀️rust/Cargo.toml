@@ -71,6 +71,10 @@ name = "native_index_projection"
 path = "../../../../../📽️projection/🧪️tests/native-index.rs"
 
 [[test]]
+name = "native_vector_index_projection"
+path = "../../../../../📽️projection/🧪️tests/native-vector-index.rs"
+
+[[test]]
 name = "array_projection"
 path = "../../../../../📽️projection/🧪️tests/array-projection.rs"
 

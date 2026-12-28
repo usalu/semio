@@ -6,8 +6,8 @@
     { "format": "dwg", "file": "map.dwg", "mime": "image/vnd.dwg", "encoding": "base64", "head": "QUMxMDI0" }
   ],
   "limits": {
-    "maximumFileBytes": 262144,
-    "maximumFeatures": 1000
+    "maximumFileBytes": 8388608,
+    "maximumFeatures": 5000
   },
   "map": {
     "positions": [
@@ -133,11 +133,11 @@
   ],
   "refused": [
     {
-      "name": "map.shp",
+      "name": "map.dgn",
       "source": "x",
       "code": "gis.map.import.format",
-      "reason": "map.shp",
-      "de": "KML- oder CSV-Datei"
+      "reason": "map.dgn",
+      "de": "KMZ-, CSV-, WKT-"
     },
     {
       "name": "bad.csv",
@@ -164,18 +164,29 @@
       "name": "many.csv",
       "source": "lat,lon\r\n",
       "row": "1,2\r\n",
-      "repeat": 1001,
+      "repeat": 5001,
       "code": "gis.map.import.features",
-      "reason": "1001",
-      "de": "höchstens 1000 auf"
+      "reason": "5001",
+      "de": "höchstens 5000 auf"
     },
     {"name": "text.csv", "source": "lat,lon\r\nnorth,8\r\n", "code": "gis.map.import.number", "reason": "\"north\" (CSV #2) is not a number", "de": "„north“ (CSV #2) ist keine Zahl"},
-    {"name": "shape.csv", "source": "wkt\r\nCIRCLE (1 2)\r\n", "code": "gis.map.import.shape", "reason": "CIRCLE (1 2)", "de": "kein WKT-POINT"},
+    {"name": "shape.csv", "source": "wkt\r\nCIRCLE (1 2)\r\n", "code": "gis.map.import.shape", "reason": "CIRCLE (1 2)", "de": "keine WKT-Geometrie"},
+    {"name": "british.wkt", "source": "SRID=27700;POINT (530000 180000)", "code": "gis.map.import.crs", "reason": "\"EPSG:27700\"", "de": "„EPSG:27700“"},
+    {"name": "metres.wkt", "source": "POINT (2600000 1200000)", "code": "gis.map.import.unprojected", "reason": "no coordinate system", "de": "kein Koordinatensystem"},
+    {"name": "british.geojson", "source": "{\"type\":\"Point\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::27700\"}},\"coordinates\":[530000,180000]}", "code": "gis.map.import.crs", "reason": "EPSG::27700", "de": "Koordinatensystem"},
+    {"name": "broken.zip", "source": "PK", "code": "gis.map.import.archive", "reason": "truncated", "de": "Archiv"},
     {"name": "short.kml", "source": "<kml><Placemark><Point><coordinates>8</coordinates></Point></Placemark></kml>", "code": "gis.map.import.coordinate", "reason": "\"8\" is not a coordinate", "de": "keine Koordinate"},
     {"name": "other.gpx", "source": "<kml/>", "code": "gis.map.import.root", "reason": "not a GPX file", "de": "keine GPX-Datei"},
     {"name": "far.kml", "source": "<kml><Placemark id=\"p\"><Point><coordinates>0,500</coordinates></Point></Placemark></kml>", "code": "gis.map.import.geometry", "reason": "feature \"p\" has a \"lat\"", "de": "Das Objekt „p“"}
   ],
   "export": [
+    {
+      "format": "wkt",
+      "file": "map.wkt",
+      "mime": "text/plain",
+      "ids": { "positions": ["feature-0", "feature-1"], "routes": ["feature-2"], "regions": ["feature-3"] },
+      "text": "POINT (5.5818 50.603)\nPOINT (5.57 50.6)\nLINESTRING (5.5818 50.603, 5.5825 50.6035)\nPOLYGON ((5.58 50.601, 5.6 50.601, 5.6 50.62, 5.58 50.601))\n"
+    },
     {
       "format": "geojson",
       "file": "map.geojson",

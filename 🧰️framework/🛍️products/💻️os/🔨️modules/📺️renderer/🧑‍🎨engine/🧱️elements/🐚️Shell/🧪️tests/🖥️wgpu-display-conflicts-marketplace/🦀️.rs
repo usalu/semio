@@ -481,6 +481,8 @@ fn the_marketplace_projects_the_store_record_under_its_declared_host_with_enable
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = display_shell();
     let record: ShellExtensionStoreRecord = serde_json::from_str(include_str!("../../../../../../🔌️plugin/🏪️store/📥️installation/🧪️tests/🧫️fixtures/🔣️.json")).expect("the neutral Store record fixture");
+    assert_eq!(record.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De), "Dynamische Erweiterung");
+    assert!(serde_json::to_value(&record).unwrap()["label"].is_object());
     let host = shell.plugins.plugins.first().expect("fixture host").plugin_id.clone();
     shell.plugins.project_extension_record(ShellExtensionStoreRecord { extends_host: host.clone(), ..record.clone() }).expect("record admits");
     marketplace_window_at(&mut shell, &host);

@@ -49,6 +49,26 @@
       "addName": "Tabelle4"
     }
   ],
+  "defaultNames": [
+    {
+      "name": "zero padding and a plus sign do not claim a canonical number",
+      "locale": "en",
+      "sheets": ["Sheet04", "Sheet+4", "Other"],
+      "expected": "Sheet4"
+    },
+    {
+      "name": "only consecutive occupied names delay the result",
+      "locale": "de",
+      "sheets": ["TABELLE7", "Tabelle0008", "tabelle9", "Tabelle6", "Other"],
+      "expected": "Tabelle8"
+    },
+    {
+      "name": "large gap followed by a fully occupied candidate range",
+      "locale": "en",
+      "series": {"start": 1025, "count": 1024},
+      "expected": "Sheet2049"
+    }
+  ],
   "sequences": [
     {
       "name": "rename, reorder, add and remove from navigator rows",

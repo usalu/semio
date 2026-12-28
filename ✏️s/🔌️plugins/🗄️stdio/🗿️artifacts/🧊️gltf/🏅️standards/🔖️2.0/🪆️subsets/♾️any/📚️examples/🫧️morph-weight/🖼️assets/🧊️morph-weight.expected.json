@@ -1,0 +1,19 @@
+{
+  "id": "morph-weight",
+  "nodes": 1,
+  "meshes": 1,
+  "primitives": 1,
+  "materials": 1,
+  "textures": 0,
+  "skins": 0,
+  "morphTargets": 2,
+  "animations": [
+    {
+      "name": "Breathe",
+      "channels": 1
+    }
+  ],
+  "lights": [],
+  "cameras": [],
+  "extensionsUsed": []
+}

@@ -1038,6 +1038,8 @@ pub fn is_framework_reserved_action_id(action: &str) -> bool {
         || is_tool_run_action_id(action)
         || is_time_travel_action_id(action)
         || action == CANCEL_TYPED_OPERATION_ACTION_ID
+        || action == semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID
+        || action == semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID
         || action == semio_framework::HOST_EVENT_ACTION_ID
         || matches!(action, REVERT_TO_COMMAND_ACTION_ID | SET_HISTORY_COMMAND_FILTER_ACTION_ID | NOTE_SHELL_COMMAND_ACTION_ID | RECORD_TUTORIAL_ACTION_ID)
         || matches!(action, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)

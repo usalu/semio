@@ -21,5 +21,50 @@
       "r401c701",
       "r401c702"
     ]
-  ]
+  ],
+  "columnProjection": {
+    "window": "grid:📊",
+    "offset": 915,
+    "rows": 4,
+    "cases": [
+      {
+        "window": "grid:📊",
+        "body": "body",
+        "expected": [
+          915,
+          4
+        ],
+        "expectedRowOffset": 600
+      },
+      {
+        "window": "grid:☃",
+        "body": "body",
+        "expected": [
+          700,
+          3
+        ],
+        "expectedRowOffset": 400
+      },
+      {
+        "window": null,
+        "body": "body",
+        "expected": [
+          700,
+          3
+        ],
+        "expectedRowOffset": 400
+      },
+      {
+        "window": "grid:📊",
+        "body": "unrelated",
+        "expected": [
+          0,
+          8
+        ],
+        "expectedRowOffset": 0
+      }
+    ],
+    "rowOffset": 600,
+    "rowCount": 1
+  }
 }

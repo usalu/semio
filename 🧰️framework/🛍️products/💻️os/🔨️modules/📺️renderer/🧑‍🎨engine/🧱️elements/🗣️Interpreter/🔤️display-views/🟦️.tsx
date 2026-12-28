@@ -3,7 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useContext, useEffect, useRef, useState, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useWorldSceneImageSource } from "../../🌐️World3dHost/🎨️mesh-render/🪟️scene-images/🟦️.ts";
 import {
   Button,
   cn,
@@ -37,7 +38,8 @@ export function activityBorderClass(record: UiNodeRecord): string | undefined {
 
 export function TextView({ record }: { readonly record: UiNodeRecord }) {
   const component = record.component as Extract<Component, { type: "text" }>;
-  const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, `node-${record.id}`);
+  const id = useId();
+  const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, id);
   const level = uiHeadingLevelV1(component.headingLevel);
   const Element = level === null ? "p" : (`h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6");
   const focusToken = component.dataAttributes?.focusToken;
@@ -46,7 +48,7 @@ export function TextView({ record }: { readonly record: UiNodeRecord }) {
     if (focusToken !== undefined) element.current?.focus();
   }, [focusToken]);
   return (
-    <Element ref={element} tabIndex={focusToken === undefined ? undefined : -1} className={cn("text-foreground", component.emphasize || level !== null ? "font-semibold" : "text-sm")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
+    <Element ref={element} tabIndex={focusToken === undefined ? undefined : -1} className={cn("text-foreground", component.emphasize || level !== null ? "font-semibold" : "text-sm", component.dataAttributes?.visuallyHidden === "true" && "sr-only")} data-ui-node-id={record.id} data-ui-node-key={record.key} {...aria}>
       {describedBy}
       {component.value}
     </Element>
@@ -81,14 +83,15 @@ export function ButtonView({ record, context }: { readonly record: UiNodeRecord;
         data-tone={record.style.tone ?? undefined}
         text={component.label}
         icon={resolveControlIconNode(component.icon)}
-        disabled={context.controls.disabled(record) || state.busy}
+        disabled={context.controls.disabled(record)}
+        aria-disabled={state.busy || undefined}
         title={record.accessibility.description ?? undefined}
         aria-label={record.accessibility.label ?? undefined}
         aria-labelledby={context.field?.label}
         aria-describedby={[aria["aria-describedby"], context.field?.describedBy].filter(Boolean).join(" ") || undefined}
         aria-invalid={context.field?.invalid || undefined}
         aria-errormessage={context.field?.invalid ? context.field.error : undefined}
-        className={cn(activityBorderClass(record), record.style.highlighted && "outline outline-2 outline-primary")}
+        className={cn(state.busy ? loadingBorderElementClass : activityBorderClass(record), record.style.highlighted && "outline outline-2 outline-primary")}
         aria-busy={state.busy || record.activity === "loading" || record.activity === "waiting" || undefined}
         onClick={activate}
         {...hoverPreviewEvents(record, input => dispatchTrigger(context, record, "hoverPreview", input))}
@@ -114,8 +117,13 @@ export function KeyValueListView({ record }: { readonly record: UiNodeRecord }) 
 
 type ImageRecord = UiNodeRecord & { readonly component: Extract<Component, { type: "image" }> };
 
+function SceneImage({ record, source }: { readonly record: ImageRecord; readonly source?: string }) {
+  const drawn = useWorldSceneImageSource(source);
+  return <img id={`node-${record.id}`} src={drawn || undefined} alt={record.component.alt ?? ""} className="max-h-64 max-w-full object-contain" data-ui-node-id={record.id} data-ui-node-key={record.key} />;
+}
+
 function renderImage(record: ImageRecord, source?: string) {
-  return <img id={`node-${record.id}`} src={source || undefined} alt={record.component.alt ?? ""} className="max-h-64 max-w-full object-contain" data-ui-node-id={record.id} data-ui-node-key={record.key} />;
+  return <SceneImage record={record} source={source} />;
 }
 
 function RetainedImageView({ record, store, bytes }: { readonly record: ImageRecord; readonly store: UiDocumentStore; readonly bytes: number }) {

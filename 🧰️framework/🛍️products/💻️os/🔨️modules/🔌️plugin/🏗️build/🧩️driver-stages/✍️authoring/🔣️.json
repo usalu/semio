@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "workspace",
+    "repositoryRoot",
+    "sourceRoot",
+    "originalRoot",
+    "mode",
+    "manifest",
+    "cratePath",
+    "pluginId"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "workspace": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repositoryRoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "originalRoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "const": "release"
+    },
+    "manifest": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cratePath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pluginId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    }
+  }
+}

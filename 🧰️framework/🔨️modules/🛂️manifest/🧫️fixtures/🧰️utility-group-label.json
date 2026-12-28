@@ -1,6 +1,16 @@
 {
   "utilities": [
     {
+      "id": "arc",
+      "label": {
+        "native": { "en": "Arc", "de": "Bogen" },
+        "reuse": { "en": "Arc", "de": "Bogen" }
+      },
+      "iconId": "circle",
+      "group": "shapes",
+      "allowsActionsWhileActive": false
+    },
+    {
       "id": "line",
       "label": {
         "native": {
@@ -42,6 +52,17 @@
       },
       "allowsActionsWhileActive": false
     }
+  ],
+  "utilityGroups": {
+    "shapes": {
+      "native": { "en": "Geometry", "de": "Geometrie" },
+      "reuse": { "en": "Geometry", "de": "Geometrie" }
+    }
+  },
+  "paneCases": [
+    { "visible": ["arc", "line"], "expected": { "en": "Shapes", "de": "Formen" } },
+    { "visible": ["line", "arc"], "expected": { "en": "Geometry", "de": "Geometrie" }, "omitInline": true },
+    { "visible": ["arc"], "expected": { "en": "Arc", "de": "Bogen" } }
   ],
   "groupLabel": {
     "en": "Shapes",

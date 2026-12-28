@@ -460,6 +460,7 @@ function Input({ className, type, lazy, value: externalValue, defaultValue, onCh
         setIsEditing(false);
         setLocalValue(type === "number" ? formatNumber(committedValue) : committedValue.toString());
         (e.target as HTMLInputElement).blur();
+        (e.target as HTMLInputElement).closest<HTMLElement>('[role="treeitem"]')?.focus();
       }
     }
     onKeyDown?.(e);

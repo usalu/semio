@@ -1,6 +1,7 @@
 /** 🔀️ Browser journeys of model exchange: GLB, OBJ, PLY and STL import and export checked with independent readers, round trips, history, reload and a 100,000-face import with timings.
  * @see ./exchange.md */
 import assert from "node:assert/strict";
+import { assertSuccessfulImport } from "../import-notices.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BufferGeometry, Matrix4, Mesh, Quaternion, Vector3, type Object3D } from "three";
@@ -201,9 +202,9 @@ export async function read(format: Format, bytes: Buffer): Promise<{ surface: Su
   return { surface: surfaceOf(corners(geometry)), names: [] };
 }
 
-/** 🕸️ The 100,000-quad height field, facing up, as OBJ text. */
-export function grid(): File {
-  const { across, along, side } = GRID;
+/** 🕸️ An upward-facing height field in OBJ text. */
+export function grid(across: number = GRID.across, along: number = GRID.along): File {
+  const { side } = GRID;
   const lines = ["o grid"];
   for (let j = 0; j <= along; j += 1) for (let i = 0; i <= across; i += 1) lines.push(`v ${((i / across - 0.5) * side).toFixed(4)} ${(0.05 * Math.sin(i / 10) * Math.sin(j / 16)).toFixed(4)} ${((j / along - 0.5) * side).toFixed(4)}`);
   const at = (i: number, j: number) => j * (across + 1) + i + 1;
@@ -245,7 +246,7 @@ export default (kit: Kit): Record<string, Journey> => {
   async function importFile(seat: Seat, file: File, mode: keyof typeof MODES, latency: string, effect: () => Promise<unknown>) {
     seat.picker = file;
     await stage(seat, "loadMeshRequest", { mode }, MODES[mode]);
-    await timed(seat, latency, () => submit(seat, "loadMeshRequest"), effect);
+    await assertSuccessfulImport(seat.page, () => timed(seat, latency, () => submit(seat, "loadMeshRequest"), effect));
     assert.equal(seat.picker, null, "the file picker never opened");
     await closePanels(seat);
   }
@@ -287,6 +288,28 @@ export default (kit: Kit): Record<string, Journey> => {
     if (format === "ply" || format === "stl") await importReference(seat, format, true, 1);
     await kit.rendered(seat, MODEL, 200);
     await shot(seat, `io-import-${format}`);
+  };
+
+  const stagedImport: Journey = async seat => {
+    await boot(seat);
+    const across = 45;
+    const along = 30;
+    const file = grid(across, along);
+    assert(Math.ceil(file.bytes.length / 3) * 4 > 65_536, "the encoded fixture must cross the ordinary command limit");
+    assert(file.bytes.length <= 8 * 1024 * 1024, "the fixture must fit the file picker");
+    const { names, surface } = await read("obj", file.bytes);
+    assert.deepEqual(names, ["grid"]);
+    assert.equal(surface.triangles, across * along * 2);
+    assert.equal(surface.points.length, (across + 1) * (along + 1));
+    await importFile(seat, file, "replace", "import staged OBJ", () => until("the complete staged OBJ", async () => {
+      assert.deepEqual(await labels(seat), names);
+      const shown = surfaceOf(await shownTriangles(seat));
+      assert.equal(shown.triangles, surface.triangles);
+      assert.deepEqual(shown.points, surface.points);
+      return true;
+    }));
+    await kit.rendered(seat, MODEL, 200);
+    await shot(seat, "io-import-staged-obj");
   };
 
   const exportJourney = (format: Format): Journey => async seat => {
@@ -468,6 +491,7 @@ export default (kit: Kit): Record<string, Journey> => {
   return {
     "io-export-visibility": exportVisibility,
     ...Object.fromEntries(formats.flatMap(format => [[`io-import-${format}`, importJourney(format)], [`io-export-${format}`, exportJourney(format)], [`io-roundtrip-${format}`, roundTrip(format)]])),
+    "io-import-staged-obj": stagedImport,
     "io-import-undo-redo": undoRedo,
     "io-import-reload": reloadAfterImport,
     "perf-import-100k": hundredThousand,

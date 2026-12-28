@@ -3,7 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
-import { documentSwitchesV1 } from "../🔀️document-switch/🟦️.ts";
+import { serviceRefusalTextV1 } from "../🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1, shellOwnerAfterFirstMountV1 } from "../🗨️dialog-origin/🟦️.ts";
@@ -73,7 +73,7 @@ import {
 import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
 import { droppedPassIsPersonsV1, leftByChoiceV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
 import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
-import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, toolNotificationWindowV1, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
+import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, applySpawnedPanelV1, effectProgramV1, toolNotificationWindowV1, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
 import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
 import { SelectedFileRegistryV1 } from "./🎟️selected-file-operations/🟦️.ts";
 import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -103,12 +103,12 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     captureDialogOrigin, captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, makeOwnedDialog,
     spaceDirectoryHistoriesRef, adoptSharedSpaceAccess, loadedPluginsRef, ensureBackboneWorker, writeLocalDocumentRef,
     recordLocalCatalogRef, navigateShellUri, spawnedAppsRef, spawnedRosterKey, writeUtilityRegister,
-    writeToolRegister, activeToolIdRef, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
+    writeToolRegister, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
     applyHostEffectsRef, refreshUi, refreshSpawnedUi, ensureSpawnedPlugin, requestServiceOperation, hostPorts
   } = core;
   const installPluginRef = useRef(core.installPlugin);
   installPluginRef.current = core.installPlugin;
-  const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef: core.sharedSpaceAccessRef })));
+  const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ documents: core.documents, loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef: core.sharedSpaceAccessRef })));
   useEffect(() => registerLinkedArtifactSource(createLinkedArtifactSourceV1({
     openPrograms: () => {
       const primary = sessionRef.current;
@@ -133,7 +133,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
       const followUpOwner = () => shellOwnerAfterFirstMountV1(effectOwner, captureProgramEffectOwner(baseSession));
       const passOwner = effects.length > 0 && effects.every((effect) => typeof effect === "object" && "dispatchAction" in effect) ? followUpOwner() : effectOwner;
-      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code), leftByChoiceV1(effectOwner.choicesMade, documentSwitchesV1.choiceMark()));
+      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code), leftByChoiceV1(effectOwner.choicesMade, core.documents.documentSwitchesV1.choiceMark()));
       const effectOrigin = effectOwner.presentation;
       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
       if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
@@ -176,13 +176,16 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("setActiveUtility" in effect) {
-          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq: effectOwner.inputSeq });
+          const emitter = effectProgramV1(core, baseSession);
+          if (emitter) nextViewState = applySetActiveUtilityEffect({ program: emitter, writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq: effectOwner.inputSeq });
           continue;
         }
         if ("setActiveTool" in effect) {
           const toolId = effect.setActiveTool.toolId;
-          const changed = (activeToolIdRef.current ?? "") !== toolId;
-          nextViewState = applySetActiveToolEffect({ writeToolRegister, effect, nextViewState });
+          const emitter = effectProgramV1(core, baseSession);
+          if (!emitter) continue;
+          const changed = (emitter.toolCell.read().value ?? "") !== toolId;
+          nextViewState = applySetActiveToolEffect({ program: emitter, writeToolRegister, effect, nextViewState });
           const program = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
           if (!changed || !program) continue;
           const resolved = { ...resolvedTargetViewState(baseSession), activeToolId: toolId || undefined };
@@ -251,7 +254,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const answered = openAgentWorkV1(effectOwner.inputSeq);
           dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: false });
           try {
-            await applyRequestFileOpenEffect({ uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+            await applyRequestFileOpenEffect({ originWindow: activeWindowIdRef.current, uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
           } finally {
             answered();
           }
@@ -265,7 +268,11 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("requestServiceOperation" in effect) {
-          await requestServiceOperation(baseSession, effect.requestServiceOperation, () => isCurrentEffectOwner(effectOwner));
+          await requestServiceOperation(baseSession, effect.requestServiceOperation, () => isCurrentEffectOwner(effectOwner)).catch((error: unknown) => {
+            const told = serviceRefusalTextV1(error, uiLocaleRef.current);
+            if (told === null) throw error;
+            if (isCurrentEffectOwner(effectOwner)) showTransientNoticeRef.current(told, "info", error instanceof Error ? error.message : "installed-service.unavailable");
+          });
           continue;
         }
         if ("replayShellCommand" in effect) {
@@ -315,7 +322,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         value: (current) => {
           if (!isCurrentEffectOwner(effectOwner) || !shellDialogOriginIsCurrentV1(effectOrigin, captureDialogOrigin(current))) return current;
           if (!current) return current;
-          if (isSpawnedPluginSession) return viewStateRewrittenByEffects ? { ...current, viewState: nextViewState } : current;
+          if (isSpawnedPluginSession) return { ...current, viewState: applySpawnedPanelV1(current.viewState, baseSession.viewState, nextViewState) };
           if (!shellDialogSessionIsCurrentV1(current, nextSession)) return current;
           return viewStateRewrittenByEffects ? { ...current, viewState: nextViewState } : current;
         },

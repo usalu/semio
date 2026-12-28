@@ -466,66 +466,73 @@ pub fn step_world3d_interaction(state: &mut World3dState, generation: u64, input
     step
 }
 
-pub fn step_world3d_dynamic_retirement(state: &mut World3dState, context: &mut semio_framework_job::StepContext<'_>) -> bool {
+/// 🧹️ The existing scene ownership fault or the typed failure of its caller-funded retirement.
+#[derive(Debug)]
+pub enum WorldSurfaceCloseFailure { World(WorldDynamicFault), Original(semio_framework_job::OriginalTurnFailure) }
+
+impl From<semio_framework_job::OriginalTurnFailure> for WorldSurfaceCloseFailure {
+    fn from(error: semio_framework_job::OriginalTurnFailure) -> Self { Self::Original(error) }
+}
+
+pub fn step_world3d_dynamic_retirement(state: &mut World3dState, context: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     if context.retirement_should_yield() {
-        return false;
+        return Ok(false);
     }
+    if !state.component_preview_selection.retire_step(context)? { return Ok(false); }
     if let Some(cursor) = state.scene.placeholder_build.as_mut() {
         let grant = context.retained_grant();
-        let closed = context.with_original_effect(grant, |_, effect| cursor.close_step(effect)).ok().flatten().is_some_and(|(closed, _)| closed);
-        if !closed || !cursor.terminal_is_empty() {
-            context.consume_fuel(1);
-            return false;
-        }
+        let Some((closed, work)) = context.with_original_effect(grant, |_, effect| cursor.close_step(effect))? else { return Ok(false); };
+        context.consume_work(work.max(1));
+        if !closed || !cursor.terminal_is_empty() { return Ok(false); }
         state.scene.placeholder_build = None;
-        context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
-    if state.terrain.terrain_pending.is_some() || state.terrain.terrain_build.is_some() {return false;}
+    if state.terrain.terrain_pending.is_some() || state.terrain.terrain_build.is_some() {return Ok(false);}
     if let Some(cursor) = state.overlay.face_overlay_build.as_mut() {
         if !cursor.close_step() || !cursor.terminal_is_empty() {
             context.consume_fuel(1);
-            return false;
+            return Ok(false);
         }
         state.overlay.face_overlay_build = None;
         context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
     if let Some(index) = state.overlay.face_overlay_colors.iter().position(Option::is_some) {
         state.overlay.face_overlay_colors[index] = None;
         context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
     if state.overlay.face_overlay_generation.take().is_some() {
         context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
     if state.overlay.face_overlay_retired_generation.take().is_some() {
         context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
     if !state.assets.asset_io.terminal_is_empty() {
         let _ = state.assets.asset_io.close_step();
         context.consume_fuel(1);
-        return false;
+        return Ok(false);
     }
     if !close_world3d_draw_rebuild_step(&mut state.scene, context) {
-        return false;
+        return Ok(false);
     }
     let Some(mut retirement) = state.retirement.dynamic_retirement.take() else {
-        return true;
+        return Ok(true);
     };
     let complete = retirement.step(&mut state.selection, &mut state.interaction, &mut state.scene, &mut state.bridge, context);
     context.consume_fuel(1);
     if complete && retirement.terminal_is_empty() {
-        return true;
+        return Ok(true);
     }
     state.retirement.dynamic_retirement = Some(retirement);
-    false
+    Ok(false)
 }
 
 pub fn world3d_dynamic_retirement_terminal_is_empty(state: &World3dState) -> bool {
-    state.retirement.dynamic_retirement.is_none()
+    state.component_preview_selection.is_empty()
+        && state.retirement.dynamic_retirement.is_none()
         && state.bridge.scene_bridge.is_none()
         && state.bridge.scene_bridge_close.is_none()
         && state.bridge.scene_bridge_lease.is_none()
@@ -569,7 +576,8 @@ pub fn world3d_dynamic_retirement_terminal_is_empty(state: &World3dState) -> boo
 /// `World3dSnapshot` phase drives belongs here, or its work only advances while something ELSE keeps
 /// the frames coming.
 pub fn world3d_cursor_work_pending(state: &World3dState) -> bool {
-    state.scene.native_mesh_admission.is_some()
+    world_component_selection_pending(state)
+        || state.scene.native_mesh_admission.is_some()
         || state.scene.placeholder_build.is_some()
         || state.terrain.terrain_build.is_some() || state.terrain.terrain_pending.is_some() || state.terrain.terrain_style_pending()
         || state.scene.dynamic_mesh_close.as_ref().is_some_and(|entry| entry.id.starts_with("terrain:"))

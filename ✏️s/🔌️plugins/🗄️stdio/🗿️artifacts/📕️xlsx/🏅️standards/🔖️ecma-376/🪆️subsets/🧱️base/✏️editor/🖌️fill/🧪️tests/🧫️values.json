@@ -1,0 +1,6 @@
+[
+  { "direction": "down", "cells": ["rId1!A1", "rId1!B1", "rId1!A2", "rId1!B2", "rId1!A3", "rId1!B3"], "source": [7, { "formula": "A1+$B$2", "cached": 42 }], "expected": [[2, 0, 7], [2, 1, { "formula": "A2+$B$2" }], [3, 0, 7], [3, 1, { "formula": "A3+$B$2" }]] },
+  { "direction": "right", "cells": ["rId1!A1", "rId1!B1", "rId1!C1", "rId1!A2", "rId1!B2", "rId1!C2"], "source": [null, { "formula": "B2+$C$1" }], "expected": [[1, 1, null], [1, 2, null], [2, 1, { "formula": "C2+$C$1" }], [2, 2, { "formula": "D2+$C$1" }]] },
+  { "direction": "down", "cells": ["rId1!A1", "rId1!A2"], "source": ["001"], "expected": [[2, 0, "001"]] },
+  { "direction": "right", "cells": ["rId1!A1", "rId1!B1"], "source": [true], "expected": [[1, 1, true]] }
+]

@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-lowpoly-lowpoly-commands-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "lowpoly media command owner"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+base64_codec = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-config = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-kit = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-mut-objects = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-mutations = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-view = { workspace = true }
+
+[dev-dependencies]
+serde = { workspace = true }

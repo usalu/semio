@@ -1,3 +1,4 @@
+import { readWgpuExtensionStoreCapability } from "../🌐️browser-host/store-capability.ts";
 import {emptyNativeCatalogV1,readNativeCatalogV1,type NativeCatalogV1} from "@semio-tech/plugin-registry/runtime";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import type { PluginCatalogRowsV1 } from "@semio-tech/framework/plugin-catalog";
@@ -22,6 +23,7 @@ import { publishedPageUrl } from "@semio-tech/assets/published-page";
  * `surfaceSessionFactories` is React-only by construction (a JS `AppSurfaceSessionFactory` closure
  * cannot cross into the renderer wasm); the wgpu twin of that seam is the plugin bridge. */
 export type FrameworkOsWgpuBootOptions = {
+  readonly extensionStoreConfigured?: boolean;
   readonly catalog: PluginCatalogRowsV1;
   readonly nativeCatalog?: NativeCatalogV1;
   readonly rootId?: string;
@@ -65,7 +67,7 @@ export async function bootFrameworkOsWgpu(options: FrameworkOsWgpuBootOptions, e
   const moduleUrl = new URL(publishedPageUrl(options.rendererModuleUrl ?? DEFAULT_RENDERER_MODULE_URL), window.location.href).href;
   const wasmUrl = execution.rendererWasmUrl ?? moduleUrl.replace(/\.js(?=[?#]|$)/u, "_bg.wasm");
   const locale = Locale.fromLanguageTag(descriptor.locks.locale || navigator.language).id as "en" | "de";
-  return mountWgpuBrowserHost(root, { hubPluginDiscovery: options.hubPluginDiscovery, catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
+  return mountWgpuBrowserHost(root, { extensionStoreConfigured: options.extensionStoreConfigured ?? readWgpuExtensionStoreCapability(document), hubPluginDiscovery: options.hubPluginDiscovery, catalog: options.catalog, formatCatalog: options.formatCatalog, nativeCatalog: options.nativeCatalog ?? emptyNativeCatalogV1(), descriptor, locale, mountId: rootId, rendererModuleUrl: moduleUrl, rendererWasmUrl: wasmUrl, plugins, pluginRegistrySelection, frameWorkerUrl: execution.frameWorkerUrl, pageBindings: execution.pageBindings, suppressAutoIntroduction: execution.suppressAutoIntroduction, signal: execution.signal, onProgress: execution.onProgress });
 }
 
 export type { WgpuBootProgress } from "../🌐️browser-host/🟦️.ts";

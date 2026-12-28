@@ -313,6 +313,79 @@
     "progress.sync.done": {
       "en": "[stage] overlay up to date after {seconds} s",
       "de": "[stage] Overlay aktuell nach {seconds} s"
+    },
+    "progress.pool.wait": {
+      "en": "[stage] all {count} overlays are held; waiting",
+      "de": "[stage] alle {count} Overlays sind belegt; warte"
+    },
+    "progress.pool.holder": {
+      "en": "[stage] {overlay}: held by {holder}, stage {stage}, since {since}",
+      "de": "[stage] {overlay}: gehalten von {holder}, Stage {stage}, seit {since}"
+    },
+    "progress.pool.mounted": {"en": "{overlay} keeps {count} disk image(s) that cannot be detached (first: {path}); it is left as it is and another overlay is taken", "de": "{overlay} behält {count} Abbild(er), die sich nicht aushängen lassen (erstes: {path}); es bleibt unangetastet, ein anderes Overlay wird genommen"},
+    "progress.pool.aside": {
+      "en": "[stage] the overlay was not finished; set aside as {directory}",
+      "de": "[stage] das Overlay war nicht fertig; beiseitegelegt als {directory}"
+    },
+    "progress.pool.proof": {
+      "en": "[stage] {count} path(s) differ from the live tree (first {path}); walking",
+      "de": "[stage] {count} Pfad(e) weichen vom Live-Baum ab (zuerst {path}); voller Lauf"
+    },
+    "progress.pool.judged": {
+      "en": "[stage] judged {files} file(s) and {folders} folder(s) in {seconds} s",
+      "de": "[stage] {files} Datei(en) und {folders} Ordner in {seconds} s beurteilt"
+    },
+    "progress.pool.recorded": {
+      "en": "[stage] recorded {paths} written path(s): scanned {files} file(s) and {folders} folder(s) in {seconds} s",
+      "de": "[stage] {paths} geschriebene(n) Pfad(e) vermerkt: {files} Datei(en) und {folders} Ordner in {seconds} s durchsucht"
+    },
+    "proof.differs": {
+      "en": "The overlay {overlay} still differs from the live tree in {count} path(s) after a walk, first {path}",
+      "de": "Das Overlay {overlay} weicht nach einem vollen Lauf noch in {count} Pfad(en) vom Live-Baum ab, zuerst {path}"
+    },
+    "omitted.missing": {
+      "en": "{path} lies below a folder the overlay leaves out; add it to \"needed\" in {list}",
+      "de": "{path} liegt unter einem Ordner, den das Overlay auslässt; in {list} unter \"needed\" eintragen"
+    },
+    "omitted.needed": {
+      "en": "{path} is listed as needed in {list} but the checkout does not have it",
+      "de": "{path} steht in {list} als benötigt, fehlt aber im Checkout"
+    },
+    "sync.reason.proof": {
+      "en": "the overlay differs from the live tree",
+      "de": "das Overlay weicht vom Live-Baum ab"
+    },
+    "progress.pool.proven": {
+      "en": "[stage] took back and compared {count} recorded path(s) in {seconds} s",
+      "de": "[stage] {count} vermerkte(n) Pfad(e) zurückgenommen und verglichen in {seconds} s"
+    },
+    "progress.mirrored": {
+      "en": "[stage] {folder} is in the overlay after {seconds} s",
+      "de": "[stage] {folder} liegt nach {seconds} s im Overlay"
+    },
+    "progress.pool.first": {
+      "en": "[stage] first build proven against {count} tracked file(s)",
+      "de": "[stage] erster Aufbau an {count} versionierten Datei(en) nachgewiesen"
+    },
+    "progress.pool.unlisted": {
+      "en": "[stage] git did not list the ignored folders of {folder} within {seconds} s; walking it",
+      "de": "[stage] git hat die ignorierten Ordner von {folder} nicht innerhalb von {seconds} s gelistet; der Ordner wird durchlaufen"
+    },
+    "progress.pool.strays": {
+      "en": "[stage] {count} .git or 🗑️generated folder(s) were copied instead of linked: {paths}",
+      "de": "[stage] {count} .git- oder 🗑️generated-Ordner wurden kopiert statt verlinkt: {paths}"
+    },
+    "progress.pool.gitless": {
+      "en": "[stage] git cannot list this checkout; the folders with ignored content are walked",
+      "de": "[stage] git kann diesen Checkout nicht listen; die Ordner mit ignorierten Inhalten werden durchlaufen"
+    },
+    "progress.pool.recover": {
+      "en": "[stage] the last run's record is open since its build ended: listing what changed in the overlay since then",
+      "de": "[stage] der Vermerk des letzten Laufs ist seit Ende seines Aufbaus offen: liste auf, was sich seither im Overlay geändert hat"
+    },
+    "progress.phase": {
+      "en": "[stage] {name}: {seconds} s",
+      "de": "[stage] {name}: {seconds} s"
     }
   }
 }

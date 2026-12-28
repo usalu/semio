@@ -136,6 +136,19 @@ async fn resolve_load_order_reports_missing_dependency() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn an_on_demand_dependency_may_be_absent_and_orders_nothing() {
+    let edge = PluginDependency::on_demand("ghost", pin(1, 0, 0));
+    assert_eq!(serde_json::to_value(&edge).unwrap(), serde_json::json!({ "pluginId": "ghost", "version": "=1.0.0", "activation": "on-demand" }));
+    assert_eq!(serde_json::from_value::<PluginDependency>(serde_json::json!({ "pluginId": "ghost", "version": "=1.0.0", "activation": "on-demand" })).unwrap(), edge);
+    let alone = vec![manifest("a", "1.0.0", vec![edge.clone()]).await];
+    assert_eq!(resolve_load_order(&alone).unwrap(), vec!["a"]);
+    let both = vec![manifest("a", "1.0.0", vec![edge.clone()]).await, manifest("ghost", "1.0.0", vec![]).await];
+    assert_eq!(resolve_load_order(&both).unwrap(), vec!["a", "ghost"]);
+    let outdated = vec![manifest("a", "1.0.0", vec![edge]).await, manifest("ghost", "2.0.0", vec![]).await];
+    assert!(matches!(resolve_load_order(&outdated), Err(DependencyGraphError::VersionMismatch { .. })));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn resolve_load_order_reports_version_mismatch() {
     let manifests = vec![manifest("a", "1.0.0", vec![PluginDependency::new("b", pin(2, 0, 0))]).await, manifest("b", "1.0.0", vec![]).await];
     let error = resolve_load_order(&manifests).unwrap_err();
@@ -185,7 +198,7 @@ async fn dependents_returns_direct_dependents_sorted() {
 async fn plugin_manifest_dependencies_and_contributions_default_absent_on_the_wire() {
     let bare = serde_json::json!({
         "pluginId": "flow",
-        "label": "Flow",
+        "label": { "native": { "en": "Flow", "de": "Flow" }, "reuse": { "en": "Flow", "de": "Flow" } },
         "version": "1.0.0",
         "apps": [],
         "examples": [],

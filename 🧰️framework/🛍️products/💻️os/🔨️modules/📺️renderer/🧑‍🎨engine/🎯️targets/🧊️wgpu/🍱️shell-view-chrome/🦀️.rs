@@ -6,9 +6,9 @@ extern crate infinite_canvas as infinite_world;
 extern crate semio_os_kernel as store_sync;
 use semio_renderer_wgpu_shell_frame_pumps::ActionsGesture;
 use semio_renderer_wgpu_shell_actions::ActionsCtx;
-use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, utility_subtree_has_active_path};
 #[cfg(any(test, feature = "testkit"))]
-use semio_renderer_wgpu_shell_async::{chrome_group_border, utility_subtree_has_active_path};
+use semio_renderer_wgpu_shell_async::chrome_group_border;
 use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ShellChromeBuildState, ShellTransientNotice, chrome_tooltip_ready, shell_control_hotkey_badge, window_measures_surface_id, window_projection_surface_id};
 use semio_renderer_wgpu_shell_commands::CommandState;
 use semio_renderer_wgpu_shell_directory::DirectoryState;

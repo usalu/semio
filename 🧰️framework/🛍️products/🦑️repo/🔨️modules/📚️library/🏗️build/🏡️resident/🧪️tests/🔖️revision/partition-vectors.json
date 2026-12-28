@@ -1,0 +1,16 @@
+[
+  {
+    "id": "same",
+    "door": "a",
+    "kernel": "b",
+    "other": "b",
+    "equal": true
+  },
+  {
+    "id": "changed-kernel",
+    "door": "a",
+    "kernel": "b",
+    "other": "c",
+    "equal": false
+  }
+]

@@ -16,6 +16,41 @@
       "retained": true
     },
     {
+      "name": "Mount Payload Somebody Holds Stays In Place",
+      "fault": "mount-payload-held",
+      "retained": false
+    },
+    {
+      "name": "Mount Payload Of An Unanswered Check Stays In Place",
+      "fault": "mount-payload-unknown",
+      "retained": false
+    },
+    {
+      "name": "Mount Payload Goes Back When Somebody Appears",
+      "fault": "mount-payload-returned",
+      "retained": false
+    },
+    {
+      "name": "Partition Somebody Holds Is Not Retained",
+      "fault": "retain-held",
+      "retained": false
+    },
+    {
+      "name": "Partition Goes Back When Somebody Appears",
+      "fault": "retain-returned",
+      "retained": false
+    },
+    {
+      "name": "Partition With Volume Content Waits The Quiet Time",
+      "fault": "volume-content",
+      "retained": true
+    },
+    {
+      "name": "Incomplete Birth Somebody Holds Is Not Retained",
+      "fault": "incomplete-held",
+      "retained": false
+    },
+    {
       "name": "Linked Mount Entry Is Retained In Place",
       "fault": "mount-link",
       "retained": false
@@ -64,6 +99,26 @@
       "name": "Interrupted Swap Completed Attached Is Detached Then Retained",
       "fault": "swap-pending-attached",
       "retained": true
+    },
+    {
+      "name": "Payload Beside A Usage Record Stays In Place",
+      "fault": "payload-usage",
+      "retained": false
+    },
+    {
+      "name": "Payload Under A Torn Anchor Stays In Place",
+      "fault": "payload-torn-anchor",
+      "retained": false
+    },
+    {
+      "name": "Attached Payload Without Receipt Stays In Place",
+      "fault": "payload-attached",
+      "retained": false
+    },
+    {
+      "name": "Used Partition With Empty Anchor And Usage Stays In Place",
+      "fault": "payload-in-use-torn",
+      "retained": false
     }
   ]
 }

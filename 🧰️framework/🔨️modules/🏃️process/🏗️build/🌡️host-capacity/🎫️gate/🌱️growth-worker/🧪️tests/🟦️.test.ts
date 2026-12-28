@@ -41,6 +41,7 @@ class Worker extends EventEmitter {
   }
 }
 
+
 const setup = (ask: {megabytes:number;floor:number}, waitMilliseconds = 5000) => {
   const worker = new Worker(), stop = new AbortController(), diagnostic: string[] = [];
   const original = {SEMIO_TOOL_REPO: "/registered/repo", SEMIO_HOST_CAPACITY_GRANT: "parent-grant", SEMIO_HOST_CAPACITY_PLAN: "exact parent plan"};

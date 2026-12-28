@@ -1,0 +1,23 @@
+{
+ "about": "An ignored native bench of a whole drawing by history length. Writing only; not compiled.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-os-store-test-support = { path = \"../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-os-store-test-support = { path = \"../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust\" }\nsemio-framework-trace = { path = \"../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🦀️.rs",
+   "find": "mod first_release_tests;\n",
+   "replace": "mod first_release_tests;\n\n#[cfg(test)]\n#[path = \"🧪️tests/🏋️history-length/🦀️.rs\"]\nmod history_length_bench;\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/history-bench/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🧪️tests/🏋️history-length/🦀️.rs"
+  }
+ ]
+}

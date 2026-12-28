@@ -6,7 +6,7 @@ use semio_s_artifact_cad_cad_modes::annotations::{annotation_caption, annotation
 use semio_s_artifact_cad_cad_model::snapshot::{CadAnnotation, CadConstructionPlane};
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::layer_name, editor::cad::terminology::material_name, editor::cad::terminology::CadLabels};
 use semio_s_artifact_cad_cad_kit::{cad_tree_item_static, ui_label, ui_value_bool, ui_value_list, ui_value_map, ui_value_text, CadPlayRuntime, CadPlayView, CAD_INTERACTION_DOMAIN, CAD_PLAY_CONTROLLER_ID};
-use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadObject};
+use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadGeometry, CadObject};
 use semio_s_artifact_cad_cad_model::snapshot::{cad_material, CadLayer};
 use semio_s_artifact_cad_cad_inferences::{CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC};
 use semio_s_artifact_cad_cad_model::{snapshot::CadNode, snapshot::CadPaneId, snapshot::CadReference, snapshot::CadSnapshot};
@@ -14,7 +14,7 @@ use semio_plugin::plugin_app_close_prelude::{BuiltNode, RowActionPlacement};
 use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_action;
 use semio_plugin::row_target;
-use semio_plugin::tree_window_item;
+use semio_plugin::tree_window_indexed_item;
 use semio_ui_locale::LabelText;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -29,6 +29,9 @@ use semio_plugin::UiText;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 use semio_ui_contract as ui;
+
+#[path = "🧊️topology/🦀️.rs"]
+mod topology;
 
 //#region 🔖️Constants
 pub const CAD_PLAY_BODY_ARTIFACT: &str = "cad.play.artifact";
@@ -61,7 +64,7 @@ fn ui_key(value: &str) -> UiAssemblyResult<UiText> {
 /// tree-level `interactionSelect` binding and `granularity` makes this row a pick target of it, so a
 /// pane of objects costs zero `UiValue` arena credit (the per-row pick map is what pushed a
 /// 24-object document past the one-page argument arena before 2026-09-17).
-pub fn object_tree_item(windows: &TreeWindows<'_>, id_suffix: &str, object: &CadObject, labels: &CadLabels, axes: Option<(semio_ui_locale::Terminology, semio_ui_locale::Locale)>) -> UiAssemblyResult<BuiltNode> {
+pub fn object_tree_item(windows: &TreeWindows<'_>, id_suffix: &str, object: &CadObject, geometry: Option<&CadGeometry>, labels: &CadLabels, axes: Option<(semio_ui_locale::Terminology, semio_ui_locale::Locale)>) -> UiAssemblyResult<BuiltNode> {
     let mut item = ui::tree_item(ui_label(&object_name(object, axes))?)
         .try_id(object.id.clone())
         .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "cad object row id admission failed"))?
@@ -72,7 +75,12 @@ pub fn object_tree_item(windows: &TreeWindows<'_>, id_suffix: &str, object: &Cad
     if !object.typology.is_empty() {
         item = item.description(UiText::try_from_string(typology_label(&object.typology, labels).to_string()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "cad object description admission failed"))?);
     }
-    tree_window_item(windows, item, &object.id, false, &object.primitives, |primitive| {
+    let topology = topology::snapshot(object, geometry).zip(axes.map(|(_, locale)| locale));
+    tree_window_indexed_item(windows, item, &object.id, false, object.primitives.len() + usize::from(topology.is_some()), |index| {
+        if let Some((brep, locale)) = topology {
+            if index == 0 { return topology::branch(windows, object, geometry, brep, locale); }
+        }
+        let primitive = &object.primitives[index - usize::from(topology.is_some())];
         cad_tree_item_static(format!("cad-primitive:{id_suffix}:{}:{}", object.id, primitive.primitive_id), format!("{}: {}", primitive.slot, primitive.primitive_id), Some("hexagon"))
     })
 }
@@ -250,8 +258,8 @@ pub fn document_tree_highlighted_ids(document: &CadSnapshot, runtime: &CadPlayRu
 /// 🌳️ One pane's object section: namespaced by `id_suffix`, always expanded, windowed against the
 /// host's own open/scroll state so the section reports its full `total` and materialises only the
 /// rows on screen.
-pub(crate) fn document_pane_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, label: LabelText, id_suffix: &str, objects: &[CadObject], labels: &CadLabels, axes: Option<(semio_ui_locale::Terminology, semio_ui_locale::Locale)>) -> UiAssemblyResult<PanelTreeBuilder> {
-    builder.window_section_or_placeholder(windows, &format!("cad-play-document.{id_suffix}"), Some(ui_label(label.as_str())?), true, objects, |object| object_tree_item(windows, id_suffix, object, labels, axes), ui_label(labels.none_placeholder.as_str())?)
+pub(crate) fn document_pane_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, label: LabelText, id_suffix: &str, objects: &[CadObject], geometry: Option<&CadGeometry>, labels: &CadLabels, axes: Option<(semio_ui_locale::Terminology, semio_ui_locale::Locale)>) -> UiAssemblyResult<PanelTreeBuilder> {
+    builder.window_section_or_placeholder(windows, &format!("cad-play-document.{id_suffix}"), Some(ui_label(label.as_str())?), true, objects, |object| object_tree_item(windows, id_suffix, object, geometry, labels, axes), ui_label(labels.none_placeholder.as_str())?)
 }
 
 /// 🌳️ One pane's references section: collapsed by default, "(none)"-placeholder when empty.
@@ -277,13 +285,13 @@ pub fn build_document_tree(envelope: &CadPlayView, labels: &CadLabels, windows: 
     let objects_of = move |wanted: CadPaneId| -> &[CadObject] { panes[wanted.index()].as_slice() };
 
     let mut builder = PanelTreeBuilder::new("cad-play-document")?.interaction_domain(CAD_PLAY_CONTROLLER_ID, CAD_INTERACTION_DOMAIN)?;
-    builder = document_pane_section(builder, windows, labels.pane_shape, "shape", objects_of(CadPaneId::Shape), labels, envelope.axes)?;
+    builder = document_pane_section(builder, windows, labels.pane_shape, "shape", objects_of(CadPaneId::Shape), envelope.panes.pane(CadPaneId::Shape).geometry(CadPaneId::Shape), labels, envelope.axes)?;
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_SHAPE, labels)?;
-    builder = document_pane_section(builder, windows, labels.pane_building, "building", objects_of(CadPaneId::Building), labels, envelope.axes)?;
+    builder = document_pane_section(builder, windows, labels.pane_building, "building", objects_of(CadPaneId::Building), envelope.panes.pane(CadPaneId::Building).geometry(CadPaneId::Building), labels, envelope.axes)?;
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_BUILDING, labels)?;
-    builder = document_pane_section(builder, windows, labels.pane_energy, "energy", objects_of(CadPaneId::Energy), labels, envelope.axes)?;
+    builder = document_pane_section(builder, windows, labels.pane_energy, "energy", objects_of(CadPaneId::Energy), envelope.panes.pane(CadPaneId::Energy).geometry(CadPaneId::Energy), labels, envelope.axes)?;
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_ENERGY, labels)?;
-    builder = document_pane_section(builder, windows, labels.pane_structure_classic, "structure-classic", objects_of(CadPaneId::StructureClassic), labels, envelope.axes)?;
+    builder = document_pane_section(builder, windows, labels.pane_structure_classic, "structure-classic", objects_of(CadPaneId::StructureClassic), envelope.panes.pane(CadPaneId::StructureClassic).geometry(CadPaneId::StructureClassic), labels, envelope.axes)?;
     builder = artifact_references_section(builder, windows, document, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC, labels)?;
     if !document.layers.is_empty() {
         let members = |layer: &CadLayer| shown.iter().flatten().filter(|object| object.styling.layer.as_ref() == Some(&layer.id)).count();

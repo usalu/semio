@@ -1,6 +1,8 @@
 import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import keys from "./group-keys.json";
 import { Panel } from "../🖼️Panel/🟦️.tsx";
 import { singleTreeLeaf, type PanelTabNode } from "./🟦️.tsx";
 
@@ -22,6 +24,32 @@ const selected = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('
 const body = (root: HTMLElement) => root.querySelector('[data-slot="panel-content"]')?.textContent ?? "";
 
 describe("🗂️ Panel group tab press", () => {
+  it.each(keys)("navigates from $start with $key without folding the selected group", async ({ start, key, target, body: label }) => {
+    const user = userEvent.setup();
+    const { container, getByRole } = render(<Host />);
+    const initial = getByRole("tab", { name: start });
+    if (initial.getAttribute("aria-selected") !== "true") await user.click(initial);
+    initial.focus();
+    await user.keyboard(`{${key}}`);
+    const destination = getByRole("tab", { name: target });
+    expect(document.activeElement === destination).toBe(true);
+    expect(selected(container)).toEqual([target]);
+    expect(body(container)).toContain(label);
+    expect([...container.querySelectorAll('[role="tab"][tabindex="0"]')]).toEqual([destination]);
+  });
+
+  it("keeps a single entry after folding and never submits the surrounding editor form", async () => {
+    const user = userEvent.setup();
+    let submits = 0;
+    const { container, getByRole } = render(<form onSubmit={event => { event.preventDefault(); submits++; }}><Host /></form>);
+    await user.click(getByRole("tab", { name: "Transfer" }));
+    await user.keyboard("{Enter}");
+    expect(submits).toBe(0);
+    expect(selected(container)).toEqual([]);
+    expect(container.querySelectorAll('[role="tab"][tabindex="0"]')).toHaveLength(1);
+    expect(getByRole("button", { name: "Command" }).tabIndex).toBe(0);
+  });
+
   it("keeps the highlighted group and the body in agreement after each press", () => {
     const { container } = render(<Host />);
     const tab = (name: string) => [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find((candidate) => candidate.textContent === name) as HTMLElement;

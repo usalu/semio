@@ -4,6 +4,8 @@ def covers(need, have):
     behind = []
     for origin in sorted(need):
         want = need[origin]
+        if (want["segment"], want["bytes"]) == (0, 0):
+            continue
         held = have.get(origin)
         if held is None or (held["segment"], held["bytes"]) < (want["segment"], want["bytes"]):
             behind.append(origin)

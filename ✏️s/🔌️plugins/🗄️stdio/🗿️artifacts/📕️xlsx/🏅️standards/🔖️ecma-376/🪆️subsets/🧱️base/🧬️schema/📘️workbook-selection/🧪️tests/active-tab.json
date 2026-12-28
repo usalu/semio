@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "no-view",
+      "views": [],
+      "result": null
+    },
+    {
+      "name": "first-view-no-tab",
+      "views": [
+        null,
+        "2"
+      ],
+      "result": null
+    },
+    {
+      "name": "active",
+      "views": [
+        "  +002  "
+      ],
+      "result": 2
+    },
+    {
+      "name": "negative-zero",
+      "views": [
+        "-000"
+      ],
+      "result": 0
+    },
+    {
+      "name": "negative",
+      "views": [
+        "-1"
+      ],
+      "result": null
+    },
+    {
+      "name": "internal-whitespace",
+      "views": [
+        "1 2"
+      ],
+      "result": null
+    },
+    {
+      "name": "overflow",
+      "views": [
+        "4294967296"
+      ],
+      "result": null
+    },
+    {
+      "name": "empty",
+      "views": [
+        ""
+      ],
+      "result": null
+    }
+  ]
+}

@@ -9,7 +9,7 @@
   addEventListener("unhandledrejection", (event) => H.log.push("unhandled " + String(event.reason).slice(0, 200)));
   const inputClick = HTMLInputElement.prototype.click;
   HTMLInputElement.prototype.click = function () {
-    if (this.type === "file") return void H.picks.push(this);
+    if (this.type === "file" && !window.__rasterNativeChooser) return void H.picks.push(this);
     return inputClick.call(this);
   };
   const make = URL.createObjectURL.bind(URL);
@@ -38,7 +38,15 @@
       await sleep(100);
     }
   });
-  const named = (selector, text) => [...document.querySelectorAll(selector)].find((e) => e.textContent.trim().replace(/^\d/, "").replace(/…$/, "") === text);
+  /* A menu entry reads as its number, its label and then a shortcut or a description. */
+  H.entryIs = (entry, label) => {
+    const text = entry.trim().replace(/^\d/, "");
+    return text.startsWith(label) && !/^[ A-Za-z0-9]/.test(text.slice(label.length).replace(/^…/, "").replace(/^There /, "⌘"));
+  };
+  const named = (selector, text) => [...document.querySelectorAll(selector)].find((e) => H.entryIs(e.textContent, text));
+  /* A slow export answers after the next request, so an answer counts only with the format it was asked for. */
+  const extensions = { PNG: "png", JPEG: "jpe?g", SVG: "svg", PDF: "pdf", WebP: "webp", TIFF: "tiff?", BMP: "bmp", GIF: "gif", JSON: "json" };
+  H.exported = (files, from, format) => files.slice(from).find(([name]) => !extensions[format] || new RegExp("[.](" + extensions[format] + ")$", "i").test(name));
   H.menu = async (top, item) => {
     named("[role=menubar] button", top).click();
     const entry = await until(() => named("[role=menu] [role^=menuitem]", item), 5000);
@@ -79,11 +87,15 @@
   H.button = (text) => [...document.querySelectorAll("button, [role=button]")].find((e) => e.textContent.trim() === text && e.getClientRects().length);
   H.exportAs = async (format) => {
     const count = H.out.length;
+    const own = () => [H.button("Execute")].find((button) => button?.id.toLowerCase().includes(".export" + format.toLowerCase().replace(/[^a-z]/g, "") + "-"));
     const chosen = await H.menu("File", "Export " + format);
     if (chosen !== "ok") return null;
-    const execute = await until(() => H.out.length > count || H.button("Execute"), 8000);
-    if (execute && execute !== true) execute.click();
-    return (await until(() => H.out.length > count, 90000)) ? H.out.at(-1) : null;
+    const execute = await until(() => H.exported(H.out, count, format) || own(), 8000);
+    if (execute && execute instanceof Element) {
+      const ready = () => [own()].find((button) => button && button.getAttribute("aria-disabled") !== "true");
+      (await until(ready, 20000))?.click();
+    }
+    return (await until(() => H.exported(H.out, count, format), 90000)) ?? null;
   };
   H.pixels = async (blob) => {
     const bitmap = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });

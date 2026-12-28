@@ -1,0 +1,306 @@
+{
+ "factors": [
+  {
+   "unit": "px",
+   "factor": 1
+  },
+  {
+   "unit": "mm",
+   "factor": 3.779527559055118
+  },
+  {
+   "unit": "cm",
+   "factor": 37.795275590551185
+  },
+  {
+   "unit": "in",
+   "factor": 96
+  },
+  {
+   "unit": "pt",
+   "factor": 1.3333333333333333
+  },
+  {
+   "unit": "pc",
+   "factor": 16
+  }
+ ],
+ "formats": [
+  {
+   "pixels": 0,
+   "unit": "mm",
+   "locale": "en",
+   "text": "0 mm"
+  },
+  {
+   "pixels": 0,
+   "unit": "mm",
+   "locale": "de",
+   "text": "0 mm"
+  },
+  {
+   "pixels": 96,
+   "unit": "in",
+   "locale": "en",
+   "text": "1 in"
+  },
+  {
+   "pixels": 96,
+   "unit": "in",
+   "locale": "de",
+   "text": "1 in"
+  },
+  {
+   "pixels": 100,
+   "unit": "mm",
+   "locale": "en",
+   "text": "26.46 mm"
+  },
+  {
+   "pixels": 100,
+   "unit": "mm",
+   "locale": "de",
+   "text": "26,46 mm"
+  },
+  {
+   "pixels": -37.3,
+   "unit": "cm",
+   "locale": "en",
+   "text": "-0.987 cm"
+  },
+  {
+   "pixels": -37.3,
+   "unit": "cm",
+   "locale": "de",
+   "text": "-0,987 cm"
+  },
+  {
+   "pixels": 1234.5,
+   "unit": "px",
+   "locale": "en",
+   "text": "1234.5 px"
+  },
+  {
+   "pixels": 1234.5,
+   "unit": "px",
+   "locale": "de",
+   "text": "1234,5 px"
+  },
+  {
+   "pixels": 16,
+   "unit": "pc",
+   "locale": "en",
+   "text": "1 pc"
+  },
+  {
+   "pixels": 16,
+   "unit": "pc",
+   "locale": "de",
+   "text": "1 pc"
+  },
+  {
+   "pixels": 12,
+   "unit": "pt",
+   "locale": "en",
+   "text": "9 pt"
+  },
+  {
+   "pixels": 12,
+   "unit": "pt",
+   "locale": "de",
+   "text": "9 pt"
+  },
+  {
+   "pixels": -0.001,
+   "unit": "px",
+   "locale": "en",
+   "text": "0 px"
+  },
+  {
+   "pixels": -0.001,
+   "unit": "px",
+   "locale": "de",
+   "text": "0 px"
+  },
+  {
+   "pixels": 1000000,
+   "unit": "mm",
+   "locale": "en",
+   "text": "264583.33 mm"
+  },
+  {
+   "pixels": 1000000,
+   "unit": "mm",
+   "locale": "de",
+   "text": "264583,33 mm"
+  }
+ ],
+ "parses": [
+  {
+   "text": "10mm + 2",
+   "current": 0,
+   "unit": "mm",
+   "value": 45.354330708661415
+  },
+  {
+   "text": "10 mm+2 mm",
+   "current": 0,
+   "unit": "mm",
+   "value": 45.354330708661415
+  },
+  {
+   "text": "10mm + 2",
+   "current": 0,
+   "unit": "px",
+   "value": 39.79527559055118
+  },
+  {
+   "text": "2,5 cm",
+   "current": 0,
+   "unit": "mm",
+   "value": 94.48818897637796
+  },
+  {
+   "text": "1in - 6pt",
+   "current": 0,
+   "unit": "px",
+   "value": 88
+  },
+  {
+   "text": "1pc*3",
+   "current": 0,
+   "unit": "px",
+   "value": 48
+  },
+  {
+   "text": "7",
+   "current": 0,
+   "unit": "cm",
+   "value": 264.5669291338583
+  },
+  {
+   "text": "+5",
+   "current": 37.79527559055118,
+   "unit": "mm",
+   "value": 56.69291338582677
+  },
+  {
+   "text": "*2",
+   "current": 40,
+   "unit": "px",
+   "value": 80
+  },
+  {
+   "text": "50%",
+   "current": 80,
+   "unit": "pt",
+   "value": 40
+  },
+  {
+   "text": "(1+2)*4",
+   "current": 0,
+   "unit": "in",
+   "value": 1152
+  },
+  {
+   "text": "-3",
+   "current": 9,
+   "unit": "px",
+   "value": -3
+  },
+  {
+   "text": "",
+   "current": 1,
+   "unit": "px",
+   "value": null
+  },
+  {
+   "text": "1 m",
+   "current": 0,
+   "unit": "mm",
+   "value": null
+  },
+  {
+   "text": "1.234,5",
+   "current": 0,
+   "unit": "px",
+   "value": null
+  },
+  {
+   "text": "2/0",
+   "current": 0,
+   "unit": "px",
+   "value": null
+  },
+  {
+   "text": "5 mm mm",
+   "current": 0,
+   "unit": "mm",
+   "value": null
+  },
+  {
+   "text": "10",
+   "current": 0,
+   "unit": "furlong",
+   "value": null
+  },
+  {
+   "text": "45+45",
+   "current": 0,
+   "unit": null,
+   "value": 90
+  },
+  {
+   "text": "50%",
+   "current": 30,
+   "unit": null,
+   "value": 15
+  },
+  {
+   "text": "1mm",
+   "current": 0,
+   "unit": null,
+   "value": null
+  }
+ ],
+ "commits": [
+  {
+   "text": "33.87 mm",
+   "current": 128,
+   "unit": "mm",
+   "locale": "en",
+   "value": 128
+  },
+  {
+   "text": " 33,87 mm ",
+   "current": 128,
+   "unit": "mm",
+   "locale": "de",
+   "value": 128
+  },
+  {
+   "text": "33.87",
+   "current": 128,
+   "unit": "mm",
+   "locale": "en",
+   "value": 128.01259842519684
+  },
+  {
+   "text": "34 mm",
+   "current": 128,
+   "unit": "mm",
+   "locale": "de",
+   "value": 128.50393700787401
+  }
+ ],
+ "unshown": [
+  {
+   "pixels": 1000000000000,
+   "unit": "px"
+  },
+  {
+   "pixels": 1,
+   "unit": "m"
+  }
+ ]
+}

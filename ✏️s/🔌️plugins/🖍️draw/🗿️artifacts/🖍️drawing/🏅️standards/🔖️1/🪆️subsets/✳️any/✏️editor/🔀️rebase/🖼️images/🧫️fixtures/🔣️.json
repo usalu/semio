@@ -1,0 +1,16 @@
+{
+ "comment": "Images of finished imports settled one after the other. A picture is named by its content (`P`, `Q`). `start` is the drawing every job was started on, `current` the drawing when the first one publishes (absent: the start). Groups are [id, children, locked?], images are [layer, picture] at the root. An emission adds `asset` (absent: the drawing held it at the start) and either creates the image layer `layer` or replaces the picture of `replace`.",
+ "cases": [
+  { "id": "same-picture-a-then-b", "start": {}, "publish": [ { "asset": "P", "layer": "a" }, { "asset": "P", "layer": "b" } ], "expect": { "assets": ["P"], "root": ["a", "b"] } },
+  { "id": "same-picture-b-then-a", "start": {}, "publish": [ { "asset": "P", "layer": "b" }, { "asset": "P", "layer": "a" } ], "expect": { "assets": ["P"], "root": ["b", "a"] } },
+  { "id": "two-pictures", "start": {}, "publish": [ { "asset": "P", "layer": "a" }, { "asset": "Q", "layer": "b" } ], "expect": { "assets": ["P", "Q"], "root": ["a", "b"] } },
+  { "id": "layer-id-taken", "start": {}, "publish": [ { "asset": "P", "layer": "a" }, { "asset": "P", "layer": "a" } ], "expect": { "assets": ["P"], "root": ["a", "a-2"], "selection": ["a-2"] } },
+  { "id": "target-deleted", "start": { "groups": [["g", 1]] }, "current": {}, "publish": [ { "asset": "P", "layer": "a", "parent": "g", "index": 1 } ], "expect": { "assets": ["P"], "root": ["a"] } },
+  { "id": "target-locked", "start": { "groups": [["g", 1]] }, "current": { "groups": [["g", 1, "locked"]] }, "publish": [ { "asset": "P", "layer": "a", "parent": "g", "index": 1 } ], "expect": { "assets": ["P"], "root": ["g", "a"], "groups": { "g": ["g-child0"] } } },
+  { "id": "position-clamped", "start": { "groups": [["g", 4]] }, "current": { "groups": [["g", 1]] }, "publish": [ { "asset": "P", "layer": "a", "parent": "g", "index": 4 } ], "expect": { "assets": ["P"], "root": ["g"], "groups": { "g": ["g-child0", "a"] } } },
+  { "id": "held-picture-removed", "start": { "assets": ["P"] }, "current": {}, "publish": [ { "layer": "a", "uses": "P" } ], "expect": "refused" },
+  { "id": "replacement-elsewhere-edited", "start": { "assets": ["P"], "images": [["r", "P"]] }, "current": { "assets": ["P"], "images": [["r", "P"]], "groups": [["g", 0]] }, "publish": [ { "asset": "Q", "replace": "r" } ], "expect": { "assets": ["P", "Q"], "root": ["g", "r"], "groups": { "g": [] } } },
+  { "id": "replacement-target-deleted", "start": { "assets": ["P"], "images": [["r", "P"]] }, "current": { "assets": ["P"] }, "publish": [ { "asset": "Q", "replace": "r" } ], "expect": "refused" },
+  { "id": "replacement-target-changed", "start": { "assets": ["P", "Q"], "images": [["r", "P"]] }, "current": { "assets": ["P", "Q"], "images": [["r", "Q"]] }, "publish": [ { "asset": "R", "replace": "r" } ], "expect": "refused" }
+ ]
+}

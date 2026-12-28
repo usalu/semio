@@ -1,0 +1,18 @@
+{
+ "plan": "turn-slice-ceiling",
+ "owner": "a063",
+ "after": [
+  "turn-slice-ceiling-law"
+ ],
+ "complete": true,
+ "note": "No nested slice is longer than a sixteenth of the guest lifecycle ceiling (312.5 ms). Covers hydration batch, close maintenance pass, instance close grant, typed-operation slice, archive pump slice. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs",
+   "find": "floor_us.max(turn_remaining_us / NESTED_STEP_TURN_SHARE)",
+   "replace": "floor_us.max(turn_remaining_us.min(GUEST_LIFECYCLE_TURN_CEILING_US) / NESTED_STEP_TURN_SHARE)"
+  }
+ ]
+}

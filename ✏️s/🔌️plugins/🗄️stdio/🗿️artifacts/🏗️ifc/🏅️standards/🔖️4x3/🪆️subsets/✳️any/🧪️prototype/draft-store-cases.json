@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "name": "ifc4x3",
+      "version": 1,
+      "edition": "IFC4X3_ADD2",
+      "filenameLength": 8,
+      "commandCount": 0,
+      "accepted": true
+    },
+    {
+      "name": "ifc4-limit",
+      "version": 1,
+      "edition": "IFC4",
+      "filenameLength": 1024,
+      "commandCount": 16384,
+      "accepted": true
+    },
+    {
+      "name": "ifc2x3",
+      "version": 1,
+      "edition": "IFC2X3",
+      "filenameLength": 1,
+      "commandCount": 1,
+      "accepted": true
+    },
+    {
+      "name": "bad-version",
+      "version": 2,
+      "edition": "IFC4",
+      "filenameLength": 8,
+      "commandCount": 0,
+      "accepted": false
+    },
+    {
+      "name": "bad-edition",
+      "version": 1,
+      "edition": "IFC4X3",
+      "filenameLength": 8,
+      "commandCount": 0,
+      "accepted": false
+    },
+    {
+      "name": "empty-filename",
+      "version": 1,
+      "edition": "IFC4",
+      "filenameLength": 0,
+      "commandCount": 0,
+      "accepted": false
+    },
+    {
+      "name": "filename-overflow",
+      "version": 1,
+      "edition": "IFC4",
+      "filenameLength": 1025,
+      "commandCount": 0,
+      "accepted": false
+    },
+    {
+      "name": "command-overflow",
+      "version": 1,
+      "edition": "IFC4",
+      "filenameLength": 8,
+      "commandCount": 16385,
+      "accepted": false
+    },
+    {
+      "name": "unicode-code-unit-overflow",
+      "version": 1,
+      "edition": "IFC4",
+      "character": "😀",
+      "filenameLength": 513,
+      "commandCount": 0,
+      "accepted": false
+    }
+  ]
+}

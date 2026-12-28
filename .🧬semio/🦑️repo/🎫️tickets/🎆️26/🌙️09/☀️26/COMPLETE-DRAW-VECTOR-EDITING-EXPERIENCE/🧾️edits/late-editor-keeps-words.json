@@ -1,0 +1,64 @@
+{
+ "plan": "🛤️preview-cures.md",
+ "owner": "OS shell",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. Words typed before a text editor opens stay when it is late (from preview e10; without the tool-choice reading the live tree does not have)",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "export const CANVAS_TYPE_AHEAD_MILLISECONDS = 10_000;\n",
+   "replace": "export const CANVAS_TYPE_AHEAD_MILLISECONDS = 3_000;\n/** ⏳️ How long an empty field waits before it is put away. */\nconst EMPTY_WAIT_MILLISECONDS = 10_000;\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  const waiting = useRef(false);\n",
+   "replace": "  const waiting = useRef(false);\n  const offered = useRef(false);\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "    waiting.current = false;\n    clearTimeout(timer.current);\n",
+   "replace": "    waiting.current = false;\n    offered.current = false;\n    clearTimeout(timer.current);\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "    timer.current = setTimeout(() => {\n      waiting.current = false;\n      if (field.current?.value) setWaited(true);\n",
+   "replace": "    const expire = (waited: number): void => {\n      if (field.current?.value) {\n        waiting.current = false;\n        offered.current = true;\n      setWaited(true);\n      } else if (waited < EMPTY_WAIT_MILLISECONDS) timer.current = setTimeout(() => expire(waited + CANVAS_TYPE_AHEAD_MILLISECONDS), CANVAS_TYPE_AHEAD_MILLISECONDS);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "    }, CANVAS_TYPE_AHEAD_MILLISECONDS);\n  }, [close, show, surface]);\n",
+   "replace": "    };\n    timer.current = setTimeout(() => expire(CANVAS_TYPE_AHEAD_MILLISECONDS), CANVAS_TYPE_AHEAD_MILLISECONDS);\n  }, [close, show, surface]);\n  const keep = useCallback(() => {\n    waiting.current = false;\n    clearTimeout(timer.current);\n    offered.current = true;\n      setWaited(true);\n    surface.current?.focus({ preventScroll: true });\n  }, [surface]);\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "      if (open.current || !armed.current.release || (event.key !== \"Enter\" && event.key !== \" \") || !(event.target instanceof Node) || !host.contains(event.target) || event.target === field.current) return;\n",
+   "replace": "      if (open.current || (!armed.current.release) || (event.key !== \"Enter\" && event.key !== \" \") || !(event.target instanceof Node) || !host.contains(event.target) || event.target === field.current) return;\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "        event.stopImmediatePropagation();\n        close();\n        surface.current?.focus({ preventScroll: true });\n",
+   "replace": "        event.stopImmediatePropagation();\n        if (field.current?.value && !offered.current) keep();\n        else {\n          close();\n          surface.current?.focus({ preventScroll: true });\n        }\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "      if (waiting.current && !(event.target instanceof Node && frame.current?.contains(event.target))) close();\n",
+   "replace": "      if (!waiting.current || (event.target instanceof Node && frame.current?.contains(event.target))) return;\n      if (field.current?.value) {\n        waiting.current = false;\n        clearTimeout(timer.current);\n        offered.current = true;\n      setWaited(true);\n      } else close();\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+   "find": "  }, [close, surface]);\n",
+   "replace": "  }, [close, keep, surface]);\n"
+  }
+ ]
+}

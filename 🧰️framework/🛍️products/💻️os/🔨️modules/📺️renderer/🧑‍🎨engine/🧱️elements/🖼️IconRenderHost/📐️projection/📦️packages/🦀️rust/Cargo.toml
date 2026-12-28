@@ -22,5 +22,6 @@ path = "../../⏱️bench/🦀️.rs"
 harness = false
 
 [dependencies]
+semio-renderer-projected-linework-edges = { path = "../../🧵️linework-edges/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -61,7 +61,13 @@ fn an_apps_declared_find_and_the_shell_chord_that_yields_to_it_follow_the_neutra
     let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
     for row in fixture["appFind"]["declarations"].as_array().unwrap() {
         let args = DslValue::object(row["args"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), DslValue::String(text(value)))));
-        let expected = row["expected"].as_object().map(|expected| AppFind { panel_tab_id: text(&expected["panelTabId"]), field_key: text(&expected["fieldKey"]) });
+        let expected = row["expected"].as_object().map(|expected| {
+            if expected.contains_key("panelTabId") {
+                AppFind::Panel { panel_tab_id: text(&expected["panelTabId"]), field_key: text(&expected["fieldKey"]) }
+            } else {
+                AppFind::Tool { tool_id: text(&expected["toolId"]), window_kind_id: text(&expected["windowKindId"]), input_id_prefix: text(&expected["inputIdPrefix"]) }
+            }
+        });
         assert_eq!(app_find(&text(&row["action"]), Some(&args)), expected);
     }
     let map = |value: &serde_json::Value| value.as_object().unwrap().iter().map(|(name, keys)| (name.clone(), text(keys))).collect::<BTreeMap<_, _>>();

@@ -1,5 +1,6 @@
+import deafWatcher from "./🔣️deaf-watcher.json" with {type:"json"};
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -173,3 +174,19 @@ test.skipIf(process.platform!=="darwin"||!native)("a copy-on-write clone (clonef
  process.kill(readChangeStateV1(directory)!.pid,"SIGTERM");
  await sleep(500);
 },90000);
+
+for(const row of deafWatcher.rows)test(`the service notices a deaf watcher: ${row.name}`,async()=>{
+ const{root,directory}=workspace(),{factory,handles}=fake();
+ const service=await runChangeJournalServiceV1({root,directory,fence:".fence",exclude,watcherPolicy:{},createSupervisor:factory,policy:{...policy,heartbeatMilliseconds:5,deafProbeMilliseconds:100,deafProbeMisses:deafWatcher.misses},residentBytes:()=>0});
+ let stopped:string|undefined;void service.closed.then(reason=>{stopped=reason;});
+ const seen=new Set<string>(),folder=join(root,".fence");
+ for(const answer of row.answers){
+  let name:string|undefined;
+  while(name===undefined&&stopped===undefined){name=existsSync(folder)?readdirSync(folder).find(entry=>!seen.has(entry)):undefined;await sleep(2);}
+  if(name===undefined)break;
+  seen.add(name);if(answer)await handles.value!.emit([["a",0,".fence/"+name]]);
+ }
+ await sleep(150);
+ expect(stopped).toBe(row.stops?"deaf":undefined);
+ await service.stop("done");
+});

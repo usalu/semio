@@ -10,7 +10,7 @@ export { clipOf, cycleOf, frameAt, inPlaceDisplacement, poseOf, sampleClip, samp
 export { SolidSweepError, evaluate, evaluateDrawing, flattenGeometry, flattenPath, rigBounds } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
 export { uncoveredDenominators, validateAsset, validateManifest, validateRanges, validateSymbols, viewExtent } from "../../🔨️modules/🗂️catalog/🟦️.ts";
 export type { AssetContext, Issue, RangeGap } from "../../🔨️modules/🗂️catalog/🟦️.ts";
-export { resolveThermalEnvironment } from "../../🔨️modules/🗂️catalog/🟦️.ts";
+export { resolveThermalEnvironment } from "../../🔨️modules/🌡️thermal/🎯️reference/🟦️.ts";
 export { RENDITION_STYLE_IDS, STYLE_SCHEMA_VERSION } from "../../🧬️schema/🎭️style/🟦️.ts";
 export type { AssetStyle, Color, Envelope, FileStyle, ModeColor, PaintFill, PaintLight, PaintOutline, Rendition, RenditionDecisions, RenditionDocument, RenditionProvenance, RenditionRepresentation, RenditionShape, RenditionStyleId, Style, StyleDocument, StylePaint, Swatch } from "../../🧬️schema/🎭️style/🟦️.ts";
 export { STYLES_FOLDER, STYLE_CODES, boxDeviation, manifestStylesIssues, validateRendition, validateStyle } from "../../🔨️modules/🗂️catalog/🎭️styles/🟦️.ts";

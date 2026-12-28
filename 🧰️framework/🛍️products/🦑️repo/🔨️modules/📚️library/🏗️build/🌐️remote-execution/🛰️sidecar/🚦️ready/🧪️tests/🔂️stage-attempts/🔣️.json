@@ -1,0 +1,10 @@
+[
+ {"name": "the same stage fails again", "failure": {"stage": "dependencies"}, "attempts": 2, "stage": "dependencies", "count": 2},
+ {"name": "the same stage fails again after its inputs changed", "failure": {"stage": "dependencies"}, "attempts": 7, "stage": "dependencies", "count": 7},
+ {"name": "another stage fails after the held native", "failure": {"stage": "native"}, "attempts": 3045, "stage": "dependencies", "count": 0},
+ {"name": "the held stage itself keeps its count", "failure": {"stage": "native"}, "attempts": 648, "stage": "native", "count": 648},
+ {"name": "an earlier stage fails after a later one", "failure": {"stage": "typecheck"}, "attempts": 4, "stage": "tools", "count": 0},
+ {"name": "no recorded failure", "failure": null, "attempts": 0, "stage": "dependencies", "count": 0},
+ {"name": "a count without a recorded failure belongs to no stage", "failure": null, "attempts": 5, "stage": "dependencies", "count": 0},
+ {"name": "no stage is shown, the recorded count stays", "failure": {"stage": "native"}, "attempts": 160, "stage": null, "count": 160}
+]

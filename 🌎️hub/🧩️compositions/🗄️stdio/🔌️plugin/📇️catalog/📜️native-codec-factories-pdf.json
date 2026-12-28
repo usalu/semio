@@ -1,0 +1,34 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-pdf/native-codecs/v1",
+  "plugin_id": "stdio-pdf",
+  "package_id": "semio:stdio-pdf",
+  "receipts": [
+    {
+      "artifact": "pdf",
+      "factory_id": "stdio.native.pdf.v1",
+      "artifact_kind": "s.stdio.pdf",
+      "artifact_schema": "stdio.pdf",
+      "extension": "pdf",
+      "pack_schema_hash": "b28921d3dd2e9e7b35883cec9e392147dff6904c7b17b27ed2fdcf919f5368c9",
+      "runtime_capability_id": "s.stdio.pdf.standard.1-4.codec.codec-stdio-pdf-extension-pdf.v1",
+      "descriptor_codec_id": "s.stdio.pdf.standard.1-4.codec.native-document.v1",
+      "protocol_source_sha256": "5b8b94d26a497072be460cc1083c95ac59a6a12e6381df3dc538597f24b21fb6",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "pdf",
+      "factory_id": "stdio.native.pdf17.v1",
+      "artifact_kind": "s.stdio.pdf",
+      "artifact_schema": "stdio.pdf.1.7",
+      "extension": "pdf",
+      "pack_schema_hash": "c233e3e6bdb24c76b0b81d2d8d3e73a220bd5ab137e869a00f4856923cddc7d3",
+      "runtime_capability_id": "s.stdio.pdf.standard.1-7.codec.codec-stdio-pdf-1-7-extension-pdf.v1",
+      "descriptor_codec_id": "s.stdio.pdf.standard.1-7.codec.native-document.v1",
+      "protocol_source_sha256": "9c3f260b792c2d71461d6f46b493c17da850403061808e00ab7eedabaef9e7b8",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json"
+    }
+  ]
+}

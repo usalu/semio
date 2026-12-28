@@ -15,14 +15,9 @@ import { flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import { drawingWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
 import { depictionOptions, type DepictionRequest, type SceneFrame } from "../🧮️pipeline/🟦️.ts";
 
-/** 🧊️ The two viewpoints in space: `axonometric` is a drawing of the 3D model like the planar viewpoints, `model` is the interactive 3D viewer. */
-export const SPATIAL_VIEWPOINTS = ["axonometric", "model"] as const;
-
-/** 👁️ One of {@link SPATIAL_VIEWPOINTS}. */
-export type SpatialViewpoint = (typeof SPATIAL_VIEWPOINTS)[number];
-
-/** 📷️ What one figure can show: a planar drawing, the axonometric drawing, or the interactive 3D model. */
-export type ViewpointKey = PlanarViewpoint | SpatialViewpoint;
+import { SPATIAL_VIEWPOINTS, type SpatialViewpoint, type ViewpointKey } from "./🔑️keys/🟦️.ts";
+export { SPATIAL_VIEWPOINTS, isViewpoint, isViewpointKey } from "./🔑️keys/🟦️.ts";
+export type { SpatialViewpoint, ViewpointKey } from "./🔑️keys/🟦️.ts";
 
 /** 🧭️ What the viewpoint selector offers: one viewpoint, or all three planar ones on one sheet. */
 export type ViewpointChoice = ViewpointKey | "all";
@@ -43,12 +38,6 @@ export const VIEWPOINT_PHRASES: Readonly<Record<ViewpointChoice, Text>> = { elev
 
 /** 🗣️ A sentence of the viewpoint vocabulary in a language, from the app bundles. */
 export const viewpointWord = (key: Key, language: Language, params?: Params): string => translator(language)(key, params);
-
-/** ❓️ Whether a string names a planar viewpoint. */
-export const isViewpoint = (value: string | null | undefined): value is PlanarViewpoint => (PLANAR_VIEWPOINTS as readonly string[]).includes(value ?? "");
-
-/** 📁️ Whether a string names a viewpoint a figure can show: planar, axonometric or the 3D model. */
-export const isViewpointKey = (value: string | null | undefined): value is ViewpointKey => isViewpoint(value) || (SPATIAL_VIEWPOINTS as readonly string[]).includes(value ?? "");
 
 /** 📦️ Whether a viewpoint is drawn through the library's `depict` (everything but the interactive 3D model). */
 export const isDrawn = (value: ViewpointKey): value is Viewpoint => value !== "model";

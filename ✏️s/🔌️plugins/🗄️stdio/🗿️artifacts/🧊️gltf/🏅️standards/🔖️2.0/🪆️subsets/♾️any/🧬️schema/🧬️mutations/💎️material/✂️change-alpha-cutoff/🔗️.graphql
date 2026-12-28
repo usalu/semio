@@ -1,0 +1,6 @@
+# change-material-alpha-cutoff mutation facet.
+input GltfChangeMaterialAlphaCutoffPayloadV1 {
+  material: Int!
+  value: Float!
+}
+type GltfChangeMaterialAlphaCutoffMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

@@ -1,0 +1,149 @@
+{
+ "plan": "labels agent a2c402120759eb191: the drawing tools show in the utility bar without opening a collection",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "icon: &str, group: &str, category: UtilityCategory) -> UtilityDefinition {\n    UtilityDefinition { group: Some(group.into()),",
+   "replace": "icon: &str, group: Option<&str>, category: UtilityCategory) -> UtilityDefinition {\n    UtilityDefinition { group: group.map(Into::into),"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"selectLasso\", LocalizedLabel::native(\"Lasso Select\", \"Lasso-Auswahl\"), \"lasso\", \"Select\", UtilityCategory::Selection))\n",
+   "replace": "            .utility(drawing_utility(\"selectLasso\", LocalizedLabel::native(\"Lasso Select\", \"Lasso-Auswahl\"), \"lasso\", Some(\"Select\"), UtilityCategory::Selection))\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"v\".into()), ..drawing_utility(\"selectDirect\", LocalizedLabel::native(\"Select\", \"Auswählen\"), \"mouse-pointer-2\", \"Select\", UtilityCategory::Selection) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"v\".into()), ..drawing_utility(\"selectDirect\", LocalizedLabel::native(\"Select\", \"Auswählen\"), \"mouse-pointer-2\", Some(\"Select\"), UtilityCategory::Selection) })\n"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"a\".into()), ..drawing_utility(\"editNodes\", LocalizedLabel::native(\"Edit Nodes\", \"Knoten bearbeiten\"), \"spline\", \"Select\", UtilityCategory::Selection) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"a\".into()), ..drawing_utility(\"editNodes\", LocalizedLabel::native(\"Edit Nodes\", \"Knoten bearbeiten\"), \"spline\", Some(\"Select\"), UtilityCategory::Selection) })\n"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"p\".into()), ..drawing_utility(\"pen\", LocalizedLabel::native(\"Pen\", \"Stift\"), \"pen-tool\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"p\".into()), ..drawing_utility(\"pen\", LocalizedLabel::native(\"Pen\", \"Stift\"), \"pen-tool\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"b\".into()), ..drawing_utility(\"pencil\", LocalizedLabel::native(\"Pencil\", \"Bleistift\"), \"pencil\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"b\".into()), ..drawing_utility(\"pencil\", LocalizedLabel::native(\"Pencil\", \"Bleistift\"), \"pencil\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"k\".into()), ..drawing_utility(\"brush\", LocalizedLabel::native(\"Brush\", \"Pinsel\"), \"paintbrush\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"k\".into()), ..drawing_utility(\"brush\", LocalizedLabel::native(\"Brush\", \"Pinsel\"), \"paintbrush\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"e\".into()), ..drawing_utility(\"eraser\", LocalizedLabel::native(\"Eraser\", \"Radierer\"), \"eraser\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"e\".into()), ..drawing_utility(\"eraser\", LocalizedLabel::native(\"Eraser\", \"Radierer\"), \"eraser\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"t\".into()), ..drawing_utility(\"text\", LocalizedLabel::native(\"Text\", \"Text\"), \"type\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"t\".into()), ..drawing_utility(\"text\", LocalizedLabel::native(\"Text\", \"Text\"), \"type\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"r\".into()), ..drawing_utility(\"shapeRect\", LocalizedLabel::native(\"Rectangle\", \"Rechteck\"), \"rectangle-tool\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"r\".into()), ..drawing_utility(\"shapeRect\", LocalizedLabel::native(\"Rectangle\", \"Rechteck\"), \"rectangle-tool\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapeRoundedRect\", LocalizedLabel::native(\"Rounded Rectangle\", \"Abgerundetes Rechteck\"), \"square\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapeRoundedRect\", LocalizedLabel::native(\"Rounded Rectangle\", \"Abgerundetes Rechteck\"), \"square\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"o\".into()), ..drawing_utility(\"shapeEllipse\", LocalizedLabel::native(\"Ellipse\", \"Ellipse\"), \"circle\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"o\".into()), ..drawing_utility(\"shapeEllipse\", LocalizedLabel::native(\"Ellipse\", \"Ellipse\"), \"circle\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"l\".into()), ..drawing_utility(\"shapeLine\", LocalizedLabel::native(\"Line\", \"Linie\"), \"minus\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"l\".into()), ..drawing_utility(\"shapeLine\", LocalizedLabel::native(\"Line\", \"Linie\"), \"minus\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapePolygon\", LocalizedLabel::native(\"Polygon\", \"Polygon\"), \"hexagon\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapePolygon\", LocalizedLabel::native(\"Polygon\", \"Polygon\"), \"hexagon\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapeRegularPolygon\", LocalizedLabel::native(\"Regular Polygon\", \"Regelmäßiges Vieleck\"), \"hexagon\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapeRegularPolygon\", LocalizedLabel::native(\"Regular Polygon\", \"Regelmäßiges Vieleck\"), \"hexagon\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapeStar\", LocalizedLabel::native(\"Star\", \"Stern\"), \"star\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapeStar\", LocalizedLabel::native(\"Star\", \"Stern\"), \"star\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapeArc\", LocalizedLabel::native(\"Arc\", \"Bogen\"), \"arc\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapeArc\", LocalizedLabel::native(\"Arc\", \"Bogen\"), \"arc\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"shapeSpiral\", LocalizedLabel::native(\"Spiral\", \"Spirale\"), \"spiral\", \"Drawing\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"shapeSpiral\", LocalizedLabel::native(\"Spiral\", \"Spirale\"), \"spiral\", None, UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"i\".into()), ..drawing_utility(\"eyedropper\", LocalizedLabel::native(\"Eyedropper\", \"Pipette\"), \"pipette\", \"Drawing\", UtilityCategory::Utilities) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"i\".into()), ..drawing_utility(\"eyedropper\", LocalizedLabel::native(\"Eyedropper\", \"Pipette\"), \"pipette\", None, UtilityCategory::Utilities) })\n"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"booleanCombine\", LocalizedLabel::native(\"Boolean\", \"Boolesch\"), \"combine\", \"Combine\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"booleanCombine\", LocalizedLabel::native(\"Boolean\", \"Boolesch\"), \"combine\", Some(\"Combine\"), UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"trace\", LocalizedLabel::native(\"Trace\", \"Nachzeichnen\"), \"scan-line\", \"Combine\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"trace\", LocalizedLabel::native(\"Trace\", \"Nachzeichnen\"), \"scan-line\", Some(\"Combine\"), UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"transformMove\", LocalizedLabel::native(\"Pan\", \"Verschieben\"), \"move\", \"View\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"transformMove\", LocalizedLabel::native(\"Pan\", \"Verschieben\"), \"move\", Some(\"View\"), UtilityCategory::Utilities))\n"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility_group(\"Drawing\", LocalizedLabel::native(\"Drawing\", \"Zeichnen\"))\n",
+   "replace": ""
+  }
+ ],
+ "open": [
+  "Not compiled or run. Combine stays a group."
+ ]
+}

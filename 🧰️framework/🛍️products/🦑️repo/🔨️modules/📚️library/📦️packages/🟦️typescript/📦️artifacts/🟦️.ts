@@ -1,6 +1,6 @@
 /** 📦️ Public `@semio-tech/repo-lib/artifacts` entry (artifact reading, storage, destinations, groups, executables, bundles and their schemas); explicit re-exports of the library paths that own each member, nothing is defined here. */
 export type { RepositoryArtifactRequestV1 } from "../../../⚡️caching/📦️artifacts/👓️reading/📋️contract/🟦️.ts";
-export { withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1 } from "../../../⚡️caching/📦️artifacts/👓️reading/📚️group/🟦️.ts";
+export { readRepositoryArtifactGroupRequestsV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1 } from "../../../⚡️caching/📦️artifacts/👓️reading/📚️group/🟦️.ts";
 export { default as readingGroupSchema } from "../../../⚡️caching/📦️artifacts/👓️reading/📚️group/🧬️schema/🔣️.json" with { type: "json" };
 export { withRepositoryArtifactTaskV1, withRepositoryArtifactV1 } from "../../../⚡️caching/📦️artifacts/👓️reading/🟦️.ts";
 export type { RepositoryArtifactReaderV1, RepositoryArtifactV1 } from "../../../⚡️caching/📦️artifacts/👓️reading/🟦️.ts";

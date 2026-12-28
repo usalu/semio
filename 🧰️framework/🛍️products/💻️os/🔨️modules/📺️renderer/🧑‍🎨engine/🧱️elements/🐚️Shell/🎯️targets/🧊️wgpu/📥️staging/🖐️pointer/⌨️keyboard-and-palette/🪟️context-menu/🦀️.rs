@@ -39,11 +39,18 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.chrome.error = Some(error.to_string());
             }
         }
+        let source = self.input.context_window_instance_id(x, y);
+        let window_instance_id = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, source).map(|(id, _)| id.to_owned());
+        if source.is_some() && window_instance_id.is_none() { return; }
         let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref()) };
-        if let (Some((domain_id, granularity, id)), Some(controller_id)) = (&picked, self.docs.session.as_ref().map(|session| session.app.controller_id.clone())) {
+        if let (Some((domain_id, granularity, id)), Some(session)) = (&picked, self.docs.input_session(window_instance_id.as_deref(), &self.plugins)) {
+            let owner = (session.plugin_id.clone(), session.instance_id);
+            let controller_id = session.app.controller_id.clone();
             let targets = serde_json::json!([{ "granularity": granularity, "id": id }]).to_string();
             let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": "replace", "method": "pick" });
-            if let Err(error) = self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }).await {
+            let mut descriptor = ActionDescriptor { controller_id, action: "interactionSelect".into(), args };
+            if let Some(id) = window_instance_id.as_deref() { scope_action_to_window(&mut descriptor, id); }
+            if let Err(error) = self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await {
                 self.chrome.error = Some(error.to_string());
             }
         }
@@ -60,10 +67,9 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         let has_selection = !selection_groups.is_empty();
         let selection_count: usize = selection_groups.iter().map(|group| group.ids.len()).sum();
-        let window_instance_id = self.input.context_window_instance_id(x, y).map(str::to_string);
         let is_de = self.prefs.locale_id == "de";
         let mut items = Vec::new();
-        if let Some(session) = self.docs.session.clone() {
+        if let Some(session) = self.docs.input_session(window_instance_id.as_deref(), &self.plugins).cloned() {
             let bindings = keybindings_in_force(&session.app.keybindings, &self.chrome.chrome_build.preferences.keybinding_overrides);
             let view_state = self.as_session().live_view_state(&session);
             let selection = selection_groups.clone();
@@ -94,8 +100,8 @@ impl<'ctx> PointerCtx<'ctx> {
             }
         }
         if items.is_empty() {
-            if let Some(session) = &self.docs.session {
-                let window_kind = window_instance_id.as_deref().and_then(|window_id| self.dock.live_window_kind_id(session, window_id)).and_then(|window_kind_id| session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id));
+            if let Some(session) = self.docs.input_session(window_instance_id.as_deref(), &self.plugins) {
+                let window_kind = window_instance_id.as_deref().and_then(|id| self.dock.menu_window(&self.docs, &self.windows, &self.plugins, Some(id))).map(|(_, kind)| kind);
                 let actions: Vec<semio_ui_declaration::layout::ShellMenuAction> = window_kind
                     .map(|kind| semio_framework::resolve_window_actions(&session.app, kind))
                     .unwrap_or_default()

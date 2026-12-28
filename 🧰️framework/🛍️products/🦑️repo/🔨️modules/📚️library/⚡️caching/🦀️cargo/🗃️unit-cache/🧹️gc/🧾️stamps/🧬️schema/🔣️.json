@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://repo/unit-cache/lane-stamps",
+  "definitions": {
+    "Policy": { "const": { "maximumFiles": 20000, "maximumAgeMilliseconds": 259200000, "sayAfterMilliseconds": 60000 } }
+  },
+  "messages": {
+    "en": "[repo cargo] no other command frees space: removed {files} old stat memos of the compiler lanes ({size}, recomputed when needed). If this stays too little, `repo cache gc --dry-run` lists what else could go.",
+    "de": "[repo cargo] kein anderer Befehl gibt Platz frei: {files} alte Stat-Vermerke der Compiler-Lanes entfernt ({size}, werden bei Bedarf neu berechnet). Reicht das nicht, listet `repo cache gc --dry-run`, was sonst weg kann."
+  }
+}

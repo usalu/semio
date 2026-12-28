@@ -1,0 +1,153 @@
+{
+ "milliseconds": 600000,
+ "cases": [
+  {
+   "id": "a-held-file-is-taken-once",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "take",
+     1,
+     10,
+     "one"
+    ],
+    [
+     "take",
+     1,
+     11,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "an-owner-holds-one-file",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "hold",
+     "a",
+     "two",
+     1,
+     2
+    ],
+    [
+     "take",
+     1,
+     2,
+     null
+    ],
+    [
+     "take",
+     2,
+     3,
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "owners-do-not-share",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "hold",
+     "b",
+     "two",
+     0,
+     2
+    ],
+    [
+     "close",
+     "a"
+    ],
+    [
+     "take",
+     1,
+     1,
+     null
+    ],
+    [
+     "take",
+     2,
+     1,
+     "two"
+    ]
+   ]
+  },
+  {
+   "id": "a-dismissed-question-releases",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "release",
+     1
+    ],
+    [
+     "take",
+     1,
+     1,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "the-time-limit-releases",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "take",
+     1,
+     600000,
+     null
+    ]
+   ]
+  },
+  {
+   "id": "just-inside-the-time-limit",
+   "steps": [
+    [
+     "hold",
+     "a",
+     "one",
+     0,
+     1
+    ],
+    [
+     "take",
+     1,
+     599999,
+     "one"
+    ]
+   ]
+  }
+ ]
+}

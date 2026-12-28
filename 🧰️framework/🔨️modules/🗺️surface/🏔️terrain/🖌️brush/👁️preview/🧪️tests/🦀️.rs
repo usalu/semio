@@ -11,7 +11,7 @@ fn previewed_strokes_match_the_neutral_stroke_elevations() {
         rows[row as usize][column as usize] = height;
     }
     let grid = TerrainElevationGrid { bounds: [0.0, 0.0, 1.0, 1.0], rows_millimetres: rows, missing_samples: None };
-    for case in fixture["strokeEdits"].as_array().unwrap() {
+    for case in fixture["strokeEdits"].as_array().unwrap().iter().chain(fixture["terrainEdits"].as_array().unwrap()).filter(|case| case["command"]["seed"].is_null()) {
         let command = &case["command"];
         let samples: Vec<[u32; 2]> = serde_json::from_value(command["stroke"].clone()).unwrap();
         let preview = terrain_stroke_preview(&grid, command["operation"].as_str().unwrap(), command["radius"].as_u64().unwrap() as u32, command["value"].as_f64().unwrap(), &samples).unwrap();

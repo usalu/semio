@@ -431,8 +431,8 @@ impl BoardSession {
     }
 
     #[wasm_bindgen(js_name = brushCycleCandidate)]
-    pub fn brush_cycle_candidate_wasm(&mut self, forward: bool) {
-        self.mutate().host.brush_cycle_candidate(forward);
+    pub fn brush_cycle_candidate_wasm(&mut self, forward: bool) -> bool {
+        self.mutate().host.brush_cycle_candidate(forward)
     }
 
     #[wasm_bindgen(js_name = brushSetCandidateIndex)]

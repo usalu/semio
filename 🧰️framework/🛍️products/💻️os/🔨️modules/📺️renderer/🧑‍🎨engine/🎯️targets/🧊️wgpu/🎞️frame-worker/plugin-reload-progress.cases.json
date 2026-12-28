@@ -1,0 +1,66 @@
+[
+  {
+    "name": "discovered closure increases the plan after its owner is prepared",
+    "selected": [
+      "a",
+      "c"
+    ],
+    "dependencies": {
+      "a": [
+        "b"
+      ],
+      "b": [],
+      "c": []
+    },
+    "prepared": [
+      "a",
+      "c",
+      "b"
+    ],
+    "progress": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "an already resident prerequisite does not increase the preparation plan",
+    "selected": [
+      "a"
+    ],
+    "resident": [
+      "b"
+    ],
+    "dependencies": {
+      "a": [
+        "b"
+      ]
+    },
+    "prepared": [
+      "a"
+    ],
+    "progress": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  }
+]

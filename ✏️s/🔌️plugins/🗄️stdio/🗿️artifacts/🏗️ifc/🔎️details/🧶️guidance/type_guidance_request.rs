@@ -9,15 +9,15 @@ use std::mem::{ManuallyDrop,size_of};
 type Source=RetainedCloneSource<StagedFormRequest>;
 type Admission=RetainedCloneSourceAdmission<StagedFormRequest,StagedFormRequest>;
 type Cursor=<DslValue as RetainedClone>::Cursor;
-pub(super) struct RequestCopy{
+pub struct RequestCopy{
     admission:ManuallyDrop<Option<Admission>>,returned:ManuallyDrop<Option<StagedFormRequest>>,source:ManuallyDrop<Option<Source>>,args:ManuallyDrop<Option<DslValue>>,cursor:Cursor,retirement:RetainedCloneClose,binding:Option<OriginalSourceBinding>,phase:u8,closing:bool,recover:bool,fuel:u64,
 }
 impl Default for RequestCopy{fn default()->Self{Self{admission:ManuallyDrop::new(None),returned:ManuallyDrop::new(None),source:ManuallyDrop::new(None),args:ManuallyDrop::new(None),cursor:Default::default(),retirement:Default::default(),binding:None,phase:0,closing:false,recover:false,fuel:1}}}
 fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"staging.original-request-copy")}
 impl RequestCopy{
     fn metadata()->usize{2*size_of::<Self>()+2*size_of::<StagedFormRequest>()+2*size_of::<DslValue>()}
-    pub(super) fn request(&self)->Option<&StagedFormRequest>{self.source.as_ref().and_then(Source::original_authority).or_else(||self.admission.as_ref().and_then(Admission::original_authority)).or(self.returned.as_ref())}
-    pub(super) fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
+    pub fn request(&self)->Option<&StagedFormRequest>{self.source.as_ref().and_then(Source::original_authority).or_else(||self.admission.as_ref().and_then(Admission::original_authority)).or(self.returned.as_ref())}
+    pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
         let bytes=Self::metadata();let mut demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
         let child=match self.phase{
             0=>RetirementDemand{depth:1,..Default::default()},
@@ -32,7 +32,7 @@ impl RequestCopy{
         demand.copy_bytes=demand.copy_bytes.checked_add(child.copy_bytes).ok_or_else(invalid)?;demand.capacity_bytes=child.capacity_bytes;demand.release_bytes=child.release_bytes;demand.depth=demand.depth.max(child.depth);Ok(demand)
     }
     fn post(cx:&mut StepContext<'_>,fuel:u64)->Result<(),ValueError>{let progress=RetainedCloneProgress{copied_bytes:Self::metadata(),copied_items:1,..Default::default()};let posted=cx.consume_retained(progress);cx.consume_fuel(fuel);posted}
-    pub(super) fn advance(&mut self,donor:&mut Option<StagedFormRequest>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn advance(&mut self,donor:&mut Option<StagedFormRequest>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         if self.closing||self.binding.is_some_and(|binding|!binding.matches(cx)){return Err(invalid().into());}
         if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"staging request copy cancelled").into());}
         if self.phase==6{return Ok(true);}
@@ -74,7 +74,7 @@ impl RequestCopy{
         }
         Ok(self.phase==6)
     }
-    pub(super) fn take_args(&mut self,output:&mut Option<DslValue>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn take_args(&mut self,output:&mut Option<DslValue>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         if self.phase!=6||self.closing||output.is_some()||self.args.is_none()||self.binding.is_none_or(|binding|!binding.matches(cx)){return Err(invalid().into());}
         if cx.is_cancelled(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"staging request args cancelled").into());}
         if cx.should_yield()||!retained_clone_grant_admits(cx.retained_grant(),RetirementDemand{copy_bytes:Self::metadata(),depth:1,..Default::default()}){return Ok(false);}

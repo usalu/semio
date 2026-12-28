@@ -1,11 +1,10 @@
 //! 📤️ `export-snapshot` command: the node kind as JSON, ZIP or text, or its page drawing as SVG, DXF, DWG, PDF or PNG.
 
 use crate::config::{Block2dConfig, Block2dConfigMutation};
-use semio_s_artifact_block_2d_io_write::picture::{write_drawing, write_pdf};
+use semio_s_artifact_block_2d_io_write::picture::{write_drawing, write_pdf, SemioDrawingFormat};
 use semio_s_artifact_block_2d_io_write::serializers::artifacts::{json::v_rfc8259::any::json_text, txt::v_utf_8::any::dsl_text, zip::v2_0::any::archive_of};
 use semio_s_artifact_block_2d_model::Block2dSnapshot;
 use semio_s_artifact_block_2d_mutations::Block2dMutation;
-use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
 use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::encode_zip;
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};

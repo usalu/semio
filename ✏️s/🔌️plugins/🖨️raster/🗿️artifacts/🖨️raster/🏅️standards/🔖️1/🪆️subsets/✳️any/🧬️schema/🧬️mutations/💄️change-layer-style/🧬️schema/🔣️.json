@@ -26,7 +26,7 @@
         "widget": "group",
         "role": "value",
         "label": { "en": "Layer style", "de": "Ebenenstil" },
-        "description": { "en": "Drop shadow and outline; empty removes both.", "de": "Schlagschatten und Kontur; leer entfernt beide." },
+        "description": { "en": "Shadows, glows, overlays and outline; empty removes them all.", "de": "Schatten, Schein, Überlagerungen und Kontur; leer entfernt alle." },
         "group": "style",
         "order": 20
       }

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "objectId",
+    "setName",
+    "propertyName",
+    "value",
+    "guids"
+  ],
+  "properties": {
+    "objectId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "setName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(?!(?:Pset_|Qto_)).+"
+    },
+    "propertyName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "guids": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "set",
+        "relation"
+      ],
+      "properties": {
+        "set": {
+          "type": "string",
+          "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+        },
+        "relation": {
+          "type": "string",
+          "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+        }
+      }
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCLABEL"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCINTEGER"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCREAL"
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "IFCBOOLEAN"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

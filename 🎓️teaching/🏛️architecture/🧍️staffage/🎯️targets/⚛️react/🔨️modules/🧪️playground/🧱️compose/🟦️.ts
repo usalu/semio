@@ -31,6 +31,7 @@ export type ComposedPart = {
   readonly originXMm: number;
   readonly originYMm: number;
   readonly liftM?: number;
+  readonly planTurn?: { readonly yawDeg: number; readonly mirrored: boolean };
 };
 
 /** 🎛️ How the parts are put together. */
@@ -57,11 +58,22 @@ export function partOffsetMm(part: Pick<ComposedPart, "xM" | "originXMm" | "orig
   return { xMm: marginMm + part.xM * k - part.originXMm, yMm: groundMm - part.originYMm - (part.liftM ?? 0) * k };
 }
 
+function verticalBounds(part: ComposedPart): readonly [number, number] {
+  const { planTurn, widthMm, heightMm, originXMm, originYMm } = part;
+  if (!planTurn) return [-originYMm, heightMm - originYMm];
+  const angle = -planTurn.yawDeg * Math.PI / 180;
+  const sx = Math.sin(angle);
+  const sy = Math.cos(angle) * (planTurn.mirrored ? -1 : 1);
+  const sides = [-originXMm * sx, (widthMm - originXMm) * sx];
+  const ends = [-originYMm * sy, (heightMm - originYMm) * sy];
+  return [Math.min(...sides) + Math.min(...ends), Math.max(...sides) + Math.max(...ends)];
+}
+
 /** 🏞️ The paper height above the ground line that holds the tallest part. */
-export const aboveGroundMm = (parts: readonly ComposedPart[], scale = 100): number => Math.max(0, ...parts.map((part) => part.originYMm + (part.liftM ?? 0) * mmPerMetre({ denominator: scale })));
+export const aboveGroundMm = (parts: readonly ComposedPart[], scale = 100): number => Math.max(0, ...parts.map((part) => -verticalBounds(part)[0] + (part.liftM ?? 0) * mmPerMetre({ denominator: scale })));
 
 /** 📤️ The paper height below the ground line that holds the lowest part (a plan figure sideways of the line). */
-export const belowGroundMm = (parts: readonly ComposedPart[], scale = 100): number => Math.max(0, ...parts.map((part) => part.heightMm - part.originYMm - (part.liftM ?? 0) * mmPerMetre({ denominator: scale })));
+export const belowGroundMm = (parts: readonly ComposedPart[], scale = 100): number => Math.max(0, ...parts.map((part) => verticalBounds(part)[1] - (part.liftM ?? 0) * mmPerMetre({ denominator: scale })));
 
 /** 🔧️ The inner content of an SVG document: everything between its root tags. */
 export function innerSvg(markup: string): string {
@@ -90,17 +102,22 @@ export function composeSvg(parts: readonly ComposedPart[], options: ComposeOptio
   const heightMm = groundMm + margin + 8 + belowGroundMm(parts, options.scale);
   const palette = PAPER[options.background === "transparent" ? "light" : options.background];
   const body = parts
-    .map((part) => {
+    .map((part, index) => {
       const { xMm, yMm } = partOffsetMm(part, options.scale, groundMm, margin);
       const gx = margin + part.xM * k;
-      const nested = `<svg x="${fixed(xMm)}" y="${fixed(yMm)}" width="${fixed(part.widthMm)}" height="${fixed(part.heightMm)}" viewBox="0 0 ${fixed(part.widthMm)} ${fixed(part.heightMm)}" overflow="visible">${innerSvg(part.markup)}</svg>`;
-      const flip = part.mirrored ? ` transform="translate(${fixed(gx)} 0) scale(-1 1) translate(${fixed(-gx)} 0)"` : "";
-      return `<g id="placement-${escapeXml(part.id)}" data-asset="${escapeXml(part.asset)}" data-x-m="${fixed(part.xM)}"${flip}><title>${escapeXml(part.title)}</title>${nested}</g>`;
+      const scope = `figure-${index + 1}-`;
+      const markup = innerSvg(part.markup).replace(/( id="|url\(#| href="#| xlink:href="#)([A-Za-z0-9_.-]+)/gu, `$1${scope}$2`);
+      const nested = `<svg x="${fixed(xMm)}" y="${fixed(yMm)}" width="${fixed(part.widthMm)}" height="${fixed(part.heightMm)}" viewBox="0 0 ${fixed(part.widthMm)} ${fixed(part.heightMm)}" overflow="visible">${markup}</svg>`;
+      const gy = groundMm - (part.liftM ?? 0) * k;
+      const turn = part.planTurn
+        ? ` transform="translate(${fixed(gx)} ${fixed(gy)}) rotate(${fixed(-part.planTurn.yawDeg)})${part.planTurn.mirrored ? " scale(1 -1)" : ""} translate(${fixed(-gx)} ${fixed(-gy)})"`
+        : part.mirrored ? ` transform="translate(${fixed(gx)} 0) scale(-1 1) translate(${fixed(-gx)} 0)"` : "";
+      return `<g id="placement-${escapeXml(part.id)}" data-asset="${escapeXml(part.asset)}" data-x-m="${fixed(part.xM)}"${turn}><title>${escapeXml(part.title)}</title>${nested}</g>`;
     })
     .join("");
   const assets = [...new Set(parts.map((part) => part.asset))];
   const meta = `<metadata><staffage xmlns="${SVG_NAMESPACE}" scale="1:${fixed(options.scale)}" view="${escapeXml(options.view)}" viewpoint="${escapeXml(options.viewpoint)}" length-m="${fixed(options.lengthM)}" mm-per-metre="${fixed(k)}" language="${options.language}" assets="${escapeXml(assets.join(" "))}"/></metadata>`;
   const background = options.background === "transparent" ? "" : `<rect id="background" width="${fixed(widthMm)}" height="${fixed(heightMm)}" fill="${palette.fill}"/>`;
   const ground = `<line id="ground" x1="${fixed(margin)}" y1="${fixed(groundMm)}" x2="${fixed(margin + options.lengthM * k)}" y2="${fixed(groundMm)}" stroke="${palette.ink}" stroke-width="0.5"/>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${fixed(widthMm)}mm" height="${fixed(heightMm)}mm" viewBox="0 0 ${fixed(widthMm)} ${fixed(heightMm)}"><title>${escapeXml(options.title)} 1:${fixed(options.scale)}</title>${meta}${background}${body}${ground}${scaleBar(options, groundMm, palette.ink)}</svg>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:staffage="${SVG_NAMESPACE}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:xlink="http://www.w3.org/1999/xlink" width="${fixed(widthMm)}mm" height="${fixed(heightMm)}mm" viewBox="0 0 ${fixed(widthMm)} ${fixed(heightMm)}"><title>${escapeXml(options.title)} 1:${fixed(options.scale)}</title>${meta}${background}${body}${ground}${scaleBar(options, groundMm, palette.ink)}</svg>\n`;
 }

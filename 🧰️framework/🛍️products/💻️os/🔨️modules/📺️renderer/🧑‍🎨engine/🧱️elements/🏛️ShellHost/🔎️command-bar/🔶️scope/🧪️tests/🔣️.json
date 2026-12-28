@@ -1,0 +1,16 @@
+[
+  {
+    "locale": "en",
+    "editor": "Editor",
+    "viewer": "Viewer",
+    "group": "Surface role",
+    "hint": "This is a read-only viewer — editing is disabled."
+  },
+  {
+    "locale": "de",
+    "editor": "Bearbeiten",
+    "viewer": "Betrachter",
+    "group": "Oberflächenrolle",
+    "hint": "Dies ist ein schreibgeschützter Betrachter – Bearbeiten ist deaktiviert."
+  }
+]

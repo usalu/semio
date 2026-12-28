@@ -20,7 +20,6 @@
   {"id": "shapeArc", "allowsActionsWhileActive": true},
   {"id": "shapeSpiral", "allowsActionsWhileActive": true},
   {"id": "eyedropper", "allowsActionsWhileActive": true},
-  {"id": "booleanCombine", "allowsActionsWhileActive": true},
   {"id": "trace", "allowsActionsWhileActive": true},
   {"id": "transformMove", "allowsActionsWhileActive": true}
  ]

@@ -1,24 +1,25 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import fixture from "./🔣️.json" with { type: "json" };
-import { distributionSelectionV1, distributionStaticSiteV1 } from "../../📜️script.ts";
+import { distributionSelectionV1 } from "../../📜️script.ts";
 
 test("distribution selection matches the Original", () => {
   const db = new Database(":memory:");
   try {
     for (const row of fixture.cases) {
-      const valid = db.query("select json_array_length(?1)=3 and json_extract(?1,'$[0]') in ('gis2d','gis3d') and json_extract(?1,'$[1]')='react' and json_extract(?1,'$[2]')=?2 and ?3 as accepted").get(JSON.stringify(row.args), row.actual, Number(row.workspace)) as { accepted: number };
+      const valid = db.query("select json_array_length(?1)=3 and json_extract(?1,'$[0]') in ('bim','gis2d','gis3d') and json_extract(?1,'$[1]')='react' and json_extract(?1,'$[2]')=?2 and ?3 as accepted").get(JSON.stringify(row.args), row.actual, Number(row.workspace)) as { accepted: number };
       expect(Boolean(valid.accepted)).toBe(row.accepted);
-      if (row.accepted) expect(distributionSelectionV1(row.args,row.actual,row.workspace).profile).toBe(row.actual);
+      if (row.accepted) expect(distributionSelectionV1(row.args,row.actual,row.workspace)).toEqual({ variant: row.args[0], renderer: row.args[1], profile: row.actual });
       else expect(() => distributionSelectionV1(row.args,row.actual,row.workspace)).toThrow();
     }
   } finally { db.close(); }
 });
 
-test("site contributions select a packed static build",()=>{
- using db=new Database(":memory:");
- for(const row of fixture.staticCases){
-  const expected=db.query("select case when ?1 then '1' else null end flag").get(Number(row.site)) as {flag:string|null};
-  expect(distributionStaticSiteV1(row.site ? {} : undefined) ?? null).toBe(expected.flag);
- }
+test("distribution build references only bound shorthand values", () => {
+  const script = fileURLToPath(new URL("../../📜️script.ts", import.meta.url));
+  const program = ts.createProgram([script], { noLib: true, noResolve: true, noEmit: true });
+  const unbound = program.getSemanticDiagnostics().filter(diagnostic => diagnostic.code === 18004);
+  expect(unbound.map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))).toEqual([]);
 });

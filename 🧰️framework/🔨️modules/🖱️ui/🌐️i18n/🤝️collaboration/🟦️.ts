@@ -45,6 +45,12 @@ export const collaborationDe = {
   },
   ink: {
     link: { label: { normal: "Link", beginner: "Link" } },
+    bold: { label: { normal: "Fett", beginner: "Fett" } },
+    italic: { label: { normal: "Kursiv", beginner: "Kursiv" } },
+    underline: { label: { normal: "Unterstreichen", beginner: "Unterstreichen" } },
+    editText: { label: { normal: "Text bearbeiten", beginner: "Text bearbeiten" } },
+    editCell: { label: { normal: "Tabellenzelle bearbeiten", beginner: "Tabellenzelle bearbeiten" } },
+    insertLink: { label: { normal: "Link einfügen", beginner: "Link einfügen" } },
     linkUrlPrompt: { label: { normal: "Link-URL", beginner: "Link-URL" } },
   },
   surfaceContextMenu: {
@@ -132,6 +138,7 @@ export const collaborationDe = {
   },
   conflict: {
     panel: { label: { normal: "Konflikte", beginner: "Konflikte" } },
+    none: { label: { normal: "Keine Konflikte", beginner: "Keine Konflikte" } },
     accept: { label: { normal: "Übernehmen", beginner: "Übernehmen" } },
     discard: { label: { normal: "Verwerfen", beginner: "Verwerfen" } },
     quarantined: { label: { normal: "Zurückgehalten", beginner: "Eingehende Änderungen werden zurückgehalten, bis du entscheidest." } },
@@ -152,6 +159,7 @@ export const collaborationDe = {
     },
   },
   presence: {
+    selected: { label: { normal: "{{count}} ausgewählt", beginner: "{{count}} ausgewählt" } },
     roster: { label: { normal: "Anwesende", beginner: "Anwesende" } },
     empty: { label: { normal: "Niemand sonst ist hier", beginner: "Niemand sonst ist hier" } },
     overflow: { label: { normal: "+{{count}} weitere", beginner: "+{{count}} weitere" } },
@@ -300,6 +308,12 @@ export const collaborationEn = {
   },
   ink: {
     link: { label: { normal: "Link", beginner: "Link" } },
+    bold: { label: { normal: "Bold", beginner: "Bold" } },
+    italic: { label: { normal: "Italic", beginner: "Italic" } },
+    underline: { label: { normal: "Underline", beginner: "Underline" } },
+    editText: { label: { normal: "Edit text", beginner: "Edit text" } },
+    editCell: { label: { normal: "Edit table cell", beginner: "Edit table cell" } },
+    insertLink: { label: { normal: "Insert link", beginner: "Insert link" } },
     linkUrlPrompt: { label: { normal: "Link URL", beginner: "Link URL" } },
   },
   surfaceContextMenu: {
@@ -387,6 +401,7 @@ export const collaborationEn = {
   },
   conflict: {
     panel: { label: { normal: "Conflicts", beginner: "Conflicts" } },
+    none: { label: { normal: "No conflicts", beginner: "No conflicts" } },
     accept: { label: { normal: "Accept", beginner: "Accept" } },
     discard: { label: { normal: "Discard", beginner: "Discard" } },
     quarantined: { label: { normal: "Held back", beginner: "Incoming changes are held back until you decide." } },
@@ -407,6 +422,7 @@ export const collaborationEn = {
     },
   },
   presence: {
+    selected: { label: { normal: "{{count}} selected", beginner: "{{count}} selected" } },
     roster: { label: { normal: "People here", beginner: "People here" } },
     empty: { label: { normal: "No one else is here", beginner: "No one else is here" } },
     overflow: { label: { normal: "+{{count}} more", beginner: "+{{count}} more" } },

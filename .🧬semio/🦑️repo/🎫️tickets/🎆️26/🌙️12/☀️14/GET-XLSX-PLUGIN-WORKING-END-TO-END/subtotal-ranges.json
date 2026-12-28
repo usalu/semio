@@ -1,0 +1,79 @@
+{
+  "sheets": {
+    "Plain": {},
+    "Manual": {
+      "hiddenRows": [
+        3,
+        8
+      ]
+    },
+    "Filtered": {
+      "hiddenRows": [
+        3,
+        8
+      ],
+      "filter": {
+        "range": "A1:A8",
+        "allowed": [
+          "10",
+          "40"
+        ]
+      }
+    }
+  },
+  "rows": [
+    "Quantity",
+    10,
+    20,
+    "annotation",
+    null,
+    "=SUBTOTAL(9,A2:A3)",
+    40,
+    "#DIV/0!"
+  ],
+  "cases": [
+    {
+      "formula": "SUBTOTAL(9,Plain!A2:A7)",
+      "expected": 70
+    },
+    {
+      "formula": "SUBTOTAL(109,Manual!A2:A8)",
+      "expected": 50
+    },
+    {
+      "formula": "SUBTOTAL(9,Manual!A2:A7)",
+      "expected": 70
+    },
+    {
+      "formula": "SUBTOTAL(9,Manual!A2:A8)",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "SUBTOTAL(101,Manual!A2:A7)",
+      "expected": 25
+    },
+    {
+      "formula": "SUBTOTAL(102,Manual!A2:A7)",
+      "expected": 2
+    },
+    {
+      "formula": "SUBTOTAL(103,Manual!A2:A7)",
+      "expected": 3
+    },
+    {
+      "formula": "SUBTOTAL(9,Filtered!A2:A8)",
+      "expected": 50
+    },
+    {
+      "formula": "SUBTOTAL(109,Filtered!A2:A8)",
+      "expected": 50
+    }
+  ],
+  "oracleDifferences": [
+    {
+      "formula": "SUBTOTAL(9,Plain!A6,Plain!A7)",
+      "libreOffice": 70,
+      "note": "LibreOffice evaluated the single-cell reference to a nested subtotal. Excel's documentation describes excluding nested subtotals. Keep this case separate until checked in Excel."
+    }
+  ]
+}

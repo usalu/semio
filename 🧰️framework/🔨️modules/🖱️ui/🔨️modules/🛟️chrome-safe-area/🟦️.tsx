@@ -6,8 +6,6 @@ import { useShellScopeOptional } from "../../🧱️elements/🐚️ShellScope/�
 import { resolveElementsSurfaceChromeRoot } from "../../🌓️appearance/🟦️.ts";
 import { type Anchor, anchorHorizontal, anchorVertical } from "../⚓️panel-anchor/🟦️.ts";
 
-// 🐚️ Keyed by shell root (falling back to `document.documentElement` outside any shell) so two navbars
-// of different widths — one per shell — never overwrite each other's measured reserve.
 export const shellNavbarTrailingEndWidthByRoot = ephemeralMap<HTMLElement, number>("framework.modules.ui.packages.typescript.targets.react.index.tsx.shellNavbarTrailingEndWidthByRoot");
 
 export const shellNavbarTrailingEndWidthListenersByRoot = ephemeralMap<HTMLElement, Set<() => void>>("framework.modules.ui.packages.typescript.targets.react.index.tsx.shellNavbarTrailingEndWidthListenersByRoot");
@@ -27,6 +25,37 @@ export function useShellNavbarTrailingEndWidthPx(root?: HTMLElement): number {
       return () => listeners.delete(onStoreChange);
     },
     () => (key ? (shellNavbarTrailingEndWidthByRoot.get(key) ?? 0) : 0),
+    () => 0,
+  );
+}
+
+/** 🍔️ Where each shell's leading navbar controls (the menu bar) end, in CSS pixels from the shell's left edge. */
+const shellNavbarLeadingEndByRoot = ephemeralMap<HTMLElement, number>("framework.modules.ui.modules.chrome-safe-area.shellNavbarLeadingEndByRoot");
+const shellNavbarLeadingEndListenersByRoot = ephemeralMap<HTMLElement, Set<() => void>>("framework.modules.ui.modules.chrome-safe-area.shellNavbarLeadingEndListenersByRoot");
+
+/** 🍔️ Publishes where the leading navbar controls of a shell end, so an open top-left panel starts beside them (`0`: none). */
+export function publishShellNavbarLeadingEndPx(root: HTMLElement | undefined, end: number): void {
+  const key = resolveElementsSurfaceChromeRoot(root);
+  if (!key || end < 0 || end === (shellNavbarLeadingEndByRoot.get(key) ?? 0)) return;
+  shellNavbarLeadingEndByRoot.set(key, end);
+  for (const listener of shellNavbarLeadingEndListenersByRoot.get(key) ?? []) listener();
+}
+
+/** 🍔️ The published end of a shell's leading navbar controls. */
+export function useShellNavbarLeadingEndPx(root?: HTMLElement): number {
+  const key = resolveElementsSurfaceChromeRoot(root);
+  return reactHostPort.useSyncExternalStore(
+    (onStoreChange) => {
+      if (!key) return () => {};
+      let listeners = shellNavbarLeadingEndListenersByRoot.get(key);
+      if (!listeners) {
+        listeners = new Set();
+        shellNavbarLeadingEndListenersByRoot.set(key, listeners);
+      }
+      listeners.add(onStoreChange);
+      return () => listeners.delete(onStoreChange);
+    },
+    () => (key ? (shellNavbarLeadingEndByRoot.get(key) ?? 0) : 0),
     () => 0,
   );
 }
@@ -215,12 +244,15 @@ export function useShellChromePanelBoxes(root?: HTMLElement): readonly ChromePan
   );
 }
 
+/** 📏️ How far a measured box may stick out of its host and still count as inside: browsers report fractional boxes a fraction of a pixel off their host's edge. */
+const SAFE_AREA_SUBPIXEL_PX = 1;
+
 /** 🧭️ Sweep sorted forbidden displacement intervals, preserving the requested axis gap and host bounds. */
 function chromePanelAxisReserve(affordance: SafeAreaBox, host: SafeAreaBox, panels: readonly SafeAreaBox[], inline: boolean, direction: number, gap: number): number {
   if (!direction) return 0;
   const a = inline ? [affordance.left, affordance.right, affordance.top, affordance.bottom] : [affordance.top, affordance.bottom, affordance.left, affordance.right];
   const h = inline ? [host.left, host.right, host.top, host.bottom] : [host.top, host.bottom, host.left, host.right];
-  if (a[2]! < h[2]! || a[3]! > h[3]!) return 0;
+  if (a[2]! < h[2]! - SAFE_AREA_SUBPIXEL_PX || a[3]! > h[3]! + SAFE_AREA_SUBPIXEL_PX) return 0;
   const intervals = panels.flatMap((panel) => {
     const p = inline ? [panel.left, panel.right, panel.top, panel.bottom] : [panel.top, panel.bottom, panel.left, panel.right];
     if (a[2]! >= p[3]! || a[3]! <= p[2]!) return [];
@@ -270,6 +302,12 @@ export function chromePanelOpenSafeArea(affordance: SafeAreaBox, host: SafeAreaB
 export function chromeHostedPanelTrailingClearStyle(anchor: Anchor, trailingEndWidthPx: number): React.CSSProperties | undefined {
   if (anchor !== "top-right" || trailingEndWidthPx <= 0) return undefined;
   return { right: trailingEndWidthPx, maxWidth: `calc(100% - ${trailingEndWidthPx}px)` };
+}
+
+/** ↔️ Fits the whole top-left panel beside the navbar's leading controls, so the menu bar stays reachable. */
+export function chromeHostedPanelLeadingClearStyle(anchor: Anchor, leadingEndPx: number): React.CSSProperties | undefined {
+  if (anchor !== "top-left" || leadingEndPx <= 0) return undefined;
+  return { left: leadingEndPx, maxWidth: `calc(100% - ${leadingEndPx}px)` };
 }
 
 /** 🪪️ The anchor-corner strip of an affordance (its header, `headPx` tall at its block edge): an open pane yields to the docks that cover ITS HEADER, not to every chip row or chrome band its tall body merely overlaps at the far end — those pinned it under the dock it should have cleared. */

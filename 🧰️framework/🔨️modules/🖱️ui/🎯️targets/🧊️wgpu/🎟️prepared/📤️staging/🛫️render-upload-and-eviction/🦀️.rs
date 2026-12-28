@@ -10,6 +10,90 @@ pub enum RenderDirective {
     PreservePreviousOnFailure,
 }
 
+/// 🧷️ One packed render vertex replacement in a mesh preview.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PreparedMeshPreviewPatch {
+    pub vertex: u32,
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+}
+
+/// 🧩️ A bounded, allocation-free page of strictly ordered vertex replacements.
+#[derive(Clone, Debug)]
+pub struct PreparedMeshPreviewPage {
+    patches: [PreparedMeshPreviewPatch; 64],
+    len: usize,
+}
+
+impl PreparedMeshPreviewPage {
+    pub const CAPACITY: usize = 64;
+    pub const MAX_BATCH_PAGES: usize = 8;
+
+    pub fn new() -> Self { Self { patches: [PreparedMeshPreviewPatch::default(); 64], len: 0 } }
+
+    pub fn as_slice(&self) -> &[PreparedMeshPreviewPatch] { &self.patches[..self.len] }
+
+    pub fn try_push(&mut self, patch: PreparedMeshPreviewPatch) -> Result<(), PreparedMeshPreviewPatch> {
+        if self.len == self.patches.len() || self.as_slice().last().is_some_and(|last| last.vertex >= patch.vertex) || !patch.position.iter().chain(patch.normal.iter()).all(|value| value.is_finite()) {
+            return Err(patch);
+        }
+        self.patches[self.len] = patch;
+        self.len += 1;
+        Ok(())
+    }
+}
+
+impl PartialEq for PreparedMeshPreviewPage {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_slice().len() == other.as_slice().len() && self.as_slice().iter().zip(other.as_slice()).all(|(a, b)| a.vertex == b.vertex && a.position.iter().chain(a.normal.iter()).zip(b.position.iter().chain(b.normal.iter())).all(|(x, y)| x.to_bits() == y.to_bits()))
+    }
+}
+
+impl Default for PreparedMeshPreviewPage {
+    fn default() -> Self { Self::new() }
+}
+
+/// 🚦 Whether one page advances a staged preview or repeats its last accepted page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreparedMeshPreviewPageDisposition { Next, Duplicate, Refused }
+
+/// 🧮️ Fixed-size sequencing state for a single preview sample.
+#[derive(Clone, Debug, Default)]
+pub struct PreparedMeshPreviewSequence {
+    next: u64,
+    last: Option<(u32, bool, PreparedMeshPreviewPage)>,
+    sealed: bool,
+}
+
+impl PreparedMeshPreviewSequence {
+    pub fn classify(&self, index: u32, final_page: bool, page: &PreparedMeshPreviewPage) -> PreparedMeshPreviewPageDisposition {
+        use PreparedMeshPreviewPageDisposition::*;
+        if page.as_slice().is_empty() { return Refused; }
+        if let Some((last_index, last_final, last_page)) = &self.last {
+            if *last_index == index {
+                let same = *last_final == final_page && last_page.as_slice().len() == page.as_slice().len() && last_page.as_slice().iter().zip(page.as_slice()).all(|(a, b)| a.vertex == b.vertex && a.position.iter().chain(a.normal.iter()).zip(b.position.iter().chain(b.normal.iter())).all(|(x, y)| x.to_bits() == y.to_bits()));
+                return if same { Duplicate } else { Refused };
+            }
+        }
+        if self.sealed || u64::from(index) != self.next { return Refused; }
+        if let Some((_, _, previous)) = &self.last {
+            if previous.as_slice().last().unwrap().vertex >= page.as_slice()[0].vertex { return Refused; }
+        }
+        Next
+    }
+
+    pub fn commit(&mut self, index: u32, final_page: bool, page: &PreparedMeshPreviewPage) -> bool {
+        if self.classify(index, final_page, page) != PreparedMeshPreviewPageDisposition::Next { return false; }
+        self.next = u64::from(index) + 1;
+        self.last = Some((index, final_page, page.clone()));
+        self.sealed = final_page;
+        true
+    }
+
+    pub fn next_page(&self) -> u64 { self.next }
+    pub fn sealed(&self) -> bool { self.sealed }
+}
+
 /// 📤️ Typed upload data owned by the prepared transaction.
 #[derive(Debug, PartialEq)]
 pub enum PreparedRenderUpload {
@@ -51,6 +135,13 @@ pub enum PreparedRenderUpload {
         version: u64,
         lease: Mesh3dLease,
     },
+    MeshPreview {
+        identity: PreparedMeshPreviewIdentity,
+        page_index: u32,
+        final_page: bool,
+        patches: PreparedMeshPreviewPage,
+        acknowledger: Option<PreparedMeshPreviewAcknowledger>,
+    },
 }
 
 /// 🧹️ UI-thread GPU cache invalidation selected during worker preparation.
@@ -85,6 +176,7 @@ impl PreparedRenderUpload {
             #[cfg(any(test, feature = "testkit"))]
             Self::GlyphAtlas { pixels, .. } | Self::IconAtlas { pixels, .. } | Self::Raster { pixels, .. } => Ok(usize::from(!pixels.is_empty())),
             Self::GlyphAtlasPages { pixels } | Self::IconAtlasPages { pixels } => pixels.next_close_copy_byte_demand(),
+            Self::MeshPreview { acknowledger, .. } => Ok(acknowledger.as_ref().map_or(0, |owner| owner.close_demand().copy_bytes)),
             _ => Ok(0),
         }
     }
@@ -99,6 +191,7 @@ impl PreparedRenderUpload {
             Self::RasterPages { key, pixels } => pixels.terminal_is_empty() && key.capacity() == 0,
             Self::SceneRaster { key, lease } => key.capacity() == 0 && lease.terminal_is_empty(),
             Self::Mesh { key, .. } => key.capacity() == 0,
+            Self::MeshPreview { acknowledger, .. } => acknowledger.is_none(),
         }
     }
 
@@ -112,6 +205,7 @@ impl PreparedRenderUpload {
             Self::RasterPages { key, pixels } => pixels.next_close_release_byte_demand(key),
             Self::SceneRaster { key, lease } => if key.capacity() != 0 { Ok(if key.is_empty() { key.capacity() } else { 0 }) } else { lease.next_close_demand(0).map(|demand| demand.release_bytes) },
             Self::Mesh { key, .. } => Ok(if key.is_empty() { key.capacity() } else { 0 }),
+            Self::MeshPreview { acknowledger, .. } => Ok(acknowledger.as_ref().map_or(0, |owner| owner.close_demand().release_bytes)),
         }
     }
 
@@ -131,6 +225,12 @@ impl PreparedRenderUpload {
                 else { return prepared_close_poll(lease.close_step(grant.maximum_copy_bytes, effect)); }
             }
             Self::Mesh { key, .. } => { prepared_close_text(key); }
+            Self::MeshPreview { acknowledger, .. } => {
+                let Some(owner) = acknowledger.as_mut() else { return prepared_close_progress(0) };
+                let Some(progress) = owner.close_step(effect)? else { return Ok(CloseStep::Pending { progress: Default::default() }) };
+                *acknowledger = None;
+                return Ok(CloseStep::Pending { progress });
+            }
         }
         prepared_close_progress(demand.unwrap_or(0))
     }
@@ -144,6 +244,7 @@ impl PreparedRenderUpload {
             Self::Raster { key, pixels, .. } => key.len().checked_add(pixels.len()),
             Self::RasterPages { key, pixels } => key.len().checked_add(pixels.byte_len()),
             Self::SceneRaster { key, .. } => key.len().checked_add(size_of::<semio_ui_raster_owner::SceneRasterLease>()),
+            Self::MeshPreview { patches, .. } => patches.as_slice().len().checked_mul(size_of::<PreparedMeshPreviewPatch>()),
             Self::Mesh { key, lease, .. } => {
                 let Ok(schema) = lease.schema() else { return Some(key.len()) };
                 let bytes = usize::try_from(schema.vertices)

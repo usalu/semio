@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "source",
+    "failures": 1,
+    "restarts": 3,
+    "attempts": 2,
+    "result": "completed"
+  },
+  {
+    "kind": "source",
+    "failures": 4,
+    "restarts": 3,
+    "attempts": 4,
+    "result": "source"
+  },
+  {
+    "kind": "unexpected",
+    "failures": 1,
+    "restarts": 3,
+    "attempts": 1,
+    "result": "unexpected"
+  }
+]

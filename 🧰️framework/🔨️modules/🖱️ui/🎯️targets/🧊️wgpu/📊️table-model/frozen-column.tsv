@@ -1,0 +1,6 @@
+fixed-left	10	500	0	2	100	4	false	14	10	210
+scroll-left	10	500	2	2	100	4	false	-	210	510
+fixed-right	10	500	1	2	100	4	true	314	310	510
+scroll-right	10	500	2	2	100	4	true	-	10	310
+narrow	10	100	0	2	100	4	false	14	10	110
+plain	10	500	4	0	100	4	false	-	10	510

@@ -9,11 +9,15 @@ import{createHash}from"node:crypto";
 import{readFileSync}from"node:fs";
 import{dirname,join,sep}from"node:path";
 import{fileURLToPath}from"node:url";
-import{closureLiteralSitesV1,closurePackageNameV1,closureRefusalCatalogPathV1,closureRefusalCatalogTableV1,closureRefusalTextV1,closureRefusalMessagesV1,closureSpecifierKindV1}from"../🟦️.ts";
+import{closureEntrySitesV1,closureSourceLoaderV1,closureLiteralSitesV1,closurePackageNameV1,closureRefusalCatalogPathV1,closureRefusalCatalogTableV1,closureRefusalTextV1,closureRefusalMessagesV1,closureSpecifierKindV1}from"../🟦️.ts";
 import{astSitesV1}from"./🔭️oracle/🟦️.ts";
 import fixture from"./🧫️fixtures/🔣️.json";
 import testSchema from"./🧬️schema/🔣️.json";
 import schema from"../🧬️schema/🔣️.json";
+import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{captureNxAuthorizerSourcesV1,requireNxAuthorizerEntrySitesDeclaredV1}from"../../🟦️.ts";
+import{missingExportRowsOfSnapshotV1,syntaxRowsOfSnapshotV1}from"../../../../../../🏗️build/🏛️sealed/📤️promotion/🟦️.ts";
 const here=dirname(fileURLToPath(import.meta.url)),sorted=(values:Iterable<string>)=>[...new Set(values)].sort();
 
 /** 🧪️ The literal-site extractor never misses a site the TypeScript parser and an independent Python tokenizer find. */
@@ -93,4 +97,50 @@ test("a guarded dynamic import is lenient, its fallback and an unguarded import 
  expect(sites('await import("./a.mjs");')).toEqual({"./a.mjs":false});
  expect(sites('await import("./a.mjs").catch(error=>import("./b.mjs").catch(()=>{throw error;}));')).toEqual({"./a.mjs":true,"./b.mjs":false});
  expect(sites('import "./a.mjs";await import("./a.mjs").catch(()=>undefined);')).toEqual({"./a.mjs":false});
+});
+
+const specifiersOf=(path:string,source:string)=>sorted(closureLiteralSitesV1(path,source).map(site=>site.specifier));
+const emittedBy=(path:string,source:string)=>ts.preProcessFile(ts.transpileModule(source,{fileName:path,compilerOptions:{jsx:ts.JsxEmit.ReactJSXDev,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ESNext,allowJs:true}}).outputText,true,true).importedFiles.map(row=>row.fileName);
+const parseErrors=(path:string,source:string)=>(ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true,path.endsWith(".tsx")?ts.ScriptKind.TSX:ts.ScriptKind.TS)as ts.SourceFile&{parseDiagnostics:readonly ts.Diagnostic[]}).parseDiagnostics.length;
+
+/** 🧩️ One function chooses the parser of a source from its name. */
+test("the source loader of every script ending",()=>{
+ expect(Object.fromEntries(["a.ts","a.mts","a.cts","a.tsx","a.jsx","a.js","a.mjs","a.cjs"].map(path=>[path,closureSourceLoaderV1(path)]))).toEqual({"a.ts":"ts","a.mts":"ts","a.cts":"ts","a.tsx":"tsx","a.jsx":"jsx","a.js":"js","a.mjs":"js","a.cjs":"js"});
+});
+
+/** ⚛️ A file with JSX is read with its JSX loader and names the runtime the TypeScript compiler also names. */
+test("imported TSX and JSX sources are parsed and name their JSX runtime",()=>{
+ for(const[path,source]of[["view.tsx",'import"./part.ts";export const view=(name:string)=><b title={name}/>;'],["view.jsx",'import"./part.ts";export const view=<b/>;']]as const){
+  expect(specifiersOf(path,source),path).toEqual(["./part.ts","react/jsx-dev-runtime"]);
+  expect(sorted(emittedBy(path,source)),path).toEqual(["./part.ts","react/jsx-dev-runtime"]);
+ }
+});
+
+/** 🏹️ A generic arrow is TypeScript and not TSX, so a `.ts` file keeps the TypeScript loader. */
+test("a generic arrow parses in a .ts file and is refused under the TSX loader",()=>{
+ const source='import"./part.ts";export const id=<T>(value:T):T=>value;';
+ expect(specifiersOf("generic.ts",source)).toEqual(["./part.ts"]);expect(parseErrors("generic.ts",source)).toBe(0);
+ expect(()=>closureLiteralSitesV1("generic.tsx",source)).toThrow("loader=tsx");expect(parseErrors("generic.tsx",source)).toBeGreaterThan(0);
+});
+
+/** 🧭️ A `.tsx` that is only named by path keeps its entry site and is read with the TSX loader; the capture lists both files. */
+test("a TSX named only by path is captured without a parse fault",async()=>{
+ const entry='export const view=new URL("./view.tsx",import.meta.url);';
+ expect(closureEntrySitesV1("entry.ts",entry).map(site=>[site.form,site.specifier,site.line])).toEqual([["url","./view.tsx",1]]);
+ const root=mkdtempSync(join(tmpdir(),"loader-"));
+ try{
+  mkdirSync(join(root,"tool"));writeFileSync(join(root,"tool/entry.ts"),entry);writeFileSync(join(root,"tool/view.tsx"),'export const view=(name:string)=>name satisfies string;');
+  const captured=await captureNxAuthorizerSourcesV1(root,"tool/entry.ts",new AbortController().signal);
+  expect(captured.manifest.sources.map(row=>row.path)).toEqual(["tool/entry.ts","tool/view.tsx"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},60_000);
+
+/** 🔒️ What the change-sets check reads is what it was: built paths keep file, line and count, rows keep the import specifier. */
+test("the entry-site refusal and the snapshot rows keep their results",()=>{
+ const built='const name=process.env.N!;\nexport const a=new URL(name,import.meta.url),b=new URL(name+".ts",import.meta.url);';
+ expect(closureEntrySitesV1("tool/built.ts",built).map(site=>[site.specifier,site.line])).toEqual([[null,2],[null,2]]);
+ expect(()=>requireNxAuthorizerEntrySitesDeclaredV1(new Map([["tool/built.ts",Buffer.from(built)]]),{SEMIO_LANGUAGE:"en"})).toThrow("tool/built.ts:2 (2 sites, 0 declared)");
+ const files=(rows:Record<string,string>)=>Object.entries(rows).map(([path,text])=>({path,bytes:()=>Buffer.from(text)})),rows=files({"a/view.tsx":'import{gone}from"./lib.ts";export const view=gone;',"a/lib.ts":"export const here=1;"});
+ expect(syntaxRowsOfSnapshotV1(rows)).toEqual([]);
+ const missing=missingExportRowsOfSnapshotV1(rows);expect(missing.map(row=>[row.path,row.line])).toEqual([["a/view.tsx",1]]);expect(missing[0]!.message).toContain("./lib.ts");
 });

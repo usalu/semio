@@ -148,6 +148,7 @@ pub enum WorldPlaceholderMeshPhase {
     VertexIds,
     Edges,
     EdgeIds,
+    EdgeVertexIds,
     Materials,
     Textures,
     Provenance,
@@ -276,7 +277,8 @@ impl WorldPlaceholderMeshCursor {
         }
         let (uvs,colors)=match &source {WorldMeshInput::Inline(buffers)=>(!buffers.uvs.is_empty()||buffers.attributes.values().any(|attribute|attribute.semantic==semio_framework::MeshAttributeSemantic::Uv),!buffers.colors.is_empty()||buffers.attributes.values().any(|attribute|attribute.semantic==semio_framework::MeshAttributeSemantic::Color)),_ => (false,false)};
         let (face_ids,vertex_ids,edges,edge_ids)=match &source {WorldMeshInput::Inline(mesh)=>(mesh.face_ids.len() as u32,if mesh.vertex_ids.is_empty(){0}else{vertex_items},mesh.edge_positions.len() as u32/6,mesh.edge_ids.len() as u32),_ => (0,0,0,0)};
-        let schema=Mesh3dSchema{face_ids,vertex_ids,edges,edge_ids,uvs:if uvs {vertex_items}else{0},colors:if colors {vertex_items}else{0},surface_uvs:if uvs {[vertex_items;4]}else{[0;4]},tangents:if matches!(&source,WorldMeshInput::Inline(mesh) if mesh.attributes.contains_key("tangent")){vertex_items}else{0},..Mesh3dSchema::triangle_mesh(vertex_items,index_items)};
+        let edge_vertex_ids=match &source {WorldMeshInput::Inline(mesh)=>u32::try_from(mesh.edge_vertex_ids.len()).map_err(|_|ui_scene::math::Mesh3dFault::Schema)?,_=>0};
+        let schema=Mesh3dSchema{face_ids,vertex_ids,edges,edge_ids,edge_vertex_ids,uvs:if uvs {vertex_items}else{0},colors:if colors {vertex_items}else{0},surface_uvs:if uvs {[vertex_items;4]}else{[0;4]},tangents:if matches!(&source,WorldMeshInput::Inline(mesh) if mesh.attributes.contains_key("tangent")){vertex_items}else{0},..Mesh3dSchema::triangle_mesh(vertex_items,index_items)};
         let grant = world_mesh_ownership_grant(0, ui_scene::math::mesh3d_begin_capacity_byte_demand(), 0, 1);
         let (token, progress) = mesh3d_begin(generation, revision, schema, grant)?;
         let owner = WorldPlaceholderOwner::Writing(token);
@@ -467,6 +469,10 @@ impl WorldPlaceholderMeshCursor {
             }
             WorldPlaceholderMeshPhase::EdgeIds => {
                 if self.item < self.schema.edge_ids {let WorldMeshInput::Inline(mesh)=&self.source else{return Err(ui_scene::math::Mesh3dFault::Schema)};mesh3d_write_u32(self.token()?,Mesh3dField::EdgeIds,mesh.edge_ids[self.item as usize])?;self.item+=1;}
+                else {self.item=0;self.phase=WorldPlaceholderMeshPhase::EdgeVertexIds;}
+            }
+            WorldPlaceholderMeshPhase::EdgeVertexIds => {
+                if self.item < self.schema.edge_vertex_ids {let WorldMeshInput::Inline(mesh)=&self.source else{return Err(ui_scene::math::Mesh3dFault::Schema)};mesh3d_write_u32(self.token()?,Mesh3dField::EdgeVertexIds,mesh.edge_vertex_ids[self.item as usize])?;self.item+=1;}
                 else {self.item=0;self.phase=WorldPlaceholderMeshPhase::Materials;}
             }
             WorldPlaceholderMeshPhase::Materials => {
@@ -734,8 +740,7 @@ pub fn world_mesh_vertex(mesh: Mesh3dLease, index: u32) -> Option<Vec3> {
 }
 
 pub fn world_mesh_triangle(mesh: Mesh3dLease, triangle: u32) -> Option<[u32; 3]> {
-    let base = triangle.checked_mul(3)?;
-    Some([mesh.u32(Mesh3dField::Indices, base).ok()?, mesh.u32(Mesh3dField::Indices, base + 1).ok()?, mesh.u32(Mesh3dField::Indices, base + 2).ok()?])
+    mesh.triangle_indices(triangle).ok()
 }
 
 pub fn world_mesh_component_id(mesh: Mesh3dLease, field: Mesh3dField, index: u32) -> u32 {

@@ -197,6 +197,7 @@
     #[semio_framework_async_macros::async_test]
     async fn retained_ephemeral_completion_rejects_an_intervening_document_edit() {
         semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_ephemeral_after_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(store::cold_mutation_apply_preparation_factory::<TestSnapshot, TestMutation>(), || TestMutation::SetCount(SetCount { value: 42 })).await;
+        semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_emission_across_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(|| TestMutation::SetCount(SetCount { value: 42 }), || TestConfigMutation::ChangeTestConfigSelection(semio_plugin_testing_fixtures::test_app_mutation_fixture::config::ChangeTestConfigSelection { selected: Some("view-setting".into()) })).await;
     }
 
     #[test]

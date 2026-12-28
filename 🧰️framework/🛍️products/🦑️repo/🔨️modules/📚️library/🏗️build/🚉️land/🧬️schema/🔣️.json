@@ -47,7 +47,7 @@
     "Policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "recheck", "verify", "overlay", "gates", "limits", "refusedSegments"],
+      "required": ["version", "areas", "fallbackArea", "cadence", "locks", "landings", "rechecks", "hold", "recheck", "verify", "publication", "overlay", "gates", "limits", "refusedSegments"],
       "properties": {
         "version": {"const": 1},
         "areas": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/AreaRule"}},
@@ -99,7 +99,9 @@
           "required": ["attempts", "backoffMilliseconds"],
           "properties": {"attempts": {"type": "integer", "minimum": 1}, "backoffMilliseconds": {"type": "integer", "minimum": 0}}
         },
+        "publication": {"description": "How long an applied landing waits for the replica to publish its files, how often it looks and how often it says how far it is.", "type": "object", "additionalProperties": false, "required": ["timeoutMilliseconds", "pollMilliseconds", "progressMilliseconds"], "properties": {"timeoutMilliseconds": {"type": "integer", "minimum": 1}, "pollMilliseconds": {"type": "integer", "minimum": 1}, "progressMilliseconds": {"type": "integer", "minimum": 1}}},
         "recheck": {"description": "Which gates a later round repeats: with narrow, those whose listed inputs a change touches (anything unlisted depends on every changed file); without it every gate. Changes below the ignored globs are no input of anything.", "type": "object", "additionalProperties": false, "required": ["narrow", "ignored", "shadowLandings"], "properties": {"narrow": {"type": "boolean"}, "shadowLandings": {"description": "For how many landings the skipped checks are run once after the landing and compared.", "type": "integer", "minimum": 0}, "ignored": {"type": "array", "items": {"type": "string", "minLength": 1}}}},
+        "hold": {"description": "How long a landing run with --await-release waits, holding no landing lock, for repo land release before it ends held and applies nothing; how often it looks and how often it says so.", "type": "object", "additionalProperties": false, "required": ["maximumMinutes", "pollMilliseconds", "noticeMinutes"], "properties": {"maximumMinutes": {"type": "integer", "minimum": 1}, "pollMilliseconds": {"type": "integer", "minimum": 1}, "noticeMinutes": {"type": "integer", "minimum": 1}}},
         "rechecks": {
           "description": "How often a landing whose staged files moved on the live tree while its gates ran merges again and checks only what the change touches, before it refuses.",
           "type": "object",
@@ -116,13 +118,14 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "materialized", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "withheld", "materialized", "heavyMembers", "rootFiles", "links", "inputs", "cacheDirectory", "variable", "retain", "removal"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "ownerRegistry": {"type": "string", "minLength": 1},
             "manifestFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "mirrors": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+            "withheld": {"description": "EN: Paths below the checkout that an overlay does not hold. A run that names a test file of `neededBy` gets a clone of the path, never a link. DE: Pfade unterhalb des Checkouts, die ein Overlay nicht enthält. Ein Lauf, der eine Testdatei aus `neededBy` nennt, erhält eine Kopie des Pfads, nie eine Verknüpfung.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "neededBy", "reason", "public", "secret"], "properties": {"path": {"type": "string", "pattern": "^[^/]+(/(?!\\.\\.?(/|$))[^/]+)+$"}, "neededBy": {"type": "array", "items": {"type": "string", "minLength": 1}}, "public": {"description": "EN: Patterns of the file names below the path that are copied into the overlay, never linked. DE: Muster der Dateinamen unterhalb des Pfads, die ins Overlay kopiert, nie verknüpft werden.", "type": "array", "items": {"type": "string"}}, "secret": {"description": "EN: Patterns of the file names below the path that stay out. A name that neither list matches fails the law test. DE: Muster der Dateinamen unterhalb des Pfads, die draußen bleiben. Ein Name, den keine Liste trifft, lässt den Gesetzestest scheitern.", "type": "array", "items": {"type": "string"}}, "reason": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}}}},
             "materialized": {"description": "File names inside a mirrored folder that the overlay holds as physical single-link files, cloned from the live ones and brought up to date at every binding, not as links: the receipt of a cache partition is observed without following links, so a link in its place refuses the reset observation of the stage lock. The other entries of the partition stay links.", "type": "array", "items": {"type": "string", "minLength": 1}},
             "heavyMembers": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "rootFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -161,7 +164,7 @@
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
             "grantWait": {"type": "object", "additionalProperties": false, "description": "The capacity wait of the test files of one gate run: they queue once, in order, and wait together until they are admitted or the landing is cancelled, with no deadline (a landing check must not fail because the host is busy); while a file waits the gate says every `progressMilliseconds` where it stands, and after `offloadAfterMilliseconds` it asks the fleet to run that file instead.", "required": ["progressMilliseconds", "offloadAfterMilliseconds", "waiting", "repeated", "admitted"], "properties": {"progressMilliseconds": {"type": "integer", "minimum": 1000}, "offloadAfterMilliseconds": {"type": "integer", "minimum": 1000}, "repeated": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
             "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-            "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds", "detailCharacters"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}, "detailCharacters": {"type": "integer", "minimum": 300}}}
+            "remote": {"type": "object", "additionalProperties": false, "description": "The fleet run of a gate, one test file at a time. A file a worker refuses or fails for one of `retryReasons` is asked again, avoiding the workers known to have failed it, until `attempts` asks have failed; a file no worker has room for (`capacityReasons`) waits queued at the scheduler for at most `waitSeconds`, unless the scheduler predicts no room within that time; after one file waited the whole time in vain, later files do not wait until a worker answers again. Every file left runs on this machine after the fleet pass.", "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds", "attempts", "capacityReasons", "retryReasons", "detailCharacters"], "properties": {"attempts": {"type": "integer", "minimum": 1}, "capacityReasons": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "retryReasons": {"type": "array", "items": {"type": "string", "minLength": 1}}, "variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}, "detailCharacters": {"type": "integer", "minimum": 300}}}
           }
         },
         "limits": {
@@ -229,6 +232,7 @@
         "detail": {"type": "array", "items": {"type": "string"}},
         "verdict": {"description": "The one typed verdict of a gate that ran: passed, caused (failed because of the stage, or too large to verify), live-red (passed, every red fails on the live tree too) or unverified (an infrastructure cause, see cause); a skipped gate has none.", "enum": ["passed", "caused", "live-red", "unverified"]},
         "cause": {"description": "Why an unverified gate is unverified: capacity (test files waited past the capacity bound), baseline (the baseline of the live tree did not complete), fleet (no fleet worker verified it and this machine did not either) or host (the host budget or machinery ended the run).", "enum": ["capacity", "baseline", "fleet", "host"]},
+        "unsteady": {"description": "Test files that were red once with the stage and green on their one repeat (they are green on the live tree); recorded in the ledger of the live reds.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "blame": {"description": "The files the caused failures of a failed gate are in, typed from the check itself (never read from its text and never a red the live tree has too); a batch blames the stages that wrote them. Absent when the check cannot name them.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), its Rust scope exceeds the crate cap (too-large: split the stage), or the baseline of the live tree for its reds did not complete (baseline: no red is proven to be the stage's, retry later without restaging).", "enum": ["capacity", "too-large", "baseline"]},
@@ -242,7 +246,7 @@
       "properties": {
         "version": {"const": 1},
         "mode": {"enum": ["land", "check", "rollback"]},
-        "status": {"enum": ["landed", "checked", "failed", "refused", "queued", "rolled-back"]},
+        "status": {"description": "held: every gate passed and nothing was applied, by --hold or a hold that was not released (exit code 4).", "enum": ["landed", "checked", "held", "failed", "refused", "queued", "rolled-back"]},
         "id": {"type": "string"},
         "lane": {"type": "string"},
         "seconds": {"type": "number", "minimum": 0},
@@ -254,6 +258,7 @@
         "landings": {"type": "boolean"},
         "reason": {"type": "string"},
         "deferred": {"type": "array", "items": {"type": "string"}},
+        "unpublished": {"description": "Applied paths the replica of this machine did not publish within the bound (held, or never taken as an edit): the landing is on this machine only for them.", "type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Path"}},
         "refusal": {"description": "Why a failed landing was refused: caused (a gate failed because of the stage: restage it) or infrastructure (every gate that did not pass is unverified for a cause of the host, the fleet or the capacity: nothing was judged against the stage, requeue it as it is without a restage).", "enum": ["caused", "infrastructure"]},
         "causes": {"description": "The causes of an infrastructure refusal, sorted, each once.", "type": "array", "items": {"enum": ["capacity", "baseline", "fleet", "host"]}}
       }
@@ -264,7 +269,7 @@
       "required": ["version", "status", "results", "landed", "left", "runs", "admission"],
       "properties": {
         "version": {"const": 1},
-        "status": {"enum": ["landed", "checked", "failed", "refused", "queued"]},
+        "status": {"enum": ["landed", "checked", "held", "failed", "refused", "queued"]},
         "results": {"type": "array", "items": {"$ref": "#/definitions/Result"}},
         "landed": {"type": "array", "items": {"type": "string"}},
         "left": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "reason"], "properties": {"id": {"type": "string"}, "reason": {"$comment": "unrendered: overlap, limit, stale, invalid (their detail is the refusal text of the member itself)", "enum": ["red", "bound-tests", "overlap", "limit", "stale", "invalid", "order", "dependency", "budget"]}, "detail": {"type": "string"}}}},

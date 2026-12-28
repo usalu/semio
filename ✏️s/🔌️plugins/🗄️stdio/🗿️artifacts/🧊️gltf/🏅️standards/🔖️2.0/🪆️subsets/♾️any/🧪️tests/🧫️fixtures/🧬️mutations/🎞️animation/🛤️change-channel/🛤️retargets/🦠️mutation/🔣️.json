@@ -1,0 +1,13 @@
+{
+  "mutation": "changeAnimationChannel",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "animation": 0,
+      "channel": 0,
+      "sampler": 0,
+      "node": 1,
+      "path": "scale"
+    }
+  }
+}

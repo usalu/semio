@@ -19,7 +19,7 @@
     "selectionPreviewPointsJson",
     "selectionPreviewCrossing",
     "selectionPreviewMethod",
-    "selectedNodeIdsJson",
+    "selectedNodeIds",
     "hoveredNodeId",
     "hoveredChannelJson",
     "viewport",

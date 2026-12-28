@@ -11,7 +11,7 @@ import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️
 import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
 import {formatHlcV1,listOriginsV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
 import {readOpenSetV1,releaseSetV1,releasedOfSetV1} from "../🧳️change-sets/🟦️.ts";
-import {installBootStageV1,readFallbackV1,readHealthV1,selfCheckV1} from "../../🛡️resilience/🟦️.ts";
+import {installBootStageV1,readFallbackV1,readHealthV1,rotateServiceLogsV1,selfCheckV1,serviceLogPolicyV1} from "../../🛡️resilience/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
 import {refreshBootstrapV1,runBootstrapCommandV1} from "../🥾️bootstrap/🟦️.ts";
 import {refreshKitV1} from "../../🗺️topology/🥾️provision/🟦️.ts";
@@ -628,7 +628,11 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   const consolidateMinutes=values["--consolidate-minutes"]===undefined?1440:whole("--consolidate-minutes",values["--consolidate-minutes"],0,10080);
   const minutes=values["--bootstrap-minutes"]===undefined?topology.replica.bootstrapMinutes:whole("--bootstrap-minutes",values["--bootstrap-minutes"],1,10080);
   const relaySink=(event:Parameters<typeof sink>[0]):void=>{sink(event);if(event.event==="store-unreachable"&&event.groupId!==undefined)say("relay.peer.unreachable",{group:event.groupId,path:event.path??"-",own:groupId});else if(event.event==="store-reachable"&&event.groupId!==undefined)say("relay.peer.reachable",{group:event.groupId});};
+  await rotateServiceLogsV1();
+  const rotation=setInterval(()=>{void rotateServiceLogsV1();},serviceLogPolicyV1.intervalMilliseconds);
+  rotation.unref();
   await Promise.all([relayV1({ownStore,peers,pollMilliseconds:poll,concurrency},signal,relaySink),machine===undefined||consolidateMinutes===0?Promise.resolve():refreshConsolidationV1({worktree:where(context.root,values["--worktree"]??context.root),storeRoot:ownStore,minutes:consolidateMinutes},signal,sink),machine===undefined?Promise.resolve():refreshBootstrapV1({worktree:where(context.root,values["--worktree"]??context.root),storeRoot:ownStore,originId:machine.originId,minutes},signal,sink),machine===undefined||machine.originId!==`${machine.groupId}-server`?Promise.resolve():refreshKitV1({root:where(context.root,values["--worktree"]??context.root),moduleRoot:resolve(import.meta.dirname,"..",".."),store:ownStore,originId:machine.originId,digestOf:codeDigestV1,attested:async()=>(await readAttestationV1(ownStore,machine.originId))?.code,minutes,sink},signal)]);
+  clearInterval(rotation);
   say("relay.stopped");
   return {exitCode:0};
  }
@@ -767,6 +771,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   return {exitCode:result.skipped==="aborted"?1:0};
  }
  if(parsed.operation==="compact"){
+  await rotateServiceLogsV1();
   const result=await compactV1(storeRoot,options.originId,options.retentionDays!,signal,sink,Date.now,{collectBlobs:parsed.flags.has("--collect-blobs")});
   say("compact.done",{segments:result.segments,blobs:result.blobs,snapshots:result.snapshots,staging:result.staging,bytes:formatReplicaBytesV1(result.bytes)});
   return {exitCode:0};

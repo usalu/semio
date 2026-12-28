@@ -610,9 +610,28 @@ pub fn plugin_step_live_cleanup<PA: PluginApp + 'static>(runtime:&PluginRuntime<
     })
 }
 
+thread_local!{static REPORTED_LIVE_FAULTS:std::cell::RefCell<std::collections::BTreeSet<(u32,u8)>>=const{std::cell::RefCell::new(std::collections::BTreeSet::new())};}
+
+/// 🩹️ A fault of the live lane ends the cleanup job it names and nothing else: it is taken once, the lane's debts are cleared
+/// and the next turn starts a fresh job, so the cleanup of one operation never ends the guest and its unsaved work.
+#[doc(hidden)]
+pub fn runtime_live_cleanup_take_fault(status:&AtomicU8,prior_outcomes:&AtomicU32,stalled_steps:&AtomicU32,stall_since_us:&AtomicU64)->Option<RuntimeCleanupFault>{
+    let RuntimeMaintenanceStatus::Fault(cause)=RuntimeMaintenanceStatus::from_repr(status.load(Ordering::SeqCst))else{return None};
+    prior_outcomes.store(0,Ordering::SeqCst);
+    stalled_steps.store(0,Ordering::SeqCst);
+    stall_since_us.store(0,Ordering::SeqCst);
+    status.store(RuntimeMaintenanceStatus::Ready.repr(),Ordering::SeqCst);
+    Some(cause)
+}
+
 fn plugin_step_live_cleanup_cell<PA:PluginApp+'static>(cell:&std::sync::Arc<RuntimeAppCell<PA>>,repeat:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
     if cx.retirement_should_yield(){return Ok(false)}
-    if let RuntimeMaintenanceStatus::Fault(cause)=RuntimeMaintenanceStatus::from_repr(cell.maintenance_status.load(Ordering::SeqCst)){if cause==RuntimeCleanupFault::PriorOutcome{cell.maintenance_prior_outcomes.store(0,Ordering::SeqCst);cell.maintenance_status.store(RuntimeMaintenanceStatus::Ready.repr(),Ordering::SeqCst);}return Err(runtime_cleanup_fault_with_reading("live",cause,cell.id,cell.maintenance_fault_us.load(Ordering::SeqCst),&cell.stall_reading()).into())}
+    if let Some(cause)=runtime_live_cleanup_take_fault(&cell.maintenance_status,&cell.maintenance_prior_outcomes,&cell.maintenance_stalled_steps,&cell.maintenance_stall_since_us){
+        if REPORTED_LIVE_FAULTS.with_borrow_mut(|reported|reported.insert((cell.id,cause as u8))){
+            let fault=runtime_cleanup_fault_with_reading("live",cause,cell.id,cell.maintenance_fault_us.load(Ordering::SeqCst),&cell.stall_reading());
+            semio_plugin_abi::pure::log("error",&fault.message);
+        }
+    }
     cell.maintenance_repeat.store(repeat,Ordering::SeqCst);
     let generation=semio_framework_job::Generation(cell.maintenance_generation.load(Ordering::SeqCst));
     run_runtime_live_cleanup_turn(cell,generation,cx)?;Ok(true)
@@ -683,7 +702,8 @@ mod fault_reading_laws {
 
     #[test]
     fn cancelled_outcome_classification_drives_prior_terminal_verdict() {
-        use semio_framework_job::{Generation, JobOutcomeBorrow, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+        use semio_framework_job::{Generation, JobOutcomeBorrow, OperationId, RetainedCloneGrant};
+        use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
         let rows: serde_json::Value = serde_json::from_str(include_str!("outcome-cases.json")).unwrap();
         let stock = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
         for row in rows.as_array().unwrap() {
@@ -732,3 +752,7 @@ mod live_cleanup_scheduling_laws {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🩹️live-fault/🦀️.rs"]
+mod live_fault_laws;

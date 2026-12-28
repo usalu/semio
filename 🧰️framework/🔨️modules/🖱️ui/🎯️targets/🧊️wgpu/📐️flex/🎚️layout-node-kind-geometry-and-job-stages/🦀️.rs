@@ -71,6 +71,8 @@ pub enum LayoutNodeKind {
     TableRow {
         height: f32,
         actions: f32,
+        /// 🏷️ The leading authored row-header track.
+        gutter: f32,
         /// ↔️ The width the fixed column tracks and the actions track need; the row is never narrower, so a narrower viewport scrolls horizontally.
         content: f32,
         /// ⏮️ The windowed table's leading spacer when this row is its first materialised row (else `0`).

@@ -1,5 +1,5 @@
 /** 🧭️ The DOM legend of the terrain colouring: every swatch carries its value in words and numbers. Mount it outside the 3D canvas, beside the layer's host. */
-import { useMemo } from "../../⚛️react-port/🟦️.ts";
+import { useMemo, useState, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import {
   TERRAIN_SLOPE_MAXIMUM_DEGREES,
   terrainColour,
@@ -86,22 +86,27 @@ export function terrainLegend(terrainJson: string | undefined, locale: string): 
   };
 }
 
-export function WorldTerrainLegend({ terrainJson, locale }: { readonly terrainJson: string | undefined; readonly locale: string }) {
+export function WorldTerrainLegend({ terrainJson, locale, children }: { readonly terrainJson: string | undefined; readonly locale: string; readonly children?: ReactNode }) {
   const legend = useMemo(() => terrainLegend(terrainJson, locale), [terrainJson, locale]);
-  if (!legend || legend.entries.length === 0) return null;
+  const [open] = useState(() => typeof window === "undefined" || (window.innerWidth >= 640 && window.innerHeight >= 600));
+  const entries = legend?.entries.length ? legend.entries : null;
+  if (!entries && !children) return null;
   const name = languages(locale).map((language) => TEXTS[language].legend).join(" / ");
   return (
-    <figure data-slot="terrain-legend" aria-label={name} className="pointer-events-none absolute right-2 bottom-28 z-30 m-0 max-w-64 bg-background/90 px-2 py-1 text-xs text-foreground">
-      <figcaption className="font-medium">{legend.title}</figcaption>
-      <ul className="m-0 list-none p-0">
-        {[...legend.entries].reverse().map((entry) => (
-          <li key={entry.text} className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block size-3 shrink-0 border border-foreground" style={{ backgroundColor: entry.colour }} />
-            {entry.text}
-          </li>
-        ))}
-      </ul>
-      {legend.note ? <p className="m-0">{legend.note}</p> : null}
+    <figure data-slot="terrain-legend" aria-label={name} className="pointer-events-auto m-0 max-w-64 shrink-0 bg-background/90 px-2 py-1 text-xs text-foreground">
+      <details open={open}>
+        <summary className="cursor-pointer font-medium pointer-coarse:py-3">{entries ? legend!.title : name}</summary>
+        {entries ? <ul className="m-0 list-none p-0">
+          {[...entries].reverse().map((entry) => (
+            <li key={entry.text} className="flex items-center gap-2">
+              <span aria-hidden="true" className="inline-block size-3 shrink-0 border border-foreground" style={{ backgroundColor: entry.colour }} />
+              {entry.text}
+            </li>
+          ))}
+        </ul> : null}
+        {entries && legend!.note ? <p className="m-0">{legend!.note}</p> : null}
+        {children}
+      </details>
     </figure>
   );
 }

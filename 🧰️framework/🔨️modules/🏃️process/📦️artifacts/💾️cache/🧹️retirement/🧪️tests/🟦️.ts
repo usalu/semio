@@ -6,6 +6,7 @@ import{resolve,join,dirname}from"node:path";
 import{createHash}from"node:crypto";
 import{open}from"node:fs/promises";
 import{checkResourceLeaseControl}from"../../../../🔒️leases/🟦️.ts";
+import{createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope}from"../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json";
 import corpus from"./🔣️.json";
 import { loadFilesystemObservationDescriptorSchema } from "@semio-tech/framework-filesystem/testing/fixtures";
@@ -203,7 +204,7 @@ test("neutral compiler cache retirement recovers a durable staged receipt withou
  if(!sink)throw Error("Actual ticket DATA sink required");
  const root=mkdtempSync(join(sink,"stage-restart-")),db=new Database(":memory:");
  try{
-  for(const row of corpus.fundedStageRestarts){
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"staged-receipt",maximumElapsedMilliseconds:60000},{},Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"test:staged-receipt",0);for(const row of corpus.fundedStageRestarts){
    const directory=join(root,row.name),image=join(directory,"fixed.dmg"),receiptPath=join(directory,"substrate-birth.json");
    mkdirSync(directory);
    writeFileSync(image,Buffer.alloc(4096,29));
@@ -219,14 +220,14 @@ test("neutral compiler cache retirement recovers a durable staged receipt withou
    if(row.sidecar==="rewritten")utimesSync(receiptPath,new Date(1e9),new Date(1e9));
    const published={version:1 as const,receiptSha256,receiptStamp,backingIdentity,allocatedBytes,allocation:selection.allocation,parentIdentity:selection.parentIdentity,
     policySha256:selection.policySha256,totalChargeBytes:selection.totalChargeBytes};
-   const receipt={filesystemBytes:request.filesystemBytes,maximumPhysicalBytes:request.maximumPhysicalBytes,fundedStageReceipt:row.bound?published:undefined};
-   const read=()=>api.readPublishedNativeFundedStageReceiptV1(directory,image,receipt);
+   const receipt={dev:Number(file.dev),ino:Number(file.ino),bootSession:"staged-receipt-law",filesystemBytes:request.filesystemBytes,maximumPhysicalBytes:request.maximumPhysicalBytes,fundedStageReceipt:row.bound?published:undefined};
+   const read=()=>api.readPublishedNativeFundedStageReceiptV1(directory,image,receipt,control);
    const immediate=db.query<{allowed:number},[number,number,number,number]>(
     "select (not ?1 and not ?2) or (?1 and ?2 and ?3 and ?4) as allowed"
    ).get(Number(row.bound),Number(row.sidecar!=="missing"),Number(row.sidecar!=="changed"),Number(row.sidecar!=="rewritten"));
    expect(Boolean(immediate?.allowed),row.name).toBe(row.open);
-   if(!row.open){expect(read,row.name).toThrow();continue;}
-   const observed=read();
+   if(!row.open){await expect(read(),row.name).rejects.toThrow();continue;}
+   const observed=await read();
    if(!row.bound){expect(observed,row.name).toBeUndefined();continue;}
    if(!observed)throw Error("Actual durable staged receipt required");
    const allocation={id:request.allocation,child:request,owner:"repository:darwin-rust-substrate",phase:"committed" as const,kind:"compiler-state" as const,bytes:131072};
@@ -235,7 +236,7 @@ test("neutral compiler cache retirement recovers a durable staged receipt withou
    const check=()=>api.requirePublishedNativeFundedStageAllocationV1(observed.publication,request,allocation);
    if(row.retire)expect(check,row.name).not.toThrow();
    else expect(check,row.name).toThrow();
-  }
+  }});
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
@@ -286,7 +287,7 @@ test("neutral compiler cache retirement bounds mounted funded verification befor
    ).get(row.staged,row.failure);
    expect(accepted,row.name).toBe(row.accepted);
    expect(Boolean(oracle?.accepted),row.name).toBe(row.accepted);
-   expect(callbacks,row.name).toBe(oracle?.callbacks);
+   expect<number|undefined>(callbacks,row.name).toBe(oracle?.callbacks);
    if(checkAfter)expect(checkAfter,row.name).toThrow("ended");
   }
   const owner=find(commands,"openPersistentNativeImageBodyV1").getText(commands);

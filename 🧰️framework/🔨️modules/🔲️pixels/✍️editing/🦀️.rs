@@ -4,6 +4,10 @@ use semio_framework_pixels_adjust::{Effect,Kernel};
 use std::mem::size_of;
 
 pub use semio_framework_pixels_codecs::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};
+#[path = "../🖊️pressure/🦀️.rs"]
+mod pressure;
+pub use pressure::{quantize_pressure, StrokePen, FULL_PRESSURE};
+
 pub type PixelColor = [u8; 4];
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
@@ -14,6 +18,7 @@ pub struct PixelBrush {
     pub hardness: f64,
     pub color: PixelColor,
     pub erase: bool,
+    pub pen: Option<StrokePen>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
@@ -23,6 +28,7 @@ pub struct PixelAlphaBrush {
     pub opacity: f64,
     pub hardness: f64,
     pub alpha: u8,
+    pub pen: Option<StrokePen>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
@@ -110,10 +116,12 @@ fn weighted_sample(image: &RasterImage, x: f64, y: f64) -> PixelColor {
 
 /// 🖊️ The coverage `0..=1` segment `index` of `points` (from the sample before it) lays at the centre of pixel `x`, `y`.
 pub fn stroke_segment_coverage(points:&[[f64;2]],size:f64,hardness:f64,x:u32,y:u32,index:usize)->f64{
-    let to=points[index];let from=points[index.saturating_sub(1)];let radius=size/2.0;let(px,py)=(f64::from(x)+0.5,f64::from(y)+0.5);
-    if px<from[0].min(to[0])-radius||px>from[0].max(to[0])+radius||py<from[1].min(to[1])-radius||py>from[1].max(to[1])+radius{return 0.0;}
-    let(dx,dy)=(to[0]-from[0],to[1]-from[1]);let length=dx*dx+dy*dy;let t=if length==0.0{0.0}else{((px-from[0])*dx+(py-from[1])*dy)/length}.clamp(0.0,1.0);let(across,along)=(px-from[0]-t*dx,py-from[1]-t*dy);let distance=(across*across+along*along).sqrt();let core=radius*hardness;
-    let amount=if distance>radius{0}else if distance<=core{255}else{byte(255.0*(radius-distance)/(radius-core))};f64::from(amount)/255.0
+    pen_segment_coverage(points,None,size,hardness,x,y,index)
+}
+
+/// 🖋️ [`stroke_segment_coverage`] with the pressure samples of a pen.
+fn pen_segment_coverage(points:&[[f64;2]],pen:Option<&StrokePen>,size:f64,hardness:f64,x:u32,y:u32,index:usize)->f64{
+    f64::from(pressure::segment_coverage(points,pen,size,hardness,f64::from(x)+0.5,f64::from(y)+0.5,index))/255.0
 }
 
 /// 🧮️ `2^t` from additions, multiplications and divisions only, so every platform and the TypeScript twin get the same bits.
@@ -154,6 +162,10 @@ impl PixelOperation {
     /// 🖌️ Takes the sampled points out of a stroke operation; `None` for every other operation.
     pub fn into_stroke_points(self) -> Option<Vec<[f64; 2]>> {
         match self { Self::Stroke(brush) => Some(brush.points), Self::AlphaStroke(brush) => Some(brush.points), _ => None }
+    }
+
+    fn pen(&self) -> Option<&StrokePen> {
+        match self { Self::Stroke(brush) => brush.pen.as_ref(), Self::AlphaStroke(brush) => brush.pen.as_ref(), _ => None }
     }
 
     fn stroke(&self) -> Option<(&[[f64;2]], f64, f64, f64)> {
@@ -230,7 +242,7 @@ impl PixelOperation {
     /// both the whole-image job and the in-place painter use.
     fn stroke_pixel(&self,original:PixelColor,x:u32,y:u32,selection_coverage:f64,stroke_segments:&[usize])->PixelColor{
         let Some((points,size,_,hardness))=self.stroke()else{return original;};
-        let coverage=stroke_segments.iter().fold(0.0_f64,|coverage,&index|coverage.max(stroke_segment_coverage(points,size,hardness,x,y,index)));
+        let coverage=stroke_segments.iter().fold(0.0_f64,|coverage,&index|coverage.max(pen_segment_coverage(points,self.pen(),size,hardness,x,y,index)));
         self.stroke_color(original,coverage,selection_coverage)
     }
 
@@ -410,7 +422,7 @@ impl StrokeSweep {
                     let before = match original { Some(source) => [source[index * 4], source[index * 4 + 1], source[index * 4 + 2], source[index * 4 + 3]], None => [image.pixels[offset], image.pixels[offset + 1], image.pixels[offset + 2], image.pixels[offset + 3]] };
                     while self.pixel_scan < segments.len() {
                         if self.work_units >= work_budget { return false; }
-                        self.pixel_coverage = self.pixel_coverage.max(stroke_segment_coverage(points, size, hardness, self.column, self.row, segments[self.pixel_scan]));
+                        self.pixel_coverage = self.pixel_coverage.max(pen_segment_coverage(points, operation.pen(), size, hardness, self.column, self.row, segments[self.pixel_scan]));
                         self.pixel_scan += 1;
                         self.work_units += 1;
                     }
@@ -811,7 +823,7 @@ impl PixelEditJob {
             let before = sample(&self.source, x as i64, y as i64);
             let after=if coverage==0.0{before}else if let Some((points,size,_,hardness))=self.operation.stroke(){
                 if self.pending_pixel!=Some(self.cursor){self.pending_pixel=Some(self.cursor);self.pixel_scan=0;self.pixel_coverage=0.0;}
-                while self.pixel_scan<self.scratch.len(){if self.work_units==work_budget||should_stop(){break;}let index=self.scratch[self.pixel_scan];self.pixel_coverage=self.pixel_coverage.max(stroke_segment_coverage(points,size,hardness,x as u32,y as u32,index));self.pixel_scan+=1;self.work_units+=1;}
+                while self.pixel_scan<self.scratch.len(){if self.work_units==work_budget||should_stop(){break;}let index=self.scratch[self.pixel_scan];self.pixel_coverage=self.pixel_coverage.max(pen_segment_coverage(points,self.operation.pen(),size,hardness,x as u32,y as u32,index));self.pixel_scan+=1;self.work_units+=1;}
                 if self.pixel_scan<self.scratch.len(){break;}
                 self.operation.stroke_color(before,self.pixel_coverage,coverage)
             }else if let Some(radius)=radius{
@@ -910,7 +922,7 @@ impl PixelSelectionJob {
         let count=validate_extent(width,height)?;
         match &shape{
             SelectionShape::Box{x,y,width,height,..} if ![x,y,width,height].iter().all(|v|v.is_finite())=>return Err(PixelEditError::Invalid("Invalid selection box")),
-            SelectionShape::Polygon(points) if !(3..=4096).contains(&points.len())=>return Err(PixelEditError::Invalid("Invalid selection polygon")),
+            SelectionShape::Polygon(points) if !(3..=32768).contains(&points.len())=>return Err(PixelEditError::Invalid("Invalid selection polygon")),
             _=>{}
         }
         let edges=match &shape{SelectionShape::Polygon(points)=>points.len(),_=>0};
@@ -1039,3 +1051,7 @@ pub mod flood;
 #[path="🪣️flood/🧱️tiled/🦀️.rs"]
 pub mod tiled;
 pub use flood::{FloodRegionCursor,FloodSource,FloodProgress,FloodMask,FLOOD_PAGE_PIXELS};
+#[path="🔒️alpha-lock/🦀️.rs"]
+pub mod alpha_lock;
+#[path="🧽️similar/🦀️.rs"]
+pub mod similar;

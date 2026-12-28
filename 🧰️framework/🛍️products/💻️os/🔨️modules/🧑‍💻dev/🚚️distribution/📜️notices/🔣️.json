@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "allowed": ["0BSD", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC0-1.0", "ISC", "MIT", "MIT-0", "OFL-1.1", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "Zlib", "bzip2-1.0.6"],
+ "copyleft": ["AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later", "GPL-2.0", "GPL-2.0-only", "GPL-3.0", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0", "EPL-2.0", "CC-BY-SA-4.0", "CC-BY-ND-4.0"],
+ "locks": ["🌎️hub/Cargo.lock", "🧰️framework/Cargo.lock", "Cargo.lock"],
+ "cargoHomes": [".cache/b/r/m/cargo/home", "~/.cargo"],
+ "runtimePackages": ["@bytecodealliance/preview2-shim", "react", "react-dom", "scheduler", "katex", "pdfjs-dist"],
+ "fontRoots": ["🧰️framework/🔨️modules/🖼️assets/🔤️fonts"],
+ "fontFamilies": { "⌨️share-tech-mono": "OFL-1.1", "😀️noto-emoji": "OFL-1.1", "🚀️anta": "OFL-1.1", "🧱️kelly-slab": "OFL-1.1" },
+ "declaredLicences": { "webgl-constants": "MIT" },
+ "targetSystems": ["unknown", "wasi"],
+ "fontLicenceText": "node_modules/pdfjs-dist/standard_fonts/LICENSE_LIBERATION",
+ "extraNotices": [
+  { "title": "Typst assets (fonts of 🔤️guestslim-typst-fonts.bin)", "crate": "typst-assets", "file": "NOTICE" },
+  { "title": "pdf.js standard fonts: Foxit", "path": "node_modules/pdfjs-dist/standard_fonts/LICENSE_FOXIT" },
+  { "title": "pdf.js standard fonts: Liberation", "path": "node_modules/pdfjs-dist/standard_fonts/LICENSE_LIBERATION" }
+ ]
+}

@@ -1,0 +1,17 @@
+# WGPU Marketplace scoped Hub discovery
+
+An opted-in browser mount now advertises its Hub discovery capability to the frame worker. The Marketplace renders a separate Hub refresh action and a windowed list of the retained scoped snapshot. Rows show the authorised plugin ID and descriptor-derived tags. English and German refresh/progress text and the existing cancellable lifecycle banner provide feedback. Refresh immediately clears the previous snapshot, runs detached and publishes only the successful, uncancelled result on a fresh shell turn.
+
+Each Hub row sends the existing explicit `reloadPlugin` action with its snapshot generation. The Rust action verifies that the current displayed snapshot still contains that ID and generation, and forces the scoped staged path even for a resident plugin. The host then rechecks the exact issued scope and current generation before and after acquisition and at the exclusive publication grant. A failed or cancelled scoped operation clears the matching displayed snapshot. These rows are not merged into generic group metadata and never use the generic install door. There is no auto-mount; the embedding host must explicitly issue the allowed IDs.
+
+The UI includes an authored Rust projection test driven by language-neutral fixtures for tags, action and generation arguments. Its portable fixture passed independent Ajv and SQLite checks, and direct source laws checked the real projection, dispatch and frame-pump wiring. The actual worker/host seam passed cancellation, stale generation, grant expiry and publication tests; five Hub source tests and all 11 existing staged replacement bodies passed. Twelve changed Rust sources and six TypeScript sources parsed. The authored Rust UI test, full WebAssembly typecheck and live browser UI were not run.
+
+A scoped `repo limits` check found no line warning in the three requested files but returned an unrelated shared-workspace error: `🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs:797` references the missing `🧪️tests/🔀️intent/🦀️.rs`. No unrelated file was changed.
+
+## Scoped tag operations
+
+The Hub section now projects a windowed tag roster from the exact discovered generation. Load selects missing matching plugins and uses the scoped replacement prepare path. Reload stages all matching plugins in one generation grant. Unload selects only matching resident IDs, runs the existing retirement preflight, and retires in reverse dependency order under one worker reservation. The Shell records the exact prefix retired if a plugin fails disposal, then updates contributions once. Generic group metadata stays sourced from the runtime roster.
+
+The direct worker/host seam published two authorised video-tagged candidates in one grant and rejected an ID outside the discovery scope. The worker retirement door refused a batch with a missing ID before disposal, held both pending and active owners over an asynchronous disposal, excluded concurrent retirement, and reported the exact retired prefix after an injected failure. The portable Marketplace checks and twelve Rust source parses passed. WebAssembly type checking and the live browser smoke are still queued.
+
+The earlier missing archive intent module was restored with native regression cases for restore, merge and fresh copy root identity. The scoped limits check now reaches a separate `semio-plugin-document-media` compile-unit budget overage of 5,837 bytes. Splitting its existing responsibilities is being audited.

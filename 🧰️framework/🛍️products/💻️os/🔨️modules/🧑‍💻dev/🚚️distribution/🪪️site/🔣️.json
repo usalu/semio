@@ -1,0 +1,82 @@
+{
+  "draw": {
+    "name": "semio · draw",
+    "host": "draw.semio-tech.com",
+    "components": [
+      "🌎️hub/🧩️compositions/🖍️draw/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+    ],
+    "text": {
+      "en": {
+        "title": "semio · draw",
+        "summary": "Vector drawing in the browser.",
+        "description": "Vector drawing in the browser. Drawings stay in this browser.",
+        "loading": "Downloading draw",
+        "starting": "Draw is loading…",
+        "unsaved": "You can edit here, but this browser does not allow saving: your drawings are lost when you close the page. Export what you want to keep.",
+        "preview": "Proof of concept: a drawing holds about 30 to 60 pencil strokes, dense scribbles far fewer. Export what you want to keep.",
+        "previewFaults": "Draw can get stuck now and then. Your drawing is saved: choose Go on.\nWith the brush more fit. draw warns before the drawing is full; then save it as a document and start a new one.\nTo keep a copy, use Export Document before big changes. It opens again here.\nSVG and JSON files can be opened again here up to about 48 KB; larger ones only in other programs.\nImport large files into a new, empty drawing.\nThe first real version may not open files from this preview.\nRoom for about 7,700 changes and 1,024 layers.\nAfter a step that changed more than about 100 things, the drawing can only be exported as SVG or JSON.\nKnown faults:\n• After grouping, click the group in the list.\n• A new gradient may start beside the shape.\n• Bold text is missing. Pictures cannot be inserted.\n• After choosing an example, click the canvas before using tool keys."
+      },
+      "de": {
+        "title": "semio · draw",
+        "summary": "Vektorzeichnen im Browser.",
+        "description": "Vektorzeichnen im Browser. Zeichnungen bleiben in diesem Browser.",
+        "loading": "Draw wird heruntergeladen",
+        "starting": "Draw wird geladen…",
+        "unsaved": "Bearbeiten geht hier, aber dieser Browser lässt das Speichern nicht zu: Beim Schließen der Seite gehen die Zeichnungen verloren. Bitte exportieren, was bleiben soll.",
+        "preview": "Machbarkeitsnachweis: Eine Zeichnung fasst etwa 30 bis 60 Bleistiftstriche, dichtes Kritzeln deutlich weniger. Bitte exportieren.",
+        "previewFaults": "Draw kann hängen bleiben. Die Zeichnung ist gespeichert: „Weiter“ wählen.\nMit Pinsel passt mehr. Draw warnt, bevor es voll ist: dann speichern, neu beginnen.\nVor großen Änderungen „Dokument exportieren“: Die Kopie öffnet sich hier wieder.\nSVG/JSON öffnen sich hier bis etwa 48 KB.\nGroße Dateien in eine leere Zeichnung importieren.\nSpätere Versionen öffnen diese Dateien evtl. nicht.\nPlatz für etwa 7.700 Änderungen und 1.024 Ebenen.\nNach über 100 Änderungen in einem Schritt geht nur noch SVG/JSON-Export.\nBekannte Fehler:\n• Gruppiert? Die Gruppe in der Liste anklicken.\n• Ein neuer Verlauf kann neben der Form beginnen.\n• Fetter Text fehlt. Bilder können nicht eingefügt werden.\n• Nach einem Beispiel vor Werkzeugtasten auf die Zeichenfläche klicken."
+      }
+    }
+  },
+  "stdio-gltf": {
+    "name": "semio · glTF",
+    "host": "gltf.semio-tech.com",
+    "components": [
+      "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+    ],
+    "text": {
+      "en": {
+        "title": "semio · glTF",
+        "summary": "View and edit glTF and GLB models in the browser.",
+        "description": "glTF and GLB editor in the browser. Your models stay in this browser.",
+        "loading": "Downloading the glTF editor",
+        "starting": "The glTF editor is loading…",
+        "unsaved": "You can edit here, but this browser does not allow saving: your models are lost when you close the page. Export what you want to keep.",
+        "preview": "Preview for trying out. Export what you want to keep.",
+        "previewFaults": "Models edited here may not open in later versions."
+      },
+      "de": {
+        "title": "semio · glTF",
+        "summary": "glTF- und GLB-Modelle im Browser ansehen und bearbeiten.",
+        "description": "glTF- und GLB-Editor im Browser. Die Modelle bleiben in diesem Browser.",
+        "loading": "Der glTF-Editor wird heruntergeladen",
+        "starting": "Der glTF-Editor wird geladen…",
+        "unsaved": "Bearbeiten geht hier, aber dieser Browser lässt das Speichern nicht zu: Beim Schließen der Seite gehen die Modelle verloren. Bitte exportieren, was bleiben soll.",
+        "preview": "Vorschau zum Ausprobieren. Was bleiben soll, exportieren.",
+        "previewFaults": "Hier bearbeitete Modelle lassen sich in späteren Versionen vielleicht nicht öffnen."
+      }
+    },
+    "notFound": {
+      "en": {
+        "title": "Page not found",
+        "message": "There is no page at this address.",
+        "home": "Open the glTF editor"
+      },
+      "de": {
+        "title": "Seite nicht gefunden",
+        "message": "Unter dieser Adresse gibt es keine Seite.",
+        "home": "Den glTF-Editor öffnen"
+      }
+    },
+    "social": {
+      "image": "social.png",
+      "width": 1200,
+      "height": 630
+    },
+    "readme": {
+      "en": "This repository holds the built website of the semio glTF editor: it opens, shows and changes glTF and GLB models in the browser. Models stay on your device; nothing is uploaded. The files are generated, so changes belong in the semio source repository, not here. Licences are listed in LICENSES.txt.",
+      "de": "Dieses Repository enthält die gebaute Website des semio-glTF-Editors: Er öffnet, zeigt und ändert glTF- und GLB-Modelle im Browser. Die Modelle bleiben auf dem eigenen Gerät; nichts wird hochgeladen. Die Dateien sind erzeugt, Änderungen gehören daher in das semio-Quellrepository, nicht hierher. Die Lizenzen stehen in LICENSES.txt."
+    }
+  }
+}

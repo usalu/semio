@@ -1,0 +1,7 @@
+# Descriptor emitter freshness
+
+The authored freshness code remaps recorded snapshot paths onto a new source root and hashes each retained authored input. Cross-snapshot reuse is allowed when those inputs agree. Cargo manifests, configuration and toolchain must match; a changed root Cargo.toml or Cargo.lock may pass only when its projected manifest or selected lock closure matches verified historical bytes. Private release capture also requires a live borrow bound to the exact source cut and compilation observation. Managed Cargo units can still replay through the unit cache.
+
+Snapshot row inventories for 3d0b163dd72f and 07c3365742f0 differ in 1,906 paths, including root Cargo.toml, Cargo.lock and eight Draco paths. This does not establish that Draco was an emitter input or which precise input caused the freshness refusal; its captured compiler receipt must establish that. No bypass or unsupported reuse was attempted.
+
+The canonical release emitter compiler receipt has 3,137 input rows. A metadata-only comparison of file-hash rows to the two retained snapshot inventories matched 2,201 old-cut rows and found 52 rows whose new-cut hash differs or is absent. Examples are framework job outcome budget, replication mutation diff and UI contract Rust files. These are recorded authored inputs and independently justify the freshness rebuild without relying on root Cargo manifest or lock projections. No proof blobs or environment data were read.

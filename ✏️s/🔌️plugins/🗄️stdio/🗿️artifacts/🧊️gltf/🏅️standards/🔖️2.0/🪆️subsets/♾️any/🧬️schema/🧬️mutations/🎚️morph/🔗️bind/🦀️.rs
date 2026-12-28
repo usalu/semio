@@ -16,13 +16,17 @@ pub struct GltfBindMorphTargetAttributePayload {
     pub target: usize,
     pub semantic: String,
     pub accessor: usize,
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub restoring: bool,
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn validate(payload: &GltfBindMorphTargetAttributePayload, base: &GltfSnapshot) -> Result<(), GltfTopLevelMutationRejection> {
     checked_index(payload.mesh, base.document.meshes.len(), "document/meshes")?;
     checked_index(payload.primitive, base.document.meshes[payload.mesh].primitives.len(), "document/meshes/primitives")?;
     checked_index(payload.target, base.document.meshes[payload.mesh].primitives[payload.primitive].targets.len(), "document/meshes/primitives/targets")?;
-    checked_index(payload.accessor, base.document.accessors.len(), "document/accessors")?;
+    if !payload.restoring {
+        checked_index(payload.accessor, base.document.accessors.len(), "document/accessors")?;
+    }
     if payload.semantic.trim().is_empty() || base.document.meshes[payload.mesh].primitives[payload.primitive].targets[payload.target].0.iter().any(|(semantic, _)| semantic == &payload.semantic) {
         return Err(reject("gltf.mutation.invalid-attribute-semantic", "document/meshes/primitives/targets", "semantic must be non-empty and unique"));
     }
@@ -31,8 +35,9 @@ pub fn validate(payload: &GltfBindMorphTargetAttributePayload, base: &GltfSnapsh
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn plan(p: &GltfBindMorphTargetAttributePayload, base: &GltfSnapshot) -> Result<GltfDiff, GltfTopLevelMutationRejection> {
     validate(p, base)?;
-    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target_with_pair(&base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target], (p.semantic.clone(), p.accessor)));
-    Ok(GltfDiff { meshes: primitive_patch(p.mesh, p.primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() }), ..Default::default() })
+    let target = target_with_pair(&base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target], (p.semantic.clone(), p.accessor));
+    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target.clone());
+    Ok(targets_diff(base, p.mesh, p.primitive, targets_with(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target), rows))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn inverse<Op>(p: &GltfBindMorphTargetAttributePayload, base: &GltfSnapshot) -> Vec<Op>

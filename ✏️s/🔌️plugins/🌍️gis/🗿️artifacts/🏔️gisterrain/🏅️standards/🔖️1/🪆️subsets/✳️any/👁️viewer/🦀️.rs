@@ -4,16 +4,23 @@
 //! SDK) is the sole runtime adapter, so this file can never structurally emit an artifact or draft
 //! mutation. MUST NOT import anything from the sibling editor module (`policyViewerPurityBreaches`).
 
+#[path = "🚫️refusals/🦀️.rs"]
+pub(crate) mod refusals;
+use refusals::Refusal;
+
 use crate::standards::v1::subsets::any::io::text::snapshot::{default_terrain_document, framed_terrain_camera_json, refit_terrain_camera_json};
 use crate::standards::v1::subsets::any::schema::mutations::GisTerrainMutation;
 use semio_framework::kernel::UiDirtyScope;
 use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
-use {semio_plugin::AppOperationContext,semio_plugin::ArtifactOwnedToolJobRequest,semio_plugin::ArtifactToolFactoryRegistry,semio_plugin::ArtifactToolPublicationContract,semio_plugin::ArtifactToolPublicationLane,semio_plugin::Emit,semio_plugin::FaultCode,semio_plugin::FaultOrigin,semio_plugin::HistoryView,semio_plugin::InteractiveJobClassification,semio_plugin::NoDraftMutation,semio_plugin::ToolExecutionContract,semio_plugin::ToolFactoryKey,semio_plugin::ViewerApp};
+use {semio_plugin::AppOperationContext,semio_plugin::ArtifactOwnedToolJobRequest,semio_plugin::ArtifactToolFactoryRegistry,semio_plugin::ArtifactToolPublicationContract,semio_plugin::ArtifactToolPublicationLane,semio_plugin::Emit,semio_plugin::HistoryView,semio_plugin::InteractiveJobClassification,semio_plugin::NoDraftMutation,semio_plugin::ToolExecutionContract,semio_plugin::ToolFactoryKey,semio_plugin::ViewerApp};
 use crate::viewer::gisterrain::modes::view;
 use crate::viewer::gisterrain::modes::view::windows::terrain;
 use crate::{GisTerrainSnapshot, GISTERRAIN_DIALECT, GIS_3D_TERRAIN_SCHEMA};
 use {semio_plugin::ArtifactView,semio_plugin::ArtifactViewer,semio_plugin::ConfigView,semio_framework_artifact_reference::Dialect,semio_plugin::Fault,semio_plugin::NoConfig,semio_plugin::NoConfigMutation,semio_plugin::NoPresence,semio_plugin::NoPresenceMutation,semio_plugin::NoTransient,semio_plugin::NoTransientMutation,semio_plugin::ViewEmit,semio_plugin::Viewer};
 use semio_framework_2d_compute::EngineHandles;
+
+/// 🕹️ The interaction domain of the overlay features, the same one the editor declares.
+const FEATURE_DOMAIN: &str = "features";
 
 //#region 🔖️Command
 /// 🏷️ Every verb of this viewer. All of them publish to the window-config lane only.
@@ -59,25 +66,21 @@ impl protocol::OpBinary for GisTerrainViewCommand {
     }
 }
 
-fn invalid_payload(message: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), message)
-}
-
 /// 🪪️ The bridge from a dispatched action's arguments to the typed command.
 pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<GisTerrainViewCommand, Fault> {
     use semio_framework_value::DslValue;
     let argument = |key: &str| args.and_then(|args| args.get(key)).filter(|value| !matches!(value, DslValue::Null));
-    let text = |key: &str| argument(key).map(|value| value.as_str().map(str::to_owned).ok_or_else(|| invalid_payload("a terrain display choice must be text"))).transpose();
-    let degrees = |key: &str| argument(key).map(|value| value.as_f64().filter(|value| value.fract() == 0.0 && (0.0..=360.0).contains(value)).map(|value| value as u32).ok_or_else(|| invalid_payload("a sun angle must be a whole number of degrees"))).transpose();
+    let text = |key: &str| argument(key).map(|value| value.as_str().map(str::to_owned).ok_or_else(|| Refusal::Display.fault())).transpose();
+    let degrees = |key: &str| argument(key).map(|value| value.as_f64().filter(|value| value.fract() == 0.0 && (0.0..=360.0).contains(value)).map(|value| value as u32).ok_or_else(|| Refusal::Display.fault())).transpose();
     match action {
         terrain::SET_CAMERA_ACTION_ID => {
-            let camera = argument("camera").or_else(|| argument("cameraJson")).ok_or_else(|| invalid_payload("setCamera carries no camera"))?;
+            let camera = argument("camera").or_else(|| argument("cameraJson")).ok_or_else(|| Refusal::Camera.fault())?;
             let camera_json = camera.as_str().map_or_else(|| semio_framework_pack_json::to_json_string(camera), str::to_owned);
             Ok(GisTerrainViewCommand::SetCamera { camera_json })
         }
         terrain::CONFIGURE_DISPLAY_ACTION_ID => Ok(GisTerrainViewCommand::ConfigureTerrainDisplay { mode: text("mode")?, ramp: text("ramp")?, sun_azimuth_degrees: degrees("sunAzimuthDegrees")?, sun_altitude_degrees: degrees("sunAltitudeDegrees")? }),
         terrain::FIT_VIEW_ACTION_ID => Ok(GisTerrainViewCommand::FitTerrainView {}),
-        _ => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the gis terrain viewer has no command for action '{action}'"))),
+        _ => Err(Refusal::Action.fault().with_param("action", action.to_owned())),
     }
 }
 //#endregion 🔖️Command
@@ -88,7 +91,7 @@ pub fn window_emit(command: &GisTerrainViewCommand, snapshot: &GisTerrainSnapsho
     use terrain::config::{GisTerrainViewerWindowConfigMutation, SetCamera, SetTerrainDisplay, TerrainDisplaySettings};
     let mutation = match command {
         GisTerrainViewCommand::SetCamera { camera_json } => {
-            let camera_json = framed_terrain_camera_json(camera_json, snapshot, &window.camera_json).ok_or_else(|| invalid_payload("the camera is not a JSON object"))?;
+            let camera_json = framed_terrain_camera_json(camera_json, snapshot, &window.camera_json).ok_or_else(|| Refusal::Camera.fault())?;
             GisTerrainViewerWindowConfigMutation::SetCamera(SetCamera { camera_json })
         }
         GisTerrainViewCommand::ConfigureTerrainDisplay { mode, ramp, sun_azimuth_degrees, sun_altitude_degrees } => {
@@ -98,7 +101,7 @@ pub fn window_emit(command: &GisTerrainViewCommand, snapshot: &GisTerrainSnapsho
                 sun_azimuth_degrees: sun_azimuth_degrees.unwrap_or(window.display.sun_azimuth_degrees),
                 sun_altitude_degrees: sun_altitude_degrees.unwrap_or(window.display.sun_altitude_degrees),
             }
-                .validate().map_err(|_| invalid_payload("choose a listed display and colour ramp and a sun within range"))?;
+                .validate().map_err(|_| Refusal::Display.fault())?;
             GisTerrainViewerWindowConfigMutation::SetTerrainDisplay(SetTerrainDisplay { display })
         }
         GisTerrainViewCommand::FitTerrainView {} => GisTerrainViewerWindowConfigMutation::SetCamera(SetCamera { camera_json: refit_terrain_camera_json(&window.camera_json) }),
@@ -190,6 +193,10 @@ impl ArtifactViewer for GisTerrainViewer {
     type TransientMutation = NoTransientMutation;
     type Command = GisTerrainViewCommand;
 
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        refusals::fault_notices()
+    }
+
     const DIALECT: Dialect = GISTERRAIN_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = GIS_3D_TERRAIN_SCHEMA;
 
@@ -265,14 +272,39 @@ impl ArtifactViewer for GisTerrainViewer {
         _view_state: Option<&semio_plugin::ViewModel>,
         _engines: &EngineHandles,
     ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
-        Err(Fault::new(FaultOrigin::App, FaultCode::new("gis.terrain.viewer.retained-route-required"), "a terrain window setting is a window-config write, which must reach the retained reducer"))
+        Err(Refusal::Route.fault())
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        match body_key {
-            terrain::BODY_KEY => terrain::render(doc.snapshot, terrain::config::current(cfg), view_state).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_ui_locale::LocalizedLabel::native("This view is not available.", "Diese Ansicht ist nicht verfügbar.").resolve(view_state.terminology, view_state.locale))),
-        }
+        render_body(body_key, doc, cfg, &[], view_state)
+    }
+
+    /// 🕹️ Marks the live selection of the `features` domain on the terrain.
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        render_body(body_key, doc, cfg, &interaction.selection(FEATURE_DOMAIN).ids, view_state).map(Some).map_err(Into::into)
+    }
+
+    /// 🕹️ Every overlay feature is a pickable target of the `features` domain.
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        let ordered = doc.snapshot.imported_map.as_ref().map(crate::schema::imported_map::ImportedMap::feature_ids).unwrap_or_default().into_iter().map(|id| semio_plugin::TopologyNode { id, granularity: "pin".into(), parent: None }).collect();
+        Ok(semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(FEATURE_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })]) })
+    }
+}
+
+/// 🖼️ The one body renderer; `selected` names the marked features.
+fn render_body(body_key: &str, doc: &ArtifactView<'_, GisTerrainSnapshot>, cfg: &ConfigView<'_, NoConfig>, selected: &[String], view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    match body_key {
+        terrain::BODY_KEY => terrain::render(doc.snapshot, terrain::config::current(cfg), selected, view_state).map(semio_plugin::built_to_component_tree),
+        _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_ui_locale::LocalizedLabel::native("This view is not available.", "Diese Ansicht ist nicht verfügbar.").resolve(view_state.terminology, view_state.locale))),
     }
 }
 //#endregion 🔖️Viewer
@@ -290,6 +322,21 @@ pub fn create_gisterrain_viewer() -> semio_plugin::AppDefinition {
         .default_mode_id(view::GIS_TERRAIN_VIEW_MODE_VIEW)
         .window_kind_def(terrain::definition())
         .default_layout(view::layout())
+        .interaction(semio_plugin::InteractionDefinition {
+            id: FEATURE_DOMAIN.into(),
+            label: semio_ui_locale::LocalizedLabel::native("Features", "Objekte"),
+            granularities: vec![semio_plugin::GranularityDefinition { id: "pin".into(), label: semio_ui_locale::LocalizedLabel::native("Pin", "Stift"), icon_id: "map-pin".into() }],
+            hierarchy: semio_plugin::HierarchyProvider::Flat,
+            hover: semio_plugin::HoverSpec::default(),
+            selection: semio_plugin::SelectionSpec {
+                modes: vec![semio_plugin::SelectionMode::Multiple, semio_plugin::SelectionMode::Single],
+                methods: vec![semio_plugin::SelectionMethod::Pick, semio_plugin::SelectionMethod::Rectangle],
+                merges: vec![semio_plugin::MergeMode::Replace, semio_plugin::MergeMode::Additive, semio_plugin::MergeMode::Subtractive, semio_plugin::MergeMode::Invertive],
+                transitive: false,
+                broadcast: true,
+            },
+        })
+        .window_kind_interactions(terrain::WINDOW_KIND_ID, vec![semio_plugin::InteractionRef::new(FEATURE_DOMAIN)])
         .keybinding("f", terrain::FIT_VIEW_ACTION_ID)
         .keybinding_with_args("1", terrain::CONFIGURE_DISPLAY_ACTION_ID, display_mode_args("elevation"))
         .keybinding_with_args("2", terrain::CONFIGURE_DISPLAY_ACTION_ID, display_mode_args("slope"))

@@ -1,3 +1,9 @@
+import {snapshotContinuationPinV1} from "../🪪️continuation/🟦️.ts";
+import {createNxAuthorizerReadSessionV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+import {fixtureEntryV1,makeFixtureWorkspaceV1} from "../../🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts";
+import {promoteLiveTreeV1} from "../../🏛️sealed/🔁️promoter/🟦️.ts";
+import {partitionGroupDigestV1,partitionGroupV1,pinPartitionCandidateV1,readPartitionPinV1,releasePartitionPinV1} from "../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
+import {ownedPinEnvironmentV1,pinScopeV1} from "../../🏛️sealed/🪪️pin-scope/🟦️.ts";
 import {snapshotRefreshV1} from "../📌️read/🟦️.ts";
 import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
@@ -369,7 +375,7 @@ test("a successful root run whose live tree drifted stays exit 0 and prints the 
 test("digest mode keeps the command in this process and binds it to the digest",scratch(async directory=>{
  const root=live(directory),environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en"},notices:string[]=[];
  const testPolicy={...policy,ledger:{...policy.ledger,exitJudgeMinimumSeconds:0}};
- const outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:line=>{notices.push(line);}}),testPolicy);
+ const outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:(line:string)=>{notices.push(line);}}),testPolicy);
  expect(outcome.kind).toBe("inline");
  if(outcome.kind!=="inline"||!outcome.finish)throw Error("digest command needs a completion hook");
  const lock=join(directory,"base","h95.lock");expect(existsSync(lock)).toBe(true);
@@ -616,8 +622,9 @@ test("the captured root refuses a live door outside the admitted snapshot roster
 test("a fresh root reports unverifiable recorded results and releases its lane",scratch(async directory=>{
  const root=live(directory),entry=join(root,"door.mjs"),notices:string[]=[];
  write(root,"door.mjs","process.exit(0)");
- const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:["repo","typecheck","--no-importers","🧰️framework/a/x.ts"],environment:{SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1",[sourceObservation.definitions.Worker.const.environment]:"1",SEMIO_TOOL_SOURCE_SNAPSHOT:process.execPath} as NodeJS.ProcessEnv,lane:"h95"};
- await expect(snapshotRunV1(request,ports(directory,{notice:(line:string)=>notices.push(line)}))).rejects.toThrow();
+ const environment:NodeJS.ProcessEnv={SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1"};
+ const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:["repo","typecheck","--no-importers","🧰️framework/a/x.ts"],environment,lane:"h95"};
+ await expect(snapshotRunV1(request,ports(directory,{notice:(line:string)=>{notices.push(line);if(line.startsWith("Tool code pinned")){environment[sourceObservation.definitions.Worker.const.environment]="1";environment.SEMIO_TOOL_SOURCE_SNAPSHOT=process.execPath;}}}))).rejects.toThrow();
  expect(notices.some(line=>line.includes("Could not verify the command result"))).toBe(true);
  expect(existsSync(join(directory,"base","h95.lock"))).toBe(false);
 }));
@@ -788,3 +795,28 @@ test("finishing during a refresh discards the replacement without changing the r
   expect(readdirSync(join(directory,"base")).filter(name=>name.endsWith(".lock"))).toEqual([]);
  }finally{release();await run.finish();}
 }));
+
+test("root snapshot continuation retains its authenticated candidate group",scratch(async directory=>{
+ const root=makeFixtureWorkspaceV1("A",directory),store=join(directory,"store"),probe=join(directory,"candidate.json"),generation=createNxAuthorizerReadSessionV1();
+ mkdirSync(store,{recursive:true});
+ write(root,"🧰️framework/a/x.ts","export const x=1;\n");
+ write(root,"tool/kernel.ts",read(root,fixtureEntryV1));
+ write(root,"repo.mjs",`import {writeFileSync} from "node:fs"; import {readPartitionPinV1,partitionGroupDigestV1} from ${JSON.stringify(join(process.cwd(),"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts"))}; const env=process.env,group=env.SEMIO_SEALED_PARTITION_PIN&&env.SEMIO_SEALED_PARTITION_ROOT?readPartitionPinV1(env.SEMIO_SEALED_PARTITION_ROOT,env.SEMIO_SEALED_PARTITION_PIN):undefined; writeFileSync(env.PROBE,JSON.stringify({digest:group?partitionGroupDigestV1(group):null,door:group?.door.digest??null,claimed:env.SEMIO_SEALED_PARTITION_DIGEST??null}));`);
+ const candidate=await promoteLiveTreeV1(root,fixtureEntryV1,{SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});
+ const kernel=await promoteLiveTreeV1(root,"tool/kernel.ts",{SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});
+ expect(candidate.status).toBe("staged");expect(kernel.status).toBe("staged");
+ const group=partitionGroupV1(candidate.pointer,[kernel.pointer]),pin=pinPartitionCandidateV1(store,group);expect(pin).toBeDefined();
+ try{
+  expect(readPartitionPinV1(store,pin!)).toEqual(group);
+  const environment=ownedPinEnvironmentV1({SEMIO_LANGUAGE:"en",SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:pin!,SEMIO_SEALED_PARTITION_ROOT:store,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:group.door.digest,PROBE:probe});
+  expect(pinScopeV1(environment)).toBe("inherit");
+  expect(()=>snapshotContinuationPinV1({...environment,SEMIO_SEALED_PARTITION_DIGEST:"0".repeat(64)},{})).toThrow("Authenticated snapshot continuation partition required");
+  expect(()=>snapshotContinuationPinV1({...environment,SEMIO_SEALED_DOOR_DIGEST:"0".repeat(64)},{})).toThrow("Authenticated snapshot continuation partition required");
+  const held=snapshotContinuationPinV1(environment,{}),heldToken=held.environment.SEMIO_SEALED_PARTITION_PIN!;
+  expect(heldToken).not.toBe(pin);expect(readPartitionPinV1(store,heldToken)).toEqual(group);held.release();expect(readPartitionPinV1(store,heldToken)).toBeUndefined();
+  expect(snapshotContinuationPinV1({...environment,SEMIO_SEALED_PARTITION_OWNER:undefined},{SAFE:"yes"}).environment).toEqual({SAFE:"yes"});
+  const outcome=await snapshotRunV1({root,cwd:root,operation:["test-file"],mode:"root",entry:join(root,"repo.mjs"),arguments:["test-file","fixture.ts"],environment,lane:"candidate"},ports(directory,{notice:()=>{}}));
+  expect(outcome.kind).toBe("spawned");if(outcome.kind!=="spawned")return;expect(outcome.code).toBe(0);
+  expect(JSON.parse(readFileSync(probe,"utf8"))).toEqual({digest:partitionGroupDigestV1(group),door:group.door.digest,claimed:partitionGroupDigestV1(group)});
+ }finally{releasePartitionPinV1(store,pin!);}
+}),30000);

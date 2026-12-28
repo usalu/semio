@@ -26,6 +26,70 @@ fn xlsx_set_cell_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, loca
     xlsx_set_cell_command_emit(snapshot, command, locale, "stdio.xlsx")
 }
 
+#[test]
+fn localized_formula_entry_and_display_round_trip_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/formula-notation.json")).unwrap();
+    for case in fixture["entries"].as_array().unwrap() {
+        let typed = case["typed"].as_str().unwrap();
+        let locale = case["locale"].as_str().unwrap();
+        let stored = case["stored"].as_str().unwrap();
+        assert_eq!(xlsx_canonical_cell_text(typed, locale), format!("={stored}"), "{typed}");
+        if locale == "de" {
+            let value = XlsxCellValue::Formula { expr: stored.into(), cached: None };
+            let displayed = render_xlsx_cell_value(&value, &[], Some(Locale::De));
+            assert_eq!(displayed, case["shown"].as_str().unwrap_or(typed), "{stored}");
+            assert_eq!(xlsx_canonical_cell_text(&displayed, locale), format!("={stored}"), "{displayed}");
+        }
+    }
+    for (canonical, local) in fixture["microsoftGermanNames"].as_object().unwrap() {
+        let typed = format!("={}()", local.as_str().unwrap());
+        let expression = format!("{canonical}()");
+        let expected = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::workbook_storage_formula(&expression);
+        assert_eq!(xlsx_canonical_cell_text(&typed, "de"), format!("={expected}"), "{typed}");
+    }
+}
+
+#[test]
+fn german_formula_action_saves_canonical_formula_for_an_independent_reader() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }] }], ..Default::default() });
+    let revision = xlsx_cell_address(&snapshot, "Sheet1", 1, 0).unwrap().revision;
+    let args = serde_json::json!({"sheetName":"Sheet1", "row":1, "column":0, "revision":revision, "value":"=SUMME(1;2)", "locale":"de"});
+    let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&args.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let command = XlsxEditor::command_from_action("set-cell", &mut Some(args), &mut None).unwrap();
+    let SnapshotEditingCommand::Native(native) = command else { panic!("expected native edit") };
+    let emit = xlsx_set_cell_emit(&snapshot, &native, None).unwrap();
+    for mutation in emit.artifact_mutations { assert!(apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty()); }
+    let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+    let mut reader: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(reader.worksheet_formula("Sheet1").unwrap().get_value((0, 0)).map(String::as_str), Some("SUM(1,2)"));
+}
+
+
+#[test]
+fn german_array_formula_action_saves_canonical_formula_for_calamine() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🧫️fixtures/🧮️array-selection/🔣️.json")).unwrap();
+    let case = fixture["engagements"].as_array().unwrap().iter().find(|row| row["id"] == "formula-for-the-picked-range-in-german").unwrap();
+    let args = serde_json::json!({"sheetName":"Sheet 1", "range":case["args"]["range"], "value":case["formula"], "locale":"de"});
+    let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&args.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let command = XlsxEditor::command_from_action("create-array-formula", &mut Some(args), &mut None).unwrap();
+    let SnapshotEditingCommand::Native(native) = command else { panic!("expected native edit") };
+    let invariant = serde_json::json!({"sheetName":"Sheet 1", "range":"C3", "value":"=SUM(A1,A2)"});
+    let invariant = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&invariant.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert!(matches!(XlsxEditor::command_from_action("create-array-formula", &mut Some(invariant), &mut None).unwrap(), SnapshotEditingCommand::Native(XlsxEditorCommand::CreateArrayFormula { value, .. }) if value == "=SUM(A1,A2)"));
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet 1".into(), cells: Vec::new() }], ..Default::default() });
+    for mutation in xlsx_set_cell_emit(&snapshot, &native, None).unwrap().artifact_mutations {
+        assert!(apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty());
+    }
+    let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+    let mut reader: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(reader.worksheet_formula("Sheet 1").unwrap().get_value((2, 2)).map(String::as_str), case["canonical"].as_str().map(|text| &text[1..]));
+}
 
 #[semio_framework_async_macros::async_test]
 async fn array_creation_finish_uses_the_resolved_worksheet() {
@@ -807,6 +871,180 @@ fn workbook_commands_replay_and_save_in_the_same_order_read_by_calamine() {
     }
 }
 
+#[test]
+fn worksheet_frozen_top_left_uses_bounded_absolute_coordinates() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_pane::WorksheetPaneCursor;
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    for line in include_str!("../../../🧬️schema/💡️inferences/🧭️cell-address/🪟️sheet-pane/top-left-fixture.tsv").lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        let xml = format!("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" ySplit=\"1\" topLeftCell=\"{}\" state=\"frozen\"/></sheetView></sheetViews><sheetData/></worksheet>", fields[0]);
+        let root = xml_document_from_text(&xml).unwrap().root.unwrap();
+        let result = WorksheetPaneCursor::bounded_frozen_viewport(&root, [7; 32], 0, 4096);
+        if fields[1] == "-" { assert!(result.is_err(), "{}", fields[0]); }
+        else {
+            let view = result.unwrap().unwrap();
+            assert_eq!((view.row, view.column), (fields[1].parse().unwrap(), fields[2].parse().unwrap()));
+            assert_eq!((view.grid.rows, view.grid.columns), (1, 1));
+        }
+    }
+}
+
+#[test]
+fn worksheet_name_collector_reads_the_pinned_workbook_in_small_turns() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityStatus};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    use worksheet_name::{WorkbookNameStream, RetainedWorksheetName, collector::{NameLanguage, NameSelection, WorksheetNameCollector}};
+    assert!(RetainedWorksheetName::new(None).is_err());
+    assert_eq!(RetainedWorksheetName::new(Some(Locale::De)).unwrap().stem(), "Tabelle");
+    for line in include_str!("../../📚️worksheet-name/names.tsv").lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields[2] == "-" { continue; }
+        let language = if fields[1] == "en" { NameLanguage::English } else { NameLanguage::German };
+        let sheets = fields[2].split('|').map(|name| XlsxSheet { name: name.into(), cells: Vec::new() }).collect();
+        let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+        let mut identity = WorksheetIdentityCursor::default();
+        let mut path = Vec::new();
+        let mut ready = false;
+        for _ in 0..8192 {
+            let (work, status) = identity.advance_workbook_sheets(&snapshot, &mut path, 1).unwrap();
+            assert!(work <= 1);
+            match status {
+                WorksheetIdentityStatus::NeedWorkbookBytes(bytes) => path.resize(bytes, 0),
+                WorksheetIdentityStatus::Complete => { ready = true; break; },
+                WorksheetIdentityStatus::Progress | WorksheetIdentityStatus::NeedBudget(_) => {},
+                other => panic!("unexpected workbook name discovery {other:?}"),
+            }
+        }
+        assert!(ready);
+        let mut stream = WorkbookNameStream::default();
+        let mut collector = WorksheetNameCollector::new(language);
+        let mut selected = None;
+        for _ in 0..65536 {
+            let (root, sheets, namespace) = identity.workbook_sheets_source(&snapshot).unwrap();
+            let mut turn = stream.turn(root, sheets, namespace, 7, [3; 32]);
+            let (work, status) = collector.advance(&mut turn, 1).unwrap();
+            assert!(work <= 1);
+            if let NameSelection::Complete(suffix) = status { selected = Some(format!("{}{suffix}", collector.stem())); break; }
+        }
+        assert_eq!(selected.as_deref(), Some(fields[3]), "{}", fields[0]);
+    }
+}
+
+#[test]
+fn worksheet_pane_observation_is_source_bound_and_budgeted() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::worksheet_pane::{PaneState, WorksheetPaneCursor, WorksheetPaneStatus};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/💡️inferences/🧭️cell-address/🪟️sheet-pane/🧪️tests/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let root = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap().root.unwrap();
+        let view = case["view"].as_u64().unwrap() as u32;
+        for grant in [1, 2, 7] {
+            let mut cursor = WorksheetPaneCursor::default();
+            assert_eq!(cursor.advance(&root, [3; 32], view, 0).unwrap().1, WorksheetPaneStatus::Progress);
+            let mut turns = 0;
+            let result = loop {
+                turns += 1;
+                assert!(turns < 10000, "{}", case["id"]);
+                match cursor.advance(&root, [4; 32], view, grant) {
+                    Err(_) => break None,
+                    Ok((work, WorksheetPaneStatus::Progress)) => assert!(work <= grant),
+                    Ok((work, status)) => { assert!(work <= grant); break Some(status); }
+                }
+            };
+            let expected = match case["status"].as_str().unwrap() {
+                "no-view" => Some(WorksheetPaneStatus::NoView),
+                "no-pane" => Some(WorksheetPaneStatus::NoPane),
+                "split" => Some(WorksheetPaneStatus::Pane(PaneState::Split)),
+                "frozen" => Some(WorksheetPaneStatus::Pane(PaneState::Frozen)),
+                "frozenSplit" => Some(WorksheetPaneStatus::Pane(PaneState::FrozenSplit)),
+                "invalid" => None,
+                _ => panic!("unknown pane fixture"),
+            };
+            assert_eq!(result, expected, "{}", case["id"]);
+            if matches!(result, Some(WorksheetPaneStatus::Pane(_))) {
+                let fields = cursor.attributes(&root, [4; 32], view).unwrap().unwrap();
+                assert_eq!((fields.x_split, fields.y_split, fields.top_left_cell, fields.active_pane), (case["xSplit"].as_str(), case["ySplit"].as_str(), case["topLeftCell"].as_str(), case["activePane"].as_str()));
+            } else if result.is_some() {
+                assert!(cursor.attributes(&root, [4; 32], view).unwrap().is_none());
+            }
+            assert!(cursor.advance(&root, [5; 32], view, grant).is_err());
+            assert!(cursor.advance(&root, [4; 32], view + 1, grant).is_err());
+            let other = root.clone();
+            assert!(cursor.advance(&other, [4; 32], view, grant).is_err());
+        }
+    }
+}
+
+#[test]
+fn authored_cell_style_observation_is_bounded_and_preserves_authored_state() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{worksheet_cell_style::{AuthoredCellStyle, CellStyleCursor, CellStyleStatus}, worksheet_cells::{WorksheetCellCursor, WorksheetCellStatus}};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/💡️inferences/🧭️cell-address/🎨️cell-style/🧪️tests/🔣️.json")).unwrap();
+    let count = fixture["styleCount"].as_u64().unwrap() as usize;
+    for case in fixture["cases"].as_array().unwrap() {
+        let xml = format!("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\">{}</row></sheetData></worksheet>", case["xml"].as_str().unwrap_or(""));
+        let root = xml_document_from_text(&xml).unwrap().root.unwrap();
+        let mut scan = WorksheetCellCursor::default();
+        let position = loop {
+            let (work, status) = scan.advance(&root, 1).unwrap();
+            assert!(work <= 1);
+            match status { WorksheetCellStatus::Cell(position) => break Some(position), WorksheetCellStatus::Complete => break None, _ => () }
+        };
+        let expected = match case["kind"].as_str().unwrap() {
+            "missing" => AuthoredCellStyle::MissingCell,
+            "absent" => AuthoredCellStyle::Absent,
+            "explicit" => AuthoredCellStyle::Explicit(case["index"].as_u64().unwrap() as u32),
+            "out-of-range" => AuthoredCellStyle::OutOfRange(case["index"].as_u64().unwrap() as u32),
+            "malformed" => AuthoredCellStyle::Malformed,
+            _ => panic!("unknown style fixture"),
+        };
+        for grant in [1, 2, 7] {
+            let mut cursor = CellStyleCursor::default();
+            assert_eq!(cursor.advance(&root, position, [3; 32], count, 0).unwrap().1, CellStyleStatus::Progress);
+            let mut turns = 0;
+            loop {
+                turns += 1;
+                assert!(turns < 1000, "{}", case["id"]);
+                let (work, status) = cursor.advance(&root, position, [4; 32], count, grant).unwrap();
+                assert!(work <= grant);
+                if let CellStyleStatus::Complete(actual) = status { assert_eq!(actual, expected, "{}", case["id"]); break; }
+            }
+            assert_eq!(cursor.raw_style(&root, position, [4; 32], count).unwrap(), case["raw"].as_str());
+            assert!(cursor.advance(&root, position, [5; 32], count, grant).is_err());
+            assert!(cursor.raw_style(&root, position, [4; 32], count + 1).is_err());
+            let other = root.clone();
+            assert!(cursor.advance(&other, position, [4; 32], count, grant).is_err());
+        }
+    }
+}
+
+#[test]
+fn worksheet_removal_preserves_a_visible_sheet() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/visible-worksheet-removal.json")).unwrap();
+    for case in fixture.as_array().unwrap() {
+        let sheets = ["First", "Second"].into_iter().map(|name| XlsxSheet { name: name.into(), cells: Vec::new() }).collect();
+        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+        let states = case["states"].as_array().unwrap();
+        let path = snapshot.workbook_part_path().unwrap();
+        let state = |index: usize| states[index].as_str().map_or_else(String::new, |value| format!(" state=\"{value}\""));
+        snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&format!(r#"<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="First" sheetId="1" r:id="rId1"{}/><sheet name="Second" sheetId="2" r:id="rId2"{}/></sheets></workbook>"#, state(0), state(1))).unwrap();
+        let command = XlsxEditorCommand::RemoveWorksheet { sheet_name: case["remove"].as_str().unwrap().into() };
+        let result = xlsx_set_cell_emit(&snapshot, &command, None);
+        assert_eq!(result.is_err(), case["refused"].as_bool().unwrap(), "{case}");
+        if let Ok(emitted) = result {
+            for mutation in emitted.artifact_mutations { assert!(apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty()); }
+        }
+        if states.iter().any(|state| state.as_str() == Some("unknown")) { continue; }
+        let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+        let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let expected: Vec<_> = case["remaining"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+        assert_eq!(reference.sheet_names(), expected, "{case}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
     let definition = create_xlsx_editor();
@@ -1020,8 +1258,61 @@ fn cell_presentation_preserves_empty_cache_on_save_and_reopen() {
     assert_eq!(formulas.rows().next().unwrap(), &["\"\"", "\"\"", "\"\""]);
 }
 
+
 #[test]
-fn built_in_time_presentation_matches_libreoffice_fixture() {
+fn editor_applies_authored_formats_to_values_and_formula_caches() {
+    use number_format::{XlsxCellNumberFormat, XlsxDateSystem};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔢️number-format/authored-display.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let format = XlsxCellNumberFormat {
+            style_index: 1,
+            format_id: case["id"].as_u64().unwrap() as u32,
+            format_code: Some(case["code"].as_str().unwrap().into()),
+            base_style_index: None,
+            apply_number_format: None,
+            date_system: match case["system"].as_u64() {
+                Some(1900) => Some(XlsxDateSystem::Calendar1900),
+                Some(1904) => Some(XlsxDateSystem::Calendar1904),
+                None => None,
+                Some(_) => unreachable!(),
+            },
+        };
+        let value = case["value"].as_f64().unwrap();
+        let number = XlsxCellValue::Number(value);
+        let formula = XlsxCellValue::Formula { expr: "A1".into(), cached: Some(Box::new(number.clone())) };
+        for (locale,key) in [(Locale::En,"en"),(Locale::De,"de")] {
+            for cell in [&number,&formula] {
+                assert_eq!(render_xlsx_cell_presentation(cell, &[], Some(&format), Some(locale)).as_deref(), case[key].as_str());
+            }
+        }
+        assert_eq!(render_xlsx_cell_value(&formula, &[], Some(Locale::En)), "=A1");
+    }
+}
+
+
+#[test]
+fn editor_presents_builtin_fraction_and_calendar_styles() {
+    use number_format::{XlsxCellNumberFormat, XlsxDateSystem};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔢️number-format/extended-display.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let format_id = case["id"].as_u64().unwrap() as u32;
+        let format = XlsxCellNumberFormat {
+            style_index: 1,
+            format_id,
+            format_code: Some(case["formatCode"].as_str().unwrap().into()),
+            base_style_index: None,
+            apply_number_format: None,
+            date_system: Some(XlsxDateSystem::Calendar1900),
+        };
+        let number = XlsxCellValue::Number(case["value"].as_f64().unwrap());
+        for (locale,key) in [(Locale::En,"en"),(Locale::De,"de")] {
+            assert_eq!(render_xlsx_cell_presentation(&number, &[], Some(&format), Some(locale)).as_deref(), case[key].as_str());
+        }
+    }
+}
+
+#[test]
+fn built_in_time_presentation_matches_clock_and_elapsed_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔢️number-format/🕰️time-display.json")).unwrap();
     for cell in fixture["cells"].as_array().unwrap() {
         let format_id = cell["format"].as_u64().unwrap() as u32;
@@ -1066,7 +1357,7 @@ fn duplicate_sheet_name_cannot_bind_grid_to_another_part() {
     let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
     let index = project_worksheet_index(&snapshot).unwrap();
     let selected = fixture["selected"].as_u64().unwrap() as usize;
-    let error = match main::render_indexed(&snapshot, Locale::En, &semio_plugin::TreeWindows::unhosted(), main::BASE_CONTROLLER_ID, semio_plugin::UiPublicationRevision(23), &index, Some(selected)) { Ok(_) => panic!("ambiguous worksheet must be refused"), Err(error) => error };
+    let error = match main::render_indexed(&snapshot, Locale::En, &semio_plugin::TreeWindows::unhosted(), main::BASE_CONTROLLER_ID, semio_plugin::UiPublicationRevision(23), &index, Some(selected), None) { Ok(_) => panic!("ambiguous worksheet must be refused"), Err(error) => error };
     assert!(error.to_string().contains(fixture["expect"].as_str().unwrap()));
 }
 
@@ -1128,7 +1419,13 @@ fn sequence_edit_replaces_scalar_and_resizes_owned_extent_atomically() {
         if case["id"] == "scalar-anchor" { cells.push(XlsxCell { row: 1, col: 1, value: XlsxCellValue::Number(42.0) }); }
         if case["blocked"].as_bool().unwrap_or(false) { cells.push(XlsxCell { row: 3, col: 2, value: XlsxCellValue::Number(99.0) }); }
         let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: vec![] });
-        if case["id"] != "scalar-anchor" {
+        if let Some(formula) = case["legacyFormula"].as_str() {
+            let worksheet = cell_address::xlsx_worksheet_address(&snapshot, "S").unwrap();
+            let legacy = XlsxMutation::CreateArrayFormula(CreateArrayFormula {
+                worksheet, first_row: 1, first_col: 1, last_row: 2, last_col: 2, dynamic: false, formula: formula.into(),
+            });
+            apply(&mut snapshot, &[legacy]);
+        } else if case["id"] != "scalar-anchor" {
             let vacancy = cell_address::xlsx_cell_vacancy_address(&snapshot, "S", 1, 1).unwrap();
             let initial = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: vacancy.worksheet.revision, value: "=SEQUENCE(2,2)".into() };
             let emit = xlsx_set_cell_command_emit(&snapshot, &initial, None, "stdio.xlsx").unwrap();
@@ -1138,7 +1435,12 @@ fn sequence_edit_replaces_scalar_and_resizes_owned_extent_atomically() {
         let address = cell_address::xlsx_cell_address(&snapshot, "S", 1, 1).unwrap();
         let command = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: address.revision, value: "=SEQUENCE(3,2)".into() };
         let result = xlsx_set_cell_command_emit(&snapshot, &command, None, "stdio.xlsx");
-        if case["expected"] == "refused" { assert!(result.is_err()); assert_eq!(snapshot, before); continue; }
+        if case["expected"] == "refused" {
+            let error = result.err().expect("fixed or blocked array replacement was admitted");
+            if case["legacyFormula"].is_string() { assert!(error.to_string().contains(edit_rules::ARRAY_RANGE_REQUIRED)); }
+            assert_eq!(snapshot, before);
+            continue;
+        }
         let emitted = result.unwrap();
         assert!(emitted.artifact_mutations.iter().any(|mutation| matches!(mutation, XlsxMutation::CreateArrayFormula(create) if (create.last_row, create.last_col) == (3, 2))));
         let inverses = apply(&mut snapshot, &emitted.artifact_mutations);
@@ -1198,4 +1500,91 @@ fn dynamic_spill_metadata_and_reference_survive_xlsx_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<XlsxEditor>>(create_xlsx_editor).await;
+}
+
+#[test]
+fn worksheet_styles_materialize_only_requested_formats_with_full_validation() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/💡️inferences/🔢️number-format/🧪️tests/viewport-styles.json")).unwrap();
+    let mut snapshot = XlsxEditor::decode_natural_file(include_bytes!("../../../🧪️tests/🧫️fixtures/🔢️number-format/openpyxl.xlsx")).unwrap();
+    let count = fixture["styleCount"].as_u64().unwrap() as usize;
+    let indices = |name| fixture[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize).collect::<Vec<_>>();
+    let code = |index| format!("{}{index}{}", fixture["formatPrefix"].as_str().unwrap(), fixture["formatSuffix"].as_str().unwrap());
+    let authored = (1..=count).map(|index| {
+        let code = code(index).replace('"', "&quot;");
+        format!(r#"<numFmt numFmtId="{}" formatCode="{code}"/>"#, 163 + index)
+    }).collect::<String>();
+    let style_sheet = |bad: Option<usize>| {
+        let entries = (1..=count).map(|index| if Some(index) == bad {
+            let item = &fixture["invalid"];
+            format!(r#"<xf {}="{}"/>"#, item["attribute"].as_str().unwrap(), item["value"].as_str().unwrap())
+        } else {
+            format!(r#"<xf xfId="0" numFmtId="{}"/>"#, 163 + index)
+        }).collect::<String>();
+        format!(r#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts>{authored}</numFmts><cellStyleXfs><xf numFmtId="0"/></cellStyleXfs><cellXfs><xf numFmtId="0"/>{entries}</cellXfs></styleSheet>"#)
+    };
+    snapshot.xml_part_mut("xl/styles.xml").unwrap().document = xml_document_from_text(&style_sheet(None)).unwrap();
+    let workbook = snapshot.workbook_part_path().unwrap();
+    snapshot.xml_part_mut(&workbook).unwrap().document = xml_document_from_text(
+        r#"<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><workbookPr date1904="1"/></workbook>"#,
+    ).unwrap();
+    let requested = indices("requested");
+    let retained = indices("retained");
+    let sparse = number_format::prepare_number_formats_for(&snapshot, requested.clone()).unwrap();
+    let full = number_format::prepare_number_formats(&snapshot).unwrap();
+    for index in 0..=count {
+        if retained.contains(&index) {
+            let format = sparse.get(index).unwrap();
+            assert_eq!(format, full.get(index).unwrap());
+            assert_eq!(format.date_system, Some(number_format::XlsxDateSystem::Calendar1904));
+            if index > 0 { assert_eq!(format.format_code.as_deref(), Some(code(index).as_str())); }
+        } else {
+            assert!(sparse.get(index).is_err());
+        }
+    }
+    let invalid = fixture["invalid"]["style"].as_u64().unwrap() as usize;
+    snapshot.xml_part_mut("xl/styles.xml").unwrap().document = xml_document_from_text(&style_sheet(Some(invalid))).unwrap();
+    assert_eq!(number_format::prepare_number_formats_for(&snapshot, requested).err().as_deref(), fixture["invalid"]["error"].as_str());
+}
+
+#[cfg(test)]
+mod worksheet_merge_projection_tests {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::array_groups::{covered_merge_anchor, worksheet_merge_ranges};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{SML_NS, SML_NS_STRICT, attr};
+
+    #[test]
+    fn merged_ranges_resolve_only_covered_coordinates_after_validation() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/💡️inferences/🧭️cell-address/🧮️array-groups/🔗️merges/merge-coverage.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let namespace = if case["strict"] == true { SML_NS_STRICT } else { SML_NS };
+            let ranges = case["ranges"].as_array().unwrap().iter().map(|reference| XmlNode::Element {
+                name: "m:mergeCell".into(),
+                attrs: reference.as_str().map(|value| vec![attr("ref", value)]).unwrap_or_default(),
+                children: Vec::new(),
+            }).collect();
+            let mut containers = Vec::new();
+            if let Some(reference) = case["foreign"].as_str() {
+                containers.push(XmlNode::Element {
+                    name: "m:mergeCells".into(), attrs: vec![attr("xmlns:m", "urn:fixture:foreign")],
+                    children: vec![XmlNode::Element { name: "m:mergeCell".into(), attrs: vec![attr("ref", reference)], children: Vec::new() }],
+                });
+            }
+            containers.push(XmlNode::Element { name: "m:mergeCells".into(), attrs: vec![attr("xmlns:m", namespace)], children: ranges });
+            let sheet = XmlNode::Element { name: "worksheet".into(), attrs: vec![attr("xmlns", namespace)], children: containers };
+            let actual = worksheet_merge_ranges(&sheet);
+            if let Some(error) = case["error"].as_str() {
+                assert_eq!(actual.as_ref().err().copied(), Some(error), "{}", case["name"]);
+                continue;
+            }
+            let actual = actual.unwrap();
+            let expected: Vec<(u32, u32, u32, u32)> = serde_json::from_value(case["bounds"].clone()).unwrap();
+            assert_eq!(actual, expected, "{}", case["name"]);
+            for cell in case["cells"].as_array().unwrap() {
+                let (row, column) = serde_json::from_value(cell["point"].clone()).unwrap();
+                let anchor: Option<(u32, u32)> = serde_json::from_value(cell["anchor"].clone()).unwrap();
+                assert_eq!(covered_merge_anchor(&actual, row, column), anchor, "{}", case["name"]);
+            }
+        }
+    }
 }

@@ -179,22 +179,13 @@ fn field_row(document: &DrawingSnapshot, field: &Field, selected: &[&DrawingLaye
         input.try_on_with(Trigger::Change, action, args).map_err(|_| error())?.try_build().map_err(|_| error())?
     } else {
         let mut input = ui::input(field.kind).value(text(if mixed { "" } else { &field.value })?).try_id(&id).map_err(|_| error())?.try_label(field.label.as_str()).map_err(|_| error())?.disabled(disabled);
-        let live = field.key == "textPathStartOffset";
+        let live = matches!(field.key, "textPathStartOffset" | "fillColor" | "strokeColor" | "strokeWidth" | "opacity" | "layerBlur" | "shadowColor" | "shadowOpacity" | "shadowOffsetX" | "shadowOffsetY" | "shadowBlur");
         if !live { input = input.commit(text("blur")?); }
         if mixed { input = input.placeholder(ui::Label(text(labels.mixed.as_str())?)); }
         else if field.key == "name" { if let Some(layer) = selected.first() { input = input.placeholder(ui::Label(text(&crate::terminology::layer_display_name(layer, labels))?)); } }
         if let Some(min) = field.min { input = input.min(min); }
         if let Some(max) = field.max { input = input.max(max); }
         if field.kind == InputKind::Number { input = input.step(match field.key { "opacity" | "traceThreshold" => 0.01, "textPathStartOffset" => 1.0, _ => 0.1 }); }
-        if matches!(field.key, "opacity" | "layerBlur" | "shadowColor" | "shadowOpacity" | "shadowOffsetX" | "shadowOffsetY" | "shadowBlur") {
-            let preview = ui_value_map([
-                ("field", ui_value_text(field.key)?),
-                ("layerIds", ui_value_list(selected.iter().map(|layer| ui_value_text(&layer_base(layer).id)).collect::<UiAssemblyResult<Vec<_>>>()?)?),
-                ("preview", crate::ui_value_bool(true)),
-            ])?;
-            let (preview_action, preview_args) = drawing_play_action("patchLayers", Some(preview))?;
-            input = input.try_on_with(Trigger::Change, preview_action, preview_args.ok_or_else(error)?).map_err(|_| error())?;
-        }
         input.try_on_with(if live { Trigger::Change } else { Trigger::Commit }, action, args).map_err(|_| error())?.try_build().map_err(|_| error())?
     };
     let mut row = ui::tree_item(ui::Label(text(field.label.as_str())?)).try_id(format!("{ROOT}.{}", field.key)).map_err(|_| error())?.try_child(control).map_err(|_| error())?;

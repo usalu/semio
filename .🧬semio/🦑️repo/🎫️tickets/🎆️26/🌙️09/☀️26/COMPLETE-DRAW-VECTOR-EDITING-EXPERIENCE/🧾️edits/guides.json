@@ -1,0 +1,1607 @@
+{
+ "plan": "📏️guides-plan.md",
+ "owner": "Draw: guides",
+ "after": [
+  "explicit-mutation-arms",
+  "list-operations",
+  "view-features",
+  "fonts-phase-b",
+  "picture-asset",
+  "pdf-import-port"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "g1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "#[path = \"📝️text/🗂️fonts/🦀️.rs\"]",
+   "replace": "#[path = \"📏️guide/🦀️.rs\"]\npub mod guide;\npub use guide::{DrawingGuide, DrawingGuideAxis};\n#[path = \"📝️text/🗂️fonts/🦀️.rs\"]"
+  },
+  {
+   "id": "g2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n",
+   "replace": "    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n    #[state(artifact)]\n    pub guides: semio_framework_value::paged::PagedMap<DrawingGuide, {usize::MAX}>,\n"
+  },
+  {
+   "id": "g3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "        fonts: Default::default(),\n    }\n}",
+   "replace": "        fonts: Default::default(),\n        guides: Default::default(),\n    }\n}"
+  },
+  {
+   "id": "g4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "height: 1024.0 }), fonts: Default::default() }",
+   "replace": "height: 1024.0 }), fonts: Default::default(), guides: Default::default() }"
+  },
+  {
+   "id": "g5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "fonts: self.fonts.clone() }",
+   "replace": "fonts: self.fonts.clone(), guides: self.guides.clone() }"
+  },
+  {
+   "id": "g6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "fonts: snapshot.fonts }",
+   "replace": "fonts: snapshot.fonts, guides: snapshot.guides }"
+  },
+  {
+   "id": "g7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "        self.fonts = snapshot.fonts;\n",
+   "replace": "        self.fonts = snapshot.fonts;\n        self.guides = snapshot.guides;\n"
+  },
+  {
+   "id": "g8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "DrawingArtboard, DrawingImageAsset,",
+   "replace": "DrawingArtboard, DrawingGuide, DrawingImageAsset,"
+  },
+  {
+   "id": "g9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n",
+   "replace": "    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n    #[state(artifact)]\n    #[value(default, skip_serializing_if = \"semio_framework_value::paged::PagedMap::is_empty\")]\n    #[cfg_attr(any(test, feature = \"testkit\"), serde(default, skip_serializing_if = \"semio_framework_value::paged::PagedMap::is_empty\"))]\n    pub guides: semio_framework_value::paged::PagedMap<DrawingGuide, {usize::MAX}>,\n"
+  },
+  {
+   "id": "g10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "height: 1024.0 }), fonts: Default::default() }",
+   "replace": "height: 1024.0 }), fonts: Default::default(), guides: Default::default() }"
+  },
+  {
+   "id": "g11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "title, layers, assets,",
+   "replace": "title, layers, guides, assets,",
+   "note": "the tree version of this destructure lacks `fonts`; fonts-phase-b has to add it"
+  },
+  {
+   "id": "g12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "    assets.retire_decoded();\n",
+   "replace": "    assets.retire_decoded();\n    guides.retire_decoded();\n"
+  },
+  {
+   "id": "g13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌱️minimal/🦀️.rs",
+   "find": "l identity\"), snapshot: Some(DrawingSnapshot { schema: Default::default(), id: Default::default(), title: None, layers: Default::default(), assets: Default::default(), artboard: Some(DrawingArtboard { width, height }), fonts",
+   "replace": "l identity\"), snapshot: Some(DrawingSnapshot { schema: Default::default(), id: Default::default(), title: None, layers: Default::default(), assets: Default::default(), guides: Default::default(), artboard: Some(DrawingArtboard { width, height }), fonts"
+  },
+  {
+   "id": "g14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌱️minimal/🦀️.rs",
+   "find": "ts: Default::default(), artboard",
+   "replace": "ts: Default::default(), guides: Default::default(), artboard"
+  },
+  {
+   "id": "g15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        assets,\n        artboard:",
+   "replace": "        assets,\n        guides: Default::default(),\n        artboard:"
+  },
+  {
+   "id": "g16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        assets,\n        artboard:",
+   "replace": "        assets,\n        guides: Default::default(),\n        artboard:"
+  },
+  {
+   "id": "g17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "artboard:None,fonts:Default::default()};",
+   "replace": "artboard:None,fonts:Default::default(),guides:Default::default()};"
+  },
+  {
+   "id": "g18",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/🪆️drawing/🦀️.rs",
+   "find": "assets:cx.assets,",
+   "replace": "guides:Default::default(),assets:cx.assets,",
+   "note": "this literal lacks `fonts` in the tree; fonts-phase-b has to add it"
+  },
+  {
+   "id": "g19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "DrawingArtboard, DrawingImageAsset,",
+   "replace": "DrawingArtboard, DrawingGuide, DrawingImageAsset,"
+  },
+  {
+   "id": "g20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "    pub fonts: Option<DrawingFontsDelta>,\n",
+   "replace": "    pub fonts: Option<DrawingFontsDelta>,\n    #[state(artifact)]\n    #[value(default, skip_serializing_if = \"Option::is_none\")]\n    #[cfg_attr(any(test, feature = \"testkit\"), serde(skip_serializing_if = \"Option::is_none\"))]\n    pub guides: Option<DrawingGuidesDelta>,\n"
+  },
+  {
+   "id": "g21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "/// 📋 String-list wrapper",
+   "replace": "/// 📏️ Guides by identity; no value removes the guide.\n#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(rename_all = \"camelCase\", default)]\n#[cfg_attr(any(test, feature = \"testkit\"), serde(rename_all = \"camelCase\", default))]\npub struct DrawingGuidesDelta {\n    pub entries: RetainedOrderedMap<String, Option<DrawingGuide>>,\n}\n\n/// 📋 String-list wrapper"
+  },
+  {
+   "id": "g22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "//#endregion 🔖️Builders",
+   "replace": "/// 📏️ One guide written or, without a value, removed.\npub fn diff_guide(id: String, guide: Option<DrawingGuide>) -> DrawingDiff {\n    DrawingDiff { guides: Some(DrawingGuidesDelta { entries: [(id, guide)].into() }), ..Default::default() }\n}\n//#endregion 🔖️Builders"
+  },
+  {
+   "id": "g23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "impl DrawingAssetsDelta {\n    /// 🔁️",
+   "replace": "fn check_guides_delta(guides: &PagedMap<semio_s_artifact_draw_drawing_model::DrawingGuide, {usize::MAX}>, delta: &DrawingGuidesDelta) -> protocol::MutationApplyResult<()> {\n    for (key, value) in &delta.entries {\n        if value.is_none() && guides.get(key).is_none() {\n            return Err(protocol::MutationApplyError::new(\"mutation.apply.missing-target\", \"removed guide does not exist\").at([key.as_str()]));\n        }\n    }\n    Ok(())\n}\n\nfn apply_guides_delta(guides: &mut PagedMap<semio_s_artifact_draw_drawing_model::DrawingGuide, {usize::MAX}>, delta: &DrawingGuidesDelta) {\n    for (key, value) in &delta.entries {\n        match value {\n            Some(guide) => {\n                guides.insert(key.clone(), *guide);\n            }\n            None => {\n                guides.remove(key);\n            }\n        }\n    }\n}\n\nimpl DrawingGuidesDelta {\n    /// 🔁️ The entries that restore the BASE value of every guide this delta touches.\n    pub(super) fn inverse(&self, base: &PagedMap<semio_s_artifact_draw_drawing_model::DrawingGuide, {usize::MAX}>) -> Self {\n        Self { entries: self.entries.keys().map(|key| (key.clone(), base.get(key).copied())).collect() }\n    }\n}\n\nimpl DrawingAssetsDelta {\n    /// 🔁️"
+  },
+  {
+   "id": "g24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        match (&mut self.fonts, other.fonts) {",
+   "replace": "        match (&mut self.guides, other.guides) {\n            (Some(dst), Some(src)) => dst.entries.cold_extend(src.entries.into_entries()),\n            (None, Some(src)) => self.guides = Some(src),\n            _ => {}\n        }\n        match (&mut self.fonts, other.fonts) {"
+  },
+  {
+   "id": "g25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        if let Some(assets) = &self.assets {\n            check_assets_delta",
+   "replace": "        if let Some(guides) = &self.guides {\n            check_guides_delta(&unpublished.guides, guides).map_err(|error| error.under([\"guides\"]))?;\n        }\n        if let Some(assets) = &self.assets {\n            check_assets_delta"
+  },
+  {
+   "id": "g26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        if let Some(artboard) = &self.artboard {\n            unpublished.artboard",
+   "replace": "        if let Some(guides) = &self.guides {\n            apply_guides_delta(&mut unpublished.guides, guides);\n        }\n        if let Some(artboard) = &self.artboard {\n            unpublished.artboard"
+  },
+  {
+   "id": "g27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "self.fonts.as_ref().is_none_or(|fonts| fonts.entries.is_empty())\n",
+   "replace": "self.fonts.as_ref().is_none_or(|fonts| fonts.entries.is_empty()) && self.guides.as_ref().is_none_or(|guides| guides.entries.is_empty())\n"
+  },
+  {
+   "id": "g28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "            fonts: self.fonts.as_ref().map(|delta| delta.inverse(&base.fonts)),\n",
+   "replace": "            fonts: self.fonts.as_ref().map(|delta| delta.inverse(&base.fonts)),\n            guides: self.guides.as_ref().map(|delta| delta.inverse(&base.guides)),\n"
+  },
+  {
+   "id": "g29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "fn artboard_only(d:&DrawingDiff)->bool{d.artboard.is_some()",
+   "replace": "fn artboard_only(d:&DrawingDiff)->bool{d.guides.is_none()&&d.artboard.is_some()"
+  },
+  {
+   "id": "g30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "fn empty(d:&DrawingDiff)->bool{d.schema.is_none()",
+   "replace": "fn empty(d:&DrawingDiff)->bool{d.guides.is_none()&&d.schema.is_none()"
+  },
+  {
+   "id": "g31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "let v=d.get();if v.schema.is_some()",
+   "replace": "let v=d.get();if v.guides.is_some()||v.schema.is_some()"
+  },
+  {
+   "id": "g32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/✋️transforms/🦀️.rs",
+   "find": "||d.artboard.is_some(){return Err(bad())}",
+   "replace": "||d.artboard.is_some()||d.guides.is_some(){return Err(bad())}"
+  },
+  {
+   "id": "g33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🦀️.rs",
+   "find": "    #[path = \"🧬️schema/🧬️mutations/🖼️set-artboard/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n",
+   "replace": "    #[path = \"🧬️schema/🧬️mutations/🖼️set-artboard/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n\n#[path = \".\"]\npub mod create_guide {\n    #[path = \"🧬️schema/🧬️mutations/➕️create-guide/🔺️diff/🦀️.rs\"]\n    pub mod diff;\n    #[path = \"🧬️schema/🧬️mutations/➕️create-guide/↩️inverse/🦀️.rs\"]\n    pub mod inverse;\n    #[path = \"🧬️schema/🧬️mutations/➕️create-guide/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n\n#[path = \".\"]\npub mod move_guide {\n    #[path = \"🧬️schema/🧬️mutations/↔️move-guide/🔺️diff/🦀️.rs\"]\n    pub mod diff;\n    #[path = \"🧬️schema/🧬️mutations/↔️move-guide/↩️inverse/🦀️.rs\"]\n    pub mod inverse;\n    #[path = \"🧬️schema/🧬️mutations/↔️move-guide/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n\n#[path = \".\"]\npub mod set_guide_locked {\n    #[path = \"🧬️schema/🧬️mutations/🔐️set-guide-locked/🔺️diff/🦀️.rs\"]\n    pub mod diff;\n    #[path = \"🧬️schema/🧬️mutations/🔐️set-guide-locked/↩️inverse/🦀️.rs\"]\n    pub mod inverse;\n    #[path = \"🧬️schema/🧬️mutations/🔐️set-guide-locked/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n\n#[path = \".\"]\npub mod delete_guide {\n    #[path = \"🧬️schema/🧬️mutations/🗑️delete-guide/🔺️diff/🦀️.rs\"]\n    pub mod diff;\n    #[path = \"🧬️schema/🧬️mutations/🗑️delete-guide/↩️inverse/🦀️.rs\"]\n    pub mod inverse;\n    #[path = \"🧬️schema/🧬️mutations/🗑️delete-guide/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n"
+  },
+  {
+   "id": "g34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "//#region 🔖️Mutations\n",
+   "replace": "use semio_s_artifact_draw_drawing_metadata::{create_guide::mutation::CreateGuide, delete_guide::mutation::DeleteGuide, move_guide::mutation::MoveGuide, set_guide_locked::mutation::SetGuideLocked};\n\n//#region 🔖️Mutations\n"
+  },
+  {
+   "id": "g35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "    SetLayersBlendMode(SetLayersBlendMode),\n",
+   "replace": "    SetLayersBlendMode(SetLayersBlendMode),\n    CreateGuide(CreateGuide),\n    MoveGuide(MoveGuide),\n    SetGuideLocked(SetGuideLocked),\n    DeleteGuide(DeleteGuide),\n"
+  },
+  {
+   "id": "g36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "    \"set-layers-blend-mode\",\n",
+   "replace": "    \"set-layers-blend-mode\",\n    \"create-guide\",\n    \"move-guide\",\n    \"set-guide-locked\",\n    \"delete-guide\",\n"
+  },
+  {
+   "id": "g37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "//#region 🔖️Apply\n/// ↩️ The typed mutation steps",
+   "replace": "#[cfg(test)]\n#[path = \"🧪️tests/🔬️guide-events/🦀️.rs\"]\nmod guide_events_tests;\n\n//#region 🔖️Apply\n/// ↩️ The typed mutation steps"
+  },
+  {
+   "id": "g38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>unreachable!(\"admitted original fi",
+   "replace": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>unreachable!(\"admitted original fi"
+  },
+  {
+   "id": "g39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>un",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>un"
+  },
+  {
+   "id": "g40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "Locked(_)|DrawingMutation::SetLayersBlendMode(_) => false })}\n#[",
+   "replace": "Locked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => false })}\n#["
+  },
+  {
+   "id": "g41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "Locked(_)|DrawingMutation::SetLayersBlendMode(_) => false })}\n p",
+   "replace": "Locked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => false })}\n p"
+  },
+  {
+   "id": "g42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>tr",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>tr"
+  },
+  {
+   "id": "g43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "awingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>fixed(metadata())}}},\n",
+   "replace": "awingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>fixed(metadata())}}},\n"
+  },
+  {
+   "id": "g44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>fi",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>fi"
+  },
+  {
+   "id": "g45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>No",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>No"
+  },
+  {
+   "id": "g46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_) => ",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => "
+  },
+  {
+   "id": "g47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>se",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>se"
+  },
+  {
+   "id": "g48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>return Err(invalid().into())};",
+   "replace": "::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>return Err(invalid().into())};"
+  },
+  {
+   "id": "g49",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>re",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>re"
+  },
+  {
+   "id": "g50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "BlendMode(_)=>{}",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>{}"
+  },
+  {
+   "id": "g51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_)=>None}}",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>None}}"
+  },
+  {
+   "id": "g52",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "awingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>return Err(invalid())}",
+   "replace": "awingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>return Err(invalid())}"
+  },
+  {
+   "id": "g53",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_)=>None})",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>None})"
+  },
+  {
+   "id": "g54",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_),_)=",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_),_)="
+  },
+  {
+   "id": "g55",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "isible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>fixed(metadata())}},\n  5=>",
+   "replace": "isible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>fixed(metadata())}},\n  5=>"
+  },
+  {
+   "id": "g56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_)=>fi",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>fi"
+  },
+  {
+   "id": "g57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_)=>No",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>No"
+  },
+  {
+   "id": "g58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_)=>se",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>se"
+  },
+  {
+   "id": "g59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)=>return Err(invalid().into())}}else",
+   "replace": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>return Err(invalid().into())}}else"
+  },
+  {
+   "id": "g60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_)=>re",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>re"
+  },
+  {
+   "id": "g61",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "BlendMode(_)=>{}",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>{}"
+  },
+  {
+   "id": "g62",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "awingMutation::SetLayersBlendMode(_) => return N",
+   "replace": "awingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => return N"
+  },
+  {
+   "id": "g63",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "Locked(_)|DrawingMutation::SetLayersBlendMode(_) => None,\n      ",
+   "replace": "Locked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => None,\n      "
+  },
+  {
+   "id": "g64",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_) => {\n  ",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => {\n  "
+  },
+  {
+   "id": "g65",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "awingMutation::SetLayersBlendMode(_) => return o",
+   "replace": "awingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => return o"
+  },
+  {
+   "id": "g66",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_) => retu",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => retu"
+  },
+  {
+   "id": "g67",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "Locked(_)|DrawingMutation::SetLayersBlendMode(_) => None,\n    })",
+   "replace": "Locked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => None,\n    })"
+  },
+  {
+   "id": "g68",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧺️list-operations/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_) => None",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => None"
+  },
+  {
+   "id": "g69",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateLayers(_)=>V",
+   "replace": "wingMutation::SetLayersVisible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)|DrawingMutation::CreateLayers(_)=>V"
+  },
+  {
+   "id": "g70",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "BlendMode(_)=>Pu",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>Pu"
+  },
+  {
+   "id": "g71",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "isible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateLaye",
+   "replace": "isible(_)|DrawingMutation::SetLayersLocked(_)|DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)|DrawingMutation::CreateLaye"
+  },
+  {
+   "id": "g72",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🦀️.rs",
+   "find": "BlendMode(_)=>re",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=>re"
+  },
+  {
+   "id": "g73",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": "BlendMode(_)=> V",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> V"
+  },
+  {
+   "id": "g74",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🎚️panel/🦀️.rs",
+   "find": "BlendMode(_) => ",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => "
+  },
+  {
+   "id": "g75",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "BlendMode(_) => ",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => "
+  },
+  {
+   "id": "g76",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "BlendMode(_)=> N",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> N"
+  },
+  {
+   "id": "g77",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "export type {DrawingImageCrop};\n",
+   "replace": "export type {DrawingImageCrop};\nimport {parseDrawingGuide,type DrawingGuide,type DrawingGuides} from \"./📏️guide/🟦️.ts\";\nexport type {DrawingGuide,DrawingGuides};\n"
+  },
+  {
+   "id": "g78",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "FontAsset>;\n}\n\n/",
+   "replace": "FontAsset>;\n  /** 📏️ @state artifact */\n  guides?: DrawingGuides;\n}\n\n/"
+  },
+  {
+   "id": "g79",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "    ...(row[\"fonts\"] === undefined",
+   "replace": "    ...(row[\"guides\"] === undefined ? {} : { guides: Object.fromEntries(Object.entries(drawingDrawingArtifactGuardObject(row[\"guides\"], `${at}.guides`)).map(([key, item]) => [key, parseDrawingGuide(item, `${at}.guides.${key}`)])) }),\n    ...(row[\"fonts\"] === undefined"
+  },
+  {
+   "id": "g80",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "import {parseDrawingFontAsset",
+   "replace": "import {parseDrawingGuide,type DrawingGuides} from \"../📏️guide/🟦️.ts\";\nimport {parseDrawingFontAsset"
+  },
+  {
+   "id": "g81",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "  fonts?: Record<string,DrawingFontAsset>;\n",
+   "replace": "  fonts?: Record<string,DrawingFontAsset>;\n  /** 📏️ @state artifact */\n  guides?: DrawingGuides;\n"
+  },
+  {
+   "id": "g82",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "    ...(row[\"fonts\"] === undefined",
+   "replace": "    ...(row[\"guides\"] === undefined ? {} : { guides: Object.fromEntries(Object.entries(drawingDrawingSnapshotGuardObject(row[\"guides\"], `${at}.guides`)).map(([key, item]) => [key, parseDrawingGuide(item, `${at}.guides.${key}`)])) }),\n    ...(row[\"fonts\"] === undefined"
+  },
+  {
+   "id": "g83",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "import {parseDrawingFontAsset",
+   "replace": "import {parseDrawingGuide,type DrawingGuide} from \"../📏️guide/🟦️.ts\";\nimport {parseDrawingFontAsset"
+  },
+  {
+   "id": "g84",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "  fonts?: DrawingFontsDelta;\n",
+   "replace": "  fonts?: DrawingFontsDelta;\n  /** 📏️ @state artifact */\n  guides?: DrawingGuidesDelta;\n"
+  },
+  {
+   "id": "g85",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "    ...(Object.hasOwn(row, \"fonts\") && row[\"fonts\"] != null",
+   "replace": "    ...(Object.hasOwn(row, \"guides\") && row[\"guides\"] != null ? { guides: { entries: Object.fromEntries(Object.entries(drawingDrawingDiffGuardObject(drawingDrawingDiffGuardObject(row[\"guides\"], `${at}.guides`)[\"entries\"], `${at}.guides.entries`)).map(([key, item]) => [key, item === null ? null : parseDrawingGuide(item, `${at}.guides.entries.${key}`)])) } } : {}),\n    ...(Object.hasOwn(row, \"fonts\") && row[\"fonts\"] != null"
+  },
+  {
+   "id": "g86",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "export interface DrawingFontsDelta",
+   "replace": "/** 📏️ Mirrors Rust `DrawingGuidesDelta`; `null` marks a removed guide. */\nexport interface DrawingGuidesDelta {\n  entries: Record<string, DrawingGuide | null>;\n}\n\nexport interface DrawingFontsDelta"
+  },
+  {
+   "id": "g87",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🔺️diff/🟦️.ts",
+   "find": "if(row.artboard!=null)row.artboard=decodedDrawingValue(row.artboard);\n",
+   "replace": "if(row.artboard!=null)row.artboard=decodedDrawingValue(row.artboard);\n    if(row.guides!=null)row.guides=decodedDrawingValue(row.guides);\n"
+  },
+  {
+   "id": "g88",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "    \"fonts\": {\n      \"type\": \"object\",",
+   "replace": "    \"guides\": {\n      \"type\": \"object\",\n      \"maxProperties\": 1024,\n      \"additionalProperties\": {\n        \"$ref\": \"#/$defs/DrawingGuide\"\n      },\n      \"x-semio-state\": \"artifact\"\n    },\n    \"fonts\": {\n      \"type\": \"object\","
+  },
+  {
+   "id": "g89",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "    \"DrawingArtboard\": {\n      \"title\"",
+   "replace": "    \"DrawingGuide\": {\n      \"title\": \"DrawingGuide\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"axis\", \"position\", \"locked\"],\n      \"properties\": {\n        \"axis\": { \"type\": \"string\", \"enum\": [\"x\", \"y\"] },\n        \"position\": { \"type\": \"number\", \"format\": \"double\", \"minimum\": -10000000, \"maximum\": 10000000 },\n        \"locked\": { \"type\": \"boolean\" }\n      }\n    },\n    \"DrawingArtboard\": {\n      \"title\""
+  },
+  {
+   "id": "g90",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+   "find": "    \"fonts\": {\n",
+   "replace": "    \"guides\": {\n      \"type\": \"object\",\n      \"maxProperties\": 1024,\n      \"additionalProperties\": { \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingGuide\" },\n      \"x-semio-state\": \"artifact\"\n    },\n    \"fonts\": {\n"
+  },
+  {
+   "id": "g91",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "find": "    \"artboard\": {\n      \"anyOf\"",
+   "replace": "    \"guides\": {\n      \"anyOf\": [\n        { \"$ref\": \"#/$defs/DrawingGuidesDelta\" },\n        { \"type\": \"null\" }\n      ],\n      \"x-semio-state\": \"artifact\"\n    },\n    \"artboard\": {\n      \"anyOf\""
+  },
+  {
+   "id": "g92",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "find": "    \"DrawingAssetsDelta\": {\n      \"type\": \"object\",",
+   "replace": "    \"DrawingGuidesDelta\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"entries\"],\n      \"properties\": {\n        \"entries\": {\n          \"type\": \"object\",\n          \"additionalProperties\": { \"anyOf\": [{ \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingGuide\" }, { \"type\": \"null\" }] }\n        }\n      }\n    },\n    \"DrawingAssetsDelta\": {\n      \"type\": \"object\","
+  },
+  {
+   "id": "g93",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "  map<string, DrawingFontAsset> fonts = 7;\n",
+   "replace": "  map<string, DrawingFontAsset> fonts = 7;\n  // @state artifact\n  map<string, DrawingGuide> guides = 8;\n"
+  },
+  {
+   "id": "g94",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "message DrawingArtboard {",
+   "replace": "message DrawingGuide {\n  string axis = 1;\n  double position = 2;\n  bool locked = 3;\n}\n\nmessage DrawingArtboard {"
+  },
+  {
+   "id": "g95",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+   "find": "  map<string, semio.s.draw.drawing.artifact.DrawingFontAsset> fonts = 7;\n",
+   "replace": "  map<string, semio.s.draw.drawing.artifact.DrawingFontAsset> fonts = 7;\n  map<string, semio.s.draw.drawing.artifact.DrawingGuide> guides = 8;\n"
+  },
+  {
+   "id": "g96",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "message DrawingFontsDelta { repeated DrawingFontsDeltaEntry entries = 1; }\n",
+   "replace": "message DrawingFontsDelta { repeated DrawingFontsDeltaEntry entries = 1; }\nmessage DrawingGuidesDeltaEntry { string key = 1; optional semio.s.draw.drawing.artifact.DrawingGuide value = 2; }\nmessage DrawingGuidesDelta { repeated DrawingGuidesDeltaEntry entries = 1; }\n"
+  },
+  {
+   "id": "g97",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "  optional DrawingFontsDelta fonts = 7;\n",
+   "replace": "  optional DrawingFontsDelta fonts = 7;\n  optional DrawingGuidesDelta guides = 8;\n"
+  },
+  {
+   "id": "g98",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n",
+   "replace": "  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n  guides: [DrawingGuideEntry!]! @state(class: ARTIFACT)\n"
+  },
+  {
+   "id": "g99",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "type DrawingArtboard {",
+   "replace": "enum DrawingGuideAxis { x y }\ntype DrawingGuide {\n  axis: DrawingGuideAxis!\n  position: Float!\n  locked: Boolean!\n}\ntype DrawingGuideEntry {\n  key: String!\n  value: DrawingGuide!\n}\n\ntype DrawingArtboard {"
+  },
+  {
+   "id": "g100",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+   "find": "# import DrawingArtboard from \"../🔗️.graphql\"\n",
+   "replace": "# import DrawingArtboard from \"../🔗️.graphql\"\n# import DrawingGuideEntry from \"../🔗️.graphql\"\n"
+  },
+  {
+   "id": "g101",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+   "find": "  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n",
+   "replace": "  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n  guides: [DrawingGuideEntry!]! @state(class: ARTIFACT)\n"
+  },
+  {
+   "id": "g102",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "# import DrawingArtboard from \"../🔗️.graphql\"\n",
+   "replace": "# import DrawingArtboard from \"../🔗️.graphql\"\n# import DrawingGuide from \"../🔗️.graphql\"\n"
+  },
+  {
+   "id": "g103",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "  fonts: DrawingFontsDelta @state(class: ARTIFACT)\n",
+   "replace": "  fonts: DrawingFontsDelta @state(class: ARTIFACT)\n  guides: DrawingGuidesDelta @state(class: ARTIFACT)\n"
+  },
+  {
+   "id": "g104",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "type DrawingFontsDelta {",
+   "replace": "type DrawingGuidesDelta {\n  entries: [DrawingGuidesDeltaEntry!]!\n}\n\ntype DrawingGuidesDeltaEntry {\n  key: String!\n  value: DrawingGuide\n}\n\ntype DrawingFontsDelta {"
+  },
+  {
+   "id": "g105",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+   "find": "metadata/mutation/set-artboard/schema.json\"\n    },\n",
+   "replace": "metadata/mutation/set-artboard/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/create-guide/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/move-guide/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/set-guide-locked/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/delete-guide/schema.json\"\n    },\n"
+  },
+  {
+   "id": "g106",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "import type {SetArtboard}",
+   "replace": "import type { CreateGuide } from \"../../../🏷️metadata/🧬️schema/🧬️mutations/➕️create-guide/🦠️mutation/🟦️.ts\";\nimport type { MoveGuide } from \"../../../🏷️metadata/🧬️schema/🧬️mutations/↔️move-guide/🦠️mutation/🟦️.ts\";\nimport type { SetGuideLocked } from \"../../../🏷️metadata/🧬️schema/🧬️mutations/🔐️set-guide-locked/🦠️mutation/🟦️.ts\";\nimport type { DeleteGuide } from \"../../../🏷️metadata/🧬️schema/🧬️mutations/🗑️delete-guide/🦠️mutation/🟦️.ts\";\nimport type {SetArtboard}"
+  },
+  {
+   "id": "g107",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "  | ({mutation:\"setArtboard\"}&SetArtboard)",
+   "replace": "  | ({ mutation: \"createGuide\" } & CreateGuide)\n  | ({ mutation: \"moveGuide\" } & MoveGuide)\n  | ({ mutation: \"setGuideLocked\" } & SetGuideLocked)\n  | ({ mutation: \"deleteGuide\" } & DeleteGuide)\n  | ({mutation:\"setArtboard\"}&SetArtboard)"
+  },
+  {
+   "id": "g108",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+   "find": "  | SetLayersBlendMode\n",
+   "replace": "  | SetLayersBlendMode\n  | CreateGuide\n  | MoveGuide\n  | SetGuideLocked\n  | DeleteGuide\n"
+  },
+  {
+   "id": "g109",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+   "find": "type SetLayersBlendMode { targets: [String!]! blendMode: String! }\n",
+   "replace": "type SetLayersBlendMode { targets: [String!]! blendMode: String! }\ntype CreateGuide { guideId: ID! axis: String! position: Float! locked: Boolean! }\ntype MoveGuide { guideId: ID! position: Float! }\ntype SetGuideLocked { guideId: ID! locked: Boolean! }\ntype DeleteGuide { guideId: ID! }\n"
+  },
+  {
+   "id": "g110",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio",
+   "find": "assets opt-artboard",
+   "replace": "assets opt-artboard opt-guides"
+  },
+  {
+   "id": "g111",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio",
+   "find": "opt-artboard = (\"artboard\" \"{\" NL \"width=\" number SP \"height=\" number NL \"}\" NL)?\n",
+   "replace": "opt-artboard = (\"artboard\" \"{\" NL \"width=\" number SP \"height=\" number NL \"}\" NL)?\nopt-guides = (\"guides\" \"=\" \"{\" NL? guide-entry* \"}\" NL)?\nguide-entry = text \"=\" \"{\" \"axis=\" (\"x\" / \"y\") SP \"position=\" number SP \"locked=\" bool \"}\"\n"
+  },
+  {
+   "id": "g112",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4",
+   "find": "optAssets optArtboard ;",
+   "replace": "optAssets optArtboard optGuides ;"
+  },
+  {
+   "id": "g113",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🅰️.g4",
+   "find": "optArtboard: ('artboard' '{' NL 'width=' number SP 'height=' number NL '}' NL)? ;\n",
+   "replace": "optArtboard: ('artboard' '{' NL 'width=' number SP 'height=' number NL '}' NL)? ;\noptGuides: ('guides' '=' '{' NL guideEntry* '}' NL)? ;\nguideEntry: text '=' '{' 'axis=' ('x' | 'y') SP 'position=' number SP 'locked=' bool '}' ;\n"
+  },
+  {
+   "id": "g114",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf",
+   "find": "opt assets, opt artboard ;",
+   "replace": "opt assets, opt artboard, opt guides ;"
+  },
+  {
+   "id": "g115",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔤️.ebnf",
+   "find": "opt artboard = [ 'artboard', '{', newline, 'width=', number, space, 'height=', number, newline, '}', newline ] ;\n",
+   "replace": "opt artboard = [ 'artboard', '{', newline, 'width=', number, space, 'height=', number, newline, '}', newline ] ;\nopt guides = [ 'guides', '=', '{', newline, { guide entry }, '}', newline ] ;\nguide entry = text, '=', '{', 'axis=', ( 'x' | 'y' ), space, 'position=', number, space, 'locked=', bool, '}' ;\n"
+  },
+  {
+   "id": "g116",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+   "find": "/ set-layers-blend-mode\n",
+   "replace": "/ set-layers-blend-mode / create-guide / move-guide / set-guide-locked / delete-guide\n"
+  },
+  {
+   "id": "g117",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+   "find": "set-layers-blend-mode = \"set-layers-blend-mode\" SP string-list SP text\n",
+   "replace": "set-layers-blend-mode = \"set-layers-blend-mode\" SP string-list SP text\ncreate-guide = \"create-guide\" SP id SP (\"x\" / \"y\") SP number SP bool\nmove-guide = \"move-guide\" SP id SP number\nset-guide-locked = \"set-guide-locked\" SP id SP bool\ndelete-guide = \"delete-guide\" SP id\n"
+  },
+  {
+   "id": "g118",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4",
+   "find": "| setLayersBlendMode ;\n",
+   "replace": "| setLayersBlendMode | createGuide | moveGuide | setGuideLocked | deleteGuide ;\n"
+  },
+  {
+   "id": "g119",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4",
+   "find": "setLayersBlendMode: 'set-layers-blend-mode' SP stringList SP text ;\n",
+   "replace": "setLayersBlendMode: 'set-layers-blend-mode' SP stringList SP text ;\ncreateGuide: 'create-guide' SP id SP ('x' | 'y') SP number SP bool ;\nmoveGuide: 'move-guide' SP id SP number ;\nsetGuideLocked: 'set-guide-locked' SP id SP bool ;\ndeleteGuide: 'delete-guide' SP id ;\n"
+  },
+  {
+   "id": "g120",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf",
+   "find": "     | set layers blend mode\n",
+   "replace": "     | set layers blend mode\n     | create guide\n     | move guide\n     | set guide locked\n     | delete guide\n"
+  },
+  {
+   "id": "g121",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf",
+   "find": "set layers blend mode = 'set-layers-blend-mode', space, string list, space, text ;\n",
+   "replace": "set layers blend mode = 'set-layers-blend-mode', space, string list, space, text ;\ncreate guide = 'create-guide', space, id, space, ( 'x' | 'y' ), space, number, space, bool ;\nmove guide = 'move-guide', space, id, space, number ;\nset guide locked = 'set-guide-locked', space, id, space, bool ;\ndelete guide = 'delete-guide', space, id ;\n"
+  },
+  {
+   "id": "g122",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+   "find": "CREATE TABLE draw_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, width INTEGER NOT NULL CHECK(width BETWEEN 0 AND 4294967295), height INTEGER NOT NULL CHECK(height BETWEEN 0 AND 4294967295), media_type TEXT NOT NULL CHECK(media_type IN ('image/png','image/jpeg')), kind TEXT NOT NULL CHECK(kind IN ('inline')), hash TEXT NOT NULL, byte_size INTEGER NOT NULL CHECK(byte_size>=0), data BLOB CHECK((kind='inline')=(data IS NOT NULL)));\n",
+   "replace": "CREATE TABLE draw_asset(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, width INTEGER NOT NULL CHECK(width BETWEEN 0 AND 4294967295), height INTEGER NOT NULL CHECK(height BETWEEN 0 AND 4294967295), media_type TEXT NOT NULL CHECK(media_type IN ('image/png','image/jpeg')), kind TEXT NOT NULL CHECK(kind IN ('inline')), hash TEXT NOT NULL, byte_size INTEGER NOT NULL CHECK(byte_size>=0), data BLOB CHECK((kind='inline')=(data IS NOT NULL)));\nCREATE TABLE draw_guide(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, axis TEXT NOT NULL CHECK(axis IN ('x','y')), position INTEGER NOT NULL REFERENCES draw_scalar(id), locked INTEGER NOT NULL CHECK(locked IN (0,1)));\n"
+  },
+  {
+   "id": "g123",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "const TABLES:[(&str,usize);40]",
+   "replace": "const TABLES:[(&str,usize);41]"
+  },
+  {
+   "id": "g124",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "(\"draw_asset\",11),",
+   "replace": "(\"draw_asset\",11),(\"draw_guide\",7),"
+  },
+  {
+   "id": "g125",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "use crate::DrawingImageAsset;\n",
+   "replace": "use crate::DrawingImageAsset;\nuse crate::guide::{DrawingGuide, DrawingGuideAxis};\n"
+  },
+  {
+   "id": "g126",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": " p.check_rows(s.layers.len())?;let mut pending",
+   "replace": " p.check_rows(s.guides.len())?;for(i,(key,v))in s.guides.iter().enumerate(){let position=scalar(&mut p,v.position)?;p.insert(\"draw_guide\",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::Text(v.axis.as_str()),Cell::Integer(position),Cell::Integer(i64::from(v.locked))])?;}\n p.check_rows(s.layers.len())?;let mut pending"
+  },
+  {
+   "id": "g127",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": " enum Task<'a>",
+   "replace": " for row in r.list(\"draw_guide\",1,1,2)?{let key=r.text(row,3)?;if s.guides.last_key_value().is_some_and(|(v,_)|v>=&key){return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw guide keys must be strictly ordered\"));}let axis=DrawingGuideAxis::parse(row.text(4)?).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e))?;let position=r.real(row,5)?;s.guides.insert(key,DrawingGuide{axis,position,locked:row.integer(6)?==1});}\n enum Task<'a>"
+  },
+  {
+   "id": "g128",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": " const assets=Object.entries(s.assets);p.checkRowsAdditional",
+   "replace": " const guides=Object.entries(s.guides??{});p.checkRowsAdditional(guides.length);await artifactSqliteOrderKeyEntries(guides,options);\n for(let i=0;i<guides.length;i++){const[key,guide]=guides[i]!;await put(\"guide\",[1n,BigInt(i),key,member(guide.axis,[\"x\",\"y\"]),await scalar(guide.position),bool(guide.locked)]);}\n const assets=Object.entries(s.assets);p.checkRowsAdditional"
+  },
+  {
+   "id": "g129",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "\"asset\",\"layer\",",
+   "replace": "\"asset\",\"guide\",\"layer\","
+  },
+  {
+   "id": "g130",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": " for(const row of await list(\"font\",1n))",
+   "replace": " for(const row of await list(\"guide\",1n)){const key=string(row,3),guides=result.guides??={};if(Object.hasOwn(guides,key))throw Error(\"duplicate Draw guide key\");guides[key]={axis:member(string(row,4),[\"x\",\"y\"]) as \"x\"|\"y\",position:scalar(row,5),locked:integer(row,6)!==0n};}\n for(const row of await list(\"font\",1n))"
+  },
+  {
+   "id": "g131",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+   "find": "toEqual({n:40})",
+   "replace": "toEqual({n:41})",
+   "note": "the tree still says 39: fonts-phase-b added two tables without this assertion"
+  },
+  {
+   "id": "g132",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🦀️.rs",
+   "find": "if !self.done{self.walk.start(root);",
+   "replace": "if !self.done&&(root.guides.len()>crate::guide::DRAWING_GUIDE_LIMIT||root.guides.iter().any(|(id,guide)|!guide.valid()||id.is_empty()||id.len()>crate::guide::DRAWING_GUIDE_ID_BYTES)){self.refuse(\"drawing.document.guides\")}if !self.done{self.walk.start(root);"
+  },
+  {
+   "id": "g133",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "import {parseDrawingImageCrop} from \"../🖼️image/✂️crop/🟦️.ts\";\n",
+   "replace": "import {parseDrawingImageCrop} from \"../🖼️image/✂️crop/🟦️.ts\";\nimport {drawingGuideIdValid,drawingGuideValid,DRAWING_GUIDE_LIMIT,type DrawingGuides} from \"../📏️guide/🟦️.ts\";\n"
+  },
+  {
+   "id": "g134",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "'Drawing authored canvas dimensions must be positive and finite.');",
+   "replace": "'Drawing authored canvas dimensions must be positive and finite.');check(drawingGuidesAdmitted(d.guides),'drawing.document.guides');"
+  },
+  {
+   "id": "g135",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "height:value(doc.artboard.height),background:null}}result.done=this.done;",
+   "replace": "height:value(doc.artboard.height),background:null}}if(!this.done&&!drawingGuidesAdmitted(doc.guides)){this.done=true;this.error='drawing.document.guides'}result.done=this.done;"
+  },
+  {
+   "id": "g136",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "/** 🧳️ Typed source identity is held",
+   "replace": "/** 📏️ Whether every guide of a document can be held. */\nfunction drawingGuidesAdmitted(guides:DrawingGuides|undefined):boolean{const entries=Object.entries(guides??{});return entries.length<=DRAWING_GUIDE_LIMIT&&entries.every(([id,guide])=>drawingGuideIdValid(id)&&drawingGuideValid(guide))}\n/** 🧳️ Typed source identity is held"
+  },
+  {
+   "id": "g137",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔮️oracle.mjs",
+   "find": "if(d.artboard!==undefined)check([d.artboard.width,d.artboard.height],{type:'array',items:positive});",
+   "replace": "if(d.artboard!==undefined)check([d.artboard.width,d.artboard.height],{type:'array',items:positive});if(d.guides!==undefined)check(d.guides,{type:'object',maxProperties:1024,additionalProperties:{type:'object',required:['axis','position','locked'],additionalProperties:false,properties:{axis:{enum:['x','y']},position:{type:'number',minimum:-10000000,maximum:10000000},locked:{type:'boolean'}}}});"
+  },
+  {
+   "id": "g138",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.internal.invariant\", LocalizedLabel::native",
+   "replace": "            (\"drawing.guide.missing\", LocalizedLabel::native(\"This guide no longer exists.\", \"Diese Hilfslinie gibt es nicht mehr.\")),\n            (\"drawing.guide.locked\", LocalizedLabel::native(\"The guide is locked. Unlock it first.\", \"Die Hilfslinie ist gesperrt. Entsperre sie zuerst.\")),\n            (\"drawing.guide.all-locked\", LocalizedLabel::native(\"Every guide is locked. Unlock a guide first.\", \"Alle Hilfslinien sind gesperrt. Entsperre zuerst eine Hilfslinie.\")),\n            (\"drawing.guide.position\", LocalizedLabel::native(\"The guide position must lie between -10000000 and 10000000.\", \"Die Position der Hilfslinie muss zwischen -10000000 und 10000000 liegen.\")),\n            (\"drawing.guide.invalid\", LocalizedLabel::native(\"This guide direction is not valid. Choose vertical or horizontal.\", \"Diese Richtung der Hilfslinie ist ungültig. Wähle vertikal oder horizontal.\")),\n            (\"drawing.guide.too-many\", LocalizedLabel::native(\"The drawing already has 1024 guides. Delete one first.\", \"Die Zeichnung hat bereits 1024 Hilfslinien. Lösche zuerst eine.\")),\n            (\"drawing.document.guides\", LocalizedLabel::native(\"The drawing holds a guide that is not valid.\", \"Die Zeichnung enthält eine ungültige Hilfslinie.\")),\n            (\"drawing.internal.invariant\", LocalizedLabel::native"
+  },
+  {
+   "id": "g139",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "pub(super) fn drawing_mutation_asset(mutation",
+   "replace": "pub(super) fn drawing_mutation_guide_id(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::CreateGuide(value) => &value.guide_id, DrawingMutation::MoveGuide(value) => &value.guide_id, DrawingMutation::SetGuideLocked(value) => &value.guide_id, _ => unreachable!(\"guide id clone source is projected from its own variant\") } }\n\npub(super) fn drawing_mutation_asset(mutation"
+  },
+  {
+   "id": "g140",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "DrawingMutation::SetLayersBlendMode(_) => true, DrawingMutation::SetLayerVisible",
+   "replace": "DrawingMutation::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => true, DrawingMutation::SetLayerVisible"
+  },
+  {
+   "id": "g141",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextFont(_) => true, DrawingMutation::SetLayerVisible",
+   "replace": "DrawingMutation::ReplaceTextFont(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => true, DrawingMutation::SetLayerVisible"
+  },
+  {
+   "id": "g142",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "            DrawingMutation::RenameLayer(_value) => { if !self.prepare_native_text",
+   "replace": "            DrawingMutation::CreateGuide(_) | DrawingMutation::MoveGuide(_) | DrawingMutation::SetGuideLocked(_) => { if !self.prepare_native_text(mutation_ref.project(32, drawing_mutation_guide_id), cx)? { return Ok(false); } }\n            DrawingMutation::DeleteGuide(_) => {}\n            DrawingMutation::RenameLayer(_value) => { if !self.prepare_native_text"
+  },
+  {
+   "id": "g143",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "            DrawingMutation::SetArtboard(_)=>return Err(\"drawing-store.artboard-requires-original-scalar-stage\"),\n",
+   "replace": "            DrawingMutation::CreateGuide(value)=>{\n                let key=self.text_clone.as_mut().ok_or(\"drawing-store.guide-key-clone\")?.take().ok_or(\"drawing-store.guide-key-incomplete\")?;\n                if source.guides.get(&value.guide_id).is_none(){source.guides.insert(key,semio_s_artifact_draw_drawing_model::DrawingGuide{axis:value.axis,position:value.position,locked:value.locked});}\n                drop(self.text_clone.take());self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::MoveGuide(value)=>{\n                let key=self.text_clone.as_mut().ok_or(\"drawing-store.guide-key-clone\")?.take().ok_or(\"drawing-store.guide-key-incomplete\")?;\n                let mut guide=source.guides.get(&value.guide_id).copied().ok_or(\"drawing-store.guide-missing\")?;\n                guide.position=value.position;source.guides.insert(key,guide);drop(self.text_clone.take());self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::SetGuideLocked(value)=>{\n                let key=self.text_clone.as_mut().ok_or(\"drawing-store.guide-key-clone\")?.take().ok_or(\"drawing-store.guide-key-incomplete\")?;\n                let mut guide=source.guides.get(&value.guide_id).copied().ok_or(\"drawing-store.guide-missing\")?;\n                guide.locked=value.locked;source.guides.insert(key,guide);drop(self.text_clone.take());self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::DeleteGuide(value)=>{\n                source.guides.remove(&value.guide_id);\n                self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::SetArtboard(_)=>return Err(\"drawing-store.artboard-requires-original-scalar-stage\"),\n"
+  },
+  {
+   "id": "g144",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "            DrawingMutation::SetArtboard(value) => {\n                source.artboard",
+   "replace": "            DrawingMutation::CreateGuide(_) | DrawingMutation::MoveGuide(_) | DrawingMutation::SetGuideLocked(_) | DrawingMutation::DeleteGuide(_) => {\n                unreachable!(\"guide events commit before scalar mutation\")\n            }\n            DrawingMutation::SetArtboard(value) => {\n                source.artboard"
+  },
+  {
+   "id": "g145",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "BlendMode(_)=> r",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> r"
+  },
+  {
+   "id": "g146",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "BlendMode(_)=> 0",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> 0"
+  },
+  {
+   "id": "g147",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "BlendMode(_)=> N",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> N"
+  },
+  {
+   "id": "g148",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "            DrawingMutation::ReplaceTextFont(_) => 31,\n",
+   "replace": "            DrawingMutation::ReplaceTextFont(_) => 31,\n            DrawingMutation::CreateGuide(_) => 40,\n            DrawingMutation::MoveGuide(_) => 41,\n            DrawingMutation::SetGuideLocked(_) => 42,\n            DrawingMutation::DeleteGuide(_) => 43,\n"
+  },
+  {
+   "id": "g149",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "BlendMode(_)=> (",
+   "replace": "BlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)=> ("
+  },
+  {
+   "id": "g150",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "          self.phase = 2;\n                }\n                DrawingMutation::Set",
+   "replace": "          self.phase = 2;\n                }\n                DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_)|DrawingMutation::Set"
+  },
+  {
+   "id": "g151",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "n::SetLayersBlendMode(_) => unre",
+   "replace": "n::SetLayersBlendMode(_)|DrawingMutation::CreateGuide(_)|DrawingMutation::MoveGuide(_)|DrawingMutation::SetGuideLocked(_)|DrawingMutation::DeleteGuide(_) => unre"
+  },
+  {
+   "id": "g152",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "DrawingMutation::RemoveFontAsset(_) | DrawingMutation::DeleteLayer(_) => self.finish",
+   "replace": "DrawingMutation::RemoveFontAsset(_) | DrawingMutation::DeleteLayer(_) | DrawingMutation::DeleteGuide(_) => self.finish"
+  },
+  {
+   "id": "g153",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "            DrawingMutation::ImportFontAsset(value)=>match self.phase",
+   "replace": "            DrawingMutation::CreateGuide(value)=>match self.phase{2=>{self.credit.observe(digest,3,&[value.axis.index() as u8,u8::from(value.locked)],cx)?;self.phase=3;Ok(false)},3=>{self.credit.scalar_f64(digest,4,value.position,cx)?;self.phase=4;Ok(false)},_=>self.finish(digest,cx)}\n            DrawingMutation::MoveGuide(value)=>if self.phase==2{self.credit.scalar_f64(digest,3,value.position,cx)?;self.phase=3;Ok(false)}else{self.finish(digest,cx)}\n            DrawingMutation::SetGuideLocked(value)=>if self.phase==2{self.credit.observe(digest,3,&[u8::from(value.locked)],cx)?;self.phase=3;Ok(false)}else{self.finish(digest,cx)}\n            DrawingMutation::ImportFontAsset(value)=>match self.phase"
+  },
+  {
+   "id": "g154",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "        DrawingMutation::SetArtboard(_) => None,\n",
+   "replace": "        DrawingMutation::SetArtboard(_) => None,\n        DrawingMutation::CreateGuide(value) => Some(&value.guide_id),\n        DrawingMutation::MoveGuide(value) => Some(&value.guide_id),\n        DrawingMutation::SetGuideLocked(value) => Some(&value.guide_id),\n        DrawingMutation::DeleteGuide(value) => Some(&value.guide_id),\n"
+  },
+  {
+   "id": "g155",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "2 => value.title.as_ref(), _ => None },",
+   "replace": "2 => value.title.as_ref(), _ => value.guides.entry_at(index - 3).map(|(key, _)| key) },"
+  },
+  {
+   "id": "g156",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "    pub fn field(self, index: usize) -> Option<",
+   "replace": "    /// 🔢️ How many owned texts the record holds beside its collections.\n    pub fn fields(self) -> usize {\n        match self { Self::Snapshot(value) => 3 + value.guides.len(), Self::Asset(..) | Self::Font(..) => 4 }\n    }\n\n    pub fn field(self, index: usize) -> Option<"
+  },
+  {
+   "id": "g157",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "                    self.add(value.fonts.retained_entries().capacity().checked_add(1).ok_or(\"drawing-store.record-footprint-item-overflow\")?, value.fonts.retained_entries().allocated_bytes())?;\n",
+   "replace": "                    self.add(value.fonts.retained_entries().capacity().checked_add(1).ok_or(\"drawing-store.record-footprint-item-overflow\")?, value.fonts.retained_entries().allocated_bytes())?;\n                    self.add(value.guides.retained_entries().capacity().checked_add(1).ok_or(\"drawing-store.record-footprint-item-overflow\")?, value.guides.retained_entries().allocated_bytes())?;\n"
+  },
+  {
+   "id": "g158",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "if self.field < 4 {",
+   "replace": "if self.field < source.fields() {"
+  },
+  {
+   "id": "g159",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "find": "#[path = \"🖼️artboard/🦀️.rs\"]",
+   "replace": "#[path = \"📏️guide/🦀️.rs\"]\nmod guide;\npub use guide::{add_guide, clear_guides, lock_guide, move_guide, remove_guide};\n#[path = \"🖼️artboard/🦀️.rs\"]"
+  },
+  {
+   "id": "g160",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dev-dependencies]\n",
+   "replace": "[dev-dependencies]\nsemio-s-artifact-draw-drawing-model = { workspace = true, features = [\"testkit\"] }\nsemio-s-artifact-draw-drawing-mutations = { workspace = true, features = [\"testkit\"] }\n"
+  },
+  {
+   "id": "g161",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view-window/🦀️.rs",
+   "find": "        \"setRulersVisible\" => config.rulers_visible = pressed.unwrap_or(!config.rulers_visible),\n",
+   "replace": "        \"setRulersVisible\" => config.rulers_visible = pressed.unwrap_or(!config.rulers_visible),\n        \"setGuidesVisible\" => config.guides_visible = pressed.unwrap_or(!config.guides_visible),\n        \"setGuidesLocked\" => config.guides_locked = pressed.unwrap_or(!config.guides_locked),\n"
+  },
+  {
+   "id": "g162",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view-window/🦀️.rs",
+   "find": "view_command!(set_rulers_visible, SetRulersVisible, \"rulers-visible\", pressed: Option<bool>);\n",
+   "replace": "view_command!(set_rulers_visible, SetRulersVisible, \"rulers-visible\", pressed: Option<bool>);\nview_command!(set_guides_visible, SetGuidesVisible, \"guides-visible\", pressed: Option<bool>);\nview_command!(set_guides_locked, SetGuidesLocked, \"guides-locked\", pressed: Option<bool>);\n"
+  },
+  {
+   "id": "g163",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "set_rulers_visible, set_grid_spacing,",
+   "replace": "set_rulers_visible, set_guides_visible, set_guides_locked, set_grid_spacing,"
+  },
+  {
+   "id": "g164",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::artboard::",
+   "replace": "use semio_s_artifact_draw_drawing_editor_commands::{add_guide, clear_guides, lock_guide, move_guide, remove_guide};\nuse semio_s_artifact_draw_drawing_editor_commands::artboard::"
+  },
+  {
+   "id": "g165",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "    }\n}\n\n// 🧷️ `app_commands!`",
+   "replace": "        \"addGuide\" as \"guide-add\" => add_guide::AddGuide,\n        \"moveGuide\" as \"guide-move\" => move_guide::MoveGuide,\n        \"removeGuide\" as \"guide-remove\" => remove_guide::RemoveGuide,\n        \"lockGuide\" as \"guide-lock\" => lock_guide::LockGuide,\n        \"clearGuides\" as \"guides-clear\" => clear_guides::ClearGuides,\n        \"setGuidesVisible\" as \"guides-visible\" => set_guides_visible::SetGuidesVisible,\n        \"setGuidesLocked\" as \"guides-locked\" => set_guides_locked::SetGuidesLocked,\n    }\n}\n\n// 🧷️ `app_commands!`"
+  },
+  {
+   "id": "g166",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs",
+   "find": "        \"addLayer\" | \"dropLayerKind\" => {",
+   "replace": "        \"addGuide\" | \"moveGuide\" => {\n            if entries.get(\"value\").and_then(|value| value.as_str()).is_some_and(|text| text.trim().is_empty()) { entries.remove(\"value\"); }\n            if let Some(value) = entries.get_mut(\"value\") {\n                if let Some(number) = value.as_str().and_then(|text| text.trim().replace(',', \".\").parse::<f64>().ok()).filter(|number| number.is_finite()) {\n                    *value = normalize_numbers(number.to_value());\n                }\n            }\n        }\n        \"addLayer\" | \"dropLayerKind\" => {"
+  },
+  {
+   "id": "g167",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    \"setRulersVisible\",\n",
+   "replace": "    \"setRulersVisible\",\n    \"addGuide\",\n    \"moveGuide\",\n    \"removeGuide\",\n    \"lockGuide\",\n    \"clearGuides\",\n    \"setGuidesVisible\",\n    \"setGuidesLocked\",\n"
+  },
+  {
+   "id": "g168",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setRulersVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setRulersVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"addGuide\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"moveGuide\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"removeGuide\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"lockGuide\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"clearGuides\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setGuidesVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setGuidesLocked\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n"
+  },
+  {
+   "id": "g169",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "| DrawingCommand::ZoomIn(_) | DrawingCommand::ZoomOut(_) | DrawingCommand::ZoomActual(_) | DrawingCommand::FitArtboard(_) | DrawingCommand::FitDrawing(_) | DrawingCommand::FitSelection(_) | DrawingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) | DrawingCommand::RotateViewLeft(_) | DrawingCommand::",
+   "replace": "| DrawingCommand::ZoomIn(_) | DrawingCommand::ZoomOut(_) | DrawingCommand::ZoomActual(_) | DrawingCommand::FitArtboard(_) | DrawingCommand::FitDrawing(_) | DrawingCommand::FitSelection(_) | DrawingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGuidesVisible(_) | DrawingCommand::SetGuidesLocked(_) | DrawingCommand::SetGridSpacing(_) | DrawingCommand::RotateViewLeft(_) | DrawingCommand::"
+  },
+  {
+   "id": "g170",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "awingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridS",
+   "replace": "awingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGuidesVisible(_) | DrawingCommand::SetGuidesLocked(_) | DrawingCommand::SetGridS"
+  },
+  {
+   "id": "g171",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "                    DrawingCommand::SetRulersVisible(payload) => (payload.pressed, None),\n",
+   "replace": "                    DrawingCommand::SetRulersVisible(payload) => (payload.pressed, None),\n                    DrawingCommand::SetGuidesVisible(payload) => (payload.pressed, None),\n                    DrawingCommand::SetGuidesLocked(payload) => (payload.pressed, None),\n"
+  },
+  {
+   "id": "g172",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "\"setRulersVisible\", ",
+   "replace": "\"setRulersVisible\", \"addGuide\", \"moveGuide\", \"removeGuide\", \"lockGuide\", \"clearGuides\", \"setGuidesVisible\", \"setGuidesLocked\", "
+  },
+  {
+   "id": "g173",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_interactive_job(\"fitArtboardToDrawing\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": "            .action_interactive_job(\"fitArtboardToDrawing\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"addGuide\", LocalizedLabel::native(\"Add Guide\", \"Hilfslinie hinzufügen\"), \"document\", ActionKind::Mutation)\n                .describe(LocalizedLabel::native(\n                    \"Adds a ruler guide at a position, or in the middle of the artboard.\",\n                    \"Fügt eine Hilfslinie an einer Position oder in der Mitte der Zeichenfläche hinzu.\",\n                ))\n                .use_when([\"add a guide\", \"place a ruler line at a position\"])\n                .with_args(vec![\n                    semio_plugin::ActionArgDef::select(\"axis\", LocalizedLabel::native(\"Direction\", \"Richtung\"), vec![\n                        semio_plugin::ActionArgOption::new(\"x\", LocalizedLabel::native(\"Vertical\", \"Vertikal\")),\n                        semio_plugin::ActionArgOption::new(\"y\", LocalizedLabel::native(\"Horizontal\", \"Horizontal\")),\n                    ]).default_value(&\"x\").required(),\n                    semio_plugin::ActionArgDef::number(\"value\", LocalizedLabel::native(\"Position\", \"Position\")),\n                ]))\n            .action_interactive_job(\"addGuide\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"clearGuides\", LocalizedLabel::native(\"Clear Guides\", \"Alle Hilfslinien entfernen\"), \"document\", ActionKind::Mutation)\n                .describe(LocalizedLabel::native(\n                    \"Deletes every unlocked guide in one undoable step.\",\n                    \"Löscht alle nicht gesperrten Hilfslinien in einem rückgängig machbaren Schritt.\",\n                ))\n                .use_when([\"remove all guides\"]))\n            .action_interactive_job(\"clearGuides\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setGuidesVisible\", LocalizedLabel::native(\"Show Guides\", \"Hilfslinien anzeigen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows or hides all guides in this canvas window.\",\n                    \"Zeigt oder verbirgt alle Hilfslinien in diesem Fenster.\",\n                ))\n                .use_when([\"hide the guides\", \"show the guides\"]))\n            .action_interactive_job(\"setGuidesVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setGuidesLocked\", LocalizedLabel::native(\"Lock All Guides\", \"Alle Hilfslinien sperren\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Locks all guides against dragging in this canvas window.\",\n                    \"Sperrt alle Hilfslinien in diesem Fenster gegen das Ziehen.\",\n                ))\n                .use_when([\"lock the guides\"]))\n            .action_interactive_job(\"setGuidesLocked\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"moveGuide\", LocalizedLabel::native(\"Move Guide\", \"Hilfslinie verschieben\"), ActionKind::Mutation))\n            .action_interactive_job(\"moveGuide\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"removeGuide\", LocalizedLabel::native(\"Delete Guide\", \"Hilfslinie löschen\"), ActionKind::Mutation))\n            .action_interactive_job(\"removeGuide\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"lockGuide\", LocalizedLabel::native(\"Lock or Unlock Guide\", \"Hilfslinie sperren oder entsperren\"), ActionKind::Mutation))\n            .action_interactive_job(\"lockGuide\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  },
+  {
+   "id": "g174",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .keybinding(\"mod+alt+v\", \"pasteStyle\")\n",
+   "replace": "            .keybinding(\"mod+alt+v\", \"pasteStyle\")\n            .keybinding(\"mod+;\", \"setGuidesVisible\")\n            .keybinding(\"mod+alt+;\", \"setGuidesLocked\")\n"
+  },
+  {
+   "id": "g175",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        show_rulers: native_en \"Show Rulers\", native_de \"Lineale anzeigen\", reuse_en \"Show Rulers\", reuse_de \"Lineale anzeigen\";\n",
+   "replace": "        show_rulers: native_en \"Show Rulers\", native_de \"Lineale anzeigen\", reuse_en \"Show Rulers\", reuse_de \"Lineale anzeigen\";\n        ruler_guides: native_en \"Ruler Guides\", native_de \"Lineal-Hilfslinien\", reuse_en \"Ruler Guides\", reuse_de \"Lineal-Hilfslinien\";\n        vertical_guide: native_en \"Vertical guide at {position}\", native_de \"Vertikale Hilfslinie bei {position}\", reuse_en \"Vertical guide at {position}\", reuse_de \"Vertikale Hilfslinie bei {position}\";\n        horizontal_guide: native_en \"Horizontal guide at {position}\", native_de \"Horizontale Hilfslinie bei {position}\", reuse_en \"Horizontal guide at {position}\", reuse_de \"Horizontale Hilfslinie bei {position}\";\n        add_vertical_guide: native_en \"Add Vertical Guide\", native_de \"Vertikale Hilfslinie hinzufügen\", reuse_en \"Add Vertical Guide\", reuse_de \"Vertikale Hilfslinie hinzufügen\";\n        add_horizontal_guide: native_en \"Add Horizontal Guide\", native_de \"Horizontale Hilfslinie hinzufügen\", reuse_en \"Add Horizontal Guide\", reuse_de \"Horizontale Hilfslinie hinzufügen\";\n        lock_guide: native_en \"Lock Guide\", native_de \"Hilfslinie sperren\", reuse_en \"Lock Guide\", reuse_de \"Hilfslinie sperren\";\n        unlock_guide: native_en \"Unlock Guide\", native_de \"Hilfslinie entsperren\", reuse_en \"Unlock Guide\", reuse_de \"Hilfslinie entsperren\";\n        delete_guide: native_en \"Delete Guide\", native_de \"Hilfslinie löschen\", reuse_en \"Delete Guide\", reuse_de \"Hilfslinie löschen\";\n        clear_guides: native_en \"Clear Guides\", native_de \"Alle Hilfslinien entfernen\", reuse_en \"Clear Guides\", reuse_de \"Alle Hilfslinien entfernen\";\n        show_guides: native_en \"Show Guides\", native_de \"Hilfslinien anzeigen\", reuse_en \"Show Guides\", reuse_de \"Hilfslinien anzeigen\";\n        lock_guides: native_en \"Lock All Guides\", native_de \"Alle Hilfslinien sperren\", reuse_en \"Lock All Guides\", reuse_de \"Alle Hilfslinien sperren\";\n        guide_position: native_en \"Guide Position\", native_de \"Position der Hilfslinie\", reuse_en \"Guide Position\", reuse_de \"Position der Hilfslinie\";\n"
+  },
+  {
+   "id": "g176",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "dsl(block)]\n    pub viewport: store::Viewport2d,\n    pub framed: bool,\n    pub grid_visible: bool,\n    pub grid_spacing: f64,\n    pub rulers_visible: bool,\n    pub fit_scope: String,\n    pub fit_sequence: u64",
+   "replace": "dsl(block)]\n    pub viewport: store::Viewport2d,\n    pub framed: bool,\n    pub grid_visible: bool,\n    pub grid_spacing: f64,\n    pub rulers_visible: bool,\n    pub guides_visible: bool,\n    pub guides_locked: bool,\n    pub fit_scope: String,\n    pub fit_sequence: u64"
+  },
+  {
+   "id": "g177",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": " f64,\n    pub rulers_visible: bool,\n    pub fit_",
+   "replace": " f64,\n    pub rulers_visible: bool,\n    pub guides_visible: bool,\n    pub guides_locked: bool,\n    pub fit_"
+  },
+  {
+   "id": "g178",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "rulers_visible: false,fit_scope:",
+   "replace": "rulers_visible: false,guides_visible: true,guides_locked: false,fit_scope:"
+  },
+  {
+   "id": "g179",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "    pub rulers_visible: Option<bool>,\n",
+   "replace": "    pub rulers_visible: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub guides_visible: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub guides_locked: Option<bool>,\n"
+  },
+  {
+   "id": "g180",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "lers_visible;\n        }\n        ",
+   "replace": "lers_visible;\n        }\n        if other.guides_visible.is_some() {\n            self.guides_visible = other.guides_visible;\n        }\n        if other.guides_locked.is_some() {\n            self.guides_locked = other.guides_locked;\n        }\n        "
+  },
+  {
+   "id": "g181",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "r(base.rulers_visible), fit_scop",
+   "replace": "r(base.rulers_visible), guides_visible: self.guides_visible.unwrap_or(base.guides_visible), guides_locked: self.guides_locked.unwrap_or(base.guides_locked), fit_scop"
+  },
+  {
+   "id": "g182",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "rs_visible.is_none() && self.fit",
+   "replace": "rs_visible.is_none() && self.guides_visible.is_none() && self.guides_locked.is_none() && self.fit"
+  },
+  {
+   "id": "g183",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "| base.rulers_visible), fit_scop",
+   "replace": "| base.rulers_visible), guides_visible: self.guides_visible.map(|_| base.guides_visible), guides_locked: self.guides_locked.map(|_| base.guides_locked), fit_scop"
+  },
+  {
+   "id": "g184",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "     Ok(match self {\n            Self::Set(DrawingCanvasWindowConfigSet { vision, viewport, framed, grid_visible, grid_spacing, rulers_visible, fit_scope, fit_sequence, snap_to_objects, snap_t",
+   "replace": "     Ok(match self {\n            Self::Set(DrawingCanvasWindowConfigSet { vision, viewport, framed, grid_visible, grid_spacing, rulers_visible, guides_visible, guides_locked, fit_scope, fit_sequence, snap_to_objects, snap_t"
+  },
+  {
+   "id": "g185",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "pacing, rulers_visible, fit_scop",
+   "replace": "pacing, rulers_visible, guides_visible, guides_locked, fit_scop"
+  },
+  {
+   "id": "g186",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "s_visible), fit_",
+   "replace": "s_visible), guides_visible: std::mem::replace(&mut post.guides_visible, guides_visible), guides_locked: std::mem::replace(&mut post.guides_locked, guides_locked), fit_"
+  },
+  {
+   "id": "g187",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "s_visible),\n    ",
+   "replace": "s_visible),\n                guides_visible: (base.guides_visible != *guides_visible).then_some(*guides_visible),\n                guides_locked: (base.guides_locked != *guides_locked).then_some(*guides_locked),\n    "
+  },
+  {
+   "id": "g188",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "e: base.rulers_visible, fit_scop",
+   "replace": "e: base.rulers_visible, guides_visible: base.guides_visible, guides_locked: base.guides_locked, fit_scop"
+  },
+  {
+   "id": "g189",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "rs_visible, fit_",
+   "replace": "rs_visible, guides_visible: config.guides_visible, guides_locked: config.guides_locked, fit_"
+  },
+  {
+   "id": "g190",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "  rulersVisible: boolean;\n",
+   "replace": "  rulersVisible: boolean;\n  guidesVisible: boolean;\n  guidesLocked: boolean;\n"
+  },
+  {
+   "id": "g191",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "rulersVisible: boolean; ",
+   "replace": "rulersVisible: boolean; guidesVisible: boolean; guidesLocked: boolean; "
+  },
+  {
+   "id": "g192",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "\"gridVisible\", \"rulersVisible\", ",
+   "replace": "\"gridVisible\", \"rulersVisible\", \"guidesVisible\", \"guidesLocked\", "
+  },
+  {
+   "id": "g193",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "keys.length !== 26",
+   "replace": "keys.length !== 28"
+  },
+  {
+   "id": "g194",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "rulersVisible: row.rulersVisible as boolean,",
+   "replace": "rulersVisible: row.rulersVisible as boolean,guidesVisible: row.guidesVisible as boolean,guidesLocked: row.guidesLocked as boolean,"
+  },
+  {
+   "id": "g195",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "rulersVisible: mutation.rulersVisible, ",
+   "replace": "rulersVisible: mutation.rulersVisible, guidesVisible: mutation.guidesVisible, guidesLocked: mutation.guidesLocked, "
+  },
+  {
+   "id": "g196",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "    \"rulersVisible\",\n",
+   "replace": "    \"rulersVisible\",\n    \"guidesVisible\",\n    \"guidesLocked\",\n"
+  },
+  {
+   "id": "g197",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "    \"rulersVisible\": {\n      \"type\": \"boolean\"\n    },\n",
+   "replace": "    \"rulersVisible\": {\n      \"type\": \"boolean\"\n    },\n    \"guidesVisible\": { \"type\": \"boolean\" },\n    \"guidesLocked\": { \"type\": \"boolean\" },\n"
+  },
+  {
+   "id": "g198",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔗️.graphql",
+   "find": "  rulersVisible: Boolean!\n",
+   "replace": "  rulersVisible: Boolean!\n  guidesVisible: Boolean!\n  guidesLocked: Boolean!\n"
+  },
+  {
+   "id": "g199",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🛰️.proto",
+   "find": "  bool rulers_visible = 13;\n",
+   "replace": "  bool rulers_visible = 13;\n  bool guides_visible = 41;\n  bool guides_locked = 42;\n"
+  },
+  {
+   "id": "g200",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if config.rulers_visible&&view_rotation==0.0&&presenting.is_none() { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }\n",
+   "replace": "    if config.rulers_visible&&view_rotation==0.0&&presenting.is_none() { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }\n    if presenting.is_none() && (config.rulers_visible || config.guides_visible && !document.guides.is_empty()) {\n        let items = document.guides.iter().map(|(id, guide)| DslValue::object([(\"id\".to_string(), DslValue::String(id.to_string())), (\"axis\".to_string(), DslValue::String(guide.axis.as_str().to_string())), (\"position\".to_string(), DslValue::float(guide.position)), (\"locked\".to_string(), DslValue::Bool(guide.locked))])).collect();\n        meta.push((\"rulerGuides\".to_string(), DslValue::object([(\"visible\".to_string(), DslValue::Bool(config.guides_visible)), (\"locked\".to_string(), DslValue::Bool(config.guides_locked)), (\"fieldLabel\".to_string(), DslValue::String(labels.guide_position.as_str().to_string())), (\"items\".to_string(), DslValue::Array(items))])));\n    }\n"
+  },
+  {
+   "id": "g201",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/☑️options/📏️guides/🦀️.rs",
+   "find": "pressed: config.rulers_visible, text: None, on_change: guide_action(\"setRulersVisible\") },\n",
+   "replace": "pressed: config.rulers_visible, text: None, on_change: guide_action(\"setRulersVisible\") },\n            WindowMeasure::Toggle { id: \"drawing-play-measures.guides-visible\".into(), icon_id: \"ruler\".into(), label: Some(labels.show_guides.into()), pressed: config.guides_visible, text: None, on_change: guide_action(\"setGuidesVisible\") },\n            WindowMeasure::Toggle { id: \"drawing-play-measures.guides-locked\".into(), icon_id: \"lock\".into(), label: Some(labels.lock_guides.into()), pressed: config.guides_locked, text: None, on_change: guide_action(\"setGuidesLocked\") },\n"
+  },
+  {
+   "id": "g202",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "#[path=\"🎚️transform/🦀️.rs\"]",
+   "replace": "#[path=\"📏️guides/🦀️.rs\"]\npub mod guides_section;\n#[path=\"🎚️transform/🦀️.rs\"]"
+  },
+  {
+   "id": "g203",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    })?.window_section(windows, \"drawing-inspector.find\", Some(ui::Label(text(labels.find_layers.as_str())?)), true, &[()], |_| transform_section::find_row(labels))?;\n    export_section::section(tree,",
+   "replace": "    })?;\n    let tree = guides_section::guides_section(tree, document, labels, windows)?.window_section(windows, \"drawing-inspector.find\", Some(ui::Label(text(labels.find_layers.as_str())?)), true, &[()], |_| transform_section::find_row(labels))?;\n    export_section::section(tree,"
+  },
+  {
+   "id": "g204",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_geometry::handles::handle_motion;\n",
+   "replace": "use semio_s_artifact_draw_drawing_geometry::handles::handle_motion;\nuse semio_s_artifact_draw_drawing_geometry::guides::{guide_snap_index, GuideLine, GUIDE_POSITION_MAXIMUM};\n"
+  },
+  {
+   "id": "g205",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "pub struct SnapGesture {\n",
+   "replace": "pub struct SnapGesture {\n    lines: Vec<GuideLine>,\n"
+  },
+  {
+   "id": "g206",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "        Self { grab, objects, region,",
+   "replace": "        Self { lines: Vec::new(), grab, objects, region,"
+  },
+  {
+   "id": "g207",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "    fn serves(&self,",
+   "replace": "    /// 📏️ Adds the ruler guides that are shown as candidate lines.\n    pub fn with_guides(mut self, lines: Vec<GuideLine>) -> Self {\n        self.index.append(&guide_snap_index(&lines, self.region.map(|value| value.clamp(-GUIDE_POSITION_MAXIMUM, GUIDE_POSITION_MAXIMUM))));\n        self.lines = lines;\n        self\n    }\n\n    fn serves(&self,"
+  },
+  {
+   "id": "g208",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "    fn snap_gesture(&mut self, grab: Option<&DrawingGrab>) -> Option<SnapGesture> {\n        let cached = self.snapping.gesture.take();\n",
+   "replace": "    fn guide_lines(&self) -> Vec<GuideLine> {\n        let shown = self.base.as_ref().filter(|_| self.window_config.guides_visible);\n        shown.map_or_else(Vec::new, |base| base.document.guides.iter().map(|(_, guide)| GuideLine { axis: guide.axis.index(), position: guide.position, locked: guide.locked }).collect())\n    }\n\n    fn snap_gesture(&mut self, grab: Option<&DrawingGrab>) -> Option<SnapGesture> {\n        let lines = self.guide_lines();\n        let cached = self.snapping.gesture.take().filter(|gesture| gesture.lines == lines);\n"
+  },
+  {
+   "id": "g209",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "SnapGesture::new(document, grab.cloned(), objects, region, 0))) };",
+   "replace": "SnapGesture::new(document, grab.cloned(), objects, region, 0).with_guides(lines))) };"
+  },
+  {
+   "id": "g210",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "let mut gesture = SnapGesture::new(document, grab.cloned(), objects, region, borrowed.build);",
+   "replace": "let mut gesture = SnapGesture::new(document, grab.cloned(), objects, region, borrowed.build).with_guides(lines);"
+  },
+  {
+   "id": "g211",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "!(self.window_config.snap_to_objects || grid.is_some())",
+   "replace": "!(self.window_config.snap_to_objects || grid.is_some() || !self.guide_lines().is_empty())"
+  },
+  {
+   "id": "g212",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from \"../📏️guides/🟦️.ts\";\n",
+   "replace": "import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from \"../📏️guides/🟦️.ts\";\nimport { CANVAS_GUIDE_INK, CanvasGuideSessionV1, type CanvasGuideViewV1 } from \"../📏️guides/🎛️session/🟦️.ts\";\n"
+  },
+  {
+   "id": "g213",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  private rulerPointer: readonly [number, number] | null = null;\n",
+   "replace": "  private rulerPointer: readonly [number, number] | null = null;\n  private readonly guides = new CanvasGuideSessionV1((action, args) => this.onPointer?.(action, args), () => this.renderFrame());\n"
+  },
+  {
+   "id": "g214",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    const system = readCanvasSystemColorsV1(canvas);",
+   "replace": "    this.guides.read(meta?.rulerGuides);\n    const system = readCanvasSystemColorsV1(canvas);"
+  },
+  {
+   "id": "g215",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    if (layers.length === 0) {\n      ctx.fillStyle",
+   "replace": "    this.guides.paint(ctx, turnedCamera(this.camera), [logicalWidth, logicalHeight], system ? canvasRgbaCssV1(system.highlight) : CANVAS_GUIDE_INK);\n    if (layers.length === 0) {\n      ctx.fillStyle"
+  },
+  {
+   "id": "g216",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  /** 📍️ Moves the ruler marker",
+   "replace": "  private guideView(): CanvasGuideViewV1 {\n    return { camera: turnedCamera(this.camera), size: [this.logicalWidth, this.logicalHeight], insets: this.readInsets?.() ?? { top: 0, left: 0 }, rulers: this.rulers, utility: this.activeUtility };\n  }\n\n  /** 📍️ Moves the ruler marker"
+  },
+  {
+   "id": "g217",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    if (button === 2 && !this.takesSecondaryPresses()) {",
+   "replace": "    if (button === 0 && this.guides.press({ x, y, alt: modifiers?.alt === true, shift: modifiers?.shift === true }, this.guideView())) return;\n    if (button === 2 && !this.takesSecondaryPresses()) {"
+  },
+  {
+   "id": "g218",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    if (this.cancelledGestureAwaitingDown) return;\n    this.lastSample = this.sample(x,y,modifiers);\n    if (Math.hypot",
+   "replace": "    if (this.guides.move({ x, y, alt: modifiers?.alt === true, shift: modifiers?.shift === true }, this.guideView())) return;\n    if (this.canvas) this.canvas.style.cursor = this.guides.cursor({ x, y }, this.guideView());\n    if (this.cancelledGestureAwaitingDown) return;\n    this.lastSample = this.sample(x,y,modifiers);\n    if (Math.hypot"
+  },
+  {
+   "id": "g219",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {\n",
+   "replace": "  pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {\n    if (this.guides.release()) return;\n"
+  },
+  {
+   "id": "g220",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  pointerCancel(): void {\n    this.markRulers(null);\n",
+   "replace": "  pointerCancel(): void {\n    this.markRulers(null);\n    if (this.guides.cancel()) return;\n"
+  },
+  {
+   "id": "g221",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  cancelGesture(): boolean {\n",
+   "replace": "  cancelGesture(): boolean {\n    if (this.guides.cancel()) return true;\n"
+  },
+  {
+   "id": "g222",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  doubleClick(x: number, y: number): void {\n",
+   "replace": "  doubleClick(x: number, y: number): void {\n    const entry = this.guides.entry({ x, y }, this.guideView());\n    if (entry && this.canvas) {\n      const box = this.canvas.getBoundingClientRect();\n      this.guides.open(entry, { x: box.left + x, y: box.top + y });\n      return;\n    }\n"
+  },
+  {
+   "id": "g223",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  detachGpu(): void {\n    this.detached = true;\n",
+   "replace": "  detachGpu(): void {\n    this.detached = true;\n    this.guides.cancel();\n    this.guides.close();\n"
+  },
+  {
+   "id": "g224",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts",
+   "find": "  readonly rulers?: boolean;\n",
+   "replace": "  readonly rulers?: boolean;\n  /** 📏️ On the meta layer: the guides the host draws and drags. */\n  readonly rulerGuides?: CanvasGuideRecordV1;\n"
+  },
+  {
+   "id": "g225",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts",
+   "find": "import { type CanvasSceneNode } from \"../🎨️paint/🟦️.ts\";\n",
+   "replace": "import { type CanvasSceneNode } from \"../🎨️paint/🟦️.ts\";\nimport { type CanvasGuideRecordV1 } from \"../📏️guides/🎛️session/🟦️.ts\";\n"
+  },
+  {
+   "id": "g226",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"../../🧪️tests/🧪️wgpu-gumball-dispatch/🦀️.rs\"]",
+   "replace": "#[path = \"../../📏️guides/✋️drag/🦀️.rs\"]\npub mod guide_drag;\n\n#[cfg(test)]\n#[path = \"../../🧪️tests/🧪️wgpu-gumball-dispatch/🦀️.rs\"]"
+  },
+  {
+   "id": "g227",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🔮️oracles/🔣️.json",
+   "find": "        \"set-layers-locked\"",
+   "replace": "        \"set-layers-locked\",\n        \"create-guide\",\n        \"move-guide\",\n        \"set-guide-locked\",\n        \"delete-guide\""
+  },
+  {
+   "id": "g228",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🔮️oracles/🔣️.json",
+   "find": " ]\n        }\n   ",
+   "replace": " ]\n        },\n        {\n          \"mutationId\": \"create-guide\",\n          \"sourceMutationDirectoryName\": \"➕️create-guide\",\n          \"mutationDirectoryName\": \"➕️create-guide\",\n          \"scenarios\": [\n            {\n              \"id\": \"adds-a-guide\",\n              \"directoryName\": \"➕️adds\"\n            }\n          ]\n        },\n        {\n          \"mutationId\": \"move-guide\",\n          \"sourceMutationDirectoryName\": \"↔️move-guide\",\n          \"mutationDirectoryName\": \"↔️move-guide\",\n          \"scenarios\": [\n            {\n              \"id\": \"moves-a-guide\",\n              \"directoryName\": \"↔️moves\"\n            }\n          ]\n        },\n        {\n          \"mutationId\": \"set-guide-locked\",\n          \"sourceMutationDirectoryName\": \"🔐️set-guide-locked\",\n          \"mutationDirectoryName\": \"🔐️set-guide-locked\",\n          \"scenarios\": [\n            {\n              \"id\": \"locks-a-guide\",\n              \"directoryName\": \"🔐️locks\"\n            }\n          ]\n        },\n        {\n          \"mutationId\": \"delete-guide\",\n          \"sourceMutationDirectoryName\": \"🗑️delete-guide\",\n          \"mutationDirectoryName\": \"🗑️delete-guide\",\n          \"scenarios\": [\n            {\n              \"id\": \"removes-a-guide\",\n              \"directoryName\": \"🗑️removes\"\n            }\n          ]\n        }\n   "
+  },
+  {
+   "id": "g229",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🔮️oracles/🔣️.json",
+   "find": ".\"\n        }\n   ",
+   "replace": ".\"\n        },\n        {\n          \"id\": \"create-guide\",\n          \"capability\": \"drawing-1-metadata-mutate\",\n          \"payloadSchema\": \"🧬️schema/🔣️.json\",\n          \"outcomes\": [\n            \"applied\",\n            \"no-op\",\n            \"rejected\"\n          ],\n          \"productionDispatch\": {\n            \"operation\": \"create-guide\",\n            \"bridgeVersion\": 1,\n            \"variant\": \"CreateGuide\"\n          },\n          \"oracleRequirements\": [\n            {\n              \"capability\": \"drawing-1-mutate-carrier\",\n              \"qualifyingKind\": \"third-party-library\",\n              \"oracle\": \"json-rust-drawing-carrier-reader\"\n            }\n          ],\n          \"invariants\": {\n            \"local\": [\n              \"guide-map-keyed-by-identity\"\n            ],\n            \"enclosing\": [\n              \"layers-untouched\"\n            ]\n          }\n        },\n        {\n          \"id\": \"move-guide\",\n          \"capability\": \"drawing-1-metadata-mutate\",\n          \"payloadSchema\": \"🧬️schema/🔣️.json\",\n          \"outcomes\": [\n            \"applied\",\n            \"no-op\",\n            \"rejected\"\n          ],\n          \"productionDispatch\": {\n            \"operation\": \"move-guide\",\n            \"bridgeVersion\": 1,\n            \"variant\": \"MoveGuide\"\n          },\n          \"oracleRequirements\": [\n            {\n              \"capability\": \"drawing-1-mutate-carrier\",\n              \"qualifyingKind\": \"third-party-library\",\n              \"oracle\": \"json-rust-drawing-carrier-reader\"\n            }\n          ],\n          \"invariants\": {\n            \"local\": [\n              \"guide-map-keyed-by-identity\"\n            ],\n            \"enclosing\": [\n              \"layers-untouched\"\n            ]\n          }\n        },\n        {\n          \"id\": \"set-guide-locked\",\n          \"capability\": \"drawing-1-metadata-mutate\",\n          \"payloadSchema\": \"🧬️schema/🔣️.json\",\n          \"outcomes\": [\n            \"applied\",\n            \"no-op\",\n            \"rejected\"\n          ],\n          \"productionDispatch\": {\n            \"operation\": \"set-guide-locked\",\n            \"bridgeVersion\": 1,\n            \"variant\": \"SetGuideLocked\"\n          },\n          \"oracleRequirements\": [\n            {\n              \"capability\": \"drawing-1-mutate-carrier\",\n              \"qualifyingKind\": \"third-party-library\",\n              \"oracle\": \"json-rust-drawing-carrier-reader\"\n            }\n          ],\n          \"invariants\": {\n            \"local\": [\n              \"guide-map-keyed-by-identity\"\n            ],\n            \"enclosing\": [\n              \"layers-untouched\"\n            ]\n          }\n        },\n        {\n          \"id\": \"delete-guide\",\n          \"capability\": \"drawing-1-metadata-mutate\",\n          \"payloadSchema\": \"🧬️schema/🔣️.json\",\n          \"outcomes\": [\n            \"applied\",\n            \"no-op\",\n            \"rejected\"\n          ],\n          \"productionDispatch\": {\n            \"operation\": \"delete-guide\",\n            \"bridgeVersion\": 1,\n            \"variant\": \"DeleteGuide\"\n          },\n          \"oracleRequirements\": [\n            {\n              \"capability\": \"drawing-1-mutate-carrier\",\n              \"qualifyingKind\": \"third-party-library\",\n              \"oracle\": \"json-rust-drawing-carrier-reader\"\n            }\n          ],\n          \"invariants\": {\n            \"local\": [\n              \"guide-map-keyed-by-identity\"\n            ],\n            \"enclosing\": [\n              \"layers-untouched\"\n            ]\n          }\n        }\n   "
+  },
+  {
+   "id": "g230",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json",
+   "find": "      \"id\": \"drawing-1-any-metadata\",\n      \"capability\": \"drawing-1-metadata-mutate\",\n      \"standardDirectoryName\": \"🔖️1\",\n      \"subsetDirectoryName\": \"✳️any\",\n      \"kinds\": [\n",
+   "replace": "      \"id\": \"drawing-1-any-metadata\",\n      \"capability\": \"drawing-1-metadata-mutate\",\n      \"standardDirectoryName\": \"🔖️1\",\n      \"subsetDirectoryName\": \"✳️any\",\n      \"kinds\": [\n        \"create-guide\",\n        \"move-guide\",\n        \"set-guide-locked\",\n        \"delete-guide\",\n"
+  },
+  {
+   "id": "g231",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🪪️mutate-drawing-1-metadata/🦀️.rs",
+   "find": "\"set-layer-locked\", \"set-layer-visible\"];",
+   "replace": "\"set-layer-locked\", \"set-layer-visible\", \"create-guide\", \"move-guide\", \"set-guide-locked\", \"delete-guide\"];"
+  },
+  {
+   "id": "g232",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🪪️mutate-drawing-1-metadata/🦀️.rs",
+   "find": "pshot/➡️after/🔣️.json\"),\n        ),\n        othe",
+   "replace": "pshot/➡️after/🔣️.json\"),\n        ),\n        \"create-guide\" => (\n            include_str!(\"../🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/🦠️mutation/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"move-guide\" => (\n            include_str!(\"../🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/🦠️mutation/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"set-guide-locked\" => (\n            include_str!(\"../🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/🦠️mutation/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"delete-guide\" => (\n            include_str!(\"../🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/🦠️mutation/🔣️.json\"),\n            include_str!(\"../🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        othe"
+  },
+  {
+   "id": "g233",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🪪️mutate-drawing-1-metadata/🥒️.feature",
+   "find": "yer       |\n\n  @",
+   "replace": "yer       |\n      | create-guide       |\n      | move-guide         |\n      | set-guide-locked   |\n      | delete-guide       |\n\n  @"
+  },
+  {
+   "id": "g234",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🪪️mutate-drawing-1-metadata/🥒️.feature",
+   "find": "d\n    Examples:\n      | id                 |\n      | set-layer-visible  |\n      | set-layer-locked   |\n      | rename-layer       |\n",
+   "replace": "d\n    Examples:\n      | id                 |\n      | set-layer-visible  |\n      | set-layer-locked   |\n      | rename-layer       |\n      | create-guide       |\n      | move-guide         |\n      | set-guide-locked   |\n      | delete-guide       |\n"
+  },
+  {
+   "id": "g235",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️mutate-drawing-1-any-metadata/🦀️.rs",
+   "find": "\"set-layer-locked\", \"set-layer-visible\"];",
+   "replace": "\"set-layer-locked\", \"set-layer-visible\", \"create-guide\", \"move-guide\", \"set-guide-locked\", \"delete-guide\"];"
+  },
+  {
+   "id": "g236",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️mutate-drawing-1-any-metadata/🦀️.rs",
+   "find": "pshot/➡️after/🔣️.json\"),\n        ),\n        othe",
+   "replace": "pshot/➡️after/🔣️.json\"),\n        ),\n        \"create-guide\" => (\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/🦠️mutation/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"move-guide\" => (\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/🦠️mutation/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"set-guide-locked\" => (\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/🦠️mutation/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        \"delete-guide\" => (\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/⬅️before/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/🦠️mutation/🔣️.json\"),\n            include_str!(\"../../../🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/➡️after/🔣️.json\"),\n        ),\n        othe"
+  },
+  {
+   "id": "g237",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️mutate-drawing-1-any-metadata/🥒️.feature",
+   "find": "yer       |\n\n  @",
+   "replace": "yer       |\n      | create-guide       |\n      | move-guide         |\n      | set-guide-locked   |\n      | delete-guide       |\n\n  @"
+  },
+  {
+   "id": "g238",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️mutate-drawing-1-any-metadata/🥒️.feature",
+   "find": "d\n    Examples:\n      | id                 |\n      | set-layer-visible  |\n      | set-layer-locked   |\n      | rename-layer       |\n",
+   "replace": "d\n    Examples:\n      | id                 |\n      | set-layer-visible  |\n      | set-layer-locked   |\n      | rename-layer       |\n      | create-guide       |\n      | move-guide         |\n      | set-guide-locked   |\n      | delete-guide       |\n"
+  },
+  {
+   "id": "g239",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🔣️.json",
+   "find": "Lists: set-layers-visible, set-layers-locked.",
+   "replace": "Lists: set-layers-visible, set-layers-locked. Ruler guides: create-guide, move-guide, set-guide-locked, delete-guide."
+  },
+  {
+   "id": "g240",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ]\n}\n\n#[test]\nfn drawing_action_brid",
+   "replace": "DrawingCommand::AddGuide(semio_s_artifact_draw_drawing_editor_commands::add_guide::AddGuide { axis: \"x\".into(), value: Some(12.0) }),\n        DrawingCommand::MoveGuide(semio_s_artifact_draw_drawing_editor_commands::move_guide::MoveGuide { id: \"guide-1\".into(), value: 8.0, axis: None }),\n        DrawingCommand::RemoveGuide(semio_s_artifact_draw_drawing_editor_commands::remove_guide::RemoveGuide { id: \"guide-1\".into() }),\n        DrawingCommand::LockGuide(semio_s_artifact_draw_drawing_editor_commands::lock_guide::LockGuide { id: \"guide-1\".into(), locked: Some(true) }),\n        DrawingCommand::ClearGuides(semio_s_artifact_draw_drawing_editor_commands::clear_guides::ClearGuides {}),\n        DrawingCommand::SetGuidesVisible(semio_s_artifact_draw_drawing_editor_commands::view_window::set_guides_visible::SetGuidesVisible { pressed: None }),\n        DrawingCommand::SetGuidesLocked(semio_s_artifact_draw_drawing_editor_commands::view_window::set_guides_locked::SetGuidesLocked { pressed: Some(true) }),\n            ]\n}\n\n#[test]\nfn drawing_action_brid"
+  },
+  {
+   "id": "g241",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ];\n    assert_eq!(every_command().len(), expected_keywords.len()",
+   "replace": "        \"guide-add\",\n        \"guide-move\",\n        \"guide-remove\",\n        \"guide-lock\",\n        \"guides-clear\",\n        \"guides-visible\",\n        \"guides-locked\",\n    ];\n    assert_eq!(every_command().len(), expected_keywords.len()"
+  },
+  {
+   "id": "g242",
+   "file": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🧫️fixtures/🧪️publication-authority/🔣️.json",
+   "find": "        {\n          \"id\": \"setRulersVisible\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n",
+   "replace": "        {\n          \"id\": \"setRulersVisible\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"addGuide\",\n          \"lanes\": [\n            \"artifact\"\n          ]\n        },\n        {\n          \"id\": \"moveGuide\",\n          \"lanes\": [\n            \"artifact\"\n          ]\n        },\n        {\n          \"id\": \"removeGuide\",\n          \"lanes\": [\n            \"artifact\"\n          ]\n        },\n        {\n          \"id\": \"lockGuide\",\n          \"lanes\": [\n            \"artifact\"\n          ]\n        },\n        {\n          \"id\": \"clearGuides\",\n          \"lanes\": [\n            \"artifact\"\n          ]\n        },\n        {\n          \"id\": \"setGuidesVisible\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"setGuidesLocked\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n"
+  },
+  {
+   "id": "g243",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": " \"rulersVisible\": false,\n    \"fi",
+   "replace": " \"rulersVisible\": false,\n    \"guidesVisible\": true,\n    \"guidesLocked\": false,\n    \"fi"
+  },
+  {
+   "id": "g244",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": ",\n    \"framed\": true,\n    \"snapToObjects\": false,\n    \"snapToGrid\": true,\n    \"cornerRadius\": 12,\n    \"polygonSides\": 6,\n    \"starPoints\": 5,\n    \"starInnerRatio\": 0.5,\n    \"arcSweep\": 270,\n    \"spiralTurns\": 3,\n    \"brushSize\": 12,\n    \"brushSmoothing\": 0.5,\n    \"brushThinning\": 0.5,\n    \"brushThinningRestore\": 0.5,\n    \"eraserSize\": 20,\n    \"keepToolActive\": false,\n    \"gridVisible\": true,\n    \"gridSpacing\": 25,\n    \"rulersVisible\": true,\n    \"fitScope\": \"selection\",\n    \"fitSequence\": 3, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n  },\n  \"b",
+   "replace": ",\n    \"framed\": true,\n    \"snapToObjects\": false,\n    \"snapToGrid\": true,\n    \"cornerRadius\": 12,\n    \"polygonSides\": 6,\n    \"starPoints\": 5,\n    \"starInnerRatio\": 0.5,\n    \"arcSweep\": 270,\n    \"spiralTurns\": 3,\n    \"brushSize\": 12,\n    \"brushSmoothing\": 0.5,\n    \"brushThinning\": 0.5,\n    \"brushThinningRestore\": 0.5,\n    \"eraserSize\": 20,\n    \"keepToolActive\": false,\n    \"gridVisible\": true,\n    \"gridSpacing\": 25,\n    \"rulersVisible\": true,\n    \"guidesVisible\": true,\n    \"guidesLocked\": false,\n    \"fitScope\": \"selection\",\n    \"fitSequence\": 3, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n  },\n  \"b"
+  },
+  {
+   "id": "g245",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "  \"rulersVisible\": true,\n    \"fi",
+   "replace": "  \"rulersVisible\": true,\n    \"guidesVisible\": true,\n    \"guidesLocked\": false,\n    \"fi"
+  },
+  {
+   "id": "g246",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "  \"rulersVisible\": true,\n       ",
+   "replace": "  \"rulersVisible\": true,\n    \"guidesVisible\": true,\n    \"guidesLocked\": false,\n       "
+  },
+  {
+   "id": "g247",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": " \"rulersVisible\": false,\n       ",
+   "replace": " \"rulersVisible\": false,\n    \"guidesVisible\": true,\n    \"guidesLocked\": false,\n       "
+  },
+  {
+   "id": "g248",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "ble: false, fit_",
+   "replace": "ble: false, guides_visible: false, guides_locked: true, fit_"
+  },
+  {
+   "id": "g249",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "le\": false, \"fit",
+   "replace": "le\": false, \"guidesVisible\": false, \"guidesLocked\": true, \"fit"
+  },
+  {
+   "id": "g250",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🟦️.ts",
+   "find": "\"gridSpacing\",\"rulersVisible\",",
+   "replace": "\"gridSpacing\",\"rulersVisible\",\"guidesVisible\",\"guidesLocked\","
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/↔️move-guide/↔️moves/🎯️outcome/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/🎯️outcome/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/↔️move-guide/↔️moves/📸️snapshot/➡️after/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/➡️after/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/↔️move-guide/↔️moves/📸️snapshot/⬅️before/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/📸️snapshot/⬅️before/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/↔️move-guide/↔️moves/🔺️diff/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/🔺️diff/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/↔️move-guide/↔️moves/🦠️mutation/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/↔️move-guide/↔️moves/🦠️mutation/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/➕️create-guide/➕️adds/🎯️outcome/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/🎯️outcome/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/➕️create-guide/➕️adds/📸️snapshot/➡️after/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/➡️after/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/➕️create-guide/➕️adds/📸️snapshot/⬅️before/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/📸️snapshot/⬅️before/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/➕️create-guide/➕️adds/🔺️diff/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/🔺️diff/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/➕️create-guide/➕️adds/🦠️mutation/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/➕️create-guide/➕️adds/🦠️mutation/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🔐️set-guide-locked/🔐️locks/🎯️outcome/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/🎯️outcome/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🔐️set-guide-locked/🔐️locks/📸️snapshot/➡️after/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/➡️after/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🔐️set-guide-locked/🔐️locks/📸️snapshot/⬅️before/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/📸️snapshot/⬅️before/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🔐️set-guide-locked/🔐️locks/🔺️diff/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/🔺️diff/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🔐️set-guide-locked/🔐️locks/🦠️mutation/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🔐️set-guide-locked/🔐️locks/🦠️mutation/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🗑️delete-guide/🗑️removes/🎯️outcome/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/🎯️outcome/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🗑️delete-guide/🗑️removes/📸️snapshot/➡️after/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/➡️after/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🗑️delete-guide/🗑️removes/📸️snapshot/⬅️before/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/📸️snapshot/⬅️before/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🗑️delete-guide/🗑️removes/🔺️diff/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/🔺️diff/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/📏️guides-staged/🗑️delete-guide/🗑️removes/🦠️mutation/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧪️tests/🧫️fixtures/🧬️mutations/🗑️delete-guide/🗑️removes/🦠️mutation/🔣️.json"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "Nothing is compiled or typechecked (Rust or TypeScript); the two host bun suites under 📐️Canvas2dHost/📏️guides were not run through bun.",
+  "wgpu host: rulers exist there but guides are neither drawn nor dragged; only the Rust drag twin is mounted (🎯️targets/🧊️wgpu/🦀️.rs).",
+  "Oracle catalog 🏷️metadata/🔮️oracles: the four guide manifest entries copy set-artboard's carrier oracle; no carrier evidence files are generated for guides.",
+  "Text grammars for the guide map (snapshot) are written by analogy; confirm the printed form with the text round-trip test."
+ ]
+}

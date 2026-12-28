@@ -9,6 +9,9 @@ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_plugin_ownership::bounded_ownership::{plugin_grant_funds, plugin_typed_owner_demand, plugin_typed_owner_original};
 use semio_framework_value::{retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}, RetirementDemand, ValueError};
 use std::mem::ManuallyDrop;
+#[path="🎟️original-tool-lease/🦀️.rs"]
+mod original_tool_lease;
+pub use original_tool_lease::OriginalToolLeaseAdmission;
 #[path="🎟️issuer/🦀️.rs"]
 mod issuer;
 #[doc(hidden)]
@@ -310,4 +313,4 @@ pub use lifted_task::*;
 
 #[path = "🧮️census/🦀️.rs"]
 mod census;
-pub use census::{record_typed_operation_unit, typed_operation_unit_census, TypedOperationUnitCensus, TypedOperationUnitKind};
+pub use census::{maintenance_stage_census, record_maintenance_stage, record_maintenance_unit, record_maintenance_walk, record_publication_admission, record_typed_operation_unit, typed_operation_unit_census, TypedOperationUnitCensus, TypedOperationUnitKind};

@@ -1,0 +1,10 @@
+{
+  "mutation": "changeBufferViewName",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "bufferView": 0,
+      "value": "positions"
+    }
+  }
+}

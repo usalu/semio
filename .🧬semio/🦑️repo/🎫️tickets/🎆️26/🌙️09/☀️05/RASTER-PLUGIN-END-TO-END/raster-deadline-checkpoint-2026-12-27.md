@@ -1,0 +1,28 @@
+# Raster deadline checkpoint, December 27
+
+At 08:52 UTC the local renderer source audit is clean across 2,334 modules. The governed production linker is queued in `20261227T084609343Z-48859-c6djlq`. Recovery of the coordinated renderer owners and the tool-ordering tests are recorded in [the linkage log](react-release-linkage-2026-12-27.md).
+
+The combined release-preparation fixture run passed 32 tests and 156 assertions across 10 files (`20261227T085131478Z-77450-hghylc`). It covers the static contribution and compiler source ceiling, trusted plugin routes, tool-choice order, proof retention, staged acceptance contracts, preview HTTP, IME behavior and release evidence. No Raster browser was mounted in that run. Required-program evidence now checks the Raster plugin's own bridge, descriptors, generated program and matching cores rather than relying on discovery of any plugin. The program identity and filenames match the available prototype product layout. That prototype uses channel 25, while the live app requires channel 28, so it remains unsuitable as a proof of the current app.
+
+The native Raster process `20261227T081536119Z-3064-wo251k` passed the 512 MB launcher admission at 08:46 UTC. Its measured 2,048 MB reservation remains first in the local memory queue after canonical prioritization (`20261227T084632000Z-51052-w30tw2`). The owned compiler partition had 5,192 MiB free and the Pages checkout volume had 24,354 MiB free (`20261227T084851551Z-61195-mgu50t`). The Pages worktree was clean at 08:52 UTC (`20261227T085211813Z-81698-dnp4vd`).
+
+Fleet free-host samples do not imply execution readiness. The current checks found replica catch-up on m08 and m14, an old readiness record on m12, held stages on m15 and m22, and a dependency-image space refusal on m16. The m16 scoped collection dry-run request `12465c033716` timed out while pending. It requests no deletion. The local guarded native build remains the release path.
+
+The target is 13:00 UTC (14:00 CET). When the native evidence is ready, run fresh exact-source inventory, catalog, Raster session, Vite release, then the canonical packed browser proof. Retain the mounted proof as soon as its actual startup, PNG import, drawing and exact undo/redo pass, and run the complete browser gate before preparing the Pages checkout. The live preview and Pages publication are still pending.
+
+## Subsequent checks
+
+- The m16 scoped collection dry-run completed and reported zero reclaimable bytes in all four requested classes (`20261227T085500642Z-7192-7phd2i`). No machine cleanup was triggered by that request.
+- Static site boot and routed reads now recover a corrupt content-addressed cache part, with abort preserving a valid entry. The cache and adjacent static packaging suites passed 17 tests and 141 assertions (`20261227T085450306Z-5575-e02wzz`). See [cache integrity recovery](site/cache-integrity-recovery.md).
+- The current React source exposes modifier-Space layer deselection. There is a syntax- and import-checked optional mounted gate to verify the route, with [details in the ticket](keyboard-selection-browser-gate-2026-12-27.md). Its browser result and keyboard restoration of a chosen History step are pending.
+- The selected static storage route has a revision comparison that rejects stale writes. Source tracing did not establish same-document identity or a visible takeover across two live Raster tabs. See [cross-tab preflight](site/raster-cross-tab-expectation.md).
+
+## Governed execution after admission
+
+The 2,048 MB reservation admitted at 08:58 UTC, and the native Raster driver entered Cargo preparation and the repository journal's body at 09:00 UTC. The specific local admission blocker `g1-m18-1179` is resolved. No Raster WASI object had been published at that checkpoint.
+
+The canonical React linker ran and reported one remaining named export error across 2,310 linked modules (`20261227T084609343Z-48859-c6djlq`). All 13 prior problems have cleared. The live Canvas2dHost already consumes `canvasInteractionV1` in its scene, while some older consumers still use the split gesture and utility APIs. A coordinated source repair and canonical repeat are in progress. This is separate from the clean path/syntax audit.
+
+A fleet tooling promotion exposed a missing Node JSX compiler module. The exact g1-server input was restored by exclusive creation (`20261227T085842750Z-40587-prcu3v`). Direct import then exposed its absent `JsxCompiler` policy. A full JSON comparison confirmed that the policy is the only semantic addition in the hub schema. The unchanged local schema was advanced to the exact authoritative bytes (`20261227T085941109Z-47421-sgtbl0`). The resulting module imports and returns the expected declared compiler specifier (`20261227T090010567Z-48737-kwse9m`). A new global tooling promotion has yet to be verified.
+
+The active native driver sealed `/Users/ueli/.l/raster/o/3f08/c/ee83ddc5a675` with digest `ee83ddc5a675ec43cc5fa2d92ac69f2650f5edbd2b5577a466f1faad2ff5fbf8`. Cargo settled the Hub lock within the snapshot, which included the additive Node JSX schema and the four exact recovered Rust inputs (runs `20261227T090119301Z-52017-jgs9nl`, `20261227T090135738Z-52827-xxc95v`). The previous notice snapshot `dc90662909fd` was collected, so source and license notices must be regenerated from the new root. That governed inventory job is queued in `20261227T090100799Z-51058-44a78o`. The current release descriptor emitter was correctly refused as stale for 24 changed source files, and its normal rebuild began in the active native driver (`20261227T090157385Z-54373-bm84ck`).

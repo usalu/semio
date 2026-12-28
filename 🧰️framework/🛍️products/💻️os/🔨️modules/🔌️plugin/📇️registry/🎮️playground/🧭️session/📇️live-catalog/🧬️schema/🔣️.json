@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.playground.scoped-plugin-roster/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "variant",
+    "profile",
+    "revision",
+    "plugins"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.playground.scoped-plugin-roster/v1"
+    },
+    "variant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "plugins": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pluginId",
+          "tags",
+          "dependencies"
+        ],
+        "properties": {
+          "pluginId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      }
+    },
+    "profile": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
+    }
+  },
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "route": "playground-plugin-roster.watch",
+        "maximumEncodedBytes": 131072,
+        "maximumReadMs": 15000
+      }
+    },
+    "Unavailable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "status"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.playground.scoped-plugin-roster-status/v1"
+        },
+        "status": {
+          "const": "unavailable"
+        }
+      }
+    }
+  }
+}

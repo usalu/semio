@@ -21,6 +21,7 @@ import { createDOMEventBinding } from "../🖱️ContextMenu/🟦️.tsx";
 interface RingOrbData {
   id: string;
   t: number;
+  label?: string;
   disabled?: boolean;
   selected?: boolean;
   hovered?: boolean;
@@ -31,6 +32,8 @@ interface RingProps extends ElementProps {
   radius?: number;
   size?: number;
   onOrbChange?: (orbId: string, oldT: number, newT: number) => void;
+  onOrbCommit?: (orbId: string) => void;
+  onOrbCancel?: (orbId: string) => void;
   onOrbSelect?: (orbId: string) => void;
   onOrbHoverChange?: (orbId: string, hovered: boolean) => void;
   showLabel?: boolean;
@@ -42,11 +45,13 @@ interface RingProps extends ElementProps {
 interface RingMarkerProps {
   id: string;
   t: number;
+  label?: string;
   disabled?: boolean;
   selected?: boolean;
   hovered?: boolean;
   dragging?: boolean;
   radius?: number;
+  onStep?: (t: number) => void;
   onPointerDown?: (e: React.PointerEvent<SVGCircleElement>) => void;
   onPointerMove?: (e: React.PointerEvent<SVGCircleElement>) => void;
   onPointerUp?: (e: React.PointerEvent<SVGCircleElement>) => void;
@@ -54,15 +59,43 @@ interface RingMarkerProps {
   onPointerLeave?: (e: React.PointerEvent<SVGCircleElement>) => void;
 }
 
-function RingMarker({ id, t, disabled = false, selected = false, hovered = false, radius = 40, dragging = false, onPointerDown, onPointerMove, onPointerUp, onPointerEnter, onPointerLeave }: RingMarkerProps) {
+function RingMarker({ id, t, label, onStep, disabled = false, selected = false, hovered = false, radius = 40, dragging = false, onPointerDown, onPointerMove, onPointerUp, onPointerEnter, onPointerLeave }: RingMarkerProps) {
   const angle = t * 2 * Math.PI - Math.PI / 2;
   const cx = Math.cos(angle) * radius;
   const cy = Math.sin(angle) * radius;
   const orbRadius = selected ? 7 : 5;
+  const degrees = Math.round(t * 360) % 360;
+  const step = (event: React.KeyboardEvent<SVGCircleElement>) => {
+    if (disabled || dragging || !onStep || event.altKey || event.ctrlKey || event.metaKey) return;
+    let next: number;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = 359; break;
+      case "PageUp": next = degrees + 10; break;
+      case "PageDown": next = degrees - 10; break;
+      case "ArrowUp":
+      case "ArrowRight": next = degrees + 1; break;
+      case "ArrowDown":
+      case "ArrowLeft": next = degrees - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    onStep(((next + 360) % 360) / 360);
+  };
   return (
     <circle
       data-slot="orb"
       data-orb-id={id}
+      role={onStep ? "slider" : undefined}
+      aria-label={label ?? id}
+      aria-valuemin={onStep ? 0 : undefined}
+      aria-valuemax={onStep ? 359 : undefined}
+      aria-valuenow={onStep ? degrees : undefined}
+      aria-valuetext={onStep ? `${degrees}°` : undefined}
+      aria-disabled={disabled || undefined}
+      tabIndex={onStep && !disabled ? 0 : undefined}
+      onKeyDown={step}
       cx={cx}
       cy={cy}
       r={orbRadius}
@@ -83,11 +116,12 @@ function RingMarker({ id, t, disabled = false, selected = false, hovered = false
 }
 // #endregion 🔮️RingMarker
 
-function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onOrbHoverChange, showLabel, className }: RingProps) {
+function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbCommit, onOrbCancel, onOrbSelect, onOrbHoverChange, showLabel, className }: RingProps) {
   const panelGhost = usePanelGhost();
   const svgRef = reactHostPort.useRef<SVGSVGElement>(null);
   const [draggingOrbId, setDraggingOrbId] = reactHostPort.useState<string | null>(null);
   const [localT, setLocalT] = reactHostPort.useState<number | null>(null);
+  const pointer = reactHostPort.useRef<number | null>(null);
   const dragStartT = reactHostPort.useRef<number>(0);
   const rafId = reactHostPort.useRef<number>(0);
   const pendingT = reactHostPort.useRef<number | null>(null);
@@ -96,8 +130,8 @@ function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onO
     (e: React.PointerEvent | PointerEvent): number => {
       if (!svgRef.current) return 0;
       const rect = svgRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left - center;
-      const y = e.clientY - rect.top - center;
+      const x = e.clientX - rect.left - (rect.width / 2 || center);
+      const y = e.clientY - rect.top - (rect.height / 2 || center);
       let angle = Math.atan2(y, x) + Math.PI / 2;
       if (angle < 0) angle += 2 * Math.PI;
       return (angle / (2 * Math.PI)) % 1;
@@ -106,6 +140,8 @@ function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onO
   );
   const handleOrbPointerDown = reactHostPort.useCallback(
     (orbId: string, t: number) => (e: React.PointerEvent<SVGCircleElement>) => {
+      if (e.button !== 0 || pointer.current !== null) return;
+      pointer.current = e.pointerId;
       e.preventDefault();
       e.stopPropagation();
       panelGhost?.begin(svgRef.current ?? e.currentTarget);
@@ -129,6 +165,7 @@ function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onO
   reactHostPort.useEffect(() => {
     if (!draggingOrbId) return;
     const onMove = (e: PointerEvent) => {
+      if (pointer.current !== e.pointerId) return;
       const newT = angleFromEvent(e);
       setLocalT(newT);
       pendingT.current = newT;
@@ -140,32 +177,29 @@ function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onO
         });
       }
     };
-    const onUp = (e: PointerEvent) => {
-      if (rafId.current) {
-        cancelAnimationFrame(rafId.current);
-        rafId.current = 0;
-      }
-      const newT = angleFromEvent(e);
-      setLocalT(null);
-      onOrbChange?.(draggingOrbId, dragStartT.current, newT);
-      setDraggingOrbId(null);
-      panelGhost?.end();
-    };
-    const onCancel = () => {
-      if (rafId.current) {
-        cancelAnimationFrame(rafId.current);
-        rafId.current = 0;
-      }
+    const finish = (event?: PointerEvent) => {
+      if (pointer.current === null || (event && pointer.current !== event.pointerId)) return;
+      pointer.current = null;
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+      rafId.current = 0;
+      pendingT.current = null;
       setLocalT(null);
       setDraggingOrbId(null);
       panelGhost?.end();
+      if (event?.type === "pointerup") {
+        onOrbChange?.(draggingOrbId, dragStartT.current, angleFromEvent(event));
+        onOrbCommit?.(draggingOrbId);
+      } else onOrbCancel?.(draggingOrbId);
     };
+    const cancel = () => finish();
+    if (!orbs.some(orb => orb.id === draggingOrbId && !orb.disabled)) return cancel();
     const bindings = createDOMEventBinding();
     bindings.listen(window, "pointermove", onMove);
-    bindings.listen(window, "pointerup", onUp);
-    bindings.listen(window, "pointercancel", onCancel);
+    bindings.listen<PointerEvent>(window, "pointerup", finish);
+    bindings.listen<PointerEvent>(window, "pointercancel", finish);
+    bindings.listen(window, "blur", cancel);
     return () => bindings.dispose();
-  }, [angleFromEvent, draggingOrbId, flushPendingChange, onOrbChange, panelGhost]);
+  }, [angleFromEvent, draggingOrbId, flushPendingChange, onOrbChange, onOrbCommit, onOrbCancel, orbs, panelGhost]);
   reactHostPort.useEffect(() => {
     return () => {
       if (rafId.current) cancelAnimationFrame(rafId.current);
@@ -190,7 +224,13 @@ function Ring({ id, orbs, radius = 40, size = 100, onOrbChange, onOrbSelect, onO
           key={orb.id}
           id={orb.id}
           t={draggingOrbId === orb.id && localT !== null ? localT : orb.t}
+          label={orb.label}
           disabled={orb.disabled}
+          onStep={onOrbChange ? next => {
+            if (pointer.current !== null) return;
+            onOrbChange(orb.id, orb.t, next);
+            onOrbCommit?.(orb.id);
+          } : undefined}
           selected={orb.selected}
           hovered={orb.hovered}
           dragging={draggingOrbId === orb.id}

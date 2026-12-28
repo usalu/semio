@@ -1,6 +1,12 @@
 //! 📤️ Lowpoly play app commands — files in and out: `exportMesh` answers a `DownloadMediaExport`, `loadMeshRequest` a `RequestFileOpen` the shell answers with
 //! `importMeshFile`, which adds to the scene or replaces it as one undoable edit. The formats live in `🚪️io`; the shell bounds the file, shows progress and cancels.
 
+extern crate semio_framework_value_derive as value_derive;
+
+use semio_plugin::{MediaClass, MediaForm, MediaType};
+use semio_ui_locale::LocalizedLabel;
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_DOCUMENT_SCHEMA;
+
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation};
 use semio_s_artifact_lowpoly_lowpoly_io::exchange::{export_file, place_import, read_import, ExportLoss, ExportedFile, ImportLoss, Parsed, IMPORT_EXTENSIONS};
@@ -28,7 +34,7 @@ pub fn mesh_file_accept() -> String {
     IMPORT_EXTENSIONS.join(",")
 }
 
-pub(crate) fn media_fault(error: SceneError) -> Fault {
+pub fn media_fault(error: SceneError) -> Fault {
     error.problem.fault(error.to_string())
 }
 
@@ -230,3 +236,54 @@ pub mod import_mesh_file {
 
 //#region 🧪️Tests
 //#endregion 🧪️Tests
+
+
+//#region 🔖️Io
+/// 🔌️ This app's typed media I/O surface (`AppDefinition.io`) — mirrors the `ArtifactKindSpec` literal
+/// `semio_s_artifact_lowpoly_lowpoly_model::snapshot::artifact_kind()` declares for `"s.lowpoly.lowpoly"`, plus the two workflow
+/// ports: `mesh:in` (Many, unrequired — accepts upstream mesh producers, e.g. cad via a Brep→Mesh
+/// conversion) and `mesh:out` (Many, unrequired). Relocated from the deleted
+/// `🗿️artifacts/💠️lowpoly/…/⚙️engine/🦀️.rs` (ticket
+/// 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES): behaviour describing this app's own IO
+/// surface belongs on the app, not the artifact.
+///
+/// 🧱️ `mesh:out`'s `kind_id` was `Some("3d.mesh")`, pinned to the now-deleted duplicate interchange
+/// kind (ticket `26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM` — `3d.mesh` is being removed repo-wide,
+/// mesh is canonically `s.stdio.semio@v1/mesh`, a subset of a composite artifact kind, never its own
+/// standalone `ArtifactKindSpec`). Set to `None` here (matching `mesh:in`'s existing precedent of
+/// accepting without a specific kind pin) rather than repointing at a stdio kind id, since choosing
+/// the RIGHT replacement wiring for a cross-plugin media port is a design decision beyond this
+/// migration's boundary — flagged under `sharedFileRequests` in this wave's report.
+pub fn lowpoly_io() -> semio_plugin::AppIo {
+    semio_plugin::AppIo {
+        artifact_schema: LOWPOLY_DOCUMENT_SCHEMA.into(),
+        artifact_media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh },
+        ports: vec![
+            semio_plugin::MediaPortSpec {
+                id: "mesh:in".into(),
+                label: LocalizedLabel::native("Mesh", "Netz"),
+                direction: semio_plugin::MediaPortDirection::In,
+                media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh },
+                kind_id: None,
+                required: false,
+                multiplicity: semio_plugin::PortMultiplicity::Many,
+            },
+            semio_plugin::MediaPortSpec {
+                id: "mesh:out".into(),
+                label: LocalizedLabel::native("Mesh", "Netz"),
+                direction: semio_plugin::MediaPortDirection::Out,
+                media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh },
+                kind_id: None,
+                required: false,
+                multiplicity: semio_plugin::PortMultiplicity::Many,
+            },
+        ],
+        export_formats: vec![],
+        import_formats: vec![],
+        artifact: semio_plugin::ArtifactPresentation { id: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LOWPOLY_DIALECT.artifact_kind.into(), name: "3D Lowpoly".into(), dimension: "3d".into(), component_kind: "lowpoly".into() },
+    }
+}
+//#endregion 🔖️Io
+
+#[path = "../📄️document/🦀️.rs"]
+pub mod document;

@@ -26,7 +26,7 @@ pub enum SemanticFieldState { Valid, Unset, Invalid, TooLarge }
 #[derive(Debug)]
 pub struct SemanticField { pub descriptor: &'static SemanticDescriptor, pub value: Option<String>, pub state: SemanticFieldState, pub reference: Option<u64> }
 #[derive(Debug)]
-pub struct SemanticProjection { pub id: u64, pub entity_type: String, pub fields: Vec<SemanticField>, pub forward: Vec<u64>, pub back: Vec<u64>, pub missing: Vec<u64> }
+pub struct SemanticProjection { pub id: u64, pub row: usize, pub entity_type: String, pub fields: Vec<SemanticField>, pub forward: Vec<u64>, pub back: Vec<u64>, pub missing: Vec<u64> }
 #[derive(Clone, Debug, PartialEq)]
 pub struct SemanticEdit { pub id: u64, pub index: usize, pub value: IfcValue }
 
@@ -82,8 +82,8 @@ pub fn project_semantics(snapshot: &IfcSnapshot, id: u64, tick: &mut dyn FnMut()
 /// 🧭️ Project read-only attributes using the source dialect subtype hierarchy.
 pub fn project_semantics_with_subtype(snapshot: &IfcSnapshot, id: u64, is_subtype: fn(&str, &str) -> bool, tick: &mut dyn FnMut() -> Result<(), String>) -> Result<SemanticProjection, String> {
     let mut entities = BTreeMap::new();
-    for entity in &snapshot.entities { tick()?; if entities.insert(entity.id, entity).is_some() { return Err("semantic-duplicate-entity".into()); } }
-    let entity = entities.get(&id).ok_or("semantic-entity-missing")?;
+    for (row, entity) in snapshot.entities.iter().enumerate() { tick()?; if entities.insert(entity.id, (row, entity)).is_some() { return Err("semantic-duplicate-entity".into()); } }
+    let &(row, entity) = entities.get(&id).ok_or("semantic-entity-missing")?;
     let mut fields = Vec::new();
     for descriptor in descriptors_with_subtype(entity, is_subtype) {
         tick()?;
@@ -105,7 +105,7 @@ pub fn project_semantics_with_subtype(snapshot: &IfcSnapshot, id: u64, is_subtyp
     let mut back = Vec::new();
     for candidate in &snapshot.entities { tick()?; if references(candidate, tick)?.contains(&id) { back.push(candidate.id); } }
     back.sort_unstable();
-    Ok(SemanticProjection { id, entity_type: entity.name.clone(), fields, forward, back, missing })
+    Ok(SemanticProjection { id, row, entity_type: entity.name.clone(), fields, forward, back, missing })
 }
 /// 🖋️ Plan an existing stable-id argument edit after IFC4 scalar and optionality checks.
 pub fn edit_semantic_controlled(snapshot: &IfcSnapshot, id: u64, field: &str, input: &DslValue,tick:&mut dyn FnMut()->Result<(),String>) -> Result<SemanticEdit, String> {

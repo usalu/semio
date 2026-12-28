@@ -1,0 +1,10 @@
+{
+  "variant": "stdio-ifc-4x3",
+  "app": "s.stdio.ifc@4x3/*#editor",
+  "owner": "✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc",
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🧬️schema/🔣️.json",
+  "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🏠️bim/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "documentsManifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "installationSchema": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🧬️schema/🔣️.json",
+  "composition": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🧩️composition/🔣️.json"
+}

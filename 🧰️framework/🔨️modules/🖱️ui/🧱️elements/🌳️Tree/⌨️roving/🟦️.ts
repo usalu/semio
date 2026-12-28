@@ -1,3 +1,5 @@
+import { treeOwns } from "../ownership.ts";
+
 /** 🌳️ One visible tree row as the keyboard pattern sees it. */
 export type TreeNavRowV1 = Readonly<{ level: number; expanded: boolean | undefined }>;
 
@@ -31,7 +33,7 @@ const ROW_SELECTOR = '[role="treeitem"]';
 
 /** 🌳️ Visible rows of a tree root in document order: rows inside hidden or inert subtrees are skipped. */
 export function visibleTreeRowsV1(root: Element): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(ROW_SELECTOR)].filter((row) => row.closest('[hidden],[inert],[aria-hidden="true"]') === null);
+  return [...root.querySelectorAll<HTMLElement>(ROW_SELECTOR)].filter((row) => treeOwns(root, row) && row.closest('[hidden],[inert],[aria-hidden="true"]') === null);
 }
 
 function rowOf(element: HTMLElement): TreeNavRowV1 {
@@ -40,13 +42,14 @@ function rowOf(element: HTMLElement): TreeNavRowV1 {
 }
 
 /** 🌳️ Applies the roving tabindex: the active row is the one tab stop (`0`), every other row is `-1`. */
-export function applyRovingTabindexV1(root: Element, active: HTMLElement | null): void {
+export function applyRovingTabindexV1(root: Element, active: HTMLElement | null): HTMLElement | null {
   const rows = visibleTreeRowsV1(root);
   const stop = active !== null && rows.includes(active) ? active : (rows.find((row) => row.getAttribute("aria-selected") === "true") ?? rows[0] ?? null);
   for (const row of rows) {
     const wanted = row === stop ? "0" : "-1";
     if (row.getAttribute("tabindex") !== wanted) row.setAttribute("tabindex", wanted);
   }
+  return stop;
 }
 
 /** 🪟️ Asks the host to mount a window row that is not in the DOM yet: the owning window element and the 1-based logical position. Returns whether the request was accepted. */
@@ -105,8 +108,7 @@ export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "k
   const multiple = root.getAttribute("aria-multiselectable") === "true", moves = MOVE_KEYS.has(event.key);
   const toggles = multiple && event.key === " " && (event.ctrlKey || event.metaKey) && !event.shiftKey, ranges = multiple && moves && event.shiftKey;
   if (event.metaKey ? !toggles : event.ctrlKey ? !toggles && !(moves && !event.shiftKey) : event.shiftKey && !moves) return false;
-  const nearest = target.closest('[role="tree"]');
-  if (nearest !== null && nearest !== root) return false;
+  if (!treeOwns(root, target)) return false;
   const elements = visibleTreeRowsV1(root);
   const current = elements.indexOf(target);
   const intent = treeNavigateV1(event.key, elements.map(rowOf), current);

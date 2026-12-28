@@ -1,0 +1,12 @@
+{
+  "ownerlessPending": 1,
+  "deniedPending": 1,
+  "zeroGrantPending": 1,
+  "fundedPending": 0,
+  "terrainBirthItems": 1,
+  "unrelatedChromeAdvanced": true,
+  "faultBlockedPending": false,
+  "faultOwnerRetained": 1,
+  "deniedRetryPreservesFault": true,
+  "fundedRetryClearsFault": true
+}

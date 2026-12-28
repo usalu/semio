@@ -487,7 +487,7 @@ export function createResidentServiceV1(options){
    graphInfo=await ports.graph.load();state.configure(graphInfo);state.setEnvironmentSalt(await ports.graph.environmentDigest());state.setGeneration(graphInfo.generation??null);lap("graph");
    const restore=savedState();
    let launchedResolve;const launched=new Promise(resolve=>{launchedResolve=resolve;});
-   const launch=()=>{watcher=createWatchSupervisorV1({root,policy,filter,rooted:[...exclude.rooted],names:exclude.names,binary:watcherBinary,backend,fenceDirectory,instance,onBatch,onLost,onTrust:trust=>{state.setTrust(trust.trust==="exact"?"exact":"verify");log("trust",JSON.stringify(trust));},log,restore});const result=watcher.start();launchedResolve();return result;};
+   const launch=()=>{watcher=createWatchSupervisorV1({root,policy,filter,rooted:[...exclude.rooted],names:exclude.names,binary:watcherBinary,backend,fenceDirectory,instance,liveness:{},onBatch,onLost,onTrust:trust=>{state.setTrust(trust.trust==="exact"?"exact":"verify");log("trust",JSON.stringify(trust));},log,restore});const result=watcher.start();launchedResolve();return result;};
    const started=launch();
    await Promise.race([launched,started.then(()=>undefined)]);
    const listing=await ports.graph.listing({root,exclude,filter});lap("scan");

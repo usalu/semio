@@ -20,7 +20,10 @@
         "maximumDiagnostics": 200,
         "maximumMessageCharacters": 2000,
         "loadTimeoutPerCpuMinimum": 2,
-        "flakyReruns": 2,
+        "unsteadyFilesPerLanding": 2,
+        "unsteadyTimesBeforeRed": 3,
+        "unsteadyWindowMilliseconds": 604800000,
+        "maximumUnsteady": 256,
         "unverifiedRetries": 1,
         "unverifiedRetryBudgetMilliseconds": 900000,
         "scopeInputs": ["/📣️publication/🔣️.json"],
@@ -117,21 +120,10 @@
         "at": {"type": "integer", "minimum": 0},
         "reds": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Red"}},
         "typecheck": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/TypecheckRed"}},
-        "flaky": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/definitions/Flaky"}}
+        "unsteady": {"type": "array", "maxItems": 256, "items": {"$ref": "#/definitions/Unsteady"}}
       }
     },
-    "Flaky": {
-      "type": "object",
-      "required": ["file", "names", "message", "at", "count"],
-      "additionalProperties": false,
-      "properties": {
-        "file": {"type": "string", "minLength": 1},
-        "names": {"type": "array", "items": {"type": "string"}},
-        "message": {"type": "string", "maxLength": 2000},
-        "at": {"type": "integer", "minimum": 0},
-        "count": {"type": "integer", "minimum": 1}
-      }
-    },
+    "Unsteady": {"description": "A test file that was red with a stage and green on its one repeat while its failing tests are green on the live tree: the failing tests, both results (the second is `passed` or the output of reds the live tree shares), the load of the host, the stage and the times within the window, the newest last.", "type": "object", "required": ["file", "names", "first", "second", "load", "cpus", "stage", "times"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "names": {"type": "array", "items": {"type": "string"}}, "first": {"type": "string", "maxLength": 2000}, "second": {"type": "string", "maxLength": 2000}, "load": {"type": "number", "minimum": 0}, "cpus": {"type": "integer", "minimum": 1}, "stage": {"type": "string"}, "times": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "integer", "minimum": 0}}}},
     "Case": {
       "type": "object",
       "required": ["name", "names", "live", "verdict", "stage", "preexisting"],
@@ -318,8 +310,14 @@
       "const": {
         "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "live-red.crashed": {"en": "{file}: fails on the live tree too without a named test, not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: scheitert auch auf dem Live-Baum ohne benannten Test, nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
+        "list.unsteady.row": {"en": "{file}: {times} time(s), last {last}, load {load} on {cpus} CPUs, stage {stage}: {names}", "de": "{file}: {times} Mal, zuletzt {last}, Last {load} auf {cpus} CPUs, Stage {stage}: {names}"},
+        "list.unsteady.header": {"en": "{count} unsteady test file(s) (ledger {ledger}):", "de": "{count} unbeständige Testdatei(en) (Ledger {ledger}):"},
+        "refused.often": {"en": " [unsteady {times} times in {days} days: it counts as red]", "de": " [{times} Mal in {days} Tagen unbeständig: gilt als rot]"},
+        "refused.limit": {"en": " [{count} files are red with the stage and green on the live tree, more than the {maximum} a landing may repeat: none was repeated]", "de": " [{count} Dateien sind mit dem Stage rot und auf dem Live-Baum grün, mehr als die {maximum}, die eine Landung wiederholen darf: keine wurde wiederholt]"},
+        "refused.already": {"en": " [already repeated once in this landing: not repeated again]", "de": " [in dieser Landung schon einmal wiederholt: nicht noch einmal]"},
+        "refused.repeat": {"en": " [red again on its one repeat]", "de": " [auch in der einen Wiederholung rot]"},
         "flaky": {"en": "{file}: crashed once without a named test, passed on a second run here and passes on the live tree; counted as green (a load or capacity fault, not the stage)", "de": "{file}: ist einmal ohne benannten Test abgestürzt, lief beim zweiten Durchlauf hier durch und läuft auf dem Live-Baum durch; gilt als grün (ein Last- oder Kapazitätsfehler, nicht die Stage)"},
-        "flaky.tests": {"en": "{file}: red once here ({names}), green on a run of its own and green on the live tree; counted as flaky, not as a fault of the stage, and recorded in {ledger}", "de": "{file}: hier einmal rot ({names}), in einem eigenen Durchlauf grün und auf dem Live-Baum grün; gilt als unzuverlässig (flaky), nicht als Fehler der Stage, und steht in {ledger}"},
+        "flaky.tests": {"en": "{file}: red once with the stage ({names}), green on its one repeat and green on the live tree; counted as green and recorded as unsteady in {ledger}", "de": "{file}: einmal mit dem Stage rot ({names}), in der einen Wiederholung grün und auf dem Live-Baum grün; gilt als grün und steht als unbeständig in {ledger}"},
         "load-timeout": {"en": "{file}: {count} test(s) timed out under host load ({load} runnable on {cpus} CPUs: {names}) and passed on a second run against the same stage; counted as a load timeout, not as a pass of the stage: make the test small enough to finish within its bound under load", "de": "{file}: {count} Test(s) liefen unter Rechnerlast in die Zeitgrenze ({load} lauffähig auf {cpus} CPUs: {names}) und liefen beim zweiten Durchlauf gegen dieselbe Stage durch; gilt als Lastzeitüberschreitung, nicht als bestandene Stage: den Test so klein machen, dass er unter Last in seiner Grenze fertig wird"},
         "refused.timeout-quiet": {"en": " [timed out while the host was not loaded ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [Zeitüberschreitung bei unbelastetem Rechner ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},
         "refused.timeout-again": {"en": " [timed out again on a second run against the same stage ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [auch im zweiten Durchlauf gegen dieselbe Stage in die Zeitgrenze gelaufen ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},

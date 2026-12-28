@@ -708,12 +708,32 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "provisioning",
             "system",
             "conditions",
             "sources",
             "files"
           ],
           "properties": {
+            "provisioning": {
+              "description": "The memory that must be free before a missing managed tool is installed on demand; the disk it needs is the one of the tool setup's own rule.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "megabytes",
+                "floorMegabytes"
+              ],
+              "properties": {
+                "megabytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "floorMegabytes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
             "system": {
               "type": "object",
               "additionalProperties": {
@@ -1455,11 +1475,12 @@
           "minimum": 0
         },
         "notRun": {
-          "description": "Why a not-run row was not run although nothing failed: no capacity grant within the bound.",
+          "description": "Why a not-run row carries no verdict although nothing failed: no capacity grant within the bound (capacity), or a test program that ended without any test result (fault).",
           "enum": [
-            "capacity"
+            "capacity","fault"
           ]
         },
+        "fault": {"description": "How a test program without any test result ended: its exit code and signal, both null when it never started.", "type": "object", "additionalProperties": false, "required": ["exitCode", "signal"], "properties": {"exitCode": {"type": ["integer", "null"]}, "signal": {"type": ["string", "null"]}}},
         "schedulerWaitedMs": {
           "type": "integer",
           "minimum": 0,

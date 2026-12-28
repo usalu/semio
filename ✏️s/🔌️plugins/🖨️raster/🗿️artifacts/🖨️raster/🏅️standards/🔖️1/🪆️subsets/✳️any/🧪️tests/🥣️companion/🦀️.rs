@@ -9,6 +9,8 @@ extern crate semio_os_kernel as store;
 mod model_protection_tests;
 #[path = "../../🧬️schema/🧪️tests/🔬️boot-document/🦀️.rs"]
 mod model_boot_document_tests;
+#[path = "../../📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs"]
+mod sunset_example_tests;
 #[path = "../../🧬️schema/🧪️tests/🖼️decoded-image/🦀️.rs"]
 mod model_decoded_image_tests;
 #[path = "../../🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs"]

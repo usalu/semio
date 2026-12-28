@@ -1,0 +1,73 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [
+  "blob-browser-transfer"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts",
+   "find": "  | { readonly kind: \"document-settle\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }\n",
+   "replace": "  | { readonly kind: \"document-settle\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }\n  | { readonly kind: \"document-blob-demand\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly hash: string }\n  | { readonly kind: \"document-blob-demand-cancel\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope }\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts",
+   "find": "  | { readonly kind: \"document-settled\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly settled: boolean }\n",
+   "replace": "  | { readonly kind: \"document-settled\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly settled: boolean }\n  | { readonly kind: \"document-blob-demanded\"; readonly requestId: string; readonly clientInstanceId: string; readonly scope: DocumentScope; readonly available: boolean }\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts",
+   "find": "  if (parsed.kind === \"document-settle\" || parsed.kind === \"document-archive-read\" || parsed.kind === \"document-archive-read-cancel\") return {",
+   "replace": "  if (parsed.kind === \"document-blob-demand\") {\n    const { hash, ...owner } = parsed;\n    if (typeof hash !== \"string\" || !/^[0-9a-f]{64}$/.test(hash)) throw new Error(\"backbone worker request: invalid blob address\");\n    return { kind: parsed.kind, ...workerDocumentTransferOwner(owner, \"clientInstanceId,kind,requestId,scope\"), hash };\n  }\n  if (parsed.kind === \"document-blob-demand-cancel\") return { kind: parsed.kind, ...workerDocumentTransferOwner(parsed, \"clientInstanceId,kind,requestId,scope\") };\n  if (parsed.kind === \"document-settle\" || parsed.kind === \"document-archive-read\" || parsed.kind === \"document-archive-read-cancel\") return {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts",
+   "find": "  if (parsed.kind === \"document-settled\") {\n",
+   "replace": "  if (parsed.kind === \"document-blob-demanded\") {\n    if (typeof parsed.available !== \"boolean\") throw new Error(\"backbone worker: invalid blob demand receipt\");\n    return { kind: parsed.kind, ...workerDocumentTransferOwner(parsed, \"available,clientInstanceId,kind,requestId,scope\"), available: parsed.available };\n  }\n  if (parsed.kind === \"document-settled\") {\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts",
+   "find": "import { cancelDocumentArchiveReadV1, readDocumentArchiveForRendererV1 } from \"./📤️document-archive/🟦️.ts\";\n",
+   "replace": "import { cancelDocumentArchiveReadV1, readDocumentArchiveForRendererV1 } from \"./📤️document-archive/🟦️.ts\";\nimport { cancelBlobDemandV1, demandBlobForRendererV1 } from \"./🫧️blob-demand/🟦️.ts\";\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts",
+   "find": "request.kind === \"document-settle\" || request.kind === \"document-archive-read\"",
+   "replace": "request.kind === \"document-blob-demand\" || request.kind === \"document-blob-demand-cancel\" || request.kind === \"document-settle\" || request.kind === \"document-archive-read\""
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🟦️.ts",
+   "find": "    case \"document-settle\":\n      void settleDocumentForRoleV1(request);\n      break;\n",
+   "replace": "    case \"document-settle\":\n      void settleDocumentForRoleV1(request);\n      break;\n    case \"document-blob-demand\":\n      void demandBlobForRendererV1(request);\n      break;\n    case \"document-blob-demand-cancel\":\n      cancelBlobDemandV1(request.requestId);\n      break;\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "find": "  merge?(conflicts: readonly Conflict[] | null, report: MergeReport | null): void;\n}>;",
+   "replace": "  merge?(conflicts: readonly Conflict[] | null, report: MergeReport | null): void;\n  /** 🎯️ Fetches one blob of this document that a guest missed; `true` once the browser blob store holds it. */\n  demandContent?(hash: string): Promise<boolean>;\n}>;"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts",
+   "find": "      merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },\n",
+   "replace": "      merge: (conflicts, report) => { if (current()) applyRemoteMergeRef.current(conflicts, report); },\n      ...(entry.scope === undefined ? {} : { demandContent: (hash: string) => demandDocumentContentV1({ worker, scope: entry.scope!, clientInstanceId: entry.clientInstanceId, current: () => current() && backboneWorkerRef.current === worker }, hash) }),\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts",
+   "find": "import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from \"../../🗨️dialog-origin/🟦️.ts\";\n",
+   "replace": "import { demandDocumentContentV1 } from \"../../🫧️content-demand/🟦️.ts\";\nimport { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from \"../../🗨️dialog-origin/🟦️.ts\";\n"
+  }
+ ],
+ "open": [
+  "the guest half is guest-blob-demand-page.json: its two files exist on g1-m18 only and that list is not registered in check-all-plans.py until they arrive"
+ ]
+}

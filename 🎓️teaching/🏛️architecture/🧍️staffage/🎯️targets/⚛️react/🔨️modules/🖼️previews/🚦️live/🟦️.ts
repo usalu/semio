@@ -10,7 +10,7 @@
  * @see ../../🧮️pipeline/🏁️drawing/queue.ts — the pool of drawing workers, which serves the highest `rank` first
  * @see ../📊️progress/🟦️.ts — the count of previews drawn so far
  */
-import type { Asset, DepictionOptions, EvaluationQuery } from "@teaching/staffage";
+import type { Asset, DepictionOptions, EvaluationQuery, Styling } from "@teaching/staffage";
 import { driveFigure } from "../../⏱️clock/🏁️frames/🟦️.ts";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { drawFigure, type Drawing } from "../../🧮️pipeline/🏁️drawing/🟦️.ts";
@@ -201,6 +201,7 @@ export type FigureRun = {
   readonly clock: StaffageClock;
   readonly asset: Asset;
   readonly options: DepictionOptions;
+  readonly styling?: Styling;
   readonly wrapLoops: boolean;
   readonly liveness: Liveness;
   readonly fromStart?: boolean;
@@ -250,9 +251,9 @@ export function runFigure(run: FigureRun): { readonly redraw: () => void; readon
     if (key === asked) return;
     asked = key;
     try {
-      if (clock.drawBudgetMs > 0) lease ??= retainDrawing(asset, options, wrapLoops, receive, failed, () => seat?.rank() ?? (liveness === "always" ? 4 : 2));
+      if (clock.drawBudgetMs > 0) lease ??= retainDrawing(asset, options, wrapLoops, receive, failed, () => seat?.rank() ?? (liveness === "always" ? 4 : 2), run.styling);
       if (lease) lease.request(at);
-      else receive(drawFigure(asset, options, at, wrapLoops), at);
+      else receive(drawFigure(asset, options, at, wrapLoops, run.styling), at);
     } catch (error) {
       failed(error instanceof Error ? error : new Error(String(error)));
     }

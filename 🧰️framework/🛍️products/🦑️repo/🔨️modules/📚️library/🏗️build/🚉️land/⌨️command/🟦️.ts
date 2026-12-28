@@ -15,6 +15,7 @@ import {landBaselineScopeV1,landBaselineV1} from "../📒️baseline/🟦️.ts"
 import {runLandBaselineV1,type LandBaselineCommandPortsV1} from "../📒️baseline/⌨️command/🟦️.ts";
 import {landTestsV1,landTypecheckLiveV1} from "../🔬️gates/🟦️.ts";
 import {landTypecheckBaselineV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
+import {landReleaseV1} from "../✋️hold/🟦️.ts";
 import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the ports of the run; tests replace them. */
@@ -27,7 +28,7 @@ export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:
  return baseline?{remote,journal,baseline:landBaselineV1({root,remote,tests:landTestsV1,scope:()=>landBaselineScopeV1(root,policy.gates.suiteLaw)}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote,journal};
 };
 
-const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline","change"]);
+const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","release","status","baseline","change"]);
 
 /** 🔁️ Whether a failed landing only lacks verification: some gate is unverified (no worker had room, the budget expired), none found an error. Nothing was applied and the landing is to be retried later, which the command reports as exit code 3 like a queued one. */
 export const landRetryLaterV1=(result:Pick<LandResultV1,"status"|"gates">):boolean=>result.status==="failed"&&result.gates.some(row=>row.status==="unverified")&&!result.gates.some(row=>row.status==="failed");
@@ -37,6 +38,7 @@ export function renderLandGatesV1(result:LandResultV1,language:LandLanguageV1):s
  const text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),lines:string[]=[];
  for(const row of result.gates){
   lines.push(row.status==="skipped"?text("gate.skipped",{gate:row.id,reason:row.detail[0]??""}):row.status==="unverified"?text(landUnverifiedKeyV1(row.id,row.reason),{gate:row.id,seconds:row.seconds,running:row.detail[0]??""}):text(row.status==="passed"?"gate.passed":"gate.failed",{gate:row.id,seconds:row.seconds}));
+  if(row.unsteady?.length)lines.push(text("gate.unsteady",{gate:row.id,files:row.unsteady.join(", ")}));
   if(row.ran!==undefined)lines.push(row.ran.kind==="fleet"?text("gate.ran-fleet",{worker:row.ran.detail}):row.ran.detail===""?text("gate.ran-here"):text("gate.ran-local",{reason:row.ran.detail}));
   if(row.status==="failed"||row.status==="unverified")lines.push(...row.detail.slice(row.status==="unverified"?1:0).map(line=>"  "+line));
  }
@@ -48,11 +50,12 @@ export function renderLandResultV1(result:LandResultV1,language:LandLanguageV1):
  const text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),lines:string[]=renderLandGatesV1(result,language);
  if(result.reason&&result.status==="refused")lines.push(...result.reason.split("\n"));
  const areas=result.areas.join(", ");
- lines.push(result.status==="landed"?text("totals.landed",{count:result.entries.length,areas,rollback:result.rollback}):result.status==="rolled-back"?text("totals.rolled-back",{count:result.entries.length,id:result.id}):result.status==="checked"?text("totals.checked",{count:result.entries.length,areas}):result.status==="failed"?text(landRetryLaterV1(result)?"totals.retry-later":"totals.failed",{count:result.gates.filter(row=>row.status==="failed"||row.status==="unverified").length}):result.status==="queued"?text("totals.queued",{id:result.id,what:landWaitingTextV1(result.admission,language)}):text("totals.refused",{count:Math.max(1,(result.reason??"").split("\n").filter(Boolean).length)}));
+ lines.push(result.status==="landed"?text("totals.landed",{count:result.entries.length,areas,rollback:result.rollback}):result.status==="rolled-back"?text("totals.rolled-back",{count:result.entries.length,id:result.id}):result.status==="checked"?text("totals.checked",{count:result.entries.length,areas}):result.status==="held"?text("totals.held",{count:result.entries.length,areas}):result.status==="failed"?text(landRetryLaterV1(result)?"totals.retry-later":"totals.failed",{count:result.gates.filter(row=>row.status==="failed"||row.status==="unverified").length}):result.status==="queued"?text("totals.queued",{id:result.id,what:landWaitingTextV1(result.admission,language)}):text("totals.refused",{count:Math.max(1,(result.reason??"").split("\n").filter(Boolean).length)}));
+ if(result.unpublished?.length)lines.push(text("totals.unpublished",{count:result.unpublished.length}));
  return lines.join("\n");
 }
 
-/** ▶️ Runs `repo land checkout|delete <dir> <path>...`, `repo land [check|apply] <dir>`, `repo land batch <dir>...` (an ordered list of file-disjoint changesets, judged as one cumulative overlay and applied together), `repo land verify <path>...` (the gates over files that are already live, nothing applied), `repo land rollback <id>` and `repo land status` with `[--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--lane] [--title] [--wave]`. Exit code: 0 landed, checked or rolled back; 1 a gate failed; 2 refused (stale base, locks, usage, cancelled); 3 queued until it is admitted. Ctrl-C and SIGTERM cancel everything before the apply; the apply is never interrupted. */
+/** ▶️ Runs `repo land checkout|delete <dir> <path>...`, `repo land [check|apply] <dir>`, `repo land batch <dir>...` (an ordered list of file-disjoint changesets, judged as one cumulative overlay and applied together), `repo land verify <path>...` (the gates over files that are already live, nothing applied), `repo land rollback <id>`, `repo land release <id>` and `repo land status` with `[--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--lane] [--title] [--wave]`. Exit code: 0 landed, checked, rolled back or released; 1 a gate failed; 2 refused (stale base, locks, usage, cancelled); 3 queued until it is admitted; 4 held: every gate passed and nothing was applied. Ctrl-C and SIGTERM cancel everything before the apply; the apply is never interrupted. */
 export async function runLandCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:LandCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as LandLanguageV1,notice=ports.notice??writeDiagnosticLineV1,controller=new AbortController(),abort=():void=>controller.abort();
  try{
@@ -63,6 +66,13 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    const outcome=runChangeV1({root,cwd,words:rest,language:shown,environment});
    write(options.json?JSON.stringify({version:1,code:outcome.code,lines:outcome.lines},null,2):outcome.lines.join("\n"));
    return outcome.code;
+  }
+  if(options.awaitRelease&&(keyword!=="apply"||options.dryRun||options.hold||options.noWait))throw refuseLandV1("usage","usage");
+  if(keyword==="release"){
+   if(rest.length!==1)throw refuseLandV1("usage","usage");
+   landReleaseV1(ports.run?.cacheDirectory??landCacheDirectoryV1(root,environment,policy),rest[0]!,Date.now());
+   write(options.json?JSON.stringify({version:1,released:rest[0]},null,2):text("hold.release-sent",{id:rest[0]!}));
+   return 0;
   }
   if(keyword==="checkout"||keyword==="delete"){
    const directory=resolve(cwd,rest[0]??"");
@@ -96,9 +106,9 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
    const problems=validateLandDocumentV1("BatchResult",batch);
    if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
-   const together=batch.results.filter(result=>result.status==="landed"||(result.status==="checked"&&!result.deferred?.length));
-   write(options.json?JSON.stringify(batch,null,2):[...(together[0]===undefined?[]:renderLandGatesV1(together[0],shown)),...batch.results.filter(result=>result.status==="failed"||(result.status==="checked"&&!together.includes(result))).map(result=>renderLandResultV1(result,shown)),...together.map(result=>text("batch.stage",{id:result.id,count:result.entries.length,rollback:result.rollback||"-"})),text("batch.totals",{landed:batch.landed.length,total:batch.results.length,left:batch.left.length?batch.left.map(row=>text("batch.left",{id:row.id,reason:text(`batch.left.${row.reason}` as LandTextKeyV1)+(row.detail?" ("+row.detail+")":"")})).join("; "):"-"}),...(batch.reason?[batch.reason]:[])].join("\n"));
-   return batch.status==="queued"?3:batch.status==="failed"?1:batch.status==="refused"?2:0;
+   const stopped=batch.status==="checked"||batch.status==="held",together=batch.results.filter(result=>result.status==="landed"||result.status==="held"||(result.status==="checked"&&!result.deferred?.length));
+   write(options.json?JSON.stringify(batch,null,2):[...(together[0]===undefined?[]:renderLandGatesV1(together[0],shown)),...batch.results.filter(result=>result.status==="failed"||(result.status==="checked"&&!together.includes(result))).map(result=>renderLandResultV1(result,shown)),...batch.results.filter(result=>result.unpublished?.length).map(result=>text("totals.unpublished",{count:result.unpublished!.length})),...stopped?[text(batch.status==="held"?"batch.held":"batch.checked",{count:together.length,ids:together.map(result=>result.id).join(", ")})]:together.map(result=>text("batch.stage",{id:result.id,count:result.entries.length,rollback:result.rollback||"-"})),text("batch.totals",{landed:batch.landed.length,total:batch.results.length,left:batch.left.length?batch.left.map(row=>text("batch.left",{id:row.id,reason:text(`batch.left.${row.reason}` as LandTextKeyV1)+(row.detail?" ("+row.detail+")":"")})).join("; "):"-"}),...(batch.reason?[batch.reason]:[])].join("\n"));
+   return batch.status==="held"?4:batch.status==="queued"?3:batch.status==="failed"||batch.results.some(result=>result.unpublished?.length)?1:batch.status==="refused"?2:0;
   }
   const verify=keyword==="verify",directory=keyword==="rollback"?undefined:verify?cwd:resolve(cwd,rest[0]??"");
   if(rest.length<1||(directory!==undefined&&!(existsSync(directory)&&statSync(directory).isDirectory())))throw directory===undefined?refuseLandV1("usage","usage"):refuseLandV1("missing","stage.missing",{directory:rest[0]??""});
@@ -111,7 +121,7 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
   if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
   write(options.json?JSON.stringify(result,null,2):renderLandResultV1(result,shown));
   if(result.status==="landed"&&skipped.length&&landShadowStartV1(root,landCacheDirectoryV1(root,environment,policy),result.id,skipped,policy.recheck,environment))notice(text("recheck.shadow",{id:result.id}));
-  return result.status==="queued"||landRetryLaterV1(result)?3:result.status==="failed"?1:result.status==="refused"?2:0;
+  return result.status==="held"?4:result.status==="queued"||landRetryLaterV1(result)?3:result.status==="failed"||result.unpublished?.length?1:result.status==="refused"?2:0;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;
   notice(renderRepoErrorV1(error,language));

@@ -32,6 +32,7 @@ impl ArtifactPreparedOperationOutput {
     pub fn begin_close(&mut self){self.closing=true;}
     pub fn len(&self)->usize{self.bytes.len()}
     pub(crate) fn maximum_payload_bytes(&self)->usize{self.maximum_payload_bytes}
+    pub(crate) fn maximum_capacity_bytes(&self)->usize{self.maximum_capacity_bytes}
     pub fn allocated_bytes(&self)->usize{self.bytes.allocated_bytes()+self.contiguous.as_ref().map_or(0,Vec::capacity)}
     pub fn byte_at(&self,index:usize)->Option<u8>{self.bytes.get(index).copied()}
     /// 📖️ Copies the retained bytes from `offset` into `output`, whole page runs at a time, and returns how many it copied.

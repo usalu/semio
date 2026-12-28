@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { documentActivationLabel } from "@semio-tech/framework";
 import { useScopeState } from "../🟦️.tsx";
+import { createDocumentSwitchesV1 } from "../../../🔀️document-switch/🟦️.ts";
+import { inputRefusalNoticeTextV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import roleCases from "./🔣️.json";
 
 afterEach(cleanup);
@@ -12,13 +14,15 @@ function shell(locale: "en" | "de") {
   const shown: [string, string][] = [];
   const loads: { resolve(outcome: unknown): void; reject(error: Error): void }[] = [];
   const held = new Set<string>();
+  const dispatched = vi.fn(() => new Promise((resolve, reject) => { loads.push({ resolve, reject }); }));
   const app = { id: "editor", controllerId: "rewrite", modes: [], windowKinds: [], commands: [], actions: [], dialect: undefined };
   const core = {
     uiLocale: locale, uiTerminology: undefined, session: { app, viewState: {} }, focusedApp: app, focusedProgram: { pluginId: "trinity", instanceId: 1, appId: "editor", spawnedId: null },
     loadedPlugins: [{ handle: { pluginId: "trinity" }, manifest: { apps: [], examples: [] } }], localPrograms: [], osCommands: [], controlKeybindings: new Map(), locks: {}, extraWindowInstances: [],
     exampleOptionsRef: { current: [] }, committedExamplesByProgramRef: { current: new Map() }, openDocumentSessionsRef: { current: new Map() }, sharedSpaceAccessRef: { current: new Map() },
     artifactCreationChoiceRevisionRef: { current: undefined }, appLabelsOverlay: undefined, activateOnDemand: vi.fn(),
-    onAction: vi.fn(() => new Promise((resolve, reject) => { loads.push({ resolve, reject }); })),
+    onAction: dispatched, onActionStable: dispatched,
+    documents: { documentSwitchesV1: createDocumentSwitchesV1() }, sessionRef: { current: null },
     showTransientNotice: (message: string, kind: string) => void shown.push([kind, message]),
     holdTransientNotice: (message: string) => { held.add(message); return () => void held.delete(message); },
   };
@@ -33,10 +37,16 @@ function shell(locale: "en" | "de") {
     return { settled: async (settle: () => void) => { await act(async () => { settle(); await opening; }); } };
   };
   const opening = (example: string) => documentActivationLabel("openingExample", locale, { example });
-  return { shown, loads, held, open, opening };
+  return { shown, loads, held, open, opening, core };
 }
 
 describe("⏳️ the opening notice of an example", () => {
+  it("captures the exact originating program on the action", async () => {
+    const host = shell("en");
+    const load = await host.open("demo");
+    expect(host.core.onActionStable).toHaveBeenCalledWith(expect.objectContaining({ action: "setActiveExample", targetProgram: { pluginId: "trinity", appId: "editor", instanceId: 1, spawnedId: null } }));
+    await load.settled(() => host.loads[0]!.resolve({ kind: "applied" }));
+  });
   for (const locale of ["en", "de"] as const) {
     it(`stays while the load runs and leaves when it settled (${locale})`, async () => {
       const host = shell(locale);
@@ -63,7 +73,7 @@ describe("⏳️ the opening notice of an example", () => {
     const load = await host.open("demo");
     await load.settled(() => host.loads[0]!.reject(new Error("broken")));
     expect(host.held.size).toBe(0);
-    expect(host.shown).toEqual([["error", documentActivationLabel("exampleRefused", "en", { example: "demo", reason: "broken" })]]);
+    expect(host.shown).toEqual([["error", documentActivationLabel("exampleRefused", "en", { example: "demo", reason: inputRefusalNoticeTextV1("dispatch-failed", "en") })]]);
   });
 
   it("leaves when another choice cancels the load, and the cancelled load says nothing", async () => {

@@ -1,0 +1,20 @@
+{
+  "tools": [
+    "brush",
+    "eraser",
+    "fill",
+    "eyedropper"
+  ],
+  "model": [
+    "move",
+    "rotate",
+    "scale"
+  ],
+  "uv": [
+    "uvSelect",
+    "uvLasso",
+    "uvMove",
+    "uvRotate",
+    "uvScale"
+  ]
+}

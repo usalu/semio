@@ -99,7 +99,7 @@ fn marquee_face_preview_and_overlay_use_logical_face_ids() {
     update_marquee_preview(&mut state.camera, &mut state.selection, &mut state.scene, bounds);
     assert!(state.selection.marquee_preview_ids.iter().any(|id| id == "10" || id == "11"), "preview ids: {:?}", state.selection.marquee_preview_ids);
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, None, &mut lines);
     assert!(!lines.is_empty(), "face marquee preview should draw triangle edge lines");
 }
 
@@ -395,7 +395,7 @@ fn append_component_face_overlay_lines_include_hovered_face() {
     state.scene.meshes.insert("mesh-1".into(), mesh);
     state.scene.draws.push(SceneDraw3d { mesh_key: "mesh-1".into(), mesh_version: 0, instances: vec![Instance3d { component_source: None, id: "obj-1".into(), model: Mat4::identity(), color: [1.0, 1.0, 1.0, 1.0], selected: false, hovered: false, material: Default::default() }], shadow_role: Default::default() });
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, None, &mut lines);
     assert!(lines.len() >= 6, "hovered face should emit triangle edge lines, got {}", lines.len());
 }
 
@@ -759,7 +759,7 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
     let terrain=step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,grant,context);
     assert!(terrain.ownership.fits(grant));
     match terrain.step {
-        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context),
+        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context).expect("funded world retirement"),
         WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>false,
         WorldTerrainMeshPublicationStep::Fault(fault)=>panic!("typed terrain retirement refusal: {fault:?}"),
     }

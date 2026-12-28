@@ -14,6 +14,18 @@ use semio_s_artifact_stdio_xlsx_base_calculation::{NumericScalar,numeric_scalar_
 
 
 pub use semio_s_artifact_stdio_xlsx_base_direct_work::{DirectReferenceStep,DirectReferenceWork};
+pub use semio_s_artifact_stdio_xlsx_base_destination_work::DestinationProof;
+
+#[path = "stable-preview.rs"]
+pub mod stable_preview;
+#[path = "cell-owned-revision.rs"]
+pub mod cell_owned_revision;
+#[path = "cell-owned-work.rs"]
+pub mod cell_owned_work;
+#[path = "cache-address.rs"]
+pub mod cache_address;
+#[path = "owned-scalar-cache-update.rs"]
+pub mod owned_scalar_cache_update;
 
 #[path = "anchor-revision.rs"]
 pub mod array_anchor_revision;

@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "grants": [
+    1,
+    2,
+    3,
+    7,
+    64
+  ],
+  "cases": [
+    {
+      "id": "empty",
+      "text": "",
+      "rows": [],
+      "quoted": [],
+      "oracle": true
+    },
+    {
+      "id": "empty-record",
+      "text": "\r\n",
+      "rows": [
+        [
+          ""
+        ]
+      ],
+      "quoted": [
+        [
+          false
+        ]
+      ],
+      "oracle": false
+    },
+    {
+      "id": "multiline",
+      "text": "id,name\r\n1,\"first\r\nsecond\"\r\n2,\"A \"\"quoted\"\" name\"\r\n",
+      "rows": [
+        [
+          "id",
+          "name"
+        ],
+        [
+          "1",
+          "first\r\nsecond"
+        ],
+        [
+          "2",
+          "A \"quoted\" name"
+        ]
+      ],
+      "quoted": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "oracle": true
+    },
+    {
+      "id": "unicode-and-empty",
+      "text": "id,name,value\n1,Zürich,\n2,\"\",x",
+      "rows": [
+        [
+          "id",
+          "name",
+          "value"
+        ],
+        [
+          "1",
+          "Zürich",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "x"
+        ]
+      ],
+      "quoted": [
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          true,
+          false
+        ]
+      ],
+      "oracle": true
+    },
+    {
+      "id": "bare-cr",
+      "text": "a,b\rc,d\r",
+      "rows": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ],
+      "quoted": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "oracle": false
+    },
+    {
+      "id": "permissive-midfield-quote",
+      "text": "ab\"cd\",z",
+      "rows": [
+        [
+          "abcd",
+          "z"
+        ]
+      ],
+      "quoted": [
+        [
+          true,
+          false
+        ]
+      ],
+      "oracle": false
+    },
+    {
+      "id": "permissive-unterminated-quote",
+      "text": "a,\"unterminated",
+      "rows": [
+        [
+          "a",
+          "unterminated"
+        ]
+      ],
+      "quoted": [
+        [
+          false,
+          true
+        ]
+      ],
+      "oracle": false
+    }
+  ]
+}

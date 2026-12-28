@@ -1,0 +1,12 @@
+{
+  "layers": [
+    {
+      "role": "meta",
+      "leftDragPans": true,
+      "rightDragPans": true
+    }
+  ],
+  "dragPixels": 40,
+  "expectedLeftX": -40,
+  "expectedRightX": -80
+}

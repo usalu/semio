@@ -5,10 +5,16 @@
     "behind",
     "private"
   ],
+  "causes": {
+    "not-ready": "not-ready",
+    "no-headroom": "memory",
+    "behind": "replica-behind",
+    "private": "not-ready"
+  },
   "expected": [
-    "worker-0: declined (not-ready; execution: no-idle-machine, fault: not-ready)",
-    "worker-1: declined (no-headroom; execution: no-idle-machine, fault: no-headroom)",
-    "worker-2: declined (behind; execution: no-idle-machine, fault: behind)",
-    "worker-3: declined (refused; execution: no-idle-machine)"
+    "worker-0: declined (not-ready; execution: no-idle-machine, fault: not-ready, worker-0 refused after accepting, by not-ready)",
+    "worker-1: declined (no-headroom; execution: no-idle-machine, fault: no-headroom, worker-1 refused after accepting, by memory)",
+    "worker-2: declined (behind; execution: no-idle-machine, fault: behind, worker-2 refused after accepting, by replica-behind)",
+    "worker-3: declined (refused; execution: no-idle-machine, worker-3 refused after accepting, by not-ready)"
   ]
 }

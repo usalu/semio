@@ -11,6 +11,7 @@ mod matrix;
 #[path="🧱️primitive/🦀️.rs"]mod primitive;
 #[path="📦️product/🦀️.rs"]mod product;
 #[path="🧵️prepare/🦀️.rs"]pub mod preparation;
+#[path="style.rs"]pub mod style;
 use matrix::Mat4;
 use std::collections::{HashMap, HashSet};
 #[path="🧊️boolean/🦀️.rs"]
@@ -23,6 +24,7 @@ pub mod convex;
 use semio_s_artifact_stdio_ifc_geometry_rings as rings;
 
 type Point = [f64; 3];
+const EMPTY_CAMERA: (Point, Point) = ([1.5, -1.5, 1.2], [0.; 3]);
 pub const CURVE_RELATIVE_TOLERANCE: f64 = 0.001;
 pub const CURVE_SEGMENTS: usize = 72;
 type ProjectionResult<T> = Result<T, String>;
@@ -34,6 +36,24 @@ pub struct GeometryMesh {
     pub label: String,
     pub vertices: Vec<Point>,
     pub triangles: Vec<[u32; 3]>,
+    pub style: Option<GeometryItemStyle>,
+}
+
+/// 🎨️ Appearance of a direct IFC representation item on its own mesh.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GeometryItemStyle {
+    pub item: u64,
+    pub rgba: [f64; 4],
+}
+
+impl GeometryMesh {
+    fn publication_id(&self) -> String {
+        let id = format!("ifc-{}-{}", self.product, self.representation);
+        match self.style {
+            Some(style) => format!("{id}-item-{}", style.item),
+            None => id,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -65,6 +85,17 @@ pub struct GeometryScene {
     pub work: usize,
 }
 
+/// 🖼️ Admitted IFC mesh and instance lanes with the camera and projection diagnostics.
+pub struct GeometryPresentation {
+    pub meshes_json: String,
+    pub instances_json: String,
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    pub issues: Vec<GeometryIssue>,
+    pub status: GeometryStatus,
+    pub work: usize,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct GeometryLimits {
     pub work: usize,
@@ -88,25 +119,55 @@ pub struct GeometryProgress {
 impl GeometryScene {
     /// 📷️ Refuses public mesh values that cannot produce finite indexed payloads and a camera.
     pub fn payload_issue(&self) -> Option<GeometryIssue> {
-        if self.status != GeometryStatus::Complete { return None; }
+        self.validated_camera().err()
+    }
+
+    fn validated_camera(&self) -> Result<(Point, Point), GeometryIssue> {
+        if self.status != GeometryStatus::Complete { return Ok(EMPTY_CAMERA); }
         for mesh in &self.meshes {
-            if mesh.vertices.iter().flatten().any(|value| !value.is_finite()) { return Some(GeometryIssue { entity: mesh.product, reason: "nonfinite-mesh-coordinate".into() }); }
-            if mesh.triangles.iter().any(|triangle| triangle.iter().any(|&index| index as usize >= mesh.vertices.len()) || triangle[0] == triangle[1] || triangle[1] == triangle[2] || triangle[2] == triangle[0]) { return Some(GeometryIssue { entity: mesh.product, reason: "invalid-mesh-index".into() }); }
+            if mesh.style.is_some_and(|style| style.item == 0 || !style.rgba.into_iter().all(|channel| (0. ..=1.).contains(&channel))) {
+                return Err(GeometryIssue { entity: mesh.product, reason: "invalid-mesh-style".into() });
+            }
+            if mesh.vertices.iter().flatten().any(|value| !value.is_finite()) { return Err(GeometryIssue { entity: mesh.product, reason: "nonfinite-mesh-coordinate".into() }); }
+            if mesh.triangles.iter().any(|triangle| triangle.iter().any(|&index| index as usize >= mesh.vertices.len()) || triangle[0] == triangle[1] || triangle[1] == triangle[2] || triangle[2] == triangle[0]) { return Err(GeometryIssue { entity: mesh.product, reason: "invalid-mesh-index".into() }); }
         }
-        if payload_camera(self.bounds().unwrap_or([[0.; 3]; 2])).is_none() { return Some(GeometryIssue { entity: 0, reason: "unrepresentable-camera-range".into() }); }
+        let camera = payload_camera(self.bounds().unwrap_or([[0.; 3]; 2])).ok_or_else(|| GeometryIssue { entity: 0, reason: "unrepresentable-camera-range".into() })?;
         for mesh in &self.meshes {
             let origin = mesh.vertices.first().copied().unwrap_or([0.; 3]);
             let extent = mesh.vertices.iter().flat_map(|point| subtract(*point, origin)).map(f64::abs).fold(0., f64::max);
             for triangle in &mesh.triangles {
                 let [a, b, c] = triangle.map(|index| mesh.vertices[index as usize]);
                 let normal = cross(subtract(b, a).map(|value| value / extent), subtract(c, a).map(|value| value / extent));
-                if normal.iter().any(|value| !value.is_finite()) || normal.iter().all(|value| *value == 0.) { return Some(GeometryIssue { entity: mesh.product, reason: "unrepresentable-mesh-normal".into() }); }
+                if normal.iter().any(|value| !value.is_finite()) || normal.iter().all(|value| *value == 0.) { return Err(GeometryIssue { entity: mesh.product, reason: "unrepresentable-mesh-normal".into() }); }
             }
         }
-        None
+        Ok(camera)
     }
+
+    /// 📦️ Validates the shared inputs once for both lanes before emitting any representation geometry.
+    pub fn into_presentation(mut self) -> GeometryPresentation {
+        let (position, target) = match self.validated_camera() {
+            Ok(camera) => camera,
+            Err(issue) => {
+                self.issues.push(issue);
+                self.status = GeometryStatus::Limited;
+                EMPTY_CAMERA
+            }
+        };
+        let (meshes_json, instances_json) = if self.status == GeometryStatus::Complete {
+            (self.encode_meshes(), self.encode_instances())
+        } else {
+            ("[]".into(), "[]".into())
+        };
+        GeometryPresentation { meshes_json, instances_json, position, target, issues: self.issues, status: self.status, work: self.work }
+    }
+
     pub fn meshes_json(&self) -> String {
         if self.status!=GeometryStatus::Complete || self.payload_issue().is_some(){return "[]".into();}
+        self.encode_meshes()
+    }
+
+    fn encode_meshes(&self) -> String {
         let meshes: Vec<semio_framework_pack_json::Value> = self.meshes.iter().map(|mesh| {
             let mut normals = vec![[0.; 3]; mesh.vertices.len()];
             let origin = mesh.vertices.first().copied().unwrap_or([0.; 3]);
@@ -121,24 +182,38 @@ impl GeometryScene {
             let positions: Vec<f64> = mesh.vertices.iter().flatten().copied().collect();
             let normals: Vec<f64> = normals.into_iter().flat_map(|normal| normalize(normal).unwrap_or([0.; 3])).collect();
             let indices: Vec<u32> = mesh.triangles.iter().flatten().copied().collect();
-            semio_framework_pack_json::json!({ "id": format!("ifc-{}-{}", mesh.product, mesh.representation), "role": "solid", "data": { "positions": positions, "normals": normals, "indices": indices, "edgePositions": [] } })
+            semio_framework_pack_json::json!({ "id": mesh.publication_id(), "role": "solid", "data": { "positions": positions, "normals": normals, "indices": indices, "edgePositions": [] } })
         }).collect();
         semio_framework_pack_json::to_string(&semio_framework_pack_json::array(meshes))
     }
 
     pub fn instances_json(&self) -> String {
         if self.status!=GeometryStatus::Complete || self.payload_issue().is_some(){return "[]".into();}
-        let instances: Vec<semio_framework_pack_json::Value> = self.meshes.iter().map(|mesh| semio_framework_pack_json::json!({
-            "id": format!("ifc-{}-{}", mesh.product, mesh.representation), "interactionId": format!("ifc-{}", mesh.product),
-            "meshId": format!("ifc-{}-{}", mesh.product, mesh.representation), "position": [0., 0., 0.],
-            "rotation": [0., 0., 0., 1.], "scale": [1., 1., 1.], "label": mesh.label.clone(), "smoothShading": false
-        })).collect();
+        self.encode_instances()
+    }
+
+    fn encode_instances(&self) -> String {
+        let instances: Vec<semio_framework_pack_json::Value> = self.meshes.iter().map(|mesh| {
+            let id = mesh.publication_id();
+            let mut value = semio_framework_pack_json::json!({
+                "id": id.clone(), "interactionId": format!("ifc-{}", mesh.product), "meshId": id, "position": [0., 0., 0.],
+                "rotation": [0., 0., 0., 1.], "scale": [1., 1., 1.], "label": mesh.label.clone(), "smoothShading": false
+            });
+            if let Some(GeometryItemStyle { rgba: [red, green, blue, opacity], .. }) = mesh.style {
+                let [red, green, blue] = [red, green, blue].map(|channel| (channel * 255.).round() as u8);
+                if let Some(fields) = value.as_object_mut() {
+                    let _ = fields.insert("color", semio_framework_pack_json::json!(format!("#{red:02x}{green:02x}{blue:02x}")));
+                    let _ = fields.insert("opacity", semio_framework_pack_json::json!(opacity));
+                }
+            }
+            value
+        }).collect();
         semio_framework_pack_json::to_string(&semio_framework_pack_json::array(instances))
     }
 
     pub fn camera(&self) -> (Point, Point) {
         let bounds = if self.status == GeometryStatus::Complete { self.bounds().unwrap_or([[0.; 3]; 2]) } else { [[0.; 3]; 2] };
-        payload_camera(bounds).unwrap_or(([1.5, -1.5, 1.2], [0.; 3]))
+        payload_camera(bounds).unwrap_or(EMPTY_CAMERA)
     }
 
     pub fn bounds(&self) -> Option<[Point; 2]> {
@@ -169,7 +244,7 @@ pub fn project_with<G:GeometryGraph>(graph: &G, limits: GeometryLimits, progress
 }
 
 pub fn project_controlled<G:GeometryGraph>(graph: &G, limits: GeometryLimits, progress: &mut dyn FnMut(GeometryProgress) -> GeometryControl) -> GeometryScene {
-    let mut projector = Projector { entities: HashMap::new(), limits, progress, scene: GeometryScene::default(), vertices: 0, triangles: 0, vertex_indices: HashMap::new(), openings:HashMap::new(), standard:graph.standard() };
+    let mut projector = Projector { entities: HashMap::new(), styles: style::DirectStyleIndex::new(), limits, progress, scene: GeometryScene::default(), vertices: 0, triangles: 0, vertex_indices: HashMap::new(), openings:HashMap::new(), standard:graph.standard() };
     if projector.tick().is_err() { return projector.scene; }
     for index in 0..graph.len() {
         let Some(entity)=graph.entity(index) else {projector.scene.issues.push(GeometryIssue{entity:0,reason:"missing-graph-instance".into()});return projector.scene;};
@@ -178,6 +253,7 @@ pub fn project_controlled<G:GeometryGraph>(graph: &G, limits: GeometryLimits, pr
             projector.scene.issues.push(GeometryIssue { entity: entity.id, reason: "duplicate-entity-id".into() });
             return projector.scene;
         }
+        projector.styles.observe(entity);
     }
     let mut excluded:HashMap<u64,String> = HashMap::new();
     for index in 0..graph.len() {
@@ -222,6 +298,7 @@ fn product_hint<V:GeometryValue>(standard:GeometryStandard,entity:GeometryEntity
 
 struct Projector<'a, 'b,V:GeometryValue> {
     entities: HashMap<u64, GeometryEntity<'a,V>>,
+    styles: style::DirectStyleIndex,
     standard:GeometryStandard,
     openings:HashMap<u64,Vec<u64>>,
     limits: GeometryLimits,
@@ -338,14 +415,58 @@ impl<'a, 'b,V:GeometryValue> Projector<'a, 'b,V> {
             let items = self.references(representation, 3)?;
             let context = reference(representation, 0);
             let transform = if let Some(context) = context { self.context(context, 0)?.mul(&placement) } else { placement.clone() };
+            let mut styled_items = Vec::new();
+            let base_items = if self.styles.is_empty() {
+                items
+            } else {
+                let mut unstyled = Vec::new();
+                let mut styled_ids = HashSet::new();
+                for item in items {
+                    match self.item_style(product, item)? {
+                        Some(style) if styled_ids.insert(style.item) => styled_items.push(style),
+                        Some(_) => return Err("duplicate-styled-representation-item".into()),
+                        None => unstyled.push(item),
+                    }
+                }
+                unstyled
+            };
             self.vertex_indices.clear();
-            let mut mesh = GeometryMesh { product: product.id, representation: id, label: product.args.get(2).and_then(V::as_str).unwrap_or(product.name).chars().take(256).collect(), ..GeometryMesh::default() };
+            let label: String = product.args.get(2).and_then(V::as_str).unwrap_or(product.name).chars().take(256).collect();
+            let mut mesh = GeometryMesh { product: product.id, representation: id, label: label.clone(), ..GeometryMesh::default() };
             let mut path = HashSet::new();
-            for item in items { self.item(item, &transform, &mut mesh, &mut path)?; }
+            for item in base_items { self.item(item, &transform, &mut mesh, &mut path)?; }
             if !mesh.triangles.is_empty() { meshes.push(mesh); }
+            for style in styled_items {
+                self.vertex_indices.clear();
+                let mut mesh = GeometryMesh { product: product.id, representation: id, label: label.clone(), style: Some(style), ..GeometryMesh::default() };
+                self.item(style.item, &transform, &mut mesh, &mut path)?;
+                if !mesh.triangles.is_empty() { meshes.push(mesh); }
+            }
         }
         if meshes.is_empty() { return Err("no-supported-body-geometry".into()); }
         Ok(meshes)
+    }
+
+    fn item_style(&mut self, product: GeometryEntity<'_, V>, item: u64) -> ProjectionResult<Option<GeometryItemStyle>> {
+        self.tick()?;
+        let matched = self.styles.lookup(item);
+        if !matched.is_present() { return Ok(None); }
+        let name = self.entity(item)?.name;
+        let result = if self.openings.contains_key(&product.id) || matches!(product.name, "IFCOPENINGELEMENT" | "IFCOPENINGSTANDARDCASE") {
+            Err("style-opening-provenance-unsupported".into())
+        } else if !matches!(name, "IFCEXTRUDEDAREASOLID" | "IFCBLOCK") {
+            Err("style-item-provenance-unsupported".into())
+        } else {
+            style::resolve_direct(matched, self.standard, &mut |id| self.entity(id))
+        };
+        match result {
+            Ok(rgba) => Ok(rgba.map(|rgba| GeometryItemStyle { item, rgba })),
+            Err(reason) if self.scene.status != GeometryStatus::Complete => Err(reason),
+            Err(reason) => {
+                self.scene.issues.push(GeometryIssue { entity: item, reason });
+                Ok(None)
+            }
+        }
     }
 
     fn product(&mut self,product:GeometryEntity<'_,V>,shape:GeometryEntity<'_,V>)->ProjectionResult<()>{
@@ -662,6 +783,36 @@ impl<'a, 'b,V:GeometryValue> Projector<'a, 'b,V> {
         Ok(polygon)
     }
 
+    fn i_profile(&mut self, entity: GeometryEntity<'a, V>, position: Option<u64>) -> ProjectionResult<Vec<Point>> {
+        if self.standard != GeometryStandard::Ifc4 || entity.constituent_count != 1 || entity.args.len() != 10 || entity.args.first().and_then(V::as_enum) != Some("AREA") { return Err("invalid-i-profile-declaration".into()); }
+        if !entity.args.get(8).is_some_and(V::is_unset) || !entity.args.get(9).is_some_and(V::is_unset) { return Err("i-profile-flange-edge-or-slope-unsupported".into()); }
+        let (width, depth, web, flange, radius) = (required_real(entity, 3)?, required_real(entity, 4)?, required_real(entity, 5)?, required_real(entity, 6)?, optional_real(entity, 7, 0.)?);
+        if width <= 0. || depth <= 0. || web <= 0. || flange <= 0. || web >= width || 2. * flange >= depth || radius < 0. || radius > 0. && (radius >= (width - web) / 2. || radius >= (depth - 2. * flange) / 2.) { return Err("invalid-i-profile-dimensions".into()); }
+        if let Some(id) = position { if self.entity(id)?.name != "IFCAXIS2PLACEMENT2D" { return Err("profile-placement-must-be-2d".into()); } }
+        let transform = if let Some(id) = position { self.axis(id)? } else { Mat4::identity() };
+        let (w, d, u, t, r) = (width / 2., depth / 2., web / 2., flange, radius);
+        let mut points = vec![[-w, -d, 0.], [w, -d, 0.], [w, -d + t, 0.]];
+        if r == 0. {
+            points.extend([[u,-d+t,0.],[u,d-t,0.],[w,d-t,0.],[w,d,0.],[-w,d,0.],[-w,d-t,0.],[-u,d-t,0.],[-u,-d+t,0.],[-w,-d+t,0.]]);
+        } else {
+            let q = r / 2_f64.sqrt();
+            for (index, (start, middle, end)) in [
+                ([u+r,-d+t,0.], [u+r-q,-d+t+r-q,0.], [u,-d+t+r,0.]),
+                ([u,d-t-r,0.], [u+r-q,d-t-r+q,0.], [u+r,d-t,0.]),
+                ([-u-r,d-t,0.], [-u-r+q,d-t-r+q,0.], [-u,d-t-r,0.]),
+                ([-u,-d+t+r,0.], [-u-r+q,-d+t+r-q,0.], [-u-r,-d+t,0.]),
+            ].into_iter().enumerate() {
+                if index == 2 { points.extend([[w,d-t,0.],[w,d,0.],[-w,d,0.],[-w,d-t,0.]]); }
+                points.push(start);
+                points.extend(self.arc_points(start, middle, end)?);
+            }
+            points.push([-w,-d+t,0.]);
+        }
+        let mut output = Vec::with_capacity(points.len());
+        for point in points { self.tick()?; let point = transform.transform_point(point); if !point.iter().all(|value| value.is_finite()) { return Err("nonfinite-i-profile".into()); } output.push(point); }
+        Ok(output)
+    }
+
     fn rounded_rectangle(&mut self,entity:GeometryEntity<'a,V>,position:Option<u64>)->ProjectionResult<Vec<Point>>{
         if entity.args.len()!=6||entity.args.first().and_then(V::as_enum)!=Some("AREA"){return Err("invalid-rounded-rectangle-profile".into());}let(x,y,r)=(required_real(entity,3)?/2.,required_real(entity,4)?/2.,required_real(entity,5)?);if x<=0.||y<=0.||r<=0.||r>x||r>y{return Err("invalid-rounded-rectangle-radius-or-dimensions".into());}if let Some(id)=position{if self.entity(id)?.name!="IFCAXIS2PLACEMENT2D"{return Err("profile-placement-must-be-2d".into());}}let transform=if let Some(id)=position{self.axis(id)?}else{Mat4::identity()};let centers=[[x-r,-y+r,0.],[x-r,y-r,0.],[-x+r,y-r,0.],[-x+r,-y+r,0.]];let cardinal=[[0.,-1.,0.],[1.,0.,0.],[0.,1.,0.],[-1.,0.,0.],[0.,-1.,0.]];let segments=CURVE_SEGMENTS/4;let mut points=Vec::new();for corner in 0..4{for i in 0..=segments{self.tick()?;let angle=(corner as f64-1.)*std::f64::consts::PI/2.+i as f64*std::f64::consts::PI/2./segments as f64;let d=if i==0{cardinal[corner]}else if i==segments{cardinal[corner+1]}else{[angle.cos(),angle.sin(),0.]};let point=transform.transform_point(add(centers[corner],scale(d,r)));if points.last()!=Some(&point){points.push(point);}}}if points.len()>1&&points.first()==points.last(){points.pop();}Ok(points)
     }
@@ -671,6 +822,7 @@ impl<'a, 'b,V:GeometryValue> Projector<'a, 'b,V> {
         let name = entity.name.clone();
         let position = optional_reference(entity, 2)?;
         match name {
+            "IFCISHAPEPROFILEDEF"=>self.i_profile(entity,position),
             "IFCROUNDEDRECTANGLEPROFILEDEF"=>self.rounded_rectangle(entity,position),
             "IFCCIRCLEPROFILEDEF" | "IFCELLIPSEPROFILEDEF" => {
                 if entity.args.first().and_then(V::as_enum)!=Some("AREA") { return Err("profile-must-be-area".into()); }

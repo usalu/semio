@@ -1,0 +1,24 @@
+{
+ "plan": "centre-line-frame",
+ "owner": "a063",
+ "after": [
+  "centre-line-point"
+ ],
+ "complete": true,
+ "note": "The frame query answers centre lines; app law. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-frame-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🎯️query/🦀️.rs",
+   "find": "if q.slot==2{self.rectangle=None;self.phase=\"nodes\";return Ok(());}",
+   "replace": "if q.slot==2{if q.contour>=regions.lines.len(){self.rectangle=None;self.phase=\"nodes\";}else if q.edge<regions.line_slots(q.contour){let hit=regions.line_piece(q.contour,q.edge).is_some_and(|piece|piece.meets_rectangle(q.min,q.max));q.edge+=1;if hit{self.admit(self.active)?;self.rectangle=None;self.phase=\"nodes\";}}else{q.contour+=1;q.edge=0;}return Ok(());}"
+  },
+  {
+   "id": "centre-line-frame-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🎨️ The painted record of the layer `held`.",
+   "replace": "/// ⬛️ A frame drawn to the left takes a stroked path it touches, and not one whose angle it only lies in.\n#[semio_framework_async_macros::async_test]\nasync fn a_crossing_frame_takes_a_stroke_it_touches() {\n    for (from, to, expected) in [([-80.0, -40.0], [-110.0, -80.0], vec![\"line\"]), ([-70.0, -10.0], [-130.0, -40.0], vec![])] {\n        let (mut app, meta) = lined_app().await;\n        assert_eq!(dragged(&mut app, &meta, from, to).await, expected, \"{from:?} to {to:?}\");\n    }\n}\n\n/// 🎨️ The painted record of the layer `held`."
+  }
+ ]
+}

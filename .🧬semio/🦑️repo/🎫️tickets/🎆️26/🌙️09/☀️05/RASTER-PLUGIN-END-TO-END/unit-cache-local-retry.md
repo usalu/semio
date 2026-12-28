@@ -1,0 +1,9 @@
+# Local unit-cache retry inspection
+
+Frozen source: `/Users/ueli/.l/raster/o/3f08/c/4f880279eecb`. Read-only source inspection; no build or retry was run.
+
+`SEMIO_UNIT_CACHE_REMOTE=off` selects local wrapper mode (`🚪️launch/🟦️.ts:32`) and disables fleet client configuration (`🛰️fleet/📡️client/🟦️.ts:37`). Native session retains the same scheduler/compiler chain (`🔗️native-chain/🟦️.ts`). Both `📜️core.ts:292` and `📜️script.ts:300` derive the local key using `localKeyV1(keyInput, roots, sensitive)`; both query and publish the same local store using `settings.root` and the derived key. Thus published entries can be reused by an official same-snapshot retry with the same cache root, provided their inputs and validation still match. This does not guarantee hits: entries can be absent, evicted, incomplete, or fail restoration and closure checks.
+
+The key hashes policy namespace, toolchain identity, normalized rustc arguments, source digest, named extern/native identities, selected and source-observed environment, and compilation output-determinism contract version (`🔏️key/🟦️.ts:255`). Root paths are made portable; real path-sensitive output scope is added when needed (`🛰️fleet/🪪️identity/🟦️.ts:155`). Snapshot frame, recorded remap name, and output-root scan version can enter the environment component. Fixed selected names are CARGO_CRATE_NAME, CARGO_BIN_NAME, CARGO_MANIFEST_DIR, RUSTC_BOOTSTRAP, MACOSX_DEPLOYMENT_TARGET, IPHONEOS_DEPLOYMENT_TARGET, CARGO_PKG_* and, for linked units, SDKROOT. `SEMIO_UNIT_CACHE_REMOTE` is not among those, but a source explicitly observing it can add it to the key.
+
+The remote key additionally wraps the portable key with fleet namespace and platform; it is distinct from the local key. Turning remote off disables fleet lookups, claims and uploads, but does not establish a measured speedup or eliminate local manifest work.

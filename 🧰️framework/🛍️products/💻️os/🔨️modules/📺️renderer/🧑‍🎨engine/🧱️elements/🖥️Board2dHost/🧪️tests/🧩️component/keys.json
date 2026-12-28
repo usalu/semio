@@ -1,0 +1,20 @@
+[
+  {"name": "next", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "next"},
+  {"name": "previous", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": true, "modified": false, "changed": true, "expected": "previous"},
+  {"name": "no change", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": false, "expected": "pass"},
+  {"name": "inactive brush", "key": "Tab", "hover": true, "armed": false, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass"},
+  {"name": "outside", "key": "Tab", "hover": false, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass"},
+  {"name": "open slot", "key": "Tab", "hover": false, "armed": false, "menu": true, "shift": false, "modified": false, "changed": true, "expected": "next"},
+  {"name": "modified", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": true, "changed": true, "expected": "pass"},
+  {"name": "other key", "key": "Enter", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass"},
+  {"name": "cancel", "key": "Escape", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "cancel"},
+  {"name": "idle", "key": "Escape", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": false, "expected": "pass"},
+  {"name": "foreign pane", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "origin": "other"},
+  {"name": "foreign escape", "key": "Escape", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "origin": "other"},
+  {"name": "field", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "origin": "input"},
+  {"name": "widget", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "origin": "button"},
+  {"name": "composing", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "composing": true},
+  {"name": "handled", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "handled": true},
+  {"name": "missing session capability", "key": "Tab", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "missing": true},
+  {"name": "dialog escape", "key": "Escape", "hover": true, "armed": true, "menu": false, "shift": false, "modified": false, "changed": true, "expected": "pass", "origin": "dialog"}
+]

@@ -344,7 +344,7 @@ impl WorldTerrainMeshCursor {
             WorldTerrainMeshPhase::Begin => {
                 let items = self.triangle_count().checked_mul(3).ok_or(WorldDynamicFault::InstanceCapacity)?;
                 if items == 0 { self.phase = WorldTerrainMeshPhase::RetireSource; return Ok((WorldTerrainMeshStep::Pending, progress)); }
-                let schema = Mesh3dSchema { vertices: items, indices: items, face_ids:0, vertex_ids:0, edges:0, edge_ids:0, uvs:0, colors:items, surface_uvs:[0;4], tangents:0 };
+                let schema = Mesh3dSchema { vertices: items, indices: items, face_ids:0, vertex_ids:0, edges:0, edge_ids:0, edge_vertex_ids: 0, uvs:0, colors:items, surface_uvs:[0;4], tangents:0 };
                 let (token, receipt) = mesh3d_begin(self.generation, self.source_revision, schema, grant).map_err(Self::mesh_fault)?;
                 self.owner = WorldPlaceholderOwner::Writing(token);
                 progress = receipt;

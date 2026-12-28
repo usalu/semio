@@ -247,6 +247,45 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+
+    /// 🏗️ LAW: a caller that lends more than one preparation step still ends an unfundable producer build in its typed fault.
+    #[semio_framework_async_macros::async_test]
+    async fn an_unfundable_producer_build_faults_when_the_caller_lends_more_than_preparation() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let poor = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let poor_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: poor, maintenance: poor, close: poor };
+        let rich_policy = artifact_app_laws::fixture_mounted_policy();
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = Box::pin(VcsArtifactApp::<TestApp, store::NoMembers>::with_registry(TestApp::<false>::default(), semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::migrated_contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), poor_policy, &mut identity)).await.expect("the reference snapshot births");
+        artifact_app_laws::settle_store_constructor(&mut app, poor_policy);
+        app.bind_instance_id(meta().instance_id).await;
+        let _ = artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::Increment, &meta(), rich_policy, &mut identity, cx).await.expect("the admission itself is funded");
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.retained_grant());
+        let host_turn = artifact_app_laws::arm_host_turn_grant(semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
+        for _ in 0..4096 {
+            if semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app).contains(" Worker ") { break }
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("the funded turn is renewed");
+            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("a funded drive is no fault");
+        }
+        assert!(semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app).contains(" Worker "), "the admitted operation reaches its worker stage");
+        assert!(fresh_grant.maximum_items > poor.maximum_items && fresh_grant.maximum_copy_bytes > poor.maximum_copy_bytes, "the caller lends more than one preparation step");
+        for _ in 0..512 {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("the untouched turn is renewed");
+            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("an unfundable build is contained");
+        }
+        let settled = semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app);
+        assert!(!settled.contains(" Worker ") || settled.contains("term=true"), "the unfundable build left its worker stage under a generous caller grant: {settled}");
+        drop(host_turn);
+        artifact_app_laws::close_registered_fixture_app(&mut app, rich_policy, cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn a_streamed_tick_reports_only_its_own_new_operation() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

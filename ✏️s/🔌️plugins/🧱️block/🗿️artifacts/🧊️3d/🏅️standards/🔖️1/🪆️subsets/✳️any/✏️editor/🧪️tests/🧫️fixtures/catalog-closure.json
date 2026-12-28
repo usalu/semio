@@ -1,0 +1,10 @@
+{
+  "slot": "catalog",
+  "artifactKind": "s.stdio.semio",
+  "standard": "v1",
+  "subset": "kit",
+  "addedKinds": 1,
+  "emptyCatalogId": "catalog-4f53cda18c2baa0c",
+  "forestCatalogId": "catalog-229dd25042791116",
+  "capsuleCatalogId": "catalog-8d421fac84ff7c6c"
+}

@@ -1,0 +1,50 @@
+/** 🧪️ Blob frames against the shared vectors, with `protobufjs` (LEB128 varints and length-prefixed bytes) and `@noble/hashes`
+ * (BLAKE3) as independent oracles. */
+import { expect, test } from "bun:test";
+import { blake3 } from "@noble/hashes/blake3.js";
+import { Writer } from "protobufjs/minimal.js";
+import { decodeBlobReplyFrame, decodeBlobRequestFrame, encodeBlobReplyFrame, encodeBlobRequestFrame, type BlobReply, type BlobRequest } from "../🟦️.ts";
+import fixture from "./🧫️fixtures/🔣️.json";
+
+const bytesOf = (hex: string): Uint8Array => new Uint8Array(Buffer.from(hex, "hex"));
+const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+const framed = <T>(value: unknown): T => {
+  const frame = value as Record<string, unknown>;
+  return (typeof frame.bytes === "string" ? { ...frame, bytes: bytesOf(frame.bytes) } : frame) as T;
+};
+
+test("the content address is the BLAKE3 of the raw bytes", () => {
+  expect(hexOf(blake3(bytesOf(fixture.content.hex)))).toBe(fixture.content.hash);
+});
+
+test("the put frame equals one assembled with protobufjs primitives", () => {
+  const content = bytesOf(fixture.content.hex);
+  const head = Writer.create().uint32(0).uint32(8).uint32(1).finish();
+  const tail = Writer.create().uint32(0).bytes(content).finish();
+  const oracle = Buffer.concat([head, blake3(content), tail]);
+  expect(hexOf(encodeBlobRequestFrame({ kind: "put", hash: fixture.content.hash, encoding: "raw", bytes: content }, "command"))).toBe(oracle.toString("hex"));
+});
+
+test("a query number is a LEB128 varint", () => {
+  const oracle = Writer.create().uint32(0).uint32(8).uint32(0).uint64(300).uint32(0).finish();
+  expect(hexOf(encodeBlobRequestFrame({ kind: "query", request: 300, hashes: [] }, "command"))).toBe(hexOf(oracle));
+});
+
+for (const row of fixture.requests)
+  test(`request ${row.name} encodes and decodes`, () => {
+    const request = framed<BlobRequest>(row.frame);
+    expect(hexOf(encodeBlobRequestFrame(request, "command"))).toBe(row.hex);
+    expect(decodeBlobRequestFrame(bytesOf(row.hex))).toEqual({ lane: "command", request });
+  });
+
+for (const row of fixture.replies)
+  test(`reply ${row.name} encodes and decodes`, () => {
+    const reply = framed<BlobReply>(row.frame);
+    expect(hexOf(encodeBlobReplyFrame(reply, "command"))).toBe(row.hex);
+    expect(decodeBlobReplyFrame(bytesOf(row.hex))).toEqual({ lane: "command", reply });
+  });
+
+for (const row of fixture.malformed)
+  test(`refuses ${row.name}`, () => {
+    expect(() => (row.side === "request" ? decodeBlobRequestFrame : decodeBlobReplyFrame)(bytesOf(row.hex))).toThrow();
+  });

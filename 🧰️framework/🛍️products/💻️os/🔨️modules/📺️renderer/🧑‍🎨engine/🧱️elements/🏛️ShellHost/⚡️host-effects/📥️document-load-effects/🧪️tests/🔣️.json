@@ -6,7 +6,29 @@
   "generation": "7",
   "operationHex": "000000000000002a",
   "generationHex": "0000000000000007",
+  "signedImportOutcomes": [
+    { "id": "committed", "fault": null, "notice": null, "cancel": false },
+    { "id": "commit-after-cancel", "fault": null, "notice": null, "cancel": true },
+    { "id": "cancelled", "fault": "interactive-job.cancelled", "notice": "import-cancelled", "cancel": true },
+    { "id": "cancel-after-admission", "fault": "interactive-job.cancelled", "notice": "import-cancelled", "cancel": true },
+    { "id": "fault", "fault": "lowpoly.import-invalid", "notice": null, "cancel": false },
+    { "id": "stale", "fault": "interactive-job.stale", "notice": null, "cancel": false },
+    { "id": "unconfirmed", "fault": "unconfirmed", "notice": "import-unconfirmed", "cancel": false },
+    { "id": "owner-retired", "fault": null, "notice": null, "cancel": false }
+  ],
   "fileName": "image.png",
+  "lowpolyPaintImport": { "name": "layer.png", "width": 160, "height": 160, "seed": 1597463007, "rawLimit": 8388608, "payloadLimit": 11185068 },
+  "modelImportOutcomes": [
+    { "id": "committed", "fault": null, "notice": null, "published": 1 },
+    { "id": "owner-replaced", "fault": null, "notice": null, "published": 0 },
+    { "id": "commit-after-cancel", "fault": null, "notice": null, "published": 1 },
+    { "id": "cancel-after-admission", "fault": "interactive-job.cancelled", "notice": "import-cancelled", "published": 0 },
+    { "id": "fault-after-cancel", "fault": "lowpoly.import-invalid", "notice": "import-failed", "published": 0 },
+    { "id": "failed", "fault": "lowpoly.import-invalid", "notice": "import-failed", "published": 0 },
+    { "id": "guest-refusal", "fault": "guest-refusal", "notice": null, "published": 0 },
+    { "id": "cancelled", "fault": "interactive-job.cancelled", "notice": "import-cancelled", "published": 0 },
+    { "id": "unconfirmed", "fault": "unconfirmed", "notice": "import-unconfirmed", "published": 0 }
+  ],
   "payload": "data:image/png;base64,AA==",
   "signedRefusal": {
     "encodedCharacters": 70000,
@@ -90,5 +112,77 @@
         "fault": null
       }
     ]
-  }
+  },
+  "stagingCancellation": [
+    {
+      "id": "partial-acknowledged",
+      "when": 0,
+      "delivery": "ack",
+      "cleanup": "ack",
+      "retire": false,
+      "expected": "import-cancelled",
+      "chunks": 1,
+      "cancels": 1
+    },
+    {
+      "id": "partial-ack-unknown",
+      "when": 0,
+      "delivery": "reject",
+      "cleanup": "ack",
+      "retire": false,
+      "expected": "import-cancelled",
+      "chunks": 1,
+      "cancels": 1
+    },
+    {
+      "id": "final-ack-unknown",
+      "when": 2,
+      "delivery": "reject",
+      "cleanup": "ack",
+      "retire": false,
+      "expected": "import-unconfirmed",
+      "chunks": 3,
+      "cancels": 1
+    },
+    {
+      "id": "cleanup-refused",
+      "when": 0,
+      "delivery": "ack",
+      "cleanup": "reject",
+      "retire": false,
+      "expected": "import-unconfirmed",
+      "chunks": 1,
+      "cancels": 1
+    },
+    {
+      "id": "retired-owner",
+      "when": 0,
+      "delivery": "ack",
+      "cleanup": "ack",
+      "retire": true,
+      "expected": null,
+      "chunks": 1,
+      "cancels": 0
+    },
+    {
+      "id": "begin-ack-unknown",
+      "when": -1,
+      "delivery": "begin-unknown",
+      "cleanup": "ack",
+      "retire": false,
+      "expected": "import-cancelled",
+      "chunks": 0,
+      "cancels": 0
+    }
+  ],
+  "localFinalCancellation": [
+    {
+      "cancelled": true,
+      "expected": "cancelled"
+    },
+    {
+      "cancelled": false,
+      "expected": "unknown"
+    }
+  ]
 }

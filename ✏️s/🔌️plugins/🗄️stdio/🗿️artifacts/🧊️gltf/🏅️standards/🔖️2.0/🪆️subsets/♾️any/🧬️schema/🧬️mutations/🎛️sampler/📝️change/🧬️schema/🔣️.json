@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-sampler/schema.json",
+  "title": "GltfChangeSamplerPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sampler",
+    "name",
+    "magFilter",
+    "minFilter",
+    "wrapS",
+    "wrapT"
+  ],
+  "properties": {
+    "sampler": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Sampler",
+          "de": "Sampler"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "value",
+        "order": 20
+      }
+    },
+    "magFilter": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            9728,
+            9729
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Magnification filter",
+          "de": "Vergrößerungsfilter"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "minFilter": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            9728,
+            9729,
+            9984,
+            9985,
+            9986,
+            9987
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Minification filter",
+          "de": "Verkleinerungsfilter"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "wrapS": {
+      "type": "integer",
+      "enum": [
+        33071,
+        33648,
+        10497
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Wrap U",
+          "de": "Umbruch U"
+        },
+        "group": "value",
+        "order": 50
+      }
+    },
+    "wrapT": {
+      "type": "integer",
+      "enum": [
+        33071,
+        33648,
+        10497
+      ],
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Wrap V",
+          "de": "Umbruch V"
+        },
+        "group": "value",
+        "order": 60
+      }
+    }
+  },
+  "$defs": {
+    "ChangeSamplerMutation": {
+      "description": "The whole wire of ChangeSamplerMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

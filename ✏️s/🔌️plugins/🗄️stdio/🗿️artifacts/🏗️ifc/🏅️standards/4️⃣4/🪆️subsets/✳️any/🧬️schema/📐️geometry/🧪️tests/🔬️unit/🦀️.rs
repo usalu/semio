@@ -220,7 +220,7 @@ async fn unchanged_official_slab_openings_match_independent_sampled_solid_volume
 #[semio_framework_async_macros::async_test]
 async fn public_payload_camera_and_invalid_meshes_follow_neutral_contract() {
     fn scene(min: [f64; 3], max: [f64; 3]) -> GeometryScene {
-        GeometryScene { meshes: vec![GeometryMesh { product: 1, representation: 2, label: "Camera".into(), vertices: vec![min, [max[0], min[1], min[2]], [min[0], max[1], min[2]], [min[0], min[1], max[2]], max], triangles: vec![[0, 1, 2], [0, 3, 1]] }], ..Default::default() }
+        GeometryScene { meshes: vec![GeometryMesh { product: 1, representation: 2, label: "Camera".into(), vertices: vec![min, [max[0], min[1], min[2]], [min[0], max[1], min[2]], [min[0], min[1], max[2]], max], triangles: vec![[0, 1, 2], [0, 3, 1]], ..Default::default() }], ..Default::default() }
     }
     let contract = semio_framework_pack_json::parse(include_str!("../📷️camera.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let point = |value: &semio_framework_pack_json::Value| std::array::from_fn(|axis| value[axis].as_f64().unwrap());

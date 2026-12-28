@@ -5,7 +5,7 @@ use semio_framework_value::DslValue;
 use semio_plugin::{ActionArgDef, ActionKind, ArgSchema, CommandDefinition, Fault, FaultCode, FaultOrigin, InteractiveJobClassification};
 use semio_plugin::app::EditorBuilder;
 use semio_s_artifact_stdio_contract::{window_kit_required_index_argument, window_kit_required_text_argument};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::project_worksheet_index, snapshot::XlsxSheet};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{WorksheetNameError, project_worksheet_index, project_worksheet_visibility, validate_worksheet_name}, snapshot::XlsxSheet};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{insert_sheet::InsertSheet, move_sheet::MoveSheet, remove_sheet::RemoveSheet, rename_sheet::RenameSheet};
 use semio_ui_locale::LocalizedLabel;
 
@@ -16,8 +16,9 @@ const INVALID_NAME: WorksheetFault = ("stdio.xlsx.worksheet-invalid-name", "Ente
 const DUPLICATE_NAME: WorksheetFault = ("stdio.xlsx.worksheet-duplicate-name", "A worksheet already has this name.", "Ein Arbeitsblatt hat bereits diesen Namen.");
 const INVALID_POSITION: WorksheetFault = ("stdio.xlsx.worksheet-position", "Enter a position in the worksheet list.", "Geben Sie eine Position in der Arbeitsblattliste ein.");
 const LAST_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-last", "A workbook must contain at least one worksheet.", "Eine Arbeitsmappe muss mindestens ein Arbeitsblatt enthalten.");
+const LAST_VISIBLE_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-last-visible", "A workbook must contain at least one visible worksheet.", "Eine Arbeitsmappe muss mindestens ein sichtbares Arbeitsblatt enthalten.");
 
-pub(super) const FAULT_NOTICES: [WorksheetFault; 5] = [MISSING_WORKSHEET, INVALID_NAME, DUPLICATE_NAME, INVALID_POSITION, LAST_WORKSHEET];
+pub(super) const FAULT_NOTICES: [WorksheetFault; 6] = [MISSING_WORKSHEET, INVALID_NAME, DUPLICATE_NAME, INVALID_POSITION, LAST_WORKSHEET, LAST_VISIBLE_WORKSHEET];
 
 /// 🎛️ Installs localized workbook mutations in the app command palette.
 pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
@@ -57,21 +58,20 @@ pub fn from_action(action: &str, args: Option<&DslValue>) -> Result<XlsxEditorCo
 pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>) -> Result<Vec<XlsxMutation>, Fault> {
     use XlsxEditorCommand::*;
     let worksheets = project_worksheet_index(snapshot).map_err(|error| Fault::from(error.to_string()))?;
-    let fault = |(code, en, de): WorksheetFault| Fault::new(FaultOrigin::App, FaultCode::new(code), if locale == Some(Locale::De) { de } else { en });
+    let fault = |(code, en, de): WorksheetFault| Fault::new(FaultOrigin::App, FaultCode::new(code), match locale {
+        Some(Locale::En) => en,
+        Some(Locale::De) => de,
+        None => code,
+    });
     let existing = |name: &str| worksheets.iter().position(|(_, title)| title == name).ok_or_else(|| {
         fault(MISSING_WORKSHEET)
     });
     let valid_name = |name: &str, except: Option<usize>| {
-        if name.trim().is_empty() || name.encode_utf16().count() > 31 || name.starts_with('\'') || name.ends_with('\'')
-            || name.chars().any(|c| c.is_control() || matches!(c, ':' | '\\' | '/' | '?' | '*' | '[' | ']' | '\u{fffe}' | '\u{ffff}'))
-        {
-            return Err(fault(INVALID_NAME));
-        }
-        let folded = name.to_lowercase();
-        if worksheets.iter().enumerate().any(|(index, (_, title))| Some(index) != except && title.to_lowercase() == folded) {
-            return Err(fault(DUPLICATE_NAME));
-        }
-        Ok(())
+        let peers = worksheets.iter().enumerate().filter(|(index, _)| Some(*index) != except).map(|(_, (_, title))| title.as_str());
+        validate_worksheet_name(name, peers).map_err(|error| fault(match error {
+            WorksheetNameError::Invalid => INVALID_NAME,
+            WorksheetNameError::Duplicate => DUPLICATE_NAME,
+        }))
     };
     match command {
         AddWorksheet { sheet_name } => {
@@ -83,6 +83,7 @@ pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale:
             let index = existing(sheet_name)?;
             if new_name == sheet_name { return Ok(Vec::new()); }
             valid_name(new_name, Some(index))?;
+            valid_name(sheet_name, Some(index))?;
             Ok(vec![XlsxMutation::RenameSheet(RenameSheet { name: sheet_name.clone(), new_name: new_name.clone() })])
         }
         MoveWorksheet { sheet_name, position } => {
@@ -94,9 +95,13 @@ pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale:
             Ok(vec![XlsxMutation::MoveSheet(MoveSheet { name: sheet_name.clone(), index: destination })])
         }
         RemoveWorksheet { sheet_name } => {
-            existing(sheet_name)?;
+            let index = existing(sheet_name)?;
             if worksheets.len() == 1 {
                 return Err(fault(LAST_WORKSHEET));
+            }
+            let visible = project_worksheet_visibility(snapshot).map_err(|error| Fault::from(error.to_string()))?;
+            if !visible.iter().enumerate().any(|(other, visible)| other != index && *visible) {
+                return Err(fault(LAST_VISIBLE_WORKSHEET));
             }
             Ok(vec![XlsxMutation::RemoveSheet(RemoveSheet { name: sheet_name.clone() })])
         }

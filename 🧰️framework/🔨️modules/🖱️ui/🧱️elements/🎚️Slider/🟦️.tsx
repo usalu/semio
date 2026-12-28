@@ -9,7 +9,7 @@
 import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
-import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
+import { SharedBorderRow } from "../🪢️SharedBorderRow/🟦️.tsx";
 import { formatNumber, Input } from "../✏️Input/🟦️.tsx";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
@@ -18,6 +18,7 @@ import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
 import { dialAngle, dialPosition, sliderAxisPosition, sliderAxisValue, sliderKeyValue, sliderPointerValue, uiNumberCrossedBound, uiNumberDisplayText, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
 import { formatUiNumber } from "@semio-tech/ui-contract/presentation/number-format";
 import type { SliderAppearance, UiNumberLimits, UiNumberScale } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
+import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
 import { controlFieldValidation } from "../📝️Field/🔗️association/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -50,7 +51,7 @@ const sliderDialClassName = cn("relative aspect-square h-medium shrink-0", "data
 const sliderRefusalClassName = cn("text-destructive-foreground block text-xs leading-tight");
 
 /** 🔢️ Slider numeric readout presentation. */
-const sliderValueClassName = cn("text-element w-large px-tiny text-end text-xs leading-none select-none transition-colors", "hover:text-emphasized group-hover:text-emphasized");
+const sliderValueClassName = cn("text-element flex min-w-0 items-center justify-end px-single text-end text-xs tabular-nums select-none transition-colors", "hover:text-emphasized group-hover:text-emphasized");
 
 // #region 📐️Contract
 export type SliderOrientation = "horizontal" | "vertical";
@@ -76,6 +77,7 @@ export interface SliderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   waiting?: boolean;
   showLabel?: boolean;
   showValue?: boolean;
+  unit?: string | null;
   formatDisplayValue?: (value: number) => string;
   onValueChange?: (values: SliderValue) => void;
   onValueCommit?: (values: SliderValue) => void;
@@ -183,6 +185,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
     waiting = false,
     showLabel,
     showValue = true,
+    unit,
     formatDisplayValue,
     onValueChange,
     onValueCommit,
@@ -269,7 +272,9 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
 
   const displayValue = _values[0] ?? range.min;
   const displays = displayFactor != null || precision != null;
-  const formatReadout = formatDisplayValue ?? (displays ? (value: number) => uiNumberDisplayText(value, displayFactor, precision) : formatNumber);
+  const numericText = displays ? uiNumberDisplayText(displayValue, displayFactor, precision) : formatNumber(displayValue);
+  const readout = formatDisplayValue?.(displayValue) ?? numericText;
+  const labelText = unit ? `${readout} ${unit}` : readout;
   const spoken = (value: number): number => (displayFactor == null ? value : Number(formatUiNumber(value * displayFactor)));
   const editorBound = (bound: { readonly value: number; readonly exclusive?: boolean } | null | undefined): number | undefined => (bound && !bound.exclusive ? spoken(bound.value) : undefined);
   const axisShare = (value: number): number => sliderAxisPosition(value, range.min, range.max, scale);
@@ -345,7 +350,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const handleValueClick = () => {
     if (disabled || readOnly) return;
     if (!hasBeenEdited) setHasBeenEdited(true);
-    setEditValue(formatReadout(displayValue));
+    setEditValue(numericText);
     setIsEditing(true);
   };
 
@@ -564,6 +569,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
         const dialThumb = appearance === "dial" ? dialAngle(axisShare(sliderValue)) : null;
         return (
           <span
+            key={thumbId}
             role="slider"
             tabIndex={disabled ? -1 : 0}
             aria-disabled={disabled || undefined}
@@ -571,7 +577,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
             aria-valuemin={spoken(range.min)}
             aria-valuemax={spoken(range.max)}
             aria-valuenow={spoken(sliderValue)}
-            aria-valuetext={ariaValueText}
+            aria-valuetext={ariaValueText ?? (unit ? labelText : undefined)}
             aria-orientation={orientation}
             {...validationAria}
             aria-label={props["aria-label"] ?? sliderTitle}
@@ -581,7 +587,6 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
             data-slider-thumb-id={thumbId}
             data-orientation={orientation}
             data-dragging={isDragging && activeThumbIdRef.current === thumbId ? "true" : undefined}
-            key={thumbId}
             className={thumbPresentationClassName}
             style={
               dialThumb !== null
@@ -609,8 +614,8 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const contentClassName = showLabel ? undefined : className;
   const sliderContent = showValue ? (
     <div data-slot="slider-content" data-detail-panel-control="fill" data-dim className={cn("flex-1 min-w-0", contentClassName)}>
-      <div data-slot="slider-row" className="grid min-h-medium grid-cols-[minmax(0,1fr)_var(--size-large)] items-center gap-x-tiny">
-        <div data-slot="slider-track-cell" className="min-w-0">
+      <SharedBorderRow data-slot="slider-row" className="grid min-h-medium grid-cols-[minmax(0,1fr)_fit-content(50%)] pointer-coarse:min-h-11">
+        <div data-slot="slider-track-cell" data-shared-border-cell="" className="flex min-w-0 items-center">
           {sliderElement}
         </div>
         {isEditing ? (
@@ -627,23 +632,23 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
             onBlur={handleEditBlur}
             min={editorBound(limits ? limits.min : { value: range.min })}
             max={editorBound(limits ? limits.max : { value: range.max })}
-            className="w-large min-w-large border-0 px-0 text-end text-xs"
+            className="w-large min-w-0 px-single text-end text-xs"
             {...validationAria}
             aria-required={required || undefined}
             autoFocus
             id={id}
           />
         ) : (
-          <span ref={readoutRef} {...sharedBorderlessBoxProps} data-slot="slider-value" className={sliderValueClassName} role="button" tabIndex={disabled || readOnly ? -1 : 0} aria-disabled={disabled || readOnly || undefined} aria-label={props["aria-label"] ?? sliderTitle} aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]} aria-keyshortcuts="Enter F2 Space" {...validationAria} onDoubleClick={handleValueClick} onKeyDown={(event) => {
+          <span ref={readoutRef} {...sharedBorderlessBoxProps} data-shared-border-cell="" data-slot="slider-value" className={sliderValueClassName} role="button" tabIndex={disabled || readOnly ? -1 : 0} aria-disabled={disabled || readOnly || undefined} aria-label={props["aria-label"] ?? sliderTitle} aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]} aria-keyshortcuts="Enter F2 Space" {...validationAria} onDoubleClick={handleValueClick} onKeyDown={(event) => {
             if (disabled || readOnly || !["Enter", "F2", " "].includes(event.key)) return;
             event.preventDefault();
             event.stopPropagation();
             handleValueClick();
           }} title={editExactValueLabel}>
-            {formatReadout(displayValue)}
+            <span className="truncate">{labelText}</span>
           </span>
         )}
-      </div>
+      </SharedBorderRow>
       {refusal?.message ? (
         <span id={id ? `${id}-refusal` : undefined} role={validation.announce ? "alert" : undefined} data-slot="slider-refusal" className={sliderRefusalClassName}>
           {refusal.message}

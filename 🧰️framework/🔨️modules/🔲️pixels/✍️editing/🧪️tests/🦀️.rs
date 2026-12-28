@@ -77,11 +77,11 @@ fn operation(value: &Value) -> PixelOperation {
         "threshold" => PixelOperation::Threshold(amount),
         "fill" => PixelOperation::Fill(bytes(&value["color"]).try_into().unwrap()),
         "alphaFill" => PixelOperation::AlphaFill {alpha:value["alpha"].as_u64().unwrap() as u8,opacity:value["opacity"].as_f64().unwrap()},
-        "alphaStroke" => PixelOperation::AlphaStroke(PixelAlphaBrush {
+        "alphaStroke" => PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None,
             points: value["points"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(),point[1].as_f64().unwrap()]).collect(),
             size:value["size"].as_f64().unwrap(),opacity:value["opacity"].as_f64().unwrap(),hardness:value["hardness"].as_f64().unwrap(),alpha:value["alpha"].as_u64().unwrap() as u8,
         }),
-        "stroke" => PixelOperation::Stroke(PixelBrush {
+        "stroke" => PixelOperation::Stroke(PixelBrush { pen: None,
             points: value["points"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()]).collect(),
             size: value["size"].as_f64().unwrap(), opacity: value["opacity"].as_f64().unwrap(), hardness: value["hardness"].as_f64().unwrap(),
             color: bytes(&value["color"]).try_into().unwrap(), erase: value["erase"].as_bool().unwrap(),
@@ -193,7 +193,7 @@ fn pixel_editing_bilinear_uses_premultiplied_alpha() {
 
 #[test]
 fn pixel_editing_stroke_interpolates_without_opacity_buildup() {
-    let brush = PixelBrush { points: vec![[0.5,0.5],[4.5,0.5]], size: 1.0, opacity: 0.5, hardness: 1.0, color: [255,0,0,255], erase: false };
+    let brush = PixelBrush { pen: None, points: vec![[0.5,0.5],[4.5,0.5]], size: 1.0, opacity: 0.5, hardness: 1.0, color: [255,0,0,255], erase: false };
     let mut job = PixelEditJob::new(RasterImage::new(5,1), PixelOperation::Stroke(brush), None).unwrap();
     assert!(job.advance(5).unwrap().done);
     assert_eq!(job.result().unwrap().pixels, [255,0,0,128].repeat(5));
@@ -201,7 +201,7 @@ fn pixel_editing_stroke_interpolates_without_opacity_buildup() {
 
 #[test]
 fn alpha_brush_jobs_are_bounded_and_cancellable() {
-    let mut brush=PixelAlphaBrush {points:vec![[0.5,0.5]],size:2.0,opacity:1.0,hardness:1.0,alpha:255};
+    let mut brush=PixelAlphaBrush { pen: None,points:vec![[0.5,0.5]],size:2.0,opacity:1.0,hardness:1.0,alpha:255};
     let mut job=PixelEditJob::new(RasterImage::new(2,2),PixelOperation::AlphaStroke(brush.clone()),None).unwrap();
     assert_eq!(job.recommended_grant(),256);
     assert_eq!(job.advance(1).unwrap().completed,1);
@@ -312,9 +312,9 @@ fn the_in_place_painter_equals_the_whole_image_job() {
     let source = RasterImage { width, height, pixels: (0..width * height * 4).map(|index| ((index * 37 + index / 7) % 256) as u8).collect() };
     let points = vec![[-4.0, 3.5], [6.25, 9.75], [12.5, 2.0], [26.0, 15.5], [11.0, 18.5]];
     for operation in [
-        PixelOperation::Stroke(PixelBrush { points: points.clone(), size: 5.0, opacity: 0.7, hardness: 0.35, color: [200, 30, 90, 180], erase: false }),
-        PixelOperation::Stroke(PixelBrush { points: points.clone(), size: 3.5, opacity: 1.0, hardness: 1.0, color: [0, 0, 0, 255], erase: true }),
-        PixelOperation::AlphaStroke(PixelAlphaBrush { points: points.clone(), size: 7.0, opacity: 0.5, hardness: 0.0, alpha: 40 }),
+        PixelOperation::Stroke(PixelBrush { pen: None, points: points.clone(), size: 5.0, opacity: 0.7, hardness: 0.35, color: [200, 30, 90, 180], erase: false }),
+        PixelOperation::Stroke(PixelBrush { pen: None, points: points.clone(), size: 3.5, opacity: 1.0, hardness: 1.0, color: [0, 0, 0, 255], erase: true }),
+        PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None, points: points.clone(), size: 7.0, opacity: 0.5, hardness: 0.0, alpha: 40 }),
     ] {
         let graded: Vec<u8> = (0..width * height).map(|index| [0, 64, 255, 128, 255][(index % 5) as usize]).collect();
         for selection in [None, Some(graded)] {
@@ -326,9 +326,9 @@ fn the_in_place_painter_equals_the_whole_image_job() {
         }
     }
     assert!(paint_stroke_in_place(&mut source.clone(), &PixelOperation::Invert, None).is_err(), "only a brush paints in place");
-    assert!(paint_stroke_in_place(&mut source.clone(), &PixelOperation::AlphaStroke(PixelAlphaBrush { points: vec![[1.0, 1.0]], size: 2.0, opacity: 1.0, hardness: 1.0, alpha: 0 }), Some(&[255; 3])).is_err(), "a selection covers the image exactly");
+    assert!(paint_stroke_in_place(&mut source.clone(), &PixelOperation::AlphaStroke(PixelAlphaBrush { pen: None, points: vec![[1.0, 1.0]], size: 2.0, opacity: 1.0, hardness: 1.0, alpha: 0 }), Some(&[255; 3])).is_err(), "a selection covers the image exactly");
     let mut untouched = source.clone();
-    assert_eq!(paint_stroke_in_place(&mut untouched, &PixelOperation::Stroke(PixelBrush { points: vec![[90.0, 90.0]], size: 2.0, opacity: 1.0, hardness: 1.0, color: [1, 2, 3, 255], erase: false }), None).unwrap(), None);
+    assert_eq!(paint_stroke_in_place(&mut untouched, &PixelOperation::Stroke(PixelBrush { pen: None, points: vec![[90.0, 90.0]], size: 2.0, opacity: 1.0, hardness: 1.0, color: [1, 2, 3, 255], erase: false }), None).unwrap(), None);
     assert_eq!(untouched, source, "a stroke out of reach changes nothing");
 }
 
@@ -388,7 +388,7 @@ fn the_stroke_sweep_stays_within_every_turn_budget_and_equals_the_in_place_paint
     let number = |value: &serde_json::Value| value.as_f64().unwrap();
     for brush in fixture["brushes"].as_array().unwrap() {
         let color = brush["color"].as_array().unwrap();
-        let operation = PixelOperation::Stroke(PixelBrush {
+        let operation = PixelOperation::Stroke(PixelBrush { pen: None,
             points: brush["points"].as_array().unwrap().iter().map(|point| [number(&point[0]), number(&point[1])]).collect(),
             size: number(&brush["size"]), opacity: number(&brush["opacity"]), hardness: number(&brush["hardness"]),
             color: [0, 1, 2, 3].map(|channel| color[channel].as_u64().unwrap() as u8), erase: brush["erase"].as_bool().unwrap(),

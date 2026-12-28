@@ -15,9 +15,9 @@ pub struct CommandState {
     pub find_query: String,
     pub find_items: ShellFindItems,
     pub find_selected: usize,
-    /// 📝️ Staged action argument values keyed `"{window_id}:{action_id}"` — edits buffer here
+    /// 📝️ Staged action argument values grouped by window and then action — edits buffer here
     /// and never dispatch until Execute (Architecture Decision 8, P2).
-    pub staged_action_args: HashMap<String, serde_json::Map<String, Value>>,
+    pub staged_action_args: HashMap<String, HashMap<String, serde_json::Map<String, Value>>>,
     /// 🎛️ The command whose staged form the Commands panel should show expanded — the twin of
     /// React's `SET_COMMAND_EXPANDED`, set when an arg-carrying command is picked from the palette
     /// (`command-form:` in `activate_search_item`). Keyed by `command_address_stable_key`.

@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-framework-job/testkit"]
 
 [dependencies]
+semio-ui-point-plot = { workspace = true }
 semio-framework-async = { path = "../../../../../../⏳️async/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../🧵️job/📦️packages/🦀️rust" }
 semio-framework-job-payload = { path = "../../../../../../🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }

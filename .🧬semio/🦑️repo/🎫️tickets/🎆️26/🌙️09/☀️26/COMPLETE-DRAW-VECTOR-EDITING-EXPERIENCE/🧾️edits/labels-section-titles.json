@@ -1,0 +1,29 @@
+{
+ "plan": "labels agent a2c402120759eb191: section titles of the catalogue and layer trees in German",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        transform: native_en \"Transform\"",
+   "replace": "        catalogue_section: native_en \"Catalogue\", native_de \"Katalog\", reuse_en \"Catalogue\", reuse_de \"Katalog\";\n        artifact_section: native_en \"Artifact\", native_de \"Dokument\", reuse_en \"Artifact\", reuse_de \"Dokument\";\n        transform: native_en \"Transform\""
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🦀️.rs",
+   "find": "ui::Label::try_from(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL)",
+   "replace": "ui::Label::try_from(labels.catalogue_section.as_str())"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️layers/🦀️.rs",
+   "find": "semio_ui_contract::Label::try_from(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)",
+   "replace": "semio_ui_contract::Label::try_from(labels.artifact_section.as_str())"
+  }
+ ],
+ "open": [
+  "Not compiled."
+ ]
+}

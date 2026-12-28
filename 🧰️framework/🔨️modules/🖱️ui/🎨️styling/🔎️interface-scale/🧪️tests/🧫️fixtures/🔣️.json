@@ -1,0 +1,124 @@
+{
+ "steps": [
+  75,
+  80,
+  90,
+  100,
+  110,
+  125,
+  150,
+  175,
+  200
+ ],
+ "clamps": [
+  {
+   "percent": 10,
+   "step": 75
+  },
+  {
+   "percent": 75,
+   "step": 75
+  },
+  {
+   "percent": 77,
+   "step": 75
+  },
+  {
+   "percent": 77.5,
+   "step": 80
+  },
+  {
+   "percent": 85,
+   "step": 90
+  },
+  {
+   "percent": 99,
+   "step": 100
+  },
+  {
+   "percent": 105,
+   "step": 110
+  },
+  {
+   "percent": 137.5,
+   "step": 150
+  },
+  {
+   "percent": 162,
+   "step": 150
+  },
+  {
+   "percent": 163,
+   "step": 175
+  },
+  {
+   "percent": 200,
+   "step": 200
+  },
+  {
+   "percent": 4000,
+   "step": 200
+  },
+  {
+   "percent": -1,
+   "step": 75
+  }
+ ],
+ "neighbours": [
+  {
+   "percent": 75,
+   "next": 80,
+   "previous": 75
+  },
+  {
+   "percent": 100,
+   "next": 110,
+   "previous": 90
+  },
+  {
+   "percent": 125,
+   "next": 150,
+   "previous": 110
+  },
+  {
+   "percent": 200,
+   "next": 200,
+   "previous": 175
+  },
+  {
+   "percent": 95,
+   "next": 100,
+   "previous": 90
+  }
+ ],
+ "roots": [
+  {
+   "percent": 75,
+   "pixels": 12
+  },
+  {
+   "percent": 90,
+   "pixels": 14.4
+  },
+  {
+   "percent": 100,
+   "pixels": 16
+  },
+  {
+   "percent": 110,
+   "pixels": 17.6
+  },
+  {
+   "percent": 125,
+   "pixels": 20
+  },
+  {
+   "percent": 200,
+   "pixels": 32
+  },
+  {
+   "percent": 97,
+   "pixels": 16
+  }
+ ]
+}

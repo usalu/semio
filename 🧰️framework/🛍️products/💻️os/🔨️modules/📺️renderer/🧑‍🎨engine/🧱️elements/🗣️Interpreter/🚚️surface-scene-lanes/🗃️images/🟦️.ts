@@ -6,6 +6,10 @@
 /** 💾️ The bytes of unused images a page keeps. */
 export const SCENE_IMAGE_SPARE_BYTES = 64 * 1024 * 1024;
 
+/** 🔂️ How long an asked image may get no answer at all before the surface asks for it anew: a request can be lost while a
+ * document loads, and no later change may come to send it again. */
+export const SCENE_IMAGE_STALL_MILLISECONDS = 5000;
+
 /** ⌛️ How long a claim without any answer keeps other surfaces from asking. */
 export const SCENE_IMAGE_CLAIM_MILLISECONDS = 3000;
 

@@ -126,8 +126,8 @@ impl DocumentState {
     /// 🔌️ The current session's program manifest (for its `commands: Vec<CommandDefinition>` — Plugin-scope
     /// commands apply whenever any of that plugin's apps is focused, mirroring `os-shell.tsx`'s
     /// `activePluginManifest`).
-    pub fn active_plugin_manifest<'a>(&self, plugins: &'a PluginState) -> Option<&'a semio_framework::PluginManifest> {
-        let session = self.session.as_ref()?;
+    pub fn active_plugin_manifest<'a>(&self, focused: Option<&str>, plugins: &'a PluginState) -> Option<&'a semio_framework::PluginManifest> {
+        let session = self.input_session(focused, plugins)?;
         plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).map(|entry| &entry.manifest)
     }
 
@@ -152,7 +152,7 @@ impl DocumentState {
                 .with_keybinding(PlatformKeybinding::for_platform("f11", Platform::Linux))
                 .with_keybinding(PlatformKeybinding::for_platform("control+meta+f", Platform::MacOs)),
             CommandDefinition::new("os.setAppearance", LocalizedLabel::native("Set Appearance", "Erscheinungsbild festlegen"), "appearance", "settings", ActionKind::Shell).with_args([ActionArgDef::select(
-                "value",
+                "appearance",
                 LocalizedLabel::native("Appearance", "Erscheinungsbild"),
                 vec![
                     ActionArgOption { value: "system".into(), label: LocalizedLabel::native("System", "System") },
@@ -162,25 +162,25 @@ impl DocumentState {
             )
             .required()]),
             CommandDefinition::new("os.setDriver", LocalizedLabel::native("Set Driver", "Treiber festlegen"), "layout", "settings", ActionKind::Shell).with_args([ActionArgDef::select(
-                "value",
+                "driver",
                 LocalizedLabel::native("Driver", "Treiber"),
                 vec![ActionArgOption { value: "default".into(), label: LocalizedLabel::native("Default", "Standard") }, ActionArgOption { value: "compact".into(), label: LocalizedLabel::native("Compact", "Kompakt") }],
             )
             .required()]),
             CommandDefinition::new("os.setLocale", LocalizedLabel::native("Set Locale", "Sprache festlegen"), "language", "settings", ActionKind::Shell).with_args([ActionArgDef::select(
-                "value",
+                "locale",
                 LocalizedLabel::native("Locale", "Sprache"),
                 vec![ActionArgOption { value: "en".into(), label: LocalizedLabel::data("English") }, ActionArgOption { value: "de".into(), label: LocalizedLabel::data("Deutsch") }],
             )
             .required()]),
             CommandDefinition::new("os.setTerminology", LocalizedLabel::native("Set Terminology", "Terminologie festlegen"), "language", "settings", ActionKind::Shell).with_args([ActionArgDef::select(
-                "value",
+                "terminology",
                 LocalizedLabel::native("Terminology", "Terminologie"),
                 terminology_options,
             )
             .required()]),
             CommandDefinition::new("os.setThemeId", LocalizedLabel::native("Set Theme", "Thema festlegen"), "appearance", "settings", ActionKind::Shell).with_args([ActionArgDef::select(
-                "value",
+                "themeId",
                 LocalizedLabel::native("Theme", "Design"),
                 std::iter::once(ActionArgOption { value: "semio".into(), label: LocalizedLabel::data("Semio") })
                     .chain(std::iter::once(ActionArgOption { value: "mono".into(), label: LocalizedLabel::data("Mono") }))
@@ -201,13 +201,21 @@ impl DocumentState {
     /// 🎛️ Every command visible for the current session — os built-ins, the active plugin's Plugin-scope
     /// commands, and the app's App-/active-Mode-scope commands. The wgpu mirror of `os-shell.tsx`'s
     /// `resolveCommands(buildOsCommands(...), activePluginManifest, session?.app, activeModeId)` call site.
-    pub fn resolved_commands(&self, chrome: &ChromeState, plugins: &PluginState) -> Vec<ResolvedCommand> {
+    pub fn resolved_commands(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState) -> Vec<ResolvedCommand> {
         let os_commands = self.build_os_commands(chrome);
-        let Some(session) = self.session.as_ref() else {
+        let Some(session) = self.input_session(focused, plugins) else {
             return os_commands.into_iter().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Os)).collect();
         };
         let active_mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(session.app.default_mode_id.as_str());
-        resolve_commands(os_commands, self.active_plugin_manifest(plugins), &session.plugin_id, &session.app, active_mode_id)
+        resolve_commands(os_commands, self.active_plugin_manifest(focused, plugins), &session.plugin_id, &session.app, active_mode_id)
+    }
+
+    /// 🎛️ Match a command by its full owner address and optional declared argument.
+    pub fn palette_command(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, key: &str, arg: Option<&str>) -> Option<ResolvedCommand> {
+        self.resolved_commands(focused, chrome, plugins).into_iter().find(|entry| {
+            entry.definition.in_palette && command_address_stable_key(&entry.address) == key
+                && arg.is_none_or(|id| entry.definition.args.iter().any(|argument| argument.id == id))
+        })
     }
 
     /// 🔍️ Flattens `resolved_commands()` into quick-search-palette entries — EVERY in-palette command,
@@ -223,9 +231,9 @@ impl DocumentState {
     /// - zero args → fires immediately (os commands locally, everything else across the command boundary);
     /// - any command carrying args → React's single `…`-suffixed row that redirects to the
     ///   command's staged form (`command-form:`) rather than firing a guess.
-    pub fn command_search_items(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<SearchPaletteItem> {
+    pub fn command_search_items(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<SearchPaletteItem> {
         let mut items = Vec::new();
-        for entry in self.resolved_commands(chrome, plugins) {
+        for entry in self.resolved_commands(focused, chrome, plugins) {
             let ResolvedCommand { definition, address } = entry;
             if !definition.in_palette {
                 continue;
@@ -267,6 +275,36 @@ impl DocumentState {
             });
         }
         items
+    }
+
+    /// 🔎️ Projects idle declared commands for a window whose Actions pane owns its catalogue.
+    pub fn idle_catalogue_search_options(&self, window_id: &str, engagement: &semio_ui_declaration::layout::WindowEngagement, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Option<Vec<semio_ui_declaration::layout::WindowEngagementPossible>> {
+        let session = self.input_session(Some(window_id), plugins)?;
+        if !session.app.scopes.window_catalogue || engagement.session_active == Some(true) {
+            return None;
+        }
+        let name = |label: &str| label.trim_end_matches('…').to_lowercase();
+        let tools: std::collections::HashSet<_> = engagement.possible_engagements.iter().flatten().map(|tool| name(&tool.label)).collect();
+        let rows = self.resolved_commands(Some(window_id), chrome, plugins).into_iter().filter_map(|entry| {
+            let definition = entry.definition;
+            if !definition.in_palette { return None; }
+            let label = definition.label.resolve(prefs.active_terminology(), prefs.active_locale());
+            if tools.contains(&name(label)) { return None; }
+            let key = command_address_stable_key(&entry.address);
+            let staged = semio_framework::args_require_staged_form(&definition.args);
+            Some(semio_ui_declaration::layout::WindowEngagementPossible {
+                id: format!("command.{}", key.replace(':', ".")),
+                label: if staged { format!("{label}…") } else { label.to_owned() },
+                detail: definition.semantics.description.as_ref().map(|text| text.resolve(prefs.active_terminology(), prefs.active_locale()).to_owned()),
+                shortcut: None,
+                action: Some(ActionDescriptor {
+                    controller_id: "framework".into(),
+                    action: if staged { "setCommandExpanded" } else { "executeResolvedCommand" }.into(),
+                    args: semio_renderer_wgpu_host_base::action_args_json!({ "searchWindow": window_id, "value": key }),
+                }),
+            })
+        }).collect();
+        Some(rows)
     }
 
     /// 🚀️ Executes an os-level command by id (the wgpu mirror of `os-shell.tsx`'s `dispatchOsCommand`):
@@ -327,8 +365,8 @@ impl DocumentState {
     /// categories, the five Settings leaves, the active app’s Extensions leaf, each mode tool's leaf and the chat
     /// transcript. Derived from `default_dock`'s own sources, so a leaf can never be dockable without
     /// a body or carry a body without being dockable.
-    pub fn shell_owned_panel_leaves(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<String> {
-        let mut leaves: Vec<String> = self.command_category_tabs(chrome, plugins).into_iter().map(|tab| tab.id).collect();
+    pub fn shell_owned_panel_leaves(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> Vec<String> {
+        let mut leaves: Vec<String> = self.command_category_tabs(focused, chrome, plugins).into_iter().map(|tab| tab.id).collect();
         leaves.push(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID.to_string());
         leaves.push(FRAMEWORK_DISPLAY_LAYOUT_TAB_ID.to_string());
         leaves.extend(prefs.framework_settings_tabs().into_iter().map(|tab| tab.id));
@@ -341,7 +379,7 @@ impl DocumentState {
         leaves.push(ROUTE_NOT_FOUND_PANEL_ID.to_string());
         leaves.push(PLUGIN_RECOVERY_PANEL_ID.to_string());
         leaves.push(semio_renderer_wgpu_hub_workspace::hub_connection::FRAMEWORK_HUB_PANEL_ID.to_string());
-        leaves.extend(self.tool_panel_tabs(prefs).into_iter().map(|tab| tab.id));
+        leaves.extend(self.tool_panel_tabs(focused, plugins, prefs).into_iter().map(|tab| tab.id));
         leaves
     }
 
@@ -357,8 +395,8 @@ impl DocumentState {
     /// can reach `apply_os_command` for it), so it renders as a pointer to command search instead of a
     /// non-functional button.
     #[cfg(any(test, feature = "testkit"))]
-    pub fn build_command_panel_ui(&self, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> UiNode {
-        let resolved: Vec<_> = self.resolved_commands(chrome, plugins).into_iter().filter(|entry| entry.definition.in_palette).collect();
+    pub fn build_command_panel_ui(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> UiNode {
+        let resolved: Vec<_> = self.resolved_commands(focused, chrome, plugins).into_iter().filter(|entry| entry.definition.in_palette).collect();
         let categories = command_categories(&resolved);
         let mut sections = Vec::new();
         for (category_id, category_label) in categories {
@@ -381,6 +419,9 @@ pub fn resolve_commands(os_commands: Vec<semio_framework::CommandDefinition>, pl
     resolved.extend(app.commands.iter().cloned().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::App { plugin_id: plugin_id.to_string(), app_id: app.id.clone() })));
     if let Some(mode) = app.modes.iter().find(|mode| mode.id == active_mode_id) {
         resolved.extend(mode.commands.iter().cloned().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Mode { plugin_id: plugin_id.to_string(), app_id: app.id.clone(), mode_id: mode.id.clone() })));
+    }
+    if app.role == semio_framework::manifest::AppRole::Viewer {
+        resolved.retain(|entry| entry.definition.kind != semio_framework::ActionKind::Mutation);
     }
     resolved
 }

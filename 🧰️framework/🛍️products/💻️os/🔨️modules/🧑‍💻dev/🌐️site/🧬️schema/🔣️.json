@@ -196,6 +196,30 @@
         },
         "deployedRelease": {
           "$ref": "#/$defs/AssetReleaseV1"
+        },
+        "adopt": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SiteAdoptionV1"
+          }
+        }
+      }
+    },
+    "SiteAdoptionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     }

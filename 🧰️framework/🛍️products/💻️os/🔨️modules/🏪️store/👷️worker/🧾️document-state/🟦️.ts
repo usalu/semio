@@ -86,6 +86,12 @@ reconnectDelayMs: number;
   /** 🏠️ Operations too large to be shared, by operation id: kept on this device, never sent to the hub. */
   localOnly: Map<string, ExactWireMutationEnvelope>;
   pendingMutations: MutationEnvelope[];
+  /** 👥️ Whether another tab holds the writer's lock of this browser document: that tab stores the archive. */
+  follows: () => boolean;
+  /** 🧷️ Whether this tab followed and has not stored an archive since, so another stored archive is a tab's, not a conflict. */
+  followedPeer: boolean;
+  /** 🤝️ Ids of edits other tabs relayed that no stored archive is announced to hold yet. */
+  peerEdits: string[];
   /** 🪢️ Exact causal bytes retained beside bound-port mutations until their terminal Ack. */
   exactLocalEnvelopes: WeakMap<MutationEnvelope, Readonly<{ envelope: ExactWireMutationEnvelope; bytes: number; messages: number }>>;
   pendingDocumentBackboneBytes: number;

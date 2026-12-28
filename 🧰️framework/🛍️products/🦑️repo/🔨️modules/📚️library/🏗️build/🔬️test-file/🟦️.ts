@@ -27,14 +27,15 @@ export type TestFileOptionsV1=Readonly<{files:readonly string[];json:boolean;bai
 export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";runner:TestFileRunnerIdV1;environment:TestFileEnvironmentV1;table:string|null;suite:string;owner:string;typecheck:"none"|"strict"|"strict-indexed";budgetMs:number;preparationMs?:number;python:boolean;launcher:string|null;runsOnHost:boolean;vitestRoot?:string;vitestConfig?:string;caseTarget?:Readonly<{project:string;arguments:readonly string[]}>;selection?:TestFileSelectionV1}>;
 /** 📋️ What a dry run prints: every route and nothing executed. */
 export type TestFilePlanV1=Readonly<{version:1;files:readonly TestFileRouteV1[]}>;
-/** 🧾️ The outcome of one file. `seconds` and `runningMs` count only the time the file's child ran, from the moment its capacity grant was held; `budgetMs` is the running budget it was given (a file used `runningMs` of `budgetMs`), `waitedMs` the time it waited for the grant before that. A file that waited longer than the capacity bound never ran: status `not-run` with `notRun` `capacity`, which is neither a pass nor a failure. */
+/** 🧾️ The outcome of one file. `seconds` and `runningMs` count only the time the file's child ran, from the moment its capacity grant was held; `budgetMs` is the running budget it was given (a file used `runningMs` of `budgetMs`), `waitedMs` the time it waited for the grant before that. A file that waited longer than the capacity bound never ran: status `not-run` with `notRun` `capacity`, which is neither a pass nor a failure; so is `notRun` `fault`, a test program that ended without any test result, whose `fault` says how it ended. */
 /** 📮️ A provisional local Cargo receipt identified by the child nonce and content digest. */
 export type TestFileProvisionalCargoReceiptV1=Readonly<{version:1;token:string;sha256:string;name:string}>;
 
 /** 🧾️ The source identity and process platform for a successful local native Cargo test. */
 export type TestFileNativeEvidenceV1=Readonly<{version:1;platform:string;arch:string;snapshotDigest:string;source:import("../🧭️invocation/🗓️schedule/🦀️source/🟦️.ts").CargoSourceIdentityV1}>;
 
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;failures?:readonly TestFileFailureV1[];failuresOmitted?:number;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity";nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
+export type TestFileProgramFaultV1=Readonly<{exitCode:number|null;signal:string|null}>;
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest"|"case"|"cargo"|"go";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;failures?:readonly TestFileFailureV1[];failuresOmitted?:number;ranOn?:string;ranHere?:string;unverified?:readonly TestFileUnmetV1[];runningMs?:number;budgetMs?:number;waitedMs?:number;schedulerWaitedMs?:number;shared?:boolean;notRun?:"capacity"|"fault";fault?:TestFileProgramFaultV1;nativeEvidence?:TestFileNativeEvidenceV1;provisionalCargoReceipt?:TestFileProvisionalCargoReceiptV1}>;
 /** 🚫️ One declared need of a test file that no machine could meet: a managed tool, a system tool or a condition of the machine. */
 export type TestFileUnmetV1=Readonly<{kind:"managed"|"system"|"condition";id:string}>;
 /** 🧰️ What one test file declares it needs to run at all: managed tools (provisioned through `repo tools setup` when missing), system tools (only found) and conditions of the machine.
@@ -74,7 +75,7 @@ export function readCheckoutTestFilePolicyV1(root:string):TestFilePolicyV1{
 }
 
 /** 🚩️ The option names the parser accepts, so the operations catalogue can be checked against it. */
-export function testFileOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{return {valued:valuedOptions,plain:plainOptions};}
+export function testFileOptionNamesV1():{valued:readonly string[];plain:readonly string[]}{return {valued:valuedOptions,plain:[...plainOptions,schema.definitions.Subtree.const.option]};}
 
 /** 🧷️ Reads `test-file [options] [--] <path>...` (with `--affected` the paths are changed files, not tests); unknown, repeated and unvalued options are refused in both languages, every argument after `--` is a path. */
 export function testFileArgumentsV1(args:readonly string[],rules:TestFilePolicyV1=toolPolicy):TestFileOptionsV1{
@@ -296,8 +297,8 @@ export function testFileNarrowedSuiteV1(declared:ProcessTestSuiteV1,module:strin
 
 /** 🧰️ The declared needs of one test file (root-relative path): its own entry of the needs table united with the needs of its declaration row and its runner, and, when its `source` text is given, the managed tools every matching `needs.sources` pattern names (a file that launches Chromium needs the pinned browser); `undefined` when it declares none.
  * @see ./🧬️schema/🔣️.json */
-export function testFileNeedV1(file:string,rules:TestFilePolicyV1=toolPolicy,source?:string):TestFileNeedV1|undefined{
- const own=(rules.needs.files as readonly TestFileNeedV1[]).find(row=>row.file===file),declared=testFileDeclaredByPathV1(file,rules)?.needs,sourced=source===undefined?[]:rules.needs.sources.filter(row=>new RegExp(row.pattern,"u").test(source)).flatMap(row=>row.managed),union=(key:"managed"|"system"|"conditions")=>[...new Set([...(own?.[key]??[]),...(declared?.[key]??[]),...(key==="managed"?sourced:[])])],managed=union("managed"),system=union("system"),conditions=union("conditions");
+export function testFileNeedV1(file:string,rules:TestFilePolicyV1=toolPolicy,source?:string,bound:readonly string[]=[]):TestFileNeedV1|undefined{
+ const own=(rules.needs.files as readonly TestFileNeedV1[]).find(row=>row.file===file),declared=testFileDeclaredByPathV1(file,rules)?.needs,sourced=source===undefined?[]:rules.needs.sources.filter(row=>new RegExp(row.pattern,"u").test(source)).flatMap(row=>row.managed),union=(key:"managed"|"system"|"conditions")=>[...new Set([...(own?.[key]??[]),...(declared?.[key]??[]),...(key==="managed"?[...sourced,...bound]:[])])],managed=union("managed"),system=union("system"),conditions=union("conditions");
  return own===undefined&&managed.length+system.length+conditions.length===0?undefined:Object.freeze({file,...managed.length?{managed}:{},...system.length?{system}:{},...conditions.length?{conditions}:{}});
 }
 
@@ -309,7 +310,7 @@ export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1
 
 /** 🏁️ Assembles the result of a run: it is incomplete when capacity or an unmet requirement prevented verification. */
 export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,bail:boolean):TestFileResultV1{
- const counts=testFileCountsV1(rows),incomplete=rows.some(row=>row.notRun==="capacity"||(row.unverified?.length??0)>0);
+ const counts=testFileCountsV1(rows),incomplete=rows.some(row=>row.notRun==="capacity"||row.notRun==="fault"||(row.unverified?.length??0)>0);
  return Object.freeze({version:1,status:counts.failed>0?"failed":incomplete?"incomplete":"passed",seconds,bail,counts,files:Object.freeze(rows.map(testFileRowFailuresV1))});
 }
 
@@ -400,11 +401,17 @@ export function testFileUnmetTextV1(language:TestFileLanguageV1,unmet:readonly T
  return unmet.map(row=>testFileTextV1(language,row.kind==="managed"?"needs.managed":row.kind==="system"?"needs.system":"needs.condition",{id:row.id})).join(", ");
 }
 
+/** 🔚️ How a test program without a result ended, in words. */
+export function testFileProgramEndTextV1(language:TestFileLanguageV1,fault:TestFileProgramFaultV1|undefined):string{
+ return fault?.signal?testFileTextV1(language,"end.signal",{signal:fault.signal}):fault?.exitCode===undefined||fault.exitCode===null?testFileTextV1(language,"end.unstarted"):testFileTextV1(language,"end.exit",{code:fault.exitCode});
+}
+
 /** 🖨️ Renders a result: one line per file, for several files a final table of verdict, worker, seconds and file, and the totals. */
 export function renderTestFileResultV1(result:TestFileResultV1,language:TestFileLanguageV1):string{
  const lines=result.files.map(row=>{
   const scheduled=row.schedulerWaitedMs===undefined||row.schedulerWaitedMs<1000?"":testFileTextV1(language,"row.scheduler-waited",{seconds:Math.round(row.schedulerWaitedMs/1000)}),shared=row.shared?testFileTextV1(language,"row.shared"):"",used=row.runningMs===undefined||row.budgetMs===undefined?"":testFileTextV1(language,"row.budget",{running:Math.round(row.runningMs/100)/10,budget:Math.round(row.budgetMs/100)/10}),waited=row.waitedMs===undefined||row.waitedMs<1000?"":testFileTextV1(language,"row.waited",{seconds:Math.round(row.waitedMs/1000)});
   const counts=(row.pass===undefined?"":testFileTextV1(language,"row.counts",{pass:row.pass,fail:row.fail??0}))+used+waited+scheduled+shared+(row.ranOn===undefined?"":testFileTextV1(language,"row.ran-on",{origin:row.ranOn}))+(row.ranHere===undefined?"":testFileTextV1(language,"row.ran-here",{reason:row.ranHere})),ran={file:row.file,suite:row.suite,seconds:row.seconds,counts},idle={file:row.file,suite:row.suite};
+  if(row.notRun==="fault")return testFileTextV1(language,"row.not-run-fault",{file:row.file,suite:row.suite,end:testFileProgramEndTextV1(language,row.fault)})+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
   if(row.notRun==="capacity")return testFileTextV1(language,"row.not-run-capacity",{file:row.file,suite:row.suite,seconds:Math.round((row.waitedMs??0)/1000)})+scheduled+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"");
   if(row.unverified!==undefined)return testFileTextV1(language,"row.not-verified",{file:row.file,suite:row.suite,missing:testFileUnmetTextV1(language,row.unverified)});
   return row.status==="passed"?testFileTextV1(language,"row.passed",ran):row.status==="failed"?testFileTextV1(language,"row.failed",ran)+(row.error?"\n"+testFileTextV1(language,"row.error",{error:row.error}):"")+(row.failures??[]).map(failure=>"\n"+testFileTextV1(language,"row.failure",{name:failure.name,detail:failure.detail===""?"":": "+failure.detail})).join("")+(row.failuresOmitted===undefined?"":"\n"+testFileTextV1(language,"row.failures-more",{count:row.failuresOmitted})):testFileTextV1(language,row.status==="skipped"?"row.skipped":"row.not-run",idle);
@@ -412,7 +419,7 @@ export function renderTestFileResultV1(result:TestFileResultV1,language:TestFile
  if(result.files.length>1){
   const verdicts={passed:"table.verdict-passed",failed:"table.verdict-failed",skipped:"table.verdict-skipped","not-run":"table.verdict-not-run"} as const;
   lines.push(testFileTextV1(language,"table.header"));
-  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,row.notRun==="capacity"?"table.verdict-not-run-capacity":verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
+  for(const row of result.files)lines.push(testFileTextV1(language,"table.row",{verdict:testFileTextV1(language,row.notRun==="capacity"?"table.verdict-not-run-capacity":row.notRun==="fault"?"table.verdict-not-run-fault":verdicts[row.status]),worker:row.ranOn??testFileTextV1(language,"table.local"),seconds:row.seconds,file:row.file}));
  }
  lines.push(testFileTextV1(language,result.status==="passed"?"totals.passed":result.status==="incomplete"?"totals.incomplete":"totals.failed",{...result.counts,seconds:result.seconds}));
  return lines.join("\n");

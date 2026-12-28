@@ -1,0 +1,20 @@
+[
+  {
+    "initial": [],
+    "finish": [],
+    "deferred": false,
+    "ended": 0
+  },
+  {
+    "initial": [
+      "first",
+      "second"
+    ],
+    "finish": [
+      "first",
+      "second"
+    ],
+    "deferred": true,
+    "ended": 1
+  }
+]

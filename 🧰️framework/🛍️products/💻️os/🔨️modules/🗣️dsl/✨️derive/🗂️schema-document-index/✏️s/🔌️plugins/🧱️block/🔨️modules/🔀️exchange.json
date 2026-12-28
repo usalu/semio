@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange",
+  "documents": {
+    "https://semio.tech/schemas/block5d/catalog-geometry/v2": "✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧬️schema/🔣️.json"
+  }
+}

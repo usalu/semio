@@ -234,6 +234,20 @@
             }
           }
         },
+        "strokePosition": {
+          "type": "string",
+          "enum": [
+            "inside",
+            "center",
+            "outside"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke position",
+              "de": "Konturlage"
+            }
+          }
+        },
         "strokeWidth": {
           "type": "number",
           "x-semio-ui": {
@@ -443,6 +457,20 @@
             "label": {
               "en": "Stroke",
               "de": "Kontur"
+            }
+          }
+        },
+        "strokePosition": {
+          "type": "string",
+          "enum": [
+            "inside",
+            "center",
+            "outside"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke position",
+              "de": "Konturlage"
             }
           }
         },

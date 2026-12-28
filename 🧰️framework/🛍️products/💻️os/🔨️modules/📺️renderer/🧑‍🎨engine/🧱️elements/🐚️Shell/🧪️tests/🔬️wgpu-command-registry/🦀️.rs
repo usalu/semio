@@ -668,7 +668,7 @@ fn resolved_zero_argument_command_executes_once_and_a_stale_key_is_rejected() {
 #[test]
 fn argument_command_ingress_toggles_only_a_live_owner_qualified_form() {
     let mut shell = test_shell_state();
-    let entry = shell.docs.resolved_commands(&shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && !entry.definition.args.is_empty()).expect("argument command");
+    let entry = shell.docs.resolved_commands(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && !entry.definition.args.is_empty()).expect("argument command");
     let key = command_address_stable_key(&entry.address);
     let row = shell.prefs.build_command_panel_row(&entry);
     let action = row.action.expect("argument row action");
@@ -703,7 +703,7 @@ fn command_category_label_titleizes_hyphenated_ids() {
 fn command_search_items_stages_arg_commands_and_tags_os_category() {
     let mut shell = test_shell_state();
     shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 0, app: test_app(vec![], vec![]), view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
-    let items = shell.docs.command_search_items(&shell.chrome, &shell.plugins, &shell.prefs);
+    let items = shell.docs.command_search_items(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     let appearance = items.iter().find(|item| item.id == "command.os.os.setAppearance").expect("one staged appearance command present");
     assert_eq!(appearance.label, "Set Appearance…");
     assert_eq!(appearance.action.as_deref(), Some("command-form:os:os.setAppearance"));
@@ -764,7 +764,7 @@ fn apply_os_command_set_theme_id_updates_active_theme() {
 fn build_command_panel_ui_groups_rows_under_category_headers() {
     let mut shell = test_shell_state();
     shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 0, app: test_app(vec![], vec![]), view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
-    let UiNode::Tree(panel) = shell.docs.build_command_panel_ui(&shell.chrome, &shell.plugins, &shell.prefs) else {
+    let UiNode::Tree(panel) = shell.docs.build_command_panel_ui(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs) else {
         panic!("expected a Tree root");
     };
     assert_eq!(panel.sections.len(), 5);

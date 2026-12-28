@@ -4,7 +4,7 @@ name = "semio-s-artifact-lowpoly-lowpoly-mut-paint"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "lowpoly paint mutation leaves"
+description = "Lowpoly paint management mutation components"
 
 [package.metadata.semio]
 role = "library"
@@ -20,6 +20,7 @@ name = "lowpoly_paint_mutations"
 path = "../../🧪️tests/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-lowpoly-lowpoly-mut-paint-content = { path = "../../../🖌️paint-content/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-ui-locale = { workspace = true }

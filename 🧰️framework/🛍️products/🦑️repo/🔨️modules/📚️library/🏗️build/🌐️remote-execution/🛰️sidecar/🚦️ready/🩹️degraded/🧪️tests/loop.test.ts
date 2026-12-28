@@ -92,3 +92,36 @@ test("a capability fault degrades at once on a worker that never completed, whos
  expect(w.updates.some(update=>update.refusal?.code==="source-transient")).toBe(false);
  expect(w.calls.filter(name=>name==="native").length).toBeLessThanOrEqual(1+Math.ceil((w.clock()-1_000_000)/1_800_000));
 });
+
+for(const [name,broken,withheld] of [["sound probes",null,[]],["no installed packages","bun -e: error: Cannot find package 'typescript'",["graph","typecheck","test","run"]]] as const)
+test(`a held native stage that never passed starts the stage that does not need it and serves what ${name} prove`,async()=>{
+ const w=world({verified:true,healAfterNativeCalls:99,stopAfterSleeps:8,fresh:true});
+ const hold={stage:"native",state:"held" as const,code:"held" as const,reason:"grant",en:"grant",de:"Berechtigung"};
+ await runReadyV1({...w.ports,holds:()=>[hold],probes:()=>({repo:null,toolchain:null,dependencies:broken,workspace:null})},w.controller.signal);
+ expect(w.calls).not.toContain("native");expect(w.calls).not.toContain("repo-mcp");
+ expect(w.calls[0]).toBe("dependencies");
+ const served=w.updates.filter(update=>update.ready===true);
+ expect(served.length).toBeGreaterThan(0);
+ for(const update of served)expect(update.degraded).toMatchObject({stage:"native",capabilitiesWithheld:withheld});
+});
+
+test("a held native stage with nothing proven waits not ready, and serves as soon as a probe passes",async()=>{
+ const w=world({verified:true,healAfterNativeCalls:99,stopAfterSleeps:8,fresh:true});
+ const hold={stage:"native",state:"held" as const,code:"held" as const,reason:"grant",en:"grant",de:"Berechtigung"},digest=await w.ports.digests();
+ let answered:Record<string,string|null>|undefined;
+ w.ports.state.write({...emptyReadyStateV1(),stages:Object.fromEntries(digest.stages.filter(row=>row.name!=="native").map(row=>[row.name,{digest:row.digest,doneMs:1}]))});
+ await runReadyV1({...w.ports,holds:()=>[hold],probes:()=>{const now=answered;answered={repo:null,toolchain:null,dependencies:null,workspace:null};return now;}},w.controller.signal);
+ expect(w.calls).toEqual([]);
+ expect(w.updates[0]).toMatchObject({state:"waiting",ready:false,refusal:{code:"stage-held"},degraded:{stage:"native",missing:null}});
+ expect(w.updates.at(-1)).toMatchObject({state:"ready",ready:true,degraded:{capabilitiesWithheld:[]}});
+});
+
+test("a restarted held worker keeps what it offered until its probes answer",async()=>{
+ const w=world({verified:true,healAfterNativeCalls:99,stopAfterSleeps:4,fresh:true});
+ const hold={stage:"native",state:"held" as const,code:"held" as const,reason:"grant",en:"grant",de:"Berechtigung"},digest=await w.ports.digests();
+ w.ports.state.write({...emptyReadyStateV1(),stages:Object.fromEntries(digest.stages.filter(row=>row.name!=="native").map(row=>[row.name,{digest:row.digest,doneMs:1}]))});
+ await runReadyV1({...w.ports,holds:()=>[hold],probes:()=>undefined,offered:()=>["test","typecheck"]},w.controller.signal);
+ expect(w.calls).toEqual([]);
+ expect(w.updates.length).toBeGreaterThan(0);
+ for(const update of w.updates)expect(update).toMatchObject({ready:true,degraded:{capabilitiesWithheld:["graph","tools","doctor","leases","cache","cargo","clean","run"]}});
+});

@@ -142,14 +142,12 @@ test("the line that closes the live log of a failed stage names stage, code and 
 for(const [label,exit,signal,code] of [["fails",1,null,"stage-failed"],["is signalled",null,"SIGTERM","interrupted"]] as const) test(`a stage that ${label} while the supervisor waits on another stage (adopted from a former supervisor) leaves its cause in the -failed mirror, the live log and lastFailure`,async()=>{
  const cause=`error: KNOWN-ADOPTED-CAUSE-${code}`,timings:{stage:string;outcome:string}[]=[],statuses:{lastFailure?:unknown}[]=[];
  const w=world(()=>{throw new Error("unused");});
- w.ports.timing=run=>{timings.push({stage:run.stage,outcome:run.outcome});};
- w.ports.status={update:status=>{statuses.push(status);}};
  let first=true;
- w.ports.run=async(stage)=>{
+ const ports:typeof w.ports={...w.ports,timing:run=>{timings.push({stage:run.stage,outcome:run.outcome});},status:{update:status=>{statuses.push(status);}},run:async stage=>{
   const ended=first?"workspace":stage.name;first=false;
   return{exit:ended==="workspace"?exit:0,signal,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:w.shared.now,peakMegabytes:1,tail:[cause],failure:[cause],stage:ended,physicalEnd:{endedMs:w.shared.now,endEvidence:"observed",digest:null}};
- };
- await runReadyV1(w.ports,w.controller.signal);
+ }};
+ await runReadyV1(ports,w.controller.signal);
  const failure=w.shared.state.failure!;
  expect(failure.stage).toBe("workspace");expect(failure.code).toBe(code);expect(failure.exit).toBe(exit);expect(failure.tail.join("\n")).toContain(cause);
  expect(w.mirrors.get("workspace-failed")!.join("\n")).toContain(cause);

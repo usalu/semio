@@ -8,7 +8,7 @@ use semio_s_artifact_raster_raster_model::retire_raster_value_cold;
 /// codec — not the empty scaffold, and not a Rust restatement of the `.dsl.semio` bytes.
 #[semio_framework_async_macros::async_test]
 async fn default_document_boots_on_the_semio_demo_carrier() {
-    let document = default_raster_document();
+    let document = default_raster_document().expect("the demo carrier parses");
     assert_ne!(document, empty_raster_document(), "the boot document must not fall back to the empty scaffold");
     assert_eq!(document.id, "semio-demo");
     assert_eq!(document.title.as_deref(), Some("Semio Raster Demo"));
@@ -24,8 +24,8 @@ async fn default_document_boots_on_the_semio_demo_carrier() {
 /// 📚️ `raster_example_document` resolves exactly the ids this subset registers, and nothing else.
 #[semio_framework_async_macros::async_test]
 async fn only_a_registered_example_id_resolves_to_a_document() {
-    let registered = raster_example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).expect("the demo example id resolves");
-    let expected = default_raster_document();
+    let registered = raster_example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).expect("the demo example id resolves").expect("the demo carrier parses");
+    let expected = default_raster_document().expect("the demo carrier parses");
     assert_eq!(registered, expected);
     assert!(raster_example_document("not-a-real-example").is_none());
     retire_raster_value_cold(registered);
@@ -54,7 +54,7 @@ async fn the_demo_carrier_ships_real_media_sized_exactly_as_its_backdrop_declare
     let height = u32::from_be_bytes([asset.data[20], asset.data[21], asset.data[22], asset.data[23]]);
     assert!(width >= 256 && height >= 256, "the curated media is large enough to see: {width}x{height}");
 
-    let document = default_raster_document();
+    let document = default_raster_document().expect("the demo carrier parses");
     let RasterLayerNode::Pixel { width: layer_width, height: layer_height, image_key, .. } = &document.layers[0] else {
         panic!("the carrier's first layer is the backdrop pixel layer");
     };
@@ -71,4 +71,10 @@ fn repeated_layer_creation_has_distinct_persistable_identities() {
     let ids:std::collections::BTreeSet<_>=layers.iter().map(layer_node_id).collect();
     assert_eq!(ids.len(),layers.len());
     assert!(ids.iter().all(|id|id.starts_with("layer-")&&id.len()<128));
+}
+
+/// 🚨️ Every registered example carrier parses through the native text codec; none falls back to another document.
+#[test]
+fn every_committed_carrier_parses_through_the_native_codec() {
+    assert_eq!(semio_s_artifact_raster_raster_examples::check_carriers(), Ok(()));
 }

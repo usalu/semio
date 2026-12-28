@@ -8,6 +8,8 @@
 import type { Viewpoint } from "../../../🧬️schema/🟦️.ts";
 import type { JobControl, View } from "../../🔗️contracts/🟦️.ts";
 import { AvcPcmEncoder, writeAvcMp4, type EncodedVideoSample } from "../../../../../../🧰️framework/🔨️modules/🖌️raster/🎥️video/🟦️.ts";
+import { canvasVideoStream } from "../../../../../../🧰️framework/🔨️modules/🖌️raster/🎥️video/🌐️recording/🟦️.ts";
+import { sleepUnlessAborted } from "../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🎞️ A frame source item: pixel data or a 2D canvas. */
 export type VideoFrame = { readonly data: Uint8ClampedArray; readonly width: number; readonly height: number } | { readonly getContext: (kind: "2d") => { getImageData: (x: number, y: number, w: number, h: number) => { data: Uint8ClampedArray; width: number; height: number } } | null; readonly width: number; readonly height: number };
@@ -97,31 +99,42 @@ async function encodeWebm(frames: AsyncIterable<VideoFrame>, options: EncodeOpti
   const context = canvas.getContext("2d")!;
   const chunks: Blob[] = [];
   let recorder: MediaRecorder | undefined;
-  let track: (MediaStreamTrack & { requestFrame?: () => void }) | undefined;
+  let track: CanvasCaptureMediaStreamTrack | undefined;
+  let stopped: Promise<void> | undefined;
+  let failure: Event | undefined;
   let count = 0;
-  for await (const frame of frames) {
-    options.control?.signal?.throwIfAborted();
-    const { data, width, height } = pixels(frame);
-    if (!recorder) {
-      canvas.width = width;
-      canvas.height = height;
-      const stream = (canvas as HTMLCanvasElement & { captureStream(rate: number): MediaStream }).captureStream(0);
-      track = stream.getVideoTracks()[0];
-      recorder = new host.MediaRecorder(stream, { mimeType: chosen.mime });
-      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
-      recorder.start();
+  try {
+    for await (const frame of frames) {
+      options.control?.signal?.throwIfAborted();
+      const { data, width, height } = pixels(frame);
+      if (recorder === undefined) {
+        canvas.width = width;
+        canvas.height = height;
+        const capture = canvasVideoStream(canvas, options.fps);
+        track = capture.track;
+        recorder = new host.MediaRecorder(capture.stream, { mimeType: chosen.mime });
+        recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+        recorder.onerror = (event) => { failure = event; };
+        recorder.start();
+        const active = recorder;
+        stopped = new Promise<void>((resolve) => { active.onstop = () => resolve(); });
+      }
+      context.clearRect(0, 0, width, height);
+      context.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
+      track?.requestFrame?.();
+      await sleepUnlessAborted(1000 / options.fps, options.control?.signal);
+      options.control?.signal?.throwIfAborted();
+      count += 1;
+      options.control?.progress?.(count, options.frameCount, { en: "Recording WebM", de: "WebM wird aufgenommen" });
     }
-    context.clearRect(0, 0, width, height);
-    context.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
-    track?.requestFrame?.();
-    await new Promise((done) => setTimeout(done, 1000 / options.fps));
-    count += 1;
-    options.control?.progress?.(count, options.frameCount, { en: "Recording WebM", de: "WebM wird aufgenommen" });
+    if (track === undefined) throw new Error("clip has no frames");
+  } finally {
+    try {
+      if (recorder !== undefined && recorder.state !== "inactive") recorder.stop();
+      await stopped;
+    } finally { track?.stop(); }
   }
-  if (!recorder) throw new Error("clip has no frames");
-  const stopped = new Promise<void>((done) => { recorder!.onstop = () => done(); });
-  recorder.stop();
-  await stopped;
+  if (failure !== undefined) throw new Error("WebM recording failed", { cause: failure });
   const bytes = new Uint8Array(await new Blob(chunks, { type: chosen.mime }).arrayBuffer());
   return { bytes, mime: "video/webm", codec: chosen.codec, alpha: "unverified", viewpoint: options.viewpoint, frames: count, note: { en: "Recorded in real time through MediaRecorder: the frame rate is approximately constant; alpha is kept only if this browser's encoder writes it.", de: "In Echtzeit über MediaRecorder aufgenommen: Die Bildrate ist nur näherungsweise konstant; Alpha bleibt nur erhalten, wenn der Encoder dieses Browsers es schreibt." } };
 }

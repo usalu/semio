@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "name": "transitional",
+      "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "groups": [
+        [
+          "A1",
+          "B2:C3"
+        ]
+      ],
+      "expected": [
+        "A1",
+        "B2:C3"
+      ],
+      "ambiguous": false
+    },
+    {
+      "name": "strict",
+      "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+      "groups": [
+        [
+          "D4"
+        ]
+      ],
+      "expected": [
+        "D4"
+      ],
+      "ambiguous": false
+    },
+    {
+      "name": "empty",
+      "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "groups": [],
+      "expected": [],
+      "ambiguous": false
+    },
+    {
+      "name": "duplicate-groups",
+      "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "groups": [
+        [
+          "A1"
+        ],
+        [
+          "B2"
+        ]
+      ],
+      "expected": [
+        "A1"
+      ],
+      "ambiguous": true
+    }
+  ]
+}

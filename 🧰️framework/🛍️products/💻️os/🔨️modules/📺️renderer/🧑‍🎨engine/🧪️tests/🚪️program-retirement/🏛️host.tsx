@@ -12,7 +12,7 @@ function setup() {
   const owners = [1, 2].map(instanceId => ({ handle, name: "Draft " + instanceId, session: { pluginId: "stdio", instanceId, app: { id: "txt" }, viewState: {} } }));
   const request = { current: null as unknown as ProgramRetirementRequestV1 };
   const persist = vi.fn(async (owner: typeof owners[number], _signal: AbortSignal) => { events.push("persist:" + owner.session.instanceId); });
-  const core = { admitProgramRetirementRef: request, persistProgramDocumentRef: { current: persist }, loadedPluginsRef: { current: [{ handle }] }, sessionWorkRef: { current: { pending: () => 0 } }, sealedInstancesRef: { current: ledger }, documentAttachmentLanesRef: { current: new Map([[handle, new Map(owners.map(owner => [owner.session.instanceId, { drain: async () => { events.push("drain:" + owner.session.instanceId); } }]))]]) } };
+  const core = { programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() }, keptDocumentFolderRef: { current: null }, admitProgramRetirementRef: request, persistProgramDocumentRef: { current: persist }, loadedPluginsRef: { current: [{ handle }] }, sessionWorkRef: { current: { pending: () => 0 } }, sealedInstancesRef: { current: ledger }, documentAttachmentLanesRef: { current: new Map([[handle, new Map(owners.map(owner => [owner.session.instanceId, { drain: async () => { events.push("drain:" + owner.session.instanceId); } }]))]]) } };
   const hook = renderHook(() => useCloseDocumentState({ core, scope: { storage: createMemoryStoragePort() }, openDocumentSessionsRef: { current: new Map() }, shellStateRef: { current: { sync: { syncStatusByDocumentId: {} } } }, closeDocumentRef: { current: () => {} }, resolveSyncTargetSession: () => null, loadedPlugins: [], syncBackboneUri: null } as unknown as Parameters<typeof useCloseDocumentState>[0]));
   const admit = (current = () => true) => request.current(owners as never, current);
   return { ...hook, events, ledger, handle, owners, persist, admit, core };
@@ -62,6 +62,7 @@ it("reserves a captured owner across routes until the asynchronous destruction f
   let admission: ProgramRetirementLeaseV1 | null = null; await act(async () => { admission = await view.admit(); });
   expect(await view.admit()).toBeNull(); expect(admission!.current()).toBe(true);
   let retiring!: Promise<boolean>; await act(async () => { retiring = admission!.retire(); });
+  expect(view.core.programRetirementsInFlightRef.current.has(retiring)).toBe(true);
   admission!.release(); expect(view.ledger.size()).toBe(2); expect(await view.admit()).toBeNull();
-  resolve(); expect(await retiring).toBe(true); expect(view.handle.destroyApp).toHaveBeenCalledTimes(2);
+  resolve(); expect(await retiring).toBe(true); expect(view.core.programRetirementsInFlightRef.current.size).toBe(0); expect(view.handle.destroyApp).toHaveBeenCalledTimes(2);
 });

@@ -1,6 +1,11 @@
 //! 🎞️ World3d guest scene bridge: scene records, camera fit, the bridge cursor, snapshot publication and selection sync.
 
 use super::*;
+use std::collections::HashMap;
+
+#[cfg(test)]
+#[path = "🧪️tests.rs"]
+mod tests;
 
 //#region 🌉️World3dSceneBridge
 /// 🌉️ How many `mesh3d_*` authority writes one bridge step performs. That ladder writes ONE
@@ -413,6 +418,8 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub gumball_selection_ids: Vec<String>,
     #[serde(default)]
+    pub component_transform: Option<WorldComponentTransform>,
+    #[serde(default)]
     pub gumball_active: Option<bool>,
     #[serde(default)]
     pub gumball_target: Option<[f32; 3]>,
@@ -702,14 +709,14 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
     selection_state.highlighted_instance_ids = cursor.instances.iter().filter(|instance| instance.highlighted).map(|instance| instance.id.clone()).collect();
     selection_state.disabled_instance_ids = cursor.instances.iter().filter(|instance| instance.disabled).map(|instance| instance.id.clone()).collect();
     selection_state.celebrating_instance_ids = cursor.instances.iter().filter(|instance| instance.celebrating).map(|instance| instance.id.clone()).collect();
-    let mut draws: Vec<(&World3dSceneMeshEntry, Vec<&World3dSceneInstanceEntry>)> = Vec::new();
+    let instances_by_mesh = instances_by_mesh(&cursor.instances);
+    let mut draws: Vec<(&World3dSceneMeshEntry, &[&World3dSceneInstanceEntry])> = Vec::new();
     for mesh in &cursor.meshes {
         if !scene_state.meshes.contains_key(&mesh.id) && !scene_mesh_awaits_its_asset(scene_state, &mesh.id) {
             continue;
         }
-        let instances: Vec<&World3dSceneInstanceEntry> = cursor.instances.iter().filter(|instance| instance.mesh_id == mesh.id).collect();
-        if !instances.is_empty() {
-            draws.push((mesh, instances));
+        if let Some(instances) = instances_by_mesh.get(mesh.id.as_str()) {
+            draws.push((mesh, instances.as_slice()));
         }
     }
     let draw_count = u16::try_from(draws.len()).map_err(|_| World3dSnapshotFault::Capacity)?;
@@ -808,6 +815,14 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
     Ok(lease)
 }
 
+fn instances_by_mesh(instances: &[World3dSceneInstanceEntry]) -> HashMap<&str, Vec<&World3dSceneInstanceEntry>> {
+    let mut index: HashMap<&str, Vec<&World3dSceneInstanceEntry>> = HashMap::new();
+    for instance in instances {
+        index.entry(instance.mesh_id.as_str()).or_default().push(instance);
+    }
+    index
+}
+
 /// 🎨️ The base color an instance without its own `color` paints with: the scene environment's
 /// neutral material override when it declares one, else a theme-independent neutral the shaded pass
 /// lights (the React reference resolves the same fallback from its `neutral` mesh-style palette).
@@ -844,9 +859,11 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
         || selection_state.local_instance_hover);
     let component_ids:Vec<String>=record.component_ids.iter().filter_map(scene_component_id_text).collect();
     let (hovered_object,hovered_mode,hovered_id)=record.hovered_component.map_or((None,None,None),|hovered|(hovered.object_id,hovered.mode,hovered.id.as_ref().and_then(scene_component_id_text)));
+    let component_transform = record.component_transform.filter(|value| !value.instance_id.is_empty() && value.instance_id.len() <= WORLD_INTERACTION_ID_BYTE_CAPACITY && value.vertex_ids.len() <= 600_000 && value.vertex_ids.windows(2).all(|pair| pair[0] < pair[1]));
+    let component_transform_changed = gumball_state.component_transform != component_transform;
     let gumball_target=record.gumball_target.filter(|target|target.iter().all(|value|value.is_finite()));
     let asked = selection_state.tool_pick.ask(record.tool_pick);
-    let changed=asked || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
+    let changed=asked || component_transform_changed || selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
         || gumball_state.gumball_active!=record.gumball_active
         || instance_hover_changed || selection_state.component_ids!=component_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
@@ -872,6 +889,10 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     }
     selection_state.selected_ids = record.ids;
     gumball_state.gumball_selection_ids = record.gumball_selection_ids;
+    if component_transform_changed {
+        gumball_state.component_transform = component_transform;
+        gumball_state.component_transform_revision = gumball_state.component_transform_revision.saturating_add(1);
+    }
     gumball_state.gumball_active = record.gumball_active;
     gumball_state.gumball_target = gumball_target;
     if apply_instance_hover {

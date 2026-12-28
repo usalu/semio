@@ -1,0 +1,1412 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
+@@ -232,11 +232,10 @@
+    }};
+    case "worktree-cache-sweep":return{...base,collect:async({signal})=>{
+     if(dryRun)return 0;
+-    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk;
+-    const free=context.free??context.reclaimPressure?.freeBytes??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),pressure=context.pressure??context.reclaimPressure,target=pressure?.requiredFreeBytes,measure=()=>free()??null,environment=context.environment as Record<string,string|undefined>;
++    const {emergencyPortsV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs"),{meshCollectLedgerV1,meshDirectoryV1,meshPolicyV1}=await import("../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"),policy=meshPolicyV1.disk;
++    const free=context.free??context.reclaimPressure?.freeBytes??(()=>freeSpaceSyncV1(context.workspace)?.availableBytes),measure=()=>free()??null,environment=context.environment as Record<string,string|undefined>;
+     const reach=emergencyPortsV1(policy.emergency,measure,environment),mounts=():readonly{path:string}[]=>(reach.mounts()??[]) as readonly{path:string}[],ports={free:measure,mounted:(path:string)=>mounts().some(mount=>mount.path===path),nested:(path:string)=>mounts().map(mount=>mount.path).filter((mount:string)=>mount.startsWith(path+"/")).sort((first:string,second:string)=>second.length-first.length),emergency:reach},cancelled=()=>signal?.aborted===true,now=Date.now(),deadline=now+DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,directory=meshDirectoryV1(environment);
+-    const before=measure()??0,ledger=meshCollectLedgerV1(directory,context.workspace,now,deadline,ports,cancelled,true);
+-    if(ledger.note===undefined)meshCollectUndeclaredV1(directory,context.workspace,now,deadline,ports,cancelled,true,()=>target!==undefined&&(measure()??0)>=target,environment);
++    const before=measure()??0;meshCollectLedgerV1(directory,context.workspace,now,deadline,ports,cancelled,true);
+     return Math.max(0,(measure()??before)-before);
+    }};
+    case "retired-overlay-volume":return{...base,collect:async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json
+@@ -75,7 +75,7 @@
+         {"id": "read-verdicts", "priority": 42, "class": "derivable", "relief": "host", "root": "{tmp}/semio-read-verdicts-{uid}", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A verdict directory of a finished read goes after maximumAgeMilliseconds.", "de": "Ein Urteilsverzeichnis eines beendeten Lesens geht nach maximumAgeMilliseconds."}},
+         {"id": "run-records", "priority": 44, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{workspace}/.cache/f/runs", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A verified run without a ticket association goes after maximumAgeMilliseconds (failed or crashed after failedMaximumAgeMilliseconds). Runs with a ticket association, unverified metadata or a live process stay, as do the keepNewest newest. Beyond maximumBytes, the oldest eligible folders go, finished clean runs before failed ones.", "de": "Ein verifizierter Lauf ohne Ticketzuordnung wird nach maximumAgeMilliseconds entfernt (fehlgeschlagene oder abgestürzte Läufe nach failedMaximumAgeMilliseconds). Läufe mit Ticketzuordnung, unverifizierten Metadaten oder lebendem Prozess bleiben ebenso erhalten wie die keepNewest neuesten. Über maximumBytes werden die ältesten zulässigen Ordner entfernt, erfolgreich beendete Läufe vor fehlgeschlagenen."}},
+         {"id": "test-scratch", "priority": 48, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{workspace}/.cache/scratch", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch folder of a test (disk images of the resize tests, process fixtures) that nothing wrote to for maximumAgeMilliseconds goes, never one that holds a mounted volume.", "de": "Ein Scratch-Ordner eines Tests (Plattenabbilder der Größentests, Prozess-Fixtures), in den maximumAgeMilliseconds nichts geschrieben wurde, geht, nie einer mit eingehängtem Volume."}},
+-        {"id": "worktree-cache-sweep", "priority": 49, "class": "derivable", "relief": "host", "floor": true, "root": "{workspace}/.cache", "collector": "worktree-sweep", "command": "repo fleet collect --what=worktree-cache", "bound": {"en": "The cache root of the checkout is swept without `repo cache gc` (which fails exactly where the disk is full): a runaway file of a declared area (a file journal) is emptied by its apparent size, and every folder that no ledger area declares (old target sessions, retired tool stores) goes once it is idle, unheld by any process and no mount point, the biggest first, until the need fits.", "de": "Die Cache-Wurzel des Checkouts wird ohne `repo cache gc` aufgeräumt (das genau dort scheitert, wo die Platte voll ist): eine ausufernde Datei eines deklarierten Bereichs (ein Dateijournal) wird nach ihrer scheinbaren Größe geleert, und jeder Ordner, den kein Ledger-Bereich deklariert (alte Target-Sitzungen, zurückgezogene Werkzeugspeicher), geht, sobald er ruht, von keinem Prozess gehalten wird und kein Einhängepunkt ist, die größten zuerst, bis der Bedarf passt."}},
++        {"id": "worktree-cache-sweep", "priority": 49, "class": "derivable", "relief": "host", "floor": true, "root": "{workspace}/.cache", "collector": "worktree-sweep", "command": "repo fleet collect --what=worktree-cache", "bound": {"en": "The cache root of the checkout is swept without `repo cache gc` (which fails exactly where the disk is full): a runaway file of a declared area (a file journal) is emptied by its apparent size, and the declared trees go once unused; a folder that the ledger does not name is never deleted.", "de": "Die Cache-Wurzel des Checkouts wird ohne `repo cache gc` aufgeräumt (das genau dort scheitert, wo die Platte voll ist): eine ausufernde Datei eines deklarierten Bereichs (ein Dateijournal) wird nach ihrer scheinbaren Größe geleert, und die deklarierten Bäume gehen, sobald sie unbenutzt sind; ein Ordner, den das Ledger nicht nennt, wird nie gelöscht."}},
+         {"id": "land-overlays", "priority": 45, "class": "derivable", "relief": "host", "backingFloor": true, "root": "{home}/.l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay beside the checkout's device (an APFS or reflink clone of it) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay. Only folders the tool made and marked (stage overlays, warm slots) are removed; everything else there stays.", "de": "Ein Scratch-Overlay auf dem Gerät des Checkouts (ein APFS- oder Reflink-Klon davon), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben. Entfernt werden nur Ordner, die das Werkzeug selbst angelegt und markiert hat (Stage-Overlays, warme Slots); alles andere dort bleibt."}},
+         {"id": "land-overlays-cas", "priority": 46, "class": "derivable", "relief": "host", "root": "{home}/.cache/semio/cas/l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay left on the volume of the host store (overlays no longer live there; a clone cannot cross devices) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay; the content store of the same volume is not touched. Only folders the tool made and marked (stage overlays, warm slots) are removed; everything else there stays.", "de": "Ein auf dem Volume des Rechnerspeichers zurückgebliebenes Scratch-Overlay (Overlays liegen dort nicht mehr; ein Klon kann kein Gerät überqueren), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben; der Inhaltsspeicher desselben Volumes bleibt unberührt. Entfernt werden nur Ordner, die das Werkzeug selbst angelegt und markiert hat (Stage-Overlays, warme Slots); alles andere dort bleibt."}},
+         {"id": "retired-overlay-volume", "priority": 43, "class": "derivable", "relief": "host", "root": "{home}/.lv", "collector": "retired-volume", "command": "repo cache gc", "bound": {"en": "The overlay volume of the old overlay layout (a mounted sparse disk image that nothing holds any more) is unmounted and its image removed as soon as no process holds a file below it and no land session is live; the overlays rebuild on demand below ~/.l.", "de": "Das Overlay-Volume des alten Overlay-Layouts (ein eingehängtes Sparse-Disk-Image, das nichts mehr hält) wird ausgehängt und sein Image entfernt, sobald kein Prozess eine Datei darin hält und keine Land-Sitzung läuft; die Overlays entstehen unter ~/.l bei Bedarf neu."}},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🌳️worktree-cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🌳️worktree-cache/🟦️.ts
+@@ -2,7 +2,7 @@
+ import{fleetCollectBothV1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
+ import{emergencyPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs";
+ import type{EmergencyPortsV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.d.mts";
+-import{meshCollectLedgerV1,meshCollectUndeclaredV1,meshDirectoryV1,meshPolicyV1,meshReclaimV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
++import{meshCollectLedgerV1,meshCollectUnknownFoldersV1,meshDirectoryV1,meshPolicyV1,meshReclaimV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
+ 
+ const DISK=meshPolicyV1.disk;
+ 
+@@ -17,7 +17,7 @@
+ };
+ const biggest=(rows:readonly FleetCollectItemV1[]):readonly FleetCollectItemV1[]=>[...rows].sort((first,second)=>second.bytes-first.bytes||(first.path<second.path?-1:1));
+ const taken=(state:string)=>state==="removed"||state==="ledger-removed"||state==="ledger-truncated"||state==="would-remove"||state==="would-truncate";
+-const reasonOf=(row:Readonly<{name:string;state:string;code?:string}>):string=>row.state==="kept"?`cache-${row.code??"idle"}`:row.state.includes("truncat")?"cache-runaway-file":row.name==="undeclared-cache"?"cache-undeclared":"cache-aged";
++const reasonOf=(row:Readonly<{name:string;state:string;code?:string}>):string=>row.state==="kept"?`cache-${row.code??"idle"}`:row.state.includes("truncat")?"cache-runaway-file":"cache-aged";
+ 
+ /** 🔌️ What the class asks of the machine: the free bytes of the volume of the checkout (`null` = unreadable) and the emergency ports (open files, mounts, process table); tests replace both. */
+ export type WorktreeCachePortsV1=Readonly<{free():number|null;emergency?:Partial<EmergencyPortsV1>}>;
+@@ -25,8 +25,8 @@
+ /** 🔌️ The real ports of this machine for a checkout: the free bytes of its volume and the emergency ports of the mesh. */
+ export const realWorktreeCachePortsV1=(free:()=>number|null,environment:NodeJS.ProcessEnv=process.env):WorktreeCachePortsV1=>({free,emergency:emergencyPortsV1(DISK.emergency,free,environment as Record<string,string|undefined>) as EmergencyPortsV1});
+ 
+-/** 🌳️ The `worktree-cache` class: below the reclaim trigger of the disk policy it reclaims the cache root of the checkout without `repo cache gc` (which is the very command that fails where the disk is full): a runaway file of a declared ledger area (a file journal that a recorder keeps appending to) is emptied by its apparent size, the declared trees go once unused and quiet, and every folder of the root that no ledger area declares (old target sessions, retired tool stores) goes once it is idle, held by no live process and no mount point, the biggest first below the hard floor and the oldest first above it, until the free space is back at the target. Above the trigger it keeps everything (`host-free-enough`). A dry run lists what would go and changes nothing; every entry advances the progress and the signal ends the class between entries. What stays is reported with its bytes and its reason (`cache-idle`, `cache-held`, `cache-mount`, ...).
+- * @see ../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs meshCollectUndeclaredV1
++/** 🌳️ The `worktree-cache` class: below the reclaim trigger of the disk policy it reclaims the cache root of the checkout without `repo cache gc` (which is the very command that fails where the disk is full): a runaway file of a declared ledger area (a file journal that a recorder keeps appending to) is emptied by its apparent size, the declared trees go once unused and quiet, and every folder of the root that the ledger does not name is kept and reported (`cache-unknown`); only one that holds no file and no link and is idle for the ledger age goes, by `rmdir` (`cache-empty`). Above the trigger it keeps everything (`host-free-enough`). A dry run lists what would go and changes nothing; every entry advances the progress and the signal ends the class between entries. What stays is reported with its bytes and its reason (`cache-idle`, `cache-held`, `cache-mount`, ...).
++ * @see ../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs meshCollectUnknownFoldersV1
+  * @see ./🧪️tests/🟦️.ts */
+ export async function collectWorktreeCacheV1(root:string,ports:WorktreeCachePortsV1,options:Readonly<{dryRun:boolean;signal:AbortSignal;report?(line:string):void;advance?():void;nowMs?:number;deadlineMs?:number;directory?:string;environment?:NodeJS.ProcessEnv;policy?:typeof DISK}>):Promise<FleetCollectClassOutcomeV1>{
+  options.signal.throwIfAborted();
+@@ -43,10 +43,15 @@
+   else{keptItems.push(entry);options.report?.(fleetCollectBothV1("item.kept",values));}
+   options.advance?.();
+  };
++ const gained=()=>items.reduce((sum,row)=>sum+row.bytes,0);
+  const ledger=meshCollectLedgerV1(directory,root,nowMs,deadline,meshPorts as never,cancelled,emergency,options.dryRun,say as never);
+  options.signal.throwIfAborted();
+- const target=reclaim.target,gained=()=>items.reduce((sum,row)=>sum+row.bytes,0);
+- if(ledger.note===undefined)meshCollectUndeclaredV1(directory,root,nowMs,deadline,meshPorts as never,cancelled,emergency,()=>options.dryRun?free+gained()>=target:(ports.free()??0)>=target,environment,policy,options.dryRun,say as never);
++ if(ledger.note===undefined)for(const row of meshCollectUnknownFoldersV1(directory,root,nowMs,deadline,meshPorts as never,cancelled,!options.dryRun,policy).rows??[]){
++  const entry={path:`unknown-folder/${row.name}`,bytes:row.bytes,reason:row.state==="kept"?"cache-unknown":"cache-empty"},values={path:entry.path,bytes:formatDiskBytesV1(entry.bytes),reason:fleetCollectBothV1(`reason.${entry.reason}`)};
++  if(row.state==="kept"){keptItems.push(entry);options.report?.(fleetCollectBothV1("item.kept",values));}
++  else{items.push(entry);options.report?.(fleetCollectBothV1(options.dryRun?"item.would-remove":"item.remove",values));}
++  options.advance?.();
++ }
+  options.signal.throwIfAborted();
+  return{bytes:gained(),kept:group(keptItems),keptItems:biggest(keptItems),items:biggest(items)};
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🌳️worktree-cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🌳️worktree-cache/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🌳️ Contract: the `worktree-cache` class keeps everything while the host has its free-space reserve, and below the reclaim trigger it empties a runaway file by its apparent size and removes the idle, unheld folders no ledger area declares (biggest first below the hard floor), reporting every item and every kept entry with its reason; a dry run lists the same items and changes nothing. The cases are the language-agnostic fixture of the mesh collector, which Python decides independently.
++/** 🌳️ Contract: the `worktree-cache` class keeps everything while the host has its free-space reserve, and below the reclaim trigger it empties a runaway file by its apparent size, keeps and reports every folder the ledger does not name and removes only a wholly empty idle one, by `rmdir`; a dry run lists the same items and changes nothing. The cases are the language-agnostic fixtures of the mesh collector, which Python decides independently.
+  * @see ../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧹️worktree-cache.json */
+ import{afterEach,expect,test}from"bun:test";
+ import{existsSync,lstatSync,mkdirSync,mkdtempSync,rmSync,truncateSync,utimesSync,writeFileSync}from"node:fs";
+@@ -12,10 +12,11 @@
+ const scratch:string[]=[];
+ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"fleet-collect-worktree-cache-"));scratch.push(path);return path;};
+-const policy={...meshPolicyV1.disk,emergency:{...meshPolicyV1.disk.emergency,worktreeCacheAgeMilliseconds:fixture.policy.emergencyAgeMs,worktreeCacheMinimumBytes:fixture.policy.emergencyMinimumBytes}};
++const policy=meshPolicyV1.disk;
++const LEDGER={unusedAgeMs:604_800_000,quietMs:3_600_000,claimed:["command","t","scratch","b","f"]};
+ const world=(entries:readonly{name:string;bytes:number;idleMinutes:number;held?:boolean;mounted?:boolean}[],journalBytes?:number)=>{
+  const root=temporary(),now=Date.now(),ledger=join(root,...meshPolicyV1.disk.cacheLedger);mkdirSync(dirname(ledger),{recursive:true});
+- writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:fixture.ledger.unusedAgeMs,undeclaredQuietMs:fixture.ledger.quietMs,ignored:fixture.ledger.ignored}},areas:[...fixture.ledger.claimed.map(name=>({id:name,root:"native",kind:"tree",directory:name,...name==="t"?{budget:{bytes:fixture.oversize.budgetBytes},collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}}:{}}))]}));
++ writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:LEDGER.unusedAgeMs,undeclaredQuietMs:LEDGER.quietMs,ignored:[]}},areas:[...LEDGER.claimed.map(name=>({id:name,root:"native",kind:"tree",directory:name,...name==="t"?{budget:{bytes:fixture.oversize.budgetBytes},collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}}:{}}))]}));
+  const held:string[]=[],mounted:string[]=[];
+  for(const entry of entries){const folder=join(root,".cache",entry.name),file=join(folder,"data");mkdirSync(folder,{recursive:true});writeFileSync(file,Buffer.alloc(entry.bytes,1));const at=new Date(now-entry.idleMinutes*60_000);utimesSync(file,at,at);utimesSync(folder,at,at);if(entry.held)held.push(file);if(entry.mounted)mounted.push(folder);}
+  const journal=join(root,".cache","t","history.journal");
+@@ -37,18 +38,20 @@
+  expect(outcome.bytes).toBe(0);expect(outcome.kept).toEqual([{reason:"cache-above-trigger",count:1,bytes:0}]);expect(existsSync(join(w.root,".cache","old"))).toBe(true);
+ });
+ 
+-for(const row of fixture.cases.filter(item=>item.emergency&&item.targetBytes===null))test(`below the hard floor: ${row.name}`,async()=>{
+- const w=world(row.entries),outcome=await run(w,1,false);
+- expect(outcome.items!.map(item=>item.path.replace("undeclared-cache/","")).sort()).toEqual([...row.expect.removed].sort());
+- expect(outcome.items!.every(item=>item.reason==="cache-undeclared")).toBe(true);
+- expect(outcome.bytes).toBe(outcome.items!.reduce((sum,item)=>sum+item.bytes,0));
+- for(const name of row.expect.removed)expect(existsSync(join(w.root,".cache",name))).toBe(false);
++const mixed=[{name:"old",bytes:5000,idleMinutes:600_000},{name:"live-tree",bytes:9000,idleMinutes:60}];
++test("below the hard floor an unknown folder stays and is reported, only an empty idle one goes",async()=>{
++ const w=world(mixed);mkdirSync(join(w.root,".cache","hollow"));utimesSync(join(w.root,".cache","hollow"),new Date(0),new Date(0));
++ const outcome=await run(w,1,false);
++ expect(outcome.items!.map(item=>[item.path,item.reason])).toEqual([["unknown-folder/hollow","cache-empty"]]);
++ expect(outcome.keptItems!.map(item=>[item.path,item.reason]).sort()).toEqual([["unknown-folder/live-tree","cache-unknown"],["unknown-folder/old","cache-unknown"]]);
++ for(const row of mixed)expect(existsSync(join(w.root,".cache",row.name,"data"))).toBe(true);
++ expect(existsSync(join(w.root,".cache","hollow"))).toBe(false);
+ });
+ 
+ test("a dry run lists the same items and changes nothing",async()=>{
+- const row=fixture.cases[2]!,wet=world(row.entries),dry=world(row.entries),listed=await run(dry,1,true),done=await run(wet,1,false);
+- expect(listed.items!.map(item=>item.path).sort()).toEqual(done.items!.map(item=>item.path).sort());
+- for(const entry of row.entries)expect(existsSync(join(dry.root,".cache",entry.name))).toBe(true);
++ const w=world(mixed);mkdirSync(join(w.root,".cache","hollow"));utimesSync(join(w.root,".cache","hollow"),new Date(0),new Date(0));
++ expect((await run(w,1,true)).items!.map(item=>item.path)).toEqual(["unknown-folder/hollow"]);
++ expect(existsSync(join(w.root,".cache","hollow"))).toBe(true);
+ });
+ 
+ test("a sparse runaway journal that holds no allocated block is emptied by its apparent size",async()=>{
+@@ -67,10 +70,10 @@
+ test("the worktree sweep preserves both declared graph serving generations",async()=>{
+  const w=world([{name:"old",bytes:5000,idleMinutes:60_000}]);
+  const ledger=join(w.root,...meshPolicyV1.disk.cacheLedger);
+- writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:fixture.ledger.unusedAgeMs,undeclaredQuietMs:fixture.ledger.quietMs,ignored:fixture.ledger.ignored}},areas:[{id:"graph",root:"native",kind:"partition",directory:"b/g",partition:"graph",managed:{owner:"image"}}]}));
++ writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:LEDGER.unusedAgeMs,undeclaredQuietMs:LEDGER.quietMs,ignored:[]}},areas:[{id:"graph",root:"native",kind:"partition",directory:"b/g",partition:"graph",managed:{owner:"image"}}]}));
+  const serving=join(w.root,".cache","b","g","serving");mkdirSync(serving,{recursive:true});
+  for(const name of ["current","previous"])writeFileSync(join(serving,name),name);
+  const outcome=await run(w,1,false);
+- expect(outcome.items!.some(item=>item.path.includes("old"))).toBe(true);
++ expect(outcome.items!.length).toBe(0);expect(existsSync(join(w.root,".cache","old"))).toBe(true);
+  for(const name of ["current","previous"])expect(existsSync(join(serving,name))).toBe(true);
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
+@@ -507,7 +507,8 @@
+       "de": "das Ticket hat kein lesbares Manifest"
+      },
+      "reason.cache-runaway-file": {"en": "a file of a declared cache area that alone exceeds the budget of its area by its apparent size, such as a file journal that a recorder keeps appending to, emptied in place", "de": "eine Datei eines deklarierten Cache-Bereichs, die allein das Budget ihres Bereichs nach ihrer scheinbaren Größe überschreitet, etwa ein Dateijournal, an das ein Aufzeichner weiter anhängt, an Ort und Stelle geleert"},
+-    "reason.cache-undeclared": {"en": "a folder of the cache root that no ledger area declares, idle for the age limit, held by no process and no mount point", "de": "ein Ordner der Cache-Wurzel, den kein Ledger-Bereich deklariert, seit der Altersgrenze ruhend, von keinem Prozess gehalten und kein Einhängepunkt"},
++    "reason.cache-unknown": {"en": "a folder of the cache root that the cache ledger does not name: no program deletes it, a person decides", "de": "ein Ordner der Cache-Wurzel, den das Cache-Ledger nicht nennt: kein Programm löscht ihn, ein Mensch entscheidet"},
++    "reason.cache-empty": {"en": "a folder that the cache ledger does not name and that holds no file and no link, idle for the ledger age: removed with rmdir", "de": "ein Ordner, den das Cache-Ledger nicht nennt und der keine Datei und keinen Verweis enthält, seit dem Ledger-Alter unbenutzt: mit rmdir entfernt"},
+     "reason.cache-aged": {"en": "an entry of a declared cache area that nothing wrote to for the declared age and that no live process holds", "de": "ein Eintrag eines deklarierten Cache-Bereichs, in den seit dem deklarierten Alter nichts geschrieben wurde und den kein lebender Prozess hält"},
+     "reason.cache-idle": {"en": "something inside was written more recently than the age limit allows", "de": "darin wurde jünger geschrieben, als die Altersgrenze erlaubt"},
+     "reason.cache-held": {"en": "a live process holds files inside", "de": "ein lebender Prozess hält Dateien darin"},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.d.mts
+@@ -6,12 +6,13 @@
+ export type ReclaimLostProofV1 = "published" | "unpublished" | "store-unreadable" | "timed-out";
+ export type ReclaimLostFactV1 = Readonly<{ whole: boolean; digest?: string; bytes?: number; fileBytes?: number; proof?: ReclaimLostProofV1 }>;
+ export type ReclaimPublishedV1 = Readonly<{ state: "complete" | "store-unreadable" | "timed-out"; found: ReadonlySet<string> }>;
+-export type ReclaimPolicyV1 = Readonly<{ nativeRoot: string; leaseResourcePrefix: string; rustContents: ReclaimRustContentsPolicyV1; snapshots: ReclaimSnapshotsPolicyV1; overlayVolume: ReclaimOverlayVolumePolicyV1; caches: readonly Readonly<{ id: string; path: readonly string[]; platforms?: readonly string[]; en: string; de: string }>[]; cacheAgeMilliseconds: number; reclaimMilliseconds: number; sizeMilliseconds: number; sizeKeptMilliseconds: number; setup?: Readonly<{ name: string; origin: string; days: number; keep: readonly string[] }>; lost: Readonly<{ directory: string; days: number }>; lostProof: ReclaimLostProofPolicyV1; runs: Readonly<{ directory: string; days: number }> }>;
++export type ReclaimPolicyV1 = Readonly<{ nativeRoot: string; leaseResourcePrefix: string; rustContents: ReclaimRustContentsPolicyV1; snapshots: ReclaimSnapshotsPolicyV1; overlayVolume: ReclaimOverlayVolumePolicyV1; caches: readonly Readonly<{ id: string; path: readonly string[]; platforms?: readonly string[]; en: string; de: string }>[]; cacheAgeMilliseconds: number; reclaimMilliseconds: number; sizeMilliseconds: number; sizeKeptMilliseconds: number; setup?: Readonly<{ name: string; marker: string; origin: string; days: number; keep: readonly string[] }>; lost: Readonly<{ directory: string; days: number }>; lostProof: ReclaimLostProofPolicyV1; runs: Readonly<{ directory: string; days: number }> }>;
+ export type ReclaimRowV1 = Readonly<{ id: string; kind: "snapshots" | "cache" | "lost" | "runs" | "setup" | "overlay-volume" | "rust-contents"; state: "removed" | "thinned" | "would-remove" | "kept" | "failed" | "timed-out" | "absent"; bytes: number; freedBytes: number; key: string; params: Readonly<Record<string, string>> }>;
+ export type ReclaimRequestV1 = Readonly<{ policy: ReclaimPolicyV1; home: string; worktree: string; platform: string; floorBytes: number; targetBytes: number; nowMs: number; deadline: number; dryRun?: boolean; cancelled?: () => boolean }>;
+ export type ReclaimPortsV1 = EmergencyPortsV1 & {
+   newest(path: string, deadline: number, youngerThan: number): Readonly<{ newestMs: number; partial: boolean; missing?: boolean }>;
+   isLink(path: string): boolean;
++  marked(file: string, origin: string): boolean;
+   machine(worktree: string): Readonly<{ origin?: string }> | null;
+   thin(args: readonly string[]): Readonly<{ status: number | null; error: string }>;
+   dates(): readonly string[] | null;
+@@ -28,6 +29,8 @@
+ export function reclaimVerdictV1(input: Readonly<{ holders: readonly number[] | null; partial: boolean; newestMs: number; nowMs: number }>, ageMilliseconds: number): "take" | "holders-unknown" | "held" | "timed-out" | "young";
+ /** 🗓️ Whether a closed-list cache applies to a platform. */
+ export function reclaimCacheAppliesV1(cache: Readonly<{ platforms?: readonly string[] }>, platform: string): boolean;
++/** 🏷️ Whether a file is the marker of the setup program for this origin. */
++export function reclaimSetupMarkedV1(file: string, origin: string): boolean;
+ /** 🔌️ The ports of this machine. */
+ export function reclaimPortsV1(base: EmergencyPortsV1, policy: Pick<ReclaimPolicyV1, "snapshots" | "overlayVolume">): ReclaimPortsV1;
+ /** 📸️ Thins the local snapshots. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
+@@ -19,6 +19,11 @@
+ /** 🗓️ Whether a closed-list cache applies to a platform: no `platforms` means all. */
+ export const reclaimCacheAppliesV1=(cache,platform)=>cache.platforms===undefined||cache.platforms.includes(platform);
+ 
++/** 🏷️ Whether `file` is the marker our setup program writes into its provisioning folder: a plain file with `{"version":1,"origin":"<origin>"}` of this origin. Anything else, an unreadable file included, is no marker. */
++export function reclaimSetupMarkedV1(file,origin){
++ try{if(!lstatSync(file).isFile())return false;const value=JSON.parse(readFileSync(file,"utf8"));return value?.version===1&&value.origin===origin;}catch{return false;}
++}
++
+ /** 🔌️ The ports of this machine on top of the emergency ports: the newest write below a path, the thinning call and the snapshot dates. */
+ export const reclaimPortsV1=(base,policy)=>({
+  ...base,
+@@ -38,6 +43,7 @@
+   open(path);const second=base.empty(path,deadline,cancelled);return {bytes:first.bytes+second.bytes,files:first.files+second.files,done:second.done};
+  },
+  isLink:path=>{try{return lstatSync(path).isSymbolicLink();}catch{return false;}},
++ marked:(file,origin)=>reclaimSetupMarkedV1(file,origin),
+  machine:worktree=>{try{return JSON.parse(readFileSync(join(worktree,".cache","f","machine.json"),"utf8"));}catch{return null;}},
+  thin:args=>{const ran=spawnSync(policy.snapshots.command,args,{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return {status:ran.status,error:String(ran.stderr||ran.error?.message||"").trim().slice(0,200)};},
+  mountsOf:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.overlayVolume.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").map(line=>/^(\S+) on (.+?) \(/u.exec(line)).filter(match=>match!==null).map(match=>({device:match[1],path:match[2]})):null;},
+@@ -163,7 +169,7 @@
+  return facts;
+ }
+ 
+-/** 🗄️ Removes the children of a replica folder (`lost`: rounds, `runs`: run records) that are older than `days` and that no process holds, oldest first, as one row for the folder; then the provisioning leftover of this machine (`setup` of the policy): the folder `<home>/semio-<origin>-setup` of the origin that `.cache/f/machine.json` names, only once the machine has joined, only as a real directory without a `.git`, and only when no process holds anything inside and nothing inside was written for `setup.days`. */
++/** 🗄️ Removes the children of a replica folder (`lost`: rounds, `runs`: run records) that are older than `days` and that no process holds, oldest first, as one row for the folder; then the provisioning leftover of this machine (`setup` of the policy): the folder `<home>/semio-<origin>-setup` of the origin that `.cache/f/machine.json` names, only once the machine has joined, only as a real directory without a `.git`, only when it carries the marker of the setup program (`setup.marker`, `reclaimSetupMarkedV1`; without it the folder stays and is named), and only when no process holds anything inside and nothing inside was written for `setup.days`. */
+ export function reclaimLeftoversV1(request,ports,say=()=>{}){
+  const {policy,floorBytes}=request,rows=[],open=ports.open(),result={active:true,rows,bytes:0,files:0};
+  if(ports.free()===null||ports.free()>=floorBytes)return {...result,active:false};
+@@ -198,9 +204,10 @@
+   const name=rule.name.replace("{origin}",machine.origin),path=join(request.home,name),limit=rule.days*DAY;
+   if(ports.exists(path)&&!ports.isLink(path)){
+    const sized=ports.size(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds)),row=(state,freedBytes,key,params={})=>{const value={id:"setup",kind:"setup",state,bytes:sized.bytes,freedBytes,key,params:{name,size:mib(sized.bytes),days:String(rule.days),origin:machine.origin,...params}};rows.push(value);say(value);};
+-   const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
+-   const verdict=rule.keep.some(entry=>ports.exists(join(path,entry)))?"checkout":reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit);
++   const marked=ports.marked(join(path,rule.marker),machine.origin),holders=open===null||!marked?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self),found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
++   const verdict=rule.keep.some(entry=>ports.exists(join(path,entry)))?"checkout":!marked?"unmarked":reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit);
+    if(verdict==="checkout")row("kept",0,"mesh.emergency-setup-checkout");
++   else if(verdict==="unmarked"){const seen=ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs);row("kept",0,"mesh.emergency-setup-unmarked",{name:path,age:seen.partial?"?":String(Math.max(0,Math.floor((request.nowMs-seen.newestMs)/3_600_000)))});}
+    else if(verdict==="holders-unknown")row("kept",0,"mesh.emergency-holders-unknown");
+    else if(verdict==="held")row("kept",0,"mesh.emergency-held",{holders:holders.map(holder=>`${holder} ${open.find(item=>item.pid===holder)?.command??""}`.trim()).join(", ")});
+    else if(verdict==="timed-out")row("timed-out",0,"mesh.emergency-scan-timed-out");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🐍️oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🐍️oracle/🐍️.py
+@@ -52,7 +52,7 @@
+ def setup_goes(c):
+     if not c["joined"] or not re.search(E["setup"]["origin"],c["origin"]): return False
+     if c["folder"]!=E["setup"]["name"].replace("{origin}",c["origin"]): return False
+-    return not c["link"] and not c["git"] and not c["held"] and c["ageDays"]>=E["setup"]["days"]
++    return c.get("marked",False) and not c["link"] and not c["git"] and not c["held"] and c["ageDays"]>=E["setup"]["days"]
+ for c in S["cases"]:
+     if ("removed" if setup_goes(c) else "kept")!=c["expect"]: bad.append("setup: "+c["name"])
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🟦️.ts
+@@ -93,13 +93,13 @@
+   mkdirSync(join(worktree,".cache","f"),{recursive:true});
+   if(row.joined)writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:row.origin,group:"g1"}));
+   if(row.link){mkdirSync(join(home,"elsewhere"),{recursive:true});touch(join(home,"elsewhere","f"),row.ageDays*DAY);symlinkSync(join(home,"elsewhere"),path);}
+-  else{touch(join(path,"bootstrap.tar"),row.ageDays*DAY);age(path,row.ageDays*DAY);if(row.git)mkdirSync(join(path,".git"),{recursive:true});}
++  else{touch(join(path,"bootstrap.tar"),row.ageDays*DAY);age(path,row.ageDays*DAY);if(row.git)mkdirSync(join(path,".git"),{recursive:true});if(row.marked){writeFileSync(join(path,policy.setup!.marker),JSON.stringify({version:1,origin:row.origin}));age(join(path,policy.setup!.marker),row.ageDays*DAY);age(path,row.ageDays*DAY);}}
+   const holders=row.held?[{pid:7,command:"tar",fd:"3",path:join(path,"bootstrap.tar")}]:[],rows:ReclaimRowV1[]=[];
+   reclaimLeftoversV1(request(home,{worktree}),ports({open:()=>holders}),entry=>rows.push(entry));
+   expect(existsSync(path)||row.link,row.name).toBe(row.expect!=="removed");
+   expect(rows.filter(entry=>entry.id==="setup").map(entry=>entry.state),row.name).toEqual(row.expect==="removed"?["removed"]:row.joined&&row.folder==="semio-g1-m02-setup"&&!row.link?["kept"]:[]);
+  }
+- const home=temporary(),worktree=join(home,"w");mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02"}));touch(join(home,"semio-g1-m02-setup","a"),9*DAY);age(join(home,"semio-g1-m02-setup"),9*DAY);
++ const home=temporary(),worktree=join(home,"w");mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02"}));touch(join(home,"semio-g1-m02-setup","a"),9*DAY);writeFileSync(join(home,"semio-g1-m02-setup",policy.setup!.marker),JSON.stringify({version:1,origin:"g1-m02"}));age(join(home,"semio-g1-m02-setup",policy.setup!.marker),9*DAY);age(join(home,"semio-g1-m02-setup"),9*DAY);
+  const rows:ReclaimRowV1[]=[];reclaimLeftoversV1(request(home,{worktree,dryRun:true}),ports(),row=>rows.push(row));
+  expect(existsSync(join(home,"semio-g1-m02-setup"))).toBe(true);expect(rows).toMatchObject([{id:"setup",state:"would-remove",key:"mesh.emergency-setup-would"}]);
+  expect(meshNoticeV1("mesh.emergency-setup-removed",{name:"n",size:"1 MiB",days:"3",origin:"g1-m02"}).de).toContain("beigetreten");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🧫️fixtures/🔣️.json
+@@ -278,6 +278,7 @@
+   "cacheAgeMilliseconds": 1800000,
+   "setup": {
+    "name": "semio-{origin}-setup",
++   "marker": ".semio-provisioning.json",
+    "origin": "^[a-z0-9][a-z0-9-]{0,39}$",
+    "days": 3,
+    "keep": [
+@@ -680,7 +681,7 @@
+   ]
+  },
+  "setup": {
+-  "description": "EN: The provisioning leftover semio-<origin>-setup of the home folder goes only for the origin of this joined machine, as a real directory without a git checkout, when nothing holds it and nothing inside was written for the declared days. DE: Der Provisionierungs-Überrest semio-<origin>-setup im Home-Ordner geht nur für die Origin dieser beigetretenen Maschine, als echtes Verzeichnis ohne Git-Checkout, wenn ihn nichts hält und seit den festgelegten Tagen nichts darin beschrieben wurde.",
++  "description": "EN: The provisioning leftover semio-<origin>-setup of the home folder goes only for the origin of this joined machine, as a real directory without a git checkout that carries the marker of the setup program, when nothing holds it and nothing inside was written for the declared days. DE: Der Provisionierungs-Überrest semio-<origin>-setup im Home-Ordner geht nur für die Origin dieser beigetretenen Maschine, als echtes Verzeichnis ohne Git-Checkout mit dem Vermerk des Einrichtungsprogramms, wenn ihn nichts hält und seit den festgelegten Tagen nichts darin beschrieben wurde.",
+   "cases": [
+    {
+     "name": "old, unheld, joined",
+@@ -690,8 +691,21 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "removed"
++   },
++   {
++    "name": "without the marker of the setup program",
++    "origin": "g1-m02",
++    "joined": true,
++    "folder": "semio-g1-m02-setup",
++    "ageDays": 10,
++    "held": false,
++    "git": false,
++    "marked": false,
++    "link": false,
++    "expect": "kept"
+    },
+    {
+     "name": "not joined yet",
+@@ -701,6 +715,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -712,6 +727,7 @@
+     "ageDays": 2.5,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -723,6 +739,7 @@
+     "ageDays": 10,
+     "held": true,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -734,6 +751,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": true,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -745,6 +763,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": true,
+     "expect": "kept"
+    },
+@@ -756,6 +775,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -767,6 +787,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    },
+@@ -778,6 +799,7 @@
+     "ageDays": 10,
+     "held": false,
+     "git": false,
++    "marked": true,
+     "link": false,
+     "expect": "kept"
+    }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -135,7 +135,7 @@
+ /** 📊️ The sizes of the disk categories, largest first. */
+ export function meshDiskCensusV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, budgetMs?: number, outputPorts?: Partial<BuildOutputsPortsV1>): MeshRowV1[];
+ /** 🧮️ The disk block of `status`. */
+-export function meshDiskStatusV1(directory: string, platform?: MeshPlatformV1, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>): Readonly<{ categories: MeshRowV1[]; [key: string]: any }>;
++export function meshDiskStatusV1(directory: string, platform?: MeshPlatformV1, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>, ports?: MeshImagePortsV1): Readonly<{ categories: MeshRowV1[]; [key: string]: any }>;
+ /** 🧯️ The text of a failed command. */
+ export const meshCommandFailureV1: (out: Readonly<{ stderr?: string | null; status?: number | null; signal?: string | null; error?: Readonly<{ code?: string; message?: string }> }>, command: string) => string;
+ /** 🆔️ Whether the replica service runs under another pid than `before` within the confirm window. */
+@@ -202,7 +202,7 @@
+ export function meshReportKeptImageV1(log: string, row: MeshKeptImageRowV1): boolean;
+ /** 🧹️ Removes the empty remnants of retired images. */
+ export function meshRemoveImageRemnantsV1(worktree: string | undefined, mounted?: (mount: string) => boolean, policy?: Readonly<Record<string, any>>, keep?: (row: MeshKeptImageRowV1) => void): string[];
+-export type MeshCollectResultV1 = Readonly<{ retained: MeshRetainedRowV1[]; retainedSummary?: MeshRetainedSummaryV1; unrecoverable?: MeshKeptImageRowV1[]; floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[]; emergency?: MeshEmergencyRowV1[]; planned?: string[]; outputs?: MeshBuildOutputRowV1[] }>;
++export type MeshCollectResultV1 = Readonly<{ retained: MeshRetainedRowV1[]; retainedSummary?: MeshRetainedSummaryV1; unrecoverable?: MeshKeptImageRowV1[]; unknown?: MeshUnknownFoldersV1; floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[]; emergency?: MeshEmergencyRowV1[]; planned?: string[]; outputs?: MeshBuildOutputRowV1[] }>;
+ /** 🚨️ One row of the emergency tier of collect: a repository-owned rebuildable partition or tree, its bytes, the bytes freed at once and what happened. */
+ export type MeshEmergencyRowV1 = Readonly<{ id: string; kind: "partition" | "retained" | "tree"; bytes: number; freedBytes: number; state: "removed" | "retained-mounted" | "would-remove" | "kept" | "failed" | "timed-out" | "not-needed" | "absent"; notice: Readonly<Record<string, unknown>> }>;
+ /** 🖼️ The seams of the build image retirement of collect: free bytes, mounted, open holders, plain detach, cancellation and the spent time budget; each defaults to the system. */
+@@ -226,10 +226,26 @@
+ export function meshLedgerTreesV1(worktree: string, ledger?: readonly string[]): MeshRowV1[];
+ /** 🗂️ Removes the unheld, aged, rebuildable entries of the ledger trees; stops when cancelled or the deadline passes. */
+ export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean, dryRun?: boolean, say?: (row: MeshRowV1) => void): Readonly<{ bytes: number; files: number; note?: string }>;
+-/** 🧭️ The rule for the folders of the native cache root that no ledger area declares: the root, the claimed first segments, the names never touched and the ledger ages; `undefined` without a native root. */
+-export function meshUndeclaredCacheV1(worktree: string, ledger?: readonly string[], policy?: MeshRowV1): Readonly<{ directory: string; claimed: ReadonlySet<string>; kept: ReadonlySet<string>; unusedAgeMs: number | null; quietMs: number }> | undefined;
+-/** 🗑️ Removes the undeclared folders of the native cache root that are idle, unheld and no mount point, biggest first below the hard floor and oldest first above it, until `until()` says the target is met. */
+-export function meshCollectUndeclaredV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean, until?: () => boolean, environment?: Record<string, string | undefined>, policy?: MeshRowV1, dryRun?: boolean, say?: (row: MeshRowV1) => void): Readonly<{ bytes: number; files: number; note?: string }>;
++export type MeshRemovalFactsV1 = Readonly<{ category: string; root: string; path: string; reason: string; bytes?: number; files?: number; idleMs?: number | null }>;
++/** 🧾️ Records a removal before it starts and returns the call that completes the record. */
++export function meshRemovalV1(directory: string, facts: MeshRemovalFactsV1, policy?: MeshRowV1): (done?: Readonly<{ bytes?: number; files?: number; error?: unknown }>) => void;
++/** 🔌️ Ports whose removals are recorded. */
++export function meshRecordedPortsV1<T>(directory: string, category: string, roots: readonly (string | undefined)[], ports: T, reason?: string, methods?: readonly string[], policy?: MeshRowV1): T;
++export type MeshRemovalsV1 = Readonly<{ days: number; sinceMs: number; count: number; bytes: number; failed: number; unfinished: number; largest: Readonly<Record<string, any>>[]; notice: Readonly<Record<string, any>> }>;
++/** 🗓️ The removals of the last days for `status`. */
++export function meshRemovalSummaryV1(directory: string, nowMs?: number, policy?: MeshRowV1): MeshRemovalsV1 | undefined;
++/** 🧭️ The native cache root, the segments the cache ledger names and the idle age of a wholly empty folder. */
++export function meshUnknownCacheV1(worktree: string, ledger?: readonly string[]): Readonly<{ directory: string; named: ReadonlySet<string>; emptyIdleMs: number | null }> | undefined;
++/** 🏷️ Whether a `CACHEDIR.TAG` text carries the official signature. */
++export function meshBuildOutputMarkedV1(text: unknown, policy?: MeshRowV1): boolean;
++export type MeshUnknownFolderV1 = Readonly<{ name: string; path: string; bytes: number; files: number; partial: boolean; idleMs: number | null; marked: boolean; state: "kept" | "due" | "removed"; notice: Readonly<Record<string, any>> }>;
++export type MeshUnknownFoldersV1 = Readonly<{ count: number; bytes: number; folders: MeshUnknownFolderV1[]; rest?: Readonly<{ count: number; bytes: number; notice: Readonly<Record<string, any>> }>; notice: Readonly<Record<string, any>> }>;
++/** 🧾️ The largest unknown folders by name and the others summed. */
++export function meshUnknownSummaryV1(rows: readonly MeshUnknownFolderV1[], directory: string | undefined, policy?: MeshRowV1): MeshUnknownFoldersV1;
++/** 📁️ Names the unknown folders of the native cache root; only a wholly empty and idle one goes, by `rmdir`. */
++export function meshCollectUnknownFoldersV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, remove?: boolean, policy?: MeshRowV1): Readonly<{ note?: string; unknown: MeshUnknownFoldersV1 | undefined; rows?: MeshUnknownFolderV1[] }>;
++/** 📁️ The unknown folders for `status`. */
++export function meshDiskUnknownV1(directory: string, platform?: MeshPlatformV1, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>, ports?: MeshImagePortsV1): MeshUnknownFoldersV1 | undefined;
+ /** 🗑️ Removes the `birth-*` partitions the cache opener set aside once they are unmounted and quiet for the declared age. */
+ export function meshCollectRetainedBirthsV1(directory: string, roots: readonly string[], nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, remove?: boolean): Readonly<{ bytes: number; files: number; note?: string; retained: MeshRetainedRowV1[] }>;
+ /** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -7,7 +7,7 @@
+ import {detachDiskImageV1,listDiskImagesV1,realPathV1} from "./🛡️detach/🟨️.mjs";
+ import {buildOutputsCollectV1,buildOutputsListV1,buildOutputsPortsV1} from "./🧹️build-outputs/🟨️.mjs";
+ import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyHoldersV1,emergencyLeaseLiveV1,emergencyLeasesV1,emergencyPortsV1} from "./🚨️emergency/🟨️.mjs";
+-import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
++import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSetupMarkedV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
+ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
+ import {holderAliveV1,holderOfLockV1,holderPolicyV1,holderReadV1} from "./🫀️holder/🟨️.mjs";
+ import {lostEntriesV1,lostFilesReadV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1,lostTreeV1} from "./🧺️lost/🟨️.mjs";
+@@ -18,7 +18,7 @@
+ import {createHash,createPrivateKey,createPublicKey,randomBytes} from "node:crypto";
+ import {appendFileSync,closeSync,constants as fsConstants,existsSync,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync,chmodSync,ftruncateSync,truncateSync,writeSync} from "node:fs";
+ import {constants as osConstants,homedir,loadavg,networkInterfaces,uptime,userInfo,setPriority} from "node:os";
+-import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
++import {basename,dirname,isAbsolute,join,normalize,relative,sep} from "node:path";
+ import {fileURLToPath,pathToFileURL} from "node:url";
+ 
+ const {statfsFreeBytesSyncV1,statfsVolumeBytesSyncV1,statfsReaderFileV1}=await import("./💽️statfs/🟨️.mjs").catch(error=>import("../../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs").catch(()=>{throw error;}));
+@@ -1341,7 +1341,8 @@
+   const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20);handle=openSync(file,fsConstants.O_RDONLY);
+   for(let read;(read=readSync(handle,buffer,0,buffer.length,null))>0;)hash.update(buffer.subarray(0,read));
+   if(hash.digest("hex")!==marker.sha256)return {bytes:0,files:0};
+-  bytes=info.blocks===undefined?info.size:info.blocks*512;rmSync(file,{force:true});
++  bytes=info.blocks===undefined?info.size:info.blocks*512;
++  const done=meshRemovalV1(directory,{category:"held-evidence",root:folder,path:file,reason:"evidence-aged",bytes,files:1,idleMs:age},policy);try{rmSync(file,{force:true});}catch(error){done({bytes:0,files:0,error});throw error;}done();
+  }catch{return {bytes:0,files:0};}finally{if(handle!==undefined)closeSync(handle);}
+  appendLine(join(directory,"collect.jsonl"),{atMs:Date.now(),name:"held-evidence",state:"removed",path:held.file,bytes,...meshNoticeV1("mesh.held-evidence-removed",{size:`${Math.round(bytes/2**20)} MiB`,days:String(Math.floor(age/86_400_000))})});
+  return {bytes,files:1};
+@@ -1366,16 +1367,59 @@
+ 
+ const meshFreeBytesV1=(environment=process.env)=>{try{return statfsFreeBytesSyncV1(environment.HOME??homedir());}catch{return null;}};
+ 
+-/** 🧮️ The disk block of `status`: free bytes, the floor and the category sizes of the last census (at most `statusCacheMilliseconds` old, kept in `<mesh>/disk.json`; a new census runs with the short budget of `statusMilliseconds` only when the file is older). */
+-export function meshDiskStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env){
++/** 🧾️ The one record of what the mesh removes, `<mesh>/removed.jsonl` (`removalRecordFile`): writes a `begun` line before a removal and returns the call that completes it with `removed` or, given an `error`, `failed`, so a crash in between leaves a `begun` line alone. `path` is kept relative to `root`. The file keeps its own bound: beyond `removalRecordBytes` the oldest whole lines go until `removalRecordKeepBytes` are left.
++ * @see ./🧬️schema/🔣️.json `Removal` */
++export function meshRemovalV1(directory,{category,root,path,reason,bytes=0,files=0,idleMs=null},policy=meshPolicyV1.disk){
++ const file=join(directory,policy.removalRecordFile),row={version:1,id:randomBytes(8).toString("hex"),category,root,path:relative(root,path).replaceAll("\\","/")||".",reason,idleMs:idleMs===null?null:Math.max(0,Math.round(idleMs))};
++ const write=line=>{appendLine(file,line);try{if(statSync(file).size<=policy.removalRecordBytes)return;const tail=readFileSync(file).subarray(-policy.removalRecordKeepBytes);writeAtomic(file,tail.subarray(tail.indexOf(10)+1));}catch{}};
++ write({atMs:Date.now(),state:"begun",...row,bytes,files});
++ return (done={})=>write({atMs:Date.now(),state:done.error===undefined?"removed":"failed",...row,bytes:done.bytes??bytes,files:done.files??files,...done.error===undefined?{}:{error:String(done.error?.code??done.error?.message??done.error).slice(0,200)}});
++}
++
++/** 🔌️ The ports of an emergency, reclaim or build output step with every removal of theirs in the record (`meshRemovalV1`): `empty`, `unlink`, `thin` and the `remove` named in `methods`. `roots` are the folders a path is written relative to, the first that holds it. */
++export function meshRecordedPortsV1(directory,category,roots,ports,reason="reclaim",methods=["empty","unlink","thin"],policy=meshPolicyV1.disk){
++ const begin=(path,facts={})=>meshRemovalV1(directory,{category,root:roots.find(root=>typeof root==="string"&&(path===root||path.startsWith(root+sep)))??sep,path,reason,...facts},policy);
++ const run=(done,act,outcome=()=>({}))=>{let result;try{result=act();}catch(error){done({bytes:0,files:0,error});throw error;}done(outcome(result));return result;};
++ const recorded={
++  empty:(path,...rest)=>run(begin(path),()=>ports.empty(path,...rest),result=>({bytes:result.bytes,files:result.files,...result.done?{}:{error:"incomplete"}})),
++  unlink:path=>{let bytes=0;try{const info=lstatSync(path);bytes=info.blocks===undefined?info.size:info.blocks*512;}catch{}return run(begin(path,{bytes,files:1}),()=>ports.unlink(path));},
++  remove:path=>{const size=meshTreeSizeV1(path,Date.now()+policy.removeMilliseconds);return run(begin(path,{bytes:size.bytes,files:size.files}),()=>ports.remove(path));},
++  thin:args=>{const before=ports.free();return run(begin(roots[0]??sep),()=>ports.thin(args),result=>({bytes:Math.max(0,(ports.free()??before??0)-(before??0)),...result.status===0?{}:{error:result.error||"thinning failed"}}));}
++ };
++ return {...ports,...Object.fromEntries(methods.filter(name=>typeof ports[name]==="function").map(name=>[name,recorded[name]]))};
++}
++
++/** 🗓️ What `status` says of the record: the removals of the last `removalStatusDays` days, how many failed or never finished, the largest `removalStatusLargest` and how far back the bounded file reaches; `undefined` while nothing was recorded. */
++export function meshRemovalSummaryV1(directory,nowMs=Date.now(),policy=meshPolicyV1.disk){
++ let text;try{text=readFileSync(join(directory,policy.removalRecordFile),"utf8");}catch{return undefined;}
++ const last=new Map();let sinceMs=nowMs;
++ for(const line of text.split("\n"))try{const row=JSON.parse(line);if(typeof row.id!=="string"||typeof row.atMs!=="number")continue;last.set(row.id,row);sinceMs=Math.min(sinceMs,row.atMs);}catch{}
++ const days=policy.removalStatusDays,recent=[...last.values()].filter(row=>nowMs-row.atMs<=days*86_400_000),removed=recent.filter(row=>row.state==="removed"),bytes=removed.reduce((sum,row)=>sum+row.bytes,0);
++ const failed=recent.filter(row=>row.state==="failed").length,unfinished=recent.filter(row=>row.state==="begun").length,largest=[...removed].sort((left,right)=>right.bytes-left.bytes).slice(0,policy.removalStatusLargest);
++ return {days,sinceMs,count:removed.length,bytes,failed,unfinished,largest,notice:meshNoticeV1("mesh.removals-summary",{count:removed.length,days,size:meshUnknownSizeV1(bytes),failed,unfinished,since:new Date(sinceMs).toISOString().slice(0,16)+"Z",file:join(directory,policy.removalRecordFile)})};
++}
++
++/** 📁️ The unknown folders of the cache root of this machine's worktree for `status`, looked at without changing anything (`meshCollectUnknownFoldersV1`); `undefined` without a worktree or a cache ledger. */
++export function meshDiskUnknownV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env,ports=meshImagePortsV1(meshPolicyV1.disk,environment)){
++ const worktree=readJson(join(meshEntryDirectoryV1(environment,platform),"entry.json"))?.worktree,policy=meshPolicyV1.disk;
++ return typeof worktree!=="string"?undefined:meshCollectUnknownFoldersV1(directory,worktree,nowMs,Date.now()+policy.unknownStatusMilliseconds,{...ports,home:environment.HOME??environment.USERPROFILE??homedir()},()=>false,false).unknown;
++}
++
++/** 🧮️ The disk block of `status`: free bytes, the floor, the unknown folders of the cache root and the category sizes of the last census (at most `statusCacheMilliseconds` old, kept in `<mesh>/disk.json`; a new census runs with the short budget of `statusMilliseconds` only when the file is older). */
++export function meshDiskStatusV1(directory,platform=meshPlatformV1(),nowMs=Date.now(),environment=process.env,ports=undefined){
+  const file=join(directory,"disk.json"),policy=meshPolicyV1.disk;let held=readJson(file);
+  if(held===undefined||!Array.isArray(held.categories)||nowMs-held.atMs>policy.statusCacheMilliseconds){
+   held={atMs:nowMs,categories:meshDiskCensusV1(platform,environment,policy.statusMilliseconds)};
+   try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify(held));}catch{}
+  }
++ if(held.unknown===undefined){
++  const unknown=meshDiskUnknownV1(directory,platform,nowMs,environment,ports);
++  if(unknown!==undefined){held={...held,unknown};try{writeFileSync(file,JSON.stringify(held));}catch{}}
++ }
+  const stuck=meshDiskStuckV1(platform,nowMs,environment);
+  const volume=meshVolumeV1(environment),census=meshCensusV1(directory,environment,volume.usedBytes,false);
+- return {freeBytes:meshFreeBytesV1(environment),...volume,floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories,...census===undefined?{}:{census},...stuck===undefined?{}:{stuck}};
++ const removals=meshRemovalSummaryV1(directory,nowMs,policy);
++ return {...removals===undefined?{}:{removals},freeBytes:meshFreeBytesV1(environment),...volume,floorBytes:policy.floorBytes,censusAgeMs:Math.max(0,nowMs-held.atMs),categories:held.categories,...held.unknown===undefined?{}:{unknown:held.unknown},...census===undefined?{}:{census},...stuck===undefined?{}:{stuck}};
+ }
+ 
+ /** 🛖️ What the disk warden of this machine says about a disk that is stuck (`stuck` of its state file below the host capacity directory, no older than `wardenStaleMilliseconds`): the level, the futile passes and the one thing that helps, with a typed notice in both languages for whoever reads `status` or `fleet`; undefined when the warden reports nothing stuck, no state or a state that is not fresh or not readable. @see ../../../../📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json */
+@@ -1448,7 +1492,9 @@
+   const holder=[mount,...ports.mountsOf?.(row.image)??[]].filter((path,index,all)=>all.indexOf(path)===index).map(path=>meshReleaseImageV1(path,row.image,ports)).find(why=>why!==null)??null;
+   if(holder!==null){say(row,"held","mesh.image-held",{name:row.name,size,holder});continue;}
+   appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(trigger)})});
+-  try{const idle=()=>{try{return readdirSync(mount).length===0&&!ports.mounted(mount);}catch{return true;}};rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});if(category.name==="placed-images"&&idle())rmSync(base,{recursive:true,force:true});else{try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
++  const done=meshRemovalV1(directory,{category:category.name,root:dirname(base),path:base,reason:"image-aged",bytes:row.bytes,files:1,idleMs:age},policy);
++  try{const idle=()=>{try{return readdirSync(mount).length===0&&!ports.mounted(mount);}catch{return true;}};rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});if(category.name==="placed-images"&&idle())rmSync(base,{recursive:true,force:true});else{try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}}catch(error){done({bytes:0,files:0,error});say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
++  done(existsSync(row.image)?{bytes:0,files:0,error:"the image file is still there"}:{});
+   if(existsSync(row.image)){say(row,"failed","mesh.image-failed",{name:row.name,size,error:"the image file is still there"});continue;}
+   say(row,"removed","mesh.image-removed",{name:row.name,size},row.bytes);
+  }
+@@ -1490,7 +1536,7 @@
+    const path=join(area.directory,item.name);
+    if(item.isFile()&&typeof area.budgetBytes==="number"){
+     let size=0,allocated=0;try{const info=lstatSync(path);allocated=info.blocks===undefined?info.size:info.blocks*512;size=Math.max(info.size,allocated);}catch{}
+-    if(size>area.budgetBytes){try{if(!dryRun)truncateSync(path,0);bytes+=allocated;files++;emit({atMs:Date.now(),name:area.id,state:dryRun?"would-truncate":"ledger-truncated",path:item.name,bytes:size,...meshNoticeV1("mesh.ledger-truncated",{path:item.name,area:area.id,size:`${Math.round(size/2**20)} MiB`,budget:`${Math.round(area.budgetBytes/2**20)} MiB`})});}catch{}continue;}
++    if(size>area.budgetBytes){try{if(!dryRun){const done=meshRemovalV1(directory,{category:area.id,root:area.directory,path,reason:"over-budget",bytes:allocated,files:1});try{truncateSync(path,0);}catch(error){done({bytes:0,files:0,error});throw error;}done();}bytes+=allocated;files++;emit({atMs:Date.now(),name:area.id,state:dryRun?"would-truncate":"ledger-truncated",path:item.name,bytes:size,...meshNoticeV1("mesh.ledger-truncated",{path:item.name,area:area.id,size:`${Math.round(size/2**20)} MiB`,budget:`${Math.round(area.budgetBytes/2**20)} MiB`})});}catch{}continue;}
+    }
+    if(pattern!==undefined){const pid=Number(pattern.exec(item.name)?.groups?.pid);if(!Number.isSafeInteger(pid)||pid<=0||alive(pid))continue;}
+    if(area.guard==="mounts"&&(ports.mounted(path)||(ports.nested?.(path)??[]).length>0))continue;
+@@ -1501,56 +1547,93 @@
+     if(emergencyCacheVerdictV1({active:true,bytes:size.bytes,ageMs:rule.worktreeCacheAgeMilliseconds,normalAgeMs:Infinity},rule)!=="emergency")continue;
+     hurry=true;
+    }
+-   const row=dryRun?meshTreeSizeV1(path,deadline):meshRemoveV1(path,deadline);bytes+=row.bytes;files+=row.files;
++   let idle=null;try{idle=nowMs-lstatSync(path).mtimeMs;}catch{}
++   const row=dryRun?meshTreeSizeV1(path,deadline):meshRemoveV1(path,deadline,directory,{category:area.id,root:area.directory,reason:hurry?"disk-pressure":"unused",idleMs:idle});bytes+=row.bytes;files+=row.files;
+    emit({atMs:Date.now(),name:area.id,state:dryRun?"would-remove":"ledger-removed",path:item.name,bytes:row.bytes,...hurry?meshNoticeV1("mesh.emergency-cache-removed",{path:item.name,size:`${Math.round(row.bytes/2**20)} MiB`,age:Math.floor(rule.worktreeCacheAgeMilliseconds/60_000)}):{}});
+   }
+  }
+  return {bytes,files,note};
+ }
+ 
+-/** 🧭️ The rule for the folders of the native cache root that no ledger area declares (`meshUndeclaredCacheV1`), read from the same cache ledger as `meshLedgerTreesV1`: the root, the first path segments that an area claims, the names that are never touched (`undeclaredProtected` of the policy, the `ignored` names of the root and every name that starts with a dot) and the ages of the root (`undeclaredUnusedAgeMs`, `undeclaredQuietMs`). `undefined` when the ledger names no native root.
++/** 🧭️ The native cache root of the worktree and the first path segments below it that the cache ledger names (its areas and its retirements), read from the same ledger as `meshLedgerTreesV1`; `emptyIdleMs` is how long a wholly empty folder must lie unused before it may go (the root's `undeclaredUnusedAgeMs`, at least its `undeclaredQuietMs`; `null` without an age). `undefined` when the ledger names no native root.
+  * @see ../../../../../📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json */
+-export function meshUndeclaredCacheV1(worktree,ledger=meshPolicyV1.disk.cacheLedger,policy=meshPolicyV1.disk){
++export function meshUnknownCacheV1(worktree,ledger=meshPolicyV1.disk.cacheLedger){
+  const document=readJson(join(worktree,...ledger)),native=document?.roots?.native;
+  if(typeof native?.directory!=="string"||!Array.isArray(document.areas))return undefined;
+- const claimed=new Set(document.areas.filter(area=>area.root==="native"&&typeof area.directory==="string").map(area=>area.directory.split("/")[0])),kept=new Set([...policy.undeclaredProtected,...(native.ignored??[]).map(name=>String(name).split("/")[0])]);
+- return {directory:join(worktree,native.directory),claimed,kept,unusedAgeMs:Number.isSafeInteger(native.undeclaredUnusedAgeMs)?native.undeclaredUnusedAgeMs:null,quietMs:Number.isSafeInteger(native.undeclaredQuietMs)?native.undeclaredQuietMs:0};
++ const named=new Set([...document.areas,...document.retirements??[]].filter(row=>row.root==="native"&&typeof row.directory==="string").map(row=>row.directory.split("/")[0]));
++ return {directory:join(worktree,native.directory),named,emptyIdleMs:Number.isSafeInteger(native.undeclaredUnusedAgeMs)?Math.max(native.undeclaredUnusedAgeMs,native.undeclaredQuietMs??0):null};
+ }
+ 
+-/** 🗑️ Removes the folders of the native cache root that no ledger area declares (`meshUndeclaredCacheV1`): old target sessions, retired tool stores and everything an older generation of the build system left. Nothing reads them, so one goes when nothing inside was written within the ledger's unused age (below the reclaim trigger) or within the emergency age of `Policy.disk.emergency.worktreeCacheAgeMilliseconds` when it holds at least `worktreeCacheMinimumBytes` (below the hard floor), when no live process holds a file or a binary in it (`open` of the emergency ports; a working directory alone does not hold it) and when it is no mount point. The candidates are measured first and taken by priority: below the hard floor the biggest first, else the oldest first, until `until()` says the target is met; the signal and the deadline end the sweep between entries and every step is appended in both languages to `<mesh>/collect.jsonl`.
+- * @see ./🧬️schema/🔣️.json */
+-export function meshCollectUndeclaredV1(directory,worktree,nowMs,deadline,ports,cancelled,emergency=false,until=()=>false,environment=process.env,policy=meshPolicyV1.disk,dryRun=false,say=()=>{}){
+- const rule=meshUndeclaredCacheV1(worktree,policy.cacheLedger,policy);let bytes=0,files=0,note;
+- if(rule===undefined)return {bytes,files,note};
+- const log=join(directory,"collect.jsonl"),emit=row=>{if(!dryRun)appendLine(log,row);say(row);},hard=policy.emergency,normalAge=rule.unusedAgeMs===null?Infinity:Math.max(rule.unusedAgeMs,rule.quietMs),size=text=>`${Math.round(text/2**20)} MiB`;
+- let items=[];try{items=readdirSync(rule.directory,{withFileTypes:true});}catch{return {bytes,files,note};}
+- const rows=[];
+- for(const item of items){
+-  if(rule.claimed.has(item.name)||rule.kept.has(item.name)||item.name.startsWith("."))continue;
+-  if(cancelled())return {bytes,files,note:"cancelled"};
+-  if(Date.now()>=deadline)return {bytes,files,note:"timed out"};
+-  const path=join(rule.directory,item.name),measured=meshTreeSizeV1(path,deadline);let newest=0;
+-  try{const stack=[path];while(stack.length>0&&Date.now()<deadline){const current=stack.pop(),info=lstatSync(current);newest=Math.max(newest,info.mtimeMs);if(info.isDirectory())for(const child of readdirSync(current))stack.push(join(current,child));}}catch{newest=nowMs;}
+-  rows.push({name:item.name,path,bytes:measured.bytes,files:measured.files,idleMs:Math.max(0,nowMs-newest)});
+- }
+- rows.sort((left,right)=>emergency?right.bytes-left.bytes||right.idleMs-left.idleMs:right.idleMs-left.idleMs||right.bytes-left.bytes);
+- let listing,read=false;
+- const holders=()=>{if(!read){read=true;listing={...emergencyPortsV1(hard,ports.free,environment),...ports.emergency}.open();}return listing;};
+- for(const row of rows){
+-  if(until())break;
+-  if(cancelled())return {bytes,files,note:"cancelled"};
+-  if(Date.now()>=deadline)return {bytes,files,note:"timed out"};
+-  const keep=(code,reason)=>emit({atMs:Date.now(),name:"undeclared-cache",state:"kept",code,path:row.name,bytes:row.bytes,...meshNoticeV1("mesh.undeclared-cache-kept",{path:row.name,size:size(row.bytes),reason})});
+-  const old=row.idleMs>=normalAge||emergency&&row.idleMs>=hard.worktreeCacheAgeMilliseconds&&row.bytes>=hard.worktreeCacheMinimumBytes;
+-  if(!old){keep("idle",emergency&&row.idleMs>=hard.worktreeCacheAgeMilliseconds?`it holds ${size(row.bytes)}, less than the ${size(hard.worktreeCacheMinimumBytes)} below which only the ledger age of ${Math.floor(normalAge/60_000)} min applies, and something inside was written ${Math.floor(row.idleMs/60_000)} min ago`:`something inside was written ${Math.floor(row.idleMs/60_000)} min ago, less than the ${Math.floor((emergency?hard.worktreeCacheAgeMilliseconds:normalAge)/60_000)} min it must be idle`);continue;}
+-  if(ports.mounted(row.path)||(ports.nested?.(row.path)??[]).length>0){keep("mount","it is a mount point");continue;}
+-  const names=[...new Set([row.path,(()=>{try{return realpathSync(row.path);}catch{return row.path;}})()])],open=holders();
+-  if(open===null){keep("holders-unknown","the open files of the machine cannot be read");continue;}
+-  if(emergencyHoldersV1(open,names,[process.pid,process.ppid]).length>0){keep("held","a live process holds a file in it");continue;}
+-  const done=dryRun?{bytes:row.bytes,files:row.files}:meshRemoveV1(row.path,deadline);bytes+=done.bytes;files+=done.files;
+-  emit({atMs:Date.now(),name:"undeclared-cache",state:dryRun?"would-remove":"removed",path:row.name,bytes:done.bytes,...meshNoticeV1("mesh.undeclared-cache-removed",{path:row.name,size:size(done.bytes),age:Math.floor(row.idleMs/60_000)})});
++/** 🏷️ Whether the text of a `CACHEDIR.TAG` file starts with the official signature of a cache directory (`unknownMarkerSignature`). It changes the notice only, never whether the folder stays. Pure and language-agnostic.
++ * @see https://bford.info/cachedir/ */
++export function meshBuildOutputMarkedV1(text,policy=meshPolicyV1.disk){return typeof text==="string"&&text.startsWith(policy.unknownMarkerSignature);}
++
++const meshMarkedFolderV1=(path,policy)=>{
++ const file=join(path,policy.unknownMarkerFile);let handle;
++ try{
++  if(!lstatSync(file).isFile())return false;
++  const buffer=Buffer.alloc(Buffer.byteLength(policy.unknownMarkerSignature));handle=openSync(file,"r");
++  return meshBuildOutputMarkedV1(buffer.toString("utf8",0,readSync(handle,buffer,0,buffer.length,0)),policy);
++ }catch{return false;}finally{if(handle!==undefined)closeSync(handle);}
++};
++
++const meshFolderFactsV1=(path,nowMs,deadline)=>{
++ const stack=[path],folders=[];let newest=0,empty=true;
++ while(stack.length>0){
++  if(Date.now()>=deadline)return {empty:false,idleMs:null,folders};
++  const current=stack.pop();
++  try{const info=lstatSync(current);newest=Math.max(newest,info.mtimeMs);if(!info.isDirectory()){empty=false;continue;}folders.push(current);for(const name of readdirSync(current))stack.push(join(current,name));}catch{return {empty:false,idleMs:null,folders};}
+  }
+- return {bytes,files,note};
++ return {empty,idleMs:Math.max(0,Math.round(nowMs-newest)),folders};
++};
++
++const meshUnknownSizeV1=bytes=>`${Math.round(bytes/2**20)} MiB`;
++
++/** 🧾️ What a person is shown of the unknown folders that stay: their number and bytes, the largest by name (at most `unknownListMaximum`; in a longer list only those of at least `unknownListMinimumBytes`) and the others summed in one row, with the notices. */
++export function meshUnknownSummaryV1(rows,directory,policy=meshPolicyV1.disk){
++ const stay=rows.filter(row=>row.state!=="removed").sort((left,right)=>right.bytes-left.bytes||(left.name<right.name?-1:1)),sum=list=>list.reduce((total,row)=>total+row.bytes,0);
++ const folders=stay.filter((row,index)=>index<policy.unknownListMaximum&&(stay.length<=policy.unknownListMaximum||row.bytes>=policy.unknownListMinimumBytes)),others=stay.filter(row=>!folders.includes(row));
++ const rest=others.length===0?undefined:{count:others.length,bytes:sum(others),notice:meshNoticeV1("mesh.unknown-folders-rest",{count:others.length,directory,size:meshUnknownSizeV1(sum(others))})};
++ return {count:stay.length,bytes:sum(stay),folders,...rest===undefined?{}:{rest},notice:meshNoticeV1("mesh.unknown-folders-summary",{count:stay.length,directory,size:meshUnknownSizeV1(sum(stay))})};
++}
++
++/** 📁️ Names the folders of the native cache root that the cache ledger does not name (`meshUnknownCacheV1`): they are never deleted, whatever the free space and their age, and each is returned with its size, its idle time, the build output mark and a notice that asks a person to look into it and decide; no notice carries a command. The one exception is a folder that holds no file and no link at any depth, has been idle for `emptyIdleMs` and is no mount point: with `remove` it goes by `rmdir` alone, which cannot delete content. Symbolic links and loose files are left alone. Given `ports.home`, the provisioning folder of this machine without the marker of the setup program is named with them. With `remove` the rows are appended to `<mesh>/collect.jsonl`; without it nothing changes and such an empty folder is `due`. Stops between entries when `cancelled()` or the deadline say so.
++ * @see ./🧪️tests/🧫️fixtures/📁️unknown-folders.json
++ * @see ./🧬️schema/🔣️.json */
++export function meshCollectUnknownFoldersV1(directory,worktree,nowMs,deadline,ports,cancelled,remove=true,policy=meshPolicyV1.disk){
++ const rule=meshUnknownCacheV1(worktree,policy.cacheLedger),rows=[],log=join(directory,"collect.jsonl");let note;
++ if(rule===undefined)return {note,unknown:undefined};
++ let items=[];try{items=readdirSync(rule.directory,{withFileTypes:true});}catch{}
++ for(const item of items){
++  if(!item.isDirectory()||rule.named.has(item.name))continue;
++  if(cancelled()){note="cancelled";break;}
++  if(Date.now()>=deadline){note="timed out";break;}
++  const path=join(rule.directory,item.name),facts=meshFolderFactsV1(path,nowMs,deadline),size=meshTreeSizeV1(path,deadline),marked=meshMarkedFolderV1(path,policy);
++  let state="kept";
++  if(facts.empty&&rule.emptyIdleMs!==null&&facts.idleMs>=rule.emptyIdleMs&&!ports.mounted(path)&&(ports.nested?.(path)??[]).length===0){
++   if(!remove)state="due";
++   else{const done=meshRemovalV1(directory,{category:"unknown-folders",root:rule.directory,path,reason:"empty-and-idle",idleMs:facts.idleMs},policy);try{for(const folder of facts.folders.reverse())rmdirSync(folder);state="removed";done();}catch(error){done({error});}}
++  }
++  const age=facts.idleMs===null?"?":String(Math.floor(facts.idleMs/3_600_000));
++  const notice=state==="kept"?meshNoticeV1("mesh.unknown-folder-kept",{path,size:meshUnknownSizeV1(size.bytes),age,marked:marked?meshNoticeV1("mesh.unknown-folder-marked"):""}):meshNoticeV1(state==="due"?"mesh.unknown-folder-empty":"mesh.unknown-folder-removed",{name:item.name,age});
++  rows.push({name:item.name,path,bytes:size.bytes,files:size.files,partial:size.partial,idleMs:facts.idleMs,marked,state,notice});
++ }
++ const setup=policy.emergency.setup,origin=ports.home===undefined?undefined:readJson(join(worktree,".cache","f","machine.json"))?.origin;
++ if(typeof origin==="string"&&new RegExp(setup.origin,"u").test(origin)){
++  const path=join(ports.home,setup.name.replace("{origin}",origin));let real=false;try{real=lstatSync(path).isDirectory();}catch{}
++  if(real&&!reclaimSetupMarkedV1(join(path,setup.marker),origin)){
++   const facts=meshFolderFactsV1(path,nowMs,deadline),size=meshTreeSizeV1(path,deadline);
++   rows.push({name:path,path,bytes:size.bytes,files:size.files,partial:size.partial,idleMs:facts.idleMs,marked:false,state:"kept",notice:meshNoticeV1("mesh.emergency-setup-unmarked",{name:path,size:meshUnknownSizeV1(size.bytes),age:facts.idleMs===null?"?":String(Math.floor(facts.idleMs/3_600_000))})});
++  }
++ }
++ const unknown=meshUnknownSummaryV1(rows,rule.directory,policy);
++ if(remove){
++  const append=(state,path,bytes,notice)=>appendLine(log,{atMs:Date.now(),name:"unknown-folders",state,...path===undefined?{}:{path},bytes,...notice});
++  for(const row of rows)if(row.state==="removed")append("unknown-empty-removed",row.name,row.bytes,row.notice);
++  for(const row of unknown.folders)append("unknown-kept",row.name,row.bytes,row.notice);
++  if(unknown.rest!==undefined)append("unknown-rest",undefined,unknown.rest.bytes,unknown.rest.notice);
++ }
++ return {note,unknown,rows};
+ }
+ 
+ /** ⚖️ The verdict on one set-aside folder below `.cache/b`, first matching row wins: a mount stays; one that holds `fleet` (the cache server index) stays, whatever its name or mark; one that holds nothing but measurements (`retainedSparedPaths`) stays; what the emergency reclaim had condemned goes only when its mark names a partition of `retainedDerivedIds`, except an image of a `retainedImageIds` partition (named by the mark or the note), which waits like the rest and then goes, its measurements inside given up; then it waits: written within `retainedBirthAgeMilliseconds` (`young`), a time of the move that cannot be told (`undated`, `ageMs` missing), moved less than `retainedFloorMilliseconds` ago (`recent`, at any free space); an empty one goes; else the partition in its name decides (`retainedClasses`: `derived` goes, `derived-if-only` goes when it holds only `retainedDerivedEntries`, `keep` stays). Every name the table does not know (`birth-`, `torn-`, another partition) stays. `waiting` marks what only waits and goes afterwards. Pure and language-agnostic.
+@@ -1667,11 +1750,12 @@
+    let row={bytes:size.bytes,files:size.files},{state,reason}=verdict;
+    if(state==="removed"&&!remove){state="kept";reason="due";}
+    else if(state==="removed"&&facts.measurements==="some"){
+-    const split=meshRetainedSplitV1(path,policy,true),left=meshTreeSizeV1(path,deadline);
++    const done=meshRemovalV1(directory,{category:"retained-births",root,path,reason:"split",bytes:size.bytes,files:size.files,idleMs:facts.ageMs??null},policy),split=meshRetainedSplitV1(path,policy,true),left=meshTreeSizeV1(path,deadline);
++    done({bytes:Math.max(0,size.bytes-left.bytes),files:Math.max(0,size.files-left.files),...split===undefined?{error:"the folder cannot be read"}:{}});
+     state="kept";reason=split===undefined||meshRetainedSplitV1(path,policy,false)?.other!==false?"failed":"measurements";
+     bytes+=Math.max(0,size.bytes-left.bytes);files+=Math.max(0,size.files-left.files);row={bytes:left.bytes,files:left.files};
+    }else if(state==="removed"){
+-    const done=meshRemoveV1(path,deadline);
++    const done=meshRemoveV1(path,deadline,directory,{category:"retained-births",root,reason:verdict.reason,idleMs:facts.ageMs??null});
+     if(existsSync(path)){state="kept";reason="failed";}else{row=done;bytes+=done.bytes;files+=done.files;for(const suffix of [policy.retainedCondemnedSuffix,policy.retainedOriginSuffix])rmSync(path+suffix,{force:true});}
+    }
+    const notice=meshNoticeV1(state==="removed"?"mesh.retained-birth-removed":"mesh.retained-birth-kept",{name:item.name,size:`${Math.round(row.bytes/2**30*100)/100} GiB`,age:facts.ageMs===undefined?"?":String(Math.floor(facts.ageMs/3_600_000)),origin:origin===undefined?meshNoticeV1("mesh.retained-origin-unknown"):meshNoticeV1("mesh.retained-origin",{step:origin.step,cause:meshNoticeV1("mesh.retained-cause-"+origin.cause)}),reason:meshNoticeV1("mesh.retained-reason-"+reason)});
+@@ -1693,7 +1777,7 @@
+  }catch{return undefined;}
+ };
+ 
+-const meshRemoveV1=(path,deadline)=>{const size=meshTreeSizeV1(path,deadline);try{rmSync(path,{recursive:true,force:true});}catch{return {bytes:0,files:0};}return {bytes:size.bytes,files:size.files};};
++const meshRemoveV1=(path,deadline,directory,facts)=>{const size=meshTreeSizeV1(path,deadline),done=facts===undefined?undefined:meshRemovalV1(directory,{...facts,path,bytes:size.bytes,files:size.files});try{rmSync(path,{recursive:true,force:true});}catch(error){done?.({bytes:0,files:0,error});return {bytes:0,files:0};}done?.();return size;};
+ 
+ 
+ /** 🗒️ Writes a kept cache folder to the collect log once per folder, reason and process, so that a machine that judges it again and again does not fill the log; answers whether it wrote. */
+@@ -1732,7 +1816,7 @@
+ 
+ /** 🧹️ Removes what a retired build image leaves of its folder (`.cache/b/<name>`): an image is retired whole, so every reader finds the folder as it is on a machine that never built the image (no receipt, no backing: the image is born again by the first opener) and not a half folder with `usage` and `v` whose receipt (`image.json`) is gone (`lstat .cache/b/o/image.json: ENOENT`). A folder is a remnant when it holds no backing and no receipt, only names of `policy.imageRemnantNames`, its mount directory is empty and not mounted and its volume folder `v` holds no file; one with files in `m` or `v` is content without an anchor and is given to `keep`. `birth-` folders, the repository-owned images and anything else are never touched. Answers the removed folder names, never throws.
+  * @see ../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts */
+-export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=meshPolicyV1.disk,keep=()=>{}){
++export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=meshPolicyV1.disk,keep=()=>{},record=()=>()=>{}){
+  const removed=[];
+  try{
+   if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageRemnantNames))return removed;
+@@ -1747,7 +1831,7 @@
+     const held=["m","v"].filter(name=>names.includes(name)).map(name=>meshImageContentV1(join(directory,name),deadline,policy)).find(kind=>kind!=="none");
+     if(held!==undefined){keep(meshImageKeptV1(item.name,directory,held==="content"?"anchor-missing":held==="linked"?"linked":"content-unknown",policy));continue;}
+     if(names.includes("m")&&readdirSync(mount).length>0)continue;
+-    rmSync(directory,{recursive:true,force:true});removed.push(item.name);
++    const done=record(directory,"image-remnant");try{rmSync(directory,{recursive:true,force:true});}catch(error){done({error});throw error;}done();removed.push(item.name);
+    }catch{}
+   }
+  }catch{}
+@@ -1792,7 +1876,7 @@
+     if(answer==="removable")answer=verdict();
+     if(answer===undefined)continue;
+     if(answer!=="removable"){kept(answer);continue;}
+-    rmSync(directory,{recursive:true,force:true});removed.push(item.name);
++    const done=(ports.record??(()=>()=>{}))(directory,"image-unrecoverable");try{rmSync(directory,{recursive:true,force:true});}catch(error){done({error});throw error;}done();removed.push(item.name);
+    }catch{}
+   }
+  }catch{}
+@@ -1801,12 +1885,12 @@
+ 
+ /** 🩹️ Removes the `node_modules` link of a worktree whose dependency store (`policy.dependencyStore`, below `.cache/b/d`) is not there: a retired or lost dependency image leaves the link dangling (or pointing outside the declared store), and the launcher refuses to start anything while it cannot stat the store (`Unexpected error: stat .../.cache/b/d/m/j`), so the replica never boots again. Without the link the launcher sees a cold namespace, publishes the local packages and the dependency owner births the image and syncs again. A link whose store is present, a real directory and a worktree without the link stay untouched; answers the removed link and its target, else `null`; never throws.
+  * @see ../../../../../../🚀️launcher/README.md */
+-export function meshHealDependencyLinkV1(worktree,policy=meshPolicyV1.disk){
++export function meshHealDependencyLinkV1(worktree,policy=meshPolicyV1.disk,record=()=>()=>{}){
+  try{
+   if(typeof worktree!=="string"||!Array.isArray(policy.dependencyStore))return null;
+   const link=join(worktree,"node_modules");
+   if(!lstatSync(link).isSymbolicLink()||existsSync(join(worktree,...policy.dependencyStore)))return null;
+-  const target=readlinkSync(link);rmSync(link,{force:true});
++  const target=readlinkSync(link),done=record(link,"dead-link");try{rmSync(link,{force:true});}catch(error){done({error});throw error;}done();
+   return {link,target};
+  }catch{return null;}
+ }
+@@ -1820,10 +1904,10 @@
+  const reached=()=>{const free=ports.free();return free!==null&&free>=floorBytes;},satisfied=()=>{const free=ports.free();return free!==null&&free>=target;};
+  let stopped=false;
+  const plan=meshDiskPlanV1(platform,environment,outputPorts,imagePorts.only!==undefined&&!imagePorts.only.includes("build-outputs")?1:before!==null&&before<floorBytes?policy.emergency.discoverMilliseconds:undefined).filter(category=>category.tier!==null&&(imagePorts.only===undefined||imagePorts.only.includes(category.name))).sort((left,right)=>left.tier-right.tier);
+- let retained;
++ let retained,unknown;
+  const images=[],outputs=[],emergencyRows=[],entry=meshEntryDirectoryV1(environment,platform),protectedDigest=readJson(join(entry,"state.json"))?.digest;
+  const unrecoverable=[],keep=row=>{unrecoverable.push(row);meshReportKeptImageV1(log,row);};
+- const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree;for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports),{keep})){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy,keep)){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy);if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
++ const heal=()=>{const worktree=readJson(join(entry,"entry.json"))?.worktree,record=(category,root)=>(path,reason)=>meshRemovalV1(directory,{category,root,path,reason},policy);for(const name of meshRemoveUnrecoverableImagesV1(worktree,ports.mounted,Date.now(),policy,(mount,image)=>meshReleaseImageV1(mount,image,ports),{keep,record:record("unrecoverable-images",worktree)})){const notice=meshNoticeV1("mesh.image-unrecoverable-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"unrecoverable-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}for(const name of meshRemoveImageRemnantsV1(worktree,ports.mounted,policy,keep,record("image-remnants",worktree))){const notice=meshNoticeV1("mesh.image-remnant-removed",{name});appendLine(log,{atMs:Date.now(),name,state:"remnant-removed",bytes:0,freedBytes:0,en:notice.en,de:notice.de});}const healed=meshHealDependencyLinkV1(worktree,policy,record("dependency-link",worktree));if(healed===null)return;const notice=meshNoticeV1("mesh.dependency-link-retired",{link:healed.link,target:healed.target});appendLine(log,{atMs:Date.now(),name:"node_modules",state:"retired",path:healed.link,bytes:0,freedBytes:0,en:notice.en,de:notice.de});};
+  heal();
+  if(imagePorts.only===undefined)meshRemoveHeldEvidenceV1(directory,readJson(join(entry,"entry.json"))?.worktree,nowMs,policy);
+  for(const category of plan){
+@@ -1833,17 +1917,19 @@
+   if(category.mode==="aged"){
+    const days=category.name==="build-views"?policy.viewDays:policy.runLogDays,hurry=category.name==="build-views"&&ports.free()!==null&&ports.free()<floorBytes,open=hurry?{...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency}.open():null;
+    for(const root of category.roots){let items=[];try{items=readdirSync(root,{withFileTypes:true});}catch{}
++    const sum=category.name==="run-logs"?{bytes:0,files:0}:undefined;let done;
+     for(const item of items){
+      if(category.suffix!==undefined&&!item.name.endsWith(category.suffix))continue;
+      const path=join(root,item.name);let age;try{age=nowMs-lstatSync(path).mtimeMs;}catch{continue;}
+      if(age<days*86_400_000&&!(hurry&&open!==null&&age>=policy.emergency.buildViewsAgeMilliseconds&&emergencyHoldersV1(open,[path,realpathSync(path)],[process.pid,process.ppid]).length===0))continue;
+-     const row=meshRemoveV1(path,deadline());bytes+=row.bytes;files+=row.files;
+-    }}
++     if(sum===undefined){const row=meshRemoveV1(path,deadline(),directory,{category:category.name,root,reason:"aged",idleMs:age});bytes+=row.bytes;files+=row.files;continue;}
++     done??=meshRemovalV1(directory,{category:category.name,root:dirname(root),path:root,reason:"aged"});const row=meshRemoveV1(path,deadline());sum.bytes+=row.bytes;sum.files+=row.files;bytes+=row.bytes;files+=row.files;
++    }done?.(sum);}
+   }else if(category.mode==="seals"){
+    for(const base of category.roots){
+     let seals=[];
+     try{seals=readdirSync(base,{withFileTypes:true}).filter(item=>item.isDirectory()&&/^[0-9a-f]{64}$/u.test(item.name)).map(item=>({name:item.name,time:lstatSync(join(base,item.name)).mtimeMs})).sort((left,right)=>right.time-left.time);}catch{}
+-    for(const seal of seals.slice(policy.keepSeals)){if(seal.name===protectedDigest)continue;const row=meshRemoveV1(join(base,seal.name),deadline());bytes+=row.bytes;files+=row.files;}
++    for(const seal of seals.slice(policy.keepSeals)){if(seal.name===protectedDigest)continue;const row=meshRemoveV1(join(base,seal.name),deadline(),directory,{category:category.name,root:base,reason:"old-seal",idleMs:nowMs-seal.time});bytes+=row.bytes;files+=row.files;}
+    }
+   }else if(category.mode==="images"){
+    const rows=meshRetireImagesV1(directory,category,floorBytes,nowMs,stop,ports);images.push(...rows);if(rows.length===0)continue;
+@@ -1851,18 +1937,18 @@
+    if(rows.some(row=>row.state==="timed-out"))note="timed out";
+    if(rows.some(row=>row.state==="cancelled"))stopped=true;
+   }else if(category.mode==="ledger"){
+-   if(typeof category.worktree!=="string"||ports.free()===null||ports.free()>=trigger||meshLedgerTreesV1(category.worktree).length===0&&meshUndeclaredCacheV1(category.worktree)===undefined)continue;
+-   const row=meshCollectLedgerV1(directory,category.worktree,nowMs,stop,ports,ports.cancelled,ports.free()<floorBytes),rest=row.note===undefined?meshCollectUndeclaredV1(directory,category.worktree,nowMs,stop,ports,ports.cancelled,ports.free()<floorBytes,satisfied,environment):{bytes:0,files:0};bytes+=row.bytes+rest.bytes;files+=row.files+rest.files;note=row.note??rest.note;if(note==="cancelled")stopped=true;
++   if(typeof category.worktree!=="string"||ports.free()===null||ports.free()>=trigger||meshLedgerTreesV1(category.worktree).length===0&&meshUnknownCacheV1(category.worktree)===undefined)continue;
++   const row=meshCollectLedgerV1(directory,category.worktree,nowMs,stop,ports,ports.cancelled,ports.free()<floorBytes),rest=row.note===undefined?meshCollectUnknownFoldersV1(directory,category.worktree,nowMs,stop,{...ports,home:environment.HOME??environment.USERPROFILE??homedir()},ports.cancelled):undefined;unknown=rest?.unknown;bytes+=row.bytes;files+=row.files;note=row.note??rest?.note;if(note==="cancelled")stopped=true;
+   }else if(category.mode==="emergency"){
+    if(typeof category.worktree!=="string"||ports.free()===null||ports.free()>=floorBytes)continue;
+-   const row=emergencyCollectV1({worktree:category.worktree,policy:policy.emergency,prefix:policy.retainedBirthPrefix,floorBytes,targetBytes:target,nowMs,deadline:stop,cancelled:ports.cancelled,volumeBytes:meshVolumeV1(environment).volumeBytes,condemnedSuffix:policy.retainedCondemnedSuffix,originSuffix:policy.retainedOriginSuffix,aside:(path,name)=>meshRetainedGoesV1(path,name,nowMs,Math.min(stop,Date.now()+policy.removeMilliseconds),ports,policy),audit:entry=>{appendLine(join(directory,"gate.jsonl"),{atMs:Date.now(),verb:"collect",...entry});appendLine(log,{atMs:Date.now(),name:"repository-partitions",...entry,state:entry.event});}},{...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},row=>{
++   const row=emergencyCollectV1({worktree:category.worktree,policy:policy.emergency,prefix:policy.retainedBirthPrefix,floorBytes,targetBytes:target,nowMs,deadline:stop,cancelled:ports.cancelled,volumeBytes:meshVolumeV1(environment).volumeBytes,condemnedSuffix:policy.retainedCondemnedSuffix,originSuffix:policy.retainedOriginSuffix,aside:(path,name)=>meshRetainedGoesV1(path,name,nowMs,Math.min(stop,Date.now()+policy.removeMilliseconds),ports,policy),audit:entry=>{appendLine(join(directory,"gate.jsonl"),{atMs:Date.now(),verb:"collect",...entry});appendLine(log,{atMs:Date.now(),name:"repository-partitions",...entry,state:entry.event});}},meshRecordedPortsV1(directory,category.name,[category.worktree],{...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},"disk-pressure"),row=>{
+     const notice=meshNoticeV1(row.key,row.params);const cancelled=(row.cancelled??[]).map(entry=>({...entry,notice:meshNoticeV1("mesh.emergency-cancelled",{free:entry.free,critical:entry.critical,pid:entry.pid,command:entry.command,name:row.id,size:`${Math.round(entry.bytes/2**30*100)/100} GiB`})}));const cwd=row.cwd===undefined?undefined:meshNoticeV1(row.cwd.key,row.cwd.params);emergencyRows.push({id:row.id,kind:row.kind,bytes:row.bytes,freedBytes:row.freedBytes,state:row.state,notice,...cancelled.length>0?{cancelled}:{},...cwd===undefined?{}:{cwd}});
+     appendLine(log,{atMs:Date.now(),name:"repository-partitions",state:row.state,path:row.id,bytes:row.bytes,freedBytes:row.freedBytes,en:notice.en,de:notice.de,...cwd===undefined?{}:{cwdEn:cwd.en,cwdDe:cwd.de},...cancelled.length>0?{cancelled:cancelled.map(entry=>({pid:entry.pid,command:entry.command,en:entry.notice.en,de:entry.notice.de}))}:{}});
+    });
+    if(!row.active||(row.rows.length===0&&row.note===undefined))continue;
+    bytes+=row.bytes;files+=row.files;note=row.note;if(note==="cancelled")stopped=true;
+   }else if(category.mode==="retired"){
+-   const request={policy:policy.emergency,home:category.home,worktree:category.worktree,platform:process.platform,floorBytes,targetBytes:target,nowMs,deadline:Math.min(stop,Date.now()+policy.emergency.reclaimMilliseconds),cancelled:ports.cancelled},reach={...reclaimPortsV1({...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},policy.emergency),...ports.reclaim};
++   const request={policy:policy.emergency,home:category.home,worktree:category.worktree,platform:process.platform,floorBytes,targetBytes:target,nowMs,deadline:Math.min(stop,Date.now()+policy.emergency.reclaimMilliseconds),cancelled:ports.cancelled},reach=meshRecordedPortsV1(directory,category.name,[category.worktree,category.home],{...reclaimPortsV1({...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},policy.emergency),...ports.reclaim});
+    const row=reclaimOverlayVolumeV1(request,reach,row=>{
+     const notice=meshNoticeV1(row.key,row.params);emergencyRows.push({id:row.id,kind:row.kind,bytes:row.bytes,freedBytes:row.freedBytes,state:row.state,notice});
+     appendLine(log,{atMs:Date.now(),name:category.name,state:row.state,path:row.id,bytes:row.bytes,freedBytes:row.freedBytes,en:notice.en,de:notice.de});
+@@ -1871,7 +1957,7 @@
+    bytes+=row.bytes;files+=row.files;
+   }else if(category.mode==="reclaim"){
+    if(ports.free()===null||ports.free()>=floorBytes)continue;
+-   const request={policy:policy.emergency,home:category.home,worktree:category.worktree,platform:process.platform,floorBytes,targetBytes:target,nowMs,deadline:Math.min(stop,Date.now()+policy.emergency.reclaimMilliseconds),cancelled:ports.cancelled},reach={...reclaimPortsV1({...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},policy.emergency),...ports.reclaim};
++   const request={policy:policy.emergency,home:category.home,worktree:category.worktree,platform:process.platform,floorBytes,targetBytes:target,nowMs,deadline:Math.min(stop,Date.now()+policy.emergency.reclaimMilliseconds),cancelled:ports.cancelled},reach=meshRecordedPortsV1(directory,category.name,[category.worktree,category.home],{...reclaimPortsV1({...emergencyPortsV1(policy.emergency,ports.free,environment),...ports.emergency},policy.emergency),...ports.reclaim});
+    const row=(category.name==="local-snapshots"?reclaimSnapshotsV1:category.name==="tool-caches"?reclaimCachesV1:category.name==="rust-contents"?reclaimRustContentsV1:reclaimLeftoversV1)(request,reach,row=>{
+     const notice=meshNoticeV1(row.key,row.params);emergencyRows.push({id:row.id,kind:row.kind,bytes:row.bytes,freedBytes:row.freedBytes,state:row.state,notice});
+     appendLine(log,{atMs:Date.now(),name:category.name,state:row.state,path:row.id,bytes:row.bytes,freedBytes:row.freedBytes,en:notice.en,de:notice.de});
+@@ -1884,7 +1970,7 @@
+   }else if(category.mode==="build-outputs"){
+    if(typeof category.worktree!=="string"||ports.free()===null||ports.free()>=trigger)continue;
+    if(category.outputs.length===0){outputs.push(...category.excluded.slice(0,policy.buildOutputs.maximumRows).map(row=>({rel:row.rel,kind:row.kind,bytes:0,files:0,state:"kept",reason:row.reason})));if(!category.unverified&&!category.partial)continue;const why=category.unverified?"unverified":category.partial?"discovery timed out":"none found",notice=meshNoticeV1("mesh.build-outputs-unverified",{reason:{en:category.unverified?"git does not answer for this worktree (no repository here, or git is missing), so ignored and tracked paths cannot be told apart":category.partial?"the search of the worktree ran out of time before it found a candidate":"the worktree holds no build output candidate",de:category.unverified?"git antwortet für diesen Arbeitsbaum nicht (kein Repository hier oder git fehlt), ignorierte und versionierte Pfade lassen sich nicht unterscheiden":category.partial?"die Suche im Arbeitsbaum ging die Zeit aus, bevor sie einen Kandidaten fand":"der Arbeitsbaum enthält keinen Kandidaten für Build-Ausgaben",key:why}});appendLine(log,{atMs:Date.now(),name:"build-outputs",state:why,en:notice.en,de:notice.de});steps.push({tier:category.tier,name:category.name,bytes:0,files:0,note:why});continue;}
+-   const row=buildOutputsCollectV1(category.worktree,ports.free()<floorBytes?{...policy.buildOutputs,ageMilliseconds:Math.min(policy.buildOutputs.ageMilliseconds,policy.emergency.buildOutputsAgeMilliseconds)}:policy.buildOutputs,nowMs,category.ports,{eligible:category.outputs,pressure:ports.free()<floorBytes,until:satisfied,cancelled:ports.cancelled,deadline:stop,progress:({row})=>{
++   const row=buildOutputsCollectV1(category.worktree,ports.free()<floorBytes?{...policy.buildOutputs,ageMilliseconds:Math.min(policy.buildOutputs.ageMilliseconds,policy.emergency.buildOutputsAgeMilliseconds)}:policy.buildOutputs,nowMs,meshRecordedPortsV1(directory,category.name,[category.worktree],category.ports,"build-output",["remove"]),{eligible:category.outputs,pressure:ports.free()<floorBytes,until:satisfied,cancelled:ports.cancelled,deadline:stop,progress:({row})=>{
+     const size=`${Math.round(row.bytes/2**20)} MiB`;
+     if(row.state==="removed")appendLine(log,{atMs:Date.now(),name:"build-outputs",state:"removed",path:row.rel,bytes:row.bytes,...meshNoticeV1("mesh.build-output-removed",{path:row.rel,size,age:Math.floor(policy.buildOutputs.ageMilliseconds/3_600_000)})});
+     else if(row.state==="failed")appendLine(log,{atMs:Date.now(),name:"build-outputs",state:"failed",path:row.rel,bytes:row.bytes,...meshNoticeV1("mesh.build-output-failed",{path:row.rel,size,error:row.error})});
+@@ -1894,13 +1980,14 @@
+   }else if(category.mode==="files-aged"){
+    const limit=nowMs-policy.cacheDays*86_400_000;
+    for(const root of category.roots){
+-    const stack=[root];
++    const stack=[root],sum={bytes:0,files:0};let done;
+     while(stack.length>0&&Date.now()<stop){
+      const current=stack.pop();let items=[];try{items=readdirSync(current,{withFileTypes:true});}catch{}
+      for(const item of items){const path=join(current,item.name);
+       if(item.isDirectory())stack.push(path);
+-      else try{const info=lstatSync(path);if(info.mtimeMs<limit){const size=info.blocks===undefined?info.size:info.blocks*512;rmSync(path,{force:true});bytes+=size;files++;}}catch{}}
++      else try{const info=lstatSync(path);if(info.mtimeMs<limit){const size=info.blocks===undefined?info.size:info.blocks*512;done??=meshRemovalV1(directory,{category:category.name,root:dirname(root),path:root,reason:"aged"});rmSync(path,{force:true});sum.bytes+=size;sum.files++;bytes+=size;files++;}}catch{}}
+     }
++    done?.(sum);
+     if(Date.now()>=stop)note="timed out";
+    }
+   }
+@@ -1910,6 +1997,8 @@
+  }
+  const births=plan.find(category=>category.mode==="births");
+  if(retained===undefined&&births!==undefined&&!stopped)retained=meshCollectRetainedBirthsV1(directory,births.roots,nowMs,Date.now()+policy.retainedReportMilliseconds,ports,ports.cancelled,false).retained;
++ const cacheWorktree=plan.find(category=>category.mode==="ledger")?.worktree;
++ if(unknown===undefined&&typeof cacheWorktree==="string"&&!stopped)unknown=meshCollectUnknownFoldersV1(directory,cacheWorktree,nowMs,Date.now()+policy.retainedReportMilliseconds,{...ports,home:environment.HOME??environment.USERPROFILE??homedir()},ports.cancelled,false).unknown;
+  heal();
+  const census=stopped?undefined:meshCensusV1(directory,environment,meshVolumeV1(environment).usedBytes);
+  const after=ports.free(),done=reached(),remaining=meshDiskCensusV1(platform,environment,Math.min(policy.censusMilliseconds,policy.remainingCensusMilliseconds),outputPorts).slice(0,6);
+@@ -1918,6 +2007,7 @@
+  const blocked=done?[]:remaining.filter(row=>row.bytes!==null&&row.bytes>0).map(row=>({name:row.name,bytes:row.bytes,reason:row.tier===null?"census-only":row.name==="retained-births"&&retained?.some(kept=>kept.state==="kept")?"kept-for-decision":row.tier===5?"image-held":row.tier===7?"build-output-held":row.tier===11||row.tier===12?"repository-held":row.tier===1||row.tier===4||row.tier===6?"not-aged":row.tier===2?"newest-seals-kept":"young"}));
+  const summary=meshRetainedSummaryV1(retained??[]);
+  if(meshRefusalsV1().length>refused)throw meshRefusalsV1()[refused];
++ return {...unrecoverable.length>0?{unrecoverable}:{},...summary===undefined?{}:{retainedSummary:summary},floorBytes,freeBeforeBytes:before,freeAfterBytes:after,freedBytes:freed,reached:done,...stopped?{cancelled:true}:{},steps,planned:plan.map(category=>category.name),remaining,blocked,images,emergency:emergencyRows,retained:retained??[],...unknown===undefined?{}:{unknown},...census===undefined?{}:{census},outputs:outputs.sort((left,right)=>right.bytes-left.bytes).slice(0,policy.buildOutputs.maximumRows)};
+ }
+ 
+ const appendLine=(file,row)=>{try{mkdirSync(dirname(file),{recursive:true});appendFileSync(file,`${JSON.stringify(row)}\n`);}catch{}};
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️oracle/📁️unknown-folders.py
+@@ -0,0 +1,31 @@
++"""🐍️ Independent oracle of the unknown folders of the native cache root: plays the language-agnostic fixture on a real temporary tree with the Python standard library only and prints one mismatch per line.
++@see ../🧫️fixtures/📁️unknown-folders.json
++"""
++import json,os,sys,tempfile
++HERE=os.path.dirname(os.path.abspath(__file__))
++F=json.load(open(os.path.join(HERE,"..","🧫️fixtures","📁️unknown-folders.json"),encoding="utf-8"))
++SIGNATURE="Signature: 8a477f597d28d172789f06886806bc55"
++named={n.split("/")[0] for n in F["ledger"]["areas"]+F["ledger"]["retirements"]}
++idle_ms=max(F["ledger"]["unusedAgeMs"],F["ledger"]["quietMs"])
++bad=[]
++with tempfile.TemporaryDirectory() as root:
++    for row in F["folders"]:
++        top=os.path.join(root,row["name"]);os.makedirs(top,exist_ok=True)
++        for sub in row.get("directories",[]): os.makedirs(os.path.join(top,sub),exist_ok=True)
++        for name,text in row.get("files",{}).items():
++            os.makedirs(os.path.dirname(os.path.join(top,name)),exist_ok=True)
++            open(os.path.join(top,name),"w",encoding="utf-8").write(text)
++        if row["name"] in named: state="named"
++        elif not any(files or any(os.path.islink(os.path.join(at,d)) for d in dirs) for at,dirs,files in os.walk(top)) and row["idleHours"]*3600000>=idle_ms and not row.get("mounted"): state="removed"
++        else: state="kept"
++        tag=os.path.join(top,"CACHEDIR.TAG")
++        marked=state=="kept" and os.path.isfile(tag) and open(tag,encoding="utf-8").read().startswith(SIGNATURE)
++        if state!=row["state"]: bad.append(f"{row['name']}: {state} != {row['state']}")
++        if marked!=row.get("marked",False): bad.append(f"{row['name']}: marked {marked}")
++s=F["summary"];sizes=sorted(s["sizes"],reverse=True)
++listed=[b for i,b in enumerate(sizes) if i<s["maximum"] and (len(sizes)<=s["maximum"] or b>=s["minimumBytes"])]
++if (len(listed),len(sizes)-len(listed))!=(s["listed"],s["rest"]): bad.append(f"summary: {len(listed)}")
++for row in F["marks"]:
++    if row["text"].startswith(SIGNATURE)!=row["marked"]: bad.append(f"mark: {row['text']!r}")
++print("\n".join(bad),end="")
++sys.exit(1 if bad else 0)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️oracle/🧹️worktree-cache.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️oracle/🧹️worktree-cache.py
+@@ -1,28 +1,10 @@
+-"""🐍️ Independent oracle of the worktree cache sweep of the mesh collector: plays the language-agnostic fixture with the Python standard library only and prints one mismatch per line.
++"""🐍️ Independent oracle of the runaway files of the declared areas of the worktree cache: plays the language-agnostic fixture with the Python standard library only and prints one mismatch per line.
+ @see ../🧫️fixtures/🧹️worktree-cache.json
+ """
+ import json,os,sys
+ HERE=os.path.dirname(os.path.abspath(__file__))
+ F=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🧹️worktree-cache.json"),encoding="utf-8"))
+ bad=[]
+-kept_names=set(F["policy"]["protected"])|{n.split("/")[0] for n in F["ledger"]["ignored"]}
+-normal=max(F["ledger"]["unusedAgeMs"],F["ledger"]["quietMs"])
+-for case in F["cases"]:
+-    rows=[]
+-    for e in case["entries"]:
+-        if e["name"] in F["ledger"]["claimed"] or e["name"] in kept_names or e["name"].startswith("."): continue
+-        rows.append({"name":e["name"],"bytes":e["bytes"],"idle":e["idleMinutes"]*60000,"held":e.get("held",False),"mounted":e.get("mounted",False)})
+-    rows.sort(key=lambda r:(-r["bytes"],-r["idle"]) if case["emergency"] else (-r["idle"],-r["bytes"]))
+-    removed=[];kept={};total=0
+-    for r in rows:
+-        if case["targetBytes"] is not None and total>=case["targetBytes"]: break
+-        old=r["idle"]>=normal or (case["emergency"] and r["idle"]>=F["policy"]["emergencyAgeMs"] and r["bytes"]>=F["policy"]["emergencyMinimumBytes"])
+-        if not old: kept[r["name"]]="idle"
+-        elif r["mounted"]: kept[r["name"]]="mount"
+-        elif r["held"]: kept[r["name"]]="held"
+-        else: removed.append(r["name"]);total+=r["bytes"]
+-    if removed!=case["expect"]["removed"]: bad.append(f"{case['name']}: removed {removed} != {case['expect']['removed']}")
+-    if kept!=case["expect"]["kept"]: bad.append(f"{case['name']}: kept {kept} != {case['expect']['kept']}")
+ for row in F["oversize"]["rows"]:
+     verdict="emptied" if row["apparentBytes"]>F["oversize"]["budgetBytes"] else "kept"
+     if verdict!=row["expect"]: bad.append(f"oversize {row['name']}: {verdict} != {row['expect']}")
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/📁️unknown-folders.test.ts
+@@ -0,0 +1,137 @@
++/** 📁️ Contract: a folder of the native cache root that the cache ledger does not name is never deleted, not at 1 GB free and not after a year; it is named with its path, its size and its idle time and carries no command, in the collect log and in the disk block of `status`. Only a wholly empty and idle one goes, by `rmdir`. Declared trees still go. Every port that reaches the machine is a stand-in; Python decides the same table independently.
++ * @see ./🧫️fixtures/📁️unknown-folders.json
++ * @see ./🐍️oracle/📁️unknown-folders.py */
++import {afterEach,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,lstatSync,lutimesSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import Ajv from "ajv";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {emergencyPortsV1} from "../🚨️emergency/🟨️.mjs";
++import {reclaimLeftoversV1,reclaimPortsV1} from "../🚨️emergency/🧽️reclaim/🟨️.mjs";
++import {meshBuildOutputMarkedV1,meshCollectLedgerV1,meshCollectUnknownFoldersV1,meshDiskStatusV1,meshPolicyV1,meshUnknownCacheV1,meshUnknownSummaryV1} from "../🟨️.mjs";
++import fixture from "./🧫️fixtures/📁️unknown-folders.json" with {type:"json"};
++
++const scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
++const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"mesh-unknown-folders-"));scratch.push(path);return path;};
++const HOUR=3_600_000,now=Date.now();
++const age=(path:string,hours:number)=>{const info=lstatSync(path),at=new Date(now-hours*HOUR);if(info.isDirectory())for(const name of readdirSync(path))age(join(path,name),hours);if(info.isSymbolicLink())lutimesSync(path,at,at);else utimesSync(path,at,at);};
++const world=()=>{
++ const worktree=temporary(),directory=temporary(),ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(dirname(ledger),{recursive:true});
++ writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:fixture.ledger.unusedAgeMs,undeclaredQuietMs:fixture.ledger.quietMs,ignored:[]}},areas:fixture.ledger.areas.map(name=>({id:name,root:"native",kind:"tree",directory:name,...name==="scratch"?{collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}}:{}})),retirements:fixture.ledger.retirements.map(name=>({root:"native",directory:name}))}));
++ return {worktree,directory,cache:join(worktree,".cache")};
++};
++type Row=(typeof fixture.folders)[number]&{files?:Record<string,string>;directories?:string[];mounted?:boolean;marked?:boolean};
++const build=(cache:string,rows:readonly Row[])=>{
++ for(const row of rows){
++  const top=join(cache,row.name);mkdirSync(top,{recursive:true});
++  for(const sub of row.directories??[])mkdirSync(join(top,sub),{recursive:true});
++  for(const [name,text] of Object.entries(row.files??{})){mkdirSync(dirname(join(top,name)),{recursive:true});writeFileSync(join(top,name),text);}
++  age(top,row.idleHours);
++ }
++};
++const rows=fixture.folders as Row[];
++const ports=(cache:string)=>({free:()=>fixture.freeBytes,mounted:(path:string)=>rows.some(row=>row.mounted&&join(cache,row.name)===path),nested:()=>[]}) as never;
++const collect=(w:ReturnType<typeof world>,remove=true,cancelled=false)=>meshCollectUnknownFoldersV1(w.directory,w.worktree,now,Date.now()+60_000,ports(w.cache),()=>cancelled,remove,{...meshPolicyV1.disk,unknownListMaximum:40});
++const log=(directory:string)=>existsSync(join(directory,"collect.jsonl"))?readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line)):[];
++const stays=(cache:string,row:Row)=>{for(const [name,text] of Object.entries(row.files??{}))expect(readFileSync(join(cache,row.name,name),"utf8"),row.name).toBe(text);for(const sub of row.directories??[])expect(existsSync(join(cache,row.name,sub)),row.name).toBe(true);expect(existsSync(join(cache,row.name)),row.name).toBe(true);};
++
++test("Python decides every case of the fixture alike",()=>{
++ const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle","📁️unknown-folders.py")],{encoding:"utf8"});
++ expect(run.stdout).toBe("");expect(run.status).toBe(0);
++},60_000);
++
++test("an unknown folder with content stays at 1 GB free and after a year; only a wholly empty idle one goes",()=>{
++ const w=world();build(w.cache,rows);
++ const answer=collect(w);
++ for(const row of rows){if(row.state==="removed")expect(existsSync(join(w.cache,row.name)),row.name).toBe(false);else stays(w.cache,row);}
++ expect(answer.unknown!.folders.map(row=>row.name).sort()).toEqual(rows.filter(row=>row.state==="kept").map(row=>row.name).sort());
++ expect(answer.unknown!.count).toBe(rows.filter(row=>row.state==="kept").length);
++ expect(answer.unknown!.folders.filter(row=>row.marked).map(row=>row.name)).toEqual(rows.filter(row=>row.marked).map(row=>row.name));
++ const sizes=answer.unknown!.folders.map(row=>row.bytes);expect(sizes).toEqual([...sizes].sort((a,b)=>b-a));
++ expect(log(w.directory).filter(line=>line.state==="unknown-empty-removed").map(line=>line.path)).toEqual(rows.filter(row=>row.state==="removed").map(row=>row.name));
++});
++
++test("each kept folder is named with path, size, idle time and mark, without a command, in both languages",()=>{
++ const w=world();build(w.cache,rows);collect(w);
++ const lines=Object.fromEntries(log(w.directory).filter(line=>line.state==="unknown-kept").map(line=>[line.path,line]));
++ const old=lines["old-work"],marked=lines.db,quoted=lines["it's here"];
++ expect(old.en).toContain(`${join(w.cache,"old-work")} (0 MiB, unused for 8760 h)`);expect(old.en).toContain("Look into it and decide");expect(old.de).toContain("Bitte ansehen und entscheiden");expect(old.de).toContain("seit 8760 h unbenutzt");
++ expect(marked.en).toContain("marked as build output");expect(marked.de).toContain("als Build-Ausgabe markiert");expect(old.en).not.toContain("build output");
++ expect(quoted.en).toContain(join(w.cache,"it's here"));
++ for(const line of log(w.directory))for(const text of [line.en,line.de])expect(text).not.toMatch(/\brm\s|Remove-Item|rmdir\s\S*[\\/]/u);
++});
++
++test("without removal nothing changes and nothing is logged; the empty folder is due",()=>{
++ const w=world();build(w.cache,rows);
++ const answer=collect(w,false);
++ for(const row of rows)stays(w.cache,row);
++ expect(answer.unknown!.folders.filter(row=>row.state==="due").map(row=>row.name)).toEqual(["rp-hollow"]);
++ expect(log(w.directory)).toEqual([]);
++ expect(collect(w,true,true).note).toBe("cancelled");
++ for(const row of rows)stays(w.cache,row);
++});
++
++test("a symbolic link and a loose file stay untouched, and a folder that only holds a link is not empty",()=>{
++ const w=world(),outside=temporary();writeFileSync(join(outside,"keep"),"keep");mkdirSync(w.cache,{recursive:true});
++ symlinkSync(outside,join(w.cache,"linked"));writeFileSync(join(w.cache,"loose.txt"),"x");mkdirSync(join(w.cache,"holds-link"));symlinkSync(outside,join(w.cache,"holds-link","to"));
++ age(join(w.cache,"linked"),8760);age(join(w.cache,"loose.txt"),8760);age(join(w.cache,"holds-link"),8760);
++ const answer=collect(w);
++ expect(lstatSync(join(w.cache,"linked")).isSymbolicLink()).toBe(true);expect(lstatSync(join(w.cache,"holds-link","to")).isSymbolicLink()).toBe(true);
++ expect(readFileSync(join(outside,"keep"),"utf8")).toBe("keep");expect(existsSync(join(w.cache,"loose.txt"))).toBe(true);
++ expect(answer.unknown!.folders.map(row=>row.name)).toEqual(["holds-link"]);
++});
++
++test("a declared rebuildable tree still goes under pressure and its look-alike stays",()=>{
++ const w=world();build(w.cache,rows);
++ meshCollectLedgerV1(w.directory,w.worktree,now,Date.now()+60_000,{mounted:()=>false} as never,()=>false,true);
++ expect(existsSync(join(w.cache,"scratch","1-old"))).toBe(false);
++ expect(existsSync(join(w.cache,"scratch-rescue","a"))).toBe(true);
++});
++
++test("many small folders are summed in one row with their number",()=>{
++ const spec=fixture.summary,list=spec.sizes.map((bytes,index)=>({name:`n${index}`,path:`/x/n${index}`,bytes,files:1,partial:false,idleMs:0,marked:false,state:"kept" as const,notice:{}}));
++ const summary=meshUnknownSummaryV1(list,"/x",{...meshPolicyV1.disk,unknownListMaximum:spec.maximum,unknownListMinimumBytes:spec.minimumBytes});
++ expect([summary.folders.length,summary.rest!.count]).toEqual([spec.listed,spec.rest]);
++ expect(summary.count).toBe(spec.sizes.length);expect(summary.rest!.notice.en).toContain(`${spec.rest} more folders`);
++});
++
++test("only the official signature marks build output",()=>{
++ for(const row of fixture.marks)expect(meshBuildOutputMarkedV1(row.text),row.text).toBe(row.marked);
++});
++
++test("the disk block of status names the unknown folders and changes nothing",()=>{
++ const w=world(),home=temporary(),entry=temporary();build(w.cache,rows);
++ writeFileSync(join(entry,"entry.json"),JSON.stringify({worktree:w.worktree}));
++ writeFileSync(join(w.directory,"disk.json"),JSON.stringify({atMs:now,categories:[]}));
++ const status=meshDiskStatusV1(w.directory,"linux",now,{HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,XDG_STATE_HOME:home,XDG_DATA_HOME:home,XDG_CACHE_HOME:home},ports(w.cache));
++ expect(status.unknown!.folders.map((row:{name:string})=>row.name)).toContain("live-tree");
++ expect(status.unknown!.notice.de).toContain("bis jemand entscheidet");
++ for(const row of rows.filter(row=>row.name!=="rp-hollow"))stays(w.cache,row);
++ expect(existsSync(join(w.cache,"rp-hollow","a","b"))).toBe(true);
++ expect(meshUnknownCacheV1(temporary())).toBeUndefined();
++});
++
++test("the status block satisfies the declared schema",()=>{
++ const w=world();build(w.cache,rows);
++ const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/UnknownFolders",definitions:schema.definitions});
++ expect(validate(collect(w,false).unknown),JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("a provisioning folder goes only with the marker of the setup program; without it, it stays and is named like an unknown folder",()=>{
++ const w=world(),home=temporary(),folder=join(home,"semio-g1-m02-setup"),marker=join(folder,".semio-provisioning.json"),policy=meshPolicyV1.disk.emergency;
++ mkdirSync(join(w.cache,"f"),{recursive:true});writeFileSync(join(w.cache,"f","machine.json"),JSON.stringify({origin:"g1-m02"}));
++ mkdirSync(folder);writeFileSync(join(folder,"bootstrap.tar"),"x");age(folder,240);
++ const stand={...reclaimPortsV1(emergencyPortsV1(policy,()=>2**30),policy),open:()=>[],free:()=>2**30,thin:()=>{throw Error("must not run");},dates:()=>{throw Error("must not run");}};
++ const run=()=>{const out:{id:string;state:string;key:string}[]=[];reclaimLeftoversV1({policy,home,worktree:w.worktree,platform:"darwin",floorBytes:24*2**30,targetBytes:100*2**30,nowMs:now,deadline:Date.now()+60_000} as never,stand as never,row=>out.push(row as never));return out.filter(row=>row.id==="setup");};
++ for(const text of [undefined,"{",JSON.stringify({version:1,origin:"g1-m03"})]){
++  if(text!==undefined){writeFileSync(marker,text);age(folder,240);}
++  expect(run().map(row=>[row.state,row.key])).toEqual([["kept","mesh.emergency-setup-unmarked"]]);expect(existsSync(folder)).toBe(true);
++  const listed=meshCollectUnknownFoldersV1(w.directory,w.worktree,now,Date.now()+60_000,{...ports(w.cache) as object,home} as never,()=>false,false).unknown!.folders.filter(row=>row.path===folder);
++  expect(listed.map(row=>row.notice.de)).toEqual([expect.stringContaining("Bitte ansehen und entscheiden")]);
++ }
++ writeFileSync(marker,JSON.stringify({version:1,origin:"g1-m02"}));age(folder,240);
++ expect(run().map(row=>row.state)).toEqual(["removed"]);expect(existsSync(folder)).toBe(false);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/📁️unknown-folders.json
+@@ -0,0 +1,30 @@
++{
++ "version": 1,
++ "description": "EN: Language-agnostic cases of the folders of the native cache root that the cache ledger does not name: they are never deleted, only named; a wholly empty and idle one goes with rmdir. DE: Sprachunabhängige Fälle der Ordner der nativen Cache-Wurzel, die das Cache-Ledger nicht nennt: sie werden nie gelöscht, nur benannt; ein ganz leerer und unbenutzter geht mit rmdir.",
++ "ledger": {"areas": ["scratch", "b/t", "f/inputs"], "retirements": ["test-admission"], "unusedAgeMs": 604800000, "quietMs": 3600000},
++ "freeBytes": 1073741824,
++ "folders": [
++  {"name": "live-tree", "files": {"view/work.txt": "rescued work"}, "idleHours": 72, "state": "kept"},
++  {"name": "old-work", "files": {"deep/er/notes.md": "a year old"}, "idleHours": 8760, "state": "kept"},
++  {"name": "scratch-rescue", "files": {"a": "begins like a declared area"}, "idleHours": 8760, "state": "kept"},
++  {"name": "scratc", "files": {"a": "a declared name begins with this"}, "idleHours": 8760, "state": "kept"},
++  {"name": "zero", "files": {"empty.lock": ""}, "idleHours": 8760, "state": "kept"},
++  {"name": "db", "files": {"CACHEDIR.TAG": "Signature: 8a477f597d28d172789f06886806bc55\n# cargo\n", "debug/deps/x.rlib": "x"}, "idleHours": 8760, "state": "kept", "marked": true},
++  {"name": "tag-wrong", "files": {"CACHEDIR.TAG": "Signature: none"}, "idleHours": 8760, "state": "kept"},
++  {"name": "it's here", "files": {"a": "quote"}, "idleHours": 8760, "state": "kept"},
++  {"name": "rp-hollow", "directories": ["a/b", "c"], "idleHours": 200, "state": "removed"},
++  {"name": "rp-young", "directories": ["a"], "idleHours": 100, "state": "kept"},
++  {"name": "rp-mount", "idleHours": 200, "mounted": true, "state": "kept"},
++  {"name": "scratch", "files": {"1-old/a": "declared"}, "idleHours": 8760, "state": "named"},
++  {"name": "b", "files": {"t/a": "declared"}, "idleHours": 8760, "state": "named"},
++  {"name": "test-admission", "files": {"a": "retired"}, "idleHours": 8760, "state": "named"}
++ ],
++ "summary": {"maximum": 2, "minimumBytes": 50000, "sizes": [90000, 70000, 60000, 1000, 10], "listed": 2, "rest": 3},
++ "marks": [
++  {"text": "Signature: 8a477f597d28d172789f06886806bc55", "marked": true},
++  {"text": "Signature: 8a477f597d28d172789f06886806bc55\n# more", "marked": true},
++  {"text": " Signature: 8a477f597d28d172789f06886806bc55", "marked": false},
++  {"text": "Signature: 8a477f597d28d172789f06886806bc5", "marked": false},
++  {"text": "", "marked": false}
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧹️worktree-cache.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧹️worktree-cache.json
+@@ -1,50 +1,6 @@
+ {
+  "version": 1,
+- "description": "EN: Language-agnostic cases of the worktree cache sweep of the mesh collector: the folders of the native cache root that no ledger area declares go by priority (oldest first above the hard floor, biggest first below it), and a runaway file of a declared area is emptied by its apparent size. DE: Sprachunabhängige Fälle der Aufräumung des Arbeitsbaum-Caches durch den Mesh-Sammler.",
+- "ledger": {"claimed": ["command", "t", "scratch", "b", "f"], "unusedAgeMs": 604800000, "quietMs": 3600000, "ignored": ["b/image-relocation.json"]},
+- "policy": {"protected": ["b", "f", "c"], "emergencyAgeMs": 1800000, "emergencyMinimumBytes": 20000},
+- "cases": [
+-  {
+-   "name": "above the hard floor only folders unused for the ledger age go, oldest first; held, mounted, young, claimed, protected and dot names stay",
+-   "emergency": false,
+-   "targetBytes": null,
+-   "entries": [
+-    {"name": "old-a", "bytes": 5000, "idleMinutes": 20000},
+-    {"name": "old-b", "bytes": 9000, "idleMinutes": 12000},
+-    {"name": "week-less", "bytes": 9000, "idleMinutes": 9000},
+-    {"name": "old-held", "bytes": 7000, "idleMinutes": 30000, "held": true},
+-    {"name": "old-mount", "bytes": 7000, "idleMinutes": 30000, "mounted": true},
+-    {"name": "command", "bytes": 7000, "idleMinutes": 30000},
+-    {"name": "c", "bytes": 7000, "idleMinutes": 30000},
+-    {"name": ".snapshot-leases", "bytes": 7000, "idleMinutes": 30000}
+-   ],
+-   "expect": {"removed": ["old-a", "old-b"], "kept": {"week-less": "idle", "old-held": "held", "old-mount": "mount"}, "untouched": ["command", "c", ".snapshot-leases"]}
+-  },
+-  {
+-   "name": "below the hard floor the biggest idle folder goes first and the sweep stops once the target is met",
+-   "emergency": true,
+-   "targetBytes": 60000,
+-   "entries": [
+-    {"name": "big", "bytes": 40000, "idleMinutes": 60},
+-    {"name": "mid", "bytes": 30000, "idleMinutes": 45},
+-    {"name": "small-old", "bytes": 25000, "idleMinutes": 5000},
+-    {"name": "held-big", "bytes": 50000, "idleMinutes": 600, "held": true},
+-    {"name": "young-big", "bytes": 45000, "idleMinutes": 10}
+-   ],
+-   "expect": {"removed": ["big", "mid"], "kept": {"held-big": "held", "young-big": "idle"}, "untouched": ["small-old"]}
+-  },
+-  {
+-   "name": "below the hard floor a folder under the minimum size is kept until the ledger age",
+-   "emergency": true,
+-   "targetBytes": null,
+-   "entries": [
+-    {"name": "tiny-idle", "bytes": 3000, "idleMinutes": 600},
+-    {"name": "tiny-week", "bytes": 3000, "idleMinutes": 20000},
+-    {"name": "large-idle", "bytes": 30000, "idleMinutes": 600}
+-   ],
+-   "expect": {"removed": ["large-idle", "tiny-week"], "kept": {"tiny-idle": "idle"}, "untouched": []}
+-  }
+- ],
++ "description": "EN: Language-agnostic cases of the runaway file of a declared area of the worktree cache, emptied by its apparent size. DE: Sprachunabhängige Fälle der ausufernden Datei eines deklarierten Bereichs des Arbeitsbaum-Caches, die nach ihrer scheinbaren Größe geleert wird.",
+  "oversize": {
+   "budgetBytes": 65536,
+   "rows": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧹️worktree-cache.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧹️worktree-cache.test.ts
+@@ -1,72 +1,28 @@
+-/** 🧹️ Contract: the mesh collector reclaims the worktree cache that the declared ledger collection misses: folders of the native cache root that no ledger area declares go by priority (oldest first above the hard floor, biggest first below it, until the target is met) unless a live process holds them, they are young, mounted, claimed or protected, and a runaway file of a declared area is emptied by its apparent size, which a sparse file hides from the allocated blocks; Python decides the same table independently.
++/** 🧹️ Contract: a runaway file of a declared area of the worktree cache is emptied by its apparent size, which a sparse file hides from the allocated blocks; Python decides the same table independently.
+  * @see ./🧫️fixtures/🧹️worktree-cache.json
+  * @see ./🐍️oracle/🧹️worktree-cache.py */
+ import {afterEach,expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
++import {lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,truncateSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+-import {meshCollectLedgerV1,meshCollectUndeclaredV1,meshPolicyV1,meshUndeclaredCacheV1} from "../🟨️.mjs";
++import {meshCollectLedgerV1,meshPolicyV1} from "../🟨️.mjs";
+ import fixture from "./🧫️fixtures/🧹️worktree-cache.json" with {type:"json"};
+ 
+ const scratch:string[]=[];
+ afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+ const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"mesh-worktree-cache-"));scratch.push(path);return path;};
+-const policy={...meshPolicyV1.disk,emergency:{...meshPolicyV1.disk.emergency,worktreeCacheAgeMilliseconds:fixture.policy.emergencyAgeMs,worktreeCacheMinimumBytes:fixture.policy.emergencyMinimumBytes}};
+ const ledgerOf=(worktree:string,areas:readonly object[])=>{
+  const file=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(dirname(file),{recursive:true});
+- writeFileSync(file,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:fixture.ledger.unusedAgeMs,undeclaredQuietMs:fixture.ledger.quietMs,ignored:fixture.ledger.ignored}},areas}));
++ writeFileSync(file,JSON.stringify({roots:{native:{directory:".cache"}},areas}));
+ };
+ const lines=(directory:string)=>readFileSync(join(directory,"collect.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ 
+ test("Python decides every case of the fixture like the sweep expects",()=>{
+  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle","🧹️worktree-cache.py")],{encoding:"utf8"});
+  expect(run.stdout).toBe("");expect(run.status).toBe(0);
+-});
++},60_000);
+ 
+-test("the ledger rule names the root, the claimed segments and the names that are never touched",()=>{
+- const worktree=temporary();
+- ledgerOf(worktree,fixture.ledger.claimed.map(name=>({id:name,root:"native",kind:"tree",directory:name})));
+- const rule=meshUndeclaredCacheV1(worktree)!;
+- expect(rule.directory).toBe(join(worktree,".cache"));
+- expect([...rule.claimed].sort()).toEqual([...fixture.ledger.claimed].sort());
+- expect([...rule.kept].sort()).toEqual(["b","c","f"]);
+- expect(rule.unusedAgeMs).toBe(fixture.ledger.unusedAgeMs);
+- expect(meshUndeclaredCacheV1(temporary())).toBeUndefined();
+-});
+-
+-for(const row of fixture.cases)test(`undeclared cache sweep: ${row.name}`,()=>{
+- const worktree=temporary(),directory=temporary(),now=Date.now();
+- ledgerOf(worktree,fixture.ledger.claimed.map(name=>({id:name,root:"native",kind:"tree",directory:name})));
+- const held:string[]=[],mounted:string[]=[];
+- for(const entry of row.entries){
+-  const folder=join(worktree,".cache",entry.name),file=join(folder,"data");mkdirSync(folder,{recursive:true});writeFileSync(file,Buffer.alloc(entry.bytes,1));
+-  const at=new Date(now-entry.idleMinutes*60_000);utimesSync(file,at,at);utimesSync(folder,at,at);
+-  if((entry as {held?:boolean}).held)held.push(file);if((entry as {mounted?:boolean}).mounted)mounted.push(folder);
+- }
+- const removed=()=>existsSync(join(directory,"collect.jsonl"))?lines(directory).filter(line=>line.state==="removed").reduce((sum,line)=>sum+line.bytes,0):0;
+- const ports={free:()=>0,mounted:(path:string)=>mounted.includes(path),emergency:{open:()=>held.map(path=>({pid:2_000_000_000,command:"holder",fd:"3",path}))}};
+- const answer=meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>false,row.emergency,()=>row.targetBytes!==null&&removed()>=row.targetBytes,process.env,policy);
+- const gone=row.entries.filter(entry=>!existsSync(join(worktree,".cache",entry.name))).map(entry=>entry.name);
+- expect(gone.sort()).toEqual([...row.expect.removed].sort());
+- const log=lines(directory);
+- expect(log.filter(line=>line.state==="removed").map(line=>line.path)).toEqual(row.expect.removed);
+- const reasons=Object.fromEntries(log.filter(line=>line.state==="kept").map(line=>[line.path,/idle|written/u.test(line.en)?"idle":/mount/u.test(line.en)?"mount":/holds/u.test(line.en)?"held":line.en]));
+- expect(reasons).toEqual(row.expect.kept);
+- for(const name of row.expect.untouched)expect(existsSync(join(worktree,".cache",name))).toBe(true);
+- expect(answer.bytes).toBeGreaterThan(0);
+-});
+-
+-test("the sweep stops at the deadline and on cancellation and removes nothing then",()=>{
+- const worktree=temporary(),directory=temporary(),now=Date.now(),file=join(worktree,".cache","old","data");
+- ledgerOf(worktree,[]);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,"x");const at=new Date(now-30*86_400_000);utimesSync(file,at,at);utimesSync(dirname(file),at,at);
+- const ports={free:()=>0,mounted:()=>false,emergency:{open:()=>[]}};
+- expect(meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>true,false).note).toBe("cancelled");
+- expect(existsSync(dirname(file))).toBe(true);
+- expect(meshCollectUndeclaredV1(directory,worktree,now,now+60_000,ports as never,()=>false,false).bytes).toBeGreaterThan(0);
+- expect(existsSync(dirname(file))).toBe(false);
+-});
+-
+ test("a file of a declared area that exceeds its budget by apparent size is emptied even when it is sparse",()=>{
+  const worktree=temporary(),directory=temporary();
+  ledgerOf(worktree,[{id:"todo-index",root:"native",kind:"tree",directory:"t",budget:{bytes:fixture.oversize.budgetBytes},collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}}]);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧾️removals.test.ts
+@@ -0,0 +1,95 @@
++/** 🧾️ Contract: every removal of the mesh stands in `<mesh>/removed.jsonl`, written as `begun` before it and completed as `removed` or `failed` after it; what is kept does not; the file keeps its own bound; `status` names the removals of the last seven days and the largest three. Every port that reaches the machine is a stand-in; Python reads the same file to the same summary.
++ * @see ../🟨️.mjs meshRemovalV1 */
++import {afterEach,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import Ajv from "ajv";
++import {meshCollectLedgerV1,meshCollectRetainedBirthsV1,meshCollectUnknownFoldersV1,meshDiskStatusV1,meshPolicyV1,meshRecordedPortsV1,meshRemovalSummaryV1,meshRemovalV1,meshRemoveImageRemnantsV1} from "../🟨️.mjs";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++
++const scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0)){spawnSync("chmod",["-R","u+w",path]);rmSync(path,{recursive:true,force:true});}});
++const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"mesh-removals-"));scratch.push(path);return path;};
++const now=Date.now(),old=new Date(now-30*86_400_000);
++const file=(path:string,text="x",at=old)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);utimesSync(path,at,at);utimesSync(dirname(path),at,at);};
++const lines=(directory:string)=>existsSync(join(directory,"removed.jsonl"))?readFileSync(join(directory,"removed.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line)):[];
++const valid=new Ajv({strict:false}).compile({$ref:"#/definitions/Removal",definitions:schema.definitions});
++const ports={free:()=>2**30,mounted:()=>false,nested:()=>[],use:()=>({state:"free"}),emergency:{open:()=>[],mounts:()=>[],attachments:()=>[]}} as never;
++const world=()=>{
++ const worktree=temporary(),directory=temporary(),ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);
++ file(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:604_800_000,undeclaredQuietMs:3_600_000}},areas:[{id:"scratch",root:"native",kind:"tree",directory:"scratch",budget:{bytes:65536},collect:{unusedAgeMs:86_400_000,quietMs:600_000,custody:"quiet"}},{id:"b",root:"native",kind:"control",directory:"b"}]}));
++ return {worktree,directory,cache:join(worktree,".cache")};
++};
++const pairs=(directory:string)=>lines(directory).map(row=>[row.category,row.path,row.state,row.reason]);
++
++test("a declared tree entry that goes is recorded before and after; one that stays is not",()=>{
++ const w=world();file(join(w.cache,"scratch","gone","a"),"abc");file(join(w.cache,"scratch","fresh","a"),"abc",new Date(now));file(join(w.cache,"mine","a"));
++ meshCollectLedgerV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false,false);
++ meshCollectUnknownFoldersV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false);
++ expect(pairs(w.directory)).toEqual([["scratch","gone","begun","unused"],["scratch","gone","removed","unused"]]);
++ const [begun,done]=lines(w.directory);
++ expect(done.id).toBe(begun.id);expect(done.files).toBe(1);expect(done.bytes).toBeGreaterThan(0);expect(done.idleMs).toBeGreaterThan(86_400_000);expect(done.root).toBe(join(w.cache,"scratch"));
++ for(const row of lines(w.directory))expect(valid(row),JSON.stringify(valid.errors)).toBe(true);
++ meshCollectLedgerV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false,false,true);expect(lines(w.directory).length).toBe(2);
++});
++
++test("a removal that fails is marked as failed",()=>{
++ if(process.platform==="win32"||process.getuid?.()===0)return;
++ const w=world();file(join(w.cache,"scratch","stuck","a"));chmodSync(join(w.cache,"scratch","stuck"),0o500);
++ meshCollectLedgerV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false,false);
++ expect(lines(w.directory).map(row=>row.state)).toEqual(["begun","failed"]);expect(lines(w.directory)[1].error).toBeString();expect(lines(w.directory)[1].bytes).toBe(0);
++});
++
++test("an emptied runaway file, an empty unknown folder, a retained birth and an image remnant are recorded",()=>{
++ const w=world();file(join(w.cache,"scratch","journal"),"x".repeat(131_072));mkdirSync(join(w.cache,"hollow"));utimesSync(join(w.cache,"hollow"),old,old);
++ file(join(w.cache,"b","r-stranded-1700000000000","a"),"x",new Date(now-3*86_400_000));mkdirSync(join(w.cache,"b","left","m"),{recursive:true});
++ meshCollectLedgerV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false,false);
++ meshCollectUnknownFoldersV1(w.directory,w.worktree,now,Date.now()+60_000,ports,()=>false);
++ meshRemoveImageRemnantsV1(w.worktree,()=>false,meshPolicyV1.disk,()=>{},(path,reason)=>meshRemovalV1(w.directory,{category:"image-remnants",root:w.worktree,path,reason}));
++ const kept=meshCollectRetainedBirthsV1(w.directory,[join(w.cache,"b")],now+2*86_400_000,Date.now()+60_000,ports,()=>false);
++ expect(kept.retained.map(row=>row.state)).toEqual(["removed"]);
++ expect(pairs(w.directory).filter(row=>row[2]==="removed").map(row=>[row[0],row[1],row[3]])).toEqual([["scratch","journal","over-budget"],["unknown-folders","hollow","empty-and-idle"],["image-remnants",".cache/b/left","image-remnant"],["retained-births","r-stranded-1700000000000","derived"]]);
++ for(const row of lines(w.directory))expect(valid(row),JSON.stringify(valid.errors)).toBe(true);
++});
++
++test("the ports of the emergency and reclaim steps record what they empty, unlink, remove and thin",()=>{
++ const directory=temporary(),root=temporary();let free=100;
++ const stand={free:()=>free,empty:(path:string)=>({bytes:7,files:2,done:!path.endsWith("half")}),unlink:(_path:string)=>{throw Object.assign(Error("no"),{code:"EACCES"});},remove:(_path:string)=>true,thin:(_args:string[])=>{free=150;return{status:0};}};
++ const recorded=meshRecordedPortsV1(directory,"tool-caches",[root],stand);
++ recorded.empty(join(root,"cache"));recorded.empty(join(root,"half"));expect(()=>recorded.unlink(join(root,"image"))).toThrow("no");recorded.thin([]);
++ expect(recorded.remove).toBe(stand.remove);
++ expect(pairs(directory).filter(row=>row[2]!=="begun").map(row=>[row[1],row[2]])).toEqual([["cache","removed"],["half","failed"],["image","failed"],[".","removed"]]);
++ expect(lines(directory).at(-1).bytes).toBe(50);
++ meshRecordedPortsV1(directory,"build-outputs",[root],stand,"build-output",["remove"]).remove(join(root,"dist"));
++ expect(lines(directory).at(-1).path).toBe("dist");
++});
++
++test("the file keeps its bound and drops the oldest lines whole",()=>{
++ const directory=temporary(),policy={...meshPolicyV1.disk,removalRecordBytes:4000,removalRecordKeepBytes:2000};
++ for(let index=0;index<100;index++)meshRemovalV1(directory,{category:"c",root:"/r",path:`/r/n${index}`,reason:"aged"},policy)();
++ expect(statSync(join(directory,"removed.jsonl")).size).toBeLessThanOrEqual(4000);
++ const rows=lines(directory);expect(rows.at(-1).path).toBe("n99");expect(rows.some(row=>row.path==="n0")).toBe(false);
++});
++
++test("status names the removals of seven days, the largest three, the failed and the unfinished, and Python counts alike",()=>{
++ const directory=temporary(),home=temporary();
++ writeFileSync(join(directory,"removed.jsonl"),JSON.stringify({version:1,id:"0".repeat(16),atMs:now-8*86_400_000,state:"removed",category:"c",root:"/r",path:"ancient",reason:"aged",bytes:999_999_999,files:1,idleMs:null})+"\n");
++ for(const [name,bytes] of [["a",5],["b",4000],["c",30],["d",200]] as const)meshRemovalV1(directory,{category:"c",root:"/r",path:`/r/${name}`,reason:"aged",bytes})();
++ meshRemovalV1(directory,{category:"c",root:"/r",path:"/r/bad",reason:"aged"})({error:"EBUSY"});meshRemovalV1(directory,{category:"c",root:"/r",path:"/r/crashed",reason:"aged"});
++ const summary=meshRemovalSummaryV1(directory,Date.now())!;
++ expect([summary.count,summary.bytes,summary.failed,summary.unfinished]).toEqual([4,4235,1,1]);expect(summary.largest.map(row=>row.path)).toEqual(["b","d","c"]);
++ const python=spawnSync("python3",["-I","-c","import json,sys\nlast={}\nfor l in open(sys.argv[1],encoding='utf-8'):\n r=json.loads(l);last[r['id']]=r\nnow=int(sys.argv[2]);v=[r for r in last.values() if now-r['atMs']<=7*86400000]\nd=[r for r in v if r['state']=='removed']\nprint(len(d),sum(r['bytes'] for r in d),sum(r['state']=='failed' for r in v),sum(r['state']=='begun' for r in v),' '.join(r['path'] for r in sorted(d,key=lambda r:-r['bytes'])[:3]))",join(directory,"removed.jsonl"),String(Date.now())],{encoding:"utf8"});
++ expect(python.stdout.trim()).toBe("4 4235 1 1 b d c");
++ writeFileSync(join(directory,"disk.json"),JSON.stringify({atMs:now,categories:[],unknown:{count:0}}));
++ const status=meshDiskStatusV1(directory,"linux",Date.now(),{HOME:home,SEMIO_FLEET_ENTRY_DIR:home,XDG_STATE_HOME:home,XDG_DATA_HOME:home,XDG_CACHE_HOME:home},ports);
++ expect(status.removals.count).toBe(4);expect(status.removals.notice.de).toContain("4 Einträge");
++ const block=new Ajv({strict:false}).compile({$ref:"#/definitions/Removals",definitions:schema.definitions});expect(block(status.removals),JSON.stringify(block.errors)).toBe(true);
++ expect(meshRemovalSummaryV1(home)).toBeUndefined();
++},60_000);
++
++test("no tree removal of the program goes unrecorded outside the run log sum",()=>{
++ const program=readFileSync(join(import.meta.dir,"..","🟨️.mjs"),"utf8"),calls=program.split("\n").flatMap(line=>[...line.matchAll(/meshRemoveV1\((?:[^()]|\([^()]*\))*\)/gu)].map(match=>match[0]));
++ expect(calls.filter(call=>!call.includes(",directory,"))).toEqual(["meshRemoveV1(path,deadline())"]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -408,8 +408,16 @@
+      "retainedIgnoredEntries": [".DS_Store", ".fseventsd", ".metadata_never_index", ".Trashes", ".TemporaryItems"],
+      "retainedCondemnedSuffix": ".condemned",
+      "retainedReportMilliseconds": 20000,
+-     "undeclaredProtected": ["b", "f", "c"],
+-     "undeclaredSweepPriority": ["bytes", "age"],
++     "removalRecordFile": "removed.jsonl",
++     "removalRecordBytes": 1048576,
++     "removalRecordKeepBytes": 786432,
++     "removalStatusDays": 7,
++     "removalStatusLargest": 3,
++     "unknownListMaximum": 12,
++     "unknownListMinimumBytes": 1048576,
++     "unknownStatusMilliseconds": 4000,
++     "unknownMarkerFile": "CACHEDIR.TAG",
++     "unknownMarkerSignature": "Signature: 8a477f597d28d172789f06886806bc55",
+      "census": {
+       "budgetMilliseconds": 10000,
+       "continuedBudgetMilliseconds": 60000,
+@@ -727,7 +735,7 @@
+       "lost": {"directory": ".cache/f/lost", "days": 2},
+       "lostProof": {"description": "EN: What the emergency cleanup needs before it removes a round of `lost`: the manifest name and size bound of the layout of `🗃️lost-layout`, and where the store publishes content (`machine` names the store root, a digest is published when it is a blob below `blobs` of `root` or a 64-hex token of a segment (`segmentPattern`, read in `chunkBytes`) of an origin below `origins`); at most `maximumCandidates` rounds are examined and the whole check stops after `milliseconds`, the rounds it did not prove stay. DE: Was die Notfall-Rückgewinnung braucht, bevor sie eine Runde von `lost` entfernt: der Manifestname und die Größengrenze, und wo der Store Inhalt veröffentlicht (nur als `sha256` eines `put`-Ereignisses im Journal, nie wegen eines Blobs); höchstens `maximumCandidates` Runden werden geprüft, nach `milliseconds` endet die ganze Prüfung, nicht bewiesene Runden bleiben.", "machine": ".cache/f/machine.json", "manifest": ".lost.json", "maximumManifestBytes": 16384, "root": "v1", "origins": "v1/origins", "segments": "segments", "segmentPattern": "^[0-9]{12}\\.jsonl$", "chunkBytes": 1048576, "milliseconds": 4000, "maximumCandidates": 2000},
+       "runs": {"directory": ".cache/f/runs", "days": 1},
+-      "setup": {"name": "semio-{origin}-setup", "origin": "^[a-z0-9][a-z0-9-]{0,39}$", "days": 3, "keep": [".git"]},
++      "setup": {"name": "semio-{origin}-setup", "marker": ".semio-provisioning.json", "origin": "^[a-z0-9][a-z0-9-]{0,39}$", "days": 3, "keep": [".git"]},
+       "critical": {
+        "maximumBytes": 4294967296,
+        "volumeBasisPoints": 200,
+@@ -2412,14 +2420,34 @@
+      "en": "Removed the build image {name}: it held a backing without a readable receipt, which no reader can use; it is a cache and is born again when a command needs it.",
+      "de": "Das Build-Image {name} entfernt: es enthielt einen Speicher ohne lesbaren Beleg, den kein Leser verwenden kann; es ist ein Cache und wird neu angelegt, sobald ein Befehl es braucht."
+     },
+-    "mesh.undeclared-cache-removed": {
+-     "en": "Removed the cache folder {path} ({size}): no ledger area declares it, nothing was written in it for {age} min and no process holds a file in it; whatever needs it builds it again.",
+-     "de": "Den Cache-Ordner {path} ({size}) entfernt: kein Ledger-Bereich deklariert ihn, seit {age} Min. wurde nichts hineingeschrieben und kein Prozess hält eine Datei darin; wer ihn braucht, baut ihn neu."
++    "mesh.removals-summary": {
++     "en": "Removed by the mesh in the last {days} days: {count} entries, {size}; failed: {failed}, never finished: {unfinished}. The record {file} reaches back to {since}.",
++     "de": "Vom Mesh in den letzten {days} Tagen entfernt: {count} Einträge, {size}; fehlgeschlagen: {failed}, nie abgeschlossen: {unfinished}. Die Aufzeichnung {file} reicht bis {since} zurück."
+     },
+-    "mesh.undeclared-cache-kept": {
+-     "en": "Kept the cache folder {path} ({size}): {reason}.",
+-     "de": "Den Cache-Ordner {path} ({size}) behalten: {reason}."
++    "mesh.unknown-folder-kept": {
++     "en": "Kept the cache folder {path} ({size}, unused for {age} h{marked}): the cache ledger does not name it, so no program deletes it. Look into it and decide.",
++     "de": "Den Cache-Ordner {path} ({size}, seit {age} h unbenutzt{marked}) behalten: Das Cache-Ledger nennt ihn nicht, deshalb löscht ihn kein Programm. Bitte ansehen und entscheiden."
+     },
++    "mesh.unknown-folder-marked": {
++     "en": ", marked as build output",
++     "de": ", als Build-Ausgabe markiert"
++    },
++    "mesh.unknown-folder-empty": {
++     "en": "The cache folder {name}, which the cache ledger does not name, holds no file and no link and has been unused for {age} h; the next collection under disk pressure removes it with rmdir.",
++     "de": "Der Cache-Ordner {name}, den das Cache-Ledger nicht nennt, enthält keine Datei und keinen Verweis und ist seit {age} h unbenutzt; die nächste Sammlung unter Platzdruck entfernt ihn mit rmdir."
++    },
++    "mesh.unknown-folder-removed": {
++     "en": "Removed the empty cache folder {name} with rmdir: the cache ledger does not name it, it held no file and no link and was unused for {age} h.",
++     "de": "Den leeren Cache-Ordner {name} mit rmdir entfernt: Das Cache-Ledger nennt ihn nicht, er enthielt keine Datei und keinen Verweis und war seit {age} h unbenutzt."
++    },
++    "mesh.unknown-folders-rest": {
++     "en": "{count} more folders that no program deletes (below {directory}, or unmarked provisioning folders in the home folder), {size} together, are kept too.",
++     "de": "{count} weitere Ordner, die kein Programm löscht (unter {directory} oder Provisionierungs-Ordner ohne Vermerk im Home-Ordner), zusammen {size}, bleiben ebenfalls."
++    },
++    "mesh.unknown-folders-summary": {
++     "en": "Folders that no program deletes (below {directory} unnamed by the cache ledger, or unmarked provisioning folders in the home folder): {count}, {size} together. They stay until somebody decides.",
++     "de": "Ordner, die kein Programm löscht (unter {directory}, vom Cache-Ledger nicht genannt, oder Provisionierungs-Ordner ohne Vermerk im Home-Ordner): {count}, zusammen {size}. Sie bleiben, bis jemand entscheidet."
++    },
+     "mesh.ledger-truncated": {
+      "en": "Emptied the file {path} ({size}) of the cache area {area} in place: it alone exceeds the {budget} budget of the area, which only a runaway append-only file does, and emptying it frees the space even while a process holds it open.",
+      "de": "Die Datei {path} ({size}) des Cache-Bereichs {area} an Ort und Stelle geleert: sie allein überschreitet das Budget von {budget} des Bereichs, was nur eine ausufernde Anhänge-Datei tut, und das Leeren gibt den Platz auch frei, während ein Prozess sie offen hält."
+@@ -2788,6 +2816,10 @@
+     "mesh.emergency-setup-young": {
+      "en": "Emergency reclaim kept the provisioning folder {name} ({size}): written {age} min ago, less than the {limit} min it must be idle.",
+      "de": "Notfall-Rückgewinnung behielt den Provisionierungs-Ordner {name} ({size}): vor {age} min beschrieben, weniger als die {limit} min Ruhe."
++    },
++    "mesh.emergency-setup-unmarked": {
++     "en": "Kept the provisioning folder {name} ({size}, unused for {age} h): it carries no marker of our setup program, so no program deletes it. Look into it and decide.",
++     "de": "Den Provisionierungs-Ordner {name} ({size}, seit {age} h unbenutzt) behalten: Er trägt keinen Vermerk unseres Einrichtungsprogramms, deshalb löscht ihn kein Programm. Bitte ansehen und entscheiden."
+     },
+     "mesh.emergency-setup-checkout": {
+      "en": "Emergency reclaim kept the provisioning folder {name} ({size}): it holds a git checkout, which may carry work that exists nowhere else.",
+@@ -3260,6 +3292,8 @@
+     "census": {
+      "$ref": "#/definitions/Census"
+     },
++    "unknown": {"$ref": "#/definitions/UnknownFolders"},
++    "removals": {"$ref": "#/definitions/Removals"},
+     "stuck": {
+      "type": "object",
+      "additionalProperties": false,
+@@ -3277,6 +3311,10 @@
+     }
+    }
+   },
++  "Removal": {"type": "object", "additionalProperties": false, "description": "EN: One line of <mesh>/removed.jsonl: written as begun before a removal and again, under the same id, as removed or failed after it. DE: Eine Zeile von <mesh>/removed.jsonl: als begun vor einem Entfernen geschrieben und danach unter derselben id erneut als removed oder failed.", "required": ["version", "id", "atMs", "state", "category", "root", "path", "reason", "bytes", "files", "idleMs"], "properties": {"version": {"const": 1}, "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"}, "atMs": {"type": "integer", "minimum": 0}, "state": {"enum": ["begun", "removed", "failed"]}, "category": {"type": "string"}, "root": {"type": "string"}, "path": {"type": "string"}, "reason": {"enum": ["aged", "old-seal", "unused", "disk-pressure", "over-budget", "empty-and-idle", "derived", "empty", "condemned", "split", "image-aged", "evidence-aged", "image-remnant", "image-unrecoverable", "dead-link", "build-output", "reclaim"]}, "bytes": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "idleMs": {"type": ["integer", "null"], "minimum": 0}, "error": {"type": "string"}}},
++  "Removals": {"type": "object", "additionalProperties": false, "required": ["days", "sinceMs", "count", "bytes", "failed", "unfinished", "largest", "notice"], "properties": {"days": {"type": "integer", "minimum": 0}, "sinceMs": {"type": "integer", "minimum": 0}, "count": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "unfinished": {"type": "integer", "minimum": 0}, "largest": {"type": "array", "items": {"$ref": "#/definitions/Removal"}}, "notice": {"$ref": "#/definitions/Notice"}}},
++  "UnknownFolder": {"type": "object", "additionalProperties": false, "required": ["name", "path", "bytes", "files", "partial", "idleMs", "marked", "state", "notice"], "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "partial": {"type": "boolean"}, "idleMs": {"type": ["integer", "null"], "minimum": 0}, "marked": {"type": "boolean"}, "state": {"enum": ["kept", "due"]}, "notice": {"$ref": "#/definitions/Notice"}}},
++  "UnknownFolders": {"type": "object", "additionalProperties": false, "required": ["count", "bytes", "folders", "notice"], "description": "EN: The folders of the native cache root that the cache ledger does not name, which no program deletes: their number and bytes, the largest by name and the others summed. DE: Die Ordner der nativen Cache-Wurzel, die das Cache-Ledger nicht nennt und die kein Programm löscht: Anzahl und Bytes, die größten mit Namen und die übrigen summiert.", "properties": {"count": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}, "folders": {"type": "array", "items": {"$ref": "#/definitions/UnknownFolder"}}, "rest": {"type": "object", "additionalProperties": false, "required": ["count", "bytes", "notice"], "properties": {"count": {"type": "integer", "minimum": 1}, "bytes": {"type": "integer", "minimum": 0}, "notice": {"$ref": "#/definitions/Notice"}}}, "notice": {"$ref": "#/definitions/Notice"}}},
+   "CollectResult": {
+    "type": "object",
+    "additionalProperties": false,
+@@ -3313,6 +3351,7 @@
+       }
+      }
+     },
++    "unknown": {"$ref": "#/definitions/UnknownFolders"},
+     "retainedSummary": {"type": "object", "additionalProperties": false, "required": ["waitingCount", "waitingBytes", "decisionCount", "decisionBytes", "notice"], "properties": {"waitingCount": {"type": "integer", "minimum": 0}, "waitingBytes": {"type": "integer", "minimum": 0}, "decisionCount": {"type": "integer", "minimum": 0}, "decisionBytes": {"type": "integer", "minimum": 0}, "notice": {"$ref": "#/definitions/Notice"}}},
+     "retained": {
+      "type": "array",

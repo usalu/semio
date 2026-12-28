@@ -1,0 +1,10 @@
+[
+  {
+    "state": "writer-held",
+    "available": false
+  },
+  {
+    "state": "writer-released",
+    "available": true
+  }
+]

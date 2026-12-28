@@ -1,0 +1,98 @@
+{
+  "query": [
+    {
+      "value": {
+        "part": "archive-byte-references-v1"
+      },
+      "accepted": true
+    },
+    {
+      "value": {},
+      "accepted": false
+    },
+    {
+      "value": {
+        "part": "document"
+      },
+      "accepted": false
+    },
+    {
+      "value": {
+        "part": "archive-byte-references-v1",
+        "warm": true
+      },
+      "accepted": false
+    },
+    {
+      "value": {
+        "part": 1
+      },
+      "accepted": false
+    },
+    {
+      "value": [
+        {
+          "part": "archive-byte-references-v1"
+        }
+      ],
+      "accepted": false
+    }
+  ],
+  "dispatch": {
+    "capability": "archive-byte-references-v1",
+    "maximumWork": 10000000,
+    "maximumOutput": 65536,
+    "cases": [
+      {
+        "work": [],
+        "length": null,
+        "accepted": false
+      },
+      {
+        "work": [],
+        "length": 0,
+        "accepted": false
+      },
+      {
+        "work": [
+          1
+        ],
+        "length": 65537,
+        "accepted": false
+      },
+      {
+        "work": [
+          4000000,
+          6000000
+        ],
+        "length": 65536,
+        "accepted": true
+      },
+      {
+        "work": [
+          0,
+          1
+        ],
+        "length": 4,
+        "accepted": true
+      },
+      {
+        "work": [
+          9999999,
+          2
+        ],
+        "length": 4,
+        "accepted": false
+      },
+      {
+        "work": [
+          1,
+          10000000,
+          0
+        ],
+        "length": 4,
+        "accepted": false
+      }
+    ]
+  }
+}

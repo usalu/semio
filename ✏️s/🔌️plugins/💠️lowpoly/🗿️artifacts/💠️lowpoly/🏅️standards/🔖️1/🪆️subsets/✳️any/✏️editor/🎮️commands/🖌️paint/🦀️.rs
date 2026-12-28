@@ -10,6 +10,8 @@
 //! eyedropper only samples into config (design
 //! `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/📋️design.md` §5).
 
+extern crate semio_framework_value_derive as value_derive;
+
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActivePaintLayerEdit, SetPaintColorEdit, SetUtilityParamsEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::lowpoly_fit_leaves, editor::lowpoly::session::lowpoly_tool_emit, editor::lowpoly::session::paint_uv_from_command, editor::lowpoly::session::LowpolyScratch};
 use semio_framework_tool_machine::GesturePhase;
@@ -563,7 +565,7 @@ pub const LOWPOLY_PICTURE_FILE_OPEN_REQUEST: u64 = 1_306;
 
 pub mod export_paint_texture {
     use super::*;
-    use crate::media::download_effect;
+    use semio_s_artifact_lowpoly_lowpoly_commands_media::download_effect;
     use semio_s_artifact_lowpoly_lowpoly_io::exchange::ExportedFile;
     use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
 
@@ -592,7 +594,7 @@ pub mod export_paint_texture {
 
 pub mod load_paint_texture_request {
     use super::*;
-    use crate::media::LOWPOLY_MESH_FILE_RAW_BYTES;
+    use semio_s_artifact_lowpoly_lowpoly_commands_media::LOWPOLY_MESH_FILE_RAW_BYTES;
 
     /// 📁️ Asks the shell for a PNG to import as a paint layer.
     #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
@@ -614,7 +616,7 @@ pub mod load_paint_texture_request {
 
 pub mod import_paint_texture {
     use super::*;
-    use crate::media::opened_file_bytes;
+    use semio_s_artifact_lowpoly_lowpoly_commands_media::opened_file_bytes;
     use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
     use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::place_picture;
     use semio_s_artifact_lowpoly_lowpoly_mut_paint::insert_paint_layer::InsertPaintLayer;

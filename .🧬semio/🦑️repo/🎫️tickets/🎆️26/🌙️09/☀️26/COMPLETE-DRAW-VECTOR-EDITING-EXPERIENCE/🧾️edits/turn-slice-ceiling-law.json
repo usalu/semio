@@ -1,0 +1,16 @@
+{
+ "plan": "turn-slice-ceiling-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Red today: a turn whose deadline is a year ahead (what the browser lends) gets a nested slice of weeks. Law: step_budget_laws::the_step_budget_matches_the_language_agnostic_rows. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🔣️.json",
+   "find": "  {\n   \"id\": \"just-above-the-floor\",",
+   "replace": "  {\n   \"id\": \"a-deadline-a-year-ahead-counts-as-the-lifecycle-ceiling\",\n   \"floorUs\": 8000,\n   \"turnRemainingUs\": 31536000000000,\n   \"budgetUs\": 312500\n  },\n  {\n   \"id\": \"just-above-the-floor\","
+  }
+ ]
+}

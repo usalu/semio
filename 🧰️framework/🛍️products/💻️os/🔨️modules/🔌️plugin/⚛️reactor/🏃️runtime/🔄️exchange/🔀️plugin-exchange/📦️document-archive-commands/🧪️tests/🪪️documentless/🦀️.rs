@@ -428,7 +428,7 @@ async fn refusals_leave_state_history_and_a_prepared_edit_as_they_were() {
     assert_eq!(observed(frames_of(&runtime, protocol::AppCommand::ReadState { seq: 600, query: files.clone() }, 600, &mut identity, &mut context).await, 600), state, "the refusals leave the document");
     assert_eq!(observed(frames_of(&runtime, protocol::AppCommand::ReadHistory { seq: 601 }, 601, &mut identity, &mut context).await, 601), history, "the refusals leave the history");
     let txn_id = "prepared-before-the-refusals".to_string();
-    let staged = frames_of(&runtime, protocol::AppCommand::TransactionPrepare { seq: 602, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: document_ops, origin: Vec::new(), prepared_child_ops: child_ops }, 602, &mut identity, &mut context).await;
+    let staged = frames_of(&runtime, protocol::AppCommand::TransactionPrepare { seq: 602, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: protocol::decode_ops_vec(&document_ops).expect("the prepared edit operations are one pack"), origin: Vec::new(), prepared_child_ops: child_ops }, 602, &mut identity, &mut context).await;
     assert!(!staged.iter().any(|frame| matches!(frame, protocol::AppFrame::Error { .. })), "{staged:?}");
     let committed = frames_of(&runtime, protocol::AppCommand::TransactionCommit { seq: 603, txn_id }, 603, &mut identity, &mut context).await;
     assert!(committed.iter().any(|frame| matches!(frame, protocol::AppFrame::TransactionCommitted { .. })), "{committed:?}");

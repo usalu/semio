@@ -112,7 +112,7 @@ pub async fn send_atomic_frame(backbone: &mut Backbones, frame: &[u8]) -> Result
 pub(crate) fn atomic_wire_front(bytes: &[u8]) -> bool {
     const MUTATIONS_BYTES_FIELD: [u8; 6] = [1, 1, 0, 1, 0, 8];
     let Some(after_header) = bytes.strip_prefix(&MUTATIONS_BYTES_FIELD) else { return false; };
-    let Some(last_length_byte) = after_header.iter().take(3).position(|byte| byte & 0x80 == 0) else { return false; };
+    let Some(last_length_byte) = after_header.iter().take(4).position(|byte| byte & 0x80 == 0) else { return false; };
     AtomicBackbonePart::matches(&after_header[last_length_byte + 1..])
 }
 

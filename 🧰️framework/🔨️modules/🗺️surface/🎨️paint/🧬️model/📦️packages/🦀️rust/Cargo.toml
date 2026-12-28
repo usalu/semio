@@ -25,6 +25,9 @@ path = "../../🦀️.rs"
 canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
 semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
+semio-framework-pixels-layer-style = { path = "../../../../../🔲️pixels/💄️layer-style/📦️packages/🦀️rust" }
+semio-framework-pixels-layer-style-render = { path = "../../../../../🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 

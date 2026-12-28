@@ -1,0 +1,16 @@
+{
+ "plan": "grab marquee borrow",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "E0499 at drawing-session 959: the query borrow is taken again after self.step.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "a063-borrow-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "                    query.preserve_selection|=self.tool.matches(\"marqueeing\");\n                    return Ok(true);",
+   "replace": "                    let marqueeing=self.tool.matches(\"marqueeing\");\n                    if let Some(query)=self.point_query.as_mut() {query.preserve_selection|=marqueeing;}\n                    return Ok(true);"
+  }
+ ]
+}

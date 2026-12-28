@@ -85,7 +85,7 @@ PLATFORMS=[
  ([],None),
 ]
 MOMENTARY=["memory","pressure-warn","pressure-critical","swap-activity","swap","load"]
-NOT_MOMENTARY=["not-ready","disk","draining","input-differs","replica-behind","queue-order","slots","warden-cancelled"]
+NOT_MOMENTARY=["not-ready","disk","draining","input-differs","replica-behind","implementation-behind","queue-order","slots","warden-cancelled"]
 
 def build():
     cases=[]

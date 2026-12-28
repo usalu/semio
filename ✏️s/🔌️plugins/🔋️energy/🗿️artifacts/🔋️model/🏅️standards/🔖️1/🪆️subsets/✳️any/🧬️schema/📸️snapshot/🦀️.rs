@@ -104,7 +104,7 @@ impl EnergyModelReadLease {
 /// 📥️ Every format an energy model reads, one mounted deserializer leaf each.
 pub const ENERGY_MODEL_IMPORT_STDIO_KINDS: &[&str] = &["stdio.epw", "stdio.idf", "stdio.ifc", "stdio.json", "stdio.txt", "stdio.xml", "stdio.zip"];
 /// 📤️ Every format an energy model or its results are written in, one mounted serializer leaf each.
-pub const ENERGY_MODEL_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.idf", "stdio.json", "stdio.txt", "stdio.xlsx", "stdio.zip"];
+pub const ENERGY_MODEL_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.idf", "stdio.json", "stdio.svg", "stdio.txt", "stdio.xlsx", "stdio.zip"];
 pub fn artifact_kind() -> semio_framework_manifest_media::ArtifactKindSpec {
     use semio_framework_manifest_media::{MediaClass, MediaForm, MediaType, OsMediaCapability};
     semio_framework_manifest_media::ArtifactKindSpec {

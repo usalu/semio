@@ -48,7 +48,7 @@ fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, read:
 fn a_stored_summary_reads_back_as_the_summary_it_was() {
     let summary = crate::session::denver_summary().unwrap();
     let link = linked();
-    let station = Station::of(&stored(&Station::ready(&link.target.to_uri(), summary)), Some(&link)).unwrap();
+    let station = Station::of(&stored(&Station::ready(&semio_framework_pack_json::to_json_string(&link), summary)), Some(&link)).unwrap();
     assert_eq!(station.weather_summary().as_ref(), Some(summary));
     let mut other = link.clone();
     other.target.artifact_id = "another".into();
@@ -69,7 +69,7 @@ fn binding_a_linked_artifact_starts_one_read_for_each_simulation_window() {
 #[test]
 fn the_station_entries_follow_the_read() {
     let link = linked();
-    let address = link.target.to_uri();
+    let address = semio_framework_pack_json::to_json_string(&link);
     assert!(station_controls(None, None, false, Locale::En).unwrap().is_empty());
     assert!(station_controls(Some(&link), None, true, Locale::En).unwrap().is_empty());
     assert!(station_controls(Some(&link), Some(&Station::ready(&address, crate::session::denver_summary().unwrap())), false, Locale::En).unwrap().is_empty());
@@ -95,4 +95,24 @@ fn opening_asks_the_shell_to_open_the_linked_artifact_and_read_it_afterwards() {
     assert_eq!(args.get("documentId").and_then(semio_framework_value::DslValue::as_str), Some("doc-01J9ZQ"));
     assert_eq!(args.get("thenAction").and_then(semio_framework_value::DslValue::as_str), Some(READ_WEATHER_STATION_ACTION_ID));
     assert!(open_emit::<(), ()>(&EnergyWeatherSource::DenverTmy3.link().unwrap()).effects.is_empty());
+}
+
+#[test]
+fn station_identity_includes_the_authored_pin_and_role() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+    let original = linked();
+    let station = Station::ready(&semio_framework_pack_json::to_json_string(&original), crate::session::denver_summary().unwrap());
+    for case in fixture["stationIdentity"].as_array().unwrap() {
+        let mut current = original.clone();
+        match case["change"].as_str().unwrap() {
+            "none" => {},
+            "artifact" => current.target.artifact_id = "other".into(),
+            "checkpoint" => current.pin = store::LinkPin::Checkpoint { id: "checkpoint-42".into() },
+            "role" => current.role = "other".into(),
+            _ => panic!("unknown case"),
+        }
+        let matches = case["matches"].as_bool().unwrap();
+        assert_eq!(Station::of(&stored(&station), Some(&current)).is_some(), matches, "{}", case["change"]);
+        assert_eq!(!current_station_writes("w-run", &semio_framework_pack_json::to_json_string(&station), Some(&current)).is_empty(), matches, "{}", case["change"]);
+    }
 }

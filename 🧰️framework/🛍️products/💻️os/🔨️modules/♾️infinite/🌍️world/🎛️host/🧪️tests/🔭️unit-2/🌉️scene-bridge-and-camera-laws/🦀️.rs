@@ -871,3 +871,30 @@ fn authored_hover_hands_off_only_to_a_new_origin_or_graph_mark() {
         assert_eq!((state.scene.draw_generation, state.scene.geometry_generation), scene_revision);
     }
 }
+
+/// 🫧️ Accepted preview bounds affect only the exact alias generation and preserve depth ties.
+#[test]
+fn transparent_preview_depth_matches_three_for_exact_generation_and_ties() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture:serde_json::Value=serde_json::from_str(read_static("../../../🧪️tests/🧫️fixtures/🎨️scene-shading/preview-depth.json")).unwrap();
+    let array3=|value:&serde_json::Value| {let a=value.as_array().unwrap();[a[0].as_f64().unwrap() as f32,a[1].as_f64().unwrap() as f32,a[2].as_f64().unwrap() as f32]};
+    let bounds=(array3(&fixture["previewBounds"][0]),array3(&fixture["previewBounds"][1]));
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut state=World3dState::new(case["id"].as_str().unwrap().into(),"controller".into());
+        let mut draws=Vec::new();
+        for layer in fixture["layers"].as_array().unwrap() {
+            let id=layer["id"].as_str().unwrap();let key=layer["key"].as_str().unwrap();
+            let low=array3(&fixture["originalBounds"][0]);let high=array3(&fixture["originalBounds"][1]);
+            let mesh=mesh_oracle_from_buffers(vec![low[0],low[1],low[2],high[0],low[1],low[2],low[0],high[1],high[2]],vec![0.0,0.0,1.0,0.0,0.0,1.0,0.0,0.0,1.0],vec![0,1,2]);
+            state.scene.meshes.insert(key.into(),publish_oracle_mesh(mesh)).expect("preview sort fixture mesh admitted");
+            let version=if id=="edited" {case["drawVersion"].as_u64().unwrap()} else {layer["version"].as_u64().unwrap()};
+            draws.push(SceneMaterialDraw3d{mesh_key:key.into(),mesh_version:version,first_index:0,index_count:3,instances:vec![Instance3d{component_source:None,id:id.into(),model:Instance3d::model_from_trs(array3(&layer["position"]),[0.0,0.0,0.0,1.0],[1.0;3]),color:[1.0;4],selected:false,hovered:false,material:Default::default()}],material:SceneMaterialKind3d::Standard,translucent:true});
+        }
+        let key=case["previewKey"].as_str().unwrap_or(fixture["preview"]["key"].as_str().unwrap());
+        semio_os_infinite_world_scene::sort_world3d_translucent_material_draws_with_preview(&state.scene.meshes,ui_scene::math::Mat4::identity(),&mut draws,Some((key,fixture["preview"]["version"].as_u64().unwrap(),bounds)));
+        let actual:Vec<&str>=draws.iter().flat_map(|draw|draw.instances.iter().map(|instance|instance.id.as_str())).collect();
+        let expected:Vec<&str>=case["expected"].as_array().unwrap().iter().map(|id|id.as_str().unwrap()).collect();
+        assert_eq!(actual,expected,"{}",case["id"].as_str().unwrap());
+        retire_bridged_surface(&mut state);
+    }
+}

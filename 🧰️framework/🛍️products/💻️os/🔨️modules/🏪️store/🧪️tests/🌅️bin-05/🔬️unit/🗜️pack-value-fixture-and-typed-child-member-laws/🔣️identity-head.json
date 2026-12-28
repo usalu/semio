@@ -1,0 +1,9 @@
+{
+  "schema": "demo/v1",
+  "child": "child",
+  "originalParent": "old",
+  "copyParent": "new",
+  "slot": "slot",
+  "snapshot": "snapshot",
+  "initialPack": "pack"
+}

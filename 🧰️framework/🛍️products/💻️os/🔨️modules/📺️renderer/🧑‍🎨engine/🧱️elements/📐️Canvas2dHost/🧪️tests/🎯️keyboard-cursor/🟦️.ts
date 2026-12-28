@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🎯️keyboard-cursor/🔣️.json" with { type: "json" };
 import { canvasKeyboardCursorRecordV1, canvasKeyboardCursorStepV1, createCanvasKeyboardAnnouncerV1, useCanvasKeyboardCursorV1, type CanvasKeyboardCursorV1 } from "../../🎯️keyboard-cursor/🟦️.tsx";
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
-import { canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import { canvasInteractionV1 } from "../../🧾️meta/🟦️.ts";
+import metadata from "../🧫️fixtures/🎯️keyboard-cursor/meta.json" with { type: "json" };
+import windows from "../🧫️fixtures/🎯️keyboard-cursor/windows.json" with { type: "json" };
+import { canvasGestureFlagsV1, canvasFitKeyScopeV1, canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
 
 const size = fixture.size as unknown as readonly [number, number];
 
@@ -111,7 +114,7 @@ describe("the keyboard cursor bound to a surface", () => {
     const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 100 });
     const log: unknown[] = [];
     const pointer = {
-      pointerDown: (x: number, y: number, _button: number, extend: boolean) => log.push(["down", x, y, extend, canvasSpaceHeldV1()]),
+      pointerDown: (x: number, y: number, _button: number, extend: boolean) => log.push(["down", x, y, extend, canvasSpaceHeldV1(surface)]),
       pointerMove: (x: number, y: number) => log.push(["move", x, y]),
       pointerUp: (x: number, y: number) => log.push(["up", x, y]),
       moveCamera: (next: { x: number; y: number; zoom: number }) => {
@@ -128,6 +131,7 @@ describe("the keyboard cursor bound to a surface", () => {
     surface.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON: () => ({}) });
     return {
       camera,
+      surface,
       log,
       press: (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(surface, { key, ...init }),
       update: (next: object, utility?: string, gesture?: boolean) => view.rerender(createElement(Canvas, { layersJson: layers(next, utility, gesture) })),
@@ -162,8 +166,8 @@ describe("the keyboard cursor bound to a surface", () => {
   });
 
   it("presses with Space instead of panning with it", () => {
-    const release = trackCanvasSpaceV1();
-    const { log, press } = harness();
+    const { log, press, surface } = harness();
+    const release = trackCanvasSpaceV1(() => surface);
     press("ArrowRight");
     press(" ");
     expect(log.at(-1)).toEqual(["down", 400, 300, false, false]);
@@ -202,4 +206,46 @@ describe("the keyboard cursor bound to a surface", () => {
     act(() => vi.advanceTimersByTime(700));
     expect(spoken()).toBe("x 1, y 0");
   });
+});
+
+describe("canvas keyboard ownership", () => {
+  it.each(windows)("keeps pan and fit in the addressed canvas ($target, $active)", row => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    root.innerHTML = ["left", "right"].map(id => `<div data-slot="window" data-active="${id === row.active}"><div id="${id}"><canvas tabindex="0"></canvas><input><button></button></div></div>`).join("");
+    const hosts = Array.from(root.querySelectorAll<HTMLElement>("[id]"));
+    if (row.focus) root.querySelector<HTMLElement>(row.focus)!.focus();
+    const release = hosts.map(host => trackCanvasSpaceV1(() => host));
+    const target = row.target === "body" ? document.body : root.querySelector(row.target === "field" ? "input" : row.target === "button" ? "button" : `#${row.target} canvas`)!;
+    const dispatch = (key: string, code: string, shiftKey = false) => {
+      const event = new KeyboardEvent("keydown", { key, code, shiftKey, bubbles: true, cancelable: true, isComposing: row.composing });
+      if (row.handled) event.preventDefault();
+      target.dispatchEvent(event);
+      return event;
+    };
+    try {
+      dispatch(" ", "Space");
+      const fit = dispatch("!", "Digit1", true);
+      for (const host of hosts) {
+        expect(canvasSpaceHeldV1(host.querySelector("canvas"))).toBe(host.id === row.owner);
+        expect(canvasFitKeyScopeV1(fit, host)).toBe(host.id === row.owner ? "all" : null);
+      }
+      fireEvent.keyUp(document.body, { key: " " });
+      expect(hosts.some(host => canvasSpaceHeldV1(host))).toBe(false);
+    } finally {
+      release.forEach(stop => stop());
+      root.remove();
+    }
+  });
+});
+
+it("reads the same gesture from split picture metadata for the toolbar and keyboard cursor", () => {
+  const json = JSON.stringify(metadata.layers);
+  const cursor = canvasKeyboardCursorRecordV1(json);
+  const flags = canvasGestureFlagsV1(json);
+  expect(canvasInteractionV1(json)).toMatchObject(metadata.interaction);
+  expect(canvasInteractionV1("[]")).toMatchObject(metadata.cleared);
+  expect({ utility: cursor?.utility, mode: cursor?.mode, running: cursor?.drafting, cycle: cursor?.cycles }).toEqual(metadata.expected);
+  expect(flags.running).toBe(cursor?.drafting);
+  expect(flags.cycle).toBe(cursor?.cycles);
 });

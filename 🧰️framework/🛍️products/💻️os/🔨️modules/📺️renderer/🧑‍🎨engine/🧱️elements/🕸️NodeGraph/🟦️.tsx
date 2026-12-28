@@ -8,6 +8,7 @@
 // #region 🔌️Adapters
 import { decodeDagSelectionJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import type { DagSelectionDomains } from "@semio-tech/framework/infinite/board/schema/dag-input";
+import { editorCanvasOwnsKey } from "../⌨️editor-input/🟦️.ts";
 import * as React from "../⚛️react-port/🟦️.ts";
 import { ownWheel } from "../🛞️own-wheel/🟦️.ts";
 import {
@@ -39,7 +40,7 @@ import {
   type PresencePeer
 } from "@semio-tech/framework";
 import { mapContextMenuSpecs, openSurfaceContextMenu } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
-import { parseJsonArray, selectionGroupsFromDomains } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+import { parseJsonArray, selectionGroupsFromDomains, useAppCatalogue, WindowInstanceIdContext } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { isFlowGraphScene } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { useUIFindSafe } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellSearch";
 import {
@@ -48,11 +49,11 @@ import {
   type GraphKeyboardPort,
   graphPinchWheelPlan,
   handleGraphKeyboard,
-  isEditableGraphKeyTarget,
   nodeGraphEditRows,
   nodeGraphInputDecodeControl,
   publishNodeGraphSelection
 } from "./🧰️graph-core/🟦️.ts";
+import { GraphControls } from "./🎛️controls/🟦️.tsx";
 import { FlowKeyboardConnection } from "./🔌️keyboard-connection/🟦️.tsx";
 import { FlowSpotlight } from "./🪄️catalogue-spotlight/🟦️.tsx";
 import { parseWireDrop, wireDropSections } from "./🪢️wire-drop/🟦️.ts";
@@ -64,7 +65,6 @@ import { graphEvaluation, GraphEvaluationBar, type GraphEvaluationLabels } from 
 import { GraphProvisionalMarks, provisionalMarks, provisionalNodes } from "./✋️provisional/🟦️.tsx";
 import { useFlowKeys } from "./⌨️flow-keys/🟦️.ts";
 import { useFlowViewTools } from "./🪟️view-tools/🟦️.ts";
-import { useAppCatalogue } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { catalogueProblems, catalogueTranslations, localizeCatalogueSections } from "./🧩️extension-texts/🟦️.ts";
 import { droppedNodeRows } from "./🧲️placement/🟦️.ts";
 import { GraphNoteEditor, GraphSliderOverlays, parseDagMinimapWidgetOccluder, SelectionAlignChrome } from "./🖼️dag-overlays/🟦️.tsx";
@@ -193,14 +193,19 @@ export const useClient = () => {
   return client;
 };
 
-export function PresencePeersOverlay({ peers }: { readonly peers: readonly PresencePeer[] }) {
+export function PeerSelectionCount({ count }: { readonly count: number }) {
+  const selected = useLabel("ui.presence.selected", { count });
+  return <span className="shrink-0">{selected}</span>;
+}
+
+function PresencePeersOverlay({ peers }: { readonly peers: readonly PresencePeer[] }) {
   if (peers.length === 0) return null;
   return (
-    <SharedBorderRow orientation="vertical" overlay="chip" data-presence-peers="" className="pointer-events-none absolute right-0 top-0 z-panel max-w-[14rem] text-xs">
+    <SharedBorderRow orientation="vertical" framed={false} data-presence-peers="" className="max-h-32 overflow-auto">
       {peers.map((peer) => (
         <SharedBorderRowCell key={peer.clientId} className="justify-between gap-2 text-muted-foreground">
           <span className="truncate font-medium text-foreground">{peer.name}</span>
-          <span>{peer.selectionCount} selected</span>
+          <PeerSelectionCount count={peer.selectionCount} />
         </SharedBorderRowCell>
       ))}
     </SharedBorderRow>
@@ -246,8 +251,9 @@ export function nodeGraphSurfaceSelectionDomV1(scene: NodeGraphScene | undefined
 
 //#region Component
 export function NodeGraphHost(props: ComponentSceneHostProps) {
+  const windowInstanceId = React.useContext(WindowInstanceIdContext);
   const language = useUiTranslation().i18n.language;
-  return language ? <LocalizedNodeGraphHost {...props} language={language} /> : null;
+  return language ? <LocalizedNodeGraphHost key={JSON.stringify([windowInstanceId, props.node.surfaceId, props.node.paneId ?? props.node.controllerId])} {...props} language={language} /> : null;
 }
 
 function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestContextMenu, language }: ComponentSceneHostProps & { readonly language: string }) {
@@ -348,18 +354,19 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
       aria-label={`${graphLabel} — ${parsedNodes.length} ${graphNodesLabel}, ${parsedEdges.length} ${graphEdgesLabel}`}
       aria-describedby={graphKeyboardHelpId}
       onKeyDown={(event) => {
-        if (useFlowEngine && !event.defaultPrevented && !isEditableGraphKeyTarget(event.target) && graphKeyIntent(event)?.kind === "help") {
+        if (event.defaultPrevented || !editorCanvasOwnsKey(event.currentTarget, event.nativeEvent)) return;
+        if (useFlowEngine && graphKeyIntent(event)?.kind === "help") {
           event.preventDefault();
           setShortcutsOpen(true);
           return;
         }
-        if (evaluation?.phase === "running" && event.key === "Escape" && event.shiftKey && !event.defaultPrevented) {
+        if (evaluation?.phase === "running" && event.key === "Escape" && event.shiftKey) {
           event.preventDefault();
           event.stopPropagation();
           dispatch(evaluation.cancel);
           return;
         }
-        if (inCluster && event.key === "Escape" && !event.defaultPrevented && event.target === event.currentTarget) {
+        if (inCluster && event.key === "Escape" && event.target === event.currentTarget) {
           event.preventDefault();
           levels.show(levels.crumbs.length - 1);
           return;
@@ -376,12 +383,10 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
       </span>
       <DiagramLiveRegion text={keyboardAnnouncement} />
       <GraphAccessibleOutline scene={scene} texts={extensionTexts} labels={outlineLabels} actions={useFlowEngine ? outlineActions : undefined} onFocusNode={focusNode} />
-      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
       {isClient ? (
         useFlowEngine ? (
           <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} overlay={<>
             {editable && !inCluster && parsedNodes.length === 0 && <GraphEmptyHint language={language} onSearch={() => keyboardPortRef.current?.intent?.({ kind: "search" }, null)} />}
-            <GraphShortcutHelp open={shortcutsOpen} onOpenChange={setShortcutsOpen} language={language} />
           </>} />
         ) : (
           <WasmGraphSurface scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} />
@@ -389,9 +394,19 @@ function LocalizedNodeGraphHost({ node, onAction: onDocumentAction, requestConte
       ) : (
         <DiagramGraphFallback scene={scene} node={node} editable={editable} parsedNodes={parsedNodes} parsedEdges={parsedEdges} findItems={findItems} requestContextMenu={requestContextMenu} onAction={onAction} />
       )}
-      {evaluation && <GraphEvaluationBar evaluation={evaluation} labels={evaluationLabels} onAction={dispatch} />}
-      <ClusterPathBar levels={levels} editable={editable} labels={clusterPathLabels} />
-      <PresencePeersOverlay peers={presencePeers} />
+      {(useFlowEngine || inCluster || (evaluation && evaluation.phase !== "idle") || presencePeers.length > 0) && (
+        <GraphControls>
+          {evaluation && <GraphEvaluationBar evaluation={evaluation} labels={evaluationLabels} onAction={dispatch} />}
+          {useFlowEngine && (
+            <SharedBorderRow framed={false} wrap>
+              <GraphShortcutHelp open={shortcutsOpen} onOpenChange={setShortcutsOpen} language={language} />
+              {editable && <FlowKeyboardConnection key={JSON.stringify(levels.crumbs.map(({ id }) => id))} nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
+            </SharedBorderRow>
+          )}
+          <ClusterPathBar levels={levels} editable={editable} labels={clusterPathLabels} />
+          <PresencePeersOverlay peers={presencePeers} />
+        </GraphControls>
+      )}
     </div>
   );
 }
@@ -702,6 +717,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
       <GraphProvisionalMarks ids={provisionalNodes(scene.capabilitiesJson)} marks={provisionalMarks(provisionalNodes(scene.capabilitiesJson), parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson)} label={provisionalLabel} />
       {editable ? (
         <OperatorInputEditors
+          size={containerSize}
           editors={operatorInputEditors(parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson, appCatalogue, language, scene.nodes)}
           labels={operatorInputLabels}
           onSet={(nodeId, key, value) => dispatch(nodeGraphActions.edit, { operations: [{ operation: "setNodeParam", nodeId, key, value }] })}

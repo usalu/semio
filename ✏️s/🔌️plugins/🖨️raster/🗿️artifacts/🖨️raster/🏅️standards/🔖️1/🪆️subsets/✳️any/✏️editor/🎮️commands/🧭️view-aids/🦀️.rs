@@ -14,7 +14,7 @@ fn raster_fault(code: &'static str) -> semio_plugin::Fault {
 
 /// 🗂️ `(id, [English, German] name, [English, German] description, category)` of the commands `app-assembly` declares.
 pub const RASTER_VIEW_AID_COMMANDS: &[(&str, [&str; 2], [&str; 2], &str)] = &[
-    ("setViewAid", ["Set View Aid", "Ansichtshilfe festlegen"], ["Switches rulers, grid, guides or snapping, or sets the grid spacing, for this session.", "Schaltet Lineale, Raster, Hilfslinien oder Einrasten um oder legt den Rasterabstand fest, für diese Sitzung."], "view"),
+    ("setViewAid", ["Set View Aid", "Ansichtshilfe festlegen"], ["Switches rulers, grid, guides, snapping or auto-select, or sets the grid spacing, for this session.", "Schaltet Lineale, Raster, Hilfslinien, Einrasten oder die automatische Ebenenwahl um oder legt den Rasterabstand fest, für diese Sitzung."], "view"),
     ("addGuide", ["Add Guide", "Hilfslinie hinzufügen"], ["Adds a horizontal or vertical guide at a position in pixels. Undo removes it.", "Legt eine horizontale oder vertikale Hilfslinie an einer Pixelposition an. Rückgängig entfernt sie."], "document"),
     ("moveGuide", ["Move Guide", "Hilfslinie verschieben"], ["Moves a guide to another position. Undo restores it.", "Verschiebt eine Hilfslinie an eine andere Position. Rückgängig stellt sie wieder her."], "document"),
     ("removeGuide", ["Remove Guide", "Hilfslinie entfernen"], ["Removes one guide. Undo restores it.", "Entfernt eine Hilfslinie. Rückgängig stellt sie wieder her."], "document"),
@@ -176,6 +176,7 @@ pub mod commands {
                 "grid" => &mut next.grid,
                 "guides" => &mut next.guides,
                 "snapping" => &mut next.snapping,
+                "autoSelect" => &mut next.auto_select,
                 _ => return None,
             };
             *switch = match value {

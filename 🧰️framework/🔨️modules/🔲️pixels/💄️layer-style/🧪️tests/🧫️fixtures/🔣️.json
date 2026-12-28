@@ -8,6 +8,12 @@
     { "name": "an opacity above one is refused", "current": null, "field": "shadowOpacity", "value": "2", "fault": "raster.style.opacity" },
     { "name": "a blur that is no number is refused", "current": null, "field": "shadowBlur", "value": "soft", "fault": "raster.style.value" },
     { "name": "an unknown position is refused", "current": null, "field": "outlinePosition", "value": "middle", "fault": "raster.style.value" },
+    { "name": "switching an inner glow on starts from the defaults", "current": null, "field": "innerGlow", "value": "true", "style": { "innerGlow": { "color": "#ffffbe", "opacity": 0.75, "size": 12.0 } } },
+    { "name": "a glow member starts from the defaults", "current": null, "field": "outerGlowSize", "value": "20", "style": { "outerGlow": { "color": "#ffffbe", "opacity": 0.75, "size": 20.0 } } },
+    { "name": "an inner shadow member keeps its own shadow", "current": null, "field": "innerShadowOffsetX", "value": "-3", "style": { "innerShadow": { "color": "#000000", "opacity": 0.5, "offsetX": -3.0, "offsetY": 4.0, "blur": 8.0 } } },
+    { "name": "the overlay colour is stored in lower case", "current": null, "field": "overlayColor", "value": "#00FF00AA", "style": { "colorOverlay": { "color": "#00ff00aa" } } },
+    { "name": "a gradient angle keeps the default colours", "current": null, "field": "gradientAngle", "value": "0", "style": { "gradientOverlay": { "from": "#000000ff", "to": "#ffffffff", "angle": 0.0 } } },
+    { "name": "a glow past its size is refused", "current": null, "field": "innerGlowSize", "value": "251", "fault": "raster.style.blur" },
     { "name": "an unknown member is refused", "current": null, "field": "glow", "value": "true", "fault": "raster.style.member" }
   ]
 }

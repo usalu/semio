@@ -3,6 +3,7 @@ import type { Browser, Page } from "playwright";
 import sharp from "sharp";
 import { composite, readDownload, stroke, waitForImportedAsset } from "../🔬️raster-check-driver.ts";
 import { dismissIntroduction } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
+import { emptyExample } from "./raster-release-browser.ts";
 
 const timeout = 180_000;
 
@@ -35,6 +36,8 @@ async function download(page: Page, label: string, staged = false) {
 
 async function pixels(page: Page) {
   const file = await download(page, "Export PNG", true);
+  const panel = page.getByRole("button", { name: "Command", exact: true }).filter({ visible: true }).first();
+  if (await panel.getAttribute("aria-pressed") === "true") await panel.click();
   assert.match(file.name, /\.png$/i);
   const image = sharp(file.bytes);
   assert.equal((await image.metadata()).format, "png");
@@ -74,13 +77,7 @@ export async function verifyRasterArchive(browser: Browser, origin: string): Pro
     const page = await source.newPage();
     page.on("pageerror", error => errors.push(error.message));
     await boot(page, origin);
-    const picker = page.getByRole("combobox", { name: "Example", exact: true }).filter({ visible: true }).first();
-    await picker.press("ArrowDown");
-    await page.getByRole("listbox").getByRole("option", { name: "No example", exact: true }).click();
-    await page.waitForFunction(selector => {
-      const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name: string }[];
-      return layers.length === 1 && layers[0]?.name === "Background";
-    }, composite, { timeout });
+    await emptyExample(page);
     const raw = Buffer.alloc(128 * 128 * 4);
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
       const i = (y * 128 + x) * 4;

@@ -1,4 +1,5 @@
 {
+  "note": "🖼️ A canvas may start between two pixels; the composite then starts on the first pixel whose centre lies at or past that corner, and reports it as its origin. The expected bytes are those of the canvas at y = -0.5: its one row is the row of the layers.",
   "images": {
     "pair": {
       "width": 2,
@@ -71,6 +72,7 @@
           "imageKey": "pair"
         }
       ],
+      "origin": [0, -1],
       "expected": [
         20,
         60,
@@ -106,6 +108,7 @@
           "imageKey": "pair"
         }
       ],
+      "origin": [-2, -1],
       "expected": [
         0,
         0,
@@ -153,6 +156,7 @@
           "imageKey": "pair"
         }
       ],
+      "origin": [4, -1],
       "expected": [
         0,
         0,
@@ -174,6 +178,7 @@
         "height": 1
       },
       "layers": [],
+      "origin": [0, -1],
       "expected": [
         0,
         0,
@@ -234,6 +239,7 @@
           "imageKey": "solid"
         }
       ],
+      "origin": [-1, -1],
       "expected": [
         9,
         120,

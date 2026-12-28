@@ -13,6 +13,11 @@
     "controllerId": "model.editor",
     "windowId": "spawned-model"
   },
+  "utilities": {
+    "main": "measure",
+    "spawned-model": "orbit",
+    "retired": "stale"
+  },
   "cases": [
     {
       "id": "host-body",

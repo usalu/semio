@@ -86,6 +86,7 @@ pub fn app_level_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
 /// model, so a tree or finding row selects whichever window is in front.
 pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     let mut builder = Editor::builder(MODEL_DIALECT)
+        .io(media_export::io())
         .document(["semio", "energy", "model"])
         .artifact_kind(crate::snapshot::artifact_kind())
         .terminology("reuse")

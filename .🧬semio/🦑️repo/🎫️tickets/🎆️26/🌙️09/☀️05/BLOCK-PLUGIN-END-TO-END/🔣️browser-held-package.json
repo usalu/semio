@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "schema",
+    "pluginId",
+    "held",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.browser-held-package.v1"
+    },
+    "pluginId": {
+      "type": "string"
+    },
+    "held": {
+      "type": "object"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "identity",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "identity": {
+            "type": "object"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

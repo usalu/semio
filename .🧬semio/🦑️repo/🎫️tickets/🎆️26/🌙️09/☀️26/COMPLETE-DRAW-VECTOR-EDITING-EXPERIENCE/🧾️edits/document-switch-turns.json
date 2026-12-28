@@ -1,0 +1,60 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "document-switch"
+ ],
+ "complete": true,
+ "note": "The stall watch refuses only a command that returns no turn; no ceiling on a moving one",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🔣️.json",
+   "find": "  \"ceilingMs\": 600000,\n",
+   "replace": ""
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": " * ⛔️ No turn holds a lane for ever: an expendable chrome note is refused at the stall bound, a turn whose stage and\n * progress stand still for `idleBoundMs` or that reaches `ceilingMs` is refused by the watch itself, and every turn of a\n * retired document is refused at once. Each rejects like a cancelled turn, so the lane goes on. */",
+   "replace": " * ⛔️ The guest owns the verdict while it still answers turns. The watch covers only what the guest cannot say: a command\n * that returns no turn for `idleBoundMs` (its stage and progress move with every returned turn) is refused, however slow\n * a moving one is. An expendable chrome note is refused at the stall bound, and every turn of a retired document at once.\n * Each rejects like a cancelled turn, so the lane goes on. */"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "let seen = \"\", still = 0, held = boundMs;",
+   "replace": "let seen = \"\", still = 0;"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "        held += boundMs;\n        if (still >= contract.idleBoundMs || held >= contract.ceilingMs) {",
+   "replace": "        if (still >= contract.idleBoundMs) {"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "held ${stall.actorId}'s lane for ${held} ms, ${still} ms without progress",
+   "replace": "returned no turn on ${stall.actorId}'s lane for ${still} ms"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts",
+   "find": "  for (let step = 0; step < 30; step++) { done++; fake.timers.at(-1)!(); }\n",
+   "replace": "  for (let step = 0; step < 500; step++) { done++; fake.timers.at(-1)!(); }\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "        stage = \"settling the acknowledged turns\";\n",
+   "replace": "        stage = \"settling the acknowledged turns\";\n        let settledTurns = 0;\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);",
+   "replace": "const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => { stage = `settling the acknowledged turns (${++settledTurns} returned)`; return acceptUiPatches(instanceId, turn); }, activation, call);"
+  }
+ ]
+}

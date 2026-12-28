@@ -83,6 +83,7 @@ pub struct InteractionView<'a> {
     pub state: &'a protocol::InteractionState,
     pub hover: &'a InteractionHoverState,
     hover_owners: Option<&'a BTreeMap<String, HoverSurface>>,
+    input_locale: Option<semio_ui_locale::Locale>,
     /// 👥️ Every OTHER peer's last-adopted presence, keyed by actor — see
     /// `VcsArtifactApp::peer_presence`'s own doc comment. Sourced from `BTreeMap` iteration
     /// order, which is already sorted by actor.
@@ -94,13 +95,22 @@ pub struct InteractionView<'a> {
 
 impl<'a> InteractionView<'a> {
     /// 👁️ Borrows already admitted immutable interaction owners for one dispatch.
-    pub fn new(state: &'a protocol::InteractionState, hover: &'a InteractionHoverState, peers: &'a PeerPresenceRoot, draft_references: &'a BTreeMap<String, Vec<String>>) -> Self { Self { state, hover, hover_owners: None, peers, draft_references } }
+    pub fn new(state: &'a protocol::InteractionState, hover: &'a InteractionHoverState, peers: &'a PeerPresenceRoot, draft_references: &'a BTreeMap<String, Vec<String>>) -> Self { Self { state, hover, hover_owners: None, input_locale: None, peers, draft_references } }
 
     /// 🪟️ Includes the ephemeral ownership snapshot from the same interaction turn.
     pub fn with_hover_owners(mut self, owners: &'a BTreeMap<String, HoverSurface>) -> Self {
         self.hover_owners = Some(owners);
         self
     }
+
+    /// 🌐 Carries the requesting surface's locale for interpreting or exporting input.
+    pub fn with_input_locale(mut self, locale: Option<semio_ui_locale::Locale>) -> Self {
+        self.input_locale = locale;
+        self
+    }
+
+    /// 🗣 Returns the explicit locale captured for this interaction request.
+    pub fn input_locale(&self) -> Option<semio_ui_locale::Locale> { self.input_locale }
 
     /// 🧭️ A known hover owner is either a named window or the app panel.
     pub fn hover_source_window(&self, domain: &str, channel: &str) -> Option<Option<&str>> {
@@ -162,14 +172,16 @@ impl<'a> InteractionView<'a> {
     /// longer exists on a built node. This method itself is unaffected and still tested directly; a
     /// future packet publishing real `PresenceUpdate`s is the next intended caller.
     pub fn peers_selecting(&self, domain: &str, id: &str) -> Vec<PeerMark<'a>> {
-        self.peers
-            .iter()
-            .filter_map(|(actor, presence)| {
-                let interaction = presence.interaction.as_ref()?;
-                let matched = interaction.domains.iter().find(|candidate| candidate.domain == domain)?;
-                matched.selected.iter().any(|selected_id| selected_id == id).then_some(PeerMark { actor, color: presence.color })
-            })
-            .collect()
+        self.peers_selecting_matching(domain, |candidate| candidate == id)
+    }
+
+    /// 👥 Returns peers whose selection contains a matching domain-specific identity.
+    pub fn peers_selecting_matching(&self, domain: &str, matches: impl Fn(&str) -> bool) -> Vec<PeerMark<'a>> {
+        self.peers.iter().filter_map(|(actor, presence)| {
+            let interaction = presence.interaction.as_ref()?;
+            let matched = interaction.domains.iter().find(|candidate| candidate.domain == domain)?;
+            matched.selected.iter().any(|id| matches(id)).then_some(PeerMark { actor, color: presence.color })
+        }).collect()
     }
 
     /// 👥️ `peers_selecting`'s hover twin — every OTHER peer currently hovering `id` within

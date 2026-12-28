@@ -1,0 +1,32 @@
+[
+  {
+    "intent": "Restore",
+    "merge": false,
+    "matches": true
+  },
+  {
+    "intent": "Restore",
+    "merge": true,
+    "matches": false
+  },
+  {
+    "intent": "Merge",
+    "merge": false,
+    "matches": false
+  },
+  {
+    "intent": "Merge",
+    "merge": true,
+    "matches": true
+  },
+  {
+    "intent": "Copy",
+    "merge": false,
+    "matches": false
+  },
+  {
+    "intent": "Copy",
+    "merge": true,
+    "matches": false
+  }
+]

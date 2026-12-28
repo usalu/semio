@@ -1,0 +1,10 @@
+{
+  "hovered": "box-a",
+  "peer": "box-b",
+  "positions": [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],
+  "indices": [0, 1, 2, 0, 2, 3],
+  "rayOrigin": [0.25, 0.25, 1],
+  "rayDirection": [0, 0, -1],
+  "afterDelete": null,
+  "handoff": {"windowId": "peer-window", "hoveredId": "box-b"}
+}

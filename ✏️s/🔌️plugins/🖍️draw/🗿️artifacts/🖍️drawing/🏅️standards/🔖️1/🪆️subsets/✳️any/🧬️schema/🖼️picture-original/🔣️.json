@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/s/draw/drawing/1/any/picture-original.schema.json",
+  "title": "DrawingPictureOriginal",
+  "description": "An imported picture: its original file by content, with the upright extent in pixels.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "root", "byteSize", "mediaType"],
+  "properties": {
+    "width": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+    "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "byteSize": { "type": "integer", "minimum": 1, "maximum": 134152192 },
+    "mediaType": { "enum": ["image/png", "image/jpeg"] }
+  }
+}

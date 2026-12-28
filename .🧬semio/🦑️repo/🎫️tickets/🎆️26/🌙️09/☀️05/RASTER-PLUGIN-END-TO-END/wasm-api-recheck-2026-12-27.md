@@ -1,0 +1,7 @@
+# Browser Wasm API recheck, 2026-12-27
+
+Static inspection only; no build, test, Wasm instantiation or browser run.
+
+The current renderer loader declares surface default initializer and RasterSession constructor at 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx:23-29,72-81,160-195. The staged .cache/b/p/m/browser/release/wasm-packages/c31d3002bfa916304f57c297/framework_surface.d.ts:63-100,263 declares the initializer, constructor, and all 29 RasterWasmSession methods with matching parameter and return types, including syncInteraction and image-key operations. Paint2dHost/🟦️.tsx:367 calls createRasterSession. No declaration-level discrepancy found for that interface.
+
+The staged Editor declaration 901f7777ac37d0b41cc143fe/framework_editor.d.ts:4,168 declares EditorSession and default initialization, while the staged Graph declaration 0eac234ec2c308c96333b196/framework_os_node_graph.d.ts:4,31,97,239 declares DagSession, GraphSession, KernelHost and default initialization. These are top-level existence checks only; Editor and Graph method compatibility, actual JS-to-Wasm ABI, installed page bindings, current source freshness and browser runtime behavior were not verified. Presence and declarations do not establish executable compatibility. A mounted browser smoke that actually reaches Paint2d canvas attachment and rendering, and exercises any editor or graph surface it uses, would provide runtime evidence for those exercised paths only.

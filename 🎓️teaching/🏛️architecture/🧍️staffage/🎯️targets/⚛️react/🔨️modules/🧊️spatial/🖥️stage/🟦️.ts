@@ -8,13 +8,14 @@
  * @see ../🏭️prepare/🟦️.ts — the model pipeline
  * @see ../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🕹️controller/🟦️.ts — the viewer
  */
-import { ModelViewer, PRESETS, type BackendFactory, type CameraPreset, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
+import { ModelViewer, PRESETS, encodeViewportPng, type BackendFactory, type CameraPreset, type CameraState, type ViewerStatus } from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts";
 import type { Asset, FlowConditions, FlowField, FlowMarkDetail, Language, View } from "@teaching/staffage";
 import { VIEWS, authoredScales, evaluateDrawing, modeOf, modelNodePoseOf } from "@teaching/staffage";
 import { frameTime, type StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../../🗣️labels/🟦️.ts";
-import { PREPARE_PHASES, phaseStart, prepareModel, type PreparePhase } from "../🏭️prepare/🟦️.ts";
+import { PREPARE_PHASES, phaseStart, preparedOf, prepareModel, type PreparePhase } from "../🏭️prepare/🟦️.ts";
+import { ensureAssetVolumes, isIndexedAsset } from "../../📚️catalog/🧩️parts/🧱️asset.ts";
 import { flowsIn } from "../../🌊️flow/🟦️.ts";
 import type { FlowProjection } from "../../🌊️flow/🖌️overlay/🟦️.ts";
 import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
@@ -26,6 +27,9 @@ export type StagePhase = "idle" | "preparing" | "ready" | "cancelled" | "error" 
 
 /** 📤️ What a stage reports about itself. */
 export type StageState = { readonly phase: StagePhase; readonly backend: "webgl2" | "software" | "none"; readonly fraction: number; readonly message: string };
+
+/** 📸️ Captures a ready 3D viewport with its visible flow layers. */
+export type ViewportCapture = (signal?: AbortSignal) => Promise<Blob>;
 
 /** ⚙️ What a stage shows and how it behaves. */
 export type StageOptions = SpatialRequest & {
@@ -41,6 +45,7 @@ export type StageOptions = SpatialRequest & {
   readonly onView?: (view: View) => void;
   readonly onState?: (state: StageState) => void;
   readonly onFlow?: (flow: FlowField | null) => void;
+  readonly onCapture?: (capture: ViewportCapture | null) => void;
   /** 🌪️ The conditions of the air the flow is solved in besides the environment; changing them solves the flow again, the model stays. */
   readonly flowConditions?: FlowConditions;
   /** 🔎️ The generalisation and timing of the flow marks; changing it only redraws the flow. */
@@ -54,6 +59,7 @@ export type StageOptions = SpatialRequest & {
 export const FLOW_FIT_MARGIN = 2.6;
 
 const flowing = (options: StageOptions): boolean => (options.flow?.length ?? 0) > 0 && flowsIn(options.asset, options.view);
+const modelRequest = (options: StageOptions): SpatialRequest => ({ ...options, modes: [modeOf(options.view)] });
 
 const STYLE = `
 .semio-stage{--semio-edge:var(--staffage-model-border,var(--border-normal-color,currentColor));--semio-active:var(--staffage-model-accent,var(--active-base,Highlight));position:relative;display:flex;flex-direction:column;gap:0;box-sizing:border-box;inline-size:100%;block-size:100%;min-block-size:var(--staffage-model-min-height,18rem);color:var(--staffage-model-foreground,inherit);font:inherit;font-size:.8125rem}
@@ -145,6 +151,8 @@ export class ModelStage {
   #lostTimer: ReturnType<typeof setTimeout> | null = null;
   #software = false;
   #loaded = "";
+  #loadedAsset: Asset | null = null;
+  #carriedCamera: CameraState | null = null;
   #requested = "";
   #noticeKey = "";
   #phase: StagePhase = "idle";
@@ -157,8 +165,16 @@ export class ModelStage {
   #selection = "";
   #disposed = false;
   #ready = false;
+  #contextLost = false;
+  #captureReady = false;
   #flow: FlowStage | null = null;
   readonly #matrices = newMatrices();
+  readonly #capture: ViewportCapture = async (signal) => {
+    signal?.throwIfAborted();
+    if (this.#disposed || !this.#ready || this.#phase !== "ready" || this.#contextLost || this.#viewer === null) throw new Error("Model viewport is not ready");
+    const snapshot = this.#viewer.snapshot();
+    return encodeViewportPng(snapshot, this.#flow === null ? [] : [this.#flow.captureCanvas()], signal);
+  };
 
   constructor(host: HTMLElement, options: StageOptions) {
     this.#host = host;
@@ -206,7 +222,7 @@ export class ModelStage {
     this.#bindClock(options.clock ?? null);
     this.#mountViewer();
     this.#refresh();
-    this.#requested = modelKey(options.asset, options);
+    this.#requested = modelKey(options.asset, modelRequest(options));
     this.#schedule(0);
   }
 
@@ -229,17 +245,24 @@ export class ModelStage {
     if (next.clock !== before.clock) this.#bindClock(next.clock ?? null);
     if (next.language !== before.language || next.asset !== before.asset || next.toolbar !== before.toolbar) this.#buildBar();
     if (next.language !== before.language || flowing(next) !== flowing(before)) {
+      if (next.asset !== before.asset || next.preset !== before.preset) this.#carriedCamera = null;
+      else if (this.#loaded !== "") this.#carriedCamera = this.#viewer?.getCamera() ?? null;
       this.#mountViewer();
       this.#loaded = "";
       this.#requested = "";
     }
-    const key = modelKey(next.asset, next);
+    const request = modelRequest(next);
+    const key = modelKey(next.asset, request);
     if (this.#phase === "unavailable" && this.#loaded === "" && authoredScales(next.asset.volumes).includes(next.scale)) {
       this.#requested = key;
       this.#schedule(0);
     } else if (key !== this.#requested) {
       this.#requested = key;
-      this.#schedule(this.#loaded === "" ? 0 : (next.settleMs ?? 200));
+      this.#job?.abort();
+      this.#job = null;
+      this.#viewer?.cancelPreparation();
+      this.#set("preparing", 0, "");
+      this.#schedule(this.#loaded === "" || preparedOf(next.asset, request) !== undefined ? 0 : (next.settleMs ?? 200));
     }
     this.#applyLook();
     this.#refresh();
@@ -265,6 +288,7 @@ export class ModelStage {
   /** 🧹️ Stops everything and empties the host. */
   dispose(): void {
     this.#disposed = true;
+    this.#publishCapture();
     this.#job?.abort();
     this.#job = null;
     if (this.#timer !== null) clearTimeout(this.#timer);
@@ -472,6 +496,8 @@ export class ModelStage {
     this.#viewer?.dispose();
     this.#view.replaceChildren();
     this.#ready = false;
+    this.#contextLost = false;
+    this.#publishCapture();
     const canvas = doc.createElement("canvas");
     this.#canvas = canvas;
     this.#view.append(canvas);
@@ -582,6 +608,8 @@ export class ModelStage {
 
   #backend(status: "ready" | "lost" | "restored"): void {
     const t = this.#t;
+    this.#contextLost = status === "lost";
+    this.#publishCapture();
     if (this.#lostTimer !== null) clearTimeout(this.#lostTimer);
     this.#lostTimer = null;
     if (status === "lost") {
@@ -594,6 +622,7 @@ export class ModelStage {
   #toSoftware(): void {
     if (this.#disposed || this.#software) return;
     this.#software = true;
+    if (this.#loaded !== "") this.#carriedCamera = this.#viewer?.getCamera() ?? null;
     this.#mountViewer();
     this.#note.textContent = this.#t("model.contextSwitched");
     this.#loaded = "";
@@ -616,7 +645,8 @@ export class ModelStage {
     if (authoredScales(asset.volumes).length === 0) return this.#set("unavailable", 0, t("model.noVolume"));
     if (!authoredScales(asset.volumes).includes(options.scale)) return this.#set("unavailable", 0, t("model.noScale", { scale: String(options.scale), scales: authoredScales(asset.volumes).map((s) => `1:${s}`).join(", ") }));
     if (options.query.kind === "transition") return this.#set("unavailable", 0, t("model.noVolume"));
-    const key = modelKey(asset, options);
+    const request = modelRequest(options);
+    const key = modelKey(asset, request);
     if (key === this.#loaded && this.#phase === "ready") return;
     this.#job?.abort();
     this.#viewer.cancelPreparation();
@@ -625,15 +655,25 @@ export class ModelStage {
     this.#ready = false;
     this.#set("preparing", 0, "");
     try {
-      const document = await prepareModel(asset, options, { signal: job.signal, progress: (fraction, phase) => this.#advance(job, fraction, phase) });
+      if (flowing(options) && isIndexedAsset(asset)) await ensureAssetVolumes(asset, authoredScales(asset.volumes), { signal: job.signal, progress: (fraction) => this.#advance(job, fraction * 0.15, "model") });
+      const document = await prepareModel(asset, request, { signal: job.signal, progress: (fraction, phase) => this.#advance(job, fraction, phase) });
       if (this.#job !== job) return;
       const viewer = this.#viewer;
       if (viewer === null) return;
+      const carried = this.#carriedCamera;
+      const camera = this.#loadedAsset === asset && this.#options.preset === this.#wanted ? carried ?? viewer.getCamera() : null;
       let scene = false;
       const stop = viewer.on("progress", ({ fraction }) => this.#advance(job, phaseStart("scene") + 0.15 * fraction, "scene"));
       const ready = viewer.on("ready", () => (scene = true));
       try {
-        await viewer.setDocument(document, job.signal);
+        await viewer.setDocument(document, job.signal, () => {
+          this.#variant = "";
+          this.#scene = "";
+          this.#selection = "";
+          this.#wanted = options.preset;
+          this.#shown = null;
+          this.#applyLook(true, true);
+        });
       } finally {
         stop();
         ready();
@@ -641,13 +681,14 @@ export class ModelStage {
       if (this.#job !== job || !scene) return;
       this.#job = null;
       this.#loaded = key;
-      this.#variant = "";
-      this.#scene = "";
-      this.#selection = "";
-      this.#wanted = options.preset;
-      this.#shown = null;
+      this.#loadedAsset = asset;
+      this.#carriedCamera = null;
+      if (this.#phase === "error") return;
+      if (camera !== null) {
+        viewer.setCamera(carried === null ? camera : { ...viewer.getCamera(), projection: camera.projection, yaw: camera.yaw, pitch: camera.pitch });
+        if (carried !== null) viewer.fit(false);
+      }
       this.#set("ready", 1, "");
-      this.#applyLook(true);
       this.#refresh();
       this.#syncFlow();
     } catch (error) {
@@ -679,14 +720,15 @@ export class ModelStage {
     this.#viewer?.requestRender();
   }
 
-  #applyLook(force = false): void {
+  #applyLook(force = false, initial = false): void {
     const viewer = this.#viewer;
     const options = this.#options;
     this.#applyBackground();
-    if (viewer === null || !this.#ready) return;
+    if (viewer === null || (!this.#ready && !initial)) return;
     try {
       const scales = authoredScales(options.asset.volumes);
       if (!scales.includes(options.scale)) return this.#set("unavailable", 0, this.#t("model.noScale", { scale: String(options.scale), scales: scales.map((s) => `1:${s}`).join(", ") }));
+      if (!initial && modelKey(options.asset, modelRequest(options)) !== this.#loaded) return;
       if (this.#phase === "unavailable") this.#set("ready", 1, "");
       const variant = variantOf(options.view);
       if (force || variant !== this.#variant) {
@@ -694,10 +736,6 @@ export class ModelStage {
         this.#variant = variant;
       }
       const scene = sceneOf(options);
-      if (force || scene !== this.#scene) {
-        viewer.setScene(scene);
-        this.#scene = scene;
-      }
       const query = options.query;
       const selection = query.kind === "pose" ? `pose:${query.pose}` : query.kind === "clip" ? `clip:${query.clip}` : "";
       if (force || selection !== this.#selection) {
@@ -713,7 +751,14 @@ export class ModelStage {
       if (query.kind === "clip") viewer.seek(this.#timeS());
       if (force || options.preset !== this.#wanted) {
         this.#wanted = options.preset;
-        if (options.preset !== this.#shown) this.#applyPreset(options.preset);
+        if (options.preset !== this.#shown) {
+          if (initial) { viewer.setPreset(options.preset as CameraPreset); this.#shown = options.preset; this.#markPresets(); }
+          else this.#applyPreset(options.preset);
+        }
+      }
+      if (force || scene !== this.#scene) {
+        viewer.setScene(scene);
+        this.#scene = scene;
       }
     } catch (error) {
       this.#fail(error);
@@ -726,6 +771,14 @@ export class ModelStage {
     this.#message = message;
     this.#refresh();
     this.#options.onState?.(this.state);
+    this.#publishCapture();
+  }
+
+  #publishCapture(): void {
+    const ready = !this.#disposed && this.#ready && this.#phase === "ready" && !this.#contextLost && this.#viewer !== null;
+    if (ready === this.#captureReady) return;
+    this.#captureReady = ready;
+    this.#options.onCapture?.(ready ? this.#capture : null);
   }
 
   #refresh(): void {

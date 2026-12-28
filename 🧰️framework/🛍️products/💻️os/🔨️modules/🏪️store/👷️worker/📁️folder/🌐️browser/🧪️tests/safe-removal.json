@@ -1,0 +1,5 @@
+[
+ {"name":"unchanged after writer retires","original":"one","replacement":"one","held":false,"removed":true},
+ {"name":"same-size changed archive","original":"one","replacement":"two","held":false,"removed":false},
+ {"name":"still held by writer","original":"one","replacement":"one","held":true,"removed":false}
+]

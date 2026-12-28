@@ -3,7 +3,7 @@ import {createHostAvailableBytesV1} from "../../../../../../../🔨️modules/�
 import {LAND_SCRIPT_EXTENSIONS_V1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
 import {landJsonReachV1,landMissingJsonFilesV1} from "../🧾️json-reach/🟦️.ts";
-import {landSpawnWaitV1} from "../🪟️overlay/🟦️.ts";
+import {landProvideWithheldV1,landSpawnWaitV1} from "../🪟️overlay/🟦️.ts";
 import {debugProbeAlternativeV1,debugProbesOfV1,type DebugProbeHitV1} from "../../🚧️limits/🐞️probes/🟦️.ts";
 import {limitsTextFitV1,limitsTextV1} from "../../🚧️limits/📖️texts/🟦️.ts";
 import {existsSync,readFileSync,realpathSync} from "node:fs";
@@ -28,7 +28,7 @@ import {LAND_FLEET_CIRCUIT_REASON_V1,landFleetCircuitV1} from "../🛰️remote/
 import type {LandRecheckScopeV1} from "../🔁️recheck/🟦️.ts";
 import {landGrantWaitV1,type LandGrantRuleV1} from "../⏳️grant-wait/🟦️.ts";
 import {landSuiteLawReasonsV1,type LandSuiteLawReasonV1} from "../⚖️suite-law/🟦️.ts";
-import {landBaselineFlakyV1,landBaselineSplitV1,type LandBaselineHostV1,type LandBaselinePortV1} from "../📒️baseline/🟦️.ts";
+import {landBaselineSplitV1,landBaselineUnsteadyListV1,landBaselineUnsteadyV1,type LandBaselineHostV1,type LandBaselinePortV1} from "../📒️baseline/🟦️.ts";
 import {landTypecheckSplitV1,type LandTypecheckBaselinePortV1,type LandTypecheckRunV1} from "../📒️baseline/🔬️typecheck/🟦️.ts";
 import {staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -47,14 +47,14 @@ export type LandGateVerdictV1="passed"|"caused"|"live-red"|"unverified";
 /** 🩺️ Why a gate is unverified: its test files waited past the capacity bound (`capacity`), the baseline of the live tree did not complete (`baseline`), no fleet worker could verify it and the machine did not either (`fleet`), or the host budget or machinery ended the run (`host`). Every cause is an outcome of the infrastructure, never of the stage. */
 export type LandGateCauseV1="capacity"|"baseline"|"fleet"|"host";
 /** 🧾️ The verdict of one check. */
-export type LandGateRowV1=Readonly<{id:LandGateIdV1;status:"passed"|"failed"|"skipped"|"unverified";verdict?:LandGateVerdictV1;cause?:LandGateCauseV1;seconds:number;detail:readonly string[];notVerified?:readonly string[];ran?:LandRanV1;reason?:"capacity"|"too-large"|"baseline";blame?:readonly string[]}>;
+export type LandGateRowV1=Readonly<{id:LandGateIdV1;status:"passed"|"failed"|"skipped"|"unverified";verdict?:LandGateVerdictV1;cause?:LandGateCauseV1;seconds:number;detail:readonly string[];notVerified?:readonly string[];ran?:LandRanV1;reason?:"capacity"|"too-large"|"baseline";blame?:readonly string[];unsteady?:readonly string[]}>;
 /** 🧪️ The outcome of a test run: the lines to show and, per failing file, the names of its failing tests (empty when the file failed without naming one, then `detail` holds the tail of its output). `bound` marks a failure caused by the live workspace binding of the file. */
 export type LandTestFailureV1=Readonly<{file:string;names:readonly string[];detail:string;bound?:boolean;timedOut?:readonly string[]}>;
 /** 🙈️ A test file that was not verified: its declared needs are unmet on the machine that ran it (`missing` says which), so it neither passed nor failed. */
-export type LandNotVerifiedV1=Readonly<{file:string;missing:string}>;
+export type LandNotVerifiedV1=Readonly<{file:string;missing:string;fault?:boolean}>;
 /** ⏱️ A test file that did not run because its wait for a capacity grant outlasted the declared bound (stopped by the gate, or reported not run by `repo test-file`); `holder` is the wait line it printed (who it was waiting behind). It is not a failure: no test ran. */
 export type LandExpiredV1=Readonly<{file:string;holder:string}>;
-export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number;blame?:readonly string[]}>;
+export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]}>;
 
 /** 🔌️ The seams of the checks; tests replace them, the defaults run the real tools against the overlay. */
 export type LandGatePortsV1=Readonly<{
@@ -73,6 +73,8 @@ export type LandGatePortsV1=Readonly<{
  typecheckBaseline?:LandTypecheckBaselinePortV1;
  /** ⏩️ A judging run of a batch: the first red gate skips every gate after it, because the planner only needs to know that the run is red and which stage a gate names; the slow gates run again on the next, smaller list anyway. */
  failFast?:boolean;
+ /** 🔂️ The test files this landing already ran once more; one set per landing, so no file is repeated twice. */
+ repeated?:Set<string>;
  deferred?:string[];notice?:(line:string)=>void;now?:()=>number;signal?:AbortSignal;environment?:NodeJS.ProcessEnv;
 }>;
 
@@ -201,11 +203,12 @@ export function landFailedTestNamesV1(output:string):readonly string[]{
  return Object.freeze([...new Set([...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(Boolean))].sort());
 }
 
-/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet, or whose failing run says a pinned test tool is not provisioned on its host, is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; every other file that did not pass names its failing tests, its status and the tail of its output. */
+/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet, or whose failing run says a pinned test tool is not provisioned on its host, is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; a file whose test program ended without any test result (`notRun` `fault`) is not verified as well, and keeps its gate from reading as passed; every other file that did not pass names its failing tests, its status and the tail of its output. */
 export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicyV1()):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
  const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];
  for(const row of (result as {files:readonly {file:string;status:string;error?:string;tail?:string;unverified?:readonly unknown[];notRun?:string}[]}).files)if(row.unverified!==undefined)notVerified.push({file:row.file,missing:row.error??""});
  else if(row.notRun==="capacity")expired.push({file:row.file,holder:row.error??""});
+ else if(row.notRun==="fault")notVerified.push({file:row.file,missing:row.error??"",fault:true});
  else if(row.status!=="passed"){
   const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | "),tool=missingPinnedToolV1(output);
   if(tool!==undefined){notVerified.push({file:row.file,missing:"tool "+tool});continue;}
@@ -299,6 +302,7 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
    if(before.expired){expired.push({file,holder:last});continue;}
    let code:number|"expired"|"offloaded"|"cancelled"=0;const out:string[]=[],printed:string[]=[],tap=landTapWaitsV1(rule,now),own=new AbortController();let handle:ReturnType<typeof setInterval>|undefined,offered=false,lapsed=false,progressed:number|undefined,verdict:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>|undefined;
    const spent=():number=>tap.closed()+(tap.waiting()===undefined?0:Math.max(0,now()-tap.waiting()!.since));
+   if(request.machineRoot!==undefined)landProvideWithheldV1(request.machineRoot,real,[file]);
    try{
     const stopped=new Promise<"expired"|"offloaded"|"cancelled">(accept=>{request.signal?.addEventListener("abort",()=>{own.abort();accept("cancelled");},{once:true});handle=setInterval(()=>{
      const held=tap.waiting();
@@ -320,13 +324,13 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
     }
     if(lapsed||code==="expired"){expired.push({file,holder:tap.latest()||last});continue;}
     if(code!==0&&code!==3)red=true;
-   }finally{clearInterval(handle);tap.release();}
+   }finally{clearInterval(handle);tap.release();if(offered)own.abort();}
    let rows:ReturnType<typeof landTestRowsV1>;
    try{rows=landTestRowsV1(JSON.parse(out.join("\n")),policy);}catch{rows=typeof code==="number"&&code!==0&&code!==3?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:out.slice(-6),failures:[],notVerified:[],expired:[]};}
    lines.push(...rows.lines);failures.push(...rows.failures);notVerified.push(...rows.notVerified);expired.push(...rows.expired);
   }
  }finally{release();}
- return {passed:!red&&failures.length===0&&expired.length===0,lines,failures,notVerified,expired};
+ return {passed:!red&&failures.length===0&&expired.length===0&&!notVerified.some(row=>row.fault),lines,failures,notVerified,expired};
 }
 
 /** ⚙️ The default test run of the gates: the files one by one, each inside its bound (see `landTestFilesV1`). */
@@ -346,19 +350,20 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  const now=ports.now??Date.now,notice=ports.notice??(()=>{}),rows:LandGateRowV1[]=[],language=input.language,text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),cut=(lines:readonly string[])=>lines.slice(0,20).map(line=>line.slice(0,limits.limits.diagnosticCharacters));
  let judging:Promise<unknown>=Promise.resolve();
  const inTurn=<Value>(work:()=>Promise<Value>):Promise<Value>=>{const next=judging.then(work);judging=next.catch(()=>{});return next;};
- const judge=async(outcome:LandTestOutcomeV1&Readonly<{unverified?:boolean}>):Promise<LandTestOutcomeV1&Readonly<{unverified?:boolean}>>=>{
-  const laws=ports.deferred===undefined?[]:landLiveLawsV1((outcome.notVerified??[]).map(row=>row.file),readTestFilePolicyV1()).filter(file=>existsSync(join(input.root,file)));
+ const repeated=ports.repeated??new Set<string>();
+ const judge=async(outcome:LandTestOutcomeV1&Readonly<{unverified?:boolean}>,repeats:boolean):Promise<LandTestOutcomeV1&Readonly<{unverified?:boolean}>>=>{
+  const laws=ports.deferred===undefined?[]:landLiveLawsV1((outcome.notVerified??[]).filter(row=>!row.fault).map(row=>row.file),readTestFilePolicyV1()).filter(file=>existsSync(join(input.root,file)));
   for(const file of laws)ports.deferred!.push(file);
-  const waiting=(fresh:readonly unknown[],open:readonly unknown[]):Readonly<{unverified?:true;reason?:"capacity"|"too-large"|"baseline"}>=>fresh.length>0?{}:expired.length>0?{unverified:true,reason:"capacity"}:open.length>0?{unverified:true,reason:"baseline"}:{};
+  const waiting=(fresh:readonly unknown[],open:readonly unknown[]):Readonly<{unverified?:true;reason?:"capacity"|"too-large"|"baseline"}>=>fresh.length>0?{}:expired.length>0?{unverified:true,reason:"capacity"}:open.length>0?{unverified:true,reason:"baseline"}:notVerified.some(row=>row.fault)?{unverified:true}:{};
   const notVerified=(outcome.notVerified??[]).filter(row=>!laws.includes(row.file)),expired=outcome.expired??[],shown=landIncompleteTestLinesV1(language,notVerified,laws,expired);
   if(outcome.passed||outcome.failures===undefined)return {...outcome,notVerified,lines:[...shown,...outcome.lines]};
   if(outcome.failures.length===0&&notVerified.length===0&&expired.length===0)return {...outcome,notVerified,lines:[...shown,...outcome.lines.length?outcome.lines:[text("tests.unexplained")]]};
   const bound=outcome.failures.filter(row=>row.bound===true&&existsSync(join(input.root,row.file))&&ports.deferred!==undefined),red=outcome.failures.filter(row=>!bound.includes(row));
   for(const row of bound)ports.deferred!.push(row.file);
-  const split=ports.baseline===undefined||red.length===0?undefined:await landBaselineSplitV1({failures:red,fresh:limits.gates.suiteLaw.tests,port:ports.baseline,language,notice,record:flaky=>{try{landBaselineFlakyV1(input.root,flaky,now());}catch(error){notice(String((error as Error).message??error));}},retry:async files=>{const again=await (ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files,signal:ports.signal,language,notice});const rows=[...again.failures??[],...again.notVerified??[],...again.expired??[]];return new Set(files.filter(file=>again.passed||(rows.length>0&&!rows.some(row=>row.file===file))));},host:ports.host??(()=>({load:loadavg()[0]??0,cpus:availableParallelism()})),...ports.signal?{signal:ports.signal}:{}}),fresh=split?.refused??red,open=split?.unverified??[],excused=(split?.preexisting.length??0)+(split?.flaky.length??0)+(split?.loadTimeouts.length??0);
+  const split=ports.baseline===undefined||red.length===0?undefined:await landBaselineSplitV1({failures:red,fresh:limits.gates.suiteLaw.tests,port:ports.baseline,language,notice,stage:input.changeset.stage.id,repeated,history:file=>landBaselineUnsteadyListV1(input.root,now()).find(row=>row.file===file)?.times.length??0,record:rows=>{try{landBaselineUnsteadyV1(input.root,rows,now());}catch(error){notice(String((error as Error).message??error));}},...repeats?{retry:async(files:readonly string[])=>{const again=await (ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files,signal:ports.signal,language,notice}),unrun=new Set([...again.notVerified??[],...again.expired??[]].map(row=>row.file)),answered=again.passed||(again.failures?.length??0)>0;return new Map(files.flatMap(file=>{const failed=again.failures?.find(row=>row.file===file);return unrun.has(file)||failed===undefined&&!answered?[]:[[file,{passed:failed===undefined,names:failed?.names??[],detail:failed?.detail??""}] as const];}));}}:{},host:ports.host??(()=>({load:loadavg()[0]??0,cpus:availableParallelism()})),...ports.signal?{signal:ports.signal}:{}}),fresh=split?.refused??red,open=split?.unverified??[],excused=(split?.preexisting.length??0)+(split?.unsteady.length??0);
   for(const line of split?.warnings??[])notice(line);
   const named=(row:LandTestFailureV1)=>{const why=split?.suffix.get(row.file)??"",missing=landMissingInputsV1(row.detail,input.overlay,input.root),hint=missing.length?" "+text("tests.missing-input",{paths:missing.join(", ")}):"";return (row.names.length?text("tests.failed",{file:row.file,count:row.names.length,names:row.names.join("; ")})+why:text("tests.crashed",{file:row.file,detail:(why.trim()+" "+row.detail).trim()}))+hint;};
-  return {passed:fresh.length===0&&open.length===0&&expired.length===0&&bound.length+excused>0,liveRed:excused>0,lines:[...fresh.map(named),...open.map(named),...shown,...bound.map(row=>text("tests.deferred",{file:row.file})),...split?.warnings??[]],failures:fresh,blame:fresh.map(row=>row.file),notVerified,expired,...waiting(fresh,open),...outcome.ran?{ran:outcome.ran}:{},...outcome.seconds===undefined?{}:{seconds:outcome.seconds}};
+  return {passed:fresh.length===0&&open.length===0&&expired.length===0&&bound.length+excused>0,liveRed:excused>0,lines:[...fresh.map(named),...open.map(named),...shown,...bound.map(row=>text("tests.deferred",{file:row.file})),...split?.warnings??[]],failures:fresh,blame:fresh.map(row=>row.file),notVerified,expired,...waiting(fresh,open),...outcome.ran?{ran:outcome.ran}:{},...outcome.seconds===undefined?{}:{seconds:outcome.seconds},...split?.unsteady.length?{unsteady:split.unsteady}:{}};
  };
  const judgeTypecheck=async(outcome:LandTestOutcomeV1&Readonly<{unverified?:boolean}>):Promise<LandTestOutcomeV1&Readonly<{unverified?:boolean}>>=>{
   if(outcome.passed||outcome.unverified===true||ports.typecheckBaseline===undefined)return outcome;
@@ -368,37 +373,52 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
   return {...outcome,blame:split.refused,passed:split.passed,lines:split.lines,liveRed:split.preexisting.length>0,...split.outcome==="unverified"?{unverified:true,reason:"baseline" as const}:{}};
  };
  const unverified=(error:unknown):boolean=>(error as {code?:string})?.code==="timeout"||landCompilerAbortedV1(error,ports.signal?.aborted===true);
- const timed=async(id:LandGateIdV1,skip:LandTextKeyV1|undefined,work:()=>Promise<{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number;blame?:readonly string[]}>,key:string=id):Promise<void>=>{
+ const timed=async(id:LandGateIdV1,skip:LandTextKeyV1|undefined,work:()=>Promise<{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]}>,key:string=id):Promise<void>=>{
   if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
   if(skip!==undefined){rows.push({id,status:"skipped",seconds:0,detail:[text(skip)]});notice(text("gate.skipped",{gate:id,reason:text(skip)}));return;}
   if(ports.failFast===true&&rows.some(row=>row.status==="failed")){rows.push({id,status:"skipped",seconds:0,detail:[text("skip.earlier-red")]});notice(text("gate.skipped",{gate:id,reason:text("skip.earlier-red")}));return;}
   const before=input.scope?.previous.find(row=>row.id===id);
   if(input.scope!==undefined&&before!==undefined&&!input.scope.stale.has(key)){rows.push({...before,detail:[text("recheck.kept"),...before.detail.slice(0,19)]});notice(text("gate.skipped",{gate:id,reason:text("recheck.kept")}));return;}
   notice(text("progress.gate",{gate:id}));
-  const begin=now();let outcome:{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number;blame?:readonly string[]};
+  const begin=now();let outcome:{passed:boolean;lines:readonly string[];unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";notVerified?:readonly LandNotVerifiedV1[];ran?:LandRanV1;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]};
   try{outcome=await work();}catch(error){if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");if(staleImplementationOfV1(error)!==undefined)throw error;outcome={passed:false,lines:[String((error as Error).message??error)]};}
   const seconds=Math.max(Math.round((now()-begin)/10)/100,outcome.seconds??0),files=outcome.notVerified?.map(row=>row.file)??[];
   const open=outcome.unverified===true&&outcome.reason!=="too-large",cause:LandGateCauseV1=outcome.reason==="capacity"?"capacity":outcome.reason==="baseline"?"baseline":outcome.ran?.kind==="local"&&(outcome.ran.detail==="infrastructure"||outcome.ran.detail===FLEET_STORE_FULL_REASON_V1||outcome.ran.detail===LAND_FLEET_CIRCUIT_REASON_V1)?"fleet":"host";
-  rows.push({id,status:outcome.unverified?"unverified":outcome.passed?"passed":"failed",verdict:open?"unverified":outcome.unverified||!outcome.passed?"caused":outcome.liveRed===true?"live-red":"passed",...open?{cause}:{},seconds,detail:cut(outcome.lines),...files.length?{notVerified:files}:{},...outcome.ran?{ran:outcome.ran}:{},...outcome.unverified&&outcome.reason!==undefined?{reason:outcome.reason}:{},...!outcome.unverified&&!outcome.passed&&outcome.blame?.length?{blame:[...new Set(outcome.blame)].sort()}:{}});
+  rows.push({id,status:outcome.unverified?"unverified":outcome.passed?"passed":"failed",verdict:open?"unverified":outcome.unverified||!outcome.passed?"caused":outcome.liveRed===true?"live-red":"passed",...open?{cause}:{},seconds,detail:cut(outcome.lines),...files.length?{notVerified:files}:{},...outcome.unsteady?.length?{unsteady:outcome.unsteady}:{},...outcome.ran?{ran:outcome.ran}:{},...outcome.unverified&&outcome.reason!==undefined?{reason:outcome.reason}:{},...!outcome.unverified&&!outcome.passed&&outcome.blame?.length?{blame:[...new Set(outcome.blame)].sort()}:{}});
   if(ports.failFast===true&&rows[rows.length-1]!.status==="failed")stop.abort();
   notice(outcome.unverified?text(landUnverifiedKeyV1(id,outcome.reason),{gate:id,seconds,running:outcome.lines[0]??""}):text(outcome.passed?"gate.passed":"gate.failed",{gate:id,seconds}));
  };
- const circuit=landFleetCircuitV1(limits.gates.fleetCircuit.infrastructureRefusals),stop=new AbortController(),refusedGates=new Set<LandGateIdV1>();
+ const circuit=landFleetCircuitV1(limits.gates.fleetCircuit.infrastructureRefusals),stop=new AbortController(),refusedGates=new Set<LandGateIdV1>(),refusedFiles=new Set<string>(),busy=limits.gates.remote.capacityReasons;
  const fleet=(gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,signal:AbortSignal|undefined=ports.signal):Promise<LandRemoteOutcomeV1|undefined>=>{
   if(ports.remote===undefined)return Promise.resolve(undefined);
   if(circuit.open())return Promise.resolve({kind:"unavailable",reason:LAND_FLEET_CIRCUIT_REASON_V1,detail:text("remote.circuit",{count:circuit.streak()})});
   notice(text("remote.progress",{gate:gate.kind,files:gate.paths.length}));
   return ports.remote({gate,changeset:input.changeset,language,notice,signal:signal===undefined?stop.signal:AbortSignal.any([signal,stop.signal])}).catch((error:unknown):LandRemoteOutcomeV1=>({kind:"unavailable",reason:"fault",detail:String((error as Error)?.message??error)})).then(answer=>{circuit.record(answer);if(circuit.open()&&!stop.signal.aborted){notice(text("remote.circuit",{count:circuit.streak()}));stop.abort();}return answer;});
  };
- const offloadOf=(id:LandGateIdV1):LandTestRequestV1["offload"]=>ports.remote===undefined?undefined:(file,signal)=>refusedGates.has(id)?Promise.resolve(undefined):fleet({kind:"tests",paths:[file]},ports.signal===undefined?signal:AbortSignal.any([ports.signal,signal]));
- const viaFleet=async(id:LandGateIdV1,gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,pending:Promise<LandRemoteOutcomeV1|undefined>,local:()=>Promise<LandTestOutcomeV1>):Promise<LandTestOutcomeV1>=>{
-  const verdict=(row:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>):LandTestOutcomeV1=>({passed:row.passed,seconds:row.seconds,ran:{kind:"fleet",detail:row.worker},...row.tail===undefined?{}:{tail:row.tail},lines:[text("gate.remote",{gate:id,worker:row.worker,seconds:row.seconds}),...row.lines],...row.failures?{failures:row.failures}:{},...row.notVerified?.length?{notVerified:row.notVerified}:{},...row.expired?.length?{expired:row.expired}:{}});
+ const offloadOf=(id:LandGateIdV1):LandTestRequestV1["offload"]=>ports.remote===undefined?undefined:(file,signal)=>refusedGates.has(id)||refusedFiles.has(file)?Promise.resolve(undefined):fleet({kind:"tests",paths:[file]},ports.signal===undefined?signal:AbortSignal.any([ports.signal,signal]));
+ const viaFleet=async(id:LandGateIdV1,gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>,pending:Promise<LandRemoteOutcomeV1|undefined>,local:(paths:readonly string[])=>Promise<LandTestOutcomeV1>):Promise<LandTestOutcomeV1>=>{
+  const verdict=(row:Exclude<LandRemoteOutcomeV1,{kind:"unavailable"}>):LandTestOutcomeV1=>({passed:row.passed,seconds:row.seconds,ran:{kind:"fleet",detail:row.worker},...row.tail===undefined?{}:{tail:row.tail},lines:[text("gate.remote",{gate:id,worker:row.worker,seconds:row.seconds}),...row.lines],...row.failures?{failures:row.failures}:{},...row.notVerified?.length?{notVerified:row.notVerified}:{},...row.expired?.length?{expired:row.expired}:{}});
+  const completed=async(part:Extract<LandRemoteOutcomeV1,{kind:"partial"}>):Promise<LandTestOutcomeV1>=>{
+   const there=verdict(part),files=part.open.map(row=>row.file),ran:LandRanV1={kind:"fleet",detail:text("remote.ran-mixed",{workers:part.worker,count:files.length})};
+   for(const row of part.open)if(!busy.includes(row.reason))refusedFiles.add(row.file);
+   notice(text("remote.partial",{gate:id,remote:gate.paths.length-files.length,here:files.length}));
+   let here:LandTestOutcomeV1;
+   try{here=await local(files);}catch(error){
+    if(!unverified(error))throw error;
+    notice(text("remote.retry",{gate:id}));
+    const again=await fleet({kind:"tests",paths:files}),message=String((error as Error).message??error);
+    here=again?.kind==="verdict"?verdict(again):{passed:false,lines:[message],failures:[],expired:files.map(file=>({file,holder:message}))};
+   }
+   const unexplained=!here.passed&&!here.failures?.length&&!here.expired?.length&&!here.notVerified?.length;
+   return {passed:there.passed&&here.passed,seconds:part.seconds,ran,lines:[...there.lines,...here.lines],failures:[...there.failures??[],...here.failures??[],...unexplained?files.map(file=>({file,names:[],detail:here.lines.slice(-6).join(" | ")})):[]],notVerified:[...there.notVerified??[],...here.notVerified??[]],expired:[...there.expired??[],...here.expired??[]]};
+  };
   let first=await pending;
   if(first?.kind==="verdict")return verdict(first);
+  if(first?.kind==="partial")return completed(first);
   const full=first!==undefined&&first.reason==="infrastructure"&&fleetStoreRefusalV1(first.detail),reason=full?FLEET_STORE_FULL_REASON_V1:first?.reason??"";
-  if(first!==undefined){refusedGates.add(id);notice(full?text("remote.store-full",{gate:id}):text("remote.local",{gate:id,reason:first.reason+": "+first.detail}));}
+  if(first!==undefined){if(!busy.includes(first.reason))refusedGates.add(id);notice(full?text("remote.store-full",{gate:id}):text("remote.local",{gate:id,reason:first.reason+": "+first.detail}));}
   const ran:LandRanV1={kind:"local",detail:reason};
-  try{return {...await local(),ran};}catch(error){
+  try{return {...await local(gate.paths),ran};}catch(error){
    if(!unverified(error))throw error;
    if(first!==undefined){notice(text("remote.retry",{gate:id}));first=await fleet(gate);if(first?.kind==="verdict")return verdict(first);}
    return {passed:false,unverified:true,ran,lines:[gate.kind+": "+gate.paths.slice(0,3).join(", ")+(gate.paths.length>3?" +"+(gate.paths.length-3):""),String((error as Error).message??error)]};
@@ -449,8 +469,8 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  const slow:readonly Readonly<{id:LandGateIdV1;busy:boolean;run:()=>Promise<void>}>[]=[
   {id:"typecheck" as const,busy:Boolean(scripts.length),run:()=>timed("typecheck",scripts.length?undefined:"skip.scripts",async()=>judgeTypecheck(await viaFleet("typecheck",typecheckGate,pendingTypecheck,()=>(ports.typecheck??landTypecheckV1)(input.overlay,scripts,language,ports.signal))),"typecheck")},
   {id:"rust" as const,busy:Boolean(crates.length),run:()=>timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({root:input.root,overlay:input.overlay,changeset:input.changeset,language,crates,notice,...ports.environment?{environment:ports.environment}:{},signal:ports.signal}))},
-  {id:"suite-law" as const,busy:Boolean(law),run:()=>timed("suite-law",law?undefined:"skip.law",async()=>{const outcome=await viaFleet("suite-law",lawGate,pendingLaw,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:limits.gates.suiteLaw.tests,signal:ports.signal,language,notice,offload:offloadOf("suite-law")}));return inTurn(()=>judge(outcome));})},
-  {id:"tests" as const,busy:Boolean(chosen.length),run:()=>timed("tests",chosen.length?undefined:"skip.tests",async()=>{const outcome=await viaFleet("tests",testsGate,pendingTests,()=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files:testsGate.paths,signal:ports.signal,language,notice,offload:offloadOf("tests")}));return inTurn(()=>judge(outcome));})}
+  {id:"suite-law" as const,busy:Boolean(law),run:()=>timed("suite-law",law?undefined:"skip.law",async()=>{const outcome=await viaFleet("suite-law",lawGate,pendingLaw,files=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files,signal:ports.signal,language,notice,offload:offloadOf("suite-law")}));return inTurn(()=>judge(outcome,false));})},
+  {id:"tests" as const,busy:Boolean(chosen.length),run:()=>timed("tests",chosen.length?undefined:"skip.tests",async()=>{const outcome=await viaFleet("tests",testsGate,pendingTests,files=>(ports.tests??landTestsV1)({overlay:input.overlay,machineRoot:input.root,state,files,signal:ports.signal,language,notice,offload:offloadOf("tests")}));return inTurn(()=>judge(outcome,true));})}
  ];
  if(ports.failFast===true)for(const gate of slow)await gate.run();
  else{

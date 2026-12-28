@@ -1,0 +1,57 @@
+{
+  "pages": [
+    0,
+    1,
+    2
+  ],
+  "finalPage": 2,
+  "invalidPage": 4,
+  "meshKeys": [
+    {
+      "preview": "@world-preview/gesture",
+      "base": "mesh",
+      "valid": true
+    },
+    {
+      "preview": "plain",
+      "base": "mesh",
+      "valid": false
+    },
+    {
+      "preview": "@world-preview/",
+      "base": "mesh",
+      "valid": false
+    },
+    {
+      "preview": "@world-preview/gesture",
+      "base": "@world-preview/other",
+      "valid": false
+    },
+    {
+      "preview": "@world-preview/gesture",
+      "base": "",
+      "valid": false
+    },
+    {
+      "preview": "@world-preview/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "base": "mesh",
+      "valid": false
+    },
+    {
+      "preview": "@world-preview/gesture",
+      "base": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false
+    }
+  ],
+  "frameMarkers": [
+    { "steps": ["page"], "named": false, "presented": false },
+    { "steps": ["page", "seal"], "named": true, "presented": false },
+    { "steps": ["seal", "present"], "named": true, "presented": true },
+    { "steps": ["fork", "page", "drop", "seal"], "named": true, "presented": false },
+    { "steps": ["page", "drop"], "named": false, "presented": false },
+    { "steps": ["seal", "drop"], "named": true, "presented": false },
+    { "steps": ["seal", "invalidate"], "named": false, "presented": false },
+    { "steps": ["seal", "present", "cancel"], "named": false, "presented": false },
+    { "steps": ["cancel", "seal", "present"], "named": false, "presented": false }
+  ]
+}

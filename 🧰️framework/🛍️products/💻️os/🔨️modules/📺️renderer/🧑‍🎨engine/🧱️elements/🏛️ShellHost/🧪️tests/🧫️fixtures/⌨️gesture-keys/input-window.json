@@ -1,0 +1,8 @@
+[
+  {"name":"entry owns the key","mounted":["plan","world"],"focused":"world","entry":"plan","surface":null,"expected":"plan"},
+  {"name":"surface owns the key","mounted":["plan","world"],"focused":"world","entry":null,"surface":"plan","expected":"plan"},
+  {"name":"focus owns a key outside a canvas","mounted":["plan","world"],"focused":"world","entry":null,"surface":null,"expected":"world"},
+  {"name":"stale surface cannot use another window","mounted":["world"],"focused":"world","entry":null,"surface":"plan","expected":null},
+  {"name":"stale entry cannot use another window","mounted":["world"],"focused":"world","entry":"plan","surface":null,"expected":null},
+  {"name":"missing focus cannot use another window","mounted":["plan","world"],"focused":null,"entry":null,"surface":null,"expected":null}
+]

@@ -1,0 +1,12 @@
+// change-animation-sampler mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeAnimationSamplerPayloadV1 {
+  uint64 animation = 1;
+  uint64 sampler = 2;
+  uint64 input = 3;
+  uint64 output = 4;
+  string interpolation = 5;
+  bool restoring = 6;
+}
+message GltfChangeAnimationSamplerMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

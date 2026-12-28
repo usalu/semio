@@ -26,7 +26,7 @@ const collect=(argv:readonly string[],limit=1<<20)=>new Promise<{exitCode:number
 test("every vector gives its kind, signal, failing test and the words that name the cause, in both languages",()=>{
  for(const row of rows){
   const cause=remoteCauseV1(row.input as never);
-  expect(cause.kind,row.name).toBe(row.expect.kind);
+  expect(cause.kind,row.name).toBe(row.expect.kind as typeof cause.kind);
   expect(cause.signal,row.name).toBe(row.expect.signal);
   expect(cause.test?.name,row.name).toBe((row.expect as {test?:string}).test);
   for(const word of (row.expect as {mentions?:string[]}).mentions??[])expect(cause.en,row.name).toContain(word);
@@ -39,7 +39,7 @@ test("the causes equal the independent Python oracle",()=>{
  expect(done.status,done.stderr).toBe(0);
  const found=JSON.parse(done.stdout) as {kind:string;signal:string|null;test:string|null}[];
  expect(found.length).toBe(rows.length);
- for(const [at,row] of rows.entries()){const cause=remoteCauseV1(row.input as never);expect({kind:cause.kind,signal:cause.signal,test:cause.test?.name??null},row.name).toEqual(found[at]!);}
+ for(const [at,row] of rows.entries()){const cause=remoteCauseV1(row.input as never);expect({kind:cause.kind,signal:cause.signal,test:cause.test?.name??null},row.name).toEqual(found[at]! as {kind:typeof cause.kind;signal:typeof cause.signal;test:string|null});}
 });
 
 test("every text of the causes exists in both languages with the same placeholders",()=>{

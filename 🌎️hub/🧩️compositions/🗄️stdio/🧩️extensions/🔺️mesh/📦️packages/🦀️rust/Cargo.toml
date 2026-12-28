@@ -30,6 +30,18 @@ semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 semio-s-artifact-stdio-ply = { workspace = true }
 semio-s-artifact-stdio-las = { workspace = true }
+semio-hub-stdio-gltf-editor-apps = { path = "../../../../🗃️apps/🧊️gltf/✏️editor/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-viewer-apps = { path = "../../../../🗃️apps/🧊️gltf/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-stdio-obj-apps = { path = "../../../../🗃️apps/🗽️obj/📦️packages/🦀️rust" }
+semio-hub-stdio-stl-apps = { path = "../../../../🗃️apps/🔺️stl/📦️packages/🦀️rust" }
+semio-hub-stdio-ply-apps = { path = "../../../../🗃️apps/🧱️ply/📦️packages/🦀️rust" }
+semio-hub-stdio-las-apps = { path = "../../../../🗃️apps/☁️las/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-editor-registration = { path = "../../../../🗃️apps/🧊️gltf/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-viewer-registration = { path = "../../../../🗃️apps/🧊️gltf/👁️viewer/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-obj-registration = { path = "../../../../🗃️apps/🗽️obj/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-stl-registration = { path = "../../../../🗃️apps/🔺️stl/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-ply-registration = { path = "../../../../🗃️apps/🧱️ply/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-las-registration = { path = "../../../../🗃️apps/☁️las/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }

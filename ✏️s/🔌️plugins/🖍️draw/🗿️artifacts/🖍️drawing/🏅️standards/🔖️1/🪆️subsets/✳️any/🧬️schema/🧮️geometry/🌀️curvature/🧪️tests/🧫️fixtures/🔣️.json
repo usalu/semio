@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {"name": "no point", "points": [], "closed": false, "segments": []},
+    {"name": "one point", "points": [{"point": [3, 4], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [3, 4]}]},
+    {"name": "two points", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 5], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 5]}]},
+    {"name": "three collinear points", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}, {"point": [30, 0], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 0]}, {"kind": "line", "to": [30, 0]}]},
+    {"name": "coincident points", "points": [{"point": [0, 0], "corner": false}, {"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}, {"point": [10, 0], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 0]}]},
+    {"name": "all coincident", "points": [{"point": [2, 2], "corner": false}, {"point": [2, 2], "corner": false}, {"point": [2, 2], "corner": false}], "closed": true, "segments": [{"kind": "move", "to": [2, 2]}]},
+    {"name": "corner in the middle", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 10], "corner": true}, {"point": [20, 0], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 10]}, {"kind": "line", "to": [20, 0]}]},
+    {"name": "semicircle through three points", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 10], "corner": false}, {"point": [20, 0], "corner": false}], "closed": false, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [0, 5.522847498307934], "ctrl2": [4.477152501692066, 10], "to": [10, 10]}, {"kind": "cubic", "ctrl1": [15.522847498307934, 10], "ctrl2": [20, 5.522847498307934], "to": [20, 0]}]},
+    {"name": "closed run on a circle", "points": [{"point": [10, 0], "corner": false}, {"point": [0, 10], "corner": false}, {"point": [-10, 0], "corner": false}, {"point": [0, -10], "corner": false}], "closed": true, "segments": [{"kind": "move", "to": [10, 0]}, {"kind": "cubic", "ctrl1": [10, 5.522847498307934], "ctrl2": [5.522847498307934, 10], "to": [0, 10]}, {"kind": "cubic", "ctrl1": [-5.522847498307934, 10], "ctrl2": [-10, 5.522847498307934], "to": [-10, 0]}, {"kind": "cubic", "ctrl1": [-10, -5.522847498307934], "ctrl2": [-5.522847498307934, -10], "to": [0, -10]}, {"kind": "cubic", "ctrl1": [5.522847498307934, -10], "ctrl2": [10, -5.522847498307934], "to": [10, 0]}, {"kind": "close"}]},
+    {"name": "closed run repeating its first point", "points": [{"point": [10, 0], "corner": false}, {"point": [0, 10], "corner": false}, {"point": [-10, 0], "corner": false}, {"point": [0, -10], "corner": false}, {"point": [10, 0], "corner": false}], "closed": true, "segments": [{"kind": "move", "to": [10, 0]}, {"kind": "cubic", "ctrl1": [10, 5.522847498307934], "ctrl2": [5.522847498307934, 10], "to": [0, 10]}, {"kind": "cubic", "ctrl1": [-5.522847498307934, 10], "ctrl2": [-10, 5.522847498307934], "to": [-10, 0]}, {"kind": "cubic", "ctrl1": [-10, -5.522847498307934], "ctrl2": [-5.522847498307934, -10], "to": [0, -10]}, {"kind": "cubic", "ctrl1": [5.522847498307934, -10], "ctrl2": [10, -5.522847498307934], "to": [10, 0]}, {"kind": "close"}]},
+    {"name": "closed pair", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}], "closed": true, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [0, -6.666666666666667], "ctrl2": [10, -6.666666666666667], "to": [10, 0]}, {"kind": "cubic", "ctrl1": [10, 6.666666666666667], "ctrl2": [0, 6.666666666666667], "to": [0, 0]}, {"kind": "close"}]},
+    {"name": "closed corners only", "points": [{"point": [0, 0], "corner": true}, {"point": [10, 0], "corner": true}, {"point": [10, 10], "corner": true}, {"point": [0, 10], "corner": true}], "closed": true, "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 0]}, {"kind": "line", "to": [10, 10]}, {"kind": "line", "to": [0, 10]}, {"kind": "line", "to": [0, 0]}, {"kind": "close"}]}
+  ],
+  "shapes": [
+    {"name": "uneven open run", "points": [{"point": [0, 0], "corner": false}, {"point": [40, 30], "corner": false}, {"point": [90, -10], "corner": false}, {"point": [100, 50], "corner": false}, {"point": [160, 40], "corner": false}], "closed": false},
+    {"name": "uneven closed run", "points": [{"point": [0, 0], "corner": false}, {"point": [40, 30], "corner": false}, {"point": [90, -10], "corner": false}, {"point": [100, 50], "corner": false}, {"point": [30, 80], "corner": false}], "closed": true},
+    {"name": "open with a corner", "points": [{"point": [0, 0], "corner": false}, {"point": [20, 30], "corner": false}, {"point": [50, 20], "corner": true}, {"point": [90, 40], "corner": false}, {"point": [120, 0], "corner": false}], "closed": false},
+    {"name": "closed with one corner", "points": [{"point": [0, 0], "corner": true}, {"point": [50, -20], "corner": false}, {"point": [80, 40], "corner": false}, {"point": [10, 60], "corner": false}], "closed": true},
+    {"name": "closed with two corners", "points": [{"point": [0, 0], "corner": false}, {"point": [50, -20], "corner": true}, {"point": [80, 40], "corner": false}, {"point": [40, 90], "corner": true}, {"point": [10, 60], "corner": false}], "closed": true}
+  ],
+  "circles": [3, 4, 6, 12, 32],
+  "previews": [
+    {"name": "first point", "points": [], "pointer": [5, 5], "closed": false, "segment": null},
+    {"name": "extends", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}], "pointer": [20, 0], "closed": false, "segment": 2},
+    {"name": "on the last point", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}], "pointer": [10, 0], "closed": false, "segment": null},
+    {"name": "no pointer", "points": [{"point": [0, 0], "corner": false}, {"point": [10, 0], "corner": false}], "pointer": null, "closed": false, "segment": null}
+  ],
+  "views": [
+    {"name": "turned and zoomed view", "view": [0, 2, -2, 0, 100, 50], "screen": [[100, 50], [80, 70], [100, 90]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [0, 5.522847498307934], "ctrl2": [4.477152501692066, 10], "to": [10, 10]}, {"kind": "cubic", "ctrl1": [15.522847498307934, 10], "ctrl2": [20, 5.522847498307934], "to": [20, 0]}], "pickPixels": 8, "picks": [{"screen": [86, 70], "index": 1}, {"screen": [90, 70], "index": null}]}
+  ]
+}

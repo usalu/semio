@@ -9,7 +9,7 @@
  * @see ../🧮️evaluation/🟦️.ts — `evaluate`, used for the extent and plant checks
  */
 import { CATEGORIES, PARAMETER_SOURCES, POWER_BASES, SCALE_BANDS, SCALE_DENOMINATORS, UNAVAILABLE_CAUSES, PLANAR_VIEWPOINTS, operatingKeyOf } from "../../🧬️schema/🟦️.ts";
-import type { Asset, AuthoredRepresentation, StyleId, BoneOffset, ScaleDenominator, VolumeSolid, Environment, EnvironmentPreset, Manifest, PrintProfile, Shape, Slug, SymbolRepresentation, Text, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
+import type { Asset, AuthoredRepresentation, StyleId, BoneOffset, ScaleDenominator, VolumeSolid, Manifest, PrintProfile, Shape, Slug, SymbolRepresentation, Text, PlanarViewpoint } from "../../🧬️schema/🟦️.ts";
 import type { EvaluatedState } from "../🔗️contracts/🟦️.ts";
 import { VIEWPOINT_CAPTIONS } from "../🎨️depiction/✂️section/🟦️.ts";
 import { sampleClip, samplePose } from "../🎞️animation/🟦️.ts";
@@ -84,16 +84,6 @@ export type AssetContext = { readonly assets?: ReadonlyMap<Slug, Asset>; readonl
 
 /** 🪜️ The parts `validateAsset` reports progress after: rig and references, drawings, symbols, thermal model, poses and clips, volumes. */
 export const VALIDATION_PHASES = 6;
-
-/** 🌤️ The environment a standalone thermal view solves under. Precedence: the caller's explicit preset id (`explicit`), else the asset's `thermal.referenceEnvironment` (a preset id or an inline environment), else `undefined`:
- * the solver then applies the asset's own `thermal.environment`. Unknown ids throw an error that names the known presets. */
-export function resolveThermalEnvironment(asset: Asset, presets: ReadonlyMap<Slug, EnvironmentPreset>, explicit?: Slug): Environment | undefined {
-  const choice = explicit ?? asset.thermal.referenceEnvironment;
-  if (choice === undefined || typeof choice !== "string") return choice;
-  const found = presets.get(choice);
-  if (found === undefined) throw new Error(`unknown environment preset ${choice}; presets: ${[...presets.keys()].join(", ")}`);
-  return found.environment;
-}
 
 const REGION_FIELDS = ["exposedFraction", "sunlitFraction", "wettedness"];
 const ANGLE_EPS = 1e-9;

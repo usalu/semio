@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "value": "Saved", "en": "Saved", "de": "Saved" },
+    { "value": { "en": "Pen", "de": "Feder" }, "en": "Pen", "de": "Feder" },
+    { "value": { "native": { "en": "Rectangle", "de": "Rechteck" }, "reuse": { "en": "Box", "de": "Kasten" } }, "en": "Rectangle", "de": "Rechteck" },
+    { "value": { "code": "draw.refused", "message": "The layer is locked." }, "en": "The layer is locked.", "de": "The layer is locked." },
+    { "value": { "reason": { "code": "document.loading" } }, "en": "document.loading", "de": "document.loading" },
+    { "value": "[object Object]", "en": "Something went wrong. The details are in the console.", "de": "Etwas ist schiefgelaufen. Einzelheiten stehen in der Konsole." },
+    { "value": {}, "en": "Something went wrong. The details are in the console.", "de": "Etwas ist schiefgelaufen. Einzelheiten stehen in der Konsole." }
+  ]
+}

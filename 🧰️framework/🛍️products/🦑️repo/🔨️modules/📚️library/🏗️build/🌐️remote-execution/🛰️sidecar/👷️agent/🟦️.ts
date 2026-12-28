@@ -38,6 +38,7 @@ import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/�
 import {agentRoleSwitchedOffV1,agentRolesFileV1,agentRolesStoreV1,createAgentRoleStateV1,type AgentRoleRecorderV1} from "./🎭️roles/🟦️.ts";
 import {sidecarExitV1} from "../🟦️.ts";
 import {changeGuardV1} from "../🛡️guard/🟦️.ts";
+import {keepAwakeV1} from "../☕️awake/🟦️.ts";
 
 /** 🪵️ How much of the end of a readiness child's error output the supervisor keeps to name why the child ended. */
 const READY_STDERR_TAIL_BYTES_V1=16_384;
@@ -145,6 +146,7 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
  const policy=readRemoteExecutionPolicyV1(),environment:Record<string,string|undefined>={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},say=context.write,code=remoteExecutionSidecarWatchV1("agent").baseline.slice(0,16);
  void keepFsmonitorBoundV1({worktree:context.root,signal:context.signal,write:say});
  void changeGuardV1(context);
+ void keepAwakeV1(context);
  const roles=createAgentRoleStateV1({file:agentRolesFileV1(context.root),store:agentRolesStoreV1(context.environment),pid:process.pid,agentVersion:code,report:say});
  const graph=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"graph",{roles}),pool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"pool",{roles}),spool=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"spool",{roles});
  const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready",{roles});

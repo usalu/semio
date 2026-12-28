@@ -1,0 +1,35 @@
+# Puzzle 5D grip and bounded ingress static review
+
+The table is a live read at receipt `20261227T092841969Z-37645-x9pi4q`; it does not prove which bytes the coordinator capture acquired.
+
+| SHA-256 | Workspace path |
+| --- | --- |
+| `dce2c2ca6f4c99b1790924a7b6d7fc096f1a2d74312902c21566928baf9ac7a7` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json` |
+| `37ca7bf03738261fc9de31c78dd4e8f811195cd12eb624b9fd3e4c7eeedf295a` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📚replace-kind-catalogs/🧬️schema/🔣️.json` |
+| `972659aeb54371bd2b3c323d17f6d119c1023329a546211c02ec3b80cabebe48` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️document-records/🦀️.rs` |
+| `6b4960c8a414fd8f44a3e05407438cc1badfaf09b55277b22cb6b45540873d85` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📇️routes/🔀️hubs/🦀️.rs` |
+| `cb4c9997edd92fff11b7855bafc6179163a82ff93cb27566c54dbf42440753ab` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📇️routes/🔀️hubs/🧪️tests/🦀️.rs` |
+| `b49541d0752a95144e0f86b87849a3c3e6fa82590725381f8e06f1691bfeb748` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs` |
+| `33082deb1ea09d99918e506841fa4efa23dc1230035b5ad2530e0dbcbc832076` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/📥️snapshot-import/🦀️.rs` |
+| `ee637ae8efd62b27d55aec4b060baee03d9b8cdca55292c0e31ab2ada6982505` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️in-port-and-lane-verbs/🦀️.rs` |
+| `929fdb30c8498e4770b1f21c0883371a721db4b60e70d03b9adc3aba3cd9342f` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🔨️modules/♻️rewriting/🦀️.rs` |
+| `80e602ddd8a194359378d2d74b72ec7f6d3c54148910929ea68e2e36684e5de7` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🔨️modules/♻️rewriting/🧪️tests/🦀️.rs` |
+| `c21c3f6da7280efc9bf5650f20061c528175a9e5ff4b32c749cfe545d3c36f6e` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🔨️modules/♻️rewriting/🧪️tests/🔣️grip-geometry.json` |
+| `e45423e0bc6ec8acd9bc071896b7c45c0f2d2c90bbc64ceb60af1221cda98de8` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🧪️tests/🔬️unit/🦀️.rs` |
+
+| `657d56818ae779c399a3c04a223f06589e4d2bb6033bd8394105e04846c6e9cb` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖌️session/📥️snapshot-import/🧬️schema/🔣️.json` |
+| `aa360cf87e67e4da36be92eaa63219e0777ac3cd2bf0b4e0f53d9d2b697f23a0` | `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️in-port-and-lane-verbs/🧫️fixtures/🧩️block5d-catalog.json` |
+
+The workspace `✏️s` scan found one complete non-default `Puzzle5dGripTemplate` constructor: the Block hub now includes both new options. All other construction sites use `..Default::default()`; the framework scan found no additional literal. `Puzzle5dCatalogPartKindExtra` keeps the same `Vec<Puzzle5dGripTemplate>` and split/rejoin clones it, so there is no separate per-field initializer there. The new options match existing optional `f64` value and DSL-record derivation patterns. The value derive camelCase conversion maps `angle_2d` and `radius_2d` to the schema keys `angle2d` and `radius2d`; missing options use `None` and `skip_serializing_if` elides them. The mutation schema defines the same fields as optional numbers. This review does not prove native DSL writing, decoding, or archive replay.
+
+The selected Block hub directly initializes `Some` for both polar fields and recovers them in the unplaced-kind path. Rewriting reads polar fields separately and keeps the existing spatial `radius`. A placed instance has a required board angle and defaults an absent template angle to zero; source absence cannot be recovered from a placed instance alone. The fixture differentiates the two radii, polar angle and unrelated `t`.
+
+The bounded receiver uses the existing pack-json `Value` enum and its `get`, `as_array`, `as_str` and `Null`; its renamed row keys feed existing census/index/reserve stages, while the new nested representation stage advances one row per turn. Its explicit child record constructors either name all fields or use `..Default::default()`; source catalog conflicts refuse before event publication. `Puzzle5dRepresentation`, `Puzzle5dCatalogPartKind`, and `Puzzle5dCatalogGripKind` derive `Default` and `PartialEq`, and `try_reserve_exact` uses the same Vec API as the original job. The updated mutation test imports the kind-catalog helper through its declared direct crate dependency; native pack methods are already used in its owner. No definite additional static type mismatch was found. Syntax-only AST parsing and the JS schema/geometry oracle passed; no compiler type-check, macro expansion, retained cancellation test, hub round trip, native event test, or member archive reopen has run. The native snapshot-pack test is not a proof of owned child-member closure.
+
+## SQLite correction and exhaustive rescan
+
+The previous space-sensitive constructor scan was incomplete. A whitespace-independent scan found exhaustive `Puzzle5dGripTemplate` literals in the SQLite physical decoder and its test fixture; both are now updated. All authored workspace roots were rescanned (`20261227T095225083Z-5951-3b4en1`, `20261227T095502761Z-12424-68fggj`), with no further constructors outside the accounted set. The native SQLite record admission only counts nested grip rows and delegates their fields to the derived typed DSL record; it does not address template field indexes.
+
+`puzzle5_grip_template` now appends `angle_2d` and `radius_2d` as separate optional REAL, IEEE-754-bit and numeric-class triples. Its arity is 40 including the primary key; the writer emits 39 payload cells, within `Cells` capacity 40. The physical decoder reads those triples in the same appended order. The existing neutral bit fixture now covers both optional JSON fields across zero, signed zero, finite, infinity and NaN words; the updated Bun physical-file test also checks distinct 0.25, 4.0 and 0.75 values independently. Real Bun SQLite created the revised authored DDL and round-tripped the asymmetric physical row (`20261227T095326605Z-8387-o438gs`). This did not execute the Rust SQLite codec. Rust AST parse and exact changed-file hashes are recorded in `20261227T095335007Z-8841-p1rsrz`. No package or manifest changed.
+
+The public document and catalog mutation JSON schemas now describe the new optional fields. `None` remains absent in value serialization; real float, special-bit JSON, DSL and physical SQLite behavior still require the coordinated Rust suites. The snapshot-pack event test is not a child-member archive proof. Generic foreign conversions may still reduce catalog or source data, and an instance with no authored angle defaults to zero on placement. The bounded `kit:in` path intentionally rejects unmodelled rich fields; the normal `addNode` mounted fixture and optional brush candidate remain unexecuted.

@@ -343,7 +343,8 @@ impl ComponentSurfaceCloseOwner {
                         if matches!(step,semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {self.phase=if self.request.engine_token.is_some(){ComponentSurfaceClosePhase::Inspect}else{ComponentSurfaceClosePhase::Terminal};}
                     },
                     Ok(_)=>{self.world_fault=Some(infinite_world::world::WorldDynamicFault::Ownership(semio_framework_value::ValueRefusalKind::InvariantViolated));self.faulted=true;},
-                    Err(fault)=>{self.world_fault=Some(fault);self.faulted=true;},
+                    Err(infinite_world::world::WorldSurfaceCloseFailure::World(fault))=>{self.world_fault=Some(fault);self.faulted=true;},
+                    Err(infinite_world::world::WorldSurfaceCloseFailure::Original(failure))=>return Err(failure),
                 }
             },
             _ => {}

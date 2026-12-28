@@ -3,11 +3,11 @@
  * Only what differs from the default is written: {@link airToParams} writes `env` (the preset), the environment quantities, `wp=log` with the flow quantities, the mark quantities and `fl` (the layers); {@link airFromParams} reads them back and ignores what is unknown or out of range. A pane of the comparison carries the same as one token ({@link airToken}, `name:value` pairs joined by `;`).
  *
  * @see ../../🌤️environments/🟦️.ts — the quantities and their address names
- * @see ../🟦️.ts — the defaults of the conditions and of the mark detail
+ * @see ../🎚️settings/🟦️.ts — the defaults of the conditions and of the mark detail
  */
 import type { Asset, Environment, FlowConditions, FlowLayer, FlowMarkDetail, Slug } from "@teaching/staffage";
 import { ENVIRONMENT_QUANTITIES, environmentOf, isPreset, readQuantities, writeQuantities, type EnvironmentOverride } from "../../🌤️environments/🟦️.ts";
-import { FLOW_DEFAULTS, FLOW_QUANTITIES, MARK_DEFAULTS, MARK_QUANTITIES, SHOWN_FLOW_LAYERS, flowConditionsOf, flowLayersCode, flowLayersFrom, type FlowSettings } from "../🟦️.ts";
+import { FLOW_DEFAULTS, FLOW_QUANTITIES, MARK_DEFAULTS, MARK_QUANTITIES, SHOWN_FLOW_LAYERS, flowConditionsOf, flowLayersCode, flowLayersFrom, type FlowSettings } from "../🎚️settings/🟦️.ts";
 
 /** 🌬️ The air without its layers: what the air controls read and change. */
 export type AirState = { readonly preset: Slug | null; readonly environment: EnvironmentOverride; readonly flowSettings: FlowSettings; readonly flowDetail: FlowMarkDetail };

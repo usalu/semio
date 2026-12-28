@@ -1,0 +1,46 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "multiView",
+    "expected": true
+  },
+  {
+    "change": "missingContainer",
+    "expected": false
+  },
+  {
+    "change": "unrelatedContainer",
+    "expected": false
+  },
+  {
+    "change": "missingField",
+    "expected": false
+  },
+  {
+    "change": "wrongValue",
+    "expected": false
+  },
+  {
+    "change": "wrongSpelling",
+    "expected": false
+  },
+  {
+    "change": "wrongOrder",
+    "expected": false
+  },
+  {
+    "change": "addedAttr",
+    "expected": false
+  },
+  {
+    "change": "relocatedItem",
+    "expected": false
+  },
+  {
+    "change": "invalidOriginal",
+    "expected": false
+  }
+]

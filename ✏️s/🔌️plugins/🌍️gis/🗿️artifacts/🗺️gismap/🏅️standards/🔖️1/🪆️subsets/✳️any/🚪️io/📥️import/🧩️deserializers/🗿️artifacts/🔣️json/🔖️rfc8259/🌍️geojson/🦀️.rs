@@ -19,6 +19,9 @@ use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema:
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 
+#[path = "🏷️caption/🦀️.rs"]
+pub mod caption;
+
 pub fn register() {}
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -112,18 +115,70 @@ pub fn gis_map_snapshot_from_geojson(features: &[GeoJsonFeature]) -> GisMapSnaps
 
 /// 🔢️ [`gis_map_snapshot_from_geojson`] with the ids it had to change.
 pub fn gis_map_features_from_geojson(features: &[GeoJsonFeature]) -> (GisMapSnapshot, RenamedIds) {
-    let mut families = Families::default();
-    for (index, feature) in features.iter().enumerate() {
-        let Some(geometry) = &feature.geometry else { continue };
-        let id = match &feature.id {
-            Some(GeoJsonId::Text(text)) => text.clone(),
-            Some(GeoJsonId::Number(number)) => semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::exact_serde_value(number).to_string(),
-            None => format!("feature-{index}"),
-        };
-        let properties = feature.properties.clone().unwrap_or_default().into_iter().filter(|(key, _)| !GEOMETRY_MEMBERS.contains(&key.as_str())).map(|(key,value)|(key,semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::exact_serde_value(&value))).collect();
-        families.geometry(geometry, &id, &properties);
+    let mut import = GeoJsonMapImport::default();
+    import.push(features);
+    let (document, renamed) = import.finish();
+    (gis_map_snapshot_with_derived_children(document), renamed)
+}
+
+/// 🪜️ Map features taken up feature batch by feature batch, with the ids one call over all of them would give.
+#[derive(Default)]
+pub struct GeoJsonMapImport {
+    families: Families,
+    taken_up: usize,
+    without_geometry: usize,
+    captions: Option<String>,
+}
+
+impl GeoJsonMapImport {
+    /// 🏷️ Captions every feature taken up from now on, `language` naming the `name:<language>` attribute to read.
+    pub fn caption(&mut self, language: &str) {
+        self.captions = Some(language.to_string());
     }
-    (gis_map_snapshot_with_derived_children(families.document), families.renamed)
+
+    /// 🪞️ Takes further features up as copied from a map: captioned from their own attributes in no language, which gives
+    /// back the caption an export left out.
+    pub fn verbatim(&mut self) {
+        self.captions = Some(String::new());
+    }
+
+    /// 🕳️ The features dropped so far because their geometry is `null`.
+    pub fn without_geometry(&self) -> usize {
+        self.without_geometry
+    }
+
+    /// ➕️ Appends the next features of the file.
+    pub fn push(&mut self, features: &[GeoJsonFeature]) {
+        for feature in features {
+            let index = self.taken_up;
+            self.taken_up += 1;
+            let Some(geometry) = &feature.geometry else {
+                self.without_geometry += 1;
+                continue;
+            };
+            let id = match &feature.id {
+                Some(GeoJsonId::Text(text)) => text.clone(),
+                Some(GeoJsonId::Number(number)) => semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::exact_serde_value(number).to_string(),
+                None => format!("feature-{index}"),
+            };
+            let properties = feature.properties.clone().unwrap_or_default().into_iter().filter(|(key, _)| !GEOMETRY_MEMBERS.contains(&key.as_str()) && key != caption::CAPTION_MEMBER).map(|(key,value)|(key,semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::exact_serde_value(&value))).collect();
+            let mut properties: Map<String, Value> = properties;
+            if let Some(language) = &self.captions {
+                caption::caption(&mut properties, language);
+            }
+            self.families.geometry(geometry, &id, &properties);
+        }
+    }
+
+    /// 👀️ The positions, routes and regions taken up so far.
+    pub fn document(&self) -> &GisMapSnapshot {
+        &self.families.document
+    }
+
+    /// 🏁️ The features without their derived children, and the ids that had to change.
+    pub fn finish(self) -> (GisMapSnapshot, RenamedIds) {
+        (self.families.document, self.families.renamed)
+    }
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> {

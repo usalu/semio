@@ -36,7 +36,7 @@ pub fn component_selection(selection: &LowpolySelection) -> MeshSelection {
 /// 🎯️ The object a component command edits.
 pub fn target_object<'a>(snapshot: &'a LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> Result<&'a LowpolyObject, Fault> {
     let id = ctx.selection_object_id().filter(|id| snapshot.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(snapshot, config), str::to_string);
-    crate::object::unlocked(config, std::slice::from_ref(&id))?;
+    semio_s_artifact_lowpoly_lowpoly_view::ensure_objects_unlocked(config, std::slice::from_ref(&id))?;
     snapshot.objects.iter().find(|object| object.id == id).ok_or_else(|| LowpolyFaultKind::ObjectNoneActive.fault(format!("object {id:?} is not in the document")))
 }
 
@@ -83,7 +83,7 @@ pub fn component_targets(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx
         return Ok(vec![(target_object(snapshot, config, ctx)?.id.clone(), current.clone())]);
     }
     for (id, _) in &found {
-        crate::object::unlocked(config, std::slice::from_ref(id))?;
+        semio_s_artifact_lowpoly_lowpoly_view::ensure_objects_unlocked(config, std::slice::from_ref(id))?;
     }
     Ok(found)
 }
@@ -398,7 +398,7 @@ pub mod snap {
 
     pub fn handle(_payload: &Snap, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
         let grid = utility_param_f32(&utility_params_value(cfg.snapshot), "snapGrid", 0.25);
-        apply_each(doc, cfg, ctx, |mesh, selection, object| operations::snap(mesh, selection, &SnapParams { grid, position: object.transform.position, rotation: object.transform.rotation.map(f32::to_radians), scale: object.transform.scale }))
+        apply_each(doc, cfg, ctx, |mesh, selection, object| operations::snap(mesh, selection, &SnapParams { grid, position: object.transform.position, rotation: object.transform.mesh_placement().rotation.map(f32::to_radians), scale: object.transform.scale }))
     }
 }
 //#endregion 🔖️Snap

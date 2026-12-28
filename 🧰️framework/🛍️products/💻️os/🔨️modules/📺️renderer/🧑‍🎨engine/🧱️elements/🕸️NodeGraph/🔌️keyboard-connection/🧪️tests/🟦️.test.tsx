@@ -118,3 +118,16 @@ it.each(["en", "de"] as const)("wires and unwires an unnamed Preview input by ke
     disposeShellI18nInstance(instance);
   }
 });
+
+it.each(fixture.dismiss)("keeps graph connection keys local composing=$composing", ({ composing, open }) => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const dispatch = vi.fn();
+  render(graphHost(true, "flow", nodes, dispatch));
+  const trigger = screen.getByTestId("flow-connect-open");
+  fireEvent.click(trigger);
+  const field = screen.getByTestId("flow-connect-source-node");
+  expect(field.closest("[data-graph-controls]")?.hasAttribute("data-shared-border-frame")).toBe(true);
+  fireEvent.keyDown(field, { key: "Escape", isComposing: composing });
+  expect(trigger.getAttribute("aria-expanded")).toBe(String(open));
+  expect(document.activeElement).toBe(open ? field : trigger);
+});

@@ -1,0 +1,55 @@
+{
+  "status": "proposed-not-production",
+  "profile": "block5d.catalog.v1",
+  "maxWireBytes": 16384,
+  "maxStoredUrlBytes": 1000000,
+  "catalog": {
+    "uri": "/mesh/🧊️capsule_J.glb",
+    "source": "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/💊️capsules/🪝️j/🧊️capsule_J.glb",
+    "bytes": 128728,
+    "sha256": "aa2ac5ae3306b48f3001668e250b0f774a3bf29c56c28440130c2b2de5518592"
+  },
+  "inline": {
+    "source": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔨️modules/🃏️card/🧩️extensions/🧊️model/🧫️fixtures/blocks.glb",
+    "bytes": 792,
+    "sha256": "445dee2ef790508e6e0133fc3952e68c0b3c08a70096c874c7af6b3d1f94ce57",
+    "mime": "model/gltf-binary",
+    "representationId": "owned-preview"
+  },
+  "refusals": [
+    {
+      "case": "unresolved-blob-reference",
+      "uri": "semio-blob:missing",
+      "outcome": "unsupported-byte-reference",
+      "mutations": 0
+    },
+    {
+      "case": "unregistered-package",
+      "uri": "/mesh/not-in-catalog.glb",
+      "outcome": "unresolved-package-asset",
+      "mutations": 0
+    },
+    {
+      "case": "untrusted-http",
+      "uri": "https://example.invalid/mesh.glb",
+      "outcome": "unsupported-byte-reference",
+      "mutations": 0
+    },
+    {
+      "case": "invalid-inline",
+      "uri": "data:model/gltf-binary;base64,AAAA",
+      "outcome": "invalid-inline-glb",
+      "mutations": 0
+    },
+    {
+      "case": "embedded-glb-external-resource",
+      "outcome": "unsupported-external-resource",
+      "mutations": 0
+    },
+    {
+      "case": "encoded-wire-over-limit",
+      "outcome": "ownership-limit",
+      "mutations": 0
+    }
+  ]
+}

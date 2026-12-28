@@ -1,0 +1,22 @@
+[
+  {
+    "change": "append",
+    "expected": true
+  },
+  {
+    "change": "relocatedEntry",
+    "expected": false
+  },
+  {
+    "change": "occupiedPath",
+    "expected": false
+  },
+  {
+    "change": "duplicateTitle",
+    "expected": false
+  },
+  {
+    "change": "staleMetadata",
+    "expected": false
+  }
+]

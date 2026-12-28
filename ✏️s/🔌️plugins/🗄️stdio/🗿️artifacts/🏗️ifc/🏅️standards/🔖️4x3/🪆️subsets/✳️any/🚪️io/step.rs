@@ -24,7 +24,7 @@ pub use native::Ifc4x3IntoTxtNative;
 mod reading;
 #[path="native-step-import.rs"]
 mod importing;
-pub use reading::{read as receive_ifc4x3_step_txt,NativeStepReadError};
+pub use reading::{read as receive_ifc4x3_step_txt,read_owned as receive_ifc4x3_step_owned,NativeStepReadError,OwnedStepUtf8,OwnedUtf8Borrow};
 pub use importing::TxtIntoIfc4x3Native;
 
 /// 🫴️ Publishes natural STEP inside the UTF-8 artifact envelope through the original encoder owner.

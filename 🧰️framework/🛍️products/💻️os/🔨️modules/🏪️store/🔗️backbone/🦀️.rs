@@ -115,10 +115,15 @@ pub const BACKBONE_CHANNEL_MAXIMUM_MESSAGES: usize = semio_os_spr::DOCUMENT_BACK
 pub const BACKBONE_CHANNEL_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES;
 
 pub fn decode_backbone_message_exact(bytes: &[u8]) -> Result<BackboneMessage, VcsError> {
-    if bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES {
-        return Err(VcsError::Deserialize("backbone message exceeds its fixed byte cap".into()));
+    let over = || VcsError::Deserialize("backbone message exceeds its fixed byte cap".into());
+    if bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES.max(BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) {
+        return Err(over());
     }
-    BackboneMessage::decode_op(bytes).map_err(|error| VcsError::Deserialize(error.to_string()))
+    let message = BackboneMessage::decode_op(bytes).map_err(|error| VcsError::Deserialize(error.to_string()))?;
+    if matches!(message, BackboneMessage::Genesis { .. }) && bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES {
+        return Err(over());
+    }
+    Ok(message)
 }
 
 pub fn decode_hot_backbone_message_exact(bytes: &[u8]) -> Result<BackboneMessage, VcsError> {

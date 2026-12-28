@@ -95,10 +95,10 @@ export class RepoScript extends Script {
     const {cadPreGraphDependencyOwnerV1}=await import("./🧭️invocation/📦️cad-dependencies/🟦️.ts"),dependencyOwner=cadPreGraphDependencyOwnerV1(args,process.env.HUB_CAD_ROOT_E2E==="1");
     if(dependencyOwner){const {prepareJavascriptDependencies}=await import("../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{withGrowableJavascriptDependencyStorageV1}=await import("../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🌿️storage/🟦️.ts"),control=createIssuedResourceControlV1(this.invocation,"hub:pregraph-dependencies",0);await withGrowableJavascriptDependencyStorageV1(this.repoRoot,this.invocation,control,(store,actual)=>prepareJavascriptDependencies("sync",this.repoRoot,store,actual,{kind:"scopes",owners:[dependencyOwner]}));}
     const {runRepoInvocationV1}=await import("./🧭️invocation/🏃️run/🟦️.ts");
-    await runRepoInvocationV1({root:this.repoRoot,args,signal:this.invocation.control.signal,execute:async(verifiedPlanBytes,phase)=>{
+    await runRepoInvocationV1({root:this.repoRoot,args,environment:scriptInvocationEnvironment(this.invocation,process.env),signal:this.invocation.control.signal,execute:async(verifiedPlanBytes,phase,environment)=>{
       const {admitPlannedTaskExecutionV1}=await import("./🧭️invocation/🏃️run/🎫️admission/🟦️.ts");
       const control=createIssuedResourceControlV1(this.invocation,"repository:command",0);
-      await admitPlannedTaskExecutionV1(this.repoRoot,control,phase?.needsDependencies);
+      await admitPlannedTaskExecutionV1(this.repoRoot,control,phase?.needsDependencies,environment);
       if(phase?.residentInputs){
         const {source,hash,size,target}=phase.residentInputs;
         const {nativeResidentTaskInputsV1}=await import("./🕸️graph/🔍️projection/📡️worker/🟦️.ts");
@@ -110,7 +110,7 @@ export class RepoScript extends Script {
           return;
         }
       }
-      await runOwnedBuildInvocationV1(this.repoRoot,args,this.invocation,control,verifiedPlanBytes,phase?.verifiedTaskExecution,this.originalRoot);
+      await runOwnedBuildInvocationV1(this.repoRoot,args,this.invocation,control,verifiedPlanBytes,phase?.verifiedTaskExecution,this.originalRoot,environment);
     }});
   }
 }

@@ -1,0 +1,72 @@
+{
+ "cases": [
+  {
+   "name": "listed values",
+   "legend": {
+    "attribute": "kind",
+    "rows": [
+     {
+      "color": "#56b4e9",
+      "values": [
+       "office",
+       "depot"
+      ]
+     },
+     {
+      "color": "#e69f00",
+      "values": [
+       "school"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "value ranges",
+   "legend": {
+    "attribute": "floors",
+    "rows": [
+     {
+      "color": "#440154",
+      "min": 1,
+      "max": 2.5
+     },
+     {
+      "color": "#56b4e9",
+      "min": 4,
+      "max": 4
+     },
+     {
+      "color": "#009e73",
+      "min": 1200,
+      "max": 15000
+     }
+    ]
+   }
+  },
+  {
+   "name": "yes and no",
+   "legend": {
+    "attribute": "listed",
+    "rows": [
+     {
+      "color": "#56b4e9",
+      "values": [
+       false
+      ]
+     },
+     {
+      "color": "#e69f00",
+      "values": [
+       true
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "no legend",
+   "legend": null
+  }
+ ]
+}

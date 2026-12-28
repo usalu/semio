@@ -268,7 +268,7 @@ mod laws {
         for case in corpus()["invalid"].as_array().unwrap().iter().filter(|case| case.get("stage").is_none()) {
             let value = semio_framework_value::DslValue::from(&case["wire"]);
             let slot = RefCell::new(None);
-            admit(&slot, Some(semio_os_kernel::pack_rt::encode_wire_value(&value)), roomy(), false, false);
+            admit(&slot, Some(semio_os_pack::pack_rt::encode_wire_value(&value)), roomy(), false, false);
             assert!(take(&slot).is_err(), "{}", case["reason"]);
         }
     }

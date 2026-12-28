@@ -51,6 +51,14 @@ export async function readCasPinsV1(root:string,nowMs:number):Promise<Map<string
  return pinned;
 }
 
+/** 🔖️ A fingerprint of the pin files (name, inode, size and time of change), read without opening them: pins are published by rename, so it differs whenever a holder pinned or released anything. */
+export async function stampCasPinsV1(root:string):Promise<string>{
+ const directory=casPinDirectoryV1(root);let names:string[];
+ try{names=await readdir(directory);}catch{return "";}
+ const rows=await Promise.all(names.filter(name=>name.endsWith(".json")&&!name.startsWith(".")).sort().map(async name=>{try{const info=await lstat(join(directory,name));return `${name}:${info.ino}:${info.size}:${info.mtimeMs}`;}catch{return name;}}));
+ return rows.join("|");
+}
+
 /** 📏️ Counts bytes newly protected since a census, conservatively including renewed holders and stopping at the offered amount. */
 export async function casPinnedBytesSinceV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,sinceMs:number,knownHolders:ReadonlySet<string>,nowMs:number,limit:number):Promise<number>{
  const directory=casPinDirectoryV1(root),digests=new Set<string>();let names:string[];

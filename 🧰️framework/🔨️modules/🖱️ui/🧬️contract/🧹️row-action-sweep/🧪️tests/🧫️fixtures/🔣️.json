@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "one row keeps its arguments", "rows": [{ "ids": ["a"] }], "merged": { "ids": ["a"] } },
+    { "name": "three rows join their ids in drag order", "rows": [{ "ids": ["c"] }, { "ids": ["b"] }, { "ids": ["a"] }], "merged": { "ids": ["c", "b", "a"] } },
+    { "name": "a layer listed twice is named once", "rows": [{ "ids": ["a"] }, { "ids": ["a", "b"] }], "merged": { "ids": ["a", "b"] } },
+    { "name": "equal single values stay", "rows": [{ "ids": ["a"], "windowId": "w" }, { "ids": ["b"], "windowId": "w" }], "merged": { "ids": ["a", "b"], "windowId": "w" } },
+    { "name": "differing single values cannot be one dispatch", "rows": [{ "id": "a" }, { "id": "b" }], "merged": null },
+    { "name": "differing members cannot be one dispatch", "rows": [{ "ids": ["a"] }, { "ids": ["b"], "windowId": "w" }], "merged": null },
+    { "name": "no row is no dispatch", "rows": [], "merged": null }
+  ]
+}

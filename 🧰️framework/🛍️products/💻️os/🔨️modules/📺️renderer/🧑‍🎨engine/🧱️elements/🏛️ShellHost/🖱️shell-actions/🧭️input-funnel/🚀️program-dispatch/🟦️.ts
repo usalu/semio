@@ -3,7 +3,7 @@ import { busySignV1 } from "../../../⏳️busy-sign/🟦️.ts";
 /** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
-import { RELEASE_MARK_V1, toolChoiceV1 } from "../../../🧰️tool-choice/🟦️.ts";
+import { RELEASE_MARK_V1, noteCanvasReleaseV1 } from "../../../🧰️tool-choice/🟦️.ts";
 import { loadInterruptionTextV1 } from "../../../🔀️document-switch/🟦️.ts";
 import { resolveManifestLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { noteShellOperationCauseV1, settleShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
@@ -24,7 +24,7 @@ import historyLabels from "./🔣️.json" with { type: "json" };
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
-import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, watchOperationStallV1, operationProgressedV1, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
 import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
@@ -114,8 +114,9 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
         if (terminal !== undefined) {
           const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
             let done = false;
-            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; clearTimeout(watchdog); clearInterval(ownerCheck); resolve(value); };
-            const watchdog = setTimeout(() => finish(null), OPERATION_SETTLE_WATCHDOG_MS);
+            const lane = `actor:${targetSession.instanceId}`;
+            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; stop(); if (value !== null) operationProgressedV1(lane, started.operation); clearInterval(ownerCheck); resolve(value); };
+            const stop = watchOperationStallV1(lane, started.operation, () => finish(null));
             const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
             void terminal!.then(finish);
           });
@@ -131,7 +132,11 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
-      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
+      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE) {
+        if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
+        if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, core.uiLocaleRef.current), "warning", STALE_FAULT_CODE);
+        return refuse("not-applied", STALE_FAULT_CODE, true);
+      }
       const authenticated = browserActorAuthenticatedRejectionV1(actionError);
       const guestRefusal = authenticated === undefined ? null : guestRefusalFaultV1(authenticated);
       if (guestRefusal !== null) {
@@ -214,7 +219,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   const entries = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
   const enteredBefore = gesture === undefined ? 0 : entries();
   const release = (action.args as Readonly<{ [RELEASE_MARK_V1]?: number }> | null | undefined)?.[RELEASE_MARK_V1];
-  if (release !== undefined) toolChoiceV1.delivers(entry.provenance.inputSeq, release);
+  if (release !== undefined) noteCanvasReleaseV1(core.activeWindowIdRef, entry.provenance.inputSeq, release);
   const historyRows = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries;
   const settleStaleTraversal = async (verb: HistoryVerbV1, before: ShellHistoryProjectionV1["entries"], commit?: InputCommitReceiptV1): Promise<InputOutcomeV1> => {
     await refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
@@ -222,12 +227,21 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(localizedLabelTextV1(historyLabels.notTraversed[verb], uiLocale), "warning", historyLabels.code);
     return refuse("not-applied", historyLabels.code, true);
   };
+  const overtaken = (): InputOutcomeV1 => {
+    if (inputActionNotifiesV1(entry.provenance.origin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, uiLocale), "warning", STALE_FAULT_CODE);
+    return refuse("not-applied", STALE_FAULT_CODE, true);
+  };
+  let held: (() => void) | undefined;
   try {
+    const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
+    const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
+    if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person);
+    else if (person) await plugin.commitTurn?.(targetSession.instanceId);
+    else await plugin.commitSettled?.(targetSession.instanceId);
     for (let attempt = 0; ; attempt += 1) {
       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
       let task: ReturnType<typeof beginDispatchedOperationTaskV1> | undefined;
       let taskAdmitted = false;
-      let release: (() => void) | undefined;
       let atWork: (() => void) | undefined;
       try {
       task = lifecycle?.taskTitle === undefined ? undefined : beginDispatchedOperationTaskV1({
@@ -238,18 +252,14 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const rowsBefore = historyRows();
       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       if (entry.provenance.origin === "user" && action.action !== "canvasPointerMove" && action.action !== "setCamera") atWork = busySignV1.begin();
-      const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
-      const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
-      if (commits) release = await plugin.commitHold?.(targetSession.instanceId, person);
-      else if (person) await plugin.commitTurn?.(targetSession.instanceId);
-      else await plugin.commitSettled?.(targetSession.instanceId);
       try {
         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
       } catch (invokeError) {
         const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
         if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
-        if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
-        throw invokeError;
+        if (!(invokeError instanceof SemioFaultError) || invokeError.fault.code !== STALE_FAULT_CODE) throw invokeError;
+        if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
+        return overtaken();
       }
       const startedOperation = startedTypedOperationV1(response.output);
       releaseSourceWork?.admit(startedOperation?.operation);
@@ -275,7 +285,6 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
       task?.settle(completion);
       atWork?.();
-      release?.();
       if (action.action === "canvasPointerUp" || response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) plugin.committed?.(targetSession.instanceId);
       if (startedOperation !== undefined && completion !== null) settleShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, completion.fault !== undefined);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
@@ -286,6 +295,8 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
         continue;
       }
+      held?.();
+      if (completion?.fault?.fault.code === STALE_FAULT_CODE) return programInputResultV1(overtaken(), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
       if (completion?.fault !== undefined) gesture?.lost();
       else if (response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) gesture?.kept();
       else gesture?.answered(() => entries() > enteredBefore);
@@ -305,7 +316,6 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       } finally {
         if (!taskAdmitted) task?.end();
         atWork?.();
-        release?.();
         lane?.();
       }
     }
@@ -346,6 +356,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     if (propagateFailure) throw actionError;
     return outcome;
   } finally {
+    held?.();
     releaseClipboard?.();
     releaseSourceWork?.finish();
     releaseActionWork();

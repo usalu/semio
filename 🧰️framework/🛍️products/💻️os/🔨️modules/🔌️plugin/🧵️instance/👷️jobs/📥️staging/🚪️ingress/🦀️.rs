@@ -175,15 +175,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
         validate_ui_dispatch_classification("owner", verb, declaration)
     }
 
-    /// 🧾️ A settled typed operation that published no document lane and no shared-config lane still
-    /// owes the history panel one row, on the admitting completion: `dispatch_emit`'s empty
-    /// `artifact_mutations` branch files the verb under its declared kind (`View` for `select`,
-    /// `Mutation` for a reducer that emitted nothing, `edit_id: None`). Recording that row only from
-    /// retirement lands it after [`Self::take_typed_operation_completion`] has built `history_patch`,
-    /// so the row surfaced on the next command. Both the completion take and
-    /// [`Self::retire_typed_operation_unit`] call this; `command_logged` makes the second a no-op.
-    /// Silent for a faulted operation, exactly as `dispatch_emit`'s `Err` path is, and for a `View`
-    /// whose only durable emission is the per-window config lane — an orbit tick is not a command.
+    /// 🧾️ A settled typed operation that published no document and no shared-config lane still owes the history panel one row under its declared kind, before [`Self::take_typed_operation_completion`] builds `history_patch`.
+    /// The completion take and [`Self::retire_typed_operation_unit`] both call this; `command_logged` makes the second a no-op. Silent for a faulted operation and for a `View` that emitted only per-window config.
     pub fn record_settled_typed_operation_command(&mut self, history: &mut CommandHistory<A>, host_events: &mut HostEvents, operation_id: u64) {
         if host_events.host_event_operations.remove(&operation_id) {
             if let Some(operation) = self.tool_operations.get_mut(operation_id) {

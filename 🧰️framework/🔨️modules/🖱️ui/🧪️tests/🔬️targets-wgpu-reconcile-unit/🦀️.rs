@@ -263,6 +263,7 @@ fn tree_item(id: &str, label: &str) -> UiTreeItemNode {
         label: Label::data(label),
         description: None,
         icon_id: None,
+        thumbnail: None,
         presence: UiPresence::default(),
         default_open: None,
         action: None,

@@ -1,0 +1,27 @@
+{
+  "prefixHex": "aabbcc",
+  "packHex": "000102030405060708090a0b0c0d0e0f10",
+  "turns": [
+    {
+      "work": 8,
+      "copyPayload": 4,
+      "expected": 4
+    },
+    {
+      "work": 2,
+      "copyPayload": 8,
+      "expected": 2
+    },
+    {
+      "work": 8,
+      "copyPayload": 0,
+      "expected": 0
+    },
+    {
+      "work": 64,
+      "copyPayload": 64,
+      "expected": 11
+    }
+  ],
+  "expectedPackHex": "000102030405060708090a0b0c0d0e0f10"
+}

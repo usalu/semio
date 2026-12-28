@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { useCanvasAppearanceSync, useShellScopeOptional } from "@semio-tech/ui-react";
 import { TEXT_EDITOR_TYPING_HOST_SIGNALS } from "@semio-tech/framework";
-import { publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1, publishLocalActiveToolV1 } from "../../👕️canvas-presence/🟦️.ts";
+import { publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { installTextEditorCaretCadenceV1, type TextEditorCaretCadenceV1 } from "../⏱️caret-cadence/🟦️.ts";
 import type { EditorCore1 } from "../🧰️surface-state-and-delivery/🟦️.ts";
 
@@ -15,7 +15,7 @@ import type { EditorCore1 } from "../🧰️surface-state-and-delivery/🟦️.t
  * idle bound is never lost to a closed tab), and when the editor unmounts.
  */
 export function useEditorSessionPresence(core: EditorCore1) {
-  const { deliver, readOnlyRef, sessionRef, surfaceId, syncSession, typingRef , presenceRuntimeKey } = core;
+  const { deliver, readOnlyRef, sessionRef, surfaceId, syncSession, typingRef, presenceRuntimeKey } = core;
   const [sessionEpoch, setSessionEpoch] = useState(0);
 
   useEffect(() => {
@@ -51,7 +51,6 @@ export function useEditorSessionPresence(core: EditorCore1) {
         size: [rect?.width ?? 0, rect?.height ?? 0],
         ...(world?.x == null || world?.y == null ? {} : { pointer: [world.x, world.y, 0] as const }),
       });
-      publishLocalActiveToolV1(presenceRuntimeKey, "edit");
     } catch {
       return;
     }

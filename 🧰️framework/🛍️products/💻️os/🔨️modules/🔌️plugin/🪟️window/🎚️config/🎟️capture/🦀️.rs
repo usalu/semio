@@ -38,7 +38,7 @@ impl OriginalWindowConfigCapture{
   if explicit.is_some_and(|(_,kind)|kind!=window.window_kind_id){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"declared Window config target has the wrong kind").into())}
   let Some(owner)=registry.owners.get_mut(window.window_kind_id.as_str())else{if explicit.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"declared Window config target has no registered owner").into())}return self.mark_ready(cx)};
   if self.authority.is_none(){if !owner.ensure_partition(target,cx)?{return Ok(false)}owner.capture_original_header(target,cx,&mut self.authority)?;return Ok(false)}
-  let authority=self.authority.as_mut().unwrap();let current=owner.borrow(target).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"captured original Window partition is absent"))?;if current.authority!=authority.snapshot.authority||current.generation!=authority.generation||current.revision!=authority.revision{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native Window capture partition frontier changed").into())}
+  let authority=self.authority.as_mut().unwrap();
   if self.address.advance(&[target,&window.window_kind_id],&mut[&mut authority.window_id,&mut authority.window_kind_id],self.body,cx)?{return self.mark_ready(cx)}Ok(false)
  }
  fn mark_ready(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{unit(cx,RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()},||{self.ready=true;Ok(())})?;Ok(self.ready)}

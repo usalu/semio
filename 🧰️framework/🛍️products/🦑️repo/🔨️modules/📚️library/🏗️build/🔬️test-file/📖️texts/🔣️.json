@@ -126,6 +126,10 @@
       "en": "[test-file] {file}: the repo tool of this machine cannot run ({detail}), so managed tools {tools} cannot be checked or prepared here; not verified",
       "de": "[test-file] {file}: das repo-Werkzeug dieser Maschine lässt sich nicht ausführen ({detail}), verwaltete Werkzeuge {tools} können hier weder geprüft noch bereitgestellt werden; nicht verifiziert"
     },
+    "run.needs-no-room": {
+      "en": "[test-file] {file}: not enough room to install {tools} on this machine ({detail}); not verified",
+      "de": "[test-file] {file}: kein Platz, um {tools} auf dieser Maschine zu installieren ({detail}); nicht verifiziert"
+    },
     "run.start": {
       "en": "[test-file] {index}/{total} {file} ({mode} {suite})",
       "de": "[test-file] {index}/{total} {file} ({mode} {suite})"
@@ -267,8 +271,8 @@
       "de": "[betroffen] Keine Testdatei ist von den geänderten Dateien betroffen."
     },
     "affected.too-wide": {
-      "en": "The changed files select {count} test files, more than the {maximum} one call may run; name the tests to run with repo test-file <path>... or split the change.",
-      "de": "Die geänderten Dateien wählen {count} Testdateien, mehr als die {maximum}, die ein Aufruf ausführen darf; nenne die auszuführenden Tests mit repo test-file <Pfad>... oder teile die Änderung."
+      "en": "The changed files select more than {maximum} test files, the most one call may run; name the tests to run with repo test-file <path>... or split the change.",
+      "de": "Die geänderten Dateien wählen mehr als {maximum} Testdateien, so viele darf ein Aufruf höchstens ausführen; nenne die auszuführenden Tests mit repo test-file <Pfad>... oder teile die Änderung."
     },
     "run.not-verified": {
       "en": "[test-file] {file} is not verified: no machine has {missing}",
@@ -277,6 +281,42 @@
     "run.provisioned": {
       "en": "[test-file] {file}: provisioned {tools} through the repository tool setup",
       "de": "[test-file] {file}: {tools} über das Werkzeug-Setup des Repositorys bereitgestellt"
+    },
+    "row.not-run-fault": {
+      "en": "NOT RUN (no test result; this is not a failure)  {file} ({suite}: the test program ended without any test result, {end})",
+      "de": "NICHT AUSGEFÜHRT (kein Testergebnis; das ist kein Fehlschlag)  {file} ({suite}: das Testprogramm endete ohne jedes Testergebnis, {end})"
+    },
+    "run.program-fault": {
+      "en": "[test-file] {file}: the test program ended without any test result ({end}); this is not a test failure. Cause: {cause}",
+      "de": "[test-file] {file}: das Testprogramm endete ohne jedes Testergebnis ({end}); das ist kein fehlgeschlagener Test. Ursache: {cause}"
+    },
+    "run.failed-cause": {
+      "en": "[test-file] {file} failed: {cause}",
+      "de": "[test-file] {file} fehlgeschlagen: {cause}"
+    },
+    "run.output-empty": {
+      "en": "[test-file] {file}: the test program printed nothing",
+      "de": "[test-file] {file}: das Testprogramm hat nichts ausgegeben"
+    },
+    "end.signal": {
+      "en": "ended by signal {signal}",
+      "de": "durch Signal {signal} beendet"
+    },
+    "end.exit": {
+      "en": "exit code {code}",
+      "de": "Exit-Code {code}"
+    },
+    "end.unstarted": {
+      "en": "it never started",
+      "de": "es ist nie gestartet"
+    },
+    "table.verdict-not-run-fault": {
+      "en": "no result",
+      "de": "kein Ergebnis"
+    },
+    "run.remote-fault": {
+      "en": "[test-file] {file}: the test program gave no result on {origin}; asking another worker",
+      "de": "[test-file] {file}: das Testprogramm gab auf {origin} kein Ergebnis; ein anderer Worker wird gefragt"
     },
     "row.not-run": {
       "en": "not run  {file} ({suite}: stopped after the first failure)",

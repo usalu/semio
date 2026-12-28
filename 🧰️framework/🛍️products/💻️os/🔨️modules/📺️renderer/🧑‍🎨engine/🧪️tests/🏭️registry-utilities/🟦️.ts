@@ -27,13 +27,26 @@ describe("registry-derived utilities and activation (P5)", () => {
     { id: "brush", label: "Brush", iconId: "paintbrush", group: "paint", category: "utilities", allowsActionsWhileActive: false },
     { id: "erase", label: "Erase", iconId: "eraser", group: "paint", category: "utilities", allowsActionsWhileActive: false },
   ];
-  const app = { controllerId: "draw", utilities } satisfies Pick<AppDefinition, "controllerId" | "utilities">;
+  const app = { controllerId: "draw", utilities, utilityGroups: {} };
 
   it.each(["en", "de"] as const)("names a utility group by the declared group label in %s", (locale) => {
     const declared = utilityGroupLabelFixture.utilities as unknown as UtilityDefinition[];
-    const nodes = resolveUtilityNodes({ controllerId: "draw", utilities: declared }, { utilities: declared.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
+    const nodes = resolveUtilityNodes({ ...app, utilities: declared }, { utilities: declared.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
     const group = nodes.find((node) => node.id === "group:shapes");
     expect(group && group.kind === "collection" ? group.label : undefined).toBe(utilityGroupLabelFixture.groupLabel[locale]);
+  });
+
+  it.each(["en", "de"] as const)("names a partial group from the app registry without exposing other panes’ controls in %s", (locale) => {
+    const { utilities, utilityGroups, paneCases } = utilityGroupLabelFixture;
+    for (const { visible, expected, omitInline } of paneCases) {
+      const declared = utilities.map(({ groupLabel, ...utility }) => omitInline ? utility : { ...utility, groupLabel });
+      const registry = { controllerId: "draw", utilities: declared as UtilityDefinition[], utilityGroups };
+      const nodes = resolveUtilityNodes(registry, { utilities: visible } as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
+      expect(nodes).toHaveLength(1);
+      const node = nodes[0]!;
+      expect("label" in node && node.label).toBe(expected[locale]);
+      expect((node.kind === "collection" ? node.children : [node]).map(entry => entry.id)).toEqual(visible);
+    }
   });
 
   it("offers each window only its declared utilities in first-reference order", () => {
@@ -48,7 +61,7 @@ describe("registry-derived utilities and activation (P5)", () => {
   });
 
   it("derives grouped utility nodes with the active utility pressed and a setActiveUtility onChange tagged by window", () => {
-    const nodes = resolveUtilityNodes(app, { utilities: utilities.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, "brush", "w1");
+    const nodes = resolveUtilityNodes(app, { utilities: utilities.map(utility => utility.id) } as unknown as Pick<AppWindowKindDefinition, "utilities">, "brush", "w1", undefined, "native", "en");
     const select = nodes.find((node) => node.id === "select");
     expect(select && select.kind === "toggle" ? select.pressed : undefined).toBe(false);
     const paint = nodes.find((node) => node.id === "group:paint");
@@ -60,7 +73,7 @@ describe("registry-derived utilities and activation (P5)", () => {
 
   it("shows the window kind's authored initial utility pressed until the register is written, and keeps an explicit clear cleared", () => {
     const kind = { utilities: ["select", "brush"], initialUtilityId: "select" } as unknown as Pick<AppWindowKindDefinition, "utilities" | "initialUtilityId">;
-    const pressedIds = (active: string | null | undefined) => resolveUtilityNodes(app, kind, active, "w1").flatMap((node) => (node.kind === "collection" ? node.children : [node])).filter((node) => node.kind === "toggle" && node.pressed).map((node) => node.id);
+    const pressedIds = (active: string | null | undefined) => resolveUtilityNodes(app, kind, active, "w1", undefined, "native", "en").flatMap((node) => (node.kind === "collection" ? node.children : [node])).filter((node) => node.kind === "toggle" && node.pressed).map((node) => node.id);
     expect(pressedIds(undefined)).toEqual(["select"]);
     expect(pressedIds("brush")).toEqual(["brush"]);
     expect(pressedIds(null)).toEqual([]);

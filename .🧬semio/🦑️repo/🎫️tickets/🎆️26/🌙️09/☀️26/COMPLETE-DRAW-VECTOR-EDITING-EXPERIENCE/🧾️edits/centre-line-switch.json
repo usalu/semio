@@ -1,0 +1,48 @@
+{
+ "plan": "centre-line-switch",
+ "owner": "a063",
+ "after": [
+  "centre-line-placement"
+ ],
+ "complete": true,
+ "note": "Strokes are held as centre lines (one point per vertex); quads and octagons are built only for placement. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-switch-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "Contour(StrokeContour)}",
+   "replace": "Contour(StrokeContour),Flag(bool)}\nimpl From<bool> for PaintRefused{fn from(value:bool)->Self{Self::Flag(value)}}"
+  },
+  {
+   "id": "centre-line-switch-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "\"contours\"=>{if self.style.is_none(){self.phase=\"cleanup\";}else if let Some(c)=self.flat.get(self.at){",
+   "replace": "\"contours\"=>{if self.style.is_none(){self.phase=\"cleanup\";}else if !self.input.outline{\n   let regions=self.regions.as_mut().ok_or_else(DocumentSceneError::held)?;\n   if let Some(c)=self.flat.get(self.at){\n    if self.point==0{if !paint_slot(&mut regions.lines,65536,work,effect)?||!paint_slot(&mut regions.closed,65536,work,effect)?{return Ok(false);}paint_push(&mut regions.lines,Vec::new(),work,&mut self.refused)?;paint_push(&mut regions.closed,c.closed,work,&mut self.refused)?;self.point=1;}\n    else if self.point<=c.points.len(){let p=c.points[self.point-1];if !p.into_iter().all(valid){return Err(\"drawing.operation.painted-preparation-exceeds-coordinate-limit\".into());}let target=regions.lines.last_mut().ok_or_else(DocumentSceneError::held)?;if !paint_slot(target,262144,work,effect)?{return Ok(false);}paint_push(target,p,work,&mut self.refused)?;self.point+=1;}\n    else{self.at+=1;self.point=0;}\n   }else{\n    let style=self.style.as_ref().ok_or_else(DocumentSceneError::held)?;\n    regions.half=style.width/2.0;regions.miter_limit=style.miter_limit;\n    regions.cap=match style.cap{StrokeGeometryCap::Butt=>0,StrokeGeometryCap::Round=>1,StrokeGeometryCap::Square=>2};\n    regions.join=match style.join{StrokeGeometryJoin::Miter=>0,StrokeGeometryJoin::Round=>1,StrokeGeometryJoin::Bevel=>2};\n    self.at=0;self.point=0;self.phase=\"lineAccount\";\n   }\n  }else if let Some(c)=self.flat.get(self.at){"
+  },
+  {
+   "id": "centre-line-switch-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "\"strokeAccount\"=>{",
+   "replace": "\"lineAccount\"=>{let limits=(self.input.limits.max_points,self.input.limits.max_contours);let regions=self.regions.as_mut().ok_or_else(DocumentSceneError::held)?;\n   if self.at>=regions.lines.len(){self.phase=\"cleanup\";self.step_prepared=true;return Ok(false);}\n   if self.point==0{regions.contours+=1;regions.points+=regions.lines[self.at].len();if regions.points>limits.0{return Err(\"drawing.operation.painted-preparation-exceeds-point-limit\".into());}if regions.contours>limits.1{return Err(\"drawing.operation.painted-preparation-exceeds-contour-limit\".into());}self.point=1;}\n   else if self.point<=regions.line_slots(self.at){if let Some(piece)=regions.line_piece(self.at,self.point-1){for &[x,y] in piece.corners(){regions.bounds=Some(regions.bounds.map_or([x,y,x,y],|b|[b[0].min(x),b[1].min(y),b[2].max(x),b[3].max(y)]));}}self.point+=1;}\n   else{self.at+=1;self.point=0;}},\n  \"strokeAccount\"=>{"
+  },
+  {
+   "id": "centre-line-switch-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "\"strokeAccount\" if self.regions.as_ref()",
+   "replace": "\"lineAccount\" if self.regions.as_ref().is_none_or(|regions|self.at>=regions.lines.len())=>true,\"strokeAccount\" if self.regions.as_ref()"
+  },
+  {
+   "id": "centre-line-switch-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "let(scene,_)=finish(plan,4096,limits());\n let clickable",
+   "replace": "let(scene,_)=finish(plan,4096,limits());\n let tight=PaintedSceneLimits{max_points:50_000,..limits()};\n let clickable"
+  },
+  {
+   "id": "centre-line-switch-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": " assert!((100..1000).contains(&clickable),\"{clickable} strokes can be clicked\");\n assert!(scene.counts.points<=limits().max_points&&scene.unpicked());\n close(scene,4096);",
+   "replace": " assert_eq!(clickable,1000,\"centre lines hold every stroke\");\n assert!(scene.counts.points<=limits().max_points&&!scene.unpicked());\n close(scene,4096);\n let(close_plan,plan)=original_vector::prepare(&document,DocumentSceneLimits::default(),DocumentAlgorithmLimits::default());close_plan.close();\n let(scene,_)=finish(plan,4096,tight);\n assert!(scene.counts.points<=50_000&&scene.unpicked()&&scene.geometry.len()==1000,\"what does not fit is only not clickable\");\n close(scene,4096);"
+  }
+ ]
+}

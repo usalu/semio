@@ -1,0 +1,60 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "command-opening"
+ ],
+ "complete": true,
+ "note": "A whole-document replacement is written to the store: natural-source imports (in the commit order) and an imported document file",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "/** 📂️ Reads the files the user picks",
+   "replace": "/** 💾️ Writes every stored document of one program instance from its present state: a whole-document replacement publishes\n * no batch of its own, so nothing else would. */\nexport async function keepReplacedDocumentV1(sessions: ReadonlyMap<string, OpenDocumentSession>, handle: OpenDocumentSession[\"plugin\"] | undefined, instanceId: number): Promise<void> {\n  for (const entry of sessions.values()) if (entry.plugin === handle && entry.session.instanceId === instanceId) await entry.persistence.published();\n}\n\n/** 📂️ Reads the files the user picks"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    await sendNaturalFilesToActionV1({\n",
+   "replace": "    const release = await local?.commitHold?.(baseSession.instanceId, false);\n    try {\n    await sendNaturalFilesToActionV1({\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "        : effectOwner.browserActor?.current() === true),\n    });\n    return;",
+   "replace": "        : effectOwner.browserActor?.current() === true),\n    });\n    await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, local, baseSession.instanceId);\n    } finally {\n      release?.();\n    }\n    return;"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    if (status === \"cancelled\") transfers.notifyDocumentTransfer(\"import-cancelled\", picked[0]!.name, \"info\");\n",
+   "replace": "    if (status === \"cancelled\") transfers.notifyDocumentTransfer(\"import-cancelled\", picked[0]!.name, \"info\");\n    else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "      if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }",
+   "replace": "      if (loaded && selected === undefined) await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);\n      if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "/** 💽️ Stores the open document as it is right now",
+   "replace": "/** 📥️ Keeps a program an imported document file brought in as a stored document of its own and makes it the shown one. */\nexport async function keepImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal): Promise<void> {\n  const bound = host, schema = app.io?.artifactSchema;\n  if (bound === null || !schema || !handle.readAppDocumentArchive) return;\n  await keepInBrowserV1({\n    handle, instanceId, name, schema, signal,\n    identity: async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id,\n    archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)),\n    attach: (documentId, key) => bound.attach(handle, app, instanceId, documentId, key),\n  });\n}\n\n/** 💽️ Stores the open document as it is right now"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, shellBrowserDocumentsV1 } from",
+   "replace": "import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, keepImportedProgramV1, shellBrowserDocumentsV1 } from"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "      if (!published) throw task.signal.reason ?? new Error(\"import.publication-unavailable\");\n",
+   "replace": "      if (!published) throw task.signal.reason ?? new Error(\"import.publication-unavailable\");\n      if (shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\"))) await keepImportedProgramV1(owned.handle, owned.target.app, instanceId, picked.name.replace(/(\\.[^.]+)+$/, \"\"), task.signal);\n"
+  }
+ ]
+}

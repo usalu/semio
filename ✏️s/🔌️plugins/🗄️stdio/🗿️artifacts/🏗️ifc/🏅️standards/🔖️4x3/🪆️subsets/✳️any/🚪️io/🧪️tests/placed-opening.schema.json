@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "host",
+    "openings",
+    "volume"
+  ],
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "host": {
+      "$ref": "#/$defs/operand"
+    },
+    "openings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/operand"
+      }
+    },
+    "volume": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "$defs": {
+    "operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "item"
+      ],
+      "properties": {
+        "product": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "item": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

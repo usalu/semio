@@ -18,9 +18,10 @@ pub const REQUEST_ACTION: &str = "importTerrain";
 pub const FILE_ACTION: &str = "importTerrainFile";
 pub const EXPORT_ACTION: &str = "exportTerrainFile";
 pub const MAX_PAYLOAD_BYTES: usize = exchange::MESH_FILE_MAXIMUM_BYTES as usize / 3 * 4 + 256;
-/// 📡️ The wire bound of the terrain file job: the largest ASCII Grid with its line breaks escaped, above any mesh data URL.
-pub(crate) const MAX_WIRE_BYTES: usize = 2 * import_elevation::MAX_FILE_BYTES as usize + 8_192;
-const _: () = assert!(MAX_WIRE_BYTES > MAX_PAYLOAD_BYTES);
+/// 📡️ The wire bound of the terrain file job: the largest elevation payload, above an ASCII Grid with its line breaks escaped
+/// and any mesh data URL.
+pub(crate) const MAX_WIRE_BYTES: usize = import_elevation::MAX_PAYLOAD_BYTES + 8_192;
+const _: () = assert!(MAX_WIRE_BYTES > MAX_PAYLOAD_BYTES && MAX_WIRE_BYTES > 2 * import_elevation::MAX_FILE_BYTES as usize);
 const MAX_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 const IMPORT_STAGE: &str = "terrain-mesh-import";
 const EXPORT_STAGE: &str = "terrain-mesh-export";
@@ -50,7 +51,15 @@ pub const DROP_EXTENSIONS: [&str; 9] = [".gltf", ".glb", ".obj", ".stl", ".ply",
 
 /// 🎛️ The export format picker.
 pub fn format_args() -> Vec<semio_plugin::ActionArgDef> {
-    let options = exchange::EXPORT_FORMATS.map(|format| semio_plugin::ActionArgOption::new(format, LocalizedLabel::native(&format.to_ascii_uppercase(), &format.to_ascii_uppercase())));
+    let options = exchange::EXPORT_FORMATS.map(|format| {
+        let [en, de] = match format {
+            "png" => ["PNG Picture", "PNG-Bild"].map(str::to_owned),
+            "heightmap-png" => ["PNG Heightmap (16 bit)", "PNG-Höhenbild (16 Bit)"].map(str::to_owned),
+            "geotiff" => ["GeoTIFF (float32, WGS84)", "GeoTIFF (Float32, WGS84)"].map(str::to_owned),
+            _ => [format.to_ascii_uppercase(), format.to_ascii_uppercase()],
+        };
+        semio_plugin::ActionArgOption::new(format, LocalizedLabel::native(&en, &de))
+    });
     vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), options.into()).required().default_value(&"glb")]
 }
 

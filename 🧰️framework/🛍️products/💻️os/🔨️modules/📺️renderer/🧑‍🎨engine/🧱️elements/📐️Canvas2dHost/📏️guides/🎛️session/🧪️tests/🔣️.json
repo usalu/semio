@@ -1,0 +1,50 @@
+{
+  "size": [800, 600],
+  "insets": { "top": 0, "left": 0 },
+  "cases": [
+    {
+      "name": "a pull from the top ruler adds a horizontal guide",
+      "camera": { "x": 0, "y": 0, "zoom": 2, "degrees": 0 },
+      "record": { "visible": true, "locked": false, "fieldLabel": "Guide Position", "items": [] },
+      "rulers": true,
+      "utility": "shapeRect",
+      "press": [400, 10],
+      "move": [400, 400],
+      "taken": true,
+      "commands": [["addGuide", { "axis": "y", "value": 50 }]]
+    },
+    {
+      "name": "a pull while guides are hidden shows them",
+      "camera": { "x": 0, "y": 0, "zoom": 1, "degrees": 0 },
+      "record": { "visible": false, "locked": false, "fieldLabel": "Guide Position", "items": [] },
+      "rulers": true,
+      "utility": "selectMarquee",
+      "press": [10, 300],
+      "move": [500, 300],
+      "taken": true,
+      "commands": [["addGuide", { "axis": "x", "value": 100 }], ["setGuidesVisible", { "pressed": true }]]
+    },
+    {
+      "name": "a turned view moves a guide in document units",
+      "camera": { "x": 0, "y": 0, "zoom": 1, "degrees": 90 },
+      "record": { "visible": true, "locked": false, "fieldLabel": "Guide Position", "items": [{ "id": "g", "axis": "x", "position": 0, "locked": false }] },
+      "rulers": false,
+      "utility": "selectMarquee",
+      "press": [400, 300],
+      "move": [400, 340],
+      "taken": true,
+      "commands": [["moveGuide", { "id": "g", "axis": "x", "value": 40 }]]
+    },
+    {
+      "name": "a drawing tool starts on a guide without grabbing it",
+      "camera": { "x": 0, "y": 0, "zoom": 1, "degrees": 0 },
+      "record": { "visible": true, "locked": false, "fieldLabel": "Guide Position", "items": [{ "id": "g", "axis": "x", "position": 0, "locked": false }] },
+      "rulers": true,
+      "utility": "shapeRect",
+      "press": [400, 300],
+      "move": [500, 300],
+      "taken": false,
+      "commands": []
+    }
+  ]
+}

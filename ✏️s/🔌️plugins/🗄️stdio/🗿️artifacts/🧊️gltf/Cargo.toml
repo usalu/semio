@@ -5,6 +5,8 @@ resolver = "2"
 members = [
     "🏅️standards/🔖️2.0/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust",
+    "🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔨️modules/💡️inference-measures/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/📦️packages/🦀️rust",
@@ -44,6 +46,7 @@ members = [
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/✅️required/➕️add/🧪️tests/🔬️t041/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🎚️morph/🔗️bind/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🎬️scene/🚚️move/🧪️tests/⬇️demotes/📦️packages/🦀️rust",
+    "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/💎️material/🏷️rename/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📃️document/🧩️change-extensions/🧪️tests/🔬️t053/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/🔤️primitive/🔗️bind/📦️packages/🦀️rust",
@@ -170,11 +173,17 @@ path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️dr
 [workspace.dependencies.semio-s-artifact-stdio-gltf-editor]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-gltf-examples]
+path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-gltf-inferences]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-gltf-model]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-gltf-viewer]
+path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-gltf-mutations]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust"

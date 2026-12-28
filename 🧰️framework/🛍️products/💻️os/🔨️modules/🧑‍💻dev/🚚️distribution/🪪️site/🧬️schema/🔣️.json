@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Static sites published from a playground variant",
+  "type": "object",
+  "additionalProperties": { "$ref": "#/$defs/site" },
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "host", "components", "text"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "host": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+        "components": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "Cargo\\.toml$" } },
+        "text": { "$ref": "#/$defs/languages" },
+        "social": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image", "width", "height"],
+          "properties": { "image": { "type": "string" }, "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 } }
+        },
+        "readme": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "de"],
+          "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
+        },
+        "notFound": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "de"],
+          "properties": { "en": { "$ref": "#/$defs/notFound" }, "de": { "$ref": "#/$defs/notFound" } }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": { "en": { "$ref": "#/$defs/text" }, "de": { "$ref": "#/$defs/text" } }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "summary", "description", "loading", "starting", "unsaved", "preview", "previewFaults"],
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "description": { "type": "string" },
+        "loading": { "type": "string" },
+        "starting": { "type": "string" },
+        "unsaved": { "type": "string" },
+        "preview": { "type": "string" },
+        "previewFaults": { "type": "string" }
+      }
+    },
+    "notFound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "message", "home"],
+      "properties": { "title": { "type": "string" }, "message": { "type": "string" }, "home": { "type": "string" } }
+    }
+  }
+}

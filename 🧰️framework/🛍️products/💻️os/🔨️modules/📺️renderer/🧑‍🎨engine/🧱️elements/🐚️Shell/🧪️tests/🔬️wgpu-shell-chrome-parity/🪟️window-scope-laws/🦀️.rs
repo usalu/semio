@@ -182,7 +182,7 @@ fn dock_sync_seeds_the_authored_instance_and_publishes_its_projection_icons() {
 #[test]
 fn an_app_wide_chord_resolves_to_the_window_that_owns_its_verb_in_the_active_mode() {
     let fixture: Value = serde_json::from_str(WINDOW_SCOPE_FIXTURE).expect("⌨️ the shared window-scope fixture parses");
-    let mut owners = 0;
+    let mut focused = 0;
     let mut unowned = 0;
     for case in fixture["chords"].as_array().expect("⌨️ fixture chord rows") {
         let app_id = case["app"].as_str().expect("⌨️ fixture app");
@@ -193,9 +193,8 @@ fn an_app_wide_chord_resolves_to_the_window_that_owns_its_verb_in_the_active_mod
         let (kind, window_id) = resolve_keybinding_target_window_v1(&app, &mounted, case["focusedWindowId"].as_str(), action_id);
         let expected_kind = match case["expectedKind"].as_str().expect("⌨️ fixture expected kind") {
             "focused" => WindowScopeTargetKindV1::Focused,
-            "owner" => WindowScopeTargetKindV1::Owner,
             other => {
-                assert_eq!(other, "unowned", "⌨️ the fixture's only three outcomes");
+                assert_eq!(other, "unowned", "⌨️ the fixture's only two outcomes");
                 WindowScopeTargetKindV1::Unowned
             }
         };
@@ -203,10 +202,10 @@ fn an_app_wide_chord_resolves_to_the_window_that_owns_its_verb_in_the_active_mod
         assert_eq!(window_id.as_deref(), case["expectedWindowId"].as_str(), "{}: target window", case["id"]);
         match kind {
             WindowScopeTargetKindV1::Unowned => unowned += 1,
-            WindowScopeTargetKindV1::Owner => owners += 1,
-            WindowScopeTargetKindV1::Focused => {}
+            WindowScopeTargetKindV1::Focused => focused += 1,
         }
         if let Some(window_id) = window_id {
+            assert_eq!(Some(window_id.as_str()), case["focusedWindowId"].as_str(), "{}", case["id"]);
             assert!(mounted.iter().any(|instance| instance.id == window_id), "{}: the target is mounted", case["id"]);
             assert!(window_action_definition(&app, &window_id, action_id).is_some(), "{}: the target declares the verb", case["id"]);
         }
@@ -216,8 +215,8 @@ fn an_app_wide_chord_resolves_to_the_window_that_owns_its_verb_in_the_active_mod
         assert_eq!(text, case["text"].as_str().expect("⌨️ fixture hint text"), "⌨️ the hint text in {}", case["locale"]);
     }
     assert_ne!(KEYBINDING_UNOWNED_LABEL_EN, KEYBINDING_UNOWNED_LABEL_DE, "🇩🇪️ the two languages are authored, not copied");
-    assert!(owners >= 4 && unowned >= 2, "⌨️ the corpus must pin both the owner hop and the hinted no-operation");
-    eprintln!("window-scope chords: {owners} owner hops, {unowned} hinted no-operations, {} hint locales, code {KEYBINDING_UNOWNED_CODE}", fixture["unownedHint"].as_array().expect("⌨️ fixture hint rows").len());
+    assert!(focused >= 2 && unowned >= 2, "⌨️ the corpus must pin both local dispatch and the unavailable action hint");
+    eprintln!("window-scope chords: {focused} focused actions, {unowned} hinted no-operations, {} hint locales, code {KEYBINDING_UNOWNED_CODE}", fixture["unownedHint"].as_array().expect("⌨️ fixture hint rows").len());
 }
 /// ⚖️ LAW: the shell's own chrome chords stay out of the app-keybinding loop, and only
 /// accelerator-carrying ones do — a bare key belongs to whichever surface has focus, which is what

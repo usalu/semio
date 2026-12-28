@@ -32,8 +32,9 @@ pub fn plan(p: &GltfUnbindMorphTargetAttributePayload, base: &GltfSnapshot) -> R
     let Some(index) = base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].0.iter().position(|(semantic, _)| semantic == &p.semantic) else {
         return Err(reject("gltf.mutation.relation-absent", "document/meshes/primitives/targets", "semantic is not bound"));
     };
-    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target_without_pair(&base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target], index));
-    Ok(GltfDiff { meshes: primitive_patch(p.mesh, p.primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() }), ..Default::default() })
+    let target = target_without_pair(&base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target], index);
+    let rows = target_replacement(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target.clone());
+    Ok(targets_diff(base, p.mesh, p.primitive, targets_with(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, target), rows))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn inverse<Op>(p: &GltfUnbindMorphTargetAttributePayload, base: &GltfSnapshot) -> Vec<Op>
@@ -47,7 +48,7 @@ where
         return Vec::new();
     };
     let accessor = base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].0[index].1;
-    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::GltfBindMorphTargetAttributePayload { mesh: p.mesh, primitive: p.primitive, target: p.target, semantic: p.semantic.clone(), accessor })];
+    let mut rows = vec![crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::bind_morph_target_attribute::GltfBindMorphTargetAttributePayload { restoring: accessor >= base.document.accessors.len(), mesh: p.mesh, primitive: p.primitive, target: p.target, semantic: p.semantic.clone(), accessor })];
     if index + 1 != base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].0.len() {
         rows.push(crate::standards::v2_0::subsets::any::schema::mutations::move_morph_target_attribute::mutation(crate::standards::v2_0::subsets::any::schema::mutations::move_morph_target_attribute::GltfMoveMorphTargetAttributePayload { mesh: p.mesh, primitive: p.primitive, target: p.target, semantic: p.semantic.clone(), position: index }));
     }

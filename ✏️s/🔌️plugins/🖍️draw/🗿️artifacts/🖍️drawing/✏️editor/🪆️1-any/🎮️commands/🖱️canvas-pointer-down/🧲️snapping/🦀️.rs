@@ -243,7 +243,7 @@ impl DrawingSession {
         self.snapping.gesture = None;
         self.snapping.guides.clear();
         self.snapping.suspended = pointer.ctrl || pointer.meta;
-        if !matches!(pointer.utility.as_str(), "selectDirect" | "editNodes" | "selectMarquee" | "selectLasso" | "trace" | "transformMove" | "booleanCombine") && !self.tool.matches("dragging") {
+        if !matches!(pointer.utility.as_str(), "selectDirect" | "editNodes" | "selectMarquee" | "selectLasso" | "trace" | "transformMove") && !self.tool.matches("dragging") {
             pointer.world = self.snap_pointer(pointer.world, pointer.shift, pointer.alt);
         }
     }

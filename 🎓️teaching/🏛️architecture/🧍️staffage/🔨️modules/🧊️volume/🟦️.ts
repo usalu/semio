@@ -76,7 +76,7 @@ export type StyleOptions = { readonly style: StyleId; readonly styling?: Styling
 export type ModelOptions = SharedModelOptions & StyleOptions & { readonly scale: number; readonly view: View };
 
 /** ⚙️ What the one document of an asset contains: the authored `scales` to include (default every authored scale, or for a style other than realistic every scale its rendition models that the asset authors; an unavailable one is refused) besides the {@link SharedModelOptions} and the {@link StyleOptions}: the body scenes are the styled bodies, the thermal and structure scenes stay realistic. */
-export type AssetModelOptions = SharedModelOptions & StyleOptions & { readonly scales?: readonly number[] };
+export type AssetModelOptions = SharedModelOptions & StyleOptions & { readonly scales?: readonly number[]; readonly modes?: readonly Mode[] };
 
 /** 🎭️ The styling a model is built with: none for realistic; for another style the styling named by the options, refused (`model-style-missing`, `model-style-mismatch`) when absent or of another style. */
 function stylingOf(options: StyleOptions): Styling | undefined {
@@ -546,13 +546,15 @@ export async function modelOf(asset: Asset, options: ModelOptions, operation: Op
 /** 🏛️ The one procedural model of an asset with every requested authored scale: one kernel scene per scale and mode (`s50-body`, `s50-thermal`, `s50-structure`, …) over the one skeleton, all seven views as variants over every scene (a view recolours the scenes of its mode and leaves the other scenes at their base look), the poses and clips once. Throws {@link ModelRequestError} for a requested scale that is not authored (`model-scale-unavailable`) and for an asset with no authored scale (`model-no-authored-scale`). */
 export async function modelOfAsset(asset: Asset, options: AssetModelOptions, operation: Operation = silentOperation): Promise<ModelDocument> {
   const styling = stylingOf(options);
+  if (options.modes !== undefined && (options.modes.length === 0 || new Set(options.modes).size !== options.modes.length || options.modes.some((mode) => !MODES.includes(mode)))) throw new ModelRequestError("model-bad-option", "modes");
+  const modes = options.modes === undefined ? MODES : MODES.filter((mode) => options.modes!.includes(mode));
   const realistic = authoredScales(asset.volumes);
   const scales = options.scales ?? (styling === undefined ? realistic : scalesOf(styling.rendition.volumes).filter((scale) => realistic.includes(scale)));
   if (scales.length === 0) throw new ModelRequestError("model-no-authored-scale", asset.id);
   const volumes = scales.map((scale) => authoredAt(asset.volumes, scale, asset.id));
   const bodies = new Map(scales.map((scale) => [scale, styling === undefined ? undefined : styledAt(styling, scale, asset.id)] as const));
   const request = resolveRequest(asset, options);
-  const instants = await instantsOf(asset, request, options, { thermal: true, structure: true }, operation);
+  const instants = await instantsOf(asset, request, options, { thermal: modes.includes("thermal"), structure: modes.includes("structure") }, operation);
   const skeleton = skeletonPlan(asset, instants, options.onSample);
   const bones = new Set(skeleton.nodes.map((n) => n.id));
   const scenes: Scene[] = [];
@@ -566,7 +568,7 @@ export async function modelOfAsset(asset: Asset, options: AssetModelOptions, ope
   const notes: Text[] = [];
   const plans: { readonly volume: AuthoredVolume; readonly mode: Mode; readonly id: Slug; readonly plan: ReturnType<typeof fragmentPlan> }[] = [];
   for (const volume of volumes)
-    for (const mode of MODES) {
+    for (const mode of modes) {
       if (operation.cancelled()) throw new CancelledError();
       await yieldToLoop();
       const styledBody = mode === "body" ? bodies.get(volume.denominator) : undefined;

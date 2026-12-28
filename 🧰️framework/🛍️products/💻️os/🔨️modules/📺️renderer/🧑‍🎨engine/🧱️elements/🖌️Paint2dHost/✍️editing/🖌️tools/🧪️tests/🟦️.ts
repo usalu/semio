@@ -2,12 +2,12 @@
 import { expect, test } from "bun:test";
 import sharp from "sharp";
 import fixture from "./🔣️.json";
-import { alignSource, retouchStrokeArgs, setRetouchSource, sourceCursorPoint, strokePreview, surfaceTools, toolRefusal, type PaintTools, type Point, type StrokeTool, type Tool } from "../🟦️.ts";
+import { alignSource, guideGeometry, retouchStrokeArgs, setRetouchSource, sourceCursorPoint, strokePreview, surfaceTools, toolRefusal, type PaintTools, type Point, type StrokeTool, type Tool } from "../🟦️.ts";
 import { LiveStroke } from "../../🖌️live-stroke/🟦️.ts";
 
 for (const row of fixture.refusals) test(`${row.tool} on ${row.target}${row.locked ? " locked" : ""} is ${row.refusal ?? "admitted"}`, () => {
   const source = row.source ? setRetouchSource(row.source, [0, 0]) : null;
-  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
+  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, visible: !("visible" in row && row.visible === false), alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
 });
 
 test("every new utility id selects its tool", () => {
@@ -45,4 +45,12 @@ test("a soft dab ramps as the fixture says in the live stroke and as sharp rende
 for (const row of fixture.previews) test(`${row.tool} preview on ${row.target}`, () => {
   const preview = strokePreview(row.tool as StrokeTool, { target: row.target as "pixels" | "mask", color: "#2878dc", maskValue: 64, opacity: 1, hardness: 0.5 });
   expect([preview.paint, preview.color, preview.blend, preview.hardness]).toEqual([row.paint, row.color, row.blend, row.hardness]);
+});
+
+test("layer placement is one transform that CSS and SVG both accept", () => {
+  for (const row of fixture.guides) {
+    const transform = guideGeometry(row.matrix, row.camera, row.viewport);
+    expect(transform).toBe(row.transform);
+    expect(transform).toMatch(/^matrix\((-?[\d.e+-]+, ){5}-?[\d.e+-]+\)$/);
+  }
 });

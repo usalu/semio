@@ -1,0 +1,22 @@
+[
+  {
+    "source": "a",
+    "entry": "same",
+    "owned": true
+  },
+  {
+    "source": "b",
+    "entry": "same",
+    "owned": false
+  },
+  {
+    "source": "a",
+    "entry": "replaced",
+    "owned": false
+  },
+  {
+    "source": "b",
+    "entry": "replaced",
+    "owned": false
+  }
+]

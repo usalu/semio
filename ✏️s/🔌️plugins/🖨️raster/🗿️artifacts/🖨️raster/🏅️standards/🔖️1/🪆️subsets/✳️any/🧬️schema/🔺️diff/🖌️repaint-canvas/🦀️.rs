@@ -6,23 +6,31 @@ use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageFrame;
 /// 🖼️ The image a repaint (a stroke, a region fill) paints into and where it sits: the source image (decoded, so its
 /// profile and metadata ride along), its asset key, and the layer's mask
 /// when the target is one.
+#[derive(Clone, PartialEq)]
 pub struct Canvas {
     pub source: SemioImageSnapshot,
     pub previous: Option<String>,
     pub mask: Option<RasterLayerMask>,
+    pub alpha_locked: bool,
     pub extent: (Option<u32>, Option<u32>),
     pub placement: RasterTransform,
 }
 
 /// 🧱️ Whether a repaint of `layer_id`'s `target` on `base` is exactly invertible as pixel regions: the image it shows is filed
-/// under its content. Any other repaint files and restores the whole image, so an authored asset identity survives undo.
+/// under its content and, for a mask, already holds white plus coverage — the form every repaint leaves a mask in. Any other
+/// repaint files and restores the whole image, so an authored asset identity and the colours of a mask survive undo.
 pub fn restorable_by_region(base: &RasterSnapshot, layer_id: &str, target: &str) -> bool {
     let key = match find_layer(&base.layers, layer_id) {
         Some(RasterLayerNode::Pixel { mask, .. } | RasterLayerNode::Group { mask, .. }) if target == "mask" => mask.as_ref().and_then(|mask| mask.image_key.as_deref()),
         Some(RasterLayerNode::Pixel { image_key, .. }) => image_key.as_deref(),
         _ => None,
     };
-    key.is_some_and(|key| base.assets.get(key).is_some_and(|child| semio_s_artifact_raster_raster_model::content_keyed(key, child)))
+    key.is_some_and(|key| base.assets.get(key).is_some_and(|child| semio_s_artifact_raster_raster_model::content_keyed(key, child) && (target != "mask" || child.local_owner::<SemioImageSnapshot>().is_some_and(|image| stored_as_coverage(&image)))))
+}
+
+/// 🎭️ Whether every pixel of a mask image is white, its coverage in alpha.
+fn stored_as_coverage(image: &SemioImageSnapshot) -> bool {
+    image.frames.first().is_some_and(|frame| frame.rgba8.chunks_exact(4).all(|pixel| pixel[..3] == [255; 3]))
 }
 
 /// 📐️ A repaint that also moves the layer's pixel grid (a rotation, a resize, a crop): the image's new display extent and
@@ -94,7 +102,7 @@ pub fn canvas(layer_id: &str, target: &str, base: &RasterSnapshot) -> Result<Can
             }
             None => blank(mask.width.unwrap_or(layer_extent.0), mask.height.unwrap_or(layer_extent.1), [255; 4])?,
         };
-        return Ok(Canvas { source, previous: mask.image_key.clone(), mask: Some(mask), extent: (None, None), placement });
+        return Ok(Canvas { source, previous: mask.image_key.clone(), mask: Some(mask), extent: (None, None), placement, alpha_locked: false });
     }
     let RasterLayerNode::Pixel { image_key, width, height, .. } = layer else {
         return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{layer_id}\" holds no pixels.")));
@@ -103,7 +111,8 @@ pub fn canvas(layer_id: &str, target: &str, base: &RasterSnapshot) -> Result<Can
         Some(key) => asset_image(base, key)?,
         None => blank(layer_extent.0, layer_extent.1, [0; 4])?,
     };
-    Ok(Canvas { source, previous: image_key.clone(), mask: None, extent: (*width, *height), placement })
+    let alpha_locked = matches!(layer, RasterLayerNode::Pixel { alpha_locked: true, .. });
+    Ok(Canvas { source, previous: image_key.clone(), mask: None, extent: (*width, *height), placement, alpha_locked })
 }
 
 /// 🔭️ The image a repaint of a target reads, shared and unnormalized, with the same refusals as [`canvas`]; `image` is `None`
@@ -134,14 +143,41 @@ pub fn canvas_view(layer_id: &str, target: &str, base: &RasterSnapshot) -> Resul
 }
 
 /// 🎨️ What one repaint did: the canvas it painted, the painted image as an asset, and the key it is filed under.
+#[derive(Clone)]
 pub struct Painted {
     pub canvas: Canvas,
     pub asset: SemioImageSnapshot,
     pub key: String,
 }
 
+/// 🧮️ The most pixel bytes one held repaint may keep; a larger one is computed again instead.
+pub const HELD_REPAINT_BYTES: usize = 128 << 20;
+
+/// ♻️ The repaint `payload` makes on `canvas`, computed once for the two that ask for it within one mutation step: an
+/// edit's diff leaves the result and its inverse takes it. The step releases what nobody took.
+pub fn computed_once<P: Clone + PartialEq + 'static>(payload: &P, canvas: Canvas, compute: impl FnOnce(Canvas) -> Result<Option<Painted>, Refusal>) -> Result<Option<Painted>, Refusal> {
+    if let Some(Ok(held)) = protocol::take_held().map(|held| held.downcast::<(P, Painted)>()) {
+        if held.0 == *payload && held.1.canvas == canvas {
+            return Ok(Some(held.1));
+        }
+    }
+    let painted = compute(canvas)?;
+    if let Some(result) = &painted {
+        let pixels = |image: &SemioImageSnapshot| image.frames.iter().map(|frame| frame.rgba8.len()).sum::<usize>();
+        if pixels(&result.canvas.source) + pixels(&result.asset) <= HELD_REPAINT_BYTES {
+            protocol::hold_for_step(Box::new((payload.clone(), result.clone())));
+        }
+    }
+    Ok(painted)
+}
+
 /// 🗄️ Files `pixels` repainted on `canvas` as a new content-addressed asset of `layer_id` in the lossless carrier.
-pub fn painted(canvas: Canvas, pixels: Vec<u8>, layer_id: &str) -> Painted {
+pub fn painted(canvas: Canvas, mut pixels: Vec<u8>, layer_id: &str) -> Painted {
+    if canvas.alpha_locked {
+        if let Some(frame) = canvas.source.frames.first() {
+            semio_framework_pixels::editing::alpha_lock::lock_alpha(&frame.rgba8, &mut pixels);
+        }
+    }
     let source = &canvas.source;
     let mut frames = Vec::with_capacity(source.frames.len());
     frames.push(SemioImageFrame { delay_ms: source.frames[0].delay_ms, rgba8: pixels });
@@ -230,7 +266,7 @@ pub fn painted_region(snapshot: &RasterSnapshot, region: &RasterPixelRegion) -> 
         let at = ((region.y as usize + row) * width as usize + region.x as usize) * 4;
         pixels[at..at + row_bytes].copy_from_slice(&region.samples[row * row_bytes..(row + 1) * row_bytes]);
     }
-    Ok(painted(target, pixels, &region.layer_id))
+    Ok(painted(Canvas { alpha_locked: false, ..target }, pixels, &region.layer_id))
 }
 
 /// 🔺️ The diff a repaint of `layer_id`'s `target` makes on `base`: the painted image filed under its content key, the

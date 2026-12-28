@@ -161,5 +161,16 @@ Built from the `notes-*-phase3-2026-12-23.md` files, `backlog-second-feature-wav
 | 15.5 | Both type on canvas | Known risk: one canvas text field per window process | by eye | content | yes |
 | 15.6 | Conflict display for several users | (backlog) | — | build | no |
 
+## 16. Device memory and picture bounds (after a build with `port-ui-memory.patch`)
+
+Real devices where possible: emulation on a Mac may read a phone as a tablet.
+
+1. Desktop: import a 2364 × 1773 JPEG. It is imported as is.
+2. Phone: import the same file. A notice names its size and the limit and offers about 2222 × 1666; nothing is imported until the offer is pressed.
+3. Phone held sideways, reload, repeat step 2: same offer.
+4. Tablet (also an iPad in desktop mode): 2364 × 1773 is imported as is; a 3000 × 2600 picture is offered smaller. On a desktop the 3000 × 2600 picture is imported as is.
+5. Phone, after step 2: duplicate the layer, merge down, save, reload. Record whether `plugin.actor-trapped` or `memory allocation … failed` appears; this is not proven to pass.
+6. Desktop and tablet: repeat step 5 with two 4 MP layers and record the worker's memory.
+
 ## Not covered by these three scripts
 `🔬️raster-layer-stack.ts` still expects the old label "Import PNG" (now "Import Image"); it was not part of this update.

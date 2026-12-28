@@ -1,0 +1,28 @@
+{
+ "plan": "a double click on a selected path opens its nodes",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "The effect still led to Select, from when Select edited nodes. Group and text already behave: a group is entered, a text opens. Also drops the measure-tool law: that tool is not mounted (leftovers, first update). Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🔤️text-edit/🦀️.rs",
+   "find": "                if matches!(self.active_utility_id.as_str(), \"selectMarquee\" | \"selectLasso\") && matches!(semio_s_artifact_draw_drawing_model::find_drawing_layer(&base.document, &layer_id), Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Path(_))) && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(&base.document, &layer_id) {\n                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: \"selectDirect\".into() }));\n                }\n",
+   "replace": "                if matches!(self.active_utility_id.as_str(), \"selectMarquee\" | \"selectLasso\" | \"selectDirect\") && matches!(semio_s_artifact_draw_drawing_model::find_drawing_layer(&base.document, &layer_id), Some(semio_s_artifact_draw_drawing_model::DrawingLayerNode::Path(_))) && !semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(&base.document, &layer_id) {\n                    return Ok(Emit::effect(Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: \"editNodes\".into() }));\n                }\n"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🔤️text-edit/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn a_double_click_on_a_selected_path_opens_its_nodes() {\n    let mut session = session();\n    session.active_utility_id = \"selectMarquee\".into();\n    session.interaction.ids = vec![\"initial-layer\".into()];\n    let base = DrawingToolBase { document: std::sync::Arc::new(default_drawing_document(\"text-edit\", None)), operation: Some(operation()) };\n    let emit = session.finish_draft_or_edit_text(base).unwrap();\n    assert!(emit.artifact_mutations.is_empty());\n    assert!(matches!(emit.effects.as_slice(), [Effect::SetActiveUtility { utility_id, .. }] if utility_id == \"selectDirect\"));\n}\n\n",
+   "replace": "#[test]\nfn a_double_click_on_a_selected_path_opens_its_nodes() {\n    for utility in [\"selectDirect\", \"selectLasso\"] {\n        let mut session = session();\n        session.active_utility_id = utility.into();\n        session.interaction.ids = vec![\"initial-layer\".into()];\n        let base = DrawingToolBase { document: std::sync::Arc::new(default_drawing_document(\"text-edit\", None)), operation: Some(operation()) };\n        let emit = session.finish_draft_or_edit_text(base).unwrap();\n        assert!(emit.artifact_mutations.is_empty());\n        assert!(matches!(emit.effects.as_slice(), [Effect::SetActiveUtility { utility_id, .. }] if utility_id == \"editNodes\"), \"{utility}\");\n    }\n}\n\n"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️reach-laws/🦀️.rs",
+   "find": "\n#[test]\nfn the_measure_tool_is_one_a_person_can_choose() {\n    assert!(create_drawing_app().utilities.iter().any(|utility| utility.id == \"measure\"));\n}\n",
+   "replace": "\n"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "graceMilliseconds": 2000,
+ "cases": [
+  {
+   "name": "a child that leaves nothing behind succeeds",
+   "holds": false,
+   "code": 0,
+   "leavesRunning": null,
+   "expect": "succeeds"
+  },
+  {
+   "name": "a child that reports exit 0 while its output is still held is not a success",
+   "holds": true,
+   "code": 0,
+   "leavesRunning": null,
+   "expect": "incomplete"
+  },
+  {
+   "name": "a caller that names what lives on gets the success",
+   "holds": true,
+   "code": 0,
+   "leavesRunning": "fixture service",
+   "expect": "succeeds"
+  },
+  {
+   "name": "a child that fails stays a failure although its output is still held",
+   "holds": true,
+   "code": 3,
+   "leavesRunning": null,
+   "expect": "fails"
+  }
+ ]
+}

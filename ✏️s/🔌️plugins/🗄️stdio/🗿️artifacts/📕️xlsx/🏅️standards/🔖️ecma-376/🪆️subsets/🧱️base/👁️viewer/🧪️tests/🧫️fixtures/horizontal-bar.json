@@ -1,0 +1,71 @@
+{
+  "sheet": "Categories",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "values": [
+      -2,
+      4,
+      1
+    ],
+    "categories": [
+      "North",
+      "West",
+      "South"
+    ],
+    "reversed": false,
+    "additionalSeries": []
+  },
+  "baseline": 166.66666666666666,
+  "bars": [
+    {
+      "x": 100,
+      "y": 112,
+      "width": 66.66666666666666,
+      "height": 16
+    },
+    {
+      "x": 166.66666666666666,
+      "y": 72,
+      "width": 133.33333333333334,
+      "height": 16
+    },
+    {
+      "x": 166.66666666666666,
+      "y": 32,
+      "width": 33.33333333333334,
+      "height": 16
+    }
+  ],
+  "captions": {
+    "en": "Bar chart at E3 — cached values: \"North\" = -2; \"West\" = 4; \"South\" = 1 (may be outdated)",
+    "de": "Balkendiagramm bei E3 — gespeicherte Werte: \"North\" = -2; \"West\" = 4; \"South\" = 1 (möglicherweise veraltet)"
+  },
+  "reversed": {
+    "baseline": 233.33333333333334,
+    "bars": [
+      {
+        "x": 233.33333333333334,
+        "y": 112,
+        "width": 66.66666666666666,
+        "height": 16
+      },
+      {
+        "x": 100,
+        "y": 72,
+        "width": 133.33333333333334,
+        "height": 16
+      },
+      {
+        "x": 200,
+        "y": 32,
+        "width": 33.33333333333334,
+        "height": 16
+      }
+    ],
+    "captions": {
+      "en": "Bar chart (reversed value axis) at E3 — cached values: \"North\" = -2; \"West\" = 4; \"South\" = 1 (may be outdated)",
+      "de": "Balkendiagramm (umgekehrte Wertachse) bei E3 — gespeicherte Werte: \"North\" = -2; \"West\" = 4; \"South\" = 1 (möglicherweise veraltet)"
+    }
+  }
+}

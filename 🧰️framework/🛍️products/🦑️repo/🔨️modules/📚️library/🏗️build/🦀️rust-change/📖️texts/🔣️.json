@@ -10,6 +10,22 @@
       "en": "Usage: repo affected --dependents <crate|file> [--direct] [--limit N]   (also: repo fleet broken dependents ...; repo fleet broken held)",
       "de": "Aufruf: repo affected --dependents <Crate|Datei> [--direct] [--limit N]   (auch: repo fleet broken dependents ...; repo fleet broken held)"
     },
+    "progress.manifests": {
+      "en": "Looking for Cargo manifests: {folders} folders read ({seconds} s)",
+      "de": "Suche Cargo-Manifeste: {folders} Ordner gelesen ({seconds} s)"
+    },
+    "progress.crates": {
+      "en": "Reading crates: {done} of {total} ({seconds} s)",
+      "de": "Lese Crates: {done} von {total} ({seconds} s)"
+    },
+    "progress.sources": {
+      "en": "Reading Rust sources for the recheck: {count} files ({seconds} s)",
+      "de": "Lese Rust-Quellen für die Nachprüfung: {count} Dateien ({seconds} s)"
+    },
+    "progress.affected": {
+      "en": "Selecting affected tests: {done} of {total} changed files, {tests} tests so far ({seconds} s)",
+      "de": "Wähle betroffene Tests: {done} von {total} geänderten Dateien, bisher {tests} Tests ({seconds} s)"
+    },
     "unknown": {
       "en": "No crate found for {target}.",
       "de": "Kein Crate für {target} gefunden."

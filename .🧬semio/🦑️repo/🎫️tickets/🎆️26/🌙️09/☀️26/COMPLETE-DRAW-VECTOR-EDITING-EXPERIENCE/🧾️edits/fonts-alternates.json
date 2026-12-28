@@ -1,0 +1,98 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "fonts-shaper",
+  "fonts-layout",
+  "fonts-fallback"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🟦️.ts",
+   "find": "(lookup.kind!==1&&lookup.kind!==2)||",
+   "replace": "(lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==3)||",
+   "note": "alternate sets share the layout of multiple substitution; the first entry is taken"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🟦️.ts",
+   "find": "this.count=r.u16(this.sequence);if(this.count>64)throw Error(\"Font multiple substitute limit exceeded\");r.range(this.sequence+2,this.count*2);this.output=new RetainedWorkBuffer<number>(8);this.phase=\"replacement\";}",
+   "replace": "this.count=r.u16(this.sequence);if(this.count>64&&this.lookup.kind===2)throw Error(\"Font multiple substitute limit exceeded\");r.range(this.sequence+2,this.count*2);if(this.lookup.kind===3){if(this.count===0){this.phase=\"complete\";return;}this.count=1;}this.output=new RetainedWorkBuffer<number>(8);this.phase=\"replacement\";}"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🦀️.rs",
+   "find": "!matches!(lookup.kind,1|2)||",
+   "replace": "!matches!(lookup.kind,1|2|3)||"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "if(lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==4&&",
+   "replace": "if(lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==3&&lookup.kind!==4&&"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "if !matches!(lookup.kind,1|2|4|5|6){self.lookup_at+=1;",
+   "replace": "if !matches!(lookup.kind,1|2|3|4|5|6){self.lookup_at+=1;"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "![1,2,4,5,6].includes(lookup.kind)||start<0",
+   "replace": "![1,2,3,4,5,6].includes(lookup.kind)||start<0"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "(this.lookup.kind===1||this.lookup.kind===2)&&this.forwardCount===1",
+   "replace": "this.lookup.kind<=3&&this.forwardCount===1"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "if(![1,2,4,5,6].includes(lookup.kind))return;",
+   "replace": "if(![1,2,3,4,5,6].includes(lookup.kind))return;"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "!matches!(lookup.kind,1|2|4|5|6)||start>=mapping.len()",
+   "replace": "!matches!(lookup.kind,1|2|3|4|5|6)||start>=mapping.len()"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "if !matches!(lookup.kind,1|2|4|5|6){self.record_at+=1;",
+   "replace": "if !matches!(lookup.kind,1|2|3|4|5|6){self.record_at+=1;"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🕳️unsupported/🟦️.ts",
+   "find": "const APPLIED={GSUB:[1,2,4,5,6],",
+   "replace": "const APPLIED={GSUB:[1,2,3,4,5,6],"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🕳️unsupported/🦀️.rs",
+   "find": "&[1, 2, 4, 5, 6], 7),",
+   "replace": "&[1, 2, 3, 4, 5, 6], 7),"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🪄️substitute/🦀️.rs",
+   "find": "let count=usize::from(r.u16(self.sequence)?);if count>64{return Err(\"Font multiple substitute limit exceeded\".into());}r.range(self.sequence+2,count*2)?;",
+   "replace": "let mut count=usize::from(r.u16(self.sequence)?);if count>64&&self.lookup.kind==2{return Err(\"Font multiple substitute limit exceeded\".into());}r.range(self.sequence+2,count*2)?;if self.lookup.kind==3{if count==0{self.phase=3;return Ok(());}count=1;}"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "matches!(self.lookup.kind,1|2)&&self.forward_count==1",
+   "replace": "matches!(self.lookup.kind,1|2|3)&&self.forward_count==1"
+  }
+ ],
+ "open": []
+}

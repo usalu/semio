@@ -26,8 +26,9 @@ macro_rules! ui_component_field_catalog {
         $visitor!(TreeProps { 0 => interaction_domain: Option<UiText>, 1 => presentation: TreePresentation });
         $visitor!(TreeSectionProps { 0 => label: Option<Label>, 1 => default_open: Option<bool>, 2 => header_toolbar: Option<UiNodeId>, 3 => window: Option<TreeWindow> });
         $visitor!(TreeItemProps { 0 => label: Label, 1 => description: Option<UiText>, 2 => icon: Option<UiText>, 3 => default_open: Option<bool>, 4 => draggable: Option<bool>, 5 => drag_data: Option<UiFixedMap<UiText>>, 6 => dimmed: Option<bool>, 7 => window: Option<TreeWindow>, 8 => granularity: Option<UiText>, 9 => inline_toolbar: Option<UiNodeId>, 10 => row_actions: UiFixedList<RowAction>, 11 => detail: Option<UiNodeId>, 12 => target: Option<RowTarget>, 13 => selected: Option<bool> });
-        $visitor!(TableProps { 0 => label: Label, 1 => columns: UiFixedList<Label>, 2 => actions_label: Option<Label>, 3 => window: Option<TreeWindow>, 4 => row_label: Option<Label>, 5 => column_label: Option<Label>, 6 => column_window: Option<TreeWindow>, 7 => interaction_domain: Option<UiText>, 8 => granularity: Option<UiText> });
-        $visitor!(TableRowProps { 0 => cells: UiFixedList<UiText>, 1 => row_actions: UiFixedList<RowAction>, 2 => target: Option<RowTarget>, 3 => cell_ids: UiFixedList<UiText> });
+        $visitor!(TableProps { 0 => label: Label, 1 => columns: UiFixedList<Label>, 2 => actions_label: Option<Label>, 3 => window: Option<TreeWindow>, 4 => row_label: Option<Label>, 5 => column_label: Option<Label>, 6 => column_window: Option<TreeWindow>, 7 => interaction_domain: Option<UiText>, 8 => granularity: Option<UiText>, 9 => frozen_rows: Option<u32>, 10 => frozen_columns: Option<u32>, 11 => keyboard_end: Option<TableCellCoordinate>, 12 => row_headers: Option<bool> });
+        $visitor!(TableRowProps { 0 => cells: UiFixedList<UiText>, 1 => row_actions: UiFixedList<RowAction>, 2 => target: Option<RowTarget>, 3 => cell_ids: UiFixedList<UiText>, 4 => header: Option<Label> });
+        $visitor!(TableCellCoordinate { 0 => row: u32, 1 => column: u32 });
         $visitor!(ImageProps { 0 => src: UiText, 1 => alt: Option<Label>, 2 => source_body_bytes: Option<u32> });
         $visitor!(ExtensionProps { 0 => extension: UiText, 1 => props: UiValue });
     };

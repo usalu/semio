@@ -1,0 +1,51 @@
+{
+ "plan": "🧾️edits/trap-encoder.json",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "note": "AppCommand::MediaOut built its encoder over the command identity control, which lends no construction, Work or retirement port; every encoded port export trapped the plugin.",
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/trap-encoder/law.rs",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧪️tests/🫴️encoder-lending/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/trap-encoder/fixture.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🧫️fixtures/🫴️encoder-lending/🔣️.json"
+  }
+ ],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs",
+   "find": "/// 🎞️ WIT `produce-media` glue",
+   "replace": "/// 🫴️ Lends one media encoding the retirement, Work and construction ports its native encoder requires, all paid by the initiating turn: a command's identity control carries none of them.\npub fn with_media_encoder<T,E:From<semio_framework_value::ValueError>+From<semio_framework_job::OriginalTurnFailure>>(native:&mut semio_framework_value::NativeEncodeControl<'_>,cx:&mut semio_framework_job::StepContext<'_>,operation:impl FnOnce(&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,&mut semio_framework_job::StepContext<'_>)->Result<T,E>)->Result<T,E>{\n    use semio_framework_job_receiving::{OriginalJobConstructionDriver,OriginalJobConstructionRecipient,OriginalJobWorkDriver,OriginalJobWorkRecipient};\n    use semio_framework_value_native_owned::native_decoding::{OriginalConstructionAuthority,OriginalWorkAuthority};\n    let grant=cx.retained_grant();\n    let fuel=cx.fuel_remaining();\n    let cancel=cx.cancel_token();\n    let mut recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();\n    let mut output=None;\n    let mut performed=semio_framework_value::retained_clone::RetainedCloneProgress::default();\n    let(lent,owned,work)={\n        let mut observe=|_:semio_framework_value::native_encoding::NativeEncodeProgress|native.checkpoint().is_ok();\n        let mut control=semio_framework_value::NativeEncodeControl::new(grant.maximum_capacity_bytes,&mut observe);\n        control.install_retirement_recipient(&mut recipient)?;\n        let mut ready=||!cancel.is_cancelled_now();\n        let(mut spent,mut received)=(Default::default(),Default::default());\n        let mut paying=OriginalJobConstructionRecipient::new(grant,Default::default(),&mut spent,&mut received);\n        let lent=OriginalConstructionAuthority::new(OriginalJobConstructionDriver).with_loan(&mut paying,|construction|OriginalWorkAuthority::new(OriginalJobWorkDriver).with_loan(&mut OriginalJobWorkRecipient::new(&fuel,&mut ready),|work|control.with_work_recipient(work,|control|control.with_construction_recipient(construction,|control|{\n            let mut encoder=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(control,grant);\n            output=Some(operation(&mut encoder,cx));\n            performed=encoder.progress();\n            Ok::<_,semio_framework_value::ValueError>(())\n        })))).and_then(|inner|inner).and_then(|inner|inner);\n        (lent,control.owned_bytes(),control.actual_work())\n    };\n    let retired=retire_media_receiving(&mut recipient,cx);\n    if recipient.has_owner(){std::mem::forget(recipient)}\n    cx.consume_work(work);\n    cx.consume_retained(performed)?;\n    native.charge(owned)?;\n    retired?;\n    lent?;\n    output.ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,\"media encoder operation did not run\"))?\n}\n\n/// ♻️ Closes the receiving frame a media encoding left in its return slot, as far as the initiating turn funds it.\nfn retire_media_receiving(recipient:&mut semio_framework_value::native_encoding::NativeEncodeRetirementRecipient,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{\n    use semio_framework_value::ErasedSnapshotRetirement;\n    while recipient.has_owner(){\n        let grant=cx.retained_grant();\n        let Some((poll,_))=cx.with_original_effect(grant,|_,effect|recipient.close_step(grant.maximum_copy_bytes,effect))? else{break};\n        let semio_framework_value::RetainedWorkPoll::Complete(turn)=poll else{break};\n        let work=turn.work;\n        let step=semio_framework_job::receive_original_retained_work(cx,turn)?;\n        if work==0&&step.progress()==Default::default(){break}\n    }\n    Ok(())\n}\n\n/// 🎞️ WIT `produce-media` glue",
+   "note": "lends the three ports"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs",
+   "find": "use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_original_mut};\n",
+   "replace": "use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_original_mut};\n\n#[cfg(test)]\n#[path=\"🧪️tests/🫴️encoder-lending/🦀️.rs\"]\nmod encoder_lending_tests;\n\n"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs",
+   "find": "let grant=cx.retained_grant();let artifact=identity.encode(|native|{let mut encoder=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,grant);let result=::semio_framework_async::poll::resolve_ready(plugin_produce_media(runtime,instance_id,port,\"\",&mut encoder,cx));cx.consume_retained(encoder.progress()).map_err(semio_plugin_decl_app::MediaArtifactOperationFailure::from)?;result});",
+   "replace": "let artifact=identity.encode(|native|semio_plugin_runtime_ops::ops_media::with_media_encoder(native,cx,|encoder,cx|::semio_framework_async::poll::resolve_ready(plugin_produce_media(runtime,instance_id,port,\"\",encoder,cx))));",
+   "note": "the trapping MediaOut arm"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-job = { path = \"../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-job = { path = \"../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust\" }\nsemio-framework-job-receiving = { path = \"../../../../../../../../../🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "3.2",
+   "file": "Cargo.lock",
+   "find": "name = \"semio-plugin-runtime-ops\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-framework\",\n \"semio-framework-actor\",\n \"semio-framework-artifact-reference\",\n \"semio-framework-async\",\n \"semio-framework-async-macros\",\n \"semio-framework-hash\",\n \"semio-framework-job\",\n",
+   "replace": "name = \"semio-plugin-runtime-ops\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-framework\",\n \"semio-framework-actor\",\n \"semio-framework-artifact-reference\",\n \"semio-framework-async\",\n \"semio-framework-async-macros\",\n \"semio-framework-hash\",\n \"semio-framework-job\",\n \"semio-framework-job-receiving\",\n"
+  }
+ ]
+}

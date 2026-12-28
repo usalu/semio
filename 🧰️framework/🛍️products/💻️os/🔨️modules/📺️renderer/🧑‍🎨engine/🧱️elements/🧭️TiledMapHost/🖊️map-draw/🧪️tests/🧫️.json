@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "tool": "drawLine", "draft": { "vertices": [[1, 2], [3, 4]], "finished": false }, "action": { "type": "finish" }, "expected": { "draft": { "vertices": [], "finished": false }, "commit": { "collection": "routes", "coordinates": [[1, 2], [3, 4]] } } },
+    { "tool": "drawLine", "draft": { "vertices": [[1, 2], [3, 4]], "finished": false }, "action": { "type": "back" }, "expected": { "draft": { "vertices": [[1, 2]], "finished": false } } },
+    { "tool": "drawLine", "draft": { "vertices": [[1, 2]], "finished": false }, "action": { "type": "cancel" }, "expected": { "draft": { "vertices": [], "finished": false } } },
+    { "tool": "drawLine", "draft": { "vertices": [], "finished": false }, "action": { "type": "place", "at": [1, 2] }, "expected": { "draft": { "vertices": [[1, 2]], "finished": false } } },
+    { "tool": "drawLine", "draft": { "vertices": [], "finished": false }, "action": { "type": "click", "at": [1, 2], "screen": { "x": 1, "y": 2 }, "time": 10, "coarse": true }, "expected": { "draft": { "vertices": [[1, 2]], "finished": false, "lastClick": { "screen": { "x": 1, "y": 2 }, "time": 10, "coarse": true } } } }
+  ]
+}

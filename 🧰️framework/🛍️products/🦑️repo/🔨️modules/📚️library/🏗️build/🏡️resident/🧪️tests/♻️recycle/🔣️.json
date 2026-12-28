@@ -1,0 +1,7 @@
+{
+ "waitMilliseconds": 20,
+ "heldMilliseconds": 4000,
+ "cases": [
+  {"name": "it waits for the broker like a first admission", "levels": 0, "admission": "queued"}
+ ]
+}

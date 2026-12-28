@@ -1,0 +1,300 @@
+{
+ "plan": "🔀️document-switch.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "browser-store-lane",
+  "new-drawing",
+  "browser-store-library",
+  "browser-store-durability",
+  "browser-store-topbar",
+  "browser-store-session",
+  "browser-store-fixes"
+ ],
+ "complete": true,
+ "note": "From choosing another document until it is shown no input reaches the old one; an example becomes a document of its own; banners are words; no command holds a lane for ever",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "import { documentLoadRunningV1, noteDocumentLoadEndV1 } from \"../../⏳️document-load-gate/🟦️.ts\";\nimport { exampleRestoredAfterUnappliedLoadV1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts\";\n",
+   "replace": "import { documentLoadRunningV1, noteDocumentLoadEndV1 } from \"../../⏳️document-load-gate/🟦️.ts\";\nimport { documentSwitchesV1 } from \"../../🔀️document-switch/🟦️.ts\";\nimport { exampleRestoredAfterUnappliedLoadV1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }\n    const signal = ownedLoad === undefined ? task.signal : AbortSignal.any([task.signal, ownedLoad.signal]);\n    signal.addEventListener(\"abort\", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });\n    const exampleKey = programHistoryKeyV1(baseSession);\n    let restored = false;\n",
+   "replace": "    if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }\n    const switching = documentSwitchesV1.current();\n    const signal = AbortSignal.any([task.signal, ...(ownedLoad === undefined ? [] : [ownedLoad.signal]), ...(switching === null ? [] : [switching.signal])]);\n    signal.addEventListener(\"abort\", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });\n    const exampleKey = programHistoryKeyV1(baseSession);\n    const reportSwitch = switching?.track();\n    let switched = false;\n    let restored = false;\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "      ownedLoad?.finish(loaded);\n      if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);\n",
+   "replace": "      ownedLoad?.finish(loaded);\n      switched = loaded;\n      if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "      ownedLoad?.finish(false);\n      showLoad(null);\n",
+   "replace": "      ownedLoad?.finish(false);\n      reportSwitch?.(switched);\n      showLoad(null);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "import { browserBindingV1, keepInBrowserV1, shellBrowserDocumentsV1 } from \"../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport type { PersistenceBinding } from \"@semio-tech/framework/backbone\";\n",
+   "replace": "import { browserBindingV1, keepInBrowserV1, shellBrowserDocumentsV1 } from \"../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { documentSwitchesV1 } from \"../../../🔀️document-switch/🟦️.ts\";\nimport type { PersistenceBinding } from \"@semio-tech/framework/backbone\";\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "    },\n    async keep(instance, signal, progress) {\n",
+   "replace": "    },\n    switching(name) {\n      return shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")) ? documentSwitchesV1.begin(name).end : () => {};\n    },\n    async keep(instance, signal, progress) {\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx",
+   "find": "/** 🔶️ The host mode phase of useCheckInAndSync. */\nimport { useShellProgramUnloadGuardV1 } from \"../../🚪️program-retirement/🧹️unload/🟦️.tsx\";\n",
+   "replace": "/** 🔶️ The host mode phase of useCheckInAndSync. */\nimport { documentSwitchesV1 } from \"../../🔀️document-switch/🟦️.ts\";\nimport { useShellProgramUnloadGuardV1 } from \"../../🚪️program-retirement/🧹️unload/🟦️.tsx\";\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx",
+   "find": "        const attached = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);\n        const loading = focusedHistoryV1().reprojection?.kind === \"load\" || attached?.replacements.pending === true;\n        if (automaticCheckinWaitsV1({ loading, attached: attached !== undefined, bound: attached !== undefined && attached.port !== null && !attached.port.closing })) return false;\n",
+   "replace": "        const attached = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);\n        const loading = focusedHistoryV1().reprojection?.kind === \"load\" || attached?.replacements.pending === true || documentSwitchesV1.current() !== null;\n        if (automaticCheckinWaitsV1({ loading, attached: attached !== undefined, bound: attached !== undefined && attached.port !== null && !attached.port.closing })) return false;\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  | \"completion-unconfirmed\"\n  | \"catching-up\";\n\n",
+   "replace": "  | \"completion-unconfirmed\"\n  | \"catching-up\"\n  | \"document-switching\";\n\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  \"completion-unconfirmed\": false,\n  \"catching-up\": true,\n};\n\n",
+   "replace": "  \"completion-unconfirmed\": false,\n  \"catching-up\": true,\n  \"document-switching\": true,\n};\n\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  \"completion-unconfirmed\": true,\n  \"catching-up\": true,\n};\n\n",
+   "replace": "  \"completion-unconfirmed\": true,\n  \"catching-up\": true,\n  \"document-switching\": true,\n};\n\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "    \"catching-up\": 0,\n  };\n",
+   "replace": "    \"catching-up\": 0,\n    \"document-switching\": 0,\n  };\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  \"catching-up\": { en: \"Not applied — the document is still catching up with the hub. Try again in a moment.\", de: \"Nicht angewendet — das Dokument gleicht sich noch mit dem Hub ab. Bitte gleich erneut versuchen.\" },\n};\n",
+   "replace": "  \"catching-up\": { en: \"Not applied — the document is still catching up with the hub. Try again in a moment.\", de: \"Nicht angewendet — das Dokument gleicht sich noch mit dem Hub ab. Bitte gleich erneut versuchen.\" },\n  \"document-switching\": { en: \"Not applied — another document was being opened. Try again once it is shown.\", de: \"Nicht angewendet — ein anderes Dokument wurde gerade geöffnet. Bitte erneut versuchen, sobald es angezeigt wird.\" },\n};\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts",
+   "find": "/** 🟠️ The open entries phase of useArtifactOpening. */\nimport type { TransientNotice } from \"../../../🐚️Shell/🗃️state-shapes/🟦️.ts\";\n",
+   "replace": "/** 🟠️ The open entries phase of useArtifactOpening. */\nimport { noticeWordsV1 } from \"../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts\";\nimport type { TransientNotice } from \"../../../🐚️Shell/🗃️state-shapes/🟦️.ts\";\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts",
+   "find": "      const id = transientNoticeIdRef.current;\n      dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: { id, message, kind, code, action } });\n      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: null }));\n",
+   "replace": "      const id = transientNoticeIdRef.current;\n      dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: { id, message: noticeWordsV1(message, core.uiLocaleRef.current, core.uiTerminologyRef.current), kind, code, action } });\n      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: null }));\n"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "find": "import { inputRefusalNoticeTextV1 } from \"../../🎯️input-ledger/🟦️.ts\";\nimport { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from \"../../🔀️surface-switch/🟦️.ts\";\n",
+   "replace": "import { inputRefusalNoticeTextV1 } from \"../../🎯️input-ledger/🟦️.ts\";\nimport { documentSwitchesV1 } from \"../../🔀️document-switch/🟦️.ts\";\nimport { noticeWordsV1 } from \"../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts\";\nimport { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from \"../../🔀️surface-switch/🟦️.ts\";\n"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "find": "      const activation = exampleActivationRef.current = new AbortController();\n      return openExampleAfterActivation({\n",
+   "replace": "      const activation = exampleActivationRef.current = new AbortController();\n      const switching = documentSwitchesV1.begin(exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? resolveManifestLabel(focusedApp.label, uiTerminology, uiLocale));\n      switching.signal.addEventListener(\"abort\", () => activation.abort(switching.signal.reason), { once: true });\n      return openExampleAfterActivation({\n"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "find": "          const code = `example.${exampleId}`;\n          if (exampleId !== \"\") showTransientNotice(documentActivationLabel(\"openingExample\", uiLocale, { example }), \"info\", code);\n          const failed = (reason: string) => showTransientNotice(documentActivationLabel(\"exampleRefused\", uiLocale, { example, reason }), \"error\", code);\n",
+   "replace": "          const code = `example.${exampleId}`;\n          const failed = (reason: string) => showTransientNotice(documentActivationLabel(\"exampleRefused\", uiLocale, { example, reason }), \"error\", code);\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "find": "          } catch (error) {\n            failed(error instanceof Error ? error.message : String(error));\n            throw error;\n",
+   "replace": "          } catch (error) {\n            failed(noticeWordsV1(error, uiLocale, uiTerminology));\n            throw error;\n"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "find": "        },\n      });\n    },\n    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, showTransientNotice, exampleOptionsRef],\n  );\n",
+   "replace": "        },\n      }).finally(switching.end);\n    },\n    [loadedPlugins, onAction, session, focusedApp, focusedProgram, focusedPluginManifest, activateOnDemand, uiLocale, uiTerminology, showTransientNotice, exampleOptionsRef],\n  );\n"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts",
+   "find": "} from \"../🎯️input-ledger/🟦️.ts\";\nimport {\n  NOTE_WORLD_NAVIGATION_ACTION_ID,\n",
+   "replace": "} from \"../🎯️input-ledger/🟦️.ts\";\nimport { documentSwitchAdmissionV1, documentSwitchesV1 } from \"../🔀️document-switch/🟦️.ts\";\nimport { replaceBrowserDocumentV1 } from \"../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { SET_ACTIVE_EXAMPLE_ACTION_ID } from \"../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts\";\nimport { TIME_TRAVEL_VERBS } from \"../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx\";\nimport { isDeclaredSurfaceCancelAction } from \"../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts\";\nimport {\n  NOTE_SHELL_COMMAND_ACTION_ID,\n  NOTE_WORLD_NAVIGATION_ACTION_ID,\n"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts",
+   "find": "          if (level === \"debug\") console.debug(text); else console.warn(text);\n          if (!alreadyNotified && inputRefusalNotifiesV1(outcome, entry.provenance) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {\n            showTransientNoticeRef.current(inputRefusalNoticeTextV1(reason, uiLocaleRef.current), \"info\");\n",
+   "replace": "          if (level === \"debug\") console.debug(text); else console.warn(text);\n          if (!alreadyNotified && entry.action !== NOTE_SHELL_COMMAND_ACTION_ID && inputRefusalNotifiesV1(outcome, entry.provenance) && refusalNoticeThrottleRef.current.admit(reason, performance.now())) {\n            showTransientNoticeRef.current(inputRefusalNoticeTextV1(reason, uiLocaleRef.current), \"info\");\n"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts",
+   "find": "        const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);\n        return await clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);\n      } catch (unexpected) {\n",
+   "replace": "        const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);\n        const switching = documentSwitchesV1.current();\n        if (switching !== null && clipboardVerb !== SET_ACTIVE_EXAMPLE_ACTION_ID) {\n          const cancellation = requiredOperationOwner !== undefined || clipboardVerb === TIME_TRAVEL_VERBS.cancelReplay || isDeclaredSurfaceCancelAction(clipboardVerb);\n          const admission = documentSwitchAdmissionV1({ action: clipboardVerb, origin: entry.provenance.origin, cancellation });\n          if (admission === \"drop\") return applied();\n          if (admission === \"refuse\") return refuse(\"document-switching\", switching.name);\n        }\n        const run = () => clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);\n        if (clipboardVerb !== SET_ACTIVE_EXAMPLE_ACTION_ID) return await run();\n        const exampleId = (requested.args as { readonly exampleId?: unknown } | null | undefined)?.exampleId;\n        const name = exampleOptionsRef.current.find((option) => option.id === exampleId)?.label ?? \"\";\n        const own = switching ?? documentSwitchesV1.begin(name);\n        try {\n          return await replaceBrowserDocumentV1(name, async () => {\n            if (own.signal.aborted) return refuse(\"not-applied\", \"document-switch.cancelled\", true);\n            const outcome = await run();\n            return outcome.kind !== \"applied\" || await own.settled() ? outcome : refuse(\"not-applied\", \"document-switch.unloaded\", true);\n          }, (outcome) => outcome.kind === \"applied\");\n        } finally {\n          if (own !== switching) own.end();\n        }\n      } catch (unexpected) {\n"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "import { announceV1 } from \"../../../../📢️announce/🟦️.ts\";\nimport { localizedLabelTextV1 } from \"../../../📣️replay-refusal/🟦️.ts\";\nimport type { ShellCoreAfterShellUriAndDocuments } from \"../../../🗄️shell-uri-documents/🟦️.ts\";\n",
+   "replace": "import { announceV1 } from \"../../../../📢️announce/🟦️.ts\";\nimport { noticeWordsV1 } from \"../../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts\";\nimport type { ShellCoreAfterShellUriAndDocuments } from \"../../../🗄️shell-uri-documents/🟦️.ts\";\n"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "  const spoken = viewInputsChanged && next ? (utilitySession.app.utilities ?? []).find((utility) => utility.id === next) : undefined;\n  if (spoken) announceV1(localizedLabelTextV1(spoken.label as Readonly<Record<string, string>>, uiLocaleRef.current));\n  const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === utilitySession.pluginId);\n",
+   "replace": "  const spoken = viewInputsChanged && next ? (utilitySession.app.utilities ?? []).find((utility) => utility.id === next) : undefined;\n  if (spoken) announceV1(noticeWordsV1(spoken.label, uiLocaleRef.current, uiTerminologyRef.current));\n  const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === utilitySession.pluginId);\n"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+   "find": "import { LocalFilesV1 } from \"../../🗂️local-catalog/📂️files/🟦️.tsx\";\nimport { ShellDocumentLibraryV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { deriveSavedStateV1 } from \"../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts\";\n",
+   "replace": "import { LocalFilesV1 } from \"../../🗂️local-catalog/📂️files/🟦️.tsx\";\nimport { ShellDocumentLibraryV1, ShellDocumentSwitchCoverV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { deriveSavedStateV1 } from \"../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts\";\n"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+   "find": "        <ShellDocumentLibraryV1 locale={uiLocale} />\n        {studioHomeBar}\n",
+   "replace": "        <ShellDocumentLibraryV1 locale={uiLocale} />\n        <ShellDocumentSwitchCoverV1 locale={uiLocale} />\n        {studioHomeBar}\n"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "  spawn(kind: string, name: string): Promise<ShellArtifactInstanceV1 | string>;\n  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal, progress: (done: number) => void): Promise<void>;\n",
+   "replace": "  spawn(kind: string, name: string): Promise<ShellArtifactInstanceV1 | string>;\n  switching?(name: string): () => void;\n  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal, progress: (done: number) => void): Promise<void>;\n"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "  };\n  const create = (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> =>\n    creations.run(write.name ?? bridge.title(write.kind!), CREATION_STEPS, signal, (either, step) => make(write, either, step)).catch((error: unknown) => {\n      if (error instanceof CreationCancelledErrorV1) return { mutationId: write.mutationId, code: \"cancelled\" };\n      throw error;\n    });\n  const update = async (write: ArtifactWriteV1, control: ArtifactControlV1): Promise<ArtifactAnswerV1> => {\n",
+   "replace": "  };\n  const create = (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> => {\n    const name = write.name ?? bridge.title(write.kind!), switched = bridge.switching?.(name);\n    return creations.run(name, CREATION_STEPS, signal, (either, step) => make(write, either, step)).catch((error: unknown): ArtifactAnswerV1 => {\n      if (error instanceof CreationCancelledErrorV1) return { mutationId: write.mutationId, code: \"cancelled\" };\n      throw error;\n    }).finally(switched);\n  };\n  const update = async (write: ArtifactWriteV1, control: ArtifactControlV1): Promise<ArtifactAnswerV1> => {\n"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { BrowserSaveStateV1 } from \"../💾️save-state/🟦️.tsx\";\n\n",
+   "replace": "import { BrowserSaveStateV1 } from \"../💾️save-state/🟦️.tsx\";\nimport { documentSwitchesV1 } from \"../../🏛️ShellHost/🔀️document-switch/🟦️.ts\";\nimport { DocumentSwitchCoverV1 } from \"../../🏛️ShellHost/🔀️document-switch/🟦️.tsx\";\n\n"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  const instanceId = await handle.createApp(app.id, browserActorV1());\n  started({ handle, instanceId, role });\n  let receipt: ShellDocumentReceiptV1 | null = null;\n",
+   "replace": "  const instanceId = await handle.createApp(app.id, browserActorV1());\n  const document: ActiveDocument = { handle, instanceId, role };\n  started(document);\n  let receipt: ShellDocumentReceiptV1 | null = null;\n"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "      if (role === \"editor\") await (await browserSession()).tab.claim(key);\n      return (receipt = await host.attach(handle, app, instanceId, documentId, key)) !== null;\n    },\n",
+   "replace": "      if (role === \"editor\") await (await browserSession()).tab.claim(key);\n      receipt = await host.attach(handle, app, instanceId, documentId, key);\n      document.receipt = receipt ?? undefined;\n      return receipt !== null;\n    },\n"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "type Session = Readonly<{ store: BrowserStoreV1; library: BrowserLibraryV1; references(id: string): readonly string[]; tab: BrowserTabV1; persistence?: BrowserPersistenceV1 }>;\ntype ActiveDocument = Readonly<{ handle: PluginWasmHandle; instanceId: number; role: BrowserDocumentRoleV1 }>;\nlet active: ActiveDocument | null = null;\n",
+   "replace": "type Session = Readonly<{ store: BrowserStoreV1; library: BrowserLibraryV1; references(id: string): readonly string[]; tab: BrowserTabV1; persistence?: BrowserPersistenceV1 }>;\ntype ActiveDocument = Readonly<{ handle: PluginWasmHandle; instanceId: number; role: BrowserDocumentRoleV1 }> & { receipt?: ShellDocumentReceiptV1 };\nlet active: ActiveDocument | null = null;\n"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    setTimeout(() => void next.attach(opened.handle, opened.app, opened.instanceId, opened.documentId, opened.key).then(\n      (receipt) => receipt === null ? publish({ shown: true }) : shown(opened.key, opened),\n      (error: unknown) => { console.error(\"[os-shell] the startup document could not be bound\", error); publish({ shown: true }); },\n",
+   "replace": "    setTimeout(() => void next.attach(opened.handle, opened.app, opened.instanceId, opened.documentId, opened.key).then(\n      (receipt) => receipt === null ? publish({ shown: true }) : shown(opened.key, { ...opened, receipt }),\n      (error: unknown) => { console.error(\"[os-shell] the startup document could not be bound\", error); publish({ shown: true }); },\n"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  if (bound === null) throw new Error(\"browser-document.shell-retired\");\n  await bound.transfer(name, signal, async (task) => {\n    let role: BrowserDocumentRoleV1 = \"editor\", document: ActiveDocument | null = null;\n    const activeId = await run(\n      { store, start: (schema) => startShellProgramV1(bound, schema, name, task, role, (started) => { document = started; }) },\n      task.signal,\n      async (id, forced) => { role = forced ?? (await (await browserSession()).tab.claim(id)).role; },\n    );\n    shown(activeId, document);\n  });\n}\n",
+   "replace": "  if (bound === null) throw new Error(\"browser-document.shell-retired\");\n  const switching = documentSwitchesV1.begin(name);\n  try {\n    await bound.transfer(name, AbortSignal.any([signal, switching.signal]), async (task) => {\n      let role: BrowserDocumentRoleV1 = \"editor\", document: ActiveDocument | null = null;\n      const activeId = await run(\n        { store, start: (schema) => startShellProgramV1(bound, schema, name, task, role, (started) => { document = started; }) },\n        task.signal,\n        async (id, forced) => { role = forced ?? (await (await browserSession()).tab.claim(id)).role; },\n      );\n      shown(activeId, document);\n    });\n  } finally {\n    switching.end();\n  }\n}\n"
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    const documentId = await port.identity();\n    if (documentId === null || (await port.attach(documentId, key)) === null) throw new Error(\"browser-document.attachment-refused\");\n    shown(key, { handle: port.handle, instanceId: port.instanceId, role: \"editor\" });\n  } catch (error) {\n",
+   "replace": "    const documentId = await port.identity();\n    const receipt = documentId === null ? null : await port.attach(documentId, key) as ShellDocumentReceiptV1 | null;\n    if (receipt === null) throw new Error(\"browser-document.attachment-refused\");\n    shown(key, { handle: port.handle, instanceId: port.instanceId, role: \"editor\", receipt });\n  } catch (error) {\n"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    throw error;\n  }\n}\n\n",
+   "replace": "    throw error;\n  }\n}\n\n/** 💽️ Stores the open document as it is right now, over whatever its own writes have stored by then. */\nasync function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array): Promise<void> {\n  const epoch = tab?.epoch(id);\n  for (let attempt = 0; ; attempt++) {\n    const written = await store.write(id, present, (await store.read(id))?.revision ?? null, epoch === undefined ? {} : { epoch });\n    if (written.ok) return;\n    if (written.reason !== \"conflict\" || attempt >= 4) throw new Error(`browser-document.not-stored: ${written.reason}`);\n  }\n}\n\nlet replacing: Promise<unknown> = Promise.resolve();\n\n/** 🔁️ Runs a load that replaces the content of the shown document, without losing that document: it is stored as it is,\n * released, and what the load brought in is kept as a document of its own. A refused load leaves the old one open. */\nexport function replaceBrowserDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {\n  const next = replacing.catch(() => undefined).then(() => replaceShownDocumentV1(name, load, applied));\n  replacing = next;\n  return next;\n}\n\nasync function replaceShownDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {\n  const bound = host, id = state.activeId, document = active, app = bound?.primaryApp() ?? null, schema = app?.io?.artifactSchema;\n  const receipt = document?.receipt;\n  if (bound === null || id === null || document === null || document.role !== \"editor\" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) return load();\n  const { handle, instanceId } = document, signal = new AbortController().signal;\n  const identity = async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;\n  const archive = async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal));\n  const [previous, present] = [await identity(), await archive()];\n  if (previous === null) throw new Error(\"browser-document.identity-unavailable\");\n  const { store } = await browserSession();\n  let loaded = false;\n  const rebind = async (): Promise<void> => {\n    document.receipt = await bound.attach(handle, app, instanceId, previous, id) ?? undefined;\n    if (document.receipt === undefined) reopen(id, \"editor\");\n  };\n  bound.close(receipt);\n  document.receipt = undefined;\n  try {\n    await storePresentV1(store, id, present);\n    const outcome = await load();\n    if (!applied(outcome)) {\n      await rebind();\n      return outcome;\n    }\n    loaded = true;\n    await keepInBrowserV1({ handle, instanceId, name, schema, signal, identity, archive, attach: (documentId, key) => bound.attach(handle, app, instanceId, documentId, key) });\n    return outcome;\n  } catch (error) {\n    if (loaded) reopen(id, \"editor\");\n    else await rebind();\n    throw error;\n  }\n}\n\n/** 🫥️ The switch cover over the canvas, unless another view of this binding already lies there. */\nexport function ShellDocumentSwitchCoverV1({ locale }: Readonly<{ locale: string }>): React.ReactElement {\n  const view = React.useSyncExternalStore(documentLibraryViewV1.subscribe, documentLibraryViewV1.snapshot, documentLibraryViewV1.snapshot);\n  return <DocumentSwitchCoverV1 locale={locale} covered={view.shown || view.handover === \"giving\" || view.handover === \"lost\"} />;\n}\n\n"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🔣️.json",
+   "find": "  \"stallBoundMs\": 5000,\n  \"cancelledFault\": \"plugin.command-cancelled\",\n",
+   "replace": "  \"stallBoundMs\": 5000,\n  \"idleBoundMs\": 60000,\n  \"ceilingMs\": 600000,\n  \"expendableCommands\": [\"noteShellCommand\"],\n  \"cancelledFault\": \"plugin.command-cancelled\",\n"
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": " * waited 20 s behind a busy main thread swallowed every later undo without a trace). The watch starts a turn's clock\n * when the lane STARTS the turn, so a command waiting its turn is never reported. */\n\n",
+   "replace": " * waited 20 s behind a busy main thread swallowed every later undo without a trace). The watch starts a turn's clock\n * when the lane STARTS the turn, so a command waiting its turn is never reported.\n *\n * ⛔️ No turn holds a lane for ever: an expendable chrome note is refused at the stall bound, a turn whose stage and\n * progress stand still for `idleBoundMs` or that reaches `ceilingMs` is refused by the watch itself, and every turn of a\n * retired document is refused at once. Each rejects like a cancelled turn, so the lane goes on. */\n\n"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "export type CommandStallWatchV1 = Readonly<{\n  /** 👂️ Runs `run` as one watched turn; rejects with {@link CommandCancelledErrorV1} when the person cancels it. */\n",
+   "replace": "export type CommandStallWatchV1 = Readonly<{\n  /** 🪦️ Refuses every watched turn of an actor whose document is retired. */\n  retire(actorId: string): void;\n  /** 👂️ Runs `run` as one watched turn; rejects with {@link CommandCancelledErrorV1} when the person cancels it. */\n"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "  const cancellers = new Map<number, () => void>();\n  const listeners = new Set<() => void>();\n",
+   "replace": "  const cancellers = new Map<number, () => void>();\n  const actors = new Map<number, string>();\n  const listeners = new Set<() => void>();\n"
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "    cancellers.delete(id);\n    if (current.some((stall) => stall.id === id)) publish(current.filter((stall) => stall.id !== id));\n",
+   "replace": "    cancellers.delete(id);\n    actors.delete(id);\n    if (current.some((stall) => stall.id === id)) publish(current.filter((stall) => stall.id !== id));\n"
+  },
+  {
+   "id": "43",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "      const stall: CommandStallV1 = Object.freeze({ ...label, id: nextId, startedAtMs: clock.now() });\n      const timer = clock.setTimer(() => {\n        if (!cancellers.has(stall.id)) return;\n        console.warn(`[os-shell] command stalled: ${stall.programId} ${stall.commandId ?? \"interaction\"} has held ${stall.actorId}'s lane for ${boundMs} ms (operation: ${stall.commandId ?? stall.operation ?? \"unnamed\"}, stage: ${stall.stage?.() ?? \"unreported\"})`);\n        publish([...current, stall]);\n      }, boundMs);\n      const cancelled = new Promise<never>((_, reject) => cancellers.set(stall.id, () => reject(new CommandCancelledErrorV1(stall))));\n",
+   "replace": "      const stall: CommandStallV1 = Object.freeze({ ...label, id: nextId, startedAtMs: clock.now() });\n      const standing = () => `${stall.stage?.() ?? \"\"}|${stall.progress?.()?.done ?? \"\"}`;\n      const expendable = stall.commandId !== null && contract.expendableCommands.includes(stall.commandId);\n      let seen = \"\", still = 0, held = boundMs;\n      const recheck = (): void => {\n        if (!cancellers.has(stall.id)) return;\n        const now = standing();\n        still = now === seen ? still + boundMs : 0;\n        seen = now;\n        held += boundMs;\n        if (still >= contract.idleBoundMs || held >= contract.ceilingMs) {\n          console.warn(`[os-shell] command refused: ${stall.programId} ${stall.commandId ?? \"interaction\"} held ${stall.actorId}'s lane for ${held} ms, ${still} ms without progress`);\n          cancellers.get(stall.id)!();\n        } else timer = clock.setTimer(recheck, boundMs);\n      };\n      let timer = clock.setTimer(() => {\n        if (!cancellers.has(stall.id)) return;\n        console.warn(`[os-shell] command stalled: ${stall.programId} ${stall.commandId ?? \"interaction\"} has held ${stall.actorId}'s lane for ${boundMs} ms (operation: ${stall.commandId ?? stall.operation ?? \"unnamed\"}, stage: ${stall.stage?.() ?? \"unreported\"})`);\n        if (expendable) return cancellers.get(stall.id)!();\n        publish([...current, stall]);\n        seen = standing();\n        timer = clock.setTimer(recheck, boundMs);\n      }, boundMs);\n      actors.set(stall.id, stall.actorId);\n      const cancelled = new Promise<never>((_, reject) => cancellers.set(stall.id, () => reject(new CommandCancelledErrorV1(stall))));\n"
+  },
+  {
+   "id": "44",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "      return true;\n    },\n",
+   "replace": "      return true;\n    },\n    retire(actorId: string): void {\n      for (const [id, owner] of [...actors]) if (owner === actorId) cancellers.get(id)?.();\n    },\n"
+  },
+  {
+   "id": "45",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts",
+   "find": "  expect(isCommandStalledFaultV1(\"plugin.command-page-invalid\")).toBe(false);\n});\n",
+   "replace": "  expect(isCommandStalledFaultV1(\"plugin.command-page-invalid\")).toBe(false);\n});\n\ntest(\"no turn holds its lane for ever: a chrome note, a standing turn and a retired document are refused\", async () => {\n  const fake = clock();\n  const watch = createCommandStallWatchV1(fake, 5000);\n  const warn = console.warn;\n  console.warn = () => undefined;\n  const never = () => new Promise<void>(() => undefined);\n  const outcome = (held: Promise<void>) => held.then(() => \"ran\", (error: Error) => error.message);\n  const note = outcome(watch.watch({ actorId: \"a#1\", programId: \"p\", commandId: \"noteShellCommand\" }, never));\n  fake.timers.at(-1)!();\n  expect(await note).toContain(\"plugin.command-cancelled\");\n  let done = 0;\n  const moving = outcome(watch.watch({ actorId: \"a#1\", programId: \"p\", commandId: \"import\", progress: () => ({ phase: \"work\", done }) }, never));\n  for (let step = 0; step < 30; step++) { done++; fake.timers.at(-1)!(); }\n  expect(watch.stalls()).toHaveLength(1);\n  for (let step = 0; step < 12; step++) fake.timers.at(-1)!();\n  expect(await moving).toContain(\"plugin.command-cancelled\");\n  const retired = outcome(watch.watch({ actorId: \"b#2\", programId: \"p\", commandId: \"export\" }, never));\n  watch.retire(\"b#2\");\n  expect(await retired).toContain(\"plugin.command-cancelled\");\n  expect(watch.stalls()).toHaveLength(0);\n  console.warn = warn;\n});\n"
+  },
+  {
+   "id": "46",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\nimport { createNaturalSourceRuntimeV1 } from \"../📚️natural-source/🚪️runtime/🟦️.ts\";\n",
+   "replace": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\nimport { commandStallWatch } from \"../🧵️turn-dispatch/🟦️.ts\";\nimport { createNaturalSourceRuntimeV1 } from \"../📚️natural-source/🚪️runtime/🟦️.ts\";\n"
+  },
+  {
+   "id": "47",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "      closingInstances.add(instanceId);\n      disposeActorTimers(instanceId, actorId);\n",
+   "replace": "      closingInstances.add(instanceId);\n      commandStallWatch.retire(actorId);\n      disposeActorTimers(instanceId, actorId);\n"
+  }
+ ]
+}

@@ -62,6 +62,10 @@ pub struct OriginalRenderInteractionStamp<'a> {
     pub presence_marked_keys: &'a mut BTreeMap<String, BTreeSet<String>>,
 }
 
+fn matches_presence_key(id: &str, table: Option<&str>, key: &str) -> bool {
+    id == key || table.is_some_and(|table| TableCellPick::parse(id).is_some_and(|pick| pick.table == table && pick.scope == key))
+}
+
 impl OriginalRenderInteractionStamp<'_> {
     pub async fn stamp_and_cache_interaction_ui(&mut self, tree: &ComponentTree, state: &protocol::InteractionState, body_key: &str) -> UiAssemblyResult<()> {
         let hover = self.interaction_hover;
@@ -73,10 +77,11 @@ impl OriginalRenderInteractionStamp<'_> {
             next: usize,
             entered: bool,
             domain: Option<UiText>,
+            table: Option<&'a str>,
         }
         let mut stack: UiFixedList<Frame<'_>, { semio_ui_runtime::COMPONENT_TREE_PRODUCER_DEPTH }> = UiFixedList::default();
         let mut marked: BTreeSet<String> = BTreeSet::new();
-        stack.try_push(Frame { node: &tree.root, next: 0, entered: false, domain: None }).map_err(|_| ui_assembly_error("interaction-walk.depth"))?;
+        stack.try_push(Frame { node: &tree.root, next: 0, entered: false, domain: None, table: None }).map_err(|_| ui_assembly_error("interaction-walk.depth"))?;
         while let Some(mut frame) = stack.pop() {
             if !frame.entered {
                 if let Component::Tree(props) = &frame.node.component {
@@ -89,6 +94,7 @@ impl OriginalRenderInteractionStamp<'_> {
                     }
                 }
                 if let Component::Table(props) = &frame.node.component {
+                    frame.table = Some(frame.node.key.as_str());
                     if let Some(domain_id) = props.interaction_domain.clone() {
                         frame.domain = Some(domain_id);
                     }
@@ -96,11 +102,11 @@ impl OriginalRenderInteractionStamp<'_> {
                 if let Some(domain_id) = frame.domain.clone() {
                     if let Component::TableRow(row) = &frame.node.component {
                         for cell_id in row.cell_ids.iter() {
-                            if self.derive_key_presence(cell_id.as_str(), state, &interaction, domain_id.as_str(), body_key, own_color).await? {
+                            if self.derive_key_presence(cell_id.as_str(), frame.table, state, &interaction, domain_id.as_str(), body_key, own_color).await? {
                                 marked.insert(cell_id.to_string());
                             }
                         }
-                    } else if self.derive_key_presence(frame.node.key.as_str(), state, &interaction, domain_id.as_str(), body_key, own_color).await? {
+                    } else if self.derive_key_presence(frame.node.key.as_str(), None, state, &interaction, domain_id.as_str(), body_key, own_color).await? {
                         marked.insert(frame.node.key.to_string());
                     }
                 }
@@ -109,8 +115,9 @@ impl OriginalRenderInteractionStamp<'_> {
             let Some(child) = frame.node.children.get(frame.next) else { continue };
             frame.next = frame.next.checked_add(1).ok_or_else(|| ui_assembly_error("interaction-walk.cursor"))?;
             let child_domain = frame.domain.clone();
+            let child_table = frame.table;
             stack.try_push(frame).map_err(|_| ui_assembly_error("interaction-walk.depth"))?;
-            stack.try_push(Frame { node: child, next: 0, entered: false, domain: child_domain }).map_err(|_| ui_assembly_error("interaction-walk.depth"))?;
+            stack.try_push(Frame { node: child, next: 0, entered: false, domain: child_domain, table: child_table }).map_err(|_| ui_assembly_error("interaction-walk.depth"))?;
         }
         self.retire_dropped_presence(body_key, &marked)?;
         Ok(())
@@ -140,23 +147,28 @@ impl OriginalRenderInteractionStamp<'_> {
     /// A node with nothing to report is skipped entirely — an idle node costs no outbox entry,
     /// matching `PresenceHub::flush`'s own "only dirty keys" contract downstream; the `false` answer
     /// is what `retire_dropped_presence` diffs against to retire a mark this render dropped.
-    async fn derive_key_presence(&mut self, key: &str, state: &protocol::InteractionState, interaction: &InteractionView<'_>, domain_id: &str, body_key: &str, own_color: Option<u8>) -> UiAssemblyResult<bool> {
-        let own_selected = state.selection.get(domain_id).is_some_and(|selection| selection.ids.iter().any(|id| id == key));
+    async fn derive_key_presence(&mut self, key: &str, table: Option<&str>, state: &protocol::InteractionState, interaction: &InteractionView<'_>, domain_id: &str, body_key: &str, own_color: Option<u8>) -> UiAssemblyResult<bool> {
+        let matches = |id: &str| matches_presence_key(id, table, key);
+        let own_selected = state.selection.get(domain_id).is_some_and(|selection| selection.ids.iter().any(|id| matches(id)));
         let own_hovered = self.interaction_hover.get(domain_id).is_some_and(|hover| hover.ids.iter().any(|id| id == key));
-        let selecting = interaction.peers_selecting(domain_id, key);
+        let mut selecting = interaction.peers.iter().filter_map(|(actor, presence)| {
+            let interaction = presence.interaction.as_ref()?;
+            let domain = interaction.domains.iter().find(|candidate| candidate.domain == domain_id)?;
+            domain.selected.iter().any(|id| matches(id)).then_some((actor, presence.color))
+        }).peekable();
         let hovering = interaction.peers_hovering(domain_id, key);
-        if !own_selected && !own_hovered && selecting.is_empty() && hovering.is_empty() {
+        if !own_selected && !own_hovered && selecting.peek().is_none() && hovering.is_empty() {
             return Ok(false);
         }
         let mut marks: UiFixedList<PeerMark> = UiFixedList::default();
-        for mark in &selecting {
-            let existing = marks.iter().position(|entry| entry.actor == mark.actor);
+        for (actor, color) in selecting {
+            let existing = marks.iter().position(|entry| entry.actor == *actor);
             if let Some(index) = existing {
                 if let Some(entry) = marks.get_mut(index) {
                     entry.selected = true;
                 }
             } else {
-                marks.try_push(PeerMark { actor: mark.actor.to_string(), color: mark.color, hovered: false, selected: true, label: mark.actor.to_string() }).map_err(|_| ui_assembly_error("presence.peer-marks"))?;
+                marks.try_push(PeerMark { actor: actor.to_string(), color, hovered: false, selected: true, label: actor.to_string() }).map_err(|_| ui_assembly_error("presence.peer-marks"))?;
             }
         }
         for mark in &hovering {
@@ -187,3 +199,15 @@ impl OriginalRenderInteractionStamp<'_> {
 /// default; own presence never expires by this or any other TTL — see `ui_runtime::PresenceHub`'s
 /// own doc).
 const PRESENCE_TTL_MS: u32 = 4_000;
+
+#[cfg(test)]
+mod table_presence_tests {
+    #[test]
+    fn addressed_cell_marks_only_its_table_and_underlying_cell() {
+        let id = semio_ui_contract::TableCellPick { row: 6, column: 1, window: "win", table: "grid", scope: "rId2!B7" }.id();
+        assert!(super::matches_presence_key(&id, Some("grid"), "rId2!B7"));
+        assert!(!super::matches_presence_key(&id, Some("other"), "rId2!B7"));
+        assert!(!super::matches_presence_key(&id, Some("grid"), "rId2!B8"));
+        assert!(!super::matches_presence_key(&id, None, "rId2!B7"));
+    }
+}

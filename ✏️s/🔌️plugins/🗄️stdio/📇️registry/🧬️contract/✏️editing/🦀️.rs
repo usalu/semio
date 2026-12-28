@@ -81,6 +81,7 @@ macro_rules! bounded_native_editing_editor {
         reduce: |$command:ident, $snapshot:ident| $reduce:block
         $(, encoded_size: $encoded_size:path)?
         $(, work_items: $work_items:path)?
+        $(, artifact_interaction_tools: [$($artifact_interaction_tool:literal),+ $(,)?])?
         $(, host_tools: [$($host_tool:literal),+ $(,)?])?
         $(, transient_tools: [$($transient_tool:literal),+ $(,)?])?
         $(, work: $work:path)?
@@ -89,12 +90,13 @@ macro_rules! bounded_native_editing_editor {
         $(, contract: $contract:expr)?
         $(,)?) => {
         impl $crate::BoundedNativeEditingEditor for $editor {
-            const NATIVE_TOOL_IDS: &'static [&'static str] = &[$($tool),+ $(,$($host_tool),+)? $(,$($transient_tool),+)?];
+            const NATIVE_TOOL_IDS: &'static [&'static str] = &[$($tool),+ $(,$($artifact_interaction_tool),+)? $(,$($host_tool),+)? $(,$($transient_tool),+)?];
             const NATIVE_PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = &[
                 $(semio_plugin::ArtifactToolPublicationContract {
                     tool_id: $tool,
                     lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact],
                 }),+
+                $(,$(semio_plugin::ArtifactToolPublicationContract { tool_id: $artifact_interaction_tool, lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] }),+)?
                 $(,$(semio_plugin::ArtifactToolPublicationContract { tool_id: $host_tool, lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] }),+)?
                 $(,$(semio_plugin::ArtifactToolPublicationContract { tool_id: $transient_tool, lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient, semio_plugin::ArtifactToolPublicationLane::Presence] }),+)?
             ];
@@ -224,7 +226,7 @@ macro_rules! snapshot_details_editor_support {
             contract: $native_contract:expr,
             build: $native_build:path,
             tools: [$($native_tool:literal),+ $(,)?]
-        })?
+        })*
         $(,)?
     ) => {
         fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -245,7 +247,7 @@ macro_rules! snapshot_details_editor_support {
                     )
                     .with_factory_type::<semio_plugin::EditorApp<Self>, $native_factory_type>(),
                 );
-            )+)?
+            )+)*
             proofs
         }
 
@@ -259,7 +261,7 @@ macro_rules! snapshot_details_editor_support {
             $(
                 let controller = registry.controller_id().to_string();
                 registry.register(<$native_factory_type>::new(&controller))?;
-            )?
+            )*
             $(
                 let _ = stringify!($native_snapshot_pack);
                 let controller = registry.controller_id().to_string();
@@ -313,8 +315,13 @@ macro_rules! snapshot_details_editor_support {
                 $(let _ = stringify!($bounded_native);
                 return $crate::build_bounded_native_edit_tool_job::<Self>(request, output, cx);)?
             }
-            $(return $native_build(request, output, cx);)?
-            #[allow(unreachable_code)]
+            $(
+                if request.as_ref().is_some_and(|original|
+                    <$native_factory_type as semio_plugin::ArtifactOwnedToolJobFactory>::TOOL_IDS.contains(&original.tool_id.as_str())
+                ) {
+                    return $native_build(request, output, cx);
+                }
+            )*
             Ok(false)
         }
 

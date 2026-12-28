@@ -1,0 +1,20 @@
+{
+ "plan": "text bold and weight",
+ "owner": "main session",
+ "after": [
+  "fonts-fallback",
+  "text-weight"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "77",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    let Ok((missing, features)) = semio_s_artifact_draw_drawing_scene::text::font_report(",
+   "replace": "    if !text_layer.font_family.has_italic() {\n        items.try_push(ui::tree_item(ui::Label(text(labels.font_single_face.as_str())?)).try_id(format!(\"{ROOT}.font.single-face\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n    }\n    let Ok((missing, features)) = semio_s_artifact_draw_drawing_scene::text::font_report("
+  }
+ ],
+ "open": [
+  "Split off text-weight edit 77: the single-face notice belongs to the font section of fonts-fallback."
+ ]
+}

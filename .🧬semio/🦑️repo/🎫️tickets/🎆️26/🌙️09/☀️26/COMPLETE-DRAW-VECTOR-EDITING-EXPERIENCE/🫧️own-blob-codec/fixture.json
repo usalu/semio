@@ -1,0 +1,113 @@
+{
+ "content": {
+  "hex": "616263",
+  "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+ },
+ "requests": [
+  {
+   "name": "query",
+   "frame": {
+    "kind": "query",
+    "request": 300,
+    "hashes": [
+     "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+    ]
+   },
+   "hex": "000800ac02016437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+  },
+  {
+   "name": "put",
+   "frame": {
+    "kind": "put",
+    "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+    "encoding": "raw",
+    "bytes": "616263"
+   },
+   "hex": "0008016437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d850003616263"
+  },
+  {
+   "name": "get",
+   "frame": {
+    "kind": "get",
+    "hashes": [
+     "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+     "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+    ]
+   },
+   "hex": "000802026437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d856437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+  }
+ ],
+ "replies": [
+  {
+   "name": "missing",
+   "frame": {
+    "kind": "missing",
+    "request": 300,
+    "hashes": []
+   },
+   "hex": "000d00ac0200"
+  },
+  {
+   "name": "ack",
+   "frame": {
+    "kind": "ack",
+    "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+   },
+   "hex": "000d016437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+  },
+  {
+   "name": "refused",
+   "frame": {
+    "kind": "refused",
+    "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+    "code": "sync.storage-full"
+   },
+   "hex": "000d026437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d851173796e632e73746f726167652d66756c6c"
+  },
+  {
+   "name": "data",
+   "frame": {
+    "kind": "data",
+    "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85",
+    "encoding": "raw",
+    "bytes": "616263"
+   },
+   "hex": "000d036437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d850003616263"
+  },
+  {
+   "name": "absent",
+   "frame": {
+    "kind": "absent",
+    "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+   },
+   "hex": "000d046437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+  }
+ ],
+ "malformed": [
+  {
+   "name": "unknown request",
+   "side": "request",
+   "hex": "000803"
+  },
+  {
+   "name": "truncated address",
+   "side": "reply",
+   "hex": "000d016437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d"
+  },
+  {
+   "name": "trailing byte",
+   "side": "reply",
+   "hex": "000d046437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d8500"
+  },
+  {
+   "name": "unknown encoding",
+   "side": "reply",
+   "hex": "000d036437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d850200"
+  },
+  {
+   "name": "65 addresses",
+   "side": "request",
+   "hex": "00080241"
+  }
+ ]
+}

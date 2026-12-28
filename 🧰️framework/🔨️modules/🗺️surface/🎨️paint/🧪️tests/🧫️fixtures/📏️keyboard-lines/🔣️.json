@@ -1,0 +1,1175 @@
+{
+ "control": "ui.paint.straightLine",
+ "keys": "shift+enter",
+ "names": {
+  "en": "Paint straight line",
+  "de": "Gerade Linie malen"
+ },
+ "document": {
+  "layerId": "p",
+  "width": 16,
+  "height": 16
+ },
+ "source": {
+  "react": {
+   "key": "s"
+  },
+  "native": {
+   "key": "Enter",
+   "alt": true
+  }
+ },
+ "cases": [
+  {
+   "name": "brush",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pencil",
+   "utility": "paintPencil",
+   "action": "paintStroke",
+   "tool": "pencil",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eraser",
+   "utility": "paintEraser",
+   "action": "paintStroke",
+   "tool": "eraser",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "smudge",
+   "utility": "retouchSmudge",
+   "action": "retouchStroke",
+   "tool": "smudge",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dodge",
+   "utility": "retouchDodge",
+   "action": "retouchStroke",
+   "tool": "dodge",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "burn",
+   "utility": "retouchBurn",
+   "action": "retouchStroke",
+   "tool": "burn",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clone",
+   "utility": "retouchClone",
+   "action": "retouchStroke",
+   "tool": "clone",
+   "steps": [
+    {
+     "source": true
+    },
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "heal",
+   "utility": "retouchHeal",
+   "action": "retouchStroke",
+   "tool": "heal",
+   "steps": [
+    {
+     "source": true
+    },
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowRight"
+     }
+    },
+    {
+     "press": {
+      "key": "ArrowDown"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       11.5,
+       9.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true,
+      "repeat": true
+     },
+     "line": true
+    },
+    {
+     "press": {
+      "key": "ArrowUp"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       11.5,
+       9.5
+      ],
+      [
+       11.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no dab yet",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "ArrowLeft"
+     }
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ],
+      [
+       7.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "line on the last dab",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "press": {
+      "key": "Enter"
+     },
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "overrides": [
+  {
+   "keys": null,
+   "press": {
+    "key": "Enter",
+    "shift": true
+   },
+   "line": true
+  },
+  {
+   "keys": null,
+   "press": {
+    "key": "Enter"
+   },
+   "line": false
+  },
+  {
+   "keys": "l",
+   "press": {
+    "key": "l"
+   },
+   "line": true
+  },
+  {
+   "keys": "l",
+   "press": {
+    "key": "Enter",
+    "shift": true
+   },
+   "line": false
+  },
+  {
+   "keys": "mod+l",
+   "press": {
+    "key": "l",
+    "ctrl": true
+   },
+   "line": true
+  }
+ ],
+ "clicks": [
+  {
+   "name": "mouse and keyboard share one end",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "pointer": {
+      "down": [
+       2.5,
+       2.5
+      ],
+      "drag": []
+     },
+     "stroke": [
+      [
+       2.5,
+       2.5
+      ]
+     ]
+    },
+    {
+     "pointer": {
+      "down": [
+       10.5,
+       2.5
+      ],
+      "drag": [],
+      "shift": true
+     },
+     "stroke": [
+      [
+       2.5,
+       2.5
+      ],
+      [
+       10.5,
+       2.5
+      ]
+     ]
+    },
+    {
+     "pointer": {
+      "down": [
+       10.5,
+       8.5
+      ],
+      "drag": [
+       [
+        4.5,
+        8.5
+       ]
+      ],
+      "shift": true
+     },
+     "stroke": [
+      [
+       10.5,
+       2.5
+      ],
+      [
+       10.5,
+       8.5
+      ],
+      [
+       4.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "press": {
+      "key": "Enter",
+      "shift": true
+     },
+     "line": true,
+     "stroke": [
+      [
+       4.5,
+       8.5
+      ],
+      [
+       8.5,
+       8.5
+      ]
+     ]
+    },
+    {
+     "pointer": {
+      "down": [
+       12.5,
+       12.5
+      ],
+      "drag": []
+     },
+     "stroke": [
+      [
+       12.5,
+       12.5
+      ]
+     ]
+    },
+    {
+     "pointer": {
+      "down": [
+       12.5,
+       4.5
+      ],
+      "drag": [],
+      "shift": true
+     },
+     "stroke": [
+      [
+       12.5,
+       12.5
+      ],
+      [
+       12.5,
+       4.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no stroke yet",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "pointer": {
+      "down": [
+       4.5,
+       4.5
+      ],
+      "drag": [],
+      "shift": true
+     },
+     "stroke": [
+      [
+       4.5,
+       4.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "each tool keeps its own end",
+   "utility": "paintBrush",
+   "action": "paintStroke",
+   "tool": "brush",
+   "steps": [
+    {
+     "pointer": {
+      "down": [
+       2.5,
+       2.5
+      ],
+      "drag": []
+     },
+     "stroke": [
+      [
+       2.5,
+       2.5
+      ]
+     ]
+    },
+    {
+     "utility": "paintEraser",
+     "tool": "eraser"
+    },
+    {
+     "pointer": {
+      "down": [
+       10.5,
+       2.5
+      ],
+      "drag": [],
+      "shift": true
+     },
+     "stroke": [
+      [
+       10.5,
+       2.5
+      ]
+     ]
+    },
+    {
+     "utility": "paintBrush",
+     "tool": "brush"
+    },
+    {
+     "pointer": {
+      "down": [
+       5.5,
+       12.5
+      ],
+      "drag": [],
+      "shift": true
+     },
+     "stroke": [
+      [
+       2.5,
+       2.5
+      ],
+      [
+       5.5,
+       12.5
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "preview": {
+  "end": [
+   2.5,
+   2.5
+  ],
+  "hover": [
+   10.5,
+   6.5
+  ]
+ },
+ "long": {
+  "document": {
+   "width": 8192,
+   "height": 16
+  },
+  "from": [
+   2.5,
+   2.5
+  ],
+  "to": [
+   8002.5,
+   2.5
+  ],
+  "cases": [
+   {
+    "utility": "paintBrush",
+    "tool": "brush",
+    "action": "paintStroke"
+   },
+   {
+    "utility": "retouchSmudge",
+    "tool": "smudge",
+    "action": "retouchStroke"
+   }
+  ]
+ },
+ "reach": [
+  {
+   "from": [
+    2.5,
+    2.5
+   ],
+   "to": [
+    8002.5,
+    2.5
+   ],
+   "size": 4,
+   "end": [
+    8002.5,
+    2.5
+   ]
+  },
+  {
+   "from": [
+    2.5,
+    2.5
+   ],
+   "to": [
+    100000.0,
+    2.5
+   ],
+   "size": 4,
+   "end": [
+    32767.000000000004,
+    2.5
+   ]
+  },
+  {
+   "from": [
+    2.5,
+    2.5
+   ],
+   "to": [
+    2.5,
+    -100000.0
+   ],
+   "size": 4,
+   "end": [
+    2.5,
+    -32767.0
+   ]
+  },
+  {
+   "from": [
+    -32000.0,
+    -32000.0
+   ],
+   "to": [
+    32000.0,
+    32000.0
+   ],
+   "size": 4,
+   "end": [
+    14340.24290506039,
+    14340.24290506039
+   ]
+  },
+  {
+   "from": [
+    -32000.0,
+    -32000.0
+   ],
+   "to": [
+    32000.0,
+    32000.0
+   ],
+   "size": 64,
+   "end": [
+    32000.0,
+    32000.0
+   ]
+  }
+ ],
+ "pressure": {
+  "from": [
+   2.5,
+   2.5
+  ],
+  "to": [
+   10.5,
+   2.5
+  ],
+  "pen": 0.5,
+  "byte": 128
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "plan": "centre-line-data",
+ "owner": "a063",
+ "after": [
+  "thick-line-module",
+  "full-cache-keeps-the-picture"
+ ],
+ "complete": true,
+ "note": "Painted regions can hold thick centre lines; nothing fills them yet. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-data-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "pub points:usize,pub contours:usize}\n",
+   "replace": "pub points:usize,pub contours:usize,pub lines:Vec<Vec<Point>>,pub closed:Vec<bool>,pub half:f64,pub miter_limit:f64,pub cap:u8,pub join:u8,pub matrix:[f64;6]}\nimpl PaintedPathRegions{\n /// 🔢️ How many piece slots the centre line `line` has.\n pub fn line_slots(&self,line:usize)->usize{self.lines.get(line).map_or(0,|points|points.len()*2)}\n /// 📍️ Where the centre line `line` starts, in the world.\n pub fn line_start(&self,line:usize)->Option<Point>{self.lines.get(line).and_then(|points|points.first()).map(|&point|map(point,self.matrix))}\n /// 🧩️ Piece `slot` of the thick centre line `line`, in the world. Lines are stored unmapped, so the stroke maps with its object.\n pub fn line_piece(&self,line:usize,slot:usize)->Option<thick_line::Piece>{\n  let points=self.lines.get(line)?;\n  let cap=match self.cap{1=>StrokeGeometryCap::Round,2=>StrokeGeometryCap::Square,_=>StrokeGeometryCap::Butt};\n  let join=match self.join{1=>StrokeGeometryJoin::Round,2=>StrokeGeometryJoin::Bevel,_=>StrokeGeometryJoin::Miter};\n  thick_line::ThickLine{points,closed:self.closed.get(line).copied().unwrap_or(false),half:self.half,cap,join,miter_limit:self.miter_limit}.piece(slot).map(|piece|piece.mapped(self.matrix))\n }\n}\n"
+  },
+  {
+   "id": "centre-line-data-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "stroke:Vec::new(),bounds:None,points:0,contours:0};",
+   "replace": "stroke:Vec::new(),bounds:None,points:0,contours:0,lines:Vec::new(),closed:Vec::new(),half:0.0,miter_limit:1.0,cap:0,join:0,matrix:input.transform};"
+  },
+  {
+   "id": "centre-line-data-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "fill:Vec::new(),stroke:Vec::new(),bounds:r.bounds,points:r.points,contours:r.contours})",
+   "replace": "fill:Vec::new(),stroke:Vec::new(),bounds:r.bounds,points:r.points,contours:r.contours,lines:Vec::new(),closed:Vec::new(),half:r.half,miter_limit:r.miter_limit,cap:r.cap,join:r.join,matrix:r.matrix})"
+  },
+  {
+   "id": "centre-line-data-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "stroke:Vec::new(),bounds:self.bounds,points:0,contours:0})",
+   "replace": "stroke:Vec::new(),bounds:self.bounds,points:0,contours:0,lines:Vec::new(),closed:Vec::new(),half:0.0,miter_limit:1.0,cap:0,join:0,matrix:node.transform})"
+  }
+ ]
+}

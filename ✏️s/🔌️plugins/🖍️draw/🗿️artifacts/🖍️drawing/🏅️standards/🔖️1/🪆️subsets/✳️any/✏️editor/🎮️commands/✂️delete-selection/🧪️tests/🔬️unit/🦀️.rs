@@ -71,22 +71,19 @@ fn layer_deletion_normalizes_ancestors_and_respects_tool_context() {
     let ids=vec!["group".into(),"first".into(),"second".into()];
     let emit=plan(&before,"selectDirect",&ids,&[]).unwrap();assert_eq!(emit.artifact_mutations.len(),2);
     let mut after=before.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}assert!(after.layers.is_empty());
-    for utility in ["editNodes","pen","shapeRect"] {assert!(plan(&before,utility,&ids,&[]).unwrap().artifact_mutations.is_empty());}
+    assert!(plan(&before,"editNodes",&ids,&[]).unwrap().artifact_mutations.is_empty(),"node editing deletes points only");
 }
 
-/// ⌫️ One flat `deleteSelection` verb follows the armed utility, as the keyboard and the command panel always did: node editing deletes the selected points, the select family deletes the selected layers, the drawing utilities delete nothing.
+/// ⌫️ One flat `deleteSelection` verb follows the armed utility, as the keyboard and the command panel always did: node editing deletes the selected points, every other utility deletes the selected layers.
 #[test]
 fn delete_follows_the_armed_utility() {
     let before=paths();let ids:Vec<String>=vec!["first".into(),"second".into()];let selected=vec![point(&before,"first",1)];
     let nodes=plan(&before,"editNodes",&ids,&selected).unwrap();
     assert!(!nodes.artifact_mutations.is_empty()&&nodes.artifact_mutations.iter().all(|mutation|!matches!(mutation,DrawingMutation::DeleteLayer(_))),"editNodes deletes the selected anchor and keeps its path");
-    for utility in ["selectDirect","selectMarquee","selectLasso","transformMove"] {
+    for utility in ["selectDirect","selectLasso","transformMove","pen","pencil","brush","eraser","text","shapeRect","shapeEllipse","shapeLine","shapePolygon","trace"] {
         let layers=plan(&before,utility,&ids,&selected).unwrap();
         assert_eq!(layers.artifact_mutations.len(),2,"{utility} deletes both selected layers");
         assert!(layers.artifact_mutations.iter().all(|mutation|matches!(mutation,DrawingMutation::DeleteLayer(_))));
-    }
-    for utility in ["pen","shapeRect","shapeEllipse","shapeLine","shapePolygon","trace"] {
-        assert!(plan(&before,utility,&ids,&selected).unwrap().artifact_mutations.is_empty(),"{utility} deletes nothing, as before");
     }
 }
 

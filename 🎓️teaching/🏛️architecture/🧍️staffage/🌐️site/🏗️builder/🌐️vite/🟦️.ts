@@ -2,7 +2,7 @@ import { viteCacheDirectory } from "../../../../../../🧰️framework/🛍️pr
 import { buildModePolicy, readBuildMode } from "../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 // #region 🔌️Adapters
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineOwnedBuildConfigFactory, uiMinifyBuildPlugin, uiNoBrowserExternalBuildPlugin, uiReactBuildPlugin, uiTailwindBuildPlugins, type OwnedBuildPlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
@@ -11,11 +11,12 @@ import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, type SemioHostH
 import { semioReferencedAssetsVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
 import { semioServeCloseVitePlugin, semioServeUpgradeVitePlugin } from "../../../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
 import { STAFFAGE_MODULE_PREFIXES, staffageAssetVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🟦️.ts";
-import { ASSET_DETAIL_MODULE_META } from "../../../🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts";
+import { ASSET_DETAIL_MODULE_META, DESKTOP_OVERVIEW_MODULE_META, PHONE_CATALOG_MODULE_META } from "../../../🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts";
 import { staffageStillVitePlugin } from "../../../🎯️targets/⚛️react/🌐️vite/🏞️stills/🟦️.ts";
 // #endregion 🔌️Adapters
 import { overviewStills } from "./🖼️stills/🟦️.ts";
-import { STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID } from "../../🛟️recovery/🟦️.ts";
+import { modelHeadHints, modelHeadHintScript } from "./⚡️model-head/🟦️.ts";
+import { STAFFAGE_STARTUP_RETRY_MARKUP, STALE_CHUNK_BOOT_SCRIPT, STALE_CHUNK_ENTRY_ID } from "../../🛟️recovery/🟦️.ts";
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const bundleRoot = resolve(siteRoot, "📦️packages/🟦️typescript");
@@ -84,6 +85,9 @@ export const staffageHostDocument: SemioHostHtmlSpec = {
 /** 🧊️ The modules of the 3D model pipeline: the volume module, the GLB, FBX, model and bundle exporters of the library and the neutral model kernel with its viewer. The archive reaches them only through dynamic imports (the viewer chunk and the lazy exporters), but the library's barrel re-exports them, so a release build declares them free of import-time side effects: Rollup then drops what the entry does not use and the 2D-only path never downloads them. */
 export const staffageModelPipeline = (id: string): boolean => /\/(?:🧊volume|📤export\/(?:🧊glb|🎬fbx|🗿model|🗜zip\/📦models)|🧊3d\/🗿model)\//u.test(id.replaceAll("\\", "/").replaceAll("\uFE0F", ""));
 
+const libraryEntry = resolve(staffage, "📦️packages/🟦️typescript/🟦️.ts").replaceAll("\\", "/");
+const hasModuleSideEffects = (id: string): boolean => id.replaceAll("\\", "/") !== libraryEntry && !staffageModelPipeline(id);
+
 /** 🗃️ Whether a module is catalog data (a served asset module or a JSON document): a release build leaves chunks made only of it unminified. */
 export const staffageDataModule = (id: string): boolean => STAFFAGE_MODULE_PREFIXES.some((prefix) => id.startsWith(prefix)) || id.split("?")[0]!.endsWith(".json");
 
@@ -96,21 +100,47 @@ export function staffageReleaseHtml(html: string): string {
     `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#001117" />`,
     `<link rel="manifest" href="/manifest.webmanifest" />`,
   ].join("\n    ");
-  const described = html.replace("</title>", `</title>\n    ${head}`);
+  const described = html.replace("</title>", `</title>\n    ${head}`)
+    .replace(/(<link rel="icon" href=")\.\//gu, "$1/")
+    .replace("</body>", `    ${STAFFAGE_STARTUP_RETRY_MARKUP}\n  </body>`);
   const tagged = described.replace(/<script(?=\s)(?=[^>]*\stype="module")(?=[^>]*\ssrc=)/u, `<script id="${STALE_CHUNK_ENTRY_ID}"`);
   if (tagged === described) throw new Error("Staffage release document has no module entry");
   const armed = tagged.replace(/<meta charset="[^"]*" \/>/u, (charset) => `${charset}\n    <script>${STALE_CHUNK_BOOT_SCRIPT}</script>`);
   return armed.replace(/<meta charset="[^"]*" \/>/u, (charset) => `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${staffageContentSecurityPolicy(armed)}" />`);
 }
 
-/** 🖼️ Inline the overview drawings once per build or development server. */
+/** 🖼️ Serve overview sheets separately and keep only their placement metadata in the document. */
 function firstFrames(): OwnedBuildPlugin {
-  let symbols: string | undefined;
+  let stills: ReturnType<typeof overviewStills> | undefined;
+  let outDir = resolve(bundleRoot, "dist");
+  let written = true;
+  const drawings = () => stills ??= overviewStills(resolve(staffage, "🗂️catalog"));
   return {
     name: "staffage-first-frames",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+      written = config.build.write !== false;
+    },
+    configureServer(server) {
+      const base = server.config.base.endsWith("/") ? server.config.base : `${server.config.base}/`;
+      server.middlewares.use((request, response, next) => {
+        const path = request.url?.split("?")[0];
+        if (path !== `${base}staffage-overview.svg` && path !== `${base}staffage-overview-phone.svg`) return next();
+        response.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
+        response.setHeader("Cache-Control", "no-cache");
+        response.end(path.endsWith("-phone.svg") ? drawings().phoneSvg : drawings().svg);
+      });
+      server.watcher.on("change", (file) => { if (file.startsWith(resolve(staffage, "🗂️catalog")) || file.startsWith(resolve(staffage, "🔨️modules"))) stills = undefined; });
+    },
     transformIndexHtml(html) {
-      symbols ??= overviewStills(resolve(staffage, "🗂️catalog"));
-      return html.replace('<div id="root">', () => symbols + '<div id="root">');
+      const metadata = JSON.stringify(drawings().spans).replaceAll("<", "\\u003c");
+      return html.replace('<div id="root">', () => `<script type="application/json" id="staffage-still-spans">${metadata}</script><div id="root">`);
+    },
+    closeBundle() {
+      if (!written) return;
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(resolve(outDir, "staffage-overview.svg"), drawings().svg);
+      writeFileSync(resolve(outDir, "staffage-overview-phone.svg"), drawings().phoneSvg);
     },
   };
 }
@@ -119,15 +149,30 @@ function firstFrames(): OwnedBuildPlugin {
 function staffageReleaseDocumentVitePlugin(): OwnedBuildPlugin {
   let outDir = resolve(bundleRoot, "dist");
   let written = true;
+  let indexes: Readonly<Record<string, string>> = {};
   return {
     name: "architecture-staffage-release-document",
     apply: "build",
     enforce: "post",
+    generateBundle: {
+      order: "pre",
+      handler(this: { emitFile(file: { type: "asset"; fileName: string; source: string }): void }, _options, bundle) {
+        const { categories } = JSON.parse(readFileSync(resolve(staffage, "🗂️catalog/🔣️.json"), "utf8")) as { categories: { id: string; folder: string }[] };
+        const hints = modelHeadHints(categories, Object.values(bundle));
+        for (const hint of hints) this.emitFile({ type: "asset", fileName: hint.file, source: hint.source });
+        indexes = Object.fromEntries(hints.map(({ category, file }) => [category, "/" + file]));
+      },
+    },
     transformIndexHtml: {
       order: "post",
       handler(html, context) {
-        const detail = Object.values(context.bundle ?? {}).find(chunk => chunk.facadeModuleId?.replaceAll("\\", "/").endsWith("/🔬️detail/🟦️.tsx"));
-        return staffageReleaseHtml(detail === undefined ? html : html.replace("</title>", `</title>\n    <meta name="${ASSET_DETAIL_MODULE_META}" content="${encodeURI("/" + detail.fileName)}" />`));
+        const chunks = Object.values(context.bundle ?? {});
+        const tags = [[ASSET_DETAIL_MODULE_META, "/🔬️detail/🟦️.tsx"], [DESKTOP_OVERVIEW_MODULE_META, "/🏠️overview/🖥️desktop/🟦️.tsx"], [PHONE_CATALOG_MODULE_META, "/🏠️overview/📱️catalog/🟦️.tsx"]].flatMap(([name, suffix]) => {
+          const chunk = chunks.find((candidate) => candidate.facadeModuleId?.replaceAll("\\", "/").endsWith(suffix!));
+          return chunk === undefined ? [] : [`<meta name="${name}" content="${encodeURI("/" + chunk.fileName)}" />`];
+        });
+        if (Object.keys(indexes).length > 0) tags.push(`<script>${modelHeadHintScript(indexes)}</script>`);
+        return staffageReleaseHtml(tags.length === 0 ? html : html.replace("</title>", `</title>\n    ${tags.join("\n    ")}`));
       },
     },
     configResolved(config) {
@@ -189,7 +234,7 @@ export default defineOwnedBuildConfigFactory(({ command, mode }) => ({
   ],
   build: (() => {
     const built = semioViteBuild(undefined, buildModePolicy(readBuildMode(mode)));
-    return playgroundStaticSiteBuildOptions({ ...built, ...(built.minify === "esbuild" && { minify: false as const, target: "esnext", cssTarget: built.target }), outDir: resolve(bundleRoot, "dist", readBuildMode(mode)), rollupOptions: { ...built.rollupOptions, maxParallelFileOps: 16, treeshake: built.rollupOptions.treeshake === true ? { moduleSideEffects: (id: string) => !staffageModelPipeline(id) } : built.rollupOptions.treeshake } });
+    return playgroundStaticSiteBuildOptions({ ...built, ...(built.minify === "esbuild" && { minify: false as const, target: "esnext", cssTarget: built.target }), outDir: resolve(bundleRoot, "dist", readBuildMode(mode)), rollupOptions: { ...built.rollupOptions, maxParallelFileOps: 16, treeshake: built.rollupOptions.treeshake === true ? { moduleSideEffects: hasModuleSideEffects } : built.rollupOptions.treeshake } });
   })(),
   define: { "import.meta.vitest": "undefined" },
   server: {

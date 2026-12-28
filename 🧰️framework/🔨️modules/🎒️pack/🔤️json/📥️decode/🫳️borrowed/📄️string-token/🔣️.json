@@ -1,0 +1,30 @@
+[
+  {
+    "wire": "\"\"",
+    "text": ""
+  },
+  {
+    "wire": "\"A short value\"",
+    "text": "A short value"
+  },
+  {
+    "wire": "\"quoted: \\\"value\\\"; slash: \\/; backslash: \\\\\"",
+    "text": "quoted: \"value\"; slash: /; backslash: \\"
+  },
+  {
+    "wire": "\"\\b\\f\\n\\r\\t\\u0000\"",
+    "text": "\b\f\n\r\t\u0000"
+  },
+  {
+    "wire": "\"Grüße 世界\"",
+    "text": "Grüße 世界"
+  },
+  {
+    "wire": "\"\\uD83C\\uDF0D\"",
+    "text": "🌍"
+  },
+  {
+    "wire": "\"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\\u0020🐚\"",
+    "text": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz 🐚"
+  }
+]

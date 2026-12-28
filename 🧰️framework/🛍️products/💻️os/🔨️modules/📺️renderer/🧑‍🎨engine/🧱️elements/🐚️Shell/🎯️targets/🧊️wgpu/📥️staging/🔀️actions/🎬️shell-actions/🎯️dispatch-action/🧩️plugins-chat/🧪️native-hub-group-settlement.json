@@ -1,0 +1,52 @@
+[
+  {
+    "name": "current offer and scope",
+    "checked": "offer-2",
+    "active": "offer-2",
+    "operation": 7,
+    "pending": 7,
+    "residents": true,
+    "cancelled": false,
+    "publish": true
+  },
+  {
+    "name": "same roster after new refresh",
+    "checked": "offer-1",
+    "active": "offer-2",
+    "operation": 7,
+    "pending": 7,
+    "residents": true,
+    "cancelled": false,
+    "publish": false
+  },
+  {
+    "name": "new install operation",
+    "checked": "offer-2",
+    "active": "offer-2",
+    "operation": 7,
+    "pending": 8,
+    "residents": true,
+    "cancelled": false,
+    "publish": false
+  },
+  {
+    "name": "resident replaced during preparation",
+    "checked": "offer-2",
+    "active": "offer-2",
+    "operation": 7,
+    "pending": 7,
+    "residents": false,
+    "cancelled": false,
+    "publish": false
+  },
+  {
+    "name": "operator cancellation",
+    "checked": "offer-2",
+    "active": "offer-2",
+    "operation": 7,
+    "pending": 7,
+    "residents": true,
+    "cancelled": true,
+    "publish": false
+  }
+]

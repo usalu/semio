@@ -5,12 +5,14 @@ use std::hash::{BuildHasherDefault, Hasher};
 
 const FACTOR: u64 = 0xf135_7aea_2e62_a9c5;
 
-pub(crate) type Map<K, V> = HashMap<K, V, BuildHasherDefault<Mixer>>;
-pub(crate) type Set<K> = HashSet<K, BuildHasherDefault<Mixer>>;
+/// 🗺️ A map over small drawing keys.
+pub type Map<K, V> = HashMap<K, V, BuildHasherDefault<Mixer>>;
+/// 🧺️ A set over small drawing keys.
+pub type Set<K> = HashSet<K, BuildHasherDefault<Mixer>>;
 
 /// 🌀️ Multiplies every word into one state, see https://en.wikipedia.org/wiki/Hash_function#Multiplicative_hashing.
 #[derive(Default)]
-pub(crate) struct Mixer(u64);
+pub struct Mixer(u64);
 
 impl Hasher for Mixer {
     fn write(&mut self, bytes: &[u8]) {

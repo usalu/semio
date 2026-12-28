@@ -210,17 +210,16 @@ impl EventRouter {
             _ => ("replace", next.ids),
         };
         let targets: Vec<(String, String)> = ids.iter().filter_map(|id| items.iter().find(|(row, _, _)| row.id == *id).and_then(|(row, granularity, _)| granularity.clone().map(|granularity| (row.id.clone(), granularity)))).collect();
-        if let Some(command) = self.tree_pick_command(tree, row, verb, &targets) {
+        if let Some(command) = self.interaction_pick_command(tree, owner, verb, &targets) {
             out.push(command);
         }
     }
 
     /// 🎬️ Dispatch a pick through the tree's authored `interactionSelect` binding with its selection targets.
-    fn tree_pick_command(&mut self, tree: &UiTree, row: NodeId, merge: &str, targets: &[(String, String)]) -> Option<UiCommand> {
+    pub(super) fn interaction_pick_command(&mut self, tree: &UiTree, owner: NodeId, merge: &str, targets: &[(String, String)]) -> Option<UiCommand> {
         if targets.is_empty() {
             return None;
         }
-        let owner = tree_row_owner(tree, row)?;
         let bindings = tree.node(owner)?.intent.as_ref()?;
         let action = bindings.action_for(Trigger::Activate).filter(|action| action.name.as_str() == INTERACTION_SELECT_VERB)?.clone();
         if intent_is_stale(bindings.address.revision, tree.document().map_or(0, |document| document.revision().0)) {

@@ -1,0 +1,43 @@
+{
+  "plan": "../🚢️static-site/plan.md",
+  "owner": "Draw: static site",
+  "after": [],
+  "complete": false,
+  "edits": [
+    {
+      "id": "1.1",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts",
+      "find": "      title: \"semio · os\",",
+      "replace": "      title: `semio · ${plugin}`,",
+      "note": "the built page is named after the product; language-neutral"
+    },
+    {
+      "id": "2.1",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+      "find": "import { ShardCoreModules } from \"../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts\";",
+      "replace": "import { ShardCoreModules } from \"../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts\";\nimport { compilePublishedCoreModuleV1 } from \"../../../../../🧑‍💻dev/🚚️distribution/🗜️payload/🟦️.ts\";",
+      "note": "shard worker imports the payload compiler"
+    },
+    {
+      "id": "2.2",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+      "find": "const coreModules = new ShardCoreModules(async (url) => {\n  const response = await fetch(url);\n  const gzipped = new URL(url).pathname.endsWith(\".wasm.gz.bin\"), memoryBytes = coreMemoryGrants.get(url);\n  if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);\n  if (!response.ok || !response.body) throw new Error(\"Component core fetch failed (\" + response.status + \"): \" + url);\n  const bytes = new Response(gzipped ? response.body.pipeThrough(new DecompressionStream(\"gzip\")) : response.body, { headers: { \"Content-Type\": \"application/wasm\" } });\n  if (memoryBytes === undefined) return WebAssembly.compileStreaming(bytes);\n  return WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));\n});",
+      "replace": "const compilePublishedCoreModule = ${compilePublishedCoreModuleV1.toString()};\nconst coreModules = new ShardCoreModules(async (url) => {\n  const response = await fetch(url), memoryBytes = coreMemoryGrants.get(url);\n  if (memoryBytes === undefined && !new URL(url).pathname.endsWith(\".wasm.gz.bin\")) return WebAssembly.compileStreaming(response);\n  return compilePublishedCoreModule(response, url, memoryBytes, setWasmMemoryMaximum);\n});",
+      "note": "gzip cores compile whether or not the server declares content-encoding"
+    },
+    {
+      "id": "2.3",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+      "find": "readUiPreferences(resolveShellScopeStorage(isEphemeralShellBrand(brand), storageNamespace)).locale ?? requestedLocale ?? ",
+      "replace": "readUiPreferences(resolveShellScopeStorage(isEphemeralShellBrand(brand), storageNamespace)).locale ?? requestedLocale ?? detectShellLocale(resolveShellScopeStorage(isEphemeralShellBrand(brand), storageNamespace).get(\"ui.chrome.locale\") ?? undefined) ?? ",
+      "note": "the app follows the language chosen on the boot panel"
+    }
+  ],
+  "moves": [],
+  "deletes": [],
+  "open": [
+    "navbar EN/DE switch inside the running app (the boot panel has one; the app has its own under general settings)",
+    "a 'semio:before-update' listener in the browser store that resolves when pending events are durable",
+    "Rust crate and font licence notices in LICENSES.txt (only repository and JavaScript package licences are collected)"
+  ]
+}

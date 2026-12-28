@@ -1,0 +1,20 @@
+{
+  "title": "renamed.ifc",
+  "newName": "Renamed 'east'",
+  "cases": [
+    {
+      "edition": "IFC4",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "id": "30",
+      "originalName": "NOTDEFINED",
+      "originalTitle": "polygonal-faceset-cube.ifc"
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
+      "id": "17",
+      "originalName": "Placed Wall",
+      "originalTitle": "geometry.ifc"
+    }
+  ]
+}

@@ -10,3 +10,12 @@ export interface ClosureRetentionRowV1{readonly name:string;readonly mtimeMs:num
 export function closureSlotOfV1(recipe: Readonly<Record<string,unknown>>|undefined): string;
 /** 🧮️ The pure retention rule: per slot the newest entry (ties: the larger name) is current; an older entry is superseded and goes once the current one is at least `grace` old; a damaged entry goes once it is `grace` old; a layer or value that no kept entry names goes once it was neither written nor reused for `grace`. */
 export function planClosureRetentionV1(input: Readonly<{entries:readonly ClosureRetentionRowV1[];layers:readonly Readonly<{name:string;mtimeMs:number}>[];values:readonly Readonly<{name:string;mtimeMs:number}>[];now:number;grace:number}>): Readonly<{entries:string[];layers:string[];values:string[]}>;
+
+/** 📐️ The bounds of the closure content records. */
+export interface ClosureContentLimitsV1{readonly maximumAgeMilliseconds:number;readonly maximumBytes:number;readonly maximumRecords:number;readonly intervalMilliseconds:number;readonly batch:number;readonly touchMilliseconds:number;readonly marker:string}
+/** 📐️ The declared bounds of the closure content records. @see ./🧬️schema/🔣️.json */
+export const CLOSURE_CONTENT_RETENTION_V1: ClosureContentLimitsV1;
+/** ✂️ The content records one prune removes, oldest first and at most `batch`. @see ./🧪️tests/🧫️content/🐍️.py */
+export function planClosureContentRetentionV1(input: Readonly<{rows:readonly Readonly<{name:string;mtimeMs:number;bytes:number}>[];now:number;limits:Readonly<Pick<ClosureContentLimitsV1,"maximumAgeMilliseconds"|"maximumBytes"|"maximumRecords"|"batch">>}>): string[];
+/** 🧹️ Applies the bounds to a content record folder at most once per interval; answers the number of files removed. */
+export function pruneClosureContentV1(directory: string, now?: number, limits?: ClosureContentLimitsV1): number;

@@ -16,10 +16,10 @@ test("a measurement pass sends one cut, taken at its start, for every file; a ga
  expect(await run(false)).toEqual({sent:[undefined,undefined,undefined],reads:0});
 });
 
-test("a file no worker has the tool for stays unverified in a measurement, so this machine does not run it, and the other files keep their verdicts; a gate answers unavailable",async()=>{
+test("a file no worker has the tool for stays unverified in a measurement, so this machine does not run it, and the other files keep their verdicts; a gate leaves that file open for this machine",async()=>{
  const offload=(async(input:{file:string})=>input.file==="a.test.ts"?{kind:"unmet",origin:"g1-m16",unmet:[{kind:"managed",id:"bazel"}],missingTool:"bazel",detail:"x"}:{kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{files:[{file:input.file,status:"passed"}]}}) as never;
  const port=landRemoteFleetV1("/root",{},{offload,cut:async()=>undefined},readLandPolicyV1());
  const request={gate:{kind:"tests" as const,paths:["a.test.ts","b.test.ts"]},changeset:{entries:[],bytes:new Map()} as never,language:"en" as const,notice:()=>{}};
  expect(await port({...request,measurement:true})).toMatchObject({kind:"verdict",passed:false,failures:[],notVerified:[{file:"a.test.ts",missing:"tool bazel"}]});
- expect(await port(request)).toMatchObject({kind:"unavailable",reason:"no-capable-worker"});
+ expect(await port(request)).toMatchObject({kind:"partial",open:[{file:"a.test.ts",reason:"no-capable-worker"}]});
 });

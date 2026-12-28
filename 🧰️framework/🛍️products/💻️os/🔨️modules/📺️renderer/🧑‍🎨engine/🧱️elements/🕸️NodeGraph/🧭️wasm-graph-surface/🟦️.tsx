@@ -74,7 +74,7 @@ export function WasmGraphSurface({
               hits = [];
             }
             try {
-              domains = parseSelectionDomainsFromSession(session.selectionDomainsJson?.() ?? session.selectedNodeIdsJson());
+              domains = session.selectionDomainsJson ? parseSelectionDomainsFromSession(session.selectionDomainsJson()) : { nodes: session.selectedNodeIds(), edges: [], handles: [] };
             } catch {
               domains = { nodes: [], edges: [], handles: [] };
             }

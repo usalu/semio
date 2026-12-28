@@ -13,7 +13,7 @@
         "store": {"origins": "v1/origins", "attest": "attest.json", "power": "v1/fleet/power", "maximumRecordBytes": 1048576, "parallelReads": 8},
         "scheduler": {"timeoutMilliseconds": 4000},
         "exit": {"usage": 2, "unavailable": 1},
-        "table": {"origin": 11, "state": 8, "age": 6, "cores": 6, "cpu": 6, "load": 7, "memory": 13, "swap": 8, "disk": 9, "power": 11, "thermal": 9, "execution": 8}
+        "table": {"origin": 11, "state": 8, "age": 6, "cores": 6, "cpu": 6, "load": 7, "memory": 13, "swap": 8, "disk": 9, "power": 11, "thermal": 9, "execution": 8, "awake": 5}
       }
     },
     "PowerModels": {
@@ -127,7 +127,7 @@
     },
     "Worker": {
       "type": "object", "additionalProperties": false,
-      "required": ["origin", "platform", "state", "reasons", "source", "ageSeconds", "model", "cores", "cpuBusyPercent", "load", "memory", "swapUsedMegabytes", "diskFreeBytes", "power", "thermal", "execution"],
+      "required": ["origin", "platform", "state", "reasons", "source", "ageSeconds", "model", "cores", "cpuBusyPercent", "load", "memory", "swapUsedMegabytes", "diskFreeBytes", "power", "thermal", "execution", "awake", "screenLocked"],
       "properties": {
         "origin": {"$ref": "#/definitions/Origin"},
         "platform": {"oneOf": [{"$ref": "#/definitions/Platform"}, {"type": "null"}]},
@@ -151,7 +151,9 @@
         "diskFreeBytes": {"$ref": "#/definitions/Number"},
         "power": {"$ref": "#/definitions/Power"},
         "thermal": {"$ref": "#/definitions/ThermalState"},
-        "execution": {"$ref": "#/definitions/Execution"}
+        "execution": {"$ref": "#/definitions/Execution"},
+        "awake": {"oneOf": [{"enum": ["held", "partial", "unverified", "missing", "no-service", "disabled", "unsupported", "unreported"]}, {"type": "null"}]},
+        "screenLocked": {"oneOf": [{"type": "boolean"}, {"type": "null"}]}
       }
     },
     "Totals": {
@@ -183,10 +185,11 @@
     "Finding": {
       "type": "object", "additionalProperties": false, "required": ["id", "severity", "origin", "ageSeconds"],
       "properties": {
-        "id": {"enum": ["receive-only", "hub-sync-off"]},
+        "id": {"enum": ["receive-only", "hub-sync-off", "not-awake", "screen-locked"]},
         "severity": {"enum": ["alert", "warn"]},
         "origin": {"type": "string"},
         "ground": {"enum": ["unsealed", "basis", "register"]},
+        "awake": {"enum": ["partial", "unverified", "missing", "no-service", "disabled", "unsupported", "unreported"]},
         "ageSeconds": {"type": "integer", "minimum": 0}
       }
     },
@@ -208,6 +211,17 @@
       "const": {
         "finding.receive-only": {"en": "{origin} only receives: its edits are not published (publish ground {ground}, attested {age} s ago).", "de": "{origin} empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund {ground}, vor {age} s attestiert)."},
         "finding.hub-sync-off": {"en": "{origin} is the hub and attests that sync is off, parked, rebaselining or lagging: its edits may not reach the fleet (attested {age} s ago).", "de": "{origin} ist der Hub und attestiert, dass der Abgleich aus, angehalten, im Neuaufbau oder im Rückstand ist: die eigenen Änderungen erreichen die Flotte möglicherweise nicht (vor {age} s attestiert)."},
+        "awake.yes": {"en": "yes", "de": "ja"},
+        "awake.no": {"en": "no", "de": "nein"},
+        "finding.not-awake": {"en": "{origin} is not held awake by its service: {awake}.", "de": "{origin} wird von seinem Dienst nicht wach gehalten: {awake}."},
+        "finding.screen-locked": {"en": "{origin} shows the lock screen.", "de": "{origin} zeigt den Sperrbildschirm."},
+        "awake.partial": {"en": "the operating system does not hold every sleep assertion", "de": "das Betriebssystem hält nicht jede Zusicherung gegen den Ruhezustand"},
+        "awake.unverified": {"en": "the sleep assertions could not be read", "de": "die Zusicherungen gegen den Ruhezustand sind nicht lesbar"},
+        "awake.missing": {"en": "the holder could not be started", "de": "der Halter konnte nicht gestartet werden"},
+        "awake.no-service": {"en": "the replica service was not found", "de": "der Replikdienst wurde nicht gefunden"},
+        "awake.disabled": {"en": "switched off by SEMIO_AWAKE=off", "de": "durch SEMIO_AWAKE=off abgeschaltet"},
+        "awake.unsupported": {"en": "not implemented on its operating system", "de": "auf seinem Betriebssystem nicht umgesetzt"},
+        "awake.unreported": {"en": "its build agent reports nothing about it (older code, or the agent does not run)", "de": "sein Build-Agent meldet nichts dazu (älterer Code, oder der Agent läuft nicht)"},
         "severity.alert": {"en": "ALERT", "de": "ALARM"},
         "severity.warn": {"en": "WARNING", "de": "WARNUNG"},
         "error.syntax": {"en": "Expected: repo fleet hosts [--json] [--origin=<id>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>].", "de": "Erwartet: repo fleet hosts [--json] [--origin=<Kennung>] [--state=<free|busy|stale|offline|unknown>] [--language=<en|de>]."},
@@ -227,6 +241,7 @@
         "column.disk": {"en": "DISK GB", "de": "PLATTE GB"},
         "column.power": {"en": "POWER W", "de": "LEISTUNG W"},
         "column.thermal": {"en": "THERMAL", "de": "THERMIK"},
+        "column.awake": {"en": "AWAKE", "de": "WACH"},
         "column.execution": {"en": "RE RUN/CC", "de": "RE LAUF/PAR"},
         "column.reasons": {"en": "WHY NOT FREE", "de": "WARUM NICHT FREI"},
         "state.free": {"en": "free", "de": "frei"},

@@ -1,0 +1,32 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "main session",
+ "after": [
+  "blob-reference-type",
+  "picture-metadata",
+  "picture-rows"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "#[path=\"🧵️vector/🦀️.rs\"]pub mod vector_source;\n",
+   "replace": "#[path=\"🧵️vector/🦀️.rs\"]pub mod vector_source;\n#[path = \"🖼️picture-original/🦀️.rs\"]\npub mod picture_original;\n",
+   "note": "Re-anchored after the model split: image_crop moved to the shapes crate; mounted in the model root beside vector_source."
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "export type {DrawingImageCrop};",
+   "replace": "export type {DrawingImageCrop};\nexport * from \"./🖼️picture-original/🟦️.ts\";"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+   "find": "pub use protocol::{BlobReference, ByteReference, ImageReference, StoredReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};",
+   "replace": "pub use protocol::{BlobReference, ByteReference, ImageReference, StoredReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};\npub use protocol::{blob_limit_refusal, reference_pixels, BlobLimitRefusal, BlobLimits, BlobNotice, BYTE_CHUNK_BYTES};"
+  }
+ ],
+ "open": []
+}

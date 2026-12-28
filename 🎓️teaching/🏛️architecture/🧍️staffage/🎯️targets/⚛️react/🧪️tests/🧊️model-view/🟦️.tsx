@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Box3, Matrix4, Vector3 } from "three";
+import Ajv2020 from "ajv/dist/2020.js";
 import { VIEWS, evaluateDrawing, modelNodePoseOf } from "@teaching/staffage";
 import type { AuthoredVolume } from "@teaching/staffage";
 import { StaffageClock, StaffageFigure, defineStaffageElement } from "@teaching/staffage-react";
@@ -16,6 +17,11 @@ import { ModelStage, type StageOptions, type StageState } from "../../🔨️mod
 import { qualityOf } from "@teaching/staffage";
 import { CAMERA_PRESETS, describeModel, modelKey, sceneOf, variantOf } from "../../🔨️modules/🧊️spatial/🟦️.ts";
 import { sampleFigure } from "../🧰️support/🧰️.ts";
+import * as thermal from "../../../../🔨️modules/🌡️thermal/🟦️.ts";
+import * as structure from "../../../../🔨️modules/🏗️structure/🟦️.ts";
+import modeSchema from "../../../../🔨️modules/🧊️volume/🎭️modes/🧬️schema/🔣️.json";
+import { encodeGlb, silentOperation } from "../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { loadGlb } from "../../../../🧪️tests/🧰️support/🧊️.ts";
 
 const pose = { kind: "pose", pose: "stand" } as const;
 const clip = { kind: "clip", clip: "walk", timeS: 0 } as const;
@@ -85,22 +91,24 @@ describe("🔀 mode switching", () => {
 });
 
 describe("🎭️ representations are variants of one model", () => {
-  it("builds every one of the seven views as a variant over one model with a scene per scale and mode, rebuilds only for pose or clip and analytic settings, never for scale, view or camera", async () => {
+  it("builds all seven variants for the selected scale and rebuilds only for scale, pose or clip and analytic settings", async () => {
     const { host, stage } = mount();
     const scenes: { variants: ReadonlyMap<string, unknown> }[] = [];
     stage.viewer!.on("ready", ({ scene }) => scenes.push(scene));
     await ready(host);
     expect([...scenes[0]!.variants.keys()].sort()).toEqual([...VIEWS].sort());
     for (const view of VIEWS) expect(scenes[0]!.variants.has(variantOf(view))).toBe(true);
-    const document = preparedOf(sampleFigure, { ...base });
+    const document = preparedOf(sampleFigure, { ...base, modes: ["body"] });
     for (const view of VIEWS) {
       stage.update({ view });
+      await ready(host);
       expect(modelKey(sampleFigure, { ...base, view })).toBe(modelKey(sampleFigure, base));
     }
     stage.update({ preset: "plan" });
-    expect(preparedOf(sampleFigure, { ...base })).toBe(document);
-    expect(scenes).toHaveLength(1);
-    expect(modelKey(sampleFigure, { ...base, scale: 50 })).toBe(modelKey(sampleFigure, base));
+    expect(preparedOf(sampleFigure, { ...base, modes: ["body"] })).toBe(document);
+    expect(scenes).toHaveLength(3);
+    expect(modelOptionsOf(sampleFigure, base).scales).toEqual([100]);
+    expect(modelKey(sampleFigure, { ...base, scale: 50 })).not.toBe(modelKey(sampleFigure, base));
     expect(sceneOf({ scale: 50, view: "thermal" })).toBe("s50-thermal");
     expect(sceneOf({ scale: 200, view: "moments" })).toBe("s200-structure");
     expect(sceneOf({ scale: 100, view: "dark-line" })).toBe("s100-body");
@@ -129,18 +137,23 @@ describe("🎭️ representations are variants of one model", () => {
     expect(await prepareModel(sampleFigure, thermal)).toBe(document);
   });
 
-  it("selects the scene of the scale and mode of the request without rebuilding the model: 1:100 light-solid is s100-body, thermal at 1:50 is s50-thermal, forces at 1:200 is s200-structure, and a scale with no model is refused by name", async () => {
+  it("prepares the requested scale, keeps its camera and reuses a cached scale", async () => {
     const { host, stage } = mount();
     await ready(host);
     const viewer = stage.viewer!;
     expect(viewer.activeScene).toBe("s100-body");
-    const document = preparedOf(sampleFigure, { ...base });
-    for (const [scale, view, scene] of [[50, "thermal", "s50-thermal"], [200, "forces", "s200-structure"], [500, "dark-line", "s500-body"], [100, "light-solid", "s100-body"]] as const) {
+    const document = preparedOf(sampleFigure, { ...base, modes: ["body"] });
+    expect(document!.scenes!.map((scene) => scene.id)).toEqual(["s100-body"]);
+    viewer.orbitBy(0.3, 0.1);
+    const camera = structuredClone(viewer.getCamera());
+    for (const [scale, view, scene] of [[50, "thermal", "s50-thermal"], [200, "forces", "s200-structure"], [100, "light-solid", "s100-body"]] as const) {
       stage.update({ scale, view });
+      await ready(host);
       expect(viewer.activeScene, `${scale} ${view}`).toBe(scene);
+      expect(viewer.getCamera()).toEqual(camera);
       expect(sceneOf({ scale, view })).toBe(scene);
     }
-    expect(preparedOf(sampleFigure, { ...base })).toBe(document);
+    expect(preparedOf(sampleFigure, { ...base, modes: ["body"] })).toBe(document);
     stage.update({ scale: 77 });
     await waitFor(() => expect(phase(host)).toBe("unavailable"));
     expect(host.querySelector(".semio-stage-notice")!.textContent).toContain("1:77");
@@ -148,12 +161,87 @@ describe("🎭️ representations are variants of one model", () => {
     await waitFor(() => expect(phase(host)).toBe("ready"));
   });
 
+  it("keeps selected-scale geometry identical to the full multi-scale preparation", async () => {
+    const asset = { ...sampleFigure };
+    const one = await prepareModel(asset, { ...base, scale: 100 });
+    const all = await prepareModel(asset, { ...base, scale: 100, scales: [50, 100, 200, 500] });
+    const allMeshes = new Map(all.meshes.map((mesh) => [mesh.id, mesh]));
+    for (const mesh of one.meshes) expect(allMeshes.get(mesh.id)).toEqual(mesh);
+    expect(all.scenes!.map((scene) => scene.id)).toContain("s50-body");
+    expect(all.scenes!.map((scene) => scene.id)).toContain("s500-body");
+  }, 60000);
+
+  it("keeps each selected mode identical to its scene in the full model", async () => {
+    const asset = { ...sampleFigure };
+    const full = await prepareModel(asset, { ...base, scale: 100 });
+    const meshes = new Map(full.meshes.map((mesh) => [mesh.id, mesh]));
+    for (const mode of ["body", "thermal", "structure"] as const) {
+      const selected = await prepareModel(asset, { ...base, modes: [mode] });
+      expect(selected.scenes!.map((scene) => scene.id)).toEqual([`s100-${mode}`]);
+      expect(selected.variants.map((variant) => variant.id).sort()).toEqual([...VIEWS].sort());
+      for (const mesh of selected.meshes) expect(meshes.get(mesh.id)).toEqual(mesh);
+      const readback = await loadGlb(encodeGlb(selected, { variants: true, animations: false }, silentOperation));
+      expect(readback.scenes).toHaveLength(1);
+    }
+    expect(full.scenes).toHaveLength(3);
+  }, 60000);
+
+  it("accepts only nonempty unique authored modes according to the schema", () => {
+    const validate = new Ajv2020().compile(modeSchema);
+    expect(validate(["body"])).toBe(true);
+    expect(validate(["thermal", "structure"])).toBe(true);
+    expect(validate([])).toBe(false);
+    expect(validate(["body", "body"])).toBe(false);
+    expect(validate(["unknown"])).toBe(false);
+  });
+
+  it("does not run thermal or structural analysis for the graphic mode", async () => {
+    const solveThermal = vi.spyOn(thermal, "solveThermalAt");
+    const solveStructure = vi.spyOn(structure, "solveStructure");
+    await prepareModel({ ...sampleFigure }, { ...base, modes: ["body"] });
+    expect(solveThermal).not.toHaveBeenCalled();
+    expect(solveStructure).not.toHaveBeenCalled();
+    await prepareModel({ ...sampleFigure }, { ...base, modes: ["thermal"] });
+    expect(solveThermal).toHaveBeenCalled();
+    await prepareModel({ ...sampleFigure }, { ...base, modes: ["structure"] });
+    expect(solveStructure).toHaveBeenCalled();
+    await expect(prepareModel({ ...sampleFigure }, { ...base, modes: [] })).rejects.toThrow();
+  }, 60000);
+
+  it("keeps sampled clip tracks equal to the full model for each selected mode", async () => {
+    const asset = { ...sampleFigure };
+    const full = (await prepareModel(asset, { ...base, query: clip })).animations[0]!;
+    for (const mode of ["body", "thermal", "structure"] as const) {
+      const selected = (await prepareModel(asset, { ...base, query: clip, modes: [mode] })).animations[0]!;
+      expect(selected.events).toEqual(full.events);
+      for (const track of selected.tracks) {
+        const reference = full.tracks.find((candidate) => JSON.stringify(candidate.target) === JSON.stringify(track.target));
+        expect(reference).toBeDefined();
+        expect(track.values).toEqual(reference!.values);
+        expect(track.keys.map((key) => selected.times[key])).toEqual(reference!.keys.map((key) => full.times[key]));
+      }
+    }
+  }, 60000);
+
+  it("withdraws a superseded scale preparation and shows the latest choice", async () => {
+    const asset = { ...sampleFigure };
+    const { host, stage } = mount({ asset });
+    await ready(host);
+    stage.update({ scale: 50 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stage.update({ scale: 200 });
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s200-body");
+    expect(stage.state.phase).toBe("ready");
+  }, 60000);
+
   it("paints the representations differently: solid, line, thermal, forces and moments pictures are not the same picture", async () => {
     const { host, stage } = mount();
     await ready(host);
     const pictures = new Map<string, string>();
     for (const view of VIEWS) {
       stage.update({ view });
+      await ready(host);
       pictures.set(view, sum(stage.viewer!.readPixels()));
     }
     expect(new Set(pictures.values()).size).toBeGreaterThanOrEqual(6);
@@ -169,6 +257,32 @@ describe("🎭️ representations are variants of one model", () => {
 });
 
 describe("⏱️ the shared transport drives the clip time", () => {
+  it("keeps the shared clip time and free camera when switching representation modes", async () => {
+    const clock = new StaffageClock({ fps: 30, durationS: 1, playing: false, reducedMotion: true });
+    const { host, stage } = mount({ query: clip, clock });
+    await ready(host);
+    clock.seek(0.5);
+    stage.viewer!.orbitBy(0.2, 0.1);
+    const camera = structuredClone(stage.viewer!.getCamera());
+    stage.update({ view: "thermal" });
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s100-thermal");
+    expect(stage.viewer!.clock.timeS).toBeCloseTo(clock.state.frame / clock.state.fps, 9);
+    expect(stage.viewer!.getCamera()).toEqual(camera);
+    clock.dispose();
+  }, 60000);
+
+  it("retains free camera rotation when thermal flow remounts the viewer", async () => {
+    const { host, stage } = mount({ flow: ["streams"] });
+    await ready(host);
+    stage.viewer!.orbitBy(0.2, 0.1);
+    const camera = structuredClone(stage.viewer!.getCamera());
+    stage.update({ view: "thermal" });
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s100-thermal");
+    expect(stage.viewer!.getCamera().yaw).toBeCloseTo(camera.yaw, 9);
+    expect(stage.viewer!.getCamera().pitch).toBeCloseTo(camera.pitch, 9);
+  }, 60000);
   it("shows the clock time in the viewer, follows scrub and step, and a pose has no clip time", async () => {
     const duration = sampleFigure.clips.find((candidate) => candidate.id === "walk")!.durationS;
     const clock = new StaffageClock({ fps: 30, durationS: duration, playing: false, reducedMotion: true });
@@ -475,6 +589,9 @@ describe("🧩️ <staffage-figure> with the model viewpoint", () => {
     element.setAttribute("view", "thermal");
     await flush(10);
     expect(element.shadowRoot!.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("thermal");
+    element.setAttribute("scale", "50");
+    await waitFor(() => expect(element.stage!.viewer!.activeScene).toBe("s50-thermal"), { timeout: 60000 });
+    expect(element.stage!.viewer!.getCamera().projection).toBe("orthographic");
     element.setAttribute("no-toolbar", "");
     await flush(10);
     expect(element.shadowRoot!.querySelector<HTMLElement>("[part='toolbar']")!.hidden).toBe(true);

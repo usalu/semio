@@ -1,0 +1,106 @@
+{
+ "plan": "🗜️raster-encoders.md",
+ "owner": "Draw: colour, export, view",
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs",
+   "find": "pub mod jpeg_encoding;\n",
+   "replace": "pub mod jpeg_encoding;\n\n#[path = \"../../🌐️webp/✍️encode/🦀️.rs\"]\npub mod webp_encoding;\n\n#[path = \"../../🎞️gif/🎨️quantize/🦀️.rs\"]\npub mod gif_quantize;\n\npub use semio_framework_pixels_gif_encoding as gif_encoding;\npub use semio_framework_pixels_pages as pages;\n"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-2d = { path = \"../../../◻️2d/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-2d = { path = \"../../../◻️2d/📦️packages/🦀️rust\" }\nsemio-framework-pixels-gif-encoding = { path = \"../../🎞️gif/🧵️encode-job/📦️packages/🦀️rust\" }\nsemio-framework-pixels-pages = { path = \"../../📄️pages/📦️packages/🦀️rust\" }\nsemio-framework-pixels-vp8l = { path = \"../../🖼️image/📥️decode/🧬️vp8l/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-trace = { path = \"../../../⏱️trace/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-trace = { path = \"../../../⏱️trace/📦️packages/🦀️rust\" }\nsemio-framework-pixels-vp8l-job = { path = \"../../🖼️image/📥️decode/🧬️vp8l/🎞️job/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs",
+   "find": "mod tests;",
+   "replace": "mod tests;\n\n#[cfg(test)]\n#[path=\"🧪️tests/🪞️twin/🦀️.rs\"]\nmod twin_tests;"
+  },
+  {
+   "id": "4.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🟦️typescript/package.json",
+   "find": "\"./editing\": \"./✍️editing/🟦️.ts\",",
+   "replace": "\"./editing\": \"./✍️editing/🟦️.ts\",\n    \"./gif/encode\": \"./🎞️gif/🧵️encode-job/🟦️.ts\",\n    \"./gif/quantize\": \"./🎞️gif/🎨️quantize/🟦️.ts\",\n    \"./jpeg/encode\": \"./📸️jpeg/✍️encode/🟦️.ts\",\n    \"./pages\": \"./📄️pages/🟦️.ts\",\n    \"./webp/encode\": \"./🌐️webp/✍️encode/🟦️.ts\","
+  },
+  {
+   "id": "5.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json",
+   "find": "\"🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts\"",
+   "replace": "\"🧰️framework/🔨️modules/🔲️pixels/📄️pages/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🎨️quantize/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts\""
+  },
+  {
+   "id": "5.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json",
+   "find": "\"🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🧪️tests/🟦️.ts\"",
+   "replace": "\"🧰️framework/🔨️modules/🔲️pixels/📄️pages/🧪️tests/🔬️unit/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/🧪️tests/🔬️unit/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🎨️quantize/🧪️tests/🔬️unit/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/🧪️tests/🔬️unit/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🪞️twin/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🧪️tests/🟦️.ts\""
+  },
+  {
+   "id": "6.1",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/9️⃣89a/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-dsl-record-derive = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-dsl-record-derive = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust\" }\nsemio-framework-pixels-gif-encoding = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎨entropy/📏️backref/🦀️.rs",
+   "find": "const PLANE: [(i8,i8);120] = [",
+   "replace": "/// 🧭️ The 120 two-dimensional distance codes as `(x, y)` offsets (RFC 9649 §5.2.2).\npub const PLANE: [(i8,i8);120] = ["
+  },
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "use crate::STDIO_GIF_DOCUMENT_SCHEMA;\n",
+   "replace": "use crate::STDIO_GIF_DOCUMENT_SCHEMA;\npub use semio_framework_pixels_gif_encoding::{color_table_size_field, lzw_encode, min_code_size_for, pack_sub_blocks, write_color_table};\n"
+  },
+  {
+   "id": "7.2",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 📦️ LSB-first bit packer — GIF's LZW codes are packed least-significant-bit-first within each\n/// byte (GIF89a Appendix F), the same convention TIFF's LZW variant uses.\nstruct BitWriter {\n    out: Vec<u8>,\n    cur: u32,\n    nbits: u32,\n}\nimpl BitWriter {\n    fn new() -> Self {\n        Self { out: Vec::new(), cur: 0, nbits: 0 }\n    }\n    fn write_bits(&mut self, value: u32, count: u8) {\n        self.cur |= value << self.nbits;\n        self.nbits += count as u32;\n        while self.nbits >= 8 {\n            self.out.push((self.cur & 0xFF) as u8);\n            self.cur >>= 8;\n            self.nbits -= 8;\n        }\n    }\n    fn finish(mut self) -> Vec<u8> {\n        if self.nbits > 0 {\n            self.out.push((self.cur & 0xFF) as u8);\n        }\n        self.out\n    }\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "7.3",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 🧬️ GIF-variant LZW encode: variable 3–12 bit codes, clear/end-of-information codes, table\n/// reset on overflow. Ticket 26/08/10/ARTIFACT-SYSTEM-OVERHAUL-REAL-CODECS-RUNTIME-REUSE-EVOLUTION:\n/// the growth threshold is deliberately ASYMMETRIC between this and [`lzw_decode`] (`>` here,\n/// `>=` there) — that's not a stylistic choice, it's the real GIF/TIFF-LZW convention. The\n/// encoder discovers a new dictionary string one input symbol ahead of when the decoder can\n/// reconstruct the same entry (the decoder only learns a string once it has decoded the code\n/// that follows it), so encoder growth must lag decoder growth by exactly one table slot or the\n/// two sides desync mid-stream. Verified against `dancing.gif` decoded by Pillow (ground truth)\n/// in a throwaway scratch-crate harness before porting here — a symmetric `>=`/`>=` pairing\n/// passed self-consistency tests against its own output but produced invalid codes against a\n/// real third-party-encoded file, exactly the kind of bug hand-tracing alone tends to miss.\n// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9\npub fn lzw_encode(indices: &[u8], min_code_size: u8) -> Vec<u8> {\n    let clear_code: u32 = 1 << min_code_size;\n    let end_code: u32 = clear_code + 1;\n    let mut code_size: u32 = min_code_size as u32 + 1;\n    let mut next_code: u32 = end_code + 1;\n    let mut dict: HashMap<(i64, u8), u32> = HashMap::new();\n    let mut bw = BitWriter::new();\n    bw.write_bits(clear_code, code_size as u8);\n    if indices.is_empty() {\n        bw.write_bits(end_code, code_size as u8);\n        return bw.finish();\n    }\n    let mut current: i64 = indices[0] as i64;\n    let mut wrote_since_clear = false;\n    for &sym in &indices[1..] {\n        let key = (current, sym);\n        if let Some(&code) = dict.get(&key) {\n            current = code as i64;\n        } else {\n            bw.write_bits(current as u32, code_size as u8);\n            wrote_since_clear = true;\n            dict.insert(key, next_code);\n            next_code += 1;\n            if next_code > (1u32 << code_size) && code_size < 12 {\n                code_size += 1;\n            }\n            if next_code >= 4096 {\n                bw.write_bits(clear_code, code_size as u8);\n                dict.clear();\n                code_size = min_code_size as u32 + 1;\n                next_code = end_code + 1;\n                wrote_since_clear = false;\n            }\n            current = sym as i64;\n        }\n    }\n    bw.write_bits(current as u32, code_size as u8);\n    if wrote_since_clear {\n        next_code += 1;\n        if next_code > (1u32 << code_size) && code_size < 12 {\n            code_size += 1;\n        }\n    }\n    bw.write_bits(end_code, code_size as u8);\n    bw.finish()\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "7.4",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 📦️ GIF data sub-blocks: length-prefixed (max 255 bytes) chunks terminated by a zero-length\n/// block — used for LZW image data and every extension body (GCE, application, comment, ...).\n// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9\npub fn pack_sub_blocks(data: &[u8]) -> Vec<u8> {\n    let mut out = Vec::with_capacity(data.len() + data.len() / 255 + 2);\n    for chunk in data.chunks(255) {\n        out.push(chunk.len() as u8);\n        out.extend_from_slice(chunk);\n    }\n    out.push(0);\n    out\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "7.5",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 📐️ The 3-bit \"size\" field GIF stores for a color table of `len` entries: table size on disk\n/// is always `2^(size+1)`, so this is the smallest `size` whose power covers `len`.\n// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9\npub fn color_table_size_field(len: usize) -> u8 {\n    let mut size = 0u8;\n    while (1usize << (size as usize + 1)) < len.max(1) {\n        size += 1;\n    }\n    size\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "7.6",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 📐️ Writes `palette` padded to its `2^(size+1)` disk size with black filler entries — the\n/// filler RGB values are never referenced by any index we emit, only present to satisfy the\n/// fixed-power-of-two on-disk shape.\n// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9\npub fn write_color_table(out: &mut Vec<u8>, palette: &[Rgb]) {\n    let size_field = color_table_size_field(palette.len());\n    let target = 1usize << (size_field as usize + 1);\n    for i in 0..target {\n        out.extend_from_slice(&palette.get(i).copied().unwrap_or([0, 0, 0]));\n    }\n}\n",
+   "replace": ""
+  },
+  {
+   "id": "7.7",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+   "find": "/// 📐️ Smallest legal LZW minimum code size (2..=8, GIF caps at 8 since a color index is a byte)\n/// whose `2^bits` covers `palette_len` entries.\n// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9\npub fn min_code_size_for(palette_len: usize) -> u8 {\n    let mut bits = 2u8;\n    while (1usize << bits) < palette_len.max(1) {\n        bits += 1;\n    }\n    bits\n}\n\n",
+   "replace": ""
+  }
+ ],
+ "open": [],
+ "after": [],
+ "moves": []
+}

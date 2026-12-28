@@ -1,0 +1,12 @@
+{
+  "steps": [
+    { "kind": "setActiveUtility", "program": "book-1", "windowId": "grid", "value": "select" },
+    { "kind": "setActiveTool", "program": "book-1", "windowId": "grid", "value": "line" },
+    { "kind": "setActiveUtility", "program": "book-1", "windowId": "preview", "value": "pan" },
+    { "kind": "setActiveTool", "program": "book-2", "windowId": "grid", "value": "fill" },
+    { "kind": "setActiveTool", "program": "book-1", "windowId": "preview", "value": "arc" },
+    { "kind": "setActiveUtility", "program": "book-1", "windowId": "grid", "value": "measure" },
+    { "kind": "setActiveUtility", "program": "book-2", "windowId": "grid", "value": "zoom" }
+  ],
+  "expected": ["measure", "arc", "pan", "fill", "zoom"]
+}

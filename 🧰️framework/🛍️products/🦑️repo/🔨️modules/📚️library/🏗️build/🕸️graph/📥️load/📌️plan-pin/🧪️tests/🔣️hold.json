@@ -1,0 +1,107 @@
+{
+ "cases": [
+  {
+   "rows": [
+    "a",
+    "b",
+    "c"
+   ],
+   "pinned": [],
+   "held": [],
+   "expected": [
+    "a",
+    "b",
+    "c"
+   ],
+   "sameArray": true
+  },
+  {
+   "rows": [
+    "a",
+    "b",
+    "c"
+   ],
+   "pinned": [
+    "a",
+    "b"
+   ],
+   "held": [
+    "a"
+   ],
+   "expected": [
+    "b",
+    "c"
+   ],
+   "sameArray": false
+  },
+  {
+   "rows": [
+    "a",
+    "b",
+    "c"
+   ],
+   "pinned": [
+    "a",
+    "b",
+    "c"
+   ],
+   "held": [
+    "c",
+    "a"
+   ],
+   "expected": [
+    "b"
+   ],
+   "sameArray": false
+  },
+  {
+   "rows": [
+    "a",
+    "b"
+   ],
+   "pinned": [
+    "a",
+    "b"
+   ],
+   "held": [
+    "a",
+    "b"
+   ],
+   "expected": [],
+   "sameArray": false
+  },
+  {
+   "rows": [
+    "a",
+    "b",
+    "a"
+   ],
+   "pinned": [
+    "a"
+   ],
+   "held": [
+    "a"
+   ],
+   "expected": [
+    "b"
+   ],
+   "sameArray": false
+  },
+  {
+   "rows": [
+    "a",
+    "b"
+   ],
+   "pinned": [
+    "a",
+    "b"
+   ],
+   "held": [],
+   "expected": [
+    "a",
+    "b"
+   ],
+   "sameArray": true
+  }
+ ]
+}

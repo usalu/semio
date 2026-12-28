@@ -24,11 +24,24 @@ type MapOverlayMeta = { readonly label?: string; readonly icon?: IconName; reado
 /** 🌐️ One `[longitude, latitude]` pair. */
 export type MapLonLat = readonly [number, number];
 
-/** ✏️ One overlay feature's geometry and authored style; a region ring is open. */
-export type MapOverlayShape = { readonly layerId: string; readonly id: string; readonly label?: string; readonly coordinates: readonly MapLonLat[]; readonly color?: string; readonly width?: number; readonly opacity?: number };
+/** ✏️ One overlay feature's geometry and authored style; region rings are open, `holes` are an area's hole rings. */
+export type MapOverlayShape = { readonly layerId: string; readonly id: string; readonly label?: string; readonly coordinates: readonly MapLonLat[]; readonly holes?: readonly (readonly MapLonLat[])[]; readonly color?: string; readonly width?: number; readonly opacity?: number };
 
 /** 📇️ The descriptor's declared overlay layers, the shapes of their features and the popup facts of every pickable one, by granularity then id. */
-type MapOverlayIndex = { readonly layers: readonly MapOverlayLayerInfo[]; readonly shapes: readonly MapOverlayShape[]; readonly meta: ReadonlyMap<string, ReadonlyMap<string, MapOverlayMeta>>; readonly reorderable?: boolean };
+type MapOverlayIndex = { readonly layers: readonly MapOverlayLayerInfo[]; readonly shapes: readonly MapOverlayShape[]; readonly meta: ReadonlyMap<string, ReadonlyMap<string, MapOverlayMeta>>; readonly reorderable?: boolean; readonly classes?: MapClassLegend };
+
+/** 🗂️ One class of features coloured alike: a value range, or the values it lists. */
+export type MapClassRow = { readonly color: string; readonly min?: number; readonly max?: number; readonly values?: readonly (string | number | boolean)[] };
+/** 🗂️ What the features' own colours stand for: the attribute and one row per colour. */
+export type MapClassLegend = { readonly attribute: string; readonly rows: readonly MapClassRow[] };
+
+/** 🗂️ The descriptor's `classes`, without rows that name no colour or no value. */
+function mapClassLegend(classes: unknown): MapClassLegend | undefined {
+  const { attribute, rows } = (classes ?? {}) as { attribute?: unknown; rows?: unknown };
+  if (typeof attribute !== "string" || !Array.isArray(rows)) return undefined;
+  const read = (rows as MapClassRow[]).filter((row) => /^#[0-9a-f]{6}$/i.test(row?.color) && (Array.isArray(row.values) || (Number.isFinite(row.min) && Number.isFinite(row.max))));
+  return read.length > 0 ? { attribute, rows: read } : undefined;
+}
 
 /** 🛠️ The map window's toolbar tools. */
 const MAP_TOOLS = ["select", "drawPoint", "drawLine", "drawPolygon", "editVertices", "measure"] as const;
@@ -220,6 +233,13 @@ export function parseMapScreenShape(raw: string): readonly (readonly [number, nu
   return Array.isArray(polyline) ? polyline.filter((row): row is [number, number] => Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number") : [[point.x, point.y]];
 }
 
+/** ⭕️ The screen rings of an area's holes; empty for anything else. */
+export function parseMapScreenHoles(raw: string): readonly (readonly (readonly [number, number])[])[] {
+  if (!parseMapScreenPoint(raw)) return [];
+  const { holes } = JSON.parse(raw) as { holes?: unknown };
+  return Array.isArray(holes) ? holes.filter(Array.isArray).map((ring: unknown[]) => ring.filter((row): row is [number, number] => Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number")) : [];
+}
+
 /** 📇️ Reads the overlay layers the descriptor's `policy.overlays` declares, the shapes of their features and the `label`/`icon`/`link` of every feature of a pickable one under `overlays`. */
 export function parseMapOverlayIndex(mapDescriptorJson: string): MapOverlayIndex {
   return readMapOverlayIndex(mapDescriptorJson);
@@ -228,9 +248,10 @@ export function parseMapOverlayIndex(mapDescriptorJson: string): MapOverlayIndex
 const readMapOverlayIndex = recentByText((mapDescriptorJson): MapOverlayIndex => {
   try {
     const descriptor = readMapDescriptor(mapDescriptorJson) as {
-      overlays?: Record<string, Array<{ id?: unknown; label?: unknown; icon?: unknown; link?: unknown; coordinates?: unknown; color?: unknown; width?: unknown; opacity?: unknown }>>;
+      overlays?: Record<string, Array<{ id?: unknown; label?: unknown; icon?: unknown; link?: unknown; coordinates?: unknown; holes?: unknown; color?: unknown; width?: unknown; opacity?: unknown }>>;
       policy?: { overlays?: Array<{ id?: unknown; geometry?: unknown; granularity?: unknown }> };
       reorderLayers?: unknown;
+      classes?: unknown;
     };
     const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
     const place = (value: unknown): MapLonLat | undefined => (Array.isArray(value) && typeof value[0] === "number" && typeof value[1] === "number" ? [value[0], value[1]] : undefined);
@@ -239,12 +260,10 @@ const readMapOverlayIndex = recentByText((mapDescriptorJson): MapOverlayIndex =>
     const size = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
     const shapes: MapOverlayShape[] = layers.flatMap((layer) =>
       (descriptor.overlays?.[layer.id] ?? []).flatMap((row) => {
-        const coordinates: MapLonLat[] = [];
-        for (const pair of Array.isArray(row.coordinates) ? row.coordinates : []) {
-          const at = place(pair);
-          if (at) coordinates.push(at);
-        }
-        return typeof row.id === "string" && coordinates.length > 0 ? [{ layerId: layer.id, id: row.id, label: text(row.label), coordinates, color: text(row.color), width: size(row.width), opacity: size(row.opacity) }] : [];
+        const ring = (pairs: unknown): MapLonLat[] => (Array.isArray(pairs) ? pairs.flatMap((pair) => { const at = place(pair); return at ? [at] : []; }) : []);
+        const coordinates = ring(row.coordinates);
+        const holes = Array.isArray(row.holes) ? row.holes.map(ring) : [];
+        return typeof row.id === "string" && coordinates.length > 0 ? [{ layerId: layer.id, id: row.id, label: text(row.label), coordinates, ...(holes.length > 0 ? { holes } : {}), color: text(row.color), width: size(row.width), opacity: size(row.opacity) }] : [];
       }),
     );
     const meta = new Map<string, Map<string, MapOverlayMeta>>();
@@ -256,7 +275,7 @@ const readMapOverlayIndex = recentByText((mapDescriptorJson): MapOverlayIndex =>
       }
       meta.set(layer.granularity, rows);
     }
-    return { layers, shapes, meta, reorderable: descriptor.reorderLayers === true };
+    return { layers, shapes, meta, reorderable: descriptor.reorderLayers === true, classes: mapClassLegend(descriptor.classes) };
   } catch {
     return EMPTY_MAP_OVERLAY_INDEX;
   }

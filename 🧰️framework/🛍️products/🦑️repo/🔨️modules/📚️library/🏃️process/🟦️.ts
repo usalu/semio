@@ -101,7 +101,7 @@ export function withRetainedCargoCheckV1<T>(workspace:string,value:unknown,invoc
   const run:RetainedCargoCheckRunV1=(args,env,operation)=>{
    if(!live||pending!==undefined||operation.invocation!==invocation)throw Error("Original live retained Cargo check required");
    requireIssuedResourceControlRefinementV1(control,operation.control);
-   requireRetainedCargoCheckInvocationV1(args,selection,cargoInvocationManifestV1(args,selection.cwd),realpathSync(selection.manifest),operation.policy.compilerConfiguration);
+   const configured=operation.policy.compilerConfiguration;if(configured===undefined)throw Error("Exact retained Cargo compiler configuration required");requireRetainedCargoCheckInvocationV1(args,selection,cargoInvocationManifestV1(args,selection.cwd),realpathSync(selection.manifest),configured);
    return pending=(async()=>{
     let diagnostic:string|null=null;
     const status=await cargoStreamingStatusOwnedV1(args,selection.cwd,env,operation,{workspace,source:selection.cwd,observeMessage:message=>{diagnostic??=retainedCargoDiagnosticV1(message);}});
@@ -149,7 +149,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
   const compiles=["build","rustc","check","run","clippy","test","bench","doc"].includes(args[0]??""),directories=cargoDirectories(workspace,env),observes=observesCargoInvocation(args,env);
   if(policy.buildDirectory!==directories.build)throw Error("Cargo relay compiler store differs from its original policy");if(compiles)args=cargoArtifactArgumentsV1(args,policy);
   const closing=compiles&&!retained?closePlanningV1({root:workspace,cwd,args,environment:env,signal:control.signal}):undefined,closed=closing?.kind==="closed"?closing:undefined;
-  if(closing&&(closed||!closing.silent))process.stderr.write("[cargo] "+closing.notice+"\n");
+  if(closing&&(closing.kind==="closed"||!closing.silent))process.stderr.write("[cargo] "+closing.notice+"\n");
   const lease=compiles?await acquireCargoBuildLeaseV1({directory:policy.leaseDirectory,buildDirectory:directories.build,targetDirectory:directories.target,args,signal:control.signal,control}):undefined;
   try{return await withCompilerWorkspaceSharedWriteV1(operation.storage,operation.policy.leaseDirectory,control,async()=>{
   const buildDirectory=observes?directories.build:undefined,provenanceRoot=env.SEMIO_TEST_ARTIFACT_DIR??(buildDirectory?join(buildDirectory,"semio-cargo-provenance"):undefined),builtAtMs=Date.now(),units:any[]=[],buildScripts:any[]=[],deferred:DeferredCargoSourcesV1|undefined=retained&&!retained.output?new Map():undefined;let admittedGraph:CargoCompilationGraphV1|undefined;
@@ -161,7 +161,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
   if(provenanceRoot)requireNativeStoragePathV1(operation.storage.backing.root,provenanceRoot);
   {
   checkResourceLeaseControl(control);
-  if(compiles)await announcedSnapshotRebaseV1({buildDirectory:directories.build,root:dirname(dirname(policy.compilerConfiguration)),check:()=>checkResourceLeaseControl(control),languages:nativeProgressLanguagesV1(env),say:line=>{process.stderr.write(line+"\n");}});
+  const configuration=policy.compilerConfiguration;if(compiles&&configuration===undefined)throw Error("Cargo relay compiler configuration required");if(compiles&&configuration!==undefined)await announcedSnapshotRebaseV1({buildDirectory:directories.build,root:dirname(dirname(configuration)),check:()=>checkResourceLeaseControl(control),languages:nativeProgressLanguagesV1(env),say:line=>{process.stderr.write(line+"\n");}});
   const child = startToolV1("cargo", [...closed?.invocation.args??args], { cwd, env: compiles||buildDirectory?{...env,CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build,SEMIO_COMPILER_RESOURCE_ROOT:join(directories.build,"semio-compiler-resources")}:env, stdio: ["inherit", "pipe", "pipe"], detached: process.platform !== "win32" });
   const stdout=closed?closed.stream(child.stdout!):child.stdout!,stderr=closed?closed.stream(child.stderr!):child.stderr!;
   const output=retained?.output;

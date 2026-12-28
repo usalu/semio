@@ -550,7 +550,8 @@ impl SurfaceSemanticCensusCursor {
                     self.entry += 1;
                     progress(self.inline_text(cell))
                 }
-                _ => self.row_verbs_step(&props.row_actions, props.target.as_ref(), 2),
+                2 => { self.container = 3; progress(props.header.as_ref().map_or_else(SurfaceSemanticUsage::default, |value| self.inline_text(&value.0))) }
+                _ => self.row_verbs_step(&props.row_actions, props.target.as_ref(), 3),
             },
             Extension(props) => match self.container {
                 0 => {

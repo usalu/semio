@@ -57,6 +57,7 @@ pub struct TextProps {
     pub emphasize: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
+    /// ♿️ `visuallyHidden: true` opts text out of visual presentation while retaining accessibility; React supports this extension, native layout and paint do not yet.
     pub data_attributes: Option<crate::UiFixedMap<crate::UiText>>,
     /// 🔠️ The heading level `1..=6`; `None` is a paragraph. Hosts render a real heading element and announce `aria-level`.
     #[serde(default, skip_serializing_if = "Option::is_none")]

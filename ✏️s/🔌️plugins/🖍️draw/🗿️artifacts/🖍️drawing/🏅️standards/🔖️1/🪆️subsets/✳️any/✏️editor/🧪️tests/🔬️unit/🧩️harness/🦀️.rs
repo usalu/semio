@@ -39,6 +39,17 @@ pub(super) async fn drive_drawing_load(app: &mut DrawingAppFixture, handle: semi
     panic!("Drawing retained envelope load did not reach terminal")
 }
 
+/// 🎚️ One `patchLayers` dispatch of a held inspector control, as the shell sends it.
+pub(super) async fn held_control(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, args: semio_framework_value::DslValue) {
+    settle_drawing_geometry(app, meta.view_state.as_deref()).await;
+    let close = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let app_id = semio_plugin::ArtifactApp::instance_id(&app.0.app).await.to_string();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "draw".into(), app_id }, command_id: "patchLayers".into() };
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close.close).await.unwrap_or_else(|fault| panic!("patchLayers: {fault:?}"));
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!("patchLayers settles: {fault:?}"));
+    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, close, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("patchLayers publishes: {fault:?}"));
+}
+
 /// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C: the `interactionSelect` a gesture emits as
 /// `Effect::ReplayShellCommand` is folded in-reactor by the typed-operation ladder, so these two
 /// selection tests witness the selection snapshot itself instead of the effect. They need what the
@@ -110,6 +121,19 @@ pub(super) async fn settle_drawing_geometry(app:&mut DrawingAppFixture,view:Opti
         Effect::SpawnJob{job,kind,input,..}if kind=="semio.draw.mounted-vector"=>{let mut driver=RegistryJobDriver::generous(job);driver.start(&kind,input,None).expect("registered Drawing geometry admits");let mut complete=false;for _ in 0..100000{match driver.step().expect("registered Drawing geometry steps"){JobStep::Running(_)=>{},JobStep::Done(_)=>{complete=true;break;},JobStep::Failed(error)=>panic!("registered Drawing geometry failed: {}",String::from_utf8_lossy(&error))}}assert!(complete,"registered Drawing geometry must settle before its canvas witness");},
         _=>{},
     }}
+}
+
+/// 🎞️ Runs `turns` publication and maintenance turns without rendering, then renders the canvas once, as a host whose scene job comes late.
+pub(super) async fn turn_then_render(app:&mut DrawingAppFixture,meta:&semio_plugin::ActionMeta,turns:usize){
+    let policy=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let grant=app.1.cx().retained_grant();
+    let mut identity=semio_plugin::artifact_app_laws::fixture_identity();
+    for _ in 0..turns{
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(),semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(),grant).expect("one turn");
+        app.0.advance_typed_operation_publication(&mut identity,app.1.cx()).await.expect("one publication unit");
+        semio_plugin::PluginApp::maintenance_step(&mut app.0,app.1.cx(),policy.maintenance).expect("one maintenance turn");
+    }
+    settle_drawing_geometry(app,meta.view_state.as_deref()).await;
 }
 
 pub(super) async fn rendered_drawing_canvas(app:&mut DrawingAppFixture,fixture:Option<&str>,view:&ViewModel)->Result<String,String>{

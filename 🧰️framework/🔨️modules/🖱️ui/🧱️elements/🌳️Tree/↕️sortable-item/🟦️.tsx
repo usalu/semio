@@ -1,7 +1,7 @@
+import { TreeDisclosure, TreeBranchNavigation } from "../branch-controls.tsx";
 import * as React from "react";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { TreeContext, TreeNestedProvider, TreeAlignedRow, treeHeaderRowClassName, treeInspectorInnerRowClassName, treeHeaderMainClassName } from "../📏️row-alignment/🟦️.tsx";
-import { useFlow } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { useIdLabel } from "../../🏷️Label/🟦️.tsx";
 import { useSortable, SortableContext } from "@dnd-kit/sortable";
 import { useUiDriverDragSurface } from "../../🚗️UiDriver/🟦️.tsx";
@@ -9,9 +9,10 @@ import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦�
 import { dragLabelOf, dragSourceAttributes, dropPlaceAttributes, useDndGhost } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { DragHandle } from "../../🧱️DragHandle/🟦️.tsx";
 import { type DragEndEvent, DndContext, closestCenter } from "@dnd-kit/core";
-import type { SortableTreeItemProps, SortableTreeItemsProps } from "../🧩️props/🟦️.ts";
+import { shouldDispatchTreeRowPointerLeave } from "../🌱️section/🟦️.tsx";
+import { getTreeItemStateId, type SortableTreeItemProps, type SortableTreeItemsProps } from "../🧩️props/🟦️.ts";
 import { hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
-import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemLabelSlotClassName, treePresentationLabelStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
+import { renderTreeRowIcon, treeItemContentPaddingTopPx, treeItemLabelSlotClassName, treePresentationLabelStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
 import { renderTreeHeaderActions } from "../⚡️actions/🟦️.tsx";
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
 import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-border.ts";
@@ -28,7 +29,17 @@ import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-borde
  * fold chevron, the row actions and the drag handle each `stopPropagation`, so they keep owning their own
  * clicks; `event.detail > 1` still yields the row to `onDoubleClick`.
  **/
-export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
+export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({ defaultOpen = false, open, onOpenChange, ...props }) => {
+  const state = useTreeOpenState(getTreeItemStateId(props.id), defaultOpen, open, onOpenChange);
+  return <SortableTreeItemView {...props} {...state} />;
+};
+
+type SortableTreeItemViewProps = Omit<SortableTreeItemProps, "defaultOpen" | "onOpenChange" | "open"> & {
+  open: boolean;
+  setOpen: (value: boolean) => void;
+};
+
+export const SortableTreeItemView: React.FC<SortableTreeItemViewProps> = ({
   id,
   label,
   ariaLabel,
@@ -40,19 +51,30 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
   isSelected = false,
   isHighlighted = false,
   isDragHandle = false,
-  defaultOpen = false,
+  open,
+  setOpen,
+  focusPath,
+  onPointerEnter,
+  onPointerLeave,
   isLastItem = false,
   actions = [],
+  branchCount = 0,
+  activeBranchIndex,
+  onBranchChange,
   onDoubleClick,
   layoutKind = "default",
 }) => {
   const { level, isLastAtLevel, showLines, isTree, indentMultiplier, direction = "down" } = reactHostPort.useContext(TreeContext);
-  const { inline } = useFlow();
+  const disclosureLabelId = reactHostPort.useId();
   const localizedLabel = useIdLabel(id);
   const displayLabel = label ?? localizedLabel;
-  const itemKey = id ?? displayLabel ?? id;
-  const itemId = `item-${id}-${itemKey}`;
-  const { open, setOpen } = useTreeOpenState(itemId, defaultOpen);
+  const rowEvents = {
+    "data-tree-focus-path": focusPath ? JSON.stringify(focusPath.slice(-64)) : undefined,
+    onMouseEnter: onPointerEnter,
+    onMouseLeave: (event: React.MouseEvent) => {
+      if (shouldDispatchTreeRowPointerLeave(event.relatedTarget)) onPointerLeave?.();
+    },
+  };
   const hasChildren = hasNonEmptyChildren(children);
   const { attributes, listeners, setNodeRef, isDragging, isSorting, isOver } = useSortable({ id });
 
@@ -69,7 +91,6 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
     className,
   );
   const itemContentFillClassName = cn(treeRowChromeContentFillClasses(isSelected, isHighlighted));
-  const GroupFoldChevron = treeFoldChevronIcon(direction, inline, open);
 
   if (hasChildren && displayLabel) {
     if (layoutKind === "property") {
@@ -81,6 +102,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             data-hover-scope
             data-tree-row-kind="group"
             data-tree-group
+            aria-expanded={open}
             data-draggable={isDragHandle ? "true" : undefined}
             role="treeitem"
             data-ui-node-key={nodeKey}
@@ -91,6 +113,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             data-highlighted={isHighlighted ? "true" : undefined}
             id={id}
             ref={setNodeRef}
+            {...rowEvents}
             {...dragPaint}
             className={itemShellClasses}
             {...surfaceDragProps}
@@ -114,16 +137,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
               connectCurrentLevel={level > 0}
               extendBranchStem={open && hasChildren}
               slot={
-                <button
-                  className="flex-shrink-0 p-0 border-0 bg-transparent cursor-foldable"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setOpen(!open);
-                  }}
-                >
-                  <GroupFoldChevron className="size-small flex-shrink-0" />
-                </button>
+                <TreeDisclosure open={open} labelledBy={disclosureLabelId} onChange={setOpen} />
               }
               contentClassName="min-w-0"
               contentChromeClassName={itemContentFillClassName}
@@ -131,11 +145,12 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
               <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
                 <div className={treeHeaderMainClassName}>
                   {renderTreeRowIcon(icon, "folder", rowEmphasized)}
-                  <span data-slot="tree-label" className={cn(treeItemLabelSlotClassName, "cursor-selectable")} style={treePresentationLabelStyle}>
+                  <span id={disclosureLabelId} data-slot="tree-label" className={cn(treeItemLabelSlotClassName, "cursor-selectable")} style={treePresentationLabelStyle}>
                     {displayLabel as React.ReactNode}
                   </span>
                 </div>
                 {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+                {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
                 {isDragHandle && !driverSurfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(e) => e.stopPropagation()} emphasized={rowEmphasized} /> : null}
               </div>
             </TreeAlignedRow>
@@ -159,6 +174,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           data-hover-scope
           data-tree-row-kind="group"
           data-tree-group
+          aria-expanded={open}
           role="treeitem"
           data-ui-node-key={nodeKey}
           aria-label={ariaLabel}
@@ -168,6 +184,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
           data-highlighted={isHighlighted ? "true" : undefined}
           id={id}
           ref={setNodeRef}
+          {...rowEvents}
           {...dragPaint}
           className={itemShellClasses}
           {...surfaceDragProps}
@@ -191,16 +208,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             connectCurrentLevel={level > 0}
             extendBranchStem={open && hasChildren}
             slot={
-              <button
-                className="flex-shrink-0 p-0 border-0 bg-transparent cursor-foldable"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setOpen(!open);
-                }}
-              >
-                <GroupFoldChevron className="size-small flex-shrink-0" />
-              </button>
+              <TreeDisclosure open={open} labelledBy={disclosureLabelId} onChange={setOpen} />
             }
             contentClassName="min-w-0"
             contentChromeClassName={itemContentFillClassName}
@@ -208,11 +216,12 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
               <div className={treeHeaderMainClassName}>
                 {renderTreeRowIcon(icon, "folder", rowEmphasized)}
-                <span data-slot="tree-label" className={cn(treeItemLabelSlotClassName, "cursor-selectable")} style={treePresentationLabelStyle}>
+                <span id={disclosureLabelId} data-slot="tree-label" className={cn(treeItemLabelSlotClassName, "cursor-selectable")} style={treePresentationLabelStyle}>
                   {displayLabel as React.ReactNode}
                 </span>
               </div>
               {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+              {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
               {isDragHandle && !driverSurfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(e) => e.stopPropagation()} emphasized={rowEmphasized} /> : null}
             </div>
           </TreeAlignedRow>
@@ -248,6 +257,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
         data-highlighted={isHighlighted ? "true" : undefined}
         id={id}
         ref={setNodeRef}
+        {...rowEvents}
         {...dragPaint}
         className={itemShellClasses}
         {...surfaceDragProps}
@@ -271,6 +281,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
               </span>
             </div>
             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+            {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
             {isDragHandle && !driverSurfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(e) => e.stopPropagation()} emphasized={rowEmphasized} /> : null}
           </div>
         </TreeAlignedRow>
@@ -293,6 +304,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
       data-highlighted={isHighlighted ? "true" : undefined}
       id={id}
       ref={setNodeRef}
+      {...rowEvents}
       {...dragPaint}
       className={itemShellClasses}
       {...surfaceDragProps}
@@ -316,6 +328,7 @@ export const SortableTreeItem: React.FC<SortableTreeItemProps> = ({
             </span>
           </div>
           {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+          {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
           {isDragHandle && !driverSurfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(e) => e.stopPropagation()} emphasized={rowEmphasized} /> : null}
         </div>
       </TreeAlignedRow>

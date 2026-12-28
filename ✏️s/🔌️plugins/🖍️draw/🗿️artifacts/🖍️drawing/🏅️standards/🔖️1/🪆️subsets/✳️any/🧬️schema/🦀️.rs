@@ -244,7 +244,7 @@ pub const DRAWING_BOOLEAN_OPERATIONS: &[&str] = &["union", "difference", "inters
 
 pub const DRAWING_SHAPE_KINDS: &[&str] = &["rect", "ellipse", "circle", "line", "polygon"];
 
-pub const DRAWING_UTILITY_IDS: &[&str] = &["selectMarquee", "selectLasso", "selectDirect", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"];
+pub const DRAWING_UTILITY_IDS: &[&str] = &["selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "trace", "transformMove"];
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner=semio_framework_pack_json)]
@@ -661,10 +661,23 @@ pub mod picture_pixels;
 
 pub use semio_s_artifact_draw_drawing_notices::drawing_fault_notices;
 
+#[cfg(test)]
+mod long_stroke_refusal_law {
+    /// 📣️ Law: the outline budget of a raster export is told as its own sentence, never as an internal fault.
+    #[test]
+    fn a_stroke_over_the_outline_budget_is_refused_by_name() {
+        for text in ["Stroke outline exceeds point budget", "Stroke outline exceeds geometry budget", "Path raster geometry exceeds point budget"] {
+            assert_eq!(super::drawing_fault(text).code.0.as_str(), "drawing.export.stroke-too-long", "{text}");
+        }
+        assert!(super::drawing_fault_notices().iter().any(|(code, _)| *code == "drawing.export.stroke-too-long"), "the refusal has its sentence");
+    }
+}
+
 /// 🪪️ The refusal a lower layer's error carries: the drawing code its text names, else the invariant notice; the text stays as the
 /// fault's detail.
 pub fn drawing_fault(error: impl std::fmt::Display) -> semio_plugin::Fault {
     let detail = error.to_string();
     let named = detail.rsplit(": ").next().filter(|code| code.starts_with("drawing.") && code.split('.').count() == 3 && !code.contains(' ')).map(str::to_owned);
+    let named = named.or_else(|| (detail.contains("Stroke outline exceeds") || detail.contains("Path raster geometry exceeds point budget")).then(|| "drawing.export.stroke-too-long".to_owned()));
     semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(named.unwrap_or_else(|| "drawing.internal.invariant".to_owned())), detail)
 }

@@ -1,0 +1,10 @@
+{
+ "source": "Outcome names of the EyeDropper API draft: https://wicg.github.io/eyedropper-api/",
+ "outcomes": [
+  { "name": "picked", "value": "#A1B2C3", "result": { "status": "picked", "value": "#a1b2c3" } },
+  { "name": "escape", "error": "AbortError", "result": { "status": "cancelled" } },
+  { "name": "no user gesture", "error": "NotAllowedError", "result": { "status": "refused" } },
+  { "name": "already open", "error": "OperationError", "result": { "status": "refused" } },
+  { "name": "not a colour", "value": "rgb(1 2 3)", "result": { "status": "refused" } }
+ ]
+}

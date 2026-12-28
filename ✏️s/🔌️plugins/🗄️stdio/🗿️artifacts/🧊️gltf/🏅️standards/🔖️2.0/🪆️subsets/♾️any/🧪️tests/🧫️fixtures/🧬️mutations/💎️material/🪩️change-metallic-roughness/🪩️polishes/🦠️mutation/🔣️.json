@@ -1,0 +1,12 @@
+{
+  "mutation": "changeMaterialMetallicRoughness",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "metallic": 0.0,
+      "roughness": 0.25,
+      "prune": false
+    }
+  }
+}

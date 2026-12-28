@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["case", "vertexLabels", "edgeLabels", "edges", "faceCycles", "expected", "refusals", "assembly", "rollbackOrder", "directGlb"],
+  "properties": {
+    "case": { "type": "string" },
+    "vertexLabels": { "type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^[1-9][0-9]*$" } },
+    "edgeLabels": { "type": "array", "minItems": 6, "maxItems": 6, "uniqueItems": true, "items": { "type": "string", "pattern": "^[1-9][0-9]*$" } },
+    "edges": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 3 } } },
+    "faceCycles": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "integer", "minimum": -6, "maximum": 5 } } },
+    "expected": { "type": "object", "required": ["vertices", "edges", "coedges", "loops"] },
+    "refusals": { "type": "array", "items": { "type": "string" } },
+    "rollbackOrder": { "type": "array", "minItems": 5, "maxItems": 5, "uniqueItems": true, "items": { "enum": ["coedge", "curve2", "loop", "face", "surface"] } },
+    "directGlb": { "type": "object", "required": ["vertexCount", "indexCount", "maxBytes", "unit", "frame"], "properties": { "vertexCount": { "const": 12 }, "indexCount": { "const": 12 }, "maxBytes": { "const": 8192 }, "unit": { "const": "metres" }, "frame": { "const": "right-handed-y-up" } } },
+    "assembly": { "type": "object", "required": ["signedSixVolume", "coplanarSixVolume", "faces", "firstRingEdgeLabels"], "properties": { "signedSixVolume": { "type": "number", "exclusiveMinimum": 0 }, "coplanarSixVolume": { "const": 0 }, "faces": { "const": 4 }, "firstRingEdgeLabels": { "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": { "type": "string", "pattern": "^[1-9][0-9]*$" } } } }
+  }
+}

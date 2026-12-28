@@ -720,6 +720,10 @@ pub async fn test_retained_document_cancellation<A: ArtifactApp + Default>(
     ) {
         typed_command_full_operation_tests::retained_ephemeral_after_document_edit::<A>(factory, mutation).await;
     }
+    #[doc(hidden)]
+    pub async fn test_retained_emission_across_document_edit<A: ArtifactApp<Presence = semio_plugin_testing_fixtures_publication::publication_fixture::presence::PublicationPresence, PresenceMutation = semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation, setting: fn() -> A::ConfigMutation) {
+        typed_command_full_operation_tests::retained_emission_across_document_edit::<A>(mutation, setting).await;
+    }
     include!("../../../../🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs");
 }
 

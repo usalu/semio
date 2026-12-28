@@ -1,8 +1,7 @@
 //! 💄️ Set the drop shadow and outline of a pixel or group layer; its pixels stay as they are.
-use semio_framework_pixels_layer_style::LayerStyle;
 use semio_s_artifact_raster_raster_diff::{diff_patch_layer, RasterDiff};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_s_artifact_raster_raster_model::{find_layer, layer_style, RasterLayerNode, RasterLayerPatch, RasterLayerStyleChange};
+use semio_s_artifact_raster_raster_model::{find_layer, layer_style, LayerStyle, RasterLayerNode, RasterLayerPatch, RasterLayerStyleChange};
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]

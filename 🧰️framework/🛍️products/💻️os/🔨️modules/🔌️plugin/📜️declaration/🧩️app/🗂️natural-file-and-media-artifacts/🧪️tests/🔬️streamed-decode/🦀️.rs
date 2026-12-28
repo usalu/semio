@@ -83,3 +83,45 @@ fn a_declaration_names_its_action_extension_and_media_type() {
         assert_eq!(declared.is_some(), row["declared"].as_bool().unwrap(), "{row}");
     }
 }
+
+struct Demanding { demand: RetirementDemand, entered: Arc<AtomicUsize> }
+impl NaturalFileDecodeCursor<usize> for Demanding {
+    fn next_work_demand(&self) -> Result<Option<RetirementDemand>, ValueError> { Ok(Some(self.demand)) }
+    fn advance(&mut self, _: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<usize>, NaturalFileDecodeFailure> {
+        self.entered.fetch_add(1, Ordering::Relaxed);
+        Ok(NaturalFileDecodeStep::Complete { snapshot: 7, progress: Default::default() })
+    }
+    fn begin_close(&mut self) {}
+    fn close_step(&mut self, _: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> { Ok(PluginLifecycleStep::Complete(Default::default())) }
+    fn retirement_demands(&self, _: usize) -> Result<RetirementDemand, ValueError> { Ok(Default::default()) }
+    fn terminal_is_empty(&self) -> bool { true }
+}
+
+#[test]
+fn natural_decode_demand_yields_for_a_narrow_turn_and_refuses_impossible_source_capacity() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚰️streamed-decode/demand.json")).unwrap();
+    let entered = Arc::new(AtomicUsize::new(0));
+    let demand = RetirementDemand { capacity_bytes: law["demandCapacity"].as_u64().unwrap() as usize, depth: 1, ..Default::default() };
+    let mut cursor = Demanding { demand, entered: entered.clone() };
+    let mut caller = caller();
+    caller.turn(grant(), |cx| {
+        let short = RetainedCloneGrant { maximum_capacity_bytes: law["shortCapacity"].as_u64().unwrap() as usize, ..cx.retained_grant() };
+        cx.narrow_original_work_budget(semio_framework_job::StepBudget::new(cx.fuel_remaining(), cx.deadline_us(), short))?;
+        assert!(matches!(cursor.advance_funded(cx), Ok(NaturalFileDecodeStep::Yield)));
+        assert_eq!(entered.load(Ordering::Relaxed), 0);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.turn(grant(), |cx| {
+        assert!(matches!(cursor.advance_funded(cx), Ok(NaturalFileDecodeStep::Complete { snapshot: 7, .. })));
+        assert_eq!(entered.load(Ordering::Relaxed), 1);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    cursor.demand.capacity_bytes = law["impossibleCapacity"].as_u64().unwrap() as usize;
+    caller.turn(grant(), |cx| {
+        assert!(cx.original_source_total_grant().maximum_capacity_bytes <= law["sourceCapacity"].as_u64().unwrap() as usize);
+        assert!(matches!(cursor.advance_funded(cx), Err(NaturalFileDecodeFailure::Original(_))));
+        assert_eq!(entered.load(Ordering::Relaxed), 1);
+        Ok::<(), OriginalTurnFailure>(())
+    }).unwrap();
+    caller.retire(grant());
+}

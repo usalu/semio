@@ -19,3 +19,8 @@ test("a file that was checked but not proven is parsed again",()=>{
  proofs.unproven(first);
  expect(proofs.unproven(first)).toEqual(first);
 });
+
+test("proofs cannot cross compiler identities",()=>{
+ const proofs=sealedProofsV1(),files=images(fixture.kernels[0]!);
+ proofs.prove(files,"compiler-a");expect(proofs.unproven(files,"compiler-a")).toEqual([]);expect(proofs.unproven(files,"compiler-b")).toEqual(files);
+});

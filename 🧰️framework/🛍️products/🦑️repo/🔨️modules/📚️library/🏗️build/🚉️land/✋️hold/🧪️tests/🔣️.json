@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {"nonce": "a", "released": null, "nowMs": 10, "untilMs": 100, "step": "wait"},
+    {"nonce": "a", "released": "a", "nowMs": 10, "untilMs": 100, "step": "apply"},
+    {"nonce": "a", "released": "b", "nowMs": 10, "untilMs": 100, "step": "wait"},
+    {"nonce": "a", "released": "a", "nowMs": 100, "untilMs": 100, "step": "expired"},
+    {"nonce": "a", "released": null, "nowMs": 200, "untilMs": 100, "step": "expired"}
+  ],
+  "journals": [
+    {"journal": null, "open": true, "segments": [], "blind": true},
+    {"journal": {"peer": 3}, "open": true, "segments": ["peer/3"], "blind": false},
+    {"journal": {"peer": 3}, "open": false, "segments": ["peer/3"], "blind": true},
+    {"journal": {}, "open": true, "segments": [], "blind": true},
+    {"journal": {"peer": 3}, "open": true, "segments": ["peer/4"], "blind": true},
+    {"journal": {"peer": 3, "other": 1}, "open": true, "segments": ["peer/3"], "blind": true}
+  ]
+}

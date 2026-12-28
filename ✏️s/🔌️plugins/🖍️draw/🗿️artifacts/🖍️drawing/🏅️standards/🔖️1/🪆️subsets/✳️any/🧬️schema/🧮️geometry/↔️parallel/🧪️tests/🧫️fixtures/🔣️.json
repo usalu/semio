@@ -1,0 +1,36 @@
+{
+  "paths": {
+    "line": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }],
+    "stutter": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [5, 0] }, { "kind": "line", "to": [5, 0] }, { "kind": "line", "to": [10, 0] }],
+    "corner": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }, { "kind": "line", "to": [10, 10] }],
+    "slot": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [4, 0] }, { "kind": "line", "to": [4, 3] }, { "kind": "line", "to": [5, 3] }, { "kind": "line", "to": [5, 0] }, { "kind": "line", "to": [10, 0] }],
+    "closed": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }, { "kind": "line", "to": [10, 10] }, { "kind": "close" }],
+    "zigzag": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [3, 3] }, { "kind": "line", "to": [6, 0] }, { "kind": "line", "to": [9, 3] }, { "kind": "line", "to": [12, 0] }],
+    "spiral": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [12, 0] }, { "kind": "line", "to": [12, 12] }, { "kind": "line", "to": [2, 12] }, { "kind": "line", "to": [2, 2] }, { "kind": "line", "to": [10, 2] }, { "kind": "line", "to": [10, 10] }, { "kind": "line", "to": [4, 10] }, { "kind": "line", "to": [4, 4] }, { "kind": "line", "to": [8, 4] }],
+    "quarter": [{ "kind": "move", "to": [10, 0] }, { "kind": "cubic", "ctrl1": [10, 5.522847498307936], "ctrl2": [5.522847498307936, 10], "to": [0, 10] }]
+  },
+  "cases": [
+    { "name": "right of travel", "path": "line", "distance": 2, "join": "miter", "pieces": [[[0, 2], [10, 2]]] },
+    { "name": "left of travel", "path": "line", "distance": -2, "join": "miter", "pieces": [[[0, -2], [10, -2]]] },
+    { "name": "a zero-length segment vanishes", "path": "stutter", "distance": 1, "join": "miter", "pieces": [[[0, 1], [10, 1]]] },
+    { "name": "inside a corner the overlap is cut", "path": "corner", "distance": 2, "join": "miter", "pieces": [[[0, 2], [8, 2], [8, 10]]] },
+    { "name": "outside a corner with a miter", "path": "corner", "distance": -2, "join": "miter", "pieces": [[[0, -2], [12, -2], [12, 10]]] },
+    { "name": "outside a corner with a bevel", "path": "corner", "distance": -2, "join": "bevel", "pieces": [[[0, -2], [10, -2], [12, 0], [12, 10]]] },
+    { "name": "a narrow slot folds into a loop that is removed", "path": "slot", "distance": -1, "join": "miter", "pieces": [[[0, -1], [10, -1]]] },
+    { "name": "a zigzag folds in both valleys", "path": "zigzag", "distance": -4, "join": "miter", "pieces": [[[2.828427, -2.828427], [3, -2.656854], [6, -5.656854], [9, -2.656854], [9.171573, -2.828427]]] },
+    { "name": "inside a spiral tighter than the distance nothing is left", "path": "spiral", "distance": 3, "join": "miter", "pieces": [] },
+    { "name": "outside a spiral only the outer turn is left", "path": "spiral", "distance": -3, "join": "miter", "tolerance": 0.05, "pieces": [[[0, -3], [15, -3], [15, 15], [-1, 15], [-1, 2.828427]]] },
+    { "name": "closed subpaths are left out", "path": "closed", "distance": 2, "join": "miter", "pieces": [] },
+    { "name": "zero distance is the path", "path": "corner", "distance": 0, "join": "miter", "pieces": [[[0, 0], [10, 0], [10, 10]]] }
+  ],
+  "arcs": [
+    { "name": "towards the center", "path": "quarter", "distance": 2, "radius": 8 },
+    { "name": "away from the center", "path": "quarter", "distance": -3, "radius": 13 },
+    { "name": "past the center nothing is left", "path": "quarter", "distance": 12, "radius": null }
+  ],
+  "clearances": [
+    { "name": "round corner outside", "path": "corner", "distance": -2, "join": "round" },
+    { "name": "round corner inside", "path": "corner", "distance": 2, "join": "round" },
+    { "name": "slot, other side", "path": "slot", "distance": 1, "join": "round" }
+  ]
+}

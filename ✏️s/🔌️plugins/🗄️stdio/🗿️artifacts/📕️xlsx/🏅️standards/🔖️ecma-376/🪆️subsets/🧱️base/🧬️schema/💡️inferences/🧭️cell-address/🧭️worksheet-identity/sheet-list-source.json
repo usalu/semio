@@ -1,0 +1,23 @@
+[
+  {
+    "name": "selects actual namespace after a different workbook-dialect list",
+    "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "xml": "<w:workbook xmlns:w=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:t=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><t:sheets><t:sheet name=\"Decoy\"/></t:sheets><w:sheets><w:sheet name=\"Strict one\"/><w:sheet name=\"Strict two\"/></w:sheets></w:workbook>",
+    "names": [
+      "Strict one",
+      "Strict two"
+    ]
+  },
+  {
+    "name": "canonical workbook root with no supported sheet list",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:t=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><t:sheets><t:sheet name=\"Decoy\"/></t:sheets></workbook>",
+    "error": "workbook sheets missing"
+  },
+  {
+    "name": "wrong workbook root",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<other xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets><sheet name=\"Decoy\"/></sheets></other>",
+    "error": "invalid workbook root"
+  }
+]

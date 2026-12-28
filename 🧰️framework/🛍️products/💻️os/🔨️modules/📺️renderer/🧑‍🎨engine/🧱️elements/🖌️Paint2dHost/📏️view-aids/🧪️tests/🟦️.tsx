@@ -7,7 +7,7 @@ import fixture from "../../../../../../../../../🔨️modules/🗺️surface/�
 
 const documentJson = JSON.stringify({ canvas: { x: 0, y: 0, width: 512, height: 512 }, guides: fixture.picks[0]!.guides, layers: [] });
 const render = (rulers: boolean, guides: boolean) => renderToStaticMarkup(
-  <ViewAidsOverlay documentJson={documentJson} assetExtentsJson="{}" aids={{ rulers, grid: false, gridSpacing: 32, guides, snapping: true }} grabGuides camera={observedCameraRefV1({ x: 0, y: 0, zoom: 1 })} container={{ current: null }} dispatch={() => {}} onWheel={() => {}} />,
+  <ViewAidsOverlay documentJson={documentJson} assetExtentsJson="{}" aids={{ rulers, grid: false, gridSpacing: 32, guides, snapping: true, autoSelect: true }} grabGuides camera={observedCameraRefV1({ x: 0, y: 0, zoom: 1 })} container={{ current: null }} dispatch={() => {}} onWheel={() => {}} />,
 );
 
 test("shown rulers and guides are reachable controls", () => {

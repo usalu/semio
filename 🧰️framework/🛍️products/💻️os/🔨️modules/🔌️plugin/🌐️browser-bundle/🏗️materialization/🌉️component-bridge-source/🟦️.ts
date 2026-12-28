@@ -200,17 +200,21 @@ async function contentAddressedCoreUrl(base, name) {
   return url.href;
 }
 
-export async function createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null, guestTrace = false) {
+export async function createActorApi(actorId, activationGeneration, acquireOriginal, operationClockUs, coreModule, component = null, guestTrace = false) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= 0n || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
+  if (typeof acquireOriginal !== "function") throw new Error("original-bootstrap.activation-acquisition-required");
   if (typeof coreModule !== "function") throw new Error("actor-core-module.loader-required");
   const base = componentBaseFor(component);
   const [hostModule, factory] = await Promise.all([import(versionedUrl("./${PLUGIN_HOST_SHIM_FILE}")), import(versionedUrl("./" + base + ".js"))]);
   if (typeof factory.instantiate !== "function" || typeof hostModule.createActorHost !== "function") throw new Error("actor-component.not-a-factory: the staged component must be a jco instantiation factory (--instantiation async) with a host factory");
   const hostShim = hostModule.createActorHost(actorId, activationGeneration);
   const recorder = guestTrace === true ? guestTraceRecorder({ actorId, activationGeneration, component, wasmSha256: await componentWasmSha256(base) }, GUEST_TRACE_MAXIMUM_CALLS) : undefined;
-  const instance = await factory.instantiate(async (name) => coreModule(await contentAddressedCoreUrl(base, name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
+  const instance = await factory.instantiate(async (name) => coreModule(await contentAddressedCoreUrl(base, name)), { ...hostShim.__shortcutImports(factory.wasiImports), ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
   const { reactor, jobs, checkpoint, describe, codec } = pluginStagedGuest(recorder ? recorder.exports(instance) : instance);
   hostShim.__bindOriginalClock(operationClockUs);
+  const channelRefusal = admitGuestChannelVersion(await reactor.channelVersion(), HOST_CHANNEL);
+  if (channelRefusal !== null) throw Object.assign(new Error(\`\${channelRefusal.code}: \${channelRefusal.message}\`), { fault: channelRefusal });
+  const { admission: originalAdmission, returned: originalReturn } = acquireOriginal();
   const originalSource = new OriginalOperationSource(originalAdmission, () => hostShim.operationClockUs());
   let refusalDetail;
   const terminalPollErrors = new WeakSet();
@@ -282,8 +286,6 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
       if (!contextReady && call.spent.copiedItems === 0n && call.spent.copiedBytes === 0n && call.spent.retainedCapacityBytes === 0n && call.spent.releasedBytes === 0n) throw Object.assign(new Error("original-turn.context-held"), { originalCall: call });
     }
   }
-  const channelRefusal = admitGuestChannelVersion(await reactor.channelVersion(), HOST_CHANNEL);
-  if (channelRefusal !== null) throw Object.assign(new Error(\`\${channelRefusal.code}: \${channelRefusal.message}\`), { fault: channelRefusal });
   return {
     originalSource,
     isTerminalPollError: (error) => typeof error === "object" && error !== null && terminalPollErrors.has(error),

@@ -1,0 +1,98 @@
+{
+  "dataUrl": "data:model/gltf-binary;base64,Z2xURgIAAAAkAgAA3AEAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibm9kZXMiOlswXX1dLCJub2RlcyI6W3sibWVzaCI6MH1dLCJtZXNoZXMiOlt7InByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjB9LCJpbmRpY2VzIjoxLCJtb2RlIjo0fV19XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLjAsMC4wLDAuMF0sIm1heCI6WzEuMCwxLjAsMC4wXX0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MywidHlwZSI6IlNDQUxBUiJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6MzZ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0IjozNiwiYnl0ZUxlbmd0aCI6Nn1dLCJidWZmZXJzIjpbeyJieXRlTGVuZ3RoIjo0Mn1dfSwAAABCSU4AAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIAAAA=",
+  "position": [
+    1.0,
+    2.0,
+    3.0
+  ],
+  "axis": [
+    0.0,
+    0.0,
+    2.0
+  ],
+  "angle": 3.141592653589793,
+  "expectedRotation": [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+  ],
+  "expectedPositions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "frameCases": [
+    {
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "minimum": [
+        0,
+        1,
+        3
+      ],
+      "maximum": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "positions": [
+        -100,
+        -50,
+        -25,
+        100,
+        50,
+        25
+      ],
+      "position": [
+        1000,
+        -2000,
+        3000
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "minimum": [
+        900,
+        -2050,
+        2975
+      ],
+      "maximum": [
+        1100,
+        -1950,
+        3025
+      ]
+    }
+  ]
+}

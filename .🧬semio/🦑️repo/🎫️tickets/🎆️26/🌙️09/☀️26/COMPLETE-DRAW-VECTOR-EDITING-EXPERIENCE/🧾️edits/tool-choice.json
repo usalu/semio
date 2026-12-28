@@ -1,0 +1,114 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "lost-gesture"
+ ],
+ "complete": true,
+ "note": "A tool a person chooses after a release outlasts the program's switch of that release; a tool key never puts its tool away",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "      this.lane.end(this.lastSample, { ...extra, ",
+   "replace": "      this.lane.end(this.lastSample, { ...extra, release: toolChoiceV1.released(), "
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "      const watch = this.travelled && drawsOnDragV1(this.activeUtility) ? lostGesturesV1.watch() : undefined;\n",
+   "replace": "      const watch = this.travelled && (drawsOnDragV1(this.activeUtility) || drawsOnDragV1(toolChoiceV1.meant())) ? lostGesturesV1.watch() : undefined;\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "\nimport { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from \"../🧭️navigation/🟦️.ts\";\n",
+   "replace": "\nimport { toolChoiceV1 } from \"../../🏛️ShellHost/🧰️tool-choice/🟦️.ts\";\nimport { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from \"../🧭️navigation/🟦️.ts\";\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "  /** 🫥️ The watch of a release",
+   "replace": "  /** 🧰️ The order of this release among the tool choices. */\n  readonly release?: number;\n  /** 🫥️ The watch of a release"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "cancelled: false, ...(extra.watch ",
+   "replace": "cancelled: false, ...(extra.release === undefined ? {} : { [RELEASE_MARK_V1]: extra.release }), ...(extra.watch "
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "\nimport { type CanvasInputModifiers } from \"@semio-tech/framework/canvas/react-renderer\";\n",
+   "replace": "\nimport { RELEASE_MARK_V1 } from \"../../🏛️ShellHost/🧰️tool-choice/🟦️.ts\";\nimport { type CanvasInputModifiers } from \"@semio-tech/framework/canvas/react-renderer\";\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "  const enteredBefore = gesture === undefined ? 0 : entries();\n",
+   "replace": "  const enteredBefore = gesture === undefined ? 0 : entries();\n  const release = (action.args as Readonly<{ [RELEASE_MARK_V1]?: number }> | null | undefined)?.[RELEASE_MARK_V1];\n  if (release !== undefined) toolChoiceV1.delivers(entry.provenance.inputSeq, release);\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "\nimport { loadInterruptionTextV1 } from \"../../../🔀️document-switch/🟦️.ts\";\n",
+   "replace": "\nimport { RELEASE_MARK_V1, toolChoiceV1 } from \"../../../🧰️tool-choice/🟦️.ts\";\nimport { loadInterruptionTextV1 } from \"../../../🔀️document-switch/🟦️.ts\";\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts",
+   "find": "export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState }",
+   "replace": "export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, inputSeq }"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts",
+   "find": "  readonly nextViewState: ActiveSession[\"viewState\"];\n}) {\n  const { windowId, utilityId } = effect.setActiveUtility;\n",
+   "replace": "  readonly nextViewState: ActiveSession[\"viewState\"];\n  readonly inputSeq: number;\n}) {\n  const { windowId, utilityId } = effect.setActiveUtility;\n  if (toolChoiceV1.outdated(windowId, utilityId, inputSeq)) return nextViewState;\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts",
+   "find": "\nimport { shellDialogSessionIsCurrentV1 } from \"../../🗨️dialog-origin/🟦️.ts\";\n",
+   "replace": "\nimport { toolChoiceV1 } from \"../../🧰️tool-choice/🟦️.ts\";\nimport { shellDialogSessionIsCurrentV1 } from \"../../🗨️dialog-origin/🟦️.ts\";\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState });",
+   "replace": "applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, inputSeq: effectOwner.inputSeq });"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "          if (activeUtilityByWindowIdRef.current[windowId] !== shortcutUtilityId) void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId } })));\n",
+   "replace": "          toolChoiceV1.chose(windowId, shortcutUtilityId);\n          if (activeUtilityByWindowIdRef.current[windowId] !== shortcutUtilityId) void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, [KEY_SELECTS_V1]: true } })));\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "\nimport { resolveRuntimeKeyV1 } from \"../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts\";\n",
+   "replace": "\nimport { KEY_SELECTS_V1, toolChoiceV1 } from \"../../🧰️tool-choice/🟦️.ts\";\nimport { resolveRuntimeKeyV1 } from \"../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts\";\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "  const next = resolveUtilityActivationV1(prior, requestedUtility);\n",
+   "replace": "  const next = (action.args as Readonly<{ [KEY_SELECTS_V1]?: boolean }> | null | undefined)?.[KEY_SELECTS_V1] ? requestedUtility : resolveUtilityActivationV1(prior, requestedUtility);\n"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "  if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === \"utility\"",
+   "replace": "  if (next && (entry.provenance.origin === \"user\" || entry.provenance.origin === \"gesture\")) toolChoiceV1.chose(windowId, next);\n  if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === \"utility\""
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "\nimport { type ActionDescriptor, resolveUiDirtyScope, panelViewContext, windowViewContext } from \"@semio-tech/framework\";\n",
+   "replace": "\nimport { KEY_SELECTS_V1, toolChoiceV1 } from \"../../../🧰️tool-choice/🟦️.ts\";\nimport { type ActionDescriptor, resolveUiDirtyScope, panelViewContext, windowViewContext } from \"@semio-tech/framework\";\n"
+  }
+ ]
+}

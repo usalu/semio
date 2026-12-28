@@ -1,0 +1,7 @@
+{
+  "drawings": [
+    {"name": "all-fields", "fixture": "🧪️tests/🧫️fixtures/🧾️all-fields/🔣️.json", "pointer": "/document"},
+    {"name": "every-layer-kind", "fixture": "🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json", "pointer": "/snapshot"},
+    {"name": "images-cropped-and-whole", "fixture": "🚪️io/🧪️tests/🧫️fixtures/🧾️recorded-bytes/🖼️images.json", "pointer": "/document"}
+  ]
+}

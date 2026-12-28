@@ -1,0 +1,108 @@
+{
+  "document": {
+    "schema": "puzzle.5d",
+    "domain": "architecture",
+    "parts": [],
+    "fasteners": [],
+    "kindCatalogs": {
+      "parts": [
+        {
+          "id": "kind-asymmetric",
+          "name": "Asymmetric",
+          "label": "Asymmetric",
+          "representations": [
+            {
+              "id": "empty",
+              "name": "Empty",
+              "url": "",
+              "mime": "",
+              "tags": [],
+              "description": ""
+            },
+            {
+              "id": "primary",
+              "name": "Primary",
+              "url": "/mesh/🧊️capsule_J.glb",
+              "mime": "model/gltf-binary",
+              "tags": [],
+              "description": ""
+            },
+            {
+              "id": "later",
+              "name": "Later",
+              "url": "/mesh/later.glb",
+              "mime": "model/gltf-binary",
+              "tags": [],
+              "description": ""
+            }
+          ],
+          "grips": [
+            {
+              "id": "g-asymmetric",
+              "name": "rim",
+              "label": "Asymmetric",
+              "description": "",
+              "icon": "",
+              "gripKind": "socket",
+              "point": [
+                1,
+                2,
+                3
+              ],
+              "direction": [
+                0,
+                1,
+                0
+              ],
+              "t": 0.9,
+              "angle2d": 0.25,
+              "radius2d": 4.0,
+              "radius": 0.75
+            }
+          ]
+        }
+      ],
+      "grips": [
+        {
+          "id": "socket",
+          "code": "socket",
+          "label": "Socket",
+          "color": "#abcdef",
+          "defaultRopeKind": ""
+        }
+      ],
+      "fasteners": [],
+      "ropes": []
+    }
+  },
+  "command": {
+    "kind": "kind-asymmetric",
+    "x": 120.0,
+    "y": 80.0
+  },
+  "expected": {
+    "meshUrl": "/mesh/🧊️capsule_J.glb",
+    "grip": {
+      "id": "g-asymmetric",
+      "gripKind": "socket",
+      "2d": {
+        "angle": 0.25,
+        "radius": 4.0
+      },
+      "3d": {
+        "position": [
+          1,
+          2,
+          3
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "radius": 0.75,
+        "label": "Asymmetric"
+      }
+    }
+  }
+}

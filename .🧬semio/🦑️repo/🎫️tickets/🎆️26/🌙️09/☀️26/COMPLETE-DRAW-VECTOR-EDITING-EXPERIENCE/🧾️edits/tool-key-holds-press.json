@@ -1,0 +1,42 @@
+{
+ "plan": "🛤️gesture-lanes-per-root.md",
+ "owner": "OS shell: input",
+ "after": [
+  "gesture-lanes-per-root"
+ ],
+ "complete": true,
+ "note": "A press right after a tool key is sent once the tool is taken up",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. Each lane waits for `run` before sending what comes after the barrier, so the guest sees the key between the presses that preceded it and the ones that follow. */\n",
+   "replace": "/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. Each lane waits for `run` before sending what comes after the barrier, so the guest sees the key between the presses that preceded it and the ones that follow. With `holdIdle` the idle lanes wait too: a press made after a tool key is sent only once that tool is taken up, so it is drawn with it. */\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>): Promise<T> {\n",
+   "replace": "export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>, holdIdle = false): Promise<T> {\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "lane !== undefined && lane.pending());",
+   "replace": "lane !== undefined && (holdIdle || lane.pending()));"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } })));",
+   "replace": "args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } }), true));"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts",
+   "find": "  it(\"runs a key command at once when no lane is busy\", async () => {",
+   "replace": "  it(\"holds the press that follows a tool key, though no lane was busy\", async () => {\n    const root = {};\n    const events: string[] = [];\n    const chosen = Promise.withResolvers<void>();\n    const lane = createSendLaneV1();\n    const detach = registerGestureLaneV1(root, lane);\n    try {\n      const key = runAfterGestureLanesV1(root, () => { events.push(\"choose\"); return chosen.promise.then(() => { events.push(\"chosen\"); }); }, true);\n      const press = lane(() => { events.push(\"press\"); });\n      await new Promise(resolve => setTimeout(resolve, 0));\n      expect(events).toEqual([\"choose\"]);\n      chosen.resolve();\n      await Promise.all([key, press]);\n      expect(events).toEqual([\"choose\", \"chosen\", \"press\"]);\n    } finally {\n      chosen.resolve();\n      detach();\n    }\n  });\n\n  it(\"runs a key command at once when no lane is busy\", async () => {"
+  }
+ ]
+}

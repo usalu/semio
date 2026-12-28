@@ -10,13 +10,19 @@ import{remoteRunArgumentsV1}from"../../⌨️command/🟦️.ts";
 import{remoteOperationTableV1,resolveRemoteOperationV1}from"../../📐️policy/🟦️.ts";
 import workerCases from "./worker-verification.json" with {type:"json"};
 import buildRoute from "../../../../../⌨️command/🦀️cargo/📥️request/🧬️schema/build-route.json" with {type:"json"};
-import rows from "./🔣️.json" with {type:"json"};
+import table from "./🔣️.json" with {type:"json"};
+import diagnostics from "./diagnostic.json" with {type:"json"};
 import{repositoryCachePartitionRootV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import{cargoLockReceiptPathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
 import{expect,test}from"bun:test";
 import{remoteLockEnsureWithV1,remoteWorkerVerifiedLockPinsCurrentV1,remoteWorkerVerifiedLockPinsV1,remoteWorkspaceLockCurrentV1}from"../../📌️pins/🔒️lock/🟦️.ts";
+import{rustPartitionPlacementV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/📍️placement.ts";
+import{requireOwnTestStateV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
 
+requireOwnTestStateV1(tmpdir(),[rustPartitionPlacementV1()]);
 const signal=new AbortController().signal;
+
+const rows:readonly Readonly<{name:string;receipt:string;results:readonly Readonly<{status:number|null;stderr?:string;write?:boolean}>[];expected:string;routes:string[]}>[]=table;
 
 test("only a declared operation with a checkout workspace asks the ensure step, with the manifest of that workspace and the offline grant",async()=>{
  const calls:{manifest:string;environment:Record<string,string|undefined>}[]=[];
@@ -79,7 +85,7 @@ for(const row of rows)test(row.name, async()=>{
    return {status:result.status,stderr:result.stderr??"",stdout:index===0?JSON.stringify({workspace_root:workspace,packages:[{manifest_path:member}]}):""};
   });
   const result=await remoteWorkspaceLockCurrentV1(root,"cargo build",{workspace:["ws/member"]},{SEMIO_REPO_BINARY:"/bin/repo"},signal,ensure);
-  expect(result.kind).toBe(row.expected);
+  expect<string>(result.kind).toBe(row.expected);
   expect(calls).toEqual(row.routes);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -133,4 +139,16 @@ test("worker verification only reads established nested workspace pins and refus
   await expect(remoteWorkerVerifiedLockPinsV1(root,"cargo check",{workspace:["ws/leaf"]},{},signal,probe)).rejects.toThrow("exact cargo build");
   expect(calls).toHaveLength(2);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("offline refusal retains first error and bounded tail",async()=>{
+ const schema={type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["stderr","error","tail"],properties:{stderr:{type:"string"},error:{type:"string"},tail:{type:"string"}}}};
+ expect(new Ajv({strict:true}).compile(schema)(diagnostics)).toBe(true);
+ const sql=new Database(":memory:");
+ try{for(const row of diagnostics){
+  const ensure=remoteLockEnsureWithV1(async()=>({status:101,stderr:row.stderr,stdout:""}));
+  const result=await remoteWorkspaceLockCurrentV1("/c","cargo build",{workspace:["ws"]},{},signal,ensure);
+  expect(result.kind).toBe("refused");
+  if(result.kind==="refused"){expect(sql.query("SELECT instr(?1, ?2)>0 AND instr(?1, ?3)>0 AND length(?1)<=500 AS ok").get(result.detail,row.error,row.tail)).toEqual({ok:1});}
+ }}finally{sql.close();}
 });

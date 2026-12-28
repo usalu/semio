@@ -30,7 +30,7 @@ const EMPTY_MODULE = new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
 
 /** 🎬️ The refusal one activation's `createActorApi` ends in: the factory it reached, or the bridge's own refusal. */
 async function reached(bridge: { createActorApi: (...args: unknown[]) => Promise<unknown> }, component: string | null | undefined): Promise<string> {
-  const args: unknown[] = ["actor#1", 1n, {}, () => 0, {}, async () => { throw new Error("core modules are never asked for"); }];
+  const args: unknown[] = ["actor#1", 1n, () => ({ admission: {}, returned: {} }), () => 0, async () => { throw new Error("core modules are never asked for"); }];
   if (component !== undefined) args.push(component);
   try { await bridge.createActorApi(...args); }
   catch (error) { return (error as Error).message; }
@@ -80,7 +80,7 @@ test("an activation compiles only the core modules of its component, and every i
     const requested: string[] = [];
     const open = async (component: string | null, holder: string): Promise<string> => {
       const coreModule = async (url: string) => { requested.push(new URL(url).pathname.split("/").pop()!); return loader.acquire(holder, url); };
-      try { await bridge.createActorApi(holder, 1n, {}, () => 0, {}, coreModule, component); } catch (error) { return (error as Error).message; }
+      try { await bridge.createActorApi(holder, 1n, () => ({ admission: {}, returned: {} }), () => 0, coreModule, component); } catch (error) { return (error as Error).message; }
       return "instantiated";
     };
     const editors = components[1]!.id;
@@ -110,7 +110,8 @@ test("a generated shard worker loads the component an activation names, fetches 
   const components = shards.components!;
   const [first, editors, viewers] = components.map(component => component.id);
   const core = (id: string, index: number) => new URL(`./${base(id)}.core${index === 1 ? "" : index}.wasm`, pathToFileURL(join(directory, "bridge.mjs"))).href;
-  writeFileSync(join(directory, "bridge.mjs"), `export async function createActorApi(actorId, generation, admission, clock, original, coreModule, component) {
+  writeFileSync(join(directory, "bridge.mjs"), `export async function createActorApi(actorId, generation, acquire, clock, coreModule, component) {
+  const { admission } = acquire();
   const base = component.replaceAll("-", "_") + "_component";
   await coreModule(new URL("./" + base + ".core.wasm", import.meta.url).href);
   await coreModule(new URL("./" + base + ".core2.wasm", import.meta.url).href);

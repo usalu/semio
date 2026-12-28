@@ -4,7 +4,7 @@ import {readViteServiceCompilerCapacityV1,requireViteServiceCompilerConfiguratio
 import {withViteOptimizerDrainV1} from "./🏗️compiler/💧️drain/🟦️.ts";
 import {projectViteCommandEnvironmentV1,viteCommandChildEnvironmentV1} from "./📥️environment/🟦️.ts";
 import { withCompilerCapacityScopeV1, type CompilerAdmissionControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import {enterScriptProcessServiceV1,scriptResourceProcessEnvironmentV1,requireIssuedResourceControlInvocationV1,createRequestedIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {enterScriptProcessServiceV1,scriptResourceProcessEnvironmentV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,createRequestedIssuedResourceControlV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { buildModeEnvironment, readBuildMode, type BuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { withCompilerState } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗃️state/🟦️.ts";
@@ -45,6 +45,8 @@ export type ViteArtifactBuild = {
   readonly invocation: ScriptInvocation;
   readonly control: CompilerAdmissionControl;
   readonly artifactInputs?: readonly RepositoryArtifactRequestV1[];
+  readonly beforePublish?: (control: ResourceLeaseControl) => Promise<void>;
+  readonly additionalInputs?: (control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>Promise<void>;
   readonly root: string;
   readonly workspace: string;
   readonly config: string;
@@ -56,6 +58,12 @@ export type ViteArtifactBuild = {
   readonly environment?: Readonly<Record<string, string | undefined>>;
 };
 
+/** 🔐️ Publishes only after its held input owners accept their final recheck. */
+export async function publishViteAfterValidationV1<T>(validate:(()=>Promise<void>)|undefined,publish:()=>Promise<T>):Promise<T>{if(validate)await validate();return publish();}
+
+/** 🔐️ Enters additional issued input custody inside the compiler capacity lease. */
+async function withAdditionalViteInputsV1(scope:ViteArtifactBuild["additionalInputs"],control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>):Promise<void>{if(!scope)return body(control,async()=>{});let work:Promise<void>|undefined;await scope(control,(child,recheck)=>{if(work)throw Error("Held Vite input task already accepted");requireIssuedResourceControlRefinementV1(control,child);if(typeof recheck!=="function")throw Error("Held Vite inputs require a recheck");return work=body(child,recheck);});if(!work)throw Error("Held Vite input task was not accepted");await work;}
+
 /** 🌐️ Bundles one site and publishes its complete deliverable only after Vite succeeds. */
 export async function buildViteArtifact(options: ViteArtifactBuild): Promise<string> {
   requireIssuedResourceControlInvocationV1(options.control,options.invocation);const runtimeChannels=readViteRuntimeChannelsV1(options.runtimeChannels??[]),authoredEnvironment=withoutViteRuntimeEnvironmentV1({...options.environment},process.platform),phase = createRequestedIssuedResourceControlV1(options.control,options.timeoutMs ?? 600_000,options.signal);
@@ -65,7 +73,7 @@ export async function buildViteArtifact(options: ViteArtifactBuild): Promise<str
   return withRepositoryCacheStoreV1(options.workspace,"dependencies",options.invocation,phase,(_dependencies,dependencyPhase)=>withViteStorageV1(options.workspace,mode,options.owner,options.invocation,dependencyPhase,async(store,layout,temporary,storePhase)=>{
     if(options.artifactInputs?.some(request=>request.path===layout.output))throw Error("Vite output cannot also be an artifact input");
     const buildEnvironment={...withoutViteRuntimeEnvironmentV1({...store.environment,...authoredEnvironment},process.platform),TMPDIR:store.environment.TMPDIR,TMP:store.environment.TMP,TEMP:store.environment.TEMP};
-    return withViteCompilerCapacityV1({store,control:storePhase,environment:buildEnvironment},(compilerEnvironmentBase,capacityControl)=>withViteArtifactInputsV1({workspace:options.workspace,invocation:options.invocation,store,control:capacityControl,requests:options.artifactInputs??[]},async control=>{
+    return withViteCompilerCapacityV1({store,control:storePhase,environment:buildEnvironment},(compilerEnvironmentBase,capacityControl)=>withAdditionalViteInputsV1(options.additionalInputs,capacityControl,(additionalControl,recheck)=>withViteArtifactInputsV1({workspace:options.workspace,invocation:options.invocation,store,control:additionalControl,requests:options.artifactInputs??[]},async control=>{
     const state = { root: layout.state, owner: options.owner, compiler: `vite:${(JSON.parse(readFileSync(require.resolve("vite/package.json"),"utf8")) as {version:string}).version}:${runtimeKeyV1()}`, configuration: JSON.stringify([options.config, readFileSync(options.config, "utf8")]), mode };
     await withCompilerState({capacity:null, ...state, environment:compilerEnvironmentBase, control, storage:store.storage,storageControl:store.control, files: ["deps/_metadata.json"] }, async (directory, compilerEnvironment,control) => {
       const writer=await acquireResourceLease({directory:readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory,resource:viteWriterResourceV1(options.owner),mode:"exclusive",signal:control.signal,control});try{
@@ -75,10 +83,10 @@ export async function buildViteArtifact(options: ViteArtifactBuild): Promise<str
         await runOwnedCommand(process.execPath, [cli, "build", "--mode", mode, "--minify", mode === "release" ? "esbuild" : "false", ...(mode === "prototype" ? ["--sourcemap"] : []), "--config", options.config, "--configLoader", readViteConfigLoaderV1(options.configLoader), "--outDir", temporary, "--emptyOutDir", ...(options.args ?? [])], options.root, `vite:${options.owner}`, 0, {deadline:control, env: { ...buildModeEnvironment(mode, compilerEnvironment), SEMIO_VITE_CACHE_DIRECTORY: directory, ...viteRuntimeEnvironmentV1(runtimeChannels) }, signal: control.signal });
       } catch (error) { control.signal.throwIfAborted(); throw new Error(`Vite build failed for ${options.owner}`, { cause: error }); }
       const files = await collectArtifactFiles(temporary, control.signal);let bytes=0;for(const path of files.values()){requireNativeStoragePathV1(store.root,path);bytes+=(await lstat(path)).size;}if(files.size>storageSchema.definitions.Protocol.const.maximumOutputFiles||bytes>storageSchema.definitions.Protocol.const.maximumOutputBytes)throw Error("Vite deliverable exceeds finite output boundary");await store.recheck();
-      await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:control,directory:layout.output},destination=>stageRepositoryArtifacts(destination,options.owner,files));
+      await publishViteAfterValidationV1(async()=>{await recheck();if(options.beforePublish)await options.beforePublish(control);},()=>withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:control,directory:layout.output},destination=>stageRepositoryArtifacts(destination,options.owner,files)));
       }finally{writer.release();}
     });return layout.output;
-    }));
+    })));
   }));
 }
 

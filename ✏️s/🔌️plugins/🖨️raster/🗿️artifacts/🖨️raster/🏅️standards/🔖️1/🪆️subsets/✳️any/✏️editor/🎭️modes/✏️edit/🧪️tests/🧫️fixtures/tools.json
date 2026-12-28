@@ -10,6 +10,7 @@
   "paintBrush",
   "paintPencil",
   "paintEraser",
+  "paintMagicEraser",
   "paintBucket",
   "paintGradient",
   "retouchClone",
@@ -19,5 +20,6 @@
   "retouchBurn",
   "sampleColor",
   "addText",
-  "addShape"
+  "addShape",
+  "zoomCanvas"
 ]

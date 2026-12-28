@@ -317,6 +317,13 @@ impl AppPresenter {
                 }
                 let Some(gpu_cursor) = cursor.gpu_cursor.as_mut() else { return Ok(AppPresentStep::Pending) };
                 let outcome = self.gpu.prepared_present_step(packet, gpu_cursor);
+                if gpu_cursor.cancelled_preview() {
+                    gpu_cursor.begin_close();
+                    cursor.frame.packet = self.gate.abort_pending();
+                    cursor.witness = None;
+                    cursor.phase = AppPresentPhase::Aborted;
+                    return Ok(AppPresentStep::Pending);
+                }
                 if let Some((key, version)) = self.gpu.take_missing_world_mesh() {
                     log_debug_once_per_transition("present-missing-world-mesh", true, &format!("[TRACE] os_host prepared world mesh was not resident, draw skipped: key={key} version={version}"));
                 } else {

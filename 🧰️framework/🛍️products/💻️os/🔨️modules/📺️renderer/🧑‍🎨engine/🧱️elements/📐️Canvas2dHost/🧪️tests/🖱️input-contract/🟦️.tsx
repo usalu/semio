@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../🧫️fixtures/🖱️input-contract/🔣️.json" with { type: "json" };
 import cameraProvenance from "../🧫️fixtures/🖱️input-contract/📷️provenance.json" with { type: "json" };
 import cameraOwnership from "../🧫️fixtures/🖱️input-contract/📷️ownership.json" with { type: "json" };
+import panFixture from "../🧫️fixtures/🖱️input-contract/🎥️pan.json" with { type: "json" };
 import surfaceBehavior from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-behavior.json";
 
 import Ajv2020 from "ajv/dist/2020";
@@ -22,6 +23,9 @@ import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts"
 import type { Canvas2dFraming } from "@semio-tech/framework";
 import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } from "../../🔮️oracles/🖱️mounted-input/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
 import { awaitCameraPublication, CameraPublicationScopeContext, allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
@@ -64,6 +68,24 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     else fireEvent.pointerUp(canvas, { clientX: boundaryRelease.up[0], clientY: boundaryRelease.up[1] });
     await settle();
     expect(actions.at(-1)).toMatchObject({ action: row.action, args: { cancelled: row.cancelled } });
+  });
+  it("moves and publishes the camera from the navigator map's arrow keys", async () => {
+    vi.stubGlobal("ResizeObserver", class {
+      private readonly report: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void;
+      constructor(report: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void) { this.report = report; }
+      observe(target: Element) { this.report([{ target, contentRect: { width: bounds.width, height: bounds.height } }]); }
+      unobserve() {}
+      disconnect() {}
+    });
+    const actions: HostAction[] = [];
+    const view = render(createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "navigator", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 2, layersJson: JSON.stringify([{ role: "meta", navigator: true }]) } },
+      onAction: (action: HostAction) => { actions.push(action); },
+    } as never));
+    const map = await vi.waitFor(() => { const element = view.container.querySelector('[data-slot="canvas-navigator"]'); expect(element).not.toBeNull(); return element!; });
+    fireEvent.keyDown(map, { key: "ArrowRight" });
+    await vi.waitFor(() => expect(actions.filter(({ action }) => action === "setCamera")).toHaveLength(1));
+    expect(actions.find(({ action }) => action === "setCamera")?.args?.camera).toEqual({ x: bounds.width / 20, y: 0, zoom: 2 });
   });
   it("cancels the focused canvas gesture on Escape", async () => {
     const { actions, canvas } = mountedHost();
@@ -189,8 +211,9 @@ describe("🖱️ Canvas2d mounted input contract", () => {
   });
 
   it("pans on a left drag and a right drag only when the meta layer says so, swallows the menu after a right pan, and still picks on a left click", async () => {
-    const { actions, canvas } = mountedHost();
-    const [session] = canvasInputSessions();
+    let mounted = mountedHost();
+    let { actions, canvas } = mounted;
+    let session = canvasInputSessions().at(-1);
     const camera = () => (session as any).camera as { x: number; y: number };
     const drag = (button: number, buttons: number, dx: number, modifiers: Record<string, boolean> = {}) => {
       fireEvent.pointerDown(canvas, { pointerId: 1, button, buttons, clientX: 100, clientY: 100, ...modifiers });
@@ -202,12 +225,13 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     await settle();
     expect(camera().x).toBe(before);
     expect(actions.map(({ action }) => action)).toContain("canvasPointerDown");
-    actions.length = 0;
-    (session as any).leftDragPans = true;
-    (session as any).rightDragPans = true;
-    drag(0, 1, 40);
+    mounted.unmount();
+    mounted = mountedHost(undefined, undefined, undefined, undefined, undefined, JSON.stringify(panFixture.layers));
+    ({ actions, canvas } = mounted);
+    session = canvasInputSessions().at(-1);
+    drag(0, 1, panFixture.dragPixels);
     await settle();
-    expect(camera().x).toBeLessThan(before);
+    expect(camera().x).toBe(panFixture.expectedLeftX);
     expect(actions).toEqual([]);
     drag(0, 1, 40, { shiftKey: true });
     await settle();
@@ -216,6 +240,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     const panned = camera().x;
     drag(2, 2, 40);
     await settle();
+    expect(camera().x).toBe(panFixture.expectedRightX);
     expect(camera().x).toBeLessThan(panned);
     expect((session as any).consumeRightDragged()).toBe(true);
     expect((session as any).consumeRightDragged()).toBe(false);
@@ -752,7 +777,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
 
 
 it("validates the neutral camera origin law independently", () => {
-  const valid = new Ajv2020().compile({ type: "object", required: ["initial", "wheel", "revision"], additionalProperties: false, properties: { initial: { const: "tick" }, wheel: { const: "gesture" }, revision: { const: "tick" } } });
+  const valid = new Ajv2020().compile({ type: "object", required: ["initial", "wheel", "revision", "activityCases"], additionalProperties: false, properties: { initial: { const: "tick" }, wheel: { const: "gesture" }, revision: { const: "tick" }, activityCases: { type: "array", items: { type: "object", required: ["name", "allowed", "publications"], additionalProperties: false, properties: { name: { type: "string" }, allowed: { type: "boolean" }, publications: { type: "integer", minimum: 0 } } } } } });
   expect(valid(cameraProvenance)).toBe(true);
 });
 
@@ -967,4 +992,29 @@ describe("an opened drawing", () => {
     view.receive(shown("1:stored", 2000));
     expect(view.published.map(camera => camera.x)).toEqual([100]);
   });
+});
+
+
+it("publishes document activity cameras only through the mounted window's declared owner", () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  for (const row of cameraProvenance.activityCases) {
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const activity = documentActivityForRootV1(scope.rootRef);
+    const actions: HostAction[] = [];
+    const onAction = (action: HostAction) => { actions.push(action); return Promise.resolve(); };
+    const host = createElement(Canvas2dCameraSyncContext.Provider, { value: row.allowed }, createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "activity-canvas", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: "[]" } }, onAction,
+    } as never));
+    const view = render(createElement(ShellScopeProvider, { scope, children: host }));
+    expect(activity.cameraThereV1(activity.currentSignsV1()), row.name).toBe(row.allowed);
+    activity.askCameraV1();
+    const switching = activity.documentSwitchesV1.begin("example");
+    switching.end();
+    expect(actions.filter(action => action.action === "setCamera"), row.name).toHaveLength(row.publications);
+    view.unmount();
+    expect(activity.cameraThereV1(activity.currentSignsV1()), row.name).toBe(false);
+    activity.askCameraV1();
+    expect(actions.filter(action => action.action === "setCamera"), row.name).toHaveLength(row.publications);
+  }
+  vi.unstubAllGlobals();
 });

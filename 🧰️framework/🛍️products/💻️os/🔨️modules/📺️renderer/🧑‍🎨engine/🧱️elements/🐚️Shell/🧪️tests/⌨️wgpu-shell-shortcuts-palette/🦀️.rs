@@ -654,7 +654,7 @@ fn accept_find_fixture_action(_instance_id: u32, _action_json: &str, _view_state
 #[test]
 fn the_palette_lists_and_executes_every_in_palette_command() {
     let shell = palette_shell();
-    let items = shell.docs.command_search_items(&shell.chrome, &shell.plugins, &shell.prefs);
+    let items = shell.docs.command_search_items(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     let by_id = |id: &str| items.iter().find(|item| item.id == id).unwrap_or_else(|| panic!("{id} is missing from the palette: {:?}", items.iter().map(|item| item.id.as_str()).collect::<Vec<_>>()));
 
     let fire = by_id("command.app.test.test-app.app.fire");
@@ -673,7 +673,7 @@ fn the_palette_lists_and_executes_every_in_palette_command() {
 #[test]
 fn os_arg_commands_are_single_staged_rows() {
     let shell = palette_shell();
-    let items = shell.docs.command_search_items(&shell.chrome, &shell.plugins, &shell.prefs);
+    let items = shell.docs.command_search_items(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     let appearance: Vec<&SearchPaletteItem> = items.iter().filter(|item| item.id.starts_with("command.os.os.setAppearance")).collect();
     assert_eq!(appearance.len(), 1);
     assert_eq!(appearance[0].label, "Set Appearance…");

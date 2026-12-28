@@ -35,14 +35,14 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod change_material_alpha_mode {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode::*;
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../💎️material/🌫️change-alpha/🧪️tests/🎭️switches/🦀️.rs"]
                             pub mod case_switches;
                         }
                         #[path = "."]
                         pub mod change_material_double_sided {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided::*;
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../💎️material/🪞️change-sides/🧪️tests/🪞️makes/🦀️.rs"]
                             pub mod case_makes;
@@ -147,7 +147,7 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod change_scene_name {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_scene_name::*;
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_scene_name::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../🎬️scene/🏷️rename/🧪️tests/✏️renames/🦀️.rs"]
                             pub mod case_renames;

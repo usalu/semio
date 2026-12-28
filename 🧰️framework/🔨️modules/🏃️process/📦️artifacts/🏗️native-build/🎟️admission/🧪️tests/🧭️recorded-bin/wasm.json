@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "id": "measured",
+      "package": "semio-os-node-graph-component",
+      "crate": "semio_os_node_graph_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": 1024
+    },
+    {
+      "id": "other-target",
+      "package": "semio-os-node-graph-component",
+      "crate": "semio_os_node_graph_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-wasip2",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": null
+    },
+    {
+      "id": "other-profile",
+      "package": "semio-os-node-graph-component",
+      "crate": "semio_os_node_graph_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-thin+cgu-16",
+      "megabytes": null
+    },
+    {
+      "id": "other-crate",
+      "package": "semio-os-node-graph-component",
+      "crate": "other",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": null
+    },
+    {
+      "id": "other-package",
+      "package": "other",
+      "crate": "semio_os_node_graph_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": null
+    },
+    {
+      "id": "flow",
+      "package": "semio-os-flow-component",
+      "crate": "semio_os_flow_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": 1792
+    },
+    {
+      "id": "no-cgu-match",
+      "package": "semio-os-flow-component",
+      "crate": "semio_os_flow_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-1",
+      "megabytes": null
+    },
+    {
+      "id": "other-kind",
+      "package": "semio-os-node-graph-component",
+      "crate": "semio_os_node_graph_component",
+      "crateTypes": [
+        "rlib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "release+lto-off+cgu-16",
+      "megabytes": null
+    },
+    {
+      "id": "debug",
+      "package": "semio-os-flow-component",
+      "crate": "semio_os_flow_component",
+      "crateTypes": [
+        "cdylib"
+      ],
+      "target": "wasm32-unknown-unknown",
+      "profile": "dev+lto-off+cgu-16",
+      "megabytes": null
+    }
+  ]
+}

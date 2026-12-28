@@ -1,0 +1,11 @@
+{
+  "limits": {"top": 8, "via": 5, "path": 256},
+  "valid": {"owners": 3, "pass": 0, "kinds": {"selection": 1, "task": 2}, "top": [{"owner": "a", "admitted": 2, "via": ["src/a.ts"]}]},
+  "invalid": [
+    {"owners": -1, "pass": 0, "kinds": {}, "top": []},
+    {"owners": 1, "pass": 0, "kinds": {}, "top": [{"owner": "a", "admitted": 0, "via": []}]},
+    {"owners": 1, "pass": 0, "kinds": {}, "top": [{"owner": "a", "admitted": 1, "via": ["same", "same"]}]},
+    {"owners": 1, "pass": 0, "kinds": {}, "top": [], "extra": true},
+    {"owners": 1, "pass": 0, "top": []}
+  ]
+}

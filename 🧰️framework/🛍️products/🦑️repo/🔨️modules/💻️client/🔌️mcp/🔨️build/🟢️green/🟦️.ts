@@ -15,6 +15,7 @@ import {type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️
 import {nativeRepoLayoutV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 import release from "../📦️release/🔣️.json" with {type:"json"};
 import generation from "../../📥️installation/🧬️schema/🧬️generation.json" with {type:"json"};
+import {publicationRefusedV1} from "../../../../📚️library/🏗️build/✋️holds/📤️publication/🟦️.ts";
 import type {GreenFrontendClaimV1,NativeGreenContractReaderV1} from "./🔬️observation/🟦️.ts";
 import {verifyNativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 import {greenAdoptionRefusalV1,NativeAdoptionRefusalErrorV1,NATIVE_ADOPTION_POLICY_V1,resignReleasePairV1,type GreenAdoptionTrustV1,type NativeAdoptionReasonV1} from "../../📥️installation/🛬️adoption/🟦️.ts";
@@ -243,10 +244,10 @@ export function requireGreenAdoptionV1(source:string,adoption:GreenAdoptionV1,op
  throw Error(greenTextV1(source===P.sourceGreenOnly?"greenOnlyRefused":"adoptRefused",{triple:greenTripleV1(options.host)??"?",reason:adoption.reason??"?"},options.environment));
 }
 
-export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"background"|"refused";
+export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"background"|"held"|"refused";
 /** 🟢️ What a publication of a green generation did (`publishGreenRepoReleaseV1`). */
 export type GreenPublicationResultV1=Readonly<{published:boolean;outcome:GreenPublicationOutcomeV1;reason?:string}>;
-/** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet: no host class or no fleet store) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it. A build whose contract record is missing is handed to `recoverMissingContracts` when given (it records the contracts of the exact signed release, `recoverRetainedGreenContractsV1`, and then runs the publication it is given once); without it the publication refuses.
+/** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet: no host class or no fleet store), `held` (a publication hold, `../../../../📚️library/🏗️build/✋️holds/📤️publication`: nothing is written and the install goes on) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it. A build whose contract record is missing is handed to `recoverMissingContracts` when given (it records the contracts of the exact signed release, `recoverRetainedGreenContractsV1`, and then runs the publication it is given once); without it the publication refuses.
  * @see ./🧪️tests/🟦️.ts
  * @see ./📎️recovery.ts */
 export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;recoverMissingContracts?:(publish:()=>Promise<GreenPublicationResultV1>)=>Promise<GreenPublicationResultV1>}>):Promise<GreenPublicationResultV1>{
@@ -254,6 +255,8 @@ export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;
  try{
   const{readyFitBackgroundInstallV1,readyFitTextV1}=await import("../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts");
   if(readyFitBackgroundInstallV1(environment)){say(readyFitTextV1("background",{},environment));return {published:false,outcome:"background" as const};}
+  const held=()=>options.context.root!==undefined&&publicationRefusedV1(options.context.root,options.context.storeRoot!==undefined,say,environment);
+  if(held())return {published:false,outcome:"held" as const};
   const triple=greenTripleV1(options.host),root=options.context.root,manifest=await readBuiltArtifactsManifestV1(dirname(options.binary));
   const stop=(reason:string)=>{say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};};
   if(triple===undefined||root===undefined||options.context.storeRoot===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:triple===undefined?"no host class":"no fleet store"};}
@@ -268,6 +271,7 @@ export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;
   }
   const row=greenReceiptOfBuildV1({manifest,contracts,releaseReceipt:receiptFile,generation:options.generation,triple,publisher:readFleetMachineV1(root)?.originId??"unknown",nowMs:options.nowMs??Date.now(),smoke:{help:true,toolDispatch:true}});
   if(row===undefined)return stop("the receipt is not of the schema");
+  if(held())return {published:false,outcome:"held" as const};
   greenWitnessesWriteV1(options.context.storeRoot,triple,recordedGreenWitnessesV1(options.binary));
   const signed=greenSignV1(root,row);
   if(signed===undefined)return stop("this machine holds no fleet identity key to sign the receipt");

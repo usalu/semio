@@ -87,3 +87,40 @@ The host `windowEngagementToSearchSpec` already includes the exact action-line s
 The regression starts `solid.sphere`, places its center, seeds stale draft `n`, and submits `d 2.75` through `engagementSubmit`. It checks omitted versus explicit empty payload decoding, sphere finalization, and emitted artifact geometry. The shared language-neutral fixture records sphere typology, radius 1.375, and extent `[2.75, 2.75, 2.75]`; the independent Python oracle recomputes these dimensions and retains the authored minimum-diameter guard check.
 
 Validation: `repo tools exec --light python3 -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END/sphere-diameter-fixture-oracle.py` passed. A `repo test-file --dry-run --level=quick` on `✏️editor/🧪️tests/🧩️suites/🪢️commands-engagement/🦀️.rs` resolves to the owning `cad_editor_commands_engagement` integration suite, which includes this unit source. The Rust suite has not been run; no guest build was started.
+
+
+## Declarative CAD extensions and production activation gate (2026-12-28)
+
+The four components named in the prior native pack omission are real extension components, not only model assets. Their descriptors are under `cad/🧩️extensions/*/🧩️component/🔣️.json`, identify `role: extension`, declare `execution: declarative`, depend on core plugin `cad`, and contribute `cad.computer` metadata for module IDs `spatial-shape`, `aec-building`, `aec-building-energy`, and `aec-building-structure`. Each has a separate Rust cdylib entry via `extension_exports!(..., bundle)` and package targets, so omitting those package artifacts removes independently installable extension components from that packed output.
+
+The corresponding TS modules are executable registrations, not just declarative metadata. Their `register()` functions register shape geometry stats/volume property, AEC building STEP import profile, energy demand and heated-volume computers/import profile, and structure stability plus the `from_building` transformation/import profiles. Their focused TS unit suites cover those computations and the structure transformation. CAD’s authored runtime also statically imports all four modules, maps their IDs to those registrations, declares all four in `shippedCadComputerContributionsJson()`, and `bootstrapCadModules()` loads model-definition globs and syncs those contributions. Runtime unit tests assert shape/energy catalog scoping and registration.
+
+I found no non-test call site for `bootstrapCadModules()` or `syncCadComputerContributions()` in current CAD or framework TypeScript. The only callers found are the runtime test and its engine test dependencies. This leaves an activation boundary unresolved: current source contains both the extension implementation and an explicit fallback activation plan, but this audit does not prove that the shipped CAD browser calls the bootstrap or that the separately packaged component store installs the omitted extension modules. The omission in the native pack log alone therefore does not prove the user-facing module is unavailable, but the absence of a production bootstrap call means the embedded fallback path needs an exact caller or browser witness.
+
+Small exact-candidate browser gate: open a fresh CAD editor and, for each module, select or load a fixture that targets its model-definition ID. Verify a visible extension-specific output and inspect the action result: shape geometry/volume property on a solid-backed shape; AEC building layer-to-typology mapping on STEP import; energy demand and heated-volume result on a building-energy model; structure stability result and the `from_building` transformation on building geometry. Save and reload at least the transformed structure case. Record which module contribution came from the packaged host and whether the model-definition selector/activation is user-reachable. No existing ticket production browser driver names these extension module IDs, so none of the earlier generic CAD round trips is an activation proof.
+
+
+## Exact Pages extension activation gate
+
+Current Pages is release `9069a1f237f0` at `/Users/ueli/Documents/cad.semio-tech.com`. It serves the core CAD component at `/r/9069a1f237f0/🔌️plugin-modules/📐️cad`, but has no `🧩️extension-modules` tree for the four declared CAD extensions. The exact candidate-local Playwright driver `production/cad-extension-runtime-gate.mjs` requests each expected extension descriptor and JS entry from the release URL, records automatic browser requests, then makes a trusted click in the Shape viewport and checks selection. On Pages it returned 404 for all four descriptors and entries and recorded no extension module requests. The ordinary app still loaded with zero errors before the expected missing-route fetches; it showed Shape 15, Building 15, Energy 0, Structure Classic 6 objects and the click selected `object-house-shape-15`.
+
+The four implementation suites already declare observable outputs:
+- Spatial Shape: `spatial-shape/🧪️tests/🧪️semio-tech-cad-js-module-spatial-shape/🟦️.ts` checks `spatial.shape.geometry` and the solid-backed `spatial.shape.volume` property.
+- AEC Building: `aec-building/🧪️tests/🧪️semio-tech-cad-js-module-aec-building/🟦️.ts` checks STEP layer names map to building typologies.
+- Building Energy: `aec-building-energy/🧪️tests/🧪️semio-tech-cad-js-module-aec-building-energy/🟦️.ts` checks finite `energy.demand` stats; the suite’s property path computes `energy.heatedvolume`.
+- Building Structure: `aec-building-structure/🧪️tests/🧪️semio-tech-cad-js-module-aec-building-structure/🟦️.ts` checks finite `structure.stability` stats and applies the `from_building` transformation.
+
+For the private live-candidate harness, `production/boot-live.sh cargo <component...>` picks components from `ALL` (when no IDs are passed, `COMPONENTS` defaults to just `cad`). Each extension maps to its component crate in `boot-live.ts::COMPONENTS`; `cargoArguments(id)` supplies the profile selectors with target `wasm32-wasip2`, producer `artifact`, operation `build`, and composition equal to that crate. Component Rust package names are:
+`semio-s-plugin-cad-aec-building-component`,
+`semio-s-plugin-cad-aec-energy-component`,
+`semio-s-plugin-cad-aec-structure-component`, and
+`semio-s-plugin-cad-spatial-shape-component`.
+The corresponding wasm output is `$ROOT_DIR/t/wasm32-wasip2/prototype/<crate-with-underscores>.wasm`. The `modules` step materializes each wasm under `$BOOT_INSTANCE/modules/<directory>`; `catalog` then runs activation. Activation copies extension rows (`extends: cad`) to `$BOOT_INSTANCE/extensions/<directory>`, adds install metadata whose module URL is `/🧩️extension-modules/<directory>/<component-entry>.js`, and publishes `$BOOT_INSTANCE/activation` from only modules that contain `🌉️bridge.js`. Those are the exact inputs the final packed-candidate gate must include.
+
+Strict final command (pass the URL served from the newly packed candidate):
+
+```sh
+CAD_REQUIRE_EXTENSIONS=1 CAD_REQUIRE_EXTENSION_AUTOLOAD=1 repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END/production/cad-extension-runtime-gate.mjs 'http://127.0.0.1:PORT/?plugin=cad&role=editor&example=default'
+```
+
+The strict mode requires all four descriptors with matching `cad.computer` module IDs, all four browser module entries, automatic module requests on editor startup, and a real selected object. Follow that route gate with the named extension-specific UI checks above; the baseline does not provide those computations or their browser trigger evidence.

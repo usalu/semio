@@ -1,9 +1,12 @@
 /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
+import { diagnosticSentenceV1 } from "../../../🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
 import { operationFaultIsQuietV1, operationFaultIsSettlingV1 } from "../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import type { PluginOperationCompletion } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { createProgressRefreshPacerV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts";
+import { mergeUiDirtyScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
 import { useEffect } from "../../../⚛️react-port/🟦️.ts";
@@ -143,7 +146,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         diagnostics = entry.handle.subscribeOperationDiagnostics(instanceId, ({ token, diagnostic }) => {
           const receiver = target();
           if (!receiver || token.receiver !== instanceId || !isCurrentEffectOwner(captureProgramEffectOwner(receiver))) return;
-          showTransientNoticeRef.current(diagnostic.message, diagnostic.severity === "fatal" ? "error" : diagnostic.severity, diagnostic.code);
+          showTransientNoticeRef.current(diagnosticSentenceV1(diagnostic), diagnostic.severity === "fatal" ? "error" : diagnostic.severity, diagnostic.code);
         });
       } catch (error) { dispose(); throw error; }
       return () => { dispose(); diagnostics?.(); };
@@ -161,7 +164,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
       disposers.push(plugin.subscribeOperationDiagnostics(instance.instanceId, ({ token, diagnostic }) => {
         if (token.receiver !== instance.instanceId) return;
         const severity = diagnostic.severity === "fatal" ? "error" : diagnostic.severity;
-        showTransientNoticeRef.current(diagnostic.message, severity, diagnostic.code);
+        showTransientNoticeRef.current(diagnosticSentenceV1(diagnostic), severity, diagnostic.code);
       }));
       const app = loaded?.manifest.apps.find(candidate => candidate.id === instance.appId);
       const disposeFault = plugin.subscribeOperationFaults(instance.instanceId, error => {
@@ -200,12 +203,13 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
     const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
     if (!plugin) return;
     const target = session;
+    const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: (scope) => applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed")) });
     try {
       const unsubscribeOperations = plugin.subscribeOperationProgress(target.instanceId, (progress: OperationProgressV1) => {
         const { scope, historyPatch } = operationProgressPartsV1(progress);
         applyHistoryPatch(historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
         if (scope.kind === "none") return;
-        void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed"));
+        paced.request(scope);
       });
       const unsubscribeJobs = plugin.subscribeSpawnedJobProgress?.(target.instanceId, () => {
         void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
@@ -220,6 +224,7 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
         unsubscribeOperations();
         unsubscribeJobs?.();
         unsubscribeEffects?.();
+        paced.dispose();
       };
     } catch (error) {
       return;
@@ -237,13 +242,15 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
         const workspace = spawnedWorkspacesRef.current.read(spawned);
         return workspace ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) } : null;
       };
+      const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: async (scope) => {
+        const target = liveTarget();
+        if (target) await applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
+      } });
       try {
         const unsubscribeOperations = entry.handle.subscribeOperationProgress(spawned.instanceId, (progress: OperationProgressV1) => {
           const { scope, historyPatch } = operationProgressPartsV1(progress);
           applyHistoryPatch(historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
-          const target = liveTarget();
-          if (scope.kind === "none" || !target) return;
-          void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
+          if (scope.kind !== "none") paced.request(scope);
         });
         const unsubscribeJobs = entry.handle.subscribeSpawnedJobProgress?.(spawned.instanceId, () => {
           const target = liveTarget();
@@ -262,6 +269,7 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
           unsubscribeOperations();
           unsubscribeJobs?.();
           unsubscribeEffects?.();
+          paced.dispose();
         });
       } catch (error) {
         console.warn(`[os-shell] spawned operation-progress subscription refused for ${spawned.pluginId}#${spawned.instanceId}`, error);

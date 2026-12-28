@@ -1,0 +1,749 @@
+{
+ "timeoutMs": 1000,
+ "cases": [
+  {
+   "id": "nobody",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 10,
+     "command": "proc",
+     "fd": "3",
+     "path": "/w/other/file"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "free",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "own-process",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 1,
+     "command": "proc",
+     "fd": "3",
+     "path": "/w/.cache/b/r/m/a"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "free",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "open-file",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 10,
+     "command": "proc",
+     "fd": "3",
+     "path": "/w/.cache/b/r/m/debug/x.rlib"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "open-file"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "between-two-compiler-calls",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 11,
+     "command": "cargo",
+     "fd": "3",
+     "path": "/w/.cache/b/r/m/debug/.cargo-lock"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "open-file"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "working-directory",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 12,
+     "command": "zsh",
+     "fd": "cwd",
+     "path": "/w/.cache/b/r/m"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "working-directory"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "lock-file-open-beside",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 13,
+     "command": "repo",
+     "fd": "3",
+     "path": "/w/.cache/b/r.lock"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "lock"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "lock-folder-whose-owner-has-no-file-there",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {
+    "/w/.cache/b/r.lock": 14
+   },
+   "alive": [
+    14
+   ],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "lock"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "lock-folder-of-a-dead-process",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {
+    "/w/.cache/b/r.lock": 15
+   },
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "free",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "lock-folder-unreadable",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {
+    "/w/.cache/b/r.lock": "unreadable"
+   },
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "lease-naming-the-old-name",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/birth-0a1b",
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [
+     "native-fixed-image:/w/.cache/b/r"
+    ],
+    "queued": [],
+    "owners": [
+     {
+      "resource": "native-fixed-image:/w/.cache/b/r",
+      "pid": 16,
+      "command": "repo"
+     }
+    ]
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "lease"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "renamed-open-file-under-the-new-name",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/birth-0a1b",
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 17,
+     "command": "proc",
+     "fd": "3",
+     "path": "/w/.cache/b/birth-0a1b/m/x"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "in-use",
+   "by": [
+    "open-file"
+   ],
+   "write": "quiet"
+  },
+  {
+   "id": "renamed-nobody",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/birth-0a1b",
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "free",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "leases-unreadable",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": null,
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "listing-unreadable",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": "open-files-unreadable",
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "listing-timed-out",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": "time-out",
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "answer-after-the-deadline",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 2000,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "windows",
+   "platform": "win32",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "relative-path",
+   "platform": "darwin",
+   "paths": [
+    "b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "no-path",
+   "platform": "darwin",
+   "paths": [],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "state": "unknown",
+   "by": [],
+   "write": "quiet"
+  },
+  {
+   "id": "written-a-minute-ago-without-any-process",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "write": {
+    "path": "/w/.cache/b/r/m/debug/x.rlib",
+    "ageMs": 60000
+   },
+   "state": "in-use",
+   "by": [
+    "recent-write"
+   ]
+  },
+  {
+   "id": "walk-cut-off",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "write": "cut",
+   "state": "unknown",
+   "by": []
+  },
+  {
+   "id": "a-holder-outranks-a-recent-write",
+   "platform": "darwin",
+   "paths": [
+    "/w/.cache/b/r"
+   ],
+   "self": [
+    1,
+    2
+   ],
+   "rows": [
+    {
+     "pid": 10,
+     "command": "cargo",
+     "fd": "3",
+     "path": "/w/.cache/b/r/m/debug/.cargo-lock"
+    }
+   ],
+   "fault": null,
+   "locks": {},
+   "alive": [],
+   "leases": {
+    "held": [],
+    "queued": [],
+    "owners": []
+   },
+   "tookMs": 0,
+   "write": "cut",
+   "state": "in-use",
+   "by": [
+    "open-file"
+   ]
+  }
+ ],
+ "quietMs": 600000,
+ "trees": [
+  {
+   "id": "written-a-minute-ago",
+   "files": [
+    {
+     "path": "m/debug/deps/x.rlib",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/debug/deps/y.rlib",
+     "ageMinutes": 500
+    }
+   ],
+   "fresh": "m/debug/deps/x.rlib",
+   "sinceMinutes": null
+  },
+  {
+   "id": "only-bookkeeping-is-fresh",
+   "files": [
+    {
+     "path": "m/u/l/p1/lane.size",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/u/l/p1/lane.json",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/u/l/p1/lane.forecast-inodes",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/u/fill.jsonl",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/.fseventsd/log",
+     "ageMinutes": 1
+    },
+    {
+     "path": "m/u/l/p1/t/unit.rlib",
+     "ageMinutes": 500
+    }
+   ],
+   "fresh": null,
+   "sinceMinutes": null
+  },
+  {
+   "id": "old-content",
+   "files": [
+    {
+     "path": "m/u/l/p1/t/unit.rlib",
+     "ageMinutes": 30
+    }
+   ],
+   "fresh": null,
+   "sinceMinutes": null
+  },
+  {
+   "id": "two-minutes-old-without-since",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": 2
+    }
+   ],
+   "fresh": "m/debug/x.rlib",
+   "sinceMinutes": null
+  },
+  {
+   "id": "written-before-the-since-moment",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": 2
+    }
+   ],
+   "fresh": null,
+   "sinceMinutes": 1
+  },
+  {
+   "id": "written-after-the-since-moment",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": 2
+    }
+   ],
+   "fresh": "m/debug/x.rlib",
+   "sinceMinutes": 3
+  },
+  {
+   "id": "after-since-although-older-than-the-quiet-time",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": 20
+    }
+   ],
+   "fresh": "m/debug/x.rlib",
+   "sinceMinutes": 30
+  },
+  {
+   "id": "time-ahead-of-the-clock",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": -60
+    }
+   ],
+   "fresh": "m/debug/x.rlib",
+   "sinceMinutes": null
+  },
+  {
+   "id": "time-ahead-of-the-clock-after-since",
+   "files": [
+    {
+     "path": "m/debug/x.rlib",
+     "ageMinutes": -60
+    }
+   ],
+   "fresh": "m/debug/x.rlib",
+   "sinceMinutes": 1
+  }
+ ]
+}

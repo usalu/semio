@@ -26,6 +26,7 @@ integration-fixtures = ["semio-hub-trusted-catalog-contract/integration-fixtures
 testkit = ["semio-hub-artifact-authority/testkit", "semio-hub-trusted-catalog-contract/testkit"]
 
 [dependencies]
+semio-os-directory-schema = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📦️packages/🦀️rust" }
 semio-hub-artifact-authority = { workspace = true }
 semio-hub-trusted-catalog-contract = { workspace = true }
 semio-hub-trusted-catalog-descriptor = { workspace = true }

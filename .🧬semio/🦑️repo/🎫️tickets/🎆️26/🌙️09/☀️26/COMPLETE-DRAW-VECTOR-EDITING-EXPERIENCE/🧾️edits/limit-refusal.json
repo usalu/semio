@@ -1,0 +1,272 @@
+{
+ "plan": "📈️large-documents.md",
+ "owner": "Draw: limits",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "#[path=\"✅️validation/🦀️.rs\"]\n",
+   "replace": "#[path=\"🚧️limits/🦀️.rs\"]\npub mod limits;\n\n#[path=\"✅️validation/🦀️.rs\"]\n",
+   "note": "the limits, one place"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔺️diff/🦀️.rs",
+   "find": "    fn apply(&self,unpublished:&mut P,capability:ApplyCapability)->MutationApplyResult<()>;\n}\n\n/// 💼️",
+   "replace": "    fn apply(&self,unpublished:&mut P,capability:ApplyCapability)->MutationApplyResult<()>;\n    /// 🚧️ Whether [`Self::admit_local_change`] judges anything; a store builds the projection to judge only then.\n    const JUDGES_LOCAL_CHANGES: bool = false;\n    /// 🚧️ Refuses a change a person or agent asks for on this copy that would leave `after` where `before` was. Replay, remote edits and document loads never ask.\n    fn admit_local_change(_before: &P, _after: &P) -> MutationApplyResult<()> { Ok(()) }\n}\n\n/// 💼️"
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "impl protocol::ColdMutationDiff<DrawingSnapshot> for DrawingDiff {\n",
+   "replace": "impl protocol::ColdMutationDiff<DrawingSnapshot> for DrawingDiff {\n    const JUDGES_LOCAL_CHANGES: bool = true;\n\n    fn admit_local_change(before: &DrawingSnapshot, after: &DrawingSnapshot) -> protocol::MutationApplyResult<()> {\n        match semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(before).excess(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(after)) {\n            None => Ok(()),\n            Some(excess) => Err(protocol::MutationApplyError::new(\"mutation.apply.local-change-refused\", excess.code).at([\"count\".to_string(), excess.count.to_string(), \"limit\".to_string(), excess.limit.to_string()])),\n        }\n    }\n\n",
+   "note": "undo and redo only; apply itself judges nothing"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs",
+   "find": "    /// ⏪️ Shared tail of every undo path:",
+   "replace": "    /// 🚧️ Undo and redo are changes a person asks for: the document's diff judges the projection they would leave, built from the\n    /// edit's own operations, before anything is recorded.\n    fn admit_history_step(&self, edit_id: &str, undo: bool) -> Result<(), VcsError> where Mutation: semio_os_spr::ColdMutation<P> {\n        if !<<Mutation as semio_os_spr::ColdMutation<P>>::ReferenceDiff as semio_os_spr::ColdMutationDiff<P>>::JUDGES_LOCAL_CHANGES {\n            return Ok(());\n        }\n        let Some(edit) = self.log.envelope.vcs.edits.find_near(|edit| edit.id == edit_id) else { return Ok(()) };\n        let mut after = semio_os_store_engine_core::lifted_store::ScratchOwner::new(P::clone(&self.live.current), retire_replayed_projection::<P, Mutation>);\n        let mut operations: Vec<&Mutation> = if undo { edit.inverse.iter().collect() } else { edit.forwards.iter().collect() };\n        if undo {\n            operations.reverse();\n        }\n        for (index, operation) in operations.into_iter().enumerate() {\n            let _ = semio_os_store_replay::fold_operation_into::<P, Mutation>(&mut *after, operation, index as u32);\n        }\n        <<Mutation as semio_os_spr::ColdMutation<P>>::ReferenceDiff as semio_os_spr::ColdMutationDiff<P>>::admit_local_change(&self.live.current, &after)?;\n        Ok(())\n    }\n\n    /// ⏪️ Shared tail of every undo path:"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs",
+   "find": "        let mutation_ids = self.edit_mutation_ids(&edit_id)?;\n        self.commit_transition(semio_os_spr::HistoryTransition::Revert",
+   "replace": "        let mutation_ids = self.edit_mutation_ids(&edit_id)?;\n        self.admit_history_step(&edit_id, true)?;\n        self.commit_transition(semio_os_spr::HistoryTransition::Revert"
+  },
+  {
+   "id": "2.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs",
+   "find": "        let mutation_ids = self.edit_mutation_ids(&edit_id)?;\n        let reinstate =",
+   "replace": "        let mutation_ids = self.edit_mutation_ids(&edit_id)?;\n        self.admit_history_step(&edit_id, false)?;\n        let reinstate ="
+  },
+  {
+   "id": "2.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs",
+   "find": "    fn fault_code(&self) -> semio_framework_diagnostic::FaultCode {\n        semio_framework_diagnostic::FaultCode::new(match self {",
+   "replace": "    fn fault_code(&self) -> semio_framework_diagnostic::FaultCode {\n        if let Self::MutationApply(refused) = self {\n            if refused.code == \"mutation.apply.local-change-refused\" {\n                return semio_framework_diagnostic::FaultCode::new(refused.message.clone());\n            }\n        }\n        semio_framework_diagnostic::FaultCode::new(match self {",
+   "note": "a refused local change keeps the technology's own notice code and counts"
+  },
+  {
+   "id": "2.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs",
+   "find": "            Self::HistoryFull { capacity } => semio_framework_diagnostic::FaultParams(",
+   "replace": "            Self::MutationApply(refused) if refused.code == \"mutation.apply.local-change-refused\" => semio_framework_diagnostic::FaultParams(refused.target.chunks_exact(2).map(|pair| (pair[0].clone(), pair[1].clone())).collect()),\n            Self::HistoryFull { capacity } => semio_framework_diagnostic::FaultParams("
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "(\"drawing.selection.layer-required\", ",
+   "replace": "(\"drawing.layer.too-many\", LocalizedLabel::native(\"This would give the drawing {count} layers, groups and their contents included. At most {limit} can be shown, so nothing was changed. Remove layers first, or use another drawing.\", \"Damit hätte die Zeichnung {count} Ebenen, Gruppen und ihr Inhalt mitgezählt. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Ebenen oder nimm eine andere Zeichnung.\")),\n            (\"drawing.asset.too-many\", LocalizedLabel::native(\"This would give the drawing {count} pictures. At most {limit} can be shown, so nothing was changed. Remove pictures first, or use another drawing.\", \"Damit hätte die Zeichnung {count} Bilder. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Entferne zuerst Bilder oder nimm eine andere Zeichnung.\")),\n            (\"drawing.path.too-many-segments\", LocalizedLabel::native(\"This would give the drawing {count} path segments. At most {limit} can be shown, so nothing was changed. Simplify or remove paths first.\", \"Damit hätte die Zeichnung {count} Pfadsegmente. Höchstens {limit} können angezeigt werden, deshalb wurde nichts geändert. Vereinfache oder entferne zuerst Pfade.\")),\n            (\"drawing.layer.too-many-items\", LocalizedLabel::native(\"This would give the drawing {count} top-level layers and pictures. At most {limit} can be edited, so nothing was changed. Group or remove layers first.\", \"Damit hätte die Zeichnung {count} Ebenen der obersten Stufe und Bilder. Höchstens {limit} können bearbeitet werden, deshalb wurde nichts geändert. Gruppiere oder entferne zuerst Ebenen.\")),\n            (\"drawing.export.too-many-layers\", LocalizedLabel::native(\"This drawing has {count} layers; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove layers.\", \"Diese Zeichnung hat {count} Ebenen; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Ebenen.\")),\n            (\"drawing.export.too-many-assets\", LocalizedLabel::native(\"This drawing has {count} pictures; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or remove pictures.\", \"Diese Zeichnung hat {count} Bilder; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder entferne Bilder.\")),\n            (\"drawing.export.too-many-segments\", LocalizedLabel::native(\"This drawing has {count} path segments; this format can be written with at most {limit}. Nothing was changed. Export it as JSON, or simplify paths.\", \"Diese Zeichnung hat {count} Pfadsegmente; dieses Format lässt sich mit höchstens {limit} schreiben. Nichts wurde geändert. Exportiere sie als JSON oder vereinfache Pfade.\")),\n            (\"drawing.selection.layer-required\", "
+  },
+  {
+   "id": "4.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "pub const SCENE_MAX_NODES: usize = 1024;",
+   "replace": "pub const SCENE_MAX_NODES: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_LAYERS;"
+  },
+  {
+   "id": "4.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "pub const SCENE_MAX_ASSETS: usize = 1024;",
+   "replace": "pub const SCENE_MAX_ASSETS: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_ASSETS;"
+  },
+  {
+   "id": "4.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "pub const SCENE_MAX_SEGMENTS: usize = 65_536;",
+   "replace": "pub const SCENE_MAX_SEGMENTS: usize = semio_s_artifact_draw_drawing_model::limits::SHOWN_SEGMENTS;\n/// 📍️ The most outline points one prepared scene holds, curves flattened.\npub const SCENE_MAX_POINTS: usize = 262_144;"
+  },
+  {
+   "id": "4.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "    Segments,\n}",
+   "replace": "    Segments,\n    Points,\n}"
+  },
+  {
+   "id": "4.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "            Self::Segments => (SCENE_MAX_SEGMENTS, \"path segments\", \"Pfadsegmente\"),\n",
+   "replace": "            Self::Segments => (SCENE_MAX_SEGMENTS, \"path segments\", \"Pfadsegmente\"),\n            Self::Points => (SCENE_MAX_POINTS, \"outline points\", \"Umrisspunkte\"),\n"
+  },
+  {
+   "id": "4.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "            return Some(SceneExcess::Segments);\n        }\n    }\n    None\n}",
+   "replace": "            return Some(SceneExcess::Segments);\n        }\n    }\n    refused(document)\n}\n\nthread_local! {\n    static PREPARED: std::cell::RefCell<Vec<(u32, String, Option<SceneExcess>)>> = const { std::cell::RefCell::new(Vec::new()) };\n}\n\n/// 👀️ Notes which drawing `instance` prepares, keeping what its last preparation of that drawing could not hold.\npub fn watch(instance: u32, document: &DrawingSnapshot) {\n    let id = document.id.to_string_owner();\n    PREPARED.with_borrow_mut(|rows| {\n        let kept = rows.iter().find(|row| row.0 == instance && row.1 == id).and_then(|row| row.2);\n        rows.retain(|row| row.0 != instance);\n        rows.push((instance, id, kept));\n    });\n}\n\n/// 🚨️ Records the limit a failed preparation names; any other failure leaves the canvas as it is.\npub fn failed(instance: u32, reason: &str) {\n    let excess = if reason.contains(\"segment limit\") {\n        SceneExcess::Segments\n    } else if [\"cache count limit\", \"point-limit\", \"contour-limit\", \"retained frontier\"].iter().any(|part| reason.contains(part)) {\n        SceneExcess::Points\n    } else {\n        return;\n    };\n    PREPARED.with_borrow_mut(|rows| rows.iter_mut().filter(|row| row.0 == instance).for_each(|row| row.2 = Some(excess)));\n}\n\n/// ✅️ A picture was published, so nothing is left to say.\npub fn shown(instance: u32) {\n    PREPARED.with_borrow_mut(|rows| rows.iter_mut().filter(|row| row.0 == instance).for_each(|row| row.2 = None));\n}\n\nfn refused(document: &DrawingSnapshot) -> Option<SceneExcess> {\n    PREPARED.with_borrow(|rows| rows.iter().find(|row| row.2.is_some() && document.id == row.1.as_str()).and_then(|row| row.2))\n}",
+   "note": "what only the preparation can count is said too, instead of an incomplete picture"
+  },
+  {
+   "id": "4.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;",
+   "replace": "#[cfg(test)]\n#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n#[cfg(test)]\n#[path = \"🧪️tests/🚧️refused/🦀️.rs\"]\nmod refused_tests;"
+  },
+  {
+   "id": "4.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "Ok(_)=>{if actual==0{return JobStep::Running(None);}}\n      Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);",
+   "replace": "Ok(_)=>{if actual==0{return JobStep::Running(None);}}\n      Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);excess::failed(self.identity.instance,error.domain_message());"
+  },
+  {
+   "id": "4.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "     Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(error.domain_message().as_bytes().to_vec());}\n    }\n   }\n  }JobStep::Running(",
+   "replace": "     Err(error)=>{state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);excess::failed(self.identity.instance,error.domain_message());return JobStep::Failed(error.domain_message().as_bytes().to_vec());}\n    }\n   }\n  }JobStep::Running("
+  },
+  {
+   "id": "4.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "state.indexing=true;drop(shell);",
+   "replace": "state.indexing=true;excess::shown(self.identity.instance);drop(shell);"
+  },
+  {
+   "id": "4.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": " initialize();\n if id.instance==0||",
+   "replace": " initialize();\n excess::watch(id.instance,document);\n if id.instance==0||"
+  },
+  {
+   "id": "4.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "max_points:262144,",
+   "replace": "max_points:excess::SCENE_MAX_POINTS,"
+  },
+  {
+   "id": "4.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn initialize(&mut self)->Result<(),Fault>{",
+   "replace": "fn initialize(&mut self)->Result<(),Fault>{if self.options.format!=\"json\"{if let Some(excess)=semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(self.document().ok_or_else(held)?).beyond(){return Err(excess.export_fault());}}",
+   "note": "every format but JSON prepares the whole drawing"
+  },
+  {
+   "id": "4.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🦀️.rs",
+   "find": "pub const DRAWING_BOUNDED_WORK_ITEMS: usize = 4_096;",
+   "replace": "pub const DRAWING_BOUNDED_WORK_ITEMS: usize = semio_s_artifact_draw_drawing_model::limits::EDITABLE_ITEMS;"
+  },
+  {
+   "id": "5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "                if let Some(index)=self.stack{self.insertion=index;}\n",
+   "replace": "                if let Some(index)=self.stack{self.insertion=index;}\n                {let before=semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(source_doc!(workspace));let top=workspace.parent.is_none();let mut grown=before;\n                if let Some(bulk)=self.bulk.as_ref(){for(parent,_,node)in bulk.layers.iter(){grown.enter(node,top&&parent.is_none());}grown.assets+=bulk.assets.len();}else{let packet=workspace.packet.as_ref().ok_or_else(||fault(refused()))?;for node in packet.roots.iter(){grown.enter(node,top);}grown.assets+=packet.assets.len();}\n                before.admit(grown)?;}\n",
+   "note": "paste, the SVG chunk path included, is refused before any mutation is planned"
+  },
+  {
+   "id": "6.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "     let imported=drawing_from_file(format,&bytes,&id).map_err(refusal)?;\n",
+   "replace": "     let imported=drawing_from_file(format,&bytes,&id).map_err(refusal)?;\n     semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot).admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(&imported.snapshot))?;\n"
+  },
+  {
+   "id": "6.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "     let snapshot=job.take().map_err(Fault::from)?;\n     self.job=None;\n",
+   "replace": "     let snapshot=job.take().map_err(Fault::from)?;\n     self.job=None;\n     semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot).admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(&snapshot))?;\n"
+  },
+  {
+   "id": "6.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "  import_image::validate(payload)?;\n",
+   "replace": "  import_image::validate(payload)?;\n  if self.workspace.is_none()&&payload.replace_id.is_none(){let before=semio_s_artifact_draw_drawing_model::limits::DrawingSize::of(input.snapshot);before.admit(semio_s_artifact_draw_drawing_model::limits::DrawingSize{layers:before.layers+1,roots:before.roots+usize::from(payload.parent_id.is_none()),assets:before.assets+1,..before})?;}\n",
+   "note": "refused before the picture is decoded"
+  },
+  {
+   "id": "6.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/📖️pdf/🦀️.rs",
+   "find": "return Ok(inserted(input,result,naming));}",
+   "replace": "let step=inserted(input,result,naming);if let ArtifactCommandWorkStep::Complete(emit)=&step{semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot,&emit.artifact_mutations).map_err(semio_framework_job::OriginalTurnFailure::from)?;}return Ok(step);}",
+   "note": "the PDF emission, mounted by a later list"
+  },
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "cx.consume_fuel(checkpoints.min(cx.fuel_remaining()));\n            self.complete = true;\n",
+   "replace": "cx.consume_fuel(checkpoints.min(cx.fuel_remaining()));\n            semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;\n            self.complete = true;\n"
+  },
+  {
+   "id": "7.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(mutations)));",
+   "replace": "semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &mutations)?;\n            return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(mutations)));"
+  },
+  {
+   "id": "7.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "        emit.effects.push(interaction_select_effect(&selected, \"replace\"));\n        Ok(ArtifactCommandWorkStep::Complete(emit))",
+   "replace": "        emit.effects.push(interaction_select_effect(&selected, \"replace\"));\n        semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;\n        Ok(ArtifactCommandWorkStep::Complete(emit))"
+  },
+  {
+   "id": "7.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "view)), &region_ids, &results)?;\n            self.complete = true;\n",
+   "replace": "view)), &region_ids, &results)?;\n            semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;\n            self.complete = true;\n",
+   "note": "the eraser splits paths"
+  },
+  {
+   "id": "8.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "//#region 🧪️KindsCatalog\n",
+   "replace": "//#region 🚧️Limits\n/// 🚧️ Refuses, before anything is published, a new change whose `mutations` together grow `document` past a drawing limit, in\n/// words with the count and the limit. Only the result counts, so a replacement that does not grow passes. Never called for\n/// replay, remote edits or loads.\npub fn admit_growth(document: &DrawingSnapshot, mutations: &[DrawingMutation]) -> Result<(), semio_plugin::Fault> {\n    use semio_s_artifact_draw_drawing_model::limits::DrawingSize;\n    if !mutations.iter().any(|mutation| matches!(mutation, DrawingMutation::CreateLayer(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::ImportImageAsset(_) | DrawingMutation::UpdatePathGeometry(_))) {\n        return Ok(());\n    }\n    let mut after = document.clone();\n    for mutation in mutations {\n        let outcome = <DrawingMutation as protocol::ColdMutation<DrawingSnapshot>>::diff(mutation, &after);\n        let Ok(next) = protocol::apply_diff_cold(outcome.diff(), &after) else { return Ok(()) };\n        after = next;\n    }\n    DrawingSize::of(document).admit(DrawingSize::of(&after))\n}\n//#endregion 🚧️Limits\n\n#[cfg(test)]\n#[path = \"🧪️tests/🚧️limits/🦀️.rs\"]\nmod limit_tests;\n\n//#region 🧪️KindsCatalog\n"
+  },
+  {
+   "id": "8.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "            _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,\n        }\n",
+   "replace": "            _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,\n        }\n        semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;\n"
+  },
+  {
+   "id": "8.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        session.window_config = canvas_window::config::current(cfg);\n        command.dispatch(doc, cfg, &mut session)\n",
+   "replace": "        session.window_config = canvas_window::config::current(cfg);\n        let emit = command.dispatch(doc, cfg, &mut session)?;\n        semio_s_artifact_draw_drawing_mutations::admit_growth(doc.snapshot, &emit.artifact_mutations)?;\n        Ok(emit)\n"
+  },
+  {
+   "id": "8.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                semio_s_artifact_draw_drawing_editor_tool::place_in_entered_group(original.snapshot.as_ref(), selection, emit);\n",
+   "replace": "                semio_s_artifact_draw_drawing_editor_tool::place_in_entered_group(original.snapshot.as_ref(), selection, emit);\n                semio_s_artifact_draw_drawing_mutations::admit_growth(original.snapshot.as_ref(), &emit.artifact_mutations)?;\n",
+   "note": "drawing tools and Alt-drag copies"
+  },
+  {
+   "id": "9.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n",
+   "replace": "#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n#[cfg(test)]\n#[path = \"🧪️tests/🚧️limits/🦀️.rs\"]\nmod limit_tests;\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🚧️limits/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚧️limits/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🚧️limits/🟦️.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚧️limits/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🚧️limits/🧫️fixtures/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚧️limits/🧫️fixtures/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🚧️limits/🧪️tests/🔬️unit/🟦️.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚧️limits/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🔺️diff/🧪️tests/🚧️limits/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🚧️limits/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🧬️mutations/🧪️tests/🚧️limits/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🚧️limits/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/limit-refusal/🚧️excess/🧪️tests/🚧️refused/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🧪️tests/🚧️refused/🦀️.rs"
+  }
+ ],
+ "deletes": [],
+ "open": []
+}

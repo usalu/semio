@@ -1,0 +1,7 @@
+{
+  "representations": [
+    {"id": "placeholder", "meshUrl": null},
+    {"id": "geometry", "meshUrl": "/mesh/🧊️capsule_J.glb"}
+  ],
+  "expectedMeshUrl": "/mesh/🧊️capsule_J.glb"
+}

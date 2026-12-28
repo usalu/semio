@@ -608,7 +608,7 @@ fn assert_native_original_wire(edge_only: bool) {
             state.selection.selection_method = method.into();
             assert!(world_component_marquee_cursor_ids(&state,&points).is_empty(),"{method}: packed endpoints have no topology selection");
         }
-        let mut lines = Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&semio_ui_theme::Theme::default(),&state.camera.orbit.to_camera(),state.session.bounds,&mut lines);
+        let mut lines = Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&semio_ui_theme::Theme::default(),&state.camera.orbit.to_camera(),state.session.bounds, None, &mut lines);
         assert_eq!(lines.len(),fixture["edgeOnly"]["expected"]["renderVertices"].as_u64().unwrap() as usize,"no vertex glyph is synthesized for an edge endpoint");
     }
     retire_bridged_surface(&mut state);
@@ -637,7 +637,7 @@ fn world_native_analytic_point_paints_without_component_targeting() {
     assert!(state.scene.meshes.get("point").is_none(), "an unlabelled point is not a component mesh");
     assert!(state.session.mesh_refusals.is_empty());
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), bounds, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), bounds, None, &mut lines);
     assert!(lines.is_empty(), "the point lane carries no component targeting");
     assert!(state.selection.selected_ids.is_empty());
     retire_bridged_surface(&mut state);
@@ -664,7 +664,7 @@ fn world_native_analytic_wire_paints_without_surface_outlines() {
         world.meshes_json=serde_json::json!([{"id":"wire","data":fixture["mesh"]}]).to_string();world.instances_json=serde_json::json!([{"id":fixture["instance"],"meshId":"wire"}]).to_string();world.camera_json=fixture["camera"].to_string();
         world.selection_json=serde_json::json!({"granularity":"object","ids":[],"showEdges":show_edges,"targets":{"mesh":true,"vertex":false,"edge":false,"face":false}}).to_string();
         let mut state=World3dState::new("surface-wire".into(),"controller".into());let bounds=Rect::new(0.0,0.0,400.0,400.0);drive_scene_bridge(&mut state,&scene,bounds);
-        let mut lines=Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&semio_ui_theme::Theme::default(),&state.camera.orbit.to_camera(),bounds,&mut lines);
+        let mut lines=Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&semio_ui_theme::Theme::default(),&state.camera.orbit.to_camera(),bounds, None, &mut lines);
         assert_eq!(lines.iter().flat_map(|line|line.position).collect::<Vec<_>>(),serde_json::from_value::<Vec<f32>>(fixture["mesh"]["edgePositions"].clone()).unwrap(),"primary original wire showEdges={show_edges}");
         retire_bridged_surface(&mut state);
     }

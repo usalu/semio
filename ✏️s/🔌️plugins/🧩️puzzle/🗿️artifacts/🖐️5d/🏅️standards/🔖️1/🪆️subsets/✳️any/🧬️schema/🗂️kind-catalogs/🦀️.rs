@@ -1,6 +1,6 @@
 //! 🗂️ Kind catalog composition of the puzzle 5d artifact: the puzzle-owned extra halves of the part, grip, fastener and rope kind rows and the converters that split and join them with the shared kit types.
 
-use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCatalogFastenerKind, Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dCatalogRopeKind, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dRepresentation};
+use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCatalogFastenerKind, Puzzle5dCatalogGripKind, Puzzle5dCatalogPartKind, Puzzle5dCatalogRopeKind, Puzzle5dGripTemplate, Puzzle5dKindCatalogs, Puzzle5dKindPresentation2d, Puzzle5dKindPresentation3d, Puzzle5dRepresentation};
 use semio_s_artifact_stdio_semio_kit::schema::snapshot::{SemioKitSnapshot, SemioKitType};
 
 //#region 🔖️KindCatalogComposition
@@ -50,12 +50,16 @@ pub struct Puzzle5dCatalogPartKindExtra {
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     #[value(default)]
     pub authors: Vec<Puzzle5dAuthor>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation_2d: Option<Puzzle5dKindPresentation2d>,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub presentation_3d: Option<Puzzle5dKindPresentation3d>,
 }
 
 /// 🧩️ Puzzle5d-owned overflow for one grip-kind catalog row (`category = "grip"`). `SemioKitType` has
-/// no `name` slot this row ever populated (`Puzzle5dCatalogGripKind` never carried one either) — the
-/// composed `SemioKitType.name` is a display-only derivation (`label` else `code`), never round-
-/// tripped back into `code`/`label` themselves, both of which live here unchanged.
+/// no independent `code` or `label` slots; these fields and the authored name are retained here.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner=semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
@@ -63,6 +67,9 @@ pub struct Puzzle5dCatalogPartKindExtra {
 #[value(rename_all = "camelCase")]
 pub struct Puzzle5dCatalogGripKindExtra {
     pub id: String,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default))]
+    #[value(default)]
+    pub name: String,
     #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
@@ -172,6 +179,8 @@ pub fn part_kind_extra_from_part_kind(k: &Puzzle5dCatalogPartKind) -> Puzzle5dCa
         grips: k.grips.clone(),
         attributes: k.attributes.clone(),
         authors: k.authors.clone(),
+        presentation_2d: k.presentation_2d.clone(),
+        presentation_3d: k.presentation_3d.clone(),
     }
 }
 
@@ -190,17 +199,19 @@ pub fn part_kind_from_parts(kit_type: &SemioKitType, extra: &Puzzle5dCatalogPart
         grips: extra.grips.clone(),
         attributes: extra.attributes.clone(),
         authors: extra.authors.clone(),
+        presentation_2d: extra.presentation_2d.clone(),
+        presentation_3d: extra.presentation_3d.clone(),
     }
 }
 
 pub fn kit_type_from_grip_kind(k: &Puzzle5dCatalogGripKind) -> SemioKitType {
-    let name = k.label.clone().or_else(|| k.code.clone()).unwrap_or_default();
-    SemioKitType { id: k.id.clone(), name, category: "grip".into() }
+    SemioKitType { id: k.id.clone(), name: k.name.clone(), category: "grip".into() }
 }
 
 pub fn grip_kind_extra_from_grip_kind(k: &Puzzle5dCatalogGripKind) -> Puzzle5dCatalogGripKindExtra {
     Puzzle5dCatalogGripKindExtra {
         id: k.id.clone(),
+        name: k.name.clone(),
         code: k.code.clone(),
         label: k.label.clone(),
         order: k.order,
@@ -216,6 +227,7 @@ pub fn grip_kind_from_parts(kit_type: &SemioKitType, extra: &Puzzle5dCatalogGrip
     let _ = kit_type;
     Puzzle5dCatalogGripKind {
         id: extra.id.clone(),
+        name: extra.name.clone(),
         code: extra.code.clone(),
         label: extra.label.clone(),
         order: extra.order,
@@ -388,6 +400,8 @@ pub fn kind_catalogs_of(handle: &Option<store::os_store::artifact_child::Artifac
                 grips: row.grips.clone(),
                 attributes: row.attributes.clone(),
                 authors: row.authors.clone(),
+        presentation_2d: row.presentation_2d.clone(),
+        presentation_3d: row.presentation_3d.clone(),
             })
             .collect(),
         grips: extra
@@ -395,6 +409,7 @@ pub fn kind_catalogs_of(handle: &Option<store::os_store::artifact_child::Artifac
             .iter()
             .map(|row| Puzzle5dCatalogGripKind {
                 id: row.id.clone(),
+                name: row.name.clone(),
                 code: row.code.clone(),
                 label: row.label.clone(),
                 order: row.order,

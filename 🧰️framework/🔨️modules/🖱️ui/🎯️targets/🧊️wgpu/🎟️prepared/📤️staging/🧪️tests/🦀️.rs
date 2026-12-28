@@ -601,3 +601,122 @@ fn scene_raster_upload_closes_under_one_authored_effect_per_step() {
     let grant = upload.next_close_demands(0).unwrap();
     assert!(matches!(prepared_close_authored(grant, |effect| upload.close_step(effect)).unwrap(), CloseStep::Complete { .. }));
 }
+
+#[test]
+fn mesh_preview_pages_preserve_sorted_fixture_and_refuse_invalid_or_full_input() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧩️mesh-preview.json")).unwrap();
+    let mut page = PreparedMeshPreviewPage::new();
+    for row in fixture["vertices"].as_array().unwrap() {
+        let vector = |key: &str| { let a = row[key].as_array().unwrap(); [a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32, a[2].as_f64().unwrap() as f32] };
+        let patch = PreparedMeshPreviewPatch { vertex: row["vertex"].as_u64().unwrap() as u32, position: vector("position"), normal: vector("normal") };
+        assert_eq!(page.try_push(patch), Ok(()));
+    }
+    assert_eq!(page.as_slice().iter().map(|p| p.vertex).collect::<Vec<_>>(), vec![1, 7]);
+    let duplicate = PreparedMeshPreviewPatch { vertex: 7, position: [0.0; 3], normal: [0.0; 3] };
+    assert_eq!(page.try_push(duplicate), Err(duplicate));
+    let invalid = PreparedMeshPreviewPatch { vertex: 8, position: [f32::NAN, 0.0, 0.0], normal: [0.0; 3] };
+    assert!(page.try_push(invalid).is_err());
+    for vertex in 8..70 { assert!(page.try_push(PreparedMeshPreviewPatch { vertex, position: [0.0; 3], normal: [0.0; 3] }).is_ok()); }
+    assert_eq!(page.as_slice().len(), fixture["capacity"].as_u64().unwrap() as usize);
+    let overflow = PreparedMeshPreviewPatch { vertex: 70, position: [0.0; 3], normal: [0.0; 3] };
+    assert_eq!(page.try_push(overflow), Err(overflow));
+}
+
+#[test]
+fn preview_sequence_accepts_only_the_next_or_byte_exact_latest_page() {
+    use PreparedMeshPreviewPageDisposition::{Duplicate, Next, Refused};
+    let page = |vertex, x| { let mut p = PreparedMeshPreviewPage::new(); p.try_push(PreparedMeshPreviewPatch { vertex, position: [x, 0.0, 0.0], normal: [0.0, 1.0, 0.0] }).unwrap(); p };
+    let mut sequence = PreparedMeshPreviewSequence::default();
+    let first = page(1, 0.0);
+    assert_eq!(sequence.classify(1, false, &first), Refused);
+    assert_eq!(sequence.classify(0, false, &first), Next);
+    assert!(sequence.commit(0, false, &first));
+    assert_eq!(sequence.classify(0, false, &first), Duplicate);
+    assert_ne!(first, page(1, -0.0));
+    assert_eq!(sequence.classify(0, false, &page(1, -0.0)), Refused);
+    assert_eq!(sequence.classify(1, true, &page(1, 0.0)), Refused);
+    let second = page(2, 0.0);
+    assert!(sequence.commit(1, true, &second));
+    assert!(sequence.sealed());
+    assert_eq!(sequence.next_page(), 2);
+    assert_eq!(sequence.classify(1, true, &second), Duplicate);
+    assert_eq!(sequence.classify(0, false, &first), Refused);
+    assert_eq!(sequence.classify(2, false, &page(3, 0.0)), Refused);
+}
+
+#[test]
+fn preview_receipt_acknowledges_monotone_pages_and_invalidates() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧾️mesh-preview-receipt.json")).unwrap();
+    let identity = PreparedMeshPreviewIdentity::new("@world-preview/gesture", 7, "base", 3).unwrap();
+    let (receipt, presenter) = PreparedMeshPreviewReceipt::new_test(identity, || {});
+    assert_eq!(receipt.identity(), Some(identity));
+    assert_eq!(receipt.status(), PreparedMeshPreviewStatus::Pending { next_page: 0 });
+    assert_eq!(presenter.acknowledge(fixture["invalidPage"].as_u64().unwrap() as u32, false), PreparedMeshPreviewAcknowledgement::Refused);
+    for value in fixture["pages"].as_array().unwrap() {
+        let page = value.as_u64().unwrap() as u32;
+        assert_eq!(presenter.acknowledge(page, page == fixture["finalPage"].as_u64().unwrap() as u32), PreparedMeshPreviewAcknowledgement::Accepted);
+    }
+    assert_eq!(receipt.status(), PreparedMeshPreviewStatus::Sealed { next_page: 3 });
+    assert_eq!(presenter.acknowledge(3, false), PreparedMeshPreviewAcknowledgement::Refused);
+    presenter.invalidate();
+    assert_eq!(receipt.status(), PreparedMeshPreviewStatus::Invalid { next_page: 3 });
+}
+
+#[test]
+fn preview_frame_markers_name_only_presentable_previews() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧾️mesh-preview-receipt.json")).unwrap();
+    let identity = PreparedMeshPreviewIdentity::new("@world-preview/gesture", 7, "base", 3).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 8 };
+    for row in fixture["frameMarkers"].as_array().unwrap() {
+        let (receipt, presenter) = PreparedMeshPreviewReceipt::new_test(identity, || {});
+        let mut presenter = Some(presenter);
+        let mut marker = None;
+        prepared_close_authored(grant, |effect| {
+            let (value, progress) = PreparedMeshPreviewFrameMarker::new_funded(&receipt, effect)?.expect("funded frame marker");
+            marker = Some(value);
+            Ok(CloseStep::Complete { progress })
+        }).unwrap();
+        let next_page = || match receipt.status() {
+            PreparedMeshPreviewStatus::Pending { next_page } => next_page as u32,
+            _ => 0,
+        };
+        let mut fork = None;
+        for step in row["steps"].as_array().unwrap() {
+            match step.as_str().unwrap() {
+                "page" => { presenter.as_ref().or(fork.as_ref()).unwrap().acknowledge(next_page(), false); }
+                "seal" => { presenter.as_ref().or(fork.as_ref()).unwrap().acknowledge(next_page(), true); }
+                "present" => { presenter.as_ref().unwrap().acknowledge_presented(); }
+                "invalidate" => presenter.as_ref().unwrap().invalidate(),
+                "cancel" => receipt.cancel(),
+                "drop" => drop(presenter.take()),
+                "fork" => { prepared_close_authored(grant, |effect| {
+                    let (value, progress) = receipt.fork_funded(effect)?.expect("funded presenter fork");
+                    fork = Some(value);
+                    Ok(CloseStep::Complete { progress })
+                }).unwrap(); }
+                other => panic!("unknown frame marker step {other}"),
+            }
+        }
+        let marker = marker.expect("marker born");
+        assert_eq!(marker.identity(), row["named"].as_bool().unwrap().then_some(identity), "{row}");
+        assert_eq!(receipt.presented(), row["presented"].as_bool().unwrap(), "{row}");
+        for held in presenter.iter().chain(&fork) {
+            assert_eq!(held.status(), receipt.status(), "{row}");
+        }
+    }
+}
+
+#[test]
+fn preview_aliases_and_original_meshes_use_disjoint_keys() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧾️mesh-preview-receipt.json")).unwrap();
+    for row in fixture["meshKeys"].as_array().unwrap() {
+        let key = row["preview"].as_str().unwrap();
+        let base = row["base"].as_str().unwrap();
+        let identity = PreparedMeshPreviewIdentity::new(key, 7, base, 3);
+        assert_eq!(identity.is_some(), row["valid"].as_bool().unwrap());
+        if let Some(identity) = identity {
+            assert_eq!((identity.key(), identity.version()), (key, 7));
+            assert_eq!((identity.base_key(), identity.base_version()), (base, 3));
+        }
+    }
+}

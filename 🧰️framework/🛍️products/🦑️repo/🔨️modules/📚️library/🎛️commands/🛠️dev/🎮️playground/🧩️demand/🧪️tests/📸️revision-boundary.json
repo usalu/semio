@@ -1,0 +1,51 @@
+[
+  {
+    "name": "issued member and revision",
+    "body": {
+      "version": 1,
+      "id": "known",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "status": 204,
+    "schemaValid": true
+  },
+  {
+    "name": "outside issued membership",
+    "body": {
+      "version": 1,
+      "id": "new-plugin",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "status": 404,
+    "schemaValid": true
+  },
+  {
+    "name": "stale or replaced revision",
+    "body": {
+      "version": 1,
+      "id": "known",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "status": 409,
+    "schemaValid": true
+  },
+  {
+    "name": "missing revision",
+    "body": {
+      "version": 1,
+      "id": "known"
+    },
+    "status": 400,
+    "schemaValid": false
+  },
+  {
+    "name": "malformed revision",
+    "body": {
+      "version": 1,
+      "id": "known",
+      "revision": "invalid"
+    },
+    "status": 400,
+    "schemaValid": false
+  }
+]

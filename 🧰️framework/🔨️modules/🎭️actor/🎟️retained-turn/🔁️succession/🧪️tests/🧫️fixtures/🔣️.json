@@ -16,78 +16,22 @@
     "fuel": 1000000
   },
   "thresholds": [
-    {
-      "granted": 0,
-      "remaining": 0,
-      "lowWater": false,
-      "exhausted": false
-    },
-    {
-      "granted": 1,
-      "remaining": 1,
-      "lowWater": false,
-      "exhausted": false
-    },
-    {
-      "granted": 1,
-      "remaining": 0,
-      "lowWater": true,
-      "exhausted": true
-    },
-    {
-      "granted": 20,
-      "remaining": 6,
-      "lowWater": false,
-      "exhausted": false
-    },
-    {
-      "granted": 20,
-      "remaining": 5,
-      "lowWater": false,
-      "exhausted": false
-    },
-    {
-      "granted": 20,
-      "remaining": 4,
-      "lowWater": true,
-      "exhausted": false
-    },
-    {
-      "granted": 20,
-      "remaining": 1,
-      "lowWater": true,
-      "exhausted": true
-    },
-    {
-      "granted": 20,
-      "remaining": 2,
-      "lowWater": true,
-      "exhausted": false
-    },
-    {
-      "granted": 2147483648,
-      "remaining": 536870912,
-      "lowWater": false,
-      "exhausted": false
-    },
-    {
-      "granted": 2147483648,
-      "remaining": 536870911,
-      "lowWater": true,
-      "exhausted": false
-    },
-    {
-      "granted": 2147483648,
-      "remaining": 134217728,
-      "lowWater": true,
-      "exhausted": false
-    },
-    {
-      "granted": 2147483648,
-      "remaining": 134217727,
-      "lowWater": true,
-      "exhausted": true
-    }
+    {"granted": 0, "remaining": 0, "lowWater": false, "exhausted": false},
+    {"granted": 1, "remaining": 1, "lowWater": false, "exhausted": false},
+    {"granted": 1, "remaining": 0, "lowWater": true, "exhausted": true},
+    {"granted": 20, "remaining": 6, "lowWater": true, "exhausted": false},
+    {"granted": 20, "remaining": 5, "lowWater": true, "exhausted": false},
+    {"granted": 20, "remaining": 4, "lowWater": true, "exhausted": false},
+    {"granted": 20, "remaining": 1, "lowWater": true, "exhausted": true},
+    {"granted": 20, "remaining": 2, "lowWater": true, "exhausted": false},
+    {"granted": 2147483648, "remaining": 536870912, "lowWater": true, "exhausted": false},
+    {"granted": 2147483648, "remaining": 536870911, "lowWater": true, "exhausted": false},
+    {"granted": 2147483648, "remaining": 134217728, "lowWater": true, "exhausted": false},
+    {"granted": 2147483648, "remaining": 134217727, "lowWater": true, "exhausted": true},
+    {"granted": 20, "remaining": 18, "lowWater": false, "exhausted": false},
+    {"granted": 20, "remaining": 17, "lowWater": true, "exhausted": false},
+    {"granted": 2147483648, "remaining": 1879048192, "lowWater": false, "exhausted": false},
+    {"granted": 2147483648, "remaining": 1879048191, "lowWater": true, "exhausted": false}
   ],
   "admissions": [
     {
@@ -220,7 +164,7 @@
     }
   ],
   "run": {
-    "stocks": 6,
+    "stocks": 30,
     "command": {
       "copiedItems": 40,
       "copiedBytes": 8192,

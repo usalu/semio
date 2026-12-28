@@ -1,0 +1,118 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [],
+ "complete": true,
+ "note": "A drawing gesture that leaves nothing is said; a path queued behind a commit is sent whole",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "import { createGestureSampleLaneV1, type GestureSampleLaneV1 } from \"../../🏛️ShellHost/🎯️input-ledger/🟦️.ts\";\n",
+   "replace": "import { createGestureSampleLaneV1, type GestureSampleLaneV1 } from \"../../🏛️ShellHost/🎯️input-ledger/🟦️.ts\";\nimport { GESTURE_WATCH_V1, type GestureWatchV1 } from \"../🫥️lost-gesture/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "  readonly path?: readonly (readonly [number, number])[];\n",
+   "replace": "  readonly path?: readonly (readonly [number, number])[];\n  /** 🫥️ The watch of a release that must leave something in the drawing. */\n  readonly watch?: GestureWatchV1;\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "size: () => { readonly width: number; readonly height: number }): CanvasPointerGestureLane {",
+   "replace": "size: () => { readonly width: number; readonly height: number }, keepsPath: () => boolean = () => false): CanvasPointerGestureLane {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "cancelled: false, ...(extra.path ",
+   "replace": "cancelled: false, ...(extra.watch ? { [GESTURE_WATCH_V1]: extra.watch } : {}), ...(extra.path "
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+   "find": "    overflow: \"newest\",\n",
+   "replace": "    overflow: () => (keepsPath() ? \"split\" : \"newest\"),\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  readonly overflow?: \"split\" | \"newest\";\n}>;",
+   "replace": "  readonly overflow?: \"split\" | \"newest\" | (() => \"split\" | \"newest\");\n}>;"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "(tail.samples.length < maxBatch || ports.overflow === \"newest\")) {",
+   "replace": "(tail.samples.length < maxBatch || (typeof ports.overflow === \"function\" ? ports.overflow() : ports.overflow) === \"newest\")) {"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight }))",
+   "replace": "createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight }), () => this.activeUtility === \"pencil\" || this.activeUtility === \"brush\" || this.activeUtility === \"eraser\")"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "      this.lane.end(this.lastSample, path ? { ...extra, local: true, path } : extra);\n",
+   "replace": "      const watch = this.travelled && drawsOnDragV1(this.activeUtility) ? lostGesturesV1.watch() : undefined;\n      this.lane.end(this.lastSample, { ...extra, ...(path ? { local: true, path } : {}), ...(watch ? { watch } : {}) });\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "import { registerGestureLaneV1 }",
+   "replace": "import { drawsOnDragV1, lostGesturesV1 } from \"../🫥️lost-gesture/🟦️.ts\";\nimport { registerGestureLaneV1 }"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "  try {\n    for (let attempt = 0; ; attempt += 1) {\n",
+   "replace": "  const gesture = (action.args as Readonly<{ [GESTURE_WATCH_V1]?: GestureWatchV1 }> | null | undefined)?.[GESTURE_WATCH_V1];\n  const entries = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;\n  const enteredBefore = gesture === undefined ? 0 : entries();\n  try {\n    for (let attempt = 0; ; attempt += 1) {\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      if (completion?.fault !== undefined) {\n        const declared",
+   "replace": "      if (completion?.fault !== undefined) gesture?.lost();\n      else if (response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) gesture?.kept();\n      else gesture?.answered(() => entries() > enteredBefore);\n      if (completion?.fault !== undefined) {\n        const declared"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "  } catch (actionError) {\n    let outcome: InputOutcomeV1;\n",
+   "replace": "  } catch (actionError) {\n    gesture?.lost();\n    let outcome: InputOutcomeV1;\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "import { busySignV1 } from \"../../../⏳️busy-sign/🟦️.ts\";\n",
+   "replace": "import { GESTURE_WATCH_V1, type GestureWatchV1 } from \"../../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts\";\nimport { busySignV1 } from \"../../../⏳️busy-sign/🟦️.ts\";\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  | \"import-command-limit\"\n",
+   "replace": "  | \"import-command-limit\"\n  | \"stroke-lost\"\n"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  \"import-command-limit\": {",
+   "replace": "  \"stroke-lost\": { en: \"The last stroke could not be drawn.\", de: \"Der letzte Strich konnte nicht gezeichnet werden.\" },\n  \"import-command-limit\": {"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "  placeDroppedFilesRef.current = (files, target, client) => {\n",
+   "replace": "  useEffect(() => lostGesturesV1.subscribe(() => notifyDocumentTransfer(\"stroke-lost\", \"\", \"error\")), [notifyDocumentTransfer]);\n  placeDroppedFilesRef.current = (files, target, client) => {\n"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { resolveRuntimeKeyV1 } from \"../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts\";\n",
+   "replace": "import { lostGesturesV1 } from \"../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts\";\nimport { resolveRuntimeKeyV1 } from \"../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts\";\n"
+  }
+ ]
+}

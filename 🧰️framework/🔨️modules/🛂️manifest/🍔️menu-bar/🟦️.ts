@@ -18,7 +18,7 @@ export const COMMAND_CATEGORY_LABELS_V1: Readonly<Record<string, MenuBarLabelV1>
   transfer: { en: "Transfer", de: "Übertragen" }, export: { en: "Export", de: "Exportieren" }, sync: { en: "Sync", de: "Synchronisation" }, history: { en: "History", de: "Verlauf" },
   selection: { en: "Selection", de: "Auswahl" }, lasso: { en: "Lasso", de: "Lasso" }, filter: { en: "Filter", de: "Filter" }, transform: { en: "Transform", de: "Transformieren" },
   settings: { en: "Settings", de: "Einstellungen" }, hand: { en: "Hand", de: "Hand" }, mode: { en: "Mode", de: "Modus" }, utilities: { en: "Utilities", de: "Hilfsmittel" },
-  methods: { en: "Methods", de: "Methoden" }, targets: { en: "Targets", de: "Ziele" }, windows: { en: "Windows", de: "Fenster" }, panels: { en: "Panels", de: "Bedienfelder" },
+  methods: { en: "Methods", de: "Methoden" }, inference: { en: "Inference", de: "Inferenz" }, targets: { en: "Targets", de: "Ziele" }, windows: { en: "Windows", de: "Fenster" }, panels: { en: "Panels", de: "Bedienfelder" },
 };
 
 /** 🗺️ Every menu with the categories it holds, in section order. A category no menu names is listed under `actions`. */

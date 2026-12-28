@@ -1,4 +1,4 @@
-"""📸️ Independent model of the index snapshot: one header line {"version":1,"savedAt":ms}, one line per entry [key,size,accessed] or [key,size,accessed,meta], one end line {"end":n}. Reads {"op":"encode","savedAt","rows"} or {"op":"decode","text"} from stdin and writes {"text"} or {"ok","savedAt","entries"} / {"ok":false,"reason"} (truncated: the end line is missing or counts another number, version: another version, damaged: a line that does not parse or is no entry).
+"""📸️ Independent model of the index snapshot: one header line {"version":1,"savedAt":ms}, one line per entry [key,size,accessed] or [key,size,accessed,meta], one end line {"end":n}. A pass reads every file again only without rows or once the full scan interval passed. Reads {"op":"scans","rows","fullScanMilliseconds"}, {"op":"encode","savedAt","rows"} or {"op":"decode","text"} from stdin and writes {"text"} or {"ok","savedAt","entries"} / {"ok":false,"reason"} (truncated: the end line is missing or counts another number, version: another version, damaged: a line that does not parse or is no entry).
 Der unabhängige Rechner des Index-Schnappschusses."""
 import json
 import sys
@@ -44,8 +44,14 @@ def decode(text):
     return {"ok": True, "savedAt": saved, "entries": entries}
 
 
+def full(row, interval):
+    return not row["indexed"] or row["sinceFullMilliseconds"] >= interval
+
+
 request = json.load(sys.stdin)
-if request["op"] == "encode":
+if request["op"] == "scans":
+    print(json.dumps([full(row, request["fullScanMilliseconds"]) for row in request["rows"]]))
+elif request["op"] == "encode":
     print(json.dumps({"text": encode(request["savedAt"], request["rows"])}))
 else:
     print(json.dumps(decode(request["text"])))

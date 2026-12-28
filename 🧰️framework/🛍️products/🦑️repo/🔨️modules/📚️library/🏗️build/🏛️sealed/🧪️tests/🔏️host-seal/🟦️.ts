@@ -15,7 +15,7 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 const kernelEntry="tool/second.ts",promoteEntry=async(root:string,entry:string)=>resolveSealedImplementationV1(root,sealedEntryOfV1(root,entry),{capture:fixtureCaptureV1(root,entry),loader:fixtureLoaderV1,policy:testPolicyV1});
 const promote=(root:string)=>promoteEntry(root,fixtureEntryV1);
 const run=(root:string,environment:Record<string,string|undefined>)=>new Promise<{code:number|null;out:string;err:string}>(accept=>{
- const child=spawn(process.execPath,[script,"x"],{env:{...process.env,FIXTURE_ROOT:root,SEMIO_REPO_SEAL:"sealed",SEMIO_HOST_SEAL:undefined,SEMIO_SEALED_PARTITION_PIN:undefined,SEMIO_SEALED_PARTITION_ROOT:undefined,SEMIO_SEALED_PARTITION_DIGEST:undefined,SEMIO_SEALED_DOOR_DIGEST:undefined,SEMIO_LANGUAGE:undefined,FIXTURE_PROMOTION:"drift",...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"]});
+ const child=spawn(process.execPath,[script,"x"],{env:{...process.env,FIXTURE_ROOT:root,SEMIO_REPO_SEAL:"sealed",SEMIO_HOST_SEAL:undefined,SEMIO_HOST_SEAL_ROOT:undefined,SEMIO_SEALED_PARTITION_PIN:undefined,SEMIO_SEALED_PARTITION_ROOT:undefined,SEMIO_SEALED_PARTITION_DIGEST:undefined,SEMIO_SEALED_DOOR_DIGEST:undefined,SEMIO_LANGUAGE:undefined,FIXTURE_PROMOTION:"drift",...environment} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"]});
  let out="",err="";child.stdout.on("data",data=>out+=data);child.stderr.on("data",data=>err+=data);child.on("close",code=>accept({code,out,err}));
 });
 
@@ -35,4 +35,17 @@ test("a seal that is no longer retained ends the start with exit 1 and runs noth
  const root=makeFixtureWorkspaceV1("A");roots.push(root);await promote(root);
  const refused=await run(root,{SEMIO_HOST_SEAL:"a".repeat(64)});
  expect(refused.code).toBe(1);expect(refused.out).toBe("");expect(refused.err).toContain("no longer retained");expect(refused.err).toContain("nicht mehr vorhanden");
+},120_000);
+
+test("the live launcher acquires the exact pin from a separate retained source store",async()=>{
+ const retained=makeFixtureWorkspaceV1("A"),live=makeFixtureWorkspaceV1("B");roots.push(retained,live);
+ copyFileSync(join(retained,fixtureEntryV1),join(retained,kernelEntry));await promote(retained);await promoteEntry(retained,kernelEntry);await promote(live);
+ const pointerOf=(entry:string)=>readSealedPointerV1(sealedEntryOfV1(retained,entry,testPolicyV1))!;
+ const admission=acquirePartitionGroupV1(retained,fixtureEntryV1,[kernelEntry],partitionGroupV1(pointerOf(fixtureEntryV1),[pointerOf(kernelEntry)]),testPolicyV1);
+ try{
+  const seal=partitionGroupDigestV1(admission.group);
+  expect(await run(live,{SEMIO_HOST_SEAL:seal,SEMIO_HOST_SEAL_ROOT:retained})).toMatchObject({code:0,out:"DOOR A x\n"});
+  expect(await run(live,{SEMIO_HOST_SEAL:seal,SEMIO_HOST_SEAL_ROOT:live})).toMatchObject({code:1,out:""});
+  expect(await run(live,{})).toMatchObject({code:0,out:"DOOR B x\n"});
+ }finally{releasePartitionPinV1(retained,admission.token,testPolicyV1);}
 },120_000);

@@ -236,6 +236,14 @@ pub fn paint_slider_travel(node: &semio_ui_declaration::ui::UiSliderNode, value:
     let ink = if state.dragging { theme.selected } else if state.hovered { theme.text } else { theme.text_element };
     let thumb_fill = if state.dragging || state.focus_visible { theme.selected } else if state.hovered { theme.text } else { theme.text_element };
     let tick_color = dim(theme.text_element.with_alpha(theme.text_element.a * 0.6));
+    let track = presentation.track_cell;
+    let cell = presentation.value_cell;
+    let rtl = cell.x < track.x;
+    let frame = Rect::new(track.x.min(cell.x), track.y, track.w + cell.w, track.h);
+    let border = dim(theme.border_normal);
+    let normal = semio_ui_draw_contract::SharedBorderState::Normal;
+    draw.push_shared_border(frame, theme.stroke_hairline, border, normal);
+    draw.push_shared_border_edges(cell, theme.stroke_hairline, border, normal, [false, rtl, false, !rtl]);
     let square = matches!(node.appearance, ui_contract::SliderAppearance::Track);
     let push_thumb = |draw: &mut DrawList, rect: [f32; 4]| {
         let radius = if square { 0.0 } else { rect[3] * 0.5 };

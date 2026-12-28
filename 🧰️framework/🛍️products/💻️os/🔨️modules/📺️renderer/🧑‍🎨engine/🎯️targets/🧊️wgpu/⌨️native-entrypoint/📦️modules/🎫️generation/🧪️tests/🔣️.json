@@ -17,5 +17,111 @@
       "elapsed": 1000,
       "status": 200
     }
+  ],
+  "retirement": [
+    {
+      "name": "older same generation",
+      "retired": "old",
+      "latest": "current",
+      "expected": 204
+    },
+    {
+      "name": "current generation",
+      "retired": "current",
+      "latest": "current",
+      "expected": 200
+    },
+    {
+      "name": "rejected candidate retry",
+      "retired": "old",
+      "latest": null,
+      "expected": 204
+    }
+  ],
+  "wait": [
+    {
+      "value": {
+        "schema": "semio.native.generation-wait/v1",
+        "reason": "retained-generations"
+      },
+      "accepted": true
+    },
+    {
+      "value": {
+        "schema": "semio.native.generation-wait/v1",
+        "reason": "unavailable"
+      },
+      "accepted": false
+    },
+    {
+      "value": {
+        "schema": "semio.native.generation-wait/v1",
+        "reason": "retained-generations",
+        "extra": true
+      },
+      "accepted": false
+    },
+    {
+      "value": {
+        "schema": "wrong",
+        "reason": "retained-generations"
+      },
+      "accepted": false
+    }
+  ],
+  "invalidPending": [
+    {
+      "name": "advertising",
+      "status": 409,
+      "retained": 0
+    },
+    {
+      "name": "acceptance",
+      "status": 409,
+      "retained": 0
+    },
+    {
+      "name": "accepted-before-failure",
+      "status": 409,
+      "retained": 1
+    }
+  ],
+  "stalePending": [
+    {
+      "name": "unchanged",
+      "changed": false,
+      "status": 200,
+      "retained": 1
+    },
+    {
+      "name": "head",
+      "changed": true,
+      "status": 409,
+      "retained": 0
+    },
+    {
+      "name": "roster",
+      "changed": true,
+      "status": 409,
+      "retained": 0
+    }
+  ],
+  "pendingInspection": [
+    {
+      "phase": "initial",
+      "checks": 1
+    },
+    {
+      "phase": "retry",
+      "checks": 1
+    },
+    {
+      "phase": "accept",
+      "checks": 2
+    },
+    {
+      "phase": "new-owner",
+      "checks": 3
+    }
   ]
 }

@@ -1,4 +1,5 @@
 /** 📋️ Window panes, clipboard activation: the clipboard fragment of an effect, the paste action with its retained fragment and the utility activation. */
+import { keyboardEventMatchesChord, type KeyboardEventLike } from "../⌨️keyboard-chords/🟦️.ts";
 import { fragmentPngBytesV1, pastedFilesV1, SYSTEM_MEDIA_ARG, writeClipboardImageV1, type CapturedPasteV1, type MediaClipboardNoticeV1 } from "../../🖼️media-clipboard/🟦️.ts";
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
@@ -16,17 +17,17 @@ export function workspacePasteKeybinding(action: string, windowId: string) {
   return action === "paste" ? { action, args: { windowId } } : undefined;
 }
 
-const claimedPasteShortcuts = new WeakSet<Event>();
-
-/** 🏷️ Claims a paste shortcut without preventing the browser's native clipboard event. */
-export function claimPasteShortcut(event: Event): void { claimedPasteShortcuts.add(event); }
-
-/** 🔎️ Identifies a shortcut already routed to a workspace paste. */
-export function isPasteShortcutClaimed(event: Event): boolean { return claimedPasteShortcuts.has(event); }
-
-/** ⌨️ Defers the command palette shortcut to the app's native clipboard capture. */
-export function deferPasteShortcutToApp(commandId: string, appOwnsCommand: boolean, matchesAppBinding: boolean): boolean {
-  return commandId === "paste" && appOwnsCommand && matchesAppBinding;
+/** 📋️ Leave a matching, unreserved paste to the owning app so native paste can supply its data. */
+export function appOwnsWorkspaceClipboardShortcutV1({ address, target, bindings, event, reserved }: {
+  address: { readonly owner: { readonly app?: { readonly pluginId: string; readonly appId: string } }; readonly commandId: string };
+  target: { readonly pluginId: string; readonly appId: string };
+  bindings: readonly { readonly action: string; readonly chords: readonly string[] }[];
+  event: KeyboardEventLike;
+  reserved: ReadonlySet<string>;
+}): boolean {
+  const owner = address.owner.app;
+  return address.commandId === "paste" && owner?.pluginId === target.pluginId && owner.appId === target.appId
+    && bindings.some(binding => binding.action === address.commandId && binding.chords.some(chord => !reserved.has(chord) && keyboardEventMatchesChord(event, chord)));
 }
 
 /** 🧷️ Identifies the framework workspace clipboard actions. */
@@ -123,19 +124,6 @@ export async function readSystemClipboardText(): Promise<string | undefined> {
   } catch {
     return undefined;
   }
-}
-
-/** 🪪️ Retains a token while a window stays mounted and issues a new one on remount. */
-export function reconcileClipboardWindowMounts(previous: ReadonlyMap<string, symbol>, mounted: ReadonlySet<string>): ReadonlyMap<string, symbol> {
-  if (previous.size === mounted.size && [...mounted].every(window => previous.has(window))) return previous;
-  return new Map([...mounted].map(window => [window, previous.get(window) ?? Symbol(window)]));
-}
-
-/** 🪟️ Captures the current mount of the window that submitted a clipboard command. */
-export function captureClipboardWindowMount(current: () => ReadonlyMap<string, symbol>, window: string | null): () => boolean {
-  if (window === null) return () => true;
-  const mount = current().get(window);
-  return () => mount !== undefined && current().get(window) === mount;
 }
 
 /** 🛂️ Keeps an asynchronously read clipboard value with the shell owner that requested it. */

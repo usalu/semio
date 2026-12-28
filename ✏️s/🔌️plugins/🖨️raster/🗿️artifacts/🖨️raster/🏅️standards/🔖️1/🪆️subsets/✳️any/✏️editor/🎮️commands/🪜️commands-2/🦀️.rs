@@ -24,7 +24,7 @@ pub fn stepped_brush_size(size: f64, grow: bool) -> f64 {
 }
 
 /// 🎯️ One pathless `selectPixels` intent (`all`, `none`, `invert`) on a layer and paint target.
-fn selection_method_effect(layer_id: &str, target: &str, method: &str) -> semio_framework::kernel::Effect {
+pub fn selection_method_effect(layer_id: &str, target: &str, method: &str) -> semio_framework::kernel::Effect {
     let text = |value: &str| semio_framework_pack_json::Value::String(value.into());
     let args = semio_framework_pack_json::object([("layerId".into(), text(layer_id)), ("target".into(), text(target)), ("method".into(), text(method))]);
     semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: "selectPixels".into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 }
@@ -50,7 +50,7 @@ pub const RASTER_LAYER_COMMAND_DESCRIPTIONS: &[(&str, [&str; 2])] = &[
     ("selectLayerBelow", ["Selects the layer listed below the selection.", "Wählt die Ebene unter der Auswahl."]),
     ("extendLayersAbove", ["Adds the layer above to the selection.", "Nimmt die Ebene darüber in die Auswahl auf."]),
     ("extendLayersBelow", ["Adds the layer below to the selection.", "Nimmt die Ebene darunter in die Auswahl auf."]),
-    ("mergeLayers", ["Merges adjacent selected layers or one group into one pixel layer that looks the same. Undo restores them.", "Vereint benachbarte ausgewählte Ebenen oder eine Gruppe zu einer gleich aussehenden Pixelebene. Rückgängig stellt sie wieder her."]),
+    ("mergeLayers", ["Merges any selected layers into one pixel layer. Says where the picture may differ. Undo restores them.", "Vereint beliebige ausgewählte Ebenen zu einer Pixelebene. Meldet, wo das Bild abweichen kann. Rückgängig stellt sie wieder her."]),
 ];
 
 #[path = "."]

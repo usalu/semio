@@ -2,6 +2,7 @@
 
 use super::*;
 use semio_os_spr::ColdMutation;
+use semio_os_store_text_io::text_format::{parse_decoded_document_spr, ParsedDocumentText};
 use semio_os_store_engine_close::{StoreCloseAdmission as _, StoreCloseWitness as _};
 
 impl<P, Mutation> ArtifactStoreCloseHost<P, Mutation> for ArtifactStore<P, Mutation>
@@ -31,7 +32,7 @@ where
 {
     /// Names which owner keeps this displaced Store's roots from terminal-empty.
     pub fn close_owned_roots_witness(&self) -> String { self.parts_ref().owned_roots_witness() }
-    /// 🪞️ Delegates to [`StoreLive::enable_convergence_early_exit`].
+    /// 🪞️ [`StoreLive::enable_convergence_early_exit`].
     #[inline] pub fn enable_convergence_early_exit(&mut self) { self.live.enable_convergence_early_exit() }
 }
 
@@ -69,7 +70,7 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪞️ Delegates to [`StoreOwners::factory_aliases_present`].
+    /// 🪞️ [`StoreOwners::factory_aliases_present`].
     #[inline] pub fn factory_aliases_present(&self) -> bool { self.owners.factory_aliases_present() }
 }
 
@@ -165,8 +166,15 @@ where
     /// atomic).
     pub async fn merge_persisted_history(&mut self, pack: &[u8], history: semio_os_spr::HistoryLog) -> Result<PairMerge, VcsError> where P: Clone, Mutation: Clone + ColdMutation<P> {
         self.ensure_durable_group_idle()?;
-        if history.doc_id != self.log.envelope.id || history.schema != self.log.envelope.schema || artifact_initial_digest_of_pack(pack) != self.log.initial_digest {
-            return Err(VcsError::ValidationFailed(format!("the persisted pair holds document {}, not {}: a merge takes this document's own log only", history.doc_id, self.log.envelope.id)));
+        let other = if history.doc_id != self.log.envelope.id {
+            Some(format!("holds document {}, not {}", history.doc_id, self.log.envelope.id))
+        } else if history.schema != self.log.envelope.schema {
+            Some(format!("holds document {} in schema {}, not {}", history.doc_id, history.schema, self.log.envelope.schema))
+        } else {
+            (artifact_initial_digest_of_pack(pack) != self.log.initial_digest).then(|| format!("holds document {} begun from another first snapshot than the open one", history.doc_id))
+        };
+        if let Some(other) = other {
+            return Err(VcsError::ValidationFailed(format!("the persisted pair {other}: a merge takes this document's own log only")));
         }
         let ParsedDocumentText { envelope: foreign, snapshot } = parse_decoded_document_spr::<P, Mutation>(pack, history, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
         retire_shared_projection::<P, Mutation>(snapshot);

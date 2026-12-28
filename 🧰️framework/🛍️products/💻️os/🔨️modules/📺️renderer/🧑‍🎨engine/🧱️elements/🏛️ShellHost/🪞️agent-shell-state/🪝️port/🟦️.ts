@@ -1,5 +1,6 @@
 /** 🪝️ Binds the live React chrome to the agent bridge: fills the shell port the bridge observes and drives, and publishes the state whenever the chrome changes, whoever changed it. */
 import { builtinUiThemes } from "@semio-tech/ui-react";
+import { supersedeGateV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { flushSync, useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { setAppearance, setKeybindingOverride, setLayout, setLocale, setOperationRevealDelay, setTerminology, setTheme } from "@semio-tech/framework/config/mutations";
 import { dialectCoordinate, type AppRole } from "@semio-tech/framework";
@@ -10,29 +11,33 @@ import { buildActiveExampleAction } from "../../../🛠️ShellHelpers/🔩️pl
 import { planAgentOpenDialogV1 } from "../../🗨️agent-dialog-open/🟦️.ts";
 import { focusWindowBodyV1 } from "../../🎯️focus-window/🟦️.ts";
 import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
-import { executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1, type AgentShellViewV1 } from "../🟦️.ts";
+import { acceptsEditorTargetV1 } from "./editor-targets.ts";
+import { AGENT_SHELL_TARGET_FAULT, executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1 } from "../🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 
 export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
-  const view: AgentShellHostV1["view"] = () => ({
+  const view = () => ({
     store: core.shellStateRef.current,
     layout: core.effectiveModeLayoutRef.current,
     openingPreferences: Object.fromEntries(core.openingPreferences.defaults.map((entry) => [`${dialectCoordinate(entry.dialect)}/${entry.role}`, `${entry.app.pluginId} ${entry.app.appId}`])),
-    storageScope: "localStorage",
+    storageScope: "localStorage" as const,
     operationRevealDelayMs: core.operationRevealDelayBounds === undefined ? undefined : core.operationRevealDelay,
     keybindings: [...core.controlKeybindings].map(([controlId, keys]) => ({ controlId, keys })),
     windows: windows(),
   });
-  const windows = (): AgentShellViewV1["windows"] => {
+  const windows = () => {
     const session = core.sessionRef.current;
-    const own = session ? sessionWindowInstances(session.app, core.extraWindowInstancesRef.current).map((instance) => ({ windowId: instance.id, kind: instance.windowKindId, instanceId: String(session.instanceId), ownerPluginId: session.pluginId })) : [];
-    const spawned = (core.spawnedAppsRef.current ?? []).flatMap((entry) =>
-      (core.spawnedWorkspacesRef.current.read(entry)?.windows ?? []).map((instance) => ({ windowId: spawnedWindowInstanceIdV1(entry.id, instance.id), kind: instance.windowKindId, instanceId: String(entry.instanceId), ownerPluginId: entry.pluginId })),
-    );
-    return [...own, ...spawned];
+    const own = session ? sessionWindowInstances(session.app, core.extraWindowInstancesRef.current).map((instance) => ({ app: session.app, windowId: instance.id, kind: instance.windowKindId, instanceId: String(session.instanceId), ownerPluginId: session.pluginId })) : [];
+    const spawned = (core.spawnedAppsRef.current ?? []).flatMap((entry) => {
+      const app = core.loadedPlugins.find(plugin => plugin.handle.pluginId === entry.pluginId)?.manifest.apps.find(candidate => candidate.id === entry.appId);
+      return (core.spawnedWorkspacesRef.current.read(entry)?.windows ?? []).map(instance => ({
+        app, windowId: spawnedWindowInstanceIdV1(entry.id, instance.id), kind: instance.windowKindId, instanceId: String(entry.instanceId), ownerPluginId: entry.pluginId,
+      }));
+    });
+    return [...own, ...spawned].filter(window => core.mountedWindowIdsRef.current.has(window.windowId));
   };
-  const hasWindow = (windowId: string): boolean => core.mountedWindowIdsRef.current.has(windowId) || core.extraWindowInstancesRef.current.some((instance) => instance.id === windowId);
+  const hasWindow = (windowId: string): boolean => core.mountedWindowIdsRef.current.has(windowId);
   const chrome: AgentChromeV1 = {
     dispatch: core.dispatch,
     mountedWindowIds: () => core.mountedWindowIdsRef.current,
@@ -73,7 +78,8 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
       const run = declareAgentDispatchV1(action.args as object, humanApproved);
       const instanceId = core.sessionRef.current?.instanceId;
       const notice = sendLate;
-      answer = agentDispatchAnswerV1(run, core.onAction({ ...action, provenance: { origin: "agent", windowId, causedBy: null } })).then((fault) => {
+      const outcome = supersedeGateV1(core.sessionRef).allow().then<Readonly<{ kind: string; reason?: string }>>((allowed) => (allowed ? core.onAction({ ...action, provenance: { origin: "agent", windowId, causedBy: null } }) : { kind: "refused", reason: "the person kept the open document" }));
+      answer = agentDispatchAnswerV1(run, outcome).then((fault) => {
         if (fault === null && notice && instanceId !== undefined) run.reportedFinal(() => notice(String(instanceId), { kind: "state", state: { lateReplacement: { verb: "setActiveExample" } } }));
         return fault;
       });
@@ -189,12 +195,14 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
   core.applyAgentShellCommandRef.current = {
     observe: () => projectShellStateV1(view()),
     execute: (command, notice, approved) => {
+      const snapshot = view();
+      if (!acceptsEditorTargetV1(command, core, snapshot.windows)) return AGENT_SHELL_TARGET_FAULT;
       sendLate = notice;
       humanApproved = approved === true;
       answer = undefined;
       let fault: string | null = null;
       flushSync(() => {
-        fault = executeAgentShellCommandV1(command, host);
+        fault = executeAgentShellCommandV1(command, host, snapshot);
       });
       return fault ?? answer ?? null;
     },

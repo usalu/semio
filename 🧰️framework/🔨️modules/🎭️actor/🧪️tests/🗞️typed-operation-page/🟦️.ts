@@ -32,7 +32,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   type Message = { readonly name: string; readonly kind: "page" | "appFrame"; readonly lane?: number; readonly payload?: string; readonly appFrameTag?: number; readonly instanceId?: number };
   const fixture = JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️.json",import.meta.url), "utf8")) as {
     readonly page: { readonly pageMagic: string; readonly ackMagic: string; readonly headerBytes: number; readonly tokenBytes: number; readonly laneOffset: number; readonly lengthOffset: number; readonly maxPayloadBytes: number; readonly pageMagicFirstByte: number };
-    readonly lanes: readonly { readonly name: string; readonly tag: number }[];
+    readonly lanes: readonly { readonly name: string; readonly tag: number; readonly acknowledgedBy?: "receiver" }[];
     readonly invalidTags: readonly number[];
     readonly terminalTag: number;
     readonly faultTag: number;
@@ -85,7 +85,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(TYPED_OPERATION_LANE_TERMINAL).toBe(fixture.terminalTag);
       expect(TYPED_OPERATION_LANE_FAULT).toBe(fixture.faultTag);
       expect(TYPED_OPERATION_RESULT_LANE_MAX).toBe(Math.max(...fixture.lanes.map((lane) => lane.tag)));
-      expect(fixture.invalidTags.every((tag) => tag > TYPED_OPERATION_RESULT_LANE_MAX)).toBe(true);
+      expect(fixture.invalidTags.filter((tag) => fixture.lanes.some((lane) => lane.tag === tag))).toEqual([]);
     });
 
     it("reads every declared lane and refuses every declared invalid one", () => {
@@ -151,6 +151,10 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const token = fixture.shellMessageStream.token;
       for (const lane of fixture.lanes) {
         const page = typedOperationResult(shellMessage(token.receiver, encodePage(token, lane.tag, "{}")));
+        if (lane.acknowledgedBy === "receiver") {
+          expect(() => typedOperationPageAnswerV1(page), lane.name).toThrow("receiver");
+          continue;
+        }
         const answer = typedOperationPageAnswerV1(page);
         expect(answer.acknowledgement, lane.name).toEqual(page.acknowledgement);
         expect(answer.refused, lane.name).toBe(lane.tag === fixture.faultTag);

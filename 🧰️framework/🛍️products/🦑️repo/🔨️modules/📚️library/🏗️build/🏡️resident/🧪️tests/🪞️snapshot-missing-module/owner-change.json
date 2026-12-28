@@ -1,0 +1,1 @@
+{"old":"import './old.json';\n","repaired":"import './new.json';\n","replacement":"{}\n"}

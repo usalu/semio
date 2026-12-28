@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "profile": {
+    "version": 1,
+    "mode": "prototype",
+    "target": "aarch64-apple-darwin",
+    "producer": "artifact",
+    "operation": "test"
+  },
+  "context": {
+    "version": 1,
+    "compilerConfiguration": "/owner/.cargo/config.toml",
+    "buildDirectory": "/owner/build",
+    "targetDirectory": "/owner/target"
+  },
+  "compiler": [
+    "test",
+    "--no-run",
+    "--manifest-path",
+    "Cargo.toml",
+    "-p",
+    "owner-package"
+  ],
+  "steps": [
+    {
+      "id": "build",
+      "args": [
+        "test",
+        "--no-run",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "run",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--",
+        "--nocapture"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "list",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--",
+        "--list"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "nextest",
+      "args": [
+        "nextest",
+        "run",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "the-view-profile-named",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--profile",
+        "prototype"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "the-view-target-directory-named",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--target-dir",
+        "/owner/target"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "a-program-argument-after-the-delimiter",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--",
+        "--config",
+        "build.jobs=1"
+      ],
+      "expect": "admitted"
+    },
+    {
+      "id": "another-profile",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--release"
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "another-configuration",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--config",
+        "build.jobs=1"
+      ],
+      "expect": "refused"
+    },
+    {
+      "id": "another-target-directory",
+      "args": [
+        "test",
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "owner-package",
+        "--target-dir",
+        "/elsewhere"
+      ],
+      "expect": "refused"
+    }
+  ]
+}

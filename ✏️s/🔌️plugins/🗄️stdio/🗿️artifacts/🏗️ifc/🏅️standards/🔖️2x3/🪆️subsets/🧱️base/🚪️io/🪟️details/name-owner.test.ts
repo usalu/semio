@@ -1,0 +1,22 @@
+/** 🧪️ IFC2x3 declaration-bound worker Name edits own sparse undo and revision. */
+import {expect,test} from "bun:test";
+import Ajv from "ajv";
+import schema from "./name-owner.schema.json";
+import {readFile} from "node:fs/promises";
+import cases from "./name-owner-cases.json";
+import {decodeIfc2x3,encodeIfc2x3} from "../🟦️.ts";
+import {Ifc2x3NameOwner} from "./name-owner.ts";
+const source=async()=>decodeIfc2x3(await readFile(new URL("../../🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",import.meta.url)));
+test("wall Name edit undo redo and STEP roundtrip",async()=>{const snapshot=await source(),before=structuredClone(snapshot),owner=new Ifc2x3NameOwner(snapshot),revision=owner.revision;owner.setName(revision,BigInt(cases.entityId),cases.after);expect(owner.revision).not.toBe(revision);expect(()=>owner.setName(revision,17n,"stale")).toThrow();let edited=owner.snapshot();expect(edited.document.instances.find(x=>x.id===17n)!.entities[0]!.arguments[2]).toEqual({kind:"str",value:cases.after});expect(decodeIfc2x3(encodeIfc2x3(edited))).toEqual(edited);owner.undo(owner.revision);expect(owner.snapshot()).toEqual(before);owner.redo(owner.revision);expect(owner.snapshot()).toEqual(edited);expect(snapshot).toEqual(before);});
+test("unknown target and non-text source refuse",async()=>{const snapshot=await source(),owner=new Ifc2x3NameOwner(snapshot);expect(()=>owner.setName(owner.revision,999n,"x")).toThrow();const row=snapshot.document.instances.find(x=>x.id===17n)!;row.entities[0]!.arguments[2]={kind:"int",value:2n};const bad=new Ifc2x3NameOwner(snapshot);expect(()=>bad.setName(bad.revision,17n,"x")).toThrow();});
+
+test("unset, cross-owner revisions, isolated snapshots and redo invalidation",async()=>{const snapshot=await source(),a=new Ifc2x3NameOwner(snapshot),b=new Ifc2x3NameOwner(snapshot);expect(()=>a.setName(b.revision,17n,"foreign")).toThrow();const exposed=a.snapshot();exposed.document.instances.find(x=>x.id===17n)!.entities[0]!.arguments[2]={kind:"str",value:"external"};a.setName(a.revision,17n,null);expect(a.snapshot().document.instances.find(x=>x.id===17n)!.entities[0]!.arguments[2]).toEqual({kind:"unset"});const old=a.revision;a.undo(old);expect(()=>a.redo(old)).toThrow();a.setName(a.revision,17n,"replacement");expect(a.canRedo).toBe(false);expect(()=>a.redo(a.revision)).toThrow();});
+test("duplicate identity cannot be targeted",async()=>{const snapshot=await source(),duplicate=structuredClone(snapshot.document.instances.find(x=>x.id===17n)!);snapshot.document.instances.push(duplicate);const owner=new Ifc2x3NameOwner(snapshot);expect(()=>owner.setName(owner.revision,17n,"x")).toThrow();expect(owner.canUndo).toBe(false);});
+
+test("closed neutral Name request schema",async()=>{const owner=new Ifc2x3NameOwner(await source()),valid=new Ajv().compile(schema);expect(valid({operation:"setName",revision:owner.revision,entityId:"17",value:"Worker Wall"})).toBe(true);expect(valid({operation:"setName",revision:owner.revision,entityId:"17",value:"Worker Wall",extra:true})).toBe(false);expect(valid({operation:"undo",revision:owner.revision})).toBe(true);expect(valid({operation:"setFileName",revision:owner.revision,value:"worker.ifc"})).toBe(true);});
+
+test("set undo and redo return sparse authoritative values",async()=>{const owner=new Ifc2x3NameOwner(await source());expect(owner.setName(owner.revision,17n,"New")).toEqual({id:17n,value:"New"});expect(owner.undo(owner.revision)).toEqual({id:17n,value:"Placed Wall"});expect(owner.redo(owner.revision)).toEqual({id:17n,value:"New"});});
+
+test("header and entity changes share one reversible history",async()=>{const owner=new Ifc2x3NameOwner(await source()),before=owner.snapshot(),change=owner.setFileName(owner.revision,"worker.ifc");expect(change).toEqual({kind:"header",field:"fileName",value:"worker.ifc"});owner.setName(owner.revision,17n,"Other");expect(owner.undo(owner.revision)).toEqual({id:17n,value:"Placed Wall"});const undoHeader=owner.undo(owner.revision);expect(undoHeader).toMatchObject({kind:"header"});expect(owner.snapshot()).toEqual(before);expect(owner.redo(owner.revision)).toEqual(change);expect(owner.redo(owner.revision)).toEqual({id:17n,value:"Other"});});
+
+test("header rejects stale revisions and unpaired surrogates",async()=>{const owner=new Ifc2x3NameOwner(await source()),revision=owner.revision;expect(()=>owner.setFileName(revision,String.fromCharCode(0xd800))).toThrow();expect(owner.revision).toBe(revision);owner.setFileName(revision,"ok.ifc");expect(()=>owner.setFileName(revision,"stale.ifc")).toThrow();});

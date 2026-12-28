@@ -72,7 +72,7 @@ fn fullscreen_and_utility_painters_publish_reacts_pressed_buttons_on_their_actua
     let mut cursor = ShellChromeChildCursor::default();
     for utility in &utilities {
         loop {
-            match render_utility_node_step(&mut cursor, &mut chrome, &mut draw, &mut atlas, &icons, &mut input, &theme, x, 0.0, theme.control_height, utility, &HashMap::new()).expect("utility paint") {
+            match render_utility_node_step(&mut cursor, &mut chrome, &mut draw, &mut atlas, &icons, &mut input, &theme, x, 0.0, theme.control_height, semantics["utility"]["window"].as_str().unwrap(), utility, &HashMap::new()).expect("utility paint") {
                 Some((next_x, _)) => {
                     x = next_x;
                     break;

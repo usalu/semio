@@ -1,9 +1,9 @@
 /** 🎯️ The focused program, history, time travel, introduction and tutorial state of the focus and input hook. */
 import { shouldStartIntroduction } from "@semio-tech/ui/introduction";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, type TutorialDefinition } from "@semio-tech/framework";
-import { focusedProgramKeyV1, focusedProgramV1, programEntriesV1, programHistoryKeyV1, programHistoryProjectionV1, programHistoryProjectionsRetainedV1, spawnedBridgeCensusV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { createHubIdentitySettleV1, createInputLedgerV1, createRefusalNoticeThrottleV1, createVersionedRegisterV1, inputAwaitsHubIdentityV1, type HubIdentityGateV1, type VersionedRegisterCellV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { programModeIdV1, focusedProgramKeyV1, focusedProgramV1, programEntriesV1, programHistoryKeyV1, programHistoryProjectionV1, programHistoryProjectionsRetainedV1, spawnedBridgeCensusV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { createToolRegistersV1, createHubIdentitySettleV1, createInputLedgerV1, createRefusalNoticeThrottleV1, createVersionedRegisterV1, inputAwaitsHubIdentityV1, type HubIdentityGateV1, type VersionedRegisterCellV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { claimShellInputSequenceBaseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { readStoredIntroductionSeen } from "@semio-tech/ui-react";
 import { resolveAppSurfaceSessionFactory } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
@@ -108,7 +108,8 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const subscribeToolRunPanel = useCallback((listener: () => void) => toolRunPanelStore?.subscribeRevision(listener) ?? (() => undefined), [toolRunPanelStore]);
   const toolRunPanelNode = useSyncExternalStore(subscribeToolRunPanel, () => (toolRunPanelStore === null ? null : builtNodeStoreCacheRef.current.nodeOf(toolRunPanelStore)), () => null) ?? undefined;
   const focusedToolMeasuresByToolId = useMemo(() => programEntriesV1(toolMeasuresByToolId, focusedSpawnedId, spawnedIds), [toolMeasuresByToolId, focusedSpawnedId, spawnedIds]);
-  const focusedModeId = focusedSpawnedId !== null && focusedApp !== null ? (activeSpawnedEntry ? spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.activeModeId ?? focusedApp.id : focusedApp.id) : (session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "");
+  const selectedMode = focusedSpawnedId === null ? session?.viewState.activeModeId : activeSpawnedEntry ? spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.activeModeId : undefined;
+  const focusedModeId = focusedApp ? programModeIdV1(focusedApp, selectedMode) : "";
   /** 🧾️ The history the History panel, the undo/redo controls, the uncommitted-edit count and
    * `data-history-json` all read: the FOCUSED program's own, because that is the document the user
    * is editing. While a spawned editor owns the canvas the session's ledger is still kept — it is
@@ -249,7 +250,7 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   core.activeUtilityByWindowIdRef = activeUtilityByWindowIdRef;
   activeUtilityByWindowIdRef.current = activeUtilityByWindowId;
   const activeToolIdRef = useRef(activeToolId);
-  activeToolIdRef.current = activeToolId;
+
   //#region 🎯️InputLedger
   /** 🎯️ The Input Causality Ledger (ticket 26/09/16/INPUT-CAUSALITY-LEDGER): `onAction` is its one funnel —
    * every input becomes an entry and reaches `applied | refused(reason) | superseded`, never a silent
@@ -270,7 +271,21 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
    * store slices (`activeUtilityByWindowId`, `activeToolId`) stay the RENDERED value; these cells carry
    * the generation. One cell per window instance, minted lazily off the current value. */
   const utilityGenerationByWindowRef = useRef(new Map<string, VersionedRegisterCellV1<string | null>>());
-  const toolRegisterRef = useRef(createVersionedRegisterV1<string | null>(activeToolId ?? null));
+  const toolRegisters = useMemo(createToolRegistersV1, []);
+  const focusedKey = focusedProgramKeyV1(focusedProgram);
+  const toolCell = toolRegisters.forApp(focusedKey);
+  const toolRegisterRef = useRef(toolCell);
+  const focusChanged = toolRegisterRef.current !== toolCell;
+  activeToolIdRef.current = focusChanged ? toolCell.read().value : activeToolId;
+  useLayoutEffect(() => {
+    toolRegisterRef.current = toolCell;
+    const live = new Set(liveBindings.map(entry => focusedProgramKeyV1(focusedProgramV1(null, entry))));
+    live.add(focusedProgramKeyV1(focusedProgramV1(session ? { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId } : null, null)));
+    live.add(focusedKey);
+    toolRegisters.retain(live);
+    if (focusChanged) dispatch({ type: "SET_ACTIVE_TOOL", toolId: toolCell.read().value });
+    else if (toolCell.read().value !== activeToolId) toolCell.write(activeToolId, null);
+  }, [toolRegisters, focusedKey, toolCell, focusChanged, activeToolId, spawnedRosterKey, session, dispatch]);
   /** 🔢️ Bumped after every APPLIED register write — a write that leaves the VALUE unchanged (the picker's
    * `utilityId: ""` resync while nothing is armed) moves the generation without moving the store, and the
    * widgets that stamp `expectedGeneration` must still re-render to read the new one. */
@@ -294,5 +309,5 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
       delete (globalThis as { __semioInputLedger?: unknown }).__semioInputLedger;
     };
   }, [tutorialRecorderAvailable]);
-  return { utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
+  return { toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, historyUndoBlock, historyRedoBlock, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor };
 }

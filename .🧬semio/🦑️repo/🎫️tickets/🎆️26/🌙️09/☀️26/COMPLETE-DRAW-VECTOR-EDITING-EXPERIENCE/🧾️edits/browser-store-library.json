@@ -1,0 +1,91 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: document library",
+ "after": [
+  "browser-store-lane",
+  "new-drawing"
+ ],
+ "complete": false,
+ "note": "Start view and menu of the documents kept in this browser (new 🧱️elements/📚️DocumentLibrary). Apply after browser-store-lane. Gated by VITE_S_BROWSER_STORE=1. Never run in the app.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from \"../../../../🎬️media/📤️file/🟦️.ts\";\n",
+   "replace": "import { declaredMediaFileExportV1, declaredNaturalMediaFileExportV1, downloadDeclaredMediaFileV1, deliverNaturalMediaFileV1, type MediaFileExportActionIdV1 } from \"../../../../🎬️media/📤️file/🟦️.ts\";\nimport { documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { readViteSEnv } from \"../../🔐️identity-binding/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "  const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);\n",
+   "replace": "  const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);\n  documentLibraryViewV1.bind(shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")) ? {\n    programs: () => core.loadedPluginsRef.current.flatMap(({ handle, manifest }) => manifest.apps.map((app) => ({ handle, app }))),\n    primaryApp: () => core.sessionRef.current?.app ?? null,\n    attach: async (handle, app, instanceId, documentId, key) => {\n      const primary = core.sessionRef.current, schema = app.io?.artifactSchema;\n      if (primary === null || schema === undefined) return null;\n      return core.openDocumentRef.current({ documentId, schema }, [{ kind: \"browser\", dataClass: \"persistedLocalOnly\", key }], { plugin: handle, session: { pluginId: handle.pluginId, app, instanceId, viewState: spawnedProgramViewStateV1(primary.viewState, app) } });\n    },\n    publish: (handle, app, instanceId, name, task) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, () => !task.signal.aborted),\n    close: (receipt) => core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId),\n    destroy: async (handle, instanceId) => {\n      await core.documentAttachmentLane(handle, instanceId).drain();\n      await handle.destroyApp(instanceId);\n    },\n    transfer: async (name, signal, run) => {\n      if (!beginDocumentTransferV1(transferInFlightRef)) {\n        notifyDocumentTransfer(\"transfer-busy\", name, \"info\");\n        throw new Error(\"browser-document.busy\");\n      }\n      const task = trackDocumentTransfer(name, core.sessionRef.current?.pluginId ?? \"open-file\");\n      const cancel = (): void => task.cancel();\n      signal.addEventListener(\"abort\", cancel, { once: true });\n      if (signal.aborted) task.cancel();\n      try {\n        await settleProgramRetirements();\n        await run(task);\n      } finally {\n        signal.removeEventListener(\"abort\", cancel);\n        task.finish();\n        transferInFlightRef.current = false;\n      }\n    },\n  } : null);\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+   "find": "import { LocalFilesV1 } from \"../../🗂️local-catalog/📂️files/🟦️.tsx\";\n",
+   "replace": "import { LocalFilesV1 } from \"../../🗂️local-catalog/📂️files/🟦️.tsx\";\nimport { ShellDocumentLibraryV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+   "find": "      <div className=\"flex h-full min-h-0 flex-col overflow-hidden\">\n        {studioHomeBar}\n",
+   "replace": "      <div className=\"relative flex h-full min-h-0 flex-col overflow-hidden\">\n        <ShellDocumentLibraryV1 locale={uiLocale} />\n        {studioHomeBar}\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx",
+   "find": "import { type UISearchItem } from \"../../../🔎️ShellSearch/🟦️.tsx\";\n",
+   "replace": "import { type UISearchItem } from \"../../../🔎️ShellSearch/🟦️.tsx\";\nimport { documentLibraryMenuEntriesV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx",
+   "find": "    return items;\n  }, [activeWindowId,",
+   "replace": "    items.push(...documentLibraryMenuEntriesV1(uiLocale).map(({ category, ...entry }) => ({ ...entry, category: shellLabel(\"ui.search.category.hostApp\"), menu: { category } })));\n    return items;\n  }, [activeWindowId,"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
+   "find": "const persistToFolder = resolvedBindings.some((binding) => binding.kind === \"folder\");",
+   "replace": "const persistToFolder = resolvedBindings.some((binding) => binding.kind === \"folder\" || binding.kind === \"browser\");"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts",
+   "find": "export function readViteSEnv(name: \"VITE_S_HUB_URL\" | \"VITE_S_DATA_DIR\"): string | undefined {",
+   "replace": "export function readViteSEnv(name: \"VITE_S_HUB_URL\" | \"VITE_S_DATA_DIR\" | \"VITE_S_BROWSER_STORE\"): string | undefined {"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🔑️persistence-binding/🟦️.ts",
+   "find": "  | { readonly kind: \"browser\"; readonly dataClass: \"persistedLocalOnly\" }\n",
+   "replace": "  | { readonly kind: \"browser\"; readonly dataClass: \"persistedLocalOnly\"; readonly key?: string }\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/persistence-data-class/🔣️.json",
+   "find": "              \"const\": \"browser\"\n            },\n",
+   "replace": "              \"const\": \"browser\"\n            },\n            \"key\": {\n              \"type\": \"string\",\n              \"minLength\": 1\n            },\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "browserArchiveLaneV1().request(state.config.documentId,",
+   "replace": "browserArchiveLaneV1().request(binding.key ?? state.config.documentId,"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "browserArchiveLaneV1().watch(state.config.documentId,",
+   "replace": "browserArchiveLaneV1().watch(binding.key ?? state.config.documentId,"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "find": "const engineTestSuites = [\n",
+   "replace": "const engineTestSuites = [\n  elementSuite(\"📚️DocumentLibrary\", \"🧩️component\", \"tsx\"),\n"
+  }
+ ]
+}

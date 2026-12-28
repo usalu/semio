@@ -525,6 +525,14 @@ pub struct ExtensionProps {
 semio_framework_value::native_json_codec!{
 #[borrowed_json(protocol="crate::projection::KernelJson")]
 #[value(rename_all = "camelCase")]
+pub struct TableCellCoordinate {
+    pub row: u32,
+    pub column: u32,
+}
+}
+semio_framework_value::native_json_codec!{
+#[borrowed_json(protocol="crate::projection::KernelJson")]
+#[value(rename_all = "camelCase")]
 pub struct TableProps {
     pub label: Label,
     pub columns: semio_ui_contract::UiFixedList<Label>,
@@ -539,9 +547,17 @@ pub struct TableProps {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub column_window: Option<TreeWindow>,
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_rows: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub frozen_columns: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub keyboard_end: Option<TableCellCoordinate>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub interaction_domain: Option<semio_ui_contract::UiText>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub granularity: Option<semio_ui_contract::UiText>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub row_headers: Option<bool>,
 }
 }
 semio_framework_value::native_json_codec!{
@@ -555,6 +571,8 @@ pub struct TableRowProps {
     pub target: Option<RowTarget>,
     #[value(default, skip_serializing_if = "semio_ui_contract::UiFixedList::is_empty")]
     pub cell_ids: semio_ui_contract::UiFixedList<semio_ui_contract::UiText>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub header: Option<Label>,
 }
 }
 semio_framework_value::native_json_codec!{

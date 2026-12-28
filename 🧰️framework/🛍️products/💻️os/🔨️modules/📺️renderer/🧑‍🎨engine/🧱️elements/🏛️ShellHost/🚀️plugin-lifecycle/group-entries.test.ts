@@ -1,9 +1,14 @@
-import { expect,test } from "bun:test";
+import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { Database } from "bun:sqlite";
 import fixtureSchema from "./group-entries.schema.json" with { type: "json" };
 import cases from "./group-entries.cases.json";
+import discoveries from "./group-discovery.cases.json";
 import { availableGroupEntries, listGroupEntries, mergeDiscoveredGroupEntries, pluginGroupEntries } from "./group-entries.ts";
+
+for (const row of discoveries) test(row.name, () => {
+  expect(mergeDiscoveredGroupEntries(row.retained, row.source)).toEqual(row.expected);
+});
 
 test("the group vectors follow their authored schema", () => { expect(new Ajv().validate(fixtureSchema, cases)).toBe(true); });
 
@@ -12,15 +17,22 @@ const availableShape = new Ajv().compile({
   items: { type: "object", required: ["pluginId","moduleUrl"], properties: { pluginId: { type: "string" }, moduleUrl: { type: "string" } } },
 });
 
+function projectGroup(row: (typeof cases)[number]) {
+  const loaded = row.loaded.map(item => ({
+    handle: { pluginId: item.pluginId },
+    manifest: {
+      tags: "tags" in item ? item.tags : undefined,
+      dependencies: "dependencies" in item ? item.dependencies : undefined,
+    },
+    ...("catalogModule" in item ? { catalogModule: item.catalogModule } : {}),
+  }));
+  const retained = mergeDiscoveredGroupEntries(row.retained, row.discovered ?? []);
+  return pluginGroupEntries(row.catalog, retained, loaded, new Map(row.loaded.map(({ pluginId, moduleUrl }) => [pluginId, moduleUrl])));
+}
+
 for (const row of cases) {
   test(row.name, () => {
-    const loaded = row.loaded.map(({ pluginId,tags,dependencies,...other }) => ({
-      handle: { pluginId },
-      manifest: { pluginId,tags,dependencies },
-      ...('catalogModule' in other ? { catalogModule: other.catalogModule } : {}),
-    }));
-    const retained = mergeDiscoveredGroupEntries(row.retained, row.discovered ?? []);
-    const rows = pluginGroupEntries(row.catalog,retained,loaded as never,new Map(row.loaded.map(({ pluginId, moduleUrl }) => [pluginId, moduleUrl])));
+    const rows = projectGroup(row);
     expect(rows).toEqual(row.expected);
     expect(availableShape(rows)).toBe(true);
   });
@@ -56,19 +68,32 @@ test("SQLite independently confirms loaded tag precedence for local entries", ()
   const database = new Database(":memory:");
   try {
     for (const row of cases) {
-      const entries = pluginGroupEntries(row.catalog, mergeDiscoveredGroupEntries(row.retained, row.discovered ?? []), row.loaded.map(item => ({ handle: { pluginId: item.pluginId }, manifest: item, ...("catalogModule" in item ? { catalogModule: item.catalogModule } : {}) })) as never, new Map(row.loaded.map(({ pluginId, moduleUrl }) => [pluginId, moduleUrl])));
-      const known = [...row.catalog, ...row.retained, ...(row.discovered ?? [])].map(entry => ({ id: entry.pluginId, tags: entry.tags ?? null }));
-      const live = row.loaded.filter(entry => !("catalogModule" in entry)).map(entry => ({ id: entry.pluginId, tags: entry.tags ?? null }));
+      const entries = projectGroup(row);
+      const live = row.loaded.filter(entry => !("catalogModule" in entry));
       const oracle = database.query(`
-        WITH candidates AS (
-          SELECT json_extract(value,'$.id') id, json_extract(value,'$.tags') tags, 0 precedence, key
-          FROM json_each(?1) WHERE json_type(value,'$.tags') != 'null'
-          UNION ALL
-          SELECT json_extract(value,'$.id'), json_extract(value,'$.tags'), 1, key FROM json_each(?2)
-        )
-        SELECT id, (SELECT tags FROM candidates WHERE candidates.id = ids.id ORDER BY precedence DESC, key DESC LIMIT 1) tags
-        FROM (SELECT DISTINCT json_extract(value,'$.id') id FROM json_each(?3)) ids ORDER BY id
-      `).all(JSON.stringify(known), JSON.stringify(live), JSON.stringify(entries.map(entry => ({ id: entry.pluginId })))) as { id: string; tags: string | null }[];
+        WITH
+          retained AS (SELECT value ->> '$.pluginId' id, value ->> '$.moduleUrl' url, value ->> '$.tags' tags FROM json_each(?2)),
+          discovered AS (SELECT value ->> '$.pluginId' id, value ->> '$.moduleUrl' url, value ->> '$.tags' tags FROM json_each(?3)),
+          source AS (
+            SELECT *, url || CASE WHEN instr(url, '?') THEN '&v=' ELSE '?v=' END stamp_prefix FROM discovered
+          ),
+          candidates AS (
+            SELECT value ->> '$.pluginId' id, value ->> '$.tags' tags, 0 precedence FROM json_each(?1)
+            UNION ALL SELECT id, tags, 1 FROM retained
+            UNION ALL
+            SELECT source.id, coalesce(source.tags, retained.tags), 2
+            FROM source
+            LEFT JOIN retained ON retained.id = source.id AND (
+              retained.url = source.url
+              OR (instr(retained.url, source.stamp_prefix) = 1
+                AND length(retained.url) > length(source.stamp_prefix)
+                AND substr(retained.url, length(source.stamp_prefix) + 1) NOT GLOB '*[^0-9]*')
+            )
+            UNION ALL SELECT value ->> '$.pluginId', value ->> '$.tags', 3 FROM json_each(?4)
+          ),
+          ranked AS (SELECT id, tags, row_number() OVER (PARTITION BY id ORDER BY precedence DESC) rank FROM candidates)
+        SELECT id, tags FROM ranked WHERE rank = 1 ORDER BY id
+      `).all(JSON.stringify(row.catalog), JSON.stringify(row.retained), JSON.stringify(row.discovered ?? []), JSON.stringify(live)) as { id: string; tags: string | null }[];
       expect(entries.map(entry => ({ id: entry.pluginId, tags: entry.tags ?? null })).sort((a,b) => a.id.localeCompare(b.id))).toEqual(oracle.map(entry => ({ id: entry.id, tags: entry.tags === null ? null : JSON.parse(entry.tags) })));
     }
   } finally { database.close(); }

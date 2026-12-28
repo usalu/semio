@@ -58,8 +58,12 @@ impl<'a> XlsxCalculationCursor<'a> {
         if !index.is_complete() { return None; }
         let XlsxCalculationIndex { before, workbook, cells, before_cells, .. } = index;
         let unchanged_bindings = old_names == names && before.date_1904 == workbook.date_1904 && before.sheets.iter().map(|sheet| &sheet.name).eq(workbook.sheets.iter().map(|sheet| &sheet.name));
-        let calc = Calc { workbook, before: Some(before), names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: Default::default(), visiting: Default::default(), visiting_names: Default::default(), origin: Default::default(), lambda_depth: Default::default(), budget: None };
+        let calc = Calc { workbook, before: Some(before), names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: Default::default(), visiting: Default::default(), visiting_names: Default::default(), origin: Default::default(), lambda_depth: Default::default(), budget: None, subtotal: None };
         Some(Self { calc, arrays: array_mode, sheet: 0, cell: 0 })
+    }
+
+    pub(super) fn bind_subtotal_sources(&mut self, authored: Option<(&'a super::XlsxSnapshot, &'a super::XlsxSnapshot)>) {
+        self.calc.subtotal = authored.map(|(before, current)| super::SubtotalScope { before, current, old_rows: Default::default(), new_rows: Default::default() });
     }
 
     pub fn affected_arrays(&self) -> Vec<usize> {

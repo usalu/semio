@@ -1,18 +1,35 @@
 //! 🧪️ Shared selection vectors projected into native semantic controls.
 use super::*;
 
+/// 🧹️ Returns the values of dropped trees to the arena, as the runtime's maintenance turns do between renders.
+fn drain() {
+    while !semio_ui_contract::close_ui_value_page_with_grant(64, 4096).expect("value retirement queue stays valid").complete {}
+}
+
+/// 🗂️ Every tab that shows controls of the selected layers.
+fn tabs(document: &RasterDocument, config: &RasterConfig, ids: &[String], labels: &RasterPlayLabels) -> Vec<BuiltNode> {
+    [render(document, config, ids, labels), render_arrange(document, config, ids, labels), render_selection(document, config, ids, labels), render_filter(document, config, ids, labels), render_colors(config, ids, labels)].into_iter().map(Result::unwrap).collect()
+}
+
+/// 🔤️ The projections of the tabs under one root, retiring their trees.
+fn projected(trees: Vec<BuiltNode>) -> String {
+    let children: Vec<String> = trees.into_iter().map(|tree| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap()).collect();
+    drain();
+    format!(r#"{{"key":"","component":{{}},"children":[{}]}}"#, children.join(","))
+}
+
 #[test]
 fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel").expect("a layer kind"));
     let id = layer_node_id(&document.layers[0]).to_owned();
     for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
         for row in fixture["cases"].as_array().unwrap() {
             let config = RasterConfig { filter_kind: row["filter"].as_str().unwrap().into(), filter_params: Some(semio_framework_value::DslValue::from(row["params"].clone())), ..Default::default() };
-            let tree = render(&document, &config, &[id.clone()], labels).unwrap();
-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let tree = tabs(&document, &config, &[id.clone()], labels);
+            let text = projected(tree);
             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
             let mut pending = vec![&projection];
             let mut amount_found = false;
@@ -57,13 +74,13 @@ fn inspector_pixel_actions_match_the_neutral_semantic_contract() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
     for kind in ["pixel", "group"] {
         let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-        document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind));
+        document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind).expect("a layer kind"));
         let id = layer_node_id(&document.layers[0]).to_owned();
         for (locale, labels) in [("en", &RasterPlayLabels::NATIVE_EN), ("de", &RasterPlayLabels::NATIVE_DE)] {
             for target in ["pixels", "mask"] {
                 let config = RasterConfig { paint_target: target.into(), ..Default::default() };
-                let tree = render(&document, &config, &[id.clone()], labels).unwrap();
-                let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+                let tree = tabs(&document, &config, &[id.clone()], labels);
+                let text = projected(tree);
                 let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
                 for row in fixture["actions"].as_array().unwrap() {
                     let key = format!("raster-inspector.{}", row["key"].as_str().unwrap());
@@ -100,9 +117,9 @@ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
             }
             let expected = &fixture["singlePixelSections"][if case.get("mask").is_some() { "masked" } else { "unmasked" }];
             let config = RasterConfig { paint_target: expected["paintTarget"].as_str().unwrap().into(), ..Default::default() };
-            let node = render(&document, &config, &ids, labels).unwrap();
+            let node = tabs(&document, &config, &ids, labels);
             if ids.len() == 1 {
-                let mut pending = vec![&node];
+                let mut pending: Vec<&BuiltNode> = node.iter().collect();
                 let mut found = 0;
                 while let Some(item) = pending.pop() {
                     if let Some(section) = item.key.as_str().strip_prefix(&format!("{ROOT}.")).and_then(|key| expected["sections"].get(key)) {
@@ -114,7 +131,7 @@ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
                 }
                 assert_eq!(found, expected["sections"].as_object().unwrap().len());
             }
-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+            let text = projected(node);
             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
             let mut pending = vec![&projection];
             while let Some(node) = pending.pop() {
@@ -160,7 +177,7 @@ async fn inspector_mask_dimensions_resolve_the_attached_image() {
     let bytes=encoder.into_result().unwrap().data;
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
     document.assets.insert("mask".into(),semio_s_artifact_raster_raster_io::mint_raster_asset_child("mask",&semio_s_artifact_raster_raster_model::RasterImageAsset {mime:"image/png".into(),data:bytes})).unwrap();
-    let mut layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel");
+    let mut layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel").expect("a layer kind");
     if let RasterLayerNode::Pixel {mask,..}=&mut layer {*mask=Some(semio_s_artifact_raster_raster_model::RasterLayerMask {enabled:true,linked:true,invert:false,width:None,height:None,image_key:Some("mask".into()),transform:semio_s_artifact_raster_raster_model::RasterTransform::default()});}
     document.layers.push(layer);
     let resolved=[value(&document.layers[0],"maskWidth",&document),value(&document.layers[0],"maskHeight",&document)];
@@ -174,11 +191,11 @@ fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
     let editing:serde_json::Value=serde_json::from_str(include_str!("../../../../🎛️controls/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+    let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment").expect("a layer kind");
     let id=layer_node_id(&layer).to_owned();document.layers.push(layer);
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
-        let tree=render(&document,&RasterConfig::default(),&[id.clone()],labels).unwrap();
-        let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        let tree=tabs(&document, &RasterConfig::default(), &[id.clone()], labels);
+        let text=projected(tree);
         let projection:serde_json::Value=serde_json::from_str(&text).unwrap();let mut pending=vec![&projection];let mut controls=0;
         while let Some(node)=pending.pop() {
             if let Some(parameter) = ["brightness", "contrast"].into_iter().find(|parameter| node["key"] == format!("raster-inspector.{parameter}.input")) {
@@ -205,10 +222,10 @@ fn inspector_offers_localized_merge_only_for_supported_sibling_selection() {
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["cases"][0]["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
         for ids in [vec!["upper".to_owned()],vec!["outside".to_owned()],vec!["lower".to_owned(),"upper".to_owned()],vec![]] {
-            let tree=render(&document,&RasterConfig::default(),&ids,labels).unwrap();
-            let mut pending=vec![&tree];let mut disabled=None;
+            let tree=tabs(&document, &RasterConfig::default(), &ids, labels);
+            let mut pending: Vec<&BuiltNode>=tree.iter().collect();let mut disabled=None;
             while let Some(node)=pending.pop() {if node.key.as_str()=="raster-inspector.merge-down" {disabled=Some(node.disabled);}pending.extend(node.children.iter());}
-            let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let text=projected(tree);
             assert_eq!(text.contains("mergeDown"),ids.len()==1);
             if ids.len()==1 {
                 assert!(text.contains(fixture["labels"][locale].as_str().unwrap()));assert!(text.contains(fixture["hints"][locale].as_str().unwrap()));
@@ -226,8 +243,8 @@ fn inspector_offers_every_other_group_as_a_keyboard_drop_target() {
     let layers=serde_json::json!([group("home",serde_json::json!([group("moved",serde_json::json!([group("inner",serde_json::json!([]))]))])),group("away",serde_json::json!([]))]);
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&layers.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for (labels,title) in [(&RasterPlayLabels::NATIVE_EN,"Move into away"),(&RasterPlayLabels::NATIVE_DE,"In away verschieben")] {
-        let tree=render(&document,&RasterConfig::default(),&["moved".to_owned()],labels).unwrap();
-        let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        let tree=tabs(&document,&RasterConfig::default(),&["moved".to_owned()],labels);
+        let text=projected(tree);
         assert!(text.contains(title),"{text}");
         for absent in ["move-into.home","move-into.moved","move-into.inner"] {assert!(!text.contains(absent),"{absent}: {text}");}
     }
@@ -241,8 +258,8 @@ fn inspector_protection_controls_follow_the_neutral_capabilities() {
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for labels in [&RasterPlayLabels::NATIVE_EN,&RasterPlayLabels::NATIVE_DE] {
         for case in fixture["cases"].as_array().unwrap() {
-            let tree=render(&document,&RasterConfig::default(),&[case["id"].as_str().unwrap().into()],labels).unwrap();
-            let mut pending=vec![&tree];let mut lock_found=false;
+            let tree=tabs(&document,&RasterConfig::default(),&[case["id"].as_str().unwrap().into()],labels);
+            let mut pending: Vec<&BuiltNode>=tree.iter().collect();let mut lock_found=false;
             while let Some(node)=pending.pop() {
                 let key=node.key.as_str();
                 let enabled=match key {
@@ -255,7 +272,7 @@ fn inspector_protection_controls_follow_the_neutral_capabilities() {
                 if let Some(enabled)=enabled {assert_eq!(node.disabled,!enabled,"{} {key}",case["id"]);}
                 pending.extend(node.children.iter());
             }
-            let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let text=projected(tree);
             assert!(lock_found);assert!(text.contains(labels.locked.as_str()));
         }
     }
@@ -271,16 +288,16 @@ fn inspector_layer_actions_are_localized_and_protection_aware() {
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
         for case in protection["cases"].as_array().unwrap() {
             let id=case["id"].as_str().unwrap();
-            let tree=render(&document,&RasterConfig::default(),&[id.into()],labels).unwrap();
+            let tree=tabs(&document, &RasterConfig::default(), &[id.into()], labels);
             for action in fixture["layerActions"].as_array().unwrap() {
-                let key=format!("raster-inspector.{}",action["key"].as_str().unwrap());let mut pending=vec![&tree];let mut found=false;
+                let key=format!("raster-inspector.{}",action["key"].as_str().unwrap());let mut pending: Vec<&BuiltNode>=tree.iter().collect();let mut found=false;
                 while let Some(node)=pending.pop() {
                     if node.key.as_str()==key {found=true;let enabled=if action["key"]=="duplicate" {!case["expected"]["inherited"].as_bool().unwrap()}else{case["expected"]["structural"].as_bool().unwrap()};assert_eq!(node.disabled,!enabled,"{id} {key}");}
                     pending.extend(node.children.iter());
                 }
                 assert!(found,"{key}");
             }
-            let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let text=projected(tree);
             let projection:serde_json::Value=serde_json::from_str(&text).unwrap();let mut pending=vec![&projection];
             while let Some(node)=pending.pop() {
                 for action in fixture["layerActions"].as_array().unwrap() {if node["key"]==format!("raster-inspector.{}",action["key"].as_str().unwrap()) {assert_eq!(node["component"]["target"]["activation"],action["command"]);assert_eq!(node["component"]["target"]["args"]["layerId"],id);assert!(node.to_string().contains(action["labels"][locale].as_str().unwrap()));}}
@@ -288,7 +305,7 @@ fn inspector_layer_actions_are_localized_and_protection_aware() {
             }
         }
         for ids in [vec![],vec!["outside".into(),"editable-pixel".into()]] {
-            let tree=render(&document,&RasterConfig::default(),&ids,labels).unwrap();let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();assert!(!text.contains("duplicateLayer"));assert!(!text.contains("deleteLayer"));
+            let tree=tabs(&document, &RasterConfig::default(), &ids, labels);let text=projected(tree);assert!(!text.contains("duplicateLayer"));assert!(!text.contains("deleteLayer"));
         }
     }
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
@@ -299,10 +316,10 @@ fn inspector_layer_transform_controls_use_localized_commit_bindings(){
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/📐️change-layer-transform/🧪️tests/🔣️.json")).unwrap();
     for kind in ["pixel","group"] {
-        let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind));let id=layer_node_id(&document.layers[0]).to_owned();
+        let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind).expect("a layer kind"));let id=layer_node_id(&document.layers[0]).to_owned();
         for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
-            let tree=render(&document,&RasterConfig::default(),&[id.clone()],labels).unwrap();
-            let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let tree=tabs(&document, &RasterConfig::default(), &[id.clone()], labels);
+            let text=projected(tree);
             let projection:serde_json::Value=serde_json::from_str(&text).unwrap();let mut pending=vec![&projection];let mut found=0;
             while let Some(node)=pending.pop(){
                 for row in fixture["controls"].as_array().unwrap(){let field=row["field"].as_str().unwrap();if node["key"]==format!("raster-inspector.{field}.input"){
@@ -321,11 +338,11 @@ fn inspector_exposes_semantic_selection_actions() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel").expect("a layer kind"));
     let id = layer_node_id(&document.layers[0]).to_owned();
     for (locale, labels) in [("en", &RasterPlayLabels::NATIVE_EN), ("de", &RasterPlayLabels::NATIVE_DE)] {
-        let tree = render(&document, &RasterConfig::default(), &[id.clone()], labels).unwrap();
-        let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        let tree = tabs(&document, &RasterConfig::default(), &[id.clone()], labels);
+        let text = projected(tree);
         let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
         for row in fixture["selectionActions"].as_array().unwrap() {
             let key = format!("raster-inspector.{}", row["key"].as_str().unwrap());
@@ -347,60 +364,64 @@ fn inspector_exposes_semantic_selection_actions() {
 }
 
 #[test]
-fn inspector_offers_document_sections_only_without_a_selection() {
+fn image_panel_offers_the_document_sections_with_any_selection() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/image-panel.json")).unwrap();
     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
-    let id = layer_node_id(&document.layers[0]).to_owned();
-    for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
-        for (ids, offered) in [(vec![], true), (vec![id.clone()], false)] {
-            let tree = render(&document, &RasterConfig::default(), &ids, labels).unwrap();
-            let mut pending = vec![&tree];
-            let (mut nodes, mut sections) = (0, 0);
-            while let Some(node) = pending.pop() {
-                nodes += 1;
-                sections += ["view", "canvas-size", "image-size"].iter().filter(|section| node.key.as_str() == format!("{ROOT}.{section}")).count();
-                pending.extend(node.children.iter());
-            }
-            assert_eq!(sections, if offered { 3 } else { 0 });
-            assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{nodes}");
-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
-            for command in ["setViewAid", "setSizeOption", "changeCanvasSize", "resizeImage"] { assert_eq!(text.contains(command), offered, "{command}"); }
+    for kind in ["pixel", "group"] { document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind(kind).expect("a layer kind")); }
+    let ids: Vec<String> = document.layers.iter().map(|layer| layer_node_id(layer).to_owned()).collect();
+    let tab = image_definition();
+    assert_eq!(tab.body_key.as_deref(), fixture["body"].as_str());
+    assert!(matches!(&tab.kind, PanelTabKind::App(id) if Some(id.as_str()) == fixture["tab"].as_str()));
+    let keys = |tree: &BuiltNode| {
+        let mut pending = vec![tree];
+        let mut found = Vec::new();
+        while let Some(node) = pending.pop() {
+            found.push(node.key.as_str().to_owned());
+            pending.extend(node.children.iter());
         }
+        found
+    };
+    for (locale, labels) in [("en", &RasterPlayLabels::NATIVE_EN), ("de", &RasterPlayLabels::NATIVE_DE)] {
+        for count in fixture["selectedLayers"].as_array().unwrap() {
+            let inspector = tabs(&document, &RasterConfig::default(), &ids[..count.as_u64().unwrap() as usize], labels);
+            let found: Vec<String> = inspector.iter().flat_map(&keys).collect();
+            for section in fixture["sections"].as_array().unwrap() { assert!(!found.contains(&format!("{ROOT}.{}", section["key"].as_str().unwrap())), "{count}"); }
+            projected(inspector);
+        }
+        let tree = render_image(&document, &RasterConfig::default(), labels).unwrap();
+        let found = keys(&tree);
+        assert!(found.len() <= semio_ui_contract::UI_DOCUMENT_NODES, "{}", found.len());
+        for section in fixture["sections"].as_array().unwrap() { assert!(found.contains(&format!("{ROOT}.{}", section["key"].as_str().unwrap()))); }
+        for control in fixture["controls"].as_array().unwrap() { assert!(found.contains(&format!("{ROOT}.{}", control.as_str().unwrap())), "{control}"); }
+        let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        for section in fixture["sections"].as_array().unwrap() { assert!(text.contains(section[locale].as_str().unwrap()), "{locale}"); }
+        for command in fixture["commands"].as_array().unwrap() { assert!(text.contains(command.as_str().unwrap()), "{command}"); }
     }
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
 }
 
 #[test]
-fn inspector_renders_a_masked_pixel_layer_within_the_list_and_document_capacities() {
+fn image_panel_view_section_stays_within_its_capacity_however_many_guides_there_are() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
-    let selection: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
-    let mask = selection["cases"].as_array().unwrap().iter().find_map(|case| case.get("mask")).unwrap();
-    let group = |index: usize| serde_json::json!({"kind":"group","id":format!("group-{index}"),"name":format!("group-{index}"),"visible":true,"locked":false,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"children":[]});
-    let mut layers: Vec<serde_json::Value> = (0..MOVE_INTO_ROWS).map(group).collect();
-    layers.push(serde_json::json!({"kind":"pixel","id":"masked","name":"Masked","mask":mask,"width":32,"height":32,"imageKey":null}));
-    let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    document.layers = semio_framework_pack_json::from_json_str(&serde_json::Value::from(layers).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let recent = "#000001 #000002 #000003 #000004 #000005 #000006 #000007 #000008";
-    for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
-        for target in ["pixels", "mask"] {
-            for row in fixture["cases"].as_array().unwrap() {
-                let config = RasterConfig { paint_target: target.into(), recent_colors: recent.into(), filter_kind: row["filter"].as_str().unwrap().into(), filter_params: Some(semio_s_artifact_raster_raster_editor_session::config::initial_filter_params(row["filter"].as_str().unwrap())), ..Default::default() };
-                let tree = render(&document, &config, &["masked".to_owned()], labels).unwrap();
-                let mut pending = vec![&tree];
-                let mut nodes = 0;
-                while let Some(node) = pending.pop() {
-                    nodes += 1;
-                    assert!(node.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS, "{}", node.key.as_str());
-                    pending.extend(node.children.iter());
-                }
-                assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{target} {}: {nodes}", row["filter"]);
-                let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
-                assert!(text.contains("raster-inspector.maskEnabled.input"));
-                assert_eq!(text.contains("raster-inspector.maskX.input"), target == "mask");
+    for (guides, unlisted) in [(11_usize, 0_usize), (12, 1), (100, 89)] {
+        let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+        document.guides = (0..guides).map(|index| semio_s_artifact_raster_raster_model::RasterGuide { axis: Default::default(), position: index as f64 }).collect();
+        for (labels, more) in [(&RasterPlayLabels::NATIVE_EN, "And {count} more on the canvas"), (&RasterPlayLabels::NATIVE_DE, "Und {count} weitere auf der Arbeitsfläche")] {
+            let tree = render_image(&document, &RasterConfig::default(), labels).unwrap();
+            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let mut pending = vec![&projection];
+            while let Some(node) = pending.pop() {
+                let children = node["children"].as_array().map(Vec::as_slice).unwrap_or_default();
+                assert!(children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS);
+                pending.extend(children);
+            }
+            assert!(text.contains("raster-inspector.clear-guides"));
+            assert_eq!(text.contains("raster-inspector.guides-unlisted"), unlisted > 0);
+            if unlisted > 0 {
+                assert!(text.contains(&more.replace("{count}", &unlisted.to_string())));
             }
         }
     }
-    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
 }

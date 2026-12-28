@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { faultSentenceV1 } from "../../🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { createContext } from "../../⚛️react-port/🟦️.ts";
 import { AppRouter, type Severity } from "@semio-tech/framework";
@@ -10,7 +11,7 @@ import { dockSeedActiveWindowIdV1, modeLayoutStacksV1 } from "../⌨️window-sc
 import { type IconName, type UiTranslationKey, uiDataLabel } from "@semio-tech/ui-react";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { HISTORY_REFUSAL_LABEL_KEYS, historyRefusalCodeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { currentShellLocaleV1, shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { type WindowFault, type WindowFaultClass } from "../🩺️fault/🟦️.ts";
 
 
@@ -135,13 +136,17 @@ const WINDOW_FAULT_LABEL_KEYS: Readonly<Record<WindowFaultClass, UiTranslationKe
 /** 🩺️ The accessible bilingual status a window body shows instead of staying silently empty when
  * its plugin instance faulted. `data-semio-window-fault` carries the machine-readable class so a
  * catalog smoke can name the cause straight off the DOM; the raw `Fault.code` and the plugin's own
- * message stay visible underneath for a human reading the window. */
+ * message stay underneath in the closed details, for a report. */
 export function WindowFaultStatus({ fault }: { readonly fault: WindowFault }): React.ReactElement {
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-single p-double text-sm" role="alert" aria-live="assertive" data-semio-window-fault={fault.class} data-semio-window-fault-code={fault.code ?? ""} data-semio-window-fault-origin={fault.origin ?? ""}>
       <p className="font-semibold text-destructive">{shellLabel("ui.windowFault.title")}</p>
       <p className="text-muted-foreground">{shellLabel(WINDOW_FAULT_LABEL_KEYS[fault.class])}</p>
-      <p className="font-mono text-xs text-muted-foreground">{uiDataLabel(fault.code ? `${fault.code}: ${fault.message}` : fault.message)}</p>
+      {fault.code ? <p className="text-muted-foreground">{uiDataLabel(faultSentenceV1(fault.code, currentShellLocaleV1()))}</p> : null}
+      <details className="text-xs text-muted-foreground">
+        <summary>Details</summary>
+        <p className="break-words font-mono">{uiDataLabel(fault.code ? `${fault.code}: ${fault.message}` : fault.message)}</p>
+      </details>
     </div>
   );
 }

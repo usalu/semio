@@ -1,0 +1,34 @@
+{
+ "plan": "context-menu-combine",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Context menu: group Combine/Kombinieren with the four boolean operations, offered only where combineBoolean is eligible; law.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "a063-combine-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️context-menu/🦀️.rs",
+   "find": "    let mut rows = menu.build();\n    if !stacked.is_empty() {",
+   "replace": "    let mut rows = menu.build();\n    if eligibility.allows(\"combineBoolean\") {\n        rows.push(combine_row(labels, DslValue::Array(ids.iter().map(|id| DslValue::String(id.to_string_owner())).collect())));\n    }\n    if !stacked.is_empty() {"
+  },
+  {
+   "id": "a063-combine-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️context-menu/🦀️.rs",
+   "find": "pub fn rows(request: &ContextMenuRequest,",
+   "replace": "/// 🔗️ The group that combines the selected shapes into one boolean shape, one row per operation.\nfn combine_row(labels: &DrawingPlayLabels, ids: DslValue) -> ContextMenuItemSpec {\n    let children = [(\"union\", &labels.boolean_union), (\"difference\", &labels.boolean_subtract), (\"intersection\", &labels.boolean_intersect), (\"xor\", &labels.boolean_exclude)]\n        .map(|(operation, label)| ContextMenuItemSpec {\n            id: format!(\"combine.{operation}\"),\n            label: Some(label.as_str().to_string()),\n            action: Some(\"combineBoolean\".to_string()),\n            args: Some(DslValue::object([(\"operation\".to_string(), DslValue::String(operation.to_string())), (\"ids\".to_string(), ids.clone())])),\n            ..Default::default()\n        });\n    ContextMenuItemSpec { id: \"combine\".to_string(), label: Some(labels.combine.as_str().to_string()), children: Some(children.into()), ..Default::default() }\n}\n\npub fn rows(request: &ContextMenuRequest,"
+  },
+  {
+   "id": "a063-combine-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        boolean_exclude: native_en \"Exclude\", native_de \"Ausschließen\", reuse_en \"Exclude\", reuse_de \"Ausschließen\";\n",
+   "replace": "        boolean_exclude: native_en \"Exclude\", native_de \"Ausschließen\", reuse_en \"Exclude\", reuse_de \"Ausschließen\";\n        combine: native_en \"Combine\", native_de \"Kombinieren\", reuse_en \"Combine\", reuse_de \"Kombinieren\";\n"
+  },
+  {
+   "id": "a063-combine-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🎨️ The painted record of the layer `held`.",
+   "replace": "/// 🔗️ Two selected shapes offer the combine group on the canvas menu; its union row combines them as one undo step. One selected shape offers no group.\n#[semio_framework_async_macros::async_test]\nasync fn the_menu_combines_two_selected_shapes_as_one_edit() {\n    for (locale, group) in [(semio_ui_locale::Locale::En, \"Combine\"), (semio_ui_locale::Locale::De, \"Kombinieren\")] {\n        let request = semio_plugin::ContextMenuRequest {\n            menu: semio_plugin::UiMenuRef { id: \"window\".into(), args: None },\n            surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: DRAWING_PLAY_WINDOW_CANVAS.into(), kind: \"canvas2d\".into(), hits: Vec::new(), selection: Vec::new(), text: None }),\n            window_instance_id: None,\n            point: None,\n        };\n        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);\n        let (mut single, _) = arrow_app(&[(\"first\", false)]).await;\n        let menu = single.0.context_menu(&request, &view).await;\n        assert!(!menu.iter().any(|item| item.id == \"combine\"), \"{menu:?}\");\n        let (mut app, meta) = arrow_app(&[(\"first\", false), (\"second\", false)]).await;\n        let menu = app.0.context_menu(&request, &view).await;\n        let combine = menu.iter().find(|item| item.id == \"combine\").unwrap_or_else(|| panic!(\"{menu:?}\"));\n        assert_eq!(combine.label.as_deref(), Some(group));\n        let rows = combine.children.as_ref().unwrap();\n        assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), [\"combine.union\", \"combine.difference\", \"combine.intersection\", \"combine.xor\"]);\n        let command = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action(rows[0].action.as_deref().unwrap(), rows[0].args.as_ref()).expect(\"the row decodes\");\n        settled(&mut app, command, &meta).await;\n        {\n            let snapshot = app.snapshot().unwrap();\n            assert_eq!(snapshot.layers.len(), 1);\n            assert!(matches!(&snapshot.layers[0], semio_s_artifact_draw_drawing_model::DrawingLayerNode::Boolean(boolean) if boolean.operation.to_string_owner() == \"union\"));\n        }\n        assert_eq!(app.history_snapshot().await.unwrap().edit_count, 1);\n        undo(&mut app, &meta).await;\n        assert_eq!(app.snapshot().unwrap().layers.len(), 2);\n    }\n}\n\n/// 🎨️ The painted record of the layer `held`."
+  }
+ ]
+}

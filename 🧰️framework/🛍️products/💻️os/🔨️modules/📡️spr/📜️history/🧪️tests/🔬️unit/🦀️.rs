@@ -159,3 +159,28 @@ fn cold_fold_folds_the_empty_history() {
     let fold = HistoryLog { doc_id: "doc-1".to_string(), schema: "org.semio.demo.v1".to_string(), ..Default::default() }.fold().unwrap();
     assert!(fold.applied.is_empty() && fold.redo.is_empty() && fold.checkpoints.is_empty());
 }
+
+/// ⚖️ LAW: a history the writer saves is read back up to the ceiling of the document archive; a longer one is refused and
+/// nothing of it is saved.
+#[semio_framework_async_macros::async_test]
+async fn a_history_saves_and_reopens_at_its_ceiling_and_is_refused_above_it() {
+    let ceiling = HistoryReadLimits::DOCUMENT.file_bytes as usize;
+    assert_eq!(ceiling, 128 * 1024 * 1024);
+    let log = |edits: usize, bytes: usize| HistoryLog {
+        doc_id: "doc-1".to_string(),
+        schema: "org.semio.demo.v1".to_string(),
+        edits: (0..edits)
+            .map(|index| HistoryEdit { line: None, id: format!("edit-{index}"), actor: None, started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: None, ops: vec![OpPayload { text: None, binary: Some(vec![7; bytes]) }].into(), inverse: Default::default(), meta: None, lane: None })
+            .collect(),
+        transitions: Vec::new(),
+        composition: None,
+        conflicts: Vec::new(),
+        viewer_line: None,
+        viewer_checkpoint: None,
+    };
+    let saved = encode_history(&log(8, ceiling / 8 - 4096), &EncodeOptions::default()).await.expect("a history within the ceiling saves");
+    assert!(saved.len() <= ceiling && saved.len() > ceiling - 65_536);
+    assert_eq!(decode_history(&saved, &DecodeOptions::default()).await.expect("and reopens").edits.len(), 8);
+    let refused = encode_history(&log(9, ceiling / 8), &EncodeOptions::default()).await;
+    assert!(matches!(refused, Err(ProtocolError::LimitExceeded(SAVED_HISTORY_REFUSAL))), "a longer history is refused before it is saved");
+}

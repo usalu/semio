@@ -19,7 +19,7 @@ export const PANEL_CONTENT_MAX_VIEWPORT_FRACTION = 0.9;
 export function panelWidthStyleV1(requestedPx: number): Readonly<{ width: string; minWidth: string; maxWidth: string }> {
   return {
     width: "fit-content",
-    minWidth: `min(${requestedPx}px, ${PANEL_MAX_VIEWPORT_FRACTION * 100}vw)`,
-    maxWidth: `${PANEL_CONTENT_MAX_VIEWPORT_FRACTION * 100}vw`,
+    minWidth: `min(${requestedPx}px, ${PANEL_MAX_VIEWPORT_FRACTION * 100}vw, 100%)`,
+    maxWidth: `min(${PANEL_CONTENT_MAX_VIEWPORT_FRACTION * 100}vw, 100%)`,
   };
 }

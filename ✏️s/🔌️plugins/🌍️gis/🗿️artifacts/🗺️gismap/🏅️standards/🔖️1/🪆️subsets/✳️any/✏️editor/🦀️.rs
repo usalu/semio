@@ -9,11 +9,14 @@
 //! relocated from the artifact's `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES),
 //! since an `AppIo` surface is app behaviour, not artifact data.
 
-use crate::editor::gis2d::commands::{example, features, inference, shell, transfer, view};
+use crate::editor::gis2d::commands::{attributes, example, features, inference, shell, transfer, view};
 use crate::editor::gis2d::modes::edit::windows::map::config::{self as map_config, layer_visible, mutations as map_config_mutations, MapWindowConfig, MapWindowConfigMutation};
 use crate::editor::gis2d::modes::edit;
 use crate::editor::gis2d::modes::edit::windows::map;
-use crate::editor::gis2d::panels::{artifact as document_panel, catalogue as catalogue_panel, inspection as inspection_panel};
+use crate::editor::gis2d::panels::{artifact as document_panel, catalogue as catalogue_panel, inspection as inspection_panel, table as table_panel};
+use crate::editor::gis2d::maphost::framed_camera;
+use attributes::table::TableView;
+use attributes::{colour_by_attribute, colour_emit, matches, quick_colourings, quick_selections, reset_emit, reset_selection_style, select_by_attribute, selected_vertices, set_table_view};
 use crate::editor::gis2d::terminology::gis2d_labels;
 use crate::standards::v1::subsets::any::schema::mutations::GisMapMutation;
 use crate::standards::v1::subsets::any::io::text::snapshot::{gis_map_document_from_descriptor_json};
@@ -101,6 +104,7 @@ pub use manifest::*;
 // 🧷️ `app_commands!` addresses each payload module by a single identifier.
 use example::set_active_example;
 use features::{add_feature, add_feature_property, join_routes, join_selected_routes, remove_feature_property, split_route, delete_feature, delete_features, delete_selection, draw_feature, duplicate_features, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
+use features::geometry_operations::{buffer_selection, simplify_selection, hull_selection, centroid_selection, unite_selection, intersect_selection, subtract_selection};
 use inference::propose_bounds_region;
 use transfer::{export_map_file, import_map_file, import_map_file_content};
 use shell::open_source;

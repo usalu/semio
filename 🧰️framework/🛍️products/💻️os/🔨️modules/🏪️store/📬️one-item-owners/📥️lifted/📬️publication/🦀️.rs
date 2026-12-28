@@ -701,7 +701,7 @@ impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
         let Some(stage) = self.stage.as_ref() else { return Ok(0) };
         if let Some(digest) = stage.digest_owner.as_ref() { return digest.next_digest_work_demand(digest.digest_window(grant)); }
         let floor = self.receiving_floor(body)?;
-        Ok([floor.copy_bytes, floor.capacity_bytes, floor.release_bytes, floor.depth, 1].into_iter().fold(0u64, |total, part| total.saturating_add(part as u64)))
+        Ok(floor.step_work())
     }
 
     /// 🩺️ Describes what the staged edit still owes before it can commit.
@@ -1007,7 +1007,7 @@ mod stage_work_tests {
     #[test]
     fn original_stage_flag_backing_needs_one_funded_work_turn() {
         let mut stage=ArtifactStoreBatchStage::<(),()> {
-            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
+            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, superseded: Vec::new(), digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
         };
         let extent=stage.unit_flags.capacity()*size_of::<(usize,bool)>();
         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};

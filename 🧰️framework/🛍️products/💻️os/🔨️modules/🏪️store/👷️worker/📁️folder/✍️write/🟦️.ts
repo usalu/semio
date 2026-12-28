@@ -5,11 +5,13 @@ import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../⚙️const
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
 import { retireFolderCanonicalBootstrapMirror } from "../../🌉️wire-bridge/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { equalByteArrays, releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
+import { releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
+import { equalByteArrays } from "../../../🧮️bytes/🟦️.ts";
 import { ownedArrayBuffer } from "../../📥️execution-target-read/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { discardAtomicHubEdits } from "../../📦️atomic-hub-group/🟦️.ts";
 import { archiveBinding, setStatus, type ArchiveBinding } from "../../🚦️document-status/🟦️.ts";
+import { announceStoredPeerEdits, coverPeerEdits } from "../../🤝️peer-edits/🟦️.ts";
 import { ARCHIVE_REFUSAL_HEADER_V1, browserArchiveLaneV1 } from "../../../🌐️browser-store/🛤️archive-lane/🟦️.ts";
 import { keepBrowserImagesV1 } from "../../../🌐️browser-store/🫧️images/🟦️.ts";
 import { atomicHubRows } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
@@ -30,9 +32,9 @@ export function folderEnvelopeUrl(binding: Extract<PersistenceBinding, { kind: "
 
 type FolderBinding = Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>;
 
-/** 🔀️ One folder request, answered by the server's folder route or, under the browser data folder, by browser storage. */
-export async function folderRequest(state: ArtifactState, binding: FolderBinding, init?: Readonly<{ method: "PUT"; headers: Record<string, string>; body: ArrayBuffer }>): Promise<BinaryFetchTimeoutResponse> {
-  const url = folderEnvelopeUrl(binding, state.config.documentId);
+/** 🔀️ One folder request, answered by the server's folder route or, under the browser data folder, by browser storage; `opening` marks the first read of a document, which a route keeping recovery copies counts as a load attempt. */
+export async function folderRequest(state: ArtifactState, binding: FolderBinding, init?: Readonly<{ method: "PUT"; headers: Record<string, string>; body: ArrayBuffer }>, opening = false): Promise<BinaryFetchTimeoutResponse> {
+  const url = `${folderEnvelopeUrl(binding, state.config.documentId)}${opening ? "&attempt=1" : ""}`;
   if (isBrowserFolderPathV1(binding.path)) return (await sharedBrowserFolderV1().request(url, init, state.openClientInstanceId)) as unknown as BinaryFetchTimeoutResponse;
   return (await fetchWithTimeout(url, init, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
 }
@@ -44,15 +46,15 @@ export function folderWriteFailureCodeV1(error: unknown): "open-elsewhere" | "qu
 }
 
 /** 🛤️ One read or whole write of the archive, through the dev server's folder route or this browser's store. */
-export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array, references: readonly string[] = []): Promise<BinaryFetchTimeoutResponse> {
+export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array, references: readonly string[] = [], opening = false): Promise<BinaryFetchTimeoutResponse> {
   if (binding.kind === "browser") return browserArchiveLaneV1().request(binding.key ?? state.config.documentId, archive === undefined ? undefined : { method: "PUT", body: archive, schema: state.config.schema, references, epoch: binding.epoch });
-  return await folderRequest(state, binding, archive === undefined ? undefined : { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(archive) });
+  return await folderRequest(state, binding, archive === undefined ? undefined : { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(archive) }, opening);
 }
 
 /** 🩺️ A refused request as an error that carries the store's own reason, when it gave one. */
 export function archiveFailure(message: string, response: BinaryFetchTimeoutResponse): Error {
   const reason = response.headers.get(ARCHIVE_REFUSAL_HEADER_V1);
-  return Object.assign(new Error(`${message} (${response.status})`), reason === null ? {} : { saveFailureCode: `browser-${reason}` });
+  return Object.assign(new Error(`${message} (${response.status})`), reason === null ? {} : { saveFailureCode: "browser-" + reason });
 }
 
 export async function retireCurrentFolderCanonicalBootstrapMirror(state: ArtifactState): Promise<void> {
@@ -67,7 +69,7 @@ export async function writeFolder(state: ArtifactState, binding: ArchiveBinding,
   const bytes = archive;
   if (bytes.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
   decodeDocumentArchiveBytes(bytes);
-  if (state.folderArchive !== null && equalByteArrays(state.folderArchive, bytes)) {
+  if (binding.kind === "folder" && state.folderArchive !== null && equalByteArrays(state.folderArchive, bytes)) {
     emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
     return;
   }
@@ -80,7 +82,7 @@ export async function writeFolder(state: ArtifactState, binding: ArchiveBinding,
 }
 
 type ArchiveWrite = Readonly<{ archive: Uint8Array; covered: readonly MutationEnvelope[] }>;
-type ArchiveWriteQueue = { running: Promise<void> | null; next: ArchiveWrite | null; failures: number; retry: ReturnType<typeof setTimeout> | null };
+type ArchiveWriteQueue = { running: Promise<void> | null; next: ArchiveWrite | null; followed: ArchiveWrite | null; failures: number; retry: ReturnType<typeof setTimeout> | null };
 const archiveWriteQueues = new WeakMap<ArtifactState, ArchiveWriteQueue>();
 /** 🗄️ Edits the folder already holds that still await the hub: they stay pending and in the durable outbox until the hub acknowledges them. */
 const folderHeld = new WeakSet<MutationEnvelope>();
@@ -90,11 +92,21 @@ const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
 
 /** 💾️ The one acknowledged archive write of a folder document. Writes of one document run one at a time in submission order and a newer archive supersedes a queued older one, so a slower older PUT can never land after a newer one. Only the mutations the archive covered leave `pendingMutations`, and `persisted` turns true only when none remain; an edit admitted while the write was in flight stays unsaved. A refused write keeps the edit pending, reports `persisted: false` and retries the newest archive with backoff until the folder acknowledges it. */
 export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {
-  const queue = archiveWriteQueues.get(state) ?? { running: null, next: null, failures: 0, retry: null };
+  if (state.closed || state.docAbort.signal.aborted) return Promise.resolve();
+  if (binding.kind === "browser" && binding.epoch === undefined) {
+    if (state.status.writeFailure?.code !== "browser-follower") setStatus(state, { writeFailure: { code: "browser-follower" } });
+    return Promise.resolve();
+  }
+  const queue = archiveWriteQueues.get(state) ?? { running: null, next: null, followed: null, failures: 0, retry: null };
   archiveWriteQueues.set(state, queue);
   if (queue.retry !== null) clearTimeout(queue.retry);
   queue.retry = null;
   noteFolderImages(state, covered.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.references));
+  if (state.follows()) {
+    leaveToWriter(state, queue, { archive, covered });
+    return Promise.resolve();
+  }
+  queue.followed = null;
   queue.next = { archive, covered };
   queue.running ??= drainArchiveWrites(state, binding, queue).finally(() => {
     queue.running = null;
@@ -122,6 +134,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
       await writeFolder(state, binding, write.archive, references);
     } catch (error) {
       if (state.closed || state.docAbort.signal.aborted) return;
+      if (state.follows()) return leaveToWriter(state, queue, queue.next ?? write);
       if ((error as { saveFailureCode?: string }).saveFailureCode === "browser-conflict") {
         queue.next ??= write;
         setStatus(state, { writeFailure: { code: "external-divergence" } });
@@ -141,16 +154,44 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
     }
     if (state.closed) return;
     queue.failures = 0;
+    state.followedPeer = false;
     await lateCoverage.get(write.covered);
-    const written = new Set(write.covered);
-    const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
-    for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
-    const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
-    const settled = new Set(released);
-    state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
-    releaseDocumentBackboneOwnership(state, released);
-    setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: undefined });
+    if (state.closed) return;
+    acknowledgeStoredFolderMutationsV1(state, write.covered);
+    announceStoredPeerEdits(state, write.covered);
   }
+}
+
+/** 📥️ Releases only mutations covered by a durable archive and keeps a separate Hub acknowledgement when one is owed. */
+export function acknowledgeStoredFolderMutationsV1(state: ArtifactState, covered: readonly MutationEnvelope[]): void {
+  const written = new Set(covered);
+  const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
+  for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
+  const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
+  const settled = new Set(released);
+  state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
+  releaseDocumentBackboneOwnership(state, released);
+  setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: state.followedPeer && state.status.writeFailure?.code !== "browser-follower" ? state.status.writeFailure : undefined });
+}
+
+/** 👥️ Another tab writes this document: nothing failed. Its archive takes these edits in; the newest archive of this tab waits
+ * for the case that the writer leaves before it stored them. */
+function leaveToWriter(state: ArtifactState, queue: ArchiveWriteQueue, write: ArchiveWrite): void {
+  if (queue.retry !== null) clearTimeout(queue.retry);
+  queue.retry = null;
+  queue.next = null;
+  queue.followed = write;
+  state.followedPeer = true;
+  if (state.status.writeFailure !== undefined && state.status.writeFailure.code !== "edit-not-stored") setStatus(state, { writeFailure: undefined });
+}
+
+/** ✍️ This tab took the writing over while the stored archive is still the one it read: what waited for the writer is stored now. */
+export function resumeFollowedArchive(state: ArtifactState, binding: ArchiveBinding): void {
+  const queue = archiveWriteQueues.get(state);
+  const waiting = queue?.followed;
+  if (!waiting || state.follows() || state.pendingMutations.length === 0) return;
+  queue.followed = null;
+  void persistFolderArchive(state, binding, waiting.archive, waiting.covered);
 }
 
 const sealingEdits = new WeakMap<ArtifactState, Set<Promise<readonly MutationEnvelope[]>>>();
@@ -168,6 +209,7 @@ function coverageNow(state: ArtifactState): readonly MutationEnvelope[] {
   const covered = [...state.pendingMutations];
   const sealing = [...(sealingEdits.get(state) ?? [])];
   if (sealing.length) lateCoverage.set(covered, Promise.allSettled(sealing).then((results) => results.forEach((result) => result.status === "fulfilled" && covered.push(...result.value))));
+  coverPeerEdits(state, covered);
   return covered;
 }
 
@@ -189,6 +231,7 @@ export function discardUnsavedEdits(state: ArtifactState): void {
     if (queue.retry !== null) clearTimeout(queue.retry);
     queue.retry = null;
     queue.next = null;
+    queue.followed = null;
   }
   capturedCoverage.delete(state);
   releaseDocumentBackboneOwnership(state, [...new Set([...state.pendingMutations, ...state.outbox, ...[...state.pendingBatches.values()].flat()])]);
@@ -236,7 +279,7 @@ export async function settleFolderArchive(state: ArtifactState, timeoutMs: numbe
   while (folderWorkUnacknowledged(state)) {
     const queue = archiveWriteQueues.get(state);
     const idle = queue === undefined || (queue.running === null && queue.next === null && queue.retry === null);
-    if (signal?.aborted === true || Date.now() >= deadline || idle) return false;
+    if (signal?.aborted === true || Date.now() >= deadline || (idle && !(state.follows() && state.pendingMutations.length > 0))) return false;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   return true;

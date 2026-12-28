@@ -12,6 +12,9 @@ use std::sync::{Arc, OnceLock};
 
 #[path = "🎨️vector-style/🦀️.rs"]
 mod vector_style;
+#[path = "🗂️class-legend/🦀️.rs"]
+mod class_legend;
+pub use class_legend::{gis_map_attribute_names, gis_map_class_legend};
 
 // #region 🔖️GisMapPolicy
 // #region 🔖️MapLod
@@ -251,13 +254,13 @@ pub fn gis_map_is_style_color(text: &str) -> bool {
     text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
-/// 🏷️ The optional caption and drawing style of a payload: `label` (`name` when present, else `label`, trimmed), `color`
+/// 🏷️ The optional caption and drawing style of a payload: `label` (`label` when not blank, else `name`, trimmed), `color`
 /// (`#rrggbb`), `width` (from `stroke_width`, above 0) and `opacity` (0 to 1). Values outside these forms are left out.
 fn gis_map_style_entries(payload: &DslValue) -> Vec<(String, DslValue)> {
     let text = |key: &str| payload.get(key).and_then(DslValue::as_str);
     let number = |key: &str| payload.get(key).and_then(DslValue::as_f64).filter(|number| number.is_finite());
     let entries = [
-        ("label", text("name").or(text("label")).map(str::trim).filter(|caption| !caption.is_empty()).map(|caption| caption.to_value())),
+        ("label", ["label", "name"].into_iter().filter_map(text).map(str::trim).find(|caption| !caption.is_empty()).map(|caption| caption.to_value())),
         ("color", text("color").filter(|color| gis_map_is_style_color(color)).map(|color| color.to_value())),
         ("width", number("stroke_width").filter(|width| *width > 0.0).map(|width| width.to_value())),
         ("opacity", number("opacity").filter(|opacity| (0.0..=1.0).contains(opacity)).map(|opacity| opacity.to_value())),
@@ -291,16 +294,23 @@ fn gis_map_route_feature(payload: &DslValue) -> Option<DslValue> {
     Some(DslValue::Object(feature))
 }
 
-/// 🗾️ One region payload (`id`, `ring` or `points`, style keys) as an area overlay feature whose ring is open.
-fn gis_map_region_feature(payload: &DslValue) -> Option<DslValue> {
-    let mut coordinates = match gis_map_coordinates(payload.get("ring").or_else(|| payload.get("points")))? {
-        DslValue::Array(rows) => rows,
-        _ => return None,
-    };
-    if coordinates.len() > 1 && coordinates.first() == coordinates.last() {
-        coordinates.pop();
+/// ⭕️ A stored ring as overlay coordinates without a repeated closing vertex; `None` when any entry is not a number pair.
+fn gis_map_ring(value: Option<&DslValue>) -> Option<Vec<DslValue>> {
+    let DslValue::Array(mut rows) = gis_map_coordinates(value)? else { return None };
+    if rows.len() > 1 && rows.first() == rows.last() {
+        rows.pop();
     }
+    Some(rows)
+}
+
+/// 🗾️ One region payload (`id`, `ring` or `points`, `holes`, style keys) as an area overlay feature whose rings are open. Every
+/// stored hole keeps its place in `holes`, an unreadable one as an empty ring, so that `editVertex` can address it.
+fn gis_map_region_feature(payload: &DslValue) -> Option<DslValue> {
+    let coordinates = gis_map_ring(payload.get("ring").or_else(|| payload.get("points")))?;
     let mut feature = vec![("id".to_owned(), payload.get("id")?.as_str()?.to_value()), ("coordinates".to_owned(), DslValue::Array(coordinates))];
+    if let Some(holes) = payload.get("holes").and_then(DslValue::as_array).filter(|holes| !holes.is_empty()) {
+        feature.push(("holes".to_owned(), DslValue::Array(holes.iter().map(|hole| DslValue::Array(gis_map_ring(Some(hole)).unwrap_or_default())).collect())));
+    }
     feature.extend(gis_map_style_entries(payload));
     Some(DslValue::Object(feature))
 }
@@ -355,6 +365,7 @@ pub fn gis_map_moved_layer_order(order: &[String], layer_id: &str, direction: &s
 
 /// 📨️ The scene map descriptor: the document's overlays plus the GIS policy under `policy`, which every tiled-map host installs on sync.
 /// The policy lists the overlay layers in `order` ([`gis_map_layer_order`]), and `reorderLayers` offers the host's legend the `moveLayer` command.
+/// `classes` explains the features' own colours where [`gis_map_class_legend`] can.
 pub fn gis_map_scene_descriptor_json(document: &GisMapSnapshot, order: &[String]) -> String {
     static POLICY: OnceLock<String> = OnceLock::new();
     let declared = POLICY.get_or_init(|| map_policy_descriptor_json(gis_map_policy()));
@@ -365,7 +376,8 @@ pub fn gis_map_scene_descriptor_json(document: &GisMapSnapshot, order: &[String]
         map_policy_descriptor_json(&DescribedMapPolicy::new(descriptor))
     });
     let policy = ordered.as_deref().unwrap_or(declared);
-    format!("{{\"overlays\":{},\"policy\":{policy},\"reorderLayers\":true}}", semio_framework_pack_json::to_json_string(&gis_map_overlays_value(document)))
+    let classes = gis_map_class_legend(document).map_or_else(String::new, |legend| format!(",\"classes\":{}", semio_framework_pack_json::to_json_string(&legend)));
+    format!("{{\"overlays\":{},\"policy\":{policy},\"reorderLayers\":true{classes}}}", semio_framework_pack_json::to_json_string(&gis_map_overlays_value(document)))
 }
 
 /// ✏️ [`gis_map_scene_descriptor_json`] of an editing map: the same descriptor plus the `editing` member naming the active map tool and whether vertices snap.

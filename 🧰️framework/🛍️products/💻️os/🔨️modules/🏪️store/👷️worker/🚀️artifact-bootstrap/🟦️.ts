@@ -12,7 +12,8 @@ import type { DocumentArtifactBootstrapOwner, DocumentArtifactRebootstrapOwner }
 import { publishFolderCanonicalBootstrapMirror, reserveFolderCanonicalBootstrapMirror, stageFolderCanonicalBootstrapMirror } from "../📁️folder/🟦️.ts";
 import { retireCurrentFolderCanonicalBootstrapMirror } from "../📁️folder/✍️write/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
-import { equalByteArrays, equalFrontiers, requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
+import { equalFrontiers, requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
+import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
 import { abortArtifactBootstrap, artifactBootstrapFailure, clearArtifactBootstrapDeadline, clearArtifactRebootstrapDeadline } from "../🛑️session-teardown/🟦️.ts";
 import { ARTIFACT_BOOTSTRAP_DEADLINE_MS } from "../⚙️constants/🟦️.ts";
 import { type ExecutionTargetReadControl, emitExecutionTargetStatus, executionTargetHex, forgetMountedDocument, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";

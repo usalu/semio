@@ -126,6 +126,10 @@ pub fn rows(layer_id: &str, content: &RasterLayerContent, enabled: bool, labels:
             }
             rows.push(builder.row("stroke", labels.shape_stroke.clone(), Control::Text(stroke.as_ref().map_or("", |stroke| stroke.color.as_str())))?);
             rows.push(builder.row("strokeWidth", labels.stroke_width.clone(), Control::Number(stroke.as_ref().map_or(4.0, |stroke| stroke.width), 0.1, 1024.0))?);
+            if !matches!(shape, RasterShape::Line { .. }) {
+                let position = stroke.as_ref().map_or("center", |stroke| stroke.position.name());
+                rows.push(builder.row("strokePosition", labels.stroke_position.clone(), Control::Choice(position, vec![("inside", labels.stroke_inside.as_str()), ("center", labels.stroke_center.as_str()), ("outside", labels.stroke_outside.as_str())]))?);
+            }
         }
     }
     rows.push(builder.rasterize()?);

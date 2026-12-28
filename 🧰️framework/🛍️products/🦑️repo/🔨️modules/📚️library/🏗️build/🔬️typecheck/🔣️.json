@@ -57,7 +57,8 @@
     "script": "node_modules/typescript/lib/tsc.js",
     "typeRoots": "node_modules/@types",
     "heap": {"maximumMegabytes": 12000, "minimumMegabytes": 4096, "hostShare": 0.6},
-    "small": {"maximumFiles": 40, "megabytes": 1024}
+    "small": {"maximumFiles": 40},
+    "capacity": {"firstRunMegabytes": 8448, "minimumMegabytes": 1024}
   },
   "cache": {
     "directory": "typecheck",

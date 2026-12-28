@@ -156,8 +156,9 @@ pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS: usize = 8_192;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES: usize = 256;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES: usize = 256;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES;
-/// 📏️ The most diff and inverse payload bytes one operation of a batch carries together.
-pub const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
+/// 📏️ The most diff and inverse payload bytes one operation of a batch carries together: the per-edit limit, the same for
+/// the writer and every reader. TS twin: `🧮️backbone/🟦️.ts`.
+pub const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DocumentBackboneBatchLimitsV1 {

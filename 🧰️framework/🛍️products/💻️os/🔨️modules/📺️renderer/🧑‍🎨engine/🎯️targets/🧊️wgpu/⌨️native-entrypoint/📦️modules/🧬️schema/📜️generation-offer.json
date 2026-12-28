@@ -86,6 +86,22 @@
         "rejectedRetryMilliseconds": 1000,
         "rejectedRetryMaximumMilliseconds": 30000
       }
+    },
+    "CapacityWaiting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.native.generation-wait/v1"
+        },
+        "reason": {
+          "const": "retained-generations"
+        }
+      }
     }
   }
 }

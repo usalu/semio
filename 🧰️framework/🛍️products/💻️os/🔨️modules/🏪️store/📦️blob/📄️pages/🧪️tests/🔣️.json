@@ -1,0 +1,6 @@
+{
+  "pageBytes": 4194304,
+  "chunkLengths": [3, 4194307, 5],
+  "expectedPageLengths": [4194304, 11],
+  "patternModulo": 251
+}

@@ -1,4 +1,12 @@
 use super::*;
+#[test]
+fn cloned_buffer_copy_is_refused_before_driver_access(){
+    let Some((device,_queue,_,_))=devices()else{return};
+    let original=device.create_buffer(&BufferDescriptor{label:None,size:16,usage:BufferUsages::COPY_SRC|BufferUsages::COPY_DST,mapped_at_creation:false});
+    let alias=original.clone();
+    let mut encoder=device.create_command_encoder(&CommandEncoderDescriptor::default());
+    assert!(matches!(encoder.try_copy_buffer(&original,0,&alias,0,16),Err(ResourceFault::InvalidDescriptor(_))));
+}
 fn devices()->Option<(Device,Queue,Device,Queue)>{
     match semio_framework_async::block_on(async{let(a,aq)=Device::headless().await?;let(b,bq)=Device::headless().await?;Ok::<_,String>((a,aq,b,bq))}){Ok(devices)=>Some(devices),Err(fault)=>{None}}
 }

@@ -21,7 +21,10 @@ export interface StagedFormRecord extends Field {readonly kind:'record';readonly
 export interface StagedFormDiagnostic {readonly path:StagedFormPath;readonly code:string;readonly label:StagedFormLabel}
 export interface StagedFormRequest {readonly token:StagedFormToken;readonly args:StagedArgs;readonly locale:'en'|'de';readonly page?:import('./page.ts').StagedFormPage}
 export interface StagedFormResponse {readonly token:StagedFormToken;readonly fields:readonly StagedFormField[];readonly diagnostics:readonly StagedFormDiagnostic[];readonly ready:boolean}
-export interface StagedActionDefinition {readonly bodyKey:string;readonly limits?:import('./limits.ts').StagedFormLimits}
+export type StagedRevisionPolicy='fixed'|'refresh';
+export interface StagedActionDefinition {readonly bodyKey:string;readonly limits?:import('./limits.ts').StagedFormLimits;readonly revisionPolicy?:StagedRevisionPolicy}
+/** 🔒️ Admits a new frontier only when the staged action permits refresh. */
+export function stagedRevisionAdmitted(policy:StagedRevisionPolicy,base:string,current:string):boolean{return policy==='refresh'||policy==='fixed'&&base===current;}
 export interface StagedFormStatus {readonly token:StagedFormToken;readonly ready:boolean;readonly commitArgs:StagedArgs|null;readonly diagnostics:readonly StagedFormDiagnostic[];readonly diagnosticOffset:string;readonly diagnosticTotal:string}
 export const STAGED_FORM_BODY_KEY='framework.action.form';
 export const STAGED_FORM_STATUS_EXTENSION='framework.stagedFormStatus';

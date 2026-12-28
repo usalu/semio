@@ -1,0 +1,5 @@
+{
+  "files": 100,
+  "interruptAtFile": 70,
+  "batch": 64
+}

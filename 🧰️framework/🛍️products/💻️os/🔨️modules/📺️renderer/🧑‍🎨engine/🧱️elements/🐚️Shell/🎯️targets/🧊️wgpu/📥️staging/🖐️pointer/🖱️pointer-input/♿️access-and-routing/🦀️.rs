@@ -68,8 +68,10 @@ impl<'ctx> PointerCtx<'ctx> {
             engagement_option_focuses_line(self.windows.window_engagements.get(window_id)?, option_id).then(|| window_id.to_string())
         });
         let Some(window_id) = pressed else { return Ok(()) };
-        if self.windows.window_search_folded(&window_id) {
-            return self.reveal_action_line(&window_id);
+        let interaction_input = self.windows.window_interaction_input(&window_id,
+            self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
+        if !interaction_input && self.windows.window_search_folded(&window_id) || self.action_line(&window_id).is_none() {
+            return self.reveal_action_line(&window_id, interaction_input);
         }
         let Some(line) = self.action_line(&window_id) else { return Ok(()) };
         self.commit_focused_input(input).await?;
@@ -89,11 +91,13 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     /// 🙋️ Unfolds `window_id`'s Search pane and leaves the focus pending until its line is presented.
-    fn reveal_action_line(&mut self, window_id: &str) -> Result<(), String> {
+    fn reveal_action_line(&mut self, window_id: &str, interaction_input: bool) -> Result<(), String> {
         let Some(input) = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.input.as_ref()) else { return Ok(()) };
         let key = format!("{}/{}", window_search_surface_id(window_id), window_search_line_control_id(input));
-        self.dock.toggle_window_pane_chip(window_id, WindowPaneChip::Search, self.surfaces, self.docs, self.windows, self.prefs.locale_id == "de")?;
-        self.as_window_actions().republish_window_action_panes()?;
+        if !interaction_input && self.windows.window_search_folded(window_id) {
+            self.dock.toggle_window_pane_chip(window_id, WindowPaneChip::Search, self.surfaces, self.docs, self.windows, self.prefs.locale_id == "de")?;
+            self.as_window_actions().republish_window_action_panes()?;
+        }
         self.input.pending_action_line_focus = Some((key, chrome_now_ms() + ACTION_LINE_FOCUS_SETTLE_MS));
         self.settle.owe_settle();
         Ok(())
@@ -110,7 +114,9 @@ impl<'ctx> PointerCtx<'ctx> {
 
     /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
     fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
-        let possibles = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.possible_engagements.as_deref()).unwrap_or(&[]);
+        let Some(engagement) = self.windows.window_engagements.get(window_id) else { return (false, 0, Vec::new()) };
+        let idle_commands = self.docs.idle_catalogue_search_options(window_id, engagement, self.chrome, self.plugins, self.prefs);
+        let possibles = idle_commands.as_deref().unwrap_or_else(|| engagement.possible_engagements.as_deref().unwrap_or(&[]));
         let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
         let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
         let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
@@ -217,7 +223,11 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(engagement) = self.windows.window_engagements.get(&window_id) else { return Ok(false) };
         let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else { return Ok(false) };
         let draft = self.windows.engagement_inputs.get(&window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
-        let descriptor = if draft.trim().is_empty() && !engagement.session_active.unwrap_or(false) { line.on_repeat_last.clone() } else { line.on_submit.clone().map(|descriptor| with_line_value(descriptor, draft.trim().to_string())) };
+        let session_active = engagement.session_active == Some(true);
+        let idle_catalogue = !session_active && self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
+        let descriptor = if draft.trim().is_empty() && !session_active { line.on_repeat_last.clone() }
+            else if idle_catalogue { None }
+            else { line.on_submit.clone().map(|descriptor| with_line_value(descriptor, draft.trim().to_string())) };
         if let Some(descriptor) = descriptor {
             self.as_actions().dispatch_action(descriptor).await?;
             self.release_engagement_draft(&window_id, input)?;

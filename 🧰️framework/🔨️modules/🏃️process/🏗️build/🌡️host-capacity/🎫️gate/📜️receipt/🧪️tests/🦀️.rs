@@ -679,6 +679,24 @@ fn holder_footprint_records_unknown_and_withholds_overlapping_observations() {
 }
 
 #[test]
+fn non_heartbeat_reading_does_not_publish_stale_credit() {
+    let scratch = Scratch::new("footprint-phase");
+    let root = scratch.0.join("ledger");
+    LedgerTransaction::initialize(&root).unwrap();
+    let at = wall().unwrap();
+    let sample = HolderSample { pid:u64::from(std::process::id()), start_ms:2, boot_at_ms:1, now_ms:at, footprint:FootprintSample::Measured(45) };
+    let (waiter, grant) = wires(sample.pid, sample.start_ms, sample.boot_at_ms, at);
+    let receipt = issue(&root, &waiter, &grant);
+    let check = |sample, beat| receipt.check(&timing(), &|_| Some(sample), beat, 1, &|| false).unwrap().unwrap().reading;
+    let read = || acquire(&root).read_grant(receipt.id()).unwrap().unwrap();
+    assert_eq!(check(sample, false), Some((at,45)));
+    assert!(read()["observedMegabytes"].is_null());
+    assert_eq!(check(HolderSample { footprint: FootprintSample::Unmeasured, ..sample }, true), None);
+    assert!(read()["observedMegabytes"].is_null());
+    assert!(receipt.retire(&timing()).unwrap());
+}
+
+#[test]
 fn an_unknown_footprint_invalidates_old_credit_in_the_live_grant() {
     let scratch = Scratch::new("footprint-credit");
     let root = scratch.0.join("ledger");

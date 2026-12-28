@@ -1,0 +1,24 @@
+{
+  "now": 1798200000000,
+  "cases": [
+    { "id": "new package without any fleet event", "replica": "store", "writtenAt": -1000, "journal": [], "snapshot": [], "added": true, "line": null },
+    { "id": "new package the fleet already published", "replica": "store", "writtenAt": -1000, "journal": [{ "operation": "put", "at": -900 }], "snapshot": [], "added": true, "line": null },
+    { "id": "deleted leftover", "replica": "store", "writtenAt": -90000000, "journal": [{ "operation": "put", "at": -80000000 }, { "operation": "delete", "at": -70000000 }], "snapshot": [], "added": false, "line": "deleted" },
+    { "id": "deleted leftover whose delete only the snapshot still holds", "replica": "store", "writtenAt": -90000000, "journal": [], "snapshot": [{ "operation": "delete", "at": -70000000 }], "added": false, "line": "deleted" },
+    { "id": "deleted and created again, already published", "replica": "store", "writtenAt": -1000, "journal": [{ "operation": "delete", "at": -70000000 }, { "operation": "put", "at": -900 }], "snapshot": [], "added": true, "line": null },
+    { "id": "deleted and created again, not yet published", "replica": "store", "writtenAt": -1000, "journal": [{ "operation": "delete", "at": -70000000 }], "snapshot": [{ "operation": "delete", "at": -70000000 }], "added": true, "line": null },
+    { "id": "deleted before the snapshot and published again after it", "replica": "store", "writtenAt": -90000000, "journal": [{ "operation": "put", "at": -900 }], "snapshot": [{ "operation": "delete", "at": -70000000 }], "added": true, "line": null },
+    { "id": "replica not reachable", "replica": "unreachable", "writtenAt": -1000, "journal": [], "snapshot": [], "added": false, "line": "unknown" },
+    { "id": "machine without a replica", "replica": "none", "writtenAt": -1000, "journal": [], "snapshot": [], "added": true, "line": null }
+  ],
+  "lines": {
+    "deleted": {
+      "en": "Not added to the workspace members: {path} is a leftover of a package the fleet deleted (the file is older than the delete and stays untouched on disk)",
+      "de": "Nicht in die Workspace-Mitglieder aufgenommen: {path} ist ein Rest eines Pakets, das die Flotte gelöscht hat (die Datei ist älter als die Löschung und bleibt unverändert liegen)"
+    },
+    "unknown": {
+      "en": "Not added to the workspace members: the replica cannot be asked whether the fleet deleted {path}",
+      "de": "Nicht in die Workspace-Mitglieder aufgenommen: Die Replik kann nicht befragt werden, ob die Flotte {path} gelöscht hat"
+    }
+  }
+}

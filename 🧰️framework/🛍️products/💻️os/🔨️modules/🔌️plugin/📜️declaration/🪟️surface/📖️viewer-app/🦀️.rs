@@ -267,7 +267,7 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     async fn clipboard_media_type() -> Option<MediaType> {
         V::clipboard_media_type()
     }
-    fn clipboard_emit(verb: &str, _args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &protocol::InteractionState) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+    fn clipboard_emit(verb: &str, _args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &protocol::InteractionState, _locale: Option<semio_ui_locale::Locale>) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         if verb != "copy" { return Ok(semio_plugin_decl_emission::Emit::default()); }
         crate::clipboard_work::viewer_copy_emit::<V>(doc, cfg, interaction)
     }

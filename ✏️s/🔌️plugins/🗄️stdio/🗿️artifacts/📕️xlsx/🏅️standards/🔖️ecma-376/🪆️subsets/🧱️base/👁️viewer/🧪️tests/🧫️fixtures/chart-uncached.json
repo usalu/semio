@@ -1,0 +1,17 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "reason": "incomplete-cache"
+  },
+  "values": [
+    -2,
+    4,
+    1
+  ],
+  "captions": {
+    "en": "Chart at E3 — cached data incomplete; preview unavailable",
+    "de": "Diagramm bei E3 — gespeicherte Daten unvollständig; Vorschau nicht verfügbar"
+  }
+}

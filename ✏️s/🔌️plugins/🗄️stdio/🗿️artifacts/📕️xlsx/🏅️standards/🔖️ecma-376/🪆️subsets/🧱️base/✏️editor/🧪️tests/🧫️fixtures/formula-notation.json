@@ -1,0 +1,142 @@
+{
+  "entries": [
+    {
+      "locale": "de",
+      "typed": "=SUMME(1;2)",
+      "stored": "SUM(1,2)"
+    },
+    {
+      "locale": "de",
+      "typed": "=summe(A1:A3)*1,5",
+      "stored": "SUM(A1:A3)*1.5",
+      "shown": "=SUMME(A1:A3)*1,5"
+    },
+    {
+      "locale": "de",
+      "typed": "=WENN(A1>0;\"a;b\";FALSCH)",
+      "stored": "IF(A1>0,\"a;b\",FALSE)"
+    },
+    {
+      "locale": "de",
+      "typed": "=SVERWEIS(A1;'Tab 1;x'!A:B;2;WAHR)",
+      "stored": "VLOOKUP(A1,'Tab 1;x'!A:B,2,TRUE)"
+    },
+    {
+      "locale": "de",
+      "typed": "=XVERWEIS(1;A1:A3;B1:B3)",
+      "stored": "_xlfn.XLOOKUP(1,A1:A3,B1:B3)"
+    },
+    {
+      "locale": "de",
+      "typed": "=SUMME({1.2;3,5.4})",
+      "stored": "SUM({1,2;3.5,4})"
+    },
+    {
+      "locale": "de",
+      "typed": "=ZÄHLENWENN(Tabelle1!A:A;\">1,5\")",
+      "stored": "COUNTIF(Tabelle1!A:A,\">1,5\")"
+    },
+    {
+      "locale": "de",
+      "typed": "=HEUTE()+TAG(A1)",
+      "stored": "TODAY()+DAY(A1)"
+    },
+    {
+      "locale": "de",
+      "typed": "=MeinName+Table1[[#Totals],[Price]]",
+      "stored": "MeinName+Table1[[#Totals],[Price]]"
+    },
+    {
+      "locale": "de",
+      "typed": "=TEIL(A1;1;2)&TEXT(B1;\"0,00\")",
+      "stored": "MID(A1,1,2)&TEXT(B1,\"0,00\")"
+    },
+    {
+      "locale": "de",
+      "typed": "=#NV+#BEZUG!",
+      "stored": "#N/A+#REF!"
+    },
+    {
+      "locale": "de",
+      "typed": "=1,5E+3*A1%",
+      "stored": "1.5E+3*A1%"
+    },
+    {
+      "locale": "en",
+      "typed": "=SUM(1,2)",
+      "stored": "SUM(1,2)"
+    },
+    {
+      "locale": "en",
+      "typed": "=SUM(A1:B2 B1:C3,(D1,E1))",
+      "stored": "SUM(A1:B2 B1:C3,(D1,E1))"
+    },
+    {
+      "locale": "en",
+      "typed": "=INDEX(A1:B2,,1)+-1",
+      "stored": "INDEX(A1:B2,,1)+-1"
+    },
+    {
+      "locale": "en",
+      "typed": "=[1]Sheet1!A1+Sheet1:Sheet3!B2",
+      "stored": "[1]Sheet1!A1+Sheet1:Sheet3!B2"
+    },
+    {
+      "locale": "en",
+      "typed": "=LAMBDA(x,x+1)(2)",
+      "stored": "_xlfn.LAMBDA(x,x+1)(2)"
+    },
+    {
+      "locale": "en",
+      "typed": "=SUM(A1#)",
+      "stored": "SUM(_xlfn.ANCHORARRAY(A1))"
+    },
+    {
+      "locale": "de",
+      "typed": "=SUMME([Book.xlsx]Sheet1!A1;'Tab;1'!B2)",
+      "stored": "SUM([Book.xlsx]Sheet1!A1,'Tab;1'!B2)"
+    },
+    {
+      "locale": "de",
+      "typed": "=WENNFEHLER('Tab 1'!#BEZUG!;0)",
+      "stored": "IFERROR('Tab 1'!#REF!,0)"
+    },
+    {
+      "locale": "de",
+      "typed": "=MEINFUNC(A1;\"1;2\")",
+      "stored": "MEINFUNC(A1,\"1;2\")"
+    }
+  ],
+  "microsoftGermanNames": {
+    "SUM": "SUMME",
+    "IF": "WENN",
+    "VLOOKUP": "SVERWEIS",
+    "HLOOKUP": "WVERWEIS",
+    "XLOOKUP": "XVERWEIS",
+    "AVERAGE": "MITTELWERT",
+    "COUNT": "ANZAHL",
+    "COUNTA": "ANZAHL2",
+    "SUMIF": "SUMMEWENN",
+    "SUMIFS": "SUMMEWENNS",
+    "SUMPRODUCT": "SUMMENPRODUKT",
+    "IFERROR": "WENNFEHLER",
+    "IFS": "WENNS",
+    "AND": "UND",
+    "OR": "ODER",
+    "NOT": "NICHT",
+    "TODAY": "HEUTE",
+    "DATE": "DATUM",
+    "YEAR": "JAHR",
+    "INDIRECT": "INDIREKT",
+    "OFFSET": "BEREICH.VERSCHIEBEN",
+    "TRANSPOSE": "MTRANS",
+    "VALUE": "WERT",
+    "SUBSTITUTE": "WECHSELN",
+    "TEXTJOIN": "TEXTVERKETTEN",
+    "CONCATENATE": "VERKETTEN",
+    "LOOKUP": "VERWEIS",
+    "MOD": "REST",
+    "SQRT": "WURZEL",
+    "PRODUCT": "PRODUKT"
+  }
+}

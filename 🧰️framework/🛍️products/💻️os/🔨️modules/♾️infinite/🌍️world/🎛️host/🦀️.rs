@@ -9,7 +9,7 @@ use semio_os_infinite_world_components::{world3d_transform_gumball_is_active, Wo
 use semio_os_infinite_world_cursors::{live_world3d_mesh_version, render_pick_viewport, world_merge_mode, world_pick_rect, WorldInteractionAuthorityStep};
 use semio_os_infinite_world_scene::{apply_terrain_style_if_changed, CELEBRATE_CONIC_SPIN_SECONDS, environment_light_dir, environment_scene_material, GUMBALL_PLANE_MESH, instance_chunk_visible, mesh_style_paint, MeshStyleKind, offer_missing_mesh_fetches, parse_color, publish_world3d_mesh_lease, reserve_world3d_asset_request, resolve_mesh_style, retain_ensured_world_draws, retain_ensured_world_material_draws, retire_world_mesh, scene_lod, sync_mesh_pool, sync_world3d_brush_mesh_feedback, update_visible_chunks, world3d_scene_digest, world3d_style_paint, world_instance_style, WORLD_LOD_EPSILON, WorldAssetRequestKind, WorldAssetsState, WorldTerrainState, environment_authored_material, environment_clear_color, environment_explicit_clear_color, environment_scene_lighting};
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
-use semio_os_infinite_world_scene::{environment_scene_shadow, sort_world3d_translucent_material_draws, world3d_shadow_role, World3dShadowGeometry, World3dShadowProfile};
+use semio_os_infinite_world_scene::{environment_scene_shadow, world3d_shadow_role, World3dShadowGeometry, World3dShadowProfile};
 use semio_os_infinite_world_bridge::{advance_world3d_view_revision, append_component_overlays, append_component_vertex_spheres, append_engagement_preview_lines, append_gumball_geometry, append_pick_target_hover_lines, append_world_reference_outline, apply_world3d_camera_fit, apply_world3d_pick_filter, begin_world3d_draw_rebuild, close_world3d_draw_rebuild_step, component_mode_active, face_component_mode_active, orbit_camera_action, publish_world3d_scene_bridge_snapshot, reference_underlay_upload, scene_mesh_awaits_its_asset, stage_world3d_scene_bridge, step_world3d_mesh_close, step_world3d_scene_bridge_close, sync_world3d_projection_content_frame, sync_world3d_scene_document_lanes, sync_world3d_scene_fit, sync_world3d_scene_selection, VERTEX_MARKER_MESH, world3d_apply_scalar_field_colors, WORLD3D_BRIDGE_MESH_WRITES_PER_STEP, world3d_camera_fit_key, world3d_camera_fit_work_pending, world3d_draw_rebuild_admit_draw, world3d_draw_rebuild_admit_instance, world3d_draw_rebuild_admit_retained_instance, world3d_draw_rebuild_seal, world3d_draw_rebuild_terminal_is_empty, WORLD3D_RENDERED_OUTLINE_SCALE, world3d_scalar_field_fits, world3d_scene_bridge_has_pages, world3d_scene_instance_interactions_are_bounded, world3d_sub_element_paint_native, world3d_tone_rgba, World3dCameraFitStep, World3dSceneBridgePhase, World3dSceneBridgeStep, World3dSceneCameraRecord, World3dSceneInstanceEntry, World3dSceneMeshEntry, World3dSnapshotApplyStep, world_raster_upload, world_reference_plane_size, world_reference_raster_ready, world_reference_visual, WorldBridgeState, WorldMeshDigestCursor, WorldRetirementState, append_box_wireframe, append_tool_pick_lines, brush_preview_mesh_id, ghost_mesh_id, preview_scale};
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_bridge::{gumball_commit_action, is_click_gesture, pick_gumball_handle_at, reset_gumball_preview};
@@ -55,6 +55,7 @@ pub struct World3dState {
     pub terrain: WorldTerrainState,
     /// 💬️ Face overlay build, sub-element paint, scalar field and prepared status.
     pub overlay: WorldOverlayState,
+    pub(crate) component_preview_selection: WorldComponentSelectionOwner,
     /// 🌉️ Scene bridge, snapshot apply and scene digests.
     pub bridge: WorldBridgeState,
     /// 🎞️ Asset io authority, url bookkeeping and brush mesh announce.
@@ -230,6 +231,7 @@ impl World3dState {
             scene: WorldSceneState::new(),
             terrain: WorldTerrainState::new(),
             overlay: WorldOverlayState::new(),
+            component_preview_selection: WorldComponentSelectionOwner::default(),
             bridge: WorldBridgeState::new(),
             assets: WorldAssetsState::new(),
             trace: WorldTraceState::new(),
@@ -290,6 +292,11 @@ impl Drop for World3dState {
 }
 //#endregion World3dState
 
+#[path = "🧬️component-preview/🧭️selection-owner/🦀️.rs"]
+mod component_preview_selection_owner;
+pub use component_preview_selection_owner::{step_world_component_preview_frame, step_world_component_selection};
+use component_preview_selection_owner::{world_component_selection_pending, WorldComponentSelectionOwner};
+
 #[path = "🔄️sync-and-overlay/🦀️.rs"]
 mod sync_and_overlay;
 pub use sync_and_overlay::*;
@@ -297,6 +304,12 @@ pub use sync_and_overlay::*;
 #[path = "🎬️render/🦀️.rs"]
 mod render;
 pub use render::*;
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+#[path = "🏔️terrain-overlay/🦀️.rs"]
+mod terrain_overlay;
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+use terrain_overlay::*;
+
 
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 #[path = "🏔️terrain-overlay/🦀️.rs"]
@@ -315,3 +328,7 @@ mod testkit;
 pub use testkit::{allocate_oracle_mesh, drain_scene_bridge_close, drive_scene_bridge, mesh_oracle_from_buffers, publish_oracle_mesh, publish_oracle_mesh_at_revision};
 #[cfg(any(test, feature = "testkit"))]
 pub use semio_os_infinite_world_model::{prepared_world_build_context, retire_world_build_context, with_world_step_context, world_original_fixture_grant, world_test_gate};
+
+#[path = "🧬️component-preview/🦀️.rs"]
+mod component_preview;
+pub use component_preview::*;

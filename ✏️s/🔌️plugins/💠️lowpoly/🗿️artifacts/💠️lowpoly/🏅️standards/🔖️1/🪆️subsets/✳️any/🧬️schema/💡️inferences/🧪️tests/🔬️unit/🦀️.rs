@@ -23,7 +23,15 @@ async fn semantic_transform_neutral_three_oracle_law() {
         let triple = |value: &serde_json::Value| -> [f32; 3] { std::array::from_fn(|i| value[i].as_f64().unwrap() as f32) };
         let transform = LowpolyTransform { position: triple(&case["transform"]["position"]), rotation: triple(&case["transform"]["rotation"]), scale: triple(&case["transform"]["scale"]) };
         let quaternion = euler_degrees_to_quaternion(transform.rotation);
-        let world = apply_transform(&transform, triple(&case["local"]));
+        let local = triple(&case["local"]);
+        let world = apply_transform(&transform, local);
+        let placement = transform.mesh_placement();
+        let kernel_world = placement.apply(local);
+        let kernel_local = placement.invert(kernel_world);
+        for axis in 0..3 {
+            assert!((f64::from(kernel_world[axis]) - world[axis]).abs() < 4e-6, "{} kernel world {axis}", case["id"]);
+            assert!((kernel_local[axis] - local[axis]).abs() < 4e-6, "{} kernel local {axis}", case["id"]);
+        }
         for (index, value) in quaternion.iter().enumerate() {
             assert!((value - case["quaternion"][index].as_f64().unwrap()).abs() < 1e-12, "{} quaternion {index}", case["id"]);
         }

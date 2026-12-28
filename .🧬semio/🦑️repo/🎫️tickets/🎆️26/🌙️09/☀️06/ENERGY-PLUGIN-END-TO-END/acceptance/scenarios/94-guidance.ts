@@ -40,7 +40,13 @@ export const scenario: Scenario = {id: "guidance", title: "Guidance on an empty 
     empty.pending("four starts offered", await offers(empty, STARTS.en));
     empty.pending("weather import entry", await shows(empty, ENTRY.en));
     await empty.shot("guidance");
-    empty.pending("guidance in German", await german(empty, async () => await shows(empty, HINT.de) && await shows(empty, ENTRY.de) && await offers(empty, STARTS.de)));
+    empty.pending("guidance in German", await german(empty, async () => {
+      const shown = await shows(empty, HINT.de) && await shows(empty, ENTRY.de) && await offers(empty, STARTS.de);
+      if (!shown) return false;
+      empty.pending("German choose weather opens a dialog that takes .epw", (await offered(empty, "Wetter wählen"))?.accept.toLowerCase().includes(".epw"));
+      empty.pending("German import model opens a file dialog", await offered(empty, "Modell importieren") !== null);
+      return true;
+    }));
     empty.pending("choose weather opens a dialog that takes .epw", (await offered(empty, "Choose weather"))?.accept.includes(".epw"));
     empty.pending("import model opens a file dialog", await offered(empty, "Import model") !== null);
     empty.pending("draw zone by keyboard frees the viewport", await activate(empty, "Draw zone") && await gone(empty));

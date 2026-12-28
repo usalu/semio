@@ -58,3 +58,22 @@ async fn app_declaration_collections_reject_first_authored_duplicate() {
     let failure = authored.try_build_definition().err().expect("duplicate action declaration");
     assert!(failure.message.ends_with(&format!("duplicate action id {}", fixture["firstDuplicate"].as_str().unwrap())));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn app_find_shortcuts_require_a_declared_panel_or_tool_and_window() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/app-find-targets.json")).unwrap();
+    let panel = fixture["panel"].as_str().unwrap();
+    let tool = fixture["tool"].as_str().unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let arguments = row["args"].as_object().unwrap().iter().map(|(key, value)| {
+            (key.clone(), semio_framework_value::DslValue::String(value.as_str().unwrap().into()))
+        }).collect();
+        let authored = builder().await
+            .action_with(action("showSelection")).await
+            .panel_tab(panel, LocalizedLabel::data("Find"), PanelGroup::Details, "lookup.find").await
+            .tool_simple(tool, LocalizedLabel::data("Find"), "search").await
+            .mode_tools("edit", vec![ToolRef::from(tool)]).await
+            .keybinding_with_args("mod+f", row["action"].as_str().unwrap(), semio_framework_value::DslValue::Object(arguments)).await;
+        assert_eq!(authored.try_build_definition().is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
+    }
+}

@@ -2,14 +2,15 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mutation/scale-selection/schema.json",
   "title": "ScaleSelection",
-  "description": "The gumball's scaling of a selection stated as its intent: the object, the vertices it names (every vertex when empty), the pivot and one factor per axis. The geometry is derived from the object's persisted mesh on every application. Its hard bounds (vertices named once, positive factors) state the payload-intrinsic breaches the diff refuses as `mutation.invariant`; refusals that depend on the base belong to the diff alone.",
+  "description": "The gumball's scaling of a selection stated as its intent: the object, the vertices it names (every vertex when empty), the mesh-local pivot and one factor per captured frame axis. The geometry is derived from the object's persisted mesh on every application. Its hard bounds (vertices named once, positive factors) state the payload-intrinsic breaches the diff refuses as `mutation.invariant`; refusals that depend on the base belong to the diff alone.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "factor",
     "objectId",
     "pivot",
-    "vertexIds"
+    "vertexIds",
+    "frame"
   ],
   "properties": {
     "objectId": {
@@ -76,8 +77,8 @@
           "de": "Bezugspunkt"
         },
         "description": {
-          "en": "The point that stays where it is.",
-          "de": "Der Punkt, der an seinem Ort bleibt."
+          "en": "The point in the mesh that stays where it is.",
+          "de": "Der Punkt im Netz, der an seinem Ort bleibt."
         },
         "step": 0.1,
         "precision": 3,
@@ -101,8 +102,8 @@
           "de": "Faktor"
         },
         "description": {
-          "en": "The factor along x, y and z; 1 keeps the size.",
-          "de": "Der Faktor entlang x, y und z; 1 behält die Größe."
+          "en": "The factor along each captured frame axis. A factor of 1 keeps the size.",
+          "de": "Der Faktor entlang jeder Achse des aufgenommenen Rahmens. Der Faktor 1 behält die Größe."
         },
         "step": 0.01,
         "precision": 3,
@@ -123,6 +124,29 @@
           "en": "The mesh topology the vertex ids were named on; a mesh renumbered since leaves the edit without effect.",
           "de": "Die Netztopologie, auf der die Eckpunkte benannt wurden; ein seither neu nummeriertes Netz lässt die Bearbeitung ohne Wirkung."
         }
+      }
+    },
+    "frame": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "x-semio-invariant": "finite-nonzero-quaternion",
+      "x-semio-ui": {
+        "widget": "vector",
+        "role": "value",
+        "label": {
+          "en": "Scale frame",
+          "de": "Skalierungsrahmen"
+        },
+        "description": {
+          "en": "The document-space quaternion that orients the scale axes.",
+          "de": "Das Quaternion im Dokumentraum, das die Skalierungsachsen ausrichtet."
+        },
+        "group": "pivot",
+        "order": 45
       }
     }
   }

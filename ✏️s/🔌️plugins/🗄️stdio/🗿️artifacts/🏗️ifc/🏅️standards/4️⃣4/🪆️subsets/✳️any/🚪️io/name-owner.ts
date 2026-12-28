@@ -1,0 +1,28 @@
+/** 🏷️ IFC4 Name edits with a worker-owned revision and sparse inverse mutations. */
+import type {IfcSnapshot,IfcValue} from "../🧬️schema/📸️snapshot/🟦️.ts";
+import {ifc4AttributeDeclarations,ifc4ResolveType} from "../🧬️schema/📚️catalog/🟦️.ts";
+import {applyIfcMutation,inverseIfcMutation,type IfcMutation} from "../🧬️schema/🧬️mutations/🟦️.ts";
+type NameValue=Extract<IfcValue,{kind:"string"|"unset"}>;
+export interface Ifc4NameChange {id:bigint;value:string|null}
+interface NameEvent {kind:"entity";id:bigint;before:NameValue;after:NameValue;forward:IfcMutation;inverse:IfcMutation[]}
+export interface Ifc4FileNameChange {kind:"header";field:"fileName";value:string}
+interface HeaderEvent {kind:"header";before:string;after:string}
+type HistoryEvent=NameEvent|HeaderEvent;
+/** 🧵️ Keep one edition-specific snapshot and revision namespace inside a worker. */
+export class Ifc4NameOwner {
+ #snapshot:IfcSnapshot;readonly #owner=crypto.randomUUID();#revision=0n;#undo:HistoryEvent[]=[];#redo:HistoryEvent[]=[];
+ constructor(snapshot:IfcSnapshot){const schema=snapshot.header.fileSchema;if(schema.length!==1||schema[0]?.kind!=="aggregate"||schema[0].value.length!==1||schema[0].value[0]?.kind!=="string"||schema[0].value[0].value!=="IFC4")throw Error("ifc4.name.edition");this.#snapshot=structuredClone(snapshot);}
+ get revision():string{return `${this.#owner}:${this.#revision}`;}
+ get canUndo():boolean{return this.#undo.length>0;}
+ get canRedo():boolean{return this.#redo.length>0;}
+ snapshot():IfcSnapshot{return structuredClone(this.#snapshot);}
+ #check(revision:string):void{if(revision!==this.revision)throw Error("ifc4.name.stale-revision");}
+ #location(id:bigint){let index=-1;for(let i=0;i<this.#snapshot.entities.length;i++)if(this.#snapshot.entities[i]!.id===id){if(index!==-1)throw Error("ifc4.name.identity");index=i;}if(index<0)throw Error("ifc4.name.identity");const entity=this.#snapshot.entities[index]!;if(entity.complex?.length)throw Error("ifc4.name.complex");const attributes=ifc4AttributeDeclarations(entity.name),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name==="Name")??[];if(names.length!==1||names[0]!.attribute.derived)throw Error("ifc4.name.declaration");const {attribute,i:slot}=names[0]!,type=ifc4ResolveType(attribute.typeExpr);if(type?.kind!=="named"||type.name!=="STRING"||type.width!==255)throw Error("ifc4.name.domain");const value=entity.args[slot];if(!value||(value.kind!=="string"&&value.kind!=="unset")||value.kind==="unset"&&!attribute.optional)throw Error("ifc4.name.value");return{slot,value,optional:attribute.optional};}
+ #apply(event:NameEvent,undo:boolean):void{const where=this.#location(event.id),expected=undo?event.after:event.before;if(where.value.kind!==expected.kind||(where.value.kind==="string"&&expected.kind==="string"&&where.value.value!==expected.value))throw Error("ifc4.name.target-changed");let next=this.#snapshot;for(const mutation of undo?event.inverse:[event.forward])next=applyIfcMutation(next,mutation);this.#snapshot=next;this.#revision++;}
+ setName(revision:string,id:bigint,value:string|null):Ifc4NameChange{this.#check(revision);if(typeof id!=="bigint"||id<1n||typeof value!=="string"&&value!==null)throw Error("ifc4.name.input");const where=this.#location(id);if(value===null&&!where.optional)throw Error("ifc4.name.required");if(typeof value==="string"){let count=0;for(const char of value){const c=char.codePointAt(0)!;if(++count>255||c>=0xd800&&c<=0xdfff)throw Error("ifc4.name.label");}}const before=structuredClone(where.value) as NameValue,after:NameValue=value===null?{kind:"unset"}:{kind:"string",value},forward:IfcMutation={mutation:"setEntityArg",id,index:where.slot,value:after},inverse=inverseIfcMutation(this.#snapshot,forward),event:NameEvent={kind:"entity",id,before,after,forward,inverse};this.#apply(event,false);this.#undo.push(event);this.#redo=[];return{id,value};}
+ #header():string{const value=this.#snapshot.header.fileName[0];if(value?.kind!=="string")throw Error("ifc4.header.file-name");return value.value;}
+ #applyHeader(expected:string,value:string):void{if(this.#header()!==expected)throw Error("ifc4.header.target-changed");const values=this.#snapshot.header.fileName.slice();values[0]={kind:"string",value};this.#snapshot=applyIfcMutation(this.#snapshot,{mutation:"setFileName",values});this.#revision++;}
+ setFileName(revision:string,value:string):Ifc4FileNameChange{this.#check(revision);if(typeof value!=="string")throw Error("ifc4.header.input");for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error("ifc.header.invalid-scalar");}const before=this.#header();this.#applyHeader(before,value);this.#undo.push({kind:"header",before,after:value});this.#redo=[];return{kind:"header",field:"fileName",value};}
+ undo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc4.name.no-undo");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event,true);this.#undo.pop();this.#redo.push(event);return{id:event.id,value:event.before.kind==="string"?event.before.value:null};}
+ redo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc4.name.no-redo");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event,false);this.#redo.pop();this.#undo.push(event);return{id:event.id,value:event.after.kind==="string"?event.after.value:null};}
+}

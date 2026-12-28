@@ -19,14 +19,15 @@ export function blockListPickV1(selected: readonly string[], anchor: string | un
 
 //#region 🔖️Keyboard
 export type BlockListIntentV1 = "rename" | "focusNext" | "focusPrevious" | "focusFirst" | "focusLast" | "extendNext" | "extendPrevious" | "toggle" | "selectAll" | "moveUp" | "moveDown" | "movePreviousStep" | "moveNextStep" | "remove" | "duplicate" | "copy" | "cut" | "paste" | "clear" | "menu";
-type Modifiers = { readonly key: string; readonly altKey?: boolean; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean };
+type Modifiers = { readonly isComposing?: boolean; readonly defaultPrevented?: boolean; readonly repeat?: boolean; readonly key: string; readonly altKey?: boolean; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean };
 const PLAIN_KEYS: Readonly<Record<string, BlockListIntentV1>> = { Enter: "rename", F2: "rename", ArrowDown: "focusNext", ArrowUp: "focusPrevious", Home: "focusFirst", End: "focusLast", " ": "toggle", Delete: "remove", Backspace: "remove", Escape: "clear", ContextMenu: "menu" };
 const SHIFT_KEYS: Readonly<Record<string, BlockListIntentV1>> = { ArrowDown: "extendNext", ArrowUp: "extendPrevious", F10: "menu" };
 const ALT_KEYS: Readonly<Record<string, BlockListIntentV1>> = { ArrowUp: "moveUp", ArrowDown: "moveDown", PageUp: "movePreviousStep", PageDown: "moveNextStep" };
 const COMMAND_KEYS: Readonly<Record<string, BlockListIntentV1>> = { a: "selectAll", d: "duplicate", c: "copy", x: "cut", v: "paste" };
 
 /** ⌨️ Names what a key press on a focused row asks for. */
-export function blockListKeyIntentV1({ key, altKey, shiftKey, ctrlKey, metaKey }: Modifiers): BlockListIntentV1 | undefined {
+export function blockListKeyIntentV1({ key, altKey, shiftKey, ctrlKey, metaKey, defaultPrevented, isComposing, repeat }: Modifiers): BlockListIntentV1 | undefined {
+  if (defaultPrevented || isComposing || (repeat && key !== "ArrowUp" && key !== "ArrowDown" && key !== "PageUp" && key !== "PageDown")) return undefined;
   if (ctrlKey || metaKey) return altKey || shiftKey ? undefined : COMMAND_KEYS[key.toLowerCase()];
   if (altKey) return ALT_KEYS[key];
   return shiftKey ? SHIFT_KEYS[key] : PLAIN_KEYS[key];

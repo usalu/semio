@@ -28,8 +28,8 @@ import { type ActionDescriptor, SET_ACTIVE_UTILITY_ACTION_ID, type UtilityCatego
 
 //#region 🔖️utility-tree
 
-/** 🔢️ The pressed selection utility a host row renders its options for: its id, the owning window, and the register generation its press is stamped with. */
-export type UtilityTreeSelection = Readonly<{ activeUtilityId: string; windowId: string; generation: number | undefined }>;
+/** 🔢️ The pressed selection utility a host row renders its options for: its id and the register generation its press is stamped with. */
+export type UtilityTreeSelection = Readonly<{ activeUtilityId: string; generation: number | undefined }>;
 
 type UtilityTreeProps = {
   readonly utilities: readonly UtilityNode[];
@@ -254,6 +254,7 @@ function UtilityRibbonItems({ items, onAction, stacked }: { readonly items: read
       rendered.push(
         <RibbonItem key={`toggles-${run.map((entry) => entry.id).join("-")}`} className={stacked ? "h-auto w-full max-w-full" : undefined}>
           <ToggleGroup
+            wrap={stacked}
             className={stacked ? "h-auto w-full max-w-full flex-wrap" : undefined}
             kind="multiple"
             value={run.filter((entry) => entry.pressed).map((entry) => entry.id)}
@@ -355,6 +356,7 @@ export function UtilityTree({ utilities, onAction, id = "ui.utilities", directio
     segment.kind === "picker" ? (
       <RibbonItem className={direction !== "inline" ? "h-auto w-full max-w-full" : undefined}>
         <ToggleGroup
+          wrap={direction !== "inline"}
           className={direction !== "inline" ? "h-auto w-full max-w-full flex-wrap" : undefined}
           kind="single"
           value={activePath[segment.depth] ?? ""}
@@ -378,8 +380,6 @@ export function UtilityTree({ utilities, onAction, id = "ui.utilities", directio
     ) : (
       <UtilityRibbonItems items={segment.items} onAction={onAction} stacked={direction !== "inline"} />
     );
-
-  const windowId = id.startsWith("ui.utilities.") ? id.slice("ui.utilities.".length) : "";
 
   const findPressedSelectionUtility = (nodes: readonly UtilityNode[]): UtilityNode | undefined => {
     for (const node of nodes) {
@@ -425,7 +425,7 @@ export function UtilityTree({ utilities, onAction, id = "ui.utilities", directio
       content: (
         <RibbonZone variableHeight className="w-full max-w-full items-start">
           <RibbonItem className="h-auto w-full max-w-full items-start">
-            {renderSelectionOptions({ activeUtilityId: activeSelectionUtility.id, windowId, generation: expectedGenerationOf(findSetActiveUtilityDescriptor(utilities, activeSelectionUtility.id)) })}
+            {renderSelectionOptions({ activeUtilityId: activeSelectionUtility.id, generation: expectedGenerationOf(findSetActiveUtilityDescriptor(utilities, activeSelectionUtility.id)) })}
           </RibbonItem>
         </RibbonZone>
       ),

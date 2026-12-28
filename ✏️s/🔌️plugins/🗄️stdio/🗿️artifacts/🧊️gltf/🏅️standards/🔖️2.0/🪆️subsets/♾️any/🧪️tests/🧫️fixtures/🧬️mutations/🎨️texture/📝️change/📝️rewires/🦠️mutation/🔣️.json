@@ -1,0 +1,12 @@
+{
+  "mutation": "changeTexture",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "texture": 0,
+      "name": "Wood",
+      "source": 0,
+      "sampler": 0
+    }
+  }
+}

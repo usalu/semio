@@ -1,0 +1,10 @@
+{
+  "mutation": "changeAnimationName",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "animation": 0,
+      "value": "Walk"
+    }
+  }
+}

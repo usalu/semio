@@ -1,0 +1,12 @@
+// change-sampler mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeSamplerPayloadV1 {
+  uint64 sampler = 1;
+  optional string name = 2;
+  optional uint64 mag_filter = 3;
+  optional uint64 min_filter = 4;
+  uint64 wrap_s = 5;
+  uint64 wrap_t = 6;
+}
+message GltfChangeSamplerMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

@@ -16,12 +16,22 @@
         "duplicateSelection",
         "fitSelection",
         "splitRoute",
-        "deleteFeature"
+        "deleteFeature",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000"
       ],
       "absent": [
         "joinRoutes",
         "deleteSelection",
-        "openSource"
+        "openSource",
+        "uniteSelection",
+        "intersectSelection",
+        "subtractSelection"
       ]
     },
     {
@@ -41,11 +51,21 @@
         "fitSelection",
         "joinRoutes",
         "splitRoute",
-        "deleteSelection"
+        "deleteSelection",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000"
       ],
       "absent": [
         "deleteFeature",
-        "openSource"
+        "openSource",
+        "uniteSelection",
+        "intersectSelection",
+        "subtractSelection"
       ]
     },
     {
@@ -64,11 +84,21 @@
         "joinRoutes",
         "duplicateSelection",
         "fitSelection",
-        "deleteSelection"
+        "deleteSelection",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000"
       ],
       "absent": [
         "deleteFeature",
-        "splitRoute"
+        "splitRoute",
+        "uniteSelection",
+        "intersectSelection",
+        "subtractSelection"
       ]
     },
     {
@@ -87,12 +117,22 @@
         "openSource",
         "duplicateSelection",
         "fitSelection",
-        "deleteSelection"
+        "deleteSelection",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000"
       ],
       "absent": [
         "joinRoutes",
         "splitRoute",
-        "deleteFeature"
+        "deleteFeature",
+        "uniteSelection",
+        "intersectSelection",
+        "subtractSelection"
       ]
     },
     {
@@ -111,7 +151,44 @@
         "duplicateSelection",
         "deleteSelection",
         "deleteFeature",
-        "splitRoute"
+        "splitRoute",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000",
+        "uniteSelection",
+        "intersectSelection",
+        "subtractSelection"
+      ]
+    },
+    {
+      "name": "everything selected",
+      "selected": "all",
+      "hit": null,
+      "coordinate": true,
+      "present": [
+        "addFeatureHere",
+        "selectAll",
+        "fitWorld",
+        "clearSelection",
+        "duplicateSelection",
+        "fitSelection",
+        "deleteSelection",
+        "geometry",
+        "bufferSelection",
+        "bufferSelection.1000",
+        "hullSelection",
+        "centroidSelection",
+        "simplifySelection",
+        "simplifySelection.1000"
+      ],
+      "absent": [
+        "deleteFeature",
+        "splitRoute",
+        "joinRoutes"
       ]
     }
   ],
@@ -127,11 +204,43 @@
     "coordinate": true,
     "present": [
       "duplicateSelection",
-      "deleteFeature"
+      "deleteFeature",
+      "geometry",
+      "bufferSelection",
+      "bufferSelection.1000",
+      "hullSelection",
+      "centroidSelection",
+      "simplifySelection",
+      "simplifySelection.1000"
     ],
     "absent": [
       "joinRoutes",
-      "deleteSelection"
+      "deleteSelection",
+      "uniteSelection",
+      "intersectSelection",
+      "subtractSelection"
     ]
-  }
+  },
+  "presets": [
+    {
+      "command": "bufferSelection",
+      "argument": "distance",
+      "metres": [
+        10,
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "command": "simplifySelection",
+      "argument": "tolerance",
+      "metres": [
+        1,
+        10,
+        100,
+        1000
+      ]
+    }
+  ]
 }

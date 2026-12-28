@@ -1,0 +1,221 @@
+{
+ "self": 200,
+ "cases": [
+  {
+   "name": "a running playground build holds the checks",
+   "grants": [
+    {
+     "pid": 100,
+     "operation": "command",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "name": "cargo"
+    },
+    {
+     "pid": 102,
+     "ppid": 101,
+     "name": "rustc"
+    }
+   ],
+   "busy": true
+  },
+  {
+   "name": "a serving playground does not",
+   "grants": [
+    {
+     "pid": 100,
+     "operation": "command",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 103,
+     "ppid": 100,
+     "name": "bun"
+    },
+    {
+     "pid": 104,
+     "ppid": 100,
+     "name": "esbuild"
+    }
+   ],
+   "busy": false
+  },
+  {
+   "name": "the own round does not hold itself",
+   "grants": [
+    {
+     "pid": 200,
+     "operation": "command",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 200,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 201,
+     "ppid": 200,
+     "name": "cargo"
+    },
+    {
+     "pid": 202,
+     "ppid": 201,
+     "name": "rustc"
+    }
+   ],
+   "busy": false
+  },
+  {
+   "name": "the grant of a dead process does not",
+   "grants": [
+    {
+     "pid": 999,
+     "operation": "command",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 101,
+     "ppid": 999,
+     "name": "cargo"
+    }
+   ],
+   "busy": false
+  },
+  {
+   "name": "opportunistic priorities do not",
+   "grants": [
+    {
+     "pid": 100,
+     "operation": "command",
+     "priority": "background"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "name": "cargo"
+    }
+   ],
+   "busy": false
+  },
+  {
+   "name": "a resident service does not",
+   "grants": [
+    {
+     "pid": 100,
+     "operation": "interactive-service",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "name": "cargo"
+    }
+   ],
+   "busy": false
+  },
+  {
+   "name": "a compiler with the Windows suffix counts",
+   "grants": [
+    {
+     "pid": 100,
+     "operation": "command",
+     "priority": "interactive"
+    }
+   ],
+   "processes": [
+    {
+     "pid": 1,
+     "ppid": 0,
+     "name": "launchd"
+    },
+    {
+     "pid": 100,
+     "ppid": 1,
+     "name": "bun"
+    },
+    {
+     "pid": 101,
+     "ppid": 100,
+     "name": "rustc.exe"
+    }
+   ],
+   "busy": true
+  }
+ ]
+}

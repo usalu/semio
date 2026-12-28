@@ -74,6 +74,60 @@
       "expected": null
     },
     {
+      "id": "reviewed-public-workspace",
+      "workspaces": [
+        "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript"
+      ],
+      "manifests": {
+        "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/package.json": {
+          "name": "@semio-tech/ui-react",
+          "private": false,
+          "exports": {
+            ".": "./🟦️.tsx",
+            "./runtime": "./🟦️.tsx"
+          }
+        }
+      },
+      "specifier": "@semio-tech/ui-react",
+      "expected": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx"
+    },
+    {
+      "id": "public-workspace-different-owner",
+      "workspaces": [
+        "packages/a"
+      ],
+      "manifests": {
+        "packages/a/package.json": {
+          "name": "@semio-tech/ui-react",
+          "private": false,
+          "exports": {
+            ".": "./🟦️.tsx",
+            "./runtime": "./🟦️.tsx"
+          }
+        }
+      },
+      "specifier": "@semio-tech/ui-react",
+      "expected": null
+    },
+    {
+      "id": "public-workspace-unlisted-subpath",
+      "workspaces": [
+        "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript"
+      ],
+      "manifests": {
+        "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/package.json": {
+          "name": "@semio-tech/ui-react",
+          "private": false,
+          "exports": {
+            ".": "./🟦️.tsx",
+            "./runtime": "./🟦️.tsx"
+          }
+        }
+      },
+      "specifier": "@semio-tech/ui-react/runtime",
+      "expected": null
+    },
+    {
       "id": "nonprivate",
       "workspaces": [
         "packages/a"

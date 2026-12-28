@@ -1,0 +1,221 @@
+{
+ "document": {
+  "asset": {
+   "version": "2.0"
+  },
+  "materials": [
+   {
+    "pbrMetallicRoughness": {
+     "baseColorFactor": [
+      2,
+      0,
+      0,
+      1
+     ],
+     "metallicFactor": -1,
+     "roughnessFactor": 3
+    },
+    "emissiveFactor": [
+     9,
+     0,
+     0
+    ],
+    "occlusionTexture": {
+     "index": 7,
+     "strength": 4
+    },
+    "alphaCutoff": -1
+   }
+  ],
+  "samplers": [
+   {
+    "wrapS": 1234,
+    "wrapT": 1,
+    "magFilter": 5,
+    "minFilter": 6
+   }
+  ],
+  "cameras": [
+   {
+    "type": "perspective",
+    "perspective": {
+     "yfov": 0,
+     "znear": 0.1
+    }
+   },
+   {
+    "type": "orthographic",
+    "orthographic": {
+     "xmag": 0,
+     "ymag": 1,
+     "zfar": 2,
+     "znear": 1
+    }
+   }
+  ],
+  "meshes": [
+   {
+    "primitives": [
+     {
+      "attributes": {}
+     }
+    ],
+    "weights": [
+     1
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "weights": [
+     1
+    ]
+   },
+   {}
+  ],
+  "skins": [
+   {
+    "joints": [
+     1,
+     1
+    ],
+    "inverseBindMatrices": 0
+   }
+  ],
+  "accessors": [
+   {
+    "componentType": 5126,
+    "count": 1,
+    "type": "VEC3"
+   }
+  ],
+  "images": [
+   {
+    "bufferView": 3
+   }
+  ],
+  "animations": [
+   {
+    "channels": [
+     {
+      "sampler": 0,
+      "target": {
+       "node": 1,
+       "path": "scale"
+      }
+     },
+     {
+      "sampler": 0,
+      "target": {
+       "node": 1,
+       "path": "scale"
+      }
+     }
+    ],
+    "samplers": [
+     {
+      "input": 0,
+      "output": 0
+     }
+    ]
+   }
+  ],
+  "extensions": {
+   "KHR_lights_punctual": {
+    "lights": [
+     {
+      "type": "spot",
+      "color": [
+       2,
+       0,
+       0
+      ],
+      "intensity": -1,
+      "spot": {
+       "innerConeAngle": 1,
+       "outerConeAngle": 0.5
+      }
+     }
+    ]
+   }
+  }
+ },
+ "expected": [
+  [
+   "value-out-of-range",
+   "/materials/0/pbrMetallicRoughness/baseColorFactor"
+  ],
+  [
+   "value-out-of-range",
+   "/materials/0/pbrMetallicRoughness/metallicFactor"
+  ],
+  [
+   "value-out-of-range",
+   "/materials/0/pbrMetallicRoughness/roughnessFactor"
+  ],
+  [
+   "value-out-of-range",
+   "/materials/0/emissiveFactor"
+  ],
+  [
+   "value-out-of-range",
+   "/materials/0/occlusionTexture/strength"
+  ],
+  [
+   "value-out-of-range",
+   "/materials/0/alphaCutoff"
+  ],
+  [
+   "invalid-sampler-value",
+   "/samplers/0/wrapS"
+  ],
+  [
+   "invalid-sampler-value",
+   "/samplers/0/wrapT"
+  ],
+  [
+   "invalid-sampler-value",
+   "/samplers/0/magFilter"
+  ],
+  [
+   "invalid-sampler-value",
+   "/samplers/0/minFilter"
+  ],
+  [
+   "invalid-camera-value",
+   "/cameras/0"
+  ],
+  [
+   "invalid-camera-value",
+   "/cameras/1"
+  ],
+  [
+   "morph-weight-count",
+   "/meshes/0/weights"
+  ],
+  [
+   "morph-weight-count",
+   "/nodes/0/weights"
+  ],
+  [
+   "invalid-skin-joints",
+   "/skins/0/joints"
+  ],
+  [
+   "invalid-inverse-bind-matrices",
+   "/skins/0/inverseBindMatrices"
+  ],
+  [
+   "missing-image-media-type",
+   "/images/0/mimeType"
+  ],
+  [
+   "duplicate-animation-target",
+   "/animations/0/channels/1/target"
+  ],
+  [
+   "invalid-light-value",
+   "/extensions/KHR_lights_punctual/lights/0"
+  ]
+ ]
+}

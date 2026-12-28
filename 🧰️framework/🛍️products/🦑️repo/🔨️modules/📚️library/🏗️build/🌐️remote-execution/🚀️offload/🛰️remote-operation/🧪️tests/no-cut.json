@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {"name": "a cut that is fresh again after 40 s lets the job go on, and the queue gets what is left of the one budget", "budgetSeconds": 60, "freshAfterMilliseconds": 40000, "writtenSecondsAgo": null, "cancelAfterMilliseconds": null},
+  {"name": "a cut that never is fresh ends in no-cut after the waiting time of the job", "budgetSeconds": 60, "freshAfterMilliseconds": null, "writtenSecondsAgo": null, "cancelAfterMilliseconds": null},
+  {"name": "a short job waits no longer than its own budget", "budgetSeconds": 10, "freshAfterMilliseconds": null, "writtenSecondsAgo": null, "cancelAfterMilliseconds": null},
+  {"name": "cancelled while waiting", "budgetSeconds": 200, "freshAfterMilliseconds": null, "writtenSecondsAgo": null, "cancelAfterMilliseconds": 14000},
+  {"name": "the age of the record is what the requester is told", "budgetSeconds": 45, "freshAfterMilliseconds": 24000, "writtenSecondsAgo": 45, "cancelAfterMilliseconds": null}
+ ]
+}

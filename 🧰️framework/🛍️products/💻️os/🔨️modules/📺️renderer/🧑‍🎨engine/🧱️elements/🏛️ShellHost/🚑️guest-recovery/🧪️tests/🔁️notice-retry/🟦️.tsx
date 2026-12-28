@@ -86,7 +86,7 @@ function shell(options: { byteFile?: typeof attachmentFixture.attachment; before
     guestSuccessorsV1.adopted(handle, 7, 8);
     sessionRef.current = { ...session, instanceId: 8 };
   };
-  return { archive, handle, session, sessionRef, notices, restart, state: buildScopeState({ core } as unknown as Parameters<typeof buildScopeState>[0]) };
+  return { archive, handle, session, sessionRef, notices, restart, state: buildScopeState({ core: { ...core, scope: { ownsPage: false }, backboneWorkerRef: { current: null }, openKeptDocumentRef: { current: null } }, currentOwner: (owner: { pluginId: string; instanceId: number }) => owner.pluginId === sessionRef.current.pluginId && owner.instanceId === sessionRef.current.instanceId } as unknown as Parameters<typeof buildScopeState>[0]) };
 }
 
 const shown = (action: TransientNoticeViewV1["action"]) => renderToStaticMarkup(<TransientNotice notice={{ id: 1, message: "failed", kind: "error", action }} closeLabel="Close" onClose={() => {}} />);

@@ -1,0 +1,93 @@
+{
+  "cases": [
+    {
+      "name": "Windows rows and escaped Unicode",
+      "text": "a\tb\r\n\"c\td\"\t\"é\"\"四\"",
+      "rows": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c\td",
+          "é\"四"
+        ]
+      ]
+    },
+    {
+      "name": "embedded newlines are cell content",
+      "text": "\"one\r\ntwo\"\t\"three\nfour\"\r\n",
+      "rows": [
+        [
+          "one\r\ntwo",
+          "three\nfour"
+        ]
+      ]
+    },
+    {
+      "name": "blank fields and rows",
+      "text": "\t\r\n\n\"\"\t",
+      "rows": [
+        [
+          "",
+          ""
+        ],
+        [
+          ""
+        ],
+        [
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "isolated carriage return and trailing tab",
+      "text": "A\rB\t",
+      "rows": [
+        [
+          "A"
+        ],
+        [
+          "B",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "quote inside unquoted cell",
+      "text": "he\"llo\t\"",
+      "error": "unterminated quoted field"
+    },
+    {
+      "name": "ordinary embedded quotation mark",
+      "text": "he\"llo\tend",
+      "rows": [
+        [
+          "he\"llo",
+          "end"
+        ]
+      ]
+    },
+    {
+      "name": "characters after a closing quote",
+      "text": "\"a\"suffix\tB",
+      "error": "unexpected text after quoted clipboard field"
+    },
+    {
+      "name": "unterminated multiline quote",
+      "text": "\"one\n",
+      "error": "unterminated quoted field"
+    },
+    {
+      "name": "empty input",
+      "text": "",
+      "rows": []
+    }
+  ],
+  "limits": {
+    "cells": 16384,
+    "delimiter": "\t",
+    "field": "0"
+  }
+}

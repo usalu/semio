@@ -21,10 +21,10 @@ pub(super) fn erases(operation: &RasterMutation) -> bool {
 }
 
 impl RasterPixelComputeWork {
-    /// 🏁️ The phase after the pixels are computed: the lock pass on a locked layer, otherwise done.
-    pub(super) fn finished_phase(&mut self, snapshot: &RasterSnapshot, operation: &RasterMutation) -> Phase {
-        if !locked(snapshot, operation) { return Phase::Done; }
-        self.cursor = 0;
+    /// 🏁️ The phase after the pixels are computed: the lock pass from the first pixel on a locked layer, otherwise done.
+    pub(super) fn finished_phase(locked: bool, cursor: &mut usize) -> Phase {
+        if !locked { return Phase::Done; }
+        *cursor = 0;
         Phase::LockAlpha
     }
 

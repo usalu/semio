@@ -1,0 +1,20 @@
+[
+  {
+    "name": "current component",
+    "suffix": "component",
+    "described": true,
+    "prepared": true
+  },
+  {
+    "name": "same-length changed component",
+    "suffix": "tampered!",
+    "described": true,
+    "prepared": false
+  },
+  {
+    "name": "different component length",
+    "suffix": "other",
+    "described": false,
+    "prepared": false
+  }
+]

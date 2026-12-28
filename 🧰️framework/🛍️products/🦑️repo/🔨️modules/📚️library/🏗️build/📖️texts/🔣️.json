@@ -1026,10 +1026,6 @@
       "en": "Declared checkout test text required: {key}",
       "de": "Deklarierter Checkout-Testtext erforderlich: {key}"
     },
-    "remote-execution.fleet-observation-timed-out": {
-      "en": "Fleet observation timed out",
-      "de": "Flottenbeobachtung hat das Zeitlimit erreicht"
-    },
     "remote-execution.offload-memo-root-is-no-cache-directory": {
       "en": "offload memo root {detail} is no cache directory ({refusal}); pass a directory below the unit cache or the cache partitions",
       "de": "Offload-Memo-Wurzel {detail} ist kein Cache-Verzeichnis ({refusal}); ein Verzeichnis unterhalb des Unit-Caches oder der Cache-Partitionen übergeben"
@@ -1233,10 +1229,6 @@
     "remote-execution.repo-binary-missing": {
       "en": "repo binary missing",
       "de": "repo-Programm fehlt"
-    },
-    "remote-execution.doctor-grow-unreadable-answer": {
-      "en": "{repo} doctor --grow: unreadable answer",
-      "de": "{repo} doctor --grow: unlesbare Antwort"
     },
     "remote-execution.the-readiness-lease-is-required-to-apply": {
       "en": "The readiness lease is required to apply a stage completion",
@@ -2046,17 +2038,13 @@
       "en": "Exact source snapshot generation required",
       "de": "Exakte Generation des Source-Snapshots erforderlich"
     },
-    "snapshot.source-changed-during-snapshot-copy": {
-      "en": "Source changed during snapshot copy",
-      "de": "Quelle beim Kopieren geändert"
-    },
     "snapshot.unknown-generated-target-family": {
       "en": "Unknown generated target family: {id}",
       "de": "Unbekannte generierte Zielfamilie: {id}"
     },
     "snapshot.component-library-form": {
-      "en": "Component library form refused: {path}",
-      "de": "Bibliotheksform der Komponente abgelehnt: {path}"
+      "en": "A component must be a cdylib-only component crate: {path}",
+      "de": "Eine Komponente muss ein reines cdylib-Komponenten-Crate sein: {path}"
     },
     "snapshot.component-manifest-path": {
       "en": "Component manifest path refused: {path}",
@@ -3250,10 +3238,6 @@
       "en": "Exact maintenance owner port required",
       "de": "Exakter Port des Wartungseigentümers erforderlich"
     },
-    "bootstrap.exact-native-image-owner-port-required": {
-      "en": "Exact Native image owner port required",
-      "de": "Exakter Port des Native-Image-Eigentümers erforderlich"
-    },
     "bootstrap.exact-devcontainer-lifecycle-owner-port-required": {
       "en": "Exact devcontainer lifecycle owner port required",
       "de": "Exakter Port des Devcontainer-Lebenszyklus-Eigentümers erforderlich"
@@ -3305,6 +3289,10 @@
     "land.overlay-file-changed-during-refresh": {
       "en": "Overlay file changed during refresh",
       "de": "Overlay-Datei während der Aktualisierung geändert"
+    },
+    "land.overlay-dependency-link-target-changed": {
+      "en": "Overlay dependency link target changed",
+      "de": "Ziel der Overlay-Abhängigkeitsverknüpfung geändert"
     },
     "land.overlay-dependency-folder-escapes-its-overlay": {
       "en": "Overlay dependency folder escapes its overlay: {parent}",

@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-hub-stdio-catalog-projection = { workspace = true }
 semio-hub-stdio-xlsx-apps = { path = "../../../../../🗃️apps/📊️xlsx/📦️packages/🦀️rust" }
 semio-hub-stdio-xlsx-registration = { path = "../../../../../🗃️apps/📊️xlsx/🪪️registration/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }

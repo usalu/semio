@@ -19,15 +19,15 @@ semio-framework-2d-compute = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
-semio-ui-locale = { workspace = true }
 semio-s-artifact-stdio-dwg-mutations = { workspace = true }
 semio-s-artifact-stdio-dwg-scene = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-objects = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-objects-tables = { workspace = true }
-semio-os-kernel = { workspace = true }
+semio-ui-locale = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }

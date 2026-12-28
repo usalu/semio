@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "empty", "canUndo": false, "canRedo": false, "rows": [], "undo": "history.nothing-to-undo", "redo": "history.nothing-to-redo" },
+    { "name": "own edit", "canUndo": true, "canRedo": false, "rows": [{ "applied": true, "author": "local", "revertible": true }], "undo": null, "redo": "history.nothing-to-redo" },
+    { "name": "only another author's edit", "canUndo": false, "canRedo": false, "rows": [{ "applied": true, "author": "older", "revertible": false }], "undo": "history.undo-of-another-author", "redo": "history.nothing-to-redo" },
+    { "name": "own edit beside another author's", "canUndo": true, "canRedo": false, "rows": [{ "applied": true, "author": "older", "revertible": false }, { "applied": true, "author": "local", "revertible": true }], "undo": null, "redo": "history.nothing-to-redo" },
+    { "name": "own edit undone, another author's left", "canUndo": false, "canRedo": true, "rows": [{ "applied": true, "author": "older", "revertible": false }, { "applied": false, "author": "local", "revertible": false }], "undo": "history.undo-of-another-author", "redo": null },
+    { "name": "row without an author", "canUndo": false, "canRedo": false, "rows": [{ "applied": true, "author": null, "revertible": false }], "undo": "history.nothing-to-undo", "redo": "history.nothing-to-redo" }
+  ]
+}

@@ -1,11 +1,12 @@
-/** 🥀️ Law: cache roots that tools left below member directories are found by git and by an independent directory walk alike, and the collector empties them only when nothing holds them. */
-import {Database} from "bun:sqlite";
+/** 🥀️ Law: cache roots that tools or people left below member directories are found by git and by an independent directory walk alike, and the collector never removes anything there: it names every entry with size and age in English and German, as the independent Python model lists them.
+ * @see ./🐍️.py, ../../🏃️runner/🟦️.ts */
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
 import {cacheLedgerV1,cacheStrayNamesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {cacheMountPointsV1,cacheRunnerPortsV1,cacheStrayRootsV1,collectCacheV1,type CacheRunnerPortsV1} from "../../🏃️runner/🟦️.ts";
 
 const HOUR=3600000,DAY=24*HOUR,reason={en:"x",de:"y"},purpose={en:"p",de:"q"},now=Date.now();
@@ -29,6 +30,7 @@ const walk=(directory:string,found:string[]=[]):string[]=>{
  }
  return found;
 };
+const tree=(directory:string):string[]=>readdirSync(directory,{recursive:true,encoding:"utf8"}).map(path=>path.split("\\").join("/")).filter(path=>!path.startsWith(".git/")&&path!==".git").sort();
 const lay=():void=>{
  rmSync(workspace,{recursive:true,force:true});mkdirSync(workspace,{recursive:true});
  writeFileSync(join(workspace,".gitignore"),"*.[Cc]ache\n.r\nnode_modules/\n");
@@ -61,28 +63,28 @@ test("git and an independent directory walk find the same stray roots, never the
  const stopped=new AbortController();stopped.abort();expect(await cacheStrayRootsV1(workspace,ledger,stopped.signal)).toEqual([]);
 });
 
-test("the dry run lists what a stray root holds and removes nothing; the real run removes quiet and unheld entries, empties the root and keeps held, mounted and young ones",async()=>{
+test("no way of collecting removes anything below a member folder: every entry is named with size and age in both languages",async()=>{
  lay();
- const held=join(workspace,"m/z/.cache/held/a.sqlite"),lock=new Database(held);lock.exec("PRAGMA journal_mode=DELETE;CREATE TABLE t(x)");utimesSync(held,(now-30*DAY)/1000,(now-30*DAY)/1000);lock.exec("BEGIN EXCLUSIVE");
- const mounts=[join(workspace,"m/mnt/.cache/vol")];
- try{
-  const preview=lines(),planned=await collectCacheV1(workspace,ledger,{dryRun:true,only:new Set(["retired"])},ports({mountPoints:async()=>mounts}),preview);
-  expect(planned.removed.map(row=>row.target+"/"+row.name).sort()).toEqual(["stray:m/.r/q","stray:m/x/.cache/b","stray:m/x/.cache/boot-recovery"]);
-  expect(preview.out).toContain("Stray cache roots found.");
-  expect(existsSync(join(workspace,"m/x/.cache/b/t/old.bin"))).toBe(true);
-  const out=lines(),real=await collectCacheV1(workspace,ledger,{dryRun:false},ports({mountPoints:async()=>mounts}),out);
-  expect(real.failed).toEqual([]);
-  expect(existsSync(join(workspace,"m/x/.cache/b"))).toBe(false);expect(existsSync(join(workspace,"m/x/.cache/boot-recovery"))).toBe(false);
-  expect(existsSync(join(workspace,"m/x/.cache/young.bin"))).toBe(true);
-  expect(existsSync(join(workspace,"m/.r"))).toBe(false);expect(existsSync(join(workspace,"m/y/.cache"))).toBe(false);
-  expect(existsSync(join(workspace,"m/z/.cache/held/a.sqlite"))).toBe(true);
-  expect(existsSync(join(workspace,"m/mnt/.cache/vol/a.bin"))).toBe(true);
+ const mounts=[join(workspace,"m/mnt/.cache/vol")],oracle=spawnSync(testPythonV1()??"python3",["-I",join(import.meta.dir,"🐍️.py"),workspace,...mounts],{encoding:"utf8",timeout:20000});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ const expected=JSON.parse(oracle.stdout) as string[],before=tree(workspace);
+ expect(expected).toEqual(["m/.r/q","m/x/.cache/b","m/x/.cache/boot-recovery","m/x/.cache/young.bin","m/z/.cache/held"]);
+ for(const request of [{dryRun:true},{dryRun:false},{dryRun:false,only:new Set(["retired"])},{dryRun:false,reclaimBytes:1<<30,reclaimFiles:100000}])for(const language of ["en","de"] as const){
+  const out=lines();out.language=language;
+  const result=await collectCacheV1(workspace,ledger,request,ports({mountPoints:async()=>mounts,now:()=>now+400*DAY}),out);
+  expect(result.failed).toEqual([]);
+  expect(result.removed.filter(row=>row.target.startsWith("stray:"))).toEqual([]);
+  expect(tree(workspace).filter(path=>path.startsWith("m/"))).toEqual(before.filter(path=>path.startsWith("m/")));
+  expect(out.out).toContain(language==="en"?"Stray cache roots found.":"Verirrte Cache-Wurzeln gefunden.");
+  for(const path of expected){
+   const named=out.out.filter(line=>line.includes(path+" ("));
+   expect(named,`${path} ${language}`).toHaveLength(1);
+   expect(named[0]).toMatch(language==="en"?/never removed automatically: .*\(\d+(\.\d+)? (B|KiB|MiB), last used \d+ days ago\)/u:/wird nie automatisch entfernt: .*\(\d+(\.\d+)? (B|KiB|MiB), zuletzt vor \d+ Tagen benutzt\)/u);
+  }
   expect(out.out.some(line=>line.includes("mount:"))).toBe(true);
-  expect(existsSync(join(workspace,"r/cache/t1/u/keep.bin"))).toBe(true);
-  expect(existsSync(join(workspace,"node_modules/p/.cache/z.bin"))).toBe(true);expect(existsSync(join(workspace,".semio-tickets/t/.cache/w.bin"))).toBe(true);
-  expect(out.out.some(line=>line.includes("sqlite:"))).toBe(true);
- }finally{lock.exec("ROLLBACK");lock.close();}
-});
+  expect(out.out.filter(line=>line.includes("vol/a.bin")||line.includes("node_modules/p")||line.includes(".semio-tickets"))).toEqual([]);
+ }
+},60000);
 
 test("a collection that does not name retired leaves stray roots alone and the mount table lists this machine's mounts",async()=>{
  lay();

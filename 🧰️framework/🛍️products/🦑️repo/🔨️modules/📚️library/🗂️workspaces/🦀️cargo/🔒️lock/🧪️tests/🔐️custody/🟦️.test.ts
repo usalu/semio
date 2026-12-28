@@ -9,6 +9,9 @@ import {ensureCargoLockCurrentV1} from "../../../../../../../../../🔨️module
 import {registeredToolExecutableV1} from "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import "../../🟦️.ts";
 import fixture from "./🔣️.json";
+import {requireOwnTestStateV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
+
+requireOwnTestStateV1(process.env.SEMIO_TEST_ARTIFACT_DIR??".");
 
 test("registered Cargo lock adapter keeps source and machine custody separate",async()=>{
  const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Ticket output required");const root=mkdtempSync(join(resolve(base),"k")),saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;

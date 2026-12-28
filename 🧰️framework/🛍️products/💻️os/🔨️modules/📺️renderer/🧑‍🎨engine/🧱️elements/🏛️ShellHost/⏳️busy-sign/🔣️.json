@@ -1,0 +1,5 @@
+{
+  "schema": "semio.shell-busy-sign.v1",
+  "afterMs": 1000,
+  "text": { "en": "Working…", "de": "Wird ausgeführt…" }
+}

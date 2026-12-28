@@ -1,0 +1,60 @@
+[
+  {
+    "name": "missing patch",
+    "owner": true,
+    "patch": null,
+    "replace": false,
+    "accepted": false,
+    "cursor": 0
+  },
+  {
+    "name": "missing owner",
+    "owner": false,
+    "patch": {
+      "cursor": 1
+    },
+    "replace": false,
+    "accepted": false,
+    "cursor": 0
+  },
+  {
+    "name": "new delta",
+    "owner": true,
+    "patch": {
+      "cursor": 2
+    },
+    "replace": false,
+    "accepted": true,
+    "cursor": 2
+  },
+  {
+    "name": "stale delta",
+    "owner": true,
+    "patch": {
+      "cursor": -1
+    },
+    "replace": false,
+    "accepted": false,
+    "cursor": 0
+  },
+  {
+    "name": "equal cursor without upserts",
+    "owner": true,
+    "patch": {
+      "cursor": 0
+    },
+    "replace": false,
+    "accepted": false,
+    "cursor": 0
+  },
+  {
+    "name": "replacement",
+    "owner": true,
+    "patch": {
+      "cursor": 0
+    },
+    "replace": true,
+    "accepted": true,
+    "cursor": 0
+  }
+]

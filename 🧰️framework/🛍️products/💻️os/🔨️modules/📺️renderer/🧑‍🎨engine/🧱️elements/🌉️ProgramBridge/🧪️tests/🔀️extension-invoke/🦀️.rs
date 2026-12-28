@@ -77,3 +77,12 @@ fn the_extensions_own_typed_fault_reaches_the_requester_unchanged() {
     let settled = settle_extension_answer(ExtensionAnswer::Fault(vec![9]), "flow-extension-text", "evaluate", 7, move |bytes| (bytes == [9]).then(|| typed.clone())).unwrap_err();
     assert_eq!(settled, expected);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn stale_invoke_answer_returns_the_exact_fault_without_reusing_the_answer() {
+    let result = guard_extension_answer(false, ExtensionAnswer::Ok(b"{\"old\":true}".to_vec()), "fixture", 7);
+    let Err(fault) = result else { panic!("a stale answer must be refused") };
+    assert_eq!((code(&fault), fault.message.as_str(), fault.scope.plugin_id.as_deref(), fault.scope.instance_id.as_deref()), ("extension.invoke-failed", "extension registration changed during invocation", Some("fixture"), Some("7")));
+    assert!(matches!(guard_extension_answer(true, ExtensionAnswer::Ok(b"{}".to_vec()), "fixture", 7), Ok(ExtensionAnswer::Ok(_))));
+}

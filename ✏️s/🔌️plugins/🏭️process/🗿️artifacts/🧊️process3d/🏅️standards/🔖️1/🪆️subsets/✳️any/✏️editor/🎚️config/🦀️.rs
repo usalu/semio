@@ -21,6 +21,7 @@ pub mod schema;
 //#endregion 🧩️Modules
 
 use protocol::Mutation;
+pub use semio_framework_value::SharedUtf8;
 use semio_framework_value_derive::{FromValue, ToValue};
 
 /// 🧰️ The utility active when the config carries no explicit override.
@@ -48,9 +49,8 @@ pub struct Process3dConfig {
     pub sun_elevation: f64,
     pub sun_intensity: f64,
     pub sun_color: String,
-    /// 🧩️ Host-pushed `ProgramContributionEntry[]` JSON for `process.machines` hot-swap installs.
-    #[value(default = "default_contributions_json")]
-    pub contributions_json: String,
+    /// 🧩️ Independently owned JSON-array units published by the Workshop catalog receiver.
+    pub workshop_catalog: Vec<SharedUtf8>,
     /// ⏱️ The replay cursor: how many timeline steps the viewer resolves, `None` = all of them. VIEW state — the
     /// document is the whole process; stepping through it is never an edit and never history.
     pub resolved_up_to: Option<usize>,
@@ -124,10 +124,6 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Proce
 
 //#endregion 🔖️ArtifactCodec
 
-fn default_contributions_json() -> String {
-    "[]".into()
-}
-
 impl store::OriginalArtifactPackReceiving for Process3dConfig {
     type Receiving = store::OriginalSnapshotRecordReceiving<Self>;
     fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
@@ -150,7 +146,7 @@ impl Default for Process3dConfig {
             sun_elevation: 35.0,
             sun_intensity: 0.85,
             sun_color: "#ffffff".into(),
-            contributions_json: default_contributions_json(),
+            workshop_catalog: Vec::new(),
             resolved_up_to: None,
             utility_request_window_id: String::new(),
             utility_request: String::new(),
@@ -199,7 +195,7 @@ pub struct Process3dConfigDiff {
     #[value(skip_serializing_if = "Option::is_none")]
     pub sun_color: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
-    pub contributions_json: Option<String>,
+    pub workshop_catalog: Option<Vec<SharedUtf8>>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub resolved_up_to: Option<Process3dOptionalCursor>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -243,8 +239,8 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if other.sun_color.is_some() {
             self.sun_color = other.sun_color;
         }
-        if other.contributions_json.is_some() {
-            self.contributions_json = other.contributions_json;
+        if other.workshop_catalog.is_some() {
+            self.workshop_catalog = other.workshop_catalog;
         }
         if other.resolved_up_to.is_some() {
             self.resolved_up_to = other.resolved_up_to;
@@ -293,8 +289,8 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if let Some(value) = &self.sun_color {
             next.sun_color = value.clone();
         }
-        if let Some(value) = &self.contributions_json {
-            next.contributions_json = value.clone();
+        if let Some(value) = &self.workshop_catalog {
+            next.workshop_catalog = value.clone();
         }
         if let Some(value) = &self.resolved_up_to {
             next.resolved_up_to = value.value.clone();
@@ -318,7 +314,7 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
 
 impl protocol::DiffAlgebra<Process3dConfig> for Process3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.contributions_json.is_none() && self.resolved_up_to.is_none() && self.utility_request_window_id.is_none() && self.utility_request.is_none() && self.utility_request_revision.is_none() && self.isolated_piece.is_none()
+        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.workshop_catalog.is_none() && self.resolved_up_to.is_none() && self.utility_request_window_id.is_none() && self.utility_request.is_none() && self.utility_request_revision.is_none() && self.isolated_piece.is_none()
     }
 }
 
@@ -334,7 +330,7 @@ impl protocol::ColdDiffAlgebra<Process3dConfig> for Process3dConfigDiff {
             sun_elevation: self.sun_elevation.as_ref().map(|_| base.sun_elevation.clone()),
             sun_intensity: self.sun_intensity.as_ref().map(|_| base.sun_intensity.clone()),
             sun_color: self.sun_color.as_ref().map(|_| base.sun_color.clone()),
-            contributions_json: self.contributions_json.as_ref().map(|_| base.contributions_json.clone()),
+            workshop_catalog: self.workshop_catalog.as_ref().map(|_| base.workshop_catalog.clone()),
             resolved_up_to: self.resolved_up_to.as_ref().map(|_| Process3dOptionalCursor { value: base.resolved_up_to.clone() }),
             utility_request_window_id: self.utility_request_window_id.as_ref().map(|_| base.utility_request_window_id.clone()),
             utility_request: self.utility_request.as_ref().map(|_| base.utility_request.clone()),
@@ -390,16 +386,41 @@ pub struct Process3dConfigAddContributions {
     pub json: String,
 }
 
-/// 🧱️ Appends the entries of one delivery unit (a JSON array) to the installed roster (a JSON array): textual, so the cost is the unit's size and never a re-parse of the roster.
-pub fn extend_contributions_json(base: &str, unit: &str) -> String {
-    let (base, unit) = (base.trim(), unit.trim());
-    let (Some(head), Some(tail)) = (base.strip_suffix(']'), unit.strip_prefix('[')) else { return unit.to_owned() };
-    if tail.trim_start().starts_with(']') { return base.to_owned() }
-    let mut merged = String::with_capacity(head.len() + tail.len() + 1);
-    merged.push_str(head);
-    if !head.trim_end().ends_with('[') { merged.push(','); }
-    merged.push_str(tail);
-    merged
+/// 📏️ Bounds each Workshop backing below the mounted command's single-allocation release share.
+pub const PROCESS3D_WORKSHOP_CATALOG_MAX_UNIT_BYTES: usize = 500 * 1024;
+/// 📚️ Caps the size of one complete Workshop catalog.
+pub const PROCESS3D_WORKSHOP_CATALOG_MAX_BYTES: usize = 2 * 1024 * 1024;
+/// 🪆️ Caps both the roster index and the number of retained UTF-8 leases.
+pub const PROCESS3D_WORKSHOP_CATALOG_MAX_UNITS: usize = 128;
+
+/// 🎟️ Checks that the complete catalog and each independent backing fit the Process configuration.
+pub fn workshop_catalog_bytes(entries: &[SharedUtf8]) -> Option<usize> {
+    if entries.len() > PROCESS3D_WORKSHOP_CATALOG_MAX_UNITS {
+        return None;
+    }
+    let (text_bytes, _) = entries.iter().try_fold((0usize, 0usize), |(text, owned), entry| {
+        let backing = entry.original_allocation_bytes();
+        if backing > PROCESS3D_WORKSHOP_CATALOG_MAX_UNIT_BYTES {
+            return None;
+        }
+        let owned = owned.checked_add(backing).filter(|sum| *sum <= PROCESS3D_WORKSHOP_CATALOG_MAX_BYTES)?;
+        Some((text.checked_add(entry.len())?, owned))
+    })?;
+    Some(text_bytes)
+}
+
+/// 🧱️ Retains a nonempty textual contribution array for the bounded single-unit ingress.
+pub fn workshop_text_unit(json: &str) -> Option<SharedUtf8> {
+    let json = json.trim();
+    let inner = json.strip_prefix('[')?.strip_suffix(']')?;
+    (!inner.trim().is_empty()).then(|| SharedUtf8::from(json))
+}
+
+/// 🏭️ Replaces the complete Workshop catalog with the newly admitted shared units.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Process3dConfigSetWorkshopCatalog {
+    pub entries: Vec<SharedUtf8>,
 }
 
 /// 🌃️ Payload of [`Process3dConfigMutation::SetCursor`].
@@ -448,6 +469,8 @@ pub enum Process3dConfigMutation {
     SetIsolated(Process3dConfigSetIsolated),
     #[dsl(key = "add-contributions")]
     AddContributions(Process3dConfigAddContributions),
+    #[dsl(key = "workshop-catalog")]
+    SetWorkshopCatalog(Process3dConfigSetWorkshopCatalog),
 }
 
 //#region 🔖️OpCodec
@@ -637,6 +660,22 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🏭️workshop-catalog",
+            semantic_kind: "workshop-catalog",
+            display_name: "Set Workshop Catalog",
+            emoji: "🏭️",
+            aggregate_variant: "SetWorkshopCatalog",
+            payload_schema: "🧬️schema/🔣️.json",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
@@ -649,6 +688,7 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => &Self::DESCRIPTORS[5],
             Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ .. }) => &Self::DESCRIPTORS[6],
             Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ .. }) => &Self::DESCRIPTORS[7],
+            Process3dConfigMutation::SetWorkshopCatalog(_) => &Self::DESCRIPTORS[8],
         }
     }
 }
@@ -672,11 +712,22 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
                 sun_color: (base.sun_color != *color).then(|| color.clone()),
                 ..Default::default()
             },
-            Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => Process3dConfigDiff { contributions_json: (base.contributions_json != *json).then(|| json.clone()), ..Default::default() },
-            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ json }) => {
-                let merged = extend_contributions_json(&base.contributions_json, json);
-                Process3dConfigDiff { contributions_json: (base.contributions_json != merged).then_some(merged), ..Default::default() }
+            Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => {
+                let next: Vec<_> = workshop_text_unit(json).into_iter().collect();
+                Process3dConfigDiff { workshop_catalog: (base.workshop_catalog != next).then_some(next), ..Default::default() }
             }
+            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ json }) => Process3dConfigDiff {
+                workshop_catalog: workshop_text_unit(json).map(|unit| {
+                    let mut entries = base.workshop_catalog.clone();
+                    entries.push(unit);
+                    entries
+                }),
+                ..Default::default()
+            },
+            Process3dConfigMutation::SetWorkshopCatalog(update) => Process3dConfigDiff {
+                workshop_catalog: (base.workshop_catalog != update.entries).then(|| update.entries.clone()),
+                ..Default::default()
+            },
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value }) => Process3dConfigDiff { resolved_up_to: (base.resolved_up_to != *value).then(|| Process3dOptionalCursor { value: *value }), ..Default::default() },
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, revision }) => Process3dConfigDiff {
                 utility_request_window_id: (base.utility_request_window_id != *window_id).then(|| window_id.clone()),
@@ -692,8 +743,8 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ .. }) => Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ value: base.engagement_input.clone() }),
             Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ .. }) => Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ position: base.camera_position, target: base.camera_target, fov: base.camera_fov }),
             Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: base.sun_enabled, azimuth: base.sun_azimuth, elevation: base.sun_elevation, intensity: base.sun_intensity, color: base.sun_color.clone() }),
-            Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
-            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
+            Process3dConfigMutation::SetContributions(_) | Process3dConfigMutation::AddContributions(_) | Process3dConfigMutation::SetWorkshopCatalog(_) =>
+                Process3dConfigMutation::SetWorkshopCatalog(Process3dConfigSetWorkshopCatalog { entries: base.workshop_catalog.clone() }),
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: base.resolved_up_to }),
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: base.utility_request_window_id.clone(), utility: base.utility_request.clone(), revision: base.utility_request_revision }),
             Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ .. }) => Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ value: base.isolated_piece.clone() }),

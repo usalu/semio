@@ -163,7 +163,7 @@ async fn fill_rule_selection_edit_undoes_as_one_history_entry() {
     for layer in &mut after.layers {semio_s_artifact_draw_drawing_model::layer_base_mut(layer).attributes.fill_rule=semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero;}
     let ids=before.layers.iter().map(|layer|semio_s_artifact_draw_drawing_model::layer_id(layer).to_string()).collect();
     load_drawing_fixture(&mut app,&before).await;
-    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None,layer_ids:ids,field:"fillRule".into(),value:"nonzero".into()}), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,index:None,layer_ids:ids,field:"fillRule".into(),value:"nonzero".into()}), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -230,7 +230,7 @@ async fn group_isolation_selection_edit_undoes_as_one_history_entry() {
     let before:DrawingSnapshot=serde_json::from_str(fixture_text!("../../../../../../🎨️style/🧪️tests/🧫️fixtures/🧬️mutations/🧩️set-group-isolation/🧩️pass/📸️snapshot/⬅️before/🔣️.json")).unwrap();
     let after:DrawingSnapshot=serde_json::from_str(fixture_text!("../../../../../../🎨️style/🧪️tests/🧫️fixtures/🧬️mutations/🧩️set-group-isolation/🧩️pass/📸️snapshot/➡️after/🔣️.json")).unwrap();
     load_drawing_fixture(&mut app,&before).await;
-    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None,layer_ids:vec!["group-a".into()],field:"isolation".into(),value:"true".into()}), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,index:None,layer_ids:vec!["group-a".into()],field:"isolation".into(),value:"true".into()}), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 #[semio_framework_async_macros::async_test]

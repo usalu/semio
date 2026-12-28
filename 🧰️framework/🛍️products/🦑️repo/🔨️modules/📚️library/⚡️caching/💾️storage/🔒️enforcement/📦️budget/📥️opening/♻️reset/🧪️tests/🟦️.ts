@@ -3,7 +3,7 @@ import {Database} from "bun:sqlite";
 import budgetPolicy from "../../../🔣️policy.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
-declareLibraryBuildTestEnvelopeV1({suite:"cache-reset"});
+declareLibraryBuildTestEnvelopeV1({suite:"storage-opening"});
 
 test("reset partitions equal the authored cache budget partitions and the obsolete-publication notice exists in every declared language",()=>{
  const db=new Database(":memory:");try{const authored=Object.entries(budgetPolicy.partitions as Record<string,{placement?:string}>).filter(([,row])=>row.placement!=="short-root").map(([id])=>id).sort(),declared=[...schema.$defs.Partition.enum].sort();expect(declared).toEqual(authored);const oracle=db.query("select group_concat(key) names from (select key from json_each(?1) order by key)").get(JSON.stringify(Object.fromEntries(authored.map(id=>[id,true]))))as{names:string};expect(oracle.names.split(",")).toEqual(declared);const texts=schema.$defs.InactivePublicationProtocol.const.texts as Record<string,{obsolete:string;attached:string}>;expect(Object.keys(texts).sort()).toEqual(["de","en"]);for(const language of Object.keys(texts)){expect(texts[language]!.obsolete).toContain("{partition}");expect(texts[language]!.obsolete).toContain("{directory}");expect(texts[language]!.attached).toContain("hdiutil detach");expect(texts[language]!.attached).toContain("{partition}");}}finally{db.close();}

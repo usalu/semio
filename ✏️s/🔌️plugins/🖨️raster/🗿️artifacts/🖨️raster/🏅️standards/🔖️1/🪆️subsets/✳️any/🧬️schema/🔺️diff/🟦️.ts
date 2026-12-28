@@ -1,5 +1,6 @@
 /** 🧬️ Raster diff schema — sparse field delta over the artifact. */
 import {parseRasterLayerContent, type RasterLayerContent} from "../🔤️content/🟦️.ts";
+import {parseRasterLayerStyle, type RasterLayerStyle} from "../🟦️.ts";
 import {inverse} from "@semio-tech/framework/pixels/compositing";
 import {base64StandardDecode} from "@semio-tech/framework/io/base64";
 import {
@@ -97,8 +98,10 @@ export interface RasterPixelContent { imageKey: string | null; width: number | n
 export interface RasterMaskContent { mask: RasterLayerMask | null }
 
 export interface RasterLayerContentChange { content: RasterLayerContent | null }
+/** 💄️ Replaces the layer style; `null` removes it. */
+export interface RasterLayerStyleChange { style: RasterLayerStyle | null }
 
-export type RasterAdjustmentParameterName = "brightness" | "contrast" | "channel" | "inputBlack" | "inputWhite" | "gamma" | "outputBlack" | "outputWhite" | "points" | "hue" | "saturation" | "lightness" | "shadows" | "midtones" | "highlights" | "preserveLuminosity" | "level" | "levels" | "seed" | "amount" | "distribution" | "monochrome";
+export type RasterAdjustmentParameterName = "brightness" | "contrast" | "channel" | "inputBlack" | "inputWhite" | "gamma" | "outputBlack" | "outputWhite" | "points" | "hue" | "saturation" | "lightness" | "shadows" | "midtones" | "highlights" | "preserveLuminosity" | "level" | "levels" | "seed" | "amount" | "distribution" | "monochrome" | "exposure" | "offset" | "vibrance" | "cube";
 export type RasterAdjustmentParameterValue = number | string | boolean | number[] | [number, number][];
 export interface RasterAdjustmentParameter {parameter: RasterAdjustmentParameterName; value: RasterAdjustmentParameterValue | null}
 
@@ -107,11 +110,13 @@ export interface RasterLayerPatch {
   maskContent?: RasterMaskContent;
   pixelContent?: RasterPixelContent;
   layerContent?: RasterLayerContentChange;
+  layerStyle?: RasterLayerStyleChange;
   transform?: RasterTransform;
   name?: string;
   visible?: boolean;
   locked?: boolean;
   clipping?: boolean;
+  alphaLocked?: boolean;
   opacity?: number;
   blendMode?: RasterBlendMode;
   transformX?: number;
@@ -290,13 +295,18 @@ export function parseRasterLayerContentChange(value: unknown, at = "$"): RasterL
   return {content: row.content == null ? null : parseRasterLayerContent(row.content, `${at}.content`)};
 }
 
+export function parseRasterLayerStyleChange(value: unknown, at = "$"): RasterLayerStyleChange {
+  const row = rasterRasterDiffGuardObject(value, at);
+  return {style: row.style == null ? null : parseRasterLayerStyle(row.style, `${at}.style`)};
+}
+
 export function parseRasterMaskContent(value: unknown, at = "$"): RasterMaskContent {
   const row = rasterRasterDiffGuardObject(value, at);
   if (!Object.hasOwn(row, "mask")) return rasterRasterDiffGuardReject(`${at}.mask`, "mask replacement is missing");
   return {mask: row.mask === null ? null : parseRasterLayerMask(row.mask, `${at}.mask`)};
 }
 
-const RASTER_ADJUSTMENT_PARAMETER_NAMES: readonly string[] = ["brightness", "contrast", "channel", "inputBlack", "inputWhite", "gamma", "outputBlack", "outputWhite", "points", "hue", "saturation", "lightness", "shadows", "midtones", "highlights", "preserveLuminosity", "level", "levels", "seed", "amount", "distribution", "monochrome"] satisfies RasterAdjustmentParameterName[];
+const RASTER_ADJUSTMENT_PARAMETER_NAMES: readonly string[] = ["brightness", "contrast", "channel", "inputBlack", "inputWhite", "gamma", "outputBlack", "outputWhite", "points", "hue", "saturation", "lightness", "shadows", "midtones", "highlights", "preserveLuminosity", "level", "levels", "seed", "amount", "distribution", "monochrome", "exposure", "offset", "vibrance", "cube"] satisfies RasterAdjustmentParameterName[];
 
 /** 🎚️ Parse one adjustment parameter replacement with an explicit nullable reset. */
 export function parseRasterAdjustmentParameter(value: unknown, at = "$"): RasterAdjustmentParameter {
@@ -329,6 +339,7 @@ export function parseRasterLayerPatch(value: unknown, at = "$"): RasterLayerPatc
     visible: row["visible"] == null ? undefined : rasterRasterDiffGuardBoolean(row["visible"], `${at}.visible`),
     locked: row["locked"] == null ? undefined : rasterRasterDiffGuardBoolean(row["locked"], `${at}.locked`),
     ...(row["clipping"] == null ? {} : { clipping: rasterRasterDiffGuardBoolean(row["clipping"], `${at}.clipping`) }),
+    ...(row["alphaLocked"] == null ? {} : { alphaLocked: rasterRasterDiffGuardBoolean(row["alphaLocked"], `${at}.alphaLocked`) }),
     opacity: row["opacity"] == null ? undefined : rasterRasterDiffGuardNumber(row["opacity"], `${at}.opacity`),
     blendMode: row["blendMode"] == null ? undefined : rasterRasterDiffGuardMember(row["blendMode"], `${at}.blendMode`, RASTER_BLEND_MODES),
     transformX: row["transformX"] == null ? undefined : rasterRasterDiffGuardNumber(row["transformX"], `${at}.transformX`),
@@ -337,6 +348,7 @@ export function parseRasterLayerPatch(value: unknown, at = "$"): RasterLayerPatc
     height: row["height"] == null ? undefined : rasterRasterDiffGuardInteger(row["height"], `${at}.height`, { minimum: 0 }),
     ...(row.pixelContent == null ? {} : {pixelContent: parseRasterPixelContent(row.pixelContent, `${at}.pixelContent`)}),
     ...(row.layerContent == null ? {} : {layerContent: parseRasterLayerContentChange(row.layerContent, `${at}.layerContent`)}),
+    ...(row.layerStyle == null ? {} : {layerStyle: parseRasterLayerStyleChange(row.layerStyle, `${at}.layerStyle`)}),
     ...(transform === undefined ? {} : {transform}),
     ...(row.adjustmentParameters == null ? {} : {adjustmentParameters: parseRasterAdjustmentParameters(row.adjustmentParameters, `${at}.adjustmentParameters`)}),
     ...(row.maskContent == null ? {} : {maskContent: parseRasterMaskContent(row.maskContent, `${at}.maskContent`)}),

@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
+import ts from "typescript";
 import { activeRendererPathV1 } from "../../🏗️builder/🌐️vite/🖥️renderer.ts";
 import engines from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📇️catalog.json" with { type: "json" };
 
@@ -13,6 +14,25 @@ const CANDIDATES = ["", ".ts", ".tsx", ".js", "/index.ts"];
 /** 🕸️ Wasm engine packages and generated files are build products the bundler's own plugins provide, not linkage of authored modules. */
 const PRODUCTS = [...engines.packages.map(row => row.packageName), "@semio-tech/flow-core"];
 const produced = (source: string): boolean => source.includes("🤖️generated/") || PRODUCTS.some(name => source === name || source.startsWith(`${name}/`));
+
+/** 🧵️ Finds the static relative worker URLs that Vite discovers separately from JavaScript imports. */
+function workerSources(text: string, id: string): readonly string[] {
+  if (!/\b(?:Shared)?Worker\b/u.test(text)) return [];
+  const file = ts.createSourceFile(id, text, ts.ScriptTarget.Latest, true);
+  const sources = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && (node.expression.text === "Worker" || node.expression.text === "SharedWorker")) {
+      const url = node.arguments?.[0];
+      if (url && ts.isNewExpression(url) && ts.isIdentifier(url.expression) && url.expression.text === "URL") {
+        const [source, base] = url.arguments ?? [];
+        if (source && ts.isStringLiteralLike(source) && /^\.{1,2}\//u.test(source.text) && base?.getText(file) === "import.meta.url") sources.add(source.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return [...sources];
+}
 
 /** 🔍️ Follows the workspace's own modules from `entry`; third-party packages stay outside, so only our own imports are judged.
  * @see https://rollupjs.org/configuration-options/#shimmissingexports */
@@ -56,7 +76,9 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
         const text = readFileSync(id, "utf8");
         if (id.endsWith(".json")) return `export default ${text}`;
         const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : id.endsWith(".cjs") ? "js" : undefined;
-        return loader ? transformSync(text, { loader, jsx: "automatic", format: "esm", target: "esnext", tsconfigRaw: "{}" }).code : text;
+        const code = loader ? transformSync(text, { loader, jsx: "automatic", format: "esm", target: "esnext", tsconfigRaw: "{}" }).code : text;
+        const workers = workerSources(code, id);
+        return workers.length === 0 ? code : `${code}\n${workers.map(source => `import ${JSON.stringify(source)};`).join("\n")}`;
       },
     }],
   });

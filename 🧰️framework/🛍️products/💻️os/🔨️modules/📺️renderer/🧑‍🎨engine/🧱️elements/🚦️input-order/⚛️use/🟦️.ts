@@ -1,6 +1,7 @@
 /** ⚛️ The React side of the held input: one place that waits for the screen to show a settled command, then hands the held inputs over in order, or drops them with a notice. */
 import { useContext, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { TransientNoticePortContext, type RaiseTransientNotice } from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { heldQueueOfV1, type InputBarrierV1 } from "../🟦️.ts";
 
 const NOTICES = {
@@ -13,12 +14,12 @@ const NOTICES = {
     de: "Zu viele Eingaben, während der letzte Befehl noch lief; ein Teil wurde nicht verwendet.",
   },
   off: {
-    en: "What you clicked is switched off after the last command, so that click was not used.",
-    de: "Das angeklickte Element ist nach dem letzten Befehl ausgeschaltet, deshalb wurde dieser Klick nicht verwendet.",
+    en: "The control is switched off after the last command. Your input was skipped.",
+    de: "Das Element ist nach dem letzten Befehl ausgeschaltet. Deine Eingabe wurde übersprungen.",
   },
   gone: {
-    en: "What you clicked is no longer there, so that click was not used.",
-    de: "Das angeklickte Element ist nicht mehr da, deshalb wurde dieser Klick nicht verwendet.",
+    en: "The original control is no longer there. Your input was skipped.",
+    de: "Das ursprüngliche Element ist nicht mehr da. Deine Eingabe wurde übersprungen.",
   },
 } as const;
 
@@ -27,7 +28,7 @@ export function useHeldInputFlushV1(barrier: InputBarrierV1, language: string | 
   const surrounding = useContext(TransientNoticePortContext);
   const [settled, setSettled] = useState<{ readonly turn: number; readonly failed: boolean }>({ turn: 0, failed: false });
   const notice = useRef<(kind: keyof typeof NOTICES) => void>(() => undefined);
-  notice.current = (kind) => (raise ?? surrounding)?.(NOTICES[kind][(language ?? "en").toLowerCase().startsWith("de") ? "de" : "en"], "warning");
+  notice.current = (kind) => (raise ?? surrounding)?.(localizedLabelTextV1(NOTICES[kind], language ?? ""), "warning");
   const queue = heldQueueOfV1(barrier);
   queue.overflown = () => notice.current("full");
 

@@ -89,6 +89,19 @@ fn stack_rows(document: &DrawingSnapshot, hits: &[&str], selection: &[String], l
 
 /// 🧭️ The rows for a right-click or menu key on the canvas or on a layer row. A layer under the pointer that is not
 /// part of the selection is the target on its own; otherwise the shown selection is.
+/// 🔗️ The group that combines the selected shapes into one boolean shape, one row per operation.
+fn combine_row(labels: &DrawingPlayLabels, ids: DslValue) -> ContextMenuItemSpec {
+    let children = [("union", &labels.boolean_union), ("difference", &labels.boolean_subtract), ("intersection", &labels.boolean_intersect), ("xor", &labels.boolean_exclude)]
+        .map(|(operation, label)| ContextMenuItemSpec {
+            id: format!("combine.{operation}"),
+            label: Some(label.as_str().to_string()),
+            action: Some("combineBoolean".to_string()),
+            args: Some(DslValue::object([("operation".to_string(), DslValue::String(operation.to_string())), ("ids".to_string(), ids.clone())])),
+            ..Default::default()
+        });
+    ContextMenuItemSpec { id: "combine".to_string(), label: Some(labels.combine.as_str().to_string()), children: Some(children.into()), ..Default::default() }
+}
+
 pub fn rows(request: &ContextMenuRequest, document: &DrawingSnapshot, selection: &[String], labels: &DrawingPlayLabels, view_state: &semio_plugin::ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
     let Some(surface) = request.surface.as_ref().filter(|surface| surface.kind == "canvas2d" || surface.kind == "tree" || surface.hits.iter().any(|hit| hit.domain == "tree")) else { return Vec::new() };
     let hit = surface.hits.iter().map(|hit| &hit.id).find(|id| !selected_drawing_layers(document, std::slice::from_ref(*id)).is_empty());
@@ -139,6 +152,9 @@ pub fn rows(request: &ContextMenuRequest, document: &DrawingSnapshot, selection:
     let hits = if surface.kind == "canvas2d" { surface.hits.iter().map(|hit| hit.id.as_str()).collect() } else { Vec::new() };
     let stacked = stack_rows(document, &hits, selection, labels);
     let mut rows = menu.build();
+    if eligibility.allows("combineBoolean") {
+        rows.push(combine_row(labels, DslValue::Array(ids.iter().map(|id| DslValue::String(id.to_string_owner())).collect())));
+    }
     if !stacked.is_empty() {
         rows.push(ContextMenuItemSpec { id: "selectHere".to_string(), label: Some(labels.select_here.as_str().to_string()), children: Some(stacked), ..Default::default() });
     }

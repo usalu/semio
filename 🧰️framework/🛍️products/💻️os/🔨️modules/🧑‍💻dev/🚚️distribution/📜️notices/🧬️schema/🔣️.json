@@ -1,0 +1,22 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/os/dev/distribution/notices/v1",
+ "title": "Which licences a release may carry and where their texts come from",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["version", "allowed", "copyleft", "locks", "cargoHomes", "runtimePackages", "fontRoots", "fontFamilies", "declaredLicences", "targetSystems", "fontLicenceText", "extraNotices"],
+ "properties": {
+  "version": { "const": 1 },
+  "allowed": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+  "copyleft": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+  "locks": { "type": "array", "items": { "type": "string" } },
+  "cargoHomes": { "type": "array", "items": { "type": "string" } },
+  "runtimePackages": { "type": "array", "items": { "type": "string" } },
+  "fontRoots": { "type": "array", "items": { "type": "string" } },
+  "fontFamilies": { "type": "object", "additionalProperties": { "type": "string" } },
+  "declaredLicences": { "type": "object", "additionalProperties": { "type": "string" } },
+  "targetSystems": { "type": "array", "items": { "type": "string" } },
+  "fontLicenceText": { "type": "string" },
+  "extraNotices": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["title"], "properties": { "title": { "type": "string" }, "path": { "type": "string" }, "crate": { "type": "string" }, "file": { "type": "string" } } } }
+ }
+}

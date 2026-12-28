@@ -1,0 +1,43 @@
+{
+  "schema": "semio.test.open-package-asset-receipts.v1",
+  "packageId": "semio.puzzle",
+  "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "instance": {
+    "id": 17,
+    "activationGeneration": 4
+  },
+  "assets": [
+    {
+      "name": "shared/font.bin",
+      "utf8": "shared"
+    },
+    {
+      "name": "fonts/a.ttf",
+      "utf8": "first",
+      "length": 5,
+      "sha256": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e"
+    }
+  ],
+  "receipt": {
+    "assetIndex": 1,
+    "packageId": "semio.puzzle",
+    "componentSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "name": "fonts/a.ttf",
+    "sizeBytes": 5,
+    "sha256": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e"
+  },
+  "replacement": {
+    "name": "fonts/a.ttf",
+    "utf8": "other",
+    "length": 5,
+    "sha256": "d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa"
+  },
+  "expected": {
+    "original": true,
+    "sameNameNewDigest": false,
+    "wrongPackage": false,
+    "wrongGeneration": false,
+    "wrongIndex": false,
+    "duplicateReceipt": false
+  }
+}

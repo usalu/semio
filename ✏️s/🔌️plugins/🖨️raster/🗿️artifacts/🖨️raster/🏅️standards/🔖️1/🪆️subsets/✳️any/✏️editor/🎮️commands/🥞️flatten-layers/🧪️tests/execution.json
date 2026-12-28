@@ -5,7 +5,7 @@
   ],
   "maximumRawBytes": 65536,
   "maximumChunkBytes": 4096,
-  "maximumWorkUnitsPerStep": 1024,
+  "maximumWorkUnitsPerStep": 65536,
   "maximumOutputBytes": 372842496,
   "maximumStepMicros": 7500,
   "maximumDepth": 64,

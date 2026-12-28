@@ -6,7 +6,7 @@
 //! like a painted stroke's (`paint-stroke`'s canvas: a new content-addressed asset in the lossless image-pack carrier, the
 //! replaced image released once nothing else shows it). Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
 
-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, Refusal};
+use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, Refusal};
 use crate::paint_stroke::{channel_byte, grey_byte, repainted_diff, repainted_inverse, refused, selection_mask, RASTER_PAINT_TARGETS};
 use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
 use semio_s_artifact_raster_raster_diff::RasterDiff;
@@ -82,21 +82,22 @@ pub fn fill_color_invariant(color: &[f64]) -> Result<(), (&'static str, String)>
 
 /// 🪣️ Floods and fills `payload` on `base`; `Ok(None)` when no pixel changes (already that colour).
 fn fill(payload: &FillRegion, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
-    let canvas = canvas(&payload.layer_id, &payload.target, base)?;
-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
-    let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
-    if payload.seed.x >= image.width || payload.seed.y >= image.height {
-        return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
-    }
-    let selection = match &payload.selection {
-        Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
-        None => None,
-    };
-    let region = flood_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
-    if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &region).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
-        return Ok(None);
-    }
-    Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
+    computed_once(payload, canvas(&payload.layer_id, &payload.target, base)?, |canvas| {
+        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+        let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+        if payload.seed.x >= image.width || payload.seed.y >= image.height {
+            return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
+        }
+        let selection = match &payload.selection {
+            Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
+            None => None,
+        };
+        let region = flood_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+        if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &region).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
+            return Ok(None);
+        }
+        Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
+    })
 }
 //#endregion 🪣️Fill
 

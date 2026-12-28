@@ -1,0 +1,36 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "door",
+      "kernel",
+      "other",
+      "equal"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "door": {
+        "type": "string",
+        "pattern": "^[a-f]$"
+      },
+      "kernel": {
+        "type": "string",
+        "pattern": "^[a-f]$"
+      },
+      "other": {
+        "type": "string",
+        "pattern": "^[a-f]$"
+      },
+      "equal": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+[
+  { "name": "a stalled guest receives the newest captured samples in order", "keepsPath": false, "offers": 600 },
+  { "name": "a stalled guest receives every sample of a captured drawing path", "keepsPath": true, "offers": 600 }
+]

@@ -527,13 +527,15 @@ export const readFleetBrokenV1:FleetReaderV1=async context=>{
  return facts(await brokenReadBoardsV1(store,undefined,context.signal,context.publish===undefined?undefined:boards=>context.publish?.(facts(boards))));
 };
 
-/** 🏥️ The compile health of the fleet: the records every scheduled machine publishes in the fleet store, merged to the newest revision any machine checked; nothing when no machine publishes one. @see ../../🏥️compile-health/🟦️.ts */
+/** 🏥️ The compile health of the fleet: the records every scheduled machine publishes in the fleet store, merged to the newest revision any machine checked; nothing when no machine publishes one. Beside it the newest report of targets the tree is missing. @see ../../🏥️compile-health/🟦️.ts @see ../../🚧️limits/🕳️missing-targets/🟦️.ts */
 export const readFleetHealthV1:FleetReaderV1=async context=>{
- const {healthReadRecordsV1,healthSectionV1}=await import("../../🏥️compile-health/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ const {healthReadRecordsV1,healthSectionV1}=await import("../../🏥️compile-health/🟦️.ts"),{readMissingTargetsFactV1}=await import("../../🚧️limits/🕳️missing-targets/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
  if(store===undefined)return {};
+ const missing=readMissingTargetsFactV1(store,context.now()),targets=missing===undefined?{}:{missingTargets:missing};
+ if(missing!==undefined)context.publish?.(targets);
  const facts=(records:Awaited<ReturnType<typeof healthReadRecordsV1>>)=>{
   const section=healthSectionV1(records,context.now());
-  return section===undefined?{}:{health:section};
+  return section===undefined?targets:{...targets,health:section};
  };
  return facts(await healthReadRecordsV1(store,undefined,context.signal,context.publish===undefined?undefined:records=>context.publish?.(facts(records))));
 };

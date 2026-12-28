@@ -1,22 +1,35 @@
-import {example, memory, shows, start, weather, ABORTED, COMPLETE, DENVER, RUNNING, MODEL, MOD, type Scenario} from "../lib.ts";
+import {annual, resultsExample} from "../files.ts";
+import {memory, start, until, weather, ABORTED, DENVER, MODEL, MOD, type Scenario} from "../lib.ts";
+
+const ACTIVE = /^(Starting|Running|Wird gestartet|Läuft)\b/u;
 
 export const scenario: Scenario = {id: "run", title: "Cancel a run, complete annual runs, show results", async run(context) {
-  context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
+  if (!context.check("600 loaded", await resultsExample(context, "600"))) return;
   context.check("weather choice in the simulation window", await context.page.locator(`[id$="/${DENVER}"]`).count(), "rows outside the tree section are not rendered");
-  context.check("weather selected", await weather(context));
+  if (!context.check("weather selected", await weather(context))) return;
+  const identity = context.page.locator('[id$="energy-run"]').first();
+  const region = context.page.locator('[id$="energy-simulation-live-region"]').first();
+  const runId = () => identity.innerText({timeout: 500}).catch(() => "");
+  const runState = () => region.innerText({timeout: 500}).catch(() => "");
+  const previous = await runId();
   await start(context);
-  context.check("run starts", await shows(context, RUNNING, 30_000));
-  await context.page.keyboard.press(MOD + "+.");
-  context.check("cancel", await shows(context, ABORTED, 30_000));
+  const running = await until(async () => {
+    const id = await runId();
+    return id && id !== previous && ACTIVE.test(await runState()) ? id : null;
+  }, 30_000, 50);
+  context.check("a new run starts", running);
+  if (running) {
+    await context.page.keyboard.press(MOD + "+.");
+    context.check("the same run acknowledges cancellation", await until(async () => await runId() === running.value && ABORTED.test(await runState()), 30_000, 100));
+  }
   await context.shot("cancelled");
   await context.page.keyboard.press("Escape");
-  for (const [name, pattern] of [["600", /bestest[ -]?600\b/iu], ["900", /bestest[ -]?900\b/iu]] as const) {
-    await example(context, pattern);
+  for (const name of ["600", "900"] as const) {
+    if (!context.check(`${name} model ready`, await resultsExample(context, name))) return;
     const meshes = () => context.page.evaluate((selector: string) => ["data-meshes-json", "data-instances-json"].map(name => document.querySelector(selector)?.getAttribute(name) ?? "").join(), MODEL);
     const before = await meshes();
     const began = performance.now();
-    await start(context);
-    const complete = await shows(context, COMPLETE, 600_000);
+    const complete = await annual(context);
     if (context.check(`annual ${name} completes`, complete)) context.measure(`annual simulation BESTEST ${name}`, performance.now() - began);
     await context.page.waitForTimeout(3000);
     const body = await context.page.locator("body").innerText();

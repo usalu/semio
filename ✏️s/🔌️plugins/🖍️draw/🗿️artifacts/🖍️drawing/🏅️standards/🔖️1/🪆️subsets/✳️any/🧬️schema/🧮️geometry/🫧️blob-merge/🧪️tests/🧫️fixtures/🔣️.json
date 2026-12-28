@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {"id": "same", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "locked", "locked": true, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "hidden", "locked": false, "visible": false, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "outlined", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": true, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "faded", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": false, "bounds": [0, 0, 10, 10]},
+    {"id": "unfilled", "locked": false, "visible": true, "fill": null, "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "blue", "locked": false, "visible": true, "fill": [0, 0, 1, 1], "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "one step off", "locked": false, "visible": true, "fill": [0.999, 0, 0, 1], "stroked": false, "plain": true, "bounds": [0, 0, 10, 10]},
+    {"id": "edge", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [15, 0, 5, 5]},
+    {"id": "corner", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [15, 15, 5, 5]},
+    {"id": "apart", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [16, 0, 5, 5]},
+    {"id": "inside", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [7, 7, 1, 1]},
+    {"id": "inverted", "locked": false, "visible": true, "fill": [1, 0, 0, 1], "stroked": false, "plain": true, "bounds": [5, 5, -1, 1]}
+  ],
+  "strokes": [
+    {"name": "square stroke", "fill": [1, 0, 0, 1], "bounds": [5, 5, 10, 10], "ids": ["same", "one step off", "edge", "corner", "inside"]},
+    {"name": "blue stroke", "fill": [0, 0, 1, 1], "bounds": [5, 5, 10, 10], "ids": ["blue"]},
+    {"name": "far away", "fill": [1, 0, 0, 1], "bounds": [100, 100, 1, 1], "ids": []}
+  ],
+  "view": {"matrix": [3, 4, -4, 3, 200, 100], "screen": [[194, 142], [218, 174], [186, 198], [162, 166]], "fill": [1, 0, 0, 1], "ids": ["same", "one step off", "inside"]}
+}

@@ -1,0 +1,30 @@
+{
+  "component": "fixture component bytes",
+  "descriptor": "fixture descriptor bytes",
+  "componentSha256": "559e06c0f910c2e11620e87cf702fa0847fb8202d1d4efd244c4c72798328b06",
+  "descriptorSha256": "91f905a894ce6dbf70a1bdae7dba2da813533ba0ff11bb6e3bc6d0c470feadd4",
+  "cancellation": [
+    {
+      "phase": "verify",
+      "after": 65536,
+      "publication": false
+    },
+    {
+      "phase": "write",
+      "after": 65536,
+      "publication": false
+    },
+    {
+      "phase": "write",
+      "after": 207024,
+      "publication": false
+    },
+    {
+      "phase": "none",
+      "after": 0,
+      "publication": true
+    }
+  ],
+  "componentRepeat": 9000,
+  "repeatedComponentSha256": "71d62e476064cdc8f188b2cd2bb319ccaa09a46ea2a6d9d86abff3470fa59b33"
+}

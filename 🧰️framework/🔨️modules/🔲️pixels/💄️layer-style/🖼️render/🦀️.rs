@@ -19,16 +19,21 @@ const FAR: f64 = 1e7;
 const INSIDE: u8 = 128;
 const TURN: usize = 1 << 16;
 
+#[path = "🗃️cache/🦀️.rs"]
+mod cache;
+pub use cache::StyleCache;
+use cache::{Cached, Compare, Paint, Stamp};
+
 /// 🗺️ The painted surroundings of one styled silhouette, `pad` pixels larger than its content on every side.
 pub struct StylePlanes {
     pub pad: u32,
-    /// 🌑️ The outer outline over the shadow, painted below the content.
+    /// 🌑️ The outer outline over the outer glow over the shadow, painted below the content.
     pub under: RasterImage,
-    /// 🖊️ The inner outline, painted atop the content.
+    /// 🖊️ The inner outline over the inner shadow, inner glow, colour and gradient overlay, painted atop the content.
     pub over: Option<RasterImage>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
 enum Stage {
     Alpha,
     Columns,
@@ -40,7 +45,74 @@ enum Stage {
     Done,
 }
 
-#[derive(Default)]
+/// 🔦️ One blurred copy of the silhouette, or of its inverse for an effect inside it.
+#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+struct Cast {
+    effect: Effect,
+    color: [f64; 3],
+    opacity: f64,
+    offset: [f64; 2],
+    deviation: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, semio_framework_value::RetireOwned)]
+enum Effect {
+    Shadow,
+    OuterGlow,
+    InnerGlow,
+    InnerShadow,
+}
+
+impl Effect {
+    fn inside(self) -> bool {
+        matches!(self, Self::InnerGlow | Self::InnerShadow)
+    }
+
+    fn gain(self) -> f64 {
+        match self {
+            Self::OuterGlow | Self::InnerGlow => 2.0,
+            Self::Shadow | Self::InnerShadow => 1.0,
+        }
+    }
+}
+
+/// 🌈️ A gradient across the content box: its end colours and the direction of the axis.
+#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+struct Ramp {
+    from: [f64; 4],
+    to: [f64; 4],
+    direction: [f64; 2],
+}
+
+/// 🧭️ The unit vector at `degrees`, from additions and multiplications only, so every platform paints the same gradient.
+fn heading(degrees: f64) -> [f64; 2] {
+    let turns = degrees / 90.0;
+    let quarter = (turns + 0.5).floor();
+    let angle = (turns - quarter) * std::f64::consts::FRAC_PI_2;
+    let square = angle * angle;
+    let cosine = (1..=9_u32).rev().fold(1.0, |sum, term| 1.0 - sum * square / f64::from((2 * term - 1) * (2 * term)));
+    let sine = angle * (1..=9_u32).rev().fold(1.0, |sum, term| 1.0 - sum * square / f64::from((2 * term) * (2 * term + 1)));
+    match (quarter as i64).rem_euclid(4) {
+        0 => [cosine, sine],
+        1 => [-sine, cosine],
+        2 => [-cosine, -sine],
+        _ => [sine, -cosine],
+    }
+}
+
+/// 🧅️ Lays `color` at `alpha` over the straight-alpha `base`.
+fn lay(base: &mut [f64; 4], color: [f64; 3], alpha: f64) {
+    if alpha <= 0.0 {
+        return;
+    }
+    let total = alpha + base[3] * (1.0 - alpha);
+    for channel in 0..3 {
+        base[channel] = (color[channel] * alpha + base[channel] * base[3] * (1.0 - alpha)) / total;
+    }
+    base[3] = total;
+}
+
+#[derive(Default, semio_framework_value::RetireOwned)]
 struct Scratch {
     line: Vec<f64>,
     sites: Vec<usize>,
@@ -48,14 +120,20 @@ struct Scratch {
 }
 
 /// 🧵️ Renders the style planes of one isolated layer image a line at a time; a line is the smallest resumable unit.
+#[derive(semio_framework_value::RetireOwned)]
 pub struct StyleRenderJob {
     content: RasterImage,
+    frame: [f64; 4],
     pad: usize,
     width: usize,
     height: usize,
     reach: [f64; 2],
     outline: [f64; 4],
-    shadow: Option<([f64; 3], f64, [f64; 2], f64)>,
+    casts: Vec<Cast>,
+    flat: Option<[f64; 4]>,
+    ramp: Option<Ramp>,
+    drawn: Vec<Vec<u8>>,
+    at_cast: usize,
     alpha: Vec<u8>,
     fields: [Vec<f64>; 2],
     cover: [Vec<f64>; 2],
@@ -122,6 +200,13 @@ fn envelope(row: &mut [f64], scratch: &mut Scratch) {
 impl StyleRenderJob {
     /// 📥️ Admits a valid style over one image; nothing is computed until the first [`Self::advance`].
     pub fn new(content: RasterImage, style: &LayerStyle) -> Result<Self, PixelEditError> {
+        let frame = [0.0, 0.0, f64::from(content.width), f64::from(content.height)];
+        Self::windowed(content, style, frame)
+    }
+
+    /// 🪟️ [`Self::new`] over a window of a larger picture, which `frame` places relative to the window as `[x, y, width, height]`
+    /// so that a gradient runs across all of it.
+    pub fn windowed(content: RasterImage, style: &LayerStyle, frame: [f64; 4]) -> Result<Self, PixelEditError> {
         style.validate().map_err(|fault| PixelEditError::Invalid(fault.code()))?;
         if content.pixels.len() != validate_extent(content.width, content.height)? * 4 {
             return Err(PixelEditError::Invalid("RGBA8 length does not match image extent"));
@@ -136,21 +221,39 @@ impl StyleRenderJob {
                 LayerOutlinePosition::Inside => [0.0, line.width],
             };
         }
-        let shadow = match &style.drop_shadow {
-            Some(shadow) => {
-                let color = unit(parse_style_color(&shadow.color, 3).map_err(|fault| PixelEditError::Invalid(fault.code()))?);
-                Some(([color[0], color[1], color[2]], shadow.opacity, [shadow.offset_x, shadow.offset_y], shadow.blur / 2.0))
+        let color = |value: &str, bytes: usize| parse_style_color(value, bytes).map(unit).map_err(|fault| PixelEditError::Invalid(fault.code()));
+        let mut casts = Vec::new();
+        for (effect, shadow) in [(Effect::Shadow, &style.drop_shadow), (Effect::InnerShadow, &style.inner_shadow)] {
+            if let Some(shadow) = shadow {
+                let tint = color(&shadow.color, 3)?;
+                casts.push(Cast { effect, color: [tint[0], tint[1], tint[2]], opacity: shadow.opacity, offset: [shadow.offset_x, shadow.offset_y], deviation: shadow.blur / 2.0 });
             }
+        }
+        for (effect, glow) in [(Effect::OuterGlow, &style.outer_glow), (Effect::InnerGlow, &style.inner_glow)] {
+            if let Some(glow) = glow {
+                let tint = color(&glow.color, 3)?;
+                casts.push(Cast { effect, color: [tint[0], tint[1], tint[2]], opacity: glow.opacity, offset: [0.0, 0.0], deviation: glow.size / 2.0 });
+            }
+        }
+        casts.sort_by_key(|cast| cast.effect as u8);
+        let flat = style.color_overlay.as_ref().map(|overlay| color(&overlay.color, 4)).transpose()?;
+        let ramp = match &style.gradient_overlay {
+            Some(gradient) => Some(Ramp { from: color(&gradient.from, 4)?, to: color(&gradient.to, 4)?, direction: heading(gradient.angle) }),
             None => None,
         };
-        let cast = shadow.map_or(0.0, |(_, _, offset, deviation)| (offset[0].abs().max(offset[1].abs()) + 3.0 * deviation).ceil() + 2.0);
-        let pad = (reach[0].ceil() + 1.0 + cast) as usize;
+        let spread = casts.iter().map(|cast| (cast.offset[0].abs().max(cast.offset[1].abs()) + 3.0 * cast.deviation).ceil() + 2.0).fold(0.0, f64::max);
+        let pad = (reach[0].ceil() + 1.0 + spread) as usize;
         let (width, height) = (content.width as usize + 2 * pad, content.height as usize + 2 * pad);
         let count = validate_extent(width as u32, height as u32)?;
         let distances = reach.iter().filter(|value| **value > 0.0).count();
-        let filtered = shadow.map_or(0, |(_, _, _, deviation)| 1 + 2 + 2 * if deviation <= 0.0 { 0 } else if deviation < 2.0 { 1 } else { 3 });
+        let filtered: usize = casts.iter().map(|cast| 1 + 2 + 2 * if cast.deviation <= 0.0 { 0 } else if cast.deviation < 2.0 { 1 } else { 3 }).sum();
         let total = count * (3 + 2 * distances + filtered);
-        Ok(Self { content, pad, width, height, reach, outline, shadow, alpha: Vec::new(), fields: [Vec::new(), Vec::new()], cover: [Vec::new(), Vec::new()], silhouette: Vec::new(), cast: Vec::new(), filter: None, under: Vec::new(), over: Vec::new(), scratch: Scratch::default(), stage: Stage::Alpha, field: 0, line: 0, completed: 0, total })
+        Ok(Self { content, frame, pad, width, height, reach, outline, casts, flat, ramp, drawn: Vec::new(), at_cast: 0, alpha: Vec::new(), fields: [Vec::new(), Vec::new()], cover: [Vec::new(), Vec::new()], silhouette: Vec::new(), cast: Vec::new(), filter: None, under: Vec::new(), over: Vec::new(), scratch: Scratch::default(), stage: Stage::Alpha, field: 0, line: 0, completed: 0, total })
+    }
+
+    /// 🖊️ Whether anything is painted atop the content.
+    fn atop(&self) -> bool {
+        self.reach[1] > 0.0 || self.flat.is_some() || self.ramp.is_some() || self.casts.iter().any(|cast| cast.effect.inside())
     }
 
     pub fn done(&self) -> bool {
@@ -176,7 +279,7 @@ impl StyleRenderJob {
             return Err(PixelEditError::Incomplete);
         }
         let (width, height) = (self.width as u32, self.height as u32);
-        let over = (self.reach[1] > 0.0).then(|| RasterImage { width, height, pixels: self.over });
+        let over = self.atop().then(|| RasterImage { width, height, pixels: self.over });
         Ok((self.content, StylePlanes { pad: self.pad as u32, under: RasterImage { width, height, pixels: self.under }, over }))
     }
 
@@ -290,20 +393,23 @@ impl StyleRenderJob {
                     }
                     self.silhouette[at] = alpha + self.cover[0][at] * self.outline[3] * (1.0 - alpha);
                 }
-                let after = if self.shadow.is_some() { Stage::Shift } else { Stage::Compose };
+                let after = if self.casts.is_empty() { Stage::Compose } else { Stage::Shift };
                 self.next_line(height, after);
                 width
             }
             Stage::Shift => {
-                let (_, _, offset, deviation) = self.shadow.ok_or(PixelEditError::Invalid("Shadow absent"))?;
+                let Cast { effect, offset, deviation, .. } = *self.casts.get(self.at_cast).ok_or(PixelEditError::Invalid("Shadow absent"))?;
                 if self.cast.is_empty() {
                     self.cast = vec![0; count * 4];
                 }
                 let source = line as f64 - offset[1];
                 let top = source.floor();
                 let fy = source - top;
-                let silhouette = &self.silhouette;
-                let at = |x: f64, y: f64| if x >= 0.0 && x < width as f64 && y >= 0.0 && y < height as f64 { silhouette[y as usize * width + x as usize] } else { 0.0 };
+                let (silhouette, alpha) = (&self.silhouette, &self.alpha);
+                let at = |x: f64, y: f64| {
+                    let at = (x >= 0.0 && x < width as f64 && y >= 0.0 && y < height as f64).then(|| y as usize * width + x as usize);
+                    if effect.inside() { at.map_or(1.0, |at| 1.0 - f64::from(alpha[at]) / 255.0) } else { at.map_or(0.0, |at| silhouette[at]) }
+                };
                 for x in 0..width {
                     let from = x as f64 - offset[0];
                     let left = from.floor();
@@ -324,40 +430,53 @@ impl StyleRenderJob {
                 let filter = self.filter.as_mut().ok_or(PixelEditError::Invalid("Shadow filter absent"))?;
                 let covered = filter.advance(&mut RetainedWorkLedger::new(STOCK), &mut None)?;
                 if filter.done() {
-                    self.cast = filter.take()?.pixels;
+                    self.drawn.push(filter.take()?.pixels.chunks_exact(4).map(|pixel| pixel[3]).collect());
                     self.filter = None;
-                    self.stage = Stage::Compose;
+                    self.at_cast += 1;
+                    self.stage = if self.at_cast < self.casts.len() { Stage::Shift } else { Stage::Compose };
                 }
                 covered
             }
             Stage::Compose => {
                 if self.under.is_empty() {
                     self.under = vec![0; count * 4];
-                    if self.reach[1] > 0.0 {
+                    if self.atop() {
                         self.over = vec![0; count * 4];
                     }
                 }
                 let outline = self.outline;
+                let tint = [outline[0], outline[1], outline[2]];
+                let [frame_x, frame_y, inner @ ..] = self.frame;
                 for x in 0..width {
                     let at = line * width + x;
-                    let (color, shade) = match self.shadow {
-                        Some((color, opacity, _, _)) => (color, f64::from(self.cast[at * 4 + 3]) / 255.0 * opacity),
-                        None => ([0.0; 3], 0.0),
-                    };
-                    let edge = self.cover[0][at] * outline[3];
-                    let alpha = edge + shade * (1.0 - edge);
-                    if alpha > 0.0 {
-                        for channel in 0..3 {
-                            self.under[at * 4 + channel] = byte((outline[channel] * edge + color[channel] * shade * (1.0 - edge)) / alpha);
-                        }
-                        self.under[at * 4 + 3] = byte(alpha);
+                    let shade = |index: usize| (f64::from(self.drawn[index][at]) / 255.0 * self.casts[index].effect.gain()).min(1.0) * self.casts[index].opacity;
+                    let mut under = [0.0; 4];
+                    let mut over = [0.0; 4];
+                    for (index, cast) in self.casts.iter().enumerate().filter(|(_, cast)| !cast.effect.inside()) {
+                        lay(&mut under, cast.color, shade(index));
                     }
-                    let atop = self.cover[1][at] * outline[3];
-                    if atop > 0.0 {
-                        for channel in 0..3 {
-                            self.over[at * 4 + channel] = byte(outline[channel]);
+                    lay(&mut under, tint, self.cover[0][at] * outline[3]);
+                    if let Some(ramp) = self.ramp {
+                        let [dx, dy] = ramp.direction;
+                        let span = inner[0] * dx.abs() + inner[1] * dy.abs();
+                        let from_centre = (x as f64 + 0.5 - pad as f64 - frame_x - inner[0] / 2.0) * dx + (line as f64 + 0.5 - pad as f64 - frame_y - inner[1] / 2.0) * dy;
+                        let t = (from_centre / span.max(1.0) + 0.5).clamp(0.0, 1.0);
+                        let mixed: [f64; 4] = std::array::from_fn(|c| ramp.from[c] + (ramp.to[c] - ramp.from[c]) * t);
+                        lay(&mut over, [mixed[0], mixed[1], mixed[2]], mixed[3]);
+                    }
+                    if let Some(flat) = self.flat {
+                        lay(&mut over, [flat[0], flat[1], flat[2]], flat[3]);
+                    }
+                    for (index, cast) in self.casts.iter().enumerate().filter(|(_, cast)| cast.effect.inside()) {
+                        lay(&mut over, cast.color, shade(index));
+                    }
+                    lay(&mut over, tint, self.cover[1][at] * outline[3]);
+                    for (plane, color) in [(&mut self.under, under), (&mut self.over, over)] {
+                        if color[3] > 0.0 {
+                            for channel in 0..4 {
+                                plane[at * 4 + channel] = byte(color[channel]);
+                            }
                         }
-                        self.over[at * 4 + 3] = byte(atop);
                     }
                 }
                 self.next_line(height, Stage::Done);
@@ -370,13 +489,19 @@ impl StyleRenderJob {
     }
 }
 
+#[derive(semio_framework_value::RetireOwned)]
+#[value(send_only)]
 enum Current {
-    Render { job: Box<RasterStackJob>, parent: [f64; 6] },
-    Style { job: Box<StyleRenderJob>, parent: [f64; 6], origin: [f64; 2] },
+    Render { job: Box<RasterStackJob>, parent: [f64; 6], stamp: Stamp },
+    Compare { content: RasterImage, compare: Compare, parent: [f64; 6], origin: [f64; 2], stamp: Stamp },
+    Paint { paint: Box<Paint>, parent: [f64; 6], origin: [f64; 2], stamp: Stamp },
 }
 
 /// 💄️ Rewrites a stack so the shared compositor paints its layer styles. Read the finished stack with [`Self::take_input`].
+#[derive(semio_framework_value::RetireOwned)]
+#[value(send_only)]
 pub struct StyledStackJob {
+    cache: StyleCache,
     input: RasterStackInput,
     styles: BTreeMap<String, LayerStyle>,
     order: Vec<String>,
@@ -456,7 +581,19 @@ impl StyledStackJob {
     pub fn new(input: RasterStackInput, styles: BTreeMap<String, LayerStyle>, anchor: Option<[f64; 2]>) -> Self {
         let mut order = Vec::new();
         plan(&input.layers, &styles, &mut order, 0);
-        Self { input, styles, order, at: 0, anchor, current: None, cancelled: false, failed: None }
+        Self { cache: StyleCache::default(), input, styles, order, at: 0, anchor, current: None, cancelled: false, failed: None }
+    }
+
+    /// ♻️ Renders with the planes an earlier composite left in `cache`.
+    pub fn reusing(mut self, mut cache: StyleCache) -> Self {
+        cache.entries.retain(|id, _| self.styles.contains_key(id));
+        self.cache = cache;
+        self
+    }
+
+    /// 📤️ Moves the rendered layers out for the next composite, finished ones also after a cancel or a failure.
+    pub fn take_cache(&mut self) -> StyleCache {
+        std::mem::take(&mut self.cache)
     }
 
     pub fn done(&self) -> bool {
@@ -468,7 +605,11 @@ impl StyledStackJob {
         let share = |progress: PixelProgress| 499 * progress.completed.min(progress.total) / progress.total.max(1);
         let part = match &self.current {
             Some(Current::Render { job, .. }) => share(job.progress()),
-            Some(Current::Style { job, .. }) => 500 + share(job.progress()),
+            Some(Current::Compare { content, compare, .. }) => 499 + compare.rows() / (content.height as usize).max(1),
+            Some(Current::Paint { paint, .. }) => {
+                let (painted, tiles) = paint.tiles();
+                500 + 499 * painted.min(tiles) / tiles.max(1)
+            }
             None => 0,
         };
         PixelProgress { completed: self.at * 1000 + part, total: self.order.len() * 1000, done: self.done() }
@@ -526,57 +667,106 @@ impl StyledStackJob {
                 keys(&own, &mut wanted);
                 let images = self.input.images.iter().filter(|(key, _)| wanted.contains(&key.as_str())).cloned().collect();
                 let layers = vec![group("\u{1}style-frame".into(), transform(parent), vec![own])];
-                let mut job = RasterStackJob::new(RasterStackInput { layers, images });
+                let stamp = Stamp { anchor: self.anchor, layers: layers.clone(), images };
+                let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
+                if let Some(held) = self.cache.entries.get(&id).filter(|held| held.style == *style && held.stamp.same(&stamp)) {
+                    let (origin, content, under, over, pad) = (held.origin, held.content.clone(), held.under.clone(), held.over.clone(), held.pad);
+                    self.replace(&id, parent, origin, content, under, over, pad)?;
+                    self.at += 1;
+                    return Ok(1);
+                }
+                let mut job = RasterStackJob::new(RasterStackInput { layers, images: stamp.images.clone() });
                 if let Some(anchor) = self.anchor {
                     job.anchor(anchor);
                 }
-                self.current = Some(Current::Render { job: Box::new(job), parent });
+                self.current = Some(Current::Render { job: Box::new(job), parent, stamp });
                 Ok(1)
             }
-            Some(Current::Render { mut job, parent }) => {
+            Some(Current::Render { mut job, parent, stamp }) => {
                 let progress = job.advance(budget, &mut RetainedWorkLedger::new(STOCK), &mut None)?;
                 let covered = job.last_turn_work() as usize;
                 if !progress.done {
-                    self.current = Some(Current::Render { job, parent });
+                    self.current = Some(Current::Render { job, parent, stamp });
                     return Ok(covered);
                 }
                 let result = (*job).into_result(&mut BlockingTurns::new(65536))?;
                 if result.empty || result.image.pixels.chunks_exact(4).all(|pixel| pixel[3] == 0) {
+                    self.cache.entries.remove(&id);
                     self.at += 1;
-                } else {
-                    let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
-                    let job = StyleRenderJob::new(result.image, style)?;
-                    self.current = Some(Current::Style { job: Box::new(job), parent, origin: result.origin });
-                }
-                Ok(covered)
-            }
-            Some(Current::Style { mut job, parent, origin }) => {
-                let covered = job.advance(budget)?;
-                if !job.done() {
-                    self.current = Some(Current::Style { job, parent, origin });
                     return Ok(covered);
                 }
-                let (content, planes) = (*job).finish()?;
-                self.replace(&id, parent, origin, content, planes)?;
+                let (content, origin) = (result.image, result.origin);
+                let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
+                let comparable = self.cache.entries.get(&id).is_some_and(|held| held.style == *style && held.origin == origin && held.content.width == content.width && held.content.height == content.height);
+                self.current = Some(if comparable {
+                    Current::Compare { content, compare: Compare::new(), parent, origin, stamp }
+                } else {
+                    Current::Paint { paint: Box::new(Paint::new(content, style, None, [0; 4])?), parent, origin, stamp }
+                });
+                Ok(covered)
+            }
+            Some(Current::Compare { content, mut compare, parent, origin, stamp }) => {
+                let width = content.width as usize;
+                let held = self.cache.entries.get(&id).ok_or(PixelEditError::Invalid("Cached layer style is missing"))?;
+                let Some(dirty) = compare.step(&held.content, &content) else {
+                    self.current = Some(Current::Compare { content, compare, parent, origin, stamp });
+                    return Ok(width);
+                };
+                let (under, over, pad) = (held.under.clone(), held.over.clone(), held.pad);
+                match dirty {
+                    Some(dirty) => {
+                        let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
+                        self.current = Some(Current::Paint { paint: Box::new(Paint::new(content, style, Some((under, over)), dirty)?), parent, origin, stamp });
+                    }
+                    None => {
+                        let content = held.content.clone();
+                        self.keep(&id, stamp, origin, content.clone(), under.clone(), over.clone(), pad)?;
+                        self.replace(&id, parent, origin, content, under, over, pad)?;
+                        self.at += 1;
+                    }
+                }
+                Ok(width)
+            }
+            Some(Current::Paint { mut paint, parent, origin, stamp }) => {
+                let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
+                let covered = paint.step(style, budget)?;
+                if !paint.done() {
+                    self.current = Some(Current::Paint { paint, parent, origin, stamp });
+                    return Ok(covered);
+                }
+                let pad = paint.pad as u32;
+                let (content, under, over) = (*paint).finish();
+                let lease = |image| RasterLease(Arc::new(image));
+                let (content, under, over) = (lease(content), lease(under), over.map(lease));
+                self.keep(&id, stamp, origin, content.clone(), under.clone(), over.clone(), pad)?;
+                self.replace(&id, parent, origin, content, under, over, pad)?;
                 self.at += 1;
                 Ok(covered)
             }
         }
     }
 
-    fn replace(&mut self, id: &str, parent: [f64; 6], origin: [f64; 2], content: RasterImage, planes: StylePlanes) -> Result<(), PixelEditError> {
+    #[expect(clippy::too_many_arguments, reason = "The fields of one cache entry.")]
+    fn keep(&mut self, id: &str, stamp: Stamp, origin: [f64; 2], content: RasterLease, under: RasterLease, over: Option<RasterLease>, pad: u32) -> Result<(), PixelEditError> {
+        let style = self.styles.get(id).ok_or(PixelEditError::Invalid("Layer style is missing"))?.clone();
+        self.cache.entries.insert(id.to_owned(), Cached { stamp, style, origin, content, under, over, pad });
+        Ok(())
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "The placement and the three planes of one layer.")]
+    fn replace(&mut self, id: &str, parent: [f64; 6], origin: [f64; 2], content: RasterLease, under: RasterLease, over: Option<RasterLease>, pad: u32) -> Result<(), PixelEditError> {
         let back = inverse(parent)?;
-        let pad = f64::from(planes.pad);
+        let pad = f64::from(pad);
         let images = &mut self.input.images;
-        let mut plane = |part: &str, image: RasterImage, corner: [f64; 2], clipping: bool| {
+        let mut plane = |part: &str, image: RasterLease, corner: [f64; 2], clipping: bool| {
             let key = format!("\u{1}style:{id}:{part}");
             let center = [corner[0] + f64::from(image.width) / 2.0, corner[1] + f64::from(image.height) / 2.0];
-            images.push((key.clone(), RasterSourceLease::Contiguous(RasterLease(Arc::new(image)))));
+            images.push((key.clone(), RasterSourceLease::Contiguous(image)));
             RasterStackLayer { id: key.clone(), visible: true, clipping, opacity: 1.0, blend_mode: CompositeBlend::Normal, transform: transform(multiply(back, [1.0, 0.0, 0.0, 1.0, center[0], center[1]])), mask: None, content: RasterStackContent::Pixel { width: None, height: None, image_key: Some(key) } }
         };
         let outer = [origin[0] - pad, origin[1] - pad];
-        let mut children = vec![plane("under", planes.under, outer, false), plane("content", content, origin, false)];
-        let over = planes.over.map(|image| plane("over", image, outer, true));
+        let mut children = vec![plane("under", under, outer, false), plane("content", content, origin, false)];
+        let over = over.map(|image| plane("over", image, outer, true));
         let mut path = Vec::new();
         locate(&self.input.layers, id, IDENTITY, &mut path).ok_or(PixelEditError::Invalid("Styled layer is missing"))?;
         let index = path.pop().ok_or(PixelEditError::Invalid("Styled layer is missing"))?;

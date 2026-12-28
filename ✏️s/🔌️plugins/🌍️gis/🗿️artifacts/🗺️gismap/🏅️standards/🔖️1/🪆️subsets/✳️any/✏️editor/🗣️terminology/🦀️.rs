@@ -20,6 +20,7 @@ semio_ui_locale::app_labels! {
         layer_regions: native_en "Regions", native_de "Regionen", reuse_en "Regions", reuse_de "Regionen";
         show: native_en "Show", native_de "Anzeigen", reuse_en "Show", reuse_de "Anzeigen";
         hide: native_en "Hide", native_de "Ausblenden", reuse_en "Hide", reuse_de "Ausblenden";
+        layers: native_en "Layers", native_de "Ebenen", reuse_en "Layers", reuse_de "Ebenen";
         map_view: native_en "Map View", native_de "Kartenansicht", reuse_en "Map View", reuse_de "Kartenansicht";
         render_mode: native_en "Render Mode", native_de "Darstellungsmodus", reuse_en "Render Mode", reuse_de "Darstellungsmodus";
         render_mode_image: native_en "Image", native_de "Bild", reuse_en "Image", reuse_de "Bild";
@@ -67,9 +68,24 @@ semio_ui_locale::app_labels! {
         remove_attribute: native_en "Remove attribute", native_de "Attribut entfernen", reuse_en "Remove attribute", reuse_de "Attribut entfernen";
         snapping: native_en "Snapping", native_de "Einrasten", reuse_en "Snapping", reuse_de "Einrasten";
         imported_renamed: native_en "Imported features renamed because their id was already in use: {count}", native_de "Importierte Objekte, die umbenannt wurden, weil ihre Id schon vergeben war: {count}", reuse_en "Imported features renamed because their id was already in use: {count}", reuse_de "Importierte Objekte, die umbenannt wurden, weil ihre Id schon vergeben war: {count}";
+        imported_without_geometry: native_en "Features without a geometry that were not imported: {count}", native_de "Objekte ohne Geometrie, die nicht importiert wurden: {count}", reuse_en "Features without a geometry that were not imported: {count}", reuse_de "Objekte ohne Geometrie, die nicht importiert wurden: {count}";
         style_color: native_en "Colour", native_de "Farbe", reuse_en "Colour", reuse_de "Farbe";
         style_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
         style_opacity: native_en "Opacity", native_de "Deckkraft", reuse_en "Opacity", reuse_de "Deckkraft";
+        table: native_en "Feature Table", native_de "Objekttabelle", reuse_en "Feature Table", reuse_de "Objekttabelle";
+        table_geometry: native_en "Geometry", native_de "Geometrie", reuse_en "Geometry", reuse_de "Geometrie";
+        table_name: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
+        table_filter: native_en "Filter rows", native_de "Zeilen filtern", reuse_en "Filter rows", reuse_de "Zeilen filtern";
+        table_sort: native_en "Sort by", native_de "Sortieren nach", reuse_en "Sort by", reuse_de "Sortieren nach";
+        table_ascending: native_en "Ascending", native_de "Aufsteigend", reuse_en "Ascending", reuse_de "Aufsteigend";
+        table_descending: native_en "Descending", native_de "Absteigend", reuse_en "Descending", reuse_de "Absteigend";
+        table_previous: native_en "Previous page", native_de "Vorherige Seite", reuse_en "Previous page", reuse_de "Vorherige Seite";
+        table_next: native_en "Next page", native_de "Nächste Seite", reuse_en "Next page", reuse_de "Nächste Seite";
+        table_focus: native_en "Focus", native_de "Fokussieren", reuse_en "Focus", reuse_de "Fokussieren";
+        layer_default: native_en "Layer default", native_de "Ebenenstandard", reuse_en "Layer default", reuse_de "Ebenenstandard";
+        use_layer_default: native_en "Use layer default", native_de "Ebenenstandard verwenden", reuse_en "Use layer default", reuse_de "Ebenenstandard verwenden";
+        style_color_value: native_en "Colour as #rrggbb", native_de "Farbe als #rrggbb", reuse_en "Colour as #rrggbb", reuse_de "Farbe als #rrggbb";
+        features_selected: native_en "Features selected: {count}", native_de "Ausgewählte Objekte: {count}", reuse_en "Features selected: {count}", reuse_de "Ausgewählte Objekte: {count}";
         decimal_separator: native_en ".", native_de ",", reuse_en ".", reuse_de ",";
     }
 }

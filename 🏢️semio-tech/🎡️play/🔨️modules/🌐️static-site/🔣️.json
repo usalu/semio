@@ -15,8 +15,18 @@
   "selections": {
     "energy": {
       "variant": "energy",
+      "editor": "s.energy.model@1/*#editor",
       "defaultExample": "demo",
       "host": "bem.semio-tech.com",
+      "preview": {
+        "source": "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🌐️site/share.png",
+        "width": 1200,
+        "height": 675,
+        "alt": {
+          "en": "Illustration of a house in sunlight",
+          "de": "Illustration eines Hauses im Sonnenlicht"
+        }
+      },
       "titles": {
         "en": "Building energy",
         "de": "Gebäudeenergie"

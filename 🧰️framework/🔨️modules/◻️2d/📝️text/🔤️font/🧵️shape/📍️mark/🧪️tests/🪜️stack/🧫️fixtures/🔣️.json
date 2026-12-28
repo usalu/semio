@@ -1,0 +1,9 @@
+{
+ "source": "anchor differences computed by hand from the font's GPOS mark-to-mark lookup (font units, 1000 per em)",
+ "family": "Libertinus Serif",
+ "size": 24,
+ "cases": [
+  { "text": "x̂̀", "under": 701, "over": 699, "attach": [2, 207] },
+  { "text": "x́̀", "under": 700, "over": 699, "attach": [-49, 205] }
+ ]
+}

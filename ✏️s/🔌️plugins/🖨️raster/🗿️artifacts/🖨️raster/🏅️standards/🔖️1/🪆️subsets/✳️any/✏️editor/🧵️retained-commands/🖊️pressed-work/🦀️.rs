@@ -32,10 +32,11 @@ struct Named {
 fn named(command: &RasterCommand) -> Option<Named> {
     let pressed = |press: &Option<String>, layer: &str| press.clone().map(|press| Named { press: Some(press), layer: layer.to_owned(), phase: None });
     match command {
-        RasterCommand::PaintStroke(value) => Some(Named { press: value.gesture.clone(), layer: value.layer_id.clone(), phase: value.phase.clone() }),
+        RasterCommand::PaintStroke(value) => Some(Named { press: value.press.clone(), layer: value.layer_id.clone(), phase: value.phase.clone() }),
         RasterCommand::PaintGradient(value) => pressed(&value.press, &value.layer_id),
         RasterCommand::RetouchStroke(value) => pressed(&value.press, &value.layer_id),
         RasterCommand::FillRegion(value) => pressed(&value.press, &value.layer_id),
+        RasterCommand::MagicErase(value) => pressed(&value.press, &value.layer_id),
         RasterCommand::FillSelection(value) => pressed(&value.press, &value.layer_id),
         RasterCommand::ApplyFilter(value) => pressed(&value.press, &value.layer_id),
         RasterCommand::TransformImage(value) => pressed(&value.press, &value.layer_id),

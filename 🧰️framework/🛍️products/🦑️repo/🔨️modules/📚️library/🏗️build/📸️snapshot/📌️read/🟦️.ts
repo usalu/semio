@@ -68,16 +68,16 @@ export function snapshotWorkerV1<R extends Readonly<{root:string;snapshot?:Snaps
 /** 🔑️ The part of a job key that names the snapshot: its graph identity (the digest of the graph files alone) when it has one, else the digest, or null for a read of the live tree. Two reads share work only when their snapshots are the same. */
 export const snapshotKeyV1=(snapshot:Readonly<{digest:string;graph?:string}>|undefined):string|null=>snapshot?.graph??snapshot?.digest??null;
 
-const refreshers=new Map<string,(signal?:AbortSignal)=>Promise<SnapshotReadV1|undefined>>();
+const refreshers=new Map<string,(signal:AbortSignal|undefined,environment:EnvironmentV1)=>Promise<SnapshotReadV1|undefined>>();
 
 /** 🔁️ Registers (or, with `undefined`, removes) how the command holding this receipt obtains a new leased planning snapshot and replaces its receipt and manifest without changing the prior cut.
  * @see ../🟦️.ts `snapshotRunV1` */
-export function snapshotRefresherSetV1(receiptFile:string,refresher:((signal?:AbortSignal)=>Promise<SnapshotReadV1|undefined>)|undefined):void{
+export function snapshotRefresherSetV1(receiptFile:string,refresher:((signal:AbortSignal|undefined,environment:EnvironmentV1)=>Promise<SnapshotReadV1|undefined>)|undefined):void{
  if(refresher===undefined)refreshers.delete(receiptFile);else refreshers.set(receiptFile,refresher);
 }
 
 /** 🔁️ Obtains the replacement registered for the receipt in the environment and returns the snapshot a repeated graph read is bound to; nothing when this process holds no snapshot to refresh (the read then fails as it did). */
 export async function snapshotRefreshV1(environment:EnvironmentV1,signal?:AbortSignal):Promise<SnapshotReadV1|undefined>{
  const file=environment[names.receipt];
- return file===undefined?undefined:refreshers.get(file)?.(signal);
+ return file===undefined?undefined:refreshers.get(file)?.(signal,environment);
 }

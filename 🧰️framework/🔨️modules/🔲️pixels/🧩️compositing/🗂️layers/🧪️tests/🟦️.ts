@@ -145,7 +145,7 @@ for(const row of canvases.cases)test(row.name,async()=>{
   while(!job.advance(16).done){}
   const result=job.result();
   expect([result.image.width,result.image.height,result.empty]).toEqual([row.canvas.width,row.canvas.height,row.empty]);
-  expect(result.origin).toEqual<readonly number[]>([row.canvas.x,row.canvas.y]);
+  expect(result.origin).toEqual<readonly number[]>(row.origin);
   expect([...result.image.pixels]).toEqual(row.expected);
   const oracle=await canvasOracle(row);
   for(let at=0;at<oracle.length;at+=4){expect(Math.abs(row.expected[at+3]!-oracle[at+3]!)).toBeLessThanOrEqual(1);if(row.expected[at+3]!==0)for(let c=0;c<3;c++)expect(Math.abs(row.expected[at+c]!-oracle[at+c]!)).toBeLessThanOrEqual(1);}

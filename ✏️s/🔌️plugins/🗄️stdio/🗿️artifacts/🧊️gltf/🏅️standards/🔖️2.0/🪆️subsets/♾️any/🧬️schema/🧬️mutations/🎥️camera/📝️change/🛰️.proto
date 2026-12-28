@@ -1,0 +1,10 @@
+// change-camera mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfCameraProjectionV1 { string type = 1; double yfov = 2; double aspect_ratio = 3; double znear = 4; double zfar = 5; double xmag = 6; double ymag = 7; }
+message GltfChangeCameraPayloadV1 {
+  uint64 camera = 1;
+  optional string name = 2;
+  GltfCameraProjectionV1 projection = 3;
+}
+message GltfChangeCameraMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

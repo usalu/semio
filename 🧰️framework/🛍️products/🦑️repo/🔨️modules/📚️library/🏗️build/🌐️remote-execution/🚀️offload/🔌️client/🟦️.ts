@@ -5,7 +5,7 @@ import {decodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../../📡️wir
 import {connectGrpcV1,GRPC_CODES_V1,GrpcErrorV1,type GrpcClientV1} from "../../📡️wire/🚪️grpc/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {remoteExecutionPeakOfMetadataV1,remoteExecutionPhasesOfMetadataV1,remoteExecutionThreadsOfMetadataV1,type RemoteExecutionPhasesV1} from "../../🟦️.ts";
-import {classifyOffloadStatusV1,OFFLOAD_PREPARATION_FULL_V1,offloadMissingBlobsV1,offloadPreparationOfStatusV1,type OffloadFailurePhaseV1} from "../🩺️failure/🟦️.ts";
+import {classifyOffloadStatusV1,OFFLOAD_PREPARATION_FULL_V1,offloadMissingBlobsV1,offloadPreparationOfStatusV1,offloadRefusalOfStatusV1,type OffloadFailurePhaseV1,type SchedulingRefusalV1} from "../🩺️failure/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadConnectMillisecondsV1,offloadQueueMillisecondsV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
 import {availableParallelism,loadavg} from "node:os";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
@@ -17,27 +17,30 @@ const STAGES=["UNKNOWN","CACHE_CHECK","QUEUED","EXECUTING","COMPLETED"] as const
 /** 📣️ The stage an offloaded action reached, for progress. */
 export type OffloadStageV1=typeof STAGES[number];
 /** 🏁️ How one remote execution ended: a result, or a reason to stay local. */
-export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number;phase?:OffloadFailurePhaseV1}>;
+export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number;phase?:OffloadFailurePhaseV1;refusal?:SchedulingRefusalV1;waitedOn?:readonly SchedulingRefusalV1[]}>;
 
 /** ⏳️ How long the client waits for one action overall, from submitting to the answer: the time the action itself may run (`actionSeconds`) plus a small margin (`executeMarginMilliseconds`); the wait is derived from the action timeout and can never outlast it by more than the margin. */
 export function offloadExecuteBudgetMillisecondsV1(actionSeconds:number=timeouts.actionSeconds):number{return actionSeconds*1000+timeouts.executeMarginMilliseconds;}
 
 const declined=(reason:OffloadReasonV1,detail:string,transient=false,retryAfterMilliseconds?:number):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{}),...(retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds})});
-/** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being taken by an idle machine, running. The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
-export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;retrySilentAttach?:boolean;submission?:"once";repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
+/** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being taken by an idle machine, running. A caller that states `waitingMilliseconds` bounds by it all the time the operation spends waiting for a machine, however often one takes it and gives it back (the requeue limit does not apply then). The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
+export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;waitingMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;retrySilentAttach?:boolean;submission?:"once";repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
  const single=input.submission==="once";
  if(input.signal?.aborted)return declined("cancelled","");
  if(single&&(input.token!==undefined||input.sign===undefined))return declined("worker-policy","Authenticated fleet submitter required");
  const controller=new AbortController(),connect=():GrpcClientV1=>connectGrpcV1(input.endpoint,input.sign===undefined?{}:{sign:input.sign}),cancel=()=>controller.abort();
  let client=connect();
  input.signal?.addEventListener("abort",cancel,{once:true});
- let phase="connect" as "connect"|"queue"|"execute"|"requeue",fullSince:number|undefined,fullRounds=0,expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0;
+ let phase="connect" as "connect"|"queue"|"execute"|"requeue",fullSince:number|undefined,fullRounds=0,expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0,waited=0,waitingSince:number|undefined,waitedOn:readonly SchedulingRefusalV1[]=[];
  const repairLimit=input.repairRounds??policy.limits.repairRounds,ride=input.rideThroughMilliseconds??timeouts.rideThroughMilliseconds,pause=input.pause??sleepUnlessAborted;
  const limits={connect:input.connectMilliseconds??offloadConnectMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),queue:input.queueMilliseconds??offloadQueueMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),execute:input.executeMilliseconds??offloadExecuteBudgetMillisecondsV1(),requeue:input.requeueMilliseconds??deadlines.requeueMilliseconds},submitted=Date.now(),silenceLimit=input.silenceMilliseconds??deadlines.silenceMilliseconds,reattachLimit=input.reattachMilliseconds??deadlines.reattachMilliseconds;
  let timer:ReturnType<typeof setTimeout>|undefined;
  const arm=(next:typeof phase):void=>{
   phase=next;if(timer)clearTimeout(timer);
-  let wait=Math.min(limits[next],submitted+limits.execute-Date.now());
+  const queued=next==="queue"||next==="requeue";
+  if(waitingSince!==undefined)waited+=Date.now()-waitingSince;
+  waitingSince=queued?Date.now():undefined;
+  let wait=Math.min(queued&&input.waitingMilliseconds!==undefined?input.waitingMilliseconds-waited:limits[next],submitted+limits.execute-Date.now());
   if(next==="execute")deadlineAt??=input.deadlineMilliseconds===undefined?undefined:Date.now()+input.deadlineMilliseconds;
   if((next==="execute"||next==="requeue")&&deadlineAt!==undefined)wait=Math.min(wait,deadlineAt-Date.now());
   timer=setTimeout(()=>{expired=true;controller.abort();},Math.max(1,wait));
@@ -59,7 +62,9 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
        if(single&&name!==undefined&&row.name!==name)return declined("infrastructure","Accepted operation identity changed");
        name=row.name;
       }
-     const stage=STAGES[decodeProtobufV1(REAPI_V1.executeMetadata,row.metadata.value).stage]??"UNKNOWN";lastSchedulerRow={stage,at:lastRow};
+     const progress=decodeProtobufV1(REAPI_V1.executeMetadata,row.metadata.value),stage=STAGES[progress.stage]??"UNKNOWN";lastSchedulerRow={stage,at:lastRow};
+     const listed=(progress.partial_execution_metadata?.auxiliary_metadata??[]) as unknown[];
+     if(listed.length>0)waitedOn=listed.flatMap(detail=>offloadRefusalOfStatusV1({details:[detail]})??[]);
      if(stage!==seen){
       seen=stage;input.onStage?.(stage);
       if(stage==="CACHE_CHECK"||stage==="QUEUED"){if(phase==="connect")arm("queue");else if(phase==="execute")arm("requeue");}
@@ -129,14 +134,15 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
    if(preparing!==undefined)return {kind:"declined",reason:"infrastructure",...preparing};
    const message=String(response.status?.message??""),verdict=classifyOffloadStatusV1({code,message});
     const after=/^retry-after (\d{1,9})$/u.exec(String(response.message??""))?.[1];
-    return declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message.slice(0,200),false,after===undefined?undefined:Number(after));}
+    const refusal=verdict.reason==="no-idle-machine"?offloadRefusalOfStatusV1(response.status):undefined;
+    return {...declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message,false,after===undefined?undefined:Number(after)),...refusal===undefined?{}:{refusal}};}
   const result=response.result;
   if(!result)return declined("infrastructure","no result");
   const worker=/^executed by (.+)$/u.exec(String(response.message??""))?.[1]??"",cached=response.cached_result===true;
   return{kind:"done",actionResult:result,cached,origin:cached?`${worker||"fleet"} (cache)`:worker||"fleet"};
  }catch(error){
   if(input.signal?.aborted)return declined("cancelled","");
-  if(expired){const late=(phase==="execute"||phase==="requeue")&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50;return declined(phase==="execute"||late?"infrastructure":"queue-timeout",late?`deadline ${input.deadlineMilliseconds} ms`:phase);}
+  if(expired){const late=(phase==="execute"||phase==="requeue")&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50;return{...declined(phase==="execute"||late?"infrastructure":"queue-timeout",late?`deadline ${input.deadlineMilliseconds} ms`:phase),...waitedOn.length===0?{}:{waitedOn}};}
   if(error instanceof GrpcErrorV1){
    if(error.code===GRPC_CODES_V1.NOT_FOUND)return declined("infrastructure","operation lost");
    const verdict=classifyOffloadStatusV1({code:error.code,message:error.message});return declined(verdict.reason,`${error.code} ${error.message}`,verdict.transient);

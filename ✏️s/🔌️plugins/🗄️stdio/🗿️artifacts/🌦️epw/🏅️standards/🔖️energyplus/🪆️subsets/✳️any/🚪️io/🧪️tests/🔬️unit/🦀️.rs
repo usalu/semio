@@ -20,6 +20,17 @@ async fn rejects_a_short_location_line() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn validates_data_period_counts_without_integer_wrap() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️fixtures/data-period-counts.json")).unwrap();
+    let original = REAL_FIXTURE.lines().find(|line| line.starts_with("DATA PERIODS,")).unwrap();
+    for row in rows {
+        let header = row["header"].as_str().unwrap();
+        let input = REAL_FIXTURE.replacen(original, header, 1);
+        assert_eq!(decode_epw(&input).is_ok(), row["accepted"].as_bool().unwrap(), "{header}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn rejects_a_record_with_the_wrong_column_count() {
     assert!(parse_record_line("2026,1,15,1,0").is_err());
 }
@@ -55,4 +66,60 @@ async fn codec_retention_law() {
     let reparsed = decode_epw(&reencoded).expect("re-decode");
     assert_eq!(reparsed, snap, "re-parsing the re-encoded text must yield the identical snapshot");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn codec_retains_all_header_and_record_fields() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/semantic-retention.json")).unwrap();
+    let headers = fixture["headers"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
+    let records = fixture["records"].as_array().unwrap().iter().map(|row| row.as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>()).collect::<Vec<_>>();
+    assert_eq!(headers.len(), 8);
+    assert!(records.iter().all(|row| row.len() == EPW_RECORD_FIELD_COUNT));
+    let rows = headers.iter().map(|line| line.to_string()).chain(records.iter().map(|row| row.join(","))).collect::<Vec<_>>();
+    for variant in fixture["inputs"].as_array().unwrap() {
+        let name = variant["name"].as_str().unwrap();
+        let endings = variant["endings"].as_array().unwrap();
+        let mut input = String::new();
+        if variant["bom"].as_bool().unwrap() { input.push('\u{feff}'); }
+        for (index, row) in rows.iter().enumerate() {
+            input.push_str(row);
+            if index + 1 < rows.len() || variant["finalNewline"].as_bool().unwrap() {
+                input.push_str(endings[index % endings.len()].as_str().unwrap());
+            }
+        }
+        assert!(sniff_real_bytes(input.as_bytes()), "{name}");
+        let snapshot = decode_epw(&input).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let encoded = encode_epw(&snapshot);
+        assert_eq!(encoded, rows.join("\r\n") + "\r\n", "{name}");
+        assert_eq!(decode_epw(&encoded).unwrap(), snapshot, "{name}");
+    }
+}
 //#endregion 🔖️CodecRetentionLaw
+
+#[test]
+fn canonical_writer_resumes_at_every_bounded_turn() {
+    use semio_s_artifact_stdio_epw_snapshot::standards::energyplus::subsets::any::io::natural::EpwWriter;
+    use std::fmt::{self, Write};
+    struct Refuse;
+    impl Write for Refuse { fn write_str(&mut self, _: &str) -> fmt::Result { Err(fmt::Error) } }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/semantic-retention.json")).unwrap();
+    let mut lines = fixture["headers"].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    for row in fixture["records"].as_array().unwrap() { lines.push(row.as_array().unwrap().iter().map(|field| field.as_str().unwrap()).collect::<Vec<_>>().join(",")); }
+    let expected = lines.join("\r\n") + "\r\n";
+    let snapshot = decode_epw(&expected).unwrap();
+    for budget in [4, 5, 17] {
+        let mut writer = EpwWriter::new(&snapshot);
+        assert!(writer.advance(&mut Refuse, budget).is_err());
+        let mut output = String::new();
+        let mut turns = 0;
+        while !writer.is_done() {
+            let before = output.len();
+            let written = writer.advance(&mut output, budget).unwrap();
+            assert_eq!(output.len() - before, written);
+            assert!(written <= budget);
+            turns += 1;
+            assert!(turns < 10000);
+        }
+        assert_eq!(output, expected);
+        assert_eq!(writer.advance(&mut output, budget).unwrap(), 0);
+    }
+}

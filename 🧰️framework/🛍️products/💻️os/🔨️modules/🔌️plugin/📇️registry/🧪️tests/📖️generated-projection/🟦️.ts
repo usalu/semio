@@ -18,8 +18,7 @@ vector.entries = vector.entries.map(parseDeployedRegistryEntryV1);
 const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Projection test artifact directory required");
 const generatedDir = mkdtempSync(join(output, "projection-"));
 mkdirSync(generatedDir, { recursive: true });
-writeFileSync(join(generatedDir, "🔌️plugins.json"), `${JSON.stringify(vector.entries, null, 2)}\n`);
-writeFileSync(join(generatedDir, "🎠️playgrounds.json"), `${JSON.stringify(vector.playgrounds, null, 2)}\n`);
+writeFileSync(join(generatedDir, "📇️catalog.json"), `${JSON.stringify({ version: 1, entries: vector.entries, playgrounds: vector.playgrounds, sources: [], catalogPlaygrounds: [], diagnostics: [] }, null, 2)}\n`);
 afterAll(() => rmSync(generatedDir, { recursive: true, force: true }));
 
 /** 🔮️ Independent fixed-point closure includes contributions consumed at every dependency depth. */
@@ -81,9 +80,8 @@ describe("generated catalog projection", () => {
 
   test("rejects a projection that is not a row array", () => {
     const broken = mkdtempSync(join(output, "semio-generated-projection-broken-"));
-    writeFileSync(join(broken, "🔌️plugins.json"), "{}\n");
-    writeFileSync(join(broken, "🎠️playgrounds.json"), "[]\n");
-    expect(() => readGeneratedCatalogProjection(broken)).toThrow(/not a projected row array/u);
+    writeFileSync(join(broken, "📇️catalog.json"), JSON.stringify({ version: 1, entries: {}, playgrounds: [] }));
+    expect(() => readGeneratedCatalogProjection(broken)).toThrow(/Invalid committed catalog projection/u);
     rmSync(broken, { recursive: true, force: true });
   });
 });

@@ -1,0 +1,16 @@
+{
+  "mutation": "changeMaterialBaseColor",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "value": [
+        0.5,
+        0.25,
+        0.125,
+        1.0
+      ],
+      "prune": false
+    }
+  }
+}

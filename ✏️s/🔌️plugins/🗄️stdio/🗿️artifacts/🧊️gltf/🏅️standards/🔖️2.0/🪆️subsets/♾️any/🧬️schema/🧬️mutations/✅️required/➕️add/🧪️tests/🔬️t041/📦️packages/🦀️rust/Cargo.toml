@@ -26,6 +26,7 @@ semio-ui-locale = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-gltf-mutations-add-required = { path = "../../../../📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-mutations-mut-any = { path = "../../../../../../🪪️asset/🧾️change-extras/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-gltf-mutations-mut-any-11 = { path = "../../../../../../💎️material/🏷️rename/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-mutations-mut-any-3 = { path = "../../../../../../🎚️morph/🔗️bind/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-mutations-mut-any-4 = { path = "../../../../../../🧪️tests/🧪️fixture-corpus/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf-mutations-mutations = { path = "../../../../../../🔤️primitive/🔗️bind/📦️packages/🦀️rust" }

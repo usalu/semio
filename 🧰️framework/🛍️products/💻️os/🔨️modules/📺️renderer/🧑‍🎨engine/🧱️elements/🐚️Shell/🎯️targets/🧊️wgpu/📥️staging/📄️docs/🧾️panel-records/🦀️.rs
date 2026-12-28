@@ -48,6 +48,7 @@ pub fn world_projection_template_rows(prefix: &str, window_kind_id: &str, is_de:
             id: id.clone(),
             label: Label::data(template.label(is_de)),
             icon_id: IconName::from_str(template.icon_id),
+            thumbnail: None,
             default_open: Some(false),
             draggable: Some(true),
             drag_data: Some(window_template_drag_data(window_kind_id, Some(template.id))),

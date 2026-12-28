@@ -1,5 +1,11 @@
 {
   "page": {
+    "update": {
+      "connecting": { "en": "The editor is waiting for its update. Save any work in other tabs, then close and reopen the site.", "de": "Der Editor wartet auf sein Update. Speichern Sie Ihre Arbeit in anderen Tabs, schließen Sie alle Tabs dieser Website und öffnen Sie die Website erneut." },
+      "ready": { "en": "An update is ready. Close all tabs of this site to install it.", "de": "Ein Update ist bereit. Schließen Sie alle Tabs dieser Website, um es zu installieren." },
+      "unsaved": { "en": "An update is waiting. Save your work, then close all tabs of this site to install it.", "de": "Ein Update wartet. Speichern Sie Ihre Arbeit und schließen Sie dann alle Tabs dieser Website, um es zu installieren." },
+      "failed": { "en": "An update is waiting, but saving failed. Resolve the save error before closing this tab.", "de": "Ein Update wartet, aber das Speichern ist fehlgeschlagen. Beheben Sie den Speicherfehler, bevor Sie diesen Tab schließen." }
+    },
     "nothingKept": {
       "en": "This browser window keeps nothing. What you make here is lost when you close or reload the page, and documents saved earlier are not shown. Allow site data and leave private browsing, then reload.",
       "de": "Dieses Browserfenster behält nichts. Was Sie hier erstellen, geht beim Schließen oder Neuladen der Seite verloren, und früher gespeicherte Dokumente werden nicht angezeigt. Erlauben Sie Websitedaten, verlassen Sie das private Surfen und laden Sie die Seite neu."

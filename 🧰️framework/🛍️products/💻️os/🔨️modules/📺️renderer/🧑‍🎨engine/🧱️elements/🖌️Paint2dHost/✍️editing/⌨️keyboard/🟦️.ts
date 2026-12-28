@@ -28,6 +28,11 @@ export function keyboardStampPath(cursor: PixelCursor): readonly [PixelStrokePoi
   return [point, point];
 }
 
+/** 📏️ A straight line is a two-point stroke from the end of the last stroke to the pixel center of the cursor. */
+export function keyboardLinePath(from: PixelStrokePoint, to: PixelCursor): readonly [PixelStrokePoint, PixelStrokePoint] {
+  return [[from[0], from[1]], keyboardStampPath(to)[0]];
+}
+
 /** ▭ The inclusive rectangle spanned by the anchor pixel and the cursor pixel. */
 export function keyboardMarquee(anchor: PixelCursor, cursor: PixelCursor): { kind: "rectangle"; x: number; y: number; width: number; height: number } {
   const x = Math.min(anchor.x, cursor.x), y = Math.min(anchor.y, cursor.y);

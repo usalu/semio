@@ -1,0 +1,18 @@
+{
+  "kind": {
+    "id": "gk-a",
+    "name": "Socket 🔩",
+    "code": "SK-1",
+    "label": "Socket A",
+    "order": 7,
+    "compatibleWith": [
+      "gk-b"
+    ],
+    "description": "Authored kind",
+    "icon": "pin",
+    "color": "#abcdef",
+    "defaultRopeKind": ""
+  },
+  "physicalColumn": "name",
+  "expectedName": "Socket 🔩"
+}

@@ -856,11 +856,13 @@ mod wasm_session {
             self.state.borrow().host.dag.graph.selection_preview_method().to_string()
         }
 
-        #[wasm_bindgen(js_name = selectedNodeIdsJson)]
-        pub fn selected_node_ids_json(&self) -> Result<String,JsValue> {
-            let mut observe=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|progress.owned_bytes<=256*1024;
-            let mut control=semio_framework_value::NativeEncodeControl::new(256*1024,&mut observe);
-            semio_os_infinite_board::board::io::text::dag_input::encode_dag_node_ids_json(&self.state.borrow().host.selected_node_ids(),&mut control).map_err(|error|JsValue::from_str(&error.to_string()))
+        #[wasm_bindgen(js_name = selectedNodeIds)]
+        pub fn selected_node_ids(&self) -> js_sys::Array {
+            let ids = js_sys::Array::new();
+            for id in self.state.borrow().host.dag.graph.selected_node_id_refs() {
+                ids.push(&JsValue::from_str(id));
+            }
+            ids
         }
 
         #[wasm_bindgen(js_name = hoveredNodeId)]

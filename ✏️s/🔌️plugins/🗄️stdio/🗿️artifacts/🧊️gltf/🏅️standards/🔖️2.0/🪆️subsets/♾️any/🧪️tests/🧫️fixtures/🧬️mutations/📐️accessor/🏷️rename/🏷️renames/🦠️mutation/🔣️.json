@@ -1,0 +1,10 @@
+{
+  "mutation": "changeAccessorName",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "accessor": 0,
+      "value": "times"
+    }
+  }
+}

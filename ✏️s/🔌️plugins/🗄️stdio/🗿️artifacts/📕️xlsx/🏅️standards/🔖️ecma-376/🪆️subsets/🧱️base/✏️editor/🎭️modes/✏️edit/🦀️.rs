@@ -21,10 +21,12 @@ pub fn definition() -> ModeDefinition {
 }
 
 /// 🛠️ The mode-wide tools of every edit mode in the order the tool bar offers them: cell selection first, then array formula creation.
-pub fn tool_definitions() -> [ToolDefinition; 2] {
+pub fn tool_definitions() -> [ToolDefinition; 4] {
     [
         ToolDefinition { id: SELECT_CELLS_TOOL_ID.into(), label: LocalizedLabel::native("Select", "Auswählen"), icon_id: "mouse-pointer".into(), keys: Some("v".into()), run: None },
         ToolDefinition { id: ARRAY_FORMULA_TOOL_ID.into(), label: LocalizedLabel::native("Array formula", "Matrixformel"), icon_id: "sigma".into(), keys: Some("a".into()), run: None },
+        ToolDefinition { id: crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::view::TOOL_ID.into(), label: LocalizedLabel::native("Find", "Suchen"), icon_id: "search".into(), keys: None, run: None },
+        ToolDefinition { id: crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::view::GOTO_TOOL_ID.into(), label: LocalizedLabel::native("Go to cell", "Gehe zu Zelle"), icon_id: "crosshair".into(), keys: None, run: None },
     ]
 }
 

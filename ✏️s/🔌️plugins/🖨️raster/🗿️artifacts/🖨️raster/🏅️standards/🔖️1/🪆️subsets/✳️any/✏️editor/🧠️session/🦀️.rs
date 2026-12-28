@@ -26,3 +26,6 @@ pub mod press_ledger;
 #[path = "../🧰️scene-helpers/🦀️.rs"]
 mod scene_helpers;
 pub use scene_helpers::*;
+
+/// 🧮️ Upper bound of the layers and assets one retained command walks.
+pub const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;

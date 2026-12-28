@@ -1,0 +1,11 @@
+# Selected WebAssembly source closure preflight
+
+The managed release cut `bb1477a267d5` reused the native emitter and refused source admission for an unresolved `work_demand` module in `semio-plugin-decl-natural-file-media`. The current importer mounted `work-demand.rs` while the earlier cut lacked that file. The same cut omitted `utf16` in the selected XML snapshot owner, a second failure that the managed release had not reached.
+
+The ticket scanner `🔎️selected-rust-roots.ts` replays distinct local compiler roots from the last preserved Block guest unit graph through the production Rust source-closure parser. It retains manifest ownership, target and features and reports absent or ambiguous authored modules. This is a bounded admission preflight based on the earlier graph and its ordinary compiler configuration. The actual release still owns current graph resolution, compiler-generated source qualification, type checking and publication.
+
+The rejected and live runs inspected 1,182 distinct roots each. The rejected cut reproduced the exact managed error and isolated XML `utf16` in run `20261227T121201046Z-80401-i5krb0`. The live files resolved all 1,182 roots in run `20261227T121201046Z-80400-dkybbq`. Draft `.t73467-b33d8eaa` resolved all 1,182 in run `20261227T121224391Z-81668-3wbs0y`. Direct hashes matched the live bytes for the natural-file importer and child and for the XML snapshot importer and its three UTF-16 modules.
+
+The sealed cut `ae223e214c5f` passed the same 1,182-root check in `20261227T121606122Z-92779-7o2y4y`. The current strict Hub census covered 4,535 manifests without missing or invalid dependency edges.
+
+A full content inventory of the same selected roots compared 8,612 inputs from `0211818d65d6` with 8,616 from `ae223e214c5f`. It found four added Rust modules and eight changed authored Rust files across seven packages. The four additions are the shared natural-file work admission child and the XML UTF-16 modules. The changed packages own Block hubs, 5D recovery, the shared slider readout documentation, natural-file declaration and surface handling, XML, and the standalone OPC diff helper. The inventory excludes Cargo lock and dependency-edge changes, which have their own manifest check.

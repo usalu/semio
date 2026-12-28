@@ -98,17 +98,36 @@ function rendererEngineMissingV1(delivery:ReturnType<typeof rendererEngineDelive
 
 /** 🕸️ Rechecks and publishes one selected renderer after its stage is admitted. */
 export async function ensureRendererEngine(workspace:string,invocation:ScriptInvocation,variant:string,mode:"prototype"|"release",deferPuzzle:boolean,engine:string):Promise<void> {
-  await publishRendererEngineV1(workspace,invocation,rendererEngineDeliveriesV1(workspace,variant,mode),engine,deferPuzzle);
-}
-
-async function publishRendererEngineV1(workspace:string,invocation:ScriptInvocation,deliveries:ReturnType<typeof rendererEngineDeliveriesV1>,engine:string,deferPuzzle:boolean):Promise<void>{
-  await produceRendererDeliveryV1(deliveries,engine,deferPuzzle,rendererEngineMissingV1,async delivery=>{
+  await produceRendererDeliveryV1(rendererEngineDeliveriesV1(workspace,variant,mode),engine,deferPuzzle,rendererEngineMissingV1,async delivery=>{
     const owner=join(workspace,delivery.sourceOwner);
     const {WasmScript}:{WasmScript?:unknown}=await import(pathToFileURL(join(owner,"📜️script.ts")).href);
     if(typeof WasmScript!=="function"||!(WasmScript.prototype instanceof BundleScript))throw refuseDevV1("failed","playground.declared-browser-engine-requires-an-owned-wasm",{packageName:String(delivery.packageName)});
     const Producer=WasmScript as ScriptCommand;
     await new Producer(owner,workspace,invocation).run([]);
   });
+}
+
+/** 🧰️ Publishes the explicitly requested browser engine deliveries and their fonts. */
+export async function publishBrowserToolsV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release",engines:readonly string[]):Promise<void> {
+  const deliveries=frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(workspace,"products"),{version:1,mode,facet:"distribution"});
+  for(const id of engines)if(!deliveries.some(delivery=>delivery.id===id))throw Error(`Invalid renderer engine delivery: ${id}`);
+  const missing=deliveries.filter(delivery=>engines.includes(delivery.id)&&rendererEngineMissingV1(delivery));
+  if(missing.length){
+    const {NativeDependenciesScript}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts");
+    const control=scriptCompilerAdmissionControlV1(invocation,"playground:browser-wasm-tooling",0);
+    await prepareBrowserWasmToolingV1(browserWasmToolingRequiredV1(0,missing.map(delivery=>delivery.id)),()=>new NativeDependenciesScript(workspace,workspace,invocation).runWithControl(["browser-wasm"],control),async()=>{
+      const [{withRepositoryToolingStoreV1},{prepareBinaryen}]=await Promise.all([import("../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts"),import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts")]);
+      await withRepositoryToolingStoreV1(workspace,invocation,control,async store=>{await prepareBinaryen(workspace,store);});
+    });
+    for(const delivery of missing)await produceRendererDeliveryV1(deliveries,delivery.id,false,rendererEngineMissingV1,async row=>{
+      const owner=join(workspace,row.sourceOwner);
+      const {WasmScript}:{WasmScript?:unknown}=await import(pathToFileURL(join(owner,"📜️script.ts")).href);
+      if(typeof WasmScript!=="function"||!(WasmScript.prototype instanceof BundleScript))throw refuseDevV1("failed","playground.declared-browser-engine-requires-an-owned-wasm",{packageName:String(row.packageName)});
+      const Producer=WasmScript as ScriptCommand;
+      await new Producer(owner,workspace,invocation).run([]);
+    });
+  }
+  await ensureInfiniteFontPublicationV1(workspace,invocation,mode);
 }
 
 /** 🧰️ Prepares the pinned browser toolchain only for missing declared engine publications. */
@@ -121,10 +140,7 @@ async function preparePlaygroundBrowserWasmV1(workspace: string, invocation: Scr
   }).length;
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   const missingRenderer = selectRendererDeliveriesV1(frameworkOsEngineDeliveriesV1(products, { version: 1, mode, facet }), false, rendererEngineMissingV1).map(delivery => delivery.id);
-  await ensureRendererWasmToolingV1(workspace,invocation,browserWasmToolingRequiredV1(missingSources,missingRenderer));
-}
-
-async function ensureRendererWasmToolingV1(workspace:string,invocation:ScriptInvocation,needed:ReturnType<typeof browserWasmToolingRequiredV1>):Promise<void>{
+  const needed = browserWasmToolingRequiredV1(missingSources, missingRenderer);
   if (!needed) return;
   const { NativeDependenciesScript } = await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts");
   const control = scriptCompilerAdmissionControlV1(invocation, "playground:browser-wasm-tooling", 0);
@@ -135,22 +151,6 @@ async function ensureRendererWasmToolingV1(workspace:string,invocation:ScriptInv
     ]);
     await withRepositoryToolingStoreV1(workspace, invocation, control, async store => { await prepareBinaryen(workspace, store); });
   });
-}
-
-/** 🕸️ Publishes the exact selected distribution engines and the shared canvas fonts. */
-export async function publishBrowserToolsV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release",ids:readonly string[]):Promise<void>{
-  const products=repositoryCachePartitionRootDataV1(workspace,"products");
-  const deliveries=frameworkOsEngineDeliveriesV1(products,{version:1,mode,facet:"distribution"});
-  const byId=new Map(deliveries.map(delivery=>[delivery.id,delivery]));
-  const selected=ids.map(id=>{
-    const delivery=byId.get(id);
-    if(!delivery)throw Error("Unknown browser engine: "+id);
-    return delivery;
-  });
-  const missing=selected.filter(rendererEngineMissingV1);
-  await ensureRendererWasmToolingV1(workspace,invocation,browserWasmToolingRequiredV1(0,missing.map(delivery=>delivery.id)));
-  for(const delivery of missing)await publishRendererEngineV1(workspace,invocation,selected,delivery.id,false);
-  await ensureInfiniteFontPublicationV1(workspace,invocation,mode);
 }
 
 /** 🕸️ Produces the wasm bindings of every engine the playground row declares beside its sources, through the engine's own `wasm` producer script, and refuses with the engine's `wasm` target named when they stay absent.
@@ -783,8 +783,12 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     }
     Object.assign(process.env, runSnapshotStepV1(process.env, process.pid));
     const stage = { invocation };
+    const { playgroundPublicationPrerequisitesV1 } = await import("../📡️scan-feed/⚛️react/🟦️.ts");
+    const { playgroundGeneratedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
+    const publicationPrerequisites = await playgroundPublicationPrerequisitesV1(workspace, runtimeCatalogProjectionRootV1(), playgroundGeneratedScanPortsV1(workspace, invocation));
+    await ensurePlaygroundGeneratedInputsV1(workspace, invocation, publicationPrerequisites);
     const projectCatalog = async () => String((await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root);
-    process.env.SEMIO_PLUGIN_CATALOG = await readmitPlaygroundClosureV1(workspace, await projectCatalog(), request.variant, { describe: ids => describeWorkspaceComponentsV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:readmission", 0), ids), regenerate: projectCatalog });
+    process.env.SEMIO_PLUGIN_CATALOG = await readmitPlaygroundClosureV1(workspace, await projectCatalog(), request.variant, "boot", { describe: ids => describeWorkspaceComponentsV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:readmission", 0), ids), regenerate: projectCatalog });
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
     await holdOwnedRunSourceV1(process.env, workspace);
     const { refreshed: sessionRefreshed } = await runPlaygroundStageV1(workspace, "session", { variant: request.variant, profile: request.profile }, stage);

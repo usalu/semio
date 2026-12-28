@@ -1,10 +1,18 @@
-import { stageAdmittedArtifactTreesV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
+/** 📦️ Publishes the declared Canvas runtime assets through the issued artifact staging port. */
+import { stageAdmittedArtifactTreesV1, type ArtifactStageRequestV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type { ScriptInvocation } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type { ResourceLeaseControl } from "../../../../🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import type { BuildMode } from "../../../../🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { runtimeAssetStageTrees } from "../🟦️.ts";
 
-/** 📦️ Publishes the declared Canvas asset trees under the admitted build and storage custody. */
-export async function publishCanvasRuntimeAssetsV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release"): Promise<void> {
-  const phase = scriptCompilerAdmissionControlV1(invocation, "canvas:runtime-assets", 60000);
-  await stageAdmittedArtifactTreesV1({ workspace, invocation, phase, mode, trees: productsRoot => runtimeAssetStageTrees(productsRoot, mode) });
+/** 🌳️ Carries the authored trees and the caller's exact invocation to the staging provider. */
+export function canvasRuntimeAssetRequestV1(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, mode: BuildMode): ArtifactStageRequestV1 {
+  return { workspace, invocation, phase, mode, trees: productsRoot => runtimeAssetStageTrees(productsRoot, mode) };
+}
+
+/** 🚚️ Stages every declared tree under the original operation's resource authority. */
+export async function publishCanvasRuntimeAssetsV1(workspace: string, invocation: ScriptInvocation, mode: BuildMode): Promise<void> {
+  const phase = scriptCompilerAdmissionControlV1(invocation, "canvas:runtime-assets", 0);
+  await stageAdmittedArtifactTreesV1(canvasRuntimeAssetRequestV1(workspace, invocation, phase, mode));
 }

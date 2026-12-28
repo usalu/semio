@@ -1,0 +1,22 @@
+{
+  "held": "held bytes",
+  "head": "new head",
+  "cases": [
+    {
+      "name": "unchanged",
+      "atStart": "held bytes",
+      "rearmed": true
+    },
+    {
+      "name": "edited",
+      "atStart": "later edit",
+      "rearmed": false
+    },
+    {
+      "name": "deleted",
+      "atStart": null,
+      "rearmed": false
+    }
+  ],
+  "sha256": "d0aeae42a9d60e9795c9cac39af17fab645795825f78b92da2dd8c74170d600c"
+}

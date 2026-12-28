@@ -1,0 +1,10 @@
+{
+  "case": "opaque-byte-codec-only-not-a-brep-pack",
+  "sourceId": "cad-source-revision-2",
+  "representationId": "representation-7",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "bytes": [0, 1, 2, 127, 128, 255],
+  "base64": "AAECf4D/",
+  "invalidBase64": ["AAECf4D", "AAECf4D/\n", "AAECf4D_", "A==="]
+}

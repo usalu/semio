@@ -77,7 +77,7 @@ fn machine_row(machine: &WorkshopMachine, labels: &Process3dLabels) -> UiAssembl
 /// 🪟️ Every section is WINDOWED: the installed-machine section states its full count and the per-
 /// catalog install sections author themselves closed, so a workshop with a dozen contributed catalogs
 /// costs one viewport of rows on first paint (ticket 26/09/16/ARTIFACT-TREE-VIRTUALISED-STREAMING).
-pub fn render(snapshot: &Process3dSnapshot, contributions_json: &str, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &Process3dSnapshot, workshop_catalog: &[semio_s_artifact_process_process3d_kit::SharedUtf8], labels: &Process3dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut builder = PanelTreeBuilder::new("process3d-play-workshop")?
         .window_section(windows, PROCESS_3D_PLAY_WORKSHOP_MACHINES, Some(semio_s_artifact_process_process3d_kit::ui_label(labels.machines.as_str())?), true, &snapshot.workshop.machines, |machine| {
             machine_row(machine, labels)
@@ -95,7 +95,7 @@ pub fn render(snapshot: &Process3dSnapshot, contributions_json: &str, labels: &P
         Ok(item)
     })?;
     let installed_ids: std::collections::BTreeSet<&str> = snapshot.workshop.machines.iter().map(|machine| machine.id.as_str()).collect();
-    for catalog in installed_catalogs(contributions_json).iter() {
+    for catalog in installed_catalogs(workshop_catalog).iter() {
         let catalog_id = catalog.catalog_id();
         let installable: Vec<_> = catalog.machines().into_iter().filter(|machine| !installed_ids.contains(machine.id.as_str())).collect();
         if installable.is_empty() {

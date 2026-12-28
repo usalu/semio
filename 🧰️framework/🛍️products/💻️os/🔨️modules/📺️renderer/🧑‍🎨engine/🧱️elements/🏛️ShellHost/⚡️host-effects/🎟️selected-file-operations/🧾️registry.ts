@@ -5,7 +5,8 @@ type Claim<Plugin> = { plugin: Plugin; instance: number; token: Token };
 export class SelectedFileOperationsV1<Plugin, Owner> {
   readonly #rows = new Set<Row<Plugin, Owner>>();
   readonly #claims = new Set<Claim<Plugin>>();
-  constructor(readonly limit = 32) {}
+  readonly limit: number;
+  constructor(limit = 32) { this.limit = limit; }
   begin(plugin: Plugin, instance: number, owner: Owner, current: () => boolean): { finish(token?: Token): void } | undefined {
     this.#sweep();
     if (!current() || this.#rows.size >= this.limit) return undefined;

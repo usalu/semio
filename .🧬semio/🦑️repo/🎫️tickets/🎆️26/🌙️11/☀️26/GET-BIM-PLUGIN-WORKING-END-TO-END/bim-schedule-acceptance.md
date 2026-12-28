@@ -1,0 +1,7 @@
+# BIM schedule acceptance
+
+The default schedule config has an empty schedule ID and renders the list of authored schedules plus creation presets. Merely seeing a Schedule window or a preset row does not establish that the authored schedule data reached the grid. The full House and Office editor smoke now locates the authored schedule by row identity, invokes its accessible Show/Anzeigen button, and checks an item row's accessible Name value: House `sch-walls` / `w-b-south` / `Basement South`, and Office `sch-columns` / `c-0-A1` / `Column A1`. The added action is limited to the House and Office editor routes.
+
+The Rust Schedule owner emits each item row with the element ID and uses the Name column as an editable text cell for these elements. Its default config opens the list. The checked-in snapshots contain both schedules, with itemization enabled and their named elements; the House wall is 10 m long and satisfies its schedule's minimum 1 m filter. An independent Python check of the neutral vectors and snapshots passed in `20261227T042533010Z-45321-w5p2ta`. The existing examples checks require DSL and snapshot equality. TypeScript transpilation reported no syntax diagnostics in `20261227T042652828Z-49057-qwplt5`.
+
+This changes only the ticket harness and fixture. The full browser check has not yet been run against the pending real release; it must validate actual scene delivery, the Show action, and rendered accessible row rather than relying on these source checks.

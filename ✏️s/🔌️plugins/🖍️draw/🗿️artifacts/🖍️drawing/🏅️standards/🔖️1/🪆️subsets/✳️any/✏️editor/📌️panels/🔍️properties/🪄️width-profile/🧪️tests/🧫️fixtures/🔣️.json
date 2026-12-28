@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "name": "none", "stops": [], "rows": [] },
+    { "name": "two", "stops": [[0.25, 1, 2], [0.5, 0, 0.5]], "rows": [[["at", 25], ["left", 1], ["right", 2]], [["at", 50], ["left", 0], ["right", 0.5]]] }
+  ]
+}

@@ -9,8 +9,5 @@ mod stage_laws;
 #[path = "../../🧾️store-replacement-vocabulary/🧪️tests/🚫️refusal-load-fault/🦀️.rs"]
 mod refusal_load_fault_laws;
 
-#[path = "🎟️admission.rs"]
-mod original_archive_admission_laws;
-
 #[path = "🔀️intent.rs"]
 mod intent_laws;

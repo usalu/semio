@@ -29,12 +29,13 @@ function shell() {
     openDocumentSessionsRef: { current: open }, localCatalogRef: catalog,
     documentAttachmentLane: () => ({ drain: async () => {} }),
     closeDocumentRef: { current: (documentId: string) => void open.delete(documentId) },
+    openKeptDocumentRef: { current: async () => false },
     openDocumentRef: { current: async () => ({ runtimeKey: start.documentId, clientInstanceId: "kept" }) },
     persistProgramDocumentRef: { current: null as unknown },
     writeLocalDocumentRef: { current: async (admission: { archive: Uint8Array }) => !open.has(start.documentId) && (written.push(new TextDecoder().decode(admission.archive)), true) },
     recordLocalCatalogRef: { current: async (mutation: unknown) => (catalog.current = { documents: [documentOf(mutation)] }) },
   };
-  const scope = buildScopeState({ core: core as never });
+  const scope = buildScopeState({ core: { ...core, scope: { ownsPage: false }, backboneWorkerRef: { current: null }, openKeptDocumentRef: { current: null } } as never, currentOwner: () => true });
   return { scope, catalog, written, notices };
 }
 
@@ -78,7 +79,8 @@ describe("the shell's mounts", () => {
     const host = source("🟦️.tsx");
     expect(host).toMatch(/<LocalDocumentsDialogV1 [^\n]*request=\{documentsView\}/u);
     expect(host).toMatch(/<CurrentDocumentNameV1 [^\n]*renameCurrentDocument\(\)/u);
-    expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, currentDocument.name)");
+    expect(host).toContain("const documentName = browserDocumentName ?? currentDocument.name;");
+    expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, documentName)");
     expect(source("🎮️focus-and-input", "🟦️.tsx")).toMatch(/return \{\s*panel, activeAppTitle,/u);
   });
 

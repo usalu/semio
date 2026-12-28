@@ -1,0 +1,401 @@
+{
+ "holder": "/usr/bin/caffeinate -dims -w 50",
+ "processes": [
+  {
+   "name": "padded rows, a header and an empty line",
+   "text": "  PID COMMAND\n    1 /sbin/launchd\n44460 caffeinate -dims\n\n   50 /x/repo replica run --worktree /w  \n",
+   "expected": [
+    {
+     "pid": 1,
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 44460,
+     "command": "caffeinate -dims"
+    },
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    }
+   ]
+  }
+ ],
+ "assertions": [
+  {
+   "name": "only the lines of the asked process, once each and sorted",
+   "pid": 60,
+   "text": "Assertion status system-wide:\n   PreventDiskIdle                1\nListed by owning process:\n   pid 60(caffeinate): [0x00005b300001880f] 58:17:54 PreventUserIdleSystemSleep named: \"caffeinate command-line tool\"  \n\tDetails: caffeinate asserting forever\n   pid 60(caffeinate): [0x00005b3000058810] 58:17:54 PreventUserIdleDisplaySleep named: \"caffeinate command-line tool\"  \n   pid 60(caffeinate): [0x00005b3000058811] 58:17:54 PreventUserIdleDisplaySleep named: \"caffeinate command-line tool\"  \n   pid 600(nfsd): [0x000005f700018013] 64:21:31 PreventSystemSleep named: \"com.apple.nfsd\"  \n",
+   "expected": [
+    "PreventUserIdleDisplaySleep",
+    "PreventUserIdleSystemSleep"
+   ]
+  },
+  {
+   "name": "a process without assertions",
+   "pid": 61,
+   "text": "Listed by owning process:\n",
+   "expected": []
+  }
+ ],
+ "screen": [
+  {
+   "name": "locked",
+   "text": "  \"IOConsoleLocked\" = Yes\n",
+   "expected": true
+  },
+  {
+   "name": "unlocked",
+   "text": "  \"IOConsoleLocked\" = No\n",
+   "expected": false
+  },
+  {
+   "name": "unknown",
+   "text": "+-o Root\n",
+   "expected": null
+  }
+ ],
+ "plan": [
+  {
+   "name": "a missing holder is started",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    },
+    {
+     "pid": 44460,
+     "command": "caffeinate -dims"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": 50,
+    "keep": null,
+    "end": [],
+    "start": true
+   }
+  },
+  {
+   "name": "a running holder is kept",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    },
+    {
+     "pid": 60,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": 50,
+    "keep": 60,
+    "end": [],
+    "start": false
+   }
+  },
+  {
+   "name": "of several holders the lowest process id stays",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    },
+    {
+     "pid": 72,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    },
+    {
+     "pid": 60,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    },
+    {
+     "pid": 71,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": 50,
+    "keep": 60,
+    "end": [
+     71,
+     72
+    ],
+    "start": false
+   }
+  },
+  {
+   "name": "a holder of another service and a terminal caffeinate are left alone",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    },
+    {
+     "pid": 60,
+     "command": "/usr/bin/caffeinate -dims -w 5"
+    },
+    {
+     "pid": 61,
+     "command": "/usr/bin/caffeinate -dims"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": 50,
+    "keep": null,
+    "end": [],
+    "start": true
+   }
+  },
+  {
+   "name": "a service that is gone",
+   "processes": [
+    {
+     "pid": 60,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": null,
+    "keep": null,
+    "end": [],
+    "start": false
+   }
+  },
+  {
+   "name": "a reused process id is not the service",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/bin/zsh"
+    }
+   ],
+   "service": 50,
+   "enabled": true,
+   "expected": {
+    "service": null,
+    "keep": null,
+    "end": [],
+    "start": false
+   }
+  },
+  {
+   "name": "no service is known",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    }
+   ],
+   "service": null,
+   "enabled": true,
+   "expected": {
+    "service": null,
+    "keep": null,
+    "end": [],
+    "start": false
+   }
+  },
+  {
+   "name": "switched off, every holder ends",
+   "processes": [
+    {
+     "pid": 50,
+     "command": "/x/repo replica run --worktree /w"
+    },
+    {
+     "pid": 60,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    },
+    {
+     "pid": 61,
+     "command": "/usr/bin/caffeinate -dims -w 50"
+    }
+   ],
+   "service": 50,
+   "enabled": false,
+   "expected": {
+    "service": 50,
+    "keep": null,
+    "end": [
+     60,
+     61
+    ],
+    "start": false
+   }
+  }
+ ],
+ "required": [
+  "PreventUserIdleDisplaySleep",
+  "PreventUserIdleSystemSleep",
+  "PreventDiskIdle",
+  "PreventSystemSleep"
+ ],
+ "judge": [
+  {
+   "name": "held",
+   "holder": 60,
+   "held": [
+    "PreventDiskIdle",
+    "PreventSystemSleep",
+    "PreventUserIdleDisplaySleep",
+    "PreventUserIdleSystemSleep",
+    "Other"
+   ],
+   "expected": {
+    "state": "held",
+    "lacking": []
+   }
+  },
+  {
+   "name": "partial",
+   "holder": 60,
+   "held": [
+    "PreventUserIdleDisplaySleep",
+    "PreventUserIdleSystemSleep",
+    "PreventDiskIdle"
+   ],
+   "expected": {
+    "state": "partial",
+    "lacking": [
+     "PreventSystemSleep"
+    ]
+   }
+  },
+  {
+   "name": "unverified",
+   "holder": 60,
+   "held": null,
+   "expected": {
+    "state": "unverified",
+    "lacking": []
+   }
+  },
+  {
+   "name": "missing",
+   "holder": null,
+   "held": null,
+   "expected": {
+    "state": "missing",
+    "lacking": [
+     "PreventUserIdleDisplaySleep",
+     "PreventUserIdleSystemSleep",
+     "PreventDiskIdle",
+     "PreventSystemSleep"
+    ]
+   }
+  }
+ ],
+ "records": [
+  {
+   "name": "held",
+   "valid": true,
+   "record": {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "held",
+    "service": 50,
+    "holder": 60,
+    "lacking": [],
+    "starts": 1,
+    "screenLocked": false
+   }
+  },
+  {
+   "name": "unknown screen and no holder",
+   "valid": true,
+   "record": {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "missing",
+    "service": 50,
+    "holder": null,
+    "lacking": [
+     "PreventUserIdleDisplaySleep",
+     "PreventUserIdleSystemSleep",
+     "PreventDiskIdle",
+     "PreventSystemSleep"
+    ],
+    "starts": 1,
+    "screenLocked": null
+   }
+  },
+  {
+   "name": "unknown state",
+   "valid": false,
+   "record": {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "asleep",
+    "service": 50,
+    "holder": 60,
+    "lacking": [],
+    "starts": 1,
+    "screenLocked": false
+   }
+  },
+  {
+   "name": "additional field",
+   "valid": false,
+   "record": {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "held",
+    "service": 50,
+    "holder": 60,
+    "lacking": [],
+    "starts": 1,
+    "screenLocked": false,
+    "extra": 1
+   }
+  },
+  {
+   "name": "no origin",
+   "valid": false,
+   "record": {
+    "version": 1,
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "held",
+    "service": 50,
+    "holder": 60,
+    "lacking": [],
+    "starts": 1,
+    "screenLocked": false
+   }
+  },
+  {
+   "name": "holder 0",
+   "valid": false,
+   "record": {
+    "version": 1,
+    "origin": "g1-m01",
+    "atMs": 2,
+    "sinceMs": 1,
+    "state": "held",
+    "service": 50,
+    "holder": 0,
+    "lacking": [],
+    "starts": 1,
+    "screenLocked": false
+   }
+  }
+ ]
+}

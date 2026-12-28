@@ -5,7 +5,7 @@ use std::future::Future;
 use store_sync::sync::{FolderEventLogStorage, NativeFolderArchiveSource, FOLDER_ARCHIVE_PAGE_BYTES};
 
 /// 📐 Native startup Folder archive wire capacity, distinct from mounted Pack and history decoding.
-pub const NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES: usize = 8 * 1024 * 1024;
+pub const NATIVE_FOLDER_ARCHIVE_REOPEN_MAXIMUM_BYTES: usize = protocol::channel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
 
 pub fn transfer_progress(done: u64, total: u64) -> u8 { 1 + (done.saturating_mul(59) / total.max(1)).min(59) as u8 }
 pub fn load_progress(done: u64, total: u64) -> u8 { 61 + (done.saturating_mul(39) / total.max(1)).min(39) as u8 }

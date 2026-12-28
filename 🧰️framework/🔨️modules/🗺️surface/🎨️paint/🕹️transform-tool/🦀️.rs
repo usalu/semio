@@ -248,6 +248,22 @@ impl RasterHost {
         self.transform.modifiers.alt
     }
 
+    /// ⇧️ Whether Shift is held in the pointer gesture in flight.
+    pub(super) fn pointer_shift(&self) -> bool {
+        self.transform.modifiers.shift
+    }
+
+    /// 🎯️ Whether a pixel selection belongs to the primary selected layer.
+    pub(super) fn transform_selects_pixels(&self) -> bool {
+        self.transform.selection.as_ref().is_some_and(|selection| self.selected_ids.first() == Some(&selection.layer_id))
+    }
+
+    /// 👁️ Puts every layer a transform preview hid or punched back.
+    pub(super) fn transform_show(&mut self) {
+        self.transform_hide(Vec::new());
+        self.transform_punch(None);
+    }
+
     pub fn transform_edit(&self) -> Option<&TransformEdit> {
         self.transform.edit.as_ref()
     }

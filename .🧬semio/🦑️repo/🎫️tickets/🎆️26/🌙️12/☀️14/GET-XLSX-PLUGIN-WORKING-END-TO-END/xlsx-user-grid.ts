@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import type { Locator } from "playwright";
 import { matrix, session, type Verdict as SessionVerdict } from "./xlsx-window-model-harness.ts";
-import { fixture, keyPress, oracle, position, selectionText, type Delimited, type Expectation, type Locale } from "./xlsx-user-workbook.ts";
+import { fixture, keyPress, oracle, position, type Delimited, type Expectation, type Locale } from "./xlsx-user-workbook.ts";
 
 /** 🧓️ What the shell says when the published stdio module is older than the descriptor contract. Only a run that names that module as stale
  * (`XLSX_STALE_STDIO=1`, the pane publishes the office component alone) does not count this one line as a fault. */
@@ -126,19 +126,33 @@ async function seat(locale: Locale, journey: string, out: string) {
       assert(found, `${message}: ${sheet}!${ref} shows ${JSON.stringify(actual[ref])}, expected ${JSON.stringify(text)}`);
     }
   };
+
   const expectSelection = async (sheet: string, wanted: string) => {
-    const text = selectionText(locale, wanted);
-    let actual = "";
-    const found = await until(20_000, async () => (actual = await selection(sheet)) === text || (!wanted.includes(":") && actual.startsWith(`${text} ·`)));
-    assert(found, `the selection reads ${JSON.stringify(actual)}, expected ${JSON.stringify(text)}`);
+    const [first, last = first] = wanted.split(":") as [string, string?];
+    const start = position(first), end = position(last);
+    const top = Math.min(start.row, end.row) - 1, bottom = Math.max(start.row, end.row) - 1;
+    const left = Math.min(start.column, end.column), right = Math.max(start.column, end.column);
+    const found = await until(20_000, () => grid(sheet).evaluate((element, range) => {
+      const current = Array.from(element.querySelectorAll("[role=gridcell][data-table-cell-id]"));
+      let selected = 0;
+      for (const cell of current) {
+        const row = Number(cell.closest("[data-table-row-index]")?.getAttribute("data-table-row-index"));
+        const column = Number(cell.getAttribute("data-table-column-index"));
+        const inside = row >= range.top && row <= range.bottom && column >= range.left && column <= range.right;
+        const picked = cell.getAttribute("aria-selected") === "true";
+        if (inside !== picked) return false;
+        if (picked) selected++;
+      }
+      return selected > 0;
+    }, { top, bottom, left, right }, { timeout: 1_000 }).catch(() => false));
+    assert(found, `the rendered selection did not match ${sheet}!${wanted}`);
   };
-  /** 🎯️ Goes to a cell or range through the name box, which scrolls to it and gives the grid the keyboard. */
+  /** 🎯️ Selects through the rendered grid using the same pointer and range gestures as the user. */
   const select = async (sheet: string, wanted: string) => {
-    await nameBox(sheet).fill(wanted, { timeout: 15_000 });
-    await nameBox(sheet).press("Enter");
+    const [first, last] = wanted.split(":") as [string, string?];
+    await click(sheet, first);
+    if (last && last !== first) await click(sheet, last, ["Shift"]);
     await expectSelection(sheet, wanted);
-    const first = wanted.split(":")[0]!;
-    assert(await until(20_000, () => cell(sheet, first).evaluate(element => element.hasAttribute("data-active-cell") && element.contains(document.activeElement), undefined, { timeout: 1_000 }).catch(() => false)), `${sheet}!${first} does not take the keyboard`);
   };
   const click = async (sheet: string, ref: string, modifiers: "Shift"[] = []) => {
     await reveal(sheet, ref);
@@ -152,18 +166,23 @@ async function seat(locale: Locale, journey: string, out: string) {
   /** ⌨️ Types over a cell and presses Enter; the cell left behind draws the stored value. */
   const type = async (sheet: string, ref: string, text: string, result = text) => {
     await select(sheet, ref);
-    await editor(sheet, ref);
+    const input = cell(sheet, ref).locator("input:not([readonly])").first();
+    await input.waitFor({ state: "visible", timeout: 30_000 });
+    await input.focus();
+    await input.press(`${mod}+a`);
     await page.keyboard.type(text);
     const started = performance.now();
     await page.keyboard.press("Enter");
+    assert(await until(30_000, () => cell(sheet, ref).evaluate(element => element.querySelector('[data-draft-dirty="true"]') === null, undefined, { timeout: 1_000 }).catch(() => false)), `${sheet}!${ref} did not settle the edit`);
     await expectCells(sheet, { [ref]: result }, `typing ${JSON.stringify(text)}`);
     measure("edit", started);
   };
   const expectSource = async (sheet: string, ref: string, text: string) => {
     await select(sheet, ref);
+    const input = cell(sheet, ref).locator("input:not([readonly])").first();
     let actual = "";
-    const found = await until(20_000, async () => (actual = await formulaBar(sheet).inputValue({ timeout: 1_000 }).catch(() => "")) === text);
-    assert(found, `${sheet}!${ref} has the source ${JSON.stringify(actual)} in the formula bar, expected ${JSON.stringify(text)}`);
+    const found = await until(20_000, async () => (actual = await input.inputValue({ timeout: 1_000 }).catch(() => "")) === text);
+    assert(found, `${sheet}!${ref} has the source ${JSON.stringify(actual)}, expected ${JSON.stringify(text)}`);
   };
   const chord = (keys: string) => page.keyboard.press(`${mod}+${keys}`);
   const undo = () => chord("z");

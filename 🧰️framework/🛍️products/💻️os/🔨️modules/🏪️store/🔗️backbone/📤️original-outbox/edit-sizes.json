@@ -6,28 +6,38 @@
       "accepted": true
     },
     {
-      "name": "largest edit the store admits",
-      "bytes": 983040,
+      "name": "one byte under the three-byte length",
+      "bytes": 2097151,
       "accepted": true
     },
     {
-      "name": "store limit and one byte",
-      "bytes": 983041,
+      "name": "first four-byte length",
+      "bytes": 2097152,
+      "accepted": true
+    },
+    {
+      "name": "16 MiB edit",
+      "bytes": 16777216,
+      "accepted": true
+    },
+    {
+      "name": "48 MiB edit",
+      "bytes": 50331648,
       "accepted": true
     },
     {
       "name": "the largest body one hot message carries",
-      "bytes": 1048567,
+      "bytes": 67108854,
       "accepted": true
     },
     {
       "name": "one byte past it",
-      "bytes": 1048568,
+      "bytes": 67108855,
       "accepted": false
     },
     {
       "name": "one byte past one hot message",
-      "bytes": 1048577,
+      "bytes": 67108865,
       "accepted": false
     }
   ]

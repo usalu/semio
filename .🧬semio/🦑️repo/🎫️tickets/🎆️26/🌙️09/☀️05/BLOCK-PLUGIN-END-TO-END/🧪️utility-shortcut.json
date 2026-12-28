@@ -1,0 +1,1 @@
+{"cases":[{"current":"draw","requested":"draw","select":true,"expected":"draw"},{"current":"draw","requested":"erase","select":true,"expected":"erase"},{"current":"draw","requested":"draw","select":false,"expected":null},{"current":"draw","requested":"","select":true,"expected":null}]}

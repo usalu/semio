@@ -11,7 +11,7 @@ import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import * as routing from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withPreparedCargoDependencyPairV1} from "../../🟦️.ts";
-import {prepareCargoWorkspaceInvocation} from "../../../🟦️.ts";
+import {prepareCargoWorkspaceInvocation,cargoPreparationCompilerlessEnvironmentV1} from "../../../🟦️.ts";
 import {cargoPreparationRecordPathsV1,cargoPreparationWitnessHoldsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -29,6 +29,7 @@ async function synchronized(base:string,id:string,control:ReturnType<typeof rout
 
 test("a launcher skips the Cargo preparation child exactly while the witnessed receipt still holds, and the independent oracle agrees on every edit",async()=>{
  const base=realpathSync(mkdtempSync(join(tmpdir(),"cfw-"))),marker=join(base,"marker"),validate=new Ajv({strict:false}).compile(schema),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url)),schemaPath=fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url));
+ const previous=Object.fromEntries([...Object.keys(cargoPreparationCompilerlessEnvironmentV1),"RUSTC"].map(key=>[key,process.env[key]]));Object.assign(process.env,cargoPreparationCompilerlessEnvironmentV1);const rustc=spawnSync(registeredToolExecutableV1("rustup"),["which","rustc"],{encoding:"utf8"});expect(rustc.status,rustc.stderr).toBe(0);process.env.RUSTC=rustc.stdout.trim();
  mkdirSync(join(base,"child"));mkdirSync(join(base,"l"));writeFileSync(join(base,"child","📜️script.ts"),'import {appendFileSync} from "node:fs";appendFileSync(process.env.WITNESS_LAW_MARKER!,process.argv.slice(2).join(" ")+"\\n");\n');
  try{for(const row of fixture.cases)await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"cargo:witness-law",maximumElapsedMilliseconds:60000},{native:{fixture:"cargo-witness"}},Date.now()),async original=>{
   const control=routing.createIssuedResourceControlV1(original,"cargo:witness-law",0),{root,storage,tool}=await synchronized(base,row.id,control,row.edit!=="no-tool-inputs"),paths=cargoPreparationRecordPathsV1(storage,root,"Cargo.toml",[fixture.package]);let environment:Record<string,string|undefined>={...process.env,WITNESS_LAW_MARKER:marker};
@@ -54,10 +55,11 @@ test("a launcher skips the Cargo preparation child exactly while the witnessed r
   if(row.edit==="witness")rmSync(paths.witness);
   const holds=cargoPreparationWitnessHoldsV1(storage,root,"Cargo.toml",[fixture.package],environment),environmentPath=join(base,row.id+".env.json"),storagePath=join(base,row.id+".storage.json");writeFileSync(environmentPath,JSON.stringify(environment));writeFileSync(storagePath,JSON.stringify(storage));
   const python=spawnSync("python3",["-I",oracle,schemaPath,storagePath,root,"Cargo.toml",environmentPath,fixture.package],{encoding:"utf8"});expect(python.status,python.stderr).toBe(0);
+  if(row.edit==="removed-member"){const before=existsSync(marker)?readFileSync(marker,"utf8"):"";expect(holds).toBe(false);expect(python.stdout.trim()).toBe("false");await expect(prepareCargoWorkspaceInvocation(storage,root,["test","--manifest-path",join(root,"Cargo.toml"),"-p",fixture.package],root,environment,control)).rejects.toThrow("Cargo workspace has no current source-bound members");expect(existsSync(marker)?readFileSync(marker,"utf8"):"").toBe(before);return;}
   const before=existsSync(marker)?readFileSync(marker,"utf8").split("\n").filter(Boolean).length:0;
   await prepareCargoWorkspaceInvocation(storage,root,["test","--manifest-path",join(root,row.edit==="removed-member"?"Cargo.toml":"kernel/Cargo.toml"),"-p",fixture.package],root,environment,control);
   const spawned=(existsSync(marker)?readFileSync(marker,"utf8").split("\n").filter(Boolean).length:0)-before;
   expect({id:row.id,child:spawned,holds,oracle:python.stdout.trim()}).toEqual({id:row.id,child:row.child,holds:row.child===0,oracle:String(row.child===0)});
   if(spawned===0)expect({id:row.id,cargo:cargo()}).toEqual({id:row.id,cargo:members});
- });}finally{rmSync(base,{recursive:true,force:true});}
+ });}finally{for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;rmSync(base,{recursive:true,force:true});}
 },120_000);

@@ -3,7 +3,11 @@ import {chmodSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync
 import {createServer, type Server} from "node:http";
 import {basename, dirname, extname, join, relative, resolve, sep} from "node:path";
 import {homedir} from "node:os";
-import {constants, gzipSync} from "node:zlib";
+import {compose} from "node:stream";
+import {Script} from "node:vm";
+import {constants, createGunzip, gzipSync} from "node:zlib";
+import type {AppDefinition} from "@semio-tech/framework";
+import {resolveManifestApp} from "../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 import {pageScript} from "./🗄️browser-storage/page-start.js";
 import {BUNDLES, LARGE, PLUGINS, TREES, digest, kept, release as releaseNames, servedTreeDigest, startup} from "./🗄️browser-storage/release.mjs";
 import patterns from "./🗄️browser-storage/startup.json" with {type: "json"};
@@ -31,27 +35,71 @@ function files(folder: string): string[] {
 
 const escape = (text: string): string => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/"/gu, "&quot;");
 const releaseTreeMatches = (tree: unknown, root: string): tree is string => typeof tree === "string" && tree.startsWith(`/${root}.`) && /^[0-9a-f]{16}\/$/u.test(tree.slice(root.length + 2));
+const moduleEntry = /<script type="module" crossorigin src="([^"]+)"><\/script>/u;
+
+/** 🚦️ Uses the owned Vite page's entry, preloads and styles with the required Energy runtime assets. */
+export function ownedBundleStartupV1(html: string): readonly string[] {
+  const entry = moduleEntry.exec(html)?.[1];
+  if (!entry) throw Error("The owned bundle has no entry module");
+  const assets = [entry];
+  for (const [link] of html.matchAll(/<link\b[^>]*>/gu)) {
+    if (!/\srel="(?:modulepreload|stylesheet)"/u.test(link)) continue;
+    const href = /\shref="([^"]+)"/u.exec(link)?.[1];
+    if (!href) throw Error("An owned bundle startup link has no address");
+    assets.push(href);
+  }
+  const exact = assets.map(address => {
+    const path = decodeURIComponent(address).replace(/^\.?\//u, "");
+    const [tree, ...parts] = path.split("/");
+    if (!releaseTreeMatches(`/${tree}/`, BUNDLES) || !parts.length || parts.some(part => !part || part === "." || part === ".." || /[\\*?#]/u.test(part))) {
+      throw Error(`Startup asset outside the published bundle: ${address}`);
+    }
+    return path;
+  });
+  const backbone = `${BUNDLES}.*/🧵️backbone-worker-*.js`;
+  return [...patterns.filter(pattern => !pattern.startsWith(`${BUNDLES}.`) || pattern === backbone), ...new Set(exact)];
+}
 
 /** 📰️ Gives a built page the selection's title, descriptions and address, and lets the browser store take control before the app loads. */
-export function staticSiteIndex(html: string, selection: StaticSiteSelection, first: readonly object[] = [], trees: readonly string[] = []): string {
+export function staticSiteIndex(html: string, selection: StaticSiteSelection, first: readonly object[] = [], trees: readonly string[] = [], previewPath?: string): string {
   const clean = html.replace(/(<html\b[^>]*?)\s+lang=(?:"[^"]*"|'[^']*')/iu, "$1")
     .replace(/<script type="module">import \{ injectIntoGlobalHook \} from "\/@react-refresh";[\s\S]*?<\/script>\s*/u, "")
-    .replace(/<meta name="description"[^>]*>|<link rel="canonical"[^>]*>|\s*<link rel="modulepreload"[^>]*>/gu, "");
-  const entry = /<script type="module" crossorigin src="([^"]+)"><\/script>/u.exec(clean);
+    .replace(/<meta name="(?:description|semio-default-example)"[^>]*>|<link rel="canonical"[^>]*>|\s*<link\b(?=[^>]*\srel="modulepreload")[^>]*>/gu, "");
+  const entry = moduleEntry.exec(clean);
   if (!entry || !/<title>[\s\S]*?<\/title>/u.test(clean) || !clean.includes("</head>")) throw Error("The entry page has no title, head or entry module");
   if (clean.includes("@react-refresh")) throw Error("The entry page still loads the development refresh");
+  const homepage = `https://${selection.host}/`, title = Object.values(selection.titles).join(" · ");
+  const social = previewPath === undefined ? [] : ([
+    ["og:type", "website"],
+    ["og:url", homepage],
+    ["og:title", title],
+    ["og:description", Object.values(selection.descriptions).join(" / ")],
+    ["og:image", new URL(previewPath, homepage).href],
+    ["og:image:type", "image/png"],
+    ["og:image:width", String(selection.preview.width)],
+    ["og:image:height", String(selection.preview.height)],
+    ["og:image:alt", Object.values(selection.preview.alt).join(" / ")],
+  ] as const).map(([property, content]) => `<meta property="${property}" content="${escape(content)}">`);
   const head = [
     ...Object.entries(selection.descriptions).map(([language, text]) => `<meta name="description" lang="${language}" content="${escape(text)}">`),
-    `<link rel="canonical" href="https://${selection.host}/">`,
+    `<meta name="semio-default-example" content="${escape(selection.defaultExample)}">`,
+    `<link rel="canonical" href="${homepage}">`,
+    ...social,
+    ...previewPath === undefined ? [] : ['<meta name="twitter:card" content="summary_large_image">'],
   ].join("");
   return clean.replace(entry[0], () => pageScript(entry[1], first, trees, {...texts.page, loading: {...texts.page.loading, title: selection.loading}}, selection.titles))
-    .replace(/<title>[\s\S]*?<\/title>/u, `<title>semio · ${escape(Object.values(selection.titles).join(" · "))}</title>`).replace("</head>", head + "</head>");
+    .replace(/<title>[\s\S]*?<\/title>/u, `<title>semio · ${escape(title)}</title>`).replace("</head>", head + "</head>");
 }
 
 /** ⚖️ Finds missing or altered release files, size violations, and references to other semio hosts. */
 export function staticSiteFindings(folder: string, limits: StaticSiteLimits = configuration.limits, hosts: readonly string[] = configuration.foreignHosts): string[] {
   const findings: string[] = [];
   for (const required of ["index.html", "404.html", ".nojekyll", "CNAME", "storage-worker.js"]) if (!existsSync(join(folder, required))) findings.push(`missing ${required}`);
+  const worker = join(folder, "storage-worker.js"), workerInfo = statSync(worker, {throwIfNoEntry: false});
+  if (workerInfo && (!workerInfo.isFile() || workerInfo.size === 0)) findings.push("storage-worker.js is not a valid classic script");
+  else if (workerInfo && workerInfo.size < limits.fileBytes) try {
+    new Script(readFileSync(worker, "utf8"), {filename: worker});
+  } catch {findings.push("storage-worker.js is not a valid classic script");}
   const manifest = join(folder, "release.json");
   if (!existsSync(manifest)) findings.push("missing release.json");
   else try {
@@ -118,19 +166,22 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
 const framework = resolve(import.meta.dirname, "../../../../🧰️framework"), personal = /\.(?:js|mjs|css|html|json|map|svg|md|txt)$/u;
 
 /** 🔎️ Tests for the typesetting marker without materializing the component in memory. */
-async function coreUsesTypesetting(file: string): Promise<boolean> {
+async function coreUsesTypesetting(file: string, compressed: boolean): Promise<boolean> {
   const needle = Buffer.from("typst"), overlap = needle.length - 1;
-  let tail = Buffer.alloc(0);
-  for await (const chunk of createReadStream(file, {highWaterMark: 64 * 1024})) {
-    if (chunk.includes(needle) || Buffer.concat([tail, chunk.subarray(0, overlap)]).includes(needle)) return true;
+  const source = createReadStream(file, {highWaterMark: 64 * 1024});
+  const bytes = compressed ? compose(source, createGunzip()) : source;
+  let tail = Buffer.alloc(0), found = false;
+  for await (const chunk of bytes) {
+    if (found) continue;
+    found = chunk.includes(needle) || Buffer.concat([tail, chunk.subarray(0, overlap)]).includes(needle);
     tail = (chunk.length >= overlap ? chunk : Buffer.concat([tail, chunk])).subarray(-overlap);
   }
-  return false;
+  return found;
 }
 
 /** 🗜️ Copies the bundle, packing each component core as gzip so that no engine file exceeds what a static host serves. */
 async function pack(bundle: string, out: string): Promise<boolean> {
-  const {browserCoreName, compressBrowserCore, gzipCoreLoader, gzipCoreSuffix} = await import(join(framework, "🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts"));
+  const {browserCoreName, compressBrowserCore, gzipCoreLoader, gzipCoreSuffix, isCompressedBrowserCore} = await import(join(framework, "🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts"));
   const raw = files(bundle).map(path => relative(bundle, path)), cores = raw.filter(name => browserCoreName.test(name));
   for (const name of raw) if (!cores.includes(name) && basename(name) !== ".semio-artifact.json") {mkdirSync(dirname(join(out, name)), {recursive: true}); cpSync(join(bundle, name), join(out, name)); chmodSync(join(out, name), 0o644);}
   for (const name of cores) {mkdirSync(dirname(join(out, name)), {recursive: true}); await compressBrowserCore(join(bundle, name), join(out, name + gzipCoreSuffix), undefined, constants.Z_BEST_COMPRESSION);}
@@ -138,7 +189,10 @@ async function pack(bundle: string, out: string): Promise<boolean> {
     const names = cores.filter(name => dirname(name) === folder).map(name => basename(name)), binding = join(out, folder, names[0]!.replace(/\.core\d*\.wasm$/u, ".js"));
     writeFileSync(binding, gzipCoreLoader(readFileSync(binding, "utf8"), names));
   }
-  for (const name of cores) if (await coreUsesTypesetting(join(bundle, name))) return true;
+  for (const name of raw) {
+    const compressed = isCompressedBrowserCore(name);
+    if ((compressed || browserCoreName.test(name)) && await coreUsesTypesetting(join(bundle, name), compressed)) return true;
+  }
   return false;
 }
 
@@ -184,13 +238,11 @@ function prune(out: string, typesets: boolean): void {
 
 /** 🗄️ Writes the service worker that keeps documents and pictures in the visitor's browser and answers the shell's document and blob routes. */
 export async function writeStaticSiteStorageWorker(out: string, release: Readonly<{trees: readonly string[]; large: Readonly<Record<string, string>>}>, index: string): Promise<void> {
-  const modules = join(framework, "🔨️modules");
-  const hashes = files(modules).find(name => name.endsWith(".ts") && !name.includes("🧪️tests") && /export (?:function|const) blake3Hex\b/u.test(readFileSync(name, "utf8")));
-  if (!hashes) throw Error("No blake3Hex in the framework");
-  const built = await Bun.build({entrypoints: [join(import.meta.dirname, "🗄️browser-storage/storage-worker.ts")], target: "browser", minify: true, format: "iife", define: {SEMIO_RELEASE: JSON.stringify(release), SEMIO_RELEASE_PAGE: JSON.stringify(index)},
-    plugins: [{name: "blake3", setup(build) {build.onResolve({filter: /^semio:blake3$/u}, () => ({path: hashes}));}}]});
+  const built = await Bun.build({entrypoints: [join(import.meta.dirname, "🗄️browser-storage/storage-worker.ts")], target: "browser", minify: true, format: "iife", define: {SEMIO_RELEASE: JSON.stringify(release), SEMIO_RELEASE_PAGE: JSON.stringify(index)}});
   if (!built.success) throw Error(built.logs.join("\n"));
-  writeFileSync(join(out, "storage-worker.js"), await built.outputs[0]!.text());
+  const file = join(out, "storage-worker.js"), source = await built.outputs[0]!.text();
+  new Script(source, {filename: file});
+  writeFileSync(file, source);
 }
 
 /** 📂️ Reads plugin descriptors from the distribution or the installed active release tree. */
@@ -213,7 +265,8 @@ export function staticSiteChannelFindings(bundle: string, interfaceSource: strin
 }
 
 /** 🛂️ Matches each published plugin to its own described component and verifies the main editor's required actions. */
-export function staticSiteDescriptorFindings(bundle: string, components: readonly string[], primary: string, required: readonly string[]): string[] {
+export function staticSiteDescriptorFindings(bundle: string, components: readonly string[], selection: Pick<StaticSiteSelection, "variant" | "editor" | "requiredActions">): string[] {
+  const {variant: primary, editor, requiredActions} = selection;
   const findings: string[] = [], sources = new Map<string, {folder: string; bytes: Buffer}>(), seen = new Set<string>();
   for (const folder of components) {
     const bytes = readFileSync(join(folder, "🔣️.json"));
@@ -222,7 +275,7 @@ export function staticSiteDescriptorFindings(bundle: string, components: readonl
     else if (sources.has(id)) findings.push(`duplicate descriptor source for ${id}`);
     else sources.set(id, {folder, bytes});
   }
-  const strings = (value: unknown): string[] => typeof value === "string" ? [value] : value === null || typeof value !== "object" ? [] : Object.entries(value).flatMap(([key, item]) => [key, ...strings(item)]);
+  const list = <T>(values: readonly T[] | undefined): readonly T[] => Array.isArray(values) ? values : [];
   for (const file of staticSiteDescriptorFiles(bundle)) {
     const bytes = readFileSync(file), descriptor = JSON.parse(bytes.toString("utf8"));
     if (descriptor.executionProtocol === undefined) continue;
@@ -238,10 +291,25 @@ export function staticSiteDescriptorFindings(bundle: string, components: readonl
     else {
       if (!bytes.equals(source.bytes)) findings.push(`${name} is not the component's own`);
       const binary = join(dirname(file), "🛂️.descriptor.semio"), original = join(source.folder, basename(binary));
-      if ((existsSync(binary) || existsSync(original)) && (!existsSync(binary) || !existsSync(original) || !readFileSync(binary).equals(readFileSync(original)))) findings.push(`${relative(bundle, binary).split(sep).join("/")} is not the component's own`);
+      const pack = relative(bundle, binary).split(sep).join("/"), published = statSync(binary, {throwIfNoEntry: false}), expected = statSync(original, {throwIfNoEntry: false});
+      if (!published?.isFile() || !published.size) findings.push(`missing published Pack descriptor ${pack}`);
+      if (!expected?.isFile() || !expected.size) findings.push(`missing component Pack descriptor for ${id}`);
+      if (published?.isFile() && published.size && expected?.isFile() && expected.size && !readFileSync(binary).equals(readFileSync(original))) findings.push(`${pack} is not the component's own`);
     }
     if (id === primary) {
-      const declared = new Set(strings(descriptor)), missing = required.filter(action => !declared.has(action));
+      const apps = list<AppDefinition>(descriptor.manifest?.apps).filter(app => app?.id === editor);
+      const selectedApp = apps[0];
+      if (apps.length !== 1 || selectedApp?.role !== "editor") {
+        findings.push(`${name} must declare exactly one editor ${editor}`);
+        continue;
+      }
+      const app = resolveManifestApp(descriptor.manifest, selectedApp);
+      const declared = new Set([
+        ...list(app.actions), ...list(app.commands),
+        ...list(app.modes).flatMap(mode => list(mode?.commands)),
+        ...list(app.windowKinds).flatMap(kind => list(kind?.actions)),
+      ].map(action => action?.id));
+      const missing = requiredActions.filter(action => !declared.has(action));
       if (missing.length) findings.push(`${name} lacks the actions ${missing.join(", ")}`);
     }
   }
@@ -250,9 +318,13 @@ export function staticSiteDescriptorFindings(bundle: string, components: readonl
 }
 
 /** 📤️ Writes the finished site of a bundle into a new or empty folder; the folder appears only when it has no findings. */
-export async function exportStaticSite(bundle: string, destination: string, name: string, sources: readonly string[] = [], previous?: string, starting: readonly string[] = patterns, interfaceSource?: string, components?: readonly string[]): Promise<{folder: string; bytes: number; count: number; firstVisit: number}> {
+export async function exportStaticSite(bundle: string, destination: string, name: string, sources: readonly string[] = [], previous?: string, starting: readonly string[] | "owned-bundle" = patterns, interfaceSource?: string, components?: readonly string[]): Promise<{folder: string; bytes: number; count: number; firstVisit: number}> {
   const selection = staticSiteSelection(name);
-  const mismatched = [...interfaceSource === undefined ? [] : staticSiteChannelFindings(bundle, interfaceSource), ...components === undefined ? [] : staticSiteDescriptorFindings(bundle, components, selection.variant, selection.requiredActions)];
+  const componentFindings = (root: string): string[] => [
+    ...interfaceSource === undefined ? [] : staticSiteChannelFindings(root, interfaceSource),
+    ...components === undefined ? [] : staticSiteDescriptorFindings(root, components, selection),
+  ];
+  const mismatched = componentFindings(bundle);
   if (mismatched.length) throw Error(`The site cannot be published:\n${mismatched.join("\n")}`);
   const folder = resolve(destination), partial = folder + ".partial";
   if (!existsSync(join(bundle, "index.html"))) throw Error(`No bundle at ${bundle}: build it first`);
@@ -264,12 +336,23 @@ export async function exportStaticSite(bundle: string, destination: string, name
   scrub(partial, [resolve(bundle), ...sources]);
   prune(partial, typesets);
   const named = files(partial).map(path => relative(partial, path).split(sep).join("/")).filter(path => [BUNDLES, ...TREES].includes(path.split("/")[0]!) || (!path.includes("/") && path.endsWith(".html")));
-  const site = releaseNames(new Map(named.map(path => [path, readFileSync(join(partial, path))])));
+  const preview = `site-previews/${selection.variant}.png`, previewSource = resolve(import.meta.dirname, "../../../..", selection.preview.source);
+  const image = readFileSync(previewSource);
+  if (image.length < 24 || image.readBigUInt64BE(0) !== 0x89504e470d0a1a0an || image.toString("ascii", 12, 16) !== "IHDR"
+      || image.readUInt32BE(16) !== selection.preview.width || image.readUInt32BE(20) !== selection.preview.height) {
+    throw Error(`The authored share image has unexpected PNG dimensions: ${selection.preview.source}`);
+  }
+  const input = new Map(named.map(path => [path, readFileSync(join(partial, path))]));
+  if (input.has(`🖼️assets/${preview}`)) throw Error(`The bundle already supplies the site preview ${preview}`);
+  input.set(`🖼️assets/${preview}`, image);
+  const site = releaseNames(input), previewTree = site.trees.find((tree: string) => releaseTreeMatches(tree, "🖼️assets"));
+  if (!previewTree) throw Error("The authored share image has no release tree");
   for (const tree of [BUNDLES, ...TREES]) rmSync(join(partial, tree), {recursive: true, force: true});
   for (const [path, bytes] of site.files) {mkdirSync(dirname(join(partial, path)), {recursive: true}); writeFileSync(join(partial, path), bytes);}
-  const first = startup(site.files, starting, (bytes: Buffer, path: string) => path.endsWith(".bin") ? bytes.length : gzipSync(bytes, {level: 6}).length) as {wire: number}[];
-  for (const pattern of starting) if (!startup(site.files, [pattern], () => 0).length) throw Error(`No file of this site matches the start file ${pattern}`);
-  const index = staticSiteIndex(readFileSync(join(partial, "index.html"), "utf8"), selection, first, site.trees);
+  const html = readFileSync(join(partial, "index.html"), "utf8"), recipe = starting === "owned-bundle" ? ownedBundleStartupV1(html) : starting;
+  const first = startup(site.files, recipe, (bytes: Buffer, path: string) => path.endsWith(".bin") ? bytes.length : gzipSync(bytes, {level: 6}).length) as {wire: number}[];
+  for (const pattern of recipe) if (!startup(site.files, [pattern], () => 0).length) throw Error(`No file of this site matches the start file ${pattern}`);
+  const index = staticSiteIndex(html, selection, first, site.trees, previewTree + preview);
   writeFileSync(join(partial, "index.html"), index);
   writeFileSync(join(partial, "404.html"), index);
   for (const tree of before?.trees ?? []) if (!site.trees.includes(tree)) cpSync(join(previous!, tree.slice(1, -1)), join(partial, tree.slice(1, -1)), {recursive: true});
@@ -277,7 +360,7 @@ export async function exportStaticSite(bundle: string, destination: string, name
   writeFileSync(join(partial, "release.json"), JSON.stringify({trees: site.trees, large: site.large}) + "\n");
   writeFileSync(join(partial, ".nojekyll"), "");
   writeFileSync(join(partial, "CNAME"), selection.host + "\n");
-  const findings = staticSiteFindings(partial);
+  const findings = [...staticSiteFindings(partial), ...componentFindings(partial)];
   if (findings.length) throw Error(`The site cannot be published (kept at ${partial}):\n${findings.join("\n")}`);
   rmSync(folder, {recursive: true, force: true});
   renameSync(partial, folder);

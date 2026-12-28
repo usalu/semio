@@ -10,7 +10,7 @@ import { IndexedJournal, memoryJournal, type ArchiveJournal, type JournalHead } 
 import { PLANAR_VIEWPOINTS, STYLE_IDS } from "@teaching/staffage";
 import type { Language, Slug, StyleId, Text, View, PlanarViewpoint } from "@teaching/staffage";
 import { isLanguage } from "../🌐️i18n/🟦️.ts";
-import { DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
+import { DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/📷️camera/🟦️.ts";
 
 /** 🔖️ The version of the stored document; a different version is dropped, not migrated. */
 export const STORAGE_VERSION = 1;
@@ -86,7 +86,7 @@ export const TRACK_DEFAULTS: Track = { startS: 0, durationS: null, speed: 1, loo
 export const TRACK_LIMITS = { speed: { min: 0.05, max: 8 }, durationS: { min: 0.1, max: 3600 }, startS: { max: 3600 } } as const;
 
 /** 📍️ One asset in the shared scene: `xM` metres ahead from the left end of the ground, `zM` metres sideways from the middle (the asset's left is +), `yawDeg` its turn about the vertical axis, `pick` its pose or clip, `offsetS` the clip time its window starts at, and the {@link Track} that plays it. Every playground projects this one position and this one state. */
-export type Placement = Track & { readonly id: string; readonly asset: Slug; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly pick: Selection | null; readonly offsetS: number; readonly mirrored: boolean; readonly autoTiming?: boolean; readonly speedMS?: number; readonly phases?: readonly { readonly at: number; readonly clip: Slug }[]; readonly path?: readonly { readonly xM: number; readonly zM: number }[] };
+export type Placement = Track & { readonly id: string; readonly asset: Slug; readonly xM: number; readonly zM: number; readonly yawDeg: number; readonly pick: Selection | null; readonly offsetS: number; readonly mirrored: boolean; readonly autoTiming?: boolean; readonly speedMS?: number; readonly holdRouteS?: number; readonly facing?: "automatic" | "forward" | "backward"; readonly phases?: readonly { readonly at: number; readonly clip: Slug; readonly facing?: "automatic" | "forward" | "backward" }[]; readonly dwells?: readonly { readonly at: number; readonly clip: Slug; readonly durationS: number | null }[]; readonly path?: readonly { readonly xM: number; readonly zM: number }[] };
 
 /** 🧪️ The shared scene of the three playgrounds: scale, representation and ground (`lengthM` ahead, `depthM` sideways), the section viewpoint, the 3D camera, the style of the 3D model, the timeline length (`null` = the longest window), and the placements. */
 export type Playground = { readonly scale: number; readonly view: View; readonly viewpoint: SectionViewpoint; readonly camera: CameraPresetName; readonly style: StyleId; readonly background: Background; readonly lengthM: number; readonly depthM: number; readonly timelineS: number | null; readonly placements: readonly Placement[] };
@@ -95,7 +95,7 @@ export type Playground = { readonly scale: number; readonly view: View; readonly
 export type SavedCollection = { readonly id: string; readonly name: string; readonly assets: readonly Slug[] };
 
 /** 🗃️ Everything persisted. */
-export type ArchiveState = { readonly preferences: Preferences; readonly favorites: readonly Slug[]; readonly collections: readonly SavedCollection[]; readonly playground: Playground };
+export type ArchiveState = { readonly preferences: Preferences; readonly favorites: readonly Slug[]; readonly collections: readonly SavedCollection[]; readonly playground: Playground; readonly linkedRecovery?: { readonly before: Playground; readonly after: Playground; readonly undone: boolean } };
 
 /** 🎬️ Every change the archive can undergo. */
 export type ArchiveEvent =
@@ -111,7 +111,11 @@ export type ArchiveEvent =
   | { readonly type: "placement-duplicated"; readonly id: string; readonly newId: string }
   | { readonly type: "placement-removed"; readonly id: string }
   | { readonly type: "playground-cleared" }
-  | { readonly type: "playground-replaced"; readonly playground: Playground }
+  | { readonly type: "playground-replaced"; readonly playground: Playground; readonly expected: Playground }
+  | { readonly type: "linked-playground-accepted"; readonly playground: Playground }
+  | { readonly type: "linked-playground-undone"; readonly expected: Playground }
+  | { readonly type: "linked-playground-redone"; readonly expected: Playground }
+  | { readonly type: "linked-playground-recovered"; readonly expected: Playground }
   | { readonly type: "everything-cleared" };
 
 /** 📏️ The largest ground side in metres: one row of the widest collection (single-family houses, about 265 m) fits. */
@@ -158,6 +162,12 @@ function clampX(playground: Playground, xM: number): number {
   return Math.min(Math.max(xM, 0), playground.lengthM);
 }
 
+/** ⚖️ Compare compositions independently of object property insertion order. */
+export function samePlayground(left: Playground, right: Playground): boolean {
+  const canonical = (value: Playground): string => JSON.stringify(value, (_key, item) => item !== null && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
+  return canonical(left) === canonical(right);
+}
+
 /** 🧮️ Folds one event into the state; pure and total. */
 export function reduce(state: ArchiveState, event: ArchiveEvent): ArchiveState {
   const { playground } = state;
@@ -195,7 +205,18 @@ export function reduce(state: ArchiveState, event: ArchiveEvent): ArchiveState {
     case "playground-cleared":
       return { ...state, playground: { ...playground, placements: [] } };
     case "playground-replaced":
-      return { ...state, playground: event.playground };
+      return samePlayground(playground, event.expected) ? { ...state, playground: event.playground } : state;
+    case "linked-playground-accepted":
+      return { ...state, playground: event.playground, linkedRecovery: { before: playground, after: event.playground, undone: false } };
+    case "linked-playground-undone":
+      return state.linkedRecovery && !state.linkedRecovery.undone && samePlayground(playground, event.expected) && samePlayground(playground, state.linkedRecovery.after)
+        ? { ...state, playground: state.linkedRecovery.before, linkedRecovery: { ...state.linkedRecovery, undone: true } } : state;
+    case "linked-playground-redone":
+      return state.linkedRecovery && state.linkedRecovery.undone && samePlayground(playground, event.expected) && samePlayground(playground, state.linkedRecovery.before)
+        ? { ...state, playground: state.linkedRecovery.after, linkedRecovery: { ...state.linkedRecovery, undone: false } } : state;
+    case "linked-playground-recovered":
+      return state.linkedRecovery && !state.linkedRecovery.undone && samePlayground(playground, event.expected)
+        ? { ...state, playground: state.linkedRecovery.before, linkedRecovery: { ...state.linkedRecovery, after: playground, undone: true } } : state;
     case "everything-cleared":
       return INITIAL_STATE;
   }
@@ -216,7 +237,7 @@ function sanitizePick(value: unknown): Selection | null {
 /** 🧼️ Reads a stored document defensively: unknown versions and malformed members fall back to the initial state, nothing throws. */
 export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
   if (!isRecord(value) || value.version !== STORAGE_VERSION || !isRecord(value.state)) return INITIAL_STATE;
-  const { preferences, favorites, collections, playground } = value.state;
+  const { preferences, favorites, collections, playground, linkedRecovery } = value.state;
   const prefs = isRecord(preferences) ? preferences : {};
   const ground = isRecord(playground) ? playground : {};
   const lengthM = Math.min(Math.max(finite(ground.lengthM, DEFAULT_LENGTH_M), 4), MAX_GROUND_M);
@@ -230,6 +251,7 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
       playful: prefs.playful !== false,
       previewViewpoint: oneOf(prefs.previewViewpoint, PLANAR_VIEWPOINTS, "elevation"),
     },
+    ...(isRecord(linkedRecovery) && isRecord(linkedRecovery.before) && isRecord(linkedRecovery.after) && typeof linkedRecovery.undone === "boolean" ? { linkedRecovery: { before: sanitize({ version: STORAGE_VERSION, state: { playground: linkedRecovery.before } }, views).playground, after: sanitize({ version: STORAGE_VERSION, state: { playground: linkedRecovery.after } }, views).playground, undone: linkedRecovery.undone } } : {}),
     favorites: Array.isArray(favorites) ? [...new Set(favorites.filter(isSlug))] : [],
     collections: Array.isArray(collections)
       ? collections.flatMap((item) => (isRecord(item) && typeof item.id === "string" && typeof item.name === "string" && Array.isArray(item.assets) ? [{ id: item.id, name: item.name, assets: item.assets.filter(isSlug) }] : []))
@@ -247,7 +269,7 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
       placements: Array.isArray(ground.placements)
         ? ground.placements.flatMap((item) =>
             isRecord(item) && typeof item.id === "string" && isSlug(item.asset)
-              ? [{ id: item.id, asset: item.asset, xM: Math.min(Math.max(finite(item.xM, 0), 0), lengthM), zM: Math.min(Math.max(finite(item.zM, 0), -depthM / 2), depthM / 2), yawDeg: wrapYaw(finite(item.yawDeg, 0)), pick: sanitizePick(item.pick), offsetS: finite(item.offsetS, 0), mirrored: item.mirrored === true, ...(typeof item.autoTiming === "boolean" ? { autoTiming: item.autoTiming } : {}), ...(typeof item.speedMS === "number" && Number.isFinite(item.speedMS) ? { speedMS: within(item.speedMS, 0.05, 100) } : {}), ...(Array.isArray(item.phases) ? { phases: item.phases.flatMap((phase: unknown) => isRecord(phase) && typeof phase.at === "number" && Number.isFinite(phase.at) && typeof phase.clip === "string" && isSlug(phase.clip) ? [{ at: within(phase.at, 0, 1), clip: phase.clip }] : []).sort((a: { at: number }, b: { at: number }) => a.at - b.at) } : {}), ...(Array.isArray(item.path) ? { path: item.path.flatMap((point: unknown) => isRecord(point) && typeof point.xM === "number" && Number.isFinite(point.xM) && typeof point.zM === "number" && Number.isFinite(point.zM) ? [{ xM: within(point.xM, 0, lengthM), zM: within(point.zM, -depthM / 2, depthM / 2) }] : []) } : {}), ...clampTrack({ startS: finite(item.startS, TRACK_DEFAULTS.startS), durationS: typeof item.durationS === "number" && Number.isFinite(item.durationS) ? item.durationS : null, speed: finite(item.speed, TRACK_DEFAULTS.speed), loop: item.loop !== false, holdS: typeof item.holdS === "number" && Number.isFinite(item.holdS) ? item.holdS : null }) }]
+              ? [{ id: item.id, asset: item.asset, xM: Math.min(Math.max(finite(item.xM, 0), 0), lengthM), zM: Math.min(Math.max(finite(item.zM, 0), -depthM / 2), depthM / 2), yawDeg: wrapYaw(finite(item.yawDeg, 0)), pick: sanitizePick(item.pick), offsetS: finite(item.offsetS, 0), mirrored: item.mirrored === true, ...(typeof item.autoTiming === "boolean" ? { autoTiming: item.autoTiming } : {}), ...(typeof item.speedMS === "number" && Number.isFinite(item.speedMS) ? { speedMS: within(item.speedMS, 0.05, 100) } : {}), ...(typeof item.holdRouteS === "number" && Number.isFinite(item.holdRouteS) && typeof item.holdS === "number" && Number.isFinite(item.holdS) ? { holdRouteS: within(item.holdRouteS, 0, 3600) } : {}), ...((item.facing === "automatic" || item.facing === "forward" || item.facing === "backward") ? { facing: item.facing } : {}), ...(Array.isArray(item.phases) ? { phases: item.phases.flatMap((phase: unknown) => isRecord(phase) && typeof phase.at === "number" && Number.isFinite(phase.at) && typeof phase.clip === "string" && isSlug(phase.clip) ? [{ at: within(phase.at, 0, 1), clip: phase.clip, ...((phase.facing === "automatic" || phase.facing === "forward" || phase.facing === "backward") ? { facing: phase.facing as "automatic" | "forward" | "backward" } : {}) }] : []).sort((a: { at: number }, b: { at: number }) => a.at - b.at) } : {}), ...(Array.isArray(item.dwells) ? { dwells: item.dwells.flatMap((dwell: unknown) => isRecord(dwell) && typeof dwell.at === "number" && Number.isFinite(dwell.at) && typeof dwell.clip === "string" && isSlug(dwell.clip) && (dwell.durationS === null || (typeof dwell.durationS === "number" && Number.isFinite(dwell.durationS) && dwell.durationS > 0)) ? [{ at: within(dwell.at, 0, 1), clip: dwell.clip, durationS: dwell.durationS === null ? null : Math.min(dwell.durationS, 3600) }] : []).sort((a: { at: number }, b: { at: number }) => a.at - b.at) } : {}), ...(Array.isArray(item.path) ? { path: item.path.flatMap((point: unknown) => isRecord(point) && typeof point.xM === "number" && Number.isFinite(point.xM) && typeof point.zM === "number" && Number.isFinite(point.zM) ? [{ xM: within(point.xM, 0, lengthM), zM: within(point.zM, -depthM / 2, depthM / 2) }] : []) } : {}), ...clampTrack({ startS: finite(item.startS, TRACK_DEFAULTS.startS), durationS: typeof item.durationS === "number" && Number.isFinite(item.durationS) ? item.durationS : null, speed: finite(item.speed, TRACK_DEFAULTS.speed), loop: item.loop !== false, holdS: typeof item.holdS === "number" && Number.isFinite(item.holdS) ? item.holdS : null }) }]
               : [],
           )
         : [],

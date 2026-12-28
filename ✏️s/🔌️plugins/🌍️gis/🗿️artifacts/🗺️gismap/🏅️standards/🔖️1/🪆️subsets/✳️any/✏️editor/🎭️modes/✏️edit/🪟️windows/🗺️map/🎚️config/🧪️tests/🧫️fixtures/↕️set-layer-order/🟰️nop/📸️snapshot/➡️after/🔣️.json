@@ -10,5 +10,6 @@
     "regions",
     "positions"
   ],
-  "freePlacement": false
+  "freePlacement": false,
+  "tableView": ""
 }

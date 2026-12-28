@@ -1,8 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Export BMP, TIFF, GIF or WebP",
-  "description": "Arguments of exportBmp, exportTiff, exportGif and exportWebp: none. Each downloads the visible image and edits nothing.",
+  "description": "Arguments of exportBmp, exportTiff, exportGif and exportWebp: the optional export size. Each downloads the visible image and edits nothing.",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "percent": { "type": "integer", "minimum": 1, "maximum": 1600 },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "pixelated": { "type": "boolean" }
+  },
+  "not": { "allOf": [{ "required": ["percent"] }, { "anyOf": [{ "required": ["width"] }, { "required": ["height"] }] }] }
 }

@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
+import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
 import { join, resolve } from "node:path";
 import { playgroundClosureRootsV1, runtimeComponentClosure } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
 import type { ComponentSourceOwnerV1, DeployedRegistryEntryV1 } from "../🔎️discovery/🧬️schema/🟦️.ts";
@@ -7,9 +9,16 @@ import type { PlaygroundEntry } from "../🎮️playground/📋️contract/🟦�
 import { parseModuleDirectories, type ModuleDirectory } from "../📦️deployment/🟦️.ts";
 
 export type GeneratedCatalogProjection = { readonly entries: readonly DeployedRegistryEntryV1[]; readonly playgrounds: readonly PlaygroundEntry[] };
+export type PublishedCatalogSnapshotV1 = GeneratedCatalogProjection & {
+  readonly sources: readonly ComponentSourceOwnerV1[];
+  readonly catalogPlaygrounds: readonly {readonly variant:string;readonly pluginId:string;readonly aliases?:readonly string[];readonly app?:string;readonly guests?:readonly string[]}[];
+  readonly diagnostics: readonly {readonly code:string;readonly pluginId:string;readonly detail?:string}[];
+};
 
 /** 🧭️ Rows plus playground declarations under one filter, whether the rows are deployed or only discovered as build sources. */
 export type CatalogSelection<T extends ComponentSourceOwnerV1 = DeployedRegistryEntryV1> = { readonly entries: readonly T[]; readonly playgrounds: readonly PlaygroundEntry[] };
+
+export const GENERATED_CATALOG_PROJECTION = "📇️catalog.json";
 
 export const GENERATED_PLUGINS_PROJECTION = "🔌️plugins.json";
 
@@ -23,12 +32,21 @@ export function registryModuleDirectories(entries: readonly ModuleDirectory[]): 
 /** 📖️ Reads the rows `generate` just projected into `🤖️generated` so one dev boot walks the repository once instead of once per consumer; the projection is the language-agnostic twin of [[generatePluginRegistry]] and [[generatePlaygroundRegistry]]. */
 export function readGeneratedCatalogProjection(generatedDir = runtimeCatalogProjectionRootV1()): GeneratedCatalogProjection {
   if(generatedDir===undefined)return {entries:[],playgrounds:[]};
-  const read = <T>(name: string): readonly T[] => {
-    const parsed: unknown = JSON.parse(readFileSync(join(generatedDir, name), "utf8"));
-    if (!Array.isArray(parsed)) throw new Error(`📇️registry: ${name} is not a projected row array`);
-    return parsed as T[];
-  };
-  return parseGeneratedCatalogProjectionV1({ entries: read<unknown>(GENERATED_PLUGINS_PROJECTION), playgrounds: read<unknown>(GENERATED_PLAYGROUNDS_PROJECTION) });
+  return parsePublishedCatalogProjectionV1(JSON.parse(readFileSync(join(generatedDir, GENERATED_CATALOG_PROJECTION), "utf8")));
+}
+
+/** 📚️ Reads one complete source and deployment snapshot from its committed publication. */
+export function readPublishedCatalogSnapshotV1(generatedDir: string): PublishedCatalogSnapshotV1 {
+  const value: unknown = JSON.parse(readFileSync(join(generatedDir, GENERATED_CATALOG_PROJECTION), "utf8"));
+  const projection = parsePublishedCatalogProjectionV1(value);
+  const snapshot = value as PublishedCatalogSnapshotV1;
+  return {...projection, sources:snapshot.sources, catalogPlaygrounds:snapshot.catalogPlaygrounds, diagnostics:snapshot.diagnostics};
+}
+
+/** 📬️ Admits the complete committed catalog envelope and validates each projected row. */
+export function parsePublishedCatalogProjectionV1(value: unknown): GeneratedCatalogProjection {
+  if (validateJsonSchemaSubset(schema, value).length) throw Error("Invalid committed catalog projection");
+  return parseGeneratedCatalogProjectionV1(value);
 }
 
 /** 📖️ Admits one projected catalog document: both row arrays are parsed row by row and the module directories must stay unique. */
@@ -128,9 +146,9 @@ export function parseProjectedPlaygroundV1(value:unknown):PlaygroundEntry{
 }
 
 /** 🏗️ Source inventory remains selectable while compiled deployment rows are withheld. */
-export function readCatalogBuildTargetsV1(generatedDir=runtimeCatalogProjectionRootV1()){
-  if(generatedDir===undefined)return [];
-  const value:unknown=JSON.parse(readFileSync(join(generatedDir,"🗂️sources.json"),"utf8"));
-  if(!Array.isArray(value))throw Error("Malformed configured source catalog");
-  return value.flatMap(row=>{if(!row||typeof row!=="object")throw Error("Malformed source catalog row");return row.directoryName===undefined?[]:[parsePluginBuildTargetV1(row)];});
+export function readCatalogBuildSelectionV1(generatedDir=runtimeCatalogProjectionRootV1()): CatalogSelection<PluginBuildTarget> {
+  if(generatedDir===undefined)return {entries:[],playgrounds:[]};
+  const snapshot=readPublishedCatalogSnapshotV1(generatedDir);
+  const entries=snapshot.sources.flatMap(row=>row.directoryName===undefined?[]:[parsePluginBuildTargetV1(row)]);
+  return {entries,playgrounds:snapshot.catalogPlaygrounds.map(parseProjectedPlaygroundV1)};
 }

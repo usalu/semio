@@ -1,0 +1,293 @@
+{
+  "cases": [
+    {
+      "id": "action-exact",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "typed-exact",
+      "route": "preview-frame",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "intent-exact",
+      "route": "intent",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "missing-frontier",
+      "route": "preview-frame",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "stale-same-prefix",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "foreign-instance",
+      "route": "intent",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 8,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "closed-envelope",
+      "route": "preview-frame",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "other": true
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "wrong-id-shape",
+      "route": "intent",
+      "command": {
+        "entityId": "017",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "missing-entity",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "duplicate-entity",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "17"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "overflow-id",
+      "route": "action",
+      "command": {
+        "entityId": "18446744073709551616",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "empty-name",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "name-unset",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": false
+    },
+    {
+      "id": "action-window-context",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": "details-1"
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": true,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "empty-window-context",
+      "route": "action",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "windowId": ""
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    },
+    {
+      "id": "raw-replacement-refused",
+      "route": "raw-replacement",
+      "command": {
+        "entityId": "17",
+        "name": "Renamed",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7
+      },
+      "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "live": 7,
+      "accepted": false,
+      "roster": [
+        "17",
+        "22"
+      ],
+      "fieldPresent": true
+    }
+  ]
+}

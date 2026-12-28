@@ -1,0 +1,23 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "values": [
+      1,
+      2,
+      1
+    ],
+    "holeSize": 60
+  },
+  "captions": {
+    "en": "Doughnut chart “Sales <svg onload=\"alert(1)\">” at E3 — cached values: 1; 2; 1 (may be outdated)",
+    "de": "Ringdiagramm “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Werte: 1; 2; 1 (möglicherweise veraltet)"
+  },
+  "fractions": [
+    0.25,
+    0.5,
+    0.25
+  ],
+  "unsafeTitle": "Sales <svg onload=\"alert(1)\">"
+}

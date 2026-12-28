@@ -92,7 +92,7 @@ fn publish_oracle_mesh_at_revision(data: TerrainMeshOracleData, revision: u64) -
         face_ids: data.face_ids.len() as u32,
         vertex_ids: data.vertex_ids.len() as u32,
         edges: (data.edge_positions.len() / 6) as u32,
-        edge_ids: data.edge_ids.len() as u32,
+        edge_ids: data.edge_ids.len() as u32, edge_vertex_ids: 0,
         uvs: (data.uvs.len() / 2) as u32,
         colors: (data.colors.len() / 4) as u32,
     surface_uvs:[0;4],tangents:0,};

@@ -40,6 +40,8 @@ fn select_feature_action_args(feature_id: &str) -> semio_framework_value::DslVal
 async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>, selected_ids: &[String], document: &GisMapSnapshot) -> Vec<semio_plugin::ContextMenuItemSpec> {
     let hits = surface.map_or(&[][..], |s| s.hits.as_slice());
     let joinable = document.routes.iter().filter(|route| selected_ids.contains(&route.id)).count() == 2;
+    let shaped = document.routes.iter().chain(&document.regions).any(|feature| selected_ids.contains(&feature.id));
+    let combinable = document.regions.iter().filter(|region| selected_ids.contains(&region.id)).count() > 1;
     let feature = hits.iter().find(|h| h.domain == "feature" || h.domain == "position" || h.domain == "route" || h.domain == "region");
     if let Some(feature) = feature {
         let (kind, collection) = match feature.domain.as_str() {
@@ -55,7 +57,8 @@ async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, vi
             menu = menu.action_args("openSource", semio_framework_value::DslValue::object([("featureId".to_string(), id.clone())]));
         }
         if selected_ids.contains(&feature.id) {
-            menu = menu.command("duplicateSelection").action("fitSelection");
+            menu = gis2d_colour_menu(menu.command("duplicateSelection"), view_state, document, selected_ids).command("resetSelectionStyle").action("fitSelection");
+            menu = gis2d_geometry_menu(menu, view_state, shaped, combinable);
         }
         if joinable && selected_ids.contains(&feature.id) {
             menu = menu.command("joinRoutes");
@@ -109,9 +112,92 @@ async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, vi
                 })
         });
     }
-    menu = menu.action("selectAll").action("fitWorld").destructive("clearSelection").when(selected_ids.is_empty(), |menu| menu.disabled_because(&semio_plugin::nothing_selected()));
+    menu = gis2d_colour_menu(gis2d_select_menu(menu.action("selectAll"), view_state, document), view_state, document, selected_ids).action("fitWorld").destructive("clearSelection").when(selected_ids.is_empty(), |menu| menu.disabled_because(&semio_plugin::nothing_selected()));
     menu = menu.when(joinable, |menu| menu.command("joinRoutes"));
-    menu.when(!selected_ids.is_empty(), |menu| menu.command("duplicateSelection").action("fitSelection").destructive_command("deleteSelection")).build()
+    menu.when(!selected_ids.is_empty(), |menu| gis2d_geometry_menu(menu.command("duplicateSelection").command("resetSelectionStyle").action("fitSelection"), view_state, shaped, combinable).destructive_command("deleteSelection")).build()
+}
+
+/// 🎨️ One row per attribute that colours at once; a context menu row cannot open the command's argument form.
+fn gis2d_colour_menu<'a>(menu: Menu<'a>, view_state: &semio_plugin::ViewModel, document: &GisMapSnapshot, selected_ids: &[String]) -> Menu<'a> {
+    let text = |english: &str, german: &str| semio_ui_locale::LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
+    let offered = quick_colourings(document, selected_ids);
+    menu.when(!offered.is_empty(), |menu| {
+        menu.submenu("colourByAttribute", text("Colour by Attribute", "Nach Attribut färben"), "paintbrush", |nested| {
+            offered.into_iter().fold(nested, |nested, (name, mode)| {
+                let how = if mode == "quantile" { text("5 classes", "5 Klassen") } else { text("categories", "Kategorien") };
+                nested.item(semio_plugin::ContextMenuItemSpec {
+                    id: format!("colourByAttribute.{name}"),
+                    label: Some(format!("{name} ({how})")),
+                    action: Some("colourByAttribute".into()),
+                    args: Some(semio_framework_value::DslValue::object([
+                        ("attribute".to_string(), semio_framework_value::DslValue::String(name)),
+                        ("mode".to_string(), semio_framework_value::DslValue::String(mode.to_string())),
+                        ("classes".to_string(), semio_framework_value::DslValue::float(5.0)),
+                    ])),
+                    ..Default::default()
+                })
+            })
+        })
+    })
+}
+
+/// 🎯️ Attribute, then value: each row selects the features holding it.
+fn gis2d_select_menu<'a>(menu: Menu<'a>, view_state: &semio_plugin::ViewModel, document: &GisMapSnapshot) -> Menu<'a> {
+    let text = |english: &str, german: &str| semio_ui_locale::LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
+    let offered = quick_selections(document);
+    menu.when(!offered.is_empty(), |menu| {
+        menu.submenu("selectByAttribute", text("Select by Attribute", "Nach Attribut auswählen"), "list-filter", |nested| {
+            offered.into_iter().fold(nested, |nested, (name, values)| {
+                nested.submenu(format!("selectByAttribute.{name}"), name.clone(), "tag", |rows| {
+                    values.into_iter().fold(rows, |rows, value| {
+                        let written = value.text();
+                        let shown = match value {
+                            attributes::classify::Attribute::Flag(true) => text("Yes", "Ja"),
+                            attributes::classify::Attribute::Flag(false) => text("No", "Nein"),
+                            _ => written.clone(),
+                        };
+                        rows.item(semio_plugin::ContextMenuItemSpec {
+                            id: format!("selectByAttribute.{name}.{written}"),
+                            label: Some(shown),
+                            action: Some("selectByAttribute".into()),
+                            args: Some(semio_framework_value::DslValue::object([
+                                ("attribute".to_string(), semio_framework_value::DslValue::String(name.clone())),
+                                ("operator".to_string(), semio_framework_value::DslValue::String("equals".to_string())),
+                                ("value".to_string(), semio_framework_value::DslValue::String(written)),
+                            ])),
+                            ..Default::default()
+                        })
+                    })
+                })
+            })
+        })
+    })
+}
+
+/// 📏️ One row per usual length in metres; the action list takes any other length.
+fn gis2d_metres_menu<'a>(menu: Menu<'a>, view_state: &semio_plugin::ViewModel, command: &'static str, argument: &'static str, (english, german): (&str, &str), icon: &'static str, metres: [u32; 4]) -> Menu<'a> {
+    let label = semio_ui_locale::LocalizedLabel::native(english, german).resolve(view_state.terminology, view_state.locale).to_string();
+    menu.submenu(command, label, icon, |nested| {
+        metres.into_iter().fold(nested, |nested, metres| {
+            nested.item(semio_plugin::ContextMenuItemSpec {
+                id: format!("{command}.{metres}"),
+                label: Some(if metres < 1000 { format!("{metres} m") } else { format!("{} km", metres / 1000) }),
+                action: Some(command.into()),
+                args: Some(semio_framework_value::DslValue::object([(argument.to_string(), semio_framework_value::DslValue::float(f64::from(metres)))])),
+                ..Default::default()
+            })
+        })
+    })
+}
+
+/// 📐️ The geometry commands the selection allows, in their own submenu.
+fn gis2d_geometry_menu<'a>(menu: Menu<'a>, view_state: &semio_plugin::ViewModel, shaped: bool, combinable: bool) -> Menu<'a> {
+    let label = semio_ui_locale::LocalizedLabel::native("Geometry", "Geometrie").resolve(view_state.terminology, view_state.locale).to_string();
+    menu.submenu("geometry", label, "shapes", |nested| {
+        let nested = gis2d_metres_menu(nested, view_state, "bufferSelection", "distance", ("Buffer Selection", "Puffer um Auswahl"), "circle-dashed", [10, 100, 1000, 10000]).command("hullSelection").command("centroidSelection");
+        let nested = nested.when(shaped, |nested| gis2d_metres_menu(nested, view_state, "simplifySelection", "tolerance", ("Simplify Selection", "Auswahl vereinfachen"), "spline", [1, 10, 100, 1000]));
+        nested.when(combinable, |nested| nested.command("uniteSelection").command("intersectSelection").command("subtractSelection"))
+    })
 }
 
 /// 🧭️ The `"<lon>,<lat>"` id of the map surface's `coordinate` hit, when it names a place on the globe.
@@ -141,6 +227,7 @@ impl Gis2dPlayApp {
             map::GIS2D_PLAY_BODY_COMPOSITE => map::render(doc.snapshot, config, interaction, view_state).map(semio_plugin::built_to_component_tree),
             document_panel::GIS2D_PLAY_BODY_ARTIFACT => document_panel::render(doc.snapshot, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GIS2D_PLAY_BODY_ARTIFACT)).and_then(|node| with_operation_progress(node, doc.operations(), view_state.locale)).map(semio_plugin::built_to_component_tree),
             catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
+            table_panel::GIS2D_PLAY_BODY_TABLE => table_panel::render(doc.snapshot, config, labels).map(semio_plugin::built_to_component_tree),
             inspection_panel::GIS2D_PLAY_BODY_INSPECTION => inspection_panel::render(doc.snapshot, config, interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::GIS2D_PLAY_BODY_INSPECTION)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(semio_ui_locale::LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Inhalt: {body_key}")).resolve(view_state.terminology, view_state.locale))),
         }
@@ -200,7 +287,7 @@ impl ArtifactEditor for Gis2dPlayApp {
     }
 
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
-        static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| transfer::fault_notices().iter().cloned().chain(features::fault_notices()).collect());
+        static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| transfer::fault_notices().iter().cloned().chain(features::fault_notices()).chain(attributes::fault_notices()).collect());
         NOTICES.as_slice()
     }
 
@@ -221,7 +308,7 @@ impl ArtifactEditor for Gis2dPlayApp {
     }
 
     fn import_maximum_bytes(action: &str) -> usize {
-        if action == transfer::FILE_ACTION { transfer::MAX_FILE_BYTES as usize } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+        if action == transfer::FILE_ACTION { transfer::MAX_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
@@ -252,8 +339,13 @@ impl ArtifactEditor for Gis2dPlayApp {
         if tool_id == transfer::EXPORT_ACTION {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis2dCommand::command_id, GIS2D_RETAINED_RAW_BYTES, GIS2D_RETAINED_WORK_ITEMS, false, |_| export_map_file::Work::default());
         }
-        let maximum_raw_bytes = if tool_id == transfer::FILE_ACTION { transfer::MAX_WIRE_BYTES } else { GIS2D_RETAINED_RAW_BYTES };
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis2dCommand::command_id, maximum_raw_bytes, GIS2D_RETAINED_WORK_ITEMS, false, |request| GisMapWindowWork::new(tool_id))
+        if let Some(tool_id) = GEOMETRY_TOOL_IDS.into_iter().find(|geometry| *geometry == tool_id) {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis2dCommand::command_id, GIS2D_RETAINED_RAW_BYTES, GIS2D_RETAINED_WORK_ITEMS, false, |_| GisGeometryWork::new(tool_id));
+        }
+        if tool_id == transfer::FILE_ACTION {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis2dCommand::command_id, transfer::MAX_WIRE_BYTES, GIS2D_RETAINED_WORK_ITEMS, false, |_| GisImportWork::new());
+        }
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Gis2dCommand::command_id, GIS2D_RETAINED_RAW_BYTES, GIS2D_RETAINED_WORK_ITEMS, false, |request| GisMapWindowWork::new(tool_id))
     }
 
     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
@@ -334,6 +426,11 @@ impl ArtifactEditor for Gis2dPlayApp {
         }
     }
 
+    /// ✅️ Select All reaches every feature of the map; layer picks have their own rows.
+    fn interaction_select_all(doc: &ArtifactView<'_, GisMapSnapshot>, _view: Option<&semio_framework::ViewModel>, domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+        (domain_id == GIS2D_INTERACTION_DOMAIN).then(|| [&doc.snapshot.positions, &doc.snapshot.routes, &doc.snapshot.regions].into_iter().flatten().map(|feature| feature.id.clone()).collect())
+    }
+
     /// 🪦️ What a step removed leaves the selection, so counts, menus and commands only name what the map holds; layer picks stay.
     fn interaction_live_ids(doc: &ArtifactView<'_, GisMapSnapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
         (domain_id == GIS2D_INTERACTION_DOMAIN).then(|| {
@@ -363,7 +460,7 @@ impl ArtifactEditor for Gis2dPlayApp {
         match action {
             "setActiveExample" => Ok(Gis2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "value"]).unwrap_or_default() })),
             "patchPositions" => {
-                Ok(Gis2dCommand::PatchPositions(patch_positions::PatchPositions { positions_json: str_arg(&["positionsJson", "positions_json"]).or_else(|| args.get("positions").map(ToString::to_string)).unwrap_or_else(|| "[]".into()) }))
+                Ok(Gis2dCommand::PatchPositions(patch_positions::PatchPositions { positions_json: str_arg(&["positionsJson", "positions_json"]).or_else(|| args.get("positions").map(ToString::to_string)).unwrap_or_default() }))
             }
             "patchRoutes" => Ok(Gis2dCommand::PatchRoutes(patch_routes::PatchRoutes {
                 route_ids: {
@@ -433,6 +530,7 @@ impl ArtifactEditor for Gis2dPlayApp {
                 collection: str_arg(&["collection"]).unwrap_or_else(|| "routes".into()),
                 feature_id: str_arg(&["featureId", "feature_id"]).unwrap_or_default(),
                 operation: str_arg(&["operation"]).unwrap_or_else(|| "move".into()),
+                ring: f64_arg(&["ring"]).filter(|ring| ring.fract() == 0.0 && (0.0..f64::from(u32::MAX)).contains(ring)).map_or(0, |ring| ring as u32),
                 index: f64_arg(&["index"]).filter(|index| index.fract() == 0.0 && (0.0..f64::from(u32::MAX)).contains(index)).map_or(u32::MAX, |index| index as u32),
                 lon: f64_arg(&["lon"]).unwrap_or_default(),
                 lat: f64_arg(&["lat"]).unwrap_or_default(),
@@ -444,6 +542,13 @@ impl ArtifactEditor for Gis2dPlayApp {
                 value: str_arg(&["value"]).or_else(|| f64_arg(&["value"]).map(|value| value.to_string())).unwrap_or_default(),
             })),
             "duplicateSelection" => Ok(Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {})),
+            "bufferSelection" => Ok(Gis2dCommand::BufferSelection(buffer_selection::BufferSelection { distance: f64_arg(&["distance"]).unwrap_or(features::geometry_operations::DEFAULT_BUFFER_METRES) })),
+            "simplifySelection" => Ok(Gis2dCommand::SimplifySelection(simplify_selection::SimplifySelection { tolerance: f64_arg(&["tolerance"]).unwrap_or(features::geometry_operations::DEFAULT_SIMPLIFY_METRES) })),
+            "hullSelection" => Ok(Gis2dCommand::HullSelection(hull_selection::HullSelection {})),
+            "centroidSelection" => Ok(Gis2dCommand::CentroidSelection(centroid_selection::CentroidSelection {})),
+            "uniteSelection" => Ok(Gis2dCommand::UniteSelection(unite_selection::UniteSelection {})),
+            "intersectSelection" => Ok(Gis2dCommand::IntersectSelection(intersect_selection::IntersectSelection {})),
+            "subtractSelection" => Ok(Gis2dCommand::SubtractSelection(subtract_selection::SubtractSelection {})),
             "addFeatureProperty" => {
                 let (key, value) = features::attribute_entry(str_arg(&["key"]), str_arg(&["value"]).unwrap_or_default());
                 Ok(Gis2dCommand::AddFeatureProperty(add_feature_property::AddFeatureProperty {
@@ -466,6 +571,21 @@ impl ArtifactEditor for Gis2dPlayApp {
             })),
             "joinRoutes" => Ok(Gis2dCommand::JoinRoutes(join_routes::JoinRoutes {})),
             "toggleSnapping" => Ok(Gis2dCommand::ToggleSnapping(toggle_snapping::ToggleSnapping {})),
+            "selectByAttribute" => Ok(Gis2dCommand::SelectByAttribute(select_by_attribute::SelectByAttribute {
+                attribute: str_arg(&["attribute"]).unwrap_or_default(),
+                operator: str_arg(&["operator"]).unwrap_or_else(|| "equals".into()),
+                value: str_arg(&["value"]).or_else(|| f64_arg(&["value"]).map(|value| value.to_string())).unwrap_or_default(),
+            })),
+            "colourByAttribute" => Ok(Gis2dCommand::ColourByAttribute(colour_by_attribute::ColourByAttribute {
+                attribute: str_arg(&["attribute"]).unwrap_or_default(),
+                mode: str_arg(&["mode"]).unwrap_or_else(|| "categories".into()),
+                classes: f64_arg(&["classes"]).map_or(5, |classes| if classes.fract() == 0.0 && (0.0..100.0).contains(&classes) { classes as u32 } else { 0 }),
+            })),
+            "resetSelectionStyle" => Ok(Gis2dCommand::ResetSelectionStyle(reset_selection_style::ResetSelectionStyle {})),
+            "setTableView" => Ok(Gis2dCommand::SetTableView(set_table_view::SetTableView {
+                field: str_arg(&["field"]).unwrap_or_default(),
+                value: str_arg(&["value"]).unwrap_or_default(),
+            })),
             "goTo" => Ok(Gis2dCommand::GoTo(go_to::GoTo { query: str_arg(&["query", "value"]).unwrap_or_default() })),
             "fitSelection" => Ok(Gis2dCommand::FitSelection(fit_selection::FitSelection { area: str_arg(&["area"]).unwrap_or_default() })),
             other => Err(Fault::from(format!(
@@ -491,8 +611,14 @@ impl ArtifactEditor for Gis2dPlayApp {
             Gis2dCommand::JoinRoutes(_) => join_selected_routes(doc.snapshot, &selected)?,
             Gis2dCommand::SplitRoute(payload) => split_route::apply(payload, doc.snapshot, &selected)?,
             Gis2dCommand::ImportMapFileContent(file) => transfer::import_emit(doc.snapshot, file, _view_state)?,
-            command => command.dispatch(doc, cfg)?,
+            Gis2dCommand::ColourByAttribute(payload) => colour_emit(payload, doc.snapshot, &selected)?,
+            Gis2dCommand::ResetSelectionStyle(_) => reset_emit(doc.snapshot, &selected)?,
+            command => match geometry_operation(command) {
+                Some(operation) => features::geometry_operations::apply(doc.snapshot, operation, &selected)?,
+                None => command.dispatch(doc, cfg)?,
+            },
         };
+        gis2d_selection_notice(command, &mut emit, _view_state);
         if let Some(view) = _view_state {
             let config = map_config::current(cfg);
             if let Some(mutation) = gis2d_map_window_mutation(command, doc.snapshot, &config, &selected) {

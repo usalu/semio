@@ -17,8 +17,22 @@
         "policyVersion": 1,
         "contributor": "gis",
         "dependsOn": []
+      },
+      {
+        "owner": "gis",
+        "artifactKind": "s.gis.gisterrain",
+        "artifactSchema": "s.gis.gisterrain",
+        "artifactSchemaVersion": 1,
+        "inferenceSchema": "s.gis.gisterrain.inference",
+        "inferenceSchemaVersion": 1,
+        "algorithmVersion": 1,
+        "policyVersion": 1,
+        "contributor": "gis",
+        "dependsOn": []
       }
-    ]
+    ],
+    "nextCursor": null,
+    "total": 2
   },
   "hostile": [
     { "name": "missing-service", "operation": "remove" },
@@ -31,5 +45,5 @@
     { "name": "authority-leak", "field": "sessionToken", "value": "must-never-appear" }
   ],
   "unboundArtifact": "unopened-gis-map",
-  "executionError": "PLUGIN_UNAVAILABLE"
+  "executionError": "NOT_FOUND"
 }

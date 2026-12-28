@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-auto-pick"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: the topmost layer with pixels under a point"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-auto-pick"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

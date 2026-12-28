@@ -15,12 +15,13 @@ pub enum RetainedCausalScalar { BatchCount,DependencyCount,ObservedFlag,TargetCo
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum RetainedCausalToken { Field(RetainedCausalField,(usize,usize)),Scalar(RetainedCausalScalar,u64),EndEnvelope }
 
-/// 🧭️ Traverses canonical batch fields while the caller retains the same immutable original source.
+/// 🧭️ Traverses canonical batch fields while the caller retains the same immutable original source. This receiver is the
+/// guest port, so one operation may carry up to the batch bound; what a peer sends is judged before it gets here.
 #[derive(semio_framework_value::RetireOwned)]
 pub enum RetainedCausalFieldDecoder { Text(semio_framework_replication_wire_core::RetainedWireFieldDecode), Bytes(semio_framework_replication_wire_core::RetainedWireBytesDecode) }
 
 #[derive(Clone)]
-pub struct RetainedCausalCursor { identity:OriginalWireSourceIdentity,position:usize,phase:u8,remaining:usize,entries:usize,dependencies:usize,targets:usize,payload:usize,diff:usize,flags:u64,complete:bool,cancelled:bool,pending:Option<(RetainedCausalField,(usize,usize))>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)> }
+pub struct RetainedCausalCursor { identity:OriginalWireSourceIdentity,position:usize,phase:u8,remaining:usize,entries:usize,dependencies:usize,targets:usize,payload:usize,flags:u64,complete:bool,cancelled:bool,pending:Option<(RetainedCausalField,(usize,usize))>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)> }
 /// 🧹️ Retains the unique source-bound cursor until its paid inline close completes.
 pub struct RetainedCausalCursorRetirement { original:Option<RetainedCausalCursor> }
 impl semio_framework_value::retirement::RetireOwned for RetainedCausalCursor {
@@ -51,7 +52,7 @@ semio_framework_value::artifact_retire_leaf!(RetainedCausalScalar);
 semio_framework_value::artifact_retire_leaf!(RetainedCausalToken);
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 impl RetainedCausalCursor {
-    pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{let identity=source.original_source_identity();if identity.extent>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES{return Err(invalid("causal batch exceeds byte limit"))}Ok(Self{identity,position:0,phase:0,remaining:0,entries:0,dependencies:0,targets:0,payload:0,diff:0,flags:0,complete:false,cancelled:false,pending:None,receipt:None})}
+    pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{let identity=source.original_source_identity();if identity.extent>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES{return Err(invalid("causal batch exceeds byte limit"))}Ok(Self{identity,position:0,phase:0,remaining:0,entries:0,dependencies:0,targets:0,payload:0,flags:0,complete:false,cancelled:false,pending:None,receipt:None})}
     pub fn demands(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Self>(),depth:usize::from(!self.complete&&!self.cancelled),..Default::default()}}
     pub fn is_complete(&self)->bool{self.complete&&self.receipt.is_none()}
     pub fn take_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.receipt.take()}
@@ -79,7 +80,7 @@ impl RetainedCausalCursor {
             7=>{let v=self.field(source,F::Observed,ident)?;self.phase=8;Some(v)},
             8=>{let n=self.varint(source)?;if n>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS as u64{return Err(invalid("too many target segments"))}self.targets=self.targets.checked_add(n as usize).ok_or_else(||invalid("target count overflow"))?;if self.targets>super::DocumentBackboneBatchLimitsV1::default().maximum_total_target_segments{return Err(invalid("too many total target segments"))}self.entries=n as usize;self.phase=if n==0{10}else{9};Some(T::Scalar(N::TargetCount,n))},
             9=>{let v=self.field(source,F::Target,ident)?;self.entries-=1;if self.entries==0{self.phase=10}Some(v)},
-            10..=13=>{let (kind,max)=match self.phase{10=>(F::DiffSchema,schema),11=>(F::DiffPayload,super::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload))),12=>(F::InverseSchema,schema),_=>(F::InversePayload,(super::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES-self.diff).min(super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload)))};let v=self.field(source,kind,max)?;if let T::Field(field@(F::DiffPayload|F::InversePayload),(start,end))=v{self.payload+=end-start;if matches!(field,F::DiffPayload){self.diff=end-start}}self.phase+=1;Some(v)},
+            10..=13=>{let (kind,max)=match self.phase{10=>(F::DiffSchema,schema),11=>(F::DiffPayload,super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload)),12=>(F::InverseSchema,schema),_=>(F::InversePayload,super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.saturating_sub(self.payload))};let v=self.field(source,kind,max)?;if let T::Field(F::DiffPayload|F::InversePayload,(start,end))=v{self.payload+=end-start;}self.phase+=1;Some(v)},
             14..=16=>{let kind=match self.phase{14=>N::TimestampActor,15=>N::TimestampPhysical,_=>N::TimestampLogical};let n=self.varint(source)?;self.phase+=1;Some(T::Scalar(kind,n))},
             17=>{let n=self.varint(source)?;if n>15{return Err(invalid("invalid causal flags"))}self.flags=n;self.phase=18;Some(T::Scalar(N::Flags,n))},
             18=>if self.flags&1!=0{let v=self.field(source,F::TransactionId,ident)?;self.phase=19;Some(v)}else{self.phase=20;None},

@@ -1,0 +1,1381 @@
+{
+ "plan": "🔭️view-features-plan.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "view-mounts"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.web.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "import { applyPinchToCamera, type PinchStep } from \"@semio-tech/framework\";\n",
+   "replace": "import { applyPinchToCamera, type PinchStep } from \"@semio-tech/framework\";\nimport { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming } from \"@semio-tech/framework\";\nimport { fitRotated, rotatedScreenToWorld, rotatedWorldToScreen, rotatedZoomAt, type RotatedCamera } from \"../../../../../../../../🔨️modules/🖼️canvas/📷️camera/🔄️rotation/🟦️.ts\";\n"
+  },
+  {
+   "id": "1.web.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "  zoom: number;\n};\n",
+   "replace": "  zoom: number;\n  rotation?: number;\n};\n\n/** 🎥️ The camera in the shape the turned view law reads. */\nexport function turnedCamera(camera: CanvasCamera): RotatedCamera {\n  return { x: camera.x, y: camera.y, zoom: camera.zoom || 1, rotation: camera.rotation ?? 0 };\n}\n\n/** 🪢️ `camera` with the turn of `source`, absent where the app publishes none. */\nexport function keepRotation(source: CanvasCamera, camera: { readonly x: number; readonly y: number; readonly zoom: number }): CanvasCamera {\n  return source.rotation === undefined ? { x: camera.x, y: camera.y, zoom: camera.zoom } : { x: camera.x, y: camera.y, zoom: camera.zoom, rotation: source.rotation };\n}\n\n/** 🧭️ The turn a canvas publishes on its meta record, `undefined` for a canvas that never turns. */\nexport function canvasViewRotationV1(layersJson: string | undefined): number | undefined {\n  const found = layersJson?.match(/\"viewRotation\":(-?[0-9][0-9.eE+-]*)/);\n  return found ? Number(found[1]) : undefined;\n}\n\n/** 🖼️ The framing law of the canvas, upright or turned. */\nexport function frameCanvasCamera(camera: CanvasCamera, request: Canvas2dFraming, width: number, height: number, insets?: Canvas2dFrameInsets): CanvasCamera | null {\n  if (!camera.rotation) {\n    const upright = fitCanvasFrame(request, width, height, insets);\n    return upright && keepRotation(camera, upright);\n  }\n  const turned = fitRotated(request.bounds, [width, height], request.padding, [insets?.top ?? 0, insets?.right ?? 0, insets?.bottom ?? 0, insets?.left ?? 0], camera.rotation);\n  return turned && keepRotation(camera, turned);\n}\n"
+  },
+  {
+   "id": "1.web.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "return left.x === right.x && left.y === right.y && left.zoom === right.zoom;",
+   "replace": "return left.x === right.x && left.y === right.y && left.zoom === right.zoom && (left.rotation ?? 0) === (right.rotation ?? 0);"
+  },
+  {
+   "id": "1.web.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "viewportHeight: number): { readonly x: number; readonly y: number } {\n  const zoom = camera.zoom || 1;\n  return {\n    x: (worldX - camera.x) * zoom + viewportWidth * 0.5,",
+   "replace": "viewportHeight: number): { readonly x: number; readonly y: number } {\n  if (camera.rotation) {\n    const [x, y] = rotatedWorldToScreen(turnedCamera(camera), [viewportWidth, viewportHeight], [worldX, worldY]);\n    return { x, y };\n  }\n  const zoom = camera.zoom || 1;\n  return {\n    x: (worldX - camera.x) * zoom + viewportWidth * 0.5,"
+  },
+  {
+   "id": "1.web.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "viewportHeight: number): { readonly x: number; readonly y: number } {\n  const zoom = camera.zoom || 1;\n  return {\n    x: (screenX - viewportWidth * 0.5) / zoom + camera.x,",
+   "replace": "viewportHeight: number): { readonly x: number; readonly y: number } {\n  if (camera.rotation) {\n    const [x, y] = rotatedScreenToWorld(turnedCamera(camera), [viewportWidth, viewportHeight], [screenX, screenY]);\n    return { x, y };\n  }\n  const zoom = camera.zoom || 1;\n  return {\n    x: (screenX - viewportWidth * 0.5) / zoom + camera.x,"
+  },
+  {
+   "id": "1.web.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "  const nextZoom = clampCanvasZoom((camera.zoom || 1) * zoomFactor);\n  const worldBefore",
+   "replace": "  const nextZoom = clampCanvasZoom((camera.zoom || 1) * zoomFactor);\n  if (camera.rotation) return keepRotation(camera, rotatedZoomAt(turnedCamera(camera), [viewportWidth, viewportHeight], [screenX, screenY], nextZoom));\n  const worldBefore"
+  },
+  {
+   "id": "1.web.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+   "find": "    y: worldBefore.y - (screenY - viewportHeight * 0.5) / nextZoom,\n    zoom: nextZoom,\n  };",
+   "replace": "    y: worldBefore.y - (screenY - viewportHeight * 0.5) / nextZoom,\n    zoom: nextZoom,\n    ...(camera.rotation === undefined ? {} : { rotation: camera.rotation }),\n  };"
+  },
+  {
+   "id": "1.scene.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx",
+   "find": "type CanvasCamera, sameCanvasCamera,",
+   "replace": "type CanvasCamera, canvasViewRotationV1, sameCanvasCamera,"
+  },
+  {
+   "id": "1.scene.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx",
+   "find": "const sceneCamera = useMemo(() => ({ x: scene?.cameraX ?? 0, y: scene?.cameraY ?? 0, zoom: scene?.zoom ?? 1 }), [scene?.cameraX, scene?.cameraY, scene?.zoom]);",
+   "replace": "const viewRotation = useMemo(() => canvasViewRotationV1(scene?.layersJson), [scene?.layersJson]);\n  const viewRotationRef = useRef(viewRotation);\n  viewRotationRef.current = viewRotation;\n  const sceneCamera = useMemo(() => ({ x: scene?.cameraX ?? 0, y: scene?.cameraY ?? 0, zoom: scene?.zoom ?? 1, ...(viewRotation === undefined ? {} : { rotation: viewRotation }) }), [scene?.cameraX, scene?.cameraY, scene?.zoom, viewRotation]);"
+  },
+  {
+   "id": "1.scene.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx",
+   "find": "void Promise.resolve(dispatch(\"setCamera\", { camera: due.camera }, due.origin)).then(",
+   "replace": "const { rotation, ...upright } = due.camera;\n    if (rotation !== undefined && rotation !== viewRotationRef.current) void dispatch(\"setViewRotation\", { rotation }, due.origin);\n    void Promise.resolve(dispatch(\"setCamera\", { camera: upright }, due.origin)).then("
+  },
+  {
+   "id": "1.session.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "type CanvasCamera, sameCanvasCamera, screenToWorldLogical,",
+   "replace": "type CanvasCamera, frameCanvasCamera, sameCanvasCamera, screenToWorldLogical, turnedCamera,"
+  },
+  {
+   "id": "1.session.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());",
+   "replace": "const camera = request && frameCanvasCamera(this.camera, request, this.logicalWidth, this.logicalHeight, this.readInsets?.());"
+  },
+  {
+   "id": "1.session.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "const camera = bounds && fitCanvasFrame({ revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());",
+   "replace": "const camera = bounds && frameCanvasCamera(this.camera, { revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());"
+  },
+  {
+   "id": "1.session.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "fitCanvasFrame, ",
+   "replace": ""
+  },
+  {
+   "id": "1.session.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    ctx.translate(logicalWidth * 0.5 - this.camera.x * zoom, logicalHeight * 0.5 - this.camera.y * zoom);\n    ctx.scale(zoom, zoom);\n",
+   "replace": "    ctx.transform(...viewMatrix(turnedCamera(this.camera), [logicalWidth, logicalHeight]));\n"
+  },
+  {
+   "id": "1.session.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "      const next = {\n        ...this.camera,\n        x: this.panCameraStart.x - (x - this.panStart.x) / zoom,\n        y: this.panCameraStart.y - (y - this.panStart.y) / zoom,\n      };",
+   "replace": "      const start = { ...this.camera, x: this.panCameraStart.x, y: this.panCameraStart.y };\n      const held = screenToWorldLogical(this.panStart.x, this.panStart.y, start, this.logicalWidth, this.logicalHeight);\n      const now = screenToWorldLogical(x, y, start, this.logicalWidth, this.logicalHeight);\n      const next = { ...this.camera, x: start.x - (now.x - held.x), y: start.y - (now.y - held.y) };"
+  },
+  {
+   "id": "1.session.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "      const zoom = this.camera.zoom || 1;\n      const start = {",
+   "replace": "      const start = {"
+  },
+  {
+   "id": "1.session.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    const zoom = this.camera.zoom || 1;\n    if (intent.kind === \"pan\") this.scrolledAt",
+   "replace": "    if (intent.kind === \"pan\") this.scrolledAt"
+  },
+  {
+   "id": "1.session.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "this.moveCamera(intent.kind === \"pan\" ? { ...this.camera, x: this.camera.x + intent.dx / zoom, y: this.camera.y + intent.dy / zoom }",
+   "replace": "this.moveCamera(intent.kind === \"pan\" ? this.scrolled(intent.dx, intent.dy)"
+  },
+  {
+   "id": "1.session.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  /** 🖼️ Frames the whole drawing, or with",
+   "replace": "  /** 🛞️ The camera after the view scrolled by screen pixels. */\n  private scrolled(dx: number, dy: number): CanvasCamera {\n    const centre = screenToWorldLogical(this.logicalWidth / 2 + dx, this.logicalHeight / 2 + dy, this.camera, this.logicalWidth, this.logicalHeight);\n    return { ...this.camera, x: centre.x, y: centre.y };\n  }\n\n  /** 🖼️ Frames the whole drawing, or with"
+  },
+  {
+   "id": "1.session.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "return { x: this.camera.x, y: this.camera.y, zoom: this.camera.zoom || 1, rotation: 0 };",
+   "replace": "return turnedCamera(this.camera);"
+  },
+  {
+   "id": "1.session.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "    const next = applyGesture(this.turnedCamera(), this.viewSize(), { matrix: upright, from, to });\n    if (!next) return;\n    this.camera = { x: next.x, y: next.y, zoom: next.zoom };",
+   "replace": "    const next = applyGesture(this.turnedCamera(), this.viewSize(), { matrix: this.camera.rotation === undefined ? upright : matrix, from, to });\n    if (!next) return;\n    this.camera = { x: next.x, y: next.y, zoom: next.zoom, ...(this.camera.rotation === undefined ? {} : { rotation: next.rotation }) };"
+  },
+  {
+   "id": "1.paint.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts",
+   "find": "import type { CanvasCamera } from \"../📷️camera-math/🟦️.ts\";",
+   "replace": "import { turnedCamera, type CanvasCamera } from \"../📷️camera-math/🟦️.ts\";\nimport { rotatedVisibleBounds } from \"../../../../../../../../🔨️modules/🖼️canvas/📷️camera/🔄️rotation/🟦️.ts\";"
+  },
+  {
+   "id": "1.paint.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts",
+   "find": "  const minX = camera.x - halfW;\n  const maxX = camera.x + halfW;\n  const minY = camera.y - halfH;\n  const maxY = camera.y + halfH;",
+   "replace": "  const [minX, minY, maxX, maxY] = camera.rotation ? rotatedVisibleBounds(turnedCamera(camera), [logicalWidth, logicalHeight]) : [camera.x - halfW, camera.y - halfH, camera.x + halfW, camera.y + halfH];"
+  },
+  {
+   "id": "1.trace.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx",
+   "find": "export type ToolRunTrace2dCamera = { readonly x: number; readonly y: number; readonly zoom: number };",
+   "replace": "export type ToolRunTrace2dCamera = { readonly x: number; readonly y: number; readonly zoom: number; readonly rotation?: number };"
+  },
+  {
+   "id": "1.trace.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx",
+   "find": "ctx.setTransform(ratio * zoom * m[o]!, ratio * zoom * m[o + 1]!, ratio * zoom * m[o + 4]!, ratio * zoom * m[o + 5]!, ratio * ((m[o + 12]! - camera.x) * zoom + viewport.width / 2), ratio * ((m[o + 13]! - camera.y) * zoom + viewport.height / 2));",
+   "replace": "if (camera.rotation) {\n        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);\n        ctx.transform(...viewMatrix(turnedCamera(camera), [viewport.width, viewport.height]));\n        ctx.transform(m[o]!, m[o + 1]!, m[o + 4]!, m[o + 5]!, m[o + 12]!, m[o + 13]!);\n      } else ctx.setTransform(ratio * zoom * m[o]!, ratio * zoom * m[o + 1]!, ratio * zoom * m[o + 4]!, ratio * zoom * m[o + 5]!, ratio * ((m[o + 12]! - camera.x) * zoom + viewport.width / 2), ratio * ((m[o + 13]! - camera.y) * zoom + viewport.height / 2));"
+  },
+  {
+   "id": "1.trace.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx",
+   "find": "}, [store, version, camera.x, camera.y, camera.zoom, pathForShape,",
+   "replace": "}, [store, version, camera.x, camera.y, camera.zoom, camera.rotation, pathForShape,"
+  },
+  {
+   "id": "1.trace.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx",
+   "find": "import { useEffect, useMemo, useRef } from \"../../⚛️react-port/🟦️.ts\";\n",
+   "replace": "import { useEffect, useMemo, useRef } from \"../../⚛️react-port/🟦️.ts\";\nimport { turnedCamera } from \"../📷️camera-math/🟦️.ts\";\nimport { viewMatrix } from \"../../../../../../../../🔨️modules/🖼️canvas/📷️camera/🔄️rotation/🟦️.ts\";\n"
+  },
+  {
+   "id": "1.trace.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/⏯️tool-run-trace/🟦️.tsx",
+   "find": "Pick<CanvasRenderingContext2D, \"save\" | \"restore\" | \"setTransform\" |",
+   "replace": "Pick<CanvasRenderingContext2D, \"save\" | \"restore\" | \"setTransform\" | \"transform\" |"
+  },
+  {
+   "id": "1.textedit.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx",
+   "find": "translate(-50%, -50%) scale(${scale})`;",
+   "replace": "translate(-50%, -50%) rotate(${camera.current.rotation ?? 0}deg) scale(${scale})`;"
+  },
+  {
+   "id": "1.overlay.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🟦️.ts",
+   "find": "camera: { readonly x: number; readonly y: number; readonly zoom: number }, viewport: { readonly width: number; readonly height: number }): [number, number, number, number, number, number] {\n  const [a, b, c, d, e, f] = overlay.transform;\n  const { x, y, zoom } = camera;\n  return [zoom * a, zoom * b, zoom * c, zoom * d, zoom * (e - x) + viewport.width / 2, zoom * (f - y) + viewport.height / 2];\n}",
+   "replace": "camera: { readonly x: number; readonly y: number; readonly zoom: number; readonly rotation?: number }, viewport: { readonly width: number; readonly height: number }): [number, number, number, number, number, number] {\n  const [a, b, c, d, e, f] = overlay.transform;\n  const { x, y, zoom } = camera;\n  const upright: [number, number, number, number, number, number] = [zoom * a, zoom * b, zoom * c, zoom * d, zoom * (e - x) + viewport.width / 2, zoom * (f - y) + viewport.height / 2];\n  if (!camera.rotation) return upright;\n  const cos = Math.cos((camera.rotation * Math.PI) / 180), sin = Math.sin((camera.rotation * Math.PI) / 180), cx = viewport.width / 2, cy = viewport.height / 2;\n  const turn = (px: number, py: number): [number, number] => [cos * px - sin * py, sin * px + cos * py];\n  const [m, n, o, p, q, r] = upright, [tx, ty] = turn(q - cx, r - cy);\n  return [...turn(m, n), ...turn(o, p), tx + cx, ty + cy];\n}"
+  },
+  {
+   "id": "1.gumball.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "import type { CanvasCamera } from \"../📷️camera-math/🟦️.ts\";",
+   "replace": "import { screenToWorldLogical, worldToScreenLogical, type CanvasCamera } from \"../📷️camera-math/🟦️.ts\";"
+  },
+  {
+   "id": "1.gumball.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "  const zoom = view.camera.zoom || 1;\n  return { x: (x - view.camera.x) * zoom + view.viewportWidth * 0.5, y: (y - view.camera.y) * zoom + view.viewportHeight * 0.5 };",
+   "replace": "  return worldToScreenLogical(x, y, view.camera, view.viewportWidth, view.viewportHeight);"
+  },
+  {
+   "id": "1.gumball.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "  const zoom = view.camera.zoom || 1;\n  return { x: (x - view.viewportWidth * 0.5) / zoom + view.camera.x, y: (y - view.viewportHeight * 0.5) / zoom + view.camera.y };",
+   "replace": "  return screenToWorldLogical(x, y, view.camera, view.viewportWidth, view.viewportHeight);"
+  },
+  {
+   "id": "1.gumball.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "export function canvas2dGumballKnobs(pivot: { readonly x: number; readonly y: number }): readonly { readonly kind: Exclude<Canvas2dGumballHandleKind, \"rotate\">; readonly x: number; readonly y: number }[] {\n  const diagonal = CANVAS2D_GUMBALL_HANDLE_LENGTH * 0.75;\n  const uniform = CANVAS2D_GUMBALL_ROTATE_RADIUS * 0.7;\n  return [\n    { kind: \"scaleUniform\", x: pivot.x + uniform, y: pivot.y - uniform },\n    { kind: \"scaleY\", x: pivot.x - diagonal, y: pivot.y + diagonal },\n    { kind: \"scaleX\", x: pivot.x + diagonal, y: pivot.y + diagonal },\n    { kind: \"moveY\", x: pivot.x, y: pivot.y - CANVAS2D_GUMBALL_HANDLE_LENGTH },\n    { kind: \"moveX\", x: pivot.x + CANVAS2D_GUMBALL_HANDLE_LENGTH, y: pivot.y },\n  ];\n}\n",
+   "replace": "function uprightKnobs(pivot: { readonly x: number; readonly y: number }): readonly { readonly kind: Exclude<Canvas2dGumballHandleKind, \"rotate\">; readonly x: number; readonly y: number }[] {\n  const diagonal = CANVAS2D_GUMBALL_HANDLE_LENGTH * 0.75;\n  const uniform = CANVAS2D_GUMBALL_ROTATE_RADIUS * 0.7;\n  return [\n    { kind: \"scaleUniform\", x: pivot.x + uniform, y: pivot.y - uniform },\n    { kind: \"scaleY\", x: pivot.x - diagonal, y: pivot.y + diagonal },\n    { kind: \"scaleX\", x: pivot.x + diagonal, y: pivot.y + diagonal },\n    { kind: \"moveY\", x: pivot.x, y: pivot.y - CANVAS2D_GUMBALL_HANDLE_LENGTH },\n    { kind: \"moveX\", x: pivot.x + CANVAS2D_GUMBALL_HANDLE_LENGTH, y: pivot.y },\n  ];\n}\n\n/** 🔘️ The knobs about `pivot`, their offsets turned with the view so each axis knob points along the document axis it moves. */\nexport function canvas2dGumballKnobs(pivot: { readonly x: number; readonly y: number }, rotation = 0): ReturnType<typeof uprightKnobs> {\n  const knobs = uprightKnobs(pivot);\n  if (!rotation) return knobs;\n  const cos = Math.cos((rotation * Math.PI) / 180), sin = Math.sin((rotation * Math.PI) / 180);\n  return knobs.map((knob) => ({ ...knob, x: pivot.x + cos * (knob.x - pivot.x) - sin * (knob.y - pivot.y), y: pivot.y + sin * (knob.x - pivot.x) + cos * (knob.y - pivot.y) }));\n}\n"
+  },
+  {
+   "id": "1.gumball.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "const knob = canvas2dGumballKnobs(pivot).find(",
+   "replace": "const knob = canvas2dGumballKnobs(pivot, view.camera.rotation).find("
+  },
+  {
+   "id": "1.gumball.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "const knobs = canvas2dGumballKnobs(pivotScreen);",
+   "replace": "const knobs = canvas2dGumballKnobs(pivotScreen, view.camera.rotation);"
+  },
+  {
+   "id": "1.gumball.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "x={box.x} y={box.y} width={box.width} height={box.height} fill=\"none\" onPointerDown",
+   "replace": "x={box.x} y={box.y} width={box.width} height={box.height} transform={view.camera.rotation ? `rotate(${view.camera.rotation} ${box.x} ${box.y})` : undefined} fill=\"none\" onPointerDown"
+  },
+  {
+   "id": "1.presence.1",
+   "file": "🧰️framework/🔨️modules/📡️replication/👕️peer-overlay/🟦️.ts",
+   "find": "  localView: { readonly x: number; readonly y: number; readonly zoom: number },\n  localSizePx: readonly [number, number],\n  world: readonly [number, number],\n): readonly [number, number] {\n  const zoom = localView.zoom || 1;\n",
+   "replace": "  localView: { readonly x: number; readonly y: number; readonly zoom: number; readonly rotation?: number },\n  localSizePx: readonly [number, number],\n  world: readonly [number, number],\n): readonly [number, number] {\n  const zoom = localView.zoom || 1;\n  if (localView.rotation) {\n    const cos = Math.cos((localView.rotation * Math.PI) / 180), sin = Math.sin((localView.rotation * Math.PI) / 180);\n    const x = (world[0] - localView.x) * zoom, y = (world[1] - localView.y) * zoom;\n    return [cos * x - sin * y + localSizePx[0] / 2, sin * x + cos * y + localSizePx[1] / 2];\n  }\n"
+  },
+  {
+   "id": "1.presence.2",
+   "file": "🧰️framework/🔨️modules/📡️replication/👕️peer-overlay/🟦️.ts",
+   "find": "  localView: { readonly x: number; readonly y: number; readonly zoom: number },\n  localSizePx: readonly [number, number],\n): readonly [number, number, number, number] {\n  const peerZoom = peerView.zoom || 1;\n",
+   "replace": "  localView: { readonly x: number; readonly y: number; readonly zoom: number; readonly rotation?: number },\n  localSizePx: readonly [number, number],\n): readonly [number, number, number, number] {\n  const peerZoom = peerView.zoom || 1;\n  if (localView.rotation) {\n    const [x, y] = canvasPointToScreen(localView, localSizePx, [peerView.x, peerView.y]);\n    const scale = (localView.zoom || 1) / peerZoom;\n    return [x - (peerSize[0] * scale) / 2, y - (peerSize[1] * scale) / 2, peerSize[0] * scale, peerSize[1] * scale];\n  }\n"
+  },
+  {
+   "id": "1.presence.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🟦️.tsx",
+   "find": "readonly localCanvas?: { readonly x: number; readonly y: number; readonly zoom: number };",
+   "replace": "readonly localCanvas?: { readonly x: number; readonly y: number; readonly zoom: number; readonly rotation?: number };"
+  },
+  {
+   "id": "1.presence.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/👕️canvas-presence/🟦️.tsx",
+   "find": "                height: rect[3],\n                border: `1.5px solid ${color}`,",
+   "replace": "                height: rect[3],\n                transform: localCanvas.rotation ? `rotate(${localCanvas.rotation}deg)` : undefined,\n                border: `1.5px solid ${color}`,"
+  },
+  {
+   "id": "1.gumball.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️gumball/🟦️.tsx",
+   "find": "  return handleEnabled(\"moveBody\", meta.config) && (meta.bodies ?? []).some((body) => {\n    const box = bodyScreen(body, view);\n    return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;\n  }) ? \"moveBody\" : null;",
+   "replace": "  const at = screenToWorld(x, y, view);\n  return handleEnabled(\"moveBody\", meta.config) && (meta.bodies ?? []).some(([left, top, width, height]) => at.x >= left && at.x <= left + width && at.y >= top && at.y <= top + height) ? \"moveBody\" : null;"
+  },
+  {
+   "id": "1.wgpu.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-canvas = { path = \"../../../../../../../../../../🔨️modules/🖼️canvas/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-canvas = { path = \"../../../../../../../../../../🔨️modules/🖼️canvas/📦️packages/🦀️rust\" }\nsemio-framework-canvas-camera = { path = \"../../../../../../../../../../🔨️modules/🖼️canvas/📷️camera/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "1.wgpu.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🦀️.rs",
+   "find": "/// 🪪️ Seeds a mounted Canvas2d camera once",
+   "replace": "pub use semio_framework_canvas_camera::rotation as view_rotation;\n\n/// 🧭️ The turn in degrees a canvas publishes on its meta record; 0 for a canvas that never turns.\npub fn canvas_view_rotation(canvas: &semio_ui_scene::Canvas2dScene) -> f64 {\n    canvas_meta_layers(canvas).iter().find_map(|layer| layer[\"viewRotation\"].as_f64()).unwrap_or(0.0)\n}\n\n/// 🧮️ The view matrix of a canvas painted at `(left, top)` with `size`, world to window.\npub fn canvas_view_matrix(camera: [f64; 3], rotation: f64, [left, top]: [f64; 2], size: [f64; 2]) -> [f64; 6] {\n    let [x, y, zoom] = camera;\n    if rotation == 0.0 {\n        return [zoom, 0.0, 0.0, zoom, left + size[0] * 0.5 - x * zoom, top + size[1] * 0.5 - y * zoom];\n    }\n    let [a, b, c, d, e, f] = view_rotation::view_matrix(&view_rotation::RotatedCamera { x, y, zoom, rotation }, size);\n    [a, b, c, d, e + left, f + top]\n}\n\n/// 🖼️ The camera a framing request asks for at `rotation`.\npub fn canvas_framed_viewport(request: &semio_ui_scene_plane::Canvas2dFraming, bounds: Rect, rotation: f32) -> Option<Viewport> {\n    let size = [f64::from(bounds.w), f64::from(bounds.h)];\n    if rotation == 0.0 {\n        return request.fit(size[0], size[1]).map(|camera| Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32, rotation });\n    }\n    view_rotation::fit_rotated(request.bounds, size, request.padding, [0.0; 4], f64::from(rotation)).map(|camera| Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32, rotation })\n}\n\n/// 🪪️ Seeds a mounted Canvas2d camera once"
+  },
+  {
+   "id": "1.wgpu.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🦀️.rs",
+   "find": "state.viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32 };",
+   "replace": "state.viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32, rotation: canvas_view_rotation(canvas) as f32 };"
+  },
+  {
+   "id": "1.wgpu.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/📐️viewport-drag-and-accessibility-controls/🦀️.rs",
+   "find": "pub struct Viewport {\n    pub x: f32,\n    pub y: f32,\n    pub zoom: f32,\n}",
+   "replace": "pub struct Viewport {\n    pub x: f32,\n    pub y: f32,\n    pub zoom: f32,\n    /// 🧭️ Degrees the view is turned, clockwise on screen.\n    pub rotation: f32,\n}"
+  },
+  {
+   "id": "1.wgpu.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/📐️viewport-drag-and-accessibility-controls/🦀️.rs",
+   "find": "zoom: value.get(\"zoom\").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32 })",
+   "replace": "zoom: value.get(\"zoom\").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32, rotation: value.get(\"rotation\").and_then(|v| v.as_f64()).unwrap_or(0.0) as f32 })"
+  },
+  {
+   "id": "1.wgpu.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/📐️viewport-drag-and-accessibility-controls/🦀️.rs",
+   "find": "zoom: viewport.zoom as f32 }).unwrap_or(Self { x: 0.0, y: 0.0, zoom: 1.0 })",
+   "replace": "zoom: viewport.zoom as f32, rotation: 0.0 }).unwrap_or(Self { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 })"
+  },
+  {
+   "id": "1.wgpu.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/📐️viewport-drag-and-accessibility-controls/🦀️.rs",
+   "find": "        ((sx - cx) / self.zoom + self.x, (sy - cy) / self.zoom + self.y)",
+   "replace": "        let (x, y) = self.turn_back((sx - cx) / self.zoom, (sy - cy) / self.zoom);\n        (x + self.x, y + self.y)"
+  },
+  {
+   "id": "1.wgpu.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/📐️viewport-drag-and-accessibility-controls/🦀️.rs",
+   "find": "        (cx + (wx - self.x) * self.zoom, cy + (wy - self.y) * self.zoom)\n    }",
+   "replace": "        let (x, y) = self.turn(wx - self.x, wy - self.y);\n        (cx + x * self.zoom, cy + y * self.zoom)\n    }\n\n    /// 🔃️ A world offset as it shows on the turned view.\n    pub fn turn(&self, dx: f32, dy: f32) -> (f32, f32) {\n        if self.rotation == 0.0 {\n            return (dx, dy);\n        }\n        let [c, s] = crate::view_rotation::rotation_basis(f64::from(self.rotation)).map(|value| value as f32);\n        (c * dx - s * dy, s * dx + c * dy)\n    }\n\n    /// 🔁️ A screen offset, already divided by the zoom, as a world offset.\n    pub fn turn_back(&self, dx: f32, dy: f32) -> (f32, f32) {\n        if self.rotation == 0.0 {\n            return (dx, dy);\n        }\n        let [c, s] = crate::view_rotation::rotation_basis(f64::from(self.rotation)).map(|value| value as f32);\n        (c * dx + s * dy, c * dy - s * dx)\n    }\n\n    /// ⚓️ The camera at `zoom` and this turn that shows the world point `anchor` under the window point `screen`.\n    pub fn holding(&self, anchor: (f32, f32), screen: (f32, f32), zoom: f32, origin: Rect) -> Self {\n        let (x, y) = self.turn_back((screen.0 - origin.x - origin.w * 0.5) / zoom, (screen.1 - origin.y - origin.h * 0.5) / zoom);\n        Self { x: anchor.0 - x, y: anchor.1 - y, zoom, rotation: self.rotation }\n    }"
+  },
+  {
+   "id": "1.wgpu.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+   "find": "            state.viewport.x -= drag_dx / viewport.zoom.max(0.01);\n            state.viewport.y -= drag_dy / viewport.zoom.max(0.01);",
+   "replace": "            let (x, y) = state.viewport.turn_back(drag_dx / viewport.zoom.max(0.01), drag_dy / viewport.zoom.max(0.01));\n            state.viewport.x -= x;\n            state.viewport.y -= y;"
+  },
+  {
+   "id": "1.wgpu.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+   "find": "state.viewport = Viewport { x: anchor.0 - ((x + ox) * 0.5 - inner.x - inner.w * 0.5) / next, y: anchor.1 - ((y + oy) * 0.5 - inner.y - inner.h * 0.5) / next, zoom: next };",
+   "replace": "state.viewport = state.viewport.holding(anchor, ((x + ox) * 0.5, (y + oy) * 0.5), next, inner);"
+  },
+  {
+   "id": "1.wgpu.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+   "find": "state.viewport = Viewport { x: anchor.0 - (x - inner.x - inner.w * 0.5) / zoom, y: anchor.1 - (y - inner.y - inner.h * 0.5) / zoom, zoom };",
+   "replace": "state.viewport = before.holding(anchor, (x, y), zoom, inner);"
+  },
+  {
+   "id": "1.wgpu.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+   "find": "                state.viewport.x += dx / zoom;\n                state.viewport.y += dy / zoom;",
+   "replace": "                let (x, y) = state.viewport.turn_back(dx / zoom, dy / zoom);\n                state.viewport.x += x;\n                state.viewport.y += y;"
+  },
+  {
+   "id": "1.wgpu.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs",
+   "find": "state.viewport = Viewport { x: anchor.0 - (x - inner.x - inner.w * 0.5) / next, y: anchor.1 - (y - inner.y - inner.h * 0.5) / next, zoom: next };",
+   "replace": "state.viewport = before.holding(anchor, (x, y), next, inner);"
+  },
+  {
+   "id": "1.wgpu.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs",
+   "find": "    let Some(camera) = request.fit(f64::from(bounds.w), f64::from(bounds.h)) else { return false };\n    mutate_scene_state(&scene.host_id, |state| {\n        state.viewport = Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32 };",
+   "replace": "    let rotation = scene.canvas_2d.as_ref().map_or(0.0, semio_renderer_wgpu_scene_state::canvas_view_rotation) as f32;\n    let Some(framed) = semio_renderer_wgpu_scene_state::canvas_framed_viewport(&request, bounds, rotation) else { return false };\n    mutate_scene_state(&scene.host_id, |state| {\n        state.viewport = framed;"
+  },
+  {
+   "id": "1.wgpu.15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs",
+   "find": "let camera = Affine::camera(x, y, zoom, f64::from(bounds.x), f64::from(bounds.y), f64::from(bounds.w), f64::from(bounds.h));\n    context_target_of(",
+   "replace": "let camera = Affine(semio_renderer_wgpu_scene_state::canvas_view_matrix([x, y, zoom], semio_renderer_wgpu_scene_state::canvas_view_rotation(canvas), [f64::from(bounds.x), f64::from(bounds.y)], [f64::from(bounds.w), f64::from(bounds.h)]));\n    context_target_of("
+  },
+  {
+   "id": "1.wgpu.15b",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🎯️context-target/🦀️.rs",
+   "find": "let camera = Affine::camera(x, y, zoom, f64::from(bounds.x), f64::from(bounds.y), f64::from(bounds.w), f64::from(bounds.h));\n    pick_select_of(",
+   "replace": "let camera = Affine(semio_renderer_wgpu_scene_state::canvas_view_matrix([x, y, zoom], semio_renderer_wgpu_scene_state::canvas_view_rotation(canvas), [f64::from(bounds.x), f64::from(bounds.y)], [f64::from(bounds.w), f64::from(bounds.h)]));\n    pick_select_of(",
+   "note": "the second camera of this shape, canvas_pick_select_at, picks with the same rotation"
+  },
+  {
+   "id": "1.wgpu.16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs",
+   "find": "Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h))",
+   "replace": "Affine(semio_renderer_wgpu_scene_state::canvas_view_matrix([f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)], f64::from(viewport.rotation), [f64::from(inner.x), f64::from(inner.y)], [f64::from(inner.w), f64::from(inner.h)]))"
+  },
+  {
+   "id": "1.wgpu.17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "let camera = crate::canvas2d_paint::Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h));",
+   "replace": "let camera = crate::canvas2d_paint::Affine(semio_renderer_wgpu_scene_state::canvas_view_matrix([f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)], f64::from(viewport.rotation), [f64::from(inner.x), f64::from(inner.y)], [f64::from(inner.w), f64::from(inner.h)]));"
+  },
+  {
+   "id": "1.wgpu.18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "    let Some(camera) = request.fit(bounds.w as f64, bounds.h as f64) else { return false };\n    let viewport = Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32 };\n",
+   "replace": "    let rotation = scene.canvas_2d.as_ref().map_or(0.0, semio_renderer_wgpu_scene_state::canvas_view_rotation) as f32;\n    let Some(viewport) = semio_renderer_wgpu_scene_state::canvas_framed_viewport(request, bounds, rotation) else { return false };\n"
+  },
+  {
+   "id": "1.wgpu.19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "let mut viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32 };",
+   "replace": "let rotation = semio_renderer_wgpu_scene_state::canvas_view_rotation(canvas) as f32;\n    let mut viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32, rotation };"
+  },
+  {
+   "id": "1.wgpu.20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "        viewport = local.viewport;\n    }",
+   "replace": "        viewport = local.viewport;\n    }\n    if viewport.rotation != rotation {\n        viewport.rotation = rotation;\n        mutate_scene_state(&scene.host_id, |state| state.viewport.rotation = rotation);\n    }"
+  },
+  {
+   "id": "1.wgpu.21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs",
+   "find": "semio_renderer_wgpu_scene_state::canvas_text_sync(controller_id, surface_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);",
+   "replace": "semio_renderer_wgpu_scene_state::canvas_text_sync(controller_id, surface_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);\n    semio_renderer_wgpu_scene_state::canvas_text_turn(f64::from(viewport.rotation), [inner.x, inner.y, inner.w, inner.h].map(f64::from));"
+  },
+  {
+   "id": "1.wgpu.22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/🔤️text-field/🦀️.rs",
+   "find": "/// 🔎️ Whether a canvas text field owns the keyboard.",
+   "replace": "/// 🧭️ Turns the just placed field with the view, about the middle of the canvas `[x, y, width, height]`.\npub fn canvas_text_turn(rotation: f64, [x, y, width, height]: [f64; 4]) {\n    if rotation == 0.0 {\n        return;\n    }\n    CANVAS_TEXT.with(|cell| {\n        let mut slot = cell.borrow_mut();\n        let Some(host) = slot.as_mut() else { return };\n        let [c, s] = crate::view_rotation::rotation_basis(rotation);\n        let (cx, cy) = (x + width / 2.0, y + height / 2.0);\n        let [a, b, d, e, f, g] = host.matrix;\n        let (px, py) = (f - cx, g - cy);\n        host.matrix = [c * a - s * b, s * a + c * b, c * d - s * e, s * d + c * e, c * px - s * py + cx, s * px + c * py + cy];\n    });\n}\n\n/// 🔎️ Whether a canvas text field owns the keyboard."
+  },
+  {
+   "id": "1.wgpu.23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs",
+   "find": "    let (wx0, wy0) = viewport.screen_to_world(inner.x, inner.y, inner);\n    let (wx1, wy1) = viewport.screen_to_world(inner.x + inner.w, inner.y + inner.h, inner);\n    let min_x = wx0.min(wx1);\n    let max_x = wx0.max(wx1);\n    let min_y = wy0.min(wy1);\n    let max_y = wy0.max(wy1);",
+   "replace": "    let corners = [(inner.x, inner.y), (inner.x + inner.w, inner.y), (inner.x + inner.w, inner.y + inner.h), (inner.x, inner.y + inner.h)].map(|(x, y)| viewport.screen_to_world(x, y, inner));\n    let (min_x, min_y, max_x, max_y) = corners.iter().fold((f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY), |(x0, y0, x1, y1), &(x, y)| (x0.min(x), y0.min(y), x1.max(x), y1.max(y)));"
+  },
+  {
+   "id": "1.wgpu.24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🫥️scopes/🦀️.rs",
+   "find": "fn screen_effect(group: &CanvasLayerGroup, zoom: f64, interactive: bool) -> Option<ScopeEffect> {",
+   "replace": "fn screen_effect(group: &CanvasLayerGroup, camera: &Affine, zoom: f64, interactive: bool) -> Option<ScopeEffect> {"
+  },
+  {
+   "id": "1.wgpu.25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🫥️scopes/🦀️.rs",
+   "find": "offset: [(shadow.dx * zoom) as f32, (shadow.dy * zoom) as f32],",
+   "replace": "offset: [(camera.0[0] * shadow.dx + camera.0[2] * shadow.dy) as f32, (camera.0[1] * shadow.dx + camera.0[3] * shadow.dy) as f32],"
+  },
+  {
+   "id": "1.wgpu.26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🫥️scopes/🦀️.rs",
+   "find": "screen_effect(record, self.zoom, self.interactive)",
+   "replace": "screen_effect(record, self.camera, self.zoom, self.interactive)"
+  },
+  {
+   "id": "1.wgpu.27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🫥️scopes/🦀️.rs",
+   "find": "    fn revision(&self, group: &Group<'a>, region: Area) -> u64 {\n",
+   "replace": "    fn revision(&self, group: &Group<'a>, region: Area) -> u64 {\n        if self.camera.0[1] != 0.0 {\n            return 0;\n        }\n"
+  },
+  {
+   "id": "1.wgpu.28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs",
+   "find": "    pub zoom: f64,\n    pub width: f64,\n    pub height: f64,\n}",
+   "replace": "    pub zoom: f64,\n    pub rotation: f64,\n    pub width: f64,\n    pub height: f64,\n}"
+  },
+  {
+   "id": "1.wgpu.29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs",
+   "find": "        ((x - self.camera_x) * self.zoom() + self.width * 0.5, (y - self.camera_y) * self.zoom() + self.height * 0.5)",
+   "replace": "        if self.rotation != 0.0 {\n            return crate::view_rotation::world_to_screen(&self.turned(), [self.width, self.height], [x, y]).into();\n        }\n        ((x - self.camera_x) * self.zoom() + self.width * 0.5, (y - self.camera_y) * self.zoom() + self.height * 0.5)"
+  },
+  {
+   "id": "1.wgpu.30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs",
+   "find": "        ((x - self.width * 0.5) / self.zoom() + self.camera_x, (y - self.height * 0.5) / self.zoom() + self.camera_y)\n    }",
+   "replace": "        if self.rotation != 0.0 {\n            return crate::view_rotation::screen_to_world(&self.turned(), [self.width, self.height], [x, y]).into();\n        }\n        ((x - self.width * 0.5) / self.zoom() + self.camera_x, (y - self.height * 0.5) / self.zoom() + self.camera_y)\n    }\n\n    fn turned(&self) -> crate::view_rotation::RotatedCamera {\n        crate::view_rotation::RotatedCamera { x: self.camera_x, y: self.camera_y, zoom: self.zoom(), rotation: self.rotation }\n    }"
+  },
+  {
+   "id": "1.wgpu.31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs",
+   "find": "/// 📍️ The pivot in local screen pixels under `view`.",
+   "replace": "/// 🌐️ The world point under a local screen point.\npub fn screen_point_world(x: f64, y: f64, view: &GumballView) -> (f64, f64) {\n    view.screen_to_world(x, y)\n}\n\n/// 📍️ The pivot in local screen pixels under `view`."
+  },
+  {
+   "id": "1.wgpu.32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "    meta.bodies.iter().any(|[left, top, width, height]| {\n        let (from_x, from_y) = pivot_screen([*left, *top], view);\n        let (to_x, to_y) = pivot_screen([left + width, top + height], view);\n        x >= from_x && x <= to_x && y >= from_y && y <= to_y\n    })",
+   "replace": "    let (x, y) = semio_renderer_wgpu_scene_state::screen_point_world(x, y, view);\n    meta.bodies.iter().any(|[left, top, width, height]| x >= *left && x <= left + width && y >= *top && y <= top + height)"
+  },
+  {
+   "id": "1.wgpu.33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "/// 🧱️ Whether local `(x, y)` lies inside",
+   "replace": "/// 🧭️ The knobs with their offsets turned with the view, so each axis knob points along the document axis it moves.\nfn turned_knobs(pivot: (f64, f64), rotation: f64) -> impl Iterator<Item = (GumballHandle, f64, f64)> {\n    let [c, s] = semio_renderer_wgpu_scene_state::view_rotation::rotation_basis(rotation);\n    knobs(pivot).into_iter().map(move |(kind, x, y)| (kind, pivot.0 + c * (x - pivot.0) - s * (y - pivot.1), pivot.1 + s * (x - pivot.0) + c * (y - pivot.1)))\n}\n\n/// 🧱️ Whether local `(x, y)` lies inside"
+  },
+  {
+   "id": "1.wgpu.34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "    knobs(pivot)\n        .into_iter()\n        .find(",
+   "replace": "    turned_knobs(pivot, view.rotation)\n        .find("
+  },
+  {
+   "id": "1.wgpu.35",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "knobs((px, py)).into_iter().find(",
+   "replace": "turned_knobs((px, py), view.rotation).find("
+  },
+  {
+   "id": "1.wgpu.36",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "fn view_of(inner: Rect, camera: (f64, f64, f64)) -> GumballView {\n    GumballView { camera_x: camera.0, camera_y: camera.1, zoom: camera.2, width: f64::from(inner.w), height: f64::from(inner.h) }",
+   "replace": "fn view_of(scene: &UiComponentSceneNode, inner: Rect, camera: (f64, f64, f64)) -> GumballView {\n    let rotation = scene.canvas_2d.as_ref().map_or(0.0, semio_renderer_wgpu_scene_state::canvas_view_rotation);\n    GumballView { camera_x: camera.0, camera_y: camera.1, zoom: camera.2, rotation, width: f64::from(inner.w), height: f64::from(inner.h) }"
+  },
+  {
+   "id": "1.wgpu.37",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "    }\n    let view = view_of(inner, camera);\n    let (local_x, local_y) = local(inner, x, y);\n",
+   "replace": "    }\n    let view = view_of(scene, inner, camera);\n    let (local_x, local_y) = local(inner, x, y);\n"
+  },
+  {
+   "id": "1.wgpu.38",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "    slot.view = view_of(inner, camera);\n",
+   "replace": "    slot.view = view_of(scene, inner, camera);\n"
+  },
+  {
+   "id": "1.wgpu.39",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs",
+   "find": "    let view = view_of(inner, camera);\n",
+   "replace": "    let view = view_of(scene, inner, camera);\n"
+  },
+  {
+   "id": "1.wgpu.40",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🧮️table-and-paint2d/🦀️.rs",
+   "find": "Viewport { x: 0.0, y: 0.0, zoom: 1.0 }",
+   "replace": "Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 }"
+  },
+  {
+   "id": "1.wgpu.41",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🧮️table-and-paint2d/🦀️.rs",
+   "find": "Viewport { x: min_x + (max_x - min_x) * 0.5, y: min_y + (max_y - min_y) * 0.5, zoom }",
+   "replace": "Viewport { x: min_x + (max_x - min_x) * 0.5, y: min_y + (max_y - min_y) * 0.5, zoom, rotation: 0.0 }"
+  },
+  {
+   "id": "1.wgpu-tests.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🧊️wgpu-standalone/🦀️.rs",
+   "find": "                    if state.viewport.zoom <= 0.0 {\n                        state.viewport = Viewport { x: doc.camera.x as f32, y: doc.camera.y as f32, zoom: doc.camera.zoom as f32 };\n                    }\n",
+   "replace": "                    if state.viewport.zoom <= 0.0 {\n                        state.viewport = Viewport { x: doc.camera.x as f32, y: doc.camera.y as f32, zoom: doc.camera.zoom as f32, rotation: 0.0 };\n                    }\n"
+  },
+  {
+   "id": "1.wgpu-tests.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🧊️wgpu-standalone/🦀️.rs",
+   "find": "                                state.viewport = Viewport { x: doc.camera.x as f32, y: doc.camera.y as f32, zoom: doc.camera.zoom as f32 };\n",
+   "replace": "                                state.viewport = Viewport { x: doc.camera.x as f32, y: doc.camera.y as f32, zoom: doc.camera.zoom as f32, rotation: 0.0 };\n"
+  },
+  {
+   "id": "1.wgpu-tests.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+   "find": "    let node = canvas_scene(surface_id, layers.to_string());\n    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });\n    node\n",
+   "replace": "    let node = canvas_scene(surface_id, layers.to_string());\n    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 });\n    node\n"
+  },
+  {
+   "id": "1.wgpu-tests.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+   "find": "    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });\n",
+   "replace": "    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 });\n"
+  },
+  {
+   "id": "1.wgpu-tests.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+   "find": "    let action = scene_camera_action(\"s-cam-1\", \"controller-1\", Viewport { x: 12.5, y: -3.0, zoom: 2.0 });\n",
+   "replace": "    let action = scene_camera_action(\"s-cam-1\", \"controller-1\", Viewport { x: 12.5, y: -3.0, zoom: 2.0, rotation: 0.0 });\n"
+  },
+  {
+   "id": "1.wgpu-tests.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+   "find": "    mutate_scene_state(\"canvas2d-scene-path\", |state| state.viewport = Viewport { x: 100.0, y: 75.0, zoom: 2.0 });\n",
+   "replace": "    mutate_scene_state(\"canvas2d-scene-path\", |state| state.viewport = Viewport { x: 100.0, y: 75.0, zoom: 2.0, rotation: 0.0 });\n"
+  },
+  {
+   "id": "1.wgpu-tests.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs",
+   "find": "    Viewport { x: value[\"x\"].as_f64().unwrap() as f32, y: value[\"y\"].as_f64().unwrap() as f32, zoom: value[\"zoom\"].as_f64().unwrap() as f32 }\n",
+   "replace": "    Viewport { x: value[\"x\"].as_f64().unwrap() as f32, y: value[\"y\"].as_f64().unwrap() as f32, zoom: value[\"zoom\"].as_f64().unwrap() as f32, rotation: 0.0 }\n"
+  },
+  {
+   "id": "1.wgpu-tests.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "    let navigator_viewport = Viewport { x: 0.0, y: 0.0, zoom: 0.5 };\n",
+   "replace": "    let navigator_viewport = Viewport { x: 0.0, y: 0.0, zoom: 0.5, rotation: 0.0 };\n"
+  },
+  {
+   "id": "1.wgpu-tests.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 0.0 };\n",
+   "replace": "    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 0.0, rotation: 0.0 };\n"
+  },
+  {
+   "id": "1.wgpu-tests.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "fn draw_checkerboard_clamps_to_visible_viewport() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let theme = Theme::default();\n",
+   "replace": "fn draw_checkerboard_clamps_to_visible_viewport() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let theme = Theme::default();\n"
+  },
+  {
+   "id": "1.wgpu-tests.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "fn push_linear_gradient_fill_emits_banded_triangle_fan_geometry() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let clip = Rect::new(50.0, 50.0, 100.0, 40.0);\n",
+   "replace": "fn push_linear_gradient_fill_emits_banded_triangle_fan_geometry() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let clip = Rect::new(50.0, 50.0, 100.0, 40.0);\n"
+  },
+  {
+   "id": "1.wgpu-tests.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "fn push_radial_gradient_fill_emits_concentric_ring_geometry() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let clip = Rect::new(0.0, 0.0, 80.0, 80.0);\n",
+   "replace": "fn push_radial_gradient_fill_emits_concentric_ring_geometry() {\n    let mut draw = semio_ui_draw_contract::DrawList::default();\n    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 };\n    let inner = Rect::new(0.0, 0.0, 200.0, 200.0);\n    let clip = Rect::new(0.0, 0.0, 80.0, 80.0);\n"
+  },
+  {
+   "id": "1.wgpu-tests.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 };\n",
+   "replace": "    let viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 };\n"
+  },
+  {
+   "id": "1.wgpu-tests.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-raster-frame-cost/🦀️.rs",
+   "find": "    let navigator_viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 };\n",
+   "replace": "    let navigator_viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0, rotation: 0.0 };\n"
+  },
+  {
+   "id": "1.wgpu-tests.15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧪️wgpu-gumball-dispatch/🦀️.rs",
+   "find": "GumballView { camera_x: number(&case[\"camera\"], \"x\"), camera_y: number(&case[\"camera\"], \"y\"), zoom: number(&case[\"camera\"], \"zoom\"), width",
+   "replace": "GumballView { camera_x: number(&case[\"camera\"], \"x\"), camera_y: number(&case[\"camera\"], \"y\"), zoom: number(&case[\"camera\"], \"zoom\"), rotation: 0.0, width"
+  },
+  {
+   "id": "4.mount.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+   "find": "//#endregion 🪢️TaxonomyMounts",
+   "replace": "#[path = \"../🧮️geometry/🔲️pixel-grid/🦀️.rs\"]\npub mod pixel_grid;\n//#endregion 🪢️TaxonomyMounts",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "4.mount.1.use",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "#[path = \"🎛️handles/🦀️.rs\"]",
+   "replace": "pub use semio_s_artifact_draw_drawing_geometry_base::pixel_grid;\n#[path = \"🎛️handles/🦀️.rs\"]",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "1.config.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "    pub keep_tool_active: bool,\n    pub vision: String,\n}\n\n/// 🔲️ The grid spacing",
+   "replace": "    pub keep_tool_active: bool,\n    pub vision: String,\n    pub view_rotation: f64,\n    pub navigator_visible: bool,\n    pub outline_view: bool,\n    pub pixel_grid: bool,\n}\n\n/// 🔲️ The grid spacing"
+  },
+  {
+   "id": "1.config.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "keep_tool_active: false, vision: \"none\".into() }",
+   "replace": "keep_tool_active: false, vision: \"none\".into(), view_rotation: 0.0, navigator_visible: false, outline_view: false, pixel_grid: false }"
+  },
+  {
+   "id": "1.config.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "    pub keep_tool_active: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub vision: Option<String>,\n}",
+   "replace": "    pub keep_tool_active: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub vision: Option<String>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub view_rotation: Option<f64>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub navigator_visible: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub outline_view: Option<bool>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    pub pixel_grid: Option<bool>,\n}"
+  },
+  {
+   "id": "1.config.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "        if other.vision.is_some() {\n            self.vision = other.vision;\n        }\n",
+   "replace": "        if other.vision.is_some() {\n            self.vision = other.vision;\n        }\n        if other.view_rotation.is_some() {\n            self.view_rotation = other.view_rotation;\n        }\n        if other.navigator_visible.is_some() {\n            self.navigator_visible = other.navigator_visible;\n        }\n        if other.outline_view.is_some() {\n            self.outline_view = other.outline_view;\n        }\n        if other.pixel_grid.is_some() {\n            self.pixel_grid = other.pixel_grid;\n        }\n"
+  },
+  {
+   "id": "1.config.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "vision: self.vision.clone().unwrap_or_else(|| base.vision.clone()) };",
+   "replace": "vision: self.vision.clone().unwrap_or_else(|| base.vision.clone()), view_rotation: self.view_rotation.unwrap_or(base.view_rotation), navigator_visible: self.navigator_visible.unwrap_or(base.navigator_visible), outline_view: self.outline_view.unwrap_or(base.outline_view), pixel_grid: self.pixel_grid.unwrap_or(base.pixel_grid) };"
+  },
+  {
+   "id": "1.config.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "&& self.vision.is_none()\n",
+   "replace": "&& self.vision.is_none() && self.view_rotation.is_none() && self.navigator_visible.is_none() && self.outline_view.is_none() && self.pixel_grid.is_none()\n"
+  },
+  {
+   "id": "1.config.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "vision: self.vision.as_ref().map(|_| base.vision.clone()) }",
+   "replace": "vision: self.vision.as_ref().map(|_| base.vision.clone()), view_rotation: self.view_rotation.map(|_| base.view_rotation), navigator_visible: self.navigator_visible.map(|_| base.navigator_visible), outline_view: self.outline_view.map(|_| base.outline_view), pixel_grid: self.pixel_grid.map(|_| base.pixel_grid) }"
+  },
+  {
+   "id": "1.config.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "    pub keep_tool_active: bool,\n    pub vision: String,\n}\n\nimpl semio_plugin::WindowConfigApplyMutation",
+   "replace": "    pub keep_tool_active: bool,\n    pub vision: String,\n    pub view_rotation: f64,\n    pub navigator_visible: bool,\n    pub outline_view: bool,\n    pub pixel_grid: bool,\n}\n\nimpl semio_plugin::WindowConfigApplyMutation"
+  },
+  {
+   "id": "1.config.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "eraser_size, keep_tool_active }) => Self::Set(DrawingCanvasWindowConfigSet { vision:",
+   "replace": "eraser_size, keep_tool_active, view_rotation, navigator_visible, outline_view, pixel_grid }) => Self::Set(DrawingCanvasWindowConfigSet { vision:"
+  },
+  {
+   "id": "1.config.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "keep_tool_active: std::mem::replace(&mut post.keep_tool_active, keep_tool_active) }),",
+   "replace": "keep_tool_active: std::mem::replace(&mut post.keep_tool_active, keep_tool_active), view_rotation: std::mem::replace(&mut post.view_rotation, view_rotation), navigator_visible: std::mem::replace(&mut post.navigator_visible, navigator_visible), outline_view: std::mem::replace(&mut post.outline_view, outline_view), pixel_grid: std::mem::replace(&mut post.pixel_grid, pixel_grid) }),"
+  },
+  {
+   "id": "1.config.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "eraser_size, .. }) => {",
+   "replace": "eraser_size, view_rotation, .. }) => {"
+  },
+  {
+   "id": "1.config.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "&& DRAWING_VISION_MODES.contains(&vision.as_str())",
+   "replace": "&& DRAWING_VISION_MODES.contains(&vision.as_str()) && *view_rotation > -180.0 && *view_rotation <= 180.0"
+  },
+  {
+   "id": "1.config.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "eraser_size, keep_tool_active }) => protocol::MutationOutcome",
+   "replace": "eraser_size, keep_tool_active, view_rotation, navigator_visible, outline_view, pixel_grid }) => protocol::MutationOutcome"
+  },
+  {
+   "id": "1.config.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "                vision: (base.vision != *vision).then(|| vision.clone()),\n",
+   "replace": "                vision: (base.vision != *vision).then(|| vision.clone()),\n                view_rotation: (base.view_rotation != *view_rotation).then_some(*view_rotation),\n                navigator_visible: (base.navigator_visible != *navigator_visible).then_some(*navigator_visible),\n                outline_view: (base.outline_view != *outline_view).then_some(*outline_view),\n                pixel_grid: (base.pixel_grid != *pixel_grid).then_some(*pixel_grid),\n"
+  },
+  {
+   "id": "1.config.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "keep_tool_active: base.keep_tool_active })])",
+   "replace": "keep_tool_active: base.keep_tool_active, view_rotation: base.view_rotation, navigator_visible: base.navigator_visible, outline_view: base.outline_view, pixel_grid: base.pixel_grid })])"
+  },
+  {
+   "id": "1.config.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🦀️.rs",
+   "find": "keep_tool_active: config.keep_tool_active })))",
+   "replace": "keep_tool_active: config.keep_tool_active, view_rotation: config.view_rotation, navigator_visible: config.navigator_visible, outline_view: config.outline_view, pixel_grid: config.pixel_grid })))"
+  },
+  {
+   "id": "1.config.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "    \"keepToolActive\",\n",
+   "replace": "    \"keepToolActive\",\n    \"viewRotation\",\n    \"navigatorVisible\",\n    \"outlineView\",\n    \"pixelGrid\",\n"
+  },
+  {
+   "id": "1.config.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔣️.json",
+   "find": "    \"keepToolActive\": {\n      \"type\": \"boolean\"\n    },\n",
+   "replace": "    \"keepToolActive\": {\n      \"type\": \"boolean\"\n    },\n    \"viewRotation\": { \"type\": \"number\", \"exclusiveMinimum\": -180, \"maximum\": 180 },\n    \"navigatorVisible\": { \"type\": \"boolean\" },\n    \"outlineView\": { \"type\": \"boolean\" },\n    \"pixelGrid\": { \"type\": \"boolean\" },\n"
+  },
+  {
+   "id": "1.config.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "  keepToolActive: boolean;\n}",
+   "replace": "  keepToolActive: boolean;\n  viewRotation: number;\n  navigatorVisible: boolean;\n  outlineView: boolean;\n  pixelGrid: boolean;\n}"
+  },
+  {
+   "id": "1.config.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "eraserSize: number; keepToolActive: boolean };",
+   "replace": "eraserSize: number; keepToolActive: boolean; viewRotation: number; navigatorVisible: boolean; outlineView: boolean; pixelGrid: boolean };"
+  },
+  {
+   "id": "1.config.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "\"snapToGrid\", \"keepToolActive\"];",
+   "replace": "\"snapToGrid\", \"keepToolActive\", \"navigatorVisible\", \"outlineView\", \"pixelGrid\"];"
+  },
+  {
+   "id": "1.config.22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "\"brushThinningRestore\", \"eraserSize\"];",
+   "replace": "\"brushThinningRestore\", \"eraserSize\", \"viewRotation\"];"
+  },
+  {
+   "id": "1.config.23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "keys.length !== 22",
+   "replace": "keys.length !== 26"
+  },
+  {
+   "id": "1.config.24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "keepToolActive: row.keepToolActive as boolean };",
+   "replace": "keepToolActive: row.keepToolActive as boolean,viewRotation: row.viewRotation as number,navigatorVisible: row.navigatorVisible as boolean,outlineView: row.outlineView as boolean,pixelGrid: row.pixelGrid as boolean };"
+  },
+  {
+   "id": "1.config.25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🟦️.ts",
+   "find": "keepToolActive: mutation.keepToolActive });",
+   "replace": "keepToolActive: mutation.keepToolActive, viewRotation: mutation.viewRotation, navigatorVisible: mutation.navigatorVisible, outlineView: mutation.outlineView, pixelGrid: mutation.pixelGrid });"
+  },
+  {
+   "id": "1.config.26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🛰️.proto",
+   "find": "  bool keep_tool_active = 16;\n",
+   "replace": "  bool keep_tool_active = 16;\n  double view_rotation = 32;\n  bool navigator_visible = 33;\n  bool outline_view = 34;\n  bool pixel_grid = 35;\n"
+  },
+  {
+   "id": "1.config.27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧬️schema/🔗️.graphql",
+   "find": "  keepToolActive: Boolean!\n",
+   "replace": "  keepToolActive: Boolean!\n  viewRotation: Float!\n  navigatorVisible: Boolean!\n  outlineView: Boolean!\n  pixelGrid: Boolean!\n"
+  },
+  {
+   "id": "1.config-tests.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "    \"fitScope\": \"scene\",\n    \"fitSequence\": 0\n  },\n",
+   "replace": "    \"fitScope\": \"scene\",\n    \"fitSequence\": 0, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n  },\n"
+  },
+  {
+   "id": "1.config-tests.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "        \"fitSequence\": 0\n",
+   "replace": "        \"fitSequence\": 0, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n"
+  },
+  {
+   "id": "1.config-tests.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "    \"rulersVisible\": true,\n    \"fitScope\": \"selection\",\n    \"fitSequence\": 3\n  },\n  \"baseTransient\": {\n",
+   "replace": "    \"rulersVisible\": true,\n    \"fitScope\": \"selection\",\n    \"fitSequence\": 3, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n  },\n  \"baseTransient\": {\n"
+  },
+  {
+   "id": "1.config-tests.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "    \"fitScope\": \"selection\",\n    \"fitSequence\": 3\n  },\n",
+   "replace": "    \"fitScope\": \"selection\",\n    \"fitSequence\": 3, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n  },\n"
+  },
+  {
+   "id": "1.config-tests.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "        \"fitSequence\": 3\n",
+   "replace": "        \"fitSequence\": 3, \"viewRotation\": 0, \"navigatorVisible\": false, \"outlineView\": false, \"pixelGrid\": false\n"
+  },
+  {
+   "id": "1.config-tests.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "fit_scope: \"drawing\".into(), fit_sequence: 4 });",
+   "replace": "fit_scope: \"drawing\".into(), fit_sequence: 4, view_rotation: 30.0, navigator_visible: true, outline_view: false, pixel_grid: true });"
+  },
+  {
+   "id": "1.config-tests.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+   "find": "\"fitSequence\": 4_u64 });",
+   "replace": "\"fitSequence\": 4_u64, \"viewRotation\": 30.0, \"navigatorVisible\": true, \"outlineView\": false, \"pixelGrid\": true });"
+  },
+  {
+   "id": "1.config-tests.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🔬️window/🟦️.ts",
+   "find": "[{op:\"replace\",path:\"/viewport\",value:row.mutation.viewport},",
+   "replace": "[{op:\"replace\",path:\"/viewport\",value:row.mutation.viewport},{op:\"replace\",path:\"/viewRotation\",value:row.mutation.viewRotation},{op:\"replace\",path:\"/navigatorVisible\",value:row.mutation.navigatorVisible},{op:\"replace\",path:\"/outlineView\",value:row.mutation.outlineView},{op:\"replace\",path:\"/pixelGrid\",value:row.mutation.pixelGrid},"
+  },
+  {
+   "id": "3.transient.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": "    pub measured: String,\n}",
+   "replace": "    pub measured: String,\n    /// 🎞️ Presentation mode as `run · 65536 + page + 1`; a remainder of 0 is off, the run tells two showings apart.\n    pub presentation: u64,\n}"
+  },
+  {
+   "id": "3.transient.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": ", text_edit, measured });",
+   "replace": ", text_edit, measured, presentation });"
+  },
+  {
+   "id": "3.transient.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🦀️.rs",
+   "find": "text_edit: String, measured: String },",
+   "replace": "text_edit: String, measured: String, presentation: u64 },"
+  },
+  {
+   "id": "3.transient.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔣️.json",
+   "find": "\"textEdit\", \"measured\"],",
+   "replace": "\"textEdit\", \"measured\", \"presentation\"],"
+  },
+  {
+   "id": "3.transient.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔣️.json",
+   "find": "    \"measured\": { \"type\": \"string\" }\n",
+   "replace": "    \"measured\": { \"type\": \"string\" },\n    \"presentation\": { \"type\": \"integer\", \"minimum\": 0 }\n"
+  },
+  {
+   "id": "3.transient.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🟦️.ts",
+   "find": "  measured: string;\n}",
+   "replace": "  measured: string;\n  presentation: number;\n}"
+  },
+  {
+   "id": "3.transient.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🟦️.ts",
+   "find": "\"tracePointerPendingWork\", \"styleClipboard\", \"textEdit\", \"measured\"] as const;",
+   "replace": "\"tracePointerPendingWork\", \"presentation\", \"styleClipboard\", \"textEdit\", \"measured\"] as const;"
+  },
+  {
+   "id": "3.transient.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🛰️.proto",
+   "find": "  string text_edit = 6;\n",
+   "replace": "  string text_edit = 6;\n  uint64 presentation = 7;\n"
+  },
+  {
+   "id": "3.transient.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🫧️transient/🧬️schema/🔗️.graphql",
+   "find": "  textEdit: String!\n",
+   "replace": "  textEdit: String!\n  presentation: Int!\n"
+  },
+  {
+   "id": "3.transient-tests.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "    \"tracePointerPendingWork\": 0,\n",
+   "replace": "    \"presentation\": 0, \"tracePointerPendingWork\": 0,\n"
+  },
+  {
+   "id": "3.transient-tests.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "    \"tracePointerCompletedWork\": 8,\n    \"tracePointerPendingWork\": 3,\n    \"styleClipboard\": \"\",\n",
+   "replace": "    \"tracePointerCompletedWork\": 8,\n    \"presentation\": 0, \"tracePointerPendingWork\": 3,\n    \"styleClipboard\": \"\",\n"
+  },
+  {
+   "id": "3.transient-tests.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "      \"tracePointerCompletedWork\": 8,\n      \"tracePointerPendingWork\": 3,\n      \"styleClipboard\": \"\",\n",
+   "replace": "      \"tracePointerCompletedWork\": 8,\n      \"presentation\": 0, \"tracePointerPendingWork\": 3,\n      \"styleClipboard\": \"\",\n"
+  },
+  {
+   "id": "3.transient-tests.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json",
+   "find": "          \"tracePointerPendingWork\": 3,\n",
+   "replace": "          \"presentation\": 0, \"tracePointerPendingWork\": 3,\n"
+  },
+  {
+   "id": "1.pointer.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-value = { workspace = true }\n",
+   "replace": "semio-framework-canvas-camera = { path = \"../../../../../../../../../../../🧰️framework/🔨️modules/🖼️canvas/📷️camera/📦️packages/🦀️rust\" }\nsemio-framework-value = { workspace = true }\n"
+  },
+  {
+   "id": "1.pointer.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "use semio_plugin::{NoConfig, NoConfigMutation};\n",
+   "replace": "pub use semio_framework_canvas_camera::rotation as view_rotation;\n\n/// 🔲️ The corners, in the document, of the screen-upright rectangle from `start` to `end` in a view turned by `rotation`.\npub fn view_rectangle(start: [f64; 2], end: [f64; 2], rotation: f64) -> [[f64; 2]; 4] {\n    let [c, s] = view_rotation::rotation_basis(rotation);\n    let turn = |[x, y]: [f64; 2]| [c * x - s * y, s * x + c * y];\n    let (a, b) = (turn(start), turn(end));\n    [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(|[x, y]| [c * x + s * y, c * y - s * x])\n}\nuse semio_plugin::{NoConfig, NoConfigMutation};\n"
+  },
+  {
+   "id": "1.pointer.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": "pub fn canvas_point_to_world(viewport: &store::Viewport2d, x: f64, y: f64, viewport_w: f64, viewport_h: f64) -> (f64, f64) {\n    let zoom = viewport.zoom.max(0.01);\n    ((x - viewport_w * 0.5) / zoom + viewport.x, (y - viewport_h * 0.5) / zoom + viewport.y)\n}",
+   "replace": "pub fn canvas_point_to_world(config: &DrawingCanvasWindowConfig, x: f64, y: f64, viewport_w: f64, viewport_h: f64) -> (f64, f64) {\n    let viewport = &config.viewport;\n    let camera = crate::view_rotation::RotatedCamera { x: viewport.x, y: viewport.y, zoom: viewport.zoom.max(0.01), rotation: config.view_rotation };\n    let [x, y] = crate::view_rotation::screen_to_world(&camera, [viewport_w, viewport_h], [x, y]);\n    (x, y)\n}"
+  },
+  {
+   "id": "1.pointer.4",
+   "splitNote": "2026-12-23, aae0: the lasso polygon is in the gesture crate now and the session reads it from another crate, so both methods are pub.",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": "    pub fn as_slice(&self) -> &[[f64;2]] { &self.points[..self.len] }",
+   "replace": "    pub fn as_slice(&self) -> &[[f64;2]] { &self.points[..self.len] }\n    pub fn quad(corners: [[f64;2];4]) -> Self {\n        let mut polygon=Self { points: [[0.0;2];DRAWING_GESTURE_PREVIEW_POINT_CAPACITY],len: 4 };\n        polygon.points[..4].copy_from_slice(&corners);\n        polygon\n    }"
+  },
+  {
+   "id": "1.pointer.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🦀️.rs",
+   "find": "    let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);\n",
+   "replace": "    let (world_x, world_y) = canvas_point_to_world(&session.window_config, payload.x, payload.y, payload.width, payload.height);\n"
+  },
+  {
+   "id": "1.pointer.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        let (x,y)=canvas_point_to_world(&self.window_config.viewport,x,y,payload.width,payload.height);\n",
+   "replace": "        let (x,y)=canvas_point_to_world(&self.window_config,x,y,payload.width,payload.height);\n"
+  },
+  {
+   "id": "1.pointer.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️canvas-pointer-move/🦀️.rs",
+   "find": "    let [x, y] = payload.last_sample();\n    let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);\n    if session.tool.at_rest() {\n",
+   "replace": "    let [x, y] = payload.last_sample();\n    let (world_x, world_y) = canvas_point_to_world(&session.window_config, x, y, payload.width, payload.height);\n    if session.tool.at_rest() {\n"
+  },
+  {
+   "id": "1.pointer.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️canvas-pointer-move/🦀️.rs",
+   "find": "        let samples = payload.samples_or_last().into_iter().map(|[x, y]| canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height).into()).collect();\n",
+   "replace": "        let samples = payload.samples_or_last().into_iter().map(|[x, y]| canvas_point_to_world(&session.window_config, x, y, payload.width, payload.height).into()).collect();\n"
+  },
+  {
+   "id": "1.pointer.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️canvas-pointer-move/🦀️.rs",
+   "find": "            let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);\n",
+   "replace": "            let (world_x, world_y) = canvas_point_to_world(&session.window_config, x, y, payload.width, payload.height);\n"
+  },
+  {
+   "id": "1.pointer.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⬆️canvas-pointer-up/🦀️.rs",
+   "find": "    let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);\n",
+   "replace": "    let (world_x, world_y) = canvas_point_to_world(&session.window_config, payload.x, payload.y, payload.width, payload.height);\n"
+  },
+  {
+   "id": "1.pointer.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            if active_utility_id==\"eyedropper\" {\n                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport,pointer.x,pointer.y,pointer.width,pointer.height);\n                let tolerance = session.pick_pixels() / session.window_config.viewport.zoom.max(1e-6);\n",
+   "replace": "            if active_utility_id==\"eyedropper\" {\n                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config,pointer.x,pointer.y,pointer.width,pointer.height);\n                let tolerance = session.pick_pixels() / session.window_config.viewport.zoom.max(1e-6);\n"
+  },
+  {
+   "id": "1.pointer.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport,pointer.x,pointer.y,pointer.width,pointer.height);\n",
+   "replace": "                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config,pointer.x,pointer.y,pointer.width,pointer.height);\n"
+  },
+  {
+   "id": "1.pointer.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);\n",
+   "replace": "                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config, x, y, payload.width, payload.height);\n"
+  },
+  {
+   "id": "1.pointer.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport,x,y,pointer.width,pointer.height);\n",
+   "replace": "                let (x,y) = canvas_pointer_down::canvas_point_to_world(&session.window_config,x,y,pointer.width,pointer.height);\n"
+  },
+  {
+   "id": "1.pointer.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            DrawingCommand::CanvasPointerUp(payload) => {\n                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);\n                let pointer = canvas_pointer_down::DrawingPointer { utility: session.active_utility_id.clone(), world: [world_x, world_y], shift: payload.shift, alt: payload.alt, ctrl: payload.ctrl, meta: payload.meta };\n",
+   "replace": "            DrawingCommand::CanvasPointerUp(payload) => {\n                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config, payload.x, payload.y, payload.width, payload.height);\n                let pointer = canvas_pointer_down::DrawingPointer { utility: session.active_utility_id.clone(), world: [world_x, world_y], shift: payload.shift, alt: payload.alt, ctrl: payload.ctrl, meta: payload.meta };\n"
+  },
+  {
+   "id": "1.pointer.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);\n",
+   "replace": "                let (world_x, world_y) = canvas_pointer_down::canvas_point_to_world(&session.window_config, payload.x, payload.y, payload.width, payload.height);\n"
+  },
+  {
+   "id": "1.pointer.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/👆️pointer-laws/🦀️.rs",
+   "find": "    let expected = canvas_pointer_down::canvas_point_to_world(&session.window_config.viewport, 460.0, 360.0, 800.0, 600.0);\n",
+   "replace": "    let expected = canvas_pointer_down::canvas_point_to_world(&session.window_config, 460.0, 360.0, 800.0, 600.0);\n"
+  },
+  {
+   "id": "1.pointer-tests.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "canvas_pointer_down::canvas_point_to_world(&camera, 420.0, 310.0, 800.0, 600.0);",
+   "replace": "canvas_pointer_down::canvas_point_to_world(&config::DrawingCanvasWindowConfig { viewport: camera, ..Default::default() }, 420.0, 310.0, 800.0, 600.0);"
+  },
+  {
+   "id": "1.pointer.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "TracePointerJob::new_lasso(&document, LassoPolygon::from_points(&context.points, end)) } else { TracePointerJob::new_marquee(",
+   "replace": "TracePointerJob::new_lasso(&document, LassoPolygon::from_points(&context.points, end)) } else if self.window_config.view_rotation != 0.0 { TracePointerJob::new_lasso(&document, LassoPolygon::quad(view_rectangle(context.start, end, self.window_config.view_rotation))) } else { TracePointerJob::new_marquee("
+  },
+  {
+   "id": "1.pointer.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧲️snapping/🦀️.rs",
+   "find": "        [viewport.x - across, viewport.y - down, viewport.x + across, viewport.y + down]",
+   "replace": "        if self.window_config.view_rotation != 0.0 {\n            let camera = crate::view_rotation::RotatedCamera { x: viewport.x, y: viewport.y, zoom, rotation: self.window_config.view_rotation };\n            return crate::view_rotation::visible_bounds(&camera, [width * (1.0 + 2.0 * margin), height * (1.0 + 2.0 * margin)]);\n        }\n        [viewport.x - across, viewport.y - down, viewport.x + across, viewport.y + down]"
+  },
+  {
+   "id": "4.outline.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "        if let Some(query) = session.point_query.as_mut() {\n",
+   "replace": "        if let Some(query) = session.point_query.as_mut() {\n            query.cursor.outline = session.window_config.outline_view;\n"
+  },
+  {
+   "id": "4.outline.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "    PublishPick {next:usize},\n}",
+   "replace": "    PublishPick {next:usize},\n    OutlinePick {remaining:usize},\n}"
+  },
+  {
+   "id": "4.outline.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "    pick:Option<PreparedScenePickJob>,\n",
+   "replace": "    pick:Option<PreparedScenePickJob>,\n    pub outline:bool,\n    probe:Option<semio_s_artifact_draw_drawing_geometry::outline_view::OutlineProbe>,\n"
+  },
+  {
+   "id": "4.outline.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "cache_identity:None,pick:None,failure:None,",
+   "replace": "cache_identity:None,pick:None,outline:false,probe:None,failure:None,"
+  },
+  {
+   "id": "4.outline.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "                    TracePointerWork::Pick=>{\n                        if self.pick.is_none(){",
+   "replace": "                    TracePointerWork::Pick=>{\n                        if self.outline{self.push_work(TracePointerWork::OutlinePick{remaining:scene.plan.nodes.len()});}\n                        else if self.pick.is_none(){"
+  },
+  {
+   "id": "4.outline.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "                    TracePointerWork::PublishPick{next}=>{",
+   "replace": "                    TracePointerWork::OutlinePick{remaining}=>{\n                        use semio_s_artifact_draw_drawing_geometry::outline_view::{image_outline,OutlineProbe};\n                        if remaining==0{return Ok(());}\n                        let index=remaining-1;let node=&scene.plan.nodes[index];\n                        let shown=semio_s_artifact_draw_drawing_scene::view::view(&scene.plan,node).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?.filter(|shown|shown.visible&&node.locked_ancestors==0);\n                        let Some(shown)=shown else{self.probe=None;self.push_work(TracePointerWork::OutlinePick{remaining:index});return Ok(());};\n                        let polygon=if let Some(lasso)=&self.lasso{Some(lasso.as_slice().to_vec())}else{self.marquee.map(|(a,b,_)|vec![a,[b[0],a[1]],b,[a[0],b[1]]])};\n                        let(point,tolerance,area)=(self.world,self.tolerance,polygon.is_some());\n                        let probe=self.probe.get_or_insert_with(||polygon.map_or_else(||OutlineProbe::point(point,tolerance.max(1e-6),shown.transform),OutlineProbe::polygon));\n                        let image=shown.image.map(|(_,width,height)|image_outline([width,height]));\n                        let Some(hit)=probe.advance(shown.transform,image.as_deref().unwrap_or(&shown.segments))else{self.push_work(TracePointerWork::OutlinePick{remaining});return Ok(());};\n                        self.probe=None;\n                        if hit{\n                            let path=TracePath::from_source(&node.source_path).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"Invalid prepared layer address\"))?;\n                            if area{self.node_bytes+=node.id.len();if self.node_bytes>DRAWING_QUERY_TARGET_BYTES||self.hits.try_push(node.id.clone()).is_err(){return Err(selection_capacity());}}\n                            else{if self.best.as_ref().is_none_or(|best|best.generality<4){let _=self.hits.try_push(node.id.clone());self.best=Some(TracePickCandidate{generality:2,layer_id:node.id.clone(),image_key:match &node.content{semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Image{asset,..}=>Some(asset.clone()),_=>None},path});}return Ok(());}\n                        }\n                        self.push_work(TracePointerWork::OutlinePick{remaining:index});\n                    }\n                    TracePointerWork::PublishPick{next}=>{"
+  },
+  {
+   "id": "4.outline.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "    pub manifest: CanvasManifest,\n",
+   "replace": "    pub manifest: CanvasManifest,\n    outline: bool,\n"
+  },
+  {
+   "id": "4.outline.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "fn root_group(scene: Option<&PreparedScene>, root: usize) -> UiAssemblyResult<CanvasRecordGroup> {",
+   "replace": "fn root_group(scene: Option<&PreparedScene>, root: usize, outline: bool) -> UiAssemblyResult<CanvasRecordGroup> {"
+  },
+  {
+   "id": "4.outline.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "group.records.push_str(&semio_framework_pack_json::to_json_string(&canvas_record(&node)));",
+   "replace": "let record = if outline {\n            let Some(line) = outline_record(&node) else { continue };\n            line\n        } else {\n            canvas_record(&node)\n        };\n        group.records.push_str(&semio_framework_pack_json::to_json_string(&record));"
+  },
+  {
+   "id": "4.outline.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "/// 🧱️ The records of one root,",
+   "replace": "/// 🩻️ The hairline record of one node in the outline view: theme ink, one screen pixel, no paint, effects or masks.\nfn outline_record(node: &semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode<'_>) -> Option<DslValue> {\n    let source = OutlineSource { id: node.id, transform: node.transform, segments: &node.segments, image: node.image.map(|(_, width, height)| [width, height]), visible: node.visible };\n    let line = outline_node(&source)?;\n    let text = |value: &str| DslValue::String(value.to_string());\n    Some(DslValue::object([\n        (\"id\".to_string(), text(&line.id)),\n        (\"transform\".to_string(), semio_framework_value::ToValue::to_value(&line.transform.to_vec())),\n        (\"segments\".to_string(), semio_framework_value::ToValue::to_value(&line.segments)),\n        (\"stroke\".to_string(), DslValue::object([(\"ink\".to_string(), DslValue::object([(\"role\".to_string(), text(\"foreground\"))])), (\"width\".to_string(), DslValue::float(OUTLINE_WIDTH_PX)), (\"screenSpace\".to_string(), DslValue::Bool(true))])),\n        (\"opacity\".to_string(), DslValue::float(1.0)),\n        (\"blendMode\".to_string(), text(\"normal\")),\n        (\"visible\".to_string(), DslValue::Bool(true)),\n    ]))\n}\n\n/// 🧱️ The records of one root,"
+  },
+  {
+   "id": "4.outline.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "use super::outline::OutlineIndex;\n",
+   "replace": "use super::outline::OutlineIndex;\nuse semio_s_artifact_draw_drawing_geometry::outline_view::{outline_node, OutlineSource, OUTLINE_WIDTH_PX};\n"
+  },
+  {
+   "id": "4.outline.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "groups.push((root + ROOTS, root_group(scene, root)?));",
+   "replace": "groups.push((root + ROOTS, root_group(scene, root, self.outline)?));"
+  },
+  {
+   "id": "4.outline.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "groups.push(root_group(scene, root)?);",
+   "replace": "groups.push(root_group(scene, root, self.outline)?);"
+  },
+  {
+   "id": "4.outline.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🗺️window-picture/🦀️.rs",
+   "find": "    /// 🧠️ Brings the outline index and the root extents",
+   "replace": "    /// 🩻️ Switches the outline view; every root is taken in again after a change.\n    pub fn set_outline(&mut self, outline: bool) {\n        if self.outline != outline {\n            self.outline = outline;\n            self.build = None;\n            self.manifest = CanvasManifest::default();\n        }\n    }\n\n    /// 🧠️ Brings the outline index and the root extents"
+  },
+  {
+   "id": "4.render.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    picture.derive(prepared,changes.as_ref(),document);\n",
+   "replace": "    picture.set_outline(config.outline_view);\n    picture.derive(prepared,changes.as_ref(),document);\n"
+  },
+  {
+   "id": "4.render.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if config.grid_visible { meta.push((\"grid\".to_string(),",
+   "replace": "    let presenting=preview.presentation.map(|value|(value,(value%65536).saturating_sub(1) as usize));\n    let view_rotation=if presenting.is_some() {0.0} else {config.view_rotation};\n    meta.push((\"viewRotation\".to_string(), DslValue::float(view_rotation)));\n    if presenting.is_some() { meta.push((\"keyCapture\".to_string(), DslValue::Bool(true))); }\n    if config.navigator_visible&&presenting.is_none() { meta.push((\"navigator\".to_string(), DslValue::Bool(true))); }\n    if config.grid_visible&&presenting.is_none() { meta.push((\"grid\".to_string(),"
+  },
+  {
+   "id": "4.render.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if config.rulers_visible { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }",
+   "replace": "    if config.rulers_visible&&view_rotation==0.0&&presenting.is_none() { meta.push((\"rulers\".to_string(), DslValue::Bool(true))); }"
+  },
+  {
+   "id": "4.render.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "        } else { vec![PathSegment::Move { to: [x, y] }, PathSegment::Line { to: [x + width, y] },",
+   "replace": "        } else if config.view_rotation != 0.0 {\n            let [a,b,c,d]=crate::view_rectangle(ctx.start, ctx.cursor, config.view_rotation);\n            vec![PathSegment::Move { to: a }, PathSegment::Line { to: b }, PathSegment::Line { to: c }, PathSegment::Line { to: d }, PathSegment::Close]\n        } else { vec![PathSegment::Move { to: [x, y] }, PathSegment::Line { to: [x + width, y] },"
+  },
+  {
+   "id": "4.render.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    let mut scene=Canvas2dScene::base(config.viewport.x,config.viewport.y,config.viewport.zoom,String::new());\n    scene.overlay_layers_json",
+   "replace": "    if config.pixel_grid&&presenting.is_none() { records.extend(pixel_grid_records(&artboard,&config.viewport)); }\n    if presenting.is_some() {\n        records.retain(|record|matches!(record,DslValue::Object(fields) if fields.iter().any(|(key,value)|key==\"role\"&&matches!(value,DslValue::String(role) if role==\"meta\"))));\n        let far=DRAWING_VEIL_EXTENT;\n        let ring=|[a,b,c,d]:[[f64;2];4]|[PathSegment::Move {to:a},PathSegment::Line {to:b},PathSegment::Line {to:c},PathSegment::Line {to:d},PathSegment::Close];\n        let page=[[0.0,0.0],[artboard.width,0.0],[artboard.width,artboard.height],[0.0,artboard.height]];\n        let veil=[ring([[-far,-far],[far,-far],[far,far],[-far,far]]),ring(page)].concat();\n        records.push(overlay_record(\"overlay:presentation\",[1.0,0.0,0.0,1.0,0.0,0.0],&veil,Some([0.0,0.0,0.0,1.0]),[0.0;4],0.0));\n    }\n    let mut scene=Canvas2dScene::base(config.viewport.x,config.viewport.y,config.viewport.zoom,String::new());\n    scene.overlay_layers_json"
+  },
+  {
+   "id": "4.render.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "    if !config.framed{\n",
+   "replace": "    if let Some((value,page))=presenting {\n        let pages=semio_s_artifact_draw_drawing_geometry::presentation::presentation_pages(&[[0.0,0.0,artboard.width,artboard.height]],None);\n        let bounds=pages[page.min(pages.len()-1)];\n        scene.framing=Some(semio_plugin::Canvas2dFraming{revision:0xC000_0000|(value as u32&0x3fff_ffff),bounds,padding:semio_s_artifact_draw_drawing_geometry::presentation::PRESENTATION_PADDING_PX});\n    } else if !config.framed{\n"
+  },
+  {
+   "id": "4.render.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs",
+   "find": "fn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {",
+   "replace": "fn pixel_grid_records(artboard: &DrawingArtboard, viewport: &store::Viewport2d) -> Option<DslValue> {\n    use semio_s_artifact_draw_drawing_geometry::pixel_grid::{pixel_grid_lines, PIXEL_GRID_CAPACITY};\n    let reach = PIXEL_GRID_CAPACITY as f64 / 2.0 - 1.0;\n    let span = |centre: f64, length: f64| ((centre - reach).max(0.0), (centre + reach).min(length));\n    let ((left, right), (top, bottom)) = (span(viewport.x, artboard.width), span(viewport.y, artboard.height));\n    let line = |from: [f64; 2], to: [f64; 2]| [PathSegment::Move { to: from }, PathSegment::Line { to }];\n    let mut segments: Vec<PathSegment> = pixel_grid_lines(left, right, viewport.zoom).into_iter().flat_map(|x| line([x, top], [x, bottom])).collect();\n    segments.extend(pixel_grid_lines(top, bottom, viewport.zoom).into_iter().flat_map(|y| line([left, y], [right, y])));\n    (!segments.is_empty()).then(|| overlay_record(\"overlay:pixel-grid\", [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &segments, None, DRAWING_ARTBOARD_STROKE, 1.0 / viewport.zoom))\n}\n\nfn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {"
+  },
+  {
+   "id": "7.options.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/☑️options/📏️guides/🦀️.rs",
+   "find": "on_change: guide_action(\"setRulersVisible\") },\n",
+   "replace": "on_change: guide_action(\"setRulersVisible\") },\n            WindowMeasure::Toggle { id: \"drawing-play-measures.pixel-grid\".into(), icon_id: \"layout-grid\".into(), label: Some(labels.pixel_grid.into()), pressed: config.pixel_grid, text: None, on_change: guide_action(\"setPixelGrid\") },\n            WindowMeasure::Toggle { id: \"drawing-play-measures.outline-view\".into(), icon_id: \"spline\".into(), label: Some(labels.outline_view.into()), pressed: config.outline_view, text: None, on_change: guide_action(\"setOutlineView\") },\n            WindowMeasure::Toggle { id: \"drawing-play-measures.navigator\".into(), icon_id: \"focus\".into(), label: Some(labels.navigator.into()), pressed: config.navigator_visible, text: None, on_change: guide_action(\"setNavigatorVisible\") },\n"
+  },
+  {
+   "id": "3.preview.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "    pub text_edit: Option<DrawingTextEdit>,\n    /// ✂️ The image being cropped",
+   "replace": "    pub text_edit: Option<DrawingTextEdit>,\n    /// 🎞️ The window's presentation state while it presents.\n    pub presentation: Option<u64>,\n    /// ✂️ The image being cropped"
+  },
+  {
+   "id": "3.preview.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "measure: None, instance: 0, text_path, peers: Vec::new(),",
+   "replace": "presentation: None, measure: None, instance: 0, text_path, peers: Vec::new(),"
+  },
+  {
+   "id": "3.preview.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);\n",
+   "replace": "        preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);\n        preview.presentation=Some(canvas_window::transient::current(transient).presentation).filter(|value|value%65536!=0);\n"
+  },
+  {
+   "id": "3.preview.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "text_edit:preview.text_edit.clone(),..Default::default()}",
+   "replace": "text_edit:preview.text_edit.clone(),presentation:preview.presentation,..Default::default()}"
+  },
+  {
+   "id": "5.commands.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view-window/🦀️.rs",
+   "find": "        \"setRulersVisible\" => config.rulers_visible = pressed.unwrap_or(!config.rulers_visible),\n",
+   "replace": "        \"setRulersVisible\" => config.rulers_visible = pressed.unwrap_or(!config.rulers_visible),\n        \"rotateViewLeft\" => config.view_rotation = normalise_rotation(config.view_rotation - ROTATION_SNAP_DEGREES),\n        \"rotateViewRight\" => config.view_rotation = normalise_rotation(config.view_rotation + ROTATION_SNAP_DEGREES),\n        \"resetViewRotation\" => config.view_rotation = 0.0,\n        \"setViewRotation\" => config.view_rotation = normalise_rotation(value.ok_or_else(|| Fault::from(\"drawing.input.view-rotation\"))?),\n        \"setOutlineView\" => config.outline_view = pressed.unwrap_or(!config.outline_view),\n        \"setNavigatorVisible\" => config.navigator_visible = pressed.unwrap_or(!config.navigator_visible),\n        \"setPixelGrid\" => config.pixel_grid = pressed.unwrap_or(!config.pixel_grid),\n"
+  },
+  {
+   "id": "5.commands.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view-window/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_tool::DrawingSession;\n",
+   "replace": "use semio_s_artifact_draw_drawing_editor_tool::DrawingSession;\nuse semio_s_artifact_draw_drawing_editor_tool::view_rotation::{normalise_rotation, ROTATION_SNAP_DEGREES};\n"
+  },
+  {
+   "id": "5.commands.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view-window/🦀️.rs",
+   "find": "view_command!(set_rulers_visible, SetRulersVisible, \"rulers-visible\", pressed: Option<bool>);\n",
+   "replace": "view_command!(set_rulers_visible, SetRulersVisible, \"rulers-visible\", pressed: Option<bool>);\nview_command!(rotate_view_left, RotateViewLeft, \"rotate-view-left\");\nview_command!(rotate_view_right, RotateViewRight, \"rotate-view-right\");\nview_command!(reset_view_rotation, ResetViewRotation, \"reset-view-rotation\");\nview_command!(set_view_rotation, SetViewRotation, \"view-rotation\", rotation: Option<f64>);\nview_command!(set_outline_view, SetOutlineView, \"outline-view\", pressed: Option<bool>);\nview_command!(set_navigator_visible, SetNavigatorVisible, \"navigator-visible\", pressed: Option<bool>);\nview_command!(set_pixel_grid, SetPixelGrid, \"pixel-grid\", pressed: Option<bool>);\n"
+  },
+  {
+   "id": "5.commands.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "find": "pub mod view_window;\n",
+   "replace": "pub mod view_window;\n#[path = \"🎞️presentation/🦀️.rs\"]\npub mod presentation;\n"
+  },
+  {
+   "id": "5.commands.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "set_rulers_visible, set_grid_spacing};\n",
+   "replace": "set_rulers_visible, set_grid_spacing, rotate_view_left, rotate_view_right, reset_view_rotation, set_view_rotation, set_outline_view, set_navigator_visible, set_pixel_grid};\nuse semio_s_artifact_draw_drawing_editor_commands::presentation::{start_presentation, exit_presentation, presentation_next, presentation_previous, presentation_input};\n"
+  },
+  {
+   "id": "5.commands.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "    }\n}\n\n// 🧷️ `app_commands!`",
+   "replace": "        \"rotateViewLeft\" as \"rotate-view-left\" => rotate_view_left::RotateViewLeft,\n        \"rotateViewRight\" as \"rotate-view-right\" => rotate_view_right::RotateViewRight,\n        \"resetViewRotation\" as \"reset-view-rotation\" => reset_view_rotation::ResetViewRotation,\n        \"setViewRotation\" as \"view-rotation\" => set_view_rotation::SetViewRotation,\n        \"setOutlineView\" as \"outline-view\" => set_outline_view::SetOutlineView,\n        \"setNavigatorVisible\" as \"navigator-visible\" => set_navigator_visible::SetNavigatorVisible,\n        \"setPixelGrid\" as \"pixel-grid\" => set_pixel_grid::SetPixelGrid,\n        \"startPresentation\" as \"start-presentation\" => start_presentation::StartPresentation,\n        \"exitPresentation\" as \"exit-presentation\" => exit_presentation::ExitPresentation,\n        \"presentationNext\" as \"presentation-next\" => presentation_next::PresentationNext,\n        \"presentationPrevious\" as \"presentation-previous\" => presentation_previous::PresentationPrevious,\n        \"presentationInput\" as \"presentation-input\" => presentation_input::PresentationInput,\n    }\n}\n\n// 🧷️ `app_commands!`"
+  },
+  {
+   "id": "5.commands.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    \"textEditCancel\",\n",
+   "replace": "    \"textEditCancel\",\n    \"rotateViewLeft\",\n    \"rotateViewRight\",\n    \"resetViewRotation\",\n    \"setViewRotation\",\n    \"setOutlineView\",\n    \"setNavigatorVisible\",\n    \"setPixelGrid\",\n    \"startPresentation\",\n    \"exitPresentation\",\n    \"presentationNext\",\n    \"presentationPrevious\",\n    \"presentationInput\",\n"
+  },
+  {
+   "id": "5.commands.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setGridSpacing\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setGridSpacing\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"rotateViewLeft\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"rotateViewRight\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"resetViewRotation\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setViewRotation\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setOutlineView\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setNavigatorVisible\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"setPixelGrid\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"startPresentation\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"exitPresentation\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"presentationNext\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"presentationPrevious\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"presentationInput\", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },\n"
+  },
+  {
+   "id": "5.commands.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "DrawingCommand::SetGridSpacing(_) | DrawingCommand::SetToolOption(_)",
+   "replace": "DrawingCommand::SetGridSpacing(_) | DrawingCommand::RotateViewLeft(_) | DrawingCommand::RotateViewRight(_) | DrawingCommand::ResetViewRotation(_) | DrawingCommand::SetViewRotation(_) | DrawingCommand::SetOutlineView(_) | DrawingCommand::SetNavigatorVisible(_) | DrawingCommand::SetPixelGrid(_) | DrawingCommand::StartPresentation(_) | DrawingCommand::ExitPresentation(_) | DrawingCommand::PresentationNext(_) | DrawingCommand::PresentationPrevious(_) | DrawingCommand::PresentationInput(_) | DrawingCommand::SetToolOption(_)"
+  },
+  {
+   "id": "5.commands.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) => {",
+   "replace": "DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) | DrawingCommand::RotateViewLeft(_) | DrawingCommand::RotateViewRight(_) | DrawingCommand::ResetViewRotation(_) | DrawingCommand::SetViewRotation(_) | DrawingCommand::SetOutlineView(_) | DrawingCommand::SetNavigatorVisible(_) | DrawingCommand::SetPixelGrid(_) => {"
+  },
+  {
+   "id": "5.commands.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "                    DrawingCommand::SetGridSpacing(payload) => (None, Some(payload.value)),\n",
+   "replace": "                    DrawingCommand::SetGridSpacing(payload) => (None, Some(payload.value)),\n                    DrawingCommand::SetViewRotation(payload) => (None, payload.rotation),\n                    DrawingCommand::SetOutlineView(payload) => (payload.pressed, None),\n                    DrawingCommand::SetNavigatorVisible(payload) => (payload.pressed, None),\n                    DrawingCommand::SetPixelGrid(payload) => (payload.pressed, None),\n"
+  },
+  {
+   "id": "5.commands.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "            DrawingCommand::EngagementInput(payload) => {\n",
+   "replace": "            DrawingCommand::StartPresentation(_) | DrawingCommand::ExitPresentation(_) | DrawingCommand::PresentationNext(_) | DrawingCommand::PresentationPrevious(_) | DrawingCommand::PresentationInput(_) => {\n                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"drawing-canvas-window-required\"))?;\n                let key = match input.command { DrawingCommand::PresentationInput(payload) => Some(payload), _ => None };\n                let next = semio_s_artifact_draw_drawing_editor_commands::presentation::apply(session.window_transient.presentation, input.command.command_id(), key, 1);\n                if next != session.window_transient.presentation {\n                    session.window_transient.presentation = next;\n                    transient = Some(canvas_window::transient::addressed(view, session.window_transient)?);\n                }\n            }\n            DrawingCommand::EngagementInput(payload) => {\n"
+  },
+  {
+   "id": "5.commands.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "                config.viewport = payload.camera;\n                config.framed = true;\n                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);\n",
+   "replace": "                config.viewport = payload.camera;\n                config.framed = true;\n                if session.window_transient.presentation % 65536 == 0 { emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?); }\n"
+  },
+  {
+   "id": "5.commands.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "\"textEditCommit\", \"textEditCancel\",",
+   "replace": "\"textEditCommit\", \"textEditCancel\", \"rotateViewLeft\", \"rotateViewRight\", \"resetViewRotation\", \"setViewRotation\", \"setOutlineView\", \"setNavigatorVisible\", \"setPixelGrid\", \"startPresentation\", \"exitPresentation\", \"presentationNext\", \"presentationPrevious\", \"presentationInput\","
+  },
+  {
+   "id": "5.commands.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🧫️fixtures/🧪️publication-authority/🔣️.json",
+   "find": "        {\n          \"id\": \"textEditCancel\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n",
+   "replace": "        {\n          \"id\": \"textEditCancel\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n        {\n          \"id\": \"rotateViewLeft\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"rotateViewRight\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"resetViewRotation\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"setViewRotation\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"setOutlineView\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"setNavigatorVisible\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"setPixelGrid\",\n          \"lanes\": [\n            \"window-config\"\n          ]\n        },\n        {\n          \"id\": \"startPresentation\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n        {\n          \"id\": \"exitPresentation\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n        {\n          \"id\": \"presentationNext\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n        {\n          \"id\": \"presentationPrevious\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n        {\n          \"id\": \"presentationInput\",\n          \"lanes\": [\n            \"window-transient\"\n          ]\n        },\n"
+  },
+  {
+   "id": "5.commands.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ]\n}\n\n#[test]\nfn drawing_action_brid",
+   "replace": "        DrawingCommand::RotateViewLeft(semio_s_artifact_draw_drawing_editor_commands::view_window::rotate_view_left::RotateViewLeft {}),\n        DrawingCommand::RotateViewRight(semio_s_artifact_draw_drawing_editor_commands::view_window::rotate_view_right::RotateViewRight {}),\n        DrawingCommand::ResetViewRotation(semio_s_artifact_draw_drawing_editor_commands::view_window::reset_view_rotation::ResetViewRotation {}),\n        DrawingCommand::SetViewRotation(semio_s_artifact_draw_drawing_editor_commands::view_window::set_view_rotation::SetViewRotation { rotation: Some(30.0) }),\n        DrawingCommand::SetOutlineView(semio_s_artifact_draw_drawing_editor_commands::view_window::set_outline_view::SetOutlineView { pressed: None }),\n        DrawingCommand::SetNavigatorVisible(semio_s_artifact_draw_drawing_editor_commands::view_window::set_navigator_visible::SetNavigatorVisible { pressed: None }),\n        DrawingCommand::SetPixelGrid(semio_s_artifact_draw_drawing_editor_commands::view_window::set_pixel_grid::SetPixelGrid { pressed: None }),\n        DrawingCommand::StartPresentation(semio_s_artifact_draw_drawing_editor_commands::presentation::start_presentation::StartPresentation {}),\n        DrawingCommand::ExitPresentation(semio_s_artifact_draw_drawing_editor_commands::presentation::exit_presentation::ExitPresentation {}),\n        DrawingCommand::PresentationNext(semio_s_artifact_draw_drawing_editor_commands::presentation::presentation_next::PresentationNext {}),\n        DrawingCommand::PresentationPrevious(semio_s_artifact_draw_drawing_editor_commands::presentation::presentation_previous::PresentationPrevious {}),\n        DrawingCommand::PresentationInput(semio_s_artifact_draw_drawing_editor_commands::presentation::presentation_input::PresentationInput { key: Some(\"End\".into()), shift: None, x: None, width: None, button: None }),\n    ]\n}\n\n#[test]\nfn drawing_action_brid"
+  },
+  {
+   "id": "5.commands.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ];\n    assert_eq!(every_command().len(), expected_keywords.len()",
+   "replace": "        \"rotate-view-left\",\n        \"rotate-view-right\",\n        \"reset-view-rotation\",\n        \"view-rotation\",\n        \"outline-view\",\n        \"navigator-visible\",\n        \"pixel-grid\",\n        \"start-presentation\",\n        \"exit-presentation\",\n        \"presentation-next\",\n        \"presentation-previous\",\n        \"presentation-input\",\n    ];\n    assert_eq!(every_command().len(), expected_keywords.len()"
+  },
+  {
+   "id": "5.commands.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_interactive_job(\"setRulersVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": "            .action_interactive_job(\"setRulersVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"rotateViewLeft\", LocalizedLabel::native(\"Rotate View Left\", \"Ansicht nach links drehen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Turns the view of this canvas window 15 degrees anticlockwise; the drawing does not change.\",\n                    \"Dreht die Ansicht dieses Fensters um 15 Grad gegen den Uhrzeigersinn; die Zeichnung bleibt unverändert.\",\n                ))\n                .use_when([\"rotate the view left\"]))\n            .action_interactive_job(\"rotateViewLeft\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"rotateViewRight\", LocalizedLabel::native(\"Rotate View Right\", \"Ansicht nach rechts drehen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Turns the view of this canvas window 15 degrees clockwise; the drawing does not change.\",\n                    \"Dreht die Ansicht dieses Fensters um 15 Grad im Uhrzeigersinn; die Zeichnung bleibt unverändert.\",\n                ))\n                .use_when([\"rotate the view right\"]))\n            .action_interactive_job(\"rotateViewRight\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"resetViewRotation\", LocalizedLabel::native(\"Reset View Rotation\", \"Ansichtsdrehung zurücksetzen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows this canvas window upright again.\",\n                    \"Zeigt dieses Fenster wieder aufrecht an.\",\n                ))\n                .use_when([\"straighten the view\"]))\n            .action_interactive_job(\"resetViewRotation\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setOutlineView\", LocalizedLabel::native(\"Outline View\", \"Konturansicht\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows every visible layer as a hairline without paint in this canvas window.\",\n                    \"Zeigt in diesem Fenster jede sichtbare Ebene als Haarlinie ohne Farben.\",\n                ))\n                .use_when([\"show outlines only\"]))\n            .action_interactive_job(\"setOutlineView\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setNavigatorVisible\", LocalizedLabel::native(\"Show Navigator\", \"Navigator anzeigen\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows or hides the overview map in this canvas window.\",\n                    \"Blendet die Übersichtskarte in diesem Fenster ein oder aus.\",\n                ))\n                .use_when([\"show the navigator\", \"show the minimap\"]))\n            .action_interactive_job(\"setNavigatorVisible\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"setPixelGrid\", LocalizedLabel::native(\"Pixel Grid\", \"Pixelraster\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows the pixel grid from 800 percent zoom in this canvas window.\",\n                    \"Zeigt ab 800 Prozent Zoom das Pixelraster in diesem Fenster.\",\n                ))\n                .use_when([\"show the pixel grid\"]))\n            .action_interactive_job(\"setPixelGrid\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"startPresentation\", LocalizedLabel::native(\"Present\", \"Präsentieren\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Presents the artboard on this canvas window; Escape ends it.\",\n                    \"Präsentiert die Zeichenfläche in diesem Fenster; Escape beendet die Präsentation.\",\n                ))\n                .use_when([\"start presentation mode\"]))\n            .action_interactive_job(\"startPresentation\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"exitPresentation\", LocalizedLabel::native(\"Exit Presentation\", \"Präsentation beenden\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Ends presentation mode and restores the view.\",\n                    \"Beendet die Präsentation und stellt die Ansicht wieder her.\",\n                ))\n                .use_when([\"stop presenting\"]))\n            .action_interactive_job(\"exitPresentation\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"presentationNext\", LocalizedLabel::native(\"Next Page\", \"Nächste Seite\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows the next page while presenting.\",\n                    \"Zeigt während der Präsentation die nächste Seite.\",\n                ))\n                .use_when([\"next slide\"]))\n            .action_interactive_job(\"presentationNext\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"presentationPrevious\", LocalizedLabel::native(\"Previous Page\", \"Vorherige Seite\"), \"view\", ActionKind::View)\n                .describe(LocalizedLabel::native(\n                    \"Shows the previous page while presenting.\",\n                    \"Zeigt während der Präsentation die vorherige Seite.\",\n                ))\n                .use_when([\"previous slide\"]))\n            .action_interactive_job(\"presentationPrevious\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"setViewRotation\", LocalizedLabel::native(\"Set View Rotation\", \"Ansichtsdrehung festlegen\"), ActionKind::View))\n            .action_interactive_job(\"setViewRotation\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"presentationInput\", LocalizedLabel::native(\"Presentation Input\", \"Eingabe in der Präsentation\"), ActionKind::View))\n            .action_interactive_job(\"presentationInput\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  },
+  {
+   "id": "5.commands.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .keybinding(\"shift+2\", \"fitSelection\")\n",
+   "replace": "            .keybinding(\"shift+2\", \"fitSelection\")\n            .keybinding(\"mod+alt+shift+arrowleft\", \"rotateViewLeft\")\n            .keybinding(\"mod+alt+shift+arrowright\", \"rotateViewRight\")\n            .keybinding(\"mod+alt+shift+arrowup\", \"resetViewRotation\")\n            .keybinding(\"mod+alt+y\", \"setOutlineView\")\n            .keybinding(\"mod+alt+enter\", \"startPresentation\")\n"
+  },
+  {
+   "id": "5.commands.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        show_rulers: native_en \"Show Rulers\", native_de \"Lineale anzeigen\", reuse_en \"Show Rulers\", reuse_de \"Lineale anzeigen\";\n",
+   "replace": "        show_rulers: native_en \"Show Rulers\", native_de \"Lineale anzeigen\", reuse_en \"Show Rulers\", reuse_de \"Lineale anzeigen\";\n        outline_view: native_en \"Outline View\", native_de \"Konturansicht\", reuse_en \"Outline View\", reuse_de \"Konturansicht\";\n        navigator: native_en \"Navigator\", native_de \"Navigator\", reuse_en \"Navigator\", reuse_de \"Navigator\";\n        pixel_grid: native_en \"Pixel Grid\", native_de \"Pixelraster\", reuse_en \"Pixel Grid\", reuse_de \"Pixelraster\";\n"
+  },
+  {
+   "id": "5.commands.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.input.grid-spacing\", LocalizedLabel::native(\"Grid spacing must lie between 1 and 100000. Enter a value in that range.\", \"Der Rasterabstand muss zwischen 1 und 100000 liegen. Gib einen Wert in diesem Bereich ein.\")),\n",
+   "replace": "            (\"drawing.input.grid-spacing\", LocalizedLabel::native(\"Grid spacing must lie between 1 and 100000. Enter a value in that range.\", \"Der Rasterabstand muss zwischen 1 und 100000 liegen. Gib einen Wert in diesem Bereich ein.\")),\n            (\"drawing.input.view-rotation\", LocalizedLabel::native(\"The view rotation is missing. Turn the view again.\", \"Die Ansichtsdrehung fehlt. Drehe die Ansicht noch einmal.\")),\n"
+  },
+  {
+   "id": "5.units.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎚️transform-panel/🦀️.rs",
+   "find": "/// 📏️ The length units the panel types in; a drawing coordinate is one CSS pixel.\npub const UNITS: [(&str, f64); 3] = [(\"px\", 1.0), (\"mm\", 96.0 / 25.4), (\"pt\", 96.0 / 72.0)];\n",
+   "replace": "pub use semio_framework_2d::units::{evaluate, unit_factor, UNITS};\n"
+  },
+  {
+   "id": "5.units.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎚️transform-panel/🦀️.rs",
+   "find": "/// 📏️ Drawing units per typed `unit`.\npub fn unit_factor(unit: &str) -> Option<f64> { UNITS.iter().find(|(name, _)| *name == unit).map(|(_, factor)| *factor) }\n\nstruct Expression<'a> {\n    text: &'a [u8],\n    at: usize,\n    current: f64,\n    unit: Option<f64>,\n}\n\nimpl Expression<'_> {\n    fn peek(&mut self) -> Option<u8> {\n        while self.text.get(self.at).is_some_and(u8::is_ascii_whitespace) { self.at += 1; }\n        self.text.get(self.at).copied()\n    }\n\n    fn take(&mut self, expected: &[u8]) -> Option<u8> {\n        let next = self.peek().filter(|next| expected.contains(next))?;\n        self.at += 1;\n        Some(next)\n    }\n\n    fn sum(&mut self, first: Option<f64>) -> Option<f64> {\n        let mut value = self.product(first)?;\n        while let Some(operator) = self.take(b\"+-\") {\n            let next = self.product(None)?;\n            value += if operator == b'+' { next } else { -next };\n        }\n        Some(value)\n    }\n\n    fn product(&mut self, first: Option<f64>) -> Option<f64> {\n        let mut value = match first { Some(value) => value, None => self.factor()? };\n        while let Some(operator) = self.take(b\"*/\") {\n            let next = self.factor()?;\n            value = if operator == b'*' { value * next } else { value / next };\n        }\n        Some(value)\n    }\n\n    fn factor(&mut self) -> Option<f64> {\n        if self.take(b\"-\").is_some() { return self.factor().map(|value| -value); }\n        if self.take(b\"(\").is_some() {\n            let value = self.sum(None)?;\n            self.take(b\")\")?;\n            return Some(value);\n        }\n        self.peek()?;\n        let start = self.at;\n        while self.text.get(self.at).is_some_and(|next| next.is_ascii_digit() || matches!(next, b'.' | b',')) { self.at += 1; }\n        let digits = std::str::from_utf8(&self.text[start..self.at]).ok()?.replace(',', \".\");\n        let number = digits.parse::<f64>().ok()?;\n        if self.take(b\"%\").is_some() { return Some(number / 100.0 * self.current); }\n        self.peek();\n        let Some((name, factor)) = UNITS.iter().find(|(name, _)| self.text[self.at..].starts_with(name.as_bytes())) else { return Some(number) };\n        let unit = self.unit?;\n        self.at += name.len();\n        Some(number * factor / unit)\n    }\n}\n\n/// 🧮️ The value `source` asks for, in the unit of `current`: `+ - * /`, parentheses, `%` of the current value and, for a\n/// length typed in `unit`, explicit `px`, `mm` or `pt`. A leading `+`, `*` or `/` continues from the current value; a\n/// leading `-` is a negative number. `current` and the answer are in drawing units.\npub fn evaluate(source: &str, current: f64, unit: Option<&str>) -> Option<f64> {\n    let source = source.trim();\n    if source.is_empty() || source.len() > LENGTH || !source.is_ascii() { return None; }\n    let factor = match unit { Some(unit) => Some(unit_factor(unit)?), None => None };\n    let scale = factor.unwrap_or(1.0);\n    let mut expression = Expression { text: source.as_bytes(), at: 0, current: current / scale, unit: factor };\n    let value = if source.starts_with('+') {\n        expression.at = 1;\n        let added = expression.sum(None)?;\n        expression.current + added\n    } else {\n        let first = source.starts_with(['*', '/']).then_some(expression.current);\n        expression.sum(first)?\n    };\n    let value = value * scale;\n    (expression.peek().is_none() && value.is_finite()).then_some(value)\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "5.units.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎚️transform-panel/🟦️.ts",
+   "find": "export const UNITS = [[\"px\", 1], [\"mm\", 96 / 25.4], [\"pt\", 96 / 72]] as const;\n",
+   "replace": "import { evaluate, UNITS } from \"../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📏️units/🟦️.ts\";\nexport { evaluate, UNITS };\n"
+  },
+  {
+   "id": "5.units.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🎚️transform-panel/🟦️.ts",
+   "find": "/** 🧮️ The value `source` asks for, in drawing units; see the Rust twin for the grammar. */\nexport function evaluate(source: string, current: number, unit: string | null): number | null {\n  const text = source.trim();\n  if (text.length === 0 || text.length > 64 || !/^[\\x00-\\x7f]+$/.test(text)) return null;\n  const factor = unit === null ? null : (UNITS.find(([name]) => name === unit)?.[1] ?? Number.NaN);\n  const scale = factor ?? 1, present = current / scale;\n  let at = 0;\n  const peek = (): string => {\n    while (/\\s/.test(text[at] ?? \"\")) at += 1;\n    return text[at] ?? \"\";\n  };\n  const take = (expected: string): string | null => {\n    const next = peek();\n    if (next === \"\" || !expected.includes(next)) return null;\n    at += 1;\n    return next;\n  };\n  const atom = (): number | null => {\n    if (take(\"-\")) { const value = atom(); return value === null ? null : -value; }\n    if (take(\"(\")) { const value = sum(null); return value !== null && take(\")\") ? value : null; }\n    peek();\n    const digits = /^[0-9.,]*/.exec(text.slice(at))![0];\n    at += digits.length;\n    const normal = digits.replaceAll(\",\", \".\");\n    if (!/^(\\d+\\.?\\d*|\\.\\d+)$/.test(normal)) return null;\n    const number = Number(normal);\n    if (take(\"%\")) return (number / 100) * present;\n    peek();\n    const named = UNITS.find(([name]) => text.startsWith(name, at));\n    if (!named) return number;\n    if (factor === null) return null;\n    at += named[0].length;\n    return (number * named[1]) / factor;\n  };\n  const product = (first: number | null): number | null => {\n    let value = first ?? atom();\n    for (let operator = value === null ? null : take(\"*/\"); operator; operator = take(\"*/\")) {\n      const next = atom();\n      if (next === null || value === null) return null;\n      value = operator === \"*\" ? value * next : value / next;\n    }\n    return value;\n  };\n  const sum = (first: number | null): number | null => {\n    let value = product(first);\n    for (let operator = value === null ? null : take(\"+-\"); operator; operator = take(\"+-\")) {\n      const next = product(null);\n      if (next === null || value === null) return null;\n      value += operator === \"+\" ? next : -next;\n    }\n    return value;\n  };\n  let value: number | null;\n  if (text.startsWith(\"+\")) {\n    at = 1;\n    const added = sum(null);\n    value = added === null ? null : present + added;\n  } else value = sum(text.startsWith(\"*\") || text.startsWith(\"/\") ? present : null);\n  if (value === null || peek() !== \"\" || !Number.isFinite(value * scale)) return null;\n  return value * scale;\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "2.navigator.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  private moveCamera(next: CanvasCamera): void {",
+   "replace": "  /** 🗺️ Moves the camera from the overview map, as a gesture. */\n  navigate(x: number, y: number): void {\n    this.moveCamera({ ...this.camera, x, y });\n  }\n\n  private moveCamera(next: CanvasCamera): void {"
+  },
+  {
+   "id": "2.navigator.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+   "find": "import { CanvasColourVisionV1 } from \"./👁️colour-vision/🟦️.tsx\";\n",
+   "replace": "import { CanvasColourVisionV1 } from \"./👁️colour-vision/🟦️.tsx\";\nimport { CanvasNavigatorV1 } from \"./🗺️navigator/🟦️.tsx\";\n"
+  },
+  {
+   "id": "2.navigator.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+   "find": "      {keyboardCursor.crosshair}\n",
+   "replace": "      {keyboardCursor.crosshair}\n      <CanvasNavigatorV1 layersJson={scene.layersJson} camera={cameraRef} viewport={viewportSize} onMove={(x, y) => sessionRef.current?.navigate(x, y)} />\n"
+  },
+  {
+   "id": "3.capture.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx",
+   "find": "  useEffect(() => {\n    sessionRef.current?.syncLayersJson();\n",
+   "replace": "  useEffect(() => {\n    const presenting = () => /\"keyCapture\":true/.test(layersJsonRef.current ?? \"\");\n    const hold = (event: Event) => {\n      event.preventDefault();\n      event.stopImmediatePropagation();\n    };\n    const onKey = (event: KeyboardEvent) => {\n      if (!presenting() || event.ctrlKey || event.metaKey || event.altKey || isEditableEventTarget(event.target)) return;\n      hold(event);\n      void dispatch(\"presentationInput\", { key: event.key, shift: event.shiftKey });\n    };\n    const onPointer = (event: PointerEvent) => {\n      const box = containerRef.current?.getBoundingClientRect();\n      if (!presenting() || !box || !(event.target instanceof Node) || !containerRef.current?.contains(event.target)) return;\n      hold(event);\n      if (event.type === \"pointerup\") void dispatch(\"presentationInput\", { x: event.clientX - box.left, width: box.width, button: event.button });\n    };\n    window.addEventListener(\"keydown\", onKey, true);\n    window.addEventListener(\"pointerdown\", onPointer, true);\n    window.addEventListener(\"pointerup\", onPointer, true);\n    return () => {\n      window.removeEventListener(\"keydown\", onKey, true);\n      window.removeEventListener(\"pointerdown\", onPointer, true);\n      window.removeEventListener(\"pointerup\", onPointer, true);\n    };\n  }, [dispatch]);\n\n  useEffect(() => {\n    sessionRef.current?.syncLayersJson();\n"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Unit preference persistence (section 5.2/5.3) is not done: needs a mutation leaf set-length-unit (Rust, TS, JSON schema, two tests) beside 🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/⏳️set-operation-reveal-delay, UiPreferences and UiPreferencesDiff fields, data class persistedLocalOnly, regenerated taxonomy/schema catalog, a settings row in 📌️ChromePanels/⚙️settings-general, and ViewModel.length_unit (🛂️manifest/🖼️view-model) so draw uses it as PanelOptions.unit and for ruler, artboard and measure labels via format_length. These edits only give the transform panel the six units.",
+  "Interface scale (section 6) is not reachable: needs the same preference plumbing for interfaceScale, one effect in 🏛️ShellHost/🎨️theme-driver-settings/🎨️theme-and-driver-state setting document.documentElement.style.fontSize = rootFontSize(percent)px when the shell owns the document, and a settings Select over INTERFACE_SCALE_STEPS. Only the module is mounted.",
+  "Native interface scale: the wgpu chrome has no rem; 🎯️targets/🧊️wgpu/🎛️shell-prefs needs one factor on chrome metrics that leaves canvas surface rects and device pixel ratio alone; the metric source was not found by reading.",
+  "Pixel preview: no toggle and no render; needs the raster lane of S/🧬️schema/🎬️scene/📷️raster asked for a second raster at pixel_preview_frame(content, maximum) and an image record that replaces the vector records.",
+  "Native navigator: 🔄️canvas2d-host paints no overview map; needs a paint and hit test calling semio_framework_canvas_camera::navigator beside the gumball in 📐️Canvas2dHost/🎯️targets/🧊️wgpu.",
+  "Native presentation: the wgpu canvas ignores meta keyCapture; keys and pointer releases reach the tools. ⌨️scene-input needs the two dispatches of the web capture (presentationInput).",
+  "Presentation has one page: the snapshot has one artboard. With the artboard list, 🎮️commands/🎞️presentation::apply (pages argument, 1 today) and the framing in the canvas window take every frame. No 'Page n of m' announcement yet.",
+  "GUIDES OWNER: 📏️guides/🟦️.ts (grid guide extent stays upright while turned; rulers are not published while turned) and 📏️guides/✋️drag/{🟦️.ts,🦀️.rs} (screen to world ignores the turn; Rust camera is [x,y,zoom]).",
+  "Presence: PresenceViewKind::Canvas has no rotation, so a turned peer's frame is drawn as if upright (📡️replication/📡️wire/👥️presence). The Rust peer-overlay functions serve board windows only, which never turn.",
+  "Turned view, not covered because the draw canvas never publishes them: wgpu packet records, legacy rect/polyline layers, checkerboard and layer clipRect (🖌️canvas2d). canvas_zoom_settling stays keyed on zoom (a turned scope is not cached). Viewer canvas does not turn. Viewport2d and the scene wire are unchanged: the turn travels as meta viewRotation. The wgpu camera dispatch sends no rotation (no turning gesture there).",
+  "Turned view: the node marquee stays document-aligned (drawing-session, node_marquee release); a turned rectangle selection uses the lasso rule, so window versus crossing by drag direction is lost; crop cursors and overlay labels turn with the view.",
+  "Outline view: the wgpu text and lasso are untested; hover and secondary-click queries (🎯️context-target) still hit fills.",
+  "Unverified: nothing compiled; the 2d export contract test, export ownership registries and Cargo source-boundary limits were not examined; TS gumball, camera-math, framing and window-config tests not run.",
+  "Found while reading, not mine: after the earlier lists the canvas window pushes meta \"outline\" twice (two identical lines 'meta.push((\"outline\".to_string(), outline));'), apparently from 🧵️plan-tools.md."
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "plan": "huge-fuel-load-law",
+ "owner": "a063",
+ "after": [
+  "never-opened-golden"
+ ],
+ "complete": true,
+ "note": "Run after never-opened-golden. Expected red today if the loop is reachable natively. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "/// 🧾️ Reopens the genesis Pack with a nonempty SPR.",
+   "replace": "/// ⛽️ Law: the drawing that stood still in the browser opens when every turn is lent the browser's fuel and a megabyte of release, in a bounded number of turns and no call over two seconds.\n#[semio_framework_async_macros::async_test]\nasync fn a_drawing_opens_when_turns_are_lent_far_more_fuel_than_release() {\n    let mut app = drawing_app().await;\n    artifact_laws::admit_document_archive_load(&mut app.0, 101, protocol::DocumentArchivePack { parent_pack: include_bytes!(\"🧫️fixtures/never-opened.pack\").to_vec(), parent_spr: include_bytes!(\"🧫️fixtures/never-opened.spr\").to_vec(), members: Vec::new() }, app.1.cx()).expect(\"archive admission\");\n    let mut grant = app.1.cx().retained_grant();\n    grant.maximum_release_bytes = 1 << 20;\n    let mut identity = artifact_laws::fixture_identity();\n    for turn in 1..=4_096 {\n        artifact_laws::fixture_renew_turn(app.1.cx(), 1 << 32, grant).expect(\"archive fixture turn\");\n        let started = std::time::Instant::now();\n        let polled = PluginApp::poll_document_archive_load(&mut app.0, 101, &mut identity, app.1.cx()).await.expect(\"archive status\");\n        assert!(polled.state != protocol::DocumentArchiveLoadState::Fault, \"turn {turn}: {}\", String::from_utf8_lossy(&polled.fault));\n        if polled.state == protocol::DocumentArchiveLoadState::Ready {\n            eprintln!(\"[TRACE] opened after {turn} turns\");\n            PluginApp::acknowledge_document_archive_load(&mut app.0, 101).expect(\"archive acknowledgement\");\n            artifact_laws::close_registered_fixture_app(&mut app.0, MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect(\"close\");\n            return;\n        }\n        app.0.maintenance_step(app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect(\"archive maintenance step\");\n        let took = started.elapsed();\n        assert!(took < std::time::Duration::from_secs(2), \"turn {turn} took {took:?} completed={} total={}\", polled.completed, polled.total);\n    }\n    panic!(\"the load never became ready\");\n}\n\n/// 🧾️ Reopens the genesis Pack with a nonempty SPR."
+  }
+ ]
+}

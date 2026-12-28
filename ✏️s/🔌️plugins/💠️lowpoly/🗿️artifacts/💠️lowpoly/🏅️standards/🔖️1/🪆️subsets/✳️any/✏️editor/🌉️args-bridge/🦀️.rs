@@ -162,10 +162,7 @@ pub(super) fn camera(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslVa
 
 /// 🧲️ The World3d gumball sends `{mode, ids}` naming the host's own selection (string target ids);
 /// the reducers read the live mesh-domain selection instead, so both are dropped.
-fn gumball(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
-    entries.retain(|(key, _)| key != "ids" && key != "mode");
-    entries
-}
+fn gumball(entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> { entries }
 
 /// 🖱️ The canvas host states screen points beside world points; the lowpoly UV canvas reads world units only.
 fn canvas(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
@@ -200,6 +197,20 @@ fn document_axes(mut entries: Vec<(String, DslValue)>, keys: [&str; 3], convert:
         }
     }
     entries
+}
+
+/// 🧮️ Converts view-space scale factors and their optional frame to document axes.
+fn document_scale(mut entries: Vec<(String, DslValue)>) -> Vec<(String, DslValue)> {
+    use semio_s_artifact_lowpoly_lowpoly_model::axes::{from_view, scale_from_view};
+    if let Some((_, DslValue::Array(items))) = entries.iter_mut().find(|(key, _)| key == "scale_frame") {
+        if let [x, y, z, w] = items.as_mut_slice() {
+            if let [Some(qx), Some(qy), Some(qz), Some(qw)] = [float_of(x), float_of(y), float_of(z), float_of(w)] {
+                let [qx, qy, qz] = from_view([qx, qy, qz]);
+                [*x, *y, *z, *w] = [float(qx), float(qy), float(qz), float(qw)];
+            }
+        }
+    }
+    document_axes(entries, ["sx", "sy", "sz"], scale_from_view)
 }
 
 /// 🖱️ The World3d engagement pointer: its view-space position and grid modifiers, every number a float.
@@ -245,7 +256,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "clearSeam" => LowpolyCommand::ClearSeam(decode(action, none())?),
         "translateSelection" => LowpolyCommand::TranslateSelection(decode(action, document_axes(gumball(fold(args, &[("x", "dx"), ("y", "dy"), ("z", "dz")], &[("dx", zero()), ("dy", zero()), ("dz", zero())])), ["dx", "dy", "dz"], semio_s_artifact_lowpoly_lowpoly_model::axes::from_view))?),
         "rotateSelection" => LowpolyCommand::RotateSelection(decode(action, document_axes(gumball(fold(args, &[], &[("ax", zero()), ("ay", zero()), ("az", float(1.0)), ("angle", zero())])), ["ax", "ay", "az"], semio_s_artifact_lowpoly_lowpoly_model::axes::from_view))?),
-        "scaleSelection" => LowpolyCommand::ScaleSelection(decode(action, document_axes(gumball(fold(args, &[("x", "sx"), ("y", "sy"), ("z", "sz")], &[("sx", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sy", DslValue::Number(semio_framework_value::Number::Float(1.0))), ("sz", DslValue::Number(semio_framework_value::Number::Float(1.0)))])), ["sx", "sy", "sz"], semio_s_artifact_lowpoly_lowpoly_model::axes::scale_from_view))?),
+        "scaleSelection" => LowpolyCommand::ScaleSelection(decode(action, document_scale(fold(args, &[("x", "sx"), ("y", "sy"), ("z", "sz")], &[("sx", float(1.0)), ("sy", float(1.0)), ("sz", float(1.0))])))?),
         "addPaintLayer" => LowpolyCommand::AddPaintLayer(decode(action, plain())?),
         "paintLayer" => LowpolyCommand::PaintLayer(decode(action, value_json(layer_drop(fold(args, &[("layer_index", "index")], &[]))))?),
         "paintColor" => LowpolyCommand::PaintColor(decode(action, plain())?),
@@ -319,6 +330,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "worldPointerDown" => LowpolyCommand::WorldPointerDown(decode(action, engagement_pointer(fold(args, &[], &[])))?),
         "worldPointerMove" => LowpolyCommand::WorldPointerMove(decode(action, engagement_pointer(fold(args, &[], &[])))?),
         "worldPointerUp" => LowpolyCommand::WorldPointerUp(decode(action, engagement_pointer(fold(args, &[], &[])))?),
+        "worldPointerCancel" => LowpolyCommand::WorldPointerCancel(decode(action, none())?),
         "setCamera" => LowpolyCommand::SetCamera(decode(action, camera(plain()))?),
         "paintSample" => LowpolyCommand::PaintSample(decode(action, plain())?),
         "paintStroke" => LowpolyCommand::PaintStroke(decode(action, plain())?),
@@ -338,3 +350,16 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
     })
 }
 //#endregion 🔖️ActionBridge
+
+#[cfg(test)]
+mod gumball_capture_tests {
+    use super::*;
+
+    #[test]
+    fn action_bridge_retains_explicit_gesture_identity() {
+        let args = semio_framework_value::DslValue::from(&serde_json::json!({ "mode": "vertex", "ids": ["lowpoly-document.a.vertex.0"], "dx": 1.0, "dy": 0.0, "dz": 0.0 }));
+        let LowpolyCommand::TranslateSelection(payload) = command_from_action("translateSelection", Some(&args)).unwrap() else { panic!("wrong command") };
+        assert_eq!(payload.mode.as_deref(), Some("vertex"));
+        assert_eq!(payload.ids, Some(vec!["lowpoly-document.a.vertex.0".into()]));
+    }
+}

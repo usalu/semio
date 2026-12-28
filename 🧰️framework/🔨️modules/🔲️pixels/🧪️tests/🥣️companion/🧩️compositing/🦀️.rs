@@ -7,3 +7,7 @@ use std::sync::Arc;
 
 #[path = "../../../🧩️compositing/🧪️tests/🦀️.rs"]
 pub(crate) mod tests;
+use semio_framework_pixels::compositing::effect::{CompositeEffect,CompositeShadow,EffectFilterJob};
+
+#[path = "../../../🧩️compositing/✨️effect/🧪️tests/🦀️.rs"]
+mod effect_laws;

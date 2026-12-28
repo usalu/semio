@@ -1,0 +1,47 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs",
+   "find": "pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};\n",
+   "replace": "pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};\n#[path = \"🧯️blob-limits/🦀️.rs\"]\nmod blob_limits;\npub use blob_limits::{blob_limit_refusal, reference_pixels, BlobLimitRefusal, BlobLimits, BlobNotice};\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs",
+   "find": "pub use semio_framework_value::*;\n\npub use",
+   "replace": "pub use semio_framework_value::*;\n\npub use semio_framework_replication_mutation::{blob_limit_refusal, reference_pixels, BlobLimitRefusal, BlobLimits, BlobNotice};\npub use"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🔨️modules/📡️replication/🟦️.ts",
+   "find": "export * from \"./🔖️sync-protocol/🟦️.ts\";\n",
+   "replace": "export * from \"./🔖️sync-protocol/🟦️.ts\";\nexport * from \"./🎮️mutation/🧯️blob-limits/🟦️.ts\";\n"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧬️schema/🦀️.rs",
+   "find": "pub const MAXIMUM_PIXELS: u64 = 67_108_864;",
+   "replace": "pub const MAXIMUM_PIXELS: u64 = 100_000_000;",
+   "note": "the decoded limit of 100 megapixels"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧬️schema/🟦️.ts",
+   "find": "export const MAXIMUM_PIXELS = 67_108_864;",
+   "replace": "export const MAXIMUM_PIXELS = 100_000_000;"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧬️schema/🔣️.json",
+   "find": "\"maxPixels\": 67108864",
+   "replace": "\"maxPixels\": 100000000"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

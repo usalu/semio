@@ -104,11 +104,11 @@
         "de": "Pixelgröße ändern"
       },
       "args": {
-        "operation": "resize",
+        "operation": "resizeFromGrid",
         "x": 0,
         "y": 0,
-        "width": 512,
-        "height": 512,
+        "width": 0,
+        "height": 0,
         "bilinear": false
       }
     },
@@ -120,11 +120,11 @@
         "de": "Pixel zuschneiden"
       },
       "args": {
-        "operation": "crop",
+        "operation": "cropFromGrid",
         "x": 0,
         "y": 0,
-        "width": 512,
-        "height": 512,
+        "width": 0,
+        "height": 0,
         "bilinear": false
       }
     }
@@ -152,6 +152,7 @@
     {"key": "select-shrink", "method": "shrink", "en": "Shrink Selection", "de": "Auswahl verkleinern"},
     {"key": "select-feather", "method": "feather", "en": "Feather Selection", "de": "Weiche Auswahlkante"},
     {"key": "select-border", "method": "border", "en": "Border Selection", "de": "Auswahlrand"},
-    {"key": "select-color-range", "method": "colorRange", "en": "Select Color Range", "de": "Farbbereich auswählen"}
+    {"key": "select-color-range", "method": "colorRange", "en": "Select Color Range", "de": "Farbbereich auswählen"},
+    {"key": "select-opaque", "method": "opaque", "en": "Select Opaque Pixels", "de": "Deckende Pixel auswählen"}
   ]
 }

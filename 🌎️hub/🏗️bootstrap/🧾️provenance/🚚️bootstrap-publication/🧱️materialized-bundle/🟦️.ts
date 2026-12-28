@@ -42,7 +42,7 @@ import { phaseRunSummaryV1 } from "../../♻️phase-receipts/🌐️messages/�
 import { sourceClosureDigestV1 } from "../../♻️phase-receipts/🔏️source-closure/🟦️.ts";
 import { CATALOG_HUB_PHASE_V1, catalogGenerationIdV1, catalogRetainedGenerationIdV1, catalogPackagePhaseV1, catalogPhaseDeclarationsV1, decodeCatalogPackageStateV1, type CatalogPackagePhaseV1, verifyCatalogPackageFilesV1, witnessCatalogFilesV1, type CatalogPackageStateV1 } from "../../♻️phase-receipts/🧱️trusted-catalog/🟦️.ts";
 import { trustedBootstrapBrowserActorV1, type TrustedBootstrapBrowserActorV1, trustedBootstrapClosureEncoding, type TrustedBootstrapCodec, trustedBootstrapDescriptorClaims, type TrustedBootstrapDescriptorClaimsV1, type TrustedBootstrapOpenTargetV1, type TrustedBootstrapPluginModuleRecordV1, trustedBootstrapProfileEncoding, trustedBootstrapResolveClosure, trustedBootstrapTupleOrder } from "../../🧮️bootstrap-claims/🟦️.ts";
-import { trustedBootstrapComponentCodecRowsV1, trustedBootstrapDescriptorKindsV1, trustedBootstrapHostedKindsV1, trustedBootstrapLinkedUnownedKindsV1, type TrustedBootstrapPackageSpecV1, trustedBootstrapCommittedClaimsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapProfileIdV1, trustedBootstrapReadRegular } from "../../🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapComponentCodecRowsV1, trustedBootstrapDescriptorKindsV1, trustedBootstrapHostedKindsV1, trustedBootstrapLinkedUnownedKindsV1, type TrustedBootstrapPackageSpecV1, trustedBootstrapCommittedClaimsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapResolveLinkedPackagesV1, trustedBootstrapValidateDocumentAuthorityV1, trustedBootstrapProfileIdV1, trustedBootstrapReadRegular } from "../../🧭️bootstrap-selection/🟦️.ts";
 
 /** 🏗️ Produces one immutable closed N-package generation without loading or registering codecs. */
 
@@ -107,6 +107,7 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
   return withLocalHubHostTaskV1(host,phaseControl,context=>{
   const {invocation,workspace:repoRoot,dataRoot,binaryPath:hubBinary}=context;
   const sourceRoot=retained?.sourceRoot??repoRoot;
+  selection=trustedBootstrapResolveLinkedPackagesV1(sourceRoot, selection);
   const budget=buildBudgetMs(),limit=budget>0?Math.min(budget,UNLIMITED_TRUSTED_BUILD_DEADLINE_MS):UNLIMITED_TRUSTED_BUILD_DEADLINE_MS;
   return withRequestedIssuedResourceControlV1(context.control,limit,async compiler=>{
   trustedBootstrapPreflightDescriptorsV1(sourceRoot, selection);
@@ -135,7 +136,7 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
     const { codecs: linkedCodecs, gisVersion } = captureTrustedBootstrapCodecsV1(sourceRoot, () => {
       if (control.cancelled() || control.remainingMs() <= 0) throw new Error("trusted codec capture cancelled");
       control.checkpoint("capture-codecs", 0, 8);
-    });
+    }, selection.map(spec => spec.pluginId));
     const requests = selection.map((spec) => ({ pluginId: spec.pluginId, cargoPackage: spec.cargoPackage, componentPackageId: spec.componentPackageId, outputName: spec.outputName, componentProfile: "release" as const }));
     const receipts = new Map<string, FreshComponentReceiptV1>();
     const compilerInvocations = new Map<string, readonly CompletedCargoPublicationReferenceV1[]>();
@@ -158,7 +159,7 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
       return {
         pluginId: request.pluginId,
         dependencies: committed.claims.directDependencies.map((dependency) => dependency.pluginId),
-        inputHashes: [fontSha256,sourceClosureDigestV1(sourceRoot, join(committed.cratePath, "Cargo.toml"), "Cargo.lock", checkBuild).digest, optionalSha256(join(sourceRoot, committed.cratePath, "..", "..", "🛂️.descriptor.semio")), optionalSha256(join(sourceRoot, "bun.lock")), createHash("sha256").update(canonicalPhaseJsonV1({ spec, codecs: spec.linkedCodecRegistry ? linkedCodecs[request.pluginId as "gis" | "stdio"] ?? [] : [] })).digest("hex")],
+        inputHashes: [fontSha256,sourceClosureDigestV1(sourceRoot, join(committed.cratePath, "Cargo.toml"), "Cargo.lock", checkBuild).digest, optionalSha256(join(sourceRoot, committed.cratePath, "..", "..", "🛂️.descriptor.semio")), optionalSha256(join(sourceRoot, "bun.lock")), createHash("sha256").update(canonicalPhaseJsonV1({ spec, codecs: spec.linkedCodecRegistry ? linkedCodecs[request.pluginId] ?? [] : [] })).digest("hex")],
         features: [],
         verify: async (state) => {
           const reason = verifyCatalogPackageFilesV1(stageRoot, state), compiler = (state.parts.actorProducer as { compilerName?: string } | null)?.compilerName;
@@ -206,24 +207,27 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
           descriptor.fill(0);
         }
         const manifestKinds = trustedBootstrapDescriptorKindsV1(descriptorJson.get(request.pluginId)!).map((kind) => [String(kind.id), String(kind.schema)] as const);
-        const hostedKinds = trustedBootstrapHostedKindsV1(request.pluginId, descriptorJson.get(request.pluginId)!, codecs);
+        const hostedPairs = (descriptorJson.get(request.pluginId)!.manifest?.hostedArtifactKinds ?? []) as readonly unknown[];
         if (spec.linkedCodecRegistry) {
-          const linked = linkedCodecs[request.pluginId as "gis" | "stdio"];
+          const linked = linkedCodecs[request.pluginId];
           if (!linked || linked.length === 0) throw new Error(`trusted codec capture carries no linked closure for ${request.pluginId}`);
           codecs[request.pluginId] = linked;
           unownedKinds.set(request.pluginId, trustedBootstrapLinkedUnownedKindsV1(manifestKinds, linked));
-        } else if (manifestKinds.length === 0 && hostedKinds.pairs.length > 0) {
+        } else if (manifestKinds.length === 0 && (hostedPairs.length > 0 || !spec.opensDocuments)) {
           codecs[request.pluginId] = [];
-          unownedKinds.set(request.pluginId, hostedKinds.unowned);
+          unownedKinds.set(request.pluginId, new Set());
         } else {
           const answer=async(tool:NonNullable<typeof retainedEmitter>)=>{const result=await trustedBootstrapComponentCodecRowsV1(invocation,tool.control,sourceRoot,tool.path,join(stage,"component.wasm"),join(target,"component-codecs.json"),manifestKinds);await tool.recheck();return result;};
           const answered=retainedEmitter?await answer(retainedEmitter):await withDescriptorEmitterV1(repoRoot,invocation,control.compiler,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,answer));
           codecs[request.pluginId] = answered.rows;
           unownedKinds.set(request.pluginId, answered.unowned);
         }
+        const hostedKinds = trustedBootstrapHostedKindsV1(request.pluginId, descriptorJson.get(request.pluginId)!, codecs);
+        if (manifestKinds.length === 0 && !spec.linkedCodecRegistry) unownedKinds.set(request.pluginId, hostedKinds.unowned);
         const openTargetsForPackage=declaredOpenTargets.get(request.pluginId);if(!openTargetsForPackage)throw Error("Actual retained descriptor answer required");
         for(const declared of await openTargetsForPackage([...codecs[request.pluginId]!,...hostedKinds.rows],unownedKinds.get(request.pluginId)??new Set(),hostedKinds.unbound))openTargets.push(declared);
         const pluginOpensDocuments = openTargets.some((declared) => declared.pluginId === request.pluginId);
+        trustedBootstrapValidateDocumentAuthorityV1(request.pluginId, spec.opensDocuments, codecs[request.pluginId]!.length, pluginOpensDocuments);
         const completeActor=async(result?:ClosedBrowserActorArtifactV1)=>{
         derivedActor=result;
         if (derivedActor&&derivedActor.componentSha256 !== componentSha256) throw new Error(`fresh ${request.pluginId} closed actor source differs from its verified component`);
@@ -315,7 +319,7 @@ async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,p
     if (gis && gis.version !== gisVersion) throw new Error("fresh GIS component version differs from captured native codecs");
     for (const spec of selection) {
       const rows = codecs[spec.pluginId] ?? [];
-      if (rows.length === 0 && !openTargets.some((target) => target.pluginId === spec.pluginId)) throw new Error(`trusted ${spec.pluginId} closure carries no artifact codec or hosted document target`);
+      trustedBootstrapValidateDocumentAuthorityV1(spec.pluginId, spec.opensDocuments, rows.length, openTargets.some((target) => target.pluginId === spec.pluginId));
     }
     const selectedClosure = selection
       .map((spec) => ({ pluginId: spec.pluginId, packageId: spec.componentPackageId, version: receipts.get(spec.pluginId)!.version }))

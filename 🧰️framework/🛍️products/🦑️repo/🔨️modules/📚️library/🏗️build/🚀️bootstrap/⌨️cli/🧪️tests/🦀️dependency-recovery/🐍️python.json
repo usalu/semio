@@ -1,0 +1,58 @@
+[
+  {
+    "args": [
+      "run",
+      "workspace:deps-python",
+      "--exclude-dependencies"
+    ],
+    "target": "python"
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-python",
+      "--exclude-dependencies=true"
+    ],
+    "target": "python"
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-cargo",
+      "--exclude-dependencies"
+    ],
+    "target": "cargo"
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-python"
+    ],
+    "target": null
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-python",
+      "--exclude-dependencies=false"
+    ],
+    "target": null
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-python",
+      "--exclude-dependencies",
+      "--skip-cache"
+    ],
+    "target": null
+  },
+  {
+    "args": [
+      "run",
+      "workspace:deps-python-lock",
+      "--exclude-dependencies"
+    ],
+    "target": null
+  }
+]

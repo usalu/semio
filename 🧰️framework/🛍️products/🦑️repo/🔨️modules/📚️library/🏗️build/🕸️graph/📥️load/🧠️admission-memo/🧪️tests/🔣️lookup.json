@@ -1,0 +1,44 @@
+{
+ "cases": [
+  {
+   "name": "trusted rows are served without a check",
+   "trusted": true,
+   "held": false,
+   "checkpoint": "different",
+   "outcome": "memo",
+   "holds": 0
+  },
+  {
+   "name": "held rows are served from the memo",
+   "trusted": false,
+   "held": true,
+   "checkpoint": "different",
+   "outcome": "memo",
+   "holds": 1
+  },
+  {
+   "name": "a checkpoint of other rows that hold replaces the memo",
+   "trusted": false,
+   "held": false,
+   "checkpoint": "different",
+   "outcome": "checkpoint",
+   "holds": 2
+  },
+  {
+   "name": "a checkpoint of the same rows is not checked again",
+   "trusted": false,
+   "held": false,
+   "checkpoint": "same",
+   "outcome": "discovery",
+   "holds": 1
+  },
+  {
+   "name": "without a checkpoint the owner is discovered",
+   "trusted": false,
+   "held": false,
+   "checkpoint": "none",
+   "outcome": "discovery",
+   "holds": 1
+  }
+ ]
+}

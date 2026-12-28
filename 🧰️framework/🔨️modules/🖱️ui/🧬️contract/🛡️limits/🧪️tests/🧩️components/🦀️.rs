@@ -544,3 +544,19 @@ fn a_non_finite_snap_is_a_non_finite_number_not_a_detent_violation() {
     assert!(violations.iter().any(|violation| matches!(violation, crate::UiContractViolation::NonFiniteNumber { .. })));
     assert!(!violations.iter().any(|violation| matches!(violation, crate::UiContractViolation::InvalidSnaps { .. })));
 }
+
+#[test]
+fn authored_row_headers_round_trip_independently_of_cells() {
+    use crate::Buildable;
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📊️table-row-headers/🔣️.json")).expect("neutral fixture");
+    let table = crate::table(label("Sheet"), crate::UiFixedList::default()).row_headers().try_build().expect("table");
+    assert_eq!(serde_json::to_value(&table.component).unwrap()["rowHeaders"], true);
+    for physical in fixture["headers"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+        let row = crate::table_row(crate::UiFixedList::default()).header(label(physical)).try_build().expect("row");
+        assert_eq!(serde_json::to_value(&row.component).unwrap()["header"], physical);
+        component_round_trips(row.component);
+    }
+    let plain = crate::table_row(crate::UiFixedList::default()).try_build().unwrap();
+    assert!(serde_json::to_value(&plain.component).unwrap().get("header").is_none());
+}

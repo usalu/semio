@@ -30,16 +30,22 @@ fn brute_points(host: &super::MapHost, feature: &super::MapOverlayFeature) -> Ve
         .collect()
 }
 
+fn brute_holes(host: &super::MapHost, feature: &super::MapOverlayFeature) -> Vec<Vec<super::Point>> {
+    feature.holes.iter().map(|hole| brute_points(host, &super::MapOverlayFeature { coordinates: hole.clone(), ..Default::default() })).collect()
+}
+
 fn brute_hit(host: &super::MapHost, sx: f64, sy: f64) -> serde_json::Value {
-    let mut best: Option<(String, String, (bool, f64))> = None;
+    let mut best: Option<(String, String, (bool, f64, f64))> = None;
     let layers: Vec<&super::MapOverlayLayer> = host.pickable_overlays().collect();
     for layer in layers.into_iter().rev() {
         for feature in host.overlays.features(&layer.id) {
-            let Some(distance) = super::map_overlay_distance(layer.geometry, &brute_points(host, feature), sx, sy) else {
+            let Some(distance) = super::map_overlay_distance(layer.geometry, &brute_points(host, feature), &brute_holes(host, feature), sx, sy) else {
                 continue;
             };
-            let rank = (layer.geometry == super::MapOverlayGeometry::Area && distance == 0.0, distance);
-            if distance <= layer.hit_radius_px && best.as_ref().is_none_or(|(_, _, nearest)| rank < *nearest) {
+            let disc = if layer.geometry == super::MapOverlayGeometry::Point { layer.point_radius } else { 0.0 };
+            let rank = (layer.geometry == super::MapOverlayGeometry::Area && distance == 0.0, (distance - disc).max(0.0), if disc > 0.0 { distance } else { 0.0 });
+            let granularity = layer.granularity.as_deref();
+            if distance <= layer.hit_radius_px && best.as_ref().is_none_or(|(kind, _, nearest)| (rank.0, rank.1) < (nearest.0, nearest.1) || (granularity == Some(kind.as_str()) && rank < *nearest)) {
                 best = Some((layer.granularity.clone().expect("granularity"), feature.id.clone(), rank));
             }
         }
@@ -47,7 +53,7 @@ fn brute_hit(host: &super::MapHost, sx: f64, sy: f64) -> serde_json::Value {
     best.map_or(serde_json::Value::Null, |(kind, id, _)| serde_json::json!({ "kind": kind, "id": id }))
 }
 
-fn brute_rows(host: &super::MapHost, admits: impl Fn(super::MapOverlayGeometry, &[super::Point]) -> bool) -> serde_json::Value {
+fn brute_rows(host: &super::MapHost, admits: impl Fn(super::MapOverlayGeometry, &[super::Point], &[Vec<super::Point>]) -> bool) -> serde_json::Value {
     let rows = host.pickable_overlays().map(|layer| {
         let ids: Vec<&str> = host
             .overlays
@@ -55,7 +61,7 @@ fn brute_rows(host: &super::MapHost, admits: impl Fn(super::MapOverlayGeometry, 
             .filter(|feature| {
                 let points = brute_points(host, feature);
                 let enough = if layer.geometry == super::MapOverlayGeometry::Point { !points.is_empty() } else { points.len() >= 2 };
-                enough && admits(layer.geometry, &points)
+                enough && admits(layer.geometry, &points, &brute_holes(host, feature))
             })
             .map(|feature| feature.id.as_str())
             .collect();
@@ -67,18 +73,18 @@ fn brute_rows(host: &super::MapHost, admits: impl Fn(super::MapOverlayGeometry, 
 fn brute_rect(host: &super::MapHost, a: [f64; 2], b: [f64; 2], crossing: bool) -> serde_json::Value {
     let (min_x, max_x, min_y, max_y) = (a[0].min(b[0]), a[0].max(b[0]), a[1].min(b[1]), a[1].max(b[1]));
     let inside = |p: &super::Point| p.x >= min_x && p.x <= max_x && p.y >= min_y && p.y <= max_y;
-    brute_rows(host, |geometry, points| match geometry {
+    brute_rows(host, |geometry, points, holes| match geometry {
         super::MapOverlayGeometry::Point => inside(&points[0]),
-        _ if crossing => super::map_polyline_intersects_rect(points, min_x, min_y, max_x, max_y),
+        _ if crossing => super::map_overlay_outline(geometry, points, holes).iter().any(|edge| super::map_polyline_intersects_rect(edge, min_x, min_y, max_x, max_y)),
         _ => points.iter().all(inside),
     })
 }
 
 fn brute_lasso(host: &super::MapHost, lasso: &[[f64; 2]], crossing: bool) -> serde_json::Value {
     let polygon: Vec<super::Point> = lasso.iter().map(|[x, y]| super::Point::new(*x, *y)).collect();
-    brute_rows(host, |geometry, points| match geometry {
+    brute_rows(host, |geometry, points, holes| match geometry {
         super::MapOverlayGeometry::Point => super::map_point_in_polygon(points[0].x, points[0].y, &polygon),
-        _ if crossing => super::map_polyline_intersects_polygon(points, &polygon),
+        _ if crossing => super::map_overlay_outline(geometry, points, holes).iter().any(|edge| super::map_polyline_intersects_polygon(edge, &polygon)),
         _ => points.iter().all(|p| super::map_point_in_polygon(p.x, p.y, &polygon)),
     })
 }
@@ -99,7 +105,8 @@ fn overlay_picking_fixture_matches_the_indexed_and_the_brute_force_paths() {
             .iter()
             .map(|feature| {
                 let coordinates: Vec<serde_json::Value> = feature["points"].as_array().expect("points").iter().map(|p| lon_lat_at(&host, p[0].as_f64().expect("x"), p[1].as_f64().expect("y"))).collect();
-                serde_json::json!({ "id": feature["id"], "coordinates": coordinates })
+                let holes: Vec<Vec<serde_json::Value>> = feature["holes"].as_array().into_iter().flatten().map(|hole| hole.as_array().expect("hole").iter().map(|p| lon_lat_at(&host, p[0].as_f64().expect("x"), p[1].as_f64().expect("y"))).collect()).collect();
+                serde_json::json!({ "id": feature["id"], "coordinates": coordinates, "holes": holes })
             })
             .collect();
         overlays.insert(layer.clone(), rows.into());

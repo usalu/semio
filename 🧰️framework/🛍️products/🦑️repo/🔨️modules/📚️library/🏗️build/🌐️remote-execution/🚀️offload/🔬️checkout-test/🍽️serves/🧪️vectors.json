@@ -423,7 +423,64 @@
     "reason": "sealed",
     "detail": ""
    }
-  }
+  },
+  {
+   "name": "a worker behind a promotion serves its last good state and says since when",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 95000
+    },
+    "previous": {
+     "state": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "serves": true,
+     "sinceMs": 10000
+    },
+    "readiness": {
+     "ready": true,
+     "detail": "ready"
+    },
+    "nowMs": 100000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "a retry of a failed promotion keeps naming the last failure",
+   "input": {
+    "implementation": {
+     "state": "promoting",
+     "sinceMs": 95000
+    },
+    "previous": {
+     "state": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "serves": true,
+     "sinceMs": 10000,
+     "failure": {
+      "detail": "missing 📦️new-file.ts"
+     }
+    },
+    "readiness": {
+     "ready": true,
+     "detail": "ready"
+    },
+    "nowMs": 100000,
+    "job": null
+   },
+   "want": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {"name": "a promotion that waits for memory says so with the seconds waited and the line of the guard", "input": {"implementation": {"state": "promoting", "sinceMs": 1000, "memory": {"atMs": 61000, "waitedMs": 45000, "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"}}, "previous": null, "readiness": null, "job": null, "nowMs": 76000}, "want": {"serves": false, "reason": "waiting-memory", "detail": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)", "en": "not serving until promoted: waits for memory, 60 s so far ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))", "de": "bedient nicht bis zur Beförderung: wartet auf Speicher, bisher 60 s ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))"}},
+  {"name": "a wait for memory without a line says the seconds alone", "input": {"implementation": {"state": "promoting", "sinceMs": 1000, "memory": {"atMs": 2000, "waitedMs": 0, "line": ""}}, "previous": null, "readiness": null, "job": null, "nowMs": 2999}, "want": {"serves": false, "reason": "waiting-memory", "detail": "", "en": "not serving until promoted: waits for memory, 0 s so far", "de": "bedient nicht bis zur Beförderung: wartet auf Speicher, bisher 0 s"}},
+  {"name": "a promotion that memory ended is not a failed promotion", "input": {"implementation": {"state": "failed", "atMs": 1300000, "detail": "the promotion waited 1200 s for memory", "memory": {"seconds": 1200, "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"}}, "previous": null, "readiness": null, "job": null, "nowMs": 1310000}, "want": {"serves": false, "reason": "waiting-memory", "detail": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)", "en": "not serving until promoted: waits for memory, 1200 s so far ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))", "de": "bedient nicht bis zur Beförderung: wartet auf Speicher, bisher 1200 s ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))"}},
+  {"name": "a worker behind a promotion that waits for memory still serves its last good state", "input": {"implementation": {"state": "promoting", "sinceMs": 95000, "memory": {"atMs": 96000, "waitedMs": 1000, "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"}}, "previous": {"state": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "serves": true, "sinceMs": 10000}, "readiness": null, "job": null, "nowMs": 100000}, "want": {"serves": true, "reason": "previous", "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
  ],
  "retry": [
   {

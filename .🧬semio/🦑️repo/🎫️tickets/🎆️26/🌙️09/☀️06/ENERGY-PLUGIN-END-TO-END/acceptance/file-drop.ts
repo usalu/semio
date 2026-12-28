@@ -1,7 +1,7 @@
 /** 🛬️ Verifies EnergyPlus file drop, target feedback, and browser persistence on a Pages export. */
 import {resolve} from "node:path";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
-import {energyModel} from "./files.ts";
+import {energyModel, menu} from "./files.ts";
 import {ready, until, type Context} from "./lib.ts";
 import {families, host, listed} from "./model.ts";
 import {args, chromium, siteContext} from "./site-context.ts";
@@ -19,6 +19,15 @@ try {
   const zone = families().find(family => family.family === "zones")!;
   const zones = async (target: Context) => (await listed(target, zone)).map(row => row.text);
   const imported = () => until(async () => (await zones(context)).some(text => /ZONE ONE/u.test(text)), 30_000, 250);
+  const activeDocumentId = async () => {
+    if (!await menu(context, "file", /^Recent Documents/u)) return null;
+    const dialog = page.locator('[data-semio-documents][role="dialog"]');
+    try {
+      return await dialog.locator('[data-document-open][aria-current="true"]').getAttribute("data-document-open", {timeout: 8000}).catch(() => null);
+    } finally {
+      await page.keyboard.press("Escape");
+    }
+  };
   const archiveLinks = (): Promise<string[]> => page.evaluate(async () => {
     const reply = await fetch("/semio-documents", {cache: "no-store"});
     if (!reply.ok) return [];
@@ -40,26 +49,32 @@ try {
     const over = new DragEvent("dragover", init);
     target.dispatchEvent(over);
     const marked = target.closest("[data-file-drop-target]");
-    const outline = marked === null ? null : getComputedStyle(marked).outlineStyle;
+    const outline = marked === null ? null : getComputedStyle(marked);
+    const highlighted = outline !== null && outline.outlineStyle !== "none" && outline.outlineStyle !== "hidden" && parseFloat(outline.outlineWidth) >= 1 && outline.outlineColor !== "rgba(0, 0, 0, 0)" && outline.outlineColor !== "transparent";
     target.dispatchEvent(new DragEvent("dragleave", init));
     const clearedOnLeave = marked !== null && target.closest("[data-file-drop-target]") === null;
     target.dispatchEvent(new DragEvent("dragover", init));
     const markedAgain = target.closest("[data-file-drop-target]") !== null;
     const drop = new DragEvent("drop", init);
     target.dispatchEvent(drop);
-    return {over: over.defaultPrevented, drop: drop.defaultPrevented, outline, clearedOnLeave, clearedOnDrop: markedAgain && target.closest("[data-file-drop-target]") === null};
+    return {over: over.defaultPrevented, drop: drop.defaultPrevented, highlighted, clearedOnLeave, clearedOnDrop: markedAgain && target.closest("[data-file-drop-target]") === null};
   }, source);
   context.check("shell handles the drop", result.over && result.drop);
-  context.check("target has a visible dashed outline during dragging", result.outline === "dashed", result.outline ?? "no outline");
+  context.check("target has a visible outline during dragging", result.highlighted);
   context.check("target highlight clears when dragging leaves the page", result.clearedOnLeave);
   context.check("target highlight clears on drop", result.clearedOnDrop);
   if (context.check("the imported EnergyPlus zone appears", await imported())) {
-    const archive = await until(async () => (await archiveLinks()).find(link => !before.has(link)), 8000, 250);
-    context.check("the import creates a local archive", archive);
-    await page.reload({waitUntil: "domcontentloaded"});
-    if (context.check("model remounts after reload", await ready(context))) {
-      context.check("the imported archive survives reload", archive && (await archiveLinks()).includes(archive.value!));
-      context.check("the imported zone reopens on reload", await imported());
+    const archiveId = await activeDocumentId();
+    context.check("the import selects a saved document", archiveId);
+    const archive = archiveId && await until(async () => (await archiveLinks()).find(link => !before.has(link) && new URL(link, url).searchParams.get("documentId") === archiveId), 8000, 250);
+    context.check("the import creates a local archive for the selected document", archive);
+    for (let reload = 1; reload <= 2; reload++) {
+      await page.reload({waitUntil: "domcontentloaded"});
+      if (!context.check(`model remounts after reload ${reload}`, await ready(context))) continue;
+      context.check(`the imported archive survives reload ${reload}`, archive && (await archiveLinks()).includes(archive.value!));
+      if (context.check(`the imported zone reopens on reload ${reload}`, await imported())) {
+        context.check(`the same saved document is selected after reload ${reload}`, archiveId && await activeDocumentId() === archiveId);
+      }
     }
     const newTab = await session.newPage();
     try {

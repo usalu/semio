@@ -1,0 +1,14 @@
+{
+  "closing": "main-2",
+  "replacement": "main-2",
+  "command": "app:rename",
+  "tool": "select",
+  "utility": "views",
+  "drafts": [
+    { "windowId": "main-2", "actionId": "view:rename", "value": "closing" },
+    { "windowId": "main-2:view", "actionId": "rename", "value": "sibling" },
+    { "windowId": "main-2::view", "actionId": "scope:rename", "value": "spawned" },
+    { "windowId": "main-2", "actionId": ":view:scope:rename", "value": "local" },
+    { "windowId": "💠::view", "actionId": "group::rename", "value": "unicode" }
+  ]
+}

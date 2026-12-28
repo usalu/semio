@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { Search, SEARCH_LINE_RELEASE_EVENT_V1 } from "@semio-tech/ui-react";
 import { afterEach, expect, it } from "vitest";
-import { createEntryStepsV1, cycleWindowV1, entryWindowV1, gestureWindowV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { createEntryStepsV1, cycleWindowV1, entryWindowV1, windowGestureRunningV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 
 afterEach(cleanup);
 
@@ -20,7 +20,7 @@ it("sends each typed value in order and keeps the field focused", () => {
   const onKey = (event: KeyboardEvent) => {
     const windowId = entryWindowV1(event.target);
     if (windowId === null || event.key !== "Tab") return;
-    const decision = resolveGestureKeyV1({ key: event.key, modified: event.shiftKey, running: gestureWindowV1([windowId]) !== null, utility: "wall", editable: true, entry: true, bound: event.shiftKey ? null : "gestureNext", declaresEscape: true, declaresBack: true, surface: false, cycle: cycleWindowV1(windowId), previous: steps.previous(windowId) });
+    const decision = resolveGestureKeyV1({ key: event.key, modified: event.shiftKey, running: windowGestureRunningV1(windowId), utility: "wall", editable: true, entry: true, bound: event.shiftKey ? null : "gestureNext", declaresEscape: true, declaresBack: true, surface: false, cycle: cycleWindowV1(windowId), previous: steps.previous(windowId) });
     if (decision.kind !== "dispatch") return void sent.push("leaves");
     event.preventDefault();
     sent.push(decision.actionId);

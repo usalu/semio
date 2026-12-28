@@ -1,0 +1,42 @@
+[
+  {
+    "name": "unchanged",
+    "cancelled": false,
+    "residentsMatch": true,
+    "sourceMatch": true,
+    "admitted": true,
+    "operationMatch": true
+  },
+  {
+    "name": "cancelled",
+    "cancelled": true,
+    "residentsMatch": true,
+    "sourceMatch": true,
+    "admitted": false,
+    "operationMatch": true
+  },
+  {
+    "name": "resident replacement",
+    "cancelled": false,
+    "residentsMatch": false,
+    "sourceMatch": true,
+    "admitted": false,
+    "operationMatch": true
+  },
+  {
+    "name": "filter or root changed",
+    "cancelled": false,
+    "residentsMatch": true,
+    "sourceMatch": false,
+    "admitted": false,
+    "operationMatch": true
+  },
+  {
+    "name": "operation replaced",
+    "cancelled": false,
+    "residentsMatch": true,
+    "sourceMatch": true,
+    "operationMatch": false,
+    "admitted": false
+  }
+]

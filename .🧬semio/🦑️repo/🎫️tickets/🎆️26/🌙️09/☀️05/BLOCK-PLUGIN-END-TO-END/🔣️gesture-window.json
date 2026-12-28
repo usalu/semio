@@ -1,0 +1,42 @@
+{
+  "windows": [
+    {
+      "id": "background",
+      "running": false
+    },
+    {
+      "id": "active",
+      "running": true
+    },
+    {
+      "id": "other",
+      "running": true
+    }
+  ],
+  "cases": [
+    {
+      "ids": [
+        null,
+        "background",
+        "active",
+        "other"
+      ],
+      "expected": "active"
+    },
+    {
+      "ids": [
+        "other",
+        "active"
+      ],
+      "expected": "other"
+    },
+    {
+      "ids": [
+        "missing",
+        "background",
+        null
+      ],
+      "expected": null
+    }
+  ]
+}

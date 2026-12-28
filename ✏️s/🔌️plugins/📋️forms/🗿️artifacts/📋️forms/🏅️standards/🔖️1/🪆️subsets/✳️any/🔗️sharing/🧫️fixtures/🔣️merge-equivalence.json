@@ -1,0 +1,10 @@
+{
+  "signed": "42",
+  "file": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"r\",\"submittedAt\":1,\"definitionVersion\":\"v1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Count\",\"kind\":\"number\",\"value\":42}]}]}",
+  "expectedId": "r",
+  "changedValue": 43,
+  "changedLabel": "Other count",
+  "changedVersion": "v2",
+  "changedTime": 2,
+  "negativeZeroFile": "{\"schema\":\"forms.answers\",\"responses\":[{\"id\":\"r\",\"submittedAt\":1,\"definitionVersion\":\"v1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Count\",\"kind\":\"number\",\"value\":-0.0}]}]}"
+}

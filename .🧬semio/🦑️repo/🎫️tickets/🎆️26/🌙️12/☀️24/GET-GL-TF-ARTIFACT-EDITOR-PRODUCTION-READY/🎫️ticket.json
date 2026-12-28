@@ -1,0 +1,20 @@
+{
+  "title": "Get glTF Artifact Editor Production Ready",
+  "emoji": "🧊",
+  "status": "open",
+  "description": "Get the glTF artifact editor production-ready: feature complete, fully interactive, rich previews, fast, robust, tested; publish a static build into the gltf.semio-tech.com checkout for GitHub Pages.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-GLTF",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-24 16:25:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "142d9e7a8589a8c9ed08dea826652b18ef88ac7a",
+      "prompt": "Get the glTF artifact editor production-ready: feature complete, fully interactive, rich previews, fast, robust, tested; publish a static build into the gltf.semio-tech.com checkout for GitHub Pages.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

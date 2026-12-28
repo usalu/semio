@@ -2,13 +2,13 @@
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
-import { CLEAR_SELECTION_ACTION_ID } from "@semio-tech/framework";
+import { CLEAR_SELECTION_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedWindowInstanceIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, spawnedProgramViewStateV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { inputActionWindowV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { mountedFocusWindowId, sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { mountedProgramV1, presentWindowIdV1, programUtilitiesV1 } from "../🎯️program-of-window/🟦️.ts";
 import { shellHistoryUndoRouteV1 } from "../../../🪪️host-bootstrap/🟦️.tsx";
 import { liveNoteTargetV1, type SealedInstanceLedgerV1 } from "../../../🔀️surface-switch/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
@@ -16,6 +16,9 @@ import { NOTE_SHELL_COMMAND_ACTION_ID } from "../../../../🛠️ShellHelpers/�
 
 /**
  * 🧲️ Resolves the spawned program that owns a dispatch from its controller and its window.
+ *
+ * Typed commands follow their declared owner and tools follow their app controller.
+ * Focus may disambiguate instances of that app.
  *
  * 🪟️ A WINDOW-scoped dispatch belongs to the program that owns that window, whatever
  * controller raised it. Shell chrome (the navbar's history verbs, a keybinding, a panel row)
@@ -32,6 +35,17 @@ export function resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWi
   /** 🪟️ Which spawned instance this dispatch belongs to — `null` for the session's own app. It
    * decides BOTH the target instance and the host↔guest window-id translation below. */
   let targetSpawnedId: string | null = null;
+  const captured = action.targetProgram;
+  if (captured !== undefined) {
+    const matches = (entry: { pluginId: string; instanceId: number; appId: string }) => entry.pluginId === captured.pluginId && entry.instanceId === captured.instanceId && entry.appId === captured.appId;
+    if (captured.spawnedId === null) {
+      const targetMissing = !matches({ pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id }) || session.app.controllerId !== action.controllerId;
+      return { targetSession: session, hostWindowId: undefined, targetSpawnedId, targetContributor: undefined, targetMissing };
+    }
+    const spawned = hostMode && spawnedIdsRef.current.includes(captured.spawnedId) ? panel?.spawnedApps.find(entry => entry.id === captured.spawnedId && matches(entry)) : undefined;
+    const app = spawned && loadedPlugins.find(entry => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find(entry => entry.id === spawned.appId && entry.controllerId === action.controllerId);
+    return { targetSession: spawned && app ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) } : session, hostWindowId: undefined, targetSpawnedId: spawned && app ? spawned.id : null, targetContributor: undefined, targetMissing: !spawned || !app };
+  }
   const targetContributor = [...contributorInstancesRef.current.values()].find(entry => entry.dispatchControllerId === action.controllerId && entry.instanceId !== undefined && entry.viewState !== undefined);
   const contributorApp = targetContributor === undefined ? undefined : loadedPlugins.find(entry => entry.handle.pluginId === targetContributor.pluginId)?.manifest.apps.find(app => app.id === targetContributor.appId);
   if (targetContributor && contributorApp) return {
@@ -39,36 +53,37 @@ export function resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWi
     hostWindowId: inputActionWindowV1(action, activeWindowIdRef.current) ?? undefined,
     targetSpawnedId,
     targetContributor,
+    targetMissing: false,
   };
-  let targetSession =
-    hostMode && action.controllerId !== session.app.controllerId
-      ? (() => {
-          const spawned = panel?.spawnedApps.find((entry) => {
-            const app = loadedPlugins.find((p) => p.handle.pluginId === entry.pluginId)?.manifest.apps.find((a) => a.id === entry.appId);
-            return app?.controllerId === action.controllerId;
-          });
-          if (!spawned) return session;
-          const app = loadedPlugins.find((p) => p.handle.pluginId === spawned.pluginId)?.manifest.apps.find((a) => a.id === spawned.appId);
-          if (!app) return session;
-          targetSpawnedId = spawned.id;
-          return { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) };
-        })()
-      : session;
-  /** 🧷️ The window id in the SHELL's namespace — what the canvas, the utility map and the
-   * leftover-overlay lane are keyed by. */
-  const hostWindowId = inputActionWindowV1(action, activeWindowIdRef.current) ?? undefined;
-  if (hostMode && hostWindowId !== undefined) {
-    const windowOwnerId = spawnedIdOfWindowInstanceV1(hostWindowId, spawnedIdsRef.current);
-    if (windowOwnerId !== null && windowOwnerId !== targetSpawnedId) {
-      const owner = panel?.spawnedApps.find((entry) => entry.id === windowOwnerId);
-      const ownerApp = owner ? loadedPlugins.find((entry) => entry.handle.pluginId === owner.pluginId)?.manifest.apps.find((candidate) => candidate.id === owner.appId) : undefined;
-      if (owner && ownerApp) {
-        targetSpawnedId = owner.id;
-        targetSession = { pluginId: owner.pluginId, instanceId: owner.instanceId, app: ownerApp, viewState: spawnedProgramViewStateV1(session.viewState, ownerApp) };
-      }
+  const owner = action.commandAddress?.owner;
+  const scoped = owner && ("app" in owner ? owner.app : "mode" in owner ? owner.mode : owner.plugin);
+  const appWide = !!owner || action.action === SET_ACTIVE_TOOL_ACTION_ID;
+  const windowId = inputActionWindowV1(action, activeWindowIdRef.current) ?? undefined;
+  const windowOwner = windowId === undefined ? null : spawnedIdOfWindowInstanceV1(windowId, spawnedIdsRef.current);
+  const matches = (pluginId: string, appId: string, controllerId: string) => scoped
+    ? scoped.pluginId === pluginId && (!("appId" in scoped) || scoped.appId === appId)
+    : controllerId === action.controllerId;
+  let targetSession = session;
+  if (hostMode) {
+    const candidates = panel?.spawnedApps ?? [];
+    const appFor = (entry: typeof candidates[number]) => loadedPlugins.find(plugin => plugin.handle.pluginId === entry.pluginId)?.manifest.apps.find(app => app.id === entry.appId);
+    const addressed = (entry: typeof candidates[number]) => matches(entry.pluginId, entry.appId, appFor(entry)?.controllerId ?? "");
+    const focused = candidates.find(entry => entry.id === windowOwner);
+    const spawned = focused && (!appWide || addressed(focused)) ? focused
+      : matches(session.pluginId, session.app.id, session.app.controllerId) ? undefined : candidates.find(addressed);
+    const app = spawned && appFor(spawned);
+    if (spawned && app) {
+      targetSpawnedId = spawned.id;
+      targetSession = { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) };
     }
   }
-  return { targetSession, hostWindowId, targetSpawnedId, targetContributor: undefined };
+  const hostWindowId = appWide && windowOwner !== targetSpawnedId ? undefined : windowId;
+  return { targetSession, hostWindowId, targetSpawnedId, targetContributor: undefined, targetMissing: false };
+}
+
+/** 🔧️ Pending presses and committed tool choices share the target program's register. */
+export function dispatchProgramKey({ targetSession, targetSpawnedId }: ReturnType<typeof resolveDispatchTarget>): string {
+  return focusedProgramKeyV1({ pluginId: targetSession.pluginId, appId: targetSession.app.id, instanceId: targetSession.instanceId, spawnedId: targetSpawnedId });
 }
 
 /** 🪦️ The program instance a shell-chrome input (a window note, an automatic check-in) may address, resolved exactly as the funnel resolves it but from LIVE state: `null` when the window it names belongs to a program that left the roster, or when the instance that owns it is sealed. Chrome that gets `null` emits nothing, so no input is ever addressed to a sealed instance. */
@@ -113,7 +128,7 @@ export function routeRemoteUndo({ say, inferenceHistoryByRuntimeKeyRef, openDocu
 /** 🧮️ Builds the guest window id, the declared instances and the view state projection a dispatch carries. The scroll state
  * of the trees is not part of it: only the refresh that draws a tree reads it, and the guest decodes and clones a command's
  * view state field by field, so 16 open folders took 135 ms of every command. */
-export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, mountedWindowIds, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows }: Pick<ShellCoreAfterShellUriAndDocuments, "spawnedIdsRef" | "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef"> & {
+export function buildDispatchViewState({ extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, mountedWindowIds, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows }: Pick<ShellCoreAfterShellUriAndDocuments, "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef"> & {
   readonly mountedWindowIds: ReadonlySet<string>;
   readonly hostWindowId: string | undefined;
   readonly targetSpawnedId: string | null;
@@ -121,34 +136,23 @@ export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef,
   readonly action: ShellInputActionV1;
   readonly spawnedWindows: readonly { readonly id: string; readonly windowKindId: string; readonly bodyKey: string }[] | null;
 }) {
-  /** 🔗️ The window id the GUEST knows. A spawned instance owns exactly one set of windows, so
-   * its instance ids are its window KIND ids; the `${spawnedId}::` namespace is the shell's.
-   * Without this strip the guest is addressed at a window it never declared and
-   * `undeclaredActionDiagnostic` drops the action — the shape that made every foreign-kind verb
-   * unreachable inside `s` (`🪟️spawned-program`). */
-  const dispatchWindowId = guestWindowIdV1(hostWindowId, spawnedIdsRef.current);
-  const dispatchExtraInstances = targetSpawnedId === null ? extraWindowInstancesRef.current : (spawnedWindows ?? []).filter(instance => instance.id !== instance.windowKindId);
-  if (action.action === CLEAR_SELECTION_ACTION_ID) applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId);
-  const liveInstances = (targetSpawnedId === null ? sessionWindowInstances(targetSession.app, dispatchExtraInstances) : spawnedWindows ?? [])
-    .filter((instance) => mountedWindowIds.has(targetSpawnedId === null ? instance.id : spawnedWindowInstanceIdV1(targetSpawnedId, instance.id)));
+  const program = mountedProgramV1({ session: targetSession, spawnedId: targetSpawnedId, spawnedWindows, extraInstances: extraWindowInstancesRef.current, mountedWindowIds });
+  const focusedWindowId = presentWindowIdV1(undefined, program.windows, activeWindowIdRef.current ?? undefined, program.hostId);
+  const dispatchWindowId = presentWindowIdV1(hostWindowId, program.windows, undefined, program.hostId);
+  if (action.action === CLEAR_SELECTION_ACTION_ID && (hostWindowId === undefined || dispatchWindowId)) {
+    applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId);
+  }
   const { treeWindows: _treeWindows, treeViewportRows: _treeViewportRows, ...sessionViewState } = targetSession.viewState;
   const baseDispatchViewState: ViewModel = {
     ...sessionViewState,
     locale: uiLocale,
     terminology: uiTerminology,
     sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
-    windowInstances: liveInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
-    activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, targetSpawnedId, spawnedIdsRef.current),
-    focusedWindowId: mountedFocusWindowId(liveInstances, guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current)),
+    windowInstances: program.windows.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+    activeUtilityByWindowId: programUtilitiesV1(program, activeUtilityByWindowIdRef.current),
+    focusedWindowId,
   };
-  return { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances };
-}
-
-/** 🎯️ The window an input acts in. A window that is no longer open counts as none, and an input that names none acts in
- * the focused window or else the first open one.
- * @see ../../🧪️tests/🟦️.test.ts */
-export function presentWindowIdV1(named: string | undefined, open: readonly Readonly<{ id: string }>[], focused: string | undefined): string | undefined {
-  return open.some((window) => window.id === named) ? named : focused ?? open[0]?.id;
+  return { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances: program.extraInstances };
 }
 
 /** 🪟️ What becomes of an input for a program that has windows but shows none: a program only answers from a window, so a shell

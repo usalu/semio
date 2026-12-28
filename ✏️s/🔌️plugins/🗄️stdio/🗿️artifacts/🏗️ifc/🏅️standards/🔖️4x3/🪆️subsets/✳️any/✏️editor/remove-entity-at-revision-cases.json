@@ -1,0 +1,100 @@
+[
+  {
+    "name": "matching wall",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "16",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": true
+  },
+  {
+    "name": "maximum id",
+    "action": {
+      "path": "/entities/0",
+      "entityId": "18446744073709551615",
+      "canonicalRevision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "valid": true
+  },
+  {
+    "name": "overflow id",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "18446744073709551616",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "zero id",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "0",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "missing id",
+    "action": {
+      "path": "/entities/15",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "missing revision",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "16"
+    },
+    "valid": false
+  },
+  {
+    "name": "short revision",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "16",
+      "canonicalRevision": "0101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "uppercase revision",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "16",
+      "canonicalRevision": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+    },
+    "valid": false
+  },
+  {
+    "name": "leading zero id",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "016",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "non-entity path",
+    "action": {
+      "path": "/entities/15/args/2",
+      "entityId": "16",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "valid": false
+  },
+  {
+    "name": "extra field",
+    "action": {
+      "path": "/entities/15",
+      "entityId": "16",
+      "canonicalRevision": "0101010101010101010101010101010101010101010101010101010101010101",
+      "other": true
+    },
+    "valid": false
+  }
+]

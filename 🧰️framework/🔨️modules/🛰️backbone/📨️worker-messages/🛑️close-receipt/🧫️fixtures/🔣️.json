@@ -1,0 +1,61 @@
+{
+  "valid": [
+    {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r"
+    },
+    {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "spaceId": "s",
+      "status": "unsaved"
+    },
+    {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "ready"
+    },
+    {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "stale"
+    }
+  ],
+  "invalid": [
+    {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "success"
+    },
+    {
+      "kind": "prepareClose",
+      "documentId": "",
+      "clientInstanceId": "c",
+      "requestId": "r"
+    },
+    {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "spaceId": ""
+    },
+    {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "extra": true
+    }
+  ]
+}

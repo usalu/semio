@@ -34,7 +34,7 @@ it("routes an additional primary window through the browser actor using its inst
     } },
     activeUtilityByWindowId: {}, actionPaneExpandedByWindowId: {}, actionPaneStagedArgsByKey: {}, actionPaneFoldedByWindowId: {},
     windowMeasuresByWindowId: {}, windowEngagementsByWindowId: {}, windowIconsById: {}, windowTitlesById: {}, windowUiByWindowId: {},
-    commandSearchItems: [],
+    commandSearchItems: [], searchWindows: new Map(),
     extraWindowInstances: [{ id: "secondary", windowKindId: "main", title: "Secondary" }],
     utilityGenerationFor: () => 0, windowTreeContext: () => null,
     currentBrowserActorUi: actor, currentDocumentRuntimeKey: "puzzle:runtime", onBrowserActorIntent: actorIntent, onIntentStable: shellIntent,

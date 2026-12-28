@@ -1,0 +1,61 @@
+{
+ "plan": "boolean-skips-empty",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "predicate",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "pub fn layer_to_path_segments(",
+   "replace": "/// 🔀️ Whether a selected layer takes part in a boolean: a path or shape without any segment is left out and stays as it is.\npub fn boolean_operand(layer: &DrawingLayerNode) -> bool {\n    !matches!(layer, DrawingLayerNode::Path(_) | DrawingLayerNode::Shape(_)) || !layer_to_path_segments(layer).is_empty()\n}\n\npub fn layer_to_path_segments("
+  },
+  {
+   "id": "apply",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔀️combine-boolean/🦀️.rs",
+   "find": "    let locations=ids.iter().map(",
+   "replace": "    let (ids,selected):(Vec<String>,Vec<_>)=ids.iter().cloned().zip(selected).filter(|(_,layer)|semio_s_artifact_draw_drawing_geometry::boolean_operand(layer)).unzip();\n    if ids.len()<2 {return Err(Fault::from(\"drawing.boolean.two-shapes-needed\"));}\n    let locations=ids.iter().map("
+  },
+  {
+   "id": "preview",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs",
+   "find": "    let layers = preview.ids.iter().map(|id| find_drawing_layer(document, id).ok_or_else(|| Fault::from(\"drawing.selection.a-layer-no-longer-exists\"))).collect::<Result<Vec<_>, _>>()?;\n",
+   "replace": "    let mut layers = preview.ids.iter().map(|id| find_drawing_layer(document, id).ok_or_else(|| Fault::from(\"drawing.selection.a-layer-no-longer-exists\"))).collect::<Result<Vec<_>, _>>()?;\n    layers.retain(|layer| semio_s_artifact_draw_drawing_geometry::boolean_operand(layer));\n    if layers.len() < 2 { return Err(Fault::from(\"drawing.boolean.two-shapes-needed\")); }\n"
+  },
+  {
+   "id": "notice",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.selection.select-at-least-two-layers\", LocalizedLabel::native(\"Select at least two layers.\", \"Wähle mindestens zwei Ebenen aus.\")),\n",
+   "replace": "            (\"drawing.boolean.two-shapes-needed\", LocalizedLabel::native(\"A Boolean needs two shapes with an outline. An empty path is left out: select one more shape.\", \"Eine boolesche Operation braucht zwei Formen mit Kontur. Ein leerer Pfad wird ausgelassen: Wähle eine weitere Form aus.\")),\n            (\"drawing.selection.select-at-least-two-layers\", LocalizedLabel::native(\"Select at least two layers.\", \"Wähle mindestens zwei Ebenen aus.\")),\n"
+  },
+  {
+   "id": "fixture",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔀️combine-boolean/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "{\"cases\":[{\"operation\":\"union\",\"ids\":[\"a\",\"b\"],\"accepted\":true},{\"operation\":\"intersection\",\"ids\":[\"b\",\"a\"],\"accepted\":true},{\"operation\":\"difference\",\"ids\":[\"b\",\"a\"],\"accepted\":true},{\"operation\":\"xor\",\"ids\":[\"a\",\"b\"],\"accepted\":true},{\"operation\":\"subtract\",\"ids\":[\"a\",\"b\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"a\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"missing\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"text\"],\"accepted\":false}],\"parentCases\":[{\"locked\":false,\"visible\":true,\"accepted\":true},{\"locked\":true,\"visible\":true,\"accepted\":false},{\"locked\":false,\"visible\":false,\"accepted\":false}]}\n",
+   "replace": "{\"cases\":[{\"operation\":\"union\",\"ids\":[\"a\",\"b\"],\"accepted\":true},{\"operation\":\"intersection\",\"ids\":[\"b\",\"a\"],\"accepted\":true},{\"operation\":\"difference\",\"ids\":[\"b\",\"a\"],\"accepted\":true},{\"operation\":\"xor\",\"ids\":[\"a\",\"b\"],\"accepted\":true},{\"operation\":\"subtract\",\"ids\":[\"a\",\"b\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"a\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"missing\"],\"accepted\":false},{\"operation\":\"union\",\"ids\":[\"a\",\"text\"],\"accepted\":false}],\"parentCases\":[{\"locked\":false,\"visible\":true,\"accepted\":true},{\"locked\":true,\"visible\":true,\"accepted\":false},{\"locked\":false,\"visible\":false,\"accepted\":false}],\"emptyLeftOut\":{\"ids\":[\"a\",\"empty\",\"b\"],\"children\":[\"a\",\"b\"],\"refused\":[\"a\",\"empty\"],\"rects\":{\"a\":[0,0,60,40],\"b\":[30,20,60,40]}}}\n"
+  },
+  {
+   "id": "rust-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔀️combine-boolean/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn drawing_boolean_command_preserves_parent_and_checks_ancestor_admission() {\n",
+   "replace": "#[test]\nfn drawing_boolean_leaves_an_empty_path_out() {\n    let fixture:serde_json::Value=serde_json::from_str(fixture_text!(\"../../../../🔀️combine-boolean/🧪️tests/🧫️fixtures/🔣️.json\")).unwrap();\n    let law=&fixture[\"emptyLeftOut\"];\n    let mut empty=semio_s_artifact_draw_drawing_model::create_layer_by_kind(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(((\"empty\")).to_string().into()).expect(\"nonempty authored identity\"), \"path\");layer_base_mut(&mut empty).id=\"empty\".into();\n    let DrawingLayerNode::Path(body)=&mut empty else {unreachable!()};body.segments=Default::default();\n    let mut layers=document().layers.into_iter().collect::<Vec<_>>();layers.insert(1,empty);\n    let before=DrawingSnapshot {layers:layers.into(),..Default::default()};\n    for operation in [\"union\",\"difference\",\"intersection\",\"xor\"] {\n        let (mutations,selection)=admitted_plan(&before,&serde_json::from_value::<Vec<String>>(law[\"ids\"].clone()).unwrap(),operation).unwrap();\n        let mut after=before.clone();\n        for mutation in &mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,mutation).unwrap();}\n        let DrawingLayerNode::Boolean(body)=find_drawing_layer(&after,selection.as_str()).unwrap() else {panic!(\"Expected Boolean result\")};\n        assert_eq!(body.children.iter().map(|id|id.to_string_owner()).collect::<Vec<_>>(),serde_json::from_value::<Vec<String>>(law[\"children\"].clone()).unwrap(),\"{operation}\");\n        assert_eq!(find_drawing_layer(&after,\"empty\"),find_drawing_layer(&before,\"empty\"),\"{operation}\");\n    }\n    assert!(admitted_plan(&before,&serde_json::from_value::<Vec<String>>(law[\"refused\"].clone()).unwrap(),\"union\").is_err());\n}\n\n#[test]\nfn drawing_boolean_command_preserves_parent_and_checks_ancestor_admission() {\n"
+  },
+  {
+   "id": "ts-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔀️combine-boolean/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "test(\"Boolean command fixture schema oracle\",()=>{\n",
+   "replace": "test(\"the layers left in give the areas an independent clipper gives\",()=>{\n const rects=Object.values(fixture.emptyLeftOut.rects).map(([x,y,width,height])=>[[x!,y!],[x!+width!,y!],[x!+width!,y!+height!],[x!,y!+height!]] as [number,number][]);\n const segments=(points:[number,number][])=>[...points.map((to,at)=>({kind:at?\"line\" as const:\"move\" as const,to})),{kind:\"close\" as const}];\n const area=(rings:readonly (readonly (readonly number[])[])[])=>rings.reduce((sum,ring)=>sum+Math.abs(ring.reduce((part,point,at)=>part+point[0]!*ring[(at+1)%ring.length]![1]!-ring[(at+1)%ring.length]![0]!*point[1]!,0))/2,0);\n for(const operation of [\"union\",\"intersection\",\"difference\",\"xor\"] as const){\n  const job=new RegionJob({kind:\"resolve\",flatness:0.01,nodes:[{operation,operands:rects.map(points=>({segments:segments(points),transform:[1,0,0,1,0,0] as [number,number,number,number,number,number],fillRule:\"nonzero\" as const}))}]});\n  while(!job.advance(64,stock(64)).done){}\n  const independent=polygonClipping[operation]([rects[0]!],[rects[1]!]);\n  const net=(polygons:typeof independent)=>polygons.reduce((sum,polygon)=>sum+polygon.reduce((part,ring,at)=>part+(at?-1:1)*area([ring]),0),0);\n  const ours=job.result().length?polygonClipping.xor([job.result()[0]] as never,...job.result().slice(1).map(ring=>[ring] as never)):[];\n  expect(net(ours as typeof independent),operation).toBeCloseTo(net(independent),6);\n }\n});\n\ntest(\"Boolean command fixture schema oracle\",()=>{\n"
+  },
+  {
+   "id": "ts-import",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔀️combine-boolean/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "import Ajv from \"ajv\";\n",
+   "replace": "import Ajv from \"ajv\";\nimport polygonClipping from \"polygon-clipping\";\nimport {RegionJob} from \"../../../../../🧬️schema/🎬️scene/🎨️paint/🪡️region-operations/🟦️.ts\";\nimport {stock} from \"../../../../../🧬️schema/🎬️scene/🎨️paint/🧪️tests/🎟️funding/🟦️.ts\";\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled. The preview path (preview_regions) has no law of its own."
+ ]
+}

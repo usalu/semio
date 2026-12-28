@@ -1,0 +1,36 @@
+{
+ "plan": "the lasso: a quick one is no fault, an empty frame says the rule, the selection outlives the tool",
+ "owner": "a063",
+ "after": [
+  "frame-select-with-select"
+ ],
+ "complete": true,
+ "note": "aa3's lasso walk on e11, by reading in the live tree. Rule: the lasso and a frame drawn to the right take what lies wholly inside, a frame drawn to the left takes what it touches. A lasso of two points was refused by the scene query. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": "            polygon.len=(index+1).min(DRAWING_GESTURE_PREVIEW_POINT_CAPACITY);\n        }\n        polygon\n",
+   "replace": "            polygon.len=(index+1).min(DRAWING_GESTURE_PREVIEW_POINT_CAPACITY);\n        }\n        while polygon.len<3 { polygon.points[polygon.len]=end; polygon.len+=1; }\n        polygon\n"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            else if !query.preserve_selection {\n",
+   "replace": "            else if !query.preserve_selection {\n                if query.marquee && query.cursor.hits.is_empty() { emit.effects.push(semio_plugin::Effect::Notify { message: session.labels.frame_took_nothing.as_str().to_owned() }); }\n"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        selection_unavailable: native_en \"The selected layers were removed or locked; nothing was changed.\", native_de \"Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.\", reuse_en \"The selected layers were removed or locked; nothing was changed.\", reuse_de \"Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.\";\n",
+   "replace": "        selection_unavailable: native_en \"The selected layers were removed or locked; nothing was changed.\", native_de \"Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.\", reuse_en \"The selected layers were removed or locked; nothing was changed.\", reuse_de \"Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.\";\n        frame_took_nothing: native_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", native_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\", reuse_en \"Nothing selected: the lasso and a frame drawn to the right take what lies wholly inside; a frame drawn to the left takes what it touches.\", reuse_de \"Nichts ausgewählt: Das Lasso und ein nach rechts gezogener Rahmen nehmen, was ganz darin liegt; ein nach links gezogener Rahmen nimmt, was er berührt.\";\n"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn set_camera_writes_runtime_and_emits_no_operations() {",
+   "replace": "/// 🪢️ One lasso as the host sends it, each command on its own: a press at the first corner, a move to each further one and the release at the last.\nasync fn lasso(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, corners: &[[f64; 2]], shift: bool) -> bool {\n    let at = |world: [f64; 2]| [world[0] + 400.0, world[1] + 300.0];\n    let [x, y] = at(corners[0]);\n    settled(app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 600.0, shift, ..Default::default() }), meta).await;\n    for corner in &corners[1..] {\n        let [x, y] = at(*corner);\n        settled(app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift, alt: false, x, y, width: 800.0, height: 600.0, samples: Vec::new() }), meta).await;\n    }\n    let [x, y] = at(corners[corners.len() - 1]);\n    let (_, receipt) = settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 600.0, shift, ctrl: false, meta: false, cancelled: false }), meta).await;\n    receipt.effects.iter().any(|effect| matches!(effect, Effect::Notify { .. }))\n}\n\n/// 🪢️ The lasso takes what lies wholly inside, Shift adds, taking nothing is said, a quick lasso is no fault and the selection outlives the change to Select.\n#[semio_framework_async_macros::async_test]\nasync fn a_lasso_takes_what_lies_wholly_inside_and_its_selection_outlives_the_tool() {\n    let (mut app, meta) = inline_selection_app().await;\n    let layers: Vec<_> = [(\"left\", -200.0), (\"right\", 100.0)].into_iter().map(|(id, x)| {\n        let mut layer = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect(\"nonempty authored identity\"), id);\n        let base = semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer);\n        base.id = id.into();\n        base.transform.x = x;\n        layer\n    }).collect();\n    load_drawing_fixture(&mut app, &DrawingSnapshot { id: \"lasso\".into(), layers: layers.into(), ..Default::default() }).await;\n    settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;\n    let lassoing = with_utility(&meta, \"selectLasso\");\n    let around = |left: f64, right: f64| [[left, -30.0], [right, -30.0], [right, 80.0], [left, 80.0]];\n    assert!(!lasso(&mut app, &lassoing, &around(-230.0, -100.0), false).await);\n    assert_eq!(selected_strokes(&app).await, [\"left\"]);\n    assert!(!lasso(&mut app, &lassoing, &around(70.0, 200.0), true).await);\n    let mut both = selected_strokes(&app).await;\n    both.sort();\n    assert_eq!(both, [\"left\", \"right\"], \"Shift adds\");\n    let selecting = with_utility(&meta, \"selectDirect\");\n    let before = app.snapshot().unwrap();\n    lasso(&mut app, &selecting, &[[-168.0, 24.0], [-138.0, 24.0]], false).await;\n    let after = app.snapshot().unwrap();\n    for at in 0..2 {\n        let x = |snapshot: &DrawingSnapshot| semio_s_artifact_draw_drawing_model::layer_base(&snapshot.layers[at]).transform.x;\n        assert_eq!(x(&after), x(&before) + 30.0, \"a drag under Select moves the whole lassoed selection\");\n    }\n    assert!(lasso(&mut app, &lassoing, &around(-230.0, -175.0), false).await, \"a lasso that only crosses a shape says what it takes\");\n    assert!(selected_strokes(&app).await.is_empty());\n    lasso(&mut app, &lassoing, &[[0.0, 150.0], [60.0, 200.0]], false).await;\n    assert!(selected_strokes(&app).await.is_empty(), \"a lasso of two points encloses nothing and is no fault\");\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn set_camera_writes_runtime_and_emits_no_operations() {"
+  }
+ ]
+}

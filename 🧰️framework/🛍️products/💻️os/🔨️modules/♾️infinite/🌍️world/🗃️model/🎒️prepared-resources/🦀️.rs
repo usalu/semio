@@ -74,6 +74,8 @@ pub struct World3dBuildContext {
     eviction_len: usize,
     pub mesh_requests: WorldSlots<(String, u64)>,
     pub mesh_request_len: usize,
+    preview_requests: [Option<semio_ui_prepared::PreparedMeshPreviewFrameMarker>; WORLD3D_FRAME_RESOURCE_CAPACITY],
+    preview_request_len: usize,
     raster_requests: WorldSlots<String>,
     raster_request_len: usize,
     pub rejected: Option<World3dBuildRejected>,
@@ -197,6 +199,8 @@ impl World3dBuildContext {
             eviction_len: 0,
             mesh_requests: WorldSlots::new(),
             mesh_request_len: 0,
+            preview_requests: std::array::from_fn(|_| None),
+            preview_request_len: 0,
             raster_requests: WorldSlots::new(),
             raster_request_len: 0,
             rejected: None,
@@ -220,6 +224,7 @@ impl World3dBuildContext {
     }
 
     pub fn ensure_mesh(&mut self, key: &str, version: u64, lease: Mesh3dLease) {
+        if semio_ui_prepared::PreparedMeshPreviewIdentity::is_preview_key(key) { return; }
         if self.mesh_requests.iter().take(self.mesh_request_len).flatten().any(|candidate| candidate.0 == key && candidate.1 == version) {
             return;
         }
@@ -236,11 +241,32 @@ impl World3dBuildContext {
         self.upload_len += 1;
     }
 
+    /// 🧩️ Transfers one bounded preview page into this frame or returns its complete owner.
+    #[cfg_attr(target_pointer_width = "64", expect(clippy::result_large_err, reason = "Refused preview pages retain their complete owner."))]
+    pub fn try_push_mesh_preview(&mut self, upload: PreparedRenderUpload) -> Result<(), PreparedRenderUpload> {
+        let PreparedRenderUpload::MeshPreview { identity, patches, acknowledger, .. } = &upload else { return Err(upload) };
+        if patches.as_slice().is_empty() || acknowledger.as_ref().is_some_and(|owner| owner.identity() != Some(*identity)) || !self.uploads.prepared() || self.upload_len >= WORLD3D_FRAME_RESOURCE_CAPACITY || self.uploads.iter().take(self.upload_len).flatten().filter(|item| matches!(item, PreparedRenderUpload::MeshPreview { identity: existing, .. } if existing == identity)).count() >= semio_ui_prepared::PreparedMeshPreviewPage::MAX_BATCH_PAGES {
+            return Err(upload);
+        }
+        self.uploads[self.upload_len] = Some(upload);
+        self.upload_len += 1;
+        Ok(())
+    }
+
     /// 🧷️ Whether this frame's uploads already carry that exact mesh identity.
     ///
     /// The predicate [`retain_ensured_world_draws`] enforces the residency law with.
     pub fn has_mesh_request(&self, key: &str, version: u64) -> bool {
         self.mesh_requests.iter().take(self.mesh_request_len).flatten().any(|candidate| candidate.0 == key && candidate.1 == version)
+            || self.preview_requests.iter().take(self.preview_request_len).flatten().any(|marker| marker.identity().is_some_and(|identity| identity.key() == key && identity.version() == version))
+    }
+
+    /// 🧷️ Transfers a funded live sealed alias marker or returns its exact owner.
+    pub fn try_use_mesh_preview(&mut self, marker: semio_ui_prepared::PreparedMeshPreviewFrameMarker) -> Result<(), semio_ui_prepared::PreparedMeshPreviewFrameMarker> {
+        if marker.identity().is_none() || self.preview_request_len >= WORLD3D_FRAME_RESOURCE_CAPACITY { return Err(marker); }
+        self.preview_requests[self.preview_request_len] = Some(marker);
+        self.preview_request_len += 1;
+        Ok(())
     }
 
     /// 🖼️ Admits ONE decoded raster into this frame's world uploads, TAKING its pixels.
@@ -335,9 +361,17 @@ impl World3dBuildContext {
             }
             return Ok(false);
         }
-        if let Some(index) = self.upload_len.checked_sub(1) {
-            self.upload_len = index;
+        if let Some(last) = self.upload_len.checked_sub(1) {
+            let index = match self.uploads[last].as_ref() {
+                Some(PreparedRenderUpload::MeshPreview { identity, page_index, .. }) => self.uploads.iter().take(self.upload_len).enumerate().filter_map(|(index, item)| match item {
+                    Some(PreparedRenderUpload::MeshPreview { identity: candidate_identity, page_index: candidate_page, .. }) if candidate_identity == identity && candidate_page < page_index => Some((index, *candidate_page)),
+                    _ => None,
+                }).min_by_key(|(_, page)| *page).map_or(last, |(index, _)| index),
+                _ => last,
+            };
+            self.upload_len = last;
             let Some(upload) = self.uploads[index].take() else { return Ok(false) };
+            if index != last { let moved = self.uploads[last].take(); self.uploads[index] = moved; }
             let Some(next) = input.raster_producers.len().checked_add(input.uploads.len()).and_then(|count| count.checked_add(1)) else {
                 return Err(World3dBuildRejected::Upload(upload));
             };
@@ -365,6 +399,7 @@ impl World3dBuildContext {
             && self.raster_producer_len == 0
             && self.eviction_len == 0
             && self.mesh_request_len == 0
+            && self.preview_request_len == 0
             && self.raster_request_len == 0
             && self.rejected.is_none()
             && self.cursor_wake_token.is_none()
@@ -385,6 +420,7 @@ impl World3dBuildContext {
         if let Some(owner)=self.upload_len.checked_sub(1).and_then(|index|self.uploads[index].as_ref()){return owner.next_close_demands(copy)}
         if let Some(PreparedRenderEviction::Mesh{key})=self.eviction_len.checked_sub(1).and_then(|index|self.evictions[index].as_ref()){return Ok(world_close_string_demand(key))}
         if let Some((key,_))=self.mesh_request_len.checked_sub(1).and_then(|index|self.mesh_requests[index].as_ref()){return Ok(world_close_string_demand(key))}
+        if let Some(owner)=self.preview_request_len.checked_sub(1).and_then(|index|self.preview_requests[index].as_ref()){let demand=owner.close_demand();return Ok(semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth})}
         if let Some(key)=self.raster_request_len.checked_sub(1).and_then(|index|self.raster_requests[index].as_ref()){return Ok(world_close_string_demand(key))}
         if !self.uploads.empty(){return Ok(semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_release_bytes:self.uploads.release_bytes(),maximum_depth:1,..Default::default()})}
         if !self.raster_producers.empty(){return Ok(semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_release_bytes:self.raster_producers.release_bytes(),maximum_depth:1,..Default::default()})}
@@ -419,8 +455,9 @@ impl World3dBuildContext {
         else if let Some(index)=self.upload_len.checked_sub(1){if let Some(owner)=self.uploads[index].as_mut(){let step=owner.close_step(effect)?;if owner.terminal_is_empty(){self.uploads[index]=None;self.upload_len=index}return Ok(world_close_pending(step))}self.upload_len=index;}
         else if let Some(index)=self.eviction_len.checked_sub(1){if let Some(PreparedRenderEviction::Mesh{key})=self.evictions[index].as_mut(){let step=world_close_string(key,grant)?;if key.is_empty()&&key.capacity()==0{self.evictions[index]=None;self.eviction_len=index}return Ok(world_close_pending(step))}self.eviction_len=index;}
         else if let Some(index)=self.mesh_request_len.checked_sub(1){if let Some((key,_))=self.mesh_requests[index].as_mut(){let step=world_close_string(key,grant)?;if key.is_empty()&&key.capacity()==0{self.mesh_requests[index]=None;self.mesh_request_len=index}return Ok(world_close_pending(step))}self.mesh_request_len=index;}
+        else if let Some(index)=self.preview_request_len.checked_sub(1){if let Some(owner)=self.preview_requests[index].as_mut(){if let Some(progress)=owner.close_step(effect)?{self.preview_requests[index]=None;self.preview_request_len=index;return Ok(Close::Pending{progress})}return Ok(Close::Pending{progress:Default::default()})}self.preview_request_len=index;}
         else if let Some(index)=self.raster_request_len.checked_sub(1){if let Some(key)=self.raster_requests[index].as_mut(){let step=world_close_string(key,grant)?;if key.is_empty()&&key.capacity()==0{self.raster_requests[index]=None;self.raster_request_len=index}return Ok(world_close_pending(step))}self.raster_request_len=index;}
-        if self.raster_producer_len==0&&self.upload_len==0&&self.eviction_len==0&&self.mesh_request_len==0&&self.raster_request_len==0{
+        if self.raster_producer_len==0&&self.upload_len==0&&self.eviction_len==0&&self.mesh_request_len==0&&self.preview_request_len==0&&self.raster_request_len==0{
             if !self.uploads.empty(){let bytes=self.uploads.release_bytes();if grant.maximum_release_bytes<bytes{return Ok(Close::Pending{progress:Default::default()})}let step=self.uploads.release(grant)?;return Ok(Close::Pending{progress:step.progress()})}
             if !self.raster_producers.empty(){let bytes=self.raster_producers.release_bytes();if grant.maximum_release_bytes<bytes{return Ok(Close::Pending{progress:Default::default()})}let step=self.raster_producers.release(grant)?;return Ok(Close::Pending{progress:step.progress()})}
             if !self.evictions.empty(){let bytes=self.evictions.release_bytes();if grant.maximum_release_bytes<bytes{return Ok(Close::Pending{progress:Default::default()})}let step=self.evictions.release(grant)?;return Ok(Close::Pending{progress:step.progress()})}

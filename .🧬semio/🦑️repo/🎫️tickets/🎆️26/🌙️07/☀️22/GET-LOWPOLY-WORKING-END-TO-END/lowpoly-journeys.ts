@@ -1,10 +1,12 @@
 /** 🧊️ Headless user journeys of the lowpoly editor against an already served static site of the lowpoly playground: boot, primitives, picking, gumball, extrude, history, paint, UV, mesh export and import, reload.
- * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name …] [name …] [--url=http://127.0.0.1:6079/] [--run-id=release] [--timeout=300] [--list]`; `en` unless `--lang` says otherwise; one browser for the run, a fresh context per journey, one journey at a time.
+ * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name …] [name …] [--site=/path/to/candidate | --url=http://127.0.0.1:6079/] [--run-id=release] [--timeout=300] [--list]`; `en` unless `--lang` says otherwise; one browser for the run, a fresh context per journey, one journey at a time.
  * Screenshots, downloads and `results.json` (merged by journey name) go to `🗑️generated/journeys/<lang>`.
  * Every journey fails on a guest crash, on an input refusal it did not announce in `seat.expected`, on a page error, console error, failed request or HTTP status from 400.
  * @see ./lowpoly-journeys.md */
 import assert from "node:assert/strict";
 import { calibrateGumball } from "./gumball-calibration";
+import { startLowpolyStatic } from "./lowpoly-static.ts";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
@@ -16,9 +18,19 @@ type Vector = [number, number, number];
 type Labelled = Record<Lang, string>;
 type Latency = { name: string; ms: number };
 type Instance = { id: string; meshId: string; position: Vector; rotation: [number, number, number, number]; scale: Vector };
-type Mesh = { positions: number[]; indices: number[]; faceIds?: number[]; edgePositions?: number[]; paintTextureBase64?: string };
+type Mesh = {
+  positions: number[];
+  indices: number[];
+  faceIds?: number[];
+  vertexIds?: number[];
+  uvs?: number[];
+  edgePositions?: number[];
+  edgeIds?: number[];
+  edgeVertexIds?: number[];
+  paintTextureBase64?: string;
+};
 type Scene = { instances: Instance[]; meshes: Map<string, Mesh> };
-type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string; transformMode?: string; selectionMode?: string };
+type Selection = { selectedIds: string[]; activeObjectId: string | null; componentIds: number[]; gumballActive: boolean; gumballTarget: Vector | null; activeUtility: string; transformMode?: string; selectionMode?: string; gumballFrame?: [number, number, number, number] };
 type Camera = { position: Vector; target: Vector; up: Vector | null; fov: number | null; zoom: number };
 type Result = { name: string; lang: Lang; status: "pass" | "fail"; ms: number; latencies: Latency[]; summary: { name: string; count: number; median: number; max: number }[]; notes: string[]; errors: string[] };
 type Seat = { page: Page; lang: Lang; out: string; latencies: Latency[]; notes: string[]; picker: { name: string; bytes: Buffer } | null; scratch: Page; expected: RegExp[]; fatal: string | null; committed?: number };
@@ -26,7 +38,10 @@ type Journey = (seat: Seat) => Promise<void>;
 
 const args = process.argv.slice(2);
 const option = (name: string) => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const url = option("url") ?? process.env.LOWPOLY_URL ?? "http://127.0.0.1:6079/";
+const siteOption = option("site");
+const site = siteOption === undefined ? undefined : resolve(siteOption);
+assert(site === undefined || option("url") === undefined, "supply either --site or --url");
+let url = option("url") ?? process.env.LOWPOLY_URL ?? "http://127.0.0.1:6079/";
 const timeoutMs = Number(option("timeout") ?? 300) * 1000;
 const ticket = import.meta.dir;
 const root = resolve(ticket, "../../../../../../..");
@@ -174,12 +189,15 @@ async function scene(seat: Seat): Promise<Scene> {
 const selection = async (seat: Seat) => JSON.parse((await seat.page.locator(MODEL).first().getAttribute("data-selection-json")) ?? "{}") as Selection;
 const camera = async (seat: Seat) => JSON.parse((await seat.page.locator(MODEL).first().getAttribute("data-viewport-camera-json")) ?? "{}") as Camera;
 
+function rotateByQuaternion(point: Vector, [x, y, z, w]: Instance["rotation"]): Vector {
+  const axis: Vector = [x, y, z];
+  const t = times(cross(axis, point), 2);
+  return add(add(point, times(t, w)), cross(axis, t));
+}
+
 function toWorld(instance: Instance, point: Vector): Vector {
   const scaled: Vector = [point[0] * instance.scale[0], point[1] * instance.scale[1], point[2] * instance.scale[2]];
-  const [x, y, z, w] = instance.rotation;
-  const axis: Vector = [x, y, z];
-  const t = times(cross(axis, scaled), 2);
-  return add(add(add(scaled, times(t, w)), cross(axis, t)), instance.position);
+  return add(rotateByQuaternion(scaled, instance.rotation), instance.position);
 }
 
 const worldPoints = (instance: Instance, flat: number[]): Vector[] => Array.from({ length: flat.length / 3 }, (_, at) => toWorld(instance, [flat[at * 3]!, flat[at * 3 + 1]!, flat[at * 3 + 2]!]));
@@ -209,7 +227,7 @@ async function project(seat: Seat, point: Vector): Promise<{ x: number; y: numbe
 }
 
 /** 🎯️ The largest-looking unoccluded triangle of the scene, with the face, a real mesh edge and a vertex on it. */
-async function visibleTriangle(seat: Seat) {
+async function visibleTriangle(seat: Seat, instanceId?: string) {
   const state = await scene(seat);
   const eye = (await camera(seat)).position;
   const all = state.instances.flatMap(instance => {
@@ -228,7 +246,8 @@ async function visibleTriangle(seat: Seat) {
   const centre = ([a, b, c]: [Vector, Vector, Vector]) => times(add(add(a, b), c), 1 / 3);
   const apparent = ([a, b, c]: [Vector, Vector, Vector]) => Math.abs(dot(cross(sub(b, a), sub(c, a)), unit(sub(eye, a)))) / length(sub(centre([a, b, c]), eye)) ** 2;
   const same = (a: Vector, b: Vector) => length(sub(a, b)) < 1e-4;
-  for (const triangle of [...all].sort((left, right) => apparent(right.corners) - apparent(left.corners)).slice(0, 200)) {
+  const candidates = instanceId === undefined ? [...all] : all.filter(triangle => triangle.instance.id === instanceId);
+  for (const triangle of candidates.sort((left, right) => apparent(right.corners) - apparent(left.corners)).slice(0, 200)) {
     const middle = centre(triangle.corners);
     const distance = length(sub(middle, eye)), direction = unit(sub(middle, eye));
     if (all.some(other => other !== triangle && (hit(direction, other.corners) ?? Infinity) < distance - 1e-3)) continue;
@@ -295,12 +314,13 @@ async function grip(seat: Seat, mode: "move" | "rotate" | "scale") {
     const hits = JSON.parse((await surface.getAttribute("data-gumball-hits")) ?? "[]") as { kind: string; sx: number; sy: number }[];
     const box = (await seat.page.locator(`${MODEL} canvas`).first().boundingBox())!;
     const hit = (kind: string) => { const found = hits.find(entry => entry.kind === kind); return found && { x: box.x + found.sx, y: box.y + found.sy }; };
-    const centre = hit("origin"), tip = hit("moveX"), pivot = (await selection(seat)).gumballTarget;
+    const { gumballTarget: pivot, gumballFrame = [0, 0, 0, 1] } = await selection(seat);
+    const centre = hit("origin"), tip = hit("moveX");
     if (!centre || !tip || !pivot) return null;
     const axis = { x: (tip.x - centre.x) / 0.85, y: (tip.y - centre.y) / 0.85 };
     const view = await camera(seat);
     const estimate = length(sub(view.position, pivot)) / 8;
-    const projectAt = (offset: Vector, scale: number) => projectPoint(view, box, add(pivot, times(offset, scale)));
+    const projectAt = (offset: Vector, scale: number) => projectPoint(view, box, add(pivot, times(rotateByQuaternion(offset, gumballFrame), scale)));
     const unitLength = calibrateGumball(distance => projectAt([distance, 0, 0], 1), centre, tip, estimate);
     const along = async (offset: Vector) => projectAt(offset, unitLength);
     const candidates = mode === "move" ? [0.4, 0.3, 0.5, 0.2].map(reach => ({ x: centre.x + axis.x * reach, y: centre.y + axis.y * reach }))
@@ -544,13 +564,31 @@ const reload: Journey = async seat => {
   assert.equal(textures(next), textures(state), "paint after reload");
 };
 
-export const kit = { grip, VIEWER, args, option, url, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, tool, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
+export const kit = { grip, VIEWER, args, option, get url() { return url; }, timeoutMs, ticket, root, generated, osDev, matrix, APP, MODEL, UV, OVERLAYS, PRIMITIVES, CUBE, CUBE_QUADS, cubeObj, sleep, add, sub, times, dot, cross, length, unit, until, timed, press, closePanels, command, paintFill, engagement, utility, tool, scene, selection, camera, toWorld, worldPoints, triangleCount, textures, bounds, project, visibleTriangle, clickWorld, grab, pixels, settled, rendered, repainted, shot, boot, addPrimitiveFromCatalogue, addPrimitive, pick, pickObject, gumballMove, extrude, undoRedo, paintStroke, fill, uvWindow, importCube, importMesh, exportMesh, reload };
 export type Kit = typeof kit;
 export type { Camera, Instance, Journey, Labelled, Lang, Mesh, Scene, Seat, Selection, Vector };
 
 const journeys: Record<string, Journey> = {
   boot: async seat => {
+    await seat.page.addInitScript(() => performance.setResourceTimingBufferSize(2_000));
     seat.latencies.push({ name: "boot to first drawn canvas", ms: await boot(seat) });
+    const network = await seat.page.evaluate(() => {
+      const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const local = resources.filter(resource => new URL(resource.name).origin === location.origin);
+      const measured = navigation ? [navigation, ...local] : local;
+      const largest = [...measured].sort((a, b) => b.transferSize - a.transferSize).slice(0, 5);
+      return {
+        navigationResponseMs: navigation ? Math.round(navigation.responseEnd) : null,
+        localResourceCount: local.length,
+        otherResourceCount: resources.length - local.length,
+        transferBytes: measured.reduce((total, entry) => total + entry.transferSize, 0),
+        encodedBytes: measured.reduce((total, entry) => total + entry.encodedBodySize, 0),
+        decodedBytes: measured.reduce((total, entry) => total + entry.decodedBodySize, 0),
+        largestTransfers: largest.map(entry => ({ path: new URL(entry.name).pathname, bytes: entry.transferSize })),
+      };
+    });
+    writeFileSync(join(seat.out, "boot-network.json"), JSON.stringify(network, null, 2) + "\n");
     await shot(seat, "boot");
   },
   ...Object.fromEntries(Object.keys(PRIMITIVES).map(kind => [`add-${kind}`, addPrimitive(kind)])),
@@ -656,15 +694,32 @@ mkdirSync(out, { recursive: true });
 const file = join(out, "results.json");
 const results = new Map<string, Result>(existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Result[]).map(entry => [entry.name, entry]) : []);
 const done: Result[] = [];
-for (const name of names) {
-  const result = await run(name, lang, out);
-  done.push(result);
-  results.set(name, result);
-  if (result.status === "fail") failed += 1;
-  writeFileSync(file, JSON.stringify([...results.values()], null, 2) + "\n");
-  console.log(`[${lang}] ${result.status.toUpperCase()} ${name} ${result.ms} ms${result.errors.length ? ` :: ${result.errors[0]!.split("\n")[0]!.slice(0, 240)}` : ""}`);
-  for (const entry of result.summary) console.log(`    ${entry.name}: median ${entry.median} ms, max ${entry.max} ms, n=${entry.count}`);
+const siteReceiptFile = join(out, "site-receipt.sha256");
+assert(site !== undefined || !existsSync(siteReceiptFile), "this run ID belongs to an exact site candidate");
+if (site !== undefined) {
+  const receipt = createHash("sha256").update(readFileSync(join(site, ".semio-site.json"))).digest("hex") + "\n";
+  if (existsSync(siteReceiptFile)) {
+    assert.equal(readFileSync(siteReceiptFile, "utf8"), receipt, "choose a new run ID for a different site receipt");
+  } else {
+    assert(results.size === 0, "choose a new run ID for the site candidate");
+    writeFileSync(siteReceiptFile, receipt, { flag: "wx" });
+  }
 }
-await shared?.close().catch(() => undefined);
+const localServer = site === undefined ? undefined : startLowpolyStatic(site, 0);
+if (localServer) url = localServer.url.href;
+try {
+  for (const name of names) {
+    const result = await run(name, lang, out);
+    done.push(result);
+    results.set(name, result);
+    if (result.status === "fail") failed += 1;
+    writeFileSync(file, JSON.stringify([...results.values()], null, 2) + "\n");
+    console.log(`[${lang}] ${result.status.toUpperCase()} ${name} ${result.ms} ms${result.errors.length ? ` :: ${result.errors[0]!.split("\n")[0]!.slice(0, 240)}` : ""}`);
+    for (const entry of result.summary) console.log(`    ${entry.name}: median ${entry.median} ms, max ${entry.max} ms, n=${entry.count}`);
+  }
+} finally {
+  await shared?.close().catch(() => undefined);
+  localServer?.stop(true);
+}
 console.log(`[${lang}] ${done.length - failed} passed, ${failed} failed: ${file}`);
 process.exit(failed ? 1 : 0);

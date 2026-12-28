@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "name": "invalid-generation",
+      "actor": "first",
+      "generation": "0",
+      "proof": true
+    },
+    {
+      "name": "duplicate-actor",
+      "actor": "same",
+      "generation": "2",
+      "proof": true
+    }
+  ]
+}

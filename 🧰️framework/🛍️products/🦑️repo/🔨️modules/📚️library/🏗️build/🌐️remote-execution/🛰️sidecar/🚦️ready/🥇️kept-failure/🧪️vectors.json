@@ -1,0 +1,160 @@
+{
+ "description": "EN: Which of a recorded failure and the end of an adopted other stage stays. DE: Welcher Fehler bleibt, der festgehaltene oder das Ende einer übernommenen anderen Stufe.",
+ "order": [
+  "native",
+  "repo-mcp",
+  "dependencies",
+  "fleet-host",
+  "worker-status",
+  "tools",
+  "workspace"
+ ],
+ "degradingCodes": [
+  "stage-failed",
+  "source-transient",
+  "stage-timeout",
+  "stage-stall-exhausted",
+  "spawn-failed",
+  "case-capability",
+  "dependency-capacity"
+ ],
+ "cases": [
+  {
+   "name": "no recorded failure",
+   "previous": null,
+   "next": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "applies": false,
+   "kept": "next"
+  },
+  {
+   "name": "the same stage fails again",
+   "previous": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "interrupted"
+   },
+   "applies": true,
+   "kept": "next"
+  },
+  {
+   "name": "a failure that no longer applies gives way",
+   "previous": {
+    "stage": "native",
+    "code": "stage-failed"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "interrupted"
+   },
+   "applies": false,
+   "kept": "next"
+  },
+  {
+   "name": "an interrupted adopted stage does not displace a real failure of a later stage",
+   "previous": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "next": {
+    "stage": "tools",
+    "code": "interrupted"
+   },
+   "applies": true,
+   "kept": "previous"
+  },
+  {
+   "name": "a starved adopted stage does not displace a real failure",
+   "previous": {
+    "stage": "tools",
+    "code": "stage-failed"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "host-starved"
+   },
+   "applies": true,
+   "kept": "previous"
+  },
+  {
+   "name": "a real failure displaces a starved one of an earlier stage",
+   "previous": {
+    "stage": "native",
+    "code": "host-starved"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "applies": true,
+   "kept": "next"
+  },
+  {
+   "name": "between real failures the earlier stage stays",
+   "previous": {
+    "stage": "native",
+    "code": "stage-failed"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "applies": true,
+   "kept": "previous"
+  },
+  {
+   "name": "between real failures the earlier new one wins",
+   "previous": {
+    "stage": "workspace",
+    "code": "stage-timeout"
+   },
+   "next": {
+    "stage": "tools",
+    "code": "stage-failed"
+   },
+   "applies": true,
+   "kept": "next"
+  },
+  {
+   "name": "between outside stops the earlier stage stays",
+   "previous": {
+    "stage": "native",
+    "code": "interrupted"
+   },
+   "next": {
+    "stage": "workspace",
+    "code": "interrupted"
+   },
+   "applies": true,
+   "kept": "previous"
+  },
+  {
+   "name": "a release wait records nothing over another failure",
+   "previous": {
+    "stage": "workspace",
+    "code": "stage-failed"
+   },
+   "next": null,
+   "applies": true,
+   "kept": "previous"
+  },
+  {
+   "name": "a release wait clears its own failure",
+   "previous": {
+    "stage": "native",
+    "code": "stale-launcher"
+   },
+   "next": {
+    "stage": "native",
+    "code": "stale-launcher"
+   },
+   "applies": true,
+   "kept": "next"
+  }
+ ]
+}

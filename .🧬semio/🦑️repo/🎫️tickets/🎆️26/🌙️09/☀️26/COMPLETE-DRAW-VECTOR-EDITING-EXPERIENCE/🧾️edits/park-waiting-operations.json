@@ -1,0 +1,148 @@
+{
+ "plan": "an operation that only waits for the host is parked",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "T/🛤️lane-starvation.md, parking. A hit test waiting for its scene and a command queued behind it stop counting as work; only an operation with an armed timer is parked, every input wakes it, and past its bound it counts again. After the trial. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs",
+   "find": "pub trait ArtifactInstanceOperationOwner: std::any::Any + Send {\n    fn as_any_mut(&mut self) -> &mut dyn std::any::Any;\n",
+   "replace": "pub trait ArtifactInstanceOperationOwner: std::any::Any + Send {\n    fn as_any_mut(&mut self) -> &mut dyn std::any::Any;\n    /// ⏸️ The wait of the one operation this owner parks, for an owner that waits for the host at all.\n    fn park(&mut self) -> Option<&mut HostPark> { None }\n"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs",
+   "find": "/// 🧳️ Object-safe app-instance operation state retained and closed by [VcsArtifactApp].\npub trait ArtifactInstanceOperationOwner: std::any::Any + Send {\n",
+   "replace": "/// 📣️ Why the host called while an operation was parked. Closed: a wait answers each one or does not compile.\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum HostWake { Timer, Input }\n\n#[derive(Clone, Copy, Debug)]\nstruct HostWaiting { operation: u64, until_ms: u64, armed: bool, woken: bool }\n\n/// ⏸️ One operation that only the host can move. It is parked, and costs no turn, only while a timer is armed for its bound; any input of the host\n/// wakes it, and past its bound it counts again, so it ends by its owner's rule and never silently.\n#[derive(Clone, Copy, Debug, Default)]\npub struct HostPark { wait: Option<HostWaiting> }\n\nimpl HostPark {\n    /// ⏳️ `operation` found nothing to do until the host calls; it gives up at `until_ms`.\n    pub fn wait(&mut self, operation: u64, until_ms: u64) {\n        match &mut self.wait {\n            Some(wait) if wait.operation == operation && wait.until_ms == until_ms => wait.woken = false,\n            _ => self.wait = Some(HostWaiting { operation, until_ms, armed: false, woken: false }),\n        }\n    }\n\n    pub fn clear(&mut self) { self.wait = None; }\n\n    pub fn parked(&self, operation: u64, now_ms: u64) -> bool {\n        self.wait.is_some_and(|wait| wait.operation == operation && wait.armed && !wait.woken && now_ms < wait.until_ms)\n    }\n\n    pub fn wake(&mut self, why: HostWake) {\n        let Some(wait) = &mut self.wait else { return };\n        match why {\n            HostWake::Timer => { wait.armed = false; wait.woken = true; }\n            HostWake::Input => wait.woken = true,\n        }\n    }\n\n    /// ⏰️ The milliseconds of the timer this wait still needs.\n    pub fn timer(&self, now_ms: u64) -> Option<u64> {\n        self.wait.filter(|wait| !wait.armed && !wait.woken && now_ms < wait.until_ms).map(|wait| wait.until_ms - now_ms)\n    }\n\n    pub fn armed(&mut self) { if let Some(wait) = &mut self.wait { wait.armed = true; } }\n}\n\n/// 🧳️ Object-safe app-instance operation state retained and closed by [VcsArtifactApp].\npub trait ArtifactInstanceOperationOwner: std::any::Any + Send {\n"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/🦀️.rs",
+   "find": "    /// 🔎️ Indicates that the mounted instance still owns the actual shared operation aliases.\n",
+   "replace": "    /// ⏸️ A busy, retired or clockless owner parks nothing, so doubt costs a turn and never a wake.\n    fn with_park<R>(&self, apply: impl FnOnce(&mut HostPark, u64) -> R) -> Option<R> {\n        let now = semio_framework_job::default_now_ms()?;\n        let mut owner = self.inner.as_ref()?.try_lock().ok()?;\n        owner.park().map(|park| apply(park, now))\n    }\n\n    pub fn parked(&self, operation: u64) -> bool { self.with_park(|park, now| park.parked(operation, now)).unwrap_or(false) }\n\n    pub fn wake(&self, why: HostWake) { self.with_park(|park, _| park.wake(why)); }\n\n    pub fn park_timer(&self) -> Option<u64> { self.with_park(|park, now| park.timer(now)).flatten() }\n\n    pub fn park_timer_armed(&self) { self.with_park(|park, _| park.armed()); }\n\n    /// 🔎️ Indicates that the mounted instance still owns the actual shared operation aliases.\n"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/📜️wp2-declaration/🦀️.rs",
+   "find": "ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};",
+   "replace": "ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner, HostPark, HostWake};"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+   "find": "    ArtifactInstanceOperationOwnerAliasRetirement,\n",
+   "replace": "    ArtifactInstanceOperationOwnerAliasRetirement,\n    HostPark,\n    HostWake,\n"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs",
+   "find": "    fn has_runnable_typed_operations(&self) -> bool;\n",
+   "replace": "    fn has_runnable_typed_operations(&self) -> bool;\n    /// 📣️ The host called: a parked operation is looked at again.\n    fn wake_parked_operations(&mut self, _timer_fired: bool) {}\n    /// ⏰️ The milliseconds of the timer a newly parked operation still needs.\n    fn parked_operation_timer(&self) -> Option<u64> { None }\n    fn parked_operation_timer_armed(&mut self) {}\n"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "    fn has_runnable_typed_operations(&self) -> bool {\n",
+   "replace": "    fn wake_parked_operations(&mut self, timer_fired: bool) {\n        self.tools.instance_operation_owner.wake(if timer_fired { semio_plugin_decl_tool_contract::HostWake::Timer } else { semio_plugin_decl_tool_contract::HostWake::Input });\n    }\n\n    fn parked_operation_timer(&self) -> Option<u64> { self.tools.instance_operation_owner.park_timer() }\n\n    fn parked_operation_timer_armed(&mut self) { self.tools.instance_operation_owner.park_timer_armed(); }\n\n    fn has_runnable_typed_operations(&self) -> bool {\n        let parked = |operation| self.tools.instance_operation_owner.parked(operation);\n"
+  },
+  {
+   "id": "1.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "            || self.tools.has_runnable_tool_operation()\n",
+   "replace": "            || self.tools.has_runnable_tool_operation_beyond(&parked)\n"
+  },
+  {
+   "id": "1.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "            || self.ingest.has_runnable_artifact_envelope_decode_worker_step()\n            || !self.tools.latest_wins_commands.is_empty()\n",
+   "replace": "            || self.ingest.has_runnable_artifact_envelope_decode_worker_step()\n            || (!self.tools.latest_wins_commands.is_empty() && !self.tools.queued_behind_parked(&parked))\n"
+  },
+  {
+   "id": "1.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "    pub fn has_runnable_tool_operation(&self) -> bool {\n        self.tool_operations.entries_from(0).any(|(_, (_, operation))| (!operation.original_read_parked()) && ",
+   "replace": "    pub fn has_runnable_tool_operation(&self) -> bool {\n        self.has_runnable_tool_operation_beyond(&|_| false)\n    }\n\n    /// 🚏️ Whether every queued command is an ordinary one standing behind a parked operation, so that no turn can move it.\n    pub fn queued_behind_parked(&self, parked: &dyn Fn(u64) -> bool) -> bool {\n        self.tool_operations.entries_from(0).any(|(_, (_, operation))| parked(operation.operation.operation.0))\n            && self.latest_wins_commands.entries_from(0).all(|(_, (_, pending))| pending.ordinary() && !pending.closing && pending.receipt.is_none())\n    }\n\n    /// 🧭️ [`Self::has_runnable_tool_operation`] without the operations `parked` names, which only the host can move.\n    pub fn has_runnable_tool_operation_beyond(&self, parked: &dyn Fn(u64) -> bool) -> bool {\n        self.tool_operations.entries_from(0).any(|(_, (_, operation))| !parked(operation.operation.operation.0) && (!operation.original_read_parked()) && "
+  },
+  {
+   "id": "1.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs",
+   "find": "/// ⏱️ Drives armed pending-effects owners against their latest mounted view.",
+   "replace": "/// 🧍️ Visits every instance that is free now; a busy one is visited by a later turn.\nfn each_free_instance<PA: PluginApp>(runtime: &PluginRuntime<PA>, visit: &mut dyn FnMut(u32, &mut PA)) -> Result<(), Fault> {\n    let instances = runtime.instances.try_borrow().map_err(|_| plugin_internal_fault(\"runtime instance authority is busy\"))?;\n    let mut cursor = 0;\n    while let Some((index, id, cell)) = instances.next_entry_from(cursor) {\n        if index < cursor { break }\n        cursor = index + 1;\n        if let Ok(mut instance) = cell.instance.try_lock() { visit(id, &mut instance.app); }\n        if cursor >= PLUGIN_RUNTIME_INSTANCE_SLOTS { break }\n    }\n    Ok(())\n}\n/// 📣️ Tells every instance that the host called, so a parked operation is looked at again in this turn.\npub fn plugin_wake_parked_operations<PA: PluginApp>(runtime: &PluginRuntime<PA>, timer_fired: bool) -> Result<(), Fault> {\n    each_free_instance(runtime, &mut |_, app| app.wake_parked_operations(timer_fired))\n}\n/// ⏰️ Arms the timer each newly parked operation needs. Only an armed operation is parked, so none waits without a wake.\npub fn plugin_arm_parked_operations<PA: PluginApp>(runtime: &PluginRuntime<PA>, arm: &mut dyn FnMut(u32, u64) -> bool) -> Result<(), Fault> {\n    each_free_instance(runtime, &mut |instance, app| {\n        if let Some(after_ms) = app.parked_operation_timer() {\n            if arm(instance, after_ms) { app.parked_operation_timer_armed(); }\n        }\n    })\n}\n/// ⏱️ Drives armed pending-effects owners against their latest mounted view."
+  },
+  {
+   "id": "1.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };\n",
+   "replace": "    let timer_fired = matches!(events.as_ref(), Some(Event::Timer { .. }));\n    if events.is_some() || command_page.is_some() || cold_pair_page.is_some() {\n        semio_plugin_runtime_ops::ops_typed_operations::plugin_wake_parked_operations(runtime, timer_fired)?;\n    }\n    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };\n"
+  },
+  {
+   "id": "1.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let pending_effects_runnable = contain_turn_phase(pending, refusal_instance, &mut effects)?.unwrap_or(false);\n",
+   "replace": "    let pending_effects_runnable = contain_turn_phase(pending, refusal_instance, &mut effects)?.unwrap_or(false);\n    semio_plugin_runtime_ops::ops_typed_operations::plugin_arm_parked_operations(runtime, &mut |instance, after_ms| {\n        let id = next_park_timer();\n        if ARMED_TIMERS.with(|timers| timers.borrow_mut().insert(instance, id)).is_err() { return false }\n        effects.push(Effect::SetTimer { id, after_ms: after_ms.max(1), repeat: false });\n        true\n    })?;\n"
+  },
+  {
+   "id": "1.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "/// 🧮️ Keeps the nested input receipt fresh-conserved;",
+   "replace": "thread_local! {\n    static PARK_TIMERS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };\n}\n\n/// 🎫️ A timer id of the parking range, above every task's.\nfn next_park_timer() -> u64 {\n    PARK_TIMERS.with(|timers| {\n        timers.set(timers.get().wrapping_add(1) & 0xffff_ffff);\n        0xffff_fffe_0000_0000 | timers.get()\n    })\n}\n\n/// 🧮️ Keeps the nested input receipt fresh-conserved;"
+  },
+  {
+   "id": "1.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "/// 🔁️ Start one revision job and cancel only its superseded private candidate.",
+   "replace": "/// ⏳️ Whether the job preparing exactly `source` has been asked for and its scene is not the visible one yet.\npub fn preparing(source:SceneIdentity)->bool{MOUNTED.with(|r|r.borrow().instances[source.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(source)&&i.pending.is_none()&&!i.failed&&i.candidate.is_some()&&i.candidate!=i.visual))}\n/// 🔁️ Start one revision job and cancel only its superseded private candidate."
+  },
+  {
+   "id": "1.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "    waiting: Option<(FixedOperationKey, Option<u64>, u32)>,\n",
+   "replace": "    waiting: Option<(FixedOperationKey, Option<u64>, u32)>,\n    /// ⏸️ The same wait as the runtime sees it, so that it costs no turn while only the scene job can end it.\n    park: semio_plugin::HostPark,\n"
+  },
+  {
+   "id": "1.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "waiting: None, asking: None }",
+   "replace": "waiting: None, park: Default::default(), asking: None }"
+  },
+  {
+   "id": "1.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                self.waiting=Some((live_key,since,steps));\n",
+   "replace": "                self.waiting=Some((live_key,since,steps));\n                if let Some(since)=since {\n                    if semio_s_artifact_draw_drawing_scene_mounted::preparing(source_identity) { self.park.wait(original.operation.operation.0,since.saturating_add(patience)); } else { self.park.clear(); }\n                }\n"
+  },
+  {
+   "id": "1.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                let(hover,window_transient)=(query.hover,session.window_transient.clone());\n                self.waiting=None;",
+   "replace": "                let(hover,window_transient)=(query.hover,session.window_transient.clone());\n                self.waiting=None;self.park.clear();"
+  },
+  {
+   "id": "1.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                    self.waiting=None;",
+   "replace": "                    self.waiting=None;self.park.clear();"
+  },
+  {
+   "id": "1.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            };\n            self.waiting=None;",
+   "replace": "            };\n            self.waiting=None;self.park.clear();"
+  },
+  {
+   "id": "1.22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOwner {\n    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {\n        self\n    }\n",
+   "replace": "impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOwner {\n    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {\n        self\n    }\n\n    fn park(&mut self) -> Option<&mut semio_plugin::HostPark> {\n        Some(&mut self.park)\n    }\n"
+  },
+  {
+   "id": "1.23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🛑️ Document publication retires armed-tool previews before a stale pointer release.",
+   "replace": "/// ⏸️ A parked hit test costs no turn while only the host can move it, is looked at as soon as the host calls, is never parked without a timer and\n/// counts again once its bound has passed. A turn is counted where the operation is not parked.\n#[test]\nfn a_parked_hit_test_costs_no_turns_until_the_host_calls_or_its_bound_passes() {\n    use semio_plugin::{HostPark, HostWake};\n    let mut park = HostPark::default();\n    park.wait(7, 250);\n    assert!(!park.parked(7, 0), \"nothing is parked before its timer is armed\");\n    assert_eq!(park.timer(0), Some(250));\n    park.armed();\n    assert_eq!((0..250).filter(|now| !park.parked(7, *now)).count(), 0, \"no turn before the host calls\");\n    assert!(!park.parked(8, 0), \"another operation is not parked\");\n    park.wake(HostWake::Input);\n    assert!(!park.parked(7, 10), \"a completion delivered right after parking is looked at at once\");\n    park.wait(7, 250);\n    assert!(park.parked(7, 10) && park.timer(10).is_none(), \"the armed timer still stands\");\n    park.wake(HostWake::Timer);\n    park.wait(7, 250);\n    assert!(!park.parked(7, 100), \"a timer that has fired arms nothing\");\n    assert_eq!(park.timer(100), Some(150));\n    park.armed();\n    assert!(park.parked(7, 100) && !park.parked(7, 250), \"past its bound it counts again and ends by its owner's rule\");\n    park.clear();\n    assert!(!park.parked(7, 0));\n}\n\n/// 🛑️ Document publication retires armed-tool previews before a stale pointer release."
+  }
+ ]
+}

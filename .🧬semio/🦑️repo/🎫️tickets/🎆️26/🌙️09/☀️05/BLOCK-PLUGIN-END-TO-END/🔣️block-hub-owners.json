@@ -1,0 +1,24 @@
+{
+  "owners": {
+    "✏️s/🔌️plugins/🧱️block/🌉️hubs/📦️packages/🦀️rust/Cargo.toml": [
+      "semio-framework-pack",
+      "semio-s-artifact-stdio-semio-table-model"
+    ],
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml": [
+      "semio-s-plugin-block",
+      "semio-s-plugin-block-hubs"
+    ],
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml": [
+      "semio-s-artifact-stdio-semio-kit",
+      "semio-s-plugin-block-hubs"
+    ]
+  },
+  "uses": {
+    "✏️s/🔌️plugins/🧱️block/🌉️hubs/📊️rows/🦀️.rs": "semio_s_artifact_stdio_semio_table_model::schema::snapshot",
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": "semio_framework_value::native_decoding::NativeRetirementDecodeControl",
+    "✏️s/🔌️plugins/🧱️block/🌉️hubs/🦀️.rs": "pub use ::pack;"
+  },
+  "libraryNames": {
+    "semio-framework-pack": "pack"
+  }
+}

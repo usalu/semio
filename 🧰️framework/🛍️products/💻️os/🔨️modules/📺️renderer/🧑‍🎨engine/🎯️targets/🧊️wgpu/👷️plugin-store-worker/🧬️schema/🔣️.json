@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/renderer/wgpu/plugin-store-worker.json",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "mountRoute": "/👷️plugin-store-worker.js",
+        "scriptRoute": "/👷️plugin-store-worker.js/🟨️.js"
+      }
+    }
+  }
+}

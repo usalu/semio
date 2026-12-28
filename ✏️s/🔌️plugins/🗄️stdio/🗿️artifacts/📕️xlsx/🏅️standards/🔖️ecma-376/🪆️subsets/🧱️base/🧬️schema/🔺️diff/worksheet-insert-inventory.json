@@ -1,0 +1,34 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "wrongWorkbook",
+    "expected": false
+  },
+  {
+    "change": "occupiedId",
+    "expected": false
+  },
+  {
+    "change": "relationshipIndex",
+    "expected": false
+  },
+  {
+    "change": "partIndex",
+    "expected": false
+  },
+  {
+    "change": "overrideIndex",
+    "expected": false
+  },
+  {
+    "change": "opaqueAlias",
+    "expected": false
+  },
+  {
+    "change": "overrideAlias",
+    "expected": false
+  }
+]

@@ -1,0 +1,226 @@
+{
+ "withdrawn": "2026-12-24: not needed, the picture module applies EXIF itself (🧭️third-build.md §3). Removed from check-all-plans.py SOURCES; kept for reference.",
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "asset-rules"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "X1.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🦀️.rs",
+   "find": "block.get(at..at + 2)?.try_into()",
+   "replace": "block.get(at..at.checked_add(2)?)?.try_into()"
+  },
+  {
+   "id": "X1.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🦀️.rs",
+   "find": "block.get(at..at + 4)?.try_into()",
+   "replace": "block.get(at..at.checked_add(4)?)?.try_into()"
+  },
+  {
+   "id": "X1.3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🦀️.rs",
+   "find": "let Some(header) = bytes.get(at..at + 8) else",
+   "replace": "let Some(header) = at.checked_add(8).and_then(|stop| bytes.get(at..stop)) else"
+  },
+  {
+   "id": "X1.4",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🦀️.rs",
+   "find": "/// 🔄️ Applies `orientation` to `image`, returning the upright pixels (width and height swap for the four quarter-turn cases).\npub fn apply_orientation(image: &RasterImage, orientation: Orientation) -> RasterImage {\n    let (width, height) = (image.width as usize, image.height as usize);\n    let (out_width, out_height) = match orientation {\n        Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipHorizontal | Orientation::Rotate270FlipHorizontal => (height, width),\n        _ => (width, height),\n    };\n    let mut out = RasterImage::new(out_width as u32, out_height as u32);\n    for y in 0..out_height {\n        for x in 0..out_width {\n            let (source_x, source_y) = match orientation {\n                Orientation::NoTransforms => (x, y),\n                Orientation::FlipHorizontal => (width - 1 - x, y),\n                Orientation::Rotate180 => (width - 1 - x, height - 1 - y),\n                Orientation::FlipVertical => (x, height - 1 - y),\n                Orientation::Rotate90 => (y, height - 1 - x),\n                Orientation::Rotate270 => (width - 1 - y, x),\n                Orientation::Rotate90FlipHorizontal => (y, x),\n                Orientation::Rotate270FlipHorizontal => (width - 1 - y, out_width - 1 - x),\n            };\n            out.pixels[(y * out_width + x) * 4..][..4].copy_from_slice(&image.pixels[(source_y * width + source_x) * 4..][..4]);\n        }\n    }\n    out\n}\n",
+   "replace": "/// 📐️ The upright extent of a stored `width` by `height` picture.\npub fn oriented_size(width: u32, height: u32, orientation: Orientation) -> (u32, u32) {\n    match orientation {\n        Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipHorizontal | Orientation::Rotate270FlipHorizontal => (height, width),\n        _ => (width, height),\n    }\n}\n\n/// 🎯️ The stored pixel shown at the upright pixel `(x, y)` of a stored `width` by `height` picture.\npub fn oriented_source(width: usize, height: usize, orientation: Orientation, x: usize, y: usize) -> (usize, usize) {\n    match orientation {\n        Orientation::NoTransforms => (x, y),\n        Orientation::FlipHorizontal => (width - 1 - x, y),\n        Orientation::Rotate180 => (width - 1 - x, height - 1 - y),\n        Orientation::FlipVertical => (x, height - 1 - y),\n        Orientation::Rotate90 => (y, height - 1 - x),\n        Orientation::Rotate270 => (width - 1 - y, x),\n        Orientation::Rotate90FlipHorizontal => (y, x),\n        Orientation::Rotate270FlipHorizontal => (width - 1 - y, height - 1 - x),\n    }\n}\n\n/// 🔄️ Applies `orientation` to `image`, returning the upright pixels (width and height swap for the four quarter-turn cases).\npub fn apply_orientation(image: &RasterImage, orientation: Orientation) -> RasterImage {\n    let (width, height) = (image.width as usize, image.height as usize);\n    let (out_width, out_height) = oriented_size(image.width, image.height, orientation);\n    let mut out = RasterImage::new(out_width, out_height);\n    let (out_width, out_height) = (out_width as usize, out_height as usize);\n    for y in 0..out_height {\n        for x in 0..out_width {\n            let (source_x, source_y) = oriented_source(width, height, orientation, x, y);\n            out.pixels[(y * out_width + x) * 4..][..4].copy_from_slice(&image.pixels[(source_y * width + source_x) * 4..][..4]);\n        }\n    }\n    out\n}\n"
+  },
+  {
+   "id": "X2.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/🦀️.rs",
+   "find": "encoded_orientation,apply_orientation};",
+   "replace": "encoded_orientation,apply_orientation,oriented_size,oriented_source};"
+  },
+  {
+   "id": "X2.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/📦️packages/🦀️rust/🦀️.rs",
+   "find": "apply_orientation,encoded_orientation};",
+   "replace": "apply_orientation,encoded_orientation,oriented_size,oriented_source};"
+  },
+  {
+   "id": "X2.3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust/🦀️.rs",
+   "find": "apply_orientation, encoded_orientation, resize_bilinear,",
+   "replace": "apply_orientation, encoded_orientation, oriented_size, oriented_source, resize_bilinear,"
+  },
+  {
+   "id": "X2.4",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs",
+   "find": "encoded_orientation,apply_orientation,encode_png,",
+   "replace": "encoded_orientation,apply_orientation,oriented_size,oriented_source,encode_png,"
+  },
+  {
+   "id": "X3.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs",
+   "find": "cancelled:bool,#[doc(hidden)] pub failed",
+   "replace": "cancelled:bool,exif:u8,#[doc(hidden)] pub failed"
+  },
+  {
+   "id": "X3.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs",
+   "find": "cancelled:false,failed:None})",
+   "replace": "cancelled:false,exif:1,failed:None})"
+  },
+  {
+   "id": "X3.3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs",
+   "find": "\"decoder\"=>{record(effect,1)?;",
+   "replace": "\"decoder\"=>{record(effect,1)?;self.exif=encoded_orientation(&self.bytes) as u8+1;"
+  },
+  {
+   "id": "X3.4",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs",
+   "find": " pub fn cancel(&mut self){self.cancelled=true;}\n",
+   "replace": " pub fn cancel(&mut self){self.cancelled=true;}\n /// 🧭️ The orientation the source declares, known once the decoder has its bytes.\n pub fn orientation(&self)->Orientation{Orientation::from_exif(u16::from(self.exif)).unwrap_or_default()}\n"
+  },
+  {
+   "id": "X3.5",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": "import {JpegDecodeJob} from \"../../📸️jpeg/📥️decode/🟦️.ts\";\n",
+   "replace": "import {JpegDecodeJob} from \"../../📸️jpeg/📥️decode/🟦️.ts\";\nimport {encodedOrientation,type Orientation} from \"../🧭️orientation/🟦️.ts\";\n"
+  },
+  {
+   "id": "X3.6",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": "private cancelled=false;private failed:unknown;",
+   "replace": "private cancelled=false;private failed:unknown;private exif:Orientation=1;"
+  },
+  {
+   "id": "X3.7",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": "if(this.phase===\"decoder\"){const data=this.bytes!;",
+   "replace": "if(this.phase===\"decoder\"){const data=this.bytes!;this.exif=encodedOrientation(data);"
+  },
+  {
+   "id": "X3.8",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": " cancel():void{this.cancelled=true;}\n",
+   "replace": " cancel():void{this.cancelled=true;}\n /** 🧭️ The orientation the source declares, known once the decoder has its bytes. */\n orientation():Orientation{return this.exif;}\n"
+  },
+  {
+   "id": "X3.9",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🦀️.rs",
+   "find": "//#endregion BlockingDecodeAndOrientation\n",
+   "replace": "#[test]\nfn the_decode_job_reports_the_declared_orientation(){\n let source=gradient(6,4);\n for exif in 1u16..=8{\n  for(mime,bytes)in[(\"image/png\",png_with_orientation(png_bytes(&source),exif)),(\"image/jpeg\",jpeg_with_orientation(jpeg_bytes(&source),exif))]{\n   let data=base64::engine::general_purpose::STANDARD.encode(bytes);\n   let mut job=ImageDecodeJob::new(ImageDecodeInput{mime,data:&data,max_source_bytes:268439552,max_bytes:67108864,max_pixels:16777216,max_chunks:65536}).unwrap();\n   for _ in 0..2_000_000{let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:4096*131072,maximum_capacity_bytes:536870912,maximum_release_bytes:0,maximum_depth:job.next_depth_demand().unwrap()};if job.advance_with(&data,grant).unwrap().0.done{break;}}\n   assert_eq!(job.orientation(),Orientation::from_exif(exif).unwrap(),\"{mime} {exif}\");\n   drain(take(&mut job));drain(job);\n  }\n }\n let law:serde_json::Value=serde_json::from_str(crate::text(\"🖼️image/🧭️orientation/🧪️tests/🧫️fixtures/🔣️.json\")).unwrap();\n for row in law[\"broken\"].as_array().unwrap(){let mut bytes=hex(row[\"hex\"].as_str().unwrap());bytes.extend(hex(row[\"tail\"].as_str().unwrap_or(\"\")));assert_eq!(encoded_orientation(&bytes),Orientation::NoTransforms,\"{}\",row[\"name\"]);}\n}\n//#endregion BlockingDecodeAndOrientation\n"
+  },
+  {
+   "id": "X4.1a",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "use semio_framework_pixels::{RasterImage,Orientation,encoded_orientation,",
+   "replace": "use semio_framework_pixels::{RasterImage,oriented_size,oriented_source,"
+  },
+  {
+   "id": "X4.1b",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": ",failure:Option<ImageDecodeError>,transposed:bool,mirrored:bool,flipped:bool}",
+   "replace": ",failure:Option<ImageDecodeError>}"
+  },
+  {
+   "id": "X4.1c",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": ",failure:None,transposed:false,mirrored:false,flipped:false})}",
+   "replace": ",failure:None})}"
+  },
+  {
+   "id": "X4.1d",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": " /// 🧭️ Records how the stored pixels turn upright, as the source's EXIF orientation declares.\n fn orient(&mut self,encoded:Orientation){(self.transposed,self.mirrored,self.flipped)=match encoded{Orientation::NoTransforms=>(false,false,false),Orientation::FlipHorizontal=>(false,true,false),Orientation::Rotate180=>(false,true,true),Orientation::FlipVertical=>(false,false,true),Orientation::Rotate90FlipHorizontal=>(true,false,false),Orientation::Rotate90=>(true,false,true),Orientation::Rotate270FlipHorizontal=>(true,true,true),Orientation::Rotate270=>(true,true,false)};}\n /// 📍️ The stored pixel shown at the upright position `sample`.\n fn stored(&self,sample:usize,image:&RasterImage)->usize{let(width,height)=(image.width as usize,image.height as usize);let upright=if self.transposed{height}else{width};let(column,row)=(sample%upright,sample/upright);let(mut x,mut y)=if self.transposed{(row,column)}else{(column,row)};if self.mirrored{x=width-1-x;}if self.flipped{y=height-1-y;}y*width+x}\n",
+   "replace": ""
+  },
+  {
+   "id": "X4.1e",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "if self.decoder.phase==\"decoder\"{self.orient(encoded_orientation(&self.decoder.bytes));}",
+   "replace": ""
+  },
+  {
+   "id": "X4.1f",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "let(width,height)=if self.transposed{(image.height,image.width)}else{(image.width,image.height)};self.asset=Some(DrawingImageAsset{width,height,samples",
+   "replace": "let(width,height)=oriented_size(image.width,image.height,self.decoder.orientation());self.asset=Some(DrawingImageAsset{width,height,samples"
+  },
+  {
+   "id": "X4.1g",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "let at=self.stored(self.samples,self.image.as_ref().unwrap())*4;let image=self.image.as_ref().unwrap();let asset=self.asset.as_mut().unwrap();asset.samples.push_reserved(image.pixels[at..at+4].try_into().unwrap())",
+   "replace": "let asset=self.asset.as_mut().unwrap();let image=self.image.as_ref().unwrap();let width=asset.width as usize;let(x,y)=oriented_source(image.width as usize,image.height as usize,self.decoder.orientation(),self.samples%width,self.samples/width);let from=(y*image.width as usize+x)*4;\n  asset.samples.push_reserved(image.pixels[from..from+4].try_into().unwrap())"
+  },
+  {
+   "id": "X4.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "import {PngEncodeJob,type PngEncodedBytes} from \"@semio-tech/framework/pixels/png/encode\";\n",
+   "replace": "import {PngEncodeJob,type PngEncodedBytes} from \"@semio-tech/framework/pixels/png/encode\";\nimport {orientedSize,orientedSource} from \"../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🟦️.ts\";\n"
+  },
+  {
+   "id": "X4.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "this.asset={width:this.image.width,height:this.image.height,samples:[]};",
+   "replace": "const [width,height]=orientedSize(this.image.width,this.image.height,this.decoder.orientation());this.asset={width,height,samples:[]};"
+  },
+  {
+   "id": "X4.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "this.asset!.samples.push([image.pixels[at]!,image.pixels[at+1]!,image.pixels[at+2]!,image.pixels[at+3]!]);",
+   "replace": "const width=this.asset!.width,[x,y]=orientedSource(image.width,image.height,this.decoder.orientation(),this.samples%width,Math.floor(this.samples/width)),from=(y*image.width+x)*4;\n  this.asset!.samples.push([image.pixels[from]!,image.pixels[from+1]!,image.pixels[from+2]!,image.pixels[from+3]!]);"
+  },
+  {
+   "id": "X5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "use semio_framework_pixels::{BlockingTurns, EffectTurns, RasterImage};",
+   "replace": "use semio_framework_pixels::{encoded_orientation, oriented_size, oriented_source, BlockingTurns, EffectTurns, Orientation, RasterImage};"
+  },
+  {
+   "id": "X5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    fn new(image: RasterImage) -> Self {\n        let name = AssetName::new(image.width, image.height);\n        let asset = DrawingImageAsset { width: image.width, height: image.height, samples: Default::default() };\n        Self { image, asset, name }\n    }\n\n    fn turn(&mut self) -> Result<bool, &'static str> {\n        let from = self.asset.samples.len() * 4;\n        let run = &self.image.pixels[from..self.image.pixels.len().min(from + STEP_SAMPLES * 4)];\n        for sample in run.chunks_exact(4) {\n            self.asset.samples.try_push([sample[0], sample[1], sample[2], sample[3]]).map_err(|_| DAMAGED)?;\n        }\n        self.name.update(run);\n        Ok(self.asset.samples.len() * 4 == self.image.pixels.len())\n    }\n",
+   "replace": "    fn new(image: RasterImage, orientation: Orientation) -> Self {\n        let (width, height) = oriented_size(image.width, image.height, orientation);\n        let name = AssetName::new(width, height);\n        let asset = DrawingImageAsset { width, height, samples: Default::default() };\n        Self { image, asset, name, orientation }\n    }\n\n    fn turn(&mut self) -> Result<bool, &'static str> {\n        let (width, total) = (self.asset.width as usize, self.image.pixels.len() / 4);\n        let from = self.asset.samples.len();\n        let mut run = Vec::with_capacity(STEP_SAMPLES.min(total - from) * 4);\n        for at in from..total.min(from + STEP_SAMPLES) {\n            let (x, y) = oriented_source(self.image.width as usize, self.image.height as usize, self.orientation, at % width, at / width);\n            let source = (y * self.image.width as usize + x) * 4;\n            let sample: [u8; 4] = [self.image.pixels[source], self.image.pixels[source + 1], self.image.pixels[source + 2], self.image.pixels[source + 3]];\n            self.asset.samples.try_push(sample).map_err(|_| DAMAGED)?;\n            run.extend_from_slice(&sample);\n        }\n        self.name.update(&run);\n        Ok(self.asset.samples.len() == total)\n    }\n"
+  },
+  {
+   "id": "X5.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    name: AssetName,\n}",
+   "replace": "    name: AssetName,\n    orientation: Orientation,\n}"
+  },
+  {
+   "id": "X5.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    header: Option<Header>,\n    decoder: Option<Decoder>,",
+   "replace": "    header: Option<Header>,\n    orientation: Orientation,\n    decoder: Option<Decoder>,"
+  },
+  {
+   "id": "X5.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "at: 0, header: None, decoder: None,",
+   "replace": "at: 0, header: None, orientation: Orientation::default(), decoder: None,"
+  },
+  {
+   "id": "X5.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "            self.decoder = Some(Decoder::new(",
+   "replace": "            self.orientation = encoded_orientation(&self.bytes);\n            self.decoder = Some(Decoder::new("
+  },
+  {
+   "id": "X5.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "self.fill = Some(Fill::new(image));",
+   "replace": "self.fill = Some(Fill::new(image, self.orientation));"
+  },
+  {
+   "id": "X5.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    assert_eq!(failure, Err(BatchFileFailure::new(PIXELS)));\n}\n",
+   "replace": "    assert_eq!(failure, Err(BatchFileFailure::new(PIXELS)));\n}\n\n#[test]\nfn a_photo_tagged_rotated_is_placed_upright() {\n    let (mut bytes, pixels) = png_file(4, 2, 10);\n    bytes.splice(33..33, [0, 0, 0, 22, 101, 88, 73, 102, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 183, 74, 227, 132]);\n    let output = run(&mut image_file(0), &bytes, &mut Budget::default()).unwrap().0;\n    let DrawingMutation::ImportImageAsset(import) = &output.mutations[0] else { panic!(\"asset first\") };\n    assert_eq!((import.asset.width, import.asset.height), (2, 4));\n    let upright = (0..4).flat_map(|y| (0..2).map(move |x| (x, y))).map(|(x, y)| pixels[(1 - x) * 4 + y]).collect::<Vec<_>>();\n    assert_eq!((0..import.asset.samples.len()).map(|at| *import.asset.samples.get(at).unwrap()).collect::<Vec<_>>(), upright);\n    let DrawingMutation::CreateLayer(create) = &output.mutations[1] else { panic!(\"layer second\") };\n    let DrawingLayerNode::Image(image) = create.layer.as_ref() else { panic!(\"image layer\") };\n    assert_eq!([image.width, image.height], [2.0, 4.0]);\n}\n"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "X5 needs P3 (publication-path); stream-mount.json mounts the stream.",
+  "After applying: 🧭️orientation tests, image decode tests, I/🧪️tests/🔬️orientation/🟦️.ts, stream tests."
+ ]
+}

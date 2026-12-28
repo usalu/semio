@@ -202,3 +202,20 @@ fn diagnostic_status_counters_match_exact_neutral_u64_and_page_bounds() {
         }
     }
 }
+
+#[test]
+fn staged_revision_policy_matches_neutral_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("revision-policy-cases.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let policy: StagedRevisionPolicy = serde_json::from_value(row["policy"].clone()).unwrap();
+        assert_eq!(policy.admits(row["base"].as_str().unwrap(), row["current"].as_str().unwrap()), row["accepted"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[test]
+fn fixed_stage_requires_a_frontier_and_refresh_keeps_existing_behavior() {
+    for (policy, required) in [(Some(StagedRevisionPolicy::Fixed), true), (Some(StagedRevisionPolicy::Refresh), false), (None, false)] {
+        let definition = StagedActionDefinition { body_key: "form".into(), limits: None, revision_policy: policy };
+        assert_eq!(definition.requires_fixed_revision(), required);
+    }
+}

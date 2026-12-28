@@ -74,17 +74,20 @@ impl RasterMutationCandidateAuthority {
             RasterMutation::ResizeLayer(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerPixels(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerContent(value) => Some(&value.layer_id),
+            RasterMutation::ChangeLayerStyle(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerMask(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerTransform(value)=>Some(&value.layer_id),
             RasterMutation::ChangeLayerAdjustmentParameter(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerAdjustmentKind(value) => Some(&value.layer_id),
             RasterMutation::PaintStroke(value) => Some(&value.layer_id),
             RasterMutation::FillRegion(value) => Some(&value.layer_id),
+            RasterMutation::EraseSimilar(value) => Some(&value.layer_id),
             RasterMutation::ApplyFilter(value) => Some(&value.layer_id),
             RasterMutation::TransformImage(value) => Some(&value.layer_id),
             RasterMutation::FillSelection(value) => Some(&value.layer_id),
             RasterMutation::WritePixelRegion(value) => Some(&value.layer_id),
             RasterMutation::GradientFill(value) => Some(&value.layer_id),
+            RasterMutation::ChangeLayerAlphaLocked(value) => Some(&value.layer_id),
             RasterMutation::RetouchStroke(value) => Some(&value.layer_id),
             RasterMutation::AddLayerAsset(_) | RasterMutation::RemoveLayerAsset(_) => None,
         }
@@ -357,6 +360,15 @@ impl RasterMutationCandidateAuthority {
                 *clipping = value.clipping;
                 record_clone(cx,size_of::<bool>(),0,0)?;
             }
+            RasterMutation::ChangeLayerAlphaLocked(value) => {
+                if !admit_clone(cx,size_of::<bool>(),0,0) {
+                    return Ok(false);
+                }
+                let RasterLayerNode::Pixel { alpha_locked, .. } =
+                    RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")? else { return Err("raster-store.mutation-target-kind") };
+                *alpha_locked = value.alpha_locked;
+                record_clone(cx,size_of::<bool>(),0,0)?;
+            }
             RasterMutation::ChangeLayerVisible(value) => {
                 if !admit_clone(cx,size_of::<bool>(),0,0) {
                     return Ok(false);
@@ -473,6 +485,14 @@ impl RasterMutationCandidateAuthority {
                 self.retirement.put(RasterDisplaced::PixelSource(previous));
                 record_clone(cx,copy,capacity,0)?;
             }
+            RasterMutation::ChangeLayerStyle(value) => {
+                let capacity=value.style.as_ref().map_or(0,|style|style.heap_bytes());let copy=2*size_of::<Option<semio_s_artifact_raster_raster_model::LayerStyle>>();if !admit_clone(cx,copy,capacity,0) { return Ok(false); }
+                semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::validate(value,snapshot).map_err(|code| code.as_str())?;
+                let (RasterLayerNode::Pixel { style, .. } | RasterLayerNode::Group { style, .. }) = RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")? else { return Err("raster-store.mutation-style-target"); };
+                let previous = std::mem::replace(style, value.style.clone());
+                self.retirement.put(RasterDisplaced::Style(previous));
+                record_clone(cx,copy,capacity,0)?;
+            }
             RasterMutation::ChangeLayerAdjustmentKind(value) => {
                 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_kind::diff::{next_reset,validate_target,value_bytes};
                 validate_target(value,RasterLayerLocator::node_at(snapshot,self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?).map_err(|code| code.as_str())?;
@@ -493,7 +513,7 @@ impl RasterMutationCandidateAuthority {
             }
             RasterMutation::UngroupLayer(_) => return Err("raster-store.ungroup-dispatch"),
             RasterMutation::AddLayerAsset(_) | RasterMutation::RemoveLayerAsset(_)=>return Err("raster-store.asset-publication-dispatch"),
-            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) | RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) => {
+            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::EraseSimilar(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) | RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) => {
                 return Err("raster-store.pixel-publication-dispatch");
             }
         }

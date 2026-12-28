@@ -1,0 +1,4 @@
+{
+  "house": {"scheduleId":"sch-walls","scheduleName":"Wall schedule","category":"Wall","collection":"walls","rowId":"w-b-south","rowName":"Basement South"},
+  "office": {"scheduleId":"sch-columns","scheduleName":"Column schedule","category":"Column","collection":"columns","rowId":"c-0-A1","rowName":"Column A1"}
+}

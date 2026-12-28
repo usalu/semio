@@ -34,7 +34,7 @@ test("the public build door detaches, streams progress and refuses another agent
  const scratch = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(),"runs-"));
  const door = resolve(import.meta.dir,"../../🚪️door/📜️script.ts");
  const environment = {
-  ...process.env, SEMIO_LANGUAGE:"en", SEMIO_AGENT:"detached-fixture-owner", SEMIO_REPO_SEAL:"live",
+  ...process.env, SEMIO_LANGUAGE:"en", SEMIO_AGENT:"detached-fixture-owner", SEMIO_REPO_SEAL:"sealed",
   SEMIO_MACHINE_STATE_DIRECTORY:scratch, SEMIO_AGENT_SESSION_DIRECTORY:join(scratch,"sessions"),
   SEMIO_SCHEDULER_DIRECTORY:join(scratch,"scheduler"), SEMIO_HOST_CAPACITY_DIRECTORY:join(scratch,"capacity"),
   SEMIO_HOST_CAPACITY:"off", SEMIO_AGENT_SESSION:undefined, SEMIO_RUN_DIRECTORY:undefined,

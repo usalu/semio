@@ -10,7 +10,8 @@
         "parcels": 2.5
       },
       "layerOrder": null,
-      "freePlacement": null
+      "freePlacement": null,
+      "tableView": null
     }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "sheet": "Categories",
+  "title": {
+    "status": "text",
+    "text": "Revenue <Q1> & fees"
+  },
+  "captions": {
+    "en": "Bar chart “Revenue <Q1> & fees” at E3 — cached values: \"North\" = -2; \"West\" = 4; \"South\" = 1 (may be outdated)",
+    "de": "Balkendiagramm “Revenue <Q1> & fees” bei E3 — gespeicherte Werte: \"North\" = -2; \"West\" = 4; \"South\" = 1 (möglicherweise veraltet)"
+  },
+  "unavailableCaptions": {
+    "en": "Bar chart (title unavailable) at E3 — cached values: \"North\" = -2; \"West\" = 4; \"South\" = 1 (may be outdated)",
+    "de": "Balkendiagramm (Titel nicht verfügbar) bei E3 — gespeicherte Werte: \"North\" = -2; \"West\" = 4; \"South\" = 1 (möglicherweise veraltet)"
+  }
+}

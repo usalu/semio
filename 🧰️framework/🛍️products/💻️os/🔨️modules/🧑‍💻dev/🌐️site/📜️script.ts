@@ -35,11 +35,11 @@ class PublishScript extends Script {
 /** 📦️ Promotes the exact files of an accepted receipt into the site checkout. */
 class PromoteScript extends Script {
   async run(args: string[]): Promise<void> {
-    const { candidate, receiptSha256, destination, dryRun, deployedRelease } = parseSitePromoteArgsV1(args);
+    const { candidate, receiptSha256, destination, dryRun, deployedRelease, adopt } = parseSitePromoteArgsV1(args);
     const workspace = findWorkspaceRoot(), controller = new AbortController(), stop = (): void => controller.abort();
     process.once("SIGINT", stop); process.once("SIGTERM", stop);
     try {
-      const report = await promoteSiteV1({ candidate: resolve(workspace, candidate), receiptSha256, destination: resolve(workspace, destination), dryRun, deployedRelease, signal: controller.signal, progress: (path, completed, total) => console.log(`${completed}/${total} ${path}`) });
+      const report = await promoteSiteV1({ candidate: resolve(workspace, candidate), receiptSha256, destination: resolve(workspace, destination), dryRun, deployedRelease, adopt, signal: controller.signal, progress: (path, completed, total) => console.log(`${completed}/${total} ${path}`) });
       if (dryRun) for (const [verb, paths] of [["write", report.written], ["remove", report.removed], ["keep", report.unchanged]] as const) for (const path of paths) console.log(`${verb} ${path}`);
       console.log(`${dryRun ? "Would promote" : "Promoted"} ${report.files.length} files${report.release ? ` for release ${report.release}` : ""}, ${report.totalBytes} bytes, to ${resolve(workspace, destination)}: ${report.written.length} written, ${report.removed.length} removed, ${report.unchanged.length} unchanged`);
     } finally { process.removeListener("SIGINT", stop); process.removeListener("SIGTERM", stop); }

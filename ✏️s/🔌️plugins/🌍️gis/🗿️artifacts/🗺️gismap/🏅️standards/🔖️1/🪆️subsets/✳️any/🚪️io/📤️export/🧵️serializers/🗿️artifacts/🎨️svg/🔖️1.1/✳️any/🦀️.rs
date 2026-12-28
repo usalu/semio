@@ -28,6 +28,7 @@ fn vertices(data: &DslValue) -> Vec<[f64; 2]> {
 fn placed(data: &DslValue, at: &impl Fn([f64; 2]) -> [f64; 2]) -> DslValue {
     let number = |value: f64| DslValue::Number(Number::Float(value));
     let point = data.get("lon").and_then(DslValue::as_f64).zip(data.get("lat").and_then(DslValue::as_f64)).map(|(lon, lat)| at([lon, lat]));
+    let chain = |value: &DslValue| DslValue::Array(vertices(&DslValue::Object(vec![("points".to_string(), value.clone())])).into_iter().map(|vertex| DslValue::Array(at(vertex).into_iter().map(number).collect())).collect());
     DslValue::Object(
         data.as_object()
             .unwrap_or_default()
@@ -36,7 +37,8 @@ fn placed(data: &DslValue, at: &impl Fn([f64; 2]) -> [f64; 2]) -> DslValue {
                 let moved = match (key.as_str(), point) {
                     ("lon", Some(point)) => number(point[0]),
                     ("lat", Some(point)) => number(point[1]),
-                    ("points" | "ring", _) => DslValue::Array(vertices(&DslValue::Object(vec![("points".to_string(), value.clone())])).into_iter().map(|vertex| DslValue::Array(at(vertex).into_iter().map(number).collect())).collect()),
+                    ("points" | "ring", _) => chain(value),
+                    ("holes", _) => DslValue::Array(value.as_array().unwrap_or_default().iter().map(chain).collect()),
                     _ => value.clone(),
                 };
                 (key.clone(), moved)

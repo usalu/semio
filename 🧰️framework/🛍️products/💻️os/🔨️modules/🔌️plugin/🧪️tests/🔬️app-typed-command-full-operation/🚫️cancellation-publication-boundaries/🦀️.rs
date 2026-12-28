@@ -160,6 +160,66 @@ pub(super) async fn retained_ephemeral_after_document_edit<A: ArtifactApp<Presen
     scope.retire();
 }
 
+/// 🖱️ A command across a document edit, landing before its publication, while its config row publishes or after it: a verb
+/// that ignores the document publishes, one that may have read it is refused as stale and publishes on its rerun, and
+/// neither the edit nor the command is lost.
+pub(super) async fn retained_emission_across_document_edit<A: ArtifactApp<Presence = PublicationPresence, PresenceMutation = PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation, setting: fn() -> A::ConfigMutation) {
+    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
+        let policy = artifact_app_laws::fixture_mounted_policy();
+        let mut identity = artifact_app_laws::fixture_identity();
+        let mut app = artifact_app_laws::new_app::<A>(protocol::ActorId("fixture".into()), policy, &mut identity).await;
+        app.bind_instance_id(7).await;
+        artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, scope.cx()).unwrap();
+        let edit_at = case["editAt"].as_str().unwrap();
+        let configured = case["config"].as_bool().unwrap();
+        let config_before = app.stores.config_store.content_revision_now();
+        let mut edited_revision = None;
+        let mut attempts = vec![case["refused"].as_bool().unwrap()];
+        if case["rerun"].as_bool().unwrap() { attempts.push(false); }
+        for (attempt, refused) in attempts.into_iter().enumerate() {
+            let mut mounted = mount_presence_operation(&mut app, scope.cx());
+            mounted.verb = case["verb"].as_str().unwrap().into();
+            mounted.publication_lanes = &[ArtifactToolPublicationLane::Config];
+            let Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) = mounted.publication.as_mut() else { unreachable!() };
+            if configured { emit.config_mutations.push(setting()); }
+            if case["loadsDocument"].as_bool().unwrap() { emit.effects.push(semio_framework::kernel::Effect::LoadDocument { pack: Vec::new(), spr: Vec::new() }); }
+            let mut lane = None;
+            for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+                let due = attempt == 0 && edited_revision.is_none() && match edit_at {
+                    "beforePublication" => true,
+                    "duringConfigPublication" => matches!(mounted.pending_artifact_publication, Some(PendingArtifactStorePublication::Config(_))),
+                    "afterConfigCommit" => mounted.published_config,
+                    _ => false,
+                };
+                if due {
+                    app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation()], transaction: None }, &mut identity).await.expect("the intervening document edit lands");
+                    edited_revision = Some(app.stores.store.content_revision_now());
+                }
+                publish_mounted_fixture_unit(&mut app, &mut mounted, policy.maintenance, scope.cx());
+                if mounted.stage != MountedTypedCommandFullOperationStage::AwaitingAck { continue; }
+                let mut page = present_mounted_page(&mut mounted, policy.preparation, scope.cx()).expect("the operation presents its page");
+                let presented = page.lane;
+                let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, scope.cx()).expect("original page closes");
+                assert!(mounted.acknowledge_result_page(token).unwrap());
+                retire_acknowledged_mounted_page(&mut mounted, policy.close, scope.cx());
+                if matches!(presented, TypedOperationResultLane::Fault | TypedOperationResultLane::Terminal) { lane = Some(presented); break; }
+            }
+            assert_eq!(lane.expect("the operation ends") == TypedOperationResultLane::Fault, refused, "{case}");
+            if refused { assert_eq!(app.stores.config_store.content_revision_now(), config_before, "{case}: a refused command publishes no config"); }
+            close_mounted(&mut mounted, &app.tools.tool_cancellations, "emission across a document edit", policy.close, scope.cx());
+            assert!(mounted.terminal_is_empty());
+        }
+        assert_eq!(edited_revision.is_some(), edit_at != "never", "{case}: the edit landed where the case names it");
+        if let Some(revision) = edited_revision { assert_eq!(app.stores.store.content_revision_now(), revision, "{case}: the document edit stays"); }
+        let published = configured && (case["rerun"].as_bool().unwrap() || !case["refused"].as_bool().unwrap());
+        assert_eq!(app.stores.config_store.content_revision_now() != config_before, published, "{case}");
+        close_app(&mut app, "emission across a document edit", scope.cx());
+        scope.retire();
+    }
+}
+
 pub(super) async fn retained_stale_window_publication<A: ArtifactApp, W: semio_plugin_window_config::WindowConfigOwner>(view: semio_framework::ViewModel, mutation: fn() -> W::Mutation) {
     use semio_plugin_window_config::WindowConfigMutation;
     let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🥇️tool-latest-wins.json")).unwrap();

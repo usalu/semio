@@ -452,7 +452,7 @@ fn the_modelling_overlays_publish_a_text_alternative_in_the_active_language() {
         let mut state = World3dState::new("surface-1".into(), "controller-1".into());
         state.set_modelling_locale(german);
         let _ = painted_pass(&scene, &mut state, &theme, bounds, |pass| !pass.draws.is_empty());
-        let entries = world3d_modelling_accessibility(&state.session, &state.selection, &state.overlay, &scene);
+        let entries = world3d_modelling_accessibility(&state, &scene);
         assert_eq!(entries[0].role, "list");
         assert!(entries.iter().filter(|entry| entry.role == "listitem" && entry.depth == 1).count() >= 4, "one list item per annotation");
         assert!(entries.iter().all(|entry| !entry.polite), "an applied legend is not a live region");
@@ -468,12 +468,12 @@ fn the_modelling_overlays_publish_a_text_alternative_in_the_active_language() {
     let mut mismatch_state = World3dState::new("surface-1".into(), "controller-1".into());
     let mismatch = legend_scene(serde_json::json!([0.0, 1.0]));
     let _ = painted_pass(&mismatch, &mut mismatch_state, &theme, bounds, |pass| !pass.draws.is_empty());
-    let entries = world3d_modelling_accessibility(&mismatch_state.session, &mismatch_state.selection, &mismatch_state.overlay, &mismatch);
+    let entries = world3d_modelling_accessibility(&mismatch_state, &mismatch);
     assert_eq!(entries.len(), 1);
     assert_eq!((entries[0].role, entries[0].polite, entries[0].label.as_str()), ("status", true, "The scalar field does not match the mesh"));
     mismatch_state.selection.tool_pick.request = Some(semio_os_infinite_world_components::WorldToolPickRequest { accept: vec!["face".into()], picked: Vec::new() });
     mismatch_state.selection.tool_pick.refusal = Some("wire".into());
-    let entries = world3d_modelling_accessibility(&mismatch_state.session, &mismatch_state.selection, &mismatch_state.overlay, &mismatch);
+    let entries = world3d_modelling_accessibility(&mismatch_state, &mismatch);
     assert_eq!((entries[1].role, entries[1].polite, entries[1].label.as_str()), ("status", true, "Not accepted here: curve. Click: face."), "a refused tool pick is announced");
     retire_bridged_surface(&mut mismatch_state);
 }
@@ -627,7 +627,7 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
     let terrain=step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,grant,context);
     assert!(terrain.ownership.fits(grant));
     match terrain.step {
-        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context),
+        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context).expect("funded world retirement"),
         WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>false,
         WorldTerrainMeshPublicationStep::Fault(fault)=>panic!("typed terrain retirement refusal: {fault:?}"),
     }
@@ -729,7 +729,7 @@ fn a_scene_above_the_instance_capacity_is_announced_instead_of_faulting_and_reco
         assert!(state.bridge.scene_bridge.is_none(), "the refused payload is not staged again");
         let lines = semio_os_infinite_world_host::world3d_instance_refusal_lines(if german { "de" } else { "en" }, 1025).expect("above the capacity");
         assert_eq!(overlay_glyphs(&draw), lines.iter().map(|line| line.chars().count()).sum::<usize>());
-        let entries = world3d_modelling_accessibility(&state.session, &state.selection, &state.overlay, &scene);
+        let entries = world3d_modelling_accessibility(&state, &scene);
         assert_eq!((entries[0].role, entries[0].label.clone(), entries[0].polite), ("status", lines.join(" "), true));
         let mut smaller = scene.clone();
         smaller.world_3d.as_mut().unwrap().instances_json = cubes(1);

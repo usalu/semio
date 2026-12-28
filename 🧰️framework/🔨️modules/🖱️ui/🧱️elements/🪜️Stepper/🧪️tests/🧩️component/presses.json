@@ -1,0 +1,6 @@
+[
+  { "name": "keyboard activation", "start": 2, "kind": "click", "values": [3] },
+  { "name": "held pointer", "start": 2, "kind": "hold", "values": [3, 4, 5] },
+  { "name": "hold at maximum", "start": 4, "kind": "hold", "values": [5] },
+  { "name": "single tap", "start": 2, "kind": "tap", "values": [3] }
+]

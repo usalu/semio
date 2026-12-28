@@ -6,7 +6,8 @@ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browse
 import type { DocumentExecutionTargetLease } from "../🪪️execution-lease/🟦️.ts";
 import { type ArtifactState, artifacts } from "../🧾️document-state/🟦️.ts";
 import { executionTargetHex } from "../📥️execution-target-read/🟦️.ts";
-import { equalByteArrays, equalFrontiers } from "../📮️hub-outbox/🟦️.ts";
+import { equalFrontiers } from "../📮️hub-outbox/🟦️.ts";
+import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
 import { documentBrowserActorLease } from "../🪪️execution-lease/🟦️.ts";
 
 const COLD_DOCUMENT_PAIR_PAGE_BYTES = 64 * 1024;

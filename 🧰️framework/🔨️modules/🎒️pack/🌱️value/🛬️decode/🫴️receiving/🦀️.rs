@@ -34,7 +34,7 @@ fn pack(error:PackRefusal)->ValueError{error.into_value_error()}
 /// ⛽️ No single receiving action records more Work than this, so a batch starts a further action only while it can pay one in full.
 const ACTION_WORK_CEILING:u64=64;
 /// 🧵️ The most payload bytes one batched action copies before the batch checks cancellation and its slice again.
-const BYTE_RUN_PAGE:usize=4096;
+const BYTE_RUN_PAGE:usize=65_536;
 fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 impl RetainedRecordReceiving{
  /// ⛽️ Maximum Work for one original Record receiving action.
@@ -167,14 +167,37 @@ impl RetainedRecordReceiving{
    if self.owned.frames.last().is_some_and(|frame|matches!(frame.value,FieldValue::Block(_))&&frame.remaining==0){work=1;let frame=self.owned.frames.pop().ok_or_else(||ValueError::invariant("pop target absent"))?;self.owned.scalar=frame.value;self.copy=CopyPhase::Ready;return Ok(())}
    match self.copy{CopyPhase::Ready=>{work=1;return self.attach()},CopyPhase::Symbol{symbol,index,count}=>{work=1;let character=self.cursor.symbol_char(symbol,index).map_err(pack)?.ok_or_else(||invalid("original symbol scalar absent"))?;let FieldValue::Text(text)=&mut self.owned.scalar else{return Err(invalid("original symbol owner absent"))};if text.len()+character.len_utf8()>text.capacity(){return Err(invalid("original symbol exceeds its capacity"))}text.push(character);copied_bytes=character.len_utf8();self.copy=if index+1==count{CopyPhase::Ready}else{CopyPhase::Symbol{symbol,index:index+1,count}};return Ok(())},_=>{}}
    if matches!(self.pending,Some(Token::Byte(_)))&&matches!(self.copy,CopyPhase::Bytes(_)){if let FieldValue::Bytes64(bytes)=&mut self.owned.scalar{if bytes.byte_backing_demand()?.capacity_bytes!=0{work=1;let progress=bytes.reserve_byte_backing(grant)?;self.add_capacity(0,progress.retained_capacity_bytes)?;return Ok(())}}}
+   if runs&&self.pending.is_none(){if let CopyPhase::Bytes(remaining)=self.copy{if let FieldValue::Bytes64(bytes)=&mut self.owned.scalar{
+    let budget=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);
+    let limit=remaining.min(BYTE_RUN_PAGE).min(grant.maximum_copy_bytes).min(budget);
+    let (mut taken,mut born,mut spare)=(0,0usize,None);
+    while taken<limit&&spare.is_none(){
+     if bytes.reserved_byte_slots()==0{let capacity=bytes.byte_backing_demand()?.capacity_bytes;if capacity==0||capacity>grant.maximum_capacity_bytes.saturating_sub(born){break}born+=bytes.reserve_byte_backing(grant)?.retained_capacity_bytes;continue}
+     let page=(limit-taken).min(bytes.reserved_byte_slots());
+     let run=self.cursor.take_byte_run(page.min(self.range.1-self.range.0-self.position));
+     let moved=if run>0{
+      let start=self.range.0+self.position;
+      match source.contiguous(start,run){Some(slice)=>{bytes.cold_push_slice(slice);},None=>for index in start..start+run{bytes.push_reserved_byte(source.byte_at(index).ok_or_else(||invalid("original record source byte is absent"))?)?}}
+      self.position+=run;run
+     }else{let (count,token)=self.cursor.replay_bytes(source,self.range,page,effect,&mut |byte|bytes.push_reserved_byte(byte)).map_err(pack)?;spare=token;count};
+     if moved==0{break}
+     taken+=moved;
+    }
+    if born>0{self.add_capacity(0,born)?;}
+    if spare.is_some(){self.pending=spare;}
+    if taken>0||born>0{work=(taken as u128).max(1);copied_bytes=taken;if taken>0{self.copy=if taken==remaining{CopyPhase::Ready}else{CopyPhase::Bytes(remaining-taken)};}return Ok(())}
+   }}}
    if runs&&self.pending.is_none(){if let CopyPhase::Bytes(remaining)=self.copy{if let FieldValue::Value(DslValue::Bytes(bytes))=&mut self.owned.scalar{
     let budget=usize::try_from(effect.remaining_work_units()?).unwrap_or(usize::MAX);
-    let run=self.cursor.take_byte_run(remaining.min(BYTE_RUN_PAGE).min(grant.maximum_copy_bytes).min(budget).min(bytes.capacity()-bytes.len()).min(self.range.1-self.range.0-self.position));
-    if run>0{
+    let limit=remaining.min(BYTE_RUN_PAGE).min(grant.maximum_copy_bytes).min(budget).min(bytes.capacity()-bytes.len());
+    let run=self.cursor.take_byte_run(limit.min(self.range.1-self.range.0-self.position));
+    let (taken,spare)=if run>0{
      let start=self.range.0+self.position;
      match source.contiguous(start,run){Some(slice)=>bytes.extend_from_slice(slice),None=>for index in start..start+run{bytes.push(source.byte_at(index).ok_or_else(||invalid("original record source byte is absent"))?)}}
-     self.position+=run;work=run as u128;copied_bytes=run;self.copy=if run==remaining{CopyPhase::Ready}else{CopyPhase::Bytes(remaining-run)};return Ok(())
-    }
+     self.position+=run;(run,None)
+    }else{self.cursor.replay_bytes(source,self.range,limit,effect,&mut |byte|{bytes.push(byte);Ok(())}).map_err(pack)?};
+    if spare.is_some(){self.pending=spare;}
+    if taken>0{work=taken as u128;copied_bytes=taken;self.copy=if taken==remaining{CopyPhase::Ready}else{CopyPhase::Bytes(remaining-taken)};return Ok(())}
    }}}
    if let Some(token)=self.pending.take(){work=1;let bytes=match token{Token::StringChar(c)=>c.len_utf8(),Token::Byte(_)|Token::TableBitmap{..}=>1,_=>0};let result=self.token(token);if result.is_ok(){copied_bytes=bytes}return result}
    let parser_before=self.cursor.allocated_bytes();let turn=self.cursor.advance(source,self.range,&mut self.position,&mut self.sealed,demand.capacity_bytes,&mut effect.nested(grant));work=turn.work;let after=self.cursor.allocated_bytes();self.add_capacity(parser_before,after)?;if turn.result.is_ok(){copied_bytes=demand.copy_bytes}if let Some(token)=turn.result.map_err(pack)?{self.pending=Some(token)}Ok(())})();

@@ -13,7 +13,10 @@ type Posterize { levels: Int! }
 type Noise { seed: Float!, amount: Int!, distribution: NoiseDistribution!, monochrome: Boolean! }
 type GradientStop { at: Int!, color: [Int!]! }
 type Gradient { shape: GradientShape!, start: [Int!]!, end: [Int!]!, stops: [GradientStop!]!, dither: Boolean!, opacity: Int! }
-union Effect = Levels | Curves | HueSaturation | ColorBalance | Threshold | Posterize | Noise | Gradient
+type Exposure { exposure: Int!, offset: Int!, gamma: Int! }
+type Vibrance { vibrance: Int!, saturation: Int! }
+type Lut { size: Int!, table: [Int!]!, amount: Int! }
+union Effect = Levels | Curves | HueSaturation | ColorBalance | Threshold | Posterize | Noise | Gradient | Exposure | Vibrance | Lut
 
 type Clone { offset: [Int!]! }
 type Heal { offset: [Int!]! }

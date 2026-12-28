@@ -41,6 +41,8 @@ impl TerrainBrushSettings {
             "terrainLower" => ("editElevation", "raise-lower", settings.radius, -step),
             "terrainSmooth" => ("editElevation", "smooth", settings.radius, f64::from(settings.smooth_strength)),
             "terrainFlatten" => ("editElevation", "level", settings.radius, 0.0),
+            "terrainRamp" => ("editElevation", "ramp", settings.radius, 0.0),
+            "terrainNoise" => ("editElevation", "noise", settings.radius, step),
             "terrainGrade" => ("gradeTerrainRegion", "grade-region", 0, 0.0),
             _ => return None,
         };

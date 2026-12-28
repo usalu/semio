@@ -136,7 +136,7 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     let factory_ids: Vec<&str> = factory.keys().iter().map(|key| key.tool_id.as_str()).collect();
     assert_eq!(factory_ids, FORMS_STANDARD_TOOL_IDS);
     let patch = FormsPagedValueCommandJobFactory::new("s.forms.forms@1/*#editor");
-    assert_eq!(patch.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["setTryValue", "patchQuestions"]);
+    assert_eq!(patch.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["setTryValue", "patchQuestions", "openSharedLink", "patchForm"]);
     assert_eq!(patch.execution_contract().max_raw_wire_bytes, 131_072);
     assert_eq!(factory.execution_contract().max_raw_wire_bytes, 16_384);
     let table_import = FormsTableImportJobFactory::new("s.forms.forms@1/*#editor");

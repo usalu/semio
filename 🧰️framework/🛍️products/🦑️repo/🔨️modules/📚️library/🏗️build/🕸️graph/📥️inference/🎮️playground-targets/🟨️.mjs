@@ -11,6 +11,8 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { frameworkOsEngineSourceOwnersV1, frameworkOsDistributionEngineOwnersV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { resolveDevContributionFile } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
+import { distributionGraphEngineSelectionV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧩️engines/🟦️.ts";
 import { memoizedObservedAsyncComputationV1, observedSourceAnalysisV1, observedFs, recordRegistryOwnerV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { generatedTargetNameV1, generatedTargetOutputsV1 } from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, lstatSync, readFileSync } = observedFs;
@@ -225,7 +227,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
   };
 
   const allVariants=selectedTargets===undefined||selectedTargets.includes("build-all-playground-cdn-sites");
-  const requestedVariants=allVariants?undefined:new Set(selectedTargets.map(playgroundPreparationVariantV1).filter(Boolean));
+  const requestedVariants=allVariants?undefined:new Set(selectedTargets.flatMap(playgroundPreparationVariantsV1));
   const variants=requestedVariants===undefined?playgrounds:playgrounds.filter(row=>requestedVariants.has(row.variant));
   if(!allVariants&&variants.length===0)return {};
 
@@ -258,7 +260,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if(admission.status==="refused") {
       const command=`repo ${JSON.stringify(join(workspaceRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/📜️script.ts"))} runtime-input-check ${Buffer.from(JSON.stringify(request)).toString("base64")}`;
       const target=withCacheDecision(executionTargetV1("source",{cache:false,outputs:[],dependsOn:[],inputs:["{workspaceRoot}/**/Cargo.toml","{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs","{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/**/*"],metadata:{semio:{runtimeInputAdmission:admission}},options:{command,forwardAllArgs:false}}),"diagnostic","admission-refusal");
-      const names=[`runtime-input-admission-${playground.variant}`,gname("build-release",playground.variant,"react"),`local-site-session-${playground.variant}`,`build-local-site-${playground.variant}-react-release`];
+      const names=[`runtime-input-admission-${playground.variant}`,gname("build-release",playground.variant,"react"),`local-site-session-${playground.variant}`,`build-local-site-${playground.variant}-react-release`,`build-local-bundle-${playground.variant}-react-release`];
       for(const profile of ["prototype","release"]){for(const engine of ["react","wgpu"])for(const operation of ["prepare","activate","serve","dev"])names.push(gname(operation,playground.variant,engine,profile));names.push(gname("prepare-native",playground.variant,"native",profile),`run-${playground.variant}-native-${profile}`,`smoke-${playground.variant}-native-${profile}`);if(playground.mcpHost)for(const transport of ["stdio","http"])names.push(gname("mcp",playground.variant,transport,profile));}
       for(const name of names)result[name]=target;
       continue;
@@ -275,10 +277,13 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       return `${project.name}:wasm`;
     }));
     const contribution = playground.devContribution === undefined ? undefined : JSON.parse(readFileSync(join(workspaceRoot, playground.devContribution), "utf8"));
-    const distributionEngines=enginePrerequisites(frameworkOsDistributionEngineOwnersV1(contribution === undefined ? undefined : contribution.browserSessionFactories ?? []));
+    const sitePath=contribution?.site===undefined?undefined:resolveDevContributionFile(workspaceRoot,contribution.site,contribution.ownerRoot);
+    const site=sitePath===undefined?undefined:JSON.parse(readFileSync(sitePath,"utf8"));
+    const engineSelection=distributionGraphEngineSelectionV1(site,contribution?.engines),selectedEngines=engineSelection.selected;
+    const distributionEngines=enginePrerequisites(frameworkOsDistributionEngineOwnersV1(contribution === undefined ? undefined : contribution.browserSessionFactories ?? [],selectedEngines));
     const reactInputs = contribution === undefined
       ? liveInputs([], [`${devRoot}/🏗️builder/🌐️vite/🟦️.ts`, `${devRoot}/🚀️entry/🟦️.ts`])
-      : liveInputs([playground.devContribution], [contribution.viteConfig, contribution.browserEntry]);
+      : liveInputs([playground.devContribution,...sitePath===undefined?[]:[buildPath(relative(workspaceRoot,sitePath))]], [contribution.viteConfig, contribution.browserEntry]);
     const wgpuInputs = liveInputs([], [composition ?? `${wgpuSourceRoot}/🌐️server/🎚️config/🟦️.ts`]);
     const nativeLaunchSources = [
       ...(playground.nativeLaunchPolicy === undefined ? [] : [playground.nativeLaunchPolicy]),
@@ -341,6 +346,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     const name = gname("build-release",playground.variant,"react");
     const contributionSources = contribution === undefined ? [] : [`{workspaceRoot}/${playground.devContribution}`, ...(typeof contribution.ownerRoot === "string" ? [`{workspaceRoot}/${buildPath(contribution.ownerRoot)}/**/*`] : []), ...(contribution.browserSessionFactories ?? []).filter(row => typeof row.engine === "string").map(row => `{workspaceRoot}/${buildPath(row.engine).replace(/^\.\//u, "")}/**/*`)];
     const releaseSource = playgroundReleaseSourceScopeV1(contribution, buildPath(relative(workspaceRoot, resolve(workspaceRoot, projectRoot, "../.."))));
+    if (Object.hasOwn(result, name)) throw Error(`Ambiguous playground release target ${name}`);
     result[name] = withCacheDecision({
       cache: true,
       parallelism: false,
@@ -348,12 +354,17 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       outputs: generatedTargetOutputsV1("build-release",{variant:playground.variant}),
       inputs: ["production", "^production", ...releaseSource.inputs, transitiveOutputs, ...ownerSources(selected), ...contributionSources, { env: "S_HUB_URL" }, { env: "S_DATA_DIR" }, { runtime: `repo ${JSON.stringify(buildPath(relative(workspaceRoot, resolve(workspaceRoot, projectRoot, "../../🚚️distribution/📜️script.ts"))))} inputs` }],
       dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`, "@semio-tech/framework-plugin-web:support", "semio-os-infinite:fonts", "semio-framework-canvas:stage-runtime-assets", `${flowProject.name}:wasm`, ...distributionEngines, ...engines, ...selectedComponents, "@semio-tech/assets:build"],
-      options: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react release`, forwardAllArgs: true },
+      options: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react release`, forwardAllArgs: true, env:engineSelection.environment },
     }, "deterministic", "pure-function-of-inputs");
     if (contribution?.site) {
       const variant=playground.variant, sessionName=gname("local-site-session",variant), catalogRoot=join(workspaceRoot,".cache/b/p/m/browser/release/static-sites",variant,"session");
       result[sessionName]=withCacheDecision(executionTargetV1("source",{cache:false,outputs:generatedTargetOutputsV1("local-site-session",{variant}),inputs:[transitiveOutputs,...ownerSources(selected)],dependsOn:selectedComponents,options:{command:`repo ${JSON.stringify(join(workspaceRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📜️script.ts"))} local-site-session ${variant}`,forwardAllArgs:false}}),"side-effecting","mutates-workspace");
-      result[gname("build-local-site-release",variant)]={...result[name],outputs:generatedTargetOutputsV1("build-local-site-release",{variant}),dependsOn:result[name].dependsOn.map(dep=>dep===`@semio-tech/plugin-registry:session-${variant}`?sessionName:dep),options:{command:`repo ../../🚚️distribution/📜️script.ts build-local-site ${variant} react release`,forwardAllArgs:false,env:{SEMIO_PLUGIN_CATALOG:catalogRoot}}};
+      const localBuild = gname("build-local-site-release", variant);
+      if (Object.hasOwn(result, localBuild)) throw Error(`Ambiguous playground release target ${localBuild}`);
+      result[localBuild]={...result[name],outputs:generatedTargetOutputsV1("build-local-site-release",{variant}),dependsOn:result[name].dependsOn.map(dep=>dep===`@semio-tech/plugin-registry:session-${variant}`?sessionName:dep),options:{command:`repo ../../🚚️distribution/📜️script.ts build-local-site ${variant} react release`,forwardAllArgs:false,env:{...result[name].options.env,SEMIO_PLUGIN_CATALOG:catalogRoot}}};
+      const localBundle = gname("build-local-bundle-release", variant);
+      if (Object.hasOwn(result, localBundle)) throw Error(`Ambiguous playground release target ${localBundle}`);
+      result[localBundle]={...result[localBuild],outputs:generatedTargetOutputsV1("build-local-bundle-release",{variant}),options:{...result[localBuild].options,command:`repo ../../🚚️distribution/📜️script.ts build-local-bundle ${variant} react release`}};
     }
     result[gname("build",playground.variant,"react")] = {
       ...result[name], outputs: generatedTargetOutputsV1("build",{variant:playground.variant}),
@@ -388,16 +399,18 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
   }
   return Object.fromEntries(Object.entries(result).map(([name,target])=>{
     const owner=playgrounds.filter(row=>name.includes("-"+row.variant+"-")||name.endsWith("-"+row.variant)).sort((a,b)=>b.variant.length-a.variant.length)[0]?.buildCatalog;
-    if(owner)target={...target,options:{...target.options,env:{...target.options?.env,SEMIO_PLUGIN_CATALOG:name.startsWith("build-local-site-")?target.options.env.SEMIO_PLUGIN_CATALOG:join(workspaceRoot,owner.publication.outputRoot)}}};
+    if(owner)target={...target,options:{...target.options,env:{...target.options?.env,SEMIO_PLUGIN_CATALOG:target.options?.env?.SEMIO_PLUGIN_CATALOG??join(workspaceRoot,owner.publication.outputRoot)}}};
     return [name,target.metadata?.semio?.execution ? target : executionTargetV1("orchestration",target)];
   }));
 }
 
-/** 🎛️ Identifies the concrete variant named by a preparation, browser, native or MCP target. */
-function playgroundPreparationVariantV1(target) {
-  return /^local-site-session-(.+)$/.exec(target)?.[1]
-    ?? /^build-local-site-(.+)-react-release$/.exec(target)?.[1]
+/** 🎛️ Identifies variants that can declare a preparation, browser, native or MCP target. */
+function playgroundPreparationVariantsV1(target) {
+  const localSite = /^build-local-(?:site|bundle)-(.+)-react-release$/.exec(target)?.[1];
+  if (localSite !== undefined) return [localSite, "local-site-" + localSite];
+  const variant = /^local-site-session-(.+)$/.exec(target)?.[1]
     ?? /^runtime-input-admission-(.+)$/.exec(target)?.[1]
     ?? /^(?:prepare|activate|serve|dev|run|smoke|build)-(.+)-(?:react|wgpu|native)(?:-(?:prototype|release))?$/.exec(target)?.[1]
     ?? /^mcp-(.+)-(?:prototype|release)-(?:stdio|http)$/.exec(target)?.[1];
+  return variant === undefined ? [] : [variant];
 }

@@ -11,7 +11,7 @@ use semio_os_kernel::channel::archive_ingress::folder_archive_load::{
 };
 
 /// 📐️ A folder reopens every archive a document is saved with, so its history may be as long as the archive.
-const ARCHIVE_BYTES: usize = 8 * 1024 * 1024;
+const ARCHIVE_BYTES: usize = semio_os_kernel::channel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
 
 const LIMITS: DocumentArchiveIngressLimits = DocumentArchiveIngressLimits {
     archive_bytes: ARCHIVE_BYTES,

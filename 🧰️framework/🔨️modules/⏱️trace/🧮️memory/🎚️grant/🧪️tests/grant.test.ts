@@ -3,11 +3,12 @@ import budget from "../../🧬️schema/🔣️.json" with { type: "json" };
 import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import wire from "../🧫️fixtures/🪢️wire.json" with { type: "json" };
 import { encodePackValue } from "../../../../🎁️packs/🟦️.ts";
-import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, guestMemoryQuotasV1, setWasmMemoryMaximumV1, type GuestMemoryDeviceClassV1 } from "../🟦️.ts";
+import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, guestMemoryQuotasV1, grantWasmMemoryStreamV1, type GuestMemoryDeviceClassV1 } from "../🟦️.ts";
 
 const PAGE = GUEST_MEMORY_GRANT_V1.pageBytes, MIB = 1048576, LINKED = budget.properties.maximumBytes.const;
 const guest = (...limits: number[]) => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 5, limits.length + 1, 1, ...limits, 7, 10, 1, 6, 109, 101, 109, 111, 114, 121, 2, 0]);
-const LINKED_GUEST = guest(1, 1, 128, 64);
+const LINKED_GUEST = guest(1, 1, 128, 128, 1);
+const grant = async (module: Uint8Array, maximum: number) => new Uint8Array(await new Response(grantWasmMemoryStreamV1(new Response(module).body!, maximum)).arrayBuffer());
 const memoryOf = async (module: Uint8Array) => (await WebAssembly.instantiate(module as BufferSource)).instance.exports["memory"] as WebAssembly.Memory;
 
 test("a grant is what the plugin wants or the default, capped by the device and never under its minimum", () => {
@@ -21,7 +22,7 @@ test("a grant is what the plugin wants or the default, capped by the device and 
 
 test("a guest linked at the default grows past it under a larger grant", async () => {
   expect((await memoryOf(LINKED_GUEST)).buffer.byteLength).toBe(PAGE);
-  const memory = await memoryOf(setWasmMemoryMaximumV1(LINKED_GUEST, 1024 * MIB));
+  const memory = await memoryOf(await grant(LINKED_GUEST, 2048 * MIB));
   memory.grow(LINKED / PAGE);
   expect(memory.buffer.byteLength).toBeGreaterThan(LINKED);
   expect(() => memory.grow(LINKED / PAGE)).toThrow(RangeError);
@@ -29,15 +30,15 @@ test("a guest linked at the default grows past it under a larger grant", async (
 
 test("the same guest is refused past a grant of the default or less", async () => {
   for (const granted of [LINKED, 4 * PAGE]) {
-    const memory = await memoryOf(setWasmMemoryMaximumV1(LINKED_GUEST, granted));
+    const memory = await memoryOf(await grant(LINKED_GUEST, granted));
     memory.grow(granted / PAGE - 1);
     expect(() => memory.grow(1)).toThrow(RangeError);
   }
 });
 
 test("a module that declares the grant is untouched and an unbounded one is bounded", async () => {
-  expect(setWasmMemoryMaximumV1(LINKED_GUEST, LINKED)).toBe(LINKED_GUEST);
-  const memory = await memoryOf(setWasmMemoryMaximumV1(guest(0, 1), 2 * PAGE));
+  expect(await grant(LINKED_GUEST, LINKED)).toEqual(LINKED_GUEST);
+  const memory = await memoryOf(await grant(guest(0, 1), 2 * PAGE));
   expect(() => memory.grow(2)).toThrow(RangeError);
 });
 

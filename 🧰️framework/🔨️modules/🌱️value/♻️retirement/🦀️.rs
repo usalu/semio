@@ -391,7 +391,7 @@ pub fn bytes(original:Vec<u8>)->Bytes{Bytes(ManuallyDrop::new(original),false)}
 /// 📚️ Drains trivial elements as bounded logical work; the original backing allocation remains whole until terminal release.
 #[path="📋️collection/🦀️.rs"]
 mod collection;
-pub use collection::{Collection,DequeCollection,COLD_SLICE_ELEMENTS};
+pub use collection::{Collection,DequeCollection,COLD_SLICE_ELEMENTS,RETIREMENT_PAGE_BYTES};
 
 fn retirement_input_step<T:RetireOwned>(slot:&mut Option<T>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let turn=admit_retirement_cursor(slot,effect);match turn.result{Ok(Some((cursor,progress)))=>RetirementStep::ChildProgress(cursor,progress,turn.work),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
 

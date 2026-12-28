@@ -21,14 +21,16 @@ import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { FlowProvider, useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { LevelProvider, getLevelZClass, useSurfaceActive } from "../🌈️Surface/🟦️.tsx";
 import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
+import { notePanelKeyboardOpenV1, usePanelKeyboardOpenV1 } from "./⌨️keyboard-open/🟦️.ts";
 import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { useNativeDragArm, useUiDriverDragSurface } from "../🚗️UiDriver/🟦️.tsx";
 import { type UiStatus } from "@semio-tech/ui-styling";
 import { chromeHostedPanelLeadingClearStyle, chromeHostedPanelTrailingClearStyle, useShellNavbarLeadingEndPx, publishShellChromePanelBox, safeAreaBoxFromRect, useShellNavbarTrailingEndWidthPx } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { PANEL_TREE_UNIT_MIME, beginPanelTreeUnitDrag, endPanelTreeUnitDrag, readActivePanelTreeUnitDrag, usePanelDockContext, usePanelTreeUnitDragActive } from "../../🔨️modules/🧲️panel-dock/🟦️.tsx";
 import { type Anchor, anchorHorizontal, anchorPositionStyle, chromeHostedOpenPanelPositionStyle, flowFromAnchor } from "../../🔨️modules/⚓️panel-anchor/🟦️.ts";
+import { ResizeHandles } from "../↔️ResizeHandle/🟦️.tsx";
 import { PanelGhostRoot } from "../👻️PanelGhost/🟦️.tsx";
-import { PANEL_MAX_VIEWPORT_FRACTION, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
+import { panelWidthStyleV1, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
 
 export { PANEL_MAX_VIEWPORT_FRACTION, PANEL_MIN_EDITOR_WIDTH_PX, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
 import { PanelTabBar, type PanelTabNode, type PanelTabSelectionOptions, type PanelTreeUnit, findPanelTabNode, progressPanelTabSelection, usePanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
@@ -327,62 +329,6 @@ export function PanelEmptyDockZone({ anchor }: { readonly anchor: Anchor }) {
   );
 }
 
-/** ↔ Panel resize handle with ghost wiring (inside {@link PanelGhostRoot}) — a corner panel gets one inner (canvas-facing) handle; a middle panel gets one on each edge, `deltaFactor` encoding both which way growth goes and (for a centered middle panel, where the opposite edge moves too) the 2× multiplier.
- *
- * @remarks A grab strip never covers a button: the handle is rendered inside `panel-body-stack`, so it spans the panel's BODY and stops at the chrome cap row that carries the tab strip. Mounted on the panel root it spanned `top-0 bottom-0` of the whole panel at `z-20`, and the tab strip — which is drawn by whichever panel at this anchor is open and carries EVERY panel's tab, overflowing that panel's own width — ran straight underneath it: an open History panel's 3 px left handle at x 1137‑1140 sat on the centre of the neighbouring `puzzle3d.panel.settings` tab (x 1095‑1178), so `elementFromPoint` answered `panel-resize-handle` and the tab could not be activated by pointer at all. Measured on `:6013`, ticket 26/09/02 wave B45.
- */
-function PanelResizeHandle({
-  side,
-  deltaFactor,
-  minSize,
-  maxSize,
-  onSizeChange,
-  sizeRef,
-  resizeHandleClass,
-  resizingSide,
-  setResizingSide,
-  setHoveredSide,
-}: {
-  side: "left" | "right";
-  deltaFactor: number;
-  minSize: number;
-  maxSize: number;
-  onSizeChange?: (size: number) => void;
-  sizeRef: React.RefObject<number>;
-  resizeHandleClass: string;
-  resizingSide: "left" | "right" | null;
-  setResizingSide: (side: "left" | "right" | null) => void;
-  setHoveredSide: (side: "left" | "right" | null) => void;
-}) {
-  const isResizing = resizingSide === side;
-  const resizeStartRef = reactHostPort.useRef<{ pointerX: number; size: number } | null>(null);
-  const resizePointerProps = usePointerDrag<HTMLDivElement>({
-    onStart: (event) => {
-      event.preventDefault();
-      resizeStartRef.current = { pointerX: event.clientX, size: sizeRef.current };
-      setResizingSide(side);
-    },
-    onMove: (event) => {
-      const start = resizeStartRef.current;
-      if (!start) return;
-      const delta = event.clientX - start.pointerX;
-      const nextSize = start.size + deltaFactor * delta;
-      if (nextSize >= minSize && nextSize <= maxSize) {
-        onSizeChange?.(nextSize);
-      }
-    },
-    onEnd: () => {
-      resizeStartRef.current = null;
-      setResizingSide(null);
-    },
-    onCancel: () => {
-      resizeStartRef.current = null;
-      setResizingSide(null);
-    },
-  });
-  return <div data-slot="panel-resize-handle" className={resizeHandleClass} onMouseEnter={() => setHoveredSide(side)} onMouseLeave={() => !isResizing && setHoveredSide(null)} {...resizePointerProps} />;
-}
-
 const Panel: React.FC<PanelProps> = ({
   anchor,
   visible = false,
@@ -413,15 +359,7 @@ const Panel: React.FC<PanelProps> = ({
   const leadingEndPx = useShellNavbarLeadingEndPx(panelShellScope?.rootRef.current ?? undefined);
   const panelRootRef = reactHostPort.useRef<HTMLDivElement>(null);
   const [surfaceActive, surfaceActiveProps] = useSurfaceActive(panelRootRef);
-  const [hoveredSide, setHoveredSide] = reactHostPort.useState<"left" | "right" | null>(null);
-  const [resizingSide, setResizingSide] = reactHostPort.useState<"left" | "right" | null>(null);
-  const sizeRef = reactHostPort.useRef(size);
   const panelContentRef = reactHostPort.useRef<HTMLDivElement>(null);
-
-  reactHostPort.useEffect(() => {
-    sizeRef.current = size;
-  }, [size]);
-
   const flow = flowFromAnchor(anchor);
   const horizontal = anchorHorizontal(anchor);
   const panelShellRoot = panelShellScope?.rootRef.current ?? undefined;
@@ -446,12 +384,12 @@ const Panel: React.FC<PanelProps> = ({
   reactHostPort.useEffect(() => {
     if (!visible || typeof window === "undefined" || onVisibleChange === undefined) return;
     const fold = () => {
-      if (panelFitV1(window.innerWidth, sizeRef.current).collapsed) onVisibleChange(false);
+      if (panelFitV1(window.innerWidth, size).collapsed) onVisibleChange(false);
     };
     fold();
     window.addEventListener("resize", fold);
     return () => window.removeEventListener("resize", fold);
-  }, [onVisibleChange, visible]);
+  }, [onVisibleChange, size, visible]);
   const isBottom = flow.block === "up";
   const isChromeHosted = tabBarHost === "chrome";
   const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen });
@@ -471,17 +409,21 @@ const Panel: React.FC<PanelProps> = ({
       const root = panelRootRef.current;
       if (!holdsInput && root && event.target instanceof Element && !root.contains(event.target) && event.target.closest(ESCAPE_OWNING_POPUPS_V1) === null) dismiss();
     };
-    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer, true);
     return () => {
-      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer, true);
     };
   }, [dismissible, holdsInput, onVisibleChange]);
 
+  const close = reactHostPort.useCallback(() => onVisibleChange?.(false), [onVisibleChange]);
+  const onPanelKeyDown = usePanelKeyboardOpenV1({ root: panelShellRoot, anchor, visible, tabId: resolvedPath[0], body: panelContentRef, onClose: onVisibleChange === undefined ? undefined : close });
+
+  const stripOnly = isChromeHosted && transient && !activeTabTrees?.length;
   const positionStyle = {
     ...(isChromeHosted && visible ? chromeHostedOpenPanelPositionStyle(anchor) : anchorPositionStyle(anchor)),
-    width: visible ? `min(${size}px, ${PANEL_MAX_VIEWPORT_FRACTION * 100}vw)` : undefined,
+    ...(visible && tabs.length ? panelWidthStyleV1(size) : {}),
     ...(zIndex !== undefined ? { zIndex } : {}),
   };
   const panelZClass = getLevelZClass("panel");
@@ -509,7 +451,6 @@ const Panel: React.FC<PanelProps> = ({
 
   if (isChromeHosted && !visible) return null;
 
-  const resizeSides: readonly ("left" | "right")[] = horizontal === "middle" ? ["left", "right"] : [horizontal === "left" ? "right" : "left"];
 
   return (
     <LevelProvider level="panel">
@@ -521,10 +462,17 @@ const Panel: React.FC<PanelProps> = ({
         data-panel-visible={visible ? "true" : "false"}
         data-panel-chrome-hosted={isChromeHosted ? "true" : undefined}
         data-active-tab-id={activeNode?.id}
+        onKeyDown={onPanelKeyDown}
+        onClickCapture={visible ? undefined : (event) => notePanelKeyboardOpenV1(event, panelShellRoot ?? document, anchor)}
         id={visible && activeNode ? `framework.panelTab.${activeNode.id}` : undefined}
         dir={flow.inline === "rtl" ? "rtl" : undefined}
         className={cn("absolute min-w-0 overflow-visible flex box-border text-foreground", panelZClass, isBottom ? "flex-col-reverse" : "flex-col", !visible && "w-fit", className)}
-        style={trailingClearStyle ? { ...positionStyle, ...trailingClearStyle } : positionStyle}
+        style={trailingClearStyle ? {
+          ...positionStyle,
+          ...trailingClearStyle,
+          minWidth: `min(${positionStyle.minWidth}, ${trailingClearStyle.maxWidth})`,
+          maxWidth: `min(${positionStyle.maxWidth}, ${trailingClearStyle.maxWidth})`,
+        } : positionStyle}
       >
         <FlowProvider inline={flow.inline} block={flow.block}>
           {visible ? (
@@ -536,36 +484,21 @@ const Panel: React.FC<PanelProps> = ({
                 borderKind={status === "loading" ? "loading" : status === "waiting" ? "waiting" : undefined}
                 capDock={isBottom ? "bottom" : "top"}
                 centerCap={horizontal === "middle"}
-                stackClassName={cn("w-full flex-1 min-h-0 bg-transparent", isChromeHosted && "overflow-visible")}
+                capReservesHeight={!stripOnly}
+                stackClassName={cn("w-full flex-1 min-h-0 bg-transparent", stripOnly && "overflow-visible")}
                 bodyClassName="flex min-h-0 flex-1 flex-col"
                 bodySlot="panel-content"
                 bodyRef={panelContentRef}
-                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={isChromeHosted ? 1 : undefined} showActiveColor={visible} wrap={!isChromeHosted} />}
+                titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} wrap={!isChromeHosted} />}
                 body={
                   <div data-slot="panel-body-stack" className={cn("relative flex min-h-0 min-w-0 w-full flex-1", isBottom ? "flex-col-reverse" : "flex-col")}>
-                    {isChromeHosted ? <div data-slot="panel-band-rows"><PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} startDepth={1} showActiveColor={visible} /></div> : null}
                     <Scrollable className="relative flex-1 min-h-0" viewportClassName={isBottom ? "flex min-h-full flex-col justify-end" : undefined}>
                       {activeTabTrees && bodyLeaf ? (
                         <PaneFaultBoundary key={bodyLeaf.id}><PanelTreeUnitsPane anchor={anchor} tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /></PaneFaultBoundary>
                       ) : null}
                     </Scrollable>
-                    {onSizeChange
-                      ? resizeSides.map((side) => (
-                          <PanelResizeHandle
-                            key={side}
-                            side={side}
-                            deltaFactor={(side === "right" ? 1 : -1) * (horizontal === "middle" ? 2 : 1)}
-                            maxSize={maxSize}
-                            minSize={minSize}
-                            onSizeChange={onSizeChange}
-                            resizeHandleClass={`absolute top-0 bottom-0 z-20 ${side === "left" ? "left-0" : "right-0"} w-single cursor-ew-resize`}
-                            resizingSide={resizingSide}
-                            setHoveredSide={setHoveredSide}
-                            setResizingSide={setResizingSide}
-                            sizeRef={sizeRef}
-                          />
-                        ))
-                      : null}
+                    {onSizeChange && <ResizeHandles kind="panel" horizontal={horizontal} controlId={activeNode?.id} label={activeNode?.name || tabs.map((tab) => tab.name).join(", ")}
+                      size={size} minSize={minSize} maxSize={maxSize} onSizeChange={onSizeChange} />}
                   </div>
                 }
               />
@@ -576,7 +509,7 @@ const Panel: React.FC<PanelProps> = ({
               level="panel"
               capDock={isBottom ? "bottom" : "top"}
               stackSlot="window-chrome-stack"
-              titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={1} showActiveColor={visible} />}
+              titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={1} panelOpen={visible} />}
             />
           )}
         </FlowProvider>

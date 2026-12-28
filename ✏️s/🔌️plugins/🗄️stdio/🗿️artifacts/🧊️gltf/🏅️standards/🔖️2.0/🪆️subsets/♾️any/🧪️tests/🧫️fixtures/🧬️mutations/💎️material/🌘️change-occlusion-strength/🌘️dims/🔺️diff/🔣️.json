@@ -1,0 +1,15 @@
+{
+  "materials": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "occlusionTexture": {
+            "index": 0,
+            "strength": 0.5
+          }
+        }
+      }
+    ]
+  }
+}

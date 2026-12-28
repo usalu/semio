@@ -5,8 +5,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | applyArtifactRequestEffect}. */
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { readViteSEnv } from "../../../🔐️identity-binding/🟦️.ts";
-import { browserBindingV1, keepInBrowserV1, shellBrowserDocumentsV1 } from "../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
-import { documentSwitchesV1 } from "../../../🔀️document-switch/🟦️.ts";
+import { shellBrowserDocumentsV1 } from "../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import type { PersistenceBinding } from "@semio-tech/framework/backbone";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { creatableArtifactKinds, parseSurfaceAppId } from "@semio-tech/framework";
@@ -29,9 +28,9 @@ const DOCUMENT_IDENTITY = "application/vnd.semio.document-identity";
 export const SHELL_ARTIFACT_ACKNOWLEDGE_MILLISECONDS_V1 = 5_000;
 const faultCode = (bytes: Uint8Array): string => faultDisplayMessage(Array.from(bytes), decodePackValue).split(":")[0]!;
 
-type Core = Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef" | "uiTerminologyRef" | "uiLocaleRef" | "identityRef" | "sharedSpaceAccessRef">;
+type Core = Pick<ShellCoreAfterSpawnedSession, "documents" | "loadedPluginsRef" | "sessionRef" | "spawnedAppsRef" | "openDocumentSessionsRef" | "historyStore" | "applyHistoryPatch" | "applyHostEffectsRef" | "captureProgramEffectOwner" | "localCatalogRef" | "localDataDir" | "readLocalDocumentRef" | "writeLocalDocumentRef" | "recordLocalCatalogRef" | "openDocumentRef" | "closeDocumentRef" | "documentAttachmentLane" | "catalog" | "installPlugin" | "pluginOpInFlightRef" | "refreshUiRef" | "uiTerminologyRef" | "uiLocaleRef" | "identityRef" | "sharedSpaceAccessRef">;
 
-export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef }: Core): ShellArtifactBridgeV1 {
+export function createShellArtifactBridgeV1({ documents, loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef, localDataDir, readLocalDocumentRef, writeLocalDocumentRef, recordLocalCatalogRef, openDocumentRef, closeDocumentRef, documentAttachmentLane, catalog, installPlugin, pluginOpInFlightRef, refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef }: Core): ShellArtifactBridgeV1 {
   const own = new Map<string, Readonly<{ pluginId: string; instanceId: number; appId: string; name: string; receipt?: Readonly<{ runtimeKey: string; clientInstanceId: string }> }>>();
   const background = (pluginId: string, instanceId: number) => own.get(programHistoryKeyV1({ pluginId, instanceId }));
   const appOf = (pluginId: string, appId: string) => loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId)?.manifest.apps.find((candidate) => candidate.id === appId);
@@ -184,10 +183,10 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
       const loaded = new Set(loadedPluginsRef.current.map((entry) => entry.handle.pluginId));
       const unloaded = [...creatableArtifactKinds(catalog)].flatMap(([kind, pluginId]) => (loaded.has(pluginId) ? [] : [kind]));
       const resident = loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps.flatMap((app) => app.dialect?.artifactKind ?? [])).filter((kind) => editorOf(kind) !== undefined);
-      return localDataDir || shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? [...new Set([...unloaded, ...resident])].sort() : [];
+      return localDataDir || shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), localDataDir) ? [...new Set([...unloaded, ...resident])].sort() : [];
     },
     async spawn(kind, name) {
-      if (!localDataDir && !shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) return "no-data-folder";
+      if (!localDataDir && !shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), localDataDir)) return "no-data-folder";
       const owner = creatableArtifactKinds(catalog).get(kind);
       if (editorOf(kind) === undefined && owner !== undefined) await load(owner);
       const editor = editorOf(kind);
@@ -195,18 +194,22 @@ export function createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spaw
       return owner === undefined ? "kind" : "program";
     },
     switching(name) {
-      return shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? documentSwitchesV1.begin(name).end : () => {};
+      return shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), localDataDir) ? documents.documentSwitchesV1.begin(name).end : () => {};
     },
     async keep(instance, signal, progress) {
       const session = sessionOf(instance);
       const schema = session?.app.io?.artifactSchema;
       if (session === null || schema === undefined) throw new Error("natural-file.persistence-owner-unavailable");
-      if (shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"))) return await keepInBrowserV1({
-        handle: handleOf(instance), instanceId: instance.instanceId, name: instance.name, schema, signal,
-        identity: async () => (await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id,
-        archive: async () => encodeDocumentArchiveBytes(await handleOf(instance).readAppDocumentArchive!(instance.instanceId, signal)),
-        attach: (documentId, key) => attach(instance, documentId, schema, browserBindingV1(key)),
-      });
+      if (shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), localDataDir)) {
+        await documents.keepInBrowserV1({
+          handle: handleOf(instance), app: session.app, instanceId: instance.instanceId, name: instance.name, schema, signal, current: () => sessionOf(instance) !== null,
+          identity: async () => (await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id,
+          archive: async () => encodeDocumentArchiveBytes(await handleOf(instance).readAppDocumentArchive!(instance.instanceId, signal)),
+          attach: (documentId, binding) => attach(instance, documentId, schema, binding),
+          close: async (receipt) => closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId),
+        });
+        return;
+      }
       await keepArtifactOpeningV1({
         name: instance.name, schema, surface: { pluginId: instance.pluginId, appId: session.app.id }, dataDir: localDataDir, nowMs: Date.now(),
         signal, current: () => sessionOf(instance) !== null, progress,

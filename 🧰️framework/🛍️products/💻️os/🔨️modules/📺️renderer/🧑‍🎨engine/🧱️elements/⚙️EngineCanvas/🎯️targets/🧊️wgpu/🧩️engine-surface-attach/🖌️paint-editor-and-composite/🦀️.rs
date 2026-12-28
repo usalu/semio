@@ -81,6 +81,7 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     if let Some(target)=match paint.paint_target.as_str(){"pixels"=>Some(PaintTarget::Pixels),"mask"=>Some(PaintTarget::Mask),_=>None}{
         if cache.paint_target!=Some(target){host.set_paint_target(target);cache.paint_target=Some(target);changed=true;}
     }
+    host.set_eyedropper(paint.editing_options.paint_tools.eyedropper_sample_all,paint.editing_options.paint_tools.eyedropper_sample_size);
     if let Ok(value)=u8::try_from(paint.mask_value){if cache.mask_value!=Some(value){host.set_mask_value(value);cache.mask_value=Some(value);changed=true;}}
     if cache.selection_json.as_deref() != Some(paint.selection_json.as_str()) || cache.hovered_id.as_deref() != paint.hovered_id.as_deref() {
         let selected: Vec<String> = serde_json::from_str(&paint.selection_json).unwrap_or_default();
@@ -98,6 +99,7 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
     let aids = &paint.editing_options.view_aids;
     let chrome = paint.view_mode != "navigator" && paint.view_mode != "viewer";
     changed |= host.set_view_aids(semio_framework_surface::paint::RasterViewAids { rulers: chrome && aids.rulers, grid: chrome && aids.grid, grid_spacing: aids.grid_spacing, guides: chrome && aids.guides, snapping: aids.snapping });
+    changed |= host.set_auto_select(aids.auto_select);
     let navigator = paint.view_mode == "navigator";
     if cache.view_mode.as_deref() != Some(paint.view_mode.as_str()) {
         host.set_show_selection_chrome(paint.view_mode != "navigator" && paint.view_mode != "viewer");

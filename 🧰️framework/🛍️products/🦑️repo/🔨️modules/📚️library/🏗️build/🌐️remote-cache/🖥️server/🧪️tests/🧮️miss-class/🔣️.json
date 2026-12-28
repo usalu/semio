@@ -1,0 +1,30 @@
+{
+  "runs": [
+    [
+      {"op": "ask", "key": "never"},
+      {"op": "ask", "key": "never"},
+      {"op": "store", "key": "kept"},
+      {"op": "ask", "key": "kept"},
+      {"op": "store", "key": "gone"},
+      {"op": "drop", "key": "gone"},
+      {"op": "ask", "key": "gone"},
+      {"op": "ask", "key": "gone"},
+      {"op": "store", "key": "torn"},
+      {"op": "loseBlob", "key": "torn"},
+      {"op": "ask", "key": "torn"},
+      {"op": "ask", "key": "torn"}
+    ],
+    [
+      {"op": "ask", "key": "other"},
+      {"op": "ask", "key": "kept"},
+      {"op": "store", "key": "late"},
+      {"op": "loseBlob", "key": "late"},
+      {"op": "ask", "key": "late"},
+      {"op": "store", "key": "late"},
+      {"op": "ask", "key": "late"},
+      {"op": "drop", "key": "late"},
+      {"op": "ask", "key": "late"}
+    ],
+    []
+  ]
+}

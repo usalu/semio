@@ -30,6 +30,16 @@
       ]
     },
     {
+      "name": "a replacement document gets its own wait for the full scene",
+      "steps": [
+        { "at": 0, "meshes": ["wall-mesh"], "phase": null },
+        { "at": 1400, "key": "other", "meshes": ["wall-mesh"], "phase": null },
+        { "at": 1600, "key": "other", "meshes": ["wall-mesh"], "phase": null },
+        { "at": 2900, "key": "other", "meshes": ["wall-mesh"], "phase": "partial", "bounds": "wall" },
+        { "at": 3000, "key": "other", "meshes": ["wall-mesh", "roof-mesh"], "phase": "whole", "bounds": "both" }
+      ]
+    },
+    {
       "name": "a camera moved while waiting is never taken",
       "steps": [
         { "at": 0, "meshes": ["wall-mesh"], "phase": null },

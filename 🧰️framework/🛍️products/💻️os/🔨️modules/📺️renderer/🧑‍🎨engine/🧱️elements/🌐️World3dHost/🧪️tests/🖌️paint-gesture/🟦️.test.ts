@@ -84,3 +84,24 @@ test("a released gesture uses the routing timeout without blocking the viewport"
     jest.useRealTimers();
   }
 });
+
+test("paint release holds its shell root without blocking another shell", async () => {
+  const { inputBarrierForRootV1 } = await import("../../../🚦️input-order/🟦️.ts");
+  const { createWorldPaintLaneV1 } = await import("../../🖌️paint-lane/🟦️.ts");
+  const shell = {};
+  const otherShell = {};
+  const barrier = inputBarrierForRootV1(shell);
+  let finish!: () => void;
+  const step = createWorldPaintLaneV1(() => new Promise<void>(resolve => { finish = resolve; }), barrier);
+  step({ kind: "dab", origin: "press", objectId: "box", u: 0.2, v: 0.3 });
+  await Promise.resolve();
+  step({ kind: "release" });
+  expect(inputBarrierForRootV1(shell).busy()).toBe(true);
+  expect(inputBarrierForRootV1(otherShell).busy()).toBe(false);
+  finish();
+  for (let turn = 0; turn < 4; turn++) await Promise.resolve();
+  expect(inputBarrierForRootV1(shell).busy()).toBe(true);
+  finish();
+  for (let turn = 0; turn < 4; turn++) await Promise.resolve();
+  expect(inputBarrierForRootV1(shell).busy()).toBe(false);
+});

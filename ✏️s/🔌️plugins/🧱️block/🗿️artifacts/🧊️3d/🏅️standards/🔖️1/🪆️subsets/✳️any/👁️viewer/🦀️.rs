@@ -58,6 +58,7 @@ pub struct Block3dViewer;
 
 impl ArtifactViewer for Block3dViewer {
     type Snapshot = Block3dSnapshot;
+    type Members = semio_s_artifact_stdio_semio_kit_member::SemioKitMember;
     type Mutation = semio_s_artifact_block_3d_mutations::Block3dMutation;
     type Config = NoConfig;
     type ConfigMutation = NoConfigMutation;
@@ -66,6 +67,11 @@ impl ArtifactViewer for Block3dViewer {
     type Transient = NoTransient;
     type TransientMutation = NoTransientMutation;
     type Command = Block3dViewCommand;
+
+    /// 🌱️ Restores only the content-addressed catalog named by the current snapshot.
+    fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, semio_framework_value::ValueError> {
+        Ok(semio_s_artifact_block_3d_model::genesis_catalog_pack(snapshot, slot, child_id))
+    }
 
     const DIALECT: Dialect = BLOCK3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = BLOCK_3D_SCHEMA;

@@ -8,7 +8,8 @@
       "lodMode": null,
       "layerStrokeScale": {},
       "layerOrder": null,
-      "freePlacement": true
+      "freePlacement": true,
+      "tableView": null
     }
   ]
 }

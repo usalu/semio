@@ -1,4 +1,4 @@
-/** 🧬️ Jco module rewrites of the plugin web materialization: the async result lifting and the WASI import object of a freshly transpiled jco instantiation factory. */
+/** 🧬️ Jco module rewrites of the plugin web materialization: the async result lifting, the byte list copies and the WASI import object of a freshly transpiled jco instantiation factory. */
 import { readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
@@ -72,6 +72,53 @@ export function rewriteJcoAsyncResultLiftingAt(modulePath: string): void {
 }
 //#endregion 🧬️JcoAsyncResultLifting
 
+//#region 🧵️JcoByteLists
+const JCO_BYTE_LIFT_ANCHOR = /ctx\.storagePtr = dataPtr;\s*const val = \[\];/g;
+const JCO_BYTE_LOWER_ELEMENTS = /for \(const \[idx, elem\] of elems\.entries\(\)\) \{/g;
+const JCO_BYTE_LOWER_DIRECT = /for \(let idx = 0; idx < list\.length; idx\+\+\) \{/g;
+const JCO_BYTE_HELPERS = `
+function _liftByteRun(ctx, originalPtr, originalLen, dataPtr, len) {
+  if (len > 0 && ctx.storageLen !== undefined && ctx.storageLen < len) throw new Error(\`insufficient storage ([\${ctx.storageLen}] bytes) for lift (u8 list requires \${len} bytes)\`);
+  const bytes = len > 0 ? new Uint8Array(ctx.memory.buffer, dataPtr, len).slice() : new Uint8Array(0);
+  ctx.storagePtr = originalPtr !== null ? originalPtr : dataPtr + len;
+  if (originalLen !== null) ctx.storageLen = originalLen;
+  else if (ctx.storageLen !== undefined) ctx.storageLen -= len;
+  return [bytes, ctx];
+}
+function _lowerByteRun(ctx, elems, ptr) {
+  if (!Array.isArray(elems) && !(ArrayBuffer.isView(elems) && typeof elems.entries === 'function')) return false;
+  if (elems.length > 0) {
+    if (!ctx.memory) throw new Error('missing memory for lower');
+    new Uint8Array(ctx.memory.buffer, ptr, elems.length).set(elems);
+    ctx.vals = [elems[elems.length - 1]];
+    ctx.storagePtr = ptr + elems.length;
+  }
+  return true;
+}
+`;
+
+function jcoByteAnchor(source: string, anchor: RegExp, count: number, replace: (found: string) => string): string {
+  const found = source.match(anchor)?.length ?? 0;
+  if (found !== count) throw new Error(`jco list intrinsic has unexpected shape: ${anchor.source} matched ${found} times, expected ${count}`);
+  return source.replace(anchor, replace);
+}
+
+/** 🧵️ Makes the generated `list<u8>` intrinsics move a whole list with one typed-array copy instead of one element lift or lower per byte, with the same values, cursor and storage budget. The rewrite is idempotent, leaves a module without these intrinsics untouched and refuses one whose intrinsics have another shape.
+ * @see https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md */
+export function rewriteJcoByteLists(source: string): string {
+  if (source.includes("function _liftByteRun(")) return source;
+  const lifts = source.includes("function _liftFlatList(") && source.includes("function _liftFlatU8(");
+  const lowers = source.includes("function _lowerFlatList(") && source.includes("function _lowerFlatU8(");
+  if (!lifts && !lowers) return source;
+  if (lifts) source = jcoByteAnchor(source, JCO_BYTE_LIFT_ANCHOR, 1, (found) => `if (elemLiftFn === _liftFlatU8 && typedArray === Uint8Array) return _liftByteRun(ctx, originalPtr, originalLen, dataPtr, len);\n${found}`);
+  if (lowers) {
+    source = jcoByteAnchor(source, JCO_BYTE_LOWER_ELEMENTS, 2, (found) => `if (!(elemLowerFn === _lowerFlatU8 && _lowerByteRun(ctx, elems, ctx.storagePtr))) ${found}`);
+    source = jcoByteAnchor(source, JCO_BYTE_LOWER_DIRECT, 1, (found) => `if (!(elemLowerFn === _lowerFlatU8 && _lowerByteRun(lowerCtx, list, storagePtr))) ${found}`);
+  }
+  return `${source}\n${JCO_BYTE_HELPERS}`;
+}
+//#endregion 🧵️JcoByteLists
+
 //#region 🏭️JcoComponentFactory
 const JCO_FACTORY_EXPORT = "export function instantiate(getCoreModule, imports, instantiateCore, options)";
 const JCO_FACTORY_WASI_IMPORT = /imports\[(['"])(wasi:([a-z][a-z0-9-]*)\/([a-z][a-z0-9-]*)(?:@[0-9A-Za-z.+-]+)?)\1\]/g;
@@ -86,15 +133,16 @@ export function isBrowserCoreFactory(source: string): boolean {
 /** 🏭️ Completes a jco instantiation factory (`--instantiation async`) for the browser: the factory asks its caller for every import, so the module imports the WASI interfaces it names from the preview2 shim (relocated to the vendor directory by `rewritePreview2ShimImports`) and exports them as `wasiImports`, the import object the bridge extends with the activation's own host. The rewrite is idempotent and refuses a module that is not a factory, since only a factory keeps instance state out of module scope. */
 export function rewriteJcoComponentFactory(source: string): string {
   if (!isBrowserCoreFactory(source)) throw new Error("jco component module is not an instantiation factory: transpile with --instantiation async");
-  if (source.includes(JCO_FACTORY_WASI_EXPORT)) return source;
+  const module = rewriteJcoByteLists(source);
+  if (module.includes(JCO_FACTORY_WASI_EXPORT)) return module;
   const interfaces = new Map<string, { readonly packageName: string; readonly member: string }>();
-  for (const match of source.matchAll(JCO_FACTORY_WASI_IMPORT)) interfaces.set(match[2]!, { packageName: match[3]!, member: camel(match[4]!) });
+  for (const match of module.matchAll(JCO_FACTORY_WASI_IMPORT)) interfaces.set(match[2]!, { packageName: match[3]!, member: camel(match[4]!) });
   const packages = new Map<string, Set<string>>();
   for (const { packageName, member } of interfaces.values()) packages.set(packageName, (packages.get(packageName) ?? new Set()).add(member));
   const local = (packageName: string, member: string): string => `__wasi_${camel(packageName)}_${member}`;
   const imports = [...packages].sort(([left], [right]) => left.localeCompare(right)).map(([packageName, members]) => `import { ${[...members].sort().map((member) => `${member} as ${local(packageName, member)}`).join(", ")} } from '@bytecodealliance/preview2-shim/${packageName}';`);
   const entries = [...interfaces].sort(([left], [right]) => left.localeCompare(right)).map(([specifier, { packageName, member }]) => `${JSON.stringify(specifier)}: ${local(packageName, member)}`);
-  return `${imports.join("\n")}${imports.length > 0 ? "\n" : ""}${source}\n${JCO_FACTORY_WASI_EXPORT}Object.freeze({ ${entries.join(", ")} });\n`;
+  return `${imports.join("\n")}${imports.length > 0 ? "\n" : ""}${module}\n${JCO_FACTORY_WASI_EXPORT}Object.freeze({ ${entries.join(", ")} });\n`;
 }
 
 /** 💾️ Applies {@link rewriteJcoComponentFactory} to one freshly transpiled jco module. */

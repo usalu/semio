@@ -1,0 +1,37 @@
+[
+  {
+    "name": "an unsealed binary is loud at once",
+    "ground": "unsealed",
+    "waiting": 0,
+    "quiet": 0,
+    "reason": "unsealed"
+  },
+  {
+    "name": "ten quiet minutes with waiting paths name the ground",
+    "ground": "basis",
+    "waiting": 3,
+    "quiet": 600000,
+    "reason": "basis"
+  },
+  {
+    "name": "waiting paths that are held one by one",
+    "ground": "ok",
+    "waiting": 3,
+    "quiet": 600000,
+    "reason": "held"
+  },
+  {
+    "name": "not yet ten minutes",
+    "ground": "ok",
+    "waiting": 3,
+    "quiet": 599999,
+    "reason": null
+  },
+  {
+    "name": "nothing waits",
+    "ground": "register",
+    "waiting": 0,
+    "quiet": 900000,
+    "reason": null
+  }
+]

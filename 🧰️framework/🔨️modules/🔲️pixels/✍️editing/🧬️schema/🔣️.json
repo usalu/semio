@@ -511,7 +511,7 @@
             "points": {
               "type": "array",
               "minItems": 3,
-              "maxItems": 4096,
+              "maxItems": 32768,
               "items": {
                 "type": "array",
                 "minItems": 2,

@@ -524,7 +524,7 @@ export class FolderReadBackRouteV1<Archive> {
   }
 
   async #drive(archive: Archive, current: () => boolean, ports: FolderReadBackPortsV1<Archive>): Promise<FolderReadBackOutcomeV1> {
-    if (this.#detached) return "superseded";
+    if (this.#detached || !current()) return "superseded";
     this.#persistence.suspend();
     if (!this.#adopted && this.#persistence.edited) this.#adopted = this.#unread = true;
     let recovering: (() => void) | null = null;
@@ -533,21 +533,28 @@ export class FolderReadBackRouteV1<Archive> {
       try {
         merge = await ports.merge(archive);
       } catch (error) {
+        if (!current()) return "superseded";
         if (!ports.recover || ports.cancelled(error)) return this.#refuse(ports, ports.cancelled(error) ? null : { error });
         console.error("[os-shell] what was read could not be merged", error);
         merge = { kind: "unmergeable" };
       }
+      if (!current()) return "superseded";
       if (merge.kind === "merged") {
         this.#unread = false;
         await this.#persistence.resume();
         if (!current()) return "superseded";
         if (merge.merged > 0) await Promise.all([ports.history(), ports.refresh()]);
+        if (!current()) return "superseded";
         await this.#persistence.merged(merge.ahead);
         return current() ? "held" : "superseded";
       }
       if (ports.recover) {
         recovering = await ports.recover(archive);
         if (recovering === null) return "superseded";
+        if (!current()) {
+          recovering();
+          return "superseded";
+        }
         this.#persistence.forget();
       } else if (this.#unread) return this.#refuse(ports, { error: new Error("document-backbone.archive-unmergeable") });
     }
@@ -565,8 +572,9 @@ export class FolderReadBackRouteV1<Archive> {
       try {
         restored = await restoreDocumentArchiveV1(archive, current, { load, history: ports.history, refresh: ports.refresh });
       } finally {
-        if (answered.taken) await this.#persistence.resume();
+        if (answered.taken && current()) await this.#persistence.resume();
       }
+      if (!current()) return "superseded";
       if (answered.declined !== null) {
         if (recovering === null) return this.#refuse(ports, answered.declined.cancelled ? null : { error: answered.declined.error });
         console.error("[os-shell] the stored document could not be loaded", answered.declined.error);

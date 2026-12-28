@@ -1,21 +1,22 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const sources = {
   handleTurnDrive: {
-    url: new URL("./🟦️.ts", import.meta.url),
+    path: "./🟦️.ts",
     leaseSource: /captureActorActivation\(actorId\)/,
   },
   wgpuTurnDrivers: {
-    url: new URL("../../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts", import.meta.url),
+    path: "../../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts",
     leaseSource: /portFor\(requireUiRoute\(instanceId\)\.lifecycle\.activation\)/,
   },
 };
 
 describe("spawned job activation authority", () => {
-  for (const [name, { url, leaseSource }] of Object.entries(sources)) {
+  for (const [name, { path, leaseSource }] of Object.entries(sources)) {
     it(`${name} hands ShardClient job calls a captured activation lease, never a bare actor id`, () => {
-      const source = readFileSync(url, "utf8");
+      const source = readFileSync(join(import.meta.dirname, path), "utf8");
       const calls = [...source.matchAll(/\b(?:shardClient|client)\.(startJob|stepJob|cancelJob)\(([^,)]*)/g)];
       expect(calls.length).toBeGreaterThan(0);
       for (const [, verb, first] of calls) {

@@ -1,0 +1,10 @@
+[
+  {"id": "a-named-open-window-stays", "named": "b", "open": ["a", "b"], "focused": "a", "window": "b"},
+  {"id": "a-closed-named-window-expires-although-another-has-focus", "named": "a", "open": ["b", "c"], "focused": "c", "window": null},
+  {"id": "a-closed-named-window-without-focus-expires", "named": "a", "open": ["b", "c"], "focused": null, "window": null},
+  {"id": "no-named-window-acts-in-the-focused-one", "named": null, "open": ["a", "b"], "focused": "b", "window": "b"},
+  {"id": "no-named-and-no-focused-window-addresses-none", "named": null, "open": ["a", "b"], "focused": null, "window": null},
+  {"id": "with-nothing-open-there-is-no-window", "named": "a", "open": [], "focused": null, "window": null},
+  {"id": "a-closed-named-window-and-a-closed-focus-address-none", "named": "old", "open": ["a", "b"], "focused": "closed", "window": null},
+  {"id": "a-closed-focus-with-no-open-windows-gives-no-window", "named": null, "open": [], "focused": "closed", "window": null}
+]

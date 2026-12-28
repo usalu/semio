@@ -16,6 +16,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-lowpoly-lowpoly-commands-transform = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-commands-media = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-commands-paint = { workspace = true }
 base64_codec = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-3d = { workspace = true }

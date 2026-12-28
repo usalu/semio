@@ -17,6 +17,8 @@ import {graphFleetSettingsV1} from "../../../🪪️graph-state/🧶️nx/🟦�
 import {graphPlatformV1} from "../../../🪪️graph-state/🟦️.ts";
 import {ownerCostContextV1,ownerCostPathV1,readOwnerCostFileV1} from "../../../🪪️graph-state/🙋️wanted/💰️cost/🟦️.ts";
 import {wantedTextV1} from "../../../🪪️graph-state/🙋️wanted/🟦️.ts";
+import {interactiveWaitingMillisecondsV1,landingReadyV1,refreshInputsV1,refreshYieldV1} from "../../../🪪️graph-state/🙋️wanted/🚦️yield/🟦️.ts";
+import {graphReadCodeWatchV1} from "../../../🕸️graph/🪪️read-identity/🟦️.ts";
 import {runWantedServerV1,serveStateFileV1,wantedServerPolicyV1,type WantedInferV1} from "../../../🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts";
 import {workspaceClosurePortV1} from "../../../🕸️graph/🕰️generations/🌐️remote-exchange/🟦️.ts";
 import {leasedGenerationFilePortV1} from "../../../🕸️graph/🕰️generations/🤲️leased-files/🟦️.ts";
@@ -71,7 +73,10 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1,ports:Rea
  while(settings===undefined&&!context.signal.aborted){context.write("graph-server: no fleet cache yet");await sleep(60_000,context.signal);settings=graphFleetSettingsV1(context.root,environment);}
  if(settings===undefined)return;
  const client=graphFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:context.root})}),store=environment.SEMIO_FLEET_STORE_ROOT,steerDirectory=machinePathV1(context.root,".cache","f","graph-server"),costPath=ownerCostPathV1(context.root);
- const readInput=(reason:"request"|"refresh",signal:AbortSignal|undefined):GraphReadInputV1=>({command:graphServerCommandV1(environment),cwd:context.root,environment,reason,signal,language,steerDirectory,costPath,reachMegabytes:async()=>hostGrowthReachMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,(await readRemoteExecutionHostViewV1(environment)).host),capacityWait:graphReadCapacityProbeV1(environment),say:context.write,onWave:row=>uploader.wave(row),diagnose:async input=>describeGraphReadStallV1({rootPid:input.pid,entries:readGraphLeaseEntriesV1(environment),view:await readRemoteExecutionHostViewV1(environment).catch(()=>undefined),nowMs:Date.now(),silentMilliseconds:input.silentMilliseconds,lastOutput:input.lastOutput,language,tree:await measureReadTreeV1(input.pid).catch(()=>undefined)}),measure:async pid=>readMemorySampleV1(await measureReadTreeV1(pid),pid,await readRemoteExecutionHostViewV1(environment).catch(()=>undefined)),directory:steerDirectory});
+ const yields=async(ranMilliseconds:number)=>refreshYieldV1({landing:landingReadyV1(steerDirectory,Date.now()),interactiveWaitingMilliseconds:interactiveWaitingMillisecondsV1((await readRemoteExecutionHostViewV1(environment).catch(()=>undefined))?.waiters??[],Date.now()),ranMilliseconds});
+ let code:ReturnType<typeof graphReadCodeWatchV1>|undefined;
+ const inputs=():string|undefined=>{try{return refreshInputsV1(context.root,(code??=graphReadCodeWatchV1()).closure().digest,policy);}catch{return undefined;}};
+ const readInput=(reason:"request"|"refresh",signal:AbortSignal|undefined):GraphReadInputV1=>({yields,command:graphServerCommandV1(environment),cwd:context.root,environment,reason,signal,language,steerDirectory,costPath,reachMegabytes:async()=>hostGrowthReachMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,(await readRemoteExecutionHostViewV1(environment)).host),capacityWait:graphReadCapacityProbeV1(environment),say:context.write,onWave:row=>uploader.wave(row),diagnose:async input=>describeGraphReadStallV1({rootPid:input.pid,entries:readGraphLeaseEntriesV1(environment),view:await readRemoteExecutionHostViewV1(environment).catch(()=>undefined),nowMs:Date.now(),silentMilliseconds:input.silentMilliseconds,lastOutput:input.lastOutput,language,tree:await measureReadTreeV1(input.pid).catch(()=>undefined)}),measure:async pid=>readMemorySampleV1(await measureReadTreeV1(pid),pid,await readRemoteExecutionHostViewV1(environment).catch(()=>undefined)),directory:steerDirectory});
  const infer=async(reason:"request"|"refresh",signal:AbortSignal|undefined,published:readonly string[]=[],megabytes?:number):Promise<WantedInferV1>=>{
   if(published.length>0)context.write(wantedTextV1("continuing",language,{count:published.length}));
   await awaitGraphReadLeasesV1({blockers:()=>graphReadBlockersV1({entries:readGraphLeaseEntriesV1(environment),prefixes:policy.leaseResourcePrefixes,ownPid:process.pid,nowMs:Date.now()}),language,say:context.write,signal});
@@ -88,7 +93,7 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1,ports:Rea
  const tickTimer=setInterval(()=>uploader.tick(),policy.roundMilliseconds);tickTimer.unref?.();
  const work=context.work;
  if(work!==undefined){const progress=createNativeDirectorySharedSampleV1<number|null>({reader:peek,initial:null,read:()=>{const directory=join(generations,"s");try{let newest:number|null=null;for(const name of readdirSync(directory))if(name.endsWith(".progress.json"))newest=Math.max(newest??0,Math.floor(statSync(join(directory,name)).mtimeMs));return newest;}catch{return null;}}});work.progressAtMs=()=>progress.value();}
- try{await runWantedServerV1({client,owner:origin,...work===undefined?{}:{work:{restartPending:()=>work.restartPending,report:busy=>{const was=work.busy;work.busy=busy;if(was&&!busy)work.wake?.();}}},platform:graphPlatformV1(),language,steerDirectory,costs:()=>readOwnerCostFileV1(costPath,ownerCostContextV1().ceilingMegabytes),signal:context.signal,state:serveStateFileV1(join(steerDirectory,"serve-state.json")),say:context.write,sleep,infer,adopt,
+ try{await runWantedServerV1({client,owner:origin,...work===undefined?{}:{work:{restartPending:()=>work.restartPending,report:busy=>{const was=work.busy;work.busy=busy;if(was&&!busy)work.wake?.();}}},platform:graphPlatformV1(),language,steerDirectory,costs:()=>readOwnerCostFileV1(costPath,ownerCostContextV1().ceilingMegabytes),signal:context.signal,state:serveStateFileV1(join(steerDirectory,"serve-state.json")),say:context.write,sleep,infer,adopt,inputs,
   requesters:async()=>{
    if(store===undefined)return [];
    const view=await fleetGroupViewV1(context.root,environment),own=`${view?.id??environment.SEMIO_FLEET_GROUP??""}-`,peers=Object.keys(view?.peerStores??{}),names=(await readdir(join(store,"v1","origins"))).filter(name=>name!==origin&&(view===undefined||name.startsWith(own)||!peers.some(peer=>name.startsWith(`${peer}-`))));
@@ -96,7 +101,7 @@ export async function runGraph(context:RemoteExecutionSidecarContextV1,ports:Rea
   },
   async headroom(){const host=(await readRemoteExecutionHostViewV1(environment)).host;return{...graphServerHeadroomV1(host,policy.serveTotalMegabytes),reachMegabytes:hostGrowthReachMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,host)};},
   async mayServe(){return(await readRemoteExecutionHostViewV1(environment)).host.totalMegabytes>=policy.serveTotalMegabytes&&!readyForegroundBusyOfStoreV1(store,origin);},
-   refreshDeferred:()=>graphRefreshDeferredV1(peek,{generationsRoot:generations,leaseDirectory,environment,signal:context.signal}),
+   refreshDeferred:async()=>await yields(Number.POSITIVE_INFINITY)!==undefined||await graphRefreshDeferredV1(peek,{generationsRoot:generations,leaseDirectory,environment,signal:context.signal}),
   async mayRefresh(){if(readyForegroundBusyOfStoreV1(store,origin))return false;const key=createHash("sha256").update(JSON.stringify(["graph-refresh",graphPlatformV1()])).digest("hex");return(await client.claim(key,origin,policy.refreshIntervalMilliseconds).catch(()=>({state:"fault"}))).state==="granted";},
   async quietMilliseconds(){try{return Math.max(0,Date.now()-statSync(machinePathV1(context.root,".cache","f","state.wal")).mtimeMs);}catch{return 0;}}});}
  finally{clearInterval(tickTimer);uploader.stop();await uploader.idle();await Promise.all([reader.close(),peek.close()]);}

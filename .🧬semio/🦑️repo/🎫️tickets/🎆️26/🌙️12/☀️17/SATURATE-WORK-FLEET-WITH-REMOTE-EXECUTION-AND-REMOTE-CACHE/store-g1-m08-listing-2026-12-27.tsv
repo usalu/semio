@@ -1,0 +1,300 @@
+topic	kind	day	files
+framework/action-bus	newer	12-22	1
+framework/actor	newer	12-22	1
+framework/actor	newer	12-23	1
+framework/actor	newer	12-24	1
+framework/backbone	missing	12-26	1
+framework/canvas	missing	12-26	5
+framework/dsl	newer	12-20	1
+framework/io	missing	12-23	1
+framework/io	newer	12-23	4
+framework/job	missing	12-20	1
+framework/job	missing	12-21	1
+framework/job	missing	12-22	9
+framework/job	missing	12-24	2
+framework/job	newer	12-20	1
+framework/job	newer	12-21	1
+framework/job	newer	12-22	15
+framework/job	newer	12-23	5
+framework/job	newer	12-24	2
+framework/job	newer	12-25	1
+framework/kernel	newer	12-26	1
+framework/kernel	newer	12-27	1
+framework/manifest	missing	12-26	3
+framework/manifest	newer	12-20	1
+framework/manifest	newer	12-26	1
+framework/manifest	newer	12-27	1
+framework/pack	missing	12-21	2
+framework/pack	missing	12-22	3
+framework/pack	newer	12-21	1
+framework/pack	newer	12-22	5
+framework/process	missing	12-20	10
+framework/process	missing	12-21	14
+framework/process	missing	12-22	14
+framework/process	missing	12-23	12
+framework/process	missing	12-26	16
+framework/process	missing	12-27	3
+framework/process	newer	12-20	6
+framework/process	newer	12-21	17
+framework/process	newer	12-22	20
+framework/process	newer	12-23	40
+framework/process	newer	12-24	1
+framework/process	newer	12-26	19
+framework/process	newer	12-27	9
+framework/replication	missing	12-20	2
+framework/replication	newer	12-20	5
+framework/replication	newer	12-22	1
+framework/replication	newer	12-26	2
+framework/schema	missing	12-21	1
+framework/schema	newer	12-21	1
+framework/schema	newer	12-27	1
+framework/test	newer	12-23	1
+framework/ui	missing	12-23	2
+framework/ui	missing	12-24	8
+framework/ui	missing	12-26	1
+framework/ui	newer	12-23	24
+framework/ui	newer	12-24	1
+framework/ui	newer	12-25	2
+framework/ui	newer	12-26	7
+framework/ui	newer	12-27	6
+framework/value	missing	12-20	3
+framework/value	missing	12-22	9
+framework/value	newer	12-21	3
+framework/value	newer	12-22	11
+framework/value	newer	12-23	2
+norm/(plugin: bridge)	newer	12-27	1
+norm/(plugin: compliance)	missing	12-22	16
+norm/(plugin: compliance)	missing	12-23	27
+norm/(plugin: compliance)	missing	12-24	4
+norm/(plugin: compliance)	newer	12-17	2
+norm/(plugin: compliance)	newer	12-21	1
+norm/(plugin: compliance)	newer	12-22	10
+norm/(plugin: compliance)	newer	12-23	41
+norm/(plugin: compliance)	newer	12-24	15
+norm/(plugin: compliance)	newer	12-25	7
+norm/(plugin: mechanics)	missing	12-22	1
+norm/(plugin: mechanics)	newer	12-22	2
+norm/(plugin: mechanics)	newer	12-23	8
+norm/(plugin: mechanics)	newer	12-24	3
+norm/(plugin: oracles)	missing	12-22	5
+norm/(plugin: oracles)	missing	12-23	5
+norm/(plugin: oracles)	newer	12-22	4
+norm/(plugin: oracles)	newer	12-23	2
+norm/(plugin: oracles)	newer	12-24	2
+norm/(plugin: packages)	newer	12-23	1
+norm/(plugin: registry)	missing	12-20	4
+norm/(plugin: registry)	missing	12-22	6
+norm/(plugin: registry)	missing	12-23	12
+norm/(plugin: registry)	missing	12-24	5
+norm/(plugin: registry)	missing	12-25	3
+norm/(plugin: registry)	newer	12-21	2
+norm/(plugin: registry)	newer	12-22	5
+norm/(plugin: registry)	newer	12-23	24
+norm/(plugin: registry)	newer	12-24	37
+norm/(plugin: registry)	newer	12-25	22
+norm/(plugin: registry)	newer	12-26	1
+norm/(plugin: structural-scene)	missing	12-22	3
+norm/(plugin: structural-scene)	missing	12-23	3
+norm/(plugin: structural-scene)	missing	12-24	2
+norm/(plugin: structural-scene)	newer	12-22	3
+norm/(plugin: structural-scene)	newer	12-23	20
+norm/(plugin: structural-scene)	newer	12-24	13
+norm/(plugin: structural-scene)	newer	12-25	3
+norm/(plugin: tests)	missing	12-21	1
+norm/(plugin: tests)	missing	12-22	5
+norm/(plugin: tests)	missing	12-23	8
+norm/(plugin: tests)	newer	12-17	1
+norm/(plugin: tests)	newer	12-21	5
+norm/(plugin: tests)	newer	12-22	17
+norm/(plugin: tests)	newer	12-23	16
+norm/(plugin: tests)	newer	12-24	3
+norm/(plugin: twin-dialect)	newer	12-23	1
+norm/(root)	newer	12-22	1
+norm/din16798	missing	12-21	12
+norm/din16798	missing	12-22	3
+norm/din16798	missing	12-23	61
+norm/din16798	missing	12-24	8
+norm/din16798	missing	12-25	1
+norm/din16798	missing	12-27	1
+norm/din16798	newer	12-17	1
+norm/din16798	newer	12-21	31
+norm/din16798	newer	12-22	24
+norm/din16798	newer	12-23	265
+norm/din16798	newer	12-24	22
+norm/din16798	newer	12-25	22
+norm/din16798	newer	12-27	7
+norm/din18599	missing	12-22	6
+norm/din18599	missing	12-23	55
+norm/din18599	missing	12-24	25
+norm/din18599	missing	12-25	2
+norm/din18599	newer	12-17	2
+norm/din18599	newer	12-22	20
+norm/din18599	newer	12-23	414
+norm/din18599	newer	12-24	38
+norm/din18599	newer	12-25	10
+norm/din4108	missing	12-08	1
+norm/din4108	missing	12-15	1
+norm/din4108	missing	12-20	1
+norm/din4108	missing	12-21	8
+norm/din4108	missing	12-22	21
+norm/din4108	missing	12-23	5
+norm/din4108	missing	12-24	13
+norm/din4108	missing	12-25	8
+norm/din4108	missing	12-27	6
+norm/din4108	newer	12-17	1
+norm/din4108	newer	12-21	3
+norm/din4108	newer	12-22	36
+norm/din4108	newer	12-23	31
+norm/din4108	newer	12-24	26
+norm/din4108	newer	12-25	27
+norm/din4108	newer	12-27	13
+norm/en1990	missing	12-08	4
+norm/en1990	missing	12-22	59
+norm/en1990	missing	12-23	6
+norm/en1990	missing	12-24	6
+norm/en1990	missing	12-25	3
+norm/en1990	newer	12-22	513
+norm/en1990	newer	12-23	37
+norm/en1990	newer	12-24	37
+norm/en1990	newer	12-25	23
+norm/en1991	missing	12-23	12
+norm/en1991	missing	12-24	8
+norm/en1991	missing	12-25	3
+norm/en1991	newer	12-17	1
+norm/en1991	newer	12-22	997
+norm/en1991	newer	12-23	1047
+norm/en1991	newer	12-24	72
+norm/en1991	newer	12-25	32
+norm/en1992	missing	12-22	4
+norm/en1992	missing	12-23	2
+norm/en1992	missing	12-24	6
+norm/en1992	missing	12-25	5
+norm/en1992	missing	12-27	5
+norm/en1992	newer	12-22	14
+norm/en1992	newer	12-23	26
+norm/en1992	newer	12-24	69
+norm/en1992	newer	12-25	48
+norm/en1992	newer	12-27	10
+norm/en1993	missing	12-22	4
+norm/en1993	missing	12-23	12
+norm/en1993	missing	12-24	16
+norm/en1993	missing	12-25	16
+norm/en1993	missing	12-27	11
+norm/en1993	newer	12-17	47
+norm/en1993	newer	12-21	412
+norm/en1993	newer	12-22	2310
+norm/en1993	newer	12-23	65
+norm/en1993	newer	12-24	54
+norm/en1993	newer	12-25	94
+norm/en1993	newer	12-27	9
+norm/en1994	missing	12-22	3
+norm/en1994	missing	12-23	28
+norm/en1994	missing	12-24	24
+norm/en1994	missing	12-25	15
+norm/en1994	missing	12-27	5
+norm/en1994	newer	12-22	349
+norm/en1994	newer	12-23	51
+norm/en1994	newer	12-24	69
+norm/en1994	newer	12-25	126
+norm/en1994	newer	12-27	6
+norm/en1995	missing	12-22	25
+norm/en1995	missing	12-23	66
+norm/en1995	missing	12-24	4
+norm/en1995	missing	12-27	11
+norm/en1995	newer	12-22	180
+norm/en1995	newer	12-23	593
+norm/en1995	newer	12-24	55
+norm/en1995	newer	12-25	6
+norm/en1995	newer	12-27	11
+norm/en1996	missing	12-22	12
+norm/en1996	missing	12-23	11
+norm/en1996	missing	12-24	5
+norm/en1996	missing	12-25	2
+norm/en1996	newer	12-22	199
+norm/en1996	newer	12-23	186
+norm/en1996	newer	12-24	46
+norm/en1996	newer	12-25	23
+norm/en1997	missing	12-22	173
+norm/en1997	missing	12-23	74
+norm/en1997	missing	12-24	26
+norm/en1997	missing	12-25	15
+norm/en1997	missing	12-27	6
+norm/en1997	newer	12-21	1
+norm/en1997	newer	12-22	653
+norm/en1997	newer	12-23	100
+norm/en1997	newer	12-24	184
+norm/en1997	newer	12-25	36
+norm/en1997	newer	12-27	7
+norm/en1998	missing	12-22	34
+norm/en1998	missing	12-23	128
+norm/en1998	missing	12-24	18
+norm/en1998	missing	12-25	1
+norm/en1998	missing	12-27	1
+norm/en1998	newer	12-17	119
+norm/en1998	newer	12-19	1
+norm/en1998	newer	12-22	83
+norm/en1998	newer	12-23	1048
+norm/en1998	newer	12-24	196
+norm/en1998	newer	12-25	33
+norm/en1998	newer	12-27	4
+norm/en1999	missing	12-22	1
+norm/en1999	missing	12-23	17
+norm/en1999	missing	12-24	13
+norm/en1999	missing	12-25	3
+norm/en1999	newer	12-22	4
+norm/en1999	newer	12-23	595
+norm/en1999	newer	12-24	61
+norm/en1999	newer	12-25	20
+norm/handcrafted-rows	newer	12-23	1
+norm/iso16757	missing	12-22	25
+norm/iso16757	missing	12-23	24
+norm/iso16757	missing	12-24	12
+norm/iso16757	missing	12-25	14
+norm/iso16757	missing	12-27	7
+norm/iso16757	newer	12-17	39
+norm/iso16757	newer	12-21	23
+norm/iso16757	newer	12-22	45
+norm/iso16757	newer	12-23	21
+norm/iso16757	newer	12-24	34
+norm/iso16757	newer	12-25	34
+norm/iso16757	newer	12-27	9
+norm/vdi3805	missing	12-20	6
+norm/vdi3805	missing	12-22	29
+norm/vdi3805	missing	12-23	32
+norm/vdi3805	missing	12-24	31
+norm/vdi3805	missing	12-25	6
+norm/vdi3805	newer	12-22	41
+norm/vdi3805	newer	12-23	77
+norm/vdi3805	newer	12-24	32
+norm/vdi3805	newer	12-25	21
+norm/vdi3805	newer	12-26	1
+plugin/browser-bundle	missing	12-26	3
+plugin/browser-bundle	newer	12-25	1
+plugin/browser-bundle	newer	12-26	4
+plugin/build	missing	12-27	4
+plugin/build	newer	12-26	8
+plugin/document	newer	12-26	2
+plugin/document	newer	12-27	2
+plugin/instance	missing	12-26	4
+plugin/instance	missing	12-27	1
+plugin/instance	newer	12-27	2
+plugin/maintenance-ladder	newer	12-27	1
+plugin/ownership	newer	12-24	1
+plugin/reactor	missing	12-24	1
+plugin/reactor	newer	12-24	5
+plugin/reactor	newer	12-27	1
+plugin/registry	missing	12-17	1
+plugin/registry	newer	12-26	1
+plugin/retained-command	missing	12-21	1
+plugin/retained-command	missing	12-22	9
+plugin/retained-command	newer	12-22	1
+plugin/retained-command	newer	12-24	1
+plugin/retained-command	newer	12-26	2
+plugin/retained-command	newer	12-27	1
+plugin/testing	missing	12-23	1
+plugin/testing	newer	12-23	5
+plugin/tests	missing	12-20	1
+plugin/tests	missing	12-22	4
+plugin/tests	newer	12-22	2
+plugin/tests	newer	12-23	4
+plugin/tests	newer	12-24	1

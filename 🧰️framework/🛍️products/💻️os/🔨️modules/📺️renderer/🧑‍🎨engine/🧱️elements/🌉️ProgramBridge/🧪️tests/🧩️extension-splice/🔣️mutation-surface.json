@@ -1,0 +1,17 @@
+{
+  "unguarded": [
+    "register_extension_program",
+    "register_extension_program_extending",
+    "unregister_extension_program",
+    "set_extension_program_enabled"
+  ],
+  "allow": {
+    "wasm": true,
+    "nativeUnitTest": true,
+    "nativeProduction": false
+  },
+  "nativeGuarded": [
+    "retire_native_extension_registration",
+    "set_native_extension_program_enabled"
+  ]
+}

@@ -2,6 +2,7 @@
 import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { buildFrameworkSyncUtilities } from "@semio-tech/framework/backbone";
+import { staticSiteSyncNoticeV1, staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 import { type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
 import { selectQuarantinedConflicts } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import { panelTabDefinitionToNode, partitionFrameworkHistoryPanelTab } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -112,7 +113,9 @@ export function useAutoCheckinSchedulerState({ hubSessionPresence, setPayloadTra
               {
                 id: "framework.sync.card",
                 label: "",
-                control: (
+                control: staticSiteV1() ? (
+                  <p className="text-sm">{staticSiteSyncNoticeV1(uiLocale)}</p>
+                ) : (
                   <SyncAttachCard
                     uiLocale={uiLocale}
                     onPayloadTransferPaused={(paused) => (syncBackboneUri ? setPayloadTransferPaused(syncBackboneUri.replace(/^actor:\/\//, ""), paused) : undefined)}

@@ -1,0 +1,4 @@
+ltr-scrolled	0	200	384	3.2	-100	0	192	false	100
+ltr-second	10	500	576	195.2	-40	1	192	false	50
+rtl-scrolled	0	200	384	195.2	-100	0	192	true	-84
+rtl-second	10	500	576	195.2	-40	1	192	true	-26

@@ -36,6 +36,11 @@ Feature: The playgrounds share one scene and one timeline
     Then the side elevation puts it at 3 m, the front elevation at the depth's middle plus 1.5 m, the plan at 3 m and 1.5 m up the page, and the 3D scene at (1.5, 0, 3)
     And a drag moves it along x in the side elevation, along z in the front elevation and in both in the plan
 
+  Scenario: Bake a short window with a large looping clip offset
+    Given a looping one-second clip with an offset many repeats into playback
+    When the 3D playground bakes only a short scene window
+    Then the baked track matches the source clip at the corresponding times within each repeat
+
   Scenario: The scene and the playground are in the address
     Given a scene with a window, a speed, a hold and a camera
     Then #/playground, #/playground/plan and #/playground/3d are the section, the floor plan and the 3D playground

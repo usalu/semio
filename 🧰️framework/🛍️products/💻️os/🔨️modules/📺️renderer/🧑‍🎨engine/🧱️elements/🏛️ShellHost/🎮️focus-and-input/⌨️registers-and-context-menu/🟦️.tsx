@@ -1,7 +1,7 @@
 /** ⌨️ The utility and tool registers, the introduction callbacks, the browser actor view state and the context menu of the focus and input hook. */
 import { createRetainedLifetimeV1 } from "./lifetime.ts";
 import { selectCommandWindowV1 } from "./🪟️command-focus/🟦️.ts";
-import { guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { programInputsV1, spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellDialogSessionIsCurrentV1, shellDialogSessionKeyV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
@@ -17,12 +17,16 @@ import { type ActiveSession } from "../../../🐚️Shell/📦️program-session
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { pluginAvailabilityRouteV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { buildActiveUtilityByWindowId, sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { createLatestAsyncDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { TutorialRecorder } from "../../🎬️tutorial-recorder/🟦️.tsx";
 import { pluginSourceActionsV1 } from "../../../🛠️ShellHelpers/🧩️extension-lifecycle/🟦️.ts";
+import { sameGroupSourceUrlV1 } from "../../🚀️plugin-lifecycle/group-entries.ts";
+import { captureProgramRetirementOwnersV1 } from "../../🚪️program-retirement/🟦️.ts";
+import { hasRequiredPluginDependent, localPluginDependencyNodes } from "../../🚀️plugin-lifecycle/candidate-dependencies.ts";
+import { onPluginHandleWorkIdleV1, pluginHandleHasActiveWorkV1 } from "../../../🔌️PluginRuntime/🧩️module-loader/activity.ts";
 import { pluginInstallConcurrency } from "../../🔌️extension-runtime/🟦️.ts";
 import type { ShellCoreAfterPluginLifecycle } from "../../🚀️plugin-lifecycle/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -34,7 +38,7 @@ import { readSourceRevisionV1 } from "../../../🛠️ShellHelpers/📝️source
 type LocalInteractionObservation = Readonly<{ plugin: PluginWasmHandle; instanceId: number; owner: LocalDocumentOwnerV1; source: LocalSourceRevisionV1; revision: SourceRevisionObservationV1 }>;
 
 /** 🧰 Builds the utility and tool register cells, the local interaction publishers and the introduction callbacks. */
-export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "shellState" | "overlayDialog" | "isCurrentDialogOrigin" | "closeOwnedDialog" | "session" | "sessionRef" | "loadedPluginsRef" | "localInteraction" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
+export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisters" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "shellState" | "overlayDialog" | "isCurrentDialogOrigin" | "closeOwnedDialog" | "session" | "sessionRef" | "loadedPluginsRef" | "localInteraction" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
   //#endregion 🎯️InputLedger
   /** 🧰️ Dispatch + sync the ref immediately — `refreshUi` reads the ref before the next render, so a
    * bare `dispatch(SET_ACTIVE_UTILITY)` alone leaves the map stale and the gumball never appears. */
@@ -61,10 +65,11 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
   }, [utilityRegisterCell]);
   /** 🛠️ The tool register's compare-and-set twin of {@link writeUtilityRegister}: the ref `refreshUi`
    * reads and the store slice move together, and only when the write is admitted. */
-  const writeToolRegister = useCallback((toolId: string | null, expectedGeneration: number | null) => {
-    const write = toolRegisterRef.current.write(toolId, expectedGeneration);
+  const writeToolRegister = useCallback((toolId: string | null, expectedGeneration: number | null, cell = toolRegisterRef.current) => {
+    const write = cell.write(toolId, expectedGeneration);
     if (write.kind === "refused") return write;
     bumpRegisterRevision();
+    if (cell !== toolRegisterRef.current) return write;
     activeToolIdRef.current = toolId;
     dispatch({ type: "SET_ACTIVE_TOOL", toolId });
     return write;
@@ -239,55 +244,41 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
   commandStagedArgsByCommandIdRef.current = commandStagedArgsByCommandId;
   const pendingDocumentOpeningPublicationRef = useRef<Readonly<{ receipt: DocumentOpeningReceiptV1; plugin: PluginWasmHandle; session: ActiveSession }> | null>(null);
 
-  /** 🛠️ Overlays the mode-level host-owned `activeToolId` onto a view state at plugin-call time —
-   * mirrors `injectActiveUtility` but is windowless (a tool is scoped to the active mode, not a window). */
-  const injectActiveTool = useCallback((viewState: ViewModel): ViewModel => {
-    const toolId = activeToolIdRef.current ?? undefined;
-    return viewState.activeToolId === toolId ? viewState : { ...viewState, activeToolId: toolId };
-  }, []);
-
-  /** 🧰️ Overlays the active window's host-owned `activeUtilityId` (and the mode's `activeToolId`) onto a view state at plugin-call time. */
-  const injectActiveUtility = useCallback((viewState: ViewModel, windowId?: string | null): ViewModel => {
-    const key = windowId ?? activeWindowIdRef.current;
-    const utilityId = key ? (activeUtilityByWindowIdRef.current[key] ?? undefined) : undefined;
-    const withUtility = viewState.activeUtilityId === utilityId ? viewState : { ...viewState, activeUtilityId: utilityId };
-    return injectActiveTool(withUtility);
-  }, [injectActiveTool]);
-
   const resolvedTargetViewState = useCallback(
     (targetSession: ActiveSession, commandFocus = false) => {
       const app = targetSession.app;
-      const spawnedTarget = targetSession.viewState.panelJson !== undefined && !shellDialogSessionIsCurrentV1(targetSession, sessionRef.current);
-      const spawned = spawnedTarget ? core.spawnedAppsRef.current.find(entry => entry.pluginId === targetSession.pluginId && entry.appId === app.id && entry.instanceId === targetSession.instanceId) : undefined;
-      const workspace = spawned ? core.spawnedWorkspacesRef.current.read(spawned) : undefined;
-      const windowInstances = spawnedTarget ? workspace?.windows ?? [] : sessionWindowInstances(app, extraWindowInstancesRef.current);
       const currentTarget = shellDialogSessionIsCurrentV1(targetSession, sessionRef.current);
+      const spawned = currentTarget ? undefined : core.spawnedAppsRef.current.find(entry => entry.pluginId === targetSession.pluginId && entry.appId === app.id && entry.instanceId === targetSession.instanceId);
+      const workspace = spawned ? core.spawnedWorkspacesRef.current.read(spawned) : undefined;
+      const windowInstances = spawned ? workspace?.windows ?? [] : sessionWindowInstances(app, currentTarget ? extraWindowInstancesRef.current : []);
       const focused = activeWindowIdRef.current;
       const spawnedIds = core.spawnedAppsRef.current.map(entry => entry.id);
       const commandWindow = focused && !windowProgramGoneV1(focused, spawnedIds) && (currentTarget || spawned)
         ? selectCommandWindowV1(guestWindowIdV1(focused, spawnedIds), spawnedIdOfWindowInstanceV1(focused, spawnedIds), currentTarget ? null : spawned!.id, windowInstances.map(instance => instance.id))
         : undefined;
-      return parseResolvedPluginViewState(
-        injectActiveTool({
-          ...targetSession.viewState,
-          ...(commandFocus ? { windowId: commandWindow, focusedWindowId: commandWindow } : {}),
-          ...(workspace ? { activeModeId: workspace.activeModeId } : {}),
-          locale: uiLocale,
-          terminology: uiTerminology,
-          sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
-          windowInstances: windowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
-          activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
-          activeUtilityId: undefined,
-        }),
-      );
+      const owner = currentTarget || spawned ? { pluginId: targetSession.pluginId, appId: app.id, instanceId: targetSession.instanceId, spawnedId: spawned?.id ?? null } : null;
+      const windowId = commandFocus ? commandWindow : targetSession.viewState.windowId;
+      const addressed = windowInstances.find(window => window.id === windowId);
+      return parseResolvedPluginViewState({
+        ...targetSession.viewState,
+        windowId: addressed?.id,
+        activeWindowKindId: addressed?.windowKindId,
+        focusedWindowId: commandWindow,
+        ...(workspace ? { activeModeId: workspace.activeModeId } : {}),
+        locale: uiLocale,
+        terminology: uiTerminology,
+        sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
+        windowInstances: windowInstances.map(({ id, windowKindId }) => ({ id, windowKindId })),
+        ...programInputsV1(owner, windowInstances, toolRegisters, activeUtilityByWindowIdRef.current, addressed?.id),
+      });
     },
-    [injectActiveTool, uiLocale, uiTerminology],
+    [toolRegisters, uiLocale, uiTerminology],
   );
-  return { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, injectActiveTool, writeUtilityRegister, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility };
+  return { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, writeUtilityRegister, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef };
 }
 
 /** 🪟 Posts the browser actor view state, runs the focus and input effects and builds the context menu request. */
-export function useBrowserActorViewAndContextMenu({ suppressedPluginIdsRef, resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef" | "activeWindowIdRef" | "injectActiveTool"> & { readonly suppressedPluginIdsRef: { readonly current: Set<string> } } & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef" | "activeUtilityByWindowIdRef" | "activeToolIdRef">) {
+export function useBrowserActorViewAndContextMenu({ extensionRegistry, pluginModuleUrlByIdRef, pluginOpInFlightRef, suppressedPluginIdsRef, resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef"> & Pick<ShellCoreAfterPluginLifecycle, "extensionRegistry" | "pluginModuleUrlByIdRef" | "pluginOpInFlightRef" | "suppressedPluginIdsRef"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins">) {
   const postBrowserActorViewState = useCallback(
     (worker: Worker, entry: OpenDocumentSession, targetSession: ActiveSession = entry.session) => {
       if (entry.scope === undefined) return;
@@ -386,62 +377,151 @@ export function useBrowserActorViewAndContextMenu({ suppressedPluginIdsRef, reso
     })();
   }, [primaryPluginId, installPlugin]);
 
+  const sourceInputsRef = useRef({ registry, extensionRegistry, pluginOpInFlightRef, suppressedPluginIdsRef, loadedPluginsRef, sessionRef, pluginModuleUrlByIdRef, pluginArtifactRebuiltAtRef, installPlugin, reloadPlugin, uninstallPlugin });
+  sourceInputsRef.current = { registry, extensionRegistry, pluginOpInFlightRef, suppressedPluginIdsRef, loadedPluginsRef, sessionRef, pluginModuleUrlByIdRef, pluginArtifactRebuiltAtRef, installPlugin, reloadPlugin, uninstallPlugin };
+  const sourceWorkWakeRef = useRef<() => void>(() => {});
+  const sourcePrimaryPluginIdRef = useRef(primaryPluginId);
+  sourcePrimaryPluginIdRef.current = primaryPluginId;
   useEffect(() => {
-    const registryIds = new Set(registry.map((entry) => entry.pluginId));
-    let aborted = false;
-    const pending: Array<{ readonly pluginId: string; readonly rebuiltAt: number | undefined }> = [];
-    let activeWorkers = 0;
+    type SourceWork = { readonly kind: "load"; readonly rebuiltAt: number | undefined; readonly moduleUrl?: string; readonly token: object } | { readonly kind: "remove"; readonly token: object };
+    const current = new Map<string, object>();
+    const pending = new Map<string, SourceWork>();
+    const active = new Map<string, { readonly work: SourceWork; readonly abort: AbortController }>();
+    const idle = new Map<string, { readonly handle: PluginWasmHandle; readonly release: () => void }>();
     const limit = pluginInstallConcurrency();
+    let closed = false;
+
+    const stopIdle = (id: string): void => { idle.get(id)?.release(); idle.delete(id); };
+    const blocked = (id: string, work: SourceWork): boolean => {
+      const loaded = sourceInputsRef.current.loadedPluginsRef.current;
+      const owner = loaded.find(entry => entry.handle.pluginId === id);
+      if (!owner || work.kind === "load" && sourceInputsRef.current.suppressedPluginIdsRef.current.has(id)) { stopIdle(id); return false; }
+      if (work.kind === "load" && (work.moduleUrl === undefined || sameGroupSourceUrlV1(work.moduleUrl, sourceInputsRef.current.pluginModuleUrlByIdRef.current.get(id))) && pluginAvailabilityRouteV1(true, sourceInputsRef.current.pluginArtifactRebuiltAtRef.current.get(id), work.rebuiltAt) === "drop") { stopIdle(id); return false; }
+      const busy = pluginHandleHasActiveWorkV1(owner.handle);
+      if (busy && idle.get(id)?.handle !== owner.handle) {
+        stopIdle(id);
+        const release = onPluginHandleWorkIdleV1(owner.handle, () => { stopIdle(id); pump(); });
+        idle.set(id, { handle: owner.handle, release });
+      } else if (!busy) stopIdle(id);
+      try {
+        return busy || captureProgramRetirementOwnersV1(loaded, sourceInputsRef.current.sessionRef.current, new Set([id])).length > 0 ||
+          work.kind === "remove" && (id === sourcePrimaryPluginIdRef.current || hasRequiredPluginDependent(localPluginDependencyNodes(loaded), id));
+      } catch { return true; }
+    };
+
+    const run = async (pluginId: string, work: SourceWork, signal: AbortSignal): Promise<boolean> => {
+      const operations = sourceInputsRef.current.pluginOpInFlightRef.current;
+      while (operations.has(pluginId)) await operations.waitForRelease(pluginId, signal);
+      signal.throwIfAborted();
+      if (blocked(pluginId, work)) return true;
+      const predecessor = sourceInputsRef.current.loadedPluginsRef.current.find(entry => entry.handle.pluginId === pluginId)?.handle;
+      let observedBlocked = false;
+      const stillCurrent = (): boolean => {
+        if (closed || current.get(pluginId) !== work.token) return false;
+        if (blocked(pluginId, work)) { observedBlocked = true; return false; }
+        return true;
+      };
+      const retryBlocked = (): boolean => !signal.aborted && predecessor !== undefined && sourceInputsRef.current.loadedPluginsRef.current.some(entry => entry.handle === predecessor) && (observedBlocked || blocked(pluginId, work));
+      if (work.kind === "remove") {
+        const fallback = (await pluginSource.list(signal)).find(entry => entry.pluginId === pluginId);
+        signal.throwIfAborted();
+        if (current.get(pluginId) !== work.token) return false;
+        if (blocked(pluginId, work)) return true;
+        if (fallback) {
+          const loadedUrl = sourceInputsRef.current.pluginModuleUrlByIdRef.current.get(pluginId);
+          if (sourceInputsRef.current.loadedPluginsRef.current.some(entry => entry.handle.pluginId === pluginId) && !sameGroupSourceUrlV1(fallback.moduleUrl, loadedUrl) && !sourceInputsRef.current.suppressedPluginIdsRef.current.has(pluginId)) {
+            await sourceInputsRef.current.reloadPlugin(pluginId, undefined, signal, { selectedPluginIds: new Set<string>(), announcedModule: { pluginId, moduleUrl: fallback.moduleUrl }, isSelectionCurrent: stillCurrent });
+          }
+          return retryBlocked();
+        }
+        await sourceInputsRef.current.uninstallPlugin(pluginId, signal, "source", stillCurrent);
+        return retryBlocked();
+      }
+      if (sourceInputsRef.current.suppressedPluginIdsRef.current.has(pluginId)) return false;
+      const alreadyLoaded = sourceInputsRef.current.loadedPluginsRef.current.some((entry) => entry.handle.pluginId === pluginId);
+      const loadedUrl = sourceInputsRef.current.pluginModuleUrlByIdRef.current.get(pluginId);
+      const route = alreadyLoaded && work.moduleUrl !== undefined && !sameGroupSourceUrlV1(work.moduleUrl, loadedUrl) ? "hot-swap" : pluginAvailabilityRouteV1(alreadyLoaded, sourceInputsRef.current.pluginArtifactRebuiltAtRef.current.get(pluginId), work.rebuiltAt);
+      const intent = { selectedPluginIds: new Set<string>(), isSelectionCurrent: stillCurrent, ...(work.moduleUrl === undefined ? {} : { announcedModule: { pluginId, moduleUrl: work.moduleUrl } }) };
+      if (route === "hot-swap") await sourceInputsRef.current.reloadPlugin(pluginId, work.rebuiltAt, signal, intent);
+      if (route === "install") await sourceInputsRef.current.installPlugin(pluginId, work.rebuiltAt, signal, intent);
+      return retryBlocked();
+    };
 
     const pump = (): void => {
-      while (!aborted && activeWorkers < limit && pending.length > 0) {
-        const next = pending.shift()!;
-        if (suppressedPluginIdsRef.current.has(next.pluginId)) continue;
-        const alreadyLoaded = loadedPluginsRef.current.some((entry) => entry.handle.pluginId === next.pluginId);
-        const route = pluginAvailabilityRouteV1(alreadyLoaded, pluginArtifactRebuiltAtRef.current.get(next.pluginId), next.rebuiltAt);
-        if (route === "drop") continue;
-        activeWorkers += 1;
-        void (route === "hot-swap" ? reloadPlugin(next.pluginId, next.rebuiltAt) : installPlugin(next.pluginId, next.rebuiltAt))
-          .catch((error) => console.error("[os-shell] plugin install/reload failed", next.pluginId, error))
+      if (closed) return;
+      for (const [pluginId, work] of pending) {
+        if (active.size >= limit) return;
+        if (active.has(pluginId) || blocked(pluginId, work)) continue;
+        stopIdle(pluginId);
+        pending.delete(pluginId);
+        const abort = new AbortController();
+        active.set(pluginId, { work, abort });
+        void run(pluginId, work, abort.signal)
+          .then(defer => { if (defer && !closed && current.get(pluginId) === work.token && !pending.has(pluginId)) pending.set(pluginId, work); })
+          .catch((error) => {
+            if (!abort.signal.aborted && !closed && current.get(pluginId) === work.token && blocked(pluginId, work)) pending.set(pluginId, work);
+            else if (!abort.signal.aborted) console.error("[os-shell] plugin source operation failed", pluginId, error);
+          })
           .finally(() => {
-            activeWorkers -= 1;
+            active.delete(pluginId);
             pump();
           });
       }
     };
 
+    const enqueue = (pluginId: string, work: SourceWork): void => {
+      const running = active.get(pluginId);
+      const previous = pending.get(pluginId) ?? (running?.abort.signal.aborted ? undefined : running?.work);
+      if (work.kind === "remove" && previous?.kind === "remove") return;
+      if (work.kind === "load" && previous?.kind === "load" && work.moduleUrl === previous.moduleUrl &&
+          (work.rebuiltAt === undefined || (previous.rebuiltAt !== undefined && work.rebuiltAt <= previous.rebuiltAt))) return;
+      stopIdle(pluginId);
+      current.set(pluginId, work.token);
+      pending.set(pluginId, work);
+      running?.abort.abort();
+    };
+
+    sourceWorkWakeRef.current = pump;
     const unsubscribe = pluginSource.subscribe((event: PluginSourceEvent) => {
-      if (aborted) return;
+      if (closed) return;
+      const registryIds = new Set([...sourceInputsRef.current.registry, ...sourceInputsRef.current.extensionRegistry].map((entry) => entry.pluginId));
       const { load, remove } = pluginSourceActionsV1(event, registryIds);
-      for (const pluginId of remove) void uninstallPlugin(pluginId);
-      pending.push(...load);
+      for (const pluginId of remove) enqueue(pluginId, { kind: "remove", token: {} });
+      for (const { pluginId, rebuiltAt, moduleUrl } of load) enqueue(pluginId, { kind: "load", rebuiltAt, ...(moduleUrl === undefined ? {} : { moduleUrl }), token: {} });
       pump();
     });
     return () => {
-      aborted = true;
-      pending.length = 0;
+      closed = true;
+      pending.clear();
+      for (const id of idle.keys()) stopIdle(id);
+      if (sourceWorkWakeRef.current === pump) sourceWorkWakeRef.current = () => {};
+      for (const { abort } of active.values()) abort.abort();
       unsubscribe();
     };
-  }, [registry, pluginSource, installPlugin, reloadPlugin, uninstallPlugin]);
+  }, [pluginSource]);
+
+  useEffect(() => { sourceWorkWakeRef.current(); }, [session, loadedPlugins, primaryPluginId]);
 
   const requestContextMenu = useCallback(
     async (request: PluginContextMenuRequest): Promise<readonly ContextMenuItemSpec[]> => {
       if (!session) return [];
-      const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
-      if (!plugin?.contextMenu) return [];
-      const baseViewState: ViewModel = {
-        ...session.viewState,
-        locale: uiLocaleRef.current,
-        terminology: uiTerminologyRef.current,
-        windowInstances: sessionWindowInstances(session.app, extraWindowInstancesRef.current).map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
-        activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
-        focusedWindowId: activeWindowIdRef.current ?? undefined,
-      };
-      const viewState = request.windowInstanceId ? hostArmedViewContext(baseViewState, activeToolIdRef.current, request.windowInstanceId) : panelViewContext(injectActiveTool(baseViewState));
+      const spawnedIds = spawnedAppsRef.current.map(entry => entry.id);
+      const windowId = request.windowInstanceId;
+      if (windowId && windowProgramGoneV1(windowId, spawnedIds)) return [];
+      const owner = windowId ? spawnedIdOfWindowInstanceV1(windowId, spawnedIds) : null;
+      const spawned = spawnedAppsRef.current.find(entry => entry.id === owner);
+      const entry = loadedPlugins.find(entry => entry.handle.pluginId === (spawned?.pluginId ?? session.pluginId));
+      if (!entry?.handle.contextMenu) return [];
+      const app = spawned ? entry.manifest.apps.find(candidate => candidate.id === spawned.appId) : session.app;
+      if (!app) return [];
+      const target = spawned ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) } : session;
+      const base = resolvedTargetViewState(target, true);
+      const guest = guestWindowIdV1(windowId, spawnedIds);
+      const viewState = guest ? hostArmedViewContext(base, base.activeToolId, guest) : panelViewContext(base);
       if (!viewState) return [];
-      return plugin.contextMenu(session.instanceId, request, viewState);
+      return entry.handle.contextMenu(target.instanceId, guest ? { ...request, windowInstanceId: guest } : request, viewState);
     },
-    [injectActiveTool, loadedPlugins, session],
+    [resolvedTargetViewState, loadedPlugins, session, spawnedAppsRef],
   );
   return { postBrowserActorViewState, requestContextMenu };
 }

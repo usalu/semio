@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {Vector3} from "three";
+import {Document,NodeIO,Accessor} from "@gltf-transform/core";
+import {validateBytes} from "gltf-validator";
+const read=n=>JSON.parse(readFileSync(new URL(n,import.meta.url),"utf8"));
+const fixture=read("🧫️brep-binding-event.json");assert.ok(new Ajv().validate(read("🧬️brep-binding-event.schema.json"),fixture));
+const pack=readFileSync(fixture.sourcePack.path);assert.equal(createHash("sha256").update(pack).digest("hex"),fixture.sourcePack.sha256);
+assert.notEqual(fixture.sourceId,fixture.representationId);const geom=JSON.parse(readFileSync(fixture.geometryFixture,"utf8"));
+const position=[],normal=[],indices=[];for(const face of geom.topology.faces){const p=face.vertices.map(i=>{let [x,y,z]=geom.topology.vertices[i];return new Vector3(x/1000,z/1000,-y/1000)});let n=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();for(const v of p){position.push(...v.toArray());normal.push(...n.toArray());indices.push(indices.length)}}
+const doc=new Document(),buf=doc.createBuffer(),access=(n,a,t)=>doc.createAccessor(n).setType(t).setArray(a).setBuffer(buf);const prim=doc.createPrimitive().setAttribute("POSITION",access("p",new Float32Array(position),Accessor.Type.VEC3)).setAttribute("NORMAL",access("n",new Float32Array(normal),Accessor.Type.VEC3)).setIndices(access("i",new Uint16Array(indices),Accessor.Type.SCALAR));doc.createScene().addChild(doc.createNode().setMesh(doc.createMesh().addPrimitive(prim)));const glb=await new NodeIO().writeBinary(doc);assert.equal((await validateBytes(glb,{uri:"preview.glb"})).issues.numErrors,0);
+const row={id:fixture.representationId,meshUrl:`data:model/gltf-binary;base64,${Buffer.from(glb).toString("base64")}`,source:{schema:"s.stdio.semio@v1/brep",sourceId:fixture.sourceId,unit:fixture.unit,frame:fixture.frame,packBase64:pack.toString("base64")}};
+const db=new Database(":memory:");db.exec("CREATE TABLE representation(id TEXT PRIMARY KEY, payload TEXT NOT NULL)");const put=db.prepare("INSERT INTO representation VALUES (?,?)"),get=db.prepare("SELECT payload FROM representation WHERE id=?"),del=db.prepare("DELETE FROM representation WHERE id=?");const previous={id:"representation-1",meshUrl:"existing",source:null};put.run(previous.id,JSON.stringify(previous));put.run(row.id,JSON.stringify(row));const birth=get.get(row.id).payload;assert.deepEqual(JSON.parse(birth),row);assert.throws(()=>put.run(row.id,JSON.stringify({...row,source:{...row.source,sourceId:"different"}})));assert.equal(get.get(row.id).payload,birth);del.run(row.id);assert.equal(get.get(row.id),null);assert.deepEqual(JSON.parse(get.get(previous.id).payload),previous);put.run(row.id,birth);const saved=db.serialize();db.close();const reopened=Database.deserialize(saved),after=JSON.parse(reopened.query("SELECT payload FROM representation WHERE id=?").get(row.id).payload);assert.deepEqual(after,row);assert.deepEqual(JSON.parse(reopened.query("SELECT payload FROM representation WHERE id=?").get(previous.id).payload),previous);assert.deepEqual(Buffer.from(after.source.packBase64,"base64"),pack);assert.deepEqual(Buffer.from(after.meshUrl.split(",")[1],"base64"),Buffer.from(glb));reopened.close();
+console.log("Ajv/SQLite/glTF Validator: real Pack bytes and independent valid synthetic GLB survive modeled create/undo/redo; pair is not source-derived");

@@ -129,12 +129,35 @@ test("a holder killed with SIGKILL is replaced within a few seconds", async()=>{
  expect(row.held).toBe(true);expect(row.acquired-killed).toBeLessThan(5000);
 },60000);
 
+/** 🧍️ A process that queues for a compile slot, says which slot file it was granted and keeps it until told to let go. */
+function held(root:string,count:string){
+ const child=spawn(process.execPath,[worker,"slot-held",root,count],{stdio:["pipe","pipe","inherit"]});
+ const granted=new Promise<string>((done,fail)=>{child.stdout.once("data",chunk=>done((JSON.parse(String(chunk)) as {path:string}).path));child.once("error",fail);});
+ const closed=new Promise<void>(done=>child.once("close",()=>done()));
+ return{granted,release:()=>{child.stdin.end("release\n");return closed;}};
+}
+
 test("compile slots never exceed their count and are granted first-in-first-out", async()=>{
- const root=scratch(),rows:Promise<Interval>[]=[];
- for(let index=0;index<6;index++){rows.push(launch(["slot",root,"2","300"]));await new Promise(done=>setTimeout(done,60));}
- const done=await Promise.all(rows);
- for(const row of done)expect(done.filter(other=>other.acquired<=row.acquired&&row.acquired<other.released).length).toBeLessThanOrEqual(2);
- for(const left of done)for(const right of done)if(left.asked+40<right.asked)expect(left.acquired<=right.acquired+15,"first in first out").toBe(true);
+ const root=scratch(),slots=join(root,policy.layout.slots),tickets=join(root,policy.layout.tickets),holders=[tryAcquireSlotV1(root,2),tryAcquireSlotV1(root,2)];
+ expect(holders.every(holder=>holder!==undefined),"the test holds both slots while the queue forms").toBe(true);
+ const waiters:ReturnType<typeof held>[]=[];
+ for(let index=0;index<6;index++){waiters.push(held(root,"2"));while(readdirSync(tickets).length<index+1)await new Promise(done=>setTimeout(done,5));}
+ const holding=new Map<number,string>(),seen=new Set<number>();
+ const granted=async(expected:number)=>{
+  const [index,path]=await Promise.race(waiters.flatMap((waiter,index)=>seen.has(index)?[]:[waiter.granted.then(path=>[index,path] as const)]));
+  seen.add(index);
+  expect(index,"first in first out").toBe(expected);
+  expect([...holding.values()],"a granted slot is held by nobody else").not.toContain(path);
+  holding.set(index,path);
+  expect(holding.size).toBeLessThanOrEqual(2);
+  for(const name of readdirSync(slots))expect(["0.lock","1.lock"]).toContain(name);
+ };
+ const release=async(index:number)=>{holding.delete(index);await waiters[index]!.release();};
+ holders[0]!.release();await granted(0);
+ holders[1]!.release();await granted(1);
+ for(let next=2;next<6;next++){await release(next-2);await granted(next);}
+ await release(4);await release(5);
+ expect(readdirSync(tickets)).toEqual([]);
 },60000);
 
 test("waiters of a full slot pool block on events and use almost no CPU", async()=>{
@@ -166,7 +189,7 @@ function writeWorkspace(root:string,libraries:readonly string[],full:boolean){
 type Session={code:number;output:string;milliseconds:number;lane:string};
 function session(workspace:string,cache:string,lane:string,args:string[],extra:Record<string,string|undefined>={}):Promise<Session>{
  const laneRoot=join(cache,"l",lane);mkdirSync(laneRoot,{recursive:true});
- const environment={...process.env,RUSTC_WRAPPER:process.execPath,RUSTC:script,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_ROOT:laneRoot,SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,slow,fixture.scenario.bounds.slowCrate,String(fixture.scenario.bounds.slowMilliseconds),"--","rustc"]),CARGO_TARGET_DIR:join(laneRoot,"t"),CARGO_TERM_COLOR:"never",SEMIO_UNIT_CACHE_REMOTE:"off",...extra};
+ const environment={...process.env,RUSTC_WRAPPER:process.execPath,RUSTC:script,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_ROOT:laneRoot,SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,slow,fixture.scenario.bounds.slowCrate,String(fixture.scenario.bounds.slowMilliseconds),"--","rustc"]),CARGO_TARGET_DIR:join(laneRoot,"t"),CARGO_TERM_COLOR:"never",SEMIO_UNIT_CACHE_REMOTE:"off",SEMIO_OFFLOAD:"never",...extra};
  for(const name of["RUSTC_WORKSPACE_WRAPPER","CARGO_BUILD_RUSTC_WRAPPER"])delete (environment as Record<string,string|undefined>)[name];
  return new Promise(done=>{const started=Date.now(),child=spawn(cargo,["build","--manifest-path",join(workspace,"Cargo.toml"),...args],{cwd:workspace,env:environment as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe"]});let output="";child.stdout.on("data",chunk=>{output+=chunk;});child.stderr.on("data",chunk=>{output+=chunk;});child.on("close",code=>done({code:code??1,output,milliseconds:Date.now()-started,lane}));});
 }

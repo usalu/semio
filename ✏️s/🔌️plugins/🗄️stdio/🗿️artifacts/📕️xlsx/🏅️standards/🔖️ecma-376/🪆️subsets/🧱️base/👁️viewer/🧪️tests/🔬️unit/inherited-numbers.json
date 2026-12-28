@@ -1,0 +1,7 @@
+[
+  {"code":"0.00","value":1.2,"rowStyle":true,"expected":"1.20"},
+  {"code":"0.00","value":1.2,"columnStyle":true,"expected":"1.20"},
+  {"code":"0.00","value":1.2,"rowStyle":true,"rowIndex":0,"columnStyle":true,"expected":"1.2"},
+  {"code":"0.00","value":1.2,"rowStyle":true,"rowCustom":false,"columnStyle":true,"expected":"1.20"},
+  {"code":"0.00","value":1.2,"rowStyle":true,"explicitStyle":0,"expected":"1.2"}
+]

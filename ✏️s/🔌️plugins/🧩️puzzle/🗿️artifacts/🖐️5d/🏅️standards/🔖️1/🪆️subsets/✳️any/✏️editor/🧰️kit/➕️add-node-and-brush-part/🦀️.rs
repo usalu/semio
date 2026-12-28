@@ -21,8 +21,24 @@ use crate::editor::puzzle5d::interaction::{Puzzle5dCommand};
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Puzzle5dCatalogMatch { Different, Continue(usize), Equal }
+
+fn puzzle5d_compare_catalog_page(candidate: &str, wanted: &str, offset: usize, page: usize) -> Puzzle5dCatalogMatch {
+    if candidate.len() != wanted.len() || offset > candidate.len() { return Puzzle5dCatalogMatch::Different; }
+    let end = offset.saturating_add(page).min(candidate.len());
+    if candidate.as_bytes()[offset..end] != wanted.as_bytes()[offset..end] { Puzzle5dCatalogMatch::Different }
+    else if end == candidate.len() { Puzzle5dCatalogMatch::Equal }
+    else { Puzzle5dCatalogMatch::Continue(end) }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️catalog-index.rs"]
+mod catalog_index_tests;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Puzzle5dAddNodeStage {
     Catalog,
+    Representations,
     Grips,
     Complete,
     Closing,
@@ -39,6 +55,8 @@ struct Puzzle5dAddNodeWorkOwners {
 pub struct Puzzle5dAddNodeWork {
     pub stage: Puzzle5dAddNodeStage,
     catalog_cursor: usize,
+    catalog_match_offset: usize,
+    representation_cursor: usize,
     pub grip_cursor: usize,
     catalog_index: Option<usize>,
     pub mesh_url: Option<String>,
@@ -50,13 +68,19 @@ pub struct Puzzle5dAddNodeWork {
 
 impl Default for Puzzle5dAddNodeWork {
     fn default() -> Self {
-        Self { close_owners: Default::default(), stage: Puzzle5dAddNodeStage::Catalog, catalog_cursor: 0, grip_cursor: 0, catalog_index: None, mesh_url: None, grips: Vec::with_capacity(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS), mutation: None, operation_nonce: 0 }
+        Self { close_owners: Default::default(), stage: Puzzle5dAddNodeStage::Catalog, catalog_cursor: 0, catalog_match_offset: 0, representation_cursor: 0, grip_cursor: 0, catalog_index: None, mesh_url: None, grips: Vec::with_capacity(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS), mutation: None, operation_nonce: 0 }
     }
 }
 
 impl Puzzle5dAddNodeWork {
     pub fn part_kind(command: &Puzzle5dCommand) -> &str {
         command.args().and_then(|args| args.get("kind")).and_then(Value::as_str).unwrap_or("Part")
+    }
+
+    fn catalog_rows(snapshot: &Puzzle5dPlaySnapshot) -> &[semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::Puzzle5dCatalogPartKindExtra] {
+        let typed = snapshot.typed();
+        if typed.kind_catalogs.is_none() { return &[]; }
+        typed.kind_catalogs_extra.as_ref().map(|extra| extra.parts.as_slice()).unwrap_or_default()
     }
 
     pub fn catalogs(snapshot: &Puzzle5dPlaySnapshot) -> Vec<Value> {
@@ -79,7 +103,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
     }
 
     fn extent(&self, _command: &Puzzle5dCommand, snapshot: &Puzzle5dPlaySnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
-        let items = Self::catalogs(snapshot).len().checked_add(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS)?;
+        let items = Self::catalog_rows(snapshot).len().checked_add(crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS.checked_mul(2)?)?;
         (items <= crate::retained_command::PUZZLE_COMMAND_WORK_ITEMS).then_some(items)
     }
 
@@ -87,27 +111,51 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         crate::retained_command::step_demands::<EditorApp<A>>(size_of::<Self>())
     }
 
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
+        if self.stage == Puzzle5dAddNodeStage::Catalog { input.snapshot_read.validate_current(input.snapshot, cx)?; }
         let original = (|| -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
 
         let original: Result<_, Fault> = (|| {
         let semio_plugin::retained_command::ArtifactCommandInputs { command, snapshot, config: _config, interaction: _interaction, hover: _hover, context: _context, .. } = *input;
+        if self.stage == Puzzle5dAddNodeStage::Catalog {
+            let Some(entry) = Self::catalog_rows(snapshot).get(self.catalog_cursor) else {
+                self.stage = Puzzle5dAddNodeStage::Grips;
+                return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-grip", "Reading grip template", "Griffvorlage wird gelesen"));
+            };
+            let available = cx.fuel_remaining().min(cx.original_total_fuel_remaining()).min(64) as usize;
+            if available == 0 || cx.should_yield() {
+                return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-catalog", "Reading part catalog", "Teilekatalog wird gelesen"));
+            }
+            let wanted = Self::part_kind(command);
+            let before = self.catalog_match_offset;
+            let result = puzzle5d_compare_catalog_page(&entry.id, wanted, before, available);
+            let examined = if entry.id.len() == wanted.len() { entry.id.len().saturating_sub(before).min(available).max(1) } else { 1 };
+            cx.consume_fuel(examined as u64);
+            match result {
+                Puzzle5dCatalogMatch::Different => { self.catalog_cursor += 1; self.catalog_match_offset = 0; }
+                Puzzle5dCatalogMatch::Continue(next) => self.catalog_match_offset = next,
+                Puzzle5dCatalogMatch::Equal => { self.catalog_index = Some(self.catalog_cursor); self.catalog_match_offset = 0; self.stage = Puzzle5dAddNodeStage::Representations; }
+            }
+            return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-catalog", "Reading part catalog", "Teilekatalog wird gelesen"));
+        }
         let projection = puzzle5d_editor_projection(snapshot);
         let catalogs = Self::catalogs(snapshot);
         match self.stage {
-            Puzzle5dAddNodeStage::Catalog => {
-                let Some(entry) = catalogs.get(self.catalog_cursor) else {
-                    self.stage = Puzzle5dAddNodeStage::Grips;
-                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-grip", "Reading grip template", "Griffvorlage wird gelesen"));
-                };
-                let index = self.catalog_cursor;
-                self.catalog_cursor += 1;
-                if entry.get("id").and_then(Value::as_str) == Some(Self::part_kind(command)) {
-                    self.catalog_index = Some(index);
-                    self.mesh_url = entry.get("meshUrl").and_then(Value::as_str).filter(|url| !url.is_empty()).map(str::to_string);
-                    self.stage = Puzzle5dAddNodeStage::Grips;
+            Puzzle5dAddNodeStage::Catalog => unreachable!("catalog handled before projection"),
+            Puzzle5dAddNodeStage::Representations => {
+                let rows = self.catalog_index.and_then(|index| catalogs.get(index)).and_then(|entry| entry.get("representations")).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                if rows.len() > crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS { return Err(Fault::from("puzzle5d-add-node-representation-capacity")); }
+                if let Some(row) = rows.get(self.representation_cursor) {
+                    let url = row.get("url").and_then(Value::as_str).ok_or_else(|| Fault::from("puzzle5d-add-node-representation-malformed"))?;
+                    self.representation_cursor += 1;
+                    if !url.trim().is_empty() {
+                        self.mesh_url = Some(url.to_string());
+                        self.stage = Puzzle5dAddNodeStage::Grips;
+                    }
+                    return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-representation", "Reading representation", "Darstellung wird gelesen"));
                 }
-                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-catalog", "Reading part catalog", "Teilekatalog wird gelesen"))
+                self.stage = Puzzle5dAddNodeStage::Grips;
+                Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-grip", "Reading grip template", "Griffvorlage wird gelesen"))
             }
             Puzzle5dAddNodeStage::Grips => {
                 let templates = self.catalog_index.and_then(|index| catalogs.get(index)).and_then(|entry| entry.get("grips")).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
@@ -115,16 +163,15 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                     if self.grips.len() >= crate::retained_command::PUZZLE_COMMAND_DECODED_ITEMS {
                         return Err(Fault::from("puzzle5d-add-node-grip-capacity"));
                     }
-                    let grip_kind = template.get("gripKind").and_then(Value::as_str).unwrap_or("grip").to_string();
-                    let grip_2d: crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip2d = match template.get("2d") {
-                        Some(value) => <crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip2d as FromValue>::from_value(semio_framework_pack_json::to_dsl_value(value)).map_err(|_| Fault::from("puzzle5d-add-node-grip2d-malformed"))?,
-                        None => Default::default(),
-                    };
-                    let grip_3d: crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip3d = match template.get("3d") {
-                        Some(value) => <crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip3d as FromValue>::from_value(semio_framework_pack_json::to_dsl_value(value)).map_err(|_| Fault::from("puzzle5d-add-node-grip3d-malformed"))?,
-                        None => Default::default(),
-                    };
-                    self.grips.push(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip { id: format!("v{}", self.grip_cursor), grip_kind: Some(grip_kind), grip_2d, grip_3d });
+                    let template = <crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGripTemplate as FromValue>::from_value(semio_framework_pack_json::to_dsl_value(template)).map_err(|_| Fault::from("puzzle5d-add-node-grip-malformed"))?;
+                    if !template.point.iter().chain(template.direction.iter()).all(|value| value.is_finite()) || template.angle_2d.is_some_and(|value| !value.is_finite()) || template.radius_2d.is_some_and(|value| !value.is_finite()) || template.radius.is_some_and(|value| !value.is_finite()) {
+                        return Err(Fault::from("puzzle5d-add-node-grip-nonfinite"));
+                    }
+                    let id = if template.id.is_empty() { format!("v{}", self.grip_cursor) } else { template.id };
+                    if self.grips.iter().any(|grip| grip.id == id) { return Err(Fault::from("puzzle5d-add-node-grip-duplicate")); }
+                    let grip_2d = crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip2d { angle: template.angle_2d.unwrap_or_default(), radius: template.radius_2d, ..Default::default() };
+                    let grip_3d = crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip3d { position: template.point, direction: Some(template.direction), radius: template.radius, label: (!template.label.is_empty()).then_some(template.label) };
+                    self.grips.push(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dGrip { id, grip_kind: template.grip_kind, grip_2d, grip_3d });
                     self.grip_cursor += 1;
                     return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-add-node-grip", "Reading grip template", "Griffvorlage wird gelesen"));
                 }

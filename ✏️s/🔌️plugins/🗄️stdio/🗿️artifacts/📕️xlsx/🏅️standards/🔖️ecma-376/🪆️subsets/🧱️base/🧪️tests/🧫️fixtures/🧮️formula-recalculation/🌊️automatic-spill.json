@@ -267,6 +267,11 @@
   ],
   "replacement": [
     {
+      "id": "legacy-fixed-extent",
+      "legacyFormula": "1",
+      "expected": "refused"
+    },
+    {
       "id": "scalar-anchor",
       "anchor": 42,
       "expected": "array"

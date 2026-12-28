@@ -3,6 +3,9 @@
     { "keys": "delete,backspace", "action": "deleteSelection", "en": "Delete", "de": "Löschen" },
     { "keys": "mod+j", "action": "duplicateSelection", "en": "Duplicate Selected Layer", "de": "Ausgewählte Ebene duplizieren" },
     { "keys": "mod+a", "action": "selectAllPixels", "en": "Select All Pixels", "de": "Alle Pixel auswählen" },
+    { "keys": "shift+a", "action": "selectOpaquePixels", "en": "Select Opaque Pixels", "de": "Deckende Pixel auswählen" },
+    { "keys": "shift+s", "action": "toggleDropShadow", "en": "Drop Shadow", "de": "Schlagschatten" },
+    { "keys": "shift+o", "action": "toggleOutline", "en": "Stroke", "de": "Kontur" },
     { "keys": "mod+d", "action": "deselectPixels", "en": "Deselect Pixels", "de": "Pixelauswahl aufheben" },
     { "keys": "mod+shift+i", "action": "invertPixelSelection", "en": "Invert Pixel Selection", "de": "Pixelauswahl umkehren" },
     { "keys": "]", "action": "increaseBrushSize", "en": "Larger Brush", "de": "Pinsel vergrößern" },
@@ -14,6 +17,8 @@
     { "keys": "mod+shift+arrowdown", "action": "lowerLayers", "en": "Move Layers Down", "de": "Ebenen nach unten" },
     { "keys": "mod+alt+arrowup", "action": "layersToTop", "en": "Layers to Top", "de": "Ebenen ganz nach oben" },
     { "keys": "mod+alt+arrowdown", "action": "layersToBottom", "en": "Layers to Bottom", "de": "Ebenen ganz nach unten" },
+    { "keys": "mod+alt+c", "action": "copyLayerStyle", "en": "Copy Layer Style", "de": "Ebenenstil kopieren" },
+    { "keys": "mod+alt+b", "action": "pasteLayerStyle", "en": "Paste Layer Style", "de": "Ebenenstil einfügen" },
     { "keys": "alt+arrowup", "action": "selectLayerAbove", "en": "Select Layer Above", "de": "Ebene darüber auswählen" },
     { "keys": "alt+arrowdown", "action": "selectLayerBelow", "en": "Select Layer Below", "de": "Ebene darunter auswählen" },
     { "keys": "alt+shift+arrowup", "action": "extendLayersAbove", "en": "Extend Selection Up", "de": "Auswahl nach oben erweitern" },
@@ -25,7 +30,9 @@
     { "keys": "mod+=", "action": "zoomIn", "en": "Zoom In", "de": "Vergrößern" },
     { "keys": "mod+-", "action": "zoomOut", "en": "Zoom Out", "de": "Verkleinern" },
     { "keys": "shift+0", "action": "zoomToActualSize", "en": "Actual Size", "de": "Originalgröße" },
-    { "keys": "mod+0,shift+1", "action": "zoomToFit", "en": "Fit to Window", "de": "In Fenster einpassen" }
+    { "keys": "mod+0,shift+1", "action": "zoomToFit", "en": "Fit to Window", "de": "In Fenster einpassen" },
+    { "keys": "n", "action": "nextBrushPreset", "en": "Next Brush Preset", "de": "Nächste Pinselvorgabe" },
+    { "keys": "shift+n", "action": "previousBrushPreset", "en": "Previous Brush Preset", "de": "Vorherige Pinselvorgabe" }
   ],
   "framework": [
     { "keys": "mod+c", "action": "copy" },

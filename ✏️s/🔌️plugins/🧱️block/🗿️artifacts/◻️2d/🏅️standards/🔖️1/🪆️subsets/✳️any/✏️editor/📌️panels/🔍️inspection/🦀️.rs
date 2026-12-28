@@ -44,7 +44,7 @@ fn admission(stage: &'static str) -> PluginAssemblyError {
 /// document field name as its only argument (the React interpreter merges `{ value }` at commit).
 fn text_field(id: &str, label: &str, value: &str, document_field: &str) -> UiAssemblyResult<BuiltNode> {
     let (action, args) = block2d_action("patchNodeKind", Some(ui_value_map([("field", ui_value_text(document_field)?)])?))?;
-    let control = input(InputKind::Text).value(ui_text(value)?).commit(ui_text("blur")?).try_id(format!("{id}.input")).map_err(|_| admission("block2d inspector control id admission failed"))?;
+    let control = input(InputKind::Text).value(ui_text(value)?).commit(ui_text("blur")?).try_id(format!("{id}.input")).map_err(|_| admission("block2d inspector control id admission failed"))?.try_label(label).map_err(|_| admission("block2d inspector control label admission failed"))?;
     let control = match args {
         Some(args) => control.try_on_with(Trigger::Change, action, args),
         None => control.try_on(Trigger::Change, action),

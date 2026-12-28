@@ -1,0 +1,41 @@
+{
+  "key": "document:p",
+  "steps": [
+    [
+      "open",
+      "a",
+      "a0",
+      0
+    ],
+    [
+      "open",
+      "a",
+      "a1",
+      0
+    ],
+    [
+      "release",
+      "a0",
+      null,
+      0
+    ],
+    [
+      "open",
+      "b",
+      "b0",
+      0
+    ],
+    [
+      "release",
+      "a1",
+      null,
+      0
+    ],
+    [
+      "release",
+      "b0",
+      null,
+      1
+    ]
+  ]
+}

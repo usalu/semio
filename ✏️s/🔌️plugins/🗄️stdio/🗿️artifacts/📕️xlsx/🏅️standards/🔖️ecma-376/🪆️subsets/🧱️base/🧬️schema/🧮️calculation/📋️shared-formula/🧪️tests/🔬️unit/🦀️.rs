@@ -59,3 +59,10 @@ fn sheet_removal_keeps_the_surviving_local_span() {
         assert_eq!(rewrite_sheet_references(text("formula"), text("removed"), None, &order), text("expected"), "{}", text("formula"));
     }
 }
+
+#[test]
+fn out_of_grid_defined_names_are_not_translated_as_cells() {
+    assert_eq!(translate_formula("XFE1+A1048577+A1", 1, 1), "XFE1+A1048577+B2");
+    assert_eq!(translate_formula("XFD1048576+A1", 1, 1), "#REF!+B2");
+    assert_eq!(translate_formula("Sheet1!XFE1+\"XFE1\"+A1", 1, 1), "Sheet1!XFE1+\"XFE1\"+B2");
+}

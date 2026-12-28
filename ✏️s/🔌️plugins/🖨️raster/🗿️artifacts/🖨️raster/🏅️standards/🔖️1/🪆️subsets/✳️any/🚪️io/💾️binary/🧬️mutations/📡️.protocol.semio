@@ -81,3 +81,12 @@ field payload bytes
 # The text or shape a pixel layer is made of, with the pixels rendered from it.
 record change-layer-content tag=29
 field payload bytes
+# One magic eraser click.
+record erase-similar tag=30
+field payload bytes
+# The layer effects of one pixel or group layer.
+record change-layer-style tag=31
+field payload bytes
+# Whether the transparent pixels of a layer are locked.
+record change-layer-alpha-locked tag=32
+field payload bytes

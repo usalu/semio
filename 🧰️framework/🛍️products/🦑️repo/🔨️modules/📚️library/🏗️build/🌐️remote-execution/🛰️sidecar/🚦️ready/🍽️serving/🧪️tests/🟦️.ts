@@ -10,7 +10,10 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import serves from "../../../../🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
 import {checkoutServesV1} from "../../../../🚀️offload/🔬️checkout-test/🍽️serves/🟦️.ts";
-import {publishReadyServingV1,READY_SERVING_POLICY_V1,readyServingOfV1} from "../🟦️.ts";
+import {createPromotionFailurePublisherV1,PROMOTION_FAILURE_POLICY_V1,promotionFailureRecordV1,publishReadyServingV1,READY_SERVING_POLICY_V1,readyServingOfV1} from "../🟦️.ts";
+import failures from "../🧪️failure-vectors.json" with {type:"json"};
+import {createImplementationFlightV1} from "../../../../🚀️offload/🔬️checkout-test/🛫️flight/🟦️.ts";
+import {promotionFaultV1} from "../../../../🚀️offload/🔬️checkout-test/🩺️cause/🟦️.ts";
 import {storeGateV1,type StoreGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import fleet from "../../../../../🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 import {readReadyWorkersV1} from "../../🩺️workers/🟦️.ts";
@@ -31,7 +34,7 @@ test("every record gives the verdict of the vectors and of the Python model, and
   expect(valid(row.record),row.name).toBe(row.schemaValid);
   if(row.expected!==null)expect(row.schemaValid,row.name).toBe(true);
  });
- expect(new Set(vectors.cases.filter(row=>row.expected!==null).map(row=>row.expected!.reason))).toEqual(new Set(["promoting","promotion-failed","previous","sealed"]));
+ expect(new Set(vectors.cases.filter(row=>row.expected!==null).map(row=>row.expected!.reason))).toEqual(new Set(["promoting","promotion-failed","previous","sealed","waiting-memory"]));
 });
 
 test("the stored verdict is the verdict of the serve predicate: the same fields, types and reasons",()=>{
@@ -56,6 +59,48 @@ test("a worker publishes its verdict atomically into a store that answers, and n
  expect(valid(record)).toBe(true);
  expect(readyServingOfV1(record,"g1-m11",9000+READY_SERVING_POLICY_V1.freshMilliseconds-1)).toEqual(verdict);
  expect(readyServingOfV1(record,"g1-m11",9000+READY_SERVING_POLICY_V1.freshMilliseconds)).toBeNull();
+});
+
+const validFailure=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/PromotionFailure"});
+
+test("every failure record of the vectors is bounded and has the shape Ajv accepts",()=>{
+ for(const row of failures.cases){
+  const record=promotionFailureRecordV1(failures.origin,failures.nowMs,row.code,row.lines);
+  expect<unknown>(record,row.name).toEqual(row.record);
+  expect(validFailure(record),row.name).toBe(true);
+  expect(Buffer.byteLength(JSON.stringify(record)),row.name).toBeLessThanOrEqual(PROMOTION_FAILURE_POLICY_V1.maximumBytes);
+ }
+});
+
+/** 🧪️ A worker whose one promotion fails until `heal`, publishing its verdict and its failure record the way the real worker does. */
+const failingWorker=(store:string)=>{
+ let healed=false,cut=0;
+ const port=createImplementationFlightV1({now:()=>9000,prove:async()=>({exact:false,reason:"source",detail:"door"}),promote:async()=>healed?{ready:true,detail:""}:{ready:false,detail:"exit 75",fault:promotionFaultV1({output:"[implementation] nothing ran TOKEN=abc (exit 75)",code:75,expired:false,root:"/repo",home:"/home/w"})}});
+ const failure=createPromotionFailurePublisherV1({store:()=>store,origin:"g1-m11",now:()=>9000,gate:gate("ok")});
+ let written:Promise<unknown>=Promise.resolve();
+ port.subscribe(end=>{const verdict=checkoutServesV1({implementation:end.ready?{state:"sealed"}:{state:"failed",atMs:9000,detail:end.detail,...end.cause===undefined?{}:{cause:end.cause}},previous:null,readiness:null,job:null,nowMs:9000});written=Promise.all([failure(end),publishReadyServingV1({store,origin:"g1-m11",verdict,nowMs:9000,gate:gate("ok")})]);});
+ return{run:async()=>{await port.promote(String(++cut),new AbortController().signal);return await written as [boolean,boolean];},heal:()=>{healed=true;}};
+};
+const storedFile=(store:string,name:string):Record<string,unknown>=>JSON.parse(readFileSync(join(store,"v1","origins","g1-m11",name),"utf8")) as Record<string,unknown>;
+
+test("a failed promotion writes the verdict with its present keys and the failure beside it, a success removes the failure",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"ready-serving-failure-"));roots.push(store);
+ const worker=failingWorker(store),folder=join(store,"v1","origins","g1-m11");
+ expect(await worker.run()).toEqual([true,true]);
+ expect(readdirSync(folder).sort()).toEqual([PROMOTION_FAILURE_POLICY_V1.name,READY_SERVING_POLICY_V1.name]);
+ expect(Object.keys(storedFile(store,READY_SERVING_POLICY_V1.name)).sort()).toEqual(["origin","updatedMs","verdict","version"]);
+ expect(storedFile(store,PROMOTION_FAILURE_POLICY_V1.name)).toEqual({version:1,origin:"g1-m11",updatedMs:9000,code:75,lines:["[implementation] nothing ran TOKEN=<redacted> (exit 75)"]});
+ worker.heal();
+ expect(await worker.run()).toEqual([true,true]);
+ expect(readdirSync(folder)).toEqual([READY_SERVING_POLICY_V1.name]);
+});
+
+test("a failure record that cannot be written leaves the verdict published",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"ready-serving-blocked-"));roots.push(store);
+ const folder=join(store,"v1","origins","g1-m11");mkdirSync(join(folder,PROMOTION_FAILURE_POLICY_V1.name),{recursive:true});
+ expect(await failingWorker(store).run()).toEqual([false,true]);
+ expect(readyServingOfV1(storedFile(store,READY_SERVING_POLICY_V1.name),"g1-m11",9000)?.reason).toBe("promotion-failed");
+ expect(readdirSync(folder).sort()).toEqual([PROMOTION_FAILURE_POLICY_V1.name,READY_SERVING_POLICY_V1.name]);
 });
 
 test("the worker rows of the fleet carry the fresh verdict, declared by the fleet report the same as the stored one",async()=>{

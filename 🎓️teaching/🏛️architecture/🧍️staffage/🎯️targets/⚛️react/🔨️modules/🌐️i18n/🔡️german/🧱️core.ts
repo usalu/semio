@@ -6,6 +6,7 @@ export const CORE_DE: Record<keyof typeof CORE_EN, string> = {
   "brand.short": "Staffage",
   "language.invite": "Dieses Archiv auf Deutsch lesen.",
   "action.cancel": "Abbrechen",
+  "action.quickExportFormats": "Formate für den Schnellexport",
   "action.retry": "Erneut versuchen",
   "card.explore": "Entdecken",
   "nav.menu": "Menü",

@@ -1,8 +1,9 @@
 /** 📱️ Settings chrome panel, Default apps and Conflicts tabs: the default app row codec and tree, and the conflict resolution tree. */
-import { Button, SharedBorderRow, SharedBorderRowCell, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, sharedBorderlessBoxProps, type TreePanelConfig } from "@semio-tech/ui-react";
+import { Button, formatKeybindingShortcut, uiDataLabel, SharedBorderRow, SharedBorderRowCell, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, sharedBorderlessBoxProps, type TreePanelConfig } from "@semio-tech/ui-react";
 import { type AppRef, type AppRole, type ArtifactDialect, dialectCoordinate, type Conflict, type ConflictResolution } from "@semio-tech/framework";
 import { type ReactElement } from "../../⚛️react-port/🟦️.ts";
 import { type OpenWithEntry } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import type { ClaimedChordV1 } from "../⌨️settings-keybindings/🟦️.tsx";
 import { ConflictDiffPreview, conflictDiffText } from "../../🔺️DiffViewHost/🟦️.tsx";
 import { defaultAppsSettingsTabText, noneOptionText, openArtifactWithText, setAsDefaultText, shellLabel, surfaceRoleChipText } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 
@@ -160,13 +161,19 @@ export type ConflictsHostApi = {
   readonly currentDocumentText: string;
 };
 
-export function buildConflictsTree(host: ConflictsHostApi): TreePanelConfig {
-  if (host.conflicts.length === 0) {
-    return { sections: [{ id: "framework.settings.conflicts.empty", items: [{ id: "framework.settings.conflicts.empty.row", label: shellLabel("ui.settings.unavailable") }] }] };
+export function buildConflictsTree(host: ConflictsHostApi, shortcuts: readonly ClaimedChordV1[] = []): TreePanelConfig {
+  if (host.conflicts.length === 0 && shortcuts.length === 0) {
+    return { sections: [{ id: "framework.settings.conflicts.empty", items: [{ id: "framework.settings.conflicts.empty.row", label: shellLabel("ui.conflict.none") }] }] };
   }
   return {
     sections: [
-      {
+      ...(shortcuts.length === 0 ? [] : [{
+        id: "framework.settings.conflicts.shortcuts",
+        label: shellLabel("ui.settings.tab.keybindings"),
+        defaultOpen: true,
+        items: shortcuts.map(({ chord, names }) => ({ id: `framework.settings.conflicts.shortcuts.${chord}`, label: uiDataLabel(`${formatKeybindingShortcut(chord)}: ${names.join(", ")}`) })),
+      }]),
+      ...(host.conflicts.length === 0 ? [] : [{
         id: "framework.settings.conflicts.table",
         label: shellLabel("ui.conflict.panel"),
         defaultOpen: true,
@@ -193,7 +200,7 @@ export function buildConflictsTree(host: ConflictsHostApi): TreePanelConfig {
             ),
           };
         }),
-      },
+      }]),
     ],
   };
 }

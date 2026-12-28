@@ -4,7 +4,7 @@ import type { BlockListPreview } from "@semio-tech/framework";
 import { Icon } from "@semio-tech/ui-react";
 
 const SHOWN_OPTIONS = 5;
-const FIELD = "flex h-5 items-center gap-1 rounded-sm bg-muted/50 px-1";
+const FIELD = "flex h-5 min-w-0 items-center bg-muted/50 px-1";
 
 /** 📏️ The height a preview takes before it has been measured. */
 export function blockListPreviewHeightV1(preview: BlockListPreview | undefined): number {
@@ -21,9 +21,9 @@ function marks(preview: BlockListPreview): React.ReactNode {
   switch (preview.control) {
     case "choice":
     case "choices":
-      return <span className="flex flex-col">{options.slice(0, SHOWN_OPTIONS).map((option, index) => <span key={index} className="flex h-5 items-center gap-1"><Icon icon={preview.control === "choice" ? "circle" : "square"} size="small" /><span className="truncate">{option}</span></span>)}{more}</span>;
+      return <span className="flex flex-col">{options.slice(0, SHOWN_OPTIONS).map((option, index) => <span key={index} className="flex h-5 min-w-0 items-center"><Icon icon={preview.control === "choice" ? "circle" : "square"} size="small" /><span className="truncate">{option}</span></span>)}{more}</span>;
     case "scale":
-      return <span className="flex gap-1">{options.slice(0, 11).map((option, index) => <span key={index} className={`${FIELD} justify-center`}>{option}</span>)}</span>;
+      return <span className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,1.75rem),1fr))]">{options.slice(0, 11).map((option, index) => <span key={index} className={`${FIELD} justify-center`}><span className="truncate">{option}</span></span>)}</span>;
     case "menu":
       return <span className={FIELD}><span className="min-w-0 flex-1 truncate">{preview.placeholder ?? options[0]}</span><Icon icon="chevron-down" size="small" /></span>;
     case "paragraph":
@@ -31,11 +31,11 @@ function marks(preview: BlockListPreview): React.ReactNode {
     case "toggle":
       return <Icon icon="square" size="small" />;
     case "slider":
-      return <span className="flex h-5 items-center"><span className="h-1 flex-1 rounded-sm bg-muted" /></span>;
+      return <span className="flex h-5 items-center"><span className="h-1 flex-1 bg-muted" /></span>;
     case "grid":
-      return <span className="flex flex-col gap-1">{options.slice(0, SHOWN_OPTIONS).map((option, index) => <span key={index} className={FIELD}>{option}</span>)}{more}</span>;
+      return <span className="flex min-w-0 flex-col">{options.slice(0, SHOWN_OPTIONS).map((option, index) => <span key={index} className={FIELD}><span className="truncate">{option}</span></span>)}{more}</span>;
     case "media":
-      return <span className={`${FIELD} h-16 justify-center`}><Icon icon="image" size="small" />{preview.placeholder}</span>;
+      return <span className={`${FIELD} h-16 justify-center`}><Icon icon="image" size="small" />{hint}</span>;
     case "signature":
       return <span className={`${FIELD} h-12 items-end`}><Icon icon="pencil" size="small" />{hint}</span>;
     default: {

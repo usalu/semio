@@ -151,7 +151,7 @@ async fn mounted_example_switch_replaces_a_document_edited_by_a_stroke() {
     let before = app.snapshot().expect("the booted demo");
     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
-    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None })).await;
+    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, press: None })).await;
     let edited = app.snapshot().expect("the edited demo");
     let expected = semio_s_artifact_raster_raster_editor::commands::set_active_example::example_document(demo).expect("the demo example");
     assert_ne!(edited, expected, "the stroke edits the demo");
@@ -189,9 +189,88 @@ async fn mounted_stroke_settles_within_a_frame_budget() {
     let ys: Vec<f64> = (0..20).map(|i| 60.5 + f64::from(i) * 4.0).collect();
     #[allow(unused_unsafe)]
     unsafe{std::env::set_var("SEMIO_STROKE_TRACE","1")};
-    let (turns, work, copied, millis) = mounted::dispatch_measured(&mut app, RasterCommand::PaintStroke(PaintStroke { layer_id: layer, tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None })).await;
+    let (turns, work, copied, millis) = mounted::dispatch_measured(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs, ys, phase: None, reason: None, press: None })).await;
     eprintln!("[stroke-latency] turns={turns} work_units={work} copied_bytes={copied} wall_ms={millis}");
     std::mem::forget(app);
+}
+
+/// 🖌️ A released stroke dispatched as a host dispatches it, with its arguments by name: the document changes, History gains
+/// one row and undo restores it. An argument the framework reserves for scrubbing would hold the edit instead.
+#[semio_framework_async_macros::async_test]
+async fn mounted_stroke_sent_with_its_arguments_is_one_undoable_edit() {
+    use semio_plugin::PluginApp;
+    use semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample;
+    let retire = semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
+    let mut app = mounted::mounted_app();
+    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
+    let before = app.snapshot().expect("the booted demo");
+    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+    let rows = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
+    let window = "raster-composite";
+    let mut meta = semio_plugin::artifact_app_laws::meta("local");
+    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_plugin::Terminology::Native) }.into());
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "paintStroke".into() };
+    let args = semio_framework_value::DslValue::from(&serde_json::json!({ "layerId": layer, "tool": "brush", "xs": [40.5, 60.5, 80.5, 100.5], "ys": [40.5, 60.5, 50.5, 70.5], "press": "press-1" }));
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy).await.expect("the released stroke dispatches");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the released stroke settles");
+    let edited = app.snapshot().expect("the painted demo");
+    assert_ne!(edited, before, "the released stroke edits the document");
+    retire(edited);
+    let painted = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
+    assert_eq!(painted, rows + 1, "one stroke, one history row");
+    mounted::history(&mut app, "undo").await;
+    let undone = app.snapshot().expect("the demo after undo");
+    assert_eq!(undone, before, "undo restores the pixels");
+    retire(undone);
+    retire(before);
+    std::mem::forget(app);
+}
+
+/// 🚫️ The stroke command names no argument the framework reserves for scrubbing a control.
+#[test]
+fn the_stroke_command_takes_no_reserved_scrub_argument() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json")).unwrap();
+    for reserved in ["gesture", "commit", "abort"] {
+        assert!(schema["properties"].get(reserved).is_none(), "{reserved} is a scrub argument");
+    }
+}
+
+/// 🖌️ One released brush stroke on the demo's first layer, dispatched as given: the document changes, History gains one
+/// row and undo restores the document.
+async fn released_stroke_is_one_undoable_edit(gesture: Option<String>) {
+    use semio_plugin::PluginApp;
+    use semio_s_artifact_raster_raster_editor::commands::{paint_stroke::PaintStroke, set_active_example::SetActiveExample};
+    let retire = semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
+    let mut app = mounted::mounted_app();
+    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
+    let before = app.snapshot().expect("the booted demo");
+    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+    let rows = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
+    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![40.5, 60.5, 80.5, 100.5], ys: vec![40.5, 60.5, 50.5, 70.5], phase: None, reason: None, press: gesture.clone() })).await;
+    let edited = app.snapshot().expect("the painted demo");
+    assert_ne!(edited, before, "gesture {gesture:?}: the released stroke edits the document");
+    retire(edited);
+    let painted = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
+    assert_eq!(painted, rows + 1, "gesture {gesture:?}: one stroke, one history row");
+    mounted::history(&mut app, "undo").await;
+    let undone = app.snapshot().expect("the demo after undo");
+    assert_eq!(undone, before, "gesture {gesture:?}: undo restores the pixels");
+    retire(undone);
+    retire(before);
+    std::mem::forget(app);
+}
+
+/// 🌐️ The arguments the browser sends at pointer up: a gesture and no phase.
+#[semio_framework_async_macros::async_test]
+async fn mounted_stroke_sent_as_the_browser_sends_it_is_one_undoable_edit() {
+    released_stroke_is_one_undoable_edit(Some("press-1".into())).await;
+}
+
+/// 🔬️ The control: the same stroke without a gesture, which takes no window transient.
+#[semio_framework_async_macros::async_test]
+async fn mounted_stroke_without_a_gesture_is_one_undoable_edit() {
+    released_stroke_is_one_undoable_edit(None).await;
 }
 
 //#endregion 🔖️MountedBoot
@@ -520,3 +599,71 @@ async fn raster_close_diagnosis_registered_add_layer_releases_all_owners() {
     for _ in 0..100000 {if app.close_terminal_is_empty(){break;}app.0.close_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).unwrap();semio_framework_async::yield_once().await;}
     assert!(app.close_terminal_is_empty(),"registered AddLayer closure must release all owners");
 }
+
+/// 🚷️ A refused action leaves nothing behind, whatever it was refused for: the next one runs and the instance lives,
+/// also after two refusals in a row.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_action_leaves_nothing_for_the_next_one() {
+    use semio_framework_value::DslValue;
+    let mut app = mounted::mounted_app();
+    let window = "raster-composite";
+    let mut meta = semio_plugin::artifact_app_laws::meta("local");
+    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let args = |value: serde_json::Value| Some(DslValue::from(&value));
+    let refusals = [
+        ("a missing argument", "setActiveExample", None),
+        ("a wrong argument type", "addLayer", args(serde_json::json!({ "kind": 7 }))),
+        ("an unknown action", "noSuchAction", None),
+    ];
+    let mut layers = app.snapshot().expect("snapshot").layers.len();
+    for first in &refusals {
+        for second in [None, Some(&refusals[0])] {
+            for (kind, action, given) in [Some(first), second].into_iter().flatten() {
+                let refused = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, given.clone(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
+                assert!(refused.is_err(), "{kind} is refused");
+            }
+            semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", args(serde_json::json!({ "kind": "pixel" })), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap_or_else(|failure| panic!("the action after {} runs: {failure:?}", first.0));
+            semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the layer is added");
+            layers += 1;
+            assert_eq!(app.snapshot().expect("snapshot").layers.len(), layers, "after {}", first.0);
+        }
+    }
+}
+
+/// 🕰️ An action made on a revision the document has left is refused and leaves nothing behind either.
+#[semio_framework_async_macros::async_test]
+async fn a_stale_action_leaves_nothing_for_the_next_one() {
+    use semio_framework_value::DslValue;
+    let mut app = mounted::mounted_app();
+    let window = "raster-composite";
+    let mut meta = semio_plugin::artifact_app_laws::meta("local");
+    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    let mut stale = meta.clone();
+    stale.expected_document_revision = Some("a revision this document never had".into());
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let pixel = || Some(DslValue::from(&serde_json::json!({ "kind": "pixel" })));
+    let before = app.snapshot().expect("snapshot").layers.len();
+    let refused = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", pixel(), &stale, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
+    assert!(refused.is_err(), "a stale action is refused");
+    for added in 1..=2 {
+        semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", pixel(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("the next action runs");
+        semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the layer is added");
+        assert_eq!(app.snapshot().expect("snapshot").layers.len(), before + added);
+    }
+}
+
+/// 🫧️ A filter draft paints its preview and hands the previewed document back: the composite renders twice and lives.
+#[semio_framework_async_macros::async_test]
+async fn a_composite_with_a_filter_draft_renders_and_retires_its_preview() {
+    use semio_s_artifact_raster_raster_editor::commands::{set_active_example::SetActiveExample, set_filter_kind::SetFilterKind, set_filter_parameter::SetFilterParameter};
+    let mut app = mounted::mounted_app();
+    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
+    mounted::dispatch(&mut app, RasterCommand::SetFilterKind(SetFilterKind { value: "blur".into() })).await;
+    mounted::dispatch(&mut app, RasterCommand::SetFilterParameter(SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(5.0) })).await;
+    for _ in 0..2 {
+        let composite = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
+        assert!(composite.contains("documentSync"), "the composite window publishes its document: {composite}");
+    }
+}
+

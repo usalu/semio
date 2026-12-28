@@ -47,7 +47,9 @@
     "puzzle5_grip_world": 1,
     "puzzle5_fastener": 1,
     "puzzle5_target_volume": 1,
-    "puzzle5_target_scale": 1
+    "puzzle5_target_scale": 1,
+    "puzzle5_kind_presentation_2d": 1,
+    "puzzle5_kind_presentation_3d": 1
   },
   "persistedFields": [
     "schema",
@@ -118,6 +120,8 @@
     "/targetVolumes/0/orientation/1",
     "/targetVolumes/0/orientation/2",
     "/targetVolumes/0/orientation/3",
-    "/kindCatalogsExtra/parts/0/grips/0/radius"
+    "/kindCatalogsExtra/parts/0/grips/0/radius",
+    "/kindCatalogsExtra/parts/0/grips/0/angle2d",
+    "/kindCatalogsExtra/parts/0/grips/0/radius2d"
   ]
 }

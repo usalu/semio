@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {readySidecarSilenceV1,readySilenceNoticeV1,readySilenceWatchV1,readyWorkerLivenessV1} from "../🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import fixture from "./🔣️.json" with {type:"json"};
 
 /** 💔️ Contract: a sidecar at work that misses `silentBeatsMaximum` beats is silent and restarted once per cooldown; a ready, absent or stopped one never is. */
 const P=schema.definitions.Policy.const,beat=P.statusHeartbeatMilliseconds,row=(state:string,age:number,ready=false)=>({ready,state,updatedMs:1_000_000-age});
@@ -57,7 +58,7 @@ test("worker liveness: a record is never trusted alone, the heartbeats of the ma
  expect(live(work(P.offlineMilliseconds-1),null).liveness).toBe("silent");
  expect(live(work(24*3_600_000),null).liveness).toBe("offline");
  expect(live(work(24*3_600_000),2_000).liveness).toBe("silent");
- expect(live({ready:true,state:"ready",updatedMs:now-24*3_600_000},2_000).liveness).toBe("ready");
+ expect(live({ready:true,state:"ready",updatedMs:now-24*3_600_000},2_000).liveness,"a fresh machine does not stand in for a readiness loop that stopped").toBe("silent");
  expect(live({ready:true,state:"ready",updatedMs:now-24*3_600_000},null).liveness).toBe("offline");
  expect(live({ready:false,state:"observing",updatedMs:now-5_000},500).liveness).toBe("idle");
  const refreshing=(age:number)=>({ready:true,state:"ready",refreshing:true,updatedMs:now-age});
@@ -82,4 +83,12 @@ test("worker liveness equals the independent Python oracle on seeded cases",()=>
  expect(expected.length).toBe(cases.length);
  cases.forEach((row,index)=>expect(readyWorkerLivenessV1({status:row.status,heartbeatMs:row.heartbeatMs,nowMs:row.nowMs}),JSON.stringify(row)).toEqual(expected[index]));
  expect(new Set(expected.map(row=>row.liveness)).size).toBe(6);
+});
+
+test("a worker whose readiness loop stopped is not ready, a slow healthy loop stays: the shared cases, as the independent oracle says",()=>{
+ const now=1_800_000_000_000,cases=fixture.stopped.map(row=>({status:{ready:true,state:"ready",updatedMs:now-row.recordAgeMs,beatMilliseconds:row.beatMs,...row.refreshing?{refreshing:true}:{}},heartbeatMs:now-row.heartbeatAgeMs,nowMs:now}));
+ const run=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py")],{input:cases.map(row=>JSON.stringify(row)).join("\n"),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const expected=run.stdout.split("\n").filter(Boolean).map(line=>(JSON.parse(line) as {liveness:string}).liveness);
+ fixture.stopped.forEach((row,index)=>{expect(readyWorkerLivenessV1(cases[index]!).liveness as string,row.name).toBe(row.liveness);expect(expected[index],row.name).toBe(row.liveness);});
 });

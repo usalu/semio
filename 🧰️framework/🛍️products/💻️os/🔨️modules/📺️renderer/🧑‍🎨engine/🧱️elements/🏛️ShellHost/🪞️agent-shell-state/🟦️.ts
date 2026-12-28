@@ -4,7 +4,7 @@ import { defaultShellState, keybindingOwner } from "@semio-tech/framework/shell"
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import type { DockSkeleton, DockTabSkeleton, PersistedAnchor } from "@semio-tech/framework";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
-import type { ShellState as ShellStore } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+import { actionStageAddress, type ShellState as ShellStore } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
 import { findPanelTabInDock, findPanelTabPath, type PanelDock, type PanelTabNode } from "@semio-tech/ui-react";
 import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
@@ -123,10 +123,10 @@ export function projectShellStateV1(view: AgentShellViewV1): ShellState {
   const appLabels = Object.fromEntries(
     Object.entries(windowUi.appLabelsOverlay).flatMap(([group, labels]) => Object.entries(labels as Readonly<Record<string, string>>).map(([id, text]) => [`${group.endsWith(APP_LABEL_GROUP_SUFFIX) ? group.slice(0, -APP_LABEL_GROUP_SUFFIX.length) : group}.${id}`, text])),
   );
-  const stagedActionArgs: ShellState["stagedActionArgs"] = {};
+  const stagedActionArgs: ShellState["stagedActionArgs"] = Object.create(null);
   for (const [key, args] of Object.entries(actionPane.stagedArgsByKey)) {
-    const separator = key.lastIndexOf(":");
-    (stagedActionArgs[key.slice(0, separator)] ??= {})[key.slice(separator + 1)] = { ...args };
+    const [windowId, actionId] = actionStageAddress(key);
+    (stagedActionArgs[windowId] ??= Object.create(null))[actionId] = { ...args };
   }
   return {
     ...defaultShellState(),
@@ -194,8 +194,7 @@ export function projectShellStateV1(view: AgentShellViewV1): ShellState {
 const idFault = (ok: boolean): string | null => (ok ? null : AGENT_SHELL_TARGET_FAULT);
 
 /** ⚙️ Moves the real chrome for one command; `null` on success, else the fault the gateway reports. */
-export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShellHostV1): string | null {
-  const view = host.view();
+export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShellHostV1, view = host.view()): string | null {
   const { dispatch } = host;
   const empty = (value: string): boolean => value.trim().length === 0;
   const windowKindOf = (windowId: string): string | null => {

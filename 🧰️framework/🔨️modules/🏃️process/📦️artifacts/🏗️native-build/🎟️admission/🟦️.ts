@@ -461,7 +461,7 @@ const admissionSwappingV1 = (rate: number | null | undefined): boolean => (rate 
 
 /** 📈️ What the broker needs of the host to grow a parent grant: the memory facts of this machine now (`local`, `undefined` when unknown), those of the other machines of the fleet (`fleet`, `undefined` when unknown) and `acquire`, which books `extraMegabytes` more beside the grant in the fair queue of the host capacity gate, waits at most `waitMilliseconds`, ends at once when `signal` aborts and returns the booking to give back (`release`) or why there is none.
  * @see ./🏔️ceiling/🟦️.ts (`decideGrantGrowthV1`) */
-export type GrantGrowthPortV1 = Readonly<{ local: () => GrowthHostV1 | undefined; fleet: () => readonly GrowthHostV1[] | undefined; acquire: (request: Readonly<{ unit: string; extraMegabytes: number; floorMegabytes?: number; signal: AbortSignal; waitMilliseconds: number; write: (line: string) => void; recalculate?: () => number; retry?: Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}> }>) => Promise<Readonly<{ granted: true; release: () => void; megabytes?: number; revoked?: AbortSignal }> | Readonly<{ granted: false; reason: "timeout" | "cancelled" | "authentication"; queuedMegabytes?: number }>> }>;
+export type GrantGrowthPortV1 = Readonly<{ local: () => GrowthHostV1 | undefined; fleet: () => readonly GrowthHostV1[] | undefined; acquire: (request: Readonly<{ unit: string; extraMegabytes: number; floorMegabytes?: number; signal: AbortSignal; waitMilliseconds: number; write: (line: string) => void; recalculate?: () => number; retry?: Readonly<{waitMilliseconds:number;queuedMegabytes:number;queuedSinceMs?:number;valid:()=>boolean}> }>) => Promise<Readonly<{ granted: true; release: () => void; megabytes?: number; revoked?: AbortSignal }> | Readonly<{ granted: false; reason: "timeout" | "cancelled" | "authentication"; queuedMegabytes?: number; queuedSinceMs?:number }>> }>;
 
 /** 🧱️ The most memory reservations can ever hold on a machine of `totalMegabytes` under the host-capacity policy of the build (its total less the free-memory floor and the interactive reserve, times the share reservations may take): a unit whose peak is above it never runs there, whatever else is idle.
  * @see ./🏔️ceiling/🟦️.ts (`hostHoldableMegabytesV1`) */
@@ -749,8 +749,8 @@ type Entry = { firstAskedMs: number; serial?: boolean; heavy?: boolean; grown?: 
 type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; reason?: string; buildScriptOutput?: string }>;
 
 /** 📏️ The recorded peak of an authored unit class (`unitPeakClasses`), in bytes: the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget. */
-export function recordedUnitPeakBytesV1(request: Pick<AdmitRequestV1, "package" | "crate" | "crateTypes">): number | undefined {
-  const megabytes = cargoRecordedPeakMegabytesV1(request.package, request.crate, request.crateTypes);
+export function recordedUnitPeakBytesV1(request: Pick<AdmitRequestV1, "package" | "crate" | "crateTypes"> & Partial<Pick<AdmitRequestV1,"target">>, profile?:string): number | undefined {
+  const megabytes = cargoRecordedPeakMegabytesV1(request.package, request.crate, request.crateTypes, request.target !== undefined && profile !== undefined ? {target:request.target,profile} : undefined);
   return megabytes === undefined ? undefined : megabytes * 1048576;
 }
 
@@ -1050,7 +1050,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const ownRows = componentFinal && !history.length ? (options.history.get(key) ?? []).filter(trustedObservationV1) : [], cold = !history.length && !sibling.length && !componentFinal;
     const forecast = predictPeakBytesV1((history.length ? history : sibling.length ? sibling : ownRows).map((row) => row.peakRssBytes), { kloc: cold ? kloc : 0, component: componentFinal ? componentPeaks.get(componentPeakKey)! : null, lean: ["off", "false"].includes(unitKeyLtoV1(key) ?? ""), external: externalSourceV1(request.source), budgetBytes: cold ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : undefined });
     const sized = cold ? classCeilingBytesV1(key, forecast, options.history) : forecast;
-    const recorded = recordedUnitPeakBytesV1(request), predicted = !history.length && strictNativeLinkV1(request) ? Math.max(sized, recorded === undefined ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : predictPeakBytesV1([recorded], { kloc: 0, component: null })) : sized;
+    const recorded = recordedUnitPeakBytesV1(request,historyProfile), predicted = !history.length && strictWasmLinkV1(request) && recorded !== undefined ? predictPeakBytesV1([recorded,...ownRows.map(row=>row.peakRssBytes)], {kloc:0,component:null}) : !history.length && strictNativeLinkV1(request) ? Math.max(sized, recorded === undefined ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : predictPeakBytesV1([recorded], { kloc: 0, component: null })) : sized;
     const coldWarning = history.length || sibling.length || componentFinal || coldWarned.has(key) ? null : coldBudgetWarningV1(ADMISSION_POLICY_V1.unitCeiling, key, predicted);
     if (coldWarning) { coldWarned.add(key); options.log?.(`[native-build] ${coldWarning}`); }
     progress.stage = "warden";

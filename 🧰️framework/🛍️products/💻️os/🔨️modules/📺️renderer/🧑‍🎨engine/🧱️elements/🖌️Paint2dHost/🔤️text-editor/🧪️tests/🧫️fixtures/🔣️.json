@@ -1,4 +1,10 @@
 {
+  "composition": {
+    "initial": "Before ",
+    "draft": "Before 漢字",
+    "closes": ["pointer", "blur", "control-enter", "meta-enter"],
+    "cancel": "Escape"
+  },
   "boxes": [
     { "value": "", "align": "start", "expected": { "rows": 1, "columns": 8, "width": null, "shift": 0 } },
     { "value": "Hallo\nWelt, schöne Grüße", "align": "center", "expected": { "rows": 2, "columns": 19, "width": null, "shift": 0.5 } },

@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/os/extension-store-groups.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roster",
+    "groups",
+    "failures"
+  ],
+  "properties": {
+    "roster": {
+      "$ref": "https://semio.tech/schema/os/extension-store-roster.json"
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extensionId",
+          "packageHash",
+          "tags",
+          "dependencies"
+        ],
+        "properties": {
+          "extensionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "packageHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 256,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 256,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pluginId",
+                "version"
+              ],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "version": {
+                  "type": "string",
+                  "pattern": "^=[0-9]+\\.[0-9]+\\.[0-9]+$",
+                  "maxLength": 256
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extensionId",
+          "packageHash",
+          "error"
+        ],
+        "properties": {
+          "extensionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "packageHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      }
+    }
+  }
+}

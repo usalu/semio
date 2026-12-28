@@ -107,7 +107,7 @@ test("sealed CAS hands authenticated bytes to Content without a whole-body copy"
    stop.abort(reason);await expect(it.next()).rejects.toBe(reason);continue;
   }
   if(row.mode==="cancel"){
-   await it.return?.();expect((await it.next()).done).toBe(true);continue;
+   await it.return?.(undefined);expect((await it.next()).done).toBe(true);continue;
   }
   const tally=[first.byteLength],hash=createHash("sha256").update(first);
   first.fill(0);

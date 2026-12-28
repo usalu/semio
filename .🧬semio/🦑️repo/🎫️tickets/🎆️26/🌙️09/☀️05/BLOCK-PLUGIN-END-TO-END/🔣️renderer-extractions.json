@@ -1,0 +1,70 @@
+{
+  "marquee": [
+    {
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        2,
+        2
+      ],
+      "zoom": 1,
+      "mode": "replace",
+      "selected": true,
+      "expect": "deselect"
+    },
+    {
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        2,
+        2
+      ],
+      "zoom": 2,
+      "mode": "replace",
+      "selected": true,
+      "expect": "select"
+    },
+    {
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        0,
+        0
+      ],
+      "zoom": 1,
+      "mode": "add",
+      "selected": true,
+      "expect": "ignore"
+    },
+    {
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        3,
+        0
+      ],
+      "zoom": 1,
+      "mode": "replace",
+      "selected": false,
+      "expect": "ignore"
+    }
+  ],
+  "group": {
+    "sample": "frame-a",
+    "order": [
+      "stage:a",
+      "stage:b",
+      "present:a",
+      "present:b",
+      "published"
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Thick line cases",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "polygon": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "minItems": 1
+    }
+  },
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "points",
+          "closed",
+          "half",
+          "cap",
+          "join",
+          "miterLimit",
+          "probes",
+          "rectangles",
+          "lassos"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "$ref": "#/$defs/polygon"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "half": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "cap": {
+            "enum": [
+              "butt",
+              "round",
+              "square"
+            ]
+          },
+          "join": {
+            "enum": [
+              "miter",
+              "round",
+              "bevel"
+            ]
+          },
+          "miterLimit": {
+            "type": "number",
+            "minimum": 1
+          },
+          "probes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "point",
+                "inside"
+              ],
+              "properties": {
+                "point": {
+                  "$ref": "#/$defs/point"
+                },
+                "inside": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "rectangles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "min",
+                "max",
+                "meets"
+              ],
+              "properties": {
+                "min": {
+                  "$ref": "#/$defs/point"
+                },
+                "max": {
+                  "$ref": "#/$defs/point"
+                },
+                "meets": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "lassos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "polygon",
+                "inside"
+              ],
+              "properties": {
+                "polygon": {
+                  "$ref": "#/$defs/polygon"
+                },
+                "inside": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

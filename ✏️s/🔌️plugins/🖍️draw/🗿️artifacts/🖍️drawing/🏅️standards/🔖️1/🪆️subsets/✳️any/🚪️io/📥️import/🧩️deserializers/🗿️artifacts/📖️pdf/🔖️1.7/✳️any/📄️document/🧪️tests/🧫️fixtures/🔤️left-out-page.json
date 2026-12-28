@@ -1,0 +1,6 @@
+{
+ "pdf": "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 5 0 R >>\nendobj\n4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 0 100] /Contents 5 0 R >>\nendobj\n5 0 obj\n<< /Length 15 >>\nstream\n0 0 10 10 re\nf\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000121 00000 n \n0000000208 00000 n \n0000000293 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n357\n%%EOF\n",
+ "pages": 1,
+ "en": "Not imported from the PDF file: pages left out (over the object limit or unreadable) ×1.",
+ "de": "Nicht aus der PDF-Datei übernommen: ausgelassene Seiten (über der Objektgrenze oder unlesbar) ×1."
+}

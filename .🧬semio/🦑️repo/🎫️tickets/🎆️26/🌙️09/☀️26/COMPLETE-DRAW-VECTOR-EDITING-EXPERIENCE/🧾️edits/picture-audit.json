@@ -1,0 +1,52 @@
+{
+  "plan": "🖼️picture-transfer.md",
+  "owner": "main session",
+  "after": [
+    "picture-metadata",
+    "picture-original"
+  ],
+  "complete": true,
+  "decision": "NEEDS THE USER'S DECISION: changes what the agent oversight log keeps. Not part of phase B and not in the apply order of check-all-plans.py.",
+  "edits": [
+    {
+      "id": "A1",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📒️audit/🦀️.rs",
+      "find": "pub fn redact_input(input: &serde_json::Value, sensitive_keys: &[&str]) -> serde_json::Value {\n    match input {",
+      "replace": "pub fn redact_input(input: &serde_json::Value, sensitive_keys: &[&str]) -> serde_json::Value {\n    if let Some(record) = pictures::picture_record(input) {\n        return record;\n    }\n    match input {"
+    },
+    {
+      "id": "A2",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📒️audit/🦀️.rs",
+      "find": "/// 🧼️ Recursively replaces the VALUE",
+      "replace": "#[path = \"🖼️pictures/🦀️.rs\"]\nmod pictures;\npub use pictures::{redact_error, redact_message};\n\n/// 🧼️ Recursively replaces the VALUE"
+    },
+    {
+      "id": "A3",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🦀️.rs",
+      "find": "hash_input, redact_input};",
+      "replace": "hash_input, redact_error, redact_input};"
+    },
+    {
+      "id": "A4",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🦀️.rs",
+      "find": "            outcome: outcome.to_string(),\n            error,\n            duration_ms: 0,\n",
+      "replace": "            outcome: outcome.to_string(),\n            error: error.map(redact_error),\n            duration_ms: 0,\n"
+    },
+    {
+      "id": "A5",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧱️foundation/🦀️.rs",
+      "find": "#[path = \"../📒️audit/🧪️tests/🔬️quick/🦀️.rs\"]\npub mod audit_quick;\n",
+      "replace": "#[path = \"../📒️audit/🧪️tests/🔬️quick/🦀️.rs\"]\npub mod audit_quick;\n\n#[cfg(test)]\n#[path = \"../📒️audit/🧪️tests/🕵️picture-bytes/🦀️.rs\"]\nmod audit_picture_bytes;\n"
+    },
+    {
+      "id": "A6",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧱️foundation/📦️packages/🦀️rust/Cargo.toml",
+      "find": "semio-framework-dispatch-macros = { path = \"../../../../../../../🔨️modules/🔀️dispatch/📦️packages/🦀️rust\" }\n",
+      "replace": "semio-framework-dispatch-macros = { path = \"../../../../../../../🔨️modules/🔀️dispatch/📦️packages/🦀️rust\" }\nsemio-framework-io-base64 = { path = \"../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust\" }\nsemio-framework-pixels = { path = \"../../../../../../../🔨️modules/🔲️pixels/📦️packages/🦀️rust\" }\n",
+      "note": "Cargo.lock gains the two workspace-internal edges."
+    }
+  ],
+  "moves": [],
+  "deletes": [],
+  "open": []
+}

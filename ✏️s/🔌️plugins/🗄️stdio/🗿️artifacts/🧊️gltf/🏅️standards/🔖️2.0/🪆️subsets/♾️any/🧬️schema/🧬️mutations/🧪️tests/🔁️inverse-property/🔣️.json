@@ -1,0 +1,557 @@
+{
+ "document": {
+  "asset": {
+   "version": "2.0",
+   "generator": "g",
+   "copyright": "c",
+   "minVersion": "2.0",
+   "extensions": {
+    "VENDOR_a": {}
+   },
+   "extras": 1
+  },
+  "scene": 0,
+  "scenes": [
+   {
+    "name": "one",
+    "nodes": [
+     0,
+     4
+    ],
+    "extras": {
+     "note": 1
+    },
+    "extensions": {
+     "VENDOR_x": {
+      "a": 1
+     }
+    }
+   },
+   {
+    "nodes": [
+     5
+    ]
+   },
+   {}
+  ],
+  "nodes": [
+   {
+    "name": "root",
+    "children": [
+     1,
+     2
+    ],
+    "translation": [
+     1,
+     0,
+     0
+    ],
+    "mesh": 0,
+    "skin": 0,
+    "weights": [
+     0.5,
+     0.25
+    ],
+    "extensions": {
+     "MSFT_lod": {
+      "ids": [
+       2
+      ]
+     },
+     "EXT_mesh_gpu_instancing": {
+      "attributes": {
+       "TRANSLATION": 1
+      }
+     },
+     "KHR_lights_punctual": {
+      "light": 0
+     }
+    },
+    "extras": {
+     "k": 1
+    }
+   },
+   {
+    "name": "matrix",
+    "matrix": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "camera": 0,
+    "children": [
+     3
+    ]
+   },
+   {
+    "name": "lod",
+    "mesh": 1
+   },
+   {
+    "name": "leaf",
+    "camera": 1,
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "name": "joint"
+   },
+   {}
+  ],
+  "meshes": [
+   {
+    "name": "m0",
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0,
+       "NORMAL": 1
+      },
+      "indices": 2,
+      "material": 0,
+      "mode": 4,
+      "targets": [
+       {
+        "POSITION": 0,
+        "NORMAL": 1
+       },
+       {
+        "POSITION": 1
+       }
+      ],
+      "extensions": {
+       "KHR_materials_variants": {
+        "mappings": [
+         {
+          "material": 1,
+          "variants": [
+           0
+          ]
+         }
+        ]
+       },
+       "KHR_draco_mesh_compression": {
+        "bufferView": 1,
+        "attributes": {}
+       }
+      },
+      "extras": {
+       "p": 1
+      }
+     },
+     {
+      "attributes": {
+       "POSITION": 0
+      }
+     }
+    ],
+    "weights": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "extras": {
+     "note": 1
+    },
+    "extensions": {
+     "VENDOR_x": {
+      "a": 1
+     }
+    }
+   },
+   {
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0,
+       "NORMAL": 1
+      },
+      "indices": 2,
+      "material": 1,
+      "mode": 4,
+      "targets": [
+       {
+        "POSITION": 0,
+        "NORMAL": 1
+       },
+       {
+        "POSITION": 1
+       }
+      ],
+      "extensions": {
+       "KHR_materials_variants": {
+        "mappings": [
+         {
+          "material": 2,
+          "variants": [
+           0
+          ]
+         }
+        ]
+       },
+       "KHR_draco_mesh_compression": {
+        "bufferView": 1,
+        "attributes": {}
+       }
+      },
+      "extras": {
+       "p": 1
+      }
+     }
+    ]
+   },
+   {
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0
+      }
+     }
+    ]
+   }
+  ],
+  "materials": [
+   {
+    "name": "absent",
+    "normalTexture": {
+     "index": 0,
+     "scale": 2
+    },
+    "occlusionTexture": {
+     "index": 0,
+     "strength": 0.5
+    },
+    "emissiveTexture": {
+     "index": 1
+    }
+   },
+   {
+    "name": "spelled",
+    "pbrMetallicRoughness": {}
+   },
+   {
+    "name": "invalid",
+    "pbrMetallicRoughness": {
+     "baseColorFactor": [
+      2,
+      -1,
+      0,
+      1
+     ],
+     "metallicFactor": 7,
+     "roughnessFactor": -2,
+     "baseColorTexture": {
+      "index": 0
+     },
+     "metallicRoughnessTexture": {
+      "index": 1
+     }
+    },
+    "emissiveFactor": [
+     9,
+     0,
+     0
+    ],
+    "alphaMode": "MASK",
+    "alphaCutoff": -1,
+    "doubleSided": true,
+    "extras": {
+     "note": 1
+    },
+    "extensions": {
+     "VENDOR_x": {
+      "a": 1
+     }
+    }
+   },
+   {}
+  ],
+  "textures": [
+   {
+    "source": 0,
+    "sampler": 0,
+    "name": "t"
+   },
+   {
+    "sampler": 1,
+    "extensions": {
+     "EXT_texture_webp": {
+      "source": 1
+     }
+    }
+   },
+   {}
+  ],
+  "images": [
+   {
+    "bufferView": 2,
+    "mimeType": "image/png",
+    "name": "i"
+   },
+   {
+    "uri": "a.webp",
+    "mimeType": "image/webp"
+   },
+   {
+    "uri": "both.png",
+    "bufferView": 2
+   },
+   {}
+  ],
+  "samplers": [
+   {
+    "wrapS": 1234,
+    "wrapT": 1,
+    "magFilter": 5,
+    "minFilter": 6,
+    "name": "bad"
+   },
+   {},
+   {
+    "magFilter": 9728
+   }
+  ],
+  "cameras": [
+   {
+    "type": "perspective",
+    "perspective": {
+     "yfov": 0,
+     "znear": -1,
+     "zfar": -2
+    },
+    "name": "bad"
+   },
+   {
+    "type": "orthographic",
+    "orthographic": {
+     "xmag": 0,
+     "ymag": 0,
+     "zfar": 0,
+     "znear": 0
+    }
+   },
+   {
+    "type": "perspective",
+    "perspective": {
+     "yfov": 1,
+     "znear": 0.1
+    }
+   }
+  ],
+  "accessors": [
+   {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 1,
+    "type": "VEC3",
+    "name": "a"
+   },
+   {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 1,
+    "type": "VEC3"
+   },
+   {
+    "bufferView": 0,
+    "componentType": 5123,
+    "count": 3,
+    "type": "SCALAR"
+   },
+   {
+    "componentType": 5126,
+    "count": 2,
+    "type": "MAT4"
+   },
+   {
+    "componentType": 5126,
+    "count": 1,
+    "type": "SCALAR"
+   }
+  ],
+  "bufferViews": [
+   {
+    "buffer": 0,
+    "byteLength": 12,
+    "name": "v"
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 12,
+    "byteLength": 4
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 16,
+    "byteLength": 4,
+    "extensions": {
+     "EXT_meshopt_compression": {
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 4,
+      "byteStride": 4,
+      "count": 1,
+      "mode": "ATTRIBUTES"
+     }
+    }
+   },
+   {
+    "buffer": 0,
+    "byteLength": 4
+   }
+  ],
+  "buffers": [
+   {
+    "byteLength": 24,
+    "name": "b"
+   },
+   {
+    "byteLength": 16,
+    "uri": "data:application/octet-stream;base64,AAECAwQFBgcICQoLDA0ODw=="
+   },
+   {
+    "byteLength": 8
+   }
+  ],
+  "skins": [
+   {
+    "joints": [
+     4,
+     4
+    ],
+    "skeleton": 4,
+    "inverseBindMatrices": 3,
+    "name": "s"
+   },
+   {
+    "joints": [
+     5
+    ]
+   }
+  ],
+  "animations": [
+   {
+    "name": "walk",
+    "channels": [
+     {
+      "sampler": 0,
+      "target": {
+       "node": 4,
+       "path": "translation"
+      }
+     },
+     {
+      "sampler": 0,
+      "target": {
+       "node": 4,
+       "path": "translation"
+      }
+     },
+     {
+      "sampler": 0,
+      "target": {
+       "path": "scale",
+       "extensions": {
+        "KHR_animation_pointer": {
+         "pointer": "/materials/1/emissiveFactor"
+        }
+       }
+      }
+     }
+    ],
+    "samplers": [
+     {
+      "input": 4,
+      "output": 0
+     },
+     {
+      "input": 4,
+      "output": 1,
+      "interpolation": "STEP"
+     }
+    ]
+   },
+   {
+    "channels": [],
+    "samplers": []
+   }
+  ],
+  "extensionsUsed": [
+   "KHR_lights_punctual",
+   "VENDOR_x",
+   "VENDOR_y"
+  ],
+  "extensionsRequired": [
+   "VENDOR_x",
+   "VENDOR_y"
+  ],
+  "extensions": {
+   "KHR_lights_punctual": {
+    "lights": [
+     {
+      "type": "point"
+     }
+    ]
+   }
+  },
+  "extras": [
+   1,
+   2
+  ]
+ },
+ "buffers": {
+  "0": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23
+  ],
+  "2": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ }
+}

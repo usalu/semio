@@ -1,4 +1,5 @@
-//! 🔍️ Localized selection properties and foreground controls through semantic commands.
+//! 🔍️ Localized selection properties and foreground controls through semantic commands, and the image panel of the
+//! document-wide settings, which no layer selection hides.
 use crate::config::RasterConfig;
 use crate::terminology::RasterPlayLabels;
 use crate::{raster_action, ui_label, ui_value_list, ui_value_map, ui_value_text};
@@ -37,9 +38,43 @@ mod parameters;
 mod size;
 #[path = "🔤️content/🦀️.rs"]
 mod content;
+#[path = "🖊️stroke/🦀️.rs"]
+mod stroke;
 
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_INSPECTION_ID.into()), label: LocalizedLabel::native("Inspection", "Inspektion"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_PROPERTIES.into()), children: Vec::new() }
+}
+
+pub const RASTER_PLAY_BODY_ARRANGE: &str = "raster.play.arrange";
+pub const RASTER_PLAY_ARRANGE_TAB_ID: &str = "raster.panel.arrange";
+
+/// 📐️ The tab of the placement, the mask and the layer actions of the selection.
+pub fn arrange_definition() -> PanelTabDefinition {
+    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_ARRANGE_TAB_ID.into()), label: LocalizedLabel::native("Arrange", "Anordnen"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_ARRANGE.into()), children: Vec::new() }
+}
+
+pub const RASTER_PLAY_BODY_SELECTION: &str = "raster.play.selection";
+pub const RASTER_PLAY_SELECTION_TAB_ID: &str = "raster.panel.selection";
+
+/// 🪄️ The tab of the pixel selection and the strokes drawn along it.
+pub fn selection_definition() -> PanelTabDefinition {
+    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_SELECTION_TAB_ID.into()), label: LocalizedLabel::native("Selection", "Auswahl"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_SELECTION.into()), children: Vec::new() }
+}
+
+pub const RASTER_PLAY_BODY_FILTER: &str = "raster.play.filter";
+pub const RASTER_PLAY_FILTER_TAB_ID: &str = "raster.panel.filter";
+
+/// 🎛️ The tab of the filters and pixel operations of the selected pixel layer.
+pub fn filter_definition() -> PanelTabDefinition {
+    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_FILTER_TAB_ID.into()), label: LocalizedLabel::native("Filters", "Filter"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_FILTER.into()), children: Vec::new() }
+}
+
+pub const RASTER_PLAY_BODY_COLORS: &str = "raster.play.colors";
+pub const RASTER_PLAY_COLORS_TAB_ID: &str = "raster.panel.colors";
+
+/// 🎨️ The tab of the foreground, background and swatch colours.
+pub fn colors_definition() -> PanelTabDefinition {
+    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_COLORS_TAB_ID.into()), label: LocalizedLabel::native("Colors", "Farben"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_COLORS.into()), children: Vec::new() }
 }
 
 fn capacity() -> PluginAssemblyError { PluginAssemblyError::new("raster.inspector.capacity", "Raster inspection exceeds its UI capacity") }
@@ -51,6 +86,7 @@ fn value(layer: &RasterLayerNode, field: &str, document: &RasterDocument) -> Str
         "visible" => layer_visible(layer).to_string(),
         "locked" => layer_locked(layer).to_string(),
         "clipping" => { let (RasterLayerNode::Pixel { clipping, .. } | RasterLayerNode::Group { clipping, .. } | RasterLayerNode::Adjustment { clipping, .. }) = layer; clipping.to_string() }
+        "alphaLocked" => matches!(layer, RasterLayerNode::Pixel { alpha_locked: true, .. }).to_string(),
         "opacity" => layer_opacity(layer).to_string(),
         "blendMode" => layer_blend_mode(layer).name().into(),
         "transformScaleX"|"transformScaleY"|"transformRotation"|"transformShearX"=>{
@@ -96,7 +132,7 @@ fn field_row(field: &str, label: LabelText, selected: &[&RasterLayerNode], label
     let (action, args) = raster_action("patchLayers", Some(args))?;
     let args = args.ok_or_else(capacity)?;
     let id = format!("{ROOT}.{field}.input");
-    let mut control = if matches!(field, "locked" | "visible" | "clipping" | "maskPresent" | "maskEnabled" | "maskInvert" | "maskLinked") {
+    let mut control = if matches!(field, "locked" | "visible" | "clipping" | "alphaLocked" | "maskPresent" | "maskEnabled" | "maskInvert" | "maskLinked") {
         ui::toggle(initial == "true").try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Change, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?
     } else if field == "blendMode" {
         let mut input = ui::select(text(if mixed { "" } else { &initial })?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?;
@@ -168,7 +204,8 @@ fn adjustment_rows(document: &RasterDocument, selected: &[&RasterLayerNode], lab
     let stated = |layer: &RasterLayerNode, name: &str| match layer { RasterLayerNode::Adjustment { params, .. } => params.get(name).cloned(), _ => None };
     let first = |name: &str| stated(selected[0], name);
     let mixed = |name: &str| selected.iter().skip(1).any(|layer| stated(layer, name) != stated(selected[0], name));
-    let editor = parameters::Editor { kind, prefix: ROOT, stated: &first, mixed: &mixed, bind: &bind, enabled, live: true, labels };
+    let targets: Vec<&str> = selected.iter().map(|layer| layer_node_id(layer)).collect();
+    let editor = parameters::Editor { kind, prefix: ROOT, stated: &first, mixed: &mixed, bind: &bind, layers: &targets, enabled, live: true, labels };
     rows.extend(editor.rows()?);
     if let [layer] = selected {
         let channel = first("channel").and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
@@ -179,44 +216,37 @@ fn adjustment_rows(document: &RasterDocument, selected: &[&RasterLayerNode], lab
     Ok(())
 }
 
-pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
-    let selected: Vec<_> = selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect();
-    let painting_mask = runtime.paint_target == "mask";
-    let mut rows = Vec::new();
-    let mut transform_rows = Vec::new();
-    let mut mask_rows = Vec::new();
-    let mut action_rows = Vec::new();
-    let mut move_source = None;
-    let mut groups = Vec::new();
-    let mut operation_rows = Vec::new();
-    let mut filter_rows = Vec::new();
-    let mut parameter_rows = Vec::new();
-    if let [layer] = selected[..] {
-        if operations::drafting(document, runtime, layer) {
-            let draft = operations::filter(document, runtime, layer, labels)?;
-            return PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.filter"), Some(ui_label(labels.filter.as_str())?), true, semio_plugin::ui_node_list(draft.into_iter().map(Ok))?)?.build();
+/// 🧺️ The tree of one tab: a section per non-empty group of rows, else one row saying what the tab needs.
+fn tab(sections: Vec<(&str, LabelText, Vec<BuiltNode>)>, hint: LabelText) -> UiAssemblyResult<BuiltNode> {
+    let mut tree = PanelTreeBuilder::new(ROOT)?;
+    let empty = sections.iter().all(|(_, _, rows)| rows.is_empty());
+    for (key, label, rows) in sections {
+        if empty {
+            let row = ui::tree_item(ui_label(hint.as_str())?).try_id(format!("{ROOT}.{key}.hint")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
+            return tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list([Ok(row)])?)?.build();
+        }
+        if !rows.is_empty() {
+            tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(rows.into_iter().map(Ok))?)?;
         }
     }
+    tree.build()
+}
+
+fn chosen<'a>(document: &'a RasterDocument, selected_ids: &[String]) -> Vec<&'a RasterLayerNode> {
+    selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect()
+}
+
+/// 🔍️ The inspection tab: what the selected layers are, their content and their adjustment.
+pub fn render(document: &RasterDocument, _runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let selected = chosen(document, selected_ids);
+    let mut rows = Vec::new();
+    let mut parameter_rows = Vec::new();
     if !selected.is_empty() {
         for (field, label) in [("name", labels.name), ("visible", labels.visible), ("locked", labels.locked), ("clipping", labels.clipping_mask), ("opacity", labels.opacity), ("blendMode", labels.blend_mode)] {
             rows.push(field_row(field, label, &selected, labels, document)?);
         }
-        if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })) {
-            transform_rows.push(field_row("transformX",labels.position_x,&selected,labels,document)?);
-            transform_rows.push(field_row("transformY",labels.position_y,&selected,labels,document)?);
-            for (field,label) in [("transformScaleX",labels.scale_x),("transformScaleY",labels.scale_y),("transformRotation",labels.rotation),("transformShearX",labels.shear_x),("transformSkewY",labels.skew_vertically)] {transform_rows.push(field_row(field,label,&selected,labels,document)?);}
-            transform_rows.extend(size::transform_options(runtime, labels)?);
-            mask_rows.push(field_row("maskPresent", labels.mask_present, &selected, labels, document)?);
-            if selected.iter().all(|layer| value(layer, "maskPresent", document) == "true") {
-                mask_rows.push(field_row("maskEnabled", labels.mask_enabled, &selected, labels, document)?);
-                if painting_mask {
-                    mask_rows.push(field_row("maskInvert", labels.mask_invert, &selected, labels, document)?);
-                    mask_rows.push(field_row("maskLinked", labels.mask_linked, &selected, labels, document)?);
-                    for (field,label) in [("maskX",labels.mask_x),("maskY",labels.mask_y),("maskScaleX",labels.mask_scale_x),("maskScaleY",labels.mask_scale_y),("maskRotation",labels.mask_rotation),("maskShearX",labels.mask_shear_x),("maskWidth",labels.mask_width),("maskHeight",labels.mask_height)] {
-                        mask_rows.push(field_row(field,label,&selected,labels,document)?);
-                    }
-                }
-            }
+        if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
+            rows.push(field_row("alphaLocked", labels.alpha_lock, &selected, labels, document)?);
         }
         adjustment_rows(document, &selected, labels, &mut parameter_rows)?;
         if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
@@ -228,11 +258,37 @@ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &
             content::rows(layer_node_id(layer), held, enabled, labels, &mut rows)?;
         }
     }
-    if selected.len()==1 {
-        operation_rows = operations::render(document, runtime, selected[0], labels)?;
-        if !painting_mask {
-            filter_rows = operations::filter(document, runtime, selected[0], labels)?;
+    tab(vec![("properties", labels.inspection, rows), ("adjustment", labels.adjustment_layer, parameter_rows)], labels.inspect_hint)
+}
+
+/// 📐️ The arrange tab: transform and mask of the selected layers, then the actions on them and the groups they can move into.
+pub fn render_arrange(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let selected = chosen(document, selected_ids);
+    let mut transform_rows = Vec::new();
+    let mut mask_rows = Vec::new();
+    let mut action_rows = Vec::new();
+    let mut move_source = None;
+    let mut groups = Vec::new();
+    if !selected.is_empty() {
+        if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })) {
+            transform_rows.push(field_row("transformX",labels.position_x,&selected,labels,document)?);
+            transform_rows.push(field_row("transformY",labels.position_y,&selected,labels,document)?);
+            for (field,label) in [("transformScaleX",labels.scale_x),("transformScaleY",labels.scale_y),("transformRotation",labels.rotation),("transformShearX",labels.shear_x),("transformSkewY",labels.skew_vertically)] {transform_rows.push(field_row(field,label,&selected,labels,document)?);}
+            transform_rows.extend(size::transform_options(runtime, labels)?);
+            mask_rows.push(field_row("maskPresent", labels.mask_present, &selected, labels, document)?);
+            if selected.iter().all(|layer| value(layer, "maskPresent", document) == "true") {
+                mask_rows.push(field_row("maskEnabled", labels.mask_enabled, &selected, labels, document)?);
+                if runtime.paint_target == "mask" {
+                    mask_rows.push(field_row("maskInvert", labels.mask_invert, &selected, labels, document)?);
+                    mask_rows.push(field_row("maskLinked", labels.mask_linked, &selected, labels, document)?);
+                    for (field,label) in [("maskX",labels.mask_x),("maskY",labels.mask_y),("maskScaleX",labels.mask_scale_x),("maskScaleY",labels.mask_scale_y),("maskRotation",labels.mask_rotation),("maskShearX",labels.mask_shear_x),("maskWidth",labels.mask_width),("maskHeight",labels.mask_height)] {
+                        mask_rows.push(field_row(field,label,&selected,labels,document)?);
+                    }
+                }
+            }
         }
+    }
+    if selected.len() == 1 {
         let id=layer_node_id(selected[0]);
         let duplicate=crate::duplicate_layer_plan(document,id).is_ok();
         let delete=layer_protection(&document.layers,id).is_some_and(|policy|policy.structural);
@@ -248,11 +304,11 @@ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &
             .target(activation_target((action,args))?).try_build().map_err(|_|capacity())?);
     }
     if !selected.is_empty() {
-        use semio_s_artifact_raster_raster_editor_session::layer_selection::{merge_range, selected_roots};
+        use semio_s_artifact_raster_raster_editor_session::layer_selection::selected_roots;
         let roots = selected_roots(&document.layers, selected_ids);
         let movable = roots.iter().all(|layer| layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.structural));
         let grouped = movable && roots.iter().any(|layer| matches!(layer, RasterLayerNode::Group { .. }));
-        let mergeable = merge_range(&document.layers, selected_ids).is_ok();
+        let mergeable = semio_s_artifact_raster_raster_merge_set::merge_set(&document.layers, selected_ids).is_ok();
         for (key, command, label, hint, enabled) in [
             ("group", "groupLayers", labels.group_layers, labels.locked_hint, movable),
             ("ungroup", "ungroupLayers", labels.ungroup_layers, labels.locked_hint, grouped),
@@ -271,45 +327,69 @@ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &
             groups.retain(|group| require_layer_edit(&document.layers, layer_node_id(group), false).is_ok());
         }
     }
-    let colored = selected.is_empty() || !painting_mask;
-    let mut color_rows = if colored { colors::rows(runtime, labels)? } else { Vec::new() };
-    let mut document_rows = [Vec::new(), Vec::new(), Vec::new()];
-    if selected.is_empty() {
-        let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
-        document_rows = [view_aids::render(document, runtime, labels)?, canvas_rows, image_rows];
-    }
-    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
-    let mut room = ui::UI_DOCUMENT_NODES.saturating_sub(used);
     if let Some(first) = move_source {
-        for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
+        for group in groups.into_iter().take(MOVE_INTO_ROWS) {
             let args = ui_value_map([("layerId", ui_value_text(layer_node_id(first))?), ("targetRowId", ui_value_text(layer_node_id(group))?), ("dropPosition", ui_value_text("inside")?)])?;
             let (action, args) = raster_action("moveLayer", Some(args))?;
             let title = labels.move_into_group.fill(&[("name", layer_name(group))]).into_string();
             action_rows.push(ui::tree_item(ui_label(&title)?).try_id(format!("{ROOT}.move-into.{}", layer_node_id(group))).map_err(|_| capacity())?.target(activation_target((action, args))?).try_build().map_err(|_| capacity())?);
-            room -= 1;
         }
     }
-    if colored {
-        color_rows.extend(colors::swatches(runtime, labels, room)?);
+    tab(vec![("transform", labels.transform_section, transform_rows), ("mask", labels.mask_section, mask_rows), ("actions", labels.layer_actions, action_rows)], labels.inspect_hint)
+}
+
+/// 🪄️ The selection tab of the one selected layer.
+pub fn render_selection(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let mut selection_rows = Vec::new();
+    let mut stroke_rows = Vec::new();
+    if let [layer] = chosen(document, selected_ids)[..] {
+        selection_rows = operations::selection(document, runtime, layer, labels)?;
+        stroke_rows = stroke::render(document, runtime, layer, labels)?;
     }
-    let [view_rows, canvas_rows, image_rows] = document_rows;
-    let mut tree = PanelTreeBuilder::new(ROOT)?;
-    for (key, label, open, section) in [
-        ("properties", labels.inspection, true, rows),
-        ("transform", labels.transform_section, true, transform_rows),
-        ("mask", labels.mask_section, true, mask_rows),
-        ("actions", labels.layer_actions, true, action_rows),
-        ("colors", labels.colors_section, true, color_rows),
-        ("adjustment", labels.adjustment_layer, true, parameter_rows),
-        ("filter", labels.filter, true, filter_rows),
-        ("operations", labels.paint_target, true, operation_rows),
-        ("view", labels.view_aids, false, view_rows),
-        ("canvas-size", labels.canvas_size, false, canvas_rows),
-        ("image-size", labels.image_size, false, image_rows),
-    ] {
-        if !section.is_empty() {
-            tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), open, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
+    tab(vec![("selection", labels.selection_section, selection_rows), ("stroke", labels.stroke_section, stroke_rows)], labels.single_layer_hint)
+}
+
+/// 🎛️ The filter tab of the one selected layer. While it holds a filter draft it shows only the filter, like a dialog.
+pub fn render_filter(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let mut filter_rows = Vec::new();
+    let mut pixel_rows = Vec::new();
+    if let [layer] = chosen(document, selected_ids)[..] {
+        if runtime.paint_target != "mask" {
+            filter_rows = operations::filter(document, runtime, layer, labels)?;
         }
+        if !operations::drafting(runtime, layer) {
+            pixel_rows = operations::pixels(document, runtime, layer, labels)?;
+        }
+    }
+    tab(vec![("filter", labels.filter, filter_rows), ("operations", labels.pixel_section, pixel_rows)], labels.single_layer_hint)
+}
+
+/// 🎨️ The colours tab. Painting a mask of selected layers takes the mask value, so it offers no colours then.
+pub fn render_colors(runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let mut rows = Vec::new();
+    if selected_ids.is_empty() || runtime.paint_target != "mask" {
+        rows = colors::rows(runtime, labels)?;
+        let used: usize = 2 + rows.iter().map(node_count).sum::<usize>();
+        rows.extend(colors::swatches(runtime, labels, ui::TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used))?);
+    }
+    tab(vec![("colors", labels.colors_section, rows)], labels.mask_colors_hint)
+}
+
+pub const RASTER_PLAY_BODY_IMAGE: &str = "raster.play.image";
+pub const RASTER_PLAY_IMAGE_TAB_ID: &str = "raster.panel.image";
+
+/// 🖼️ The tab of the settings of the whole image, reachable whatever is selected.
+pub fn image_definition() -> PanelTabDefinition {
+    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_IMAGE_TAB_ID.into()), label: LocalizedLabel::native("Image", "Bild"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_IMAGE.into()), children: Vec::new() }
+}
+
+/// 🖼️ View aids, guides, canvas size and image size.
+pub fn render_image(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+    let mut tree = PanelTreeBuilder::new("raster-image")?;
+    let [view_rows, guide_rows] = view_aids::render(document, runtime, labels)?;
+    for (key, label, section) in [("view", labels.view_aids, view_rows), ("guides", labels.show_guides, guide_rows), ("canvas-size", labels.canvas_size, canvas_rows), ("image-size", labels.image_size, image_rows)] {
+        tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
     }
     tree.build()
 }

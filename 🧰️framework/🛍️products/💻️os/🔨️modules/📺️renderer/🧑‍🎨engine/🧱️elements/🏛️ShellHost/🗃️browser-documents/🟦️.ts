@@ -1,8 +1,17 @@
-/** 🗃️ What a shell without a server tells about the documents it keeps in the browser: the one state of the open document and its en + de copy. */
+/** 🗃️ What a shell without a server tells about the documents it keeps in the browser: the one state of the open document and its texts in English and German. */
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+import { BROWSER_DATA_DIR, isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 
 export type BrowserDocumentStateV1 = "unavailable" | "fresh" | "starting" | "saving" | "saved" | "follower" | "full" | "large" | "failed" | "elsewhere" | "diverged" | "unreadable" | "unopened" | "opening";
+
+/** 📎️ Finds the browser folder that holds the active document, including a workbook opened from the local catalog. */
+export function browserDocumentAttachmentV1<Entry extends Readonly<{ persistenceBindings: readonly Readonly<{ kind: string; path?: string }>[] }>>(attachments: readonly (readonly [string, Entry])[]): Readonly<{ key: string; entry: Entry; path: string }> | undefined {
+  for (const [key, entry] of attachments) {
+    const binding = entry.persistenceBindings.find(({ kind, path }) => kind === "folder" && path !== undefined && isBrowserFolderPathV1(path));
+    if (binding?.path !== undefined) return { key, entry, path: binding.path };
+  }
+  return undefined;
+}
 
 /** 🚦️ One state from the acknowledged save, whether this tab writes the document and whether the program really holds it. */
 export function browserDocumentStateV1(input: Readonly<{ available: boolean; attached: boolean; status: ArtifactSyncStatus | null; writer: boolean | null; unopened: boolean; opening: boolean }>): BrowserDocumentStateV1 {
@@ -19,14 +28,40 @@ export function browserDocumentStateV1(input: Readonly<{ available: boolean; att
   if (code === "external-divergence") return "diverged";
   if (code !== undefined) return "failed";
   if (status === null) return "starting";
-  if (writer === false) return "follower";
+  if (writer === false && status.pendingMutations === 0) return "follower";
   return status.persisted && status.pendingMutations === 0 ? "saved" : "saving";
 }
 
-/** 📪️ The state to show for a document that is not attached: a tab that only followed another one and lost the document holds an older copy, and a saved document that is remembered could not be opened. */
-export function browserShownStateV1(state: BrowserDocumentStateV1, remembered: boolean, followed: boolean): BrowserDocumentStateV1 {
+type BrowserReopensV1 = ReadonlyMap<string, Readonly<{ request: number; state: "pending" | "missed" }>>;
+
+/** 🗝️ A document may open in more than one live instance of the same editor. */
+export function browserReopenOwnerV1(program: string, document: string): string {
+  return JSON.stringify([program, document]);
+}
+
+/** 🔄️ A new attempt replaces its predecessor. Only its own completion may clear it. */
+export function nextBrowserReopensV1(current: BrowserReopensV1, owner: string, request: number, attached: boolean | null): BrowserReopensV1 {
+  if (attached !== null && current.get(owner)?.request !== request) return current;
+  const next = new Map(current);
+  if (attached) next.delete(owner);
+  else next.set(owner, { request, state: attached === null ? "pending" : "missed" });
+  return next;
+}
+
+/** 📪️ The state to show for a document that is not attached: a tab that only followed another one and lost the document holds an older copy, and a remembered saved document is being opened until that attempt ended without it (`missed`). */
+export function browserShownStateV1(state: BrowserDocumentStateV1, reopening: "pending" | "missed" | null, followed: boolean): BrowserDocumentStateV1 {
   if (state !== "fresh") return state;
-  return followed ? "diverged" : remembered ? "unopened" : state;
+  return followed ? "diverged" : reopening === "missed" ? "unopened" : reopening === "pending" ? "opening" : state;
+}
+
+/** 🔐️ Whether this browser keeps anything for this page: a browser that blocks site data throws on the very access. */
+export function browserStorageUsableV1(scope: object = globalThis): boolean {
+  try {
+    const { indexedDB, localStorage } = scope as { indexedDB?: unknown; localStorage?: unknown };
+    return indexedDB !== undefined && localStorage !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /** 📥️ Whether the backup must be taken from the program, because the browser does not hold what is on screen. */
@@ -94,6 +129,13 @@ export function browserWouldLoseV1(state: BrowserDocumentStateV1, edited: boolea
   return edited;
 }
 
+/** 📁️ The data folder of this shell: the configured one, else the browser's when there is no hub. A browser folder exists only
+ * while the browser keeps something, so that a shell with blocked storage edits unsaved instead of failing to write. */
+export function shellDataDirV1(configured: string | undefined, hubConfigured: boolean, storage: boolean): string | undefined {
+  const dataDir = configured ?? (hubConfigured ? undefined : BROWSER_DATA_DIR);
+  return dataDir !== undefined && !storage && isBrowserFolderPathV1(dataDir) ? undefined : dataDir;
+}
+
 /** 🏝️ Whether this shell has nowhere but the browser to keep a document: no hub, no host shell, and the browser data folder or no browser storage at all. */
 export function browserOnlyShellV1(input: Readonly<{ hostMode: boolean; hubConfigured: boolean; dataDir: string | undefined; storage: boolean }>): boolean {
   if (input.hostMode || input.hubConfigured) return false;
@@ -120,6 +162,9 @@ export const BROWSER_DOCUMENT_STATE_TEXT_V1: Readonly<Record<BrowserDocumentStat
 };
 
 export const BROWSER_DOCUMENT_LABELS_V1 = {
+  renameFailed: { en: "The document could not be renamed.", de: "Das Dokument konnte nicht umbenannt werden." },
+  removeFailed: { en: "The document could not be deleted.", de: "Das Dokument konnte nicht gelöscht werden." },
+  downloadFailed: { en: "The backup could not be downloaded.", de: "Die Sicherung konnte nicht heruntergeladen werden." },
   region: { en: "Documents in this browser", de: "Dokumente in diesem Browser" },
   list: { en: "Saved documents ({count})", de: "Gespeicherte Dokumente ({count})" },
   create: { en: "New document", de: "Neues Dokument" },

@@ -3,6 +3,7 @@ import { watch, lstatSync, existsSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { GlobV1 } from "../../../../../../../🔨️modules/⚙️runtime/🌐️glob/🟦️.ts";
+import { processWatchCanaryV1, type WatchCanaryV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/💓️watch-liveness/🟦️.ts";
 
 /** 👁️ The admitted native source and generator inputs projected by the actual build producer. */
 export type NativeSourceWatchPlanV1 = Readonly<{ schema: "semio.framework.os.plugin.source-watch-plan/v1"; includes: readonly string[]; excludes: readonly string[]; files: readonly string[] }>;
@@ -25,7 +26,7 @@ export function nativeSourceWatchSelectedV1(plan: NativeSourceWatchPlanV1, path:
 }
 
 /** 👀️ Observes admitted owner files, collapsing unchanged writes and retiring all watchers on cancellation. */
-export async function startNativeSourceWatchV1(workspace: string, authored: NativeSourceWatchPlanV1, changed: (path: string) => void, options: Readonly<{ signal?: AbortSignal; onProgress?: (completed: number) => void; selected?: (path: string) => boolean }> = {}): Promise<Readonly<{ close(): Promise<void> }>> {
+export async function startNativeSourceWatchV1(workspace: string, authored: NativeSourceWatchPlanV1, changed: (path: string) => void, options: Readonly<{ canary?: WatchCanaryV1; signal?: AbortSignal; onProgress?: (completed: number) => void; selected?: (path: string) => boolean }> = {}): Promise<Readonly<{ close(): Promise<void> }>> {
   const plan = parseNativeSourceWatchPlanV1(authored), root = realpathSync(workspace), hashes = new Map<string, string>(), watchers = new Map<string, ReturnType<typeof watch>>(), pending = new Set<string>();
   const selected = options.selected ?? ((path: string) => nativeSourceWatchSelectedV1(plan, path));
   let stopped = false, running: Promise<void> | undefined;
@@ -86,7 +87,9 @@ export async function startNativeSourceWatchV1(workspace: string, authored: Nati
       }
     })().catch(error => { if (!stopped) console.error("Native source observation failed", error); }).finally(() => { running = undefined; if (pending.size) schedule(); });
   };
-  const stop = (): void => { stopped = true; for (const watcher of watchers.values()) watcher.close(); watchers.clear(); pending.clear(); };
+  const release = (): void => { for (const watcher of watchers.values()) watcher.close(); watchers.clear(); };
+  const unsubscribe = (options.canary ?? processWatchCanaryV1).subscribe({ suspend: release, resume: () => { for (const path of hashes.keys()) pending.add(path); schedule(); } });
+  const stop = (): void => { stopped = true; unsubscribe(); release(); pending.clear(); };
   options.signal?.addEventListener("abort", stop, { once: true });
   try { await scan(true); cancelled(); }
   catch (error) { stop(); options.signal?.removeEventListener("abort", stop); throw error; }

@@ -315,6 +315,7 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
             if let SceneIntentEvent::PointerDown { modifiers, .. } | SceneIntentEvent::PointerMove { modifiers, .. } | SceneIntentEvent::PointerUp { modifiers, .. } = &intent.event {
                 semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_modifiers(&scene.host_id, modifiers.shift, modifiers.ctrl || modifiers.meta, modifiers.alt);
             }
+            semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_pressure(&scene.host_id, semio_renderer_wgpu_scene_state::canvas_pen_pressure());
             let result = match intent.event {
                 SceneIntentEvent::PointerDown { x, y, button: 0, .. } if semio_renderer_wgpu_scene_state::paint_loading_button_contains(window_id, &scene.host_id, x, y).is_some() => {
                     if let Some(surface_key) = semio_renderer_wgpu_scene_state::paint_loading_button_contains(window_id, &scene.host_id, x, y) {

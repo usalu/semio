@@ -1,0 +1,13 @@
+{
+  "mutation": "changeAnimationSampler",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "animation": 0,
+      "sampler": 0,
+      "input": 0,
+      "output": 2,
+      "interpolation": "STEP"
+    }
+  }
+}

@@ -7,7 +7,7 @@ const page = join(root, "🧰️framework/🛍️products/💻️os/🔨️modul
 const scripts = [...readFileSync(page, "utf8").matchAll(/<script[^>]+src="([^"]+)"/g)].map(match => match[1]!);
 const shell = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx");
 const entry = join(root, "✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🚀️entry/🟦️.ts");
-const seen = new Set<string>(), queue = [entry, shell, join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts"), ...scripts.flatMap(src => [join(dirname(page), src), join(root, src)])].filter(existsSync);
+const seen = new Set<string>(), queue = [entry, shell, join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts"), ...scripts.map(src => resolve(dirname(page), src.startsWith("/") ? "." + src : src))].filter(existsSync);
 const found = new Set<string>(), unresolved = new Set<string>();
 const files = new Set<string>();
 while (queue.length) {
@@ -42,4 +42,4 @@ while (queue.length) {
 for (const line of [...found].sort()) console.log(line);
 for (const line of [...unresolved].sort()) console.log(line);
 console.log(`${files.size} files, ${seen.size} entries, ${found.size} faults, ${unresolved.size} unresolved`);
-process.exit(found.size ? 1 : 0);
+process.exit(found.size || unresolved.size ? 1 : 0);

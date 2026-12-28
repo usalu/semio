@@ -1,4 +1,4 @@
-/** 🗃️ The band of a shell without a server: how the open document is saved, and the documents this browser keeps for this editor. */
+/** 🗃️ The band of a shell without a server: how the open document is saved, and the documents this browser keeps for this editor. The open document is deleted after a reload, once nothing holds it. */
 import * as React from "../../⚛️react-port/🟦️.ts";
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
 import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
@@ -73,7 +73,7 @@ export function useBrowserDocumentStateV1(folder: BrowserFolderV1 | null, path: 
   const followed = React.useRef(false);
   if (open !== null && writer !== null) followed.current = !writer;
   const opening = openId !== null && heldId !== openId && startedOn !== null && startedOn !== openId;
-  return browserShownStateV1(browserDocumentStateV1({ available: folder !== null && available, attached: open !== null, status: open?.status ?? null, writer, unopened, opening }), false, open === null && followed.current);
+  return browserShownStateV1(browserDocumentStateV1({ available: folder !== null && available, attached: open !== null, status: open?.status ?? null, writer, unopened, opening }), null, open === null && followed.current);
 }
 
 export type BrowserDocumentsProps = Readonly<{
@@ -84,27 +84,45 @@ export type BrowserDocumentsProps = Readonly<{
   state: BrowserDocumentStateV1;
   edited: boolean;
   openId: string | null;
-  onOpen: (documentId: string) => void;
+  catalog?: Readonly<{ count: number; show: () => void }>;
+  onOpen: (documentId: string) => boolean | void;
   onNew: () => void;
   onForget: (documentId: string) => void;
   onExport: () => void;
 }>;
 
-export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited, openId, onOpen, onNew, onForget, onExport }: BrowserDocumentsProps): React.ReactElement | null {
+export function BrowserDocumentsV1(props: BrowserDocumentsProps): React.ReactElement {
+  return <BrowserDocumentListV1 key={JSON.stringify([props.appId, props.path, props.openId])} {...props} />;
+}
+
+function BrowserDocumentListV1({ folder, path, appId, locale, state, edited, openId, catalog, onOpen, onNew, onForget, onExport }: BrowserDocumentsProps): React.ReactElement | null {
   const [documents, setDocuments] = React.useState<readonly BrowserDocumentListingV1[]>([]);
   const [expanded, setExpanded] = React.useState(false);
   const [editing, setEditing] = React.useState<Readonly<{ key: string; action: "rename" | "remove"; name: string }> | null>(null);
   const [leaving, setLeaving] = React.useState<Readonly<{ proceed: () => void }> | null>(null);
-  const [notice, setNotice] = React.useState<Readonly<{ kind: "held"; name: string } | { kind: "unavailable" }> | null>(null);
+  type Failure = "renameFailed" | "removeFailed" | "downloadFailed";
+  const [notice, setNotice] = React.useState<Readonly<{ kind: "held"; name: string } | { kind: "unavailable" | Failure }> | null>(null);
+  const pendingRemoval = JSON.stringify([PENDING_REMOVAL_KEY, appId, path]);
+  const attempt = (kind: Failure, perform: () => Promise<void>) => {
+    setNotice(null);
+    void perform().catch(() => setNotice({ kind }));
+  };
   const [persisted, setPersisted] = React.useState<boolean | null>(null);
   const saves = React.useRef(0);
   const text = (label: Readonly<Record<string, string>>, values: Readonly<Record<string, string | number>> = {}) => Object.entries(values).reduce((line, [key, value]) => line.replace(`{${key}}`, String(value)), localizedLabelTextV1(label, locale));
   const labels = BROWSER_DOCUMENT_LABELS_V1;
   const usable = state !== "unavailable";
 
+  const revision = React.useRef(0);
+  React.useLayoutEffect(() => () => { revision.current++; }, [folder, path]);
+
   const refresh = React.useCallback(() => {
     if (folder === null || path === null) return;
-    void folder.list(path).then(setDocuments, () => setNotice({ kind: "unavailable" }));
+    const requested = ++revision.current;
+    void folder.list(path).then(
+      (rows) => { if (revision.current === requested) setDocuments(rows); },
+      () => { if (revision.current === requested) setNotice({ kind: "unavailable" }); },
+    );
   }, [folder, path]);
 
   React.useEffect(() => folder?.observe((message) => {
@@ -116,12 +134,19 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
   }, [refresh, openId, state]);
 
   React.useEffect(() => {
-    const pending = globalThis.sessionStorage?.getItem(PENDING_REMOVAL_KEY);
-    if (!pending || folder === null) return;
-    globalThis.sessionStorage.removeItem(PENDING_REMOVAL_KEY);
-    const { key, name } = JSON.parse(pending) as Readonly<{ key: string; name: string }>;
-    void folder.remove(key).then((removed) => (removed ? refresh() : setNotice({ kind: "held", name })), () => setNotice({ kind: "unavailable" }));
-  }, [folder, refresh]);
+    if (!folder || !path) return;
+    try {
+      const storage = globalThis.sessionStorage;
+      const pending = storage?.getItem(pendingRemoval);
+      if (!pending) return;
+      storage.removeItem(pendingRemoval);
+      const { key, name, documentId } = JSON.parse(pending);
+      if (typeof documentId !== "string" || typeof name !== "string" || key !== browserDocumentKeyV1(path, documentId)) return;
+      void folder.remove(key).then((removed) => (removed ? refresh() : setNotice({ kind: "held", name })), () => setNotice({ kind: "removeFailed" }));
+    } catch {
+      setNotice({ kind: "removeFailed" });
+    }
+  }, [folder, path, pendingRemoval, refresh]);
 
   const askToPersist = React.useCallback(() => {
     void globalThis.navigator?.storage?.persist?.().then(setPersisted, () => setPersisted(false));
@@ -138,7 +163,8 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
   const backup = async (document: BrowserDocumentListingV1 | undefined) => {
     if (document === undefined || folder === null || (document.documentId === openId && browserBackupIsLiveV1(state))) return onExport();
     const bytes = await folder.read(document.key);
-    if (bytes) downloadMediaExportBytes(documentArchiveFileNameV1(appId, new Date(document.savedAtMs)), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
+    if (!bytes) return setNotice({ kind: "downloadFailed" });
+    downloadMediaExportBytes(documentArchiveFileNameV1(appId, new Date(document.savedAtMs)), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
   };
   const unlessLost = (proceed: () => void) => (browserWouldLoseV1(state, edited) ? setLeaving({ proceed }) : proceed());
   const reload = () => {
@@ -146,15 +172,14 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
     globalThis.location.reload();
   };
   const open = (documentId: string) => {
-    onOpen(documentId);
-    reload();
+    if (onOpen(documentId) !== true) reload();
   };
   const remove = async (document: BrowserDocumentListingV1) => {
     setEditing(null);
     if (document.documentId === openId) {
       if (state === "follower" || state === "elsewhere") return setNotice({ kind: "held", name: nameOf(document) });
+      globalThis.sessionStorage.setItem(pendingRemoval, JSON.stringify({ key: document.key, name: nameOf(document), documentId: document.documentId }));
       onForget(document.documentId);
-      globalThis.sessionStorage.setItem(PENDING_REMOVAL_KEY, JSON.stringify({ key: document.key, name: nameOf(document) }));
       return reload();
     }
     if (folder === null) return;
@@ -169,62 +194,87 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
     refresh();
   };
 
+  const opener = React.useRef<{ parent: HTMLElement; action: string } | null>(null);
+  const prompt = editing ?? leaving;
+  React.useLayoutEffect(() => {
+    if (prompt || !opener.current) return;
+    const { parent, action } = opener.current;
+    opener.current = null;
+    parent.querySelector<HTMLButtonElement>(`[data-semio-browser-document-action="${action}"]`)?.focus();
+  }, [prompt]);
+  const dismiss = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (leaving) setLeaving(null);
+    else setEditing(null);
+  };
+  const buttonClass = "min-h-[24px] min-w-0 max-w-full grow px-single py-single [overflow-wrap:anywhere] hover:text-foreground disabled:opacity-50 pointer-coarse:min-h-[44px]";
   const action = (label: string, onClick: () => void, data: string, ariaLabel?: string, disabled = false) => (
-    <button {...sharedBorderlessBoxProps} type="button" className="px-single py-single hover:text-foreground disabled:opacity-50" data-semio-browser-document-action={data} aria-label={ariaLabel} disabled={disabled} onClick={onClick}>
+    <button data-shared-border-cell="" type="button" className={buttonClass} data-semio-browser-document-action={data} aria-label={ariaLabel} disabled={disabled} autoFocus={data === "cancel" && editing?.action !== "rename"} onClick={(event) => {
+      const parent = event.currentTarget.parentElement;
+      if (parent && (data === "rename" || data === "delete" || data === "forget")) opener.current = { parent, action: data };
+      onClick();
+    }}>
       {label}
     </button>
   );
 
-  if (openId === null && documents.length === 0 && usable && !edited) return null;
+  if (openId === null && documents.length === 0 && catalog === undefined && usable && !edited) return null;
   return (
-    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} className="pointer-events-auto max-h-[40vh] w-full shrink-0 overflow-y-auto pe-[2rem] text-sm">
-      <div className="flex flex-wrap items-center gap-double px-double">
-        <span role="status" aria-live="polite" title={[text(BROWSER_DOCUMENT_STATE_TEXT_V1[state]), ...(persisted === false ? [text(labels.evictable)] : [])].join("\n")} className={`min-w-[8rem] flex-1 basis-0 ${CALM_STATES.has(state) ? "truncate" : ""}`}>{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
-        {!usable ? null : <button {...sharedBorderlessBoxProps} type="button" className="px-single py-single hover:text-foreground" data-semio-browser-document-action="list" aria-expanded={expanded} onClick={() => { setExpanded(!expanded); setNotice(null); if (!expanded) askToPersist(); }}>
-          {text(labels.list, { count: documents.length })}
+    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} style={{ maxHeight: "40dvh" }} className="pointer-events-auto min-h-0 w-full shrink-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] text-sm">
+      <SharedBorderRow wrap className="w-full shrink-0">
+        <span data-shared-border-cell="" role="status" aria-live="polite" title={[text(BROWSER_DOCUMENT_STATE_TEXT_V1[state]), ...(persisted === false ? [text(labels.evictable)] : [])].join("\n")} className={`min-w-[min(100%,8rem)] flex-1 self-center px-single ${CALM_STATES.has(state) ? "truncate" : ""}`}>{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
+        {!usable ? null : <button data-shared-border-cell="" type="button" className={buttonClass} data-semio-browser-document-action="list" aria-expanded={catalog === undefined ? expanded : undefined} aria-haspopup={catalog === undefined ? undefined : "dialog"} onClick={() => {
+          setNotice(null);
+          if (catalog === undefined) setExpanded(!expanded);
+          else catalog.show();
+          if (catalog !== undefined || !expanded) askToPersist();
+        }}>
+          {text(labels.list, { count: catalog?.count ?? documents.length })}
         </button>}
         {state !== "unopened" ? null : action(text(labels.retry), () => unlessLost(reload), "retry")}
         {action(text(labels.create), () => unlessLost(onNew), "new")}
         {last === undefined || current !== undefined ? null : action(text(labels.reopen), () => unlessLost(() => open(last.documentId)), "reopen", `${text(labels.reopen)}: ${nameOf(last)}`)}
         {stored === undefined ? null : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
-        {action(text(labels.backup), () => void backup(stored), "backup")}
-      </div>
+        {action(text(labels.backup), () => attempt("downloadFailed", () => backup(stored)), "backup")}
+      </SharedBorderRow>
       {leaving === null ? null : (
-        <div role="alertdialog" aria-label={text(labels.discard)} className="flex flex-wrap items-center gap-single px-double">
-          <span className="flex-1">{text(labels.discard)}</span>
+        <SharedBorderRow wrap onKeyDown={dismiss} role="alertdialog" aria-label={text(labels.discard)} className="w-full shrink-0">
+          <span data-shared-border-cell="" className="min-w-0 basis-full px-single py-single">{text(labels.discard)}</span>
           {action(text(labels.proceed), () => { setLeaving(null); leaving.proceed(); }, "discard")}
           {action(text(labels.cancel), () => setLeaving(null), "cancel")}
-        </div>
+        </SharedBorderRow>
       )}
-      {notice === null ? null : <p role="alert" className="px-double">{notice.kind === "held" ? text(labels.held, { name: notice.name }) : text(labels.unavailable)}</p>}
+      {notice === null ? null : <p data-shared-border-cell="" role="alert" className="px-double">{notice.kind === "held" ? text(labels.held, { name: notice.name }) : text(labels[notice.kind])}</p>}
       {!expanded ? null : (
-        <ul className="px-double">
+        <SharedBorderRow as="ul" orientation="vertical" className="w-full shrink-0">
           {documents.map((document) => (
-            <li key={document.key} data-semio-browser-document={document.documentId} aria-current={document.documentId === openId ? "true" : undefined} className="flex flex-wrap items-center gap-single">
-              {editing?.key === document.key && editing.action === "rename" ? (
-                <form className="flex flex-1 items-center gap-single" onSubmit={(event) => { event.preventDefault(); void rename(document.key, editing.name); }}>
-                  <input autoFocus aria-label={text(labels.name)} className="min-w-0 flex-1 bg-transparent" maxLength={120} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
-                  <button {...sharedBorderlessBoxProps} type="submit" className="px-single py-single" data-semio-browser-document-action="keep-name">{text(labels.keep)}</button>
+            <SharedBorderRow as="li" wrap key={document.key} data-semio-browser-document={document.documentId} aria-current={document.documentId === openId ? "true" : undefined} className="w-full shrink-0">
+              {editing !== null && editing.key === document.key && editing.action === "rename" ? (
+                <SharedBorderRow as="form" wrap onKeyDown={dismiss} className="w-full" onSubmit={(event) => { event.preventDefault(); attempt("renameFailed", () => rename(document.key, editing.name)); }}>
+                  <input autoFocus aria-label={text(labels.name)} data-shared-border-cell="" className="min-h-[24px] min-w-[min(100%,9rem)] flex-1 bg-transparent px-single pointer-coarse:min-h-[44px]" maxLength={120} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} />
+                  <button data-shared-border-cell="" type="submit" className={buttonClass} data-semio-browser-document-action="keep-name">{text(labels.keep)}</button>
                   {action(text(labels.cancel), () => setEditing(null), "cancel")}
-                </form>
-              ) : editing?.key === document.key ? (
-                <div role="alertdialog" aria-label={text(labels.remove)} className="flex flex-1 flex-wrap items-center gap-single">
-                  <span className="flex-1">{text(labels.confirm, { name: nameOf(document) })}</span>
-                  {action(text(labels.remove), () => void remove(document), "confirm-delete")}
+                </SharedBorderRow>
+              ) : editing !== null && editing.key === document.key ? (
+                <SharedBorderRow wrap onKeyDown={dismiss} role="alertdialog" aria-label={text(labels.remove)} className="w-full shrink-0">
+                  <span data-shared-border-cell="" className="min-w-0 basis-full px-single py-single">{text(labels.confirm, { name: nameOf(document) })}</span>
+                  {action(text(labels.remove), () => attempt("removeFailed", () => remove(document)), "confirm-delete")}
                   {action(text(labels.cancel), () => setEditing(null), "cancel")}
-                </div>
+                </SharedBorderRow>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate">{nameOf(document)}{document.documentId === openId ? ` (${text(labels.current)})` : ""}</span>
+                  <span data-shared-border-cell="" title={nameOf(document)} className="min-w-[min(100%,10rem)] flex-1 self-center truncate px-single">{nameOf(document)}{document.documentId === openId ? ` (${text(labels.current)})` : ""}</span>
                   {action(text(labels.open), () => unlessLost(() => open(document.documentId)), "open", `${text(labels.open)}: ${nameOf(document)}`, document.documentId === openId)}
                   {action(text(labels.rename), () => setEditing({ key: document.key, action: "rename", name: nameOf(document) }), "rename", `${text(labels.rename)}: ${nameOf(document)}`)}
-                  {action(text(labels.backup), () => void backup(document), "download", `${text(labels.backup)}: ${nameOf(document)}`)}
+                  {action(text(labels.backup), () => attempt("downloadFailed", () => backup(document)), "download", `${text(labels.backup)}: ${nameOf(document)}`)}
                   {action(text(labels.remove), () => setEditing({ key: document.key, action: "remove", name: nameOf(document) }), "delete", `${text(labels.remove)}: ${nameOf(document)}`)}
                 </>
               )}
-            </li>
+            </SharedBorderRow>
           ))}
-        </ul>
+        </SharedBorderRow>
       )}
     </SharedBorderRow>
   );
@@ -234,10 +284,10 @@ export function BrowserDocumentsV1({ folder, path, appId, locale, state, edited,
 export function BrowserDocumentOpeningV1({ locale, progress, onCancel }: Readonly<{ locale: string; progress: Readonly<{ done: number; total: number }> | null; onCancel: () => void }>): React.ReactElement {
   const title = localizedLabelTextV1(BROWSER_DOCUMENT_STATE_TEXT_V1.opening, locale);
   return (
-    <div role="alertdialog" aria-modal="true" aria-label={title} data-semio-browser-document-opening="" className="pointer-events-auto absolute inset-0 z-50 flex flex-col items-center justify-center gap-double bg-background p-double text-center text-sm">
+    <div role="alertdialog" aria-modal="true" aria-label={title} data-semio-browser-document-opening="" className="pointer-events-auto absolute inset-0 z-50 flex flex-col items-center justify-center-safe overflow-y-auto overscroll-contain bg-background p-double text-center text-sm">
       <p role="status" aria-live="polite">{title}</p>
-      <progress aria-label={title} {...(progress === null || progress.total <= 0 ? {} : { value: progress.done, max: progress.total })} />
-      <button {...sharedBorderlessBoxProps} autoFocus type="button" className="px-single py-single hover:text-foreground" data-semio-browser-document-action="cancel-opening" onClick={onCancel}>
+      <progress className="max-w-full" aria-label={title} {...(progress === null || progress.total <= 0 ? {} : { value: progress.done, max: progress.total })} />
+      <button {...sharedBorderlessBoxProps} autoFocus type="button" className="min-h-[24px] max-w-full px-single py-single [overflow-wrap:anywhere] pointer-coarse:min-h-[44px] hover:text-foreground" data-semio-browser-document-action="cancel-opening" onClick={onCancel}>
         {localizedLabelTextV1(BROWSER_DOCUMENT_LABELS_V1.cancel, locale)}
       </button>
     </div>

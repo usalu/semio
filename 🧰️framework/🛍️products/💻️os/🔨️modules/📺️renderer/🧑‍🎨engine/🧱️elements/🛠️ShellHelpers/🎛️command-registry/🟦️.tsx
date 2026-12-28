@@ -4,8 +4,9 @@
  */
 
 // #region 🔌️Adapters
+import { ellipsisLabelV1 } from "../➕️ellipsis-label/🟦️.ts";
 import sourceOffer from "../📇️source-offer/🔣️.json" with { type: "json" };
-import { presentValuesStateV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
+import { presentValueRequestV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
 import { PresentValuesNoticeV1, PresentValuesProbeV1, presentValuesTextV1 } from "../../🏛️ShellHost/📸️present-values/🪧️notice/🟦️.tsx";
 import type { UiTranslationKey } from "@semio-tech/ui-react";
 import {
@@ -81,10 +82,11 @@ import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } f
 import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1 } from "../../🏛️ShellHost/🆕️new-document/🟦️.ts";
 import { LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🏛️ShellHost/🗂️local-documents/🟦️.ts";
+import { staticSiteV1 } from "../🧊️static-site/🟦️.ts";
 import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
 import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
-import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
+import { actionRequiresStagedForm, stagedArgTreeItem, stagedSubmitKeyV1 } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
 
 //#region ShellHelpers
 //#region 🎛️CommandRegistry
@@ -265,7 +267,7 @@ export function buildOsCommands(
   inUse: Readonly<Partial<Record<"appearance" | "themeId" | "layout" | "locale" | "terminology" | "driver", string>>> = {},
   offersNewDocument = false,
 ): CommandDefinition[] {
-  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
+  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : []), ...(staticSiteV1() ? [OPEN_HUB_COMMAND_ID] : [])]);
   const commands: CommandDefinition[] = [
     ...(offersNewDocument ? [{ id: NEW_DOCUMENT_COMMAND_V1.commandId, label: frozenLabelText(NEW_DOCUMENT_COMMAND_V1.label, locale), category: NEW_DOCUMENT_COMMAND_V1.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }] : []),
     ...(offersNewDocument ? Object.values(LOCAL_DOCUMENT_COMMANDS_V1).map((command) => ({ id: command.id, label: frozenLabelText(command.label, locale), category: command.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: command.chord }] })) : []),
@@ -506,6 +508,7 @@ export function buildCommandCategoryTree(
   onStageArg: (commandId: string, argId: string, value: unknown) => void,
   onResetArgs: (commandId: string) => void,
   unavailableReason?: (entry: ResolvedCommand) => string | undefined,
+  ownerKey?: string,
 ): TreePanelConfig {
   const argCarryingCommands = commands.filter((entry) => actionRequiresStagedForm(entry.definition));
   const autoExpandedSingleton = argCarryingCommands.length === 1 ? argCarryingCommands[0] : undefined;
@@ -518,21 +521,22 @@ export function buildCommandCategoryTree(
     const staged = stagedArgsByCommandId[expandedKey] ?? {};
     const effective = effectiveActionArgs(expanded.definition.args, staged);
     const missing = unresolvedActionArgs(expanded.definition.args, effective);
-    const waiting = presentValuesStateV1(staged);
+    const request = presentValueRequestV1(staged);
+    const waiting = request?.state;
     const runnable = waiting === undefined && missing.length === 0;
     sections.push({
       id: `command.category.${expanded.definition.category}.form`,
       label: expanded.definition.label,
       defaultOpen: true,
-      items: [...(waiting === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 formKey={expandedKey} state={waiting} /> }]), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
+      items: [...(request === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
         const item = stagedArgTreeItem(
           `command.${expandedElementKey}.arg.${def.id}`,
           def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),
         );
         return {
           ...item,
-          control: <div className="contents" onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.defaultPrevented || !(event.target instanceof HTMLInputElement) || !runnable) return;
+          control: <div key={JSON.stringify([expandedKey, expandedKey.startsWith("os:") ? null : ownerKey, def.id])} className="contents" onKeyDown={(event) => {
+            if (!runnable || !stagedSubmitKeyV1(event)) return;
             event.preventDefault();
             onExecute(expanded, effective);
           }}>{item.control}{position === 0 ? <PresentValuesProbeV1 kind="command" formKey={expandedKey} action={expanded.definition.id} /> : null}</div>,
@@ -573,7 +577,7 @@ export function buildCommandCategoryTree(
         if (!argCarrying) return { id: `command.${elementKey}`, label: entry.definition.label, description: entry.definition.describedAs, icon, onClick: () => onExecute(entry) };
         return {
           id: `command.${elementKey}`,
-          label: `${entry.definition.label}…`,
+          label: ellipsisLabelV1(entry.definition.label),
           description: entry.definition.describedAs,
           icon: <Icon icon={expandedCommandId === entryKey ? "chevron-down" : "chevron-up"} size="small" />,
           onClick: () => onToggleExpanded(expandedCommandId === entryKey ? null : entryKey),
@@ -602,6 +606,7 @@ export function buildCommandCategoryTabs(
   onCommand: (address: CommandAddress, args?: Record<string, unknown>) => void,
   dispatch: (action: ShellAction) => void,
   unavailableReason?: (entry: ResolvedCommand) => string | undefined,
+  ownerKey?: string,
 ): PanelTabNode[] {
   return categories.map((category) => {
     const categoryCommands = resolvedCommands.filter((entry) => entry.definition.inPalette && entry.definition.category === category.id);
@@ -620,6 +625,7 @@ export function buildCommandCategoryTabs(
             (commandId, argId, value) => dispatch({ type: "STAGE_COMMAND_ARG", commandId, argId, value }),
             (commandId) => dispatch({ type: "RESET_COMMAND_ARGS", commandId }),
             unavailableReason,
+            ownerKey,
           ),
       },
     });

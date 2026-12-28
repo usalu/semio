@@ -1,0 +1,135 @@
+[
+  {
+    "name": "metadata change replaces resident",
+    "resident": {
+      "a": {
+        "sha": "a",
+        "tags": [
+          "old"
+        ]
+      }
+    },
+    "known": [
+      "a"
+    ],
+    "catalog": {
+      "a": {
+        "sha": "a",
+        "tags": [
+          "new"
+        ]
+      }
+    },
+    "suppressed": [],
+    "replace": [
+      "a"
+    ],
+    "remove": [],
+    "install": []
+  },
+  {
+    "name": "removed resident retires",
+    "resident": {
+      "a": {
+        "sha": "a"
+      },
+      "b": {
+        "sha": "b"
+      }
+    },
+    "known": [
+      "a",
+      "b"
+    ],
+    "catalog": {
+      "a": {
+        "sha": "a"
+      }
+    },
+    "suppressed": [],
+    "replace": [],
+    "remove": [
+      "b"
+    ],
+    "install": []
+  },
+  {
+    "name": "new candidate installs but unloaded stays absent",
+    "resident": {
+      "a": {
+        "sha": "a"
+      }
+    },
+    "known": [
+      "a",
+      "b"
+    ],
+    "catalog": {
+      "a": {
+        "sha": "a"
+      },
+      "b": {
+        "sha": "b"
+      },
+      "c": {
+        "sha": "c"
+      },
+      "d": {
+        "sha": "d"
+      }
+    },
+    "suppressed": [
+      "d"
+    ],
+    "replace": [],
+    "remove": [],
+    "install": [
+      "c"
+    ]
+  },
+  {
+    "name": "identical offer is inert",
+    "resident": {
+      "a": {
+        "sha": "a"
+      }
+    },
+    "known": [
+      "a"
+    ],
+    "catalog": {
+      "a": {
+        "sha": "a"
+      }
+    },
+    "suppressed": [],
+    "replace": [],
+    "remove": [],
+    "install": []
+  },
+  {
+    "name": "deferred new ID remains unknown after unrelated catalog publication",
+    "resident": {
+      "a": {
+        "sha": "new"
+      }
+    },
+    "known": [
+      "a"
+    ],
+    "catalog": {
+      "a": {
+        "sha": "new"
+      },
+      "newcomer": {
+        "sha": "n"
+      }
+    },
+    "suppressed": [],
+    "replace": [],
+    "remove": [],
+    "install": [
+      "newcomer"
+    ]
+  }
+]

@@ -1,0 +1,258 @@
+{
+ "plan": "🧱️plan-history-room.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "    pending: MutationDagFixedSlots<String>,\n    limit: usize,\n}",
+   "replace": "    pending: MutationDagFixedSlots<String>,\n    limit: usize,\n    peers_refused: bool,\n    lifted: usize,\n}"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "pending: MutationDagFixedSlots::new(), limit: MUTATION_DAG_CAPACITY }",
+   "replace": "pending: MutationDagFixedSlots::new(), limit: MUTATION_DAG_CAPACITY, peers_refused: false, lifted: 0 }"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "limit: self.limit }",
+   "replace": "limit: self.limit, peers_refused: self.peers_refused, lifted: self.lifted }"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "pending: MutationDagFixedSlots::empty(), limit: MUTATION_DAG_CAPACITY }",
+   "replace": "pending: MutationDagFixedSlots::empty(), limit: MUTATION_DAG_CAPACITY, peers_refused: false, lifted: 0 }"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "    /// 🎚️ Lowers how many identities this history admits;",
+   "replace": "    /// 🧷️ Remembers that a peer's operation did not fit and is missing here; true the first time.\n    pub fn note_peer_refused(&mut self) -> bool {\n        !std::mem::replace(&mut self.peers_refused, true)\n    }\n\n    /// 👥️ Whether this replica misses a peer's operation for lack of room.\n    pub fn peers_refused(&self) -> bool {\n        self.peers_refused\n    }\n\n    /// 🪂️ Counts `identities` of an open gesture that is lifted out of the history while a peer's change folds.\n    pub fn set_lifted_identities(&mut self, identities: usize) {\n        self.lifted = identities;\n    }\n\n    /// 🪂️ Identities of the lifted gesture, zero while none is lifted.\n    pub fn lifted_identities(&self) -> usize {\n        self.lifted\n    }\n\n    /// 🎚️ Lowers how many identities this history admits;"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs",
+   "find": "        self.admit_identity_room(semio_os_spr::MutationDag::history_identities([operations], 0), self.dag.history_verb_reserve())\n    }\n",
+   "replace": "        self.admit_append_room(None, operations)\n    }\n\n    /// 🧵️ Like [`Self::admit_edit_room`] for `operations` appended to the edit `open` of a running gesture.\n    pub fn admit_append_room(&self, open: Option<&str>, operations: usize) -> Result<(), VcsError> {\n        if operations == 0 {\n            return Ok(());\n        }\n        let held = open.and_then(|id| self.envelope.vcs.edits.find_near(|edit| edit.id == id)).map_or(0, |edit| edit.forwards.len());\n        let identities = |count: usize| if count == 0 { 0 } else { semio_os_spr::MutationDag::history_identities([count], 0) };\n        self.admit_identity_room(identities(held.saturating_add(operations)) - identities(held), self.dag.history_verb_reserve())\n    }\n\n    /// 🚪️ Whether the operations of one peer change are already held here or still fit, the reserve included.\n    pub fn peer_operations_fit(&self, unit: &[semio_os_spr::MutationEnvelope]) -> bool {\n        let mut fresh = 0usize;\n        for envelope in unit {\n            match self.dag.validate_seed(&envelope.mutation_id.0) {\n                Err(semio_os_spr::MutationDagError::Duplicate) => {}\n                Err(semio_os_spr::MutationDagError::Capacity) => return false,\n                _ => fresh += 1,\n            }\n        }\n        fresh == 0 || self.dag.admits_identities(self.held_identities(), semio_os_spr::MutationDag::history_identities([fresh], 0), 0)\n    }\n",
+   "note": "zero operations (an empty commit tick) never refuses"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+   "find": "    /// 🎚️ Lowers how many causal identities this document admits.",
+   "replace": "    /// 👥️ Whether this replica misses a peer's change for lack of room.\n    #[inline] pub fn peer_changes_refused(&self) -> bool { self.log.dag.peers_refused() }\n\n    /// 🎚️ Lowers how many causal identities this document admits."
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs",
+   "find": "            return Err(VcsError::EmptyApply);\n        }\n        let Some(open) = store_log.envelope.open_transaction.clone() else {",
+   "replace": "            return Err(VcsError::EmptyApply);\n        }\n        if let Err(error) = store_log.admit_append_room(store_log.envelope.open_transaction.as_ref().map(|open| open.edit_id.as_str()), mutations.len()) {\n            retire_operations::<P, Mutation>(mutations);\n            return Err(error);\n        }\n        let Some(open) = store_log.envelope.open_transaction.clone() else {",
+   "note": "the transaction lane: first and every later append; commit adds no identity"
+  },
+  {
+   "id": "4.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()) {\n                        return Err(store_publication_fault(error).into());\n                    }\n",
+   "replace": "                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {\n                        return Err(store_publication_fault(error).into());\n                    }\n",
+   "note": "one gesture publishes artifact, then config, then draft: all three are asked before the first records"
+  },
+  {
+   "id": "4.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "                    mounted.pending_child_publication = Some(PendingChildGroupPublication::new(",
+   "replace": "                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutations.len()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {\n                        return Err(store_publication_fault(error).into());\n                    }\n                    mounted.pending_child_publication = Some(PendingChildGroupPublication::new("
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs",
+   "find": "self.envelope.transitions.iter().count())\n    }",
+   "replace": "self.envelope.transitions.iter().count()).saturating_add(self.dag.lifted_identities())\n    }",
+   "note": "a lifted open gesture still occupies its room"
+  },
+  {
+   "id": "3.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs",
+   "find": "        let edit = removed.pop().ok_or_else(|| VcsError::UnknownEdit(open.edit_id.clone()))?;\n",
+   "replace": "        let edit = removed.pop().ok_or_else(|| VcsError::UnknownEdit(open.edit_id.clone()))?;\n        store_log.dag.set_lifted_identities(semio_os_spr::MutationDag::history_identities([edit.forwards.len()], 0));\n"
+  },
+  {
+   "id": "3.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs",
+   "find": "        for meta in edit.mutation_meta.iter_mut() {\n            store_log.clock.tick(now_ms());",
+   "replace": "        store_log.dag.set_lifted_identities(0);\n        for meta in edit.mutation_meta.iter_mut() {\n            store_log.clock.tick(now_ms());"
+  },
+  {
+   "id": "5.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs",
+   "find": "    store.owners.displaced_retirements.reserve(2)?;\n    let mut candidate_dag = (*store.log.dag).clone();",
+   "replace": "    if !store.log.peer_operations_fit(std::slice::from_ref(&envelope)) {\n        if store.log.dag.note_peer_refused() {\n            bump(store)?;\n        }\n        return Ok(semio_os_spr::MergeReport { accepted: false, worst: Some(semio_framework_diagnostic::Severity::Error), ..no_op_report(store.log.merge_policy, store.log.applied_edit_ids.len()) });\n    }\n    store.owners.displaced_retirements.reserve(2)?;\n    let mut candidate_dag = (*store.log.dag).clone();",
+   "note": "nothing is recorded and no error is raised, so the rest of the received batch is not dropped"
+  },
+  {
+   "id": "5.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/↩️supersede-undo-redo-and-backbone-pump/🦀️.rs",
+   "find": "                    acked_op_ids.extend(op_ids);\n",
+   "replace": "                    if !self.log.dag.peers_refused() {\n                        acked_op_ids.extend(op_ids);\n                    }\n",
+   "note": "once a peer change is missing this replica acknowledges nothing"
+  },
+  {
+   "id": "6.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🆔️ids/🦀️.rs",
+   "find": "    pub max_preview_ttl_ms: u64,\n}",
+   "replace": "    pub max_preview_ttl_ms: u64,\n    pub max_document_operations: u64,\n}"
+  },
+  {
+   "id": "6.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🆔️ids/🦀️.rs",
+   "find": "max_preview_ttl_ms: 5 * 60 * 1_000 }",
+   "replace": "max_preview_ttl_ms: 5 * 60 * 1_000, max_document_operations: protocol::MUTATION_DAG_CAPACITY as u64 }"
+  },
+  {
+   "id": "6.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🚦️engine-submit-pipeline/🦀️.rs",
+   "find": "        let mut batch_ids: HashSet<String> = HashSet::new();\n        let mut written",
+   "replace": "        let fresh = batch.envelopes.iter().filter(|envelope| !self.applied.contains_key(&envelope.mutation_id.0)).count();\n        if fresh != 0 && (self.applied.len() + fresh) as u64 > self.config.limits.max_document_operations {\n            return Err(DbError::Rejected { policy: options.policy, worst: semio_framework_diagnostic::Severity::Error, messages: vec![protocol::MutationMessage::error(\"history.hub-full\", \"the document holds as many operations as a replica can\")] });\n        }\n\n        let mut batch_ids: HashSet<String> = HashSet::new();\n        let mut written",
+   "note": "the hub orders all writers: it never accepts what a replica of the document cannot hold"
+  },
+  {
+   "id": "6.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "include!(\"📬️batch-resubmit-laws/🦀️.rs\");\n",
+   "replace": "include!(\"📬️batch-resubmit-laws/🦀️.rs\");\ninclude!(\"../../../../../🏪️store/🧪️tests/🚧️history-room/🌎️hub/🦀️.rs\");\n"
+  },
+  {
+   "id": "7.1",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    pub history_full_percent: u32,\n}",
+   "replace": "    pub history_full_percent: u32,\n    /// 👥️ A peer's change did not fit into this history and is not shown here (`history.peer-full`).\n    #[serde(default)]\n    #[value(default)]\n    pub history_peers_refused: bool,\n}"
+  },
+  {
+   "id": "7.2",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 17] = [",
+   "replace": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 19] = ["
+  },
+  {
+   "id": "7.3",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    (\"history.edit-not-applied\", ",
+   "replace": "    (\"history.peer-full\", \"Someone else's change does not fit because this document's history is full. It is not shown here, so this view may be out of date; their copy still holds it.\", \"Eine Änderung von jemand anderem passt nicht mehr, weil der Verlauf dieses Dokuments voll ist. Sie wird hier nicht angezeigt, diese Ansicht ist daher möglicherweise veraltet; bei der anderen Person ist sie noch vorhanden.\"),\n    (\"history.hub-full\", \"The shared document's history is full. Your change was not accepted and has been taken back.\", \"Der Verlauf des geteilten Dokuments ist voll. Deine Änderung wurde nicht angenommen und zurückgenommen.\"),\n    (\"history.edit-not-applied\", "
+  },
+  {
+   "id": "7.4",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts",
+   "find": "  { code: \"history.edit-not-applied\", ",
+   "replace": "  { code: \"history.peer-full\", en: \"Someone else's change does not fit because this document's history is full. It is not shown here, so this view may be out of date; their copy still holds it.\", de: \"Eine Änderung von jemand anderem passt nicht mehr, weil der Verlauf dieses Dokuments voll ist. Sie wird hier nicht angezeigt, diese Ansicht ist daher möglicherweise veraltet; bei der anderen Person ist sie noch vorhanden.\" },\n  { code: \"history.hub-full\", en: \"The shared document's history is full. Your change was not accepted and has been taken back.\", de: \"Der Verlauf des geteilten Dokuments ist voll. Deine Änderung wurde nicht angenommen und zurückgenommen.\" },\n  { code: \"history.edit-not-applied\", "
+  },
+  {
+   "id": "7.5",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json",
+   "find": "    {\n      \"code\": \"history.edit-not-applied\",",
+   "replace": "    {\n      \"code\": \"history.peer-full\",\n      \"en\": \"Someone else's change does not fit because this document's history is full. It is not shown here, so this view may be out of date; their copy still holds it.\",\n      \"de\": \"Eine Änderung von jemand anderem passt nicht mehr, weil der Verlauf dieses Dokuments voll ist. Sie wird hier nicht angezeigt, diese Ansicht ist daher möglicherweise veraltet; bei der anderen Person ist sie noch vorhanden.\"\n    },\n    {\n      \"code\": \"history.hub-full\",\n      \"en\": \"The shared document's history is full. Your change was not accepted and has been taken back.\",\n      \"de\": \"Der Verlauf des geteilten Dokuments ist voll. Deine Änderung wurde nicht angenommen und zurückgenommen.\"\n    },\n    {\n      \"code\": \"history.edit-not-applied\","
+  },
+  {
+   "id": "7.6",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🕰️history/🟦️.ts",
+   "find": "  readonly historyFullPercent?: number;\n};",
+   "replace": "  readonly historyFullPercent?: number;\n  /** 👥️ A peer's change did not fit and is not shown here (absent = false). */\n  readonly historyPeersRefused?: boolean;\n};"
+  },
+  {
+   "id": "7.7",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json",
+   "find": "        \"historyFullPercent\": {\n          \"$ref\": \"#/definitions/U32\"\n        }",
+   "replace": "        \"historyFullPercent\": {\n          \"$ref\": \"#/definitions/U32\"\n        },\n        \"historyPeersRefused\": {\n          \"type\": \"boolean\"\n        }"
+  },
+  {
+   "id": "7.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs",
+   "find": "            history_full_percent: self.stores.store.history_full_percent(),\n",
+   "replace": "            history_full_percent: self.stores.store.history_full_percent(),\n            history_peers_refused: self.stores.store.peer_changes_refused(),\n"
+  },
+  {
+   "id": "8.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "  readonly historyFullPercent: number;\n",
+   "replace": "  readonly historyFullPercent: number;\n  readonly historyPeersRefused: boolean;\n"
+  },
+  {
+   "id": "8.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "historyFullPercent: 0 };",
+   "replace": "historyFullPercent: 0, historyPeersRefused: false };"
+  },
+  {
+   "id": "8.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "historyFullPercent: patch.historyFullPercent ?? 0 };",
+   "replace": "historyFullPercent: patch.historyFullPercent ?? 0, historyPeersRefused: patch.historyPeersRefused ?? false };"
+  },
+  {
+   "id": "8.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx",
+   "find": "  if (history !== undefined && history !== null) return historyRefusalNoticeV1(history);\n",
+   "replace": "  if (history !== undefined && history !== null) return historyRefusalNoticeV1(history);\n  const full = historyLaneNoticeV1({ code: codes.find((code) => code === \"history.hub-full\") }, 0);\n  if (full !== null) return full;\n"
+  },
+  {
+   "id": "8.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "resolveFrameworkLayoutSeed, historyRoomNoticeV1 }",
+   "replace": "resolveFrameworkLayoutSeed, historyRoomNoticeV1, historyLaneNoticeV1 }"
+  },
+  {
+   "id": "8.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "  }, [historyNearlyFull, focusedHistoryKey]);\n",
+   "replace": "  }, [historyNearlyFull, focusedHistoryKey]);\n  const historyPeersRefused = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().historyPeersRefused, () => false);\n  useEffect(() => {\n    const notice = historyPeersRefused ? historyLaneNoticeV1({ code: \"history.peer-full\" }, 0) : null;\n    if (notice !== null) core.showTransientNoticeRef.current(notice.text, \"warning\", notice.code);\n  }, [historyPeersRefused, focusedHistoryKey]);\n"
+  },
+  {
+   "id": "8.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🧺️list-notices-and-document-load/🟦️.tsx",
+   "find": "expect(historyRoomNoticeV1(80)?.code).toBe(\"history.nearly-full\");\n",
+   "replace": "expect(historyRoomNoticeV1(80)?.code).toBe(\"history.nearly-full\");\n    expect(historyLaneNoticeV1({ code: \"history.peer-full\" }, 0)?.code).toBe(\"history.peer-full\");\n    expect(historyLaneNoticeV1({ code: \"history.hub-full\" }, 0)?.code).toBe(\"history.hub-full\");\n"
+  },
+  {
+   "id": "9.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⏪️history/🧬️component/🦀️.rs",
+   "find": "    pub history_full_percent: u32,\n",
+   "replace": "    pub history_full_percent: u32,\n    /// 👥️ `HistoryPatch.historyPeersRefused` as last carried.\n    pub history_peers_refused: bool,\n"
+  },
+  {
+   "id": "9.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs",
+   "find": "                history_full_percent: 0,\n",
+   "replace": "                history_full_percent: 0,\n                history_peers_refused: false,\n"
+  },
+  {
+   "id": "9.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs",
+   "find": "    /// ⚠️ Warns once when the history a patch describes reaches 80 % of its room.",
+   "replace": "    /// 👥️ Warns once when a patch says a peer's change did not fit.\n    pub fn observe_history_peers(&mut self, refused: bool) {\n        let first = refused && !self.history.history_peers_refused;\n        self.history.history_peers_refused = refused;\n        if let Some((en, de)) = semio_framework::kernel::history_notice(\"history.peer-full\").filter(|_| first) {\n            let text = if self.prefs.active_locale() == Locale::De { de } else { en };\n            self.chrome.show_transient_notice(text.to_string(), semio_framework::Severity::Warning, Some(\"history.peer-full\"));\n        }\n    }\n\n    /// ⚠️ Warns once when the history a patch describes reaches 80 % of its room."
+  },
+  {
+   "id": "9.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎬️shell-actions/🦀️.rs",
+   "find": "                self.observe_history_room(patch.history_full_percent);\n",
+   "replace": "                self.observe_history_room(patch.history_full_percent);\n                self.observe_history_peers(patch.history_peers_refused);\n"
+  },
+  {
+   "id": "9.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs",
+   "find": "                self.observe_history_room(patch.history_full_percent);\n",
+   "replace": "                self.observe_history_room(patch.history_full_percent);\n                self.observe_history_peers(patch.history_peers_refused);\n"
+  },
+  {
+   "id": "9.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs",
+   "find": "                self.as_session().observe_history_room(patch.history_full_percent);\n",
+   "replace": "                self.as_session().observe_history_room(patch.history_full_percent);\n                self.as_session().observe_history_peers(patch.history_peers_refused);\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": []
+}

@@ -339,27 +339,28 @@ export class RemoteCacheIndexV1{
   if(this.parking.paused)this.parking.park(row);else this.retire(row);
   return row;
  }
- /** 🦋️ Takes in the sidecar of a row: its slot, the time it was stored, its references and declaration (a declaration of another version than 2 counts as none); replaces what the row held. */
+ /** 🦋️ Takes in the sidecar of a row: its slot, the time it was stored, its references and declaration (a declaration of another version than 2 counts as none); replaces what the row held. The new names are interned before the old ones are given back, so a digest or path the row keeps keeps its id even while a pass parks freed ids. */
  setMeta(row:number,meta:RemoteCacheIndexEntryV1):void{
+  const declaration=meta.declaration?.version===2?meta.declaration:undefined,sources=declaration?.sources??[],externs=declaration?.externs??[],units=declaration?.units??[],refs=meta.refs;
+  const intern=(hash:string):number=>this.digests.intern(hash),refIds=refs.map(intern);
+  const listed=[...refIds,...externs.map(intern),...units.map(intern),...sources.flatMap(source=>[this.paths.intern(source.path),intern(source.sha256)])];
+  const toolchain=declaration===undefined?NONE:intern(declaration.toolchain),self=declaration?.self===undefined?NONE:intern(declaration.self),slot=meta.slot===undefined?NONE:intern(meta.slot);
   this.dropLists(row);
-  const declaration=meta.declaration?.version===2?meta.declaration:undefined,sources=declaration?.sources??[],externs=declaration?.externs??[],units=declaration?.units??[],refs=meta.refs,start=this.reserve(refs.length+externs.length+units.length+2*sources.length);
-  let at=start;
-  for(const hash of refs){const id=this.digests.intern(hash);this.digests.reference(id,1);this.arena[at++]=id;}
-  for(const hash of externs)this.arena[at++]=this.digests.intern(hash);
-  for(const hash of units)this.arena[at++]=this.digests.intern(hash);
-  for(const source of sources){this.arena[at++]=this.paths.intern(source.path);this.arena[at++]=this.digests.intern(source.sha256);}
+  const start=this.reserve(listed.length);this.arena.set(listed,start);
+  for(const id of refIds)this.digests.reference(id,1);
   const base=row*4;this.at[row]=start;this.counts[base]=refs.length;this.counts[base+1]=externs.length;this.counts[base+2]=units.length;this.counts[base+3]=sources.length;
   this.stored[row]=meta.storedAt;this.kind[row]=declaration===undefined?0:KINDS.indexOf(declaration.kind)+1;
-  if(declaration!==undefined){this.toolchain[row]=this.digests.intern(declaration.toolchain);if(declaration.self!==undefined)this.self[row]=this.digests.intern(declaration.self);}
+  this.toolchain[row]=toolchain;this.self[row]=self;
   this.flags[row]=ALIVE|META|KNOWN|(declaration?.units===undefined?0:UNITS);this.metas++;
-  if(meta.slot!==undefined){this.slot[row]=this.digests.intern(meta.slot);this.chain(row);}
+  if(slot!==NONE){this.slot[row]=slot;this.chain(row);}
  }
  /** 🐚️ Records the blobs a row without a sidecar references (read once from its value). */
  setRefs(row:number,refs:readonly string[]):void{
   if(this.hasMeta(row))return;
+  const ids=refs.map(hash=>this.digests.intern(hash));
   this.dropLists(row);
-  const start=this.reserve(refs.length);let at=start;
-  for(const hash of refs){const id=this.digests.intern(hash);this.digests.reference(id,1);this.arena[at++]=id;}
+  const start=this.reserve(ids.length);this.arena.set(ids,start);
+  for(const id of ids)this.digests.reference(id,1);
   this.at[row]=start;this.counts[row*4]=refs.length;this.flags[row]=ALIVE|KNOWN;
  }
  /** 🪸️ Forgets the sidecar and the references of a row (its value stays). */

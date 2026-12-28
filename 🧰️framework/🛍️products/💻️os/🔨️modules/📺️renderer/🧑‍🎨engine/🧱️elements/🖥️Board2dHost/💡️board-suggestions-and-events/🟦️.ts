@@ -17,8 +17,6 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
   const suggestionMenu = useMemo(() => parseBoard2dSuggestionMenu(scene?.suggestionMenuJson), [scene?.suggestionMenuJson]);
   const suggestionMenuOwnsThisWindow = board2dSuggestionMenuOwnsWindow(suggestionMenu, windowInstanceId ?? undefined);
   const suggestionPopupOwnsThisWindow = suggestionPopupOwnsWindow(suggestionMenu, windowInstanceId ?? undefined);
-  const suggestionMenuOwnsThisWindowRef = useRef(false);
-  suggestionMenuOwnsThisWindowRef.current = suggestionMenuOwnsThisWindow;
   useSuggestionSubmenuSearch(contextMenu?.suggestTarget ?? null, { x: contextMenu?.x ?? 0, y: contextMenu?.y ?? 0 }, windowInstanceId ?? undefined, dispatch, () => setSuggestionFocus(null));
   useEffect(() => {
     if (!suggestionMenuOwnsThisWindow) setSuggestionFocus(null);
@@ -45,14 +43,6 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
     });
   }, [sessionEpoch, suggestionMenu?.handleId, suggestionMenu?.hoveredIndex, suggestionPopupOwnsThisWindow]);
 
-  useEffect(() => {
-    if (!suggestionMenu?.open || suggestionMenuOwnsThisWindow) return undefined;
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === "Escape") closeSuggestionMenu();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [closeSuggestionMenu, suggestionMenu?.open, suggestionMenuOwnsThisWindow]);
   //#endregion SuggestionMenu
 
   //#region Hover
@@ -263,7 +253,7 @@ export function useBoardSuggestionsAndEvents(core: BoardCore1) {
     [],
   );
   //#endregion BoardEventFlush
-  return { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, closeSuggestionMenu, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, interactionDomainId, publishHoverPaint, recordSnapshotVerdict, settleGestureEnd, suggestionMenu, suggestionMenuOwnsThisWindowRef, suggestionPopupOwnsThisWindow, suggestionRows };
+  return { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, closeSuggestionMenu, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, interactionDomainId, publishHoverPaint, recordSnapshotVerdict, settleGestureEnd, suggestionMenu, suggestionMenuOwnsThisWindow, suggestionPopupOwnsThisWindow, suggestionRows };
 }
 
 export type BoardCore2 = BoardCore1 & ReturnType<typeof useBoardSuggestionsAndEvents>;

@@ -1,5 +1,16 @@
 {
   "entry": "/app.js",
+  "routeOwnership": {
+    "release": "b643bbf340af",
+    "splitPath": "/r/b643bbf340af/semio-parts/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.gzpart",
+    "cases": [
+      { "name": "split manifest file", "url": "https://fixture.invalid/r/b643bbf340af/semio-parts/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.gzpart", "expected": true },
+      { "name": "unsplit sibling in shipped release", "url": "https://fixture.invalid/r/b643bbf340af/cad-assets/shape/camera.wasm", "expected": true },
+      { "name": "another release", "url": "https://fixture.invalid/r/0123456789abcd/cad-assets/shape/camera.wasm", "expected": false },
+      { "name": "unversioned non-split file", "url": "https://fixture.invalid/cad-assets/shape/camera.wasm", "expected": false },
+      { "name": "same path on another origin", "url": "https://other.invalid/r/b643bbf340af/cad-assets/shape/camera.wasm", "expected": false }
+    ]
+  },
   "entryCases": [
     { "name": "a missing module", "page": "index.html", "src": "./assets/missing.js", "asset": null, "expected": null },
     { "name": "an external module", "page": "index.html", "src": "https://external.invalid/assets/app.js", "asset": "assets/app.js", "expected": null },
@@ -12,5 +23,13 @@
   "partBytes": 11,
   "splitAboveBytes": 16,
   "program": "0161736d010000007061636b65642d4341442d636f72652d66697874757265",
+  "compressedScan": {
+    "base": "`:dld's(tYJQ?!RNDgY6=5Hk;0gt;R(^o,2[dQt.!cGw@rnm",
+    "repeat": 500,
+    "partBytes": 64,
+    "compressedOnlyWord": "Chc",
+    "metadataWord": "fixture-owner",
+    "unverifiedWord": "rogue-user"
+  },
   "refused": "/Users/fixture-user/private/fixture"
 }

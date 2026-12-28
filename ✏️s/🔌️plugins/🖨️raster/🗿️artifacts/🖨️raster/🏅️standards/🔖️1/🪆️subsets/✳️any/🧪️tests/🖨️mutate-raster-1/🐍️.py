@@ -40,6 +40,8 @@ KINDS = (
     "change-guides",
     "change-layer-clipping",
     "change-layer-content",
+    "change-layer-style",
+    "change-layer-alpha-locked",
 )
 """🏷️ Every kind the catalog declares."""
 
@@ -66,6 +68,7 @@ TAGS = {
     "change-guides": "changeGuides",
     "change-layer-clipping": "changeLayerClipping",
     "change-layer-content": "changeLayerContent",
+    "change-layer-style": "changeLayerStyle", "change-layer-alpha-locked": "changeLayerAlphaLocked",
 }
 """🔤️ The internally tagged `mutation` discriminator of each kind, as the committed schema spells it."""
 
@@ -96,7 +99,7 @@ def validate_node(node, path):
     if not isinstance(node, dict) or node.get("kind") not in EXTRA:
         raise AssertionError("%s must be one of %r, found %r" % (path, sorted(EXTRA), node.get("kind") if isinstance(node, dict) else node))
     expected = set(BASE) | set(EXTRA[node["kind"]])
-    if set(node) - ({"clipping", "content"} if node["kind"] == "pixel" else {"clipping"}) != expected:
+    if set(node) - ({"alphaLocked", "clipping", "content", "style"} if node["kind"] == "pixel" else {"clipping", "style"} if node["kind"] == "group" else {"clipping"}) != expected:
         raise AssertionError("%s must carry exactly %r, found %r" % (path, sorted(expected), sorted(node)))
     if set(node["transform"]) != {"x", "y", "a", "b", "c", "d"}:
         raise AssertionError("%s.transform must carry exactly the five declared members, found %r" % (path, sorted(node["transform"])))
@@ -312,6 +315,12 @@ def apply_mutation(document, mutation):
             node.pop("clipping", None)
             if mutation["clipping"]:
                 node["clipping"] = True
+        elif kind == "change-layer-alpha-locked":
+            if node["kind"] != "pixel":
+                raise AssertionError("Only a pixel layer has transparent pixels to lock")
+            node.pop("alphaLocked", None)
+            if mutation["alphaLocked"]:
+                node["alphaLocked"] = True
         elif kind == "change-layer-content":
             if node["kind"] != "pixel" or node["imageKey"] != mutation["expectedImageKey"]:
                 raise AssertionError("Content revision mismatch")
@@ -327,6 +336,12 @@ def apply_mutation(document, mutation):
                 node[key] = pixels[key]
             if mutation.get("transform") is not None:
                 node["transform"] = copy.deepcopy(mutation["transform"])
+        elif kind == "change-layer-style":
+            if node["kind"] == "adjustment":
+                raise AssertionError("An adjustment layer has no silhouette")
+            node.pop("style", None)
+            if mutation["style"] is not None:
+                node["style"] = copy.deepcopy(mutation["style"])
         elif kind == "change-layer-visible":
             node["visible"] = mutation["newVisible"]
         elif kind == "change-layer-opacity":
@@ -426,8 +441,12 @@ def inverse_mutation(document, mutation):
         return {"mutation": TAGS[kind], "layerId": node["id"], "expected": mutation["locked"], "locked": node["locked"]}
     if kind == "change-layer-clipping":
         return {"mutation": TAGS[kind], "layerId": node["id"], "clipping": node.get("clipping", False)}
+    if kind == "change-layer-alpha-locked":
+        return {"mutation": TAGS[kind], "layerId": node["id"], "alphaLocked": node.get("alphaLocked", False)}
     if kind == "change-layer-content":
         return {"mutation": TAGS[kind], "layerId": node["id"], "expectedImageKey": mutation["pixels"]["imageKey"], "content": copy.deepcopy(node.get("content")), "pixels": {key: node[key] for key in ("imageKey", "width", "height")}, "transform": copy.deepcopy(node["transform"]) if mutation.get("transform") is not None else None}
+    if kind == "change-layer-style":
+        return {"mutation": TAGS[kind], "layerId": node["id"], "style": copy.deepcopy(node.get("style"))}
     if kind == "change-layer-visible":
         return {"mutation": TAGS[kind], "layerId": node["id"], "newVisible": node["visible"]}
     if kind == "change-layer-opacity":
@@ -658,7 +677,7 @@ def pixel_handler(kind, inverse):
     """🔲 Independently applies the declared pixel vector and restores the overwritten image."""
     def handler(ctx):
         mutation = json.loads(doc_string(ctx))
-        tags = {"paint-stroke": "paintStroke", "fill-region": "fillRegion", "apply-filter": "applyFilter", "transform-image": "transformImage", "fill-selection": "fillSelection", "write-pixel-region": "writePixelRegion"}
+        tags = {"paint-stroke": "paintStroke", "fill-region": "fillRegion", "apply-filter": "applyFilter", "transform-image": "transformImage", "fill-selection": "fillSelection", "write-pixel-region": "writePixelRegion", "erase-similar": "eraseSimilar"}
         if mutation["mutation"] != tags[kind]:
             raise AssertionError("pixel vector carries the wrong operation")
         canvas = document_of(json_fixture(ctx, "⬅️before"))
@@ -681,6 +700,22 @@ def pixel_handler(kind, inverse):
                 raise AssertionError("fill reference expects the declared blank region")
             for index in range(4, len(samples), 4):
                 samples[index:index + 4] = blue
+        elif kind == "erase-similar":
+            seed = mutation["seed"]["y"] * 6 + mutation["seed"]["x"]
+            reference = before["samples"][seed * 4:seed * 4 + 4]
+            similar = {index for index in range(24) if all(abs(before["samples"][index * 4 + channel] - reference[channel]) <= mutation["tolerance"] for channel in range(4))}
+            if mutation["contiguous"]:
+                region, frontier = set(), [seed]
+                while frontier:
+                    index = frontier.pop()
+                    if index in region or index not in similar:
+                        continue
+                    region.add(index)
+                    x, y = index % 6, index // 6
+                    frontier += [j * 6 + i for i, j in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)) if 0 <= i < 6 and 0 <= j < 4]
+                similar = region
+            for index in similar:
+                samples[index * 4:index * 4 + 4] = [0, 0, 0, 0]
         elif kind == "apply-filter":
             if mutation["filter"] != "flipHorizontal":
                 raise AssertionError("filter reference expects a horizontal flip")
@@ -713,9 +748,9 @@ def adapter():
     for kind in KINDS:
         built = built.oracle("mutate-%s" % kind, mutate_handler(kind))
         built = built.oracle("inverse-%s" % kind, inverse_handler(kind))
-        if kind not in ("change-layer-locked", "change-layer-adjustment-parameter", "change-layer-mask", "change-layer-transform"):
+        if kind not in ("change-layer-locked", "change-layer-adjustment-parameter", "change-layer-mask", "change-layer-transform", "change-layer-alpha-locked"):
             built = built.oracle("spec-vector-%s" % kind, spec_vector_handler(kind))
-    for kind in ("paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region"):
+    for kind in ("paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "erase-similar"):
         built = built.oracle("mutate-%s" % kind, pixel_handler(kind, False))
         built = built.oracle("inverse-%s" % kind, pixel_handler(kind, True))
     return built.oracle("identity-round-trip", identity_handler)

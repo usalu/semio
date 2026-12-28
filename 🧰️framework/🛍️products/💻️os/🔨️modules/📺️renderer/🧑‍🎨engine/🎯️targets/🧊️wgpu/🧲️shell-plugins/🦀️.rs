@@ -43,11 +43,9 @@ pub use staged_plugins__session_and_topology::*;
 mod staged_plugins__panel_records;
 pub use staged_plugins__panel_records::*;
 
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "⏳️reload-deferral/🦀️.rs"]
 mod reload_deferral;
-#[cfg(not(target_arch = "wasm32"))]
-pub use reload_deferral::partition_native_reload;
+pub use reload_deferral::{partition_plugin_reload, suppressed_dependency_owners};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
@@ -61,3 +59,9 @@ pub const NATIVE_GENERATION_INSTALL_TARGET: &str = "native generation";
 
 /// 🌐️ Identifies a scoped Hub discovery outside the plugin ID grammar.
 pub const HUB_DISCOVERY_INSTALL_TARGET: &str = "hub discovery";
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📇️native-hub-ownership/🦀️.rs"]
+mod native_hub_ownership;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_hub_ownership::{NativeHubPluginSource, NativeHubPluginOwnership};

@@ -45,7 +45,7 @@ pub fn paged_mesh_fixture(data: LegacyMeshOracleData) -> Mesh3dLease {
         face_ids: data.face_ids.len() as u32,
         vertex_ids: data.vertex_ids.len() as u32,
         edges: data.edges.len() as u32,
-        edge_ids: data.edge_ids.len() as u32,
+        edge_ids: data.edge_ids.len() as u32, edge_vertex_ids: 0,
         uvs: data.uvs.len() as u32,
         colors: data.colors.len() as u32,
     surface_uvs:[0;4],tangents:0,};

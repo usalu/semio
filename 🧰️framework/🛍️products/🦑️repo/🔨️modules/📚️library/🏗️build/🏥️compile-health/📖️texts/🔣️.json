@@ -177,6 +177,38 @@
     "job.taken": {
       "en": "Compile health: job {id} was finished by another machine for this revision meanwhile; skipped",
       "de": "Kompilier-Gesundheit: Auftrag {id} wurde inzwischen von einem anderen Rechner für diese Revision erledigt; übersprungen"
+    },
+    "job.refused": {
+      "en": "Compile health: job {id} ({names}) was refused by the state of this machine ({reason}); this is no verdict on its crates, another machine takes it",
+      "de": "Kompilier-Gesundheit: Auftrag {id} ({names}) wurde wegen des Zustands dieses Rechners abgewiesen ({reason}); das ist kein Urteil über seine Crates, ein anderer Rechner übernimmt ihn"
+    },
+    "round.refusing": {
+      "en": "Compile health: {count} refusals in a row, this machine stops the round",
+      "de": "Kompilier-Gesundheit: {count} Abweisungen in Folge, dieser Rechner beendet den Durchlauf"
+    },
+    "round.unfit": {
+      "en": "Compile health: this machine takes no jobs: {reason}",
+      "de": "Kompilier-Gesundheit: dieser Rechner übernimmt keine Aufträge: {reason}"
+    },
+    "unfit.disk": {
+      "en": "{free} GiB free of {floor} GiB needed on the build volume",
+      "de": "{free} GiB frei von {floor} GiB, die auf dem Build-Laufwerk nötig sind"
+    },
+    "unfit.load": {
+      "en": "load {load} per core, health compiles start below {limit}",
+      "de": "Last {load} je Kern, Gesundheits-Kompilierungen starten unter {limit}"
+    },
+    "section.unfit": {
+      "en": "  {origin}: takes no jobs: {reason}",
+      "de": "  {origin}: übernimmt keine Aufträge: {reason}"
+    },
+    "section.notJudged": {
+      "en": "  {jobs} jobs not judged (refused by every fit machine, neither ok nor broken):",
+      "de": "  {jobs} Aufträge nicht beurteilt (von jedem tauglichen Rechner abgewiesen, weder in Ordnung noch kaputt):"
+    },
+    "section.notJudged.row": {
+      "en": "  {id}: not judged, refused by {machines} machine(s): {reason}",
+      "de": "  {id}: nicht beurteilt, von {machines} Rechner(n) abgewiesen: {reason}"
     }
   }
 }

@@ -7,7 +7,6 @@ use super::say;
 use super::transient::{EnergySimulationWindowTransient, EnergySimulationWindowTransientMutation, EnergySimulationWindowTransientOwner};
 use crate::editor_commands::{energy_model_action, ui_label, EnergyModelEditorCommand, OPEN_WEATHER_FILE_ACTION_ID, READ_WEATHER_STATION_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID, STORE_WEATHER_STATION_ACTION_ID};
 use crate::session::{station_summary, EnergyWeatherSource, WeatherSummary};
-use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
 use semio_framework_diagnostic::FaultFrom as _;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::app::{AsyncTask, TaskCtx, TaskResolution};
@@ -42,23 +41,23 @@ pub struct StationSummary {
     pub diffuse_horizontal_kwh_m2: f64,
 }
 
-/// 🛰️ The station of the artifact at `address`: being read, read, or refused with a problem code.
+/// 🛰️ The station of the authored `link`: being read, read, or refused with a problem code.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
 pub struct Station {
-    pub address: String,
+    pub link: String,
     pub problem: String,
     pub summary: Option<StationSummary>,
 }
 
 impl Station {
-    pub fn reading(address: &str) -> Self {
-        Self { address: address.into(), problem: String::new(), summary: None }
+    pub fn reading(link: &str) -> Self {
+        Self { link: link.into(), problem: String::new(), summary: None }
     }
 
     /// 🚫️ A refused read: a host without a link reader cannot read imported files at all, any other one needs the file open.
-    pub fn refused(address: &str, code: &str) -> Self {
+    pub fn refused(link: &str, code: &str) -> Self {
         let problem = if matches!(code, "not-wired" | "not_wired") { "unsupported" } else { "unresolved" };
-        Self { problem: problem.into(), ..Self::reading(address) }
+        Self { problem: problem.into(), ..Self::reading(link) }
     }
 
     /// 🛑️ Whether a run of this station's artifact cannot start here.
@@ -67,14 +66,14 @@ impl Station {
     }
 
     /// 📥️ What the bytes the link read answered say.
-    pub fn answered(address: &str, pack: &[u8]) -> Self {
+    pub fn answered(link: &str, pack: &[u8]) -> Self {
         match station_summary(pack) {
-            Some(summary) => Self::ready(address, &summary),
-            None => Self { problem: "unreadable".into(), ..Self::reading(address) },
+            Some(summary) => Self::ready(link, &summary),
+            None => Self { problem: "unreadable".into(), ..Self::reading(link) },
         }
     }
 
-    pub fn ready(address: &str, summary: &WeatherSummary) -> Self {
+    pub fn ready(link: &str, summary: &WeatherSummary) -> Self {
         let summary = StationSummary {
             location: summary.location.clone(),
             latitude_deg: summary.latitude_deg,
@@ -93,7 +92,7 @@ impl Station {
             direct_normal_kwh_m2: summary.direct_normal_kwh_m2,
             diffuse_horizontal_kwh_m2: summary.diffuse_horizontal_kwh_m2,
         };
-        Self { summary: Some(summary), ..Self::reading(address) }
+        Self { summary: Some(summary), ..Self::reading(link) }
     }
 
     pub fn weather_summary(&self) -> Option<WeatherSummary> {
@@ -125,7 +124,7 @@ impl Station {
     pub fn of(transient: &EnergySimulationWindowTransient, weather: Option<&store::ArtifactLink>) -> Option<Self> {
         let link = weather.filter(|link| EnergyWeatherSource::of(link) == EnergyWeatherSource::Linked)?;
         let station: Self = semio_framework_pack_json::from_json_str(&transient.station, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
-        (station.address == link.target.to_uri()).then_some(station)
+        (station.link == semio_framework_pack_json::to_json_string(link)).then_some(station)
     }
 }
 //#endregion 🛰️Station
@@ -134,7 +133,7 @@ impl Station {
 /// 🧵️ Resolves one linked artifact and answers its station to the windows that wait for it.
 #[derive(Debug, semio_framework_value::RetireOwned)]
 pub struct ReadStation {
-    pub address: String,
+    pub identity: String,
     pub link: String,
     pub windows: String,
 }
@@ -145,8 +144,8 @@ impl<M: 'static, C: 'static, D: 'static> AsyncTaskSource<M, C, D> for ReadStatio
     fn run(self, context: TaskCtx) -> Self::Future {
         Box::pin(async move {
             let station = match context.host.resolve_link(self.link).await {
-                Ok(pack) => Station::answered(&self.address, &pack),
-                Err(fault) => Station::refused(&self.address, &fault.code.0),
+                Ok(pack) => Station::answered(&self.identity, &pack),
+                Err(fault) => Station::refused(&self.identity, &fault.code.0),
             };
             let command = EnergyModelEditorCommand::StoreWeatherStation { windows: self.windows, station: semio_framework_pack_json::to_json_string(&station) };
             Ok(TaskResolution::Command(<EnergyModelEditorCommand as protocol::OpBinary>::encode_op(&command).map_err(|error| error.into_fault())?))
@@ -164,6 +163,12 @@ pub fn station_writes(windows: &str, station: &str) -> Vec<EphemeralWrite> {
     windows.split(',').filter(|window| !window.is_empty()).map(|window| EphemeralWrite::of::<EnergySimulationWindowTransientOwner>(window, EnergySimulationWindowTransientMutation::Snapshot { transient: EnergySimulationWindowTransient { station: station.to_string() } })).collect()
 }
 
+/// 🧭️ Accepts a finished read only while its full authored link is still selected.
+pub fn current_station_writes(windows: &str, station: &str, weather: Option<&store::ArtifactLink>) -> Vec<EphemeralWrite> {
+    let transient = EnergySimulationWindowTransient { station: station.to_string() };
+    if Station::of(&transient, weather).is_some() { station_writes(windows, station) } else { Vec::new() }
+}
+
 /// 📤️ The reading state and the read task for a linked artifact; empty for a built-in choice or without a simulation window.
 pub fn reading_emit<M: 'static, C: 'static>(link: &store::ArtifactLink, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<M, C>, Fault> {
     let mut emit = Emit::<M, C>::default();
@@ -171,10 +176,10 @@ pub fn reading_emit<M: 'static, C: 'static>(link: &store::ArtifactLink, view_sta
     if windows.is_empty() || EnergyWeatherSource::of(link) != EnergyWeatherSource::Linked {
         return Ok(emit);
     }
-    let address = link.target.to_uri();
-    emit.ephemeral_writes = station_writes(&windows, &semio_framework_pack_json::to_json_string(&Station::reading(&address)));
+    let identity = semio_framework_pack_json::to_json_string(link);
+    emit.ephemeral_writes = station_writes(&windows, &semio_framework_pack_json::to_json_string(&Station::reading(&identity)));
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 4096, maximum_release_bytes: 0, maximum_depth: 1 };
-    let source = ReadStation { address, link: semio_framework_pack_json::to_json_string(link), windows };
+    let source = ReadStation { identity: identity.clone(), link: identity, windows };
     let (task, _) = AsyncTask::new("energy.weather.station".to_string(), source, grant).map_err(|_| Fault::from("energy.weather.station-task-refused"))?;
     emit.tasks = vec![task.keyed("energy.weather.station")];
     Ok(emit)

@@ -24,6 +24,24 @@ pub const COMMAND_MAXIMUM_BYTES: usize = semio_framework_trace::GUEST_HOST_ANSWE
 /// reservation also refused every command past 262 144 bytes — a 272 089-char contributions pack
 /// among them (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 pub const COMMAND_MAXIMUM_PAGES: usize = COMMAND_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
+/// 🗃️ Largest assembled command of a kind that carries a document archive.
+pub const COMMAND_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_trace::DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES;
+/// 📃️ Pages that archive ceiling occupies.
+pub const COMMAND_ARCHIVE_MAXIMUM_PAGES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
+
+/// 🚦️ Largest assembled command of `kind`: only loading (32) and merging (43) a document archive exceed the answer budget.
+pub const fn command_maximum_bytes(kind: u8) -> usize {
+    if kind == 32 || kind == 43 {
+        COMMAND_ARCHIVE_MAXIMUM_BYTES
+    } else {
+        COMMAND_MAXIMUM_BYTES
+    }
+}
+
+/// 📃️ Pages a command of `kind` may occupy.
+pub const fn command_maximum_pages(kind: u8) -> usize {
+    command_maximum_bytes(kind) / COMMAND_PAGE_MAXIMUM_BYTES
+}
 pub const COMMAND_BATCH_MAXIMUM_ITEMS: usize = 64;
 pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
 
@@ -33,6 +51,10 @@ pub use natural_source::{NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, 
 #[path = "🎞️original-media.rs"]
 mod original_media;
 pub use original_media::*;
+
+#[path = "📄️command-page-behavior/🎟️paid/🧩️incremental/🦀️.rs"]
+mod incremental_page;
+pub use incremental_page::PartialFixedCommandPage;
 
 #[path = "📄️command-page-behavior/🦀️.rs"]
 mod command_page_behavior;

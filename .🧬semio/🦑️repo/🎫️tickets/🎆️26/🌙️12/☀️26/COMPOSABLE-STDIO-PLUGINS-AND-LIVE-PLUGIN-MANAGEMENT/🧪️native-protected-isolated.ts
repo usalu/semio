@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {once} from "node:events";
+import Ajv2020 from "ajv/dist/2020";
+import {deliverCredentialEnvelopeToChild} from "/Users/ueli/Documents/semio/🌎️hub/🔐️auth/📤️credential-delivery/🟦️.ts";
+import schema from "/Users/ueli/Documents/semio/🌎️hub/🔐️auth/📤️credential-delivery/🔣️native-protected-bootstrap.json" with {type:"json"};
+import vectors from "/Users/ueli/Documents/semio/🌎️hub/🔐️auth/📤️credential-delivery/🔣️native-protected-bootstrap-test.json" with {type:"json"};
+const validate=new Ajv2020({strict:false}).compile(schema);for(const row of vectors.cases)assert.equal(validate(row.value),row.accepted,row.id);
+const generation={schema:"semio.native.generation-channel/v1",port:7777,capability:"a".repeat(64)},credential={clientClass:"native",sessionId:"fixture",authorizationGeneration:1,expiresAt:4102444800000,capability:"session.v1."+"b".repeat(32)+"."+"c".repeat(64)};
+const code=`const fs=require("node:fs"),b=fs.readFileSync(3),v=JSON.parse(b.subarray(4));const ok=b.readUInt32BE(0)===b.length-4&&v.schema==="semio.native.protected-bootstrap/v1"&&v.generation.port===7777&&process.env.S_LOCAL_CREDENTIAL_FD==="3"&&process.env.SEMIO_NATIVE_GENERATION_FD==="3"&&!JSON.stringify(process.env).includes(v.generation.capability)&&!JSON.stringify(process.env).includes(v.credential.capability);b.fill(0);process.exit(ok?0:1)`;
+const child=await deliverCredentialEnvelopeToChild(process.execPath,["-e",code],credential,"native","http://127.0.0.1:7654",{},undefined,undefined,JSON.stringify(generation));const [status]=await once(child,"close");assert.equal(status,0);assert.equal(credential.capability,"");console.log("PASS actual protected fd3 and independent schema oracle");

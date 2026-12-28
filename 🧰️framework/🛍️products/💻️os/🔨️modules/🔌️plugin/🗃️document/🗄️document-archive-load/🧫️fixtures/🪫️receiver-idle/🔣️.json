@@ -1,0 +1,7 @@
+[
+  { "moved": false, "receiverWork": 0, "ready": false, "interrupted": false, "idle": true },
+  { "moved": true, "receiverWork": 0, "ready": false, "interrupted": false, "idle": false },
+  { "moved": false, "receiverWork": 1, "ready": false, "interrupted": false, "idle": false },
+  { "moved": false, "receiverWork": 0, "ready": true, "interrupted": false, "idle": false },
+  { "moved": false, "receiverWork": 0, "ready": false, "interrupted": true, "idle": false }
+]

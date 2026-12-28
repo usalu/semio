@@ -1,0 +1,21 @@
+import { test, expect } from "bun:test";
+import { readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { Validator } from "jsonschema";
+const root="✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/";
+const read=(path:string)=>JSON.parse(readFileSync(root+path,"utf8"));
+const fixture=read("🧬️schema/🧪️tests/🔣️grip-name.json");
+test("authored name is independent in snapshot, event and physical schema",()=>{
+ const validator=new Validator();
+ const schema=read("🧬️schema/🔣️.json");
+ const event=read("🧬️schema/🧬️mutations/📚replace-kind-catalogs/🧬️schema/🔣️.json");
+ expect(validator.validate(fixture.kind,schema.$defs.Puzzle5dCatalogGripKind).valid).toBe(true);
+ expect(validator.validate(fixture.kind,event.properties.newCatalogs.properties.grips.items).valid).toBe(true);
+ const db=new Database(":memory:"); db.exec(readFileSync(root+"🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql","utf8"));
+ const columns=db.query("PRAGMA table_info(puzzle5_grip_kind)").all() as {name:string}[];
+ expect(columns.map(x=>x.name)).toContain(fixture.physicalColumn);
+ db.query("INSERT INTO puzzle5_grip_kind (extra_id,ordinal,kind_id,name,code,label,order_value,description,icon,color,default_rope_kind) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(1,0,fixture.kind.id,fixture.kind.name,fixture.kind.code,fixture.kind.label,fixture.kind.order,fixture.kind.description,fixture.kind.icon,fixture.kind.color,fixture.kind.defaultRopeKind);
+ const row=db.query("SELECT name,code,label FROM puzzle5_grip_kind").get();
+ expect(row).toEqual({name:fixture.expectedName,code:fixture.kind.code,label:fixture.kind.label});
+ db.close();
+});

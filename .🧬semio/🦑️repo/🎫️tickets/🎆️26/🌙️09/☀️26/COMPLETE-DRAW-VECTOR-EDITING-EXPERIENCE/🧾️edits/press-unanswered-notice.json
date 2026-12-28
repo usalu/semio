@@ -1,0 +1,18 @@
+{
+ "plan": "press-unanswered-notice",
+ "owner": "a063",
+ "after": [
+  "press-waits-and-asks-again"
+ ],
+ "complete": true,
+ "note": "The sentence of a press that was never answered.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.gesture.query-owner\", LocalizedLabel::native(\"Another drawing gesture owns this query. Finish it first, then try again.\", \"Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut.\")),\n",
+   "replace": "            (\"drawing.gesture.query-owner\", LocalizedLabel::native(\"Another drawing gesture owns this query. Finish it first, then try again.\", \"Eine andere Zeichengeste besitzt diese Abfrage. Schließe sie zuerst ab und versuche es erneut.\")),\n            (\"drawing.gesture.press-unanswered\", LocalizedLabel::native(\"That click could not be answered because the drawing was still being prepared. Click again.\", \"Der Klick konnte nicht beantwortet werden, weil die Zeichnung noch aufbereitet wurde. Klicke noch einmal.\")),\n"
+  }
+ ]
+}

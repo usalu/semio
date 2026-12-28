@@ -1,0 +1,30 @@
+# 🔒️ The places that join a root with `.cache` or `.nx` themselves
+
+Same rule as `🏠️machine-state/🧪️tests/🔒️spelling`, live on 27 December, 15:35. "Writes" names write calls in the same source line only; a write further on is not seen.
+
+| File | Line | Root expression | Text | Writes in this line |
+|---|---|---|---|---|
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts` | 256 | `workspace` | `join(workspace,".cache","b","r");if(process.platform!=="darwin"¦¦!existsSync(join(directory,NATIVE_IMAGE_SHARD` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts` | 264 | `workspace` | `join(workspace,".cache","b","r"),ports=existsSync(nativeImageShardHomeLayoutV1(directory).image)?undefined:awa` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts` | 27 | `root` | `join(root, ".cache", "rustc-gate");   const binary = join(directory, process.platform === "win32" ? "rustc-gat` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📡️published/🟦️.ts` | 33 | `root` | `resolve(root,".cache","f","machine.json"));  if(machine===undefined)return undefined;  const {storeRoot}=JSON.` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️crashes/🟦️.ts` | 64 | `root` | `join(root,".cache","f","machine.json"),"utf8")) as {originId?:unknown;storeRoot?:unknown};return typeof machin` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🛌️catch-up/🟦️.ts` | 41 | `root` | `join(root,".cache","f","machine.json"),"utf8")) as {originId?:unknown;storeRoot?:unknown};return typeof machin` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧱️held-puts/🟦️.ts` | 31 | `root` | `join(root,".cache","f"),machine=JSON.parse(readFileSync(join(local,"machine.json"),"utf8")) as {originId?:unkn` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧱️held-puts/🟦️.ts` | 65 | `input.root` | `join(input.root,".cache","f","held-puts.json"),"utf8"),now());return{count:seen?.reasons[HELD_PUTS_POLICY_V1.w` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🟦️.ts` | 51 | `root` | `join(root,".cache","f","sidecars",AGENT_ROLES_POLICY_V1.file);  async function publishAtomicV1(file:string,tex` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts` | 124 | `root` | `resolve(root,".cache","f","ready-census.json");  const recorded=(selected?:string):boolean=>selected===undefin` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/🟦️.ts` | 40 | `worktree` | `join(worktree,".cache","f",HOST_RECORD_FILE_V1),text);    if(await storeGateV1.settle(store)==="ok")publish(jo` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🟦️.ts` | 174 | `input.root` | `join(input.root,".cache","f",policy.scheduler.keptName);  return{   read:()=>{const row=read(file,65536);retur` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs` | 66 | `checkout` | `join(checkout,".cache"):state,tag=createHash("sha256").update("semio-repo-host-v2\0"+implementation+"\0"+check` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/💽️persist/📤️publish/🟦️.ts` | 86 | `root` | `join(root,".cache","f","machine.json"),"utf8")) as {originId?:string}).originId;}catch{return undefined;}} /**` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs` | 360 | `workspaceRoot` | `join(workspaceRoot,".cache/b/p/m/browser/release/static-sites",variant,"session");       result[sessionName]=w` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts` | 181 | `input.workspace` | `join(input.workspace,".cache")],override=createDiskWatermarkOverrideReaderV1({workspace:input.workspace,policy` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌱️recovery/🏃️run/🟦️.ts` | 17 | `root` | `join(root,".cache","f","tmp");mkdirSync(base,{recursive:true});const privateRoot=mkdtempSync(join(base,"depend` | mkdirSync |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/🟦️.ts` | 41 | `root` | `join(root,".cache","f","runs");  try{const found=pid===undefined?undefined:readdirSync(runs).filter(name=>name` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/📜️task-log/🟦️.ts` | 12 | `workspace` | `join(workspace,".cache","f","task-logs",taskLogNameV1(key));}  function runOutputPath(environment?:NodeJS.Proc` | — |
+| `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🟦️.ts` | 28 | `resolve(source)` | `join(resolve(source),".cache")¦¦resolve(from)===machineState)return false;if(to.length>policy.maximumPathChara` | — |
+| `🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs` | 20 | `own` | `join(own,".cache")¦¦own.startsWith(base+sep))return join(root,...segments);  const moved=P.moved.find(row=>row` | — |
+| `🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts` | 205 | `path` | `join(path,".cache"));  return locked.filter(([name,version])=>!archives.some(directory=>isFile(join(directory,` | — |
+| `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts` | 98 | `root` | `join(root, ".cache", "w", match[1]!), parts = [match[2]!, ...(match[3]?.split("/") ?? [])], authored = join(ro` | — |
+| `🧰️framework/🔨️modules/🏃️process/📦️artifacts/♻️input-store/🟦️.ts` | 22 | `repositoryRoot` | `join(repositoryRoot,".cache","f","inputs");  /** 🧾️ Builds the manifest of one build: the admitted sources bel` | — |

@@ -133,5 +133,23 @@
         "link": null
       }
     }
+  ],
+  "stationIdentity": [
+    {
+      "change": "none",
+      "matches": true
+    },
+    {
+      "change": "artifact",
+      "matches": false
+    },
+    {
+      "change": "checkpoint",
+      "matches": false
+    },
+    {
+      "change": "role",
+      "matches": false
+    }
   ]
 }

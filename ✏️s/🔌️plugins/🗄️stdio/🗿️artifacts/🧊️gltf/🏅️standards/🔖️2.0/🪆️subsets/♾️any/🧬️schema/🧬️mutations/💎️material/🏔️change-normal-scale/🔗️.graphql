@@ -1,0 +1,6 @@
+# change-material-normal-scale mutation facet.
+input GltfChangeMaterialNormalScalePayloadV1 {
+  material: Int!
+  value: Float!
+}
+type GltfChangeMaterialNormalScaleMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

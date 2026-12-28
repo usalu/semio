@@ -5,13 +5,19 @@ import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/�
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landPauseV1} from "../🪟️overlay/🟦️.ts";
 import {landTestRowsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
-import {landTextV1,type LandLanguageV1} from "../📖️texts/🟦️.ts";
+import {landTextV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
+import {LAND_FLEET_CIRCUIT_REASON_V1,landFleetCircuitV1} from "./🛑️circuit/🟦️.ts";
 
 /** 🧪️ One gate shipped to the fleet: the type check of scripts or the run of test files. */
 export type LandRemoteGateV1=Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>;
 
-/** 🏁️ How the fleet answered: a verdict (the worker that ran it, the seconds, the last lines, for a type check the whole returned tail, and, for tests, the failing files), or that no worker verified it, with a reason and detail; the caller then runs the gate here. */
-export type LandRemoteOutcomeV1=Readonly<{kind:"verdict";worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
+type LandRemoteFieldsV1=Readonly<{worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>;
+
+/** 🧩️ A test file of a gate that no worker verified, with the last reason; the caller runs it here. */
+export type LandRemoteOpenV1=Readonly<{file:string;reason:string;detail:string}>;
+
+/** 🏁️ How the fleet answered: a verdict on every file (the workers that ran it, the seconds, the last lines, for a type check the whole returned tail, and, for tests, the failing files), a partial one (the same for the verified files plus the `open` files the caller still has to run here; it never passes for the gate), or that no worker verified anything, with a reason and detail; the caller then runs the gate here. */
+export type LandRemoteOutcomeV1=LandRemoteFieldsV1&Readonly<{kind:"verdict"}>|LandRemoteFieldsV1&Readonly<{kind:"partial";open:readonly LandRemoteOpenV1[]}>|Readonly<{kind:"unavailable";reason:string;detail:string}>;
 
 /** 🔌️ Runs one gate of a changeset on idle fleet workers; never throws. `notice` receives the progress lines of a wait for a worker. */
 export type LandRemotePortV1=(request:Readonly<{gate:LandRemoteGateV1;changeset:LandChangesetV1;language:LandLanguageV1;measurement?:boolean;notice?:(line:string)=>void;signal?:AbortSignal}>)=>Promise<LandRemoteOutcomeV1>;
@@ -23,54 +29,96 @@ const testNeedV1=async(paths:readonly string[]):Promise<number|undefined>=>{
  const table=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts");
  return table.testFileNeedMegabytesV1(table.readTestFileBudgetsV1(),paths);
 };
-const BUSY:ReadonlySet<string>=new Set(["no-idle-machine","queue-timeout"]);
 
-/** 🛰️ The default fleet port: ships the changeset as a digest-addressed delta on the replica of an idle Ready worker (`overlay` of the checkout test offload: the worker refuses when its replica differs from a base), runs a type check on one worker and each test file on its own worker, asked for the megabytes of its row in the file budget table (the class of a file nobody declared) (at most `remote.parallel` at once, one worker per file; the first refusal of a file ends the gate: it aborts the requests of the sibling files and is the answer, never their later `cancelled`), and returns structured verdicts. A machine without a workspace variable is the member of the fleet in the checkout the command runs in (`SEMIO_WORKSPACE_ROOT` defaults to `root`). While every worker is busy (`no-idle-machine`, `queue-timeout`) a gate waits only when the scheduler predicts a compatible worker frees the room within `remote.waitSeconds` (`retryAfterMilliseconds` of the answer, from the end estimates of the running actions): then it looks again every `remote.pollSeconds` or at the predicted end, whichever is first, naming what it waits for (`remote.waiting`, at most one line per poll and gate) and ending at once when cancelled; with no such prediction, or one beyond the bound, the caller runs the gate here at once. The mode `never` of `SEMIO_LAND_REMOTE` and every other fleet fault answer `unavailable` without waiting.
+type LandRemoteWhyV1="bound"|"predicted"|"attempts"|"refused";
+type LandRemoteAskV1=Readonly<{kind:"done";done:Extract<CheckoutTestOutcomeV1,{kind:"done"}>;rows?:ReturnType<typeof landTestRowsV1>}>|Readonly<{kind:"unmet";done:Extract<CheckoutTestOutcomeV1,{kind:"unmet"}>}>|Readonly<{kind:"open";reason:string;detail:string;why:LandRemoteWhyV1;count:number}>;
+type LandRemoteQueueV1=Readonly<{avoid?:readonly string[];queue?:boolean;queueMilliseconds?:number;retryMilliseconds?:number}>;
+const HERE={bound:"remote.file-here-bound",predicted:"remote.file-here-predicted",attempts:"remote.file-here-attempts",refused:"remote.file-here-refused"} as const satisfies Record<LandRemoteWhyV1,LandTextKeyV1>;
+
+/** 🛰️ The default fleet port: ships the changeset as a digest-addressed delta on the replica of an idle Ready worker (`overlay` of the checkout test offload: the worker refuses when its replica differs from a base), runs a type check on one worker and each test file on its own worker, asked for the megabytes of its row in the file budget table (the class of a file nobody declared), at most `remote.parallel` at once, and returns structured verdicts. A refusal or failure of one file concerns only that file: for a reason of `remote.retryReasons` it is asked again, avoiding the workers known to have failed it, until `remote.attempts` asks failed; a file the run reports expired or not verified counts the same, so a remote pass is never weaker than a local one. A file no worker has room for (`remote.capacityReasons`) is queued at the scheduler for at most `remote.waitSeconds`, unless the scheduler predicts no room within that time (then this machine is faster); after a file waited that long in vain, later files do not wait until a worker answers again. Every file left over is `open` in a partial answer. A failing test is a verdict and is never asked again. After `fleetCircuit.infrastructureRefusals` files in a row ended without the infrastructure to reach them, the port stops asking. `notice` says for every file where it ran or why it runs here. A machine without a workspace variable is the member of the fleet in the checkout the command runs in (`SEMIO_WORKSPACE_ROOT` defaults to `root`). The mode `never` of `SEMIO_LAND_REMOTE` answers `unavailable` without asking.
  * @see ../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧬️schema/🔣️.json */
 export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,ports:LandRemoteSeamsV1={},limits:LandPolicyV1=readLandPolicyV1()):LandRemotePortV1{
  const claim=new Set<string>(),rule=limits.gates.remote,unavailable=(reason:string,detail=""):LandRemoteOutcomeV1=>({kind:"unavailable",reason,detail:detail.slice(0,rule.detailCharacters)}),now=ports.now??Date.now,sleep=ports.sleep??landPauseV1,fleet={...environment,SEMIO_WORKSPACE_ROOT:environment.SEMIO_WORKSPACE_ROOT||root};
- const attempt=async(request:Parameters<LandRemotePortV1>[0],paths:readonly string[],signal:AbortSignal|undefined,cut?:CheckoutTestRequestV1["cut"]):Promise<CheckoutTestOutcomeV1>=>{
+ const attempt=async(request:Parameters<LandRemotePortV1>[0],paths:readonly string[],queue:LandRemoteQueueV1,cut?:CheckoutTestRequestV1["cut"]):Promise<CheckoutTestOutcomeV1>=>{
   const entries:CheckoutTestOverlayEntryV1[]=request.changeset.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();
   for(const row of request.changeset.entries)if(row.after&&request.changeset.bytes.has(row.path))bytes.set(row.after,request.changeset.bytes.get(row.path)!);
   const need=request.gate.kind==="tests"?await testNeedV1(paths):undefined;
-  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},...entries.length?{overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes}}:{},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...cut===undefined?{}:{cut},...signal?{signal}:{}});
+  return (ports.offload??offloadCheckoutTestV1)({root,memoRoot:checkoutTestMemoRootV1(root),environment:fleet,file:paths[0]!,...need===undefined?{}:{needMegabytes:need},...entries.length?{overlay:{value:{entries,gate:{kind:request.gate.kind,paths}},bytes}}:{},budgetSeconds:request.gate.kind==="typecheck"?rule.typecheckSeconds:rule.testSeconds,language:request.language,claim,...queue,...cut===undefined?{}:{cut},...request.signal?{signal:request.signal}:{}});
  };
  const readCut=ports.cut??(async()=>await fleetCheckoutReplicaV1(root)?.cut());
  return async request=>{
   if(environment[rule.variable]==="never")return unavailable("disabled",rule.variable+"=never");
-  const begin=now(),until=begin+rule.waitSeconds*1000;let said=-Infinity;
+  const begin=now(),circuit=landFleetCircuitV1(limits.gates.fleetCircuit.infrastructureRefusals),say=(key:LandTextKeyV1,values:Record<string,string|number>)=>request.notice?.(landTextV1(request.language,key,values));
   const cut=request.measurement===true?await readCut().catch(()=>undefined):undefined;
-  const run=async(paths:readonly string[],signal:AbortSignal|undefined):Promise<CheckoutTestOutcomeV1>=>{
+  const short=(reason:string,detail:string)=>(detail===""?reason:reason+": "+detail).slice(0,limits.limits.diagnosticCharacters);
+  let saturated=false;
+  const ask=async(label:string,paths:readonly string[]):Promise<LandRemoteAskV1>=>{
+   const avoid=new Set<string>();let failed=0,until:number|undefined,queued:number|undefined,said=-Infinity;
+   const open=(reason:string,detail:string,why:LandRemoteWhyV1="refused"):LandRemoteAskV1=>({kind:"open",reason,detail,why,count:failed});
    for(;;){
-    const done=await attempt(request,paths,signal,cut);
-    if(done.kind!=="local"||!BUSY.has(done.reason)||signal?.aborted)return done;
-    const at=now(),predicted=done.retryAfterMilliseconds,step=Math.max(1000,Math.min(rule.pollSeconds*1000,predicted??0));
-    if(predicted===undefined||at+predicted>until)return done;
-    if(at-said>=step){said=at;request.notice?.(landTextV1(request.language,"remote.waiting",{gate:request.gate.kind,waited:Math.round((at-begin)/1000),maximum:rule.waitSeconds,reason:done.reason+": "+done.detail}));}
-    try{await sleep(step,signal);}catch{return {kind:"local",reason:"cancelled",detail:""};}
+    if(request.signal?.aborted)return open("cancelled","");
+    if(circuit.open())return open(LAND_FLEET_CIRCUIT_REASON_V1,"");
+    let done:CheckoutTestOutcomeV1,reason:string,detail:string,worker:string|undefined;
+    try{
+     done=await attempt(request,paths,{...avoid.size?{avoid:[...avoid]}:{},...queued===undefined?{}:{queue:true,queueMilliseconds:queued,retryMilliseconds:0}},cut);
+     if(done.kind==="unmet"){saturated=false;return {kind:"unmet",done};}
+     if(done.kind==="done"){
+      saturated=false;
+      if(request.gate.kind==="typecheck")return {kind:"done",done};
+      const rows=landTestRowsV1(done.result,limits);
+      if(request.measurement===true||rows.expired.length+rows.notVerified.length===0)return {kind:"done",done,rows};
+      [reason,detail,worker]=rows.expired.length?["capacity-expired",rows.expired[0]!.holder,done.origin]:["not-verified",rows.notVerified[0]!.missing,done.origin];
+     }else [reason,detail,worker]=[done.reason,done.detail,done.worker];
+    }catch(error){done={kind:"local",reason:"infrastructure",detail:""};[reason,detail,worker]=["fault",String((error as Error)?.message??error),undefined];}
+    if(request.signal?.aborted)return open("cancelled","");
+    if(rule.capacityReasons.includes(reason)){
+     const at=now();until??=at+rule.waitSeconds*1000;
+     const left=until-at,predicted=done.kind==="local"?done.retryAfterMilliseconds:undefined;
+     if(left<=0){saturated=true;return open(reason,detail,"bound");}
+     if(predicted!==undefined&&predicted>left)return open(reason,detail,"predicted");
+     if(saturated)return open(reason,detail,"bound");
+     const pause=Math.min(left,Math.max(1000,Math.min(rule.pollSeconds*1000,predicted??Infinity)));
+     if(at-said>=pause){said=at;say("remote.waiting",{gate:label,waited:Math.round((at-begin)/1000),maximum:rule.waitSeconds,reason:short(reason,detail)});}
+     if(queued!==undefined)try{await sleep(pause,request.signal);}catch{return open("cancelled","");}
+     queued=Math.max(1,until-now());
+     continue;
+    }
+    if(!rule.retryReasons.includes(reason))return open(reason,detail);
+    if(worker!==undefined)avoid.add(worker);
+    if(++failed>=rule.attempts)return open(reason,detail,"attempts");
+    say("remote.file-retry",{file:label,worker:worker??landTextV1(request.language,"remote.a-worker",{}),reason:short(reason,detail),next:failed+1,maximum:rule.attempts});
+    until=undefined;queued=undefined;
    }
   };
+  const here=(label:string,found:Extract<LandRemoteAskV1,{kind:"open"}>)=>{if(found.reason!=="cancelled")say(HERE[found.why],{file:label,reason:short(found.reason,found.detail),...found.why==="attempts"?{count:found.count}:found.why==="refused"?{}:{maximum:rule.waitSeconds}});};
   try{
    if(request.gate.kind==="typecheck"){
-    const done=await run(request.gate.paths,request.signal);
-    if(done.kind==="local")return unavailable(done.reason,done.detail);
-    if(done.kind==="unmet")return unavailable("no-capable-worker",done.detail);
-    const row=done.result as {exitCode?:number;tail?:string};
+    const found=await ask("typecheck",request.gate.paths);
+    if(found.kind==="open"){here("typecheck",found);return unavailable(found.reason,found.detail);}
+    if(found.kind==="unmet")return unavailable("no-capable-worker",found.done.detail);
+    const done=found.done,row=done.result as {exitCode?:number;tail?:string};
+    say("remote.file-ran",{file:"typecheck",worker:done.origin,seconds:done.seconds});
     return {kind:"verdict",worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&row.exitCode===0,lines:(row.tail??"").split("\n").filter(Boolean).slice(-12),tail:row.tail??""};
    }
-   const own=new AbortController(),signal=request.signal===undefined?own.signal:AbortSignal.any([request.signal,own.signal]),verdicts:Extract<LandRemoteOutcomeV1,{kind:"verdict"}>[]=[],queue=[...request.gate.paths];let refused:LandRemoteOutcomeV1|undefined;
+   const paths=request.gate.paths,queue=[...paths],verdicts=new Map<string,LandRemoteFieldsV1>(),open=new Map<string,LandRemoteOpenV1>();
    await Promise.all(Array.from({length:Math.min(rule.parallel,queue.length)},async()=>{
-    for(let file=queue.shift();file!==undefined&&refused===undefined;file=queue.shift()){
-     const done=await run([file],signal);
-     if(done.kind==="local"){refused??=unavailable(done.reason,done.detail);own.abort();return;}
-     if(done.kind==="unmet"&&request.measurement===true&&done.missingTool!==undefined){verdicts.push({kind:"verdict",worker:done.origin,seconds:0,passed:false,lines:[],failures:[],notVerified:[{file,missing:"tool "+done.missingTool}],expired:[]});continue;}
-     if(done.kind==="unmet"){refused??=unavailable("no-capable-worker",done.detail);own.abort();return;}
-     const rows=landTestRowsV1(done.result,limits);
-     verdicts.push({kind:"verdict",worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&rows.failures.length===0,lines:rows.lines,failures:rows.failures,notVerified:rows.notVerified,expired:rows.expired});
+    for(let file=queue.shift();file!==undefined;file=queue.shift()){
+     let found=await ask(file,[file]);
+     if(found.kind==="unmet"){
+      if(request.measurement===true&&found.done.missingTool!==undefined){verdicts.set(file,{worker:found.done.origin,seconds:0,passed:false,lines:[],failures:[],notVerified:[{file,missing:"tool "+found.done.missingTool}],expired:[]});continue;}
+      found={kind:"open",reason:"no-capable-worker",detail:found.done.detail,why:"refused",count:0};
+     }
+     circuit.record(found.kind==="open"?{kind:"unavailable",reason:found.reason}:{kind:"verdict"});
+     if(found.kind==="open"){open.set(file,{file,reason:found.reason,detail:found.detail.slice(0,rule.detailCharacters)});here(file,found);continue;}
+     const done=found.done,rows=found.rows!,silent=request.measurement!==true&&done.exitCode!==0&&rows.failures.length===0,failures=silent?[{file,names:[],detail:"exit "+done.exitCode}]:rows.failures;
+     say("remote.file-ran",{file,worker:done.origin,seconds:done.seconds});
+     verdicts.set(file,{worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&failures.length===0,lines:silent?[file+": exit "+done.exitCode]:rows.lines,failures,notVerified:rows.notVerified,expired:rows.expired});
     }
    }));
-   if(refused!==undefined)return refused;
-   return {kind:"verdict",worker:[...new Set(verdicts.map(row=>row.worker))].join(", "),seconds:Math.max(0,...verdicts.map(row=>row.seconds)),passed:verdicts.every(row=>row.passed),lines:verdicts.flatMap(row=>row.lines),failures:verdicts.flatMap(row=>row.failures??[]),notVerified:verdicts.flatMap(row=>row.notVerified??[]),expired:verdicts.flatMap(row=>row.expired??[])};
+   const answered=paths.flatMap(file=>verdicts.get(file)??[]),left=paths.flatMap(file=>open.get(file)??[]);
+   if(!answered.length&&left.length){const first=left.find(row=>row.reason!=="cancelled"&&row.reason!==LAND_FLEET_CIRCUIT_REASON_V1)??left[0]!;return unavailable(first.reason,first.detail);}
+   const fields:LandRemoteFieldsV1={worker:[...new Set(answered.map(row=>row.worker))].join(", "),seconds:Math.max(0,...answered.map(row=>row.seconds)),passed:answered.every(row=>row.passed),lines:answered.flatMap(row=>row.lines),failures:answered.flatMap(row=>row.failures??[]),notVerified:answered.flatMap(row=>row.notVerified??[]),expired:answered.flatMap(row=>row.expired??[])};
+   return left.length?{kind:"partial",...fields,open:left}:{kind:"verdict",...fields};
   }catch(error){return unavailable("fault",String((error as Error)?.message??error));}
  };
 }

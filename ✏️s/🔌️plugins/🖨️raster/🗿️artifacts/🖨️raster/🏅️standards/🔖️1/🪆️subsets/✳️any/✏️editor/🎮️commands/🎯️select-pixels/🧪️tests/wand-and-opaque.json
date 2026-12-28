@@ -1,0 +1,88 @@
+{
+  "width": 4,
+  "height": 2,
+  "pixels": [
+    200,
+    0,
+    0,
+    255,
+    200,
+    0,
+    0,
+    255,
+    0,
+    0,
+    200,
+    255,
+    200,
+    0,
+    0,
+    255,
+    200,
+    0,
+    0,
+    255,
+    200,
+    0,
+    0,
+    128,
+    0,
+    0,
+    200,
+    255,
+    200,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "name": "opaque",
+      "method": "opaque",
+      "path": "[]",
+      "contiguous": true,
+      "coverage": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        128,
+        255,
+        0
+      ]
+    },
+    {
+      "name": "contiguous wand",
+      "method": "wand",
+      "path": "[[0,0]]",
+      "contiguous": true,
+      "coverage": [
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "global wand",
+      "method": "wand",
+      "path": "[[0,0]]",
+      "contiguous": false,
+      "coverage": [
+        255,
+        255,
+        0,
+        255,
+        255,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

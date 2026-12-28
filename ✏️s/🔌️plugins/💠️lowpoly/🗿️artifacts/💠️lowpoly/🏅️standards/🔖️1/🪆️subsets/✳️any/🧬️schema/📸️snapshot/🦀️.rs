@@ -58,9 +58,21 @@ pub fn empty_paint_pixels(side: usize) -> Vec<u8> {
 pub struct LowpolyTransform {
     #[dsl(coord)]
     pub position: [f32; 3],
+    /// 🧭️ Authored intrinsic XYZ Euler degrees in document space.
     pub rotation: [f32; 3],
     pub scale: [f32; 3],
 }
+impl LowpolyTransform {
+    /// 🧱️ The same authored transform in the mesh operations' placement convention.
+    pub fn mesh_placement(&self) -> semio_framework_3d::mesh::operations::Placement {
+        semio_framework_3d::mesh::operations::Placement {
+            position: self.position,
+            rotation: crate::axes::placement_euler_degrees(self.rotation),
+            scale: self.scale,
+        }
+    }
+}
+
 impl Default for LowpolyTransform {
     fn default() -> Self {
         Self { position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0], scale: [1.0, 1.0, 1.0] }
@@ -144,6 +156,98 @@ pub fn mesh_topology_id(state: &LowpolyMeshState) -> String {
         text.push_str(&format!("{};", face.halfedge));
     }
     store::content_id("topology", text.as_bytes())
+}
+
+/// 🕸️ An incremental canonical topology digest bound to one content-addressed mesh revision.
+pub struct LowpolyTopologySealCursor {
+    revision: String,
+    vertices: usize,
+    edges: usize,
+    faces: usize,
+    cursor: usize,
+    hash: Option<semio_framework_hash::Sha256>,
+    seal: Option<LowpolyTopologySeal>,
+    complete: bool,
+    cancelled: bool,
+}
+
+/// 🔏️ A topology digest produced for an exact mesh revision.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LowpolyTopologySeal {
+    pub mesh_revision: String,
+    pub topology: String,
+}
+
+struct TopologyFragment { bytes: [u8; 80], len: usize }
+struct TopologySlot(Option<u32>);
+
+impl std::fmt::Display for TopologySlot {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.0 { Some(value) => write!(out, "{value}"), None => out.write_str("-") }
+    }
+}
+
+impl std::fmt::Write for TopologyFragment {
+    fn write_str(&mut self, value: &str) -> std::fmt::Result {
+        let end = self.len.checked_add(value.len()).filter(|end| *end <= self.bytes.len()).ok_or(std::fmt::Error)?;
+        self.bytes[self.len..end].copy_from_slice(value.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
+impl LowpolyTopologySealCursor {
+    /// 🆕️ Starts a digest without retaining or copying the mesh.
+    pub fn new(revision: &str, state: &LowpolyMeshState) -> Self {
+        use std::fmt::Write;
+        let mut fragment = TopologyFragment { bytes: [0; 80], len: 0 };
+        write!(&mut fragment, "v{};", state.vertices.len()).expect("bounded topology header");
+        let mut hash = semio_framework_hash::Sha256::new();
+        hash.update(&fragment.bytes[..fragment.len]);
+        Self { revision: revision.into(), vertices: state.vertices.len(), edges: state.halfedges.len(), faces: state.faces.len(), cursor: 0, hash: Some(hash), seal: None, complete: false, cancelled: false }
+    }
+
+    /// 📊️ Completed and total bounded rows, including the separator and finalization.
+    pub fn progress(&self) -> (usize, usize) { (self.cursor, self.edges.saturating_add(self.faces).saturating_add(2)) }
+
+    /// ✅️ Whether the sealed identity is available to take.
+    pub fn ready(&self) -> bool { self.seal.is_some() }
+
+    /// 🛑️ Cancels the retained stream before any result is published.
+    pub fn cancel(&mut self) { self.cancelled = true; self.hash = None; self.seal = None; }
+
+    /// 🔥️ Pays at most one unit per halfedge, face, separator or finalization.
+    pub fn advance(&mut self, revision: &str, state: &LowpolyMeshState, fuel: usize) -> Result<usize, &'static str> {
+        use std::fmt::Write;
+        if self.cancelled { return Err("topology sealing cancelled"); }
+        if revision != self.revision || state.vertices.len() != self.vertices || state.halfedges.len() != self.edges || state.faces.len() != self.faces {
+            self.cancel();
+            return Err("topology source changed");
+        }
+        let mut spent = 0;
+        while spent < fuel && !self.complete {
+            let mut fragment = TopologyFragment { bytes: [0; 80], len: 0 };
+            if self.cursor < self.edges {
+                let edge = &state.halfedges[self.cursor];
+                write!(&mut fragment, "{},{},{},{};", edge.vertex, TopologySlot(edge.twin), edge.next, TopologySlot(edge.face)).expect("bounded halfedge row");
+            } else if self.cursor == self.edges {
+                fragment.write_str("|").expect("bounded separator");
+            } else if self.cursor <= self.edges + self.faces {
+                write!(&mut fragment, "{};", state.faces[self.cursor - self.edges - 1].halfedge).expect("bounded face row");
+            } else {
+                let digest = self.hash.take().expect("live topology stream").finalize();
+                self.seal = Some(LowpolyTopologySeal { mesh_revision: self.revision.clone(), topology: format!("topology-{}", semio_framework_hash::hex_lower(&digest[..8])) });
+                self.complete = true;
+            }
+            if !self.complete { self.hash.as_mut().expect("live topology stream").update(&fragment.bytes[..fragment.len]); }
+            self.cursor += 1;
+            spent += 1;
+        }
+        Ok(spent)
+    }
+
+    /// 📤️ Takes the finished identity once.
+    pub fn take(&mut self) -> Option<LowpolyTopologySeal> { self.seal.take() }
 }
 /// 🪪️ The id of a new object. `seed` is the authoring seed of the operation that creates it, unique per author and
 /// operation, so two users working at once never mint the same id; an empty seed (no admitted operation, as in a unit

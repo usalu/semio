@@ -1,0 +1,31 @@
+{
+  "vertices": [
+    {
+      "vertex": 1,
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "vertex": 7,
+      "position": [
+        -1,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "capacity": 8
+}

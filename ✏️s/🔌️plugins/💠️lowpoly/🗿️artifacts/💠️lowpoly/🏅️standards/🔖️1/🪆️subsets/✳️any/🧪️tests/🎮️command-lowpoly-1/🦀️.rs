@@ -34,7 +34,7 @@ mod subject {
             "paint" => Some(LowpolyCommand::AddPaintLayer(paint::add_paint_layer::AddPaintLayer { object_id: None, name: Some("Detail".into()) })),
             "selection" => Some(LowpolyCommand::SetActiveObject(selection::set_active_object::SetActiveObject { object_id: "obj-1".into() })),
             "utility" => Some(LowpolyCommand::SetUtilityParam(utility::set_utility_param::SetUtilityParam { key: "brushSize".into(), value_json: "20".into() })),
-            "transform" => Some(LowpolyCommand::TranslateSelection(transform::translate_selection::TranslateSelection { dx: 1.0, dy: 0.0, dz: 0.0 })),
+            "transform" => Some(LowpolyCommand::TranslateSelection(transform::translate_selection::TranslateSelection { dx: 1.0, dy: 0.0, dz: 0.0, mode: None, ids: None })),
             "uv" => Some(LowpolyCommand::UnwrapActive(uv::unwrap_active::UnwrapActive {})),
             _ => None,
         }

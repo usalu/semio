@@ -184,8 +184,8 @@ export function readyContainmentLineV1(kind:"reaped-roster"|"reaped-registry"|"r
 
 const reasonOf=(language:"en"|"de",reason:ReadyKillReasonV1,seconds:number):string=>fill(language,`reason-${reason}`,{seconds});
 
-/** 🪪️ Why the stage runner stops a process: `orphan`, `holder`, `roster`, `stall`, `overdue` (a step of the read ran far past its own bound with nothing else moving), `restart`, `yield` (a background graph read gives way to the stage that waits behind it), `timeout`, `cancel` or `settle`. */
-export type ReadyKillReasonV1="orphan"|"holder"|"roster"|"stall"|"overdue"|"restart"|"yield"|"timeout"|"cancel"|"settle";
+/** 🪪️ Why the stage runner stops a process: `orphan`, `holder`, `roster`, `stall`, `overdue` (a step of the read ran far past its own bound with nothing else moving), `restart`, `yield` (a background graph read gives way to the stage that waits behind it), `timeout`, `cancel`, `starved` (the capacity gate kept the stage from its memory) or `settle`. */
+export type ReadyKillReasonV1="orphan"|"holder"|"roster"|"stall"|"overdue"|"restart"|"yield"|"timeout"|"cancel"|"starved"|"settle";
 
 /** 🗣️ The record of one signal in English and German, `<English> / <German>`: who (the runner process `killer`), which stage and owner token, why. */
 export function readyKillRecordLineV1(input:Readonly<{pid:number;name:string;signal:"SIGTERM"|"SIGKILL";killer:number;stage:string;owner:string;reason:ReadyKillReasonV1;seconds?:number}>):string{

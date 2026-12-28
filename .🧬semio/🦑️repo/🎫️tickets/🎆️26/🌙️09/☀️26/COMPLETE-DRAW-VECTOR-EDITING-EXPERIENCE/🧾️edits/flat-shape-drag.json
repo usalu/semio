@@ -1,0 +1,20 @@
+{
+ "plan": "flat-shape-drag",
+ "owner": "nodes/text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "rule",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🛠️canvas-tool/🦀️.rs",
+   "find": "    let (start, end) = constrain_drag(&ctx.utility, ctx.start, release.pointer.world, release.pointer.shift, release.pointer.alt);\n    if let Some(layer) = release.identity.as_ref().and_then(|identity|shape_drag_layer(",
+   "replace": "    let (start, end) = constrain_drag(&ctx.utility, ctx.start, release.pointer.world, release.pointer.shift, release.pointer.alt);\n    let pixel = release.threshold / DRAWING_MARQUEE_THRESHOLD_PX;\n    if ctx.utility != \"shapeLine\" && ((end[0] - start[0]).abs() < pixel || (end[1] - start[1]).abs() < pixel) { return; }\n    if let Some(layer) = release.identity.as_ref().and_then(|identity|shape_drag_layer("
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs",
+   "find": "#[test]\nfn a_pen_draft_commits_one_path_layer_as_one_transaction() {\n",
+   "replace": "#[test]\nfn a_shape_drag_without_extent_in_one_direction_creates_nothing() {\n    let document = semio_s_artifact_draw_drawing_model::default_drawing_document(\"flat\", None);\n    for (utility, end, created) in [(\"shapeRect\", [90.0, 10.0], 0), (\"shapeRect\", [10.0, 90.0], 0), (\"shapeEllipse\", [90.0, 10.5], 0), (\"shapeStar\", [90.0, 10.0], 0), (\"shapeRect\", [10.0, 10.0], 0), (\"shapeRect\", [90.0, 90.0], 1), (\"shapeLine\", [90.0, 10.0], 1)] {\n        let mut session = admitted_session(utility, \"flat-seed\");\n        session.press(DrawingPointer { ctrl: true, ..pointer(utility, [10.0, 10.0]) }).unwrap();\n        let emit = session.release(\"canvasPointerUp\", DrawingPointer { ctrl: true, ..pointer(utility, end) }, base(&document)).unwrap().expect(\"a shape release settles at once\");\n        assert_eq!(emit.artifact_mutations.len(), created, \"{utility} {end:?}\");\n    }\n}\n\n#[test]\nfn a_pen_draft_commits_one_path_layer_as_one_transaction() {\n"
+  }
+ ]
+}

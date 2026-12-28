@@ -5,7 +5,8 @@ import { activationFailureDetailsV1 } from "./🔎️diagnostic/🟦️.ts";
 import {activationCutSourceRootV1,materializeCutClosureV1,requestCutComponentV1} from "../📨️demand/🟦️.ts";
 import { activationReceiptDeltaV1 } from "../🔖️receipt/🟦️.ts";
 import { qualifiedSharedDigestV1 } from "../🛡️extension-route/🔖️support.ts";
-import { completedStoreInstallationV1, createCommittedSnapshotCacheV1, createExtensionPublicationGateV1, createExtensionRouteGuardV1, extensionSnapshotFingerprintV1, verifyCommittedExtensionV1 } from "../🛡️extension-route/🟦️.ts";
+import { createCommittedSnapshotCacheV1, createExtensionPublicationGateV1, createExtensionRouteGuardV1, extensionSnapshotFingerprintV1, verifyCommittedExtensionV1 } from "../🛡️extension-route/🟦️.ts";
+import { EXTENSION_PACKAGE_DIRECTORY, readInstalledExtensionGeneration } from "../../../../🔌️plugin/🏪️store/📥️installation/🟦️.ts";
 /** 🚀️ The runtime of the plugin activation Vite plugin: receipt observation, freshness reporting and lazy plugin materialization. The plugin shell loads it at server-configure time so the shell stays config-shaped. */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { receiveScriptProcessInvocation, withHandledScriptInvocationSignalV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -173,14 +174,6 @@ export function activateServer(server: ActivationServer, options: ActivationVite
       return matchesInstalledExtensionV1(metadata, { ...row, directoryName: component.directoryName, moduleUrl: `${MODULE_EXTENSION_ROUTE}/${component.directoryName}/${MODULE_BRIDGE_FILE}` }, existsSync(join(directory, MODULE_BRIDGE_FILE))) && await installedExtensionBytesMatchV1(source, directory, signal);
     } catch (error) { signal?.throwIfAborted(); if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === "ENOENT") return false; throw error; }
   };
-  const explicitlyStored = (component: ActivationComponentSpec): boolean => {
-    if (component.role !== "extension") return false;
-    const directory = component.installDirectory ?? join(options.installRoot, component.directoryName), metadataPath = join(directory, EXTENSION_INSTALL_META);
-    if (!existsSync(metadataPath)) return false;
-    try {
-      return completedStoreInstallationV1(JSON.parse(readFileSync(metadataPath, "utf8")), { pluginId: component.pluginId, directoryName: component.directoryName, moduleUrl: `${MODULE_EXTENSION_ROUTE}/${component.directoryName}/${MODULE_BRIDGE_FILE}` }, existsSync(join(directory, ".semio-artifact.json")), existsSync(join(directory, MODULE_BRIDGE_FILE)), existsSync(join(directory, "component.wasm")));
-    } catch { return false; }
-  };
   const generationGate = options.extensionGate ?? createExtensionPublicationGateV1();
   const generationCache = createCommittedSnapshotCacheV1();
   const sourceExtensions = new Map(options.components.filter(row => row.role === "extension").map(row => [row.directoryName, row.pluginId]));
@@ -193,7 +186,6 @@ export function activateServer(server: ActivationServer, options: ActivationVite
     const supportDirectories = options.instance ? [] : [join(options.moduleRoot, PREVIEW2_VENDOR_RELATIVE), join(options.moduleRoot, MODULE_SHARD_DIRECTORY)];
     const supportFont = options.supportFontRoot ? join(options.supportFontRoot, FONT_ASSET) : undefined;
     return generationCache(`${id}:${kind}`, () => `${generationGate.revision()}:${extensionSnapshotFingerprintV1([module, directory, ...supportDirectories], [receiptPath, sharedPath, ...(supportFont ? [supportFont] : [])])}`, async () => {
-      if (kind === "installed" && explicitlyStored(component)) return true;
       const receipt = readActivationReceipt(options.receiptDirectory), row = receipt.plugins.find(item => item.pluginId === id);
       if (!row || (options.instance && (receipt.variant !== options.instance.variant || receipt.profile !== options.instance.profile))) return false;
       let seeded: ActivationReceipt["plugins"][number] | undefined;
@@ -208,13 +200,12 @@ export function activateServer(server: ActivationServer, options: ActivationVite
       }, async candidate => await installed(component, candidate, module, undefined));
     });
   };
-  const guard = createExtensionRouteGuardV1({ extensionRoute: MODULE_EXTENSION_ROUTE, moduleRoute: MODULE_PLUGIN_ROUTE, installRoot: options.installRoot, moduleRoot: options.moduleRoot, sourceModuleRoot: options.instance?.sourceModuleRoot, playRoot: options.playRoot, directories: sourceExtensions }, generationGate, committedExtension);
+  const guard = createExtensionRouteGuardV1({ extensionRoute: MODULE_EXTENSION_ROUTE, moduleRoute: MODULE_PLUGIN_ROUTE, installRoot: options.installRoot, moduleRoot: options.moduleRoot, sourceModuleRoot: options.instance?.sourceModuleRoot, playRoot: options.playRoot, directories: sourceExtensions, packageDirectory: EXTENSION_PACKAGE_DIRECTORY }, generationGate, committedExtension, async (directory, hash) => !!readInstalledExtensionGeneration(options.installRoot, directory, hash));
   server.middlewares.use((request, response, next) => { void guard(request, response as BackboneServerResponse & { once(event: string, listener: () => void): unknown }, next); });
   const publication = createSerialPublicationV1();
   const publishOneOwned = async (pluginId: string, invocation: ServerInvocation, signal: AbortSignal): Promise<void> => {
     const component = options.components.find((row) => row.pluginId === pluginId);
     if (!component) throw new Error(`Unknown plugin ${pluginId}`);
-    if (explicitlyStored(component)) return;
     const install = async (receipt: ActivationReceipt, source: string): Promise<void> => {
       const row = receipt.plugins.find(item => item.pluginId === pluginId);
       if (!row) throw new Error(`Missing activation row for ${pluginId}`);

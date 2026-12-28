@@ -62,14 +62,14 @@ export class PendingLayers {
   /** 🗃️ The drawn buffers, in the order their layers got their first waiting stroke. */
   drawn():{id:string;target:Target;image:Image}[] {return [...this.buffers.values()].map(({id,target,image})=>({id,target,image}));}
 
-  /** ➕️ Draws the stroke of `press` into the buffer of its layer, starting that buffer from `base`. Beyond the budget the
-   * layers that waited longest stop being previewed; `false` when this layer alone exceeds it. */
+  /** ➕️ Draws the stroke of `press` into the buffer of its layer, starting that buffer from `base`. A buffer that holds a
+   * waiting stroke is never given up: `false` when a new one would exceed the budget, and the caller previews that stroke
+   * another way. */
   add(press:string,id:string,target:Target,base:{key:string;image:Image},paint:PendingPaint):boolean {
     const key=named(id,target),bytes=base.image.pixels.length;
     let buffer=this.buffers.get(key);
     if(!buffer){
-      if(bytes>this.budget)return false;
-      for(const [oldest,other] of this.buffers){if([...this.buffers.values()].reduce((sum,entry)=>sum+entry.image.pixels.length,bytes)<=this.budget)break;this.buffers.delete(oldest);this.forget(other);}
+      if([...this.buffers.values()].reduce((sum,entry)=>sum+entry.image.pixels.length,bytes)>this.budget)return false;
       buffer={id,target,base:base.image.pixels,baseKey:base.key,image:{width:base.image.width,height:base.image.height,pixels:base.image.pixels.slice()},entries:[],redraw:null};
       this.buffers.set(key,buffer);
     }

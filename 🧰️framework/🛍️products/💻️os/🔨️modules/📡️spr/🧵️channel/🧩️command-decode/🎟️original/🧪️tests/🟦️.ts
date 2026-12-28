@@ -7,7 +7,7 @@ test("large parent layouts match SQLite release-grant boundaries", () => {
       $spr > $limit OR $pack > $limit AS pagedSpr`);
     const {releaseBytes, cases} = law.largeArchiveParent;
     for (const {packBytes, sprBytes, pagedPack} of cases) {
-      expect(select.get({$pack: packBytes, $spr: sprBytes, $limit: releaseBytes})).toEqual({pagedPack: Number(pagedPack), pagedSpr: 1});
+      expect(select.get({$pack: packBytes, $spr: sprBytes, $limit: releaseBytes})).toEqual({pagedPack: Number(pagedPack), pagedSpr: Number(sprBytes > releaseBytes || packBytes > releaseBytes)});
     }
   } finally {
     db.close();

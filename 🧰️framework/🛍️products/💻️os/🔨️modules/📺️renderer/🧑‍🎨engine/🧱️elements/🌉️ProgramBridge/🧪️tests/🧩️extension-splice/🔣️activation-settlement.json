@@ -1,0 +1,9 @@
+[
+  { "name": "current pending activation", "current": "same", "previous": null, "instance": null, "enabled": true, "admit": true },
+  { "name": "same entry reregistered", "current": "other", "previous": null, "instance": null, "enabled": true, "admit": false },
+  { "name": "unregistered", "current": "absent", "previous": null, "instance": null, "enabled": true, "admit": false },
+  { "name": "already adopted newer actor", "current": "same", "previous": null, "instance": 22, "enabled": true, "admit": false },
+  { "name": "disabled while pending", "current": "same", "previous": null, "instance": null, "enabled": false, "admit": false },
+  { "name": "retry unchanged actor", "current": "same", "previous": 7, "instance": 7, "enabled": true, "admit": true },
+  { "name": "retry overtaken", "current": "same", "previous": 7, "instance": 9, "enabled": true, "admit": false }
+]

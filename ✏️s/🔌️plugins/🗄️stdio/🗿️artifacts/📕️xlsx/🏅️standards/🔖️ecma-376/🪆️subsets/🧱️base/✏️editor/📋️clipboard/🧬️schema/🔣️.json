@@ -11,9 +11,10 @@
     "cells": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "array", "items": { "$ref": "#/$defs/cell" } }
+      "maxItems": 16384,
+      "items": { "type": "array", "minItems": 1, "maxItems": 16384, "items": { "$ref": "#/$defs/cell" } }
     },
-    "arrays": { "type": "array", "items": { "$ref": "#/$defs/array" } }
+    "arrays": { "type": "array", "maxItems": 16384, "items": { "$ref": "#/$defs/array" } }
   },
   "$defs": {
     "cell": {

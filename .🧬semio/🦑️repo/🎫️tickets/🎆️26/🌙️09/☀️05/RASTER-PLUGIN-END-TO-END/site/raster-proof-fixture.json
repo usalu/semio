@@ -1,0 +1,7 @@
+{
+  "candidateFile": "index.html",
+  "candidateContent": "fixture candidate",
+  "proofFile": "RASTER-PROOF.txt",
+  "proofContains": "PNG import",
+  "existingContent": "keep"
+}

@@ -196,8 +196,8 @@ describe("dev server watch policy", () => {
     vi.mocked(existsSync).mockImplementation((path) => path === target ? watchPolicy.vanishedRename.previousExists : fs.existsSync(path));
     vi.mocked(watch).mockImplementation(((root: string, _options: unknown, callback: (event: string, name: string) => void) => {
       callbacks.set(root, callback);
-      return { close() {} };
-    }) as typeof watch);
+      return { close() {}, on() {} };
+    }) as unknown as typeof watch);
     try {
       semioSourceWatchVitePlugin({ repoRoot, freshness }).configureServer({ watcher: { emit: (event, path) => (events.push(`${event}:${relative(repoRoot, path).replaceAll("\\", "/")}`), true) }, httpServer: { once: (_event, callback) => { closed.push(callback); } } });
       const root = [...callbacks.keys()].find((path) => target.startsWith(`${path}${sep}`));

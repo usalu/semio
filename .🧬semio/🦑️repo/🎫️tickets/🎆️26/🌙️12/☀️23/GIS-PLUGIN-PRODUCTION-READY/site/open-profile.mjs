@@ -59,13 +59,13 @@ try {
   const { sessionId: page } = await send("Target.attachToTarget", { targetId, flatten: true });
   await wait(300);
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, page)).result.value;
-  const helpers = `globalThis.pause=(ms)=>new Promise((r)=>setTimeout(r,ms));globalThis.count=()=>document.body.innerText.match(/Position(?:s|en)\\n(\\d+)/)?.[1];globalThis.reach=async(n)=>{for(let i=0;i<1200;i++){if(count()===String(n))return Math.round(performance.now());await pause(50);}return "never, at "+count()+" "+document.body.innerText.slice(0,300);};`;
+  const helpers = `globalThis.pause=(ms)=>new Promise((r)=>setTimeout(r,ms));globalThis.count=()=>document.body.innerText.match(/Position(?:s|en)\\n([\\d.,]+)/)?.[1]?.replace(/[.,]/g,"");globalThis.reach=async(n)=>{for(let i=0;i<1200;i++){if(count()===String(n))return Math.round(performance.now());await pause(50);}return "never, at "+count()+" "+document.body.innerText.slice(0,300);};`;
   await send("Page.enable", {}, page);
   await send("Page.navigate", { url: `${origin}/map/` }, page);
   await wait(6000);
   console.log("first open", await evaluate(`${helpers}(async()=>{ if(count()===undefined)[...document.querySelectorAll("button")].find((b)=>/Inspection|Inspektion/.test(b.textContent))?.click(); return reach(152); })()`));
   await wait(1500);
-  console.log("import", await evaluate(`(async()=>{const canvas=[...document.querySelectorAll("canvas")].sort((a,b)=>b.clientWidth-a.clientWidth)[0],data=new DataTransfer();data.items.add(new File([JSON.stringify({type:"FeatureCollection",features:Array.from({length:${points}},(_,i)=>({type:"Feature",id:"p"+i,properties:{label:"P "+i},geometry:{type:"Point",coordinates:[-30+(i%40)*1.1,-20+Math.floor(i/40)*1.3]}}))})],"p.geojson"));const box=canvas.getBoundingClientRect();for(const type of ["dragenter","dragover","drop"])canvas.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:data,clientX:box.x+box.width/2,clientY:box.y+box.height/2}));return reach(${152 + Number(points)});})()`));
+  console.log("import", await evaluate(`(async()=>{const canvas=[...document.querySelectorAll("canvas")].sort((a,b)=>b.clientWidth-a.clientWidth)[0],data=new DataTransfer();data.items.add(new File([JSON.stringify({type:"FeatureCollection",features:Array.from({length:${points}},(_,i)=>({type:"Feature",id:"p"+i,properties:{label:"P "+i},geometry:{type:"Point",coordinates:[-30+(i%40)*1.1,-20+Math.floor(i/40)*0.5]}}))})],"p.geojson"));const box=canvas.getBoundingClientRect();for(const type of ["dragenter","dragover","drop"])canvas.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:data,clientX:box.x+box.width/2,clientY:box.y+box.height/2}));return reach(${152 + Number(points)});})()`));
   await wait(8000);
   profiling = named !== "-";
   if (profiling) await start(page);

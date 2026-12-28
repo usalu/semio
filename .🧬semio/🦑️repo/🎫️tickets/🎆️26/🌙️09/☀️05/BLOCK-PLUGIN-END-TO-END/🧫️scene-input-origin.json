@@ -1,0 +1,14 @@
+{
+  "origins": [
+    "gesture",
+    "user",
+    "user",
+    "user",
+    "user",
+    "gesture",
+    "user",
+    "gesture"
+  ],
+  "afterAsyncDispatch": "gesture",
+  "asyncDispatch": "user"
+}

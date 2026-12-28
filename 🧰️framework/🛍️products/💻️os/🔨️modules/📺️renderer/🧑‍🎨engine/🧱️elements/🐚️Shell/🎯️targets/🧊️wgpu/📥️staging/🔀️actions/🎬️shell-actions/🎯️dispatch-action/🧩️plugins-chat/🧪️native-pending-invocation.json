@@ -1,0 +1,44 @@
+[
+  {
+    "name": "queued target prevents retirement",
+    "selected": [
+      "target"
+    ],
+    "pending": [
+      "target"
+    ],
+    "blocked": true,
+    "draining": []
+  },
+  {
+    "name": "unrelated queued target permits retirement",
+    "selected": [
+      "other"
+    ],
+    "pending": [
+      "target"
+    ],
+    "blocked": false,
+    "draining": []
+  },
+  {
+    "name": "nothing queued",
+    "selected": [
+      "target"
+    ],
+    "pending": [],
+    "blocked": false,
+    "draining": []
+  },
+  {
+    "name": "same-turn drained invocation protects its owner",
+    "selected": [
+      "target"
+    ],
+    "pending": [],
+    "draining": [
+      "target"
+    ],
+    "blocked": true
+  }
+]

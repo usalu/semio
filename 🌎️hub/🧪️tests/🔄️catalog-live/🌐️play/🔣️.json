@@ -1,0 +1,27 @@
+[
+  {
+    "tag": "spreadsheets",
+    "anchor": "stdio-office",
+    "retained": []
+  },
+  {
+    "tag": "video",
+    "anchor": "stdio-video",
+    "retained": []
+  },
+  {
+    "tag": "semio-artifacts",
+    "anchor": "stdio-semio",
+    "retained": []
+  },
+  {
+    "tag": "3d-artifacts",
+    "anchor": "stdio-cad",
+    "retained": []
+  },
+  {
+    "tag": "stdio",
+    "anchor": "stdio-documents",
+    "retained": []
+  }
+]

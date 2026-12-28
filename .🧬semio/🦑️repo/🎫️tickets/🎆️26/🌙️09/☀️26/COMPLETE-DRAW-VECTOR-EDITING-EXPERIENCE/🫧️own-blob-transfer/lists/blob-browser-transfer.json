@@ -1,0 +1,78 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [
+  "blob-reference-type"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts",
+   "find": "import { requeuePendingBatches } from \"../📮️hub-outbox/🟦️.ts\";\n",
+   "replace": "import { requeuePendingBatches } from \"../📮️hub-outbox/🟦️.ts\";\nimport { dropHubBlobs, receiveHubBlobFrame } from \"../🫧️blob-lane/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts",
+   "find": "    socket.onmessage = (messageEvent) => {\n",
+   "replace": "    socket.onmessage = (messageEvent) => {\n      if (typeof messageEvent.data !== \"string\" && state.socket === socket && receiveHubBlobFrame(state, new Uint8Array(messageEvent.data as ArrayBuffer))) return;\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🔌️hub-connection/🟦️.ts",
+   "find": "        requeuePendingBatches(state);\n",
+   "replace": "        dropHubBlobs(state);\n        requeuePendingBatches(state);\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts",
+   "find": "import { nextHubBatch, type HubBatchRow } from \"./✂️batch-cut/🟦️.ts\";\n",
+   "replace": "import { nextHubBatch, type HubBatchRow } from \"./✂️batch-cut/🟦️.ts\";\nimport { holdForBlobs } from \"../🫧️blob-lane/🟦️.ts\";\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts",
+   "find": "  if (batch.length === 0) return;\n  const envelopes",
+   "replace": "  if (batch.length === 0 || holdForBlobs(state, batch.map((row) => row.wire.references), () => flushMutationsToHubIfReady(state))) return;\n  const envelopes"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts",
+   "find": "import { resendAfterTransientRefusal } from \"../🛰️hub-relay/🟦️.ts\";\n",
+   "replace": "import { resendAfterTransientRefusal } from \"../🛰️hub-relay/🟦️.ts\";\nimport { forgetMissingBlobs } from \"../🫧️blob-lane/🟦️.ts\";\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧮️hub-ack/🟦️.ts",
+   "find": "\"Rejected\" in outcome && hubTransientApplyRefusalV1(outcome.Rejected.messages)) {",
+   "replace": "\"Rejected\" in outcome && (forgetMissingBlobs(state, outcome.Rejected.messages) || hubTransientApplyRefusalV1(outcome.Rejected.messages))) {"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts",
+   "find": "import { handleAck, settleCommittedEnvelopes } from \"../🧮️hub-ack/🟦️.ts\";\n",
+   "replace": "import { handleAck, settleCommittedEnvelopes } from \"../🧮️hub-ack/🟦️.ts\";\nimport { followHubReferences } from \"../🫧️blob-lane/🟦️.ts\";\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📡️hub-frames/🟦️.ts",
+   "find": "    state.frontier = frame.Commands.frontier;\n    finishCatchupIfReady(state);\n",
+   "replace": "    state.frontier = frame.Commands.frontier;\n    followHubReferences(state, frame.Commands.envelopes);\n    finishCatchupIfReady(state);\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "SAVE_FAILURE_CODES_V1 = [\"folder-write-failed\", ",
+   "replace": "SAVE_FAILURE_CODES_V1 = [\"upload-refused\", \"folder-write-failed\", "
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "};\n\nconst SAVE_FAILURE_GENERIC_V1",
+   "replace": "  \"upload-refused\": { en: \"A picture or file could not be uploaded. Your change stays on this device and is tried again.\", de: \"Ein Bild oder eine Datei konnte nicht hochgeladen werden. Ihre Änderung bleibt auf diesem Gerät und wird erneut versucht.\" },\n};\n\nconst SAVE_FAILURE_GENERIC_V1"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

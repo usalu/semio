@@ -1,0 +1,5 @@
+[
+  { "name": "user cancellation keeps current snapshot", "cancelled": true, "scopeChanged": false, "invalidate": false, "withdrawn": false },
+  { "name": "failed admission withdraws snapshot", "cancelled": false, "scopeChanged": false, "invalidate": true, "withdrawn": true },
+  { "name": "scope withdrawal still clears a cancelled snapshot", "cancelled": true, "scopeChanged": true, "invalidate": false, "withdrawn": true }
+]

@@ -946,7 +946,9 @@
       "concurrency": 10,
       "queued": 0,
       "headroom": true
-     }
+     },
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-m02",
@@ -976,7 +978,9 @@
       "basis": "model"
      },
      "thermal": "nominal",
-     "execution": null
+     "execution": null,
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-m03",
@@ -1002,7 +1006,9 @@
       "basis": "ioreg-telemetry"
      },
      "thermal": "nominal",
-     "execution": null
+     "execution": null,
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-m04",
@@ -1028,7 +1034,9 @@
       "basis": "ioreg-telemetry"
      },
      "thermal": "nominal",
-     "execution": null
+     "execution": null,
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-m05",
@@ -1054,7 +1062,9 @@
       "basis": "none"
      },
      "thermal": "unknown",
-     "execution": null
+     "execution": null,
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-m10",
@@ -1088,7 +1098,9 @@
       "concurrency": 12,
       "queued": 3,
       "headroom": true
-     }
+     },
+     "awake": null,
+     "screenLocked": null
     },
     {
      "origin": "g1-server",
@@ -1116,7 +1128,9 @@
       "basis": "ioreg-telemetry"
      },
      "thermal": "serious",
-     "execution": null
+     "execution": null,
+     "awake": null,
+     "screenLocked": null
     }
    ],
    "totals": {

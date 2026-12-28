@@ -1,4 +1,5 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
+import { createTransformPreviewResourcesV1 } from "./🫙️preview-resources/🟦️.ts";
 /** 🕹️ The React side of the move, free transform and crop tools: handles, pointer and keyboard, the local preview and the one
  * command a commit dispatches. */
 import { unlessHeld } from "../../📏️view-aids/🟦️.tsx";
@@ -10,13 +11,15 @@ import { preparePixelSourceBytes } from "../📥️source/🟦️.ts";
 import { parsePaint2dAssets } from "../../🖼️images/🟦️.ts";
 import type { ObservedCameraRefV1 } from "../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import { documentCanvas, hidePreviewed, punchPreviewed, REMAINDER_KEY, spanBounds, transformSubjects, type SelectionSpans, type Subject, type TransformPreview, type TransformTool } from "./🟦️.ts";
+import { autoSelectArmed, pickedSelection, resolveSelection, type PendingSelection, type PickHit } from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/🟦️.ts";
+import { world3dSelectionActionArgs } from "../../../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
 
 const labels = {
   en: {
     transformMove: "Move", transformFree: "Free Transform", transformCrop: "Crop", flipHorizontal: "Flip Horizontal", flipVertical: "Flip Vertical", apply: "Apply", cancel: "Cancel",
     applied: "Applied", cancelled: "Cancelled", refused: "The change could not be applied. Try again.", none: "Select an editable layer",
     keys: {
-      transformMove: "Drag to move the layer or the selected pixels. Arrows move 1 pixel, Shift and arrows 10.",
+      transformMove: "Drag to move the layer or the selected pixels. Arrows move 1 pixel, Shift and arrows 10. Enter selects the layer at the view centre, Shift and Enter add or remove it.",
       transformFree: "Drag handles to scale, outside a corner to rotate, Control-drag an edge to skew. Tab cycles handles and pivot, arrows move, Alt and arrows resize, comma and period rotate, h and v flip, Enter applies, Escape cancels.",
       transformCrop: "Drag a rectangle or its handles. Arrows move it, Alt and arrows resize, Enter crops the canvas, Escape cancels.",
     },
@@ -25,7 +28,7 @@ const labels = {
     transformMove: "Verschieben", transformFree: "Frei transformieren", transformCrop: "Zuschneiden", flipHorizontal: "Horizontal spiegeln", flipVertical: "Vertikal spiegeln", apply: "Anwenden", cancel: "Abbrechen",
     applied: "Angewendet", cancelled: "Abgebrochen", refused: "Die Änderung konnte nicht angewendet werden. Erneut versuchen.", none: "Eine bearbeitbare Ebene auswählen",
     keys: {
-      transformMove: "Ziehen verschiebt die Ebene oder die ausgewählten Pixel. Pfeiltasten verschieben um 1 Pixel, Umschalt und Pfeiltasten um 10.",
+      transformMove: "Ziehen verschiebt die Ebene oder die ausgewählten Pixel. Pfeiltasten verschieben um 1 Pixel, Umschalt und Pfeiltasten um 10. Eingabe wählt die Ebene in der Ansichtsmitte, Umschalt und Eingabe fügen sie hinzu oder entfernen sie.",
       transformFree: "Anfasser ziehen skaliert, außerhalb einer Ecke ziehen dreht, Strg-Ziehen an einer Kante neigt. Tabulator wechselt Anfasser und Drehpunkt, Pfeiltasten verschieben, Alt und Pfeiltasten ändern die Größe, Komma und Punkt drehen, h und v spiegeln, Eingabe wendet an, Escape bricht ab.",
       transformCrop: "Ein Rechteck oder seine Anfasser ziehen. Pfeiltasten verschieben es, Alt und Pfeiltasten ändern die Größe, Eingabe schneidet die Leinwand zu, Escape bricht ab.",
     },
@@ -50,6 +53,8 @@ async function lift(bitmap: ImageBitmap, selection: SelectionSpans, signal: Abor
   if (!box || bitmap.width !== selection.width || bitmap.height !== selection.height) return null;
   const whole = document.createElement("canvas"), lifted = document.createElement("canvas");
   whole.width = bitmap.width; whole.height = bitmap.height; lifted.width = box.width; lifted.height = box.height;
+  let retained = false;
+  try {
   const source = whole.getContext("2d", { willReadFrequently: true }), target = lifted.getContext("2d");
   if (!source || !target) return null;
   source.drawImage(bitmap, 0, 0);
@@ -69,7 +74,13 @@ async function lift(bitmap: ImageBitmap, selection: SelectionSpans, signal: Abor
   target.putImageData(moves, 0, 0);
   source.putImageData(stays, 0, 0);
   const remainder = await encode(whole);
-  return remainder && !signal.aborted ? { lifted, remainder } : null;
+  if (!remainder || signal.aborted) return null;
+  retained = true;
+  return { lifted, remainder };
+  } finally {
+    whole.width = 0; whole.height = 0;
+    if (!retained) { lifted.width = 0; lifted.height = 0; }
+  }
 }
 
 type PreviewSession = Readonly<{ syncDocumentJson(json: string): void; uploadRasterImageKey(key: string, bytes: Uint8Array): void; holdsRasterImageKey(key: string): boolean; releaseRasterImageKey(key: string): void; renderFrame(): unknown }>;
@@ -100,7 +111,7 @@ export function useTransformPreview(session: RefObject<PreviewSession | null>, d
   }, [session, synced]);
 }
 
-export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJson, selectionJson, pixelSelectionJson, paintTarget, camera, container, dispatch, onWheel, onPreview, snap = point => point }: {
+export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJson, selectionJson, pixelSelectionJson, paintTarget, camera, container, dispatch, onWheel, onPreview, snap = point => point, autoSelect, pick }: {
   readonly tool: TransformTool;
   readonly documentJson: string;
   readonly assetsJson: string;
@@ -115,6 +126,9 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   readonly onPreview: (preview: TransformPreview) => void;
   /** 🧲️ Snaps a point in document coordinates to the view's grid and guides. */
   readonly snap?: Snap;
+  readonly autoSelect: boolean;
+  /** 👆️ The topmost layer with pixels under a point of the view. */
+  readonly pick: (at: Point) => PickHit | null;
 }) {
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage?.split("-")[0];
@@ -123,7 +137,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   const selection = useMemo<SelectionSpans | null>(() => {
     try { return pixelSelectionJson ? (parsePixelLayerSelectionV1(JSON.parse(pixelSelectionJson)) as SelectionSpans) : null; } catch { return null; }
   }, [pixelSelectionJson]);
-  const selectedIds = useMemo(() => { try { return JSON.parse(selectionJson) as string[]; } catch { return []; } }, [selectionJson]);
+  const incoming = useMemo<readonly string[]>(() => { try { return JSON.parse(selectionJson) as string[]; } catch { return []; } }, [selectionJson]);
+  const [pending, setPending] = useState<PendingSelection | null>(null);
+  const resolved = resolveSelection(pending, incoming);
+  const resolvedKey = JSON.stringify(resolved.ids);
+  const selectedIds = useMemo(() => JSON.parse(resolvedKey) as string[], [resolvedKey]);
+  const picking = useRef(false);
+  useEffect(() => { if (pending && !resolved.pending) setPending(null); });
   const subjects = useMemo(() => transformSubjects(documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection), [documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection]);
   const page = useMemo(() => documentCanvas(documentJson), [documentJson]);
   const bounds = tool === "transformCrop" ? page : null;
@@ -139,12 +159,11 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   const gesture = useRef<Gesture | null>(null);
   const tabReleased = useRef(false);
   const overlay = useRef<HTMLCanvasElement>(null);
-  const bitmaps = useRef(new Map<string, CanvasImageSource>());
-  const remainders = useRef(new Map<string, Uint8Array>());
+  const resources = useRef<ReturnType<typeof createTransformPreviewResourcesV1> | null>(null);
   useEffect(() => camera.subscribe(() => setRedraw(value => value + 1)), [camera]);
   const moved = !!current.state && !isIdentity(current.state);
 
-  useEffect(() => { setFocus(0); gesture.current = null; }, [subjectKey]);
+  useEffect(() => { setFocus(0); if (picking.current) picking.current = false; else gesture.current = null; }, [subjectKey]);
   useEffect(() => {
     const host = container.current;
     if (!host) return;
@@ -154,29 +173,27 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   }, [container]);
   const hidden = moved ? subjects.filter(subject => !subject.selection).map(subject => subject.layerId) : [];
   const punchedSubject = moved ? subjects.find(subject => subject.selection === "pixels") : undefined;
-  const png = punchedSubject && remainders.current.get(`selection:${pixelSelectionJson}`);
+  const png = punchedSubject && resources.current?.remainders.get(`selection:${pixelSelectionJson}`);
   const previewKey = JSON.stringify([documentJson.length, hidden, png ? punchedSubject.layerId : null, pixelSelectionJson?.length]);
   useEffect(() => { onPreview({ hidden, punched: png ? { layerId: punchedSubject.layerId, png } : null }); }, [previewKey, documentJson, png]);
   useEffect(() => () => onPreview({ hidden: [], punched: null }), []);
   useEffect(() => {
     if (!moved) return;
     const controller = new AbortController();
+    const owned = createTransformPreviewResourcesV1();
+    resources.current = owned;
     const assets = parsePaint2dAssets(assetsJson);
     void (async () => {
       for (const subject of subjects) {
         for (const picture of subject.images) {
           const key = subject.selection ? `selection:${pixelSelectionJson}` : picture.key, asset = assets[picture.key];
-          if (!asset?.data || bitmaps.current.has(key)) continue;
-          const bitmap = await decode({ mime: asset.mime, data: asset.data }, controller.signal);
-          const split = subject.selection && selection ? await lift(bitmap, selection, controller.signal) : null;
+          if (!asset?.data || owned.sources.has(key) || (subject.selection && !selection)) continue;
+          if (await owned.add(key, () => decode({ mime: asset.mime, data: asset.data }, controller.signal), subject.selection && selection ? bitmap => lift(bitmap, selection, controller.signal) : undefined)) setRedraw(value => value + 1);
           if (controller.signal.aborted) return;
-          if (split) remainders.current.set(key, split.remainder);
-          const source = subject.selection ? split?.lifted : bitmap;
-          if (source) { bitmaps.current.set(key, source); setRedraw(value => value + 1); }
         }
       }
     })().catch(() => {});
-    return () => controller.abort();
+    return () => { controller.abort(); owned.dispose(); if (resources.current === owned) resources.current = null; };
   }, [moved, subjectKey, assetsJson]);
 
   const view = (): Matrix | null => {
@@ -216,7 +233,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     const onScreen = (subject: Subject) => multiply(screen, multiply(subject.world, multiply(state.delta, subject.frame.placement)));
     for (const subject of moved ? subjects : []) {
       for (const picture of subject.images) {
-        const source = bitmaps.current.get(subject.selection ? `selection:${pixelSelectionJson}` : picture.key);
+        const source = resources.current?.sources.get(subject.selection ? `selection:${pixelSelectionJson}` : picture.key);
         if (!source) continue;
         base();
         context.transform(...(multiply(onScreen(subject), picture.placement) as [number, number, number, number, number, number]));
@@ -282,6 +299,10 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     else send("transformLayer", { layerId: subject.layerId, controls: value });
   };
 
+  const select = (ids: string[]) => {
+    setPending({ previous: pending?.previous ?? incoming, ids });
+    void dispatch("interactionSelect", world3dSelectionActionArgs("layers", "layer", ids, "replace"));
+  };
   const down = (event: PointerEvent<HTMLDivElement>) => {
     const screen = view();
     if (event.button !== 0 || !screen) return;
@@ -293,10 +314,21 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       if (now.crop) gesture.current = { pointerId: event.pointerId, from: world, crop: cropHit(now.crop, screen, at), start: now.crop };
       return;
     }
-    const subject = subjects[0], inverse = subject && invert2d(subject.world);
-    if (!subject || !inverse || !now.state) { setAnnouncement(text.none); return; }
-    const handle = tool === "transformMove" ? ({ kind: "move" } as const) : hitTest(subject.frame, now.state, multiply(screen, subject.world), at, event.ctrlKey || event.metaKey);
-    if (handle) gesture.current = { pointerId: event.pointerId, from: apply(inverse, world), handle, start: now.state };
+    let subject = subjects[0], state = now.state;
+    const pixels = !!selection && selection.layerId === selectedIds[0];
+    if (tool === "transformMove" && !pixels && autoSelectArmed(autoSelect, event.ctrlKey || event.metaKey)) {
+      const ids = pickedSelection(selectedIds, pick(at), event.shiftKey);
+      if (ids) {
+        picking.current = true;
+        select(ids);
+        subject = transformSubjects(documentJson, assetExtentsJson, ids, tool, paintTarget, null)[0];
+        state = subject ? initialState(subject.frame) : null;
+      }
+    }
+    const inverse = subject && invert2d(subject.world);
+    if (!subject || !inverse || !state) { setAnnouncement(text?.none ?? ""); return; }
+    const handle = tool === "transformMove" ? ({ kind: "move" } as const) : hitTest(subject.frame, state, multiply(screen, subject.world), at, event.ctrlKey || event.metaKey);
+    if (handle) gesture.current = { pointerId: event.pointerId, from: apply(inverse, world), handle, start: state };
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const active = gesture.current, screen = view();
@@ -343,6 +375,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
       tabReleased.current = true;
       if (idle) return;
       handled(); cancel(); setAnnouncement(text.cancelled);
+      return;
+    }
+    if (key === "Enter" && tool === "transformMove") {
+      handled();
+      const area = container.current?.getBoundingClientRect();
+      const ids = area && !event.repeat ? pickedSelection(selectedIds, pick([area.width / 2, area.height / 2]), event.shiftKey) : null;
+      if (ids) select(ids);
       return;
     }
     if (key === "Enter") { handled(); if (!event.repeat) commit(); return; }

@@ -5,7 +5,9 @@ import tornContract from "./🩹️torn-import/🔣️.json" with { type: "json"
 import {tornActiveV1,tornHolesV1,tornMissV1,tornStateV1,type TornHoleV1,type TornStateV1} from "./🩹️torn-import/🟦️.ts";
 import kernelSchema from "../../../../🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json" with { type: "json" };
 import {closureEntrySitesV1,closureLiteralSitesV1,closureRefusalV1,closurePackageNameV1,closureSpecifierKindV1,closureTargetSchemesV1,closureAbsentVersionV1} from "./🧭️sites/🟦️.ts";
-import{constants,readFileSync}from"node:fs";
+import fs,{constants,readFileSync}from"node:fs";
+import{runInThisContext}from"node:vm";
+import{SOURCE_CLOSURE_TSX_COMPILER_V1,sourceClosureNodeAdmitCompilerV1,sourceClosureNodeCompilerMarkerV1,sourceClosureNodeJsxTextV1,sourceClosureNodeReadCompilerImageV1}from"../../../../🏗️build/📥️source/🔏️closure/🟢️node/🟨️jsx.mjs";
 import{runtimeKeyV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import{currentNxAuthorizerReadSessionV1,nxAuthorizerKindOfV1}from"./🔒️read-session/🟦️.ts";
 import {createHash} from "node:crypto";
@@ -28,7 +30,9 @@ export const nxAuthorizerExternalModulesV1=Object.freeze(["nx/src/tasks-runner/c
 import graphMaterials from "../../../../🏗️build/🕸️graph/🔐️authority/📋️sources/🔣️.json" with{type:"json"};
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
-const capturedBytes=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedHeld=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedHoles=new WeakMap<NxAuthorizerSourcesV1,readonly TornHoleV1[]>(),capturedInstalled=new WeakMap<NxAuthorizerSourcesV1,Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>;dataOnly?:ReadonlySet<string>}>>(),catalogueCaptures=new WeakMap<NxAuthorizerSourcesV1,NxAuthorizerCatalogueCollectorV1>(),capturedImports=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Readonly<Record<string,string>>>>(),capturedStructures=new WeakMap<NxAuthorizerSourcesV1,Readonly<{directories:readonly Readonly<{path:string;dev:string;ino:string}>[];observations:readonly NxAuthorizerObservationV1[]}>>();
+type CapturedJsxCompilerV1=Readonly<{marker:string;get:()=>ReturnType<typeof sourceClosureNodeAdmitCompilerV1>}>;
+type DerivedImportsV1=Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>;dataOnly?:ReadonlySet<string>;jsx?:CapturedJsxCompilerV1}>;
+const capturedBytes=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedHeld=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Uint8Array>>(),capturedHoles=new WeakMap<NxAuthorizerSourcesV1,readonly TornHoleV1[]>(),capturedInstalled=new WeakMap<NxAuthorizerSourcesV1,DerivedImportsV1>(),catalogueCaptures=new WeakMap<NxAuthorizerSourcesV1,NxAuthorizerCatalogueCollectorV1>(),capturedImports=new WeakMap<NxAuthorizerSourcesV1,ReadonlyMap<string,Readonly<Record<string,string>>>>(),capturedStructures=new WeakMap<NxAuthorizerSourcesV1,Readonly<{directories:readonly Readonly<{path:string;dev:string;ino:string}>[];observations:readonly NxAuthorizerObservationV1[]}>>();
 /** 📚️ Collects the catalogue data files a capture adds beyond the import closure through the port that reads them. Injected by the caller that asks for it, so the capture itself reaches no graph inference.
  * @see ../../../../🏗️build/🕸️graph/📥️inference/♻️revision/📋️roster/📌️capture/📥️source/🟨️.mjs the collector of the build graph */
 export type NxAuthorizerCatalogueCollectorV1=(root:string,port:Readonly<{exists:(path:string)=>Promise<boolean>;read:(path:string)=>Promise<Uint8Array>}>)=>Promise<void>;
@@ -89,11 +93,22 @@ export function requireNxAuthorizerEntrySitesDeclaredV1(files:ReadonlyMap<string
  }
  if(found.length>0)throw closureRefusalV1("entry-site",{importer:found.slice(0,8).join(", ")+(found.length>8?" and "+(found.length-8)+" more":""),detail:String(found.length)+" file(s)"},environment);
 }
+const jsxSourceV1=(path:string):boolean=>/\.[jt]sx$/u.test(path);
+
+/** 🪡️ Reads the locked compiler image once and admits those exact bytes when the capture transforms JSX. */
+function captureJsxCompilerV1(root:string):CapturedJsxCompilerV1{
+ const image=sourceClosureNodeReadCompilerImageV1(root,fs,join,closureSchema.definitions.JsxCompiler.const);
+ const marker=sourceClosureNodeCompilerMarkerV1(JSON.parse(image.manifest).version,image.bytes);
+ let compiler:ReturnType<typeof sourceClosureNodeAdmitCompilerV1>|undefined;
+ return {marker,get:()=>compiler??=sourceClosureNodeAdmitCompilerV1({...image,marker},{createHash,runInThisContext,getBuiltinModule:process.getBuiltinModule.bind(process),dirname})};
+}
+
 /** 🔎️ Reads the literal sites a capture follows: scanner imports and relative createRequire calls, plus, when third-party packages are derived, every literal require, resolve and package site. */
-function derivedImportRowsV1(path:string,source:string,installed:boolean):readonly {path:string;lenient:boolean;dynamic:boolean}[]{
- const rows=closureLiteralSitesV1(path,source).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>({path:row.specifier,lenient:row.lenient,dynamic:row.kind==="dynamic"})),named=new Set(rows.map(row=>row.path));
- for(const site of closureEntrySitesV1(path,source))if(site.specifier!==null&&!named.has(site.specifier)&&!sealedEntries.has(posix.join(posix.dirname(path),site.specifier))){named.add(site.specifier);rows.push({path:site.specifier,lenient:true,dynamic:true});}
- return rows;
+function derivedImportRowsV1(path:string,source:string,installed:boolean,jsx?:CapturedJsxCompilerV1):readonly {path:string;lenient:boolean;dynamic:boolean}[]{
+ const emitted=jsx?sourceClosureNodeJsxTextV1(path,source,jsx.get()):source;
+ const rows=new Map(closureLiteralSitesV1(path,emitted).filter(row=>installed||row.scanned||row.kind==="create-require"&&row.specifier.startsWith(".")).map(row=>[row.specifier,{path:row.specifier,lenient:row.lenient,dynamic:row.kind==="dynamic"}]));
+ for(const site of closureEntrySitesV1(path,source))if(site.specifier!==null&&!rows.has(site.specifier)&&!sealedEntries.has(posix.join(posix.dirname(path),site.specifier)))rows.set(site.specifier,{path:site.specifier,lenient:true,dynamic:true});
+ return [...rows.values()];
 }
 
 const siteStoreV1=authorizerSchema.$defs.SiteRowStorePolicy.const;
@@ -104,6 +119,8 @@ const siteRowOkV1=(row:unknown):row is SiteRowV1=>typeof row==="object"&&row!==n
 function siteImplementationV1():string{
  if(siteState.implementation===undefined){
   const digest=createHash("sha256").update(runtimeKeyV1()+"\0"+derivedImportRowsV1.toString()+"\0");
+  digest.update(JSON.stringify(closureSchema.definitions.JsxCompiler.const)+"\0");
+  digest.update("../../../../🏗️build/📥️source/🔏️closure/🟢️node/🟨️jsx.mjs\0").update(readFileSync(new URL("../../../../🏗️build/📥️source/🔏️closure/🟢️node/🟨️jsx.mjs",import.meta.url)));
   digest.update("./🧭️sites/🟦️.ts\0").update(readFileSync(new URL("./🧭️sites/🟦️.ts",import.meta.url)));
   digest.update("./🧭️sites/🧬️schema/🔣️.json\0").update(readFileSync(new URL("./🧭️sites/🧬️schema/🔣️.json",import.meta.url)));
   digest.update("../../../../🏗️build/🧮️task-model/🔎️module-references/🟦️.ts\0").update(readFileSync(new URL("../../../../🏗️build/🧮️task-model/🔎️module-references/🟦️.ts",import.meta.url)));
@@ -141,10 +158,10 @@ async function saveSiteRowsV1(file:string):Promise<void>{
  }catch{try{await rm(temporary,{force:true});}catch{}}
 }
 /** 🔎️ The import sites of one file, derived once per content: the key is the sha-256 of the bytes in hand, the path and the mode, so the row of another content is never served. */
-function scannedImportRowsV1(path:string,source:string,installed:boolean):readonly SiteRowV1[]{
- const key=createHash("sha256").update(source).digest("hex")+"\0"+path+"\0"+(installed?"1":"0"),held=siteRows.get(key);
+function scannedImportRowsV1(path:string,source:string,installed:boolean,jsx?:CapturedJsxCompilerV1):readonly SiteRowV1[]{
+ const key=createHash("sha256").update(source).digest("hex")+"\0"+path+"\0"+(installed?"1":"0")+"\0"+(jsx?.marker??""),held=siteRows.get(key);
  if(held!==undefined){siteStats.hits++;return held;}
- siteStats.misses++;const rows=derivedImportRowsV1(path,source,installed);siteRows.set(key,rows);siteState.dirty=true;return rows;
+ siteStats.misses++;const rows=derivedImportRowsV1(path,source,installed,jsx);siteRows.set(key,rows);siteState.dirty=true;return rows;
 }
 function sourcePath(root:string,path:string):string{
  if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Closed authorizer relative source path required: "+JSON.stringify(String(path).slice(0,256)));
@@ -159,7 +176,7 @@ async function directoryIdentityV1(path:string):Promise<Readonly<{device:bigint;
  return Object.freeze({device:status.dev,inode:status.ino});
 }
 function admitDirectoryV1(ledger:NxAuthorizerAncestryV1,path:string):Promise<Readonly<{device:bigint;inode:bigint}>>{
- let known=ledger.known.get(path);if(!known){known=directoryIdentityV1(path);ledger.known.set(path,known);}
+ let known=ledger.known.get(path);if(!known){const session=currentNxAuthorizerReadSessionV1();known=session?.directories.get(path);if(!known){known=directoryIdentityV1(path);session?.directories.set(path,known);if(session)known.catch(()=>{if(session.directories.get(path)===known)session.directories.delete(path);});}ledger.known.set(path,known);}
  return known;
 }
 /** 🔁️ Looks once more at every directory the capture relied on and refuses when any of them is no longer the directory it first was. */
@@ -171,15 +188,17 @@ export async function verifyNxAuthorizerAncestryV1(ledger:NxAuthorizerAncestryV1
 /** 🔒️ Reads actual regular source bytes without following substituted ancestry; with a ledger the ancestors are admitted once per capture and checked again when the capture ends. */
 export async function readNxAuthorizerSourceV1(root:string,path:string,signal:AbortSignal,ledger?:NxAuthorizerAncestryV1,maximumBytes:number=closureSchema.definitions.Policy.const.maximumFileBytes):Promise<Uint8Array>{
  signal.throwIfAborted();const session=currentNxAuthorizerReadSessionV1();if(session===undefined)return await readLiveNxAuthorizerSourceV1(root,path,signal,ledger,maximumBytes);
- const key=sourcePath(root,path),held=session.files.get(key);if(held!==undefined){const bytes=await held;signal.throwIfAborted();if(bytes.byteLength>maximumBytes)throw Error("Authorizer requires bounded original regular source: "+path);return bytes;}
- const reading=readLiveNxAuthorizerSourceV1(root,path,signal,ledger,maximumBytes);
+ const ancestry=ledger??createNxAuthorizerAncestryV1(),key=sourcePath(root,path);let parent=root;await admitDirectoryV1(ancestry,parent);for(const part of path.split("/").slice(0,-1)){parent=join(parent,part);await admitDirectoryV1(ancestry,parent);}
+ const finish=async(bytes:Uint8Array)=>{signal.throwIfAborted();if(bytes.byteLength>maximumBytes)throw Error("Authorizer requires bounded original regular source: "+path);if(!ledger)await verifyNxAuthorizerAncestryV1(ancestry,signal);return bytes;};
+ const held=session.files.get(key);if(held!==undefined)return await finish(await held);
+ const reading=readLiveNxAuthorizerSourceV1(root,path,signal,ancestry,maximumBytes);
  if(maximumBytes<closureSchema.definitions.Policy.const.maximumFileBytes){
   const bytes=await reading,chosen=session.files.get(key);
-  if(chosen===undefined){session.charge(bytes.byteLength);session.files.set(key,reading);return bytes;}
-  const original=await chosen;signal.throwIfAborted();if(original.byteLength>maximumBytes)throw Error("Authorizer requires bounded original regular source: "+path);return original;
+  if(chosen===undefined){session.charge(bytes.byteLength);session.files.set(key,reading);return await finish(bytes);}
+  return await finish(await chosen);
  }
  const charged=reading.then(bytes=>{session.charge(bytes.byteLength);return bytes;});session.files.set(key,charged);
- try{return await charged;}catch(error){if(session.files.get(key)===charged)session.files.delete(key);throw error;}
+ try{return await finish(await charged);}catch(error){if(session.files.get(key)===charged)session.files.delete(key);throw error;}
 }
 async function readLiveNxAuthorizerSourceV1(root:string,path:string,signal:AbortSignal,ledger:NxAuthorizerAncestryV1|undefined,maximumBytes:number):Promise<Uint8Array>{
  signal.throwIfAborted();const absolute=sourcePath(root,path),parents=[root];let current=root;
@@ -249,14 +268,16 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
      await writeNxAuthorizerMemoV1(file,{version:1,installed,implementation:nxAuthorizerMemoImplementationV1(),root,entry,directories,observations,manifest:result.manifest,marks:Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right))),imports:Object.fromEntries(imports),shapes:Object.fromEntries([...shapes].sort(([left],[right])=>compare(left,right)))});
     }
     /** 🧬️ The import shape of one file: everything its bytes contribute to the closure (the literal import sites and the relative JSON paths it names), so a file whose bytes changed but whose shape did not leaves every other fact of the capture as it was. */
-    function fileShapeV1(path:string,bytes:Uint8Array,installed:boolean):string{
+    function fileShapeV1(path:string,bytes:Uint8Array,installed:boolean,jsx?:CapturedJsxCompilerV1):string{
      if(path===nxAuthorizerGraphRosterPathV1)return hash(JSON.stringify(["graph-roster",nxAuthorizerGraphCompanionsV1(bytes)]));
      if(extname(path)===".json"||runtimeDataCompanionPathsV1.has(path))return hash("data");
      const source=sourceText(bytes).replace(/^#![^\r\n]*/u,"");
-     return hash(JSON.stringify([scannedImportRowsV1(path,source,installed),[...source.matchAll(/(["'\x60])(\.{1,2}\/[^"'\x60\\\r\n$]+\.json)\1/gu)].map(row=>row[2])]));
+     return hash(JSON.stringify([scannedImportRowsV1(path,source,installed,jsx),[...source.matchAll(/(["'\x60])(\.{1,2}\/[^"'\x60\\\r\n$]+\.json)\1/gu)].map(row=>row[2])]));
     }
     /** 📦️ Proves every package resolution a memo recorded against the present installation. */
-    async function packagesHoldV1(root:string,memo:{observations:readonly NxAuthorizerObservationV1[]},signal:AbortSignal,installed:boolean):Promise<boolean>{
+    async function packagesHoldV1(root:string,memo:{marks:Readonly<Record<string,string>>;observations:readonly NxAuthorizerObservationV1[]},signal:AbortSignal,installed:boolean,jsx:()=>CapturedJsxCompilerV1):Promise<boolean>{
+     const compiler=installed?memo.marks[SOURCE_CLOSURE_TSX_COMPILER_V1]:undefined;
+     if(compiler!==undefined)try{if(jsx().marker!==compiler)return false;}catch{signal.throwIfAborted();return false;}
      const versions=new Map<string,string>();
      for(const row of memo.observations){
       if(row.kind!=="package")continue;
@@ -274,7 +295,7 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
     /** 🏁️ Turns a proven memo and its file bytes into the capture it remembers. */
     function servedFromMemoV1(memo:Awaited<ReturnType<typeof readNxAuthorizerMemoV1>>&{},contents:ReadonlyMap<string,Uint8Array>,installed:boolean):NxAuthorizerSourcesV1{
      const manifest:NxAuthorizerSourceManifestV1=Object.freeze({version:1,mode:"release",entry:memo.manifest.entry,resolutions:Object.freeze(memo.manifest.resolutions.map(row=>Object.freeze({specifier:row.specifier,path:row.path}))),sources:Object.freeze(memo.manifest.sources.map(row=>Object.freeze({path:row.path,sha256:row.sha256})))});
-     const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});
+     const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n"+(memo.marks[SOURCE_CLOSURE_TSX_COMPILER_V1]??""))});
      capturedBytes.set(result,contents);
      capturedStructures.set(result,Object.freeze({directories:Object.freeze([...memo.directories]),observations:Object.freeze([...memo.observations])}));
      if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze({...memo.marks}),roots:computedRootsOfV1(memo.manifest.entry)}));
@@ -283,24 +304,24 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
      return result;
     }
     /** ♻️ Serves a capture from its memo when the present tree proves every fact the memo rests on: file digests, ancestor identities, remembered absences and listings and each package resolution; otherwise nothing. */
-    async function replayCapturedV1(workspace:string,entry:string,signal:AbortSignal,installed:boolean,file:string):Promise<NxAuthorizerSourcesV1|undefined>{
+    async function replayCapturedV1(workspace:string,entry:string,signal:AbortSignal,installed:boolean,file:string,jsx:()=>CapturedJsxCompilerV1):Promise<NxAuthorizerSourcesV1|undefined>{
      const root=resolve(workspace),memo=await readNxAuthorizerMemoV1(file);
      if(!memo||memo.entry!==entry||memo.root!==root||memo.installed!==installed)return undefined;
      const contents=await replayNxAuthorizerMemoV1(root,memo,signal);
-     if(!contents||!await packagesHoldV1(root,memo,signal,installed))return undefined;
+     if(!contents||!await packagesHoldV1(root,memo,signal,installed,jsx))return undefined;
      return servedFromMemoV1(memo,contents,installed);
     }
     /** 🩹️ Serves a capture whose memo still holds except for the bytes of a few files, when each of those files keeps its import shape: only they are re-read and re-scanned, the memo is rewritten with their new digests, and a file whose shape moved (or vanished) sends the caller to a full walk. */
-    async function replayCapturedPartialV1(workspace:string,entry:string,signal:AbortSignal,installed:boolean,file:string,report?:(text:string)=>void):Promise<NxAuthorizerSourcesV1|undefined>{
+    async function replayCapturedPartialV1(workspace:string,entry:string,signal:AbortSignal,installed:boolean,file:string,jsx:()=>CapturedJsxCompilerV1,report?:(text:string)=>void):Promise<NxAuthorizerSourcesV1|undefined>{
      const root=resolve(workspace),memo=await readNxAuthorizerMemoV1(file);
      if(!memo||memo.entry!==entry||memo.root!==root||memo.installed!==installed)return undefined;
      const partial=await replayNxAuthorizerMemoPartialV1(root,memo,signal);
      if(!partial||!partial.changed.length||partial.changed.length>authorizerSchema.$defs.SourceReadAhead.const.maximumChangedFiles){if(partial)report?.("memo cannot be repaired: "+partial.changed.length+" changed file(s)");return undefined;}
-     if(!await packagesHoldV1(root,memo,signal,installed)){report?.("memo cannot be repaired: a package resolution moved");return undefined;}
+     if(!await packagesHoldV1(root,memo,signal,installed,jsx)){report?.("memo cannot be repaired: a package resolution moved");return undefined;}
      const contents=new Map(partial.contents),digests=new Map<string,string>();let retained=0;for(const bytes of contents.values())retained+=bytes.byteLength;
      for(const path of partial.changed){
       let bytes:Uint8Array;try{const policy=closureSchema.definitions.Policy.const;bytes=await readNxAuthorizerSourceV1(root,path,signal,undefined,Math.min(policy.maximumFileBytes,policy.maximumSourceBytes-retained));}catch(error){signal.throwIfAborted();report?.("memo cannot be repaired: "+path+" cannot be read");return undefined;}
-      let shape:string;try{shape=fileShapeV1(path,bytes,installed);}catch{report?.("memo cannot be repaired: "+path+" does not parse");return undefined;}if(shape!==(memo.shapes?.[path]??hash("data"))||memo.shapes?.[path]===undefined&&!(extname(path)===".json"||runtimeDataCompanionPathsV1.has(path))){report?.("memo cannot be repaired: the imports of "+path+" changed");return undefined;}
+      let shape:string;try{shape=fileShapeV1(path,bytes,installed,installed&&jsxSourceV1(path)?jsx():undefined);}catch{report?.("memo cannot be repaired: "+path+" does not parse");return undefined;}if(shape!==(memo.shapes?.[path]??hash("data"))||memo.shapes?.[path]===undefined&&!(extname(path)===".json"||runtimeDataCompanionPathsV1.has(path))){report?.("memo cannot be repaired: the imports of "+path+" changed");return undefined;}
       contents.set(path,bytes);digests.set(path,hash(bytes));retained+=bytes.byteLength;
      }
      const updated={...memo,manifest:{...memo.manifest,sources:memo.manifest.sources.map(row=>digests.has(row.path)?{path:row.path,sha256:digests.get(row.path)!}:row)}};
@@ -330,12 +351,15 @@ async function traverseNxAuthorizerSourcesV1(workspace:string,entry:string,signa
  finally{if(siteFile!==undefined){options.report?.(siteStoreV1.report.replaceAll("{hits}",String(siteStats.hits)).replaceAll("{misses}",String(siteStats.misses)));await saveSiteRowsV1(siteFile);}}
 }
 async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:AbortSignal,options:NxAuthorizerCaptureOptionsV1,progress:((files:number,phase:"capture"|"projection")=>void)|undefined,attempt:number,torn?:TornStateV1):Promise<NxAuthorizerSourcesV1|NxAuthorizerCensusV1>{
+ const root=resolve(workspace),installed=options.installed===true;
+ let compiler:CapturedJsxCompilerV1|undefined;
+ const jsx=()=>compiler??=captureJsxCompilerV1(root);
  if(options.workspaceSources&&options.memo)throw refuseCachingV1("invalid","bootstrap.workspace-source-admission-cannot-use-an-ordinary");
- const remembered=options.memo!==undefined&&options.roots===undefined&&!tornActiveV1(torn)?await replayCapturedV1(workspace,entry,signal,options.installed===true,options.memo.file):undefined;
- const incremental=remembered===undefined&&!options.catalogueData&&options.memo!==undefined&&options.roots===undefined&&!tornActiveV1(torn)?await replayCapturedPartialV1(workspace,entry,signal,options.installed===true,options.memo.file,options.report):undefined;
+ const remembered=options.memo!==undefined&&options.roots===undefined&&!tornActiveV1(torn)?await replayCapturedV1(workspace,entry,signal,installed,options.memo.file,jsx):undefined;
+ const incremental=remembered===undefined&&!options.catalogueData&&options.memo!==undefined&&options.roots===undefined&&!tornActiveV1(torn)?await replayCapturedPartialV1(workspace,entry,signal,installed,options.memo.file,jsx,options.report):undefined;
  if(remembered??incremental){const result=(remembered??incremental)!;if(options.catalogueData)catalogueCaptures.set(result,options.catalogueData);options.memo!.served?.("memo");return result;}
  if(options.memo!==undefined&&options.roots===undefined)options.report?.("memo absent or stale, walking the tool closure");
- const held=new Map<string,Uint8Array>(),holes:TornHoleV1[]=[],shapes=new Map<string,string>(),installed=options.installed===true,roots=options.roots??computedRootsOfV1(entry),root=resolve(workspace),files=new Map<string,string>(),contents=new Map<string,Uint8Array>(),pending=[entry],resolutions=new Map<string,string>(),marks=new Map<string,string>(),versions=new Map<string,string>(),observed:NxAuthorizerObservationV1[]=[],ancestry=createNxAuthorizerAncestryV1(),discovery:RuntimeDataDiscoveryV1={directories:new Set(),results:new Set(),observed,ancestry,...options.probe?{probe:(kind:"entry",path:string)=>options.probe!(kind,path,attempt)}:{},entries:0,bytes:0};let total=0;
+ const held=new Map<string,Uint8Array>(),holes:TornHoleV1[]=[],shapes=new Map<string,string>(),roots=options.roots??computedRootsOfV1(entry),files=new Map<string,string>(),contents=new Map<string,Uint8Array>(),pending=[entry],resolutions=new Map<string,string>(),marks=new Map<string,string>(),versions=new Map<string,string>(),observed:NxAuthorizerObservationV1[]=[],ancestry=createNxAuthorizerAncestryV1(),discovery:RuntimeDataDiscoveryV1={directories:new Set(),results:new Set(),observed,ancestry,...options.probe?{probe:(kind:"entry",path:string)=>options.probe!(kind,path,attempt)}:{},entries:0,bytes:0};let total=0;
  const origins=new Map<string,{kind:string;importer:string|null;specifier?:string}>([[entry,{kind:"entry",importer:null}]]),incoming=new Map<string,{from:string;dynamic:boolean}[]>(),misses:{path:string;specifier:string;dynamic:boolean;error:Error}[]=[];
  const rememberOrigin=(target:string,origin:{kind:string;importer:string|null;specifier?:string})=>{if(!origins.has(target))origins.set(target,origin);};
  const edge=(child:string,from:string,dynamic:boolean)=>{const rows=incoming.get(child);if(rows)rows.push({from,dynamic});else incoming.set(child,[{from,dynamic}]);};
@@ -346,15 +370,17 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
  const workspaceSource=async(specifier:string,force=false):Promise<string|undefined>=>{if(!options.workspaceSources&&!force)return undefined;if(!workspaceIndex){const bytes=await capture("package.json");for(const manifest of nxAuthorizerWorkspaceManifestsV1(bytes)){rememberOrigin(manifest,{kind:"workspace-manifest",importer:null});await capture(manifest);}workspaceIndex=nxAuthorizerWorkspaceIndexV1(contents);}const name=closurePackageNameV1(specifier);return workspaceIndex.has(name)?resolveNxAuthorizerWorkspaceV1(workspaceIndex,specifier):undefined;};
  const drain=async()=>{
  while(pending.length){signal.throwIfAborted();const path=pending.pop()!;if(files.has(path))continue;let bytes=await capture(path);signal.throwIfAborted();
+  const ownerCompiler=installed&&jsxSourceV1(path)?jsx():undefined;
+  if(ownerCompiler)marks.set(SOURCE_CLOSURE_TSX_COMPILER_V1,ownerCompiler.marker);
   if(torn?.forced.has(path)&&options.proven?.(path)!==undefined){held.set(path,bytes);bytes=new Uint8Array(options.proven(path)!);contents.set(path,bytes);files.set(path,hash(bytes));}
-  else if(options.proven!==undefined&&extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)&&path!==nxAuthorizerGraphRosterPathV1){try{scannedImportRowsV1(path,sourceText(bytes).replace(/^#![^\r\n]*/u,""),installed);}catch(error){const earlier=options.proven(path);if(earlier===undefined||typeof error!=="object"||error===null||!("sourceLoader"in error))throw error;held.set(path,bytes);bytes=new Uint8Array(earlier);contents.set(path,bytes);files.set(path,hash(bytes));}}
-  shapes.set(path,fileShapeV1(path,bytes,installed));
+  else if(options.proven!==undefined&&extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)&&path!==nxAuthorizerGraphRosterPathV1){try{scannedImportRowsV1(path,sourceText(bytes).replace(/^#![^\r\n]*/u,""),installed,ownerCompiler);}catch(error){const earlier=options.proven(path);if(earlier===undefined||typeof error!=="object"||error===null||!("sourceLoader"in error))throw error;held.set(path,bytes);bytes=new Uint8Array(earlier);contents.set(path,bytes);files.set(path,hash(bytes));}}
+  shapes.set(path,fileShapeV1(path,bytes,installed,ownerCompiler));
   for(const companion of [...companionsOfV1(entry,path),...(options.roots?.get(path)??[])]){sourcePath(root,companion);rememberOrigin(companion,{kind:"declared-companion",importer:path});pending.push(companion);prefetch(companion);}
   if(extname(path)===".json"){JSON.parse(sourceText(bytes));continue;}
   if(runtimeDataCompanionPathsV1.has(path))continue;
   const source=sourceText(bytes).replace(/^#![^\r\n]*/u,"");
   for(const companion of await runtimeDataDiscoveryV1(root,path,source,signal,discovery)){rememberOrigin(companion,{kind:"discovered-data",importer:path});pending.push(companion);prefetch(companion);}
-  for(const row of scannedImportRowsV1(path,source,installed)){
+  for(const row of scannedImportRowsV1(path,source,installed,ownerCompiler)){
    const specifier=row.path,kind=closureSpecifierKindV1(specifier);
    if(kind==="builtin"||installed&&(kind==="absolute"||kind==="scheme")||!installed&&external.has(specifier))continue;
    let child:string;
@@ -442,24 +468,25 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
  }
  await verifyNxAuthorizerAncestryV1(ancestry,signal);
  if(progress){
-  progress(files.size,"projection");signal.throwIfAborted();const sorted=[...files].sort(([left],[right])=>compare(left,right)),resolutionRows=[...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>({specifier,path})),derived=installed?{installed:Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right))),roots}:undefined,imports=new Map<string,Readonly<Record<string,string>>>(),batch=authorizerSchema.$defs.SourceCensusPolicy.const.progressFiles;
+  progress(files.size,"projection");signal.throwIfAborted();const sorted=[...files].sort(([left],[right])=>compare(left,right)),resolutionRows=[...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>({specifier,path})),derived=installed?{installed:Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right))),roots,dataOnly,jsx:compiler}:undefined,imports=new Map<string,Readonly<Record<string,string>>>(),batch=authorizerSchema.$defs.SourceCensusPolicy.const.progressFiles;
   for(let offset=0;offset<sorted.length;offset+=batch){await new Promise<void>(done=>setTimeout(done,0));signal.throwIfAborted();const selected=new Map(sorted.slice(offset,offset+batch).map(([path])=>[path,contents.get(path)!] as const));for(const[path,map]of nxAuthorizerImportProjectionV1(root,selected,resolutionRows,derived,()=>signal.throwIfAborted(),contents))imports.set(path,map);progress(files.size,"projection");signal.throwIfAborted();}
   let snapshotBytes=Buffer.byteLength(JSON.stringify({version:1,root,entry,files:[]}));
   const sources=sorted.map(([path,sha256],index)=>{signal.throwIfAborted();const bytes=contents.get(path)!;snapshotBytes+=buildSourceSnapshotRowBytesV1({path,sha256,imports:imports.get(path)!},bytes.byteLength)+(index?1:0);const origin=origins.get(path);return Object.freeze({path,bytes:bytes.byteLength,origin:origin?.kind??"unknown",importer:origin?.importer??null});});
   progress(files.size,"projection");signal.throwIfAborted();return Object.freeze({kind:"source-census" as const,version:1 as const,entry,files:files.size,sourceBytes:total,snapshotBytes,sources:Object.freeze(sources)});
  }
  const manifest:NxAuthorizerSourceManifestV1=Object.freeze({version:1,mode:"release",entry,resolutions:Object.freeze([...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>Object.freeze({specifier,path}))),sources:Object.freeze([...files].sort(([left],[right])=>compare(left,right)).map(([path,sha256])=>Object.freeze({path,sha256})))});
- const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});capturedBytes.set(result,contents);if(held.size>0)capturedHeld.set(result,held);const holed=Object.freeze([...holes,...(torn?tornHolesV1(torn):[])]);if(holed.length>0)capturedHoles.set(result,holed);if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze(Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right)))),roots,dataOnly}));
+ const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n"+(compiler?.marker??""))});capturedBytes.set(result,contents);if(held.size>0)capturedHeld.set(result,held);const holed=Object.freeze([...holes,...(torn?tornHolesV1(torn):[])]);if(holed.length>0)capturedHoles.set(result,holed);if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze(Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right)))),roots,dataOnly,jsx:compiler}));
  if(dataAdmitted)catalogueCaptures.set(result,options.catalogueData as NxAuthorizerCatalogueCollectorV1);
  {const directories=await nxAuthorizerMemoDirectoriesV1(root,manifest.sources.map(row=>row.path));if(directories)capturedStructures.set(result,Object.freeze({directories,observations:Object.freeze([...observed])}));}
  if(held.size===0&&holed.length===0&&options.memo!==undefined&&options.roots===undefined&&(!options.catalogueData||dataAdmitted)){options.memo.served?.("capture");await rememberCapturedV1(root,entry,installed,options.memo.file,result,marks,observed,shapes);}
  return result;
 }
 /** 🕸️ Resolves only executable compiler imports against the same privately captured byte census; with installed markers it also resolves third-party packages and computed-site roots. */
-export function nxAuthorizerImportProjectionV1(workspace:string,bytes:ReadonlyMap<string,Uint8Array>,resolutions:readonly NxAuthorizerResolutionV1[],derived?:Readonly<{installed:Readonly<Record<string,string>>;roots:ReadonlyMap<string,readonly string[]>;dataOnly?:ReadonlySet<string>}>,check:()=>void=()=>{},available:ReadonlyMap<string,Uint8Array>=bytes):ReadonlyMap<string,Readonly<Record<string,string>>>{
+export function nxAuthorizerImportProjectionV1(workspace:string,bytes:ReadonlyMap<string,Uint8Array>,resolutions:readonly NxAuthorizerResolutionV1[],derived?:DerivedImportsV1,check:()=>void=()=>{},available:ReadonlyMap<string,Uint8Array>=bytes):ReadonlyMap<string,Readonly<Record<string,string>>>{
  const root=resolve(workspace),packages=new Map(resolutions.map(row=>[row.specifier,row.path])),result=new Map<string,Readonly<Record<string,string>>>();
  for(const[path,value]of bytes){check();const imports:Record<string,string>={};if(derived?.dataOnly?.has(path)){result.set(path,Object.freeze(imports));continue;}if(extname(path)!==".json"&&!runtimeDataCompanionPathsV1.has(path)){const text=sourceText(value).replace(/^#![^\r\n]*/u,"");
-  for(const row of scannedImportRowsV1(path,text,derived!==undefined)){check();const specifier=row.path,kind=closureSpecifierKindV1(specifier);if(kind==="builtin"||derived!==undefined&&(kind==="absolute"||kind==="scheme")||derived===undefined&&external.has(specifier))continue;const target=kind==="relative"?relative(root,resolve(dirname(join(root,path)),specifier)).replaceAll("\\","/"):packages.get(specifier)??derived?.installed[specifier];if(!target||!target.startsWith(closureTargetSchemesV1.installed)&&!available.has(target)){if(row.lenient&&derived!==undefined)continue;throw refuseCachingV1("invalid","bootstrap.complete-immutable-compiler-import-required",{specifier:String(specifier)});}if(!target.startsWith(closureTargetSchemesV1.installed))sourcePath(root,target);imports[specifier]=target;}
+  const jsx=jsxSourceV1(path)?derived?.jsx:undefined;if(jsx)imports[SOURCE_CLOSURE_TSX_COMPILER_V1]=jsx.marker;
+   for(const row of scannedImportRowsV1(path,text,derived!==undefined,jsx)){check();const specifier=row.path,kind=closureSpecifierKindV1(specifier);if(kind==="builtin"||derived!==undefined&&(kind==="absolute"||kind==="scheme")||derived===undefined&&external.has(specifier))continue;const target=kind==="relative"?relative(root,resolve(dirname(join(root,path)),specifier)).replaceAll("\\","/"):packages.get(specifier)??derived?.installed[specifier];if(!target||!target.startsWith(closureTargetSchemesV1.installed)&&!available.has(target)){if(row.lenient&&derived!==undefined)continue;throw refuseCachingV1("invalid","bootstrap.complete-immutable-compiler-import-required",{specifier:String(specifier)});}if(!target.startsWith(closureTargetSchemesV1.installed))sourcePath(root,target);imports[specifier]=target;}
   if(derived!==undefined)for(const target of derived.roots.get(path)??[])if(available.has(target)){sourcePath(root,target);imports[closureTargetSchemesV1.root+target]=target;}}
   result.set(path,Object.freeze(imports));}
  return result;}

@@ -1,0 +1,73 @@
+{
+ "plan": "lane-bounded-bypass-rust",
+ "owner": "a9ff1a512280a75ad",
+ "after": [
+  "lane-bounded-bypass"
+ ],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "const",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📬️turn-result-and-mailbox/🦀️.rs",
+   "find": "/// 📫️ Bounded ring per actor: one `VecDeque` per lane (so pop honors lane priority for free), a\n/// coalescing scan on enqueue, and eviction of the lowest-priority nonempty lane before a hard reject.\n",
+   "replace": "/// ⚖️ How often a queued lower lane is passed over before its head is served. The TypeScript mailbox names the same number and both\n/// laws compare it with the fixture's `bypassLimit`.\npub const MAILBOX_LANE_BYPASS_LIMIT: u32 = 4;\n\n/// 📫️ Bounded ring per actor: one `VecDeque` per lane (so pop honors lane priority for free), a\n/// coalescing scan on enqueue, and eviction of the lowest-priority nonempty lane before a hard reject.\n",
+   "note": "one number, compared by both laws"
+  },
+  {
+   "id": "field",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📬️turn-result-and-mailbox/🦀️.rs",
+   "find": "    lanes: [VecDeque<Envelope>; 4],\n    pub(super) len: u16,\n",
+   "replace": "    lanes: [VecDeque<Envelope>; 4],\n    /// 🚶️ Times each queued lane was passed over since it was last served or empty; not on the wire.\n    #[serde(skip)]\n    #[value(default)]\n    passed: [u32; 4],\n    pub(super) len: u16,\n",
+   "note": "bypass count"
+  },
+  {
+   "id": "new",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📬️turn-result-and-mailbox/🦀️.rs",
+   "find": "        Self { capacity, lanes: Default::default(), len: 0 }\n",
+   "replace": "        Self { capacity, lanes: Default::default(), passed: [0; 4], len: 0 }\n",
+   "note": ""
+  },
+  {
+   "id": "pop",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📬️turn-result-and-mailbox/🦀️.rs",
+   "find": "    /// ⏭️ Highest lane-priority envelope first, FIFO within a lane.\n    pub async fn pop_next(&mut self) -> Option<Envelope> {\n        for lane in self.lanes.iter_mut() {\n            if let Some(envelope) = lane.pop_front() {\n                self.len -= 1;\n                return Some(envelope);\n            }\n        }\n        None\n    }\n\n",
+   "replace": "    /// ⏭️ Highest lane first, FIFO within a lane; a queued lower lane is passed over at most [`MAILBOX_LANE_BYPASS_LIMIT`] times, then\n    /// its head is served, so a stream of higher-lane work cannot starve it.\n    pub async fn pop_next(&mut self) -> Option<Envelope> {\n        let due = (0..4).find(|&rank| !self.lanes[rank].is_empty() && self.passed[rank] >= MAILBOX_LANE_BYPASS_LIMIT);\n        let served = due.or_else(|| (0..4).find(|&rank| !self.lanes[rank].is_empty()))?;\n        for rank in 0..4 {\n            self.passed[rank] = if self.lanes[rank].is_empty() || rank == served { 0 } else if rank > served { self.passed[rank] + 1 } else { self.passed[rank] };\n        }\n        self.len -= 1;\n        self.lanes[served].pop_front()\n    }\n\n",
+   "note": "the TypeScript rule"
+  },
+  {
+   "id": "decode",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/📬️turn-result-and-mailbox/🦀️.rs",
+   "find": "        Ok(Self { capacity, lanes, len })\n",
+   "replace": "        Ok(Self { capacity, lanes, passed: [0; 4], len })\n",
+   "note": ""
+  },
+  {
+   "id": "export",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📖️vocabulary/🦀️.rs",
+   "find": "pub use turn_result_and_mailbox::{Backpressure, Mailbox, TurnResult, TurnStatus, Usage};",
+   "replace": "pub use turn_result_and_mailbox::{Backpressure, Mailbox, TurnResult, TurnStatus, Usage, MAILBOX_LANE_BYPASS_LIMIT};",
+   "note": ""
+  },
+  {
+   "id": "law",
+   "file": "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    //#endregion 🔖️MailboxTests\n",
+   "replace": "\n    /// 🚶️ Law: the shared fixture's asks are granted in its order, and the bypass limit is the fixture's.\n    #[semio_framework_async_macros::async_test]\n    async fn mailbox_bounded_bypass_matches_the_shared_fixture() {\n        let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../../📬️mailbox/🧫️fixtures/🧫️bounded-bypass/🔣️.json\")).expect(\"bounded bypass fixture\");\n        assert_eq!(fixture[\"bypassLimit\"].as_u64(), Some(u64::from(MAILBOX_LANE_BYPASS_LIMIT)));\n        let actor = ActorId::new(1, 0, 0, 0).await;\n        for case in fixture[\"cases\"].as_array().expect(\"cases\") {\n            let (name, mut mailbox, mut payloads) = (case[\"name\"].as_str().expect(\"name\"), Mailbox::new(64).await, Vec::new());\n            for step in case[\"steps\"].as_array().expect(\"steps\") {\n                if let Some(ask) = step.get(\"enqueue\") {\n                    let lane = match ask[\"lane\"].as_str().expect(\"lane\") {\n                        \"Interactive\" => Lane::Interactive,\n                        \"UserVisible\" => Lane::UserVisible,\n                        \"Background\" => Lane::Background,\n                        _ => Lane::Maintenance,\n                    };\n                    let envelope = env(actor, lane, payloads.len() as u64).await;\n                    payloads.push(ask[\"payload\"].as_str().expect(\"payload\").to_string());\n                    assert_eq!(mailbox.enqueue(envelope).await, Backpressure::Accept, \"{name}\");\n                } else {\n                    let served = mailbox.pop_next().await.map(|envelope| payloads[envelope.seq as usize].clone());\n                    assert_eq!(served.as_deref(), step[\"pop\"].as_str(), \"{name}\");\n                }\n            }\n        }\n    }\n    //#endregion 🔖️MailboxTests\n",
+   "note": "language-neutral fixture"
+  },
+  {
+   "id": "law-ts",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🧪️tests/🧪️createboundedmailbox/🟦️.ts",
+   "find": "  describe(\"createBoundedMailbox causal order (INPUT-CAUSALITY-LEDGER §2 B)\", () => {",
+   "replace": "  describe(\"createBoundedMailbox bounded bypass fixture\", () => {\n    it(\"grants the shared fixture's asks in its order under the same limit as the Rust mailbox\", async () => {\n      const { default: fixture } = await import(\"../../🧫️fixtures/🧫️bounded-bypass/🔣️.json\");\n      const { MAILBOX_LANE_BYPASS_LIMIT } = await import(\"../../🟦️.ts\");\n      expect(fixture.bypassLimit).toBe(MAILBOX_LANE_BYPASS_LIMIT);\n      for (const { name, steps } of fixture.cases) {\n        const mailbox = createBoundedMailbox<string>(64);\n        for (const step of steps as { enqueue?: { lane: \"Interactive\" | \"UserVisible\" | \"Background\" | \"Maintenance\"; payload: string }; pop?: string | null }[]) {\n          if (step.enqueue) mailbox.enqueue(step.enqueue);\n          else expect(mailbox.popNext()?.payload ?? null, name).toBe(step.pop ?? null);\n        }\n      }\n    });\n  });\n\n  describe(\"createBoundedMailbox causal order (INPUT-CAUSALITY-LEDGER §2 B)\", () => {",
+   "note": "needs the limit of lane-bounded-bypass"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/lane-bypass/🔣️.json",
+   "to": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🧫️fixtures/🧫️bounded-bypass/🔣️.json"
+  }
+ ]
+}

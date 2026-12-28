@@ -1,10 +1,12 @@
 /** ⌨️ Keys and button clicks behind an unsettled command are delivered after it, in the order they came, together with viewport presses. */
 // @vitest-environment jsdom
+import heldCases from "./held-controls.json";
 import { act, cleanup, render } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { ContextMenuController } from "@semio-tech/ui-react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInputBarrierV1, type InputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
-import { useShellHeldControlsV1 } from "../../../🏛️ShellHost/🚦️held-controls/🟦️.ts";
+import { activatesButtonV1, useShellHeldControlsV1 } from "../../../🏛️ShellHost/🚦️held-controls/🟦️.ts";
 import { useWorld3dHeldInputV1 } from "../../🚦️held-input/🟦️.ts";
 
 const deferred = () => {
@@ -46,6 +48,36 @@ describe("keys and buttons behind a command", () => {
     const press = () => view.container.querySelector(".semio-world-3d-host")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     return { barrier, seen, raise, view, undo: undo!, cancel: cancel!, root, key, press };
   };
+
+  it.each(heldCases)("keeps queued input at its origin through $change", async (row) => {
+    const { barrier, root, key } = mounted();
+    const [left, right] = ["left", "right"].map((id) => {
+      const pane = root.appendChild(document.createElement("div"));
+      pane.dataset.slot = "window";
+      pane.id = id;
+      return pane.appendChild(document.createElement("input"));
+    }) as [HTMLInputElement, HTMLInputElement];
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    key("c");
+    left.focus();
+    expect(!left.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true, cancelable: true, isComposing: row.composing }))).toBe(row.held);
+    right.focus();
+    if (row.change === "move") right.parentElement!.appendChild(left);
+    if (row.change === "replace") {
+      const replacement = root.appendChild(document.createElement("div"));
+      replacement.dataset.slot = "window";
+      replacement.id = left.parentElement!.id;
+      left.parentElement!.remove();
+      replacement.appendChild(left);
+    }
+    if (row.change === "readonly") left.readOnly = true;
+    if (row.change === "remove") left.remove();
+    if (row.change === "disable") left.disabled = true;
+    await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    expect([left.value, right.value]).toEqual([row.origin, row.other]);
+  });
 
   it("keeps one order across keys, buttons and viewport presses, and lets cancel and typing through", async () => {
     const { barrier, seen, view, undo, cancel, key, press } = mounted();
@@ -178,6 +210,33 @@ describe("keys and buttons behind a command", () => {
     }
   });
 
+  it("classifies trusted unmodified Enter for native activation", () => {
+    const event = { isTrusted: true, key: "Enter", ctrlKey: false, shiftKey: false, altKey: false, metaKey: false };
+    expect(activatesButtonV1(event)).toBe(true);
+    for (const change of [{ isTrusted: false }, { key: " " }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { metaKey: true }]) expect(activatesButtonV1({ ...event, ...change })).toBe(false);
+  });
+
+  it("replays synthetic button Enter without adding native activation", async () => {
+    for (const mode of ["normal", "cancel", "disabled", "aria-disabled", "removed", "modified", "handler-click"] as const) {
+      const { barrier, seen, undo, key, press } = mounted();
+      undo.focus();
+      if (mode === "cancel") undo.addEventListener("keydown", (event) => event.preventDefault());
+      if (mode === "handler-click") undo.addEventListener("keydown", () => undo.click());
+      const command = deferred();
+      barrier.track("startTool", "user", command.promise);
+      press();
+      undo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ctrlKey: mode === "modified" }));
+      press();
+      if (mode === "disabled") undo.disabled = true;
+      if (mode === "removed") undo.remove();
+      if (mode === "aria-disabled") undo.setAttribute("aria-disabled", "true");
+      await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+      await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+      expect(seen).toEqual(mode === "handler-click" ? ["viewport", "button", "key Enter", "viewport"] : mode === "removed" ? ["viewport", "viewport"] : ["viewport", "key Enter", "viewport"]);
+      cleanup();
+    }
+  });
+
   it("delivers a held click with the modifiers it was made with", async () => {
     const barrier = createInputBarrierV1();
     const held: boolean[][] = [];
@@ -279,5 +338,42 @@ describe("keys and buttons behind a command", () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(3_100)));
     await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
     expect(seen).toEqual(["button"]);
+  });
+});
+
+function Menued({ barrier, seen }: { readonly barrier: InputBarrierV1; readonly seen: string[] }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(true);
+  useShellHeldControlsV1(root, "en", () => seen.push("notice"), barrier);
+  return (
+    <div ref={root}>
+      <ContextMenuController open={open} position={{ x: 0, y: 0 }} items={[{ id: "undo", label: "Undo", onSelect: () => seen.push("undo") }]} onOpenChange={setOpen} title="Edit" />
+    </div>
+  );
+}
+
+describe("a menu command behind a command", () => {
+  beforeEach(() => void (document.body.dataset.shellId = "menu"));
+  afterEach(() => {
+    cleanup();
+    delete document.body.dataset.shellId;
+  });
+
+  it("closes its menu at once and still runs in its turn after the menu is gone", async () => {
+    const barrier = createInputBarrierV1();
+    const seen: string[] = [];
+    render(<Menued barrier={barrier} seen={seen} />);
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    const row = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.includes("Undo"));
+    await act(async () => row()!.click());
+    expect(row()).toBeUndefined();
+    expect(seen).toEqual([]);
+    await act(async () => {
+      command.resolve({ kind: "applied" });
+      await command.promise;
+    });
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    expect(seen).toEqual(["undo"]);
   });
 });

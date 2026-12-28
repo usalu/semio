@@ -4,7 +4,6 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {Database} from "bun:sqlite";
 import {landMissingJsonFilesV1} from "../🟦️.ts";
-import "../../🧪️tests/🧾️json-reach/🟦️.ts";
 
 const fixture=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8"));
 const roots:string[]=[];
@@ -22,7 +21,7 @@ test("reached exact JSON targets agree with the fixture and SQLite",()=>{
  writeFileSync(join(root,"src/unreached.ts"),"import './unreached.json';");
  const db=new Database(":memory:");
  const expected=db.query("select json_extract(c.value,'$.file') as file, json_extract(c.value,'$.specifier') as specifier, json_extract(c.value,'$.path') as path from json_each(?) c where not exists (select 1 from json_each(?) p where p.value=json_extract(c.value,'$.path')) order by cast(c.key as integer)").all(JSON.stringify(fixture.candidates),JSON.stringify(fixture.present));db.close();
- expect(landMissingJsonFilesV1(root,["src/reader.ts"])).toEqual(expected);
+ expect(landMissingJsonFilesV1(root,["src/reader.ts"])).toEqual(expected as ReturnType<typeof landMissingJsonFilesV1>);
  expect(landMissingJsonFilesV1(root,[])).toEqual([]);
 });
 

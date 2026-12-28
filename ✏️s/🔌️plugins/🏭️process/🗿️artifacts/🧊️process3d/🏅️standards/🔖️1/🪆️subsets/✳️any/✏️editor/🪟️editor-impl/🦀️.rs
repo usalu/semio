@@ -30,8 +30,8 @@ pub(super) fn process3d_render_body(body_key: &str, document: &ArtifactView<'_, 
             Ok(semio_plugin::built_to_component_tree(node))
         },
         PROCESS_3D_PLAY_BODY_ARTIFACT => document_panel::render(doc, config.resolved_up_to, config.isolated_piece.as_deref(), labels, &windows, document.parent_document_id()).map(semio_plugin::built_to_component_tree),
-        PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
-        PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
+        PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.workshop_catalog, labels, &windows).map(semio_plugin::built_to_component_tree),
+        PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.workshop_catalog, labels, &windows).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_INSPECTION => inspection::render(doc, selected_ids, config.resolved_up_to, labels, &windows).map(semio_plugin::built_to_component_tree),
         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
     }
@@ -47,12 +47,13 @@ static PROCESS3D_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigur
         maximum_string_bytes: semio_s_artifact_process_process3d_kit::PROCESS_CONTRIBUTION_MAX_STRING_BYTES,
         topic: "process.machines",
         app_id: semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_APP_ID,
-        payload_fields: &["appId", "moduleId", "label", "iconId", "machinesJson"],
+        payload_fields: &["appId", "moduleId", "iconId", "machinesJson"],
         excluded_module_ids: &[],
+        require_complete_output: true,
         deduplicate_modules: false,
         maximum_modules: usize::MAX,
     }),
-    mutation: |json| Process3dConfigMutation::SetContributions(Process3dConfigSetContributions { json }),
+    mutation: semio_plugin::OriginalHostConfigurationMutation::Text(|json| Process3dConfigMutation::SetContributions(Process3dConfigSetContributions { json })),
 };
 
 /// 🕹️ The selected ids of the geometry domain, or of any domain when the geometry selection is empty (a tree row pick can land outside it).
@@ -575,7 +576,12 @@ impl ArtifactEditor for Process3dPlayApp {
     }
 
     fn original_host_configuration(action: &str) -> Option<&'static semio_plugin::OriginalHostConfigurationDeclaration<Self::ConfigMutation>> {
-        (action == "setContributions").then_some(&PROCESS3D_ORIGINAL_HOST_CONTRIBUTIONS)
+        match action {
+            "setContributions" => Some(&PROCESS3D_ORIGINAL_HOST_CONTRIBUTIONS),
+            semio_s_artifact_process_process3d_kit::PROCESS3D_WORKSHOP_CATALOG_COMMAND =>
+                Some(&semio_s_artifact_process_process3d_kit::PROCESS3D_ORIGINAL_WORKSHOP_CATALOG),
+            _ => None,
+        }
     }
 
 

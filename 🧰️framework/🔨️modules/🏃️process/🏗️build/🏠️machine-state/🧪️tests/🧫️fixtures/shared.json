@@ -10,7 +10,8 @@
    "l",
    "m",
    "data"
-  ]
+  ],
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "no declaration keeps the workspace",
@@ -23,7 +24,8 @@
    "l",
    "m",
    "data"
-  ]
+  ],
+  "snapshot": null
  },
  {
   "name": "empty declaration keeps the workspace",
@@ -36,7 +38,8 @@
    "l",
    "m",
    "data"
-  ]
+  ],
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "relative declaration keeps the workspace",
@@ -49,7 +52,8 @@
    "l",
    "m",
    "data"
-  ]
+  ],
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "non-canonical declaration keeps the workspace",
@@ -62,7 +66,8 @@
    "l",
    "m",
    "data"
-  ]
+  ],
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "a path outside the shared prefixes keeps the workspace",
@@ -74,7 +79,8 @@
    "g",
    "m"
   ],
-  "root": "/lanes/a/s/repo-1"
+  "root": "/lanes/a/s/repo-1",
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "the shared prefix itself is shared",
@@ -85,7 +91,8 @@
    "b",
    "l"
   ],
-  "root": "/live/semio"
+  "root": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "a sibling prefix is not shared",
@@ -96,7 +103,8 @@
    "b",
    "lx"
   ],
-  "root": "/lanes/a/s/repo-1"
+  "root": "/lanes/a/s/repo-1",
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "the second shared prefix resolves the live root",
@@ -109,7 +117,8 @@
    "m",
    "data"
   ],
-  "root": "/live/semio"
+  "root": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "the second shared prefix itself is shared",
@@ -120,7 +129,8 @@
    "b",
    "c"
   ],
-  "root": "/live/semio"
+  "root": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1"
  },
  {
   "name": "a sibling of the second prefix is not shared",
@@ -131,6 +141,111 @@
    "b",
    "cx"
   ],
-  "root": "/lanes/a/s/repo-1"
+  "root": "/lanes/a/s/repo-1",
+  "snapshot": "/lanes/a/s/repo-1"
+ },
+ {
+  "name": "the snapshot root shares the live partitions",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/live/semio"
+ },
+ {
+  "name": "a run that names no root is refused",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "snapshot": null,
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": null
+ },
+ {
+  "name": "a temporary folder of a test inside the snapshot is a root of its own",
+  "workspace": "/lanes/a/s/repo-1/.cache/scratch/59439-process-lj0c6Y/fleet-storage-O62s9g",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/lanes/a/s/repo-1/.cache/scratch/59439-process-lj0c6Y/fleet-storage-O62s9g"
+ },
+ {
+  "name": "any other folder inside the snapshot is a root of its own",
+  "workspace": "/lanes/a/s/repo-1/nested",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/lanes/a/s/repo-1/nested"
+ },
+ {
+  "name": "a temporary folder beside the snapshot is a root of its own",
+  "workspace": "/tmp/fleet-storage-x",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/tmp/fleet-storage-x"
+ },
+ {
+  "name": "a sibling of the snapshot is a root of its own",
+  "workspace": "/lanes/a/s/repo-10",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/lanes/a/s/repo-10"
+ },
+ {
+  "name": "a temporary folder inside the live tree is a root of its own",
+  "workspace": "/live/semio/.cache/scratch/59439-process-lj0c6Y/fleet-storage-O62s9g",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/live/semio/.cache/scratch/59439-process-lj0c6Y/fleet-storage-O62s9g"
+ },
+ {
+  "name": "the live tree stays the live tree",
+  "workspace": "/live/semio",
+  "live": "/live/semio",
+  "snapshot": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "p",
+   "m"
+  ],
+  "root": "/live/semio"
  }
 ]

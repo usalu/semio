@@ -137,6 +137,8 @@ export type PluginWasmHandle = {
   /** 🎛️ Dispatches a scoped command (os/plugin/app/mode) — optional since not every program declares commands.
    * `dispatch` as on {@link handleAction}. */
   readonly handleCommand?: (instanceId: number, commandJson: string, viewState: ViewModel, dispatch?: PluginDispatchHintV1) => Promise<InvocationResponse>;
+  /** 📦️ Sends an addressed command through the handle's Pack ingress. */
+  readonly handleCommandInvocation?: (instanceId: number, invocation: import("@semio-tech/framework").CommandInvocation, viewState: ViewModel, dispatch?: PluginDispatchHintV1) => Promise<InvocationResponse>;
   readonly refreshUi: (instanceId: number, request: PluginUiRefreshRequest, control?: Readonly<{signal:AbortSignal}>) => Promise<PluginUiRefreshResponse>;
   /** 🎟️ Only an exact internally certified ordinary response can lend its acknowledged original source. */
   readonly acquireOwnedUiSurface:(instanceId:number,target:PluginUiRefreshSectionResponse)=>OwnedUiSurfaceLease|undefined;

@@ -1,10 +1,10 @@
 import { publishLazyPrepared } from "../🧩️lazy-install/🟦️.ts";
 import { fetchPackageDescriptor, onDemandStatusLabel, openExampleAfterActivation, PlaygroundBootPlanner, pluginGraphErrorMessage } from "@semio-tech/framework";
 import { loadPluginModule, preparePluginModule } from "../../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
-import { manualPluginSuppression, setHubPluginGenerationAvailable, setHubPluginDiscoveryAvailable } from "../🧵️state/🟦️.ts";
+import { admittedHubSourceSuppressed, manualPluginSuppression, setHubPluginGenerationAvailable, setHubPluginDiscoveryAvailable, setBrowserExtensionStoreConfigured } from "../🧵️state/🟦️.ts";
 import { pluginHandleForBridge } from "../../🐚️plugin-bridge/🟦️.ts";
 import { declaredStep, driveChunks, macrotask, monitoredSuspension, ownedStep, post, progress } from "../⏱️steps-and-reporting/🟦️.ts";
-import { admittedPluginModules, bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
+import { admittedPluginModules, hubPluginOwnerAuthority, bindings, bootAbort, closed, closing, consumedTopics, diagnosticsStamp, explicitPluginModules, frameTurns, frameTurnTasks, lifecycle, onDemandActivator, onDemandModules, originalFrameSource, runtime, scope, setBindings, setOnDemandActivator, setBootDeclarationsOpen, setExplicitPluginModules, setFrameInput, setFrameTurns, setFrameTurnTasks, setInteractiveJobs, setLifecycle, setOriginalFrameSource, setRuntime, setWorkerCatalog, suspensionLedger, typedMediaPlugins, workerCatalog } from "../🧵️state/🟦️.ts";
 import type { BrowserRendererBootStep, RendererBindings } from "../🧬️bindings-types/🟦️.ts";
 import { evictCachedRendererModule, readCachedRendererModule, rendererArtifactTag, writeCachedRendererModule } from "../../🗄️wasm-module-cache/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
@@ -123,6 +123,8 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     return;
   }
   setLifecycle(message.lifecycle);
+  if (typeof message.extensionStoreConfigured !== "boolean") { fault("worker-boot-failed", "browser extension Store deployment capability is missing"); return; }
+  setBrowserExtensionStoreConfigured(message.extensionStoreConfigured);
   installWgpuLinkedArtifacts();
   try {
     progress("renderer-module", 0.05);
@@ -171,15 +173,15 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       progress: (id, index, count) => progress(`plugin-descriptor:${id}`, 0.25 + 0.025 * index / Math.max(1, count)),
     });
     setOnDemandActivator(createWgpuOnDemandActivator(prepared, componentPackageReceiptSource, {
-      admittedModule: pluginId => admittedPluginModules.get(pluginId),
-      mount: async (pluginId, moduleUrl, descriptor, signal) => {
+      admittedModule: pluginId => admittedHubSourceSuppressed(pluginId) ? undefined : admittedPluginModules.get(pluginId),
+      mount: async (pluginId, moduleUrl, descriptor, signal, source) => {
         if (closed || closing) throw new Error("plugin-install.closing: the frame Worker is closing");
         const combined = AbortSignal.any([bootAbort.signal, signal]);
         await publishLazyPrepared(
           monitoredSuspension(`on-demand:${pluginId}`, () => preparePluginModule(pluginId, moduleUrl, combined, descriptor, consumedTopics(pluginId), undefined, () => frameTurns?.requestRuntimeWake()), suspensionLedger),
           combined,
-          module => { typedMediaPlugins.set(pluginId, module); onDemandModules.set(pluginId, module); },
-          () => { if (!manualPluginSuppression.allows(pluginId, false)) throw new Error(`plugin-install.suppressed: ${pluginId}`); },
+          module => { if (source?.hubAuthority) hubPluginOwnerAuthority.set(module, source.hubAuthority); typedMediaPlugins.set(pluginId, module); onDemandModules.set(pluginId, module); },
+          () => { const current = admittedHubSourceSuppressed(pluginId) ? undefined : admittedPluginModules.get(pluginId); if (current !== source) throw new Error(`plugin-install.source-changed: ${pluginId}`); if (source?.hubAuthority ? manualPluginSuppression.suppressedFromHub(source.hubAuthority, pluginId) : !manualPluginSuppression.allows(pluginId, false)) throw new Error(`plugin-install.suppressed: ${pluginId}`); },
         );
       },
       onStatus: (status) => { if (diagnosticsStamp === true) console.debug(`[TRACE] wgpu on-demand ${onDemandStatusLabel(status, message.locale)}`); },

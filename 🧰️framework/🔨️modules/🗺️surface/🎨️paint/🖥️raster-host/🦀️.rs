@@ -11,9 +11,11 @@ pub(super) struct RasterLayerBuffers {
 pub struct RasterHost {
     /// 🖱️ (c) Preview/Effect — live viewport camera during pan/zoom, never dispatched at frame rate.
     /// Mirrors `RasterConfig.camera` (`RasterConfigMutation` LOCAL_UI, plugin-owned) once a gesture settles.
-    pub(super) camera: Camera,
+    #[doc(hidden)]
+    pub camera: Camera,
     /// 🖥️ (d) Render-session wiring — device viewport size/DPR, not document content.
-    pub(super) viewport: Viewport,
+    #[doc(hidden)]
+    pub viewport: Viewport,
     /// 🎞️ (a) elsewhere, not here — wholesale mirror of the plugin's real `RasterSnapshot.layers`
     /// (`crate::artifacts::raster::schema::snapshot`), refreshed by [`RasterHost::sync_document_json`].
     /// The 11 real `create/delete/rename/move/resize/reorder-layers` + `change-layer-*` +
@@ -28,7 +30,8 @@ pub struct RasterHost {
     pub(super) composite: compositing::RetainedComposite,
     /// 📥️ (d) runtime wiring — PNG uploads still being decoded in frame slices.
     pub(super) uploads: image_upload::UploadQueue,
-    pub(super) upload_error: Option<String>,
+    #[doc(hidden)]
+    pub upload_error: Option<String>,
     /// 🔁️ (d) runtime wiring — the last document JSON parsed, so an identical sync skips the reparse.
     pub(super) document_json: Option<String>,
     /// 🧰️ (c) Preview/Effect — active tool id. Mirrors `RasterConfig.active_utility_id`
@@ -61,6 +64,12 @@ pub struct RasterHost {
     pub(super) brush_hardness: f32,
     pub(super) paint_target: PaintTarget,
     pub(super) mask_value: u8,
+    /// 💧️ (a) Session setting: the eyedropper reads the composite instead of the selected layer.
+    pub(super) eyedropper_sample_all: bool,
+    /// 💧️ (a) Session setting: the edge length of the eyedropper window in pixels.
+    pub(super) eyedropper_sample_size: u32,
+    pub(super) pointer_pressure: u8,
+    pub(super) navigation: navigation_tool::NavigationTool,
     /// 🖐️ (c) Preview/Effect — pan interpolation anchor, discarded on release.
     pub(super) pan_last: Option<Point>,
     /// 👁️ (c) Preview/Effect — selection-chrome visibility toggle, UI rendering only.
@@ -94,6 +103,7 @@ impl RasterHost {
     pub(super) fn advance_retained(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{
         let (a,b)=(self.screen_to_world(0.0,0.0),self.screen_to_world(f64::from(self.viewport.width),f64::from(self.viewport.height)));
         self.composite.priority=Some([a.x.min(b.x),a.y.min(b.y),a.x.max(b.x),a.y.max(b.y)]);
+        self.composite.styles=Arc::clone(&self.document.styles);
         self.composite.advance(budget,&self.document.stack,&self.buffers.paint)
     }
     pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
@@ -108,7 +118,7 @@ impl RasterHost {
         Self {
             camera: Camera { x: 0.0, y: 0.0, zoom: 1.0 },
             viewport: Viewport { width: 800, height: 600, dpr: 1.0 },
-            document: RasterDocument { layers: vec![],stack:Arc::default() },
+            document: RasterDocument { layers: vec![],stack:Arc::default(),styles:Arc::default() },
             buffers: RasterLayerBuffers::default(),
             composite: compositing::RetainedComposite::default(),
             uploads: image_upload::UploadQueue::default(),
@@ -124,6 +134,10 @@ impl RasterHost {
             brush_hardness: 1.0,
             paint_target: PaintTarget::Pixels,
             mask_value: 255,
+            eyedropper_sample_all: false,
+            eyedropper_sample_size: 1,
+            pointer_pressure: 255,
+            navigation: Default::default(),
             paint_gesture: None,
             held: Default::default(),
             paint_edit: None,
@@ -192,8 +206,14 @@ impl RasterHost {
                     let alt = self.pointer_alt();
                     self.paint_tool_down(world, alt);
                 }
-                "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy)),
-                "transformMove" | "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
+                "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy), "bucket"),
+                "paintMagicEraser" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy), "magicEraser"),
+                "transformMove" => {
+                    self.auto_pick_pointer_down(sx, sy);
+                    self.transform_pointer_down(sx, sy);
+                }
+                "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
+                "zoomCanvas" => self.zoom_pointer_down(sx, sy),
                 "addText" | "addShape" => self.content_pointer_down(sx, sy),
                 _ => {}
             }
@@ -213,34 +233,41 @@ impl RasterHost {
         }
         self.transform_pointer_move(sx, sy);
         self.content_pointer_move(sx, sy);
+        self.zoom_pointer_move(sx, sy);
         let world = self.screen_to_world(sx, sy);
+        self.hover_stroke(world);
         if let Some(gesture) = self.paint_gesture.as_mut() {
             if self.paint_edit.is_none() { self.paint_edit = gesture.rollover(); }
-            gesture.push(world);
+            gesture.push(world, self.pointer_pressure);
             if self.paint_edit.is_none() { self.paint_edit = gesture.stream(); }
         }
         if self.paint_gesture.as_ref().is_some_and(|gesture| gesture.full) { self.release_paint_gesture(); }
     }
 
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
-        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); }
+        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); self.zoom_pointer_up(sx, sy); }
         self.panning = false;
         self.pan_last = None;
         let world = self.screen_to_world(sx, sy);
         if let Some(gesture) = self.paint_gesture.as_mut() {
-            gesture.push(world);
+            let pressure = gesture.pressures.last().copied().unwrap_or(255);
+            gesture.push(world, pressure);
             self.release_paint_gesture();
         }
     }
 
     /// 🏁️ Ends the gesture in flight as its edit and holds its preview until the picture shows the result.
-    fn release_paint_gesture(&mut self) {
+    pub(super) fn release_paint_gesture(&mut self) {
         let Some(mut gesture) = self.paint_gesture.take() else { return };
         let finished = gesture.finish();
+        if let (Some(_), Some(&end)) = (finished.as_ref(), gesture.points.last()) {
+            self.remember_stroke_end(&gesture.command.layer_id, gesture.command.tool, end);
+        }
         if finished.is_some() { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
         self.paint_edit = match (self.paint_edit.take(), finished) {
             (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.press == release.press => {
                 release.points.splice(0..0, pending.points);
+                release.pressures.splice(0..0, pending.pressures);
                 Some(release)
             }
             (pending, release) => release.or(pending),
@@ -253,6 +280,7 @@ impl RasterHost {
         self.abandon_paint_gesture();
         self.transform_pointer_cancel();
         self.content_cancel();
+        self.zoom_cancel();
     }
 
     /// 🧯️ Drops the gesture in flight; one that already streamed leaves the abort of its press to publish.
@@ -272,6 +300,9 @@ impl RasterHost {
     }
     pub fn set_paint_target(&mut self,target:PaintTarget){if self.paint_target!=target{self.paint_target=target;self.invalidate_paint_gesture();}}
     pub fn set_mask_value(&mut self,value:u8){self.mask_value=value;}
+    /// 🖊️ The pen pressure of the pointer event about to be handled; `None` for every pointer without one.
+    pub fn set_pointer_pressure(&mut self, pressure: Option<f32>) { self.pointer_pressure = pressure.map_or(255, |value| (f64::from(value).clamp(0.0, 1.0) * 255.0).round() as u8); }
+    pub fn set_eyedropper(&mut self,sample_all:bool,size:u32){self.eyedropper_sample_all=sample_all;self.eyedropper_sample_size=size;}
     pub fn set_brush_color(&mut self, color: [u8; 4]) { self.brush_color = color; }
     pub fn set_brush_hardness(&mut self, hardness: f32) { self.brush_hardness = hardness.clamp(0.0, 1.0); }
 
@@ -290,7 +321,7 @@ impl RasterHost {
         Ok(())
     }
 
-    pub(super) fn invalidate_composite(&mut self){self.composite.invalidate(&self.document.stack,&self.buffers.paint);}
+    pub(super) fn invalidate_composite(&mut self){self.composite.styles=Arc::clone(&self.document.styles);self.composite.invalidate(&self.document.stack,&self.buffers.paint);}
 
     pub(super) fn invalidate_paint_gesture(&mut self){
         if self.paint_gesture.as_ref().is_some_and(|gesture|!gesture.matches(self)){self.abandon_paint_gesture();}
@@ -311,7 +342,7 @@ impl RasterHost {
     }
 
     pub fn set_active_utility(&mut self, utility: &str) {
-        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();}
+        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();self.zoom_cancel();}
         self.active_utility = utility.to_string();
     }
 
@@ -327,7 +358,7 @@ impl RasterHost {
     /// framework's current `DomainSelection.ids`/`DomainHover.ids.first()` for this domain, called at
     /// render time instead of pushed arbitrarily by app code.
     pub fn sync_interaction(&mut self, selected_ids: &[String], hovered_id: Option<&str>) {
-        self.selected_ids = selected_ids.to_vec();
+        self.selected_ids = self.resolved_selection(selected_ids);
         self.invalidate_paint_gesture();
         self.hovered_id = hovered_id.map(str::to_string);
     }
@@ -425,6 +456,7 @@ impl RasterHost {
         if isolated.is_none_or(|id| self.selected_ids.first().is_some_and(|selected| selected == id)) { self.append_tool_overlay(&mut scene, cam); }
         let whole = isolated.is_none();
         if transforming { self.transform_overlay(&mut scene); }
+        self.zoom_overlay(&mut scene);
         if whole { self.append_content_preview(&mut scene, cam); }
         self.append_view_aids(&mut scene);
         scene

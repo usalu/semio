@@ -895,14 +895,14 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const first = advanceWorldMeshResidency(null, laneText(["wallA", "wallB"]), data);
       const second = advanceWorldMeshResidency(first, laneText(["wallA", "wallC"]), data);
       expect(second.records[0]).toBe(first.records[0]);
-      const hook = renderHook(({ records }) => useWorldMeshVisuals(records), { initialProps: { records: first.records } });
+      const hook = renderHook(({ records, revision }) => useWorldMeshVisuals(records, revision), { initialProps: { records: first.records, revision: 1 } });
       const kept = hook.result.current.get("wallA")!;
       const dropped = hook.result.current.get("wallB")!;
       let disposed = 0;
       let keptDisposed = 0;
       dropped.geometry!.addEventListener("dispose", () => { disposed += 1; });
       kept.geometry!.addEventListener("dispose", () => { keptDisposed += 1; });
-      hook.rerender({ records: second.records });
+      hook.rerender({ records: second.records, revision: 2 });
       expect(hook.result.current.get("wallA")).toBe(kept);
       expect([disposed, keptDisposed]).toEqual([1, 0]);
       hook.unmount();

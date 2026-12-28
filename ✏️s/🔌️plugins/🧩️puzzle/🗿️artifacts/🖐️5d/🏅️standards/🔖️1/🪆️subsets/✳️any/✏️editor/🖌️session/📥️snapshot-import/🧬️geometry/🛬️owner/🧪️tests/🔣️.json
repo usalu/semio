@@ -1,0 +1,1 @@
+{"cases":[{"id":"denied","copyBytes":0,"moved":false},{"id":"funded","copyBytes":65536,"moved":true},{"id":"cancelled","returned":true,"sameBacking":true}]}

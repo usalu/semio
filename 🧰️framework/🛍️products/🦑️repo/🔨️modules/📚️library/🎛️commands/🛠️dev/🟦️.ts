@@ -55,6 +55,12 @@ export class DevScript extends Script {
       const { BrowserToolsScript } = await import("./🌐️browser-tools/🟦️.ts");
       return new BrowserToolsScript(this.implementationRoot, this.repoRoot, this.invocation).run(segments.slice(1));
     }
+    if (segments[0] === "browser-describe") {
+      const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const { describeBrowserComponentsV1 } = await import("./🌐️browser-describe/🟦️.ts");
+      return describeBrowserComponentsV1(this.implementationRoot, this.repoRoot, this.invocation, segments.slice(1));
+    }
     if (segments[0] === "browser-build") {
       if (segments.length !== 3) throw Error("usage: dev browser-build <variant> <prototype|release>");
       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");

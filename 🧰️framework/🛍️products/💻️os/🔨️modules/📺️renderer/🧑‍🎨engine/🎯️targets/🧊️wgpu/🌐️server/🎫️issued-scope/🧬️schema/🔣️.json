@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revision", "pluginIds", "hubOrigin"],
+  "properties": {
+    "revision": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "pluginIds": {"type":"array","minItems":1,"maxItems":128,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[a-z0-9][a-z0-9._-]*$"}},
+    "hubOrigin": {"type":"string","minLength":1,"maxLength":2048}
+  },
+  "$defs": {"Policy":{"const":{"endpoint":"/_semio/wgpu/issued-plugin-scope","maximumBytes":32768,"maximumReadMilliseconds":1500,"maximumConcurrentReads":8,"metaName":"semio-issued-wgpu-scope","metaValue":"v1","originMetaName":"semio-issued-wgpu-hub-origin"}}}
+}

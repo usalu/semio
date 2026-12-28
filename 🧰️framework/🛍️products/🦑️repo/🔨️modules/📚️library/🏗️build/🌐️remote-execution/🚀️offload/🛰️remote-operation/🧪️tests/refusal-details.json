@@ -4,13 +4,15 @@
       "declined": "declined",
       "phase": "execution",
       "fault": "fault",
-      "infrastructure": "Fleet execution infrastructure failed."
+      "infrastructure": "Fleet execution infrastructure failed.",
+      "stated": "g1-m00 refused after accepting, by memory"
     },
     "de": {
       "declined": "abgelehnt",
       "phase": "Ausführung",
       "fault": "Fehler",
-      "infrastructure": "Die Flottenausführung ist wegen eines Infrastrukturfehlers fehlgeschlagen."
+      "infrastructure": "Die Flottenausführung ist wegen eines Infrastrukturfehlers fehlgeschlagen.",
+      "stated": "g1-m00 lehnte nach der Annahme ab, wegen memory"
     }
   },
   "rows": [
@@ -20,7 +22,13 @@
       "typed": "no-headroom",
       "detail": "",
       "category": "no-headroom",
-      "expected": "execution: no-idle-machine, fault: no-headroom"
+      "expected": "execution: no-idle-machine, fault: no-headroom, {stated}",
+      "refusal": {
+        "stage": "refused",
+        "predicate": "memory",
+        "momentary": true,
+        "worker": "g1-m00"
+      }
     },
     {
       "worker": "g1-m01",
@@ -28,7 +36,13 @@
       "typed": null,
       "detail": "No compatible worker can accept this action (12 workers, 1 compatible (pinned to g1-m01), 3 with headroom, 0 eligible)",
       "category": "refused",
-      "expected": "execution: no-idle-machine, No compatible worker can accept this action (12 workers, 1 compatible (pinned to g1-m01), 3 with headroom, 0 eligible)"
+      "expected": "execution: no-idle-machine, No compatible worker can accept this action (12 workers, 1 compatible (pinned to g1-m01), 3 with headroom, 0 eligible)",
+      "refusal": {
+        "stage": "excluded",
+        "predicate": "open",
+        "momentary": true,
+        "worker": "g1-m01"
+      }
     },
     {
       "worker": "g1-m02",
@@ -44,7 +58,13 @@
       "typed": null,
       "detail": "No compatible worker can accept this action (1 workers, 1 compatible (pinned to secret-token), 0 with headroom, 0 eligible)",
       "category": "refused",
-      "expected": "execution: no-idle-machine"
+      "expected": "execution: no-idle-machine",
+      "refusal": {
+        "stage": "excluded",
+        "predicate": "memory",
+        "momentary": true,
+        "worker": "g1-m99"
+      }
     },
     {
       "worker": "g1-m04",
@@ -52,7 +72,7 @@
       "typed": null,
       "detail": "connect",
       "category": "refused",
-      "expected": "execution: queue-timeout, timer: connect"
+      "expected": "execution: queue-timeout"
     },
     {
       "worker": "g1-m05",
@@ -60,7 +80,7 @@
       "typed": null,
       "detail": "queue",
       "category": "refused",
-      "expected": "execution: queue-timeout, timer: queue"
+      "expected": "execution: queue-timeout"
     },
     {
       "worker": "g1-m06",
@@ -68,7 +88,7 @@
       "typed": null,
       "detail": "requeue",
       "category": "refused",
-      "expected": "execution: queue-timeout, timer: requeue"
+      "expected": "execution: queue-timeout"
     },
     {
       "worker": "g1-m07",
@@ -78,9 +98,5 @@
       "category": "refused",
       "expected": "execution: queue-timeout"
     }
-  ],
-  "excluded": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by memory: 2531 of 3072 MB)",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m05), 3 with headroom, 0 eligible; g1-m05 excluded by generation)"
   ]
 }

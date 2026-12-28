@@ -48,6 +48,9 @@ pub struct UiExternalSlotNode {
     pub params_json: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
+    pub on_change: Option<ActionDescriptor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
     pub host_status: Option<String>,
     #[serde(default, skip_serializing_if = "UiPresence::is_default")]
     #[value(default, skip_serializing_if = "UiPresence::is_default")]

@@ -75,3 +75,17 @@ Feature: Placements move by keyboard and pointer, and every edit is announced an
     Given a placement is selected in the 3D view
     When the reader opens the visible actions button
     Then the same placement actions are available
+  Scenario: Draw an asset path on the floor plan
+    Given a figure is selected on the floor plan
+    When the reader enters Draw path and taps a point on the ground
+    And the reader moves the drawing cursor by one metre and confirms another waypoint with the keyboard
+    Then both waypoints are stored in plan coordinates with automatic travel timing
+    When the reader exits the drawing tool and undoes the last edit
+    Then the first waypoint remains and the last waypoint is removed
+  Scenario: Move a figure and its path together
+    Given the selected figure has a path with a waypoint a quarter metre from the end of the ground
+    When the reader asks to move it a metre forward with the keyboard
+    Then the origin and both waypoints move a quarter metre without changing the route’s shape
+    When the reader enters a new sideways position in the inspector
+    Then all route points move sideways by the same amount and the shared address preserves the translated route
+    And undo restores the prior route and leaves the travel settings unchanged

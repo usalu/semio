@@ -16,7 +16,7 @@ import type { PreparedArtifactOpeningTarget } from "../../🔒️identity-docume
 import type { useCatalogState } from "../🔶️catalog/🟦️.ts";
 
 /** 🔹 Builds openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsRows, defaultAppsHost of useArtifactOpening. */
-export function useOpenArtifactAppState({ shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict }: Pick<ReturnType<typeof useCatalogState>, "shellStateRef" | "captureEffectOwner" | "captureDialogOrigin" | "isCurrentEffectOwner" | "loadedPluginsRef" | "installPlugin" | "publishPreparedArtifactOpening" | "loadedPlugins" | "openResolvedArtifactRef" | "spaceArtifactCreationOwnersRef" | "openDocumentSessionsRef" | "setSpaceArtifactCreationUi" | "resolveArtifactOpeningWithActivationRef" | "openDocument" | "closeDocument" | "retireDocumentAttachment" | "openReadySpaceArtifactCreationRef" | "appRouter" | "knownDialects" | "pinnedAppFor" | "pluginLabelById" | "uiLocale" | "dispatchSetDefaultApp" | "dispatchClearDefaultApp" | "shellState" | "selectedConflictId" | "dispatch" | "dispatchResolveConflict">) {
+export function useOpenArtifactAppState({ mayReplace, shellStateRef, captureEffectOwner, captureDialogOrigin, isCurrentEffectOwner, loadedPluginsRef, installPlugin, publishPreparedArtifactOpening, loadedPlugins, openResolvedArtifactRef, spaceArtifactCreationOwnersRef, openDocumentSessionsRef, setSpaceArtifactCreationUi, resolveArtifactOpeningWithActivationRef, openDocument, closeDocument, retireDocumentAttachment, openReadySpaceArtifactCreationRef, appRouter, knownDialects, pinnedAppFor, pluginLabelById, uiLocale, dispatchSetDefaultApp, dispatchClearDefaultApp, shellState, selectedConflictId, dispatch, dispatchResolveConflict }: Pick<ReturnType<typeof useCatalogState>, "shellStateRef" | "captureEffectOwner" | "captureDialogOrigin" | "isCurrentEffectOwner" | "loadedPluginsRef" | "installPlugin" | "publishPreparedArtifactOpening" | "loadedPlugins" | "openResolvedArtifactRef" | "spaceArtifactCreationOwnersRef" | "openDocumentSessionsRef" | "setSpaceArtifactCreationUi" | "resolveArtifactOpeningWithActivationRef" | "openDocument" | "closeDocument" | "retireDocumentAttachment" | "openReadySpaceArtifactCreationRef" | "appRouter" | "knownDialects" | "pinnedAppFor" | "pluginLabelById" | "uiLocale" | "dispatchSetDefaultApp" | "dispatchClearDefaultApp" | "shellState" | "selectedConflictId" | "dispatch" | "dispatchResolveConflict"> & { readonly mayReplace: () => Promise<boolean> }) {
   /** 👁️✏️ Re-points the primary session at a different registered `AppRef` for the SAME artifact
    * (contract freeze §3/§5's "Open with…") — installs the target plugin first if it isn't loaded
    * yet, then mirrors `establishPrimarySession`'s non-studio create/seed/dispatch sequence. Also
@@ -72,6 +72,7 @@ export function useOpenArtifactAppState({ shellStateRef, captureEffectOwner, cap
       const target = await openArtifactWithAppRef(opening.app, opening.dialect, opening.role, current);
       return target !== null ? "opened" : current() ? "failed" : "retired";
     }
+    if (!(await mayReplace())) return "retired";
     return runArtifactCreationReadyOpeningV1<PreparedArtifactOpeningTarget, DocumentOpeningReceiptV1>({
       current,
       prepare: () => openArtifactWithAppRef(opening.app, opening.dialect, opening.role, current, false),
@@ -80,7 +81,7 @@ export function useOpenArtifactAppState({ shellStateRef, captureEffectOwner, cap
       release: releasePreparedArtifactOpening,
       failed: (openingError) => console.warn("[os-shell] artifact opening failed", openingError),
     });
-  }, [openArtifactWithAppRef, openDocument, publishPreparedArtifactOpening, releasePreparedArtifactOpening]);
+  }, [mayReplace, openArtifactWithAppRef, openDocument, publishPreparedArtifactOpening, releasePreparedArtifactOpening]);
 
   const openReadySpaceArtifactCreation = useCallback((requestId: string): void => {
     const owner = spaceArtifactCreationOwnersRef.current.get(requestId);

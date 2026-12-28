@@ -16,7 +16,7 @@ if (segments[0] === "drawing-canvas-window-ownership") {
     testDrawingCanvasWindowOwnershipOracle();
     runCmd("bun", [join(context.repoRoot, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--target", "ESNext", "--module", "ESNext", "--moduleResolution", "bundler", "--resolveJsonModule", "--allowImportingTsExtensions", "--esModuleInterop", "--skipLibCheck", join(configRoot, "🧬️schema/🟦️.ts"), join(transientRoot, "🧬️schema/🟦️.ts"), join(presenceRoot, "🧬️schema/🟦️.ts"), oracle], { cwd: context.repoRoot });
     if (segments[1] === "native") {
-      await runArtifactRustTests("semio-s-artifact-draw-drawing-editor-tests", context.repoRoot, ["long", "--lib", "window_ownership_tests", "--no-fail-fast"], context.invocation);
+      await runArtifactRustTests("semio-s-artifact-draw-drawing-editor-surface-tests", context.repoRoot, ["long", "--lib", "window_ownership_tests", "--no-fail-fast"], context.invocation);
     }
     return;
   }

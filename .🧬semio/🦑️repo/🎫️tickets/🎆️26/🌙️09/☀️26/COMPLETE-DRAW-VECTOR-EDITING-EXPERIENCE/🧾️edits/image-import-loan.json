@@ -1,0 +1,31 @@
+{
+ "plan": "image-import-loan",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "moves": [],
+ "edits": [
+  {
+   "id": "reserve",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "const WORK_UNITS:u64=1<<16;\n",
+   "replace": "const WORK_UNITS:u64=1<<16;\n/// 🫙️ Work units a step leaves unspent: the turn charges a little more behind the job, and a loan spent past its issue ends the program.\nconst RETURN_UNITS:u64=1024;\n",
+   "note": "observed: spent 65585 of 65536"
+  },
+  {
+   "id": "loop",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "   while !cx.should_yield(){\n",
+   "replace": "   let floor=(cx.fuel_remaining()/8).min(RETURN_UNITS);\n   while !cx.should_yield()&&cx.fuel_remaining()>floor{\n",
+   "note": "end the turn before the loan is empty"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️image-import-laws/🦀️.rs",
+   "find": "    assert_eq!((asset.width, asset.height), (width, height));\n    assert_eq!(asset.bytes(), &encoded[..]);\n}\n",
+   "replace": "    assert_eq!((asset.width, asset.height), (width, height));\n    assert_eq!(asset.bytes(), &encoded[..]);\n}\n\n/// ⛽️ Law: a picture whose decoding takes more than one turn's work is imported: the job ends its turn with work to spare for what the turn\n/// still charges behind it.\n#[semio_framework_async_macros::async_test]\nasync fn a_picture_that_takes_several_turns_stays_inside_its_loan() {\n    let (width, height) = (200_u32, 200_u32);\n    let pixels: Vec<u8> = (0..width * height * 4).map(|at| (at.wrapping_add(1).wrapping_mul(2_654_435_761) >> 13) as u8).collect();\n    let mut encoded = Vec::new();\n    let mut encoder = png::Encoder::new(&mut encoded, width, height);\n    encoder.set_color(png::ColorType::Rgba);\n    encoder.set_depth(png::BitDepth::Eight);\n    encoder.write_header().unwrap().write_image_data(&pixels).unwrap();\n    let (mut app, meta) = inline_selection_app().await;\n    let (_, receipt) = settled(&mut app, import(&format!(\"data:image/png;base64,{}\", base64_codec::base64_standard_encode(&encoded))), &meta).await;\n    assert_one_artifact_publication(&receipt);\n    assert_eq!(app.snapshot().unwrap().assets.values().next().expect(\"one image asset\").bytes(), &encoded[..]);\n}\n",
+   "note": "a picture that needs several turns"
+  }
+ ]
+}

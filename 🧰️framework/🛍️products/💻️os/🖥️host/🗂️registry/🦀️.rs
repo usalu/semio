@@ -435,6 +435,7 @@ pub fn resolve_os_app_definition(plugin_id: &str, app_id: &str) -> Option<AppDef
         default_layout: None,
         terminologies: Vec::new(),
         terminology_breadcrumbs: Default::default(),
+        utility_groups: Default::default(),
         introduction: None,
         dialogs: Vec::new(),
         media_inputs: Vec::new(),

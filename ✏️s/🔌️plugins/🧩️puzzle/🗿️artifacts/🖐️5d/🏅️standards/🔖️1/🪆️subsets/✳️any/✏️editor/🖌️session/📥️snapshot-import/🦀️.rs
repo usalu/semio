@@ -1,4 +1,7 @@
 //! 📥️ Import job of the puzzle 5d editor session: the reserved snapshot import job with its fixed-page state machine. See [`super`].
+#[path = "🧬️geometry/🦀️.rs"]
+pub mod geometry;
+
 use semio_framework_job::InteractiveJob;
 use semio_plugin::ArtifactReservedJob;
 
@@ -23,6 +26,14 @@ use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schem
 use semio_s_artifact_trinity_rewriting_inferences::rule_media::{
     REWRITE_MEDIA_MAX_BYTES, REWRITE_MEDIA_SCHEMA, REWRITE_MEDIA_TYPE, decode_invocation, decode_invocation_value,
 };
+
+type Puzzle5dCompatibility = crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility;
+type Puzzle5dCompatibilityRead = store::os_store::snapshot_read::SnapshotRead<Puzzle5dPlaySnapshot>;
+type Puzzle5dCompatibilityClone = store::os_store::snapshot_read::SnapshotReadFieldClone<Puzzle5dPlaySnapshot, Puzzle5dCompatibility>;
+
+fn puzzle5d_compatibility_at(snapshot: &Puzzle5dPlaySnapshot, index: usize) -> Option<&Puzzle5dCompatibility> {
+    snapshot.typed().kind_compatibility.get(index)
+}
 
 pub const PUZZLE5D_REWRITE_INPUT_PORT: &str = "rewrite:in";
 const MAX_REWRITE_GRAPH_ITEMS: usize = 16_384;
@@ -54,6 +65,7 @@ enum Puzzle5dImportStage {
     Parts,
     PartReserve,
     PartVortices,
+    BlockRepresentations,
     PartPublish,
     Grips,
     Compatibility,
@@ -71,6 +83,8 @@ struct Puzzle5dImportOwners {
     pub fragment: Option<Value>,
     pub catalogs: crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCatalogs,
     pub compatibility: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility>,
+    compatibility_read: Option<Puzzle5dCompatibilityRead>,
+    compatibility_pending: Option<Puzzle5dCompatibility>,
     part_index: Vec<(String, usize)>,
     grip_index: Vec<(String, usize)>,
     compatibility_index: Vec<((String, String), usize)>,
@@ -94,6 +108,9 @@ pub struct Puzzle5dImportJob {
     had_catalogs: bool,
     catalog_changed: bool,
     pub compatibility: Vec<crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility>,
+    compatibility_read: Option<Puzzle5dCompatibilityRead>,
+    compatibility_pending: Option<Puzzle5dCompatibility>,
+    compatibility_clone: Option<Puzzle5dCompatibilityClone>,
     part_index: Vec<(String, usize)>,
     grip_index: Vec<(String, usize)>,
     compatibility_index: Vec<((String, String), usize)>,
@@ -126,6 +143,18 @@ fn puzzle5d_import_vec3(value: Option<&Value>) -> Result<[f64; 3], &'static str>
 
 fn puzzle5d_import_keys_are(value: &Value, allowed: &[&str]) -> bool {
     value.as_object().is_some_and(|object| object.iter().all(|(key, _)| allowed.contains(&key)))
+}
+
+fn block5d_text<'a>(row: &'a Value, key: &str, nonempty: bool) -> Result<&'a str, &'static str> {
+    row.get(key).and_then(Value::as_str).filter(|value| !nonempty || !value.is_empty()).ok_or("puzzle5d kit:in block5d missing or invalid text")
+}
+
+fn block5d_optional_text<'a>(row: &'a Value, key: &str, nonempty: bool) -> Result<Option<&'a str>, &'static str> {
+    match row.get(key) {
+        Some(Value::Null) => Ok(None),
+        Some(value) => value.as_str().filter(|value| !nonempty || !value.is_empty()).map(Some).ok_or("puzzle5d kit:in block5d invalid optional text"),
+        None => Err("puzzle5d kit:in block5d missing optional text"),
+    }
 }
 
 fn puzzle5d_decode_import_fragment(media_json: &str) -> Result<Value, String> {
@@ -192,6 +221,25 @@ fn puzzle5d_rewrite_import(snapshot: &crate::Puzzle5dSnapshot, media: &Media) ->
         .map_err(|error| format!("puzzle5d rewrite:in: {error}"))
 }
 
+type Puzzle5dImportCatalogExtra = semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::Puzzle5dKindCatalogsExtra;
+
+fn puzzle5d_kind_catalog_counts(has_catalog: bool, extra: Option<&Puzzle5dImportCatalogExtra>, compatibility: usize) -> [usize; 5] {
+    let mut counts = [0, 0, 0, 0, compatibility];
+    if let Some(extra) = extra.filter(|_| has_catalog) {
+        counts[..4].copy_from_slice(&[extra.parts.len(), extra.grips.len(), extra.fasteners.len(), extra.ropes.len()]);
+    }
+    counts
+}
+
+fn puzzle5d_snapshot_catalog_counts(snapshot: &Puzzle5dPlaySnapshot) -> [usize; 5] {
+    let typed = snapshot.typed();
+    puzzle5d_kind_catalog_counts(typed.kind_catalogs.is_some(), typed.kind_catalogs_extra.as_ref(), typed.kind_compatibility.len())
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/catalog-counts.rs"]
+mod catalog_count_tests;
+
 impl Default for Puzzle5dImportJob {
     fn default()->Self{
         Self {
@@ -208,6 +256,9 @@ impl Default for Puzzle5dImportJob {
             had_catalogs: false,
             catalog_changed: false,
             compatibility: Vec::new(),
+            compatibility_read: None,
+            compatibility_pending: None,
+            compatibility_clone: None,
             part_index: Vec::new(),
             grip_index: Vec::new(),
             compatibility_index: Vec::new(),
@@ -234,7 +285,12 @@ impl Puzzle5dImportJob {
         puzzle5d_import_checkpoint(self.stage as u8, self.cursor, self.nested_cursor, self.decoded_items, self.progress)
     }
 
+    fn is_block5d(&self) -> bool {
+        self.fragment.as_ref().and_then(|value| value.get("schema")).and_then(Value::as_str) == Some("block5d.catalog.v1")
+    }
+
     pub fn rows(&self, key: &str) -> &[Value] {
+        let key = if self.is_block5d() { match key { "objectKinds" => "parts", "vortexKinds" => "grips", _ => key } } else { key };
         self.fragment.as_ref().and_then(|value| value.get(key)).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
     }
 
@@ -282,56 +338,56 @@ impl Puzzle5dImportJob {
             Puzzle5dImportStage::Decode => { if let Some(outcome) = self.turn_decode(snapshot) { return outcome; } }
             Puzzle5dImportStage::CensusParts => { if let Some(outcome) = self.turn_census_parts() { return outcome; } }
             Puzzle5dImportStage::ReserveCatalogParts => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "parts").len().saturating_add(self.rows("objectKinds").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[0].saturating_add(self.rows("objectKinds").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.catalogs.parts.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in part catalog reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveCatalogGrips;
             }
             Puzzle5dImportStage::ReserveCatalogGrips => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "grips").len().saturating_add(self.rows("vortexKinds").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[1].saturating_add(self.rows("vortexKinds").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.catalogs.grips.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in grip catalog reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveCatalogFasteners;
             }
             Puzzle5dImportStage::ReserveCatalogFasteners => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "fasteners").len();
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[2];
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.catalogs.fasteners.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in fastener catalog reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveCatalogRopes;
             }
             Puzzle5dImportStage::ReserveCatalogRopes => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "ropes").len();
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[3];
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.catalogs.ropes.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in rope catalog reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveCompatibility;
             }
             Puzzle5dImportStage::ReserveCompatibility => {
-                let capacity = self.snapshot_kind_compatibility_rows(snapshot).len().saturating_add(self.rows("kindCompatibility").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[4].saturating_add(self.rows("kindCompatibility").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.compatibility.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in compatibility reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReservePartIndex;
             }
             Puzzle5dImportStage::ReservePartIndex => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "parts").len().saturating_add(self.rows("objectKinds").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[0].saturating_add(self.rows("objectKinds").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.part_index.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in part index reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveGripIndex;
             }
             Puzzle5dImportStage::ReserveGripIndex => {
-                let capacity = self.snapshot_rows(snapshot,"kindCatalogs", "grips").len().saturating_add(self.rows("vortexKinds").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[1].saturating_add(self.rows("vortexKinds").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.grip_index.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in grip index reserve rejected");
                 }
                 self.stage = Puzzle5dImportStage::ReserveCompatibilityIndex;
             }
             Puzzle5dImportStage::ReserveCompatibilityIndex => {
-                let capacity = self.snapshot_kind_compatibility_rows(snapshot).len().saturating_add(self.rows("kindCompatibility").len());
+                let capacity = puzzle5d_snapshot_catalog_counts(snapshot)[4].saturating_add(self.rows("kindCompatibility").len());
                 if capacity > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || self.compatibility_index.try_reserve_exact(capacity).is_err() {
                     return puzzle5d_job_fault("puzzle5d kit:in compatibility index reserve rejected");
                 }
@@ -391,20 +447,7 @@ impl Puzzle5dImportJob {
                     self.cursor = 0;
                 }
             }
-            Puzzle5dImportStage::LoadCompatibility => {
-                let rows = self.snapshot_kind_compatibility_rows(snapshot);
-                if let Some(row) = rows.get(self.cursor) {
-                    let parsed = match <crate::standards::v1::subsets::any::schema::document_records::Puzzle5dKindCompatibility as FromValue>::from_value(semio_framework_pack_json::to_dsl_value(row)) {
-                        Ok(parsed) => parsed,
-                        Err(error) => return puzzle5d_job_fault(error.to_string()),
-                    };
-                    self.compatibility.push(parsed);
-                    self.cursor += 1;
-                } else {
-                    self.stage = Puzzle5dImportStage::IndexParts;
-                    self.cursor = 0;
-                }
-            }
+            Puzzle5dImportStage::LoadCompatibility => unreachable!("compatibility is loaded by the captured-read owner"),
             Puzzle5dImportStage::IndexParts => {
                 if let Some(row) = self.catalogs.parts.get(self.cursor) {
                     self.part_index.push((row.id.clone(), self.cursor));
@@ -434,29 +477,34 @@ impl Puzzle5dImportJob {
             }
             Puzzle5dImportStage::Parts => { if let Some(outcome) = self.turn_parts() { return outcome; } }
             Puzzle5dImportStage::PartReserve => {
-                let grip_count = self.rows("objectKinds").get(self.cursor).and_then(|row| row.get("vortices")).and_then(Value::as_array).map_or(0, Vec::len);
+                let block5d = self.is_block5d();
+                let grip_count = self.rows("objectKinds").get(self.cursor).and_then(|row| row.get(if block5d { "representations" } else { "vortices" })).and_then(Value::as_array).map_or(0, Vec::len);
                 let Some(part) = self.current_part.as_mut() else {
                     return puzzle5d_job_fault("puzzle5d kit:in lost its part before nested reserve");
                 };
-                if grip_count > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || part.grips.try_reserve_exact(grip_count).is_err() {
-                    return puzzle5d_job_fault("puzzle5d kit:in nested grip reserve rejected");
+                let reserved = if block5d { part.representations.try_reserve_exact(grip_count) } else { part.grips.try_reserve_exact(grip_count) };
+                if grip_count > PUZZLE5D_IMPORT_SEMANTIC_ITEMS || reserved.is_err() {
+                    return puzzle5d_job_fault("puzzle5d kit:in nested row reserve rejected");
                 }
-                self.stage = Puzzle5dImportStage::PartVortices;
+                self.stage = if block5d { Puzzle5dImportStage::BlockRepresentations } else { Puzzle5dImportStage::PartVortices };
             }
             Puzzle5dImportStage::PartVortices => { if let Some(outcome) = self.turn_part_vortices() { return outcome; } }
+            Puzzle5dImportStage::BlockRepresentations => { if let Some(outcome) = self.turn_block_representations() { return outcome; } }
             Puzzle5dImportStage::PartPublish => {
                 let Some(next) = self.current_part.take() else {
                     return puzzle5d_job_fault("puzzle5d kit:in lost its completed part owner");
                 };
                 let id = next.id.clone();
                 match self.part_index.iter().find_map(|(candidate, index)| (candidate == &id).then_some(*index)) {
-                    Some(index) => self.catalogs.parts[index] = next,
+                    Some(index) if self.is_block5d() && self.catalogs.parts[index] == next => {}
+                    Some(_) if self.is_block5d() => return puzzle5d_job_fault("puzzle5d kit:in block5d part identity conflicts with the catalog"),
+                    Some(index) => { self.catalogs.parts[index] = next; self.catalog_changed = true; }
                     None => {
                         self.part_index.push((id, self.catalogs.parts.len()));
                         self.catalogs.parts.push(next);
+                        self.catalog_changed = true;
                     }
                 }
-                self.catalog_changed = true;
                 self.cursor += 1;
                 self.stage = Puzzle5dImportStage::Parts;
             }
@@ -508,17 +556,26 @@ impl Puzzle5dImportJob {
             Err(error) => return Some(puzzle5d_job_fault(error)),
         };
         self.fragment=Some(fragment);let fragment=self.fragment.as_ref().unwrap();
-        let fragment_items = ["objectKinds", "vortexKinds", "cableKinds", "attractionKinds", "kindCompatibility"].into_iter().try_fold(0usize, |total, key| total.checked_add(fragment.get(key).and_then(Value::as_array).map_or(0, Vec::len)));
-        let snapshot_items = ["parts", "grips", "fasteners", "ropes"]
-            .into_iter()
-            .try_fold(0usize, |total, key| total.checked_add(self.snapshot_rows(snapshot,"kindCatalogs", key).len()))
-            .and_then(|total| total.checked_add(self.snapshot_kind_compatibility_rows(snapshot).len()));
+        let block5d = fragment.get("schema").and_then(Value::as_str) == Some("block5d.catalog.v1");
+        let keys: &[&str] = if block5d { &["parts", "grips"] } else { &["objectKinds", "vortexKinds", "cableKinds", "attractionKinds", "kindCompatibility"] };
+        let fragment_items = keys.iter().try_fold(0usize, |total, key| total.checked_add(fragment.get(key).and_then(Value::as_array).map_or(0, Vec::len)));
+        let snapshot_items = puzzle5d_snapshot_catalog_counts(snapshot).into_iter().try_fold(0usize, usize::checked_add);
         self.decoded_items = match fragment_items.and_then(|fragment_items| snapshot_items.and_then(|snapshot_items| fragment_items.checked_add(snapshot_items))) {
             Some(items) if items <= PUZZLE5D_IMPORT_DECODED_ITEMS => items,
             _ => return Some(puzzle5d_job_fault("puzzle5d kit:in decoded item limit exceeded")),
         };
         if fragment.as_object().is_none() {
             return Some(puzzle5d_job_fault("puzzle5d kit:in root must be an object"));
+        }
+        if block5d {
+            if !puzzle5d_import_keys_are(fragment, &["schema", "parts", "grips"]) || fragment.get("parts").and_then(Value::as_array).is_none_or(|rows| rows.len() != 1) || fragment.get("grips").and_then(Value::as_array).is_none_or(|rows| rows.len() > PUZZLE5D_IMPORT_SEMANTIC_ITEMS) {
+                return Some(puzzle5d_job_fault("puzzle5d kit:in invalid block5d catalog envelope"));
+            }
+            self.had_catalogs = snapshot.typed().kind_catalogs.is_some();
+            self.catalog_changed = !self.had_catalogs;
+            self.stage = Puzzle5dImportStage::CensusParts;
+            self.cursor = 0;
+            return None;
         }
         if !puzzle5d_import_keys_are(&fragment, &["schema", "objectKinds", "vortexKinds", "cableKinds", "attractionKinds", "kindCompatibility"]) {
             return Some(puzzle5d_job_fault("puzzle5d kit:in root contains an unknown field"));
@@ -561,6 +618,16 @@ impl Puzzle5dImportJob {
     /// 🪵️ Counts the parts of the imported snapshot.
     fn turn_census_parts(&mut self) -> Option<crate::puzzle_job::JobTurn> {
         if let Some(row) = self.rows("objectKinds").get(self.cursor) {
+            if self.is_block5d() {
+                if !puzzle5d_import_keys_are(row, &["id", "name", "label", "description", "icon", "unit", "representations"]) {
+                    return Some(puzzle5d_job_fault("puzzle5d kit:in block5d part contains an unknown field"));
+                }
+                let Some(rows) = row.get("representations").and_then(Value::as_array) else { return Some(puzzle5d_job_fault("puzzle5d kit:in block5d representations must be an array")); };
+                if rows.len() > PUZZLE5D_IMPORT_SEMANTIC_ITEMS { return Some(puzzle5d_job_fault("puzzle5d kit:in representation limit exceeded")); }
+                self.decoded_items = match self.decoded_items.checked_add(rows.len()) { Some(items) if items <= PUZZLE5D_IMPORT_DECODED_ITEMS => items, _ => return Some(puzzle5d_job_fault("puzzle5d kit:in nested item limit exceeded")) };
+                self.cursor += 1;
+                return None;
+            }
             if !puzzle5d_import_keys_are(row, &["id", "name", "label", "meshUrl", "vortices"]) {
                 return Some(puzzle5d_job_fault("puzzle5d kit:in object kind contains an unknown field"));
             }
@@ -609,6 +676,7 @@ impl Puzzle5dImportJob {
 
     /// ⚙️ Builds one part of the imported snapshot.
     fn turn_parts(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        if self.is_block5d() { return self.turn_block_part(); }
         if let Some(row) = self.rows("objectKinds").get(self.cursor) {
             let id = match row.get("id").and_then(Value::as_str) {
                 Some(value) => value.to_string(),
@@ -637,6 +705,84 @@ impl Puzzle5dImportJob {
             self.stage = Puzzle5dImportStage::Grips;
             self.cursor = 0;
         }
+        None
+    }
+
+    fn turn_block_part(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        let Some(row) = self.rows("objectKinds").get(self.cursor) else {
+            self.stage = Puzzle5dImportStage::Grips;
+            self.cursor = 0;
+            return None;
+        };
+        let parsed = (|| -> Result<_, &'static str> {
+            Ok(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogPartKind {
+                id: block5d_text(row, "id", true)?.into(),
+                name: block5d_text(row, "name", false)?.into(),
+                label: block5d_text(row, "label", false)?.into(),
+                description: block5d_text(row, "description", false)?.into(),
+                icon: block5d_optional_text(row, "icon", true)?.unwrap_or_default().into(),
+                unit: block5d_optional_text(row, "unit", true)?.unwrap_or_default().into(),
+                ..Default::default()
+            })
+        })();
+        self.current_part = match parsed { Ok(part) => Some(part), Err(error) => return Some(puzzle5d_job_fault(error)) };
+        self.nested_cursor = 0;
+        self.stage = Puzzle5dImportStage::PartReserve;
+        None
+    }
+
+    fn turn_block_representations(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        let row = self.rows("objectKinds").get(self.cursor).and_then(|part| part.get("representations")).and_then(Value::as_array).and_then(|rows| rows.get(self.nested_cursor));
+        let Some(row) = row else { self.stage = Puzzle5dImportStage::PartPublish; return None; };
+        let parsed = (|| -> Result<_, &'static str> {
+            if !puzzle5d_import_keys_are(row, &["id", "name", "url", "tags", "lod", "description"]) { return Err("puzzle5d kit:in block5d representation contains an unknown field"); }
+            let tags = row.get("tags").and_then(Value::as_array).ok_or("puzzle5d kit:in block5d tags must be an array")?;
+            if tags.len() > PUZZLE5D_IMPORT_SEMANTIC_ITEMS { return Err("puzzle5d kit:in block5d tag limit exceeded"); }
+            let tags = tags.iter().map(|value| value.as_str().map(str::to_string).ok_or("puzzle5d kit:in block5d tag must be text")).collect::<Result<Vec<_>, _>>()?;
+            Ok(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dRepresentation {
+                id: block5d_text(row, "id", true)?.into(),
+                name: block5d_text(row, "name", false)?.into(),
+                url: block5d_text(row, "url", true)?.into(),
+                tags,
+                lod: block5d_optional_text(row, "lod", false)?.map(str::to_string),
+                description: block5d_text(row, "description", false)?.into(),
+                ..Default::default()
+            })
+        })();
+        let representation = match parsed { Ok(value) => value, Err(error) => return Some(puzzle5d_job_fault(error)) };
+        self.decoded_items = match self.decoded_items.checked_add(representation.tags.len()) {
+            Some(items) if items <= PUZZLE5D_IMPORT_DECODED_ITEMS => items,
+            _ => return Some(puzzle5d_job_fault("puzzle5d kit:in nested tag item limit exceeded")),
+        };
+        let Some(part) = self.current_part.as_mut() else { return Some(puzzle5d_job_fault("puzzle5d kit:in lost block5d part")); };
+        if part.representations.iter().any(|entry| entry.id == representation.id) { return Some(puzzle5d_job_fault("puzzle5d kit:in duplicate block5d representation id")); }
+        part.representations.push(representation);
+        self.nested_cursor += 1;
+        None
+    }
+
+    fn turn_block_grips(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        let Some(row) = self.rows("vortexKinds").get(self.cursor) else { self.stage = Puzzle5dImportStage::Compatibility; self.cursor = 0; return None; };
+        let parsed = (|| -> Result<_, &'static str> {
+            if !puzzle5d_import_keys_are(row, &["id", "name", "label", "color", "defaultRopeKind"]) { return Err("puzzle5d kit:in block5d grip contains an unknown field"); }
+            if block5d_text(row, "defaultRopeKind", false)? != "" { return Err("puzzle5d kit:in block5d rope references are unsupported"); }
+            Ok(crate::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogGripKind {
+                id: block5d_text(row, "id", true)?.into(),
+                name: block5d_text(row, "name", false)?.into(),
+                label: Some(block5d_text(row, "label", false)?.into()),
+                color: block5d_text(row, "color", false)?.into(),
+                default_rope_kind: block5d_text(row, "defaultRopeKind", false)?.into(),
+                ..Default::default()
+            })
+        })();
+        let next = match parsed { Ok(value) => value, Err(error) => return Some(puzzle5d_job_fault(error)) };
+        if self.rows("vortexKinds").iter().take(self.cursor).any(|other| other.get("id").and_then(Value::as_str) == Some(next.id.as_str())) { return Some(puzzle5d_job_fault("puzzle5d kit:in duplicate block5d grip id")); }
+        match self.grip_index.iter().find_map(|(id, index)| (id == &next.id).then_some(*index)) {
+            Some(index) if self.catalogs.grips[index] == next => {}
+            Some(_) => return Some(puzzle5d_job_fault("puzzle5d kit:in block5d grip identity conflicts with the catalog")),
+            None => { self.grip_index.push((next.id.clone(), self.catalogs.grips.len())); self.catalogs.grips.push(next); self.catalog_changed = true; }
+        }
+        self.cursor += 1;
         None
     }
 
@@ -685,6 +831,7 @@ impl Puzzle5dImportJob {
 
     /// 🪛️ Builds the grips of the imported snapshot.
     fn turn_grips(&mut self) -> Option<crate::puzzle_job::JobTurn> {
+        if self.is_block5d() { return self.turn_block_grips(); }
         if let Some(row) = self.rows("vortexKinds").get(self.cursor) {
             if !puzzle5d_import_keys_are(row, &["id", "name", "label", "color", "defaultCableKind"]) {
                 return Some(puzzle5d_job_fault("puzzle5d kit:in vortex kind contains an unknown field"));
@@ -781,6 +928,93 @@ impl Puzzle5dImportJob {
 }
 
 impl Puzzle5dImportJob {
+    /// 🧾️ Clones one existing compatibility row from a genuine captured read and retires it before advancing.
+    fn step_compatibility(&mut self, request: &ArtifactReservedToolJobRequest<EditorApp<Puzzle5dPlayApp>>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
+        use semio_framework_value::retained_clone::{retained_clone_grant_admits, RetainedNativeIndexedFieldProjection};
+        if cx.is_cancelled() || cx.should_yield() { return Ok(false); }
+        if self.compatibility_pending.is_some() {
+            if let Some(owner) = self.compatibility_clone.as_mut() {
+                if owner.terminal_is_empty() {
+                    let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Option<Puzzle5dCompatibilityClone>>(), depth: 1, ..Default::default() };
+                    if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
+                    self.compatibility_clone = None;
+                    cx.consume_fuel(1);
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+                    return Ok(true);
+                }
+                let demand = owner.next_close_demands(cx.retained_grant().maximum_copy_bytes)?;
+                let step = cx.with_original_retirement(|cx| semio_framework_job::close_original_source_effect_step(cx, demand, |effect| owner.close_step(effect)))?;
+                return Ok(step.progress() != RetainedCloneProgress::default());
+            }
+            if self.compatibility.len() >= self.compatibility.capacity() { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "puzzle5d compatibility reserve exhausted").into()); }
+            let demand = RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Puzzle5dCompatibility>() + std::mem::size_of::<Option<Puzzle5dCompatibility>>() + std::mem::size_of::<usize>(), depth: 1, ..Default::default() };
+            if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
+            self.compatibility.push(self.compatibility_pending.take().expect("pending compatibility checked"));
+            self.cursor += 1;
+            cx.consume_fuel(1);
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+            return Ok(true);
+        }
+        if let Some(owner) = self.compatibility_clone.as_mut() {
+            let grant = cx.retained_grant();
+            let pending = &mut self.compatibility_pending;
+            let mut reported = None;
+            let mut work = 0;
+            let settlement = cx.with_original_source_effect(grant, |_, effect| {
+                let turn = owner.advance(effect);
+                work = turn.work;
+                let progress = owner.step_progress();
+                let result = turn.result.map(|value| {
+                    if let Some(value) = value { *pending = Some(value); owner.begin_close(); }
+                    RetainedCloneStep::Progress(progress)
+                });
+                reported = Some(RetainedWorkOutcome { result, work });
+            });
+            let received = reported.map(|turn| semio_framework_job::receive_original_retained_work(cx, turn));
+            return match (received, settlement) {
+                (Some(Err(mut failure)), Err(refusal)) => { if failure.context_refusal.is_none() { failure.context_refusal = Some(refusal); } Err(failure) }
+                (Some(Err(failure)), _) => Err(failure),
+                (_, Err(refusal)) => Err(refusal.into()),
+                (Some(Ok(step)), Ok(Some(((), performed)))) if work == performed => Ok(step.progress() != RetainedCloneProgress::default() || self.compatibility_pending.is_some()),
+                (None, Ok(None)) => Ok(false),
+                _ => Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "puzzle5d compatibility clone changed its original work receipt").into()),
+            };
+        }
+        if self.cursor >= request.snapshot.typed().kind_compatibility.len() {
+            if cx.fuel_remaining() == 0 { return Ok(false); }
+            self.stage = Puzzle5dImportStage::IndexParts;
+            self.cursor = 0;
+            cx.consume_fuel(1);
+            return Ok(true);
+        }
+        if self.compatibility_read.is_some() {
+            let demand = RetirementDemand { copy_bytes: 2 * std::mem::size_of::<Option<Puzzle5dCompatibilityRead>>() + 2 * std::mem::size_of::<Option<Puzzle5dCompatibilityClone>>(), depth: 1, ..Default::default() };
+            const VALIDATION_WORK: u64 = 16;
+            if cx.fuel_remaining() < VALIDATION_WORK || cx.original_total_fuel_remaining() < VALIDATION_WORK || !cx.retained_work_can_enter(demand) { return Ok(false); }
+            cx.consume_fuel(VALIDATION_WORK);
+            if !self.compatibility_read.as_ref().and_then(Puzzle5dCompatibilityRead::try_get).is_some_and(|read| std::ptr::eq(read, request.snapshot.as_ref())) {
+                return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "puzzle5d compatibility captured root changed").into());
+            }
+            let read = self.compatibility_read.take().expect("captured read checked");
+            let witness = unsafe { RetainedNativeIndexedFieldProjection::new(puzzle5d_compatibility_at, self.cursor, 2) };
+            let failure = match Puzzle5dCompatibilityClone::new_captured_indexed(read, witness, request.canonical_base_revision) {
+                Ok(owner) => { self.compatibility_clone = Some(owner); None },
+                Err((error, read)) => { self.compatibility_read = Some(read); Some(error) }
+            };
+            let copied_bytes = if failure.is_some() { 2 * std::mem::size_of::<Option<Puzzle5dCompatibilityRead>>() } else { demand.copy_bytes };
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() })?;
+            if let Some(error) = failure { return Err(error.into()); }
+            return Ok(true);
+        }
+        let demand = Puzzle5dCompatibilityRead::duplicate_original_demands();
+        if cx.fuel_remaining() == 0 || !retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(false); }
+        let turn = request.snapshot_read.duplicate_original(&mut self.compatibility_read, cx.retained_grant());
+        let progress = turn.result.as_ref().copied().unwrap_or_default();
+        semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result: turn.result.map(RetainedCloneStep::Progress), work: turn.work })?;
+        Ok(progress != RetainedCloneProgress::default())
+    }
+
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
     fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<EditorApp<Puzzle5dPlayApp>>,cx: &mut StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         match self.outbox.phase(cx)? {
@@ -792,6 +1026,12 @@ impl Puzzle5dImportJob {
             crate::puzzle_job::OutboxPhase::Idle => {}
         }
         if !self.input_captured{let bytes=2*std::mem::size_of::<Option<semio_plugin::ArtifactReservedToolInput>>();let d=semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};if cx.should_yield()||!cx.retained_work_can_enter(d){return Ok(None)}self.input=request.input.take();self.input_captured=true;cx.consume_fuel(1);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;return Ok(None)}
+        if self.stage == Puzzle5dImportStage::LoadCompatibility {
+            if !self.step_compatibility(request, cx)? { return Ok(None); }
+            self.progress = self.progress.saturating_add(1);
+            let checkpoint = self.checkpoint();
+            return self.outbox.settle(checkpoint, cx).map_err(semio_framework_job::OriginalTurnFailure::from);
+        }
         if self.stage==Puzzle5dImportStage::Complete&&!request.raw_wire.is_empty(){return crate::editor::puzzle5d::session::support::puzzle5d_prepare_original_wire(&mut request.raw_wire,&mut self.outbox,cx)}
         let turn = if cx.fuel_exhausted() || cx.deadline_exceeded() { crate::puzzle_job::JobTurn::Yield } else { self.turn(request,cx) };
         self.outbox.settle(turn, cx).map_err(semio_framework_job::OriginalTurnFailure::from)
@@ -807,11 +1047,15 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<Puzz
 
     fn begin_close(&mut self) {
         self.closing = true;
+        if let Some(owner) = self.compatibility_clone.as_mut() { owner.begin_close(); }
         if let Some(execution) = self.rewrite_execution.as_mut() {
             execution.begin_close();
         }
     }
     fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        if let Some(owner) = self.compatibility_clone.as_ref() {
+            return if owner.terminal_is_empty() { Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Puzzle5dCompatibilityClone>>(), depth: 1, ..Default::default() }) } else { owner.next_close_demands(body) };
+        }
         if let Some(execution) = self.rewrite_execution.as_ref().filter(|execution| !execution.terminal_is_empty()) {
             return execution.close_demands(body);
         }
@@ -819,15 +1063,27 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<Puzz
     }
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         self.begin_close();
+        if let Some(owner) = self.compatibility_clone.as_mut() {
+            if owner.terminal_is_empty() {
+                let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Option<Puzzle5dCompatibilityClone>>(), depth: 1, ..Default::default() };
+                return semio_framework_job::close_original_retained_step(cx, demand, |_| {
+                    self.compatibility_clone = None;
+                    semio_framework_value::RetainedWorkOutcome::<_, semio_framework_value::ValueError> { result: Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })), work: 1 }
+                });
+            }
+            let demand = owner.next_close_demands(cx.retained_grant().maximum_copy_bytes)?;
+            let step = semio_framework_job::close_original_source_effect_step(cx, demand, |effect| owner.close_step(effect))?;
+            return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
+        }
         if let Some(execution) = self.rewrite_execution.as_mut().filter(|execution| !execution.terminal_is_empty()) {
             let demand = execution.close_demands(cx.retained_grant().maximum_copy_bytes)?;
             let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| execution.close_step(effect))?;
             return Ok(InteractiveJobCloseStep::Pending { progress: step.progress() });
         }
-        self.closing=true;if !self.close_staged{let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;return semio_framework_job::close_original_retained_step(cx,demand,|_|{self.owners.stage(Puzzle5dImportOwners{input:self.input.take(),media_json:self.media_json.take(),fragment:self.fragment.take(),catalogs:std::mem::take(&mut self.catalogs),compatibility:std::mem::take(&mut self.compatibility),part_index:std::mem::take(&mut self.part_index),grip_index:std::mem::take(&mut self.grip_index),compatibility_index:std::mem::take(&mut self.compatibility_index),mutation_pages:std::mem::take(&mut self.mutation_pages),rewrite_mutations:self.rewrite_mutations.take(),current_part:self.current_part.take(),pending_completion_rejection:self.pending_completion_rejection.take()});self.close_staged=true;semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1}})}crate::puzzle_job::job_close_step(&mut self.outbox,&mut self.owners,cx)
+        self.closing=true;if !self.close_staged{let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;return semio_framework_job::close_original_retained_step(cx,demand,|_|{self.owners.stage(Puzzle5dImportOwners{input:self.input.take(),media_json:self.media_json.take(),fragment:self.fragment.take(),catalogs:std::mem::take(&mut self.catalogs),compatibility:std::mem::take(&mut self.compatibility),compatibility_read:self.compatibility_read.take(),compatibility_pending:self.compatibility_pending.take(),part_index:std::mem::take(&mut self.part_index),grip_index:std::mem::take(&mut self.grip_index),compatibility_index:std::mem::take(&mut self.compatibility_index),mutation_pages:std::mem::take(&mut self.mutation_pages),rewrite_mutations:self.rewrite_mutations.take(),current_part:self.current_part.take(),pending_completion_rejection:self.pending_completion_rejection.take()});self.close_staged=true;semio_framework_value::RetainedWorkOutcome::<_,semio_framework_value::ValueError>{result:Ok(semio_framework_value::RetainedCloneStep::Progress(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1}})}crate::puzzle_job::job_close_step(&mut self.outbox,&mut self.owners,cx)
     }
     fn terminal_is_empty(&self)->bool{
-        self.closing&&self.close_staged&&self.outbox.terminal_is_empty()&&self.owners.is_empty()
+        self.closing&&self.close_staged&&self.outbox.terminal_is_empty()&&self.owners.is_empty()&&self.compatibility_clone.is_none()
             && self.rewrite_execution.as_ref().is_none_or(QueryExecution::terminal_is_empty)
     }
 }

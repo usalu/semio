@@ -35,8 +35,8 @@ fn dab(diameter: u64, x: u64, y: u64, color: &[u8]) -> RasterMutation {
         layer_id: LAYER.into(),
         target: "pixels".into(),
         tool: "brush".into(),
-        brush: RasterBrush { size: diameter as f64, hardness: 1.0, opacity: 1.0, color: color.iter().map(|channel| f64::from(*channel) / 255.0).collect() },
-        points: vec![RasterStrokePoint { x: x as f64, y: y as f64 }],
+        brush: RasterBrush { pressure_size: false, pressure_opacity: false, size: diameter as f64, hardness: 1.0, opacity: 1.0, color: color.iter().map(|channel| f64::from(*channel) / 255.0).collect() },
+        points: vec![RasterStrokePoint { pressure: 255, x: x as f64, y: y as f64 }],
         selection: None,
         split: None,
     })
@@ -72,7 +72,7 @@ async fn blank_document(side: u32) -> ArtifactPackFiles {
     let envelope = store::os_store::document_materialize::create_document_envelope::<RasterSnapshot, RasterMutation>(RASTER_DOCUMENT_SCHEMA, "stroke-history", empty_raster_document(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut store = store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("a fresh store");
     store.install_document_store_owners_exact(raster_document_store_owners().expect("the Raster owner catalog funds")).map_err(|(error, _)| error).expect("the Raster owner catalog installs");
-    let layer = RasterLayerNode::Pixel { id: LAYER.into(), name: "Strokes".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(side), height: Some(side), image_key: None, content: None };
+    let layer = RasterLayerNode::Pixel { id: LAYER.into(), name: "Strokes".into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(side), height: Some(side), image_key: None, content: None, style: None };
     apply(&mut store, RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: None, index: 0, layer: Box::new(layer) })).await;
     let files = store::os_store::text_format::print_document_pack(store.envelope()).await.expect("the blank document saves");
     semio_os_store_test_support::close_plain_test_store(&mut store);
@@ -210,7 +210,7 @@ fn only_a_leaf_that_outgrows_one_sync_message_is_refused_and_an_import_is_not() 
 fn brushed(brush: &serde_json::Value, points: Vec<RasterStrokePoint>) -> PaintStroke {
     let real = |name: &str| brush[name].as_f64().expect("a brush number");
     let color = brush["color"].as_array().expect("a brush colour").iter().map(|channel| channel.as_f64().expect("a channel")).collect();
-    PaintStroke { layer_id: LAYER.into(), target: "pixels".into(), tool: "brush".into(), brush: RasterBrush { size: real("size"), hardness: real("hardness"), opacity: real("opacity"), color }, points, selection: None, split: None }
+    PaintStroke { layer_id: LAYER.into(), target: "pixels".into(), tool: "brush".into(), brush: RasterBrush { pressure_size: false, pressure_opacity: false, size: real("size"), hardness: real("hardness"), opacity: real("opacity"), color }, points, selection: None, split: None }
 }
 
 /// 🖼️ The pixels `mutations` paint on `base`, applied one after the other.

@@ -140,3 +140,120 @@ At 02:35 UTC g1-m21 reported a fresh implementation-promotion deadline failure. 
 The readiness watches for g1-m21 and g1-m08 completed without a ready worker overlapping a fresh replica cut. At 02:52 UTC the automatic signed route found a 6.95-second cut and reached scheduler selection. It refused the 2,048 MiB action because its two eligible candidates had only 970 MiB (g1-m16) and zero (g1-m15) headroom. There was no remote dispatch. The local ledger still has its 3,072 MiB component request, exact source and completed unit cache.
 
 The m16 disk-capacity investigation at 02:56 UTC completed both signed, non-mutating cleanup previews. The ordinary cache, ticket, overlay, image and process classes found no recoverable bytes. The explicit rebuildable partition, cache and build-output preview returned 9,363,456 bytes in total, far below the approximately 8.6 GiB required by the worker's dependency image. Its mesh census listed no orphaned or zombie processes. No remote deletion or termination was performed.
+
+The local signed cleanup preview `a24307072a30` timed out at the request stage and still had no worker answer at 03:37 UTC. A new g1-m08 watch after its readiness report changed to setup stage 0/7 also ended without a setup-ready worker coinciding with a fresh source cut. The funded local process and the two browser checks remain queued. No live process or protected cache was terminated or removed.
+
+The first funded attempt exited 2 before starting the component driver. Admission found that the best possible capacity remained at 2,489 MiB above its floor for the final three-minute observation. It preserved the exact snapshot and compiler units. At 03:47 UTC the capacity watcher observed two consecutive samples with the 3,072 MiB reachable budget and handed the same request back to managed admission. The idle g1-m14 replica had an expired readiness record and no registered remote execution. Requested a supported readiness-role restart so it can recover without restarting the replica daemon.
+
+The supported g1-m14 recovery replaced the expired build sidecar. The replica's running process was preserved. The fresh readiness attempt reached dependency stage 3/7 and reproduced the `semio-framework-repo-cache-custody` compiler failure. The closed mesh log query produced no Rust diagnostic for that crate. The worker remains unavailable for the GIS build.
+
+The 03:57 UTC automatic fleet request asked for the actual 3,072 MiB component allowance. It passed the replica-cut check but the eligible workers reported 1,032 MiB (g1-m21), 736 MiB (g1-m18), 409 MiB (g1-m15) and zero (g1-m11). No remote compiler was dispatched. The g1-m21 leaked-process preview found zero eligible bytes. The local retry cleared its launcher grant around 03:58 UTC and is now waiting for the 3,072 MiB operation grant.
+
+Restored the live repository tool's three missing source inputs using exact bytes that matched on five reachable replicas. Added the absent test fixture helper and ran both packed-storage suites successfully. The running GIS request retains its frozen source. [Repository tool recovery](REPO-LIVE-RESTORATION.md).
+
+The 04:20 UTC full local grant passed admission. The driver stopped before Cargo because the live TypeScript import closure was incomplete. Its exit 75 supplied queue timestamp `1798343281288`. The transitive imports were restored, checked at runtime and scanned for further missing relative inputs. The same 3,072 MiB command was resubmitted at 04:25 UTC with that timestamp.
+
+
+### Component lane reuse after recovery
+
+The previous `wZp6Qf9` and `wjFkc3Z` pass reports name lane `p7da019`; that lane no longer exists. The active `wP243yl` uses `p332986`, with the same two GIS/Stdio packages and snapshot-root receipt `f369ffcdebdd`. The old first run recorded 577 observed units; the second recorded zero compiler units in the same lane. The active Cargo log reported 95 artifacts with `fresh:false` at inspection; that flag alone cannot distinguish actual compilation from a wrapper cache restore.
+
+The old lane index has 879 unique unit keys; the active index had 116, of which 31 exactly matched prior keys, so a wholesale key/profile change is not supported. In the local unit entry store, 839 of the old keys had no entry and the remaining 40 had only records created after the active lane started. None of the 879 had a surviving pre-start local entry at inspection. This accounts for a cold local lane and local cache; it does not establish why entries were removed, rule out remote cache, or prove whether any individual new output was restored. No changes were made to the running build.
+
+The 3,072 MiB grant let the formerly refused `semio_plugin_actor_input_wire` unit compile on the exact frozen source. At 05:14 UTC Cargo recorded its Wasm-target `.rlib` and `.rmeta` in the active release lane. The Stdio PDF graphics unit and the two final components remained in progress.
+
+At 05:21 UTC on December 27 the admitted Cargo run for snapshot `f369ffcdebdd` had processed 792 units. Its current Cargo output includes freshly compiled Wasm target libraries for both crates that previously timed out before execution, `semio_plugin_actor_input_wire` and `semio_s_artifact_stdio_pdf_model_graphics`. The process was still compiling with two component publications pending.
+
+
+### Host headroom read-only audit
+
+During active `wP243yl`, the only component compiler lane under the live compiler store was `p332986`. Its mounted compiler backing image had 10,605,436,928 allocated bytes (stat blocks), and the mounted products image had 2,071,752,704; both contain active work and neither is a safe retirement candidate. Deleting files inside an image does not by itself establish host physical block recovery.
+
+Old source snapshots `2ba553c08ff7` and `dc51712c2ee1` each list about 1.98 GB of logical source bytes and their holder directories were empty when read; active `f369ffcdebdd` had holder entries. The old snapshots' logical sizes do not prove physical blocks freed after retirement because cloned/shared extents and repository retention/lease custody were not established. They are not certified reclaimable candidates. No clearly idle, owner-verified candidate with over 1 GiB of physical host recovery was established through these light reads. No storage, source, product or worker was modified.
+
+At 05:43 UTC three superseded site candidates under ticket-local generated output were confirmed unused and removed. Observed host free space increased from 16,541.4 MiB to 16,873.7 MiB. The latest verified candidate `p-lang`, the local Pages checkout, the frozen source, and the active compiler and product lanes were preserved.
+
+At 05:49 UTC host free space dropped to about 12.95 GiB while the active compiler continued to make progress. Two superseded raw Vite bundles were confirmed unused and removed from the ticket, raising observed free space by 164.8 MiB. At 05:51 UTC two private Cargo targets under `~/.g` (`target-job` and `target-ui`) had valid Cargo cache markers, zero observed open paths or invocations, and no files newer than 14:14 UTC on December 26. Removing those targets raised observed host free space from 12,877.4 MiB to 13,985.8 MiB. The latest candidate, active managed Cargo lane, frozen input and existing Pages checkout remain intact.
+
+
+### Native fallback cache candidate
+
+`~/.cache/semio/native-fallback/<12-character-source-digest>` is the MCP client's Darwin native release fallback store, defined in `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🟦️.ts` and its schema. The owner selects `b` as Cargo build directory and `t` as Cargo target directory for an exact snapshot digest; each populated child contains `CACHEDIR.TAG` and `release` under both. The separate optional shared `u` unit-cache root was absent at inspection.
+
+A no-follow descendant stat walk returned: `32814146a79c` 608,018,432 allocated bytes, latest 2026-12-17 19:21:27 UTC; `3dc3f1d11fdf` 608,026,624, 19:00:41; `5bb27736a7c0` 406,675,456, 16:13:06; `b20fda72c959` 608,026,624, 19:08:40; `d1d63ece2714` 641,064,960, 17:14:08; `d23eaf2ceab3` 641,056,768, 16:39:48. `acb77ea0d15a` was empty. These are sums of file stat blocks, not proof of unique APFS physical extents or of future reclaim. No symlinks were encountered.
+
+The repository disk-watermark owner (`…/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts`, `createUnmanagedDirectoryCensusV1`) expressly reports these unmanaged directories but never collects them because it cannot know whether a build still uses them. No open-file inspection or exclusive custody evidence was available through this read-only inspection; old modification times alone do not prove that they are unheld. No deletion was performed.
+
+
+A subsequent bounded registered-Python audit returned zero matching fallback paths in `lsof -nP -a -u <user> -Fn` and zero matching process command/environment rows in `ps -Aeww -o command` (both exited 0; only counts were emitted). Each populated target has an empty Cargo `t/release/.cargo-lock`; its presence does not establish a held lock. The fallback owner uses issued operation control but does not define a separate per-directory custody marker. These observations are point-in-time, not an exclusive retirement grant. At that audit, host available filesystem space was 13,425,340,416 bytes. A subsequent `repo capacity status --json --summary` reported 4,119 MB available of 16,384 MB, headroom -1,379 MB, 11 grants, 5 waiting, warden calm.
+
+At 05:55 UTC the host fell to 12,079.8 MiB free. The local native MCP fallback cache owner documents its six populated December 17 directories as regenerable Cargo build and target storage. Repeated open-file and process inspection showed zero references. Both Cargo cache markers per directory were checked and all six target locks were acquired nonblocking before retirement. Free space rose to 15,446.0 MiB, an observed gain of 3,366.1 MiB. No active managed compiler data or repository sources were changed. The separately requested managed collector waited for an increased memory reservation for several minutes and was cancelled before collection.
+
+
+### Exact checkout snapshot retirement
+
+The canonical exact-ID API is `retireCheckoutSnapshotV1({workspace:'/Users/ueli/Documents/semio',id:'2ba553c08ff7'})`, likewise for `dc51712c2ee1`, exported by `🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts`. It validates the ID, tries an exclusive per-generation lease with zero wait, checks holder process identity, renames the selected snapshot to a temporary retirement name under the lease, and removes that tree; a live holder or lease timeout returns false. It does not target `f369ffcdebdd`. No registered exact-ID CLI ingress was found. The separate `pruneCheckoutSnapshotsV1` is policy-driven and can select other old generations or abandoned stages, so it is not a scoped substitute.
+
+Both old receipts record about 1.98 GB logical bytes; snapshot creation requests `COPYFILE_FICLONE` and therefore may share copy-on-write blocks. Neither stat-style logical bytes nor empty holder directories establish physical space recovery. At least 2 GiB reclaim is not verified; actual free-space difference would need measurement after an authorized retirement. This audit invoked neither retirement nor pruning.
+
+At 06:06 UTC the checkout snapshot owner retired exactly `2ba553c08ff7` and `dc51712c2ee1` through `retireCheckoutSnapshotV1`. Both calls acquired generation custody and returned true. Observed host free space across both calls rose from 15,297.1 MiB to 19,808.9 MiB. The controller still held `f369ffcdebdd`.
+
+At 06:30 UTC Cargo emitted the protocol 27 `semio_hub_stdio_component.wasm` (115.99 MiB) and had staged one of the two raw components. GIS was in its final component build. The independent browser module receipts were still pending. The protocol 28 request remained in the capacity queue.
+
+At 06:32 UTC native Cargo completed both raw protocol 27 components with zero failed units. Linked GIS and Stdio are 210,183,715 and 121,623,268 bytes. Browser materialization then exited 1 when the real Stdio component ran descriptor preparation and rejected `s.stdio.md has unresolved dependency s.stdio.txt`. The abort closed GIS descriptor/transpile admission. No browser receipts or Pages changes resulted. The queued protocol 28 snapshot was cancelled before admission to capture the Stdio dependency repair when ready.
+
+
+### g1-m21 promotion observation
+
+Read-only `repo fleet why-not-ready g1-m21` subsequently reported setup ready and registered. `repo fleet mesh call g1-m21 log` showed worker registration at 06:49:52 UTC and an actual worker task start/exit 0 at 06:51:48–06:51:51. Nearby logs show a graph-cache no-answer, fleet identity store timeout and repeated event-loop stalls; those observations do not establish the earlier silent promotion failure's cause. A host sample showed m21 free, 5,320 MB available, normal pressure, headroom true and about 115 GB free disk. This makes it a plausible worker, not proof it will admit a 3,072 MiB request after floors, reservations and current queue. The scheduler section filtered by origin appeared to expose the local coordinator's grants, so it was not treated as remote admission evidence. No worker was restarted or changed.
+
+At 06:55 UTC the patched protocol 28 capacity request exited before source capture. The governor measured a stable reachable memory ceiling of 1,955 MiB above the host reserve for 180 seconds, below its requested 3,072 MiB. A serial retry requesting 1,920 MiB entered the supported admission flow. This is a lower starting reservation, and later compiler or packaging growth remains subject to the same governor. The earlier Wasm cache lane still exists and the host had about 27.9 GiB free. A parallel signed fleet attempt reached fresh-cut and worker selection for g1-m21 and was still preparing its source pins and lock locally.
+
+The g1-m21 fleet build reached worker selection with a fresh source cut. It exited before dispatch during requester-side offline Hub Cargo metadata (status 101). The fleet summary preserved only the final three lines and therefore omitted the primary Cargo error. No remote compile or cache claim resulted.
+
+
+### Fleet Cargo lock diagnostic
+
+The m21 submission failed in requester-side offline Hub lock verification, before dispatch. The original fleet log had only the final three stderr lines because `remoteLockEnsureWithV1` discarded the first actionable Cargo error. A subsequent managed requester metadata invocation identified the missing package as `axum`; the plain fallback Cargo home is used on this machine. The lock owner now includes the first bounded Cargo error and bounded tail in its refusal without changing lock or network policy. A language-neutral diagnostic fixture with Ajv validation and an independent SQLite assertion passes along with all 15 lock tests.
+
+The selected-manifest hydration ingress is `CARGO_NET_OFFLINE=false repo cargo --store=shared --configuration=prototype -- fetch --locked --manifest-path '🌎️hub/Cargo.toml'`; its initial Original must carry the online grant. It fetches the locked workspace resolution without compiling or intentionally changing registry versions. Confirm the same offline metadata check after successful hydration before retrying fleet. Neither fetch nor fleet retry was run by this investigation.
+
+
+### Hub lock drift before registry hydration
+
+The managed online `fetch --locked` refused because the live Hub lock lagged current workspace path manifests. `repo limits '🌎️hub/Cargo.toml'` identified six path-only findings: three obsolete edges (process3d-io to semio-base and semio-brep, gltf-model-snapshot to gltf-draco), a new `semio-s-artifact-stdio-gltf-mutations-mut-any-11` package and its two incoming edges from gltf-mutations and gltf-mutations-mutations. The new row lists the current material-rename manifest's production and dev dependency union. Those exact rows were reconciled in `🌎️hub/Cargo.lock` atomically after checking for concurrent changes. All 772 registry/git package blocks remained byte-identical. The same `repo limits '🌎️hub/Cargo.toml'` then reported no findings. No broad lockfile generation or Cargo build was run.
+
+Explicit `generate-lockfile` is a full lock operation and can re-resolve registry packages; the guarded path-only ensure logic instead restores and refuses if new registry/git versions or checksums would be introduced.
+
+At 07:18 UTC the local serial protocol 28 retry acquired its full 1,920 MiB reservation and began capturing a new source generation. The fallback Hub Cargo store learned the `axum` index entry through the first network-allowed locked fetch. Locked offline metadata and the subsequent network-allowed locked fetch still asked to change the Hub lock after the six verified internal path corrections. A copy of the exact lock was placed under ticket generated and an isolated Cargo metadata resolution was queued to obtain the remaining delta without writing the live lock.
+
+At 07:22 UTC the managed command sealed generation `30ad2dd2dc0a`. Its App Channel constant is 28. The root Stdio plugin, its Cargo manifest and the Stdio contribution registry are byte-identical to the live repaired files. The generated snapshot lock intentionally omits unselected Forms and glTF Draco packages and strips dev-only dependencies from the new glTF mutation package. Native descriptor-emitter compilation is running.
+
+Protocol 28 generation `30ad2dd2dc0a` stopped at the native emitter with Rust E0592 in `semio-framework-replication-codec`. Two constants named `MAXIMUM_FIELDS` had landed together. The redundant declaration was removed after checking the authored schema and existing neutral history boundary fixture. The 128 record-field limit and the separately owned 100,000-item list policy remain. A new serial release request was submitted at 07:27 UTC to capture the corrected source.
+
+For the fleet-side Hub lock, the installed Cargo 1.99 nightly rejected the historical CLI lockfile-path option. Cargo’s supported resolver configuration accepted an isolated lock seed under ticket generated. A managed offline workspace resolution locked zero new external packages, dropped 23 unreachable path packages and removed the nonselected mutation crate’s dev-only edges. Its output exactly matched the owner-generated lock in `30ad2dd2dc0a`. External package rows and checksums were independently compared before the lock was atomically applied to the live Hub. A narrow network-allowed locked fetch was queued next. [Cargo workspace update](https://doc.rust-lang.org/cargo/commands/cargo-update.html#update-options) and [resolver lockfile configuration](https://doc.rust-lang.org/cargo/reference/unstable.html#lockfile-path).
+
+At 07:49 UTC the corrected protocol 28 command exited before capture after the capacity governor measured a stable reachable ceiling of 1,317 MiB for 180 seconds. A new serial request starts at 1,280 MiB and retains enforced growth admission. The requester’s network-allowed locked Hub fetch had already passed after lock reconciliation. The follow-up offline check and renewed fleet attempt remained queued. The latest simple HTTP Pages check independently passed three routes, 19 assets and the previously deployed GIS protocol 27 at 07:44 UTC.
+
+
+### Hub lock after the delayed metadata check
+
+The successful locked Hub fetch ended at 07:28 UTC. The subsequent metadata command was a separate `repo tools exec … cargo -- metadata --offline … --locked`, started at 07:29:20 but waited and exited roughly 24 minutes later. A current `repo limits '🌎️hub/Cargo.toml'` found two missing dependencies in the live `semio-s-artifact-process-process3d-io` lock row: `semio-s-artifact-stdio-semio-base` and `semio-s-artifact-stdio-semio-brep`, both explicitly declared by its live manifest. The prior check had reported these edges obsolete; the manifest's reported mtime predates that check, so the exact timing or cause of the changed observation is not proven. The discrepancy means the delayed metadata result cannot be assumed to describe the earlier successful fetch's exact inputs. The tools-exec metadata route also does not by itself prove it used the same managed Cargo home as `repo cargo`.
+
+Both presently declared path edges were added atomically to the current Hub lock after checking for concurrent changes; every external registry/git block remained byte-identical. The focused limits check then returned no findings. A component release uses held-source lock settlement and Cargo `--locked`; stale workspace lock inputs can therefore affect its snapshot preparation or Cargo pass too, though an existing held snapshot is independent of later live edits. No Cargo build was run by this investigation.
+
+At 08:05 UTC the smaller local dynamic reservation admitted and captured `819616d6487f`. It includes byte-identical copies of the live replication limits fix and Stdio plugin assembly. The release is building its native descriptor emitter. A separate managed Hub locked, offline Cargo metadata run completed successfully after the two current process3d edges were reconciled.
+
+The replacement protocol 28 descriptor emitter completed compilation and authenticated publication at 08:45 UTC. Cargo emitted 620 artifact records with no errors, including the corrected replication codec. The held source is `819616d6487f`, and the sealed Hub lock matches the reconciled live lock. The component pipeline has advanced to the joint Wasm pass.
+
+At 08:47 UTC the protocol 28 Wasm source gate reached the store engine and rejected 266,061 source bytes against the fixed 262,144-byte boundary across 12 files. The read of `close-host-drop-and-pair-merge/🦀️.rs` observed 13,420 bytes with 9,503 remaining. No Wasm compiler process started under run `w1k9TOQ`. The freshly produced native descriptor emitter is retained under its managed receipt. The storage owner is being split at an existing runtime ownership boundary.
+
+The store owner refactor reached 256,151 bytes under the same 262,144-byte boundary, and focused store engine, close and bundle checks passed. The Drop assertion and ordered retirement calls were preserved. The next local release request was submitted with a 1,280 MiB starting reservation at 08:52 UTC. A parallel advisory read found two separate glTF module mounts to repair while admission waits.
+
+
+### Restored glTF package lock entries
+
+After the glTF source restoration, the focused Hub limits check identified two missing editor dependency edges and two missing path package rows for `semio-s-artifact-stdio-gltf-examples` and `semio-s-artifact-stdio-gltf-viewer`. The Hub lock was reconciled with production and dev dependency unions from their current manifests; external registry/git rows remained byte-identical. `repo limits '🌎️hub/Cargo.toml'` subsequently returned no findings. The packages' own glTF workspace lock already contains those two rows and edges. Its limits check separately reported a stale snapshot-to-draco edge and a missing store-engine-bundle-to-framework-pack edge; those unrelated rows were not changed. No Cargo build ran.
+
+
+The two subsequently identified glTF workspace lock drifts were also reconciled: removed the stale snapshot-to-draco edge and added the declared store-engine-bundle-to-framework-pack edge. Registry/git blocks remained byte-identical; the focused glTF workspace limits check then returned no findings.

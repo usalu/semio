@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/os/extension-package-manifest.json",
+  "title": "Extension Package Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["extensionId", "directoryName", "label", "version", "extends", "capabilities", "topicContributions", "dependencies", "contributions", "packageFormat"],
+  "properties": {
+    "extensionId": { "type": "string", "minLength": 1 },
+    "directoryName": { "type": "string", "minLength": 1 },
+    "label": { "$ref": "semio:locale/localized-label" },
+    "version": { "type": "string", "minLength": 1 },
+    "extends": { "type": "string", "minLength": 1 },
+    "capabilities": { "type": "array", "items": { "type": "string" } },
+    "topicContributions": {},
+    "dependencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pluginId", "version"],
+        "properties": {
+          "pluginId": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "pattern": "^=[0-9]+\\.[0-9]+\\.[0-9]+$" }
+        }
+      }
+    },
+    "contributions": {},
+    "packageFormat": { "const": 1 }
+  }
+}

@@ -7,13 +7,19 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🔨️m
 import {frameworkOsViteArtifactInputsV1,frameworkOsViteArtifactPathsV1} from "../../../../../🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
 import { repositoryCachePartitionRootV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {readBuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import { receiveScriptProcessInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { createRequestedIssuedResourceControlV1,receiveScriptProcessInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BundleScript, ScriptRouter } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { serveVite } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
 import { playgroundCompositionPathV1 } from "../../../../../🔌️plugin/📇️registry/🎮️playground/🧩️composition/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
+import {withDevLocalHubSessionV1} from "../../../../../🧑‍💻dev/🚀️local-hub/🎫️session/🟦️.ts";
+import {loadDevContribution} from "../../../../../🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
+import {resolvePlaygroundFilter} from "../../../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
+import {issuedWgpuScopePluginV1,liveWgpuScopeReaderV1,receivedWgpuScopeReaderV1} from "./🎫️issued-scope/🟦️.ts";
+import { blockUnscopedWgpuModuleRelayV1 } from "./🎫️issued-scope/🛑️relay/🟦️.ts";
+import {createScopedTrustedModuleProxyV1} from "../../../../../🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
 
 /** 🌐️ Owns one browser listener consuming build-completed WGPU artifacts. */
 export class ServeScript extends BundleScript {
@@ -48,6 +54,7 @@ export class ServeScript extends BundleScript {
       else throw new Error("Unknown browser server option: " + args[index]);
     }
     if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error("Select an explicit browser listener port");
+    const allowForwardedLoopback = process.env.DEVCONTAINER === "true" && host === "0.0.0.0";
     process.env.S_OS_PORT = String(port);
     process.env.SEMIO_PLUGIN = variant;
     process.env.SEMIO_RENDERER = "wgpu";
@@ -66,16 +73,61 @@ export class ServeScript extends BundleScript {
       const liveRenderer = !prepared && runSourceRenderer !== undefined ? rendererWasmPublicationV1(products, {version:1,owner:"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",mode,sourceDigest:runSourceRenderer.sourceDigest}).directory : undefined;
       const artifactInputs = liveRenderer ? inputs.map(row => row.path === paths.renderer.directory ? {...row,path:liveRenderer} : row) : prepared ? inputs.map(row => ({...row,path:row.path === paths.fonts ? fonts! : row.path === paths.renderer.directory ? renderer! : row.path})) : inputs;
       const expectedArtifactDigests = liveRenderer && runSourceRenderer?.rendererDigests ? new Map([[liveRenderer,runSourceRenderer.rendererDigests]]) : undefined;
+      const serve = async (issued?: {readScope:Awaited<ReturnType<typeof receivedWgpuScopeReaderV1>>;hubOrigin:string;signal:AbortSignal}, restrictModules = issued !== undefined) => {
+      const readScope=issued?(signal:AbortSignal)=>issued.readScope(AbortSignal.any([signal,issued.signal])):undefined;
+      const proxy=issued&&readScope?createScopedTrustedModuleProxyV1({hubOrigin:issued.hubOrigin,uiOrigin:`http://127.0.0.1:${port}`,readScope}):undefined;
       await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode, artifactInputs, ...(expectedArtifactDigests ? {expectedArtifactDigests} : {}), root: import.meta.dirname, config: composition, configLoader: "native", compilerPolicy: "projected-no-optimizer", projectArtifactConfig: async capture => {
         const module = await import(pathToFileURL(composition).href);
+        let projected;
         if (prepared) {
           requireReceivedPlaygroundCutControlV1(this.invocation, prepared.cut, prepared.control);
           if (typeof module.createPreparedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project the held source cut");
-          return module.createPreparedWgpuConfigurationV1(capture, variant, {workspace:this.repoRoot,executionRoot:prepared.executionRoot,sourceDigest:identity!.sourceDigest,fontsRoot:fonts!,rendererRoot:renderer!});
+          projected=module.createPreparedWgpuConfigurationV1(capture, variant, {workspace:this.repoRoot,executionRoot:prepared.executionRoot,sourceDigest:identity!.sourceDigest,fontsRoot:fonts!,rendererRoot:renderer!});
+        } else {
+          if (typeof module.createCapturedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project its admitted artifact roots");
+          projected=module.createCapturedWgpuConfigurationV1(capture, variant, liveRenderer);
         }
-        if (typeof module.createCapturedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project its admitted artifact roots");
-        return module.createCapturedWgpuConfigurationV1(capture, variant, liveRenderer);
-      }, host, port, signal: AbortSignal.any([this.invocation.control.signal, controller.signal,...prepared ? [prepared.control.signal] : []]), ready: url => console.log("WGPU browser ready: " + url + "?plugin=" + variant) });
+        if (!restrictModules) return projected;
+        const scoped = issued && proxy && readScope ? [issuedWgpuScopePluginV1(`http://127.0.0.1:${port}`, issued.hubOrigin, readScope, proxy, issued.signal, allowForwardedLoopback)] : [];
+        return { ...projected, plugins: [blockUnscopedWgpuModuleRelayV1(), ...scoped, ...(projected.plugins ?? [])] };
+      }, host, port, signal: AbortSignal.any([this.invocation.control.signal, controller.signal,...prepared ? [prepared.control.signal] : [],...issued?[issued.signal]:[]]), ready: url => console.log("WGPU browser ready: " + url + "?plugin=" + variant) });
+      };
+      if(host==="127.0.0.1" || allowForwardedLoopback){
+        const contribution=loadDevContribution(sourceWorkspace,resolvePlaygroundFilter(variant));
+        const request={localOnly:process.env.S_LOCAL_ONLY==="1"||process.env.S_LOCAL_ONLY==="true",...(process.env.S_HUB_URL?{hubUrl:process.env.S_HUB_URL}:{}),...(contribution?.localHub?{provider:contribution.localHub}:{})};
+        const restrictOnFallback = request.localOnly || request.hubUrl !== undefined || request.provider !== undefined;
+        const owner=prepared?.control??scriptCompilerAdmissionControlV1(this.invocation,"wgpu:hub-session",0);
+        const joinAbort=new AbortController();
+        const timer=setTimeout(()=>joinAbort.abort(Error("WGPU Hub join timed out")),1500);
+        const joinControl=createRequestedIssuedResourceControlV1(owner,0,AbortSignal.any([joinAbort.signal,controller.signal]));
+        let joined=false;
+        try {
+          await withDevLocalHubSessionV1(this.invocation,joinControl,request,async(hub,phase)=>{
+            joined=true;
+            clearTimeout(timer);
+            if (!hub) return serve(undefined, restrictOnFallback);
+            let origin:URL;
+            try { origin=new URL(hub.hubUrl); } catch { return serve(undefined, true); }
+            if(origin.origin!==hub.hubUrl||(origin.protocol!=="https:"&&(origin.protocol!=="http:"||!["127.0.0.1","[::1]","localhost"].includes(origin.hostname))))return serve(undefined, true);
+            let readScope;
+            try {
+              const deadline=AbortSignal.timeout(1500);
+              readScope=prepared
+                ? await receivedWgpuScopeReaderV1(this.invocation,variant,prepared.cut,prepared.control,deadline)
+                : await liveWgpuScopeReaderV1(this.repoRoot,this.invocation,variant,phase,deadline);
+            } catch(error) {
+              if(phase.signal.aborted)throw error;
+              return serve(undefined, true);
+            }
+            return serve({readScope,hubOrigin:hub.hubUrl,signal:phase.signal});
+          });
+        } catch(error) {
+          if(!joined&&joinAbort.signal.aborted&&!owner.signal.aborted&&!controller.signal.aborted)await serve(undefined, restrictOnFallback);
+          else throw error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }else await serve();
     } finally { process.off("SIGINT", cancel); process.off("SIGTERM", cancel); }
   }
 }

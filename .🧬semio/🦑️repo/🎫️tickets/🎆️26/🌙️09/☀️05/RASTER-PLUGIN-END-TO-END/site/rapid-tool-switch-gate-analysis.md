@@ -1,0 +1,7 @@
+# Rapid tool switching release gate
+
+The current host records the live transition verdict at pointer-down in data-utility-input and blocks the event if the scene and selected tool disagree or the input is pending. The editor also cancels an already-admitted gesture on move or release if the utility generation or revision changed. A false blocked value at pointer-down therefore does not imply a committed stroke; cancellation may occur later.
+
+The mounted release harness has no public terminal gesture result or dispatch-settlement witness distinguishing a safely cancelled gesture from an accepted stroke still awaiting its image publication. The existing drawing gate waits for an image key only after a settled gesture; that wait would time out on a valid mid-gesture cancellation. Conversely, sleeping before exporting and treating unchanged pixels as cancellation could falsely pass a delayed wrong-tool stroke. The exact Undo/Redo assertion is likewise ambiguous until the edit is known to have settled. No deterministic rapid-switch release test was added.
+
+A durable gate needs an observed terminal result correlated to the pointer gesture (blocked, cancelled, or submitted and acknowledged) and an image/history witness tied to that submission. Then use an opaque nonuniform fixture: Brush → Eraser immediately followed by a real drag must either terminate without edits or reduce alpha; Pencil immediately followed by a drag must never reduce alpha, with exact Undo/Redo after acknowledgement. No new browser session or build was started.

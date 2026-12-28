@@ -1,0 +1,80 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "browser-store-lane",
+  "new-drawing",
+  "browser-store-library"
+ ],
+ "complete": true,
+ "note": "Images pinned before the archive names them, second tab told on opening, site update waits, local documents bind to the browser store",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "import { ARCHIVE_REFUSAL_HEADER_V1, browserArchiveLaneV1 } from \"../../../🌐️browser-store/🛤️archive-lane/🟦️.ts\";\nimport { atomicHubRows } from \"../../📦️atomic-hub-group/🚿️queue/🟦️.ts\";\nimport { noteFolderImages, writeFolderImages } from \"../🫧️images/🟦️.ts\";\n",
+   "replace": "import { ARCHIVE_REFUSAL_HEADER_V1, browserArchiveLaneV1 } from \"../../../🌐️browser-store/🛤️archive-lane/🟦️.ts\";\nimport { keepBrowserImagesV1 } from \"../../../🌐️browser-store/🫧️images/🟦️.ts\";\nimport { atomicHubRows } from \"../../📦️atomic-hub-group/🚿️queue/🟦️.ts\";\nimport { noteFolderImages, writeFolderImages, folderImageBlobs, folderImageLines } from \"../🫧️images/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array): Promise<BinaryFetchTimeoutResponse> {\n  if (binding.kind === \"browser\") return browserArchiveLaneV1().request(binding.key ?? state.config.documentId, archive === undefined ? undefined : { method: \"PUT\", body: archive });\n",
+   "replace": "export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array, references: readonly string[] = []): Promise<BinaryFetchTimeoutResponse> {\n  if (binding.kind === \"browser\") return browserArchiveLaneV1().request(binding.key ?? state.config.documentId, archive === undefined ? undefined : { method: \"PUT\", body: archive, schema: state.config.schema, references });\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "export async function writeFolder(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array): Promise<void> {\n",
+   "replace": "export async function writeFolder(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, references: readonly string[] = []): Promise<void> {\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "  const response = await archiveRequest(state, binding, bytes);\n",
+   "replace": "  const response = await archiveRequest(state, binding, bytes, references);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      }\n      if (binding.kind === \"folder\") await writeFolderImages(state, state.docAbort.signal);\n      await writeFolder(state, binding, write.archive);\n",
+   "replace": "      }\n      let references: readonly string[] = [];\n      if (binding.kind === \"folder\") await writeFolderImages(state, state.docAbort.signal);\n      else references = await keepBrowserImagesV1(folderImageBlobs, binding.key ?? state.config.documentId, folderImageLines(state), state.docAbort.signal);\n      await writeFolder(state, binding, write.archive, references);\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? \"folder-write-failed\" } });\n",
+   "replace": "      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? (binding.kind === \"folder\" ? \"folder-write-failed\" : (error as { code?: string }).code === \"storage.full\" ? \"browser-quota\" : \"browser-failed\") } });\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts",
+   "find": "  return held;\n}\n",
+   "replace": "  return held;\n}\n\n/** 🧷️ The blob store these images live in. */\nexport const folderImageBlobs = store;\n\n/** 🧾️ Every reference line remembered for `document`. */\nexport function folderImageLines(document: object): readonly string[] {\n  const held = imagesOf(document);\n  return [...held.lines, ...held.archive];\n}\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️program-retirement/🧹️unload/🟦️.tsx",
+   "find": "import { deriveSavedStateV1 } from \"../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts\";\nimport { useBeforeUnloadGuardV1 } from \"../../🚪️close-guard/🟦️.tsx\";\n",
+   "replace": "import { deriveSavedStateV1 } from \"../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts\";\nimport { useHeldUpdateV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { useBeforeUnloadGuardV1 } from \"../../🚪️close-guard/🟦️.tsx\";\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️program-retirement/🧹️unload/🟦️.tsx",
+   "find": "  return blocked;\n",
+   "replace": "  useHeldUpdateV1(blocked, Object.values(port.statuses).find(status => status.writeFailure !== undefined)?.writeFailure);\n  return blocked;\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
+   "find": "import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, type DocumentOpeningReference } from \"../../🧭️opening/🟦️.ts\";\nimport { documentOpeningDeadlineMs } from \"@semio-tech/framework/browser-bundle/child/schema\";\n",
+   "replace": "import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, type DocumentOpeningReference } from \"../../🧭️opening/🟦️.ts\";\nimport { readViteSEnv } from \"../../🔐️identity-binding/🟦️.ts\";\nimport { shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { documentOpeningDeadlineMs } from \"@semio-tech/framework/browser-bundle/child/schema\";\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
+   "find": "        dataDir: hubEnv?.dataDir,\n        surface: targetSession.app.dialect ? canonicalSurfaceId(targetSession.app.dialect, targetSession.app.role) : undefined,\n",
+   "replace": "        dataDir: hubEnv?.dataDir,\n        browserStore: shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")),\n        surface: targetSession.app.dialect ? canonicalSurfaceId(targetSession.app.dialect, targetSession.app.role) : undefined,\n"
+  }
+ ]
+}

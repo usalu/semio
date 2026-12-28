@@ -1,0 +1,20 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/process/artifacts/native-build/component-product/v1",
+ "title": "A finished component reused by the digest of everything it was built from",
+ "definitions": {
+  "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+  "Meta": { "type": "object", "additionalProperties": false, "required": ["provenance"], "properties": { "provenance": { "$ref": "#/definitions/Provenance" } } },
+  "Provenance": { "type": "object", "additionalProperties": false, "required": ["root", "leaves", "sourceTreeDigest", "sources", "units"], "properties": { "root": { "$ref": "#/definitions/Sha256" }, "leaves": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Sha256" } }, "sourceTreeDigest": { "$ref": "#/definitions/Sha256" }, "sources": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 2 } }, "units": { "type": "integer", "minimum": 1 } } },
+  "Policy": { "const": { "version": 1, "kind": "component", "wasm": "component.wasm", "facts": { "listing": "listing ", "tree": "tree ", "absent": "present " }, "ignored": [".DS_Store", ".git", ".cache", "node_modules", "target", "__pycache__"], "declarations": ["Cargo.toml", "Cargo.lock"], "scriptOutputs": ["run/stdout", "output"], "environment": ["^RUSTFLAGS$", "^CARGO_ENCODED_RUSTFLAGS$", "^CARGO_BUILD_RUSTFLAGS$", "^CARGO_PROFILE_", "^CARGO_TARGET_WASM32_", "^SEMIO_BUILD_MODE$"] } },
+  "Messages": { "const": {
+   "hit": { "en": "found {name}, all inputs unchanged", "de": "{name} gefunden, alle Eingaben unverändert" },
+   "unknown": { "en": "compiling, never stored", "de": "wird übersetzt, noch nie gespeichert" },
+   "changed": { "en": "compiling, {name} differs", "de": "wird übersetzt, {name} ist anders" },
+   "damaged": { "en": "compiling, the stored {name} is damaged", "de": "wird übersetzt, das gespeicherte {name} ist beschädigt" },
+   "kept": { "en": "stored as {name}", "de": "als {name} gespeichert" },
+   "unscanned": { "en": "not stored: what the build script of {name} reads cannot be told", "de": "nicht gespeichert: was das Build-Skript von {name} liest, lässt sich nicht feststellen" },
+   "moved": { "en": "not stored: {name} changed after it was compiled", "de": "nicht gespeichert: {name} wurde nach dem Übersetzen geändert" }
+  } }
+ }
+}

@@ -1,0 +1,205 @@
+[
+  {
+    "name": "withdrawn resident and independent replacement",
+    "selected": [
+      "withdrawn",
+      "healthy"
+    ],
+    "available": [
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "withdrawn",
+        []
+      ]
+    ],
+    "versionInvalid": [],
+    "failed": [
+      "withdrawn"
+    ],
+    "admitted": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "missing candidate keeps incumbent prerequisites and their selected dependents",
+    "selected": [
+      "broken",
+      "healthy",
+      "shared",
+      "independent"
+    ],
+    "available": [
+      [
+        "broken",
+        [
+          "missing"
+        ]
+      ],
+      [
+        "healthy",
+        [
+          "shared"
+        ]
+      ],
+      [
+        "shared",
+        []
+      ],
+      [
+        "independent",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "broken",
+        [
+          "shared"
+        ]
+      ]
+    ],
+    "versionInvalid": [],
+    "failed": [
+      "broken"
+    ],
+    "admitted": [
+      "independent"
+    ]
+  },
+  {
+    "name": "cyclic branch leaves independent prerequisite chain",
+    "selected": [
+      "cycle",
+      "healthy"
+    ],
+    "available": [
+      [
+        "cycle",
+        [
+          "helper"
+        ]
+      ],
+      [
+        "helper",
+        [
+          "cycle"
+        ]
+      ],
+      [
+        "healthy",
+        [
+          "base"
+        ]
+      ],
+      [
+        "base",
+        []
+      ]
+    ],
+    "resident": [],
+    "versionInvalid": [],
+    "failed": [
+      "cycle"
+    ],
+    "admitted": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "version failure leaves unrelated owner",
+    "selected": [
+      "outdated",
+      "healthy"
+    ],
+    "available": [
+      [
+        "outdated",
+        [
+          "base"
+        ]
+      ],
+      [
+        "base",
+        []
+      ],
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "resident": [],
+    "versionInvalid": [
+      "outdated"
+    ],
+    "failed": [
+      "outdated"
+    ],
+    "admitted": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "an invalid nonselected prerequisite excludes its selected consumer",
+    "selected": [
+      "team",
+      "healthy"
+    ],
+    "available": [
+      [
+        "team",
+        [
+          "behind"
+        ]
+      ],
+      [
+        "behind",
+        [
+          "missing"
+        ]
+      ],
+      [
+        "healthy",
+        []
+      ]
+    ],
+    "resident": [],
+    "versionInvalid": [],
+    "failed": [
+      "team"
+    ],
+    "admitted": [
+      "healthy"
+    ]
+  },
+  {
+    "name": "valid groups preserve original preference order",
+    "selected": [
+      "zeta",
+      "alpha"
+    ],
+    "available": [
+      [
+        "zeta",
+        []
+      ],
+      [
+        "alpha",
+        [
+          "zeta"
+        ]
+      ]
+    ],
+    "resident": [],
+    "versionInvalid": [],
+    "failed": [],
+    "admitted": [
+      "zeta",
+      "alpha"
+    ]
+  }
+]

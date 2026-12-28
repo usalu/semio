@@ -1,0 +1,30 @@
+{
+ "plan": "colour and stroke width paint while their value is held",
+ "owner": "a063",
+ "after": [
+  "inspector-live-effects"
+ ],
+ "complete": true,
+ "note": "The same press as inspector-live-effects for fillColor, strokeColor and strokeWidth. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "\"textPathStartOffset\" | \"opacity\" |",
+   "replace": "\"textPathStartOffset\" | \"fillColor\" | \"strokeColor\" | \"strokeWidth\" | \"opacity\" |"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/🔣️.json",
+   "find": "\"held\": [\"opacity\",",
+   "replace": "\"held\": [\"fillColor\", \"strokeColor\", \"strokeWidth\", \"opacity\","
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn a_held_opacity_paints_without_writing_and_releases_as_one_edit() {",
+   "replace": "#[semio_framework_async_macros::async_test]\nasync fn a_held_colour_or_stroke_width_paints_without_writing_and_releases_as_one_edit() {\n    for (field, first, last) in [(\"fillColor\", \"#00ff00\", \"#0000ff\"), (\"strokeColor\", \"#00ff00\", \"#0000ff\"), (\"strokeWidth\", \"4\", \"8\")] {\n        a_press_paints_then_writes_once_or_not_at_all(field, first, last).await;\n    }\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn a_held_opacity_paints_without_writing_and_releases_as_one_edit() {"
+  }
+ ]
+}

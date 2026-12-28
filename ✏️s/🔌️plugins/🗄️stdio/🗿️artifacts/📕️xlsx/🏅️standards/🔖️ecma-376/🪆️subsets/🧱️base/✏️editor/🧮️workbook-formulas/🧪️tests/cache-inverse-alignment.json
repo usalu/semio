@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "name": "matching",
+      "xml": "<c r=\"A1\" t=\"n\" s=\"2\"><f>1+1</f><v>2</v></c>",
+      "removeType": true,
+      "order": [
+        "r",
+        "s"
+      ],
+      "removed": [
+        "t"
+      ],
+      "child": 1,
+      "valid": true
+    },
+    {
+      "name": "reordered",
+      "xml": "<c r=\"A1\" t=\"n\" s=\"2\"><f>1+1</f><v>2</v></c>",
+      "removeType": true,
+      "order": [
+        "s",
+        "r"
+      ],
+      "removed": [
+        "t"
+      ],
+      "child": 1,
+      "valid": false
+    },
+    {
+      "name": "wrong-child",
+      "xml": "<c r=\"A1\" t=\"n\" s=\"2\"><f>1+1</f><v>2</v></c>",
+      "removeType": true,
+      "order": [
+        "r",
+        "s"
+      ],
+      "removed": [
+        "t"
+      ],
+      "child": 0,
+      "valid": false
+    },
+    {
+      "name": "missing-type",
+      "xml": "<c r=\"A1\" t=\"n\" s=\"2\"><f>1+1</f><v>2</v></c>",
+      "removeType": true,
+      "order": [
+        "r",
+        "s"
+      ],
+      "removed": [],
+      "child": 1,
+      "valid": false
+    },
+    {
+      "name": "preserved-type",
+      "xml": "<c r=\"A1\" t=\"n\" s=\"2\"><f>1+1</f><v>2</v></c>",
+      "removeType": false,
+      "order": null,
+      "removed": null,
+      "child": 1,
+      "valid": true
+    }
+  ]
+}

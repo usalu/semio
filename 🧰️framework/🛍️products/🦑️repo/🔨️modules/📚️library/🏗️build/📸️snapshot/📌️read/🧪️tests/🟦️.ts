@@ -9,7 +9,7 @@ import residentSchema from "../../../🏡️resident/🧬️schema/🔣️.json"
 import {createGraphPlannerPortV1} from "../../../🏡️resident/🔌️ports/🧭️plan/🟨️.mjs";
 import {shareKeyV1,sliceWorkerEnvironmentV1} from "../../../🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
-import {snapshotKeyV1,snapshotReadHeldV1,snapshotPlanRootsV1,snapshotWorkerV1} from "../🟦️.ts";
+import {snapshotKeyV1,snapshotReadHeldV1,snapshotPlanRootsV1,snapshotWorkerV1,snapshotRefresherSetV1,snapshotRefreshV1} from "../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),oracle=JSON.parse(Bun.spawnSync(["python3","-I",join(here,"🐍️.py"),join(here,"🔣️.json")]).stdout.toString()) as {workers:Record<string,{root:string;sourceRoot:string|null}>;keys:Record<string,string>;bindings:Record<string,{root:string;snapshot:boolean}>};
 const base=mkdtempSync(join(tmpdir(),"snapshot-read-")),live=realpathSync(base)+"/live",lane=realpathSync(base)+"/lane",other=realpathSync(base)+"/other",main=realpathSync(base)+"/main";
@@ -86,3 +86,11 @@ test("plans of different snapshots start their loads at once and never wait for 
 });
 
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
+
+test("refresh passes the active request environment to the receipt owner",async()=>{
+ const environment={SEMIO_SOURCE_SNAPSHOT_RECEIPT:receiptFile,SEMIO_SCRIPT_PROCESS_INVOCATION:"issued-parent"},controller=new AbortController();
+ let seen:unknown;
+ snapshotRefresherSetV1(receiptFile,async(signal,actual)=>{seen={signal,actual};return {digest:fixture.digest,root:lane};});
+ try{expect(await snapshotRefreshV1(environment,controller.signal)).toEqual({digest:fixture.digest,root:lane});expect(seen).toEqual({signal:controller.signal,actual:environment});}
+ finally{snapshotRefresherSetV1(receiptFile,undefined);}
+});

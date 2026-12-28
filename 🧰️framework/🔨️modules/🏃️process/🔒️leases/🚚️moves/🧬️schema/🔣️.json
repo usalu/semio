@@ -1,0 +1,231 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Guarded move of partition content",
+ "description": "EN: Content of a cache partition moves only while the shared check `partitionUseV1` answers free before and after the move. DE: Inhalt einer Cache-Partition wird nur verschoben, solange die gemeinsame Prüfung `partitionUseV1` vor und nach dem Verschieben frei antwortet.",
+ "definitions": {
+  "OriginForm": {
+   "const": {
+    "version": 1,
+    "suffix": ".origin.json",
+    "causes": [
+     "stray-write",
+     "torn-receiver",
+     "unpublished-birth",
+     "emergency"
+    ]
+   }
+  },
+  "OriginNote": {
+   "description": "EN: The note beside a set-aside folder, `<folder>.origin.json`: which step set it aside, why, from which partition of the cache policy (left out where that is not known) and when. DE: Die Notiz neben einem beiseitegelegten Ordner: welcher Schritt ihn beiseitegelegt hat, warum, aus welcher Partition der Cache-Richtlinie (fehlt, wo das nicht bekannt ist) und wann.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "step",
+    "cause",
+    "atMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "step": {
+     "type": "string",
+     "minLength": 1
+    },
+    "cause": {
+     "enum": [
+      "stray-write",
+      "torn-receiver",
+      "unpublished-birth",
+      "emergency"
+     ]
+    },
+    "partition": {
+     "type": "string",
+     "minLength": 1
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Holder": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "by",
+    "path"
+   ],
+   "properties": {
+    "by": {
+     "enum": [
+      "open-file",
+      "working-directory",
+      "lock",
+      "lease",
+      "recent-write"
+     ]
+    },
+    "path": {
+     "type": "string"
+    },
+    "pid": {
+     "type": "integer"
+    },
+    "command": {
+     "type": "string"
+    },
+    "ageMs": {
+     "type": "integer"
+    }
+   }
+  },
+  "Use": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "free",
+      "in-use",
+      "unknown"
+     ]
+    },
+    "holders": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/definitions/Holder"
+     }
+    },
+    "reason": {
+     "type": "string"
+    }
+   }
+  },
+  "Lease": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "own",
+    "leases",
+    "state"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "own": {
+     "type": "boolean"
+    },
+    "leases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "resource",
+       "open",
+       "tickets"
+      ],
+      "properties": {
+       "resource": {
+        "type": "string"
+       },
+       "open": {
+        "type": "array",
+        "items": {
+         "type": [
+          "integer",
+          "string"
+         ]
+        }
+       },
+       "tickets": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     }
+    },
+    "state": {
+     "enum": [
+      "free",
+      "in-use"
+     ]
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "answers",
+    "taken",
+    "calls",
+    "moved"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "answers": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 2,
+     "items": {
+      "$ref": "#/definitions/Use"
+     }
+    },
+    "taken": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "own": {
+     "type": "string"
+    },
+    "noLooseFiles": {
+     "type": "boolean"
+    },
+    "backFails": {
+     "type": "boolean"
+    },
+    "calls": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "move",
+       "back"
+      ]
+     }
+    },
+    "moved": {
+     "type": "boolean"
+    },
+    "key": {
+     "type": "string"
+    },
+    "values": {
+     "type": "object"
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

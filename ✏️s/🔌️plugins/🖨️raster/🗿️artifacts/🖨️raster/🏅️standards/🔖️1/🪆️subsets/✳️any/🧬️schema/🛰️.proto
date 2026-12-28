@@ -3,6 +3,7 @@ syntax = "proto3";
 package semio.s.raster.raster.artifact;
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto";
+import "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🛰️.proto";
 import "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🛰️.proto";
 
 enum RasterBlendMode {
@@ -92,6 +93,8 @@ message RasterLayerPixel {
   bool locked = 11;
   bool clipping = 12;
   optional semio.s.raster.content.v1.RasterLayerContent content = 13;
+  optional semio.framework.pixels.layer_style.v1.LayerStyle style = 14;
+  bool alpha_locked = 15;
 }
 
 message RasterLayerGroup {
@@ -105,6 +108,7 @@ message RasterLayerGroup {
   repeated RasterLayerNode children = 8;
   bool locked = 9;
   bool clipping = 10;
+  optional semio.framework.pixels.layer_style.v1.LayerStyle style = 11;
 }
 
 message RasterParamEntry { string key = 1; semio.framework.value.DslValue value = 2; }

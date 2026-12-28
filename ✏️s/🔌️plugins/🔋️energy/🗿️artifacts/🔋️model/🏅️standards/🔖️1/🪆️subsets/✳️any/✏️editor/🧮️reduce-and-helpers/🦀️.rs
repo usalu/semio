@@ -228,7 +228,7 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             return Ok(emit);
         }
         EnergyModelEditorCommand::ReadWeatherStation => return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state)),
-        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => return Ok(Emit { ephemeral_writes: simulation::epw_binding::station_writes(windows, station), ..Default::default() }),
+        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => return Ok(Emit { ephemeral_writes: simulation::epw_binding::current_station_writes(windows, station, doc.snapshot.weather_link.get().as_ref()), ..Default::default() }),
         EnergyModelEditorCommand::OpenWeatherFile => return Ok(doc.snapshot.weather_link.get().as_ref().map_or_else(Emit::default, simulation::epw_binding::open_emit)),
         EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format, locale)?)),
         EnergyModelEditorCommand::ExportSurfaceResults { format } => {

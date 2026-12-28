@@ -12,6 +12,11 @@ import { Matrix3, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { beginActiveInput, readActiveInput, WindowActiveUtilityContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { Paint2dHost } from "../../🟦️.tsx";
+import { HELD_PRESS_RESYNC_MS } from "../../🚦️held-press/🟦️.ts";
+import { TransientNoticePortContext } from "../../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+import { createToolRegistersV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { focusedProgramKeyV1 } from "../../../🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
 import { invokeProgramInputV1, withDeclaredCommandAddressV1 } from "../../../🏛️ShellHost/📨️program-invocation/🟦️.ts";
 import type { ShellInputActionV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import type { RasterWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
@@ -287,6 +292,61 @@ it("blocks Navigator recenter while its Pan projection is pending", async () => 
   input.setPointerCapture = () => {}; input.hasPointerCapture = () => false;
   await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 })); });
   expect(actions).toEqual([]);
+});
+
+
+it("delivers a Navigator press held for a pending tool once that tool has settled", async () => {
+  await uiI18n.changeLanguage("en");
+  const actions: any[] = [];
+  let pending = true;
+  const scene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
+  const register = { surfaceId: "navigator", utilityId: null, read: () => ({ value: null, generation: 1, revision: 1, pending }) };
+  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "navigator", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} /></WindowActiveUtilityContext.Provider>);
+  const input = view.getByRole("application", { name: "Raster navigator" });
+  input.setPointerCapture = () => {}; input.hasPointerCapture = () => false;
+  await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 })); });
+  expect(actions).toEqual([]);
+  pending = false;
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 64)); });
+  expect(actions.map(action => action.action)).toContain("recenterComposite");
+});
+
+
+it("keeps an unfocused primary window of a host paintable while a spawned program has the focus", async () => {
+  await uiI18n.changeLanguage("en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const tools = createToolRegistersV1();
+  const primary = tools.forApp(focusedProgramKeyV1({ pluginId: "raster", appId: "editor", instanceId: 1, spawnedId: null }));
+  const spawned = tools.forApp(focusedProgramKeyV1({ pluginId: "raster", appId: "editor", instanceId: 2, spawnedId: "space-2" }));
+  const idle = { read: () => ({ value: null, generation: 0 }) };
+  const notices: string[] = [];
+  const scene = { documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "composite" as const };
+  const show = (published: string) => {
+    const readers = windowInputReadersV1(idle, primary);
+    return <TransientNoticePortContext.Provider value={message => { notices.push(message); }}><WindowActiveUtilityContext.Provider value={{ surfaceId: "primary", utilityId: null, read: readers.readWindowUtility, readTool: readers.readTool }}><Paint2dHost node={{ type: "componentScene", surfaceId: "primary", controllerId: "raster", componentKind: "paint2d", paint2d: { ...scene, activeUtility: published } }} onAction={() => {}} /></WindowActiveUtilityContext.Provider></TransientNoticePortContext.Provider>;
+  };
+  const view = render(show("paintEraser"));
+  const host = view.container.querySelector<HTMLElement>('[data-surface-id="primary"]')!;
+  const input = view.getByRole("application", { name: "Image editor" });
+  let delivered = 0;
+  input.addEventListener("pointerdown", () => { delivered += 1; });
+  input.setPointerCapture = () => {};
+  const press = async () => { await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0 })); }); };
+  spawned.write("paintBrush", null);
+  await press();
+  expect(delivered, "a register nobody chose never gates").toBe(1);
+  primary.write("paintPencil", null);
+  view.rerender(show("paintEraser"));
+  await press();
+  expect(delivered).toBe(1);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, HELD_PRESS_RESYNC_MS + 100)); });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  expect(delivered, "the press is kept and delivered").toBe(2);
+  expect(host.dataset.sceneUtility).toBe("paintPencil");
+  expect(notices).toEqual(["The canvas had not switched to your tool yet; it uses it now."]);
+  view.rerender(show("paintPencil"));
+  expect(host.dataset.sceneUtility).toBe("paintPencil");
 });
 
 

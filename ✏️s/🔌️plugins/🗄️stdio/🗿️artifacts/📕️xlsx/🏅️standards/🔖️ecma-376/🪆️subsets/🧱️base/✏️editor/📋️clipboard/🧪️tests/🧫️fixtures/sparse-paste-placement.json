@@ -1,0 +1,53 @@
+[
+  {
+    "name": "distant rows in reverse order",
+    "cells": [
+      "rId1!B16390",
+      "rId1!B5"
+    ],
+    "position": [
+      1,
+      5,
+      0
+    ],
+    "untouched": [
+      1,
+      16390
+    ],
+    "copyError": "the selection exceeds 16384 cells"
+  },
+  {
+    "name": "distant columns with a row span",
+    "cells": [
+      "rId1!A8",
+      "rId1!XFD9"
+    ],
+    "position": [
+      0,
+      8,
+      0
+    ],
+    "untouched": [
+      16383,
+      9
+    ],
+    "copyError": "the selection exceeds 16384 cells"
+  },
+  {
+    "name": "disjoint at the copy limit",
+    "cells": [
+      "rId1!C16388",
+      "rId1!C5"
+    ],
+    "position": [
+      2,
+      5,
+      0
+    ],
+    "untouched": [
+      2,
+      16388
+    ],
+    "copyError": "disjoint"
+  }
+]

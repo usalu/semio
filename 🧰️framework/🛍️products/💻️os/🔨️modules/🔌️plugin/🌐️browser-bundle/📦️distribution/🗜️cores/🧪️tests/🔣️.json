@@ -5,6 +5,20 @@
   "gzipExtraFlags": 2,
   "moduleHex": "0061736d010000000105016000017f0302010007070103616e7300000a06010400412a0b",
   "result": 42,
+  "grantedMemory": {
+    "moduleHex": "0061736d010000000503010001070a01066d656d6f72790200000503656e642a",
+    "patchedHex": "0061736d01000000050401010102070a01066d656d6f72790200000503656e642a",
+    "pageBytes": 65536,
+    "pages": 2,
+    "initialPages": 1,
+    "tooLargeHex": "0061736d010000000503010003",
+    "invalidLengthHex": "0061736d01000000050401000100",
+    "customHex": "2a"
+  },
+  "coreRouteCases": [
+    { "staticSite": true, "packedProbes": 0 },
+    { "staticSite": false, "packedProbes": 1 }
+  ],
   "boundedInput": {
     "sourceBytes": 32775,
     "chunkSizes": [16384, 16384, 7]

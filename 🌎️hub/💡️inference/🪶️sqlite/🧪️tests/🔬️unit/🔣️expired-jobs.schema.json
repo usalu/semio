@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "now",
+    "expiredRows",
+    "batchSize",
+    "cases"
+  ],
+  "properties": {
+    "now": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expiredRows": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "batchSize": {
+      "const": 16
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "expiry",
+          "cancelled"
+        ],
+        "properties": {
+          "phase": {
+            "enum": [
+              "accepted",
+              "running",
+              "cancelled"
+            ]
+          },
+          "expiry": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

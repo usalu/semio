@@ -1,0 +1,42 @@
+{
+  "nodes": [
+    { "parent": -1, "translation": [1, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "weights": [] },
+    { "parent": 0, "translation": [0, 2, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "weights": [] },
+    { "parent": 1, "translation": [0, 0, 3], "rotation": [0, 0.7071067811865476, 0, 0.7071067811865476], "scale": [2, 2, 2], "weights": [] },
+    { "parent": -1, "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "weights": [0.25, 0] }
+  ],
+  "clips": [
+    {
+      "id": "animation-0",
+      "name": "Mix",
+      "channels": [
+        { "node": 0, "path": "translation", "interpolation": "LINEAR", "times": [0, 1, 2], "values": [1, 0, 0, 3, 0, 0, 3, 4, 0] },
+        { "node": 1, "path": "rotation", "interpolation": "LINEAR", "times": [0, 1, 2], "values": [0, 0, 0, 1, 0, 0, -0.7071067811865476, -0.7071067811865476, 0, 0, 1, 0] },
+        { "node": 2, "path": "scale", "interpolation": "STEP", "times": [0.5, 1.5], "values": [1, 1, 1, 3, 3, 3] },
+        { "node": 2, "path": "translation", "interpolation": "CUBICSPLINE", "times": [0, 2], "values": [0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 2, 0, 2, 0, 3, 0, 0, 0] },
+        { "node": 3, "path": "weights", "interpolation": "LINEAR", "times": [0, 2], "values": [0.25, 0, 0.75, 1] }
+      ]
+    }
+  ],
+  "samples": [
+    { "time": 0, "node": 0, "translation": [1, 0, 0] },
+    { "time": 0.5, "node": 0, "translation": [2, 0, 0] },
+    { "time": 1.5, "node": 0, "translation": [3, 2, 0] },
+    { "time": 9, "node": 0, "translation": [3, 4, 0] },
+    { "time": 0.5, "node": 1, "rotation": [0, 0, 0.3826834323650898, 0.9238795325112867] },
+    { "time": 1.25, "node": 2, "scale": [1, 1, 1] },
+    { "time": 1.5, "node": 2, "scale": [3, 3, 3] },
+    { "time": 1, "node": 2, "translation": [1.25, -0.5, 3] },
+    { "time": 1, "node": 3, "weights": [0.5, 0.5] }
+  ],
+  "faults": [
+    { "name": "bad base64", "channel": 0, "set": { "times": { "f32": "!!!" } }, "code": "data" },
+    { "name": "half a float", "channel": 0, "set": { "values": { "f32": "AAA=" } }, "code": "data" },
+    { "name": "wrong value count", "channel": 0, "set": { "values": [1, 2, 3] }, "code": "length" },
+    { "name": "weights on a node without targets", "channel": 4, "set": { "node": 0 }, "code": "length" },
+    { "name": "times not increasing", "channel": 0, "set": { "times": [0, 1, 1] }, "code": "times" },
+    { "name": "missing node", "channel": 0, "set": { "node": 99 }, "code": "node" },
+    { "name": "unknown path", "channel": 0, "set": { "path": "colour" }, "code": "data" }
+  ],
+  "cycle": { "node": 0, "parent": 1 }
+}

@@ -1,0 +1,100 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧭️routing/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧭️routing/🟦️.ts
+@@ -10,14 +10,23 @@
+ 
+   assignShard(actorId: string): ShardSlot {
+     const existing = this.state.actorShard.get(actorId);
+-    if (existing !== undefined) return this.state.shards[existing]!;
+-    const roundRobinCount = this.state.shards.length - this.state.exclusiveIndices.size;
+-    let index = this.state.nextRoundRobin % Math.max(roundRobinCount, 1);
+-    while (this.state.exclusiveIndices.has(index)) index = (index + 1) % this.state.shards.length;
+-    this.state.nextRoundRobin = (this.state.nextRoundRobin + 1) % Math.max(roundRobinCount, 1);
+-    this.state.actorShard.set(actorId, index);
+-    this.state.shards[index]!.actorIds.add(actorId);
+-    return this.state.shards[index]!;
++    if (existing !== undefined) {
++      const slot = this.state.shards[existing]!;
++      if (!slot.available) throw slot.failure ?? new Error(`ShardClient: shard ${existing} is unavailable`);
++      return slot;
++    }
++    const regular = this.state.shards.filter((slot) => !this.state.exclusiveIndices.has(slot.index));
++    const start = this.state.nextRoundRobin % Math.max(regular.length, 1);
++    for (let offset = 0; offset < regular.length; offset++) {
++      const position = (start + offset) % regular.length;
++      const slot = regular[position]!;
++      if (!slot.available) continue;
++      this.state.nextRoundRobin = (position + 1) % regular.length;
++      this.state.actorShard.set(actorId, slot.index);
++      slot.actorIds.add(actorId);
++      return slot;
++    }
++    throw regular.find((slot) => slot.failure)?.failure ?? new Error("ShardClient: no available regular shard");
+   }
+ 
+   /** ▶️ design-runtime.md §1 `ShardTable::request_exclusive` — moves `actorId` onto one of the ≤2
+@@ -27,10 +36,14 @@
+    * caller must `checkpoint()` there and `activate()`+`restore()` on the returned exclusive shard. */
+   leaseExclusive(actorId: string, options?: { readonly force?: boolean }): number {
+     const already = this.state.actorShard.get(actorId);
+-    if (already !== undefined && this.state.exclusiveIndices.has(already)) return already;
++    if (already !== undefined && this.state.exclusiveIndices.has(already)) {
++      const slot = this.state.shards[already]!;
++      if (!slot.available) throw slot.failure ?? new Error(`ShardClient: shard ${already} is unavailable`);
++      return already;
++    }
+     for (const index of this.state.exclusiveIndices) {
+       const slot = this.state.shards[index]!;
+-      if (slot.actorIds.size === 0 || options?.force) {
++      if (slot.available && (slot.actorIds.size === 0 || options?.force)) {
+         const activation = this.state.actorActivations.get(actorId);
+         if (activation) activation.operationsAllowed = false;
+         this.hub.effects.abortOutstandingEffects(actorId);
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🔐️activation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🔐️activation/🟦️.ts
+@@ -74,6 +74,7 @@
+   index: number;
+   worker: ShardWorkerLike;
+   available: boolean;
++  failure?: Error;
+   readonly heartbeat: ShardHeartbeatState;
+   readonly pendingRequestIds: Set<string>;
+   readonly actorIds: Set<string>;
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
+@@ -29,12 +29,12 @@
+     const slot: ShardSlot = { index, worker, available: true, heartbeat: freshHeartbeatState(this.state.now()), pendingRequestIds: new Set(), actorIds: new Set() };
+     worker.onmessage = (event) => this.handleMessage(slot, event.data as InboundMessage);
+     worker.onerror = (error) => {
+-      if (this.state.shards[index] !== slot) return;
++      if (this.state.shards[index] !== slot || !slot.available) return;
+       const detail = describeShardWorkerError(error);
+       this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
+     };
+     worker.onmessageerror = (event) => {
+-      if (this.state.shards[index] !== slot) return;
++      if (this.state.shards[index] !== slot || !slot.available) return;
+       const detail = describeShardMessageError(index, event);
+       this.loseShard(slot, `shard ${index} worker crashed: ${detail}`);
+     };
+@@ -76,7 +76,12 @@
+       return;
+     }
+     if (message.kind === "trap") {
+-      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) {
++      if (message.actorId === "*" && message.activationGeneration === null) {
++        this.state.onActorTrap?.(message.actorId, message.message);
++        this.failShard(slot, new Error(message.message));
++        return;
++      }
++      if (this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) {
+         this.state.onActorTrap?.(message.actorId, message.message);
+         const dead = message.actorId === "*" ? undefined : this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration);
+         if (dead) this.hub.activations.bury(dead);
+@@ -182,6 +187,7 @@
+    * routed work immediately, not only after `rebuild()` runs. */
+   failShard(slot: ShardSlot, error: Error): void {
+     slot.available = false;
++    slot.failure = error;
+     for (const requestId of slot.pendingRequestIds) {
+       const entry = this.state.pending.get(requestId);
+       if (!entry) continue;

@@ -1,0 +1,9 @@
+# Retaining STEP source during IFC4.3 text edits
+
+The prototype uses the original validated Blob when the applied history is empty. With a text-only applied history, it derives the effective direct string or unset edits from the acknowledged change journal. Undo removes the corresponding applied edit and redo restores its admitted diff. The source reader locates arguments by exact entity identity and position. It consumes STEP strings and comments with the existing reader and uses original source offsets to keep surrounding spaces, layout, comments and line endings.
+
+The byte stitcher verifies each original token against the retained Blob, translates its UTF-16 position to UTF-8 bytes with bounded progress, and preserves an original UTF-8 BOM. Each changed token is emitted by the existing STEP value writer. Other active edit types, complex entity targets, or unresolved source slots use the validated document writer.
+
+The neutral vectors cover fake entity IDs inside comments, original argument comments, doubled apostrophe output, non-ASCII offsets, matching original slices, cancellation and applied undo/redo. Two core tests and 14 assertions passed in `20261227T071212627Z-44644-8hy6oa`. The expanded browser test showed that the old export changed original line endings and removed comments in `20261227T071212606Z-44643-ydl6vy`. The new browser path preserved every untouched byte while editing, undoing, redoing and restoring the draft in `20261227T071356212Z-49819-8c7i0r`; the same run verified structural, typed property, ordinary document and earlier proof regressions. Independent WebIFC 0.0.81 decoded both actual browser exports and confirmed only the wall Name field changed across 16 records in `20261227T071440177Z-52387-okd7hb`.
+
+The feature uses the existing prototype editing and export routes. Promotion is tracked in [the milestone](ifc-poc-milestone.md).

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import expectations from "./bim-browser-expectations.json" with { type: "json" };
+import scheduleRows from "./bim-schedule-rows.json" with { type: "json" };
 import { houseFormatMode, viewerOnlyMode, wasmTierOptionsV1 } from "./bim-smoke-mode.mjs";
 import { checkViewerAfterExportV1, openBcfExportV1, openPdfExportV1 } from "./bim-export-navigation.mjs";
 import { guestConsoleModeV1, guestConsolePrefixV1 } from "./bim-console-sample.mjs";
@@ -304,6 +305,19 @@ console.error = (...args) => {
     const progress = await page.evaluate(() => (performance.getEntriesByName("bim-scene-resource:bim.edit.section2d/section", "mark").at(-1) as PerformanceMark | undefined)?.detail as { received: number; total: number } | undefined);
     assert.ok(progress && progress.received > 0 && progress.received <= progress.total && progress.total > 128 * 1024, "Office Section did not transfer paged linework before mounting");
     console.log(`Office Section transferred at least ${progress.received} of ${progress.total} scene bytes before mounting`);
+  }
+  if (example === "house" || example === "office") {
+    const expectedRow = scheduleRows[example];
+    const schedule = page.locator(`[data-surface-id^="window:"][data-surface-id$='"bim-edit-schedule"]']`).first();
+    const listRow = schedule.locator(`[data-row-id=${JSON.stringify(expectedRow.scheduleId)}]`);
+    await listRow.waitFor({ timeout: 180000 });
+    assert.ok((await listRow.innerText()).includes(expectedRow.scheduleName), `Missing authored schedule ${expectedRow.scheduleName}`);
+    await listRow.getByRole("button", { name: /^(Show|Anzeigen)$/ }).click({ timeout: 30000 });
+    const item = schedule.locator(`[data-row-id=${JSON.stringify(expectedRow.rowId)}]`);
+    const name = item.getByRole("textbox", { name: "Name", exact: true });
+    await name.waitFor({ timeout: 180000 });
+    assert.equal(await name.inputValue(), expectedRow.rowName, `Schedule item ${expectedRow.rowId} did not render its authored name`);
+    console.log(`BIM ${example} schedule rendered ${expectedRow.rowId}: ${expectedRow.rowName}`);
   }
   console.log(`BIM editor rendered ${expected.name} with World, Plan, Section and Schedule`);
   if (process.env.BIM_SMOKE_VERIFY_CAMERA === "1") {

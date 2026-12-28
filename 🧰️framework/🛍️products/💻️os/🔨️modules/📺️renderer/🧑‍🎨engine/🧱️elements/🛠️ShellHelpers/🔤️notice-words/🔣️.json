@@ -1,0 +1,4 @@
+{
+  "schema": "semio.os.notice-words/v1",
+  "unworded": { "en": "Something went wrong. The details are in the console.", "de": "Etwas ist schiefgelaufen. Einzelheiten stehen in der Konsole." }
+}

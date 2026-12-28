@@ -1,3 +1,4 @@
+import type { WorldFloatBuffer, WorldIndexBuffer } from "../🔭️scene-schema/🟦️.ts";
 import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 // #region 🧲️Header
 /** 📏️ The React World3d modelling layer: annotations (dimension, angle, point marker, leader label) drawn at
@@ -153,10 +154,11 @@ export function world3dSubElementPaint(colors: { readonly select: string; readon
 //#endregion 🖍️Highlight
 
 //#region 🌡️Heatmap
+
 type HeatmapMeshData = {
-  readonly positions: readonly number[];
-  readonly indices: readonly number[];
-  readonly colors?: readonly number[];
+  readonly positions: WorldFloatBuffer;
+  readonly indices: WorldIndexBuffer;
+  readonly colors?: WorldFloatBuffer;
   readonly attributes?: Record<string, { readonly semantic: string }>;
 };
 

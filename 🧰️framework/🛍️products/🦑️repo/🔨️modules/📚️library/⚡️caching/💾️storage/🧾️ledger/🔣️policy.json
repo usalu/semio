@@ -2016,8 +2016,8 @@
       ".🧬semio"
     ],
     "reason": {
-      "en": "A cache root outside the checkout root: a tool ran from a member directory. Nothing reads it; the entries are removed once quiet and unheld.",
-      "de": "Eine Cache-Wurzel ausserhalb der Checkout-Wurzel: ein Werkzeug lief in einem Mitgliedsverzeichnis. Niemand liest sie; die Einträge werden entfernt, sobald sie ruhig und unbelegt sind."
+      "en": "A cache root outside the checkout root: a tool ran from a member directory. What lies there is named and never removed automatically.",
+      "de": "Eine Cache-Wurzel ausserhalb der Checkout-Wurzel: ein Werkzeug lief in einem Mitgliedsverzeichnis. Was dort liegt, wird benannt und nie automatisch entfernt."
     }
   }
 }

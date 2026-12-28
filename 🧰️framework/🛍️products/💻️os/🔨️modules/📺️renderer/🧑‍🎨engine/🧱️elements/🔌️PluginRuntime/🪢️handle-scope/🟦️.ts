@@ -128,7 +128,7 @@ export function createPluginHandleScope(pluginId: string, manifest: KernelPlugin
 
 /** 🗂️ Phase 3 of {@link loadPluginModule}: the instance table — resolving an instance id to its actor, releasing every
  * per-instance map when it goes, and submitting a turn on its behalf. */
-export function createInstanceTable(scope: PluginHandleScope) {
+export function createInstanceTable(scope: PluginHandleScope, onInstanceReleased?: () => void) {
   const { pluginId, registry, state, actorIdByInstance, appIdByInstance, closingInstances, documentBindings, documentBindingGenerations, lifecycleByInstance, uiOwnerByInstance, uiRetirementByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const requireActorId = (instanceId: number): string => {
     const actorId = actorIdByInstance.get(instanceId);
@@ -158,6 +158,7 @@ export function createInstanceTable(scope: PluginHandleScope) {
     operationTerminalFanouts.delete(instanceId);
     teardownPluginActor(actorId);
     closingInstances.delete(instanceId);
+    onInstanceReleased?.();
   };
   /** 🚦 `lane`/`turnKey` forward to {@link submitPluginTurn} — see that function's own doc for the
    * lane-assignment reasoning. `registry.touch(actorId)` refreshes this actor's LRU position on every
@@ -177,10 +178,13 @@ let nextRequestActorId = 0;
 export function createRequestActor(scope: PluginHandleScope, isPublished: () => boolean = () => true) {
   const { pluginId, registry, state } = scope;
   const requestActorId = `${pluginId}#request-${nextRequestActorId++}`;
+  let retiring = false;
+  let cancelled = false;
+  let retirement: Promise<void> | null = null;
   /** 📥️ This handle's inbound-request actor — see {@link PluginWasmHandle.invoke}. Activated on the
    * first call so a program nobody ever calls into costs no worker residency at all. */
   const ensureRequestActor = (): Promise<string> => {
-    if (state.disposing) return Promise.reject(new Error("plugin-handle.closed"));
+    if (state.disposing || retiring) return Promise.reject(new Error("plugin-handle.closed"));
     if (!isPublished()) return Promise.reject(new Error("plugin-handle.unpublished"));
     state.requestActor ??= (async () => {
       const actorId = requestActorId;
@@ -192,14 +196,21 @@ export function createRequestActor(scope: PluginHandleScope, isPublished: () => 
     });
     return state.requestActor;
   };
-  const retireRequestActor = async (): Promise<void> => {
+  const retireRequestActor = (): Promise<void> => {
+    if (retirement) return retirement;
+    retiring = true;
     const pending = state.requestActor;
-    state.requestActor = null;
-    if (!pending) return;
-    const actorId = await pending.catch(() => null);
-    if (!actorId) return;
-    registry.cancel(actorId);
-    teardownPluginActor(actorId);
+    const attempt = (async () => {
+      if (!pending) return;
+      const actorId = await pending.catch(() => null);
+      if (actorId) {
+        if (!cancelled) { registry.cancel(actorId); cancelled = true; }
+        teardownPluginActor(actorId);
+      }
+      if (state.requestActor === pending) state.requestActor = null;
+    })();
+    retirement = attempt.catch(error => { retirement = null; throw error; });
+    return retirement;
   };
   return { ensureRequestActor, retireRequestActor };
 }

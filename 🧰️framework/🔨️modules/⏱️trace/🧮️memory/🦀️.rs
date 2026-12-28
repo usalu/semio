@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 /// 📏️ Largest linear memory a plugin guest may grow to — `maximumBytes`. Linked in as
 /// `wasm-ld --max-memory` by `.cargo/config.toml`'s `[target.wasm32-wasip2]` rustflags and read back
 /// off the staged component's memory section by the law in `🧪️tests/🔬️memory`.
-pub const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES: usize = 536_870_912;
+pub const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES: usize = 1_073_741_824;
 
 /// 🥞️ Shadow stack reserved inside that memory — `stackBytes`, linked in as `wasm-ld -zstack-size`
 /// by `.cargo/config.toml`'s `[target.wasm32-wasip2]` rustflags.
@@ -31,18 +31,23 @@ pub const GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT: usize = 60;
 pub const GUEST_LINEAR_MEMORY_REFUSAL_PERCENT: usize = 85;
 
 thread_local! {
-    static GRANTED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES) };
+    static GRANTED_BYTES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
 
 /// 🎚️ Records the linear memory the host granted this guest (the `memoryBytes` quota of `instance-open`); the host has set the module's memory maximum to the same value. A guest that is told nothing runs at [`GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], the linked maximum. @see 🎚️grant/🧬️schema/🔣️.json
 pub fn grant_guest_linear_memory(bytes: Option<u64>) {
     if let Some(bytes) = bytes {
-        GRANTED_BYTES.set(usize::try_from(bytes).unwrap_or(usize::MAX));
+        GRANTED_BYTES.set(Some(usize::try_from(bytes).unwrap_or(usize::MAX)));
     }
 }
 
 /// 🎫️ The linear memory this guest may grow to.
 pub fn guest_linear_memory_grant_bytes() -> usize {
+    GRANTED_BYTES.get().unwrap_or(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES)
+}
+
+/// 🎫️ The grant the host actually told this guest; `None` until it did, and then a limit that protects a small device applies.
+pub fn guest_linear_memory_known_grant_bytes() -> Option<usize> {
     GRANTED_BYTES.get()
 }
 
@@ -85,6 +90,10 @@ pub const GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES: usize = 65_536;
 /// #12: every extension result trapped `procedural#1` in an endless restore loop). Past THIS
 /// ceiling the guest still owns the decision and answers the request with a typed fault.
 pub const GUEST_HOST_ANSWER_CEILING_BYTES: usize = 8_388_608;
+
+/// 🗃️ Largest ASSEMBLED command that carries a whole document archive into a guest: whatever may be saved can be
+/// loaded, so it is the archive's ceiling plus its command header.
+pub const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES: usize = 128 * 1_024 * 1_024 + 65_536;
 
 /// 📄️ How many [`GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES`] pages an answer of `bytes` occupies — the
 /// count a host-side pager and a guest-side law both derive from the one budget.

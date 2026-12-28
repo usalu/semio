@@ -1,0 +1,29 @@
+{
+ "plan": "coordinator: a number field shows at most three decimals at rest, the full value on focus, and never writes the rounded value back",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation : null;",
+   "replace": "const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === \"number\" && factor == null && component.precision == null ? uiIdleNumberTextV1(published) : null) : null;"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+   "find": "/** 🧷️ A draft is owned by its document lifetime",
+   "replace": "/** 🔢️ What an unfocused number field shows in place of `value`: at most three decimals, `null` when the value already is that short. The full value returns with the focus, so nothing rounded is ever written back. */\nexport function uiIdleNumberTextV1(value: string): string | null {\n  const number = Number(value);\n  if (value.trim() === \"\" || !Number.isFinite(number)) return null;\n  const rounded = String(Math.round(number * 1000) / 1000);\n  return rounded === value ? null : rounded;\n}\n\n/** 🧷️ A draft is owned by its document lifetime"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🧪️input-kinds/🟦️.tsx",
+   "find": "    it(\"sends a picked file as its envelope",
+   "replace": "    it(\"shows a long number rounded at rest and whole on focus, and sends nothing when nothing was changed\", async () => {\n      const user = userEvent.setup();\n      const { view, received } = await mount(input(\"number\", { value: \"89.62300812743823\" }));\n      const field = view.container.querySelector(\"input\")!;\n      expect(field.value).toBe(\"89.623\");\n      await user.click(field);\n      expect(field.value).toBe(\"89.62300812743823\");\n      await user.tab();\n      expect(received()).toEqual([]);\n      expect(field.value).toBe(\"89.623\");\n      view.unmount();\n    });\n\n    it(\"sends a picked file as its envelope"
+  }
+ ],
+ "open": [
+  "Not run. TypeScript only; applies to every number field without its own precision or display factor. Text inputs that take expressions (transform panel) keep their guest rounding."
+ ]
+}

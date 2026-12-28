@@ -1,0 +1,19 @@
+{
+  "cases": [
+    { "name": "current browser", "missing": [], "expected": "full" },
+    { "name": "no JavaScript promise integration", "missing": ["Suspending"], "expected": "none" },
+    { "name": "no decompression", "missing": ["DecompressionStream"], "expected": "none" },
+    { "name": "no module workers", "missing": ["moduleWorkers"], "expected": "none" },
+    { "name": "no database", "missing": ["indexedDB"], "expected": "unsaved" },
+    { "name": "no locks", "missing": ["locks"], "expected": "unsaved" },
+    { "name": "web storage forbidden", "missing": ["localStorage"], "expected": "unsaved" }
+  ],
+  "starts": [
+    { "name": "nothing mounted yet", "body": "<div id=\"root\"></div>", "started": false },
+    { "name": "the shell shows its placeholder", "body": "<div id=\"root\"><div aria-busy=\"true\"></div></div>", "started": false },
+    { "name": "a canvas is up while a panel still loads", "body": "<div id=\"root\"><div data-surface-role=\"editor\"><canvas></canvas></div><div aria-busy=\"true\"></div></div>", "started": true },
+    { "name": "a second tab shows the program without a canvas", "body": "<div id=\"root\"><main>drawings</main></div>", "started": true },
+    { "name": "the program says it cannot start", "body": "<div id=\"root\"><div aria-busy=\"true\"></div><div data-plugin-start-failed></div></div>", "started": true },
+    { "name": "the boot panel alone is not the program", "body": "<div id=\"root\"></div><div role=\"region\">Draw is loading…</div>", "started": false }
+  ]
+}

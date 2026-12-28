@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "schema",
+    "source",
+    "cases",
+    "invariants"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.puzzle5d-presentation-retained.v1"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "generation",
+        "revision",
+        "rows"
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "index",
+          "generation",
+          "revision",
+          "capacityGrant",
+          "copyGrant",
+          "expected",
+          "publish"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "capacityGrant": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "copyGrant": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelAfterPages": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expected": {
+            "enum": [
+              "yield",
+              "stale",
+              "missing",
+              "cancelled",
+              "complete"
+            ]
+          },
+          "publish": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "object",
+      "required": [
+        "snapshotHeldUntilRetired",
+        "unfundedAllocation",
+        "closeReleasesPartialOwner",
+        "maxPerTurnBytes"
+      ]
+    }
+  }
+}

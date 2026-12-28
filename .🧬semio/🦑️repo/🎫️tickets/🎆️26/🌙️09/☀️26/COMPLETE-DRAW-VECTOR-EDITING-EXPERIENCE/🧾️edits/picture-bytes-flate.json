@@ -1,0 +1,304 @@
+{
+ "plan": "picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-one-cache"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "page}:Passed):string{\n const spac",
+   "replace": "page}:Passed,alpha:boolean,maskObject:number):string{\n if(alpha)return `/Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /BitsPerComponent 8 /ColorSpace /DeviceGray /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns ${page.width} >>`;\n const spac"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "pace ${space}${page.filt",
+   "replace": "pace ${space}${page.mask?` /SMask ${maskObject} 0 R`:\"\"}${page.filt"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "this.bytes+(file?.page.stream().length??image.widt",
+   "replace": "this.bytes+((file&&file.page.stream().length+(file.page.mask?.length??0))??image.widt"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "t=this.claim(0);if(!file)this.claim(1);}const pa",
+   "replace": "t=this.claim(0);if(!file||file.page.mask)this.claim(1);}const pa"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "this.bytes+(file?.page.stream().length??asset.imag",
+   "replace": "this.bytes+((file&&file.page.stream().length+(file.page.mask?.length??0))??asset.imag"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "(0);if(!file)this.claim(",
+   "replace": "(0);if(!file||file.page.mask)this.claim("
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "cture.object,XOBJECT,fileDictionary(picture.file),c))return;",
+   "replace": "cture.object+(alpha?1:0),alpha?PRIVATE:XOBJECT,fileDictionary(picture.file,alpha,picture.object+1),c))return;"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "nctionAlpha=false;this.to(\"im",
+   "replace": "nctionAlpha=alpha;this.to(\"im"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "cture.image,total=picture.file?picture.file.page.stream().length:imag",
+   "replace": "cture.image,part=picture.file&&(this.functionAlpha?picture.file.page.mask!:picture.file.page.stream()),total=part?part.length:imag"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "(!this.emit(picture.file.page.stream().subarray(th",
+   "replace": "(!this.emit(part!.subarray(th"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "ctionAlpha&&!picture.file){this.to(\"i",
+   "replace": "ctionAlpha&&(!picture.file||picture.file.page.mask)){this.to(\"i"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "asset: usize },\n    Tili",
+   "replace": "asset: usize, alpha: bool, mask: Option<usize> },\n    Tili"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "asset:usize,out:&mut Fra",
+   "replace": "asset:usize,alpha:bool,mask:Option<usize>,out:&mut Fra"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ge.height)?;\n    if page",
+   "replace": "ge.height)?;\n    if alpha{return write!(out,\"/DeviceGray /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns {} >>\",page.width);}\n    if let Some(mask)=mask{write!(out,\"/DeviceRGB /SMask {mask} 0 R /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns {} >>\",page.width)?;return Ok(());}\n    if page"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": ",luma);if shared==0&&self.bytes+file.map_or(source.image.samples.len()*4,|(_,page)|page.length())>self.limits.max_output_bytes{return Err(IMAGE_LIMIT);}let turn=upright(file);let object=if sha",
+   "replace": ",luma);if shared==0&&self.bytes+file.map_or(source.image.samples.len()*4,|(_,page)|page.length()+page.mask().map_or(0,<[u8]>::len))>self.limits.max_output_bytes{return Err(IMAGE_LIMIT);}let turn=upright(file);let object=if sha"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ject=self.next_object;self.next_object+=if file.is_some(){1}else{2};object}else{shared};let pattern=self",
+   "replace": "ject=self.next_object;self.next_object+=if file.is_some_and(|(_,page)|page.mask().is_none()){1}else{2};object}else{shared};let pattern=self"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "age.length())>self.limit",
+   "replace": "age.length()+page.mask().map_or(0,<[u8]>::len))>self.limit"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ct+=if file.is_some(){1}else{2};",
+   "replace": "ct+=if file.is_some_and(|(_,page)|page.mask().is_none()){1}else{2};"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": ".luma){Some(_)=>StreamDic",
+   "replace": ".luma){Some((_,page))=>StreamDic"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "icture.asset},None=>Stre",
+   "replace": "icture.asset,alpha,mask:(!alpha&&page.mask().is_some()).then_some(picture.object+1)},None=>Stre"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "?;let count=page.read(&f",
+   "replace": "?;let count=match page.mask().filter(|_|self.function_alpha){Some(mask)=>{let count=PAGE.min(mask.len().saturating_sub(self.source_at));self.pending.bytes[..count].copy_from_slice(&mask[self.source_at..self.source_at+count]);count},None=>page.read(&f"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "tes[..PAGE]);if count>0{",
+   "replace": "tes[..PAGE])};if count>0{"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ce_at+=count;}else if pi",
+   "replace": "ce_at+=count;}else if page.mask().is_some()&&!self.function_alpha{self.phase=34;}else if pi"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "::File{asset}=>file_dictionary(&self.owners,asset,out)?,_=>di",
+   "replace": "::File{asset,alpha,mask}=>file_dictionary(&self.owners,asset,alpha,mask,out)?,_=>di"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🧪️tests/🖼️picture/🟦️.ts",
+   "find": " {newPicture} from \"../.",
+   "replace": " {newPicture,rewritten} from \"../."
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🧪️tests/🖼️picture/🟦️.ts",
+   "find": " });\n test(\"EPS keeps th",
+   "replace": " });\n test(\"PDF rewrites a png it cannot take whole as Flate rows with its alpha as a soft mask\",async()=>{\n  const width=64,height=32,raw=Buffer.from(Array.from({length:width*height},(_,at)=>at%width<32?[220,40,60,255]:[30,200,180,Math.floor(at/width)<16?128:0]).flat());\n  for(const file of [await sharp(raw,{raw:{width,height,channels:4}}).png().toBuffer(),await sharp(raw,{raw:{width,height,channels:4}}).removeAlpha().png({progressive:true}).toBuffer()]){\n   const bytes=new Uint8Array(file),{data}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true}),image={width,height,pixels:new Uint8Array(data)};\n   expect(newPicture(width,height,\"image/png\",1,bytes).page).toBeUndefined();\n   const picture=rewritten(newPicture(width,height,\"image/png\",1,bytes),image);\n   const scene:ScenePlanRead={assets:[{id:\"photo\",image,picture}],nodes:[{id:\"layer\",sourcePath:[0],lockedAncestors:0,groups:[],transform:[1,0,0,1,0,0] as const,visible:true,opacity:1,blendMode:\"normal\" as const,content:{kind:\"image\" as const,asset:\"photo\",width,height}}]};\n   const pdf=written(new PdfWriteJob(scene,{viewBox:[0,0,width,height],maxOutputBytes:1<<20,maxWork:1_000_000})),text=pdf.toString(\"latin1\");\n   expect(text).toContain(\"/Filter /FlateDecode /DecodeParms << /Predictor 15\");\n   expect(text.includes(\"/SMask \")).toBe(picture.page!.mask!==undefined);\n   expect(pdf.length).toBeLessThan(width*height);\n   const over=Array.from(data,(value,at)=>at%4===3?255:Math.round(value*data[at-at%4+3]!/255+255-data[at-at%4+3]!));\n   expect(far(await pdfNodePixels(pdf,width,height),over)).toBeLessThanOrEqual(3);\n  }\n });\n test(\"EPS keeps th"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "port {passes,scenePictur",
+   "replace": "port {passes,rewritten,scenePictur"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "yte limit\");this.#builde",
+   "replace": "yte limit\");if((this.#limits.pictures===\"pageFiles\")&&!picture.source.page&&picture.image.pixels.length)picture.source=rewritten(picture.source,picture.image);this.#builde"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ScenePicture};\nuse semio",
+   "replace": "ScenePicture,rows::{PageRowsJob,ROW_EVENTS_PER_TURN}};\nuse semio"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "elsJob>,pub spent_jobs:V",
+   "replace": "elsJob>,pub rows:Option<PageRowsJob>,pub spent_jobs:V"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": ":Vec::new(),decoded:None",
+   "replace": ":Vec::new(),rows:None,decoded:None"
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": ";\n   },\n   \"publish\"=>{\n    if !sce",
+   "replace": ";\n   },\n   \"rows\"=>{\n    let raster=Arc::clone(&self.ready.as_ref().ok_or_else(DocumentSceneError::held)?.0);let refused=|_|preparation_invalid(\"Scene picture rows refused\");\n    let job=self.rows.get_or_insert_with(PageRowsJob::default);\n    if !job.busy(){job.begin(Arc::clone(&raster)).map_err(refused)?;}\n    let output=job.output();if output.capacity()-output.len()<ROW_EVENTS_PER_TURN+8{let target=output.capacity().saturating_mul(2).max(output.len()+ROW_EVENTS_PER_TURN+8);if !work.reserve_vec(output,target,effect.actual()).map_err(preparation_invalid)?{return Ok(false);}}\n    for event in 0..ROW_EVENTS_PER_TURN{\n     if job.complete(){break;}\n     let demand=job.demands().map_err(refused)?;let grant=work.child_grant();\n     if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){if event==0{work.require_child(demand).map_err(preparation_invalid)?;return Ok(false);}break;}\n     let maximum=effect.remaining_work_units().map_err(|_|preparation_invalid(\"Scene picture work refused\"))?;\n     if maximum==0{break;}\n     let progress=job.advance(&mut effect.reborrow(grant,maximum).map_err(|_|preparation_invalid(\"Scene picture effect refused\"))?).map_err(refused)?;\n     work.consume_child(progress).map_err(preparation_invalid)?;\n    }\n    if job.complete(){let(colour,mask)=job.take();let picture=self.picture.as_ref().ok_or_else(DocumentSceneError::held)?;self.picture=Some(picture.rewritten([raster.width,raster.height],colour,mask));self.transition(\"publish\");}\n   },\n   \"publish\"=>{\n    if self.limits.pictures==PicturePixels::PageFiles&&self.ready.is_some()&&self.picture.as_ref().is_some_and(|picture|picture.page.is_none()){self.transition(\"rows\");return Ok(true);}\n    if !sce"
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "tPixelsJob>,spent_jobs:V",
+   "replace": "tPixelsJob>,rows:Option<PageRowsJob>,spent_jobs:V"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": ".picture_job,spent_jobs:",
+   "replace": ".picture_job,rows:self.rows,spent_jobs:"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🖼️pictures/🦀️.rs",
+   "find": "(second);\n}\n",
+   "replace": "(second);\n}\n\n#[test]\nfn a_png_with_alpha_reaches_a_page_as_colour_and_alpha_rows_an_independent_inflater_reads() {\n    let pixels: Vec<u8> = (0..64 * 32u32).flat_map(|at| [(at % 251) as u8, (at / 64) as u8, 7, if at % 64 < 32 { 255 } else { 128 }]).collect();\n    let file = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width: 64, height: 32, pixels: pixels.clone() }).unwrap();\n    let rows: Vec<Value> = serde_json::from_str(fixture_text!(\"../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json\")).unwrap();\n    let mut source = rows.into_iter().find(|row| row[\"name\"] == \"shared asset geometry\").unwrap()[\"document\"].clone();\n    source[\"assets\"][\"shared\"] = json!({\"width\": 64, \"height\": 32, \"mediaType\": \"image/png\", \"source\": {\"kind\": \"inline\", \"hash\": picture_pixels::content_hash(&file), \"data\": semio_framework_value::bytes::encode_base64(&file)}});\n    let document: DrawingSnapshot = serde_json::from_value(source).unwrap();\n    let mut wallet = testkit::scene_wallet();\n    let limits = DocumentSceneLimits { pictures: semio_s_artifact_draw_drawing_scene::picture::PicturePixels::PageFiles, ..Default::default() };\n    let mut job = DocumentSceneJob::new(&document, limits).unwrap();\n    for _ in 0..1_000_000 {\n        if wallet.turn_effect(4096, |work, effect| job.advance(4096, work, effect)).unwrap().done { break; }\n    }\n    let plan = job.result().unwrap();\n    let (mut owner, extra) = job.into_retirement();\n    assert!(extra.is_none());\n    semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(owner, wallet, 1);\n    let page = plan.assets[0].picture.as_ref().unwrap().page.as_ref().expect(\"rewritten rows\");\n    let mut colour = vec![0; page.length()];\n    assert_eq!(page.read(&[], 0, &mut colour), colour.len());\n    let filtered = |channels: &[usize]| -> Vec<u8> {\n        (0..32).flat_map(|row| std::iter::once(2).chain((0..64).flat_map(|column| channels.iter().map(|&channel| { let at = (row * 64 + column) * 4 + channel; pixels[at].wrapping_sub(if row == 0 { 0 } else { pixels[at - 64 * 4] }) }).collect::<Vec<u8>>())).collect::<Vec<u8>>()).collect()\n    };\n    assert_eq!(miniz_oxide::inflate::decompress_to_vec_zlib(&colour).unwrap(), filtered(&[0, 1, 2]));\n    assert_eq!(miniz_oxide::inflate::decompress_to_vec_zlib(page.mask().expect(\"alpha rows\")).unwrap(), filtered(&[3]));\n    wallet.close_owned(plan);\n}\n"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📦️packages/🦀️rust/Cargo.toml",
+   "find": "e }\n\n[dev-dependencies]\nsemio-framework-value-te",
+   "replace": "e }\n\n[dev-dependencies]\nminiz_oxide = \"0.8\"\nsemio-framework-value-te"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🟦️.ts",
+   "find": "pixels/🟦️.ts\";\nimport ty",
+   "replace": "pixels/🟦️.ts\";\nimport {deflateZlib} from \"../../../../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🎬️fbx/🗜️deflate/🟦️.ts\";\nimport type {PixelImage} from \"@semio-tech/framework/pixels/editing\";\nimport ty"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🟦️.ts",
+   "find": " stream:()=>Uint8Array};",
+   "replace": " stream:()=>Uint8Array;readonly mask?:Uint8Array};"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🟦️.ts",
+   "find": ",stream};\n}\n",
+   "replace": ",stream};\n}\n\n/** 📚️ One zlib stream of Up-filtered rows of the `channels` chosen from each pixel. */\nfunction rows(image:PixelImage,channels:readonly number[]):Uint8Array{\n const stride=1+image.width*channels.length,out=new Uint8Array(image.height*stride);\n for(let row=0;row<image.height;row++){\n  out[row*stride]=2;\n  for(let column=0;column<image.width;column++)channels.forEach((channel,index)=>{const at=(row*image.width+column)*4+channel;out[row*stride+1+column*channels.length+index]=image.pixels[at]!-(row?image.pixels[at-image.width*4]!:0);});\n }\n return deflateZlib(out);\n}\n\n/** ♻️ The same picture with a page stream rewritten from its upright pixels: colour rows, and alpha rows where a pixel is not opaque. */\nexport function rewritten(picture:ScenePicture,image:PixelImage):ScenePicture{\n const colour=rows(image,[0,1,2]),mask=image.pixels.some((value,at)=>at%4===3&&value!==255)?rows(image,[3]):undefined;\n return {...picture,orientation:1,page:{filter:\"pngRows\",width:image.width,height:image.height,colors:3,palette:new Uint8Array(),stream:()=>colour,...(mask&&{mask})}};\n}\n"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "size,usize)>}\nimpl PageI",
+   "replace": "size,usize)>,own:Option<Arc<[u8]>>,mask:Option<Arc<[u8]>>}\nimpl PageI"
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "sum()}\n /// 📖️ Copies th",
+   "replace": "sum()}\n /// 🎭️ The alpha rows of a rewritten picture that is not opaque.\n pub fn mask(&self)->Option<&[u8]>{self.mask.as_deref()}\n /// 📖️ Copies th"
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "u8])->usize{\n  let(mut s",
+   "replace": "u8])->usize{\n  let file=self.own.as_deref().unwrap_or(file);\n  let(mut s"
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "file.len())]});}\n  let w",
+   "replace": "file.len())],own:None,mask:None});}\n  let w"
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "alette,spans})\n }\n}\nimpl",
+   "replace": "alette,spans,own:None,mask:None})\n }\n}\nimpl"
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "nit_square())}\n /// 📏️ T",
+   "replace": "nit_square())}\n /// ♻️ The same picture with a page stream rewritten from its upright pixels, which need no turning any more.\n pub fn rewritten(&self,[width,height]:[u32;2],colour:Arc<[u8]>,mask:Option<Arc<[u8]>>)->Arc<Self>{let page=PageImage{filter:PageFilter::PngRows,width,height,colors:3,palette:Vec::new(),spans:vec![(0,colour.len())],own:Some(colour),mask};Arc::new(Self{width:self.width,height:self.height,media_type:self.media_type,orientation:Orientation::NoTransforms,bytes:Arc::clone(&self.bytes),page:Some(page)})}\n /// 📏️ T"
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "?);\n }\n}\n\n#[cfg(test)]\n#",
+   "replace": "?);\n }\n}\n\n#[path=\"🗜️rows/🦀️.rs\"]\npub mod rows;\n\n#[cfg(test)]\n#"
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛟support/📦️packages/🦀️rust/Cargo.toml",
+   "find": "lue = { workspace = true }\nsemio-framework-value",
+   "replace": "lue = { workspace = true }\nsemio-framework-deflate = { path = \"../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust\" }\nsemio-framework-value"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-flate/1.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🗜️rows/🦀️.rs"
+  }
+ ],
+ "open": [
+  "Not compiled. For the build after the third one.",
+  "EPS is unchanged: it already writes alpha pictures (colour-key mask, or flattened with the epsRasterised note); only its stream is larger than Flate.",
+  "A rewritten 16-bit PNG has 8 bits a channel, as the decoded picture has.",
+  "The TypeScript twin compresses in one call; the Rust job runs under grants."
+ ]
+}

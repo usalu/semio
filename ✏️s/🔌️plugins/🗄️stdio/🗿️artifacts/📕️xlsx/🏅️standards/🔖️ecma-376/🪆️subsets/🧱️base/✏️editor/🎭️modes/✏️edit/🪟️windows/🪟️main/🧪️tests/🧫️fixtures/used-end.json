@@ -1,0 +1,61 @@
+[
+  {
+    "name": "empty",
+    "cells": [],
+    "end": "A1",
+    "point": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "independent far edges",
+    "cells": [
+      {
+        "ref": "H3",
+        "value": 7
+      },
+      {
+        "ref": "B21",
+        "value": 9
+      }
+    ],
+    "end": "H21",
+    "point": [
+      20,
+      7
+    ]
+  },
+  {
+    "name": "blank cache and distant style",
+    "cells": [
+      {
+        "ref": "X5",
+        "formula": "\"\""
+      },
+      {
+        "ref": "B25",
+        "style": true
+      }
+    ],
+    "end": "X25",
+    "point": [
+      24,
+      23
+    ]
+  },
+  {
+    "name": "spreadsheet limit",
+    "cells": [
+      {
+        "ref": "XFD1048576",
+        "value": 1
+      }
+    ],
+    "end": "XFD1048576",
+    "point": [
+      1048575,
+      16383
+    ]
+  }
+]

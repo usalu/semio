@@ -61,3 +61,7 @@ where
     pub cursor: &'a StoreCursor<P, Mutation>,
     pub live: &'a StoreLive<P, Mutation>,
 }
+
+#[cfg(feature="replay-census")]
+#[path="replay-census.rs"]
+pub mod replay_census;

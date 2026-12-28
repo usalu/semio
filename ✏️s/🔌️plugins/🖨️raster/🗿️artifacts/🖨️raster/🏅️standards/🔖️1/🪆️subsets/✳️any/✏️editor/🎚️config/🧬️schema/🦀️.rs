@@ -20,6 +20,8 @@ pub struct RasterConfig {
     #[state(config)]
     pub recent_colors: String,
     #[state(config)]
+    pub copied_layer_style: String,
+    #[state(config)]
     pub brush_hardness: f64,
     #[state(config)]
     pub paint_target:String,

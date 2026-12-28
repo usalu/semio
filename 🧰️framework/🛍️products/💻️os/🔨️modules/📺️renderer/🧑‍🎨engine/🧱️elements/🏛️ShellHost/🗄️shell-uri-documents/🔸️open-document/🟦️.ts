@@ -1,8 +1,10 @@
 /** 🔸️ The open document phase of useShellUriAndDocuments. */
+import { documentContentExportV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/📤️content-export/🟦️.ts";
+import { naturalFileFormatV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1, parkDocumentOpeningReplacementV1, runDocumentOpeningAttemptV1, settleDocumentOpeningReplacementV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
-import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
 import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
@@ -25,7 +27,10 @@ import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️wor
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 
 /** 🔹 Builds openDocument of useShellUriAndDocuments. */
-export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef, spawnedWorkspacesRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef" | "spawnedWorkspacesRef">) {
+export function useOpenDocument({ exportContent, resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef, spawnedWorkspacesRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef" | "spawnedWorkspacesRef"> & { readonly exportContent: () => void }) {
+  const contentExportTarget = useRef({ resolveSyncTargetSession, exportContent });
+  contentExportTarget.current = { resolveSyncTargetSession, exportContent };
+
   /** 🧵️ Opens this exact document and optional shared space in its captured plugin session.
    * Shared requests require a signed-in identity and carry only a requested surface; the worker
    * verifies the Hub plan and catalog assets before acquiring socket authority. Explicit bindings
@@ -41,7 +46,7 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       const resolvedBindings = bindings ?? resolveDocumentOpeningBindings(ref, {
         identity: identityRef.current,
         dataDir: hubEnv?.dataDir,
-        browserStore: shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")),
+        browserStore: shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), hubEnv?.dataDir),
         surface: targetSession.app.dialect ? canonicalSurfaceId(targetSession.app.dialect, targetSession.app.role) : undefined,
       });
       const hubBinding = resolvedBindings.find((binding): binding is Extract<PersistenceBinding, { kind: "hub", dataClass: "persistedShared" }> => binding.kind === "hub");
@@ -76,7 +81,15 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
         if (tooLarge !== (entry.tooLarge === true)) {
           entry.tooLarge = tooLarge;
           if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge) });
-          if (tooLarge) showTransientNoticeRef.current(`${saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current)} ${documentTooLargeReasonV1(archiveExcessV1(archive)!, uiLocaleRef.current)}`, "error", "shell.document-too-large");
+          if (tooLarge) {
+            const locale = uiLocaleRef.current;
+            const canExport = () => {
+              const target = contentExportTarget.current.resolveSyncTargetSession();
+              return openDocumentSessionsRef.current.get(runtimeKey) === entry && target?.pluginId === entry.session.pluginId && target.instanceId === entry.session.instanceId && target.app.id === entry.session.app.id;
+            };
+            const action = naturalFileFormatV1(entry.session.app) === null ? undefined : documentContentExportV1(locale, canExport, () => contentExportTarget.current.exportContent());
+            showTransientNoticeRef.current(`${saveFailureTextV1({ code: "document-too-large" }, locale)} ${documentTooLargeReasonV1(archiveExcessV1(archive)!, locale)}`, "error", "shell.document-too-large", action);
+          }
         }
         if (archiveBytes === null) return;
         const percent = filling.due(archiveBytes.length);

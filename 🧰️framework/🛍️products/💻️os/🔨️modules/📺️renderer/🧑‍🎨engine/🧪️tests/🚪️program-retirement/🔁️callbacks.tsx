@@ -4,13 +4,20 @@ import { afterEach, expect, it, vi } from "vitest";
 import replacementOwnership from "./staged-replacement.json" with { type: "json" };
 import { usePluginInstallCallbacks } from "../../🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts";
 import { usePluginReloadCallbacks } from "../../🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/🟦️.ts";
-import { stagePluginReplacementV1 } from "../../🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/staged-replacement.ts";
+import { captureStagedPluginReplacementBatchV1, stagePluginReplacementV1 } from "../../🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/staged-replacement.ts";
 import { useSwitchPluginAppState } from "../../🧱️elements/🏛️ShellHost/🛫️spawned-session/🟠️switch-plugin-app/🟦️.ts";
 import { createSessionAppSwitchGateV1, createSealedInstanceLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
 import { panelJsonFromState } from "../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { createRequestActor, type PluginHandleScope } from "../../🧱️elements/🔌️PluginRuntime/🪢️handle-scope/🟦️.ts";
-const moduleState = vi.hoisted(() => ({ candidate: null as unknown, publish: () => {}, candidates: new Map<string, unknown>() }));
+const moduleState = vi.hoisted(() => ({ candidate: null as unknown, capture: vi.fn(), publish: () => {}, candidates: new Map<string, unknown>() }));
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx", async original => ({ ...await original<object>(), preparePluginModuleResilient: async (id: string) => ({ handle: moduleState.candidates.get(id) ?? moduleState.candidate, publish: moduleState.publish }) }));
+vi.mock("../../🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts", async original => ({
+  ...await original<object>(),
+  capturePreparedPluginModuleBatchV1: (modules: readonly { publish(): void }[], predecessors: readonly object[]) => {
+    moduleState.capture(predecessors);
+    return { publish: () => modules.forEach(module => module.publish()) };
+  },
+}));
 afterEach(() => { cleanup(); moduleState.candidates.clear(); });
 it("keeps request actors distinct across handle generations", async () => {
   const registry = { activate: vi.fn(async () => {}), cancel: vi.fn() };
@@ -33,16 +40,17 @@ function setup() {
   const apps = ["before", "after"].map(id => ({ id, modes: [], windowKinds: [], breadcrumb: [] }));
   const handle = { pluginId: "stdio", createApp: vi.fn(async () => { events.push("create"); return 8; }), destroyApp: vi.fn(async () => { events.push("destroy"); }), dispose: vi.fn(async () => { events.push("dispose-old"); }) };
   const candidate = { ...handle, dispose: vi.fn(async () => { events.push("dispose-candidate"); }), manifest: { apps, version: "1" } };
+  moduleState.capture.mockReset();
   moduleState.candidate = candidate;
   moduleState.publish = () => { events.push("publish"); };
   const host = { pluginId: "stdio", instanceId: 7, app: apps[0]!, viewState: {} };
   const sessionRef = { current: host as typeof host | null }, loadedPluginsRef = { current: [{ handle, manifest: { apps, version: "1" } }] };
-  const retire = vi.fn(async () => { events.push("retire"); return true; }), release = vi.fn();
+  const retire = vi.fn(async (commit?: () => void) => { events.push("retire"); commit?.(); return true; }), release = vi.fn();
   const admission = { current: () => sessionRef.current === host, retire, release };
   const admit = vi.fn(async (_owners: unknown, _current: () => boolean) => admission);
   const dispatch = vi.fn((event: { type: string; value?: unknown }) => { events.push(event.type); if (event.type === "SET_SESSION") sessionRef.current = (typeof event.value === "function" ? event.value(sessionRef.current) : event.value) as typeof host | null; });
   const options = {
-    suppressedPluginIdsRef: { current: new Set<string>() }, core: { scope: { storage: new Map<string, string>() }, sealedInstancesRef: { current: createSealedInstanceLedgerV1() }, admitProgramRetirementRef: { current: admit } }, pluginOpInFlightRef: { current: new Set<string>() }, loadedPluginsRef, sessionRef, dispatch,
+    suppressedPluginIdsRef: { current: new Set<string>() }, core: { scope: { storage: new Map<string, string>() }, persistProgramDocumentRef: { current: vi.fn() }, sealedInstancesRef: { current: createSealedInstanceLedgerV1() }, admitProgramRetirementRef: { current: admit } }, pluginOpInFlightRef: { current: new Set<string>() }, loadedPluginsRef, sessionRef, dispatch,
     pluginSource: { id: "dev", acquireModule: vi.fn(async (..._args: unknown[]) => ({ moduleUrl: "module", rebuiltAt: 1 })) }, installPlugin: vi.fn(), directoryHomeOwnerRef: { current: null }, backboneWorkerRef: { current: null }, retireDirectoryHomeOwner: vi.fn(), contributorInstancesRef: { current: new Map() }, hostMode: false,
     pluginModuleUrlByIdRef: { current: new Map() }, pluginArtifactRebuiltAtRef: { current: new Map() }, recordPluginArtifactRebuiltAt: vi.fn(), establishPrimarySession: vi.fn(async () => {}), primaryPluginId: "host", catalog: { extensions: [] }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: "default" }, extraWindowInstancesRef: { current: [] },
   };
@@ -55,7 +63,7 @@ for (const row of replacementOwnership) it(row.name, async () => {
   const outcomes = [];
   for (const step of row.steps) {
     try {
-      if (step === "publish") staged.publish();
+      if (step === "publish") captureStagedPluginReplacementBatchV1([staged], [view.handle as unknown as typeof staged.handle]).publish();
       else if (step === "dispose-together") await Promise.all([staged.dispose(), staged.dispose()]);
       else await staged.dispose();
       outcomes.push("ok");
@@ -110,7 +118,7 @@ it("keeps a suppressed reload suppressed while acquisition is pending and after 
   view.options.pluginSource.acquireModule.mockImplementation(async () => { await held; throw new Error("unavailable"); });
   const hook = renderHook(() => usePluginReloadCallbacks(view.options as unknown as Parameters<typeof usePluginReloadCallbacks>[0]));
   let pending!: Promise<unknown>;
-  await act(async () => { pending = hook.result.current.reloadPlugin("stdio", undefined, undefined, { allowSuppressed: true }); await Promise.resolve(); });
+  await act(async () => { pending = hook.result.current.reloadPlugin("stdio", undefined, undefined, { selectedPluginIds: new Set(["stdio"]) }); await Promise.resolve(); });
   expect(view.options.suppressedPluginIdsRef.current.has("stdio")).toBe(true);
   await act(async () => { release(); expect(await pending).toBe("failed"); });
   expect(view.options.suppressedPluginIdsRef.current.has("stdio")).toBe(true);
@@ -134,7 +142,18 @@ it("does not record a synthetic local generation as a build event", async () => 
   let outcome: unknown; await act(async () => { outcome = await hook.result.current.reloadPlugin("stdio"); });
   expect(outcome).toBe("loaded"); expect(view.options.recordPluginArtifactRebuiltAt).not.toHaveBeenCalled();
   expect(view.events.indexOf("retire")).toBeLessThan(view.events.indexOf("publish")); expect(view.events.indexOf("publish")).toBeLessThan(view.events.indexOf("UPSERT_LOADED_PLUGIN"));
-  expect(view.events.indexOf("dispose-old")).toBeLessThan(view.events.indexOf("publish"));
+  expect(moduleState.capture.mock.calls[0]?.[0]?.[0]).toBe(view.handle);
+  expect(view.events.indexOf("publish")).toBeLessThan(view.events.indexOf("dispose-old"));
+});
+it("refuses a stale publication owner before retiring any editor", async () => {
+  const view = setup();
+  moduleState.capture.mockImplementationOnce(() => { throw new Error("plugin-publication.invalid-predecessor"); });
+  const hook = renderHook(() => usePluginReloadCallbacks(view.options as unknown as Parameters<typeof usePluginReloadCallbacks>[0]));
+  await act(async () => { expect(await hook.result.current.reloadPlugin("stdio")).toBe("failed"); });
+  expect(view.admit).not.toHaveBeenCalled();
+  expect(view.candidate.dispose).toHaveBeenCalledOnce();
+  expect(view.handle.dispose).not.toHaveBeenCalled();
+  expect(view.loadedPluginsRef.current[0]?.handle).toBe(view.handle);
 });
 it("uninstall Keep preserves a background editor and its module", async () => {
   const view = setup(); const spawned = { id: "guest", pluginId: "stdio", instanceId: 7, appId: "before", label: "Draft", breadcrumb: [] };
@@ -212,7 +231,9 @@ it("automatic installation respects suppressed prerequisites while explicit inst
   const hook = renderHook(() => usePluginInstallCallbacks(options as unknown as Parameters<typeof usePluginInstallCallbacks>[0]));
   let outcome: unknown; await act(async () => { outcome = await hook.result.current.installPlugin("root"); });
   expect(outcome).toBe("failed"); expect(source.acquireModule).toHaveBeenCalledTimes(1);
-  await act(async () => { outcome = await hook.result.current.installPlugin("root", undefined, undefined, { allowSuppressed: true }); });
+  await act(async () => { outcome = await hook.result.current.installPlugin("root", undefined, undefined, { selectedPluginIds: new Set(["root"]) }); });
+  expect(outcome).toBe("failed"); expect(view.options.suppressedPluginIdsRef.current.has("dependency")).toBe(true);
+  await act(async () => { outcome = await hook.result.current.installPlugin("root", undefined, undefined, { selectedPluginIds: new Set(["root", "dependency"]) }); });
   expect(outcome).toBe("loaded"); expect(options.loadedPluginsRef.current).toHaveLength(2); expect(view.options.suppressedPluginIdsRef.current.has("dependency")).toBe(false);
 });
 it("retains explicit suppression until each requested candidate is published", async () => {
@@ -226,7 +247,7 @@ it("retains explicit suppression until each requested candidate is published", a
   const options = { ...view.options, loadedPluginsRef: { current: [] }, registry: [{ pluginId: "root" }, { pluginId: "dependency" }], hubPluginSource: null, pluginSource: source, pluginInstallAbortsRef: { current: new Map() }, notePluginInstallProgress: vi.fn(), establishPrimaryWithShardRetry: vi.fn(), appId: undefined, pluginStatusById: {}, pluginInstallProgressById: {}, extensionRegistry: [] };
   const hook = renderHook(() => usePluginInstallCallbacks(options as unknown as Parameters<typeof usePluginInstallCallbacks>[0]));
   let pending!: Promise<unknown>;
-  await act(async () => { pending = hook.result.current.installPlugin("root", undefined, undefined, { allowSuppressed: true }); await Promise.resolve(); });
+  await act(async () => { pending = hook.result.current.installPlugin("root", undefined, undefined, { selectedPluginIds: new Set(["root", "dependency"]) }); await Promise.resolve(); });
   expect([...view.options.suppressedPluginIdsRef.current].sort()).toEqual(["dependency", "root"]);
   await act(async () => { release(); expect(await pending).toBe("failed"); });
   expect([...view.options.suppressedPluginIdsRef.current].sort()).toEqual(["dependency", "root"]);

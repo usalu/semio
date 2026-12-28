@@ -1,7 +1,7 @@
 //! 🧮️ Spreadsheet formula calculation over the projected workbook. The evaluator implements a subset of Excel's formula language.
 
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::XlsxDefinedName;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxSnapshot, XlsxWorkbook};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{project_subtotal_rows, SubtotalRowVisibility, SubtotalRows, XlsxDefinedName};
 use semio_s_artifact_stdio_xlsx_base_vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
 use semio_s_artifact_stdio_xlsx_base_vocabulary::formula::{ArrayLiteral, Cell, Expr, ERROR_LITERALS, parse_formula, stable_defined_expression};
 use std::cell::RefCell;
@@ -103,7 +103,7 @@ pub struct XlsxArrayFormulaRange {
 
 /// 🧮️ Calculates scalar formulas and identifies array groups requiring atomic invalidation.
 pub fn recalculate_after_edit_with_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange]) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
-    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(before, workbook, old_names, names, arrays, &[]);
+    let (updates, affected, incomplete) = recalculate_after_edit_with_refreshed_arrays(before, workbook, old_names, names, arrays, &[], None);
     let incomplete = incomplete || !affected.is_empty();
     (updates, affected, incomplete)
 }
@@ -115,10 +115,11 @@ pub fn affected_array_formulas(before: &XlsxWorkbook, workbook: &XlsxWorkbook, o
 }
 
 /// 🔄️ Recalculates scalar dependents against fully refreshed groups and reports remaining stale groups separately.
-pub fn recalculate_after_edit_with_refreshed_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange], refreshed: &[usize]) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
+pub fn recalculate_after_edit_with_refreshed_arrays(before: &XlsxWorkbook, workbook: &XlsxWorkbook, old_names: &[XlsxDefinedName], names: &[XlsxDefinedName], arrays: &[XlsxArrayFormulaRange], refreshed: &[usize], authored: Option<(&XlsxSnapshot, &XlsxSnapshot)>) -> (Vec<XlsxCacheUpdate>, Vec<usize>, bool) {
     let mut index = XlsxCalculationIndex::new(before, workbook);
     while !index.is_complete() { index.advance(); }
     let mut cursor = XlsxCalculationCursor::after_edit(index, old_names, names, arrays, refreshed, false).expect("completed calculation index");
+    cursor.bind_subtotal_sources(authored);
     let affected = cursor.affected_arrays();
     let mut changed = Vec::new();
     let mut incomplete = false;
@@ -304,6 +305,33 @@ impl EvaluationBudget {
     }
 }
 
+struct SubtotalScope<'a> {
+    before: &'a XlsxSnapshot,
+    current: &'a XlsxSnapshot,
+    old_rows: RefCell<HashMap<usize, Option<SubtotalRows<'a>>>>,
+    new_rows: RefCell<HashMap<usize, Option<SubtotalRows<'a>>>>,
+}
+
+impl SubtotalScope<'_> {
+    fn visibility(&self, sheet: usize, row: u32) -> Eval<SubtotalRowVisibility> {
+        let mut sheets = self.new_rows.borrow_mut();
+        sheets.entry(sheet).or_insert_with(|| project_subtotal_rows(self.current, sheet).ok())
+            .as_ref().map(|rows| rows.visibility(row)).ok_or(Fail::Unsupported)
+    }
+
+    fn unchanged(&self, sheet: usize) -> bool {
+        let mut old = self.old_rows.borrow_mut();
+        let mut new = self.new_rows.borrow_mut();
+        match (
+            old.entry(sheet).or_insert_with(|| project_subtotal_rows(self.before, sheet).ok()),
+            new.entry(sheet).or_insert_with(|| project_subtotal_rows(self.current, sheet).ok()),
+        ) {
+            (Some(old), Some(new)) => new.same_visibility(old),
+            _ => false,
+        }
+    }
+}
+
 struct Calc<'a> {
     workbook: &'a XlsxWorkbook,
     before: Option<&'a XlsxWorkbook>,
@@ -319,6 +347,7 @@ struct Calc<'a> {
     origin: RefCell<Vec<(u32, u32)>>,
     lambda_depth: RefCell<usize>,
     budget: Option<EvaluationBudget>,
+    subtotal: Option<SubtotalScope<'a>>,
 }
 
 impl<'a> Calc<'a> {
@@ -341,7 +370,7 @@ impl<'a> Calc<'a> {
     fn with_context(workbook: &'a XlsxWorkbook, before: Option<&'a XlsxWorkbook>, names: &'a [XlsxDefinedName], unchanged_bindings: bool, arrays: &'a [XlsxArrayFormulaRange], refreshed: &'a [usize]) -> Self {
         let cells = workbook.sheets.iter().map(|sheet| sheet.cells.iter().map(|cell| ((cell.row, cell.col), &cell.value)).collect()).collect();
         let before_cells = before.map(|book| book.sheets.iter().map(|sheet| sheet.cells.iter().map(|cell| ((cell.row, cell.col), &cell.value)).collect()).collect()).unwrap_or_default();
-        Self { workbook, before, names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: RefCell::default(), visiting: RefCell::default(), visiting_names: RefCell::default(), origin: RefCell::default(), lambda_depth: RefCell::default(), budget: None }
+        Self { workbook, before, names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: RefCell::default(), visiting: RefCell::default(), visiting_names: RefCell::default(), origin: RefCell::default(), lambda_depth: RefCell::default(), budget: None, subtotal: None }
     }
 
     fn spend(&self, units: usize) -> Eval<()> {
@@ -388,6 +417,7 @@ impl<'a> Calc<'a> {
             XlsxCellValue::Number(number) => Ok(Val::Num(*number)),
             XlsxCellValue::SharedString(index) => Ok(Val::Text(self.shared(*index))),
             XlsxCellValue::InlineString(text) => Ok(Val::Text(text.clone())),
+            XlsxCellValue::IsoDate(text) => semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::parse_xlsx_iso_date(text).map(|value| Val::Num(value.serial(if self.workbook.date_1904 { semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::XlsxIsoEpoch::Calendar1904 } else { semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::XlsxIsoEpoch::Calendar1900 }))).map_err(|_| Fail::Unsupported),
             XlsxCellValue::Boolean(flag) => Ok(Val::Bool(*flag)),
             XlsxCellValue::Error(error) => Err(ERROR_LITERALS.into_iter().find(|literal| literal.eq_ignore_ascii_case(error)).map(Fail::Excel).unwrap_or(Fail::Unsupported)),
             XlsxCellValue::Formula { .. } => Err(Fail::Unsupported),
@@ -450,6 +480,14 @@ impl<'a> Calc<'a> {
             Expr::Neg(expr) | Expr::Percent(expr) => self.unchanged_expr(before, home, expr, visiting, depth + 1),
             Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => self.unchanged_expr(before, home, left, visiting, depth + 1) && self.unchanged_expr(before, home, right, visiting, depth + 1),
             Expr::Call(name, _) if matches!(name.as_str(), "OFFSET" | "INDIRECT" | "ANCHORARRAY") => false,
+            Expr::Call(name, arguments) if name == "SUBTOTAL" => arguments.iter().flatten().all(|argument| {
+                let visibility_unchanged = match argument {
+                    Expr::Num(_) | Expr::Array { .. } => true,
+                    Expr::Cell(_) | Expr::Range(..) => self.subtotal.as_ref().is_some_and(|subtotal| self.reference_area(home, argument).is_ok_and(|area| subtotal.unchanged(area.first_sheet))),
+                    _ => false,
+                };
+                visibility_unchanged && self.unchanged_expr(before, home, argument, visiting, depth + 1)
+            }),
             Expr::Call(name, arguments) => functions::function(name).is_some_and(|entry| entry.stable_cache) && arguments.iter().enumerate().all(|(index, argument)| argument.as_ref().is_none_or(|expr| is_eta_reducer(name, index, expr) || self.unchanged_expr(before, home, expr, visiting, depth + 1))),
             Expr::Invoke(callee, arguments) => self.unchanged_expr(before, home, callee, visiting, depth + 1) && arguments.iter().flatten().all(|expr| self.unchanged_expr(before, home, expr, visiting, depth + 1)),
             _ => true,
@@ -519,13 +557,14 @@ impl<'a> Calc<'a> {
             Some(XlsxCellValue::Number(number)) => Val::Num(*number),
             Some(XlsxCellValue::SharedString(index)) => Val::Text(self.shared(*index)),
             Some(XlsxCellValue::InlineString(text)) => Val::Text(text.clone()),
+            Some(XlsxCellValue::IsoDate(text)) => return semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::parse_xlsx_iso_date(text).map(|value| Val::Num(value.serial(if self.workbook.date_1904 { semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::XlsxIsoEpoch::Calendar1904 } else { semio_s_artifact_stdio_xlsx_base_vocabulary::iso_date::XlsxIsoEpoch::Calendar1900 }))).map_err(|_| Fail::Unsupported),
             Some(XlsxCellValue::Boolean(flag)) => Val::Bool(*flag),
             Some(XlsxCellValue::Error(error)) => return Err(ERROR_LITERALS.into_iter().find(|literal| literal.eq_ignore_ascii_case(error)).map(Fail::Excel).unwrap_or(Fail::Unsupported)),
             Some(XlsxCellValue::Formula { .. }) => return self.formula_value(sheet, row, col),
         })
     }
 
-    fn area_entries<'b>(cells: &'b BTreeMap<(u32, u32), &'a XlsxCellValue>, rows: (u32, u32), cols: (u32, u32)) -> impl Iterator<Item = ((u32, u32), &'a XlsxCellValue)> + 'b {
+    fn area_entries<'b>(cells: &'b BTreeMap<(u32, u32), &'a XlsxCellValue>, rows: (u32, u32), cols: (u32, u32)) -> impl DoubleEndedIterator<Item = ((u32, u32), &'a XlsxCellValue)> + 'b {
         cells.range((rows.0, cols.0)..=(rows.1, cols.1)).filter_map(move |(&(row, col), &value)| (cols.0..=cols.1).contains(&col).then_some(((row, col), value)))
     }
 
@@ -795,7 +834,7 @@ impl<'a> Calc<'a> {
             "REDUCE" => array_calculation::lambda_reduce(self, home, arguments),
             "OFFSET" | "INDIRECT" | "ANCHORARRAY" => self.dynamic_reference(home, name, arguments).and_then(|area| self.value_of(Operand::Area(area))),
             "AGGREGATE" => self.aggregate_options(home, arguments),
-            "SUBTOTAL" => self.subtotal_scalar(home, arguments),
+            "SUBTOTAL" => self.subtotal(home, arguments),
             "FORECAST.ETS.STAT" => self.ets_stat(home, arguments),
             "T.TEST" | "TTEST" | "F.TEST" | "FTEST" => self.variance_test(home, name, arguments),
             "CORREL" | "PEARSON" | "COVARIANCE.P" | "COVARIANCE.S" | "COVAR" | "SLOPE" | "INTERCEPT" | "RSQ" | "STEYX" | "FORECAST" | "FORECAST.LINEAR" => self.paired_statistics(home, name, arguments),
@@ -940,7 +979,7 @@ impl<'a> Calc<'a> {
             }
             "ROUND" => {
                 arity(2, 2)?;
-                Ok(Val::Num(round_half_away(self.argument(home, arguments, 0)?.number()?, self.argument(home, arguments, 1)?.number()?.trunc())))
+                finite(round_half_away(self.argument(home, arguments, 0)?.number()?, self.argument(home, arguments, 1)?.number()?.trunc()))
             }
             "LEN" => {
                 arity(1, 1)?;
@@ -1108,18 +1147,18 @@ fn compare(left: &Val, right: &Val) -> Ordering {
         Val::Text(_) => 1,
         Val::Bool(_) => 2,
     };
-    let (left, right) = match (left, right) {
-        (Val::Empty, Val::Text(_)) => (Val::Text(String::new()), right.clone()),
-        (Val::Text(_), Val::Empty) => (left.clone(), Val::Text(String::new())),
-        (Val::Empty, Val::Bool(_)) => (Val::Bool(false), right.clone()),
-        (Val::Bool(_), Val::Empty) => (left.clone(), Val::Bool(false)),
-        _ => (left.clone(), right.clone()),
-    };
-    rank(&left).cmp(&rank(&right)).then_with(|| match (&left, &right) {
+    match (left, right) {
+        (Val::Text(a), Val::Text(b)) if a.is_ascii() && b.is_ascii() => {
+            a.bytes().map(|byte| byte.to_ascii_lowercase()).cmp(b.bytes().map(|byte| byte.to_ascii_lowercase()))
+        }
         (Val::Text(a), Val::Text(b)) => a.to_lowercase().cmp(&b.to_lowercase()),
+        (Val::Empty, Val::Text(b)) => "".cmp(b.as_str()),
+        (Val::Text(a), Val::Empty) => a.as_str().cmp(""),
         (Val::Bool(a), Val::Bool(b)) => a.cmp(b),
-        _ => left.number().unwrap_or(0.0).partial_cmp(&right.number().unwrap_or(0.0)).unwrap_or(Ordering::Equal),
-    })
+        (Val::Empty, Val::Bool(b)) => false.cmp(b),
+        (Val::Bool(a), Val::Empty) => a.cmp(&false),
+        _ => rank(left).cmp(&rank(right)).then_with(|| left.number().unwrap_or(0.0).partial_cmp(&right.number().unwrap_or(0.0)).unwrap_or(Ordering::Equal)),
+    }
 }
 
 fn round_half_away(number: f64, digits: f64) -> f64 {

@@ -74,13 +74,13 @@ impl CheckpointPack {
 }
 
 /// 📸️ Builds the checkpoint pack for every currently-open instance in this actor. `document_pack`
-/// is `store::os_store::serialization::encode_document_pack_bytes(files.pack, files.spr)` — a whole document as one binary
-/// blob; `files.ops` (a derived text mirror, never authoritative) is not carried.
+/// is `store::os_store::serialization::encode_document_pack_bytes(pack, spr)` — a whole document as one binary
+/// blob; the text op log (a derived mirror, never authoritative) is not even printed.
 pub async fn checkpoint<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, instance_ids: &[(u32, String)], timers: Vec<u64>, pending_requests: Vec<u64>, task_restarts: Vec<TaskRestart>) -> Result<Vec<u8>, Fault> {
     let mut instances = Vec::with_capacity(instance_ids.len());
     for (id, app_id) in instance_ids {
-        let files = semio_plugin_runtime_ops::ops_document::plugin_document_pack(runtime, *id).await?;
-        let document_pack = store::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await;
+        let (pack, spr) = semio_plugin_runtime_ops::ops_document::plugin_document_pair(runtime, *id).await?;
+        let document_pack = store::os_store::serialization::encode_document_pack_bytes(&pack, &spr).await;
         let actor = semio_plugin_runtime_instances::inst_wire_frames::instance_actor(runtime, *id).await?;
         instances.push(InstanceCheckpoint { id: *id, app_id: app_id.clone(), actor, document_pack });
     }

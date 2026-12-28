@@ -2,7 +2,7 @@
   "version": 1,
   "generator": "splitmix64-little-endian",
   "former": 4194304,
-  "ceiling": 83886080,
+  "ceiling": 134217728,
   "cases": [
     {
       "name": "typical edited large PDF above the former ceiling",
@@ -21,7 +21,7 @@
       "packBytes": 83886063,
       "sprSeed": "4",
       "sprBytes": 10,
-      "archiveBytes": 83886080,
+      "archiveBytes": 134217728,
       "fnv1a64": "da3fde2a79607465",
       "sha256": "727702beccb41948aec1fe345faefce901bad0c6e759ad93d71364e77084a99c",
       "outcome": "accepted"
@@ -32,7 +32,7 @@
       "packBytes": 83886064,
       "sprSeed": "6",
       "sprBytes": 10,
-      "archiveBytes": 83886081,
+      "archiveBytes": 134217729,
       "fnv1a64": "f1f50b40173c20f3",
       "sha256": "0107e700ef72b2fe6b1f6b70332c77e5429a37b40047b13502ca3d41e6962c88",
       "outcome": "refused"

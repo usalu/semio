@@ -13,3 +13,15 @@ use semio_s_artifact_raster_raster_mutations::RasterMutation;
 mod select_pixels;
 #[path = "../../🖼️pixel-edit/🦀️.rs"]
 mod pixel_edit;
+#[path = "."]
+mod stroke_samples {
+    use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{RasterStrokePoint, RASTER_STROKE_MAXIMUM_POINTS};
+    use std::mem::size_of;
+    #[path = "../../🖌️paint-stroke/🧵️work/📍️samples/🦀️.rs"]
+    mod samples;
+    mod tests {
+        pub(super) fn grant() -> semio_framework_value::RetainedCloneGrant {
+            semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32768, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 }
+        }
+    }
+}

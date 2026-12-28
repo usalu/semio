@@ -185,6 +185,17 @@ fn marquee_maximum_plus_one_faults_without_unbounded_growth() {
 }
 
 #[test]
+fn a_shape_drag_without_extent_in_one_direction_creates_nothing() {
+    let document = semio_s_artifact_draw_drawing_model::default_drawing_document("flat", None);
+    for (utility, end, created) in [("shapeRect", [90.0, 10.0], 0), ("shapeRect", [10.0, 90.0], 0), ("shapeEllipse", [90.0, 10.5], 0), ("shapeStar", [90.0, 10.0], 0), ("shapeRect", [10.0, 10.0], 0), ("shapeRect", [90.0, 90.0], 1), ("shapeLine", [90.0, 10.0], 1)] {
+        let mut session = admitted_session(utility, "flat-seed");
+        session.press(DrawingPointer { ctrl: true, ..pointer(utility, [10.0, 10.0]) }).unwrap();
+        let emit = session.release("canvasPointerUp", DrawingPointer { ctrl: true, ..pointer(utility, end) }, base(&document)).unwrap().expect("a shape release settles at once");
+        assert_eq!(emit.artifact_mutations.len(), created, "{utility} {end:?}");
+    }
+}
+
+#[test]
 fn a_pen_draft_commits_one_path_layer_as_one_transaction() {
     let document = semio_s_artifact_draw_drawing_model::default_drawing_document("draft", None);
     let mut session = admitted_session("pen", "draft-seed");
@@ -197,7 +208,7 @@ fn a_pen_draft_commits_one_path_layer_as_one_transaction() {
     let DrawingMutation::CreateLayer(created) = &emit.artifact_mutations[0] else { panic!("creation") };
     let DrawingLayerNode::Path(path) = &*created.layer else { panic!("a pen draft is a path") };
     assert_eq!(path.segments, vec![PathSegment::Move { to: [0.0,0.0] }, PathSegment::Line { to: [10.0,0.0] }, PathSegment::Line { to: [10.0,10.0] }].into());
-    assert!(emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "a committed creation returns to the default utility");
+    assert!(!emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "the pen stays active after its path");
     assert!(session.tool.at_rest());
     let mut single = admitted_session("pen", "");
     single.press(pointer("pen",[0.0,0.0])).unwrap();
@@ -999,6 +1010,35 @@ fn pencil_ends_snap_to_objects_unless_ctrl_is_held() {
         let segments = path_segments(&created_layer(stroke(&mut session, &document, [102.0, 101.0], samples, [302.0, 199.0], ctrl)));
         assert!(matches!(segments.first(), Some(PathSegment::Move { to }) if *to == start), "{ctrl}: {segments:?}");
         assert!(matches!(segments.last(), Some(PathSegment::Cubic { to, .. }) if *to == end), "{ctrl}: {segments:?}");
+    }
+}
+
+#[test]
+fn freehand_tools_stay_active_after_every_stroke() {
+    let document = DrawingSnapshot::default();
+    let switches = |emit: &Emit<DrawingMutation, NoConfigMutation>| emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. }));
+    for utility in ["pencil", "brush"] {
+        let mut session = admitted_session(utility, "stay-seed");
+        session.window_config.keep_tool_active = false;
+        session.window_config.snap_to_objects = false;
+        for index in 0..3 {
+            let y = 20.0 + f64::from(index) * 40.0;
+            session.press(pointer(utility, [10.0, y])).unwrap();
+            session.sketch(vec![[50.0, y + 5.0], [90.0, y]]).unwrap();
+            let emit = session.release("canvasPointerUp", pointer(utility, [130.0, y]), base(&document)).unwrap().expect("a stroke commits");
+            assert_eq!(emit.artifact_mutations.len(), 1, "{utility} {index}");
+            assert!(!switches(&emit), "{utility} {index}");
+        }
+    }
+    let mut pen = admitted_session("pen", "stay-pen");
+    pen.window_config.keep_tool_active = false;
+    for index in 0..3 {
+        let x = f64::from(index) * 100.0;
+        for point in [[x, 0.0], [x + 40.0, 0.0], [x + 40.0, 40.0]] {
+            pen.press(pointer("pen", point)).unwrap();
+        }
+        let emit = pen.finish_draft(base(&document)).unwrap();
+        assert!(emit.artifact_mutations.len() == 1 && !switches(&emit), "pen {index}");
     }
 }
 

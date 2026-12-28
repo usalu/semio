@@ -1,0 +1,100 @@
+{
+  "base": {
+    "key": "mesh",
+    "version": 7
+  },
+  "alias": {
+    "key": "@world-preview/preview",
+    "version": 11
+  },
+  "target": "edited",
+  "rows": [
+    {
+      "key": "mesh",
+      "version": 7,
+      "instances": [
+        "other",
+        "edited",
+        "copy"
+      ],
+      "material": "paint-atlas",
+      "expectedBase": [
+        "other",
+        "copy"
+      ],
+      "expectedPreview": [
+        "edited"
+      ]
+    },
+    {
+      "key": "mesh",
+      "version": 6,
+      "instances": [
+        "edited"
+      ],
+      "material": "prior",
+      "expectedBase": [
+        "edited"
+      ],
+      "expectedPreview": []
+    },
+    {
+      "key": "another",
+      "version": 7,
+      "instances": [
+        "edited"
+      ],
+      "material": "another",
+      "expectedBase": [
+        "edited"
+      ],
+      "expectedPreview": []
+    },
+    {
+      "key": "mesh",
+      "version": 7,
+      "instances": [
+        "edited"
+      ],
+      "material": "authored",
+      "expectedBase": [],
+      "expectedPreview": [
+        "edited"
+      ]
+    },
+    {
+      "key": "mesh",
+      "version": 7,
+      "instances": [
+        "edited",
+        "first",
+        "last"
+      ],
+      "material": "paint-atlas",
+      "expectedBase": [
+        "first",
+        "last"
+      ],
+      "expectedPreview": [
+        "edited"
+      ]
+    },
+    {
+      "key": "mesh",
+      "version": 7,
+      "instances": [
+        "first",
+        "last",
+        "edited"
+      ],
+      "material": "paint-atlas",
+      "expectedBase": [
+        "first",
+        "last"
+      ],
+      "expectedPreview": [
+        "edited"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "matrices": [
+    {"name": "uniform double", "matrix": [2, 0, 0, 2, 0, 0], "factor": 2, "keeping": 0.5},
+    {"name": "mirrored", "matrix": [-2, 0, 0, 2, 30, 0], "factor": 2, "keeping": 0.5},
+    {"name": "mirrored only", "matrix": [-1, 0, 0, 1, 0, 0], "factor": 1, "keeping": 1},
+    {"name": "uneven", "matrix": [4, 0, 0, 1, 0, 0], "factor": 2, "keeping": 0.5},
+    {"name": "sheared", "matrix": [1, 0, 3, 1, 0, 0], "factor": 1, "keeping": 1},
+    {"name": "turned", "matrix": [0.7071067811865476, 0.7071067811865476, -0.7071067811865476, 0.7071067811865476, 5, 5], "factor": 1, "keeping": 1},
+    {"name": "half", "matrix": [0.5, 0, 0, 0.5, 0, 0], "factor": 0.5, "keeping": 2},
+    {"name": "singular", "matrix": [1, 2, 2, 4, 0, 0], "factor": null, "keeping": 1},
+    {"name": "zero", "matrix": [0, 0, 0, 0, 0, 0], "factor": null, "keeping": 1}
+  ],
+  "strokes": [
+    {"name": "halved", "stroke": {"color": [0, 0, 0, 1], "width": 6, "cap": "butt", "join": "miter", "dash": [4, 2], "miterLimit": 4, "dashOffset": -2}, "factor": 0.5, "after": {"color": [0, 0, 0, 1], "width": 3, "cap": "butt", "join": "miter", "dash": [2, 1], "miterLimit": 4, "dashOffset": -1}},
+    {"name": "plain doubled", "stroke": {"color": [0, 0, 0, 1], "width": 1, "cap": "round", "join": "round"}, "factor": 2, "after": {"color": [0, 0, 0, 1], "width": 2, "cap": "round", "join": "round"}},
+    {"name": "factor one", "stroke": {"color": [0, 0, 0, 1], "width": 6, "cap": "butt", "join": "miter", "dash": [4, 2], "miterLimit": 4, "dashOffset": -2}, "factor": 1, "after": null},
+    {"name": "factor zero", "stroke": {"color": [0, 0, 0, 1], "width": 6, "cap": "butt", "join": "miter", "dash": [4, 2], "miterLimit": 4, "dashOffset": -2}, "factor": 0, "after": null},
+    {"name": "negative factor", "stroke": {"color": [0, 0, 0, 1], "width": 6, "cap": "butt", "join": "miter", "dash": [4, 2], "miterLimit": 4, "dashOffset": -2}, "factor": -2, "after": null}
+  ],
+  "effects": [
+    {"name": "halved", "effects": {"blur": 8, "shadow": {"dx": 4, "dy": -6, "blur": 2, "color": [0, 0, 0, 0.5]}}, "factor": 0.5, "after": {"blur": 4, "shadow": {"dx": 2, "dy": -3, "blur": 1, "color": [0, 0, 0, 0.5]}}},
+    {"name": "held in range", "effects": {"blur": 400}, "factor": 2, "after": {"blur": 500}},
+    {"name": "nothing to scale", "effects": {}, "factor": 2, "after": null},
+    {"name": "factor zero", "effects": {"blur": 8, "shadow": {"dx": 4, "dy": -6, "blur": 2, "color": [0, 0, 0, 0.5]}}, "factor": 0, "after": null}
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "steps",
+      "missing"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "advance:30000",
+            "advance:3000",
+            "kept",
+            "lost",
+            "answered-present",
+            "answered-absent"
+          ]
+        }
+      },
+      "missing": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

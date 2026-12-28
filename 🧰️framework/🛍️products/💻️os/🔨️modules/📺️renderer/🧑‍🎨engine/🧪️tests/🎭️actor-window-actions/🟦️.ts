@@ -25,8 +25,10 @@ describe("actor window actions", () => {
     expect(shellTreeSource).not.toContain("refuseBrowserActorActionDescriptor");
     const tree = ts.createSourceFile("panel-hosting.tsx", panelHostingSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const windows: ts.JsxSelfClosingElement[] = [];
+    const stores: ts.BinaryExpression[] = [];
     const visit = (node: ts.Node): void => {
       if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(tree) === "InterpretedUiNode") windows.push(node);
+      if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "bodyStore" && node.initializer && ts.isBinaryExpression(node.initializer) && ts.isBinaryExpression(node.initializer.left) && node.initializer.left.left.getText(tree) === "browserActorStore") stores.push(node.initializer);
       ts.forEachChild(node, visit);
     };
     visit(tree);
@@ -35,15 +37,11 @@ describe("actor window actions", () => {
       const action = window.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onAction");
       expect(action && ts.isJsxAttribute(action) && action.initializer && ts.isJsxExpression(action.initializer) && action.initializer.expression?.getText(tree)).toBe("onActionStable");
     }
-    const primaryStores = windows.flatMap((window) => window.attributes.properties.flatMap((attribute) => {
-      if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "store" || !attribute.initializer || !ts.isJsxExpression(attribute.initializer)) return [];
-      const expression = attribute.initializer.expression;
-      if (!expression || !ts.isBinaryExpression(expression) || !ts.isBinaryExpression(expression.left) || expression.left.left.getText(tree) !== "browserActorStore") return [];
-      return [{ expression, window }];
-    }));
-    expect(primaryStores).toHaveLength(2);
+    expect(stores).toHaveLength(2);
     for (const [index, id] of ["kind.id", "instance.id"].entries()) {
-      const { expression, window } = primaryStores[index]!;
+      const expression = stores[index]!;
+      const window = windows.find(node => node.attributes.properties.some(attribute => attribute.getText(tree) === `windowId={${id}}`))!;
+      expect(window.attributes.properties.some(attribute => attribute.getText(tree) === "store={bodyStore}")).toBe(true);
       expect(expression.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
       expect(ts.isBinaryExpression(expression.left) && expression.left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
       expect(ts.isBinaryExpression(expression.left) && expression.left.right.getText(tree)).toBe(`windowUiByWindowId[${id}]?.store`);

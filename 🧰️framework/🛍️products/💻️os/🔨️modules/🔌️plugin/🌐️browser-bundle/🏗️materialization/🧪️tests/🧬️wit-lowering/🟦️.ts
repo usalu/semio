@@ -143,7 +143,7 @@ test("the generated component bridge calls the reactor and jobs exports with exa
     writeFileSync(join(directory, "bridge.mjs"), pluginComponentBridgeSource("guest"));
     const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (...args: unknown[]) => Promise<Record<string, (...args: unknown[]) => Promise<any>>> };
     const admission = { operation: 3n, generation: 1n, grant: { maximumItems: 64, maximumCopyBytes: 4096, maximumCapacityBytes: 4096, maximumReleaseBytes: 4096, maximumDepth: 8 }, fuel: 1000, maximumElapsedUs: 60_000_000n };
-    const api = await createActorApi("wit-actor", 1n, admission, () => 5n, { receipt() {}, hold() {}, succeed: async () => admission }, noCoreModule);
+    const api = await createActorApi("wit-actor", 1n, () => ({ admission, returned: { receipt() {}, hold() {}, succeed: async () => admission } }), () => 5n, noCoreModule);
     await api.poll!([], undefined, undefined, SHAPE);
     await api.startJob!(7n, "semio.kind", new Uint8Array([9]));
     expect(await api.stepJob!(7n, { fuel: 1n, deadlineMs: 5 })).toEqual({ status: "done", value: new Uint8Array([1, 2, 3]) });
@@ -184,7 +184,7 @@ test("a recording bridge traces every raw export call in order with its outcome,
     writeFileSync(join(directory, "bridge.mjs"), pluginComponentBridgeSource("guest"));
     const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (...args: unknown[]) => Promise<Record<string, (...args: unknown[]) => any>> };
     const admission = { operation: 3n, generation: 1n, grant: { maximumItems: 64, maximumCopyBytes: 4096, maximumCapacityBytes: 4096, maximumReleaseBytes: 4096, maximumDepth: 8 }, fuel: 1000, maximumElapsedUs: 60_000_000n };
-    const open = (actor: string, record: boolean) => createActorApi(actor, 1n, admission, () => 5n, { receipt() {}, hold() {}, succeed: async () => admission }, noCoreModule, null, record);
+    const open = (actor: string, record: boolean) => createActorApi(actor, 1n, () => ({ admission, returned: { receipt() {}, hold() {}, succeed: async () => admission } }), () => 5n, noCoreModule, null, record);
     const api = await open("traced-actor", true);
     await api.poll!([], undefined, undefined, SHAPE);
     await api.startJob!(7n, "semio.kind", new Uint8Array([9]));
@@ -266,7 +266,7 @@ test("an input the guest refuses as a typed outcome holds nothing: the load job 
   const admission = { operation: 3n, generation: 1n, grant: { maximumItems: 64, maximumCopyBytes: 4096, maximumCapacityBytes: 4096, maximumReleaseBytes: 4096, maximumDepth: 8 }, fuel: 1000, maximumElapsedUs: 60_000_000n };
   const open = async (actor: string, held: unknown[]) => {
     const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (...args: unknown[]) => Promise<Record<string, (...args: unknown[]) => Promise<any>>> };
-    return createActorApi(actor, 1n, admission, () => 5n, { receipt() {}, hold(failure: unknown) { held.push(failure); }, succeed: async () => admission }, noCoreModule);
+    return createActorApi(actor, 1n, () => ({ admission, returned: { receipt() {}, hold(failure: unknown) { held.push(failure); }, succeed: async () => admission } }), () => 5n, noCoreModule);
   };
   try {
     writeFileSync(join(directory, "guest.js"), guestFactorySource(guestSource(APP_CHANNEL_VERSION) + `
@@ -397,10 +397,10 @@ test("yields paid close turns without reentrancy or losing receipts", async () =
       };
     `));
     const bridge = await import(pathToFileURL(join(directory, "bridge.js")).href);
-    const api = await bridge.createActorApi("close-fairness", 1n, original, () => BigInt(Math.floor(performance.now() * 1000)), {
+    const api = await bridge.createActorApi("close-fairness", 1n, () => ({ admission: original, returned: {
       receipt(r: Parameters<typeof stock.receive>[1]) { received.push(Number(r.input.epoch)); work.push(Number(r.workUnitsSpent)); stock.receive(original, r); },
       hold(r: unknown) { held.push(r); stock.hold(original, r); }, succeed: async () => stock.succeed(original),
-    }, noCoreModule);
+    } }), () => BigInt(Math.floor(performance.now() * 1000)), noCoreModule);
     let failure: unknown;
     try { await api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 }); } catch (error) { failure = error; }
     expect(api.isTerminalPollError(failure)).toBe(true);
@@ -420,6 +420,6 @@ test("yields paid close turns without reentrancy or losing receipts", async () =
 test("blocked close remains pending and retry returns the same source",async()=>{
  const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("SEMIO_TEST_ARTIFACT_DIR required");mkdirSync(base,{recursive:true});const dir=mkdtempSync(join(base,"close-retry-"));const fixture=JSON.parse(readFileSync(new URL("./🧫️close-fairness.json",import.meta.url),"utf8"));writeFileSync(join(dir,"bridge.js"),pluginComponentBridgeSource("fixture_component"));writeFileSync(join(dir,"🟨️.js"),hostShimSource());
  writeFileSync(join(dir,"fixture_component.js"),guestFactorySource(`let staged;let calls=0;const receipt=()=>({input:staged.input,spent:{copiedItems:0n,copiedBytes:0n,retainedCapacityBytes:0n,releasedBytes:0n},workUnitsSpent:0n});export const reactor={channelVersion:async()=>${APP_CHANNEL_VERSION},stageActorContextBudget:b=>{staged=b},admitActorContext:async()=>({...receipt(),ready:true}),admitActorInput:async()=>({...receipt(),ready:true,disposition:"admitted"}),poll:async()=>{throw Object.assign(Error("semantic"),{payload:{...receipt(),failure:{tag:"semantic"}}})},closeActorContext:async()=>{calls++;return {...receipt(),complete:calls>1,blocked:calls===1 && ${fixture.retry.blockedFirst}}}};`));
- const stock=new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(await loadTurnBootstrapCompositionFixture()));const original=stock.admit(),received:number[]=[],held:unknown[]=[];const bridge=await import(pathToFileURL(join(dir,"bridge.js")).href+"?"+Date.now());const api=await bridge.createActorApi("retry",1n,original,()=>BigInt(Math.floor(performance.now()*1000)),{receipt(r:any){received.push(Number(r.input.epoch));stock.receive(original,r)},hold(r:unknown){held.push(r);stock.hold(original,r)},succeed:async()=>stock.succeed(original)},noCoreModule);
+ const stock=new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(await loadTurnBootstrapCompositionFixture()));const original=stock.admit(),received:number[]=[],held:unknown[]=[];const bridge=await import(pathToFileURL(join(dir,"bridge.js")).href+"?"+Date.now());const api=await bridge.createActorApi("retry",1n,()=>({admission:original,returned:{receipt(r:any){received.push(Number(r.input.epoch));stock.receive(original,r)},hold(r:unknown){held.push(r);stock.hold(original,r)},succeed:async()=>stock.succeed(original)}}),()=>BigInt(Math.floor(performance.now()*1000)),noCoreModule);
  try{await api.poll([],undefined,undefined,{maxEffects:1,maxPatchBytes:1,maxFrames:1})}catch{} const pending=await api.closeOriginal(),closed=await api.closeOriginal();expect(pending.sourceClosed).toBe(fixture.retry.firstSourceClosed);expect(closed.sourceClosed).toBe(fixture.retry.secondSourceClosed);expect(closed.operation).toBe(pending.operation);expect(closed.generation).toBe(pending.generation);expect(held).toEqual([]);expect(new Set(received).size).toBe(received.length);rmSync(dir,{recursive:true,force:true});
 });

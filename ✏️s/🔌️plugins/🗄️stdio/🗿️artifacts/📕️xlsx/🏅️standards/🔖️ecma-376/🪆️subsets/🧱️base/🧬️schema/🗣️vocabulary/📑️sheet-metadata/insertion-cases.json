@@ -1,0 +1,41 @@
+[
+  {
+    "name": "append leaves defined names byte-identical",
+    "position": 2,
+    "count": 2,
+    "xml": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><definedName name=\"Scoped\" localSheetId=\"01\">A1</definedName><definedName name=\"Global\">A2</definedName></definedNames>",
+    "expected": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><definedName name=\"Scoped\" localSheetId=\"01\">A1</definedName><definedName name=\"Global\">A2</definedName></definedNames>",
+    "changed": 0
+  },
+  {
+    "name": "sparse middle insertion preserves unrelated XML and lexical form",
+    "position": 1,
+    "count": 3,
+    "xml": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><!-- stays --><definedName name=\"Before\" localSheetId=\"0\">A1</definedName><definedName name=\"After\" localSheetId=\"+002\" f:localSheetId=\"0\">A2</definedName><f:definedName localSheetId=\"2\">A3</f:definedName></definedNames>",
+    "expected": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><!-- stays --><definedName name=\"Before\" localSheetId=\"0\">A1</definedName><definedName name=\"After\" localSheetId=\"+003\" f:localSheetId=\"0\">A2</definedName><f:definedName localSheetId=\"2\">A3</f:definedName></definedNames>",
+    "changed": 1
+  },
+  {
+    "name": "some views move and intact views stay in place",
+    "position": 1,
+    "count": 3,
+    "xml": "<bookViews xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookView activeTab=\"1\" firstSheet=\"0\"/><workbookView activeTab=\"0\" firstSheet=\"2\"/><workbookView activeTab=\"0\" firstSheet=\"0\"/></bookViews>",
+    "expected": "<bookViews xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookView activeTab=\"2\" firstSheet=\"0\"/><workbookView activeTab=\"0\" firstSheet=\"3\"/><workbookView activeTab=\"0\" firstSheet=\"0\"/></bookViews>",
+    "changed": 2
+  },
+  {
+    "name": "invalid scoped names are refused even on append",
+    "position": 2,
+    "count": 2,
+    "xml": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><definedName name=\"Broken\" localSheetId=\"2\">A1</definedName></definedNames>",
+    "error": "defined-name sheet index is outside the workbook"
+  },
+  {
+    "name": "insertion preserves the plus sign and the count of leading zeroes",
+    "position": 0,
+    "count": 12,
+    "xml": "<bookViews xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookView activeTab=\"0000\" firstSheet=\"+009\"/></bookViews>",
+    "expected": "<bookViews xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><workbookView activeTab=\"0001\" firstSheet=\"+0010\"/></bookViews>",
+    "changed": 2
+  }
+]

@@ -56,21 +56,19 @@ export const useTreeState = () => {
   return context;
 };
 
-export const useTreeOpenState = (itemId: string, defaultOpen: boolean) => {
+export const useTreeOpenState = (itemId: string, defaultOpen: boolean, controlledOpen?: boolean, onOpenChange?: (open: boolean) => void) => {
   const treeState = reactHostPort.useContext(TreeStateContext);
   const [fallbackOpen, setFallbackOpen] = reactHostPort.useState(defaultOpen);
   const open = treeState ? treeState.getOpenState(itemId, defaultOpen) : fallbackOpen;
   const setOpen = reactHostPort.useCallback(
     (value: boolean) => {
-      if (treeState) {
-        treeState.setOpenState(itemId, value);
-        return;
-      }
-      setFallbackOpen(value);
+      if (treeState) treeState.setOpenState(itemId, value);
+      else setFallbackOpen(value);
+      onOpenChange?.(value);
     },
-    [itemId, treeState],
+    [itemId, treeState, onOpenChange],
   );
-  return { open, setOpen };
+  return { open: controlledOpen ?? open, setOpen };
 };
 
 export const treeSectionElementMarker = Symbol.for("ui.tree.section");

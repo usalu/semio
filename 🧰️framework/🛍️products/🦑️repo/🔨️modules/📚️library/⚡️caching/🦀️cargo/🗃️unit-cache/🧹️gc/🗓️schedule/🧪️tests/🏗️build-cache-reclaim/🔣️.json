@@ -3,12 +3,21 @@
   "name": "Bytes to ask of the build cache gc: free, reserve in, GiB out (0: not due)",
   "cases": [
     {"freeGib": 400, "reserveGib": 74, "want": 0},
-    {"freeGib": 114, "reserveGib": 74, "want": 0},
-    {"freeGib": 113, "reserveGib": 74, "want": 5},
-    {"freeGib": 80, "reserveGib": 74, "want": 34},
-    {"freeGib": 61, "reserveGib": 61.42, "want": 40.42},
-    {"freeGib": 60, "reserveGib": 61.42, "want": 41.42},
-    {"freeGib": 0, "reserveGib": 74, "want": 114},
+    {"freeGib": 74, "reserveGib": 74, "want": 0},
+    {"freeGib": 73.99, "reserveGib": 74, "want": 5.01},
+    {"freeGib": 73, "reserveGib": 74, "want": 6},
+    {"freeGib": 61, "reserveGib": 61.42, "want": 5.42},
+    {"freeGib": 60, "reserveGib": 61.42, "want": 6.42},
+    {"freeGib": 29, "reserveGib": 27.79, "want": 0},
+    {"freeGib": 27, "reserveGib": 27.79, "want": 5.79},
+    {"freeGib": 0, "reserveGib": 74, "want": 79},
     {"freeGib": 0, "reserveGib": 150, "want": 150}
+  ],
+  "rests": [
+    {"nowMs": 36000000, "lastMs": null, "rested": true},
+    {"nowMs": 36000000, "lastMs": 32400000, "rested": true},
+    {"nowMs": 36000000, "lastMs": 32400001, "rested": false},
+    {"nowMs": 36000000, "lastMs": 36000000, "rested": false},
+    {"nowMs": 36000000, "lastMs": 36000001, "rested": true}
   ]
 }

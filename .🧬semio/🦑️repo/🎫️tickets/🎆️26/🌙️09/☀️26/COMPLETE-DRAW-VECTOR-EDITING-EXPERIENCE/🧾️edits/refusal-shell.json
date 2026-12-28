@@ -1,0 +1,79 @@
+{
+ "plan": "🧱️plan-refusal-not-trap.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "const COMPONENT_BASES = new Map(",
+   "replace": "function refusedKind(refusal) {\n  const value = optionValue(refusal);\n  return typeof value === \"string\" ? value : value?.tag;\n}\n\nfunction refusedTurnError(error, kind) {\n  if (kind === undefined || kind === \"invariant-violated\" || typeof error !== \"object\" || error === null) return error;\n  const code = kind === \"work-limit\" || kind === \"ownership-limit\" || kind === \"depth-limit\" ? \"turn.demand-exceeds-turn\" : kind === \"allocation-failed\" ? \"turn.out-of-memory\" : \"turn.operation-refused\";\n  error.refusedTurn = true;\n  error.fault = { origin: \"framework\", code, severity: \"error\", message: String(error.message), scope: {}, retryable: true };\n  return error;\n}\n\nconst COMPONENT_BASES = new Map(",
+   "note": "a refusal of one request names its sentence"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "if (optionValue(call.refusal) !== undefined || !call.ready || call.disposition === \"returned\") throw Object.assign(new Error(\"original-turn.input-refused: refusal=\"",
+   "replace": "if (optionValue(call.refusal) !== undefined || !call.ready || call.disposition === \"returned\") throw refusedTurnError(Object.assign(new Error(\"original-turn.input-refused: refusal=\""
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "(k, v) => typeof v === \"bigint\" ? v.toString() : v)), { originalCall: call });",
+   "replace": "(k, v) => typeof v === \"bigint\" ? v.toString() : v)), { originalCall: call }), refusedKind(call.refusal));"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "if (optionValue(call.refusal) !== undefined) throw Object.assign(new Error(\"original-turn.context-refused\"), { originalCall: call });\n    return call;",
+   "replace": "if (optionValue(call.refusal) !== undefined) throw refusedTurnError(Object.assign(new Error(\"original-turn.context-refused\"), { originalCall: call }), refusedKind(call.refusal));\n    return call;"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "        let semantic = false;\n",
+   "replace": "        let semantic = false, unmet = false;\n"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "          semantic = accounted && refusal?.tag === \"semantic\";\n",
+   "replace": "          semantic = accounted && refusal?.tag === \"semantic\";\n          unmet = accounted && refusal?.tag === \"authority\" && refusal.val === \"work-limit\";\n"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+   "find": "          if (semantic && typeof error === \"object\" && error !== null) terminalPollErrors.add(error);\n          throw error;",
+   "replace": "          if (semantic && typeof error === \"object\" && error !== null) terminalPollErrors.add(error);\n          throw unmet ? refusedTurnError(error, \"work-limit\") : error;"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "    else reportWorkerFault(\"handler\", error, null);\n",
+   "replace": "    else if (error?.refusedTurn !== true) reportWorkerFault(\"handler\", error, null);\n",
+   "note": "a refused request is a reply, never a dead plugin"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧬️wit-lowering/🟦️.ts",
+   "find": "const failure = globalThis.__thrownTurn === \"semantic\" ? { tag: \"semantic\" } : {",
+   "replace": "const failure = globalThis.__thrownTurn === \"work-limit\" ? { tag: \"authority\", val: \"work-limit\" } : globalThis.__thrownTurn === \"semantic\" ? { tag: \"semantic\" } : {",
+   "note": "law"
+  },
+  {
+   "id": "3.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧬️wit-lowering/🟦️.ts",
+   "find": "    const semanticHeld: unknown[] = [];\n",
+   "replace": "    const unmetHeld: unknown[] = [];\n    const unmet = await open(\"unmet-turn\", unmetHeld);\n    (globalThis as Record<string, unknown>).__thrownTurn = \"work-limit\";\n    await expect(unmet.poll!([], undefined, undefined, SHAPE)).rejects.toMatchObject({ refusedTurn: true, fault: { code: \"turn.demand-exceeds-turn\" } });\n    (globalThis as Record<string, unknown>).__thrownTurn = false;\n    await unmet.poll!([], undefined, undefined, SHAPE);\n    expect(unmetHeld).toHaveLength(0);\n    const semanticHeld: unknown[] = [];\n",
+   "note": "law"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-shell/law.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🚱️refused-turn-reply/🟦️.ts"
+  }
+ ],
+ "open": []
+}

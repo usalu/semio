@@ -9,24 +9,41 @@ export function paint2dAssetAwaited(asset: Paint2dAssetRecord | null | undefined
 }
 
 const PARSED_KEPT = 8;
+const CACHE_CHARACTER_LIMIT = 4 * 1024 * 1024;
 const parsed: { readonly json: string; readonly assets: Readonly<Record<string, Paint2dAssetRecord>> }[] = [];
+let cacheUsers = 0;
+
+/** 🪶️ Holds shared parses while a paint surface is alive; the last release retires every cached scene. */
+export function retainPaint2dAssetCacheV1(): () => void {
+  cacheUsers++;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    if (--cacheUsers === 0) { parsed.length = 0; resolved.length = 0; }
+  };
+}
 
 function remember(json: string, assets: Readonly<Record<string, Paint2dAssetRecord>>): void {
   parsed.unshift({ json, assets });
-  parsed.length = Math.min(parsed.length, PARSED_KEPT);
+  while (parsed.length > 1 && (parsed.length > PARSED_KEPT || parsed.reduce((sum, entry) => sum + entry.json.length, 0) > CACHE_CHARACTER_LIMIT)) parsed.pop();
 }
 
-/** 📦️ Parses a scene's assets string once for every reader of it. The last strings are kept, one per live scene revision;
- * the result is shared and read-only. */
-export function parsePaint2dAssets(json: string | undefined): Readonly<Record<string, Paint2dAssetRecord>> {
-  const text = json || "{}";
-  const known = parsed.find((entry) => entry.json === text);
-  if (known) return known.assets;
+function readAssets(text: string): Readonly<Record<string, Paint2dAssetRecord>> {
   let assets: Record<string, Paint2dAssetRecord> = {};
   try {
     const value = JSON.parse(text) as unknown;
     if (value && typeof value === "object" && !Array.isArray(value)) assets = value as Record<string, Paint2dAssetRecord>;
   } catch {}
+  return assets;
+}
+
+/** 📦️ Parses a scene's assets string once for every reader of it. Recent scenes share a bounded cache; the current oversized scene stands alone. */
+export function parsePaint2dAssets(json: string | undefined): Readonly<Record<string, Paint2dAssetRecord>> {
+  const text = json || "{}";
+  const known = parsed.find((entry) => entry.json === text);
+  if (known) return known.assets;
+  const assets = readAssets(text);
   remember(text, assets);
   return assets;
 }
@@ -84,7 +101,7 @@ const resolved: { readonly json: string; readonly images: readonly (string | und
  * stay without. The same lane and images give the same string, and it is never parsed again. */
 export function resolvePaint2dAssets(json: string, lookup: (digest: string) => string | undefined, interim: (digest: string) => string | undefined = () => undefined): string {
   if (!json.includes('"content"')) return json;
-  const entries = Object.entries(parsePaint2dAssets(json));
+  const entries = Object.entries(readAssets(json));
   const stands = entries.map(([, asset]) => (asset?.content === undefined || lookup(asset.digest) !== undefined ? undefined : interim(asset.digest)));
   const images = entries.map(([, asset], index) => (asset?.content === undefined ? asset?.data : (lookup(asset.digest) ?? (stands[index] === undefined ? undefined : lookup(stands[index]!)))));
   const known = resolved.find((entry) => entry.json === json && entry.images.length === images.length && entry.images.every((image, index) => image === images[index]));
@@ -104,8 +121,10 @@ export function resolvePaint2dAssets(json: string, lookup: (digest: string) => s
   });
   const text = `{${members.join(",")}}`;
   remember(text, assets);
-  resolved.unshift({ json, images, text });
-  resolved.length = Math.min(resolved.length, PARSED_KEPT);
+  const size = (entry: typeof resolved[number]) => entry.json.length + entry.text.length + entry.images.reduce<number>((sum, image) => sum + (image?.length ?? 0), 0);
+  const entry = { json, images, text };
+  resolved.unshift(entry);
+  while (resolved.length > 1 && (resolved.length > PARSED_KEPT || resolved.reduce((sum, item) => sum + size(item), 0) > CACHE_CHARACTER_LIMIT)) resolved.pop();
   return text;
 }
 

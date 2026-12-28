@@ -1,0 +1,49 @@
+{
+  "input": "1,5\t1.5\tWAHR\tTRUE\tFALSCH\t'1,5\t\"tab\tinside\"\t\"line\nbreak\"",
+  "cases": [
+    {
+      "locale": "de",
+      "values": [
+        1.5,
+        "1.5",
+        true,
+        true,
+        false,
+        "1,5",
+        "tab\tinside",
+        "line\nbreak"
+      ]
+    },
+    {
+      "locale": "en",
+      "values": [
+        "1,5",
+        1.5,
+        "WAHR",
+        true,
+        "FALSCH",
+        "1,5",
+        "tab\tinside",
+        "line\nbreak"
+      ]
+    },
+    {
+      "locale": null,
+      "values": [
+        "1,5",
+        1.5,
+        "WAHR",
+        true,
+        "FALSCH",
+        "1,5",
+        "tab\tinside",
+        "line\nbreak"
+      ]
+    }
+  ],
+  "native": [
+    1.5,
+    "1,5",
+    true
+  ]
+}

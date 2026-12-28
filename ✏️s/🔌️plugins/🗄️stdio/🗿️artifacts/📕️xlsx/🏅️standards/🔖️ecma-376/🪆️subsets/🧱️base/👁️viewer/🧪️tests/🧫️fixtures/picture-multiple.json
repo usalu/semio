@@ -1,0 +1,27 @@
+{
+  "sheet": "Data",
+  "items": [
+    {
+      "row": 2,
+      "column": 1
+    },
+    {
+      "row": 4,
+      "column": 3
+    },
+    {
+      "row": 6,
+      "column": 5
+    },
+    {
+      "row": 8,
+      "column": 7
+    }
+  ],
+  "more": true,
+  "scanTruncated": false,
+  "overflow": {
+    "en": "Additional pictures are not shown",
+    "de": "Weitere Bilder werden nicht angezeigt"
+  }
+}

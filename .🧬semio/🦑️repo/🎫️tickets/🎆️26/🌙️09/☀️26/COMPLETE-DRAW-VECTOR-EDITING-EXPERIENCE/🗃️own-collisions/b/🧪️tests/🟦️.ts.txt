@@ -1,0 +1,130 @@
+/** 🧪️ Upload, resume and fetch against a hub double, with `@noble/hashes` (BLAKE3) as the independent oracle for every
+ * address that crosses the wire. */
+import { expect, test } from "bun:test";
+import { blake3 } from "@noble/hashes/blake3.js";
+import { ByteTreeJob } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🗃️byte-reference/🟦️.ts";
+import type { BlobReference } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🫧️blob-reference/🟦️.ts";
+import type { BlobReply, BlobRequest } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+import { EncodeJob } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+import { browserBlobStore, type BlobInputV1 } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import { blobSlots, createBlobTransfer, type BlobTransfer } from "../🟦️.ts";
+import fixture from "./🧫️fixtures/🔣️.json";
+
+const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
+const store = () => browserBlobStore({ factory: new IndexedDbDouble().factory });
+
+async function content(): Promise<Readonly<{ references: BlobReference[]; blobs: Map<string, Uint8Array> }>> {
+  const { width, height } = fixture.image, blobs = new Map<string, Uint8Array>();
+  const pixels = Uint8Array.from({ length: width * height * 4 }, (_, at) => (Math.floor(at / 4) * 7 + (at % 4) * 61) % 251);
+  const encode = new EncodeJob(width, height);
+  while (!encode.result) encode.step(pixels, blobs, 1);
+  const bytes = Uint8Array.from({ length: fixture.file.byteSize }, (_, at) => at % 251), tree = new ByteTreeJob(fixture.file.byteSize);
+  for (let at = 0; tree.nextLength !== undefined; at += 65_536) {
+    const chunk = bytes.slice(at, at + tree.nextLength);
+    blobs.set(tree.push(chunk), chunk);
+  }
+  const { reference, root } = tree.finish();
+  blobs.set(reference.root, root);
+  return { references: [encode.result, reference], blobs };
+}
+
+const inputs = (blobs: ReadonlyMap<string, Uint8Array>): BlobInputV1[] => [...blobs].map(([hash, bytes]) => ({ hash, mediaType: "application/octet-stream", bytes }));
+
+function hubDouble(held = new Map<string, Uint8Array>()) {
+  const log: BlobRequest[] = [];
+  let running = 0, most = 0, puts = 0, dropAfter = Number.POSITIVE_INFINITY;
+  const reply = (request: BlobRequest): BlobReply => {
+    if (request.kind === "query") return { kind: "missing", request: request.request, hashes: request.hashes.filter(hash => !held.has(hash)) };
+    if (request.kind === "put") {
+      expect(hex(blake3(request.bytes))).toBe(request.hash);
+      held.set(request.hash, request.bytes);
+      return { kind: "ack", hash: request.hash };
+    }
+    const hash = request.hashes[0]!, bytes = held.get(hash);
+    return bytes ? { kind: "data", hash, encoding: "raw", bytes } : { kind: "absent", hash };
+  };
+  return {
+    held,
+    log,
+    most: () => most,
+    drop: (after: number) => (dropAfter = after),
+    connect(transfer: () => BlobTransfer) {
+      return (request: BlobRequest) => {
+        log.push(request);
+        if (request.kind === "put" && puts++ >= dropAfter) return queueMicrotask(() => transfer().reset());
+        most = Math.max(most, ++running);
+        const answer = reply(request);
+        setTimeout(() => {
+          running -= 1;
+          transfer().receive(answer);
+        }, 0);
+      };
+    },
+  };
+}
+
+function client(hub: ReturnType<typeof hubDouble>, local = store()) {
+  let transfer!: BlobTransfer;
+  transfer = createBlobTransfer({ send: hub.connect(() => transfer), store: local, slots: blobSlots(fixture.slots), workers: 8 });
+  return { transfer, local };
+}
+
+for (const after of fixture.dropAfterPuts)
+  test(`an upload cut after ${after} puts sends only the rest and leaves every root for last`, async () => {
+    const { references, blobs } = await content(), hub = hubDouble(), author = client(hub);
+    await author.local.pin("test", inputs(blobs));
+    hub.drop(after);
+    await expect(author.transfer.upload(references)).rejects.toThrow("blob.disconnected");
+    const landed = hub.held.size;
+    hub.drop(Number.POSITIVE_INFINITY);
+    hub.log.length = 0;
+    await author.transfer.upload(references);
+    const sent = hub.log.flatMap(request => (request.kind === "put" ? [request.hash] : []));
+    expect(sent.length).toBe(blobs.size - landed);
+    expect([...hub.held.keys()].sort()).toEqual([...blobs.keys()].sort());
+    expect(sent.slice(-2).sort()).toEqual(references.map(reference => reference.root).sort());
+    expect(hub.most()).toBeLessThanOrEqual(fixture.slots);
+  });
+
+test("a second client fetches exactly the trees and keeps only verified bytes", async () => {
+  const { references, blobs } = await content(), hub = hubDouble(new Map(blobs)), reader = client(hub);
+  await reader.transfer.download(references);
+  for (const [hash, bytes] of blobs) expect(hex((await reader.local.get(hash))!.bytes)).toBe(hex(bytes));
+  hub.log.length = 0;
+  await reader.transfer.download(references);
+  expect(hub.log).toEqual([]);
+});
+
+test("damaged bytes are refused and nothing of them is kept", async () => {
+  const { references, blobs } = await content(), root = references[1]!.root;
+  const hub = hubDouble(new Map([...blobs, [root, new Uint8Array([1, 2, 3])]])), reader = client(hub);
+  await expect(reader.transfer.download([references[1]!])).rejects.toThrow("blob.corrupt");
+  expect(await reader.local.get(root)).toBeUndefined();
+});
+
+test("content the hub already shows needs no local copy, content nobody has fails", async () => {
+  const { references, blobs } = await content();
+  await client(hubDouble(new Map(blobs))).transfer.upload(references);
+  await expect(client(hubDouble()).transfer.upload(references)).rejects.toThrow("blob.missing-local");
+});
+
+test("a cancelled upload stops", async () => {
+  const { references, blobs } = await content(), author = client(hubDouble());
+  await author.local.pin("test", inputs(blobs));
+  const cancel = new AbortController();
+  await expect(author.transfer.upload(references, { signal: cancel.signal, onProgress: () => cancel.abort() })).rejects.toThrow();
+});
+
+test("what is shown now is fetched before what was already waiting", async () => {
+  const { references, blobs } = await content(), hub = hubDouble(new Map(blobs)), wanted = references[1]!.root;
+  let transfer!: BlobTransfer;
+  transfer = createBlobTransfer({ send: hub.connect(() => transfer), store: store(), slots: blobSlots(1), workers: 8 });
+  const background = transfer.download([references[0]!]);
+  const shown = transfer.blob(wanted, { urgent: true });
+  expect(hex(blake3(await shown))).toBe(wanted);
+  await background;
+  const order = hub.log.flatMap(request => (request.kind === "get" ? request.hashes : []));
+  expect(order.indexOf(wanted)).toBeLessThanOrEqual(1);
+  expect(hub.most()).toBe(1);
+});

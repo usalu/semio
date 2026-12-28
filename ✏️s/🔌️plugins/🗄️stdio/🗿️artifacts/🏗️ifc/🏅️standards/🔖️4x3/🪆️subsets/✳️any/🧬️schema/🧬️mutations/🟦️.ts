@@ -72,6 +72,7 @@ export function inverseIfcMutation(snapshot:IfcSnapshot,mutation:Ifc4x3Mutation,
 /** 🔙️ Cooperatively prepares an owned inverse command. */
 export function inverseIfcMutationAsync(snapshot:IfcSnapshot,mutation:Ifc4x3Mutation,options:IfcApplyOptions={}):Promise<Ifc4x3Mutation>{options=captureIfcEditOptions(options);return runIfcEditAsync(inverseMutationSteps(snapshot,mutation,options),options);}
 export interface IfcEditEvent {revision:number;kind:"mutation"|"undo"|"redo";scope:"persistedLocal"|"persistedShared";diff:IfcDiff;inverse:IfcDiff;mutation?:Ifc4x3Mutation}
+export type IfcEditInspection = (event:IfcEditEvent,snapshot:()=>Promise<IfcSnapshot>)=>void|Promise<void>;
 interface IfcHistoryEntry {diff:IfcDiff;inverse:IfcDiff}
 interface Prepared {transaction:IfcDiffTransaction;event:IfcEditEvent;returned:IfcEditEvent;entry:IfcHistoryEntry}
 /** ⏪️ Private owned state changes only after complete preparation and a final revision check. */
@@ -83,6 +84,8 @@ export class IfcEditHistory {
  static async create(snapshot:IfcSnapshot,scope:IfcEditEvent["scope"]="persistedLocal",options:IfcApplyOptions={}):Promise<IfcEditHistory>{options=captureIfcEditOptions(options);return new IfcEditHistory(await applyIfcDiffAsync(snapshot,{},options),scope);}
  get snapshot():IfcSnapshot{return this.readSnapshotSync();}
  get revision():number{return this.#events.length;}
+ get canUndo(): boolean { return this.#undo.length > 0; }
+ get canRedo(): boolean { return this.#redo.length > 0; }
  get events():readonly IfcEditEvent[]{return this.readEventsSync();}
  *#readSnapshot(options:IfcApplyOptions):IfcEditSteps<IfcSnapshot>{const snapshot=this.#snapshot;yield* validateIfcGraphSteps(snapshot,"validateBase",options);return yield* copyIfcOwnedSteps(snapshot,options);}
  readSnapshotSync(options:IfcApplyOptions={}):IfcSnapshot{options=captureIfcEditOptions(options);return runIfcEdit(this.#readSnapshot(options),options);}
@@ -94,13 +97,14 @@ export class IfcEditHistory {
   this.#check(revision);const previous=kind==="undo"?this.#undo.at(-1):kind==="redo"?this.#redo.at(-1):undefined;if(kind!=="mutation"&&!previous)return undefined;const transaction=kind==="mutation"?yield* commandSteps(this.#snapshot,mutation!,options):yield* prepareIfcDiffSteps(this.#snapshot,function*(){return kind==="undo"?previous!.inverse:previous!.diff;},options);if(kind==="mutation"&&!Object.keys(transaction.diff).length)return undefined;
   const event:IfcEditEvent={revision:revision+1,kind,scope:this.scope,diff:transaction.diff,inverse:transaction.inverse,...(kind==="mutation"?{mutation:(transaction as IfcCommandTransaction).mutation}:{})};const returned=yield* copyIfcOwnedSteps(event,options);return{transaction,event,returned,entry:previous??{diff:transaction.diff,inverse:transaction.inverse}};
  }
+ async #inspect(prepared:Prepared|undefined,options:IfcApplyOptions,inspect?:IfcEditInspection):Promise<void>{if(!prepared||!inspect)return;const event=await runIfcEditAsync(copyIfcOwnedSteps(prepared.event,options),options);await inspect(event,()=>runIfcEditAsync(copyIfcOwnedSteps(prepared.transaction.snapshot,options),options));}
  #publish(kind:IfcEditEvent["kind"],revision:number,prepared:Prepared|undefined,options:IfcApplyOptions):IfcEditEvent|undefined{
   checkIfcCancellation(options);this.#check(revision);if(!prepared)return undefined;this.#snapshot=prepared.transaction.snapshot;this.#events.push(prepared.event);if(kind==="mutation"){this.#undo.push(prepared.entry);this.#redo=[];}else if(kind==="undo"){this.#undo.pop();this.#redo.push(prepared.entry);}else{this.#redo.pop();this.#undo.push(prepared.entry);}return prepared.returned;
  }
  execute(mutation:Ifc4x3Mutation,revision:number,options:IfcApplyOptions={}):IfcEditEvent|undefined{options=captureIfcEditOptions(options);const prepared=runIfcEdit(this.#prepare("mutation",revision,options,mutation),options);if(prepared?.event.mutation?.mutation==="applyTemplate")refusal("asyncRequired","Template authoring requires async semantic admission");return this.#publish("mutation",revision,prepared,options);}
- async executeAsync(mutation:Ifc4x3Mutation,revision:number,options:IfcApplyOptions={}):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);const prepared=await runIfcEditAsync(this.#prepare("mutation",revision,options,mutation),options);if(prepared?.event.mutation?.mutation==="applyTemplate")await validateIfcTemplateTransaction(prepared.transaction,options);return this.#publish("mutation",revision,prepared,options);}
+ async executeAsync(mutation:Ifc4x3Mutation,revision:number,options:IfcApplyOptions={},inspect?:IfcEditInspection):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);const prepared=await runIfcEditAsync(this.#prepare("mutation",revision,options,mutation),options);if(prepared?.event.mutation?.mutation==="applyTemplate")await validateIfcTemplateTransaction(prepared.transaction,options);if(inspect)await this.#inspect(prepared,options,inspect);return this.#publish("mutation",revision,prepared,options);}
  undo(revision:number,options:IfcApplyOptions={}):IfcEditEvent|undefined{options=captureIfcEditOptions(options);return this.#publish("undo",revision,runIfcEdit(this.#prepare("undo",revision,options),options),options);}
- async undoAsync(revision:number,options:IfcApplyOptions={}):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);return this.#publish("undo",revision,await runIfcEditAsync(this.#prepare("undo",revision,options),options),options);}
+ async undoAsync(revision:number,options:IfcApplyOptions={},inspect?:IfcEditInspection):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);const prepared=await runIfcEditAsync(this.#prepare("undo",revision,options),options);if(inspect)await this.#inspect(prepared,options,inspect);return this.#publish("undo",revision,prepared,options);}
  redo(revision:number,options:IfcApplyOptions={}):IfcEditEvent|undefined{options=captureIfcEditOptions(options);return this.#publish("redo",revision,runIfcEdit(this.#prepare("redo",revision,options),options),options);}
- async redoAsync(revision:number,options:IfcApplyOptions={}):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);return this.#publish("redo",revision,await runIfcEditAsync(this.#prepare("redo",revision,options),options),options);}
+ async redoAsync(revision:number,options:IfcApplyOptions={},inspect?:IfcEditInspection):Promise<IfcEditEvent|undefined>{options=captureIfcEditOptions(options);const prepared=await runIfcEditAsync(this.#prepare("redo",revision,options),options);if(inspect)await this.#inspect(prepared,options,inspect);return this.#publish("redo",revision,prepared,options);}
 }

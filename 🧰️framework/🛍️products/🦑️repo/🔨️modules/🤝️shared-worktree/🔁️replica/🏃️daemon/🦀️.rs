@@ -397,6 +397,10 @@ fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut B
     events
 }
 
+fn live_cut_progress(phase: Arc<Phase>, cut: Rc<std::cell::RefCell<report::LiveCut>>, worktree: PathBuf, origin: String, now: Rc<dyn Fn() -> u64>) -> Box<dyn Fn(&'static str)> {
+    Box::new(move |step| { phase.mark(step); if step == "publish-file" { cut.borrow_mut().beat(&worktree, &origin, now()); } })
+}
+
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
@@ -423,7 +427,8 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut over: Vec<(String, u64)> = Vec::new();
     let mut modes = Value::Null;
     let mut changes = report::ChangeMeter::default();
-    let mut live_cut = report::LiveCut::default();
+    let live_cut = Rc::new(std::cell::RefCell::new(report::LiveCut::default()));
+    replica.marker = Some(live_cut_progress(phase.clone(), live_cut.clone(), worktree.clone(), origin.clone(), Rc::new(wall_ms)));
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
     let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let store = replica.settings.store.clone(); Arc::new(move || semio_framework_replica_native::sealed(&store, &report::code_digest())) });
@@ -661,7 +666,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         laps.mark("health");
         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
-        { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.tick(&worktree, &origin, now, &cut); }
+        { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.borrow_mut().tick(&worktree, &origin, now, &cut); }
         laps.mark("status");
         if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
         laps.mark("fleet");

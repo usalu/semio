@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "kind": "mutation",
+      "before": "Original",
+      "after": "Edited"
+    },
+    {
+      "kind": "undo",
+      "before": "Edited",
+      "after": "Original"
+    },
+    {
+      "kind": "redo",
+      "before": "Original",
+      "after": "Edited"
+    }
+  ]
+}

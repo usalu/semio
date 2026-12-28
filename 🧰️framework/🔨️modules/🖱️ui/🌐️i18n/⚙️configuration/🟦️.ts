@@ -163,6 +163,7 @@ export const configurationDe = {
     groupProgress: { label: { normal: "Gruppe {{tag}} wird aktualisiert · {{completed}} / {{total}}", beginner: "Gruppe {{tag}} wird aktualisiert · {{completed}} / {{total}}" } },
     groupComplete: { label: { normal: "Abgeschlossen", beginner: "Abgeschlossen" } },
     groupPartial: { label: { normal: "Teilweise abgeschlossen", beginner: "Teilweise abgeschlossen" } },
+    groupRefused: { label: { normal: "Abgelehnt", beginner: "Abgelehnt" } },
     groupFailed: { label: { normal: "Fehlgeschlagen", beginner: "Fehlgeschlagen" } },
     groupCancelled: { label: { normal: "Abgebrochen", beginner: "Abgebrochen" } },
     marketplaceUnavailable: { label: { normal: "Marktplatz nicht verfügbar", beginner: "Marktplatz nicht verfügbar" } },
@@ -352,7 +353,7 @@ export const configurationDe = {
     lock: { label: { normal: "Sperren", beginner: "Sperren" } },
     unlock: { label: { normal: "Entsperren", beginner: "Entsperren" } },
   },
-} satisfies Pick<UiTranslationSchema["ui"], "settings" | "plugins" | "command" | "shellCommand" | "ribbon" | "selection" | "windowFault" | "common" | "window" | "contextMenu">;
+} satisfies Pick<UiTranslationSchema["ui"], "settings" | "plugins" | "command" | "shellCommand" | "ribbon" | "selection" | "windowFault" | "common" | "window" | "contextMenu" | "numberInput" | "commandCategory">;
 
 /** 🎛️ Settings, plugin, command, selection and window configuration labels (`en`). */
 export const configurationEn = {
@@ -458,6 +459,7 @@ export const configurationEn = {
     groupProgress: { label: { normal: "Updating {{tag}} · {{completed}} / {{total}}", beginner: "Updating {{tag}} · {{completed}} / {{total}}" } },
     groupComplete: { label: { normal: "Completed", beginner: "Completed" } },
     groupPartial: { label: { normal: "Partially completed", beginner: "Partially completed" } },
+    groupRefused: { label: { normal: "Refused", beginner: "Refused" } },
     groupFailed: { label: { normal: "Failed", beginner: "Failed" } },
     groupCancelled: { label: { normal: "Cancelled", beginner: "Cancelled" } },
     marketplaceUnavailable: { label: { normal: "Marketplace unavailable", beginner: "Marketplace unavailable" } },
@@ -647,4 +649,4 @@ export const configurationEn = {
     lock: { label: { normal: "Lock", beginner: "Lock" } },
     unlock: { label: { normal: "Unlock", beginner: "Unlock" } },
   },
-} satisfies Pick<UiTranslationSchema["ui"], "settings" | "plugins" | "command" | "shellCommand" | "ribbon" | "selection" | "windowFault" | "common" | "window" | "contextMenu">;
+} satisfies Pick<UiTranslationSchema["ui"], "settings" | "plugins" | "command" | "shellCommand" | "ribbon" | "selection" | "windowFault" | "common" | "window" | "contextMenu" | "numberInput" | "commandCategory">;

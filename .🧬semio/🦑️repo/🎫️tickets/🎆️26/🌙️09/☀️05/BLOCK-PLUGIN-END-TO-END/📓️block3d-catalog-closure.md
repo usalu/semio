@@ -1,0 +1,23 @@
+# Block3D catalog closure
+
+The real c004 editor-to-viewer switch refused `Incomplete`; the saved editor archive inspected in `20261227T154343029Z-27955-nyko0h` has a parent pack and SPR but zero members. Block3D declares a `catalog` child in its snapshot, while both surface traits used `NoMembers` and defaulted `genesis_child_pack` to None. Block2D/5D do not declare that child; the separately observed 5D role roundtrip passed.
+
+The Block3D model stores the complete kind data in `vortex_kind_extra`. Its `catalog_child_handle` and `catalog_snapshot_from_vortex_kinds` deterministically derive the SemioKit content and ID; `set_vortex_kinds_parts` updates the handle and the rows together. The framework's `seed_genesis_children`, `follow_derivable_children`, and load genesis paths use the app hook for initial, changed, and archive-missing children. Both Block3D roles now register the existing kit-only `SemioKitMember` and forward to one model genesis helper. It checks the slot, requested and declared child IDs, recomputed ID, and entire expected target/dialect before producing the typed kit pack. Mismatches remain refused.
+
+The added language-neutral `catalog-closure.json` records exact dialect/slot and empty catalog ID; Ajv schema and Node SHA-256 independently reproduced that ID (`20261227T155115315Z-47873-s7ztt2`). A mounted editor test asserts boot closure, a kind edit, changed identity, decoded child content, mismatch refusal, current roster, archive load and restored child; a viewer test checks the same shared genesis hook. These tests are written but not compiled or run. The modified Rust parsed on pinned nightly and the manifests parsed with TOML; this does not establish type or runtime correctness.
+
+The live 3D workspace lock lacks the kit-member graph and edges, while Hub already has the package but lacks the editor/viewer edges (`20261227T155243457Z-51485-2qdspj`). Once native capacity and disk permit, the established managed settlement is `repo cargo --store=shared --configuration=prototype -- update --workspace --offline --manifest-path '<workspace>/Cargo.toml'` for the Block3D and Hub workspaces, followed by locked validation. `repo test-file --dry-run` selects the two exact editor/viewer lib owners (`20261227T155256514Z-51856-mb89de`); run those tests through `repo test-file --language=en` on the two added test paths after settlement, then build a fresh guest and repeat 3D role/archive Chrome scenarios. No compiler reservation was started here.
+
+The strict recomputation also exposed a stale forest example catalog ID. Its six actual DSL rows independently serialize/hash to `catalog-229dd25042791116`, while the prior authored child and target named `catalog-3b18d1b44d9af6de`. Both authored IDs were corrected; the capsule was already coherent. Node JSON serialization and SHA-256 verified both actual DSL examples and headers (`20261227T155518220Z-58209-v94zg3`); the native test additionally calls genesis on both examples. A persisted older mismatched forest archive is not silently repaired by the strict hook.
+
+The managed Cargo update settled Block3D (`20261227T160324002Z-79404-0f127u`), Block5D (`20261227T160418713Z-81117-u63250`) and Hub (`20261227T160929659Z-93785-bqkiw1`) sequentially. The 3D and 5D locks each added the intended local package plus earlier manifest-backed local edges; Hub added six local packages, removed one no-longer-referenced local package and reconciled 14 entries. Every added/removed edge was checked against live manifests (`20261227T161016115Z-95806-d6f7tp`); no registry version changed. Hub required completing the live Raster mask-work crate registration and three other existing Raster workspace dependency registrations first.
+
+A one-job targeted Block3D `repo cargo test` unexpectedly entered generated-source producer preparation on drifting live inputs; it was canceled before compilation to protect the release capture. The actual native typecheck and mounted archive test still have not run.
+
+After source cut `732eeeac1f2f` sealed, the focused host test was admitted with the ordinary managed Cargo gate:
+
+```sh
+repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --locked --manifest-path '✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml' -p semio-s-artifact-block-3d-editor --lib catalog_member_tracks_vortex_edits_and_survives_archive_reload -- --nocapture
+```
+
+Cargo warned that its inherited external jobserver overrides `-j`; the repository memory gate remained active. This run is still compiling; it has not yet produced a test result.

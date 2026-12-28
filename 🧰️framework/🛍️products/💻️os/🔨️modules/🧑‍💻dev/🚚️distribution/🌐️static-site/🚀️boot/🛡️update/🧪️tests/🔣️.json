@@ -1,0 +1,16 @@
+{
+  "worker": "/semio-update-worker.js",
+  "registration": { "type": "module", "scope": "/" },
+  "en": "An update is ready. Save your work, then close all tabs for this site and reopen it to use the update.",
+  "de": "Ein Update ist bereit. Speichern Sie Ihre Arbeit, schließen Sie alle Tabs dieser Website und öffnen Sie sie erneut, um das Update zu verwenden.",
+  "cases": [
+    { "name": "existing held update", "languages": ["en-GB"], "initial": "held", "steps": ["check", "dismiss", "signal"], "notices": ["en", "none", "none"] },
+    { "name": "update installed after registration", "languages": ["fr", "DE-at", "en"], "initial": "active", "steps": ["discover", "installed", "signal", "activated"], "notices": ["none", "de", "de", "none"] },
+    { "name": "install already in progress", "languages": ["fr"], "initial": "installing", "steps": ["check", "installed"], "notices": ["none", "both"] },
+    { "name": "first installation is not an update", "languages": ["en"], "initial": "first", "steps": ["installed", "activated"], "notices": ["none", "none"] },
+    { "name": "new held work may announce after a dismissal", "languages": ["en"], "initial": "held", "steps": ["dismiss", "discover", "installed"], "notices": ["none", "none", "en"] },
+    { "name": "an update from a different script is not announced", "languages": ["en"], "initial": "foreign", "steps": ["check", "signal"], "notices": ["none", "none"] },
+    { "name": "unsupported workers are optional", "languages": ["de"], "initial": "unsupported", "steps": ["check"], "notices": ["none"] },
+    { "name": "refused workers are optional", "languages": ["de"], "initial": "refused", "steps": ["check"], "notices": ["none"] }
+  ]
+}

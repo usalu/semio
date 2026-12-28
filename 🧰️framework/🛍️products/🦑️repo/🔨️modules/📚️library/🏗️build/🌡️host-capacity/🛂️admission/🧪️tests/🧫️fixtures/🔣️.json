@@ -2,6 +2,10 @@
  "version": 1,
  "ungated": [
   {
+   "command": "run-record",
+   "reason": "reads one local Run receipt by its ID and starts no child"
+  },
+  {
    "command": "prelaunch",
    "reason": "cargo check of the closure of a launch runs through the repository Cargo gate, which admits every compiler unit against the capacity; the command itself holds nothing"
   },

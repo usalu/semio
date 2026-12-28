@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sliced key scan cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stepCost",
+    "cases"
+  ],
+  "properties": {
+    "stepCost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "roots",
+          "children",
+          "segments",
+          "edited",
+          "layers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "segments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "edited": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "layers": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

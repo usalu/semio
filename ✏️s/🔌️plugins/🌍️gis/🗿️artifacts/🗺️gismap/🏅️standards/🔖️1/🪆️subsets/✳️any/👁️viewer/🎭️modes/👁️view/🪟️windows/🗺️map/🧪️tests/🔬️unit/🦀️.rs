@@ -57,6 +57,22 @@ async fn render_publishes_the_default_camera_until_the_window_retains_one() {
     assert_eq!(panned.camera_json, window.camera.scene_camera_json());
 }
 
+/// ⚖️ LAW: an unpanned window frames what the map holds, holes and all layers included, so a map opens where its features are.
+#[semio_framework_async_macros::async_test]
+async fn an_unpanned_window_frames_the_features() {
+    let feature = |data: serde_json::Value| semio_s_artifact_gis_gismap_snapshot::MapFeature { id: data["id"].as_str().expect("id").into(), data: semio_framework_value::DslValue::from(&data) };
+    let document = GisMapSnapshot {
+        positions: vec![feature(serde_json::json!({ "id": "p", "lon": 7.4, "lat": 46.9 }))],
+        routes: vec![feature(serde_json::json!({ "id": "r", "points": [[8.0, 47.0], [8.5, 47.5]] }))],
+        ..Default::default()
+    };
+    let (centre, span) = crate::tile_coordinates::gis_policy::gis_map_camera_box(&[[7.4, 46.9], [8.5, 47.5]]).expect("box");
+    let camera = content_camera(&document).expect("camera");
+    assert_eq!(([camera.x, camera.y], [camera.span_x, camera.span_y]), (centre, span));
+    let scene = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, None, &Marks::default(), semio_plugin::Locale::En).expect("render")).expect("tiled map scene");
+    assert_eq!(scene.camera_json, camera.scene_camera_json());
+}
+
 /// ⚖️ LAW: the map descriptor carries the neutral coordinate exactly as the third-party `geojson` crate spells it, with or without a
 /// retained camera, and an empty interaction marks nothing.
 #[semio_framework_async_macros::async_test]
@@ -93,7 +109,7 @@ async fn render_publishes_layers_modes_selection_and_hover() {
     let window = config::GisMapViewerWindowConfig { hidden_layers: vec!["roads".into()], render_mode: "vector".into(), vector_style: "figureGround".into(), ..Default::default() };
     let marks = Marks { selected: vec![id.clone()], hovered: vec![id.clone()] };
     let scene = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, Some(&window), &marks, semio_plugin::Locale::De).expect("render")).expect("tiled map scene");
-    assert_eq!((scene.render_mode.as_str(), scene.vector_style.as_str(), scene.camera_json.as_str()), ("vector", "figureGround", GIS_MAP_VIEW_DEFAULT_CAMERA_JSON));
+    assert_eq!((scene.render_mode.as_str(), scene.vector_style.as_str(), scene.camera_json.as_str()), ("vector", "figureGround", content_camera(&document).expect("camera").scene_camera_json().as_str()));
     let visibility: serde_json::Value = serde_json::from_str(&scene.layer_visibility_json).unwrap();
     assert_eq!((visibility["roads"].as_bool(), visibility["water"].as_bool()), (Some(false), Some(true)));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.selection_json).unwrap()["positions"], serde_json::json!([id]));

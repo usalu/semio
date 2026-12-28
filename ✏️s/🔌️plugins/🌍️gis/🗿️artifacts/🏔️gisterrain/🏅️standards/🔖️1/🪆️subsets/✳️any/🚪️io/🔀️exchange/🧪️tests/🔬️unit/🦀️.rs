@@ -165,3 +165,47 @@ fn the_png_crate_reads_the_picture() {
     let reader = png::Decoder::new(Cursor::new(bytes)).read_info().expect("png reads");
     assert!(reader.info().width > 0 && reader.info().height > 0);
 }
+
+#[test]
+fn the_heightmap_and_the_geotiff_hold_the_authored_heights() {
+    use crate::standards::v1::subsets::any::io::elevation_raster::{ImportOptions, import};
+    let original = terrain();
+    let source = original.elevation_source.as_ref().expect("grid");
+    let lowest = f64::from(*source.rows_millimetres.iter().flatten().min().expect("sample")) / 1000.0;
+    let highest = f64::from(*source.rows_millimetres.iter().flatten().max().expect("sample")) / 1000.0;
+    let picture = export_file(&original, "heightmap-png").expect("heightmap");
+    assert_eq!((picture.name.as_str(), picture.mime), ("terrain-heightmap.png", "image/png"));
+    let mut reader = png::Decoder::new(Cursor::new(&picture.bytes)).read_info().expect("png reads");
+    let mut greys = vec![0; reader.output_buffer_size().expect("size")];
+    let info = reader.next_frame(&mut greys).expect("frame");
+    assert_eq!((info.color_type, info.bit_depth), (png::ColorType::Grayscale, png::BitDepth::Sixteen));
+    let (columns, rows) = source.dimensions().expect("dimensions");
+    for (index, grey) in greys.chunks_exact(2).take(columns * rows).enumerate() {
+        let metres = lowest + (highest - lowest) * f64::from(u16::from_be_bytes([grey[0], grey[1]])) / 65_535.0;
+        let expected = f64::from(source.rows_millimetres[rows - 1 - index / columns][index % columns]) / 1000.0;
+        assert!((metres - expected).abs() <= (highest - lowest) / 65_535.0 + 1e-3, "{index}: {metres} != {expected}");
+    }
+    let texts: Vec<_> = reader.info().uncompressed_latin1_text.iter().map(|entry| (entry.keyword.as_str(), entry.text.as_str())).collect();
+    assert_eq!(texts, [("Geographic Bounds", source.bounds.map(|edge| edge.to_string()).join(" ").as_str())]);
+    let payload = format!("data:image/png;base64,{}", base64_codec_standard(&picture.bytes));
+    let (reopened, _) = import(&payload, ImportOptions { name: "terrain-heightmap.png", lowest, highest, ..Default::default() }, &GisTerrainSnapshot::default()).expect("heightmap reads");
+    assert_eq!(reopened.bounds, source.bounds, "the picture keeps its place");
+    let raster = export_file(&original, "geotiff").expect("geotiff");
+    assert_eq!((raster.name.as_str(), raster.mime), ("terrain.tif", "image/tiff"));
+    let payload = format!("data:image/tiff;base64,{}", base64_codec_standard(&raster.bytes));
+    let (imported, _) = import(&payload, ImportOptions { name: "terrain.tif", ..Default::default() }, &GisTerrainSnapshot::default()).expect("geotiff reads");
+    assert_eq!(imported.rows_millimetres, source.rows_millimetres);
+    assert!(imported.bounds.iter().zip(source.bounds).all(|(a, b)| (a - b).abs() < 1e-9));
+}
+
+fn base64_codec_standard(bytes: &[u8]) -> String {
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let bits = chunk.iter().enumerate().fold(0_u32, |bits, (index, &byte)| bits | u32::from(byte) << (16 - 8 * index));
+        for index in 0..4 {
+            out.push(if index <= chunk.len() { char::from(alphabet[(bits >> (18 - 6 * index)) as usize & 63]) } else { '=' });
+        }
+    }
+    out
+}

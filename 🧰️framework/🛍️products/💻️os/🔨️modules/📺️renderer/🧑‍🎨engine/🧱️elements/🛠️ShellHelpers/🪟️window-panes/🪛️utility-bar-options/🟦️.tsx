@@ -17,14 +17,14 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
   const invertiveLabel = useLabel("ui.selection.invertive");
   const methods = (["rectangle", "lasso"] as const).flatMap(method => {
     const utilityId = selectionMethodUtilityId(method, declaredUtilityIds);
-    return utilityId ? [{ value: method, utilityId, icon: <Icon icon={method === "lasso" ? "lasso" : "square-dashed"} size="small" />, text: method === "lasso" ? lassoLabel : rectangleLabel }] : [];
+    return utilityId ? [{ value: method, icon: <Icon icon={method === "lasso" ? "lasso" : "square-dashed"} size="small" />, text: method === "lasso" ? lassoLabel : rectangleLabel }] : [];
   });
   const selectionMethod = activeUtilityId === "selectLasso" ? "lasso" : activeUtilityId === "select" || activeUtilityId === "selectMarquee" ? "rectangle" : "";
   const selectionStore = useShellScope().selection(windowId);
   const selectionMode = useSyncExternalStore(selectionStore.subscribe, selectionStore.get, selectionStore.get);
 
   const handleMethodChange = (method: "rectangle" | "lasso") => {
-    const utilityId = methods.find(item => item.value === method)?.utilityId;
+    const utilityId = selectionMethodUtilityId(method, declaredUtilityIds);
     if (!utilityId) return;
     onAction({
       controllerId: "window",
@@ -38,7 +38,7 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
       {methods.length > 0 && (
         <SharedBorderRow framed={false} data-shared-border-cell="" className="min-w-0 flex-[1_1_12rem]">
           <SharedBorderRowLabel width="auto">{methodLabel}</SharedBorderRowLabel>
-          <ToggleGroup kind="single" semantics="radio" aria-label={methodLabel} className="h-auto min-w-0 flex-wrap" value={selectionMethod} items={methods}
+          <ToggleGroup wrap kind="single" semantics="radio" aria-label={methodLabel} className="h-auto min-w-0 flex-1 flex-wrap" value={selectionMethod} items={methods}
             onValueChange={value => {
               if (value === "rectangle" || value === "lasso") handleMethodChange(value);
             }}
@@ -48,10 +48,11 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
       <SharedBorderRow framed={false} data-shared-border-cell="" className="min-w-0 flex-[1_1_12rem]">
         <SharedBorderRowLabel width="auto">{modeLabel}</SharedBorderRowLabel>
         <ToggleGroup
+          wrap
           kind="single"
           semantics="radio"
           aria-label={modeLabel}
-          className="h-auto max-w-full flex-wrap"
+          className="h-auto min-w-0 flex-1 flex-wrap"
           value={selectionMode}
           onValueChange={(val) => {
             if (val === "replace" || val === "additive" || val === "subtractive" || val === "invertive") {
@@ -76,6 +77,11 @@ export function selectionMethodUtilityId(method: "rectangle" | "lasso", declared
   return candidates.find(id => declaredUtilityIds.includes(id));
 }
 
+/** 🎚️ Selectable methods exclude disabled branches and non-toggle nodes. */
+export function enabledUtilityToggleIds(nodes: readonly UtilityNode[]): string[] {
+  return nodes.flatMap(node => node.disabled ? [] : node.kind === "collection" ? enabledUtilityToggleIds(node.children) : node.kind === "toggle" ? [node.id] : []);
+}
+
 /** 🧺️ Every utility id in a node tree, leaves and groups alike. */
 export function utilityNodeTreeIds(nodes: readonly UtilityNode[]): string[] {
   return nodes.flatMap((node) => (node.kind === "collection" ? [node.id, ...utilityNodeTreeIds(node.children)] : [node.id]));
@@ -92,23 +98,13 @@ export function utilityBarNode(utilities: readonly UtilityNode[] | undefined, wi
   const categories = groupUtilityNodesByCategory(utilities ?? [], UTILITY_CATEGORIES);
   if (!categories.length && !utilityOptions) return undefined;
   const grouped: UtilityNode[] = [];
-  for (const node of categories) {
-    if (node.kind === "collection" && (node.category === "utilities" || node.category === "selection")) {
-      if (node.id === "group:Select" || node.id === "group:selection" || node.label === "Select" || node.text === "Select") {
-        grouped.push(...node.children);
-      } else {
-        for (const child of node.children) {
-          if (child.kind === "collection" && (child.id === "group:Select" || child.id === "group:selection" || child.label === "Select" || child.text === "Select")) {
-            grouped.push(...child.children);
-          } else {
-            grouped.push(child);
-          }
-        }
-      }
-    } else {
-      grouped.push(node);
+  for (const category of categories) {
+    const children = category.kind === "collection" && category.id === category.category ? category.children : [category];
+    for (const child of children) {
+      if (child.kind === "collection" && (child.id === "group:Select" || child.id === "group:selection") && !child.disabled) grouped.push(...child.children);
+      else grouped.push(child);
     }
   }
-  return <UtilityTree id={`ui.utilities.${windowId}`} utilities={grouped} onAction={onAction} direction="up" revealUtilityId={revealUtilityId} utilityOptions={utilityOptions} renderSelectionOptions={({ activeUtilityId, windowId: selectionWindowId, generation }) => <SelectionUtilityOptions activeUtilityId={activeUtilityId} windowId={selectionWindowId} onAction={onAction} generation={generation} declaredUtilityIds={utilityNodeTreeIds(grouped)} />} />;
+  return <UtilityTree id={`ui.utilities.${windowId}`} utilities={grouped} onAction={onAction} direction="up" revealUtilityId={revealUtilityId} utilityOptions={utilityOptions} renderSelectionOptions={({ activeUtilityId, generation }) => <SelectionUtilityOptions activeUtilityId={activeUtilityId} windowId={windowId} onAction={onAction} generation={generation} declaredUtilityIds={enabledUtilityToggleIds(grouped)} />} />;
 }
 //#endregion ShellHelpers

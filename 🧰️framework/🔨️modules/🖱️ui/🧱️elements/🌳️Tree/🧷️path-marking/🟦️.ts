@@ -1,3 +1,5 @@
+import { treeOwns, treeElementById } from "../ownership.ts";
+
 import { treeBranchSlots, rowForBranch, treeRowSlots, resolveHoverRow } from "../🧭️hover-path/🟦️.ts";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import * as React from "react";
@@ -6,7 +8,9 @@ const treeHoverPathAttr = "data-tree-hover-path";
 const treeSelectionPathAttr = "data-tree-selection-path";
 
 const clearTreePath = (root: HTMLElement, pathAttr: string) => {
-  root.querySelectorAll(`[${pathAttr}]`).forEach((el) => el.removeAttribute(pathAttr));
+  for (const element of root.querySelectorAll(`[${pathAttr}]`)) {
+    if (treeOwns(root, element)) element.removeAttribute(pathAttr);
+  }
 };
 
 const clearTreeHoverPath = (root: HTMLElement) => {
@@ -70,8 +74,8 @@ const applyTreeHoverPath = (row: Element, root: HTMLElement) => {
 export const syncTreeSelectionPath = (root: HTMLElement, selectedIds: readonly string[]) => {
   clearTreePath(root, treeSelectionPathAttr);
   for (const selectedId of selectedIds) {
-    const row = root.ownerDocument.getElementById(selectedId);
-    if (!row || !root.contains(row)) {
+    const row = treeElementById(root, selectedId);
+    if (!row) {
       continue;
     }
     const slot = row.getAttribute("data-slot");
@@ -95,7 +99,7 @@ export const useTreeHoverPathRootHandlers = () => {
     const row = pendingHoverRowRef.current;
     pendingHoverRowRef.current = null;
     if (!root) return;
-    if (row) {
+    if (row && treeOwns(root, row)) {
       applyTreeHoverPath(row, root);
       lastHoverRowRef.current = row;
       return;
@@ -120,7 +124,7 @@ export const useTreeHoverPathRootHandlers = () => {
       const root = treeRootRef.current;
       if (!root) return;
       const row = resolveHoverRow(e.target as HTMLElement, root);
-      if (row === lastHoverRowRef.current) return;
+      if (row === (hoverPathFrameRef.current === null ? lastHoverRowRef.current : pendingHoverRowRef.current)) return;
       scheduleTreeHoverPath(row);
     },
     [scheduleTreeHoverPath],
@@ -140,7 +144,7 @@ export const useTreeHoverPathRootHandlers = () => {
   const refreshTreeHoverPath = reactHostPort.useCallback(() => {
     const root = treeRootRef.current;
     const row = lastHoverRowRef.current;
-    if (!root || !row) {
+    if (!root || !row || !treeOwns(root, row)) {
       return;
     }
     applyTreeHoverPath(row, root);

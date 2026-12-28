@@ -1,0 +1,21 @@
+{
+  "sheet": "Categories",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "reason": "incomplete-cache"
+  },
+  "pointCount": 3,
+  "retainedIndices": [
+    0,
+    2
+  ],
+  "cases": [
+    "numeric",
+    "category"
+  ],
+  "captions": {
+    "en": "Chart at E3 — cached data incomplete; preview unavailable",
+    "de": "Diagramm bei E3 — gespeicherte Daten unvollständig; Vorschau nicht verfügbar"
+  }
+}

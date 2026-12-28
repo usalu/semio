@@ -18,23 +18,32 @@ SCALES = (50, 100, 200, 500)
 SLOPE = 0.15
 Z_ENTRANCE = 4.0
 PLOT_X = (-15.0, 17.0)
-PLOT_Z = (-20.0, 14.0)
-DATUM = -6.0
+PLOT_Z = (-21.0, 14.0)
 TERRACE_Y = -3.05
-TERRACE_X = (-10.0, 10.0)
-TERRACE_Z_HOUSE = -1.0
+TERRACE_Z_HOUSE = -2.0
 PAVING_T = 0.10
 LAWN_T = 0.15
-RETAIN_T = 0.25
-PATH_Z = (4.0, 5.5)
-PATH_X = (-7.0, 17.0)
+PATH_Z = (4.0, 6.5)
+PATH_X = (-15.0, 17.0)
+KERB_W = 0.10
+GARDEN_STAIR_X = (8.8, 10.0)
+GARDEN_STAIR_RISERS = 20
+STRING_W = 0.15
+BASTION_X = (-10.0, -7.0)
+BASTION_WALL = 0.20
+BASTION_FOOT = 0.80
+SPLASH_W = 0.40
+PAVED_X = (-7.6, 7.6)
+PAVED_WALK_Z = -4.4
 POOL_X = (-6.5, 3.5)
-POOL_Z = (-11.5, -7.5)
+POOL_Z = (-12.5, -8.5)
 POOL_WALL = 0.25
 POOL_DEPTH = 1.55
 POOL_FREEBOARD = 0.15
 COPING_W = 0.40
-DECK_POLY = [(-7.0, -1.0), (-7.0, -7.0), (7.0, -3.25), (7.0, -1.0)]
+DATUM = round(TERRACE_Y - POOL_FREEBOARD - POOL_DEPTH + 0.15 - POOL_WALL - 0.5, 2)
+GARDEN_STAIR_GOING = (PATH_Z[0] - TERRACE_Z_HOUSE) / (GARDEN_STAIR_RISERS - 1)
+DECK_POLY = [(-7.0, -2.0), (-7.0, -8.0), (7.0, -4.25), (7.0, -2.0)]
 DECK_TOP = -2.75
 BOARD_W = 0.145
 BOARD_T = 0.028
@@ -45,7 +54,7 @@ BEARER_W = 0.10
 STEP_GOING = 0.30
 
 # ---------------------------------------------------------------- house
-PIVOT = (0.5, 1.5)
+PIVOT = (0.5, 2.5)
 WALL_T = 0.40
 RENDER_T = 0.02
 INSUL_T = 0.18
@@ -59,122 +68,95 @@ PARTITION_T = 0.15
 FRAME_W = 0.06
 FRAME_D = (0.08, 0.18)
 GLASS_D = (0.106, 0.154)
-STAIR_CORE = (-1.7, 1.7, -1.1, 1.1)
-STAIR_START = -1.58
-STAIR_GOING = 0.285
-STAIR_LANDING = 1.0
-FLIGHT_W = 1.05
+STAIR_GOING = 0.28
+CORE_S = (-1.75, 1.75)
+CORE_T = (-1.3, 1.3)
+CORE_WALL = 0.20
+STAIR_S = (-1.55, 1.74)
+STAIR_T = (-1.1, 1.1)
+LANE_W = 1.0
+STAIR_TURN = 1.05
+STAIR_FIRST = 9
+SPINE_S = (-0.5, 1.74)
+HANDRAIL_D = 0.042
+DOOR_H = 2.10
+LEAF_T = 0.04
+KERB_H = 0.15
+COLUMN_R = 0.15
+PLATE_R = 0.18
+TINY_S = (6.9, 7.6, 8.3, 9.0, 10.4)
+LOGGIA_S = 9.75
+LOGGIA_T = (-3.53, 1.71)
+LOGGIA_MULLIONS = (-1.3, 0.7)
+LOGGIA_RAIL_H = 1.05
 PIPE_BIG_D = 0.1683
 PIPE_SMALL_D = 0.0889
-RAIL_H = 0.95
+RAIL_H = 1.05
 RAIL_GLASS_T = 0.02
 RAIL_GLASS_H = 0.85
 TINY = 0.50
 TINY_SILL = 1.50
-TINY_S = (7.3, 8.0, 8.7, 9.4, 10.5)
 TINY_GLASS_500 = 0.10
-LOGGIA_S = 9.85
-LOGGIA_T = (-3.1, 2.6)
-LOGGIA_MULLIONS = (-1.2, 0.7)
-LOGGIA_RAIL_H = 1.00
+TOP_AXES = (-7.5, -4.4, -1.3, 1.8, 4.9)
 LOGGIA_HALF = {50: 0.05, 100: 0.05, 200: 0.04, 500: 0.10}
 
 BOXES = {
-    "cellar": dict(ang=0.0, s=(-7.5, 6.5), t=(-2.5, 2.5), ffl=-2.75, clear=2.50, roof=False),
-    "ground": dict(ang=0.0, s=(-7.5, 6.5), t=(-5.5, 2.5), ffl=0.15, clear=CLEAR_H, roof=True),
-    "middle": dict(ang=15.0, s=(-5.0, 11.5), t=(-3.5, 3.0), ffl=3.25, clear=CLEAR_H, roof=True),
-    "top": dict(ang=30.0, s=(-9.5, 5.5), t=(-3.0, 3.0), ffl=6.35, clear=CLEAR_H, roof=True),
+    "cellar": dict(ang=0.0, s=(-7.5, 6.5), t=(-4.5, 1.5), ffl=-2.75, clear=2.50, roof=False),
+    "ground": dict(ang=0.0, s=(-7.5, 6.5), t=(-7.5, 1.5), ffl=0.15, clear=CLEAR_H, roof=True),
+    "middle": dict(ang=15.0, s=(-5.8, 11.3), t=(-3.93, 2.11), ffl=3.25, clear=CLEAR_H, roof=True),
+    "top": dict(ang=30.0, s=(-9.3, 7.3), t=(-3.6, 2.41), ffl=6.35, clear=CLEAR_H, roof=True),
 }
 ORDER = ["cellar", "ground", "middle", "top"]
-SUPPORT = {"ground": ("t", -2.5, -1), "middle": ("s", 6.73, 1), "top": ("s", -5.18, -1)}
+BURIED = {("cellar", "W")}
+"""🪨️ The walls that stand wholly in the ground behind the filled kitchen terrace: they have no outer surface and belong to no thermal region."""
+SUPPORT = {"ground": ("t", -4.5, -1), "middle": ("s", 6.3, 1), "top": ("s", -5.2, -1)}
 CANT = {"ground": "valley-cantilever", "middle": "east-cantilever", "top": "west-cantilever"}
 
 # openings: side, local range along the side axis (s for S/N, t for E/W), sill, head, kind, mullions (local positions)
 OPENINGS = {
-    "cellar": [("S", -6.5, 1.5, 0.0, 2.3, "slider", [-3.833, -1.167])],
+    "cellar": [
+        ("S", -6.6, -2.4, 0.0, 2.3, "slider", [-5.2, -3.8], "hobby", "sliding"),
+        ("S", -1.2, -0.5, 1.4, 2.3, "window", [], "cellar-wc", "window"),
+        ("S", 1.15, 2.15, 0.0, 2.3, "door", [], "cellar-hall", "door"),
+        ("S", 4.0, 5.6, 0.9, 2.3, "window", [4.8], "laundry", "window"),
+    ],
     "ground": [
-        ("S", -7.0, 6.0, 0.0, 2.5, "window", [-3.75, -0.5, 2.75]),
-        ("N", 2.3, 3.4, 0.0, 2.2, "door", []),
-        ("N", -6.0, -3.0, 1.0, 2.2, "window", [-4.5]),
-        ("N", 4.7, 5.7, 1.4, 2.2, "window", []),
+        ("S", -7.0, -1.85, 0.0, 2.5, "window", [-5.28, -3.57], "dining", "window"),
+        ("S", -1.45, 6.0, 0.0, 2.5, "window", [0.41, 2.27, 4.14], "living", "window"),
+        ("E", -6.5, -3.5, 0.0, 2.5, "window", [-5.0], "living", "window"),
+        ("W", -6.5, -3.5, 0.0, 2.5, "window", [-5.0], "dining", "window"),
+        ("W", -1.8, -0.9, 0.0, 2.2, "french", [], "kitchen", "door"),
+        ("N", -6.3, -3.1, 1.05, 2.2, "window", [-4.7], "kitchen", "window"),
+        ("N", 2.9, 4.0, 0.0, 2.2, "door", [], "hall", "door"),
+        ("N", 5.3, 5.9, 1.4, 2.2, "window", [], "wc", "window"),
     ],
     "middle": [
-        ("W", -3.0, 2.5, 0.0, 2.5, "window", [-1.17, 0.67]),
-        ("E", LOGGIA_T[0], LOGGIA_T[1], 0.0, CLEAR_H, "loggia", []),
-        ("S", -3.6, -2.4, 0.9, 2.3, "window", []),
-        ("S", 3.4, 4.6, 0.9, 2.3, "window", []),
-        ("S", 5.5, 6.3, 1.4, 2.3, "window", []),
-        ("N", -3.6, -2.4, 0.9, 2.3, "window", []),
-        ("N", 4.0, 5.2, 0.9, 2.3, "window", []),
-    ] + [(side, c - TINY / 2, c + TINY / 2, TINY_SILL, TINY_SILL + TINY, "tiny", []) for side in "SN" for c in TINY_S],
+        ("W", -3.0, 1.2, 0.0, 2.5, "window", [-1.6, -0.2], "child-1", "sliding"),
+        ("E", LOGGIA_T[0], LOGGIA_T[1], 0.0, CLEAR_H, "loggia", [], "loggia", None),
+        ("S", -4.4, -3.2, 0.9, 2.3, "window", [], "child-1", "window"),
+        ("S", -1.6, -0.4, 0.9, 2.3, "window", [], "child-1", "window"),
+        ("S", 1.3, 2.3, 0.0, 2.3, "french", [], "middle-hall", "door"),
+        ("S", 4.0, 5.2, 0.9, 2.3, "window", [], "shower", "window"),
+        ("N", -4.4, -3.2, 0.9, 2.3, "window", [], "child-1", "window"),
+        ("N", 4.0, 5.2, 0.9, 2.3, "window", [], "bath", "window"),
+    ] + [(side, c - TINY / 2, c + TINY / 2, TINY_SILL, TINY_SILL + TINY, "tiny", [], "child-2" if c < LOGGIA_S else "loggia", "window") for side in "SN" for c in TINY_S],
     "top": [
-        ("W", -2.5, 2.5, 0.0, 2.5, "window", [-0.83, 0.83]),
-        ("E", -2.5, 2.5, 0.0, 2.5, "window", [-0.83, 0.83]),
-        ("S", -7.6, -6.4, 0.9, 2.3, "window", []),
-        ("S", -3.7, -2.9, 1.4, 2.3, "window", []),
-        ("S", 3.2, 4.4, 0.9, 2.3, "window", []),
-        ("N", -7.6, -6.4, 0.9, 2.3, "window", []),
-        ("N", -1.0, 0.2, 0.9, 2.3, "window", []),
-    ],
+        ("W", -2.8, 1.6, 0.0, 2.5, "window", [-1.35, 0.15], "master", "window"),
+        ("E", -2.8, 1.6, 0.0, 2.5, "window", [-1.35, 0.15], "guest", "sliding"),
+    ] + [("S", c - 0.6, c + 0.6, 0.9, 2.3, "window", [], room, "window") for c, room in zip(TOP_AXES, ("master", "top-bath", "top-hall", "top-hall", "guest"))] + [
+        ("N", c - 0.6, c + 0.6, 0.9, 2.3, "window", [], room, "window") for c, room in ((TOP_AXES[0], "master"), (TOP_AXES[1], "master"), (TOP_AXES[4], "guest"))],
 }
-# partitions: axis ("s" wall runs along s at t0..t1 thick, "t" runs along t), fixed centre, from, to, doors [(a, b)]
-PARTITIONS = {
-    "cellar": [("t", 1.775, -2.1, 2.1, [(-2.0, -1.1)]), ("t", 3.675, -2.1, 2.1, [(-0.45, 0.45)])],
-    "ground": [
-        ("s", -1.175, -1.7, 6.1, [(2.4, 3.3)]),
-        ("t", 1.775, -1.1, 1.1, []),
-        ("t", 4.375, -1.1, 2.1, [(0.2, 1.1)]),
-    ],
-    "middle": [
-        ("t", 2.275, -3.1, 2.6, [(1.6, 2.5)]),
-        ("s", 1.425, 2.35, 6.6, [(3.9, 4.8), (5.5, 6.4)]),
-        ("t", 5.075, -3.1, 1.35, []),
-        ("t", 6.675, -3.1, 2.6, [(1.6, 2.5)]),
-    ],
-    "top": [
-        ("t", -4.225, -2.6, 2.6, [(0.6, 1.5)]),
-        ("t", -2.475, -2.6, -0.4, []),
-        ("s", -0.325, -4.15, -2.4, [(-3.7, -2.8)]),
-        ("t", 2.425, -2.6, 2.6, [(1.6, 2.5)]),
-    ],
-}
-ROOMS = {
-    "cellar": [("Hobby room", "Hobbyraum", -7.1, 1.7, -2.1, 2.1, 7.48), ("Laundry", "Waschküche", 1.85, 3.6, -2.1, 2.1, 0), ("Technical room", "Technikraum", 3.75, 6.1, -2.1, 2.1, 0)],
-    "ground": [("Living and dining", "Wohnen und Essen", -7.1, 6.1, -5.1, -1.25, 0), ("Kitchen", "Küche", -7.1, -1.7, -1.25, 2.1, 0), ("Entrance hall", "Eingangshalle", 1.85, 4.3, -1.1, 2.1, 0), ("WC", "WC", 4.45, 6.1, -1.1, 2.1, 0)],
-    "middle": [("Gallery", "Galerie", -4.6, 2.2, -3.1, 2.6, 7.48), ("Bedroom", "Schlafzimmer", 2.35, 5.0, -3.1, 1.35, 0), ("Bathroom", "Bad", 5.15, 6.6, -3.1, 1.35, 0), ("Corridor", "Flur", 2.35, 6.6, 1.5, 2.6, 0),
-               ("Master bedroom", "Elternzimmer", 6.75, LOGGIA_S - 0.05, -3.1, 2.6, 0), ("Loggia", "Loggia", LOGGIA_S + 0.05, 11.1, -3.1, 2.6, 0)],
-    "top": [("Study", "Arbeitszimmer", -9.1, -4.3, -2.6, 2.6, 0), ("Shower room", "Duschbad", -4.15, -2.55, -2.6, -0.4, 0), ("Stair", "Treppe", -4.15, 2.35, -2.6, 2.6, 7.48 + 1.6 * 2.2 + 0.15 * 4.0), ("Guest room", "Gästezimmer", 2.5, 5.1, -2.6, 2.6, 0)],
-}
-# fittings: box, id, local rect s0 s1 t0 t1, height, material
-FITTINGS = [
-    ("ground", "kitchen-counter", -7.1, -2.5, 1.5, 2.1, 0.9, "joinery"),
-    ("ground", "kitchen-island", -6.2, -3.2, -0.6, 0.4, 0.9, "joinery"),
-    ("ground", "wc-bowl", 5.4, 6.1, 1.2, 1.6, 0.42, "ceramic"),
-    ("ground", "wc-basin", 4.45, 4.95, -1.0, -0.5, 0.85, "ceramic"),
-    ("ground", "cloak-cupboard", 4.45, 6.1, -1.1, -0.5 + 0.0, 0.0, "joinery"),
-    ("middle", "bathtub", 5.15, 6.6, -3.1, -2.3, 0.58, "ceramic"),
-    ("middle", "bath-basin", 5.15, 6.15, 0.8, 1.35, 0.85, "ceramic"),
-    ("middle", "bath-wc", 5.9, 6.6, -1.3, -0.9, 0.42, "ceramic"),
-    ("middle", "wardrobe-bedroom", 2.35, 2.95, -3.1, -0.6, 2.3, "joinery"),
-    ("middle", "wardrobe-master", 6.75, 7.35, -3.1, -0.3, 2.3, "joinery"),
-    ("top", "shower-tray", -4.15, -3.25, -2.6, -1.7, 0.08, "ceramic"),
-    ("top", "shower-basin", -3.2, -2.55, -1.0, -0.4, 0.85, "ceramic"),
-    ("top", "studio-shelf", -9.1, -4.3, 2.2, 2.6, 2.1, "joinery"),
-    ("cellar", "heat-store", 5.3, 6.1, 1.2, 2.0, 1.9, "steel-grey"),
-    ("cellar", "wash-bench", 1.85, 2.45, -0.9, 2.1, 0.9, "joinery"),
-]
-HEAT_PUMP = (9.0, 10.2, 4.9, 5.4, 0.0, 1.0)
-
-DENSITY = {"concrete": 2400, "insulation": 100, "render": 1800, "triple-glazing": 625, "glass": 2500, "aluminium": 600, "violet-steel": 7850,
-           "larch": 600, "screed": 2000, "pavers": 2200, "gravel": 1800, "partition": 420, "joinery": 300, "ceramic": 900, "steel-grey": 500,
+HEAT_PUMP = (11.0, 12.2, 5.9, 6.4, 0.0, 1.1)
+DENSITY = {"concrete": 2400, "insulation": 100, "render": 1800, "triple-glazing": 625, "glass": 2500, "aluminium": 600, "frame": 600, "insulated-render": 150, "violet-steel": 7850, "steel": 7850,
+           "larch": 600, "screed": 2000, "pavers": 2200, "roof-gravel": 1800, "gravel": 1800, "partition": 420, "joinery": 300, "ceramic": 900, "steel-grey": 500, "fabric": 120,
            "water": 1000, "soil": 1800, "lawn": 1500, "paving": 2200}
-TONE = {"concrete": 0.72, "insulation": 0.9, "render": 0.96, "triple-glazing": 0.42, "glass": 0.6, "aluminium": 0.5, "violet-steel": 0.3,
-        "larch": 0.66, "screed": 0.86, "pavers": 0.8, "gravel": 0.74, "partition": 0.9, "joinery": 0.8, "ceramic": 0.97, "steel-grey": 0.55,
+TONE = {"concrete": 0.72, "insulation": 0.9, "render": 0.96, "triple-glazing": 0.42, "glass": 0.6, "aluminium": 0.5, "frame": 0.38, "insulated-render": 0.96, "violet-steel": 0.3, "steel": 0.55,
+        "larch": 0.66, "screed": 0.86, "pavers": 0.8, "roof-gravel": 0.74, "gravel": 0.76, "partition": 0.9, "joinery": 0.8, "ceramic": 0.97, "steel-grey": 0.55, "fabric": 0.7,
         "water": 0.58, "soil": 0.62, "lawn": 0.84, "paving": 0.78}
-CUT_TONE = {"concrete": 0.25, "insulation": 0.85, "render": 0.4, "triple-glazing": 0.55, "glass": 0.5, "aluminium": 0.2, "violet-steel": 0.15,
-            "larch": 0.45, "screed": 0.7, "pavers": 0.55, "gravel": 0.6, "partition": 0.4, "joinery": 0.6, "ceramic": 0.8, "steel-grey": 0.4,
+CUT_TONE = {"concrete": 0.25, "insulation": 0.85, "render": 0.4, "triple-glazing": 0.55, "glass": 0.5, "aluminium": 0.2, "frame": 0.2, "insulated-render": 0.85, "violet-steel": 0.15, "steel": 0.2,
+            "larch": 0.45, "screed": 0.7, "pavers": 0.55, "roof-gravel": 0.6, "gravel": 0.6, "partition": 0.4, "joinery": 0.6, "ceramic": 0.8, "steel-grey": 0.4, "fabric": 0.6,
             "water": 0.7, "soil": 0.5, "lawn": 0.55, "paving": 0.5}
-PRIORITY = {"insulation": 1, "render": 2, "screed": 2, "soil": 0, "lawn": 1, "concrete": 5, "partition": 4}
+PRIORITY = {"insulation": 1, "insulated-render": 1, "render": 2, "screed": 2, "soil": 0, "lawn": 1, "concrete": 5, "partition": 4}
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -184,6 +166,16 @@ def r4(v):
 
 def ground_y(z):
     return SLOPE * (z - Z_ENTRANCE)
+
+
+def surface_y(z):
+    """⛰️ The finished ground beside the house at z: the natural slope above the forecourt and below the garden terrace, the forecourt, the planted bank down to the garden terrace and the terrace."""
+    daylight = Z_ENTRANCE + TERRACE_Y / SLOPE
+    if z >= PATH_Z[1] + KERB_W or z <= daylight:
+        return ground_y(z)
+    if z >= PATH_Z[0]:
+        return 0.0
+    return TERRACE_Y * (PATH_Z[0] - z) / (PATH_Z[0] - TERRACE_Z_HOUSE) if z > TERRACE_Z_HOUSE else TERRACE_Y
 
 
 def area(poly):
@@ -292,6 +284,86 @@ def subtract(intervals, holes):
     return out
 
 
+def seg_x(p, q, a, b):
+    """✖️ The parameters (along p-q, along a-b) of the proper crossing of two segments, or nothing."""
+    d = (q[0] - p[0]) * (b[1] - a[1]) - (q[1] - p[1]) * (b[0] - a[0])
+    if abs(d) < 1e-12:
+        return None
+    t = ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / d
+    u = ((a[0] - p[0]) * (q[1] - p[1]) - (a[1] - p[1]) * (q[0] - p[0])) / d
+    return (t, u) if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9 else None
+
+
+def within(p, poly):
+    """📍️ Whether a point lies inside a simple polygon."""
+    odd = False
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            odd = not odd
+    return odd
+
+
+def minus(a, b):
+    """➖ A convex polygon without a convex polygon that crosses its edge: one simple piece per run of its edge outside the other, closed along the edge of the other."""
+    a, b = ccw(a), ccw(b)
+    nodes = []
+    for i in range(len(a)):
+        p, q = a[i], a[(i + 1) % len(a)]
+        nodes.append((p, None))
+        hits = sorted((x[0], j, x[1]) for j in range(len(b)) for x in [seg_x(p, q, b[j], b[(j + 1) % len(b)])] if x)
+        nodes += [((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])), (j, u)) for t, j, u in hits]
+    cuts = [i for i, n in enumerate(nodes) if n[1]]
+    if not cuts:
+        return [] if within(a[0], b) else [a]
+    out = []
+    for k, i0 in enumerate(cuts):
+        i1 = cuts[(k + 1) % len(cuts)]
+        run = [nodes[(i0 + d) % len(nodes)] for d in range((i1 - i0) % len(nodes) + 1)] if i1 != i0 else nodes[i0:] + nodes[:i0 + 1]
+        mid = run[1][0] if len(run) > 2 else ((run[0][0][0] + run[1][0][0]) / 2, (run[0][0][1] + run[1][0][1]) / 2)
+        if within(mid, b):
+            continue
+        (j1, u1), (j0, u0) = run[-1][1], run[0][1]
+        back = []
+        if not (j1 == j0 and u1 >= u0):
+            j = j1
+            while True:
+                back.append(b[j])
+                j = (j - 1) % len(b)
+                if j == j0:
+                    break
+        piece = dedupe([n[0] for n in run] + back)
+        if len(piece) >= 3 and abs(area(piece)) > 1e-5:
+            out.append(piece)
+    return out
+
+
+def outside_runs(line, poly):
+    """✂️ The runs of a closed line that lie outside a polygon, cut at its edge and joined across the start of the line."""
+    runs, cur = [], []
+    for i in range(len(line)):
+        p, q = line[i], line[(i + 1) % len(line)]
+        ts = sorted(x[0] for j in range(len(poly)) for x in [seg_x(p, q, poly[j], poly[(j + 1) % len(poly)])] if x)
+        stops = [0.0] + ts + [1.0]
+        for t0, t1 in zip(stops[:-1], stops[1:]):
+            if t1 - t0 < 1e-9:
+                continue
+            m = (p[0] + (t0 + t1) / 2 * (q[0] - p[0]), p[1] + (t0 + t1) / 2 * (q[1] - p[1]))
+            a, b = (p[0] + t0 * (q[0] - p[0]), p[1] + t0 * (q[1] - p[1])), (p[0] + t1 * (q[0] - p[0]), p[1] + t1 * (q[1] - p[1]))
+            if within(m, poly):
+                if cur:
+                    runs.append(cur)
+                cur = []
+            else:
+                cur = cur + [b] if cur else [a, b]
+    if cur:
+        if runs and math.dist(cur[-1], runs[0][0]) < 1e-6:
+            runs[0] = cur + runs[0][1:]
+        else:
+            runs.append(cur)
+    return [dedupe(r) if math.dist(r[0], r[-1]) > 1e-6 else r for r in runs]
+
+
 class Box:
     """📦️ One storey box in the frame of the pivot: s along its axis, t across."""
 
@@ -328,18 +400,232 @@ class Box:
         return [self.w(o[0] + q * d[0] + dd * n[0], o[1] + q * d[1] + dd * n[1]) for q, dd in pts]
 
     def region(self, side):
+        if (self.name, side) in BURIED:
+            return None
         _, _, n, _ = self.side(side)
         ox, oz = -(n[0] * self.c - n[1] * self.sn), -(n[0] * self.sn + n[1] * self.c)
         return ("wall-east" if ox > 0 else "wall-west") if abs(ox) > abs(oz) else ("wall-north" if oz > 0 else "wall-south")
 
 
 BX = {k: Box(k, v["ang"], v["s"], v["t"], v["ffl"], v["clear"], v["roof"]) for k, v in BOXES.items()}
-HOLE = [(STAIR_START + PIVOT[0], STAIR_CORE[2] + PIVOT[1]), (STAIR_CORE[1] + PIVOT[0], STAIR_CORE[2] + PIVOT[1]), (STAIR_CORE[1] + PIVOT[0], STAIR_CORE[3] + PIVOT[1]), (STAIR_START + PIVOT[0], STAIR_CORE[3] + PIVOT[1])]
+def rect4(s0, s1, t0, t1):
+    return [(s0, t0), (s1, t0), (s1, t1), (s0, t1)]
 
 
+def core(name, s, t):
+    """🧭️ A point of the stair core, which keeps the direction of the ground-floor box on every storey, in the frame of a box."""
+    return BX[name].local(*BX["ground"].w(s, t))
+
+
+WELL = BX["ground"].rect(STAIR_S[0], STAIR_S[1], STAIR_T[0], STAIR_T[1])
+MOUTH = {n: (core(n, CORE_S[1], CORE_T[0]), core(n, CORE_S[1], CORE_T[1])) for n in BOXES}
+CORE_SW = {n: core(n, CORE_S[0], CORE_T[0]) for n in BOXES}
+MID_W, TOP_W = CORE_SW["middle"][0], CORE_SW["top"][0]
+ALCOVE_S = -0.15
+STRIP_T = MOUTH["top"][0][1]
+
+
+def core_south(name, s):
+    """🧭️ The valley face of the stair core in the frame of a box: t at s."""
+    (s0, t0), (s1, t1) = CORE_SW[name], MOUTH[name][0]
+    return t0 + (s - s0) * (t1 - t0) / (s1 - s0)
+
+
+def core_south_s(name, t):
+    (s0, t0), (s1, t1) = CORE_SW[name], MOUTH[name][0]
+    return s0 + (t - t0) * (s1 - s0) / (t1 - t0)
+
+
+
+# rooms: id, English, German, use, outline in the frame of the box (counter-clockwise), ensuite of
+ROOMS = {
+    "cellar": [
+        ("hobby", "Hobby room", "Hobbyraum", "hobby", [(-7.1, -4.1), (-1.75, -4.1), (-1.75, 1.1), (-4.45, 1.1), (-4.45, -0.7), (-7.1, -0.7)], None),
+        ("storage", "Storage", "Abstellraum", "storage", rect4(-7.1, -4.6, -0.55, 1.1), None),
+        ("cellar-hall", "Cellar hall", "Kellerflur", "corridor", [(-1.55, -2.6), (0.05, -2.6), (0.05, -4.1), (3.05, -4.1), (3.05, 1.1), (1.75, 1.1), (1.75, -1.3), (-1.55, -1.3)], None),
+        ("cellar-wc", "WC", "WC", "wc", rect4(-1.55, -0.1, -4.1, -2.75), None),
+        ("laundry", "Laundry", "Waschküche", "laundry", rect4(3.2, 6.1, -4.1, -1.3), None),
+        ("technical", "Technical room", "Technikraum", "technical", rect4(3.2, 6.1, -1.1, 1.1), None),
+    ],
+    "ground": [
+        ("hall", "Entrance hall", "Eingangshalle", "entrance", rect4(1.75, 5.0, -1.1, 1.1), None),
+        ("wc", "WC", "WC", "wc", rect4(5.15, 6.1, -1.1, 1.1), None),
+        ("kitchen", "Kitchen", "Kochen", "kitchen", rect4(-7.1, -1.75, -2.2, 1.1), None),
+        ("dining", "Dining", "Essen", "dining", rect4(-7.1, -1.75, -7.1, -2.2), None),
+        ("living", "Living", "Wohnen", "living", rect4(-1.55, 6.1, -7.1, -1.3), None),
+    ],
+    "middle": [
+        ("child-1", "Child's room 1", "Kinderzimmer 1", "bedroom", [(-5.4, -3.53), (ALCOVE_S, -3.53), (ALCOVE_S, core_south("middle", ALCOVE_S)), CORE_SW["middle"], (MID_W - PARTITION_T, CORE_SW["middle"][1]), (MID_W - PARTITION_T, 1.71), (-5.4, 1.71)], None),
+        ("middle-hall", "Corridor", "Flur", "corridor", [(ALCOVE_S + PARTITION_T, -3.53), (3.2, -3.53), (3.2, -1.4), (5.85, -1.4), (5.85, -0.35), (3.2, -0.35), (3.2, 1.71), (2.18, 1.71), (2.18, MOUTH["middle"][1][1]), MOUTH["middle"][1], MOUTH["middle"][0], (ALCOVE_S + PARTITION_T, core_south("middle", ALCOVE_S + PARTITION_T))], None),
+        ("bath", "Bathroom", "Bad", "bathroom", rect4(3.35, 5.85, -0.2, 1.71), None),
+        ("shower", "Shower room", "Duschbad", "bathroom", rect4(3.35, 5.85, -3.53, -1.55), None),
+        ("child-2", "Child's room 2", "Kinderzimmer 2", "bedroom", rect4(6.0, 9.7, -3.53, 1.71), None),
+        ("loggia", "Loggia", "Loggia", "loggia", rect4(9.8, 10.9, -3.53, 1.71), None),
+    ],
+    "top": [
+        ("master", "Master bedroom", "Elternzimmer", "bedroom", [(-8.9, -3.2), (-6.2, -3.2), (-6.2, -0.75), (-3.4, -0.75), (-3.4, STRIP_T + PARTITION_T), (core_south_s("top", STRIP_T + PARTITION_T), STRIP_T + PARTITION_T), CORE_SW["top"], (TOP_W - PARTITION_T, CORE_SW["top"][1]), (TOP_W - PARTITION_T, 2.01), (-8.9, 2.01)], None),
+        ("top-hall", "Corridor", "Flur", "corridor", [(-3.4, -3.2), (3.25, -3.2), (3.25, 2.01), (2.32, 2.01), (2.32, MOUTH["top"][1][1]), MOUTH["top"][1], MOUTH["top"][0], (-3.4, STRIP_T)], None),
+        ("top-bath", "Bathroom", "Bad", "bathroom", rect4(-6.05, -3.55, -3.2, -0.9), None),
+        ("guest", "Guest room", "Gästezimmer", "guest", rect4(3.4, 6.9, -3.2, 2.01), None),
+    ],
+}
+# interior walls: id, frame ("box" or "core"), centre line from, to, thickness, material
+CORE_WALLS = [("core-west", "core", (-1.65, CORE_T[0]), (-1.65, CORE_T[1]), CORE_WALL, "concrete"), ("core-south", "core", (STAIR_S[0], -1.2), (CORE_S[1], -1.2), CORE_WALL, "concrete"), ("core-north", "core", (STAIR_S[0], 1.2), (CORE_S[1], 1.2), CORE_WALL, "concrete")]
+WALLS = {
+    "cellar": [
+        ("core-west", "box", (-1.65, -4.1), (-1.65, 1.1), CORE_WALL, "concrete"),
+        ("core-south", "box", (-1.55, -1.2), (1.75, -1.2), CORE_WALL, "concrete"),
+        ("spine", "box", (3.2, -1.2), (6.1, -1.2), CORE_WALL, "concrete"),
+        ("wall-east", "box", (3.125, -4.1), (3.125, 1.1), PARTITION_T, "partition"),
+        ("wall-wc-east", "box", (-0.025, -4.1), (-0.025, -2.6), PARTITION_T, "partition"),
+        ("wall-wc-north", "box", (-1.55, -2.675), (-0.1, -2.675), PARTITION_T, "partition"),
+        ("wall-storage-east", "box", (-4.525, -0.7), (-4.525, 1.1), PARTITION_T, "partition"),
+        ("wall-storage-south", "box", (-7.1, -0.625), (-4.6, -0.625), PARTITION_T, "partition"),
+    ],
+    "ground": [
+        ("core-west", "box", (-1.65, -2.2), (-1.65, 1.1), CORE_WALL, "concrete"),
+        ("spine", "box", (-1.55, -1.2), (6.1, -1.2), CORE_WALL, "concrete"),
+        ("pier", "box", (-1.65, -4.6), (-1.65, -4.0), CORE_WALL, "concrete"),
+        ("wall-wc", "box", (5.075, -1.1), (5.075, 1.1), PARTITION_T, "partition"),
+    ],
+    "middle": CORE_WALLS + [
+        ("wall-child-1", "box", (MID_W - PARTITION_T / 2, CORE_SW["middle"][1]), (MID_W - PARTITION_T / 2, 1.71), PARTITION_T, "partition"),
+        ("wall-alcove", "box", (ALCOVE_S + PARTITION_T / 2, -3.53), (ALCOVE_S + PARTITION_T / 2, core_south("middle", ALCOVE_S + PARTITION_T / 2) + 0.03), PARTITION_T, "partition"),
+        ("wall-shaft", "box", (2.105, MOUTH["middle"][1][1]), (2.105, 1.71), PARTITION_T, "partition"),
+        ("wall-shower-west", "box", (3.275, -3.53), (3.275, -1.4), PARTITION_T, "partition"),
+        ("wall-bath-west", "box", (3.275, -0.35), (3.275, 1.71), PARTITION_T, "partition"),
+        ("wall-shower-north", "box", (3.35, -1.475), (5.85, -1.475), PARTITION_T, "partition"),
+        ("wall-bath-south", "box", (3.35, -0.275), (5.85, -0.275), PARTITION_T, "partition"),
+        ("wall-child-2", "box", (5.925, -3.53), (5.925, 1.71), PARTITION_T, "partition"),
+    ],
+    "top": CORE_WALLS + [
+        ("wall-guest", "box", (3.325, -3.2), (3.325, 2.01), PARTITION_T, "partition"),
+        ("wall-shaft", "box", (2.245, MOUTH["top"][1][1]), (2.245, 2.01), PARTITION_T, "partition"),
+        ("wall-pocket", "box", (TOP_W - PARTITION_T / 2, CORE_SW["top"][1]), (TOP_W - PARTITION_T / 2, 2.01), PARTITION_T, "partition"),
+        ("wall-strip", "box", (-3.4, STRIP_T + PARTITION_T / 2), (core_south_s("top", STRIP_T + PARTITION_T / 2) + 0.05, STRIP_T + PARTITION_T / 2), PARTITION_T, "partition"),
+        ("wall-bath-west", "box", (-6.125, -3.2), (-6.125, -0.75), PARTITION_T, "partition"),
+        ("wall-bath-north", "box", (-6.05, -0.825), (-3.55, -0.825), PARTITION_T, "partition"),
+        ("wall-bath-east", "box", (-3.475, -3.2), (-3.475, -0.75), PARTITION_T, "partition"),
+    ],
+}
+# interior openings: id, kind, the two rooms, clear line from, to, head, hinge end of the line, room the leaf opens into
+DOORS = {
+    "cellar": [
+        ("door-hobby", "door", ("cellar-hall", "hobby"), (-1.65, -2.45), (-1.65, -1.55), DOOR_H, "start", "hobby"),
+        ("door-cellar-wc", "door", ("cellar-hall", "cellar-wc"), (-1.45, -2.675), (-0.65, -2.675), DOOR_H, "start", "cellar-wc"),
+        ("door-storage", "door", ("hobby", "storage"), (-6.2, -0.625), (-5.3, -0.625), DOOR_H, "start", "storage"),
+        ("door-laundry", "door", ("cellar-hall", "laundry"), (3.125, -2.5), (3.125, -1.6), DOOR_H, "end", "laundry"),
+        ("door-technical", "door", ("cellar-hall", "technical"), (3.125, -0.5), (3.125, 0.4), DOOR_H, "start", "technical"),
+    ],
+    "ground": [
+        ("passage-living", "passage", ("hall", "living"), (2.4, -1.2), (4.2, -1.2), 2.3, None, None),
+        ("door-wc", "door", ("hall", "wc"), (5.075, -1.0), (5.075, -0.2), DOOR_H, "start", "hall"),
+        ("passage-kitchen", "passage", ("kitchen", "dining"), (-7.1, -2.2), (-1.75, -2.2), CLEAR_H, None, None),
+        ("passage-dining-valley", "passage", ("dining", "living"), (-1.65, -7.1), (-1.65, -4.6), CLEAR_H, None, None),
+        ("passage-dining-hill", "passage", ("dining", "living"), (-1.65, -4.0), (-1.65, -2.2), CLEAR_H, None, None),
+    ],
+    "middle": [
+        ("door-child-1", "door", ("middle-hall", "child-1"), (ALCOVE_S + PARTITION_T / 2, -2.25), (ALCOVE_S + PARTITION_T / 2, -1.45), DOOR_H, "end", "child-1"),
+        ("door-bath", "door", ("middle-hall", "bath"), (3.275, 0.2), (3.275, 1.0), DOOR_H, "start", "bath"),
+        ("door-shower", "door", ("middle-hall", "shower"), (3.275, -2.6), (3.275, -1.8), DOOR_H, "end", "shower"),
+        ("door-child-2", "door", ("middle-hall", "child-2"), (5.925, -1.275), (5.925, -0.475), DOOR_H, "end", "child-2"),
+        ("loggia-glass-valley", "window", ("child-2", "loggia"), (LOGGIA_S, LOGGIA_T[0]), (LOGGIA_S, LOGGIA_MULLIONS[0]), CLEAR_H, None, None),
+        ("loggia-sliding", "sliding", ("child-2", "loggia"), (LOGGIA_S, LOGGIA_MULLIONS[0]), (LOGGIA_S, LOGGIA_MULLIONS[1]), CLEAR_H, None, None),
+        ("loggia-glass-hill", "window", ("child-2", "loggia"), (LOGGIA_S, LOGGIA_MULLIONS[1]), (LOGGIA_S, LOGGIA_T[1]), CLEAR_H, None, None),
+    ],
+    "top": [
+        ("door-guest", "door", ("top-hall", "guest"), (3.325, -3.0), (3.325, -2.1), DOOR_H, "start", "guest"),
+        ("door-top-bath", "door", ("top-hall", "top-bath"), (-3.475, -3.05), (-3.475, -2.25), DOOR_H, "end", "top-bath"),
+        ("door-master", "door", ("top-hall", "master"), (-3.3, STRIP_T + PARTITION_T / 2), (-2.4, STRIP_T + PARTITION_T / 2), DOOR_H, "start", "master"),
+    ],
+}
+# outer openings the layout states in parts: by storey and index in OPENINGS the parts from, to, kind (the guest room slides open only over the roof terrace, the pane beyond it is fixed)
+LAYOUT_PARTS = {("top", 1): [(-2.8, 0.15, "sliding"), (0.15, 1.6, "window")]}
+# hinge end and room of the leaf of the outer doors, by storey and index in OPENINGS
+OUTER_SWING = {("cellar", 2): ("start", "cellar-hall"), ("ground", 6): ("end", "hall"), ("ground", 4): ("start", "kitchen"), ("middle", 4): ("start", "middle-hall")}
+# furniture and equipment: id, kind, room, rectangle s0 s1 t0 t1 in the frame of the box, height, material
+FIXTURES = {
+    "cellar": [
+        ("hobby-sofa", "sofa", "hobby", -7.1, -6.15, -3.8, -1.6, 0.8, "fabric"),
+        ("hobby-table", "table", "hobby", -5.2, -3.2, -2.9, -2.0, 0.75, "joinery"),
+        ("hobby-chair-0", "chair", "hobby", -4.85, -4.4, -3.4, -2.95, 0.45, "joinery"),
+        ("hobby-chair-1", "chair", "hobby", -4.0, -3.55, -3.4, -2.95, 0.45, "joinery"),
+        ("hobby-chair-2", "chair", "hobby", -4.85, -4.4, -1.95, -1.5, 0.45, "joinery"),
+        ("hobby-chair-3", "chair", "hobby", -4.0, -3.55, -1.95, -1.5, 0.45, "joinery"),
+        ("hobby-workbench", "bench", "hobby", -2.4, -1.75, -1.0, 1.0, 0.9, "joinery"),
+        ("hobby-shelf", "shelf", "hobby", -7.1, -6.7, -1.5, -0.75, 2.1, "joinery"),
+        ("storage-shelf", "shelf", "storage", -7.1, -4.6, 0.6, 1.1, 2.1, "joinery"),
+        ("cellar-wc-toilet", "toilet", "cellar-wc", -0.55, -0.15, -4.1, -3.5, 0.42, "ceramic"),
+        ("cellar-wc-basin", "basin", "cellar-wc", -1.55, -1.2, -4.05, -3.6, 0.85, "ceramic"),
+        ("cellar-hall-bench", "bench", "cellar-hall", 0.05, 0.5, -4.0, -2.8, 0.45, "joinery"),
+        ("cellar-hall-wardrobe", "wardrobe", "cellar-hall", 2.45, 3.05, -4.0, -2.8, 2.1, "joinery"),
+        ("laundry-washer", "washer", "laundry", 5.5, 6.1, -1.9, -1.3, 0.85, "steel-grey"),
+        ("laundry-dryer", "washer", "laundry", 5.5, 6.1, -2.55, -1.95, 0.85, "steel-grey"),
+        ("laundry-bench", "bench", "laundry", 3.9, 5.7, -4.1, -3.5, 0.9, "joinery"),
+        ("heat-pump-unit", "heat-pump", "technical", 5.4, 6.1, 0.2, 1.0, 1.8, "steel-grey"),
+        ("heat-store", "tank", "technical", 5.3, 6.1, -0.9, -0.1, 1.9, "steel-grey"),
+        ("technical-shelf", "shelf", "technical", 3.6, 4.8, 0.7, 1.1, 2.1, "joinery"),
+    ],
+    "ground": [
+        ("hall-wardrobe", "wardrobe", "hall", 4.4, 5.0, 0.0, 1.1, 2.3, "joinery"),
+        ("wc-toilet", "toilet", "wc", 5.425, 5.825, 0.5, 1.1, 0.42, "ceramic"),
+        ("wc-basin", "basin", "wc", 5.75, 6.1, -0.9, -0.45, 0.85, "ceramic"),
+        ("kitchen-run", "kitchen-run", "kitchen", -7.1, -2.35, 0.5, 1.1, 0.9, "joinery"),
+        ("kitchen-tall", "kitchen-run", "kitchen", -2.35, -1.75, -2.2, 1.1, 2.3, "joinery"),
+        ("kitchen-island", "island", "kitchen", -6.0, -3.4, -1.55, -0.65, 0.9, "joinery"),
+        ("kitchen-stool-0", "chair", "kitchen", -5.6, -5.2, -2.1, -1.7, 0.65, "joinery"),
+        ("kitchen-stool-1", "chair", "kitchen", -4.9, -4.5, -2.1, -1.7, 0.65, "joinery"),
+        ("kitchen-stool-2", "chair", "kitchen", -4.2, -3.8, -2.1, -1.7, 0.65, "joinery"),
+        ("dining-table", "table", "dining", -5.65, -3.25, -5.15, -4.15, 0.75, "joinery"),
+    ] + [("dining-chair-%d" % (2 * i + j), "chair", "dining", -5.4 + 0.8 * i - 0.225, -5.4 + 0.8 * i + 0.225, (-5.75, -4.0)[j], (-5.3, -3.55)[j], 0.45, "joinery") for i in range(3) for j in range(2)] + [
+        ("dining-chair-6", "chair", "dining", -6.25, -5.8, -4.875, -4.425, 0.45, "joinery"),
+        ("dining-chair-7", "chair", "dining", -3.1, -2.65, -4.875, -4.425, 0.45, "joinery"),
+        ("living-sofa", "sofa", "living", 1.0, 4.0, -3.9, -2.95, 0.8, "fabric"),
+        ("living-sofa-side", "sofa", "living", 4.4, 5.35, -6.1, -3.9, 0.8, "fabric"),
+        ("living-armchair", "armchair", "living", -0.4, 0.5, -5.9, -5.0, 0.8, "fabric"),
+        ("living-low-table", "other", "living", 1.9, 3.1, -5.3, -4.6, 0.4, "joinery"),
+        ("living-sideboard", "shelf", "living", -1.0, 1.8, -1.75, -1.3, 0.75, "joinery"),
+    ],
+    "middle": [
+        ("child-1-bed", "bed", "child-1", -5.4, -3.4, 0.81, 1.71, 0.5, "fabric"),
+        ("child-1-wardrobe", "wardrobe", "child-1", MID_W - PARTITION_T - 0.6, MID_W - PARTITION_T, -0.7, 1.5, 2.3, "joinery"),
+        ("child-1-desk", "desk", "child-1", -1.8, -0.3, -3.53, -2.93, 0.75, "joinery"),
+        ("child-1-chair", "chair", "child-1", -1.3, -0.85, -2.85, -2.4, 0.45, "joinery"),
+        ("child-1-shelf", "shelf", "child-1", -4.9, -3.3, -3.53, -3.13, 0.75, "joinery"),
+        ("middle-hall-cupboard", "wardrobe", "middle-hall", 2.25, 3.15, 1.26, 1.71, 2.3, "joinery"),
+        ("bath-tub", "bath", "bath", 5.05, 5.85, -0.15, 1.65, 0.58, "ceramic"),
+        ("bath-toilet", "toilet", "bath", 4.3, 4.7, -0.2, 0.4, 0.42, "ceramic"),
+        ("bath-basin", "basin", "bath", 4.0, 4.95, 1.26, 1.71, 0.85, "ceramic"),
+        ("shower-tray", "shower", "shower", 4.95, 5.85, -2.75, -1.55, 0.05, "ceramic"),
+        ("shower-toilet", "toilet", "shower", 4.3, 4.7, -2.15, -1.55, 0.42, "ceramic"),
+        ("shower-basin", "basin", "shower", 4.1, 4.9, -3.53, -3.08, 0.85, "ceramic"),
+        ("child-2-wardrobe", "wardrobe", "child-2", 6.0, 6.6, 0.2, 1.71, 2.3, "joinery"),
+        ("child-2-bed", "bed", "child-2", 7.6, 9.0, -3.53, -1.53, 0.5, "fabric"),
+        ("child-2-desk", "desk", "child-2", 7.2, 8.8, 1.11, 1.71, 0.75, "joinery"),
+        ("child-2-chair", "chair", "child-2", 7.75, 8.2, 0.55, 1.0, 0.45, "joinery"),
+        ("child-2-shelf", "shelf", "child-2", 6.0, 6.4, -3.4, -1.7, 0.75, "joinery"),
+        ("loggia-bench", "bench", "loggia", 9.95, 10.4, -3.3, -1.9, 0.45, "larch"),
+    ],
+    "top": [
+        ("master-bed", "bed", "master", -5.9, -4.1, -0.75, 1.25, 0.5, "fabric"),
+        ("master-wardrobe", "wardrobe", "master", -6.8, -6.2, -3.0, -0.9, 2.3, "joinery"),
+        ("master-wardrobe-entry", "wardrobe", "master", -2.1, -0.6, STRIP_T + PARTITION_T + 0.01, STRIP_T + PARTITION_T + 0.61, 2.3, "joinery"),
+        ("master-dresser", "shelf", "master", TOP_W - PARTITION_T - 0.5, TOP_W - PARTITION_T, 0.85, 2.01, 0.9, "joinery"),
+        ("master-armchair", "armchair", "master", -8.3, -7.5, 0.7, 1.5, 0.8, "fabric"),
+        ("master-table", "other", "master", -8.2, -7.6, -0.3, 0.3, 0.45, "joinery"),
+        ("top-hall-bench", "bench", "top-hall", 2.45, 3.15, 1.56, 2.01, 0.45, "joinery"),
+        ("top-bath-tub", "bath", "top-bath", -6.05, -4.25, -1.7, -0.9, 0.58, "ceramic"),
+        ("top-bath-toilet", "toilet", "top-bath", -6.05, -5.45, -2.6, -2.2, 0.42, "ceramic"),
+        ("top-bath-basin", "basin", "top-bath", -5.3, -4.5, -3.2, -2.75, 0.85, "ceramic"),
+        ("guest-bed", "bed", "guest", 4.6, 6.2, 0.01, 2.01, 0.5, "fabric"),
+        ("guest-wardrobe", "wardrobe", "guest", 3.4, 4.0, -1.9, -0.2, 2.3, "joinery"),
+        ("guest-desk", "desk", "guest", 4.4, 5.6, -3.2, -2.6, 0.75, "joinery"),
+        ("guest-chair", "chair", "guest", 4.7, 5.15, -2.5, -2.05, 0.45, "joinery"),
+    ],
+}
 # ---------------------------------------------------------------- the model of one scale
 class Model:
-    """🧱️ The solids of one scale: vertical prisms, strips extruded along x and round lofts."""
+    """🧱️ The solids of one scale: vertical prisms, wall panels with their openings, strips extruded along x and round lofts."""
 
     def __init__(self, scale):
         self.L = scale
@@ -353,108 +639,131 @@ class Model:
         self.solids.append(sol)
         return sol
 
-    def prism(self, sid, fp, y0, y1, mat, cat="ext", region=None, layer=None, role="body", bone="house", holes=None, member=None, part="member", anchor=None, sheet=False, storey=None, tone=None, run=None, through=False):
+    def prism(self, sid, fp, y0, y1, mat, cat="ext", region=None, layer=None, role="body", bone="house", holes=None, member=None, part="member", anchor=None, sheet=False, storey=None, tone=None, run=None, through=False, split=None, panel=None):
         fp = dedupe([(p[0], p[1]) for p in fp])
         if len(fp) < 3 or abs(area(fp)) < 1e-5 or y1 - y0 < 1e-6:
             return None
-        return self.add(dict(id=sid, kind="prism", fp=ccw(fp), holes=holes or [], y0=y0, y1=y1, mat=mat, cat=cat, region=region, layer=layer, role=role, bone=bone, member=member, part=part, anchor=anchor, sheet=sheet, storey=storey, tone=TONE[mat] if tone is None else tone, run=run, through=through))
+        return self.add(dict(id=sid, kind="prism", fp=ccw(fp), holes=holes or [], y0=y0, y1=y1, mat=mat, cat=cat, region=region, layer=layer, role=role, bone=bone, member=member, part=part, anchor=anchor, sheet=sheet, storey=storey, tone=TONE[mat] if tone is None else tone, run=run, through=through, split=split, panel=panel))
 
-    def strip(self, sid, x0, x1, prof, mat, region, role="ground", bone="site", faces=None, cat="ext"):
-        return self.add(dict(id=sid, kind="strip", x0=x0, x1=x1, prof=prof, mat=mat, cat=cat, region=region, layer=None, role=role, bone=bone, member=None, part="member", anchor=None, sheet=False, storey=None, tone=TONE[mat], faces=faces))
+    def panel(self, sid, o, d, q0, q1, d0, d1, y0, y1, mat, openings=(), **kw):
+        """🧱️ One wall slab with its openings as one solid: from `o` along the unit direction `d` between q0 and q1, d0 to d1 thick along the left normal, y0 to y1 high; openings are (q from, q to, y from, y to)."""
+        op = [(max(a, q0), min(b, q1), max(ya, y0), min(yb, y1)) for a, b, ya, yb in openings]
+        op = sorted(h for h in op if h[1] - h[0] > 1e-6 and h[3] - h[2] > 1e-6)
+        for a, b, ya, yb in op:
+            if a <= q0 + 1e-6 and b >= q1 - 1e-6:
+                rest = [h for h in op if h != (a, b, ya, yb)]
+                return [self.panel(sid + "-a", o, d, q0, q1, d0, d1, y0, ya, mat, rest, **kw), self.panel(sid + "-b", o, d, q0, q1, d0, d1, yb, y1, mat, rest, **kw)]
+        if q1 - q0 < 1e-6 or y1 - y0 < 1e-6:
+            return None
+        n = (-d[1], d[0])
+        fp = [(o[0] + q * d[0] + t * n[0], o[1] + q * d[1] + t * n[1]) for q, t in ((q0, d0), (q1, d0), (q1, d1), (q0, d1))]
+        return self.prism(sid, fp, y0, y1, mat, panel=dict(o=o, d=d, n=n, q=(q0, q1), t=(d0, d1), open=op), **kw)
 
-    def loft(self, sid, pts, d, mat="violet-steel", region="pipes", member=None, bone="house"):
-        return self.add(dict(id=sid, kind="loft", pts=pts, r=d / 2, mat=mat, cat="ext", region=region, layer=None, role="body", bone=bone, member=member, part="member", anchor=None, sheet=False, storey=None, tone=TONE[mat]))
+    def strip(self, sid, x0, x1, prof, mat, region, role="ground", bone="site", faces=None, cat="ext", member=None):
+        return self.add(dict(id=sid, kind="strip", x0=x0, x1=x1, prof=prof, mat=mat, cat=cat, region=region, layer=None, role=role, bone=bone, member=member, part="member", anchor=None, sheet=False, storey=None, tone=TONE[mat], faces=faces, panel=None))
+
+    def loft(self, sid, pts, d, mat="violet-steel", region="pipes", member=None, bone="house", cat="ext", role="body", storey=None):
+        return self.add(dict(id=sid, kind="loft", pts=pts, r=d / 2, mat=mat, cat=cat, region=region, layer=None, role=role, bone=bone, member=member, part="member", anchor=None, sheet=False, storey=storey, tone=TONE[mat], panel=None))
 
 
-def profile_natural(za, zb, drop=0.0, bottom=DATUM):
-    return [(bottom, za), (bottom, zb), (ground_y(zb) - drop, zb), (ground_y(za) - drop, za)]
+def garden_stair():
+    """🪜️ The garden stair in the bank east of the house from the garden terrace up to the forecourt: rise, the (y, z) line of its steps from the foot to the head and the height of its underside at z. Its nosings lie one rise over the bank."""
+    rise = -TERRACE_Y / GARDEN_STAIR_RISERS
+    z0 = TERRACE_Z_HOUSE
+    line = [(TERRACE_Y, z0)]
+    for k in range(GARDEN_STAIR_RISERS - 1):
+        z = z0 + k * GARDEN_STAIR_GOING
+        line += [(TERRACE_Y + (k + 1) * rise, z), (TERRACE_Y + (k + 1) * rise, z + GARDEN_STAIR_GOING)]
+    line += [(0.0, PATH_Z[0])]
+    under = lambda z: surface_y(z) - 0.3
+    return rise, line, under
 
 
 def build_terrain(m):
+    """🌱️ The plot: every strip runs over the whole width where the ground does, split only where its slope or level changes; lawn, paving and gravel are one solid per connected surface."""
     L = m.L
     lawn = LAWN_T if L != 500 else 0.0
     zmin, zmax = PLOT_Z
+    X0, X1 = PLOT_X
     daylight = Z_ENTRANCE + TERRACE_Y / SLOPE
     soil_top = TERRACE_Y - PAVING_T
     pz0, pz1 = POOL_Z[0] - POOL_WALL, POOL_Z[1] + POOL_WALL
-    pool_bottom = TERRACE_Y - POOL_FREEBOARD + 0.0 - POOL_DEPTH + 0.15 - POOL_WALL
-    mat = "soil" if L != 500 else "lawn"
-
-    def natural(sid, x0, x1, za, zb, path, faces):
-        pts = [(DATUM, za), (DATUM, zb), (ground_y(zb) - lawn, zb)]
-        top = [(ground_y(zb), zb)]
-        if path and za < PATH_Z[0] < zb:
-            pts += [(ground_y(PATH_Z[1]) - lawn, PATH_Z[1]), (-PAVING_T, PATH_Z[1]), (-PAVING_T, PATH_Z[0]), (ground_y(PATH_Z[0]) - lawn, PATH_Z[0])]
-            top += [(ground_y(PATH_Z[1]), PATH_Z[1])]
-        pts += [(ground_y(za) - lawn, za)]
-        m.strip(sid, x0, x1, pts, mat, "terrain", faces=faces)
-        if lawn:
-            if path and za < PATH_Z[0] < zb:
-                m.strip(sid + "-lawn-up", x0, x1, [(ground_y(PATH_Z[1]) - lawn, PATH_Z[1]), (ground_y(zb) - lawn, zb), (ground_y(zb), zb), (ground_y(PATH_Z[1]), PATH_Z[1])], "lawn", "terrain")
-                m.strip(sid + "-lawn", x0, x1, [(ground_y(za) - lawn, za), (ground_y(PATH_Z[0]) - lawn, PATH_Z[0]), (ground_y(PATH_Z[0]), PATH_Z[0]), (ground_y(za), za)], "lawn", "terrain")
-            else:
-                m.strip(sid + "-lawn", x0, x1, [(ground_y(za) - lawn, za), (ground_y(zb) - lawn, zb), (ground_y(zb), zb), (ground_y(za), za)], "lawn", "terrain")
-
-    def front(sid, x0, x1, pool):
-        pts = [(DATUM, zmin), (DATUM, TERRACE_Z_HOUSE), (soil_top, TERRACE_Z_HOUSE)]
-        if pool:
-            pts += [(soil_top, pz1), (pool_bottom, pz1), (pool_bottom, pz0), (soil_top, pz0)]
-        pts += [(soil_top, daylight), (ground_y(zmin) - lawn, zmin)]
-        m.strip(sid, x0, x1, pts, mat, "terrain", faces=["-v", "-w"])
-        if lawn:
-            m.strip(sid + "-lawn", x0, x1, [(ground_y(zmin) - lawn, zmin), (soil_top, daylight), (TERRACE_Y, daylight), (ground_y(zmin), zmin)], "lawn", "terrain")
-
-    natural("terrain-west", PLOT_X[0], TERRACE_X[0] - RETAIN_T, zmin, zmax, False, ["-u", "-v", "-w", "+w"])
-    natural("terrain-east", TERRACE_X[1] + RETAIN_T, PLOT_X[1], zmin, zmax, True, ["+u", "-v", "-w", "+w"])
-    bx = BX["ground"]
-    x_w, x_e = bx.w(bx.s[0], 0)[0], bx.w(bx.s[1], 0)[0]
     px0, px1 = POOL_X[0] - POOL_WALL, POOL_X[1] + POOL_WALL
-    front("terrain-front-west", TERRACE_X[0], px0, False)
-    front("terrain-front-pool", px0, px1, True)
-    front("terrain-front-east", px1, TERRACE_X[1], False)
-    natural("terrain-back-west", TERRACE_X[0], x_w, TERRACE_Z_HOUSE + RETAIN_T, zmax, False, ["-v", "+w"])
-    natural("terrain-back-east", x_e, TERRACE_X[1], TERRACE_Z_HOUSE + RETAIN_T, zmax, True, ["-v", "+w"])
-    natural("terrain-back-house", x_w, x_e, Z_ENTRANCE, zmax, True, ["-v", "+w"])
+    pool_bottom = TERRACE_Y - POOL_FREEBOARD - POOL_DEPTH + 0.15 - POOL_WALL
+    mat = "soil" if L != 500 else "lawn"
+    g = ground_y
+    zh, zp = TERRACE_Z_HOUSE, PATH_Z[0]
+    x_w, x_e = BX["ground"].w(BX["ground"].s[0], 0)[0], BX["ground"].w(BX["ground"].s[1], 0)[0]
+    north = PATH_Z[1] + KERB_W
+    rise, steps, under = garden_stair()
+    sx0, sx1 = GARDEN_STAIR_X
+    bx0, bx1 = BASTION_X
+    bw = bx0 - BASTION_WALL
+    bz = zh + BASTION_WALL
+    foot = TERRACE_Y - BASTION_FOOT
+
+    def soil(sid, x0, x1, prof, faces):
+        m.strip(sid, x0, x1, prof, mat, "terrain", faces=faces, cat="sub")
+
+    def cover(sid, x0, x1, za, zc, material="lawn"):
+        if lawn and x1 - x0 > 1e-6:
+            m.strip(sid, x0, x1, [(surface_y(za) - lawn, za), (surface_y(zc) - lawn, zc), (surface_y(zc), zc), (surface_y(za), za)], material, "terrain")
+
+    bank = lambda top: [(DATUM, zh), (DATUM, zp), (top - (0.0 if top else lawn), zp), (TERRACE_Y + top - (0.0 if top else lawn), zh)]
+    soil("terrain-north", X0, X1, [(DATUM, zp), (DATUM, zmax), (g(zmax) - lawn, zmax), (g(north) - lawn, north), (-PAVING_T, north), (-PAVING_T, zp)], ["-u", "+u", "-v", "+w"])
+    cover("terrain-north-lawn", X0, X1, north, zmax)
+    m.strip("path-kerb", X0, X1, [(-PAVING_T, PATH_Z[1]), (-PAVING_T, north), (g(north), north), (g(north), PATH_Z[1])], "concrete", "hardscape", role="body", member="site")
+    m.prism("forecourt-paving", [(X0, zp), (bx0, zp), (bx0, bz), (bx1, bz), (bx1, zp), (X1, zp), (X1, PATH_Z[1]), (X0, PATH_Z[1])], -PAVING_T, 0.0, "paving", region="hardscape", role="ground", bone="site", member="site")
+    soil("terrain-bank-west", X0, bw, bank(0.0), ["-u", "-v"])
+    cover("terrain-bank-west-lawn", X0, bw, zh, zp)
+    soil("terrain-under-terrace", bw, bx1, [(DATUM, zh), (DATUM, zp), (foot, zp), (foot, zh)], ["-v"])
+    m.prism("kitchen-terrace-fill", [(bx0, bz), (bx1, bz), (bx1, zp), (bx0, zp)], foot, -PAVING_T, mat, cat="sub", region="terrain", role="ground", bone="site")
+    m.prism("kitchen-terrace-wall", [(bw, zh), (bx1, zh), (bx1, bz), (bx0, bz), (bx0, zp), (bw, zp)], foot, 0.0, "concrete", region="hardscape", bone="site")
+    glass_run(m, "kitchen-terrace-guard", [(bx1, zh + BASTION_WALL / 2), (bw + BASTION_WALL / 2, zh + BASTION_WALL / 2), (bw + BASTION_WALL / 2, zp)], 0.0, RAIL_H, bone="site")
     cellar_bottom = BX["cellar"].ffl - FLOOR_FINISH_T - SLAB_T
-    m.strip("terrain-under-house", x_w, x_e, [(DATUM, TERRACE_Z_HOUSE), (DATUM, Z_ENTRANCE), (cellar_bottom, Z_ENTRANCE), (cellar_bottom, TERRACE_Z_HOUSE)], mat, "terrain", faces=["-v"])
-    for tag, x0, x1 in (("west", TERRACE_X[0] - RETAIN_T, TERRACE_X[0]), ("east", TERRACE_X[1], TERRACE_X[1] + RETAIN_T)):
-        zb = TERRACE_Z_HOUSE + RETAIN_T
-        m.strip("retaining-wall-" + tag, x0, x1, [(DATUM, zmin), (DATUM, zb), (ground_y(zb), zb), (ground_y(zmin), zmin)] if False else [(soil_top - 0.3, daylight), (soil_top - 0.3, zb), (ground_y(zb), zb), (ground_y(daylight), daylight)], "concrete", "hardscape", role="body")
-        m.strip("terrain-below-wall-" + tag, x0, x1, [(DATUM, zmin), (DATUM, zmax), (ground_y(zmax) - lawn, zmax), (ground_y(zb) - lawn, zb), (soil_top - 0.3, zb), (soil_top - 0.3, daylight), (ground_y(daylight) - lawn, daylight), (ground_y(zmin) - lawn, zmin)], mat, "terrain", faces=["-v", "-w", "+w"])
-        if lawn:
-            m.strip("terrain-below-wall-" + tag + "-lawn-up", x0, x1, [(ground_y(zb) - lawn, zb), (ground_y(zmax) - lawn, zmax), (ground_y(zmax), zmax), (ground_y(zb), zb)], "lawn", "terrain")
-            m.strip("terrain-below-wall-" + tag + "-lawn", x0, x1, [(ground_y(zmin) - lawn, zmin), (ground_y(daylight) - lawn, daylight), (ground_y(daylight), daylight), (ground_y(zmin), zmin)], "lawn", "terrain")
-    for tag, x0, x1 in (("west", TERRACE_X[0], x_w), ("east", x_e, TERRACE_X[1])):
-        m.prism("retaining-wall-back-" + tag, [(x0, TERRACE_Z_HOUSE), (x1, TERRACE_Z_HOUSE), (x1, TERRACE_Z_HOUSE + RETAIN_T), (x0, TERRACE_Z_HOUSE + RETAIN_T)], soil_top, ground_y(TERRACE_Z_HOUSE + RETAIN_T), "concrete", region="hardscape", bone="site")
-        m.strip("terrain-under-back-wall-" + tag, x0, x1, [(DATUM, TERRACE_Z_HOUSE), (DATUM, TERRACE_Z_HOUSE + RETAIN_T), (soil_top, TERRACE_Z_HOUSE + RETAIN_T), (soil_top, TERRACE_Z_HOUSE)], mat, "terrain", faces=["-v"])
-    terrace = [(TERRACE_X[0], daylight), (TERRACE_X[1], daylight), (TERRACE_X[1], TERRACE_Z_HOUSE), (TERRACE_X[0], TERRACE_Z_HOUSE)]
-    paved = [(-7.6, POOL_Z[0] - 1.2), (7.6, POOL_Z[0] - 1.2), (7.6, TERRACE_Z_HOUSE), (-7.6, TERRACE_Z_HOUSE)]
+    soil("terrain-under-house", x_w, x_e, [(DATUM, zh), (DATUM, zp), (cellar_bottom, zp), (cellar_bottom, zh)], ["-v"])
+    ka, kb = sx0 - STRING_W, sx1 + STRING_W
+    soil("terrain-bank-east", x_e, ka, bank(0.0), ["-v"])
+    cover("terrain-bank-splash", x_e, x_e + SPLASH_W, zh, zp, "gravel")
+    cover("terrain-bank-east-lawn", x_e + SPLASH_W, ka, zh, zp)
+    soil("terrain-under-stair", ka, kb, bank(-0.3), ["-v"])
+    soil("terrain-bank-far", kb, X1, bank(0.0), ["+u", "-v"])
+    cover("terrain-bank-far-lawn", kb, X1, zh, zp)
+    m.strip("garden-stair", sx0, sx1, [(under(zh), zh), (under(zp), zp)] + steps[-2::-1], "concrete", "hardscape", role="body", member="site")
+    string = [(under(zh), zh), (under(zp), zp), (0.0, zp), (0.0, zp - GARDEN_STAIR_GOING), (TERRACE_Y + rise, zh)]
+    for tag, x0, x1 in (("west", ka, sx0), ("east", sx1, kb)):
+        m.strip("garden-stair-string-" + tag, x0, x1, string, "concrete", "hardscape", role="body", member="site")
+    if L != 500:
+        xr, top = sx1 + STRING_W / 2, zp - GARDEN_STAIR_GOING
+        nose = lambda z: TERRACE_Y + rise + (z - zh) * rise / GARDEN_STAIR_GOING
+        m.loft("garden-stair-handrail", [(xr, nose(z) + 0.9, z) for z in (zh, (zh + top) / 2, top)], HANDRAIL_D, mat="steel", region=None, bone="site", role="detail")
+        if L in (50, 100):
+            for k, z in enumerate((zh + 0.05, (zh + top) / 2, top - 0.05)):
+                m.prism("garden-stair-post-%d" % k, [(xr - 0.02, z - 0.02), (xr + 0.02, z - 0.02), (xr + 0.02, z + 0.02), (xr - 0.02, z + 0.02)], nose(z), nose(z) + 0.9 - HANDRAIL_D / 2, "steel", region=None, bone="site", role="detail")
     pool_outer = [(px0, pz0), (px1, pz0), (px1, pz1), (px0, pz1)]
-    for i, piece in enumerate(diff(terrace, paved)):
-        m.prism("terrace-lawn-%d" % i, piece, soil_top, TERRACE_Y, "lawn", region="terrain", role="ground", bone="site")
-    for i, piece in enumerate(diff(paved, pool_outer)):
-        m.prism("terrace-paving-%d" % i, piece, soil_top, TERRACE_Y, "paving", region="hardscape", role="ground", bone="site")
-    m.prism("entrance-path", [(PATH_X[0], PATH_Z[0]), (PATH_X[1], PATH_Z[0]), (PATH_X[1], PATH_Z[1]), (PATH_X[0], PATH_Z[1])], -PAVING_T, 0.0, "paving", region="hardscape", role="ground", bone="site")
-    m.prism("path-kerb", [(PATH_X[0] - 0.0, PATH_Z[1]), (PATH_X[1], PATH_Z[1]), (PATH_X[1], PATH_Z[1] + 0.0001), (PATH_X[0], PATH_Z[1] + 0.0001)], 0, 0, "paving")
-    # pool
+    inner = [(POOL_X[0], POOL_Z[0]), (POOL_X[1], POOL_Z[0]), (POOL_X[1], POOL_Z[1]), (POOL_X[0], POOL_Z[1])]
+    m.prism("terrain-terrace", [(X0, daylight), (X1, daylight), (X1, zh), (X0, zh)], DATUM, soil_top, mat, cat="sub", region="terrain", role="ground", bone="site", holes=[pool_outer])
+    m.prism("pool-bed", pool_outer, DATUM, pool_bottom, "gravel" if L != 500 else "lawn", cat="sub", region="terrain", role="ground", bone="site")
+    soil("terrain-front", X0, X1, [(DATUM, zmin), (DATUM, daylight), (soil_top, daylight), (g(zmin) - lawn, zmin)], ["-u", "+u", "-v", "-w"])
+    if lawn:
+        m.strip("terrain-front-lawn", X0, X1, [(g(zmin) - lawn, zmin), (soil_top, daylight), (TERRACE_Y, daylight), (g(zmin), zmin)], "lawn", "terrain")
+    zs = POOL_Z[0] - 1.2
+    paved = [(PAVED_X[0], zs), (PAVED_X[1], zs), (PAVED_X[1], PAVED_WALK_Z), (kb, PAVED_WALK_Z), (kb, zh), (PAVED_X[0], zh)]
+    grass = [(X0, daylight), (X1, daylight), (X1, zh), (kb, zh), (kb, PAVED_WALK_Z), (PAVED_X[1], PAVED_WALK_Z), (PAVED_X[1], zs), (PAVED_X[0], zs), (PAVED_X[0], zh), (X0, zh)]
+    m.prism("terrace-lawn", grass, soil_top, TERRACE_Y, "lawn", region="terrain", role="ground", bone="site")
+    m.prism("terrace-paving", paved, soil_top, TERRACE_Y, "paving", region="hardscape", role="ground", bone="site", holes=[pool_outer])
     water_top = TERRACE_Y - POOL_FREEBOARD
     floor_top = water_top - POOL_DEPTH + 0.15
-    inner = [(POOL_X[0], POOL_Z[0]), (POOL_X[1], POOL_Z[0]), (POOL_X[1], POOL_Z[1]), (POOL_X[0], POOL_Z[1])]
     if L == 500:
-        m.prism("pool-shell", pool_outer, pool_bottom, soil_top, "concrete", region="hardscape", bone="site", holes=None)
-        m.prism("pool-coping", pool_outer, soil_top, TERRACE_Y, "paving", region="hardscape", bone="site", holes=[inner])
+        m.prism("pool-shell", pool_outer, pool_bottom, soil_top, "concrete", region="hardscape", bone="site")
     else:
         m.prism("pool-floor", pool_outer, pool_bottom, floor_top, "concrete", region="hardscape", bone="site")
-        for i, piece in enumerate(diff(pool_outer, inner)):
-            m.prism("pool-wall-%d" % i, piece, floor_top, soil_top, "concrete", region="hardscape", bone="site")
-        co = [(POOL_X[0] - COPING_W, POOL_Z[0] - COPING_W), (POOL_X[1] + COPING_W, POOL_Z[0] - COPING_W), (POOL_X[1] + COPING_W, POOL_Z[1] + COPING_W), (POOL_X[0] - COPING_W, POOL_Z[1] + COPING_W)]
-        for i, piece in enumerate(diff(pool_outer, inner)):
-            m.prism("pool-coping-%d" % i, piece, soil_top, TERRACE_Y, "pavers", region="hardscape", bone="site")
+        m.prism("pool-wall", pool_outer, floor_top, soil_top, "concrete", region="hardscape", bone="site", holes=[inner])
         if L in (50, 100):
             for i in range(4):
                 m.prism("pool-step-%d" % i, [(POOL_X[1] - 0.3 * (i + 1), POOL_Z[1] - 1.5), (POOL_X[1] - 0.3 * i, POOL_Z[1] - 1.5), (POOL_X[1] - 0.3 * i, POOL_Z[1]), (POOL_X[1] - 0.3 * (i + 1), POOL_Z[1])], floor_top, water_top - 0.15 - 0.25 * i, "concrete", cat="pool", region=None, bone="site")
+    m.prism("pool-coping", pool_outer, soil_top, TERRACE_Y, "pavers" if L != 500 else "paving", region="hardscape", bone="site", holes=[inner])
     m.prism("pool-water", inner, floor_top if L != 500 else soil_top - 0.6, water_top, "water", region="pool-water", role="ground", bone="pool-water")
-    # veranda
     ang = math.radians(BOXES["middle"]["ang"])
     ux, uz = math.cos(ang), math.sin(ang)
 
@@ -487,7 +796,8 @@ def build_terrain(m):
         m.prism("veranda-deck", DECK_POLY, TERRACE_Y, DECK_TOP, "larch", region="veranda", bone="site")
     a, b = DECK_POLY[1], DECK_POLY[2]
     nx, nz = uz, -ux
-    step = [(a[0] + 0.5 * ux, a[1] + 0.5 * uz), (b[0] - 0.5 * ux, b[1] - 0.5 * uz), (b[0] - 0.5 * ux + STEP_GOING * nx, b[1] - 0.5 * uz + STEP_GOING * nz), (a[0] + 0.5 * ux + STEP_GOING * nx, a[1] + 0.5 * uz + STEP_GOING * nz)]
+    a, b = (a[0] - 0.05 * nx, a[1] - 0.05 * nz), (b[0] - 0.05 * nx, b[1] - 0.05 * nz)
+    step = [(a[0] + 0.5 * ux, a[1] + 0.5 * uz), (b[0] - 0.5 * ux, b[1] - 0.5 * uz), (b[0] - 0.5 * ux + (STEP_GOING + 0.05) * nx, b[1] - 0.5 * uz + (STEP_GOING + 0.05) * nz), (a[0] + 0.5 * ux + (STEP_GOING + 0.05) * nx, a[1] + 0.5 * uz + (STEP_GOING + 0.05) * nz)]
     m.prism("veranda-step", step, TERRACE_Y, DECK_TOP - BOARD_T - JOIST_H, "larch", region="veranda", bone="site")
     x0, x1, z0, z1, y0, y1 = HEAT_PUMP
     m.prism("heat-pump", [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], y0, y1, "steel-grey", region="heat-pump", bone="site")
@@ -497,33 +807,53 @@ def layers_of(L):
     if L == 50:
         return [("render", 0.0, RENDER_T, "render"), ("insulation", RENDER_T, RENDER_T + INSUL_T, "insulation"), ("concrete", RENDER_T + INSUL_T, WALL_T, "concrete")]
     if L == 100:
-        return [("insulation", 0.0, RENDER_T + INSUL_T, "insulation"), ("concrete", RENDER_T + INSUL_T, WALL_T, "concrete")]
-    return [("wall", 0.0, WALL_T, "concrete")]
+        return [("insulation", 0.0, RENDER_T + INSUL_T, "insulated-render"), ("concrete", RENDER_T + INSUL_T, WALL_T, "concrete")]
+    return [("wall", 0.0, WALL_T, "render")]
 
 
 def side_openings(bx):
     out = {"S": [], "E": [], "N": [], "W": []}
-    for side, a, b, sill, head, kind, mull in OPENINGS[bx.name]:
+    for k, (side, a, b, sill, head, kind, mull, room, lkind) in enumerate(OPENINGS[bx.name]):
         q0, q1 = bx.q_of(side, a, b)
         mq = sorted(bx.q_of(side, v, v)[0] for v in mull)
-        out[side].append(dict(q0=q0, q1=q1, sill=sill, head=head, kind=kind, mull=mq))
+        out[side].append(dict(q0=q0, q1=q1, sill=sill, head=head, kind=kind, mull=mq, room=room, lkind=lkind, k=k, a=a, b=b))
     for side in out:
         out[side].sort(key=lambda o: o["q0"])
     return out
 
 
-def support_q(bx, side):
-    """🌉️ Where a side crosses the support line of its cantilever, and which end is the cantilever."""
-    if bx.name not in SUPPORT:
-        return None
-    axis, val, sign = SUPPORT[bx.name]
-    if axis == "s" and side in ("S", "N"):
-        q = bx.q_of(side, val, val)[0]
-        return (q, (sign > 0) == (side == "S"))
-    if axis == "t" and side in ("E", "W"):
-        q = bx.q_of(side, val, val)[0]
-        return (q, (sign > 0) == (side == "E"))
-    return None
+def world_dir(bx, d):
+    return (d[0] * bx.c - d[1] * bx.sn, d[0] * bx.sn + d[1] * bx.c)
+
+
+def beyond(name, fp, cantilever=True):
+    """🌉️ The part of a footprint beyond the support line of the cantilever of a box, or the part behind it."""
+    bx = BX[name]
+    axis, val, sign = SUPPORT[name]
+    a, b = (bx.c, bx.sn) if axis == "s" else (-bx.sn, bx.c)
+    c = a * PIVOT[0] + b * PIVOT[1] + val
+    k = -sign if cantilever else sign
+    return clip(fp, a * k, b * k, c * k)
+
+
+def over(bx, other, inset=0.0, inset_other=0.0):
+    """🧩️ The pieces of the footprint of a box that lie outside the footprint of the box below or above it."""
+    if abs(bx.ang - other.ang) < 1e-9:
+        return [bx.rect(bx.s[0] + inset, bx.s[1] - inset, bx.t[0] + inset, other.t[0] + inset_other)]
+    return minus(bx.foot(inset), other.foot(inset_other))
+
+
+def frame_pt(name, frame, p):
+    return BX["ground" if frame == "core" else name].w(*p)
+
+
+def quad_on(a, b, half, e0=0.0, e1=0.0):
+    """▭️ The rectangle about the line a-b, `half` to each side, lengthened by e0 and e1 at its ends."""
+    ln = math.dist(a, b)
+    d = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+    n = (-d[1], d[0])
+    return [(a[0] - e0 * d[0] - half * n[0], a[1] - e0 * d[1] - half * n[1]), (b[0] + e1 * d[0] - half * n[0], b[1] + e1 * d[1] - half * n[1]),
+            (b[0] + e1 * d[0] + half * n[0], b[1] + e1 * d[1] + half * n[1]), (a[0] - e0 * d[0] + half * n[0], a[1] - e0 * d[1] + half * n[1])]
 
 
 def side_is_cantilever(bx, side):
@@ -548,54 +878,40 @@ def build_box(m, name):
         return
     ops = side_openings(bx)
     for side in "SENW":
-        _, _, _, length = bx.side(side)
+        o, d, n, length = bx.side(side)
         region = bx.region(side)
-        sup = support_q(bx, side)
-        whole = side_is_cantilever(bx, side)
-        cuts = sorted(set([0.0, length] + [v for o in ops[side] for v in (o["q0"], o["q1"])] + ([sup[0]] if sup else [])))
         for lname, d0, d1, mat in layers_of(L):
             structural = mat == "concrete"
-            if L in (50, 100) and structural:
-                ya, yb = slab1, ceil + (PARAPET_H if name == "top" else 0.0) + (SLAB_T if name == "top" else 0.0)
-            else:
-                ya, yb = slab0, wall_top
-            n = 0
-            for a, b in zip(cuts[:-1], cuts[1:]):
-                op = next((o for o in ops[side] if a >= o["q0"] - EPS and b <= o["q1"] + EPS), None)
-                spans = [(ya, yb)] if op is None else [(ya, ffl + op["sill"]), (ffl + op["head"], yb)]
-                member = None
-                if structural or L == 200:
-                    member = cant if (whole or (sup and ((a >= sup[0] - EPS) == sup[1]))) and cant else "house"
-                for y0, y1 in spans:
-                    if y1 - y0 > 1e-6:
-                        m.prism("%s-%s-%s-%d" % (name, side.lower(), lname, n), bx.quad(side, a, b, d0, d1), y0, y1, mat, region=region, layer=lname if lname != "wall" else None, member=member, storey=name)
-                        n += 1
-        for k, op in enumerate(ops[side]):
-            build_infill(m, bx, side, k, op, region)
+            grow = RENDER_T if mat == "insulation" else 0.0
+            ya, yb = (slab1, ceil + (SLAB_T + PARAPET_H if name == "top" else 0.0)) if L in (50, 100) and structural else (slab0, wall_top)
+            qa, qb = (d0, length - d0) if side in "SN" else (d1, length - d1)
+            member = (cant if side_is_cantilever(bx, side) else "house") if structural or L == 200 else None
+            m.panel("%s-%s-%s" % (name, side.lower(), lname), bx.w(*o), world_dir(bx, d), qa, qb, d0, d1, ya, yb, mat, [(p["q0"] - g, p["q1"] + g, ffl + p["sill"] - (g if p["sill"] > 0 else 0.0), ffl + p["head"] + (g if p["head"] < bx.clear else 0.0)) for p in ops[side] for g in [0.0 if p["kind"] == "tiny" or L != 50 else grow]],
+                    region=region, layer=lname if lname != "wall" else None, member=member, storey=name, split=name if member == "house" and name in SUPPORT else None)
+        for op in ops[side]:
+            build_infill(m, bx, side, op["k"], op, region)
+            if L == 50 and op["kind"] == "loggia":
+                for j, (qa, qb) in enumerate(((op["q0"] - RENDER_T, op["q0"]), (op["q1"], op["q1"] + RENDER_T))):
+                    m.prism("%s-loggia-jamb-%d" % (name, j), bx.quad(side, qa, qb, RENDER_T, RENDER_T + INSUL_T, False), ffl, ceil, "render", region=region, layer="render", storey=name)
+                m.prism("%s-loggia-head" % name, bx.quad(side, op["q0"], op["q1"], 0.0, WALL_T, False), ceil - RENDER_T, ceil, "render", region=region, layer="render", storey=name)
+                m.prism("%s-loggia-sill" % name, bx.quad(side, op["q0"], op["q1"], 0.0, WALL_T, False), ffl, ffl + 0.03, "aluminium", region="roof", layer="roof-finish", storey=name)
+            elif L == 50 and op["kind"] != "tiny":
+                g, deep = RENDER_T, FRAME_D[0]
+                m.panel("%s-%s-opening-%d-lining" % (name, side.lower(), op["k"]), bx.w(*o), world_dir(bx, d), op["q0"] - g, op["q1"] + g, RENDER_T, deep, ffl + op["sill"] - (g if op["sill"] > 0 else 0.0), ffl + op["head"] + (g if op["head"] < bx.clear else 0.0), "render",
+                        [(op["q0"], op["q1"], ffl + op["sill"], ffl + op["head"])], region=region, layer="render", storey=name)
     if name == "top":
-        if L in (50, 100):
-            for side in "SENW":
-                _, _, _, length = bx.side(side)
-                m.prism("top-%s-parapet-cap" % side.lower(), bx.quad(side, 0, length, 0, WALL_T), wall_top, wall_top + CAP_T, "aluminium", region="roof", layer="roof-finish", storey=name)
-        else:
-            for side in "SENW":
-                _, _, _, length = bx.side(side)
-                m.prism("top-%s-parapet-cap" % side.lower(), bx.quad(side, 0, length, 0, WALL_T), wall_top, wall_top + CAP_T, "concrete", region="roof", storey=name)
-    # floor
-    fin_mat = "screed"
-    inner = bx.foot(WALL_T)
-    slabfoot = bx.foot(RENDER_T + INSUL_T)
-    hole = [HOLE] if name != "cellar" else []
-    if below is None or name == "ground":
-        if name == "ground":
-            axis, val, sign = SUPPORT[name]
-            cz = PIVOT[1] + val
-            m.prism("ground-floor-slab", clip(slabfoot, 0, -1, -cz), slab0, slab1, "concrete", cat="int", region="soffit", layer="soffit-slab", member="house", holes=hole, storey=name)
-            m.prism("ground-floor-slab-cantilever", clip(slabfoot, 0, 1, cz), slab0, slab1, "concrete", cat="int", region="soffit", layer="soffit-slab", member=cant, storey=name)
-        else:
-            m.prism("cellar-floor-slab", slabfoot, slab0, slab1, "concrete", cat="int", member="house", storey=name)
+        for side in "SENW":
+            length = bx.side(side)[3]
+            m.prism("top-%s-parapet-cap" % side.lower(), bx.quad(side, 0, length, 0, WALL_T), wall_top, wall_top + CAP_T, "aluminium", region="roof", layer="roof-finish" if L in (50, 100) else None, storey=name)
+    hole = [WELL] if name != "cellar" else []
+    inner, slabfoot = bx.foot(WALL_T), bx.foot(RENDER_T + INSUL_T)
+    if name == "cellar":
+        m.prism("cellar-floor-slab", slabfoot, slab0, slab1, "concrete", cat="int", member="house", storey=name)
+    elif name == "ground":
+        m.prism("ground-floor-slab", beyond(name, slabfoot, False), slab0, slab1, "concrete", cat="int", region="soffit", layer="soffit-slab", member="house", holes=hole, storey=name)
+        m.prism("ground-floor-slab-cantilever", beyond(name, slabfoot), slab0, slab1, "concrete", cat="int", region="soffit", layer="soffit-slab", member=cant, storey=name)
     else:
-        for i, piece in enumerate(diff(slabfoot, below.foot(RENDER_T + INSUL_T))):
+        for i, piece in enumerate(over(bx, below, RENDER_T + INSUL_T, RENDER_T + INSUL_T)):
             if name == "middle":
                 edge = bx.c * PIVOT[0] + bx.sn * PIVOT[1] + LOGGIA_S + LOGGIA_HALF[L]
                 m.prism("middle-loggia-slab-%d" % i, clip(piece, -bx.c, -bx.sn, -edge), slab0, slab1, "concrete", cat="int", region="roof", layer="roof-slab", member=cant, storey=name)
@@ -603,89 +919,201 @@ def build_box(m, name):
             m.prism("%s-floor-slab-cantilever-%d" % (name, i), piece, slab0, slab1, "concrete", cat="int", region="soffit", layer="soffit-slab", member=cant, storey=name)
     if name == "middle":
         half = LOGGIA_HALF[L]
-        m.prism("middle-floor-finish", bx.rect(bx.s[0] + WALL_T, LOGGIA_S - half, bx.t[0] + WALL_T, bx.t[1] - WALL_T), slab1, ffl, fin_mat, cat="int", holes=hole, storey=name)
+        m.prism("middle-floor-finish", bx.rect(bx.s[0] + WALL_T, LOGGIA_S - half, bx.t[0] + WALL_T, bx.t[1] - WALL_T), slab1, ffl, "screed", cat="int", holes=hole, storey=name)
         m.prism("middle-loggia-threshold", bx.rect(LOGGIA_S - half, LOGGIA_S + half, bx.t[0] + WALL_T, bx.t[1] - WALL_T), slab1, ffl, "aluminium", region="glazing", storey=name)
         m.prism("middle-loggia-deck", bx.rect(LOGGIA_S + half, bx.s[1] - WALL_T, bx.t[0] + WALL_T, bx.t[1] - WALL_T), slab1, ffl, "pavers", region="roof", layer="roof-finish", storey=name)
+    elif name == "ground":
+        (s0, s1), (t0, t1) = (bx.s[0] + WALL_T, bx.s[1] - WALL_T), (bx.t[0] + WALL_T, bx.t[1] - WALL_T)
+        m.prism("ground-floor-finish", [bx.w(*p) for p in ((s0, t0), (s1, t0), (s1, t1), (STAIR_S[1], t1), (STAIR_S[1], STAIR_T[0]), (STAIR_S[0], STAIR_T[0]), (STAIR_S[0], t1), (s0, t1))], slab1, ffl, "screed", cat="int", storey=name)
     else:
-        m.prism("%s-floor-finish" % name, inner, slab1, ffl, fin_mat, cat="int", holes=hole, storey=name)
-    # soffit of what hangs over the box below
+        m.prism("%s-floor-finish" % name, inner, slab1, ffl, "screed", cat="int", holes=hole, storey=name)
     if below is not None:
-        for i, piece in enumerate(diff(bx.foot(0), below.foot(0))):
+        for i, piece in enumerate(over(bx, below)):
             if L == 50:
-                m.prism("%s-soffit-insulation-%d" % (name, i), piece, slab0 - SOFFIT_T + RENDER_T, slab0, "insulation", region="soffit", layer="soffit-insulation", storey=name)
+                for j, core in enumerate(inter(piece, bx.foot(RENDER_T)) for _ in [0]):
+                    m.prism("%s-soffit-insulation-%d" % (name, i), core, slab0 - SOFFIT_T + RENDER_T, slab0, "insulation", region="soffit", layer="soffit-insulation", storey=name)
+                for j, edge in enumerate(minus(piece, bx.foot(RENDER_T))):
+                    m.prism("%s-soffit-edge-%d-%d" % (name, i, j), edge, slab0 - SOFFIT_T + RENDER_T, slab0, "render", region="soffit", layer="soffit-render", storey=name)
                 m.prism("%s-soffit-render-%d" % (name, i), piece, slab0 - SOFFIT_T, slab0 - SOFFIT_T + RENDER_T, "render", region="soffit", layer="soffit-render", storey=name)
             else:
-                m.prism("%s-soffit-%d" % (name, i), piece, slab0 - SOFFIT_T, slab0, "insulation", region="soffit", layer="soffit-insulation", storey=name)
-    # roof slab and roof build-up
+                m.prism("%s-soffit-%d" % (name, i), piece, slab0 - SOFFIT_T, slab0, "insulated-render" if L == 100 else "render", region="soffit", layer="soffit-insulation", storey=name)
     if bx.roof:
-        hole_r = [HOLE] if above is not None else []
-        if name in SUPPORT:
-            axis, val, sign = SUPPORT[name]
-            a_, b_ = (bx.c, bx.sn) if axis == "s" else (-bx.sn, bx.c)
-            c_ = a_ * PIVOT[0] + b_ * PIVOT[1] + val
-            keep_c = clip(slabfoot, -a_ * sign, -b_ * sign, -c_ * sign)
-            keep_h = clip(slabfoot, a_ * sign, b_ * sign, c_ * sign)
-            m.prism("%s-roof-slab" % name, keep_h, ceil, top, "concrete", cat="int", region="roof", layer="roof-slab", member="house", holes=hole_r, storey=name)
-            m.prism("%s-roof-slab-cantilever" % name, keep_c, ceil, top, "concrete", cat="int", region="roof", layer="roof-slab", member=cant, storey=name)
+        m.prism("%s-roof-slab" % name, beyond(name, slabfoot, False), ceil, top, "concrete", cat="int", region="roof", layer="roof-slab", member="house", holes=[WELL] if above else [], storey=name)
+        m.prism("%s-roof-slab-cantilever" % name, beyond(name, slabfoot), ceil, top, "concrete", cat="int", region="roof", layer="roof-slab", member=cant, storey=name)
         if above is None:
             if L in (50, 100):
                 m.prism("top-roof-insulation", inner, top, top + 0.20, "insulation", cat="int", region="roof", layer="roof-insulation", storey=name)
-                m.prism("top-roof-gravel", inner, top + 0.20, top + 0.25, "gravel", region="roof", layer="roof-finish", storey=name)
+                m.prism("top-roof-gravel", inner, top + 0.20, top + 0.25, "roof-gravel", region="roof", layer="roof-finish", storey=name)
             else:
-                m.prism("top-roof-gravel", inner, top, top + 0.25, "gravel", region="roof", layer="roof-finish", storey=name)
+                m.prism("top-roof-gravel", inner, top, top + 0.25, "roof-gravel", region="roof", layer="roof-finish", storey=name)
         else:
-            for i, piece in enumerate(diff(bx.foot(0), above.foot(0))):
-                if L == 50:
+            for i, piece in enumerate(over(bx, above, WALL_T)):
+                if L == 50 and abs(area(piece)) >= 8.0:
                     m.prism("%s-terrace-insulation-%d" % (name, i), piece, top, top + 0.10, "insulation", region="roof", layer="roof-insulation", storey=name)
-                    m.prism("%s-terrace-pavers-%d" % (name, i), piece, top + 0.10, top + 0.15, "pavers", region="roof", layer="roof-finish", storey=name)
+                    m.prism("%s-terrace-pavers-%d" % (name, i), piece, top + 0.10, top + KERB_H, "pavers", region="roof", layer="roof-finish", storey=name)
+                elif abs(area(piece)) < 8.0:
+                    m.prism("%s-roof-gravel-%d" % (name, i), piece, top, top + KERB_H, "roof-gravel", region="roof", layer="roof-finish", storey=name)
                 else:
-                    m.prism("%s-terrace-pavers-%d" % (name, i), piece, top, top + 0.15, "pavers", region="roof", layer="roof-finish", storey=name)
-    # partitions, stair, fittings
-    for k, (axis, c, a, b, doors) in enumerate(PARTITIONS[name]):
-        cutsp = sorted(set([a, b] + [v for d in doors for v in d]))
-        n = 0
-        for u0, u1 in zip(cutsp[:-1], cutsp[1:]):
-            door = any(u0 >= d[0] - EPS and u1 <= d[1] + EPS for d in doors)
-            fp = bx.rect(u0, u1, c - PARTITION_T / 2, c + PARTITION_T / 2) if axis == "s" else bx.rect(c - PARTITION_T / 2, c + PARTITION_T / 2, u0, u1)
-            m.prism("%s-partition-%d-%d" % (name, k, n), fp, ffl + (2.1 if door else 0.0), ceil, "partition", cat="int", storey=name)
-            n += 1
-    if name != "top":
-        build_stair(m, name)
-    if L in (50, 100):
-        for box, fid, s0, s1, t0, t1, h, mat in FITTINGS:
-            if box == name and h > 0 and (L == 50 or h >= 0.5):
-                m.prism(fid, bx.rect(s0, s1, t0, t1), ffl, ffl + h, mat, cat="int", role="detail", storey=name)
+                    m.prism("%s-terrace-pavers-%d" % (name, i), piece, top, top + KERB_H, "pavers", region="roof", layer="roof-finish", storey=name)
+            n = 0
+            for side in "SENW":
+                for piece in minus(bx.quad(side, 0, bx.side(side)[3], 0, WALL_T), above.foot(0)):
+                    m.prism("%s-kerb-%d" % (name, n), piece, top, top + KERB_H + 0.10, "render", region="roof", layer="roof-finish" if L in (50, 100) else None, storey=name)
+                    m.prism("%s-kerb-cap-%d" % (name, n), piece, top + KERB_H + 0.10, top + KERB_H + 0.10 + CAP_T, "aluminium", region="roof", layer="roof-finish" if L in (50, 100) else None, storey=name)
+                    n += 1
+    build_interior(m, name)
 
 
-def build_stair(m, name):
+def build_interior(m, name):
+    """🚪️ The inner walls with their door openings, the door leaves and frames, the furniture and the equipment of a storey."""
     L, bx = m.L, BX[name]
-    up = BX[ORDER[ORDER.index(name) + 1]]
-    rise_total = up.ffl - bx.ffl
-    n = round(rise_total / 0.172)
-    R = rise_total / n
-    na = 9
-    x0 = PIVOT[0] + STAIR_START
-    xl = x0 + (na - 1) * STAIR_GOING
-    z0, z1, z2, z3 = PIVOT[1] + STAIR_CORE[2], PIVOT[1] + STAIR_CORE[2] + FLIGHT_W, PIVOT[1] + STAIR_CORE[3] - FLIGHT_W, PIVOT[1] + STAIR_CORE[3]
+    ffl, ceil = bx.ffl, bx.ceil
+    host = {}
+    for wid, frame, p0, p1, th, mat in WALLS[name]:
+        a, b = frame_pt(name, frame, p0), frame_pt(name, frame, p1)
+        ln = math.dist(a, b)
+        d = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        openings = []
+        for did, kind, rooms, q0, q1, head, hinge, into in DOORS[name]:
+            u = [((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1], abs((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0])) for p in (bx.w(*q0), bx.w(*q1))]
+            if kind in ("door", "passage") and max(v[1] for v in u) < 0.02 and min(v[0] for v in u) > -0.01 and max(v[0] for v in u) < ln + 0.01:
+                openings.append((min(v[0] for v in u), max(v[0] for v in u), ffl, ffl + head))
+                host[did] = th
+        m.panel("%s-%s" % (name, wid), a, d, 0.0, ln, -th / 2, th / 2, ffl, ceil, mat, openings, cat="int", member="house" if mat == "concrete" else None, storey=name)
+    if L not in (50, 100):
+        return
+    for did, kind, rooms, q0, q1, head, hinge, into in DOORS[name]:
+        if kind != "door":
+            continue
+        a, b = bx.w(*q0), bx.w(*q1)
+        jamb, ln = 0.03, math.dist(a, b)
+        m.prism("%s-%s-leaf" % (name, did), quad_on(a, b, LEAF_T / 2, -jamb, -jamb), ffl, ffl + head - jamb, "joinery", cat="int", role="detail", storey=name)
+        if L == 50:
+            m.prism("%s-%s-frame-0" % (name, did), quad_on(a, b, host[did] / 2 + 0.01, 0.0, jamb - ln), ffl, ffl + head, "joinery", cat="int", role="detail", storey=name)
+            m.prism("%s-%s-frame-1" % (name, did), quad_on(a, b, host[did] / 2 + 0.01, jamb - ln, 0.0), ffl, ffl + head, "joinery", cat="int", role="detail", storey=name)
+            m.prism("%s-%s-frame-head" % (name, did), quad_on(a, b, host[did] / 2 + 0.01, -jamb, -jamb), ffl + head - jamb, ffl + head, "joinery", cat="int", role="detail", storey=name)
+    furnish(m, name)
+
+
+def fixture_parts(name, f):
+    """🛋️ A piece of furniture or equipment as its parts: tag, rectangle in the frame of the box, bottom and top above the floor, material. The back of a seat, the head of a bed and the cistern of a toilet stand on the side nearest a wall of the room; chairs turn their back away from their table."""
+    fid, kind, room, s0, s1, t0, t1, h, mat = f
+    outline = next(r[4] for r in ROOMS[name] if r[0] == room)
+    mids = {"s0": (s0, (t0 + t1) / 2), "s1": (s1, (t0 + t1) / 2), "t0": ((s0 + s1) / 2, t0), "t1": ((s0 + s1) / 2, t1)}
+    long_ = ("t0", "t1") if s1 - s0 >= t1 - t0 else ("s0", "s1")
+    short = ("s0", "s1") if long_[0] == "t0" else ("t0", "t1")
+    near = lambda sides: min(sides, key=lambda k: edge_distance(mids[k], outline))
+
+    def strip(side, d, lo=0.0):
+        return {"s0": (s0 + lo, s0 + lo + d, t0, t1), "s1": (s1 - lo - d, s1 - lo, t0, t1), "t0": (s0, s1, t0 + lo, t0 + lo + d), "t1": (s0, s1, t1 - lo - d, t1 - lo)}[side]
+
+    def legs(top, d=0.05, inset=0.04):
+        return [("-leg-%d" % i, (a, a + d, b, b + d), 0.0, top, mat) for i, (a, b) in enumerate(((s0 + inset, t0 + inset), (s1 - inset - d, t0 + inset), (s1 - inset - d, t1 - inset - d), (s0 + inset, t1 - inset - d)))]
+
+    full = (s0, s1, t0, t1)
+    if kind in ("sofa", "armchair"):
+        back = near(long_ if kind == "sofa" else list(mids))
+        ends = short if back in long_ else long_
+        return [("-seat", full, 0.0, 0.42, mat), ("-back", strip(back, 0.2), 0.42, h, mat)] + [("-arm-%d" % i, strip(e, 0.15), 0.42, 0.6, mat) for i, e in enumerate(ends)]
+    if kind == "bed":
+        head = near(short)
+        a, b, c, d = strip(head, 0.4, 0.12)
+        wide = (t1 - t0) if head in ("s0", "s1") else (s1 - s0)
+        n = 2 if wide >= 1.4 else 1
+        pillows = [("-pillow-%d" % i, (a, b, c + 0.08 + i * (d - c) / n, c + (i + 1) * (d - c) / n - 0.08) if head in ("s0", "s1") else (a + 0.08 + i * (b - a) / n, a + (i + 1) * (b - a) / n - 0.08, c, d), 0.5, 0.6, "fabric") for i in range(n)]
+        return [("-frame", full, 0.0, 0.3, "joinery"), ("-mattress", full, 0.3, 0.5, "fabric"), ("-head", strip(head, 0.06), 0.5, 0.95, "joinery")] + pillows
+    if kind in ("table", "desk", "other"):
+        return [("-top", full, h - 0.04, h, mat)] + legs(h - 0.04)
+    if kind == "chair":
+        tops = [g for g in FIXTURES[name] if g[2] == room and g[1] in ("table", "desk", "island")]
+        seat = [("-seat", full, min(h, 0.45) - 0.04, min(h, 0.45), mat)] + legs(min(h, 0.45) - 0.04, 0.035, 0.02)
+        if h > 0.5 or not tops:
+            return [("-seat", full, h - 0.04, h, mat)] + legs(h - 0.04, 0.035, 0.02)
+        c = min((((g[3] + g[4]) / 2, (g[5] + g[6]) / 2) for g in tops), key=lambda p: math.dist(p, ((s0 + s1) / 2, (t0 + t1) / 2)))
+        back = max(mids, key=lambda k: math.dist(mids[k], c))
+        return seat + [("-back", strip(back, 0.04), 0.45, 0.85, mat)]
+    if kind in ("kitchen-run", "island") and h < 1.5:
+        return [("-plinth", (s0 + 0.05, s1 - 0.05, t0 + 0.05, t1 - 0.05), 0.0, 0.1, mat), ("-carcass", full, 0.1, h - 0.04, mat), ("-worktop", full, h - 0.04, h, "concrete")]
+    if kind == "toilet":
+        wall = near(short)
+        return [("-cistern", strip(wall, 0.14), 0.0, 1.1, "partition"), ("-bowl", {"s0": (s0 + 0.14, s1, t0, t1), "s1": (s0, s1 - 0.14, t0, t1), "t0": (s0, s1, t0 + 0.14, t1), "t1": (s0, s1, t0, t1 - 0.14)}[wall], 0.1, h, mat)]
+    if kind == "basin":
+        return [("-vanity", full, 0.3, h - 0.06, "joinery"), ("-bowl", full, h - 0.06, h, mat)]
+    if kind == "bath":
+        return [("-floor", full, 0.0, 0.12, mat), ("-rim", full, 0.12, h, mat, (s0 + 0.08, s1 - 0.08, t0 + 0.08, t1 - 0.08))]
+    if kind == "bench" and h < 0.6:
+        return [("-top", full, h - 0.04, h, mat), ("-side-0", strip(short[0], 0.04), 0.0, h - 0.04, mat), ("-side-1", strip(short[1], 0.04), 0.0, h - 0.04, mat)]
+    return [("", full, 0.0, h, mat)]
+
+
+def furnish(m, name):
+    """🛋️ The furniture and equipment of a storey: in its parts at 1:50, one block a piece at 1:100."""
+    bx = BX[name]
+    for f in FIXTURES[name]:
+        fid, kind, h, mat = f[0], f[1], f[7], f[8]
+        if m.L != 50:
+            m.prism(fid, disc(bx.w((f[3] + f[4]) / 2, (f[5] + f[6]) / 2), (f[4] - f[3]) / 2) if kind == "tank" else bx.rect(*f[3:7]), bx.ffl, bx.ffl + h, mat, cat="int", role="detail", part="fixture", storey=name)
+            continue
+        if kind == "tank":
+            m.prism(fid, disc(bx.w((f[3] + f[4]) / 2, (f[5] + f[6]) / 2), (f[4] - f[3]) / 2), bx.ffl, bx.ffl + h, mat, cat="int", role="detail", storey=name)
+            continue
+        for part in fixture_parts(name, f):
+            tag, r, y0, y1, pm = part[:5]
+            m.prism(fid + tag, bx.rect(*r), bx.ffl + y0, bx.ffl + y1, pm, cat="int", role="detail", part="fixture", storey=name, holes=[bx.rect(*part[5])] if len(part) > 5 else None)
+
+
+def stair_steps(name):
+    """🪜️ Risers and rise of the stair that starts on a storey."""
+    rise = BX[ORDER[ORDER.index(name) + 1]].ffl - BX[name].ffl
+    n = round(rise / 0.172)
+    return n, rise / n
+
+
+def build_stairs(m):
+    """🪜️ The one stair of the house: per storey two flights about a spine wall with a half landing, each tread a solid, handrails on the core walls."""
+    L, g = m.L, BX["ground"]
     group = 1 if L in (50, 100) else 3
     waist = 0.14
+    mouth, turn = STAIR_S[1], STAIR_S[0] + STAIR_TURN
+    lanes = ((STAIR_T[0], STAIR_T[0] + LANE_W), (STAIR_T[1] - LANE_W, STAIR_T[1]))
+    for name in ORDER[:-1]:
+        bx, up = BX[name], BX[ORDER[ORDER.index(name) + 1]]
+        n, R = stair_steps(name)
+        na, nb = STAIR_FIRST, n - STAIR_FIRST
+        for flight, count in (("a", na), ("b", nb)):
+            i = 1
+            while i <= count - 1:
+                j = min(i + group - 1, count - 1)
+                s0, s1 = (mouth - j * STAIR_GOING, mouth - (i - 1) * STAIR_GOING) if flight == "a" else (turn + (i - 1) * STAIR_GOING, turn + j * STAIR_GOING)
+                ytop = bx.ffl + (j if flight == "a" else na + j) * R
+                m.prism("%s-stair-%s-%02d" % (name, flight, i), g.rect(s0, s1, *lanes[0 if flight == "a" else 1]), ytop - R * (j - i + 1) - waist, ytop, "concrete", cat="int", storey=name, member="house")
+                i = j + 1
+        m.prism("%s-stair-landing" % name, g.rect(STAIR_S[0], turn, STAIR_T[0], STAIR_T[1]), bx.ffl + na * R - 0.20, bx.ffl + na * R, "concrete", cat="int", storey=name, member="house")
+        head = turn + (nb - 1) * STAIR_GOING
+        if mouth - head > 1e-6:
+            m.prism("%s-stair-head" % name, g.rect(head, mouth, *lanes[1]), up.ffl - FLOOR_FINISH_T - SLAB_T, up.ffl, "concrete", cat="int", storey=name, member="house")
+        if L in (50, 100):
+            for flight, t, s0, s1, y0, y1 in (("a", STAIR_T[0] + 0.06, mouth, turn, bx.ffl, bx.ffl + (na - 1) * R), ("b", STAIR_T[1] - 0.06, turn, head, bx.ffl + na * R, bx.ffl + (n - 1) * R)):
+                (xa, za), (xb, zb) = g.w(s0, t), g.w(s1, t)
+                m.loft("%s-stair-handrail-%s" % (name, flight), [(xa, y0 + 0.95, za), ((xa + xb) / 2, (y0 + y1) / 2 + 0.95, (za + zb) / 2), (xb, y1 + 0.95, zb)], HANDRAIL_D, mat="steel", region=None, cat="int", role="detail", storey=name)
+                for k, f in enumerate((1 / 6, 1 / 2, 5 / 6)):
+                    sb, yb = s0 + f * (s1 - s0), y0 + f * (y1 - y0) + 0.95
+                    m.prism("%s-stair-handrail-%s-bracket-%d" % (name, flight, k), g.rect(sb - 0.02, sb + 0.02, *sorted((t, STAIR_T[0 if flight == "a" else 1]))), yb - 0.06, yb, "steel", cat="int", role="detail", storey=name)
+    m.prism("stair-spine", g.rect(SPINE_S[0], SPINE_S[1], -CORE_WALL / 2, CORE_WALL / 2), BX["cellar"].ffl, BX["top"].ffl + 1.0, "concrete", cat="int", member="house")
+    m.prism("top-well-guard", g.rect(mouth - 0.1, mouth, STAIR_T[0], -CORE_WALL / 2), BX["top"].ffl, BX["top"].ffl + 1.0, "concrete", cat="int", storey="top")
 
-    def tread(sid, xa, xb, za, zb, ytop, risers):
-        m.prism(sid, [(xa, za), (xb, za), (xb, zb), (xa, zb)], ytop - R * risers - waist, ytop, "concrete", cat="int", storey=name, member="house" if L != 500 else None)
 
-    i = 1
-    while i <= na - 1:
-        j = min(i + group - 1, na - 1)
-        tread("%s-stair-a-%02d" % (name, i), x0 + (i - 1) * STAIR_GOING, x0 + j * STAIR_GOING, z0, z1, bx.ffl + j * R, j - i + 1)
-        i = j + 1
-    m.prism("%s-stair-landing" % name, [(xl, z0), (xl + STAIR_LANDING, z0), (xl + STAIR_LANDING, z3), (xl, z3)], bx.ffl + na * R - 0.20, bx.ffl + na * R, "concrete", cat="int", storey=name, member="house")
-    nb = n - na
-    i = 1
-    while i <= nb - 1:
-        j = min(i + group - 1, nb - 1)
-        tread("%s-stair-b-%02d" % (name, i), xl - j * STAIR_GOING, xl - (i - 1) * STAIR_GOING, z2, z3, bx.ffl + (na + j) * R, j - i + 1)
-        i = j + 1
-    return n, R
+def ring(bx, e, rc, n=6):
+    """⭕️ The closed line `e` inside the edge of a box with rounded corners, counter-clockwise from the valley side."""
+    (s0, s1), (t0, t1) = (bx.s[0] + e, bx.s[1] - e), (bx.t[0] + e, bx.t[1] - e)
+    pts = []
+    for cs, ct, a0 in ((s1 - rc, t0 + rc, -90), (s1 - rc, t1 - rc, 0), (s0 + rc, t1 - rc, 90), (s0 + rc, t0 + rc, 180)):
+        pts += [bx.w(cs + rc * math.cos(math.radians(a0 + 90 * i / n)), ct + rc * math.sin(math.radians(a0 + 90 * i / n))) for i in range(n + 1)]
+    return pts
+
+
+def disc(c, r, n=16):
+    return [(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def build_infill(m, bx, side, k, op, region):
@@ -704,24 +1132,42 @@ def build_infill(m, bx, side, k, op, region):
             ma, mb = op["mull"]
             m.prism(base + "-glass-0", bx.quad(side, q0, ma, g0, g1, False), ys, yh, "triple-glazing", region="glazing", role="glazing", storey=name)
             m.prism(base + "-glass-2", bx.quad(side, mb, q1, g0, g1, False), ys, yh, "triple-glazing", region="glazing", role="glazing", storey=name)
-            slider_leaf(m, bx, side, ma, mb, ys, yh, g1, g1 + 0.08, False)
+            slider_leaf(m, bx, side, ma - 0.03, mb + 0.03, ys, yh, g1, g1 + 0.08, False)
         else:
-            m.prism(base + "-glass", bx.quad(side, q0, q1, g0, g1, False), ys, yh, "triple-glazing" if op["kind"] != "door" else "aluminium", region="glazing", role="glazing" if op["kind"] != "door" else "body", storey=name)
+            m.prism(base + "-glass", bx.quad(side, q0, q1, g0, g1, False), ys, yh, "triple-glazing" if op["kind"] != "door" else "frame", region="glazing", role="glazing" if op["kind"] != "door" else "body", storey=name)
         return
     fw = FRAME_W
-    m.prism(base + "-frame-sill", bx.quad(side, q0, q1, f0, f1, False), ys, ys + fw, "aluminium", region="glazing", storey=name)
-    m.prism(base + "-frame-head", bx.quad(side, q0, q1, f0, f1, False), yh - fw, yh, "aluminium", region="glazing", storey=name)
+    if op["sill"] > 0 and not flush:
+        m.prism(base + "-sill", bx.quad(side, q0, q1, -0.03, f0, False), ys - 0.03, ys, "aluminium", region="glazing", storey=name)
+    m.prism(base + "-frame-sill", bx.quad(side, q0, q1, f0, f1, False), ys, ys + fw, "frame", region="glazing", storey=name)
+    m.prism(base + "-frame-head", bx.quad(side, q0, q1, f0, f1, False), yh - fw, yh, "frame", region="glazing", storey=name)
     posts = [(q0, q0 + fw)] + [(v - fw / 2, v + fw / 2) for v in op["mull"]] + [(q1 - fw, q1)]
     for i, (a, b) in enumerate(posts):
-        m.prism(base + "-frame-post-%d" % i, bx.quad(side, a, b, f0, f1, False), ys + fw, yh - fw, "aluminium", region="glazing", storey=name)
+        m.prism(base + "-frame-post-%d" % i, bx.quad(side, a, b, f0, f1, False), ys + fw, yh - fw, "frame", region="glazing", storey=name)
     for i in range(len(posts) - 1):
         a, b = posts[i][1], posts[i + 1][0]
         if op["kind"] == "slider" and i == 1:
             slider_leaf(m, bx, side, a - 0.03, b + 0.03, ys + 0.03, yh - 0.03, f1, f1 + 0.05, True)
         elif op["kind"] == "door":
-            m.prism(base + "-leaf", bx.quad(side, a, b, 0.10, 0.16, False), ys + fw, yh - fw, "aluminium", region="glazing", storey=name, tone=0.38)
+            m.prism(base + "-leaf", bx.quad(side, a, b, 0.10, 0.16, False), ys + fw, yh - fw, "frame", region="glazing", storey=name)
+        elif op["kind"] == "french":
+            m.prism(base + ("-leaf" if L == 50 else "-glass-%d" % i), bx.quad(side, a, b, GLASS_D[0], GLASS_D[1], False), ys + fw, yh - fw, "triple-glazing", region="glazing", role="glazing", storey=name)
         else:
             m.prism(base + "-glass-%d" % i, bx.quad(side, a, b, 0.0 if flush else GLASS_D[0], GLASS_D[1] - GLASS_D[0] if flush else GLASS_D[1], False), ys + fw, yh - fw, "triple-glazing", region="glazing", role="glazing", storey=name)
+
+
+def panel_outline(q0, q1, y0, y1, openings):
+    """🪟️ The face of a wall slab as one outline: openings that reach its foot or its head are notches of the outline, the others are holes."""
+    foot = [h for h in openings if h[2] <= y0 + 1e-6]
+    head = sorted((h for h in openings if h[3] >= y1 - 1e-6 and h[2] > y0 + 1e-6), reverse=True)
+    pts = [(q0, y0)]
+    for a, b, ya, yb in foot:
+        pts += [(a, y0), (a, yb), (b, yb), (b, y0)]
+    pts += [(q1, y0), (q1, y1)]
+    for a, b, ya, yb in head:
+        pts += [(b, y1), (b, ya), (a, ya), (a, y1)]
+    pts += [(q0, y1)]
+    return dedupe(pts), [[(a, ya), (b, ya), (b, yb), (a, yb)] for a, b, ya, yb in openings if ya > y0 + 1e-6 and yb < y1 - 1e-6]
 
 
 def build_loggia(m):
@@ -735,13 +1181,13 @@ def build_loggia(m):
         front = lambda a, b, d=half: bx.rect(LOGGIA_S - d, LOGGIA_S + d, a, b)
         posts = [(t0, t0 + fw)] + [(v - fw / 2, v + fw / 2) for v in LOGGIA_MULLIONS] + [(t1 - fw, t1)]
         for i, (a, b) in enumerate(posts):
-            m.prism("middle-loggia-frame-post-%d" % i, front(a, b), ffl, ceil, "aluminium", region="glazing", storey="middle")
+            m.prism("middle-loggia-frame-post-%d" % i, front(a, b), ffl, ceil, "frame", region="glazing", storey="middle")
         for i in range(len(posts) - 1):
             m.prism("middle-loggia-glass-%d" % i, front(posts[i][1], posts[i + 1][0], (GLASS_D[1] - GLASS_D[0]) / 2), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey="middle")
     else:
         m.prism("middle-loggia-glass", bx.rect(LOGGIA_S - half, LOGGIA_S + half, t0, t1), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey="middle")
     edge = bx.s[1] - WALL_T / 2
-    glass_run(m, "middle-loggia-railing", [bx.w(edge, t0 + 0.02), bx.w(edge, t1 - 0.02)], ffl, ffl + LOGGIA_RAIL_H)
+    glass_run(m, "middle-loggia-railing", [bx.w(edge, t0), bx.w(edge, t1)], ffl + 0.03, ffl + LOGGIA_RAIL_H)
 
 
 def goal_evidence(models):
@@ -773,10 +1219,10 @@ def slider_leaf(m, bx, side, qa, qb, ya, yb, d0, d1, framed):
     SLIDER.update(origin=(o[0][0], ya), travel=qb - qa - 0.06, q=(qa, qb), y=(ya, yb))
     if framed:
         fw = 0.05
-        m.prism("slider-rail-bottom", bx.quad(side, qa, qb, d0, d1, False), ya, ya + fw, "aluminium", region="glazing", bone="slider", storey=bx.name)
-        m.prism("slider-rail-top", bx.quad(side, qa, qb, d0, d1, False), yb - fw, yb, "aluminium", region="glazing", bone="slider", storey=bx.name)
-        m.prism("slider-stile-0", bx.quad(side, qa, qa + fw, d0, d1, False), ya + fw, yb - fw, "aluminium", region="glazing", bone="slider", storey=bx.name)
-        m.prism("slider-stile-1", bx.quad(side, qb - fw, qb, d0, d1, False), ya + fw, yb - fw, "aluminium", region="glazing", bone="slider", storey=bx.name)
+        m.prism("slider-rail-bottom", bx.quad(side, qa, qb, d0, d1, False), ya, ya + fw, "frame", region="glazing", bone="slider", storey=bx.name)
+        m.prism("slider-rail-top", bx.quad(side, qa, qb, d0, d1, False), yb - fw, yb, "frame", region="glazing", bone="slider", storey=bx.name)
+        m.prism("slider-stile-0", bx.quad(side, qa, qa + fw, d0, d1, False), ya + fw, yb - fw, "frame", region="glazing", bone="slider", storey=bx.name)
+        m.prism("slider-stile-1", bx.quad(side, qb - fw, qb, d0, d1, False), ya + fw, yb - fw, "frame", region="glazing", bone="slider", storey=bx.name)
         m.prism("slider-glass", bx.quad(side, qa + fw, qb - fw, d0, d1, False), ya + fw, yb - fw, "triple-glazing", region="glazing", role="glazing", bone="slider", storey=bx.name)
     else:
         m.prism("slider-glass", bx.quad(side, qa, qb, d0, d1, False), ya, yb, "triple-glazing", region="glazing", role="glazing", bone="slider", storey=bx.name)
@@ -792,7 +1238,7 @@ def build_box_massing(m, name):
     for side in "SENW":
         _, _, _, length = bx.side(side)
         region = bx.region(side)
-        glazed = [o for o in ops[side] if o["head"] - o["sill"] > 2.0 and o["kind"] != "door"]
+        glazed = [o for o in ops[side] if o["head"] - o["sill"] > 2.0 and o["kind"] not in ("door", "french")]
         cuts = sorted(set([0.0, length] + [v for o in glazed for v in (o["q0"], o["q1"])]))
         n = 0
         for a, b in zip(cuts[:-1], cuts[1:]):
@@ -806,15 +1252,15 @@ def build_box_massing(m, name):
                     if m.prism("%s-%s-wall-%d" % (name, side.lower(), n), bx.quad(side, q0, q1, 0, WALL_T), y0, y1, "render", region=region, member="house", storey=name, run=run):
                         n += 1
                 for o in tiny:
-                    m.prism("%s-%s-opening-%d-glass" % (name, side.lower(), ops[side].index(o)), bx.quad(side, o["q0"], o["q1"], 0.0, TINY_GLASS_500, False), sill, head, "triple-glazing", region="glazing", role="glazing", storey=name, through=True)
+                    m.prism("%s-%s-opening-%d-glass" % (name, side.lower(), o["k"]), bx.quad(side, o["q0"], o["q1"], 0.0, TINY_GLASS_500, False), sill, head, "triple-glazing", region="glazing", role="glazing", storey=name, through=True)
             elif op["kind"] == "loggia":
                 continue
             elif op["kind"] == "slider":
                 ma, mb = op["mull"]
-                m.prism("%s-%s-opening-0-glass" % (name, side.lower()), bx.quad(side, a, b, 0.2, rec, False), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey=name)
+                m.prism("%s-%s-opening-%d-glass" % (name, side.lower(), op["k"]), bx.quad(side, a, b, 0.2, rec, False), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey=name)
                 slider_leaf(m, bx, side, ma, mb, ffl, ceil, 0.1, 0.2, False)
             else:
-                m.prism("%s-%s-opening-0-glass" % (name, side.lower()), bx.quad(side, a, b, 0.1, rec, False), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey=name)
+                m.prism("%s-%s-opening-%d-glass" % (name, side.lower(), op["k"]), bx.quad(side, a, b, 0.1, rec, False), ffl, ceil, "triple-glazing", region="glazing", role="glazing", storey=name)
     core = bx.foot(0)
     if below is None:
         m.prism("%s-floor-plate" % name, core, ffl - 0.40, ffl, "concrete", cat="int", member="house", storey=name)
@@ -848,64 +1294,55 @@ def bezier(p0, p1, p2, p3, n=12):
     return out
 
 
-def glass_run(m, sid, pts, y0, y1):
+def glass_run(m, sid, pts, y0, y1, bone="house", railed=False):
+    if railed and m.L == 500:
+        return
     for i in range(len(pts) - 1):
         (ax, az), (bxx, bz) = pts[i], pts[i + 1]
         ln = math.hypot(bxx - ax, bz - az)
         th = {50: RAIL_GLASS_T, 100: RAIL_GLASS_T, 200: 0.032, 500: 0.08}[m.L]
         nx, nz = -(bz - az) / ln * th / 2, (bxx - ax) / ln * th / 2
-        m.prism("%s-%d" % (sid, i), [(ax - nx, az - nz), (bxx - nx, bz - nz), (bxx + nx, bz + nz), (ax + nx, az + nz)], y0, y1, "glass", region="railing-glass", role="glazing")
+        m.prism("%s-%d" % (sid, i), [(ax - nx, az - nz), (bxx - nx, bz - nz), (bxx + nx, bz + nz), (ax + nx, az + nz)], y0, y1, "glass", region="railing-glass", role="glazing", bone=bone)
 
 
 PIPES = {}
 
 
 def build_railings(m):
-    L = m.L
+    """🟣️ The violet pipes: the railing of the balcony on the ground-floor box, which rises as one curve into the column under the top box, and the railings of both balconies, each with its glass and each ending in a wall."""
     g, mid, top = BX["ground"], BX["middle"], BX["top"]
-    deck = mid.ffl
-    yr = deck + RAIL_H
-    e = 0.15
-    x0, x1 = g.w(g.s[0], 0)[0] + e, g.w(g.s[1], 0)[0] - e
-    z0, z1 = g.w(0, g.t[0])[1] + e, g.w(0, g.t[1])[1] - e
-    rc = 0.8
-    emb = 0.08
-    big = rise_pts((x1, -0.9), (0, -1), deck - emb, yr, RAIL_H + emb) + [(x1, yr, z0 + rc)] + arc_pts((x1 - rc, z0 + rc), rc, 0, -90, yr)[1:] + [(x0 + rc, yr, z0)] + arc_pts((x0 + rc, z0 + rc), rc, 270, 180, yr)[1:] + [(x0, yr, -2.9)]
+    e, rc = 0.09, 0.8
+    base = KERB_H + 0.10 + CAP_T
+    deck, yr = g.top + base, g.top + base + 1.0
+    run = outside_runs(ring(g, e, rc), mid.foot(0))[0]
+    tl, tr = top.w(top.s[0], top.t[0] + WALL_T / 2), top.w(top.s[1], top.t[0] + WALL_T / 2)
+    k, c = next((i, (run[i][0] + x[0] * (run[i + 1][0] - run[i][0]), run[i][1] + x[0] * (run[i + 1][1] - run[i][1]))) for i in range(len(run) - 1) for x in [seg_x(run[i], run[i + 1], tl, tr)] if x and abs(run[i + 1][1] - run[i][1]) < 1e-6)
+    west, east = run[:k + 1] + [(c[0] - PIPE_BIG_D / 2, c[1])], [(c[0] + PIPE_BIG_D / 2, c[1])] + run[k + 1:]
+    bend = 0.9
+    soffit = top.ffl - FLOOR_FINISH_T - SLAB_T - SOFFIT_T
+    into = lambda a, b, d=0.06: (b[0] + (b[0] - a[0]) / math.dist(a, b) * d, b[1] + (b[1] - a[1]) / math.dist(a, b) * d)
+    line = [into(east[-2], east[-1])] + east[:0:-1]
+    line = [p for p in line if p[0] > c[0] + bend + 1e-6] + [(c[0] + bend, c[1])]
+    big = [(x, yr, z) for x, z in line] + [(c[0] + bend * (1 - math.sin(math.radians(15 * i))), yr + bend * (1 - math.cos(math.radians(15 * i))), c[1]) for i in range(1, 7)]
     m.loft("violet-pipe-rail", big, PIPE_BIG_D)
-    tl = top.w(-8.6, 1.5)
-    ty = top.ffl - FLOOR_FINISH_T - SLAB_T + 0.05
-    sweep = bezier((x0, yr, -2.9), (x0, yr, -2.0), (tl[0], yr + 0.7, tl[1]), (tl[0], ty, tl[1]))
-    m.loft("violet-pipe-column", sweep, PIPE_BIG_D, member="violet-column")
-    m.loft("violet-pipe-post", [(x0, deck - FLOOR_FINISH_T - 0.05, -2.9), (x0, yr, -2.9)], PIPE_BIG_D, member="violet-column")
-    PIPES.update(foot=(x0, deck - FLOOR_FINISH_T, -2.9), tip=(tl[0], ty, tl[1]), sweep_len=sum(math.dist(sweep[i], sweep[i + 1]) for i in range(len(sweep) - 1)))
-    small = rise_pts((x0, -2.6), (0, 1), deck - emb, yr, RAIL_H + emb) + [(x0, yr, z1 - rc)] + arc_pts((x0 + rc, z1 - rc), rc, 180, 90, yr)[1:] + [(-2.9, yr, z1)] + rise_pts((-2.9 + RAIL_H + emb, z1), (-1, 0), deck - emb, yr, RAIL_H + emb, up=False)[1:]
-    m.loft("violet-rail-west", small, PIPE_SMALL_D)
-    mdeck = top.ffl
-    myr = mdeck + RAIL_H
-    s1, t0, t1 = mid.s[1] - e, mid.t[0] + e, mid.t[1] - e
-
-    def W(s, t, y):
-        p = mid.w(s, t)
-        return (p[0], y, p[1])
-
-    def arc_local(cs, ct, a0, a1, n=6):
-        return [W(cs + rc * math.cos(math.radians(a0 + (a1 - a0) * i / n)), ct + rc * math.sin(math.radians(a0 + (a1 - a0) * i / n)), myr) for i in range(n + 1)]
-
-    sa, sb = 6.1, 5.0
-    r = RAIL_H + emb
-    start = [W(sa + r * (1 - math.cos(math.radians(15 * i))), t0, mdeck - emb + r * math.sin(math.radians(15 * i))) for i in range(7)]
-    end = [W(sb + r * (1 - math.cos(math.radians(15 * i))), t1, mdeck - emb + r * math.sin(math.radians(15 * i))) for i in range(7)][::-1]
-    eastp = start + [W(s1 - rc, t0, myr)] + arc_local(s1 - rc, t0 + rc, -90, 0)[1:] + [W(s1, t1 - rc, myr)] + arc_local(s1 - rc, t1 - rc, 0, 90)[1:] + end
-    m.loft("violet-rail-east", eastp, PIPE_SMALL_D)
-    if True:
-        gy0, gy1 = deck, deck + RAIL_GLASS_H
-        corner = lambda c, a0, a1: [(c[0] + rc * math.cos(math.radians(a0 + (a1 - a0) * i / 3)), c[1] + rc * math.sin(math.radians(a0 + (a1 - a0) * i / 3))) for i in range(4)]
-        run = [(x1, -0.6), (x1, z0 + rc)] + corner((x1 - rc, z0 + rc), 0, -90)[1:] + [(x0 + rc, z0)] + corner((x0 + rc, z0 + rc), 270, 180)[1:] + [(x0, z1 - rc)] + corner((x0 + rc, z1 - rc), 180, 90)[1:] + [(-2.2, z1)]
-        glass_run(m, "middle-balcony-glass", run, gy0, gy1)
-        loc = lambda pts: [mid.w(s, t) for s, t in pts]
-        lc = lambda cs, ct, a0, a1: [(cs + rc * math.cos(math.radians(a0 + (a1 - a0) * i / 3)), ct + rc * math.sin(math.radians(a0 + (a1 - a0) * i / 3))) for i in range(4)]
-        run2 = [(6.1, -1.48), (6.1, t0), (s1 - rc, t0)] + lc(s1 - rc, t0 + rc, -90, 0)[1:] + [(s1, t1 - rc)] + lc(s1 - rc, t1 - rc, 0, 90)[1:] + [(5.0, t1)]
-        glass_run(m, "top-balcony-glass", loc(run2), mdeck, mdeck + RAIL_GLASS_H)
+    bear = top.ffl - FLOOR_FINISH_T - SLAB_T
+    m.loft("violet-pipe-column", [(c[0], g.top, c[1]), (c[0], (g.top + bear) / 2, c[1]), (c[0], bear, c[1])], PIPE_BIG_D, member="violet-column")
+    if m.L in (50, 100):
+        m.prism("violet-pipe-base", disc(c, PLATE_R), deck, deck + 0.02, "violet-steel", region="pipes", member="violet-column")
+        m.prism("violet-pipe-head", disc(c, PLATE_R), soffit - 0.02, soffit, "violet-steel", region="pipes", member="violet-column")
+    if m.L == 50:
+        for y0, tag in ((deck + 0.02, "base"), (soffit - 0.05, "head")):
+            for k in range(4):
+                b = (c[0] + 0.13 * math.cos(math.pi / 4 + k * math.pi / 2), c[1] + 0.13 * math.sin(math.pi / 4 + k * math.pi / 2))
+                m.prism("violet-pipe-%s-bolt-%d" % (tag, k), disc(b, 0.018, 6), y0, y0 + 0.03, "steel", region="pipes", role="detail")
+    PIPES.update(foot=(c[0], deck, c[1]), tip=(c[0], soffit, c[1]), sweep_len=soffit - deck)
+    m.loft("violet-rail-west", [(x, yr, z) for x, z in [into(west[1], west[0])] + west[1:]], PIPE_SMALL_D)
+    glass_run(m, "middle-balcony-glass", west, deck, yr - PIPE_SMALL_D / 2, railed=True)
+    glass_run(m, "middle-balcony-glass-east", east, deck, yr - PIPE_BIG_D / 2, railed=True)
+    run = outside_runs(ring(mid, e, rc), top.foot(0))[0]
+    deck, yr = mid.top + base, mid.top + base + 1.0
+    m.loft("violet-rail-east", [(x, yr, z) for x, z in [into(run[1], run[0])] + run[1:-1] + [into(run[-2], run[-1])]], PIPE_SMALL_D)
+    glass_run(m, "top-balcony-glass", run, deck, yr - PIPE_SMALL_D / 2, railed=True)
 
 
 def build_supports(m):
@@ -913,6 +1350,20 @@ def build_supports(m):
     y1 = c.ffl - FLOOR_FINISH_T - SLAB_T
     for i, (s, t) in enumerate([(c.s[0] + 1, c.t[0] + 1), (c.s[1] - 1, c.t[0] + 1), (c.s[1] - 1, c.t[1] - 1), (c.s[0] + 1, c.t[1] - 1)]):
         m.prism("foundation-%d" % i, c.rect(s - 0.6, s + 0.6, t - 0.6, t + 0.6), y1 - 0.4, y1, "concrete", cat="int", member="house", part="support", anchor="foundation-%d" % i)
+    mid = BX["middle"]
+    p = entrance_column()
+    m.prism("entrance-column-footing", [(p[0] - 0.5, p[1] - 0.5), (p[0] + 0.5, p[1] - 0.5), (p[0] + 0.5, p[1] + 0.5), (p[0] - 0.5, p[1] + 0.5)], -1.0, -0.6, "concrete", cat="int", member="house")
+    m.prism("entrance-column", disc(p, COLUMN_R), -0.6, mid.ffl - FLOOR_FINISH_T - SLAB_T - SOFFIT_T, "concrete", member="house")
+
+
+def entrance_column():
+    """🏛️ The round column beside the entrance: under the hill-side bridge wall of the middle box, in the line of the east wall of the ground-floor box."""
+    g, mid = BX["ground"], BX["middle"]
+    t = mid.t[1] - WALL_T / 2
+    a, b = mid.w(mid.s[0], t), mid.w(mid.s[1], t)
+    x = g.w(g.s[1] - WALL_T / 2, 0)[0]
+    f = (x - a[0]) / (b[0] - a[0])
+    return (x, a[1] + f * (b[1] - a[1]))
 
 
 def build(scale):
@@ -921,6 +1372,8 @@ def build(scale):
     build_terrain(m)
     for name in ORDER:
         build_box(m, name)
+    if scale != 500:
+        build_stairs(m)
     build_railings(m)
     build_supports(m)
     m.solids = [s for s in m.solids if s is not None]
@@ -944,7 +1397,16 @@ def local_xy(sol, x, y):
 def solid_json(sol):
     ox, oy = BONE_ORIGIN.get(sol["bone"], (0.0, 0.0))
     base = dict(id=sol["id"], bone=sol["bone"], material=sol["mat"], role=sol["role"], tone=sol["tone"])
-    if sol["kind"] == "prism":
+    if sol["kind"] == "prism" and sol["panel"]:
+        p = sol["panel"]
+        outline, holes = panel_outline(p["q"][0], p["q"][1], sol["y0"], sol["y1"], p["open"])
+        turn_ = math.atan2(-p["d"][1], p["d"][0])
+        base.update(kind="extrude", profile=[[r4(q), r4(y)] for q, y in outline], plane="xy")
+        base["from"], base["to"] = r4(p["t"][0]), r4(p["t"][1])
+        if holes:
+            base["holes"] = [[[r4(q), r4(y)] for q, y in h] for h in holes]
+        base["transform"] = dict(translation=[r4(p["o"][0]), 0, r4(p["o"][1])], rotation=[0, round(math.sin(turn_ / 2), 9), 0, round(math.cos(turn_ / 2), 9)])
+    elif sol["kind"] == "prism":
         base.update(kind="extrude", profile=[[r4(z), r4(x - ox)] for x, z in sol["fp"]], plane="zx")
         base["from"], base["to"] = r4(sol["y0"] - oy), r4(sol["y1"] - oy)
         if sol["holes"]:
@@ -981,6 +1443,9 @@ def volume_json(m):
 
 
 def sol_volume(s):
+    if s["kind"] == "prism" and s["panel"]:
+        p = s["panel"]
+        return (p["t"][1] - p["t"][0]) * ((p["q"][1] - p["q"][0]) * (s["y1"] - s["y0"]) - sum((h[1] - h[0]) * (h[3] - h[2]) for h in p["open"]))
     if s["kind"] == "prism":
         return (abs(area(s["fp"])) - sum(abs(area(h)) for h in s["holes"])) * (s["y1"] - s["y0"])
     if s["kind"] == "strip":
@@ -1021,13 +1486,79 @@ def turned(p, ang):
     return (p[0] * c + p[1] * sn, -p[0] * sn + p[1] * c)
 
 
+def loft_runs(s):
+    """🪢️ A pipe of several runs as one solid per straight run and per arc piece, so an elevation sorts every run by its own depth; any other solid as it is."""
+    if s["kind"] != "loft" or len(s["pts"]) < 4:
+        return [s]
+    pts, cuts = s["pts"], [0]
+    for i in range(1, len(pts) - 1):
+        a, b = [q - p for p, q in zip(pts[i - 1], pts[i])], [q - p for p, q in zip(pts[i], pts[i + 1])]
+        if sum(p * q for p, q in zip(a, b)) < 0.99999 * math.sqrt(sum(p * p for p in a) * sum(q * q for q in b)):
+            cuts.append(i)
+    cuts.append(len(pts) - 1)
+    return [dict(s, id="%s-%d" % (s["id"], k) if k else s["id"], pts=pts[i:j + 1], **({"world": s["world"][i:j + 1]} if "world" in s else {})) for k, (i, j) in enumerate(zip(cuts, cuts[1:]))]
+
+
+def faces_viewer(s, seen_from):
+    """👁️ Whether the wall of a box a solid belongs to faces the viewer of an elevation enough to show its openings; a solid of no box side counts as facing."""
+    part = s["id"].split("-")
+    if part[0] not in BX or len(part) < 2 or part[1].upper() not in "SENW" or len(part[1]) != 1:
+        return True
+    bx = BX[part[0]]
+    n = bx.side(part[1].upper())[2]
+    return -(n[0] * bx.c - n[1] * bx.sn) * seen_from[0] - (n[0] * bx.sn + n[1] * bx.c) * seen_from[1] >= 0.25
+
+
 def turned_solid(s, ang):
     """🔄️ A solid as the turned view sees it: prisms and pipes in the turned frame (a pipe keeps its world points for the loft shape), a strip with the turn it is cut and projected by."""
     if s["kind"] == "prism":
-        return dict(s, fp=[turned(q, ang) for q in s["fp"]], holes=[[turned(q, ang) for q in h] for h in s["holes"]])
+        p = s["panel"]
+        return dict(s, fp=[turned(q, ang) for q in s["fp"]], holes=[[turned(q, ang) for q in h] for h in s["holes"]], panel=dict(p, o=turned(p["o"], ang), d=turned(p["d"], ang), n=turned(p["n"], ang)) if p else None)
     if s["kind"] == "strip":
         return dict(s, turn=ang)
     return dict(s, world=s["pts"], pts=[turned((x, z), ang)[:1] + (y,) + turned((x, z), ang)[1:] for x, y, z in s["pts"]])
+
+
+def panel_quad(p, qa, qb):
+    return [(p["o"][0] + q * p["d"][0] + t * p["n"][0], p["o"][1] + q * p["d"][1] + t * p["n"][1]) for q, t in ((qa, p["t"][0]), (qb, p["t"][0]), (qb, p["t"][1]), (qa, p["t"][1]))]
+
+
+def holed(geom, holes):
+    """🕳️ A rectangle with rectangular holes as one path; the holes run against the outline."""
+    x0, y0, x1, y1 = geom["x"], geom["y"], geom["x"] + geom["w"], geom["y"] + geom["h"]
+    ring_ = lambda pts: "M" + " L".join("%s %s" % (r4(a), r4(b)) for a, b in pts) + " Z"
+    return dict(kind="path", d=" ".join([ring_([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])] + [ring_([(a, ya), (a, yb), (b, yb), (b, ya)]) for a, b, ya, yb in holes]))
+
+
+def rect_union(rects):
+    """🧩️ The outline rings of a union of axis-parallel rectangles (x0, y0, x1, y1): outer rings counter-clockwise, holes clockwise."""
+    k = lambda v: round(v, 4)
+    xs, ys = sorted({k(v) for r in rects for v in (r[0], r[2])}), sorted({k(v) for r in rects for v in (r[1], r[3])})
+    cells = {(i, j) for r in rects for i in range(xs.index(k(r[0])), xs.index(k(r[2]))) for j in range(ys.index(k(r[1])), ys.index(k(r[3])))}
+    nxt = {}
+    for i, j in cells:
+        for free, a, b in (((i, j - 1), (xs[i], ys[j]), (xs[i + 1], ys[j])), ((i + 1, j), (xs[i + 1], ys[j]), (xs[i + 1], ys[j + 1])), ((i, j + 1), (xs[i + 1], ys[j + 1]), (xs[i], ys[j + 1])), ((i - 1, j), (xs[i], ys[j + 1]), (xs[i], ys[j]))):
+            if free not in cells:
+                nxt.setdefault(a, []).append(b)
+    rings = []
+    while nxt:
+        start = next(iter(nxt))
+        ring_, p = [start], start
+        while True:
+            q = nxt[p].pop()
+            if not nxt[p]:
+                del nxt[p]
+            if q == start:
+                break
+            ring_.append(q)
+            p = q
+        n = len(ring_)
+        rings.append([ring_[i] for i in range(n) if abs((ring_[i][0] - ring_[i - 1][0]) * (ring_[(i + 1) % n][1] - ring_[i][1]) - (ring_[i][1] - ring_[i - 1][1]) * (ring_[(i + 1) % n][0] - ring_[i][0])) > 1e-9])
+    return rings
+
+
+def rings_path(rings):
+    return dict(kind="path", d=" ".join("M" + " L".join("%s %s" % (r4(a), r4(b)) for a, b in ring_) + " Z" for ring_ in rings))
 
 
 def strip_foot(s):
@@ -1138,38 +1669,56 @@ def reveals(m, ax, depth_ix, near_sign, viewer):
             o, d, n, length = bx.side(side)
             wn = (-(n[0] * bx.c - n[1] * bx.sn), -(n[0] * bx.sn + n[1] * bx.c))
             wd = (d[0] * bx.c - d[1] * bx.sn, d[0] * bx.sn + d[1] * bx.c)
-            carrier = by_id.get("%s-%s-%s-0" % (name, side.lower(), layers_of(m.L)[0][0]))
+            base = "%s-%s-%s" % (name, side.lower(), layers_of(m.L)[0][0])
+            carrier = by_id.get(base) or by_id.get(base + "-a")
             along = wd[0] * viewer[0] + wd[1] * viewer[1]
             if wn[0] * viewer[0] + wn[1] * viewer[1] < 0.25 or carrier is None:
                 continue
-            for k, op in enumerate(ops):
+            for op in ops:
+                if op["kind"] == "loggia":
+                    continue
                 q = op["q1"] if along < 0 else op["q0"]
                 pa = bx.w(o[0] + q * d[0], o[1] + q * d[1])
                 pb = bx.w(o[0] + q * d[0] + depth * n[0], o[1] + q * d[1] + depth * n[1])
-                if abs(pb[ui] - pa[ui]) < 1.2 * min_feature(m.L):
+                if abs(pb[ui] - pa[ui]) < 1e-6:
                     continue
-                out.append(((pa[di] + pb[di]) / 2 * near_sign, carrier, rect(min(pa[ui], pb[ui]), bx.ffl + op["sill"], max(pa[ui], pb[ui]), bx.ffl + op["head"]), carrier["tone"] * (0.88 + 0.12 * abs(along)), "%s-%s-opening-%d-reveal" % (name, side.lower(), k)))
+                if abs(pb[ui] - pa[ui]) < 1.2 * min_feature(m.L):
+                    pb = tuple(pa[k] + (pb[k] - pa[k]) * 1.2 * min_feature(m.L) / abs(pb[ui] - pa[ui]) for k in (0, 1))
+                out.append(((pa[di] + pb[di]) / 2 * near_sign, carrier, rect(min(pa[ui], pb[ui]), bx.ffl + op["sill"], max(pa[ui], pb[ui]), bx.ffl + op["head"]), carrier["tone"] * (0.88 + 0.12 * abs(along)), "%s-%s-opening-%d-reveal" % (name, side.lower(), op["k"])))
     return out
 
 
-def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int=False, prefix="", ang=0.0):
-    """🖼️ The shapes of an elevation ("elevation": paper x = world x, "front": paper x = world z), painted far to near; with a cut plane the near half is removed and the cut faces are drawn on top. `ang` turns the side elevation and its cut plane about the vertical axis: the solids are seen in the turned frame and the shapes are its paper coordinates."""
+def is_ground(s):
+    """🌍️ Whether a solid is part of the ground surface a view draws as one outline: soil, lawn, gravel and the paving of the forecourt."""
+    return s["region"] == "terrain" or s["id"] == "forecourt-paving"
+
+
+def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int=False, prefix="", ang=0.0, ground_cut=None, drawing=False):
+    """🖼️ The shapes of an elevation ("elevation": paper x = world x, "front": paper x = world z), painted far to near; with a cut plane the near half is removed and the cut faces are drawn on top, with a ground cut only the site is cut. `ang` turns the side elevation and its cut plane about the vertical axis: the solids are seen in the turned frame and the shapes are its paper coordinates."""
     solids = m.solids if ang == 0.0 else [turned_solid(s, ang) for s in m.solids]
+    if cutplane is None and m.L != 500:
+        solids = [r for s in solids for r in loft_runs(s)]
+    by_id = {s["id"]: s for s in m.solids}
     ax = 0 if view == "elevation" else 2
     depth_ix = 2 if view == "elevation" else 0
     near_sign = 1 if (view == "elevation") != reverse else -1
     if view == "front":
         near_sign = -1 if not reverse else 1
-    items, cuts = [], []
+    items, cuts, earth, faces_cut, hills = [], [], [], {}, []
     viewer = {("elevation", False): (0.0, -1.0), ("elevation", True): (0.0, 1.0), ("front", False): (1.0, 0.0), ("front", True): (-1.0, 0.0)}[(view, reverse)]
     seen_from = viewer if ang == 0.0 else (viewer[0] * math.cos(math.radians(ang)) - viewer[1] * math.sin(math.radians(ang)), viewer[0] * math.sin(math.radians(ang)) + viewer[1] * math.cos(math.radians(ang)))
+    merged = view == "elevation" and ang == 0.0 and cutplane is None and ground_cut is None
     glass = {}
     for s in solids:
-        if s["cat"] == "int" and not include_int:
+        plane = cutplane if cutplane is not None else (ground_cut if s["bone"] in ("site", "pool-water") else None)
+        gl = is_ground(s) or (drawing and ground_cut is not None and s["role"] == "ground" and s["bone"] == "site")
+        if s["cat"] == "int" and (not include_int or m.L == 100 and s["id"].endswith("-leaf")):
             continue
-        if s["cat"] == "pool" and cutplane is None:
+        if s["cat"] == "pool" and plane is None:
             continue
-        if not include_int and "-opening-" in s["id"] and s["id"].split("-")[0] in BX:
+        if merged and is_ground(s):
+            continue
+        if not include_int and "-opening-" in s["id"] and s["id"].split("-")[0] in BX and (s["id"].endswith("-frame-sill") or not s["id"].endswith("-sill")):
             bx = BX[s["id"].split("-")[0]]
             n = bx.side(s["id"].split("-")[1].upper())[2]
             if -(n[0] * bx.c - n[1] * bx.sn) * seen_from[0] - (n[0] * bx.sn + n[1] * bx.c) * seen_from[1] < 0.25:
@@ -1177,43 +1726,63 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
         b = sol_bounds(s)
         dmin, dmax = (b[4], b[5]) if depth_ix == 2 else (b[0], b[1])
         cen = sol_centre(s)[depth_ix]
-        if s["kind"] == "terrain":
-            pass
         key = cen * near_sign - (WALL_T if s.get("through") else 0.0)
         if s.get("through") and max(abs(q[min(ax, 1)] - r[min(ax, 1)]) for q, r in zip(s["fp"], s["fp"][1:] + s["fp"][:1])) < min_feature(m.L):
             continue
-        if s["role"] == "ground" and s["kind"] == "strip":
-            key = (dmax if near_sign > 0 else dmin) * near_sign if (dmax - dmin) > 12 and view == "elevation" and s["id"].startswith("terrain-back") else key
         geom, extra, tone = None, None, s["tone"]
-        if cutplane is not None:
+        if plane is not None:
             if near_sign > 0:
-                if dmax <= cutplane + 1e-6:
+                if dmax <= plane + 1e-6:
                     continue
-                straddle = dmin < cutplane - 1e-6
+                straddle = dmin < plane - 1e-6
             else:
-                if dmin >= cutplane - 1e-6:
+                if dmin >= plane - 1e-6:
                     continue
-                straddle = dmax > cutplane + 1e-6
+                straddle = dmax > plane + 1e-6
         else:
             straddle = False
-        if s["kind"] == "prism":
-            fp = s["fp"]
+        if (cutplane is not None or drawing) and not straddle and (s["cat"] == "sub" or s["mat"] == "insulation" and cutplane is None):
+            continue
+        if s["kind"] == "prism" and gl and (straddle or plane is None and view == "front"):
+            di = 1 if depth_ix == 2 else 0
             if straddle:
-                fp = clip(fp, 0, -1, -cutplane) if (depth_ix == 2 and near_sign > 0) else clip(fp, 0, 1, cutplane) if depth_ix == 2 else clip(fp, 1, 0, cutplane) if near_sign < 0 else clip(fp, -1, 0, -cutplane)
+                iv = subtract(crossings(s["fp"], di, plane), [h for hole in s["holes"] for h in crossings(hole, di, plane)])
+                earth += [[(a, s["y0"]), (b2, s["y0"]), (b2, s["y1"]), (a, s["y1"])] for a, b2 in iv]
+            else:
+                zs = [q[1] for q in s["fp"]]
+                hills.append((key, s, [(min(zs), s["y0"]), (max(zs), s["y0"]), (max(zs), s["y1"]), (min(zs), s["y1"])]))
+            continue
+        if s["kind"] == "prism":
+            fp, p = s["fp"], s["panel"]
+            if straddle:
+                fp = clip(fp, 0, -1, -plane) if (depth_ix == 2 and near_sign > 0) else clip(fp, 0, 1, plane) if depth_ix == 2 else clip(fp, 1, 0, plane) if near_sign < 0 else clip(fp, -1, 0, -plane)
                 if not fp:
                     continue
-            vals = [p[0] if ax == 0 else p[1] for p in fp]
+            vals = [q[0] if ax == 0 else q[1] for q in fp]
             if straddle:
-                iv = crossings(s["fp"], 1 if depth_ix == 2 else 0, cutplane)
-                iv = subtract(iv, [h for hole in s["holes"] for h in crossings(hole, 1 if depth_ix == 2 else 0, cutplane)])
+                iv = crossings(s["fp"], 1 if depth_ix == 2 else 0, plane)
+                iv = subtract(iv, [h for hole in s["holes"] for h in crossings(hole, 1 if depth_ix == 2 else 0, plane)])
+                q_at = lambda u: ((u - p["o"][0]) * p["d"][0] + (plane - p["o"][1]) * p["d"][1]) if depth_ix == 2 else ((plane - p["o"][0]) * p["d"][0] + (u - p["o"][1]) * p["d"][1])
                 for a, b2 in iv if s["region"] != "railing-glass" else []:
-                    cuts.append((s, rect(a, s["y0"], b2, s["y1"])))
+                    stops = [a, b2]
+                    if p and abs(q_at(b2) - q_at(a)) > 1e-9:
+                        stops += [u for h in p["open"] for e in h[:2] for u in [a + (b2 - a) * (e - q_at(a)) / (q_at(b2) - q_at(a))] if a + 1e-6 < u < b2 - 1e-6]
+                    stops = sorted(stops)
+                    for u0, u1 in zip(stops[:-1], stops[1:]):
+                        spans = [(s["y0"], s["y1"])]
+                        if p:
+                            spans = subtract(spans, [(h[2], h[3]) for h in p["open"] if h[0] < q_at((u0 + u1) / 2) < h[1]])
+                        for ya, yb in spans:
+                            faces_cut.setdefault((PRIORITY.get(s["mat"], 3), s["mat"], s["bone"]), [s]).append((u0, ya, u1, yb))
                 if iv and 0 < min(a for a, _ in iv) - min(vals) < min_feature(m.L):
                     vals = [max(v, min(a for a, _ in iv)) for v in vals]
                 if iv and 0 < max(vals) - max(b2 for _, b2 in iv) < min_feature(m.L):
                     vals = [min(v, max(b2 for _, b2 in iv)) for v in vals]
             x0, y0 = local_xy(s, min(vals), s["y0"]) if view == "elevation" and ang == 0.0 else (min(vals), s["y0"])
             x1 = x0 + max(vals) - min(vals)
+            off = x0 - min(vals)
+            if straddle and x1 - x0 < min_feature(m.L):
+                continue
             if x1 - x0 < min_feature(m.L):
                 x0, x1 = (x0 + x1) / 2 - min_feature(m.L) / 2, (x0 + x1) / 2 + min_feature(m.L) / 2
             geom = rect(x0, y0, x1, y0 + s["y1"] - s["y0"])
@@ -1223,39 +1792,67 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
                 tone = s["tone"] * (0.88 + 0.12 * wide[2])
                 least = max(0.4, 6 * min_feature(m.L))
                 if len(faces) == 2 and min(f[1] - f[0] for f in faces) >= least and len(s["id"]) <= 60 and s["region"] != "railing-glass":
-                    off = x0 - min(vals)
                     geom = rect(faces[0][0] + off, y0, faces[0][1] + off, y0 + s["y1"] - s["y0"])
                     extra = (rect(faces[1][0] + off, y0, faces[1][1] + off, y0 + s["y1"] - s["y0"]), s["tone"] * (0.88 + 0.12 * faces[1][2]))
                     tone = s["tone"] * (0.88 + 0.12 * faces[0][2])
+            if p and p["open"] and (include_int or faces_viewer(s, seen_from)):
+                ui, tm = (0 if ax == 0 else 1), p["t"][0]
+                u_of = lambda q: p["o"][ui] + q * p["d"][ui] + tm * p["n"][ui] + off
+
+                def pierced(g):
+                    lo, hi = g["x"], g["x"] + g["w"]
+                    hs = [(max(min(u_of(h[0]), u_of(h[1])), lo), min(max(u_of(h[0]), u_of(h[1])), hi), h[2], h[3]) for h in p["open"] if lo < (u_of(h[0]) + u_of(h[1])) / 2 < hi]
+                    hs = [h for h in hs if h[1] - h[0] >= min_feature(m.L)]
+                    if drawing and cutplane is None and s["id"].split("-")[2:3] == [layers_of(m.L)[0][0]]:
+                        voids.extend(hs)
+                    return holed(g, hs) if hs else g
+
+                voids = []
+
+                geom = pierced(geom)
+                if extra:
+                    extra = (pierced(extra[0]), extra[1])
+                items += [(key, s, rect(h[0], h[2], h[1], h[3]), tone, "%s-void-%d" % (s["id"], n)) for n, h in enumerate(voids)]
             if s["region"] == "railing-glass" or s.get("run"):
                 g = glass.setdefault(s.get("run") or s["id"].rsplit("-", 1)[0], [s, x0, x1, y0, y0 + s["y1"] - s["y0"], key, s["tone"] if s["region"] == "railing-glass" else tone])
                 g[1], g[2], g[5] = min(g[1], x0), max(g[2], x1), max(g[5], key)
                 g[3], g[4] = (min(g[3], y0), max(g[4], y0 + s["y1"] - s["y0"])) if s.get("run") else (g[3], g[4])
                 continue
         elif s["kind"] == "strip" and "turn" in s:
-            geom = strip_beyond(s, cutplane)
+            geom = strip_beyond(s, plane)
             if geom is None:
                 continue
-            face = strip_cut(s, cutplane) if straddle else []
-            if face:
+            face = strip_cut(s, plane) if straddle else []
+            if face and gl:
+                earth.append(face)
+            elif face:
                 cuts.append((s, poly(face)))
         elif s["kind"] == "strip":
             prof = s["prof"]
             if view == "elevation":
                 if straddle:
-                    prof = clip(prof, 0, -1, -cutplane) if near_sign > 0 else clip(prof, 0, 1, cutplane)
-                    if not prof:
+                    prof = clip(prof, 0, -1, -plane) if near_sign > 0 else clip(prof, 0, 1, plane)
+                    for a, b2 in crossings(s["prof"], 1, plane):
+                        if gl:
+                            earth.append([(s["x0"], a), (s["x1"], a), (s["x1"], b2), (s["x0"], b2)])
+                        else:
+                            cuts.append((s, rect(s["x0"], a, s["x1"], b2)))
+                    if not prof or gl:
                         continue
-                    for a, b2 in crossings(s["prof"], 1, cutplane):
-                        cuts.append((s, rect(s["x0"], a, s["x1"], b2)))
-                ys = [p[0] for p in prof]
+                ys = [q[0] for q in prof]
                 geom = rect(s["x0"], min(ys), s["x1"], max(ys))
             else:
+                if plane is None and (s["region"] == "terrain" or s["id"] == "path-kerb"):
+                    hills.append((key, s, [(z, y) for y, z in prof]))
+                    continue
                 geom = poly([(z, y) for y, z in prof])
+                if straddle and gl:
+                    earth.append([(z, y) for y, z in prof])
+                    continue
                 if straddle:
                     cuts.append((s, poly([(z, y) for y, z in prof])))
         else:
-            if cutplane is not None and (cen - cutplane) * near_sign < 0:
+            if plane is not None and (cen - plane) * near_sign < 0:
                 continue
             geom = loft_geom(s, view == "elevation")
             if m.L == 500:
@@ -1263,42 +1860,173 @@ def view_shapes(m, view, reverse=False, cutplane=None, hatches=None, include_int
         items.append((key, s, geom, tone, s["id"]))
         if extra:
             items.append((key, s, extra[0], extra[1], s["id"] + "-f2"))
+    if merged:
+        hill = by_id.get("terrain-north-lawn", by_id["terrain-north"])
+        far = PLOT_Z[1] if near_sign > 0 else PLOT_Z[0]
+        items.append((far * near_sign + 1.0, hill, rect(PLOT_X[0], DATUM, PLOT_X[1], ground_y(PLOT_Z[1])), hill["tone"], hill["id"]))
+        if near_sign > 0:
+            items.append((PLOT_Z[0], by_id["terrain-front"], rect(PLOT_X[0], DATUM, PLOT_X[1], ground_y(PLOT_Z[0])), by_id["terrain-front"]["tone"], "terrain-front"))
     for carrier, gx0, gx1, gy0, gy1, key, tone in glass.values():
         items.append((key, carrier, rect(gx0, gy0, gx1, gy1), tone, carrier["id"]))
     if cutplane is None and m.L != 500:
         items += reveals(m, ax, depth_ix, near_sign, viewer)
+    if hills:
+        near = min(hills, key=lambda t: t[0])
+        carrier = min((t for t in hills if t[1]["mat"] == "lawn"), key=lambda t: t[0], default=near)[1]
+        items.append((near[0], carrier, poly(envelope([t[2] for t in hills])), carrier["tone"], carrier["id"]))
+    items = after_walls(items, seen_from)
     items.sort(key=lambda t: -t[0])
     out = []
     for i, (key, s, geom, tone, sid) in enumerate(items):
-        out.append(shape(prefix + sid, s, role_of(s), 1 + i * 0.01, round(tone, 4), geom))
+        if "-void-" in sid:
+            out.append(dict(id=prefix + sid, bone=s["bone"], role="detail", z=round(1 + i * 0.01, 3), filled=True, tone=1.0, mask=True, **geom))
+            continue
+        out.append(shape(prefix + sid, s, role_of(s), 1 + i * 0.01, round(tone, 4), geom, pen=PENS[m.L]["texture"] if s["part"] == "fixture" else None))
+    soil = by_id["terrain-north"]
+    if earth and drawing and cutplane is None:
+        line = envelope(earth)[1:-1]
+        low = min(sol_bounds(q)[2] for q in m.solids) - 1.0
+        out.append(mask(prefix + "ground-mask", [(line[0][0] - 0.5, line[0][1])] + line + [(line[-1][0] + 0.5, line[-1][1]), (line[-1][0] + 0.5, low), (line[0][0] - 0.5, low)], 96.0))
+        if m.L != 500:
+            out.append(shape(prefix + "ground-strip", soil, "ground", 97.0, 0.7, poly(line + [(x, y - 0.4) for x, y in reversed(line)]), hatch=hatches.get("soil") if hatches else None, pen=0.1, region=False))
+            out.append(shape(prefix + "ground-lawn", by_id["terrace-lawn"], "ground", 97.5, 0.84, poly(line + [(x, y - 0.08 * m.L / 50) for x, y in reversed(line)]), pen=0.1, region=False))
+        out.append(stroke(prefix + "ground-line", line, role="ground", z=98.0, tone=0.0, bone="site"))
+    elif earth:
+        face = envelope(earth)
+        if cutplane is not None:
+            lowest = min([q[1] for group in faces_cut.values() for q in group[1:]] + [0.0])
+            face = clip(face, 0, -1, -max(DATUM, lowest - 1.0))
+        out.append(shape(prefix + "cut-ground", soil, "body", 99.0, CUT_TONE[soil["mat"]], poly(face), cut=True, hatch=hatches.get("soil") if hatches else None, region=False))
     cuts.sort(key=lambda t: PRIORITY.get(t[0]["mat"], 3))
     seen = {}
     for i, (s, geom) in enumerate(cuts):
         k = seen.get(s["id"], 0)
         seen[s["id"]] = k + 1
-        out.append(shape("%scut-%s-%d" % (prefix, s["id"], k) if len(s["id"]) < 54 else "%sc%d-%s" % (prefix, k, s["id"][:54]), s, "body", 100 + i * 0.01, CUT_TONE[s["mat"]], geom, cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
+        out.append(shape("%scut-%s-%d" % (prefix, s["id"], k) if len(s["id"]) < 54 else "%sc%d-%s" % (prefix, k, s["id"][:54]), s, "body", 100 + i * 0.01, cut_tone(s["mat"], m.L), geom, cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
+    for i, (key, group) in enumerate(sorted(faces_cut.items())):
+        s = group[0]
+        out.append(shape("%scut-%s-%s" % (prefix, key[1], key[2]), s, "body", 110 + i * 0.01, cut_tone(s["mat"], m.L), rings_path(rect_union(group[1:])), cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
     return out
 
 
-def plan_shapes(m, cut_y=None, hatches=None, storey=None, prefix="", deck=False):
-    """🗺️ The shapes of a plan: everything below the cut height painted bottom to top, the cut faces on top."""
-    items, cuts = [], []
-    box = BX.get(storey) if storey else None
+def after_walls(items, seen_from):
+    """🎨️ The paint order of an elevation with the parts of every opening straight after the slabs of their wall (the sliding leaf before them where its wall is seen end-on, so the end of the wall hides it), and the loggia fittings of a box before its walls that face the viewer: a long wall seen at an angle lies partly nearer than what it holds or hides, and its centre alone would paint it under them."""
+    wall, far = {}, {}
+    for key, s, geom, tone, sid in items:
+        if s.get("panel") and "-opening-" not in sid:
+            w = "-".join(sid.split("-")[:2])
+            wall[w] = min(wall.get(w, key), key)
+            far[w] = max(far.get(w, key), key)
+    n = BX["cellar"].side("S")[2]
+    end_on = abs((n[0] * BX["cellar"].c - n[1] * BX["cellar"].sn) * seen_from[0] + (n[0] * BX["cellar"].sn + n[1] * BX["cellar"].c) * seen_from[1]) < 0.5
+    order = sorted((t for t in items if "-opening-" in t[4] and "-".join(t[4].split("-")[:2]) in wall), key=lambda t: -t[0])
+    rank = {t[4]: i for i, t in enumerate(order)}
+    facing = {}
+    for w, key in wall.items():
+        name, side = w.split("-")
+        if name in BX and side.upper() in "SENW":
+            n = BX[name].side(side.upper())[2]
+            if -(n[0] * BX[name].c - n[1] * BX[name].sn) * seen_from[0] - (n[0] * BX[name].sn + n[1] * BX[name].c) * seen_from[1] > 0:
+                facing[name] = max(facing.get(name, key), key)
+    held = lambda t: t[4].split("-")[0] in facing and t[4].split("-")[1] == "loggia"
+    out = []
+    for t in items:
+        w = "-".join(t[4].split("-")[:2])
+        if t[4] in rank:
+            out.append((wall[w] - 1e-3 - 1e-6 * rank[t[4]],) + t[1:])
+        elif "-void-" in t[4] and w in wall:
+            out.append((wall[w] - 5e-4,) + t[1:])
+        elif t[4].startswith("slider-") and "cellar-s" in wall:
+            out.append((far["cellar-s"] + 2e-3 if end_on else wall["cellar-s"] - 2e-3,) + t[1:])
+        elif held(t):
+            out.append((max(t[0], facing[t[4].split("-")[0]] + 1e-3),) + t[1:])
+        else:
+            out.append(t)
+    return out
+
+
+def envelope(polys):
+    """⛰️ The cut faces of the ground, which lie side by side under one surface, as one outline: the highest edge over every stretch, closed along the lowest."""
+    us = sorted({round(p[0], 4) for q in polys for p in q})
+    low = min(p[1] for q in polys for p in q)
+    top = []
+    for ua, ub in zip(us[:-1], us[1:]):
+        if ub - ua < 1e-4:
+            continue
+        ends = []
+        for u in (ua + 1e-5, ub - 1e-5):
+            ys = [b for q in polys for a, b in crossings(q, 0, u)]
+            ends.append(max(ys) if ys else None)
+        if None not in ends:
+            top += [(ua, ends[0]), (ub, ends[1])]
+    line = []
+    for p in top:
+        if len(line) >= 2 and abs((line[-1][0] - line[-2][0]) * (p[1] - line[-2][1]) - (line[-1][1] - line[-2][1]) * (p[0] - line[-2][0])) < 1e-7:
+            line[-1] = p
+        elif not line or math.dist(line[-1], p) > 1e-6:
+            line.append(p)
+    return [(line[0][0], low)] + line + [(line[-1][0], low)]
+
+
+PLAN_CROP = (-12.5, -14.2, 15.0, 10.8)
+def cropped(geom, crop):
+    """✂️ A plan shape cut to the frame of the drawing, or nothing where it lies outside."""
+    if crop is None:
+        return geom
+    x0, z0, x1, z1 = crop
+    cut = lambda pts: clip(clip(clip(clip(pts, 1, 0, x1), -1, 0, -x0), 0, 1, z1), 0, -1, -z0)
+    if geom["kind"] == "poly":
+        pts = cut([tuple(q) for q in geom["points"]])
+        return poly(pts) if pts else None
+    if geom["kind"] == "path":
+        rings = []
+        for part in geom["d"].split("M")[1:]:
+            nums = part.replace("Z", " ").replace("L", " ").split()
+            pts = cut([(float(nums[i]), float(nums[i + 1])) for i in range(0, len(nums), 2)])
+            if pts:
+                rings.append(pts)
+        return rings_path(rings) if rings else None
+    if geom["kind"] == "loft":
+        return geom if all(x0 <= s["at"][0] <= x1 and z0 <= s["at"][2] <= z1 for s in geom["sections"]) else None
+    return geom
+
+
+def plan_shapes(m, cut_y=None, hatches=None, storey=None, prefix="", deck=False, crop=None):
+    """🗺️ The shapes of a plan: everything below the cut height painted bottom to top, the cut faces on top. A floor plan (`storey`) shows its own interior, the site only on the two lower storeys and the cut ground as one face; the stair is drawn by the annotations."""
+    items, cuts, earth, walls = [], [], [], {}
     for s in m.solids:
-        if s["region"] == "railing-glass" or (deck and s["id"].startswith("veranda-board-") and s["id"] != "veranda-board-00"):
+        if deck and (s["id"].startswith(("veranda-joist-", "veranda-bearer-")) or s["id"].startswith("veranda-board-") and s["id"] != "veranda-board-00"):
             continue
         b = sol_bounds(s)
         if cut_y is not None and b[2] >= cut_y - 1e-6:
             continue
-        if s["cat"] == "int":
-            if cut_y is None or (box and b[3] < box.ffl - 0.45):
+        if storey:
+            if s["cat"] == "int" and (s["storey"] not in (storey, None) or b[3] <= BX[storey].ffl + 1e-6 and s["storey"] is None):
                 continue
+            if "-stair-" in s["id"] or s["id"].endswith("-leaf"):
+                continue
+        elif s["cat"] == "int":
+            continue
         ytop = b[3] if cut_y is None else min(b[3], cut_y)
-        straddle = cut_y is not None and b[3] > cut_y + 1e-6
+        straddle = cut_y is not None and b[3] > cut_y + 1e-6 and not (s["cat"] == "int" and s["role"] == "detail")
+        if s["cat"] == "sub":
+            if straddle:
+                earth += [(s["x0"], a, s["x1"], b2) for a, b2 in crossings(s["prof"], 0, cut_y)] if s["kind"] == "strip" else [(b[0], b[4], b[1], b[5])]
+            continue
         if s["kind"] == "prism":
+            p = s["panel"]
+            if p and straddle:
+                ang = math.degrees(math.atan2(p["d"][1], p["d"][0])) % 90.0
+                ang = 0.0 if ang > 89.999 else round(ang, 3)
+                for qa, qb in subtract([p["q"]], [(h[0], h[1]) for h in p["open"] if h[2] < cut_y < h[3]]):
+                    quad = [turned(q, ang) for q in panel_quad(p, qa, qb)]
+                    walls.setdefault((PRIORITY.get(s["mat"], 3), s["mat"], ang), [s]).append((min(q[0] for q in quad), min(q[1] for q in quad), max(q[0] for q in quad), max(q[1] for q in quad)))
+                for k, h in enumerate(p["open"]):
+                    if h[2] < cut_y < h[3] and h[2] > s["y0"] + 1e-6:
+                        items.append((h[2], dict(s, id="%s-sill-%d" % (s["id"], k)), poly(panel_quad(p, h[0], h[1])), False))
+                continue
             if s["holes"]:
-                d = "".join("M" + " L".join("%s %s" % (r4(x), r4(z)) for x, z in ring) + " Z " for ring in [s["fp"]] + s["holes"]).strip()
-                geom = dict(kind="path", d=d)
+                geom = rings_path([s["fp"]] + [ccw(h)[::-1] for h in s["holes"]])
             elif deck and s["id"] == "veranda-board-00":
                 geom = poly(DECK_POLY)
             else:
@@ -1309,9 +2037,9 @@ def plan_shapes(m, cut_y=None, hatches=None, storey=None, prefix="", deck=False)
             if straddle:
                 for a, b2 in crossings(s["prof"], 0, cut_y):
                     cuts.append((s, poly([(s["x0"], a), (s["x1"], a), (s["x1"], b2), (s["x0"], b2)])))
-                zs = [p[1] for p in clip(s["prof"], 1, 0, cut_y)]
+                zs = [q[1] for q in clip(s["prof"], 1, 0, cut_y)]
             else:
-                zs = [p[1] for p in s["prof"]]
+                zs = [q[1] for q in s["prof"]]
             if not zs:
                 continue
             geom = poly([(s["x0"], min(zs)), (s["x1"], min(zs)), (s["x1"], max(zs)), (s["x0"], max(zs))])
@@ -1322,18 +2050,42 @@ def plan_shapes(m, cut_y=None, hatches=None, storey=None, prefix="", deck=False)
         if s["cat"] == "pool":
             ytop = TERRACE_Y - 0.01
         items.append((ytop, s, geom, straddle))
+    by_id = {s["id"]: s for s in m.solids}
+    if storey is None:
+        items.append((DATUM, by_id["terrain-north"], poly([(PLOT_X[0], PLOT_Z[0]), (PLOT_X[1], PLOT_Z[0]), (PLOT_X[1], PLOT_Z[1]), (PLOT_X[0], PLOT_Z[1])]), False))
     items.sort(key=lambda t: t[0])
     out = []
     for i, (ytop, s, geom, straddle) in enumerate(items):
-        if straddle and s["kind"] == "prism":
-            continue
-        out.append(shape(prefix + ("veranda-deck" if deck and s["id"] == "veranda-board-00" else s["id"]), s, role_of(s), 1 + i * 0.01, s["tone"], geom))
+        geom = None if straddle and s["kind"] == "prism" else cropped(geom, crop)
+        if geom:
+            out.append(shape(prefix + ("veranda-deck" if deck and s["id"] == "veranda-board-00" else s["id"]), s, role_of(s), 1 + i * 0.01, s["tone"], geom, pen=PENS[m.L]["texture"] if s["part"] == "fixture" else None))
+    if crop:
+        e = 0.6 * m.L / 1000.0
+        x0, z0, x1, z1 = crop
+        out += [mask("%sframe-mask-%d" % (prefix, i), [(a, b), (c, b), (c, d), (a, d)], 99.5) for i, (a, b, c, d) in enumerate(((x0 - e, z0 - e, x0 + e / 3, z1 + e), (x1 - e / 3, z0 - e, x1 + e, z1 + e), (x0 - e, z0 - e, x1 + e, z0 + e / 3), (x0 - e, z1 - e / 3, x1 + e, z1 + e)))]
+    if storey is None and cut_y is None and m.L == 500:
+        z_of = {o["id"]: o["z"] for o in out}
+        out += [stroke("%s%s-roof-edge" % (prefix, name), BX[name].foot(0) + BX[name].foot(0)[:1], role="detail", z=z_of["%s%s-roof-plate" % (prefix, name)] + 0.005, tone=0.15, bone="house") for name in ORDER[1:] if "%s%s-roof-plate" % (prefix, name) in z_of]
+    if earth:
+        if crop:
+            earth = [(max(r[0], crop[0]), max(r[1], crop[1]), min(r[2], crop[2]), min(r[3], crop[3])) for r in earth]
+        earth = [r for r in earth if r[2] - r[0] > 1e-6 and r[3] - r[1] > 1e-6]
+    if earth:
+        soil = by_id["terrain-north"]
+        out.append(shape(prefix + "cut-ground", soil, "body", 99.0, CUT_TONE[soil["mat"]], rings_path(rect_union(earth)), cut=True, hatch=hatches.get("soil") if hatches else None, region=False))
     cuts.sort(key=lambda t: PRIORITY.get(t[0]["mat"], 3))
     seen = {}
     for i, (s, geom) in enumerate(cuts):
+        geom = cropped(geom, crop)
+        if geom is None:
+            continue
         k = seen.get(s["id"], 0)
         seen[s["id"]] = k + 1
-        out.append(shape("%scut-%s-%d" % (prefix, s["id"], k) if len(s["id"]) < 54 else "%sc%d-%s" % (prefix, k, s["id"][:54]), s, "body", 100 + i * 0.01, CUT_TONE[s["mat"]], geom, cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
+        out.append(shape("%scut-%s-%d" % (prefix, s["id"], k) if len(s["id"]) < 54 else "%sc%d-%s" % (prefix, k, s["id"][:54]), s, "body", 100 + i * 0.01, cut_tone(s["mat"], m.L), geom, cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
+    for i, (key, group) in enumerate(sorted(walls.items())):
+        s = group[0]
+        rings = [[turned(q, -key[2]) for q in ring_] for ring_ in rect_union(group[1:])]
+        out.append(shape("%scut-walls-%s-%d" % (prefix, key[1], round(key[2])), s, "body", 110 + i * 0.01, cut_tone(s["mat"], m.L), rings_path(rings), cut=True, hatch=hatches.get(s["mat"]) if hatches else None, region=False))
     return out
 
 
@@ -1346,16 +2098,21 @@ MATERIALS = [
     ("concrete", "Reinforced concrete C30/37", "Stahlbeton C30/37", 0.93, 0.65, 2400, 2.3, 1000, 33e9, 30e6),
     ("insulation", "Mineral wool insulation, 0.035 W/mK", "Mineralwolledämmung, 0,035 W/mK", 0.9, 0.6, 100, 0.035, 1030, None, None),
     ("render", "White mineral render", "Weisser mineralischer Putz", 0.9, 0.3, 1800, 0.87, 1000, None, None),
+    ("insulated-render", "Rendered mineral wool insulation 200 mm, as one layer", "Verputzte Mineralwolledämmung 200 mm, als eine Schicht", 0.9, 0.3, 150, 0.04, 1030, None, None),
     ("triple-glazing", "Triple glazing unit 4-18-4-18-4, Ug 0.6 W/m2K", "Dreifach-Isolierglas 4-18-4-18-4, Ug 0,6 W/m2K", 0.84, 0.12, 625, 0.03, 750, 70e9, None),
     ("glass", "Laminated safety glass 2 x 10 mm", "Verbundsicherheitsglas 2 x 10 mm", 0.84, 0.1, 2500, 1.0, 750, 70e9, None),
-    ("aluminium", "Thermally broken aluminium profile, anodised", "Thermisch getrenntes Aluminiumprofil, eloxiert", 0.8, 0.5, 600, 160, 880, 70e9, 150e6),
+    ("aluminium", "Aluminium sheet of copings, sills and thresholds, anodised", "Aluminiumblech der Abdeckungen, Fensterbänke und Schwellen, eloxiert", 0.8, 0.5, 600, 160, 880, 70e9, 150e6),
     ("violet-steel", "Steel S355 circular hollow section, coated signal violet RAL 4008", "Stahlrohr S355, signalviolett RAL 4008 beschichtet", 0.9, 0.75, 7850, 50, 470, 210e9, 355e6),
     ("larch", "Larch boards and joists", "Lärchendielen und -balken", 0.9, 0.6, 600, 0.13, 1600, 11e9, 24e6),
     ("screed", "Floating screed on impact insulation with parquet", "Schwimmender Estrich auf Trittschalldämmung mit Parkett", 0.9, 0.6, 2000, 1.4, 1000, None, None),
     ("pavers", "Concrete pavers on pedestals", "Betonplatten auf Stelzlagern", 0.93, 0.6, 2200, 1.5, 1000, None, None),
-    ("gravel", "Roof gravel 16/32", "Dachkies 16/32", 0.92, 0.65, 1800, 0.7, 840, None, None),
+    ("roof-gravel", "Roof gravel 16/32", "Dachkies 16/32", 0.92, 0.65, 1800, 0.7, 840, None, None),
+    ("gravel", "Gravel 16/32 of the splash strip and the pool bed", "Kies 16/32 des Spritzschutzstreifens und des Poolbetts", 0.92, 0.65, 1800, 0.7, 840, None, None),
+    ("frame", "Thermally broken aluminium window frame, anthracite", "Thermisch getrennter Aluminium-Fensterrahmen, anthrazit", 0.9, 0.85, 600, 160, 880, 70e9, 150e6),
+    ("steel", "Galvanised steel handrail tube and brackets", "Verzinktes Stahlrohr und Halter der Handläufe", 0.3, 0.6, 7850, 50, 470, 210e9, 235e6),
     ("partition", "Plasterboard stud partition", "Gipskarton-Ständerwand", 0.9, 0.4, 420, 0.25, 1000, None, None),
-    ("joinery", "Built-in joinery, lacquered board", "Einbaumöbel, lackierte Platte", 0.9, 0.4, 300, 0.14, 1700, None, None),
+    ("joinery", "Joinery and furniture, lacquered board", "Schreinerarbeit und Möbel, lackierte Platte", 0.9, 0.4, 300, 0.14, 1700, None, None),
+    ("fabric", "Upholstery and bedding", "Polster und Bettzeug", 0.9, 0.5, 120, 0.06, 1300, None, None),
     ("ceramic", "Sanitary ceramic", "Sanitärkeramik", 0.92, 0.3, 900, 1.3, 840, None, None),
     ("steel-grey", "Powder-coated sheet steel casing", "Pulverbeschichtetes Stahlblechgehäuse", 0.85, 0.5, 500, 50, 470, None, None),
     ("water", "Pool water", "Poolwasser", 0.96, 0.9, 1000, 0.6, 4180, None, None),
@@ -1378,10 +2135,16 @@ REFS = [
 ]
 
 
+COLOUR = {"concrete": "#b9b7b0", "insulation": "#e6d28a", "render": "#efece4", "insulated-render": "#efece4", "triple-glazing": ("#9fc3cc", 0.35), "glass": ("#b5d6d8", 0.25), "aluminium": "#a7abad", "frame": "#3a3f43",
+          "violet-steel": "#844c82", "steel": "#8d9296", "larch": "#c08a56", "screed": "#c9b694", "pavers": "#c4c0b6", "roof-gravel": "#a9a79f", "gravel": "#bdb5a4", "partition": "#ebe8e1",
+          "joinery": "#b88a5b", "fabric": "#d8d2c4", "ceramic": "#f7f7f4", "steel-grey": "#6f767b", "water": ("#4fa9bf", 0.75), "soil": "#8a7560", "lawn": "#7f9f5a", "paving": "#c4c0b6"}
+
+
 def materials_json():
     out = []
     for mid, en, de, eps, a, rho, lam, cp, e, f in MATERIALS:
-        mjs = dict(id=mid, title=T(en, de), emissivity=eps, solarAbsorptivity=a, densityKgM3=rho, conductivityWmK=lam, specificHeatJKgK=cp)
+        colour = COLOUR[mid]
+        mjs = dict(id=mid, title=T(en, de), **(dict(colour=colour) if isinstance(colour, str) else dict(colour=colour[0], opacity=colour[1])), emissivity=eps, solarAbsorptivity=a, densityKgM3=rho, conductivityWmK=lam, specificHeatJKgK=cp)
         if e:
             mjs["elasticModulusPa"] = e
         if f:
@@ -1406,7 +2169,7 @@ def loft_length(s):
 
 def sol_mass(s):
     if s["kind"] == "loft":
-        return loft_length(s) * PIPE_KG_M[round(s["r"] * 2, 4)]
+        return loft_length(s) * PIPE_KG_M.get(round(s["r"] * 2, 4), 3.0)
     return sol_volume(s) * DENSITY[s["mat"]]
 
 
@@ -1437,7 +2200,7 @@ def bone_frames(m):
 
 BONE_TITLES = {
     "site": T("Plot with terrain, pool and veranda (fixed root)", "Grundstück mit Gelände, Pool und Veranda (feste Wurzel)"),
-    "house": T("House: cellar, the three boxes over their supports and the stair", "Haus: Keller, die drei Boxen über ihren Auflagern und die Treppe"),
+    "house": T("House: cellar, the three boxes over their supports and the stair core", "Haus: Keller, die drei Boxen über ihren Auflagern und der Treppenkern"),
     "valley-cantilever": T("Ground-floor box cantilevering 3 m over the veranda (post-tensioned slab)", "Erdgeschossbox, 3 m über die Veranda auskragend (vorgespannte Platte)"),
     "east-cantilever": T("Middle box cantilevering east as a storey-high bridge wall", "Mittlere Box, als geschosshohe Brückenwand nach Osten auskragend"),
     "west-cantilever": T("Top box cantilevering west, propped by the violet pipe", "Obere Box, nach Westen auskragend, vom violetten Rohr gestützt"),
@@ -1445,6 +2208,119 @@ BONE_TITLES = {
     "slider": T("Sliding glass panel of the hobby room", "Glasschiebeflügel des Hobbyraums"),
     "pool-water": T("Pool water", "Poolwasser"),
 }
+def world_room(name, room):
+    """🧭️ The outline of a room in the plan frame (x, z), counter-clockwise, and its area to one decimal."""
+    pts = ccw([BX[name].w(*p) for p in room[4]])
+    return pts, round(abs(area(pts)) + 1e-6, 1)
+
+
+def outer_line(bx, side, a, b):
+    """🚪️ The line of an opening in an outer wall, on the axis of the wall, in the frame of the box."""
+    mid = {"S": bx.t[0] + WALL_T / 2, "N": bx.t[1] - WALL_T / 2, "W": bx.s[0] + WALL_T / 2, "E": bx.s[1] - WALL_T / 2}[side]
+    return ((a, mid), (b, mid)) if side in "SN" else ((mid, a), (mid, b))
+
+
+def swings(name):
+    """🚪️ Every hinged door of a storey: id, hinge point and closing point on the axis of its wall, the room it opens into and the thickness of its wall."""
+    bx = BX[name]
+    out = []
+    for k, (side, a, b, sill, head, kind, mull, room, lkind) in enumerate(OPENINGS[name]):
+        if (name, k) in OUTER_SWING:
+            hinge, into = OUTER_SWING[(name, k)]
+            p, q = outer_line(bx, side, a, b)
+            out.append(("outer-%d" % k, p if hinge == "start" else q, q if hinge == "start" else p, into, WALL_T))
+    on = lambda v, w: abs((v[0] - w[2][0]) * (w[3][1] - w[2][1]) - (v[1] - w[2][1]) * (w[3][0] - w[2][0])) < 1e-6
+    for did, kind, rooms, p, q, head, hinge, into in DOORS[name]:
+        if kind == "door":
+            th = next((w[4] for w in WALLS[name] if w[1] == "box" and on(p, w) and on(q, w)), PARTITION_T)
+            out.append((did, p if hinge == "start" else q, q if hinge == "start" else p, into, th))
+    return out
+
+
+def layout_json(name):
+    """🗺️ The layout of a storey from the tables the solids and the drawings are built from: rooms, openings and fixtures in the plan frame."""
+    bx = BX[name]
+    pt = lambda p: [r4(v) for v in bx.w(*p)]
+    rooms = []
+    for room in ROOMS[name]:
+        pts, a = world_room(name, room)
+        r = dict(id=room[0], title=T(room[1], room[2]), use=room[3], outline=[[r4(x), r4(z)] for x, z in pts], areaM2=a)
+        if room[5]:
+            r["ensuiteOf"] = room[5]
+        rooms.append(r)
+    openings = []
+    for k, (side, a, b, sill, head, kind, mull, room, lkind) in enumerate(OPENINGS[name]):
+        if lkind is None:
+            continue
+        for j, (a, b, lkind) in enumerate(LAYOUT_PARTS.get((name, k), [(a, b, lkind)])):
+            p, q = outer_line(bx, side, a, b)
+            o = dict(id="%s-%s-opening-%d%s" % (name, side.lower(), k, "-%d" % j if (name, k) in LAYOUT_PARTS else ""), kind=lkind, between=[room, "outside"], line=[pt(p), pt(q)], headM=head, sillM=sill)
+            if (name, k) in OUTER_SWING:
+                o["swing"] = dict(hinge=OUTER_SWING[(name, k)][0], into=OUTER_SWING[(name, k)][1])
+            openings.append(o)
+    for did, kind, between, p, q, head, hinge, into in DOORS[name]:
+        o = dict(id=did, kind=kind, between=list(between), line=[pt(p), pt(q)], headM=head, sillM=0)
+        if kind == "door":
+            o["swing"] = dict(hinge=hinge, into=into)
+        openings.append(o)
+    fixtures = [dict(id=f[0], kind=f[1], room=f[2], outline=[[r4(x), r4(z)] for x, z in ccw(bx.rect(*f[3:7]))]) for f in FIXTURES[name]]
+    return dict(rooms=rooms, openings=openings, fixtures=fixtures)
+
+
+STAIR_ROOM = {"cellar": "cellar-hall", "ground": "hall", "middle": "middle-hall", "top": "top-hall"}
+def stairs_json():
+    out = []
+    ring_ = [[r4(x), r4(z)] for x, z in ccw(WELL)]
+    for name in ORDER[:-1]:
+        up = ORDER[ORDER.index(name) + 1]
+        n, rise = stair_steps(name)
+        out.append(dict(id="stair-" + STOREY_ID[name], to=dict(storey=STOREY_ID[up], room=STAIR_ROOM[up]), outline=ring_, widthM=LANE_W, risers=n, riseM=round(rise, 4), goingM=STAIR_GOING, well=ring_))
+        out[-1]["from"] = dict(storey=STOREY_ID[name], room=STAIR_ROOM[name])
+    return out
+
+
+def dashes(sid, pts, L, z=205.0, tone=0.3, bone="house", role="detail"):
+    """➖ A dashed line as one open path: dashes of 1.6 mm and gaps of 1.0 mm of paper along a polyline."""
+    dash, gap = 1.6 * L / 1000.0, 1.0 * L / 1000.0
+    parts = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        ln = math.dist(a, b)
+        if ln < 1e-6:
+            continue
+        n = max(1, int(round((ln + gap) / (dash + gap))))
+        step = (ln + gap) / n
+        for i in range(n):
+            u0, u1 = i * step / ln, min(1.0, (i * step + step - gap) / ln)
+            parts.append("M%s %s L%s %s" % (r4(a[0] + u0 * (b[0] - a[0])), r4(a[1] + u0 * (b[1] - a[1])), r4(a[0] + u1 * (b[0] - a[0])), r4(a[1] + u1 * (b[1] - a[1]))))
+    return dict(id=sid, bone=bone, role=role, z=z, filled=False, tone=tone, kind="path", d=" ".join(parts))
+
+
+def label(tid, lines, c, L, ang):
+    """🏷️ Lines of lettering (en, de, size) stacked about a point and turned with their room: the text shapes and the box they fill before the turn."""
+    mm = L / 1000.0
+    heights = [size * mm for en, de, size in lines]
+    w = max(max(len(en), len(de)) * TEXT_ASPECT * h for (en, de, size), h in zip(lines, heights))
+    total = sum(1.45 * h for h in heights) - 0.45 * heights[-1]
+    up = (-math.sin(math.radians(ang)), math.cos(math.radians(ang)))
+    shapes, top = [], total / 2
+    for i, ((en, de, size), h) in enumerate(zip(lines, heights)):
+        off = top - h / 2
+        x, y = baseline((c[0] + up[0] * off, c[1] + up[1] * off), h, ang)
+        shapes.append(text_shape("%s-%d" % (tid, i), x, y, en, de, size, rot=ang))
+        top -= 1.45 * h
+    return shapes, (c[0] - w / 2, c[1] - total / 2, c[0] + w / 2, c[1] + total / 2)
+
+
+def edge_distance(p, ring_):
+    best = 1e9
+    for i in range(len(ring_)):
+        a, b = ring_[i], ring_[(i + 1) % len(ring_)]
+        ln = math.dist(a, b)
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (ln * ln)))
+        best = min(best, math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))))
+    return best
+
+
 SECTIONS = {
     "house": (9.0, 12.0, 1.6, "concrete", T("Core walls of the boxes over the cellar, 200 mm concrete (effective)", "Kernwände der Boxen über dem Keller, 200 mm Beton (wirksam)")),
     "valley-cantilever": (14.0 * 0.25, 14.0 * 0.25 ** 3 / 12, 0.125, "concrete", T("Post-tensioned slab 250 mm, 14 m wide", "Vorgespannte Platte 250 mm, 14 m breit")),
@@ -1484,8 +2360,8 @@ def rig_json(m, masses):
 
 
 REGIONS = [
-    ("roof", "Flat roofs and roof terraces", "Flachdächer und Dachterrassen", "surface", "conditioned", "gravel", "horizontal-plate-up", 1.0, 8.0,
-     [("roof-slab", "Concrete slab 250 mm", "Betonplatte 250 mm", "masonry", "concrete", 0.25, 0.11), ("roof-insulation", "Roof insulation 200 mm (100 mm vacuum panels under the terraces)", "Dachdämmung 200 mm (100 mm Vakuumpaneele unter den Terrassen)", "insulation", "insulation", 0.20, 5.7), ("roof-finish", "Gravel or pavers", "Kies oder Platten", "shell", "gravel", 0.05, 0.07)]),
+    ("roof", "Flat roofs and roof terraces", "Flachdächer und Dachterrassen", "surface", "conditioned", "roof-gravel", "horizontal-plate-up", 1.0, 8.0,
+     [("roof-slab", "Concrete slab 250 mm", "Betonplatte 250 mm", "masonry", "concrete", 0.25, 0.11), ("roof-insulation", "Roof insulation 200 mm (100 mm vacuum panels under the terraces)", "Dachdämmung 200 mm (100 mm Vakuumpaneele unter den Terrassen)", "insulation", "insulation", 0.20, 5.7), ("roof-finish", "Gravel or pavers", "Kies oder Platten", "shell", "roof-gravel", 0.05, 0.07)]),
     ("wall-south", "Rendered walls facing the valley (south)", "Verputzte Wände zur Talseite (Süd)", "wall", "conditioned", "render", "vertical-plate", 0.5, 3.0, "wall"),
     ("wall-north", "Rendered walls facing the hill (north)", "Verputzte Wände zur Bergseite (Nord)", "wall", "conditioned", "render", "vertical-plate", 0.5, 3.0, "wall"),
     ("wall-east", "Rendered walls facing east", "Verputzte Wände nach Osten", "wall", "conditioned", "render", "vertical-plate", 0.5, 3.0, "wall"),
@@ -1504,8 +2380,8 @@ REGIONS = [
 ]
 WALL_LAYERS = [("concrete", "Concrete wall 200 mm", "Betonwand 200 mm", "masonry", "concrete", 0.20, 0.09), ("insulation", "Mineral wool 180 mm", "Mineralwolle 180 mm", "insulation", "insulation", 0.18, 5.14), ("render", "Mineral render 20 mm", "Mineralputz 20 mm", "shell", "render", 0.02, 0.02)]
 RATED = {"heat-pump": 3000, "pool-water": 750, "soffit": 400}
-AREAS = {"roof": 224.0, "wall-south": 150.0, "wall-north": 196.0, "wall-east": 64.5, "wall-west": 64.0, "glazing": 146.0, "soffit": 131.5, "terrain": 2809.6, "hardscape": 676.3,
-         "pool-water": 40.0, "veranda": 177.9, "pipes": 18.8, "railing-glass": 93.5, "heat-pump": 4.6}
+AREAS = {"roof": 260.0, "wall-south": 160.0, "wall-north": 200.0, "wall-east": 64.0, "wall-west": 47.0, "glazing": 165.0, "soffit": 132.0, "terrain": 2875.0, "hardscape": 870.0,
+         "pool-water": 40.0, "veranda": 165.0, "pipes": 19.9, "railing-glass": 129.8, "heat-pump": 4.9}
 
 
 def regions_json(hidden):
@@ -1607,10 +2483,10 @@ HATCHES = {
     200: [("soil", "Soil", "Erdreich", "lines", -45, 1.2, 0.1)],
     500: [],
 }
-SECTION_A_ANG = BOXES["middle"]["ang"]
-SECTION_A_T = (BOXES["middle"]["t"][0] + BOXES["middle"]["t"][1]) / 2
+SECTION_A_ANG = 0.0
+SECTION_A_T = -0.6
 SECTION_A_D = round(-math.sin(math.radians(SECTION_A_ANG)) * PIVOT[0] + math.cos(math.radians(SECTION_A_ANG)) * PIVOT[1] + SECTION_A_T, 4)
-SECTION_B_X = 0.3
+SECTION_B_X = 3.0
 MARKER_MAX_L = 200
 
 
@@ -1627,6 +2503,24 @@ def stroke(sid, pts, role="detail", z=200.0, closed=False, tone=0.1, bone="house
 
 
 TEXT_ASPECT = 0.6
+GLYPH_ADVANCE = 0.55
+
+
+def mask(sid, pts, z, bone="site"):
+    """⬜️ A paper mask of a drawing: filled in the paper tone and never stroked, it hides what lies below it."""
+    return dict(id=sid, bone=bone, role="detail", z=z, filled=True, tone=1.0, mask=True, kind="poly", points=[[r4(a), r4(b)] for a, b in pts], closed=True)
+
+
+def cut_tone(mat, L):
+    """⬛️ The tone of a cut face: walls are solid black from 1:200."""
+    return 0.0 if L >= 200 and mat in ("concrete", "render", "insulated-render", "insulation", "partition") else CUT_TONE[mat]
+
+
+def arrow(sid, a, b, L, z=212.0):
+    """➡️ A line from a to b with an open head at b, the head 2 mm of paper long."""
+    ln = math.dist(a, b)
+    d, k = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln), L / 1000.0
+    return [stroke(sid, [a, b], z=z, tone=0.0), stroke(sid + "-head", [(b[0] - (2.0 * d[0] + 0.8 * d[1]) * k, b[1] - (2.0 * d[1] - 0.8 * d[0]) * k), b, (b[0] - (2.0 * d[0] - 0.8 * d[1]) * k, b[1] - (2.0 * d[1] + 0.8 * d[0]) * k)], z=z, tone=0.0)]
 
 
 def text_shape(tid, x, y, en, de, size, anchor="middle", bold=False, rot=0.0):
@@ -1697,7 +2591,7 @@ class Scene:
     CELL = 2.0
 
     def __init__(self, geo, view, ang=0.0):
-        self.view, self.ang, self.segs, self.grid, self.fills, self.hatched, self.boxes = view, ang, [], {}, [], [], []
+        self.view, self.ang, self.segs, self.grid, self.fills, self.hatched, self.boxes, self.hatch_ok = view, ang, [], {}, [], [], [], False
         for sh in geo:
             self.shape(sh)
 
@@ -1709,7 +2603,7 @@ class Scene:
         elif kind == "poly":
             rings, closed = [[tuple(p) for p in sh["points"]]], sh["closed"]
         elif kind == "path":
-            rings = []
+            rings, closed = [], "Z" in sh["d"]
             for part in sh["d"].split("M")[1:]:
                 nums = part.replace("Z", " ").replace("L", " ").split()
                 rings.append([(float(nums[i]), float(nums[i + 1])) for i in range(0, len(nums), 2)])
@@ -1770,7 +2664,7 @@ class Scene:
         cx, cy, c, sn = (x0 + x1) / 2, (y0 + y1) / 2, math.cos(math.radians(ang)), math.sin(math.radians(ang))
         pts = self.corners((x0, y0, x1, y1), ang) + [(cx, cy)]
         ax0, ay0, ax1, ay1 = min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
-        for bb, rings, z in self.hatched:
+        for bb, rings, z in ([] if self.hatch_ok else self.hatched):
             if bb[0] <= ax1 and bb[2] >= ax0 and bb[1] <= ay1 and bb[3] >= ay0 and any(self.inside(p, rings) for p in pts):
                 return False
         local = lambda x, y: (cx + (x - cx) * c + (y - cy) * sn, cy - (x - cx) * sn + (y - cy) * c)
@@ -1821,73 +2715,89 @@ def place(scene, tid, lines, pref, L, reach, anchor="middle", keep=None):
     return []
 
 
-def split_two(s):
-    words = s.split(" ")
-    if len(words) < 2:
-        return None
-    k = min(range(1, len(words)), key=lambda i: max(len(" ".join(words[:i])), len(" ".join(words[i:]))))
-    return " ".join(words[:k]), " ".join(words[k:])
+def meets(ring_, line, closed):
+    """✂️ Whether a line, closed to an outline or open, crosses or enters a ring, or surrounds it."""
+    edges = lambda p, c: [(p[i], p[(i + 1) % len(p)]) for i in range(len(p) if c else len(p) - 1)]
+    return any(within(q, ring_) for q in line) or (closed and any(within(q, line) for q in ring_)) or any(seg_cross(a, b, c, d) for a, b in edges(ring_, True) for c, d in edges(line, closed))
 
 
 def room_labels(m, name, prefix, scene):
-    """🏷️ The rooms of a floor plan as two texts each, the bilingual name above and the smaller area below, at the free place nearest the middle of the room; a room too small for its name carries its number, and the legend of the drawing names the numbered rooms."""
+    """🏷️ Every room of a floor plan with its name and, at 1:50 and 1:100, its area below: turned with its box and set inside its outline at the free place nearest its middle, clear of furniture and door swings."""
     L, bx = m.L, BX[name]
     mm = L / 1000.0
-    pad, step = 0.5 * mm, max(0.1, 0.9 * mm)
-    out, legend = [], []
-    for k, (en, de, s0, s1, t0, t1, sub) in enumerate(ROOMS[name]):
-        area = figure((s1 - s0) * (t1 - t0) - sub, "%.1f m²")
-        variants = [[(en, de, size), area + (size - 0.4,)] for size in ((1.8, 1.4) if L in (50, 100) else (1.4,))] + [[(str(k + 1), str(k + 1), 1.4)]]
-        pref = (s0 + (s1 - s0) * (0.22 if sub else 0.5), (t0 + t1) / 2)
-        cands = sorted(((s0 + i * step, t0 + j * step) for i in range(int((s1 - s0) / step) + 1) for j in range(int((t1 - t0) / step) + 1)), key=lambda c: (c[0] - pref[0]) ** 2 + (c[1] - pref[1]) ** 2)
-        done = False
-        for lines in variants:
-            for s, t in cands:
-                c = bx.w(s, t)
-                shapes, box = text_block("%sroom-%d" % (prefix, k), lines, c[0], c[1], L)
-                corners = [bx.local(x, y) for x, y in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3]))]
-                if all(s0 + pad <= ls <= s1 - pad and t0 + pad <= lt <= t1 - pad for ls, lt in corners) and scene.free(box, pad):
-                    out += shapes
-                    scene.reserve(box)
-                    done = True
+    pad, step = 0.4 * mm, max(0.1, 0.8 * mm)
+    out = []
+    furniture = [(ccw(bx.rect(*f[3:7])), True) for f in FIXTURES[name]] if L in (50, 100) else []
+    keep = furniture + ([(sh["points"], False) for sh in door_marks(m, name, prefix) if sh["kind"] == "poly"] if L in (50, 100) else [])
+    keep += [(list(section_a_line()), False), ([(SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5)], False)] if L <= MARKER_MAX_L else []
+    for room in ROOMS[name]:
+        pts, a = world_room(name, room)
+        xs, zs = [p[0] for p in pts], [p[1] for p in pts]
+        grid = [(min(xs) + i * step, min(zs) + j * step) for i in range(int((max(xs) - min(xs)) / step) + 1) for j in range(int((max(zs) - min(zs)) / step) + 1)]
+        grid = [p for p in grid if within(p, pts)]
+        heart = max(grid, key=lambda p: edge_distance(p, pts))
+        cands = sorted(grid, key=lambda p: math.dist(p, heart))
+        figure_ = figure(a, "%.1f m²")
+        sets = [[(room[1], room[2], size), figure_ + (1.8,)] for size in (2.5, 1.8)] if L in (50, 100) else [[(room[1], room[2], 2.5)], [(room[1], room[2], 1.8)]]
+        done = None
+        fine = [(min(xs) + i * 0.02, min(zs) + j * 0.02) for i in range(int((max(xs) - min(xs)) / 0.02) + 1) for j in range(int((max(zs) - min(zs)) / 0.02) + 1)]
+        for strict, spots, snug in ((True, cands, False), (False, cands, False), (False, None, False), (False, None, True)):
+            spots = spots or sorted((p for p in fine if within(p, pts)), key=lambda p: math.dist(p, heart))
+            for ang in (bx.ang, bx.ang + 90 if bx.ang <= 0 else bx.ang - 90):
+                for lines in sets:
+                    for c in spots:
+                        shapes, box = label("%sroom-%s" % (prefix, room[0]), lines, c, L, ang)
+                        trim = (box[2] - box[0]) * (1 - GLYPH_ADVANCE / TEXT_ASPECT) / 2 if snug else -pad
+                        corners = Scene.corners((box[0] + trim, box[1] - (0 if snug else pad), box[2] - trim, box[3] + (0 if snug else pad)), ang)
+                        if all(within(q, pts) for q in corners) and not any(meets(corners, line, closed) for line, closed in keep) and (not strict or scene.free(box, pad, ang)):
+                            done = (shapes if strict else [mask("%sroom-%s-mask" % (prefix, room[0]), corners, 213.0, "house")] + shapes, box, ang)
+                            break
+                    if done:
+                        break
+                if done:
                     break
             if done:
-                if len(lines) == 1:
-                    legend.append(("%d  %s  %s" % (k + 1, en, area[0]), "%d  %s  %s" % (k + 1, de, area[1]), 1.4))
                 break
-    return out, legend
+        if done is None and L not in (50, 100):
+            continue
+        if done is None:
+            done = label("%sroom-%s" % (prefix, room[0]), sets[-1], heart, L, bx.ang) + (bx.ang,)
+            print("NOFIT", name, room[0], L)
+        out += done[0]
+        scene.reserve(done[1], done[2])
+    return out
 
 
 def plan_level(m, name, prefix, scene):
-    """🎚️ The finished floor level of a storey, written once in its first room."""
+    """🎚️ The finished floor level of a storey, written once in the room its stair lands in: a small triangle standing on its tip with the figure beside it."""
     L, bx = m.L, BX[name]
-    en, de, s0, s1, t0, t1, sub = ROOMS[name][0]
-    pad = 0.5 * L / 1000.0
-    inside = lambda box: all(s0 + pad <= ls <= s1 - pad and t0 + pad <= lt <= t1 - pad for ls, lt in (bx.local(x, y) for x, y in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3]))))
+    mm = L / 1000.0
+    pts = world_room(name, next(r for r in ROOMS[name] if r[0] == STAIR_ROOM[name]))[0]
+    inside = lambda box: all(within(q, pts) for q in ((box[0] - 3 * mm, box[1]), (box[2], box[1]), (box[2], box[3]), (box[0] - 3 * mm, box[3])))
     lv = level_figure(bx.ffl - BX["ground"].ffl)
-    shapes = place(scene, prefix + "level", [lv + (1.4,)], bx.w(s0 + (s1 - s0) * (0.22 if sub else 0.5), t0 + 0.3 * (t1 - t0)), L, 3.0, keep=inside)
-    for sh in shapes:
-        sh["weight"] = "bold"
+    shapes = place(scene, prefix + "level", [lv + (1.8,)], centroid(pts), L, 4.0, keep=inside)
+    for sh in shapes[:1]:
+        x = sh["x"] - len(lv[0]) * TEXT_ASPECT * 1.8 * mm / 2 - 1.6 * mm
+        shapes = shapes + [stroke(prefix + "level-mark", [(x - 0.9 * mm, sh["y"] + 1.6 * mm), (x, sh["y"]), (x + 0.9 * mm, sh["y"] + 1.6 * mm)], z=230, closed=True, tone=0.0)]
+        scene.reserve((x - mm, sh["y"], x + mm, sh["y"] + 1.6 * mm))
     return shapes
 
 
-def plan_legend(m, name, prefix, scene, legend):
-    """📋️ The legend of the numbered rooms, set beside the storey box where the drawing is free."""
-    if not legend:
-        return []
-    foot = BX[name].foot(0)
-    x0, z0, x1, z1 = min(p[0] for p in foot) - 0.5, min(p[1] for p in foot) - 0.5, max(p[0] for p in foot) + 0.5, max(p[1] for p in foot) + 0.5
-    outside = lambda box: box[2] < x0 or box[0] > x1 or box[3] < z0 or box[1] > z1
-    return place(scene, prefix + "legend", legend, (x1 + 2.5, (z0 + z1) / 2), m.L, max(12.0, 0.07 * m.L), anchor="start", keep=outside)
+def partition_axes(name, side):
+    """📏️ Where the inner walls of a storey meet one of its outer walls: the positions of their axes along that wall."""
+    bx = BX[name]
+    face = {"S": bx.t[0] + WALL_T, "N": bx.t[1] - WALL_T, "W": bx.s[0] + WALL_T, "E": bx.s[1] - WALL_T}[side]
+    k = 1 if side in "SN" else 0
+    return sorted(bx.q_of(side, p0[1 - k], p0[1 - k])[0] for wid, frame, p0, p1, th, mat in WALLS[name] if frame == "box" and abs(p0[1 - k] - p1[1 - k]) < 1e-6 and min(abs(p0[k] - face), abs(p1[k] - face)) < 0.3)
 
 
 def dimension_chains(m, name, prefix, scene):
-    """📐️ The dimension chains of a floor plan in metres: per direction the side and the distance from the wall are chosen as near the wall as every figure stays free of lines; the figures are text that runs along its chain."""
+    """📐️ The dimension chains of a floor plan in metres, along one long and one short side of the box, each on the side where they cross less: the openings, the axes of the partitions and the overall length, the first chain 10 mm from the wall and the chains 7 mm apart, ticks of 1.5 mm at 45 degrees, figures of 1.8 mm over their chain; a figure too wide for its stretch stands one row higher."""
     L, bx = m.L, BX[name]
     mm = L / 1000.0
-    size = 1.4
-    h, pad, tick = size * mm, 0.4 * mm, 0.7 * mm
-    gap = h + 2.4 * mm
+    size = 1.8
+    h, pad, tick = size * mm, 0.4 * mm, 0.53 * mm
+    first, pitch = 10 * mm, 7 * mm
     ops = side_openings(bx)
     out = []
     for pi, pair in enumerate((("S", "N"), ("E", "W"))):
@@ -1895,186 +2805,240 @@ def dimension_chains(m, name, prefix, scene):
         for side in pair:
             o, d, n, length = bx.side(side)
             ang = turn(bx.ang + (0 if side in "SN" else 90))
-            up = (-math.sin(math.radians(ang)), math.cos(math.radians(ang)))
             pt = lambda q, off, o=o, d=d, n=n: bx.w(o[0] + q * d[0] - off * n[0], o[1] + q * d[1] - off * n[1])
-            stops = sorted(set([0.0, length] + [v for op in ops[side] for v in (op["q0"], op["q1"])]))
-            chains = ([stops] if L in (50, 100) and len(stops) > 2 else []) + [[0.0, length]]
-            for j in range(10):
-                off = 5 * mm + j * 2 * mm
-                figures, bad, cross = [], 0, 0
-                for ci, chain in enumerate(chains):
-                    oc = off + ci * gap
-                    cross += scene.crossings(pt(chain[0], oc), pt(chain[-1], oc))
-                    for i, (a, b) in enumerate(zip(chain[:-1], chain[1:])):
-                        en, de = figure(b - a)
-                        w = len(en) * TEXT_ASPECT * h
-                        if w + 2 * pad > b - a:
-                            continue
-                        room = (b - a - w - 2 * pad) / 2
-                        spots = [pt((a + b) / 2 + f * room, oc) for f in (0.0, -0.5, 0.5, -1.0, 1.0)]
-                        spots = [(c[0] + up[0] * (h / 2 + 0.6 * mm), c[1] + up[1] * (h / 2 + 0.6 * mm)) for c in spots]
-                        c = next((c for c in spots if scene.free((c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), pad, ang)), None)
-                        if c:
-                            figures.append((ci, i, en, de, c, (c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2)))
-                        else:
-                            bad += 1
-                cost = 1000 * bad + 0.2 * cross + 4 * j
-                if best is None or cost < best[0]:
-                    best = (cost, side, off, chains, figures, pt, ang)
-        cost, side, off, chains, figures, pt, ang = best
+            least = 4 * TEXT_ASPECT * h + 2 * pad
+            stops = sorted(set([0.0, length] + [v for op in ops[side] if op["kind"] != "loggia" for v in (op["q0"], op["q1"])]))
+            narrow = [b - a < least for a, b in zip(stops, stops[1:])]
+            stops = [v for i, v in enumerate(stops) if i in (0, len(stops) - 1) or not (narrow[i - 1] and narrow[i])]
+            axes = sorted(set([0.0, length] + partition_axes(name, side)))
+            chains = ([stops] if L in (50, 100) and len(stops) > 2 else []) + ([axes] if L != 500 and len(axes) > 2 else []) + [[0.0, length]]
+            cost = sum(scene.crossings(pt(c[0], first + ci * pitch), pt(c[-1], first + ci * pitch)) for ci, c in enumerate(chains))
+            if best is None or cost < best[0]:
+                best = (cost, chains, pt, ang)
+        cost, chains, pt, ang = best
+        up = (-math.sin(math.radians(ang)), math.cos(math.radians(ang)))
         base = "%sdim-%d" % (prefix, pi)
-        if not any(f[0] == len(chains) - 1 for f in figures):
-            out += clear_chain(m, name, base, scene, pi == 0)
-            continue
         strokes = []
         for ci, chain in enumerate(chains):
-            oc = off + ci * gap
-            strokes.append(stroke("%s-%d-line" % (base, ci), [pt(chain[0] - tick, oc), pt(chain[-1] + tick, oc)], z=235, tone=0.0))
-            for i, q in enumerate(chain):
-                strokes.append(stroke("%s-%d-tick-%d" % (base, ci, i), [pt(q - tick, oc - tick), pt(q + tick, oc + tick)], z=235, tone=0.0))
+            oc = first + ci * pitch
+            strokes.append(stroke("%s-%d-line" % (base, ci), [pt(chain[0] - 2 * tick, oc), pt(chain[-1] + 2 * tick, oc)], z=235, tone=0.0))
+            strokes += [stroke("%s-%d-tick-%d" % (base, ci, i), [pt(q - tick, oc - tick), pt(q + tick, oc + tick)], z=235, tone=0.0) for i, q in enumerate(chain)]
         for i, q in enumerate(chains[0]):
             ends = q in (chains[-1][0], chains[-1][-1])
-            strokes.append(stroke("%s-witness-%d" % (base, i), [pt(q, 1.5 * mm), pt(q, off + ((len(chains) - 1) * gap if ends else 0.0) + 1.0 * mm)], role="texture" if L in (50, 100) else "detail", z=234, tone=0.3))
+            strokes.append(stroke("%s-witness-%d" % (base, i), [pt(q, 2.0 * mm), pt(q, first + ((len(chains) - 1) * pitch if ends else 0.0) + 1.5 * mm)], z=234, tone=0.3))
         for st in strokes:
             scene.shape(st)
         out += strokes
-        for ci, i, en, de, c, box in figures:
-            x, y = baseline(c, h, ang)
-            out.append(text_shape("%s-%d-figure-%d" % (base, ci, i), x, y, en, de, size, rot=ang))
-            scene.reserve(box, ang)
+        for ci, chain in enumerate(chains):
+            for i, (a, b) in enumerate(zip(chain, chain[1:])):
+                en, de = figure(b - a)
+                w = len(en) * TEXT_ASPECT * h
+                lift = h / 2 + 0.6 * mm + (0.0 if w + 2 * pad <= b - a else h + 0.6 * mm)
+                c = pt((a + b) / 2, first + ci * pitch)
+                c = (c[0] + up[0] * lift, c[1] + up[1] * lift)
+                out.append(text_shape("%s-%d-figure-%d" % (base, ci, i), *baseline(c, h, ang), en, de, size, rot=ang))
+                scene.reserve((c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), ang)
     return out
 
 
-def clear_chain(m, name, base, scene, along):
-    """📏️ The clear dimension of the first room of a storey, drawn inside the room: the chain of a direction whose outside is cut ground on every side."""
-    L, bx = m.L, BX[name]
+def side_levels(scene, L):
+    """🔻️ The levels of a section or an elevation on its left side: per finished floor and for the roof edge a short line with a triangle standing on it and the height above the finished ground floor over it."""
     mm = L / 1000.0
-    size = 1.4
-    h, pad, tick = size * mm, 0.4 * mm, 0.7 * mm
-    en, de, s0, s1, t0, t1, sub = ROOMS[name][0]
-    ang = turn(bx.ang + (0 if along else 90))
-    d = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
-    up = (-d[1], d[0])
-    label = figure((s1 - s0) if along else (t1 - t0))
-    w = len(label[0]) * TEXT_ASPECT * h
-    best = None
-    for j in range(60):
-        o = 5 * mm + j * 2 * mm
-        a, b = (bx.w(s0, t0 + o), bx.w(s1, t0 + o)) if along else (bx.w(s0 + o, t0), bx.w(s0 + o, t1))
-        if (b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] < 0:
-            a, b = b, a
-        c = ((a[0] + b[0]) / 2 + up[0] * (h / 2 + 0.6 * mm), (a[1] + b[1]) / 2 + up[1] * (h / 2 + 0.6 * mm))
-        box = (c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2)
-        inner = ((a[0] + d[0] * 2 * tick, a[1] + d[1] * 2 * tick), (b[0] - d[0] * 2 * tick, b[1] - d[1] * 2 * tick))
-        if scene.free(box, pad, ang):
-            cost = scene.crossings(*inner) + 0.05 * j
-            if best is None or cost < best[0]:
-                best = (cost, a, b, c, box)
-    if best is None:
-        return []
-    cost, a, b, c, box = best
-    strokes = [stroke(base + "-clear-line", [a, b], z=235, tone=0.0)]
-    strokes += [stroke("%s-clear-tick-%d" % (base, i), [(q[0] - tick * (d[0] + up[0]), q[1] - tick * (d[1] + up[1])), (q[0] + tick * (d[0] + up[0]), q[1] + tick * (d[1] + up[1]))], z=235, tone=0.0) for i, q in enumerate((a, b))]
-    for st in strokes:
-        scene.shape(st)
-    scene.reserve(box, ang)
-    x, y = baseline(c, h, ang)
-    return strokes + [text_shape(base + "-clear-figure", x, y, label[0], label[1], size, rot=ang)]
+    h = 1.8 * mm
+    zero = BX["ground"].ffl
+    edge = min(min(g[0], g[2]) for g in scene.segs if g[4] < 1e8) - 4 * mm
+    out = []
+    for i, y in enumerate([BX[n].ffl for n in ORDER] + [BX["top"].top + PARAPET_H + CAP_T]):
+        en, de = level_figure(y - zero)
+        xa, xt = edge - 10 * mm, edge - 1.8 * mm
+        out += [stroke("level-%d-line" % i, [(xa, y), (edge, y)], z=230, tone=0.0, bone="site"), stroke("level-%d-mark" % i, [(xt - 0.9 * mm, y + 1.6 * mm), (xt, y), (xt + 0.9 * mm, y + 1.6 * mm)], z=230, closed=True, tone=0.0, bone="site"),
+                text_shape("level-%d-figure" % i, *baseline((xa + 3.4 * mm, y + 0.6 * mm + h / 2), h, 0.0), en, de, 1.8)]
+    return out
 
 
 def height_chain(m, view, scene, markers, reverse=False):
-    """🪜️ The heights of a section or an elevation beside the figure: a chain of the storey heights and one of the overall height with figures that run up the chain, and the level of every stop as text on its own level line; ±0.00 is the finished ground floor."""
+    """🪜️ The heights of a section or an elevation on its right side: a chain of the storey heights and one of the overall height, 7 mm apart, with figures of 1.8 mm that run up the chain."""
     L = m.L
     mm = L / 1000.0
-    size = 1.4
-    h, pad, tick = size * mm, 0.4 * mm, 0.7 * mm
-    gap = h + 2.4 * mm
-    zero = BX["ground"].ffl
+    size = 1.8
+    h, tick = size * mm, 0.53 * mm
     stops = [BX[n].ffl for n in ORDER] + [BX["top"].top + PARAPET_H + CAP_T]
-    edge = max(max(s[0], s[2]) for s in scene.segs if s[4] < 1e8)
-    if markers:
-        for y in stops[:-1]:
-            scene.reserve((edge, y + 1.0 - 3.5 * mm, edge + 32 * mm, y + 1.0 + 2.0 * mm))
-    texts = None
-    for k in range(40):
-        u = edge + (4 + k) * mm + gap + h
-        texts, ok = [], True
-        for ci, chain in enumerate((stops, [stops[0], stops[-1]])):
-            x = u - ci * gap
-            for i, (a, b) in enumerate(zip(chain[:-1], chain[1:])):
-                en, de = figure(b - a)
-                w = len(en) * TEXT_ASPECT * h
-                room = max(0.0, (b - a - w - 2 * pad) / 2)
-                spots = [(x - h / 2 - 0.6 * mm, (a + b) / 2 + f * room) for f in (0.0, -0.5, 0.5, -1.0, 1.0)]
-                c = next((c for c in spots if scene.free((c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), pad, 90.0)), None)
-                ok = ok and c is not None
-                if c:
-                    texts.append(("height-%d-figure-%d" % (ci, i), en, de, c, (c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), 90.0, "middle"))
-        for i, y in enumerate(stops):
-            en, de = level_figure(y - zero)
-            w = len(en) * TEXT_ASPECT * h
-            c = (u + 1.2 * mm + w / 2, y + 0.6 * mm + h / 2)
-            ok = ok and scene.free((c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), pad)
-            texts.append(("height-level-%d" % i, en, de, c, (c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2), 0.0, "middle"))
-        if ok:
-            break
+    edge = max(max(s[0], s[2]) for s in scene.segs if s[4] < 1e8) + ((34 if markers else 10) * mm)
     out = []
     for ci, chain in enumerate((stops, [stops[0], stops[-1]])):
-        x = u - ci * gap
-        out.append(stroke("height-%d-line" % ci, [(x, chain[0] - tick), (x, chain[-1] + tick)], z=235, tone=0.0, bone="site"))
-        for i, y in enumerate(chain):
-            out.append(stroke("height-%d-tick-%d" % (ci, i), [(x - tick, y - tick), (x + tick, y + tick)], z=235, tone=0.0, bone="site"))
-    for i, y in enumerate(stops):
-        out.append(stroke("height-level-line-%d" % i, [(u - 1.0 * mm, y), (u + 1.2 * mm + 5 * TEXT_ASPECT * h, y)], role="texture" if L in (50, 100) else "detail", z=234, tone=0.3, bone="site"))
-    for st in out:
-        scene.shape(st)
-    for tid, en, de, c, box, ang, anchor in texts:
-        x, y = baseline(c, h, -ang if reverse else ang)
-        out.append(text_shape(tid, x, y, en, de, size, rot=ang))
-        scene.reserve(box, ang)
+        x = edge + ci * 7 * mm
+        out.append(stroke("height-%d-line" % ci, [(x, chain[0] - 2 * tick), (x, chain[-1] + 2 * tick)], z=235, tone=0.0, bone="site"))
+        out += [stroke("height-%d-tick-%d" % (ci, i), [(x - tick, y - tick), (x + tick, y + tick)], z=235, tone=0.0, bone="site") for i, y in enumerate(chain)]
+        for i, (a, b) in enumerate(zip(chain, chain[1:])):
+            en, de = figure(b - a)
+            c = (x - h / 2 - 0.6 * mm, (a + b) / 2)
+            out.append(text_shape("height-%d-figure-%d" % (ci, i), *baseline(c, h, -90.0 if reverse else 90.0), en, de, size, rot=90.0))
     return out
 
 
-def outdoor_labels(m, scene, site):
+def outdoor_labels(m, scene, site, frame=None):
     """🌳️ The lettering of a roof plan or a site plan: the house name on a site plan, the roofs and outdoor places with their levels on a roof plan."""
     L = m.L
     zero = BX["ground"].ffl
     lv = lambda y: level_figure(y - zero)
-    name = 1.8 if L in (50, 100) else 1.4
+    name = 2.2
+    path = (13.5, (PATH_Z[0] + PATH_Z[1]) / 2)
     if site:
         items = [("house-name", ("Stacked Box House", "Haus aus gestapelten Boxen"), None, (PLOT_X[0] + 9.0, PLOT_Z[1] - 2.0), 14.0),
-                 ("roof", None, BX["top"].top + PARAPET_H + CAP_T, BX["top"].w(-2.0, 0.0), 4.0),
-                 ("terrace", None, TERRACE_Y, (8.6, -6.0), 5.0), ("entrance", None, 0.0, (14.5, (PATH_Z[0] + PATH_Z[1]) / 2), 5.0)]
+                 ("roof", None, BX["top"].top + PARAPET_H + CAP_T, BX["top"].w(-2.0, -0.6), 4.0),
+                 ("terrace", None, TERRACE_Y, (8.7, -8.0), 5.0), ("entrance", None, 0.0, path, 5.0)]
     else:
-        items = [("roof", ("Flat roof", "Flachdach"), BX["top"].top + PARAPET_H + CAP_T, BX["top"].w(-2.0, 0.0), 4.0),
-                 ("terrace-east", ("Roof terrace", "Dachterrasse"), BX["top"].ffl, BX["middle"].w(9.8, -0.2), 3.0),
-                 ("terrace-valley", ("Roof terrace", "Dachterrasse"), BX["middle"].ffl, BX["ground"].w(-5.6, -4.4), 3.0),
-                 ("veranda", ("Veranda", "Veranda"), DECK_TOP, (-4.6, -5.2), 2.5), ("pool", ("Pool", "Pool"), TERRACE_Y - POOL_FREEBOARD, ((POOL_X[0] + POOL_X[1]) / 2 - 1.0, (POOL_Z[0] + POOL_Z[1]) / 2), 2.0),
-                 ("terrace", ("Terrace", "Terrasse"), TERRACE_Y, (8.6, -6.0), 5.0), ("entrance", ("Entrance", "Eingang"), 0.0, (14.5, (PATH_Z[0] + PATH_Z[1]) / 2), 5.0)]
+        items = [("roof", ("Flat roof", "Flachdach"), BX["top"].top + PARAPET_H + CAP_T, BX["top"].w(-2.0, -0.6), 4.0),
+                 ("terrace-east", ("Roof terrace", "Dachterrasse"), BX["top"].ffl, BX["middle"].w(9.4, -0.9), 3.0),
+                 ("terrace-valley", ("Roof terrace", "Dachterrasse"), BX["middle"].ffl, BX["ground"].w(2.5, -6.2), 3.0),
+                 ("veranda", ("Veranda", "Veranda"), DECK_TOP, (-4.2, -6.2), 2.5), ("pool", ("Pool", "Pool"), TERRACE_Y - POOL_FREEBOARD, ((POOL_X[0] + POOL_X[1]) / 2, (POOL_Z[0] + POOL_Z[1]) / 2), 2.0),
+                 ("terrace", ("Garden", "Garten"), TERRACE_Y, (8.7, -8.0), 5.0), ("entrance", ("Forecourt", "Vorplatz"), 0.0, path, 5.0),
+                 ("kitchen-terrace", ("Terrace", "Terrasse"), 0.0, ((BASTION_X[0] + BASTION_X[1]) / 2, 1.0), 2.0)]
     feet = [BX[n].foot(0) for n in ORDER]
     open_air = lambda box: not any(scene.inside(p, [f]) for f in feet for p in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3]), ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)))
     out = []
     for tid, title, y, pref, reach in items:
-        lines = ([title + (name,)] if title else []) + ([lv(y) + (max(1.4, name - 0.4),)] if y is not None else [])
+        if frame and not (frame[0] + 1.0 < pref[0] < frame[2] - 1.0 and frame[1] + 1.0 < pref[1] < frame[3] - 1.0):
+            continue
+        lines = ([title + (name,)] if title else []) + ([lv(y) + (1.8,)] if y is not None else [])
         out += place(scene, "label-" + tid, lines, pref, L, reach, keep=None if tid in ("roof", "terrace-east", "terrace-valley", "house-name") else open_air)
     return out
 
 
-def north_mark(prefix, scene, L):
-    """🧭️ The north arrow with its letter, set at the free place nearest the north-east corner of the plot."""
+def north_mark(prefix, scene, L, corner):
+    """🧭️ The north arrow, the same on every plan: a circle of 8 mm at the top right of the sheet, one dart-shaped needle through its centre with its west half filled and the letter N outside the circle at the tip; north is up."""
     mm = L / 1000.0
-    size = 2.5 if L != 500 else 1.8
-    h, pad = size * mm, 0.5 * mm
-    shaft = max(2.4, 6 * mm)
-    cands = sorted(((PLOT_X[0] + 1.5 + 0.25 * i, PLOT_Z[0] + 2.0 + 0.25 * j) for i in range(4 * int(PLOT_X[1] - PLOT_X[0]) - 11) for j in range(4 * int(PLOT_Z[1] - PLOT_Z[0] - shaft) - 11 + (28 if L == 500 else 0))), key=lambda c: (c[0] - PLOT_X[1]) ** 2 + (c[1] - PLOT_Z[1]) ** 2)
-    letter = lambda x, z: (x - 0.4 * h, z - 0.5 * mm - h, x + 0.4 * h, z - 0.5 * mm)
-    spot = next(((x, z) for x, z in cands if scene.free((x - 0.5, z - 0.5 * mm - h, x + 0.5, z + shaft), pad)), None) or next(((x, z) for x, z in cands if scene.free(letter(x, z), pad)), cands[0])
-    x, z = spot
-    box = letter(x, z)
+    r, h = 4 * mm, 2.5 * mm
+    x, z = corner[0] - r - 3 * mm, corner[1] - r - h - 4 * mm
+    box = (x - r - mm, z - r - mm, x + r + mm, z + r + 2 * mm + h)
     scene.reserve(box)
-    scene.reserve((x - 0.5, z, x + 0.5, z + shaft))
-    return [stroke(prefix + "north-arrow", [(x, z), (x, z + shaft), (x - 0.45, z + shaft - 0.9), (x + 0.45, z + shaft - 0.9), (x, z + shaft)], z=220, tone=0.0, bone="site"),
-            text_shape(prefix + "north-letter", x, box[1] + 0.14 * h, "N", "N", size, bold=True)]
+    w, barb, notch = 0.5 * r, z - 0.85 * r, z - 0.55 * r
+    ring_ = [(x + r * math.cos(2 * math.pi * i / 32), z + r * math.sin(2 * math.pi * i / 32)) for i in range(32)]
+    return [mask(prefix + "north-mask", [(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])], 219.0),
+            stroke(prefix + "north-ring", ring_, z=220, closed=True, tone=0.0, bone="site"),
+            stroke(prefix + "north-needle", [(x, z + r), (x + w, barb), (x, notch), (x - w, barb)], z=220, closed=True, tone=0.0, bone="site"),
+            stroke(prefix + "north-half", [(x, z + r), (x - w, barb), (x, notch)], z=221, closed=True, tone=0.0, bone="site", filled=True),
+            text_shape(prefix + "north-letter", x, z + r + 1.0 * mm, "N", "N", 2.5, bold=True)]
+
+
+def door_marks(m, name, prefix):
+    """🚪️ Every hinged door of a floor plan standing open at a right angle: the leaf from its hinge on the face of the wall and the exact quarter circle its edge sweeps."""
+    bx = BX[name]
+    centres = {r[0]: centroid(world_room(name, r)[0]) for r in ROOMS[name]}
+    out = []
+    for did, hinge, close, into, th in swings(name):
+        h, c = bx.w(*hinge), bx.w(*close)
+        w = math.dist(h, c)
+        d = ((c[0] - h[0]) / w, (c[1] - h[1]) / w)
+        n = (-d[1], d[0])
+        if (centres[into][0] - h[0]) * n[0] + (centres[into][1] - h[1]) * n[1] < 0:
+            n = (-n[0], -n[1])
+        h = (h[0] + n[0] * th / 2, h[1] + n[1] * th / 2)
+        out.append(stroke("%s%s-leaf-open" % (prefix, did), [h, (h[0] + n[0] * w, h[1] + n[1] * w)], role="body" if m.L == 50 else "detail", z=210, tone=0.0))
+        arc = [(h[0] + w * (d[0] * math.cos(a) + n[0] * math.sin(a)), h[1] + w * (d[1] * math.cos(a) + n[1] * math.sin(a))) for a in (math.pi / 2 * i / 24 for i in range(25))]
+        out.append(stroke("%s%s-swing" % (prefix, did), arc, role="texture" if m.L in (50, 100) else "detail", z=210, tone=0.2))
+    inward = {"S": (0, 1), "N": (0, -1), "W": (1, 0), "E": (-1, 0)}
+    off = WALL_T / 2 + 3 * m.L / 1000.0
+    slides = [("outer-%d" % k, outer_line(bx, side, *((mull[0], mull[1]) if len(mull) > 1 else (a, mull[0]) if mull else (a, b))), inward[side]) for k, (side, a, b, sill, head, kind, mull, room, lkind) in enumerate(OPENINGS[name]) if lkind == "sliding"]
+    slides += [(did, (p, q), (-1, 0)) for did, kind, rooms, p, q, head, hinge, into in DOORS[name] if kind == "sliding"]
+    for sid, (p, q), n in slides if m.L in (50, 100) else []:
+        a, b = ((p[0] + n[0] * off + 0.25 * (q[0] - p[0]), p[1] + n[1] * off + 0.25 * (q[1] - p[1])), (p[0] + n[0] * off + 0.75 * (q[0] - p[0]), p[1] + n[1] * off + 0.75 * (q[1] - p[1])))
+        out += arrow("%s%s-slide" % (prefix, sid), bx.w(*a), bx.w(*b), m.L, 210.0)
+    return out
+
+
+def fixture_marks(m, name, prefix):
+    """🚿️ The drawing-only marks of the furniture: the bowls of toilets and basins, sink and hob of the kitchen run, the diagonal of a cupboard, the cross of a shower tray, the drum of a washer; at 1:100, where a piece is one block, also the lines of its parts."""
+    bx = BX[name]
+    out = []
+    oval = lambda sid, r, n=20: stroke(prefix + sid, [bx.w((r[0] + r[1]) / 2 + (r[1] - r[0]) / 2 * math.cos(2 * math.pi * i / n), (r[2] + r[3]) / 2 + (r[3] - r[2]) / 2 * math.sin(2 * math.pi * i / n)) for i in range(n)], role="texture", z=209, closed=True, tone=0.2)
+    box = lambda sid, r: stroke(prefix + sid, bx.rect(*r), role="texture", z=209, closed=True, tone=0.2)
+    grow = lambda r, d: (r[0] - d, r[1] + d, r[2] - d, r[3] + d)
+    for f in FIXTURES[name]:
+        fid, kind, room, s0, s1, t0, t1, h, mat = f
+        parts = {p[0]: p for p in fixture_parts(name, f)}
+        if m.L == 100:
+            out += [box("%s%s-line" % (fid, tag), p[1]) for tag, p in parts.items() if tag.startswith(("-back", "-arm", "-pillow", "-cistern"))]
+            out += [box(fid + "-inner", p[5]) for p in parts.values() if len(p) > 5]
+        if kind == "toilet":
+            out.append(oval(fid + "-oval", grow(parts["-bowl"][1], -0.04)))
+        elif kind == "basin":
+            out.append(oval(fid + "-oval", grow((s0, s1, t0, t1), -0.07)))
+        elif kind in ("wardrobe", "shelf"):
+            out.append(stroke("%s%s-diagonal" % (prefix, fid), [bx.w(s0, t0), bx.w(s1, t1)], role="texture", z=209, tone=0.2))
+        elif kind == "shower":
+            out += [stroke("%s%s-cross-%d" % (prefix, fid, i), [bx.w(*a), bx.w(*b)], role="texture", z=209, tone=0.2) for i, (a, b) in enumerate((((s0, t0), (s1, t1)), ((s0, t1), (s1, t0))))]
+        elif kind == "washer":
+            out.append(oval(fid + "-drum", grow((s0, s1, t0, t1), -0.12)))
+        elif fid == "kitchen-run":
+            out += [box("%s-sink-%d" % (fid, i), (s0 + 1.2 + 0.45 * i, s0 + 1.6 + 0.45 * i, t0 + 0.1, t1 - 0.12)) for i in range(2)]
+            out += [oval("%s-hob-%d" % (fid, i), (s0 + 3.05 + 0.3 * (i % 2), s0 + 3.25 + 0.3 * (i % 2), t0 + 0.07 + 0.26 * (i // 2), t0 + 0.27 + 0.26 * (i // 2)), 12) for i in range(4)]
+    return out
+
+
+def garden_stair_marks(m, prefix, below=1e9):
+    """🪜️ The garden stair beside the house in a plan: its risers and the arrow pointing up to the forecourt."""
+    rise, steps, under = garden_stair()
+    x0, x1 = GARDEN_STAIR_X
+    k = 1 if m.L in (50, 100) else 3
+    out = [stroke("%sgarden-stair-%d" % (prefix, i), [(x0, TERRACE_Z_HOUSE + i * GARDEN_STAIR_GOING), (x1, TERRACE_Z_HOUSE + i * GARDEN_STAIR_GOING)], role="detail", z=211, tone=0.15, bone="site") for i in range(0, GARDEN_STAIR_RISERS, k) if TERRACE_Y + i * rise < below]
+    out.append(stroke(prefix + "veranda-edge", [DECK_POLY[1], DECK_POLY[2]], role="detail", z=211, tone=0.15, bone="site"))
+    xm, top = (x0 + x1) / 2, PATH_Z[0]
+    r = m.L / 1000.0
+    out.append(stroke(prefix + "garden-stair-dot", [(xm + r * math.cos(2 * math.pi * i / 10), TERRACE_Z_HOUSE + r * math.sin(2 * math.pi * i / 10)) for i in range(10)], z=212, closed=True, tone=0.0, bone="site", filled=True))
+    out += arrow(prefix + "garden-stair-up", (xm, TERRACE_Z_HOUSE), (xm, top - 0.02), m.L)
+    if m.L in (50, 100):
+        out.append(text_shape(prefix + "garden-stair-word", *baseline((xm, TERRACE_Z_HOUSE - 2.5 * r), 1.8 * r, 0.0), "up", "auf", 1.8))
+    return out
+
+
+def plan_outdoors(m, name, prefix, scene):
+    """🌳️ The names and levels of the outdoor places a floor plan shows."""
+    L = m.L
+    lv = lambda y: level_figure(y - BX["ground"].ffl)
+    size = 2.2
+    items = {
+        "cellar": [("veranda", ("Veranda", "Veranda"), DECK_TOP, (-3.5, -4.3)), ("garden", ("Garden", "Garten"), TERRACE_Y, (8.3, -6.5))],
+        "ground": [("forecourt", ("Forecourt", "Vorplatz"), 0.0, (-3.0, 6.0)), ("kitchen-terrace", ("Terrace", "Terrasse"), 0.0, ((BASTION_X[0] + BASTION_X[1]) / 2, 1.0)), ("veranda", ("Veranda", "Veranda"), DECK_TOP, (-3.5, -6.2))],
+        "middle": [("roof-terrace", ("Roof terrace", "Dachterrasse"), BX["middle"].ffl, BX["ground"].w(2.5, -6.0))],
+        "top": [("roof-terrace", ("Roof terrace", "Dachterrasse"), BX["top"].ffl, BX["middle"].w(9.3, -0.9))],
+    }[name]
+    feet = [BX[name].foot(0)]
+    open_air = lambda box: not any(scene.inside(p, feet) for p in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])))
+    out = []
+    for tid, title, y, pref in items:
+        out += place(scene, "%souter-%s" % (prefix, tid), [title + (size,), lv(y) + (1.8,)], pref, L, 3.0, keep=open_air)
+    return out
+
+
+def stair_marks(m, name, prefix):
+    """🪜️ The stair of a floor plan drawn from its numbers: one walking line from the dot at the lowest riser over the half landing to the arrow at the highest riser with the word at the dot, one break line across the first flight where the plan cuts it, the risers above the cut dashed where no flight shows below them, and the handrails. The top storey shows the stair that arrives."""
+    L, g = m.L, BX["ground"]
+    mm = L / 1000.0
+    k = 1 if L in (50, 100) else 3
+    mouth, turn_ = STAIR_S[1], STAIR_S[0] + STAIR_TURN
+    ta, tb = (STAIR_T[0], STAIR_T[0] + LANE_W), (STAIR_T[1] - LANE_W, STAIR_T[1])
+    top = name == "top"
+    nb = stair_steps(ORDER[ORDER.index(name) - 1] if top else name)[0] - STAIR_FIRST
+    cut = STAIR_FIRST - 2.5
+    line = lambda sid, a, b, solid=True: stroke(prefix + sid, [g.w(*a), g.w(*b)], role="detail", z=211, tone=0.15) if solid else dashes(prefix + sid, [g.w(*a), g.w(*b)], L, z=211)
+    out = [line("stair-a-%d" % i, (mouth - i * STAIR_GOING, ta[0]), (mouth - i * STAIR_GOING, ta[1]), top or i < cut) for i in range(0, STAIR_FIRST, k)]
+    out += [line("stair-b-%d" % i, (turn_ + i * STAIR_GOING, tb[0]), (turn_ + i * STAIR_GOING, tb[1]), name != "cellar") for i in range(0, nb, k)]
+    mid = ((ta[0] + ta[1]) / 2, (tb[0] + tb[1]) / 2)
+    if not top:
+        sc = mouth - cut * STAIR_GOING
+        out.append(stroke(prefix + "stair-break", [g.w(sc + 0.14, ta[0]), g.w(sc + 0.03, mid[0] - 0.1), g.w(sc + 0.1, mid[0] - 0.03), g.w(sc - 0.1, mid[0] + 0.03), g.w(sc - 0.03, mid[0] + 0.1), g.w(sc - 0.14, ta[1])], role="detail", z=212, tone=0.0))
+    way = [g.w(mouth, mid[0]), g.w(turn_ - STAIR_TURN / 2, mid[0]), g.w(turn_ - STAIR_TURN / 2, mid[1])]
+    out.append(stroke(prefix + "stair-way", way, z=212, tone=0.0))
+    out += arrow(prefix + "stair-up", way[-1], g.w(mouth - 0.03, mid[1]), L)
+    c = g.w(mouth, mid[0])
+    out.append(stroke(prefix + "stair-dot", [(c[0] + mm * math.cos(2 * math.pi * i / 10), c[1] + mm * math.sin(2 * math.pi * i / 10)) for i in range(10)], z=212, closed=True, tone=0.0, filled=True))
+    if L != 500:
+        w = 3 * TEXT_ASPECT * 1.8 * mm
+        out.append(text_shape(prefix + "stair-up-word", *baseline((c[0] + 2 * mm + w / 2, c[1] + 2.2 * mm), 1.8 * mm, 0.0), "up", "auf", 1.8))
+    if L in (50, 100):
+        out += [stroke("%sstair-handrail-%d" % (prefix, i), [g.w(mouth, t), g.w(turn_, t)], role="texture", z=211, tone=0.2) for i, t in enumerate((ta[0] + 0.06, tb[1] - 0.06))]
+    return out
 
 
 def deck_joints(geo, boxes, L):
@@ -2112,106 +3076,67 @@ def deck_joints(geo, boxes, L):
     return out
 
 
-def plan_annotations(m, name, prefix, scene):
-    """🧭️ The drawing-only marks of a floor plan: door swings, the stair arrow, the outline of the box above, the north arrow, the room names and the dimension chains; the depiction draws the section markers."""
+def plan_annotations(m, name, prefix, scene, crop):
+    """🧭️ The drawing-only marks of a floor plan: doors standing open, the stair, the dashed outline of the box above where it sails over the open air, the room names with their areas, the level, the dimension chains on two sides and the north arrow; the depiction draws the section markers."""
+    L, bx = m.L, BX[name]
     out = []
-    bx = BX[name]
-    for k, (axis, c, a, b, doors) in enumerate(PARTITIONS[name]):
-        for j, (d0, d1) in enumerate(doors):
-            w = d1 - d0
-            if axis == "s":
-                hinge, tip, closed_end = bx.w(d0, c), bx.w(d0, c + w), bx.w(d1, c)
-            else:
-                hinge, tip, closed_end = bx.w(c, d0), bx.w(c + w, d0), bx.w(c, d1)
-            out.append(stroke("%sdoor-%d-%d-leaf" % (prefix, k, j), [hinge, tip], z=210))
-            a0 = math.atan2(closed_end[1] - hinge[1], closed_end[0] - hinge[0])
-            a1 = math.atan2(tip[1] - hinge[1], tip[0] - hinge[0])
-            da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-            arc = [(hinge[0] + w * math.cos(a0 + da * i / 8), hinge[1] + w * math.sin(a0 + da * i / 8)) for i in range(9)]
-            out.append(stroke("%sdoor-%d-%d-swing" % (prefix, k, j), arc, role="texture" if m.L == 50 else "detail", z=210))
+    if L != 500:
+        out += stair_marks(m, name, prefix)
+        if L != 200:
+            out += door_marks(m, name, prefix) + fixture_marks(m, name, prefix)
+    if name in ("cellar", "ground") and L != 500:
+        out += garden_stair_marks(m, prefix, BX[name].ffl + PLAN_CUT)
     if name != "top":
-        x0 = PIVOT[0] + STAIR_START
-        xl = x0 + 8 * STAIR_GOING
-        za = PIVOT[1] + STAIR_CORE[2] + FLIGHT_W / 2
-        zb = PIVOT[1] + STAIR_CORE[3] - FLIGHT_W / 2
-        out.append(stroke(prefix + "stair-arrow", [(x0, za), (xl + 0.5, za), (xl + 0.5, zb), (x0 + 0.3, zb)], z=211))
-        out.append(stroke(prefix + "stair-arrow-head", [(x0 + 0.6, zb + 0.15), (x0 + 0.3, zb), (x0 + 0.6, zb - 0.15)], z=211))
         up = BX[ORDER[ORDER.index(name) + 1]]
-        out.append(stroke(prefix + "outline-above", up.foot(0), z=205, closed=True, tone=0.45))
+        runs = outside_runs(up.foot(0), bx.foot(0))
+        for i, run in enumerate(runs):
+            out.append(dashes("%soutline-above-%d" % (prefix, i), run, L, tone=0.35))
     for st in out:
         scene.shape(st)
-    labels, legend = room_labels(m, name, prefix, scene)
-    out += labels + plan_level(m, name, prefix, scene)
+    out += north_mark(prefix, scene, L, (crop[2], crop[3]))
+    if L != 500:
+        out += room_labels(m, name, prefix, scene) + plan_level(m, name, prefix, scene) + plan_outdoors(m, name, prefix, scene)
     out += dimension_chains(m, name, prefix, scene)
-    out += north_mark(prefix, scene, m.L)
-    out += plan_legend(m, name, prefix, scene, legend)
     return out
 
 
-def contours(prefix, step):
-    """⛰️ Contour lines of the natural slope outside the levelled terrace and the house."""
+def contours(prefix, step, crop=None, below=1e9, over=()):
+    """⛰️ Contour lines of the lawn: on the natural slope above the forecourt and below the garden terrace and on the planted banks beside the house."""
     out = []
+    level = max([sh["z"] for sh in over if sh.get("material") == "lawn"] + [1.0]) + 0.005
     daylight = Z_ENTRANCE + TERRACE_Y / SLOPE
+    x_e = BX["ground"].w(BX["ground"].s[1], 0)[0]
+    banks = [(PLOT_X[0], BASTION_X[0] - BASTION_WALL), (x_e + SPLASH_W, GARDEN_STAIR_X[0] - STRING_W), (GARDEN_STAIR_X[1] + STRING_W, PLOT_X[1])]
     y = math.ceil(ground_y(PLOT_Z[0]) / step) * step
     k = 0
-    while y <= ground_y(PLOT_Z[1]) + 1e-9:
+    while y <= min(ground_y(PLOT_Z[1]), below) + 1e-9:
         z = Z_ENTRANCE + y / SLOPE
-        segs = [(PLOT_X[0], PLOT_X[1])]
-        if daylight < z < TERRACE_Z_HOUSE + RETAIN_T:
-            segs = [(PLOT_X[0], TERRACE_X[0] - RETAIN_T), (TERRACE_X[1] + RETAIN_T, PLOT_X[1])]
-        elif TERRACE_Z_HOUSE + RETAIN_T <= z < Z_ENTRANCE:
-            segs = [(PLOT_X[0], -7.0), (7.0, PLOT_X[1])]
-        elif PATH_Z[0] <= z <= PATH_Z[1]:
-            segs = [(PLOT_X[0], PATH_X[0])]
-        for i, (a, b) in enumerate(segs):
-            out.append(stroke("%scontour-%d-%d" % (prefix, k, i), [(a, z), (b, z)], bone="site", z=150, tone=0.4))
+        lines = [(z, [(PLOT_X[0], PLOT_X[1])])] if z < daylight - 1e-6 or z > PATH_Z[1] + KERB_W + 1e-6 else []
+        if TERRACE_Y + 1e-6 < y < -1e-6:
+            lines.append((PATH_Z[0] + y / TERRACE_Y * (TERRACE_Z_HOUSE - PATH_Z[0]), banks))
+        for z, segs in lines:
+            for i, (a, b) in enumerate(segs):
+                if crop:
+                    a, b = max(a, crop[0]), min(b, crop[2])
+                    if b - a < 1e-6 or not crop[1] <= z <= crop[3]:
+                        continue
+                out.append(stroke("%scontour-%d-%d" % (prefix, k, i), [(a, z), (b, z)], bone="site", z=level, tone=0.4))
+            k += 1
         y += step
-        k += 1
     return out
 
 
-def level_marks(m, view, scene, cutplane, ang=0.0):
-    """📏️ The finished levels of a section as text over a mark that stands on the level it names: inside the cut storey where it touches no line, smaller where the storey is crowded, otherwise beside the house on a level line of its own; ±0.00 is the finished ground floor."""
-    L = m.L
-    mm = L / 1000.0
-    t, pad = 1.4 * mm, 0.4 * mm
-    zero = BX["ground"].ffl
-    ui = 0 if view == "elevation" else 1
-    out = []
-    for name, y, bx in [(n, BX[n].ffl, BX[n]) for n in ORDER] + [("roof", BX["top"].top + PARAPET_H + CAP_T, BX["top"])]:
-        foot = [turned(q, ang) for q in bx.foot(WALL_T + 0.1)]
-        spans = crossings(foot, 1 - ui, cutplane) or [(min(p[ui] for p in foot), max(p[ui] for p in foot))]
-        en, de = level_figure(y - zero)
-        base = y + t + 0.6 * mm
-        spot = None
-        for size in ((1.8, 1.4) if L != 200 else (1.4,)):
-            h = size * mm
-            w = len(en) * TEXT_ASPECT * h
-            box = lambda u: (u - w / 2, y + 0.9 * mm, u + w / 2, base + 0.8 * h)
-            inner = [lo + w / 2 + pad + 0.1 * k for lo, hi in spans for k in range(int(max(0.0, hi - lo - w - 2 * pad) / 0.1) + 1)]
-            spot = next(((u, False) for u in inner if scene.free(box(u), pad)), None)
-            if spot:
-                break
-        if spot is None:
-            lo, hi = min(turned(p, ang)[ui] for p in bx.foot(0)), max(turned(p, ang)[ui] for p in bx.foot(0))
-            outer = [v for k in range(4, 60) for v in (lo - 0.1 * k - w / 2, hi + 0.1 * k + w / 2)]
-            spot = next(((u, True) for u in outer if scene.free((u - w / 2 - 0.3, y - 0.3 * mm, u + w / 2 + 0.3, base + 0.8 * h), pad)), None)
-        if spot is None:
-            continue
-        u, lined = spot
-        marks = [stroke("level-%s" % name, [(u, y), (u - t / 2, y + 0.8 * t), (u + t / 2, y + 0.8 * t)], z=230, tone=0.0, closed=True)]
-        if lined:
-            marks.append(stroke("level-%s-line" % name, [(u - w / 2 - 0.3, y), (u + w / 2 + 0.3, y)], z=230, tone=0.0))
-        for mark in marks:
-            scene.shape(mark)
-        scene.reserve((u - w / 2, base - 0.2 * h, u + w / 2, base + 0.8 * h))
-        out += marks + [text_shape("level-%s-figure" % name, u, base, en, de, size)]
-    return out
+PLAN_CUT = 1.6
+def house_crop():
+    """🖼️ The frame of the floor plans: three metres around everything the house covers, the same on every storey so that the plans lie over each other."""
+    pts = [p for n in ORDER for p in BX[n].foot(0)]
+    return (min(p[0] for p in pts) - 3.0, min(min(p[1] for p in pts) - 3.0, min(p[1] for p in DECK_POLY) - 1.2), max(p[0] for p in pts) + 3.0, max(p[1] for p in pts) + 3.0)
 
 
 def drawings_json(m, hatches):
     L = m.L
     out = []
+    crop = house_crop()
 
     def drawing(did, kind, en, de, viewpoint, facing, geometry, section=None, storey=None):
         d = dict(id=did, kind=kind, title=T(en, de), viewpoint=viewpoint, facing=facing)
@@ -2223,36 +3148,37 @@ def drawings_json(m, hatches):
         out.append(d)
 
     def site_plan():
-        geo = plan_shapes(m, deck=L == 50) + contours("", 0.5)
+        frame = None if L == 500 else crop
+        geo = plan_shapes(m, deck=L == 50, crop=frame)
+        geo += contours("", 0.5, frame, over=geo)
         scene = Scene(geo, "plan")
         if L <= MARKER_MAX_L:
             scene.seg(*section_a_line())
             scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
-        geo += outdoor_labels(m, scene, L == 500) + north_mark("", scene, L)
+        geo += north_mark("", scene, L, (frame[2], frame[3]) if frame else (PLOT_X[1], PLOT_Z[1]))
+        geo += outdoor_labels(m, scene, L == 500, frame)
         return geo + (deck_joints(geo, scene.boxes, L) if L == 50 else [])
 
     def section(view, plane, ang=0.0):
         geo = view_shapes(m, view, False, plane, hatches, True, ang=ang)
         scene = Scene(geo, view, ang)
-        x0, x1 = min(min(g[0], g[2]) for g in scene.segs) - 0.032 * L, max(max(g[0], g[2]) for g in scene.segs) + 0.032 * L
-        for name in ORDER if L != 500 else []:
-            scene.seg((x0, BX[name].ffl + 1.0), (x1, BX[name].ffl + 1.0))
-        return geo + level_marks(m, view, scene, plane, ang) + height_chain(m, view, scene, L != 500)
+        return geo + side_levels(scene, L) + height_chain(m, view, scene, L != 500)
 
-    def elevation(view, reverse):
-        geo = view_shapes(m, view, reverse)
-        return geo + height_chain(m, view, Scene(geo, view), False, reverse)
+    def elevation(view, reverse, ground_cut=None):
+        geo = view_shapes(m, view, reverse, ground_cut=ground_cut, hatches=hatches, drawing=True)
+        scene = Scene(geo, view)
+        return geo + side_levels(scene, L) + height_chain(m, view, scene, False, reverse)
 
     for name in ORDER:
-        cut = BX[name].ffl + 1.0
-        pre = ""
-        geo = plan_shapes(m, cut, hatches, name, pre, deck=True)
+        cut = BX[name].ffl + PLAN_CUT
+        geo = plan_shapes(m, cut, hatches, name, "", deck=True, crop=crop)
+        geo += contours("", 0.5, crop, cut - 0.01, geo)
         scene = Scene(geo, "plan")
         if L <= MARKER_MAX_L:
             scene.seg(*section_a_line())
             scene.seg((SECTION_B_X, PLOT_Z[0] - 5), (SECTION_B_X, PLOT_Z[1] + 5))
-        geo += plan_annotations(m, name, pre, scene)
-        if L == 50:
+        geo += plan_annotations(m, name, "", scene, crop)
+        if L == 50 and name in ("cellar", "ground"):
             geo += deck_joints(geo, scene.boxes, L)
         drawing("%s-plan" % STOREY_ID[name], "floor-plan", "%s plan" % STOREY_TITLE[name]["en"], "Grundriss %s" % STOREY_TITLE[name]["de"], "plan", "forward", geo,
                 section=dict(plane=r4(cut), label=STOREY_TITLE[name], retained="far"), storey=STOREY_ID[name])
@@ -2260,35 +3186,33 @@ def drawings_json(m, hatches):
         drawing("site-plan", "site-plan", "Site plan", "Lageplan", "plan", "forward", site_plan())
     else:
         drawing("roof-plan", "roof-plan", "Roof plan", "Dachaufsicht", "plan", "forward", site_plan())
-    drawing("section-a", "section", "Longitudinal section A-A", "Längsschnitt A-A", "elevation", "forward", section("elevation", SECTION_A_D, SECTION_A_ANG), section=dict(plane=SECTION_A_D, angleDeg=SECTION_A_ANG, label=T("A-A", "A-A"), retained="far"))
-    drawing("section-b", "section", "Cross section B-B", "Querschnitt B-B", "front", "forward", section("front", SECTION_B_X), section=dict(plane=SECTION_B_X, label=T("B-B", "B-B"), retained="far"))
-    drawing("elevation-south", "elevation", "South elevation (valley side)", "Ansicht Süd (Talseite)", "elevation", "forward", elevation("elevation", False))
-    drawing("elevation-north", "elevation", "North elevation (hill side)", "Ansicht Nord (Bergseite)", "elevation", "reverse", elevation("elevation", True))
-    drawing("elevation-east", "elevation", "East elevation", "Ansicht Ost", "front", "forward", elevation("front", False))
-    drawing("elevation-west", "elevation", "West elevation", "Ansicht West", "front", "reverse", elevation("front", True))
+    drawing("section-a", "section", "Section A-A", "Schnitt A-A", "elevation", "forward", section("elevation", SECTION_A_D, SECTION_A_ANG), section=dict(plane=SECTION_A_D, angleDeg=SECTION_A_ANG, label=T("A-A", "A-A"), retained="far"))
+    drawing("section-b", "section", "Section B-B", "Schnitt B-B", "front", "forward", section("front", SECTION_B_X), section=dict(plane=SECTION_B_X, label=T("B-B", "B-B"), retained="far"))
+    drawing("elevation-south", "elevation", "South elevation (valley)", "Ansicht Süd (Talseite)", "elevation", "forward", elevation("elevation", False, POOL_Z[1] + POOL_WALL + 0.1))
+    drawing("elevation-north", "elevation", "North elevation (hill side)", "Ansicht Nord (Bergseite)", "elevation", "reverse", elevation("elevation", True, PATH_Z[1] - 0.5))
+    drawing("elevation-east", "elevation", "East elevation", "Ansicht Ost", "front", "forward", elevation("front", False, GARDEN_STAIR_X[1] + 0.3))
+    drawing("elevation-west", "elevation", "West elevation", "Ansicht West", "front", "reverse", elevation("front", True, BASTION_X[0] - 0.5))
     return out
 
 
 DECISIONS = {
-    50: ("At 1:50 the house is built as it is built: every wall with render, mineral wool and concrete, every opening with its frame, mullions and triple glazing, every stair tread, every board of the veranda.", "Bei 1:50 ist das Haus gebaut, wie es gebaut wird: jede Wand mit Putz, Mineralwolle und Beton, jede Öffnung mit Rahmen, Pfosten und Dreifachverglasung, jede Treppenstufe, jede Diele der Veranda."),
-    100: ("At 1:100 the render joins the insulation, the veranda is one deck on its bearers, the roof terraces are one layer of pavers; frames, glazing, treads, partitions and the main fittings stay.", "Bei 1:100 geht der Putz in der Dämmung auf, die Veranda ist ein Deck auf seinen Lagerhölzern, die Dachterrassen sind eine Plattenlage; Rahmen, Verglasung, Stufen, Trennwände und die wichtigsten Einbauten bleiben."),
-    200: ("At 1:200 every wall is one solid poché of 400 mm, the openings hold their glass without frames, the stair has three risers to a step, the veranda is one block, fittings are left out.", "Bei 1:200 ist jede Wand eine massive Poché von 400 mm, die Öffnungen tragen ihr Glas ohne Rahmen, die Treppe fasst drei Steigungen zu einer Stufe, die Veranda ist ein Block, Einbauten entfallen."),
+    50: ("At 1:50 the house is built as it is built: every wall is one slab per layer (render, mineral wool, concrete) with its openings cut out, every opening has frame, mullions, sill and triple glazing, every door its leaf and frame, every stair tread and handrail, every piece of furniture and every board of the veranda.", "Bei 1:50 ist das Haus gebaut, wie es gebaut wird: jede Wand ist je Schicht (Putz, Mineralwolle, Beton) eine Scheibe mit ausgeschnittenen Öffnungen, jede Öffnung hat Rahmen, Pfosten, Fensterbank und Dreifachverglasung, jede Tür Blatt und Zarge, jede Treppenstufe und jeder Handlauf, jedes Möbel und jede Diele der Veranda."),
+    100: ("At 1:100 the render joins the insulation, the door frames join the leaves, the veranda is one deck on its bearers, the roof terraces are one layer of pavers; frames, glazing, treads, handrails, partitions and furniture stay.", "Bei 1:100 geht der Putz in der Dämmung auf, die Zargen gehen im Türblatt auf, die Veranda ist ein Deck auf seinen Lagerhölzern, die Dachterrassen sind eine Plattenlage; Rahmen, Verglasung, Stufen, Handläufe, Trennwände und Möbel bleiben."),
+    200: ("At 1:200 every wall is one solid slab of 400 mm with its openings, the openings hold their glass without frames, the stair has three risers to a step, the veranda is one block; partitions stay, door leaves and furniture are left out.", "Bei 1:200 ist jede Wand eine massive Scheibe von 400 mm mit ihren Öffnungen, die Öffnungen tragen ihr Glas ohne Rahmen, die Treppe fasst drei Steigungen zu einer Stufe, die Veranda ist ein Block; Trennwände bleiben, Türblätter und Möbel entfallen."),
     500: ("At 1:500 each storey is one massing box between its floor and roof plates with the glazed fronts as recesses 300 mm deep; the pipes are single strokes at their true diameter, the interior is not modelled.", "Bei 1:500 ist jedes Geschoss eine Baumasse zwischen Boden- und Dachplatte mit den verglasten Fronten als 300 mm tiefen Rücksprüngen; die Rohre sind einzelne Striche in wahrem Durchmesser, das Innere ist nicht modelliert."),
 }
-
-
 def decisions_json(L):
     en, de = DECISIONS[L]
     return dict(
-        silhouette=T("Three boxes turned 15 degrees against each other about one stair, on a slope falling 15 % towards the valley (south). The side elevation is the south elevation seen from the valley, the front elevation the east elevation, the plan the roof plan with the plot. " + en,
-                     "Drei um je 15 Grad gegeneinander um eine Treppe gedrehte Boxen an einem mit 15 % nach Süden zum Tal fallenden Hang. Die Seitenansicht ist die Südansicht vom Tal, die Vorderansicht die Ostansicht, die Draufsicht die Dachaufsicht mit dem Grundstück. " + de),
-        retained=T("The cantilevers, the violet pipes at their true diameter, the glazed box ends, the pool, the veranda with its 15 degree edge and the cut terrace of the garden level.", "Die Auskragungen, die violetten Rohre in wahrem Durchmesser, die verglasten Boxenenden, der Pool, die Veranda mit ihrer 15-Grad-Kante und die eingeschnittene Terrasse des Gartengeschosses."),
+        silhouette=T("Three boxes turned 15 degrees against each other about one stair core, on a slope falling 15 % towards the valley (south). The side elevation is the south elevation seen from the valley, the front elevation the east elevation, the plan the roof plan with the plot. " + en,
+                     "Drei um je 15 Grad gegeneinander um einen Treppenkern gedrehte Boxen an einem mit 15 % nach Süden zum Tal fallenden Hang. Die Seitenansicht ist die Südansicht vom Tal, die Vorderansicht die Ostansicht, die Draufsicht die Dachaufsicht mit dem Grundstück. " + de),
+        retained=T("The cantilevers, the violet pipes at their true diameter, the glazed box ends, the five tiny windows in each bridge wall, the pool, the veranda with its 15 degree edge, the garden terrace and the planted banks beside the house.", "Die Auskragungen, die violetten Rohre in wahrem Durchmesser, die verglasten Boxenenden, die fünf winzigen Fenster in jeder Brückenwand, der Pool, die Veranda mit ihrer 15-Grad-Kante, die Gartenterrasse und die bepflanzten Böschungen neben dem Haus."),
         merged=T(en, de),
-        omitted=T("Door leaves inside (drawn as swing arcs in the plans only), stair balustrades, roof drainage, lighting and loose furniture.", "Innentürblätter (nur als Aufschlagbögen in den Grundrissen), Treppengeländer, Dachentwässerung, Leuchten und lose Möbel."),
-        thinElements=T("Pipes are lofts of 168.3 and 88.9 mm, declared slender; the railing glass of 20 mm is a declared sheet where it falls below the feature.", "Rohre sind Lofts von 168,3 und 88,9 mm, als schlank deklariert; das Geländerglas von 20 mm ist als Scheibe deklariert, wo es unter die Merkmalsgrösse fällt."),
-        hatching=T("Cut concrete is hatched at 45 degrees, cut insulation cross-hatched, cut ground hatched against it; from 1:200 cut parts are solid tones.", "Geschnittener Beton ist unter 45 Grad schraffiert, geschnittene Dämmung kreuzschraffiert, geschnittenes Erdreich gegenläufig; ab 1:200 sind Schnittflächen Volltöne."),
+        omitted=T("Roof drainage, lighting, switches, door handles, kitchen appliances inside the runs, loose objects.", "Dachentwässerung, Leuchten, Schalter, Türdrücker, Küchengeräte in den Zeilen, lose Gegenstände."),
+        thinElements=T("Pipes are lofts of 168.3 and 88.9 mm, handrails lofts of 42 mm, declared slender; the railing glass of 20 mm is a declared sheet where it falls below the feature.", "Rohre sind Lofts von 168,3 und 88,9 mm, Handläufe Lofts von 42 mm, als schlank deklariert; das Geländerglas von 20 mm ist als Scheibe deklariert, wo es unter die Merkmalsgrösse fällt."),
+        hatching=T("Cut concrete is hatched at 45 degrees and drawn as one face per storey, cut insulation cross-hatched, cut ground hatched against it as one face; from 1:200 cut parts are solid tones.", "Geschnittener Beton ist unter 45 Grad schraffiert und je Geschoss als eine Fläche gezeichnet, geschnittene Dämmung kreuzschraffiert, geschnittenes Erdreich gegenläufig als eine Fläche; ab 1:200 sind Schnittflächen Volltöne."),
         styles=T("Realistic only.", "Nur realistisch."),
-        overlays=T("Section markers A-A and B-B, north arrow, contour lines every 0.5 m, level marks at every finished floor, door swings and the stair arrow are drawing-only strokes.", "Schnittmarken A-A und B-B, Nordpfeil, Höhenlinien alle 0,5 m, Höhenkoten an jedem Fertigfussboden, Türaufschläge und der Treppenpfeil sind reine Zeichnungsstriche."),
+        overlays=T("Section markers A-A and B-B, north arrow, contour lines every 0.5 m, level marks at every finished floor, dimension chains, the open door leaves with their quarter circles, the stair risers with break line and arrows and the dashed outline of the box above are drawing-only strokes.", "Schnittmarken A-A und B-B, Nordpfeil, Höhenlinien alle 0,5 m, Höhenkoten an jedem Fertigfussboden, Masskette, die offenen Türblätter mit ihren Viertelkreisen, die Treppensteigungen mit Bruchlinie und Pfeilen und der gestrichelte Umriss der Box darüber sind reine Zeichnungsstriche."),
     )
 
 
@@ -2296,13 +3220,12 @@ def facts(models, frames, masses):
     """🧮️ The numbers of the report: rooms, stair, cantilevers with their hand calculation."""
     f = {"rooms": {}, "stair": {}, "cantilevers": {}, "counts": {}}
     for name in ORDER:
-        f["rooms"][name] = [dict(en=en, de=de, areaM2=round((s1 - s0) * (t1 - t0) - sub, 1)) for en, de, s0, s1, t0, t1, sub in ROOMS[name]]
+        f["rooms"][name] = [dict(id=r[0], en=r[1], de=r[2], use=r[3], areaM2=world_room(name, r)[1]) for r in ROOMS[name]]
     for name in ORDER[:-1]:
-        rise = BX[ORDER[ORDER.index(name) + 1]].ffl - BX[name].ffl
-        n = round(rise / 0.172)
-        f["stair"][name] = dict(risers=n, riseM=round(rise / n, 4), goingM=STAIR_GOING, stepRule=round(2 * rise / n + STAIR_GOING, 3))
+        n, rise = stair_steps(name)
+        f["stair"][name] = dict(risers=n, riseM=round(rise, 4), goingM=STAIR_GOING, stepRule=round(2 * rise + STAIR_GOING, 3), widthM=LANE_W)
     E = 33e9
-    for bid, width, extra in (("east-cantilever", 6.5, 4000), ("west-cantilever", 6.0, 0), ("valley-cantilever", 14.0, 4000)):
+    for bid, width, extra in (("east-cantilever", 6.04, 4000), ("west-cantilever", 6.01, 0), ("valley-cantilever", 14.0, 4000)):
         ln = frames[bid][2]
         kg = masses[bid][0]
         g = kg * 9.81 / ln
@@ -2312,7 +3235,6 @@ def facts(models, frames, masses):
         m_sup = w * ln ** 2 / 2
         if bid == "valley-cantilever":
             ei = E / 3.0 * i
-            d = w * ln ** 4 / (8 * ei)
             note = "slab 250 mm, long-term modulus Ecm/3, 60 % of the self-weight balanced by post-tensioning"
             d = (0.4 * g + q) * ln ** 4 / (8 * ei)
         else:
@@ -2325,7 +3247,7 @@ def facts(models, frames, masses):
     c = f["cantilevers"]["west-cantilever"]
     w = c["selfWeightNPerM"] + c["imposedNPerM"]
     f["cantilevers"]["west-cantilever"]["propForceKN"] = round(3 * w * ln / 8 / 1000 * 0.25)
-    f["cantilevers"]["west-cantilever"]["propNote"] = "the pipe is a curved, slender prop: taken with a quarter of the rigid prop reaction 3wL/8, it relieves the tip; the bridge walls alone satisfy span/250"
+    f["cantilevers"]["west-cantilever"]["propNote"] = "the pipe column is a slender prop: taken with a quarter of the rigid prop reaction 3wL/8, it relieves the tip; the bridge walls alone satisfy span/250"
     for L, m in models.items():
         body, th, st = volume_json(m)
         f["counts"][str(L)] = dict(body=len(body), thermal=len(th), structure=len(st))
@@ -2361,6 +3283,8 @@ def main():
     for L in SCALES:
         m = models[L]
         hatches = {h[0]: h[0] for h in HATCHES[L]}
+        if "insulation" in hatches:
+            hatches["insulated-render"] = "insulation"
         elev = view_shapes(m, "elevation")
         front = view_shapes(m, "front")
         plan = plan_shapes(m)
@@ -2384,7 +3308,8 @@ def main():
     fr = bone_frames(m50)
     building = dict(
         site=dict(terrain="slope", access="garden", slopePercent=15, terrainSolids=terrain_ids),
-        storeys=[dict(id=STOREY_ID[n], title=STOREY_TITLE[n], floorLevelM=BX[n].ffl, heightM=BX[n].clear, belowGrade=n == "cellar") for n in ORDER],
+        storeys=[dict(id=STOREY_ID[n], title=STOREY_TITLE[n], floorLevelM=BX[n].ffl, heightM=BX[n].clear, belowGrade=n == "cellar", layout=layout_json(n)) for n in ORDER],
+        stairs=stairs_json(),
         cantilevers=[dict(id="valley-cantilever", storey="ground-floor", spanM=r4(fr["valley-cantilever"][2]), structure="slab", roof="balcony"),
                      dict(id="east-cantilever", storey="middle-floor", spanM=r4(fr["east-cantilever"][2]), structure="bridge-wall", roof="balcony"),
                      dict(id="west-cantilever", storey="top-floor", spanM=r4(fr["west-cantilever"][2]), structure="pipe-supported", roof="plain")],
@@ -2396,11 +3321,11 @@ def main():
     tags = [("house", "house", "Haus"), ("single-family", "single-family", "Einfamilienhaus"), ("slope", "slope", "Hang"), ("garden", "garden", "Garten"), ("stacked-boxes", "stacked boxes", "gestapelte Boxen"), ("cantilever", "cantilever", "Auskragung"), ("bridge-wall", "bridge wall", "Brückenwand"), ("violet-pipe", "violet pipe", "violettes Rohr"), ("pool", "pool", "Pool"), ("veranda", "veranda", "Veranda"), ("cellar", "cellar", "Keller"), ("roof-balcony", "roof balcony", "Dachbalkon"), ("flat-roof", "flat roof", "Flachdach"), ("triple-glazing", "triple glazing", "Dreifachverglasung")]
     asset = dict(
         id="stacked-box-house", category="houses", title=T("Stacked Box House", "Haus aus gestapelten Boxen"),
-        summary=T("A single-family house of three white boxes stacked on a slope falling 15 % to the valley, each turned 15 degrees against the one below about one common stair: the ground-floor box reaches 3 m over the larch veranda of the garden level, the middle box cantilevers 4.8 m east as a storey-high bridge wall and the top box 4.3 m west, propped by a signal-violet pipe that first is the railing of the middle balcony. Every cantilever roof is the balcony of the storey above; a 10 m pool lies parallel to the bottom box, the cellar opens to the veranda with a sliding glass front. Triple glazing, flat roofs, air-to-water heat pump.",
-                  "Ein Einfamilienhaus aus drei weissen Boxen, gestapelt an einem mit 15 % zum Tal fallenden Hang, jede um 15 Grad gegen die untere um eine gemeinsame Treppe gedreht: die Erdgeschossbox ragt 3 m über die Lärchenveranda des Gartengeschosses, die mittlere Box kragt als geschosshohe Brückenwand 4,8 m nach Osten und die obere Box 4,3 m nach Westen aus, gestützt von einem signalvioletten Rohr, das zuvor das Geländer des mittleren Balkons ist. Jedes Auskragungsdach ist der Balkon des Geschosses darüber; ein 10-m-Pool liegt parallel zur unteren Box, der Keller öffnet sich mit einer Glasschiebefront zur Veranda. Dreifachverglasung, Flachdächer, Luft-Wasser-Wärmepumpe."),
+        summary=T("A single-family house of three white boxes stacked on a slope falling 15 % to the valley, each turned 15 degrees against the one below about one common stair: the ground-floor box reaches 3 m over the larch veranda of the garden level, the middle box cantilevers 5.0 m east as a storey-high bridge wall and the top box 4.1 m west, propped by a signal-violet pipe that first is the railing of the middle balcony. Every cantilever roof is the balcony of the storey above; a 10 m pool lies parallel to the bottom box, the cellar opens to the veranda with a sliding glass front. Triple glazing, flat roofs, air-to-water heat pump.",
+                  "Ein Einfamilienhaus aus drei weissen Boxen, gestapelt an einem mit 15 % zum Tal fallenden Hang, jede um 15 Grad gegen die untere um eine gemeinsame Treppe gedreht: die Erdgeschossbox ragt 3 m über die Lärchenveranda des Gartengeschosses, die mittlere Box kragt als geschosshohe Brückenwand 5,0 m nach Osten und die obere Box 4,1 m nach Westen aus, gestützt von einem signalvioletten Rohr, das zuvor das Geländer des mittleren Balkons ist. Jedes Auskragungsdach ist der Balkon des Geschosses darüber; ein 10-m-Pool liegt parallel zur unteren Box, der Keller öffnet sich mit einer Glasschiebefront zur Veranda. Dreifachverglasung, Flachdächer, Luft-Wasser-Wärmepumpe."),
         tags=[dict(id=t[0], title=T(t[1], t[2])) for t in tags],
         provenance=dict(author="Semio staffage house authors (08)", method="handcrafted", created="2026-12-10", references=[dict(id=r[0], citation=r[1]) for r in REFS],
-                        notes=T("Authored from the named parameters of author-stacked-box-house.py; the model coordinates are world metres with x east, y up, z north (uphill), y = 0 at the entrance. The dimensions are those of the site model: the house with its terrain block of 32 m by 34 m down to the datum 6 m below the entrance; the terrain projections of the three standard views carry the role body so the 2D extents agree.", "Verfasst aus den benannten Parametern von author-stacked-box-house.py; die Modellkoordinaten sind Weltmeter mit x nach Osten, y nach oben, z nach Norden (bergwärts), y = 0 am Eingang. Die Abmessungen sind die des Geländemodells: das Haus mit seinem Geländeblock von 32 m mal 34 m bis zur Bezugsebene 6 m unter dem Eingang; die Geländeprojektionen der drei Standardansichten tragen die Rolle body, damit die 2D-Ausdehnungen übereinstimmen.")),
+                        notes=T("Authored from the named parameters of author-stacked-box-house.py; the model coordinates are world metres with x east, y up, z north (uphill), y = 0 at the entrance. The dimensions are those of the site model: the house with its terrain block of 32 m by 35 m down to the datum 0.5 m under the pool, 5.35 m below the entrance; the terrain projections of the three standard views carry the role body so the 2D extents agree.", "Verfasst aus den benannten Parametern von author-stacked-box-house.py; die Modellkoordinaten sind Weltmeter mit x nach Osten, y nach oben, z nach Norden (bergwärts), y = 0 am Eingang. Die Abmessungen sind die des Geländemodells: das Haus mit seinem Geländeblock von 32 m mal 35 m bis zur Bezugsebene 0,5 m unter dem Pool, 5,35 m unter dem Eingang; die Geländeprojektionen der drei Standardansichten tragen die Rolle body, damit die 2D-Ausdehnungen übereinstimmen.")),
         dimensions=dims, materials=materials_json(), rig=rig, anchors=anchors, representations=reps, symbols=[], poses=poses_json(frames), clips=clips_json(),
         thermal=dict(environment=dict(airTempC=0, meanRadiantTempC=0, skyTempC=-12, groundTempC=4, relativeHumidity=0.8, windMS=3, windDirectionDeg=90, solarWM2=400, diffuseFraction=0.25, pressurePa=101325),
                      passengers=[], operating=[], regions=regions_json(hidden), emitters=[],
@@ -2410,7 +3335,7 @@ def main():
                        assumptions=[T("Each cantilever is one rigid member fixed to the house over its support line: the middle and top boxes are storey-high box girders whose long walls are the bridge walls (back span at least 1.5 times the cantilever), the ground-floor box reaches 3 m over the veranda on a post-tensioned 250 mm slab between its end walls. The violet pipe is a slender curved prop under the tip of the top box; the member results show the cantilever without it.", "Jede Auskragung ist ein starres Bauteil, über seiner Auflagerlinie im Haus eingespannt: mittlere und obere Box sind geschosshohe Kastenträger, deren Längswände die Brückenwände sind (Rückspannweite mindestens das 1,5-Fache der Auskragung), die Erdgeschossbox ragt auf einer vorgespannten 250-mm-Platte zwischen ihren Stirnwänden 3 m über die Veranda. Das violette Rohr ist eine schlanke gekrümmte Stütze unter der Spitze der oberen Box; die Bauteilergebnisse zeigen die Auskragung ohne sie."),
                                     T("Masses are volumes times densities of the 1:50 model; soil and lawn are the subgrade and carry no mass, paving, pool shell, retaining walls and veranda belong to the site, the pool water to its own bone.", "Massen sind Volumen mal Dichten des 1:50-Modells; Boden und Rasen sind Baugrund und tragen keine Masse, Beläge, Poolbecken, Stützmauern und Veranda gehören zum Grundstück, das Poolwasser zu seinem eigenen Knochen.")],
                        clinical=False),
-        volumes=vols, presentation=dict(defaultPose="self-weight", defaultClip="sun-and-shade", defaultScale=100),
+        volumes=vols, presentation=dict(defaultPose="self-weight", defaultClip="sun-and-shade", defaultScale=100, viewAzimuthDeg=-25),
         exports=["svg", "pdf", "dxf", "dwg", "png-sequence", "mp4", "webm", "component", "glb", "fbx", "model", "model-zip"],
         building=building, completion="authored",
     )

@@ -2,7 +2,8 @@
  *
  * @see ../🟦️.ts — the export actions that call these
  */
-import {sleepUnlessAborted} from "../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { sleepUnlessAborted } from "../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { canvasVideoStream, holdRecordingTail } from "../../../../../../../../🧰️framework/🔨️modules/🖌️raster/🎥️video/🌐️recording/🟦️.ts";
 
 /** 🎞️ A host capability that turns a painted SVG into PNG bytes (alpha kept when the SVG has none painted behind it). */
 export type Rasteriser = (svg: string, widthPx: number, heightPx: number, signal?: AbortSignal) => Promise<Uint8Array>;
@@ -66,36 +67,47 @@ const wait = async (ms: number, signal?: AbortSignal): Promise<void> => {
 
 /** 🎥️ Records PNG frames into a video at the stated frame rate through `MediaRecorder` and `canvas.captureStream`. Frames are paced in real time; the codec is the one the browser chose. */
 export const browserRecorder: Recorder = async (frames, size, fps, mime, signal) => {
+  aborted(signal);
   const canvas = document.createElement("canvas");
   canvas.width = size.widthPx;
   canvas.height = size.heightPx;
   const context = canvas.getContext("2d")!;
-  const stream = canvas.captureStream(0);
-  const track = stream.getVideoTracks()[0] as MediaStreamTrack & { requestFrame?: () => void };
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  const { stream, track } = canvasVideoStream(canvas, fps);
   const chunks: Blob[] = [];
-  recorder.ondataavailable = (event) => event.data.size > 0 && chunks.push(event.data);
-  const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
-  recorder.start();
-  const started = performance.now();
+  let recorder: MediaRecorder | undefined;
+  let stopped: Promise<void> | undefined;
+  let failure: Event | undefined;
+  let started: number | undefined;
   let n = 0;
   try {
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    recorder.ondataavailable = (event) => event.data.size > 0 && chunks.push(event.data);
+    recorder.onerror = (event) => { failure = event; };
+    recorder.start();
+    const active = recorder;
+    stopped = new Promise<void>((resolve) => { active.onstop = () => resolve(); });
     for await (const png of frames) {
       aborted(signal);
       const bitmap = await createImageBitmap(new Blob([png as BlobPart], { type: "image/png" }));
-      context.clearRect(0, 0, size.widthPx, size.heightPx);
-      context.drawImage(bitmap, 0, 0);
-      bitmap.close();
+      try {
+        context.clearRect(0, 0, size.widthPx, size.heightPx);
+        context.drawImage(bitmap, 0, 0);
+      } finally { bitmap.close(); }
+      started ??= performance.now();
       track.requestFrame?.();
       n++;
       await wait(started + (n * 1000) / fps - performance.now(), signal);
     }
+    if (n === 0) throw new Error("Video has no frames");
+    if (mime.startsWith("video/mp4")) await holdRecordingTail(context, track, signal);
   } finally {
-    if (recorder.state !== "inactive") recorder.stop();
-    await stopped;
-    for (const t of stream.getTracks()) t.stop();
+    try {
+      if (recorder !== undefined && recorder.state !== "inactive") recorder.stop();
+      await stopped;
+    } finally { track.stop(); }
   }
   aborted(signal);
+  if (failure !== undefined) throw new Error("Browser video recording failed", { cause: failure });
   const blob = new Blob(chunks, { type: recorder.mimeType || mime });
   return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: recorder.mimeType || mime };
 };

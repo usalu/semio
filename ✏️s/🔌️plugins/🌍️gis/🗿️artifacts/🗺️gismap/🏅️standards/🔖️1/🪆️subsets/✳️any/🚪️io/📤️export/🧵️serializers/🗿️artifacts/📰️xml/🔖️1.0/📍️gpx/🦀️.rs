@@ -1,6 +1,6 @@
 //! 📍️ gismap → GPX 1.1 — positions become waypoints, routes tracks, region rings closed track segments.
 //!
-//! 🔖 `IoFidelity::Lossy`: GPX has no polygons and no feature ids; a feature without `name` is named by its id.
+//! 🔖 `IoFidelity::Lossy`: GPX has no polygons and no feature ids; a feature without `name` is named by its caption, else its id.
 //!
 //! @see <https://www.topografix.com/GPX/1/1/>
 use crate::standards::v1::subsets::any::io::exchange::{closed, element, id_of, leaf, text_properties, written_xml};
@@ -19,11 +19,12 @@ fn point(name: &str, position: &[f64], mut described: Vec<XmlNode>) -> XmlNode {
 
 pub fn serialize_bytes(snapshot: &GisMapSnapshot) -> Result<Vec<u8>, TextError> {
     let (mut waypoints, mut tracks) = (Vec::new(), Vec::new());
-    for feature in geojson_features(snapshot)? {
+    let captions = snapshot.positions.iter().chain(&snapshot.routes).chain(&snapshot.regions).map(|feature| feature.data.get("label").map(|label| label.as_str().map_or_else(|| serde_json::Value::from(label).to_string(), str::to_string)));
+    for (feature, caption) in geojson_features(snapshot)?.into_iter().zip(captions) {
         let properties = text_properties(&feature);
         let property = |key: &str| properties.iter().find(|(name, _)| name == key).map(|(_, value)| value.clone());
         let described = |tags: &[(&str, &str)]| -> Vec<XmlNode> {
-            tags.iter().filter_map(|(tag, key)| property(key).or_else(|| (*key == "name").then(|| id_of(&feature))).map(|value| leaf(tag, value))).collect()
+            tags.iter().filter_map(|(tag, key)| property(key).or_else(|| (*key == "name").then(|| caption.clone().unwrap_or_else(|| id_of(&feature)))).map(|value| leaf(tag, value))).collect()
         };
         let lines = match &feature.geometry {
             Some(GeoJsonGeometry::Point(position)) => {

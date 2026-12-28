@@ -47,7 +47,7 @@ pub use mesh_authority_and_api::{
 
 #[path = "🔖️mesh-lease-and-cursors/🦀️.rs"]
 mod mesh_lease_and_cursors;
-pub use mesh_lease_and_cursors::{Mesh3dItem, Mesh3dItemCursor, Mesh3dPageCursor};
+pub use mesh_lease_and_cursors::{Mesh3dItem, Mesh3dItemCursor, Mesh3dPageCursor, Mesh3dSourceVertex};
 
 #[path = "🌈️scene-instance-materials/🦀️.rs"]
 mod scene_instance_materials;

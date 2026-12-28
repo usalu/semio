@@ -1,4 +1,5 @@
 /** 🪝️ The shell's side of guest recovery: it hears lost instances, restarts them in place and shows what happened. */
+import { useEditorCoverV1 } from "../../../🚦️input-order/🪟️cover/🟦️.ts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../../⚛️react-port/🟦️.ts";
 import { Button, useShellScope } from "@semio-tech/ui-react";
@@ -227,22 +228,12 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
 export function GuestRecoveryNotice({ recovery, locale }: Readonly<{ recovery: GuestRecoveryViewV1 | null; locale: string }>): ReactElement | null {
   const layer = useRef<HTMLDivElement | null>(null);
   const paused = recovery !== null && recovery.phase !== "restarted";
-  useEffect(() => {
-    if (!paused) return;
-    const hold = (event: KeyboardEvent) => {
-      if (event.key === "Tab" || event.key === "F5" || (event.target instanceof Node && layer.current?.contains(event.target))) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener("keydown", hold, true);
-    (document.activeElement as HTMLElement | null)?.blur();
-    return () => window.removeEventListener("keydown", hold, true);
-  }, [paused]);
+  useEditorCoverV1(layer, paused);
   if (recovery === null || recovery.phase === "restarted") return null;
   const text = guestRecoveryTextV1(locale);
   const { copy } = recovery;
   return (
-    <div ref={layer} data-semio-edit-guard={recovery.phase} className="fixed inset-0 z-50 cursor-not-allowed bg-background/40">
+    <div ref={layer} tabIndex={-1} data-editor-cover="" data-semio-edit-guard={recovery.phase} className="absolute inset-0 z-50 cursor-not-allowed bg-background/40">
       <NoticeStack orientation="horizontal" role="alert" data-semio-guest-recovery={recovery.phase} className="top-workbench left-1/2 max-w-[90vw] -translate-x-1/2 cursor-auto">
         <NoticeCell>
           <span>{text[recovery.phase]}</span>

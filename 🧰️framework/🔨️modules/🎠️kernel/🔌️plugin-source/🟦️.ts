@@ -6,6 +6,7 @@
 import { pluginDescriptorUrl } from "../🛂️descriptor-admission/🟦️.ts";
 import { dependsOnToPluginDependencies, type PluginRegistryEntry } from "../🗂️plugin-registry/🟦️.ts";
 import { type PluginCatalog } from "../📚️plugin-catalog/🟦️.ts";
+import extensionSnapshotSchema from "./🧬️schema/📦️extension-snapshot.json" with { type: "json" };
 
 // #region 🎠️Kernel
 //#region 🔌️PluginSource
@@ -31,7 +32,7 @@ export type PluginModuleAcquisitionProgress = {
 };
 
 /** 🛑️ How a caller bounds one module acquisition: its cancellation and its progress listener. */
-export type PluginModuleAcquisition = { readonly signal: AbortSignal; readonly onProgress?: (progress: PluginModuleAcquisitionProgress) => void };
+export type PluginModuleAcquisition = { readonly signal: AbortSignal; readonly onProgress?: (progress: PluginModuleAcquisitionProgress) => void; readonly expectedModuleUrl?: string };
 
 /** 📦️ One acquired module: the URL to load and the build stamp the loaded module is at least as new as.
  * The stamp is what later availability events are compared against, so the connect-time `snapshot` of
@@ -112,6 +113,7 @@ export function createDevPluginSource(registry: readonly PluginRegistryEntry[], 
     async acquireModule(pluginId, rebuiltAt, acquisition) {
       const entry = byId.get(pluginId);
       if (!entry) throw new PluginModuleUnavailableError("dev", pluginId, "no registry entry");
+      if (acquisition.expectedModuleUrl !== undefined && acquisition.expectedModuleUrl !== entry.moduleUrl) throw new PluginModuleUnavailableError("dev", pluginId, "different announced generation");
       await requireServedPluginModule("dev", pluginId, entry.moduleUrl, acquisition.signal);
       const separator = entry.moduleUrl.includes("?") ? "&" : "?";
       const stamp = rebuiltAt ?? bootVersion;
@@ -145,6 +147,7 @@ export function createBundledPluginSource(registry: readonly PluginRegistryEntry
     async acquireModule(pluginId, rebuiltAt, acquisition) {
       const entry = byId.get(pluginId);
       if (!entry) throw new PluginModuleUnavailableError("bundled", pluginId, "no registry entry");
+      if (acquisition.expectedModuleUrl !== undefined && acquisition.expectedModuleUrl !== entry.moduleUrl) throw new PluginModuleUnavailableError("bundled", pluginId, "different announced generation");
       await requireServedPluginModule("bundled", pluginId, entry.moduleUrl, acquisition.signal);
       const separator = entry.moduleUrl.includes("?") ? "&" : "?";
       const stamp = rebuiltAt ?? bootVersion;
@@ -194,33 +197,90 @@ export function extensionRegistryFromCatalog(catalog: PluginCatalog): readonly P
 export function createExtensionSource(catalog: PluginCatalog, watch: PluginSourceWatch): PluginSource {
   const registry = extensionRegistryFromCatalog(catalog);
   const byId = new Map(registry.map((entry) => [entry.pluginId, entry] as const));
-  const installed = new Map<string, string>();
-  const note = (event: PluginSourceEvent): void => {
-    if (event.kind === "removed") installed.delete(event.pluginId);
-    else for (const row of event.kind === "snapshot" ? event.plugins : [event]) if (row.moduleUrl !== undefined) installed.set(row.pluginId, row.moduleUrl);
+  type Row = { readonly extensionId: string; readonly installedAt: number; readonly moduleUrl: string; readonly tags: readonly string[]; readonly dependencies: readonly { readonly pluginId: string; readonly version: string }[] };
+  type Snapshot = { readonly kind: "snapshot"; readonly epoch: string; readonly revision: number; readonly extensions: readonly Row[] };
+  const installed = new Map<string, Row>();
+  let latestEpoch = "", latestRevision = -1;
+  let latestFingerprint = "";
+  const retiredEpochs = new Set<string>();
+  const decode = (value: unknown): Snapshot => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("extension snapshot must be an object");
+    const row = value as Record<string, unknown>;
+    if (Object.keys(row).sort().join(",") !== "epoch,extensions,kind,revision" || row.kind !== "snapshot" || typeof row.epoch !== "string" || !new RegExp(extensionSnapshotSchema.properties.epoch.pattern, "u").test(row.epoch) || !Number.isSafeInteger(row.revision) || Number(row.revision) < extensionSnapshotSchema.properties.revision.minimum || !Array.isArray(row.extensions) || row.extensions.length > extensionSnapshotSchema.properties.extensions.maxItems) throw Error("invalid extension snapshot");
+    const ids = new Set<string>();
+    const policy = extensionSnapshotSchema.properties.extensions.items.properties;
+    const extensions: Row[] = [];
+    for (const item of row.extensions) {
+      if (!item || typeof item !== "object" || typeof item.extensionId !== "string" || !item.extensionId || ids.has(item.extensionId) || typeof item.moduleUrl !== "string" || !item.moduleUrl || !Number.isSafeInteger(item.installedAt) || item.installedAt < 0) throw Error("invalid extension snapshot member");
+      if (!Array.isArray(item.tags) || item.tags.length > policy.tags.maxItems || new Set(item.tags).size !== item.tags.length || item.tags.some((tag: unknown) => typeof tag !== "string" || tag.length > policy.tags.items.maxLength || !new RegExp(policy.tags.items.pattern, "u").test(tag))) throw Error("invalid extension snapshot tags");
+      if (!Array.isArray(item.dependencies) || item.dependencies.length > policy.dependencies.maxItems) throw Error("invalid extension snapshot dependencies");
+      const dependencies = item.dependencies.map((dependency: unknown) => {
+        if (!dependency || typeof dependency !== "object" || Array.isArray(dependency)) throw Error("invalid extension snapshot dependency");
+        const value = dependency as Record<string, unknown>;
+        if (Object.keys(value).sort().join(",") !== "pluginId,version" || typeof value.pluginId !== "string" || !value.pluginId || value.pluginId.length > policy.dependencies.items.properties.pluginId.maxLength || typeof value.version !== "string" || value.version.length > policy.dependencies.items.properties.version.maxLength || !new RegExp(policy.dependencies.items.properties.version.pattern, "u").test(value.version)) throw Error("invalid extension snapshot dependency");
+        return { pluginId: value.pluginId, version: value.version };
+      });
+      if (new Set(dependencies.map((dependency: { pluginId: string }) => dependency.pluginId)).size !== dependencies.length) throw Error("duplicate extension snapshot dependency");
+      ids.add(item.extensionId);
+      extensions.push({ extensionId: item.extensionId, installedAt: item.installedAt, moduleUrl: item.moduleUrl, tags: [...item.tags], dependencies });
+    }
+    return { kind: "snapshot", epoch: row.epoch, revision: row.revision as number, extensions };
   };
   return {
     id: "extensions",
-    async list() {
-      return [...registry, ...[...installed].filter(([pluginId]) => !byId.has(pluginId)).map(([pluginId, moduleUrl]) => ({ pluginId, moduleUrl }))];
+    async list(signal) {
+      signal?.throwIfAborted();
+      return [...registry.map(entry => { const row = installed.get(entry.pluginId); return row ? { ...entry, moduleUrl: row.moduleUrl, tags: row.tags, dependencies: row.dependencies } : entry; }), ...[...installed].filter(([pluginId]) => !byId.has(pluginId)).map(([pluginId, row]) => ({ pluginId, moduleUrl: row.moduleUrl, tags: row.tags, dependencies: row.dependencies }))];
     },
-    async acquireModule(pluginId, rebuiltAt) {
-      const moduleUrl = installed.get(pluginId) ?? byId.get(pluginId)?.moduleUrl;
+    async acquireModule(pluginId, rebuiltAt, acquisition) {
+      const moduleUrl = installed.get(pluginId)?.moduleUrl ?? byId.get(pluginId)?.moduleUrl;
       if (moduleUrl === undefined) throw new PluginModuleUnavailableError("extensions", pluginId, "no registry entry");
-      return { moduleUrl: rebuiltAt === undefined ? moduleUrl : `${moduleUrl}?v=${rebuiltAt}`, rebuiltAt };
+      if (acquisition.expectedModuleUrl !== undefined && acquisition.expectedModuleUrl !== moduleUrl) throw new PluginModuleUnavailableError("extensions", pluginId, "announced generation has changed");
+      return { moduleUrl: rebuiltAt === undefined ? moduleUrl : `${moduleUrl}${moduleUrl.includes("?") ? "&" : "?"}v=${rebuiltAt}`, rebuiltAt };
     },
     subscribe(listener) {
+      let epoch = "", revision = -1;
+      let previous = new Map<string, Row>();
       return watch((event) => {
-        let normalized: PluginSourceEvent | undefined;
+        let snapshot: Snapshot;
         try {
-          normalized = extensionSourceEventToPluginSourceEvent(event as ExtensionSourceWireEvent);
+          snapshot = decode(event);
         } catch (error) {
-          console.warn("plugin source \"extensions\" refused a watch event that is not an install event", error);
+          console.warn("plugin source \"extensions\" refused an invalid snapshot", error);
           return;
         }
-        if (normalized === undefined) return;
-        note(normalized);
-        listener(normalized);
+        if (retiredEpochs.has(snapshot.epoch)) return;
+        if (latestEpoch !== snapshot.epoch) {
+          if (latestEpoch) retiredEpochs.add(latestEpoch);
+          if (retiredEpochs.size > 64) return;
+          latestEpoch = snapshot.epoch;
+          latestRevision = -1;
+        }
+        if (snapshot.revision < latestRevision || epoch === snapshot.epoch && snapshot.revision <= revision) return;
+        const fingerprint = JSON.stringify(snapshot.extensions);
+        if (snapshot.revision === latestRevision && fingerprint !== latestFingerprint) return;
+        if (snapshot.revision > latestRevision) {
+          latestRevision = snapshot.revision;
+          latestFingerprint = fingerprint;
+          installed.clear();
+          for (const row of snapshot.extensions) installed.set(row.extensionId, row);
+        }
+        const next = new Map(snapshot.extensions.map(row => [row.extensionId, row] as const));
+        if (!epoch) listener({ kind: "snapshot", plugins: snapshot.extensions.map(row => ({ pluginId: row.extensionId, rebuiltAt: row.installedAt, moduleUrl: row.moduleUrl })) });
+        else {
+          for (const [id] of previous) if (!next.has(id)) {
+            const fallback = byId.get(id);
+            if (fallback) listener({ kind: "built", pluginId: id, rebuiltAt: Date.now(), moduleUrl: fallback.moduleUrl });
+            else listener({ kind: "removed", pluginId: id });
+          }
+          for (const [id, row] of next) {
+            const old = previous.get(id);
+            if (!old || old.moduleUrl !== row.moduleUrl || old.installedAt !== row.installedAt || JSON.stringify(old.tags) !== JSON.stringify(row.tags) || JSON.stringify(old.dependencies) !== JSON.stringify(row.dependencies)) listener({ kind: "built", pluginId: id, rebuiltAt: row.installedAt, moduleUrl: row.moduleUrl });
+          }
+        }
+        epoch = snapshot.epoch;
+        revision = snapshot.revision;
+        previous = next;
       });
     },
   };
@@ -249,7 +309,13 @@ export function multiplexPluginSources(...sources: readonly PluginSource[]): Plu
       const refusals: string[] = [];
       for (const source of sources) {
         try {
-          return await source.acquireModule(pluginId, rebuiltAt, acquisition);
+          const result = await source.acquireModule(pluginId, rebuiltAt, acquisition);
+          if (acquisition.expectedModuleUrl !== undefined) {
+            const expected = acquisition.expectedModuleUrl, suffix = result.moduleUrl.slice(expected.length);
+            const stamped = result.moduleUrl.startsWith(expected) && (expected.includes("?") ? /^&v=[0-9]+$/u : /^\?v=[0-9]+$/u).test(suffix);
+            if (result.moduleUrl !== expected && !stamped) throw new PluginModuleUnavailableError(source.id, pluginId, "different announced generation");
+          }
+          return result;
         } catch (error) {
           if (!(error instanceof PluginModuleUnavailableError)) throw error;
           refusals.push(error.message);

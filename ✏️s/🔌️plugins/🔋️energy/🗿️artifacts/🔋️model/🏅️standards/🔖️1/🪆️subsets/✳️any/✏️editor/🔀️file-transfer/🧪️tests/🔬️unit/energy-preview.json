@@ -1,0 +1,169 @@
+{
+  "format": "semio.energy.svg-elevation.v1",
+  "defaultExport": "idf",
+  "notices": {
+    "en": "This SVG is a drawing of the elevation. Keep the Energy model file to continue editing.",
+    "de": "Diese SVG-Datei zeigt eine Ansicht. Behalten Sie die Energiemodell-Datei zur weiteren Bearbeitung."
+  },
+  "units": "m",
+  "projection": {
+    "kind": "orthographic",
+    "horizontal": "x",
+    "vertical": "z",
+    "origin": "bottom-left",
+    "bounds": {
+      "left": 0,
+      "right": 4,
+      "bottom": 0,
+      "top": 4
+    }
+  },
+  "states": [
+    {
+      "name": "wall",
+      "surfaces": [
+        {
+          "id": "wall",
+          "class": "exterior-wall",
+          "vertices": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              2
+            ]
+          ]
+        }
+      ],
+      "expectedProjectedPolygons": [
+        {
+          "id": "wall",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wall-and-roof",
+      "surfaces": [
+        {
+          "id": "wall",
+          "class": "exterior-wall",
+          "vertices": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "roof",
+          "class": "roof",
+          "vertices": [
+            [
+              0,
+              0,
+              2
+            ],
+            [
+              4,
+              0,
+              2
+            ],
+            [
+              2,
+              0,
+              4
+            ]
+          ]
+        }
+      ],
+      "expectedProjectedPolygons": [
+        {
+          "id": "wall",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "id": "roof",
+          "vertices": [
+            [
+              0,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

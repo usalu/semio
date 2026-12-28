@@ -763,7 +763,7 @@ pub fn import_file(base: &FormsSnapshot, name: &str, bytes: &[u8]) -> Result<Mer
         "csv" => merge_grids(base, &[(String::new(), csv_grid(text()?))]),
         "tsv" => merge_grids(base, &[(String::new(), tsv_grid(text()?))]),
         "xlsx" => {
-            let workbook = semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx(bytes).map_err(|error| unreadable("xlsx", error))?;
+            let workbook = semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx(bytes).map_err(|error| unreadable("xlsx", error))?;
             let workbook = workbook.project_workbook().map_err(|error| unreadable("xlsx", error))?;
             let grids: Vec<_> = text_sheets(&workbook).into_iter().map(|sheet| (sheet.name, sheet.rows)).collect();
             merge_grids(base, &grids)
@@ -872,7 +872,7 @@ impl TableExport {
                     issues.push(TableIssue::new("the form title is not stored in a spreadsheet", "der Formulartitel wird nicht in der Tabellenkalkulation gespeichert"));
                 }
                 let workbook = build_text_xlsx(&[XlsxTextSheet { name: DEFINITION_SHEET.into(), rows: definition_rows(snapshot) }, XlsxTextSheet { name: RESPONSES_SHEET.into(), rows: responses }]);
-                let bytes = semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&workbook).map_err(|error| failed(error.to_string()))?;
+                let bytes = semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&workbook).map_err(|error| failed(error.to_string()))?;
                 (TableFile { name, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes }, issues)
             }
             "json" => {

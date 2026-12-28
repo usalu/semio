@@ -42,15 +42,15 @@ export type FleetJobsOptionsV1<T>=Readonly<{maximum:number;slots:()=>Promise<num
 export class FleetPlacementFailedErrorV1 extends Error{constructor(message:string){super(message);this.name="FleetPlacementFailedErrorV1";}}
 
 /** 🌱️ How a parent grant that may still grow tells and learns: `ceilingMegabytes` is the most this machine could ever give it (its memory less the floor of the capacity gate), `exact` that its holder never grows it in place (a requirement above it is carried only by `acquire`, a supplementary reservation of the difference beside the grant, `undefined` when the gate refuses it; without `acquire` an exact grant refuses at once), `waitMilliseconds` how long a requirement above the grant waits for it, `startWaitMilliseconds` how long it waits while the grant already carries the controller, so the pass can start with what it holds, `refresh` reads the allowance it holds now (megabytes, undefined when unreadable) and `declare` tells the holder what the run needs, so the class learns it even when the run is refused. */
-export type ParentComponentGrowthAnswerV1 = Readonly<{release:()=>void;megabytes?:number;revoked?:AbortSignal}> | Readonly<{reason:"timeout"|"cancelled"|"authentication";queuedMegabytes?:number}> | undefined;
-export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;stepMegabytes?:number;verdict?:(needMegabytes:number,grantMegabytes:number,stepMegabytes:number)=>GrantGrowthVerdictV1|undefined;say?:(line:string)=>void;waitMilliseconds:number;startWaitMilliseconds?:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
+export type ParentComponentGrowthAnswerV1 = Readonly<{release:()=>void;megabytes?:number;revoked?:AbortSignal}> | Readonly<{reason:"timeout"|"cancelled"|"authentication";queuedMegabytes?:number;queuedSinceMs?:number}> | undefined;
+export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;stepMegabytes?:number;verdict?:(needMegabytes:number,grantMegabytes:number,stepMegabytes:number)=>GrantGrowthVerdictV1|undefined;say?:(line:string)=>void;waitMilliseconds:number;startWaitMilliseconds?:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;queuedSinceMs?:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
 
 /** 🧮️ The explicit memory allowance shared across every profile lane of a component build, with each pass charged until its body settles. A grant that may still grow (`growth`) follows the allowance the holder grants now, never below what it held, so a requirement above it waits instead of refusing while it can still be carried. */
 export class ParentComponentMemoryV1{
  #heldMegabytes=0;
  #supplementaryMegabytes=0;
  #allowanceMegabytes:number;
- #timedOut?:Readonly<{allowance:number;extra:number}>;
+ #timedOut?:Readonly<{allowance:number;extra:number;queuedSinceMs?:number}>;
  #waitedOut=false;
  #unattainable?:Readonly<{required:number;room:number}>;
  readonly baselineMegabytes:number;
@@ -63,7 +63,7 @@ export class ParentComponentMemoryV1{
  get remainingMegabytes():number{return this.maximumPassMegabytes-this.#heldMegabytes;}
  /** 🪫️ Whether the grant cannot even carry the controller beside the passes: no pass can run alone with "the rest of the grant", so the build must keep waiting for a wider one. */
  get carriesNothing():boolean{return this.maximumPassMegabytes<=0;}
- /** 🧗️ Set while the last ask shrunk to its minimal step could not even be served within its wait: the host holds less free beyond the floor than the step needs, so no wider grant will come. */
+ /** 🧗️ Set while the last ask shrunk to its minimal step could not even be served within its wait: the host holds less free beyond the floor than the step needs, so the bounded acquisition must wait for room. */
  get unattainable():Readonly<{required:number;room:number}>|undefined{return this.#unattainable;}
  /** 🪜️ The ask that lets the grant carry one final beside the controller: the whole shortfall when the host has no step wired or the room carries it, else the minimal step; `0` when the grant already carries a step and the pass runs with what it holds. */
  #ask(need:number,wanted:number):number{
@@ -97,23 +97,23 @@ export class ParentComponentMemoryV1{
   const wanted=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
   if(wanted<=0){this.#timedOut=undefined;this.#unattainable=undefined;return true;}
   const extra=this.#ask(this.baselineMegabytes+megabytes,wanted);
-  if(this.#unattainable!==undefined){this.#waitedOut=true;this.#timedOut=undefined;return false;}
+
   if(extra<=0)return false;
   const growth=this.growth, prior=this.#timedOut;
   const same=prior!==undefined&&prior.allowance===this.#allowanceMegabytes&&prior.extra===extra&&growth?.exact===true&&growth.authenticated?.()===true;
   if(!same)this.#timedOut=undefined;
   const recalculate=()=>{this.refresh();return Math.min(extra,Math.max(0,this.baselineMegabytes+megabytes-this.#allowanceMegabytes));};
-  const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes)===prior!.extra;}}:undefined;
+  const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,...prior!.queuedSinceMs===undefined?{}:{queuedSinceMs:prior!.queuedSinceMs},valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes)===prior!.extra;}}:undefined;
   const held=await growth?.acquire?.(extra,signal,recalculate,this.carriesNothing?growth?.waitMilliseconds:growth?.startWaitMilliseconds??growth?.waitMilliseconds,retry);
   this.#waitedOut=held!==undefined&&"reason" in held&&held.reason==="timeout";
   if(held===undefined){this.#timedOut=undefined;return false;}
   if("reason" in held){
    this.refresh();
    const actual=Math.min(extra,this.baselineMegabytes+megabytes-this.#allowanceMegabytes);
-   this.#timedOut=held.reason==="timeout"&&growth?.exact===true&&growth.authenticated?.()===true&&actual>0&&held.queuedMegabytes===actual?{allowance:this.#allowanceMegabytes,extra:actual}:undefined;
+   this.#timedOut=held.reason==="timeout"&&growth?.exact===true&&growth.authenticated?.()===true&&actual>0&&held.queuedMegabytes===actual?{allowance:this.#allowanceMegabytes,extra:actual,...held.queuedSinceMs===undefined?{}:{queuedSinceMs:held.queuedSinceMs}}:undefined;
    return false;
   }
-  this.#timedOut=undefined;
+  this.#timedOut=undefined;this.#unattainable=undefined;
   const custody=retainCompilerGrowthV1(held,growth?.onGrowthRevoked);
   const booked=held.megabytes??extra;
   if(held.revoked?.aborted){custody.release();held.revoked.throwIfAborted();}
@@ -142,7 +142,7 @@ export class ParentComponentMemoryRequiredErrorV1 extends Error{
  }
 }
 
-/** 🧗️ The minimal step the grant could not give: the host holds less free memory beyond its floor than one final needs and no fleet placement helps, so waiting for a wider grant would never end. */
+/** 🧗️ The minimal step the grant could not give: the host holds less free memory beyond its floor than one final needs and no fleet placement helps, and its bounded acquisition did not grant it. */
 export class ParentComponentGrowthUnattainableErrorV1 extends Error{
  readonly requiredMegabytes: number;
  readonly roomMegabytes: number;

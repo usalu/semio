@@ -1,6 +1,7 @@
 /** 🙋️ How a page asks for a blob it lacks: the dev server's route first (folder documents), then the store worker's hub
  * documents over a channel. Only verified bytes are answered. */
 import { blake3Hex } from "../../../../../../../🔨️modules/🔏️hash/🟦️.ts";
+import { staticSiteV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 
 export const BLOB_WANT_CHANNEL = "semio-blob-want";
 /** ⏳️ How long a hub document may take before the blob counts as not here. */
@@ -59,5 +60,5 @@ function fromHub(hash: string, stored: () => Promise<Uint8Array | undefined>, si
 export async function fetchWantedBlobBytes(hash: string, stored: () => Promise<Uint8Array | undefined>, signal?: AbortSignal): Promise<Uint8Array | undefined> {
   const route = await fromRoute(hash, signal);
   signal?.throwIfAborted();
-  return route ?? await fromHub(hash, stored, signal);
+  return route ?? (staticSiteV1() ? undefined : await fromHub(hash, stored, signal));
 }

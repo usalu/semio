@@ -150,6 +150,7 @@
         "replicaWaitSeconds",
         "refusalRevalidateSeconds",
         "refusalScopes",
+        "refusalKindMaximumSeconds",
         "keepAliveSeconds",
         "cancelGraceSeconds",
         "stuckSeconds",
@@ -219,7 +220,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 86400,
-          "description": "The longest an action may run; a longer timeout in a request is cut to it."
+          "description": "The longest an action may run; a longer timeout in a request is cut to it. A checkout-carried request (a remote operation or a test file) is bounded by budget.maximumSeconds of the remote-operation policy instead."
         },
         "maximumPreparing": {
           "type": "integer",
@@ -328,7 +329,7 @@
           "maximum": 60
         },
         "refusalScopes": {
-          "description": "What a refusal cause cools down: the request (only this request avoids the worker for replicaWaitSeconds), the class (requests that need at least as much memory as the refused one) or the worker (every request).",
+          "description": "What a refusal cause cools down: the request (only this request avoids the worker for replicaWaitSeconds), the class (requests that need at least as much memory as the refused one), the kind (requests of the same kind of work: the same remote operation, checkout tests, or one-unit offloads) or the worker (every request).",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -350,6 +351,7 @@
             "draining",
             "warden-cancelled",
             "replica-behind",
+            "implementation-behind",
             "input-differs"
           ],
           "properties": {
@@ -371,8 +373,15 @@
             "draining": {"$ref": "#/definitions/RefusalScope"},
             "warden-cancelled": {"$ref": "#/definitions/RefusalScope"},
             "replica-behind": {"$ref": "#/definitions/RefusalScope"},
+            "implementation-behind": {"$ref": "#/definitions/RefusalScope"},
             "input-differs": {"$ref": "#/definitions/RefusalScope"}
           }
+        },
+        "refusalKindMaximumSeconds": {
+          "description": "The longest cool-down of a kind of work: the load report of a worker says nothing about one kind, so only the end of the cool-down makes the scheduler ask again.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
         },
         "keepAliveSeconds": {
           "description": "How often an execution stream repeats its operation while nothing changed, so a client can tell a silent server from a patient one.",
@@ -1118,6 +1127,28 @@
               "type": "null"
             }
           ]
+        },
+        "refusalMegabytes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "measured",
+            "needed"
+          ],
+          "properties": {
+            "measured": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "needed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "momentary": {
+          "description": "EN: Stated by the worker when it knows that this refusal passes by itself although its cause alone does not say so (`not-ready`: it serves nothing until promoted, or holds its test programs for a while). DE: Vom Worker angegeben, wenn er weiss, dass diese Ablehnung von selbst vergeht, obwohl die Ursache allein es nicht sagt (`not-ready`: er bedient nichts bis zur Beförderung oder sperrt seine Testprogramme eine Weile).",
+          "type": "boolean"
         },
         "refusal": {
           "oneOf": [
@@ -2110,8 +2141,8 @@
         "ledger": {
           "type": "object", "additionalProperties": false,
           "required": ["roomMegabytes", "limit"],
-          "description": "What the host capacity ledger of this machine would admit for one lent job at this moment (the largest request, in steps of 64 MB up to 8192, that its own lease decision accepts) and what limits it (`none` at the cap, else the reason of the first refused size). Optional: an older machine sends none and is judged by the physical need alone. Not derived from `freeMegabytes`: the ledger books reservations the physical memory does not show. The scheduler skips a machine whose ledger room is below the request; the worker's own check stays the last word.",
-          "properties": {"roomMegabytes": {"type": "integer", "minimum": 0, "maximum": 8192}, "limit": {"type": "string", "minLength": 1, "maxLength": 32}}
+          "description": "What the host capacity ledger of this machine would admit for one lent job at this moment (the largest request, in steps of 64 MB up to 16384, `declared.maximumMegabytes` of the need policy, that its own lease decision accepts) and what limits it (`none` at the cap, else the reason of the first refused size). Optional: an older machine sends none and is judged by the physical need alone. Not derived from `freeMegabytes`: the ledger books reservations the physical memory does not show. The scheduler skips a machine whose ledger room is below the request; the worker's own check stays the last word.",
+          "properties": {"roomMegabytes": {"type": "integer", "minimum": 0, "maximum": 16384}, "limit": {"type": "string", "minLength": 1, "maxLength": 32}}
         },
         "learned": {
           "type": "object", "additionalProperties": false,
@@ -2441,6 +2472,7 @@
         "draining",
         "warden-cancelled",
         "replica-behind",
+        "implementation-behind",
         "input-differs"
       ],
       "description": "Why a worker's own admission refused an action."
@@ -2449,6 +2481,7 @@
       "enum": [
         "request",
         "class",
+        "kind",
         "worker"
       ],
       "description": "What the cool-down of one refusal cause covers."

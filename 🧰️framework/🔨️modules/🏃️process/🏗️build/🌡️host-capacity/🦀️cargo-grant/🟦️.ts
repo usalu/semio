@@ -152,7 +152,8 @@ export function cargoUnitsFittingV1(megabytes:number,targets?:readonly CargoMemo
 
 /** 📏️ The authored peak class of a compiled unit in megabytes (`unitPeakClasses`): the measured size of a known library or binary, which a cold forecast must not exceed with a generic final-link budget; `undefined` for an unlisted unit and for a crate type of no class.
  * @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`recordedPeaks`) */
-export function cargoRecordedPeakMegabytesV1(packageName:string,crate:string,crateTypes:readonly string[]):number|undefined{
+export function cargoRecordedPeakMegabytesV1(packageName:string,crate:string,crateTypes:readonly string[],context?:Readonly<{target:string;profile:string}>):number|undefined{
+ if(context?.target==="wasm32-unknown-unknown"&&crateTypes.includes("cdylib"))return policy.wasmLinkPeakClasses.find(row=>row.packageName===packageName&&row.name===crate.replaceAll("-","_")&&row.target===context.target&&row.profile===context.profile)?.megabytes;
  const kind=crateTypes.includes("bin")?"binary":crateTypes.some(type=>type==="lib"||type==="rlib")?"library":undefined;
  return kind===undefined?undefined:policy.unitPeakClasses.find(row=>row.packageName===packageName&&row.name===crate.replaceAll("-","_")&&row.kind===kind)?.megabytes;
 }

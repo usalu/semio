@@ -7,11 +7,11 @@ import {faultDetailLineV1} from "../../../../../../../../../../🔨️modules/�
 import fixture from "./🔣️.json" with {type:"json"};
 
 test("only exact typed directory evidence for the requested partition qualifies",()=>{
- const root="/dependency",proof={root,usedBytes:11,requestBytes:0,maximumPhysicalBytes:10},line=faultDetailLineV1(nativeDirectoryCapacityRefusalV1(proof));
+ const root="/dependency",details={partition:root,capacityBytes:10,measuredBytes:11,requestBytes:0},proof={root,usedBytes:11,requestBytes:0 as const,maximumPhysicalBytes:10},line=faultDetailLineV1(nativeDirectoryCapacityRefusalV1(details));
  expect(dependencyCapacityEvidenceV1([line],root)).toEqual({...proof,line});
  expect(dependencyCapacityEvidenceV1([line],"/other")).toBeUndefined();
- expect(dependencyCapacityEvidenceV1([faultDetailLineV1(nativeDirectoryCapacityRefusalV1({...proof,requestBytes:1}))],root)).toBeUndefined();
- expect(dependencyCapacityEvidenceV1([faultDetailLineV1(nativeDirectoryCapacityRefusalV1({...proof,usedBytes:10}))],root)).toBeUndefined();
+ expect(dependencyCapacityEvidenceV1([faultDetailLineV1(nativeDirectoryCapacityRefusalV1({...details,requestBytes:1}))],root)).toBeUndefined();
+ expect(dependencyCapacityEvidenceV1([faultDetailLineV1(nativeDirectoryCapacityRefusalV1({...details,measuredBytes:10}))],root)).toBeUndefined();
  expect(dependencyCapacityEvidenceV1([line.replace("[DATA]","[FAKE]")],root)).toBeUndefined();
 });
 

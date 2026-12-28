@@ -1,0 +1,44 @@
+{
+  "stdio": [
+    "stdio",
+    "stdio-bim",
+    "stdio-binary",
+    "stdio-cad",
+    "stdio-documents",
+    "stdio-image",
+    "stdio-media",
+    "stdio-mesh",
+    "stdio-office",
+    "stdio-pdf",
+    "stdio-semio",
+    "stdio-text",
+    "stdio-video"
+  ],
+  "spreadsheets": [
+    "stdio-office"
+  ],
+  "video": [
+    "animate",
+    "stdio-video"
+  ],
+  "semio-artifacts": [
+    "stdio-semio"
+  ],
+  "3d-artifacts": [
+    "bim",
+    "block",
+    "cad",
+    "demonstrator",
+    "fem",
+    "gis",
+    "lowpoly",
+    "procedural",
+    "process",
+    "puzzle",
+    "remodel",
+    "stdio-bim",
+    "stdio-cad",
+    "stdio-mesh",
+    "wfc"
+  ]
+}

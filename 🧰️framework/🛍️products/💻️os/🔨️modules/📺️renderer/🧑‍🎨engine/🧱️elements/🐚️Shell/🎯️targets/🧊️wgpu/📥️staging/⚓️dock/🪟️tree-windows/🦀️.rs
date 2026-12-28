@@ -39,21 +39,95 @@ pub struct TreeWindowBodyState {
     resource_pages: BTreeMap<String, BTreeMap<String, u32>>,
     pub windows: BTreeMap<String, (u32, u32)>,
     pub measured: BTreeSet<String>,
+    table_viewports: BTreeMap<String, WindowTables>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct WindowTables {
+    tables: BTreeMap<String, TableViewport>,
+    served: Vec<(String, TreeWindowServedMemory)>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct TableViewport {
+    selection: Option<(String, String)>,
+    columns: Option<TreeWindowRequest>,
+    rows: Option<TreeWindowRequest>,
 }
 
 impl ShellDockState {
     /// 🪟️ Measures one retained body that just finished a paint and reports its windows (React's `useTreeWindowObserver` measure):
     /// the served rule places each window, the scheduler decides whether that changes anything.
     pub fn observe_tree_windows(&mut self, surface_id: &str, docs: &DocumentState) {
-        let Some((viewport_height, containers)) = semio_renderer_wgpu_ui_engine::retained_ui_engine::tree_window_measures(surface_id) else { return };
         let body = self.tree_window_body_key(surface_id, docs);
-        let memory = self.tree_window_served.remove(&body).unwrap_or_default();
-        let (requests, memory) = served_requests(&containers, viewport_height, &memory, ui_contract::TREE_WINDOW_BODY_NODE_BUDGET);
-        self.tree_window_served.insert(body.clone(), memory);
+        let Some((viewport_height, containers)) = semio_renderer_wgpu_ui_engine::retained_ui_engine::tree_window_measures(surface_id) else {
+            self.tree_windows.retain_table_paths(&body, surface_id, []);
+            return;
+        };
+        self.tree_windows.retain_table_paths(&body, surface_id, containers.iter().map(|container| container.key.as_str()));
+        let mut viewport = self.tree_windows.bodies.get_mut(&body).and_then(|state| state.table_viewports.get_mut(surface_id));
+        let memory = match viewport {
+            Some(ref mut viewport) => std::mem::take(&mut viewport.served),
+            None => self.tree_window_served.remove(&body).unwrap_or_default(),
+        };
+        let (mut requests, memory) = served_requests(&containers, viewport_height, &memory, ui_contract::TREE_WINDOW_BODY_NODE_BUDGET);
         let row_px = f64::from(semio_ui_wgpu_layout::layout::tree_window_row_extent_px(semio_ui_declaration::ui::UiTreeWindowRowExtent::Standard));
         let viewport_rows = ((viewport_height / row_px).ceil() as u32).max(1);
         let now = semio_framework_job::default_now_us().map_or(0, |now| now / 1_000);
+        if let Some(viewport) = viewport {
+            viewport.served = memory;
+            self.tree_windows.report_table_rows(&body, surface_id, &mut requests, now);
+        } else {
+            self.tree_window_served.insert(body.clone(), memory);
+        }
         self.tree_windows.report(&body, &requests, viewport_rows, now);
+    }
+
+    /// 📍 Applies a newly selected cell to the matching table in the current app instance.
+    pub fn observe_table_selection(&mut self, surface_id: &str, docs: &DocumentState, selection: &std::collections::HashMap<String, semio_framework::DomainSelection>) {
+        use ui_contract::{TableCellPick, WindowTableProjection, table_column_window_key};
+        let Some(session) = docs.session.as_ref() else { return };
+        if !self.dock_instance_owner.as_ref().is_some_and(|(plugin, instance, app)|
+            plugin == &session.plugin_id && *instance == session.instance_id && app == &session.app.id
+        ) { return; }
+        let Some(body) = self.document_body_key(surface_id, docs).filter(|body| tree_window_sendable_identifier(body)) else { return };
+        if let Some(window) = self.tree_windows.bodies.get_mut(&body).and_then(|state| state.table_viewports.get_mut(surface_id)) {
+            for viewport in window.tables.values_mut() {
+                if viewport.selection.as_ref().is_some_and(|(domain, id)| selection.get(domain).and_then(|entry| entry.ids.last()) != Some(id)) {
+                    viewport.selection = None;
+                }
+            }
+        }
+        for (domain, selected) in selection {
+            let Some((id, target)) = TableCellPick::active(&selected.ids, surface_id) else { continue };
+            if !tree_window_sendable_identifier(target.table) { continue; }
+            let previous = self.tree_windows.bodies.get(&body)
+                .and_then(|state| state.table_viewports.get(surface_id))
+                .and_then(|window| window.tables.get(target.table))
+                .and_then(|viewport| viewport.selection.as_ref());
+            if previous.is_some_and(|(owner, last)| owner == domain && last == id) { continue; }
+            let path = table_column_window_key(target.table);
+            let column = WindowTableProjection { window: surface_id, path: &path }.key();
+            let rows = WindowTableProjection { window: surface_id, path: target.table }.key();
+            if !tree_window_sendable_identifier(&column) || !tree_window_sendable_identifier(&rows) { continue; }
+            let Some(reveal) = semio_renderer_wgpu_ui_engine::retained_ui_engine::reveal_table_cell(domain, target) else { continue };
+            let state = self.tree_windows.bodies.entry(body.clone()).or_default();
+            let window = state.table_viewports.entry(surface_id.to_owned()).or_default();
+            let viewport = window.tables.entry(target.table.to_owned()).or_default();
+            viewport.selection = Some((domain.clone(), id.to_owned()));
+            let mut changed = reveal.scrolled;
+            if let Some((offset, rows)) = reveal.columns {
+                let next = TreeWindowRequest { key: column, offset, rows };
+                if viewport.columns.as_ref() != Some(&next) {
+                    viewport.columns = Some(next);
+                    changed = true;
+                }
+            }
+            if changed {
+                self.tree_windows.pending.insert(body.clone());
+                self.tree_windows.open_now = true;
+            }
+        }
     }
 
     /// 🪟️ The body a retained surface's windows belong to: the guest body it renders, else (a shell-owned panel) the surface itself.
@@ -69,6 +143,48 @@ pub fn tree_window_sendable_identifier(identifier: &str) -> bool {
 }
 
 impl TreeWindowScheduler {
+    /// 🧹 Discard retired row projections without disturbing a table that only streams columns.
+    fn retain_table_paths<'a>(&mut self, body: &str, window: &str, paths: impl IntoIterator<Item = &'a str>) {
+        let Some(surface) = self.bodies.get_mut(body).and_then(|state| state.table_viewports.get_mut(window)) else { return };
+        if surface.tables.is_empty() { return; }
+        let live: BTreeSet<_> = paths.into_iter().collect();
+        let before = surface.tables.len();
+        surface.tables.retain(|path, table| live.contains(path.as_str()) || (table.rows.is_none() && (table.selection.is_some() || table.columns.is_some())));
+        if before != surface.tables.len() {
+            self.pending.insert(body.to_owned());
+            self.open_now = true;
+        }
+    }
+
+    fn report_table_rows(&mut self, body: &str, window: &str, requests: &mut Vec<TreeWindowRequest>, now_ms: u64) {
+        let Some(state) = self.bodies.get_mut(body) else { return };
+        let Some(surface) = state.table_viewports.get_mut(window) else { return };
+        requests.retain_mut(|measured| {
+            let Some(viewport) = surface.tables.get_mut(&measured.key) else { return true };
+            let next = TreeWindowRequest {
+                key: ui_contract::WindowTableProjection { window, path: &measured.key }.key(),
+                offset: measured.offset,
+                rows: measured.rows,
+            };
+            if viewport.rows.as_ref() != Some(&next) {
+                viewport.rows = Some(next);
+                self.pending.insert(body.to_owned());
+                self.armed_at.get_or_insert(now_ms);
+            }
+            let Some(&(offset, rows)) = state.windows.get(&measured.key) else { return false };
+            measured.offset = offset;
+            measured.rows = rows;
+            true
+        });
+    }
+
+    /// ♻️ Returns table viewport state before the shell adopts a different app instance.
+    pub fn reset_table_viewports(&mut self) {
+        for state in self.bodies.values_mut() {
+            state.table_viewports.clear();
+        }
+    }
+
     /// 📮️ Schedules one exact resource address within its mounted window's body.
     pub fn set_window_resource_page(&mut self, body: &str, window: &str, key: &str, page: u32) {
         if ![body, window, key].into_iter().all(tree_window_sendable_identifier) {
@@ -95,9 +211,10 @@ impl TreeWindowScheduler {
     /// 🧹️ Retires resource requests for windows that left the live dock roster.
     pub fn retain_resource_windows(&mut self, live: impl Fn(&str) -> bool) {
         for (body, state) in &mut self.bodies {
-            let before = state.resource_pages.len();
+            let before = state.resource_pages.len() + state.table_viewports.len();
             state.resource_pages.retain(|window, _| live(window));
-            if state.resource_pages.len() != before {
+            state.table_viewports.retain(|window, _| live(window));
+            if state.resource_pages.len() + state.table_viewports.len() != before {
                 self.pending.insert(body.clone());
                 self.open_now = true;
             }
@@ -218,6 +335,11 @@ impl TreeWindowScheduler {
         for (body, state) in &self.bodies {
             pages.extend(state.resource_pages.values().flat_map(|resources| resources.iter().map(|(key, page)| semio_framework::TreeWindowRequest { body_key: body.clone(), node_key: key.clone(), open: None, offset: *page, rows: 1 })));
             pages.extend(state.form_pages.iter().map(|(window_id, page)| semio_framework::TreeWindowRequest { body_key: body.clone(), node_key: window_id.clone(), open: None, offset: *page, rows: 1 }));
+            for viewport in state.table_viewports.values().flat_map(|surface| surface.tables.values()) {
+                for request in viewport.rows.iter().chain(&viewport.columns) {
+                    pages.push(semio_framework::TreeWindowRequest { body_key: body.clone(), node_key: request.key.clone(), open: Some(true), offset: request.offset, rows: request.rows });
+                }
+            }
             let keys: BTreeSet<&String> = state.open.keys().chain(state.windows.keys()).collect();
             for key in keys {
                 if state.form_pages.contains_key(key) || !tree_window_sendable_identifier(key) || !tree_window_sendable_identifier(body) {
@@ -269,5 +391,35 @@ mod native_scene_negotiation_tests {
             let kind=if case["kind"]=="canvas" {SurfaceKind::Canvas2d}else{SurfaceKind::World3d};
             assert_eq!(native_scene_kind_allowed(kind,case["allowed"].as_bool().unwrap()),case["result"].as_bool().unwrap());
         }
+    }
+}
+
+#[cfg(test)]
+mod table_viewport_tests {
+    use super::*;
+
+    #[test]
+    fn tables_in_the_same_window_keep_independent_rows() {
+        let mut scheduler = TreeWindowScheduler::default();
+        let body = scheduler.bodies.entry("document".into()).or_default();
+        let surface = body.table_viewports.entry("sheet".into()).or_default();
+        surface.tables.insert("grid".into(), TableViewport::default());
+        surface.tables.insert("notes".into(), TableViewport::default());
+        let mut requests = ["grid", "notes", "outline"].into_iter().enumerate()
+            .map(|(i, key)| TreeWindowRequest { key: key.into(), offset: i as u32 * 10, rows: 4 }).collect();
+        scheduler.report_table_rows("document", "sheet", &mut requests, 1);
+        assert_eq!(requests, [TreeWindowRequest { key: "outline".into(), offset: 20, rows: 4 }]);
+        let (fields, _) = scheduler.view_state_fields();
+        let rows: Vec<_> = fields.iter().map(|field| {
+            let projection = ui_contract::WindowTableProjection::parse(&field.node_key).unwrap();
+            (projection.window, projection.path, field.offset)
+        }).collect();
+        assert_eq!(rows, [("sheet", "grid", 0), ("sheet", "notes", 10)]);
+        scheduler.retain_table_paths("document", "sheet", ["notes"]);
+        let (remaining, _) = scheduler.view_state_fields();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].offset, 10);
+        scheduler.retain_resource_windows(|window| window != "sheet");
+        assert!(scheduler.view_state_fields().0.is_empty());
     }
 }

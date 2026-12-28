@@ -739,6 +739,41 @@ test.describe("semio-tech play", () => {
     if (exportFile) writeFileSync(exportFile, edited);
   });
 
+
+  test("draws and selects native IFC geometry from the official I-profile column", async ({ page }) => {
+    const route = process.env.PLAY_E2E_IFC_ROUTE;
+    test.skip(!route || process.env.PLAY_E2E_IFC_POC === "1", "Runs against the standalone native IFC editor");
+    test.setTimeout(TEST_TIMEOUT_MS);
+    const errors = collectErrors(page);
+    const fallbackAssets = collectSpaFallbackAssets(page);
+    await page.goto(route!);
+    expect(await awaitBeacon(page, Date.now() + SHELL_READY_TIMEOUT_MS)).toMatch(/^ready:/u);
+    await dismissIntroduction(page);
+    const { open, exported } = nativeIfcTransfers(page, "body");
+    const official = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/column-extruded-solid.ifc";
+    const fixture = readFileSync(new URL(`../../../../${official}`, import.meta.url));
+    await open("official-i-profile.ifc", fixture);
+    const view = page.locator("body");
+    const canvas = view.locator("canvas[data-world-geometry-drawn]").last();
+    await expect(canvas).toBeVisible({ timeout: SHELL_READY_TIMEOUT_MS });
+    await expect.poll(async () => Number(await canvas.getAttribute("data-world-geometry-vertices"))).toBeGreaterThan(0);
+    expect(distinctInteriorColors(await canvas.screenshot())).toBeGreaterThan(1);
+    const imported = await exported();
+    expect(imported.toString("utf8")).toMatch(/FILE_SCHEMA\s*\(\s*\(\s*'IFC4X3_ADD2'\s*\)\s*\)/u);
+    expect(imported.toString("utf8")).toMatch(/#210\s*=\s*IFCCOLUMN\s*\(/u);
+    await showIfcWindow(view, "s.stdio.ifc4.inspector");
+    await canvas.click();
+    const inspector = view.locator('[data-ui-node-key="ifc-semantic-inspector"]').last();
+    await expect(inspector.getByRole("treeitem", { name: "IFCCOLUMN #210", exact: true })).toBeVisible();
+    expect(await exported()).toEqual(imported);
+    errors.stop();
+    expect(errors.pageErrors).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+    expect(errors.refusedInputs).toEqual([]);
+    expect(errors.resourceErrors).toEqual([]);
+    expect(fallbackAssets).toEqual([]);
+  });
+
   for (const edition of ifcWorkflow.otherEditions) test(`round-trips the native IFC edition ${edition.schema} and creates a new document`, async ({ page }) => {
     const route = process.env.PLAY_E2E_IFC_ROUTE;
     test.skip(!route, "Runs against the standalone IFC editor");
@@ -784,7 +819,7 @@ test.describe("semio-tech play", () => {
     await expect.poll(historyCursor).toBeGreaterThan(baselineCursor);
     const editedCursor = await historyCursor();
     await expect(field).toHaveValue(edition.editedName);
-    const edited = await exported();
+    let edited = await exported();
     expect(edited.toString("utf8")).toBe(source.slice(0, nameStart) + edition.editedName + source.slice(nameEnd));
     await action("undo");
     await expect.poll(historyCursor).toBe(baselineCursor);
@@ -795,6 +830,56 @@ test.describe("semio-tech play", () => {
     await expect(field).toHaveValue(edition.editedName);
     expect(await exported()).toEqual(edited);
 
+    const selectedName = async (pick = false) => {
+      await showIfcWindow(page.locator("body"), edition.inspectorBody);
+      const canvas = page.locator("canvas[data-world-geometry-drawn]").last();
+      await expect(canvas).toBeVisible();
+      await expect.poll(async () => Number(await canvas.getAttribute("data-world-geometry-vertices"))).toBeGreaterThan(0);
+      const inspector = page.locator(`[data-ui-node-key="${edition.inspectorNode}"]`).last();
+      const selectedRow = inspector.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(`/ifc-${edition.productId}`)}"]`).last();
+      if (pick || !(await selectedRow.isVisible())) await canvas.click();
+      await expect(inspector).toBeVisible();
+      await expect(selectedRow).toBeVisible();
+      const segments = edition.entityNameField.split("/").slice(1);
+      for (let depth = 1; depth < segments.length; depth++) {
+        const pointer = `/${segments.slice(0, depth).join("/")}`;
+        const row = inspector.locator(`[role="treeitem"][data-ui-node-key="${detailsRowId(pointer)}"]`).last();
+        await expect(row).toBeVisible();
+        if (await row.getAttribute("aria-expanded") === "false") {
+          await row.locator("button[aria-expanded]").first().click();
+          await expect(row).toHaveAttribute("aria-expanded", "true");
+        }
+      }
+      const field = inspector.locator(detailsControlSelector(edition.entityNameField, "text")).last();
+      await expect(field).toBeVisible();
+      return field;
+    };
+    const productField = await selectedName(true);
+    await expect(productField).toHaveValue(edition.entityOriginalName);
+    const productBaseline = edited;
+    const productBaselineCursor = await historyCursor();
+    await productField.fill(edition.entityEditedName);
+    await productField.press("Enter");
+    await productField.blur();
+    await expect.poll(historyCursor).toBeGreaterThan(productBaselineCursor);
+    const productEditedCursor = await historyCursor();
+    await expect(productField).toHaveValue(edition.entityEditedName);
+    edited = await exported();
+    const productSource = productBaseline.toString("utf8");
+    const productRecord = productSource.split(/\r?\n/u).find(line => new RegExp(`^\\s*#${edition.productId}\\s*=`, "u").test(line));
+    expect(productRecord).toContain(`'${edition.entityOriginalName}'`);
+    const updatedRecord = productRecord!.replace(`'${edition.entityOriginalName}'`, `'${edition.entityEditedName}'`);
+    expect(edited.toString("utf8")).toBe(productSource.replace(productRecord!, updatedRecord));
+    expect(edited.toString("utf8")).toMatch(fileSchema);
+    await action("undo");
+    await expect.poll(historyCursor).toBe(productBaselineCursor);
+    await expect(productField).toHaveValue(edition.entityOriginalName);
+    expect(await exported()).toEqual(productBaseline);
+    await action("redo");
+    await expect.poll(historyCursor).toBe(productEditedCursor);
+    await expect(productField).toHaveValue(edition.entityEditedName);
+    expect(await exported()).toEqual(edited);
+
     await open(`reopened-${edition.schema}.ifc`, edited);
     await expect(editor).toBeVisible();
     const canvas = page.locator("canvas[data-world-geometry-drawn]").last();
@@ -802,6 +887,7 @@ test.describe("semio-tech play", () => {
     await expect.poll(async () => Number(await canvas.getAttribute("data-world-geometry-vertices"))).toBeGreaterThan(0);
     await expect.poll(async () => distinctInteriorColors(await canvas.screenshot())).toBeGreaterThan(1);
     expect(await exported()).toEqual(edited);
+    await expect(await selectedName()).toHaveValue(edition.entityEditedName);
 
     await create();
     await expect(editor).toBeVisible();

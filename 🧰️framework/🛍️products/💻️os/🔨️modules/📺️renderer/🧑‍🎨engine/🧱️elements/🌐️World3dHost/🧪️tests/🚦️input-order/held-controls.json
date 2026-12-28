@@ -1,0 +1,9 @@
+[
+  { "change": "focus", "composing": false, "origin": "x", "other": "", "held": true },
+  { "change": "move", "composing": false, "origin": "", "other": "", "held": true },
+  { "change": "replace", "composing": false, "origin": "", "other": "", "held": true },
+  { "change": "readonly", "composing": false, "origin": "", "other": "", "held": true },
+  { "change": "remove", "composing": false, "origin": "", "other": "", "held": true },
+  { "change": "disable", "composing": false, "origin": "", "other": "", "held": true },
+  { "change": "compose", "composing": true, "origin": "", "other": "", "held": false }
+]

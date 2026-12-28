@@ -13,6 +13,7 @@
     "https://semio.tech/framework/kernel/clipboard/envelope": "🧰️framework/🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/🔣️.json",
     "https://semio.tech/framework/kernel/clipboard/png/v1": "🧰️framework/🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/🖼️png/🔣️.json",
     "https://semio.tech/framework/kernel/descriptor-text-policy/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📥️text/🧬️schema/🔣️.json",
-    "https://semio.tech/framework/kernel/package-receipt/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📦️package/🧬️schema/🔣️.json"
+    "https://semio.tech/framework/kernel/package-receipt/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📦️package/🧬️schema/🔣️.json",
+    "https://semio.tech/schema/kernel/extension-source-snapshot/v1": "🧰️framework/🔨️modules/🎠️kernel/🔌️plugin-source/🧬️schema/📦️extension-snapshot.json"
   }
 }

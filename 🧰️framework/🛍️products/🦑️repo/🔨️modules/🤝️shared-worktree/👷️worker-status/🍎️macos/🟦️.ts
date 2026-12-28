@@ -27,6 +27,7 @@ export type WorkerStatusPortsV1 = Readonly<{
   progress?: (text: Readonly<{en: string; de: string}>) => void;
   sign?: (bundle: string) => Promise<Readonly<{state: string; reason?: string}>>;
   sleep: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
+  kill?: (pid: number) => boolean;
 }>;
 
 /** 🪪️ The identity the running service reports (`🧬️service.json#/$defs/identity`). */
@@ -373,6 +374,31 @@ async function restore(ports: WorkerStatusPortsV1, en: string, de: string, signa
   return result(ports, "restored", identity, identity === undefined
     ? notice(`The worker status service failed (${en}); the previous one was put back but does not answer either: ${trouble}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt, antwortet aber ebenfalls nicht: ${trouble}`)
     : notice(`The worker status service failed (${en}); the previous one was put back and runs as pid ${identity.pid}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt und läuft als PID ${identity.pid}`));
+}
+
+/** 🪟️ Rebuilds and swaps only the menu bar client and ends the running one, which the service starts again. The agent definition, the service and the consent host stay as they are, so macOS sees no new program that would ask for a permission; refused without an installed service.
+ * @see ../🎛️dashboard/🧬️dashboard.json */
+export async function refreshWorkerStatusClientV1(ports: WorkerStatusPortsV1, language: "en" | "de", signal?: AbortSignal): Promise<WorkerStatusResultV1> {
+  const at = paths(ports);
+  if (!existsSync(at.installed) || !existsSync(at.target)) return result(ports, "refused", await ports.identity(signal), notice("The worker status service is not installed: run install first", "Der Worker-Status-Dienst ist nicht installiert: zuerst install ausführen"));
+  const built = await buildWorkerStatusClientV1(ports, language, signal);
+  signal?.throwIfAborted();
+  if ("error" in built) return result(ports, "failed", await ports.identity(signal), notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`));
+  if (digestOf(at.installed) === built.digest) return result(ports, "unchanged", await ports.identity(signal), notice("The menu bar client is current", "Der Menüleisten-Client ist aktuell"));
+  rmSync(at.previous, {recursive: true, force: true});
+  mkdirSync(at.previous, {recursive: true});
+  ports.run("ditto", [at.installed, join(at.previous, APP)]);
+  writeFileSync(join(at.previous, "agent.plist"), readFileSync(at.target));
+  const next = `${at.installed}.next`;
+  rmSync(next, {recursive: true, force: true});
+  const copied = ports.run("ditto", [built.app, next]);
+  if (copied.status !== 0) return result(ports, "failed", await ports.identity(signal), notice(`The menu bar client could not be copied: ${copied.stderr.trim()}`, `Der Menüleisten-Client konnte nicht kopiert werden: ${copied.stderr.trim()}`));
+  rmSync(at.installed, {recursive: true, force: true});
+  renameSync(next, at.installed);
+  const identity = await ports.identity(signal), pid = identity?.client.pid ?? null;
+  const restarted = pid !== null && (ports.kill?.(pid) ?? false);
+  return result(ports, "installed", identity, restarted ? notice(`The menu bar client ${built.digest} is in place and the service starts it again`, `Der Menüleisten-Client ${built.digest} ist eingesetzt, der Dienst startet ihn neu`)
+    : notice(`The menu bar client ${built.digest} is in place; it shows after the next start of the service`, `Der Menüleisten-Client ${built.digest} ist eingesetzt; er erscheint nach dem nächsten Start des Dienstes`));
 }
 
 /** ▶️ Loads the installed agent when needed and starts it; `started` when a freshly started service answers. */

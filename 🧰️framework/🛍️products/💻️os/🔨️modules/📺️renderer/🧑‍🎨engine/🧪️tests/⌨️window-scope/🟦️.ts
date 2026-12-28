@@ -2,16 +2,8 @@
  * (`🏛️ShellHost/🧫️fixtures/⌨️window-scope/🔣️.json`), shared verbatim with the wgpu shell's Rust twin
  * (`🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/🦀️.rs`).
  *
- * 🏁️ What these encode: at boot and after every mode switch the React shell left `activeWindowId` at
- * `null`, and its keybinding loop resolved a chord against the FOCUSED window kind alone. Measured on
- * `http://127.0.0.1:6018/?plugin=generation3d`: `mod+shift+g` (Add Generation) invoked NOTHING with the
- * app untouched (no active window at all), and still nothing once `procedural-main` was active (the
- * flow window does not own the verb) — while `addGeneration` is declared on the Generations window and
- * the chord is app-wide (`✏️editor/🦀️.rs`). Two layers, two laws:
- *   1. a seeded mode layout ALWAYS opens with one window active ({@link dockSeedActiveWindowIdV1});
- *   2. an app-wide chord addresses the window of the ACTIVE MODE that owns the verb, focused or not,
- *      and is a hinted no-op — never a dead key — when no mounted window owns it
- *      ({@link resolveKeybindingTargetWindowV1}).
+ * A seeded layout chooses one initial active instance. Window actions require a mounted
+ * instance of the declaring kind. Commands are resolved separately at program scope.
  *
  * ⚖️ Every row runs at least twice: through the shipped module and through an independent in-file
  * oracle. */
@@ -96,7 +88,6 @@ function oracleTarget(app: string, mode: string, focusedWindowId: string | null,
   const owners = appOf(app).kinds.filter((kind) => kind.actionIds.includes(actionId)).map((kind) => kind.id);
   const mounted = mountedOf(app, mode).map((instance) => instance.id);
   if (focusedWindowId !== null && mounted.includes(focusedWindowId) && owners.includes(focusedWindowId)) return { kind: "focused", windowId: focusedWindowId };
-  for (const id of mounted) if (owners.includes(id)) return { kind: "owner", windowId: id };
   return { kind: "unowned", windowId: null };
 }
 
@@ -136,11 +127,9 @@ export function testWindowScope(): void {
 
   const splitKinds = [{ id: "results", actionIds: ["setResultAnimation"] }, { id: "model", actionIds: ["addNode"] }];
   const split = [{ id: "model-1", windowKindId: "model" }, { id: "results-a", windowKindId: "results" }, { id: "results-b", windowKindId: "results" }];
-  const spaceTarget = (focusedWindowId: string | null, hoveredWindowId: string | null) => resolveKeybindingTargetWindowV1({ kinds: splitKinds, mounted: split, focusedWindowId, hoveredWindowId, actionId: "setResultAnimation" });
-  assert.deepEqual(spaceTarget("model-1", "results-b"), { kind: "owner", windowId: "results-b" }, "🖱️ a chord whose verb the focused window lacks addresses the declaring window under the pointer, focused or not");
-  assert.deepEqual(spaceTarget("model-1", null), { kind: "owner", windowId: "results-a" }, "no hover: the first declaring window in layout order");
-  assert.deepEqual(spaceTarget("model-1", "model-1"), { kind: "owner", windowId: "results-a" }, "a hovered window that does not declare the verb is not its owner");
-  assert.deepEqual(spaceTarget("results-a", "results-b"), { kind: "focused", windowId: "results-a" }, "a focused window that declares the verb keeps it over the hover");
+  const spaceTarget = (focusedWindowId: string | null) => resolveKeybindingTargetWindowV1({ kinds: splitKinds, mounted: split, focusedWindowId, actionId: "setResultAnimation" });
+  for (const id of ["model-1", "results", "retired", null]) assert.deepEqual(spaceTarget(id), { kind: "unowned", windowId: null });
+  for (const id of ["results-a", "results-b"]) assert.deepEqual(spaceTarget(id), { kind: "focused", windowId: id });
   assert.equal(keyboardEventMatchesChord({ key: " ", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }, "space"), true, "⌨️ the Space key (event.key ' ') matches the chord 'space'");
   assert.equal(keyboardEventMatchesChord({ key: " ", ctrlKey: false, metaKey: false, shiftKey: true, altKey: false }, "space"), false, "Shift+Space is another chord");
   assert.equal(keyboardEventMatchesChord({ key: "s", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }, "space"), false, "another key never matches");

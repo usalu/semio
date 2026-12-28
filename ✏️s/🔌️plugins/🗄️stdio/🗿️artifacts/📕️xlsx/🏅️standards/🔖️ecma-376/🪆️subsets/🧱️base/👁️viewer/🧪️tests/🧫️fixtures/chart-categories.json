@@ -1,0 +1,63 @@
+{
+  "sheet": "Categories",
+  "categories": [
+    "North",
+    "West",
+    "South"
+  ],
+  "series": [
+    [
+      -2,
+      4,
+      1
+    ],
+    [
+      6,
+      -4,
+      2
+    ]
+  ],
+  "captions": {
+    "line": {
+      "en": "Line chart at E3 — cached values: Series 1 (blue, solid): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Series 2 (red, dashed): \"North\" = 6; \"West\" = -4; \"South\" = 2 (may be outdated)",
+      "de": "Liniendiagramm bei E3 — gespeicherte Werte: Reihe 1 (blau, durchgezogen): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Reihe 2 (rot, gestrichelt): \"North\" = 6; \"West\" = -4; \"South\" = 2 (möglicherweise veraltet)"
+    },
+    "column": {
+      "en": "Column chart at E3 — cached values: Series 1 (blue): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Series 2 (red): \"North\" = 6; \"West\" = -4; \"South\" = 2 (may be outdated)",
+      "de": "Säulendiagramm bei E3 — gespeicherte Werte: Reihe 1 (blau): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Reihe 2 (rot): \"North\" = 6; \"West\" = -4; \"South\" = 2 (möglicherweise veraltet)"
+    }
+  },
+  "numericCategories": [
+    1.5,
+    2.5,
+    4
+  ],
+  "unsafeCategories": [
+    "<&>",
+    "\"'",
+    "<x>"
+  ],
+  "denseCategories": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P"
+  ],
+  "longCategories": [
+    "First Quarter 2026",
+    "Second Quarter 2026",
+    "Third Quarter 2026"
+  ]
+}

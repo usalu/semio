@@ -49,6 +49,11 @@ export function readOffloadUnmappedPrefixesV1(root:string,limit:number):readonly
 }
 const countFile=(directoryPath:string,name:string):void=>{try{appendFileSync(join(directoryPath,name),"1");}catch{mkdirSync(directoryPath,{recursive:true});appendFileSync(join(directoryPath,name),"1");}};
 
+/** 🤐️ Counts a refusal whose sender stated no reason (a scheduler of an older generation), beside the reasons under `reason-not-stated`. Never throws. */
+export function countOffloadUnstatedRefusalV1(root:string):void{
+ try{countFile(join(directory(root),"reason"),"reason-not-stated");}catch{}
+}
+
 /** ➕️ Counts events and mirrors the absolute counts into the `offload` object of `.cache/f/build-counters.json`, keeping every other field of that file (the unit cache counters). A decline for `unmapped-path` is also counted by its class (`unmapped-path.<class>`) and, from the `detail`, by its path prefix. The file is written atomically from the monotonic count files, so a concurrent writer of the same file at worst shows a stale count until the next event. Never throws. */
 export function bumpOffloadCountersV1(root:string,add:Partial<OffloadCountersV1>,reason?:string,detail?:string):void{
  try{

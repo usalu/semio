@@ -25,7 +25,7 @@ const crates:readonly Crate[]=[
 const keysIn=(root:string,sources:Readonly<Record<string,string>>)=>{
  const keys=new Map<string,string>();
  for(const crate of crates){
-  const cwd=root+"/"+crate.relative,snapshot=checkoutSnapshotRootOfV1(cwd),roots=portableRootsV1({cwd,workspace:snapshot??live,hints:[cwd],...environment.CARGO_HOME?{cargoHome:environment.CARGO_HOME}:{},rustupHome:environment.RUSTUP_HOME});
+  const cwd=root+"/"+crate.relative,snapshot=checkoutSnapshotRootOfV1(cwd),roots=portableRootsV1({cwd,workspace:snapshot??root,hints:[cwd],...environment.CARGO_HOME?{cargoHome:environment.CARGO_HOME}:{},rustupHome:environment.RUSTUP_HOME});
   const input={toolchain:"rustc 1.0",normalized:["--crate-name",crate.name,cwd+"/src/lib.rs","--remap-path-prefix="+root+"/"+crate.relative+"="+crate.name,"--out-dir",root+"/target"],sourceSha256:sources[crate.name]??crate.source,externs:crate.dependsOn.map(name=>({name,sha256:"artifact:"+(sources[name]??crates.find(row=>row.name===name)!.source)})),environment:[["CARGO_MANIFEST_DIR",cwd]] as [string,string][]};
   keys.set(crate.name,localKeyV1(input,roots));
  }
@@ -72,7 +72,7 @@ test("equal inputs give equal unit keys in two snapshots and in the live tree",(
 });
 
 test("the build root is no key input: any layout of any checkout on any machine gives the keys of the live tree",()=>{
- const live0=keysIn(live,{}),roots=["/Users/dev/semio/.l/3f08/c/0123456789ab","/Users/dev/semio/.cache/s/0123456789ab","/home/ci/.l/9a1b/c/0123456789ab","/mnt/work/other checkout/.cache/c/fedcba987654","/tmp/x/y/z"];
+ const live0=keysIn(live,{}),roots=["/Users/dev/semio/.l/3f08/c/0123456789ab","/Users/dev/semio/.cache/c/0123456789ab","/home/ci/.l/9a1b/c/0123456789ab","/mnt/work/other checkout/.cache/c/fedcba987654","/tmp/x/y/z"];
  for(const root of roots){const rows=keysIn(root,{});for(const crate of crates)expect(rows.get(crate.name)).toBe(live0.get(crate.name));}
 });
 

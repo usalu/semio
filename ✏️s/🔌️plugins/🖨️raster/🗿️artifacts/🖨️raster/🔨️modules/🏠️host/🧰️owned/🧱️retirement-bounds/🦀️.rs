@@ -8,7 +8,9 @@ use semio_s_artifact_raster_raster_model::{RasterAssetChild, RasterLayerNode, Ra
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_framework_value::{ValueError, ValueRefusalKind, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 
-pub const RASTER_MAXIMUM_NESTED_BYTES: usize = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES;
+/// 🗃️ The bytes one document's records may own together, taken from the archive every reader opens: an eighth of it, so the
+/// records' encoded form, the images and the history fit beside them. A change past it is refused before it is saved.
+pub const RASTER_MAXIMUM_NESTED_BYTES: usize = semio_os_kernel::channel::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 8;
 
 
 /// 🪜 32 nested groups is far beyond any document; every bounds and clone authority carries two inline `[_; DEPTH]` traversal stacks, so the

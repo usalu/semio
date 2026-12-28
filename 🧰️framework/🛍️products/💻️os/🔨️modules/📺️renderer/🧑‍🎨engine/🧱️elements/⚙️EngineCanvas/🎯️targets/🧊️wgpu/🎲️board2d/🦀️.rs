@@ -732,18 +732,15 @@ pub fn board2d_suggestion_menu_json(surface_id: &str) -> Option<String> {
     ENGINE_SURFACES.with(|cell| cell.borrow().get(surface_id)?.board_sync_cache.suggestion_menu_json.clone())
 }
 
-/// ⌨️ Board2d's keyboard chords, the wgpu twin of React's two `Board2dHost` keydown listeners:
-/// `Escape` cancels an in-flight area-select (`🟦️.tsx:1292-1313`, `session.cancelAreaSelect`), and
-/// `Tab`/`shift+Tab` walk the open brush slot's candidates forward/back (`🟦️.tsx:1338-1339`, a
-/// CAPTURE-phase listener so it beats the shell's own chord table). Both were absent: the Board2d
-/// wgpu region had zero keyboard handling of any kind, so an area-select could only be released by
-/// pointer-up and the candidate picker was unreachable without the pointer.
-///
-/// Returns `true` when the chord was consumed and must NOT fall through to the shell's keybinding
-/// dispatch — the Rust equivalent of React's `event.preventDefault()`.
-///
-/// 🪟️ React gates `Escape` on `hoverActiveRef.current` (the pointer is over THIS pane) and `Tab` on that same witness
-/// while the brush is armed, otherwise on `window_id` owning the open suggestion menu (`🖥️Board2dHost/👆️board-pointer-and-keyboard`).
+fn board_key_eligible(key: &KeyAction, inside: bool, armed: bool, owns_menu: bool) -> bool {
+    match key {
+        KeyAction::Tab if !armed => owns_menu,
+        KeyAction::Tab | KeyAction::Escape => inside,
+        _ => false,
+    }
+}
+
+/// 🎲️ A focused board consumes Escape or Tab only if the session changed.
 pub fn board2d_key_into(surface_id: &str, controller_id: &str, window_id: &str, key: &KeyAction, modifiers: &PointerModifiers, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let gate = ENGINE_SURFACES.with(|cell| {
         let map = cell.borrow();
@@ -751,7 +748,7 @@ pub fn board2d_key_into(surface_id: &str, controller_id: &str, window_id: &str, 
         let cache = &entry.board_sync_cache;
         let brush_armed = cache.active_utility.as_deref() == Some("brush");
         let owns_menu = board2d_suggestion_menu_owner(cache.suggestion_menu_json.as_deref()).is_some_and(|owner| owner.is_empty() || owner == window_id);
-        Some(if matches!(key, KeyAction::Tab) && !brush_armed { owns_menu } else { entry.board_pointer_inside })
+        Some(board_key_eligible(key, entry.board_pointer_inside, brush_armed, owns_menu))
     });
     if gate != Some(true) {
         return Ok(false);
@@ -759,13 +756,7 @@ pub fn board2d_key_into(surface_id: &str, controller_id: &str, window_id: &str, 
     settle_board_pointer_authority_into(surface_id, input)?;
     let acted = match key {
         KeyAction::Escape => with_board_host_mut(surface_id, |host| host.cancel_area_select()).unwrap_or(false),
-        KeyAction::Tab => {
-            with_board_host_mut(surface_id, |host| {
-                host.brush_cycle_candidate(!modifiers.shift);
-                true
-            })
-            .unwrap_or(false)
-        }
+        KeyAction::Tab => with_board_host_mut(surface_id, |host| host.brush_cycle_candidate(!modifiers.shift)).unwrap_or(false),
         _ => return Ok(false),
     };
     if !acted {
@@ -907,7 +898,21 @@ pub fn board2d_wheel_into(surface_id: &str, controller_id: &str, inner: Rect, x:
 
 #[cfg(test)]
 mod suggestion_menu_owner_tests {
-    use super::board2d_suggestion_menu_owner;
+    use super::{board2d_suggestion_menu_owner, board_key_eligible, KeyAction};
+
+    #[test]
+    fn board_keys_follow_the_shared_window_cases() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🖥️Board2dHost/🧪️tests/🧩️component/keys.json")).unwrap();
+        for row in cases.as_array().unwrap().iter().filter(|row| row["origin"].is_null() && row["modified"] != true && row["composing"] != true && row["handled"] != true && row["missing"] != true && row["changed"] == true) {
+            let key = match row["key"].as_str().unwrap() {
+                "Tab" => KeyAction::Tab,
+                "Escape" => KeyAction::Escape,
+                "Enter" => KeyAction::Enter,
+                other => panic!("unknown board key {other}"),
+            };
+            assert_eq!(board_key_eligible(&key, row["hover"] == true, row["armed"] == true, row["menu"] == true), row["expected"] != "pass", "{row}");
+        }
+    }
 
     #[test]
     fn the_owner_is_the_named_window_any_pane_when_unnamed_and_nobody_when_closed() {

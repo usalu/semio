@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-pixels-colour = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-io-base64 = { workspace = true }
 semio-framework-job = { workspace = true }
@@ -25,6 +26,8 @@ semio-framework-pixels-decode-turn = { workspace = true }
 semio-framework-pixels-bmp = { workspace = true }
 semio-framework-pixels-tiff = { workspace = true }
 semio-framework-pixels-webp = { workspace = true }
+semio-framework-pixels-resample = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-os-spr = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }

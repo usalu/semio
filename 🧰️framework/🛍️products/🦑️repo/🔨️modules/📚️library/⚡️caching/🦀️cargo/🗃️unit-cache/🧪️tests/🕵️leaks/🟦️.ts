@@ -47,8 +47,8 @@ test("a split UTF-8 root and the native, slash and escaped spellings of a Window
 
 const compiler=String.raw`
 const {writeFileSync}=require("node:fs"),{join}=require("node:path"),args=process.argv.slice(1);
-if(args.includes("--print"))process.exit(0);
-if(args.includes("-vV")){console.log("rustc 1.0.0\nhost: test-host");process.exit(0);}
+if(args.includes("--print")){if(args.includes("sysroot"))console.log("/fake-sysroot");process.exit(0);}
+if(args.includes("-vV")){console.log("rustc 1.0.0\n"+(process.env.FAKE_COMMITLESS?"":"commit-hash: "+"a".repeat(40)+"\n")+"host: test-host");process.exit(0);}
 const name=args[args.indexOf("--crate-name")+1],out=args[args.indexOf("--out-dir")+1];
 const dep=join(out,name+".d"),artifact=join(out,args.includes("cdylib")?name+".wasm":"lib"+name+".rlib");
 writeFileSync(dep,name+".d: lib.rs\n");
@@ -59,7 +59,7 @@ for(const [emit,path] of [["dep-info",dep],["link",artifact]])console.log(JSON.s
 async function compile(cwd:string,cache:string,lane:string,crate:string,remote:Readonly<Record<string,string>>={},final=false){
  const out=join(cwd,"target"),artifact=join(out,final?crate+".wasm":"lib"+crate+".rlib");
  rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});writeFileSync(join(cwd,"lib.rs"),"pub fn answer() -> u32 { 42 }\n");
- const environment={...process.env,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_ROOT:undefined,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:cwd,SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,"-e",compiler,"--"]),SEMIO_UNIT_CACHE_TOOLCHAIN:"fake-compiler",SEMIO_OFFLOAD:"never",SEMIO_REMOTE_CACHE_ENDPOINT:undefined,SEMIO_UNIT_CACHE_SLOTS:"0",CARGO_MANIFEST_DIR:cwd,CARGO_PKG_NAME:crate,CARGO_PKG_VERSION:"0.1.0",PWD:cwd,...remote};
+ const environment={...process.env,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_ROOT:undefined,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:cwd,SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,"-e",compiler,"--"]),SEMIO_UNIT_CACHE_TOOLCHAIN:"fake-compiler",SEMIO_OFFLOAD:"never",SEMIO_REMOTE_CACHE_ENDPOINT:undefined,SEMIO_BUILD_PASS_PLACEMENT:undefined,SEMIO_OFFLOAD_PRESSURE:undefined,SEMIO_UNIT_CACHE_SLOTS:"0",CARGO_MANIFEST_DIR:cwd,CARGO_PKG_NAME:crate,CARGO_PKG_VERSION:"0.1.0",PWD:cwd,...remote};
  const args=["--crate-name",crate,"--crate-type",final?"cdylib":"lib","--emit=dep-info,link","--json=artifacts","--out-dir",out,...final?["--target","wasm32-wasip2"]:[],"--remap-path-prefix="+cwd+"=.","lib.rs"];
  expect(await wrapRustcV1(args,environment,cwd)).toBe(0);
  const result=readLookupsV1(cache).findLast(entry=>entry.crate===crate&&entry.lane===lane);
@@ -117,6 +117,24 @@ for(const localFirst of [false,true])test("the rooted fleet result of a "+(local
  }
 },20000);
 
+test("a unit whose compiler names no commit is compiled but never offered: its library source cannot be remapped",async()=>{
+ const previous=process.env.SEMIO_CAS_ROOT,root=join(base,"commitless"),cwd=join(root,"checkout");
+ const server=await startRemoteCacheServerV1({directory:join(root,"server"),host:"127.0.0.1",port:0,maximumBytes:2**26,maximumEntryBytes:2**23,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"w-token"}});
+ process.env.SEMIO_CAS_ROOT=join(root,"cas");
+ const remote={SEMIO_REMOTE_CACHE_ENDPOINT:server.url,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w-token",SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS:"100"};
+ try{
+  const second:string[]=[];
+  for(const [name,commitless] of [["named",{}],["unnamed",{FAKE_COMMITLESS:"1"}]] as const){
+   const cache=join(root,name),crate="portable-"+name,built=await compile(cwd,cache,name,crate,{...remote,...commitless});
+   expect(built.result.outcome).toBe("miss");
+   for(const deadline=Date.now()+5000;spoolLengthV1(cache)>0&&Date.now()<deadline;await Bun.sleep(50))await drainUploadsV1(cache,built.environment,{idleMilliseconds:0});
+   expect(spoolLengthV1(cache)).toBe(0);
+   second.push((await compile(cwd,cache+"-second",name,crate,{...remote,...commitless})).result.outcome);
+  }
+  expect(second).toEqual(["fleet-hit","miss"]);
+ }finally{await server.stop();if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+},20000);
+
 test("final-only primary linked units restore a local hit before considering fleet execution",async()=>{
  const previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-local-hit"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");
  try{
@@ -147,7 +165,7 @@ test("final-only expensive component reports the worker-fit gate before local co
 
 test("final-only offered unit reports the exact fallback reason",async()=>{
  const previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-offer"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");let diagnostic="";const write=process.stderr.write;
- try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","offered",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_BUILD_PASS_PLACEMENT:"fleet-only",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+ try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","offered",{FAKE_COMMITLESS:"1",CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_BUILD_PASS_PLACEMENT:"fleet-only",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
  const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"offered",primary:true,linked:true,outcome:"offer:toolchain-missing"});
 },20000);
 
@@ -162,7 +180,7 @@ test("a verified native cache restore sends no replay request to its broker",asy
   expect(cold.result.outcome).toBe("miss");
   const block=nativeSessionChainEnvironmentV1("unused",{cacheRoot:cache,lane:"warm",laneRoot:join(cache,"l","warm"),scheduler:"native",compiler:"rustc",toolchain:"test",focus:[],slots:0,workspaceRoot:cwd},{SEMIO_UNIT_CACHE_REMOTE:"off"});
   const native=replay.find(row=>row.mode==="unsupported")!;
-  expect(block.SEMIO_UNIT_CACHE_BROKER_REPLAY).toBe(native.mode);
+  expect(block.SEMIO_UNIT_CACHE_BROKER_REPLAY).toBe(native.mode!);
   const served=await compile(cwd,cache,"warm","portable",{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"fixture",SEMIO_UNIT_CACHE_BROKER_REPLAY:block.SEMIO_UNIT_CACHE_BROKER_REPLAY});
   expect(served.result.outcome).toBe("local-hit");
   expect(served.result.key).toBe(cold.result.key);

@@ -8,6 +8,7 @@ const ASCII_KEY = /^[\x20-\x7e]$/u;
 export function chordKeyV1(key: string, code: string | undefined, meta: boolean, ctrl: boolean, alt: boolean): string {
   const bracket = code === "BracketLeft" ? "[" : code === "BracketRight" ? "]" : undefined;
   if (bracket !== undefined && (meta || ctrl) && !alt && !ASCII_KEY.test(key)) return bracket;
+  if (key === "+" && (meta || ctrl) && !alt) return "=";
   if (!(alt && (meta || !ctrl)) || SPELLABLE_KEY.test(key)) return key;
   const physical = /^(?:Key([A-Z])|Digit([0-9]))$/u.exec(code ?? "");
   if (physical) return (physical[1] ?? physical[2]!).toLowerCase();

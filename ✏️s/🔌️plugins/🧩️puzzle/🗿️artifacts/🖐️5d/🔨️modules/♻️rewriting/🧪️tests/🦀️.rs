@@ -1,4 +1,5 @@
 use super::*;
+use semio_s_artifact_puzzle_5d_document_records::standards::v1::subsets::any::schema::document_records::Puzzle5dCatalogPartKind;
 use engine::{JsonMemberPolicy, from_json_str};
 use semio_s_artifact_puzzle_5d_mut_any_5::apply_puzzle5d_mutation;
 
@@ -29,6 +30,16 @@ fn growth(mode: &str, steps: u32) -> engine::Rule {
         "strategy": {"mode": mode, "limits": {"steps": steps}},
     });
     from_json_str(&rule.to_string(), JsonMemberPolicy::Reject).unwrap()
+}
+
+#[test]
+fn catalog_grip_placement_preserves_independent_planar_and_spatial_geometry() {
+    let input: serde_json::Value = serde_json::from_str(include_str!("🔣️grip-geometry.json")).unwrap();
+    let template = from_json_str(&input["template"].to_string(), JsonMemberPolicy::Reject).unwrap();
+    let catalog = Puzzle5dKindCatalogs { parts: vec![Puzzle5dCatalogPartKind { id: "kind".into(), grips: vec![template], ..Default::default() }], ..Default::default() };
+    let expected: Puzzle5dGrip = from_json_str(&input["expected"].to_string(), JsonMemberPolicy::Reject).unwrap();
+    let actual = grip_templates(&Puzzle5dSnapshot::default(), &catalog, "kind");
+    assert_eq!(actual, vec![expected]);
 }
 
 #[test]

@@ -1,0 +1,87 @@
+{
+  "emptyIdentity": "cba96210579ca276c34a384aa8d905ab21694d0f09ec56462d52603dab05ea52",
+  "cases": [
+    {
+      "name": "member roster",
+      "space": "space:author",
+      "replySpace": "space:author",
+      "status": 200,
+      "outcome": "success",
+      "requests": 1,
+      "path": "/spaces/space%3Aauthor/native-roster"
+    },
+    {
+      "name": "foreign space",
+      "space": "space:author",
+      "replySpace": "other",
+      "status": 200,
+      "outcome": "decode",
+      "requests": 1,
+      "path": "/spaces/space%3Aauthor/native-roster"
+    },
+    {
+      "name": "bad identity",
+      "space": "space",
+      "replySpace": "space",
+      "status": 200,
+      "wrongDigest": true,
+      "outcome": "decode",
+      "requests": 1,
+      "path": "/spaces/space/native-roster"
+    },
+    {
+      "name": "invalid space path",
+      "space": "../space",
+      "replySpace": "space",
+      "status": 200,
+      "outcome": "decode",
+      "requests": 0
+    },
+    {
+      "name": "no credential",
+      "space": "space",
+      "replySpace": "space",
+      "status": 200,
+      "unauthenticated": true,
+      "outcome": "unauthorized",
+      "requests": 0
+    },
+    {
+      "name": "expired credential",
+      "space": "space",
+      "replySpace": "space",
+      "status": 401,
+      "outcome": "unauthorized",
+      "requests": 1,
+      "path": "/spaces/space/native-roster"
+    },
+    {
+      "name": "forbidden response body redacted",
+      "space": "space",
+      "replySpace": "space",
+      "status": 403,
+      "outcome": "http",
+      "requests": 1,
+      "path": "/spaces/space/native-roster"
+    },
+    {
+      "name": "oversized response is refused",
+      "space": "space",
+      "replySpace": "space",
+      "status": 200,
+      "oversized": true,
+      "outcome": "transport",
+      "requests": 1,
+      "path": "/spaces/space/native-roster"
+    },
+    {
+      "name": "pre-cancelled read never sends a request",
+      "space": "space",
+      "replySpace": "space",
+      "status": 200,
+      "cancelled": true,
+      "outcome": "cancelled",
+      "requests": 0
+    }
+  ]
+}

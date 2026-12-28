@@ -8,7 +8,7 @@ import {mkdirSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 const shortBase=process.platform==="win32"?tmpdir():"/tmp";
 import {dirname,join} from "node:path";
-import {HOST_SOCKET_BYTES_V1,HostRuntimePathErrorV1,checkoutRootOfV1,hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+import {HOST_SOCKET_BYTES_V1,HostRuntimePathErrorV1,checkoutRootOfV1,hostEndpointsV1,validateHostPartitionIdentityV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {verifiedLaunchdHostLogV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 import logVectors from "./🔣️log-vectors.json";
 
@@ -85,4 +85,15 @@ test("a directory inside a checkout belongs to the checkout, so every subdirecto
   expect(checkoutRootOfV1(inner)).toBe(realpathSync(top));
   expect(hostEndpointsV1(digest,own(),"linux","501",inner)).toEqual(hostEndpointsV1(digest,own(),"linux","501",top));
  }finally{rmSync(top,{recursive:true,force:true});}
+});
+
+import identityCases from "./🔣️partition-identity.json";
+
+test("a pinned host verifies the group and its door as distinct identities",()=>{
+ const db=new Database(":memory:");try{for(const row of identityCases){
+  const oracle=db.query("select ?1 = ?2 and ?3 = ?4 and ?3 = ?5 as valid").get(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation) as {valid:number};
+  expect(Boolean(oracle.valid)).toBe(row.valid);
+  if(row.valid)expect(()=>validateHostPartitionIdentityV1(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation)).not.toThrow();
+  else expect(()=>validateHostPartitionIdentityV1(row.group,row.claimedGroup,row.door,row.claimedDoor,row.implementation)).toThrow();
+ }}finally{db.close();}
 });

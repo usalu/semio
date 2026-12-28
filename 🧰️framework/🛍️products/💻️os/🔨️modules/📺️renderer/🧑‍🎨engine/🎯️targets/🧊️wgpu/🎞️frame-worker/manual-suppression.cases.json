@@ -1,0 +1,42 @@
+[
+  {
+    "name": "automatic request before retirement",
+    "retired": false,
+    "explicit": false,
+    "commit": false,
+    "allowed": true,
+    "remaining": false
+  },
+  {
+    "name": "manual unload blocks automatic request",
+    "retired": true,
+    "explicit": false,
+    "commit": false,
+    "allowed": false,
+    "remaining": true
+  },
+  {
+    "name": "failed explicit request preserves suppression",
+    "retired": true,
+    "explicit": true,
+    "commit": false,
+    "allowed": true,
+    "remaining": true
+  },
+  {
+    "name": "successful explicit commit clears suppression",
+    "retired": true,
+    "explicit": true,
+    "commit": true,
+    "allowed": true,
+    "remaining": false
+  },
+  {
+    "name": "automatic commit cannot clear suppression",
+    "retired": true,
+    "explicit": false,
+    "commit": true,
+    "allowed": false,
+    "remaining": true
+  }
+]

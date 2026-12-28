@@ -28,7 +28,7 @@ pub fn validate(payload: &GltfDeleteMorphTargetPayload, base: &GltfSnapshot) -> 
 pub fn plan(p: &GltfDeleteMorphTargetPayload, base: &GltfSnapshot) -> Result<GltfDiff, GltfTopLevelMutationRejection> {
     validate(p, base)?;
     let rows = GltfTargetsDelta::removal(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target);
-    Ok(GltfDiff { meshes: primitive_patch(p.mesh, p.primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() }), ..Default::default() })
+    Ok(targets_diff(base, p.mesh, p.primitive, base.document.meshes[p.mesh].primitives[p.primitive].targets.iter().enumerate().filter(|(at, _)| *at != p.target).map(|(_, target)| target.clone()).collect(), rows))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn inverse<Op>(p: &GltfDeleteMorphTargetPayload, base: &GltfSnapshot) -> Vec<Op>
@@ -38,7 +38,7 @@ where
     if validate(p, base).is_err() {
         return Vec::new();
     }
-    vec![crate::standards::v2_0::subsets::any::schema::mutations::create_morph_target::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_morph_target::GltfCreateMorphTargetPayload { mesh: p.mesh, primitive: p.primitive, position: p.target, target: Some(Box::new(base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].clone())) })]
+    vec![crate::standards::v2_0::subsets::any::schema::mutations::create_morph_target::mutation(crate::standards::v2_0::subsets::any::schema::mutations::create_morph_target::GltfCreateMorphTargetPayload { restoring: crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::check_target(&base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target], &crate::standards::v2_0::subsets::any::schema::modules::mutation_support::top_level_collections::GltfLengths::of(base)).is_err() || base.document.meshes[p.mesh].primitives.len() != 1 || !base.document.meshes[p.mesh].weights.is_empty(), mesh: p.mesh, primitive: p.primitive, position: p.target, target: Some(Box::new(base.document.meshes[p.mesh].primitives[p.primitive].targets[p.target].clone())) })]
 }
 
 //#region 🧬️DirectMutation

@@ -134,17 +134,57 @@ pub fn canvas_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plug
     semio_plugin::Canvas2dScene::base(finite(document.camera2d.x), finite(document.camera2d.y), positive(Some(document.camera2d.zoom), 1.0), json!(layers).to_string())
 }
 
+/// 🎨️ Resolves authored colours once for the planar and spatial scene projections.
+fn scene_color(color: Option<&str>, fallback: [f64; 4]) -> [f64; 4] {
+    color.and_then(|text| semio_ui_contract::parse_ui_color_hex(text).or_else(|| {
+        semio_ui_contract_colour::spaces::parse_colour(text).ok().map(|parsed| [parsed.rgb[0], parsed.rgb[1], parsed.rgb[2], parsed.alpha])
+    })).unwrap_or(fallback)
+}
+
 /// 🎨️ Encodes a bounds layer with colors for both canvas renderers.
 fn layer(id: &str, name: &str, [x, y, width, height]: [f64; 4], kind: &str, role: &str, color: Option<&str>, fallback: [f64; 4]) -> semio_framework_pack_json::Value {
-    let fill = color.and_then(semio_ui_contract::parse_ui_color_hex).unwrap_or(fallback);
+    let fill = scene_color(color, fallback);
     let color = semio_ui_contract::ui_color_hex(&fill, fill[3] < 1.0);
     json!({ "id": id, "name": name, "kind": kind, "role": role, "x": x, "y": y, "width": width, "height": height,
         "color": color, "fill": { "kind": "solid", "color": fill }, "visible": true })
 }
 
 
+#[cfg(test)]
+mod colour_projection_tests {
+    use super::*;
+
+    #[test]
+    fn authored_colors_reach_both_scene_payloads_without_changing_the_document() {
+        use semio_framework_pack_json::{parse, JsonMemberPolicy};
+        for row in include_str!("🧪️tests/🔣️scene-colors.tsv").lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            assert_eq!(fields.len(), 3);
+            let mut document = Block5dSnapshot::default();
+            document.grip_kinds.push(Block5dGripKind { id: "kind".into(), name: "kind".into(), label: "Kind".into(), color: fields[0].into(), default_rope_kind: String::new() });
+            document.grips.push(Block5dGripTemplate { id: "g0".into(), grip_kind: "kind".into(), angle: 0.0, radius_2d: 10.0, position: [0.0; 3], direction: [0.0, 0.0, 1.0], radius_3d: 1.0 });
+            let before = document.clone();
+            let plan = parse(&canvas_scene(&document, true).layers_json, JsonMemberPolicy::Reject).unwrap();
+            let world = parse(world_scene(&document, true).vortices_json.as_deref().unwrap(), JsonMemberPolicy::Reject).unwrap();
+            let handle = &plan.as_array().unwrap()[2];
+            let marker = &world.as_array().unwrap()[0];
+            assert_eq!(handle.get("color").and_then(|value| value.as_str()), Some(fields[1]));
+            assert_eq!(marker.get("color").and_then(|value| value.as_str()), Some(fields[2]));
+            let expected = semio_ui_contract::parse_ui_color_hex(fields[1]).unwrap();
+            let actual = handle.get("fill").and_then(|fill| fill.get("color")).and_then(|color| color.as_array()).unwrap();
+            assert!((actual[3].as_f64().unwrap() - expected[3]).abs() < 1e-12);
+            assert_eq!(document, before);
+        }
+    }
+}
+
 /// 🌐️ Projects all authored meshes and stable part-owned grips into a shared world scene.
 pub fn world_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugin::World3dScene {
+    world_scene_with_selection(document, interactive, &[])
+}
+
+/// 🎯️ Projects the current grip selection into the interactive world.
+pub fn world_scene_with_selection(document: &Block5dSnapshot, interactive: bool, selected_ids: &[String]) -> semio_plugin::World3dScene {
     use semio_framework_pack_json::Value;
     use std::hash::{Hash, Hasher};
     let mut groups = std::collections::BTreeMap::<u64, std::collections::BTreeSet<&str>>::new();
@@ -175,18 +215,22 @@ pub fn world_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugi
     }
     let object_id = if document.part_kind.id.is_empty() { "block5d-part" } else { &document.part_kind.id };
     let grips: Vec<Value> = document.grips.iter().map(|grip| {
-        let color = document.grip_kinds.iter().find(|kind| kind.id == grip.grip_kind).map_or("#888888", |kind| kind.color.as_str());
+        let color = document.grip_kinds.iter().find(|kind| kind.id == grip.grip_kind).map(|kind| kind.color.as_str());
+        let fill = scene_color(color, [136.0 / 255.0, 136.0 / 255.0, 136.0 / 255.0, 1.0]);
+        let color = semio_ui_contract::ui_color_hex(&fill, false);
         let mut marker = json!({ "fullId": format!("{object_id}:{}", grip.id), "objectId": object_id, "vortexKind": grip.grip_kind, "position": grip.position, "direction": grip.direction, "radius": grip.radius_3d, "color": color });
         if interactive {
             if let Some(fields) = marker.as_object_mut() {
                 fields.insert("interactionGranularityId", json!("grip"));
-                fields.insert("interactionId", json!(format!("grip:{}", grip.id)));
+                let interaction_id = format!("grip:{}", grip.id);
+                fields.insert("selected", json!(selected_ids.contains(&interaction_id)));
+                fields.insert("interactionId", json!(interaction_id));
             }
         }
         marker
     }).collect();
     let camera = &document.camera3d;
-    let mut scene = semio_plugin::World3dScene::base(semio_plugin::world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &semio_plugin::WorldProjectionConfig::default()), Value::from(meshes).to_string(), Value::from(instances).to_string(), semio_plugin::world3d_selection_json("rectangle", &[], None));
+    let mut scene = semio_plugin::World3dScene::base(semio_plugin::world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &semio_plugin::WorldProjectionConfig::default()), Value::from(meshes).to_string(), Value::from(instances).to_string(), semio_plugin::world3d_selection_json("rectangle", if interactive { selected_ids } else { &[] }, None));
     scene.vortices_json = Some(Value::from(grips).to_string());
     if interactive {
         scene.domain_id = Some("grip".into());

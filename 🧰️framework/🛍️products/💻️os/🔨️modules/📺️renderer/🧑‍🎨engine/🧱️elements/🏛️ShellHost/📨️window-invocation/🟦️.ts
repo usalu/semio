@@ -55,25 +55,37 @@ export function windowActionInvocation(
   };
 }
 
-/** ✋️ Pointers whose capture a pane saw released by their own `pointerup`, by window: the implicit release that
- * follows is no lost capture. */
-const RELEASED_POINTERS_BY_WINDOW = new Map<string, Set<number>>();
+type PaneInput = { held: Set<number | string>; released: Set<number> };
 
-/** ✊️ The pointers pressed and keys held down in a pane, by window: what a focus loss can cut off. */
-const HELD_BY_WINDOW = new Map<string, Set<number | string>>();
+const paneInputs = new WeakMap<Element, PaneInput>();
 
-/** 🪦️ Ends what the panes held for an instance that is gone: pressed pointers and keys are forgotten and every captured pointer under `root` is released, without a `hostEvent` to anyone. */
+/** 🪟 A pane can rerender during a gesture. Its replacement never inherits held input. */
+function paneInput(pane: Element): PaneInput {
+  let input = paneInputs.get(pane);
+  if (!input) {
+    input = { held: new Set(), released: new Set() };
+    paneInputs.set(pane, input);
+  }
+  return input;
+}
+
+/** 🪦️ End gestures only inside the recovering shell, suppressing the releases it causes. */
 export function releaseWindowPointersV1(root: Element | null): void {
-  for (const [windowId, held] of HELD_BY_WINDOW) {
-    for (const pointer of held) {
+  if (!root) return;
+  const boundary = "[data-window-focus-boundary]";
+  const shell = root.closest("[data-shell-id]");
+  const panes = root.matches(boundary) ? [root] : root.querySelectorAll(boundary);
+  for (const pane of panes) {
+    const input = paneInputs.get(pane);
+    if (!input || pane.closest("[data-shell-id]") !== shell) continue;
+    for (const pointer of input.held) {
       if (typeof pointer !== "number") continue;
-      for (const element of root?.querySelectorAll("*") ?? []) {
-        if (!element.hasPointerCapture?.(pointer)) continue;
-        (RELEASED_POINTERS_BY_WINDOW.get(windowId) ?? RELEASED_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!).add(pointer);
-        element.releasePointerCapture(pointer);
-      }
+      const owner = pane.hasPointerCapture?.(pointer) ? pane : Array.from(pane.querySelectorAll("*")).find(element => element.hasPointerCapture?.(pointer));
+      if (!owner) continue;
+      input.released.add(pointer);
+      owner.releasePointerCapture(pointer);
     }
-    held.clear();
+    input.held.clear();
   }
 }
 
@@ -85,35 +97,41 @@ export function releaseWindowPointersV1(root: Element | null): void {
  * taken away is. */
 export function windowHostEventHandlersV1(controllerId: string, windowId: string, onAction: (action: ActionDescriptor) => unknown, gestureMayBeOpen: () => boolean): Pick<React.ComponentPropsWithoutRef<"div">, "onBlur" | "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture" | "onKeyDownCapture" | "onKeyUpCapture"> {
   const forward = (kind: HostEventKind) => void onAction({ controllerId, action: HOST_EVENT_ACTION_ID, args: { windowId, kind } });
-  const released = (): Set<number> => RELEASED_POINTERS_BY_WINDOW.get(windowId) ?? RELEASED_POINTERS_BY_WINDOW.set(windowId, new Set()).get(windowId)!;
-  const held = (): Set<number | string> => HELD_BY_WINDOW.get(windowId) ?? HELD_BY_WINDOW.set(windowId, new Set()).get(windowId)!;
   return {
     onBlur: (event) => {
       const target = event.relatedTarget;
       const owner = event.currentTarget.dataset.windowFocusOwner;
       if (target instanceof Node && event.currentTarget.contains(target)) return;
       if (owner && target instanceof Element && target.closest<HTMLElement>("[data-window-focus-owner]")?.dataset.windowFocusOwner === owner) return;
-      const cut = held().size > 0 || event.currentTarget.querySelector("[data-gesture-open]") !== null || gestureMayBeOpen();
-      held().clear();
+      const { held } = paneInput(event.currentTarget);
+      const cut = held.size > 0 || event.currentTarget.querySelector("[data-gesture-open]") !== null || gestureMayBeOpen();
+      held.clear();
       if (cut) forward("blur");
     },
-    onPointerDownCapture: (event) => void held().add(event.pointerId),
-    onPointerUpCapture: (event) => {
-      held().delete(event.pointerId);
-      released().add(event.pointerId);
+    onPointerDownCapture: event => {
+      const { held, released } = paneInput(event.currentTarget);
+      released.delete(event.pointerId);
+      held.add(event.pointerId);
     },
-    onPointerCancelCapture: (event) => {
-      held().delete(event.pointerId);
-      released().delete(event.pointerId);
+    onPointerUpCapture: event => {
+      const { held, released } = paneInput(event.currentTarget);
+      held.delete(event.pointerId);
+      released.add(event.pointerId);
     },
-    onLostPointerCapture: (event) => {
-      held().delete(event.pointerId);
-      if (!released().delete(event.pointerId)) forward("captureLost");
+    onPointerCancelCapture: event => {
+      const { held, released } = paneInput(event.currentTarget);
+      held.delete(event.pointerId);
+      released.delete(event.pointerId);
     },
-    onKeyDownCapture: (event) => {
-      if (event.key !== "Tab") held().add(event.code || event.key);
+    onLostPointerCapture: event => {
+      const { held, released } = paneInput(event.currentTarget);
+      held.delete(event.pointerId);
+      if (!released.delete(event.pointerId)) forward("captureLost");
     },
-    onKeyUpCapture: (event) => void held().delete(event.code || event.key),
+    onKeyDownCapture: event => {
+      if (event.key !== "Tab") paneInput(event.currentTarget).held.add(event.code || event.key);
+    },
+    onKeyUpCapture: event => void paneInput(event.currentTarget).held.delete(event.code || event.key),
   };
 }
 
@@ -122,13 +140,17 @@ export function encodeWindowActionInvocation(session: ActiveSession, action: Act
   return JSON.stringify(windowActionInvocation(session, action, extraInstances, requestedWindowId, expectedDocumentRevision));
 }
 
-/** 🎛️ Builds an app-owned command wire without pretending host catalogue state is a window action. */
-export function encodeAppCommandInvocation(pluginId: string, app: AppDefinition, commandId: string, args: Readonly<Record<string, unknown>>): string {
-  const invocation: CommandInvocation = {
+/** 🎛️ Addresses an app-owned command to the selected app. */
+export function appCommandInvocation(pluginId: string, app: AppDefinition, commandId: string, args: Readonly<Record<string, unknown>>): CommandInvocation {
+  return {
     address: { owner: { app: { pluginId: invocationPluginIdV1(pluginId), appId: app.id } }, commandId },
     arguments: { ...args },
   };
-  return JSON.stringify(invocation);
+}
+
+/** 📤️ Serializes an app-owned command for handles with a text boundary. */
+export function encodeAppCommandInvocation(pluginId: string, app: AppDefinition, commandId: string, args: Readonly<Record<string, unknown>>): string {
+  return JSON.stringify(appCommandInvocation(pluginId, app, commandId, args));
 }
 
 /** 📋️ Tests whether an app explicitly opts into a host-pushed command. */

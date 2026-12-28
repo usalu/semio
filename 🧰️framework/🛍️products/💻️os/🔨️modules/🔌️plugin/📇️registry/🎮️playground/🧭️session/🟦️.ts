@@ -6,7 +6,7 @@ import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requireP
 import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {checkoutSnapshotProvesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {parseGeneratedCatalogProjectionV1,GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION} from "../../📖️catalog-view/🟦️.ts";
+import {parseGeneratedCatalogProjectionV1,parsePublishedCatalogProjectionV1,GENERATED_CATALOG_PROJECTION} from "../../📖️catalog-view/🟦️.ts";
 import {readScriptProcessJsonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/📥️json/🟦️.ts";
 import { artifactsStorageSchema as publicationSchema } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -205,9 +205,10 @@ export function scopedPlaygroundProjectionV1(variant:string,projection:Generated
 /** 📸️ Publishes a session only from the prepared cut's exact captured catalog and selected plan. */
 export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,catalogDirectory:string,selected:ReadonlySet<string>):Promise<Readonly<{path:string;session:PlaygroundSession;projection:GeneratedCatalogProjection;sourceProjection:GeneratedCatalogProjection}>>{
  const selection=new Set(selected),cut=requirePreparedComponentCutV1(proof,invocation,control),local=relative(cut.sourceRoot,resolve(catalogDirectory));if(!local||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Captured playground catalog required");
- const names=[GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION],rows: [string,string][]=[],values:unknown[]=[];for(const name of names){control.signal.throwIfAborted();const file=join(catalogDirectory,name),bytes=readFileSync(file);if(bytes.length>publicationSchema.definitions.Protocol.const.maximumManifestBytes)throw Error("Bounded captured catalog required");rows.push([relative(cut.sourceRoot,file).split(sep).join("/"),createHash("sha256").update(bytes).digest("hex")]);values.push(JSON.parse(bytes.toString("utf8")));}
+ control.signal.throwIfAborted();const file=join(catalogDirectory,GENERATED_CATALOG_PROJECTION),bytes=readFileSync(file);if(bytes.length>publicationSchema.definitions.Protocol.const.maximumManifestBytes)throw Error("Bounded captured catalog required");
+ const rows: [string,string][]=[[relative(cut.sourceRoot,file).split(sep).join("/"),createHash("sha256").update(bytes).digest("hex")]];
  const checked=await checkoutSnapshotProvesV1(cut.sourceRoot,rows);if(checked.proved!==rows.length||checked.missing.length||checked.differing.length)throw Error("Captured catalog differs from source cut");
- const captured=parseGeneratedCatalogProjectionV1({entries:values[0],playgrounds:values[1]}),session=buildPlaygroundSession(variant,captured);requirePreparedSessionSelectionV1(captured,session,selection);requirePreparedComponentCutPlanV1(proof,invocation,control,selection);
+ const captured=parsePublishedCatalogProjectionV1(JSON.parse(bytes.toString("utf8"))),session=buildPlaygroundSession(variant,captured);requirePreparedSessionSelectionV1(captured,session,selection);requirePreparedComponentCutPlanV1(proof,invocation,control,selection);
  const request=requireOwnedPlaygroundSourceCutRequestV1(invocation,cut),projection=request.sourceCutComponent==="xlsx"?scopedPlaygroundProjectionV1(variant,captured,selection):captured;
  const publish=async(view:GeneratedCatalogProjection)=>{
   const result=await stagePlaygroundSessionInternalV1(workspace,invocation,variant,view,{proof,control});

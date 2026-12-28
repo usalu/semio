@@ -1,0 +1,14 @@
+{
+ "plan": "gesture-new-press",
+ "owner": "nodes/text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "press",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "        if let Some(query) = session.point_query.as_mut() {\n            if query.command_id != command.command_id() {\n",
+   "replace": "        if let DrawingCommand::CanvasPointerDown(press) = command {\n            if press.generation.is_none() && session.point_query.as_ref().is_none_or(|query| query.command_id != command.command_id()) {\n                session.point_query = None;\n                if [\"pressing\", \"dragging\"].iter().any(|state| session.tool.matches(state)) {\n                    let _ = session.cancel();\n                }\n            }\n        }\n        if let Some(query) = session.point_query.as_mut() {\n            if query.command_id != command.command_id() {\n"
+  }
+ ]
+}

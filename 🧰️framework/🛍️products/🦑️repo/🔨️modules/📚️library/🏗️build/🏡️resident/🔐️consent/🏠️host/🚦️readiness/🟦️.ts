@@ -1,3 +1,4 @@
+import {refuseHeldInstallerV1} from "../../../../✋️holds/🟦️.ts";
 import {homedir} from "node:os";
 import {probeStoreAccessV1,type StoreAccessV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts";
 import {protectedFolderOfV1} from "../../🟨️.mjs";
@@ -64,6 +65,7 @@ export function hostStateV1(input:HostDecisionInputV1):HostRecordV1{
  * @see ../../🚧️blocked/🟨️.mjs `probeConsentBlockedV1`
  * @see ../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts `probeStoreAccessV1` */
 export async function hostReadinessV1({home=homedir(),platform=process.platform,environment=process.env,run=runToolV1,root=environment[P.rootEnvironment]??process.cwd(),progress=()=>{},responsible=()=>resolveResponsibleBinaryV1({platform,home,environment}),documents=checkout=>probeConsentBlockedV1(checkout,{platform,home,environment}),mounts=()=>run(P.mountTool,[]).output,storeAccess=store=>probeStoreAccessV1(store,P.storeDeadlineMilliseconds)}:Readonly<{home?:string;platform?:string;environment?:Record<string,string|undefined>;run?:(file:string,args:string[])=>{status:number;output:string};root?:string;progress?:(step:HostStepV1,fields:Readonly<{app?:string}>)=>void;responsible?:()=>Promise<string|undefined>;documents?:(root:string)=>Promise<{state:"ok"|"unprotected"|"denied"|"waiting"}>;mounts?:()=>string;storeAccess?:(store:string)=>Promise<StoreAccessV1>}>={}):Promise<HostRecordV1>{
+ if(run===runToolV1)refuseHeldInstallerV1("fleet-host",environment);
  const ensured=await ensureHostV1({home,platform,environment,run,progress}),base={platform,ensured,home,underHost:false,network:false};
  if(ensured.state!=="built"&&ensured.state!=="unchanged")return hostStateV1(base);
  progress("grant",{});

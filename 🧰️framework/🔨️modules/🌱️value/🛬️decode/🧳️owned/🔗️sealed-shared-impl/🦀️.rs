@@ -22,3 +22,13 @@ impl<I: Sync + 'static + ?Sized, T: NativeReceive<I> + Send + Sync + 'static> Na
         <Self::Receiver as semio_framework_value_native_receiver_protocol::NativeReceiver<I, Self>>::seed_template(subset)
     }
 }
+
+impl super::NativeReceiveMap<crate::retirement::arc_custody::ArcLease<String>> for semio_framework_value_shared_utf8::SharedUtf8 {
+    fn from_native(value: crate::retirement::arc_custody::ArcLease<String>) -> Self {
+        value.0.map(Self::from_funded_arc).unwrap_or_default()
+    }
+}
+impl<I: super::tree::NativeValueSource + ?Sized> NativeReceive<I> for semio_framework_value_shared_utf8::SharedUtf8 {
+    type Receiver = super::NativeMappedReceiver<I, crate::retirement::arc_custody::ArcLease<String>, Self>;
+    fn receiver() -> Self::Receiver { Self::Receiver::new() }
+}

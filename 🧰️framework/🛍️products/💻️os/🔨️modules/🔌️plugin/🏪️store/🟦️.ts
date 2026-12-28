@@ -5,7 +5,7 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 //#region 🔖️OwnedZipContract
 export type OwnedZipFiles = ReadonlyMap<string, Uint8Array>;
 
-const MAX_ZIP_BYTES = 256 * 1024 * 1024;
+export const MAX_ZIP_BYTES = 256 * 1024 * 1024;
 const MAX_ENTRY_COUNT = 4096;
 const MAX_ENTRY_NAME_BYTES = 4096;
 const MAX_ENTRY_BYTES = 256 * 1024 * 1024;

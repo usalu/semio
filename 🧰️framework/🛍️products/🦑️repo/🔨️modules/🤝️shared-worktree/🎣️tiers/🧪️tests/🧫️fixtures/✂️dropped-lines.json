@@ -1,0 +1,7 @@
+[
+  { "name": "a put that only adds to the head drops nothing", "base": "one line\n", "head": "one line\ntheirs added\n", "incoming": "one line\ntheirs added\nmine added\n", "dropped": 0 },
+  { "name": "a put written without the lines the head gained drops them", "base": "one line\n", "head": "one line\ntheirs added\nand a second\n", "incoming": "one line\nmine added\n", "dropped": 2 },
+  { "name": "lines the head did not gain may go", "base": "one line\nold line\n", "head": "one line\nold line\n", "incoming": "one line\n", "dropped": 0 },
+  { "name": "moved and re-indented lines are not dropped, brackets do not count, a repeated line counts once", "base": "", "head": "  fn a() {\n}\nfn a() {\n", "incoming": "other\n\tfn a() {\n", "dropped": 0 },
+  { "name": "a changed line counts as dropped", "base": "head\n", "head": "head\nlet x = 1;\n", "incoming": "head\nlet x = 2;\n", "dropped": 1 }
+]

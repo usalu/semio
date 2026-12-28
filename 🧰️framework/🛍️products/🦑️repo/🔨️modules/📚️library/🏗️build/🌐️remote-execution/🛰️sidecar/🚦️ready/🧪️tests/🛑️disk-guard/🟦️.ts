@@ -58,7 +58,7 @@ for row in rows:
  expect(oracle.status,oracle.stderr).toBe(0);
  for(const row of admission){
   const short=readyDiskShortV1({stage:row.stage,paths:["/w/.cache"],facts:()=>facts(...row.facts as [number,number,number,number])});
-  expect(short?[short.resource,short.available,short.needed]:null).toEqual(row.short);
+  expect<readonly (string|number)[]|null>(short?[short.resource,short.available,short.needed]:null).toEqual(row.short);
  }
 });
 

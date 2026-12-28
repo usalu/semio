@@ -81,6 +81,12 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     }
     await shelf!.put(INDEX, next.slice(0, KEPT_VIEW_DOCUMENTS));
   };
+  /** 🧷️ The captured packs, together with the kept ones of window kinds this program does not have: the editor and the viewer of a document keep theirs side by side. */
+  const beside = async (document: string, entries: readonly WindowConfigPackEntry[]): Promise<readonly WindowConfigPackEntry[]> => {
+    const kept = held.get(document) ?? (await shelf!.get(keyOf(document)));
+    const others = Array.isArray(kept) ? kept.filter(isEntry).filter((entry) => !entries.some((own) => own.window_kind_id === entry.window_kind_id)) : [];
+    return [...others, ...entries];
+  };
   const cancel = (program: KeptConfigProgramV1, instanceId: number): void => {
     const running = pending.get(program)?.get(instanceId);
     if (running) running.next = null;
@@ -93,7 +99,7 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     const capture = async () => {
       if (!current()) return;
       const entries = await program.readWindowConfigPacks(instanceId);
-      if (current()) await store(document, entries.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] })));
+      if (current()) await store(document, await beside(document, entries.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] }))));
     };
     const instances = pending.get(program) ?? pending.set(program, new Map()).get(program)!;
     const existing = instances.get(instanceId);
@@ -126,17 +132,14 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
       await quietly(async () => {
         const kept = held.get(document) ?? (await shelf.get(keyOf(document)));
         const entries = Array.isArray(kept) ? kept.filter(isEntry) : [];
-        const taken: WindowConfigPackEntry[] = [];
         for (const entry of entries) {
           try {
             await program.loadWindowConfigPack(instanceId, entry);
-            taken.push(entry);
           } catch (error) {
-            console.warn("[os-shell] a kept window setting was not taken", entry.window_kind_id, error);
+            console.debug("[os-shell] a kept window setting is not for this program", entry.window_kind_id, error);
           }
         }
-        if (taken.length < entries.length) await store(document, taken);
-        else remember(document, taken);
+        remember(document, entries);
       });
     },
     async forget(document: string): Promise<void> {

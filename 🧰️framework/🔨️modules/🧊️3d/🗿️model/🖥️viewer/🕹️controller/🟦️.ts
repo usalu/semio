@@ -18,6 +18,7 @@ import { clamp } from "../../🧮️math/🟦️.ts";
 import { trackTimes } from "../../🎞️keys/🟦️.ts";
 import type { Animation, ModelDocument, Operation, Quality, Slug, TransformPatch } from "../../🧬️schema/🟦️.ts";
 import type { BackendStatus, Bounds, Frame, RenderBackend, Scene, V4 } from "../🧬️contract/🟦️.ts";
+import type { ViewportPixels } from "../📸️capture/🟦️.ts";
 import { cameraOf, fitCamera, orbit, pan, withPreset, zoom, type CameraPreset, type CameraState } from "../📷️camera/🟦️.ts";
 import { createFollowState, type RootMotion, type ViewerFollow } from "../🎥️follow/🟦️.ts";
 import { boundsOf, createFrame, frameOf, type Lighting } from "../🎞️frame/🟦️.ts";
@@ -105,6 +106,7 @@ export class ModelViewer {
   private readonly listeners = new Map<string, Set<(e: never) => void>>();
   private readonly cleanup: (() => void)[] = [];
   private backend: RenderBackend | null = null;
+  private contextLost = false;
   private software = false;
   private scene: Scene | null = null;
   private frame: Frame | null = null;
@@ -114,6 +116,8 @@ export class ModelViewer {
   private animation: Animation | null = null;
   private readonly animationBounds = new Map<string, Bounds>();
   private fitted = false;
+  private fittingDeferred = false;
+  private deferredAnnouncements: ViewerStatus[] | null = null;
   private timeS = 0;
   private rate = 1;
   private loopOverride: boolean | null = null;
@@ -176,6 +180,7 @@ export class ModelViewer {
   }
 
   private announce(status: ViewerStatus): void {
+    if (this.deferredAnnouncements !== null) { this.deferredAnnouncements.push(status); return; }
     const text = this.options.strings.status?.(status);
     if (text && this.live) this.live.textContent = text;
   }
@@ -212,6 +217,7 @@ export class ModelViewer {
 
   private createBackend(): void {
     const status = (s: BackendStatus) => {
+      this.contextLost = s === "lost";
       this.emit("backend", { status: s });
       if (s === "restored") this.requestRender();
     };
@@ -276,7 +282,7 @@ export class ModelViewer {
   }
 
   /** 📥️ Prepares and shows `document` (resolved, or procedural when `options.quality` is set). Progress goes to the `progress` event; a newer call or {@link cancelPreparation} cancels this one, which then resolves without change. Rejects on invalid documents. */
-  async setDocument(document: ModelDocument, signal?: AbortSignal): Promise<void> {
+  async setDocument(document: ModelDocument, signal?: AbortSignal, configure?: (viewer: ModelViewer) => void): Promise<void> {
     this.preparation?.abort();
     const controller = new AbortController();
     this.preparation = controller;
@@ -302,9 +308,16 @@ export class ModelViewer {
       this.sceneId = this.options.scene !== undefined && scene.scenes.some((set) => set.id === this.options.scene) ? this.options.scene : null;
       this.followState.ready = false;
       this.backend?.load(scene);
+      const announcements: ViewerStatus[] = [];
+      if (configure !== undefined) {
+        this.fittingDeferred = true;
+        this.deferredAnnouncements = announcements;
+        try { configure(this); } finally { this.fittingDeferred = false; this.deferredAnnouncements = null; }
+      }
       this.fit(false);
       this.emit("ready", { scene });
       this.announce({ kind: "ready" });
+      for (const status of announcements) this.announce(status);
     } catch (error) {
       if (error instanceof CancelledError) return;
       this.emit("error", { error: error as Error });
@@ -427,6 +440,7 @@ export class ModelViewer {
 
   /** 🎯️ Frames the model or the selected animation, according to the fit options. */
   fit(announce = true): void {
+    if (this.fittingDeferred) { if (announce) this.announce({ kind: "fit" }); return; }
     if (this.scene && this.frame) {
       const bounds = this.options.frameAnimation && this.animation
         ? this.boundsDuring(this.scene, this.animation)
@@ -507,6 +521,15 @@ export class ModelViewer {
   readPixels(): Uint8ClampedArray {
     this.render();
     return this.backend!.readPixels();
+  }
+
+  /** 📸️ Captures the current rendered viewport in top-row-first device pixels. */
+  snapshot(): ViewportPixels {
+    if (this.disposed || this.scene === null || this.backend === null || this.contextLost) throw new Error("Model viewport is not ready");
+    const data = this.readPixels();
+    if (this.contextLost) throw new Error("Model viewport context was lost");
+    const pixels = this.backend.kind === "software" || !(data.buffer instanceof ArrayBuffer) ? new Uint8ClampedArray(data) : data as Uint8ClampedArray<ArrayBuffer>;
+    return { width: this.canvas.width, height: this.canvas.height, pixels };
   }
 
   /** 🔧️ The kind of backend in use (`webgl2`, `software`). */

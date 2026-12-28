@@ -12,17 +12,20 @@ use xlsx_model::vocabulary::revision::{WorksheetChildRemoval, WorksheetRemovalVi
 use xlsx_model::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates;
 use cell_address::XlsxWorksheetAddress;
 use std::sync::Arc;
-use xlsx_inferences::inventory::{collect_references, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, SharedStrings};
+use xlsx_inferences::inventory::{collect_references, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, PackagePartNames, SharedStrings, Sheets};
 use xlsx_inferences::array_edit::{array_group_for_cell, refuse_partial_array};
 use xlsx_inferences::xml_edits::{removal_with_modifications_leaf, replacements_leaf};
 use xlsx_inferences::cell_placement::{cell_anchor_diff, worksheet_insertion, WorksheetInsertionProbe};
 use xlsx_model::diff::{XlsxXmlPartDiff, XlsxXmlPartInsertion, XlsxXmlPartModification, XlsxXmlPartRemoval, XlsxXmlPartsDelta};
 use semio_s_artifact_stdio_contract::list_delta::insertion_index;
 use xlsx_model::snapshot::XlsxXmlPart;
-use xlsx_model::vocabulary::{REL_TYPE_WORKSHEET, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT, WORKSHEET_CONTENT_TYPE, WorksheetAxis, attribute_value, column_letter, element_matches, encode_cell_text, expanded_element_name, namespace_scope, positioned_worksheet_children, rich_string_text, shift_shared_string_references, worksheet_child_at};
-use xlsx_model::vocabulary::sheet_metadata::{insertion_metadata, positional_references_leaf, removal_metadata};
+use xlsx_model::vocabulary::{REL_TYPE_WORKSHEET, REL_TYPE_WORKSHEET_STRICT, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT, WORKSHEET_CONTENT_TYPE, WorksheetAxis, attribute_value, authored_worksheet_relationship_attributes, column_letter, element_matches, encode_cell_text, expanded_element_name, namespace_scope, positioned_worksheet_children, rich_string_text, shift_shared_string_references, worksheet_child_at};
+use xlsx_model::vocabulary::sheet_id;
+use xlsx_model::vocabulary::sheet_metadata::{insertion_metadata_diff, positional_references_leaf, removal_metadata};
 use xlsx_model::construction::worksheet_to_xml_with_namespace;
+use xlsx_model::inferences::workbook::validate_worksheet_name;
 use semio_s_artifact_stdio_xml::schema::diff::{diff_at_path, XmlAttrModified, XmlAttributesDiff, XmlChildAdded, XmlChildModified, XmlChildrenDiff, XmlDiff, XmlElementDiff, XmlNodeDiff, XmlPatchView};
+use xlsx_model::vocabulary::{WorksheetRelationshipAllocator, WorksheetRelationshipDialect};
 use semio_s_artifact_stdio_zip::opc::{fresh_relationship_id, resolve_relationship_target, OpcRelationship, OpcTargetMode};
 use semio_s_artifact_stdio_zip::opc::diff::{OpcContentTypeEntriesDelta, OpcContentTypeRow, OpcContentTypesDiff, OpcDiff, OpcOwnerInsertion, OpcOwnerModification, OpcOwnerPatch, OpcOwnerRemoval, OpcOwnerRow, OpcOwnersDelta, OpcRelationshipsDelta};
 
@@ -35,6 +38,9 @@ pub(crate) struct XlsxPlan {
 }
 
 type Planned = Result<XlsxPlan, String>;
+
+#[path = "sheet-slot-identity.rs"]
+mod sheet_slot_identity;
 
 #[path = "numeric-batch.rs"]
 mod numeric_batch;
@@ -1271,10 +1277,13 @@ pub(super) fn remove_shared_string_plan(snapshot: &XlsxSnapshot, index: usize) -
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn rename_sheet_plan(snapshot: &XlsxSnapshot, name: &str, new_name: &str) -> Planned {
     let sheets = workbook_sheets(snapshot)?;
-    if sheets.entries.iter().any(|entry| entry.name == new_name) {
-        return Err(format!("worksheet {new_name:?} already exists"));
-    }
     let entry = sheets.entries.iter().find(|entry| entry.name == name).ok_or_else(|| format!("missing worksheet {name:?}"))?;
+    if name == new_name {
+        return Ok(XlsxPlan { diff: XlsxDiff::default(), inverse: Vec::new() });
+    }
+    let peers = || sheets.entries.iter().filter(|other| other.physical != entry.physical).map(|other| other.name.as_str());
+    validate_worksheet_name(new_name, peers()).map_err(|error| error.to_string())?;
+    validate_worksheet_name(name, peers()).map_err(|error| format!("cannot reversibly rename worksheet {name:?}: {error}"))?;
     let XmlNode::Element { attrs, .. } = &sheets.children[entry.physical] else { unreachable!() };
     Ok(XlsxPlan {
         diff: part_diff(&sheets.workbook_path, &[sheets.sheets_index, entry.physical], attribute_leaf(attrs, "name", new_name)),
@@ -1333,32 +1342,76 @@ pub(super) fn move_sheet_plan(snapshot: &XlsxSnapshot, name: &str, index: usize)
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn mint_sheet_slot(snapshot: &XlsxSnapshot, sheet: &XlsxSheet) -> Result<insert_sheet::XlsxSheetSlot, String> {
     let sheets = workbook_sheets(snapshot)?;
+    validate_worksheet_name(&sheet.name, sheets.entries.iter().map(|entry| entry.name.as_str())).map_err(|error| error.to_string())?;
     let workbook_path = sheets.workbook_path.clone();
     let workbook_relationships = snapshot.opc.relationships_for(&workbook_path);
-    let relationship_namespace = workbook_relationships
-        .iter()
-        .find(|relationship| relationship.rel_type.ends_with("/worksheet"))
-        .map(|relationship| if relationship.rel_type.starts_with(R_NS_STRICT) { R_NS_STRICT } else { R_NS })
-        .unwrap_or(if sheets.namespace == SML_NS_STRICT { R_NS_STRICT } else { R_NS });
-    let relationship_prefix = sheets
-        .scope
-        .iter()
-        .find(|(prefix, uri)| !prefix.is_empty() && uri == relationship_namespace)
-        .map(|(prefix, _)| prefix.clone())
-        .ok_or_else(|| "workbook has no namespace prefix for worksheet relationship attributes".to_string())?;
-    let sheet_id = (1u64..).find(|candidate| sheets.entries.iter().all(|entry| entry.sheet_id != Some(*candidate))).expect("an unbounded range always yields a free sheet id");
-    let directory = workbook_path.rsplit_once('/').map_or("", |(directory, _)| directory);
-    let part_path = (1usize..)
-        .map(|ordinal| if directory.is_empty() { format!("worksheets/sheet{ordinal}.xml") } else { format!("{directory}/worksheets/sheet{ordinal}.xml") })
-        .find(|candidate| snapshot.xml_part(candidate).is_none() && snapshot.opc.part(candidate).is_none())
-        .expect("an unbounded range always yields a free part path");
-    let target = part_path.strip_prefix(&format!("{directory}/")).unwrap_or(&part_path).to_string();
-    let mut taken: Vec<String> = workbook_relationships.iter().map(|relationship| relationship.id.clone()).collect();
-    let relationship_id = fresh_relationship_id(&mut taken);
-    let relationship_type = if relationship_namespace == R_NS_STRICT { format!("{R_NS_STRICT}/worksheet") } else { REL_TYPE_WORKSHEET.into() };
+    let mut ids = WorksheetRelationshipAllocator::default();
+    let mut occupied = vec![0; WorksheetRelationshipAllocator::required_words(workbook_relationships.len())?];
+    let choice = ids.advance(
+        workbook_relationships.len(),
+        |index| workbook_relationships.get(index).map(|relationship| (relationship.id.as_str(), relationship.rel_type.as_str())),
+        WorksheetRelationshipDialect::from_workbook(&sheets.namespace),
+        &mut occupied,
+        usize::MAX,
+    )?.1.ok_or("worksheet relationship identity is missing")?;
+    let relationship_namespace = choice.dialect.namespace();
+    let part_names = PackagePartNames::new(snapshot);
+    let (sheet_id, part_path, target) = sheet_slot_identity::sheet_slot_identity(
+        &workbook_path,
+        sheets.entries.len(),
+        sheets.entries.iter().filter_map(|entry| entry.sheet_id),
+        part_names.count(),
+        |index| part_names.get(index),
+    )?;
+    let relationship_id = format!("rId{}", choice.ordinal);
+    let relationship_type = choice.dialect.relationship_type().into();
     let relationship = OpcRelationship { id: relationship_id.clone(), rel_type: relationship_type, target, target_mode: OpcTargetMode::Internal };
-    let attrs = vec![XmlAttr { name: "name".into(), value: sheet.name.clone() }, XmlAttr { name: "sheetId".into(), value: sheet_id.to_string() }, XmlAttr { name: format!("{relationship_prefix}:id"), value: relationship_id }];
-    Ok(insert_sheet::XlsxSheetSlot { attrs, relationship, part_path, content_type: WORKSHEET_CONTENT_TYPE.to_string(), document: worksheet_to_xml_with_namespace(sheet, &sheets.namespace), part_relationships: Vec::new(), workbook_metadata: Vec::new(), placement: None })
+    let (declaration, id) = authored_worksheet_relationship_attributes(&sheets.sheets_name);
+    let attrs = vec![
+        XmlAttr { name: "name".into(), value: sheet.name.clone() },
+        XmlAttr { name: "sheetId".into(), value: sheet_id.to_string() },
+        XmlAttr { name: declaration.into(), value: relationship_namespace.into() },
+        XmlAttr { name: id.into(), value: relationship_id },
+    ];
+    let entry = XmlNode::Element { name: sheets.sheets_name, attrs, children: Vec::new() };
+    Ok(insert_sheet::XlsxSheetSlot { entry, relationship, part_path, content_type: WORKSHEET_CONTENT_TYPE.to_string(), document: worksheet_to_xml_with_namespace(sheet, &sheets.namespace), part_relationships: Vec::new(), workbook_metadata: Vec::new(), placement: None })
+}
+
+fn validate_sheet_slot(entry: &XmlNode, sheets: &Sheets<'_>, sheet_name: &str, slot: &insert_sheet::XlsxSheetSlot) -> Result<(), String> {
+    let scope = namespace_scope(&sheets.scope, entry);
+    if !element_matches(entry, &scope, &[&sheets.namespace], "sheet")? || attribute_value(entry, &scope, &[""], "name")? != Some(sheet_name) {
+        return Err("the sheet entry must carry the sheet's own name and namespace".into());
+    }
+    let relationship = &slot.relationship;
+    if relationship.id.is_empty()
+        || attribute_value(entry, &scope, &[R_NS, R_NS_STRICT], "id")? != Some(relationship.id.as_str())
+        || relationship.target_mode != OpcTargetMode::Internal
+        || resolve_relationship_target(&sheets.workbook_path, &relationship.target) != slot.part_path
+    {
+        return Err("the sheet entry and its internal worksheet relationship must name the authored part".into());
+    }
+    let sheet_id = attribute_value(entry, &scope, &[""], "sheetId")?
+        .map(sheet_id::parse_sheet_id)
+        .transpose()
+        .map_err(str::to_string)?;
+    if sheet_id.is_some_and(|id| sheets.entries.iter().any(|entry| entry.sheet_id == Some(id))) {
+        return Err("worksheet sheetId is already in use".into());
+    }
+    if slot.placement.is_none() {
+        if !sheet_id.is_some_and(|id| (1..=u64::from(u32::MAX)).contains(&id)) {
+            return Err("an authored worksheet requires a positive unsigned 32-bit sheetId".into());
+        }
+        if slot.content_type != WORKSHEET_CONTENT_TYPE
+            || (relationship.rel_type != REL_TYPE_WORKSHEET && relationship.rel_type != REL_TYPE_WORKSHEET_STRICT)
+        {
+            return Err("an authored worksheet requires a worksheet relationship and media type".into());
+        }
+        let root = slot.document.root.as_ref().ok_or("worksheet part has no root element")?;
+        if !element_matches(root, &namespace_scope(&[], root), &[&sheets.namespace], "worksheet")? {
+            return Err("the authored worksheet part has the wrong root element".into());
+        }
+    }
+    Ok(())
 }
 
 /// ➕️ Inserts a sheet at `index` (appended when `None`), written verbatim from the `slot` its gesture minted; the part, relationship and content-type entry follow
@@ -1367,11 +1420,10 @@ pub(crate) fn mint_sheet_slot(snapshot: &XlsxSnapshot, sheet: &XlsxSheet) -> Res
 pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, index: Option<usize>, slot: Option<&insert_sheet::XlsxSheetSlot>) -> Planned {
     let slot = slot.ok_or_else(|| "insert-sheet carries the slot its gesture minted (see InsertSheet::minted)".to_string())?;
     let sheets = workbook_sheets(snapshot)?;
-    if sheets.entries.iter().any(|entry| entry.name == sheet.name) {
+    if slot.placement.is_none() {
+        validate_worksheet_name(&sheet.name, sheets.entries.iter().map(|entry| entry.name.as_str())).map_err(|error| error.to_string())?;
+    } else if sheets.entries.iter().any(|entry| entry.name == sheet.name) {
         return Err(format!("worksheet {:?} already exists", sheet.name));
-    }
-    if sheet.name.is_empty() || sheet.name.chars().count() > 31 || sheet.name.chars().any(|character| matches!(character, ':' | '\\' | '/' | '?' | '*' | '[' | ']')) {
-        return Err("worksheet name is invalid".into());
     }
     let position = index.unwrap_or(sheets.entries.len());
     if position > sheets.entries.len() {
@@ -1379,15 +1431,16 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
     }
     let workbook_path = sheets.workbook_path.clone();
     let workbook_relationships = snapshot.opc.relationships_for(&workbook_path);
-    if slot.attrs.iter().find(|attr| attr.name == "name").map(|attr| attr.value.as_str()) != Some(sheet.name.as_str()) {
-        return Err("the sheet entry must carry the sheet's own name".into());
-    }
-    if workbook_relationships.iter().any(|existing| existing.id == slot.relationship.id) || snapshot.xml_part(&slot.part_path).is_some() || snapshot.opc.part(&slot.part_path).is_some() {
-        return Err("the sheet's relationship id or part path is already taken".into());
-    }
+    validate_sheet_slot(&slot.entry, &sheets, &sheet.name, slot)?;
+    let occupied = workbook_relationships.iter().any(|existing| existing.id == slot.relationship.id) || {
+        let part_names = PackagePartNames::new(snapshot);
+        let mut collision = xlsx_model::vocabulary::WorksheetPartCollisionCursor::default();
+        collision.advance(&slot.part_path, part_names.count(), |index| part_names.get(index), usize::MAX)?
+            .1.ok_or("worksheet part collision check did not finish")?
+    };
+    if occupied { return Err("the sheet's relationship id or part path is already taken".into()); }
     let worksheet_path = slot.part_path.clone();
     let relationship = slot.relationship.clone();
-    let entry = XmlNode::Element { name: sheets.sheets_name.clone(), attrs: slot.attrs.clone(), children: Vec::new() };
     let before = sheets.entries.get(position);
     let neighbour = before.or_else(|| sheets.entries.last());
     let place = |found: Option<usize>| found.map(|index| if before.is_some() { index } else { index + 1 });
@@ -1402,8 +1455,8 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
     if slot.placement.is_none() {
         if !slot.workbook_metadata.is_empty() { return Err("new sheet cannot carry removal metadata".into()); }
         for (index, node) in workbook_children.iter().enumerate() {
-            if let Some(after) = insertion_metadata(node, &workbook_scope, &sheets.namespace, position, sheets.entries.len())? {
-                metadata_edits.push(XmlChildModified { index, diff: XmlNodeDiff::Replace { node: Some(after) } });
+            if let Some(diff) = insertion_metadata_diff(node, &workbook_scope, &sheets.namespace, position, sheets.entries.len())? {
+                metadata_edits.push(XmlChildModified { index, diff });
             }
         }
     }
@@ -1416,16 +1469,16 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
     if slot.placement.is_some() {
         for (index, node) in workbook_children.iter().enumerate() {
             if metadata_edits.iter().any(|edit| edit.index == index) { continue }
-            if let Some(after) = insertion_metadata(node, &workbook_scope, &sheets.namespace, position, sheets.entries.len())? {
-                metadata_edits.push(XmlChildModified { index, diff: XmlNodeDiff::Replace { node: Some(after) } });
+            if let Some(diff) = insertion_metadata_diff(node, &workbook_scope, &sheets.namespace, position, sheets.entries.len())? {
+                metadata_edits.push(XmlChildModified { index, diff });
             }
         }
     }
-    let neighbour_relationship = neighbour.and_then(|entry| entry.relationship_id.as_deref()).and_then(|id| workbook_relationships.iter().find(|relationship| relationship.id == id));
-    let neighbour_path = neighbour_relationship.map(|relationship| resolve_relationship_target(&workbook_path, &relationship.target));
+    let neighbour_relationship = neighbour.and_then(|entry| entry.relationship_id.as_deref()).and_then(|id| workbook_relationships.iter().enumerate().find(|(_, relationship)| relationship.id == id));
+    let neighbour_path = neighbour_relationship.map(|(_, relationship)| resolve_relationship_target(&workbook_path, &relationship.target));
     let override_name = format!("/{worksheet_path}");
     let neighbour_override = neighbour_path.as_ref().map(|path| format!("/{path}"));
-    let relationship_index = slot.placement.as_ref().map_or_else(|| insertion_index(workbook_relationships.len(), place(neighbour_relationship.and_then(|neighbour| workbook_relationships.iter().position(|relationship| relationship.id == neighbour.id)))), |placement| placement.relationship_index);
+    let relationship_index = slot.placement.as_ref().map_or_else(|| insertion_index(workbook_relationships.len(), place(neighbour_relationship.map(|(position, _)| position))), |placement| placement.relationship_index);
     let default_override_index = insertion_index(snapshot.opc.content_types.overrides.len(), place(neighbour_override.as_ref().and_then(|name| snapshot.opc.content_types.overrides.iter().position(|(existing, _)| existing == name))));
     let part_index = slot.placement.as_ref().map_or_else(|| insertion_index(snapshot.xml_parts.len(), place(neighbour_path.as_ref().and_then(|path| snapshot.xml_parts.iter().position(|part| part.path == *path)))), |placement| placement.part_index);
     let override_entry = match &slot.placement {
@@ -1438,12 +1491,11 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
     };
     if relationship_index > workbook_relationships.len() || part_index > snapshot.xml_parts.len() { return Err("restored sheet position is outside the workbook".into()); }
     let part = XlsxXmlPart { path: worksheet_path.clone(), content_type: slot.content_type.clone(), document: slot.document.clone() };
-    let owner_rank = snapshot.opc.relationships.groups().take_while(|(owner, _)| owner.as_str() < worksheet_path.as_str()).count();
     let owner_index = match &slot.placement {
         Some(placement) if placement.owner_index.is_none() && !slot.part_relationships.is_empty() => return Err("restored sheet relationship owner is missing".into()),
         Some(placement) => placement.owner_index,
         None if slot.part_relationships.is_empty() => None,
-        None => Some(owner_rank),
+        None => Some(snapshot.opc.relationships.groups().take_while(|(owner, _)| owner.as_str() < worksheet_path.as_str()).count()),
     };
     if owner_index.is_some_and(|index| index > snapshot.opc.relationships.groups().count()) { return Err("restored relationship owner position is invalid".into()); }
     let owners = OpcOwnersDelta {
@@ -1461,7 +1513,7 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
             inserted: vec![XlsxXmlPartInsertion { index: part_index, row: part }],
             modified: vec![XlsxXmlPartModification {
                 id: workbook_path,
-                patch: XlsxXmlPartDiff { content_type: None, document: Some(diff_at_path(&[], children_leaf(Vec::new(), std::iter::once(XmlChildModified { index: sheets.sheets_index, diff: children_leaf(Vec::new(), Vec::new(), vec![XmlChildAdded { index: physical, item: entry }]) }).chain(metadata_edits).collect(), Vec::new()))) },
+                patch: XlsxXmlPartDiff { content_type: None, document: Some(diff_at_path(&[], children_leaf(Vec::new(), std::iter::once(XmlChildModified { index: sheets.sheets_index, diff: children_leaf(Vec::new(), Vec::new(), vec![XmlChildAdded { index: physical, item: slot.entry.clone() }]) }).chain(metadata_edits).collect(), Vec::new()))) },
             }],
             ..Default::default()
         }),
@@ -1472,7 +1524,7 @@ pub(super) fn insert_sheet_plan(snapshot: &XlsxSnapshot, sheet: &XlsxSheet, inde
 /// ➖️ Removes the sheet `name` together with its part, relationships and content-type entry; the inverse inserts it back at the position it held, carrying every
 /// piece of the sheet's slot (entry attributes, relationship, part document and its own relationships) so the sheet returns verbatim.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str) -> Planned {
+pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str, make_inverse: bool) -> Planned {
     let sheets = workbook_sheets(snapshot)?;
     if sheets.entries.len() <= 1 {
         return Err("a workbook must retain at least one worksheet".into());
@@ -1489,29 +1541,37 @@ pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str) -> Planned 
     let worksheet_path = resolve_relationship_target(&sheets.workbook_path, &relationship.target);
     let part_at = snapshot.xml_parts.iter().position(|part| part.path == worksheet_path).ok_or_else(|| format!("missing worksheet part {worksheet_path}"))?;
     let part = &snapshot.xml_parts[part_at];
-    let XmlNode::Element { attrs: entry_attrs, .. } = &sheets.children[entry.physical] else { unreachable!() };
     let workbook = part_root(snapshot, &sheets.workbook_path)?;
     let XmlNode::Element { children: workbook_children, .. } = workbook else { return Err("workbook root is not an element".into()) };
     let workbook_scope = namespace_scope(&[], workbook);
-    let mut metadata = Vec::new();
+    let mut metadata_edits = Vec::new();
+    let mut restore_metadata = Vec::new();
     for (index, node) in workbook_children.iter().enumerate() {
         if let Some(after) = removal_metadata(node, &workbook_scope, &sheets.namespace, logical, sheets.entries.len())? {
-            metadata.push(insert_sheet::XlsxSheetMetadata { index, before: node.clone(), after });
+            if make_inverse {
+                restore_metadata.push(insert_sheet::XlsxSheetMetadata { index, before: node.clone(), after: after.clone() });
+            }
+            metadata_edits.push(XmlChildModified { index, diff: XmlNodeDiff::Replace { node: Some(after) } });
         }
     }
     let override_name = format!("/{worksheet_path}");
     let overrides = &snapshot.opc.content_types.overrides;
     let override_index = overrides.iter().position(|(existing, _)| *existing == override_name);
     let owner_at = snapshot.opc.relationships.groups().position(|(owner, _)| *owner == worksheet_path);
-    let slot = insert_sheet::XlsxSheetSlot {
-        attrs: entry_attrs.clone(),
-        relationship: relationship.clone(),
-        part_path: worksheet_path.clone(),
-        content_type: part.content_type.clone(),
-        document: part.document.clone(),
-        part_relationships: snapshot.opc.relationships_for(&worksheet_path).to_vec(),
-        workbook_metadata: metadata.clone(),
-        placement: Some(insert_sheet::XlsxSheetPlacement { sheet_child_index: entry.physical, relationship_index: relationship_at, part_index: part_at, override_index, override_content_type: override_index.map(|index| overrides[index].1.clone()), owner_index: owner_at }),
+    let inverse = if make_inverse {
+        let slot = insert_sheet::XlsxSheetSlot {
+            entry: sheets.children[entry.physical].clone(),
+            relationship: relationship.clone(),
+            part_path: worksheet_path.clone(),
+            content_type: part.content_type.clone(),
+            document: part.document.clone(),
+            part_relationships: snapshot.opc.relationships_for(&worksheet_path).to_vec(),
+            workbook_metadata: restore_metadata,
+            placement: Some(insert_sheet::XlsxSheetPlacement { sheet_child_index: entry.physical, relationship_index: relationship_at, part_index: part_at, override_index, override_content_type: override_index.map(|index| overrides[index].1.clone()), owner_index: owner_at }),
+        };
+        vec![XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet: XlsxSheet { name: name.into(), cells: Vec::new() }, index: Some(logical), slot: Some(slot) })]
+    } else {
+        Vec::new()
     };
     let owners = OpcOwnersDelta {
         removed: owner_at.map(|index| OpcOwnerRemoval { id: worksheet_path.clone(), index }).into_iter().collect(),
@@ -1528,12 +1588,12 @@ pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str) -> Planned 
             removed: vec![XlsxXmlPartRemoval { id: worksheet_path, index: part_at }],
             modified: vec![XlsxXmlPartModification {
                 id: sheets.workbook_path.clone(),
-                patch: XlsxXmlPartDiff { content_type: None, document: Some(diff_at_path(&[], children_leaf(Vec::new(), std::iter::once(XmlChildModified { index: sheets.sheets_index, diff: children_leaf(vec![entry.physical], Vec::new(), Vec::new()) }).chain(metadata.iter().map(|item| XmlChildModified { index: item.index, diff: XmlNodeDiff::Replace { node: Some(item.after.clone()) } })).collect(), Vec::new()))) },
+                patch: XlsxXmlPartDiff { content_type: None, document: Some(diff_at_path(&[], children_leaf(Vec::new(), std::iter::once(XmlChildModified { index: sheets.sheets_index, diff: children_leaf(vec![entry.physical], Vec::new(), Vec::new()) }).chain(metadata_edits).collect(), Vec::new()))) },
             }],
             ..Default::default()
         }),
     };
-    Ok(XlsxPlan { diff, inverse: vec![XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet: XlsxSheet { name: name.to_string(), cells: Vec::new() }, index: Some(logical), slot: Some(slot) })] })
+    Ok(XlsxPlan { diff, inverse })
 }
 //#endregion 🔖️SheetPlans
 

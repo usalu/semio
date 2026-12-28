@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 artifact-app-testing = ["semio-plugin-reactor-lifecycle/cleanup-probes"]
 
 [dependencies]
+semio-plugin-abi = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
 semio-plugin-job = { path = "../../../../../👷️job/📦️packages/🦀️rust" }
 semio-plugin-reactor-app = { path = "../../../../🔌️app/📦️packages/🦀️rust" }
 semio-plugin-reactor-tasks = { path = "../../../../⏲️tasks/📦️packages/🦀️rust" }
@@ -43,4 +44,5 @@ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱
 semio-plugin-decl-app = { path = "../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job-testing-caller = { path = "../../../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
 semio-plugin-reactor-lifecycle = { path = "../../../../📨️pending/📦️packages/🦀️rust", features = ["cleanup-probes"] }

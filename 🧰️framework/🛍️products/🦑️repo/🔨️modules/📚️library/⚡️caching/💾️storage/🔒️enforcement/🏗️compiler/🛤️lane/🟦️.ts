@@ -51,7 +51,7 @@ export async function compilerLaneQuotaBytesV1(host:string,environment:Environme
 export function compilerLaneEnvironmentV1(input:Readonly<{environment:Environment;cacheRoot:string;lane:Readonly<{id:string;base:string;target:string;build:string}>;toolchain:string;crates:readonly string[];unitCache:boolean;purpose?:LanePurposeV1}>):Environment{
  const lane={...input.environment,CARGO_TARGET_DIR:input.lane.target,CARGO_BUILD_BUILD_DIR:input.lane.build,...laneIncrementalEnvironmentV1(input.purpose)};
  if(!input.unitCache||input.environment.SEMIO_UNIT_CACHE==="off")return Object.freeze(lane);
- return Object.freeze({...lane,...unitCacheEnvironmentV1({cacheRoot:input.cacheRoot,lane:input.lane.id,laneRoot:input.lane.base,compiler:input.environment.RUSTC??"rustc",toolchain:input.toolchain,focus:input.crates,features:{buildScripts:true}})});
+ return Object.freeze({...lane,...unitCacheEnvironmentV1({cacheRoot:input.cacheRoot,lane:input.lane.id,laneRoot:input.lane.base,compiler:input.environment.RUSTC??"rustc",toolchain:input.toolchain,focus:input.crates,environment:input.environment,features:{buildScripts:true}})});
 }
 
 /** 🏊️ Runs `body` on a view of the compiler store whose build and target directories are a lane of the pool (see `acquirePooledLaneV1`) and whose environment routes the compiler through the unit cache, so the caller compiles beside every other Cargo process instead of queueing behind a custody of the shared directory. The view carries the same storage, control and capture directory as the store; the lane's provenance ledger and logs are published into the store's shared build directory and only then is the lane released, when `body` settles (see `withLaneRetentionV1`). */

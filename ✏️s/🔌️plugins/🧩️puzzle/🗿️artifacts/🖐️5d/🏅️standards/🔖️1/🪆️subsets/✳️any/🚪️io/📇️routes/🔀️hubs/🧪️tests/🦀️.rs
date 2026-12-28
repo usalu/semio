@@ -67,13 +67,25 @@ async fn kit_graph_and_table_keep_parts_and_fasteners() {
 
 #[semio_framework_async_macros::async_test]
 async fn a_block_becomes_a_catalog_and_returns_its_kind() {
-    let mut block = Block5dSnapshot::default();
-    block.part_kind.id = "cell".into();
-    block.part_kind.name = "Cell".into();
-    block.part_kind.label = "Cell".into();
-    block.grips = vec![Block5dGripTemplate { id: "east".into(), grip_kind: "h".into(), angle: 0.0, radius_2d: 0.0, position: [1.0, 2.0, 3.0], direction: [1.0, 0.0, 0.0], radius_3d: 0.5 }];
-    let (puzzle, _): (Snapshot, _) = run(BLOCK, NATIVE, &block).await;
-    assert_eq!(puzzle.parts.len(), 0);
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let block: Block5dSnapshot = semio_framework_pack_json::from_json_str(&fixture["source"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let (mut puzzle, diagnostics): (Snapshot, _) = run(BLOCK, NATIVE, &block).await;
+    assert!(puzzle.parts.is_empty());
+    assert!(!diagnostics.contains(&"puzzle5d.block5d.detail-dropped".to_string()));
     let (back, _): (Block5dSnapshot, _) = run(NATIVE, BLOCK, &puzzle).await;
-    assert_eq!((back.part_kind, back.grips), (block.part_kind, block.grips));
+    assert_eq!(back.part_kind, block.part_kind);
+    assert_eq!(back.part_2d, block.part_2d);
+    assert_eq!(back.part_2d.width.unwrap().to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(back.part_3d, block.part_3d);
+    assert_eq!(back.grips, block.grips);
+    assert_eq!(back.grip_kinds, block.grip_kinds);
+    assert_eq!(back.representations, block.representations);
+    puzzle.parts.push(Puzzle5dPart {
+        id: "gallery-piece".into(),
+        part_kind: Some(block.part_kind.id.clone()),
+        anchor: Puzzle5dPartAnchor::Fixed,
+        ..Default::default()
+    });
+    let plotted = assembly(&puzzle, &mut || Ok(())).unwrap();
+    assert_eq!(plotted.pieces[0].mesh, "/mesh/🧊️capsule_J.glb");
 }

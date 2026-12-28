@@ -121,7 +121,7 @@ test("the child environment drops invocation, capability, build and Nx state and
  const disposable=join(testScratchRootV1("incremental-root"),"sinc");
  for(const [index,row] of fixture.launches.entries()){
   const isBuild=row.args[0]==="run"||row.args[0]==="graph",expected={command:row.command,args:isBuild?row.afterRoot:["--repo",disposable,...row.afterRoot],environment:isBuild?{SEMIO_WORKSPACE_ROOT:disposable,REPO_ROOT:disposable}:{}};
-  expect(incrementalCliArgumentsV1(disposable,row.tool as "neutral"|"bazel",row.args,row.environment)).toEqual(expected);
+  expect(incrementalCliArgumentsV1(disposable,row.tool as "neutral"|"bazel",row.args,row.environment)).toEqual<unknown>(expected);
   expect(python(fixture).launches[index]).toEqual([row.command,...row.afterRoot]);
  }
 });

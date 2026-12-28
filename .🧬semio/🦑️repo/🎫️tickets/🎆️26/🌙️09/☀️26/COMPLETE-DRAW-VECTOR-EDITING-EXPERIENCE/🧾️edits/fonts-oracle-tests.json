@@ -1,0 +1,23 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🗂️library/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "replace": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\n#[cfg(test)]\n#[path = \"🧪️tests/🔮️oracle/🦀️.rs\"]\nmod oracle_tests;",
+   "note": "the second test module, beside the one already there"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🪪️identity/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "replace": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\n#[cfg(test)]\n#[path = \"🧪️tests/🔮️oracle/🦀️.rs\"]\nmod oracle_tests;",
+   "note": "the second test module, beside the one already there"
+  }
+ ],
+ "open": []
+}

@@ -1,0 +1,15 @@
+{
+  "base": ".cache/b/p/m/browser/release/tools/example/darwin",
+  "files": [
+    {
+      "path": "tool",
+      "text": "compiled tool fixture\n",
+      "executable": true
+    },
+    {
+      "path": ".semio-artifact.json",
+      "text": "{\"version\":1}\n",
+      "executable": false
+    }
+  ]
+}

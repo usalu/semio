@@ -100,7 +100,7 @@ test("generated Vite cache is private while package links remain pinned",()=>{
 
  test("binding inventory describes its exact directory and link writes",()=>{
  const directory=mkdtempSync(join(tmpdir(),"inventory-")),live=join(directory,"live"),overlay=join(directory,"overlay"),inventory:LandBindingMutationV1[]=[];
- try{mkdirSync(join(live,"node_modules","@scope","package"),{recursive:true});mkdirSync(overlay);landBindDependenciesV1(live,overlay,undefined,"",undefined,inventory);expect(inventory.map(item=>({kind:item.kind,path:item.path}))).toEqual(inventoryFixture);for(const item of inventory)if(item.kind==="link")expect(readlinkSync(join(overlay,item.path))).toBe(item.target);}
+ try{mkdirSync(join(live,"node_modules","@scope","package"),{recursive:true});mkdirSync(overlay);landBindDependenciesV1(live,overlay,undefined,"",undefined,inventory);expect<{kind:string;path:string}[]>(inventory.map(item=>({kind:item.kind,path:item.path}))).toEqual(inventoryFixture);for(const item of inventory)if(item.kind==="link")expect(readlinkSync(join(overlay,item.path))).toBe(item.target);}
  finally{rmSync(directory,{recursive:true,force:true});}
 });
 

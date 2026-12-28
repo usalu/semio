@@ -8,8 +8,8 @@
   "required": ["maximumBytes", "stackBytes", "installPeakPercent", "refusalPercent", "contiguousRequestCeilingBytes", "hostAnswerCeilingBytes"],
   "properties": {
     "maximumBytes": {
-      "const": 536870912,
-      "description": "Largest linear memory a plugin guest may grow to, in bytes — 512 MiB, the `maximum` in the component core module's memory section."
+      "const": 1073741824,
+      "description": "Largest linear memory a plugin guest may grow to, in bytes — 1 GiB, the `maximum` in the component core module's memory section."
     },
     "stackBytes": {
       "const": 8388608,

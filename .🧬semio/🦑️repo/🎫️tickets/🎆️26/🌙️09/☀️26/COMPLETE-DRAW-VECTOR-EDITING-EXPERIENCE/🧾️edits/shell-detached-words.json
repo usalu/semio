@@ -1,0 +1,71 @@
+{
+ "plan": "labels agent a2c402120759eb191, coordinator decision: a detached shell reads Not connected / Nicht verbunden",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs",
+   "find": "(\"sync.remote.detached\", false) => Some(\"detached\"),",
+   "replace": "(\"sync.remote.detached\", false) => Some(\"Not connected\"),"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🔎️window-sync-and-search-vocab/🦀️.rs",
+   "find": "(\"sync.remote.detached\", true) => Some(\"getrennt\"),",
+   "replace": "(\"sync.remote.detached\", true) => Some(\"Nicht verbunden\"),"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs",
+   "find": "        ShellSyncPill::Remote(remote) => {\n            let state = match remote {",
+   "replace": "        ShellSyncPill::Remote(ShellSyncRemote::Detached) => shell_chrome_string(\"sync.remote.detached\", is_de).to_string(),\n        ShellSyncPill::Remote(remote) => {\n            let state = match remote {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs",
+   "find": "/// `Remote: detached` where React reads `Remote: getrennt`.",
+   "replace": "/// `Remote: connected` where React reads `Remote: verbunden`. A detached shell names no remote at all."
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs",
+   "find": "assert_eq!(pill_for(None, None), \"Remote: detached\");",
+   "replace": "assert_eq!(pill_for(None, None), \"Not connected\");"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-identity-directory-presence/🦀️.rs",
+   "find": "remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), \"Remote: detached\");",
+   "replace": "remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None, blob_download: None, local_only: None }), None), \"Not connected\");"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🌓️appearance-tour-and-footer-pills/🦀️.rs",
+   "find": "ShellSyncRemote::Detached), false), \"Remote: detached\");",
+   "replace": "ShellSyncRemote::Detached), false), \"Not connected\");"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🌓️appearance-tour-and-footer-pills/🦀️.rs",
+   "find": "ShellSyncRemote::Detached), true), \"Remote: getrennt\");",
+   "replace": "ShellSyncRemote::Detached), true), \"Nicht verbunden\");"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🌓️appearance-tour-and-footer-pills/🦀️.rs",
+   "find": "assert_eq!(shell_sync_pill_text(shell.sync.sync_pill(), false), \"Remote: detached\");",
+   "replace": "assert_eq!(shell_sync_pill_text(shell.sync.sync_pill(), false), \"Not connected\");"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-retained-chrome-text-laws/🦀️.rs",
+   "find": "        \"Remote: detached\",\n",
+   "replace": "        \"Not connected\",\n"
+  }
+ ],
+ "open": [
+  "Not compiled or run. Native wgpu shell only; the wgpu shell still shows the empty presence chip and the remote choice without a hub."
+ ]
+}

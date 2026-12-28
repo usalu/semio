@@ -18,7 +18,7 @@ class ImageFundingScript extends BundleScript {
 }
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    await runNativeCargoTestsV1({ manifestPath: resolve(this.root,"Cargo.toml"),packages:["semio-framework-pixels-tests","semio-framework-deflate","semio-framework-io-base64","semio-framework-io-binary-source"],cwd:resolve(this.root,"../.."),extraArgs:segments });
+    await runNativeCargoTestsV1({ manifestPath: resolve(this.root,"Cargo.toml"),packages:["semio-framework-pixels-tests","semio-framework-pixels-kernel-laws","semio-framework-deflate","semio-framework-io-base64","semio-framework-io-binary-source"],cwd:resolve(this.root,"../.."),extraArgs:segments });
   }
 }
 

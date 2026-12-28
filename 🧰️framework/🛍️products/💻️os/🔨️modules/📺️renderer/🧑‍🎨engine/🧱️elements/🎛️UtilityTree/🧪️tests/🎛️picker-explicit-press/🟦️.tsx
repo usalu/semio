@@ -23,7 +23,7 @@ import Ajv from "ajv";
 import paletteFixture from "../🧫️fixtures/📐️bounded-palette/🔣️.json";
 import { UiI18nProvider, createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { createMemoryStoragePort } from "@semio-tech/framework";
-import { SelectionUtilityOptions, selectionMethodUtilityId, utilityNodeTreeIds } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
+import { SelectionUtilityOptions, selectionMethodUtilityId, enabledUtilityToggleIds, utilityNodeTreeIds } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
 import { within } from "@testing-library/react";
 
 const WINDOW_ID = "fem2d-window-1";
@@ -123,6 +123,8 @@ describe("🔲️ Selection method utility ids", () => {
   it("collects every utility id of a tree, groups and leaves alike", () => {
     const leaf = (id: string): UtilityNode => ({ id, kind: "toggle", iconId: "mouse-pointer", text: id, order: 0, pressed: false, onChange: () => undefined } as UtilityNode);
     const tree = [leaf("select"), { id: "group:Select", kind: "collection", iconId: "mouse-pointer", text: "Select", order: 1, children: [leaf("selectLasso")] } as UtilityNode];
+    const row = paletteFixture.enabledMethods;
+    expect(enabledUtilityToggleIds([leaf(row.available), { ...leaf(row.disabled), disabled: true }, { ...tree[1], kind: "collection", disabled: true, children: [leaf(row.hiddenByGroup)] } as UtilityNode])).toEqual(row.expected);
     expect(utilityNodeTreeIds(tree)).toEqual(["select", "group:Select", "selectLasso"]);
   });
 

@@ -2,6 +2,19 @@
   "schema": "semio.artifact.plain-element-retirement/v1",
   "law": "A vector whose element has no drop glue and only plain components retires as bounded payload pages: turns <= ceil(count * elementBytes / workBytes) + overheadTurns, independent of the element field count.",
   "workBytes": 65536,
+  "pageBytes": 65536,
+  "byteSizes": [
+    1048575,
+    1048576,
+    1048577,
+    1468006,
+    67108864
+  ],
+  "turnCopyBytes": [
+    4096,
+    1048576,
+    16777216
+  ],
   "overheadTurns": 16,
   "counts": [
     100000,

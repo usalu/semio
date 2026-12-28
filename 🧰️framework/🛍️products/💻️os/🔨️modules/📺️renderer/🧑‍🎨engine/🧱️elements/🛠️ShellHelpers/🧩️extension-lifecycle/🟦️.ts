@@ -16,10 +16,10 @@ type LoadedExtensionProgram = {
 };
 
 /** 📡️ What one availability event asks of the shell. A module no build catalog lists counts when the event names where it is. */
-export function pluginSourceActionsV1(event: PluginSourceEvent, catalogIds: ReadonlySet<string>): { readonly load: readonly { readonly pluginId: string; readonly rebuiltAt: number | undefined }[]; readonly remove: readonly string[] } {
+export function pluginSourceActionsV1(event: PluginSourceEvent, catalogIds: ReadonlySet<string>): { readonly load: readonly { readonly pluginId: string; readonly rebuiltAt: number | undefined; readonly moduleUrl?: string }[]; readonly remove: readonly string[] } {
   if (event.kind === "removed") return { load: [], remove: [event.pluginId] };
   const rows = event.kind === "snapshot" ? event.plugins : [event];
-  return { load: rows.filter((row) => catalogIds.has(row.pluginId) || row.moduleUrl !== undefined).map((row) => ({ pluginId: row.pluginId, rebuiltAt: row.rebuiltAt })), remove: [] };
+  return { load: rows.filter((row) => catalogIds.has(row.pluginId) || row.moduleUrl !== undefined).map((row) => ({ pluginId: row.pluginId, rebuiltAt: row.rebuiltAt, ...(row.moduleUrl === undefined ? {} : { moduleUrl: row.moduleUrl }) })), remove: [] };
 }
 
 /** ⛔️ Every loaded extension that requires another version of a loaded plugin than the one that runs. */

@@ -38,7 +38,7 @@
       }
     },
     "ImageSlack": {
-      "const": {"version": 1, "minimumSlackBytes": 1073741824, "minimumSlackPercent": 10, "filesystemOverheadBytes": 67108864}
+      "const": {"version": 1, "minimumSlackBytes": 1073741824, "minimumSlackPercent": 10, "filesystemOverheadBytes": 67108864, "regrowProfiles": [], "servingProfiles": ["graph"], "reclaimProfiles": [], "command": "repo cache gc", "reclaimCommand": "repo cache gc"}
     },
     "ReplicaStore": {
       "const": {"version": 1, "serverSuffix": "-server", "machineFile": ".cache/f/machine.json", "topology": "replica.compaction"}

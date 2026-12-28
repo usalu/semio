@@ -22,7 +22,7 @@ function bootHarness(tongue: "en" | "de" = "en") {
   let nowMs = 0;
   const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
     worker,
-    boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer_bg.wasm", canvas: {} as OffscreenCanvas, width: 8, height: 8, dpr: 1, locale: tongue, descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+    boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer_bg.wasm", canvas: {} as OffscreenCanvas, width: 8, height: 8, dpr: 1, locale: tongue, descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
     now: () => nowMs,
     setTimer: (callback, delayMs) => {
       const id = nextTimerId++;
@@ -161,7 +161,7 @@ describe("wgpu boot liveness watchdog, replayed on a third-party clock", () => {
       const faults: string[] = [];
       const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
         worker,
-        boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer_bg.wasm", canvas: {} as OffscreenCanvas, width: 8, height: 8, dpr: 1, locale: "en", descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+        boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer_bg.wasm", canvas: {} as OffscreenCanvas, width: 8, height: 8, dpr: 1, locale: "en", descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
         now: () => Date.now(),
         setTimer: (callback, delayMs) => setTimeout(callback, delayMs) as unknown as number,
         clearTimer: (handle) => clearTimeout(handle),

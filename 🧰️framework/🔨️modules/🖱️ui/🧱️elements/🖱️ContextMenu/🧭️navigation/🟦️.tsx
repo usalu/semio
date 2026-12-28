@@ -32,7 +32,7 @@ export function contextMenuReasonId(item: ContextMenuItem): string | undefined {
 export function renderContextMenuReason(item: ContextMenuItem): React.ReactNode {
   const id = contextMenuReasonId(item);
   return id ? (
-    <span id={id} data-slot="context-menu-reason" className="truncate ps-tiny text-xs text-muted-foreground">
+    <span id={id} data-slot="context-menu-reason" className="min-w-0 ps-tiny text-xs text-muted-foreground">
       {item.reason}
     </span>
   ) : null;
@@ -181,11 +181,7 @@ export function contextMenuHoverEndItem(item: ContextMenuItem | undefined): void
 }
 
 export function isContextMenuEditableKeyTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
+  return target instanceof Element && (target instanceof HTMLElement && target.isContentEditable || target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="searchbox"]') !== null);
 }
 
 export function renderContextMenuOrdinalBadge(ordinal: number | undefined): React.ReactNode {

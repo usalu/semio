@@ -1,0 +1,6 @@
+# change-material-emissive mutation facet.
+input GltfChangeMaterialEmissivePayloadV1 {
+  material: Int!
+  value: [Float!]!
+}
+type GltfChangeMaterialEmissiveMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

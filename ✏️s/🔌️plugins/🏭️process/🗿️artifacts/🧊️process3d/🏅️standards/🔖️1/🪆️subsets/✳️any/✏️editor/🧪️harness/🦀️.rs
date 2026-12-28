@@ -238,14 +238,40 @@ fn seed_domain_catalog_contributions(app: &mut Process3dApp) {
 
 /// 🏛️ Installs a host contribution pack through the editor's addressed app command.
 pub fn install_contributions(app: &mut Process3dApp, json: String) -> semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt {
-    contributions_command(app, DslValue::object([("json".into(), DslValue::String(json))])).expect("the addressed host contribution command settles");
+    install_host_configuration(app, "setContributions", DslValue::object([("json".into(), DslValue::String(json))]))
+}
+
+/// 📬️ Publishes one addressed host configuration command and consumes its acknowledged result.
+pub fn install_host_configuration(app: &mut Process3dApp, command_id: &str, args: DslValue) -> semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt {
+    host_configuration_command(app, command_id, args).expect("the addressed host configuration command settles");
     let cx = app.1.cx();
     semio_plugin::artifact_app_laws::fixture_renew_turn(cx, semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fund the contribution publication turn");
     settle(app)
 }
 
+/// ⏳️ Advances the registered publication by one real mounted turn, optionally forcing a deadline.
+pub fn advance_host_publication_turn(
+    app: &mut Process3dApp,
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    interrupt: bool,
+) -> (semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt, bool) {
+    let mut run=|cx:&mut semio_framework_job::StepContext<'_>| {
+        let (receipt,_,complete)=::semio_framework_async::poll::resolve_ready(
+            semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(
+                &mut app.0,meta("local").instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,identity,cx,1,
+            )
+        ).expect("advance the real mounted publication");
+        (receipt,complete)
+    };
+    if interrupt {app.1.with_deadline_after_clock_reads(0,run)} else {run(app.1.cx())}
+}
+
 /// 🏛️ Dispatches the editor's addressed host-configuration command with `args` under its actual decoder recipient, answering its refusal unretired.
 pub fn contributions_command(app: &mut Process3dApp, args: DslValue) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    host_configuration_command(app, "setContributions", args)
+}
+
+pub fn host_configuration_command(app: &mut Process3dApp, command_id: &str, args: DslValue) -> Result<InvocationResult, semio_framework_job::OriginalTurnFailure> {
     use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
     use semio_plugin::artifact_app_laws::{dispatch_fixture_command, fixture_renew_turn, OriginalFixtureCaller};
 
@@ -267,7 +293,7 @@ pub fn contributions_command(app: &mut Process3dApp, args: DslValue) -> Result<I
     fixture_renew_turn(cx, fuel, grant).expect("fund the addressed host command turn");
     let address = CommandAddress {
         owner: CommandOwnerAddress::App { plugin_id: "process".into(), app_id: semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_CONTROLLER_ID.into() },
-        command_id: "setContributions".into(),
+        command_id: command_id.into(),
     };
     ::semio_framework_async::poll::resolve_ready(dispatch_fixture_command(
         &mut app.0, &address, Some(args), None, &meta("local"),

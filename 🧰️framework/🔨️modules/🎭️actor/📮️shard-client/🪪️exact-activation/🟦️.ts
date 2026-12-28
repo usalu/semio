@@ -8,23 +8,57 @@ import type { ShardAsset, ShardBudget, ShardCapabilityGrant, ShardCommandIngress
 export class ShardExactActivations {
   private readonly state: ShardClientState;
   private readonly hub: ShardClientHubPort;
+  private readonly pendingActors = new Set<string>();
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
 
   /** 🧩️ `component` names the deployable component of the module the actor runs (the package descriptor's `components`); `null` runs the module's only, or first, component. */
   async activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets: readonly ShardAsset[] = [], component: string | null = null, memoryBytes: number | null = null): Promise<void> {
-    if (this.state.actorActivations.get(actorId)?.available) throw new Error("actor-close.activation-already-owned");
+    if (this.pendingActors.has(actorId) || this.state.actorActivations.get(actorId)?.available) throw new Error("actor-close.activation-already-owned");
     if (this.state.activationGeneration >= 0xffffffffffffffffn) throw new Error("actor-close.activation-generation-exhausted");
-    const requestId = this.hub.transport.nextRequestId();
-    const generation = this.state.activationGeneration + 1n;
-    const slot = this.hub.routing.assignShard(actorId);
-    const originalAdmission = await this.state.originalWorkStock.admit();
-    const activation: ShardActivation = { originalAdmission, slot, actorId, generation, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null, dead: false };
-    this.state.activationGeneration = generation;
-    this.state.actorActivations.set(actorId, activation);
-    this.state.actorsPastFirstTurn.delete(actorId);
-    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
-    activation.activated = true;
-    if (this.state.guestTrace) (globalThis as { __semioGuestTraceTake?: (actorId: string) => Promise<unknown> }).__semioGuestTraceTake = (traced) => this.takeGuestTrace(traced);
+    this.pendingActors.add(actorId);
+    try {
+      const hadRoute = this.state.actorShard.has(actorId);
+      const slot = this.hub.routing.assignShard(actorId);
+      let originalAdmission: ShardActivation["originalAdmission"];
+      try { originalAdmission = await this.state.originalWorkStock.admit(); }
+      catch (error) {
+        if (!hadRoute && this.state.actorShard.get(actorId) === slot.index) { this.state.actorShard.delete(actorId); slot.actorIds.delete(actorId); }
+        throw error;
+      }
+      let requestId: string;
+      try {
+        if (this.state.activationGeneration >= 0xffffffffffffffffn) throw new Error("actor-close.activation-generation-exhausted");
+        requestId = this.hub.transport.nextRequestId();
+      } catch (error) {
+        if (!hadRoute && this.state.actorShard.get(actorId) === slot.index) { this.state.actorShard.delete(actorId); slot.actorIds.delete(actorId); }
+        try { await this.state.originalWorkStock.returnClosed(originalAdmission, true); }
+        catch (cleanup) { throw new AggregateError([error, cleanup], "actor-close.unposted-admission-held"); }
+        throw error;
+      }
+      const generation = this.state.activationGeneration + 1n;
+      const activation: ShardActivation = { originalAdmission, slot, actorId, generation, memoryBytes, available: true, activated: false, teardownPosted: false, operationsAllowed: true, operationGeneration: 0n, lastGuestLifetime: 0n, lastReturnSequence: 0n, returned: null, instance: null, close: null, dead: false };
+      this.state.activationGeneration = generation;
+      this.state.actorActivations.set(actorId, activation);
+      this.state.actorsPastFirstTurn.delete(actorId);
+      let posted = false;
+      try {
+        await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, memoryBytes, caps, budget, assets, coreModules: this.state.coreModules.seeds(memoryBytes), guestTrace: this.state.guestTrace }, requestId, () => { posted = true; });
+      } catch (error) {
+        if (!posted) {
+          if (this.state.actorActivations.get(actorId) === activation) this.state.actorActivations.delete(actorId);
+          if (!hadRoute && this.state.actorShard.get(actorId) === slot.index) { this.state.actorShard.delete(actorId); slot.actorIds.delete(actorId); }
+          try { await this.state.originalWorkStock.returnClosed(originalAdmission, true); }
+          catch (cleanup) { throw new AggregateError([error, cleanup], "actor-close.unposted-admission-held"); }
+        } else {
+          activation.operationsAllowed = false;
+          activation.unadoptedRequestId = requestId;
+          this.state.originalClosures.set(originalAdmission.operation, activation);
+        }
+        throw error;
+      }
+      activation.activated = true;
+      if (this.state.guestTrace) (globalThis as { __semioGuestTraceTake?: (actorId: string) => Promise<unknown> }).__semioGuestTraceTake = (traced) => this.takeGuestTrace(traced);
+    } finally { this.pendingActors.delete(actorId); }
   }
 
   /** 🎞️ The guest trace the worker holds for `actorId`'s recording activation, or null when it records none. */

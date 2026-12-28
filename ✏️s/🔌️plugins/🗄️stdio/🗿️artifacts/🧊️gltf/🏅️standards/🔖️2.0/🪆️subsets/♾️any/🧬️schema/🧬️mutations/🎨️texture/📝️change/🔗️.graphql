@@ -1,0 +1,9 @@
+# change-texture mutation facet.
+input GltfChangeTexturePayloadV1 {
+  texture: Int!
+  name: String
+  source: Int
+  sampler: Int
+  restoring: Boolean
+}
+type GltfChangeTextureMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

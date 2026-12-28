@@ -1,0 +1,82 @@
+{
+ "plan": "🧱️plan-refusal-not-trap.md",
+ "owner": "main session",
+ "after": [
+  "refusal-phases"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/🦀️.rs",
+   "find": "/// 🤝️ The actual caller keeps its exact request on denial or saturation; admission transfers handles only.\n",
+   "replace": "/// 📐️ What the next unit of a registered job needs, admission or body; `None` when it quotes nothing.\npub fn job_pending_demands(job:u64,cx:&semio_framework_job::StepContext<'_>)->Option<semio_framework_value::RetirementDemand>{\n    if let Ok(admission)=job_admission_demands(job,cx){return Some(semio_framework_value::RetirementDemand{copy_bytes:admission.maximum_copy_bytes,capacity_bytes:admission.maximum_capacity_bytes,release_bytes:admission.maximum_release_bytes,depth:admission.maximum_depth,..Default::default()})}\n    let copy=cx.original_turn_ceiling().0.maximum_copy_bytes;\n    JOBS.with(|jobs|jobs.borrow().iter().flatten().find(|slot|slot.job==job).and_then(|slot|match slot.body.as_ref(){Some(JobBody::Bounded(owner))=>owner.retirement_demands(copy).ok(),_=>None}))\n}\n\n/// 🤝️ The actual caller keeps its exact request on denial or saturation; admission transfers handles only.\n",
+   "note": "the quote of the next unit"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🦀️.rs",
+   "find": "    withdrawn: Option<RequestOutcome>,\n}\n",
+   "replace": "    withdrawn: Option<RequestOutcome>,\n    patience: semio_framework_job::TurnPatience,\n    observed: u64,\n}\n"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🦀️.rs",
+   "find": "    static SPAWNED_JOBS: RefCell<std::collections::VecDeque<SpawnedJob>> = const { RefCell::new(std::collections::VecDeque::new()) };\n}\n",
+   "replace": "    static SPAWNED_JOBS: RefCell<std::collections::VecDeque<SpawnedJob>> = const { RefCell::new(std::collections::VecDeque::new()) };\n    static SPAWNED_JOB_TURN: Cell<u64> = const { Cell::new(0) };\n}\n\n/// 🕰️ Opens one reactor turn for the patience of the queued jobs, however often the turn steps them.\npub(super) fn open_spawned_job_turn() {\n    SPAWNED_JOB_TURN.with(|turn| turn.set(turn.get().wrapping_add(1)));\n}\n\n/// 🚱️ Ends a job whose next unit no whole turn can fund, or that no turn moved for the whole idle limit. A job that moved any\n/// stock or fuel is slow, never stuck. A close that is stuck too answers its caller and leaves the owner retained.\nfn refuse_stuck_job(queued: &mut SpawnedJob, moved: bool, offered: bool, cx: &semio_framework_job::StepContext<'_>) -> Option<RequestOutcome> {\n    if moved {\n        queued.patience.observe(true);\n        return None;\n    }\n    let turn = SPAWNED_JOB_TURN.with(Cell::get);\n    if !offered || queued.observed == turn {\n        return None;\n    }\n    queued.observed = turn;\n    let idle = queued.patience.observe(false);\n    let demand = semio_plugin_reactor_jobs::job_pending_demands(queued.job, cx).unwrap_or_default();\n    let semio_framework_job::TurnVerdict::Failed(refusal) = semio_framework_job::turn_verdict(demand, cx.original_turn_ceiling().0, idle) else { return None };\n    let fault = semio_plugin_actor_host::encode_fault_pack(&refusal.fault(&format!(\"job {}\", queued.job)));\n    match &mut queued.stage {\n        SpawnedJobStage::Admitting(source) => {\n            source.take();\n            Some(RequestOutcome::Err(fault))\n        }\n        SpawnedJobStage::Running => {\n            queued.stage = SpawnedJobStage::Closing(fault);\n            queued.patience = Default::default();\n            None\n        }\n        SpawnedJobStage::Closing(first) => Some(RequestOutcome::Err(std::mem::take(first))),\n    }\n}\n"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🦀️.rs",
+   "find": "withdrawn: None });\n        None\n",
+   "replace": "withdrawn: None, patience: Default::default(), observed: 0 });\n        None\n"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🦀️.rs",
+   "find": "        let withdrawn = front.withdrawn.is_some();\n        let settled = match &mut front.stage {",
+   "replace": "        let withdrawn = front.withdrawn.is_some();\n        let before = (cx.fuel_remaining(), cx.retained_progress());\n        let offered = !cx.should_yield() && cx.retained_grant().maximum_items > 0;\n        let settled = match &mut front.stage {"
+  },
+  {
+   "id": "2.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🦀️.rs",
+   "find": "        }?;\n        let queued = jobs.pop_front()?;\n",
+   "replace": "        };\n        let moved = (cx.fuel_remaining(), cx.retained_progress()) != before;\n        let settled = settled.or_else(|| refuse_stuck_job(front, moved, offered, cx))?;\n        let queued = jobs.pop_front()?;\n"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let handed_back = drive_spawned_jobs(runtime, SpawnedJobShare::Step,",
+   "replace": "    open_spawned_job_turn();\n    let handed_back = drive_spawned_jobs(runtime, SpawnedJobShare::Step,",
+   "note": "one turn, one observation"
+  },
+  {
+   "id": "4.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🦀️.rs",
+   "find": "    owner\n        .work_turn(stock(), fuel, |cx| {\n            let floor",
+   "replace": "    open_spawned_job_turn();\n    owner\n        .work_turn(stock(), fuel, |cx| {\n            let floor"
+  },
+  {
+   "id": "4.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn a_full_queue_refuses_with_a_typed_fault_and_keeps_the_queued_jobs() {\n    let slots = law()[\"slots\"].as_u64().unwrap();\n    assert_eq!(slots, SPAWNED_JOB_SLOTS as u64);\n    for job in 1..=slots {\n        queue(job, 0);\n    }\n    assert!(matches!(queue_spawned_job(slots + 1, \"framework.reserved.tool\".into(), Vec::new()), Some(RequestOutcome::Err(bytes)) if !bytes.is_empty()));\n    SPAWNED_JOBS.with(|jobs| assert_eq!(jobs.borrow().len() as u64, slots));\n    SPAWNED_JOBS.with(|jobs| jobs.borrow_mut().clear());\n}\n",
+   "replace": "#[test]\nfn a_full_queue_refuses_with_a_typed_fault_and_keeps_the_queued_jobs() {\n    let slots = law()[\"slots\"].as_u64().unwrap();\n    assert_eq!(slots, SPAWNED_JOB_SLOTS as u64);\n    for job in 1..=slots {\n        queue(job, 0);\n    }\n    assert!(matches!(queue_spawned_job(slots + 1, \"framework.reserved.tool\".into(), Vec::new()), Some(RequestOutcome::Err(bytes)) if !bytes.is_empty()));\n    SPAWNED_JOBS.with(|jobs| assert_eq!(jobs.borrow().len() as u64, slots));\n    SPAWNED_JOBS.with(|jobs| jobs.borrow_mut().clear());\n}\n\nfn refused_law() -> serde_json::Value {\n    serde_json::from_str(include_str!(\"🧫️fixtures/🚱️refused/🔣️.json\")).unwrap()\n}\n\nstruct Stuck {\n    source: Option<Vec<u8>>,\n    closing: Option<semio_framework_value::retirement::controlled::ControlledRetirement<Vec<u8>>>,\n    mode: u8,\n    ticks: u64,\n}\n\nimpl semio_plugin_reactor_jobs::BoundedJob for Stuck {\n    fn step(&mut self, _: &mut semio_plugin_reactor_jobs::IoRunControl<'_, '_>, _: &mut semio_plugin_reactor_jobs::SqliteSnapshotControl<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {\n        if self.mode != 2 || cx.should_yield() || cx.retained_grant().maximum_items == 0 {\n            return Ok(JobStep::Running(None));\n        }\n        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() })?;\n        cx.consume_fuel(1);\n        self.ticks += 1;\n        Ok(if self.ticks < refused_law()[\"slowUnits\"].as_u64().unwrap() { JobStep::Running(None) } else { JobStep::Done(Vec::new()) })\n    }\n    fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {\n        semio_plugin_reactor_jobs::close_original(&mut self.source, &mut self.closing, cx)\n    }\n    fn retirement_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {\n        if let Some(owner) = &self.closing {\n            return Ok(owner.selected_demand(copy)?);\n        }\n        Ok(semio_framework_value::RetirementDemand { capacity_bytes: if self.mode == 1 { stock().maximum_capacity_bytes + 1 } else { 0 }, depth: 1, ..Default::default() })\n    }\n    fn cancel(&mut self) {}\n    fn checkpoint(&self) -> Option<Vec<u8>> {\n        None\n    }\n    fn replay_input(&self) -> Option<&[u8]> {\n        None\n    }\n    fn terminal_drop_is_shallow(&self) -> bool {\n        self.source.is_none() && self.closing.is_none()\n    }\n}\n\nfn stuck_demands(_: u64, input: &Option<Vec<u8>>, restored: &Option<Vec<u8>>, _: &semio_framework_job::StepContext<'_>) -> Result<RetainedCloneGrant, semio_framework_value::ValueError> {\n    semio_plugin_reactor_jobs::original_job_admission_demands::<Stuck>(input, restored)\n}\n\nfn stuck_admit(_: u64, input: &mut Option<Vec<u8>>, restored: &mut Option<Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Box<dyn semio_plugin_reactor_jobs::BoundedJob>>, semio_framework_value::ValueError> {\n    semio_plugin_reactor_jobs::admit_original_job(input, restored, cx, |input, _| Stuck { mode: input[0], source: Some(input), closing: None, ticks: 0 })\n}\n\n#[test]\nfn a_job_no_turn_can_move_ends_with_a_refusal_and_a_slow_one_finishes() {\n    assert!(semio_plugin_reactor_jobs::register_bounded_job_kind(\"test.stuck\", semio_plugin_reactor_jobs::BoundedJobFactory { admit: stuck_admit, demands: stuck_demands }));\n    let law = refused_law();\n    for (index, row) in law[\"rows\"].as_array().unwrap().iter().enumerate() {\n        let mut owner = source();\n        let job = 500 + index as u64;\n        assert!(queue_spawned_job(job, \"test.stuck\".into(), vec![row[\"mode\"].as_u64().unwrap() as u8]).is_none());\n        let mut settled = None;\n        let mut turns = 0u64;\n        while settled.is_none() && turns < 4096 {\n            settled = turn(&mut owner, SpawnedJobShare::Step, 1 << 16).0;\n            turns += 1;\n        }\n        let (ended, outcome) = settled.expect(\"the job ends\");\n        assert_eq!(ended, job);\n        match (row[\"code\"].as_str(), outcome) {\n            (Some(code), RequestOutcome::Err(fault)) => assert!(String::from_utf8_lossy(&fault).contains(code), \"{}\", row[\"name\"]),\n            (None, RequestOutcome::Ok(_)) => {}\n            (_, outcome) => panic!(\"{}: {outcome:?}\", row[\"name\"]),\n        }\n        assert!(turns >= row[\"leastTurns\"].as_u64().unwrap() && turns <= row[\"mostTurns\"].as_u64().unwrap(), \"{}: {turns} turns\", row[\"name\"]);\n        assert!(!spawned_jobs_pending(), \"{}\", row[\"name\"]);\n        owner.finish();\n    }\n}\n",
+   "note": "laws"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-jobs/law.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🚱️refused/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-jobs/fixture.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🧫️fixtures/🚱️refused/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-jobs/schema.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧵️spawned-jobs/🧪️tests/🧬️schema/🚱️refused/🔣️.json"
+  }
+ ],
+ "open": []
+}

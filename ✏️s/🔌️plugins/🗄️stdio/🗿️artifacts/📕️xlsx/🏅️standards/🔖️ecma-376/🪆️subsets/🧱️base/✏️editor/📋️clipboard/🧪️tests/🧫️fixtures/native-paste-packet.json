@@ -1,0 +1,83 @@
+{
+  "shape": [
+    {
+      "id": "rectangle",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[12,true,null,\"A\\t\\\"é\"],[4,false,null,\"right\"]],\"arrays\":[]}",
+      "schemaAccepted": true,
+      "accepted": true
+    },
+    {
+      "id": "trailing source column",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":16383,\"cells\":[[1,2]],\"arrays\":[]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "trailing source row",
+      "wire": "{\"sheet\":\"Source\",\"row\":1048576,\"column\":0,\"cells\":[[1],[2]],\"arrays\":[]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "ragged native range",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[1],[2,3]],\"arrays\":[]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "empty physical row",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[],[1]],\"arrays\":[]}",
+      "schemaAccepted": false,
+      "accepted": false
+    },
+    {
+      "id": "duplicate origin member",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"row\":2,\"column\":0,\"arrays\":[],\"cells\":[[43]]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "duplicate formula member",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"arrays\":[],\"cells\":[[{\"formula\":\"1\",\"formula\":\"2\"}]]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "valid array packet",
+      "wire": "{\"sheet\":\"Source\",\"row\":2,\"column\":5,\"cells\":[[{\"formula\":\"B2*2\"},23],[24,25]],\"arrays\":[{\"top\":0,\"left\":0,\"bottom\":1,\"right\":0,\"formula\":\"B2*2\"}]}",
+      "schemaAccepted": true,
+      "accepted": true
+    },
+    {
+      "id": "array past its packet",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[{\"formula\":\"1\"}]],\"arrays\":[{\"top\":0,\"left\":0,\"bottom\":1,\"right\":0,\"formula\":\"1\"}]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "overlapping arrays",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[{\"formula\":\"B2\"},1],[2,{\"formula\":\"B3\"}]],\"arrays\":[{\"top\":0,\"left\":0,\"bottom\":1,\"right\":1,\"formula\":\"B2\"},{\"top\":1,\"left\":1,\"bottom\":1,\"right\":1,\"formula\":\"B3\"}]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "array formula wider than its cell witness",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[{\"formula\":\"B2\"},21]],\"arrays\":[{\"top\":0,\"left\":0,\"bottom\":0,\"right\":1,\"formula\":\"B3\"}]}",
+      "schemaAccepted": true,
+      "accepted": false
+    },
+    {
+      "id": "unknown packet member",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[1]],\"arrays\":[],\"extra\":null}",
+      "schemaAccepted": false,
+      "accepted": false
+    },
+    {
+      "id": "trailing comma in cell list",
+      "wire": "{\"sheet\":\"Source\",\"row\":1,\"column\":0,\"cells\":[[1,]],\"arrays\":[]}",
+      "schemaAccepted": false,
+      "accepted": false
+    }
+  ],
+  "maximumCells": 16384
+}

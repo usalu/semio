@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-ui-point-plot = { workspace = true }
+serde_json = { workspace = true }
 semio-ui-arena = { path = "../../../../../🌳️retained/🏟️arena/📦️packages/🦀️rust" }
 semio-ui-declaration = { path = "../../../../../📜️declaration/📦️packages/🦀️rust" }
 semio-ui-draw-contract = { path = "../../../🖍️draw/🏷️types/📦️packages/🦀️rust" }

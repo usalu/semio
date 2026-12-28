@@ -110,7 +110,7 @@ describe("Puzzle3D Settings Component document", () => {
     render(createElement(UiNodeView, { store, id: law.document.root, context: { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); } } }));
     const input = screen.getAllByRole("spinbutton")[0];
     const target = gesture.segment === "value" ? input : input.closest('[data-slot="stepper-group"]')!.querySelector(`[data-slot="stepper-${gesture.segment}"]`)!;
-    fireEvent.mouseDown(target);
+    fireEvent.pointerDown(target);
     expect(intents).toHaveLength(gesture.pressActions);
     if (intents.length) {
       expect(intents[0].action.name).toBe(law.controls[0].action);
@@ -118,8 +118,9 @@ describe("Puzzle3D Settings Component document", () => {
       expect(intents[0].input.gesture.split(":").slice(0, -2).join(":")).toBe(law.controls[0].key);
       expect(intents[0].input.value).toBeCloseTo(law.controls[0].value + gesture.deltaSteps * law.controls[0].step, 9);
     }
-    if (gesture.terminal !== "release-inside") fireEvent.mouseLeave(target);
-    fireEvent.mouseUp(gesture.terminal === "release-inside" ? target : document.body);
+    if (gesture.terminal === "release-outside") fireEvent.pointerLeave(target);
+    if (gesture.terminal === "cancel") fireEvent.pointerCancel(target);
+    else fireEvent.pointerUp(target);
     const offered = intents.filter((intent) => intent.input.commit === pressInputFixture.lifecycle.offeredCommit);
     const committed = intents.filter((intent) => intent.input.commit === pressInputFixture.lifecycle.releasedCommit);
     expect(offered).toHaveLength(gesture.pressActions + gesture.terminalActions);
@@ -150,8 +151,8 @@ describe("Puzzle3D Settings Component document", () => {
       expect(group).not.toBeNull();
       const plus = group!.querySelector('[data-slot="stepper-plus"]');
       expect(plus).not.toBeNull();
-      fireEvent.mouseDown(plus!);
-      fireEvent.mouseUp(plus!);
+      fireEvent.pointerDown(plus!);
+      fireEvent.pointerUp(plus!);
       const controlIntents = intents.filter((intent) => intent.nodeKey === control.key);
       expect(controlIntents).toHaveLength(1 + pressInputFixture.lifecycle.releasedActions);
       const [intent, committed] = controlIntents;

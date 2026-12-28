@@ -11,6 +11,10 @@
     "gumballSelectionIds": {
       "$ref": "#/$defs/ids"
     },
+    "componentSelectionIds": {
+      "$ref": "#/$defs/ids",
+      "description": "Authoritative object-qualified component targets to highlight, independent of gumball gesture targets."
+    },
     "selectionMode": {
       "type": "string"
     },

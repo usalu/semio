@@ -1,0 +1,6 @@
+[
+  { "name": "a dependency leaves as its editor is replaced", "withdraw": ["b"], "publish": true },
+  { "name": "the departing dependency changed during preparation", "withdraw": ["b"], "changed": "b", "publish": false },
+  { "name": "the editor cannot be replaced and withdrawn together", "withdraw": ["a"], "publish": false },
+  { "name": "one dependency cannot leave twice", "withdraw": ["b", "b"], "publish": false }
+]

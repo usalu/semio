@@ -19,7 +19,7 @@ fn canvas(side:u32)->RasterSnapshot{
     let mut source=empty_raster_document();
     let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(side,side,vec![0;side as usize*side as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into()), content: None});
+    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into()), content: None, style: None});
     source
 }
 
@@ -27,7 +27,7 @@ fn snake(count:usize,side:f64)->Vec<paint_stroke::RasterStrokePoint>{
     (0..count).map(|index|{let t=index as f64;paint_stroke::RasterStrokePoint::on_grid(20.0+t*(side-40.0)/count as f64,side/2.0+side*0.35*(t/60.0).sin())}).collect()
 }
 
-fn brush()->paint_stroke::RasterBrush{paint_stroke::RasterBrush{size:24.0,hardness:0.5,opacity:0.8,color:vec![1.0,0.2,0.1,1.0]}}
+fn brush()->paint_stroke::RasterBrush{paint_stroke::RasterBrush{ pressure_size: false, pressure_opacity: false,size:24.0,hardness:0.5,opacity:0.8,color:vec![1.0,0.2,0.1,1.0]}}
 
 fn stroke(points:&[paint_stroke::RasterStrokePoint])->RasterMutation{paint_stroke::paint_stroke("paint","pixels","brush",brush(),points.to_vec())}
 
@@ -45,7 +45,7 @@ fn layer_pixels(snapshot:&RasterSnapshot)->Vec<u8>{
 
 fn oracle(side:u32,points:&[paint_stroke::RasterStrokePoint])->Vec<u8>{
     let b=brush();
-    let operation=PixelOperation::Stroke(PixelBrush{points:points.iter().map(|point|[point.x,point.y]).collect(),size:b.size,opacity:b.opacity,hardness:b.hardness,color:[255,51,26,255],erase:false});
+    let operation=PixelOperation::Stroke(PixelBrush{pen:None,points:points.iter().map(|point|[point.x,point.y]).collect(),size:b.size,opacity:b.opacity,hardness:b.hardness,color:[255,51,26,255],erase:false});
     let mut job=PixelEditJob::new(RasterImage{width:side,height:side,pixels:vec![0;side as usize*side as usize*4]},operation,None).unwrap();
     while !job.advance(65536).unwrap().done{}
     job.result().unwrap().pixels.clone()
@@ -84,7 +84,7 @@ fn incremental_preview_ticks_equal_the_whole_stroke_preview(){
 fn segments(side:u32,brush:&paint_stroke::RasterBrush,points:&[paint_stroke::RasterStrokePoint])->Vec<u8>{
     let mut image=vec![0_u8;side as usize*side as usize*4];
     for pair in points.windows(2){
-        let operation=paint_stroke::operation_with_points(&paint_stroke::PaintStroke{layer_id:"paint".into(),target:"pixels".into(),tool:"brush".into(),brush:brush.clone(),points:Vec::new(),selection:None,split:None},pair.iter().map(|point|[point.x,point.y]).collect());
+        let operation=paint_stroke::operation_with_points(&paint_stroke::PaintStroke{layer_id:"paint".into(),target:"pixels".into(),tool:"brush".into(),brush:brush.clone(),points:Vec::new(),selection:None,split:None},pair.iter().map(|point|[point.x,point.y]).collect(),0);
         let mut one=RasterImage{width:side,height:side,pixels:vec![0;image.len()]};
         let Some(rect)=paint_stroke_in_place(&mut one,&operation,None).unwrap()else{continue};
         for y in rect.y..rect.y+rect.height{for x in rect.x..rect.x+rect.width{let at=(y as usize*side as usize+x as usize)*4;if one.pixels[at+3]>image[at+3]{image[at..at+4].copy_from_slice(&one.pixels[at..at+4]);}}}
@@ -95,7 +95,7 @@ fn segments(side:u32,brush:&paint_stroke::RasterBrush,points:&[paint_stroke::Ras
 /// 🐍️ The fixture's serpentine: `count` samples along rows of a `width`-pixel canvas.
 fn serpentine(count:usize,width:usize)->Vec<paint_stroke::RasterStrokePoint>{
     let span=width-8;
-    (0..count).map(|index|{let(row,at)=(index/span,index%span);paint_stroke::RasterStrokePoint{x:4.5+((if row%2==0{at}else{span-1-at}) as f64),y:4.5+((row*3%span) as f64)}}).collect()
+    (0..count).map(|index|{let(row,at)=(index/span,index%span);paint_stroke::RasterStrokePoint{ pressure: 255,x:4.5+((if row%2==0{at}else{span-1-at}) as f64),y:4.5+((row*3%span) as f64)}}).collect()
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn long_strokes_of_the_fixture_preview_and_commit_as_one_unbroken_stroke(){
     let side=law["side"].as_u64().unwrap()as u32;let tick_points=law["tick"].as_u64().unwrap()as usize;
     for row in law["cases"].as_array().unwrap(){
         let name=row["name"].as_str().unwrap();
-        let brush=paint_stroke::RasterBrush{size:row["size"].as_f64().unwrap(),hardness:row["hardness"].as_f64().unwrap(),opacity:row["opacity"].as_f64().unwrap(),color:vec![1.0,0.0,0.0,1.0]};
+        let brush=paint_stroke::RasterBrush{ pressure_size: false, pressure_opacity: false,size:row["size"].as_f64().unwrap(),hardness:row["hardness"].as_f64().unwrap(),opacity:row["opacity"].as_f64().unwrap(),color:vec![1.0,0.0,0.0,1.0]};
         let points=serpentine(row["samples"].as_u64().unwrap()as usize,side as usize);
         assert_eq!(paint_stroke::stroke_chunks(points.len()).map(|chunk|chunk.len()).collect::<Vec<_>>(),row["chunks"].as_array().unwrap().iter().map(|count|count.as_u64().unwrap()as usize).collect::<Vec<_>>(),"{name}");
         let expected=segments(side,&brush,&points);
@@ -149,7 +149,7 @@ fn stroke_timing_2000_points_on_2048_squared(){
     retire(post);retire_raster_value_cold(mutation);retire_raster_value_cold(source);
     let mut total_ms=0.0;
     for count in [250usize,1000,2000]{
-        let b=brush();let operation=PixelOperation::Stroke(PixelBrush{points:points[..count].iter().map(|point|[point.x,point.y]).collect(),size:b.size,opacity:b.opacity,hardness:b.hardness,color:[255,51,26,255],erase:false});
+        let b=brush();let operation=PixelOperation::Stroke(PixelBrush{pen:None,points:points[..count].iter().map(|point|[point.x,point.y]).collect(),size:b.size,opacity:b.opacity,hardness:b.hardness,color:[255,51,26,255],erase:false});
         let started=std::time::Instant::now();
         let mut job=PixelEditJob::new(RasterImage{width:side,height:side,pixels:vec![0;side as usize*side as usize*4]},operation,None).unwrap();
         while !job.advance(65536).unwrap().done{}

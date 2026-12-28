@@ -89,11 +89,11 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
           const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(stockFixture));
           const original = stock.admit();
           const receipts: { epoch: number; work: number }[] = [];
-          const api = await bridge.createActorApi(`close-${index}`, 1n, original, () => BigInt(Math.floor(performance.now() * 1000)), {
+          const api = await bridge.createActorApi(`close-${index}`, 1n, () => ({admission: original, returned: {
             receipt(receipt: Parameters<typeof stock.receive>[1]) { receipts.push({ epoch: Number(receipt.input.epoch), work: Number(receipt.workUnitsSpent) }); stock.receive(original, receipt); },
             hold(refusal: unknown) { stock.hold(original, refusal); },
             succeed: async () => stock.succeed(original),
-          }, noCoreModule);
+          }}), () => BigInt(Math.floor(performance.now() * 1000)), noCoreModule);
           const result = await api.closeOriginal();
           expect(result.sourceClosed, row.id).toBe(row.sourceClosed);
           expect((globalThis as Record<string, unknown>).__closeCalls, row.id).toBe(row.calls);
@@ -135,7 +135,7 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
           const original = stock.admit();
           let api: { readonly originalSource: Pick<InstanceType<typeof OriginalOperationSource>, "close" | "issue">; readonly codec: (request: Record<string, unknown>) => Promise<unknown> } | undefined;
           try {
-            api = await bridge.createActorApi(`a${index}`, 1n, original, clock, { receipt: (receipt: import("../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🎟️retained-turn/🟦️.ts").OriginalOperationReceipt) => stock.receive(original, receipt), hold: (refusal: unknown) => stock.hold(original, refusal), succeed: async () => stock.succeed(original) }, noCoreModule);
+            api = await bridge.createActorApi(`a${index}`, 1n, () => ({admission: original, returned: { receipt: (receipt: import("../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🎟️retained-turn/🟦️.ts").OriginalOperationReceipt) => stock.receive(original, receipt), hold: (refusal: unknown) => stock.hold(original, refusal), succeed: async () => stock.succeed(original) }}), clock, noCoreModule);
             if (!api) throw Error("Missing generated codec bridge API");
             const mounted = api;
             const generated = await verdict(() => mounted.codec(request(row)));
@@ -194,7 +194,7 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
         `));
         const bridge = await import(pathToFileURL(join(directory, "🌉️bridge.js")).href);
         const clock = () => BigInt(Math.floor(performance.now() * 1000));
-        const api = await bridge.createActorApi("native-refusal", 1n, original, clock, {
+        const api = await bridge.createActorApi("native-refusal", 1n, () => ({admission: original, returned: {
           succeed: async () => stock.succeed(original),
           receipt(receipt: Parameters<typeof stock.receive>[1]) {
             received.push(Number(receipt.input.epoch));
@@ -204,7 +204,7 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
             held.push(refusal);
             stock.hold(original, refusal);
           },
-        }, noCoreModule);
+        }}), clock, noCoreModule);
         const poll = () => api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 });
         await expect(poll()).rejects.toThrow(law.expectedFullMessage);
         await expect(poll()).rejects.toThrow(law.expectedFullMessage);
@@ -248,11 +248,11 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
         `));
         const bridge = await import(pathToFileURL(join(directory, "🌉️bridge.js")).href);
         const clock = () => BigInt(Math.floor(performance.now() * 1000));
-        const api = await bridge.createActorApi("work-overrun", 1n, original, clock, {
+        const api = await bridge.createActorApi("work-overrun", 1n, () => ({admission: original, returned: {
           receipt(receipt: Parameters<typeof stock.receive>[1]) { stock.receive(original, receipt); },
           hold(refusal: unknown) { held.push(refusal); stock.hold(original, refusal); },
           succeed: async () => stock.succeed(original),
-        }, noCoreModule);
+        }}), clock, noCoreModule);
         const poll = () => api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 });
         await expect(poll()).rejects.toThrow(law.expectedMessage);
         expect(held).toHaveLength(law.expectedHeldCount);
@@ -297,11 +297,11 @@ export async function registerComponentCodecReplyTests(vitest: NonNullable<Impor
         `));
         const bridge = await import(pathToFileURL(join(directory, "🌉️bridge.js")).href);
         const clock = () => BigInt(Math.floor(performance.now() * 1000));
-        const api = await bridge.createActorApi("semantic-refusal", 1n, original, clock, {
+        const api = await bridge.createActorApi("semantic-refusal", 1n, () => ({admission: original, returned: {
           receipt(receipt: Parameters<typeof stock.receive>[1]) { received.push(Number(receipt.input.epoch)); stock.receive(original, receipt); },
           hold(refusal: unknown) { held.push(refusal); stock.hold(original, refusal); },
           succeed: async () => stock.succeed(original),
-        }, noCoreModule);
+        }}), clock, noCoreModule);
         const poll = () => api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 });
         await expect(poll()).rejects.toThrow(law.expectedFullMessage);
         expect(held).toHaveLength(law.expectedHeldCount);

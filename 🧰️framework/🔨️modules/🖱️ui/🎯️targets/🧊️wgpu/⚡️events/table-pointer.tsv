@@ -1,0 +1,11 @@
+ltr-first	0	600	20	3	false	0
+ltr-second	0	600	220	3	false	1
+ltr-third	0	600	575	3	false	2
+ltr-actions	0	650	600	3	false	-
+ltr-before	0	600	-1	3	false	-
+rtl-first	10	650	640	3	true	0
+rtl-second	10	650	450	3	true	1
+rtl-actions	10	650	20	3	true	-
+edge	10	650	660	3	true	-
+ltr-boundary	0	600	192	3	false	1
+rtl-boundary	0	600	408	3	true	0

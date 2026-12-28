@@ -69,6 +69,11 @@ impl DslReceivingField for String{
   }))
  }
 }
+impl DslReceivingField for semio_framework_value::SharedUtf8{
+ fn receive_value(value:&FieldValue,output:&mut Option<Self>,owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->ReceivingOutcome{
+  receive_decoded(value,output,owner)
+ }
+}
 impl<T:DslReceivingField> DslReceivingField for Option<T>{
  fn receive_value(value:&FieldValue,output:&mut Option<Self>,owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<(),NativeSnapshotFailure>{
   let FieldValue::Block(inner)=value else{return refused()};let FieldValue::Record(record)=inner.as_ref()else{return refused()};Self::receive_record(record,output,owner)

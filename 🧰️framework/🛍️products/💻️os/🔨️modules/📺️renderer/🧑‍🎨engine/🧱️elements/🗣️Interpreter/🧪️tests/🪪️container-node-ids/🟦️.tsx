@@ -53,8 +53,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       render(createElement(UiNodeView, { store, id: 1, context: { store, onAction: () => {}, onIntent: (intent: unknown) => void intents.push(intent) } }));
       const plus = document.querySelector('[data-slot="stepper-plus"]') as HTMLElement;
       expect(plus).not.toBeNull();
-      fireEvent.mouseDown(plus);
-      fireEvent.mouseUp(plus);
+      fireEvent.pointerDown(plus);
+      fireEvent.pointerUp(plus);
       expect(intents.map((intent) => intent.trigger)).toEqual(["change", "change"]);
       expect(intents.map((intent) => [intent.input.value, intent.input.commit])).toEqual([[10.5, false], [10.5, true]]);
       expect(intents[1].input.gesture).toBe(intents[0].input.gesture);
@@ -66,8 +66,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       store.loadSnapshot({ surface: SURFACE, revision: 1, root: 1, nodes: [stepper(1, "spacing", 10, 0.5, ["change", "delta"])] });
       render(createElement(UiNodeView, { store, id: 1, context: { store, onAction: () => {}, onIntent: (intent: unknown) => intents.push(intent) } }));
       const plus = document.querySelector('[data-slot="stepper-plus"]') as HTMLElement;
-      fireEvent.mouseDown(plus);
-      fireEvent.mouseUp(plus);
+      fireEvent.pointerDown(plus);
+      fireEvent.pointerUp(plus);
       expect(intents.length).toBe(1);
       expect(intents[0].trigger).toBe("delta");
       expect(intents[0].input).toBe(0.5);

@@ -138,7 +138,7 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
     let terrain=step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,grant,context);
     assert!(terrain.ownership.fits(grant));
     match terrain.step {
-        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context),
+        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context).expect("funded world retirement"),
         WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>false,
         WorldTerrainMeshPublicationStep::Fault(fault)=>panic!("typed terrain retirement refusal: {fault:?}"),
     }

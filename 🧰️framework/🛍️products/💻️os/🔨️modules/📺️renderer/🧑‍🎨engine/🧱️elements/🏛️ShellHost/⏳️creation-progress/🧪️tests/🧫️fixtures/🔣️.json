@@ -1,0 +1,8 @@
+{
+  "lines": [
+    { "name": "running in English", "locale": "en", "creation": { "name": "Poster", "done": 2, "total": 7, "cancelling": false }, "line": "Creating “Poster”: step 2 of 7" },
+    { "name": "running in German", "locale": "de-CH", "creation": { "name": "Karte", "done": 0, "total": 7, "cancelling": false }, "line": "„Karte“ wird angelegt: Schritt 0 von 7" },
+    { "name": "cancelling in English", "locale": "en", "creation": { "name": "Poster", "done": 1, "total": 7, "cancelling": true }, "line": "Cancelling “Poster” after the current step…" },
+    { "name": "cancelling in German", "locale": "de", "creation": { "name": "Karte", "done": 1, "total": 7, "cancelling": true }, "line": "„Karte“ wird nach dem laufenden Schritt abgebrochen…" }
+  ]
+}

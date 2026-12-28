@@ -1,7 +1,7 @@
 /** 📝️ Window panes, staged args: the staged argument controls (reference, color, vector, number) and the form gate of an action. */
 import { type ActionArgControl, type ActionDefinition, argControl, stagedCollectionValue, unresolvedActionArgReasons, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
-import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
-import { type ReactElement, useContext, useEffect, useState } from "../../../⚛️react-port/🟦️.ts";
+import { ColourPicker, Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { type KeyboardEvent, type ReactElement, useContext, useEffect, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type ArgumentOption, ArgumentOptionsContext, preselectedOptions, searchedOptions } from "./🗂️picks/🟦️.ts";
 import { parseUiColorHex, uiColorHex, uiNumberCrossedBound, uiNumberDisplay, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue } from "@semio-tech/ui-contract/component";
 import type { InteractionState } from "@semio-tech/framework-interaction";
@@ -45,27 +45,42 @@ function stagedReferenceIds(value: unknown): readonly string[] {
  * has no list at all; `state` says whether the rows are there, and `retry` asks again after a failure. */
 function useArgumentOptions(kinds: readonly string[]): { readonly listed: boolean; readonly state: "loading" | "ready" | "unavailable"; readonly rows: readonly ArgumentOption[] | undefined; readonly retry: () => void } {
   const source = useContext(ArgumentOptionsContext);
-  const [answer, setAnswer] = useState<{ readonly rows: readonly ArgumentOption[] | undefined } | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
-  const asked = kinds.join(" ");
-  const listed = source !== null && asked !== "";
+  const options = source?.options;
+  const asked = JSON.stringify(kinds);
+  const request = useMemo(() => options && kinds.length ? { options, kinds } : null, [options, asked, attempt]);
+  const [answer, setAnswer] = useState<{ readonly request: NonNullable<typeof request>; readonly rows: readonly ArgumentOption[] | undefined }>();
   useEffect(() => {
-    if (!listed) return;
+    if (!request) return;
     const controller = new AbortController();
-    const settle = (rows: readonly ArgumentOption[] | undefined) => { if (!controller.signal.aborted) setAnswer({ rows }); };
-    void source.options(asked.split(" "), controller.signal).then(settle, () => settle(undefined));
+    const settle = (rows: readonly ArgumentOption[] | undefined) => {
+      if (!controller.signal.aborted) setAnswer({ request, rows });
+    };
+    void (async () => {
+      try { settle(await request.options(request.kinds, controller.signal)); }
+      catch { settle(undefined); }
+    })();
     return () => controller.abort();
-  }, [source?.options, asked, attempt]);
-  return { listed, state: answer === undefined ? "loading" : answer.rows === undefined ? "unavailable" : "ready", rows: answer?.rows, retry: () => { setAnswer(undefined); setAttempt((count) => count + 1); } };
+  }, [request]);
+  const current = answer?.request === request ? answer : undefined;
+  return { listed: request !== null, state: !current ? "loading" : current.rows === undefined ? "unavailable" : "ready", rows: current?.rows, retry: () => setAttempt((count) => count + 1) };
+}
+
+/** ⌨️ Only a valid text or numeric field can submit a command with an unclaimed Enter. */
+export function stagedSubmitKeyV1(event: KeyboardEvent): boolean {
+  const field = event.target;
+  return event.key === "Enter" && !event.defaultPrevented && !event.repeat && !event.nativeEvent.isComposing
+    && field instanceof HTMLInputElement && (field.type === "text" || field.type === "number")
+    && !field.disabled && field.validity.valid && field.getAttribute("aria-invalid") !== "true";
 }
 
 /** 🚧️ The field of a list that is not there: the search field stays, a notice says why, and typing asks again. */
 function StagedOptionNotice({ id, state, disabled, retry }: { readonly id: string; readonly state: "loading" | "unavailable"; readonly disabled?: boolean; readonly retry: () => void }): ReactElement {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-tiny" data-staged-options={state}>
+    <SharedBorderRow orientation="vertical" className="w-full min-w-0" data-staged-options={state}>
       <Input id={`${id}.search`} type="search" aria-label={String(shellLabel("ui.referenceList.search"))} aria-describedby={`${id}.notice`} placeholder={String(shellLabel("ui.referenceList.search"))} className="h-medium w-full min-w-0" value="" disabled={disabled} onChange={() => { if (state === "unavailable") retry(); }} />
-      <span id={`${id}.notice`} role="status" className="text-xs text-muted-foreground">{shellLabel(state === "loading" ? "ui.referenceList.loading" : "ui.referenceList.unavailable")}</span>
-    </div>
+      <span data-shared-border-cell="" id={`${id}.notice`} role="status" className="text-xs text-muted-foreground">{shellLabel(state === "loading" ? "ui.referenceList.loading" : "ui.referenceList.unavailable")}</span>
+    </SharedBorderRow>
   );
 }
 
@@ -73,7 +88,7 @@ function StagedOptionNotice({ id, state, disabled, retry }: { readonly id: strin
 function StagedOptionPicker({ id, labelledBy, rows, picked, disabled, onPick }: { readonly id: string; readonly labelledBy?: string; readonly rows: readonly ArgumentOption[]; readonly picked: readonly string[]; readonly disabled?: boolean; readonly onPick: (id: string) => void }): ReactElement {
   const [query, setQuery] = useState("");
   return (
-    <div className="flex w-full min-w-0 flex-col gap-tiny" data-staged-options="">
+    <SharedBorderRow orientation="vertical" className="w-full min-w-0" data-staged-options="">
       {rows.length > 8 ? <Input id={`${id}.search`} type="search" aria-label={String(shellLabel("ui.referenceList.search"))} placeholder={String(shellLabel("ui.referenceList.search"))} className="h-medium w-full min-w-0" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} /> : null}
       <Select id={`${id}.pick`} value="" disabled={disabled || rows.length === 0} onValueChange={onPick}>
         <SelectTrigger id={`${id}.pick`} aria-labelledby={labelledBy} className="h-medium w-full min-w-0" size="sm">
@@ -85,7 +100,7 @@ function StagedOptionPicker({ id, labelledBy, rows, picked, disabled, onPick }: 
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </SharedBorderRow>
   );
 }
 
@@ -109,34 +124,31 @@ export function StagedReferenceField({ id, labelledBy, value, many, maxItems, ki
   }, [rows]);
   const nameOf = (item: string) => rows?.find((row) => row.id === item)?.name ?? (listed ? String(shellLabel("ui.referenceList.unnamed", { number: String(ids.indexOf(item) + 1) })) : item);
   return (
-    <div id={id} role="group" aria-labelledby={labelledBy} data-staged-reference="" className="flex w-full min-w-0 flex-col gap-tiny">
+    <SharedBorderRow id={id} role="group" aria-labelledby={labelledBy} data-staged-reference="" orientation="vertical" className="w-full min-w-0">
       {ids.length === 0 ? (
-        <span data-staged-reference-empty="" className="text-xs text-muted-foreground">{shellLabel("ui.referenceList.empty")}</span>
+        <span data-shared-border-cell="" data-staged-reference-empty="" className="text-xs text-muted-foreground">{shellLabel("ui.referenceList.empty")}</span>
       ) : (
-        <SharedBorderRow role="toolbar" aria-labelledby={labelledBy} className="max-w-full self-start">
+        <SharedBorderRow orientation="vertical" role="group" aria-labelledby={labelledBy} style={{ maxHeight: "10rem" }} className="w-full overflow-y-auto overscroll-contain">
           {ids.map((item) => (
-            <button key={item} type="button" data-staged-reference-chip={item} aria-label={removeLabel(nameOf(item))} title={removeLabel(nameOf(item))} disabled={disabled} data-shared-border-cell="" className="inline-flex min-w-0 items-center gap-tiny px-single text-xs" onClick={() => commit(ids.filter((other) => other !== item))}>
-              {nameOf(item)}
+            <button key={item} type="button" data-staged-reference-chip={item} aria-label={removeLabel(nameOf(item))} title={removeLabel(nameOf(item))} disabled={disabled} data-shared-border-cell="" className="flex min-h-[24px] min-w-0 shrink-0 items-center justify-between px-single text-start text-xs pointer-coarse:min-h-[44px]" onClick={() => commit(ids.filter((other) => other !== item))}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{nameOf(item)}</span>
               <Icon icon="x" size="small" />
             </button>
           ))}
         </SharedBorderRow>
       )}
       {!listed ? null : rows === undefined ? <StagedOptionNotice id={id} state={state === "loading" ? "loading" : "unavailable"} disabled={disabled} retry={retry} /> : <StagedOptionPicker id={id} labelledBy={labelledBy} rows={rows} picked={ids} disabled={disabled} onPick={(picked) => commit(many ? [...ids, picked].slice(0, maxItems ?? ids.length + 1) : [picked])} />}
-      <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || live === undefined} className="self-start text-xs underline" onClick={() => {
+      <button {...sharedBorderlessBoxProps} type="button" data-staged-reference-use-selection="" disabled={disabled || live === undefined} className="min-h-[24px] px-single text-start text-xs underline [overflow-wrap:anywhere] pointer-coarse:min-h-[44px]" onClick={() => {
         const picked = rows === undefined ? [...new Set(live?.(domain) ?? [])] : preselectedOptions(rows, [...new Set(live?.(domain) ?? [])], true);
         commit(many ? picked.slice(0, maxItems ?? picked.length) : picked.slice(0, 1));
       }}>
         {shellLabel("ui.referenceList.useSelection")}
       </button>
-    </div>
+    </SharedBorderRow>
   );
 }
 
-/** 🎨️ A staged colour with the W1-E `color_input` recipe semantics: the swatch (the platform's colour picker, named by
- * the field), the hex field — typed hex is staged once it parses (`parseUiColorHex`), on Enter or blur, keeping the
- * alpha when the text carries none — and, for a colour with alpha, the opacity slider over 0..1. sRGB components in
- * 0..1, straight alpha. */
+/** 🎨️ Shared picker and typed RGB or RGBA hex. RGB changes preserve the separate opacity channel. */
 function StagedColorField({ id, labelledBy, value, alpha, disabled, required, onChange }: { readonly id: string; readonly labelledBy?: string; readonly value: unknown; readonly alpha: boolean; readonly disabled?: boolean; readonly required?: boolean; readonly onChange: (value: unknown) => void }): ReactElement {
   const components = Array.isArray(value) ? value : [];
   const rgba = [0, 1, 2, 3].map((index) => {
@@ -151,41 +163,30 @@ function StagedColorField({ id, labelledBy, value, alpha, disabled, required, on
     if (parsed) commit(/^#?([0-9a-f]{4}|[0-9a-f]{8})$/i.test(text.trim()) ? parsed : [...parsed.slice(0, 3), rgba[3]!]);
   };
   return (
-    <div id={id} role="group" aria-labelledby={labelledBy} data-staged-control="color" className="flex w-full min-w-0 flex-wrap items-center gap-single">
-      <SharedBorderRow className="shrink-0">
-        <input
-          id={`${id}.swatch`}
-          type="color"
-          aria-labelledby={labelledBy}
-          data-shared-border-cell=""
-          className="h-medium w-medium shrink-0 cursor-pointer bg-transparent p-0"
-          value={uiColorHex(rgba, false)}
-          disabled={disabled}
-          onChange={(event) => {
-            const parsed = parseUiColorHex(event.target.value);
-            if (parsed) commit([...parsed.slice(0, 3), rgba[3]!]);
-          }}
-        />
+    <SharedBorderRow id={id} role="group" aria-labelledby={labelledBy} data-staged-control="color" orientation="vertical" className="w-full min-w-0">
+      <SharedBorderRow framed={false} className="shrink-0">
+        <ColourPicker id={`${id}.swatch`} labelledBy={labelledBy} sharedBorderCell swatchOnly
+          value={uiColorHex(rgba, false)} disabled={disabled} onPick={commitHex} />
         <Input
           id={`${id}.hex`}
           aria-label={String(shellLabel("ui.colorInput.hex"))}
           required={required}
           type="text"
           spellCheck={false}
-          className="w-[7rem] min-w-0 font-mono"
+          className="w-full min-w-0 font-mono"
           value={draft ?? uiColorHex(rgba, alpha)}
           disabled={disabled}
           onChange={(event) => setDraft(event.target.value)}
-          onBlur={(event) => commitHex(event.target.value)}
+          onBlur={() => { if (draft !== null) commitHex(draft); }}
           onKeyDown={(event) => {
-            if (event.key !== "Enter") return;
+            if (event.key !== "Enter" || event.nativeEvent.isComposing || event.repeat || event.defaultPrevented) return;
             event.preventDefault();
             commitHex(event.currentTarget.value);
           }}
         />
       </SharedBorderRow>
-      {alpha ? <Slider id={`${id}.alpha`} aria-label={String(shellLabel("ui.colorInput.alpha"))} className="min-w-[6rem] flex-1" min={0} max={1} step={0.01} value={[rgba[3]!]} disabled={disabled} onValueChange={(values) => commit([...rgba.slice(0, 3), values[0] ?? rgba[3]!])} /> : null}
-    </div>
+      {alpha ? <Slider id={`${id}.alpha`} aria-label={String(shellLabel("ui.colorInput.alpha"))} className="w-full min-w-0" min={0} max={1} step={0.01} value={[rgba[3]!]} disabled={disabled} onValueChange={(values) => commit([...rgba.slice(0, 3), values[0] ?? rgba[3]!])} /> : null}
+    </SharedBorderRow>
   );
 }
 
@@ -197,11 +198,11 @@ function StagedVectorField({ id, labelledBy, value, dims, facets, disabled, requ
   const unit = facets.displayUnit ?? facets.unit;
   const commit = (index: number, next: number) => onChange(axes.map((_, component) => (component === index ? next : (tuple?.[component] ?? 0))));
   return (
-    <div id={id} role="group" aria-labelledby={labelledBy} data-staged-control="vector" className="flex w-full min-w-0 flex-wrap gap-single">
+    <SharedBorderRow id={id} role="group" aria-labelledby={labelledBy} data-staged-control="vector" wrap className="w-full min-w-0">
       {axes.map((axis, index) => (
         <StagedNumberField key={`${id}.${axis}`} id={`${id}.${axis}`} label={unit ? `${axis} (${unit})` : axis} stored={tuple === null ? null : (tuple[index] ?? 0)} facets={facets} disabled={disabled} required={required} onCommit={(next) => commit(index, next)} />
       ))}
-    </div>
+    </SharedBorderRow>
   );
 }
 
@@ -268,6 +269,7 @@ function StagedNumberField({ id, label, labelledBy, unit, stored, facets, disabl
       aria-invalid={refusal === null ? undefined : true}
       aria-describedby={refusal?.message ? refusalId : undefined}
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.defaultPrevented) return;
         const key = uiNumberFieldKey(event.key, event.shiftKey, facets.min, facets.max);
         if (key === null) return;
         event.preventDefault();
@@ -282,11 +284,11 @@ function StagedNumberField({ id, label, labelledBy, unit, stored, facets, disabl
     />
   );
   return (
-    <div className="flex min-w-[4rem] flex-1 flex-col gap-tiny">
-      <div className="flex items-center gap-tiny text-xs text-muted-foreground">
-        {label === undefined ? null : <label htmlFor={id}>{label}</label>}
+    <div data-shared-border-cell="" className="flex min-w-[min(100%,7rem)] flex-1 flex-col">
+      <div className="flex min-w-0 items-center text-xs text-muted-foreground">
+        {label === undefined ? null : <label className="px-single" htmlFor={id}>{label}</label>}
         {input}
-        {unit === undefined ? null : <span data-slot="staged-unit" className="shrink-0 tabular-nums">{unit}</span>}
+        {unit === undefined ? null : <span data-slot="staged-unit" className="shrink-0 px-single tabular-nums">{unit}</span>}
       </div>
       {refusal?.message ? <span id={refusalId} role="alert" data-staged-refusal="" className="text-xs text-destructive">{refusal.message}</span> : null}
     </div>
@@ -306,12 +308,12 @@ export function renderStagedArgControl(def: ResolvedActionArgDef, value: unknown
   if (!def.nullable) return control;
   const cleared = value === null;
   return (
-    <div className="flex w-full min-w-0 items-center gap-single" data-staged-nullable="">
-      <div className="min-w-0 flex-1">{control}</div>
-      <button {...sharedBorderlessBoxProps} type="button" aria-pressed={cleared} aria-describedby={field?.labelledBy} disabled={disabled} className="shrink-0 text-xs underline" onClick={() => onChange(cleared ? undefined : null)}>
+    <SharedBorderRow className="w-full min-w-0" data-staged-nullable="">
+      <div data-shared-border-cell="" className="min-w-0 flex-1">{control}</div>
+      <button {...sharedBorderlessBoxProps} type="button" aria-pressed={cleared} aria-describedby={field?.labelledBy} disabled={disabled} className="min-h-[24px] max-w-1/2 px-single text-xs underline [overflow-wrap:anywhere] pointer-coarse:min-h-[44px]" onClick={() => onChange(cleared ? undefined : null)}>
         {shellLabel("ui.nullableInput.clear")}
       </button>
-    </div>
+    </SharedBorderRow>
   );
 }
 
@@ -333,7 +335,11 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
   const fieldId = field?.id ?? def.id;
   const labelledBy = field?.labelledBy;
   const unset = value === undefined && !field?.required && (control.kind === "stepper" || control.kind === "slider" || control.kind === "dial");
-  switch (unset ? "number" : control.kind) {
+  if (unset || control.kind === "number") {
+    const facets = stagedNumberFacetsV1(def);
+    return <StagedNumberField id={fieldId} labelledBy={labelledBy} unit={facets.displayUnit ?? facets.unit} stored={typeof value === "number" && Number.isFinite(value) ? value : null} facets={facets} disabled={disabled} required={field?.required} onCommit={(next) => onChange(next)} onClear={() => onChange(undefined)} />;
+  }
+  switch (control.kind) {
     case "text": {
       const collection = def.schema.kind === "array" || def.schema.kind === "object";
       const text = typeof value === "string" ? value : collection && value != null ? JSON.stringify(value) : "";
@@ -351,11 +357,7 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
     case "dial": {
       const facets = stagedNumberFacetsV1(def);
       const numeric = typeof value === "number" && Number.isFinite(value) ? value : (facets.min ?? control.min);
-      return <Slider id={fieldId} aria-labelledby={labelledBy} aria-valuetext={stagedNumberDisplayText(numeric, facets)} data-staged-control={control.kind} className="w-full min-w-0" min={facets.min ?? control.min} max={facets.max ?? control.max} step={facets.step} snapValues={facets.snaps} scale={facets.scale} appearance={facets.appearance} displayFactor={facets.displayFactor ?? null} precision={facets.precision ?? null} limits={facets.limits} formatDisplayValue={(shown) => stagedNumberDisplayText(shown, facets)} value={[numeric]} disabled={disabled} onValueChange={(values) => onChange(values[0] ?? numeric)} />;
-    }
-    case "number": {
-      const facets = stagedNumberFacetsV1(def);
-      return <StagedNumberField id={fieldId} labelledBy={labelledBy} unit={facets.displayUnit ?? facets.unit} stored={typeof value === "number" && Number.isFinite(value) ? value : null} facets={facets} disabled={disabled} required={field?.required} onCommit={(next) => onChange(next)} onClear={() => onChange(undefined)} />;
+      return <Slider id={fieldId} aria-labelledby={labelledBy} aria-valuetext={stagedNumberDisplayText(numeric, facets)} data-staged-control={control.kind} className="w-full min-w-0" min={facets.min ?? control.min} max={facets.max ?? control.max} step={facets.step} snapValues={facets.snaps} scale={facets.scale} appearance={facets.appearance} displayFactor={facets.displayFactor ?? null} precision={facets.precision ?? null} limits={facets.limits} unit={facets.displayUnit ?? facets.unit} value={[numeric]} disabled={disabled} onValueChange={(values) => onChange(values[0] ?? numeric)} />;
     }
     case "toggle":
       return <Toggle id={fieldId} aria-labelledby={labelledBy} pressed={value === true} disabled={disabled} onPressedChange={(pressed) => onChange(pressed)} />;

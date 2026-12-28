@@ -14,12 +14,15 @@ pub struct PatchLayers {
     pub value: String,
     #[value(default)]
     pub index:Option<usize>,
-    /// 🎚️ Shows the edit on the canvas without committing it, while a value is dragged.
+    /// 🧯️ Why the host cancelled the press of a held control; the framework drops the press and the command writes nothing.
     #[value(default)]
-    pub preview:Option<bool>,
+    pub abort:Option<String>,
 }
 
 pub fn handle(payload: &PatchLayers, doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
+    if payload.abort.is_some() {
+        return Ok(Emit::default());
+    }
     let document = doc.snapshot;
     let mut accepted=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64*1024,&mut accepted);
     let json_value = semio_s_artifact_draw_drawing_mutations::text::field_input::parse_layer_field_input(&payload.field,&payload.value,&mut control).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
@@ -38,11 +41,6 @@ pub fn handle(payload: &PatchLayers, doc: &ArtifactView<'_, DrawingSnapshot>, _c
         }else{drawing_op_for_layer_field(document,id,&payload.field,&json_value).ok_or_else(||Fault::from("drawing.layer.field-invalid"))?};
         if super::patch_layer::changes_layer(document,&operation)? {operations.push(operation);}
     }
-    if payload.preview==Some(true) {
-        session.preview_fields(operations);
-        return Ok(Emit::default());
-    }
-    session.preview_fields(Vec::new());
     if operations.is_empty() {
         return Ok(Emit::default());
     }

@@ -83,7 +83,7 @@ fn actions_and_search_publish_vertical_scroll_roots() {
             requested_utility: None,
         },
     );
-    for (surface, node) in [(window_actions_surface_id("pane-top"), WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("Actions body")), (window_search_surface_id("pane-top"), shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows).expect("Search body"))] {
+    for (surface, node) in [(window_actions_surface_id("pane-top"), WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("Actions body")), (window_search_surface_id("pane-top"), shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows, false, None).expect("Search body"))] {
         let records = panel_ui_scroll_records(&surface, &node).expect("scroll projection");
         assert!(matches!(records[0].layout, ui_contract::LayoutSpec::Scroll(ui_contract::ScrollLayout { axes: ui_contract::ScrollAxes::Vertical, .. })), "{surface} root owns the clipped vertical viewport");
     }
@@ -161,7 +161,7 @@ fn the_mounted_actions_tree_keeps_fixed_rows_clips_the_terminal_row_and_scrolls_
 /// defect; a global owner map cannot carry it, so this renderer qualifies).
 fn published_keys(shell: &mut ShellState, window_id: &str, search: bool) -> Vec<String> {
     let surface = if search { window_search_surface_id(window_id) } else { window_actions_surface_id(window_id) };
-    let node = if search { shell.commands.build_window_search_ui(window_id, &shell.prefs, &shell.windows) } else { WindowActionsCtx::of(shell).build_window_actions_ui(window_id) }.expect("the pane publishes a body");
+    let node = if search { shell.commands.build_window_search_ui(window_id, &shell.prefs, &shell.windows, false, None) } else { WindowActionsCtx::of(shell).build_window_actions_ui(window_id) }.expect("the pane publishes a body");
     panel_ui_records(&surface, &node).expect("the pane body projects").into_iter().map(|record| record.key.as_str().to_string()).collect()
 }
 
@@ -309,7 +309,7 @@ fn the_search_pane_publishes_reacts_input_and_suggestion_ids() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture = pane_fixture();
     let mut shell = actions_shell();
-    assert!(shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows).is_none(), "🔎️ an engagement with no input publishes no search body");
+    assert!(shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows, false, None).is_none(), "🔎️ an engagement with no input publishes no search body");
 
     let possibles: Vec<semio_ui_layout::layout::WindowEngagementPossible> = fixture["searchRanking"]["possibles"]
         .as_array()
@@ -377,7 +377,7 @@ fn canonical_engagements_publication_drives_search_presence_body_and_retirement(
     for expected in fixture["windows"].as_array().expect("fixture windows") {
         let window_id = expected["windowId"].as_str().expect("window id");
         assert_eq!(shell.windows.window_has_search_spec(window_id), expected["hasSearchSpec"].as_bool().expect("search-spec expectation"), "{window_id}: Search toggle presence");
-        assert_eq!(shell.commands.build_window_search_ui(window_id, &shell.prefs, &shell.windows).is_some(), expected["hasSearchBody"].as_bool().expect("search-body expectation"), "{window_id}: Search body presence");
+        assert_eq!(shell.commands.build_window_search_ui(window_id, &shell.prefs, &shell.windows, false, None).is_some(), expected["hasSearchBody"].as_bool().expect("search-body expectation"), "{window_id}: Search body presence");
     }
 
     let windows = ["pane-top".to_string(), "pane-perspective".to_string()];
@@ -692,7 +692,7 @@ fn the_search_line_binds_reacts_change_submit_abort_and_repeat_moments() {
     };
     let mut shell = actions_shell();
     shell.windows.window_engagements.insert("pane-top".into(), engagement(false));
-    let node = shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows).expect("the search body");
+    let node = shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows, false, None).expect("the search body");
     let UiNode::Stack(stack) = &node else { panic!("🔎️ the search body is a stack") };
     let Some(UiNode::Input(input)) = stack.children.first() else { panic!("🔎️ the line is the body's first row") };
     assert_eq!(input.commit.is_some(), line["commitsOnBlur"].as_bool().expect("fixture commit rule"), "✍️ the line fires `Trigger::Change` on every keystroke, never only on blur");
@@ -712,11 +712,77 @@ fn the_search_line_binds_reacts_change_submit_abort_and_repeat_moments() {
 
     assert!(line["repeatLastOnlyWhenIdle"].as_bool().expect("fixture repeat rule"));
     shell.windows.window_engagements.insert("pane-top".into(), engagement(true));
-    let node = shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows).expect("the search body");
+    let node = shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows, false, None).expect("the search body");
     let UiNode::Stack(stack) = &node else { panic!("stack") };
     let Some(UiNode::Input(input)) = stack.children.first() else { panic!("line") };
     assert!(input.on_repeat_last.is_none(), "🔁️ a live engagement session routes an empty line to submit, never to repeat-last");
     assert_eq!(input.on_submit.as_ref().map(|action| action.action.as_str()), Some("engagementSubmit"), "⏎️ and it keeps its submit");
+}
+
+/// 🧪️ Both renderers read the same catalogue input and command separation fixture.
+#[test]
+fn catalogue_windows_separate_idle_commands_from_running_value_input() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧫️fixtures/window-catalogue-input.json")).unwrap();
+    let mut shell = actions_shell();
+    let session = shell.docs.session.as_mut().expect("mounted app");
+    session.app.scopes.window_catalogue = true;
+    let template = semio_framework::clipboard_command_definitions().into_iter().next().unwrap();
+    for row in fixture["commands"].as_array().unwrap() {
+        let mut command = template.clone();
+        let id = row["id"].as_str().unwrap().split('.').last().unwrap();
+        let label = row["label"].as_str().unwrap().trim_end_matches('…');
+        command.id = format!("fixture.{id}");
+        command.label = LocalizedLabel::data(label);
+        command.in_palette = true;
+        command.args.clear();
+        session.app.commands.push(command);
+    }
+    let source = |verb: &str| serde_json::json!({ "controllerId": "pane.controller", "action": verb });
+    for case in fixture["states"].as_array().unwrap() {
+        let active = case["active"].as_bool().unwrap();
+        let engagement: WindowEngagement = serde_json::from_value(serde_json::json!({
+            "sessionActive": active,
+            "input": {
+                "id": "pane-engagement", "onChange": source("engagementInput"), "onSubmit": source("engagementSubmit"),
+                "onAbort": source("engagementAbort"), "onRepeatLast": source("engagementRepeatLast"),
+            },
+            "status": [{ "id": "engagement-step", "text": "Click or type the radius" }],
+            "possibleEngagements": case["entries"].as_array().unwrap().iter().map(|row| {
+                let mut row = row.clone();
+                row["action"] = source("engagementChoose");
+                row
+            }).collect::<Vec<_>>(),
+        })).unwrap();
+        shell.windows.window_engagements.insert("pane-top".into(), engagement);
+        let engagement = &shell.windows.window_engagements["pane-top"];
+        let idle = shell.docs.idle_catalogue_search_options("pane-top", engagement, &shell.chrome, &shell.plugins, &shell.prefs);
+        if let Some(rows) = idle.as_ref() {
+            assert!(rows.iter().any(|row| row.label == "Save"));
+            assert!(!rows.iter().any(|row| row.label == "Line" || row.id == "curve.line"));
+        }
+        let interaction = shell.windows.window_interaction_input("pane-top", true);
+        assert_eq!(interaction.then_some("interaction"), case["expectedSurface"].as_str());
+        let search_chip = semio_renderer_wgpu_shell_session::SessionCtx::of(&mut shell).window_pane_chips("pane-top")
+            .iter().any(|(chip, _, _)| *chip == WindowPaneChip::Search);
+        assert_eq!(search_chip, !active);
+        shell.commands.search_possibles_open.insert("pane-top".into(), true);
+        let node = shell.commands.build_window_search_ui("pane-top", &shell.prefs, &shell.windows, true, idle.as_deref()).unwrap();
+        let UiNode::Stack(stack) = node else { panic!("catalogue input body") };
+        let input = stack.children.iter().find_map(|node| match node { UiNode::Input(input) => Some(input), _ => None }).unwrap();
+        let expected_submit = case["submit"].as_str().filter(|action| *action != "none");
+        assert_eq!(input.on_submit.as_ref().map(|binding| binding.action.as_str()), expected_submit);
+        assert_eq!(input.on_abort.as_ref().map(|binding| binding.action.as_str()), active.then_some("engagementAbort"));
+        assert_eq!(input.on_change.action, if active { "engagementInput" } else { "setEngagementInput" });
+        assert_eq!(input.on_repeat_last.is_some(), !active);
+        assert_eq!(input.accessibility_label, active.then(|| semio_ui_declaration::ui::Label::data("Click or type the radius")));
+        let visible_ids: Vec<&str> = stack.children.iter().filter_map(|node| match node { UiNode::Button(button) => button.id.as_deref(), _ => None }).collect();
+        if active {
+            assert_eq!(visible_ids, serde_json::from_value::<Vec<String>>(case["expectedRows"].clone()).unwrap());
+        } else {
+            assert!(visible_ids.iter().any(|id| id.ends_with(".fixture.save")));
+            assert!(!visible_ids.iter().any(|id| id.ends_with(".fixture.line") || *id == "curve.line"));
+        }
+    }
 }
 
 /// 🌳️ **The form-header law (W14c item 4).** React's staged form is a `TreeDataSection`
@@ -1025,4 +1091,20 @@ fn an_emptied_focused_line_aborts_on_escape_and_a_submit_drops_the_shell_held_dr
     assert_eq!(shell.windows.engagement_inputs.get("pane-top"), None, "a submitted draft is gone");
     assert_eq!(PointerCtx::of(&mut shell).action_line("pane-top").expect("the published line").text, "", "and it does not come back");
     retire_value_row_shell(shell, caller);
+}
+
+#[test]
+fn fixed_stage_without_native_frontier_has_no_enabled_action_row() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = actions_shell();
+    let session = shell.docs.session.as_mut().unwrap();
+    let action = session.app.window_kinds.first_mut().actions.iter_mut().find(|action| action.id == "openAddObjectDialog").unwrap();
+    let mut staging = action.clone().with_staging("framework.action.form").staging.unwrap();
+    staging.revision_policy = Some(serde_json::from_value(serde_json::json!("fixed")).unwrap());
+    action.staging = Some(staging);
+    let node = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").unwrap();
+    let UiNode::Stack(stack) = &node else { panic!("expected action pane") };
+    let row = stack.children.iter().filter_map(|child| if let UiNode::Tree(tree) = child { Some(tree) } else { None }).flat_map(|tree| tree.sections.iter()).flat_map(|section| section.items.iter()).find(|item| item.id == "action.openAddObjectDialog").unwrap();
+    assert!(matches!(row.presence.state, semio_ui_layout::layout::UiState::Disabled));
+    assert!(row.action.is_none());
 }

@@ -1,0 +1,16 @@
+{
+  "styleCount": 2,
+  "cases": [
+    {"id":"missing-cell", "xml":null, "kind":"missing", "raw":null},
+    {"id":"present-without-style", "xml":"<c r=\"A1\"><v>1</v></c>", "kind":"absent", "raw":null},
+    {"id":"explicit-zero", "xml":"<c r=\"A1\" s=\"0\"><v>1</v></c>", "kind":"explicit", "index":0, "raw":"0"},
+    {"id":"styled-blank", "xml":"<c r=\"A1\" s=\"1\"/>", "kind":"explicit", "index":1, "raw":"1"},
+    {"id":"collapsed-whitespace", "xml":"<c r=\"A1\" s=\"  +01  \"/>", "kind":"explicit", "index":1, "raw":"  +01  "},
+    {"id":"out-of-range", "xml":"<c r=\"A1\" s=\"2\"/>", "kind":"out-of-range", "index":2, "raw":"2"},
+    {"id":"empty-style", "xml":"<c r=\"A1\" s=\"\"/>", "kind":"malformed", "raw":""},
+    {"id":"negative-style", "xml":"<c r=\"A1\" s=\"-1\"/>", "kind":"malformed", "raw":"-1"},
+    {"id":"overflow-style", "xml":"<c r=\"A1\" s=\"4294967296\"/>", "kind":"malformed", "raw":"4294967296"},
+    {"id":"internal-whitespace", "xml":"<c r=\"A1\" s=\"1 0\"/>", "kind":"malformed", "raw":"1 0"},
+    {"id":"qualified-style-not-cell-style", "xml":"<c xmlns:x=\"urn:other\" r=\"A1\" x:s=\"1\"/>", "kind":"absent", "raw":null}
+  ]
+}

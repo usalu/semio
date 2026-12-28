@@ -61,3 +61,56 @@ fn numeric_batch_preserves_lexemes_and_exact_inverse() {
     for inverse in ColdMutation::inverse(&mutation, &base).unwrap() { assert!(apply_xlsx_mutation(&mut after, &inverse).messages().is_empty()); }
     assert_eq!(after, base);
 }
+
+#[test]
+fn numeric_batch_handles_sparse_rows_and_unordered_targets_atomically() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("numeric-batch.json")).unwrap();
+    let coordinates = |location: &serde_json::Value| {
+        (location[0].as_u64().unwrap() as u32, location[1].as_u64().unwrap() as u32)
+    };
+    for case in fixture["batchCases"].as_array().unwrap() {
+        use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
+        use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+
+        let mut base = construction::build_minimal_xlsx(XlsxWorkbook {
+            date_1904: false,
+            sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![] }],
+            shared_strings: vec![],
+        });
+        let path = cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap().part_path;
+        let mut rows = std::collections::BTreeMap::<u32, String>::new();
+        for location in case["input"].as_array().unwrap() {
+            let (row, column) = coordinates(location);
+            let name = column_letter(column);
+            let number = location[2].as_str().unwrap();
+            rows.entry(row).or_default().push_str(&format!(r#"<c r="{name}{row}"><v>{number}</v></c>"#));
+        }
+        let rows: String = rows.iter().map(|(row, cells)| format!(r#"<row r="{row}">{cells}</row>"#)).collect();
+        let xml = format!(r#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{rows}</sheetData></worksheet>"#);
+        base.xml_part_mut(&path).unwrap().document = xml_document_from_text(&xml).unwrap();
+        let worksheet = cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap();
+        let cells = case["edits"].as_array().unwrap().iter().map(|edit| {
+            let (row, column) = coordinates(edit);
+            set_numeric_cells::NumericCellLexeme { row, column, lexeme: edit[2].as_str().unwrap().into() }
+        }).collect();
+        let mutation = XlsxMutation::SetNumericCells(set_numeric_cells::SetNumericCells { worksheet, cells });
+        let mut after = base.clone();
+        let result = apply_xlsx_mutation(&mut after, &mutation);
+        let accepted = case["accepted"].as_bool().unwrap();
+        assert_eq!(result.messages().is_empty(), accepted, "{}", case["id"]);
+        for expected in case["expected"].as_array().unwrap() {
+            let (row, column) = coordinates(expected);
+            let address = cell_address::xlsx_cell_address(&after, "Sheet1", row, column).unwrap();
+            let cell = cell_address::resolve_xlsx_cell_address(&after, &address).unwrap().node;
+            let XmlNode::Element { children, .. } = cell else { panic!("expected numeric cell") };
+            let XmlNode::Element { children, .. } = &children[0] else { panic!("expected numeric value") };
+            assert_eq!(children, &[XmlNode::Text { text: expected[2].as_str().unwrap().into() }], "{}", case["id"]);
+        }
+        let inverse = ColdMutation::inverse(&mutation, &base).unwrap();
+        if !accepted || case["id"] == "same-lexeme" {
+            assert!(inverse.is_empty(), "{}", case["id"]);
+        }
+        for mutation in inverse { assert!(apply_xlsx_mutation(&mut after, &mutation).messages().is_empty()); }
+        assert_eq!(after, base, "{}", case["id"]);
+    }
+}

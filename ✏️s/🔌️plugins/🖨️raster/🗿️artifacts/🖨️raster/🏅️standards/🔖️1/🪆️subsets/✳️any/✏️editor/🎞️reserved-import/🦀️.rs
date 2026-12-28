@@ -128,6 +128,9 @@ impl RasterImportJob{
     }
     Some(json)
    };
+   if !self.png.started(){
+    if let Some(bytes)=self.ingress.bytes.as_deref(){base64_ingress::image_storage::admit_header(&request.snapshot,bytes,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;}
+   }
    self.advance_candidate(source, request.snapshot.layers.len(), cx)?;
    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)
   }
@@ -142,6 +145,7 @@ impl RasterImportJob{
     let bytes=std::mem::size_of::<Option<Vec<RasterMutation>>>()+std::mem::size_of::<Option<Emission>>();
     let properties=self.png.properties.ok_or_else(import_invalid)?;
     let notice=base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;
+    let notice=match self.builder.fitted_from{Some(from)=>Some(base64_ingress::image_storage::fit_notice(from,(properties.width,properties.height),notice,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))),None=>notice};
     let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity()+std::mem::size_of::<semio_framework::kernel::Effect>());
     admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,_|{
      let taken=self.mutations.take();

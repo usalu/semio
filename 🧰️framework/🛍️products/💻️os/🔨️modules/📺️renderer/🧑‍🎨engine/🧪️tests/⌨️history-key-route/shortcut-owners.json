@@ -1,0 +1,17 @@
+{
+  "hostMode": "explore",
+  "pluginId": "draw",
+  "app": {
+    "id": "editor",
+    "defaultModeId": "edit",
+    "commands": [{"id":"save"}],
+    "windowKinds": [{"actions":[{"id":"movePoint"}]}],
+    "modes": [{"id":"review"}, {"id":"edit","commands":[{"id":"snap"}]}]
+  },
+  "cases": [
+    {"action":"snap","mode":null,"expectedMode":"edit","owner":{"mode":{"pluginId":"draw","appId":"editor","modeId":"edit"}}},
+    {"action":"snap","mode":"review","expectedMode":"review","owner":null},
+    {"action":"save","mode":"review","expectedMode":"review","owner":{"app":{"pluginId":"draw","appId":"editor"}}},
+    {"action":"movePoint","mode":"edit","expectedMode":"edit","owner":null}
+  ]
+}

@@ -495,6 +495,7 @@ machine::statechart! {
             on PointerDown if press_paint => painting do start_freehand;
             on PointerDown if press_trace => tracing do start_trace;
             on PenDown => pulling do start_pen;
+            on NodeMarquee => marqueeing do start_marquee;
             on Once => idle do yield_once;
             on Crop => cropping do start_crop;
         }

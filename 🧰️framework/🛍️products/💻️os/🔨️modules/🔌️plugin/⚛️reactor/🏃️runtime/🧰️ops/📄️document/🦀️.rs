@@ -175,6 +175,14 @@ pub async fn plugin_document_pack<PA: PluginApp>(runtime: &PluginRuntime<PA>, in
     })
     .await
 }
+/// 💾️ The `(pack, spr)` of [`plugin_document_pack`] without the text op log ([`PluginApp::document_pair`]).
+pub async fn plugin_document_pair<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<(Vec<u8>, Vec<u8>), Fault> {
+    with_instances_mut(runtime, |list| {
+        let instance = find_instance(list, instance_id)?;
+        ::semio_framework_async::poll::resolve_ready(instance.app.document_pair())
+    })
+    .await
+}
 /// 🏗️ Whether instance `instance_id` still owes store constructor turns the reactor drives before any command.
 pub async fn plugin_store_constructor_pending<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<bool, Fault> {
     with_instances_mut(runtime, |list| Ok(find_instance(list, instance_id)?.app.store_constructor_is_pending())).await

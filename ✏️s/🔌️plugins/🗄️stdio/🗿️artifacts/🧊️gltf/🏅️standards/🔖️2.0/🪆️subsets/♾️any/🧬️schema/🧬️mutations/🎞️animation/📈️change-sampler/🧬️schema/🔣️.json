@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-animation-sampler/schema.json",
+  "title": "GltfChangeAnimationSamplerPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "animation",
+    "sampler",
+    "input",
+    "output",
+    "interpolation"
+  ],
+  "properties": {
+    "animation": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Animation",
+          "de": "Animation"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "sampler": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Sampler",
+          "de": "Sampler"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "input": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Time accessor",
+          "de": "Zeit-Accessor"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "output": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Value accessor",
+          "de": "Wert-Accessor"
+        },
+        "group": "value",
+        "order": 40
+      }
+    },
+    "interpolation": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/snapshot.json#/$defs/GltfInterpolation",
+      "x-semio-ui": {
+        "widget": "select",
+        "label": {
+          "en": "Interpolation",
+          "de": "Interpolation"
+        },
+        "group": "value",
+        "order": 50
+      }
+    },
+    "restoring": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Restores an earlier state",
+          "de": "Stellt einen früheren Stand wieder her"
+        },
+        "description": {
+          "en": "Set only by undo: the references are taken as they were.",
+          "de": "Setzt nur das Rückgängigmachen: die Verweise gelten, wie sie waren."
+        },
+        "group": "value",
+        "order": 60
+      }
+    }
+  },
+  "$defs": {
+    "ChangeAnimationSamplerMutation": {
+      "description": "The whole wire of ChangeAnimationSamplerMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

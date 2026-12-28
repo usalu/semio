@@ -1,5 +1,5 @@
 {
-  "limits": {"geoJsonBytes": 262144, "elevationBytes": 16777216, "wireBytes": 528384, "terrainFileWireBytes": 33562624},
+  "limits": {"geoJsonBytes": 262144, "elevationBytes": 16777216, "tileBytes": 25934402, "wireBytes": 528384, "terrainFileWireBytes": 34587652},
   "fileActions": ["importGeoJsonFile"],
   "callbacks": [
     {"name": "singleton", "args": {"payload": "{}", "chunk": 0, "chunkCount": 1}, "accepted": true},

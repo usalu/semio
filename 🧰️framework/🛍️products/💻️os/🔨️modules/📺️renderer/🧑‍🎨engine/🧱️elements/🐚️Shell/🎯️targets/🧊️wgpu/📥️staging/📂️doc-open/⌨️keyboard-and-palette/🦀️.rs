@@ -14,11 +14,11 @@ impl OpeningState {
     pub fn submit_pending_file_opens(&mut self, settle: &mut SettleState) -> usize {
         let requests = std::mem::take(&mut self.pending_file_opens);
         let count = requests.len();
-        for PendingFileOpen { controller_id, accept, read_as, import_action, args, multiple, max_file_bytes } in requests {
+        for PendingFileOpen { owner, controller_id, accept, read_as, import_action, args, multiple, max_file_bytes } in requests {
             settle.submit_shell_io_future(async move {
                 let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
                 debug_log(&format!("[TRACE] wgpu-shell file open accept={accept} action={import_action} files={} bytes={}", opened.len(), opened.iter().map(|file| file.contents.len()).sum::<usize>()));
-                ShellIoCompletion::Import(PickedImport { controller_id, import_action, opened, args, multiple, refusal })
+                ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal })
             });
         }
         count

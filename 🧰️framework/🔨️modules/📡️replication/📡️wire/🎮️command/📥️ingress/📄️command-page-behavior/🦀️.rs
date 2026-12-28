@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "🎟️paid/🦀️.rs"]
+mod paid_birth;
+
 //#region 🔖️PagedCommandIngress
 /// 🧱️ One command page's own 4 KiB block, reserved fallibly so an exhausted guest heap answers with
 /// a `Fault` the host can display rather than `handle_alloc_error` → `unreachable`.

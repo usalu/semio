@@ -67,7 +67,7 @@ where
         fold_history(envelope, applied_edit_ids, supersessions).await
     }
 
-    /// 🪞️ Delegates to [`semio_os_store_engine_bundle::edits_for_ids`]: the strict id-to-edit resolution of the merge.
+    /// 🪞️ [`semio_os_store_engine_bundle::edits_for_ids`]: the strict id-to-edit resolution of the merge.
     #[inline]
     pub fn edits_for_ids(ids: &[String], edits: &HashMap<String, Edit<Mutation>>) -> Result<Vec<Edit<Mutation>>, VcsError> {
         semio_os_store_engine_bundle::edits_for_ids(ids, edits)
@@ -138,7 +138,7 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
-    /// 🪞️ Delegates to [`semio_os_store_engine_bundle::advance_apply_batch`]: advances at most one preparation, fold, cursor, preflight or atomic move-publication unit of the batched publication.
+    /// 🪞️ [`semio_os_store_engine_bundle::advance_apply_batch`]: advances at most one preparation, fold, cursor, preflight or atomic move-publication unit of the batched publication.
     #[inline]
 
 

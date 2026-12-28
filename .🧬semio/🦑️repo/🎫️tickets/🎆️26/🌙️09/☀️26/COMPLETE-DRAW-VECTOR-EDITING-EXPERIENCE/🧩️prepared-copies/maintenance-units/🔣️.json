@@ -1,0 +1,53 @@
+{
+  "maintenanceStages": 28,
+  "cases": [
+    {
+      "name": "a stage that advanced is stepped again",
+      "lastUnit": 0,
+      "loading": false,
+      "repeat": 0
+    },
+    {
+      "name": "the mounted job stage too",
+      "lastUnit": 15,
+      "loading": false,
+      "repeat": 15
+    },
+    {
+      "name": "the last rotating stage",
+      "lastUnit": 27,
+      "loading": false,
+      "repeat": 27
+    },
+    {
+      "name": "a fixed unit is found by the walk",
+      "lastUnit": 100,
+      "loading": false,
+      "repeat": null
+    },
+    {
+      "name": "no unit ran",
+      "lastUnit": 18446744073709551615,
+      "loading": false,
+      "repeat": null
+    },
+    {
+      "name": "a load repeats its own phases",
+      "lastUnit": 24,
+      "loading": true,
+      "repeat": 24
+    },
+    {
+      "name": "a load repeats the replacement",
+      "lastUnit": 14,
+      "loading": true,
+      "repeat": 14
+    },
+    {
+      "name": "a pending load lets the walk gate other stages",
+      "lastUnit": 15,
+      "loading": true,
+      "repeat": null
+    }
+  ]
+}

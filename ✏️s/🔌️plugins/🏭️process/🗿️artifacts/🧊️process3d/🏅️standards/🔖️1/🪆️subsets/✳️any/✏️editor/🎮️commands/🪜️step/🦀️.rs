@@ -313,25 +313,26 @@ pub mod clipboard {
                 _ if has_joint => [0.0, 0.0, 0.0],
                 _ => [PASTE_OFFSET * k as f64, 0.0, 0.0],
             };
-            let mut k = 0;
-            loop {
+            let mut placed = false;
+            for k in 0..=taken.len() {
                 step.measure = origin.clone();
                 let delta = shift(k);
                 if let ProcessMeasure::DadoCut { feed,fence,.. } = &mut step.measure {
                     *feed = feed.map(|coordinate| coordinate+delta[0]);
                     *fence += delta[1];
                 } else {
-                    let Some(pose) = pose_of_mut(&mut step.measure) else { break; };
+                    let Some(pose) = pose_of_mut(&mut step.measure) else { placed = true; break; };
                     pose.position = std::array::from_fn(|axis| pose.position[axis] + delta[axis]);
                 }
                 if has_joint || placement.position.is_some() || !taken.contains(&step.measure) {
+                    placed = true;
                     break;
                 }
-                k += 1;
             }
+            if !placed { return Err(ClipboardError::Refused(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.clipboard.no-distinct-position"), "Cannot find a distinct paste position / Keine eigene Einfügeposition gefunden"))); }
             taken.push(step.measure.clone());
-            Process3dMutation::CreateStep(CreateStep { index: start + offset, step })
-        }).collect();
+            Ok(Process3dMutation::CreateStep(CreateStep { index: start + offset, step }))
+        }).collect::<Result<_, ClipboardError>>()?;
         let mut timeline = snapshot.step_payloads.clone();
         for mutation in &mutations {
             if let Process3dMutation::CreateStep(create) = mutation { timeline.insert(create.index, create.step.clone()); }

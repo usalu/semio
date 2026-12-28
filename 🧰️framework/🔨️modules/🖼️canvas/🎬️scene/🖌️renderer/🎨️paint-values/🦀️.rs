@@ -123,24 +123,35 @@ impl From<Color> for Paint {
 /// `peniko::ImageData` wrapper, so `wasm32-wasip2` never needs `peniko` to build/measure/
 /// dispose one. `to_peniko` (host-only, below) rebuilds a real `peniko::ImageData` (format
 /// `Rgba8`, alpha type `Alpha` — the only combination `rgba8` ever produces) only at
-/// rasterization time.
-#[derive(Clone, Debug, PartialEq)]
+/// rasterization time. Its `id` is what the rasterizer knows it by: an image and its clones keep one, so its pixels are
+/// uploaded once and not on every frame that draws it.
+#[derive(Clone, Debug)]
 pub struct RasterImage {
     pub(super) width: u32,
     pub(super) height: u32,
     pub(super) data: SharedArc<Vec<u8>>,
+    pub(super) id: u64,
+}
+
+/// 🪪️ Image identities of this process, in the upper half so that they never meet the rasterizer's own.
+static NEXT_RASTER_IMAGE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1 << 63);
+
+impl PartialEq for RasterImage {
+    fn eq(&self, other: &Self) -> bool {
+        self.width == other.width && self.height == other.height && self.data == other.data
+    }
 }
 
 impl semio_framework_value::retirement::RetireOwned for RasterImage {
     type RetirementCursor=semio_framework_value::retirement_fields_type!(u32,u32,semio_framework_value::retirement::arc_custody::ArcLease<Vec<u8>>);
-    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
+    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data,id:_}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
     fn controlled_retirement_supported()->bool{true}
 }
 
 impl RasterImage {
     /// 🖍️ Builds an RGBA8 raster image for scene drawing.
     pub fn rgba8(width: u32, height: u32, data: SharedArc<Vec<u8>>) -> Self {
-        Self { width, height, data }
+        Self { width, height, data, id: NEXT_RASTER_IMAGE.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
     }
     pub(super) fn retirement_step(&mut self) -> bool {
         SharedArc::get_mut(&mut self.data).is_none_or(|data| data.pop().is_none())
@@ -153,7 +164,7 @@ impl RasterImage {
         }
     }
     pub fn clone_data(&self) -> Self {
-        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data) }
+        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data), id: self.id }
     }
     pub fn width(&self) -> u32 {
         self.width
@@ -175,6 +186,6 @@ impl RasterImage {
     /// ☁️ Host/browser-only: rebuilds a real `peniko::ImageData`, only ever needed at the
     /// `SceneCommand::replay_into` rasterization boundary.
     pub(crate) fn to_peniko(&self) -> peniko::ImageData {
-        peniko::ImageData { data: peniko::Blob::new(self.data.clone()), format: peniko::ImageFormat::Rgba8, alpha_type: peniko::ImageAlphaType::Alpha, width: self.width, height: self.height }
+        peniko::ImageData { data: peniko::Blob::from_raw_parts(self.data.clone(), self.id), format: peniko::ImageFormat::Rgba8, alpha_type: peniko::ImageAlphaType::Alpha, width: self.width, height: self.height }
     }
 }

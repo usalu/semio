@@ -34,13 +34,20 @@ export const SHELL_FIND_CONTROL_ID = "ui.find.toggle";
 /** ⌨️ The chord the shell's own find moves to while an app declares a find. */
 export const SHELL_FIND_YIELD_KEYS = "mod+shift+f";
 
-export type AppFindV1 = { readonly panelTabId: string; readonly fieldKey: string };
+export type AppFindPanelV1 = { readonly panelTabId: string; readonly fieldKey: string };
+export type AppFindToolV1 = { readonly toolId: string; readonly windowKindId: string; readonly inputIdPrefix: string };
+export type AppFindV1 = AppFindPanelV1 | AppFindToolV1;
 
 /** 🔎️ The find one binding declares, `null` for every other binding. */
 export function appFindV1(action: string, args?: unknown): AppFindV1 | null {
-  if (action !== APP_FIND_ACTION_ID || typeof args !== "object" || args === null) return null;
-  const { panelTabId, fieldKey } = args as { readonly panelTabId?: unknown; readonly fieldKey?: unknown };
-  return typeof panelTabId === "string" && typeof fieldKey === "string" ? { panelTabId, fieldKey } : null;
+  if (action !== APP_FIND_ACTION_ID || typeof args !== "object" || args === null || Array.isArray(args)) return null;
+  const entry = args as Record<string, unknown>;
+  const keys = Object.keys(entry);
+  const text = (name: string): string | null => typeof entry[name] === "string" && entry[name].length > 0 ? entry[name] : null;
+  const panelTabId = text("panelTabId"), fieldKey = text("fieldKey");
+  if (keys.length === 2 && panelTabId !== null && fieldKey !== null) return { panelTabId, fieldKey };
+  const toolId = text("toolId"), windowKindId = text("windowKindId"), inputIdPrefix = text("inputIdPrefix");
+  return keys.length === 3 && toolId !== null && windowKindId !== null && inputIdPrefix !== null ? { toolId, windowKindId, inputIdPrefix } : null;
 }
 
 /** 🗺️ The find an app declares among its keybindings. */

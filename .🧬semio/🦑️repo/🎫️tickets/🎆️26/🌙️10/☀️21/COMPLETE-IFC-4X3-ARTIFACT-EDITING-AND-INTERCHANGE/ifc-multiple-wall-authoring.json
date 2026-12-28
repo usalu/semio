@@ -1,0 +1,1 @@
+{"first":{"name":"West wall","length":4,"thickness":0.2,"height":3,"x":0,"y":0},"second":{"name":"East wall","length":2,"thickness":0.3,"height":2.5,"x":8,"y":4},"schema":"IFC4X3_ADD2","walls":[21,36],"storey":14,"containment":25,"trianglesPerWall":12}

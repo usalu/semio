@@ -11,6 +11,7 @@ use super::*;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellExampleRow {
     pub control_id: String,
+    pub icon_id: semio_framework::IconName,
     pub label: String,
     pub selected: bool,
 }
@@ -41,7 +42,7 @@ pub fn shell_overlay_example_rows(rows: Vec<ShellExampleRow>, overlay: &semio_fr
 pub fn shell_example_rows(examples: &[semio_framework::manifest::ExampleDefinition], app: &AppDefinition, active_example_id: Option<&str>, terminology: Terminology, locale: Locale) -> Vec<ShellExampleRow> {
     shell_offered_examples(examples, app)
         .into_iter()
-        .map(|example| ShellExampleRow { control_id: format!("{SHELL_EXAMPLE_CONTROL_PREFIX}{}", example.id), label: example.label.resolve(terminology, locale).to_string(), selected: active_example_id == Some(example.id.as_str()) })
+        .map(|example| ShellExampleRow { control_id: format!("{SHELL_EXAMPLE_CONTROL_PREFIX}{}", example.id), icon_id: example.icon_id, label: example.label.resolve(terminology, locale).to_string(), selected: active_example_id == Some(example.id.as_str()) })
         .collect()
 }
 

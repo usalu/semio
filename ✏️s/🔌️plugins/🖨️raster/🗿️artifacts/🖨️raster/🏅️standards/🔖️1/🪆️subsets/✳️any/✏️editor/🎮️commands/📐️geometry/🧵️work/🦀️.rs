@@ -16,7 +16,7 @@ use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
 use semio_s_artifact_raster_raster_editor_geometry::nudge_layer::{move_layer, moves_pixels};
 use semio_s_artifact_raster_raster_editor_geometry::resize_image::ImageResize;
 use semio_s_artifact_raster_raster_editor_geometry::transform_selection::SelectionTransform;
-use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls, crop_canvas, fault, transform_layer};
+use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls, crop_canvas, fault, transform_canvas, transform_layer};
 use semio_s_artifact_raster_raster_editor_session::config::RasterConfigMutation;
 use semio_s_artifact_raster_raster_editor_session::RASTER_INTERACTION_DOMAIN;
 use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations;
@@ -62,7 +62,7 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for GeometryWork {
     }
 
     fn extent(&self, command: &RasterCommand, _snapshot: &RasterSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
-        matches!(command, RasterCommand::TransformLayer(_) | RasterCommand::TransformSelection(_) | RasterCommand::NudgeLayer(_) | RasterCommand::ResizeImage(_) | RasterCommand::ChangeCanvasSize(_) | RasterCommand::CropCanvas(_)).then_some(1)
+        matches!(command, RasterCommand::TransformLayer(_) | RasterCommand::TransformSelection(_) | RasterCommand::NudgeLayer(_) | RasterCommand::ResizeImage(_) | RasterCommand::ChangeCanvasSize(_) | RasterCommand::CropCanvas(_) | RasterCommand::TransformCanvas(_)).then_some(1)
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
@@ -97,6 +97,9 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for GeometryWork {
                 RasterCommand::CropCanvas(command) => {
                     let change = crop_canvas::change(command, input.snapshot.canvas).map_err(fault)?;
                     return published(input, change.map(RasterMutation::ChangeCanvas).into_iter().collect(), Vec::new());
+                }
+                RasterCommand::TransformCanvas(command) => {
+                    return published(input, transform_canvas::mutations(command, input.snapshot).map_err(fault)?, Vec::new());
                 }
                 RasterCommand::ResizeImage(command) => {
                     match ImageResize::from_command(command, input.snapshot).map_err(fault)? {
@@ -157,7 +160,7 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for GeometryWork {
 }
 
 /// 📇️ The tool ids the geometry factory serves.
-pub const RASTER_GEOMETRY_TOOL_IDS: &[&str] = &["transformLayer", "transformSelection", "nudgeLayer", "resizeImage", "changeCanvasSize", "cropCanvas"];
+pub const RASTER_GEOMETRY_TOOL_IDS: &[&str] = &["transformLayer", "transformSelection", "nudgeLayer", "resizeImage", "changeCanvasSize", "cropCanvas", "transformCanvas"];
 /// 📦️ The wire bytes one geometry command may carry.
 const RAW_BYTES: usize = 65_536;
 /// 📦️ The bytes one geometry edit may publish: every image of the document once, and its records.
@@ -215,5 +218,6 @@ impl<A: RasterWorkApp> ArtifactOwnedToolJobFactory for RasterGeometryJobFactory<
         ArtifactToolPublicationContract { tool_id: "resizeImage", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "changeCanvasSize", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "cropCanvas", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "transformCanvas", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }

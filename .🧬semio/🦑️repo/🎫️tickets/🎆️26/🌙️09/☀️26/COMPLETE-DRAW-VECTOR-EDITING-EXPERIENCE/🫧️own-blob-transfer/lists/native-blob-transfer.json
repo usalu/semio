@@ -1,0 +1,104 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [
+  "blob-reference-type",
+  "blob-hub-checks"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "Cargo.toml",
+   "find": "    \"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📦️packages/🦀️rust\",\n",
+   "replace": "    \"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📦️packages/🦀️rust\",\n    \"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/📦️packages/🦀️rust\",\n",
+   "note": "new workspace member; Cargo.lock changes"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-os-store-blob-identity = { path = \"",
+   "replace": "semio-os-store-blob-transfer = { path = \"../../../🫧️blob-transfer/📦️packages/🦀️rust\" }\nsemio-os-store-blob-identity = { path = \""
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-os-store-engine-checkpoint-graph = {",
+   "replace": "semio-framework-blob-folder = { path = \"../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust\" }\nsemio-os-store-engine-checkpoint-graph = {",
+   "note": "drop this edit when the native folder binding of the raster work has already added the dependency"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs",
+   "find": "#[path = \"🏃️actor-runner-types-and-handles/🦀️.rs\"]\nmod actor_runner_types_and_handles;",
+   "replace": "#[path = \"🫧️actor-blob-transfers/🦀️.rs\"]\nmod actor_blob_transfers;\n\n#[path = \"🏃️actor-runner-types-and-handles/🦀️.rs\"]\nmod actor_runner_types_and_handles;"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+   "find": "    pub pending_batches: std::collections::HashMap<u64, Vec<MutationEnvelope>>,\n",
+   "replace": "    pub pending_batches: std::collections::HashMap<u64, Vec<MutationEnvelope>>,\n    /// 🫧️ The stored content of this hub document on its way; `None` without a hub binding or a folder for guest blobs.\n    pub(super) blob_transfer: Option<semio_os_store_blob_transfer::BlobTransfer>,\n    /// 🚦️ Set while the outbox waits for an upload.\n    pub(super) blob_gated: bool,\n    /// ⏰️ When a deferred upload or fetch is tried again, and what that fetch asks for.\n    pub(super) blob_resume_at: Option<Instant>,\n    pub(super) blob_wanted: Vec<semio_os_store_blob_transfer::BlobReference>,\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs",
+   "find": "        let hlc_seed = actor_seed(&config.actor).await;\n",
+   "replace": "        let hlc_seed = actor_seed(&config.actor).await;\n        let blob_folders = config.bindings.iter().filter_map(|binding| match binding {\n            PersistenceBinding::Folder { path } => {\n                let directory = if path.extension().is_some() { path.parent().unwrap_or(Path::new(\".\")) } else { path.as_path() };\n                Some(semio_framework_blob_folder::BlobFolder::in_folder(directory))\n            }\n            PersistenceBinding::Hub { .. } => None,\n        });\n        let blob_transfer = hub_base_url.is_some().then(semio_framework_blob_folder::guest_staging).flatten().map(|staging| semio_os_store_blob_transfer::BlobTransfer::new(staging, blob_folders.collect(), semio_os_store_blob_transfer::BlobLimits::default().transfers));\n",
+   "note": "guest_staging is part of the raster native folder binding"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs",
+   "find": "            pending_batches: std::collections::HashMap::new(),\n",
+   "replace": "            pending_batches: std::collections::HashMap::new(),\n            blob_transfer,\n            blob_gated: false,\n            blob_resume_at: None,\n            blob_wanted: Vec::new(),\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs",
+   "find": "                self.retry_folder_write().await;\n                self.emit_status_if_changed().await;\n                if self.cmd_rx.close_handle().has_pending() {",
+   "replace": "                self.retry_folder_write().await;\n                self.emit_status_if_changed().await;\n                if self.pump_blobs().await {\n                    return ArtifactDrive::MoreWork;\n                }\n                if self.cmd_rx.close_handle().has_pending() {"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs",
+   "find": "[self.reconnect_at, self.link_expires_at, self.fs_deadline, self.folder_retry_at]",
+   "replace": "[self.reconnect_at, self.link_expires_at, self.fs_deadline, self.folder_retry_at, self.blob_resume_at]"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs",
+   "find": "        let batch_id = self.next_batch_id;\n        self.next_batch_id",
+   "replace": "        if self.hold_for_blobs(envelopes) {\n            self.queue_outbox(envelopes.iter().cloned());\n            return;\n        }\n        let batch_id = self.next_batch_id;\n        self.next_batch_id"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs",
+   "find": "            ServerFrame::Blob(_) => {}\n",
+   "replace": "            ServerFrame::Blob(reply) => self.receive_hub_blob(reply).await,\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs",
+   "find": "                    self.persist_operations(&fresh).await;\n",
+   "replace": "                    self.persist_operations(&fresh).await;\n                    self.follow_hub_references(&fresh);\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs",
+   "find": "            let Some(sent) = self.pending_batches.remove(&batch_id) else { continue };\n",
+   "replace": "            let Some(sent) = self.pending_batches.remove(&batch_id) else { continue };\n            if self.await_missing_blobs(&outcome, &sent) {\n                continue;\n            }\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs",
+   "find": "        self.socket_actor = None;\n        self.socket_actor_confirmed = false;\n        self.session_color = None;\n",
+   "replace": "        self.socket_actor = None;\n        self.socket_actor_confirmed = false;\n        self.session_color = None;\n        if let Some(transfer) = self.blob_transfer.as_mut() {\n            transfer.reset();\n        }\n"
+  }
+ ],
+ "open": [
+  "needs semio_framework_blob_folder::guest_staging (raster native folder binding, on g1-m18 only today)",
+  "raster's admit_authored_images (📁️actor-folder-persistence-and-watcher, g1-m18 only) still refuses every picture edit of a shared space with local.blob-unsupported: delete its `if self.hub_space_id.is_some() { … }` branch when this list is applied, or nothing is ever uploaded",
+  "native guest blob-load that misses is answered at once; no retry when the fetch arrives, no progress event to the shell (BlobTransfer::progress exists)",
+  "references that only a bootstrap pack or a snapshot names are not fetched"
+ ]
+}

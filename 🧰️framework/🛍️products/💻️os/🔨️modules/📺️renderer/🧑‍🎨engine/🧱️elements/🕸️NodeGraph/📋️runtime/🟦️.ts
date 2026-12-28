@@ -20,7 +20,7 @@ export interface NodeGraphSessionV1{
  selectionPreviewPointsJson():string;
  selectionPreviewCrossing():boolean;
  selectionPreviewMethod():string;
- selectedNodeIdsJson():string;
+ selectedNodeIds(): string[];
  hoveredNodeId():string|null|undefined;
  hoveredChannelJson():string;
  viewport():Readonly<{x:number;y:number;zoom:number}>;

@@ -14,7 +14,7 @@ import { staffageModelPipeline } from "../../🏗️builder/🌐️vite/🟦️.
 const repository = resolve(import.meta.dirname, "../../../../../..");
 const staffage = resolve(repository, "🎓️teaching/🏛️architecture/🧍️staffage");
 const config = resolve(staffage, "🌐️site/🏗️builder/🌐️vite/🟦️.ts");
-const MARKERS = ["#version 300 es", "KHR_materials_variants", "FBXHeaderExtension", "semio-stage", "staffage volume/v2", "Removing hidden surfaces", "semio.model/v1"];
+const MARKERS = ["#version 300 es", "KHR_materials_variants", "FBXHeaderExtension", "semio-stage", "staffage volume/v2", "Removing hidden surfaces", "semio.model/v1", "manifest-dimension-mismatch"];
 const PIPELINE = ["🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🧊️glb/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎬️fbx/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗜️zip/📦️models/🟦️.ts", "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🟦️.ts"];
 const OTHERS = ["🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🖼️svg/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🟦️.ts", "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧍️figure/🟦️.tsx"];
 

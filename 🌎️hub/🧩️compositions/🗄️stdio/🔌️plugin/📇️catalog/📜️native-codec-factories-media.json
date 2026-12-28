@@ -1,0 +1,34 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-media/native-codecs/v1",
+  "plugin_id": "stdio-media",
+  "package_id": "semio:stdio-media",
+  "receipts": [
+    {
+      "artifact": "mp3",
+      "factory_id": "stdio.native.mp3.v1",
+      "artifact_kind": "s.stdio.mp3",
+      "artifact_schema": "stdio.mp3",
+      "extension": "semio",
+      "pack_schema_hash": "f9b717aff034cbe4b3512df0c279ba08e5d23acb51aedc332ad23cbec39ed5bf",
+      "runtime_capability_id": "s.stdio.mp3.standard.mpeg1-layer3.codec.codec-stdio-mp3-extension-semio.v1",
+      "descriptor_codec_id": "s.stdio.mp3.standard.mpeg1-layer3.codec.native-document.v1",
+      "protocol_source_sha256": "29b5d10c2e992ce46edd6e5b77df15a41a09ad79341541a12eba3c6beffed49c",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎵️mp3/🏅️standards/🔖️mpeg1-layer3/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎵️mp3/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "wav",
+      "factory_id": "stdio.native.wav.v1",
+      "artifact_kind": "s.stdio.wav",
+      "artifact_schema": "stdio.wav",
+      "extension": "semio",
+      "pack_schema_hash": "a90ed01f33ac476750694405d62fc88c077decec3bf5a14d3fbbed2981faf97f",
+      "runtime_capability_id": "s.stdio.wav.standard.riff-pcm.codec.codec-stdio-wav-extension-semio.v1",
+      "descriptor_codec_id": "s.stdio.wav.standard.riff-pcm.codec.native-document.v1",
+      "protocol_source_sha256": "a90ed01f33ac476750694405d62fc88c077decec3bf5a14d3fbbed2981faf97f",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/🏅️standards/🔖️riff-pcm/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/📜️artifact-definition.json"
+    }
+  ]
+}

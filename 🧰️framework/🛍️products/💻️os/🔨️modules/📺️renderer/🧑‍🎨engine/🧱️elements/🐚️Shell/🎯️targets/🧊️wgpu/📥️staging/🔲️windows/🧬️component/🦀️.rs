@@ -43,7 +43,7 @@ pub struct WindowState {
     /// first topology refresh.
     pub window_topology_journal_dispatch_owed: bool,
     pub active_utilities: Vec<UtilityNode>,
-    /// 🧰️ Host-owned active utility per window kind (never a document field, never a VCS operation).
+    /// 🧰️ Host-owned active utility per window instance (never a document field, never a VCS operation).
     /// Replaces the deleted `active_utility_id`/`find_active_utility_id` "first pressed toggle" heuristic.
     pub active_utility_by_window: HashMap<String, String>,
     /// 📇️ Per-window Actions-rail fold state (absent = folded, the default).
@@ -68,6 +68,8 @@ pub struct WindowState {
     pub window_title_overrides: HashMap<String, WindowTitleOverride>,
     /// 📇️ Per-window expanded action id (the accordion-open staged arg form).
     pub action_panel_expanded: HashMap<String, String>,
+    /// 🪪 Program instance whose options are currently cached.
+    pub tool_measures_owner: Option<(String, u32)>,
     /// 🛠️ Live tool measures keyed by TOOL id — React's `toolMeasuresByToolId` ref, read off
     /// [`ProgramBridgeEntry::tool_measures_section`] on the same refresh pass window measures ride.
     pub tool_measures: HashMap<String, Vec<WindowMeasure>>,

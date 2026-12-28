@@ -210,7 +210,7 @@ export function FlowSpotlight({
   return (
     <div className="pointer-events-none absolute inset-0 z-60" style={{ containerType: "size" }}>
       <Surface
-        overlay level="menu" fill="glass" ref={rootRef}
+        overlay level="menu" fill="glass" ref={rootRef} data-glass-chip=""
         className={cn("pointer-events-auto absolute left-0 top-0 flex max-h-full min-h-0 w-layout-floating-menu-sm max-w-full flex-col overflow-hidden", floatingMenuSurfaceClass)}
         style={{ translate: `clamp(0px, ${state.screen.x}px, 100cqw - 100%) clamp(0px, ${state.screen.y}px, 100cqh - 100%)` }}
         onPointerDown={(event) => event.stopPropagation()}
@@ -277,8 +277,7 @@ export function FlowSpotlight({
               const active = globalIndex === activeIndex && shouldPreview;
               const key = `${item.kind}:${item.neuronKind ?? item.action ?? item.format ?? item.name}`;
               return (
-                <button {...sharedBorderlessBoxProps}
-                  key={key}
+                <button key={key} {...sharedBorderlessBoxProps}
                   ref={active ? activeItemRef : undefined}
                   type="button"
                   role="option"

@@ -9,7 +9,7 @@
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ActionDescriptor, UiComponentSceneNode } from "@semio-tech/framework";
+import type { ActionDescriptor, ActionDispatchLifecycleV1, UiComponentSceneNode } from "@semio-tech/framework";
 import { Board2dHost } from "../../🧱️elements/🖥️Board2dHost/🟦️.tsx";
 import { Paint2dHost } from "../../🧱️elements/🖌️Paint2dHost/🟦️.tsx";
 import * as sessionLoader from "../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
@@ -159,18 +159,21 @@ it("paint host preserves the edit completion promise",async()=>{
   vi.spyOn(sessionLoader,"createRasterSession").mockResolvedValue(session);
   let settle!:(value:unknown)=>void;
   const completion=new Promise(resolve=>{settle=resolve;});
-  const onEdit=vi.fn((action:ActionDescriptor)=>action.action==="applyFilter"?completion:undefined);
+  const onEdit=vi.fn((action:ActionDescriptor,lifecycle?:ActionDispatchLifecycleV1)=>{
+    if(action.action!=="applyFilter")return undefined;
+    lifecycle?.started({operationId:"1",generation:"1",cancel:async()=>({kind:"applied",inputSeq:2})});
+    return completion;
+  });
   const node=paint2dNode(12);
   const paint=node.paint2d!;
   const edited={...node,paint2d:{...paint,documentSyncJson:'{"layers":[{"kind":"pixel","id":"p","width":2,"height":2}]}',selectionJson:'["p"]'}};
   let view!:ReturnType<typeof render>;
   await act(async()=>{view=render(createElement(Paint2dHost,{node:edited,onAction:onEdit}));await vi.advanceTimersByTimeAsync(30);});
-  view.container.querySelector("details")!.open=true;
-  const apply=view.getByRole("button",{name:"Apply",exact:true}) as HTMLButtonElement;
-  await act(async()=>{fireEvent.click(apply);});
+  await act(async()=>{fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"Delete"});});
   expect(onEdit.mock.calls.filter(([action])=>action.action==="applyFilter")).toHaveLength(1);
-  expect(apply.disabled).toBe(true);
+  expect(view.getByText("Editing image; progress and cancellation are available in Tasks.")).toBeDefined();
+  expect(view.container.textContent).not.toContain("Edit applied");
   await act(async()=>{settle({kind:"applied",inputSeq:1});await completion;});
-  expect(apply.disabled).toBe(false);
+  expect(view.container.textContent).not.toContain("Editing image; progress and cancellation are available in Tasks.");
   expect(view.getByText("Edit applied")).toBeDefined();
 });

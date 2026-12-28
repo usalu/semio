@@ -1,0 +1,68 @@
+[
+  {
+    "name": "families and other events",
+    "events": [
+      {
+        "onCommand": {
+          "id": "refresh"
+        }
+      },
+      {
+        "onArtifactKind": {
+          "kind": "s.stdio.jpg"
+        }
+      },
+      {
+        "onArtifactKind": {
+          "kind": "s.stdio.mp4"
+        }
+      },
+      {
+        "onArtifactKind": {
+          "kind": "s.stdio.csv"
+        }
+      },
+      "onStartupFinished"
+    ],
+    "kinds": [
+      "s.stdio.jpg",
+      "s.stdio.mp4",
+      "s.stdio.csv"
+    ]
+  },
+  {
+    "name": "preserve declared sequence and duplicates",
+    "events": [
+      {
+        "onArtifactKind": {
+          "kind": "x"
+        }
+      },
+      {
+        "onArtifactKind": {
+          "kind": "x"
+        }
+      },
+      {
+        "onViewVisible": {
+          "id": "panel"
+        }
+      }
+    ],
+    "kinds": [
+      "x",
+      "x"
+    ]
+  },
+  {
+    "name": "no artifact events",
+    "events": [
+      {
+        "onFileType": {
+          "ext": "jpg"
+        }
+      }
+    ],
+    "kinds": []
+  }
+]

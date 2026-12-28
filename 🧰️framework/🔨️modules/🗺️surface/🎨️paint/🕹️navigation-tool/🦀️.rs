@@ -84,7 +84,7 @@ impl RasterHost {
 
     /// 🖱️ A press of the move tool picks first when auto-select is armed; a selection of pixels keeps its layer.
     pub(super) fn auto_pick_pointer_down(&mut self, sx: f64, sy: f64) {
-        let modifiers = self.transform.modifiers();
+        let modifiers = self.transform.modifiers;
         if auto_select_armed(self.navigation.auto_select, modifiers.ctrl) && !self.transform_selects_pixels() {
             self.auto_pick(sx, sy, modifiers.shift);
         }

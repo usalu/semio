@@ -51,7 +51,7 @@ export type Board2dWasmSession = {
   pickTargetsAtScreenJson?(sx: number, sy: number): string;
   deleteSelection?(): void;
   cancelAreaSelect?(): boolean;
-  brushCycleCandidate?(forward: boolean): void;
+  brushCycleCandidate?(forward: boolean): boolean;
   /** 💡️ The brush slot the handle-suggestions popup drives locally: opening it paints the first
    * candidate provisionally, `brushSetCandidateIndex` previews another, `brushCancelSlot` discards. The
    * COMMIT never runs here — accepting goes through the guest so the placement is one document edit. */

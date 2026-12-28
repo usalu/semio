@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import cases from "./🧫️cases.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {readRemoteCacheSnapshotLinesV1,readRemoteCacheSnapshotV1,remoteCacheSnapshotTextV1,writeRemoteCacheSnapshotV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,type RemoteCacheSnapshotRowV1} from "../🟦️.ts";
+import {readRemoteCacheSnapshotLinesV1,readRemoteCacheSnapshotV1,remoteCacheScanIsFullV1,remoteCacheSnapshotTextV1,writeRemoteCacheSnapshotV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,type RemoteCacheSnapshotRowV1} from "../🟦️.ts";
 
 const scratch=mkdtempSync(join(tmpdir(),"rcache-snapshot-")),oracle=join(import.meta.dir,"🐍️.py");
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
@@ -34,6 +34,12 @@ for(const row of cases.cases)test(`the snapshot of "${row.name}" reads as the in
  if(mine.ok)expect(seen).toEqual(rows);
  writeFileSync(path,broken);
  expect(await readRemoteCacheSnapshotV1(path,()=>undefined)).toEqual(theirs);
+});
+
+test("a pass reads every file again only without rows or a day after the last full scan, as the fixture and the Python model decide",async()=>{
+ const model=await ask({op:"scans",rows:cases.scans,fullScanMilliseconds:schema.definitions.Policy.const.fullScanMilliseconds});
+ expect(cases.scans.map(row=>remoteCacheScanIsFullV1(row.indexed,row.sinceFullMilliseconds))).toEqual(cases.scans.map(row=>row.full));
+ expect(model).toEqual(cases.scans.map(row=>row.full));
 });
 
 test("a missing file is rejected as truncated and a cancelled write leaves the previous snapshot",async()=>{

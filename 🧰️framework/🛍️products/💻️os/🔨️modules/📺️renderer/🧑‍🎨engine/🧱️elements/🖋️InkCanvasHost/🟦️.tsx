@@ -94,6 +94,7 @@ function InkBoardHost(props: ComponentSceneHostProps) {
       {showResizeHandles && selectionBounds ? <InkSelectionChrome camera={camera} bounds={selectionBounds} onResizePointerDown={handleResizePointerDown} /> : null}
       {editingTextBlock && textEdit?.blockId === editingTextBlock.id ? (
         <InkTextEditorOverlay
+          key={editingTextBlock.id}
           block={editingTextBlock}
           screenBounds={{
             x: worldToScreen(camera, editingTextBlock.x, editingTextBlock.y).x,

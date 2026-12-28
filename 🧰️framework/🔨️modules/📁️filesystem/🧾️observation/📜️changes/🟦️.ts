@@ -3,7 +3,7 @@ import {closeSync,existsSync,fstatSync,mkdirSync,openSync,readSync,readdirSync,r
 import {join} from "node:path";
 
 /** 📜️ Segment sizes, retention, liveness bounds, fence timing and the EN/DE refusal texts, exactly as the schema declares them. */
-export type ChangeJournalPolicyV1=Readonly<{version:1;segmentBytes:number;segmentsKept:number;maximumRowsPerRecord:number;maximumRowsPerAnswer:number;heartbeatMilliseconds:number;heartbeatStaleMilliseconds:number;activityMilliseconds:number;idleShutdownMilliseconds:number;fenceTimeoutMilliseconds:number;fencePollMilliseconds:number;startTimeoutMilliseconds:number;startPollMilliseconds:number;unavailableMilliseconds:number;stopWaitMilliseconds:number;watcherLatencyMilliseconds:number;maximumResidentBytes:number;tailChunkBytes:number;texts:Readonly<Record<string,Readonly<Record<string,string>>>>}>;
+export type ChangeJournalPolicyV1=Readonly<{version:1;segmentBytes:number;segmentsKept:number;maximumRowsPerRecord:number;maximumRowsPerAnswer:number;heartbeatMilliseconds:number;heartbeatStaleMilliseconds:number;activityMilliseconds:number;idleShutdownMilliseconds:number;fenceTimeoutMilliseconds:number;fencePollMilliseconds:number;startTimeoutMilliseconds:number;startPollMilliseconds:number;unavailableMilliseconds:number;stopWaitMilliseconds:number;watcherLatencyMilliseconds:number;deafProbeMilliseconds:number;deafProbeMisses:number;maximumResidentBytes:number;tailChunkBytes:number;texts:Readonly<Record<string,Readonly<Record<string,string>>>>}>;
 /** 📐️ The declared constants of the change journal, read from its schema and frozen. */
 export const CHANGE_JOURNAL_POLICY_V1:ChangeJournalPolicyV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Policy.const)) as ChangeJournalPolicyV1);
 

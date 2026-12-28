@@ -138,3 +138,17 @@ fn set_map_theme_from_json_zeros_land_stroke_alpha() {
     host.set_map_theme_from_json(r#"{"landStroke":[51,64,65,107]}"#).expect("theme json");
     assert_eq!(host.theme.land_stroke.to_rgba8().a, 0);
 }
+
+#[test]
+fn an_area_keeps_its_edges_however_close_the_view() {
+    let mut host = overlay_host();
+    let square = serde_json::json!({ "overlays": { "zones": [{ "id": "lake", "coordinates": [[7.6, 46.7], [7.8, 46.7], [7.8, 46.8], [7.6, 46.8]] }] } });
+    host.sync_map_json(&square.to_string()).expect("sync");
+    for zoom in [1.0e4, 4.0e5, 1.0e6, 1.0e7] {
+        let centre = lonlat_to_world(7.7, 46.75);
+        host.set_camera(centre.x, -centre.y, zoom);
+        let feature = host.overlays.features("zones").next().expect("area");
+        let path = host.overlay_path(super::MapOverlayGeometry::Area, feature).expect("path");
+        assert_eq!(path.elements().len(), 5, "one start, three edges and the closing one at zoom {zoom}");
+    }
+}

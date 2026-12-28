@@ -44,7 +44,7 @@ pub mod add_workshop_machine {
         _ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx,
     ) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
-        match catalog_machine(&cfg.snapshot.contributions_json, &payload.catalog_id, &payload.machine_id) {
+        match catalog_machine(&cfg.snapshot.workshop_catalog, &payload.catalog_id, &payload.machine_id) {
             Some(machine) => match add_workshop_machine_operation(snapshot, machine) {
                 Some(operation) => Ok(Emit { artifact_mutations: vec![operation], ..Default::default() }),
                 None => Ok(Emit::default()),

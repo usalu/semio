@@ -78,7 +78,7 @@ export interface RuntimeNativeSystemV1 {
 /** 🔬️ Loader of a source text. */
 export type RuntimeLoaderV1 = "js" | "jsx" | "ts" | "tsx";
 /** 🔬️ Options of one source transpiler. */
-export interface RuntimeTranspilerOptionsV1 { readonly loader?: RuntimeLoaderV1; readonly target?: "runtime" | "node" | "browser"; readonly define?: Readonly<Record<string, string>>; readonly deadCodeElimination?: boolean }
+export interface RuntimeTranspilerOptionsV1 { readonly loader?: RuntimeLoaderV1; readonly target?: "runtime" | "node" | "browser"; readonly define?: Readonly<Record<string, string>>; readonly deadCodeElimination?: boolean; readonly jsxRuntime?: "automatic-development" }
 /** 🔬️ One import found in a source text. */
 export interface RuntimeImportRecordV1 { readonly path: string; readonly kind: "import-statement" | "require-call" | "require-resolve" | "dynamic-import" | "import-rule" | "url-token" | "internal" | "entry-point-build" | "entry-point-run" }
 /** 🔬️ One source transpiler. */

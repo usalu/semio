@@ -1,0 +1,9 @@
+# Block5D mobile window proof
+
+The authored 5D edit layout is a horizontal 50/50 Plan and World split (`✏️editor/🎭️modes/✏️edit/🦀️.rs:19–20`). React `Mode` deliberately flattens the layout into one mobile tab stack in `🖱️ui/🧱️elements/🎨️Canvas/📥️mode-template-drop-and-contexts/🟦️.tsx:238–252`; `ModeDockStack` mounts only its active descriptor (`⚓️dock/🟦️.tsx:347–357`). At 390 px, the two canvases should be verified sequentially, not required simultaneously.
+
+The authored window labels are Plan / Grundriss (`block5d-board`) and World / Welt (`block5d-world`). For EN use `page.getByRole("tab", { name: "Plan", exact: true })` and then `{ name: "World", exact: true }`; for DE use Grundriss and Welt. Click the tab, check `aria-selected="true"`, then assert the corresponding visible `data-surface-id` and canvas. The containing `[data-slot="mode-dock-tab"][data-window-id="block5d-board"]` and equivalent `block5d-world` are stable fallback scoping attributes. Tab controls use native buttons and `role="tab"`; arrow keys move focus within the tab bar and Enter/Space activate. Labels can be modified by app overlays, so verify the real rendered text before treating exact-name selectors as conclusive.
+
+This is a source audit, not a browser run. Mobile state depends on the shell device detection; the viewport alone does not substitute for checking `[data-slot="mode"][data-mobile="true"]` in the candidate.
+
+The default Pages scenario now uses Playwright’s Android Pixel 7 user agent at the requested 390 px emulated viewport and requires the mobile shell marker. It taps Grundriss and Welt in turn and requires the selected tab’s canvas after each action. Desktop still requires both panes to be visible simultaneously. Managed Bun verified the script syntax and Android profile (`20261227T113331067Z-64507-a9b39q`). This does not execute Block or confirm the tabs in the unfinished candidate.

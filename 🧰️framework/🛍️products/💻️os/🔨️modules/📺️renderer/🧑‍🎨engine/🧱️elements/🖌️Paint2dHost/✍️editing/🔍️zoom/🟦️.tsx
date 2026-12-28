@@ -50,7 +50,7 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     event.currentTarget.setPointerCapture(event.pointerId);
     reset();
     const at = pointOf(event);
-    gesture.current = event.button === 1 || canvasSpaceHeldV1() ? { pointerId: event.pointerId, pan: at } : { pointerId: event.pointerId, drag: pressZoom(at, event.altKey) };
+    gesture.current = event.button === 1 || canvasSpaceHeldV1(event.currentTarget) ? { pointerId: event.pointerId, pan: at } : { pointerId: event.pointerId, drag: pressZoom(at, event.altKey) };
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const active = gesture.current;

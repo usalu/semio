@@ -73,7 +73,7 @@ static CAD_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigurationD
     maximum_input_bytes: usize::MAX,
     maximum_output_bytes: usize::MAX,
     projection: semio_plugin::OriginalHostConfigurationProjection::RawText,
-    mutation: |json| CadConfigMutation::SetContributions(SetContributionsEdit { json }),
+    mutation: semio_plugin::OriginalHostConfigurationMutation::Text(|json| CadConfigMutation::SetContributions(SetContributionsEdit { json })),
 };
 
 impl ArtifactEditor for CadPlayApp {

@@ -2,10 +2,10 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/schemas/actor/shard-core-modules/v1",
   "title": "ShardCoreModules",
-  "description": "The compiled core modules of one realm (a page or one shard worker), keyed by the URL they are served from. A holder is one activation. The first holder of a URL compiles it, or adopts a seed compiled in another realm; every further holder shares that module; releasing a holder drops each entry it was the last holder of. Each case is a sequence of steps and the state after the last step: how many compilations ran, which URLs are held by how many holders, which URLs each release dropped and how many seeds the realm can hand to another one. The `module` block is a core wasm module every case may instantiate once per holder to prove that one compilation serves independent instances.",
+  "description": "The compiled core modules of one realm (a page or one shard worker), keyed by their served URL and exact memory grant. A holder is one activation. The first holder of a URL compiles it, or adopts a seed compiled in another realm; every further holder shares that module; releasing a holder drops each entry it was the last holder of. Each case is a sequence of steps and the state after the last step: how many compilations ran, which URLs are held by how many holders, which URLs each release dropped and how many seeds the realm can hand to another one. The `module` block is a core wasm module every case may instantiate once per holder to prove that one compilation serves independent instances.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["module", "cases"],
+  "required": ["module", "cases", "memoryGrants"],
   "properties": {
     "$schema": { "type": "string" },
     "module": {
@@ -18,6 +18,12 @@
         "calls": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["holder", "delta"], "properties": { "holder": { "type": "string", "minLength": 1 }, "delta": { "type": "integer", "minimum": 0 } } } },
         "results": { "type": "array", "items": { "type": "integer" } }
       }
+    },
+    "memoryGrants": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 65536, "multipleOf": 65536 }
     },
     "cases": {
       "type": "array",

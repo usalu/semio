@@ -21,11 +21,20 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     /// ⏳️ The `document.loading` refusal of `verb` while a whole-document load still runs (`📓️api-stepped-document-load.md`
     /// §3, gap N17): every verb but a view or interaction verb waits — nothing reads or edits the document being replaced;
     /// hover and pick read only the selection (audit W2A-13) — except `historyEditCancelReplay`, which cancels the load;
-    /// `None` while no load runs.
+    /// once the replacement is admitted the view and interaction verbs are refused too, for they would hold the scope it renews; `None` while no load runs.
     pub fn document_loading_refusal(&self, tools: &ToolOperations<A>, verb: &str, admitted_by_extension: bool) -> Option<Fault> {
-        let mut loading = false;
-        self.document_archive_loads.each_id(|operation| loading |= self.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::loading));
-        let exempt = matches!(tools.declared_action_kind(verb), Some(ActionKind::View | ActionKind::Interaction)) || INTERACTION_ACTION_IDS.contains(&verb) || admitted_by_extension;
-        (loading && !exempt).then(|| Fault::new(FaultOrigin::Framework, FaultCode::new(DOCUMENT_LOADING_CODE), format!("'{verb}' waits: the document is still loading")).with_retryable(true))
+        let (mut loading, mut replacing) = (false, false);
+        self.document_archive_loads.each_id(|operation| {
+            if let Some(load) = self.document_archive_loads.get(operation).filter(|load| load.loading()) {
+                loading = true;
+                replacing |= load.replacement.is_some();
+            }
+        });
+        let viewing = matches!(tools.declared_action_kind(verb), Some(ActionKind::View | ActionKind::Interaction)) || INTERACTION_ACTION_IDS.contains(&verb);
+        let exempt = admitted_by_extension || viewing && !replacing;
+        (loading && !exempt).then(|| {
+            let message = if replacing { format!("'{verb}' is refused: the document is being replaced") } else { format!("'{verb}' waits: the document is still loading") };
+            Fault::new(FaultOrigin::Framework, FaultCode::new(DOCUMENT_LOADING_CODE), message).with_retryable(true)
+        })
     }
 }

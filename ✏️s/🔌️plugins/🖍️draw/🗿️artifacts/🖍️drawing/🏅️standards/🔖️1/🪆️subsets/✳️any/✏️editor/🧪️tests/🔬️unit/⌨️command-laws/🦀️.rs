@@ -25,7 +25,7 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::ToggleLayerVisible(toggle_layer_visible::ToggleLayerVisible { ids: vec!["layer-1".into()] }),
         DrawingCommand::CombineBoolean(combine_boolean::CombineBoolean { operation: "union".into(), ids: vec!["a".into(), "b".into()] }),
         DrawingCommand::PatchLayer(patch_layer::PatchLayer { layer_id: "layer-1".into(), field: "opacity".into(), value: "0.4".into() }),
-        DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec!["a".into(), "b".into()], field: "blendMode".into(), value: "\"multiply\"".into() }),
+        DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,index:None, layer_ids: vec!["a".into(), "b".into()], field: "blendMode".into(), value: "\"multiply\"".into() }),
         DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 1.0, y: 2.0, zoom: 1.5 } }),
         DrawingCommand::SetCameraZoom(set_camera_zoom::SetCameraZoom { value: 2.0 }),
         DrawingCommand::EngagementInput(engagement_input::EngagementInput { value: "typing".into() }),

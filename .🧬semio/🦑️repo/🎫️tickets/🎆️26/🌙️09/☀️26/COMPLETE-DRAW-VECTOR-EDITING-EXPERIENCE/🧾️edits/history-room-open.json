@@ -1,0 +1,332 @@
+{
+ "plan": "🧱️plan-history-room.md",
+ "owner": "main session",
+ "after": [
+  "history-room-gaps"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs",
+   "find": "        let mut unique = HashSet::new();\n        for identity in identities {",
+   "replace": "        for identity in identities {",
+   "note": "a load never counts: what was accepted opens"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs",
+   "find": "            unique.insert(identity.0.as_str());\n            if unique.len() > semio_os_spr::causal::MUTATION_DAG_CAPACITY {\n                return Err(VcsError::ValidationFailed(\"runtime causal seed exceeds its exact identity capacity\".into()));\n            }\n",
+   "replace": ""
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs",
+   "find": "Err(owner) if owner.error == semio_os_spr::MutationDagError::Duplicate => rejected.push(owner.mutation_id.0),",
+   "replace": "Err(owner) if matches!(owner.error, semio_os_spr::MutationDagError::Duplicate | semio_os_spr::MutationDagError::Capacity) => rejected.push(owner.mutation_id.0),"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/🦀️.rs",
+   "find": "if dag.validate_seed(text).is_err(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,\"original causal identity is duplicate or outside its declaration\").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:length,..Default::default()}))}dag.seed_applied(MutationId(text.to_owned())).unwrap_or_else(|_|unreachable!(\"original causal seed validated before insertion\"));",
+   "replace": "match dag.validate_seed(text){Ok(())=>dag.seed_applied(MutationId(text.to_owned())).unwrap_or_else(|_|unreachable!(\"original causal seed validated before insertion\")),Err(semio_os_spr::MutationDagError::Capacity)=>{}Err(_)=>return Err(ValueError::literal(ValueRefusalKind::InvalidValue,\"original causal identity is duplicate or outside its declaration\").with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:length,..Default::default()}))}"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/📥️lifted/🏪️store/🦀️.rs",
+   "find": "seed_applied(id).map_err(|error| error.to_string())\n",
+   "replace": "seed_applied(id).or_else(|rejected| if rejected.error == semio_os_spr::MutationDagError::Capacity { Ok(()) } else { Err(rejected.to_string()) })\n"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs",
+   "find": "        for identity in identities {\n            match self.dag.seed_applied(identity) {\n                Ok(()) => {}\n                Err(rejected) if rejected.error == semio_os_spr::MutationDagError::Duplicate => {}",
+   "replace": "        for identity in identities {\n            match self.dag.seed_applied(identity) {\n                Ok(()) => {}\n                Err(rejected) if matches!(rejected.error, semio_os_spr::MutationDagError::Duplicate | semio_os_spr::MutationDagError::Capacity) => {}"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs",
+   "find": "    /// 📊️ How full the room for edits is, in percent.\n",
+   "replace": "    /// 🔒️ Whether the document holds more history than can be edited here: it stays open to view, save and export, and every new change is refused.\n    pub fn history_read_only(&self) -> bool {\n        !self.dag.admits_identities(self.held_identities(), 0, 0)\n    }\n\n    /// 📊️ How full the room for edits is, in percent.\n"
+  },
+  {
+   "id": "1.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+   "find": "    /// 👥️ Whether this replica misses a peer's change for lack of room.\n",
+   "replace": "    /// 🔒️ Delegates to [`StoreLog::history_read_only`].\n    #[inline] pub fn history_read_only(&self) -> bool { self.log.history_read_only() }\n\n    /// 👥️ Whether this replica misses a peer's change for lack of room.\n"
+  },
+  {
+   "id": "1.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🔬️unit/📸️group-envelope-read-canonical-revision-and-remote-ingest-laws/🦀️.rs",
+   "find": "preflight_runtime_seed(&saturated).is_err());\n",
+   "replace": "preflight_runtime_seed(&saturated).is_ok(), \"a history above the bound opens\");\n    let (mut full, above) = semio_os_store_engine::lifted_store::ArtifactStore::<DemoSnapshot, DemoMutation>::adopt_runtime_seed(saturated);\n    assert_eq!(above.len(), 1);\n    while full.take_one_close_owner().is_some() {}\n    assert!(full.terminal_is_empty());\n"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧵️backbone-worker-wire-and-history-envelopes/🦀️.rs",
+   "find": "/// 📜️ Every event an spr byte log persists",
+   "replace": "/// 🚧️ How many leading envelopes of a received batch a folder file holding `log` can take without holding more than `limit`\n/// causal identities when it is opened again; one it already `known`s costs nothing.\n#[cfg(not(target_arch = \"wasm32\"))]\npub fn received_that_fit(log: &semio_os_spr::HistoryLog, known: &std::collections::HashSet<String>, received: &[MutationEnvelope], limit: usize) -> usize {\n    let mut held = semio_os_spr::MutationDag::history_identities(log.edits.iter().map(|edit| edit.ops.len()), log.transitions.len());\n    received\n        .iter()\n        .take_while(|envelope| {\n            let fresh = !known.contains(&envelope.mutation_id.0);\n            held += usize::from(fresh);\n            !fresh || held <= limit\n        })\n        .count()\n}\n\n/// 📜️ Every event an spr byte log persists"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs",
+   "find": "document_archive_hash, history_edit_from_envelope, spr_op_ids,\n",
+   "replace": "document_archive_hash, history_edit_from_envelope, received_that_fit, spr_op_ids,\n"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs",
+   "find": "spr_op_ids, stamp_session",
+   "replace": "spr_op_ids, received_that_fit, stamp_session"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+   "find": "    pub(super) folder_overflow: bool,\n",
+   "replace": "    pub(super) folder_overflow: bool,\n    /// 🚧️ The most causal identities a received batch may bring the folder file to.\n    pub(super) history_limit: usize,\n"
+  },
+  {
+   "id": "2.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs",
+   "find": "            folder_overflow: false,\n",
+   "replace": "            folder_overflow: false,\n            history_limit: semio_os_spr::causal::MUTATION_DAG_CAPACITY,\n"
+  },
+  {
+   "id": "2.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs",
+   "find": "    /// 🪒️ Takes out of the persisted log",
+   "replace": "    /// 🎚️ Lowers how many causal identities a received batch may bring the folder file to.\n    pub fn limit_history_identities(&mut self, limit: usize) {\n        self.history_limit = limit;\n    }\n\n    /// 🚧️ Writes the leading part of a received batch the folder file can hold below the bound; the rest stays where it came\n    /// from, and the store judges it and says what it keeps out.\n    pub async fn persist_received(&mut self, envelopes: &[MutationEnvelope]) {\n        if self.folder.is_none() {\n            return;\n        }\n        let Some((_, spr)) = self.working_pack_spr().await else { return };\n        let Ok(log) = spr_history(&spr).await else { return };\n        let fitting = received_that_fit(&log, &self.known_op_ids, envelopes, self.history_limit);\n        self.persist_operations(&envelopes[..fitting]).await;\n    }\n\n    /// 🪒️ Takes out of the persisted log"
+  },
+  {
+   "id": "2.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs",
+   "find": "self.persist_operations(&fresh).await;",
+   "replace": "self.persist_received(&fresh).await;"
+  },
+  {
+   "id": "2.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🚧️history-room/🔣️.json",
+   "find": "  \"hub\": {",
+   "replace": "  \"readOnly\": { \"limit\": 32, \"edits\": 33 },\n  \"folder\": { \"limit\": 4, \"held\": 5, \"received\": 1 },\n  \"hub\": {"
+  },
+  {
+   "id": "2.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    #[semio_framework_async_macros::async_test]\n    async fn an_archive_with_a_line_that_cannot_be_read_is_not_written() {",
+   "replace": "    /// 📨️ One operation another author made.\n    fn received(id: usize) -> semio_os_spr::MutationEnvelope {\n        let payload = || semio_framework_value::paged::PagedBytes::try_from_slice(&[7; 4]).expect(\"payload pages\");\n        semio_os_spr::MutationEnvelope {\n            mutation_id: semio_os_spr::MutationId(format!(\"op-{id}\")),\n            document_id: semio_os_spr::ArtifactId(DOCUMENT.into()),\n            actor: semio_os_spr::ActorId(\"peer\".into()),\n            dependencies: Vec::new(),\n            observed: None,\n            target: Vec::new(),\n            diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId(SCHEMA.into()), payload: payload() },\n            inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(SCHEMA.into()), payload: payload() },\n            timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 1, physical_ms: id as u64 + 1, logical: 0 },\n            transaction: None,\n            verb: None,\n            line: None,\n            references: None,\n        }\n    }\n\n    /// 🚧️ A folder file one operation above the bound opens and is not grown by what arrives (fixture `🚧️history-room`).\n    #[semio_framework_async_macros::async_test]\n    async fn a_folder_file_above_the_bound_is_not_grown_by_received_operations() {\n        let law: serde_json::Value = serde_json::from_str(include_str!(\"../../../../🧪️tests/🧫️fixtures/🚧️history-room/🔣️.json\")).expect(\"history room law\");\n        let number = |name: &str| law[\"folder\"][name].as_u64().expect(\"count\") as usize;\n        let (limit, held) = (number(\"limit\"), number(\"held\"));\n        let mut edits = Vec::new();\n        for id in 0..held {\n            edits.push(semio_os_store_sync::history_edit_from_envelope(&received(id)).await);\n        }\n        let empty = semio_os_store_text_io::text_format::empty_document_spr(DOCUMENT, SCHEMA).await;\n        let spr = semio_os_store_text_io::text_format::append_history_events_to_spr(&empty, &edits, &[]).await.expect(\"history\");\n        let bytes = semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: b\"pack\".to_vec(), parent_spr: spr, members: Vec::new() }).unwrap();\n        let directory = Folder::new(\"above-bound\");\n        let (mut actor, _observed) = actor(&directory).await;\n        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: bytes, references: Vec::new() }).await;\n        assert_eq!(actor.folder_writes_test(), 1);\n        actor.limit_history_identities(limit);\n        actor.persist_received(&[received(held)]).await;\n        assert_eq!(actor.folder_writes_test(), 1, \"nothing is added to a file above the bound\");\n        actor.limit_history_identities(held + number(\"received\"));\n        actor.persist_received(&[received(held)]).await;\n        assert_eq!(actor.folder_writes_test(), 2, \"below the bound it is written\");\n    }\n\n    #[semio_framework_async_macros::async_test]\n    async fn an_archive_with_a_line_that_cannot_be_read_is_not_written() {"
+  },
+  {
+   "id": "2.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🚧️history-room/🦀️.rs",
+   "find": "            assert!(!store.peer_changes_refused(), \"{name}: the reserve held for both\");\n        }\n    }\n}\n",
+   "replace": "            assert!(!store.peer_changes_refused(), \"{name}: the reserve held for both\");\n        }\n    }\n}\n\n/// 🔒️ A document one operation above the bound is read-only: nothing more is recorded, it prints and keeps what it shows.\n#[semio_framework_async_macros::async_test]\nasync fn a_document_above_the_bound_is_read_only_and_still_saves() {\n    let law = room_law(\"readOnly\");\n    let (limit, edits) = (count(&law[\"limit\"]), count(&law[\"edits\"]));\n    let (mut store, _remote) = bound_replica(edits * 2, \"history-room-read-only\").await;\n    for value in 1..=edits {\n        test_support::dispatch_test_command(&mut store, set_n(value)).await.expect(\"room\");\n    }\n    assert!(!store.history_read_only());\n    store.limit_history_identities(limit);\n    assert!(store.history_read_only());\n    for command in [set_n(edits + 1), ArtifactCommand::Undo] {\n        assert!(test_support::dispatch_test_command(&mut store, command).await.is_err(), \"a read-only document records nothing\");\n    }\n    assert_eq!(store.envelope().vcs.edits.len(), edits);\n    assert_eq!(store.snapshot().expect(\"snapshot\").n, Some(edits as i32));\n    print_document_pack(store.envelope()).await.expect(\"a document above the bound still saves\");\n}\n"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    pub history_peers_refused: bool,\n",
+   "replace": "    pub history_peers_refused: bool,\n    /// 🔒️ The document holds more history than can be edited here (`history.read-only`).\n    #[serde(default)]\n    #[value(default)]\n    pub history_read_only: bool,\n"
+  },
+  {
+   "id": "3.2",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 19] = [",
+   "replace": "pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 20] = ["
+  },
+  {
+   "id": "3.3",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    (\"history.peer-full\", ",
+   "replace": "    (\"history.read-only\", \"This document holds more history than can be edited here. It is open read-only: you can view, save and export it.\", \"Dieses Dokument hat mehr Verlauf, als hier bearbeitet werden kann. Es ist schreibgeschützt geöffnet: du kannst es ansehen, speichern und exportieren.\"),\n    (\"history.peer-full\", "
+  },
+  {
+   "id": "3.4",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts",
+   "find": "  { code: \"history.peer-full\", ",
+   "replace": "  { code: \"history.read-only\", en: \"This document holds more history than can be edited here. It is open read-only: you can view, save and export it.\", de: \"Dieses Dokument hat mehr Verlauf, als hier bearbeitet werden kann. Es ist schreibgeschützt geöffnet: du kannst es ansehen, speichern und exportieren.\" },\n  { code: \"history.peer-full\", "
+  },
+  {
+   "id": "3.5",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json",
+   "find": "    {\n      \"code\": \"history.peer-full\",",
+   "replace": "    {\n      \"code\": \"history.read-only\",\n      \"en\": \"This document holds more history than can be edited here. It is open read-only: you can view, save and export it.\",\n      \"de\": \"Dieses Dokument hat mehr Verlauf, als hier bearbeitet werden kann. Es ist schreibgeschützt geöffnet: du kannst es ansehen, speichern und exportieren.\"\n    },\n    {\n      \"code\": \"history.peer-full\","
+  },
+  {
+   "id": "3.6",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🕰️history/🟦️.ts",
+   "find": "  readonly historyPeersRefused?: boolean;\n",
+   "replace": "  readonly historyPeersRefused?: boolean;\n  /** 🔒️ The document is read-only because of its history's size (absent = false). */\n  readonly historyReadOnly?: boolean;\n"
+  },
+  {
+   "id": "3.7",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json",
+   "find": "        \"historyPeersRefused\": {\n          \"type\": \"boolean\"\n        }",
+   "replace": "        \"historyPeersRefused\": {\n          \"type\": \"boolean\"\n        },\n        \"historyReadOnly\": {\n          \"type\": \"boolean\"\n        }"
+  },
+  {
+   "id": "3.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs",
+   "find": "            history_peers_refused: self.stores.store.peer_changes_refused(),\n",
+   "replace": "            history_peers_refused: self.stores.store.peer_changes_refused(),\n            history_read_only: self.stores.store.history_read_only(),\n"
+  },
+  {
+   "id": "3.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "  readonly historyPeersRefused: boolean;\n",
+   "replace": "  readonly historyPeersRefused: boolean;\n  readonly historyReadOnly: boolean;\n"
+  },
+  {
+   "id": "3.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "historyPeersRefused: false };",
+   "replace": "historyPeersRefused: false, historyReadOnly: false };"
+  },
+  {
+   "id": "3.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+   "find": "historyPeersRefused: patch.historyPeersRefused ?? false };",
+   "replace": "historyPeersRefused: patch.historyPeersRefused ?? false, historyReadOnly: patch.historyReadOnly ?? false };"
+  },
+  {
+   "id": "3.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx",
+   "find": "  }, [historyPeersRefused, focusedHistoryKey]);\n",
+   "replace": "  }, [historyPeersRefused, focusedHistoryKey]);\n  const historyReadOnly = useSyncExternalStore(historyStore.subscribe, () => focusedHistoryV1().historyReadOnly, () => false);\n  useEffect(() => {\n    const notice = historyReadOnly ? historyLaneNoticeV1({ code: \"history.read-only\" }, 0) : null;\n    if (notice !== null) core.showTransientNoticeRef.current(notice.text, \"warning\", notice.code);\n  }, [historyReadOnly, focusedHistoryKey]);\n"
+  },
+  {
+   "id": "3.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏪️time-travel/🧪️tests/🧺️list-notices-and-document-load/🟦️.tsx",
+   "find": "expect(historyLaneNoticeV1({ code: \"history.hub-full\" }, 0)?.code).toBe(\"history.hub-full\");\n",
+   "replace": "expect(historyLaneNoticeV1({ code: \"history.hub-full\" }, 0)?.code).toBe(\"history.hub-full\");\n    expect(historyLaneNoticeV1({ code: \"history.read-only\" }, 0)?.code).toBe(\"history.read-only\");\n"
+  },
+  {
+   "id": "3.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⏪️history/🧬️component/🦀️.rs",
+   "find": "    pub history_peers_refused: bool,\n",
+   "replace": "    pub history_peers_refused: bool,\n    /// 🔒️ `HistoryPatch.historyReadOnly` as last carried.\n    pub history_read_only: bool,\n"
+  },
+  {
+   "id": "3.15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs",
+   "find": "                history_peers_refused: false,\n",
+   "replace": "                history_peers_refused: false,\n                history_read_only: false,\n"
+  },
+  {
+   "id": "3.16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs",
+   "find": "    /// 👥️ Warns once when a patch says",
+   "replace": "    /// 🔒️ Says once that the document a patch describes is read-only.\n    pub fn observe_history_read_only(&mut self, read_only: bool) {\n        let first = read_only && !self.history.history_read_only;\n        self.history.history_read_only = read_only;\n        if let Some((en, de)) = semio_framework::kernel::history_notice(\"history.read-only\").filter(|_| first) {\n            let text = if self.prefs.active_locale() == Locale::De { de } else { en };\n            self.chrome.show_transient_notice(text.to_string(), semio_framework::Severity::Warning, Some(\"history.read-only\"));\n        }\n    }\n\n    /// 👥️ Warns once when a patch says"
+  },
+  {
+   "id": "3.17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎬️shell-actions/🦀️.rs",
+   "find": "                self.observe_history_peers(patch.history_peers_refused);\n",
+   "replace": "                self.observe_history_peers(patch.history_peers_refused);\n                self.observe_history_read_only(patch.history_read_only);\n"
+  },
+  {
+   "id": "3.18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⏪️time-travel/🦀️.rs",
+   "find": "                self.observe_history_peers(patch.history_peers_refused);\n",
+   "replace": "                self.observe_history_peers(patch.history_peers_refused);\n                self.observe_history_read_only(patch.history_read_only);\n"
+  },
+  {
+   "id": "3.19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🔄️backbone-and-check-in/🦀️.rs",
+   "find": "                self.as_session().observe_history_peers(patch.history_peers_refused);\n",
+   "replace": "                self.as_session().observe_history_peers(patch.history_peers_refused);\n                self.as_session().observe_history_read_only(patch.history_read_only);\n"
+  },
+  {
+   "id": "4.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs",
+   "find": "impl std::error::Error for VcsError {",
+   "replace": "impl VcsError {\n    /// 📨️ The reason a batch publication answers for this refusal; a full history keeps its code and edit count.\n    pub fn batch_reason(&self) -> String {\n        match self {\n            Self::HistoryFull { capacity } => format!(\"history.full:{capacity}:{self}\"),\n            other => other.to_string(),\n        }\n    }\n\n    /// 📬️ Reads a batch reason back: a full history is [`Self::HistoryFull`] again, every other reason a failed validation.\n    pub fn from_batch_reason(reason: String) -> Self {\n        match reason.strip_prefix(\"history.full:\").and_then(|rest| rest.split_once(':')).and_then(|(edits, _)| edits.parse().ok()) {\n            Some(capacity) => Self::HistoryFull { capacity },\n            None => Self::ValidationFailed(reason),\n        }\n    }\n}\n\nimpl std::error::Error for VcsError {"
+  },
+  {
+   "id": "4.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs",
+   "find": "        if let Err(error) = store_log.admit_edit_room(admitted_items) {\n            return Err(reject(error.to_string(), source));",
+   "replace": "        if let Err(error) = store_log.admit_edit_room(admitted_items) {\n            return Err(reject(error.batch_reason(), source));"
+  },
+  {
+   "id": "4.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🦀️.rs",
+   "find": "expect(\"private source retained until admission\"), grant).map_err(store::VcsError::ValidationFailed)?",
+   "replace": "expect(\"private source retained until admission\"), grant).map_err(store::VcsError::from_batch_reason)?"
+  },
+  {
+   "id": "4.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/⚠️failure/🦀️.rs",
+   "find": "fn domain_code(&self)->&str{\"member.publication\"}",
+   "replace": "fn domain_code(&self)->&str{if matches!(self.source,E::HistoryFull{..}){\"history.full\"}else{\"member.publication\"}}"
+  },
+  {
+   "id": "4.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs",
+   "find": "let step = lane.advance(member, visibility, body, grant, receiving).map_err(|error|plugin_sdk_fault(error.to_string()))?;",
+   "replace": "let step = lane.advance(member, visibility, body, grant, receiving).map_err(|error|if matches!(error,store::VcsError::HistoryFull{..}){error.into_fault()}else{plugin_sdk_fault(error.to_string())})?;"
+  },
+  {
+   "id": "4.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/📦️owner/🦀️.rs",
+   "find": "let step = parent_lane.advance(parent, visibility, body, item, receiving).map_err(|error|plugin_sdk_fault(error.to_string()))?;",
+   "replace": "let step = parent_lane.advance(parent, visibility, body, item, receiving).map_err(|error|if matches!(error,store::VcsError::HistoryFull{..}){error.into_fault()}else{plugin_sdk_fault(error.to_string())})?;"
+  },
+  {
+   "id": "4.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🧵️instance-root/🦀️.rs",
+   "find": "/// 🧯️ A batched store publication's refusal",
+   "replace": "/// 🚧️ The fault of a refused batch admission: a full history keeps `history.full` with the document's edit count, every other\n/// refusal is the SDK's publication fault.\npub(crate) fn batch_admission_fault(error: semio_framework_value::ValueError, edits: usize) -> Fault {\n    if error.message.starts_with(\"history.full\") {\n        return store_publication_fault(vcs::VcsError::HistoryFull { capacity: edits });\n    }\n    plugin_sdk_fault(error.to_string())\n}\n\n/// 🧯️ A batched store publication's refusal"
+  },
+  {
+   "id": "4.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🦀️.rs",
+   "find": "use crate::typed_ops_instance_root::store_publication_fault;",
+   "replace": "use crate::typed_ops_instance_root::{batch_admission_fault, store_publication_fault};"
+  },
+  {
+   "id": "4.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "admitted.map_err(|error|plugin_sdk_fault(error.to_string()))?",
+   "replace": "admitted.map_err(|error|batch_admission_fault(error,self.stores.store.envelope().vcs.edits.len()))?"
+  },
+  {
+   "id": "4.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "retained).map_err(|error|plugin_sdk_fault(error.to_string()))? {\n                        mounted.publication_ownership_progress=Some((retained,ownership));\n                        mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Config(publication));",
+   "replace": "retained).map_err(|error|batch_admission_fault(error,self.stores.config_store.envelope().vcs.edits.len()))? {\n                        mounted.publication_ownership_progress=Some((retained,ownership));\n                        mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Config(publication));"
+  },
+  {
+   "id": "4.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "retained).map_err(|error|plugin_sdk_fault(error.to_string()))? {\n                        mounted.publication_ownership_progress=Some((retained,ownership));\n                        mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Draft(publication));",
+   "replace": "retained).map_err(|error|batch_admission_fault(error,self.stores.draft_store.envelope().vcs.edits.len()))? {\n                        mounted.publication_ownership_progress=Some((retained,ownership));\n                        mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Draft(publication));"
+  },
+  {
+   "id": "4.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs",
+   "find": "&mut publication.actor, &mut publication.pending, &mut publication.transaction, grant,\n        ).map_err(ValueError::into_fault)?;",
+   "replace": "&mut publication.actor, &mut publication.pending, &mut publication.transaction, grant,\n        ).map_err(|error|if error.message.starts_with(\"history.full\"){store::VcsError::HistoryFull{capacity:partition.store.envelope().vcs.edits.len()}.into_fault()}else{error.into_fault()})?;"
+  },
+  {
+   "id": "5.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🧩️atomic-ingest.rs",
+   "find": "    AlreadyApplied(semio_os_spr::MergeReport),\n    Ready {",
+   "replace": "    AlreadyApplied(semio_os_spr::MergeReport),\n    KeptOut(semio_os_spr::MergeReport),\n    Ready {"
+  },
+  {
+   "id": "5.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🧩️atomic-ingest.rs",
+   "find": "AtomicStoreCandidate::AlreadyApplied(report) => Ok(AtomicStoreReceive::Finished(report)),",
+   "replace": "AtomicStoreCandidate::AlreadyApplied(report) | AtomicStoreCandidate::KeptOut(report) => Ok(AtomicStoreReceive::Finished(report)),"
+  },
+  {
+   "id": "5.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🧩️atomic-ingest.rs",
+   "find": "    let mut candidate = (*store.log.dag).clone();\n    let proposed",
+   "replace": "    if !store.log.peer_operations_fit(events) {\n        if store.log.dag.note_peer_refused() {\n            bump(store)?;\n        }\n        return Ok(AtomicStorePreparation(AtomicStoreCandidate::KeptOut(semio_os_spr::MergeReport {\n            policy: store.log.merge_policy, accepted: false, insertion_index: store.log.applied_edit_ids.len() as u32,\n            replayed: Vec::new(), worst: Some(semio_framework_diagnostic::Severity::Error), conflict: None,\n        })));\n    }\n\n    let mut candidate = (*store.log.dag).clone();\n    let proposed"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": []
+}

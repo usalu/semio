@@ -304,6 +304,13 @@
             "width"
           ],
           "properties": {
+            "position": {
+              "enum": [
+                "inside",
+                "center",
+                "outside"
+              ]
+            },
             "color": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{8}$"
@@ -335,7 +342,7 @@
           "stroke"
         ],
         "properties": {
-          "stroke": true
+          "stroke": { "type": "object", "properties": { "position": { "const": "center" } } }
         }
       },
       "else": {

@@ -1,0 +1,96 @@
+{
+  "definition": {
+    "steps": [
+      {
+        "id": "s",
+        "title": "",
+        "blocks": [
+          {
+            "id": "pet",
+            "kind": "text",
+            "label": "Pet"
+          },
+          {
+            "id": "pet#filter",
+            "kind": "text",
+            "label": "Filtered ID"
+          },
+          {
+            "id": "a#b",
+            "kind": "text",
+            "label": "Hash ID"
+          },
+          {
+            "id": "pet#bound",
+            "kind": "text",
+            "label": "Bound ID"
+          },
+          {
+            "id": "pet#columnOffset",
+            "kind": "text",
+            "label": "Column ID"
+          }
+        ]
+      }
+    ]
+  },
+  "edits": [
+    {
+      "key": "pet#filter",
+      "value": "answer"
+    },
+    {
+      "key": "a#b",
+      "value": "other"
+    },
+    {
+      "key": "pet#bound",
+      "value": "safe"
+    },
+    {
+      "key": "pet#columnOffset",
+      "value": "column answer"
+    },
+    {
+      "key": "pet",
+      "facet": "filter",
+      "value": "needle"
+    },
+    {
+      "key": "pet",
+      "facet": "offset",
+      "operation": "offset",
+      "optionValue": "16",
+      "value": null
+    },
+    {
+      "key": "pet",
+      "facet": "columnOffset",
+      "operation": "offset",
+      "optionValue": "29",
+      "value": null
+    }
+  ],
+  "answers": {
+    "pet#filter": "answer",
+    "a#b": "other",
+    "pet#bound": "safe",
+    "pet#columnOffset": "column answer"
+  },
+  "views": {
+    "pet": {
+      "filter": "needle",
+      "offset": 16,
+      "columnOffset": 29
+    }
+  },
+  "ceilings": {
+    "entries": 4096,
+    "bytes": 960000,
+    "notice": {
+      "questionId": "pet#bound",
+      "code": "answerBytes",
+      "limit": "900000"
+    }
+  }
+}

@@ -1,0 +1,99 @@
+[
+  {
+    "name": "queued owner and its prerequisite stay while independent owner unloads",
+    "selected": [
+      "a",
+      "base",
+      "b"
+    ],
+    "protected": [],
+    "queued": [
+      "a"
+    ],
+    "draining": [],
+    "edges": [
+      [
+        "a",
+        [
+          "base"
+        ]
+      ],
+      [
+        "base",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "retire": [
+      "b"
+    ],
+    "retained": [
+      "a",
+      "base"
+    ]
+  },
+  {
+    "name": "same-turn drained owner stays while independent owner unloads",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "protected": [],
+    "queued": [],
+    "draining": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "retire": [
+      "b"
+    ],
+    "retained": [
+      "a"
+    ]
+  },
+  {
+    "name": "drained request permits subsequent unload",
+    "selected": [
+      "a",
+      "base",
+      "b"
+    ],
+    "protected": [],
+    "queued": [],
+    "draining": [],
+    "edges": [
+      [
+        "a",
+        [
+          "base"
+        ]
+      ],
+      [
+        "base",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "retire": [
+      "a",
+      "b",
+      "base"
+    ],
+    "retained": []
+  }
+]

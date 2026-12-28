@@ -1,0 +1,66 @@
+[
+  {
+    "name": "file executable",
+    "entry": "bin/tool",
+    "kind": "file",
+    "executables": [
+      "bin/tool"
+    ],
+    "valid": true
+  },
+  {
+    "name": "directory executables",
+    "entry": "bin",
+    "kind": "directory",
+    "executables": [
+      "bin/a",
+      "bin/b"
+    ],
+    "valid": true
+  },
+  {
+    "name": "outside directory",
+    "entry": "bin",
+    "kind": "directory",
+    "executables": [
+      "binary/tool"
+    ],
+    "valid": false
+  },
+  {
+    "name": "unsorted",
+    "entry": "bin",
+    "kind": "directory",
+    "executables": [
+      "bin/b",
+      "bin/a"
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate",
+    "entry": "bin",
+    "kind": "directory",
+    "executables": [
+      "bin/a",
+      "bin/a"
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty",
+    "entry": "bin",
+    "kind": "directory",
+    "executables": [],
+    "valid": false
+  },
+  {
+    "name": "file mismatch",
+    "entry": "bin/tool",
+    "kind": "file",
+    "executables": [
+      "bin/other"
+    ],
+    "valid": false
+  }
+]

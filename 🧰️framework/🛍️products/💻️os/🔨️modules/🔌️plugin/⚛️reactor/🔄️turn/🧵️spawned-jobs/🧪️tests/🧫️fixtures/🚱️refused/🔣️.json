@@ -1,0 +1,8 @@
+{
+  "slowUnits": 200,
+  "rows": [
+    { "name": "no unit ever moves", "mode": 0, "code": "turn.stalled", "leastTurns": 64, "mostTurns": 96 },
+    { "name": "the next unit needs more than a turn grants", "mode": 1, "code": "turn.demand-exceeds-turn", "leastTurns": 2, "mostTurns": 40 },
+    { "name": "one unit a turn is slow, not stuck", "mode": 2, "code": null, "leastTurns": 200, "mostTurns": 240 }
+  ]
+}

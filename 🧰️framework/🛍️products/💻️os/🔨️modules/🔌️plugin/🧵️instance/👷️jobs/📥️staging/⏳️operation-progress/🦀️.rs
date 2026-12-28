@@ -1,6 +1,7 @@
 //! 🛖️ Staged slice of the `operation-progress` band of the mounted artifact instance: its `instance-jobs` members (WP6 step S0 of the instance family).
 //!
 //! ⏳️ The instance's operation-progress publication.
+use semio_plugin_composition_publication::MountedTypedCommandFullOperationStage;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_operation::ArtifactOperationProgress;
 use semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID;
@@ -94,14 +95,31 @@ impl<A: ArtifactApp> ToolOperations<A> {
         operation_progress_dirty_scope(changed, A::operation_progress_scope)
     }
 
-    /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op.
+    /// ↩️ Cancels the newest long preparation of this actor that has published nothing yet, so an undo takes back the running
+    /// import and no edit before it; `false` when there is none.
+    pub fn cancel_unpublished_preparation(&mut self, meta: &ActionMeta) -> bool {
+        let newest = self.tool_operations.entries_from(0).filter(|(_, (_, operation))| {
+            operation.contract.is_some_and(|contract| contract.rebases()) && operation.meta.instance_id == meta.instance_id && operation.meta.actor == meta.actor && !operation.user_cancel_requested
+                && !(operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.page_publication.effect_handed_off
+                && matches!(operation.stage, MountedTypedCommandFullOperationStage::Worker | MountedTypedCommandFullOperationStage::Publishing) && operation.cancellation_lease.is_some()
+        }).map(|(_, (id, _))| *id).max();
+        let Some(operation) = newest.and_then(|id| self.tool_operations.get_mut(id)) else { return false };
+        operation.user_cancel_requested = true;
+        if let Some(lease) = operation.cancellation_lease.as_ref() { lease.cancel(); }
+        self.operation_progress_retired = true;
+        true
+    }
+
+    /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op. The id is never
+    /// reused and a running operation's generation only advances (it adopts the live document's when it rebases),
+    /// so a Cancel naming an earlier generation still names this operation; only one it never had is refused.
     pub async fn dispatch_operation_cancellation(&mut self, args: Option<&DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
         let (id, generation) = args.and_then(decode_operation_cancellation).ok_or_else(|| plugin_sdk_fault("operation cancellation requires exact operationId and generation"))?;
         if self.tool_operations.get(id).is_none() {
             let Some(pending) = self.latest_wins_commands.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
             let Some(pending_meta) = pending.meta.as_ref() else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
             if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.admission_generation != generation {
-                return Err(plugin_sdk_fault("operation cancellation authority does not match"));
+                return Err(plugin_sdk_fault(format!("operation cancellation authority does not match: instance {}/{} actor {}/{} generation {}/{} (operation/request)",pending_meta.instance_id,meta.instance_id,pending_meta.actor.as_str(),meta.actor.as_str(),pending.admission_generation,generation)));
             }
             if !operation_cancellation_target_admitted(true, false, true) || pending.closing {
                 return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
@@ -113,7 +131,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         }
         let Some(operation) = self.tool_operations.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
         if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.admission_generation != generation {
-            return Err(plugin_sdk_fault("operation cancellation authority does not match"));
+            return Err(plugin_sdk_fault(format!("operation cancellation authority does not match: instance {}/{} actor {}/{} generation {}/{} (operation/request)",operation.meta.instance_id,meta.instance_id,operation.meta.actor.as_str(),meta.actor.as_str(),operation.admission_generation,generation)));
         }
         if (operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.user_cancel_requested { return Err(operation_already_finished_fault()); }
         if operation.page_publication.effect_handed_off { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); }

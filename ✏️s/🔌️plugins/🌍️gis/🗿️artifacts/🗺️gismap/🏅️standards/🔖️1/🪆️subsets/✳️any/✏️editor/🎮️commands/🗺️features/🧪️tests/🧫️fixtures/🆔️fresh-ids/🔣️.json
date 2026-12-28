@@ -1,0 +1,94 @@
+{
+  "document": {
+    "positions": [
+      {
+        "id": "region-1",
+        "lon": 0.0,
+        "lat": 0.0
+      },
+      {
+        "id": "a",
+        "lon": 1.0,
+        "lat": 0.0
+      },
+      {
+        "id": "b",
+        "lon": 0.0,
+        "lat": 1.0
+      }
+    ],
+    "routes": [],
+    "regions": []
+  },
+  "selection": [
+    "region-1",
+    "a",
+    "b"
+  ],
+  "created": "region-2",
+  "union": {
+    "document": {
+      "positions": [
+        {
+          "id": "p",
+          "label": "Point",
+          "lon": 5.0,
+          "lat": 5.0
+        }
+      ],
+      "routes": [],
+      "regions": [
+        {
+          "id": "r1",
+          "label": "Area",
+          "ring": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              2.0,
+              0.0
+            ],
+            [
+              2.0,
+              2.0
+            ],
+            [
+              0.0,
+              2.0
+            ]
+          ]
+        },
+        {
+          "id": "r2",
+          "label": "Other",
+          "ring": [
+            [
+              1.0,
+              1.0
+            ],
+            [
+              3.0,
+              1.0
+            ],
+            [
+              3.0,
+              3.0
+            ],
+            [
+              1.0,
+              3.0
+            ]
+          ]
+        }
+      ]
+    },
+    "selection": [
+      "p",
+      "r1",
+      "r2"
+    ],
+    "label": "Area"
+  }
+}

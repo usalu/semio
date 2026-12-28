@@ -6,15 +6,12 @@ use super::*;
 
 //#region ShellLifecycle
 impl WindowState {
-    /// 🛠️ One `tool.<id>` leaf's body — the wgpu twin of React's `buildToolTree`: a single headerless
-    /// options section over the tool's own published measures. The leaf tab IS the activation control
-    /// (see {@link ShellState::arm_tool_for_panel_tab}), so this renders no second activation toggle.
-    /// The wgpu program bridge has no `tool_measures` reader yet, so the section carries the tool's
-    /// armed state and stays otherwise empty exactly as React's does with no measures in hand.
-    pub fn build_tool_panel_ui(&self, tool_id: &str, prefs: &PrefsState, docs: &DocumentState) -> UiNode {
+    /// 🛠️ Show only options belonging to the instance whose tool tab is visible.
+    pub fn build_tool_panel_ui(&self, tool_id: &str, prefs: &PrefsState, session: Option<&ActiveSession>) -> UiNode {
         let is_de = prefs.locale_id == "de";
-        let armed = docs.session.as_ref().and_then(|session| session.view_state.active_tool_id.as_deref()) == Some(tool_id);
-        let items = self.tool_measures.get(tool_id).map(|measures| window_measure_tree_rows(measures)).unwrap_or_default();
+        let armed = session.and_then(|owner| owner.view_state.active_tool_id.as_deref()) == Some(tool_id);
+        let items = session.filter(|owner| self.tool_measures_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &owner.plugin_id && *instance == owner.instance_id))
+            .and_then(|_| self.tool_measures.get(tool_id)).map(|measures| window_measure_tree_rows(measures)).unwrap_or_default();
         display_panel_body(
             &format!("{FRAMEWORK_TOOL_PANEL_TAB_PREFIX}{tool_id}.panel"),
             vec![UiTreeSectionNode {

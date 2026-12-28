@@ -1,0 +1,77 @@
+{
+ "plan": "pixels-split (crate limits before batch 7)",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "raster-encoders"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs",
+   "find": "#[path = \"../../🌐️webp/✍️encode/🦀️.rs\"]\npub mod webp_encoding;\n\n#[path = \"../../🎞️gif/🎨️quantize/🦀️.rs\"]\npub mod gif_quantize;\n\npub use semio_framework_pixels_gif_encoding as gif_encoding;\npub use semio_framework_pixels_pages as pages;\n",
+   "replace": "pub use semio_framework_pixels_gif_encoding as gif_encoding;\npub use semio_framework_pixels_gif_encoding::quantize as gif_quantize;\npub use semio_framework_pixels_pages as pages;\npub use semio_framework_pixels_webp_encoding as webp_encoding;\n",
+   "note": "public paths stay"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-pixels-vp8l = { path = \"../../🖼️image/📥️decode/🧬️vp8l/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-pixels-webp-encoding = { path = \"../../🌐️webp/✍️encode/📦️packages/🦀️rust\" }\n",
+   "note": "only the WebP writer used VP8L"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-pixels-vp8l-job = { path = \"../../🖼️image/📥️decode/🧬️vp8l/🎞️job/📦️packages/🦀️rust\" }\n",
+   "replace": "",
+   "note": "only the WebP tests used it"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/🦀️.rs",
+   "find": "use semio_framework_pixels_pages::{Pages, PAGE_BYTES};\nuse std::collections::HashMap;\n",
+   "replace": "use semio_framework_pixels_pages::{Pages, PAGE_BYTES};\nuse std::collections::HashMap;\n\n#[path = \"../🎨️quantize/🦀️.rs\"]\npub mod quantize;\n"
+  },
+  {
+   "id": "3.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🎨️quantize/🦀️.rs",
+   "find": "pub use semio_framework_pixels_gif_encoding::{GifIndexedImage, GIF_MAXIMUM_PIXELS};\n",
+   "replace": "pub use crate::{GifIndexedImage, GIF_MAXIMUM_PIXELS};\n"
+  },
+  {
+   "id": "3.3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/📦️packages/🦀️rust/Cargo.toml",
+   "find": "description = \"Resumable GIF writing: LZW,",
+   "replace": "description = \"Resumable GIF writing: colour quantisation, LZW,"
+  },
+  {
+   "id": "4.1",
+   "file": "Cargo.toml",
+   "find": "    \"🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust\",\n",
+   "replace": "    \"🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/📦️packages/🦀️rust\",\n"
+  },
+  {
+   "id": "4.2",
+   "file": "🧰️framework/Cargo.toml",
+   "find": "    \"🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust\",\n",
+   "replace": "    \"🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust\",\n    \"🔨️modules/🔲️pixels/🌐️webp/✍️encode/📦️packages/🦀️rust\",\n"
+  },
+  {
+   "id": "5.1",
+   "file": "📋️build-owners.json",
+   "find": "      \"manifest\": \"🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust/Cargo.toml\",\n      \"packages\": []\n    },\n",
+   "replace": "      \"manifest\": \"🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust/Cargo.toml\",\n      \"packages\": []\n    },\n    {\n      \"name\": \"semio-framework-pixels-webp-encoding\",\n      \"root\": \"🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/📦️packages/🦀️rust\",\n      \"manifest\": \"🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/📦️packages/🦀️rust/Cargo.toml\",\n      \"packages\": []\n    },\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/pixels-split/webp-encoding.Cargo.toml",
+   "to": "🧰️framework/🔨️modules/🔲️pixels/🌐️webp/✍️encode/📦️packages/🦀️rust/Cargo.toml"
+  }
+ ],
+ "open": [
+  "Every Cargo.lock that holds semio-framework-pixels (Cargo.lock, 🧰️framework/Cargo.lock, ✏️s/Cargo.lock, 🌎️hub/Cargo.lock, the gis locks) is regenerated at apply time by repo, after the edits.",
+  "The test harness of semio-framework-pixels (lib with cfg test) is not fixed by this list: 259,568 B in the present tree, 282,310 B after all lists with this one (limit 262,144). Largest movable parts: 🧩️compositing/🔲️tiles/🧪️tests (18,676 B), ✍️editing/🪣️flood/🧪️tests (12,691 B) with the ◻️2d/🛤️path/🎟️work test wallet it mounts (13,968 B)."
+ ]
+}

@@ -1,0 +1,108 @@
+[
+  {
+    "name": "complete-order",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0,
+      1
+    ],
+    "closed": true,
+    "expected": "eligible"
+  },
+  {
+    "name": "formula.early-refusal",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0
+    ],
+    "formula": 0,
+    "expected": "ineligible"
+  },
+  {
+    "name": "missing-later-sheet",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0
+    ],
+    "closed": true,
+    "expected": "refused"
+  },
+  {
+    "name": "duplicate-first-sheet",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0,
+      0
+    ],
+    "expected": "refused"
+  },
+  {
+    "name": "skip-first-sheet",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      1
+    ],
+    "expected": "refused"
+  },
+  {
+    "name": "roster-still-open",
+    "sheets": [
+      "Original"
+    ],
+    "observed": [
+      0
+    ],
+    "closed": false,
+    "expected": "refused"
+  },
+  {
+    "name": "completed-empty-roster",
+    "sheets": [],
+    "observed": [],
+    "closed": true,
+    "expected": "refused"
+  },
+  {
+    "name": "stale-acknowledgement",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0,
+      1
+    ],
+    "acknowledged": [
+      0,
+      0
+    ],
+    "expected": "refused"
+  },
+  {
+    "name": "acknowledged-unseen",
+    "sheets": [
+      "Original",
+      "Second"
+    ],
+    "observed": [
+      0
+    ],
+    "closed": true,
+    "expected": "refused"
+  }
+]

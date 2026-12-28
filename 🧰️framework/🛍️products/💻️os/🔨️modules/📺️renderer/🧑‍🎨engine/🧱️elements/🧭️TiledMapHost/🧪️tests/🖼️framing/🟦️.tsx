@@ -99,8 +99,8 @@ it("keeps the guest's camera when only the window changes its size", async () =>
   vi.useFakeTimers();
   const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(fixture.viewport.height);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(fixture.viewport.width);
-  const resized: (() => void)[] = [];
-  vi.stubGlobal("ResizeObserver", class { constructor(notify: () => void) { resized.push(notify); } observe() {} unobserve() {} disconnect() {} });
+  const resized: ((entries: []) => void)[] = [];
+  vi.stubGlobal("ResizeObserver", class { constructor(notify: (entries: []) => void) { resized.push(notify); } observe() {} unobserve() {} disconnect() {} });
   const session = stubSession();
   createMapSession.mockResolvedValueOnce(session);
   const onAction = vi.fn();
@@ -113,7 +113,7 @@ it("keeps the guest's camera when only the window changes its size", async () =>
     onAction.mockClear();
     const sizes = session.setSize.mock.calls.length;
     height.mockReturnValue(fixture.resizedHeight);
-    for (const notify of resized) notify();
+    for (const notify of resized) notify([]);
     await wait();
     expect(session.setSize.mock.calls.length).toBeGreaterThan(sizes);
     expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ action: "setCamera" }));

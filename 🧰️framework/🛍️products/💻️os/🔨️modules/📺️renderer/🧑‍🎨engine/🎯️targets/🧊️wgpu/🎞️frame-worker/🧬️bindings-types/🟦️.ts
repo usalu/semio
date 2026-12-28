@@ -81,6 +81,8 @@ export type RendererBindings = RuntimeAssetBindings & {
   /** 🛬️ The file-drop door (`🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs` `semioWgpuHostFileDrop`): the JSON list of OS files the page holds, each opened like Open File on the next frame turn. */
   /** 🗂️ The local-catalog door (`🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs` `semioWgpuHostLocalCatalog`): the catalog snapshot JSON the page's facet client holds, listed by the shell as "Files on this device". */
   semioWgpuHostLocalCatalog?: (catalogJson: string) => void;
+  semioWgpuHostHubPluginScopeChanged?: () => void;
+  semioWgpuHostExtensionStoreChanged?: () => void;
   semioWgpuHostFileDrop?: (filesJson: string) => void;
   /** 🛰️ The agent-bridge door (`🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs` `semioWgpuSetAgentBridgeConfig`): the page's discovered
    * offer; an empty url clears it and parks the bridge in `Disabled`. */

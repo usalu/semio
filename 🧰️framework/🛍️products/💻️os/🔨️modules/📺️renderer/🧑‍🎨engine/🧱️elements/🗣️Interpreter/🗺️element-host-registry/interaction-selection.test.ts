@@ -1,30 +1,27 @@
-import { describe, expect, it } from "vitest";
-import { interactionDomainSelectionV1, registerInteractionSelectionPortV1, subscribeInteractionSelectionV1 } from "./🟦️.ts";
+import { expect, it } from "vitest";
+import { createElement } from "react";
+import { act, render } from "@semio-tech/ui-react/test";
+import { InteractionSelectionContextV1, useInteractionSelectionV1, type InteractionSelectionPortV1 } from "./🟦️.ts";
 
-const port = (ids: readonly string[] | null) => {
+it("subscribes on attachment, follows selection changes and retires the previous source", () => {
   const listeners = new Set<() => void>();
-  return { listeners, port: { subscribe: (listener: () => void) => (listeners.add(listener), () => listeners.delete(listener)), selection: () => ids } };
-};
-
-describe("interaction selection port", () => {
-  it("reads null until a port is registered and again once it is retired", () => {
-    expect(interactionDomainSelectionV1("elements")).toBeNull();
-    const retire = registerInteractionSelectionPortV1(port(["a"]).port);
-    expect(interactionDomainSelectionV1("elements")).toEqual(["a"]);
-    retire();
-    expect(interactionDomainSelectionV1("elements")).toBeNull();
-  });
-
-  it("notifies a tree subscribed before the port, and forwards the port's own changes", () => {
-    let calls = 0;
-    const stop = subscribeInteractionSelectionV1(() => (calls += 1));
-    const source = port(["a"]);
-    const retire = registerInteractionSelectionPortV1(source.port);
-    expect(calls).toBe(1);
-    source.listeners.forEach((listener) => listener());
-    expect(calls).toBe(2);
-    retire();
-    stop();
-    expect(source.listeners.size).toBe(0);
-  });
+  let ids = ["a"];
+  const port: InteractionSelectionPortV1 = {
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    selection: () => ids,
+  };
+  function Tree() { return createElement("output", null, useInteractionSelectionV1("elements")?.join(",") ?? "none"); }
+  const mount = (value: InteractionSelectionPortV1) => createElement(InteractionSelectionContextV1.Provider, { value }, createElement(Tree));
+  const idle = { subscribe: () => () => {}, selection: () => null };
+  const view = render(mount(idle));
+  try {
+    expect(view.container.textContent).toBe("none");
+    view.rerender(mount(port));
+    expect(view.container.textContent).toBe("a");
+    act(() => { ids = ["b"]; listeners.forEach(listener => listener()); });
+    expect(view.container.textContent).toBe("b");
+    view.rerender(mount(idle));
+    expect(view.container.textContent).toBe("none");
+    expect(listeners.size).toBe(0);
+  } finally { view.unmount(); }
 });

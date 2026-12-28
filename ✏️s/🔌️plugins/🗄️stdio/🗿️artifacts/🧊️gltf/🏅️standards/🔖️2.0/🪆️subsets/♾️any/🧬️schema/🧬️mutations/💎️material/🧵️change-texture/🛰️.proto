@@ -1,0 +1,13 @@
+// change-material-texture mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+enum GltfMaterialTextureSlotValue { GLTF_MATERIAL_TEXTURE_SLOT_VALUE_BASE_COLOR = 0; GLTF_MATERIAL_TEXTURE_SLOT_VALUE_METALLIC_ROUGHNESS = 1; GLTF_MATERIAL_TEXTURE_SLOT_VALUE_NORMAL = 2; GLTF_MATERIAL_TEXTURE_SLOT_VALUE_OCCLUSION = 3; GLTF_MATERIAL_TEXTURE_SLOT_VALUE_EMISSIVE = 4; }
+message GltfTextureBindingV1 { uint64 index = 1; uint64 tex_coord = 2; }
+message GltfChangeMaterialTexturePayloadV1 {
+  uint64 material = 1;
+  GltfMaterialTextureSlotValue slot = 2;
+  optional GltfTextureBindingV1 binding = 3;
+  bool prune = 4;
+  bool restoring = 5;
+}
+message GltfChangeMaterialTextureMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

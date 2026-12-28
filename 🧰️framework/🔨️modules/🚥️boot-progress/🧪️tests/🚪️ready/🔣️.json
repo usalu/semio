@@ -1,0 +1,17 @@
+[
+  {
+    "tag": "link",
+    "rel": "stylesheet",
+    "fails": true
+  },
+  {
+    "tag": "link",
+    "rel": "icon",
+    "fails": false
+  },
+  {
+    "tag": "script",
+    "rel": "",
+    "fails": true
+  }
+]

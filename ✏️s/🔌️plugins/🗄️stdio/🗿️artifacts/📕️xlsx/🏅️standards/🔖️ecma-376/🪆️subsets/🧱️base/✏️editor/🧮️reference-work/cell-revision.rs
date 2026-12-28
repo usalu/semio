@@ -74,7 +74,6 @@ impl CellRevisionOutput<'_>{
         if !self.published{return Err(ValueError::invariant("cell revision result is not published"))}let read=self.input.current(cx)?;let stream=self.result.as_ref().map_err(|error|ValueError::invariant(*error))?;
         let original=self.input.preview.original_creation_preview(read,self.input.generation,self.input.revision,self.input.owner,cx)?;
         let (worksheet,_)=original.inverse_source(read.snapshot()).map_err(ValueError::invariant)?;
-        if std::ptr::from_ref(worksheet) as usize!=self.input.witness.worksheet{return Err(ValueError::invariant("cell revision worksheet identity changed"))}
         let (root,staged)=self.input.proof.cell_revision_tree().ok_or_else(||ValueError::invariant("cell revision tree changed"))?;
         let XmlNode::Element{children,..}=root else{return Err(ValueError::invariant("cell revision root changed"))};
         let data=children.get(self.input.path[0]).ok_or_else(||ValueError::invariant("cell revision data changed"))?;

@@ -8,10 +8,13 @@ import map from "../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/
 import terrain from "../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌍️gis/🧬️schema/🏔️terrain.json" with { type: "json" };
 import gis from "./🧫️fixtures/gis.json" with { type: "json" };
 import { relative } from "node:path";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import { declaredEnginesV1 } from "../../../⚙️engine/🧭️omission/🟦️.ts";
 import { distributionChunkName, distributionLayoutForModeV1 } from "../../🟦️.ts";
 import { frameworkOsViteArtifactPathsV1 } from "../../../🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
-import { frameworkOsEngineDeliveriesV1 } from "../../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
-import { distributionArtifactInputsV1, distributionEngineModulesV1, siteEngineEnvironmentV1 } from "../🟦️.ts";
+import { frameworkOsDistributionEngineOwnersV1, frameworkOsEngineDeliveriesV1 } from "../../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { distributionArtifactInputsV1, distributionGraphEngineSelectionV1, distributionEngineModulesV1, siteEngineEnvironmentV1 } from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 
 test("site engine selection reaches distribution inputs while explicit and undeclared settings remain intact", () => {
@@ -37,6 +40,67 @@ test("a distribution build requests exactly the engines it ships", () => {
     expect(requested.includes(paths.flow), row.id).toBe(row.flow);
     expect(requested, row.id).toContain(paths.fonts);
   }
+});
+
+test("Graph is required exactly when selected or undeclared", () => {
+ const db = new Database(":memory:");
+ try {
+  const engines = frameworkOsEngineDeliveriesV1("/products", {version:1,mode:"release",facet:"distribution"});
+  const graph = engines.find(row => row.id === "graph")!;
+  for (const row of fixture.builds) {
+   const env: Readonly<Record<string, string | undefined>> = row.environment;
+   const oracle = db.query("select ?1 is null or instr(',' || ?1 || ',', ',graph,') > 0 as graph").get(env.SEMIO_SITE_ENGINES ?? null) as {graph:number};
+   const actual = distributionArtifactInputsV1("/products", "release", env, []).some(item => item.path === graph.request.path);
+   expect(actual, row.id).toBe(Boolean(oracle.graph));
+  }
+ } finally { db.close(); }
+});
+
+test("the authored Lowpoly site drives both producer scope and target environment", () => {
+ const site=JSON.parse(readFileSync("✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🌐️site/🔣️.json","utf8"));
+ const selection=distributionGraphEngineSelectionV1(site);
+ expect(selection.selected).toEqual(["surface"]);
+ expect(selection.environment).toEqual({SEMIO_SITE_ENGINES:"surface"});
+ const deliveries=frameworkOsEngineDeliveriesV1("/products",{version:1,mode:"release",facet:"renderer"});
+ const owners=frameworkOsDistributionEngineOwnersV1([],selection.selected);
+ const inputs=distributionArtifactInputsV1("/products","release",selection.environment,[]);
+ expect(deliveries.filter(row=>owners.includes(row.sourceOwner)).map(row=>row.id)).toEqual(["surface"]);
+ expect(deliveries.filter(row=>inputs.some(input=>input.path===row.request.path)).map(row=>row.id)).toEqual(["surface"]);
+ const general=distributionGraphEngineSelectionV1(undefined);
+ expect(general.selected).toBeUndefined();expect(general.environment).toEqual({});
+});
+
+test("distribution producer graph follows the same declared engine roster", () => {
+ const graph=frameworkOsEngineDeliveriesV1("/products",{version:1,mode:"release",facet:"renderer"}).find(row=>row.id==="graph")!;
+ for(const row of fixture.builds){
+  const selected=declaredEnginesV1(row.environment), expected=selected===undefined||selected.includes("graph");
+  expect(frameworkOsDistributionEngineOwnersV1([],selected).includes(graph.sourceOwner),row.id).toBe(expected);
+ }
+});
+
+test("Vite delivery selection shares descriptor policy", () => {
+ const path = new URL("../../../🏗️builder/🌐️vite/📦️release.ts", import.meta.url);
+ const tree = ts.createSourceFile(path.pathname, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+ const matches: string[] = [];
+ const visit = (node: ts.Node) => {
+  if (ts.isCallExpression(node) && node.expression.getText(tree) === "omittedEnginesV1") matches.push(node.arguments.map(arg => arg.getText(tree)).join(","));
+  ts.forEachChild(node, visit);
+ };
+ visit(tree);
+ expect(matches).toEqual(["declaredEnginesV1(process.env) ?? options.engines"]);
+});
+
+test("the actual Forms config leaves preview engine selection to the environment", () => {
+ const path = "✏️s/🧑‍💻dev/🎭️variants/📋️forms/🏗️builder/🌐️vite/🟦️.ts";
+ const tree = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+ const args: ts.ObjectLiteralExpression[] = [];
+ const visit = (node: ts.Node) => {
+  if (ts.isCallExpression(node) && node.expression.getText(tree) === "createFrameworkOsDevConfig" && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])) args.push(node.arguments[0]);
+  ts.forEachChild(node, visit);
+ };
+ visit(tree);
+ expect(args).toHaveLength(1);
+ expect(args[0]!.properties.some(property => ts.isSpreadAssignment(property) || ("name" in property && property.name?.getText(tree) === "engines"))).toBe(false);
 });
 
 test("every engine package, shipped or stubbed, stands where the bundle layout names a chunk", () => {

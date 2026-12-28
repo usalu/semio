@@ -1,0 +1,19 @@
+{
+  "marker": "none",
+  "visibleMarkerCount": 0,
+  "categories": [
+    "North",
+    "West",
+    "South"
+  ],
+  "categoryFree": [
+    {
+      "marker": "none",
+      "visibleMarkerCount": 0
+    },
+    {
+      "marker": "circle",
+      "visibleMarkerCount": 3
+    }
+  ]
+}

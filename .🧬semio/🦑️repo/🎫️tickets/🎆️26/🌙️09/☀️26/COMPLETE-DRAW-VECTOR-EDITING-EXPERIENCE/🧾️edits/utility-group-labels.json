@@ -1,0 +1,121 @@
+{
+ "plan": "coordinator: an app publishes localized names for its utility groups, the host shows them, a missing one fails the build",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🧬️app-definition/🦀️.rs",
+   "find": "    pub terminology_breadcrumbs: std::collections::BTreeMap<String, Vec<LocalizedLabel>>,\n",
+   "replace": "    pub terminology_breadcrumbs: std::collections::BTreeMap<String, Vec<LocalizedLabel>>,\n    /// 🧰️ The localized name of every utility group this app declares.\n    #[serde(default)]\n    #[value(default)]\n    pub utility_groups: std::collections::BTreeMap<String, LocalizedLabel>,\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🦀️.rs",
+   "find": "    terminology_breadcrumbs: BTreeMap<String, Vec<LocalizedLabel>>,\n",
+   "replace": "    terminology_breadcrumbs: BTreeMap<String, Vec<LocalizedLabel>>,\n    utility_groups: BTreeMap<String, LocalizedLabel>,\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🧱️builder-identity-and-modes/🦀️.rs",
+   "find": "            terminology_breadcrumbs: BTreeMap::new(),\n",
+   "replace": "            terminology_breadcrumbs: BTreeMap::new(),\n            utility_groups: BTreeMap::new(),\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs",
+   "find": "            terminology_breadcrumbs: self.terminology_breadcrumbs,\n",
+   "replace": "            terminology_breadcrumbs: self.terminology_breadcrumbs,\n            utility_groups: self.utility_groups,\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs",
+   "find": "        if !(!self.window_kinds.is_empty()) {\n",
+   "replace": "        if !self.utility_groups.is_empty() {\n            if let Some(group) = self.utilities.iter().filter_map(|utility| utility.group.as_ref()).find(|group| !self.utility_groups.contains_key(group.as_str())) {\n                return Err(PluginAssemblyError::new(\"app-definition.invalid\", format!(\"app {} names utility groups but not the group {}\", self.id, group)));\n            }\n        }\n        if !(!self.window_kinds.is_empty()) {\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🎬️actions-commands-and-tools/🦀️.rs",
+   "find": "    /// 🧰️ Declares an interactive utility this app exposes",
+   "replace": "    /// 🧰️ Names a utility group in every language; an app that names one has to name all it uses.\n    pub async fn utility_group(mut self, id: impl Into<String>, label: impl Into<LocalizedLabel>) -> Self {\n        self.utility_groups.insert(id.into(), label.into());\n        self\n    }\n\n    /// 🧰️ Declares an interactive utility this app exposes"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🎭️surface/🦀️.rs",
+   "find": "    utility(utility: UtilityDefinition),\n",
+   "replace": "    utility(utility: UtilityDefinition),\n    utility_group(id: impl Into<String>, label: impl Into<LocalizedLabel>),\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧰️testkit/🦀️.rs",
+   "find": "        terminology_breadcrumbs: Default::default(),\n",
+   "replace": "        terminology_breadcrumbs: Default::default(),\n        utility_groups: Default::default(),\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🔬️app-router/🦀️.rs",
+   "find": "        terminology_breadcrumbs: Default::default(),\n",
+   "replace": "        terminology_breadcrumbs: Default::default(),\n        utility_groups: Default::default(),\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/🖥️platform/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "            terminology_breadcrumbs: Default::default(),\n",
+   "replace": "            terminology_breadcrumbs: Default::default(),\n            utility_groups: Default::default(),\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/🖥️platform/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        terminologies: Vec::new(),\n        terminology_breadcrumbs: Default::default(),\n",
+   "replace": "        terminologies: Vec::new(),\n        terminology_breadcrumbs: Default::default(),\n        utility_groups: Default::default(),\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts",
+   "find": "terminologyBreadcrumbs: { [key in string]?: Array<unknown> },\n",
+   "replace": "terminologyBreadcrumbs: { [key in string]?: Array<unknown> },\nutilityGroups?: { [key in string]?: unknown },\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx",
+   "find": "function resolveUtilityGroupLabel(group: string, appLabelsOverlay: PluginAppLabelsOverlay): string {\n  return resolveAppLabel(appLabelsOverlay, \"group\", group, ribbonParentLabel(group) ?? group);",
+   "replace": "function resolveUtilityGroupLabel(group: string, appLabelsOverlay: PluginAppLabelsOverlay, groups: AppDefinition[\"utilityGroups\"], terminology: string, locale: string): string {\n  const declared = groups?.[group] as UtilityDefinition[\"label\"] | undefined;\n  return resolveAppLabel(appLabelsOverlay, \"group\", group, declared ? resolveManifestLabel(declared, terminology, locale) : ribbonParentLabel(group) ?? group);"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx",
+   "find": "function utilityDefinitionToSpec(utility: UtilityDefinition, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string): DerivedUtilitySpec {",
+   "replace": "function utilityDefinitionToSpec(utility: UtilityDefinition, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string, groups?: AppDefinition[\"utilityGroups\"]): DerivedUtilitySpec {"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx",
+   "find": "groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, appLabelsOverlay) : undefined,",
+   "replace": "groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, appLabelsOverlay, groups, terminology, locale) : undefined,"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx",
+   "find": "app: Pick<AppDefinition, \"utilities\" | \"controllerId\">,\n  windowKind: Pick<AppWindowKindDefinition, \"utilities\" | \"initialUtilityId\">,\n  activeUtilityId",
+   "replace": "app: Pick<AppDefinition, \"utilities\" | \"controllerId\" | \"utilityGroups\">,\n  windowKind: Pick<AppWindowKindDefinition, \"utilities\" | \"initialUtilityId\">,\n  activeUtilityId"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx",
+   "find": "utilities.map((utility) => utilityDefinitionToSpec(utility, appLabelsOverlay, terminology, locale)),",
+   "replace": "utilities.map((utility) => utilityDefinitionToSpec(utility, appLabelsOverlay, terminology, locale, app.utilityGroups)),"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(drawing_utility(\"transformMove\", LocalizedLabel::native(\"Pan\", \"Verschieben\"), \"move\", \"View\", UtilityCategory::Utilities))\n",
+   "replace": "            .utility(drawing_utility(\"transformMove\", LocalizedLabel::native(\"Pan\", \"Verschieben\"), \"move\", \"View\", UtilityCategory::Utilities))\n            .utility_group(\"Select\", LocalizedLabel::native(\"Select\", \"Auswählen\"))\n            .utility_group(\"Drawing\", LocalizedLabel::native(\"Drawing\", \"Zeichnen\"))\n            .utility_group(\"Combine\", LocalizedLabel::native(\"Combine\", \"Kombinieren\"))\n            .utility_group(\"View\", LocalizedLabel::native(\"View\", \"Ansicht\"))\n"
+  }
+ ],
+ "open": [
+  "Not compiled. AppDefinition gains a field: the generated manifest TypeScript is edited by hand here and must match what the generator writes.",
+  "Apps that name no group at all keep the shell vocabulary (ui.ribbon.parent.*); only an app that names one is held to name all.",
+  "The wgpu shell does not read the new field yet."
+ ]
+}

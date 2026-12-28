@@ -101,9 +101,16 @@ test("a redraw goes one stroke a turn and the buffer changes only when it is don
   expect(pending.has("p0")).toBe(false);
 });
 
-test("over budget the oldest layer stops being previewed, and a layer too large is refused", () => {
-  const pending = new PendingLayers(side * side * 4 * 2), stroke = paintOf(0);
-  for (const id of ["one", "two", "three"]) expect(pending.add(id, id, "pixels", { key: "k", image: painted }, stroke)).toBe(true);
-  expect(pending.drawn().map(entry => entry.id)).toEqual(["two", "three"]);
-  expect(new PendingLayers(16).add("x", "x", "pixels", { key: "k", image: painted }, stroke)).toBe(false);
+test("a full budget refuses a new layer and keeps every waiting stroke until its picture arrives", () => {
+  const pending = new PendingLayers(side * side * 4 * 2), stroke = paintOf(0), base = { key: "k", image: painted };
+  for (const id of ["one", "two"]) expect(pending.add(id, id, "pixels", base, stroke)).toBe(true);
+  expect(pending.add("three", "three", "pixels", base, stroke)).toBe(false);
+  expect(pending.add("again", "one", "pixels", base, paintOf(1))).toBe(true);
+  expect(pending.drawn().map(entry => entry.id)).toEqual(["one", "two"]);
+  for (const press of ["one", "two", "again"]) expect(pending.has(press)).toBe(true);
+  pending.settle(new Set(["two"]), () => undefined);
+  while (pending.advance(() => true)) continue;
+  expect(pending.add("three", "three", "pixels", base, stroke)).toBe(true);
+  expect(pending.drawn().map(entry => entry.id)).toEqual(["one", "three"]);
+  expect(new PendingLayers(16).add("x", "x", "pixels", base, stroke)).toBe(false);
 });

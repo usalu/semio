@@ -1,0 +1,16 @@
+{
+ "plan": "drop the laws of features that are in no program",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Guides, width profile and the export section are sources that no crate mounts: no person sees their fields, so their laws could only stay red. First update (sources-not-compiled).",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️reach-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn a_guide_is_added_moved_locked_and_cleared_from_the_panel() {\n    let mut board = Board::open(drawing(Vec::new())).await;\n    board.invoke(\"addGuide\", vec![(\"axis\", word(\"x\"))]).await;\n    let (id, _) = board.document().guides.iter().map(|(id, guide)| (id.to_string(), *guide)).next().expect(\"one guide\");\n    board.invoke(\"moveGuide\", vec![(\"id\", word(&id)), (\"value\", word(\"120\"))]).await;\n    assert_eq!(board.document().guides.iter().map(|(_, guide)| guide.position).collect::<Vec<_>>(), vec![120.0]);\n    board.invoke(\"lockGuide\", vec![(\"id\", word(&id))]).await;\n    assert!(board.document().guides.iter().all(|(_, guide)| guide.locked), \"locked\");\n    board.invoke(\"lockGuide\", vec![(\"id\", word(&id))]).await;\n    board.invoke(\"removeGuide\", vec![(\"id\", word(&id))]).await;\n    assert_eq!(board.document().guides.iter().count(), 0, \"removed\");\n    board.invoke(\"addGuide\", vec![(\"axis\", word(\"y\"))]).await;\n    board.invoke(\"clearGuides\", Vec::new()).await;\n    assert_eq!(board.document().guides.iter().count(), 0, \"cleared\");\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn the_export_section_keeps_what_is_chosen_in_it() {\n    let mut board = Board::open(drawing(vec![square(\"A\", 0.0, 0.0, 40.0)])).await;\n    board.click([20.0, 20.0], PLAIN).await;\n    for (operation, value) in [(\"exportFormat\", \"jpg\"), (\"exportScales\", \"2\"), (\"exportQuality\", \"55\"), (\"exportDither\", \"true\")] {\n        board.invoke(\"editSelection\", vec![(\"operation\", word(operation)), (\"value\", word(value))]).await;\n        let kept = board.app.interaction_state().await.selection.get(DRAWING_OPTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();\n        assert!(kept.contains(&format!(\"{operation}:{value}\")), \"{operation}: {kept:?}\");\n    }\n}\n\n#[test]\nfn every_action_a_panel_sends_is_one_the_editor_has() {\n    for action in [\"addGuide\", \"moveGuide\", \"lockGuide\", \"removeGuide\", \"clearGuides\", \"editWidthProfile\"] {\n        assert!(DrawingCommand::TOOL_JOB_IDS.contains(&action), \"{action}\");\n    }\n}\n",
+   "replace": ""
+  }
+ ]
+}

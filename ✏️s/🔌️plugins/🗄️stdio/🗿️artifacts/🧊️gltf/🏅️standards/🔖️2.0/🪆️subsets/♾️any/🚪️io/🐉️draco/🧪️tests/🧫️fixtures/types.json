@@ -1,0 +1,50 @@
+{
+ "accessor": {
+  "componentType": 5121,
+  "normalized": true,
+  "type": "VEC4"
+ },
+ "cases": [
+  {
+   "name": "UInt8",
+   "draco": "RFJBQ08CAgEAAAACBAEAAQICAQMBAgAJAwAAAgIEAAEAAQAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAABAQAJAwEQARATASADAFCRaQAgENBvxryMCQAAAAD/AAAA",
+   "points": 4,
+   "corners": 6,
+   "ids": [
+    0,
+    1
+   ],
+   "refused": false,
+   "colours": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0.501960813999176,
+    0.20000000298023224,
+    0.4000000059604645,
+    0.6000000238418579,
+    0.800000011920929
+   ]
+  },
+  {
+   "name": "Float",
+   "draco": "RFJBQ08CAgEAAAACBAEAAQICAQMBAgAJAwAAAgkEAAEAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/gYAAP83MTD7NzMw+mpkZP83MTD8=",
+   "points": 4,
+   "corners": 6,
+   "ids": [
+    0,
+    1
+   ],
+   "refused": true,
+   "colours": []
+  }
+ ]
+}

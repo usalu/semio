@@ -91,7 +91,7 @@ fn a_fetched_glb_becomes_the_resident_world_mesh_its_url_names() {
         let terrain=infinite_world::world::step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,terrain_grant,context);
         assert!(terrain.ownership.fits(terrain_grant));
         assert!(!matches!(terrain.step,infinite_world::world::WorldTerrainMeshPublicationStep::Fault(_)));
-        Ok(terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle && step_world3d_dynamic_retirement(&mut state, context))
+        Ok(terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle && step_world3d_dynamic_retirement(&mut state, context)?)
         }).unwrap();if terminal { break; }
     }
     assert!(world3d_dynamic_retirement_terminal_is_empty(&state));
@@ -156,7 +156,7 @@ fn a_real_catalogued_glb_streams_through_the_surfaces_own_asset_lane_into_its_me
         let terrain=infinite_world::world::step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,terrain_grant,context);
         assert!(terrain.ownership.fits(terrain_grant));
         assert!(!matches!(terrain.step,infinite_world::world::WorldTerrainMeshPublicationStep::Fault(_)));
-        Ok(terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle && step_world3d_dynamic_retirement(&mut state, context))
+        Ok(terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle && step_world3d_dynamic_retirement(&mut state, context)?)
         }).unwrap();if terminal { break; }
     }
     assert!(world3d_dynamic_retirement_terminal_is_empty(&state));

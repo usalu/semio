@@ -47,7 +47,7 @@ fn command_page_invalid<PA: PluginApp>(runtime: &PluginRuntime<PA>, cursor: &Com
         || close_instances.contains(&cursor.instance)
         || page.len() > semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES
         || cursor.page_count == 0
-        || cursor.page_count as usize > semio_framework::kernel::COMMAND_MAXIMUM_PAGES
+        || cursor.page_count as usize > semio_framework::kernel::command_maximum_pages(cursor.kind)
         || cursor.command_count == 0
         || cursor.command_count as usize > semio_framework::kernel::COMMAND_BATCH_MAXIMUM_ITEMS
         || cursor.command_index >= cursor.command_count

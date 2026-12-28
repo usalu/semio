@@ -1,4 +1,5 @@
 /** 🪪 Window action panel staging and the palette redirect and keybinding rule. */
+import set from "lodash/set";
 import utilityActionPolicy from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧰️utility-action-policy/🔣️.json";
 import utilityAssignmentCases from "../../🧱️elements/🐚️Shell/🧰️utility-assignment/🧪️tests/🧫️fixtures/🔣️.json";
 import { manifestUtilitiesInitialFixture as initialWindowUtilityCases } from "@semio-tech/framework-manifest/testing/fixtures";
@@ -9,7 +10,8 @@ import Ajv2020 from "ajv/dist/2020";
 import chordKeyTokensFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/⌨️chord-key-tokens.json";
 import clipboardOrder from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-order.json";
 import clipboardCommand from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-command.json";
-import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { cleanup, fireEvent } from "@semio-tech/ui-react/test";
+import { renderInShell } from "../🐚️render-in-shell/🟦️.tsx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actionSemanticsForKind, type ActionDefinition, type AppDefinition, type AppWindowKindDefinition, createMemoryStoragePort } from "@semio-tech/framework";
 import { decodePackValue, encodePackValue, packUInt } from "@semio-tech/framework/packs";
@@ -38,10 +40,10 @@ import {
 } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 
-const testPaste = <T extends { action: string; args?: unknown }>(action: T, fragment: unknown, systemText?: string): T => {
+const testPaste = <T extends { action: string; args?: unknown }>(action: T, fragment: unknown, systemText?: string) => {
   const addressed = { ...action, commandAddress: { owner: { app: clipboardCommand.owner }, commandId: action.action } };
   const { commandAddress: _, ...result } = pasteActionWithRetainedFragment(addressed, fragment, systemText);
-  return result as T;
+  return result;
 };
 
 // 🧰️ Window Actions & Utilities Contract (WS-2): staged argument forms (P1/P2), palette redirect (P3),
@@ -92,7 +94,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
 
   it("stages both args locally, dispatches nothing until Execute, then fires exactly one merged descriptor and keeps staged values", () => {
     const onExecute = vi.fn();
-    const { container } = render(createElement(Harness, { actions: [twoArgAction], onExecute }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: [twoArgAction], onExecute }));
     fireEvent.click(rowByText(container, "Extrude…"));
     const inputs = container.querySelectorAll('input[type="number"]');
     expect(inputs).toHaveLength(2);
@@ -110,7 +112,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
   it("gates Execute on required args, but a default-satisfied required arg counts without staging", () => {
     const onExecute = vi.fn();
     const unavailable = (button: HTMLButtonElement) => [button.getAttribute("aria-disabled") === "true", button.disabled];
-    const required = render(createElement(Harness, { actions: [twoArgAction], onExecute }));
+    const required = renderInShell("en", createElement(Harness, { actions: [twoArgAction], onExecute }));
     fireEvent.click(rowByText(required.container, "Extrude…"));
     expect(unavailable(buttonByText(required.container, "Execute")), "a gated Execute stays focusable, aria-disabled").toEqual([true, false]);
     fireEvent.click(buttonByText(required.container, "Execute"));
@@ -122,7 +124,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     expect(unavailable(buttonByText(required.container, "Execute"))).toEqual([false, false]);
     cleanup();
 
-    const defaulted = render(createElement(Harness, { actions: [defaultedAction], onExecute }));
+    const defaulted = renderInShell("en", createElement(Harness, { actions: [defaultedAction], onExecute }));
     fireEvent.click(rowByText(defaulted.container, "Bevel…"));
     expect(unavailable(buttonByText(defaulted.container, "Execute"))).toEqual([false, false]);
     fireEvent.click(buttonByText(defaulted.container, "Execute"));
@@ -131,7 +133,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
 
   it("Reset restores defaults while keeping the form expanded", () => {
     const onExecute = vi.fn();
-    const { container } = render(createElement(Harness, { actions: [defaultedAction], onExecute }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: [defaultedAction], onExecute }));
     fireEvent.click(rowByText(container, "Bevel…"));
     const input = () => container.querySelector('input[type="number"]') as HTMLInputElement;
     expect(input().value).toBe("2");
@@ -144,19 +146,22 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
 
   it("a zero-arg action row fires immediately with no args object", () => {
     const onExecute = vi.fn();
-    const { container } = render(createElement(Harness, { actions: [zeroArgAction], onExecute }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: [zeroArgAction], onExecute }));
     fireEvent.click(rowByText(container, "Flatten"));
     expect(onExecute).toHaveBeenCalledTimes(1);
     expect(onExecute).toHaveBeenCalledWith({ controllerId: "c", action: "flatten" });
   });
 
-  it.each(["en", "de"] as const)("guest utility assignments preserve armed tools and window scope (%s)", (locale) => {
-    const invalid = structuredClone(utilityAssignmentCases);
-    Object.assign(invalid.cases[0]!.steps[0]!, { kind: "unknown" });
+  it.each(["en", "de"] as const)("utility selections and presses stay in the addressed window (%s)", (locale) => {
     for (const row of utilityAssignmentCases.cases) {
       let state = initialShellState({ locale: "en", plugins: [], locks: { locale, terminology: "native" }, storage: createMemoryStoragePort() });
+      const reference: Record<string, string | null> = Object.fromEntries(utilityAssignmentCases.windowIds.map(id => [id, null]));
       for (const step of row.steps) {
-        const utilityId = step.kind === "press" ? resolveAssignmentPress(state.actionPane.activeUtilityByWindowId[step.windowId], step.utilityId) : step.utilityId || null;
+        const select = "select" in step && step.select === true;
+        const toggle = step.kind === "press" && !select && reference[step.windowId] === step.utilityId;
+        set(reference, [step.windowId], toggle ? null : step.utilityId || null);
+        expect(reference, row.id).toEqual(step.expected);
+        const utilityId = step.kind === "press" ? resolveAssignmentPress(state.actionPane.activeUtilityByWindowId[step.windowId], step.utilityId, select) : step.utilityId || null;
         state = shellReducer(state, { type: "SET_ACTIVE_UTILITY", windowId: step.windowId, utilityId });
         expect(Object.fromEntries(utilityAssignmentCases.windowIds.map((window) => [window, state.actionPane.activeUtilityByWindowId[window] ?? null])), row.id).toEqual(step.expected);
       }
@@ -257,7 +262,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
 
   it("renders every row disabled when an active utility gates actions", () => {
     const onExecute = vi.fn();
-    const { container } = render(createElement(Harness, { actions: [zeroArgAction], onExecute, disabled: true }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: [zeroArgAction], onExecute, disabled: true }));
     fireEvent.click(rowByText(container, "Flatten"));
     expect(onExecute).not.toHaveBeenCalled();
   });
@@ -266,7 +271,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const actions = utilityActionPolicy.actions.map((id) => ({ id, label: { native: { en: id, de: id }, reuse: { en: id, de: id } }, iconId: "box", semantics: actionSemanticsForKind(id === "exportDocument" ? "view" : "mutation"), kind: id === "exportDocument" ? "view" : "mutation", inPalette: true, args: [] })) as ActionDefinition[];
     const windowKind = { id: utilityActionPolicy.windowKind, actions } as unknown as AppWindowKindDefinition;
     const execute = vi.fn();
-    const { container, rerender } = render(createElement("div"));
+    const { container, rerender } = renderInShell("en", createElement("div"));
     for (const policy of [...utilityActionPolicy.utilities, { id: "foreign-modal-tool", allowsActionsWhileActive: false }]) {
       const app = { controllerId: "policy-controller", windowKinds: [windowKind], utilities: [policy] } as unknown as AppDefinition;
       const before = execute.mock.calls.length;
@@ -284,7 +289,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const app = { controllerId: "c", windowKinds: [windowKind], utilities: [] } as unknown as AppDefinition;
     const execute = vi.fn();
     const node = windowActionPaneNode(app, windowKind, "space-1::s.stdio.window.snapshot-details", { expandedByWindowId: {}, stagedArgsByKey: {}, activeUtilityByWindowId: {} }, execute, vi.fn(), undefined, "native", "en");
-    const { container } = render(createElement("div", null, node));
+    const { container } = renderInShell("en", createElement("div", null, node));
     fireEvent.click(rowByText(container, "Set Value"));
     expect(execute).toHaveBeenCalledTimes(1);
     const dispatched = execute.mock.calls[0]![0];
@@ -299,7 +304,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const transformAction: ResolvedActionDefinition = { id: "move", label: "Move", iconId: "move", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, category: "transform", args: [] };
     const historyAction: ResolvedActionDefinition = { id: "undo", label: "Undo", iconId: "undo", semantics: actionSemanticsForKind("history"), kind: "history", inPalette: true, args: [] };
     const uncategorizedAction: ResolvedActionDefinition = { id: "flatten2", label: "Flatten2", iconId: "box", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, args: [] };
-    const { container } = render(createElement(Harness, { actions: [createAction, transformAction, historyAction, uncategorizedAction], onExecute: vi.fn() }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: [createAction, transformAction, historyAction, uncategorizedAction], onExecute: vi.fn() }));
     const textOf = (text: string) => [...container.querySelectorAll("*")].some((el) => el.textContent?.trim() === text && el.children.length === 0);
     expect(textOf("Create")).toBe(true);
     expect(textOf("Transform")).toBe(true);
@@ -316,7 +321,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const app = { controllerId: "c", windowKinds: [windowKind], utilities: [] } as unknown as AppDefinition;
     const node = windowActionPaneNode(app, windowKind, "main", { expandedByWindowId: {}, stagedArgsByKey: {}, activeUtilityByWindowId: {} }, vi.fn(), vi.fn());
     if (node === undefined) return [];
-    return [...render(createElement("div", null, node)).container.querySelectorAll('[id^="action."]')].map((row) => row.id);
+    return [...renderInShell("en", createElement("div", null, node)).container.querySelectorAll('[id^="action."]')].map((row) => row.id);
   };
 
   it("a 32-row rail scrolls its own band and keeps the staged-argument form inside it", () => {
@@ -345,7 +350,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
             ]
           : [],
     }));
-    const { container } = render(createElement(Harness, { actions: rows, onExecute: vi.fn() }));
+    const { container } = renderInShell("en", createElement(Harness, { actions: rows, onExecute: vi.fn() }));
     const pane = container.querySelector('[data-slot="window-action-pane"]');
     expect(pane).toBeTruthy();
     const paneClass = pane!.className;

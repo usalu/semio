@@ -1,0 +1,40 @@
+{
+ "plan": "🛤️lane-starvation.md",
+ "owner": "OS shell: plugin runtime",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. A queued lower mailbox lane is passed over at most four times",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🟦️.ts",
+   "find": " * ## causal order (`MailboxEnvelope.order`, INPUT-CAUSALITY-LEDGER §2 B, law L2)",
+   "replace": " * ## bounded bypass\n * Lanes decide the order, but never for ever: a queued lower lane is passed over at most {@link MAILBOX_LANE_BYPASS_LIMIT}\n * times, then `popNext` serves its head. A stream of higher-lane work therefore cannot starve a queued job step.\n *\n * ## causal order (`MailboxEnvelope.order`, INPUT-CAUSALITY-LEDGER §2 B, law L2)"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🟦️.ts",
+   "find": "function laneRank(lane: Lane): number {",
+   "replace": "/** ⚖️ How often a queued lower lane is passed over before its head is served. */\nexport const MAILBOX_LANE_BYPASS_LIMIT = 4;\n\nfunction laneRank(lane: Lane): number {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🟦️.ts",
+   "find": "export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {\n  const lanes: MailboxEnvelope<T>[][] = MAILBOX_LANE_ORDER.map(() => []);\n",
+   "replace": "export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {\n  const lanes: MailboxEnvelope<T>[][] = MAILBOX_LANE_ORDER.map(() => []);\n  const passed = MAILBOX_LANE_ORDER.map(() => 0);\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🟦️.ts",
+   "find": "    popNext(): MailboxEnvelope<T> | undefined {\n      for (const lane of lanes) {\n        if (lane.length > 0) {\n          len -= 1;\n          return lane.shift();\n        }\n      }\n      return undefined;\n    },\n",
+   "replace": "    popNext(): MailboxEnvelope<T> | undefined {\n      const due = lanes.findIndex((lane, rank) => lane.length > 0 && passed[rank]! >= MAILBOX_LANE_BYPASS_LIMIT);\n      const served = due === -1 ? lanes.findIndex((lane) => lane.length > 0) : due;\n      if (served === -1) return undefined;\n      lanes.forEach((lane, rank) => {\n        passed[rank] = lane.length === 0 || rank === served ? 0 : rank > served ? passed[rank]! + 1 : passed[rank]!;\n      });\n      len -= 1;\n      return lanes[served]!.shift();\n    },\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/🎭️actor/📬️mailbox/🧪️tests/🧪️createboundedmailbox/🟦️.ts",
+   "find": "  describe(\"createBoundedMailbox causal order (INPUT-CAUSALITY-LEDGER §2 B)\", () => {",
+   "replace": "  describe(\"createBoundedMailbox bounded bypass\", () => {\n    it(\"serves a queued lower lane after four higher ones, however long the higher stream runs\", () => {\n      const mailbox = createBoundedMailbox<string>(8);\n      mailbox.enqueue({ lane: \"Background\", payload: \"step\" });\n      const served: string[] = [];\n      for (let poll = 1; served.at(-1) !== \"step\" && poll <= 16; poll += 1) {\n        mailbox.enqueue({ lane: \"UserVisible\", payload: `poll-${poll}` });\n        served.push(mailbox.popNext()!.payload);\n      }\n      expect(served).toEqual([\"poll-1\", \"poll-2\", \"poll-3\", \"poll-4\", \"step\"]);\n      expect(mailbox.popNext()?.payload).toBe(\"poll-5\");\n    });\n  });\n\n  describe(\"createBoundedMailbox causal order (INPUT-CAUSALITY-LEDGER §2 B)\", () => {"
+  }
+ ]
+}

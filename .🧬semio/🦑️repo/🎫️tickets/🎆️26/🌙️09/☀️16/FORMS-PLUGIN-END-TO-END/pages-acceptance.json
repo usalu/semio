@@ -1,0 +1,34 @@
+[
+  {
+    "name": "stages the exact site accepted by the preview",
+    "verification": "pass"
+  },
+  {
+    "name": "leaves Pages clean if browser acceptance fails",
+    "verification": "fail"
+  },
+  {
+    "name": "leaves Pages clean if acceptance is cancelled",
+    "verification": "cancel"
+  },
+  {
+    "name": "refuses a package that changes after the preview",
+    "verification": "changed"
+  },
+  {
+    "name": "leaves Pages byte-identical after a late native refusal",
+    "verification": "native-fail"
+  },
+  {
+    "name": "refuses a package changed during the native gate",
+    "verification": "native-changed"
+  },
+  {
+    "name": "leaves Pages clean if the native gate is cancelled",
+    "verification": "native-cancel"
+  },
+  {
+    "name": "waits for the native run file after acceptance and preserves checkout on refusal",
+    "verification": "native-file-fail"
+  }
+]

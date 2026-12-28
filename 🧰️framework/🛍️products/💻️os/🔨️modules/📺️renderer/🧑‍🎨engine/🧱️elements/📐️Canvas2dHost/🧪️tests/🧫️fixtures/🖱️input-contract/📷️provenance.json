@@ -1,1 +1,17 @@
-{"initial":"tick","wheel":"gesture","revision":"tick"}
+{
+  "initial": "tick",
+  "wheel": "gesture",
+  "revision": "tick",
+  "activityCases": [
+    {
+      "name": "undeclared",
+      "allowed": false,
+      "publications": 0
+    },
+    {
+      "name": "owned-view",
+      "allowed": true,
+      "publications": 2
+    }
+  ]
+}

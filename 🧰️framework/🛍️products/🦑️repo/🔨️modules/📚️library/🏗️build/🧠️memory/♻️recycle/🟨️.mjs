@@ -37,7 +37,7 @@ export function sliceRecycleEnvironmentV1(state,policy=SLICE_RECYCLE_POLICY_V1,h
 export function sliceRecycleCarriedV1(environment=process.env,policy=SLICE_RECYCLE_POLICY_V1){
  let value;try{value=JSON.parse(environment[policy.stateEnvironment]??"null");}catch{value=null;}
  const state=value!==null&&typeof value==="object"?value:{};
- return Object.freeze({recycles:count(state.recycles),round:count(state.round),passes:count(state.passes),owners:count(state.owners),heapMegabytes:count(state.heapMegabytes),limitMegabytes:count(state.limitMegabytes)});
+ return Object.freeze({recycles:count(state.recycles),round:count(state.round),passes:count(state.passes),owners:count(state.owners),heapMegabytes:count(state.heapMegabytes),limitMegabytes:count(state.limitMegabytes),...state.inventoryHandedOver===true?{inventoryHandedOver:true}:{}});
 }
 
 /** ⚖️ Whether a worker with `heapBytes` of live heap hands the read over now: never without a threshold in its environment, never after the maximum number of recycles, never when the fresh worker of a recycled read is not smaller than the one it replaced (`futileBasisPoints`: its heap is a live set that another handover would only rebuild), and, below the ceiling, only when the next pass observes at least the declared share of the owners again (`evicted` of `kept` plus `evicted`), because a handover discards everything the worker verified and a fresh worker starts with a cold inventory of the tree.
@@ -68,7 +68,7 @@ export const sliceFootprintBytesV1=({heapUsed,external})=>heapUsed+external;
 /** 🤝 The error that ends a worker at a pass boundary: both texts, the counters the next worker continues from. */
 export function sliceRecycleErrorV1({decision,round,passes,owners,carried=sliceRecycleCarriedV1()},policy=SLICE_RECYCLE_POLICY_V1){
  const fields={heap:decision.heapMegabytes,limit:decision.limitMegabytes,round,recycles:decision.recycles,maximum:policy.maximumRecycles},render=template=>template.replace(/\{([a-z]+)\}/gu,(_token,name)=>String(fields[name]??""));
- const state=Object.freeze({recycles:decision.recycles,round,passes:carried.passes+passes,owners,heapMegabytes:decision.heapMegabytes,limitMegabytes:decision.limitMegabytes});
+ const state=Object.freeze({recycles:decision.recycles,round,passes:carried.passes+passes,owners,heapMegabytes:decision.heapMegabytes,limitMegabytes:decision.limitMegabytes,...carried.inventoryHandedOver===true?{inventoryHandedOver:true}:{}});
  return Object.assign(Error(render(MESSAGES_V1.en)+"\n"+render(MESSAGES_V1.de)),{code:"SEMIO_SLICE_RECYCLE",recycle:state});
 }
 

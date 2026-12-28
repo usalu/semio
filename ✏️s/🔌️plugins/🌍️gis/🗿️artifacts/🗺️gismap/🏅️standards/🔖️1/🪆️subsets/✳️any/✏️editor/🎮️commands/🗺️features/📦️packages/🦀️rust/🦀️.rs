@@ -22,3 +22,5 @@ pub mod editor { pub mod gis2d { pub use crate::geometry; } }
 pub mod geometry;
 #[path = "../../🦀️.rs"]
 pub mod features;
+#[path = "../../../🎨️attributes/🦀️.rs"]
+pub mod attributes;

@@ -172,7 +172,7 @@ for (const row of [
     hook.result.current.releaseEngagement(pointer(75));
   });
   const selected = vi.fn();
-  const shortcut = runAfterGestureLanesV1(async () => { selected(); });
+  const shortcut = runAfterGestureLanesV1(core.hostRef, async () => { selected(); });
   try {
     await Promise.resolve();
     expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));

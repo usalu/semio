@@ -17,6 +17,7 @@ pub struct ScaleSelection {
     pub vertex_ids: Vec<u32>,
     pub pivot: [f32; 3],
     pub factor: [f32; 3],
+    pub frame: [f32; 4],
     /// 🕸️ The mesh topology the vertex ids were named on ([`semio_s_artifact_lowpoly_lowpoly_model::snapshot::mesh_topology_id`]).
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub topology: Option<String>,
@@ -25,13 +26,13 @@ pub struct ScaleSelection {
 impl ScaleSelection {
     /// 🧲️ The motion this leaf applies to the vertices it names.
     pub fn motion(&self) -> LowpolySelectionMotion {
-        LowpolySelectionMotion::Stretch { pivot: self.pivot, factor: self.factor }
+        LowpolySelectionMotion::Stretch { pivot: self.pivot, factor: self.factor, frame: self.frame }
     }
 
     /// 🧪️ The payload's own invariant, independent of any document: every vertex named once, a finite pivot and every
     /// factor positive and finite.
     pub fn invariant_violation(&self) -> Option<String> {
-        let clean = self.pivot.iter().all(|value| value.is_finite()) && self.factor.iter().all(|value| value.is_finite() && *value > 0.0);
+        let clean = self.pivot.iter().all(|value| value.is_finite()) && semio_s_artifact_lowpoly_lowpoly_model_diff::lowpoly_oriented_scale_linear(self.factor, self.frame, false).is_some();
         semio_s_artifact_lowpoly_lowpoly_model_diff::lowpoly_selection_vertex_violation(&self.vertex_ids).or_else(|| (!clean).then(|| "The pivot must be finite and every factor positive and finite.".into()))
     }
 }

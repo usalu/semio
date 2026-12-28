@@ -49,7 +49,9 @@ impl ArtifactCommandWork<EditorApp<CadPlayApp>> for CadImportPickerWork {
         if !RawMediaIntent::issue(loan, cad_import_target_words(pane), ORIGINAL_MEDIA_COMMAND_KIND, CAD_IMPORT_MAXIMUM_BYTES, &mut original, cx)? {
             return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
         }
-        let args = issue_args(original.as_ref().expect("an admitted CAD picker has a typed intent"), cx)?.ok_or_else(|| Fault::from("the CAD picker exhausted its reserved emission grant"))?;
+        let Some(args) = issue_args(original.as_ref().expect("an admitted CAD picker has a typed intent"), cx)? else {
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
+        };
         let accept = cad_import_accept();
         let import_action = "import-media".to_owned();
         let lexical = accept.capacity() + import_action.capacity();

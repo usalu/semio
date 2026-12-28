@@ -7,12 +7,12 @@ import {dirname,join,sep} from "node:path";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
 import {expandRemoteExecutionRootV1,validateRemoteExecutionRustcActionV1} from "../../../🧱️actions/🟦️.ts";
-import {linkRootArgumentsV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts";
 import {PATH_NEUTRAL_FLAGS_V1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts";
 import {buildOffloadActionV1,offloadRustcCommandV1,offloadPlatformV1,offloadFrontEndArgumentsV1} from "../../📜️action/🟦️.ts";
 import {planOffloadV1,type OffloadPlanV1} from "../../🗺️paths/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadActionSecondsV1,offloadCrateTypeRefusalV1,offloadPeakMegabytesV1} from "../../📐️policy/🟦️.ts";
 import {testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
+import {compileLocallyV1} from "../🏠️local-compile/🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const policy=OFFLOAD_POLICY_V1,mark=policy.root.placeholder,scratch:string[]=[];
@@ -91,9 +91,9 @@ const unitArguments=(root:string,target:string):string[]=>[...common(root,"t",ta
 
 function local(root:string,target:string):string{
  mkdirSync(join(root,"out"),{recursive:true});
- const dependency=spawnSync(rustc,common(root,"d",target,"lib","abc123"),{cwd:root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(root,"d"))});
+ const dependency=compileLocallyV1({rustc,args:common(root,"d",target,"lib","abc123"),cwd:root,neutral:join(root,".."),environment:testRustEnvironmentV1(environmentOf(root,"d"))});
  if(dependency.status!==0)throw Error(dependency.stderr);
- const args=unitArguments(root,target),result=spawnSync(rustc,[...args,...linkRootArgumentsV1(args,join(root,"out"))],{cwd:root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(root,"t"))});
+ const args=unitArguments(root,target),result=compileLocallyV1({rustc,args:args,cwd:root,neutral:join(root,".."),environment:testRustEnvironmentV1(environmentOf(root,"t"))});
  if(result.status!==0)throw Error(result.stderr);
  return join(root,"out");
 }

@@ -1,0 +1,39 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-lowpoly-lowpoly-mut-groups"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Lowpoly groups mutation components"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[[test]]
+name = "lowpoly_objects_mutations"
+path = "../../🧪️tests/🦀️.rs"
+
+[dependencies]
+semio-os-kernel = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-model-diff = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust" }
+semio-framework-async-macros = { workspace = true }
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-s-artifact-lowpoly-lowpoly-mutations = { workspace = true }
+serde_json = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-mut-laws = { workspace = true }

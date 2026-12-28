@@ -14,8 +14,7 @@
       "properties": {
         "megabytes": {
           "type": "integer",
-          "minimum": 0
-        },
+          "minimum": 0, "description": "What the host gets back when the grant ends: what the grant is charged, at most what it was observed to hold plus what it has not realized yet."},
         "ageMilliseconds": {
           "type": "integer",
           "minimum": 0

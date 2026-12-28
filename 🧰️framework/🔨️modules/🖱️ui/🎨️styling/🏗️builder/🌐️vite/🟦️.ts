@@ -9,6 +9,7 @@ import type {
   OwnedBuildConfig,
   OwnedBuildMiddleware,
   OwnedBuildPlugin,
+  OwnedBuildServer,
 } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 import { parseTileProxyAssetSpecV1 } from "../../../../🖼️assets/📦️packages/🟦️typescript/🗺️tile-proxy/🟦️.ts";
 import type { AssetDeliveryDeclarationV1, AssetDeliveryProviderV1 } from "../../../../🖼️assets/📦️packages/🟦️typescript/🔍️resolver/🧭️dispatch/🟦️.ts";
@@ -116,6 +117,26 @@ function createStaticDirMiddleware(repoRoot: string, spec: StaticDirectoryAssetS
   };
 }
 
+const staticPrewarmRoots = new WeakMap<NonNullable<OwnedBuildServer["httpServer"]>, Set<string>>();
+
+/** 🔔️ Prewarms each mounted directory once after its HTTP server starts listening. */
+function prewarmStaticRootOnListen(server: OwnedBuildServer["httpServer"], root: string): void {
+  if (!server) return;
+  const pending = staticPrewarmRoots.get(server);
+  if (pending) {
+    pending.add(root);
+    return;
+  }
+  const roots = new Set([root]);
+  staticPrewarmRoots.set(server, roots);
+  server.once("listening", () => {
+    staticPrewarmRoots.delete(server);
+    for (const directory of roots) {
+      if (existsSync(directory)) void gzipPrewarmV1(directory).catch(() => undefined);
+    }
+  });
+}
+
 /** 🖼️ Generic dev/build Vite plugin pair for one `static-dir` asset spec: serves and copies
  * `spec.root` at `spec.route` — replaces the previous `cadFixtureVitePlugin`/`infiniteFixtureVitePlugin`
  * pair (byte-identical serving logic, now route/root-driven instead of hardcoded per fixture tree). */
@@ -131,7 +152,7 @@ export function staticDirVitePlugin(repoRoot: string, spec: StaticDirectoryAsset
       enforce: "pre",
       configureServer(server) {
         server.middlewares.use(serveFixture);
-        server.httpServer?.once("listening", () => { if (existsSync(fixtureRoot)) void gzipPrewarmV1(fixtureRoot).catch(() => undefined); });
+        prewarmStaticRootOnListen(server.httpServer, fixtureRoot);
       },
       configurePreviewServer(server) {
         server.middlewares.use(serveFixture);

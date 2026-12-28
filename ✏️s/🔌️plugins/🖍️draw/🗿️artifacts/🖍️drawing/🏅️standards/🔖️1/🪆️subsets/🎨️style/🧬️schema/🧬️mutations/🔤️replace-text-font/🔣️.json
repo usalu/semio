@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧬️schema/🧬️mutations/🔤️replace-text-font",
+  "semanticKind": "replace-text-font",
+  "displayName": "Replace Text Font",
+  "emoji": "🔤️",
+  "aggregateVariant": "ReplaceTextFont",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-text-font",
+  "binaryTag": 35,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

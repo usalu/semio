@@ -1,7 +1,70 @@
 {
-  "camera": { "x": 40, "y": -20, "zoom": 2 },
-  "surface": [100, 50, 240, 160],
-  "down": [160, 90],
-  "up": [200, 60],
-  "expected": { "x": 20, "y": -5, "zoom": 2 }
+  "camera": {
+    "x": 40,
+    "y": -20,
+    "zoom": 2
+  },
+  "surface": [
+    100,
+    50,
+    240,
+    160
+  ],
+  "down": [
+    160,
+    90
+  ],
+  "up": [
+    200,
+    60
+  ],
+  "expected": {
+    "x": 20,
+    "y": -5,
+    "zoom": 2
+  },
+  "focus": [
+    {
+      "name": "a focused button keeps Space",
+      "inside": true,
+      "markup": "<button type=\"button\">Apply</button>",
+      "pans": false
+    },
+    {
+      "name": "a focused menu item keeps Space",
+      "inside": false,
+      "markup": "<div role=\"menu\"><div role=\"menuitem\" tabindex=\"0\">Undo</div></div>",
+      "pans": false
+    },
+    {
+      "name": "a text field keeps Space",
+      "inside": false,
+      "markup": "<input type=\"text\">",
+      "pans": false
+    },
+    {
+      "name": "text typed on the canvas keeps Space",
+      "inside": true,
+      "markup": "<textarea></textarea>",
+      "pans": false
+    },
+    {
+      "name": "an editable caption on the canvas keeps Space",
+      "inside": true,
+      "markup": "<div contenteditable=\"true\" tabindex=\"0\">a</div>",
+      "pans": false
+    },
+    {
+      "name": "a button in a dialog keeps Space",
+      "inside": false,
+      "markup": "<div role=\"dialog\"><button type=\"button\">Close</button></div>",
+      "pans": false
+    },
+    {
+      "name": "the canvas itself pans",
+      "inside": true,
+      "markup": "<div tabindex=\"0\"></div>",
+      "pans": true
+    }
+  ]
 }

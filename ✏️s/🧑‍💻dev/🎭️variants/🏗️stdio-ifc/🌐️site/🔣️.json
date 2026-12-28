@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": {
+    "en": "IFC editor",
+    "de": "IFC-Editor"
+  },
+  "purpose": {
+    "en": "Open, edit and save IFC 4.3 models in your browser.",
+    "de": "IFC-4.3-Modelle im Browser öffnen, bearbeiten und speichern."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [],
+  "editors": [
+    {
+      "variant": "stdio-ifc-4x3",
+      "name": {
+        "en": "IFC 4.3",
+        "de": "IFC 4.3"
+      },
+      "purpose": {
+        "en": "Edit building and infrastructure model entities and save an IFC file.",
+        "de": "Gebäude- und Infrastrukturmodelle bearbeiten und als IFC-Datei speichern."
+      },
+      "picture": "ifc.svg"
+    }
+  ],
+  "staticLocalStorage": true
+}

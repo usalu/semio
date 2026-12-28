@@ -42,7 +42,7 @@ describe("👆️ browser cursor presentation", () => {
     const received: string[] = [];
     const transport = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
       worker,
-      boot: {
+      boot: { extensionStoreConfigured: false,
         bindingsModuleUrl: "renderer.js",
         bindingsWasmUrl: "renderer_bg.wasm",
         canvas: {} as OffscreenCanvas,

@@ -1,0 +1,16 @@
+{
+ "plan": "long-pencil-strokes-keep-the-document-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Red today at 1400 samples: 'Stroke outline exceeds point budget'. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {",
+   "replace": "/// 📏️ Law: after a pencil stroke of 1 400 or 10 000 samples the document still answers a press and takes the next shape.\n#[semio_framework_async_macros::async_test]\nasync fn a_long_pencil_stroke_keeps_the_document_alive() {\n    let at = |p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + (((p / 233) * 9) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];\n    let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });\n    let drag = |[x, y]: [f64; 2], samples: Vec<[f64; 2]>| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples });\n    let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });\n    for length in [1_400usize, 10_000] {\n        eprintln!(\"[TRACE] stroke of {length} samples\");\n        let mut app = drawing_app().await;\n        let layers = app.snapshot().expect(\"initial snapshot\").layers.len();\n        let pencil = meta_with_utility(\"pencil\");\n        settled(&mut app, down(at(0)), &pencil).await;\n        let samples = (1..length).map(at).collect::<Vec<_>>();\n        for batch in samples.chunks(256) {\n            settled(&mut app, drag(batch[batch.len() - 1], batch.to_vec()), &pencil).await;\n        }\n        settled(&mut app, up(at(length - 1)), &pencil).await;\n        let select = meta_with_utility(\"selectDirect\");\n        settled(&mut app, down([760.0, 760.0]), &select).await;\n        settled(&mut app, up([760.0, 760.0]), &select).await;\n        let shape = meta_with_utility(\"shapeRect\");\n        settled(&mut app, down([100.0, 600.0]), &shape).await;\n        settled(&mut app, drag([200.0, 700.0], Vec::new()), &shape).await;\n        settled(&mut app, up([200.0, 700.0]), &shape).await;\n        assert_eq!(app.snapshot().expect(\"snapshot after the shape\").layers.len(), layers + 2, \"{length} samples: the stroke and the shape stand\");\n    }\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {"
+  }
+ ]
+}

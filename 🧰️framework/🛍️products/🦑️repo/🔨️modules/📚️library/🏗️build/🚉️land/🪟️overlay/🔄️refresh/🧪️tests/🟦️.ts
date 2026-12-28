@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {landCloneTreeV1,landUpdateTreeV1} from "../../🟦️.ts";
 import {readStageSyncManifestV1} from "../../../🎭️stage-run/🔁️change-sync/🟦️.ts";
-import {LAND_REFRESH_POLICY_V1,landExcludedPathsV1,landGateWritesV1,landPrepareRefreshV1,landRecordGateWritesV1,type LandRefreshPortsV1} from "../🟦️.ts";
+import {LAND_REFRESH_POLICY_V1,landExcludedPathsV1,landGateWritesV1,landMarkGatesV1,landPrepareRefreshV1,landRecordGateWritesV1,type LandRefreshPortsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️refresh-scenarios.json" with {type:"json"};
 
@@ -113,3 +113,48 @@ test("a journal-driven refresh of a warm overlay equals a full walk of the live 
   }finally{rmSync(directory,{recursive:true,force:true});}
  }
 },60000);
+
+const written='const {rmSync,statSync,utimesSync,writeFileSync}=require("node:fs"),at=process.env.GATE_OVERLAY+"/lib/";writeFileSync(at+"new.ts","n");const before=statSync(at+"changed.ts");writeFileSync(at+"changed.ts","GATE\\n");utimesSync(at+"changed.ts",before.atime,before.mtime);rmSync(at+"gone.ts");';
+
+for(const ending of ["cancelled","killed"] as const)test("gates that are "+ending+" leave an open record with their start, and the next refresh lists and repairs what they wrote",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"land-gated-"));
+ try{
+  const live=join(directory,"live"),overlay=join(directory,"overlay"),log:Row[]=[],notices:string[]=[],manifest=overlay+".sync.json";
+  for(const name of ["keep","changed","gone"])put(live,"lib/"+name+".ts",name+"\n",1000);
+  const first=await landPrepareRefreshV1({root:live,overlay,staged:[],warm:false},ports(log,[],notices));
+  await landCloneTreeV1(join(live,"lib"),join(overlay,"lib"));
+  first.synced("lib");first.finish(0);
+  await Bun.sleep(30);
+  const gated=landMarkGatesV1(overlay);
+  expect(readStageSyncManifestV1(manifest)?.gated).toBe(gated);
+  await Bun.sleep(30);
+  const code=written+(ending==="killed"?'process.kill(process.pid,"SIGKILL");':"");
+  const run=spawnSync(process.execPath,["-e",code],{env:{...process.env,GATE_OVERLAY:overlay},encoding:"utf8"});
+  expect(ending==="killed"?run.signal:run.status,run.stderr).toBe(ending==="killed"?"SIGKILL":0);
+  if(ending==="cancelled")expect(landRecordGateWritesV1(overlay,gated,{...ports(log,[],notices),signal:{aborted:true} as AbortSignal})).toBe(0);
+  expect(readStageSyncManifestV1(manifest)?.open).toBe(true);
+  notices.length=0;
+  const next=await landPrepareRefreshV1({root:live,overlay,staged:[],warm:true},ports(log,[],notices));
+  expect(notices[0]).toContain("progress.refresh.recovered");
+  expect(notices.at(-1)).toContain("progress.refresh.journal");
+  await next.update(join(live,"lib"),join(overlay,"lib"));
+  next.synced("lib");next.finish(0);
+  expect(files(overlay)).toEqual(files(live));
+  expect(readStageSyncManifestV1(manifest)?.gated).toBeUndefined();
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a record left open without the start of gates is a run that died in its build: the live tree is walked",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"land-ungated-"));
+ try{
+  const live=join(directory,"live"),overlay=join(directory,"overlay"),log:Row[]=[],notices:string[]=[];
+  put(live,"lib/a.ts","a\n",1000);
+  const first=await landPrepareRefreshV1({root:live,overlay,staged:[],warm:false},ports(log,[],notices));
+  await landCloneTreeV1(join(live,"lib"),join(overlay,"lib"));
+  first.synced("lib");first.finish(0);
+  notices.length=0;
+  await landPrepareRefreshV1({root:live,overlay,staged:[],warm:true},ports(log,[],notices));
+  expect(notices[0]).toContain("progress.refresh.unfinished");
+  expect(notices.at(-1)).toContain("progress.refresh.full");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

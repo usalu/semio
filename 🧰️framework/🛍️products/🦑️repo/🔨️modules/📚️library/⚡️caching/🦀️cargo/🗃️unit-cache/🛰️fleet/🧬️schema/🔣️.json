@@ -14,11 +14,12 @@
       }
     },
     "Policy": {
+      "description": "The fleet tier of this build. EN, upload gate: layout.gate is the file below layout.state in which the upload worker writes down that the fleet cache refuses this machine (`UploadGate`); a gate that cannot be read or written refuses nothing, uploading goes on, and each process says so once in English and German. uploader.deniedMaximumBackoffMilliseconds is the longest window between two probes of a refused credential (401, 403): the window starts at retryBackoffMilliseconds and doubles; 15 minutes are three times maximumBackoffMilliseconds, because a refusal does not end by itself, and as long as idleMilliseconds, so an operator who repaired the server waits one quarter of an hour at most (at once after a changed credential or after removing the gate file) while a refused machine sends at most 96 probes a day. uploader.outdatedRun is how many results in a row may be refused as outdated (422) before the machine pauses: two full pools of limits.maximumUploadJobs, so the refusals of one pool in flight at the moment of a source change do not pause a machine; its window stops growing at maximumBackoffMilliseconds because synchronizing the tree ends it. uploader.deniedJobAgeMilliseconds is how long a job waits behind a closed gate: 4 hours, half a working day to react, twice offeredMilliseconds, and a later local hit offers the unit again. uploader.deniedMaximumEntries is how many jobs wait behind a closed gate: 2048 files of spool.entryBytes are 16 MiB; offers leave first, then the oldest; the pins of their objects stay bounded by uploader.pinMaximumBytes. DE, Upload-Sperre: layout.gate ist die Datei unter layout.state, in der der Upload-Prozess festhält, dass der Flotten-Cache diesen Rechner abweist (`UploadGate`); eine nicht lesbare oder nicht schreibbare Sperre weist nichts ab, es wird weiter hochgeladen, und jeder Prozess sagt das einmal auf Englisch und Deutsch. uploader.deniedMaximumBackoffMilliseconds ist das längste Fenster zwischen zwei Versuchen mit abgewiesenen Zugangsdaten (401, 403): es beginnt bei retryBackoffMilliseconds und verdoppelt sich; 15 Minuten sind das Dreifache von maximumBackoffMilliseconds, weil eine Abweisung nicht von selbst endet, und so lang wie idleMilliseconds, sodass nach einer Reparatur am Server höchstens eine Viertelstunde vergeht (sofort nach geänderten Zugangsdaten oder gelöschter Sperrdatei) und ein abgewiesener Rechner höchstens 96 Versuche am Tag sendet. uploader.outdatedRun ist die Zahl der in Folge als veraltet abgewiesenen Ergebnisse (422), ab der der Rechner pausiert: zwei volle Gruppen von limits.maximumUploadJobs; das Fenster wächst bis maximumBackoffMilliseconds, weil ein Abgleich des Quellbaums es beendet. uploader.deniedJobAgeMilliseconds ist die Wartezeit eines Auftrags hinter geschlossener Sperre: 4 Stunden, ein halber Arbeitstag, doppelt offeredMilliseconds. uploader.deniedMaximumEntries ist die Zahl der wartenden Aufträge: 2048 Dateien zu spool.entryBytes sind 16 MiB; zuerst gehen Angebote, dann die ältesten.",
       "const": {
         "version": 1,
         "namespace": "semio.cargo.unit-cache.fleet/v1",
         "layout": { "state": "fl", "fallbacks": "fb", "spool": "up", "costs": "cost",
-          "manifests": "manifests", "down": "down", "episode": "down.episode", "probe": "down.probe", "denied": "denied", "noClaims": "noclaims", "reachable": "reachable", "uploader": "uploader.lock", "spawned": "uploader.spawned", "uploaderIdentity": "uploader.identity", "spoolRegistry": "unit-spools" },
+          "manifests": "manifests", "down": "down", "episode": "down.episode", "probe": "down.probe", "denied": "denied", "gate": "upload.gate", "noClaims": "noclaims", "reachable": "reachable", "uploader": "uploader.lock", "spawned": "uploader.spawned", "uploaderIdentity": "uploader.identity", "spoolRegistry": "unit-spools" },
         "tokens": { "cwd": "@@semio-cwd@@", "workspace": "@@semio-ws@@", "cargoHome": "@@semio-cargo-home@@", "rustupHome": "@@semio-rustup-home@@", "sysroot": "@@semio-sysroot@@" },
         "slotType": "type.semio.tech/semio.cargo.unit-cache.slot.v1",
         "worker": "semio-unit-cache",
@@ -40,10 +41,53 @@
         "fileEvents": { "description": "Background uploader file-event budget and operation costs.", "maximumPerMinute": 600, "windowMilliseconds": 60000, "costs": { "rewrite": 2, "remove": 1, "marker": 1 } },
         "limits": { "maximumEntryBytes": 1342177280, "maximumBlobBytes": 1342177280, "maximumBlobs": 64, "maximumManifestBytes": 4194304, "maximumMetadataBytes": 1024, "maximumDownloadConcurrency": 4, "maximumUploadConcurrency": 3, "maximumUploadJobs": 8, "maximumUploadBytesInFlight": 1073741824 },
         "spool": { "minimumEntries": 16384, "maximumEntries": 262144, "freeSharePercent": 1, "entryBytes": 8192, "waitMilliseconds": 30000, "boundTtlMilliseconds": 30000 },
-        "uploader": { "heartbeatMilliseconds": 2000, "staleMilliseconds": 10000, "idleMilliseconds": 900000, "pollMilliseconds": 200, "waitingPollMilliseconds": 2000, "spawnThrottleMilliseconds": 3000, "jobMilliseconds": 120000, "maximumJobAgeMilliseconds": 86400000, "retryBackoffMilliseconds": 15000, "maximumBackoffMilliseconds": 300000, "takeoverMilliseconds": 30000, "sweepMilliseconds": 5000, "registryRefreshMilliseconds": 600000, "registryRetentionMilliseconds": 3600000, "pinMaximumJobs": 16384, "pinMaximumBytes": 8589934592, "pinRefreshMilliseconds": 30000 },
+        "uploader": { "heartbeatMilliseconds": 2000, "staleMilliseconds": 10000, "idleMilliseconds": 900000, "pollMilliseconds": 200, "waitingPollMilliseconds": 2000, "spawnThrottleMilliseconds": 3000, "jobMilliseconds": 120000, "maximumJobAgeMilliseconds": 86400000, "offeredMilliseconds": 7200000, "retryBackoffMilliseconds": 15000, "maximumBackoffMilliseconds": 300000, "deniedMaximumBackoffMilliseconds": 900000, "deniedJobAgeMilliseconds": 14400000, "deniedMaximumEntries": 2048, "outdatedRun": 16, "takeoverMilliseconds": 30000, "sweepMilliseconds": 5000, "registryRefreshMilliseconds": 600000, "registryRetentionMilliseconds": 3600000, "pinMaximumJobs": 16384, "pinMaximumBytes": 8589934592, "pinRefreshMilliseconds": 30000 },
         "seed": { "namespace": "semio.cargo.unit-cache.seed-closure/v1", "directory": "seed", "localDirectory": "seed-records", "slotsFile": "slots", "usedFile": "used.log", "acDirectory": "ac", "casDirectory": "cas", "concurrency": 8, "maximumBytes": 4294967296, "maximumBlobBytes": 134217728, "maximumSlots": 32768, "maximumRecordBytes": 4194304, "deadlineMilliseconds": 180000, "progressMilliseconds": 2000, "maximumKeyAgeMilliseconds": 2592000000, "eventTailBytes": 16777216 },
         "linkedCrateTypes": ["proc-macro", "bin", "cdylib", "dylib", "staticlib"],
         "hostIndependent": { "targetPrefixes": ["wasm32-"], "crateTypes": ["lib", "rlib"], "token": "any" }
+      }
+    },
+    "UploadGateTexts": {
+      "description": "What the upload worker says about its gate, in the event journal of the lane `uploader` and on standard error.",
+      "const": {
+        "en": {
+          "denied": "upload-denied: the fleet cache refused this machine's uploads (401/403). Nothing is uploaded; one probe after {seconds} s, then in doubling windows up to {minutes} min, at once after a changed credential (or remove {path}). Waiting units are kept for {hours} h, at most {entries}.",
+          "outdated": "upload-paused: the fleet cache refused {run} results in a row as outdated (422: stale on arrival or an old output contract). One unit is tried after {seconds} s, then in doubling windows. Synchronize or update this machine.",
+          "resumed": "upload-resumed: the fleet cache accepts this machine's uploads again.",
+          "shed": "upload-shed: {count} waiting units left the spool while uploads pause (older than {hours} h or more than {entries}); a later local hit offers them again.",
+          "unreadable": "upload-gate-unreadable: {path} cannot be read ({error}); no upload counts as refused, uploading goes on.",
+          "unwritable": "upload-gate-unwritable: {path} cannot be written ({error}); no upload counts as refused, uploading goes on.",
+          "unsigned": "upload-gate-unsigned: the signing keys below {path} cannot be looked up ({error}); a changed key does not open the upload gate at once."
+        },
+        "de": {
+          "denied": "upload-denied: Der Flotten-Cache hat die Uploads dieses Rechners abgewiesen (401/403). Es wird nichts hochgeladen; ein Versuch nach {seconds} s, dann in verdoppelten Fenstern bis {minutes} min, sofort nach geänderten Zugangsdaten (oder {path} löschen). Wartende Einheiten bleiben {hours} h erhalten, höchstens {entries}.",
+          "outdated": "upload-paused: Der Flotten-Cache hat {run} Ergebnisse in Folge als veraltet abgewiesen (422: bei Ankunft überholt oder alter Ausgabevertrag). Eine Einheit wird nach {seconds} s versucht, dann in verdoppelten Fenstern. Diesen Rechner abgleichen oder aktualisieren.",
+          "resumed": "upload-resumed: Der Flotten-Cache nimmt die Uploads dieses Rechners wieder an.",
+          "shed": "upload-shed: {count} wartende Einheiten haben während der Upload-Pause den Spool verlassen (älter als {hours} h oder mehr als {entries}); ein späterer lokaler Treffer bietet sie erneut an.",
+          "unreadable": "upload-gate-unreadable: {path} kann nicht gelesen werden ({error}); kein Upload gilt als abgewiesen, es wird weiter hochgeladen.",
+          "unwritable": "upload-gate-unwritable: {path} kann nicht geschrieben werden ({error}); kein Upload gilt als abgewiesen, es wird weiter hochgeladen.",
+          "unsigned": "upload-gate-unsigned: Die Signaturschlüssel unter {path} können nicht nachgeschlagen werden ({error}); ein geänderter Schlüssel öffnet die Upload-Sperre nicht sofort."
+        }
+      }
+    },
+    "UploadGate": {
+      "description": "The file `fl/upload.gate` of a cache root: why uploads wait, how many windows have passed and until when the current one lasts, learned under one signature (the cache identity and the signing keys). Another signature reads as open. An unreadable or unwritable file reads as open.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "signature", "reasons"],
+      "properties": {
+        "version": { "const": 1 },
+        "signature": { "type": "string" },
+        "reasons": {
+          "type": "object",
+          "propertyNames": { "enum": ["denied", "outdated", "down", "capacity"] },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["attempts", "until"],
+            "properties": { "attempts": { "type": "integer", "minimum": 1 }, "until": { "type": "integer", "minimum": 0 } }
+          }
+        }
       }
     },
     "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },

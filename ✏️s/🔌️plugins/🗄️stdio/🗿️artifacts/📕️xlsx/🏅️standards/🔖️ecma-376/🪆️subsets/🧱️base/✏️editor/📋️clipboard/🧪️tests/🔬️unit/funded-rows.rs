@@ -52,12 +52,12 @@ mod tests {
                 let offset = bytes.len();
                 let work = tape.get_source_work_demand(offset).unwrap();
                 let turn = wallet.run(grant, work, |effect| {
-                    let page = tape.contiguous_source_step(offset, effect.remaining_work_units().unwrap());
+                    let page = tape.get_source_step(offset, effect.remaining_work_units().unwrap());
                     assert!(effect.performed(u64::try_from(page.work).unwrap()).unwrap());
                     page
                 }).unwrap().unwrap().output;
                 assert_eq!(turn.work, u128::from(work));
-                bytes.extend_from_slice(turn.result.unwrap().unwrap());
+                bytes.push(*turn.result.unwrap().unwrap());
             }
             let mut field_start = 0;
             let fields: Vec<String> = owner.field_ends().unwrap().iter().map(|&field_end| {

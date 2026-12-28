@@ -26,6 +26,9 @@ pub mod commands {
     #[path = "🖌️hardness/🦀️.rs"]
     pub mod hardness;
     pub use hardness::{decrease_brush_hardness, increase_brush_hardness};
+    #[path = "🖊️brush-presets/🦀️.rs"]
+    pub mod brush_presets;
+    pub use brush_presets::{next_brush_preset, previous_brush_preset};
     #[path = "♻️reset-colors/🦀️.rs"]
     pub mod reset_colors;
     #[path = "../🎨️set-brush-color/🦀️.rs"]

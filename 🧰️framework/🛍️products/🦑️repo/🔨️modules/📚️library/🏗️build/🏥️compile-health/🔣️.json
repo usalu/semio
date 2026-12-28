@@ -8,8 +8,7 @@
     "maximumRoundHours": 6,
     "revisionHours": 12,
     "takeoverSeconds": 900,
-    "startLoadPerCore": 0.4,
-    "yieldLoadPerCore": 0.8,
+    "unfitLoadPerCore": 0,
     "yieldPollSeconds": 15,
     "yieldPolls": 3,
     "minimumFreeMegabytes": 3072,
@@ -18,7 +17,7 @@
     "priority": 19
   },
   "busy": {"priority": "interactive", "idleOperations": ["interactive-service", "unadmitted-run"], "compilers": ["cargo", "cargo-nextest", "rustc", "clippy-driver", "rustdoc", "rust-lld", "wasm-bindgen", "wasm-opt"]},
-  "failures": {"blockAfter": 3, "initialPauseSeconds": 300, "factorBasisPoints": 20000, "maximumPauseSeconds": 7200, "blockedSeconds": 21600, "retryPauseSeconds": 300, "keyCharacters": 160, "retryable": ["admission-tempfail", "needs at least [0-9]+ MB of free memory", "not enough free memory", "\\[capacity\\]", "the check did not get going", "Repository Cargo ingress unavailable"]},
+  "failures": {"blockAfter": 3, "initialPauseSeconds": 300, "factorBasisPoints": 20000, "maximumPauseSeconds": 7200, "blockedSeconds": 21600, "retryPauseSeconds": 300, "keyCharacters": 160, "retryable": ["Repository Cargo ingress unavailable"], "machine": {"codes": [75], "faults": ["Cannot find (package|module) ['\"](?![./\\\\]|[a-z]:)[^'\"]+['\"]", "admission-tempfail", "needs at least [0-9]+ MB of free memory", "not enough free memory", "\\[capacity\\]", "the check did not get going"]}},
   "limits": {"maximumRows": 2048, "maximumRecordBytes": 4194304, "messageCharacters": 400, "staleSeconds": 86400, "candidates": 3, "maximumLandings": 4000, "landingsTailBytes": 4194304, "maximumJobs": 4096, "unmatchedDistance": 50},
   "rustInputs": [".rs", "Cargo.toml", "Cargo.lock", "build.rs"],
   "tickets": {

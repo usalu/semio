@@ -1,0 +1,21 @@
+{
+ "plan": "picture-bytes-sqlite-tables",
+ "owner": "picture readers",
+ "after": [
+  "picture-bytes-rows"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "tables",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "const TABLES:[(&str,usize);39]=[(\"draw_document\",4),(\"draw_scalar\",4),(\"draw_artboard\",3),(\"draw_asset\",6),(\"draw_asset_sample\",7),",
+   "replace": "const TABLES:[(&str,usize);38]=[(\"draw_document\",4),(\"draw_scalar\",4),(\"draw_artboard\",3),(\"draw_asset\",11),"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled. A fault of the third build: picture-bytes changed draw_asset and dropped draw_asset_sample in the SQL file, not in the Rust table list."
+ ]
+}

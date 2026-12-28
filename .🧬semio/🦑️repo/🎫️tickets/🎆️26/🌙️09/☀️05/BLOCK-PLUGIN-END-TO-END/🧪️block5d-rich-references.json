@@ -1,0 +1,94 @@
+{
+  "status": "proposed-not-production",
+  "scope": "authored-catalog-and-reference-fidelity",
+  "sourceCases": [
+    {
+      "name": "forest",
+      "sourcePath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
+      "partId": "Hexagonal Cut Concrete Forest Left",
+      "representationId": "r0",
+      "meshUrl": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb",
+      "candidateLocalGlb": "🧰️framework/🔨️modules/🖼️assets/🏚️abbau-aufbau/◀️hexagonal-cut-concrete-forest-left.glb",
+      "gripId": "g0",
+      "gripKindId": "b-l",
+      "gripName": "b-l",
+      "gripLabel": "b-l",
+      "color": "hsl(206 52% 48%)",
+      "defaultRopeKind": "rope.link",
+      "orientation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "firstBoundedProducerRefusal": "part2d"
+    },
+    {
+      "name": "capsule",
+      "sourcePath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/🏢️nakagin-capsule.json",
+      "partId": "Capsule J",
+      "representationId": "r0",
+      "meshUrl": "/mesh/🧊️capsule_J.glb",
+      "candidateLocalGlb": "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/💊️capsules/🪝️j/🧊️capsule_J.glb",
+      "gripId": "g0",
+      "gripKindId": "door",
+      "gripName": "door",
+      "gripLabel": "Door",
+      "color": "hsl(206 52% 48%)",
+      "defaultRopeKind": "rope.link",
+      "orientation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "firstBoundedProducerRefusal": "part2d"
+    }
+  ],
+  "referenceEnvironment": {
+    "status": "test-only-not-a-repository-definition",
+    "ropeKinds": [
+      {
+        "id": "rope.link"
+      }
+    ]
+  },
+  "negativeCases": [
+    {
+      "case": "missing-rope-in-target-authority",
+      "outcome": "unresolved-rope-kind",
+      "mutations": 0
+    },
+    {
+      "case": "dangling-grip-template-kind",
+      "outcome": "unresolved-grip-kind",
+      "mutations": 0
+    },
+    {
+      "case": "dangling-compatibility-target",
+      "outcome": "unresolved-grip-kind",
+      "mutations": 0
+    },
+    {
+      "case": "unowned-unreferenced-grip-kind-on-reverse",
+      "outcome": "unknown-source-membership",
+      "mutations": 0
+    },
+    {
+      "case": "missing-mesh-bytes",
+      "outcome": "unresolved-mesh-reference",
+      "mutations": 0
+    }
+  ],
+  "richFixturePath": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️block5d-puzzle5d-contract.json",
+  "richMeshCandidates": [
+    {
+      "url": "/mesh/🧊️capsule_J.glb",
+      "local": "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/💊️capsules/🪝️j/🧊️capsule_J.glb"
+    },
+    {
+      "url": "/mesh/🧊️base.glb",
+      "local": "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/🧱️bases/⬛️plain-shape/🧊️base.glb"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "nowMs": 10000000,
+  "yield": [
+    { "name": "nothing waits", "landing": false, "waiters": [], "ranMilliseconds": 3600000, "expected": null },
+    { "name": "a ready landing stops a refresh at once", "landing": true, "waiters": [], "ranMilliseconds": 1000, "expected": "landing" },
+    { "name": "an interactive plan that waited long enough stops an old refresh", "landing": false, "waiters": [{ "priority": "interactive", "waitedMilliseconds": 120000 }], "ranMilliseconds": 1800000, "expected": "interactive" },
+    { "name": "a young refresh keeps running", "landing": false, "waiters": [{ "priority": "interactive", "waitedMilliseconds": 600000 }], "ranMilliseconds": 1799999, "expected": null },
+    { "name": "a short wait is not yet a reason", "landing": false, "waiters": [{ "priority": "interactive", "waitedMilliseconds": 119999 }], "ranMilliseconds": 3600000, "expected": null },
+    { "name": "batch, elastic and quiet requests do not count", "landing": false, "waiters": [{ "priority": "batch", "waitedMilliseconds": 900000 }, { "priority": "interactive", "elastic": true, "waitedMilliseconds": 900000 }, { "priority": "interactive", "quiet": true, "waitedMilliseconds": 900000 }], "ranMilliseconds": 3600000, "expected": null }
+  ],
+  "markers": [
+    { "name": "no announcement", "files": {}, "expected": false },
+    { "name": "an unexpired one", "files": { "41.json": { "version": 1, "pid": 41, "expiresMs": 10000001 } }, "expected": true },
+    { "name": "an expired one", "files": { "41.json": { "version": 1, "pid": 41, "expiresMs": 10000000 } }, "expected": false },
+    { "name": "one of two still waits", "files": { "41.json": { "version": 1, "pid": 41, "expiresMs": 1 }, "42.json": { "version": 1, "pid": 42, "expiresMs": 20000000 } }, "expected": true }
+  ],
+  "backoff": [
+    { "name": "first failure", "previous": null, "cause": "stalled", "inputs": "a", "reached": 100, "stuck": false, "delayMilliseconds": 600000 },
+    { "name": "same reason, same inputs, no further", "previous": { "reason": "stalled", "failures": 1, "inputs": "a", "reached": 100 }, "cause": "stalled", "inputs": "a", "reached": 100, "stuck": true, "delayMilliseconds": 21600000 },
+    { "name": "same reason but further", "previous": { "reason": "stalled", "failures": 1, "inputs": "a", "reached": 100 }, "cause": "stalled", "inputs": "a", "reached": 101, "stuck": false, "delayMilliseconds": 1200000 },
+    { "name": "same reason, changed inputs", "previous": { "reason": "stalled", "failures": 1, "inputs": "a", "reached": 100 }, "cause": "stalled", "inputs": "b", "reached": 100, "stuck": false, "delayMilliseconds": 1200000 },
+    { "name": "another reason", "previous": { "reason": "failed", "failures": 4, "inputs": "a", "reached": 100 }, "cause": "stalled", "inputs": "a", "reached": 100, "stuck": false, "delayMilliseconds": 600000 }
+  ],
+  "texts": ["yieldedLanding", "yieldedInteractive", "yieldedRefresh", "unchangedFailure"]
+}

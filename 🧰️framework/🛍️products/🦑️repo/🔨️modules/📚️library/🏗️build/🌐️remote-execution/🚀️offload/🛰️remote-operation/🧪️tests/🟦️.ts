@@ -31,6 +31,9 @@ import {remoteRunArgumentsV1,runFleetRunCliV1} from "../⌨️command/🟦️.ts
 import {createRemoteProgressV1,REMOTE_OPERATION_POLICY_V1,remoteBudgetV1,remoteFaultOfLineV1,remoteFaultLineV1,remoteFaultV1,remoteOperationProblemV1,remoteOperationTableV1,remoteProgressLineV1,resolveRemoteOperationV1,type RemoteOperationRowV1,type RemoteSpecV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,readRemoteRunningV1,remoteRunningLineV1} from "../📋️registry/🟦️.ts";
 import {createRemoteOperationsV1} from "../👷️worker/🟦️.ts";
+import {BUILD_HOLDS_PROTOCOL_V1 as holdsProtocol} from "../../../../✋️holds/🟦️.ts";
+import {machineStateDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import holdVectors from "../../../../✋️holds/🧪️tests/🔣️.json" with {type:"json"};
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import operationsSchema from "../../../../⚙️operations/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -104,6 +107,7 @@ test("a worker answers capability, headroom, readiness, revision and base proble
  expect((await fault(workerOf({withheld:()=>["tools"]}).begin(request() as never,signal))).code,"a degraded worker withholds the capability of its failed stage").toBe("no-capability");
  expect((await workerOf({withheld:()=>["cargo"]}).begin(request() as never,signal)).kind,"and keeps the others").toBe("run");
  const low=await fault(workerOf({available:async()=>1500}).begin(request() as never,signal));
+ expect(await workerOf({available:async()=>1500}).begin(request() as never,signal),"missing headroom is a memory refusal").toMatchObject({kind:"refuse",reason:"memory"});
  expect(low.code).toBe("no-headroom");expect(low.en).toContain("1500");expect(low.de).toContain("1500");
  expect((await fault(workerOf({replica:replica({origin:"g1-m04",namedSetup:async({origin,capability},caller)=>{expect({origin,capability,caller}).toEqual({origin:"g1-m04",capability:"tools",caller:signal});return{ready:false,detail:"working"};}})}).begin(request() as never,signal))).code).toBe("not-ready");
  expect((await fault(workerOf({replica:replica({origin:"g1-m04",cut:async()=>({"g1-m01":{segment:1,bytes:1}})})}).begin(request() as never,signal))).code).toBe("behind");
@@ -221,8 +225,8 @@ class Memory implements RemoteExecutionContentV1{
 }
 
 const demoRow=(script:string,adopts?:true):RemoteOperationRowV1=>({id:"demo",prefix:["-e",script],spec:{mode:"allowed",execution:"command",capability:"tools",memoryMegabytes:64,seconds:30,...adopts?{adopts:"graph-generation"}:{},arguments:[]} as RemoteSpecV1});
-function fleet(script:string,input:Readonly<{capabilities?:string[];adopts?:true;publish?:()=>Promise<never|undefined>;operation?:string;environment?:NodeJS.ProcessEnv;reservation?:RemoteExecutionReservationV1}>={}){
- const memory=new Memory(),directory=temporary(),root=temporary(),registry=join(temporary(),"ops"),operation=input.operation??"demo",demo=new Map([[operation,{...demoRow(script,input.adopts),id:operation}]]);
+function fleet(script:string,input:Readonly<{capabilities?:string[];adopts?:true;publish?:()=>Promise<never|undefined>;operation?:string;environment?:NodeJS.ProcessEnv;reservation?:RemoteExecutionReservationV1;root?:string}>={}){
+ const memory=new Memory(),directory=temporary(),root=input.root??temporary(),registry=join(temporary(),"ops"),operation=input.operation??"demo",demo=new Map([[operation,{...demoRow(script,input.adopts),id:operation}]]);
  const requester=replica({origin:"g1-server",peers:async()=>["g1-m04"],namedSetup:async({origin})=>({ready:origin==="g1-m04",detail:"ready"})}),worker=replica({origin:"g1-m04"});
  const operations=createRemoteOperationsV1({root,replica:worker,repo:process.execPath,environment:{...process.env,...input.environment},capabilities:input.capabilities??["tools"],available:async()=>1e6,table:demo,directory:registry,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},...input.publish?{publish:input.publish as never}:{}});
  const tests=createCheckoutTestsV1({root,replica:worker,repo:process.execPath,environment:{...process.env},operations,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{}});
@@ -436,9 +440,9 @@ test("remote operation resolves its checkout fleet facts independently of its me
 
 
 test("candidate declines preserve safe categories and leave wire output unchanged",async()=>{
- const fixture=JSON.parse(readFileSync(new URL("./declines.json",import.meta.url),"utf8")) as {codes:string[];expected:string[]};
+ const fixture=JSON.parse(readFileSync(new URL("./declines.json",import.meta.url),"utf8")) as {codes:string[];causes:Record<string,string>;expected:string[]};
  const root=temporary(),stdout:string[]=[],progress:string[]=[],memory=new Memory();let at=0;
- const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:replica({origin:"requester"}),candidates:async()=>fixture.codes.map((_,i)=>({origin:"worker-"+i})),openSession:async()=>({endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async()=>{const code=fixture.codes[at++]!;return {kind:"declined" as const,reason:"no-idle-machine" as const,detail:code==="private"?"secret worker detail":remoteFaultLineV1(remoteFaultV1(code,{detail:"secret worker detail"}))};}}};
+ const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:replica({origin:"requester"}),candidates:async()=>fixture.codes.map((_,i)=>({origin:"worker-"+i})),openSession:async()=>({endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async()=>{const worker="worker-"+at,code=fixture.codes[at++]!;return {kind:"declined" as const,reason:"no-idle-machine" as const,refusal:{stage:"refused" as const,predicate:fixture.causes[code]!,momentary:fixture.causes[code]==="memory"||fixture.causes[code]==="replica-behind",worker},detail:code==="private"?"secret worker detail":remoteFaultLineV1(remoteFaultV1(code,{detail:"secret worker detail"}))};}}};
  const code=await runFleetRunCliV1(root,["run","leases","status","--on=any"],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>stdout.push(line),ports as never);
  expect(code).toBe(2);expect(at).toBe(fixture.codes.length);expect(progress).toEqual(fixture.expected);expect(progress.join(" ")).not.toContain("secret");expect(stdout).toHaveLength(1);expect(JSON.parse(stdout[0]!)).toEqual({version:1,operation:"leases status",kind:"fault",fault:remoteFaultV1("unavailable",{detail:"secret worker detail"})});
 });
@@ -629,3 +633,18 @@ console.log(JSON.stringify({carried:env!==undefined,reused:id===${JSON.stringify
   }
  }finally{sql.close();}
 },15000);
+
+/** ⛔️ The `installers` cases of the holds through a whole operation: the command of a held worker finds the refusal in its environment, and the answer is the typed fault naming the hold. */
+test.skipIf(machineStateDirectoryV1()!==undefined)("an operation that reaches a held installer answers installer-held in both languages, a released worker and an unrelated failure do not",async()=>{
+ const script='const held=JSON.parse(process.env.SEMIO_REMOTE_HELD_INSTALLERS??"{}").repo;console.error(process.env.UNRELATED==="1"||held===undefined?"error: unrelated failure":held);process.exit(1)';
+ const [held,released]=[holdVectors.installers[0]!,holdVectors.installers[3]!];
+ for(const row of [{holds:held.holds,unrelated:"0",code:"installer-held"},{holds:released.holds,unrelated:"0",code:"failed"},{holds:held.holds,unrelated:"1",code:"failed"}]){
+  const root=temporary();
+  mkdirSync(join(root,...holdsProtocol.file.split("/").slice(0,-1)),{recursive:true});writeFileSync(join(root,holdsProtocol.file),row.holds);
+  mkdirSync(join(root,...holdsProtocol.machineFile.slice(0,-1)),{recursive:true});writeFileSync(join(root,...holdsProtocol.machineFile),holdVectors.machines.m05);
+  const {ask}=fleet(script,{root,environment:{UNRELATED:row.unrelated}}),run=await ask();
+  const fault=run.kind==="fault"?run.fault:run.kind==="done"?run.result.fault:undefined;
+  expect(fault?.code,JSON.stringify(run)).toBe(row.code);
+  if(row.code==="installer-held"){expect(fault!.en).toContain("would install repo, which the hold native forbids");expect(fault!.de).toContain("die Sperre native");}
+ }
+},60000);

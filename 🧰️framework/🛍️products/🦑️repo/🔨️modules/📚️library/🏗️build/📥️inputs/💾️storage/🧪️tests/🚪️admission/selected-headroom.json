@@ -1,0 +1,212 @@
+{
+  "cases": [
+    {
+      "mode": "recovered",
+      "selected": 1,
+      "body": true,
+      "maintenance": 2,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "insufficient",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 500,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "busy",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": false,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "quota",
+      "selected": 0,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": false,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "failure",
+      "selected": 0,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": false,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "selected-failure",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": false,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "retry-shortfall",
+      "selected": 1,
+      "body": false,
+      "maintenance": 2,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": false,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "malformed",
+      "selected": 0,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": false,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "maintenance-close",
+      "selected": 0,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": false,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "recovery-close",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": false,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "invalid-result",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": null,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    },
+    {
+      "mode": "pressure-returned",
+      "selected": 1,
+      "body": false,
+      "maintenance": 2,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": true,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 900
+      }
+    },
+    {
+      "mode": "cancelled",
+      "selected": 1,
+      "body": false,
+      "maintenance": 1,
+      "input": {
+        "physicalShortfall": true,
+        "quotaWithinLimit": true,
+        "maintenanceCloseSucceeds": true,
+        "selectedSucceeds": false,
+        "selectedAcquired": true,
+        "selectedAvailable": 1000,
+        "retrySucceeds": true,
+        "retryAvailable": 1000
+      }
+    }
+  ]
+}

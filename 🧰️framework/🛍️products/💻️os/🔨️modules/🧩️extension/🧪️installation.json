@@ -6,6 +6,8 @@
     "version": "1.0.0",
     "extends": "flow",
     "capabilities": [],
+    "topicContributions": [],
+    "dependencies": [{ "pluginId": "flow", "version": "=1.0.0" }],
     "contributions": [],
     "packageFormat": 1
   }

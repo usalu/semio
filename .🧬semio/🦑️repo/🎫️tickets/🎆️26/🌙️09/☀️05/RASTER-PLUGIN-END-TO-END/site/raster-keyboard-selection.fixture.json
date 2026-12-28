@@ -1,0 +1,14 @@
+{
+  "locale": "en-US",
+  "example": "No example",
+  "layer": "Background",
+  "documentSections": [
+    "Canvas Size",
+    "Image Size",
+    "View Aids"
+  ],
+  "modifiers": [
+    "Control",
+    "Meta"
+  ]
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "name": "Pan stays in the initiating pane after a focus change",
+    "verb": "pan",
+    "change": "focus",
+    "expect": "applied",
+    "window": "main"
+  },
+  {
+    "name": "Pan is refused after its initiating pane closes",
+    "verb": "pan",
+    "change": "remove",
+    "expect": "refused"
+  },
+  {
+    "name": "Pan is refused when its initiating pane is replaced",
+    "verb": "pan",
+    "change": "remount",
+    "expect": "refused"
+  },
+  {
+    "name": "Utility selection stays in the initiating pane after a focus change",
+    "verb": "setActiveUtility",
+    "change": "focus",
+    "expect": "applied",
+    "window": "main"
+  },
+  {
+    "name": "Utility selection is refused after its initiating pane closes",
+    "verb": "setActiveUtility",
+    "change": "remove",
+    "expect": "refused"
+  },
+  {
+    "name": "Utility selection is refused when its initiating pane is replaced",
+    "verb": "setActiveUtility",
+    "change": "remount",
+    "expect": "refused"
+  },
+  {
+    "name": "Tool selection keeps its initiating pane after a focus change",
+    "verb": "setActiveTool",
+    "change": "focus",
+    "expect": "applied",
+    "window": "main"
+  },
+  {
+    "name": "Tool selection stays program-owned after its initiating pane closes",
+    "verb": "setActiveTool",
+    "change": "remove",
+    "expect": "applied"
+  },
+  {
+    "name": "Tool selection stays program-owned when its initiating pane is replaced",
+    "verb": "setActiveTool",
+    "change": "remount",
+    "expect": "applied"
+  },
+  {
+    "name": "An addressed command keeps its initiating pane after a focus change",
+    "verb": "addLayer",
+    "change": "focus",
+    "expect": "applied",
+    "window": "main"
+  },
+  {
+    "name": "An addressed command stays program-owned after its initiating pane closes",
+    "verb": "addLayer",
+    "change": "remove",
+    "expect": "applied"
+  },
+  {
+    "name": "An addressed command stays program-owned when its initiating pane is replaced",
+    "verb": "addLayer",
+    "change": "remount",
+    "expect": "applied"
+  }
+]

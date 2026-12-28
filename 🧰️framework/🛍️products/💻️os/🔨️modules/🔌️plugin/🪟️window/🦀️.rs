@@ -341,6 +341,16 @@ pub fn section_component_tree(section: semio_framework::UiRefreshSection, payloa
 /// is the only thing assistive technology learns about it and is required; `description` is optional.
 pub fn scene_surface<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<BuiltNode> {
     let (spine, lanes) = scene.split_lanes();
+    scene_surface_from_lanes(id, kind, spine, lanes, name, description)
+}
+
+/// 📦️ Publishes a newly built scene by moving its lanes into carriers without cloning the source scene.
+pub fn scene_surface_owned<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: T, name: &str, description: Option<&str>) -> UiAssemblyResult<BuiltNode> {
+    let (spine, lanes) = scene.into_lanes();
+    scene_surface_from_lanes(id, kind, spine, lanes, name, description)
+}
+
+fn scene_surface_from_lanes<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, spine: T, lanes: Vec<semio_ui_scene::SceneLanePayload>, name: &str, description: Option<&str>) -> UiAssemblyResult<BuiltNode> {
     let props = semio_ui_scene::encode(kind, &spine).map_err(|error| ui_assembly_error_because("scene-surface.encode", error))?;
     let layers = semio_ui_scene::Canvas2dSceneLane::Layers.body_key();
     let overlay = semio_ui_scene::Canvas2dSceneLane::OverlayLayers.body_key();
@@ -926,6 +936,14 @@ pub fn built_text_node(label: semio_ui_locale::Label) -> Result<BuiltNode, semio
     text(value).try_build().map_err(|_| label)
 }
 
+/// 🩹️ The notice that takes the place of a view the guest cannot assemble: it says that the work is safe and names the view
+/// and the refusal, so one view over its capacity never takes the guest and its unsaved work with it.
+pub fn refused_view_tree(body_key: &str, locale: semio_ui_locale::Locale, refusal: &PluginAssemblyError) -> UiAssemblyResult<ComponentTree> {
+    let sentence = LocalizedLabel::native("This view cannot be shown. Your work is safe and the other views keep working.", "Diese Ansicht kann nicht angezeigt werden. Deine Arbeit ist sicher und die anderen Ansichten funktionieren weiter.");
+    let sentence = sentence.resolve(semio_ui_locale::Terminology::Native, locale);
+    built_text_to_component_tree(semio_ui_locale::Label::data(format!("{sentence} ({body_key}: {})", refusal.code)))
+}
+
 /// 🧩️ Admits a dynamic text root into the fixed-capacity UI tree and preserves admission
 /// failure at the plugin assembly boundary.
 pub fn built_text_to_component_tree(label: semio_ui_locale::Label) -> UiAssemblyResult<ComponentTree> {
@@ -1029,3 +1047,7 @@ mod scene_resource_tests;
 #[path = "🗺️canvas-manifest/🦀️.rs"]
 mod canvas_manifest;
 pub use canvas_manifest::*;
+
+#[cfg(test)]
+#[path = "🧪️tests/🩹️refused-view/🦀️.rs"]
+mod refused_view_tests;

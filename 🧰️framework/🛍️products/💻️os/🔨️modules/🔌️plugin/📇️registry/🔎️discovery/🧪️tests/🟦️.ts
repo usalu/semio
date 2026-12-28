@@ -234,12 +234,12 @@ test("source playground catalogs retain example membership while compiled channe
 
 test("pure session file DATA carries its supplied catalog independently of the global projection", async () => {
   const {playgroundSessionPublicationV1,buildPlaygroundSession}=await import("../../🎮️playground/🧭️session/🟦️.ts");
-  const { readGeneratedCatalogProjection } = await import("../../📖️catalog-view/🟦️.ts");
+  const { parseGeneratedCatalogProjectionV1 } = await import("../../📖️catalog-view/🟦️.ts");
   const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!, "session-catalog-"));
   const entry = corpus.cases.find(row => row.stage === "deployed" && row.valid)!.value;
   const projection = { entries: [entry], playgrounds: [{ variant: "portable", pluginId: entry.pluginId, aliases: [], app: "portable.drawing@1/*#editor", ports: { react: 6000, wgpu: 6100 }, examples: [], assets: [], engines: [], cratePath: entry.cratePath }] } as never;
   const output=join(root,"portable");for(const row of playgroundSessionPublicationV1("portable",projection)){const path=join(output,row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.text);}const session=buildPlaygroundSession("portable",projection);
-  const parsed = readGeneratedCatalogProjection(join(root,"portable"));
+  const parsed = parseGeneratedCatalogProjectionV1({entries:JSON.parse(readFileSync(join(output,"🔌️plugins.json"),"utf8")),playgrounds:JSON.parse(readFileSync(join(output,"🎠️playgrounds.json"),"utf8"))});
   const oracle = new Ajv({ strict: false }).addSchema(identity).addSchema(contract).compile({ $ref: contract.$id + "#/$defs/DeployedRegistryEntryV1" });
   expect(oracle(parsed.entries[0])).toBe(true);
   expect(parsed).toEqual(projection);

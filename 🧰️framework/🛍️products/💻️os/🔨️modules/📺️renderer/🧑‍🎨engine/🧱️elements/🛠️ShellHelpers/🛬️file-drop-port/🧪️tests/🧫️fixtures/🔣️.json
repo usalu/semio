@@ -1,0 +1,285 @@
+{
+  "setArg": "fileDropSet",
+  "documentsArg": "fileDropSetDocuments",
+  "documents": [
+    ".gltf",
+    ".glb"
+  ],
+  "maximumSetBytes": 100,
+  "accept": [
+    ".gltf",
+    ".glb",
+    ".bin",
+    ".png"
+  ],
+  "drops": [
+    {
+      "name": "a document and its files travel as one set in drop order",
+      "files": [
+        {
+          "name": "tex.png",
+          "bytes": 10
+        },
+        {
+          "name": "model.gltf",
+          "bytes": 10
+        },
+        {
+          "name": "model.bin",
+          "bytes": 10
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "tex.png",
+            "model.gltf",
+            "model.bin"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two documents travel in the same set",
+      "files": [
+        {
+          "name": "a.glb",
+          "bytes": 1
+        },
+        {
+          "name": "b.glb",
+          "bytes": 1
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "a.glb",
+            "b.glb"
+          ]
+        },
+        {
+          "report": {
+            "opened": "a.glb",
+            "documents": 1,
+            "files": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "a loose file the port does not accept is opened",
+      "files": [
+        {
+          "name": "model.gltf",
+          "bytes": 1
+        },
+        {
+          "name": "notes.txt",
+          "bytes": 1
+        },
+        {
+          "name": "model.bin",
+          "bytes": 1
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "model.gltf",
+            "model.bin"
+          ]
+        },
+        {
+          "open": "notes.txt"
+        }
+      ]
+    },
+    {
+      "name": "a folder file the port does not accept is left out",
+      "files": [
+        {
+          "name": "chair/model.gltf",
+          "bytes": 1
+        },
+        {
+          "name": "chair/readme.txt",
+          "bytes": 1
+        },
+        {
+          "name": "chair/textures/a.png",
+          "bytes": 1
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "chair/model.gltf",
+            "chair/textures/a.png"
+          ]
+        },
+        {
+          "report": {
+            "documents": 0,
+            "files": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "a set over its limit is refused whole",
+      "files": [
+        {
+          "name": "model.gltf",
+          "bytes": 60
+        },
+        {
+          "name": "model.bin",
+          "bytes": 60
+        }
+      ],
+      "log": [
+        {
+          "refuse": 100
+        }
+      ]
+    },
+    {
+      "name": "the shallowest document is named, the others and the left-out files are counted",
+      "files": [
+        {
+          "name": "set/deep/a.glb",
+          "bytes": 1
+        },
+        {
+          "name": "set/c.gltf",
+          "bytes": 1
+        },
+        {
+          "name": "set/b.glb",
+          "bytes": 1
+        },
+        {
+          "name": "set/x.psd",
+          "bytes": 1
+        },
+        {
+          "name": "__MACOSX/a.glb",
+          "bytes": 1
+        }
+      ],
+      "log": [
+        {
+          "import": [
+            "set/deep/a.glb",
+            "set/c.gltf",
+            "set/b.glb",
+            "__MACOSX/a.glb"
+          ]
+        },
+        {
+          "report": {
+            "opened": "set/b.glb",
+            "documents": 2,
+            "files": 1
+          }
+        }
+      ]
+    }
+  ],
+  "folders": [
+    {
+      "name": "paths are kept and hidden entries left out",
+      "entries": [
+        {
+          "name": "chair",
+          "children": [
+            {
+              "name": "textures",
+              "children": [
+                {
+                  "name": "a.png"
+                }
+              ]
+            },
+            {
+              "name": ".DS_Store"
+            },
+            {
+              "name": "model.gltf"
+            }
+          ]
+        }
+      ],
+      "files": [
+        "chair/model.gltf",
+        "chair/textures/a.png"
+      ]
+    },
+    {
+      "name": "loose files beside a folder keep their names",
+      "entries": [
+        {
+          "name": "model.gltf"
+        },
+        {
+          "name": "textures",
+          "children": [
+            {
+              "name": "a.png"
+            }
+          ]
+        }
+      ],
+      "files": [
+        "model.gltf",
+        "textures/a.png"
+      ]
+    },
+    {
+      "name": "a drop without folders needs no reading",
+      "entries": [
+        {
+          "name": "model.gltf"
+        }
+      ],
+      "files": null
+    }
+  ],
+  "notices": [
+    {
+      "report": {
+        "documents": 0,
+        "files": 0
+      },
+      "en": null,
+      "de": null
+    },
+    {
+      "report": {
+        "opened": "a.glb",
+        "documents": 2,
+        "files": 0
+      },
+      "en": "Of the dropped models only “a.glb” is used; skipped: 2.",
+      "de": "Von den abgelegten Modellen wird nur „a.glb“ verwendet; übersprungen: 2."
+    },
+    {
+      "report": {
+        "documents": 0,
+        "files": 3
+      },
+      "en": "Files skipped because their type is not accepted: 3.",
+      "de": "Wegen nicht unterstützten Typs übersprungene Dateien: 3."
+    },
+    {
+      "report": {
+        "opened": "a.glb",
+        "documents": 1,
+        "files": 1
+      },
+      "en": "Of the dropped models only “a.glb” is used; skipped: 1.\nFiles skipped because their type is not accepted: 1.",
+      "de": "Von den abgelegten Modellen wird nur „a.glb“ verwendet; übersprungen: 1.\nWegen nicht unterstützten Typs übersprungene Dateien: 1."
+    }
+  ]
+}

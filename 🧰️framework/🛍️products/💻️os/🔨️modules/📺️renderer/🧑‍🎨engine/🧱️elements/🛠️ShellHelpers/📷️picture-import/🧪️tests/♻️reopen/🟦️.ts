@@ -47,6 +47,7 @@ const memory = (): BrowserDocumentRecordsV1 => {
     archive: async (key) => archives.get(key),
     commit: async (head, archive) => void (heads.set(head.key, head), archives.set(head.key, archive)),
     remove: async () => undefined,
+    removeIfUnchanged: async () => false,
     append: async () => undefined,
     events: async () => [],
   };

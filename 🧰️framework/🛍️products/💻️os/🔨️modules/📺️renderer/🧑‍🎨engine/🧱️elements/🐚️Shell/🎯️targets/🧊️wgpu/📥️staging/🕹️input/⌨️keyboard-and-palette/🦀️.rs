@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_shell_chrome_state::keyboard_window_stop;
 
 //#region ShellInput
 impl ShellInputState {
@@ -409,7 +410,19 @@ impl ShellInputState {
     /// ⌨️🖼️ Where the keyboard focus ring goes this frame: around the focused chrome control's own hit rect.
     pub fn keyboard_focus_ring_rect(&self, input: &InputState<ActionDescriptor>) -> Option<Rect> {
         let key = self.accessibility_focused_control_id.as_deref()?;
+        if let Some(window) = keyboard_window_stop(key) {
+            return self.presented_input_geometry.retained_body_rects.iter().find(|(id, _)| id == window).map(|(_, rect)| *rect).or_else(|| self.retained_window_body_rect(window));
+        }
         input.staged_hits().iter().rev().find(|hit| hit.control_id.as_deref() == Some(key)).map(|hit| hit.rect)
+    }
+
+    /// ⌨️🖼️ Where the ring of a keyboard-focused scene surface (the canvas) goes.
+    pub fn keyboard_surface_ring_rect(&self, chrome: &ChromeState) -> Option<Rect> {
+        let surface = chrome.chrome_build.focused_retained_surface.as_deref()?;
+        let focus = chrome.chrome_build.content_focus.get(surface)?.as_ref()?;
+        let local = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_scene_rect(surface, focus.node)?;
+        let body = self.retained_window_body_rect(surface)?;
+        Some(Rect::new(body.x + local.x, body.y + local.y, local.w, local.h))
     }
 
     /// ⌨️ Writes the armed Keybindings row's override from one key event — the wgpu twin of React's

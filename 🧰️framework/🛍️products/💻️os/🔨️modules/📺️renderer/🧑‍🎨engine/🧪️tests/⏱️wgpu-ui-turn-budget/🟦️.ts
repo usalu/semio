@@ -73,7 +73,7 @@ function harness(options: { now?: () => number; onProgress?: (stage: string) => 
   const continuations: Array<() => void> = [];
   const transport = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
     worker,
-    boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+    boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("generation3d"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
     ...(options.now ? { now: options.now } : {}),
     setTimer: (callback, delayMs) => (delayMs === 0 ? continuations.push(callback) : 0),
     clearTimer: () => {},

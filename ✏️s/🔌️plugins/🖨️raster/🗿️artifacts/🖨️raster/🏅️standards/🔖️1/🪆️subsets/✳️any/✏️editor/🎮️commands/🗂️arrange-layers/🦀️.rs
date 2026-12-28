@@ -157,7 +157,7 @@ pub fn arrange(document: &RasterSnapshot, selection: &[String], arrangement: &Ar
     match arrangement {
         Arrangement::Group { name } => {
             let (parent, index) = tree.place(ids.last().ok_or_else(missing)?)?;
-            let mut group = create_layer_of_kind("group");
+            let mut group = create_layer_of_kind("group").map_err(|error| Fault::from(error.to_string()))?;
             if let (Some(name), RasterLayerNode::Group { name: title, .. }) = (name.as_deref().filter(|name| !name.trim().is_empty()), &mut group) { *title = name.into(); }
             let group_id = layer_node_id(&group).to_owned();
             children_mut(&mut tree.roots, parent.as_deref()).ok_or_else(missing)?.insert(index + 1, Node { id: group_id.clone(), group: true, children: Vec::new() });

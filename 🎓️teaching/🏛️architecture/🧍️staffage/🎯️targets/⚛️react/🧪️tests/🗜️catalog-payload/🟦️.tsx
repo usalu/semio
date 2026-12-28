@@ -64,6 +64,9 @@ describe("catalog payload", () => {
     }
     expect({ ...header, volumes }).toEqual(JSON.parse(payload.json));
     expect(module.issues).toEqual(validateAsset(JSON.parse(payload.json)));
+    const authoredManifest = JSON.parse(readFileSync(resolve(catalog, "🔣️.json"), "utf8"));
+    expect(module.entry).toEqual(authoredManifest.entries.find((entry: { id: string }) => entry.id === slug));
+    expect(module.category).toEqual(authoredManifest.categories.find((category: { id: string }) => category.id === module.entry?.category));
   });
 
   it("watches the asset file behind the served module", () => {
@@ -71,7 +74,7 @@ describe("catalog payload", () => {
     const plugin = staffageAssetVitePlugin();
     const id = plugin.resolveId?.call(resolver, `../${basename(dirname(file))}/🔣️.json?staffage-asset`, resolve(dirname(file), "x.ts")) as string;
     (plugin.load as (this: { addWatchFile: (file: string) => void }, id: string) => unknown).call({ addWatchFile: (path) => watched.push(path) }, id);
-    expect(watched).toEqual([file]);
+    expect(watched).toEqual([file, resolve(catalog, "🔣️.json")]);
   });
 
   it("round-trips an independently compressed style rendition", async () => {

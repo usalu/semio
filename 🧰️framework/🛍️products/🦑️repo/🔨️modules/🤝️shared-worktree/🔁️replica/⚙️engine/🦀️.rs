@@ -189,7 +189,6 @@ pub use proof::{proof_row, rows_proof, LEDGER_FILE, PROOF_MEMO, REFOLD_FILE, TAB
 impl Replica {
     /// 🔭️ From now on `refresh` reads the store on a thread of its own and folds what that thread found, so a slow store never stalls the loop.
     pub fn read_in_background(&mut self) { self.reader = Some(Reader::start(self.settings.store.clone(), policy("readEvents") as usize)); }
-}
 
     /// 🩹️ Orders the head back over the file at `path` in a later apply turn and records the order with the bytes it replaces (`.cache/f/pending-restores.json`), so that a restart between the hold and that turn never leaves the old content standing.
     pub fn restore_later(&mut self, path: &str) {
@@ -203,15 +202,20 @@ impl Replica {
 
     /// 🩹️ Takes up the recorded restores whose file still holds the bytes that were held: a file edited or removed since is left alone.
     fn resume_recorded_restores(&mut self) {
-        let file = self.settings.worktree.join(".cache").join("f").join("pending-restores.json");
-        let Some(record) = fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return };
-        for (path, held) in record["rows"].as_object().into_iter().flatten() {
+        for (path, held) in &self.recorded_restores() {
             if hash_file(&absolute(&self.settings.worktree, path)).is_ok_and(|hashed| held == hashed.sha256.as_str()) {
                 self.echo_restores.insert(path.clone());
                 self.queue.insert(path.clone());
             }
         }
     }
+
+    /// 🩹️ The recorded restores: path to the hash of the bytes that were held.
+    fn recorded_restores(&self) -> serde_json::Map<String, Value> {
+        let file = self.settings.worktree.join(".cache").join("f").join("pending-restores.json");
+        fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).and_then(|mut record| record["rows"].as_object_mut().map(std::mem::take)).unwrap_or_default()
+    }
+}
 
 impl Replica {
     /// 🚪️ Opens a replica: clears the staging directory, folds the journal of every origin into the manifest (the cursors end behind the folded events), takes the clock from the own head and adopts every path whose file already equals its manifest entry.
@@ -868,9 +872,10 @@ impl Replica {
     /// 🔁️ Declares that this replica was stalled and resumes now: files stamped between its last turn and this moment were not watched.
     pub fn mark_resumed(&mut self) { (self.unwatched_ms, self.watching_ms) = (self.alive_ms, wall(&self.settings)); }
 
-    /// 🪃️ A path that was queued when the state was saved while its register row is the verified head waits for a restore: its file may hold other bytes.
+    /// 🪃️ A path that was queued when the state was saved while its register row is the verified head waits for a restore: its file may hold other bytes. A recorded restore is left to `resume_recorded_restores`, which knows the held bytes.
     fn resume_restores(&mut self, queued: BTreeSet<String>) {
-        for path in queued {
+        let recorded = self.recorded_restores();
+        for path in queued.into_iter().filter(|path| !recorded.contains_key(path)) {
             if self.files.get(&path).is_some_and(|known| !known.unverified && self.manifest.get(&path).is_some_and(|entry| entry.hlc == known.entry.hlc)) { self.echo_restores.insert(path.clone()); self.queue.insert(path); }
         }
     }

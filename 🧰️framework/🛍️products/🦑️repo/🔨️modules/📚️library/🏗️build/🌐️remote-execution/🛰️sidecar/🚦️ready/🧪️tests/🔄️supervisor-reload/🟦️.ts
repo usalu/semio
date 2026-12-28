@@ -15,7 +15,7 @@ test("the verdicts equal the declared vectors and an independent Python reading 
   let seen:Parameters<typeof readySupervisorReloadV1>[0]["seen"];
   return scenario.steps.map(step=>{const verdict=readySupervisorReloadV1({started:cases.started,current:step.current,seen,startedMs:cases.startedMs,nowMs:step.nowMs});seen=verdict.seen;return verdict.action;});
  });
- expect(actions).toEqual(cases.scenarios.map(scenario=>scenario.steps.map(step=>step.action)));
+ expect<readonly (readonly string[])[]>(actions).toEqual(cases.scenarios.map(scenario=>scenario.steps.map(step=>step.action)));
  expect(oracle).toEqual(actions);
 });
 

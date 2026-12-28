@@ -23,3 +23,54 @@ fn picker_read_rechecks_the_live_document_and_keeps_its_source(){
   for _ in 0..10000{if input.input.bytes.terminal_is_empty(){break}caller.turn(grant(),|cx|cx.with_original_retirement(|cx|input.close(cx))).unwrap();}assert!(input.input.bytes.terminal_is_empty());drop(input);caller.retire(grant());
  }
 }
+
+#[test]
+fn picker_read_streams_multiple_fragments_without_replacing_the_original() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("picker-blob.json")).unwrap();
+    let fixture = &law["fragmented"];
+    let length = fixture["actualBytes"].as_u64().unwrap() as usize;
+    let seed = fixture["seed"].as_u64().unwrap() as usize;
+    let step = fixture["step"].as_u64().unwrap() as usize;
+    let maximum = fixture["maximumFragment"].as_u64().unwrap() as usize;
+    assert_eq!(maximum, NATURAL_READ_CHUNK);
+    let expected: Vec<u8> = (0..length).map(|offset| ((seed + offset * step) % 256) as u8).collect();
+
+    let mut caller = OriginalJobFixtureCaller::admit(
+        OperationId(802), Generation(1), grant(), semio_framework_job::default_now_us, u64::MAX, 1 << 20,
+    );
+    caller.retain_dispatch().unwrap();
+    let revision = [2; 32];
+    let loan = OriginalMediaLoan {
+        operation_id: 802, generation: 1, instance_id: 4, document_id: "fragment-test", base_revision: &revision,
+    };
+    let bytes = PagedBytes::<8192>::try_from_slice(&expected).unwrap();
+    let first = bytes.retained_bytes().contiguous_at(0).unwrap().as_ptr();
+    let owner = ControlledRetirement::new(bytes).unwrap_or_else(|_| panic!("fixture original owner"));
+    let binding = caller.turn(grant(), |cx| Ok(OriginalSourceBinding::borrow(cx))).unwrap();
+    let format = OriginalMediaFormatInput::fixture(loan, 0u8, owner).unwrap();
+    let mut input = Box::new(OriginalGuestMediaInput { source: binding, input: format, cancelled: false });
+    let mut reader = None;
+    assert!(caller.turn(grant(), |cx| PickerPagedRead::admit(&mut input, loan, &mut reader, cx)).unwrap());
+    let mut reader = reader.unwrap();
+    let mut received = Vec::new();
+    let mut fragment = [0; NATURAL_READ_CHUNK];
+    while received.len() < length {
+        let count = caller.turn(grant(), |cx| reader.advance(&mut input, loan, &mut fragment, cx))
+            .unwrap().expect("funded fragment");
+        assert!((1..=maximum).contains(&count));
+        received.extend_from_slice(&fragment[..count]);
+        assert_eq!(reader.position(), received.len());
+    }
+    assert_eq!(received, expected);
+    assert_eq!(caller.turn(grant(), |cx| reader.advance(&mut input, loan, &mut [], cx)).unwrap(), Some(0));
+    assert_eq!(input.input.bytes.original().unwrap().retained_bytes().contiguous_at(0).unwrap().as_ptr(), first);
+
+    caller.cancel().cancel_now();
+    for _ in 0..10_000 {
+        if input.input.bytes.terminal_is_empty() { break; }
+        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| input.close(cx))).unwrap();
+    }
+    assert!(input.input.bytes.terminal_is_empty());
+    drop(input);
+    caller.retire(grant());
+}

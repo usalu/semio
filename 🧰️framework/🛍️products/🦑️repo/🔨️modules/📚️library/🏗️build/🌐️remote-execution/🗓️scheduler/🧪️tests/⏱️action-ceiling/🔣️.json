@@ -1,0 +1,14 @@
+{
+  "marginSeconds": 120,
+  "cases": [
+    {"id": "a release build admitted for four hours", "kind": "operation", "operation": "cargo build", "declaredSeconds": 14400},
+    {"id": "a build admitted for two hours", "kind": "operation", "operation": "cargo build", "declaredSeconds": 7200},
+    {"id": "a declaration above the operation is cut to the operation", "kind": "operation", "operation": "cargo build", "declaredSeconds": 90000},
+    {"id": "a short check", "kind": "operation", "operation": "cargo check", "declaredSeconds": 600},
+    {"id": "a test file with a measured budget of five hours", "kind": "checkout-test", "seconds": 18360},
+    {"id": "a compile unit keeps its own short limit", "kind": "unit", "seconds": 1200},
+    {"id": "a unit that asks for more is cut to the server limit", "kind": "unit", "seconds": 14520},
+    {"id": "an action without a timeout takes the default", "kind": "unit", "seconds": null}
+  ],
+  "silent": {"operation": "cargo build", "declaredSeconds": 14400}
+}

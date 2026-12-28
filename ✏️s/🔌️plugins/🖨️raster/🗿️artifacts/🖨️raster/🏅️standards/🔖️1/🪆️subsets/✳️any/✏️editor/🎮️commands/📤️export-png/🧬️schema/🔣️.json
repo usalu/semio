@@ -3,5 +3,11 @@
   "title": "Export PNG",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "percent": { "type": "integer", "minimum": 1, "maximum": 1600 },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "pixelated": { "type": "boolean" }
+  },
+  "not": { "allOf": [{ "required": ["percent"] }, { "anyOf": [{ "required": ["width"] }, { "required": ["height"] }] }] }
 }

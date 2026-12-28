@@ -1,0 +1,52 @@
+{
+ "plan": "🛤️lane-starvation.md",
+ "owner": "OS shell: plugin runtime",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. A drain poll that only waits queues behind the waiting work. Not compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🟦️.ts",
+   "find": "/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. Only awake time counts, by the maintenance ladder's `StallWait` rule: one observation adds at most `noProgressCreditMs`, so a suspended machine or a frozen tab is not a stall. @see ./🧪️tests/🟦️.ts */\nexport function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs, creditMs: number = contract.noProgressCreditMs): { observe(observable: boolean): number | undefined } {",
+   "replace": "/** 🤲️ The lane of the next drain poll. A poll that answered more work and carried nothing shows that the guest waits for the host, so the next one queues behind whatever waits there, a job step first of all. */\nexport function drainPollLaneV1(previous: Readonly<{ moreWork: boolean; carried: boolean }> | undefined): \"UserVisible\" | \"Background\" {\n  return previous?.moreWork === true && !previous.carried ? \"Background\" : \"UserVisible\";\n}\n\n/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. Only awake time counts, by the maintenance ladder's `StallWait` rule: one observation adds at most `noProgressCreditMs`, so a suspended machine or a frozen tab is not a stall. @see ./🧪️tests/🟦️.ts */\nexport function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs, creditMs: number = contract.noProgressCreditMs): { observe(observable: boolean): number | undefined } {"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts",
+   "find": "import { expect, test } from \"bun:test\";\n",
+   "replace": "import { expect, test } from \"bun:test\";\nimport { TurnScheduler } from \"../../../../../../../../../🔨️modules/🎭️actor/🧵️turn-scheduler/🟦️.ts\";\nimport { drainPollLaneV1 } from \"../🟦️.ts\";\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🧪️tests/🟦️.ts",
+   "find": "test(\"a held lane names the operation and the stage the turn is waiting in\"",
+   "replace": "test(\"a waiting job step is served within one poll of each stream that only waits for it\", async () => {\n  const macro = () => new Promise<void>((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => { channel.port1.close(); resolve(); }; channel.port2.postMessage(0); });\n  const scheduler = new TurnScheduler({ mailboxCapacity: 64, budgetFor: () => undefined, runTurn: async (_actor: string, payload: { run: () => Promise<void> }) => payload.run() });\n  const turn = (lane: \"UserVisible\" | \"Background\", work: () => void) => new Promise<void>((resolve) => scheduler.enqueue(\"actor\", { lane, payload: { run: async () => { await macro(); work(); resolve(); } } }));\n  let polls = 0, admittedAfter = -1;\n  const stream = async () => {\n    let previous: { moreWork: boolean; carried: boolean } | undefined;\n    while (admittedAfter < 0 && polls < 40) { await turn(drainPollLaneV1(previous), () => { polls += 1; }); previous = { moreWork: true, carried: false }; await macro(); }\n  };\n  const streams = [stream(), stream()];\n  await macro();\n  const before = polls;\n  await turn(\"Background\", () => { admittedAfter = polls - before; });\n  await Promise.all(streams);\n  expect(admittedAfter).toBeGreaterThanOrEqual(0);\n  expect(admittedAfter).toBeLessThanOrEqual(3);\n  expect([drainPollLaneV1(undefined), drainPollLaneV1({ moreWork: true, carried: true }), drainPollLaneV1({ moreWork: false, carried: false })]).toEqual([\"UserVisible\", \"UserVisible\", \"UserVisible\"]);\n});\n\ntest(\"a held lane names the operation and the stage the turn is waiting in\""
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1,",
+   "replace": "import { commandNoProgressMessageV1, createNoProgressWatchV1, drainPollLaneV1, commandStalledMessageV1,"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "    let polls = 0;\n    let patched = false;\n    try {\n      do {\n        rearmedDrains.delete(instanceId);\n",
+   "replace": "    let polls = 0;\n    let patched = false;\n    let previousPoll: Parameters<typeof drainPollLaneV1>[0];\n    try {\n      do {\n        rearmedDrains.delete(instanceId);\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>\n            serializeCommandIngressForActor(actorId, async () => {\n              activation.assertActive();\n              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: \"UserVisible\", activation }), \"UserVisible\", new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);\n            }, \"UserVisible\"",
+   "replace": "const lane = drainPollLaneV1(previousPoll);\n          const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>\n            serializeCommandIngressForActor(actorId, async () => {\n              activation.assertActive();\n              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: lane, activation }), lane, new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);\n            }, lane"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "          const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);\n",
+   "replace": "          previousPoll = { moreWork: wireTurnStatusTag(settled.status) === \"more-work\", carried: patched || settled.effects.length > 0 };\n          const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);\n"
+  }
+ ]
+}

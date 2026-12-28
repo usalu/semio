@@ -1,0 +1,133 @@
+{
+ "plan": "🖼️photos-first-release.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "R1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "samples:usize,work:u64,phase:u8,",
+   "replace": "samples:usize,work:u64,phase:u8,original:[u32;2],target:[u32;2],"
+  },
+  {
+   "id": "R2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "samples:0,work:0,phase:0,",
+   "replace": "samples:0,work:0,phase:0,original:[0;2],target:[0;2],"
+  },
+  {
+   "id": "R3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "self.image=Some(image);self.phase=2;return",
+   "replace": "self.original=[width,height];self.target=reduced_extent(width,height);self.image=Some(image);self.phase=if self.target!=self.original{5}else{2};return"
+  },
+  {
+   "id": "R4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "  let image=self.image.as_ref().unwrap();if self.samples*4==image.pixels.len(){",
+   "replace": "  if self.phase==5{let asset=self.asset.as_mut().unwrap();let image=self.image.as_mut().unwrap();let(width,height)=(image.width as usize,image.height as usize);\n   let[out_width,out_height]=if image.width==asset.width&&image.height==asset.height{self.target}else{[self.target[1],self.target[0]]}.map(|side|side as usize);\n   let(column,row)=(self.samples%out_width,self.samples/out_width);let mut sum=[0_u64;4];let mut count=0_u64;\n   for y in row*height/out_height..(row+1)*height/out_height{for x in column*width/out_width..(column+1)*width/out_width{let pixel=&image.pixels[(y*width+x)*4..][..4];let alpha=u64::from(pixel[3]);for channel in 0..3{sum[channel]+=u64::from(pixel[channel])*alpha;}sum[3]+=alpha;count+=1;}}\n   let colour=|channel:usize|if sum[3]==0{0}else{((sum[channel]+sum[3]/2)/sum[3])as u8};\n   let mean=[colour(0),colour(1),colour(2),((sum[3]+count/2)/count)as u8];\n   image.pixels[self.samples*4..][..4].copy_from_slice(&mean);self.samples+=1;\n   if self.samples==out_width*out_height{image.pixels.truncate(self.samples*4);image.width=out_width as u32;image.height=out_height as u32;[asset.width,asset.height]=self.target;self.samples=0;self.phase=2;}\n   return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:4+2*size_of::<usize>(),..Default::default()});}\n  let image=self.image.as_ref().unwrap();if self.samples*4==image.pixels.len(){"
+  },
+  {
+   "id": "R5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "2=>{let asset=self.asset.as_ref().unwrap();Ok(if",
+   "replace": "5=>Ok(4+2*size_of::<usize>()),2=>{let asset=self.asset.as_ref().unwrap();Ok(if"
+  },
+  {
+   "id": "R6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": " pub fn cancel(&mut self){self.cancelled=true;}\n pub fn result(&self)->Result<&DrawingImageAsset",
+   "replace": " /// 📉️ The pixel extent of the source and of the stored asset, when the picture had to be reduced.\n pub fn reduction(&self)->Option<([u32;2],[u32;2])>{(self.target!=self.original).then_some((self.original,self.target))}\n pub fn cancel(&mut self){self.cancelled=true;}\n pub fn result(&self)->Result<&DrawingImageAsset"
+  },
+  {
+   "id": "R7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🦀️.rs",
+   "find": "#[derive(Clone,Copy,Debug)]\npub struct DrawingImageAdmissionProgress",
+   "replace": "/// 📏️ Pixels one imported picture stores while samples live in the document. At most 18 bytes each as compact JSON, so a drawing with one picture stays inside the 16 MiB a JSON import reads.\npub const DRAWING_IMAGE_SAMPLE_LIMIT:u64=900_000;\n/// 📉️ The largest extent of the same shape that holds at most [`DRAWING_IMAGE_SAMPLE_LIMIT`] pixels; a source within it keeps its own.\nfn reduced_extent(width:u32,height:u32)->[u32;2]{let(wide,high)=(u64::from(width),u64::from(height));if wide*high<=DRAWING_IMAGE_SAMPLE_LIMIT{return[width,height];}let across=(DRAWING_IMAGE_SAMPLE_LIMIT*wide/high).isqrt().clamp(1,wide.min(DRAWING_IMAGE_SAMPLE_LIMIT));let down=(high*across/wide).clamp(1,DRAWING_IMAGE_SAMPLE_LIMIT/across);[across as u32,down as u32]}\n#[derive(Clone,Copy,Debug)]\npub struct DrawingImageAdmissionProgress"
+  },
+  {
+   "id": "T1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "private samples=0;private work=0;private phase=0;private cancelled=false;private failure:unknown;\n constructor(input:ImageDecodeInput)",
+   "replace": "private samples=0;private work=0;private phase=0;private cancelled=false;private failure:unknown;private target:[number,number]|undefined;\n constructor(input:ImageDecodeInput)"
+  },
+  {
+   "id": "T2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "this.phase===1?64:this.phase===2?20:0;",
+   "replace": "this.phase===1?64:this.phase===2||this.phase===5?20:0;"
+  },
+  {
+   "id": "T3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "this.asset={width:this.image.width,height:this.image.height,samples:[]};this.phase=2;",
+   "replace": "this.asset={width:this.image.width,height:this.image.height,samples:[]};const {width,height}=this.image,limit=900000;if(width*height>limit){const across=Math.max(1,Math.min(Math.floor(Math.sqrt(Math.floor(limit*width/height))),width,limit));this.target=[across,Math.max(1,Math.min(Math.floor(height*across/width),Math.floor(limit/across)))];}this.phase=this.target?5:2;"
+  },
+  {
+   "id": "T4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🟦️.ts",
+   "find": "  const image=this.image!,at=this.samples*4;",
+   "replace": "  if(this.phase===5){const {width,height,pixels}=this.image!,[outWidth,outHeight]=this.target!,column=this.samples%outWidth,row=Math.floor(this.samples/outWidth),sum=[0,0,0,0];let count=0;\n   for(let y=Math.floor(row*height/outHeight);y<Math.floor((row+1)*height/outHeight);y++)for(let x=Math.floor(column*width/outWidth);x<Math.floor((column+1)*width/outWidth);x++){const from=(y*width+x)*4,alpha=pixels[from+3]!;for(let channel=0;channel<3;channel++)sum[channel]!+=pixels[from+channel]!*alpha;sum[3]!+=alpha;count++;}\n   for(let channel=0;channel<3;channel++)pixels[this.samples*4+channel]=sum[3]?Math.floor((sum[channel]!+Math.floor(sum[3]/2))/sum[3]):0;\n   pixels[this.samples*4+3]=Math.floor((sum[3]!+Math.floor(count/2))/count);this.samples++;\n   if(this.samples===outWidth*outHeight){this.image={...this.image!,width:outWidth,height:outHeight,pixels:pixels.subarray(0,this.samples*4)};this.asset={width:outWidth,height:outHeight,samples:[]};this.samples=0;this.phase=2;}\n   return {copiedItems:1,copiedBytes:20,retainedCapacityBytes:0,releasedBytes:0};\n  }\n  const image=this.image!,at=this.samples*4;"
+  },
+  {
+   "id": "A1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;",
+   "replace": "let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;tell(&mut emit,workspace.job.as_ref(),input);"
+  },
+  {
+   "id": "A2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs",
+   "find": "pub struct DrawingImageCommandJobFactory {",
+   "replace": "/// 📣️ Says that the stored picture is smaller than the file, so that a reduction never happens silently.\nfn tell(emit:&mut Emit<DrawingMutation,NoConfigMutation>,job:Option<&DrawingImageAdmissionJob>,input:&ArtifactCommandInputs<'_,App>){\n let Some(([width,height],[to_width,to_height]))=job.and_then(DrawingImageAdmissionJob::reduction) else {return};\n let german=input.context.and_then(|context|context.view_state.as_ref()).is_some_and(|view|view.locale==semio_ui_locale::Locale::De);\n emit.effects.push(semio_plugin::Effect::Notify{message:if german{format!(\"Das Bild hat {width}×{height} Pixel und wurde auf {to_width}×{to_height} verkleinert, damit es in diese Zeichnung passt. Deine Datei bleibt unverändert.\")}else{format!(\"The picture has {width}×{height} pixels and was reduced to {to_width}×{to_height} so that it fits this drawing. Your file is unchanged.\")}});\n}\npub struct DrawingImageCommandJobFactory {"
+  },
+  {
+   "id": "E1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️admission/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "  close(&mut work,caller);\n }\n}\n",
+   "replace": "  close(&mut work,caller);\n }\n}\n\n/// 📉️ A source above the sample limit is stored averaged down and the person is told.\n#[test]\nfn a_large_picture_is_stored_reduced_and_says_so() {\n use semio_framework::ToolJobFactory as _;\n let (width, height) = (2048_u32, 1536_u32);\n let mut encoded=Vec::new();\n let mut encoder=png::Encoder::new(&mut encoded,width,height);\n encoder.set_color(png::ColorType::Rgba);\n encoder.set_depth(png::BitDepth::Eight);\n encoder.write_header().unwrap().write_image_data(&(0..width*height).flat_map(|at|{let value=if at%width<width/2{0}else{255};[value,value,value,255]}).collect::<Vec<u8>>()).unwrap();\n let snapshot=DrawingSnapshot::default();let command=DrawingCommand::ImportImage(import_image::ImportImage {payload:format!(\"data:image/png;base64,{}\",base64_codec::base64_standard_encode(&encoded)),name:Some(\"Large.png\".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None});\n let config=NoConfig {};let history=semio_plugin::HistoryView::empty();let interaction=protocol::InteractionState::default();let hover=semio_plugin::app::InteractionHoverState::new();\n let operation=semio_plugin::AppOperationContext {app_instance_id:1,parent_document_id:\"images\".into(),operation_id:1,generation:1,canonical_base_revision:[0;32],retained:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation,authoring_seed:\"images\".into()};\n let input=ArtifactCommandInputs::<App> {command:&command,snapshot:&snapshot,snapshot_owner:None,snapshot_read:semio_plugin::retained_command::ArtifactCommandSnapshotRead::unavailable(&operation),config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};\n let quantum=DrawingImageCommandJobFactory::new(\"s.draw.drawing@1/*#editor\").execution_contract().max_work_units_per_step;\n let ample=RetainedCloneGrant {maximum_items:1<<24,maximum_copy_bytes:1<<29,..TURN};\n let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation.operation_id),Generation(operation.generation),RetainedCloneGrant {maximum_copy_bytes:1<<31,..ample},||Some(0),u64::MAX,1<<30);\n let mut work=Work::new();let mut told=None;\n for _ in 0..256 {\n  caller.turn(ample,|cx|cx.with_original_work_loan(quantum,u64::MAX,|cx|{if let ArtifactCommandWorkStep::Complete(emit)=work.step(&input,cx)?{let notices=emit.effects.iter().filter(|effect|matches!(effect,semio_plugin::Effect::Notify{..})).count();let mut after=snapshot.clone();for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap();}told=Some((notices,after.assets.values().next().cloned().unwrap()));}Ok(())})).unwrap();\n  if told.is_some(){break;}\n }\n let (notices,asset)=told.expect(\"the picture is admitted\");\n assert_eq!((notices,asset.width,asset.height,asset.samples.len()),(1,1095,821,1095*821));\n assert_eq!((*asset.samples.get(0).unwrap(),*asset.samples.get(1094).unwrap()),([0,0,0,255],[255,255,255,255]));\n close(&mut work,caller);\n}\n"
+  },
+  {
+   "id": "J1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs",
+   "find": "snapshot::write_json_pretty;",
+   "replace": "snapshot::{write_json_pretty, write_json_text};"
+  },
+  {
+   "id": "J2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs",
+   "find": "/// 🔣️ The pretty RFC 8259 text of one drawing document, shared by the borrowed serializer and the owned export job.",
+   "replace": "/// 🔣️ The RFC 8259 text of one drawing document, shared by the borrowed serializer and the owned export job: pretty, and compact\n/// once it carries pictures, whose samples would take five times as many bytes on lines of their own."
+  },
+  {
+   "id": "J3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs",
+   "find": "    write_json_pretty(&JsonSnapshot::from_value(value).value)\n",
+   "replace": "    let write = if from.assets.is_empty() { write_json_pretty } else { write_json_text };\n    write(&JsonSnapshot::from_value(value).value)\n"
+  },
+  {
+   "id": "J4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pub const RAW_OUTPUT_LIMIT:usize=25_165_824;\n",
+   "replace": "pub const RAW_OUTPUT_LIMIT:usize=25_165_824;\n/// 📥️ Largest JSON a document import reads; a longer export could not be opened again.\npub const JSON_OUTPUT_LIMIT:usize=16_777_216;\n"
+  },
+  {
+   "id": "J5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if text.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from(\"drawing.export.json-export-exceeds-the-output-limit\"));}",
+   "replace": "if text.len()>JSON_OUTPUT_LIMIT{return Err(Fault::from(\"drawing.export.json-export-exceeds-the-output-limit\"));}"
+  },
+  {
+   "id": "J6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.json-export-exceeds-the-output-limit\", LocalizedLabel::native(\"The exported file would be too large. Export a selection or choose a smaller scale.\", \"Die exportierte Datei wäre zu groß. Exportiere eine Auswahl oder wähle eine kleinere Skalierung.\")),\n",
+   "replace": "            (\"drawing.export.json-export-exceeds-the-output-limit\", LocalizedLabel::native(\"The drawing is too large for a JSON export, usually because of its pictures. Export it as a drawing archive, or remove a picture.\", \"Die Zeichnung ist für einen JSON-Export zu groß, meist wegen ihrer Bilder. Exportiere sie als Zeichnungsarchiv oder entferne ein Bild.\")),\n"
+  }
+ ],
+ "open": [
+  "Not compiled, typechecked or run.",
+  "Decided by the coordinator: a picture above 900,000 pixels is averaged down with a notice.",
+  "publication-path replaces the publication block; its P2.6 carries the tell() call."
+ ]
+}

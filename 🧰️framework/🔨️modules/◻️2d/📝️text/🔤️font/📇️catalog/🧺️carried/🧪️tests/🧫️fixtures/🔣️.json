@@ -1,0 +1,63 @@
+{
+ "emoji": "Noto Emoji",
+ "families": [
+  {
+   "family": "Share Tech Mono",
+   "source": "latin"
+  },
+  {
+   "family": "Libertinus Serif",
+   "source": "regular"
+  },
+  {
+   "family": "Libertinus Serif Italic",
+   "source": "italic"
+  }
+ ],
+ "text": "Hamburgefonts office AV To fi 123 — wrap these words across several narrow lines 🙂",
+ "width": 180,
+ "size": 24,
+ "hostile": [
+  {
+   "name": "untouched",
+   "change": "none",
+   "ends": "accepted"
+  },
+  {
+   "name": "empty",
+   "change": "keep",
+   "bytes": 0,
+   "ends": "refused"
+  },
+  {
+   "name": "header only",
+   "change": "keep",
+   "bytes": 12,
+   "ends": "refused"
+  },
+  {
+   "name": "directory only",
+   "change": "keep",
+   "bytes": 300,
+   "ends": "refused"
+  },
+  {
+   "name": "half the file",
+   "change": "half",
+   "ends": "refused"
+  },
+  {
+   "name": "glyf table beyond the file",
+   "change": "length",
+   "tag": "glyf",
+   "ends": "refused"
+  },
+  {
+   "name": "glyph that contains itself",
+   "change": "cycle",
+   "scalar": "A",
+   "ends": "refused"
+  }
+ ],
+ "hostileFont": "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf"
+}

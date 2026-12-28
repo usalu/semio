@@ -24,6 +24,10 @@ pub trait StoreCloseWitness {
     fn close_structural_owners_terminal_is_empty(&self) -> bool;
     /// 🪦️ Whether every owned root has been detached.
     fn owned_roots_terminal_is_empty(&self) -> bool;
+    /// 🪹️ Checks resident backing allocations before the store shell closes.
+    fn resident_backings_terminal_is_empty(&self) -> bool;
+    /// 🪦️ Checks the exact terminal-empty shell before its owned fields are released.
+    fn drop_terminal_is_empty(&self) -> bool;
     /// 🧭️ Names which owned root keeps `owned_roots_terminal_is_empty` false.
     fn owned_roots_witness(&self) -> String;
 }

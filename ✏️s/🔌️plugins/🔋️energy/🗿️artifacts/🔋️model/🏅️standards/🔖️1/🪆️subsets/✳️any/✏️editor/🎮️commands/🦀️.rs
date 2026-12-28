@@ -71,7 +71,7 @@ pub const IMPORT_WEATHER_FILE_ACTION_ID: &str = "import-weather-file";
 pub const EXPORT_MODEL_ACTION_ID: &str = "export-model";
 pub const EXPORT_SURFACE_RESULTS_ACTION_ID: &str = "export-surface-results";
 /// 📄️ The model formats of the export command as `(id, stdio kind, label)`.
-pub const MODEL_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("idf", "stdio.idf", "EnergyPlus IDF"), ("epjson", "stdio.json", "EnergyPlus epJSON"), ("json", "stdio.json", "JSON"), ("txt", "stdio.txt", "Energy DSL"), ("zip", "stdio.zip", "ZIP")];
+pub const MODEL_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("idf", "stdio.idf", "EnergyPlus IDF"), ("epjson", "stdio.json", "EnergyPlus epJSON"), ("json", "stdio.json", "JSON"), ("txt", "stdio.txt", "Energy DSL"), ("zip", "stdio.zip", "ZIP"), ("svg", "stdio.svg", "SVG")];
 /// 📊️ The result formats of the export command as `(id, stdio kind, label)`.
 pub const RESULT_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("csv", "stdio.csv", "CSV"), ("xlsx", "stdio.xlsx", "Excel XLSX")];
 /// 🗂️ The schema-driven verbs over every catalogue family and the library.
@@ -874,8 +874,8 @@ pub fn transfer_command_definitions() -> Vec<semio_framework::CommandDefinition>
         semio_framework::CommandDefinition::bounded_catalog(EXPORT_MODEL_ACTION_ID, LocalizedLabel::native("Export model", "Modell exportieren"), "document", semio_framework::ActionKind::View)
             .with_args(format(MODEL_EXPORT_FORMATS))
             .describe(LocalizedLabel::native(
-                "Downloads the energy model as an IDF, epJSON, JSON, DSL text or ZIP file and names what the chosen format does not keep.",
-                "Lädt das Energiemodell als IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei herunter und nennt, was das gewählte Format nicht behält.",
+                "Downloads the energy model as an SVG elevation, IDF, epJSON, JSON, DSL text or ZIP file and names what the chosen format does not keep.",
+                "Lädt das Energiemodell als SVG-Ansicht, IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei herunter und nennt, was das gewählte Format nicht behält.",
             )),
         semio_framework::CommandDefinition::bounded_catalog(EXPORT_SURFACE_RESULTS_ACTION_ID, LocalizedLabel::native("Export surface results", "Flächenergebnisse exportieren"), "document", semio_framework::ActionKind::View)
             .with_args(format(RESULT_EXPORT_FORMATS))

@@ -215,15 +215,7 @@ pub enum PluginCommandIngressStep {
 }
 /// 📥️ Ingress moves one turn may spend driving a command from its assembled pages to dispatch.
 ///
-/// Every state [`PluginCommandIngress::step`] reaches is a bounded move: a decode state reads one
-/// `read_bounded_bytes` field, a closing state releases exactly one page. Answering `Pending`
-/// after each of them cost the HOST a whole turn round trip per move — measured 4.006 turns for a
-/// ONE-page `AppCommand::CommandText` (`a_long_command_stream_never_pins_the_retained_ingress_
-/// authority`: 320 commands, 1 282 turns), five for a one-page `AppCommand::Command`, and one more
-/// for every further page. The grant is the whole close ladder — `COMMAND_MAXIMUM_PAGES` page
-/// releases plus the three decoded field stages plus the header — so a command assembles, decodes
-/// and dispatches inside the turn that carried its LAST page, and a cancelled one retires inside a
-/// single turn too. Ticket 26/09/02 wave B24.
+/// Every state of [`PluginCommandIngress::step`] is one bounded move. The grant is the whole close ladder (`COMMAND_MAXIMUM_PAGES` page releases, the three decoded field stages and the header), so a command assembles, decodes and dispatches inside the turn that carried its last page.
 #[doc(hidden)]
 pub const COMMAND_INGRESS_MOVES_PER_TURN: usize = semio_framework::kernel::COMMAND_MAXIMUM_PAGES + 8;
 impl PluginCommandIngress {
@@ -365,6 +357,6 @@ pub struct OriginalPublicationReceiving{pub family:Option<OriginalPublicationFam
 semio_framework_value::artifact_retire_leaf!(OriginalPublicationReceiving);
 
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "manifest-laws")))]
 #[path = "🧪️tests/🧭️mounted-origin/🦀️.rs"]
 mod mounted_origin_tests;

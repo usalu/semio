@@ -89,9 +89,11 @@ self.addEventListener("message", async (event) => {
   faultActorId = actorId;
   let leaveTurn;
   let requestActor;
+  let adoption;
   try {
     if (kind === "activate") {
-      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes);
+      adoption = { accepted: false, adopted: false, open: true };
+      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true, msg.memoryBytes, adoption);
       entry.pendingAssets = msg.assets ?? [];
       reply(requestId, undefined);
       return;
@@ -127,7 +129,9 @@ self.addEventListener("message", async (event) => {
         if (admitted.length > 1) throw new Error("actor-poll.event-count: a crossing carries at most one event; send each event as its own crossing");
         const originalDriveSource = actor.api.originalSource;
         const grantWallMs = Number(msg.budget.wallMs);
-        const grantedUntilUs = originalDriveSource.operationClockUs() + BigInt(Math.ceil(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS) * 1000));
+        const awaited = actor.awaitedJobs ?? (actor.awaitedJobs = new Set());
+        for (const event of msg.events ?? []) if (event.kind === "job-completed") awaited.delete(String(event.payload.job));
+        const grantedUntilUs = originalDriveSource.operationClockUs() + BigInt(Math.ceil(shardTurnAwaitedDriveBudgetMs(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS), awaited.size > 0) * 1000));
         const driveDeadline = grantedUntilUs < originalDriveSource.deadlineUs ? grantedUntilUs : originalDriveSource.deadlineUs;
         let result = await actor.api.poll(admitted, msg.commandPage, undefined, msg.budget);
         // 🚚️ THE worker-owned MoreWork drive. A \`more-work\` answer that carried nothing is not a
@@ -185,6 +189,7 @@ self.addEventListener("message", async (event) => {
         break;
       }
       case "startJob":
+        (actor.awaitedJobs ?? (actor.awaitedJobs = new Set())).add(String(msg.job));
         await actor.api.startJob(msg.job, msg.jobKind, msg.input);
         reply(requestId, undefined);
         break;
@@ -196,6 +201,7 @@ self.addEventListener("message", async (event) => {
         break;
       }
       case "cancelJob":
+        actor.awaitedJobs?.delete(String(msg.job));
         reply(requestId, await actor.api.cancelJob(msg.job));
         break;
       case "takeSegmentedDownloadChunk": {
@@ -269,6 +275,9 @@ self.addEventListener("message", async (event) => {
       : undefined;
     if (terminalActor) requestActor.terminalPoll = true;
     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
+    if (kind === "activate" && adoption && !adoption.adopted && typeof msg.originalAdmission?.operation === "bigint" && typeof msg.originalAdmission?.generation === "bigint") {
+      self.postMessage({ kind: "original-activation-unadopted", requestId, actorId, activationGeneration: msg.activationGeneration, operation: msg.originalAdmission.operation, generation: msg.originalAdmission.generation });
+    }
     if ((terminalActor || isGuestTrap(error) || (!requestActor?.disposeRequested && requestActor?.api.originalSource?.nativeRefusal !== undefined)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
       requestActor.trapped = true;
       self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed bounded inline BRep source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "sourceId", "unit", "frame", "packBase64"],
+  "properties": {
+    "schema": {"const": "s.stdio.semio@v1/brep"},
+    "sourceId": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S"},
+    "unit": {"enum": ["m", "mm"]},
+    "frame": {"enum": ["right-handed-y-up", "right-handed-z-up"]},
+    "packBase64": {"type": "string", "minLength": 4, "maxLength": 5464, "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"}
+  }
+}

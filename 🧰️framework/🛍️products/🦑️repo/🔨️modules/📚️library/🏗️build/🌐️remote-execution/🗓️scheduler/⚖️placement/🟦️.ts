@@ -1,4 +1,5 @@
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
+import loadSchema from "../../🌡️load/🧬️schema/🔣️.json" with {type:"json"};
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
@@ -132,6 +133,17 @@ export function placementCompatibleV1(operation:PlacementOperationV1,worker:Plac
  return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs)&&placementServesV1(operation.platform,worker.properties);
 }
 
+/** 🏛️ Whether the coordinator is left out for this action: it is strained (its busy cores at or above `coordinatorBusyCeilingPermille`, or the unit would leave less than `coordinatorKeptMegabytes` free) and another machine could ever take the action (not a coordinator, not draining, compatible, physically large enough). Work that only the coordinator can run is never spared.
+ * @see ../../🌡️load/🧬️schema/🔣️.json */
+export function placementSparedV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,required:readonly RemoteExecutionPropertyV1[],nowMs:number):boolean{
+ const{coordinatorOriginSuffix:suffix,coordinatorBusyCeilingPermille:ceiling,coordinatorKeptMegabytes:kept}=loadSchema.definitions.Policy.const,report=table.get(worker.origin)?.report;
+ if(!worker.origin.endsWith(suffix)||report===undefined)return false;
+ const peak=operation.peakMegabytes??0,need=operation.needClass===undefined?undefined:report.need,free=(need===undefined?report.freeMegabytes:need.availableMegabytes-need.floorMegabytes)-(worker.committedMegabytes??0);
+ const busy=report.load!==null&&report.load*1000>=Math.max(1,report.capacity.cores)*ceiling;
+ if(!busy&&free-peak>=kept)return false;
+ return workers.some(other=>!other.origin.endsWith(suffix)&&!other.draining&&placementCompatibleV1(operation,other,required,nowMs)&&(table.get(other.origin)?.report.capacity.memoryMegabytes??(peak>0?0:Infinity))>peak);
+}
+
 /** 🎯️ One decision of a dispatch round. */
 export type PlacementAssignmentV1=Readonly<{operation:string;worker:string}>;
 
@@ -143,7 +155,7 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
   const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
   let best:PlacementWorkerV1|undefined,bestScore=Infinity;
   for(const worker of free.values()){
-   if(!placementCompatibleV1(operation,worker,required,nowMs)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform))continue;
+   if(!placementCompatibleV1(operation,worker,required,nowMs)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform)||placementSparedV1(operation,worker,workers,table,required,nowMs))continue;
    const score=placementScoreV1(worker,table.get(worker.origin));
    if(score<bestScore||score===bestScore&&best!==undefined&&(worker.running<best.running||worker.running===best.running&&worker.name<best.name)){best=worker;bestScore=score;}
   }
@@ -177,7 +189,7 @@ export function placementWidthV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
 export function placementIdleCountV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number):Readonly<{workers:number;compatible:number;headroom:number;candidates:number;slots:number}>{
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
  let compatible=0,headroom=0,candidates=0,slots=0;
- for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required,nowMs),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
+ for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required,nowMs),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room&&!placementSparedV1(operation,worker,workers,table,required,nowMs)){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
  return Object.freeze({workers:workers.length,compatible,headroom,candidates,slots});
 }
 

@@ -232,7 +232,7 @@ export function acceptanceRuntimeV1(args, env) {
   return { args: [...grant, "--", runtime, ...payload], env: hostEnv };
 }
 
-async function run(command, args, env, log) {
+export async function run(command, args, env, log) {
   if (command === "repo") ({ args, env } = acceptanceRuntimeV1(args, { ...env, SEMIO_TOOL_PYTHON: managedPythonV1() ?? env.SEMIO_TOOL_PYTHON }));
   console.log(`Starting ${log}`);
   const stream = createWriteStream(log, { flags: "wx" });
@@ -248,7 +248,6 @@ async function run(command, args, env, log) {
     await new Promise((resolve, reject) => stream.end(error => error ? reject(error) : resolve()));
     assert.equal(status.code, 0, `${command} failed: ${JSON.stringify(status)}`);
   } finally {
-    if (site) await site.close(site.server);
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
     stream.destroy();
@@ -294,6 +293,7 @@ export async function main(args) {
   } finally {
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
+    if (site) await site.close(site.server);
   }
 }
 

@@ -1,0 +1,81 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "browser-store-lane",
+  "new-drawing",
+  "browser-store-library",
+  "browser-store-durability"
+ ],
+ "complete": true,
+ "note": "Save state in the top bar, library thumbnails from the app's flat picture port, two type gaps (artifact kind label, archive reference lines). Never run in the app.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "import type { ShellCoreAfterDockAssembly } from \"../../🏗️dock-assembly/🟦️.ts\";\n",
+   "replace": "import type { ShellCoreAfterDockAssembly } from \"../../🏗️dock-assembly/🟦️.ts\";\nimport { ShellDocumentSaveStateV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { readViteSEnv } from \"../../🔐️identity-binding/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "    const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);\n",
+   "replace": "    const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);\n    const saveStateItems: NavbarItem[] = shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")) ? [{ key: \"documentSaveState\", className: \"min-w-0 shrink\", content: <ShellDocumentSaveStateV1 locale={uiLocale} /> }] : [];\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "        navbarFillItem(\"navbarTrailingFill\"),\n        {\n          key: \"mobilePanelToggle\",",
+   "replace": "        navbarFillItem(\"navbarTrailingFill\"),\n        ...saveStateItems,\n        {\n          key: \"mobilePanelToggle\","
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "      navbarFillItem(\"navbarTrailingFill\"),\n      { key: \"topRightPanelTabs\",",
+   "replace": "      navbarFillItem(\"navbarTrailingFill\"),\n      ...saveStateItems,\n      { key: \"topRightPanelTabs\","
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n",
+   "replace": "import { documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { trackDocumentPictureV1 } from \"../../../📚️DocumentLibrary/🖼️thumbnail/🌐️browser/🟦️.ts\";\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "      return core.openDocumentRef.current({ documentId, schema }, [{ kind: \"browser\", dataClass: \"persistedLocalOnly\", key }], { plugin: handle, session: { pluginId: handle.pluginId, app, instanceId, viewState: spawnedProgramViewStateV1(primary.viewState, app) } });\n",
+   "replace": "      const receipt = await core.openDocumentRef.current({ documentId, schema }, [{ kind: \"browser\", dataClass: \"persistedLocalOnly\", key }], { plugin: handle, session: { pluginId: handle.pluginId, app, instanceId, viewState: spawnedProgramViewStateV1(primary.viewState, app) } });\n      if (receipt !== null) trackDocumentPictureV1(key, handle, app, instanceId);\n      return receipt;\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "find": "  elementSuite(\"📚️DocumentLibrary\", \"🧩️component\", \"tsx\"),\n",
+   "replace": "  elementSuite(\"📚️DocumentLibrary\", \"🧩️component\", \"tsx\"),\n  elementSuite(\"📚️DocumentLibrary\", \"🧩️component/💾️save-state\", \"tsx\"),\n  elementSuite(\"📚️DocumentLibrary\", \"🧩️component/🖼️thumbnail\", \"tsx\"),\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "find": "  readonly artifactKinds?: readonly { readonly id: string }[];\n",
+   "replace": "  readonly artifactKinds?: readonly { readonly id: string; readonly label?: unknown }[];\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts",
+   "find": "readonly archive: Uint8Array; readonly references?: string }",
+   "replace": "readonly archive: Uint8Array; readonly references?: readonly string[] }"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts",
+   "find": "(message.references !== undefined && (typeof message.references !== \"string\" || parseStoredReferenceLine(message.references) === null))",
+   "replace": "(message.references !== undefined && (!Array.isArray(message.references) || !message.references.every((line) => typeof line === \"string\" && parseStoredReferenceLine(line) !== null)))"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts",
+   "find": "{ references: message.references as string }",
+   "replace": "{ references: message.references as readonly string[] }"
+  }
+ ]
+}

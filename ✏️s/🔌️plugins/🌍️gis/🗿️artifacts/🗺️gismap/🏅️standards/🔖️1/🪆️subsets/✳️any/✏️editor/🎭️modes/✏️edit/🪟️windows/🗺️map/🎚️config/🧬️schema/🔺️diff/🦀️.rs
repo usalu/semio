@@ -19,6 +19,7 @@ pub struct MapWindowConfigDelta {
     pub layer_stroke_scale: BTreeMap<String, Option<f64>>,
     pub layer_order: Option<Vec<String>>,
     pub free_placement: Option<bool>,
+    pub table_view: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -84,6 +85,9 @@ impl MapWindowConfigDelta {
         if let Some(value) = self.free_placement {
             next.free_placement = value;
         }
+        if let Some(value) = &self.table_view {
+            next.table_view = value.clone();
+        }
         for (id, value) in &self.layer_stroke_scale {
             match value {
                 Some(value) => {
@@ -120,6 +124,9 @@ impl MapWindowConfigDelta {
         }
         if later.free_placement.is_some() {
             self.free_placement = later.free_placement;
+        }
+        if later.table_view.is_some() {
+            self.table_view = later.table_view.clone();
         }
         for (id, value) in &later.layer_stroke_scale {
             if !self.layer_stroke_scale.get(id).is_some_and(|prior| prior.is_some_and(|prior| !prior.is_finite())) {
@@ -176,6 +183,7 @@ impl protocol::ColdDiffAlgebra<MapWindowConfig> for MapWindowConfigDiff {
             layer_stroke_scale: folded.layer_stroke_scale.keys().map(|id| (id.clone(), base.layer_stroke_scale.get(id).copied())).collect(),
             layer_order: folded.layer_order.as_ref().map(|_| base.layer_order.clone()),
             free_placement: folded.free_placement.map(|_| base.free_placement),
+            table_view: folded.table_view.as_ref().map(|_| base.table_view.clone()),
         })
     }
 }

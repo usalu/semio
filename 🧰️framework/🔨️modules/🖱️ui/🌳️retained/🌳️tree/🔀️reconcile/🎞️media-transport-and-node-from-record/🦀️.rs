@@ -152,6 +152,9 @@ fn registered_extension_host(extension: &str) -> Option<String> {
 }
 
 fn extension_host_status(extension: &str, params_json: &str) -> Option<String> {
+    if extension == semio_ui_point_plot::POINT_PLOT_EXTENSION_ID {
+        return serde_json::from_str::<serde_json::Value>(params_json).ok().and_then(|props| props.get("labels")?.get("plot")?.as_str().map(str::to_string));
+    }
     if extension != MEDIA_TRANSPORT_EXTENSION_ID {
         return registered_extension_host(extension);
     }
@@ -298,7 +301,7 @@ pub fn ui_node_from_record(document: &UiDocumentTree, record: &UiNodeRecord, sur
             let body_key = props.extension.as_str().to_string();
             let params_json = serde_json::to_string(&props.props).unwrap_or_else(|_| "null".to_string());
             let host_status = extension_host_status(&body_key, &params_json);
-            UiNode::ExternalSlot(semio_ui_declaration::ui::UiExternalSlotNode { plugin_id: surface_plugin_id(surface), app_id: controller.to_string(), body_key, params_json, host_status, presence, menu })
+            UiNode::ExternalSlot(semio_ui_declaration::ui::UiExternalSlotNode { on_change: record_action(record, ui_contract::Trigger::Change, controller), plugin_id: surface_plugin_id(surface), app_id: controller.to_string(), body_key, params_json, host_status, presence, menu })
         }
     }
 }

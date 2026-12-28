@@ -239,6 +239,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if action == CANCEL_TYPED_OPERATION_ACTION_ID {
             return self.tools.dispatch_operation_cancellation(args, meta).await.map(Some).map_err(semio_framework_job::OriginalTurnFailure::from);
         }
+        if action == semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID || action == semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID {
+            if self.tools.live_runtime_instance_id != Some(meta.instance_id) { return Err(Fault::from("file import staging does not belong to its original mounted app instance").into()); }
+            let Some(DslValue::Object(entries)) = args else { return Err(Fault::from("invalid file import staging control arguments").into()); };
+            if entries.len() != 2 { return Err(Fault::from("invalid file import staging control arguments").into()); }
+            let run = args.and_then(|value| value.get("importRun")).and_then(DslValue::as_str).ok_or_else(|| Fault::from("missing importRun"))?;
+            let target = args.and_then(|value| value.get("importAction")).and_then(DslValue::as_str).ok_or_else(|| Fault::from("missing importAction"))?;
+            if self.tools.registry.get(target).is_none() && self.tools.registry.get_command(target).is_none() { return Err(Fault::from("unknown file import staging action").into()); }
+            let scope = semio_framework::kernel::ImportStagingScope { actor: meta.actor.as_str(), instance: meta.instance_id, action: target };
+            let map_refusal = |refusal: semio_framework::kernel::ImportStagingRefusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value));
+            let cancelled = if action == semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID { self.ingest.import_staging.begin_run(run, scope).map_err(map_refusal)?; false } else { self.ingest.import_staging.abort_run(run, scope).map_err(map_refusal)? };
+            let mut result = ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await;
+            if action == semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID { result.output = DslValue::Object(vec![("cancelled".into(), DslValue::Bool(cancelled))]); }
+            return Ok(Some(result));
+        }
         self.as_time_travel().dismiss_refused_reprojection(action);
         if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, action, X::admitted_while_loading(action)) {
             return Err((fault).into());
@@ -281,7 +295,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")).into());
         };
         if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
-        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
+        if args.and_then(|value| value.get(semio_framework::kernel::IMPORT_ARGUMENT_RUN)).is_some() && self.tools.live_runtime_instance_id != Some(meta.instance_id) { return Err(Fault::from("file import staging does not belong to its original mounted app instance").into()); }
+        if source.assembled.is_none(){match self.ingest.import_staging.admit_args_scoped(args,A::import_maximum_bytes(action),Some(semio_framework::kernel::ImportStagingScope { actor: meta.actor.as_str(), instance: meta.instance_id, action })).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
             semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
             semio_framework::kernel::ImportArguments::NotAnImport => (),
@@ -388,7 +403,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
         if source.assembled.is_none() {
-            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
+            if source.args.as_ref().and_then(|value| value.get(semio_framework::kernel::IMPORT_ARGUMENT_RUN)).is_some() && self.tools.live_runtime_instance_id != Some(meta.instance_id) { return Err(Fault::from("file import staging does not belong to its original mounted app instance").into()); }
+            match self.ingest.import_staging.admit_args_scoped(source.args.as_ref(),A::import_maximum_bytes(command_id),Some(semio_framework::kernel::ImportStagingScope { actor: meta.actor.as_str(), instance: meta.instance_id, action: command_id })).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
                 semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
                 semio_framework::kernel::ImportArguments::NotAnImport => (),
@@ -571,7 +587,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let operation = semio_plugin_decl_views::AppOperationContext { app_instance_id: meta.instance_id, parent_document_id: self.stores.store.envelope().id.clone(), operation_id: 0, generation: 0, canonical_base_revision: self.stores.store.content_revision(), retained: self.mounted_policy.maintenance, authoring_seed: self.stores.authoring_seed(&meta.actor) };
         let mut document = ArtifactView::with_operation(snapshot.as_ref(), history.as_ref(), operation);
         document.children = ChildContentView::clone(&self.child_composition.child_content_root);
-        let emit = A::clipboard_emit(verb, Some(&arguments), &document, &semio_plugin_decl_views::ConfigView { snapshot: config.as_ref(), window: None }, &interaction)?;
+        let locale = meta.view_state.as_ref().map(|view| view.locale);
+        let emit = A::clipboard_emit(verb, Some(&arguments), &document, &semio_plugin_decl_views::ConfigView { snapshot: config.as_ref(), window: None }, &interaction, locale)?;
         if emit.effects.is_empty() && !emit.has_artifact_mutations() && emit.config_mutations.is_empty() && emit.child_preparations.is_empty() {
             return Err((agent_lane_no_effect_fault(verb, &emit.effects)).into());
         }

@@ -160,8 +160,10 @@ pub fn hit_test_node(tree: &UiTree, id: NodeId, origin_x: f32, origin_y: f32, x:
             }
         }
     }
-    let (child_x, child_y) = tree.child_walk_origin(id, (origin_x, origin_y))?;
     for child in overlays.into_iter().rev().chain(normal.into_iter().rev()) {
+        if tree.scrolling_table_clip(id, child, (origin_x, origin_y)).is_some_and(|clip| !clip.contains(x, y)) { continue; }
+        if tree.table_cell_clip(id, child, (origin_x, origin_y)).is_some_and(|clip| !clip.contains(x, y)) { continue; }
+        let (child_x, child_y) = tree.child_walk_origin_for(id, child, (origin_x, origin_y))?;
         if let Some(hit) = hit_test_node(tree, child, child_x, child_y, x, y, reversed, tree_metrics) {
             return Some(hit);
         }
@@ -208,6 +210,7 @@ fn is_plain_stack_container(tree: &UiTree, id: NodeId, node: &Node) -> bool {
         && !node.flags.contains(NodeFlags::SCROLLABLE)
         && !tree.disclosure_is_interactive(id)
         && tree_row_owner(tree, id).is_none()
+        && semio_ui_wgpu_mounted_layout::document_table_row(tree, id).is_none()
         && !tree.authored_tree_item(id).and_then(|item| item.actions.as_deref()).is_some_and(|actions| actions.iter().any(|action| action.placement() == semio_ui_declaration::ui::UiTreeActionPlacement::Row))
 }
 
@@ -313,7 +316,7 @@ impl CaptureState {
 //#region 🔖️Focus
 /// 🔄️ Which `UiNode` variants participate in Tab-order focus cycling — every interactive kind but `Ring`, whose React twin is an unfocusable SVG.
 fn is_focusable(node: &UiNode) -> bool {
-    (is_interactive_kind(node) && !matches!(node, UiNode::Ring(_)) || is_media_transport_slot(node) || is_keyboard_surface(node)) && node.presence().state != UiState::Disabled
+    (is_interactive_kind(node) && !matches!(node, UiNode::Ring(_)) || is_media_transport_slot(node) || is_keyboard_surface(node) || semio_ui_wgpu_events_commit::is_point_plot(node)) && node.presence().state != UiState::Disabled
 }
 
 /// ⌨️ A paint-2d surface owns a keyboard of its own (tools, handles, Tab, Escape), so a press or Tab focuses it.
@@ -370,11 +373,13 @@ pub struct FocusState {
     pub tree_roving: BTreeMap<NodeId, String>,
     /// ⚓️ Per mounted `Tree`, the key of the row a range selection extends from.
     pub tree_anchor: BTreeMap<NodeId, String>,
+    /// 📊️ Per mounted table, the logical cell where pointer range selection began.
+    pub table_anchor: BTreeMap<NodeId, (u32, u32)>,
 }
 
 impl FocusState {
     pub fn new() -> Self {
-        Self { focused: None, tab_order: Vec::new(), tree_roving: BTreeMap::new(), tree_anchor: BTreeMap::new() }
+        Self { focused: None, tab_order: Vec::new(), tree_roving: BTreeMap::new(), tree_anchor: BTreeMap::new(), table_anchor: BTreeMap::new() }
     }
 
     /// 🎯️ Sets/clears focus, flipping `NodeFlags::FOCUSED` on the old and new targets and marking
@@ -400,11 +405,14 @@ impl FocusState {
                 previous_node.flags.set(NodeFlags::FOCUS_VISIBLE, false);
                 previous_node.state.caret_visible = false;
                 previous_node.state.slider_readout_click_at = None;
+                if previous_node.state.plot.dragging() {
+                    previous_node.state.plot.cancel();
+                }
                 let refusal = if matches!(previous_node.spec.0, UiNode::Slider(_)) { previous_node.state.number_refusal.clone() } else { edit_refusal(previous_node) };
                 previous_node.state.number_refusal = refusal.clone();
                 let submitted = std::mem::take(&mut previous_node.state.submitted_edit);
                 let buffer = if refusal.is_some() { None } else { previous_node.state.edit.take() };
-                let press = matches!(previous_node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_)).then(|| previous_node.state.scrub_gesture.take()).flatten();
+                let press = matches!(previous_node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_) | UiNode::ExternalSlot(_)).then(|| previous_node.state.scrub_gesture.take()).flatten();
                 let offered = previous_node.state.scrub_offered.take();
                 if matches!(previous_node.spec.0, UiNode::Stack(_)) {
                     committed = buffer.as_ref().and_then(|edit| row_rename_action(previous_node, &edit.text)).map(|fired| (previous, fired));

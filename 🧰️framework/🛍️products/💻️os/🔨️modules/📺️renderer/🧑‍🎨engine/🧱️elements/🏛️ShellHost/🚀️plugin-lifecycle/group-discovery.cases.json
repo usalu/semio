@@ -1,0 +1,113 @@
+[
+  {
+    "name": "new source member",
+    "retained": [],
+    "source": [
+      {
+        "pluginId": "fresh",
+        "moduleUrl": "/fresh",
+        "tags": [
+          "new"
+        ],
+        "dependencies": []
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "fresh",
+        "moduleUrl": "/fresh",
+        "tags": [
+          "new"
+        ],
+        "dependencies": []
+      }
+    ]
+  },
+  {
+    "name": "current source tags replace retained tags",
+    "retained": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/old",
+        "tags": [
+          "old"
+        ],
+        "dependencies": []
+      }
+    ],
+    "source": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/new",
+        "tags": [
+          "new"
+        ],
+        "dependencies": []
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/new",
+        "tags": [
+          "new"
+        ],
+        "dependencies": []
+      }
+    ]
+  },
+  {
+    "name": "changed source URL clears omitted tags and dependencies",
+    "retained": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/old",
+        "tags": [
+          "old"
+        ],
+        "dependencies": []
+      }
+    ],
+    "source": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/new"
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/new"
+      }
+    ]
+  },
+  {
+    "name": "same source URL retains omitted tags and dependencies",
+    "retained": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/old",
+        "tags": [
+          "old"
+        ],
+        "dependencies": []
+      }
+    ],
+    "source": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/old"
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "same",
+        "moduleUrl": "/old",
+        "tags": [
+          "old"
+        ],
+        "dependencies": []
+      }
+    ]
+  }
+]

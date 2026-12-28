@@ -1,0 +1,132 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:repo:checkout-test:promotion-clock:v1",
+ "title": "The clocks of a tool promotion",
+ "description": "EN: Test vectors of the two clocks of a promotion: the limits, the lines said at their times (`open` and `close` are the `admission-wait` records of the progress protocol), the time the run ends by itself (`endMs`) and what the clocks then read. DE: Testvektoren der beiden Uhren einer Beförderung: die Grenzen, die zu ihren Zeiten gesagten Zeilen (`open` und `close` sind die `admission-wait`-Datensätze des Fortschrittsprotokolls), die Zeit, zu der der Lauf selbst endet (`endMs`), und was die Uhren dann zeigen.",
+ "definitions": {
+  "Limits": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "buildMilliseconds",
+    "waitMilliseconds"
+   ],
+   "properties": {
+    "buildMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "waitMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "Event": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "atMs",
+    "line"
+   ],
+   "properties": {
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "line": {
+     "type": "string"
+    }
+   }
+  },
+  "Want": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "expired",
+    "expiredAtMs",
+    "buildMilliseconds",
+    "waitMilliseconds",
+    "waiting",
+    "line"
+   ],
+   "properties": {
+    "expired": {
+     "enum": [
+      "build",
+      "wait",
+      null
+     ]
+    },
+    "expiredAtMs": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "buildMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "waitMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "waiting": {
+     "type": "boolean"
+    },
+    "line": {
+     "type": "string"
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "events",
+    "endMs",
+    "want"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Event"
+     }
+    },
+    "endMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "want": {
+     "$ref": "#/definitions/Want"
+    }
+   }
+  },
+  "Vectors": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "limits",
+    "cases"
+   ],
+   "properties": {
+    "limits": {
+     "$ref": "#/definitions/Limits"
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Case"
+     }
+    }
+   }
+  }
+ },
+ "$ref": "#/definitions/Vectors"
+}

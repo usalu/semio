@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "sheet": "Data",
+  "anchor": {
+    "row": 4,
+    "column": 5
+  },
+  "chart": {
+    "kind": "line",
+    "grouping": "standard",
+    "values": [
+      -2,
+      0,
+      4
+    ],
+    "positions": [
+      [
+        20,
+        140
+      ],
+      [
+        160,
+        100
+      ],
+      [
+        300,
+        20
+      ]
+    ]
+  },
+  "labels": {
+    "en": "Line chart at F4 — cached values: -2; 0; 4 (may be outdated)",
+    "de": "Liniendiagramm bei F4 — gespeicherte Werte: -2; 0; 4 (möglicherweise veraltet)"
+  },
+  "rejected": [
+    "stacked",
+    "percentStacked"
+  ]
+}

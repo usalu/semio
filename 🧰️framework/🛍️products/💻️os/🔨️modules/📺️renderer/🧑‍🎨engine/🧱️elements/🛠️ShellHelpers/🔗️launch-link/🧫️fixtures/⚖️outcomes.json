@@ -1,0 +1,8 @@
+{
+  "invalidPayload": "{",
+  "mode": "fill",
+  "failed": {
+    "en": "The document could not be opened. Try opening the link again.",
+    "de": "Das Dokument konnte nicht geöffnet werden. Öffnen Sie den Link erneut."
+  }
+}

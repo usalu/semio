@@ -21,11 +21,11 @@ fn complete(word:u64)->Puzzle5dSnapshot{
  use crate::PUZZLE_5D_SCHEMA;
 use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dAttribute, Puzzle5dAuthor, Puzzle5dCompatSpecificity, Puzzle5dFastener, Puzzle5dGrip, Puzzle5dGrip2d, Puzzle5dGrip3d, Puzzle5dGripTemplate, Puzzle5dKindCompatibility, Puzzle5dMeta, Puzzle5dPart, Puzzle5dPart2d, Puzzle5dPart3d, Puzzle5dPartAnchor, Puzzle5dRepresentation, Puzzle5dScale, Puzzle5dTargetVolume};
 use crate::standards::v1::subsets::any::schema::kind_catalogs::{Puzzle5dCatalogFastenerKindExtra, Puzzle5dCatalogGripKindExtra, Puzzle5dCatalogPartKindExtra, Puzzle5dCatalogRopeKindExtra, Puzzle5dKindCatalogsExtra};
- let value=f64::from_bits(word);let f=laws();let child=&f["kindCatalogChild"];let target=&child["target"];let dialect=&target["dialect"];
+ let value=f64::from_bits(word);let f=laws();let presentation_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/🧪️tests/🔣️presentation.json")).unwrap();let grip_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/🧪️tests/🔣️grip-name.json")).unwrap();let child=&f["kindCatalogChild"];let target=&child["target"];let dialect=&target["dialect"];
  Puzzle5dSnapshot{schema:String::new(),domain:String::new(),label:Some(String::new()),meta:Puzzle5dMeta{description:"literal\0😀".into()},kind_catalogs:Some(store::os_store::artifact_child::ArtifactChild::new(child["childId"].as_str().unwrap().into(),semio_framework_artifact_reference::ArtifactRef{artifact_id:target["artifactId"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:dialect["artifactKind"].as_str().unwrap().into(),standard:dialect["standard"].as_str().unwrap().into(),subset:dialect["subset"].as_str().unwrap().into()}})),
   kind_catalogs_extra:Some(Puzzle5dKindCatalogsExtra{
-   parts:vec![Puzzle5dCatalogPartKindExtra{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),image:String::new(),unit:String::new(),is_abstract:false,base_kinds:vec![String::new(),String::new()],representations:vec![Puzzle5dRepresentation{id:String::new(),name:String::new(),url:String::new(),mime:String::new(),tags:vec![String::new(),String::new()],lod:None,description:String::new()}],grips:vec![Puzzle5dGripTemplate{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),grip_kind:None,point:[value;3],direction:[value;3],t:Some(value),mandatory:Some(false),radius:None}],attributes:vec![Puzzle5dAttribute{id:String::new(),key:String::new(),value:String::new(),definition:None}],authors:vec![Puzzle5dAuthor{id:String::new(),name:String::new(),email:String::new(),role:None,rank:Some(i32::MIN)}]}],
-   grips:vec![Puzzle5dCatalogGripKindExtra{id:String::new(),code:None,label:Some(String::new()),order:Some(i32::MAX),compatible_with:vec![String::new(),String::new()],description:String::new(),icon:String::new(),color:String::new(),default_rope_kind:String::new()}],fasteners:vec![Puzzle5dCatalogFastenerKindExtra{id:String::new(),name:String::new(),label:None}],ropes:vec![Puzzle5dCatalogRopeKindExtra{id:String::new(),name:String::new(),label:String::new(),default_fastener_kind:String::new()}]}),
+   parts:vec![Puzzle5dCatalogPartKindExtra{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),image:String::new(),unit:String::new(),is_abstract:false,base_kinds:vec![String::new(),String::new()],representations:vec![Puzzle5dRepresentation{id:String::new(),name:String::new(),url:String::new(),mime:String::new(),tags:vec![String::new(),String::new()],lod:None,description:String::new()}],grips:vec![Puzzle5dGripTemplate{id:String::new(),name:String::new(),label:String::new(),description:String::new(),icon:String::new(),grip_kind:None,point:[value;3],direction:[value;3],t:Some(value),angle_2d:None,radius_2d:None,mandatory:Some(false),radius:None}],attributes:vec![Puzzle5dAttribute{id:String::new(),key:String::new(),value:String::new(),definition:None}],authors:vec![Puzzle5dAuthor{id:String::new(),name:String::new(),email:String::new(),role:None,rank:Some(i32::MIN)}],presentation_2d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation2d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()),presentation_3d:Some(semio_framework_pack_json::from_json_str(&presentation_fixture["part"]["presentation3d"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())}],
+   grips:vec![Puzzle5dCatalogGripKindExtra{id:String::new(),name:grip_fixture["expectedName"].as_str().unwrap().into(),code:Some(grip_fixture["kind"]["code"].as_str().unwrap().into()),label:Some(grip_fixture["kind"]["label"].as_str().unwrap().into()),order:Some(i32::MAX),compatible_with:vec![String::new(),String::new()],description:String::new(),icon:String::new(),color:String::new(),default_rope_kind:String::new()}],fasteners:vec![Puzzle5dCatalogFastenerKindExtra{id:String::new(),name:String::new(),label:None}],ropes:vec![Puzzle5dCatalogRopeKindExtra{id:String::new(),name:String::new(),label:String::new(),default_fastener_kind:String::new()}]}),
   kind_compatibility:vec![Puzzle5dKindCompatibility{source:"unresolved".into(),target:String::new(),bidirectional:false,important:true,specificity:Puzzle5dCompatSpecificity::Rope}],
   parts:vec![Puzzle5dPart{id:String::new(),part_kind:None,anchor:Puzzle5dPartAnchor::Derived,part_2d:Puzzle5dPart2d{x:value,y:value,shape:Some(String::new()),radius:Some(value),width:None,height:Some(value),text:None,icon_kind:Some(String::new()),hidden:None,locked:Some(false)},part_3d:Puzzle5dPart3d{origin:[value;3],mesh_url:Some(String::new()),orientation:Some([value;4]),scale:Some(Puzzle5dScale::Uniform(value)),label:None},grips:vec![Puzzle5dGrip{id:String::new(),grip_kind:Some("unresolved".into()),grip_2d:Puzzle5dGrip2d{angle:value,grip_kind:None,radius:Some(value)},grip_3d:Puzzle5dGrip3d{position:[value;3],direction:Some([value;3]),radius:None,label:Some(String::new())}}]}].into(),
   fasteners:vec![Puzzle5dFastener{id:String::new(),source:String::new(),target:"unresolved".into(),fastener_kind:None,gap:value,shift:value,rise:value,rotation:value,turn:value,tilt:value,x:value,y:value}],
@@ -46,13 +46,13 @@ impl Drop for JsonSnapshotOwner {
 fn sqlite_snapshot_puzzle5d_declared_json_preserves_complete_entities_and_every_word(){
  use crate::standards::v1::subsets::any::io::{export::serializers::artifacts::json::v_rfc8259::any as output,import::deserializers::artifacts::json::v_rfc8259::any as input};
  let fixture=laws();let pointers=fixture["declaredJsonOptionalWordPointers"].as_array().expect("optional float roles");
- assert_eq!(pointers.len(),7);assert_eq!(pointers.iter().map(|pointer|pointer.as_str().unwrap()).collect::<std::collections::BTreeSet<_>>().len(),7);
+ assert_eq!(pointers.len(),9);assert_eq!(pointers.iter().map(|pointer|pointer.as_str().unwrap()).collect::<std::collections::BTreeSet<_>>().len(),9);
  for hex in fixture["binary64Bits"].as_array().unwrap(){
   let word=u64::from_str_radix(hex.as_str().unwrap(),16).unwrap();let value=f64::from_bits(word);
   for present in [false,true]{
    let mut source=JsonSnapshotOwner(Some(complete(word)));
    if present{
-    let snapshot=source.0.as_mut().unwrap();snapshot.parts[0].part_2d.width=Some(value);snapshot.parts[0].grips[0].grip_3d.radius=Some(value);snapshot.target_volumes[0].orientation=Some([value;4]);snapshot.kind_catalogs_extra.as_mut().unwrap().parts[0].grips[0].radius=Some(value);
+    let snapshot=source.0.as_mut().unwrap();snapshot.parts[0].part_2d.width=Some(value);snapshot.parts[0].grips[0].grip_3d.radius=Some(value);snapshot.target_volumes[0].orientation=Some([value;4]);let grip=&mut snapshot.kind_catalogs_extra.as_mut().unwrap().parts[0].grips[0];grip.radius=Some(value);grip.angle_2d=Some(value);grip.radius_2d=Some(value);
    }
    let bytes=output::serialize_bytes(source.get()).expect("declared JSON export");
    let independent:serde_json::Value=serde_json::from_slice(&bytes).expect("independent JSON parse");
@@ -76,13 +76,14 @@ fn sqlite_snapshot_puzzle5d_independent_sqlite_queries_edits_and_surrogate_renum
  use std::io::Write;
  use std::process::{Command,Stdio};
  let mut expected=complete(0);
+ let grip=&mut expected.kind_catalogs_extra.as_mut().unwrap().parts[0].grips[0];grip.angle_2d=Some(0.25);grip.radius_2d=Some(4.0);grip.radius=Some(0.75);
  let part_count=laws()["pagedPartCount"].as_u64().unwrap();
  let first_part=expected.parts[0].clone();
  for index in 1..part_count {
      expected.parts.push(Puzzle5dPart{id:format!("part-{index}"),..first_part.clone()});
  }
  let source=project(&expected);
- let script=r#"import{Database}from'bun:sqlite';const d=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');const t=d.query('SELECT name FROM sqlite_schema WHERE type=\'table\'').all();if(t.length!==25)throw Error('tablecount');for(const{name}of t)if(d.query('SELECT COUNT(*) AS n FROM '+name).get().n<1n)throw Error('empty table');d.exec('UPDATE puzzle5_part_board SET x=2,x_ieee754_bits=4611686018427387904,x_numeric_class=\'finite\'');d.query('UPDATE puzzle5_representation SET description=?').run('edited 日本\u0000');for(const{name}of t){d.exec('UPDATE '+name+' SET id=id+1000');for(const fk of d.query('PRAGMA foreign_key_list('+name+')').all())d.exec('UPDATE '+name+' SET '+fk.from+'='+fk.from+'+1000')}if(d.query('PRAGMA foreign_key_check').all().length)throw Error('renumbered foreignkeys');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
+ let script=r#"import{Database}from'bun:sqlite';const d=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()),{safeIntegers:true});if(d.query('PRAGMA integrity_check').get().integrity_check!=='ok'||d.query('PRAGMA foreign_key_check').all().length)throw Error('integrity');const t=d.query('SELECT name FROM sqlite_schema WHERE type=\'table\'').all();if(t.length!==27)throw Error('tablecount');const g=d.query('SELECT angle_2d,radius_2d,radius FROM puzzle5_grip_template').get();if(g.angle_2d!==0.25||g.radius_2d!==4||g.radius!==0.75)throw Error('grip geometry');for(const{name}of t)if(d.query('SELECT COUNT(*) AS n FROM '+name).get().n<1n)throw Error('empty table');d.exec('UPDATE puzzle5_part_board SET x=2,x_ieee754_bits=4611686018427387904,x_numeric_class=\'finite\'');d.query('UPDATE puzzle5_representation SET description=?').run('edited 日本\u0000');for(const{name}of t){d.exec('UPDATE '+name+' SET id=id+1000');for(const fk of d.query('PRAGMA foreign_key_list('+name+')').all())d.exec('UPDATE '+name+' SET '+fk.from+'='+fk.from+'+1000')}if(d.query('PRAGMA foreign_key_check').all().length)throw Error('renumbered foreignkeys');await Bun.write(Bun.stdout,d.serialize());d.close();"#;
  let mut child = Command::new("bun").args(["-e", script])
      .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
  child.stdin.take().unwrap()
@@ -227,3 +228,17 @@ fn assert_registered_json_route(source:&Puzzle5dSnapshot,expected:&serde_json::V
 }
 struct RouteSnapshotOwner(Option<Puzzle5dSnapshot>);
 impl Drop for RouteSnapshotOwner{fn drop(&mut self){if let Some(snapshot)=self.0.take(){snapshot.retire_sqlite_snapshot();}}}
+
+#[test]
+fn sqlite_unplaced_presentation_preserves_presence_and_negative_zero() {
+ let mut source=complete(0);let extra=source.kind_catalogs_extra.as_ref().unwrap();
+ let value=extra.parts[0].presentation_2d.as_ref().unwrap().width.unwrap();assert_eq!(value.to_bits(),(-0.0f64).to_bits());
+ let expected_3d=extra.parts[0].presentation_3d.clone();
+ let restored=restore(&project(&source)).unwrap();let actual=restored.kind_catalogs_extra.as_ref().unwrap();
+ assert_eq!(actual.parts[0].presentation_2d.as_ref().unwrap().width.unwrap().to_bits(),(-0.0f64).to_bits());
+ assert_eq!(actual.parts[0].presentation_3d,expected_3d);
+ source.kind_catalogs_extra.as_mut().unwrap().parts[0].presentation_2d=None;
+ source.kind_catalogs_extra.as_mut().unwrap().parts[0].presentation_3d=Some(Default::default());
+ let restored=restore(&project(&source)).unwrap();let actual=restored.kind_catalogs_extra.as_ref().unwrap();
+ assert!(actual.parts[0].presentation_2d.is_none());assert_eq!(actual.parts[0].presentation_3d,Some(Default::default()));
+}

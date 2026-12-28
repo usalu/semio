@@ -108,7 +108,7 @@ export function inspectionRevealsV1(shownPath: readonly string[]): boolean {
  *    `transactionCommit` is the one leg that dispatches. A rollback therefore really does leave
  *    the document untouched, which is the property the two-phase shape exists to give.
  */
-export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, session, panelActivePaths, activeToolId, onActionStable, toolGeneration, resolvedTargetViewState, applyModeChange }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "session" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "extraWindowInstancesRef" | "resolvedTargetViewState" | "applyModeChange">) {
+export function useToolTabSelectionEffects({ focusedApp, extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, panelActivePaths, activeToolId, onActionStable, toolGeneration, resolvedTargetViewState, applyModeChange }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "focusedApp" | "extraWindowInstancesRef" | "resolvedTargetViewState" | "applyModeChange">) {
   const agentViewPortsRef = useRef({ resolvedTargetViewState, applyModeChange });
   agentViewPortsRef.current = { resolvedTargetViewState, applyModeChange };
   useEffect(() => {
@@ -220,7 +220,7 @@ export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWor
   const pendingToolActivateRef = useRef<string | null | undefined>(undefined);
   const revealedToolIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!session) return;
+    if (!focusedApp) return;
     const toolAnchor = findPanelTabInDock(dock, FRAMEWORK_CATEGORY_TOOL_ID)?.anchor ?? "bottom-middle";
     const toolCategoryTabs = mobile ? mobilePanelTabs : dock.anchors[toolAnchor];
     const branchPath = findPanelTabPath(toolCategoryTabs, FRAMEWORK_CATEGORY_TOOL_ID);
@@ -252,12 +252,12 @@ export function useToolTabSelectionEffects({ extraWindowInstancesRef, spawnedWor
     toolTabSelectionRef.current = next;
     if (effect.kind === "activate") {
       pendingToolActivateRef.current = effect.toolId;
-      void onActionStable({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: effect.toolId ?? "", expectedGeneration: toolGeneration() } });
+      void onActionStable({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: effect.toolId ?? "", expectedGeneration: toolGeneration() } });
       return;
     }
     if (effect.kind === "select") {
       const value = (effect.toolId ? findPanelTabPath(toolCategoryTabs, `tool.${effect.toolId}`) : undefined) ?? branchPath;
       dispatch(mobile ? { type: "SET_MOBILE_PANEL_PATH", value } : { type: "SET_PANEL_PATH", anchor: toolAnchor, value });
     }
-  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, session, toolGeneration]);
+  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, focusedApp, toolGeneration]);
 }

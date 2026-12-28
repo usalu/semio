@@ -1,10 +1,17 @@
 """🛬️ Lands a stage on a tree others keep editing: merges it onto the live tree with land-chain-stage.py (git three-way), lands it, and starts again only when the landing refused for a stale base or a rebase conflict that git merges without a conflict. A failed gate or a real conflict ends it.
 Usage, from the checkout root: python3 -I land-with-merge.py <stage> <name> <title> [tries]"""
 import json,os,re,shutil,subprocess,sys,time
+os.environ["SEMIO_REPO_SELF_REINSTALL"]="off"
 stage,name,title=sys.argv[1:4];tries=int(sys.argv[4]) if len(sys.argv)>4 else 5
 T=os.path.dirname(os.path.abspath(__file__));G=T+'/🗑️generated/day-1226';S=os.path.expanduser('~/.local/share/semio');E=S+'/empty-lower';os.makedirs(E+'/tree',exist_ok=True)
 def note(t): open(G+f'/land-{name}.chain','a').write(time.strftime('%H:%M:%S ')+t+'\n')
 for n in range(1,tries+1):
+    for w in range(120):
+        f=subprocess.run([sys.executable,'-I',T+'/land-preflight.py'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        if f.returncode==0: break
+        if w%5==0: note(f'try {n}: live is not clean, waiting: '+' | '.join(l.strip() for l in f.stdout.splitlines() if 'NOT CLEAN' in l or '->' in l or 'Cargo.toml' in l)[:400])
+        time.sleep(30)
+    else: note(f'try {n}: live stayed unclean for an hour, stopped');sys.exit(1)
     out=f'{S}/{name}-{n}-stage'
     if os.path.exists(out): shutil.rmtree(out)
     b=subprocess.run([sys.executable,'-I',T+'/land-chain-stage.py',out,title,E,stage],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

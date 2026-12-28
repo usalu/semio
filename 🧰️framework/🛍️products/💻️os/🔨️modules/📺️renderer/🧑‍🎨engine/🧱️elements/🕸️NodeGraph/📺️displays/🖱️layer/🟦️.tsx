@@ -26,7 +26,7 @@ function summary(content: DisplayContent, language: string): string {
 function Body({ content, language }: { readonly content: DisplayContent; readonly language: string }) {
   const rest = (shown: number, total: number) => (total > shown ? <div className="text-muted-foreground">{`+${total - shown} ${displayLabel("more", language)}`}</div> : null);
   if (content.kind === "text") return <div className="break-words">{content.text}</div>;
-  if (content.kind === "color") return <div className="flex items-center gap-1"><span className="h-4 w-4 rounded-sm border" style={{ background: content.color }} />{content.color}</div>;
+  if (content.kind === "color") return <div className="flex items-center gap-1"><span className="h-4 w-4 border" style={{ background: content.color }} />{content.color}</div>;
   if (content.kind === "image") return <img className="max-h-full max-w-full object-contain" src={content.src} alt={displayLabel("picture", language)} />;
   if (content.kind === "tree")
     return (
@@ -87,7 +87,7 @@ export function DisplayLayer({ catalogue, nodes, hostSnapshotJson, evalJson, cam
         const content = cache.get(nodeId) ?? cache.set(nodeId, displayContent(entry.display.kind, entry.value)).get(nodeId)!;
         return (
           <section key={nodeId} aria-label={`${names.get(nodeId)} · ${port}`} data-graph-display={nodeId} data-display-kind={content.kind} data-display-level={level}
-            className="absolute overflow-hidden rounded-md border bg-background px-1 text-[11px] leading-4 text-foreground" style={{ left: rect.left, top: rect.top, width: rect.width, maxHeight: rect.height }}>
+            className="absolute overflow-hidden border bg-background px-1 text-[11px] leading-4 text-foreground" style={{ left: rect.left, top: rect.top, width: rect.width, maxHeight: rect.height }}>
             {level === "chip" ? <div className="truncate">{summary(content, language)}</div> : <Body content={content} language={language} />}
           </section>
         );

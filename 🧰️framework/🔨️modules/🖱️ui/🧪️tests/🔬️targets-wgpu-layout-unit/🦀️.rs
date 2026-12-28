@@ -54,27 +54,23 @@ fn slider_cells_range_and_thumb_match_the_shared_react_geometry() {
 }
 
 #[test]
-fn slider_unit_is_a_shrink_to_content_sibling_outside_the_inner_track_and_readout() {
+fn slider_track_and_single_unit_readout_share_a_boundary() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎚️slider-presentation/🔣️.json")).unwrap();
     let unit = &law["unit"];
     let value = unit["value"].as_f64().unwrap();
     let gap = unit["gap"].as_f64().unwrap() as f32;
+    assert_eq!(ui_contract::format_ui_number(value), unit["editValue"].as_str().unwrap());
     let suffix_width = 40.0;
-    assert_eq!(slider_unit_label(&ui_contract::format_ui_number(value), unit["unit"].as_str()), Some(unit["externalReadout"].as_str().unwrap().to_string()));
+    assert_eq!(slider_unit_label(&ui_contract::format_ui_number(value), unit["unit"].as_str()), Some(unit["readout"].as_str().unwrap().to_string()));
     for placement in unit["placements"].as_array().unwrap() {
         let bounds = Rect::new(placement["bounds"][0].as_f64().unwrap() as f32, placement["bounds"][1].as_f64().unwrap() as f32, placement["bounds"][2].as_f64().unwrap() as f32, placement["bounds"][3].as_f64().unwrap() as f32);
         let inline = if placement["inline"] == "rtl" { ui_contract::FlowInline::Rtl } else { ui_contract::FlowInline::Ltr };
-        let presentation = slider_control_presentation(bounds, value, 0.0, 10.0, Some(suffix_width), gap, inline);
-        let unit_cell = presentation.unit_cell.expect("authored unit sibling");
-        assert!((unit_cell.w - suffix_width).abs() < 0.001, "{} unit width", placement["id"]);
-        assert!((presentation.slider_bounds.w + gap + unit_cell.w - bounds.w).abs() < 0.001, "{} wrapper width", placement["id"]);
-        assert!(presentation.slider.track_cell.x >= presentation.slider_bounds.x);
-        assert!(presentation.slider.value_cell.x + presentation.slider.value_cell.w <= presentation.slider_bounds.x + presentation.slider_bounds.w + 0.001);
-        if inline.is_rtl() {
-            assert!((unit_cell.x + unit_cell.w + gap - presentation.slider_bounds.x).abs() < 0.001, "RTL puts the authored second sibling on the physical left");
-        } else {
-            assert!((presentation.slider_bounds.x + presentation.slider_bounds.w + gap - unit_cell.x).abs() < 0.001, "LTR puts the authored second sibling on the physical right");
-        }
+        let presentation = slider_control_presentation(bounds, value, 0.0, 10.0, Some(suffix_width), inline);
+        let (track, cell) = (presentation.track_cell, presentation.value_cell);
+        assert!((cell.w - suffix_width).abs() < 0.001);
+        assert!((track.w + cell.w - bounds.w).abs() < 0.001);
+        let (left, right) = if inline.is_rtl() { (cell, track) } else { (track, cell) };
+        assert!((right.x - left.x - left.w - gap).abs() < 0.001);
     }
 }
 

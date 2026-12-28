@@ -792,8 +792,7 @@ pub struct WorldTranslucentMaterialItem {
 }
 
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
-fn world3d_translucent_projected_depth(mesh: Mesh3dLease, instance: &Instance3d, view_proj: Mat4) -> Option<f32> {
-    let (minimum, maximum) = mesh.aabb().ok()?;
+fn world3d_translucent_projected_depth((minimum, maximum): ([f32; 3], [f32; 3]), instance: &Instance3d, view_proj: Mat4) -> Option<f32> {
     let center = Vec3 { x: (minimum[0] + maximum[0]) * 0.5, y: (minimum[1] + maximum[1]) * 0.5, z: (minimum[2] + maximum[2]) * 0.5 };
     let depth = view_proj.transform_point_m(instance.model.transform_point_m(center)).z;
     depth.is_finite().then_some(depth)
@@ -807,6 +806,17 @@ pub fn sort_world3d_translucent_material_draws(
     view_proj: Mat4,
     draws: &mut Vec<SceneMaterialDraw3d>,
 ) {
+    sort_world3d_translucent_material_draws_with_preview(meshes, view_proj, draws, None);
+}
+
+/// 🧬️ Sorts translucent instances using exact accepted preview bounds when their mesh is deformed.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+pub fn sort_world3d_translucent_material_draws_with_preview(
+    meshes: &WorldMeshRegistry,
+    view_proj: Mat4,
+    draws: &mut Vec<SceneMaterialDraw3d>,
+    preview: Option<(&str, u64, ([f32; 3], [f32; 3]))>,
+) {
     let mut retained = Vec::with_capacity(draws.len());
     let mut sources = Vec::new();
     let mut items = Vec::new();
@@ -817,11 +827,12 @@ pub fn sort_world3d_translucent_material_draws(
             continue;
         }
         let SceneMaterialDraw3d { mesh_key, mesh_version, first_index, index_count, instances, material, translucent } = draw;
-        let mesh = meshes.get(&mesh_key).copied();
+        let bounds = preview.filter(|(key, version, _)| *key == mesh_key && *version == mesh_version).map(|(_, _, bounds)| bounds)
+            .or_else(|| meshes.get(&mesh_key).and_then(|mesh| mesh.aabb().ok()));
         let source = sources.len();
         sources.push(SceneMaterialDraw3d { mesh_key, mesh_version, first_index, index_count, instances: Vec::new(), material, translucent });
         for instance in instances {
-            let depth = mesh.and_then(|mesh| world3d_translucent_projected_depth(mesh, &instance, view_proj)).unwrap_or(f32::NEG_INFINITY);
+            let depth = bounds.and_then(|bounds| world3d_translucent_projected_depth(bounds, &instance, view_proj)).unwrap_or(f32::NEG_INFINITY);
             items.push(WorldTranslucentMaterialItem { source, depth, ordinal, instance });
             ordinal += 1;
         }

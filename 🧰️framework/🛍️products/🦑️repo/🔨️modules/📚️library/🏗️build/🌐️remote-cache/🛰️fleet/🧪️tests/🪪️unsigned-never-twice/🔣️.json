@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "name": "A request without a signature never reaches a cache that demands one a second time (language-agnostic)",
+ "requests": 5,
+ "cases": [
+  {"name": "a process without a checkout learns from the first answer and keeps the rest to itself", "signed": false, "checkout": false, "expected": {"unsignedArrivals": 1, "signedArrivals": 0, "unsent": 4}},
+  {"name": "a child that was told the cache is signed sends nothing unsigned", "signed": true, "checkout": false, "expected": {"unsignedArrivals": 0, "signedArrivals": 0, "unsent": 5}},
+  {"name": "a process that finds its checkout signs every request after the first answer", "signed": false, "checkout": true, "expected": {"unsignedArrivals": 1, "signedArrivals": 5, "unsent": 0}},
+  {"name": "a child that was told the cache is signed finds its checkout before it sends anything", "signed": true, "checkout": true, "expected": {"unsignedArrivals": 0, "signedArrivals": 5, "unsent": 0}}
+ ]
+}

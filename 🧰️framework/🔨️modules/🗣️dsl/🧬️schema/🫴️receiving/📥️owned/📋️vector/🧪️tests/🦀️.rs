@@ -76,3 +76,56 @@ fn a_later_action_that_stays_pending_resumes_under_the_next_grant(){
     assert_eq!(finished,3);
     caller.retire(grant());
 }
+
+#[test]
+fn shared_utf8_vector_adopts_each_original_text_and_matches_serde(){
+    use semio_framework_value::{SharedUtf8,retirement::controlled::ControlledRetirement};
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/shared-utf8.json")).unwrap();
+    let expected:Vec<&str>=fixture["entries"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()).collect();
+    let text:Vec<String>=expected.iter().map(|value|(*value).to_owned()).collect();
+    let pointers:Vec<usize>=text.iter().map(|value|value.as_ptr() as usize).collect();
+    let mut input=Some(FieldValue::List(text.into_iter().map(FieldValue::Text).collect()));
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(1000),Generation(19),grant(),||Some(1),u64::MAX,1<<30);
+    let mut cursor=<Vec<SharedUtf8>>::receiving_cursor();
+    let mut output=None;
+    for _ in 0..100_000{
+        if output.is_some(){break}
+        caller.turn(grant(),|cx|{
+            let(poll,_)=cx.with_original_effect(grant(),|_,effect|if cursor.is_ready(){cursor.take_into(&mut output,effect).map_err(Into::into)}else{cursor.advance_local(&mut input,32768,effect)})?.expect("funded turn");
+            let RetainedWorkPoll::Complete(turn)=poll else{panic!("local binding stayed pending")};
+            cx.consume_retained(turn.result.expect("binding turn"))?;
+            cx.consume_fuel(u64::try_from(turn.work).unwrap());
+            Ok(())
+        }).unwrap();
+    }
+    let output=output.take().expect("shared text vector must finish");
+    assert_eq!(output.iter().map(|value|value.as_str()).collect::<Vec<_>>(),expected);
+    assert_eq!(output.iter().map(|value|value.as_ptr() as usize).collect::<Vec<_>>(),pointers);
+    assert_eq!(serde_json::to_value(&output).unwrap(),fixture["entries"]);
+    let mut retirement=ControlledRetirement::retain(output);
+    for _ in 0..100_000{
+        if retirement.terminal_is_empty(){break}
+        caller.turn(grant(),|cx|{
+            let demand=retirement.selected_demand(grant().maximum_copy_bytes)?;
+            semio_framework_job::close_original_retained_step(cx,demand,|loan|{
+                let result=retirement.step(loan);
+                RetainedWorkOutcome{result,work:retirement.last_turn_work()}
+            })?;
+            Ok(())
+        }).unwrap();
+    }
+    assert!(retirement.terminal_is_empty());
+    for _ in 0..100_000{
+        if cursor.terminal_is_empty(){break}
+        caller.turn(grant(),|cx|{
+            let(poll,_)=cx.with_original_effect(grant(),|_,effect|cursor.close_step(effect))?.expect("funded close");
+            if let RetainedWorkPoll::Complete(turn)=poll{
+                cx.consume_retained(turn.result.expect("close turn"))?;
+                cx.consume_fuel(u64::try_from(turn.work).unwrap());
+            }
+            Ok(())
+        }).unwrap();
+    }
+    assert!(cursor.terminal_is_empty());
+    caller.retire(grant());
+}

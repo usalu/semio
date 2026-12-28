@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/registry/scoped-hub-proxy.json",
+  "title": "Scoped trusted module proxy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mount",
+    "hubRoute",
+    "indexMaximumBytes",
+    "transferTimeoutMs",
+    "responseChunkBytes",
+    "maximumConcurrentRequests",
+    "maximumBufferedBytes",
+    "unscopedHubMount"
+  ],
+  "properties": {
+    "mount": {
+      "const": "/_semio/wgpu-trusted-module-hub"
+    },
+    "hubRoute": {
+      "const": "/trusted-catalog/plugin-modules"
+    },
+    "indexMaximumBytes": {
+      "const": 4194304
+    },
+    "transferTimeoutMs": {
+      "const": 30000
+    },
+    "responseChunkBytes": {
+      "const": 65536
+    },
+    "maximumConcurrentRequests": {
+      "const": 2
+    },
+    "maximumBufferedBytes": {
+      "const": 268435456
+    },
+    "unscopedHubMount": {
+      "const": "/_semio/hub"
+    }
+  },
+  "x-semio-policy": {
+    "mount": "/_semio/wgpu-trusted-module-hub",
+    "hubRoute": "/trusted-catalog/plugin-modules",
+    "indexMaximumBytes": 4194304,
+    "transferTimeoutMs": 30000,
+    "responseChunkBytes": 65536,
+    "maximumConcurrentRequests": 2,
+    "maximumBufferedBytes": 268435456,
+    "unscopedHubMount": "/_semio/hub"
+  }
+}

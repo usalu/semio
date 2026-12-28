@@ -145,6 +145,44 @@ fn world_gumball_commit_builds_one_flat_node_per_grant_then_retires_tokens() {
     assert!(turns > 8);
 }
 
+#[test]
+fn world_component_scale_commit_keeps_the_captured_frame_and_its_preview() {
+    use semio_os_infinite_world_bridge::WorldComponentPreviewMotion;
+    use semio_os_infinite_world_components::WorldComponentTransform;
+
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let (mut state, mut gesture) = world_gumball_commit_host_snapshot();
+    let quarter = std::f32::consts::FRAC_1_SQRT_2;
+    let frame = [0.0, 0.0, quarter, quarter];
+    gesture.handle = GumballHandle::ScaleX;
+    gesture.mode = Some(WorldComponentKind::Face);
+    gesture.live = true;
+    gesture.frame = frame;
+    gesture.translate = Vec3::ZERO;
+    gesture.scale = Vec3::new(2.0, 1.0, 1.0);
+    state.gumball.component_transform = Some(WorldComponentTransform { instance_id: "selected".into(), vertex_ids: vec![4] });
+    let target = state.gumball.component_transform.as_ref().unwrap();
+    let motion = WorldComponentPreviewMotion { target, pivot: gesture.pivot, translation: gesture.translate, axis: Vec3::ZERO, angle: 0.0, scale: gesture.scale, scale_frame: frame };
+    let point = Vec3::new(0.0, 1.0, 0.0);
+    assert!(motion.point(4, point).sub(Vec3::new(0.0, 2.0, 0.0)).length() < 1e-6);
+    assert_eq!(motion.point(5, point), point);
+
+    let mut job = WorldGumballCommitJob::new(8, gesture, WorldGumballPhase::Commit);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    for _ in 0..32 {
+        if with_world_step_context(1, |context| job.step(&state.session, &state.gumball, &state.interaction, &state.scene, 8, &mut input, context)).expect("bounded component scale") == WorldInteractionStep::Complete {
+            break;
+        }
+    }
+    assert!(job.terminal_is_empty());
+    let actions = take_actions(&mut input);
+    assert_eq!(actions.len(), 1);
+    assert_eq!(actions[0].action, "scaleSelection");
+    let args = actions[0].args.as_ref().expect("scale args");
+    assert_eq!(args.get("scaleFrame"), Some(&serde_json::json!(frame.map(f64::from))));
+    assert_eq!(args.get("phase").and_then(|value| value.as_str()), Some("commit"));
+}
+
 /// 🪟️ Five staged nodes precede the first selected-id resolve: `{`, `surfaceId`, `windowId`,
 /// `mode`, `ids[`.
 #[test]
@@ -195,6 +233,9 @@ fn world_gumball_fixed_gesture_projects_preview_without_mutating_source_draw() {
     assert_eq!(preview.cols[3], [2.0, 0.0, 0.0, 1.0]);
     let unmatched = retained_gumball_preview_model(&state.interaction, &state.authority, 0, 1, source);
     assert_eq!(unmatched.cols, source.cols);
+    state.authority.interaction_authority.as_mut().unwrap().gumball.as_mut().unwrap().mode = Some(semio_os_infinite_world_cursors::WorldComponentKind::Vertex);
+    let component = retained_gumball_preview_model(&state.interaction, &state.authority, 0, 0, source);
+    assert_eq!(component.cols, source.cols, "component motion leaves the original instance matrix alone");
 }
 
 /// 📨️ Drives one gumball publication job to completion and answers what it published (nothing for a `Skip`).

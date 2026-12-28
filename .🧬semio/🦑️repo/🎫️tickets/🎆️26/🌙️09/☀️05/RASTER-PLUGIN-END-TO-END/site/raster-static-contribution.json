@@ -1,0 +1,15 @@
+{
+  "variant": "raster",
+  "host": "image.semio-tech.com",
+  "engines": [
+    "surface",
+    "editor",
+    "graph"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "staticLocalStorage": true,
+  "staticBuild": "1"
+}

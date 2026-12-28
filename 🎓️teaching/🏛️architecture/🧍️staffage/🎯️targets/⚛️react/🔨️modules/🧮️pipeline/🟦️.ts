@@ -13,6 +13,7 @@ import { evaluateDrawing } from "../../../../🔨️modules/🧮️evaluation/�
 import { solveStructure } from "../../../../🔨️modules/🏗️structure/🟦️.ts";
 import { solveThermal } from "../../../../🔨️modules/🌡️thermal/🟦️.ts";
 import { writeSvg } from "../../../../🔨️modules/📤️export/🖼️svg/🟦️.ts";
+import { DRAWN_FLOW_DEVELOP_S } from "../🌊️flow/⏳️timing/🟦️.ts";
 import { textOverhang } from "./🔤️text/🟦️.ts";
 import type { Asset, DepictionOptions, DisplayRange, DrawingScene, DrawingScale, Environment, EvaluatedState, EvaluationQuery, FlowConditions, FlowLayer, FlowMarkDetail, ForceQuantity, Language, PrintProfile, RepresentationSelector, StructuralResult, StyleId, Styling, ThermalField, ThermalQuantity, TransportField, View, Viewpoint } from "@teaching/staffage";
 
@@ -59,8 +60,7 @@ export type DepictionRequest = {
   readonly flowDetail?: FlowMarkDetail;
 };
 
-/** ⏳️ Seconds of history the air flow of a drawn file has: the same as the flow on screen. */
-export const DRAWN_FLOW_DEVELOP_S = 14;
+
 
 const CAPACITY = 512;
 

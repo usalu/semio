@@ -32,7 +32,7 @@ fn every_shell_owned_leaf_projects_into_retained_records() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = fixture_dock_shell();
     let dock = SessionCtx::of(&mut shell).default_dock();
-    for tab_id in shell.docs.shell_owned_panel_leaves(&shell.chrome, &shell.plugins, &shell.prefs) {
+    for tab_id in shell.docs.shell_owned_panel_leaves(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs) {
         if [semio_renderer_wgpu_hub_workspace::hub_connection::FRAMEWORK_HUB_PANEL_ID, semio_renderer_wgpu_shell_doc_open::ROUTE_NOT_FOUND_PANEL_ID, semio_renderer_wgpu_shell_doc_open::PLUGIN_RECOVERY_PANEL_ID].contains(&tab_id.as_str()) {
             assert!(dock.locate(&tab_id).is_none(), "🧾️ {tab_id} is a route-owned overlay React opens from its route, footer or fault, never a dock substitute");
         } else {
@@ -134,7 +134,7 @@ fn the_keybindings_leaf_paints_one_row_per_shortcut() {
     shell.chrome.chrome_build.preferences.keybinding_overrides.insert("ui.search.toggle".into(), "ctrl+j".into());
     let UiNode::Stack(panel) = shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs, None) else { panic!("expected a stack root") };
     let UiNode::Section(section) = panel.children.get(1).expect("the application section") else { panic!("expected a section") };
-    assert_eq!(section.children.len(), SHELL_SHORTCUT_ROWS.len(), "⌨️ one row per declared shortcut");
+    assert_eq!(section.children.len(), SHELL_SHORTCUT_ROWS.len() + semio_renderer_wgpu_shell_chrome_state::SURFACE_SHORTCUT_ROWS.len(), "⌨️ one row per declared shortcut");
     let ids: Vec<String> = section.children.iter().filter_map(|node| if let UiNode::Stack(row) = node { row.id.clone() } else { None }).collect();
     assert!(ids.contains(&"framework.settings.keybindings.ui.search.toggle".to_string()));
     let overridden_row = section.children.iter().find_map(|node| if let UiNode::Stack(row) = node { (row.id.as_deref() == Some("framework.settings.keybindings.ui.search.toggle")).then_some(row) } else { None }).expect("the remapped row");
@@ -172,21 +172,20 @@ fn tool_keys_and_menu_hints_follow_per_control_overrides() {
 
 //#region 📐️ContentHug
 /// 📐️ A measured panel takes exactly its content's height from its own bonded edge, and never more
-/// than React's `calc(100% - spacing*2)` clamp — the divergence `📓️w1h`'s gap 1 recorded.
+/// than the full host height.
 #[test]
 fn a_panel_hugs_its_measured_content_up_to_the_react_clamp() {
     let theme = Theme::default();
     let body = Rect::new(0.0, 40.0, 1200.0, 700.0);
-    let inset = theme.panel_inset;
-    let band = body.h - inset * 2.0;
+    let band = body.h;
     let top = anchor_panel_rect(PanelAnchor::TopLeft, DEFAULT_PANEL_WIDTH_PX, Some(180.0), 1, 0, body, &theme);
     assert_eq!(top.h, 180.0, "📐️ a top anchor takes its content's height");
-    assert_eq!(top.y, body.y + inset, "📐️ and grows DOWN from its own inset");
+    assert_eq!(top.y, body.y, "📐️ and grows DOWN from its own edge");
     let bottom = anchor_panel_rect(PanelAnchor::BottomLeft, DEFAULT_PANEL_WIDTH_PX, Some(180.0), 1, 0, body, &theme);
     assert_eq!(bottom.h, 180.0);
-    assert_eq!(bottom.y + bottom.h, body.y + inset + band, "📐️ a bottom anchor grows UP from the body's bottom inset");
+    assert_eq!(bottom.y + bottom.h, body.y + band, "📐️ a bottom anchor grows UP from the body's bottom edge");
     let middle = anchor_panel_rect(PanelAnchor::LeftMiddle, DEFAULT_PANEL_WIDTH_PX, Some(180.0), 1, 0, body, &theme);
-    assert!((middle.y + middle.h * 0.5 - (body.y + inset + band * 0.5)).abs() < 0.01, "📐️ a middle anchor centres on its band");
+    assert!((middle.y + middle.h * 0.5 - (body.y + band * 0.5)).abs() < 0.01, "📐️ a middle anchor centres on its band");
     let oversized = anchor_panel_rect(PanelAnchor::TopLeft, DEFAULT_PANEL_WIDTH_PX, Some(5000.0), 1, 0, body, &theme);
     assert_eq!(oversized.h, band, "📐️ the clamp is React's own maxHeight, never the content");
     let unmeasured = anchor_panel_rect(PanelAnchor::TopLeft, DEFAULT_PANEL_WIDTH_PX, None, 1, 0, body, &theme);

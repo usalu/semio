@@ -141,6 +141,19 @@ pub fn central_air_step(design: &AirSystemDesign, manager: SetpointManagerKind, 
         let zones = input.zones.iter().map(|zone| AirZoneSupply { zone_id: zone.zone_id, mass_flow_kg_s: 0.0, conductance_w_k: 0.0, source_w: 0.0 }).collect();
         return Some(CentralAir { setpoint_c, zones, ..CentralAir::default() });
     }
+    let mut out = central_air_at_flow(design, input, setpoint_c, flow_m3_s, return_c, return_w);
+    out.zones = design
+        .terminals
+        .iter()
+        .map(|terminal| {
+            let mass_flow_kg_s = terminal.supply_flow_m3_s * RHO_AIR_REF;
+            let conductance_w_k = mass_flow_kg_s * CP_DRY_AIR;
+            AirZoneSupply { zone_id: terminal.zone_id, mass_flow_kg_s, conductance_w_k, source_w: conductance_w_k * out.supply_temperature_c }
+        })
+        .collect();
+    Some(out)
+}
+fn central_air_at_flow(design: &AirSystemDesign, input: &AirStepInput, setpoint_c: f64, flow_m3_s: f64, mut return_c: f64, mut return_w: f64) -> CentralAir {
     return_c /= flow_m3_s;
     return_w /= flow_m3_s;
     let mass_flow = flow_m3_s * RHO_AIR_REF;
@@ -192,17 +205,86 @@ pub fn central_air_step(design: &AirSystemDesign, manager: SetpointManagerKind, 
         out.purchases.cooling_electric_w = out.cooling_coil_total_w / coil.cop;
     }
     out.supply_temperature_c = coil_c + fan_rise_k;
-    out.zones = design
-        .terminals
-        .iter()
-        .map(|terminal| {
-            let mass_flow_kg_s = terminal.supply_flow_m3_s * RHO_AIR_REF;
-            let conductance_w_k = mass_flow_kg_s * CP_DRY_AIR;
-            AirZoneSupply { zone_id: terminal.zone_id, mass_flow_kg_s, conductance_w_k, source_w: conductance_w_k * out.supply_temperature_c }
-        })
-        .collect();
-    Some(out)
+    out
 }
+
+/// ⏱️ Cooperative central-air calculation; each advance visits at most one terminal.
+pub struct AirStepWork {
+    cursor: usize,
+    supplying: bool,
+    flow_m3_s: f64,
+    return_c: f64,
+    return_w: f64,
+    setpoint_c: f64,
+    output: CentralAir,
+}
+
+impl AirStepWork {
+    /// 📥️ Reserves terminal output before stepping. A caller retaining this work must account for its capacity.
+    pub fn new(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput) -> Option<Self> {
+        if design.terminals.len() != input.zones.len() { return None; }
+        let setpoint_c = match manager {
+            SetpointManagerKind::Scheduled => input.scheduled_setpoint_c?,
+            SetpointManagerKind::OutdoorAirReset { low_outdoor_c, high_outdoor_c, low_setpoint_c, high_setpoint_c } => {
+                let share = ((input.outdoor_temperature_c - low_outdoor_c) / (high_outdoor_c - low_outdoor_c)).clamp(0.0, 1.0);
+                low_setpoint_c + share * (high_setpoint_c - low_setpoint_c)
+            }
+            SetpointManagerKind::WarmestZone => design.maximum_supply_temperature_c,
+            SetpointManagerKind::ColdestZone => design.minimum_supply_temperature_c,
+        };
+        let mut output = CentralAir::default();
+        output.zones.try_reserve_exact(design.terminals.len()).ok()?;
+        Some(Self { cursor: 0, supplying: false, flow_m3_s: 0.0, return_c: 0.0, return_w: 0.0, setpoint_c, output })
+    }
+
+    /// 🔄️ Reduces or publishes one terminal and returns true when complete. The design, manager and input must remain unchanged across turns.
+    pub fn advance(&mut self, design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput) -> Result<bool, ()> {
+        if self.cursor < design.terminals.len() {
+            let terminal = &design.terminals[self.cursor];
+            let zone = &input.zones[self.cursor];
+            if terminal.zone_id != zone.zone_id { return Err(()); }
+            if self.supplying {
+                let mass_flow_kg_s = if input.available && self.flow_m3_s > 0.0 { terminal.supply_flow_m3_s * RHO_AIR_REF } else { 0.0 };
+                let conductance_w_k = mass_flow_kg_s * CP_DRY_AIR;
+                self.output.zones.push(AirZoneSupply { zone_id: zone.zone_id, mass_flow_kg_s, conductance_w_k, source_w: conductance_w_k * self.output.supply_temperature_c });
+            } else {
+                let flow = terminal.supply_flow_m3_s * f64::from(zone.multiplier.max(1));
+                self.flow_m3_s += flow;
+                self.return_c += flow * zone.temperature_c;
+                self.return_w += flow * zone.humidity_ratio;
+                let setpoint = match manager { SetpointManagerKind::WarmestZone => zone.cooling_setpoint_c, SetpointManagerKind::ColdestZone => zone.heating_setpoint_c, _ => None };
+                if let Some(setpoint) = setpoint {
+                    let load = zone.delivered_w + zone.conductance_w_k * (setpoint - zone.temperature_c);
+                    let required = setpoint + load / (terminal.supply_flow_m3_s * RHO_AIR_REF * CP_DRY_AIR);
+                    match manager {
+                        SetpointManagerKind::WarmestZone if load < 0.0 => self.setpoint_c = self.setpoint_c.min(required).max(design.minimum_supply_temperature_c),
+                        SetpointManagerKind::ColdestZone if load > 0.0 => self.setpoint_c = self.setpoint_c.max(required).min(design.maximum_supply_temperature_c),
+                        _ => {}
+                    }
+                }
+            }
+            self.cursor += 1;
+            return Ok(false);
+        }
+        if !self.supplying {
+            let mut output = if input.available && self.flow_m3_s > 0.0 {
+                central_air_at_flow(design, input, self.setpoint_c, self.flow_m3_s, self.return_c, self.return_w)
+            } else {
+                CentralAir { setpoint_c: self.setpoint_c, ..CentralAir::default() }
+            };
+            output.zones = std::mem::take(&mut self.output.zones);
+            self.output = output;
+            self.cursor = 0;
+            self.supplying = true;
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    /// 📤️ Takes the completed result.
+    pub fn finish(self) -> CentralAir { self.output }
+}
+
 // #endregion 🔖️Step
 
 // #region 🔖️Terminal
@@ -261,6 +343,7 @@ pub const AIR_TEXTS: &[(&str, &str, &str)] = &[
     ("air-loop-cooling-constant", "The cooling coil keeps its rated capacity, COP and sensible heat ratio in all conditions.", "Das Kühlregister behält Nennleistung, COP und sensiblen Wärmeanteil unter allen Bedingungen."),
     ("air-loop-heat-recovery", "Heat recovery is sensible only, without frost control or drive power.", "Die Wärmerückgewinnung ist nur sensibel, ohne Frostschutz und Antriebsleistung."),
     ("air-design-loop", "The design names no existing air loop.", "Die Auslegung nennt keinen vorhandenen Luftkreislauf."),
+    ("air-design-availability", "The design needs an existing availability schedule.", "Die Auslegung braucht einen vorhandenen Verfügbarkeitszeitplan."),
     ("air-design-setpoint-manager", "The design needs an existing setpoint manager; a scheduled one needs a schedule.", "Die Auslegung braucht einen vorhandenen Sollwertregler; ein zeitplangeführter braucht einen Zeitplan."),
     ("air-design-temperature-limits", "The minimum supply temperature must not exceed the maximum.", "Die minimale Zulufttemperatur darf die maximale nicht überschreiten."),
     ("air-design-fan", "Fan pressure must not be negative and fan efficiency must lie above 0 and at most 1.", "Der Ventilatordruck darf nicht negativ sein, und der Wirkungsgrad muss über 0 und höchstens 1 liegen."),

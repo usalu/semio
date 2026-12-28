@@ -267,9 +267,28 @@ pub enum ToolCancellationPolicy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToolFreshnessPolicy {
     ValidateImmediatelyBeforeExposure,
+    /// 🔁️ The result depends on the command's own input only: a document that moved before publication began is adopted and the result published on top.
+    RebaseBeforeExposure,
 }
 
 impl ToolExecutionContract {
+    /// 🔁️ Declares that this operation only adds to the document, so another edit never discards its prepared result.
+    pub const fn rebasable(mut self) -> Self {
+        self.freshness = ToolFreshnessPolicy::RebaseBeforeExposure;
+        self
+    }
+
+    /// 📌️ Withdraws [`Self::rebasable`]: the result belongs to the document it was prepared against.
+    pub const fn strict(mut self) -> Self {
+        self.freshness = ToolFreshnessPolicy::ValidateImmediatelyBeforeExposure;
+        self
+    }
+
+    /// 🔁️ Whether a moved document may be adopted before publication.
+    pub const fn rebases(&self) -> bool {
+        matches!(self.freshness, ToolFreshnessPolicy::RebaseBeforeExposure)
+    }
+
     pub const INTERACTIVE_MAX_STEP_MICROS: u32 = 8_000;
 
     pub const fn resumable(max_raw_wire_bytes: usize, max_decoded_items: usize, max_work_units_per_step: u64, max_output_bytes: usize, max_step_micros: u32, checkpoint_every_steps: u32, progress_every_steps: u32) -> Self {

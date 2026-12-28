@@ -11,6 +11,26 @@ use crate::apply_puzzle5d_mutation;
 use semio_framework_test_fixtures::fixture_text;
 
 #[test]
+fn catalog_geometry_event_and_native_pack_keep_independent_grip_values() {
+    use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogPartKind, Puzzle5dGripTemplate, Puzzle5dKindCatalogs};
+    use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    use pack::snapshot::ArtifactPack;
+    let input: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/♻️rewriting/🧪️tests/🔣️grip-geometry.json")).unwrap();
+    let template: Puzzle5dGripTemplate = semio_framework_pack_json::from_json_str(&input["template"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let catalog = Puzzle5dKindCatalogs { parts: vec![Puzzle5dCatalogPartKind { id: "kind".into(), grips: vec![template.clone()], ..Default::default() }], ..Default::default() };
+    let base = Puzzle5dSnapshot::default();
+    let event: Puzzle5dMutation = replace_kind_catalogs(Some(catalog));
+    let inverse = <Puzzle5dMutation as protocol::ColdMutation<Puzzle5dSnapshot>>::inverse(&event, &base).expect("catalog inverse");
+    let mut changed = base.clone();
+    apply_puzzle5d_mutation(&mut changed, &event).expect("catalog event");
+    let reopened = Puzzle5dSnapshot::decode_pack(&changed.encode_pack()).expect("native snapshot pack reopens");
+    let catalog = kind_catalogs_of(&reopened.kind_catalogs, &reopened.kind_catalogs_extra).expect("catalog remains present");
+    assert_eq!(catalog.parts[0].grips[0], template);
+    for event in inverse.iter().rev() { apply_puzzle5d_mutation(&mut changed, event).expect("catalog undo"); }
+    assert_eq!(changed, base);
+}
+
+#[test]
 fn puzzle5d_delta_ops_round_trip_and_stay_granular() {
     let before = serde_json::json!({
         "schema": crate::PUZZLE_5D_SCHEMA, "domain": "architecture",
@@ -329,4 +349,25 @@ async fn middle_row_removals_restore_their_position() {
         assert_mutation_inverse_law(&base, mutation).await;
         assert_mutation_inverse_sum_law(mutation, &base).await;
     }
+}
+
+#[test]
+fn catalog_presentation_event_undo_and_archive_reopen() {
+    use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogPartKind, Puzzle5dKindCatalogs};
+    use semio_s_artifact_puzzle_5d_kind_catalogs::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of;
+    use pack::snapshot::ArtifactPack;
+    let input: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🔣️presentation.json")).unwrap();
+    let kind: Puzzle5dCatalogPartKind = semio_framework_pack_json::from_json_str(&input["part"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(kind.presentation_2d.as_ref().unwrap().width.unwrap().to_bits(),(-0.0f64).to_bits());
+    let event: Puzzle5dMutation = replace_kind_catalogs(Some(Puzzle5dKindCatalogs { parts: vec![kind.clone()], ..Default::default() }));
+    let base = Puzzle5dSnapshot::default();
+    let inverse = <Puzzle5dMutation as protocol::ColdMutation<Puzzle5dSnapshot>>::inverse(&event,&base).unwrap();
+    let mut changed=base.clone(); apply_puzzle5d_mutation(&mut changed,&event).unwrap();
+    let reopened=Puzzle5dSnapshot::decode_pack(&changed.encode_pack()).unwrap();
+    let catalog=kind_catalogs_of(&reopened.kind_catalogs,&reopened.kind_catalogs_extra).unwrap();
+    let reopened_kind=&catalog.parts[0];
+    assert_eq!(reopened_kind.presentation_2d.as_ref().unwrap().width.unwrap().to_bits(),(-0.0f64).to_bits());
+    assert_eq!(reopened_kind.presentation_3d,kind.presentation_3d);
+    for event in inverse.iter().rev(){apply_puzzle5d_mutation(&mut changed,event).unwrap();}
+    assert_eq!(changed,base);
 }

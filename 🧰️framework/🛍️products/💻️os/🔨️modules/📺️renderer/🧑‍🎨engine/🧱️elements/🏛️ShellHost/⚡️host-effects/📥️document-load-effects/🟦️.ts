@@ -5,15 +5,17 @@ import { encodePackValue } from "@semio-tech/framework/packs";
 import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
 import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { currentShellLocaleV1 } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { guestRefusalFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
 import { SemioFaultError, type Effect } from "@semio-tech/framework";
 import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
-import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import { preselectedEffectV1, preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import { oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../../../🛠️ShellHelpers/📐️picture-limit/🟦️.ts";
 import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { fileChooserAllowedV1, FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -32,14 +34,19 @@ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bund
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
-import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
 import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
-import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+import { beginDispatchedOperationTaskV1, beginOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
-import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+import { selectedFileRefusalNoticeV1, selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+import { importOutcomeV1 } from "./🛬️import-outcome/🟦️.ts";
+import { importLandingV1 } from "./🚦️import-landing/🟦️.ts";
+import { uniqueProgramDocumentV1 } from "../../🪟️spawned-program/document-owner.ts";
+import { showPendingImportV1 } from "../../../🛠️ShellHelpers/🫥️pending-picture/🟦️.tsx";
+import { takeNewDocumentFallbackV1 } from "../../🆕️new-document/🟦️.ts";
 
 const IMPORT_RERUN_LIMIT = 8;
+const IMPORT_SETTLE_WAITS = 20;
 const importLanes = new WeakMap<OpenDocumentSession["plugin"], Map<number, Promise<void>>>();
 
 /** 🛤️ Imports of one program instance take turns, each against the document the previous one left; `waited` says whether another import was still running. */
@@ -56,9 +63,10 @@ async function enterImportLane(handle: OpenDocumentSession["plugin"], instanceId
   } };
 }
 
-/** 🔁️ Dispatches one import in its turn and returns once it is admitted; an import a newer document overtook runs again until it lands, and one that never lands is told as failed. */
-async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImportV1>[0]): Promise<void> {
-  const { core, handle, session, current, title, signal } = request;
+/** 🔁️ Dispatches one import in its turn and returns once it is admitted; an import a newer document overtook runs again until it lands, and one that never lands is told as failed. A large picture runs past one settle watchdog, so the import waits
+ * {@link IMPORT_SETTLE_WAITS} of them before it is called unconfirmed. */
+async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImportV1>[0] & { readonly landing: (settled: Promise<boolean>) => void }): Promise<void> {
+  const { core, handle, session, current, title, signal, landing } = request;
   const releaseWork = core.sessionWorkRef.current.begin(session.pluginId, session.instanceId, "typed-operation");
   const lane = await enterImportLane(handle, session.instanceId);
   const end = (): void => {
@@ -71,19 +79,54 @@ async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImport
     const first = await admitOwnedImportV1(request);
     if (first === undefined) return;
     running = true;
-    void (async () => {
-      let operation: bigint | undefined = first;
+    landing((async () => {
+      let operation: typeof first | undefined = first;
       for (let run = 0; operation !== undefined; run += 1) {
-        const completion = await core.awaitOperationSettle(handle, session.instanceId, operation, signal);
-        const code = completion?.fault?.fault.code;
-        if (code === undefined || !backgroundWorkOvertakenV1(code) || signal.aborted || !current()) return;
-        if (run === IMPORT_RERUN_LIMIT) throw new Error(code);
+        const settle = async () => {
+          for (let wait = 1; ; wait += 1) {
+            const completion = await core.awaitOperationSettle(handle, session.instanceId, operation!.id, signal);
+            if (completion !== null || signal.aborted || !current() || wait >= IMPORT_SETTLE_WAITS) return completion;
+          }
+        };
+        const active = operation;
+        let release: (() => void) | undefined;
+        const timer = setTimeout(() => {
+          if (!current() || signal.aborted) return;
+          const locale = currentShellLocaleV1();
+          release = core.holdTransientNotice?.(documentTransferNoticeTextV1("importing", title, locale), documentTransferNoticeCodeV1("importing"), {
+            label: localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale),
+            run: () => { if (current() && !signal.aborted) active.cancel(); },
+          });
+        }, core.operationRevealDelay);
+        const completion = await settle().finally(() => {
+          clearTimeout(timer);
+          release?.();
+          active.end();
+        });
+        if (completion?.fault?.fault.code === "operation.cancelled") {
+          if (current() && !signal.aborted) core.documentTransferRef.current.notifyDocumentTransfer("import-cancelled", title, "info");
+          return false;
+        }
+        const landed = importLandingV1(completion, signal.aborted || !current(), backgroundWorkOvertakenV1);
+        if (landed.kind === "landed") return true;
+        if (landed.kind === "unconfirmed") {
+          core.documentTransferRef.current.notifyDocumentTransfer("import-unconfirmed", title, "warning");
+          return false;
+        }
+        if (landed.kind === "refused") {
+          const reason = settledFaultNoticeV1(landed.fault, session.app, core.uiTerminologyRef.current).text;
+          core.documentTransferRef.current.notifyDocumentTransfer("action-file-failed", title, "error", { detail: reason });
+          return false;
+        }
+        if (run === IMPORT_RERUN_LIMIT) throw new Error(landed.code);
         operation = await admitOwnedImportV1(request);
       }
+      return true;
     })().catch((error: unknown) => {
       console.warn(`[os-shell] import of ${title} did not land`, error);
       core.documentTransferRef.current.notifyDocumentTransfer("import-failed", title, "error");
-    }).finally(end);
+      return false;
+    }).finally(end));
   } finally {
     if (!running) end();
   }
@@ -101,28 +144,34 @@ async function admitOwnedImportV1({ core, handle, session, effectOwner, current,
   readonly signal: AbortSignal;
   readonly apply: EffectInvocationSink;
   readonly dispatch: (sink: EffectInvocationSink) => Promise<void>;
-}): Promise<bigint | undefined> {
+}): Promise<Readonly<{ id: bigint; end: () => void; cancel: () => void }> | undefined> {
   const task = beginDispatchedOperationTaskV1({
-    title, actionId: action, owner: session.pluginId, instanceId: session.instanceId, current, revealMs: core.operationRevealDelay,
+    title, actionId: action, owner: session.pluginId, instanceId: session.instanceId, current, signal, revealMs: core.operationRevealDelay,
     subscribe: (listener) => handle.subscribeOperationCompletions(session.instanceId, listener),
     subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
   });
   let admitted: bigint | undefined;
-  signal.addEventListener("abort", task.cancel, { once: true });
+  let cancelledEarly = false;
+  const startedAt = Date.now();
+  const waiting = beginOperationTaskV1({ title, actionId: action, owner: session.pluginId, current, revealMs: core.operationRevealDelay, cancel: async () => { cancelledEarly = true; return { kind: "applied" }; } });
   try {
     await dispatch(async (response, target) => {
       const started = startedTypedOperationV1(response.output);
       if (started !== undefined && admitted === undefined) {
         admitted = started.operation;
         const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
-        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
-        if (signal.aborted) task.cancel();
+        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue, Math.max(0, core.operationRevealDelay - (Date.now() - startedAt)));
+        waiting.end();
+        if (signal.aborted || cancelledEarly) task.cancel();
       }
       await apply(response, target);
     });
-    return admitted;
+    return admitted === undefined ? undefined : { id: admitted, end: task.end, cancel: task.cancel };
+  } catch (error) {
+    task.end();
+    throw error;
   } finally {
-    signal.removeEventListener("abort", task.cancel);
+    waiting.end();
     if (admitted === undefined) task.end();
   }
 }
@@ -153,7 +202,7 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
     const task = core.documentTransferRef.current.trackDocumentTransfer(file, baseSession.pluginId);
     const ownedLoad = operation === undefined ? undefined : core.operationDocumentLoads.begin(baseSession.pluginId, operation, current);
     if (operation !== undefined && ownedLoad === undefined) { task.finish(); return false; }
-    const switching = documentSwitchesV1.current();
+    const switching = core.documents.documentSwitchesV1.current();
     const signal = AbortSignal.any([task.signal, ...(ownedLoad === undefined ? [] : [ownedLoad.signal]), ...(switching === null ? [] : [switching.signal])]);
     signal.addEventListener("abort", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });
     const exampleKey = programHistoryKeyV1(baseSession);
@@ -178,7 +227,10 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
       const cancelled = documentLoadCancelledV1(error, signal);
       reportedFailure = { error, cancelled };
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
-      if (cancelled) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
+      /** 🆕️ A new instance has no previous document of its own, so "unchanged" would be false: go back, or say what is open now. */
+      const back = takeNewDocumentFallbackV1(pluginEntry.handle, baseSession.instanceId);
+      if (back !== undefined) void back().catch(() => false).then((returned) => core.documentTransferRef.current.notifyDocumentTransfer(returned ? "new-document-failed" : "new-document-unloaded", file, "error"));
+      else if (cancelled) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
       else core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error", { available: current, retry: () => void applyLoadDocumentEffect({ ...request, operation: undefined }).then((loaded) => loaded ? core.refreshUi(baseSession, { kind: "full" }) : undefined) });
       return cancelled;
     };
@@ -193,6 +245,7 @@ export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawne
         try { await entry.persistence.published(); } catch (error) { persistenceFailure = { error }; }
       }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
       ownedLoad?.finish(loaded);
+      if (loaded) takeNewDocumentFallbackV1(pluginEntry.handle, baseSession.instanceId);
       switched = loaded;
       if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
       if (loaded && sprBytes.length > 0) noteReplacedExampleV1(core.committedExamplesByProgramRef, exampleKey, replacedExample);
@@ -240,7 +293,8 @@ export async function applyRequestFileOpenEffect(request: Parameters<typeof impo
 }
 
 /** 📥️ Takes the files of one open request, picked or dropped, into the program. */
-async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+  readonly originWindow: string | null;
   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly core: ShellCoreAfterSpawnedSession;
@@ -250,8 +304,12 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
 }) {
   const { accept, readAs, args } = effect.requestFileOpen;
   let { importAction, multiple, maxFileBytes } = effect.requestFileOpen;
-  const openSession = () => [...core.openDocumentSessionsRef.current.values()].find((open) => open.session.instanceId === baseSession.instanceId);
-  const hubSession = () => [openSession()].find((open) => open?.scope !== undefined);
+  const owner = { pluginId: baseSession.pluginId, appId: baseSession.app.id, instanceId: baseSession.instanceId };
+  const openSession = () => uniqueProgramDocumentV1(core.openDocumentSessionsRef.current.values(), owner);
+  const hubSession = () => {
+    const entry = openSession();
+    return entry?.scope ? entry : undefined;
+  };
   const filter = accept || ".spk,.dsl,.ops,application/octet-stream";
   const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(baseSession);
   if (effectOwner.browserActor !== undefined && (actor === null || !isCurrentEffectOwner(effectOwner))) return;
@@ -338,9 +396,28 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
   const transfers = core.documentTransferRef.current;
   const current = () => isCurrentEffectOwner(effectOwner);
   const title = picked.map((file) => file.name).join(", ");
+  const maximumPixels = pictureMaximumPixelsV1(baseSession.app, importAction || "importSnapshot", core.mobile ? "mobile" : "desktop");
+  if (maximumPixels !== undefined && maxFileBytes !== undefined && selected !== undefined && picked === selected) {
+    const limits = { maximumPixels, maximumBytes: maxFileBytes };
+    for (const file of selected) {
+      const oversized = await oversizedPictureV1(file, limits, browserPictureCodec);
+      if (oversized === undefined) continue;
+      if (!current()) return;
+      const words = oversizedPictureWordsV1(oversized, limits, core.uiLocaleRef.current);
+      showTransientNoticeRef.current(words.told, "warning", "shell.documentTransfer.picture-too-large", {
+        label: words.offer,
+        available: current,
+        run: () => void oversized.scaled(new AbortController().signal)
+          .then((scaled) => importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect: preselectedEffectV1(effect, [scaled]), baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }))
+          .catch((error: unknown) => { console.warn(`[os-shell] scaled import of ${file.name} failed`, error); transfers.notifyDocumentTransfer("import-failed", file.name, "error"); }),
+      });
+      return;
+    }
+  }
   const task = transfers.trackDocumentTransfer(title, baseSession.pluginId);
   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+  let standIn: Readonly<{ drop: () => void; sent: (share: number) => void }> | undefined;
   try {
     const above = byteFileAboveV1(baseSession.app, importAction || "importSnapshot");
     const models = above === undefined || selected === undefined || maxFileBytes === undefined || !modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot") ? undefined :
@@ -366,9 +443,12 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
       }, { signal: task.signal, progress: readProgress });
     let next = 0;
     const opened = models === undefined ? read : models.map((model) => ({ name: model.name, contents: "refusal" in model ? model.refusal : read[next++]!.contents }));
+    const landings: Promise<boolean>[] = [];
+    const withdraw = new AbortController();
+    const running = AbortSignal.any([task.signal, withdraw.signal]);
     const dispatchOne: EffectDispatchOne = actor === null
       ? (action, args) => dispatchOwnedImportV1({
-        core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: task.signal, apply: applyDeferredResponse,
+        landing: (settled) => { landings.push(settled); void settled.then((landed) => { if (!landed) standIn?.drop(); }); }, core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: running, apply: applyDeferredResponse,
         dispatch: (sink) => selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, current, [pluginEntry, baseSession, sink, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])(action, args),
       })
       : async (action, args) => {
@@ -381,13 +461,36 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
     const fitting = opened.filter((file) => !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
     for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer("import-command-limit", file.name, "error", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });
     if (fitting.length === 0) return;
+    const preview = fitting[0]!.contents;
+    if (originWindow && fitting.length === 1 && maximumPixels !== undefined && /^data:image\/(png|jpeg);base64,/u.test(preview)) {
+      const name = fitting[0]!.name;
+      standIn = showPendingImportV1({
+        shell: core.scope.rootRef,
+        owner: { plugin: baseSession.pluginId, app: baseSession.app.id, instance: baseSession.instanceId, window: originWindow },
+        name, preview, current,
+        cancel: () => { withdraw.abort(); transfers.notifyDocumentTransfer("import-cancelled", name, "info"); },
+      });
+    }
     const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;
     const before = await presentBytes();
-    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
-    if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
-    else if (before !== undefined && before === await presentBytes()) transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
-    else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
+    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", Boolean(multiple), dispatchOne, running, (completed: number, total: number) => { standIn?.sent(completed / Math.max(1, total)); (selected === undefined ? task.progress : phaseProgress(50))(completed, total); }, (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
+    if (status === "cancelled") {
+      standIn?.drop();
+      if (!withdraw.signal.aborted) transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+    }
+    else {
+      void importOutcomeV1(landings, before, presentBytes).then(async (outcome) => {
+        if (withdraw.signal.aborted) return;
+        standIn?.drop();
+        if (outcome === "unchanged") transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
+        else if (outcome === "changed") await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
+      }).catch((error: unknown) => {
+        standIn?.drop();
+        console.warn(`[os-shell] the import of ${picked[0]!.name} could not be judged`, error);
+      });
+    }
   } catch (error) {
+    standIn?.drop();
     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
     if (refusal !== null) {
       const notice = settledFaultNoticeV1(refusal, baseSession.app, uiTerminologyRef.current);
@@ -399,7 +502,7 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
     } else {
       const cancelled = documentLoadCancelledV1(error, task.signal);
-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
+      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : selectedFileRefusalNoticeV1(error), picked[0]!.name, cancelled ? "info" : "error");
     }
   } finally {
     task.finish();

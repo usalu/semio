@@ -1,0 +1,6 @@
+[
+  { "rig": "{\"nodes\":[]}", "locale": "en", "notice": "Showing the rest pose. Animation, embedded lights and cameras are not active." },
+  { "rig": "{\"nodes\":[]}", "locale": "de-DE", "notice": "Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv." },
+  { "rig": "{", "locale": "en", "notice": "Showing the rest pose. Animation, embedded lights and cameras are not active. The animation data cannot be read." },
+  { "rig": "{", "locale": "de", "notice": "Die Ruhepose wird angezeigt. Animation, eingebettete Lichter und Kameras sind nicht aktiv. Die Animationsdaten sind nicht lesbar." }
+]

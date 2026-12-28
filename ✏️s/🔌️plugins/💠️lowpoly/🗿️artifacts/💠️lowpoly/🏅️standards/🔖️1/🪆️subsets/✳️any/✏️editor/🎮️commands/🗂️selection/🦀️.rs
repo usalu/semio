@@ -126,32 +126,63 @@ fn choose(kind: SelectionKind, snapshot: &LowpolySnapshot, config: &LowpolyConfi
     if selection == MeshSelection::All {
         return choose_objects(kind, snapshot, config, ctx);
     }
-    let object = crate::mesh_edit::target_object(snapshot, config, ctx)?;
-    let mesh = cached_mesh(object)?;
-    let mesh = mesh.halfedge.as_ref();
+    if kind == SelectionKind::None {
+        let mut emit = Emit::default();
+        emit.effects.push(crate::mesh_edit::select_targets(&[]));
+        return Ok(emit);
+    }
     let refused = |fault: MeshFault| LowpolyFaultKind::of_mesh(fault).fault(fault.code());
-    let next = match kind {
-        SelectionKind::None => match selection {
-            MeshSelection::Vertices(_) => MeshSelection::Vertices(Vec::new()),
-            MeshSelection::Edges(_) => MeshSelection::Edges(Vec::new()),
-            _ => MeshSelection::Faces(Vec::new()),
-        },
-        SelectionKind::Invert => operations::invert_selection(mesh, &selection).map_err(refused)?,
-        SelectionKind::Grow => operations::grow(mesh, &selection).map_err(refused)?,
-        SelectionKind::Shrink => operations::shrink(mesh, &selection).map_err(refused)?,
-        SelectionKind::Loop => operations::loop_selection(mesh, &selection).map_err(refused)?,
-        SelectionKind::Ring => operations::ring_selection(mesh, &selection).map_err(refused)?,
-        SelectionKind::Linked => operations::linked(mesh, &selection).map_err(refused)?,
-        SelectionKind::Similar => {
-            let angle = utility_param_f32(&utility_params_value(config), "selectAngle", 0.0);
-            operations::select_similar(mesh, &selection, if angle > 0.0 { SimilarBy::Angle(angle.to_radians()) } else { SimilarBy::Normal }).map_err(refused)?
-        }
-    };
+    let mut selections = Vec::new();
+    for (object_id, selected) in crate::mesh_edit::component_targets(snapshot, config, ctx)? {
+        let object = snapshot.objects.iter().find(|object| object.id == object_id).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault(object_id.clone()))?;
+        let mesh = cached_mesh(object)?;
+        let mesh = mesh.halfedge.as_ref();
+        let selection = crate::mesh_edit::component_selection(&selected);
+        let next = match kind {
+            SelectionKind::None => unreachable!(),
+            SelectionKind::Invert => operations::invert_selection(mesh, &selection).map_err(refused)?,
+            SelectionKind::Grow => operations::grow(mesh, &selection).map_err(refused)?,
+            SelectionKind::Shrink => operations::shrink(mesh, &selection).map_err(refused)?,
+            SelectionKind::Loop => operations::loop_selection(mesh, &selection).map_err(refused)?,
+            SelectionKind::Ring => operations::ring_selection(mesh, &selection).map_err(refused)?,
+            SelectionKind::Linked => operations::linked(mesh, &selection).map_err(refused)?,
+            SelectionKind::Similar => {
+                let angle = utility_param_f32(&utility_params_value(config), "selectAngle", 0.0);
+                operations::select_similar(mesh, &selection, if angle > 0.0 { SimilarBy::Angle(angle.to_radians()) } else { SimilarBy::Normal }).map_err(refused)?
+            }
+        };
+        selections.push((object_id, next));
+    }
     let mut emit = Emit::default();
-    emit.effects.push(crate::mesh_edit::select_elements(&object.id, &next));
+    emit.effects.push(crate::mesh_edit::select_targets(&selections));
     Ok(emit)
 }
 //#endregion 🔖️Elements
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolySelection};
+
+    #[test]
+    fn component_targets_preserve_both_object_selections() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️multi-object.json")).unwrap();
+        let objects = fixture["objects"].as_array().unwrap().iter().map(|row| LowpolyObject {
+            id: row["id"].as_str().unwrap().into(), name: String::new(), transform: Default::default(), smooth_shading: false,
+            mesh: None, paint_layers: Vec::new(), texture_size: None, mesh_content: String::new(), mesh_state: None,
+        }).collect();
+        let snapshot = LowpolySnapshot { objects, ..Default::default() };
+        let mut scratch = LowpolyScratch::default();
+        scratch.set_selection_object_id(Some(fixture["active"].as_str().unwrap().into()));
+        scratch.set_current_selection(LowpolySelection {
+            mode: fixture["granularity"].as_str().unwrap().into(), ids: vec![2],
+            keys: fixture["keys"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect(),
+            ..Default::default()
+        });
+        let targets = crate::mesh_edit::component_targets(&snapshot, &LowpolyConfig::default(), &scratch).unwrap();
+        assert_eq!(targets.iter().map(|(id, selection)| (id.as_str(), selection.ids.as_slice())).collect::<Vec<_>>(), vec![("a", &[0][..]), ("b", &[2][..])]);
+        assert_eq!(choose(SelectionKind::None, &snapshot, &LowpolyConfig::default(), &scratch).unwrap().effects.len(), 1);
+    }
+}
 //#endregion 🧪️Tests

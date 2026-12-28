@@ -332,6 +332,11 @@ fn retain_trace_progress(session: &mut DrawingSession, job: &TracePointerJob) {
     session.window_transient.trace_pointer_pending_work = job.work.len() as u64;
 }
 
+/// 🔁️ The same press again, as its own operation on the revision the document has now; `asked` counts the askings.
+pub fn ask_again(press: &CanvasPointerDown, asked: u64) -> Effect {
+    dispatch_pointer_down(&CanvasPointerDown { checkpoint_pending_work: Some(asked), ..press.clone() })
+}
+
 fn dispatch_pointer_down(payload: &CanvasPointerDown) -> Effect {
     let args = Some(semio_framework_value::ToValue::to_value(payload));
     Effect::DispatchAction { req: RequestId(NEXT_TRACE_POINTER_REQUEST.fetch_add(1, Ordering::Relaxed)), action: "canvasPointerDown".into(), args, delay_ms: 0 }

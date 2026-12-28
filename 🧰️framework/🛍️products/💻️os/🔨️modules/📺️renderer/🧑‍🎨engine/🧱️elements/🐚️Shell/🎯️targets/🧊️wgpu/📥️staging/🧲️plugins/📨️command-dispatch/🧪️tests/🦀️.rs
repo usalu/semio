@@ -8,12 +8,35 @@ struct ScopeFixture {
     receiver: String,
     app: String,
     cases: Vec<ScopeCase>,
+    transport: Vec<TransportCase>,
 }
 
 #[derive(serde::Deserialize)]
 struct ScopeCase {
     consumes: Vec<String>,
     providers: Vec<(String, String)>,
+}
+
+#[derive(serde::Deserialize)]
+struct TransportCase {
+    args: Vec<String>,
+    indices: Option<std::collections::BTreeMap<String, u64>>,
+}
+
+#[test]
+fn native_contribution_uses_declared_arguments() {
+    let fixture: ScopeFixture = serde_json::from_str(include_str!("🧫️scope.json")).unwrap();
+    let own = [TopicContribution::new("test.own", DslValue::Object(Default::default()))];
+    for case in fixture.transport {
+        let result = scoped_contribution_command(&fixture.receiver, &fixture.app, &[], None, case.args.iter().map(String::as_str), std::iter::once((fixture.receiver.as_str(), own.as_slice())));
+        let Some(expected) = case.indices else {
+            assert!(result.is_none());
+            continue;
+        };
+        let (mut command, _) = result.unwrap();
+        assert!(command.arguments.remove("json").is_some_and(|value| value.as_str().is_some_and(|text| !text.is_empty())));
+        assert_eq!(command.arguments, expected.into_iter().map(|(key, value)| (key, DslValue::uint(value))).collect::<std::collections::BTreeMap<_, _>>());
+    }
 }
 
 #[test]
@@ -29,7 +52,7 @@ fn native_scope_delivers_only_admitted_workpiece_contributions() {
         }).collect::<Vec<_>>();
         let borrowed = || providers.iter().map(|manifest| (manifest.plugin_id.as_str(), manifest.topic_contributions.as_slice()));
         let unrelated = [TopicContribution::new("flow.extension", DslValue::Object(Default::default()))];
-        let (command, selected) = scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, None, borrowed().chain([("foreign", unrelated.as_slice())])).unwrap();
+        let (command, selected) = scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, None, ["json", "unit", "unitCount"].into_iter(), borrowed().chain([("foreign", unrelated.as_slice())])).unwrap();
         let expected = case.providers.iter().map(|(_, id)| id.clone()).collect::<Vec<_>>();
         assert_eq!(selected, expected);
         assert_eq!(command.address.command_id, "setContributions");
@@ -41,9 +64,9 @@ fn native_scope_delivers_only_admitted_workpiece_contributions() {
             assert_eq!(entry.plugin_id, provider.plugin_id);
             assert_eq!(entry.topic_contribution.as_ref(), provider.topic_contributions.first());
         }
-        let (_, enabled) = scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, None, borrowed().skip(1)).unwrap();
+        let (_, enabled) = scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, None, ["json", "unit", "unitCount"].into_iter(), borrowed().skip(1)).unwrap();
         assert_eq!(enabled, expected[1..]);
-        assert!(scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, Some(&[]), borrowed()).is_none());
+        assert!(scoped_contribution_command(&fixture.receiver, &fixture.app, &case.consumes, Some(&[]), ["json"].into_iter(), borrowed()).is_none());
     }
 }
 

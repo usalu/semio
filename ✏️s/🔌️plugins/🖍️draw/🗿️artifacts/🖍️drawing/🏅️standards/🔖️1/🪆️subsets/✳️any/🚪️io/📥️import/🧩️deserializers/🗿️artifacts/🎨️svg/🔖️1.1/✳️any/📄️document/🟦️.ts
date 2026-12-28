@@ -17,9 +17,20 @@ import {admitSvgSource,SVG_IMPORT_LIMITS} from "./🧾️source/🟦️.ts";
 import {svgColor,svgDeclaredStyle,svgFraction,svgLength,svgNumber,svgStylesheet,type SvgRule,type SvgStyle} from "./🎨️style/🟦️.ts";
 import type {SvgDropped,SvgDroppedKind} from "./📢️report/🟦️.ts";
 import {canonicalTextTypography} from "../../../../../../../../🧬️schema/📝️text/📐️typography/🟦️.ts";
-import {drawingWordsOf} from "../../../../../../../../🧬️schema/🔢️words/🟦️.ts";
+import {drawingWordNumbers,drawingWordsOf} from "../../../../../../../../🧬️schema/🔢️words/🟦️.ts";
 type Layer=DrawingLayerNode&{id:string;children?:Layer[]};
 type Pending={element:Element;style:SvgStyle;id:string;parent:Layer[];depth:number;viewport:readonly[number,number];uses:readonly Element[];used?:{width:string|undefined;height:string|undefined};wrapped?:number;clip?:boolean;source?:{mode:DrawingMaskMode;matrix:Matrix};resume?:()=>void};
+/** 🎁️ Drops a root layer that only wraps one group, folding its transform into that group, so one ungroup reaches the shapes; a group without a name takes the root's. */
+function unwrapLoneGroup(layers:Layer[],anonymous:ReadonlySet<string>){
+  const root=layers[0];
+  if(layers.length!==1||root?.kind!=="group"||root.children!.length!==1||!root.visible||root.isolation||root.blendMode!=="normal"||drawingWordNumbers(root.opacity)!==1||root.attributes.compositing)return;
+  const child=root.children![0]!;if(child.kind!=="group")return;
+  const numbers=(layer:Layer)=>drawingTransformToMatrix(drawingWordNumbers(layer.transform) as Parameters<typeof drawingTransformToMatrix>[0]);
+  const matrix=numbers(root);
+  if(matrix.some((value,at)=>value!==[1,0,0,1,0,0][at]))child.transform=drawingTransformToWords(drawingMatrixToTransform(multiply(matrix,numbers(child))));
+  if(anonymous.has(child.id))child.name=root.name;
+  layers[0]=child;
+}
 export interface SvgImportProgress {readonly completed:number;readonly pending:number;readonly done:boolean}
 const inherited=["fill","fill-rule","fill-opacity","stroke","stroke-width","stroke-opacity","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","stroke-miterlimit","clip-rule","visibility","font-size","font-family","font-weight","font-style","letter-spacing","word-spacing","text-anchor","color","marker","marker-start","marker-mid","marker-end","paint-order"];
 const skipped=new Set(["title","desc","metadata","defs","linearGradient","radialGradient","stop","style","clipPath","mask","filter","pattern","marker","symbol","view","cursor","color-profile","font","font-face"]);
@@ -339,7 +350,7 @@ function runs(root:Element,style:SvgStyle,definitions:Definitions,viewport:reado
 }
 export class SvgImportJob {
   private definitions:Definitions;private rootId:string;private counts:SvgDropped={};private assets:[string,DrawingImageAsset][]=[];private images=new Map<string,string>();private pixels=0;
-  private pending:Pending[];private completed=0;private cancelled=false;private failed=false;private document:DrawingSnapshot|undefined;
+  private pending:Pending[];private completed=0;private cancelled=false;private failed=false;private readonly anonymous=new Set<string>();private document:DrawingSnapshot|undefined;
   constructor(source:string,id:string,rootId="svg"){
     if(!id||!rootId)throw new Error("SVG import needs a document id");
     this.rootId=rootId;
@@ -377,7 +388,7 @@ export class SvgImportJob {
   }
   take():DrawingSnapshot {
     if(this.cancelled||this.failed||this.pending.length||!this.document)throw new Error("SVG import is incomplete");
-    const document=this.document;document.assets=DrawingAssetsOwner.fromEntriesCold(this.assets);this.release();return document;
+    const document=this.document;unwrapLoneGroup(document.layers as Layer[],this.anonymous);document.assets=DrawingAssetsOwner.fromEntriesCold(this.assets);this.release();return document;
   }
   /** 🧱️ An element that cannot be drawn as written is left out and counted; only hostile sizes and structure fail the import. */
   private visit(work:Pending){
@@ -412,6 +423,7 @@ export class SvgImportJob {
     if(shapes.has(tag)&&["marker","marker-start","marker-mid","marker-end"].some(key=>style[key]!==undefined&&style[key]!=="none"))report("marker");
     if(shapes.has(tag)&&((style["vector-effect"]??"none")!=="none"||!["normal",undefined].includes(style["paint-order"])))report("style");
     const name=element.getAttribute("inkscape:label")||element.getAttribute("id")||(top?this.document!.title!:tag);
+    if(depth===2&&(group||tag==="text")&&!element.getAttribute("inkscape:label")&&!element.getAttribute("id"))this.anonymous.add(id);
     let matrix=drawingTransformToMatrix(parseEditableSvgTransform(element.getAttribute("transform")??""));
     const n=extents(element,style,work.viewport);
     let inner=work.viewport;

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { useApplyHostEffects } from "./🟦️.ts";
+import { createDocumentSwitchesV1 } from "../🔀️document-switch/🟦️.ts";
 
 test("an owned example load reaches the archive loader without a picker claim", async () => {
   const events: string[] = [];
@@ -10,6 +11,7 @@ test("an owned example load reaches the archive loader without a picker claim", 
   const owner = { plugin, session, browserActor: { refresh() {} } };
   const controller = new AbortController();
   const core: any = {
+    documents: { documentSwitchesV1: createDocumentSwitchesV1() },
     loadedPlugins: [{ handle: plugin }], uiTerminologyRef: { current: {} }, uiLocaleRef: { current: "en" },
     historyStore: { update() {} }, loadDocumentPair: async () => { events.push("load"); return true; },
     isCurrentEffectOwner: () => true, refreshHistorySnapshot: async () => { events.push("history"); },

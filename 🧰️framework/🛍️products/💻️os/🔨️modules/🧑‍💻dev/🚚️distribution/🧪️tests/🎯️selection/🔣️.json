@@ -2,6 +2,16 @@
   "cases": [
     {
       "args": [
+        "bim",
+        "react",
+        "release"
+      ],
+      "actual": "release",
+      "workspace": true,
+      "accepted": true
+    },
+    {
+      "args": [
         "gis2d",
         "react",
         "release"

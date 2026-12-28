@@ -37,9 +37,9 @@ fn quoted(value: &str) -> String {
 fn absolute(path: impl AsRef<Path>) -> PathBuf { std::path::absolute(path).expect("absolute compiler resource path") }
 fn path_text(path: &Path) -> String { quoted(path.to_str().expect("UTF-8 compiler resource path")) }
 fn now() -> u128 { SystemTime::now().duration_since(UNIX_EPOCH).expect("compiler observation clock").as_millis() }
-fn operation(source: &str, line: u32, name: &str) -> String { format!("{{\"source\":{},\"line\":{},\"name\":{}}}", path_text(&absolute(source)), line, quoted(name)) }
+fn operation(source: &str, line: u32, name: &str) -> String { format!("{{\"source\":{},\"line\":{},\"name\":{}}}", path_text(&producer_location(source)), line, quoted(name)) }
 fn require_capture() { if !cfg!(test) && std::env::var_os("SEMIO_COMPILER_RESOURCE_ROOT").is_some() { CURRENT.with(|current| assert!(current.borrow().is_some(), "actual compiler read requires its entry capture")); } }
-fn callsite(location: &Location<'_>) -> String { format!("{{\"source\":{},\"line\":{}}}", path_text(&absolute(location.file())), location.line()) }
+fn callsite(location: &Location<'_>) -> String { format!("{{\"source\":{},\"line\":{}}}", path_text(&producer_location(location.file())), location.line()) }
 
 /// 🚧️ The variable with which a remote worker names the real private input root of an offloaded compilation.
 pub const INPUT_ROOT_ENV_V1: &str = "SEMIO_OFFLOAD_INPUT_ROOT";
@@ -168,6 +168,14 @@ pub fn read_dir(path: impl AsRef<Path>) -> io::Result<std::vec::IntoIter<io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_observation_names_the_real_source_whatever_the_working_directory_is() {
+        let source = producer_location(file!());
+        assert!(source.is_file(), "{}", source.display());
+        assert!(operation(file!(), 1, "read").contains(&path_text(&source)));
+        assert!(callsite(Location::caller()).contains(&path_text(&source)));
+    }
 
     #[test]
     fn nothing_above_the_offloaded_input_root_may_be_read() {

@@ -30,7 +30,7 @@ fn staged_collection_arguments_follow_the_browser_fixture() {
 fn the_command_dock_opens_the_expanded_commands_staged_form() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = fresh_state();
-    let entry = shell.docs.resolved_commands(&shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && !entry.definition.args.is_empty()).expect("an arg-carrying os command");
+    let entry = shell.docs.resolved_commands(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && !entry.definition.args.is_empty()).expect("an arg-carrying os command");
     let key = command_address_stable_key(&entry.address);
     let category = entry.definition.category.clone();
     shell.commands.expanded_command_id = Some(key.clone());
@@ -62,7 +62,7 @@ fn the_command_dock_opens_the_expanded_commands_staged_form() {
 #[test]
 fn execute_is_disabled_until_every_required_argument_is_staged() {
     let mut shell = fresh_state();
-    let entry = shell.docs.resolved_commands(&shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && resolved_execute_args(&entry.definition.args, &serde_json::Map::new()).is_none()).and_then(|entry| {
+    let entry = shell.docs.resolved_commands(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins).into_iter().find(|entry| entry.definition.in_palette && resolved_execute_args(&entry.definition.args, &serde_json::Map::new()).is_none()).and_then(|entry| {
         let arg = entry.definition.args.iter().find(|arg| arg.required && arg.default.is_none())?;
         let value = match arg.control() {
             semio_framework::ActionArgControl::Select { options } => serde_json::Value::String(options.first()?.value.clone()),

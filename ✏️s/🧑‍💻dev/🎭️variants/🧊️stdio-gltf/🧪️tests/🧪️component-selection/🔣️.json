@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "variant": "stdio-gltf",
+      "scope": "app",
+      "plugin": "stdio-mesh",
+      "alternate": true,
+      "app": "s.stdio.gltf@2.0/*#editor"
+    },
+    {
+      "variant": "stdio-gltf",
+      "scope": "host",
+      "plugin": "stdio-mesh",
+      "alternate": false,
+      "app": "s.stdio.gltf@2.0/*#editor"
+    },
+    {
+      "variant": "stdio-gltf",
+      "scope": "app",
+      "plugin": "stdio",
+      "alternate": false,
+      "app": "s.stdio.gltf@2.0/*#editor"
+    },
+    {
+      "variant": "stdio-gltf",
+      "scope": "app",
+      "plugin": "stdio-mesh",
+      "alternate": false,
+      "app": "s.stdio.gltf@2.0/*#viewer"
+    },
+    {
+      "variant": "stdio-obj",
+      "scope": "app",
+      "plugin": "stdio-mesh",
+      "alternate": false,
+      "app": "s.stdio.gltf@2.0/*#editor"
+    },
+    {
+      "variant": "stdio-obj",
+      "scope": "app",
+      "plugin": "stdio-mesh",
+      "alternate": false,
+      "app": "s.stdio.obj@3/*#editor"
+    }
+  ]
+}

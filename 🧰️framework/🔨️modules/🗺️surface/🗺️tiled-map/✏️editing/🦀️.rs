@@ -270,15 +270,29 @@ pub struct MapEditTarget {
     pub feature_id: String,
     pub label: String,
     pub points: Vec<[f64; 2]>,
+    /// ⭕️ The hole rings of an area.
+    pub holes: Vec<Vec<[f64; 2]>>,
     pub closed: bool,
 }
 
-/// 🔘️ One vertex or segment midpoint handle; `index` is the vertex, or the position a midpoint inserts at.
+impl MapEditTarget {
+    /// 💍️ Ring `0` is the line or outer ring, ring `n` the area's `n`th hole.
+    pub fn ring(&self, ring: usize) -> Option<&Vec<[f64; 2]>> {
+        if ring == 0 { Some(&self.points) } else { self.holes.get(ring - 1) }
+    }
+
+    fn ring_mut(&mut self, ring: usize) -> Option<&mut Vec<[f64; 2]>> {
+        if ring == 0 { Some(&mut self.points) } else { self.holes.get_mut(ring - 1) }
+    }
+}
+
+/// 🔘️ One vertex or segment midpoint handle of one ring; `index` is the vertex, or the position a midpoint inserts at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MapHandle {
     pub collection: String,
     pub feature_id: String,
     pub label: String,
+    pub ring: usize,
     pub index: usize,
     pub midpoint: bool,
     pub at: [f64; 2],
@@ -286,12 +300,17 @@ pub struct MapHandle {
 
 impl MapHandle {
     fn same(&self, other: &Self) -> bool {
-        self.index == other.index && self.midpoint == other.midpoint && self.feature_id == other.feature_id && self.collection == other.collection
+        self.ring == other.ring && self.index == other.index && self.midpoint == other.midpoint && self.feature_id == other.feature_id && self.collection == other.collection
     }
 
     /// 🗣️ The localized handle name.
     pub fn name(&self, german: bool) -> String {
-        let Self { index, label, .. } = self;
+        let Self { index, ring, .. } = self;
+        let label = match (*ring, german) {
+            (0, _) => self.label.clone(),
+            (ring, false) => format!("{}, hole {ring}", self.label),
+            (ring, true) => format!("{}, Loch {ring}", self.label),
+        };
         match (self.midpoint, german) {
             (false, false) => format!("Vertex {} of {label}", index + 1),
             (false, true) => format!("Stützpunkt {} von {label}", index + 1),
@@ -301,7 +320,11 @@ impl MapHandle {
     }
 
     fn command(&self, operation: &str, [lon, lat]: [f64; 2]) -> MapEditCommand {
-        MapEditCommand::new("editVertex", json!({ "collection": self.collection, "featureId": self.feature_id, "operation": operation, "index": self.index, "lon": lon, "lat": lat }))
+        let mut command = MapEditCommand::new("editVertex", json!({ "collection": self.collection, "featureId": self.feature_id, "operation": operation, "index": self.index, "lon": lon, "lat": lat }));
+        if self.ring > 0 {
+            command.args.insert("ring".into(), self.ring.into());
+        }
+        command
     }
 }
 
@@ -326,18 +349,20 @@ pub trait MapEditView {
     fn snap(&self, screen: [f64; 2], except: Option<&MapHandle>) -> Option<[f64; 2]>;
 }
 
-/// 🔘️ The handles of `targets`: every vertex, then every segment midpoint.
+/// 🔘️ The handles of `targets`, ring by ring: every vertex, then every segment midpoint.
 fn map_edit_handles(view: &dyn MapEditView, targets: Vec<MapEditTarget>) -> Vec<MapHandle> {
     let mut handles = Vec::new();
     for target in targets {
-        let handle = |index, midpoint, at| MapHandle { collection: target.collection.clone(), feature_id: target.feature_id.clone(), label: target.label.clone(), index, midpoint, at };
-        handles.extend(target.points.iter().enumerate().map(|(index, at)| handle(index, false, *at)));
-        let count = target.points.len();
-        let segments = if target.closed && count >= 3 { count } else { count.saturating_sub(1) };
-        for start in 0..segments {
-            let (a, b) = (view.screen(target.points[start]), view.screen(target.points[(start + 1) % count]));
-            if let Some(at) = view.place([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]) {
-                handles.push(handle(start + 1, true, rounded(at)));
+        for (ring, vertices) in std::iter::once(&target.points).chain(&target.holes).enumerate() {
+            let handle = |index, midpoint, at| MapHandle { collection: target.collection.clone(), feature_id: target.feature_id.clone(), label: target.label.clone(), ring, index, midpoint, at };
+            handles.extend(vertices.iter().enumerate().map(|(index, at)| handle(index, false, *at)));
+            let count = vertices.len();
+            let segments = if target.closed && count >= 3 { count } else { count.saturating_sub(1) };
+            for start in 0..segments {
+                let (a, b) = (view.screen(vertices[start]), view.screen(vertices[(start + 1) % count]));
+                if let Some(at) = view.place([(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]) {
+                    handles.push(handle(start + 1, true, rounded(at)));
+                }
             }
         }
     }
@@ -356,10 +381,8 @@ pub struct MapVertexDrag {
 /// ⏩️ The vertices an issued `editVertex` will leave, shown while the document still lists `listed`.
 #[derive(Clone, Debug, PartialEq)]
 struct MapPendingVertices {
-    collection: String,
-    feature_id: String,
-    listed: Vec<[f64; 2]>,
-    points: Vec<[f64; 2]>,
+    listed: MapEditTarget,
+    shown: MapEditTarget,
 }
 
 /// ✏️ The preview state of the active map tool; nothing here is part of the document.
@@ -422,8 +445,8 @@ impl MapEditSession {
     pub fn targets(&self, view: &dyn MapEditView) -> Vec<MapEditTarget> {
         let mut targets = view.targets();
         for target in &mut targets {
-            if let Some(pending) = self.pending.iter().find(|pending| pending.collection == target.collection && pending.feature_id == target.feature_id && pending.listed == target.points) {
-                target.points.clone_from(&pending.points);
+            if let Some(pending) = self.pending.iter().find(|pending| pending.listed == *target) {
+                target.clone_from(&pending.shown);
             }
         }
         targets
@@ -434,23 +457,28 @@ impl MapEditSession {
         map_edit_handles(view, self.targets(view))
     }
 
-    /// 📨️ The `editVertex` command of `handle`, remembering the vertices it leaves unless it goes below the minimum.
+    /// 📨️ The `editVertex` command of `handle`, remembering the vertices it leaves unless a line or outer ring would go below
+    /// its minimum; a hole left with fewer than three vertices is gone.
     fn edit(&mut self, handle: &MapHandle, operation: &str, at: [f64; 2], view: &dyn MapEditView) -> MapEditCommand {
         let matches = |target: &MapEditTarget| target.collection == handle.collection && target.feature_id == handle.feature_id;
-        if let (Some(listed), Some(shown)) = (view.targets().into_iter().find(matches), self.targets(view).into_iter().find(matches)) {
-            let mut points = shown.points;
-            match operation {
-                "insert" => points.insert(handle.index.min(points.len()), at),
-                "delete" if handle.index < points.len() => drop(points.remove(handle.index)),
-                _ => {
-                    if let Some(point) = points.get_mut(handle.index) {
-                        *point = at;
+        if let (Some(listed), Some(mut shown)) = (view.targets().into_iter().find(matches), self.targets(view).into_iter().find(matches)) {
+            if let Some(vertices) = shown.ring_mut(handle.ring) {
+                match operation {
+                    "insert" => vertices.insert(handle.index.min(vertices.len()), at),
+                    "delete" if handle.index < vertices.len() => drop(vertices.remove(handle.index)),
+                    _ => {
+                        if let Some(vertex) = vertices.get_mut(handle.index) {
+                            *vertex = at;
+                        }
                     }
                 }
             }
-            if points.len() >= if shown.closed { 3 } else { 2 } {
-                self.pending.retain(|pending| pending.collection != handle.collection || pending.feature_id != handle.feature_id);
-                self.pending.push(MapPendingVertices { collection: handle.collection.clone(), feature_id: handle.feature_id.clone(), listed: listed.points, points });
+            if handle.ring > 0 && shown.ring(handle.ring).is_some_and(|hole| hole.len() < 3) {
+                shown.holes.remove(handle.ring - 1);
+            }
+            if handle.ring > 0 || shown.points.len() >= if shown.closed { 3 } else { 2 } {
+                self.pending.retain(|pending| pending.listed.collection != handle.collection || pending.listed.feature_id != handle.feature_id);
+                self.pending.push(MapPendingVertices { listed, shown });
             }
         }
         handle.command(operation, at)
@@ -670,8 +698,9 @@ impl MapEditSession {
         let [x, y] = view.screen(handle.at);
         let target = match key {
             MapEditKey::Delete | MapEditKey::Backspace => {
-                let last = handles.iter().filter(|other| !other.midpoint && other.collection == handle.collection && other.feature_id == handle.feature_id).count() == handle.index + 1;
-                self.focus = Some(MapHandle { index: if last { handle.index.saturating_sub(1) } else { handle.index }, ..handle.clone() });
+                let count = handles.iter().filter(|other| !other.midpoint && other.ring == handle.ring && other.collection == handle.collection && other.feature_id == handle.feature_id).count();
+                let index = if count == handle.index + 1 { handle.index.saturating_sub(1) } else { handle.index };
+                self.focus = (handle.ring == 0 || count > 3).then(|| MapHandle { index, ..handle.clone() });
                 return MapEditOutcome::taken(Some(self.edit(&handle, "delete", handle.at, view)));
             }
             MapEditKey::Left => [x - step, y],
@@ -720,6 +749,7 @@ impl MapEditView for MapHost {
                     feature_id: feature.id.clone(),
                     label: feature.label.clone().filter(|label| !label.trim().is_empty()).unwrap_or_else(|| feature.id.clone()),
                     points: feature.coordinates.clone(),
+                    holes: if layer.geometry == MapOverlayGeometry::Area { feature.holes.clone() } else { Vec::new() },
                     closed: layer.geometry == MapOverlayGeometry::Area,
                 })
             })
@@ -732,8 +762,8 @@ impl MapEditView for MapHost {
         for layer in self.policy().overlay_layers().iter().filter(|layer| self.layer_visible(&MapLayerTarget::Overlay(layer.id.clone()))) {
             for entry in self.overlay_index().candidates(&layer.id, query) {
                 let Some(feature) = self.overlays.feature(&layer.id, &entry.id) else { continue };
-                for (index, place) in feature.coordinates.iter().enumerate() {
-                    if except.is_some_and(|handle| !handle.midpoint && handle.index == index && handle.feature_id == feature.id && handle.collection == layer.id) {
+                for (ring, index, place) in std::iter::once(&feature.coordinates).chain(&feature.holes).enumerate().flat_map(|(ring, vertices)| vertices.iter().enumerate().map(move |(index, place)| (ring, index, place))) {
+                    if except.is_some_and(|handle| !handle.midpoint && handle.ring == ring && handle.index == index && handle.feature_id == feature.id && handle.collection == layer.id) {
                         continue;
                     }
                     let near = distance(MapEditView::screen(self, *place), screen);
@@ -839,7 +869,7 @@ impl MapHost {
         if self.edit.tool() == MapTool::EditVertices {
             if let Some(drag) = self.edit.drag().filter(|drag| drag.moved) {
                 if let Some(target) = self.edit.targets(self).into_iter().find(|target| target.collection == drag.handle.collection && target.feature_id == drag.handle.feature_id) {
-                    let mut points = target.points;
+                    let mut points = target.ring(drag.handle.ring).cloned().unwrap_or_default();
                     if drag.handle.midpoint {
                         points.insert(drag.handle.index.min(points.len()), drag.at);
                     } else if let Some(point) = points.get_mut(drag.handle.index) {

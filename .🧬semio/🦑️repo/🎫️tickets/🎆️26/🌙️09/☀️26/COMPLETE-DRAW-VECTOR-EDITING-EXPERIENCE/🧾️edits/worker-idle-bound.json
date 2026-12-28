@@ -1,0 +1,70 @@
+{
+ "plan": "worker-idle-bound",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Third build, after admission-stall-ends. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/💉️injection/🦀️.rs",
+   "find": "/// 💉️ The fault a test host asked for at this operation, at most once per listed entry.",
+   "replace": "/// 🧊️ Whether a mounted law holds the job of `owner` still for as long as its `worker-stall:owner` entry is armed on this thread.\npub fn injected_stall(owner:&str)->bool{ARMED.with(|armed|armed.borrow().pending.iter().any(|(site,target)|site==\"worker-stall\"&&target==owner))}\n\n/// 💉️ The fault a test host asked for at this operation, at most once per listed entry."
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🦀️.rs",
+   "find": "pub use injection::{injected_fault,arm_fault_injections,",
+   "replace": "pub use injection::{injected_fault,injected_stall,arm_fault_injections,"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🔨️modules/🧵️job/🦀️.rs",
+   "find": "pub use turn_refusal::{injected_fault,arm_fault_injections,",
+   "replace": "pub use turn_refusal::{injected_fault,injected_stall,arm_fault_injections,"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs",
+   "find": " pub fn session_admission_wait(&self)",
+   "replace": " /// 💤️ Whether this worker stands with a session nobody else moves: nothing is being admitted, produced or computed elsewhere, so only its own turns can end it.\n pub fn worker_idle(&self)->bool{!self.original_producer_pending()&&self.session_rejected.is_none()&&self.verb!=semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID&&self.session.as_ref().is_some_and(|session|session.poll()!=semio_framework_job_worker::WorkerJobPoll::Submitted)}\n pub fn session_admission_wait(&self)"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "        for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {\n",
+   "replace": "        let fuel_before=cx.fuel_remaining();\n        for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {\n"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "            let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));\n",
+   "replace": "            if operation.worker_idle()&&semio_framework_job::injected_stall(&operation.verb){break;}\n            let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));\n"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "        let stalled=self.tool_operations.get_mut(operation_id)",
+   "replace": "        let idle=unfunded&&policy_offered&&fuel_before.saturating_sub(cx.fuel_remaining())<=2;\n        let stalled=self.tool_operations.get_mut(operation_id)"
+  },
+  {
+   "id": "1.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "if !(unfunded&&operation.session_admission_wait().is_some()){operation.publication_stall_streak=0}return None}",
+   "replace": "if !(unfunded&&operation.session_admission_wait().is_some()||idle&&operation.worker_idle()){operation.publication_stall_streak=0}return None}"
+  },
+  {
+   "id": "1.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "        if let Some(fault)=parked{self.fault_typed_operation_worker(operation_id,&fault)?;}\n",
+   "replace": "        if let Some(fault)=parked{self.fault_typed_operation_worker(operation_id,&fault)?;}\n        let spinning=self.tool_operations.get_mut(operation_id).filter(|operation|idle&&operation.stage==MountedTypedCommandFullOperationStage::Worker&&operation.session_admission_wait().is_none()&&operation.worker_idle()).and_then(|operation|{\n            operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);\n            (operation.publication_stall_streak>=Self::WORKER_IDLE_CEILING).then(||(operation.verb.clone(),operation.publication_stall_streak))\n        });\n        if let Some((verb,turns))=spinning{\n            let viewing=matches!(self.declared_action_kind(&verb),Some(semio_framework::ActionKind::View|semio_framework::ActionKind::Interaction));\n            let(code,message)=if viewing{(\"interactive-job.worker-idle\",format!(\"'{verb}' did nothing for {turns} turns and was ended\"))}else{(\"interactive-job.worker-stalled\",format!(\"'{verb}' was not applied: it did nothing for {turns} turns\"))};\n            self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new(code),message))?;\n        }\n"
+  },
+  {
+   "id": "1.99",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "    /// 🏃️ Spends ONE host turn's grant on consecutive worker steps of one mounted operation: every step receives what the turn still owns, the receipts are summed into the one original receipt the host takes, and the drive hands the turn back when the grant is exhausted, a step made no progress, the operation left the worker stage or its close mode changed.\n    pub fn drive_typed_operation_worker",
+   "replace": "    /// ⛔️ Consecutive worker turns that move nothing and report no wait anyone else would end, after which the operation is ended: turns, not time, far above any pause a live job makes.\n    pub const WORKER_IDLE_CEILING: u64 = 1 << 16;\n\n    /// 🏃️ Spends ONE host turn's grant on consecutive worker steps of one mounted operation: every step receives what the turn still owns, the receipts are summed into the one original receipt the host takes, and the drive hands the turn back when the grant is exhausted, a step made no progress, the operation left the worker stage or its close mode changed.\n    pub fn drive_typed_operation_worker"
+  }
+ ]
+}

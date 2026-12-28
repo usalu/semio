@@ -55,7 +55,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         world_resources: &mut infinite_world::world::World3dBuildContext,
         cx:&mut semio_framework_job::StepContext<'_>,
     ) -> bool {
-        let folded = if search { self.windows.window_search_folded(window_id) } else { self.windows.window_actions_folded(window_id) };
+        let interaction_input = search && self.windows.window_interaction_input(window_id,
+            self.docs.input_session(Some(window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue));
+        let folded = if search { !interaction_input && self.windows.window_search_folded(window_id) } else { self.windows.window_actions_folded(window_id) };
         if folded || !surface_fits_overlay(theme, window_rect) {
             return true;
         }
@@ -63,7 +65,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         let Some(document) = documents.remove(window_id) else { return true };
         let surface = if search { window_search_surface_id(window_id) } else { window_actions_surface_id(window_id) };
         let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&surface).unwrap_or(theme.control_height * 2.0);
-        let rect = if search { window_search_rect(theme, window_rect, height) } else { window_actions_rect(theme, window_rect, height) };
+        let rect = if interaction_input { window_interaction_rect(theme, window_rect, height) }
+            else if search { window_search_rect(theme, window_rect, height) }
+            else { window_actions_rect(theme, window_rect, height) };
         if !cursor.flag {
             draw.push_solid([rect.x, rect.y, rect.w, rect.h], theme.panel);
             cursor.flag = true;

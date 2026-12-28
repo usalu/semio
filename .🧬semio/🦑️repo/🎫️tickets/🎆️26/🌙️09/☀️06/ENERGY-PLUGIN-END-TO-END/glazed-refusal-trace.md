@@ -1,0 +1,13 @@
+# Glazed move refusal trace
+
+The editor gesture reducer returns the mutation batch; the retained typed-operation publication unit captures a failed member publication as OriginalPublicationFailure, admits it through the domain failure reservation and returns the failure (typed-operation-unit/🦀️.rs:42,263). OriginalMemberPublicationFailure projects VcsError::Rejected with policy and structured messages. Its existing native test checks the original message and target pointers.
+
+This establishes preservation through the publication failure projection only. It does not establish that the actor maps that failure into a visible pane notice or prove that the specific batch publishes no state. The browser replay reported unchanged geometry and separately observed an object-form transient notice, but did not capture a typed rejection. No dropped notice was demonstrated at the Energy boundary, so no fix or new assertion was made. Further tracing through the actor response and shell notice projection, followed by a live or controlled publication regression, is needed. No build was run.
+
+The typed-operation wrapper maps the highest-severity rejected message to its domain code and text; the inner publication failure preserves full structured messages and targets. Added a bounded native regression at retained-command/🔄️full-operation/🦀️.rs for a host-plane refusal, exact code/text, denied budget and funded retirement. It is unrun and does not prove no publication or actor-to-pane notice. No dropped edge was established.
+
+## Gesture notice routing
+
+The shell formerly marked every gesture-origin typed operation quiet, even `worldPointerUp`, while its refusal policy already treats committing gestures as user-facing. An unowned fault with no completion settler could consequently bypass the fault fan-out. The input-ledger now shares the action-and-origin policy with dispatch, preserving quiet move/hover traffic. A quiet marker remains observable while synchronous fault settlers run. Generic fault fan-out remains available to non-presenting completion listeners; the shell suppresses only its own duplicate completion notice while its own fault subscription is active. Failed settler callbacks no longer claim successful delivery.
+
+Focused Bun fault-routing suite passed 28/28 (20261226T224822485Z-61126-09b92a); focused Vitest gesture suite passed 5/5 (20261226T224827841Z-62978-lsekhk). An initial combined Vitest attempt used the wrong runner for the Bun suite and failed initialization; each suite was then run with its own runner. These unit checks do not prove this routing inconsistency caused the installed Pages replay; an aligned build and replay are still required. The geometry transaction remains unfixed.

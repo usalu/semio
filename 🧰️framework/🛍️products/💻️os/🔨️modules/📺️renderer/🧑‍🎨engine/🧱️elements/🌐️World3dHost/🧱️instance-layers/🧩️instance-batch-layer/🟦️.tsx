@@ -109,7 +109,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
   const wire = useMemo(() => (wired ? worldInstancedOverlay(mesh, worldWireOverlayMaterial(renderer)) : null), [mesh, renderer, wired]);
   const appearance = visuals.appearance;
   useEffect(() => worldAppearanceRedraw(appearance, () => {
-    if (authored) syncWorldSurfaceMaps(authored as readonly MeshStandardMaterial[], [mesh.material].flat() as MeshStandardMaterial[]);
+    if (authored) syncWorldSurfaceMaps(authored, [mesh.material].flat());
     invalidate();
   }), [appearance, authored, invalidate, mesh]);
   useLayoutEffect(() => invalidate(), [invalidate, wire]);

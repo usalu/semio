@@ -16,6 +16,10 @@ pub mod artifact_panel;
 pub mod terrain_data;
 #[path = "../../📚️examples/🎬️demo/🦀️.rs"]
 pub mod demo;
+#[path = "../../📚️examples/🏞️alpine-valley/🦀️.rs"]
+pub mod alpine_valley;
+#[path = "../../📚️examples/🌋️volcano-crater/🦀️.rs"]
+pub mod volcano_crater;
 pub mod examples {
-    pub use crate::demo;
+    pub use crate::{alpine_valley, demo, volcano_crater};
 }

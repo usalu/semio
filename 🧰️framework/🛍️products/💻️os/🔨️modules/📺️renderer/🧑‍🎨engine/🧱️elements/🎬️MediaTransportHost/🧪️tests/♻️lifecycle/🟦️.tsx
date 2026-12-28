@@ -1,3 +1,4 @@
+import controls from "../../../../🧪️tests/🎛️editor-controls/controls.json";
 import type { BrowserInput } from "./🌐️browser/🟦️.tsx";
 import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
 
@@ -121,6 +122,9 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(port.takeMediaExportChunk).toHaveBeenCalledTimes(fixture.output.chunks.length);
       expect(createUrl).toHaveBeenCalledTimes(1);
       const media = view.container.querySelector("audio")!;
+      const sliders = view.getAllByRole("slider");
+      expect(sliders).toHaveLength(controls.transport.sliders);
+      for (const slider of sliders) expect(slider.closest("[data-media-controls][data-shared-border-frame]")).not.toBeNull();
       expect(media.autoplay).toBe(fixture.requirements.autoplay);
       expect(play).not.toHaveBeenCalled();
       expect(view.getByRole("button", { name: "Play" })).not.toBeNull();
@@ -143,6 +147,31 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       view.rerender(createElement(MediaTransportOwnerScope, { owner: { instanceId: fixture.identity.instanceId, controllerId: fixture.identity.controllerId, windowId: fixture.identity.windowId, port } }, createElement(MediaTransportHost, { value: replacement, nodeId: 7, nodeKey: "media.transport" })));
       await waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:media-42"));
       expect(view.container.querySelector("audio")).toBeNull();
+    });
+
+    it("isolates pending playback, selection and handled keys when the same media moves to another window", async () => {
+      vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+      vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+      vi.spyOn(URL, "createObjectURL").mockReturnValueOnce("blob:first").mockReturnValueOnce("blob:second");
+      const playback = Promise.withResolvers<void>();
+      vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValue(playback.promise);
+      const value = props();
+      const parentKey = vi.fn();
+      const window = (windowId: string) => createElement("div", { onKeyDown: parentKey },
+        createElement(MediaTransportOwnerScope, { owner: { instanceId: fixture.identity.instanceId, controllerId: fixture.identity.controllerId, windowId, port: makePort() } },
+          createElement(MediaTransportHost, { value, nodeId: 7, nodeKey: "media.transport" })));
+      const view = render(window(fixture.identity.windowId));
+      const start = () => view.getByRole("slider", { name: "Selection start" }) as HTMLInputElement;
+      await waitFor(() => expect(start().value).toBe(String(fixture.media.selection[0])));
+      fireEvent.change(start(), { target: { value: "150" } });
+      expect(start().value).toBe("150");
+      fireEvent.keyDown(view.container.querySelector('[data-media-state="ready"]')!, { key: " " });
+      expect(parentKey).not.toHaveBeenCalled();
+      view.rerender(window(controls.transport.owner));
+      await waitFor(() => expect(view.container.querySelector("audio")?.getAttribute("src")).toBe("blob:second"));
+      await React.act(async () => { playback.reject(new Error("previous playback")); });
+      expect(start().value).toBe(String(fixture.media.selection[0]));
+      expect(start().closest("[data-media-window]")?.getAttribute("data-media-window")).toBe(controls.transport.owner);
     });
 
     it("serializes unmount cancellation after the in-flight poll and cancels the exact handle", async () => {
@@ -171,6 +200,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(position.textContent).toBe("1:05,007");
       expect(position.getAttribute("aria-valuetext")).toBe("1 Minute 5,007 Sekunden");
       expect(window.getAttribute("aria-keyshortcuts")).toContain("ArrowRight");
+      fireEvent.keyDown(window, { key: " ", isComposing: true });
+      expect(play).not.toHaveBeenCalled();
       fireEvent.keyDown(window, { key: " " });
       expect(play).toHaveBeenCalledTimes(1);
       const media = view.container.querySelector("audio")!;

@@ -7,6 +7,30 @@ use semio_plugin::MeshData;
 use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::empty_paint_pixels;
 
+#[test]
+fn topology_seal_steps_match_the_existing_canonical_identity() {
+    use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{mesh_topology_id, LowpolyTopologySealCursor};
+    let snapshot = default_snapshot();
+    let object = &snapshot.objects[0];
+    let state = object.mesh_state.as_ref().expect("managed topology");
+    let revision = object.mesh.as_ref().expect("mesh identity").child_id.as_str();
+    let mut cursor = LowpolyTopologySealCursor::new(revision, state);
+    assert_eq!(cursor.advance(revision, state, 0).unwrap(), 0);
+    while !cursor.ready() {
+        let before = cursor.progress().0;
+        let spent = cursor.advance(revision, state, 3).unwrap();
+        assert!(spent <= 3);
+        assert_eq!(cursor.progress().0 - before, spent);
+    }
+    let seal = cursor.take().unwrap();
+    assert_eq!(seal.mesh_revision, revision);
+    assert_eq!(seal.topology, mesh_topology_id(state));
+    assert!(cursor.take().is_none());
+    let mut stale = LowpolyTopologySealCursor::new(revision, state);
+    assert!(stale.advance("different", state, 1).is_err());
+    assert!(stale.advance(revision, state, 1).is_err());
+}
+
 #[semio_framework_async_macros::async_test]
 async fn default_snapshot_has_concrete_forest_left_object() {
     let projection = default_snapshot();

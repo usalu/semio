@@ -1,0 +1,493 @@
+{
+ "plan": "fonts-on-demand",
+ "owner": "Draw: text",
+ "after": [
+  "text-weight",
+  "guides",
+  "layer-buttons",
+  "new-drawing",
+  "pdf-import-port",
+  "publication-path",
+  "view-features",
+  "fonts-cjk",
+  "fonts-alternates",
+  "shipped-roots",
+  "byte-tree-port",
+  "export-losses",
+  "fonts-phase-b",
+  "fonts-fallback",
+  "fonts-layout"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🦀️.rs",
+   "find": "use std::collections::BTreeMap;\n",
+   "replace": "use std::cell::RefCell;\nuse std::collections::{BTreeMap, BTreeSet};\nuse std::sync::Arc;\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🦀️.rs",
+   "find": "    pub fn retry(&mut self) {\n",
+   "replace": "    fn restart(&mut self, family: &'static str) {\n        self.states.insert(family, OnDemandState::Loading);\n    }\n\n    fn forget(&mut self, family: &str) {\n        self.states.remove(family);\n    }\n\n    pub fn retry(&mut self) {\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🦀️.rs",
+   "find": "#[cfg(test)]\n",
+   "replace": "/// 🧳️ The on-demand fonts one host holds, and the characters its texts found in no font they had.\n#[derive(Default)]\npub struct HostFonts {\n    fonts: OnDemandFonts,\n    held: BTreeMap<&'static str, Arc<[u8]>>,\n    lacked: BTreeSet<char>,\n    asked: bool,\n    generation: u64,\n}\n\nimpl HostFonts {\n    pub fn state(&self, family: &str) -> OnDemandState {\n        self.fonts.state(family)\n    }\n\n    /// 🔢️ Grows with every font that arrives, so that pictures and drafts made without it are made again.\n    pub fn generation(&self) -> u64 {\n        self.generation\n    }\n\n    /// 🧺️ The bytes of the fonts that arrived, in declared order.\n    pub fn held(&self) -> Vec<Arc<[u8]>> {\n        ON_DEMAND_FONTS.iter().filter_map(|font| self.held.get(font.family).cloned()).collect()\n    }\n\n    /// 🕳️ Records characters a text could not show.\n    pub fn lack(&mut self, characters: impl IntoIterator<Item = char>) {\n        self.lacked.extend(characters);\n    }\n\n    fn lacked_among(&self, text: &str) -> Vec<char> {\n        text.chars().filter(|found| self.lacked.contains(found)).collect::<BTreeSet<_>>().into_iter().collect()\n    }\n\n    fn all_lacked(&self) -> Vec<char> {\n        self.lacked.iter().copied().collect()\n    }\n\n    fn loading(&mut self, characters: &[char]) -> Vec<&'static OnDemandFont> {\n        self.fonts.want(characters);\n        needed_on_demand_fonts(characters).into_iter().filter(|font| self.state(font.family) == OnDemandState::Loading).collect()\n    }\n\n    /// 🙋️ `true` once when a font that is not there yet is needed: the caller then has to start the load.\n    pub fn ask(&mut self) -> bool {\n        let due = !self.asked && needed_on_demand_fonts(&self.all_lacked()).iter().any(|font| self.state(font.family) == OnDemandState::Absent);\n        self.asked |= due;\n        due\n    }\n\n    /// ▶️ The fonts a load has to fetch now.\n    pub fn begin(&mut self) -> Vec<&'static OnDemandFont> {\n        self.asked = false;\n        let lacked = self.all_lacked();\n        self.loading(&lacked)\n    }\n\n    /// 📤️ The fonts an export of `text` has to wait for.\n    pub fn begin_for(&mut self, text: &str) -> Vec<&'static OnDemandFont> {\n        let lacked = self.lacked_among(text);\n        self.loading(&lacked)\n    }\n\n    /// 📥️ Takes the verified bytes of `font`.\n    pub fn hold(&mut self, font: &OnDemandFont, bytes: Vec<u8>) -> OnDemandState {\n        let Some(known) = ON_DEMAND_FONTS.iter().find(|known| known.family == font.family) else { return OnDemandState::Absent };\n        if self.state(known.family) == OnDemandState::Ready {\n            return OnDemandState::Ready;\n        }\n        self.fonts.restart(known.family);\n        let state = self.fonts.arrived(known.family, bytes.len() as u64, known.root);\n        if state == OnDemandState::Ready {\n            self.held.insert(known.family, bytes.into());\n            self.generation += 1;\n        }\n        state\n    }\n\n    /// 📡️ A load ended without the font.\n    pub fn fail(&mut self, family: &str) {\n        self.fonts.unreachable(family);\n    }\n\n    /// 🚪️ A caller stops waiting without a verdict: the next need asks again.\n    pub fn release(&mut self, family: &str) {\n        if self.state(family) == OnDemandState::Loading {\n            self.fonts.forget(family);\n            self.asked = false;\n        }\n    }\n\n    /// 🔁️ The person asks again after a failure.\n    pub fn retry(&mut self) {\n        self.fonts.retry();\n        self.asked = false;\n    }\n\n    /// 🔔️ The notice keys of the fonts that `missing` needs and that are not there.\n    pub fn notices(&self, missing: &[char]) -> Vec<(&'static str, &'static str)> {\n        self.fonts.notices(missing)\n    }\n\n    /// 🫥️ The fonts that could not be had, each with the number of different characters of `text` it would have shown.\n    pub fn replaced(&self, text: &str) -> Vec<(&'static str, usize)> {\n        let lacked = self.lacked_among(text);\n        needed_on_demand_fonts(&lacked)\n            .into_iter()\n            .filter(|font| matches!(self.state(font.family), OnDemandState::Offline | OnDemandState::Changed))\n            .map(|font| (font.family, lacked.iter().filter(|found| needed_on_demand_fonts(&[**found]).first().is_some_and(|first| first.family == font.family)).count()))\n            .collect()\n    }\n}\n\nthread_local! {\n    static HOST: RefCell<HostFonts> = RefCell::new(HostFonts::default());\n}\n\n/// 🏠️ The fonts of this host: one per running plugin, shared by its canvas, drafts and exports.\npub fn with_host<R>(run: impl FnOnce(&mut HostFonts) -> R) -> R {\n    HOST.with(|host| run(&mut host.borrow_mut()))\n}\n\n/// 🗣️ What an export says about characters it had to show as boxes, in English and German.\npub fn replaced_text(family: &str, count: usize) -> [String; 2] {\n    if count == 1 {\n        [format!(\"1 character needs {family}, which could not be loaded; it was exported as a box.\"), format!(\"1 Zeichen braucht {family}, was nicht geladen werden konnte; es wurde als Kästchen exportiert.\")]\n    } else {\n        [format!(\"{count} characters need {family}, which could not be loaded; they were exported as boxes.\"), format!(\"{count} Zeichen brauchen {family}, was nicht geladen werden konnte; sie wurden als Kästchen exportiert.\")]\n    }\n}\n\n#[cfg(test)]\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🟦️.ts",
+   "find": "  retry():void{for(",
+   "replace": "  restart(family:string):void{this.states.set(family,\"loading\");}\n  forget(family:string):void{this.states.delete(family);}\n  retry():void{for("
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🟦️.ts",
+   "find": "    return neededOnDemandFonts(missing).flatMap(({family}):OnDemandNotice[]=>{const state=this.state(family);return state===\"ready\"||state===\"absent\"?[]:[{family,key:`font.on-demand-${state}`}];});\n  }\n}",
+   "replace": "    return neededOnDemandFonts(missing).flatMap(({family}):OnDemandNotice[]=>{const state=this.state(family);return state===\"ready\"||state===\"absent\"?[]:[{family,key:`font.on-demand-${state}`}];});\n  }\n}\n/** 🧳️ The on-demand fonts one host holds, and the characters its texts found in no font they had. */\nexport class HostFonts{\n  private readonly fonts=new OnDemandFonts();\n  private readonly bytes=new Map<string,Uint8Array>();\n  private readonly lacked=new Set<string>();\n  private asked=false;\n  private arrivals=0;\n  state(family:string):OnDemandState{return this.fonts.state(family);}\n  generation():number{return this.arrivals;}\n  held():Uint8Array[]{return ON_DEMAND_FONTS.flatMap(({family})=>this.bytes.get(family)??[]);}\n  lack(characters:readonly string[]):void{for(const character of characters)this.lacked.add(character);}\n  private lackedAmong(text:string):string[]{return [...new Set(text)].filter(character=>this.lacked.has(character));}\n  private loading(characters:readonly string[]):OnDemandFont[]{this.fonts.want(characters);return neededOnDemandFonts(characters).filter(font=>this.state(font.family)===\"loading\");}\n  ask():boolean{\n    const due=!this.asked&&neededOnDemandFonts([...this.lacked]).some(font=>this.state(font.family)===\"absent\");\n    this.asked||=due;\n    return due;\n  }\n  begin():OnDemandFont[]{this.asked=false;return this.loading([...this.lacked]);}\n  beginFor(text:string):OnDemandFont[]{return this.loading(this.lackedAmong(text));}\n  hold(font:OnDemandFont,bytes:Uint8Array):OnDemandState{\n    const known=ON_DEMAND_FONTS.find(known=>known.family===font.family);\n    if(!known)return\"absent\";\n    if(this.state(known.family)===\"ready\")return\"ready\";\n    this.fonts.restart(known.family);\n    const state=this.fonts.arrived(known.family,bytes.length,known.root);\n    if(state===\"ready\"){this.bytes.set(known.family,bytes);this.arrivals+=1;}\n    return state;\n  }\n  fail(family:string):void{this.fonts.unreachable(family);}\n  release(family:string):void{if(this.state(family)===\"loading\"){this.fonts.forget(family);this.asked=false;}}\n  retry():void{this.fonts.retry();this.asked=false;}\n  replaced(text:string):[string,number][]{\n    const lacked=this.lackedAmong(text);\n    return neededOnDemandFonts(lacked).filter(font=>this.state(font.family)===\"offline\"||this.state(font.family)===\"changed\").map(font=>[font.family,lacked.filter(character=>neededOnDemandFonts([character])[0]?.family===font.family).length]);\n  }\n}\n/** 🗣️ What an export says about characters it had to show as boxes, in English and German. */\nexport function replacedText(family:string,count:number):[string,string]{\n  return count===1\n    ?[`1 character needs ${family}, which could not be loaded; it was exported as a box.`,`1 Zeichen braucht ${family}, was nicht geladen werden konnte; es wurde als Kästchen exportiert.`]\n    :[`${count} characters need ${family}, which could not be loaded; they were exported as boxes.`,`${count} Zeichen brauchen ${family}, was nicht geladen werden konnte; sie wurden als Kästchen exportiert.`];\n}"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "{\n \"needed\": [",
+   "replace": "{\n \"host\": [\n  {\n   \"name\": \"asked once, loaded, then drawn\",\n   \"text\": \"A中ا\",\n   \"steps\": [\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": false\n    },\n    {\n     \"do\": \"lack\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"characters\": [\n      \"中\",\n      \"ا\"\n     ]\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": true\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": false\n    },\n    {\n     \"do\": \"begin\",\n     \"state\": \"loading\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": [\n      \"Noto Sans CJK SC\"\n     ]\n    },\n    {\n     \"do\": \"hold\",\n     \"state\": \"ready\",\n     \"generation\": 1,\n     \"replaced\": [],\n     \"size\": 16437364\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"ready\",\n     \"generation\": 1,\n     \"replaced\": [],\n     \"returns\": false\n    },\n    {\n     \"do\": \"begin\",\n     \"state\": \"ready\",\n     \"generation\": 1,\n     \"replaced\": [],\n     \"returns\": []\n    }\n   ]\n  },\n  {\n   \"name\": \"failed, replaced, tried again\",\n   \"text\": \"中文中\",\n   \"steps\": [\n    {\n     \"do\": \"lack\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"characters\": [\n      \"中\",\n      \"文\"\n     ]\n    },\n    {\n     \"do\": \"begin\",\n     \"state\": \"loading\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": [\n      \"Noto Sans CJK SC\"\n     ]\n    },\n    {\n     \"do\": \"fail\",\n     \"state\": \"offline\",\n     \"generation\": 0,\n     \"replaced\": [\n      [\n       \"Noto Sans CJK SC\",\n       2\n      ]\n     ]\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"offline\",\n     \"generation\": 0,\n     \"replaced\": [\n      [\n       \"Noto Sans CJK SC\",\n       2\n      ]\n     ],\n     \"returns\": false\n    },\n    {\n     \"do\": \"beginFor\",\n     \"state\": \"offline\",\n     \"generation\": 0,\n     \"replaced\": [\n      [\n       \"Noto Sans CJK SC\",\n       2\n      ]\n     ],\n     \"returns\": []\n    },\n    {\n     \"do\": \"retry\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": []\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": true\n    }\n   ]\n  },\n  {\n   \"name\": \"an export waits for what its text lacks and gives up without a verdict\",\n   \"text\": \"中\",\n   \"steps\": [\n    {\n     \"do\": \"lack\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"characters\": [\n      \"中\",\n      \"한\"\n     ]\n    },\n    {\n     \"do\": \"beginFor\",\n     \"state\": \"loading\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": [\n      \"Noto Sans CJK SC\"\n     ]\n    },\n    {\n     \"do\": \"release\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": []\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": true\n    }\n   ]\n  },\n  {\n   \"name\": \"other characters need nothing\",\n   \"text\": \"ا\",\n   \"steps\": [\n    {\n     \"do\": \"lack\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"characters\": [\n      \"ا\"\n     ]\n    },\n    {\n     \"do\": \"ask\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": false\n    },\n    {\n     \"do\": \"begin\",\n     \"state\": \"absent\",\n     \"generation\": 0,\n     \"replaced\": [],\n     \"returns\": []\n    }\n   ]\n  }\n ],\n \"sentences\": [\n  {\n   \"count\": 1,\n   \"en\": \"1 character needs Noto Sans CJK SC, which could not be loaded; it was exported as a box.\",\n   \"de\": \"1 Zeichen braucht Noto Sans CJK SC, was nicht geladen werden konnte; es wurde als Kästchen exportiert.\"\n  },\n  {\n   \"count\": 3,\n   \"en\": \"3 characters need Noto Sans CJK SC, which could not be loaded; they were exported as boxes.\",\n   \"de\": \"3 Zeichen brauchen Noto Sans CJK SC, was nicht geladen werden konnte; sie wurden als Kästchen exportiert.\"\n  }\n ],\n \"needed\": ["
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🟦️.ts",
+   "find": "ON_DEMAND_FONTS} from \"../🟦️.ts\";",
+   "replace": "ON_DEMAND_FONTS,HostFonts,replacedText} from \"../🟦️.ts\";"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🟦️.ts",
+   "find": "test(\"need, states, export waiting and notices follow the shared cases\",()=>{",
+   "replace": "test(\"one host asks once, holds what arrives and says what it replaced\",()=>{\n  for(const run of law.host){\n    const host=new HostFonts(),font=ON_DEMAND_FONTS[0]!;\n    for(const step of run.steps as {do:string;characters?:string[];size?:number;returns?:unknown;state:string;generation:number;replaced:unknown[]}[]){\n      let returned:unknown;\n      if(step.do===\"ask\")returned=host.ask();\n      else if(step.do===\"lack\")host.lack(step.characters!);\n      else if(step.do===\"begin\")returned=host.begin().map(found=>found.family);\n      else if(step.do===\"beginFor\")returned=host.beginFor(run.text).map(found=>found.family);\n      else if(step.do===\"hold\")host.hold(font,new Uint8Array(step.size!));\n      else if(step.do===\"fail\")host.fail(font.family);\n      else if(step.do===\"release\")host.release(font.family);\n      else host.retry();\n      if(step.returns!==undefined)expect(returned,run.name).toEqual(step.returns);\n      expect([host.state(font.family),host.generation(),host.held().length,host.replaced(run.text)],run.name).toEqual([step.state,step.generation,step.generation,step.replaced]);\n    }\n  }\n  for(const row of law.sentences)expect(replacedText(ON_DEMAND_FONTS[0]!.family,row.count)).toEqual([row.en,row.de]);\n});\n\ntest(\"the characters of the host cases are mapped by the font exactly as an independent parser says\",async()=>{\n  const font=ON_DEMAND_FONTS[0]!,parsed=opentype.parse(await Bun.file(new URL(encodeURI(font.file),root)).arrayBuffer());\n  for(const character of new Set(law.host.flatMap(run=>[...run.text,...run.steps.flatMap(step=>(step as {characters?:string[]}).characters??[])])))expect(onDemandCovers(font,character.codePointAt(0)!),character).toBe(parsed.charToGlyphIndex(character)!==0);\n},120000);\n\ntest(\"need, states, export waiting and notices follow the shared cases\",()=>{"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/⏬️on-demand/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn on_demand_fonts_follow_the_shared_cases() {",
+   "replace": "#[test]\nfn one_host_asks_once_holds_what_arrives_and_says_what_it_replaced() {\n    let law: serde_json::Value = serde_json::from_str(include_str!(\"🧫️fixtures/🔣️.json\")).unwrap();\n    let font = &ON_DEMAND_FONTS[0];\n    let families = |fonts: Vec<&'static OnDemandFont>| serde_json::json!(fonts.iter().map(|font| font.family).collect::<Vec<_>>());\n    for run in law[\"host\"].as_array().unwrap() {\n        let (mut host, text) = (HostFonts::default(), run[\"text\"].as_str().unwrap());\n        for step in run[\"steps\"].as_array().unwrap() {\n            let returned = match step[\"do\"].as_str().unwrap() {\n                \"ask\" => serde_json::json!(host.ask()),\n                \"lack\" => {\n                    host.lack(step[\"characters\"].as_array().unwrap().iter().filter_map(|found| found.as_str().and_then(|found| found.chars().next())));\n                    serde_json::Value::Null\n                }\n                \"begin\" => families(host.begin()),\n                \"beginFor\" => families(host.begin_for(text)),\n                \"hold\" => {\n                    host.hold(font, vec![0; step[\"size\"].as_u64().unwrap() as usize]);\n                    serde_json::Value::Null\n                }\n                \"fail\" => {\n                    host.fail(font.family);\n                    serde_json::Value::Null\n                }\n                \"release\" => {\n                    host.release(font.family);\n                    serde_json::Value::Null\n                }\n                _ => {\n                    host.retry();\n                    serde_json::Value::Null\n                }\n            };\n            assert_eq!(returned, step[\"returns\"], \"{}\", run[\"name\"]);\n            let state = format!(\"{:?}\", host.state(font.family)).to_lowercase();\n            assert_eq!(serde_json::json!([state, host.generation(), host.replaced(text)]), serde_json::json!([step[\"state\"], step[\"generation\"], step[\"replaced\"]]), \"{}\", run[\"name\"]);\n            assert_eq!(host.held().len() as u64, step[\"generation\"].as_u64().unwrap());\n        }\n    }\n    for row in law[\"sentences\"].as_array().unwrap() {\n        assert_eq!(serde_json::json!(replaced_text(font.family, row[\"count\"].as_u64().unwrap() as usize)), serde_json::json!([row[\"en\"], row[\"de\"]]));\n    }\n}\n\n#[test]\nfn on_demand_fonts_follow_the_shared_cases() {"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "pub struct FontCatalogAdmissionJob{owners:Owners,limits:FontOutlineLimits,indices:[usize;32],",
+   "replace": "pub struct FontCatalogAdmissionJob{owners:Owners,arrived:Vec<std::sync::Arc<[u8]>>,built:usize,limits:FontOutlineLimits,indices:[usize;32],"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "}}}Self{owners:Owners{child:None,children:PagedList::new(),output:Some(Vec::new()),failure},limits,indices,count,at:0,",
+   "replace": "}}}let arrived=if count>0{on_demand::with_host(|host|host.held())}else{Vec::new()};let built=count;let count=(count+arrived.len()).min(32);Self{owners:Owners{child:None,children:PagedList::new(),output:Some(Vec::new()),failure},arrived,built,limits,indices,count,at:0,"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "if self.owners.child.is_none(){let source=&FONT_SOURCES[self.indices[self.at]];self.owners.child=Some(FontFaceAdmissionJob::new(FontBytes::Built(source.bytes),self.limits));",
+   "replace": "if self.owners.child.is_none(){let source=if self.at<self.built{FontBytes::Built(FONT_SOURCES[self.indices[self.at]].bytes)}else{FontBytes::Carried(self.arrived[self.at-self.built].clone())};self.owners.child=Some(FontFaceAdmissionJob::new(source,self.limits));"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "use semio_framework_2d_text_font_catalog::carried::FontBytes;\n",
+   "replace": "use semio_framework_2d_text_font_catalog::carried::FontBytes;\nuse semio_framework_2d_text_font_catalog::on_demand;\n"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "use std::cell::RefCell;\n",
+   "replace": "use std::cell::{Cell, RefCell};\n"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "thread_local! {\n    static DATA:",
+   "replace": "thread_local! {\n    static GENERATION: Cell<u64> = const { Cell::new(0) };\n    static DATA:"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "fn fonts(face: &'static str)",
+   "replace": "/// 🔄️ Forgets every draft cache made before the latest font arrived.\nfn refresh() {\n    let generation = on_demand::with_host(|host| host.generation());\n    if GENERATION.replace(generation) != generation {\n        FONTS.with(|cache| cache.borrow_mut().clear());\n        PARAGRAPHS.with(|cache| cache.borrow_mut().clear());\n        FOLLOWED.with(|cache| *cache.borrow_mut() = None);\n    }\n}\n\n/// 🕳️ Tells the host which characters of `text` no font had, so that a font that covers them is fetched.\npub(super) fn lack(text: &str, glyphs: impl Iterator<Item = (u16, usize)>) {\n    let lacked = glyphs.filter(|(glyph, _)| *glyph == 0).filter_map(|(_, at)| text.get(at..).and_then(|rest| rest.chars().next())).filter(|found| !found.is_control()).collect::<Vec<_>>();\n    if !lacked.is_empty() {\n        on_demand::with_host(|host| host.lack(lacked));\n    }\n}\n\nfn fonts(face: &'static str)"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "    let previous = PARAGRAPHS.with(|cache| cache.take());\n",
+   "replace": "    refresh();\n    let previous = PARAGRAPHS.with(|cache| cache.take());\n"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "                let shaped = cursor.take_result().map_err(invalid)?;\n                let glyphs = ",
+   "replace": "                let shaped = cursor.take_result().map_err(invalid)?;\n                lack(paragraph, shaped.glyphs.iter().map(|glyph| (glyph.glyph, glyph.source_at)));\n                let glyphs = "
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "    let origin = [x.to_bits(), y.to_bits()];\n",
+   "replace": "    let origin = [x.to_bits(), y.to_bits()];\n    refresh();\n"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "            let shaped = cursor.take_result().map_err(invalid)?;\n            let segments = shaped",
+   "replace": "            let shaped = cursor.take_result().map_err(invalid)?;\n            lack(&single, shaped.glyphs.iter().map(|glyph| (glyph.glyph, glyph.source_at)));\n            let segments = shaped"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "    let data = data()?;\n    let fonts = fonts(face)?;\n    let mut missing = Vec::new();\n",
+   "replace": "    refresh();\n    let data = data()?;\n    let fonts = fonts(face)?;\n    let mut missing = Vec::new();\n"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "    let features = fonts.first().map_or_else(",
+   "replace": "    on_demand::with_host(|host| host.lack(missing.iter().copied()));\n    let features = fonts.first().map_or_else("
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "#[path=\"✍️draft/🦀️.rs\"] mod draft;\n",
+   "replace": "#[path=\"✍️draft/🦀️.rs\"] mod draft;\npub use semio_framework_2d_text_font_catalog::on_demand;\n"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "let output=self.owners.paragraph.as_mut().ok_or_else(DocumentSceneError::held)?.take_result().map_err(invalid)?;",
+   "replace": "let output=self.owners.paragraph.as_mut().ok_or_else(DocumentSceneError::held)?.take_result().map_err(invalid)?;draft::lack(content,output.glyphs.iter().map(|glyph|(glyph.glyph,glyph.source_at)));"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "let output=self.owners.run.as_mut().ok_or_else(DocumentSceneError::held)?.take_result().map_err(invalid)?;",
+   "replace": "let output=self.owners.run.as_mut().ok_or_else(DocumentSceneError::held)?.take_result().map_err(invalid)?;draft::lack(content,output.glyphs.iter().map(|glyph|(glyph.glyph,glyph.source_at)));"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "struct State{\n identity:SceneIdentity,",
+   "replace": "/// 🔢️ The font arrivals a picture was made with.\nfn fonts_generation()->u64{semio_s_artifact_draw_drawing_scene::text::on_demand::with_host(|host|host.generation())}\nstruct State{\n fonts:u64,identity:SceneIdentity,"
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,",
+   "replace": "SnapshotRead<DrawingSnapshot>)->Self{Self{fonts:fonts_generation(),identity,job_id,"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "struct Instance{identity:SceneIdentity,",
+   "replace": "struct Instance{fonts:u64,identity:SceneIdentity,"
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};",
+   "replace": "previous.fonts==fonts_generation()&&previous.visual.as_ref().is_some_and(|scene|scene.flatness.to_bits()==CANVAS_FLATNESS.to_bits()))else{return Some(None)};"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=",
+   "replace": "let fonts=fonts_generation();\n MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i="
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "Some(i)if i.identity.matches(id)=>return i.pending.is_some(),Some(i)=>i,None=>Instance{identity:id,",
+   "replace": "Some(i)if i.identity.matches(id)&&i.fonts==fonts=>return i.pending.is_some(),Some(i)=>i,None=>Instance{fonts,identity:id,"
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "  i.identity=id;i.pending=Some(slot);",
+   "replace": "  i.fonts=fonts;i.identity=id;i.pending=Some(slot);"
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+   "find": "pub const DRAWING_BOUNDED_PAYLOAD_SCHEMA: &str = \"drawing.tool-command.v1\";\n",
+   "replace": "pub const DRAWING_BOUNDED_PAYLOAD_SCHEMA: &str = \"drawing.tool-command.v1\";\n\npub const DRAWING_FONTS_TOOL_IDS: &[&str] = &[\"loadFonts\"];\n\npub const DRAWING_FONTS_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"loadFonts\", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },\n];\n"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+   "find": "//#region 🪢️TaxonomyMounts\n",
+   "replace": "//#region 🪢️TaxonomyMounts\n#[path = \"../🎮️commands/⏬️load-fonts/🦀️.rs\"]\npub mod load_fonts;\n#[path = \"../🎮️commands/⏬️load-fonts/🧵️job/🦀️.rs\"]\npub mod fonts;\n"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-job = { workspace = true }\n",
+   "replace": "semio-framework-replication = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust\" }\nsemio-framework-job = { workspace = true }\n"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, ",
+   "replace": "pub use semio_s_artifact_draw_drawing_editor_io_commands::{DRAWING_FONTS_PUBLICATION_CONTRACTS, DRAWING_FONTS_TOOL_IDS, DRAWING_BOUNDED_PAYLOAD_SCHEMA, "
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::{edit_text,",
+   "replace": "use semio_s_artifact_draw_drawing_editor_io_commands::load_fonts;\nuse semio_s_artifact_draw_drawing_editor_commands::{edit_text,"
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "    }\n}\n\n// 🧷️ `app_commands!`",
+   "replace": "        \"loadFonts\" as \"load-fonts\" => load_fonts::LoadFonts,\n    }\n}\n\n// 🧷️ `app_commands!`"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "/// 🧵️ The path-operation jobs live in the region jobs crate;",
+   "replace": "/// ⏬️ The font load job lives in the IO commands crate; this module pins it to the editor's app and command enum.\npub mod fonts_job {\n    use super::{DrawingCommand, DrawingPlayApp};\n    use semio_s_artifact_draw_drawing_editor_io_commands::fonts as io;\n    pub use io::Work;\n    pub type App = semio_plugin::EditorApp<DrawingPlayApp>;\n    pub type DrawingFontsCommandJobFactory = io::DrawingFontsCommandJobFactory<App>;\n    fn extract(command: &dyn std::any::Any) -> Option<&semio_s_artifact_draw_drawing_editor_io_commands::load_fonts::LoadFonts> {\n        match command.downcast_ref::<DrawingCommand>()? { DrawingCommand::LoadFonts(payload) => Some(payload), _ => None }\n    }\n    pub fn build(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {\n        io::build::<App>(request, output, cx, DrawingCommand::command_id, extract)\n    }\n}\nuse fonts_job::DrawingFontsCommandJobFactory;\n/// 🧵️ The path-operation jobs live in the region jobs crate;"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "DrawingRegionCommandJobFactory,DrawingPlayApp, ",
+   "replace": "DrawingRegionCommandJobFactory,DrawingPlayApp, DrawingFontsCommandJobFactory, "
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "struct DrawingExportProofs;\n",
+   "replace": "struct DrawingFontsProofs;\n\nimpl DrawingFontsProofs {\n    semio_plugin::bounded_first_step_tool_proofs! {\n        owner: semio_plugin::EditorApp<DrawingPlayApp>,\n        owner_file: \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs\",\n        controller: \"s.draw.drawing@1/*#editor\",\n        artifact_schema: \"drawing.document\",\n        factory: \"DrawingFontsCommandJobFactory\",\n        factory_type: DrawingFontsCommandJobFactory,\n        contract: semio_framework::ToolExecutionContract::resumable(4_096, 4_096, 1, 262_144, 7_500, 1, 1),\n        tools: [\"loadFonts\"]\n    }\n}\n\nstruct DrawingExportProofs;\n"
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "        .chain(DrawingExportProofs::bounded_first_step_tool_proofs())\n",
+   "replace": "        .chain(DrawingExportProofs::bounded_first_step_tool_proofs())\n        .chain(DrawingFontsProofs::bounded_first_step_tool_proofs())\n"
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "registry.register(DrawingRegionCommandJobFactory::new(&controller))?;\n",
+   "replace": "registry.register(DrawingRegionCommandJobFactory::new(&controller))?;\n        registry.register(DrawingFontsCommandJobFactory::new(&controller))?;\n"
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        if DRAWING_REGION_TOOL_IDS.contains(&tool_id) {",
+   "replace": "        if DRAWING_FONTS_TOOL_IDS.contains(&tool_id) {return fonts_job::build(request, output, cx);}\n        if DRAWING_REGION_TOOL_IDS.contains(&tool_id) {"
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "\"exportDocument\" | \"previewPathOperation\" | \"prepareFaces\")",
+   "replace": "\"exportDocument\" | \"previewPathOperation\" | \"prepareFaces\" | \"loadFonts\")"
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "        semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read())\n",
+   "replace": "        let mut effects = semio_s_artifact_draw_drawing_scene_mounted::reconcile(Some(doc.render_operation()), || doc.take_snapshot_read());\n        if semio_s_artifact_draw_drawing_scene::text::on_demand::with_host(|host| host.ask()) {\n            effects.push(semio_framework::kernel::Effect::DispatchAction { req: semio_framework::kernel::RequestId(0), action: \"loadFonts\".into(), args: None, delay_ms: 0 });\n        }\n        effects\n"
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "window_bodies: vec![DRAWING_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }\n    }\n\n    fn escape_operations",
+   "replace": "window_bodies: vec![DRAWING_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![DRAWING_PLAY_BODY_PROPERTIES.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }\n    }\n\n    fn escape_operations"
+  },
+  {
+   "id": "48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": ".action_interactive_job(\"textEditCancel\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": ".action_interactive_job(\"textEditCancel\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"loadFonts\", LocalizedLabel::native(\"Load Fonts\", \"Schriften laden\"), ActionKind::View))\n            .action_interactive_job(\"loadFonts\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  },
+  {
+   "id": "49",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ]\n}\n\n#[test]\nfn drawing_action_bridge",
+   "replace": "        DrawingCommand::LoadFonts(load_fonts::LoadFonts { retry: Some(true) }),\n    ]\n}\n\n#[test]\nfn drawing_action_bridge"
+  },
+  {
+   "id": "50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "    ];\n    assert_eq!(every_command().len(), expected_keywords.len()",
+   "replace": "        \"load-fonts\",\n    ];\n    assert_eq!(every_command().len(), expected_keywords.len()"
+  },
+  {
+   "id": "51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": ".chain(DRAWING_IMAGE_TOOL_IDS)",
+   "replace": ".chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_FONTS_TOOL_IDS)"
+  },
+  {
+   "id": "52",
+   "file": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🧫️fixtures/🧪️publication-authority/🔣️.json",
+   "find": "\"DRAWING_EXPORT_TOOL_IDS\"\n",
+   "replace": "\"DRAWING_EXPORT_TOOL_IDS\",\n        \"DRAWING_FONTS_TOOL_IDS\"\n"
+  },
+  {
+   "id": "53",
+   "file": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🧫️fixtures/🧪️publication-authority/🔣️.json",
+   "find": "        {\n          \"id\": \"exportDocument\",\n",
+   "replace": "        {\n          \"id\": \"loadFonts\",\n          \"lanes\": [\n            \"host-only\"\n          ]\n        },\n        {\n          \"id\": \"exportDocument\",\n"
+  },
+  {
+   "id": "54",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        font_unsupported_features: native_en \"This font uses features that are not supported yet\", native_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\", reuse_en \"This font uses features that are not supported yet\", reuse_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\";\n",
+   "replace": "        font_unsupported_features: native_en \"This font uses features that are not supported yet\", native_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\", reuse_en \"This font uses features that are not supported yet\", reuse_de \"Diese Schrift nutzt Funktionen, die noch nicht unterstützt werden\";\n        font_loading: native_en \"{family} is being loaded; its characters show as boxes until then\", native_de \"{family} wird geladen; bis dahin erscheinen die Zeichen als Kästchen\", reuse_en \"{family} is being loaded; its characters show as boxes until then\", reuse_de \"{family} wird geladen; bis dahin erscheinen die Zeichen als Kästchen\";\n        font_offline: native_en \"{family} could not be loaded; its characters show as boxes\", native_de \"{family} konnte nicht geladen werden; die Zeichen erscheinen als Kästchen\", reuse_en \"{family} could not be loaded; its characters show as boxes\", reuse_de \"{family} konnte nicht geladen werden; die Zeichen erscheinen als Kästchen\";\n        font_changed: native_en \"{family} from this server is not the expected file and is not used\", native_de \"{family} von diesem Server ist nicht die erwartete Datei und wird nicht verwendet\", reuse_en \"{family} from this server is not the expected file and is not used\", reuse_de \"{family} von diesem Server ist nicht die erwartete Datei und wird nicht verwendet\";\n        font_retry: native_en \"Load the font again\", native_de \"Schrift erneut laden\", reuse_en \"Load the font again\", reuse_de \"Schrift erneut laden\";\n"
+  },
+  {
+   "id": "55",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "            items.try_push(ui::tree_item(ui::Label(text(&line)?)).try_id(format!(\"{ROOT}.{id}\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n        }\n    }\n",
+   "replace": "            items.try_push(ui::tree_item(ui::Label(text(&line)?)).try_id(format!(\"{ROOT}.{id}\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n        }\n    }\n    let notices = semio_s_artifact_draw_drawing_scene::text::on_demand::with_host(|host| host.notices(&missing));\n    for (family, key) in &notices {\n        let label = match *key {\n            \"font.on-demand-loading\" => labels.font_loading,\n            \"font.on-demand-changed\" => labels.font_changed,\n            _ => labels.font_offline,\n        };\n        let line = label.as_str().replace(\"{family}\", family);\n        items.try_push(ui::tree_item(ui::Label(text(&line)?)).try_id(format!(\"{ROOT}.{key}\")).map_err(|_|error())?.try_build().map_err(|_|error())?).map_err(|_|error())?;\n    }\n    if notices.iter().any(|(_, key)| *key != \"font.on-demand-loading\") {\n        let args = ui_value_map([(\"retry\", crate::ui_value_bool(true))])?;\n        items.try_push(action_row(\"font.retry\", labels.font_retry, \"loadFonts\", Some(args))?).map_err(|_|error())?;\n    }\n"
+  },
+  {
+   "id": "56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "use crate::{DRAWING_BOUNDED_PAYLOAD_SCHEMA,",
+   "replace": "use crate::fonts::{FontLoad,FontStep};\nuse semio_s_artifact_draw_drawing_scene::text::on_demand;\nuse semio_s_artifact_draw_drawing_model::DrawingLayerNode;\nuse crate::{DRAWING_BOUNDED_PAYLOAD_SCHEMA,"
+  },
+  {
+   "id": "57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " export_sentence(notices).map(|text| match view {\n  Some((locale, terminology)) => LocalizedLabel::native(&text.en, &text.de).resolve(terminology, locale).to_owned(),\n  None => [text.en, text.de].join(\"\\n\"),\n })\n}",
+   "replace": " let replaced = notices.iter().filter(|notice| notice.code.0.as_str() == FONT_REPLACED).map(|notice| (notice.text.en.clone(), notice.text.de.clone()));\n let all = export_sentence(notices).map(|text| (text.en, text.de)).into_iter().chain(replaced).reduce(|(en, de), (next_en, next_de)| (en + \" \" + &next_en, de + \" \" + &next_de));\n all.map(|(en, de)| match view {\n  Some((locale, terminology)) => LocalizedLabel::native(&en, &de).resolve(terminology, locale).to_owned(),\n  None => [en, de].join(\"\\n\"),\n })\n}\n/// 🔤️ The notice code of characters an export had to show as boxes because their font could not be had.\nconst FONT_REPLACED: &str = \"drawing.export.font-replaced\";\n/// 📜️ Every character the drawing's texts hold.\nfn document_text(document: &DrawingSnapshot) -> String {\n let mut found = String::new();\n let mut open: Vec<&DrawingLayerNode> = document.layers.iter().collect();\n while let Some(node) = open.pop() {\n  match node {\n   DrawingLayerNode::Text(body) => found.push_str(&body.content.to_string_owner()),\n   DrawingLayerNode::Group(group) => open.extend(group.children.iter()),\n   _ => {}\n  }\n }\n found\n}"
+  },
+  {
+   "id": "58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "length:usize,entry_closed:bool}\nimpl Work{",
+   "replace": "length:usize,entry_closed:bool,fonts:Option<FontLoad>,fonts_settled:bool}\nimpl Work{"
+  },
+  {
+   "id": "59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "staged:0,length:0,entry_closed:false}}",
+   "replace": "staged:0,length:0,entry_closed:false,fonts:None,fonts_settled:false}}\n /// ⏳️ Holds the export until the fonts its texts lack are there or have failed, then notes what stays replaced; `None` once settled.\n fn settle_fonts<A: ArtifactApp>(&mut self, instance: u32, cx: &mut StepContext<'_>) -> Result<Option<ArtifactCommandWorkStep<A>>, OriginalTurnFailure> {\n  if self.fonts_settled { return Ok(None); }\n  let Some(read) = self.read.as_ref() else { return Ok(None) };\n  if self.fonts.is_none() {\n   let wanted = on_demand::with_host(|host| host.begin_for(&document_text(read.get())));\n   if !wanted.is_empty() {\n    self.fonts = Some(FontLoad::new(instance, wanted));\n    return Ok(Some(ArtifactCommandWorkStep::Progress { stage: \"fonts\", preview: b\"\" }));\n   }\n  }\n  if let Some(load) = self.fonts.as_mut() {\n   match load.step(cx)? {\n    FontStep::Waiting => return Ok(Some(ArtifactCommandWorkStep::Pending { stage: \"fonts\", preview: b\"\" })),\n    FontStep::Advanced => return Ok(Some(ArtifactCommandWorkStep::Progress { stage: \"fonts\", preview: load.progress() })),\n    FontStep::Done => self.fonts = None,\n   }\n  }\n  let Some(read) = self.read.as_ref() else { return Ok(None) };\n  let replaced = on_demand::with_host(|host| host.replaced(&document_text(read.get())));\n  let owners = self.download.original_mut().unwrap();\n  for (family, count) in replaced {\n   let [en, de] = on_demand::replaced_text(family, count);\n   owners.notices.push(Notice::new(FONT_REPLACED, &[(\"count\", count.to_string())], en, de));\n  }\n  self.fonts_settled = true;\n  Ok(None)\n }"
+  },
+  {
+   "id": "60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "        if self.phase == \"header\" {\n            if let Some(next) = self.pending_selection(payload, input.interaction)? {",
+   "replace": "        if self.phase == \"header\" {\n            if let Some(step) = self.settle_fonts(input.operation.app_instance_id, cx)? { return Ok(step); }\n            if let Some(next) = self.pending_selection(payload, input.interaction)? {"
+  },
+  {
+   "id": "61",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{",
+   "replace": "pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(load)=&self.fonts{return load.close_demand(body);}"
+  },
+  {
+   "id": "62",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn begin_close(&mut self){self.closing=true;self.bundle=None;",
+   "replace": " fn begin_close(&mut self){if let Some(load)=&self.fonts{on_demand::with_host(|host|load.open().for_each(|family|host.release(family)));}self.closing=true;self.bundle=None;"
+  },
+  {
+   "id": "63",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  if <Self as ArtifactCommandWork<A>>::terminal_is_empty(self) { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }\n",
+   "replace": "  if <Self as ArtifactCommandWork<A>>::terminal_is_empty(self) { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }\n  if let Some(load) = self.fonts.as_mut() {\n   if load.close(cx)? { self.fonts = None; }\n   return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });\n  }\n"
+  },
+  {
+   "id": "64",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "fn terminal_is_empty(&self)->bool{self.closing&&self.spent.is_none()&&",
+   "replace": "fn terminal_is_empty(&self)->bool{self.closing&&self.fonts.is_none()&&self.spent.is_none()&&"
+  },
+  {
+   "id": "65",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🦀️.rs",
+   "find": "#[path = \"🛰️background-settle/🦀️.rs\"]\n",
+   "replace": "#[path = \"🫙️shipped-roots/🦀️.rs\"]\nmod shipped_roots;\n\n#[path = \"🛰️background-settle/🦀️.rs\"]\n"
+  },
+  {
+   "id": "66",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🛰️background-settle/🦀️.rs",
+   "find": "Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::guest_read(hash)),",
+   "replace": "Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::guest_read(hash).or_else(|error| super::shipped_roots::shipped_blob(hash, &super::shipped_roots::anchors()).ok_or(error))),"
+  },
+  {
+   "id": "67",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-value = { path = \"../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-replication = { path = \"../../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust\" }\nsemio-framework-value = { path = \"../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "68",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "find": "export const BLOB_WANT_TIMEOUT_MS = 8_000;\n",
+   "replace": "export const BLOB_WANT_TIMEOUT_MS = 8_000;\n/** 🚚️ How long an announced delivery of shipped content may take on a slow connection. */\nexport const BLOB_COMING_TIMEOUT_MS = 600_000;\n"
+  },
+  {
+   "id": "69",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "find": "export type BlobWantMessage = Readonly<{ kind: \"want\" | \"have\"; hash: string }>;",
+   "replace": "export type BlobWantMessage = Readonly<{ kind: \"want\" | \"have\" | \"coming\" | \"gone\"; hash: string }>;\n/** ⏲️ How long a page waits: for any answer, and for a delivery announced as coming. */\nexport type BlobWaits = Readonly<{ want: number; coming: number }>;"
+  },
+  {
+   "id": "70",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "find": "function fromHub(hash: string, stored: () => Promise<Uint8Array | undefined>): Promise<Uint8Array | undefined> {",
+   "replace": "function fromHub(hash: string, stored: () => Promise<Uint8Array | undefined>, waits: BlobWaits): Promise<Uint8Array | undefined> {"
+  },
+  {
+   "id": "71",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "find": "    const timer = setTimeout(settle, BLOB_WANT_TIMEOUT_MS);\n    channel.onmessage = ({ data }: MessageEvent<BlobWantMessage>) => {\n      if (data?.kind === \"have\" && data.hash === hash) settle();\n    };\n",
+   "replace": "    let timer = setTimeout(settle, waits.want);\n    channel.onmessage = ({ data }: MessageEvent<BlobWantMessage>) => {\n      if (data?.hash !== hash) return;\n      if (data.kind === \"have\" || data.kind === \"gone\") settle();\n      if (data.kind === \"coming\") {\n        clearTimeout(timer);\n        timer = setTimeout(settle, waits.coming);\n      }\n    };\n"
+  },
+  {
+   "id": "72",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "find": "export async function fetchWantedBlobBytes(hash: string, stored: () => Promise<Uint8Array | undefined>): Promise<Uint8Array | undefined> {\n  return (await fromRoute(hash)) ?? (await fromHub(hash, stored));",
+   "replace": "export async function fetchWantedBlobBytes(hash: string, stored: () => Promise<Uint8Array | undefined>, waits: BlobWaits = { want: BLOB_WANT_TIMEOUT_MS, coming: BLOB_COMING_TIMEOUT_MS }): Promise<Uint8Array | undefined> {\n  return (await fromRoute(hash)) ?? (await fromHub(hash, stored, waits));"
+  },
+  {
+   "id": "73",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts",
+   "find": "    if (shipped.serves(data.hash)) {\n      void shipped.provide(data.hash).then(\n        () => channel.postMessage({ kind: \"have\", hash: data.hash } satisfies BlobWantMessage),\n        (error) => console.error(\"[backbone-worker] shipped content unavailable\", data.hash, error),\n      );",
+   "replace": "    if (shipped.serves(data.hash)) {\n      channel.postMessage({ kind: \"coming\", hash: data.hash } satisfies BlobWantMessage);\n      void shipped.provide(data.hash).then(\n        () => channel.postMessage({ kind: \"have\", hash: data.hash } satisfies BlobWantMessage),\n        (error) => {\n          console.error(\"[backbone-worker] shipped content unavailable\", data.hash, error);\n          channel.postMessage({ kind: \"gone\", hash: data.hash } satisfies BlobWantMessage);\n        },\n      );"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fonts-on-demand/load-fonts.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏬️load-fonts/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fonts-on-demand/load-fonts-job.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏬️load-fonts/🧵️job/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fonts-on-demand/shipped-roots.rs",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🫙️shipped-roots/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fonts-on-demand/shipped-roots-test.rs",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🫙️shipped-roots/🧪️tests/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fonts-on-demand/blob-want-test.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🧪️tests/🟦️.ts"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "Nothing is compiled: every Rust edit and the two new Rust modules need the joint check (crates: font catalog, draw scene, scene-mounted, editor, editor io-commands, wgpu kernel-pool); parse-check only.",
+  "Packaged native installs do not stage the CJK file: 🧰️framework/…/🧊️wgpu stage-runtime-assets and 🫙️shipped-roots resolve it only above the executable, the plugin modules, the working folder or SEMIO_RUNTIME_ASSETS.",
+  "The download of the 16 MB file in the browser shows 0 % until it is stored (🫧️shipped-roots reads the response whole); byte progress and cancelling the worker's download are not written.",
+  "The inspector notice and retry show only with a text layer selected; a canvas-wide notice with a retry button is not written (the failed load posts a Notify instead).",
+  "An export of characters no canvas or draft has drawn yet does not know they are missing and does not wait (E/🎮️commands/📤️export-document/🧵️export).",
+  "Admitted faces of the arrived font are not shared between text jobs: each scene rebuild admits the file again (📇️catalog/🧺️carried CarriedFonts could hold them); cost unmeasured."
+ ]
+}

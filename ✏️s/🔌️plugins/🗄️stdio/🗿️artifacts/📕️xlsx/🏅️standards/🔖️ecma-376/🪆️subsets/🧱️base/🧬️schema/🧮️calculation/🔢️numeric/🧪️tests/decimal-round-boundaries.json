@@ -1,0 +1,116 @@
+[
+  {
+    "mode": "ROUND",
+    "input": "1.7e+308",
+    "digits": -308,
+    "expected": "1.7e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "1.7e+308",
+    "digits": -308,
+    "expected": "1.7e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "1.7e+308",
+    "digits": -308,
+    "expected": "1e+308"
+  },
+  {
+    "mode": "ROUND",
+    "input": "1.49e+308",
+    "digits": -308,
+    "expected": "1e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "1.49e+308",
+    "digits": -308,
+    "expected": "1.49e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "1.49e+308",
+    "digits": -308,
+    "expected": "1e+308"
+  },
+  {
+    "mode": "ROUND",
+    "input": "8e+307",
+    "digits": -308,
+    "expected": "1e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "8e+307",
+    "digits": -308,
+    "expected": "1e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "8e+307",
+    "digits": -308,
+    "expected": "0"
+  },
+  {
+    "mode": "ROUND",
+    "input": "-1.7e+308",
+    "digits": -308,
+    "expected": "-1.7e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "-1.7e+308",
+    "digits": -308,
+    "expected": "-1.7e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "-1.7e+308",
+    "digits": -308,
+    "expected": "-1e+308"
+  },
+  {
+    "mode": "ROUND",
+    "input": "-1.49e+308",
+    "digits": -308,
+    "expected": "-1e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "-1.49e+308",
+    "digits": -308,
+    "expected": "-1.49e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "-1.49e+308",
+    "digits": -308,
+    "expected": "-1e+308"
+  },
+  {
+    "mode": "ROUND",
+    "input": "-8e+307",
+    "digits": -308,
+    "expected": "-1e+308"
+  },
+  {
+    "mode": "ROUNDUP",
+    "input": "-8e+307",
+    "digits": -308,
+    "expected": "-1e+308"
+  },
+  {
+    "mode": "ROUNDDOWN",
+    "input": "-8e+307",
+    "digits": -308,
+    "expected": "-0"
+  },
+  {
+    "mode": "ROUND",
+    "input": "1e308",
+    "digits": 308,
+    "expected": "1e308"
+  }
+]

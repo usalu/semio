@@ -1,15 +1,15 @@
 //! 🎛️ The closed list of adjustment kinds, their integer parameters with identity defaults, and the one parser of a parameter map.
-//! `brightnessContrast` keeps its two decimal parameters; the other seven kinds become a
+//! `brightnessContrast` keeps its two decimal parameters; the other ten kinds become a
 //! [pixel effect](https://www.w3.org/TR/compositing-1/) of `semio-framework-pixels-adjust`.
 
 use super::*;
-use semio_framework_pixels_adjust::{Channel, Distribution};
+use semio_framework_pixels_adjust::{parse_cube, Channel, Cube, Distribution};
 use semio_framework_value::DslValue;
 
 pub use semio_framework_pixels_adjust::{Effect, Kernel};
 
 /// 📇️ Every adjustment layer kind in the order pickers offer them.
-pub const RASTER_ADJUSTMENT_KINDS: [&str; 8] = ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"];
+pub const RASTER_ADJUSTMENT_KINDS: [&str; 11] = ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise", "exposure", "vibrance", "lut"];
 
 /// 🏷️ The parameter names of one kind, empty for an unknown kind.
 pub fn adjustment_parameter_names(kind: &str) -> &'static [&'static str] {
@@ -22,6 +22,9 @@ pub fn adjustment_parameter_names(kind: &str) -> &'static [&'static str] {
         "threshold" => &["level"],
         "posterize" => &["levels"],
         "noise" => &["seed", "amount", "distribution", "monochrome"],
+        "exposure" => &["exposure", "offset", "gamma"],
+        "vibrance" => &["vibrance", "saturation"],
+        "lut" => &["cube", "amount"],
         _ => &[],
     }
 }
@@ -42,6 +45,9 @@ pub fn adjustment_parameter_default(kind: &str, name: &str) -> Option<DslValue> 
         ("noise", "seed") => DslValue::uint(1),
         ("noise", "distribution") => DslValue::String("uniform".into()),
         ("noise", "monochrome") => DslValue::Bool(false),
+        ("exposure", "exposure" | "offset") | ("vibrance", "vibrance" | "saturation") => DslValue::uint(0),
+        ("exposure", "gamma") | ("lut", "amount") => DslValue::uint(100),
+        ("lut", "cube") => DslValue::String(String::new()),
         _ => return None,
     })
 }
@@ -123,7 +129,7 @@ impl Parameters<'_, '_> {
     }
 }
 
-/// 🚦️ Parses the parameters of one of the seven effect kinds, checking the whole effect. The error names the offending
+/// 🚦️ Parses the parameters of one of the ten effect kinds, checking the whole effect. The error names the offending
 /// field, `kind` for a kind that is no effect. Unknown names are ignored.
 pub fn effect_from_params(kind: &str, params: &RasterOwnedMap<DslValue>) -> Result<Effect, &'static str> {
     effect_from_lookup(kind, &|name| params.get(name))
@@ -155,6 +161,16 @@ pub fn effect_from_lookup<'v>(kind: &str, stated: AdjustmentLookup<'_, 'v>) -> R
             })?,
             monochrome: read.flag("monochrome")?,
         },
+        "exposure" => Effect::Exposure { exposure: read.number("exposure", -500, 500)? as i32, offset: read.number("offset", -500, 500)? as i32, gamma: read.number("gamma", 10, 999)? as u32 },
+        "vibrance" => Effect::Vibrance { vibrance: read.number("vibrance", -100, 100)? as i32, saturation: read.number("saturation", -100, 100)? as i32 },
+        "lut" => {
+            let cube = read.read("cube", |value| match value.as_str()? {
+                "" => Some(Cube { size: 2, table: (0..8_u8).map(|at| [(at & 1) * 255, ((at >> 1) & 1) * 255, (at >> 2) * 255]).collect() }),
+                text if text.len() <= RASTER_OWNED_FIELD_BYTES => parse_cube(text).ok(),
+                _ => None,
+            })?;
+            Effect::Lut { size: cube.size, table: cube.table, amount: read.number("amount", 0, 100)? as u8 }
+        }
         _ => return Err("kind"),
     })
 }

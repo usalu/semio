@@ -1,0 +1,6 @@
+# change-buffer-view-name mutation facet.
+input GltfChangeBufferViewNamePayloadV1 {
+  bufferView: Int!
+  value: String
+}
+type GltfChangeBufferViewNameMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

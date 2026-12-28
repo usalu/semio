@@ -1,0 +1,19 @@
+{
+  "title": "Composable Stdio Plugins and Live Plugin Management",
+  "emoji": "🔌",
+  "status": "open",
+  "description": "Split stdio artifact providers into independently loadable plugins. Add manifest tags, bulk operations, and hot-swap in the running host, with cross-implementation verification.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 17:36:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "Split stdio artifact providers into independently loadable plugins. Add manifest tags, bulk operations, and hot-swap in the running host, with cross-implementation verification.",
+      "effort": "medium"
+    }
+  ]
+}

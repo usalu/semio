@@ -15,8 +15,8 @@ fn esri_ascii_picker_routes_the_result_to_one_invertible_terrain_edit() {
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&before, &history);
     let cfg = ConfigView { snapshot: &NoConfig::default(), window: None };
-    let picked = handle(&ImportElevationGrid {}, &doc, &cfg).unwrap();
-    assert!(matches!(picked.effects.as_slice(), [Effect::RequestFileOpen { accept, read_as: Some(kind), import_action, max_file_bytes: Some(MAX_FILE_BYTES), multiple: false, .. }] if accept == ".asc" && kind == "text" && import_action == FILE_ACTION));
+    let picked = handle(&ImportElevationGrid::from_action(&DslValue::Null).unwrap(), &doc, &cfg).unwrap();
+    assert!(matches!(picked.effects.as_slice(), [Effect::RequestFileOpen { accept, read_as: Some(kind), import_action, max_file_bytes: Some(MAX_PICK_BYTES), multiple: false, .. }] if accept == ".asc,.xyz,.hgt,.tif,.tiff,.png" && kind == "dataUrl" && import_action == FILE_ACTION));
     let mut args = Some(DslValue::object([
         ("payload".into(), (*SLOPE).to_value()),
         ("name".into(), "slope.asc".to_value()),

@@ -1,0 +1,18 @@
+{
+  "case": "undone-genesis-save-reopen-redo",
+  "parent": "block-document-3",
+  "representation": "representation-7",
+  "slot": "representationSources",
+  "child": "representation-7-source",
+  "artifact": "binary-source-91",
+  "dialect": {"kind": "s.stdio.binary", "standard": "raw", "subset": "*"},
+  "genesisBase64": "AQIDBA==",
+  "history": {"group": "group-17", "memberEvent": "member-event-17", "parentEdit": "parent-edit-17"},
+  "steps": [
+    {"action": "create", "active": true, "activeArchiveMembers": 1, "historyGenesis": true},
+    {"action": "undo", "active": false, "activeArchiveMembers": 0, "historyGenesis": true},
+    {"action": "saveReopen", "active": false, "activeArchiveMembers": 0, "historyGenesis": true},
+    {"action": "redo", "active": true, "activeArchiveMembers": 1, "historyGenesis": true}
+  ],
+  "refusals": ["unanchored-member", "foreign-parent", "wrong-slot", "wrong-child", "wrong-artifact", "wrong-dialect", "conflicting-genesis", "incomplete-member-event"]
+}

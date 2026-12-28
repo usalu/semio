@@ -51,10 +51,23 @@ export async function recoverHoldsV1(context:Pick<RemoteExecutionSidecarContextV
  }catch(error){context.write(`change group recovery failed: ${(error as Error).message} / Wiederherstellung der Änderungsgruppen fehlgeschlagen: ${(error as Error).message}`);}
 }
 
+/** 🙈️ Tells the fleet which edits of other machines are not live: at most once a minute and only on the relay machine of the group. A failure never stops the sweeps.
+ * @see ../../../../../🤝️shared-worktree/🧩️not-live/🟦️.ts `createNotLiveReporterV1` */
+export function createNotLiveSweepV1(context:Pick<RemoteExecutionSidecarContextV1,"root"|"write"|"signal">):()=>void{
+ let report:(()=>Promise<string|undefined>)|undefined;
+ const turn=async()=>{
+  report??=(await import("../../../../../🤝️shared-worktree/🧩️not-live/🟦️.ts")).createNotLiveReporterV1(context.root,context.signal);
+  const line=await report();
+  if(line!==undefined)context.write(line);
+ };
+ return()=>{void turn().catch((error:Error)=>context.write(`not-live report failed: ${error.message} / Meldung nicht-live fehlgeschlagen: ${error.message}`));};
+}
+
 /** 📮️ Runs the spool role of this machine until the signal aborts: every `uploader.sweepMilliseconds` it sweeps the registered spools ({@link sweepSpoolsV1}), so every unit a build compiled reaches the fleet cache although the build ended, the upload worker died or the machine restarted while the cache was down. Started by the build agent as a child with a closure of its own. */
 export async function runSpool(context:RemoteExecutionSidecarContextV1):Promise<void>{
  const policy=FLEET_POLICY_V1.uploader;
  let yieldSaid=false;
+ const notLive=createNotLiveSweepV1(context);
  while(!context.signal.aborted){
   try{
    const yielding=releaseBuildRunningV1();
@@ -63,6 +76,7 @@ export async function runSpool(context:RemoteExecutionSidecarContextV1):Promise<
    if(sweep.started>0||sweep.forgotten>0)context.write(`unit spool: ${sweep.waiting} unit(s) wait in ${sweep.roots} cache root(s), ${sweep.started} upload worker(s) started, ${sweep.forgotten} registration(s) forgotten / Einheiten-Warteschlange: ${sweep.waiting} Einheit(en) warten in ${sweep.roots} Cache-Wurzel(n), ${sweep.started} Upload-Worker gestartet, ${sweep.forgotten} Registrierung(en) vergessen`);
   }catch(error){context.write(`unit spool sweep failed: ${String((error as Error)?.message??error)} / Sweep der Einheiten-Warteschlange fehlgeschlagen: ${String((error as Error)?.message??error)}`);}
   await recoverHoldsV1(context);
+  notLive();
   await sleep(policy.sweepMilliseconds,context.signal);
  }
 }

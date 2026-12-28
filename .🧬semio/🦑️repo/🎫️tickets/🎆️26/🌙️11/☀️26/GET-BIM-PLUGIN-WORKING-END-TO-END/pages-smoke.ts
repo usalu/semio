@@ -56,11 +56,20 @@ async function checkPagesUpgrade(browser: Browser, previous: string, candidate: 
         throw error;
       }),
     ]);
+    const candidateEntry = await readFile(join(candidate, "index.html"));
     await stopSite(oldSite.server);
     activeServer = undefined;
     const updated = await serveStaticSite(candidate, Number(route.port));
     activeServer = updated.server;
     assert.equal(updated.origin, oldSite.origin);
+    const faults: string[] = [];
+    page.on("pageerror", error => faults.push(`JavaScript: ${error.message}`));
+    page.on("response", response => {
+      const url = new URL(response.url());
+      if (url.origin === updated.origin && response.status() >= 400 && url.pathname !== workerRoute && url.pathname !== "/missing-bim-acceptance-route/") {
+        faults.push(`HTTP ${response.status()} ${url.pathname}`);
+      }
+    });
     if (sameRouteReplacement && !oldWorker.equals(sameRouteReplacement)) {
       await page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
@@ -74,18 +83,43 @@ async function checkPagesUpgrade(browser: Browser, previous: string, candidate: 
       }, undefined, { timeout: 60_000 });
     }
 
-    assert.equal((await page.reload({ waitUntil: "domcontentloaded" }))?.status(), 200);
+    const navigation = await page.reload({ waitUntil: "domcontentloaded" });
+    assert.equal(navigation?.status(), 200);
+    assert.deepEqual(await navigation.body(), candidateEntry, "Retained profile received HTML different from candidate index.html");
     const site = JSON.parse((await page.locator('script#semio-site[type="application/json"]').textContent()) ?? "null");
     assert.equal(site?.current, "bim");
     await viewer.waitFor({ timeout: 180_000 });
+    const scriptPath = await page.locator('script[src]').evaluateAll(scripts => {
+      const script = scripts.map(element => new URL((element as HTMLScriptElement).src, location.href))
+        .find(url => url.origin === location.origin && /\.(?:m?js)$/u.test(url.pathname));
+      return script?.pathname;
+    });
+    assert.ok(scriptPath, "Candidate entry must load a same-origin JavaScript asset");
+    const assetFile = decodeURIComponent(scriptPath).slice(1);
+    assert.ok(assetFile && !assetFile.split("/").some(part => !part || part === "." || part === ".."), "Candidate asset path must stay inside the site");
+    const assetBytes = await readFile(join(candidate, assetFile));
+    const deliveredAsset = await page.evaluate(async path => {
+      const response = await fetch(path);
+      return { status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())] };
+    }, scriptPath);
+    assert.equal(deliveredAsset.status, 200, "Retained profile could not load candidate asset");
+    assert.deepEqual(Buffer.from(deliveredAsset.bytes), assetBytes, `Retained profile received stale candidate asset ${scriptPath}`);
     const modelWindow = fixture.roles.find(row => row.role === "viewer")?.windows.find(row => row.mesh);
     assert.ok(modelWindow, "A viewer fixture must request a rendered model");
     const suffix = JSON.stringify(modelWindow.id) + "]";
     const drawn = page.locator(`[data-surface-id^="window:"][data-surface-id$='${suffix}'] canvas[data-world-geometry-drawn]`).first();
     await drawn.waitFor({ state: "visible", timeout: 60_000 });
+    const storage = await page.evaluate(async () => {
+      const route = "/semio-backbone?uri=" + encodeURIComponent("test:bim-pages-upgrade-storage");
+      const saved = await fetch(route, { method: "PUT", body: new Uint8Array([23, 41, 67]) });
+      const loaded = await fetch(route);
+      return { saved: saved.status, loaded: loaded.status, bytes: [...new Uint8Array(await loaded.arrayBuffer())] };
+    });
+    assert.deepEqual(storage, { saved: 200, loaded: 200, bytes: [23, 41, 67] }, "Retained profile could not use candidate static storage");
     const missing = await page.request.get(new URL("/missing-bim-acceptance-route/", updated.origin).href);
     assert.equal(missing.status(), 404);
     assert.match(await missing.text(), /id="semio-site-page"/u);
+    assert.deepEqual(faults, [], "Retained profile reported candidate JavaScript or HTTP faults");
     const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null);
     console.log(JSON.stringify({ retainedProfile: true, modelDrawn: true, previousWorkerRoute: workerRoute, controller }));
   } finally {

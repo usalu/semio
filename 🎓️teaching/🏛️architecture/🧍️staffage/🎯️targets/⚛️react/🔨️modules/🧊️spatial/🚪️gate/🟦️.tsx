@@ -5,15 +5,29 @@
  * @see ../⚛️figure/🟦️.tsx — what is loaded
  * @see ../../📤️downloads/🟦️.ts — loads the 3D exporter the same way
  */
-import { Component, Suspense, lazy, type ReactElement, type ReactNode } from "react";
+import { Component, Suspense, lazy, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { translator } from "../../🌐️i18n/🟦️.ts";
+import { requirePreloadRecovery } from "../../⚡️intent-preload/🟦️.ts";
 import type { ModelFigureProps } from "../⚛️figure/🟦️.tsx";
 import type { ModelPlaygroundProps } from "../../🧪️playground/🧊️model/🟦️.tsx";
 
-const ModelPlayground = lazy(() => import("../../🧪️playground/🧊️model/🟦️.tsx").then((module) => ({ default: module.ModelPlayground })));
-const ModelFigure = lazy(() => import("../⚛️figure/🟦️.tsx").then((module) => ({ default: module.ModelFigure })));
+function modelChunk<P>(read: () => Promise<{ default: ComponentType<P> }>) {
+  let pending: ReturnType<typeof read> | undefined;
+  const load = () => pending ??= read().catch((error: unknown) => { pending = undefined; throw error; });
+  const loadRequired = () => load().catch((error: unknown) => { requirePreloadRecovery(error); throw error; });
+  let view = lazy(loadRequired);
+  return { load, view: () => view, retry: () => { view = lazy(loadRequired); } };
+}
 
-class Loading extends Component<{ readonly language: ModelFigureProps["language"]; readonly children: ReactNode }, { readonly failed: boolean; readonly attempt: number }> {
+const playground = modelChunk<ModelPlaygroundProps>(() => import("../../🧪️playground/🧊️model/🟦️.tsx").then((module) => ({ default: module.ModelPlayground })));
+const figure = modelChunk<ModelFigureProps>(() => import("../⚛️figure/🟦️.tsx").then((module) => ({ default: module.ModelFigure })));
+
+/** 🪶️ Prepares the model module while leaving its WebGL context and scene on demand. */
+export function warmModel(view: "figure" | "playground"): Promise<unknown> {
+  return view === "playground" ? playground.load() : figure.load();
+}
+
+class Loading extends Component<{ readonly language: ModelFigureProps["language"]; readonly renderView: () => ReactNode; readonly retry: () => void }, { readonly failed: boolean; readonly attempt: number }> {
   override state = { failed: false, attempt: 0 };
 
   static getDerivedStateFromError(): { failed: true } {
@@ -26,12 +40,12 @@ class Loading extends Component<{ readonly language: ModelFigureProps["language"
       return (
         <div role="alert" lang={this.props.language} data-model-state="error" style={{ padding: "0.5em", background: "color-mix(in srgb, currentColor 8%, transparent)" }}>
           <b>{t("model.error")}</b>{" "}
-          <button type="button" data-shared-border-frame="" data-shared-border-edges="" style={{ border: 0, padding: "0.125em 0.625em", background: "color-mix(in srgb, currentColor 14%, transparent)", color: "inherit", font: "inherit", cursor: "pointer" }} onClick={() => this.setState((previous) => ({ failed: false, attempt: previous.attempt + 1 }))}>
+          <button type="button" data-shared-border-frame="" data-shared-border-edges="" style={{ border: 0, padding: "0.125em 0.625em", background: "color-mix(in srgb, currentColor 14%, transparent)", color: "inherit", font: "inherit", cursor: "pointer" }} onClick={() => { this.props.retry(); this.setState((previous) => ({ failed: false, attempt: previous.attempt + 1 })); }}>
             {t("model.retry")}
           </button>
         </div>
       );
-    return <div key={this.state.attempt} style={{ inlineSize: "100%", blockSize: "100%" }}>{this.props.children}</div>;
+    return <div key={this.state.attempt} style={{ inlineSize: "100%", blockSize: "100%" }}>{this.props.renderView()}</div>;
   }
 }
 
@@ -39,11 +53,10 @@ class Loading extends Component<{ readonly language: ModelFigureProps["language"
 export function SpatialFigure(props: ModelFigureProps): ReactElement {
   const t = translator(props.language);
   return (
-    <Loading language={props.language}>
-      <Suspense fallback={<div role="status" lang={props.language} data-model-state="loading" style={{ padding: "0.5em" }}>{t("model.progress")}</div>}>
-        <ModelFigure {...props} />
-      </Suspense>
-    </Loading>
+    <Loading language={props.language} retry={figure.retry} renderView={() => {
+      const ModelFigure = figure.view();
+      return <Suspense fallback={<div role="status" lang={props.language} data-model-state="loading" style={{ padding: "0.5em" }}>{t("model.progress")}</div>}><ModelFigure {...props} /></Suspense>;
+    }} />
   );
 }
 
@@ -51,10 +64,9 @@ export function SpatialFigure(props: ModelFigureProps): ReactElement {
 export function SpatialPlayground(props: ModelPlaygroundProps): ReactElement {
   const t = translator(props.language);
   return (
-    <Loading language={props.language}>
-      <Suspense fallback={<div role="status" lang={props.language} data-model-state="loading" style={{ padding: "0.5em" }}>{t("model.progress")}</div>}>
-        <ModelPlayground {...props} />
-      </Suspense>
-    </Loading>
+    <Loading language={props.language} retry={playground.retry} renderView={() => {
+      const ModelPlayground = playground.view();
+      return <Suspense fallback={<div role="status" lang={props.language} data-model-state="loading" style={{ padding: "0.5em" }}>{t("model.progress")}</div>}><ModelPlayground {...props} /></Suspense>;
+    }} />
   );
 }

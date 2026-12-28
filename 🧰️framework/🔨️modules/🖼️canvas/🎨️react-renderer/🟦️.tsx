@@ -76,18 +76,36 @@ export const CANVAS_DOUBLE_TAP = { windowMs: 350, slopPx: 24 } as const;
 /** 🙈️ Frame period used while no animation clock is running. */
 export const HIDDEN_DEMAND_FRAME_MS = 32;
 
+/** 🐢️ How long a visible page may owe an animation frame before the timer clock runs it. */
+export const STALLED_DEMAND_FRAME_MS = 100;
+
 /** 🎞️ Schedules one canvas frame. A hidden/background tab — and any DOM host without an
  * animation clock, e.g. a jsdom test — never runs a frame callback, so an `requestAnimationFrame`-only
  * loop silently stops repainting there; that is the class of defect a blank node-graph window in a
- * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden. Shared by
+ * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden; a page that
+ * reports itself visible but is served a frame only about once a second (a covered or embedded pane)
+ * is caught by the same clock. Shared by
  * every wasm surface loop so the fallback lives in exactly one place. */
 export function scheduleDemandFrame(tick: () => void): { readonly cancel: () => void } {
   if (globalThis.document?.hidden === true || typeof globalThis.requestAnimationFrame !== "function") {
     const timer = setTimeout(tick, HIDDEN_DEMAND_FRAME_MS);
     return { cancel: () => clearTimeout(timer) };
   }
-  const frame = requestAnimationFrame(tick);
-  return { cancel: () => cancelAnimationFrame(frame) };
+  let frame = 0;
+  const timer = setTimeout(() => {
+    cancelAnimationFrame(frame);
+    tick();
+  }, STALLED_DEMAND_FRAME_MS);
+  frame = requestAnimationFrame(() => {
+    clearTimeout(timer);
+    tick();
+  });
+  return {
+    cancel: () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    },
+  };
 }
 
 /** ⏱️ A render-on-demand frame clock for one canvas. `invalidate` marks the canvas dirty and paints it at the next
@@ -213,6 +231,8 @@ export interface WasmCanvasSession {
    * `pointerUp`, which forged a `canvasPointerUp` for a gesture the user never ended (and a second one
    * after every real release outside the canvas). A session without a gesture treats it as a no-op. */
   pointerCancel?(pointerId?: number): void;
+  /** ✋️ The system, not the person, ended the gesture (`pointercancel`, lost capture, the window left); a session without it gets {@link pointerCancel}. */
+  pointerInterrupted?(pointerId?: number): void;
   doubleClick?(x: number, y: number): void;
   /** 🖱️ `input` carries what tells a wheel notch, a trackpad scroll and a pinch apart. */
   wheel?(x: number, y: number, deltaY: number, input?: { readonly deltaX: number; readonly deltaY: number; readonly deltaMode: number; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): void;
@@ -292,7 +312,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       held = null;
       swallowed = true;
     };
-    const abort = () => {
+    const interrupt = (pointerId: number) => (session.pointerInterrupted ? session.pointerInterrupted(pointerId) : session.pointerCancel?.(pointerId));
+    const abort = (cause?: unknown) => {
       const pointerId = pressed;
       held = null;
       pressed = null;
@@ -301,7 +322,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       palm.reset();
       if (pointerId === null) return;
       if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
-      session.pointerCancel?.(pointerId);
+      if (cause === "palm") session.pointerCancel?.(pointerId);
+      else interrupt(pointerId);
       scheduler.paintNow();
     };
     const onVisibilityChange = () => {
@@ -310,7 +332,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
     const onPointerDown = (ev: PointerEvent) => {
       const contact = palm.read("down", ev.pointerType, ev.pointerId, ev.timeStamp);
       if (contact === "reject") return;
-      if (contact === "preempt") abort();
+      if (contact === "preempt") abort("palm");
       aborted = null;
       if (pressed === ev.pointerId) {
         pressed = null;
@@ -391,7 +413,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (ev.type === "pointerleave") gestures.up(ev.pointerId);
       if (ev.type !== "lostpointercapture") held = null;
       pressed = null;
-      session.pointerCancel?.(ev.pointerId);
+      interrupt(ev.pointerId);
       scheduler.paintNow();
     };
     const onStrayPointerUp = (ev: PointerEvent) => {

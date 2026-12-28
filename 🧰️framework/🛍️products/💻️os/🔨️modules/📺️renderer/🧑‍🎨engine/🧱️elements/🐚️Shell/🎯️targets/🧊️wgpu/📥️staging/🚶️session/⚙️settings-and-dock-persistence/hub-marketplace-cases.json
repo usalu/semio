@@ -1,0 +1,51 @@
+[
+  {
+    "id": "video",
+    "admission": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tags": [
+      "media",
+      "video"
+    ],
+    "label": "video · media, video",
+    "action": "reloadPlugin",
+    "key": "framework.marketplace.hub.plugin.video"
+  },
+  {
+    "id": "base",
+    "admission": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "tags": [],
+    "label": "base",
+    "action": "reloadPlugin",
+    "key": "framework.marketplace.hub.plugin.base"
+  },
+  {
+    "id": "groups",
+    "admission": "cccccccccccccccccccccccccccccccc",
+    "tags": [
+      "discovery"
+    ],
+    "label": "groups · discovery",
+    "action": "reloadPlugin",
+    "key": "framework.marketplace.hub.plugin.groups"
+  },
+  {
+    "id": "actions",
+    "admission": "cccccccccccccccccccccccccccccccc",
+    "tags": [
+      "discovery"
+    ],
+    "label": "actions · discovery",
+    "action": "reloadPlugin",
+    "key": "framework.marketplace.hub.plugin.actions"
+  },
+  {
+    "id": "refresh",
+    "admission": "cccccccccccccccccccccccccccccccc",
+    "tags": [
+      "discovery"
+    ],
+    "label": "refresh · discovery",
+    "action": "reloadPlugin",
+    "key": "framework.marketplace.hub.plugin.refresh"
+  }
+]

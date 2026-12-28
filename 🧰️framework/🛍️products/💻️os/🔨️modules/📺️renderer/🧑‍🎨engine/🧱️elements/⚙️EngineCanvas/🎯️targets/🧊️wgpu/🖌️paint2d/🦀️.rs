@@ -427,6 +427,20 @@ fn publish_sample_color(scene: &UiComponentSceneNode, window_id: &str, color: [u
     Ok(true)
 }
 
+/// 🖌️ `[` and `]` on a focused canvas step the brush by one pixel, as React's canvas does.
+fn publish_brush_size(scene: &UiComponentSceneNode, window_id: &str, size: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setBrushSize", "windowId", window_id, "value"])?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, "setBrushSize", bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("windowId"), window_id)?;
+        builder.number(Some("value"), size)?;
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(true)
+}
+
 fn publish_mask_value(scene: &UiComponentSceneNode, window_id: &str, value: u8, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setMaskValue", "windowId", window_id, "value"])?;
     let mut batch = input.reserve_actions(1, bytes)?;
@@ -643,6 +657,21 @@ pub fn paint2d_pointer_button_into(
     Ok(true)
 }
 
+/** 👆️ Publishes the selection a move-tool pick asks for, and takes it. */
+fn flush_paint2d_selection(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some(ids) = with_raster_host_mut(&scene.host_id, |host| host.selection_edit().map(<[String]>::to_vec)).flatten() else {
+        return Ok(false);
+    };
+    let merge = paint2d_merge_mode(false, false);
+    let targets = interaction_targets_json(PAINT2D_LAYER_GRANULARITY, &ids);
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "interactionSelect", "domainId", PAINT2D_INTERACTION_DOMAIN, "targets", &targets, "merge", merge, "method", "pick"])?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    write_interaction_select(&mut batch, &scene.controller_id, PAINT2D_INTERACTION_DOMAIN, &targets, merge)?;
+    batch.publish()?;
+    with_raster_host_mut(&scene.host_id, |host| host.take_selection_edit());
+    Ok(true)
+}
+
 thread_local! { static PAINT2D_LOST_STROKES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// 📉️ How many finished strokes paint-2d surfaces lost since the last call, for the shell to tell the person.
@@ -662,7 +691,7 @@ pub fn paint2d_decided_press(action: &ActionDescriptor) -> Option<String> {
     if matches!(text("phase"), Some("stream" | "abort")) {
         return None;
     }
-    text("press").or_else(|| text("gesture")).map(str::to_owned)
+    text("press").map(str::to_owned)
 }
 
 /// 📵️ Gives the turned down dispatch of `press` to the surface that sent it.
@@ -687,7 +716,7 @@ pub fn advance_paint2d_edits_into(scene: &UiComponentSceneNode, input: &mut semi
  *
  * @see [`write_paint2d_edit`] */
 fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
-    let transformed = flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
+    let transformed = flush_paint2d_selection(scene, input)? | flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
     let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.paint_edit().cloned()).flatten() else {
         return Ok(transformed);
     };
@@ -778,6 +807,11 @@ fn flush_paint2d_guide(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_i
 }
 
 /** 🕹️ The modifier keys the move, free transform and crop tools read during a pointer gesture. */
+/// 🖊️ Hands the surface the pen pressure of the pointer event about to be routed.
+pub fn paint2d_pointer_pressure(surface_id: &str, pressure: Option<f32>) {
+    with_raster_host_mut(surface_id, |host| host.set_pointer_pressure(pressure));
+}
+
 pub fn paint2d_pointer_modifiers(surface_id: &str, shift: bool, ctrl: bool, alt: bool) {
     with_raster_host_mut(surface_id, |host| host.set_pointer_modifiers(shift, ctrl, alt));
 }
@@ -855,7 +889,7 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
 
 /** 🖌️ Publishes one paint-2d edit intent exactly as React's `Paint2dHost` dispatches it: a stroke as `paintStroke`
  * `{ surfaceId, layerId, tool, xs, ys }` — with `phase` (`stream` | `commit` | `abort` and its `reason`) and `gesture` when
- * it streams — a bucket click as `fillRegion` `{ surfaceId, layerId, x, y }`, a clone, heal, smudge, dodge or burn stroke as
+ * it streams — a bucket or magic eraser click as `fillRegion` or `magicErase` `{ surfaceId, layerId, x, y }`, a clone, heal, smudge, dodge or burn stroke as
  * `retouchStroke` `{ surfaceId, layerId, kind, offsetX, offsetY, range, xs, ys }` and a gradient drag as `paintGradient`
  * `{ surfaceId, layerId, shape, startX, startY, endX, endY, dither }`, all in the layer image's pixels; the editor reads
  * brush, colour, tolerance, target and selection from its session.
@@ -867,7 +901,7 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
 fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
     use semio_framework_surface::paint::EditParams;
     let action = edit.action();
-    let fill = action == "fillRegion";
+    let fill = action == "fillRegion" || action == "magicErase";
     let path = match edit.params {
         EditParams::Retouch { .. } => semio_framework_surface::paint::encode_path(&edit.points.iter().map(|point| [(point[0] * 16.0).round() as i32, (point[1] * 16.0).round() as i32]).collect::<Vec<_>>()),
         _ => Vec::new(),
@@ -880,12 +914,14 @@ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surfa
             fields.extend(path.iter().map(String::as_str));
         }
         EditParams::None if fill => fields.extend(["x", "y"]),
-        EditParams::None => fields.extend(["tool", edit.tool, "xs", "ys"]),
+        EditParams::None => {
+            fields.extend(["tool", edit.tool, "xs", "ys"]);
+            fields.extend(edit.pressures.iter().any(|pressure| *pressure != 255).then_some("ps"));
+        }
     }
     fields.extend(edit.phase.into_iter().flat_map(|phase| ["phase", phase]));
     fields.extend(edit.reason.into_iter().flat_map(|reason| ["reason", reason]));
-    let press = if action == "paintStroke" { "gesture" } else { "press" };
-    fields.extend([press, edit.press.as_str()]);
+    fields.extend(["press", edit.press.as_str()]);
     let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
     let mut batch = input.reserve_actions(1, bytes)?;
     batch.action(&scene.controller_id, action, bytes, |builder| {
@@ -927,6 +963,13 @@ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surfa
                     builder.begin_array(Some("path"))?;
                     for page in &path {
                         builder.string(None, page)?;
+                    }
+                    builder.end_container()?;
+                }
+                if matches!(params, EditParams::None) && edit.pressures.iter().any(|pressure| *pressure != 255) {
+                    builder.begin_array(Some("ps"))?;
+                    for pressure in &edit.pressures {
+                        builder.number(None, f64::from(*pressure) / 255.0)?;
                     }
                     builder.end_container()?;
                 }
@@ -1062,6 +1105,10 @@ pub fn paint2d_key_into(scene: &UiComponentSceneNode, window_id: &str, key: Pixe
         write_surface_camera(&mut batch, scene, Some(window_id), (x, y, zoom))?;
         batch.publish()?;
         return Ok(true);
+    }
+    if !(key.ctrl || key.meta || key.alt) && matches!(key.key, "[" | "]") {
+        let size = (paint.brush_size + if key.key == "[" { -1.0 } else { 1.0 }).clamp(1.0, 2048.0);
+        return publish_brush_size(scene, window_id, size, input);
     }
     if let Some(handled) = chips::chip_key(scene, &key, locale, input)? {
         return Ok(handled);

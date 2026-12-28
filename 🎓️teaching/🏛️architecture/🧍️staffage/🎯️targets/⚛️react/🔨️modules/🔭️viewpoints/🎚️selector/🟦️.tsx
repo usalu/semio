@@ -12,7 +12,7 @@ import { SPATIAL_VIEWPOINTS, VIEWPOINT_CHOICES, VIEWPOINT_NAMES, VIEWPOINT_PHRAS
 
 /** ⚙️ The props of {@link ViewpointSelector}. */
 export type ViewpointSelectorProps = {
-  readonly value: ViewpointChoice;
+  readonly value: ViewpointChoice | null;
   readonly language: Language;
   readonly onChange: (choice: ViewpointChoice) => void;
   readonly focus?: PlanarViewpoint;
@@ -47,11 +47,11 @@ export function ViewpointSelector(props: ViewpointSelectorProps): ReactElement {
           const name = choice === "all" ? VIEWPOINT_NAMES.all[language] : names?.[choice] ?? VIEWPOINT_NAMES[choice][language];
           const reason = resolution !== undefined && !resolution.available ? resolution.message[language] : "";
           const spoken = missing ? viewpointWord("viewpoints.choice.unavailable", language, { name: VIEWPOINT_NAMES[choice][language], reason }) : VIEWPOINT_NAMES[choice][language];
-          return { value: choice, label: missing ? <span className="line-through decoration-dotted">{name}</span> : name, name: spoken, title: missing ? spoken : viewpointWord((SPATIAL_VIEWPOINTS as readonly string[]).includes(choice) ? "viewpoints.helpSpatial" : "viewpoints.help", language), lang: language };
+          return { value: choice, label: missing ? <span className="line-through decoration-dotted">{name}</span> : name, name: spoken, title: missing ? spoken : viewpointWord((SPATIAL_VIEWPOINTS as readonly string[]).includes(choice) ? "viewpoints.helpSpatial" : "viewpoints.help", language), lang: language, ...(choice === "model" && !missing && { preloadKey: "model:figure" }) };
         })}
       />
       <span role="status" aria-live="polite" data-viewpoint-announcement="" className="sr-only">
-        {announcement(value, language, focus)}
+        {value === null ? "" : announcement(value, language, focus)}
       </span>
     </>
   );

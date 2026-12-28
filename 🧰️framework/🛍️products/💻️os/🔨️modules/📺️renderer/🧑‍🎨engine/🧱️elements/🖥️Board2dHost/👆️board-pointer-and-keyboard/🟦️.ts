@@ -1,7 +1,8 @@
 /** 👆️ Board2dHost pointer and keyboard: the presence publishing, the canvas pointer effect and the keyboard effects. */
+import { applyBoardKey } from "../⌨️keyboard/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 import { useLocalPresenceActorIdV1 , usePresenceRuntimeKeyV1} from "../../👕️canvas-presence/🟦️.tsx";
-import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1, publishLocalActiveToolV1 } from "../../👕️canvas-presence/🟦️.ts";
+import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { board2dCameraActionArgs, board2dFloat32Decimal, parseBoardCamera } from "../🔬️board-parsing/🟦️.ts";
 import { board2dPinchCamera, boardScreenToWorld } from "../📍️drop-and-camera/🟦️.ts";
 import { beginBoardPeerGesture, endBoardPeerGesture, notifyBoardPeersGestureEnded } from "../🔄️session-sync/🟦️.ts";
@@ -11,7 +12,7 @@ import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-rend
 // #region Board2dHost
 /** 👆️ Wires the canvas pointer gestures, presence and keyboard of the board. */
 export function useBoardPointerAndKeyboard(core: BoardCore3) {
-  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, dispatch, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindowRef, windowInstanceId } = core;
+  const { applyPendingSelectionIfReady, applyPendingSnapshotIfReady, beginCameraInteraction, boardStatusRef, canvasRef, containerRef, dispatchBufferedEvents, drainAndMaybeFlush, drainIntoBuffer, flushBoardEvents, gestureRecognizer, hoverActiveRef, node, peerRef, peerScope, pendingCameraDispatchRef, pendingEventRowsRef, publishBoardVitals, readContainerSize, scene, sceneRef, scheduleRender, sessionRef, setLocalSelectionJson, settleGestureEnd, suggestionMenuOwnsThisWindow, windowInstanceId } = core;
   //#region Pointer
 
   const presencePublishAtRef = useRef(0);
@@ -35,7 +36,6 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       size: [size.w, size.h],
       ...(world ? { pointer: [world.x, world.y, 0] as const } : {}),
     });
-    publishLocalActiveToolV1(presenceRuntimeKey, sceneRef.current?.activeUtility ?? null);
   }, [presenceWindowId, presenceRuntimeKey, readContainerSize]);
 
   useEffect(() => {
@@ -70,6 +70,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       event.stopPropagation();
       const session = sessionRef.current;
       if (!session) return;
+      canvas.focus({ preventScroll: true });
       hoverActiveRef.current = true;
       const point = clientToLocal(event.clientX, event.clientY);
       const verdict = gestureRecognizer.down({ pointerId: event.pointerId, x: point.x, y: point.y });
@@ -207,49 +208,30 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
   //#region Keyboard
   useEffect(() => {
     if (!scene?.interactive) return undefined;
-    const isEditableTarget = (target: EventTarget | null): boolean => {
-      if (!(target instanceof HTMLElement)) return false;
-      return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
-    };
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (!hoverActiveRef.current || isEditableTarget(event.target)) return;
+    const armed = scene.activeUtility === "brush";
+    const onKeyDown = (event: KeyboardEvent): void => {
       const session = sessionRef.current;
       if (!session) return;
-      if (event.key === "Escape") {
-        if (session.cancelAreaSelect?.()) {
-          event.preventDefault();
-          endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-          const flushed = settleGestureEnd(session);
-          try {
-            session.renderFrame();
-          } catch {}
-          dispatchBufferedEvents();
-          notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
-        }
+      const result = applyBoardKey(canvasRef.current, event, session, hoverActiveRef.current, armed, suggestionMenuOwnsThisWindow);
+      if (result === "pass") return;
+      if (result === "cancel") {
+        endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
+        const flushed = settleGestureEnd(session);
+        try {
+          session.renderFrame();
+        } catch {}
+        dispatchBufferedEvents();
+        notifyBoardPeersGestureEnded(peerScope, node.controllerId, node.surfaceId, flushed);
         return;
       }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [peerScope, dispatch, dispatchBufferedEvents, node.controllerId, node.surfaceId, scene?.interactive, scene?.selectionJson, settleGestureEnd]);
-
-  useEffect(() => {
-    if (!scene?.interactive) return undefined;
-    const armed = scene.activeUtility === "brush";
-    const onTabCapture = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== "Tab" || !(armed ? hoverActiveRef.current : suggestionMenuOwnsThisWindowRef.current)) return;
-      const session = sessionRef.current;
-      if (!session) return;
-      event.preventDefault();
-      session.brushCycleCandidate?.(!event.shiftKey);
       try {
         session.renderFrame();
       } catch {}
       flushBoardEvents();
     };
-    window.addEventListener("keydown", onTabCapture, true);
-    return () => window.removeEventListener("keydown", onTabCapture, true);
-  }, [flushBoardEvents, scene?.activeUtility, scene?.interactive]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canvasRef, dispatchBufferedEvents, flushBoardEvents, hoverActiveRef, node.controllerId, node.surfaceId, peerRef, peerScope, scene?.activeUtility, scene?.interactive, sessionRef, settleGestureEnd, suggestionMenuOwnsThisWindow]);
   //#endregion Keyboard
   return { localPresenceActor, presenceWindowId , presenceRuntimeKey };
 }

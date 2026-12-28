@@ -14,7 +14,8 @@
         "conflicts": {"type": "integer", "minimum": 0},
         "rejected": {"type": "integer", "minimum": 0},
         "stale": {"type": "integer", "minimum": 0}
-      }
+      },
+      "patternProperties": {"^(?:miss|rejected)-[a-z]+$": {"type": "integer", "minimum": 0}}
     },
     "FleetStatus": {
       "type": "object",

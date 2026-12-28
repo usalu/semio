@@ -27,6 +27,8 @@ impl ImportedMap{
  pub fn validate(&self)->Result<(),String>{
   validate_map([&self.positions,&self.routes,&self.regions], &self.properties).map_err(str::to_owned)
  }
+ /// 🏷️ The ids of every feature that has one: positions, then routes, then regions.
+ pub fn feature_ids(&self)->Vec<String>{[&self.positions,&self.routes,&self.regions].into_iter().flatten().filter_map(|feature|Some(feature.get("id")?.as_str()?.to_owned())).collect()}
  /// 📐️ Bounds may read coordinates without the pin renderer's separate identifier requirement.
  pub fn coordinates(&self)->impl Iterator<Item=(f64,f64)>+'_ {self.positions.iter().filter_map(|value|{let lon=value.get("lon")?.as_f64()?;let lat=value.get("lat")?.as_f64()?;Some((lon,lat))})}
  /// 🪪️ Exact tree equality includes numeric variants, IEEE payloads and literal member order.

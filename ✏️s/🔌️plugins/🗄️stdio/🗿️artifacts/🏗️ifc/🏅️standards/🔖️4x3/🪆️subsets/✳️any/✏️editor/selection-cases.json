@@ -22,5 +22,12 @@
       "objectPlacement",
       "representation"
     ]
+  },
+  "selectedEdit": {
+    "ordinal": 15,
+    "attribute": 2,
+    "path": "/entities/15/args/2/value",
+    "value": "Selected Wall",
+    "revision": 42
   }
 }

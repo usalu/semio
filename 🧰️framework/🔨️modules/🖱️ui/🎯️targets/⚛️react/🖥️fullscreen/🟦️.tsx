@@ -9,6 +9,7 @@ import * as React from "react";
 import { setNavbarTrailingChrome } from "@semio-tech/ui/elements/Navbar";
 import { cn } from "@semio-tech/ui/modules/class-name-composition";
 import { borderNormalBottomClass } from "@semio-tech/ui/modules/border-presentation";
+import { navbarIconLabelsClassName } from "@semio-tech/ui/modules/chrome-class-names";
 
 // #region 🖥️Fullscreen
 
@@ -122,13 +123,24 @@ export function NavbarTrailingChromeSlot({
       }
     };
     measure();
+    const remeasure = () => {
+      shell.style.minWidth = "";
+      const width = shell.getBoundingClientRect().width;
+      shell.style.minWidth = width > 0 ? `${width}px` : "";
+      setParkedMinWidth(width);
+      if (width > 0) publishShellNavbarTrailingEndWidthPx(root, width);
+    };
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     resizeObserver?.observe(shell);
-    return () => resizeObserver?.disconnect();
+    window.addEventListener("resize", remeasure);
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", remeasure);
+    };
   }, [root]);
 
   return (
-    <div ref={shellRef} key="navbarTrailingChrome" data-slot="navbar-trailing-chrome" className="ms-auto flex h-full shrink-0 min-w-fit items-stretch" style={parkedMinWidth > 0 ? { minWidth: parkedMinWidth } : undefined}>
+    <div ref={shellRef} key="navbarTrailingChrome" data-slot="navbar-trailing-chrome" className={cn("ms-auto flex h-full shrink-0 min-w-fit items-stretch", navbarIconLabelsClassName)} style={parkedMinWidth > 0 ? { minWidth: parkedMinWidth } : undefined}>
       {beforeFullscreen}
       {showFullscreenToggle ? <NavbarFullscreenToggle onToggle={onFullscreenToggle} /> : null}
     </div>

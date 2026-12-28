@@ -1,0 +1,15 @@
+{
+  "windows": [
+    { "id": "tree", "kind": "tree", "action": "rename" },
+    { "id": "viewport", "kind": "viewport", "action": "orbit" },
+    { "id": "viewport.2", "kind": "viewport", "action": "orbit" },
+    { "id": "paint::preview.2", "kind": "preview", "action": "previewColour" }
+  ],
+  "cases": [
+    { "active": "tree", "source": "viewport.2", "expected": ["orbit", "resize"] },
+    { "active": "viewport.2", "source": null, "expected": ["orbit", "resize"] },
+    { "active": "tree", "source": "paint::preview.2", "expected": ["previewColour", "resize"] },
+    { "active": "tree", "source": "closed", "expected": [] },
+    { "active": null, "source": null, "expected": [] }
+  ]
+}

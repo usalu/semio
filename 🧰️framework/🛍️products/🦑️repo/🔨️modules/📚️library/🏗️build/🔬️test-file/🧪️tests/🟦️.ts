@@ -78,7 +78,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
 const affectedCode=readFileSync(join(import.meta.dir,"..","🎯️affected/🟦️.ts"),"utf8");
 
 test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
- const neutral=["run.start","run.pool-done","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧪️vitest/📍️declarations/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts","🧵️pool/🟦️.ts","🧵️pool/🏃️run/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
+ const neutral=["run.start","run.pool-done","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧪️vitest/📍️declarations/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts","🧵️pool/🟦️.ts","🧵️pool/🏃️run/🟦️.ts","🌐️remote/🟦️.ts","⌨️command/🦀️.rs","⌨️command/🌲️subtree/🦀️.rs"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
  expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");
  for(const [key,leaf] of Object.entries(texts.messages)){
   const names=placeholdersV1(leaf.en),values=Object.fromEntries(names.map(name=>[name,"v"+name]));
@@ -99,7 +99,7 @@ test("the argument vectors parse as the corpus says, and the independent Python 
   expect(oracleRows[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
  }
  expect(refusal(()=>testFileArgumentsV1(Array.from({length:policy.limits.maximumFiles+1},(_,at)=>"f"+at+".ts")))).toBe("files.too-many");
- expect(testFileOptionNamesV1()).toEqual({valued:["--language","--level"],plain:["--json","--bail","--dry-run","--affected","--remote-only"]});
+ expect(testFileOptionNamesV1()).toEqual({valued:["--language","--level"],plain:["--json","--bail","--dry-run","--affected","--remote-only","--subtree"]});
 });
 
 test("the catalogue row of the operation names exactly the options the parser accepts and a synopsis that starts with its name",()=>{
@@ -698,13 +698,13 @@ test("a run of a file that declares tests but ran none is never a pass, while a 
  expect(testFileRanNothingV1("vitest",silent,suite)).toBe(false);
 });
 
-test("a local run holds a capacity grant of its suite while its child runs, the grant's environment reaches the child, and a grant that is refused fails the row instead of running the child without one",async()=>{
+test("a local run holds a capacity grant of its suite while its child runs, the grant's environment reaches the child, and a grant that is refused leaves the file not run, as a fault of the runner, instead of running the child without one",async()=>{
  const tables=new Map() as ReturnType<typeof readTestFileTablesV1>,{runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),routes=routeTestFilesV1(root,[here+"/🛂️grant/🟦️.ts"],tables),events:string[]=[];
  const granted=await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{tables,notice:()=>{},capacity:async (suite,_environment,body)=>{events.push("grant "+suite);try{return await body({environment:{SEMIO_TEST_FILE_GRANT:"held"},megabytes:768});}finally{events.push("release");}}});
  expect(granted.files.map(row=>row.status)).toEqual(["passed"]);
  expect(events).toEqual(["grant "+routes[0]!.suite,"release"]);
  const refused=await runTestFileRoutesV1(root,routes,{bail:false,json:true,language:"en"},{tables,notice:()=>{},capacity:async ()=>{throw Error("no capacity");}});
- expect(refused.files.map(row=>row.status)).toEqual(["failed"]);
+ expect(refused.files.map(row=>[row.status,row.notRun])).toEqual([["not-run","fault"]]);
  expect(refused.files[0]!.error).toContain("no capacity");
 },120000);
 

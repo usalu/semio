@@ -22,7 +22,7 @@ export function changeLayerStyle(layers: readonly StyledNode[], mutation: Change
   const layer = find(layers, mutation.layerId);
   const { style } = mutation;
   if (!layer || layer.kind === "adjustment") return undefined;
-  if (style && ((!style.dropShadow && !style.outline) || layerStyleFault(style))) return undefined;
+  if (style && (!Object.values(style).some(Boolean) || layerStyleFault(style))) return undefined;
   const { style: _previous, ...rest } = layer;
   return replace(layers, style ? { ...rest, style } : (rest as StyledNode));
 }

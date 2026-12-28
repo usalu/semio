@@ -48,6 +48,7 @@ semio-framework-value-retained-clone = { path = "../../../../🧬️retained-clo
 semio-framework-io-base64 = { path = "../../../../../🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-value-retirement = { path = "../../../../♻️retirement/📦️packages/🦀️rust" }
 semio-framework-value-shared-issuance = { path = "../../../../♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
+semio-framework-value-shared-utf8 = { path = "../../../../📝️shared-utf8/📦️packages/🦀️rust" }
 
 semio-framework-value-native-list-receiver = { path = "../../📋️list/📦️packages/🦀️rust" }
 

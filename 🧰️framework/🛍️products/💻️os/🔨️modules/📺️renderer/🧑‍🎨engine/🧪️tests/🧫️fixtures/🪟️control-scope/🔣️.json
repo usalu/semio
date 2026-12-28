@@ -1,4 +1,9 @@
 {
+  "panels": { "primary": "live", "guest": "earlier", "next": "updated" },
+  "effectOwners": [
+    { "spawnedId": null, "guest": "main", "host": "main", "key": "|note:page:1" },
+    { "spawnedId": "other", "guest": "main", "host": "other::main", "key": "other|note:page:2" }
+  ],
   "windowId": "left",
   "otherWindowId": "right",
   "activeToolId": "paintBrush",

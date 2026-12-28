@@ -3,6 +3,7 @@ import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } fro
 import type { UiComponentSceneNode } from "@semio-tech/framework";
 import { afterEach, expect, it, vi } from "vitest";
 import { TiledMapHost } from "../../🟦️.tsx";
+import overlay from "../../../../🧪️tests/overlay-layout.json";
 import fixture from "../🧫️fixtures/🩹️gpu-recovery/🔣️.json";
 
 const { createMapSession } = vi.hoisted(() => ({ createMapSession: vi.fn() }));
@@ -145,6 +146,7 @@ it.each(fixture.cases)("retries the map after a $stage GPU failure", async ({ st
     await act(async () => { await vi.advanceTimersByTimeAsync(stage === "timeout" ? 1 : 100); });
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(view.getByRole("alert").textContent).toBe(unavailable);
+    expect(view.getByRole("alert").parentElement?.hasAttribute(overlay.frame)).toBe(true);
     expect(view.getByRole("alert").getAttribute("data-map-renderer-failure")).toBe(failure);
     expect(first.free).toHaveBeenCalledTimes(stage === "loader" ? 0 : 1);
     const frames = first.renderFrame.mock.calls.length;

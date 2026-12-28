@@ -250,6 +250,14 @@
       "en": "Cargo workspace membership cannot be regenerated: {count} unhealable finding(s), first: {first}",
       "de": "Die Cargo-Workspace-Mitgliedschaft lässt sich nicht regenerieren: {count} nicht heilbare Befunde, erster: {first}"
     },
+    "cargo.member-deleted-leftover": {
+      "en": "Not added to the workspace members: {path} is a leftover of a package the fleet deleted (the file is older than the delete and stays untouched on disk)",
+      "de": "Nicht in die Workspace-Mitglieder aufgenommen: {path} ist ein Rest eines Pakets, das die Flotte gelöscht hat (die Datei ist älter als die Löschung und bleibt unverändert liegen)"
+    },
+    "cargo.member-deletion-unknown": {
+      "en": "Not added to the workspace members: the replica cannot be asked whether the fleet deleted {path} ({reason}); add the member by hand if it is new",
+      "de": "Nicht in die Workspace-Mitglieder aufgenommen: Die Replik kann nicht befragt werden, ob die Flotte {path} gelöscht hat ({reason}); ein neues Paket von Hand als Mitglied eintragen"
+    },
     "cargo.membership-healed": {
       "en": "Regenerated the members of {manifest} from disk ({count} finding(s)) and refreshed its lock before queueing",
       "de": "Mitglieder von {manifest} aus dem Dateisystem neu erzeugt ({count} Befunde) und die Sperrdatei vor dem Einreihen aktualisiert"

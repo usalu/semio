@@ -1,5 +1,5 @@
-//! 🎨️ Raster editor commands of the paint and filter tools: the shared paint refusals, the session filter and the gradient and
-//! retouch strokes.
+//! 🎨️ Raster editor commands of the paint and filter tools: the shared paint refusals, the session filter with its lookup
+//! table file and the gradient and retouch strokes.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -29,6 +29,10 @@ pub mod commands {
     pub mod set_shape_kind;
     #[path = "../🔤️begin-text-edit/🦀️.rs"]
     pub mod begin_text_edit;
+    #[path = "../📥️import-cube/🦀️.rs"]
+    pub mod import_cube;
     #[path = "../🚫️cancel-text-edit/🦀️.rs"]
     pub mod cancel_text_edit;
+    #[path = "../💄️layer-style/🦀️.rs"]
+    pub mod layer_style;
 }

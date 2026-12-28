@@ -1,0 +1,20 @@
+{
+  "barWidthPx": 120,
+  "cases": [
+    {
+      "bodyWidthPx": 239,
+      "mobile": false,
+      "opens": false
+    },
+    {
+      "bodyWidthPx": 240,
+      "mobile": false,
+      "opens": true
+    },
+    {
+      "bodyWidthPx": 300,
+      "mobile": true,
+      "opens": false
+    }
+  ]
+}

@@ -14,6 +14,7 @@
 
 use semio_s_artifact_block_3d_io as io;
 use semio_s_artifact_block_3d_schema as schema;
+use semio_s_artifact_block_3d_inferences as inferences;
 use semio_s_artifact_block_3d_model::BLOCK3D_DIALECT;
 use semio_s_artifact_block_3d_editor as editor;
 use semio_s_artifact_block_3d_viewer as viewer;
@@ -28,14 +29,14 @@ fn examples() -> &'static [ExampleSource] {
 
 fn inference_descriptors() -> &'static [::semio_framework_schema_registry::ArtifactInferenceDescriptor] {
     static DESCRIPTORS: OnceLock<Vec<::semio_framework_schema_registry::ArtifactInferenceDescriptor>> = OnceLock::new();
-    DESCRIPTORS.get_or_init(|| vec![schema::inferences::block3d_artifact_inference_descriptor()]).as_slice()
+    DESCRIPTORS.get_or_init(|| vec![inferences::block3d_artifact_inference_descriptor()]).as_slice()
 }
 
 /// 🌳️ `standard "1" / subset "any"`'s complete declaration — the only subset this artifact has.
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: BLOCK3D_DIALECT,
-        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Block3dInference, _>(BLOCK3D_DIALECT.artifact_kind, schema::block3d_artifact_schema_descriptor(), inference_descriptors()),
+        schema: SchemaDeclaration::snapshot_inference::<inferences::Block3dInference, _>(BLOCK3D_DIALECT.artifact_kind, schema::block3d_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::Block3dViewer, PA>(viewer::create_block3d_viewer()),
         editor: editor_surface::<editor::Block3dPlayApp, PA>(editor::create_block3d_app()),

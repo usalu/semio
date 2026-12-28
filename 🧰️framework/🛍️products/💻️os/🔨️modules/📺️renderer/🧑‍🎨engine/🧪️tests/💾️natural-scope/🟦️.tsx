@@ -53,6 +53,7 @@ function setup(segmented = false, hostMode = true) {
     dispatch: vi.fn(),
     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
     openSecretPrompts: { request: vi.fn(async () => null) },
+    scope: { ownsPage: false },
     persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },
     openKeptDocumentRef: { current: async (..._args: unknown[]) => false },
     historyStore: { get: () => ({}) as Record<string, unknown> }, identityRef: { current: null },
@@ -86,7 +87,7 @@ function setup(segmented = false, hostMode = true) {
     showTransientNoticeRef: { current: vi.fn((_text: string, _kind: string, code: string) => { calls.push(code); }) },
   };
   selection.files = [new File(["hi"], document.name)]; selection.downloads = []; selection.segmented = []; selection.aborted = false;
-  return { core, handle, calls, worker, target, state: buildScopeState({ core } as unknown as Parameters<typeof buildScopeState>[0]) };
+  return { core, handle, calls, worker, target, state: buildScopeState({ core, currentOwner: (owner: { pluginId: string; instanceId: number }) => owner.pluginId === target.pluginId && owner.instanceId === target.instanceId } as unknown as Parameters<typeof buildScopeState>[0]) };
 }
 it("validates neutral lifecycle cases using Ajv", () => { expect(new Ajv().validate(fixture.schema, fixture.cases)).toBe(true); });
 it("keeps selected metadata and waits for archive, attachment and durable catalog before focus", async () => {
@@ -290,7 +291,7 @@ it("awaits genuine native import acknowledgment before any persistence or opened
 
 function setupSave(bound = true, segmented = false) {
   const view = setup(segmented);
-  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistence: { writable: true } };
+  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistenceBindings: [{ kind: "folder" }], persistence: { writable: true } };
   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
   else {
     view.core.sessionRef.current = view.target;

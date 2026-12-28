@@ -185,6 +185,17 @@ impl ActionArgDef {
         vec![bytes]
     }
 
+    /// 📐️ The picture bounds port: two hidden arguments on a plugin's file import command that state how large a picture it
+    /// takes at full size, `maximum_pixels` as a document holds it and `peak_bytes_per_pixel` as its program needs while it
+    /// works on it, so the shell tells an oversized picture and offers a scaled copy.
+    pub fn picture_bounds(maximum_pixels: u32, peak_bytes_per_pixel: u32) -> Vec<Self> {
+        let mut pixels = Self::with_schema("pictureMaximumPixels", LocalizedLabel::native("Picture pixel limit", "Größengrenze für Bildpixel"), ArgSchema::number(None, Some(f64::from(maximum_pixels)), None, true));
+        let mut bytes = Self::with_schema("picturePeakBytesPerPixel", LocalizedLabel::native("Working bytes per picture pixel", "Arbeitsbytes je Bildpixel"), ArgSchema::number(None, Some(f64::from(peak_bytes_per_pixel)), None, true));
+        pixels.presentation = Some(ArgPresentation::Hidden);
+        bytes.presentation = Some(ArgPresentation::Hidden);
+        vec![pixels, bytes]
+    }
+
     /// 🛬️ The file drop port: two hidden optional arguments on a plugin's file import command that let the shell hand it a
     /// file dropped onto one of the app's windows, naming the extensions or media types and the byte limit the command takes.
     pub fn file_drop(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {

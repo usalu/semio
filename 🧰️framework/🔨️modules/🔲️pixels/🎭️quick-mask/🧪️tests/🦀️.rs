@@ -14,6 +14,7 @@ fn number(value: &Value) -> u32 {
 
 fn brush(value: &Value) -> PixelAlphaBrush {
     PixelAlphaBrush {
+        pen:None,
         points: value["points"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()]).collect(),
         size: value["size"].as_f64().unwrap(),
         opacity: value["opacity"].as_f64().unwrap(),

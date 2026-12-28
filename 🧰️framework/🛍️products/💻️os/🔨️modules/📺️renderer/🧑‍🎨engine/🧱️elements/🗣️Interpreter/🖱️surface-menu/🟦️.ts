@@ -9,12 +9,15 @@ import { formatKeybindingShortcut, useUiKeybindingsByControlId, type ContextMenu
 import { isIconName } from "@semio-tech/framework/assets";
 import type { ContextMenuItemSpec, PluginContextMenuRequest } from "@semio-tech/framework";
 import { contextMenuGroupLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { wireLabel } from "../🌉️scene-host-contract/🟦️.ts";
+import { WindowInstanceIdContext, wireLabel } from "../🌉️scene-host-contract/🟦️.ts";
+import { asPersonChoice } from "../🙋️person-choice/🟦️.ts";
 
-export const ShellContextMenuFallbackContext = createContext<(() => ContextMenuItem[]) | undefined>(undefined);
+export const ShellContextMenuFallbackContext = createContext<((windowId?: string | null) => ContextMenuItem[]) | undefined>(undefined);
 
 export function useShellContextMenuFallback(): (() => ContextMenuItem[]) | undefined {
-  return useContext(ShellContextMenuFallbackContext);
+  const fallback = useContext(ShellContextMenuFallbackContext);
+  const windowId = useContext(WindowInstanceIdContext);
+  return useMemo(() => fallback && (() => fallback(windowId)), [fallback, windowId]);
 }
 
 export type SurfaceContextMenuResult = {
@@ -174,7 +177,7 @@ export function mapContextMenuSpecs(
             const clientX = event && "clientX" in event && typeof event.clientX === "number" ? event.clientX : undefined;
             const clientY = event && "clientY" in event && typeof event.clientY === "number" ? event.clientY : undefined;
             const pointArgs = (spec.action === "openVortexSuggestions" || spec.action === "openHandleSuggestions") && clientX != null && clientY != null ? { x: clientX, y: clientY } : undefined;
-            dispatch(spec.action!, { ...spec.args, ...pointArgs });
+            asPersonChoice(() => dispatch(spec.action!, { ...spec.args, ...pointArgs }));
           }
         : undefined,
       onHover: spec.hoverAction ? () => dispatch(spec.hoverAction!, spec.hoverArgs) : undefined,

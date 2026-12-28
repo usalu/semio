@@ -10,7 +10,7 @@ pub(super) fn mesh3d_component_number(label: &str) -> Option<u64> {
 
 #[derive(Clone, Copy)]
 pub(super) struct Mesh3dLayout {
-    pub(super) offsets: [usize; 14],
+    pub(super) offsets: [usize; 15],
     pub(super) total_bytes: usize,
     pub(super) page_count: u16,
 }
@@ -48,7 +48,7 @@ pub(super) struct Mesh3dOwner {
     pub(super) layout: Mesh3dLayout,
     pub(super) pages: Option<Box<[Option<Mesh3dPage>; MESH3D_OWNER_PAGE_CAPACITY]>>,
     pub(super) allocated_pages: u16,
-    pub(super) written: [u32; 14],
+    pub(super) written: [u32; 15],
     pub(super) aabb_min: [f32; 3],
     pub(super) aabb_max: [f32; 3],
     pub(super) closing: bool,
@@ -72,7 +72,7 @@ pub(super) struct Mesh3dOwner {
 
 impl Mesh3dOwner {
     pub(super) fn new(generation: u64, revision: u64, schema: Mesh3dSchema, layout: Mesh3dLayout) -> Self {
-        Self { generation, revision, schema, layout, pages: Some(Box::new(std::array::from_fn(|_| None))), allocated_pages: 0, written: [0; 14], aabb_min: [f32::INFINITY; 3], aabb_max: [f32::NEG_INFINITY; 3], closing: false, close_page: 0, component_references: None, component_retirement: None,scratch_retirement:None, component_domain: 0, component_group: 0, component_complete: true, component_credit: 0, component_fault: None, component_seen: NumericSeen::default(), component_ineligible: IneligibleGroups::default(),component_probe:None, has_topological_vertex: false, resource_claimed: false, resource_closing: false, resource_loans: 0 }
+        Self { generation, revision, schema, layout, pages: Some(Box::new(std::array::from_fn(|_| None))), allocated_pages: 0, written: [0; 15], aabb_min: [f32::INFINITY; 3], aabb_max: [f32::NEG_INFINITY; 3], closing: false, close_page: 0, component_references: None, component_retirement: None,scratch_retirement:None, component_domain: 0, component_group: 0, component_complete: true, component_credit: 0, component_fault: None, component_seen: NumericSeen::default(), component_ineligible: IneligibleGroups::default(),component_probe:None, has_topological_vertex: false, resource_claimed: false, resource_closing: false, resource_loans: 0 }
     }
 
     pub(super) fn component_header_credit(&self) -> Result<usize, Mesh3dFault> {
@@ -204,7 +204,7 @@ impl Mesh3dOwner {
         self.component_complete && self.component_fault.is_none() && self.allocated_pages == self.layout.page_count
             && self.written.iter().enumerate().all(|(index, count)| {
                 *count
-                    == self.schema.field_items([Mesh3dField::Positions, Mesh3dField::Normals, Mesh3dField::Indices, Mesh3dField::FaceIds, Mesh3dField::VertexIds, Mesh3dField::Edges, Mesh3dField::EdgeIds, Mesh3dField::Uvs, Mesh3dField::Colors,Mesh3dField::UvsMetallicRoughness,Mesh3dField::UvsNormal,Mesh3dField::UvsOcclusion,Mesh3dField::UvsEmissive,Mesh3dField::Tangents][index])
+                    == self.schema.field_items([Mesh3dField::Positions, Mesh3dField::Normals, Mesh3dField::Indices, Mesh3dField::FaceIds, Mesh3dField::VertexIds, Mesh3dField::Edges, Mesh3dField::EdgeIds, Mesh3dField::Uvs, Mesh3dField::Colors,Mesh3dField::UvsMetallicRoughness,Mesh3dField::UvsNormal,Mesh3dField::UvsOcclusion,Mesh3dField::UvsEmissive,Mesh3dField::Tangents,Mesh3dField::EdgeVertexIds][index])
             })
     }
 
@@ -247,7 +247,7 @@ impl Mesh3dOwner {
         }
         let release=if self.pages.is_some(){mesh3d_begin_capacity_byte_demand()}else{0};
         if grant.maximum_release_bytes<release{return Ok(Mesh3dOwnershipStep::default());}
-        self.pages=None;self.layout.total_bytes=0;self.layout.page_count=0;self.allocated_pages=0;self.written=[0;14];
+        self.pages=None;self.layout.total_bytes=0;self.layout.page_count=0;self.allocated_pages=0;self.written=[0;15];
         Ok(Mesh3dOwnershipStep{complete:true,progress:RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()}})
     }
 

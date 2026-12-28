@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "sparse-worksheet-lookups",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A2": "Alpha",
+            "B2": 12,
+            "A4": "alpine",
+            "B4": 34,
+            "A6": "ALPHA",
+            "B6": 56,
+            "A7": "literal*",
+            "B7": 70,
+            "A8": "literal?",
+            "B8": 80,
+            "A9": "literal~",
+            "B9": 90,
+            "A10": "München",
+            "B10": 100,
+            "D2": 1,
+            "E2": 3,
+            "G2": 9,
+            "D3": 10,
+            "E3": 30,
+            "G3": 90,
+            "J1": "=MATCH(\"aLPhA\",A1:A100000,0)",
+            "J2": "=VLOOKUP(\"ALP*\",A1:B12,2,FALSE)",
+            "J3": "=VLOOKUP(\"literal~*\",A1:B12,2,FALSE)",
+            "J4": "=VLOOKUP(\"literal~?\",A1:B12,2,FALSE)",
+            "J5": "=VLOOKUP(\"literal~~\",A1:B12,2,FALSE)",
+            "J6": "=MATCH(\"mÜNCHEN\",A1:A12,0)",
+            "J7": "=HLOOKUP(9,D2:G3,2,FALSE)",
+            "J8": "=MATCH(8,D2:G2,1)",
+            "J9": "=MATCH(\"absent\",A1:A12,0)",
+            "J10": "=_xlfn.XMATCH(\"ALP*\",A1:A12,2,-1)",
+            "J11": "=_xlfn.XLOOKUP(\"alpha\",A1:A12,B1:B12,\"missing\",0,-1)",
+            "J12": "=_xlfn.XLOOKUP(8,D2:G2,D3:G3,\"missing\",-1,2)",
+            "J13": "=\"München\"=\"MÜNCHEN\""
+          }
+        }
+      ],
+      "expected": {
+        "S!J1": 2,
+        "S!J2": 12,
+        "S!J3": 70,
+        "S!J4": 80,
+        "S!J5": 90,
+        "S!J6": 10,
+        "S!J7": 90,
+        "S!J8": 2,
+        "S!J9": {
+          "error": "#N/A"
+        },
+        "S!J10": 6,
+        "S!J11": 56,
+        "S!J12": 30,
+        "S!J13": true
+      }
+    }
+  ]
+}

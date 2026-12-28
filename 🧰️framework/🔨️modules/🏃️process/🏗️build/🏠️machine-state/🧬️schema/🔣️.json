@@ -12,6 +12,8 @@
         ],
         "shared": {
     "liveRootEnvironment": "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
+    "rootEnvironments": ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"],
+    "receipt": {"environment": "SEMIO_SOURCE_SNAPSHOT_RECEIPT", "suffix": ".receipt.json"},
     "prefixes": [".cache/b/l", ".cache/b/c", ".cache/b/r", ".cache/b/t", ".cache/b/d", ".cache/b/p"]
   },
   "maximumDirectoryCharacters": 120,
@@ -28,8 +30,10 @@
     },
     "Texts": {
       "const": {
-        "en": {"readOnly": "The cache image of partition {partition} is attached read-only at {mount}; detaching it and attaching it read-write first.", "attaching": "The cache image of partition {partition} is not attached; attaching it at {mount} first.", "stranded": "The mount point of partition {partition} has no cache image to mount; its content moved to {stranded} and the partition is born anew.", "ignored": "The machine state directory {value} is ignored: it must be an absolute path of at most {maximum} characters."},
-        "de": {"readOnly": "Das Cache-Abbild der Partition {partition} ist unter {mount} schreibgeschützt angehängt; es wird zuerst abgehängt und beschreibbar angehängt.", "attaching": "Das Cache-Abbild der Partition {partition} ist nicht eingehängt; es wird zuerst unter {mount} eingehängt.", "stranded": "Der Einhängepunkt der Partition {partition} hat kein Cache-Abbild zum Einhängen; sein Inhalt wurde nach {stranded} verschoben und die Partition wird neu geboren.", "ignored": "Das Maschinenzustandsverzeichnis {value} wird ignoriert: es muss ein absoluter Pfad mit höchstens {maximum} Zeichen sein."}
+        "en": {"readOnly": "The cache image of partition {partition} is attached read-only at {mount}; detaching it and attaching it read-write first.", "attaching": "The cache image of partition {partition} is not attached; attaching it at {mount} first.", "stranded": "The mount point of partition {partition} has no cache image to mount; its content moved to {stranded} and the partition is born anew.", "unnamed": "This process runs on a source snapshot of {live} but names neither the snapshot nor its workspace, so it cannot tell whether {root} shares the machine-wide state of the live tree; nothing was opened. Start it with SEMIO_WORKSPACE_ROOT or the snapshot receipt.",
+          "ignored": "The machine state directory {value} is ignored: it must be an absolute path of at most {maximum} characters."},
+        "de": {"readOnly": "Das Cache-Abbild der Partition {partition} ist unter {mount} schreibgeschützt angehängt; es wird zuerst abgehängt und beschreibbar angehängt.", "attaching": "Das Cache-Abbild der Partition {partition} ist nicht eingehängt; es wird zuerst unter {mount} eingehängt.", "stranded": "Der Einhängepunkt der Partition {partition} hat kein Cache-Abbild zum Einhängen; sein Inhalt wurde nach {stranded} verschoben und die Partition wird neu geboren.", "unnamed": "Dieser Prozess läuft auf einem Quellschnitt von {live}, nennt aber weder den Schnitt noch seinen Arbeitsbereich; er kann daher nicht sagen, ob {root} den maschinenweiten Zustand des Live-Baums teilt; nichts wurde geöffnet. Mit SEMIO_WORKSPACE_ROOT oder dem Beleg des Schnitts starten.",
+          "ignored": "Das Maschinenzustandsverzeichnis {value} wird ignoriert: es muss ein absoluter Pfad mit höchstens {maximum} Zeichen sein."}
       }
     },
     "Placement": {

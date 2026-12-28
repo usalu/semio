@@ -20,6 +20,9 @@ name = "retirement_law"
 path = "../../🧪️tests/⚖️retirement-law/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-block-3d-mut-representations = { workspace = true }
+semio-s-plugin-block-hubs = { path = "../../../../../../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep"] }
+semio-s-artifact-stdio-semio-kit-member = { workspace = true }
 semio-s-plugin-block-exchange = { workspace = true }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 pack = { workspace = true }
@@ -53,6 +56,7 @@ semio-framework-async = { path = "../../../../../../../../../../../../🧰️fra
 semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
@@ -63,6 +67,5 @@ serde_json = { workspace = true }
 semio-framework-test-typed-input-law = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/⚖️typed-input-law/📦️packages/🦀️rust" }
 semio-s-artifact-block-3d-mut-meta = { workspace = true }
 semio-s-artifact-block-3d-mut-object-kind = { workspace = true }
-semio-s-artifact-block-3d-mut-representations = { workspace = true }
 semio-s-artifact-block-3d-mut-vortices = { workspace = true }
 semio-s-artifact-stdio-semio-kit = { workspace = true }

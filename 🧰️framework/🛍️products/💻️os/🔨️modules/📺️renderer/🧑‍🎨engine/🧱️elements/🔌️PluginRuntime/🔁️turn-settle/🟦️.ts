@@ -28,9 +28,9 @@ import { retainTurnPresence } from "../🖼️surface-refresh/🟦️.ts";
 //#region 🔖️plugin-runtime
 //#region 🔖️ActorAdapter
 //#region 🔖️GenericThunkQueue
-/** 🎚 Catalog mesh registration is Background so reserved/user verbs stay Interactive and are not starved. */
+/** 🎚 Catalog installation uses background ingress so user actions retain their interactive lane. */
 export function commandIngressLaneForActionV1(actionId: string): "Interactive" | "Background" {
-  return actionId === "registerBrushMesh" ? "Background" : "Interactive";
+  return actionId === "registerBrushMesh" || actionId === "installWorkshopCatalog" ? "Background" : "Interactive";
 }
 
 /** 🏷️ A command waiter hangs forever when the outcome has no in_reply_to matching its seq. */

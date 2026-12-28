@@ -696,6 +696,156 @@
     "firstError": "error: DEEP-CAUSE task",
     "stoppedBy": null
    }
+  },
+  {
+   "name": "g1-m21 R26: the repeated failure of the resident service is the cause, not the planning snapshot notice after it",
+   "input": {
+    "lines": [
+     "The resident service met the same unexpected failure 50 times in a row (reference 07c1ef36): Error: Bound retired graph namespace changed",
+     "  at retirementCatalog (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️",
+     "  at captureClosureProof (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/�",
+     "  at retireOptionalGroupsHeadroomV1 (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾",
+     "  at retireOptionalGroupsAndSelectionsV1 (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headro",
+     "  at retireBuildGraphOptionalGroupsHeadroomV1 (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️h",
+     "  at retireOptionalGraphHeadroomV1 (semio-source:/w/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🟨️.mjs:219:24); it is deterministic and trying again does not help, the code or the install on this machine has to change first; the details under that reference are in the service log /w/.cache/f/host-log/host-9813c216ff",
+     "The graph used a planning snapshot. During the run, 10 of its 207670 files changed in the live checkout, starting with ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️wasm/🌉️bridge/🦀️.rs. The command ran in the live checkout.",
+     "Run 20261226T062956460Z-39507-sgebnr ended with exit code 1: output and log in /w/.cache/f/runs/20261226T062956460Z-39507-sgebnr / Lauf 20261226T062956460Z-39507-sgebnr endete mit Exit-Code 1: Ausgabe und Protokoll in /w/.cache/f/runs/20261226T062956460Z-39507-sgebnr"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 277
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Bound retired graph namespace changed",
+    "exitCode": 1,
+    "signal": null,
+    "stoppedBy": null,
+    "summary": "Bound retired graph namespace changed",
+    "en": "Bound retired graph namespace changed (exit 1)",
+    "de": "Bound retired graph namespace changed (Exit 1)"
+   }
+  },
+  {
+   "name": "g1-m07 2026-12-27: the project graph error is the cause, without the machine's source root, not the planning snapshot notice",
+   "input": {
+    "lines": [
+     "The project graph could not be read: the source /Users/ueli/.l/3f08/s/repo-2/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts of its owner cannot be loaded (Cannot find module '/Users/ueli/.l/3f08/s/repo-2/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/🎫️generation/🟦️.ts'). Only this owner is affected; it is read again as soon as the file changes.",
+     "The graph used a planning snapshot. During the run, 6 of its 208205 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 75,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 100
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "The project graph could not be read: the source 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts of its owner cannot be loaded",
+    "summary": "The project graph could not be read: the source 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts of its owner cannot be loaded",
+    "en": "The project graph could not be read: the source 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts of its owner cannot be loaded (exit 75)",
+    "de": "The project graph could not be read: the source 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts of its owner cannot be loaded (Exit 75)"
+   }
+  },
+  {
+   "name": "g1-m21 2026-12-27: an unfundable plan is named by its code, without reference",
+   "input": {
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "The resident service met an unexpected failure (reference ab918fa7): Error [plan-grant-unfundable]: The plan cannot continue: the slice load is not measured yet and the host capacity broker cannot fund it now (capacity wait expired); free memory on this machine or run it where more memory is available, then try again.",
+     "The graph used a planning snapshot. During the run, 6 of its 208205 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 100
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "plan-grant-unfundable: The plan cannot continue",
+    "summary": "plan-grant-unfundable: The plan cannot continue",
+    "en": "plan-grant-unfundable: The plan cannot continue (exit 1)",
+    "de": "plan-grant-unfundable: The plan cannot continue (Exit 1)"
+   }
+  },
+  {
+   "name": "g1-m15 2026-12-27: the repeated fault of the resident service carries no count and no reference",
+   "input": {
+    "lines": [
+     "The resident service met the same unexpected failure 4 times in a row (reference 1c8891cc): Error: Exact captured closure worker readiness required",
+     "The graph used a planning snapshot. During the run, 6 of its 208205 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 100
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Exact captured closure worker readiness required",
+    "summary": "Exact captured closure worker readiness required",
+    "en": "Exact captured closure worker readiness required (exit 1)",
+    "de": "Exact captured closure worker readiness required (Exit 1)"
+   }
+  },
+  {
+   "name": "g1-m15 2026-12-27: a run stopped after a preemption waits under one stable key",
+   "input": {
+    "lines": [
+     "[capacity] the build grant was cancelled after 29 s because a request of class interactive waited for its memory while it ran as speculative work (graph-plan): it releases its memory in 30 s and its finished units stay cached, so run the same command again and it continues where it stopped",
+     "[watchdog] Process 11560 received SIGTERM. Sender unknown.",
+     "SIGTERM received: the running work is cancelled and its leases are released; this process exits after 10 s at the latest.",
+     "Cancelled (SIGTERM); leases released.",
+     "The graph used a planning snapshot. During the run, 6 of its 208205 files changed in the live checkout, starting with Cargo.lock. The command ran in the live checkout."
+    ],
+    "exit": 143,
+    "signal": null,
+    "outcome": "stage-timeout",
+    "seconds": 100,
+    "stopReason": "timeout"
+   },
+   "expected": {
+    "kind": "timeout",
+    "firstError": null,
+    "summary": "Stopped by the deadline while waiting: [capacity] preempted: a speculative grant was taken back"
+   }
+  },
+  {
+   "name": "g1-m07 2026-12-27: stopped while waiting for host capacity",
+   "input": {
+    "lines": [
+     "Waiting for host capacity before starting (no runtime is running for this request yet)"
+    ],
+    "exit": 130,
+    "signal": null,
+    "outcome": "stalled",
+    "seconds": 646,
+    "stopReason": "stall",
+    "sender": "supervisor"
+   },
+   "expected": {
+    "kind": "stalled",
+    "firstError": null,
+    "summary": "Stopped by the supervisor while waiting: Waiting for host capacity before starting"
+   }
+  },
+  {
+   "name": "a German planning snapshot notice alone is no cause",
+   "input": {
+    "lines": [
+     "working",
+     "Der Projektgraph nutzte eine Quelltext-Momentaufnahme. Während des Laufs gab es in der Arbeitskopie Änderungen an 6 der 208205 Dateien, zuerst an Cargo.lock. Der Befehl lief in der Arbeitskopie."
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 100
+   },
+   "expected": {
+    "kind": "exit",
+    "firstError": null,
+    "summary": "Ended with exit 1 after: working"
+   }
   }
  ],
  "pairs": [

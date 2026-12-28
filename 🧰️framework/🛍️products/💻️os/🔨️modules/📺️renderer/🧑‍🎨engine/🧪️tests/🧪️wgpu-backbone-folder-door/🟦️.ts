@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { backboneFolderHop, createWgpuPageHostIo } from "@semio-tech/framework-renderer-wgpu/host-io";
 
 /** 🗃️ The PAGE half of the browser wgpu shell's folder door, over the language-neutral corpus
@@ -57,5 +57,29 @@ describe("wgpu backbone folder door", () => {
     const door = createWgpuPageHostIo();
     const answer = JSON.parse(await door(JSON.stringify({ op: "backbone-folder", verb: "write", uri: "folder:///x", documentId: "d" }), null)) as { readonly error?: string };
     expect(answer.error).toBe("backbone-folder: a write carries no archive");
+  });
+
+  it("cancels the live folder fetch when the requesting worker retires the read", async () => {
+    const controller = new AbortController();
+    const reason = new Error("linked artifact request retired");
+    let fetchSignal: AbortSignal | undefined;
+    let finishFetch: (() => void) | undefined;
+    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      fetchSignal = init?.signal ?? undefined;
+      fetchSignal?.addEventListener("abort", () => reject(fetchSignal?.reason), { once: true });
+      finishFetch = () => resolve(new Response(null, { status: 204 }));
+    }));
+    vi.stubGlobal("fetch", fetchImpl);
+    try {
+      const row = corpus.requests.find((request) => request.fetch.method === "GET")!;
+      const pending = createWgpuPageHostIo()(JSON.stringify(row.json), null, controller.signal);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      controller.abort(reason);
+      finishFetch?.();
+      expect(JSON.parse(await pending)).toEqual({ error: reason.message });
+      expect(fetchSignal?.aborted).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

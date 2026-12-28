@@ -1,7 +1,7 @@
 {
   "carriers": [
     { "id": "react", "fields": ["backboneWorkerFactory", "documentServices", "hostPorts"] },
-    { "id": "wgpu", "fields": ["rendererWasmUrl", "frameWorkerUrl", "suppressAutoIntroduction", "signal", "onProgress"] }
+    { "id": "wgpu", "fields": ["rendererWasmUrl", "frameWorkerUrl", "pageBindings", "suppressAutoIntroduction", "signal", "onProgress"] }
   ],
   "locales": [
     { "requested": "en-US", "expected": "en" },

@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "text": "",
+      "records": [],
+      "lineEnding": "lf",
+      "trailingNewline": false,
+      "oracle": true
+    },
+    {
+      "name": "single newline",
+      "text": "\n",
+      "records": [],
+      "lineEnding": "lf",
+      "trailingNewline": true,
+      "oracle": false
+    },
+    {
+      "name": "blank rows",
+      "text": "\n\n",
+      "records": [
+        [
+          ""
+        ],
+        [
+          ""
+        ]
+      ],
+      "lineEnding": "lf",
+      "trailingNewline": true,
+      "oracle": false
+    },
+    {
+      "name": "tab and trailing cells",
+      "text": "a\t\t雪\nB\t\n",
+      "records": [
+        [
+          "a",
+          "",
+          "雪"
+        ],
+        [
+          "B",
+          ""
+        ]
+      ],
+      "lineEnding": "lf",
+      "trailingNewline": true,
+      "oracle": true
+    },
+    {
+      "name": "BOM and whitespace retained",
+      "text": "﻿ name \t雪\n  \t\tend",
+      "records": [
+        [
+          "﻿ name ",
+          "雪"
+        ],
+        [
+          "  ",
+          "",
+          "end"
+        ]
+      ],
+      "lineEnding": "lf",
+      "trailingNewline": false,
+      "oracle": true
+    },
+    {
+      "name": "CRLF overrides earlier LF",
+      "text": "a\tb\nc\td\r\ne\tf",
+      "records": [
+        [
+          "a",
+          "b\nc",
+          "d"
+        ],
+        [
+          "e",
+          "f"
+        ]
+      ],
+      "lineEnding": "crlf",
+      "trailingNewline": false,
+      "oracle": false
+    },
+    {
+      "name": "CRLF and isolated CR",
+      "text": "a\rX\tZ\r\nb\r\r\n",
+      "records": [
+        [
+          "a\rX",
+          "Z"
+        ],
+        [
+          "b\r"
+        ]
+      ],
+      "lineEnding": "crlf",
+      "trailingNewline": true,
+      "oracle": false
+    },
+    {
+      "name": "unescaped quote is literal",
+      "text": "a\t\"b\"",
+      "records": [
+        [
+          "a",
+          "\"b\""
+        ]
+      ],
+      "lineEnding": "lf",
+      "trailingNewline": false,
+      "oracle": false
+    },
+    {
+      "name": "only CRLF",
+      "text": "\r\n",
+      "records": [],
+      "lineEnding": "crlf",
+      "trailingNewline": true,
+      "oracle": false
+    }
+  ],
+  "budgets": [
+    1,
+    2,
+    3,
+    7,
+    64
+  ]
+}

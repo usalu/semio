@@ -842,7 +842,6 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .utility(drawing_utility("shapeArc", LocalizedLabel::native("Arc", "Bogen"), "arc", None, UtilityCategory::Utilities))
             .utility(drawing_utility("shapeSpiral", LocalizedLabel::native("Spiral", "Spirale"), "spiral", None, UtilityCategory::Utilities))
             .utility(UtilityDefinition { keys: Some("i".into()), ..drawing_utility("eyedropper", LocalizedLabel::native("Eyedropper", "Pipette"), "pipette", None, UtilityCategory::Utilities) })
-            .utility(drawing_utility("booleanCombine", LocalizedLabel::native("Boolean", "Boolesch"), "combine", Some("Combine"), UtilityCategory::Utilities))
             .utility(drawing_utility("trace", LocalizedLabel::native("Trace", "Nachzeichnen"), "scan-line", Some("Combine"), UtilityCategory::Utilities))
             .utility(drawing_utility("transformMove", LocalizedLabel::native("Pan", "Verschieben"), "move", Some("View"), UtilityCategory::Utilities))
             .utility_group("Select", LocalizedLabel::native("Select", "Auswählen"))
@@ -851,7 +850,7 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .window_kind_utilities(DRAWING_PLAY_WINDOW_CANVAS, vec![
                 "selectDirect".into(), "selectLasso".into(), "editNodes".into(),
                 "pen".into(), "pencil".into(), "brush".into(), "eraser".into(), "text".into(), "shapeRect".into(), "shapeRoundedRect".into(), "shapeEllipse".into(), "shapeLine".into(), "shapePolygon".into(), "shapeRegularPolygon".into(), "shapeStar".into(), "shapeArc".into(), "shapeSpiral".into(), "eyedropper".into(),
-                "booleanCombine".into(), "trace".into(), "transformMove".into(),
+                "trace".into(), "transformMove".into(),
             ])
             .window_kind_initial_utility(DRAWING_PLAY_WINDOW_CANVAS, "selectDirect")
             .interaction(InteractionDefinition {
@@ -908,6 +907,10 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .keybinding_with_args("mod+[", "editSelection", drawing_operation_args("sendBackward"))
             .keybinding_with_args("mod+shift+]", "editSelection", drawing_operation_args("bringToFront"))
             .keybinding_with_args("mod+shift+[", "editSelection", drawing_operation_args("sendToBack"))
+            .keybinding_with_args("mod+alt+arrowup", "editSelection", drawing_operation_args("bringForward"))
+            .keybinding_with_args("mod+alt+arrowdown", "editSelection", drawing_operation_args("sendBackward"))
+            .keybinding_with_args("mod+alt+shift+arrowup", "editSelection", drawing_operation_args("bringToFront"))
+            .keybinding_with_args("mod+alt+shift+arrowdown", "editSelection", drawing_operation_args("sendToBack"))
             .keybinding_with_args("shift+h", "editSelection", drawing_operation_args("flipHorizontal"))
             .keybinding_with_args("shift+v", "editSelection", drawing_operation_args("flipVertical"))
             .keybinding_with_args("mod+shift+l", "editSelection", drawing_operation_args("lock"))

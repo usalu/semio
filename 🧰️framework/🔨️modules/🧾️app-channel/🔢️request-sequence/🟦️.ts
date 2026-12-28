@@ -1,6 +1,7 @@
 /** 🔢️ App channel request sequence: the channel version admission, the handle port, local interaction query ownership, transaction replies and the request sequence. */
 
-import type { Fault, PluginWasmHandle } from "@semio-tech/framework";
+import type { Fault } from "../../🎠️kernel/🚨️fault/🟦️.ts";
+import type { PluginWasmHandle } from "../../🎠️kernel/🪝️plugin-wasm-handle/🟦️.ts";
 import type { LocalInteractionIdentity, LocalInteractionPage, LocalInteractionQueryToken } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { localInteractionIdentityEquals } from "../../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import { type AppCommandValue, type AppFrameValue } from "../../🪢️wire-contracts/🟦️.ts";

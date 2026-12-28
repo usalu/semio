@@ -15,18 +15,24 @@ pub struct TableBuilder {
     actions_label: Option<crate::Label>,
     pub(super) window: Option<crate::TreeWindow>,
     column_window: Option<crate::TreeWindow>,
+    frozen_rows: Option<u32>,
+    frozen_columns: Option<u32>,
     interaction_domain: Option<crate::UiText>,
     granularity: Option<crate::UiText>,
+    row_headers: Option<bool>,
 }
 
 /// 🏓️ A table named `label` whose header reads `columns`. Its accessible name defaults to `label`.
 pub fn table(label: crate::Label, columns: crate::UiFixedList<crate::Label>) -> TableBuilder {
     let mut base = NodeBase::stack(crate::Axis::Vertical);
     base.accessibility.label = Some(label.clone());
-    TableBuilder { base, label, columns, row_label: None, column_label: None, actions_label: None, window: None, column_window: None, interaction_domain: None, granularity: None }
+    TableBuilder { base, label, columns, row_label: None, column_label: None, actions_label: None, window: None, column_window: None, frozen_rows: None, frozen_columns: None, interaction_domain: None, granularity: None, row_headers: None }
 }
 
 impl TableBuilder {
+    /// 🏷️ Reserves the row-header track.
+    pub fn row_headers(mut self) -> Self { self.row_headers = Some(true); self }
+
     /// ↕️ Names the row and column domains for range status and navigation.
     pub fn axis_labels(mut self, row_label: crate::Label, column_label: crate::Label) -> Self {
         self.row_label = Some(row_label);
@@ -51,6 +57,13 @@ impl TableBuilder {
     pub fn interaction_domain(mut self, domain: crate::UiText, granularity: crate::UiText) -> Self {
         self.interaction_domain = Some(domain);
         self.granularity = Some(granularity);
+        self
+    }
+
+    /// 🧊️ Marks leading fixed rows and columns in the materialized table.
+    pub fn frozen_bands(mut self, rows: u32, columns: u32) -> Self {
+        self.frozen_rows = Some(rows);
+        self.frozen_columns = Some(columns);
         self
     }
 
@@ -83,8 +96,12 @@ impl From<TableBuilder> for BuiltNode {
                 actions_label: builder.actions_label,
                 window: builder.window,
                 column_window: builder.column_window,
+                frozen_rows: builder.frozen_rows,
+                frozen_columns: builder.frozen_columns,
+                keyboard_end: None,
                 interaction_domain: builder.interaction_domain,
                 granularity: builder.granularity,
+                row_headers: builder.row_headers,
             }),
         )
     }
@@ -98,14 +115,18 @@ pub struct TableRowBuilder {
     pub(super) row_actions: crate::UiFixedList<crate::RowAction>,
     pub(super) target: Option<crate::RowTarget>,
     cell_ids: crate::UiFixedList<crate::UiText>,
+    header: Option<crate::Label>,
 }
 
 /// 📋️ A table row reading `cells`, positional to its table's columns.
 pub fn table_row(cells: crate::UiFixedList<crate::UiText>) -> TableRowBuilder {
-    TableRowBuilder { base: NodeBase::stack(crate::Axis::Horizontal), cells, row_actions: crate::UiFixedList::default(), target: None, cell_ids: crate::UiFixedList::default() }
+    TableRowBuilder { base: NodeBase::stack(crate::Axis::Horizontal), cells, row_actions: crate::UiFixedList::default(), target: None, cell_ids: crate::UiFixedList::default(), header: None }
 }
 
 impl TableRowBuilder {
+    /// 🏷️ Sets the authored row identity.
+    pub fn header(mut self, header: crate::Label) -> Self { self.header = Some(header); self }
+
     /// ➕️ Appends one row action — a verb on the row's [`crate::RowTarget`].
     #[expect(clippy::result_large_err, reason = "A full row-action list returns its builder and original action owner for caller-directed retirement.")]
     pub fn try_row_action(mut self, row_action: crate::RowAction) -> Result<Self, (Self, crate::RowAction)> {
@@ -138,7 +159,7 @@ impl HasChildren for TableRowBuilder {}
 
 impl From<TableRowBuilder> for BuiltNode {
     fn from(builder: TableRowBuilder) -> Self {
-        assemble(builder.base, crate::Component::TableRow(crate::TableRowProps { cells: builder.cells, row_actions: builder.row_actions, target: builder.target, cell_ids: builder.cell_ids }))
+        assemble(builder.base, crate::Component::TableRow(crate::TableRowProps { cells: builder.cells, row_actions: builder.row_actions, target: builder.target, cell_ids: builder.cell_ids, header: builder.header }))
     }
 }
 //#endregion 📊️Table

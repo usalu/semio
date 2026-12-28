@@ -1,0 +1,10 @@
+{
+  "schema": "s.stdio.semio@v1/brep",
+  "sourceId": "cad-source-revision-2",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "packPath": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio",
+  "packSha256": "192f9299c12ca86bae4c4c86e6af88a3f23621d190c52cc7fdf028a5b4228d14",
+  "maxPackBytes": 4096,
+  "maxCarrierBytes": 5133
+}

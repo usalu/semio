@@ -11,7 +11,7 @@ SITE = Path(__file__).resolve().parents[1]
 
 class AssemblyTests(unittest.TestCase):
     def setUp(self):
-        generated = SITE / "🗑️generated"
+        generated = SITE.parent / "🗑️generated" / "site"
         generated.mkdir(exist_ok=True)
         directory = tempfile.TemporaryDirectory(dir=generated)
         self.addCleanup(directory.cleanup)

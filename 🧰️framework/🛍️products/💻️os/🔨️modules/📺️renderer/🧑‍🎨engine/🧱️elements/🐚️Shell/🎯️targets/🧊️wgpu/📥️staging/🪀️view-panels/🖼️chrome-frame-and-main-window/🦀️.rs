@@ -695,7 +695,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     let canvas = self.as_session().canvas_rect(theme);
                     draw.push_solid([canvas.x, canvas.y, canvas.w, canvas.h], theme.background);
                 }
-                cursor.rect = Some(bounds.inset(theme.panel_inset));
+                cursor.rect = Some(bounds);
                 cursor.phase = 1;
             }
             1 => {

@@ -27,7 +27,7 @@ fn tab_walks_the_chrome_ring_and_enter_presses_the_focused_control() {
     register_fixture_hits(&fixture, &mut input);
     PanelsViewCtx::of(&mut shell).publish_retained_hit_registry(&mut input);
     let published: Vec<String> = fixture["controls"].as_array().unwrap().iter().map(|control| control["controlId"].as_str().unwrap().to_string()).collect();
-    let ring: Vec<String> = shell.dock.keyboard_ring(&shell.chrome).into_iter().filter_map(|stop| match stop { ShellKeyboardStop::Chrome(key) => Some(key), ShellKeyboardStop::Window(..) => None }).collect();
+    let ring: Vec<String> = shell.dock.keyboard_ring(&shell.chrome, |_, _| semio_renderer_wgpu_shell_dock::KeyboardPlace::Navbar, &[], |_| false).into_iter().filter_map(|stop| match stop { ShellKeyboardStop::Chrome(key) => Some(key), _ => None }).collect();
     assert_eq!(ring, published, "the ring is the chrome's focusable controls in publication order");
     for step in fixture["steps"].as_array().unwrap() {
         let (action, shift) = match step["key"].as_str().unwrap() {
@@ -97,3 +97,43 @@ fn a_painted_navbar_hands_the_platform_a_named_tree() {
     assert_eq!(census.unknown_roles, Vec::<String>::new(), "every node has a role the platform knows");
 }
 
+/// 🗺️ The area order of the shared table is React's document order: navbar, each panel's tabs and body, each window's
+/// controls, frame stop and surfaces, footer; a surface without a Tab stop is skipped.
+#[test]
+fn the_ring_walks_navbar_panels_windows_and_footer_in_the_shared_order() {
+    use semio_renderer_wgpu_shell_dock::KeyboardPlace;
+    let law: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json")).expect("keyboard areas fixture");
+    let shell = &law["shell"];
+    let strings = |value: &Value| value.as_array().expect("names").iter().map(|name| name.as_str().expect("name").to_string()).collect::<Vec<_>>();
+    let surface_id = |name: &str| match name.split_once(':') {
+        Some((window, "content")) => window.to_string(),
+        Some((window, "measures")) => semio_renderer_wgpu_shell_chrome_state::window_measures_surface_id(window),
+        Some((window, "actions")) => semio_renderer_wgpu_shell_chrome_state::window_actions_surface_id(window),
+        _ => name.to_string(),
+    };
+    let anchors = shell["anchors"].as_array().expect("anchors");
+    let windows = shell["windows"].as_array().expect("windows");
+    let mut chrome: Vec<(KeyboardPlace, String)> = strings(&shell["footer"]).into_iter().map(|key| (KeyboardPlace::Footer, key)).collect();
+    for window in windows {
+        chrome.extend(strings(&window["chrome"]).into_iter().map(|key| (KeyboardPlace::Window(window["id"].as_str().expect("id").to_string()), key)));
+    }
+    let mut panels = Vec::new();
+    for entry in anchors {
+        let anchor = PanelAnchor::ALL[entry["anchor"].as_u64().expect("anchor") as usize];
+        chrome.extend(strings(&entry["tabs"]).into_iter().map(|key| (KeyboardPlace::Panel(anchor), key)));
+        panels.push((Some(anchor), entry["surface"].as_str().expect("surface").to_string()));
+    }
+    chrome.extend(strings(&shell["navbar"]).into_iter().map(|key| (KeyboardPlace::Navbar, key)));
+    let stops: Vec<String> = strings(&shell["tabStops"]).iter().map(|name| surface_id(name)).collect();
+    let dock: Vec<(Vec<usize>, String)> = windows.iter().enumerate().map(|(index, window)| (vec![index], window["id"].as_str().expect("id").to_string())).collect();
+    let ring = semio_renderer_wgpu_shell_dock::keyboard_stop_order(&chrome, &panels, &dock, |surface| stops.iter().any(|stop| stop == surface));
+    let expected: Vec<ShellKeyboardStop> = strings(&shell["order"]).iter().map(|stop| {
+        let (kind, name) = stop.split_once(':').expect("kind");
+        match kind {
+            "chrome" => ShellKeyboardStop::Chrome(name.to_string()),
+            "window" => ShellKeyboardStop::Window(dock.iter().find(|(_, id)| id == name).expect("window").0.clone(), name.to_string()),
+            _ => ShellKeyboardStop::Surface(surface_id(name)),
+        }
+    }).collect();
+    assert_eq!(ring, expected);
+}

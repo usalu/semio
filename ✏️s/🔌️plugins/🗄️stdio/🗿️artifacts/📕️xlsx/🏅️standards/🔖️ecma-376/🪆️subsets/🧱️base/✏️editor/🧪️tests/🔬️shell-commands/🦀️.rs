@@ -235,7 +235,7 @@ fn command_wire(owner: &semio_framework::manifest::CommandOwnerAddress, command_
 enum Route { Palette, Press }
 
 /// 🧪️ Runs one array formula (a command that settles in a handful of turns) and then every worksheet lifecycle command through `route` on a freshly opened instance with all declared windows mounted, asserting after each that the workbook shows the change; `grant` narrows every turn to the per-turn grant a host issues.
-async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGrant>) -> Vec<(&'static str, usize)> {
+async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGrant>) -> Vec<(String, usize)> {
     use semio_framework_value::DslValue;
     let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
     let _arena = laws::FixtureUiArena::admit();
@@ -260,17 +260,13 @@ async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGr
     let view = window_view(&windows, &navigator, &mode);
     let owner = semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "stdio".into(), app_id: app_id.clone() };
     assert_eq!(sheet_names(&runtime, instance), ["Sheet1"]);
-    let steps: [(&str, serde_json::Value, &[&str]); 6] = [
-        ("create-array-formula", serde_json::json!({ "sheetName": "Sheet1", "range": "B2:B4", "value": "=1" }), &["Sheet1"]),
-        ("add-worksheet", serde_json::json!({ "name": "Sheet2" }), &["Sheet1", "Sheet2"]),
-        ("rename-worksheet", serde_json::json!({ "name": "Sheet2", "value": "Totals" }), &["Sheet1", "Totals"]),
-        ("add-worksheet", serde_json::json!({ "name": "Sheet3" }), &["Sheet1", "Totals", "Sheet3"]),
-        ("move-worksheet", serde_json::json!({ "name": "Sheet3", "position": 1 }), &["Sheet3", "Sheet1", "Totals"]),
-        ("remove-worksheet", serde_json::json!({ "name": "Totals" }), &["Sheet3", "Sheet1"]),
-    ];
+    let steps: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-lifecycle-focus.json")).unwrap();
     let mut seq = 700;
     let mut spent = Vec::new();
-    for (command_id, arguments, expected) in steps {
+    for step in &steps {
+        let command_id = step["action"].as_str().unwrap();
+        let arguments = step["args"].clone();
+        let expected: Vec<_> = step["sheets"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
         seq += 1;
         let turns = match route {
             Route::Press if command_id != "create-array-formula" => shell_intent(&mut shell, &runtime, turn_state.as_ref(), &mut scope, &navigator, XLSX_CONTROLLER_ID, command_id, arguments, seq).await,
@@ -288,7 +284,18 @@ async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGr
             assert_eq!(values, [(2, 1, formula), (3, 1, number.clone()), (4, 1, number)], "the shell committed the full array");
         }
         assert_eq!(sheet_names(&runtime, instance), expected, "{command_id} after {turns} turns");
-        spent.push((command_id, turns));
+        if let Some(expected_active) = step["active"].as_str() {
+            use semio_s_artifact_stdio_xlsx_base::worksheet_pin::SHEETS_DOMAIN;
+            use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+            host(&runtime, instance, |app| {
+                let snapshot = app.snapshot().unwrap();
+                let index = project_worksheet_index(&snapshot).unwrap();
+                let expected_id = &index.iter().find(|(_, title)| title == expected_active).unwrap().0;
+                let state = app.interaction.test_interaction_selection_snapshot(&app.stores);
+                assert_eq!(state.selection(SHEETS_DOMAIN).ids.as_slice(), std::slice::from_ref(expected_id), "{command_id} selects {expected_active}");
+            });
+        }
+        spent.push((command_id.into(), turns));
     }
     fuel.settle(scope.cx());
     shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime, None).await;
@@ -304,7 +311,7 @@ async fn worksheet_lifecycle_commands_from_the_palette_settle_through_the_shell_
 async fn worksheet_lifecycle_commands_pressed_on_the_navigator_settle_through_the_shell_driven_pump() { run_lifecycle(Route::Press, None).await; }
 
 /// 🧵️ Runs one lifecycle on a thread of its own (the fixture arena and caller state are thread-local) and answers the turns each command took.
-fn lifecycle_on_own_thread(route: Route) -> Vec<(&'static str, usize)> {
+fn lifecycle_on_own_thread(route: Route) -> Vec<(String, usize)> {
     struct Noop;
     impl std::task::Wake for Noop { fn wake(self: std::sync::Arc<Self>) {} }
     std::thread::Builder::new().stack_size(64 << 20).spawn(move || {
@@ -320,7 +327,7 @@ fn lifecycle_on_own_thread(route: Route) -> Vec<(&'static str, usize)> {
 fn a_pressed_navigator_control_settles_in_about_the_turns_of_the_palette_command() {
     let palette = lifecycle_on_own_thread(Route::Palette);
     let press = lifecycle_on_own_thread(Route::Press);
-    for ((command, palette_turns), (_, press_turns)) in palette.iter().zip(press.iter()).filter(|((command, _), _)| *command != "create-array-formula") {
+    for ((command, palette_turns), (_, press_turns)) in palette.iter().zip(press.iter()).filter(|((command, _), _)| command.as_str() != "create-array-formula") {
         assert!(*press_turns <= 2 * *palette_turns + 3, "{command}: the press took {press_turns} turns against {palette_turns} from the palette");
     }
 }

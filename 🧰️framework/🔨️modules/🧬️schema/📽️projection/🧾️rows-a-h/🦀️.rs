@@ -74,6 +74,8 @@ label: unknown, kind: ActionKind, iconId: IconName,
  * 📝️ Typed argument declarations. Empty (the common case) = a no-argument action.
  */
 args: Array<ActionArgDef>, staging?: StagedActionDefinition, keys?: string, inPalette: boolean, category?: string,
+/** 🔁️ A held shortcut contributes repeated steps to one action until commit or cancellation. */
+repeatMerges?: boolean,
 /**
  * 🎯️ Effects/policy/execution/use_when — see `🔖️ActionSemantics`. Defaulted per-`kind` by
  * `ActionSemantics::for_kind` in `new`/`new_catalog`; every struct-update-syntax call site
@@ -230,6 +232,8 @@ terminologies: Array<string>,
  * [Designing with Existing Stock | Entwerfen mit Bestand, Aggregator]; ids absent here keep the canonical breadcrumb under that terminology.
  */
 terminologyBreadcrumbs: { [key in string]?: Array<unknown> },
+/** 🧰️ Localized group labels shared by this app’s window utility bars. */
+utilityGroups: { [key in string]?: LocalizedLabel },
 /**
  * 🎓️ This app's first-run walkthrough, if it declares one — see `IntroductionDefinition`.
  */

@@ -5,6 +5,15 @@ use super::*;
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
     /// 📨️ A real context lends the original donor before the same retained render owner begins querying.
     pub fn receive_render_request(&mut self,body_key:&str,request:&mut Option<semio_framework::action_staging::StagedFormRequest>,view:&ViewModel,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{self.as_render().receive_render_request(body_key,request,view,cx)}
+    /// 🩹️ A view the guest cannot assemble fails alone: the refusal is logged under its body key and a notice takes the view's place.
+    fn refuse_view(&mut self,body_key:&str,view_state:&ViewModel,refusal:semio_plugin_ownership::sdk_fault::PluginAssemblyError,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<()>,semio_framework_job::OriginalTurnFailure>{
+        semio_plugin_abi::pure::log("error",&format!("view.refused {body_key}: {}: {}",refusal.code,refusal.message));
+        let Ok(notice)=semio_plugin_window_transient::refused_view_tree(body_key,view_state.locale,&refusal) else{return self.pending.retain_render_failure(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Assembly(refusal),cx)};
+        self.pending.retain_pending_render_tree(notice);
+        self.pending.pending_render_tree_ready=self.pending.close_pending_render_work_on_original(cx)?==Some(true);
+        Ok(self.pending.pending_render_tree_ready.then_some(()))
+    }
+
     /// 🕰️ Framework-owned, snapshot-independent — served before any app body-key match.
     ///
     /// 🕹️ Task 5: materialized once, before either branch, then used to stamp EVERY
@@ -178,12 +187,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             self.ingest.poll_snapshot_read=doc.take_snapshot_read().ok().map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));
             rendered
         }) else{return Ok(None)};
+        if node.native_resources.is_none()&&semio_ui_runtime::surface_subtree_cost(&node.root).is_err(){return Err(semio_plugin_ownership::sdk_fault::PluginAssemblyError::new("ui.fixed-capacity",format!("fixed UI admission failed at ui-document.nodes ({UI_DOCUMENT_NODES})")).into())}
         self.pending.retain_pending_render_tree(node);
         X::after_app_render(&mut self.extension_ctx(), body_key, view_state)?;
         self.as_render().stamp_pending_render_interaction_ui(&interaction_state, body_key).await?;
         self.pending.pending_render_tree_ready=self.pending.close_pending_render_work_on_original(cx)?==Some(true);
         Ok(self.pending.pending_render_tree_ready.then_some(()))
         }.await;
-        match original_render_result{Ok(tree)=>Ok(tree),Err(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Original(failure))=>self.pending.retain_render_failure(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Original(failure), cx),Err(source)=>self.pending.retain_render_failure(source, cx)}
+        match original_render_result{Ok(tree)=>Ok(tree),Err(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Assembly(refusal)) if self.pending.pending_render_tree.is_none()=>self.refuse_view(body_key,view_state,refusal,cx),Err(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Original(failure))=>self.pending.retain_render_failure(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Original(failure), cx),Err(source)=>self.pending.retain_render_failure(source, cx)}
     }
 }

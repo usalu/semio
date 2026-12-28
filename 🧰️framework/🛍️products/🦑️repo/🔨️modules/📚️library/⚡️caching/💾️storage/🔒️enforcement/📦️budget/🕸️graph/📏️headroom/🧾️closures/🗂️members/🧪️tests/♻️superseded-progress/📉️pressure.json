@@ -1,0 +1,6 @@
+[
+  {"id":"normal-keeps-newest","allowNewest":false,"holders":["dead","dead"],"retired":[1]},
+  {"id":"pressure-allows-newest","allowNewest":true,"holders":["dead","dead"],"retired":[1,2]},
+  {"id":"live-is-protected","allowNewest":true,"holders":["dead","live"],"retired":[1]},
+  {"id":"unknown-is-protected","allowNewest":true,"holders":["dead","unknown"],"retired":[1]}
+]

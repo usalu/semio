@@ -11,7 +11,7 @@ use semio_os_vcs::VcsError;
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_framework_value::ValueError;
 
-pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS: usize = 65_536;
+pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS: usize = protocol::codec::HistoryReadLimits::MAXIMUM_FIELDS as usize;
 pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES: usize = 1_048_576;
 pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_RETRIES: u8 = 2;
 pub const ARTIFACT_STORE_ONE_ITEM_ID_BYTES: usize = 256;
@@ -88,6 +88,19 @@ impl ArtifactStoreOneItemFootprint {
         Self::for_rows(rows)
     }
 
+    /// ⚖️ The history bytes `mutations` add to the saved archive: each syncable operation and its inverse. Images are counted
+    /// by the app that admits them.
+    pub fn history_growth<'a, P, M: Mutation<P> + protocol::OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a M>) -> Result<usize, VcsError> {
+        let mut bytes = 0usize;
+        for mutation in mutations {
+            if mutation.sync_bounded() {
+                let operation = mutation.encode_op().map_err(|error| VcsError::Serialize(error.to_string()))?.len();
+                bytes = bytes.saturating_add((operation + ARTIFACT_STORE_ENVELOPE_HEADER_BYTES).saturating_mul(2));
+            }
+        }
+        Ok(bytes)
+    }
+
     fn for_rows(rows: usize) -> Result<Self, VcsError> {
         if rows > ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS {
             return Err(VcsError::TooLarge { rows, capacity: ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS });
@@ -126,6 +139,10 @@ pub struct ArtifactStoreOneItemGrant {
 }
 
 impl ArtifactStoreOneItemGrant {
+    /// ☝️ The same authority over at most one semantic unit: what a one-item preparation owner is lent, however many items the turn holds.
+    pub fn one_item(self) -> Self {
+        Self { maximum_items: self.maximum_items.min(1), ..self }
+    }
     pub fn permits_one(self) -> bool {
         self.maximum_items != 0 && self.maximum_depth != 0
     }
@@ -286,3 +303,15 @@ pub use semantic::{PagedOneItemEdit,PagedOneItemEditStep,PagedOneItemPost,PagedO
 #[cfg(feature="testkit")]
 #[path="🧪️fixture/🦀️.rs"]
 pub mod testkit;
+
+#[cfg(test)]
+mod one_item_laws {
+    use super::*;
+
+    #[test]
+    fn a_turn_grant_of_many_items_lends_one_item_and_keeps_every_byte_authority() {
+        let turn = ArtifactStoreOneItemGrant { maximum_items: 64, maximum_copy_bytes: 5, maximum_capacity_bytes: 7, maximum_release_bytes: 11, maximum_depth: 3 };
+        assert_eq!(turn.one_item(), ArtifactStoreOneItemGrant { maximum_items: 1, ..turn });
+        assert_eq!(ArtifactStoreOneItemGrant { maximum_items: 0, ..turn }.one_item().maximum_items, 0);
+    }
+}

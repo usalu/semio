@@ -65,7 +65,7 @@ impl RetainedPaintWalk {
             if self.len == RETAINED_PAINT_DEPTH_CREDITS {
                 return RetainedPaintWalkStep::DepthFault;
             }
-            let Some(child_origin) = tree.child_walk_origin(visit.node, (visit.origin_x, visit.origin_y)) else { return RetainedPaintWalkStep::DepthFault };
+            let Some(child_origin) = tree.child_walk_origin_for(visit.node, child, (visit.origin_x, visit.origin_y)) else { return RetainedPaintWalkStep::DepthFault };
             let overlay_origin = tree.overlay_walk_origin(child);
             let (child_origin_x, child_origin_y) = overlay_origin.unwrap_or(child_origin);
             let child_overlay_root = if overlay_origin.is_some() { Some(child) } else { visit.overlay_root };
@@ -124,7 +124,14 @@ pub fn retained_node_clip(tree: &UiTree, node: NodeId) -> Option<semio_ui_theme:
         if tree.node(id).is_some_and(|node| node.flags.contains(NodeFlags::CLIPS_CHILDREN)) {
             clip = intersect_rect(clip, rect);
         }
-        origin = tree.child_walk_origin(id, origin)?;
+        let child = path[index.checked_sub(1)?]?;
+        if let Some(allowed) = tree.scrolling_table_clip(id, child, origin) {
+            clip = intersect_rect(clip, allowed);
+        }
+        if let Some(allowed) = tree.table_cell_clip(id, child, origin) {
+            clip = intersect_rect(clip, allowed);
+        }
+        origin = tree.child_walk_origin_for(id, child, origin)?;
     }
     clip
 }

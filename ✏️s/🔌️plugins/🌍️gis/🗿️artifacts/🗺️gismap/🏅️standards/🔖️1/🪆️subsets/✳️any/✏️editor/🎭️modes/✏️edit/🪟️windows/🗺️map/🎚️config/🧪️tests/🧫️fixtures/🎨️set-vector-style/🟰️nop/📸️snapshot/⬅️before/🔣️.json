@@ -10,5 +10,6 @@
     "parcels": 1.0
   },
   "layerOrder": [],
-  "freePlacement": false
+  "freePlacement": false,
+  "tableView": ""
 }

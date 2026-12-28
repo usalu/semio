@@ -1,0 +1,60 @@
+{
+ "cases": [
+  {
+   "name": "a picked PNG",
+   "file": "a.png",
+   "extension": "png",
+   "bytes": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMwTptpnDaTAUIBAB/uBMmHTtWQAAAAAElFTkSuQmCC",
+   "mediaType": "image/png"
+  },
+  {
+   "name": "a JPEG picked where PNG is listed first",
+   "file": "a.jpg",
+   "extension": "png",
+   "bytes": "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJAAnHX/2Q==",
+   "mediaType": "image/jpeg"
+  },
+  {
+   "name": "a dropped JPEG",
+   "file": "a.jpg",
+   "maximumBytes": 1048576,
+   "bytes": "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJAAnHX/2Q==",
+   "mediaType": "image/jpeg"
+  },
+  {
+   "name": "a PNG under a wrong name",
+   "file": "a.jpg",
+   "extension": "jpg",
+   "bytes": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMwTptpnDaTAUIBAB/uBMmHTtWQAAAAAElFTkSuQmCC",
+   "mediaType": "image/png"
+  },
+  {
+   "name": "a picked GIF",
+   "file": "a.gif",
+   "extension": "gif",
+   "bytes": "R0lGODlhAgACAIAAAExpcTNmmSH5BAUAAAAALAAAAAACAAIAAAICjFMAOw==",
+   "mediaType": "image/gif"
+  },
+  {
+   "name": "a picked WebP",
+   "file": "a.webp",
+   "extension": "webp",
+   "bytes": "UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoCAAIAAUAmJaACdLoB+AAETAAA/u+9V/43bjDfgu/33oDeBgAAAA==",
+   "mediaType": "image/webp"
+  },
+  {
+   "name": "another picked file keeps its extension",
+   "file": "a.csv",
+   "extension": "csv",
+   "bytes": "YSxiCjEsMgo=",
+   "mediaType": "application/csv"
+  },
+  {
+   "name": "another dropped file stays unlabelled",
+   "file": "a.csv",
+   "maximumBytes": 1048576,
+   "bytes": "YSxiCjEsMgo=",
+   "mediaType": "application/octet-stream"
+  }
+ ]
+}

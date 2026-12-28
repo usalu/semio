@@ -1,0 +1,16 @@
+{
+  "request": {
+    "command": "importSnapshot",
+    "fileName": "placed-tetra.brep",
+    "sourceId": "cad-export-revision-2",
+    "unit": "mm",
+    "frame": "right-handed-z-up",
+    "sourceFixture": "✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-solid/🔣️.json"
+  },
+  "before": [{ "id": "representation-1", "name": "existing", "meshUrl": "https://example.test/existing.glb", "tags": ["keep"], "lod": "high", "description": "Existing authored representation", "attributes": [{ "key": "material", "value": "oak", "definition": "finish" }] }],
+  "cases": [
+    { "id": "success", "geometry": "vertices", "stop": "after-output", "artifactMutations": 1, "newRepresentationId": "representation-2", "notice": "derived-source-not-embedded", "sourceRetained": true },
+    { "id": "cancel-before-commit", "geometry": "vertices", "stop": "before-commit", "artifactMutations": 0, "newRepresentationId": null, "notice": "cancelled", "sourceRetained": true },
+    { "id": "invalid-geometry", "geometry": "coplanarVertices", "stop": "invalid-geometry", "artifactMutations": 0, "newRepresentationId": null, "notice": "invalid-geometry", "sourceRetained": true }
+  ]
+}

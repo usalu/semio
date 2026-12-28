@@ -198,9 +198,9 @@ fn capability_row(machine: &WorkshopMachine, capability: &Capability, snapshot: 
 }
 
 /// 🏭️ Groups capability rows by catalog and shows why unavailable operations cannot be added.
-pub fn render(snapshot: &Process3dSnapshot, contributions_json: &str, labels: &Process3dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(snapshot: &Process3dSnapshot, workshop_catalog: &[semio_s_artifact_process_process3d_kit::SharedUtf8], labels: &Process3dLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let ctx = validation_context_for_stock(&snapshot.stock_payload);
-    let installed = installed_catalogs(contributions_json);
+    let installed = installed_catalogs(workshop_catalog);
     let mut builder = PanelTreeBuilder::new("process3d-play-catalogue")?;
     let mut workshop_machines: Vec<&WorkshopMachine> = Vec::new();
     let mut catalog_sections: Vec<(&str, Vec<&WorkshopMachine>)> = Vec::new();

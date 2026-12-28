@@ -7,6 +7,7 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../.
 import {requireIssuedResourceControlV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {OutputObservationV1,OutputObservationPortsV1} from "../🟦️.ts";
 import { refuseCachingV1 } from "../../../../../../📖️texts/🟦️.ts";
+import {processWatchCanaryV1} from "../../../../../../../🏗️build/💓️watch-liveness/🟦️.ts";
 
 /** 🖥️ Uses synchronous system membership registration and an injected ready recursive backend without exporting its runtime types. */
 export function createSystemOutputObservationPortsV1(root:string,control:ResourceLeaseControl,recursive:OutputObservationPortsV1["watch"]):OutputObservationPortsV1{
@@ -24,10 +25,22 @@ export function createSystemOutputObservationPortsV1(root:string,control:Resourc
  return Object.freeze<OutputObservationPortsV1>({observe,watch:async(scope,receive)=>{
   checkResourceLeaseControl(control);coordinate(scope.path);const before=await observe(scope.path);if(before.kind!=="directory"||before.identity!==scope.identity)throw refuseCachingV1("failed","storage.output-subscription-identity-changed-before-start");
   if(scope.mode==="recursive")return recursive(scope,receive);
-  let stopped=false,ended=false,terminal=false,closed!:()=>void;const settled=new Promise<void>(done=>closed=done),watcher=watch(scope.path,{recursive:false,encoding:"utf8"},(_type,name)=>{
-   if(stopped)return;try{const selected=coordinate(name===null?scope.path:join(scope.path,String(name)));receive(null,[{path:selected.distance,type:"update"}]);}catch(error){receive(error,[]);}
-  });
-  watcher.on("error",error=>{if(!stopped&&!terminal){terminal=true;receive(error,[]);}});watcher.once("close",()=>{ended=true;closed();if(!stopped&&!terminal){terminal=true;receive(refuseCachingV1("invalid","storage.output-membership-watcher-closed-unexpectedly"),[]);}});
-  return Object.freeze({flush:async()=>{await yieldTurn();return[];},stop:()=>{stopped=true;if(!ended)watcher.close();return settled;}});
+  let stopped=false,renewing=false,terminal=false,watcher:ReturnType<typeof open>;const pending=new Set<Promise<void>>();
+  const open=()=>{
+   let closed!:()=>void;const settled=new Promise<void>(done=>closed=done);pending.add(settled);
+   const handle=watch(scope.path,{recursive:false,encoding:"utf8"},(_type,name)=>{
+    if(stopped)return;try{const selected=coordinate(name===null?scope.path:join(scope.path,String(name)));receive(null,[{path:selected.distance,type:"update"}]);}catch(error){receive(error,[]);}
+   });
+   handle.on("error",error=>{if(!stopped&&!terminal){terminal=true;receive(error,[]);}});
+   const ended={value:false};
+   handle.once("close",()=>{ended.value=true;pending.delete(settled);closed();if(!stopped&&!renewing&&!terminal&&watcher.handle===handle){terminal=true;receive(refuseCachingV1("invalid","storage.output-membership-watcher-closed-unexpectedly"),[]);}});
+   return{handle,settled,ended};
+  };
+  watcher=open();
+  const unsubscribe=processWatchCanaryV1.subscribe({suspend:()=>{renewing=true;if(!watcher.ended.value)watcher.handle.close();return watcher.settled;},resume:()=>{
+   renewing=false;if(stopped||terminal)return;
+   try{watcher=open();receive(null,[{path:coordinate(scope.path).distance,type:"update"}]);}catch(error){terminal=true;receive(error,[]);}
+  }});
+  return Object.freeze({flush:async()=>{await yieldTurn();return[];},stop:async()=>{stopped=true;unsubscribe();if(!watcher.ended.value)watcher.handle.close();await Promise.all(pending);}});
  }});
 }

@@ -23,6 +23,8 @@ semio-framework-value-persistent = { path = "../../../🌱️value/📋️list/�
 semio-framework-2d = { path = "../../../◻️2d/📦️packages/🦀️rust" }
 
 [features]
+# 🪝️ Mounts the flood laws, which the companion crate `semio-framework-pixels-kernel-laws` compiles beside the sources they read.
+whitebox-laws = []
 # 🪝️ Exposes the `testkit` hooks (aliases and forwarders of crate-private items) for the companion crate `semio-framework-pixels-tests`.
 testkit = ["semio-framework-pixels-codecs/testkit"]
 

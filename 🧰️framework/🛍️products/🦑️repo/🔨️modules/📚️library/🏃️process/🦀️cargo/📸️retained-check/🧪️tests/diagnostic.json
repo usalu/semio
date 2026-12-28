@@ -1,0 +1,45 @@
+[
+  {
+    "id": "rust-error",
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "error",
+        "code": {
+          "code": "E0063"
+        },
+        "message": "missing field `line` in initializer"
+      }
+    },
+    "expected": "error[E0063]: missing field `line` in initializer"
+  },
+  {
+    "id": "warning",
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "warning",
+        "message": "unused"
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "other",
+    "message": {
+      "reason": "compiler-artifact"
+    },
+    "expected": null
+  },
+  {
+    "id": "multiline",
+    "message": {
+      "reason": "compiler-message",
+      "message": {
+        "level": "error",
+        "message": "bad\nvalue\tinside"
+      }
+    },
+    "expected": "error: bad value inside"
+  }
+]

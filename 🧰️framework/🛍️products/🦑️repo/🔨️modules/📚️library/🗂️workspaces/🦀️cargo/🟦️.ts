@@ -21,7 +21,7 @@ import {readCargoPreparationObservationFileV1,readCargoPreparationProgramContext
 import {cargoPreparationWitnessHoldsV1,cargoPriorListingV1,cargoStatTextV1,observeCargoPhysicalV1,type CargoPriorListingV1,type CargoPhysicalObservationsV1,type CargoPhysicalOperationKindV1} from "./🛠️preparation/👁️witness/🟦️.ts";
 import custodySchema from "./🛠️preparation/🧾️custody/🧬️schema/🔣️.json" with { type: "json" };
 import invocationSchema from "./🧬️schema/🏃️invocation/🔣️.json" with { type: "json" };
-import {cargoMembershipUnhealableV1,sayCargoMembershipFindingsV1,type CargoMembershipFindingV1} from "./🧭️membership/🟦️.ts";
+import {cargoHeldMembersV1,cargoMembershipUnhealableV1,sayCargoMembershipFindingsV1,type CargoMembershipFindingV1} from "./🧭️membership/🟦️.ts";
 import {snapshotLaneRootOfV1} from "../../🏗️build/📸️snapshot/🪞️lane-root/🟦️.ts";
 import {cargoFrozenLockCommandV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
@@ -170,9 +170,9 @@ function memberRules(root:string,owner:CargoWorkspaceScope){
    rootAdmitted:patterns.some(pattern=>pattern.match("Cargo.toml"))&&!excluded.some(pattern=>pattern.match(".")||pattern.match("./")||pattern.match("Cargo.toml"))});
 }
 type CargoMemberRulesV1=ReturnType<typeof memberRules>;
-function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string,sink?:CargoMembershipFindingV1[]):CargoPhysicalPlanV1<readonly CargoWorkspacePackage[]> {
+function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string,sink?:CargoMembershipFindingV1[],identities?:Map<string,string>):CargoPhysicalPlanV1<readonly CargoWorkspacePackage[]> {
   const documents = new Map<string, Record<string, any>>(), scopes = new Map<string, CargoWorkspaceScope>();
-  const readDocument=function*(path:string):CargoPhysicalPlanV1<Record<string,any>>{const current=documents.get(path);if(current)return current;const document=yield* readPlan(root,path);documents.set(path,document);return document;};
+  const readDocument=function*(path:string):CargoPhysicalPlanV1<Record<string,any>>{const current=documents.get(path);if(current)return current;const before=identities?membershipManifestStampV1(root,path):undefined;const document=yield* readPlan(root,path);if(identities){const prior=identities.get(path)??before!;assertMembershipManifestsCurrentV1(root,new Map([[path,prior]]));identities.set(path,prior);}documents.set(path,document);return document;};
   const rules=memberRules(root,owner),cwd=rules.cwd,paths=new Set<string>(),target=within===undefined?undefined:slash(relative(cwd,resolve(root,within))).replace(/^\.$/u,"")||undefined;
   const walk=function*(directory:string):CargoPhysicalPlanV1<void>{
     if(!rules.reaches(directory))return;
@@ -198,8 +198,10 @@ function* membersPlan(root:string,owner:CargoWorkspaceScope,within?:string,sink?
   const owned:string[]=[];
   for(const manifest of paths)if((yield* readDocument(manifest)).package!==undefined && (yield* selectPlan(root,manifest,readDocument,scopes)).directory===owner.directory)owned.push(manifest);
   if(!owned.length&&within===undefined&&!sink)throw Error(`Cargo workspace has no current source-bound members: ${owner.manifest}`);
+  const listed=new Set(owner.contribution.members),patterns=owner.contribution.members.filter(entry=>/[*?[{]/u.test(entry)).map(entry=>new GlobV1(entry));
+  const held=cargoHeldMembersV1(root,owned.filter(manifest=>{const member=slash(relative(cwd,resolve(root,dirname(manifest))))||".";return !listed.has(member)&&!patterns.some(pattern=>pattern.match(member));}));
   const names=new Map<string,string>(),result:CargoWorkspacePackage[]=[];
-  for(const manifest of owned.sort()){
+  for(const manifest of owned.filter(manifest=>!held.has(manifest)).sort()){
    const document=yield* readDocument(manifest),name=document.package?.name;
    if(typeof name!=="string" || !name){if(sink){sink.push({kind:"nameless",workspace:owner.directory,manifest});continue;}throw refuseWorkspacesV1("failed","cargo.member-name-missing",{manifest});}
    const first=names.get(name);if(first!==undefined){if(sink){const held=sink.findIndex(row=>row.kind==="duplicate-name"&&row.workspace===owner.directory&&row.name===name);sink.splice(held<0?sink.length:held,held<0?0:1,{kind:"duplicate-name",workspace:owner.directory,name,manifests:[...(held<0?[first]:(sink[held] as Extract<CargoMembershipFindingV1,{kind:"duplicate-name"}>).manifests),manifest]});continue;}throw refuseWorkspacesV1("failed","cargo.member-name-duplicate",{name,manifest,first});}
@@ -424,9 +426,9 @@ export function cargoUncoveredChildrenV1(children:readonly string[],declared:rea
   return children.filter(child=>!folders.some(folder=>child.startsWith(folder+"/")));
 }
 /** 🎯️ Derives the member and exclude arrays of one owner from the crate manifests on disk, the single projection every publication and verification shares. */
-function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: readonly CargoWorkspaceScope[], retainExclusions: CargoExclusionRetentionV1, sink?: CargoMembershipFindingV1[]): CargoMembershipTargetV1 {
+function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: readonly CargoWorkspaceScope[], retainExclusions: CargoExclusionRetentionV1, sink?: CargoMembershipFindingV1[], identities?: Map<string,string>): CargoMembershipTargetV1 {
   const path=physical(root,owner.manifest),source=readFileSync(path,"utf8"),document=object(parsedTomlV1(source));
-  const members=drain(membersPlan(root,owner,undefined,sink)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))) || ".");
+  const members=drain(membersPlan(root,owner,undefined,sink,identities)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))) || ".");
   const children=owners.filter(row=>row.directory!==owner.directory && (owner.directory==="." || row.directory.startsWith(owner.directory+"/"))).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory))));
   const known=new Map(owners.map(scope=>[scope.directory,scope]));
   if(owner.directory!==".")for(let directory=dirname(owner.directory);;directory=dirname(directory)){
@@ -434,12 +436,18 @@ function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: read
     if(!known.has(directory)&&existsSync(resolve(root,manifest))&&read(root,manifest).workspace!==undefined){const ancestor=cargoWorkspaceForManifest(root,manifest);known.set(ancestor.directory,ancestor);}
     if(directory===".")break;
   }
-  const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>cargoWorkspaceMembers(root,other,undefined,owner.directory)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
+  const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>drain(membersPlan(root,other,owner.directory,undefined,identities))).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
   const exclude=[...new Set([...owner.contribution.exclude,...cargoUncoveredChildrenV1([...retainedExclusions(root,owner,document.workspace.exclude??[],retainExclusions),...children,...foreign],owner.contribution.exclude)])].sort();
   return {path,source,document,members,exclude};
 }
+/** 🪪️ Binds a manifest to the file identity and metadata observed before and after its read. */
+function membershipManifestIdentityV1(row:{dev:bigint;ino:bigint;mode:bigint;size:bigint;mtimeNs:bigint;ctimeNs:bigint}):string{return [row.dev,row.ino,row.mode,row.size,row.mtimeNs,row.ctimeNs].map(String).join(":");}
+/** 🔏️ Captures the exact ordinary member manifest and its bytes. */
+function membershipManifestStampV1(root:string,path:string):string{try{const full=physical(root,path),before=lstatSync(full,{bigint:true});if(!before.isFile()||before.isSymbolicLink())throw Error("Ordinary Cargo manifest required");const bytes=readFileSync(full),after=lstatSync(full,{bigint:true}),identity=membershipManifestIdentityV1(before);if(identity!==membershipManifestIdentityV1(after))throw Error("Cargo manifest changed during read");return identity+":"+createHash("sha256").update(bytes).digest("hex");}catch(error){throw concurrentEditV1("bytes",resolve(root,path),`Cargo member changed during discovery: ${path}`,"build");}}
+/** 🧷️ Refuses publication when an observed member no longer has the same identity and bytes. */
+function assertMembershipManifestsCurrentV1(root:string,identities:ReadonlyMap<string,string>):void{for(const[path,expected]of identities)if(membershipManifestStampV1(root,path)!==expected)throw concurrentEditV1("bytes",resolve(root,path),`Cargo member changed during discovery: ${path}`,"build");}
 function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "check" | "write", owners: readonly CargoWorkspaceScope[], retainExclusions:CargoExclusionRetentionV1=false, canonical=false): boolean {
-  const {path,source,document,members,exclude}=membershipTarget(root,owner,owners,retainExclusions);
+  const identities=new Map<string,string>(),{path,source,document,members,exclude}=membershipTarget(root,owner,owners,retainExclusions,undefined,mode==="write"?identities:undefined);
   const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member))&&(!canonical||members.every((member,index)=>authored[index]===member));
   if(sameMembers && JSON.stringify(document.workspace.exclude??[])===JSON.stringify(exclude))return false;
   if(mode==="check")throw new CargoMembershipStaleV1(owner.manifest,cargoMembershipDriftV1(authored,members,document.workspace.exclude??[],exclude));
@@ -456,7 +464,7 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
     after=after.slice(0,start)+replacement+after.slice(end);
   }
   if(readFileSync(physical(root,owner.manifest),"utf8")!==source)throw concurrentEditV1("bytes",physical(root,owner.manifest),`Cargo workspace changed during member discovery: ${owner.manifest}`,"build");
-  runtimeParseTomlV1(after);const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,after);renameSync(temporary,path);return true;
+  runtimeParseTomlV1(after);const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,after);try{assertMembershipManifestsCurrentV1(root,identities);renameSync(temporary,path);}finally{rmSync(temporary,{force:true});}return true;
 }
 
 /** 🔍️ Verifies every workspace (or one) against the crate manifests on disk and returns typed findings without writing: a crate on disk the owner does not list, a listed member without an admitted crate, two crates claiming one name, a nameless crate, non-canonical order and missing derived exclusions; authored exclusions that still name a manifest are kept, because Cargo also excludes path dependencies that way.

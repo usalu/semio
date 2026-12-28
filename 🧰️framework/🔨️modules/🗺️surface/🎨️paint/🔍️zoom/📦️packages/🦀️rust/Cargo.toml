@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-zoom"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: the zoom tool"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-zoom"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

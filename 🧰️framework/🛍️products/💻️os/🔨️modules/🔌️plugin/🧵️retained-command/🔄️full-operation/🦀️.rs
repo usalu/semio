@@ -30,6 +30,23 @@ pub async fn with_forwarded_identity_work<R>(
     identity.with_forwarded_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)), operation).await
 }
 
+/// 🎟️ Runs `operation` under an authoring identity admitted here, with the turn's Work lent to it. The identity a guest
+/// turn is handed holds no Work loan, so whatever authors through it is refused; this one works for any caller.
+pub async fn with_turn_identity<R>(
+    cx: &mut semio_framework_job::StepContext<'_>,
+    operation: impl AsyncFnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> R,
+) -> Result<R, semio_framework_value::ValueError> {
+    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
+
+    let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+    let receipt = semio_framework_value::NativeEncodeControl::new(cx.retained_grant().maximum_capacity_bytes, &mut admit).pause().map_err(|(error, _)| error)?;
+    let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+    let work = cx.native_encoder_work();
+    let mut settlement = ForwardedIdentityWorkSettlement { context: cx, work };
+    let mut identity = EntityIdentityAuthority::resume(receipt, &mut observer as &mut Observer<'_>).with_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)));
+    Ok(operation(&mut identity).await)
+}
+
 /// 🧭️ Why one publication unit could not advance: a static cause, the `phase` of the settlement that waited and the `resource` of its quote that was short (both empty when the cause says it all), and the three figures it was measured against. A funding shortfall reads `[stage, demand, grant]`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PublicationWait { pub cause: &'static str, pub phase: &'static str, pub resource: &'static str, pub have: [u64; 3] }
@@ -899,6 +916,13 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         Ok(true)
     }
 
+    /// 🎟️ Reports the physical quote and phases of a live worker session admission.
+    pub fn session_admission_wait(&self) -> Result<Option<(RetirementDemand, (&'static str, &'static str))>, ValueError> {
+        if self.stage != MountedTypedCommandFullOperationStage::Worker || self.user_cancel_requested || self.terminal_seen { return Ok(None); }
+        let Some(source) = self.session_rejected.as_ref().filter(|source| source.admission_pending()) else { return Ok(None) };
+        Ok(Some((source.admission_demands()?, source.admission_phases())))
+    }
+
     /// 📏️ Quotes the exact next [`Self::drive_worker_step`] turn of a Worker-stage operation.
     pub fn worker_step_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         let item = RetirementDemand { depth: 1, ..Default::default() };
@@ -1220,3 +1244,28 @@ include!("🏭️producer/🦀️.rs");
 
 #[path="📥️emission/🦀️.rs"]
 pub mod original_emission;
+
+/// 🩺️ Captures the selected operation's publication stage, ownership flags and store progress.
+pub fn publication_witness<A: ArtifactApp>(operation: &MountedTypedCommandFullOperation<A>) -> (MountedTypedCommandFullOperationStage, u8, u64) {
+    let flags = u8::from(operation.session.is_some())
+        | u8::from(operation.session_rejected.is_some()) << 1
+        | u8::from(operation.completion.is_some()) << 2
+        | u8::from(operation.publication.is_some()) << 3
+        | u8::from(operation.pending_artifact_publication.is_some()) << 4
+        | u8::from(operation.worker_outcome_pending) << 5
+        | u8::from(operation.terminal_seen) << 6
+        | u8::from(operation.result_page.is_some()) << 7;
+    (operation.stage, flags, operation.publication_progress)
+}
+
+/// 🔢️ Counts consecutive attempts against one owner while its publishing frontier is unchanged.
+pub fn observe_publication_stall(streak: &mut u64, attempted: bool, changed: bool, publishing: bool, genesis: bool) -> u64 {
+    if !attempted { return 0 }
+    if changed || !publishing || genesis {
+        *streak = 0;
+    } else {
+        *streak = streak.saturating_add(1);
+    }
+    *streak
+}
+

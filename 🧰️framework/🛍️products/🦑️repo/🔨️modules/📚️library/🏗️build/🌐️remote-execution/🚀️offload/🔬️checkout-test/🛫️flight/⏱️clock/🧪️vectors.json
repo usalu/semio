@@ -1,0 +1,223 @@
+{
+ "limits": {
+  "buildMilliseconds": 600000,
+  "waitMilliseconds": 1200000
+ },
+ "cases": [
+  {
+   "name": "a silent process builds until the build limit",
+   "events": [],
+   "endMs": 700000,
+   "want": {
+    "expired": "build",
+    "expiredAtMs": 600000,
+    "buildMilliseconds": 600000,
+    "waitMilliseconds": 0,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "a run that ends in time expires nothing",
+   "events": [
+    {
+     "atMs": 5000,
+     "line": "[implementation] promoting"
+    }
+   ],
+   "endMs": 180000,
+   "want": {
+    "expired": null,
+    "expiredAtMs": null,
+    "buildMilliseconds": 180000,
+    "waitMilliseconds": 0,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "waiting does not count as building",
+   "events": [
+    {
+     "atMs": 1000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 2000,
+     "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"
+    },
+    {
+     "atMs": 700000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"close\"}"
+    }
+   ],
+   "endMs": 1000000,
+   "want": {
+    "expired": null,
+    "expiredAtMs": null,
+    "buildMilliseconds": 301000,
+    "waitMilliseconds": 699000,
+    "waiting": false,
+    "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"
+   }
+  },
+  {
+   "name": "the build that starts again after calm ends the wait at once",
+   "events": [
+    {
+     "atMs": 0,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 400000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"close\"}"
+    }
+   ],
+   "endMs": 1100000,
+   "want": {
+    "expired": "build",
+    "expiredAtMs": 1000000,
+    "buildMilliseconds": 600000,
+    "waitMilliseconds": 400000,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "the waiting limit ends a wait and keeps the last line of the guard",
+   "events": [
+    {
+     "atMs": 10000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 11000,
+     "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"
+    },
+    {
+     "atMs": 41000,
+     "line": "[capacity] still waiting"
+    },
+    {
+     "atMs": 71000,
+     "line": "[capacity] waiting 30s for command: memory (need 2048 MB; 100 MB spare)"
+    }
+   ],
+   "endMs": 2000000,
+   "want": {
+    "expired": "wait",
+    "expiredAtMs": 1210000,
+    "buildMilliseconds": 10000,
+    "waitMilliseconds": 1200000,
+    "waiting": true,
+    "line": "[capacity] waiting 30s for command: memory (need 2048 MB; 100 MB spare)"
+   }
+  },
+  {
+   "name": "waiting adds up over several waits",
+   "events": [
+    {
+     "atMs": 0,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 800000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"close\"}"
+    },
+    {
+     "atMs": 810000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    }
+   ],
+   "endMs": 2000000,
+   "want": {
+    "expired": "wait",
+    "expiredAtMs": 1210000,
+    "buildMilliseconds": 10000,
+    "waitMilliseconds": 1200000,
+    "waiting": true,
+    "line": ""
+   }
+  },
+  {
+   "name": "a line of the guard said outside a wait is not waiting",
+   "events": [
+    {
+     "atMs": 1000,
+     "line": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)"
+    }
+   ],
+   "endMs": 900000,
+   "want": {
+    "expired": "build",
+    "expiredAtMs": 600000,
+    "buildMilliseconds": 600000,
+    "waitMilliseconds": 0,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "other records of the progress protocol are not waiting",
+   "events": [
+    {
+     "atMs": 1000,
+     "line": "[script] {\"owner\":\"semio:other\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    }
+   ],
+   "endMs": 900000,
+   "want": {
+    "expired": "build",
+    "expiredAtMs": 600000,
+    "buildMilliseconds": 600000,
+    "waitMilliseconds": 0,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "a second open keeps waiting and one close ends it",
+   "events": [
+    {
+     "atMs": 0,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 100000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    },
+    {
+     "atMs": 200000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"close\"}"
+    }
+   ],
+   "endMs": 300000,
+   "want": {
+    "expired": null,
+    "expiredAtMs": null,
+    "buildMilliseconds": 100000,
+    "waitMilliseconds": 200000,
+    "waiting": false,
+    "line": ""
+   }
+  },
+  {
+   "name": "a line said after the limit changes nothing",
+   "events": [
+    {
+     "atMs": 700000,
+     "line": "[script] {\"owner\":\"semio:admission\",\"command\":\"admission-wait\",\"stage\":\"running\",\"admissionWait\":\"open\"}"
+    }
+   ],
+   "endMs": 800000,
+   "want": {
+    "expired": "build",
+    "expiredAtMs": 600000,
+    "buildMilliseconds": 600000,
+    "waitMilliseconds": 0,
+    "waiting": false,
+    "line": ""
+   }
+  }
+ ]
+}

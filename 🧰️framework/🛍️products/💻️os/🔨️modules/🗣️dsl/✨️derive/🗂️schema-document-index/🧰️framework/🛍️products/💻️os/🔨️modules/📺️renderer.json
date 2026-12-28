@@ -8,6 +8,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/os/renderer/wgpu/native-socket-probe/mutation/set-probe/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🧬️mutations/📝️set-probe/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/renderer/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/renderer/engine/flow-add-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️flow-add-widget/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/renderer/wgpu/plugin-store-worker.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/👷️plugin-store-worker/🧬️schema/🔣️.json",
     "https://semio.tech/framework/os/renderer/elements/document-library/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧬️schema/🔣️.json",
     "https://semio.tech/schema/wgpu-boot-lifecycle": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/⏳️boot-lifecycle/🔣️.json",
     "https://semio.tech/schema/wgpu-plugin-modules": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🔣️.json",

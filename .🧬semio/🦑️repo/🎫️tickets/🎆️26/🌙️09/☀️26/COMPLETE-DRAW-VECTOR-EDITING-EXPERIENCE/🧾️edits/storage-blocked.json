@@ -1,0 +1,78 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "document-switch-turns"
+ ],
+ "complete": true,
+ "note": "A browser that blocks site data still draws, says that nothing is kept, and saves as a file",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🟦️.tsx",
+   "find": "import { FrameworkOsShell } from \"../🏛️ShellHost/🟦️.tsx\";",
+   "replace": "import { FrameworkOsShell } from \"../🏛️ShellHost/🟦️.tsx\";\nimport { installStorageFallbackV1 } from \"./🧯️blocked-storage/🟦️.ts\";"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🟦️.tsx",
+   "find": "  const locks = resolveShellLocks(mergeShellLockSources(options.brand?.locks, options.locks));\n",
+   "replace": "  installStorageFallbackV1();\n  const locks = resolveShellLocks(mergeShellLockSources(options.brand?.locks, options.locks));\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    if (instanceId !== null) await handle.destroyApp(instanceId).catch(() => {});\n    publish({ shown: true });\n    return null;\n  }\n}",
+   "replace": "    if (instanceId !== null) await handle.destroyApp(instanceId).catch(() => {});\n    if (await browserSession().then(() => false, () => true)) return startUnstoredV1(handle, primary);\n    publish({ shown: true });\n    return null;\n  }\n}\n\n/** 🚱️ A browser that keeps nothing still draws: the document lives in this page only, says so for as long as it is open, and can be saved as a file. */\nasync function startUnstoredV1(handle: PluginWasmHandle, primary: AppDefinition): Promise<Readonly<{ app: AppDefinition; instanceId: number }>> {\n  const instanceId = await handle.createApp(primary.id);\n  active = { handle, instanceId, role: \"editor\" };\n  publish({ shown: false, unstored: true });\n  return { app: primary, instanceId };\n}"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "type ViewState = Readonly<{ shown: boolean; activeId: string | null; ",
+   "replace": "type ViewState = Readonly<{ shown: boolean; activeId: string | null; unstored?: boolean; "
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "async function presentFile(locale: string): Promise<Readonly<{ name: string; bytes: Uint8Array }>> {\n",
+   "replace": "async function presentFile(locale: string): Promise<Readonly<{ name: string; bytes: Uint8Array }>> {\n  if (state.unstored) {\n    const name = documentLibraryTextV1(locale, \"untitled\"), archive = encodeDocumentArchiveBytes(await active!.handle.readAppDocumentArchive!(active!.instanceId, new AbortController().signal));\n    return { name, bytes: await documentFileV1({ name, schema: \"\" }, archive, []) };\n  }\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  if (host === null || view.shown || view.activeId === null) return null;\n",
+   "replace": "  if (host === null || view.shown || (view.activeId === null && !view.unstored)) return null;\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "return <BrowserSaveStateV1 locale={locale} unsaved={view.unsaved} failure={view.failure}",
+   "replace": "return <BrowserSaveStateV1 locale={locale} unsaved={view.unsaved} failure={view.unstored ? { code: \"browser-unavailable\" } : view.failure}"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  if (host === null) return [];\n",
+   "replace": "  if (host === null || state.unstored) return [];\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  return view.handover === \"giving\" || view.handover === \"lost\" ? <FrozenDocumentV1",
+   "replace": "  if (view.unstored) return <p role=\"status\" className=\"shrink-0 border-b bg-background px-double py-single text-center text-sm\">{browserStoreTextV1(locale.toLowerCase().startsWith(\"de\") ? \"de\" : \"en\", \"unavailable\")}</p>;\n  return view.handover === \"giving\" || view.handover === \"lost\" ? <FrozenDocumentV1"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1,",
+   "replace": "import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, documentFileV1,"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { BROWSER_STORE_POLICY_V1, ",
+   "replace": "import { BROWSER_STORE_POLICY_V1, browserStoreTextV1, "
+  }
+ ]
+}

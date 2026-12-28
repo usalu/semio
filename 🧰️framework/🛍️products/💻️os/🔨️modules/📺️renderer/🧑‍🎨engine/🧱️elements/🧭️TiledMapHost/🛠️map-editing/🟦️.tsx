@@ -1,14 +1,17 @@
 /** 🛠️ TiledMapHost editing layer: draw and measure previews, vertex handles, the snap mark, the centre crosshair, the legend, the scale bar and the pointer readout over the map canvas. */
-import { memo, useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
-import { Surface, useLabel, useUiTranslation } from "@semio-tech/ui-react";
+import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
+import { asPersonChoice } from "../../🗣️Interpreter/🙋️person-choice/🟦️.ts";
+import { createPortal, memo, useEffect, useId, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
+import { SharedBorderRow, useLabel, useUiTranslation } from "@semio-tech/ui-react";
 import { formatArea, formatCoordinate, formatLength, pathLengthMetres, ringAreaSquareMetres, scaleBar } from "../📏️map-geodesy/🟦️.ts";
 import { canFinishMapDraft, EMPTY_MAP_DRAFT, isMapPathTool, stepMapDraft, type MapDraft, type MapDraftAction } from "../🖊️map-draw/🟦️.ts";
 import { mercatorView, roundMapPlace, type MapScreenPoint, type MapView } from "../🔭️map-view/🟦️.ts";
 import { createMapSnapIndex, type MapSnapCandidate } from "../🧲️map-snap/🟦️.ts";
-import { canSplitMapShape, editableMapShapes, isClosedMapShape, mapSegmentEnds, mapVertexArgs, mapVertexHandles, placeMapVertex, type MapVertexHandle, type MapVertexOperation } from "../🔺️map-vertices/🟦️.ts";
-import { parseMapEditing, parseMapLayerIds, parseMapLonLat, type MapLonLat, type MapOverlayShape, type MapTool } from "../📐️map-parsing/🟦️.ts";
+import { canSplitMapShape, editableMapShapes, editMapShape, isClosedMapShape, mapRing, mapSegmentEnds, mapVertexArgs, mapVertexHandles, placeMapVertex, type MapVertexHandle, type MapVertexOperation } from "../🔺️map-vertices/🟦️.ts";
+import { parseMapEditing, parseMapLayerIds, parseMapLonLat, type MapClassLegend, type MapClassRow, type MapLonLat, type MapOverlayLayerInfo, type MapOverlayShape, type MapTool } from "../📐️map-parsing/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
-import { MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
+import { useMapScreenView } from "../🎥️screen-view/🟦️.ts";
+import { MapOverlayColumn, MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
 import { isCoarseMapPointer, MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
 
 type MapKey = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "preventDefault" | "stopPropagation">;
@@ -22,7 +25,7 @@ export type MapEditingControl = {
   readonly key: (event: MapKey) => boolean;
 };
 
-type Drag = { pointerId: number; shape: MapOverlayShape; handle: MapVertexHandle; start: MapScreenPoint; moved: boolean; at: MapLonLat | null; snapped: MapSnapCandidate | null };
+type Drag = { owner: Element; pointerId: number; shape: MapOverlayShape; handle: MapVertexHandle; start: MapScreenPoint; moved: boolean; at: MapLonLat | null; snapped: MapSnapCandidate | null };
 
 const DRAG_THRESHOLD_PX = 3;
 const COARSE_DRAG_THRESHOLD_PX = 6;
@@ -43,9 +46,10 @@ const points = (rows: readonly MapScreenPoint[]): string => rows.map(({ x, y }) 
 /** 🔘️ One focusable, named vertex or midpoint handle. */
 function VertexHandle({ handle, name, at, coarse, onFocus, onPointerDown, onKeyDown, onActivate }: { handle: MapVertexHandle; name: string; at: MapScreenPoint; coarse: boolean; onFocus: () => void; onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => void; onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void; onActivate: () => void }) {
   const vertex = handle.kind === "vertex";
-  const label = useLabel(vertex ? "ui.map.vertexHandle" : "ui.map.midpointHandle", { index: vertex ? handle.index + 1 : handle.index, name });
+  const holeName = useLabel("ui.map.holeName", { name, ring: handle.ring });
+  const label = useLabel(vertex ? "ui.map.vertexHandle" : "ui.map.midpointHandle", { index: vertex ? handle.index + 1 : handle.index, name: handle.ring > 0 ? String(holeName) : name });
   return (
-    <button type="button" aria-label={label} data-map-handle={handle.kind} data-map-handle-index={handle.index} onFocus={onFocus} onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(event) => { if (event.detail === 0) onActivate(); }} style={{ left: at.x, top: at.y, touchAction: "none" }} data-map-coarse={coarse ? "" : undefined} className={`absolute flex -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring ${vertex ? "z-[11]" : "z-10"} ${coarse ? "size-[44px]" : "size-6 [@media(pointer:coarse)]:size-[44px]"}`}>
+    <button type="button" aria-label={label} data-map-handle={handle.kind} data-map-ring={handle.ring} data-map-handle-index={handle.index} onFocus={onFocus} onPointerDown={onPointerDown} onKeyDown={onKeyDown} onClick={(event) => { if (event.detail === 0) onActivate(); }} style={{ left: at.x, top: at.y, touchAction: "none" }} data-map-coarse={coarse ? "" : undefined} className={`absolute flex -translate-x-1/2 -translate-y-1/2 cursor-move items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring ${vertex ? "z-[11]" : "z-10"} ${coarse ? "size-[44px]" : "size-6 [@media(pointer:coarse)]:size-[44px]"}`}>
       <span aria-hidden="true" className={vertex ? "block size-3 rounded-full border-2 border-[var(--color-active-base)] bg-[var(--canvas)] forced-colors:border-[CanvasText] contrast-more:border-4 [[data-contrast=more]_&]:border-4" : "block size-2 rounded-full border border-[var(--color-active-base)] bg-[var(--canvas)] opacity-80 forced-colors:border-[CanvasText] forced-colors:opacity-100 contrast-more:border-2 contrast-more:opacity-100 [[data-contrast=more]_&]:border-2 [[data-contrast=more]_&]:opacity-100"} />
     </button>
   );
@@ -55,27 +59,27 @@ function VertexHandle({ handle, name, at, coarse, onFocus, onPointerDown, onKeyD
 function LayerMove({ id, name, direction, end, onMove }: { id: string; name: string; direction: "up" | "down"; end: boolean; onMove: (direction: "up" | "down") => void }) {
   const label = useLabel(direction === "up" ? "ui.map.moveLayerUp" : "ui.map.moveLayerDown", { name });
   return (
-    <button type="button" aria-label={label} title={label} aria-disabled={end || undefined} data-map-layer={id} data-map-layer-move={direction} onClick={() => onMove(direction)} onKeyDown={(event) => { if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); event.stopPropagation(); onMove(event.key === "ArrowUp" ? "up" : "down"); } }} className="pointer-events-auto flex size-6 cursor-pointer items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-40 [@media(pointer:coarse)]:size-[44px]">
+    <button type="button" aria-label={label} title={label} aria-disabled={end || undefined} data-shared-border-cell="" data-map-layer={id} data-map-layer-move={direction} onClick={() => onMove(direction)} onKeyDown={(event) => { if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) { event.preventDefault(); event.stopPropagation(); onMove(event.key === "ArrowUp" ? "up" : "down"); } }} className="pointer-events-auto flex min-h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center hover:bg-muted aria-disabled:cursor-default aria-disabled:opacity-40 pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]">
       <span aria-hidden="true" className={`block size-1.5 border-t-2 border-l-2 border-current ${direction === "up" ? "translate-y-0.5 rotate-45" : "-translate-y-0.5 rotate-[225deg]"}`} />
     </button>
   );
 }
 
-type MapEditingProps = { core: MapCore2; control: { current: MapEditingControl | null } };
+type MapEditingProps = { core: MapCore2; control: { current: MapEditingControl | null }; dock: HTMLElement | null };
 const EDITING_INPUTS = ["canvasRef", "clientToLocal", "containerRef", "dispatch", "frameListenersRef", "overlayIndex", "readContainerSize", "renderAttempt", "rendererRef", "scene"] as const;
 
 /** 🪶️ The layer renders anew only when one of its inputs changes, not with every host render. */
-const sameEditingInputs = (a: MapEditingProps, b: MapEditingProps): boolean => a.control === b.control && EDITING_INPUTS.every((key) => a.core[key] === b.core[key]);
+const sameEditingInputs = (a: MapEditingProps, b: MapEditingProps): boolean => a.control === b.control && a.dock === b.dock && EDITING_INPUTS.every((key) => a.core[key] === b.core[key]);
 
 /** 🛠️ Holds the draft, the vertex drag and the pointer place, and fills `control` for the canvas handlers. */
-export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: MapEditingProps) {
+export const MapEditingLayer = memo(function MapEditingLayer({ core, control, dock }: MapEditingProps) {
   const { canvasRef, clientToLocal, containerRef, dispatch, frameListenersRef, overlayIndex, readContainerSize, rendererRef, scene } = core;
   const { tool, snap } = useMemo(() => parseMapEditing(scene!.mapDescriptorJson), [scene!.mapDescriptorJson]);
   const language = useUiTranslation().i18n.resolvedLanguage!;
   const pathTool = isMapPathTool(tool) ? tool : null;
   const invisible = useMemo(() => hidden(scene!.layerVisibilityJson), [scene!.layerVisibilityJson]);
 
-  const [view, setView] = useState<MapView | null>(null);
+  const view = useMapScreenView(core);
   const [pointer, setPointer] = useState<(MapScreenPoint & { alt: boolean }) | null>(null);
   const [keyDriven, setKeyDriven] = useState(false);
   const [drafted, setDrafted] = useState<{ tool: MapTool; draft: MapDraft }>({ tool, draft: EMPTY_MAP_DRAFT });
@@ -88,11 +92,8 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     dragRef.current = next;
     setDrag(next);
   };
-  const [pending, setPending] = useState<{ index: typeof overlayIndex; rows: ReadonlyMap<string, readonly MapLonLat[]> }>({ index: overlayIndex, rows: new Map() });
-  const shapes = useMemo(() => overlayIndex.shapes.filter((shape) => !invisible.has(shape.layerId)).map((shape) => {
-    const coordinates = pending.index === overlayIndex ? pending.rows.get(`${shape.layerId}/${shape.id}`) : undefined;
-    return coordinates ? { ...shape, coordinates } : shape;
-  }), [invisible, overlayIndex, pending]);
+  const [pending, setPending] = useState<{ index: typeof overlayIndex; rows: ReadonlyMap<string, MapOverlayShape> }>({ index: overlayIndex, rows: new Map() });
+  const shapes = useMemo(() => overlayIndex.shapes.filter((shape) => !invisible.has(shape.layerId)).map((shape) => (pending.index === overlayIndex ? (pending.rows.get(`${shape.layerId}/${shape.id}`) ?? shape) : shape)), [invisible, overlayIndex, pending]);
   const selectionJson = scene!.selectionJson;
   const editable = useMemo(() => (tool === "editVertices" ? editableMapShapes(shapes, parseMapLayerIds(selectionJson)) : []), [selectionJson, shapes, tool]);
 
@@ -107,7 +108,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     return rendererRef.current ? mercatorView(unproject, w, h) : null;
   };
   const place = (on: MapView, point: MapScreenPoint, altKey: boolean, dragged?: Drag): { at: MapLonLat | null; snapped: MapSnapCandidate | null } => {
-    const snapped = snap && !altKey ? snapIndex()(point, on.project, (shape, index) => dragged?.handle.kind === "vertex" && dragged.handle.index === index && dragged.shape.id === shape.id && dragged.shape.layerId === shape.layerId) : null;
+    const snapped = snap && !altKey ? snapIndex()(point, on.project, (shape, index, ring) => dragged?.handle.kind === "vertex" && dragged.handle.ring === ring && dragged.handle.index === index && dragged.shape.id === shape.id && dragged.shape.layerId === shape.layerId) : null;
     const free = snapped ? null : on.unproject(point);
     return { at: snapped?.at ?? (free && roundMapPlace(free)), snapped };
   };
@@ -117,7 +118,8 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     const step = stepMapDraft(pathTool, draftRef.current.draft, action, on.project);
     draftRef.current = { tool, draft: step.draft };
     setDrafted(draftRef.current);
-    if (step.commit) dispatch("drawFeature", { collection: step.commit.collection, coordinates: JSON.stringify(step.commit.coordinates), label: "" });
+    const { commit } = step;
+    if (commit) asPersonChoice(() => dispatch("drawFeature", { collection: commit.collection, coordinates: JSON.stringify(commit.coordinates), label: "" }));
   };
   const click = (point: MapScreenPoint, altKey: boolean, time: number, pointerType?: string): void => {
     const on = currentView();
@@ -145,31 +147,31 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
   useEffect(() => () => { control.current = null; }, [control]);
 
   const commitVertex = (shape: MapOverlayShape, handle: MapVertexHandle, operation: MapVertexOperation, at: MapLonLat): void => {
-    const coordinates = operation === "delete" ? shape.coordinates.filter((_, index) => index !== handle.index) : placeMapVertex(shape.coordinates, handle, at);
-    const accepted = coordinates.length >= (isClosedMapShape(shape) ? 3 : 2);
-    if (operation !== "move") {
-      const index = operation === "delete" && handle.index === shape.coordinates.length - 1 ? handle.index - 1 : handle.index;
-      setRefocus({ shapeId: shape.id, index });
+    const next = editMapShape(shape, handle, operation, at);
+    const count = mapRing(shape, handle.ring).length;
+    if (operation !== "move" && !(operation === "delete" && handle.ring > 0 && count <= 3)) {
+      const index = operation === "delete" && handle.index === count - 1 ? handle.index - 1 : handle.index;
+      setRefocus({ shapeId: shape.id, ring: handle.ring, index });
     }
-    if (accepted) {
-      setPending((previous) => ({ index: overlayIndex, rows: new Map(previous.index === overlayIndex ? previous.rows : []).set(`${shape.layerId}/${shape.id}`, coordinates) }));
+    if (next) {
+      setPending((previous) => ({ index: overlayIndex, rows: new Map(previous.index === overlayIndex ? previous.rows : []).set(`${shape.layerId}/${shape.id}`, next) }));
     }
-    dispatch("editVertex", mapVertexArgs(shape, operation, handle.index, at));
+    asPersonChoice(() => dispatch("editVertex", mapVertexArgs(shape, operation, handle, at)));
   };
-  const [refocus, setRefocus] = useState<{ shapeId: string; index: number } | null>(null);
+  const [refocus, setRefocus] = useState<{ shapeId: string; ring: number; index: number } | null>(null);
   useEffect(() => {
     if (!refocus) return;
     const group = [...(containerRef.current?.querySelectorAll<HTMLElement>("[data-map-handles]") ?? [])].find((element) => element.dataset.mapHandles === refocus.shapeId);
-    group?.querySelector<HTMLElement>(`[data-map-handle="vertex"][${HANDLE_FOCUS_ATTRIBUTE}="${refocus.index}"]`)?.focus();
+    group?.querySelector<HTMLElement>(`[data-map-handle="vertex"][data-map-ring="${refocus.ring}"][${HANDLE_FOCUS_ATTRIBUTE}="${refocus.index}"]`)?.focus();
     setRefocus(null);
   }, [containerRef, refocus]);
-  const midpoint = (on: MapView, shape: MapOverlayShape, index: number): MapScreenPoint => {
-    const [a, b] = mapSegmentEnds(shape, index).map(on.project);
+  const midpoint = (on: MapView, shape: MapOverlayShape, { ring, index }: MapVertexHandle): MapScreenPoint => {
+    const [a, b] = mapSegmentEnds(shape, ring, index).map(on.project);
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
   const insertMidpoint = (shape: MapOverlayShape, handle: MapVertexHandle): void => {
     const on = currentView();
-    const at = on && on.unproject(midpoint(on, shape, handle.index));
+    const at = on && on.unproject(midpoint(on, shape, handle));
     if (at) commitVertex(shape, handle, "insert", roundMapPlace(at));
   };
 
@@ -198,7 +200,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     const move = (event: PointerEvent): void => dragHandlers.current.move(event);
     const end = (event: PointerEvent): void => dragHandlers.current.end(event);
     const cancel = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !dragRef.current) return;
+      if (!dragRef.current || !editorOwnsEscape(dragRef.current.owner, event)) return;
       event.preventDefault();
       event.stopPropagation();
       updateDrag(null);
@@ -222,7 +224,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
   useEffect(() => updateDrag(null), [tool]);
 
   const [coarse, setCoarse] = useState(false);
-  const [active, setActive] = useState<{ layerId: string; shapeId: string; index: number } | null>(null);
+  const [active, setActive] = useState<{ layerId: string; shapeId: string; ring: number; index: number } | null>(null);
   useEffect(() => setActive(null), [tool, selectionJson]);
   useEffect(() => {
     const container = containerRef.current;
@@ -236,24 +238,6 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
   }, [canvasRef, containerRef]);
 
   useEffect(() => {
-    let seen = "";
-    const update = (): void => {
-      const session = rendererRef.current?.session;
-      if (!session) return;
-      const next = `${session.cameraJson()}|${canvasRef.current?.width}x${canvasRef.current?.height}`;
-      if (next === seen) return;
-      const { w, h } = readContainerSize();
-      const fitted = mercatorView((point) => parseMapLonLat(rendererRef.current?.session.lonLatAtScreenJson(point.x, point.y)), w, h);
-      if (fitted) seen = next;
-      setView(fitted);
-    };
-    const listeners = frameListenersRef.current;
-    listeners.add(update);
-    update();
-    return () => { listeners.delete(update); };
-  }, [canvasRef, frameListenersRef, readContainerSize, rendererRef]);
-
-  useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
     let frame = 0;
@@ -263,7 +247,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
       setPointer(latest);
     };
     const move = (event: PointerEvent): void => {
-      if (event.target instanceof Element && event.target.closest("[data-map-actions]")) return leave();
+      if (event.target instanceof Element && event.target.closest("[data-map-actions]")) return;
       setKeyDriven(false);
       latest = { ...clientToLocal(event.clientX, event.clientY), alt: event.altKey };
       frame ||= requestAnimationFrame(publish);
@@ -308,30 +292,18 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     };
   }, [canvasRef, core.renderAttempt]);
 
-  const legendLabel = useLabel("ui.map.legend");
-  const layerLabels: Record<string, ReturnType<typeof useLabel>> = { positions: useLabel("ui.map.layerPositions"), routes: useLabel("ui.map.layerRoutes"), regions: useLabel("ui.map.layerRegions") };
   const legend = useMemo(() => {
     const present = new Set(shapes.map((shape) => shape.layerId));
     return overlayIndex.layers.filter((layer) => present.has(layer.id)).reverse();
   }, [overlayIndex, shapes]);
-  const legendRef = useRef<HTMLUListElement>(null);
-  const movedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (movedRef.current) legendRef.current?.querySelector<HTMLButtonElement>(movedRef.current)?.focus();
-    movedRef.current = null;
-  }, [legend]);
-  const moveLayer = (layerId: string, direction: "up" | "down") => {
-    const at = legend.findIndex((layer) => layer.id === layerId);
-    if (at === (direction === "up" ? 0 : legend.length - 1)) return;
-    movedRef.current = `[data-map-layer="${layerId}"][data-map-layer-move="${direction}"]`;
-    dispatch("moveLayer", { layerId, direction });
-  };
   const read = view && keyDriven ? { x: view.width / 2, y: view.height / 2 } : pointer;
   const hovered = read && view ? view.unproject(read) : null;
   const scale = useMemo(() => {
     if (!view) return null;
-    const ends = [{ x: view.width / 2 - 50, y: view.height / 2 }, { x: view.width / 2 + 50, y: view.height / 2 }].map(view.unproject);
-    return ends[0] && ends[1] ? scaleBar(pathLengthMetres([ends[0], ends[1]]) / 100, 100, language) : null;
+    const pixels = Math.min(100, Math.floor(view.width / 2) - 12);
+    if (pixels <= 0) return null;
+    const ends = [-1, 1].map(sign => view.unproject({ x: (view.width + sign * pixels) / 2, y: view.height / 2 }));
+    return ends[0] && ends[1] ? scaleBar(pathLengthMetres([ends[0], ends[1]]) / pixels, pixels, language) : null;
   }, [view, language]);
 
   const aim = view && pathTool && !draft.finished && pointer ? place(view, pointer, pointer.alt) : null;
@@ -347,7 +319,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
   const scaleLabel = useLabel("ui.map.scaleBar", { value: scale?.text ?? "" });
   const pointerLabel = useLabel("ui.map.pointerPosition");
 
-  const preview = drag?.moved && drag.at ? { closed: isClosedMapShape(drag.shape), coordinates: placeMapVertex(drag.shape.coordinates, drag.handle, drag.at) } : null;
+  const preview = drag?.moved && drag.at ? { closed: isClosedMapShape(drag.shape), coordinates: placeMapVertex(mapRing(drag.shape, drag.handle.ring), drag.handle, drag.at) } : null;
   const snapped = drag ? drag.snapped : aim?.snapped;
   const closed = tool === "drawPolygon" || (tool === "measure" && path.length >= 3);
   const draftScreen = view ? path.map(view.project) : [];
@@ -367,29 +339,32 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
     actions.push({ id: "cancelDraft", run: act({ type: "cancel" }) });
   }
   const chosen = active && editable.find((shape) => shape.layerId === active.layerId && shape.id === active.shapeId);
-  if (active && chosen && active.index < chosen.coordinates.length) actions.push({ id: "deleteVertex", disabled: chosen.coordinates.length <= (isClosedMapShape(chosen) ? 3 : 2), run: () => commitVertex(chosen, { kind: "vertex", index: active.index }, "delete", chosen.coordinates[active.index]) });
-  if (active && chosen && canSplitMapShape(chosen, active.index)) actions.push({ id: "splitRoute", run: () => { setActive(null); dispatch("splitRoute", { featureId: chosen.id, vertex: active.index + 1 }); } });
+  if (active && chosen && active.index < mapRing(chosen, active.ring).length) {
+    const handle: MapVertexHandle = { kind: "vertex", ring: active.ring, index: active.index };
+    actions.push({ id: "deleteVertex", disabled: active.ring === 0 && chosen.coordinates.length <= (isClosedMapShape(chosen) ? 3 : 2), run: () => commitVertex(chosen, handle, "delete", mapRing(chosen, active.ring)[active.index]) });
+  }
+  if (active && chosen && canSplitMapShape(chosen, active.index)) actions.push({ id: "splitRoute", run: () => { setActive(null); asPersonChoice(() => dispatch("splitRoute", { featureId: chosen.id, vertex: active.index + 1 })); } });
 
   const handleGroups = useMemo(() => (view ? editable.map((shape) => (
     <div key={`${shape.layerId}/${shape.id}`} data-map-handles={shape.id}>
       {mapVertexHandles(shape).map((handle) => {
-        const dragged = drag?.moved && drag.at && drag.handle.kind === handle.kind && drag.handle.index === handle.index && drag.shape.id === shape.id ? drag.at : null;
-        const at = dragged ? view.project(dragged) : handle.kind === "vertex" ? view.project(shape.coordinates[handle.index]) : midpoint(view, shape, handle.index);
+        const dragged = drag?.moved && drag.at && drag.handle.kind === handle.kind && drag.handle.ring === handle.ring && drag.handle.index === handle.index && drag.shape.id === shape.id ? drag.at : null;
+        const at = dragged ? view.project(dragged) : handle.kind === "vertex" ? view.project(mapRing(shape, handle.ring)[handle.index]) : midpoint(view, shape, handle);
         if (!onScreen(at)) return null;
         return (
           <VertexHandle
-            key={`${handle.kind}-${handle.index}`}
+            key={`${handle.kind}-${handle.ring}-${handle.index}`}
             handle={handle}
             name={shape.label?.trim() ? shape.label : shape.id}
             at={at}
             coarse={coarse}
-            onFocus={() => setActive(handle.kind === "vertex" ? { layerId: shape.layerId, shapeId: shape.id, index: handle.index } : null)}
+            onFocus={() => setActive(handle.kind === "vertex" ? { layerId: shape.layerId, shapeId: shape.id, ring: handle.ring, index: handle.index } : null)}
             onActivate={() => { if (handle.kind === "midpoint") insertMidpoint(shape, handle); }}
             onPointerDown={(event) => {
               event.stopPropagation();
               if (event.button !== 0) return;
               event.currentTarget.focus();
-              updateDrag({ pointerId: event.pointerId, shape, handle, start: clientToLocal(event.clientX, event.clientY), moved: false, at: null, snapped: null });
+              updateDrag({ owner: event.currentTarget, pointerId: event.pointerId, shape, handle, start: clientToLocal(event.clientX, event.clientY), moved: false, at: null, snapped: null });
             }}
             onKeyDown={(event) => {
               const step = NUDGE.get(event.key);
@@ -397,7 +372,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
               if (!on || !(step || event.key === "Delete" || event.key === "Backspace")) return;
               event.preventDefault();
               event.stopPropagation();
-              const vertex = shape.coordinates[handle.index];
+              const vertex = mapRing(shape, handle.ring)[handle.index];
               if (!step) {
                 commitVertex(shape, handle, "delete", vertex);
                 return;
@@ -424,40 +399,113 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
       </svg>
       {handleGroups}
       {pathTool && draft.vertices.length > 0 ? <p role="status" aria-live="polite" className="sr-only" data-map-draft-status="">{tool === "measure" ? <>{settledLengthLabel}{settled.area ? <> · {settledAreaLabel}</> : null}</> : draftCountLabel}</p> : null}
-      {tool === "measure" && path.length >= 2 ? (
-        <Surface overlay level="menu" fill="glass" data-glass-chip="" data-map-measure="" className={`pointer-events-none absolute top-[calc(var(--window-chrome-top-start,0px)+0.25rem)] @max-md:top-[calc(var(--window-chrome-top-end,0px)+3.25rem)] left-1/2 z-10 flex -translate-x-1/2 gap-2 px-2 py-1 text-xs whitespace-nowrap ${MAP_CHIP_CONTRAST_CLASS}`}>
-          <span>{lengthLabel}</span>
-          {running.area ? <span>{areaLabel}</span> : null}
-        </Surface>
+      <MapOverlayColumn side="start">
+        <MapLayerPanel legend={legend} reorderable={overlayIndex.reorderable === true} onMove={(layerId, direction) => dispatch("moveLayer", { layerId, direction })}
+          classes={overlayIndex.classes} language={language}
+          length={tool === "measure" && path.length >= 2 ? lengthLabel : null} area={running.area ? areaLabel : null} />
+      </MapOverlayColumn>
+      {dock ? createPortal(
+        <>
+          <MapActionBar actions={actions} coarse={coarse} />
+          {hovered || scale ? (
+            <SharedBorderRow overlay="menu" wrap data-map-readout="" className={`pointer-events-auto max-w-full shrink-0 text-[0.625rem] leading-tight tabular-nums [overflow-wrap:anywhere] ${MAP_CHIP_CONTRAST_CLASS}`}>
+              {hovered ? <span data-shared-border-cell="" className="flex max-w-full items-center px-single" data-map-pointer-readout="" role="group" aria-label={pointerLabel}>{formatCoordinate(hovered, language)}</span> : null}
+              {scale ? (
+                <span data-shared-border-cell="" role="img" aria-label={scaleLabel} data-map-scale-bar="" className="flex max-w-full flex-col px-single py-1">
+                  <span>{scale.text}</span>
+                  <span className="block h-1 border-x border-b border-current" style={{ width: scale.widthPx }} />
+                </span>
+              ) : null}
+            </SharedBorderRow>
+          ) : null}
+        </>,
+        dock,
       ) : null}
-      {legend.length > 0 ? (
-        <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={legendLabel} className={`pointer-events-none absolute top-[calc(var(--window-chrome-top-start,0px)+0.25rem)] @max-md:top-[calc(var(--window-chrome-top-end,0px)+3.25rem)] left-1 z-10 px-1.5 py-1 text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
-          <ul ref={legendRef}>
-            {legend.map((layer, index) => (
-              <li key={layer.id} data-map-legend={layer.id} className="flex items-center gap-1.5">
-                <span aria-hidden="true" className={`forced-colors:[forced-color-adjust:none] forced-colors:outline-1 forced-colors:outline-[CanvasText] ${layer.geometry === "point" ? "block size-2 rounded-full" : layer.geometry === "line" ? "block h-0.5 w-3" : "block size-2.5"}`} style={{ background: LEGEND_SWATCHES[layer.geometry] }} />
-                <span className="grow">{layerLabels[layer.id] ?? layer.id}</span>
-                {overlayIndex.reorderable && legend.length > 1 ? (
-                  <span className="flex">
-                    <LayerMove id={layer.id} name={String(layerLabels[layer.id] ?? layer.id)} direction="up" end={index === 0} onMove={(direction) => moveLayer(layer.id, direction)} />
-                    <LayerMove id={layer.id} name={String(layerLabels[layer.id] ?? layer.id)} direction="down" end={index === legend.length - 1} onMove={(direction) => moveLayer(layer.id, direction)} />
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : null}
-      <Surface overlay level="menu" fill="glass" data-glass-chip="" className={`pointer-events-none absolute bottom-[calc(var(--window-chrome-bottom-start,0px)+0.25rem)] left-1 z-10 flex flex-col items-start gap-0.5 px-1.5 py-0.5 text-[0.625rem] tabular-nums ${MAP_CHIP_CONTRAST_CLASS}`}>
-        {hovered ? <span data-map-pointer-readout="" role="group" aria-label={pointerLabel}>{formatCoordinate(hovered, language)}</span> : null}
-        {scale ? (
-          <span role="img" aria-label={scaleLabel} data-map-scale-bar="" className="flex flex-col">
-            <span>{scale.text}</span>
-            <span className="block h-1 border-x border-b border-current" style={{ width: scale.widthPx }} />
-          </span>
-        ) : null}
-      </Surface>
-      <MapActionBar actions={actions} coarse={coarse} />
     </>
   );
 }, sameEditingInputs);
+
+/** 🗂️ One class: its swatch and the values or the value range it stands for, numbers written the reader's way. */
+function MapClass({ row, language }: { row: MapClassRow; language: string }) {
+  const write = (value: string | number): string => (typeof value === "number" ? value.toLocaleString(language, { maximumFractionDigits: 6 }) : value);
+  const yes = useLabel("ui.map.classYes");
+  const no = useLabel("ui.map.classNo");
+  const range = useLabel("ui.map.classRange", { min: write(row.min ?? 0), max: write(row.max ?? 0) });
+  const listed = row.values?.map((value) => (typeof value === "boolean" ? String(value ? yes : no) : write(value))).join(", ");
+  return (
+    <li data-map-class={row.color} className="flex min-w-0 max-w-full items-center px-single py-1">
+      <span aria-hidden="true" className="block size-2.5 shrink-0 forced-colors:[forced-color-adjust:none] forced-colors:outline-1 forced-colors:outline-[CanvasText]" style={{ background: row.color }} />
+      <span className="min-w-0 ps-single">{listed ?? (row.min === row.max ? write(row.min ?? 0) : range)}</span>
+    </li>
+  );
+}
+
+/** 🗺️ One bounded stack for live measurements and the independently foldable layer list. */
+function MapLayerPanel({ legend, classes, language, reorderable, onMove, length, area }: {
+  readonly legend: readonly MapOverlayLayerInfo[];
+  readonly classes: MapClassLegend | undefined;
+  readonly language: string;
+  readonly reorderable: boolean;
+  readonly onMove: (layerId: string, direction: "up" | "down") => void;
+  readonly length: ReturnType<typeof useLabel> | null;
+  readonly area: ReturnType<typeof useLabel> | null;
+}) {
+  const legendLabel = useLabel("ui.map.legend");
+  const layerLabels: Record<string, ReturnType<typeof useLabel>> = { positions: useLabel("ui.map.layerPositions"), routes: useLabel("ui.map.layerRoutes"), regions: useLabel("ui.map.layerRegions") };
+  const legendRef = useRef<HTMLUListElement>(null);
+  const classesId = useId();
+  const movedRef = useRef<{ id: string; direction: string } | null>(null);
+  useEffect(() => {
+    const moved = movedRef.current;
+    if (!moved) return;
+    const buttons = legendRef.current?.querySelectorAll<HTMLButtonElement>("[data-map-layer-move]");
+    Array.from(buttons ?? []).find(button => button.dataset.mapLayer === moved.id && button.dataset.mapLayerMove === moved.direction)?.focus();
+    movedRef.current = null;
+  }, [legend]);
+  const moveLayer = (id: string, direction: "up" | "down") => {
+    const at = legend.findIndex(layer => layer.id === id);
+    if (at < 0 || at === (direction === "up" ? 0 : legend.length - 1)) return;
+    movedRef.current = { id, direction };
+    onMove(id, direction);
+  };
+  if (!legend.length && length === null) return null;
+  return (
+    <SharedBorderRow overlay="menu" orientation="vertical" data-map-overlays="" className={`pointer-events-auto min-h-0 max-h-[40%] max-w-full overflow-y-auto overscroll-contain text-xs [overflow-wrap:anywhere] ${MAP_CHIP_CONTRAST_CLASS}`}>
+      {length !== null ? (
+        <SharedBorderRow framed={false} wrap data-shared-border-cell="" data-map-measure="" className="shrink-0">
+          <span data-shared-border-cell="" className="max-w-full px-single py-1">{length}</span>
+          {area !== null ? <span data-shared-border-cell="" className="max-w-full px-single py-1">{area}</span> : null}
+        </SharedBorderRow>
+      ) : null}
+      {legend.length > 0 ? (
+        <details open data-shared-border-cell="" className="min-w-0 shrink-0">
+          <summary className="cursor-pointer px-single py-1 pointer-coarse:py-3">{legendLabel}</summary>
+          <ul ref={legendRef} aria-label={legendLabel} data-shared-border-cells="" data-orientation="vertical" className="m-0 list-none p-0">
+            {legend.map((layer, index) => {
+              const name = layerLabels[layer.id] ?? layer.id;
+              return (
+                <SharedBorderRow as="li" wrap framed={false} data-shared-border-cell="" key={layer.id} data-map-legend={layer.id}>
+                  <div data-shared-border-cell="" className="flex min-w-0 max-w-full items-center px-single py-1">
+                    <span aria-hidden="true" className={`shrink-0 forced-colors:[forced-color-adjust:none] forced-colors:outline-1 forced-colors:outline-[CanvasText] ${layer.geometry === "point" ? "block size-2 rounded-full" : layer.geometry === "line" ? "block h-0.5 w-3" : "block size-2.5"}`} style={{ background: LEGEND_SWATCHES[layer.geometry] }} />
+                    <span className="min-w-0 ps-single">{name}</span>
+                  </div>
+                  {reorderable && legend.length > 1 ? (["up", "down"] as const).map(direction => (
+                    <LayerMove key={direction} id={layer.id} name={String(name)} direction={direction} end={index === (direction === "up" ? 0 : legend.length - 1)} onMove={next => moveLayer(layer.id, next)} />
+                  )) : null}
+                </SharedBorderRow>
+              );
+            })}
+          </ul>
+          {classes ? (
+            <>
+              <p id={classesId} className="m-0 px-single pt-1 font-medium">{classes.attribute}</p>
+              <ul aria-labelledby={classesId} data-map-classes={classes.attribute} className="m-0 list-none p-0">
+                {classes.rows.map((row) => <MapClass key={row.color} row={row} language={language} />)}
+              </ul>
+            </>
+          ) : null}
+        </details>
+      ) : null}
+    </SharedBorderRow>
+  );
+}

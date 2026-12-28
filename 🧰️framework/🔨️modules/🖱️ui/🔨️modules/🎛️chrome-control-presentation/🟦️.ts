@@ -6,7 +6,6 @@
 
 // #region 🔌️Adapters
 import { cn } from "../🏷️class-name-composition/🟦️.ts";
-import { borderNormalClass } from "../📏️border-presentation/🟦️.ts";
 
 /** 📏️ Logical-end divider between siblings inside a chrome control group shell. */
 export const chromeControlGroupSiblingDividerClass = "shared-border-cell";
@@ -43,7 +42,7 @@ export const windowPaneChromeToggleClass = cn(
 );
 
 /** 🗂️ Shared outer chrome control shell. */
-export const chromeControlGroupShellClass = cn("shared-border-frame box-border flex items-stretch overflow-visible border w-fit shrink-0", borderNormalClass, glassClass);
+export const chromeControlGroupShellClass = cn("shared-border-frame box-border flex items-stretch overflow-visible border-0 w-fit shrink-0", glassClass);
 
 /** 👥️ Standard chrome control group height. */
 export const chromeControlGroupClass = cn(chromeControlGroupShellClass, "h-medium");

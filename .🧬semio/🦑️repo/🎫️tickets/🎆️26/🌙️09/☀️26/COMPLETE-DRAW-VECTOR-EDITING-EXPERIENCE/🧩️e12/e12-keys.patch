@@ -1,0 +1,145 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts
+@@ -25,8 +25,8 @@
+ /** 🚪️ The one state of an opening, from the person's choice (or the start) to the camera the program confirms: the cover shows it
+  * and the input gate obeys it, so both begin and end together. A choice of state made meanwhile is kept, the last of each kind,
+  * and delivered when it ends. */
+-export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(listener: () => void): () => void; begin(): void; hold(): () => void; keep(kind: string, deliver: () => void): boolean; end(): void }> {
+-  let open = false, holds = 0, owed = false;
++export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(listener: () => void): () => void; begin(): void; hold(): () => void; keep(kind: string, deliver: () => void): boolean; answers(claims: OpeningKeyClaimsV1): () => void; key(event: KeyboardEvent): "pass" | "swallow"; end(): void }> {
++  let open = false, holds = 0, owed = false, program: OpeningKeyClaimsV1 | null = null;
+   const listeners = new Set<() => void>(), kept = new Map<string, () => void>();
+   const become = (next: boolean): void => {
+     if (open === next) return;
+@@ -62,6 +62,11 @@
+       kept.set(kind, deliver);
+       return true;
+     },
++    answers(claims: OpeningKeyClaimsV1) {
++      program = claims;
++      return () => { if (program === claims) program = null; };
++    },
++    key: (event: KeyboardEvent) => coveredKeyV1(event, open, program),
+     end,
+   });
+ }
+@@ -69,6 +74,21 @@
+ /** 🚪️ The opening state of this page. */
+ export const openingStateV1 = createOpeningStateV1();
+ 
++/** ⌨️ What the focused program says a key would do while its view is covered: a `choice` of state (a tool or utility), a
++ * `command` that edits the document, or nothing it knows; `tell` says in words that a key was not carried out. */
++export type OpeningKeyClaimsV1 = Readonly<{ claim(event: KeyboardEvent): "choice" | "command" | null; tell(): void }>;
++
++/** 🚦️ What the cover does with one key: a choice made during an opening passes on to the program's dispatcher, whose input
++ * the opening keeps and delivers when the view is ready. A command is not kept, because it would edit a document the person
++ * has not seen yet, and is said so. A key still held from before the cover only repeats and is left unsaid. */
++export function coveredKeyV1(event: KeyboardEvent, opening: boolean, claims: OpeningKeyClaimsV1 | null): "pass" | "swallow" {
++  if (event.repeat) return "swallow";
++  const claim = claims?.claim(event) ?? null;
++  if (claim === "choice" && opening) return "pass";
++  if (claim !== null) claims!.tell();
++  return "swallow";
++}
++
+ /** 🧘️ Gives a program that just took a document a short time to come to rest before the first camera report; it never refuses. */
+ export async function calmBeforeCameraV1(program: Parameters<typeof quietAfterLoadV1>[0], instanceId: number, opening: Readonly<{ calm: number; busy: boolean }>): Promise<void> {
+   if (opening.busy) await new Promise<void>((resolve) => setTimeout(resolve, opening.calm));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx
+@@ -1,7 +1,7 @@
+ /** 🫥️ The cover over the old document while another one opens: opaque, so nothing of the canvas shows between its words, inert,
+  * and with a way to cancel. */
+ import * as React from "../../⚛️react-port/🟦️.ts";
+-import { DOCUMENT_SWITCH_CONTRACT_V1, returnsFocusV1, documentSwitchesV1, documentSwitchTextV1, openingStateV1, type DocumentSwitchesV1 } from "./🟦️.ts";
++import { DOCUMENT_SWITCH_CONTRACT_V1, returnsFocusV1, coveredKeyV1, documentSwitchesV1, documentSwitchTextV1, openingStateV1, type DocumentSwitchesV1 } from "./🟦️.ts";
+ 
+ function ShownCover({ locale, name, cancel, late }: Readonly<{ locale: string; name: string; cancel(): void; late?: React.ReactNode }>): React.ReactElement {
+   const [slow, setSlow] = React.useState(false);
+@@ -23,6 +23,7 @@
+     for (const element of covered) element.inert = true;
+     const swallow = (event: KeyboardEvent): void => {
+       if (event.key === "Tab" || (event.target === button.current && (event.key === "Enter" || event.key === " "))) return;
++      if (event.key !== "Escape" && openingStateV1.key(event) === "pass") return;
+       event.stopImmediatePropagation();
+       event.preventDefault();
+       if (event.key === "Escape") stop.current();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -37,7 +37,7 @@
+ import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
+ import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+-import { openingStateV1 } from "../../🔀️document-switch/🟦️.ts";
++import { documentSwitchTextV1, openingStateV1 } from "../../🔀️document-switch/🟦️.ts";
+ 
+ const chainKeyDispatch = createKeyChainV1();
+ const entrySteps = createEntryStepsV1();
+@@ -297,6 +297,21 @@
+   useEffect(() => {
+     if (!session) return;
+     const keyApp = focusedApp ?? session.app;
++    const keysOf = (keys: (typeof keyApp.keybindings)[number]["keys"], controlId: string) => uiKeybindingOverrides[controlId] ?? keys;
++    return openingStateV1.answers({
++      claim: (event) => {
++        const utility = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: keysOf(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args)) })), event, toolShortcutBlockedByFocus(event));
++        const tool = resolveToolShortcutIdV1(resolveModeTools(keyApp, session.viewState.activeModeId ?? keyApp.defaultModeId).map((entry) => ({ ...entry, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${entry.id}`] ?? entry.keys })), event, toolShortcutBlockedByFocus(event));
++        if (utility !== null || tool !== null) return "choice";
++        const bound = keyApp.keybindings.some((binding) => effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
++        return bound || historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord) !== null ? "command" : null;
++      },
++      tell: () => showTransientNotice(documentSwitchTextV1(uiLocale, "stillOpening"), "info", "document.still-opening"),
++    });
++  }, [session, focusedApp, uiKeybindingOverrides, uiLocale, showTransientNotice]);
++  useEffect(() => {
++    if (!session) return;
++    const keyApp = focusedApp ?? session.app;
+     return registerGestureCommandSourceV1((windowId) => {
+       const windowKindId = focusedWindowInstancesRef.current.find((instance) => instance.id === windowId)?.windowKindId ?? windowId;
+       const kind = keyApp.windowKinds.find((entry) => entry.id === windowKindId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🚪️opening-hold/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🚪️opening-hold/🟦️.ts
+@@ -1,3 +1,4 @@
++import { readFileSync } from "node:fs";
+ import { describe, expect, it } from "bun:test";
+ import { START_WATCH_V1, renewSignsV1 } from "../../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
+ import { calmBeforeCameraV1, choiceAfterOpeningV1, createDocumentSwitchesV1, createHeldReportsV1, createOpeningStateV1, toldWhenDroppedV1, createOpeningInputGateV1 } from "../../🟦️.ts";
+@@ -83,3 +84,38 @@
+     expect([state.active(), got]).toEqual([false, ["export"]]);
+   });
+ });
++
++describe("a key pressed while the cover is up", () => {
++  const key = (name: string, repeat = false) => ({ key: name, repeat }) as KeyboardEvent;
++  const program = () => {
++    const told: number[] = [], opening = createOpeningStateV1();
++    opening.answers({ claim: (event) => (event.key === "r" ? "choice" : event.key === "Delete" ? "command" : null), tell: () => told.push(1) });
++    return { told, opening };
++  };
++  it("passes a tool key on to the dispatcher, whose choice the opening keeps and delivers when it ends", () => {
++    const { told, opening } = program(), delivered: string[] = [];
++    opening.begin();
++    expect(opening.key(key("r"))).toBe("pass");
++    expect(opening.keep("setActiveUtility", () => delivered.push("rectangle"))).toBe(true);
++    opening.end();
++    expect([delivered, told]).toEqual([["rectangle"], []]);
++  });
++  it("does not keep a command and says so, and says nothing for a key held from before or one nobody binds", () => {
++    const { told, opening } = program();
++    opening.begin();
++    expect(opening.key(key("Delete"))).toBe("swallow");
++    expect(told.length).toBe(1);
++    expect([opening.key(key("r", true)), opening.key(key("F5"))]).toEqual(["swallow", "swallow"]);
++    expect(told.length).toBe(1);
++  });
++  it("keeps nothing while another document is being switched to, and says so", () => {
++    const { told, opening } = program();
++    expect(opening.key(key("r"))).toBe("swallow");
++    expect(told.length).toBe(1);
++  });
++  it("is asked by the cover before the cover swallows", () => {
++    const cover = readFileSync(new URL("../../🟦️.tsx", import.meta.url), "utf8");
++    expect(cover.indexOf("openingStateV1.key(event")).toBeGreaterThan(0);
++    expect(cover.indexOf("openingStateV1.key(event")).toBeLessThan(cover.indexOf("event.stopImmediatePropagation()"));
++  });
++});

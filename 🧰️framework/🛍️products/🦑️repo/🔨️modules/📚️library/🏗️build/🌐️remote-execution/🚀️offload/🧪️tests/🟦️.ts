@@ -173,7 +173,7 @@ test("the transitive extern closure is complete: rustc itself compiles the plann
   if("declined" in result)throw Error(result.declined+" "+result.detail);
   for(const [path,real] of result.files){const target=join(scratchRoot,path);mkdirSync(join(target,".."),{recursive:true});writeFileSync(target,readFileSync(real));}
   mkdirSync(join(scratchRoot,OFFLOAD_POLICY_V1.virtual.out),{recursive:true});
-  const run=spawnSync("rustc",result.arguments as string[],{cwd:scratchRoot,encoding:"utf8",env:testRustEnvironmentV1({...checkout.environment("c"),CARGO_MANIFEST_DIR:join(scratchRoot,"pk","c")})});
+  const run=spawnSync("rustc",[...result.arguments,join(scratchRoot,result.environment.SEMIO_SOURCE!)],{cwd:scratchRoot,encoding:"utf8",env:testRustEnvironmentV1({...checkout.environment("c"),CARGO_MANIFEST_DIR:join(scratchRoot,"pk","c")})});
   expect(run.status,run.stderr.slice(0,600)).toBe(0);
   expect(readdirSync(join(scratchRoot,OFFLOAD_POLICY_V1.virtual.out)).some(name=>name===`libc-${externHash("c")}.rmeta`)).toBe(true);
   const stub=join(checkout.base,"stub");mkdirSync(stub,{recursive:true});
@@ -368,7 +368,7 @@ test("the repository's own layouts are mapped: an absolute source in the unit's 
   expect(a.result.arguments,mode).toEqual(b.result.arguments);expect(a.result.environment,mode).toEqual(b.result.environment);expect([...a.result.files.keys()],mode).toEqual([...b.result.files.keys()]);
   expect(a.result.arguments.some(argument=>argument.includes(left.base)),mode).toBe(false);
   if(mode==="registry"){expect(a.result.environment.SEMIO_SOURCE,"an absolute source stays absolute on the other machine, rooted at its work directory").toBe("src/lib.rs");expect(a.result.arguments).not.toContain("src/lib.rs");}
-  else{expect([...a.result.files.keys()]).toContain("pk/m/lib.rs");expect([...a.result.files.keys()]).toContain("pk/m/packages/rust/Cargo.toml");expect(a.result.environment.SEMIO_REL_CARGO_MANIFEST_DIR).toBe("pk/m/packages/rust");}
+  else{expect(a.result.environment.SEMIO_SOURCE,"a source of a unit with relative recorded names is absolute too, as in the neutral directory of a local compile").toBe("pk/m/lib.rs");expect(a.result.arguments).not.toContain("pk/m/lib.rs");expect([...a.result.files.keys()]).toContain("pk/m/lib.rs");expect([...a.result.files.keys()]).toContain("pk/m/packages/rust/Cargo.toml");expect(a.result.environment.SEMIO_REL_CARGO_MANIFEST_DIR).toBe("pk/m/packages/rust");}
  }
  const checkout=chain("layout-outside"),manifest=join(checkout.root,"pk","c"),result=planOffloadV1({args:checkout.arguments("c",["b"]).map(argument=>argument==="pk/c/src/lib.rs"?"/tmp/outside/lib.rs":argument),environment:{...checkout.environment("c"),CARGO_MANIFEST_DIR:manifest},cwd:checkout.root});
  expect("declined" in result&&result.declined).toBe("unmapped-path");

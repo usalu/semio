@@ -4,7 +4,7 @@ use semio_s_artifact_process_process3d_harness as context;
 mod contributions;
 use semio_s_artifact_process_process3d_panels::workshop::*;
 use semio_s_artifact_process_process3d_kit::iconed_tree_item_with_action;
-use semio_s_artifact_process_process3d_kit::installed_catalogs;
+use semio_s_artifact_process_process3d_kit::{SharedUtf8, installed_catalogs};
 use semio_s_artifact_process_process3d_kit::process3d_action;
 use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
 use semio_s_artifact_process_process3d_kit::{PROCESS3D_GRANULARITY_OBJECT, PROCESS3D_INTERACTION_DOMAIN, PROCESS_3D_PLAY_APP_ID};
@@ -98,7 +98,7 @@ async fn the_real_extension_pack_renders_each_catalog_section_once() {
     unique.dedup();
     assert_eq!(rendered_ids.len(), unique.len(), "no catalog id may open two sections: {rendered_ids:?}");
     assert!(rendered_ids.iter().any(|id| id == "metal"), "the metal catalog still has machines left to add: {rendered_ids:?}");
-    let active: Vec<String> = installed_catalogs(&pack).iter().map(|catalog| catalog.catalog_id().to_string()).collect();
+    let active: Vec<String> = installed_catalogs(&[SharedUtf8::from(pack)]).iter().map(|catalog| catalog.catalog_id().to_string()).collect();
     assert!(rendered_ids.iter().all(|id| active.contains(id)), "all sections come from active catalogs: {rendered_ids:?}");
 }
 

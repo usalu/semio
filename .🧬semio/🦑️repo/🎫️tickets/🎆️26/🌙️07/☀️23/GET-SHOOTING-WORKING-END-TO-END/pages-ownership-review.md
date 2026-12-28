@@ -30,3 +30,16 @@ The read-only inventory at the same clean HEAD found 86 content-named Vite outpu
 The 1,284 files under the checkout's `🖼️assets/` directory all match the same relative paths under `🧰️framework/🔨️modules/🖼️assets/` by SHA-256. The comparison found zero differing bytes and zero unmatched paths (`20261226T190434040Z-18388-s37nvm`). This confirms the published mirror's ownership. Include those paths in first adoption only as needed for the staged publisher plan, preserving any content outside the reviewed path set.
 
 The checked pre-installation receipt candidate now exists at `🗑️generated/prior-pages-receipt.json`. Its SHA-256 is `7c2f388c0ad7fb2c964d04a986d4d4fcd66ee22eb51850fa9c2cfd4aa50ed7fd`. It covers 1,498 previously reviewed managed paths and 142,387,553 bytes, including the old generated raw shell. The candidate excludes both favicon pairs and the protected domain, README, and Git data. Each candidate file was verified as a regular file with plain directory ancestors, then verified byte-for-byte against its original immutable Git blob identity (`20261226T212029782Z-52813-46s8w6`). The independent receipt reader also verified all 1,498 SHA-256 entries against the clean Pages checkout (`20261226T212040008Z-53243-sak05k`). The candidate is in the ticket only. Recheck the checkout HEAD, status, candidate digest and all receipt entries immediately before introducing the receipt for the canonical publisher dry run.
+
+## Preserved checkout files
+
+These unmanaged files are regular and match the original immutable Git blobs. Recheck all six after promotion. The two favicon pairs have identical contents within each pair. A canonical publication plan may report an unchanged favicon.
+
+| Path | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `CNAME` | 24 | `b4bbc5c9734978966fce6b170e39a1e81abfcb27f1dce07f2b21c29f9e16fb22` |
+| `README.md` | 26 | `402e3c0288d1b7b7b6d39e306a0f01bdfbc7cfbf2c3abb3cd7c26a4a8084112c` |
+| `favicon.ico` | 840 | `a54bfa1076d71cc4f34810cc64506b52deb537ad3a07589ca1a1a4c07ed96399` |
+| `🔖️favicon.ico` | 840 | `a54bfa1076d71cc4f34810cc64506b52deb537ad3a07589ca1a1a4c07ed96399` |
+| `favicon.svg` | 782 | `912c1dd47473c023facf1635ff1ad21edb4a5811dd5cf91f640327282c1825f9` |
+| `🛡️favicon.svg` | 782 | `912c1dd47473c023facf1635ff1ad21edb4a5811dd5cf91f640327282c1825f9` |

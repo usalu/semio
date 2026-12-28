@@ -1,0 +1,66 @@
+{
+ "plan": "🧱️plan-history-room.md",
+ "owner": "a9ff",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🎟️history-limits/🦀️.rs",
+   "find": "impl HistoryReadLimits{\n",
+   "replace": "impl HistoryReadLimits{\n /// 🔢️ The most entries one list of a stored history holds: the operations of one edit, its messages, dependencies and targets. One\n /// number for readers and the writer: the store refuses a gesture of more rows before it records it.\n pub const MAXIMUM_FIELDS:u32=65_536;\n",
+   "note": "the one definition"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs",
+   "find": "    maximum_fields: 128,\n",
+   "replace": "    maximum_fields: store::os_store::HistoryReadLimits::MAXIMUM_FIELDS,\n",
+   "note": "the refusing reader: a document's history"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs",
+   "find": "maximum_fields:128,",
+   "replace": "maximum_fields:semio_os_store_codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits::MAXIMUM_FIELDS,",
+   "note": "window config history"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🦀️.rs",
+   "find": "pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS: usize = 65_536;",
+   "replace": "pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS: usize = protocol::codec::HistoryReadLimits::MAXIMUM_FIELDS as usize;",
+   "note": "the writer's bound is the readers'"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🦀️.rs",
+   "find": "maximum_fields: 128,",
+   "replace": "maximum_fields: semio_os_kernel::os_store::HistoryReadLimits::MAXIMUM_FIELDS,",
+   "note": "member history limits"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🧩️map-composition/🦀️.rs",
+   "find": "maximum_fields: 128,",
+   "replace": "maximum_fields: semio_os_kernel::os_store::HistoryReadLimits::MAXIMUM_FIELDS,",
+   "note": "member history limits"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🔨️modules/🏠️host/🧰️owned/🦀️.rs",
+   "find": "maximum_fields:128,",
+   "replace": "maximum_fields:semio_os_kernel::os_store::HistoryReadLimits::MAXIMUM_FIELDS,",
+   "note": "member history limits"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗂️kind-catalogs/🦀️.rs",
+   "find": "maximum_fields: 128,",
+   "replace": "maximum_fields: store::os_store::HistoryReadLimits::MAXIMUM_FIELDS,",
+   "note": "member history limits"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

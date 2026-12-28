@@ -54,10 +54,11 @@ impl Gis2dInteractionSnapshot {
         }
     }
 
-    /// 🗂️ The selected layer id, `None` unless the live granularity is `"layer"` — the inspector's
-    /// per-layer detail branch.
+    /// 🗂️ The selected layer id, `None` where features are selected. The id decides, because Select All reports features under
+    /// the domain's first granularity.
     pub fn selected_layer(&self) -> Option<&str> {
-        (self.granularity == GIS2D_LAYER_GRANULARITY).then(|| self.ids.first().map(String::as_str)).flatten()
+        let first = self.ids.first().map(String::as_str).filter(|_| self.granularity == GIS2D_LAYER_GRANULARITY)?;
+        GIS_MAP_LAYER_IDS.iter().any(|(layer, _, _)| *layer == first).then_some(first)
     }
 
     /// 🗺️ Splits the selected feature ids into the `{positions, routes, regions}` shape `TiledMapHost`'s

@@ -23,6 +23,8 @@ pub mod commands {
     pub mod apply_filter;
     #[path = "🪣️fill-region/🦀️.rs"]
     pub mod fill_region;
+    #[path = "🧽️magic-erase/🦀️.rs"]
+    pub mod magic_erase;
     #[path = "🫗️fill-selection/🦀️.rs"]
     pub mod fill_selection;
     #[path = "🥞️flatten-layers/🦀️.rs"]
@@ -41,10 +43,12 @@ pub mod commands {
     pub mod work_app;
     #[path="🖼️pixel-edit/🦀️.rs"]
     pub mod pixel_edit;
-    pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+    pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, next_brush_preset, previous_brush_preset, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
     pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
-    pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
-    pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit};
+    pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+    pub use semio_s_artifact_raster_raster_editor_stroke::{stroke_selection, stroke_shape};
+    pub use semio_s_artifact_raster_raster_editor_commands_3::commands::select_opaque_pixels;
+    pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit, import_cube, layer_style};
     pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
     pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
 }
@@ -52,13 +56,8 @@ pub mod commands {
 
 //#region 🔖️Commands
 semio_plugin::app_commands! {
-    /// 🎯️ `RasterPlayApp::Command` — the SOLE dispatch surface for raster's own behavior, assembled from
-    /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
-    /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
-    /// `#[dsl(key = ..)]` the binary/text codec uses) — different vocabularies, copied verbatim off the
-    /// old `raster_protocol::RasterCommand` enum's `#[dsl(key)]` attributes and
-    /// `RasterPlayApp::command_id` match arms respectively. **Row order is the binary variant ordinal:
-    /// appending is safe, reordering is a wire-format break.**
+    /// 🎯️ The sole dispatch surface of the raster app. Each row states the manifest action id and the `dsl` wire keyword.
+    /// Row order is the binary variant ordinal: append only, reordering breaks the wire format.
     pub enum RasterCommand for RasterSnapshot, RasterMutation, RasterConfig, RasterConfigMutation {
         "addLayer" as "add-layer" => add_layer::AddLayer,
         "dropLayerKind" as "drop-layer-kind" => drop_layer_kind::DropLayerKind,
@@ -133,8 +132,11 @@ semio_plugin::app_commands! {
         "changeCanvasSize" as "change-canvas-size" => change_canvas_size::ChangeCanvasSize,
         "cropCanvas" as "crop-canvas" => crop_canvas::CropCanvas,
         "paintGradient" as "paint-gradient" => paint_gradient::PaintGradient,
+        "magicErase" as "magic-erase" => magic_erase::MagicErase,
         "retouchStroke" as "retouch-stroke" => retouch_stroke::RetouchStroke,
         "increaseBrushHardness" as "increase-brush-hardness" => increase_brush_hardness::IncreaseBrushHardness,
+        "nextBrushPreset" as "next-brush-preset" => next_brush_preset::NextBrushPreset,
+        "previousBrushPreset" as "previous-brush-preset" => previous_brush_preset::PreviousBrushPreset,
         "decreaseBrushHardness" as "decrease-brush-hardness" => decrease_brush_hardness::DecreaseBrushHardness,
         "resetColors" as "reset-colors" => reset_colors::ResetColors,
         "zoomIn" as "zoom-in" => zoom_in::ZoomIn,
@@ -156,6 +158,18 @@ semio_plugin::app_commands! {
         "setShapeKind" as "shape-kind" => set_shape_kind::SetShapeKind,
         "beginTextEdit" as "begin-text-edit" => begin_text_edit::BeginTextEdit,
         "cancelTextEdit" as "cancel-text-edit" => cancel_text_edit::CancelTextEdit,
+        "transformCanvas" as "transform-canvas" => transform_canvas::TransformCanvas,
+        "importCube" as "import-cube" => import_cube::ImportCube,
+        "importCubeFile" as "import-cube-file" => import_cube_file::ImportCubeFile,
+        "editLayerStyle" as "layer-style" => edit_layer_style::EditLayerStyle,
+        "toggleDropShadow" as "drop-shadow" => toggle_drop_shadow::ToggleDropShadow,
+        "toggleOutline" as "outline" => toggle_outline::ToggleOutline,
+        "copyLayerStyle" as "copy-layer-style" => copy_layer_style::CopyLayerStyle,
+        "pasteLayerStyle" as "paste-layer-style" => paste_layer_style::PasteLayerStyle,
+        "clearLayerStyle" as "clear-layer-style" => clear_layer_style::ClearLayerStyle,
+        "strokeSelection" as "stroke-selection" => stroke_selection::StrokeSelection,
+        "strokeShape" as "stroke-shape" => stroke_shape::StrokeShape,
+        "selectOpaquePixels" as "select-opaque-pixels" => select_opaque_pixels::SelectOpaquePixels,
     }
 }
 
@@ -166,19 +180,24 @@ use crate::commands::{set_filter_kind, set_filter_parameter, paint_gradient, ret
 use crate::commands::{add_shape_layer, add_text_layer, begin_text_edit, cancel_text_edit, commit_text_edit, edit_layer_content, rasterize_layer, set_shape_kind};
 use crate::commands::set_image_grid;
 use crate::commands::{select_pixels, set_selection_merge, set_selection_radius, recenter_composite};
-use crate::commands::{mask_from_selection, flatten_layers, merge_down, paint_stroke, fill_region, apply_filter, transform_image, fill_selection};
+use crate::commands::{mask_from_selection, flatten_layers, merge_down, paint_stroke, fill_region, apply_filter, transform_image, fill_selection, magic_erase};
 use crate::commands::{add_layer, delete_layer, drop_layer_kind, duplicate_layer, move_layer, patch_layer, patch_layers, set_layer_visible, toggle_layer_visible};
 use crate::commands::{set_brush_opacity, set_brush_size, set_brush_color, set_brush_hardness};
 use crate::commands::camera::{set_camera, set_camera_zoom};
 use crate::commands::set_composite_viewport;
-use crate::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+use crate::commands::{decrease_brush_hardness, increase_brush_hardness, next_brush_preset, previous_brush_preset, reset_colors, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
 use crate::commands::{delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color};
+use crate::commands::layer_style::{clear_layer_style, copy_layer_style, edit_layer_style, paste_layer_style, toggle_drop_shadow, toggle_outline};
 use crate::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+use crate::commands::import_cube;
+use crate::commands::import_cube::file as import_cube_file;
 use crate::commands::import_png;
 use crate::commands::import_png::file as import_png_file;
 use crate::commands::merge_layers;
 use crate::commands::{export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json};
-use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
+use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+use crate::commands::{stroke_selection, stroke_shape};
+use crate::commands::select_opaque_pixels;
 use crate::commands::arrange_layers::{group_layers, ungroup_layers, raise_layers, lower_layers, layers_to_top, layers_to_bottom, select_layer_above, select_layer_below, extend_layers_above, extend_layers_below};
 
 //#endregion 🔖️Commands

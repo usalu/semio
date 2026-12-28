@@ -1,0 +1,133 @@
+{
+  "categories": [
+    "North",
+    "West",
+    "South"
+  ],
+  "series": [
+    [
+      -2,
+      4,
+      1
+    ],
+    [
+      6,
+      -4,
+      2
+    ]
+  ],
+  "cases": [
+    {
+      "id": "first-series-only",
+      "symbols": [
+        "circle",
+        "none"
+      ],
+      "visible": [
+        true,
+        false
+      ]
+    },
+    {
+      "id": "second-series-only",
+      "symbols": [
+        "none",
+        "circle"
+      ],
+      "visible": [
+        false,
+        true
+      ]
+    },
+    {
+      "id": "both-series",
+      "symbols": [
+        "circle",
+        "circle"
+      ],
+      "visible": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "neither-series",
+      "symbols": [
+        "none",
+        "none"
+      ],
+      "visible": [
+        false,
+        false
+      ]
+    },
+    {
+      "id": "unsupported-symbol",
+      "symbols": [
+        "none",
+        "picture"
+      ],
+      "visible": null
+    },
+    {
+      "id": "explicit-default-size",
+      "symbols": [
+        "circle",
+        "circle"
+      ],
+      "sizes": [
+        5,
+        5
+      ],
+      "visible": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "nondefault-size",
+      "symbols": [
+        "none",
+        "circle"
+      ],
+      "sizes": [
+        null,
+        8
+      ],
+      "visible": [
+        false,
+        true
+      ]
+    },
+    {
+      "id": "square-and-diamond",
+      "symbols": [
+        "square",
+        "diamond"
+      ],
+      "sizes": [
+        8,
+        null
+      ],
+      "visible": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "triangle-and-largest-circle",
+      "symbols": [
+        "triangle",
+        "circle"
+      ],
+      "sizes": [
+        2,
+        72
+      ],
+      "visible": [
+        true,
+        true
+      ]
+    }
+  ]
+}

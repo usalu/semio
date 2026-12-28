@@ -1,5 +1,5 @@
 /** 🛠️ The completion publication requester harness shared by the completion publication parts. */
-import type { ActivationRegistry } from "@semio-tech/framework-kernel";
+import { createRuntimeTestRegistry } from "../../🛠️plugin-runtime-helpers/🟦️.tsx";
 import type { ShardClient } from "@semio-tech/framework-actor/shard-client";
 import type { ShardEventEnvelope, ShardJobStep } from "@semio-tech/framework-actor/shard-client";
 import type { PluginWasmHandle, WireTurnResult } from "../../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
@@ -8,7 +8,7 @@ import type { InvocationWireTestKit } from "../🧰️invocation-wire-test-kit/�
 
 /** 🔧 Creates the requester harness shared by the completion publication parts. */
 export function createCompletionPublicationHelpers(kit: InvocationWireTestKit) {
-  const { loadPluginModule, testState } = kit;
+  const { DEFAULT_SHARD_BUDGET, loadPluginModule, testState } = kit;
     async function withRequester(turn: (actor: string, events: readonly ShardEventEnvelope[]) => Promise<WireTurnResult>, run: (handle: PluginWasmHandle, instance: number, activation: { replace(): void; captures(): number; guardedTurns(): number }) => Promise<void>, hooks: { activate?: (actor: string) => Promise<void>; open?: (actor: string) => Promise<void>; dispose?: (actor: string) => void; jobs?: { start?: (job: bigint, kind: string, input: Uint8Array) => void; step?: (job: bigint, budget: { fuel: bigint; deadlineMs: number }) => ShardJobStep; cancel?: (job: bigint) => void } } = {}): Promise<void> {
       const { encodeActorInstanceLifecycle } = await import("../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts");
       const previous = { registry: testState.sharedActivationRegistry, shard: testState.sharedShardClient, fetch: globalThis.fetch };
@@ -22,7 +22,6 @@ export function createCompletionPublicationHelpers(kit: InvocationWireTestKit) {
         if (events.some(event => event.kind === "instance-open")) { await hooks.open?.(actor); return idle; }
         return turn(actor, events);
       };
-      testState.sharedActivationRegistry = { registerManifest: () => {}, memoryGrantFor: () => null, activate: async (_plugin: string, actor: string) => hooks.activate?.(actor), touch: () => {}, cancel: dispose } as unknown as ActivationRegistry;
       testState.sharedShardClient = {
         turn: dispatch,
         startJob: async (_actorId: string, job: bigint, kind: string, input: Uint8Array) => { hooks.jobs?.start?.(job, kind, input); },
@@ -68,6 +67,10 @@ export function createCompletionPublicationHelpers(kit: InvocationWireTestKit) {
         },
         dispose,
       } as unknown as ShardClient;
+      testState.sharedActivationRegistry = createRuntimeTestRegistry(testState.sharedShardClient, DEFAULT_SHARD_BUDGET, {
+        activate: async (_plugin, actor) => { await hooks.activate?.(actor); },
+        cancel: dispose,
+      });
       globalThis.fetch = stubFetch(async () => new Response(JSON.stringify({ manifest: { pluginId: "extension-requester", apps: [] } }), { headers: { "content-type": "application/json" } }));
       let handle: PluginWasmHandle | undefined;
       try {

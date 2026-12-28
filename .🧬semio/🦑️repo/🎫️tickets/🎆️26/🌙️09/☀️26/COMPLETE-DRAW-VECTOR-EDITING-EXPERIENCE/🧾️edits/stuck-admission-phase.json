@@ -1,0 +1,24 @@
+{
+ "plan": "✅️acceptance.md",
+ "owner": "Draw: lost gestures",
+ "after": [],
+ "complete": true,
+ "note": "Diagnostic only: the silent-unit trace names the parked phase of a pending worker admission.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs",
+   "find": "  format!(\"last_exit=[{}] worker=[{}] retiring_strong={retiring_strong:?} retiring_untouched={:?} retiring_demand={:?} completion_strong={count:?} own={} retiring_own={} job_request={} refused_job={} refused_pending={} session={} producer_retirement={} foreign_aliases={}\",self.last_retire_exit(),worker_step_diagnostic(self.meta.instance_id,self.operation.operation.0),retiring.map(|owner|owner.original_is_untouched()),retiring.map(|owner|owner.next_demand(0).ok()),self.completion.is_some(),self.completion_retirement.is_some(),self.producer_request.is_some(),self.session_rejected.as_ref().is_some_and(|source|source.job().is_some()),self.session_rejected.as_ref().is_some_and(|source|source.admission_pending()),self.session.is_some(),self.producer_request_retirement.is_some(),count.map_or(0,|count|count.saturating_sub(1)))",
+   "replace": "  format!(\"last_exit=[{}] worker=[{}] retiring_strong={retiring_strong:?} retiring_untouched={:?} retiring_demand={:?} completion_strong={count:?} own={} retiring_own={} job_request={} refused_job={} refused_pending={} session={} producer_retirement={} foreign_aliases={} admission_phases={:?}\",self.last_retire_exit(),worker_step_diagnostic(self.meta.instance_id,self.operation.operation.0),retiring.map(|owner|owner.original_is_untouched()),retiring.map(|owner|owner.next_demand(0).ok()),self.completion.is_some(),self.completion_retirement.is_some(),self.producer_request.is_some(),self.session_rejected.as_ref().is_some_and(|source|source.job().is_some()),self.session_rejected.as_ref().is_some_and(|source|source.admission_pending()),self.session.is_some(),self.producer_request_retirement.is_some(),count.map_or(0,|count|count.saturating_sub(1)),self.session_rejected.as_ref().map(|source|source.admission_phases()))",
+   "note": "name the parked admission phase"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs",
+   "find": "semio_plugin_reactor_app::debug_runtime_line(format_args!(\"[TRACE] typed-operation silent units={streak} instance={instance} {}{claims} {}\",semio_framework_job::StepLedger::silent_gate_text(),app.typed_operation_diagnostic()))",
+   "replace": "semio_plugin_reactor_app::debug_runtime_line(format_args!(\"[TRACE] typed-operation silent units={streak} instance={instance} should_yield={} retirement_should_yield={} cancelled={} fuel={} now_us={:?} deadline_us={} {}{claims} {}\",cx.should_yield(),cx.retirement_should_yield(),cx.is_cancelled(),cx.fuel_remaining(),cx.now_us(),cx.deadline_us(),semio_framework_job::StepLedger::silent_gate_text(),app.typed_operation_diagnostic()))",
+   "note": "the yield gates of the parked step beside its phase"
+  }
+ ]
+}

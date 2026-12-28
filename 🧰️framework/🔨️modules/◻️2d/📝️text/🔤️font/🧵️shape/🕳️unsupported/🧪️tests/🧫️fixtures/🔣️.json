@@ -1,0 +1,25 @@
+{
+ "source": "feature tags computed independently from the fonts' own GSUB and GPOS lookup types",
+ "fonts": [
+  {
+   "font": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",
+   "features": [
+    "mkmk"
+   ]
+  },
+  {
+   "font": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf",
+   "features": [
+    "mkmk"
+   ]
+  },
+  {
+   "font": "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf",
+   "features": []
+  },
+  {
+   "font": "🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf",
+   "features": []
+  }
+ ]
+}

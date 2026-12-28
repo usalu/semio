@@ -1,0 +1,27 @@
+{
+ "plan": "✅️acceptance.md",
+ "owner": "Draw: close demand",
+ "after": [
+  "trap-close-demand",
+  "trap-close-demand-2"
+ ],
+ "complete": true,
+ "note": "For the round AFTER the 12:30 component build: callers that do not bind their own total took live holds twice on every origin refresh.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs",
+   "find": "if budget.get().is_bound(){let(retained,fuel)=budget.get().remaining()?;self.original_total_retained=retained;",
+   "replace": "if budget.get().is_bound(){let(retained,fuel)=budget.get().raw_remaining()?;self.original_total_retained=retained;",
+   "note": "the total a later origin is captured from is net of spend only; live holds are taken where the grant is read, from the budget itself"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🧮️compute/🎟️original-caller/🦀️.rs",
+   "find": "    /// 🧪️ Law: assembled roots left by a refused pump turn return their inputs",
+   "replace": "    /// 🧾️ Law: a live claim's hold is taken from a native caller's stock once. From turn to turn its Source total falls by the turn's own receipt, never by the hold again.\n    #[test]\n    fn a_live_claim_holds_native_stock_once_over_many_turns(){\n        struct Payer(RetainedCloneGrant);\n        impl ComputeRetainedRecipient for Payer{fn remaining_grant(&self)->Result<RetainedCloneGrant,ValueError>{Ok(self.0)}fn record_progress(&mut self,_:RetainedCloneProgress)->Result<(),ValueError>{Ok(())}}\n        let stock=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:64};\n        let spend=RetainedCloneProgress{copied_items:1,copied_bytes:4096,..Default::default()};\n        let mut caller=ComputeOriginalCaller::admit(OperationId(9102),Generation(1),stock,u64::MAX).unwrap().expect(\"compute caller\");\n        let mut cell=0u64;let address=&mut cell as *mut u64 as usize;let mut place=semio_framework_job::OriginalCallerReturnPlace::empty();\n        for _ in 0..64{if place.is_admitted(){break}caller.turn(stock,|cx|{place.admit_sized(cx,address,8)?;Ok(())}).unwrap();}\n        assert!(place.is_admitted());\n        let mut turns=Vec::new();\n        for _ in 0..6{let seen=caller.turn(stock,|cx|{let seen=cx.original_source_total_grant();cx.consume_retained(spend)?;Ok(seen)}).unwrap();turns.push((seen,caller.receipt()));}\n        for pair in turns[1..].windows(2){\n            let((before,receipt),(after,_))=(pair[0],pair[1]);\n            assert_eq!((before.maximum_items-after.maximum_items,before.maximum_copy_bytes-after.maximum_copy_bytes),(receipt.copied_items,receipt.copied_bytes),\"a live claim's hold was taken again: {turns:?}\");\n        }\n        let mut preissued=false;\n        for _ in 0..64{if place.terminal_is_empty(){break}caller.turn(stock,|cx|{if !preissued{preissued=place.preissue_capture(cx,address,8)?;if preissued{cell=7}}else{place.settle_return(cx)?;}Ok(())}).unwrap();}\n        assert!(place.terminal_is_empty());assert_eq!(cell,7);\n        let mut payer=Payer(stock);\n        for _ in 0..4096{if caller.terminal_is_empty(){break}caller.retire_paid(&mut payer).unwrap();}\n        assert!(caller.terminal_is_empty());\n    }\n    /// 🧪️ Law: assembled roots left by a refused pump turn return their inputs",
+   "note": "law through a real native caller"
+  }
+ ]
+}

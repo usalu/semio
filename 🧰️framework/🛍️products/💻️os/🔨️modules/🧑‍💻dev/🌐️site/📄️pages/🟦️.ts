@@ -84,7 +84,7 @@ var page=JSON.parse(document.getElementById("semio-site-page").textContent),loca
 apply(locale);if(locale){document.title=page.title[locale];document.querySelector('meta[name="description"]').content=page.description[locale]}
 function stopped(){
   var loading=document.querySelector("#root [data-site-loading]"),failure=document.querySelector("#root [data-site-startup-failure]");
-  if(!loading||!failure||!failure.hidden||document.getElementById("semio-loader"))return;
+  if(!loading||!failure||!failure.hidden||document.getElementById("semio-loader")||d.getAttribute("data-semio-browser-support")==="none")return;
   loading.hidden=true;
   failure.hidden=false;
 }
@@ -94,6 +94,18 @@ window.addEventListener("error",function(event){
   if(source===window||source instanceof HTMLScriptElement&&(source.getAttribute("src")==="/semio-boot.js"||source.type==="module"&&source.src))stopped();
 },true);
 document.querySelector("[data-site-startup-failure] button").addEventListener("click",function(){location.reload()});
+})();`;
+
+/** 🚥️ Activates editor modules after the compatibility notice and host boot script have checked the browser. */
+const SITE_EDITOR_MODULES_SCRIPT = `(function(){
+if(document.documentElement.getAttribute("data-semio-browser-support")==="none")return;
+var waiting=document.querySelectorAll("template[data-site-editor-module]");
+for(var i=0;i<waiting.length;i++){
+  var template=waiting[i],original=template.content.firstElementChild,next=document.createElement(original.localName);
+  for(var j=0;j<original.attributes.length;j++){var attr=original.attributes[j];next.setAttribute(attr.name,attr.value)}
+  if(next.localName==="script"&&!next.hasAttribute("async"))next.async=false;
+  template.replaceWith(next);
+}
 })();`;
 
 const sized = (text: SiteTextsV1, bytes: number): string => {
@@ -150,15 +162,18 @@ ${cards}
 `;
 }
 
-function relocateShellAssets(shell: string, base: string): string {
+function prepareShellAssets(shell: string, base: string): string {
   return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<link\b[^>]*>/giu, (tag) => {
     const end = tag.indexOf(">"), opening = tag.slice(0, end);
-    return opening.replace(/\b(src|href)=(["'])(.*?)\2/giu, (match, attribute: string, quote: string, value: string) => {
+    const relocated = opening.replace(/\b(src|href)=(["'])(.*?)\2/giu, (match, attribute: string, quote: string, value: string) => {
       if (value.includes("\\") || /^(?:\/\/|[a-z][a-z0-9+.-]*:|#|\?)/iu.test(value)) return match;
       const relative = value.replace(/^(?:\.\/|\/)/u, "");
       const path = relative.startsWith("../") ? new URL(relative, "https://site.invalid/").pathname.slice(1) : relative;
       return attribute + "=" + quote + base + path + quote;
     }) + tag.slice(end);
+    const module = /^<script\b/iu.test(opening) && /\stype=(["'])module\1/iu.test(opening) && /\ssrc=/iu.test(opening);
+    const preload = /^<link\b/iu.test(opening) && /\srel=(["'])modulepreload\1/iu.test(opening);
+    return module || preload ? `<template data-site-editor-module>${relocated}</template>` : relocated;
   });
 }
 
@@ -177,11 +192,12 @@ export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, va
   const script = `<script type="application/json" id="semio-site-page">${data({ title, description: editor.purpose })}</script>\n<script>${SITE_EDITOR_SCRIPT}</script>`;
   const base = options.assetBase ?? "/";
   const routes = options.assetRoutes ? `\n<meta name="${RUNTIME_ASSET_ROUTES_META}" content="${escape(data(options.assetRoutes))}">` : "";
-  return relocateShellAssets(shellHtml, base)
+  return prepareShellAssets(shellHtml, base)
     .replace(mount, () => `${loading}\n${script}`)
     .replace(/(<html\b[^>]*?)\s+lang="[^"]*"/u, "$1")
     .replace(/[ \t]*<link\b[^>]*\brel="(?:alternate )?icon"[^>]*>\n?/gu, "")
     .replace(/<meta\b[^>]*\bname="description"[^>]*>\n?/gu, "")
     .replace(/<title>[^<]*<\/title>/u, () => `${head(title, editor.purpose, sitePicturePath(variant))}\n<meta name="${RUNTIME_BASE_META}" content="${escape(base)}">${routes}`)
-    .replace("</head>", () => `<script type="application/json" id="${SITE_ELEMENT_ID}">${data(embedded)}</script>\n<script>${unsupportedBrowserScriptV1()}</script>\n</head>`);
+    .replace("</head>", () => `<script type="application/json" id="${SITE_ELEMENT_ID}">${data(embedded)}</script>\n<script>${unsupportedBrowserScriptV1()}</script>\n</head>`)
+    .replace("</body>", () => `<script>${SITE_EDITOR_MODULES_SCRIPT}</script>\n</body>`);
 }

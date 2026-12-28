@@ -46,8 +46,8 @@ type InventoryHandoverPortsV1=Readonly<{environment?:EnvironmentV1;heapBytes:()=
  * @see ./🧪️tests/🟦️.ts */
 export function inventoryHandoverV1(ports:InventoryHandoverPortsV1):void{
  const environment=ports.environment??process.env,carried=sliceRecycleCarriedV1(environment);
- if(!(Number(environment[SLICE_RECYCLE_POLICY_V1.heapEnvironment])>0)||!ports.durable())return;
+ if(carried.inventoryHandedOver===true||!(Number(environment[SLICE_RECYCLE_POLICY_V1.heapEnvironment])>0)||!ports.durable())return;
  const decision=sliceRecycleDecisionV1({environment,heapBytes:ports.heapBytes(),kept:0,evicted:0,carried});
  if(decision===undefined)return;
- throw sliceRecycleErrorV1({decision,round:0,passes:0,owners:ports.owners,carried});
+ throw sliceRecycleErrorV1({decision,round:0,passes:0,owners:ports.owners,carried:{...carried,inventoryHandedOver:true}});
 }

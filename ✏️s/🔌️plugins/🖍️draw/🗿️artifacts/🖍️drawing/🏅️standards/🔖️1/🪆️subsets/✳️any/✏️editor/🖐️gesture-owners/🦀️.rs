@@ -89,11 +89,24 @@ pub struct DrawingInstanceOperationOwner {
     shared_at: u64,
     /// 🚪️ Sweep the slots before advancing the shared retirement cursor.
     close_begun: bool,
+    /// ⏳️ The session whose hit test waits for its scene, when it began to wait and the steps it has waited.
+    waiting: Option<(FixedOperationKey, Option<u64>, u32)>,
+    /// 🔁️ The press that asked to be sent again: which asking, with which tool and over which selection.
+    asking: Option<(u64, String, Vec<String>)>,
 }
+
+/// ⏳️ How long a hit test waits for the scene of its revision. The commands behind it run one at a time, so a hover, which the next move repeats, gives up
+/// almost at once; a press is an intention and waits far longer than any scene takes to prepare, yet ends well before the host gives its command up (30 s).
+const HOVER_PATIENCE_MS: u64 = 250;
+const PRESS_PATIENCE_MS: u64 = 10_000;
+/// 🪢️ The most steps a hit test waits where no clock answers.
+const PATIENCE_STEPS: u32 = 1 << 20;
+/// 🔁️ How often a press asks again after the document changed under its hit test.
+const PRESS_ASKS_AGAIN: u64 = 3;
 
 impl DrawingInstanceOperationOwner {
     pub fn new() -> Self {
-        Self { operations: semio_framework_job_registry::FixedOperationRegistry::new(DRAWING_GESTURE_OPERATION_SLOTS * DRAWING_GESTURE_RETAINED_BYTES), active: None, closing: false, notice: None, shared: Default::default(), shared_at: 0, close_begun: false }
+        Self { operations: semio_framework_job_registry::FixedOperationRegistry::new(DRAWING_GESTURE_OPERATION_SLOTS * DRAWING_GESTURE_RETAINED_BYTES), active: None, closing: false, notice: None, shared: Default::default(), shared_at: 0, close_begun: false, waiting: None, asking: None }
     }
 
     /// 🔀️ Whether the gesture under `key` outlives the document moving from `observed` to `live`: the same app instance, and
@@ -106,6 +119,15 @@ impl DrawingInstanceOperationOwner {
     fn abandon(&mut self, key: FixedOperationKey) {
         self.operations.cancel(key);
         self.active = None;
+    }
+
+    /// 🫳️ Whether `command` is a hover of an older revision than the session at rest: it has nothing left to say. A move while the session owns a press is never one, so a drag keeps every point.
+    pub fn hover_is_superseded(&mut self, command: &DrawingCommand, source: SceneIdentity) -> bool {
+        if !matches!(command, DrawingCommand::CanvasPointerMove(_)) {
+            return false;
+        }
+        let Some((active, observed)) = self.active else { return false };
+        observed.instance == source.instance && source.generation < observed.generation && self.operations.get_mut(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.tool.at_rest())
     }
 
     /// 🚪️ Admits the live owner after retiring its slot's cancelled predecessor; `false` yields the turn while that retires.
@@ -155,6 +177,10 @@ impl DrawingInstanceOperationOwner {
             let live = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_mut()).and_then(|session| session.notice.take());
             emit.effects.extend(self.notice.take().or(live).map(|message| semio_plugin::Effect::Notify { message }));
         }
+        if let Some(original) = payload.original.as_ref() {
+            let draft = self.active.and_then(|(key, _)| self.operations.get_mut(key)).and_then(|owner| owner.session.as_ref()).filter(|session| session.drafting()).map(|session| session.active_utility_id.clone());
+            semio_s_artifact_draw_drawing_editor_tool::keep_open_draft(original.app_instance_id, draft);
+        }
         Ok(dispatched)
     }
 
@@ -179,6 +205,20 @@ impl DrawingInstanceOperationOwner {
         };
         if self.closing {
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.closing"), "the Drawing gesture operation owner is closing"));
+        }
+        if self.hover_is_superseded(command, source_identity) {
+            return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));
+        }
+        let selected = original.interaction_state.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or(&[]);
+        match command {
+            DrawingCommand::CanvasPointerDown(press) if press.generation.is_none() && press.checkpoint_pending_work.is_some() => {
+                let wanted = self.asking.take().is_some_and(|(asked, utility, ids)| Some(asked) == press.checkpoint_pending_work && utility == active_utility_id && ids.as_slice() == selected);
+                if !wanted {
+                    return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));
+                }
+            }
+            DrawingCommand::CanvasPointerMove(_) | DrawingCommand::CanvasPointerUp(_) => {}
+            _ => self.asking = None,
         }
         let mut moved = false;
         if let Some((active, observed_revision)) = self.active {
@@ -232,6 +272,7 @@ impl DrawingInstanceOperationOwner {
                 return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.query-owner"), "a retained Drawing point query rejects a different command owner"));
             }
             semio_s_artifact_draw_drawing_scene_mounted::prepare_query(source_identity,snapshot);
+            let mut gone=false;
             let admitted=semio_s_artifact_draw_drawing_scene_mounted::with_query(source_identity,|status,borrowed|match status {
                 semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Pending=>Ok(None),
                 semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Ready=>{
@@ -239,10 +280,37 @@ impl DrawingInstanceOperationOwner {
                     if query.traversal_complete{query.cursor.validate_cache(&borrowed)?;Ok(Some(true))}
                     else{Ok(Some(query.cursor.advance(snapshot,&borrowed)))}
                 },
-                _=>Err(Fault::from("drawing.operation.pointer-geometry-is-unavailable-or-changed")),
+                status=>{
+                    gone=matches!(status,semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Stale|semio_s_artifact_draw_drawing_scene::identity::admission::SceneAdmissionStatus::Unavailable);
+                    Err(Fault::from("drawing.operation.pointer-geometry-is-unavailable-or-changed"))
+                },
             });
-            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{self.abandon(live_key);return Err(fault)}};
-            let Some(complete)=admitted else{return Ok(None)};
+            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{
+                let(hover,window_transient)=(query.hover,session.window_transient.clone());
+                self.waiting=None;self.abandon(live_key);
+                if !gone{return Err(fault)}
+                if hover{return Ok(Some((Emit::default(),window_transient)))}
+                let DrawingCommand::CanvasPointerDown(press)=command else{return Err(fault)};
+                let asked=press.checkpoint_pending_work.unwrap_or(0);
+                if press.generation.is_some()||asked>=PRESS_ASKS_AGAIN{return Err(fault)}
+                let mut emit=Emit::default();
+                self.asking=Some((asked+1,active_utility_id.to_string(),selected.to_vec()));
+                emit.effects.push(canvas_pointer_down::ask_again(press,asked+1));
+                return Ok(Some((emit,window_transient)))
+            }};
+            let Some(complete)=admitted else{
+                let patience=if query.hover{HOVER_PATIENCE_MS}else{PRESS_PATIENCE_MS};
+                let now=semio_framework_job::default_now_ms();
+                let(since,steps)=match self.waiting{Some((key,since,steps))if key==live_key=>(since,steps.saturating_add(1)),_=>(now,1)};
+                self.waiting=Some((live_key,since,steps));
+                if since.zip(now).is_some_and(|(since,now)|now.saturating_sub(since)>=patience)||steps>PATIENCE_STEPS{
+                    let(hover,window_transient)=(query.hover,session.window_transient.clone());
+                    self.waiting=None;self.abandon(live_key);
+                    return if hover{Ok(Some((Emit::default(),window_transient)))}else{Err(Fault::new(FaultOrigin::App,FaultCode::new("drawing.gesture.press-unanswered"),"the Drawing scene of the pressed revision did not become ready"))};
+                }
+                return Ok(None)
+            };
+            self.waiting=None;
             if !query.traversal_complete {
                 if !complete {
                     return Ok(None);
@@ -300,8 +368,11 @@ impl DrawingInstanceOperationOwner {
             }
             else if query.node_selection.is_some() {emit.effects.push(canvas_pointer_down::point_selection_effect_from_targets(targets));}
             else if !query.preserve_selection {
+                if !query.hover && query.cursor.best.is_none() && query.cursor.hits.is_empty() && semio_s_artifact_draw_drawing_scene_mounted::with_query(source_identity,|_,borrowed|borrowed.is_some_and(|borrowed|borrowed.scene.unpicked())) { emit.effects.push(semio_plugin::Effect::Notify { message: session.labels.hit_areas_full.as_str().to_owned() }); }
+                else if query.marquee && query.cursor.hits.is_empty() { emit.effects.push(semio_plugin::Effect::Notify { message: session.labels.frame_took_nothing.as_str().to_owned() }); }
                 emit.effects.push(if query.hover {canvas_pointer_down::interaction_hover_effect_from_targets(targets)}else {canvas_pointer_down::interaction_select_effect_from_targets(targets,&query.merge)});
             }
+            if matches!(command,DrawingCommand::CanvasPointerDown(press)if press.generation.is_none()&&press.checkpoint_pending_work.is_some())&&query.text_at.is_none(){let _=session.cancel();}
             let window_transient = session.window_transient.clone();
             if session.tool.at_rest() && session.trace_pointer.is_none() && !session.pen_hovering() {
                 self.abandon(live_key);

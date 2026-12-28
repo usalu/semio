@@ -1,7 +1,12 @@
 //! 📬️ Raster editor store preparation: the preparation factory and its one item publication, the apply fuel and the owner release laws.
 
-use super::*;
-use crate::modes::edit;
+#![allow(clippy::result_large_err)]
+#![allow(unexpected_cfgs)]
+
+extern crate semio_os_kernel as protocol;
+extern crate semio_os_kernel as store;
+
+use semio_s_artifact_raster_raster_editor_session::RASTER_RETAINED_WORK_ITEMS;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
@@ -13,13 +18,13 @@ use store::snapshot_clone_preparation::{OriginalPublicationAssembly,OriginalPubl
 #[path="🔁️replay/🦀️.rs"]mod replay;
 
 //#region 📬️StorePreparation
-pub(super) type RasterRetirementDemand = semio_framework_value::RetirementDemand;
+type RasterRetirementDemand = semio_framework_value::RetirementDemand;
 
 fn raster_preparation_fault(message: &'static str) -> semio_framework_value::ValueError {
     semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, message)
 }
 
-pub(super) fn raster_preparation_nested(mut demand: RasterRetirementDemand) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
+pub(crate) fn raster_preparation_nested(mut demand: RasterRetirementDemand) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
     demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "preparation close depth overflow"))?;
     Ok(demand)
 }
@@ -32,11 +37,11 @@ fn raster_preparation_factory_demand() -> RasterRetirementDemand {
 /// `ArtifactToolPublicationLane::Artifact` is registered with an unsupported publication contract and
 /// stays dispatch-dead, no matter how it is classified.
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
-pub(super) struct RasterStorePreparationFactory;
+pub struct RasterStorePreparationFactory;
 
 struct RasterStorePreparation {
-    pub(super) base: std::mem::ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<RasterSnapshot>>>,
-    pub(super) mutation: std::mem::ManuallyDrop<Option<RasterMutation>>,
+    base: std::mem::ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<RasterSnapshot>>>,
+    mutation: std::mem::ManuallyDrop<Option<RasterMutation>>,
     post: std::mem::ManuallyDrop<Option<RasterSnapshot>>,
     inverse: std::mem::ManuallyDrop<Option<Vec<RasterMutation>>>,
     authority: std::mem::ManuallyDrop<Option<std::sync::Arc<store::os_store::one_item_publication::ArtifactStoreOneItemLiveAuthority>>>,
@@ -45,14 +50,14 @@ struct RasterStorePreparation {
     seal_base:store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
     /// 🧮 The clone-free stepwise apply (`RasterOneItemApply`), live from the first `advance` until
     /// the post snapshot is handed over, or closed through its own retirement on cancel/fault.
-    pub(super) apply: std::mem::ManuallyDrop<Option<semio_s_artifact_raster_raster_host::RasterOneItemApply>>,
+    apply: std::mem::ManuallyDrop<Option<semio_s_artifact_raster_raster_host::RasterOneItemApply>>,
     mutation_retirement: std::mem::ManuallyDrop<Option<std::sync::Arc<dyn store::ArtifactOwnedValueRetirementFactory<RasterMutation>>>>,
     snapshot_retirement: std::mem::ManuallyDrop<Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<RasterSnapshot>>>>,
-    pub(super) active: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
+    active: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
     factories: std::mem::ManuallyDrop<[Option<semio_framework_value::FactoryAuthority>; 2]>,
-    pub(super) checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
-    pub(super) cancelled: bool,
-    pub(super) closing: bool,
+    checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
+    cancelled: bool,
+    closing: bool,
     last_work:u64,
 }
 
@@ -63,7 +68,7 @@ const RASTER_ONE_ITEM_APPLY_FUEL: u64 = 256;
 
 
 impl RasterStorePreparation {
-    pub(super) fn close_demands(&self, body: usize) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
+    fn close_demands(&self, body: usize) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
         if let Some(active) = self.active.as_ref() {
             return raster_preparation_nested(store::os_store::snapshot_read::artifact_retirement_box_demands(active, body)?);
         }

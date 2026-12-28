@@ -16,7 +16,7 @@ import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
 import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,walkRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {RemoteCacheDigestMapV1,RemoteCacheIndexV1} from "../🗂️index/🟦️.ts";
-import {readRemoteCacheSnapshotV1,sweepRemoteCacheLeftoversV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,writeRemoteCacheSnapshotV1,type RemoteCacheSnapshotRowV1} from "../📸️snapshot/🟦️.ts";
+import {remoteCacheScanIsFullV1,readRemoteCacheSnapshotV1,sweepRemoteCacheLeftoversV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,writeRemoteCacheSnapshotV1,type RemoteCacheSnapshotRowV1} from "../📸️snapshot/🟦️.ts";
 import {protectedKindV1,requireSlotShapeV1,SLOT_GRACE_MILLISECONDS_V1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1,type TombstoneV1} from "../../🪢️slots/🟦️.ts";
 import {judgeStalenessIndexV1,stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
@@ -48,15 +48,18 @@ const CAPACITY_RELIEF_MILLISECONDS_V1=5000;
 /** 🪪️ How long after a capacity refusal a write first waits for the relief that refusal started (backpressure), and the longest it waits: the wait ends with the relief, the write's own signal or this bound, then the write goes on and is refused (507) only if the room still is not there. */
 export const CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1=30000;
 export const CAPACITY_RELIEF_WAIT_MILLISECONDS_V1=8000;
+/** ⏱️ How long one collection may plan and remove before it ends where it is: what it removed stays removed, the rest is left to the next one. A crawling collection must not hold every write that waits for room, and no restart is needed to end it. */
+export const COLLECTION_BUDGET_MILLISECONDS_V1=300000;
+/** 💤️ The rest before the collection that follows one cut at its budget. */
+export const COLLECTION_REST_MILLISECONDS_V1=30000;
+/** ✂️ Ends the planning of a collection that used up its budget. */
+class CollectionBudgetSpentV1 extends Error{}
 
 /** 🪜️ The fewest entries an index budget allows and the bytes one row is taken to cost before the index measured its own. */
 const ENTRY_CAP_FLOOR_V1=1024,ROW_BYTES_BEFORE_MEASURED_V1=1200,TOMBSTONE_ROW_BYTES_V1=96,CAUSE_BYTES_V1=96,TOMBSTONES_WITHOUT_BUDGET_V1=200000;
 
 /** 🔌️ What the store tells the provenance of its server: who put an entry (for the drop rows) and that an entry left (on every removal: eviction, collection, retirement, a superseded or vanished file), so the provenance holds no row of an entry the store no longer has. */
 export type RemoteCacheOriginsV1=Readonly<{origin(namespace:string,kind:string,key:string):string|undefined;forget(namespace:string,kind:string,key:string):void}>;
-
-/** 🔄️ How long a store trusts the rows it holds: a refresh in between only lists the names (see `scan`), and a full scan that looks at every file again follows after this time (an hour). */
-const FULL_SCAN_MILLISECONDS_V1=3600000;
 
 /** 📌️ The shortest time between two writes of the pins a restart inherits (the pins are written at every pin pass that is due, and always at the close). */
 const PINS_PERSIST_MILLISECONDS_V1=30000;
@@ -73,7 +76,7 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
 /** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the bytes the index may take in memory (`indexBytes`: the store holds at most as many entries as rows of the measured size of its index fit, the least valuable leave first), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{afterCollection?:()=>void;indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;snapshotMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+export type RemoteCacheStoreOptionsV1=Readonly<{collectionBudgetMilliseconds?:number;collectionRestMilliseconds?:number;roomWaitMilliseconds?:number;afterCollection?:()=>void;indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;snapshotMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
 /** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
 export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
@@ -113,6 +116,8 @@ export class RemoteCacheStoreV1{
  private relievedAt=0;
  private reliefDemand:RemoteCacheUploadDemandV1|undefined;
  private relief:Promise<void>|undefined;
+ private room:Readonly<{task:Promise<void>;untilMs:number}>|undefined;
+ private resume:ReturnType<typeof setTimeout>|undefined;
  private pressureUntil=0;
  private referencedBlobBytes:number|null=null;
  private lastBound:number|null=null;
@@ -230,6 +235,20 @@ export class RemoteCacheStoreV1{
  private path(relative:string):string{return join(this.root,...relative.split("/"));}
  private checkpoint():void{this.options.signal?.throwIfAborted();this.closing.signal.throwIfAborted();}
  private stopping():boolean{return this.options.signal?.aborted===true||this.closing.signal.aborted;}
+ /** 🔁️ Records that a collection ended at its budget and starts the next one after a rest. */
+ private async resumeLater():Promise<void>{
+  await this.journal([{version:1,atMs:Date.now(),kind:"collection-cut",remaining:this.index.size,bytes:this.index.bytes}]);
+  if(this.resume!==undefined||this.stopping())return;
+  this.resume=setTimeout(()=>{this.resume=undefined;if(!this.stopping())void this.collect().catch(()=>undefined);},this.options.collectionRestMilliseconds??COLLECTION_REST_MILLISECONDS_V1);this.resume.unref?.();
+ }
+ /** 🚪️ A write over the bound waits for the collection that makes room, at most `roomWaitMilliseconds` from the first write that waited for it: after that every further write is judged at once, so a long collection refuses writes promptly instead of holding them. */
+ private async makeRoom(extra:number):Promise<void>{
+  const task=this.collect(extra),at=Date.now();
+  if(this.room?.task!==task)this.room={task,untilMs:at+(this.options.roomWaitMilliseconds??CAPACITY_RELIEF_WAIT_MILLISECONDS_V1)};
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  await casSettledWithinV1(task,new Promise<void>(accept=>{timer=setTimeout(accept,Math.max(0,this.room!.untilMs-at));timer.unref?.();}));
+  clearTimeout(timer);
+ }
  private tick():number{return this.clock=Math.max(Date.now(),this.clock+1);}
 
 
@@ -286,7 +305,7 @@ export class RemoteCacheStoreV1{
 
  /** 🔃️ Scans the directory and collects what exceeds the bounds. */
  async refresh(requested:number=4):Promise<void>{
-  const now=Date.now(),full=!(this.scanned||this.restored)||now-this.fullScanAt>=(this.options.fullScanMilliseconds??FULL_SCAN_MILLISECONDS_V1);
+  const now=Date.now(),full=remoteCacheScanIsFullV1(this.scanned||this.restored,now-this.fullScanAt,this.options.fullScanMilliseconds);
   await this.scan(requested,!full);await this.collect();await this.saveSnapshot();
  }
 
@@ -444,7 +463,9 @@ export class RemoteCacheStoreV1{
 
  private async collectNow(need:number,upload:RemoteCacheUploadDemandV1|undefined):Promise<void>{
   if(!this.scanned)return;
-  const slicer=this.slice(),index=this.index,digests=index.digests;
+  const unbounded=this.slice(),index=this.index,digests=index.digests,until=Date.now()+(this.options.collectionBudgetMilliseconds??COLLECTION_BUDGET_MILLISECONDS_V1),over=():boolean=>Date.now()>=until;
+  const slicer:CasSlicerV1={turn:()=>{if(over())throw new CollectionBudgetSpentV1();return unbounded.turn();},longestMilliseconds:()=>unbounded.longestMilliseconds(),turns:()=>unbounded.turns()};
+  let cut=false;
   const pass=index.pause();
   try{
    const claimed=(relative:string):boolean=>{
@@ -461,7 +482,8 @@ export class RemoteCacheStoreV1{
    let removedEntries=0,removedBytes=0,retiredNow=0;const refs=new Set<string>(),tombstones=new Map<string,StaleCauseV1>(),graphRows:Record<string,unknown>[]=[],dropRows:Record<string,unknown>[]=[],reasons:Record<string,number>={};
    for(const drop of [...plan,...blobDrops]){
     if(this.stopping())break;
-    await slicer.turn();
+    if(over()){cut=true;break;}
+    await unbounded.turn();
     let outcome;
     try{outcome=await removeRemoteCacheEntryV1(this.root,drop,{...this.options.onStep?{onStep:this.options.onStep}:{},claimed,graceMilliseconds:this.grace});}catch(error){if(/^E[A-Z]+$/u.test(String((error as NodeJS.ErrnoException).code)))continue;throw error;}
     if(outcome==="kept")continue;
@@ -480,19 +502,23 @@ export class RemoteCacheStoreV1{
    await this.saveLedger();
    if(removedEntries){this.evictedEntries+=removedEntries;this.evictedBytes+=removedBytes;this.options.onEvent?.({stage:"evict",entries:removedEntries,bytes:removedBytes});}
    const live=(hash:string):boolean=>{const id=digests.find(hash);return id>=0&&digests.referencedBy(id)>0;};
-   if(this.options.host&&refs.size>0&&!this.stopping()){await this.learnRefs(slicer);for(const hash of refs)if(!live(hash)){const id=digests.find(hash);if(id>=0){this.fresh.delete(id);this.superseded.delete(id);this.overlap.delete(id);}}}
-   if(!this.stopping())await this.phase("pins",()=>this.pinLive(slicer,upload)).catch(()=>undefined);
+   if(this.options.host&&refs.size>0&&!this.stopping()){await this.learnRefs(unbounded);for(const hash of refs)if(!live(hash)){const id=digests.find(hash);if(id>=0){this.fresh.delete(id);this.superseded.delete(id);this.overlap.delete(id);}}}
+   if(!this.stopping())await this.phase("pins",()=>this.pinLive(unbounded,upload)).catch(()=>undefined);
    if(this.options.host&&(refs.size>0||this.released.size>0)&&!this.stopping()){
-    await this.learnRefs(slicer);
+    await this.learnRefs(unbounded);
     const orphaned=[...new Set([...refs,...this.released.hexes()])].filter(hash=>!live(hash)&&!this.fresh.holds(hash));
     this.released.clear();
     if(orphaned.length>0){
-     const freed=await reclaimCasObjectsV1(this.options.host,orphaned,{...this.options.signal?{signal:this.options.signal}:{}});
+     let offered=0;
+     const within=function*():Generator<string>{while(offered<orphaned.length&&!over())yield orphaned[offered++]!;};
+     const freed=await reclaimCasObjectsV1(this.options.host,within(),{...this.options.signal?{signal:this.options.signal}:{}});
      if(freed.entries>0)this.options.onEvent?.({stage:"reclaim",entries:freed.entries,bytes:freed.bytes});
+     if(offered<orphaned.length){cut=true;for(const hash of orphaned.slice(offered))this.released.add(hash,true);}
     }
    }
    if(!this.stopping())await this.persistPins();
-  }finally{index.resume(pass);this.options.afterCollection?.();}
+  }catch(error){if(!(error instanceof CollectionBudgetSpentV1))throw error;cut=true;}
+  finally{index.resume(pass);if(cut)await this.resumeLater();this.options.afterCollection?.();}
  }
 
  private versionsReport:RemoteCacheVersionsV1|undefined;
@@ -837,7 +863,7 @@ export class RemoteCacheStoreV1{
   if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
   const temporary=join(this.temporary,randomUUID()),hash=input.verify?createHash("sha256"):undefined;let held=0,written=0,handle;
   const reserve=async(extra:number):Promise<boolean>=>{
-   if(this.index.bytes+this.reserved+extra>this.options.maximumBytes){await this.collect(extra);if(this.index.bytes+this.reserved+extra>this.options.maximumBytes)return false;}
+   if(this.index.bytes+this.reserved+extra>this.options.maximumBytes){await this.makeRoom(extra);if(this.index.bytes+this.reserved+extra>this.options.maximumBytes)return false;}
    this.reserved+=extra;held+=extra;return true;
   };
   try{
@@ -874,6 +900,7 @@ export class RemoteCacheStoreV1{
  /** 🔚️ Removes this process's partial-write area; stored values stay for the next start. */
  async close():Promise<void>{
   if(this.pinTimer!==undefined)clearTimeout(this.pinTimer);
+  if(this.resume!==undefined)clearTimeout(this.resume);
   this.closing.abort();
   await Promise.race([this.collecting.catch(()=>{}),new Promise<void>(done=>{const wait=setTimeout(done,this.options.closeMilliseconds??5000);wait.unref();})]);
   await this.persistPins();await Promise.race([this.saveSnapshot(true),new Promise<void>(done=>{const wait=setTimeout(done,this.options.closeMilliseconds??5000);wait.unref();})]);await this.options.host?.release(this.pinHolder).catch(()=>undefined);await rm(this.temporary,{recursive:true,force:true});}

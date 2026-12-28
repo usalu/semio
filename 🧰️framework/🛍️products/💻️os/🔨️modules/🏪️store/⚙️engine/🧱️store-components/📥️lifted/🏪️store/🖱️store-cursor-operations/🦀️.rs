@@ -90,6 +90,7 @@ where
     /// 🧩️ Derives a provisional member projection through this Store's own operation vocabulary and merge policy.
     pub fn derive_provisional_snapshot(&self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<Option<ArtifactDerivedSnapshot<P>>, VcsError> where P: Clone, Mutation:protocol::ColdMutation<P> {
         self.admit_derived_source(store_owners, store_wire, &source.registry, source.generation, source.revision)?;
+        let _step = semio_os_spr::mutation_step();
         let outcome = <Mutation as protocol::ColdMutation<P>>::diff(op, source.snapshot());
         let applicable = outcome.is_applicable(protocol::MergePolicy::default());
         let (diff, _) = outcome.into_parts();
@@ -101,6 +102,7 @@ where
     /// ✏️ Derives one history preview input with the replay's keep-and-record application rule.
     pub fn derive_history_snapshot(&self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<(Option<ArtifactDerivedSnapshot<P>>, Vec<protocol::MutationMessage>), VcsError> where P: Clone, Mutation:protocol::ColdMutation<P> {
         self.admit_derived_source(store_owners, store_wire, &source.registry, source.generation, source.revision)?;
+        let _step = semio_os_spr::mutation_step();
         let (diff, mut messages) = <Mutation as protocol::ColdMutation<P>>::diff(op, source.snapshot()).into_parts();
         let applied = semio_os_spr::apply_diff_cold(&diff, source.snapshot());
         <<Mutation as protocol::ColdMutation<P>>::ReferenceDiff as MutationDiff<P>>::retire_cold(diff);

@@ -21,7 +21,10 @@ mod retouch;
 mod path;
 #[path = "👣️live/🦀️.rs"]
 mod live;
+#[path = "🧊️cube/🦀️.rs"]
+mod cube;
 
+pub use cube::{lookup as cube_lookup, parse_cube, Cube, MAXIMUM_CUBE_SIZE};
 pub use effect::{curve_table, Kernel};
 pub use fixed::{noise_bits, pow_q};
 pub use heal::{brush_reach, heal_radius};

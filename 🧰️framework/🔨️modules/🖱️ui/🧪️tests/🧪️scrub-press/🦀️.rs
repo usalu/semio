@@ -85,7 +85,7 @@ fn up(x: f32, y: f32) -> UiEvent {
 }
 
 fn track() -> Rect {
-    slider_control_presentation(Rect::new(20.0, 0.0, 100.0, 24.0), 0.0, 0.0, 10.0, None, semio_ui_theme::Theme::default().gap_standard, FlowInline::Ltr).slider.track_cell
+    slider_control_presentation(Rect::new(20.0, 0.0, 100.0, 24.0), 0.0, 0.0, 10.0, None, FlowInline::Ltr).track_cell
 }
 
 #[test]

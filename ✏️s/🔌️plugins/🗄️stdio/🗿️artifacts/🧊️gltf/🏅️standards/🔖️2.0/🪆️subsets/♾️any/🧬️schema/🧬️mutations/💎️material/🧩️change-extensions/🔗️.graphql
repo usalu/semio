@@ -1,0 +1,7 @@
+# change-material-extensions mutation facet.
+input GltfMaterialExtensionDataV1Input { state: String!, value: String }
+input GltfChangeMaterialExtensionsPayloadV1 {
+  material: Int!
+  data: GltfMaterialExtensionDataV1Input!
+}
+type GltfChangeMaterialExtensionsMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

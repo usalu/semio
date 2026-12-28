@@ -20,6 +20,37 @@ use helpers::{address, set_cell_at, remove_cell_at, workbook, formula_cells};
 #[path = "../../🔢️set-numeric-cells/🧪️tests/🦀️.rs"]
 mod numeric_batch;
 
+#[path = "worksheet-insert-proof.rs"]
+mod worksheet_insert_proof;
+
+#[test]
+fn frozen_bands_keep_absolute_cell_addresses() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{xlsx_cell_address, xlsx_worksheet_address, XlsxVisibleCellCollector};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{prepare_selected_worksheet, project_worksheet_index, WorksheetAxisBands};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../💡️inferences/📘️workbook/bands-fixture.json")).unwrap();
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![] }], shared_strings: vec![] };
+    let mut snapshot = construction::build_minimal_xlsx(workbook);
+    let worksheet = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
+    snapshot.xml_part_mut(&worksheet.part_path).unwrap().document = xml_document_from_text(fixture["worksheetXml"].as_str().unwrap()).unwrap();
+    let worksheet = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
+    let relationship = &project_worksheet_index(&snapshot).unwrap()[0].0;
+    let selected = prepare_selected_worksheet(&snapshot, relationship).unwrap();
+    let collector = XlsxVisibleCellCollector::new(&snapshot, &worksheet, &selected).unwrap();
+    let axis = |key: &str| WorksheetAxisBands { fixed_end: fixture[key]["fixedEnd"].as_u64().unwrap() as usize, scroll_start: fixture[key]["scrollStart"].as_u64().unwrap() as usize, scroll_end: fixture[key]["scrollEnd"].as_u64().unwrap() as usize };
+    let mut actual = Vec::new();
+    selected.visit_bands(axis("rows"), axis("columns"), 9, |cell, path| {
+        let address = collector.cell(path).unwrap();
+        let expected = xlsx_cell_address(&snapshot, "Sheet1", cell.row, cell.col).unwrap();
+        assert_eq!(address.node_path, expected.node_path);
+        assert_eq!(address.revision, expected.revision);
+        actual.push((cell.row, cell.col));
+    }).unwrap();
+    let expected: Vec<_> = fixture["cells"].as_array().unwrap().iter().map(|cell| (cell[0].as_u64().unwrap() as u32, cell[1].as_u64().unwrap() as u32)).collect();
+    assert_eq!(actual, expected);
+    assert!(selected.visit_bands(axis("rows"), axis("columns"), 8, |_, _| panic!("rejected plan visited a cell")).is_err());
+}
+
 #[test]
 fn viewport_revisions_match_first_physical_cell_addresses() {
     use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{
@@ -106,6 +137,64 @@ async fn insert_then_remove_sheet_apply_and_inverse() {
         apply_xlsx_mutation(&mut after, &inv);
     }
     assert_eq!(after, base);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_insertion_preserves_workbook_relationship_prefixes() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{R_NS, SML_NS};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("worksheet-slot-prefixes.json")).unwrap();
+    let workbook_path = "xl/workbook.xml";
+    for case in cases.as_array().unwrap() {
+        let local = |key: &str| case[key].as_str().unwrap();
+        let owner_prefix = local("ownerPrefix");
+        let qualify = |name: &str| if owner_prefix.is_empty() { name.to_string() } else { format!("{owner_prefix}:{name}") };
+        let namespace = if owner_prefix.is_empty() { "xmlns".to_string() } else { format!("xmlns:{owner_prefix}") };
+        let relationship_prefix = local("existingPrefix");
+        let relationship_declaration = format!(r#" xmlns:{relationship_prefix}="{R_NS}""#);
+        let (inherited, direct) = if case["inheritedPrefix"].is_null() { ("", relationship_declaration.as_str()) } else { (relationship_declaration.as_str(), "") };
+        let (owner, sheets, sheet) = (qualify("workbook"), qualify("sheets"), qualify("sheet"));
+        let xml = format!(r#"<{owner} {namespace}="{SML_NS}"{inherited}><{sheets}><{sheet}{direct} name="Sheet1" sheetId="1" {relationship_prefix}:id="rId1"/><{sheet}{direct} name="Sheet2" sheetId="2" {relationship_prefix}:id="rId2"/></{sheets}></{owner}>"#);
+        let mut base = fixture();
+        base.xml_part_mut(workbook_path).unwrap().document = xml_document_from_text(&xml).unwrap();
+        let insert = insert_sheet::InsertSheet::minted(&base, XlsxSheet { name: "New".into(), cells: vec![] }, None).unwrap();
+        let expected = local("expectedPrefix");
+        let slot = insert.slot.as_ref().unwrap();
+        let XmlNode::Element { attrs, .. } = &slot.entry else { panic!("worksheet element") };
+        assert!(attrs.iter().any(|attr| attr.name == format!("{expected}:id") && attr.value == slot.relationship.id), "{}", local("name"));
+        assert_eq!(attrs.iter().any(|attr| attr.name == format!("xmlns:{expected}") && attr.value == R_NS), case["local"].as_bool().unwrap());
+        let mutation = XlsxMutation::InsertSheet(insert);
+        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
+        assert!(apply_xlsx_mutation(&mut base, &mutation).messages().is_empty());
+        assert_eq!(workbook(&base).sheets.last().unwrap().name, "New");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_removal_restores_the_exact_sheet_element() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{R_NS, SML_NS};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("worksheet-slot-restoration.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let field = |key: &str| case[key].as_str().unwrap();
+        let owner_prefix = field("ownerPrefix");
+        let qualify = |name: &str| if owner_prefix.is_empty() { name.to_string() } else { format!("{owner_prefix}:{name}") };
+        let namespace = if owner_prefix.is_empty() { "xmlns".to_string() } else { format!("xmlns:{owner_prefix}") };
+        let (owner, sheets, first) = (qualify("workbook"), qualify("sheets"), qualify("sheet"));
+        let (entry, rel, child) = (field("entryPrefix"), field("relationshipPrefix"), field("child"));
+        let xml = format!(r#"<{owner} {namespace}="{SML_NS}"><{sheets}><{first} xmlns:first="{R_NS}" name="Sheet1" sheetId="1" first:id="rId1"/><{entry}:sheet xmlns:{entry}="{SML_NS}" xmlns:{rel}="{R_NS}" name="Sheet2" sheetId="2" {rel}:id="rId2">{child}</{entry}:sheet></{sheets}></{owner}>"#);
+        let mut base = fixture();
+        base.xml_part_mut("xl/workbook.xml").unwrap().document = xml_document_from_text(&xml).unwrap();
+        let mutation = XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: "Sheet2".into() });
+        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
+        let inverse = semio_os_kernel::ColdMutation::inverse(&mutation, &base).unwrap();
+        let [restoration @ XlsxMutation::InsertSheet(_)] = inverse.as_slice() else { panic!("worksheet removal must carry one exact restoration") };
+        let printed = restoration.print_op();
+        assert!(!printed.contains('\n'));
+        assert_eq!(&XlsxMutation::parse_op(&printed).unwrap(), restoration);
+        assert_eq!(&XlsxMutation::decode_op(&restoration.encode_op().unwrap()).unwrap(), restoration);
+
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -831,5 +920,574 @@ fn cell_mutations_encode_escaped_text_in_each_conformance_class() {
             assert!(apply_xlsx_mutation(&mut after, &inverse).messages().is_empty());
         }
         assert_eq!(after, before_delimiter);
+    }
+}
+
+#[test]
+fn workbook_name_constraints_hold_at_the_mutation_boundary() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    let fixture: Vec<serde_json::Value> = serde_json::from_str(include_str!("worksheet-names.json")).unwrap();
+    for case in fixture {
+        let label = case["case"].as_str().unwrap();
+        let name = case["name"].as_str().unwrap();
+        let original = case["rename"].as_str().unwrap();
+        let sheets: Vec<_> = case["sheets"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: Vec::new() }).collect();
+        let base = construction::build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+        let result = case["result"].as_str().unwrap();
+        let rename = XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: original.into(), new_name: name.into() });
+        let outcome = semio_os_kernel::ColdMutation::diff(&rename, &base).admit();
+        let insert = insert_sheet::InsertSheet::minted(&base, XlsxSheet { name: name.into(), cells: Vec::new() }, None);
+        let insert_result = case["insertResult"].as_str().unwrap_or(result);
+        assert_eq!(insert.is_ok(), insert_result == "applied", "{label} insert");
+        let insert = insert.ok().map(XlsxMutation::InsertSheet);
+        if let Some(insert) = &insert {
+            assert!(matches!(semio_os_kernel::ColdMutation::diff(insert, &base).admit(), protocol::MutationAdmission::Admitted(_)), "{label}");
+        }
+        let protocol::MutationAdmission::Admitted(outcome) = outcome else {
+            assert_ne!(result, "applied", "{label} rename");
+            continue;
+        };
+        assert_eq!(result, "applied", "{label} rename");
+        let mut after = protocol::apply_diff_cold(outcome.diff(), &base).unwrap();
+        if let Some(insert) = &insert {
+            assert!(!matches!(semio_os_kernel::ColdMutation::diff(insert, &after).admit(), protocol::MutationAdmission::Admitted(_)), "{label} stale insert");
+        }
+        let names = project_worksheet_index(&after).unwrap();
+        assert_eq!(names.iter().filter(|(_, title)| title == name).count(), 1, "{label}");
+        for inverse in ColdMutation::inverse(&rename, &base).unwrap() {
+            let protocol::MutationAdmission::Admitted(inverse) = semio_os_kernel::ColdMutation::diff(&inverse, &after).admit() else { panic!("{label} inverse") };
+            after = protocol::apply_diff_cold(inverse.diff(), &after).unwrap();
+        }
+        assert_eq!(after, base, "{label} undo");
+    }
+}
+
+#[test]
+fn worksheet_part_ordinal_reads_only_paid_package_path_bytes() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{WorksheetPartOrdinalCursor, WorksheetPartOrdinalStatus};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🗣️vocabulary/worksheet-part-ordinal.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let prefix = case["prefix"].as_str().unwrap().as_bytes();
+        let path = case["path"].as_str().unwrap().as_bytes();
+        let expected = case["ordinal"].as_u64().map_or(WorksheetPartOrdinalStatus::Other, |ordinal| WorksheetPartOrdinalStatus::Occupied(ordinal as usize));
+        for maximum in [1, 2, 7, usize::MAX] {
+            let mut cursor = WorksheetPartOrdinalCursor::default();
+            assert_eq!(cursor.advance(prefix, path, 0), (0, WorksheetPartOrdinalStatus::Pending));
+            let mut total = 0;
+            let terminal = (0..256).find_map(|_| {
+                let (work, status) = cursor.advance(prefix, path, maximum);
+                assert!(work <= maximum);
+                total += work;
+                (status != WorksheetPartOrdinalStatus::Pending).then_some(status)
+            }).unwrap();
+            assert!(total <= path.len());
+            assert_eq!(terminal, expected);
+            assert_eq!(cursor.advance(prefix, path, 0), (0, terminal));
+        }
+    }
+}
+
+#[test]
+fn worksheet_relationship_identity_preserves_exact_id_and_dialect_rules() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{
+        R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT, WorksheetRelationshipAllocator, WorksheetRelationshipChoice, WorksheetRelationshipDialect,
+    };
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🗣️vocabulary/worksheet-relationship-slot.json")).unwrap();
+    let relation_type = |name| match name {
+        "transitionalWorksheet" => format!("{R_NS}/worksheet"),
+        "strictWorksheet" => format!("{R_NS_STRICT}/worksheet"),
+        "customWorksheet" => "urn:custom/worksheet".into(),
+        "strictLikeWorksheet" => format!("{R_NS_STRICT}-alternate/worksheet"),
+        _ => format!("urn:other/{name}"),
+    };
+    let dialect = |name| WorksheetRelationshipDialect::from_workbook(if name == "strict" { SML_NS_STRICT } else { SML_NS });
+    for case in cases.as_array().unwrap() {
+        let edges: Vec<_> = if let Some(count) = case["dense"].as_u64() {
+            (1..=count).map(|id| (format!("rId{id}"), relation_type("transitionalWorksheet"))).collect()
+        } else {
+            case["edges"].as_array().unwrap().iter().map(|edge| (edge[0].as_str().unwrap().to_string(), relation_type(edge[1].as_str().unwrap()))).collect()
+        };
+        let edge = |index: usize| edges.get(index).map(|(id, kind)| (id.as_str(), kind.as_str()));
+        let fallback = dialect(case["fallback"].as_str().unwrap());
+        let expected = WorksheetRelationshipChoice { ordinal: case["ordinal"].as_u64().unwrap() as usize, dialect: dialect(case["dialect"].as_str().unwrap()) };
+        for grant in [1, 2, 7, 64, usize::MAX] {
+            let mut cursor = WorksheetRelationshipAllocator::default();
+            let mut words = vec![u64::MAX; WorksheetRelationshipAllocator::required_words(edges.len()).unwrap()];
+            assert!(cursor.advance(edges.len(), edge, fallback, &mut [], 1).is_err());
+            assert_eq!(cursor.advance(edges.len(), edge, fallback, &mut words, 0), Ok((0, None)));
+            let result = (0..4096).find_map(|_| {
+                let (used, result) = cursor.advance(edges.len(), edge, fallback, &mut words, grant).unwrap();
+                assert!(used <= grant);
+                result
+            }).unwrap();
+            assert_eq!(result, expected);
+            assert_eq!(cursor.advance(edges.len(), edge, fallback, &mut words, 0), Ok((0, Some(expected))));
+        }
+    }
+}
+
+#[test]
+fn workbook_relationship_owner_selection_is_bounded_and_exact() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::WorkbookRelationshipOwnerCursor;
+    use semio_s_artifact_stdio_zip::opc::OpcPackage;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../💡️inferences/🧭️cell-address/relationship-owner-selection.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut package = OpcPackage::default();
+        for path in case["owners"].as_array().unwrap() {
+            package.add_relationship(path.as_str().unwrap(), "check", "urn:semio:test", "destination");
+        }
+        let owner = case["owner"].as_str().unwrap().as_bytes();
+        let expected = case["index"].as_u64().map(|index| index as usize);
+        for grant in [1, 2, 7, 64, usize::MAX] {
+            let mut cursor = WorkbookRelationshipOwnerCursor::default();
+            assert_eq!(cursor.advance(&package, owner, 0), (0, false));
+            assert!((0..256).any(|_| {
+                let (used, complete) = cursor.advance(&package, owner, grant);
+                assert!(used <= grant);
+                complete
+            }));
+            assert_eq!(cursor.index(), expected);
+            assert_eq!(cursor.advance(&package, owner, 0), (0, true));
+        }
+    }
+}
+
+#[test]
+fn worksheet_part_collision_checks_are_bounded_and_ascii_case_insensitive() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::WorksheetPartCollisionCursor;
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../🗣️vocabulary/worksheet-part-collision.json")).unwrap();
+    for case in cases {
+        let path = case["part"].as_str().unwrap();
+        let names = case["names"].as_array().unwrap();
+        let name = |index: usize| names.get(index).and_then(|value| value.as_str());
+        for grant in [1, 2, 7, 64] {
+            let mut cursor = WorksheetPartCollisionCursor::default();
+            assert_eq!(cursor.advance(path, names.len(), name, 0), Ok((0, None)));
+            let actual = (0..4096).find_map(|_| {
+                let (used, occupied) = cursor.advance(path, names.len(), name, grant).unwrap();
+                assert!(used <= grant);
+                occupied
+            }).expect("package collision did not settle");
+            assert_eq!(actual, case["occupied"].as_bool().unwrap(), "{case}");
+            assert_eq!(cursor.advance(path, names.len(), name, 0), Ok((0, Some(actual))));
+        }
+    }
+}
+
+#[test]
+fn worksheet_part_names_are_collected_and_allocated_in_paid_turns() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::WorksheetPartNameAllocator;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🗣️vocabulary/worksheet-part-selection.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let workbook = case["workbook"].as_str().unwrap().as_bytes();
+        let names: Vec<_> = if let Some(count) = case["dense"].as_u64() {
+            (1..=count).map(|ordinal| format!("xl/worksheets/sheet{ordinal}.xml")).collect()
+        } else {
+            ["xml", "opaque", "overrides"].into_iter().flat_map(|group| case[group].as_array().unwrap()).map(|value| value.as_str().unwrap().to_string()).collect()
+        };
+        let expected = case["expect"].as_u64().unwrap() as usize;
+        let part = |index: usize| names.get(index).map(String::as_str);
+        for maximum in [1, 2, 7, 64, usize::MAX] {
+            let mut cursor = WorksheetPartNameAllocator::default();
+            let mut words = vec![u64::MAX; WorksheetPartNameAllocator::required_words(names.len()).unwrap()];
+            assert!(cursor.advance(workbook, names.len(), part, &mut [], 1).is_err());
+            assert_eq!(cursor.advance(workbook, names.len(), part, &mut words, 0), Ok((0, None)));
+            let actual = (0..4096).find_map(|_| {
+                let (work, ordinal) = cursor.advance(workbook, names.len(), part, &mut words, maximum).unwrap();
+                assert!(work <= maximum);
+                ordinal
+            }).unwrap();
+            assert_eq!(actual, expected);
+            assert_eq!(cursor.advance(workbook, names.len(), part, &mut words, 0), Ok((0, Some(expected))));
+        }
+    }
+}
+
+#[test]
+fn sheet_slot_mint_skips_occupied_opaque_package_parts() {
+    let fixture: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../🧭️canonical-edit/sheet-slot-cases.json")).unwrap();
+    let case = fixture.iter().find(|case| case["name"] == "opaque part blocks the next worksheet path").unwrap();
+    let mut before = construction::build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![XlsxSheet { name: "Original".into(), cells: Vec::new() }],
+        ..Default::default()
+    });
+    let reserved = case["opc"][0].as_str().unwrap();
+    before.opc.set_part(reserved, "application/octet-stream", vec![42]);
+    let insert = insert_sheet::InsertSheet::minted(&before, XlsxSheet { name: "New".into(), cells: Vec::new() }, None).unwrap();
+    let slot = insert.slot.as_ref().unwrap();
+    let identity = case["expected"][0].as_u64().unwrap().to_string();
+    let XmlNode::Element { attrs, .. } = &slot.entry else { panic!("worksheet element") };
+    assert!(attrs.iter().any(|attr| attr.name == "sheetId" && attr.value == identity));
+    assert_eq!(slot.part_path, case["expected"][1].as_str().unwrap());
+    assert_eq!(slot.relationship.target, case["expected"][2].as_str().unwrap());
+    let insert = XlsxMutation::InsertSheet(insert);
+    let protocol::MutationAdmission::Admitted(outcome) = semio_os_kernel::ColdMutation::diff(&insert, &before).admit() else { panic!("worksheet slot was refused") };
+    let after = protocol::apply_diff_cold(outcome.diff(), &before).unwrap();
+    assert_eq!(after.opc.part_bytes(reserved), Some(&[42][..]));
+    assert!(after.xml_part(case["expected"][1].as_str().unwrap()).is_some());
+
+    let mut stale = construction::build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![XlsxSheet { name: "Original".into(), cells: Vec::new() }],
+        ..Default::default()
+    });
+    let planned = insert_sheet::InsertSheet::minted(&stale, XlsxSheet { name: "New".into(), cells: Vec::new() }, None).unwrap();
+    let equivalent_part = planned.slot.as_ref().unwrap().part_path.to_ascii_uppercase();
+    stale.opc.set_part(&equivalent_part, "application/octet-stream", vec![42]);
+    let mutation = XlsxMutation::InsertSheet(planned);
+    assert!(!matches!(semio_os_kernel::ColdMutation::diff(&mutation, &stale).admit(), protocol::MutationAdmission::Admitted(_)));
+    let revised = insert_sheet::InsertSheet::minted(&stale, XlsxSheet { name: "New".into(), cells: Vec::new() }, None).unwrap();
+    assert!(!revised.slot.unwrap().part_path.eq_ignore_ascii_case(&equivalent_part));
+}
+
+#[test]
+fn workbook_sheet_id_stream_honors_lexical_work_grants() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{WorkbookSheetIdAllocator, WorkbookSheetIdCursor, WorkbookSheetIdStep, WorkbookSheetsCursor};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../💡️inferences/🧭️cell-address/worksheet-id-stream.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let root = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap().root.unwrap();
+        let XmlNode::Element { children, .. } = &root else { panic!("workbook element") };
+        let mut discover = WorkbookSheetsCursor::default();
+        assert!(discover.advance(&root, usize::MAX).unwrap().1);
+        let sheets = &children[discover.child_index().unwrap()];
+        let namespace = case["namespace"].as_str().unwrap();
+        let expected = case["expected"].as_array().unwrap().iter().map(serde_json::Value::as_u64).collect::<Vec<_>>();
+        for grant in [1, 2, 7, 64, usize::MAX] {
+            let mut cursor = WorkbookSheetIdCursor::default();
+            let mut found = Vec::new();
+            assert_eq!(cursor.advance(&root, sheets, namespace, 0), Ok((0, WorkbookSheetIdStep::Pending)));
+            let finished = (0..32768).find_map(|_| match cursor.advance(&root, sheets, namespace, grant) {
+                Ok((spent, status)) => {
+                    assert!(spent <= grant);
+                    match status {
+                        WorkbookSheetIdStep::Pending => None,
+                        WorkbookSheetIdStep::Id { ordinal, id } => { assert_eq!(ordinal, found.len()); found.push(id); None },
+                        WorkbookSheetIdStep::Complete => Some(None),
+                    }
+                }
+                Err(error) => Some(Some(error)),
+            }).expect("sheet IDs finish within the test budget");
+            assert_eq!(found, expected, "{}", case["name"]);
+            assert_eq!(finished, case["error"].as_str());
+            let free = case["free"].as_u64().map(|value| value as u32);
+            let mut allocator = WorkbookSheetIdAllocator::default();
+            let mut words = vec![u64::MAX; WorkbookSheetIdAllocator::required_words(sheets).unwrap()];
+            assert!(allocator.advance(&root, sheets, namespace, &mut [], 1).is_err());
+            assert_eq!(allocator.advance(&root, sheets, namespace, &mut words, 0), Ok((0, None)));
+            let result = (0..32768).find_map(|_| match allocator.advance(&root, sheets, namespace, &mut words, grant) {
+                Ok((spent, id)) => {
+                    assert!(spent <= grant);
+                    id.map(Ok)
+                }
+                Err(error) => Some(Err(error)),
+            }).expect("sheet ID allocation finishes within the test budget");
+            assert_eq!(result, free.ok_or_else(|| case["error"].as_str().unwrap()));
+            if let Some(id) = free {
+                assert_eq!(allocator.advance(&root, sheets, namespace, &mut words, 0), Ok((0, Some(id))));
+            }
+        }
+    }
+}
+
+#[test]
+fn workbook_sheet_name_cursor_yields_borrowed_names_under_small_grants() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{WorkbookSheetNameCursor, WorkbookSheetNameStep, WorkbookSheetsCursor};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../💡️inferences/🧭️cell-address/worksheet-names-stream.json")).unwrap();
+    for case in cases {
+        let doc = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap();
+        let root = doc.root.as_ref().unwrap();
+        let XmlNode::Element { children, .. } = root else { panic!("workbook element") };
+        let namespace = case["namespace"].as_str().unwrap();
+        let mut discover = WorkbookSheetsCursor::default();
+        for _ in 0..2048 {
+            let (work, complete) = discover.advance(root, 1).unwrap();
+            assert!(work <= 1);
+            if complete { break; }
+        }
+        let sheets = &children[discover.child_index().unwrap()];
+        let expected: Vec<_> = case["expected"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+        for maximum in [1, 2, 7, 64] {
+            let mut cursor = WorkbookSheetNameCursor::default();
+            assert_eq!(cursor.advance(root, sheets, namespace, 0), Ok((0, WorkbookSheetNameStep::Pending)));
+            let mut actual = Vec::new();
+            let end = (0..4096).find_map(|_| match cursor.advance(root, sheets, namespace, maximum) {
+                Ok((work, step)) => {
+                    assert!(work <= maximum);
+                    match step {
+                        WorkbookSheetNameStep::Name { name, ordinal } => {
+                            assert!(work != 0);
+                            assert_eq!(ordinal, actual.len());
+                            assert_eq!(cursor.current(sheets), Some((name, ordinal)));
+                            assert_eq!(cursor.advance(root, sheets, namespace, 0), Ok((0, step)));
+                            assert!(cursor.consume());
+                            assert!(!cursor.consume());
+                            actual.push(name);
+                            None
+                        }
+                        WorkbookSheetNameStep::Pending => None,
+                        WorkbookSheetNameStep::Complete => Some(Ok(())),
+                    }
+                }
+                Err(error) => Some(Err(error)),
+            }).expect("cursor terminates");
+            assert_eq!(actual, expected, "{}", case["name"]);
+            assert_eq!(end.err(), case["error"].as_str());
+        }
+    }
+}
+
+#[test]
+fn workbook_sheet_discovery_stops_at_the_exact_sheet_list() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{
+        WorkbookSheetNameCursor, WorkbookSheetNameStep, worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityStatus},
+    };
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../💡️inferences/🧭️cell-address/🧭️worksheet-identity/sheet-list-source.json")).unwrap();
+    for case in cases {
+        let mut snapshot = construction::build_minimal_xlsx(XlsxWorkbook {
+            sheets: vec![XlsxSheet { name: "Original".into(), cells: Vec::new() }],
+            ..Default::default()
+        });
+        let path = snapshot.workbook_part_path().unwrap();
+        snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap();
+        for maximum in [1, 7, 64] {
+            let mut cursor = WorksheetIdentityCursor::default();
+            let mut bytes = Vec::new();
+            assert!(cursor.workbook_sheets_source(&snapshot).is_err());
+            let end = (0..4096).find_map(|_| match cursor.advance_workbook_sheets(&snapshot, &mut bytes, maximum) {
+                Ok((work, status)) => {
+                    assert!(work <= maximum);
+                    match status {
+                        WorksheetIdentityStatus::NeedWorkbookBytes(capacity) => bytes.resize(capacity, 0),
+                        WorksheetIdentityStatus::Progress | WorksheetIdentityStatus::NeedBudget(_) => {},
+                        WorksheetIdentityStatus::Complete => return Some(Ok(())),
+                        other => panic!("unexpected workbook sheet-list operation {other:?}"),
+                    }
+                    None
+                }
+                Err(error) => Some(Err(error)),
+            }).expect("discovery terminates");
+            assert_eq!(end.err(), case["error"].as_str(), "{}", case["name"]);
+            if end.is_err() { continue; }
+            let (root, sheets, namespace) = cursor.workbook_sheets_source(&snapshot).unwrap();
+            assert_eq!(namespace, case["namespace"].as_str().unwrap());
+            let mut names = WorkbookSheetNameCursor::default();
+            let mut actual = Vec::new();
+            loop {
+                match names.advance(root, sheets, namespace, maximum).unwrap().1 {
+                    WorkbookSheetNameStep::Pending => {},
+                    WorkbookSheetNameStep::Name { name, .. } => {
+                        actual.push(name);
+                        assert!(names.consume());
+                    }
+                    WorkbookSheetNameStep::Complete => break,
+                }
+            }
+            let expected: Vec<_> = case["names"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+            assert_eq!(actual, expected, "{}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn worksheet_slot_reads_numeric_sheet_ids_with_bounded_work() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::sheet_id::{SheetIdCursor, SheetIdStatus, parse_sheet_id};
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../🗣️vocabulary/sheet-id-cases.json")).unwrap();
+    for case in cases {
+        let lexeme = case["lexeme"].as_str().unwrap();
+        let expected = case["id"].as_str().map(|value| value.parse::<u64>().unwrap());
+        assert_eq!(parse_sheet_id(lexeme).ok(), expected);
+        for budget in [1, 2, 7, 64] {
+            let mut cursor = SheetIdCursor::default();
+            let (work, state) = cursor.advance(lexeme, 0);
+            assert_eq!(work, 0);
+            assert_eq!(state, SheetIdStatus::Pending);
+            let final_status = (0..4096).find_map(|_| {
+                let (work, state) = cursor.advance(lexeme, budget);
+                assert!(work <= budget);
+                (state != SheetIdStatus::Pending).then_some(state)
+            }).expect("sheet ID reaches a decision");
+            assert_eq!(final_status, expected.map_or(SheetIdStatus::Invalid, SheetIdStatus::Value), "{lexeme:?}");
+            assert_eq!(cursor.advance(lexeme, budget), (0, final_status));
+        }
+    }
+}
+
+#[test]
+fn worksheet_insertion_metadata_touches_only_rebased_attributes() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{SML_NS, sheet_metadata::insertion_metadata_diff};
+    use semio_s_artifact_stdio_xml::schema::diff::{XmlDiff, XmlNodeDiff};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../🗣️vocabulary/📑️sheet-metadata/insertion-cases.json")).unwrap();
+    for case in cases {
+        let doc = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap();
+        let change = insertion_metadata_diff(
+            doc.root.as_ref().unwrap(),
+            &[],
+            SML_NS,
+            case["position"].as_u64().unwrap() as usize,
+            case["count"].as_u64().unwrap() as usize,
+        );
+        if let Some(error) = case["error"].as_str() {
+            assert_eq!(change.unwrap_err(), error, "{}", case["name"]);
+            continue;
+        }
+        let expected = xml_document_from_text(case["expected"].as_str().unwrap()).unwrap();
+        let changed = case["changed"].as_u64().unwrap() as usize;
+        let change = change.unwrap();
+        if changed == 0 {
+            assert!(change.is_none(), "{}", case["name"]);
+            assert_eq!(doc, expected);
+            continue;
+        }
+        let Some(XmlNodeDiff::Element(root)) = change.as_ref() else { panic!("metadata diff must preserve the element") };
+        let delta = root.children.as_ref().unwrap();
+        assert_eq!(delta.modified.len(), changed);
+        assert!(delta.added.is_empty() && delta.removed.is_empty());
+        assert!(delta.modified.iter().all(|edit| matches!(&edit.diff, XmlNodeDiff::Element(partial) if partial.attributes.is_some() && partial.children.is_none())));
+        use semio_s_artifact_stdio_xml::schema::snapshot::XmlSnapshot;
+        let source = XmlSnapshot { doc, ..Default::default() };
+        let actual = protocol::apply_diff_cold(&XmlDiff { root: change, ..Default::default() }, &source).unwrap();
+        assert_eq!(actual.doc, expected, "{}", case["name"]);
+    }
+}
+
+#[test]
+fn worksheet_removal_keeps_its_exact_inverse_for_a_populated_sheet() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("worksheet-removal-roundtrip.json")).unwrap();
+    let names = case["sheets"].as_array().unwrap();
+    let removed = case["removed"].as_str().unwrap();
+    let row_count = case["temporaryRows"].as_u64().unwrap() as u32;
+    let number = XlsxCellValue::Number(case["sourceCell"].as_f64().unwrap());
+    let formula = XlsxCellValue::Formula {
+        expr: case["formula"].as_str().unwrap().into(),
+        cached: Some(Box::new(XlsxCellValue::Number(case["result"].as_f64().unwrap()))),
+    };
+    let sheets = names.iter().enumerate().map(|(index, name)| {
+        let name = name.as_str().unwrap();
+        let cells = match index {
+            0 => vec![XlsxCell { row: 1, col: 0, value: number.clone() }],
+            1 => (1..=row_count).map(|row| XlsxCell { row, col: 0, value: XlsxCellValue::Number(f64::from(row)) }).collect(),
+            _ => vec![XlsxCell { row: 1, col: 0, value: formula.clone() }],
+        };
+        XlsxSheet { name: name.into(), cells }
+    }).collect();
+    let before = construction::build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+    let mutation = XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: removed.into() });
+    let protocol::MutationAdmission::Admitted(outcome) = semio_os_kernel::ColdMutation::diff(&mutation, &before).admit() else { panic!("worksheet removal refused") };
+    let mut after = protocol::apply_diff_cold(outcome.diff(), &before).unwrap();
+    let surviving = after.project_workbook().unwrap().sheets;
+    let names: Vec<_> = surviving.iter().map(|sheet| sheet.name.as_str()).collect();
+    let expected: Vec<_> = case["surviving"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+    assert_eq!(names, expected);
+    assert_eq!(surviving.last().unwrap().cells[0].value, formula);
+    for inverse in ColdMutation::inverse(&mutation, &before).unwrap() {
+        let protocol::MutationAdmission::Admitted(outcome) = semio_os_kernel::ColdMutation::diff(&inverse, &after).admit() else { panic!("worksheet removal inverse refused") };
+        after = protocol::apply_diff_cold(outcome.diff(), &after).unwrap();
+    }
+    assert_eq!(after, before);
+}
+
+#[test]
+fn worksheet_and_scalar_edits_preserve_formula_cache_lifecycle() {
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{apply_checked, xlsx_with_recalculated_caches};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("worksheet-cache-preview.json")).unwrap();
+    let base = &fixture["base"];
+    let sheet = base["sheet"].as_str().unwrap();
+    let formula = XlsxCellValue::Formula {
+        expr: base["formula"].as_str().unwrap().into(),
+        cached: Some(Box::new(XlsxCellValue::Number(base["cached"].as_f64().unwrap()))),
+    };
+    let snapshot = construction::build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![
+            XlsxSheet { name: sheet.into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(base["source"].as_f64().unwrap()) }] },
+            XlsxSheet { name: "Results".into(), cells: vec![XlsxCell { row: 1, col: 0, value: formula }] },
+        ],
+        ..Default::default()
+    });
+    for case in fixture["cases"].as_array().unwrap() {
+        let mutations = match case["kind"].as_str().unwrap() {
+            "append" => vec![XlsxMutation::InsertSheet(insert_sheet::InsertSheet::minted(&snapshot, XlsxSheet { name: case["name"].as_str().unwrap().into(), cells: Vec::new() }, None).unwrap())],
+            "rename" => vec![XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: sheet.into(), new_name: case["name"].as_str().unwrap().into() })],
+            "remove" => vec![XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: sheet.into() })],
+            "cell" => {
+                let edit = set_cell_at(&snapshot, sheet, 1, 0, XlsxCellValue::Number(case["source"].as_f64().unwrap()));
+                xlsx_with_recalculated_caches(&snapshot, vec![edit])
+            }
+            "none" => {
+                let edits = xlsx_with_recalculated_caches(&snapshot, Vec::new());
+                assert!(edits.is_empty());
+                edits
+            }
+            kind => panic!("unexpected cache fixture edit {kind}"),
+        };
+        let mut after = snapshot.clone();
+        let mut undo = Vec::new();
+        for change in &mutations {
+            undo.push(ColdMutation::inverse(change, &after).unwrap());
+            assert!(apply_checked(&mut after, change).is_some(), "{}", case["id"]);
+        }
+        let workbook = after.project_workbook().unwrap();
+        let observed: Vec<_> = workbook.sheets.iter().map(|sheet| sheet.name.as_str()).collect();
+        let expected: Vec<_> = case["expectedSheets"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+        assert_eq!(observed, expected, "{}", case["id"]);
+        let value = &workbook.sheets.iter().find(|sheet| sheet.name == "Results").unwrap().cells[0].value;
+        assert_eq!(value, &XlsxCellValue::Formula {
+            expr: case["expectedFormula"].as_str().unwrap().into(),
+            cached: Some(Box::new(XlsxCellValue::Number(case["expectedCache"].as_f64().unwrap()))),
+        }, "{}", case["id"]);
+        for inverse in undo.into_iter().rev().flatten() {
+            assert!(apply_checked(&mut after, &inverse).is_some(), "{}", case["id"]);
+        }
+        assert_eq!(after, snapshot, "{}", case["id"]);
+    }
+}
+
+#[test]
+fn inserted_worksheet_slot_is_checked_against_current_workbook_authority() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    use semio_s_artifact_stdio_zip::opc::OpcTargetMode;
+
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("worksheet-slot-authority.json")).unwrap();
+    let before = construction::build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![XlsxSheet { name: "Original".into(), cells: Vec::new() }],
+        ..Default::default()
+    });
+    let inserted = XlsxSheet { name: "Authored".into(), cells: Vec::new() };
+    for case in cases {
+        let mut mutation = insert_sheet::InsertSheet::minted(&before, inserted.clone(), None).unwrap();
+        let slot = mutation.slot.as_mut().unwrap();
+        let value = case["value"].as_str().unwrap_or_default();
+        let rel_attr = |attr: &XmlAttr| attr.name.rsplit_once(':').is_some_and(|(_, local)| local == "id");
+        let XmlNode::Element { attrs, .. } = &mut slot.entry else { panic!("worksheet element") };
+        match case["edit"].as_str().unwrap() {
+            "none" => {},
+            "sheetId" => attrs.iter_mut().find(|attr| attr.name == "sheetId").unwrap().value = value.into(),
+            "dropRelationshipId" => attrs.retain(|attr| !rel_attr(attr)),
+            "relationshipId" => attrs.iter_mut().find(|attr| rel_attr(attr)).unwrap().value = value.into(),
+            "external" => slot.relationship.target_mode = OpcTargetMode::External,
+            "relationshipType" => slot.relationship.rel_type = value.into(),
+            "target" => slot.relationship.target = value.into(),
+            "contentType" => slot.content_type = value.into(),
+            "partRoot" => slot.document = xml_document_from_text(value).unwrap(),
+            other => panic!("unknown slot fixture {other}"),
+        }
+        let mutation = XlsxMutation::InsertSheet(mutation);
+        let outcome = semio_os_kernel::ColdMutation::diff(&mutation, &before).admit();
+        match outcome {
+            protocol::MutationAdmission::Admitted(outcome) => {
+                assert_eq!(case["accepted"], true, "{}", case["name"]);
+                let mut after = protocol::apply_diff_cold(outcome.diff(), &before).unwrap();
+                assert_eq!(after.project_workbook().unwrap().sheets[1].name, inserted.name);
+                for undo in ColdMutation::inverse(&mutation, &before).unwrap() {
+                    let protocol::MutationAdmission::Admitted(inverse) = semio_os_kernel::ColdMutation::diff(&undo, &after).admit() else { panic!("worksheet slot inverse was refused") };
+                    after = protocol::apply_diff_cold(inverse.diff(), &after).unwrap();
+                }
+                assert_eq!(after, before);
+            }
+            protocol::MutationAdmission::Refused(_) => assert_eq!(case["accepted"], false, "{}", case["name"]),
+        }
     }
 }

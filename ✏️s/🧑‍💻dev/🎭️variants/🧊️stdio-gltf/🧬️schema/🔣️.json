@@ -1,0 +1,36 @@
+{
+  "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf",
+  "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🏗️builder/🌐️vite/🟦️.ts",
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🚀️entry/🟦️.ts",
+  "components": {
+    "version": 1,
+    "variants": [
+      "stdio-gltf"
+    ],
+    "apps": [
+      "s.stdio.gltf@2.0/*#editor"
+    ],
+    "plugins": [
+      {
+        "pluginId": "stdio-mesh",
+        "componentPackageId": "semio:stdio-mesh",
+        "productionPackage": "semio-hub-stdio-mesh-component",
+        "alternatePackage": "semio-hub-stdio-mesh-gltf-prototype-component",
+        "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️gltf-prototype/📦️packages/🦀️rust/Cargo.toml",
+        "outputName": "semio_hub_stdio_mesh_gltf_prototype_component.wasm",
+        "dependencies": [
+          "stdio"
+        ]
+      },
+      {
+        "pluginId": "stdio",
+        "componentPackageId": "semio:stdio",
+        "productionPackage": "semio-hub-stdio-component",
+        "alternatePackage": "semio-hub-stdio-gltf-owner-component",
+        "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️gltf-owner/📦️packages/🦀️rust/Cargo.toml",
+        "outputName": "semio_hub_stdio_gltf_owner_component.wasm",
+        "dependencies": []
+      }
+    ]
+  }
+}

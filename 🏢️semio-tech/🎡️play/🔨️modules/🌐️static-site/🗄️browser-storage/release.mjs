@@ -59,5 +59,10 @@ export const kept = (now, before) => ({ trees: [...new Set([...now.trees, ...(be
 /** 🚦️ The files a first visit needs, in the order of `patterns`; `*` stands for one path segment or part of one, `**` for any depth. */
 export function startup(files, patterns, wire) {
   const matches = pattern => new RegExp(`^${pattern.split("**").map(part => part.split("*").map(escaped).join("[^/]*")).join(".*")}$`, "u");
-  return patterns.flatMap(pattern => [...files.keys()].filter(name => matches(pattern).test(name)).sort()).filter((name, index, all) => all.indexOf(name) === index).map(name => ({ path: `/${name}`, size: files.get(name).length, wire: wire(files.get(name), name) }));
+  const names = [...files.keys()].sort(), ordered = new Set();
+  for (const pattern of patterns) {
+    const matcher = matches(pattern);
+    for (const name of names) if (matcher.test(name)) ordered.add(name);
+  }
+  return [...ordered].map(name => ({path: `/${name}`, size: files.get(name).length, wire: wire(files.get(name), name)}));
 }

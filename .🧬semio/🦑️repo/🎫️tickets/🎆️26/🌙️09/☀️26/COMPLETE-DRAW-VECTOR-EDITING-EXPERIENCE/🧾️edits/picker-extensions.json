@@ -1,0 +1,34 @@
+{
+ "plan": "🛤️preview-cures.md",
+ "owner": "OS shell",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. A picker is only given extensions a browser takes; .semio-document has a hyphen and today reaches the picker as it is",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts",
+   "find": "const types=(kinds:readonly FileKindV1[])=>kinds.map(kind=>({description:kind.description,accept:{[kind.mime]:[kind.extension]}}));\n",
+   "replace": "/** 🧩️ Whether a browser's pickers take an extension: a dot, then letters, digits, `+` and `.`, not ending in a dot, at most\n * 16 characters. A picker given any other one opens nothing. @see https://wicg.github.io/file-system-access/#valid-suffix-code-point */\nexport const pickerExtensionV1=(extension:string):boolean=>/^\\.[A-Za-z0-9+.]{0,15}$/.test(extension)&&!extension.endsWith(\".\");\n/** 🗂️ The picker types of `kinds`; none, so that the picker offers every file, when one of them has an extension it refuses. */\nexport const pickerTypesV1=(kinds:readonly FileKindV1[])=>kinds.every(kind=>pickerExtensionV1(kind.extension))?{types:kinds.map(kind=>({description:kind.description,accept:{[kind.mime]:[kind.extension]}}))}:{};\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts",
+   "find": "  let writable;\n  try{writable=await (await host.showSaveFilePicker({suggestedName:file,types:types([kind])})).createWritable();}catch(error){if(cancelled(error))return false;throw error;}\n  try{await writable.write(blob);await writable.close();}catch(error){await writable.abort().catch(()=>undefined);throw error;}\n  return true;\n",
+   "replace": "  let target;\n  try{target=await host.showSaveFilePicker({suggestedName:file,...pickerTypesV1([kind])});}catch(error){if(cancelled(error))return false;console.warn(\"[os-shell] the save picker did not open\",error);}\n  if(target){\n   const writable=await target.createWritable();\n   try{await writable.write(blob);await writable.close();}catch(error){await writable.abort().catch(()=>undefined);throw error;}\n   return true;\n  }\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts",
+   "find": " let file:File|undefined;\n",
+   "replace": " let file:File|undefined,picked;\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts",
+   "find": "  try{file=await (await host.showOpenFilePicker({multiple:false,types:types(kinds)}))[0]?.getFile();}catch(error){if(cancelled(error))return null;throw error;}\n }else file=await new Promise<File|undefined>(resolve=>{\n",
+   "replace": "  try{picked=await host.showOpenFilePicker({multiple:false,...pickerTypesV1(kinds)});}catch(error){if(cancelled(error))return null;console.warn(\"[os-shell] the open picker did not open\",error);}\n }\n if(picked)file=await picked[0]?.getFile();\n else file=await new Promise<File|undefined>(resolve=>{\n"
+  }
+ ]
+}

@@ -392,6 +392,20 @@ impl RuntimeApply {
             return Ok(true);
         };
         if matches!(work, FrameDeferredWork::ShellMaintenance) {
+            if interaction.shell.surfaces.world3d_retirement_pending() {
+                if let Err(error) = interaction.shell.surfaces.advance_world3d_retirement_step_in(cx) {
+                    cursor_value.phase = 0;
+                    cursor_value.shell_maintenance = true;
+                    *cursor = Some(cursor_value);
+                    let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
+                    runtime.return_interaction(interaction);
+                    return Err(error);
+                }
+                if let Some(fault) = interaction.shell.surfaces.world3d_retirement_fault() {
+                    log_debug(&format!("[TRACE] retired terrain owner refused: {fault:?}"));
+                    mailbox.record_frame_fault("retired terrain owner refused");
+                }
+            }
             #[cfg(not(target_arch = "wasm32"))]
             {
                 match mailbox.try_spawn_frame_maintenance_reserved(FrameMaintenanceOwner::new(interaction, cursor_value)) {

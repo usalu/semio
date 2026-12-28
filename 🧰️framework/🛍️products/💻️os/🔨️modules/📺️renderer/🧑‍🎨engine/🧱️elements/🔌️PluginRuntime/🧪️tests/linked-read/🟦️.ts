@@ -90,7 +90,7 @@ test("a kept read cancelled while its archive is read creates no program", async
   const row = fixture.cases[2] as Row;
   const { port, log } = world(row);
   const controller = new AbortController();
-  const source = createLinkedArtifactSourceV1({ ...port, readKept: async (document) => { controller.abort(); return port.readKept(document); } });
+  const source = createLinkedArtifactSourceV1({ ...port, readKept: async (document, signal) => { expect(signal).toBe(controller.signal); controller.abort(); return port.readKept(document, signal); } });
   expect(faultOf(await answerLinkedRead(source, wire(linkOf(row)), controller.signal))?.message).toBe("link-read.cancelled");
   await new Promise((resolve) => setTimeout(resolve, 5));
   expect(log).toEqual([]);

@@ -1,5 +1,8 @@
 //! 📝️ Text representation codec surface for `stdio.xml` (snapshot).
 
+#[path = "utf16.rs"]
+pub mod utf16;
+
 /// 📖️ Grammar include.
 pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
@@ -803,4 +806,23 @@ pub mod validation;
 #[path = "🧵️document-cursor/🦀️.rs"]
 pub mod document_cursor;
 pub use document_cursor::{XmlCursorStep, XmlDocumentCursor};
+
+/// 📄️ Parses XML physical bytes and normalizes a validated UTF-16 declaration for UTF-8 output.
+pub fn xml_document_from_bytes(bytes: &[u8]) -> Result<crate::schema::snapshot::XmlDocument, String> {
+    use utf16::{utf16_signature, Utf16Decoder, Utf16Signature};
+    match utf16_signature(&bytes[..bytes.len().min(4)], true) {
+        Utf16Signature::Utf16 { order, bom_bytes } => {
+            let mut decoder = Utf16Decoder::new(order);
+            let mut text = String::new();
+            for byte in &bytes[bom_bytes..] {
+                decoder.push(*byte).map_err(|_| "invalid UTF-16 XML".to_string())?;
+                if let Some(character) = decoder.pop() { text.push(character); }
+            }
+            decoder.finish().map_err(|_| "invalid UTF-16 XML tail".to_string())?;
+            let mut cursor = XmlDocumentCursor::new_transcoded_utf16(text, order);
+            loop { match cursor.advance(4096)? { XmlCursorStep::More => {}, XmlCursorStep::Complete(document) => return Ok(document) } }
+        }
+        _ => xml_document_from_text(std::str::from_utf8(bytes).map_err(|_| "not valid UTF-8".to_string())?),
+    }
+}
 pub use semio_s_artifact_stdio_xml_snapshot_writer::{XmlWriteCursor, XmlWriteTurn};

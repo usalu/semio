@@ -4,6 +4,11 @@
   "title": "Projects a machine wants the fleet to infer",
   "description": "A machine whose admitted memory cannot infer the stale projects of a graph read publishes this request instead of computing them; a machine with headroom serves it by inferring the projects, whose records reach the requester through the project record exchange. The Policy numbers are measured: the parent holds 7.1 GB in one wave of 48 projects (7 121 MB, 7 172 MB) and 1.0 to 2.1 GB while it only verifies.",
   "definitions": {
+    "LandingReady": {
+      "description": "EN: a landing that passed its gates and waits for a graph read to end keeps this file as landing-ready/<pid>.json in the graph server directory; a background refresh yields while one is unexpired. DE: eine geprüfte Landung, die auf das Ende eines Graph-Lesens wartet, hält diese Datei; eine Hintergrundauffrischung weicht, solange eine nicht abgelaufen ist.",
+      "type": "object", "additionalProperties": false, "required": ["version", "pid", "expiresMs"],
+      "properties": {"version": {"const": 1}, "pid": {"type": "integer", "minimum": 1}, "expiresMs": {"type": "integer", "minimum": 0}}
+    },
     "Policy": {
       "const": {
         "baseMegabytes": 2200,
@@ -133,7 +138,11 @@
           "grantable": "graph-server: the capacity gate can grant {grantable} MB, not the {asked} MB asked: the next read asks for {sized} MB at once",
           "sizeDeferred": "graph-server: the next refresh waits: the host has {free} MB free and the read is sized {sized} MB from its measured peak",
           "stalled": "nothing advanced for {minutes} min (no wave, no counter of any phase); the read is stopped and the next one starts from what is stored",
-          "tooLong": "the read ran longer than the maximum of {hours} h and is stopped; the next one starts from the waves published so far",
+          "yieldedLanding": "a landing is ready to apply and waits for this read; the read is stopped and continues afterwards from the owner records stored so far",
+          "yieldedInteractive": "an interactive plan has waited for this machine; the read is stopped and continues afterwards from the owner records stored so far",
+          "yieldedRefresh": "graph-server: the refresh gave way after {seconds} s with {reached} owners done; it starts again when nothing waits",
+          "unchangedFailure": "graph-server: the refresh failed again ({cause}) with the same inputs and got no further than {reached} owners; no refresh starts for {minutes} min unless the inputs change",
+          "tooLong": "the read ran longer than the maximum of {hours} h and is stopped; the next one starts from the owner records stored so far",
           "paused": "graph: paused after generation {generation}: {waiters} command(s) wait for memory on this machine ({seconds} s)",
           "capped": "graph-server: the claim for {requester} reached the lifetime of the cache server; it is taken again in a moment",
           "reclaimed": "graph-server: the claim for {requester} had lapsed; this machine holds it again",
@@ -192,7 +201,11 @@
           "grantable": "Graph-Server: das Kapazitäts-Gate kann {grantable} MB vergeben, nicht die erfragten {asked} MB: das nächste Lesen fragt sofort {sized} MB an",
           "sizeDeferred": "Graph-Server: die nächste Aktualisierung wartet: der Host hat {free} MB frei und das Lesen ist nach seiner gemessenen Spitze auf {sized} MB bemessen",
           "stalled": "seit {minutes} min hat sich nichts bewegt (keine Welle, kein Zähler einer Phase); das Lesen wird beendet und das nächste beginnt bei dem, was gespeichert ist",
-          "tooLong": "das Lesen dauerte länger als das Maximum von {hours} h und wird beendet; das nächste beginnt bei den bisher veröffentlichten Wellen",
+          "yieldedLanding": "eine Landung ist bereit zum Anwenden und wartet auf dieses Lesen; das Lesen wird beendet und danach bei den gespeicherten Projekteinträgen fortgesetzt",
+          "yieldedInteractive": "ein interaktiver Plan wartet auf diese Maschine; das Lesen wird beendet und danach bei den gespeicherten Projekteinträgen fortgesetzt",
+          "yieldedRefresh": "graph-server: die Auffrischung ist nach {seconds} s mit {reached} fertigen Projekten gewichen; sie beginnt wieder, sobald nichts wartet",
+          "unchangedFailure": "graph-server: die Auffrischung ist erneut ({cause}) mit denselben Eingaben gescheitert und kam nicht über {reached} Projekte hinaus; {minutes} min lang beginnt keine, außer die Eingaben ändern sich",
+          "tooLong": "das Lesen dauerte länger als das Maximum von {hours} h und wird beendet; das nächste beginnt bei den gespeicherten Projekteinträgen",
           "paused": "Graph: pausiert nach Generation {generation}: {waiters} Befehl(e) warten auf Speicher auf diesem Rechner ({seconds} s)",
           "capped": "Graph-Server: der Anspruch für {requester} erreichte die Lebensdauer des Cache-Servers; er wird gleich neu genommen",
           "reclaimed": "Graph-Server: der Anspruch für {requester} war abgelaufen; diese Maschine hält ihn wieder",
@@ -421,7 +434,9 @@
               "untilMs": {
                 "type": "integer",
                 "minimum": 0
-              }
+              },
+              "inputs": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "The digest of what decides how the failed read ends: the code of the read, the declared limits and the files of refreshInputFiles."},
+              "reached": {"type": "integer", "minimum": 0, "description": "The most owners the failed read had done."}
             }
           }
         },
@@ -444,11 +459,11 @@
       "required": ["version", "verdict", "sender", "reason", "atMs", "silentMilliseconds", "generation", "counters", "runner", "read"],
       "properties": {
         "version": { "const": 1 },
-        "verdict": { "enum": ["stalled", "too-long", "memory-overrun"] },
+        "verdict": { "enum": ["stalled", "too-long", "memory-overrun", "yielded"] },
         "sender": {
           "description": "EN: who sent the stop: the rule of the graph server that decided it and the pid of the server process that watched the read. DE: wer das Beenden sandte: die Regel des Graph-Servers, die es entschied, und die pid des Serverprozesses, der das Lesen beobachtete.",
           "type": "object", "additionalProperties": false, "required": ["rule", "pid"],
-          "properties": { "rule": { "enum": ["stall-rule", "maximum-rule", "overrun-rule"] }, "pid": { "type": "integer", "minimum": 1 } }
+          "properties": { "rule": { "enum": ["stall-rule", "maximum-rule", "overrun-rule", "yield-rule"] }, "pid": { "type": "integer", "minimum": 1 } }
         },
         "reason": {
           "description": "EN: the reason in words, both languages. DE: der Grund in Worten, beide Sprachen.",
@@ -605,7 +620,16 @@
         },
         "inferStallMilliseconds": 1500000,
         "inferMaximumMilliseconds": 14400000,
-        "refreshMaximumMilliseconds": 3600000,
+        "refreshMaximumMilliseconds": 43200000,
+        "refreshUnchangedHoldMilliseconds": 21600000,
+        "refreshInputFiles": ["bun.lock", "Cargo.lock", "package.json"],
+        "refreshYield": {
+          "pollMilliseconds": 5000,
+          "landingTtlMilliseconds": 180000,
+          "landingQueuedTtlMilliseconds": 900000,
+          "interactiveWaitMilliseconds": 120000,
+          "interactiveRunMinimumMilliseconds": 1800000
+        },
         "watchMilliseconds": 5000,
         "yieldPollMilliseconds": 5000,
         "yieldNoticeMilliseconds": 60000,

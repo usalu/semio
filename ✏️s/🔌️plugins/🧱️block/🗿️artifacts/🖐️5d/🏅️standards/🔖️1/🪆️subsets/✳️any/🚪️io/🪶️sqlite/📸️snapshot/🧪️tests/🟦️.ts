@@ -100,7 +100,7 @@ import jsonSchema from "../../../../🧬️schema/🔣️.json";
 const jsonValidate=new Ajv({strict:false}).compile(jsonSchema);
 import {fileURLToPath} from "node:url";
 const committedFixtureRoot=fileURLToPath(new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/",import.meta.url));
-const committedSnapshots=[...new Bun.Glob('**/📸️snapshot/**/🔣️.json').scanSync({cwd:committedFixtureRoot})].sort();
+const committedSnapshots=[...new Bun.Glob('**/🔣️.{before,after}.json').scanSync({cwd:committedFixtureRoot})].sort();
 test('SQLite Block5d committed neutral snapshot corpus remains complete',()=>{expect(committedSnapshots.length).toBe(82)});
 for(const relative of committedSnapshots)test('SQLite Block5d committed semantic snapshot '+relative,async()=>{
  const wire=await Bun.file(committedFixtureRoot+relative).json();expect(jsonValidate(wire),JSON.stringify(jsonValidate.errors)).toBe(true);

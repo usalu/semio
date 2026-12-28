@@ -1,0 +1,11 @@
+{
+  "admissions": [
+    { "action": "canvasPointerDown", "origin": "user", "cancellation": false, "expected": "refuse" },
+    { "action": "setActiveTool", "origin": "gesture", "cancellation": false, "expected": "refuse" },
+    { "action": "noteShellCommand", "origin": "user", "cancellation": false, "expected": "drop" },
+    { "action": "commitCheckpoint", "origin": "user", "cancellation": false, "expected": "pass" },
+    { "action": "setCamera", "origin": "tick", "cancellation": false, "expected": "drop" },
+    { "action": "interactionSelect", "origin": "guest", "cancellation": false, "expected": "pass" },
+    { "action": "historyEditCancelReplay", "origin": "user", "cancellation": true, "expected": "pass" }
+  ]
+}

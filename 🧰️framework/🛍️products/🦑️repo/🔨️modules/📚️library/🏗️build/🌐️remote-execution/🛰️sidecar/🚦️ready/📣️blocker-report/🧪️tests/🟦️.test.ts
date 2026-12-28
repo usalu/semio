@@ -10,13 +10,14 @@ import {Blockers,fingerprint} from "../../../../../../../🚧️blockers/🟦️
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
 import {readyStageCauseLineV1,readyStageCauseV1} from "../../🔬️stage-cause/🟦️.ts";
-import {createReadyBlockerReporterV1,readyBlockerCauseV1,readyBlockerFallbackRequestV1,readyBlockerFluxPersistingV1,readyBlockerDeferredRequestV1,readyBlockerFluxRequestV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
+import {createReadyBlockerReporterV1,readyDegradedReportV1,readyBlockerCauseV1,readyBlockerFallbackRequestV1,readyBlockerFluxPersistingV1,readyBlockerDeferredRequestV1,readyBlockerFluxRequestV1,readyBlockerRequestV1,readyBlockerSummaryV1,type ReadyBlockerOccurrenceV1} from "../🟦️.ts";
+import {createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1} from "../../🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
 const python=process.env.SEMIO_PYTHON??"python3";
-const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[];deferred:{summary:string;severity:string;fingerprint:string;detail:string}[];flux:{summary:string;severity:string;fingerprint:string;detail:string}[];persistence:boolean[]};};
+const model=()=>{const run=spawnSync(python,["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {summaries:{summary:string;fingerprint:string}[];causes:string[];degraded:boolean[][];deferred:{summary:string;severity:string;fingerprint:string;detail:string}[];flux:{summary:string;severity:string;fingerprint:string;detail:string}[];persistence:boolean[]};};
 const occurrence=(over:Partial<ReadyBlockerOccurrenceV1>={}):ReadyBlockerOccurrenceV1=>{const lines=over.lines??["Internal error: Existing lease database required (reference c267f9ab)"];return {stage:"native",state:"failed",code:"stage-failed",attempts:3,exit:1,cause:readyStageCauseV1({lines,exit:over.exit??1,signal:null,outcome:"stage-failed",seconds:42}),...over,lines};};
 
 test("the normalized summary equals the vectors and the independent Python model, fingerprint included",()=>{
@@ -183,3 +184,36 @@ test("a persisting deferred promotion is one friction blocker for every worker a
  });
  expect(fingerprint("tooling","fleet readiness",readyBlockerDeferredRequestV1("g1-m01",occurrence({stage:"a",state:"deferred"})).summary)).toBe(fingerprint("tooling","fleet readiness",readyBlockerDeferredRequestV1("g1-m02",occurrence({stage:"b",state:"deferred"})).summary));
 });
+
+test("degraded reports follow the vectors and the Python model: held stages file nothing, a failure files once",()=>{
+ const expected=model().degraded;
+ vectors.degraded.forEach((row,index)=>{
+  let reported:Readonly<Record<string,number>>={};
+  const filed=row.steps.map(step=>{const next=readyDegradedReportV1({...step,reported});reported=next??reported;return next!==null;});
+  expect(filed,row.name).toEqual(row.filed);expect(expected[index],row.name).toEqual(row.filed);
+ });
+});
+
+test("two starts of the role over one local state report a degraded failure once, a newer failure once more, and a held stage never",async()=>{
+ const scratch=mkdtempSync(join(tmpdir(),"ready-degraded-report-"));
+ const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)});
+ let state:ReadyLocalStateV1={...emptyReadyStateV1(),readyMs:1,attempts:3,stages:Object.fromEntries(digest.stages.map(stage=>[stage.name,{digest:stage.name==="native"?"old":stage.digest,doneMs:999_000}])),
+  failure:{digest:digest.digest,stage:"native",stageDigest:digest.stages[0]!.digest,attempts:3,exit:1,code:"stage-failed",atMs:999_000,nextAttemptMs:9_000_000,tail:["error: broken"]}};
+ const start=async(held:boolean):Promise<number>=>{
+  const controller=new AbortController(),reports:ReadyBlockerOccurrenceV1[]=[];let now=1_000_000,sleeps=0;
+  await runReadyV1({server:false,now:()=>now,jitter:0,cores:4,sleep:async milliseconds=>{now+=milliseconds;if(++sleeps>=4)controller.abort();},digests:async()=>digest,
+   state:{read:()=>structuredClone(state),write:next=>{state=structuredClone(next);}},marker:{exists:()=>true,write:()=>{}},repoPresent:()=>true,human:()=>false,
+   lease:createReadyLeaseV1({directory:scratch,owner:"one",now:()=>Date.now()}),memory:()=>({availableMegabytes:8192,ok:true}),
+   run:async()=>({exit:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:now,peakMegabytes:1,tail:[]}),
+   status:{update:()=>{}},say:()=>{},blocker:report=>{if(report.state==="degraded")reports.push(report);},
+   ...held?{holds:()=>[{stage:"native",state:"held" as const,code:"held" as const,reason:"grant",en:"grant",de:"Berechtigung"}],probes:()=>({repo:null,toolchain:null,dependencies:null,workspace:null})}:{}},controller.signal);
+  return reports.length;
+ };
+ try{
+  expect(await start(true)).toBe(0);
+  expect(await start(false)).toBe(1);
+  expect(await start(false)).toBe(0);
+  state={...state,failure:{...state.failure!,atMs:999_500}};
+  expect(await start(false)).toBe(1);
+ }finally{rmSync(scratch,{recursive:true,force:true});}
+},600_000);

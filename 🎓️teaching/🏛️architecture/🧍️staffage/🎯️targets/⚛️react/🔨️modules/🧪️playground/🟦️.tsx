@@ -16,7 +16,7 @@ import { length } from "../📏️measure/🟦️.ts";
  */
 import { DrawingScaleField } from "../🎛️viewer/📐️scale/🟦️.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { CSS_PX_PER_MM, DwgUnavailableError, VIEWS, dwgAvailability, formatNumber, mmPerMetre } from "@teaching/staffage";
+import { CSS_PX_PER_MM, DwgUnavailableError, VIEWS, authoredScales, dwgAvailability, formatNumber, mmPerMetre } from "@teaching/staffage";
 import type { Asset, CategoryId, PlanarViewpoint, Styling, View } from "@teaching/staffage";
 import { defaultQuery, evaluateState } from "../🧮️pipeline/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
@@ -30,24 +30,28 @@ import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
 import { VIEWPOINT_NAMES, isViewpoint } from "../🔭️viewpoints/🟦️.ts";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
 import { fitGround } from "../⭐️collections/🧮️actions/🟦️.ts";
-import { BACKGROUNDS, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
+import { BACKGROUNDS, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, samePlayground, wrapYaw, type Background, type Placement, type Playground, type SectionViewpoint } from "../💾️persistence/🟦️.ts";
 import { addressProblems, formatAddress, navigate, playgroundFromParams, playgroundToParams, useAddress, type PlaygroundTab, PLAYGROUND_TABS } from "../🗺️routing/🟦️.ts";
 import { matches, NO_FILTERS, type Row } from "../🔎️search/🟦️.ts";
 import { useCatalog, usePlacedStyleLoading, useSelectedAssets } from "../📚️catalog/🟦️.ts";
+import { AssetVolumesGate } from "../📚️catalog/🧩️parts/⚛️gate/🟦️.tsx";
+import { assetVolumesReady, isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import { STYLES, isStyled, renditionKey, stylingOf, styleName, styleReason, styleUnavailable } from "../🎭️styles/🟦️.ts";
 import { SpatialPlayground } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import { AssetPanel } from "./🎛️asset/🟦️.tsx";
 import { TimelinePanel } from "./🎞️timeline/🖼️panel/🟦️.tsx";
-import { clipDurationS, timelineLengthS } from "./🎞️timeline/🟦️.ts";
+import { clipDurationS, routeDuration, timelineLengthS } from "./🎞️timeline/🟦️.ts";
 import { PlanarStage, type Reaction } from "./🖼️stage/🟦️.tsx";
-import { effectiveRouteDuration, positionAt } from "./🚶️movement/🟦️.ts";
+import type { Point } from "./🚶️movement/🟦️.ts";
+import { translateRoute } from "./🚶️movement/🧭️translate/🟦️.ts";
 import { snap } from "./🧱️compose/🟦️.ts";
 import { extentM, fitZoomOf, stageGeometry, GROUND_GAP_PX, MIN_HEIGHT_M, PAD_PX } from "./📐️geometry/🟦️.ts";
 import { compositionRasterSize, downloadBlob, downloadText, exportComposition, exportCompositionPdf } from "./📤️export/🟦️.ts";
-import { QuickExportMenu } from "./📤️export/⚡️quick/🟦️.tsx";
+import { QuickExportMenu } from "../📤️downloads/⚡️quick/🟦️.tsx";
 import { browserRasteriser, canRasterise, recorderMimes } from "../📤️downloads/🖼️raster/🟦️.ts";
 import { keyAction } from "./🧲️keys/🟦️.ts";
 import { useHistory } from "./📜️history/🟦️.ts";
+import { appendWaypoint } from "./🚶️movement/📍️waypoint/🟦️.ts";
 
 const ASSETS_PER_PAGE = 24;
 const PLANAR_FORMATS = ["svg", "png", "pdf", "dxf", "dwg", "webm", "mp4", "png-sequence"] as const;
@@ -64,7 +68,6 @@ const SURFACE: Readonly<Record<Background, string>> = { paper: "bg-[#f4efe1] tex
 const SURFACE_COLOUR: Readonly<Record<Background, string>> = { paper: "#f4efe1", dark: "#0b1a1f", light: "#ffffff", transparent: "#ffffff" };
 
 const newId = (): string => `p-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).slice(0, 8)}`;
-const clampM = (value: number, lengthM: number): number => Math.min(Math.max(value, 0), lengthM);
 const sameComposition = (a: Playground, b: Playground): boolean => playgroundToParams(a).toString() === playgroundToParams(b).toString();
 const TAB_ICONS = { section: "layout", plan: "layout-grid", model: "box" } as const;
 
@@ -122,11 +125,22 @@ function PaletteRow({ row, viewpoint, add, visibility }: { readonly row: Row; re
   );
 }
 
-/** 🔭️ The playgrounds page; the background copy is a cheap, inert preview of the local scene. */
+/** 🔭️ The playgrounds page; indexed placed assets hydrate before any synchronous stage or worker sees them. */
 export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement {
+  const { language } = useArchive();
+  const { playground } = useLocal();
+  const { rows } = useRows();
+  const placed = new Set(playground.placements.map((placement) => placement.asset));
+  const partial = rows.flatMap((row) => row.asset !== undefined && placed.has(row.entry.id) && isIndexedAsset(row.asset) && !assetVolumesReady(row.asset, authoredScales(row.asset.volumes)) ? [row.asset] : []);
+  if (partial.length > 0 && !props.view.opened && !props.view.revealed) return <div data-playground-pending="" />;
+  return partial.reduceRight<ReactElement>((child, asset) => <AssetVolumesGate key={asset.id} asset={asset} scales={authoredScales(asset.volumes)} language={language}>{child}</AssetVolumesGate>, <PlaygroundContent {...props} />);
+}
+
+/** 🧪️ The playground with complete placed assets. */
+function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
   const { view } = props;
   const { t, language, store, ambient, reducedMotion, catalog } = useArchive();
-  const { playground: pg, preferences } = useLocal();
+  const { playground: pg, preferences, linkedRecovery } = useLocal();
   const snapshot = useRows();
   const { rows } = snapshot;
   const address = useAddress();
@@ -218,7 +232,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     });
     return reasons.includes(null) ? null : reasons[0] ?? styleUnavailable({ ...request, listed: STYLES });
   };
-  const timelineS = useMemo(() => timelineLengthS(pg.placements.map((placement) => ({ ...placement, durationS: placement.autoTiming && (placement.path?.length ?? 0) > 0 ? effectiveRouteDuration(placement, 0) : placement.durationS, clipS: readyAssets.has(placement.asset) ? clipDurationS(readyAssets.get(placement.asset)!, placement.pick) : 0 })), pg.timelineS), [pg.placements, pg.timelineS, readyAssets]);
+  const timelineS = useMemo(() => timelineLengthS(pg.placements.map((placement) => {
+    const asset = readyAssets.get(placement.asset);
+    const automatic = placement.autoTiming && (placement.path?.length ?? 0) > 0;
+    const durationS = automatic ? routeDuration(asset, placement, 0) : placement.durationS;
+    return { ...placement, durationS, clipS: asset === undefined ? 0 : clipDurationS(asset, placement.pick) };
+  }), pg.timelineS), [pg.placements, pg.timelineS, readyAssets]);
   const clock = useMemo(() => new StaffageClock({ fps: 30, durationS: 1, loop: true, playing: false, reducedMotion, drawBudgetMs: 5 }), []);
   useEffect(() => clock.setDuration(timelineS), [clock, timelineS]);
   useEffect(() => {
@@ -226,7 +245,15 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     return () => clock.pause();
   }, [clock, view.opened, reducedMotion]);
   const current = useCallback(() => store.getSnapshot().playground, [store]);
-  const history = useHistory(current, useCallback((next: Playground) => store.dispatch({ type: "playground-replaced", playground: next }), [store]));
+  const history = useHistory(current, useCallback((next: Playground, expected: Playground) => {
+    const state = store.getSnapshot(), recovery = state.linkedRecovery;
+    if (recovery && !recovery.undone && samePlayground(next, recovery.before)) store.dispatch({ type: "linked-playground-undone", expected: state.playground });
+    else if (recovery && recovery.undone && samePlayground(next, recovery.after)) store.dispatch({ type: "linked-playground-redone", expected: state.playground });
+    else store.dispatch({ type: "playground-replaced", playground: next, expected });
+  }, [store]));
+  const durableUndo = linkedRecovery !== undefined && !linkedRecovery.undone && samePlayground(pg, linkedRecovery.after);
+  const durableRedo = linkedRecovery !== undefined && linkedRecovery.undone && samePlayground(pg, linkedRecovery.before);
+  const offerRecovery = linkedRecovery !== undefined && !linkedRecovery.undone && !durableUndo;
   const say = (text: string): void => setMessage(text);
   const k = mmPerMetre({ denominator: pg.scale });
   const { ground, tallestM, belowM } = useMemo(() => {
@@ -279,8 +306,9 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       zoomAt(currentZoom.current * Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
     };
     const down = (event: PointerEvent): void => {
-      if (event.button !== 0) return;
-      const placement = (event.target as Element).closest("[data-placement]");
+      const target = event.target;
+      if (event.button !== 0 || !(target instanceof Element) || target.closest("[data-selection-actions], [data-path-surface], [data-waypoint], input")) return;
+      const placement = target.closest("[data-placement]");
       if (placement && event.pointerType !== "touch") return;
       points.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (points.size === 1 && placement) return;
@@ -336,8 +364,9 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
   const titleOf = (id: string): string => byId.get(id)?.entry.title[language] ?? id;
   const mirrorAllowed = tab === "plan" || (tab === "section" && pg.viewpoint === "elevation");
   const act = (event: Parameters<typeof store.dispatch>[0], text: string): void => {
-    history.record();
+    const finish = history.record();
     store.dispatch(event);
+    finish();
     say(text);
   };
   const config = (patch: Partial<Pick<Playground, "scale" | "view" | "viewpoint" | "camera" | "style" | "background" | "lengthM" | "depthM" | "timelineS">>): void => act({ type: "playground-configured", patch }, t("playground.said.configured"));
@@ -352,6 +381,21 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     react(placement.id);
   };
   const change = (id: string, patch: Partial<Omit<Placement, "id">>, text: string): void => act({ type: "placement-changed", id, patch }, text);
+  const move = (placement: Placement, position: Partial<Point>, origin: Point = placement, dropped = false): void => {
+    const moved = translateRoute(placement, {
+      xM: placement.xM + (position.xM ?? origin.xM) - origin.xM,
+      zM: placement.zM + (position.zM ?? origin.zM) - origin.zM,
+    }, pg);
+    const title = titleOf(placement.asset);
+    const x = formatNumber(origin.xM + moved.xM - placement.xM, 2, language);
+    const z = formatNumber(origin.zM + moved.zM - placement.zM, 2, language);
+    const message = position.xM === undefined ? t("playground.said.lateral", { title, z })
+      : dropped && position.zM !== undefined ? t("playground.said.droppedPlan", { title, x, z })
+      : t(dropped ? "playground.said.dropped" : "playground.said.moved", { title, x });
+    if (moved.xM === placement.xM && moved.zM === placement.zM) { say(message); return; }
+    change(placement.id, moved, message);
+    if (dropped) react(placement.id);
+  };
   const select = (step: -1 | 1, from: string): void => {
     const index = pg.placements.findIndex((placement) => placement.id === from);
     const target = pg.placements[(index + step + pg.placements.length) % pg.placements.length];
@@ -359,19 +403,20 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     setSelected(target.id);
     document.querySelector<HTMLElement>(`[data-placement="${target.id}"]`)?.focus();
   };
-  const remove = (id: string): void => {
+  const remove = (id: string, focusStage = true): void => {
     const index = pg.placements.findIndex((placement) => placement.id === id);
     const after = pg.placements.filter((placement) => placement.id !== id);
     act({ type: "placement-removed", id }, t("playground.said.removed", { title: titleOf(pg.placements[index]?.asset ?? id) }));
     const neighbour = after[Math.min(index, after.length - 1)];
     setSelected(neighbour?.id ?? null);
-    if (neighbour !== undefined) setTimeout(() => document.querySelector<HTMLElement>(`[data-placement="${neighbour.id}"]`)?.focus(), 0);
+    if (focusStage && neighbour !== undefined) setTimeout(() => document.querySelector<HTMLElement>(`[data-placement="${neighbour.id}"]`)?.focus(), 0);
   };
-  const duplicate = (id: string): void => {
+  const duplicate = (id: string): string => {
     const newOne = newId();
     act({ type: "placement-duplicated", id, newId: newOne }, t("playground.said.duplicated", { title: titleOf(pg.placements.find((placement) => placement.id === id)?.asset ?? id) }));
     setSelected(newOne);
     react(newOne);
+    return newOne;
   };
   const onKey = (placement: Placement) => (event: ReactKeyboardEvent): void => {
     const action = keyAction(event);
@@ -379,14 +424,11 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     event.preventDefault();
     event.stopPropagation();
     if (action.kind === "move") {
-      const xM = clampM(snap(placement.xM + action.deltaM, Math.abs(action.deltaM) < 0.05 ? 0.01 : 0.05), pg.lengthM);
-      change(placement.id, { xM }, t("playground.said.moved", { title: titleOf(placement.asset), x: formatNumber(xM, 2, language) }));
+      move(placement, { xM: snap(placement.xM + action.deltaM, Math.abs(action.deltaM) < 0.05 ? 0.01 : 0.05) });
     } else if (action.kind === "to") {
-      const xM = action.end === "start" ? 0 : pg.lengthM;
-      change(placement.id, { xM }, t("playground.said.moved", { title: titleOf(placement.asset), x: formatNumber(xM, 2, language) }));
+      move(placement, { xM: action.end === "start" ? 0 : pg.lengthM });
     } else if (action.kind === "lateral") {
-      const zM = Math.min(Math.max(snap(placement.zM + action.deltaM, Math.abs(action.deltaM) < 0.05 ? 0.01 : 0.05), -pg.depthM / 2), pg.depthM / 2);
-      change(placement.id, { zM }, t("playground.said.lateral", { title: titleOf(placement.asset), z: formatNumber(zM, 2, language) }));
+      move(placement, { zM: snap(placement.zM + action.deltaM, Math.abs(action.deltaM) < 0.05 ? 0.01 : 0.05) });
     } else if (action.kind === "yaw") {
       const yawDeg = wrapYaw(placement.yawDeg + action.deltaDeg);
       change(placement.id, { yawDeg }, t("playground.said.turned", { title: titleOf(placement.asset), yaw: formatNumber(yawDeg, 0, language) }));
@@ -394,16 +436,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
     else if (action.kind === "duplicate") duplicate(placement.id);
     else select(action.step, placement.id);
   };
-  const onDrop = (placement: Placement, position: { readonly xM?: number; readonly zM?: number }): void => {
-    const title = titleOf(placement.asset);
-    const current = positionAt(placement, clock.state.frame / clock.state.fps, timelineS);
-    const points = [placement, ...(placement.path ?? [])];
-    const dx = position.xM === undefined ? 0 : Math.min(pg.lengthM - Math.max(...points.map((point) => point.xM)), Math.max(-Math.min(...points.map((point) => point.xM)), position.xM - current.xM));
-    const dz = position.zM === undefined ? 0 : Math.min(pg.depthM / 2 - Math.max(...points.map((point) => point.zM)), Math.max(-pg.depthM / 2 - Math.min(...points.map((point) => point.zM)), position.zM - current.zM));
-    const moved = placement.path?.length ? { xM: placement.xM + dx, zM: placement.zM + dz, path: placement.path.map((point) => ({ xM: point.xM + dx, zM: point.zM + dz })) } : position;
-    change(placement.id, moved, position.xM !== undefined && position.zM !== undefined ? t("playground.said.droppedPlan", { title, x: formatNumber(position.xM, 2, language), z: formatNumber(position.zM, 2, language) }) : position.xM !== undefined ? t("playground.said.dropped", { title, x: formatNumber(position.xM, 2, language) }) : t("playground.said.lateral", { title, z: formatNumber(position.zM ?? 0, 2, language) }));
-    react(placement.id);
-  };
+  const onDrop = (placement: Placement, position: Partial<Point>, origin: Point): void => move(placement, position, origin, true);
   const copyLink = async (): Promise<void> => {
     const href = new URL(formatAddress({ page: "playground", tab }, playgroundToParams(pg)), window.location.href).href;
     try {
@@ -488,7 +521,7 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
         <span className="flex flex-wrap">
           <Button grouped icon="link" onClick={() => void copyLink()}>{t("playground.copyLink")}</Button>
           <Button grouped icon="file-image" title={t(tab === "model" ? "playground.exportNote3d" : "playground.exportNote", { scale: pg.scale })} variant="primary" disabled={!canExport} onClick={() => void runExport("svg", true)}>{t("playground.exportSvg")}</Button>
-          {tab === "model" ? null : <QuickExportMenu label={t("playground.export.quickFormats")} disabled={!canExport} actions={quickFormats} />}
+          {tab === "model" ? null : <QuickExportMenu label={t("action.quickExportFormats")} disabled={!canExport} actions={quickFormats} />}
         </span>
       ) : undefined}
       tools={interactive ? (
@@ -568,10 +601,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
       ) : undefined}
     >
       {offered ? (
-        <Notice kind="info" title={t("playground.linked.title", { count: linked.placements.length })} actions={<><Button variant="primary" onClick={() => act({ type: "playground-replaced", playground: linked }, t("playground.said.linked"))}>{t("playground.linked.use")}</Button><Button onClick={() => setDismissed(address.hash)}>{t("playground.linked.keep")}</Button></>}>
+        <Notice kind="info" title={t("playground.linked.title", { count: linked.placements.length })} actions={<><Button variant="primary" onClick={() => { history.clear(); store.dispatch({ type: "linked-playground-accepted", playground: linked }); say(t("playground.said.linked")); }}>{t("playground.linked.use")}</Button><Button onClick={() => setDismissed(address.hash)}>{t("playground.linked.keep")}</Button></>}>
           {t("playground.linked.body")}
         </Notice>
       ) : null}
+      {view.opened && history.blocked && !durableUndo && !durableRedo ? <Notice kind="info" compact title={t("playground.history.conflict")} /> : null}
+      {view.opened && offerRecovery ? <Notice kind="info" title={t("playground.recovery.title")} actions={<Button onClick={() => { history.clear(); store.dispatch({ type: "linked-playground-recovered", expected: store.getSnapshot().playground }); say(t("playground.recovery.requested")); }}>{t("playground.recovery.replace")}</Button>}>{t("playground.recovery.body")}</Notice> : null}
       {view.opened ? addressProblems(address.params, "playground", tab).map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {interactive && styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
       {interactive && styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
@@ -582,12 +617,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
         <Column className="min-w-0 flex-1">
           {tab === "model" && interactive ? (
             <div className="relative" data-surface={surface} data-stage="model">
-              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} selected={selected} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
+              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} selected={selected} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} ground={{ lengthM: pg.lengthM, depthM: pg.depthM }} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} onAddWaypoint={(placement, point) => { const current = store.getSnapshot().playground.placements.find((item) => item.id === placement.id); if (current !== undefined) change(current.id, appendWaypoint(current, readyAssets.get(current.asset), point), t("playground.path.added")); }} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
             <div ref={attachStage} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>
               <ScrollPane role="region" aria-label={t(`playground.tab.${tab}`)} tabIndex={interactive ? undefined : -1} className="absolute inset-0 overflow-auto overscroll-contain touch-none">
-                <PlanarStage cancelDrag={cancelDrag} pg={ground} viewpoint={viewpoint} byId={byId} stylings={stylings} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} onKey={onKey} onDrop={onDrop} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} />
+                <PlanarStage cancelDrag={cancelDrag} pg={ground} viewpoint={viewpoint} byId={byId} stylings={stylings} sizes={sizes} interactive={interactive} selected={selected} reaction={reaction} playful={playful} clock={interactive ? clock : ambient} timelineS={timelineS} air={interactive && thermal ? air : null} flowTheme={flowTheme} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} onKey={onKey} onDrop={onDrop} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} onAddWaypoint={(placement, point) => change(placement.id, appendWaypoint(placement, byId.get(placement.asset)?.asset, point), t("playground.path.added"))} />
               </ScrollPane>
               {pg.placements.length === 0 ? (
                 <div className="pointer-events-none absolute inset-x-0 top-0 p-double"><div data-empty-plan=""><Notice kind="empty" plain title={t("playground.empty.title")}>{t(tab === "plan" ? "playground.empty.bodyPlan" : "playground.empty.body")}</Notice></div></div>
@@ -643,12 +678,12 @@ export function PlaygroundPage(props: { readonly view: PaneView }): ReactElement
             </Column>
           ) : null}
           <Bar below="never" wrap>
-            <Button grouped icon="rotate-ccw" disabled={!history.canUndo} onClick={() => { history.undo(); say(t("playground.said.undone")); }}>{t("playground.undo")}</Button>
-            <Button grouped icon="rotate-cw" disabled={!history.canRedo} onClick={() => { history.redo(); say(t("playground.said.redone")); }}>{t("playground.redo")}</Button>
+            <Button grouped icon="rotate-ccw" disabled={!history.canUndo && !durableUndo} onClick={() => { if (history.canUndo) history.undo(); else store.dispatch({ type: "linked-playground-undone", expected: store.getSnapshot().playground }); say(t("playground.recovery.undoRequested")); }}>{t("playground.undo")}</Button>
+            <Button grouped icon="rotate-cw" disabled={!history.canRedo && !durableRedo} onClick={() => { if (durableRedo) store.dispatch({ type: "linked-playground-redone", expected: store.getSnapshot().playground }); else history.redo(); say(t("playground.recovery.redoRequested")); }}>{t("playground.redo")}</Button>
             <Button grouped icon="trash-2" disabled={pg.placements.length === 0} onClick={() => act({ type: "playground-cleared" }, t("playground.said.cleared"))}>{t("playground.clear")}</Button>
           </Bar>
-          <TimelinePanel placements={pg.placements} assets={assets} titleOf={titleOf} timelineS={timelineS} chosenS={pg.timelineS} clock={clock} selected={selected} onSelect={setSelected} onChange={change} onTimeline={(next) => config({ timelineS: next })} />
-          {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} lengthM={pg.lengthM} depthM={pg.depthM} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
+          <TimelinePanel placements={pg.placements} assets={assets} titleOf={titleOf} timelineS={timelineS} chosenS={pg.timelineS} clock={clock} selected={selected} onSelect={setSelected} onChange={change} onTimeline={(next) => config({ timelineS: next })} onDuplicate={duplicate} onRemove={(id) => remove(id, false)} />
+          {selectedPlacement !== null ? <AssetPanel placement={selectedPlacement} asset={assets.get(selectedPlacement.asset)} title={titleOf(selectedPlacement.asset)} clock={clock} timelineS={timelineS} lengthM={pg.lengthM} depthM={pg.depthM} mirrorAllowed={mirrorAllowed} change={(patch, text) => change(selectedPlacement.id, patch, text)} move={(position) => move(selectedPlacement, position)} duplicate={() => duplicate(selectedPlacement.id)} remove={() => remove(selectedPlacement.id)} /> : null}
         </>
       ) : null}
     </PageFrame>

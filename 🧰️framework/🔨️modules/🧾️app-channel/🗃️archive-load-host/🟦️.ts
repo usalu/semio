@@ -174,8 +174,12 @@ export function documentArchiveLoadReplyV1(frames: readonly AppFrameValue[], seq
 
 /** 🧊️ A load that reported no progress for its whole patience: it is given up, so nobody waits on an endless bar. */
 export class DocumentArchiveStalledError extends Error {
-  constructor(readonly completed: number, readonly total: number) {
+  readonly completed: number;
+  readonly total: number;
+  constructor(completed: number, total: number) {
     super(`document archive load made no progress at ${completed} of ${total}`);
+    this.completed = completed;
+    this.total = total;
     this.name = "DocumentArchiveStalledError";
   }
 }

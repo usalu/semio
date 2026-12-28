@@ -2,7 +2,6 @@ import * as React from "react";
 import { borderStatePriority, boxDrawnSides, resolveBorderSegments, resolveBoxStates, withoutLoneEmphasis, type BorderPoint, type BorderSide, type BorderState, type StateBox } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
 import { type SharedBorderClip, type SharedBorderTransform, createSharedBorderSnap, sharedBorderAxisScale, sharedOutlineSegments, clipSharedOutlineSegments, visibleSharedOutlineSegments, createSharedBorderJunctionResolver, leadingSharedOutlineSegments, sharedBorderPaintPoints, type SharedOutlineSegment } from "../🔲️WindowFrame/shared-border.ts";
 import { WINDOW_FRAME_PATH_INSET, type WindowFrameChipRegion, type WindowFrameGeometry } from "../🔲️WindowFrame/🟦️.tsx";
-import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 
 export interface SharedBorderPaintSegment {
   readonly d: string;
@@ -20,7 +19,7 @@ interface Frame {
   id: string;
   svg: SVGSVGElement;
   attached: string | null;
-  position?: { value: string; priority: string };
+  anchor: boolean;
   sized?: string;
 }
 interface Measure {
@@ -41,6 +40,18 @@ const interactiveSelector = 'button, a[href], input:not([type="hidden"]), select
 const activeSelector = '[data-active="true"], [data-selected="true"], [data-state="on"], [data-state="active"], [aria-selected="true"], [aria-pressed="true"]';
 const invalidSelector = '[aria-invalid="true"], [data-invalid]:not([data-invalid="false"])';
 const boxRelevantSelector = `${ownerSelector}, ${cellSelector}, ${bareFieldSelector}, [data-window-frame-chip], ${interactiveSelector}`;
+const verticalSides = ["top", "bottom"] as const;
+const horizontalSides = ["left", "right"] as const;
+/** 📜️ A scrolling cell ending within one stroke of a painted viewport edge shares that edge. */
+export function snapClippedCellEdges(rect: Record<BorderSide, number>, bounds: SharedBorderClip, clip: SharedBorderClip, sides: readonly BorderSide[]): void {
+  for (const side of sides) {
+    const edge = bounds[side];
+    if (Math.abs(clip[side] - edge) > 1) continue;
+    const axis = side === "top" || side === "bottom" ? verticalSides : horizontalSides;
+    for (const end of axis) if (Math.abs(rect[end] - edge) <= 1) rect[end] = edge;
+  }
+}
+
 const allSides: readonly BorderSide[] = ["top", "right", "bottom", "left"];
 const namespace = "http://www.w3.org/2000/svg";
 const xhtml = "http://www.w3.org/1999/xhtml";
@@ -259,6 +270,7 @@ function marksOf(holders: readonly (Element | null)[]): BorderState[] {
 /** 🪡️ Root-local resolver; original owners paint only winning portions of their unchanged outline. A line shared with an owner inside an elevation root (`data-elevation-root`: a band that lies above the content) is always painted by that owner, in whatever state won it: painted from beneath, half of the line would lie under the band, so it would look thinner and change with every hover. */
 export class BorderCompositor {
   readonly windows = new Map<string, Registration>();
+  private static readonly frameOwners = new WeakMap<HTMLElement, BorderCompositor>();
   private frames = new Map<HTMLElement, Frame>();
   private frame = 0;
   private disposed = false;
@@ -444,21 +456,23 @@ export class BorderCompositor {
     }
     return { left: clip.left - 0.5, top: clip.top - 0.5, right: clip.right + 0.5, bottom: clip.bottom + 0.5 };
   }
-  private visibleSources(element: HTMLElement, sources: SharedOutlineSegment[], skip?: Element): SharedOutlineSegment[] {
-    const clip = this.clipRectOf(element, skip);
+  private visibleSources(clip: SharedBorderClip, sources: SharedOutlineSegment[]): SharedOutlineSegment[] {
     return clipSharedOutlineSegments(sources, clip).map(source => ({ ...source, clip }));
   }
-  private restore(element: HTMLElement, frame: Frame) {
-    frame.svg.remove();
-    if (frame.position && element.style.position === "relative") {
-      if (frame.position.value) element.style.setProperty("position", frame.position.value, frame.position.priority);
-      else element.style.removeProperty("position");
-    }
-    if (frame.attached === null) element.removeAttribute("data-shared-border-attached");
-    else element.setAttribute("data-shared-border-attached", frame.attached);
+  private detachFrame(element: HTMLElement): Frame | undefined {
+    const frame = this.frames.get(element);
     this.resize?.unobserve(element);
     this.watched.delete(element);
     this.frames.delete(element);
+    BorderCompositor.frameOwners.delete(element);
+    return frame;
+  }
+  private restore(element: HTMLElement, frame: Frame) {
+    this.detachFrame(element);
+    frame.svg.remove();
+    if (frame.anchor) element.removeAttribute("data-shared-border-anchor");
+    if (frame.attached === null) element.removeAttribute("data-shared-border-attached");
+    else element.setAttribute("data-shared-border-attached", frame.attached);
   }
   /** 📐️ The range a line of `owner` can take and still be seen: an owner that clips its own overflow cuts the half of a seam centred on its edge, so such a line is held one frame inset inside the clip. An owner that does not clip keeps the seam centred. */
   private insideOwner(owner: string, windows: ReadonlyMap<string, Registration>, frames: ReadonlyMap<string, { element: HTMLElement }>, horizontal: boolean): { readonly low: number; readonly high: number } | null {
@@ -557,7 +571,7 @@ export class BorderCompositor {
       const { logical, paint } = windowFrameOutline(metrics), regions = entry.geometry.chipRegions;
       const lines = windowFrameLines(paint, regions);
       windowTransforms.set(entry.element, { id, vertical: lines.vertical, ys: lines.ys, left: rect.left, top: rect.top, scaleX: sharedBorderAxisScale(rect.width, offsetWidth), scaleY: sharedBorderAxisScale(rect.height, offsetHeight) });
-      sources.push(...this.visibleSources(entry.element, sharedOutlineSegments(id, logical, paint, states[id]!, { left: rect.left, top: rect.top, scaleX: sharedBorderAxisScale(rect.width, offsetWidth), scaleY: sharedBorderAxisScale(rect.height, offsetHeight) }, snap, id, regions)));
+      sources.push(...this.visibleSources(this.clipRectOf(entry.element), sharedOutlineSegments(id, logical, paint, states[id]!, { left: rect.left, top: rect.top, scaleX: sharedBorderAxisScale(rect.width, offsetWidth), scaleY: sharedBorderAxisScale(rect.height, offsetHeight) }, snap, id, regions)));
     }
     const declared = (box: Box): readonly BorderSide[] => box.kind === "group" ? [] : box.kind === "frame" ? edgesOf(box.element).split(/\s+/).filter((side): side is BorderSide => allSides.includes(side as BorderSide)) : allSides;
     const cellHosts = new Set<Element>();
@@ -573,16 +587,17 @@ export class BorderCompositor {
       if ((rect.width <= 0 && rect.height <= 0) || ((width <= 2 || height <= 2) && !(own && states[own.id] !== "normal"))) { const old = this.frames.get(element); if (old) writes.push(() => this.restore(element, old)); continue; }
       let frame = this.frames.get(element);
       if (!frame) {
-        const svg = element.ownerDocument.createElementNS(namespace, "svg");
-        svg.setAttribute("data-shared-border-overlay", "");
-        svg.setAttribute("aria-hidden", "true");
-        svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:40";
-        frame = { id: boxId(element), svg, attached: element.getAttribute("data-shared-border-attached") };
-        const position = element.ownerDocument.defaultView?.getComputedStyle(element).position;
-        if (!position || position === "static") {
-          frame.position = { value: element.style.getPropertyValue("position"), priority: element.style.getPropertyPriority("position") };
-          writes.push(() => { element.style.position = "relative"; });
+        frame = BorderCompositor.frameOwners.get(element)?.detachFrame(element);
+        if (!frame) {
+          const svg = element.ownerDocument.createElementNS(namespace, "svg");
+          svg.setAttribute("data-shared-border-overlay", "");
+          svg.setAttribute("aria-hidden", "true");
+          svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:40";
+          const anchor = !element.hasAttribute("data-shared-border-anchor");
+          frame = { id: boxId(element), svg, attached: element.getAttribute("data-shared-border-attached"), anchor };
+          if (anchor) writes.push(() => element.setAttribute("data-shared-border-anchor", ""));
         }
+        BorderCompositor.frameOwners.set(element, this);
         this.frames.set(element, frame);
         this.resize?.observe(element);
       }
@@ -643,7 +658,12 @@ export class BorderCompositor {
       const geo = box.paint && geometry.get(box.paint), frame = box.paint && this.frames.get(box.paint);
       if (!box.paint || !geo || !frame) continue;
       const state = states[box.id]!, measured = flushRect(box, this.measure(box.element).snapped);
-      const rect = state === "normal" ? measured : clampToClip(measured, this.clipRectOf(box.kind === "cell" ? box.element : box.paint, box.paint));
+      const clip = this.clipRectOf(box.kind === "cell" ? box.element : box.paint, box.paint);
+      if (state === "normal" && box.kind === "cell") {
+        const owner = byElement.get(box.paint);
+        if (owner && (owner.kind === "cell" || owner.kind === "frame")) snapClippedCellEdges(measured, geo.rect, clip, declared(owner));
+      }
+      const rect = state === "normal" ? measured : clampToClip(measured, clip);
       if (!rect) continue;
       const left = (rect.left - geo.rect.left) / geo.scaleX, top = (rect.top - geo.rect.top) / geo.scaleY;
       const width = (rect.right - rect.left) / geo.scaleX, height = (rect.bottom - rect.top) / geo.scaleY;
@@ -674,7 +694,7 @@ export class BorderCompositor {
         if (state === "hover" && !restSides(box).includes(side)) emphasis.add(edge.id);
         return [chipWindow || !normalSides.includes(side) ? { ...edge, follows: true as const } : edge];
       });
-      sources.push(...(state === "normal" ? this.visibleSources(box.kind === "cell" ? box.element : box.paint, kept, box.paint) : kept));
+      sources.push(...(state === "normal" ? this.visibleSources(clip, kept) : kept));
     }
     sources = visibleSharedOutlineSegments(sources);
     const byId = new Map(sources.map(source => [source.id, source]));
@@ -838,15 +858,19 @@ export function retainSharedBorderRoot(root: HTMLElement): { compositor: BorderC
   } };
 }
 
+/** 🧭️ Portal frames and automatically discovered boxes share the nearest visual scope. */
+function borderRoot(element: Element): HTMLElement {
+  return element.closest<HTMLElement>(".semio-scope") ?? element.ownerDocument.body;
+}
+
 /** 🖇️ Activates marker frames without a window and preserves the host's forwarded ref. */
 export function useSharedBorderFrameRef<T extends HTMLElement>(forwardedRef?: React.Ref<T>): React.RefCallback<T> {
-  const scope = useShellScopeOptional();
   const [element, setElement] = React.useState<T | null>(null);
   React.useLayoutEffect(() => {
     if (!element) return;
-    const root = scope?.rootRef?.current ?? element.closest<HTMLElement>(".semio-scope") ?? element.ownerDocument.body;
+    const root = borderRoot(element);
     return retainSharedBorderRoot(root).release;
-  }, [element, scope]);
+  }, [element]);
   return React.useCallback((node: T | null) => {
     setElement(node);
     if (typeof forwardedRef === "function") {
@@ -884,14 +908,13 @@ export function paintSharedWindowBorder(svg: SVGSVGElement, segments: readonly S
 
 /** 🪟️ Connects a frame to its shell-local compositor, including portaled descendants. The compositor hands every changed outline to `paint`, outside React: a pan frame renders no component. */
 export function useSharedWindowBorder(element: HTMLElement | null, geometry: WindowFrameGeometry, state: BorderState, paint?: (segments: readonly SharedBorderPaintSegment[]) => void): void {
-  const scope = useShellScopeOptional();
   const id = React.useId();
   const current = React.useRef<BorderCompositor | null>(null);
   const latest = React.useRef({ geometry, state, paint });
   latest.current = { geometry, state, paint };
   React.useLayoutEffect(() => {
     if (!element) return;
-    const root = scope?.rootRef?.current ?? element.closest<HTMLElement>(".semio-scope") ?? element.ownerDocument.body;
+    const root = borderRoot(element);
     const { compositor, release } = retainSharedBorderRoot(root);
     current.current = compositor;
     compositor.windows.set(id, { element, geometry: latest.current.geometry, state: latest.current.state, update: next => latest.current.paint?.(next) });
@@ -901,7 +924,7 @@ export function useSharedWindowBorder(element: HTMLElement | null, geometry: Win
       compositor.windows.delete(id);
       release();
     };
-  }, [element, id, scope]);
+  }, [element, id]);
   React.useLayoutEffect(() => {
     const entry = current.current?.windows.get(id);
     if (!entry) return;
@@ -916,25 +939,45 @@ export function useSharedBorderBox<T extends HTMLElement>(forwardedRef?: React.R
   return { ref, ...sharedBorderlessBoxProps } as const;
 }
 
-const attachedRoots = new Map<HTMLElement, () => void>();
 const attachSelector = `${ownerSelector}, [data-window-frame-chip]`;
 
 /** 🔗️ Retains a compositor for the root of every box that appears in `document`, until that root leaves the document or holds no box any more: a box can never exist without a compositor, however its attributes were set. Called once at module load; returns the stop function. */
 export function attachSharedBorderRoots(document: Document): () => void {
   if (typeof MutationObserver === "undefined") return () => undefined;
+  const attachedRoots = new Map<HTMLElement, () => void>();
+  const hasOwnedBox = (root: HTMLElement) => {
+    const first = root.querySelector(attachSelector);
+    if (!first) return false;
+    if (borderRoot(first) === root) return true;
+    for (const box of root.querySelectorAll(attachSelector)) if (borderRoot(box) === root) return true;
+    return false;
+  };
   const attach = (box: Element) => {
-    const root = box.closest<HTMLElement>(".semio-scope") ?? box.ownerDocument.body;
+    if (!box.isConnected || box.ownerDocument !== document) return;
+    const root = borderRoot(box);
     if (root && !attachedRoots.has(root)) attachedRoots.set(root, retainSharedBorderRoot(root).release);
   };
-  const sweep = () => { for (const [root, release] of attachedRoots) if (!root.isConnected || !root.querySelector(attachSelector)) { release(); attachedRoots.delete(root); } };
   const observer = new MutationObserver(records => {
+    let sweep = false;
     for (const record of records) {
-      if (record.type === "attributes") { if (isElement(record.target)) attach(record.target); continue; }
-      for (const node of record.addedNodes) if (isElement(node)) { if (node.matches(attachSelector)) attach(node); else if (node.namespaceURI === xhtml) { const inner = node.querySelector(attachSelector); if (inner) attach(inner); } }
+      if (record.type === "attributes") {
+        if (isElement(record.target) && record.target.matches(attachSelector)) attach(record.target);
+        else sweep = true;
+        continue;
+      }
+      for (const node of record.addedNodes) if (isElement(node)) {
+        if (node.matches(attachSelector)) attach(node);
+        if (node.namespaceURI === xhtml) for (const box of node.querySelectorAll(attachSelector)) attach(box);
+      }
+      sweep ||= [...record.removedNodes].some(node => isElement(node) && (node.matches(attachSelector) || (node.namespaceURI === xhtml && node.querySelector(attachSelector) !== null)));
     }
-    if (records.some(record => [...record.removedNodes].some(node => isElement(node) && (node.matches(attachSelector) || (node.namespaceURI === xhtml && node.querySelector(attachSelector) !== null))))) sweep();
+    if (sweep) for (const [root, release] of attachedRoots) {
+      if (root.isConnected && root.ownerDocument === document && hasOwnedBox(root)) continue;
+      release();
+      attachedRoots.delete(root);
+    }
   });
-  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-shared-border-frame", "data-shared-border-edges", "data-shared-border-cells", "data-shared-border-group"] });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-shared-border-frame", "data-shared-border-edges", "data-shared-border-cells", "data-shared-border-group", "data-window-frame-chip", "data-slot"] });
   for (const box of document.querySelectorAll(attachSelector)) attach(box);
   return () => { observer.disconnect(); for (const release of attachedRoots.values()) release(); attachedRoots.clear(); };
 }

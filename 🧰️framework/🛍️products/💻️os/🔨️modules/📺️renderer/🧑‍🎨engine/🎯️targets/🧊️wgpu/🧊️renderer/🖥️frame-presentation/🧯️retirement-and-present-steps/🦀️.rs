@@ -17,6 +17,13 @@ impl AppPresentedRetirement {
             completed_frame: None,
             raster: RasterCandidateRetirement::Infer,
             raster_upload_ack: None,
+            preview_upload_ack: None,
+            pending_preview_handoff: None,
+            rejected_preview_handle: None,
+            aborted_preview_scan: 0,
+            pending_preview_promotion: None,
+            preview_use_scan: None,
+            preview_retire_witness: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -33,6 +40,13 @@ impl AppPresentedRetirement {
             completed_frame: None,
             raster,
             raster_upload_ack: None,
+            preview_upload_ack: None,
+            pending_preview_handoff: None,
+            rejected_preview_handle: None,
+            aborted_preview_scan: 0,
+            pending_preview_promotion: None,
+            preview_use_scan: None,
+            preview_retire_witness: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -48,6 +62,13 @@ impl AppPresentedRetirement {
             completed_frame: None,
             raster: RasterCandidateRetirement::Commit(witness),
             raster_upload_ack: None,
+            preview_upload_ack: None,
+            pending_preview_handoff: None,
+            rejected_preview_handle: None,
+            aborted_preview_scan: 0,
+            pending_preview_promotion: None,
+            preview_use_scan: None,
+            preview_retire_witness: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -64,6 +85,21 @@ impl AppPresentedRetirement {
         }
         match self.raster {
             RasterCandidateRetirement::Abort(witness) => {
+                let packet = self.previous.as_ref().or_else(|| self.completed_frame.as_ref().and_then(|frame| frame.packet.as_ref()));
+                if let Some(packet) = packet {
+                    if packet.scene_revision() != witness.scene_revision || packet.preview_generation() != witness.preview_generation {
+                        return Err(frame_present_fault("aborted preview packet witness changed".into()));
+                    }
+                    if let Some(upload) = packet.uploads().get(self.aborted_preview_scan) {
+                        if !cx.charge_work_units(1) { return Ok(false); }
+                        if let semio_ui_prepared::PreparedRenderUpload::MeshPreview { acknowledger: Some(owner), .. } = upload { owner.invalidate(); }
+                        self.aborted_preview_scan += 1;
+                        return Ok(false);
+                    }
+                }
+                if !gpu.abort_preview_candidate_step(witness, cx)? {
+                    return Ok(false);
+                }
                 if !gpu.abort_presented_rasters_step(witness).map_err(frame_present_fault)? {
                     return Ok(false);
                 }
@@ -76,6 +112,7 @@ impl AppPresentedRetirement {
                 }
                 self.raster = RasterCandidateRetirement::Complete;
                 self.raster_upload_ack = Some((witness, 0));
+                if gpu.preview_tracking_required() { self.preview_use_scan = Some((witness, Default::default())); }
                 return Ok(false);
             }
             RasterCandidateRetirement::Infer | RasterCandidateRetirement::Complete => {}
@@ -84,6 +121,9 @@ impl AppPresentedRetirement {
             let packet = gate.last_valid().filter(|packet| packet.scene_revision() == witness.scene_revision && packet.preview_generation() == witness.preview_generation);
             while let Some(upload) = packet.and_then(|packet| packet.uploads().get(*next)) {
                 if !cx.charge_work_units(1) { return Ok(false); }
+                if matches!(upload, semio_ui_prepared::PreparedRenderUpload::MeshPreview { .. }) && self.preview_upload_ack.is_none() {
+                    self.preview_upload_ack = Some((*witness, 0));
+                }
                 if let semio_ui_prepared::PreparedRenderUpload::RasterPages { key, pixels } = upload {
                     if let Some(attempt) = pixels.upload_attempt() {
                         if !cx.charge_work_units(key.len() as u64 + 1) { return Ok(false); }
@@ -95,6 +135,82 @@ impl AppPresentedRetirement {
                 *next += 1;
             }
             self.raster_upload_ack = None;
+        }
+        if let Some(owner) = self.rejected_preview_handle.as_mut() {
+            let demand = owner.close_demand();
+            let quote = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let mut closed = false;
+            semio_ui_prepared::retirement::prepared_close_turn(cx, quote, |effect| {
+                match owner.close_step(effect)? {
+                    Some(progress) => { closed = true; Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }) }
+                    None => Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: Default::default() }),
+                }
+            })?;
+            if closed {
+                self.rejected_preview_handle = None;
+                self.preview_upload_ack = None;
+                return Err(frame_present_fault("accepted preview custody was refused".into()));
+            }
+            return Ok(false);
+        }
+        if self.pending_preview_handoff.is_some() {
+            if !cx.charge_work_units(1) { return Ok(false); }
+            let (identity, owner) = self.pending_preview_handoff.take().expect("preview handoff owner");
+            if let Err(owner) = gpu.accept_preview_handle(&identity, owner) {
+                self.rejected_preview_handle = Some(owner);
+            }
+            return Ok(false);
+        }
+        if let Some((witness, next)) = &mut self.preview_upload_ack {
+            let packet = gate.last_valid().filter(|packet| packet.scene_revision() == witness.scene_revision && packet.preview_generation() == witness.preview_generation)
+                .ok_or_else(|| frame_present_fault("accepted preview packet was no longer current".into()))?;
+            if let Some(upload) = packet.uploads().get(*next) {
+                if let semio_ui_prepared::PreparedRenderUpload::MeshPreview { identity, page_index, final_page, patches, acknowledger } = upload {
+                    let owner = acknowledger.as_ref().ok_or_else(|| frame_present_fault("accepted preview page has no receipt owner".into()))?;
+                    use semio_ui_prepared::PreparedMeshPreviewHandoffState::{AlreadyAccepted, NeedFork, Ready};
+                    match gpu.preview_handoff_state(*witness, identity, *page_index, *final_page, patches, owner).map_err(|error| frame_present_fault(error.to_owned()))? {
+                        NeedFork => {
+                            let demand = owner.fork_demand();
+                            let quote = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                            let mut fork = None;
+                            semio_ui_prepared::retirement::prepared_close_turn(cx, quote, |effect| {
+                                match owner.fork_funded(effect)? {
+                                    Some((handle, progress)) => { fork = Some(handle); Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }) }
+                                    None => Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: Default::default() }),
+                                }
+                            })?;
+                            if let Some(handle) = fork { self.pending_preview_handoff = Some((*identity, handle)); }
+                            return Ok(false);
+                        }
+                        Ready => {
+                            if !cx.charge_work_units(1) { return Ok(false); }
+                            gpu.commit_preview_page(*witness, identity, *page_index, *final_page, patches, owner).map_err(|error| frame_present_fault(error.to_owned()))?;
+                            if *final_page { self.pending_preview_promotion = Some(*identity); }
+                        }
+                        AlreadyAccepted => { if !cx.charge_work_units(1) { return Ok(false); } }
+                    }
+                } else if !cx.charge_work_units(1) { return Ok(false); }
+                *next += 1;
+                return Ok(false);
+            }
+            self.preview_upload_ack = None;
+        }
+        if let Some((witness, cursor)) = &mut self.preview_use_scan {
+            let packet = gate.last_valid().filter(|packet| packet.scene_revision() == witness.scene_revision && packet.preview_generation() == witness.preview_generation)
+                .ok_or_else(|| frame_present_fault("accepted preview-use packet was no longer current".into()))?;
+            if !cx.charge_work_units(1) { return Ok(false); }
+            match packet.mesh_use_step(cursor) {
+                semio_ui_prepared::PreparedMeshUseStep::Pending => return Ok(false),
+                semio_ui_prepared::PreparedMeshUseStep::Mesh { key, version } => {
+                    gpu.note_preview_use(*witness, key, version).map_err(|error| frame_present_fault(error.to_owned()))?;
+                    return Ok(false);
+                }
+                semio_ui_prepared::PreparedMeshUseStep::Complete => {
+                    self.preview_retire_witness = Some(*witness);
+                    self.preview_use_scan = None;
+                    return Ok(false);
+                }
+            }
         }
         if !gpu.close_mesh_upload_step() {
             return Ok(false);
@@ -135,6 +251,16 @@ impl AppPresentedRetirement {
             self.previous = None;
             return Ok(false);
         }
+        if let Some(witness) = self.preview_retire_witness {
+            if !gpu.retire_unreferenced_accepted_preview_step(witness, cx)? { return Ok(false); }
+            self.preview_retire_witness = None;
+            return Ok(false);
+        }
+        if let Some(identity) = self.pending_preview_promotion {
+            if !gpu.promote_preview_owner_step(&identity, cx)? { return Ok(false); }
+            self.pending_preview_promotion = None;
+            return Ok(false);
+        }
         if self.release_previous_raster_ownership {
             gpu.release_previous_raster_ownership();
             self.release_previous_raster_ownership = false;
@@ -159,7 +285,7 @@ impl AppPresentedRetirement {
     }
 
     pub(super) fn terminal_is_empty(&self) -> bool {
-        self.raster == RasterCandidateRetirement::Complete && self.raster_upload_ack.is_none() && self.previous.is_none() && !self.release_previous_raster_ownership && self.unowned_rasters_retired && self.completed_frame.as_ref().is_none_or(AppFramePresentation::terminal_is_empty)
+        self.raster == RasterCandidateRetirement::Complete && self.raster_upload_ack.is_none() && self.preview_upload_ack.is_none() && self.pending_preview_handoff.is_none() && self.rejected_preview_handle.is_none() && self.pending_preview_promotion.is_none() && self.preview_use_scan.is_none() && self.preview_retire_witness.is_none() && self.previous.is_none() && !self.release_previous_raster_ownership && self.unowned_rasters_retired && self.completed_frame.as_ref().is_none_or(AppFramePresentation::terminal_is_empty)
     }
 }
 
@@ -392,6 +518,9 @@ impl AppPresenter {
         if !self.close_frame_owners_step(cx)? || !self.engine.terminal_is_empty() {
             return Ok(false);
         }
+        if !self.gpu.close_preview_owner_step(cx)? {
+            return Ok(false);
+        }
         if !self.gpu.close_mesh_upload_step() {
             return Ok(false);
         }
@@ -408,6 +537,7 @@ impl AppPresenter {
         self.pending.is_none()
             && self.retirement.as_ref().is_none_or(AppPresentedRetirement::terminal_is_empty)
             && self.gate.terminal_is_empty()
+            && self.gpu.preview_owner_terminal_is_empty()
             && self.gpu.mesh_upload_terminal_is_empty()
             && self.gpu.mesh_table_terminal_is_empty()
             && self.gpu.raster_table_terminal_is_empty()

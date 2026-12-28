@@ -1,0 +1,88 @@
+{
+ "plan": "🗣️nothing-to-change-and-lost-strokes.md",
+ "owner": "OS shell: input",
+ "after": [],
+ "complete": true,
+ "note": "A gesture the system takes away is kept or dropped and said",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts",
+   "find": "export type GestureClockV1 =",
+   "replace": "/** ✋️ What is said when the system takes a gesture away: the stroke was kept as far as it went, the shape was not drawn, the move did not happen. */\nexport type InterruptedGestureV1 = \"stroke-interrupted\" | \"shape-interrupted\" | \"move-interrupted\";\n\nexport type GestureClockV1 ="
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts",
+   "find": "  const listeners = new Set<() => void>(), waiting = new Set<() => void>();",
+   "replace": "  const listeners = new Set<(notice: InterruptedGestureV1 | \"stroke-lost\") => void>(), waiting = new Set<() => void>();"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts",
+   "find": "    subscribe(listener: () => void): () => void {",
+   "replace": "    /** ✋️ Says what became of a gesture the system took away. */\n    interrupted(notice: InterruptedGestureV1): void {\n      for (const listener of [...listeners]) listener(notice);\n    },\n    subscribe(listener: (notice: InterruptedGestureV1 | \"stroke-lost\") => void): () => void {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts",
+   "find": "        if (missing) for (const listener of [...listeners]) listener();",
+   "replace": "        if (missing) for (const listener of [...listeners]) listener(\"stroke-lost\");"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+   "find": "  /** 🚫️ Pointer left the canvas / capture lost / browser reclaimed the pointer",
+   "replace": "  /** ✋️ The system took the pointer (`pointercancel`, lost capture, the window left): a stroke is released where it stopped, so the drawing is kept, and one undo removes it; a shape and a move are dropped. Either way it is said. The pen's draft stays, and what never\n   * travelled, a marquee and a pan end without a word. */\n  pointerInterrupted(): void {\n    const sample = this.lastSample, utility = this.interaction.utility ?? \"\";\n    const dragging = sample !== null && sample !== undefined && this.travelled && !this.panning && !this.pendingLeft && this.lane?.activeGesture() != null;\n    if (dragging && (utility === \"pencil\" || utility === \"brush\" || utility === \"eraser\")) {\n      this.pointerUp(sample[0], sample[1], sample[2]);\n      this.cancelledGestureAwaitingDown = true;\n      lostGesturesV1.interrupted(\"stroke-interrupted\");\n      return;\n    }\n    const moving = dragging && !this.localPath && (utility.startsWith(\"select\") || utility.startsWith(\"transform\"));\n    this.pointerCancel();\n    if (dragging && utility.startsWith(\"shape\")) lostGesturesV1.interrupted(\"shape-interrupted\");\n    else if (moving) lostGesturesV1.interrupted(\"move-interrupted\");\n  }\n\n  /** 🚫️ Pointer left the canvas / capture lost / browser reclaimed the pointer"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "lostGesturesV1.subscribe(() => notifyDocumentTransfer(\"stroke-lost\", \"\", \"error\"))",
+   "replace": "lostGesturesV1.subscribe((notice) => notifyDocumentTransfer(notice, \"\", notice === \"stroke-interrupted\" ? \"info\" : notice === \"stroke-lost\" ? \"error\" : \"warning\"))"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  | \"stroke-lost\"\n",
+   "replace": "  | \"stroke-lost\"\n  | \"stroke-interrupted\"\n  | \"shape-interrupted\"\n  | \"move-interrupted\"\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  \"stroke-lost\": {",
+   "replace": "  \"stroke-interrupted\": { en: \"The stroke ended early.\", de: \"Der Strich endete früher.\" },\n  \"shape-interrupted\": { en: \"The shape was not drawn.\", de: \"Die Form wurde nicht gezeichnet.\" },\n  \"move-interrupted\": { en: \"Move cancelled.\", de: \"Verschieben abgebrochen.\" },\n  \"stroke-lost\": {"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+   "find": "  pointerCancel?(pointerId?: number): void;\n",
+   "replace": "  pointerCancel?(pointerId?: number): void;\n  /** ✋️ The system, not the person, ended the gesture (`pointercancel`, lost capture, the window left); a session without it gets {@link pointerCancel}. */\n  pointerInterrupted?(pointerId?: number): void;\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+   "find": "    const abort = () => {\n",
+   "replace": "    const interrupt = (pointerId: number) => (session.pointerInterrupted ? session.pointerInterrupted(pointerId) : session.pointerCancel?.(pointerId));\n    const abort = (cause?: unknown) => {\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+   "find": "      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);\n      session.pointerCancel?.(pointerId);\n      scheduler.paintNow();\n    };\n    const onVisibilityChange",
+   "replace": "      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);\n      if (cause === \"palm\") session.pointerCancel?.(pointerId);\n      else interrupt(pointerId);\n      scheduler.paintNow();\n    };\n    const onVisibilityChange"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+   "find": "      if (contact === \"preempt\") abort();\n",
+   "replace": "      if (contact === \"preempt\") abort(\"palm\");\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+   "find": "      pressed = null;\n      session.pointerCancel?.(ev.pointerId);\n      scheduler.paintNow();\n    };\n    const onStrayPointerUp",
+   "replace": "      pressed = null;\n      interrupt(ev.pointerId);\n      scheduler.paintNow();\n    };\n    const onStrayPointerUp"
+  }
+ ]
+}

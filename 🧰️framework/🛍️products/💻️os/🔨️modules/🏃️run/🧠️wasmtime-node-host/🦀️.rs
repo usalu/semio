@@ -456,8 +456,8 @@ impl<B: BlobStore + 'static> WasmtimeNodeHost<B> {
         let descriptor = self.read_committed_descriptor(plugin_id)?;
         let manifest = descriptor.manifest;
 
-        for dependency in &manifest.dependencies {
-            Box::pin(self.load_runtime_recursive(&dependency.plugin_id, loading)).await?;
+        for dependency in manifest.dependencies.iter().filter(|dependency| dependency.is_required() || self.plugin_path_for_plugin.contains_key(&dependency.plugin_id)).map(|dependency| dependency.plugin_id.clone()).collect::<Vec<_>>() {
+            Box::pin(self.load_runtime_recursive(&dependency, loading)).await?;
         }
 
         let compiled = self.compiled_for_plugin.get(plugin_id).cloned().expect("just compiled or already present above");

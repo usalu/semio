@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { strict as assert } from "node:assert";
+import { Database } from "bun:sqlite";
+const { Validator } = createRequire(process.cwd() + "/package.json")("jsonschema");
+const root = ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/";
+const f = JSON.parse(readFileSync(root + "🧪️puzzle5d-compatibility-identity.json"));
+const source = JSON.parse(readFileSync(root + "🧪️block5d-puzzle5d-contract.json"));
+assert.deepEqual(f.valid[0],source.source.compatibility[0]);
+const schema = {type:"object",additionalProperties:false,required:["id","source","target","bidirectional"],properties:{id:{type:"string",minLength:1},source:{type:"string",minLength:1},target:{type:"string",minLength:1},bidirectional:{type:"boolean"}}};
+const validator = new Validator();
+for(const r of f.valid) assert.ok(validator.validate(r,schema).valid);
+const db = new Database(":memory:");
+db.exec("CREATE TABLE compatibility(id TEXT NOT NULL UNIQUE, source TEXT NOT NULL, target TEXT NOT NULL, bidirectional INTEGER NOT NULL CHECK(bidirectional IN (0,1)), UNIQUE(source,target))");
+const insert = db.prepare("INSERT INTO compatibility VALUES (?,?,?,?)");
+for(const r of f.valid) insert.run(r.id,r.source,r.target,+r.bidirectional);
+assert.deepEqual(db.query("SELECT id,source,target,bidirectional FROM compatibility ORDER BY rowid").all().map(r=>({...r,bidirectional:Boolean(r.bidirectional)})),f.valid);
+for(const refusal of f.refused.slice(0,2)) { const x=new Database(":memory:"); x.exec("CREATE TABLE compatibility(id TEXT NOT NULL UNIQUE, source TEXT NOT NULL, target TEXT NOT NULL, bidirectional INTEGER NOT NULL, UNIQUE(source,target))"); const add=x.prepare("INSERT INTO compatibility VALUES (?,?,?,?)"); add.run(...Object.values(refusal.rows[0]).map(v=>typeof v==="boolean"?+v:v)); assert.throws(()=>add.run(...Object.values(refusal.rows[1]).map(v=>typeof v==="boolean"?+v:v))); x.close(); }
+assert.equal(validator.validate(f.refused[2].rows[0],schema).valid,false);
+console.log("Proposed compatibility: jsonschema and independent SQLite identity, ordered endpoints, directionality and conflicts passed; no production implementation executed");
+
+const schemaPatch = readFileSync(root + "🗑️generated/🧩️puzzle5d-compatibility-schema-incomplete.patch", "utf8");
+const actualDdl = schemaPatch.split("\n").find(x => x.startsWith("+CREATE TABLE puzzle5_compatibility("));
+assert.ok(actualDdl, "staged SQL must carry the production table DDL");
+const native = new Database(":memory:");
+native.exec("CREATE TABLE puzzle5_document(id INTEGER PRIMARY KEY,schema_id TEXT NOT NULL,domain TEXT NOT NULL,label TEXT,description TEXT NOT NULL)");
+native.exec(actualDdl.slice(1));
+native.exec("INSERT INTO puzzle5_document VALUES (1,'puzzle5d','fixture',NULL,'')");
+const put = native.prepare("INSERT INTO puzzle5_compatibility(document_id,ordinal,source_kind,target_kind,bidirectional,important,specificity,source_rule_id) VALUES(1,?,?,?,?,?,?,?)");
+for(const [i,r] of f.valid.entries()) put.run(i,r.source,r.target,+r.bidirectional,0,"general",r.id);
+assert.deepEqual(native.query("SELECT source_rule_id AS id,source_kind AS source,target_kind AS target,bidirectional FROM puzzle5_compatibility ORDER BY ordinal").all().map(r=>({...r,bidirectional:Boolean(r.bidirectional)})),f.valid);
+assert.throws(()=>put.run(3,"grip-kind-a","grip-kind-b",0,0,"general","other"));
+assert.throws(()=>put.run(4,"grip-kind-x","grip-kind-y",0,0,"general","compat-ab"));
+assert.throws(()=>put.run(5,"grip-kind-x","grip-kind-y",0,0,"general",""));
+console.log("Staged production SQLite DDL also preserves IDs and rejects identity conflicts");

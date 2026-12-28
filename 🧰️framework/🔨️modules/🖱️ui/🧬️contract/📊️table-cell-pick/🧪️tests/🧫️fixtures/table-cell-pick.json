@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {"row":0,"column":0,"window":"w","table":"t","scope":"A1","id":"table-cell:0:0:1:1:wtA1"},
+    {"row":12,"column":34,"window":"窗","table":"📊:x","scope":"A:1","id":"table-cell:12:34:3:6:窗📊:xA:1"},
+    {"row":4294967295,"column":4294967295,"window":"a:b","table":"x:y:z","scope":"Sheet 1!AA1","id":"table-cell:4294967295:4294967295:3:5:a:bx:y:zSheet 1!AA1"},
+    {"row":1,"column":2,"window":"0","table":"0","scope":"0","id":"table-cell:1:2:1:1:000"}
+  ],
+  "selection": [
+    {"ids":[],"window":"w","active":null},
+    {"ids":["table-cell:0:0:1:1:wtA1"],"window":"w","active":"table-cell:0:0:1:1:wtA1"},
+    {"ids":["table-cell:0:0:1:1:wtA1"],"window":"other","active":null},
+    {"ids":["table-cell:0:0:1:1:wtA1","invalid"],"window":"w","active":null},
+    {"ids":["table-cell:0:0:1:1:wtA1","table-cell:1:2:1:1:000"],"window":"w","active":null},
+    {"ids":["invalid","table-cell:12:34:3:6:窗📊:xA:1"],"window":"窗","active":"table-cell:12:34:3:6:窗📊:xA:1"},
+    {"ids":["table-cell:12:34:3:6:窗📊:xA:1","table-cell:0:0:1:1:wtA1"],"window":"w","active":"table-cell:0:0:1:1:wtA1"}
+  ],
+  "invalid": [
+    "", "cell:0:0:1:1:wtA1", "table-cell:0:0:1:1:wt", "table-cell:0:0:0:1:tA1",
+    "table-cell:0:0:1:0:wA1", "table-cell:00:0:1:1:wtA1", "table-cell:0:01:1:1:wtA1",
+    "table-cell:+1:0:1:1:wtA1", "table-cell:4294967296:0:1:1:wtA1", "table-cell:0:0:01:1:wtA1",
+    "table-cell:0:0:1:1:窗tA1", "table-cell:0:0:9:1:wtA1", "table-cell:0:0:1:9:wtA1",
+    "table-cell:0:0:1:1:w", "table-cell:0:0:1:1"
+  ]
+}

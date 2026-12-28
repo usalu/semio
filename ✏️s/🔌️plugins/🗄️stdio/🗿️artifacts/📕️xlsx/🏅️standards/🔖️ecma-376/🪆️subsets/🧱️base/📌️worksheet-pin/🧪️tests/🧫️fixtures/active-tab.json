@@ -1,0 +1,8 @@
+[
+  { "name": "saved-active", "pin": null, "navigator": null, "expected": "Active" },
+  { "name": "navigator-wins", "pin": null, "navigator": "rId1", "expected": "First" },
+  { "name": "pin-wins", "pin": "rId3", "navigator": "rId1", "expected": "Hidden" },
+  { "name": "stale-choices-fall-back", "pin": "rId99", "navigator": "rId98", "expected": "Active" },
+  { "name": "hidden-active-falls-back", "file": "hidden", "pin": null, "navigator": null, "expected": "First" },
+  { "name": "invalid-active-falls-back", "file": "out-of-range", "pin": null, "navigator": null, "expected": "First" }
+]

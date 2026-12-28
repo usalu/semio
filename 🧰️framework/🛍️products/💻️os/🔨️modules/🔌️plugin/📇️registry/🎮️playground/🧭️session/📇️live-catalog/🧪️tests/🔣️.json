@@ -1,0 +1,66 @@
+{
+  "profile": "release",
+  "session": {
+    "variant": "fixture",
+    "plugins": [
+      {
+        "pluginId": "zeta",
+        "dependencies": [
+          {
+            "pluginId": "beta"
+          },
+          {
+            "pluginId": "alpha"
+          }
+        ]
+      },
+      {
+        "pluginId": "alpha",
+        "dependencies": []
+      }
+    ]
+  },
+  "projection": {
+    "entries": [
+      {
+        "pluginId": "zeta",
+        "tags": [
+          "view",
+          "edit"
+        ]
+      },
+      {
+        "pluginId": "hidden",
+        "tags": [
+          "secret"
+        ]
+      },
+      {
+        "pluginId": "alpha",
+        "tags": [
+          "base"
+        ]
+      }
+    ]
+  },
+  "expected": [
+    {
+      "pluginId": "alpha",
+      "tags": [
+        "base"
+      ],
+      "dependencies": []
+    },
+    {
+      "pluginId": "zeta",
+      "tags": [
+        "edit",
+        "view"
+      ],
+      "dependencies": [
+        "alpha",
+        "beta"
+      ]
+    }
+  ]
+}

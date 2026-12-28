@@ -15,8 +15,13 @@ test("the scope state returns every prop the command phase picks", () => {
   expect(picked.filter((name) => !returned.has(name))).toEqual([]);
 });
 
-test("the command phase hands the plugin the resolved view context", () => {
+test("app commands carry the owner's address through the common view resolver", () => {
   const command = read("../🔸️command/🟦️.tsx");
-  expect(command.includes("injectActiveUtility(resolvedTargetViewState(session))")).toBe(true);
-  expect(command.includes("injectActiveUtility(session.viewState)")).toBe(false);
+  const funnel = read("../../🖱️shell-actions/🧭️input-funnel/🟦️.ts");
+  expect(command).toContain("ownerPluginId !== target.pluginId");
+  expect(command).toContain("controllerId: target.app.controllerId, action: commandId, commandAddress: address");
+  expect(command).not.toContain("session.viewState");
+  expect(funnel).toContain("buildDispatchViewState({");
+  expect(funnel).toContain("hostArmedViewContext(baseDispatchViewState, toolCell.read().value, dispatchWindowId)");
+  expect(funnel).toContain("const windowAction = !action.commandAddress && windowKind");
 });

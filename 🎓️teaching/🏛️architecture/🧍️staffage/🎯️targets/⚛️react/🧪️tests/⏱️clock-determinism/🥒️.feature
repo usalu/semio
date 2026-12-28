@@ -1,4 +1,9 @@
 Feature: A shared clock keeps figures frame-identical
+  Scenario: Inspect the endpoint of a looping timeline
+    Given the reader has enabled timeline looping
+    When the reader sets the paused playhead to the final frame
+    Then the timeline shows the final frame
+    And advancing playback wraps without changing the loop preference
   Scenario: Elapsed time is accumulated, not sampled
     Given a looping clock of 1 s at 30 frames per second playing at rate 2
     When the scheduler ticks at 1000 ms, 1250 ms, 1500 ms and 1750 ms

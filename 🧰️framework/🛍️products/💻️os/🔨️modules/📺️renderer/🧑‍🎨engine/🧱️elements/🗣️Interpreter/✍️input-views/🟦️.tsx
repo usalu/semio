@@ -1,4 +1,4 @@
-/** ✍️ The editable retained views: input with its commit draft and picker release, select, toggle, slider, number stepper, ring and icon select.
+/** ✍️ The editable retained views: input with its draft and shared colour picker, select, toggle, slider, number stepper, ring and icon select.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
@@ -11,7 +11,6 @@ import {
   useId,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject
 } from "../../⚛️react-port/🟦️.ts";
 import catalog from "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions/🔣️.json";
 import { formulaCompletion } from "./formula-completion";
@@ -27,6 +26,10 @@ import { inputCommitReceiptMatchesPublicationV1, type InputOutcomeV1 } from "../
 import {
   Button,
   IconSelector,
+  ColourPicker,
+  SharedBorderRow,
+  Swatch,
+  recordRecentColor,
   Input,
   Popover,
   PopoverContent,
@@ -70,7 +73,6 @@ import { blurCommitsV1, restoreFocusAfterCommitV1 } from "../../🎯️focus-ret
 import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
 import { DraftPreviewLane } from "../🔍️draft-preview/🟦️.ts";
 import { FileAnswerField } from "../📎️file-answer/🟦️.tsx";
-import { RecentSwatches, Swatch, recordRecentColor } from "../🎨️swatches/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
@@ -138,7 +140,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
   rerender.current = () => render((value) => value + 1);
   const owner = lifetime ?? DRAFT_NO_LIFETIME;
   const held = useRef<DraftState | null>(null);
-  const state = held.current?.scope === scope && draftContinues(held.current.lifetime, owner) ? moveDraftState(held.current, owner) : draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
+  const state = held.current !== null && held.current.scope === scope && draftContinues(held.current.lifetime, owner) ? moveDraftState(held.current, owner) : draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, renders: new Set<() => void>(), sender: send }));
   held.current = state;
   state.sender = send;
   useEffect(() => {
@@ -231,31 +233,11 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
 /** 🪪️ Authored semantic identity separates a control target from changing command guards. A swatch shares its field's command but never its draft. */
 function inputDraftScope(record: UiNodeRecord): string {
   const input = record.component as Extract<Component, { type: "input" }>;
-  return input.draftTarget ?? JSON.stringify(input.commit === "swatch" ? [record.bindings, input.value] : record.bindings);
+  const target = record.bindings?.length ? record.bindings : [record.key, record.id];
+  return input.draftTarget ?? JSON.stringify(input.commit === "swatch" ? [target, input.value] : target);
 }
 
-/** 🎨️ The release of a colour field's picker: the native `change` it fires when it commits (React's `onChange` is the
- * per-move `input`, so it never sees it). A `display: contents` wrapper catches the bubbling event; `release` runs after
- * React's own handler of the same event, with the picked colour. A continuous field ends its press with it (design §13.1 of
- * ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING); a blur-committed one commits, since a picker need not take focus away. */
-function usePickerRelease(enabled: boolean, release: (picked: string) => void): RefObject<HTMLSpanElement | null> {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const latest = useRef(release);
-  latest.current = release;
-  useEffect(() => {
-    const element = ref.current;
-    if (!enabled || element === null) return undefined;
-    const changed = (event: Event) => {
-      const picked = (event.target as HTMLInputElement).value;
-      queueMicrotask(() => latest.current(picked));
-    };
-    element.addEventListener("change", changed);
-    return () => element.removeEventListener("change", changed);
-  }, [enabled]);
-  return ref;
-}
-
-const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText">, string>> = { text: "text", number: "number", date: "date", color: "color", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText" | "color">, string>> = { text: "text", number: "number", date: "date", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
 
 /** 🪪️ The autofill token of each input kind that asks for the user's own contact data; every other kind stays off. */
 const AUTOFILL_TOKENS: Partial<Record<InputKind, string>> = { email: "email", url: "url", tel: "tel" };
@@ -278,7 +260,6 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   };
   const draftConflictLabel = useLabel("ui.host.inputDraftConflict");
   const draftDiscardLabel = useLabel("ui.host.inputDraftDiscard");
-  const recentColorLabel = useLabel("ui.host.recentColor");
   const documentColorLabel = useLabel("ui.host.documentColor");
   const factor = component.kind === "number" ? (component.displayFactor ?? null) : null;
   const mountedValue = useSyncExternalStore(context.controls.subscribe, () => context.controls.value(record), () => context.controls.value(record));
@@ -350,12 +331,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     } else lane.cancel();
     return () => lane.cancel();
   }, [focused, component.completion, context.controls.queryDraft, previewOwner, draftScope, previewRevision, draft, published]);
-  const continuous = (component.kind === "number" || component.kind === "color") && !commitOnBlur;
-  const picker = component.kind === "color";
-  const pickerRef = usePickerRelease(picker, (picked) => {
-    if (continuous) lane.commit();
-    else commitValue(picked);
-  });
+  const continuous = component.kind === "number" && !commitOnBlur;
   const committedByEnterRef = useRef<string | null>(null);
   const within = (text: string) => uiTextWithinMaxLength(text, component.maxLength);
   const typedText = (event: { target: { value: string }; nativeEvent: Event }) => (event.nativeEvent as InputEvent).isComposing ? event.target.value : within(event.target.value);
@@ -376,7 +352,6 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       return;
     }
     setRefusal(null);
-    if (component.kind === "color") recordRecentColor(raw);
     if (commitOnBlur) { commitDraft(raw); return; }
     const value: UiValue = typeof number === "number" ? toUiValue(uiNumberInputTransport(raw, number, component.commit)) : toUiValue(raw);
     if (continuous) {
@@ -417,7 +392,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
    * then the detent within tolerance, page keys the adjacent detent (`snaps`) else ten steps, Home/End a bound the field has —
    * staged in the draft of a blur-committed field, offered on the lane of a continuous one. */
   const lawKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
-    const typed = Number((event.target as HTMLInputElement).value);
+    const typed = Number(commitOnBlur ? draft : (event.target as HTMLInputElement).value);
     const key = component.kind === "number" ? uiNumberFieldKey(event.key, event.shiftKey, component.min, component.max) : null;
     if (key === null || !Number.isFinite(typed)) return false;
     event.preventDefault();
@@ -461,7 +436,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     return false;
   };
   const draftConflictId = `${controlDomId(context, record)}-draft-conflict`;
-  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === "number" && factor == null && component.precision == null ? uiIdleNumberTextV1(published) : null) : null;
+  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === "number" && component.commit !== UI_NUMBER_TEXT_COMMIT && factor == null && component.precision == null ? uiIdleNumberTextV1(published) : null) : null;
   const recovery = draftConflict ? <>
     <span id={draftConflictId} role="alert" className="sr-only">{draftConflictLabel}</span>
     <Popover>
@@ -523,6 +498,32 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       />
     );
   }
+  if (component.kind === "color") {
+    const id = controlDomId(context, record);
+    const disabled = context.controls.disabled(record);
+    const label = record.accessibility.label ?? undefined;
+    const pick = (hex: string) => {
+      if (commitOnBlur) {
+        commitDraft(hex);
+        return;
+      }
+      const value = toUiValue(hex);
+      if (!lane.open()) lane.offer(value);
+      lane.commit(value);
+    };
+    return (
+      <SharedBorderRow as="span" key={draftScope} className="w-full" data-ui-node-id={record.id} data-ui-node-key={record.key}>
+        <ColourPicker id={id} swatchOnly sharedBorderCell label={label} labelledBy={context.field?.label}
+          describedBy={[context.field?.describedBy, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
+          invalid={!!draftConflict || context.field?.invalid} value={commitOnBlur ? draft : published} disabled={disabled}
+          onPreview={commitOnBlur ? undefined : colour => lane.offer(toUiValue(colour))}
+          onCancel={reason => lane.abort(reason)} onPick={pick} />
+        <HexColourField id={`${id}-hex`} value={published} label={label} disabled={disabled}
+          onCommit={hex => { recordRecentColor(hex); pick(hex); }} />
+        {recovery}
+      </SharedBorderRow>
+    );
+  }
   const inputType = HTML_INPUT_TYPES[component.kind ?? "text"];
   const shown = (value: number | null | undefined): number | undefined => (value == null ? undefined : factor == null ? value : value * factor);
   const refusalId = `${controlDomId(context, record)}-refusal`;
@@ -544,8 +545,8 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       disabled={context.controls.disabled(record)}
       type={inputType}
       autoComplete={AUTOFILL_TOKENS[component.kind ?? "text"]}
-      className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : typing ?? published)) ? "#000000" : commitOnBlur ? draft : typing ?? published)}
+      className={context.tableCellId === record.id ? "min-h-0 w-full min-w-0 py-0" : "min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"}
+      value={idlePresentation ?? (commitOnBlur ? draft : typing ?? published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
       onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
       onSelect={(event) => { setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
@@ -559,9 +560,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     />
   );
   const field = (
-    <span className="relative flex w-full min-w-0">
-      {component.kind === "color" ? <span className="flex w-full min-w-0 flex-col"><span className="flex w-full min-w-0 items-center gap-single">{input}<HexColourField key={draftScope} id={`${controlDomId(context, record)}-hex`} value={published} label={record.accessibility.label ?? undefined} disabled={context.controls.disabled(record)} onCommit={commitValue} /></span><RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}
-      {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
+    <span data-shared-border-cells={context.tableCellId === record.id ? "" : undefined} className="relative flex w-full min-w-0">
+      {input}
+      {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground">
         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
       </ul> : null}
       {signature ? <div role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground shadow-md">
@@ -576,7 +577,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       ) : null}
     </span>
   );
-  return picker ? <span ref={pickerRef} className="contents">{field}</span> : field;
+  return field;
 }
 
 /** 🔽️ A select as its `appearance` says: a menu that opens its options, or — `segmented` — every option at once as a radio
@@ -645,8 +646,9 @@ export function SliderView({ record, context }: { readonly record: UiNodeRecord;
   const component = record.component as Extract<Component, { type: "slider" }>;
   const lane = useContinuousTriggerLane(context, record);
   const scalar = (values: readonly number[]) => toUiValue(values[0] ?? component.value);
-  const slider = (
+  return (
     <Slider
+      unit={component.displayUnit ?? component.unit}
       id={controlDomId(context, record)}
       data-ui-node-id={record.id} data-ui-node-key={record.key}
       aria-label={record.accessibility.label ?? undefined}
@@ -674,16 +676,6 @@ export function SliderView({ record, context }: { readonly record: UiNodeRecord;
       onPointerCancel={() => lane.abort("captureLost")}
       onBlur={() => lane.abort("blur")}
     />
-  );
-  const unit = component.displayUnit ?? component.unit;
-  if (!unit) return slider;
-  return (
-    <div className="flex min-w-0 w-full items-center gap-single">
-      {slider}
-      <span data-slot="slider-unit" className="text-muted-foreground shrink-0 text-xs tabular-nums">
-        {uiNumberDisplayText(component.value, component.displayFactor ?? null, component.precision ?? null)} {unit}
-      </span>
-    </div>
   );
 }
 
@@ -714,30 +706,21 @@ export function NumberStepperView({ record, context }: { readonly record: UiNode
       onChange={(value) => lane.offer(toUiValue(value))}
       onPointerUp={() => lane.commit()}
       onPointerCancel={() => lane.commit()}
+      onEditCancel={() => lane.abort("blur")}
       onDelta={(record.bindings ?? []).some((binding) => binding.trigger === "delta") ? (delta) => dispatchTrigger(context, record, "delta", toUiValue(delta)) : undefined}
     />
   );
 }
 
-/** 💍️ A dragged orb IS a continuous control (design §13.1 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING): every
- * position rides the press lane, the pointer's release ends the press on the value last offered (deferred past `Ring`'s
- * own release handler, which reports the final position), and a cancelled pointer drops it with zero trace. */
+/** 🧭️ Only the ring that owns the input can finish or cancel its press. */
 export function RingView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
   const component = record.component as Extract<Component, { type: "ring" }>;
   const lane = useContinuousTriggerLane(context, record);
-  useEffect(() => {
-    const release = () => queueMicrotask(() => {
-      if (lane.open()) lane.commit();
-    });
-    const cancel = () => lane.abort("captureLost");
-    window.addEventListener("pointerup", release);
-    window.addEventListener("pointercancel", cancel);
-    return () => {
-      window.removeEventListener("pointerup", release);
-      window.removeEventListener("pointercancel", cancel);
-    };
-  }, [lane]);
-  return <Ring id={controlDomId(context, record)} onOrbChange={(_orbId, _oldT, newT) => lane.offer(toUiValue(newT))} orbs={[{ disabled: context.controls.disabled(record), id: component.orbId, selected: true, t: component.t }]} />;
+  return (
+    <Ring id={controlDomId(context, record)} onOrbChange={(_id, _old, value) => lane.offer(toUiValue(value))}
+      onOrbCommit={() => lane.commit()} onOrbCancel={() => lane.abort("captureLost")}
+      orbs={[{ disabled: context.controls.disabled(record), id: component.orbId, label: record.accessibility.label ?? undefined, selected: true, t: component.t }]} />
+  );
 }
 
 /** 🖼️ An icon picker named by its record's label (its kind select and its field both read it) and locked while the record

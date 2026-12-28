@@ -111,7 +111,7 @@ pub(super) fn lend_lane_to_lent(policy:&Value,host:&Value,ledger:&[Value],waiter
     let lent:std::collections::HashSet<&str>=waiters.iter().filter(|waiter|waiter["request"].text("priority")=="lent"&&!waiter.yes("upgrade")&&!waiter.yes("grow")).map(|waiter|waiter["request"].text("id")).collect();
     let rows=evaluation["decisions"].as_array()?;
     if lent.is_empty()||lane_host.number("availableMegabytes")>=host.number("availableMegabytes")||rows.iter().any(|row|row.text("reason")=="lane-loan")||ledger.iter().any(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan"){return Some(evaluation);}
-    if waiters.iter().any(|waiter|is_small(maximum,ledger,waiter))||ledger.iter().any(|grant|lane_grant(maximum,grant)){return Some(evaluation);}
+    if waiters.iter().any(|waiter|is_small(maximum,ledger,waiter))||ledger.iter().any(|grant|lane_grant(maximum,grant)&&policy["wait"].optional("agingMilliseconds").is_none_or(|aging|context.now-grant.number("admittedAtMs")<aging)){return Some(evaluation);}
     let mut full=super::lend::evaluate(policy,host,ledger,waiters,context)?;
     let before:std::collections::HashMap<&str,&Value>=rows.iter().map(|row|(row.text("id"),row)).collect();
     let decisions:Vec<Value>=full["decisions"].as_array()?.iter().map(|row|if lent.contains(row.text("id")){row.clone()}else{before.get(row.text("id")).map_or_else(||row.clone(),|prior|(*prior).clone())}).collect();

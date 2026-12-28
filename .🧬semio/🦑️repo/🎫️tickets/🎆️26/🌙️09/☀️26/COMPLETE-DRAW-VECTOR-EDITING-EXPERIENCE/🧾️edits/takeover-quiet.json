@@ -1,0 +1,95 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "takeover-retire"
+ ],
+ "complete": true,
+ "note": "A handover waits for given input within a budget and says when an input was cut",
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/takeover-quiet/🟦️.tsx",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🤝️handover/🟦️.tsx"
+  }
+ ],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  instance?(): number | null;\n",
+   "replace": "  instance?(): number | null;\n  /** ⏳️ Waits until every input already given to the shown program has run. */\n  quiesce?(): Promise<void>;\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "/** 🤝️ Stops input, waits until nothing of the open document is unstored for half a second, and says whether that happened in time. */\nasync function handOver(id: string): Promise<boolean> {\n  if (id !== state.activeId) return true;\n  publish({ handover: \"giving\" });\n  for (let quiet = 0, waited = 0; waited < 250; waited++) {\n    await pause(100);\n    quiet = state.unsaved ? 0 : quiet + 1;\n    if (quiet >= 5) return true;\n  }\n  publish({ handover: undefined });\n  return false;\n}\n",
+   "replace": "/** 🤝️ Stops input and hands over once every given input ran and everything is stored. An input that never finishes does not hold the document: after the budget the other tab gets the last stored state and this one says so; with something unstored the document stays here. */\nasync function handOver(id: string): Promise<boolean> {\n  if (id !== state.activeId) return true;\n  publish({ handover: \"giving\" });\n  const settled = await settleForHandoverV1({ quiesce: async () => host?.quiesce?.(), unsaved: () => state.unsaved === true, pause, now: Date.now, budget: 8_000 });\n  if (settled === \"unsaved\") publish({ handover: undefined });\n  if (settled === \"cut\") publish({ cut: true });\n  return settled !== \"unsaved\";\n}\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "viewer?: boolean; handover?: \"giving\" | \"lost\" | \"busy\"; ",
+   "replace": "viewer?: boolean; cut?: boolean; handover?: \"giving\" | \"lost\" | \"busy\"; "
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "viewer: document?.role === \"viewer\", handover: undefined });",
+   "replace": "viewer: document?.role === \"viewer\", handover: undefined, ...(document?.role === \"editor\" ? { cut: false } : {}) });"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "viewer={view.viewer} handover={view.handover}",
+   "replace": "viewer={view.viewer} cut={view.cut} handover={view.handover}"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { browserReferenceBookV1, chooseStartupDocumentV1,",
+   "replace": "import { browserReferenceBookV1, chooseStartupDocumentV1, settleForHandoverV1,"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/💾️save-state/🟦️.tsx",
+   "find": "  handover?: \"giving\" | \"lost\" | \"busy\";\n",
+   "replace": "  handover?: \"giving\" | \"lost\" | \"busy\";\n  cut?: boolean;\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/💾️save-state/🟦️.tsx",
+   "find": "failure, viewer, handover, onTakeOver,",
+   "replace": "failure, viewer, cut, handover, onTakeOver,"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/💾️save-state/🟦️.tsx",
+   "find": "const text = handover ? documentLibraryTextV1(locale, handover === \"giving\" ? \"handingOver\" : handover) : viewer ?",
+   "replace": "const text = handover ? documentLibraryTextV1(locale, handover === \"giving\" ? \"handingOver\" : handover) : cut ? documentLibraryTextV1(locale, \"cut\") : viewer ?"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧬️schema/🔣️.json",
+   "find": "   \"openFile\": {",
+   "replace": "   \"cut\": { \"en\": \"Your last input did not finish. The other tab has the drawing as it was last stored.\", \"de\": \"Deine letzte Eingabe wurde nicht fertig. Der andere Tab hat die Zeichnung im zuletzt gespeicherten Stand.\" },\n   \"openFile\": {"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧭️session/🟦️.ts",
+   "find": "/** 🖼️ The image hashes the store worker",
+   "replace": "/** 🤝️ Waits for a document to be ready to leave this tab, never longer than `budget`: `settled` when every given input ran and nothing stayed unstored for half a second, `cut` when an input did not finish but all is stored, `unsaved` when something is not stored. */\nexport async function settleForHandoverV1(port: Readonly<{ quiesce(): Promise<unknown>; unsaved(): boolean; pause(milliseconds: number): Promise<unknown>; now(): number; budget: number }>): Promise<\"settled\" | \"cut\" | \"unsaved\"> {\n  const deadline = port.now() + port.budget;\n  for (let quiet = 0; quiet < 5; ) {\n    const left = deadline - port.now();\n    if (left <= 0) return port.unsaved() ? \"unsaved\" : \"cut\";\n    await port.pause(100);\n    const drained = await Promise.race([port.quiesce().then(() => true, () => true), port.pause(left).then(() => false)]);\n    quiet = drained && !port.unsaved() ? quiet + 1 : 0;\n  }\n  return \"settled\";\n}\n\n/** 🖼️ The image hashes the store worker"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    instance: () => core.sessionRef.current?.instanceId ?? null,\n",
+   "replace": "    instance: () => core.sessionRef.current?.instanceId ?? null,\n    quiesce: async () => {\n      await runAfterGestureLanesV1(async () => {});\n      const open = core.sessionRef.current;\n      if (open !== null) await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(open.pluginId, open.instanceId));\n    },\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";",
+   "replace": "import { browserBindingV1, browserWriteGoneV1, documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { quiesceSessionWorkV1 } from \"../../🔀️surface-switch/🟦️.ts\";\nimport { runAfterGestureLanesV1 } from \"../../🎯️input-ledger/🟦️.ts\";"
+  }
+ ]
+}

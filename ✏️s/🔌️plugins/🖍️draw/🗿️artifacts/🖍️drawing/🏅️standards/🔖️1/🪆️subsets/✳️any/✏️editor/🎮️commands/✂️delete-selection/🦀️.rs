@@ -16,7 +16,6 @@ pub struct DeleteSelection {}
 /// ✂️ Deletes what is still within reach of the selection; layers another author removed, locked or hid drop out and are reported.
 pub fn plan(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String],labels:&DrawingPlayLabels)->Result<Emit<DrawingMutation,NoConfigMutation>,Fault> {
     let nodes=utility=="editNodes";
-    if !nodes && !matches!(utility,"selectDirect"|"selectMarquee"|"selectLasso"|"transformMove") {return Ok(Emit::default());}
     if ids.is_empty() || (nodes && point_ids.is_empty()) {return Ok(Emit::default());}
     if ids.len()>4096 || point_ids.len()>4096 {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("drawing.gesture.delete-capacity"),"Selection exceeds deletion capacity"));}
     let selected:BTreeSet<_>=ids.iter().map(|id|PagedUtf8::<{usize::MAX}>::from(id.as_str())).collect();

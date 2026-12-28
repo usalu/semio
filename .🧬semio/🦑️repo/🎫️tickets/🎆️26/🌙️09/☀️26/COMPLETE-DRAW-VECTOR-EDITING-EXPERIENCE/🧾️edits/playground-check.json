@@ -1,0 +1,14 @@
+{
+ "plan": "🛫️playground-check.md",
+ "owner": "Draw: live to green",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "📜️script.ts",
+   "find": "  else {\n    const early = args.slice(0,4).join(\" \") === \"dev mcp stdio os\"",
+   "replace": "  else {\n    if (args[0] === \"dev\" && args[1] === \"playground\" && process.env[SCRIPT_PROCESS_INVOCATION_ENV] === undefined) {\n      const {preflightGateV1} = await import(\"./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/🚪️gate/🟦️.ts\");\n      const status = await preflightGateV1(WORKSPACE_ROOT, args);\n      if (status !== undefined) process.exit(status);\n    }\n    const early = args.slice(0,4).join(\" \") === \"dev mcp stdio os\""
+  }
+ ]
+}

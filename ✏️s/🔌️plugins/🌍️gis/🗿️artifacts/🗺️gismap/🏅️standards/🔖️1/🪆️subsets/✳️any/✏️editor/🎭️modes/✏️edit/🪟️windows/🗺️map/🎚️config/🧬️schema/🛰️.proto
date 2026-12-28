@@ -19,5 +19,7 @@ message MapWindowConfig {
   // @state config
   bool free_placement = 8;
   // @state config
+  string table_view = 9;
+  // @state config
 }
 //#endregion 🧬️Configuration

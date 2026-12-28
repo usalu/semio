@@ -1,0 +1,30 @@
+[
+  {
+    "name": "same tenure",
+    "sameHandle": true,
+    "sameTenure": true,
+    "commit": true,
+    "noOpAllowed": true
+  },
+  {
+    "name": "same handle replaced tenure",
+    "sameHandle": true,
+    "sameTenure": false,
+    "commit": false,
+    "noOpAllowed": false
+  },
+  {
+    "name": "foreign handle",
+    "sameHandle": false,
+    "sameTenure": false,
+    "commit": false,
+    "noOpAllowed": false
+  },
+  {
+    "name": "absent registration",
+    "sameHandle": true,
+    "sameTenure": false,
+    "commit": false,
+    "noOpAllowed": false
+  }
+]

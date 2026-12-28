@@ -1,3 +1,4 @@
+/// <reference path="../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌿️virtual/🟦️.d.ts" />
 import { composeSpecificOsCatalogV1 } from "@semio-tech/s-dev-catalog-ts";
 import { PLAYGROUND_SESSION } from "virtual:semio-playground-session";
 import { GIS_INFERENCE_PRESENTATION_V1 } from "@semio-tech/gis-gismap-js/inference/presentation";

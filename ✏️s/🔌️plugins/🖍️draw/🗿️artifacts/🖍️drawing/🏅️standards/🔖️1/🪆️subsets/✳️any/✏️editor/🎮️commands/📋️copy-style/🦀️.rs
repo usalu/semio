@@ -14,5 +14,5 @@ pub struct CopyStyle {}
 pub fn handle(_payload: &CopyStyle, doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
     let layer = *selected_drawing_layers(doc.snapshot, &session.interaction.ids).first().ok_or_else(|| Fault::from("drawing.style.copy-source"))?;
     session.window_transient.style_clipboard = semio_framework_pack_json::to_json_string(&crate::style_transfer::DrawingStyle::of(layer));
-    Ok(Emit::default())
+    Ok(Emit::effect(semio_plugin::Effect::Notify { message: session.labels.style_copied.as_str().to_owned() }))
 }

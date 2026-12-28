@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn read(value: &ChunkedValue, join: &mut ChunkedReadJoin, length: u64) -> Result<bool, ChunkedReadRefusal> {
+fn read(value: &mut ChunkedValue, join: &mut ChunkedReadJoin, length: u64) -> Result<bool, ChunkedReadRefusal> {
     let (answer, _) = value.answer(join.offset(), length);
     join.push(&answer)
 }
@@ -46,14 +46,14 @@ fn a_value_over_32_megabytes_is_read_whole_in_pieces_under_the_ceiling() {
 
 #[test]
 fn a_change_underneath_the_read_is_refused_so_it_starts_again() {
-    let before = ChunkedValue::new("pack".into(), 1, vec![1; 32]);
-    let after = ChunkedValue::new("pack".into(), 2, vec![2; 32]);
+    let mut before = ChunkedValue::new("pack".into(), 1, vec![1; 32]);
+    let mut after = ChunkedValue::new("pack".into(), 2, vec![2; 32]);
     assert!(before.matches("pack", 1) && !before.matches("pack", 2) && !before.matches("dsl", 1));
     let mut join = ChunkedReadJoin::default();
-    assert_eq!(read(&before, &mut join, 16), Ok(false));
-    assert_eq!(read(&after, &mut join, 16), Err(ChunkedReadRefusal::Changed));
+    assert_eq!(read(&mut before, &mut join, 16), Ok(false));
+    assert_eq!(read(&mut after, &mut join, 16), Err(ChunkedReadRefusal::Changed));
     let mut again = ChunkedReadJoin::default();
-    while !read(&after, &mut again, 16).unwrap() {}
+    while !read(&mut after, &mut again, 16).unwrap() {}
     assert_eq!(again.finish().unwrap(), vec![2; 32]);
 }
 

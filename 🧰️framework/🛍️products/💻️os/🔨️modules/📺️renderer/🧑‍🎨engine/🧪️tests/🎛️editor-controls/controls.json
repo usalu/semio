@@ -1,0 +1,16 @@
+{
+  "bounds": { "x": 0, "y": 0, "width": 156, "height": 120 },
+  "format": [
+    { "id": "bold", "en": "Bold", "de": "Fett" },
+    { "id": "italic", "en": "Italic", "de": "Kursiv" },
+    { "id": "underline", "en": "Underline", "de": "Unterstreichen" },
+    { "id": "createLink", "en": "Link", "de": "Link" }
+  ],
+  "finish": [
+    { "key": "Escape", "cancel": 1, "commit": 0 },
+    { "key": "Enter", "cancel": 0, "commit": 1 },
+    { "key": "Tab", "cancel": 0, "commit": 1 }
+  ],
+  "activity": { "status": "Rendering", "progress": { "value": 2, "max": 7 }, "action": "Cancel" },
+  "transport": { "sliders": 3, "minimumTouchHeight": 44, "owner": "preview.copy" }
+}

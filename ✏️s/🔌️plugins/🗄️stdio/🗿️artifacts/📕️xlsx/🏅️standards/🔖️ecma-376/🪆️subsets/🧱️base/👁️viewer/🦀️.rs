@@ -54,6 +54,7 @@ pub fn xlsx_viewer_labels(locale: semio_ui_locale::Locale) -> &'static XlsxViewe
 //#endregion 🔖️Labels
 
 //#region 🔖️TableProjection
+/// 🔢 Renders a supported custom numeric mask while keeping authored literals unchanged.
 /// 🔎 Renders the cached result and number format, falling back to the formula when no result exists.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], format: Option<&semio_s_artifact_stdio_xlsx_base_number_format::XlsxCellNumberFormat>, locale: semio_ui_locale::Locale) -> String {
@@ -103,7 +104,7 @@ impl ArtifactViewer for XlsxViewer {
     }
 
     fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: &semio_plugin::ViewModel) -> std::collections::HashMap<String, Vec<semio_plugin::WindowMeasure>> {
-        crate::worksheet_pin::control::measures(doc.snapshot, cfg, view, "s.stdio.xlsx@ecma-376/*#viewer")
+        crate::worksheet_pin::control::viewer_measures(doc.snapshot, cfg, view, "s.stdio.xlsx@ecma-376/*#viewer")
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -111,7 +112,7 @@ impl ArtifactViewer for XlsxViewer {
     }
 
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
-        let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|_| semio_framework_value::ValueError::invariant("xlsx worksheet index failed"))?;
+        let worksheets = crate::worksheet_pin::viewer_worksheets(doc.snapshot).map_err(|_| semio_framework_value::ValueError::invariant("xlsx visible worksheet index failed"))?;
         Ok(crate::worksheet_pin::windows::sheet_topology(&worksheets))
     }
 
@@ -126,8 +127,8 @@ impl ArtifactViewer for XlsxViewer {
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered = match body_key {
-            crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#viewer", xlsx_viewer_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
-            crate::worksheet_pin::windows::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = crate::worksheet_pin::displayed_index(&worksheets, crate::worksheet_pin::config::current(cfg), interaction); crate::viewer::xlsx::standards::v_ecma_376::subsets::base::modes::view::windows::main::render_indexed(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::BODY_KEY), &worksheets, selected).map(semio_plugin::built_to_component_tree) })(),
+            crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_viewer_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#viewer", xlsx_viewer_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            crate::worksheet_pin::windows::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = crate::worksheet_pin::viewer_displayed_index(doc.snapshot, &worksheets, crate::worksheet_pin::config::current(cfg), interaction); crate::viewer::xlsx::standards::v_ecma_376::subsets::base::modes::view::windows::main::render_indexed_with_origin(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::BODY_KEY), &worksheets, selected, main::LinkActionOrigin::from_render("s.stdio.xlsx@ecma-376/*#viewer", view_state.window_id.as_deref(), doc.committed_render_operation()).as_ref()).map(semio_plugin::built_to_component_tree) })(),
             _ => Self::render(body_key, doc, cfg, view_state),
         };
         rendered.map(Some).map_err(Into::into)
@@ -136,7 +137,7 @@ impl ArtifactViewer for XlsxViewer {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#viewer", xlsx_viewer_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_viewer_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#viewer", xlsx_viewer_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
             main::BODY_KEY => main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(xlsx_viewer_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])),
         }
@@ -147,7 +148,7 @@ impl ArtifactViewer for XlsxViewer {
 //#region 🔖️Manifest
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn create_xlsx_viewer() -> semio_plugin::AppDefinition {
-    let mut definition = Viewer::builder(XLSX_DIALECT).document(["stdio", "xlsx"]).icon_id("table").mode_def(view::definition()).default_mode_id(view::XLSX_VIEW_MODE_ID).window_kind_def(crate::worksheet_pin::control::definition(main::definition()))
+    let mut definition = Viewer::builder(XLSX_DIALECT).document(["stdio", "xlsx"]).icon_id("table").mode_def(view::definition()).default_mode_id(view::XLSX_VIEW_MODE_ID).window_kind_def(crate::worksheet_pin::open_link::definition(crate::worksheet_pin::control::definition(main::definition())))
         .window_kind_def(crate::worksheet_pin::windows::navigator_definition()).default_layout(crate::worksheet_pin::windows::layout(&[])).build_definition();
     crate::worksheet_pin::windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, crate::worksheet_pin::windows::NAVIGATOR_KIND_ID);
     definition

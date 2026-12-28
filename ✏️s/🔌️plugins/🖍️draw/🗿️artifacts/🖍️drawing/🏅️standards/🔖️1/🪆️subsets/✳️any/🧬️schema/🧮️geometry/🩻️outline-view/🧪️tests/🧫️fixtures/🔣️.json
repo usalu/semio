@@ -1,0 +1,476 @@
+{
+ "width": 1,
+ "sources": [
+  {
+   "id": "square",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      100
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      100
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "image": null,
+   "visible": true
+  },
+  {
+   "id": "bow",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    20
+   ],
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      0,
+      80
+     ],
+     "ctrl2": [
+      100,
+      80
+     ],
+     "to": [
+      100,
+      0
+     ]
+    }
+   ],
+   "image": null,
+   "visible": true
+  },
+  {
+   "id": "hidden",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      100
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      100
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "image": null,
+   "visible": false
+  },
+  {
+   "id": "photo",
+   "transform": [
+    2,
+    0,
+    0,
+    2,
+    200,
+    0
+   ],
+   "segments": [],
+   "image": [
+    50,
+    40
+   ],
+   "visible": true
+  },
+  {
+   "id": "empty",
+   "transform": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "segments": [],
+   "image": null,
+   "visible": true
+  }
+ ],
+ "shown": [
+  "square",
+  "bow",
+  "photo"
+ ],
+ "image": {
+  "size": [
+   50,
+   40
+  ],
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     50,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     50,
+     40
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     0,
+     40
+    ]
+   },
+   {
+    "kind": "close"
+   },
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     50,
+     40
+    ]
+   },
+   {
+    "kind": "move",
+    "to": [
+     50,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     0,
+     40
+    ]
+   }
+  ]
+ },
+ "picks": [
+  {
+   "point": [
+    50,
+    1
+   ],
+   "tolerance": 3,
+   "hit": "square"
+  },
+  {
+   "point": [
+    50,
+    50
+   ],
+   "tolerance": 3,
+   "hit": null
+  },
+  {
+   "point": [
+    70,
+    80
+   ],
+   "tolerance": 3,
+   "hit": "bow"
+  },
+  {
+   "point": [
+    70,
+    84
+   ],
+   "tolerance": 6,
+   "hit": "bow"
+  },
+  {
+   "point": [
+    250,
+    40
+   ],
+   "tolerance": 2,
+   "hit": "photo"
+  },
+  {
+   "point": [
+    250,
+    41.5
+   ],
+   "tolerance": 1,
+   "hit": null
+  },
+  {
+   "point": [
+    300,
+    80
+   ],
+   "tolerance": 1,
+   "hit": "photo"
+  },
+  {
+   "point": [
+    100,
+    100
+   ],
+   "tolerance": 1,
+   "hit": "square"
+  },
+  {
+   "point": [
+    20,
+    20
+   ],
+   "tolerance": 2,
+   "hit": "bow"
+  },
+  {
+   "point": [
+    500,
+    500
+   ],
+   "tolerance": 4,
+   "hit": null
+  }
+ ],
+ "regions": [
+  {
+   "polygon": [
+    [
+     -5,
+     -5
+    ],
+    [
+     5,
+     -5
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     -5,
+     5
+    ]
+   ],
+   "hits": [
+    "square"
+   ]
+  },
+  {
+   "polygon": [
+    [
+     40,
+     40
+    ],
+    [
+     60,
+     40
+    ],
+    [
+     60,
+     60
+    ],
+    [
+     40,
+     60
+    ]
+   ],
+   "hits": []
+  },
+  {
+   "polygon": [
+    [
+     -10,
+     -10
+    ],
+    [
+     400,
+     -10
+    ],
+    [
+     400,
+     200
+    ],
+    [
+     -10,
+     200
+    ]
+   ],
+   "hits": [
+    "square",
+    "bow",
+    "photo"
+   ]
+  },
+  {
+   "polygon": [
+    [
+     60,
+     75
+    ],
+    [
+     80,
+     75
+    ],
+    [
+     80,
+     90
+    ],
+    [
+     60,
+     90
+    ]
+   ],
+   "hits": [
+    "bow"
+   ]
+  },
+  {
+   "polygon": [
+    [
+     240,
+     30
+    ],
+    [
+     260,
+     30
+    ],
+    [
+     260,
+     50
+    ],
+    [
+     240,
+     50
+    ]
+   ],
+   "hits": [
+    "photo"
+   ]
+  },
+  {
+   "polygon": [
+    [
+     500,
+     500
+    ],
+    [
+     600,
+     500
+    ],
+    [
+     600,
+     600
+    ],
+    [
+     500,
+     600
+    ]
+   ],
+   "hits": []
+  },
+  {
+   "polygon": [
+    [
+     90,
+     -10
+    ],
+    [
+     130,
+     10
+    ],
+    [
+     90,
+     30
+    ]
+   ],
+   "hits": [
+    "square"
+   ]
+  }
+ ]
+}

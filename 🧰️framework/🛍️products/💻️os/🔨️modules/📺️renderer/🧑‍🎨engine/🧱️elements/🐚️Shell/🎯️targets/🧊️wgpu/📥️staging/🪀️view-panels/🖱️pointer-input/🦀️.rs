@@ -39,7 +39,45 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         self.input.presented_input_candidate = None;
         semio_renderer_wgpu_ui_engine_dump::chrome_ledger::publish_accessibility_visible_documents();
         self.input.resolve_time_travel_focus(input, &mut self.chrome, &mut self.history);
+        if let Some(mut pending) = self.input.pending_app_find_focus.take() {
+            let owner = (pending.plugin_id.clone(), pending.instance_id);
+            let session = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins);
+            let current = self.windows.active_window_id.as_deref() == Some(pending.window_id.as_str())
+                && session.is_some_and(|session| session.plugin_id == pending.plugin_id && session.instance_id == pending.instance_id && session.view_state.active_tool_id.as_deref() == Some(pending.tool_id.as_str()))
+                && self.docs.app_document_identities.generation(&owner) == pending.document_generation
+                && chrome_now_ms() <= pending.deadline;
+            let input_id = self.windows.window_engagements.get(&pending.window_id).and_then(|engagement| engagement.input.as_ref())
+                .filter(|input| !input.disabled.unwrap_or(false))
+                .and_then(|input| input.id.as_deref())
+                .filter(|id| id.starts_with(&pending.input_prefix))
+                .map(str::to_owned);
+            let same_input = pending.input_id.as_ref().is_none_or(|id| input_id.as_ref() == Some(id));
+            let same_request = pending.key.as_ref().is_none_or(|key| self.input.pending_action_line_focus.as_ref().is_some_and(|(active, _)| active == key));
+            if current && same_input && same_request {
+                if pending.key.is_none() {
+                    if let Some(input_id) = input_id {
+                        if self.windows.window_search_folded(&pending.window_id) {
+                            let opened = self.dock.toggle_window_pane_chip(&pending.window_id, WindowPaneChip::Search, self.surfaces, self.docs, self.windows, self.prefs.locale_id == "de");
+                            if opened.is_ok() { let _ = self.as_window_actions().republish_window_action_panes(); }
+                        }
+                        if !self.windows.window_search_folded(&pending.window_id) {
+                            let key = format!("{}/{}", window_search_surface_id(&pending.window_id), input_id);
+                            self.input.pending_action_line_focus = Some((key.clone(), pending.deadline));
+                            pending.key = Some(key);
+                            pending.input_id = Some(input_id);
+                        }
+                    }
+                }
+                self.input.pending_app_find_focus = Some(pending);
+                self.settle.owe_settle();
+            } else if pending.key.as_ref().is_some_and(|key| self.input.pending_action_line_focus.as_ref().is_some_and(|(active, _)| active == key)) {
+                self.input.pending_action_line_focus = None;
+            }
+        }
         self.input.resolve_action_line_focus(input, &mut self.chrome);
+        if self.input.pending_action_line_focus.is_none() && self.input.pending_app_find_focus.as_ref().is_some_and(|pending| pending.key.is_some()) {
+            self.input.pending_app_find_focus = None;
+        }
         let chrome_accessibility = self.chrome_accessibility_nodes(input.hits());
         let focus_changed = self.chrome.presented_chrome_accessibility.iter_mut().zip(&chrome_accessibility).fold(false, |changed, (previous, current)| {
             let focus_changed = previous.focused != current.focused;

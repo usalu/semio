@@ -1,0 +1,9 @@
+{
+  "row": { "width": 200, "content": 600, "step": 160 },
+  "positions": [
+    { "name": "at the start", "scrolled": 0, "arrows": ["forward"] },
+    { "name": "in the middle", "scrolled": 200, "arrows": ["back", "forward"] },
+    { "name": "at the end", "scrolled": 400, "arrows": ["back"] }
+  ],
+  "labels": { "en": { "back": "Show earlier tabs", "forward": "Show more tabs" }, "de": { "back": "Frühere Tabs anzeigen", "forward": "Weitere Tabs anzeigen" } }
+}

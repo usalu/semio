@@ -71,7 +71,9 @@ async fn mounted_demo_archive_defaults_selection_on_its_funded_poll() {
             assert_eq!(app.0.interaction_state().await, before);
 
             fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), fresh_grant).expect("renew the selection turn");
-            let settled = app.0.poll_document_archive_load(operation, &mut identity, cx).await.expect("lend the caller's Work for selection");
+            let unspent = cx.fuel_remaining();
+            let settled = app.0.poll_document_archive_load(operation, &mut identity, cx).await.expect("lend the turn's Work for selection");
+            assert!(cx.fuel_remaining() < unspent, "selection identity encoding is charged to the turn");
             assert_eq!(settled.state, DocumentArchiveLoadState::Ready);
             let selected = app.0.interaction_state().await;
             assert_ne!(selected, before);
@@ -85,7 +87,7 @@ async fn mounted_demo_archive_defaults_selection_on_its_funded_poll() {
         drop(identity.pause_forwarded().expect("recover the original allocation receipt"));
     }).expect("the original allocation owner lends its receipt");
     assert!(allocation.into_port().is_ok(), "the original allocation owner settles");
-    assert!(work_progress > 0, "selection identity encoding reports physical work");
+    assert_eq!(work_progress, 0, "selection borrows the turn's Work, never the handed identity, which holds no Work loan in a guest");
     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🧫️fixtures/🖱️selection/🔣️.json")).unwrap();
     let interaction = app.0.interaction_state().await;
     assert_eq!(

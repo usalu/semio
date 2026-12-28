@@ -1,4 +1,5 @@
 /** 🧪️ `TiledMapHost` place search: the neutral fixture, an ICU collator oracle and the keyboard-operated listbox. */
+import overlay from "../../../../🧪️tests/overlay-layout.json";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,13 +36,24 @@ describe("map place search", () => {
     const options = () => [...view.container.querySelectorAll('[role="option"]')];
     fireEvent.change(input, { target: { value: "zurich" } });
     expect(options().map((option) => option.textContent)).toEqual(["Zürich", "Zürich West", "Flughafen Zürich"]);
+    const list = view.getByRole("listbox");
+    expect(input.closest("[data-map-place-finder]")?.hasAttribute(overlay.frame)).toBe(true);
+    expect(list.classList.contains(overlay.scroll)).toBe(true);
+    for (const option of options()) expect(option.hasAttribute(overlay.cell)).toBe(true);
+    Object.defineProperty(list, "clientHeight", { value: 24 });
+    Object.defineProperties(options()[1]!, { offsetTop: { value: 24 }, offsetHeight: { value: 24 } });
     fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(list.scrollTop).toBe(24);
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[1]!.id);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "zh-west", kind: "position" }));
     expect(input.getAttribute("aria-expanded")).toBe("false");
     fireEvent.keyDown(input, { key: "Escape" });
     expect((input as HTMLInputElement).value).toBe("");
+    fireEvent.change(input, { target: { value: "nonexistent-location" } });
+    const status = view.getByRole("status");
+    expect(status.hasAttribute(overlay.cell)).toBe(true);
+    expect(status.closest("[data-map-place-finder]")?.classList.contains(overlay.scroll)).toBe(true);
     cleanup();
     disposeShellI18nInstance(i18n);
   });

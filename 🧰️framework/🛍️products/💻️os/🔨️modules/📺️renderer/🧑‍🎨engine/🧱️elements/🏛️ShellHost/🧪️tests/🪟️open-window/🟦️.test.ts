@@ -40,6 +40,7 @@ async function run(test: (typeof fixture.cases)[number]) {
       return null;
     },
     isCurrentEffectOwner: () => true,
+    sessionWorkRef: { current: { begin: () => () => {} } },
     resolvedTargetViewState: () => ({ activeModeId: "edit", windowInstances: fixture.windowKinds.map((id) => ({ id, windowKindId: id })).concat(test.extra) }),
     documentLoadGateRef: { current: { loading: () => false } },
     loadedPluginsRef: {

@@ -1,0 +1,130 @@
+[
+ {
+  "id": "own-lease-with-two-waiters-of-which-one-has-the-database-open",
+  "own": true,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     "self",
+     16
+    ],
+    "tickets": 3
+   }
+  ],
+  "state": "free"
+ },
+ {
+  "id": "own-lease-and-its-own-ticket",
+  "own": true,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     "self"
+    ],
+    "tickets": 1
+   }
+  ],
+  "state": "free"
+ },
+ {
+  "id": "the-same-lease-not-named",
+  "own": false,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     "self"
+    ],
+    "tickets": 1
+   }
+  ],
+  "state": "in-use"
+ },
+ {
+  "id": "another-lease-below-the-partition",
+  "own": true,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     "self",
+     16
+    ],
+    "tickets": 2
+   },
+   {
+    "resource": "native-fixed-image:{partition}/m/data/child",
+    "open": [
+     18
+    ],
+    "tickets": 0
+   }
+  ],
+  "state": "in-use"
+ },
+ {
+  "id": "another-lease-of-this-process-below-the-partition",
+  "own": true,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     "self"
+    ],
+    "tickets": 1
+   },
+   {
+    "resource": "native-fixed-image:{partition}/m/data/child",
+    "open": [
+     "self"
+    ],
+    "tickets": 0
+   }
+  ],
+  "state": "in-use"
+ },
+ {
+  "id": "bare-mount-with-a-waiter-that-has-the-database-open",
+  "own": false,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     16
+    ],
+    "tickets": 0
+   }
+  ],
+  "state": "in-use"
+ },
+ {
+  "id": "bare-mount-with-a-waiter-that-only-queued",
+  "own": false,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}",
+    "open": [
+     16
+    ],
+    "tickets": 1
+   }
+  ],
+  "state": "in-use"
+ },
+ {
+  "id": "a-lease-beside-the-partition",
+  "own": false,
+  "leases": [
+   {
+    "resource": "native-fixed-image:{partition}q",
+    "open": [
+     16
+    ],
+    "tickets": 1
+   }
+  ],
+  "state": "free"
+ }
+]

@@ -1,7 +1,7 @@
 #!/usr/bin/env repo
 import { receiveScriptProcessInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { writeGeneratedFileIfChanged } from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🗂️files/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { assertGeneratedSources, readSourceInputContract } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
 import { renderBrowserBoot } from "./🟦️.ts";
@@ -14,8 +14,7 @@ export class GenerateBrowserBootScript extends BundleScript {
     if (args.length) throw new Error("Browser boot generation accepts no arguments");
     assertGeneratedSources(readSourceInputContract(join(import.meta.dirname, "🔣️.json")), this.repoRoot);
     const artifact = await renderBrowserBoot(this.root, this.repoRoot, this.entry);
-    mkdirSync(dirname(artifact.path), { recursive: true });
-    writeFileSync(artifact.path, artifact.content, "utf8");
+    writeGeneratedFileIfChanged(artifact.path, artifact.content);
     console.log("framework-renderer-wgpu: generated " + this.entry);
   }
 }

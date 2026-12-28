@@ -6,8 +6,9 @@ import {brokenRunCheckV1} from "../../💥️broken/🏃️sweep/🟦️.ts";
 import {brokenPeersV1,brokenSelfV1,type BrokenPeerV1,type BrokenSelfV1} from "../../💥️broken/🛰️shard/🟦️.ts";
 import {readRustPolicyV1,rustGraphV1,rustJobsV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
 import {rustSourcePortV1} from "../../🦀️rust-change/🚦️gate/🟦️.ts";
-import {healthArgumentsV1,healthCountsV1,healthMergeV1,healthPlanV1,healthReadRecordsV1,healthRevisionV1,healthShareV1,healthWriteRecordV1,type HealthJobRowV1,type HealthJobV1,type HealthLandingV1,type HealthOutcomeV1,type HealthPolicyV1,type HealthRecordV1,type HealthRevisionV1,type HealthRowV1} from "../🟦️.ts";
-import {healthDigestV1,healthFailureHeldV1,healthFailureLatestV1,healthFailureNextV1,type HealthFailureMemoryV1} from "../🚧️failures/🟦️.ts";
+import {healthArgumentsV1,healthCountsV1,healthMergeV1,healthPlanV1,healthReadRecordsV1,healthRecordJudgedV1,healthRevisionV1,healthShareV1,healthWriteRecordV1,type HealthJobRowV1,type HealthJobV1,type HealthLandingV1,type HealthOutcomeV1,type HealthPolicyV1,type HealthRecordV1,type HealthRevisionV1,type HealthRowV1} from "../🟦️.ts";
+import {healthDigestV1,healthFailureHeldV1,healthFailureLatestV1,healthFailureNextV1,healthRefusalHeldV1,healthRefusedV1,type HealthFailureMemoryV1} from "../🚧️failures/🟦️.ts";
+import type {HealthUnfitV1} from "../💪️fitness/🟦️.ts";
 import {healthTextV1} from "../📖️texts/🟦️.ts";
 import {healthDetailsOfCargoV1,healthTicketFactsV1,healthTicketFindV1,healthTicketPlanV1,healthTicketSyncV1,type HealthDetailV1,type HealthTicketFactV1,type HealthTicketResultV1} from "../🎫️tickets/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -41,15 +42,15 @@ export type HealthRoundPortsV1=Readonly<{
  landings?:()=>readonly HealthLandingV1[];records?:(store:string)=>readonly HealthRecordV1[]|Promise<readonly HealthRecordV1[]>;publish?:(store:string,record:HealthRecordV1)=>void;
  snapshot?:(root:string)=>Promise<HealthViewV1>;graph?:(root:string)=>RustGraphV1;source?:(root:string,graph:RustGraphV1)=>(crate:string)=>string;
  self?:BrokenSelfV1;peers?:(store:string,nowMs:number,self:BrokenSelfV1)=>readonly BrokenPeerV1[];
- busy?:()=>Promise<boolean>;run?:(request:HealthRunRequestV1)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
+ busy?:()=>Promise<boolean>;fitness?:()=>Promise<HealthUnfitV1|undefined>;run?:(request:HealthRunRequestV1)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
  tickets?:(input:HealthTicketInputV1)=>Promise<readonly HealthTicketResultV1[]>;
 }>;
 /** 🎫️ What the ticket port hears after a finished job: the live checkout, the facts per crate, the revision, this machine and the command of the job. */
 export type HealthTicketInputV1=Readonly<{root:string;facts:readonly HealthTicketFactV1[];revision:HealthRevisionV1;origin:string;command:string}>;
 /** 📨️ What a round is asked: the live checkout, this machine and its fleet store; `demand` runs now (no minimum round interval, no idle gate, no sharing: every job not done for this revision runs here), `family` keeps only the jobs of one family. */
 export type HealthRoundRequestV1=Readonly<{root:string;origin:string;store:string;demand?:boolean;family?:string}>;
-/** 🧾️ What a round did: `idle` (nothing left for this revision), `limited` (the last round began too recently), `waiting` (the machine is busy), `ran` (every job of this machine finished), `cancelled`. */
-export type HealthRoundResultV1=Readonly<{state:"idle"|"limited"|"waiting"|"ran"|"cancelled";revision:HealthRevisionV1;ran:number;left:number;record?:HealthRecordV1}>;
+/** 🧾️ What a round did: `idle` (nothing left for this revision), `limited` (the last round began too recently), `waiting` (the machine is busy), `ran` (every job of this machine finished), `unfit` (the machine lacks the disk floor and claims nothing), `cancelled`. */
+export type HealthRoundResultV1=Readonly<{state:"idle"|"limited"|"waiting"|"ran"|"unfit"|"cancelled";revision:HealthRevisionV1;ran:number;left:number;record?:HealthRecordV1}>;
 
 type HealthSchedulerJobV1=Readonly<{priority:string;agents:readonly string[]}>;
 type HealthSchedulerStateV1=Readonly<{queued:readonly HealthSchedulerJobV1[];running:readonly HealthSchedulerJobV1[]}>;
@@ -148,36 +149,48 @@ const planOf=(key:string,make:()=>readonly HealthJobV1[]):readonly HealthJobV1[]
 
 const sleeper=(signal?:AbortSignal)=>(milliseconds:number):Promise<void>=>sleepUnlessAborted(milliseconds,signal);
 
-/** 🏃️ Runs one round of the compile health schedule for the current tree revision (the newest landing): decides from the records of all machines whether a round is due (a new revision starts one only when the last round began at least `minimumRoundMinutes` ago), takes the jobs this machine owns (see `healthShareV1`), and runs them one after the other on a consistent source snapshot at the lowest priority, each only while the machine is idle and stopped (state `yielded`, retried later) when other work needs it. After every job the record of this machine is published, so a round survives a restart and the fleet status shows partial progress. Cancellable. */
+/** 🏃️ Runs one round of the compile health schedule for the current tree revision (the newest landing): decides from the records of all machines whether a round is due (a new revision starts one only when the last round began at least `minimumRoundMinutes` ago), takes the jobs this machine owns (see `healthShareV1`), and runs them one after the other on a consistent source snapshot at the lowest priority, each only while the machine is idle and stopped (state `yielded`, retried later) when other work needs it. After every job the record of this machine is published, so a round survives a restart and the fleet status shows partial progress. A machine that is not fit claims nothing, says why in its record and withdraws its verdicts that name no compiler message. A job refused by the state of this machine is yielded to the other machines without a verdict; this machine takes it again at most `blockAfter` times per revision and stops the round after as many refusals in a row. Cancellable. */
 export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRoundPortsV1={},limits:HealthPolicyV1=rules):Promise<HealthRoundResultV1>{
  const now=ports.now??Date.now,languages=ports.languages??["en","de"],environment=ports.environment??process.env,notice=ports.notice??(()=>{});
  const say=(key:Parameters<typeof healthTextV1>[1],values:Record<string,string|number>|((language:"en"|"de")=>Record<string,string|number>)={})=>{for(const language of languages)notice(healthTextV1(language,key,typeof values==="function"?values(language):values));};
- const read=ports.records??(store=>healthReadRecordsV1(store,limits,ports.signal)),landings=(ports.landings??(()=>[]))(),revision=healthRevisionV1(landings,now(),limits),records=await read(request.store),began=now();
- const current=records.filter(record=>record.revision.id===revision.id),own=current.find(record=>record.origin===request.origin);
+ const read=ports.records??(store=>healthReadRecordsV1(store,limits,ports.signal)),landings=(ports.landings??(()=>[]))(),revision=healthRevisionV1(landings,now(),limits),records=(await read(request.store)).map(record=>healthRecordJudgedV1(record,limits)),began=now();
+ const current=records.filter(record=>record.revision.id===revision.id),active=current.filter(record=>record.unfit===undefined),own=current.find(record=>record.origin===request.origin);
  const done=new Set(current.flatMap(record=>record.jobs.filter(job=>job.state==="done").map(job=>job.id))),planned=Math.max(0,...current.map(record=>record.planned));
- const latestStart=Math.max(0,...records.map(record=>record.startedAtMs));
- if(current.length>0&&done.size>=planned){say("round.idle",{revision:revision.id});return {state:"idle",revision,ran:0,left:0};}
- if(request.demand!==true&&current.length===0&&latestStart>0&&began-latestStart<limits.schedule.minimumRoundMinutes*60_000){say("round.limited",{minutes:Math.round((began-latestStart)/60_000),wait:Math.max(1,Math.round((limits.schedule.minimumRoundMinutes*60_000-(began-latestStart))/60_000))});return {state:"limited",revision,ran:0,left:0};}
- const startedAtMs=current.length>0?Math.min(...current.map(record=>record.startedAtMs)):began,busy=request.demand===true?async()=>false:ports.busy??(()=>healthBusyV1(environment)),sleep=ports.sleep??sleeper(ports.signal);
+ const latestStart=Math.max(0,...records.filter(record=>record.unfit===undefined).map(record=>record.startedAtMs));
+ const ordered=[...records].sort((a,b)=>a.revision.atMs-b.revision.atMs||a.atMs-b.atMs),before=new Map<string,HealthRowV1>(),covered:Record<string,number>={};
+ for(const record of ordered){for(const row of record.rows)before.set(row.family+"\0"+row.crate,row);for(const [id,at] of Object.entries(record.covered))covered[id]=Math.max(covered[id]??0,at);}
+ const send=(record:HealthRecordV1):HealthRecordV1=>{(ports.publish??((store,value)=>{healthWriteRecordV1(store,value,limits);}))(request.store,record);return record;};
+ const assemble=(input:Readonly<{jobs:readonly HealthJobRowV1[];rows:readonly HealthRowV1[];unfit:HealthUnfitV1|undefined;startedAtMs:number;planned:number;digest:string}>):HealthRecordV1=>{
+  const jobs=input.unfit===undefined?input.jobs:input.jobs.filter(job=>job.state==="done"||job.state==="yielded"),rows=input.unfit===undefined?input.rows:input.rows.filter(row=>row.crate!=="(cargo)");
+  return send({version:1,origin:request.origin,atMs:now(),revision,...input.digest===""?{}:{digest:input.digest},startedAtMs:input.startedAtMs,planned:input.planned,jobs,covered,counts:healthCountsV1(jobs,rows),rows:rows.slice(0,limits.limits.maximumRows),...input.unfit===undefined?{}:{unfit:input.unfit}});
+ };
+ const sayUnfit=(found:HealthUnfitV1):void=>say("round.unfit",language=>({reason:found[language]}));
+ let unfit=await ports.fitness?.();
+ if(unfit!==undefined){
+  sayUnfit(unfit);
+  const record=assemble({jobs:own?.jobs??[],rows:own?.rows??[],unfit,startedAtMs:active.length>0?Math.min(...active.map(item=>item.startedAtMs)):latestStart||began,planned,digest:""});
+  return {state:"unfit",revision,ran:0,left:Math.max(0,planned-done.size),record};
+ }
+ if(active.length>0&&done.size>=planned){say("round.idle",{revision:revision.id});return {state:"idle",revision,ran:0,left:0};}
+ if(request.demand!==true&&active.length===0&&latestStart>0&&began-latestStart<limits.schedule.minimumRoundMinutes*60_000){say("round.limited",{minutes:Math.round((began-latestStart)/60_000),wait:Math.max(1,Math.round((limits.schedule.minimumRoundMinutes*60_000-(began-latestStart))/60_000))});return {state:"limited",revision,ran:0,left:0};}
+ const startedAtMs=active.length>0?Math.min(...active.map(record=>record.startedAtMs)):began,busy=request.demand===true?async()=>false:ports.busy??(()=>healthBusyV1(environment)),sleep=ports.sleep??sleeper(ports.signal);
  if(await busy()){say("round.waiting",{left:planned===0?0:planned-done.size});return {state:"waiting",revision,ran:0,left:planned===0?0:planned-done.size};}
  const graph=(ports.graph??rustGraphV1)(request.root),readSource=(ports.source??((root,value)=>{const port=rustSourcePortV1(root,value,rust,false);return crate=>port.text(crate);}))(request.root,graph),sourceDigests=new Map<string,string>(),sourceOf=(crate:string):string=>{const text=readSource(crate);if(!sourceDigests.has(crate))sourceDigests.set(crate,createHash("sha256").update(text).digest("hex"));return text;},sourceDigest=(crate:string):string=>sourceDigests.get(crate)??(sourceOf(crate),sourceDigests.get(crate)!),plan=planOf(request.root+"\0"+revision.id,()=>healthPlanV1(graph,sourceOf,limits,rust));
- const digestOf=(job:HealthJobV1):string=>healthDigestV1(["source-sha256",environment.SEMIO_REPO_BINARY??"",...job.crates.map(crate=>crate+"\0"+sourceDigest(crate))]),latest=healthFailureLatestV1(current),held=new Set(plan.filter(job=>healthFailureHeldV1(latest.get(job.id),began,()=>digestOf(job))).map(job=>job.id));
- const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me)))(request.store,began,self),share=healthShareV1(request.family===undefined?plan:plan.filter(job=>job.family===request.family),new Set([...done,...held]),request.origin,request.demand===true?[]:peers,{startedAtMs,nowMs:began},limits);
+ const digestOf=(job:HealthJobV1):string=>healthDigestV1(["source-sha256",environment.SEMIO_REPO_BINARY??"",...job.crates.map(crate=>crate+"\0"+sourceDigest(crate))]),latest=healthFailureLatestV1(current.map(record=>({jobs:record.jobs.filter(job=>job.state!=="yielded"||job.fault===undefined)}))),refused=new Map((own?.jobs??[]).map(row=>[row.id,row] as const)),held=new Set(plan.filter(job=>healthFailureHeldV1(latest.get(job.id),began,()=>digestOf(job))||healthRefusalHeldV1(refused.get(job.id),began,()=>digestOf(job),limits.failures)).map(job=>job.id));
+ const refusers=new Map<string,Set<string>>();
+ for(const record of active)for(const job of record.jobs)if(job.state==="yielded"&&job.fault!==undefined)refusers.set(job.id,(refusers.get(job.id)??new Set()).add(record.origin));
+ const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me)))(request.store,began,self).map(peer=>current.some(record=>record.origin===peer.origin&&record.unfit!==undefined)?{...peer,idle:false}:peer),share=healthShareV1(request.family===undefined?plan:plan.filter(job=>job.family===request.family),new Set([...done,...held]),request.origin,request.demand===true?[]:peers,{startedAtMs,nowMs:began},limits,refusers);
  if(request.demand===true)say("round.demand",language=>({revision:revision.id,jobs:plan.length,mine:share.mine.length,family:request.family===undefined?"":healthTextV1(language,"round.family",{family:request.family})}));else say("round.begin",{revision:revision.id,jobs:plan.length,mine:share.mine.length});
  const tickets=ports.tickets??(input=>healthTicketSyncV1({...input,actions:healthTicketPlanV1(input.facts,slug=>healthTicketFindV1(input.root,slug,limits.tickets))},{run:argv=>brokenRunCheckV1({argv,cwd:input.root,environment,timeoutMilliseconds:limits.tickets.commandTimeoutSeconds*1000,priority:0},environment.SEMIO_REPO_BINARY??"repo")},limits.tickets));
  const view=share.mine.length===0?{root:request.root,digest:""}:await (ports.snapshot??(async root=>({root,digest:""})))(request.root);
  const childEnvironment={...environment,SEMIO_AGENT:AGENT,...request.demand===true?{}:{SEMIO_HOST_CAPACITY_PRIORITY:"background"},...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest},...view.digest===""?{}:{[reinstall.optOut]:reinstall.optOutValue}};
- const ordered=[...records].sort((a,b)=>a.revision.atMs-b.revision.atMs||a.atMs-b.atMs),before=new Map<string,HealthRowV1>(),covered:Record<string,number>={};
- for(const record of ordered){for(const row of record.rows)before.set(row.family+"\0"+row.crate,row);for(const [id,at] of Object.entries(record.covered))covered[id]=Math.max(covered[id]??0,at);}
- let rows:HealthRowV1[]=[...own?.rows??[]],jobs:HealthJobRowV1[]=[...own?.jobs??[]],ran=0,taken=0,failedNow=0,firstFault:string|undefined,state:HealthRoundResultV1["state"]="ran",last:HealthRecordV1|undefined=own;
- const publish=():HealthRecordV1=>{
-  const record:HealthRecordV1={version:1,origin:request.origin,atMs:now(),revision,...view.digest===""?{}:{digest:view.digest},startedAtMs,planned:plan.length,jobs,covered,counts:healthCountsV1(jobs,rows),rows:rows.slice(0,limits.limits.maximumRows)};
-  (ports.publish??((store,value)=>{healthWriteRecordV1(store,value,limits);}))(request.store,record);
-  return record;
- };
+ let rows:HealthRowV1[]=[...own?.rows??[]],jobs:HealthJobRowV1[]=[...own?.jobs??[]],ran=0,taken=0,failedNow=0,refusedInRow=0,firstFault:string|undefined,state:HealthRoundResultV1["state"]="ran",last:HealthRecordV1|undefined=own;
+ const publish=():HealthRecordV1=>assemble({jobs,rows,unfit,startedAtMs,planned:plan.length,digest:view.digest});
  for(const job of share.mine){
   if(ports.signal?.aborted){state="cancelled";break;}
   if(await busy()){state="waiting";say("round.waiting",{left:share.mine.length-ran-taken});break;}
+  unfit=await ports.fitness?.();
+  if(unfit!==undefined){sayUnfit(unfit);state="unfit";last=publish();break;}
   if((await read(request.store)).some(record=>record.origin!==request.origin&&record.revision.id===revision.id&&record.jobs.some(row=>row.id===job.id&&row.state==="done"))){say("job.taken",{id:job.id});taken++;continue;}
   const names=healthNamesV1(job.crates);
   say("job.start",{id:job.id,family:job.family,crates:job.crates.length,names});
@@ -193,13 +206,25 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
    return memory;
   };
   if(ports.signal?.aborted){state="cancelled";break;}
+  const refuse=(code:number,fault:string):void=>{
+   const digest=digestOf(job),previous=jobs.find(item=>item.id===job.id&&item.state==="yielded"&&item.digest===digest),reason=fault.slice(0,limits.limits.messageCharacters);
+   say("job.refused",{id:job.id,names,reason});
+   jobs=[...jobs.filter(item=>item.id!==job.id),row("yielded",code,{state:"failed",failures:(previous?.failures??0)+1,digest,untilMs:now()+limits.failures.retryPauseSeconds*1000,fault:fault.slice(0,limits.failures.keyCharacters*2),retryable:true})];
+  };
   let result:HealthOutcomeV1,details:ReadonlyMap<string,readonly HealthDetailV1[]>=new Map();
   if(watch.yielded()){say("job.yielded",{id:job.id});jobs=[...jobs.filter(item=>item.id!==job.id),row("yielded",-1)];last=publish();state="waiting";break;}
-  if(outcome===undefined){failedNow++;firstFault??="timeout";say("job.failed",{id:job.id,names,reason:"timeout"});const timeout=healthTimeoutFaultV1(limits.schedule.jobTimeoutSeconds,timed.runningMilliseconds,timed.queuedMilliseconds),memory=remember(timeout);jobs=[...jobs.filter(item=>item.id!==job.id),row(memory.state,-1,memory)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:timeout};}
+  const parsed=brokenParseCargoV1(outcome?.stdout??"",[view.root,request.root]),timeout=outcome===undefined?healthTimeoutFaultV1(limits.schedule.jobTimeoutSeconds,timed.runningMilliseconds,timed.queuedMilliseconds):undefined;
+  const cause=timeout??(outcome!.code!==0&&parsed.errors.size===0?healthFaultV1(outcome!.stderr):undefined);
+  if(cause!==undefined&&healthRefusedV1(outcome?.code??-1,cause,limits.failures)){
+   refuse(outcome?.code??-1,cause);last=publish();
+   if(++refusedInRow<limits.failures.blockAfter)continue;
+   say("round.refusing",{count:refusedInRow});state="waiting";break;
+  }
+  refusedInRow=0;
+  if(outcome===undefined){failedNow++;firstFault??="timeout";say("job.failed",{id:job.id,names,reason:"timeout"});const memory=remember(timeout!);jobs=[...jobs.filter(item=>item.id!==job.id),row(memory.state,-1,memory)];result={job,state:"failed",seconds,code:-1,errors:new Map(),built:new Set(),fault:timeout!};}
   else{
-   const parsed=brokenParseCargoV1(outcome.stdout,[view.root,request.root]);
    details=healthDetailsOfCargoV1(outcome.stdout,[view.root,request.root],limits.tickets,limits.limits.messageCharacters);
-   const fault=outcome.code!==0&&parsed.errors.size===0&&parsed.built.size===0?healthFaultV1(outcome.stderr):undefined;
+   const fault=parsed.built.size===0?cause:undefined;
    const memory=fault===undefined?undefined:(failedNow++,firstFault??=fault.slice(0,limits.limits.messageCharacters),say("job.failed",{id:job.id,names,reason:fault.slice(0,limits.limits.messageCharacters)}),remember(fault));
    if(fault===undefined)say("job.done",{id:job.id,names,seconds,broken:parsed.errors.size});
    jobs=[...jobs.filter(item=>item.id!==job.id),row(memory===undefined?"done":memory.state,outcome.code,memory)];

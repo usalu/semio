@@ -328,6 +328,12 @@ pub fn before_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode>
     stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(partial).chain([surface]))
 }
 
+fn preview_status(body: &str, words: &str) -> UiAssemblyResult<BuiltNode> {
+    let mut status = line(&format!("{body}.status"), words)?;
+    status.accessibility.live = semio_ui_contract::Liveness::Polite;
+    Ok(status)
+}
+
 /// 🖼️ The rewritten graph at the scrubbed step under its controls and the outcome, whose changing length moves no control.
 pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
@@ -340,6 +346,11 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
     let running = preview.busy();
     let apply = crate::editor::rewriting::commands::preview_controls::may_apply(preview, false);
     let mut announcement = line(&format!("{body}.step-announcement"), &preview.scrub_announcement.map_or_else(String::new, |(step, total)| Message::Step.fill(locale, &[&step.to_string(), &total.to_string()])))?;
+    if let semio_ui_contract::Component::Text(text) = &mut announcement.component {
+        let mut attributes = semio_ui_contract::UiFixedMap::default();
+        attributes.try_push(semio_ui_contract::UiText::try_from_str("visuallyHidden").expect("bounded attribute key"), semio_ui_contract::UiText::try_from_str("true").expect("bounded attribute value")).map_err(|_| crate::editor::rewriting::ui::capacity("text attribute admission failed"))?;
+        text.data_attributes = Some(attributes);
+    }
     announcement.accessibility.live = semio_ui_contract::Liveness::Polite;
     let mut controls = vec![
         announcement,
@@ -359,7 +370,7 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
     let (nodes, edges, marks, summaries) = replay(nodes, edges, if current { preview.displayed_steps() } else { &[] }, locale);
     let part = scene_part(nodes, edges, marks, context.config);
     let words = [Some(if current || preview.shown().is_none() { outcome::status_words(preview, locale) } else { Message::Outdated.text(locale).to_owned() }), part.words(locale)].into_iter().flatten().collect::<Vec<_>>().join(" ");
-    let status = line(&format!("{body}.status"), &words)?;
+    let status = preview_status(body, &words)?;
     let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN, capabilities_json: Some(VIEW_CAPABILITIES.into()) };
     let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"))?;
     let changes = summaries.iter().enumerate().map(|(index, summary)| line(&format!("{body}.property.{index}"), summary)).collect::<UiAssemblyResult<Vec<_>>>()?;

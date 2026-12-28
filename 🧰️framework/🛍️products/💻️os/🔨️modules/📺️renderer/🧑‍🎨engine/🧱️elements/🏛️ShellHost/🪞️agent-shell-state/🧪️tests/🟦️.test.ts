@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import retirement from "../../../🐚️Shell/🧪️tests/🧫️fixtures/🪟️pane-retirement.json";
 import { describe, expect, test } from "vitest";
 import { reduce, type ShellCommand, type ShellState } from "@semio-tech/framework/shell";
 import { shellReducer, initialShellState } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
@@ -138,4 +139,49 @@ const own = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url))
 
 describe("sync status", () => {
   for (const entry of own.syncStatus) test(entry.name, () => expect(agentSyncStatusV1(entry.status)).toEqual(entry.expected));
+});
+
+describe("window-local drafts", () => {
+  const staged = () => {
+    const shell = harness();
+    for (const draft of retirement.drafts) shell.host.dispatch({ type: "STAGE_ACTION_ARG", ...draft, argId: "name" });
+    return shell;
+  };
+
+  test("projects window and action identifiers without splitting either one", () => {
+    const { observe } = staged();
+    const rows = observe().stagedActionArgs;
+    for (const { windowId, actionId, value } of retirement.drafts) expect(rows[windowId]?.[actionId]).toEqual({ name: value });
+  });
+
+  test("closing a pane preserves app tools, command drafts and the other utility assignments", () => {
+    const { host, observe } = staged();
+    host.dispatch({ type: "SET_ACTIVE_TOOL", toolId: retirement.tool });
+    host.dispatch({ type: "STAGE_COMMAND_ARG", commandId: retirement.command, argId: "name", value: "shared" });
+    for (const { windowId } of retirement.drafts) host.dispatch({ type: "SET_ACTIVE_UTILITY", windowId, utilityId: retirement.utility });
+    host.dispatch({ type: "WINDOWS_RETIRED", windowIds: [retirement.closing], programIds: [] });
+    const state = observe();
+    expect(state.activeToolId).toBe(retirement.tool);
+    expect(state.stagedCommandArgs[retirement.command]).toEqual({ name: "shared" });
+    for (const { windowId } of retirement.drafts) expect(state.activeUtilityByWindow[windowId]).toBe(windowId === retirement.closing ? undefined : retirement.utility);
+  });
+
+  test("closing a pane cannot discard a sibling draft or leave one for its successor", () => {
+    const { host, observe } = staged();
+    host.dispatch({ type: "WINDOWS_RETIRED", windowIds: [retirement.closing], programIds: [] });
+    const rows = observe().stagedActionArgs;
+    expect(rows[retirement.closing]).toBeUndefined();
+    for (const { windowId, actionId, value } of retirement.drafts) {
+      if (windowId !== retirement.closing) expect(rows[windowId]?.[actionId]).toEqual({ name: value });
+    }
+  });
+
+  test("replacement expires the matching program only", () => {
+    const { host, observe } = staged();
+    host.dispatch({ type: "PROGRAM_INSTANCE_REPLACED", programId: retirement.replacement, replacedInstanceId: 7, liveWindowIds: ["main-2::view"] });
+    const rows = observe().stagedActionArgs;
+    expect(rows["main-2::view"]).toBeUndefined();
+    expect(rows["main-2"]?.["view:rename"]).toEqual({ name: "closing" });
+    expect(rows["💠::view"]?.["group::rename"]).toEqual({ name: "unicode" });
+  });
 });

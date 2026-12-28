@@ -1,10 +1,12 @@
 /** 🔸️ The meshes ref phase of useWorldFitAndPresence. */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
-import { marqueeCoverageFromGesture, useLabel, type SelectionMarqueeCoverage, type SelectionMarqueePoint } from "@semio-tech/ui-react";
+import { marqueeCoverageFromGesture, useLabel, useShellScopeOptional, type SelectionMarqueeCoverage, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { GestureRecognizer } from "@semio-tech/framework";
 import { DEFAULT_LOD_GRID_FACTOR, type WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
 import { createCameraCommitV1 } from "../../../📐️Canvas2dHost/🟢️shared/🟦️.tsx";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
+import { documentActivityForRootV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
+import { useViewSignsV1 } from "../../../📚️DocumentLibrary/🧭️session/🪟️activity/🫀️view-signs/🟦️.ts";
 import { suggestionMenuOwnsWindow, suggestionPopupOwnsWindow } from "../../../🎣️suggestion-submenu/🟦️.ts";
 import { mergeWorldViewportCamera, shouldDispatchWorldCamera, worldCameraSetCameraDispatchArgs } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dMarkerInteractionTarget, world3dMarqueeMethod } from "../../🔗️instance-selection/🟦️.ts";
@@ -16,7 +18,7 @@ import { World3dCameraSyncContext } from "../../🪟️window-view-store/🟦️
 import type { useAttractionsState } from "../🔶️attractions/🟦️.ts";
 
 /** 🔹 Builds meshesRef, marqueeStartRef, gestureRecognizer, vorticesRef of useWorldFitAndPresence. */
-export function useMeshesRefState({ instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, activeUtility, interactionDomainId }: Pick<ReturnType<typeof useAttractionsState>, "instancesRef" | "instances" | "meshes" | "vortices" | "references" | "selection" | "lod" | "interaction" | "windowInstanceId" | "marqueePath" | "marqueeModifiers" | "persistentSelectionMode" | "onAction" | "node" | "setViewportCamera" | "sceneCamera" | "retainViewport" | "setViewportOwned" | "setDetachEpoch" | "lastDispatchedWorldCameraRef" | "activeUtility" | "interactionDomainId">) {
+export function useMeshesRefState({ instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, activeUtility, interactionDomainId }: Pick<ReturnType<typeof useAttractionsState>, "instancesRef" | "instances" | "meshes" | "vortices" | "references" | "selection" | "lod" | "interaction" | "windowInstanceId" | "marqueePath" | "marqueeModifiers" | "persistentSelectionMode" | "onAction" | "node" | "setViewportCamera" | "cameraState" | "sceneCamera" | "retainViewport" | "setViewportOwned" | "setDetachEpoch" | "lastDispatchedWorldCameraRef" | "activeUtility" | "interactionDomainId">) {
   instancesRef.current = instances;
   const meshesRef = useRef(meshes);
   meshesRef.current = meshes;
@@ -122,6 +124,21 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
     [retainViewport, sceneCamera],
   );
 
+  const latestWorldCameraRef = useRef<WorldCameraState | null>(null);
+  const signsShell = useShellScopeOptional();
+  const signsRoot = signsShell?.rootRef ?? latestWorldCameraRef;
+  const reportCamera = (): void => {
+    if (selection.interactive === false) return;
+    lastDispatchedWorldCameraRef.current = cameraState;
+    retainViewport({ lastDispatchedCamera: cameraState });
+    void onAction({ controllerId: node.controllerId, action: "setCamera", args: worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState), provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
+  };
+  const reportFirstCamera = useRef(reportCamera);
+  useViewSignsV1(signsRoot, reportCamera);
+  useEffect(() => {
+    if (documentActivityForRootV1(signsRoot).openingStateV1.active()) reportFirstCamera.current();
+  }, [signsRoot]);
+
   const cameraSync = useContext(World3dCameraSyncContext);
   const sendWorldCameraRef = useRef<(state: WorldCameraState) => unknown>(() => undefined);
   sendWorldCameraRef.current = (state) => {
@@ -131,7 +148,6 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
     return dispatchSettled("setCamera", worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, state));
   };
   const singleFlightWorldCamera = useMemo(() => createCoalescingActionDispatcher<WorldCameraState>((state) => sendWorldCameraRef.current(state)), []);
-  const latestWorldCameraRef = useRef<WorldCameraState | null>(null);
   const cameraCommit = useMemo(() => createCameraCommitV1((urgent) => {
     const state = latestWorldCameraRef.current;
     if (!state) return;

@@ -15,16 +15,13 @@ pub mod camera;
 pub mod chrome;
 #[path = "💬️engagement/🦀️.rs"]
 pub mod engagement;
-#[path = "📄️document/🦀️.rs"]
-pub mod document;
-#[path = "📤️media/🦀️.rs"]
-pub mod media;
+pub use media::document;
+pub use semio_s_artifact_lowpoly_lowpoly_commands_media as media;
 #[path = "🗑️object/🦀️.rs"]
 pub mod object;
 #[path = "🔷️mesh-edit/🦀️.rs"]
 pub mod mesh_edit;
-#[path = "🖌️paint/🦀️.rs"]
-pub mod paint;
+pub use semio_s_artifact_lowpoly_lowpoly_commands_paint as paint;
 #[path = "✏️patch-object/🦀️.rs"]
 pub mod patch_object;
 #[path = "🗂️selection/🦀️.rs"]
@@ -33,8 +30,7 @@ pub mod selection;
 pub mod operation;
 #[path = "🌞️sun/🦀️.rs"]
 pub mod sun;
-#[path = "🧲️transform/🦀️.rs"]
-pub mod transform;
+pub use semio_s_artifact_lowpoly_lowpoly_commands_transform as transform;
 #[path = "🧰️utility/🦀️.rs"]
 pub mod utility;
 #[path = "🧵️uv/🦀️.rs"]

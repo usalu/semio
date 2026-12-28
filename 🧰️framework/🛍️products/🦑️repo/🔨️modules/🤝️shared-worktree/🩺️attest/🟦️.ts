@@ -848,13 +848,23 @@ async function readPublishedFleetRecordsV1(storeRoot:string,signal?:AbortSignal)
 
 /** 🚦️ Reads only the published fleet evidence needed to exclude manifest-diverged workers. */
 export async function fleetManifestDivergedOriginsV1(storeRoot:string,now:number=Date.now(),signal?:AbortSignal):Promise<ReadonlySet<string>>{
- const {origins,attestations,retirements}=await readPublishedFleetRecordsV1(storeRoot,signal);
- const peers=Object.values(attestations).filter(item=>item.sync&&recentAt(now,item.wallMs)&&retirements[item.originId]?.retired!==true);
+ signal?.throwIfAborted();
+ const origins=await listOriginsV1(storeRoot);
+ const rows=await mapBoundedV1(origins,schema.definitions.ViewReadPolicy.const.parallelOrigins,async origin=>[origin,await readAttestationV1(storeRoot,origin,signal)] as const);
+ signal?.throwIfAborted();
+ const attestations=Object.fromEntries(rows.filter((row):row is readonly [string,FleetAttestationV1]=>row[1]!==undefined));
+ const peers=Object.values(attestations).filter(item=>item.sync&&recentAt(now,item.wallMs));
  const possibleHolding=peers.some(item=>(item.driftAudit?.holding??0)>0);
  const headed=peers.filter(item=>item.manifestDigest!==undefined&&item.manifestHeads!==undefined);
  const possibleMismatch=headed.some(item=>headAuthorityV1.origins.includes(item.originId))&&new Set(headed.map(item=>item.manifestHeads)).size>1;
  if(!possibleHolding&&!possibleMismatch)return new Set();
- const report=await judgePublishedFleetV1(storeRoot,now,origins,attestations,retirements,false,signal);
+ const [records,heads]=await Promise.all([
+  mapBoundedV1(origins,schema.definitions.ViewReadPolicy.const.parallelOrigins,async origin=>[origin,await readRetirementV1(storeRoot,origin,signal)] as const),
+  readPublishedHeadsV1(storeRoot,origins,signal),
+ ]);
+ signal?.throwIfAborted();
+ const retirements=Object.fromEntries(records.filter((row):row is readonly [string,RetirementV1]=>row[1]!==undefined));
+ const report=await judgePublishedFleetV1(storeRoot,now,origins,attestations,retirements,false,signal,heads);
  return new Set(report.rows.filter(row=>row.verdict==="diverged"&&row.differs.includes("manifestHeads")).map(row=>row.originId));
 }
 

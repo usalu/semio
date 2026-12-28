@@ -67,6 +67,12 @@ export function readyBlockerFallbackRequestV1(origin:string,fallback:Readonly<{d
  return {agent:policy.agent,summary:fill(policy.texts.fallback.summary,{cause:readyBlockerSummaryV1(fallback.reason,"sealed-fallback")}),detail:[fallback.en,fallback.de,`snapshot ${fallback.digest}, crashes ${fallback.crashes}, exit ${fallback.exit??"-"}`,fallback.reason].join("\n"),category:policy.category,severity:policy.severities.degraded,area:policy.area,suggestion:{summary:suggestion,kind:policy.suggestionKind,scope:policy.scope},evidence:[record]};
 }
 
+/** 🔖️ Whether a degraded readiness is reported: a held stage files nothing, and a failure files once, only when it is newer than the last one this worker reported for its stage. `reported` (kept with the local readiness state, so a role restart does not repeat a report) is returned with the failure marked, else `null`.
+ * @see ./🧪️vectors.json */
+export function readyDegradedReportV1(input:Readonly<{stage:string;atMs:number;held:boolean;reported?:Readonly<Record<string,number>>}>):Readonly<Record<string,number>>|null{
+ return input.held||input.atMs<=(input.reported?.[input.stage]??-Infinity)?null:Object.freeze({...input.reported,[input.stage]:input.atMs});
+}
+
 /** 📣️ A reporter that submits each distinct fault and severity once per epoch (the reporter's lifetime), deferred through `schedule`, and only says a failure of its own. */
 export function createReadyBlockerReporterV1(ports:ReadyBlockerPortsV1):(occurrence:ReadyBlockerOccurrenceV1)=>void{
  const reported=new Set<string>();

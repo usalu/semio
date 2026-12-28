@@ -1,3 +1,4 @@
+import { actionStageKey } from "../../🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts";
 /** 🗃 Shell store reducer and generic Shell peer interaction. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -320,13 +321,13 @@ describe("shell store reducer", () => {
     expect(shellReducer(expanded, { type: "SET_ACTION_PANE_EXPANDED", windowId: "w1", value: "extrude" }).actionPane).toBe(expanded.actionPane);
 
     const staged = shellReducer(expanded, { type: "STAGE_ACTION_ARG", windowId: "w1", actionId: "extrude", argId: "depth", value: 3 });
-    expect(staged.actionPane.stagedArgsByKey).toEqual({ "w1:extrude": { depth: 3 } });
+    expect(staged.actionPane.stagedArgsByKey).toEqual({ [actionStageKey("w1", "extrude")]: { depth: 3 } });
     const stagedMore = shellReducer(staged, { type: "STAGE_ACTION_ARG", windowId: "w1", actionId: "extrude", argId: "segments", value: 2 });
-    expect(stagedMore.actionPane.stagedArgsByKey["w1:extrude"]).toEqual({ depth: 3, segments: 2 });
+    expect(stagedMore.actionPane.stagedArgsByKey[actionStageKey("w1", "extrude")]).toEqual({ depth: 3, segments: 2 });
     expect(shellReducer(stagedMore, { type: "STAGE_ACTION_ARG", windowId: "w1", actionId: "extrude", argId: "depth", value: 3 }).actionPane).toBe(stagedMore.actionPane);
 
     const reset = shellReducer(stagedMore, { type: "RESET_ACTION_ARGS", windowId: "w1", actionId: "extrude" });
-    expect(reset.actionPane.stagedArgsByKey["w1:extrude"]).toBeUndefined();
+    expect(reset.actionPane.stagedArgsByKey[actionStageKey("w1", "extrude")]).toBeUndefined();
     expect(reset.actionPane.expandedByWindowId["w1"]).toBe("extrude");
     expect(shellReducer(reset, { type: "RESET_ACTION_ARGS", windowId: "w1", actionId: "extrude" }).actionPane).toBe(reset.actionPane);
 
@@ -687,7 +688,7 @@ describe("Shell peer interaction (generic, app-agnostic)", () => {
     state = shellReducer(state, { type: "STAGE_ACTION_ARG", windowId: "plain::sub", actionId: "go", argId: "x", value: 1 });
     const retired = shellReducer(state, { type: "WINDOWS_RETIRED", windowIds: ["plain"], programIds: ["a"] });
     expect(Object.keys(retired.actionPane.activeUtilityByWindowId).sort()).toEqual(["b::w", "b::w2", "plain-2"]);
-    expect(Object.keys(retired.actionPane.stagedArgsByKey)).toEqual(["plain::sub:go"]);
+    expect(Object.keys(retired.actionPane.stagedArgsByKey)).toEqual([actionStageKey("plain::sub", "go")]);
     expect(shellReducer(retired, { type: "WINDOWS_RETIRED", windowIds: ["plain"], programIds: ["a"] })).toBe(retired);
   });
 

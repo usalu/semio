@@ -16,3 +16,12 @@ test("issued original batch conserves work independently from physical metadata"
  const law=await Bun.file(new URL("../📦️batch/🧪️tests/🧫️fixtures/🔣️.json",import.meta.url)).json(),schema=await Bun.file(new URL("../📦️batch/🧬️schema/📥️input.json",import.meta.url)).json();expect(new Ajv({strict:true}).compile(schema)({input:law.input,envelopes:law.envelopes})).toBe(true);
  const db=new Database(":memory:");try{db.run("CREATE TABLE work(seq INTEGER PRIMARY KEY,spent INTEGER,metadata INTEGER)");for(let seq=0;seq<law.envelopes;seq++){db.run("INSERT INTO work VALUES(?,?,?)",seq,law.workSpent[seq],law.spent[seq].copiedItems);const remaining=db.query("SELECT ?-sum(spent) AS fuel FROM work WHERE seq<=?").get(law.input.work.fuel,seq)as{fuel:number};expect(remaining.fuel).toBe(law.activeRemainingFuel[seq]);}expect(db.query("SELECT sum(spent) AS work,sum(metadata) AS metadata FROM work").get()).toEqual({work:3,metadata:1});expect(law.input.work.fuel-law.workSpent.reduce((sum:number,value:number)=>sum+value,0)).toBe(law.remainingFuel);}finally{db.close()}
 });
+test("one reactor call is lent a bounded part of the stock, while the work ledger keeps all that is left",async()=>{
+ const {originalContextBudgetWit,originalOperationWorkerSource}=await import("../🟦️.ts");
+ const grant={maximumItems:1,maximumCopyBytes:1,maximumCapacityBytes:1,maximumReleaseBytes:1,maximumDepth:1};
+ const turn=(fuel:number)=>({input:{operation:1n,generation:1n,epoch:1n,grant},fuel,budgetFuel:fuel,deadlineUs:1n,cancelled:false});
+ const lent=originalContextBudgetWit(turn(2**40));
+ expect([lent.fuel,lent.input.work.fuel]).toEqual([1_000_000n,2n**40n]);
+ expect(originalContextBudgetWit(turn(700)).fuel).toBe(700n);
+ expect(originalOperationWorkerSource()).toContain("const ORIGINAL_TURN_LOAN_FUEL=1000000;");
+});

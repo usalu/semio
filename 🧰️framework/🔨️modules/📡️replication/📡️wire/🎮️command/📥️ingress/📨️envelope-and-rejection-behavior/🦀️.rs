@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "🎟️single-batch/🦀️.rs"]
+mod single_batch;
+
 //#region 🔖️PagedCommandIngress
 impl CommandEnvelopeSet {
     pub fn try_new() -> Result<Self, semio_framework_diagnostic::Fault> {
@@ -17,11 +20,11 @@ impl CommandEnvelopeSet {
             return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-cap"), "command batch exceeds its exact 64-item authority"), command));
         }
         let pages = match self.pages.checked_add(command.command.page_len()) {
-            Some(pages) if pages <= COMMAND_MAXIMUM_PAGES => pages,
+            Some(pages) if pages <= command_maximum_pages(command.command.kind) => pages,
             _ => return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-page-cap"), "command batch exceeds its aggregate page authority"), command)),
         };
         let bytes = match self.bytes.checked_add(command.command.byte_len()) {
-            Some(bytes) if bytes <= COMMAND_MAXIMUM_BYTES => bytes,
+            Some(bytes) if bytes <= command_maximum_bytes(command.command.kind) => bytes,
             _ => return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-byte-cap"), "command batch exceeds its aggregate assembled-byte authority"), command)),
         };
         if self.page_storage.try_reserve_exact(command.command.page_len()).is_err() {

@@ -1,0 +1,7 @@
+# BIM GIS source admission
+
+The ninth release reported a missing GIS lifetime import while admitting OS-dev. The immutable `repo-2` snapshot includes the scoped release-source generator, but the coordinator found that resident host PID 5483 had loaded implementation payload 9a3352ed6a50, promoted at 16:37; the generator and source-scope implementation were first included in payload 1776fa4088e6 at 17:57. The live utility pointer is newer than the running host identity. This is evidence that the source snapshot and executing graph implementation were not the same revision.
+
+Host log `host-0620f8385b1e.log` identifies OS-dev owner-farm refusal of the GIS compile import, but does not identify a current scoped source edge. No GIS source or graph policy was changed. A safe current implementation promotion and fresh admission are needed to determine whether any current-scope edge remains.
+
+- Implemented the missing shared browser document-exit helper used by GIS. The neutral JSDOM cases verify back-forward cache preservation, listener removal, and cleanup before reentrant disposal. The fixture reproduced the missing import in `20261226T183751894Z-98542-cvpf30`, then all three cases passed in `20261226T183817086Z-5192-odzyji`. The actual GIS entry linker checked 2,038 modules with zero missing paths or exports in `20261226T183837754Z-10314-z4tl30`. The resident graph implementation identity fix is still in progress.

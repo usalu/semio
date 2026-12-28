@@ -2,7 +2,7 @@
 
 import { decodePackValue } from "../../🎁️packs/🟦️.ts";
 import type { AppFrameValue, DocumentArchiveLoadStatus, DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
-import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1, archiveStallWatchV1, ARCHIVE_STALL_PATIENCE_MS_V1 } from "../🗃️archive-load-host/🟦️.ts";
+import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1, archiveStallWatchV1, ARCHIVE_STALL_PATIENCE_MS_V1, DocumentArchiveStalledError } from "../🗃️archive-load-host/🟦️.ts";
 import type { DocumentPackCache } from "../📦️document-pack-cache/🟦️.ts";
 import { channelLabel, throwOnFault } from "../🧯️reply-faults/🟦️.ts";
 import { decodeFaultFromWire, faultDisplayMessage } from "../📋️report-decoders/🟦️.ts";
@@ -98,7 +98,10 @@ export class ArchiveTransfer {
         throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(step.outcome.fault, decodePackValue)}`, decodeFaultFromWire(step.outcome.fault, decodePackValue));
       }
       const seq = step.seq;
-      const replyFrames = await watch.bound(this.ledger.send(step.command));
+      const replyFrames = await watch.bound(this.ledger.send(step.command)).catch((failure: unknown) => {
+        if (failure instanceof DocumentArchiveStalledError) void this.release(host).catch(() => {});
+        throw failure;
+      });
       const frame = documentArchiveLoadReplyV1(replyFrames, seq);
       const answer: DocumentArchiveLoadAnswer = frame ? host.answer(seq, frame) : { kind: "unanswered" };
       if (answer.kind === "refused") throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(answer.fault, decodePackValue)}`, decodeFaultFromWire(answer.fault, decodePackValue));
@@ -111,12 +114,26 @@ export class ArchiveTransfer {
       try {
         watch.observe(answer.status);
       } catch (stalled) {
-        host.requestCancel();
-        const cancel = host.step(() => this.ledger.nextSeq());
-        if (cancel.kind !== "finished") void this.ledger.send(cancel.command).catch(() => {});
+        void this.release(host).catch(() => {});
         throw stalled;
       }
       if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1(advanced);
+    }
+  }
+
+  /** 🧹️ Drives a given-up operation on to its acknowledged end, so that the program releases its load slot: cancel, poll to the
+   * terminal status, acknowledge. Nobody waits for it, and it ends when the program refuses, stays silent or stands still. */
+  private async release(host: DocumentArchiveLoadHost): Promise<void> {
+    host.requestCancel();
+    const watch = archiveStallWatchV1(ARCHIVE_STALL_PATIENCE_MS_V1);
+    for (;;) {
+      const step = host.step(() => this.ledger.nextSeq());
+      if (step.kind === "finished") return;
+      const frame = documentArchiveLoadReplyV1(await watch.bound(this.ledger.send(step.command)), step.seq);
+      const answer: DocumentArchiveLoadAnswer = frame ? host.answer(step.seq, frame) : { kind: "unanswered" };
+      if (answer.kind !== "status") return;
+      watch.observe(answer.status);
+      await nextArchivePollTurnV1(false);
     }
   }
 

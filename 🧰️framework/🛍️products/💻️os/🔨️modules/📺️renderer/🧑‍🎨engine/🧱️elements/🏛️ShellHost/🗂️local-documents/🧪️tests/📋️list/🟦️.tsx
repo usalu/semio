@@ -118,7 +118,7 @@ it("takes the document chords from a text field that keeps every other key, and 
       event.preventDefault();
       event.stopPropagation();
       run((event.target as HTMLInputElement).value);
-    }, [], "reserved");
+    }, "reserved");
     return <input aria-label="field" onKeyDown={(event) => event.stopPropagation()} />;
   };
   const view = render(<Shell />, { container: root });

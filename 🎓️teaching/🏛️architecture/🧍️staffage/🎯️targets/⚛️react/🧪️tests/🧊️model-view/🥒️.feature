@@ -8,6 +8,19 @@ Feature: The interactive 3D model of a staffage figure
     When the model is built
     Then it holds exactly the seven views as variants and the view and the camera never build it again, but scale, pose or clip and analytic settings do
     And the seven pictures differ and a coarser scale tessellates coarser
+  Scenario: Prepare only the selected scale
+    Given a figure with authored models at several scales
+    When the model opens at one selected scale
+    Then only that scale is prepared at its usual quality with all representations
+    And changing scale prepares the new scale while preserving camera rotation and reuses an already prepared scale
+    And model exports still carry all authored scales
+  Scenario: Prepare only the selected representation mode
+    Given a figure with authored graphic, thermal and structural modes
+    When the interactive model opens in a graphic representation
+    Then it builds only the graphic scene without thermal or structural analysis
+    And changing modes prepares or reuses the requested scene without changing the camera
+    And each selected scene matches the same scene in the full model
+    And composed playground documents and exports retain all modes by default
   Scenario: The air flow is shown once
     Given the thermal model of the stage with any air flow layers on or off
     Then the model is built without flow geometry, has no flow or emitter node or material, and the layers never rebuild it: the stage animates the flow itself

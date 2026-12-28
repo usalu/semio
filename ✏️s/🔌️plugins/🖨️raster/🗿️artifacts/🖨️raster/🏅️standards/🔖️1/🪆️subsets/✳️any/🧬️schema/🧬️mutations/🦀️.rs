@@ -35,6 +35,7 @@ use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_parameter;
 use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke;
 use semio_s_artifact_raster_raster_mutations_pixels::fill_region;
+use semio_s_artifact_raster_raster_mutations_pixels::erase_similar;
 use semio_s_artifact_raster_raster_mutations_pixels::apply_filter;
 use semio_s_artifact_raster_raster_mutations_pixels::transform_image;
 use semio_s_artifact_raster_raster_mutations_pixels::fill_selection;
@@ -42,11 +43,13 @@ use semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region;
 use semio_s_artifact_raster_raster_mutations_pixels::gradient_fill;
 use semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke;
 use semio_s_artifact_raster_raster_mutations_pixels::change_layer_content;
+use semio_s_artifact_raster_raster_mutations_pixels::change_layer_style;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas;
 pub use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::ChangeCanvas;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_guides;
 pub use semio_s_artifact_raster_raster_mutations_layer_props::change_guides::ChangeGuides;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping;
+use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_alpha_locked;
 //#endregion 🔖️Leaves
 
 //#region 🔖️Mutations
@@ -56,7 +59,7 @@ use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping;
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "mutation", rename_all = "camelCase")]
-#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff, sync_bounded(PaintStroke, FillRegion, ApplyFilter, FillSelection, GradientFill, RetouchStroke))]
+#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff, sync_bounded(PaintStroke, FillRegion, ApplyFilter, FillSelection, GradientFill, RetouchStroke, EraseSimilar))]
 pub enum RasterMutation {
     CreateLayer(create_layer::CreateLayer),
     DeleteLayer(delete_layer::DeleteLayer),
@@ -88,6 +91,9 @@ pub enum RasterMutation {
     ChangeGuides(change_guides::ChangeGuides),
     ChangeLayerClipping(change_layer_clipping::ChangeLayerClipping),
     ChangeLayerContent(change_layer_content::ChangeLayerContent),
+    EraseSimilar(erase_similar::EraseSimilar),
+    ChangeLayerStyle(change_layer_style::ChangeLayerStyle),
+    ChangeLayerAlphaLocked(change_layer_alpha_locked::ChangeLayerAlphaLocked),
 }
 
 /// 🧯️ Closes scratch mutation owners at a synchronous store boundary.
@@ -96,7 +102,7 @@ pub fn retire_raster_mutation(mutation: RasterMutation) {
         RasterMutation::CreateLayer(value) => semio_s_artifact_raster_raster_model::retire_raster_layer(*value.layer),
         mutation @ (RasterMutation::AddLayerAsset(_) | RasterMutation::ApplyFilter(_) |
             RasterMutation::FillRegion(_) | RasterMutation::FillSelection(_) | RasterMutation::PaintStroke(_) |
-            RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) | RasterMutation::ChangeLayerContent(_)) => {
+            RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) | RasterMutation::ChangeLayerContent(_) | RasterMutation::EraseSimilar(_) | RasterMutation::ChangeLayerStyle(_)) => {
             semio_s_artifact_raster_raster_model::retire_raster_value_cold(mutation)
                 .expect("retire original Raster mutation payload");
         }

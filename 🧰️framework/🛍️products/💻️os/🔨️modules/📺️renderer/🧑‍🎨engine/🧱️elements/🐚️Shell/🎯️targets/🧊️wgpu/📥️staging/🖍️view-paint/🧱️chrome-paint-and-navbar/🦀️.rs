@@ -53,7 +53,7 @@ pub enum RetainedChromeGroupStep {
 }
 
 pub fn floating_panel_width(width: f32, body: Rect, theme: &Theme) -> f32 {
-    width.clamp(theme.panel_min_width, floating_panel_max_width(body, theme))
+    width.clamp(theme.panel_min_width, floating_panel_max_width(body, theme)).min(body.w.max(0.0))
 }
 
 /// 🧭️ Top-to-bottom order the anchors of one column band themselves in — the row order React's
@@ -219,22 +219,21 @@ pub fn surface_overlay_row_box(theme: &Theme, bounds: Rect) -> Rect {
 /// a fault, not a slow frame.
 pub const WORLD_PROJECTION_PANE_PAINT_OPPORTUNITIES: usize = 4096;
 
-/// 📐️ The box one pane overlay chip occupies inside a window body — React's `anchorPositionStyle`
-/// (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx:6864`) on this target's own token: a corner anchor insets
-/// `--spacing-single` (`PANEL_INSET_UI_SPACING`, the same 1 × ui-spacing `theme.panel_inset` carries)
-/// on BOTH its edges, a middle anchor centres on that axis. One chip per anchor, so a band is one box.
+/// 📐️ Anchor each chip to the same window edge as its pane body.
 pub fn window_pane_chip_rect(theme: &Theme, body: Rect, anchor: PanelAnchor, width: f32) -> Rect {
+    let width = width.clamp(0.0, body.w.max(0.0));
+    let height = theme.control_height.min(body.h.max(0.0) * 0.5);
     let x = match anchor.horizontal() {
-        "left" => body.x + theme.panel_inset,
-        "right" => body.x + body.w - theme.panel_inset - width,
+        "left" => body.x,
+        "right" => body.x + (body.w - width),
         _ => body.x + (body.w - width) * 0.5,
     };
     let y = match anchor.vertical() {
-        "top" => body.y + theme.panel_inset,
-        "bottom" => body.y + body.h - theme.panel_inset - theme.control_height,
-        _ => body.y + (body.h - theme.control_height) * 0.5,
+        "top" => body.y,
+        "bottom" => body.y + (body.h - height),
+        _ => body.y + (body.h - height) * 0.5,
     };
-    Rect::new(x, y, width, theme.control_height)
+    Rect::new(x, y, width, height)
 }
 //#endregion 🪟️WindowPaneChrome
 //#endregion ActionPanelAndUtilities

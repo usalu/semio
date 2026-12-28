@@ -1,5 +1,6 @@
 /** 🧩️ Browser journeys for the example gallery, primitive parameters, object transforms, gumball modes, clipboard and grouping, painting in 3D, colour and texture controls, PNG import, viewer mode, phone, keyboard and latency. */
 import assert from "node:assert/strict";
+import { assertSuccessfulImport } from "../import-notices.ts";
 import { createHash } from "node:crypto";
 import type { Instance, Journey, Kit, Seat, Vector } from "../lowpoly-journeys.ts";
 
@@ -364,19 +365,47 @@ export default (kit: Kit): Record<string, Journey> => {
     await shot(seat, "texture-size");
   };
 
-  const pngImport: Journey = async seat => {
+  const pngImport = (staged: boolean): Journey => async seat => {
     await boot(seat);
-    const png = await seat.scratch.evaluate(async () => {
-      const canvas = new OffscreenCanvas(64, 64), context = canvas.getContext("2d")!;
+    const png = Buffer.from(await seat.scratch.evaluate(async staged => {
+      const side = staged ? 256 : 64;
+      const canvas = new OffscreenCanvas(side, side);
+      const context = canvas.getContext("2d")!;
       context.fillStyle = "#00ff00";
-      context.fillRect(0, 0, 64, 64);
-      return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
-    });
-    seat.picker = { name: "green.png", bytes: Buffer.from(png) };
-    await timed(seat, "png import", () => command(seat, "loadPaintTextureRequest"), () => until("green texels", () => hasColour(seat, [0, 255, 0])));
+      context.fillRect(0, 0, side, side);
+      if (staged) {
+        const half = side / 2;
+        context.fillStyle = "#ff00ff";
+        context.fillRect(half, 0, half, half);
+        const noise = context.createImageData(side, half);
+        let seed = 0x2468ace1;
+        for (let at = 0; at < noise.data.length; at += 4) {
+          seed ^= seed << 13;
+          seed ^= seed >>> 17;
+          seed ^= seed << 5;
+          noise.data.set([seed & 255, (seed >>> 8) & 255, (seed >>> 16) & 255, 255], at);
+        }
+        context.putImageData(noise, 0, half);
+      }
+      const blob = await canvas.convertToBlob({ type: "image/png" });
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    }, staged));
+    if (staged) {
+      assert(Math.ceil(png.length / 3) * 4 > 65_536, "the encoded fixture must cross the ordinary command limit");
+      assert(png.length <= 8 * 1024 * 1024, "the fixture must fit the file picker");
+    }
+    const before = await scene(seat);
+    const layer = staged ? "green-grid" : "green";
+    seat.picker = { name: `${layer}.png`, bytes: png };
+    await assertSuccessfulImport(seat.page, () => timed(seat, staged ? "staged PNG import" : "PNG import", () => command(seat, "loadPaintTextureRequest"), () => until("the imported texels", async () =>
+      textures(await scene(seat)) !== textures(before) && await hasColour(seat, [0, 255, 0]) && (!staged || await hasColour(seat, [255, 0, 255])),
+    )));
     assert.equal(seat.picker, null, "the file picker never opened");
+    assert.equal(geometry(await scene(seat)), geometry(before), "importing a paint layer changed geometry");
+    await panel(seat, "layers", node("lowpoly-layer:0"));
+    await seat.page.getByText(layer, { exact: true }).first().waitFor({ timeout: 30_000 });
     await closePanels(seat);
-    await shot(seat, "png-import");
+    await shot(seat, staged ? "png-import-staged" : "png-import");
   };
 
   const viewer: Journey = async seat => {
@@ -496,7 +525,8 @@ export default (kit: Kit): Record<string, Journey> => {
     "colour-picker": colourPicker,
     "colour-palette": palette,
     "texture-size": textureSize,
-    "png-import": pngImport,
+    "png-import": pngImport(false),
+    "png-import-staged": pngImport(true),
     viewer,
     "phone-touch": phone,
     "latency-select": latencySelect,

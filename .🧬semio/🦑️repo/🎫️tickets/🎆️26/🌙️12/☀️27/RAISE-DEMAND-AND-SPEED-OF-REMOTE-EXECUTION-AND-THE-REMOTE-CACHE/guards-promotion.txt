@@ -1,0 +1,76 @@
+query exit 0 19:18:52
+== 19:21:31
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:24:16
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:04 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:24:32
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:25:45
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:28 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:26:03
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:26:37
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:26:33 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:21:30 holds 8
+== 19:27:13
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:04 holds 8
+== 19:27:31
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+== 19:28:24
+ok  ⌨️command/💾️cache/🟦️.ts 19:28:11 holds 8
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+== 19:29:04
+ok  ⌨️command/💾️cache/🟦️.ts 19:28:42 holds 8
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+== 19:29:21
+ok  ⌨️command/💾️cache/🟦️.ts 19:28:42 holds 8
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🧰️utility/🟦️.ts 19:29:19 holds 8
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+== 19:29:55
+ok  ⌨️command/💾️cache/🟦️.ts 19:28:42 holds 8
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🧰️utility/🟦️.ts 19:29:19 holds 8
+ok  ⌨️command/💾️cache/📋️ledger/🟦️.ts 19:29:52 holds 9
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+== 19:30:12
+ok  ⌨️command/💾️cache/🟦️.ts 19:28:42 holds 8
+ok  ⌨️command/📦️dependencies/🟦️.ts 19:27:04 holds 8
+ok  ⌨️command/⚙️runtime/🟦️.ts 19:24:30 holds 8
+ok  ⌨️command/🧰️utility/🟦️.ts 19:29:19 holds 8
+ok  ⌨️command/💾️cache/📋️ledger/🟦️.ts 19:29:52 holds 9
+ok  ⌨️command/🔎️graph-query/🚪️current/🟦️.ts 19:25:49 holds 8
+ok  ⌨️command/🩺️preflight/🟦️.ts 19:26:57 holds 8
+ok  ⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts 19:27:22 holds 8
+ok  ⌨️command/🏃️task/🟦️.ts 19:30:00 holds 8
+all promoted 19:30:12

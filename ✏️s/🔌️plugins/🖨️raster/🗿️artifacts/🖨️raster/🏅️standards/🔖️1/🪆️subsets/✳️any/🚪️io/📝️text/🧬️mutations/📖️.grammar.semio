@@ -17,7 +17,7 @@ mutation = create-layer / delete-layer / ungroup-layer / reorder-layers / rename
      / fill-selection
      / write-pixel-region
      / gradient-fill
-     / retouch-stroke / change-canvas / change-guides / change-layer-clipping / change-layer-content
+     / retouch-stroke / change-canvas / change-guides / change-layer-clipping / change-layer-content / erase-similar / change-layer-style / change-layer-alpha-locked
 
 create-layer = "create-layer" SP index SP layer SP ("parent=" id)?
 delete-layer = "delete-layer" SP "id=" id
@@ -68,8 +68,11 @@ expected-mask-block = "expected" "{" "enabled=" bool SP "linked=" bool SP "inver
 change-layer-adjustment-parameter = "change-layer-adjustment-parameter" SP "id=" id SP text SP ("expected=" literal)? SP ("value=" literal)?
 
 change-layer-locked = "change-layer-locked" "id" "=" value "expected" "=" BOOL "locked" "=" BOOL
+erase-similar = "erase-similar" SP "id=" id SP text SP number SP number SP number SP BOOL SP ("selection=" selection-spans)?
 change-layer-clipping = "change-layer-clipping" "id" "=" value "clipping" "=" BOOL
 change-layer-content = "change-layer-content" SP "id=" id SP id? SP "content" "{" (SP literal)* SP "}" SP "pixels" "{" (SP literal)* SP "}" (SP "transform" "{" (SP literal)* SP "}")?
+change-layer-style = "change-layer-style" SP "id=" id (SP "style" "{" (SP literal)* SP "}")?
+change-layer-alpha-locked = "change-layer-alpha-locked" "id" "=" value "alpha-locked" "=" BOOL
 change-canvas = "change-canvas" SP "expected" "{" (SP literal)* SP "}" SP "canvas" "{" (SP literal)* SP "}"
 change-guides = "change-guides" SP "expected" "=" "[" (literal)* "]" SP "guides" "=" "[" (literal)* "]"
 
@@ -81,7 +84,7 @@ expected-transform-block = "expected" "{" "x=" number SP "y=" number SP "a=" num
 # the steps of the 1/64 pixel grid from the point before (the first from the origin), the optional selection runs as
 # ordered selection-span records, and for a part of a longer stroke the asset keeping the original image and whether
 # this part keeps it.
-paint-stroke = "paint-stroke" SP "id=" id SP text SP text SP number SP number SP number SP numbers SP numbers SP numbers SP ("selection=" selection-spans)? (SP "original=" text)? (SP "opens=" bool)?
+paint-stroke = "paint-stroke" SP "id=" id SP text SP text SP number SP number SP number SP numbers SP numbers SP numbers SP ("selection=" selection-spans)? (SP "original=" text)? (SP "opens=" bool)? (SP "pressures=" numbers)? (SP "pressure-size=" bool)? (SP "pressure-opacity=" bool)?
 fill-region = "fill-region" SP "id=" id SP text SP number SP number SP number SP numbers SP ("selection=" selection-spans)?
 # One image filter on the layer's pixels: the filter name, its parameters, the optional selection runs.
 apply-filter = "apply-filter" SP "id=" id SP text SP "params=" literal SP ("selection=" selection-spans)?

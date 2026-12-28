@@ -1,0 +1,47 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-office/native-codecs/v1",
+  "plugin_id": "stdio-office",
+  "package_id": "semio:stdio-office",
+  "receipts": [
+    {
+      "artifact": "csv",
+      "factory_id": "stdio.native.csv.v1",
+      "artifact_kind": "s.stdio.csv",
+      "artifact_schema": "stdio.csv",
+      "extension": "csv",
+      "pack_schema_hash": "a5b7db2820045d52235b1443d8f75fd4fb1dc1029408e501d2132ae7e7912623",
+      "runtime_capability_id": "s.stdio.csv.standard.rfc4180.codec.codec-stdio-csv-extension-csv.v1",
+      "descriptor_codec_id": "s.stdio.csv.standard.rfc4180.codec.native-document.v1",
+      "protocol_source_sha256": "727db1f2208f12f119c7066ecb2a499f79ad1701420b11ab69ed942aab941b13",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "tsv",
+      "factory_id": "stdio.native.tsv.v1",
+      "artifact_kind": "s.stdio.tsv",
+      "artifact_schema": "stdio.tsv",
+      "extension": "tsv",
+      "pack_schema_hash": "3fedd28ec78d3577df922b3bddf0d4c11fc82e796e4e8d08fd2206377beaaa65",
+      "runtime_capability_id": "s.stdio.tsv.standard.iana.codec.codec-stdio-tsv-extension-tsv.v1",
+      "descriptor_codec_id": "s.stdio.tsv.standard.iana.codec.native-document.v1",
+      "protocol_source_sha256": "7692b1e4f162744e632330a42270ac6f89ac6fe0438f4961cb265bdcb81266e7",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "xlsx",
+      "factory_id": "stdio.native.xlsx.v1",
+      "artifact_kind": "s.stdio.xlsx",
+      "artifact_schema": "stdio.xlsx",
+      "extension": "xlsx",
+      "pack_schema_hash": "b81858b598a8d0bdcbcc36b48291e9d3a3f638adf4cac479e5ebce714c9a1a17",
+      "runtime_capability_id": "s.stdio.xlsx.standard.ecma-376.codec.codec-stdio-xlsx-extension-xlsx.v1",
+      "descriptor_codec_id": "s.stdio.xlsx.standard.ecma-376.codec.native-document.v1",
+      "protocol_source_sha256": "b81858b598a8d0bdcbcc36b48291e9d3a3f638adf4cac479e5ebce714c9a1a17",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/📜️artifact-definition.json"
+    }
+  ]
+}

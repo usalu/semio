@@ -1,0 +1,36 @@
+{
+  "rows": [
+    null,
+    "矩形🎨",
+    "other"
+  ],
+  "cases": [
+    {
+      "index": 1,
+      "expected": "矩形🎨",
+      "cancelAfter": null
+    },
+    {
+      "index": 1,
+      "expected": null,
+      "cancelAfter": null,
+      "cancelOnCapacity": true
+    },
+    {
+      "index": 0,
+      "expected": null,
+      "cancelAfter": null
+    },
+    {
+      "index": 3,
+      "expected": null,
+      "cancelAfter": null
+    },
+    {
+      "index": 1,
+      "expected": null,
+      "cancelAfter": null,
+      "staleOnCapacity": true
+    }
+  ]
+}

@@ -343,7 +343,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// action row; a `TreeSection` carries no action row on this renderer, so the pair follows
     /// the form as its own band, keeping React's two ids and their order.
     pub fn build_window_actions_ui(&self, window_id: &str) -> Option<UiNode> {
-        let session = self.docs.session.as_ref()?;
+        let session = self.docs.input_session(Some(window_id), &self.plugins)?;
         let is_de = self.prefs.locale_id == "de";
         let terminology = self.prefs.active_terminology();
         let locale = self.prefs.active_locale();
@@ -428,7 +428,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 .map(|action| {
                     let label = action.label.resolve(terminology, locale).to_string();
                     let staged = action_requires_staged_form(action);
-                    let disabled = utility_gates_window_action(gated, &action.id);
+                    let disabled = utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision());
                     let open = expanded.as_deref() == Some(action.id.as_str());
                     let dispatch = if staged {
                         ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) }
@@ -439,6 +439,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         id: format!("action.{}", action.id),
                         label: Label::data(if staged { format!("{label}…") } else { label }),
                         icon_id: Some(action.icon_id.clone()),
+                        thumbnail: None,
                         presence: UiPresence { state: if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
                         default_open: Some(open),
                         action: (!disabled).then_some(dispatch),
@@ -460,7 +461,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
             children.push(UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None }));
         }
         if let Some(action) = expanded.as_deref().and_then(|id| actions.iter().find(|action| action.id == id)) {
-            let disabled = utility_gates_window_action(gated, &action.id);
+            let disabled = utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision());
             let staged = self.commands.staged_map_for(window_id, &action.id);
             let mut items: Vec<UiTreeItemNode> = Vec::new();
             for arg in &action.args {
@@ -538,7 +539,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 Err(error) => faults.push((surface.clone(), semio_framework::UiRefreshSection::Engagements.body_key().to_string(), error.into())),
             }
             let surface = window_search_surface_id(&window_id);
-            match self.commands.build_window_search_ui(&window_id, &self.prefs, &self.windows).map(|node| panel_ui_scroll_records(&surface, &node)).transpose() {
+            let catalogue = self.docs.input_session(Some(&window_id), &self.plugins).is_some_and(|owner| owner.app.scopes.window_catalogue);
+            let idle_commands = self.windows.window_engagements.get(&window_id)
+                .and_then(|engagement| self.docs.idle_catalogue_search_options(&window_id, engagement, &self.chrome, &self.plugins, &self.prefs));
+            match self.commands.build_window_search_ui(&window_id, &self.prefs, &self.windows, catalogue, idle_commands.as_deref()).map(|node| panel_ui_scroll_records(&surface, &node)).transpose() {
                 Ok(Some(records)) => match self.windows.publish_surface_records(&surface, records) {
                     Ok(document) => {
                         self.docs.window_search_documents.insert(window_id.clone(), document);
@@ -578,19 +582,19 @@ pub fn parse_dock_tab_action_id<'a>(control_id: &'a str, action: &str) -> Option
     Some((parse_path(path_str_value), window_id))
 }
 
-/// 📐️ The Actions pane's box inside a window body — React's `top-left` `anchorPositionStyle` at
-/// the pane inset, [`window_pane_body_width_px`] wide, growing DOWN from under its own chip row.
+/// 📐️ Actions start directly below the leading chip.
 pub fn window_actions_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
-    let top = body.y + theme.panel_inset + theme.control_height + theme.gap_standard;
-    Rect::new(body.x + theme.panel_inset, top, window_pane_body_width_px().min((body.w - theme.panel_inset * 2.0).max(0.0)), height.min((body.y + body.h - theme.panel_inset - top).max(0.0)))
+    PanelAnchor::TopLeft.pane_body_rect(body, theme, window_pane_body_width_px(), height)
 }
 
-/// 📐️ The Search pane's box — React's `top-middle` anchor: centred on the body's own width, the
-/// same 300 px, under its own chip row.
+/// 🔎️ Search is centered beneath its own chip.
 pub fn window_search_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
-    let width = window_pane_body_width_px().min((body.w - theme.panel_inset * 2.0).max(0.0));
-    let top = body.y + theme.panel_inset + theme.control_height + theme.gap_standard;
-    Rect::new(body.x + (body.w - width) * 0.5, top, width, height.min((body.y + body.h - theme.panel_inset - top).max(0.0)))
+    PanelAnchor::TopMiddle.pane_body_rect(body, theme, window_pane_body_width_px(), height)
+}
+
+/// 📍️ Places the running tool input above the bottom window controls.
+pub fn window_interaction_rect(theme: &Theme, body: Rect, height: f32) -> Rect {
+    PanelAnchor::BottomMiddle.pane_body_rect(body, theme, window_pane_body_width_px(), height)
 }
 
 //#endregion 🎬️WindowActionsAndSearchPanes

@@ -1,0 +1,34 @@
+{
+  "current": [
+    {
+      "pluginId": "a",
+      "version": "1.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b",
+          "version": "=1.0.0"
+        }
+      ]
+    },
+    {
+      "pluginId": "b",
+      "version": "1.0.0"
+    }
+  ],
+  "proposed": [
+    {
+      "pluginId": "a",
+      "version": "2.0.0",
+      "dependencies": [
+        {
+          "pluginId": "b",
+          "version": "=2.0.0"
+        }
+      ]
+    },
+    {
+      "pluginId": "b",
+      "version": "2.0.0"
+    }
+  ]
+}

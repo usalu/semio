@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts
+@@ -34,6 +34,7 @@
+   try{picked=await host.showOpenFilePicker({multiple:false,...pickerTypesV1(kinds)});}catch(error){if(cancelled(error))return null;console.warn("[os-shell] the open picker did not open",error);}
+  }
+  if(picked)file=await picked[0]?.getFile();
++ else if(host.document.defaultView?.navigator.userActivation?.isActive===false)throw new Error("browser-file.picker-not-permitted");
+  else file=await new Promise<File|undefined>(resolve=>{
+   const input=host.document.createElement("input");
+   input.type="file";input.accept=kinds.map(kind=>kind.extension).join(",");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🧪️tests/🟦️.ts
+@@ -35,3 +35,9 @@
+   const run = page(fault("AbortError"));
+   expect([await openBrowserFileV1(run.host, [own]), await saveBrowserFileV1(run.host, "a", new Uint8Array([1]), own), run.clicked]).toEqual([null, false, []]);
+ });
++
++test("an upload field is not tried once the person's click no longer permits one: the failure is said instead of nothing", async () => {
++  const { host, clicked } = page(fault("SecurityError")), lapsed = { ...host, document: { ...host.document, createElement: host.document.createElement, defaultView: { navigator: { userActivation: { isActive: false } } } } as unknown as Document };
++  await expect(openBrowserFileV1(lapsed, [own])).rejects.toThrow("picker-not-permitted");
++  expect(clicked).toEqual([]);
++});

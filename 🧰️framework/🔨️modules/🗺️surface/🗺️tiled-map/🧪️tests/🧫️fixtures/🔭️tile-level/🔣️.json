@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "nothing held", "covered": {}, "wanted": 3, "drawn": null },
+    { "name": "zoomed out over leftovers", "covered": { "0": 480000, "5": 12000 }, "wanted": 0, "drawn": 0 },
+    { "name": "zoomed out before the wide tiles arrive", "covered": { "5": 12000 }, "wanted": 0, "drawn": 5 },
+    { "name": "zoomed in, first fine tile", "covered": { "3": 480000, "5": 65536 }, "wanted": 5, "drawn": 3 },
+    { "name": "zoomed in, all fine tiles", "covered": { "3": 480000, "5": 479999.6 }, "wanted": 5, "drawn": 5 },
+    { "name": "finer than asked for", "covered": { "4": 480000, "6": 480000, "7": 480000 }, "wanted": 5, "drawn": 4 },
+    { "name": "only finer levels cover", "covered": { "3": 1000, "6": 480000, "7": 480000 }, "wanted": 5, "drawn": 6 }
+  ]
+}

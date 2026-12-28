@@ -7,6 +7,6 @@ use semio_plugin_instance_construction::OriginalVcsApp;
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The one-app fleet of the raster editor surface, routed by the composition's own fleet enum.
     pub enum RasterEditorApps: PluginApp {
-        RasterEditor(OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>),
+        RasterEditor(OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>),
     }
 }

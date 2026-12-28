@@ -1,0 +1,8 @@
+[
+  {"header":"DATA PERIODS,1,1,Data,Sunday, 1/ 1, 1/ 1","accepted":true},
+  {"header":"DATA PERIODS,0,1,Data,Sunday, 1/ 1, 1/ 1","accepted":false},
+  {"header":"DATA PERIODS,1,1,Data,Sunday, 1/ 1, 1/ 1,extra","accepted":false},
+  {"header":"DATA PERIODS,1073741825,1,Data,Sunday, 1/ 1, 1/ 1","accepted":false,"wrapBits":32},
+  {"header":"DATA PERIODS,4611686018427387905,1,Data,Sunday, 1/ 1, 1/ 1","accepted":false,"wrapBits":64},
+  {"header":"DATA PERIODS,18446744073709551615,1,Data,Sunday, 1/ 1, 1/ 1","accepted":false}
+]

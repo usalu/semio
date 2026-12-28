@@ -1,4 +1,12 @@
 {
+  "gestureCases": [
+    { "focus": "a", "surface": null, "pane": "b", "running": false },
+    { "focus": "b", "surface": null, "running": false },
+    { "focus": "b", "surface": "a", "running": true },
+    { "focus": "a", "surface": "b", "running": false },
+    { "focus": "a", "surface": "gone", "running": false },
+    { "focus": "a", "surface": null, "running": true }
+  ],
   "bindings": [
     { "keys": "mod+a", "action": { "action": "selectAll" } },
     { "keys": "v", "action": { "action": "setActiveUtility", "args": { "utilityId": "selectMarquee" } } },
@@ -13,14 +21,18 @@
     "mounted": [
       { "id": "tree-1", "windowKindId": "tree" },
       { "id": "canvas-1", "windowKindId": "canvas" },
-      { "id": "preview-1", "windowKindId": "preview" }
+      { "id": "preview-1", "windowKindId": "preview" },
+      { "id": "canvas-2", "windowKindId": "canvas" }
     ],
     "cases": [
       { "name": "the focused canvas arms", "focused": "canvas-1", "armed": [], "utility": "shapeRect", "expected": { "kind": "arm", "windowId": "canvas-1" } },
-      { "name": "the armed tool's own letter keeps it", "focused": "canvas-1", "armed": ["canvas-1"], "utility": "shapeRect", "expected": { "kind": "keep", "windowId": "canvas-1" } },
+      { "name": "the armed utility stays armed", "focused": "canvas-1", "armed": ["canvas-1"], "utility": "shapeRect", "expected": { "kind": "keep", "windowId": "canvas-1" } },
       { "name": "the focused window wins over mount order", "focused": "preview-1", "armed": ["canvas-1"], "utility": "selectMarquee", "expected": { "kind": "arm", "windowId": "preview-1" } },
-      { "name": "a window without the utility passes it on", "focused": "tree-1", "armed": [], "utility": "selectMarquee", "expected": { "kind": "arm", "windowId": "canvas-1" } },
-      { "name": "no focus takes the first offering window", "focused": null, "armed": [], "utility": "shapeRect", "expected": { "kind": "arm", "windowId": "canvas-1" } },
+      { "name": "a utility does not leave a tree for the canvas", "focused": "tree-1", "armed": [], "utility": "selectMarquee", "expected": { "kind": "unowned" } },
+      { "name": "no window owns a utility without focus", "focused": null, "armed": [], "utility": "shapeRect", "expected": { "kind": "unowned" } },
+      { "name": "a retired pane cannot arm its replacement", "focused": "canvas-old", "armed": [], "utility": "shapeRect", "expected": { "kind": "unowned" } },
+      { "name": "a kind is not a mounted instance", "focused": "canvas", "armed": [], "utility": "shapeRect", "expected": { "kind": "unowned" } },
+      { "name": "two instances arm independently", "focused": "canvas-2", "armed": ["canvas-1"], "utility": "shapeRect", "expected": { "kind": "arm", "windowId": "canvas-2" } },
       { "name": "nobody offers it", "focused": "canvas-1", "armed": [], "utility": "lasso", "expected": { "kind": "unowned" } }
     ]
   },

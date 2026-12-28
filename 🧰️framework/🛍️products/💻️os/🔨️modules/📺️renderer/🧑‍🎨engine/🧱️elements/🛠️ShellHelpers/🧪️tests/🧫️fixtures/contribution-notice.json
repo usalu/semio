@@ -1,0 +1,6 @@
+[
+  { "outcome": { "status": "failed", "reason": "offline" }, "current": true, "locale": "en", "fault": null, "expected": { "code": "contributions.failed", "text": "Contributions could not be installed: offline" } },
+  { "outcome": { "status": "failed", "reason": "offline" }, "current": true, "locale": "de", "fault": { "code": "guest.refused", "message": "abgelehnt" }, "expected": { "code": "guest.refused", "text": "Beiträge konnten nicht installiert werden (guest.refused): abgelehnt" } },
+  { "outcome": { "status": "failed", "reason": "offline" }, "current": false, "locale": "en", "fault": null, "expected": null },
+  { "outcome": { "status": "retired" }, "current": true, "locale": "de", "fault": null, "expected": null }
+]

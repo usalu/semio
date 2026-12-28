@@ -38,7 +38,7 @@ export async function withNativeGenerationBrokerV1<T>(workspace:string,invocatio
  const stop=new AbortController(),phase=createRequestedIssuedResourceControlV1(control,0,stop.signal);
  const secret=Buffer.from(randomBytes(32).toString("hex"),"utf8"),accepted=new Map<string,Slot>(),released=new Set<string>(),settling=new Map<string,Promise<void>>(),tasks=new Set<Promise<unknown>>();
  const remember=(id:string)=>{released.add(id);if(released.size>MAX_RELEASED)released.delete(released.values().next().value!)};
- let active=true,requests=0,pending:Slot|undefined,opening:Promise<Slot|undefined>|undefined,accepting:{id:string;result:Promise<number>}|undefined,advertising:{slot:Slot;result:Promise<void>}|undefined,lastSignature:string|undefined,lastRoots:string|undefined,lastInputs:string|undefined,retryAt:number|undefined,rejectedKey:string|undefined,rejectedCount=0;
+ let active=true,requests=0,pending:Slot|undefined,opening:Promise<Slot|undefined>|undefined,accepting:{id:string;result:Promise<number>}|undefined,advertising:{slot:Slot;result:Promise<void>}|undefined,lastSignature:string|undefined,lastRoots:string|undefined,lastInputs:string|undefined,lastAcceptedId:string|undefined,retryAt:number|undefined,rejectedKey:string|undefined,rejectedCount=0;
  const nextOfferId=()=>{for(let attempt=0;attempt<8;attempt++){const id=randomBytes(16).toString("hex");if(!accepted.has(id)&&!released.has(id)&&!settling.has(id)&&pending?.offer.offerId!==id)return id}throw Error("Unique Native generation offer required")};
  const snapshot=async()=>Object.freeze((await readModules(phase)).map(row=>Object.freeze({pluginId:row.pluginId,cratePath:row.cratePath,consumes:Object.freeze([...row.consumes])})));
  const current=async(slot:Slot)=>{const before=await snapshot();if(JSON.stringify(before)!==slot.inputs)return false;const roots=await nativeRuntimeModelHeadsV1(workspace,invocation,before,phase);const after=await snapshot();return JSON.stringify(after)===slot.inputs&&JSON.stringify(roots)===JSON.stringify(slot.offer.modules.map(row=>row.root));};
@@ -63,13 +63,23 @@ export async function withNativeGenerationBrokerV1<T>(workspace:string,invocatio
   tasks.add(task);void task.then(()=>tasks.delete(task),error=>{tasks.delete(task);refuse(error)});
   opening=result.finally(()=>{opening=undefined});return opening;
  };
+ const deferRejected=(slot:Slot)=>{
+  const key=JSON.stringify([slot.inputs,slot.signature]);rejectedCount=key===rejectedKey?Math.min(rejectedCount+1,6):0;rejectedKey=key;
+  retryAt=performance.now()+Math.min(offerSchema.$defs.Policy.const.rejectedRetryMilliseconds*2**rejectedCount,offerSchema.$defs.Policy.const.rejectedRetryMaximumMilliseconds);
+  lastSignature=slot.signature;lastInputs=slot.inputs;lastRoots=JSON.stringify(slot.offer.modules.map(row=>row.root));lastAcceptedId=undefined;
+ };
+ const invalidatePending=async(slot:Slot):Promise<void>=>{
+  if(pending!==slot)return;
+  pending=undefined;if(advertising?.slot===slot)advertising=undefined;deferRejected(slot);slot.release();const id=slot.offer.offerId;
+  const done=slot.completion.then(()=>remember(id),error=>{remember(id);console.warn("Native invalidated model cleanup failed:",error instanceof Error?error.message:String(error))});settling.set(id,done);try{await done}finally{settling.delete(id)}
+ };
  const confirm=async(slot:Slot,id:string):Promise<number>=>{
   if(accepted.size+settling.size>=MAX_ACCEPTED)return 429;
-  await slot.recheck();const isCurrent=await current(slot);
+  let isCurrent:boolean;try{await slot.recheck();isCurrent=await current(slot)}catch{await invalidatePending(slot);return 409}
   if(!active||pending!==slot)return accepted.has(id)?204:409;
-  if(!isCurrent){pending=undefined;slot.release();const done=slot.completion.then(()=>remember(id));settling.set(id,done);try{await done}finally{settling.delete(id)}return 409}
+  if(!isCurrent){pending=undefined;if(advertising?.slot===slot)advertising=undefined;slot.release();const done=slot.completion.then(()=>remember(id));settling.set(id,done);try{await done}finally{settling.delete(id)}return 409}
   if(accepted.size+settling.size>=MAX_ACCEPTED)return 429;
-  accepted.set(id,slot);retryAt=undefined;rejectedKey=undefined;rejectedCount=0;lastSignature=slot.signature;lastInputs=slot.inputs;lastRoots=JSON.stringify(slot.offer.modules.map(row=>row.root));pending=undefined;return 204;
+  accepted.set(id,slot);retryAt=undefined;rejectedKey=undefined;rejectedCount=0;lastSignature=slot.signature;lastInputs=slot.inputs;lastRoots=JSON.stringify(slot.offer.modules.map(row=>row.root));lastAcceptedId=id;pending=undefined;if(advertising?.slot===slot)advertising=undefined;return 204;
  };
  const server=createServer((request,response)=>{
   if(requests>=16){reply(response,503);return}requests++;
@@ -78,10 +88,15 @@ export async function withNativeGenerationBrokerV1<T>(workspace:string,invocatio
    if(request.headers["transfer-encoding"]!==undefined||request.headers["content-length"]!==undefined&&request.headers["content-length"]!=="0"){reply(response,400);return}
    if(request.method==="GET"&&request.url==="/v1/ping"){reply(response,204);return}
    if(request.method==="GET"&&request.url==="/v1/offer"){
+    if(!pending&&accepted.size+settling.size>=MAX_ACCEPTED){
+     const modules=await snapshot(),inputs=JSON.stringify(modules),roots=inputs===lastInputs?JSON.stringify(await nativeRuntimeModelHeadsV1(workspace,invocation,modules,phase)):undefined;
+     if(!active){reply(response,503);return}
+     if(accepted.size+settling.size>=MAX_ACCEPTED){const changed=inputs!==lastInputs||roots!==lastRoots||retryAt!==undefined&&performance.now()>=retryAt;reply(response,changed?429:204,changed?{schema:"semio.native.generation-wait/v1",reason:"retained-generations"}:undefined);return}
+    }
     const slot=pending??await open();if(!active){reply(response,503);return}
     if(!slot){reply(response,204);return}
-    if(!advertising||advertising.slot!==slot){const result=slot.recheck();advertising={slot,result};void result.finally(()=>{if(advertising?.result===result)advertising=undefined}).catch(()=>{})}
-    await advertising.result;if(!active||pending!==slot){reply(response,409);return}reply(response,200,slot.offer);return;
+    if(!advertising||advertising.slot!==slot){const result=slot.recheck();advertising={slot,result};void result.catch(()=>{})}
+    try{await advertising.result;if(!await current(slot)){await invalidatePending(slot);reply(response,409);return}}catch{await invalidatePending(slot);reply(response,409);return}if(!active||pending!==slot){reply(response,409);return}reply(response,200,slot.offer);return;
    }
    const match=request.method==="POST"?/^\/v1\/(accept|reject|retire)\/([a-f0-9]{32})$/u.exec(request.url??""):null;
    if(!match){reply(response,404);return}
@@ -89,10 +104,10 @@ export async function withNativeGenerationBrokerV1<T>(workspace:string,invocatio
    if(action==="accept"&&accepted.has(id!)){reply(response,204);return}
    if((action==="retire"||action==="reject")&&released.has(id!)){reply(response,204);return}
    if((action==="retire"||action==="reject")&&settling.has(id!)){await settling.get(id!);reply(response,204);return}
-   if(action==="retire"){const slot=accepted.get(id!);if(!slot){reply(response,404);return}accepted.delete(id!);if(slot.signature===lastSignature&&slot.inputs===lastInputs){lastSignature=undefined;lastRoots=undefined;lastInputs=undefined;retryAt=undefined}slot.release();const done=slot.completion.then(()=>remember(id!));settling.set(id!,done);try{await done}finally{settling.delete(id!)}reply(response,204);return}
+   if(action==="retire"){const slot=accepted.get(id!);if(!slot){reply(response,404);return}accepted.delete(id!);if(id===lastAcceptedId){lastSignature=undefined;lastRoots=undefined;lastInputs=undefined;lastAcceptedId=undefined;retryAt=undefined}slot.release();const done=slot.completion.then(()=>remember(id!));settling.set(id!,done);try{await done}finally{settling.delete(id!)}reply(response,204);return}
    const slot=pending;if(!slot||slot.offer.offerId!==id){reply(response,409);return}
    if(action==="accept"){if(accepting&&accepting.id!==id){reply(response,503);return}if(!accepting){const result=confirm(slot,id!);accepting={id:id!,result};void result.finally(()=>{if(accepting?.result===result)accepting=undefined}).catch(()=>{})}reply(response,await accepting.result);return}
-   pending=undefined;const key=JSON.stringify([slot.inputs,slot.signature]);rejectedCount=key===rejectedKey?Math.min(rejectedCount+1,6):0;rejectedKey=key;retryAt=performance.now()+Math.min(offerSchema.$defs.Policy.const.rejectedRetryMilliseconds*2**rejectedCount,offerSchema.$defs.Policy.const.rejectedRetryMaximumMilliseconds);lastSignature=slot.signature;lastInputs=slot.inputs;lastRoots=JSON.stringify(slot.offer.modules.map(row=>row.root));slot.release();const done=slot.completion.then(()=>remember(id!));settling.set(id!,done);try{await done}finally{settling.delete(id!)}reply(response,204);
+   pending=undefined;if(advertising?.slot===slot)advertising=undefined;deferRejected(slot);slot.release();const done=slot.completion.then(()=>remember(id!));settling.set(id!,done);try{await done}finally{settling.delete(id!)}reply(response,204);
   })().catch(()=>{if(!response.headersSent)reply(response,500);else response.destroy()});
   tasks.add(operation);void operation.finally(()=>{tasks.delete(operation);requests--});
  });

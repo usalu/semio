@@ -1,0 +1,11 @@
+{
+  "name": "@fixture/publication",
+  "targets": {
+    "prepare": {
+      "outputs": [
+        "{projectRoot}/payload.json",
+        "{projectRoot}/schema.json"
+      ]
+    }
+  }
+}

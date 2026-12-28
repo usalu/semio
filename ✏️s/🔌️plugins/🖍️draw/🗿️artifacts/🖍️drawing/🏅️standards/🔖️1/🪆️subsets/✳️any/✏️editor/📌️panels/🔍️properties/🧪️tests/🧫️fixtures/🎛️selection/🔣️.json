@@ -61,5 +61,6 @@
     "input": "commit",
     "select": "change",
     "toggle": "change"
-  }
+  },
+  "held": ["fillColor", "strokeColor", "strokeWidth", "opacity", "layerBlur", "shadowColor", "shadowOpacity", "shadowOffsetX", "shadowOffsetY", "shadowBlur", "textPathStartOffset"]
 }

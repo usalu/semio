@@ -4,6 +4,7 @@ import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFile
 import {homedir,tmpdir} from "node:os";
 import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {guardedPartitionMoveV1,partitionHoldsNoLooseFilesV1,partitionMoveLineV1,partitionNameTakenV1,systemPartitionMovePortsV1,type PartitionMovePortsV1} from "../../🔒️leases/🚚️moves/🟦️.ts";
 
 /** 🏠️ The authored protocol of the machine state root. @see ./🧬️schema/🔣️.json */
 export const MACHINE_STATE_PROTOCOL_V1=schema.definitions.Protocol.const;
@@ -22,13 +23,28 @@ export function machineStateIdentityV1(root:string,environment:Readonly<Record<s
  const own=join(root,".cache"),physical=(path:string):string=>{try{return realpathSync(path);}catch{const parent=dirname(path);return parent===path?path:join(physical(parent),basename(path));}};
  return physical(declared)===physical(own)?undefined:declared;
 }
-/** 🏛️ The root a machine-wide store lives under: inside a snapshot lane (a link farm whose stores are symbolic links) the live root it was cut from (`shared.liveRootEnvironment`, absolute and canonical) for a path below one of the `shared.prefixes` (the lease store), else `root` itself, so every nested command shares the one machine-wide store and the symbolic-link refusal of the stores never has to relax. @see ./🧬️schema/🔣️.json */
-export function machineSharedRootV1(root:string,segments:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):string{
- const live=environment[P.shared.liveRootEnvironment],path=join(".",...segments).split(sep).join("/");
- return live!==undefined&&isAbsolute(live)&&normalize(live)===live&&P.shared.prefixes.some(prefix=>path===prefix||path.startsWith(prefix+"/"))?live:root;
+/** 🪪️ Whether `root` is exactly a root this process was started for (`shared.rootEnvironments`, or the snapshot its receipt lies beside, `shared.receipt`), by spelling or by its real place; `undefined` when the process names none. Only such a root shares the state of another tree: a folder below it, such as the temporary folder of a test, or beside it is a root of its own. @see ./🧬️schema/🔣️.json */
+export function machineNamedRootV1(root:string,environment:Readonly<Record<string,string|undefined>>=process.env):boolean|undefined{
+ const receipt=environment[P.shared.receipt.environment],named=[...P.shared.rootEnvironments.map(key=>environment[key]),receipt?.endsWith(P.shared.receipt.suffix)?receipt.slice(0,-P.shared.receipt.suffix.length):undefined].filter((value):value is string=>value!==undefined&&isAbsolute(value));
+ if(named.length===0)return undefined;
+ const physical=(path:string):string=>{try{return realpathSync(path);}catch{const parent=dirname(path);return parent===path?path:join(physical(parent),basename(path));}},plain=(path:string):string=>path.replace(/[\\/]+$/u,"");
+ return named.some(value=>plain(normalize(value))===plain(normalize(root))||plain(physical(value))===plain(physical(root)));
 }
 
-/** 🧭️ `join(root,...segments)` with the machine state moved (a root inside the declared directory, such as a private test repository, or whose own `.cache` is the declared directory keeps its own state): a path below `<root>/.cache` (or `<root>/.nx`) goes below the declared state directory instead, every other path stays below the root. It is the only place that knows where a machine keeps what it writes; without a declaration it is exactly `join`. @see https://nodejs.org/api/path.html#pathjoinpaths */
+/** 🗣️ Refuses a path of the machine-wide state when a run on a source snapshot names no root at all: neither the live state nor a private one would be known to be right, and two processes of one machine would hold their leases in different places. @see ./🧬️schema/🔣️.json */
+function requireNamedRootV1(root:string,live:string,named:boolean|undefined):boolean{
+ if(named!==undefined||plainRootV1(root)===plainRootV1(live))return named===true;
+ throw Object.assign(new Error((["en","de"] as const).map(language=>schema.definitions.Texts.const[language].unnamed.replace("{live}",live).replace("{root}",root)).join(" / ")),{code:"snapshot-root-unnamed",root,live});
+}
+const plainRootV1=(path:string):string=>normalize(path).replace(/[\\/]+$/u,"");
+
+/** 🏛️ The root a machine-wide store lives under: inside a snapshot lane (a link farm whose stores are symbolic links) the live root it was cut from (`shared.liveRootEnvironment`, absolute and canonical) for a path below one of the `shared.prefixes` (the lease store), else `root` itself, as for every root that is not exactly the one of the lane ({@link machineNamedRootV1}), so every nested command shares the one machine-wide store and the symbolic-link refusal of the stores never has to relax. @see ./🧬️schema/🔣️.json */
+export function machineSharedRootV1(root:string,segments:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ const live=environment[P.shared.liveRootEnvironment],path=join(".",...segments).split(sep).join("/");
+ return live!==undefined&&isAbsolute(live)&&normalize(live)===live&&P.shared.prefixes.some(prefix=>path===prefix||path.startsWith(prefix+"/"))&&requireNamedRootV1(root,live,machineNamedRootV1(root,environment))?live:root;
+}
+
+/** 🧭️ `join(root,...segments)` with the machine state moved (a root inside the declared directory, such as a private test repository, or whose own `.cache` is the declared directory keeps its own state; so does every root that is not exactly one this process names, when it names one, see {@link machineNamedRootV1}): a path below `<root>/.cache` (or `<root>/.nx`) goes below the declared state directory instead, every other path stays below the root. It is the only place that knows where a machine keeps what it writes; without a declaration it is exactly `join`. @see https://nodejs.org/api/path.html#pathjoinpaths */
 export function machinePathV1(root:string,...segments:string[]):string{
  const path=machineResolvedPathV1(root,segments);
  requireMachineImageMountedBelowV1(path,segments);
@@ -36,7 +52,7 @@ export function machinePathV1(root:string,...segments:string[]):string{
 }
 
 /** 🔌️ What the on-demand opener asks of the host, injectable for a test: whether the mount point is a mounted volume (its own device) and the attach of one partition of a checkout, which answers whether the opener ended without a failure. */
-export type MachineImagePortsV1=Readonly<{mounted(mount:string,directory:string):boolean;writable?(mount:string):boolean;attach(root:string,partition:string):boolean}>;
+export type MachineImagePortsV1=Readonly<{mounted(mount:string,directory:string):boolean;writable?(mount:string):boolean;attach(root:string,partition:string):boolean;move?:PartitionMovePortsV1}>;
 const repairedV1=new Set<string>();
 const systemMachineImagePortsV1:MachineImagePortsV1={
  mounted:(mount,directory)=>{try{const row=lstatSync(mount);return row.isDirectory()&&row.dev!==lstatSync(directory).dev;}catch{return false;}},
@@ -49,18 +65,19 @@ const systemMachineImagePortsV1:MachineImagePortsV1={
  }
 };
 
-/** 🩹️ Settles the bare mount point of a partition that has no image at all (the leftover of a birth that quarantined its stray root, or of a writer that created it): an empty one is removed, content moves whole into the sibling `<partition>-stranded-<ms>` and is never deleted, so the partition is exactly as on a fresh machine and its birth can run; answers whether the mount point is gone.
+/** 🩹️ Settles the bare mount point of a partition that has no image at all (the leftover of a birth that quarantined its stray root, or of a writer that created it): an empty one is removed, content moves whole into the sibling `<partition>-stranded-<ms>` (this function does not delete it; the mesh collector may, when space is short and nothing inside was written for an hour), so the partition is exactly as on a fresh machine and its birth can run; answers whether the mount point is gone. While somebody works in the partition, or that cannot be told, the content stays and the refusal (code `partition-in-use`) says in both languages who is in the way.
  * @see ../../📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts */
-function imagelessMountSettledV1(directory:string,mount:string):boolean{
+function imagelessMountSettledV1(directory:string,mount:string,ports:PartitionMovePortsV1=systemPartitionMovePortsV1()):boolean{
  try{
   if(readdirSync(mount).length){
    const stranded=join(dirname(directory),basename(directory)+"-stranded-"+Date.now());
-   renameSync(mount,stranded);
+   const answer=guardedPartitionMoveV1({from:directory,to:stranded,origin:{step:"imagelessMountSettledV1",cause:"stray-write"},noLooseFiles:partitionHoldsNoLooseFilesV1(directory),move:()=>renameSync(mount,stranded),back:()=>renameSync(stranded,mount),taken:()=>[mount].filter(partitionNameTakenV1)},ports);
+   if(!answer.moved)throw Object.assign(new Error(partitionMoveLineV1(answer)),{code:"partition-in-use",mountPoint:mount});
    const texts=schema.definitions.Texts.const;
    for(const language of ["en","de"] as const)process.stderr.write(texts[language].stranded.replace("{partition}",basename(directory)).replace("{stranded}",stranded)+(language==="en"?" / ":"\n"));
   }else rmdirSync(mount);
   return true;
- }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT";}
+ }catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="partition-in-use")throw error;return code==="ENOENT";}
 }
 
 /** 🚧️ Opens a path below the mount point of a cache image (`.cache/b/<partition>/m/<more>`): while the image is not mounted there (the partition directory holds its `fixed.dmg` but the mount point is missing or on the device of its parent, as after a reboot) the one opener of the fixed images attaches that partition first, with its own checks (the image is the recorded one, the mount directory is empty), and says so in both languages on the error stream; a write would otherwise land on the host volume under a bare mount point and be hidden by the next mount. Only a checkout whose state is not moved attaches (the opener finds the images below `<root>/.cache`). The mount point itself, partitions without an image and every other path pass. When the image is still not mounted after that, the refusal carries the code `image-not-mounted` and a bilingual message.
@@ -74,7 +91,7 @@ export function requireMachineImageMountedBelowV1(path:string,segments:readonly 
  try{lstatSync(join(directory,"fixed.dmg"));}catch{
   const bare=process.platform==="darwin"&&!existsSync(join(directory,"fixed.dir"))&&ports.mounted(mount,directory)===false&&(()=>{try{return lstatSync(mount).isDirectory();}catch{return false;}})();
   if(!bare)return;
-  if(imagelessMountSettledV1(directory,mount))return;
+  if(imagelessMountSettledV1(directory,mount,ports.move))return;
   throw Object.assign(new Error(`Refusing to write below ${mount}: the image ${join(directory,"fixed.dmg")} does not exist, so nothing can be mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ${join(directory,"fixed.dmg")} existiert nicht, daher kann dort nichts eingehängt werden`),{code:"image-not-mounted",mountPoint:mount});
  }
  const cache=dirname(dirname(directory)),own=basename(cache)===".cache"&&basename(dirname(directory))==="b";
@@ -99,7 +116,7 @@ export function requireMachineImageMountedBelowV1(path:string,segments:readonly 
 function machineResolvedPathV1(root:string,segments:string[]):string{
  const live=machineSharedRootV1(root,segments);if(live!==root)return machineResolvedPathV1(live,segments);
  const directory=machineStateDirectoryV1();
- if(directory===undefined)return join(root,...segments);
+ if(directory===undefined||machineNamedRootV1(root)===false)return join(root,...segments);
  const base=directory.replace(/[\\/]+$/,""),own=normalize(root);
  if(own===base||base===join(own,".cache")||own.startsWith(base+sep))return join(root,...segments);
  const parts=join(".",...segments).split(sep),moved=P.moved.find(row=>row.prefix===parts[0]);

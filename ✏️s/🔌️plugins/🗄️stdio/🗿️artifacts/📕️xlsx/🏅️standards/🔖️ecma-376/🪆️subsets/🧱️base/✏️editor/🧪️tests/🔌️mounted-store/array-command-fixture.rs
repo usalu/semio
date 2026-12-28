@@ -8,15 +8,28 @@ pub(super) async fn mounted_worksheet_command_owner(finish:bool,author:bool,canc
  mounted_worksheet_command_owner_with_loan(finish,author,cancel_at,revision_cancel_at,verify_owned,false).await;
 }
 
+pub(super) type RosterLaw = fn(&mut mounted_laws::OriginalFixtureCaller, &retained_source::insertion_revision::InsertionRevisionOutput, &std::sync::Arc<XlsxSnapshot>, u64, [u8;32], u64);
+
 pub(super) async fn mounted_worksheet_command_owner_with_loan(finish:bool,author:bool,cancel_at:Option<u64>,revision_cancel_at:Option<u64>,verify_owned:bool,verify_loan:bool){
+ mounted_worksheet_command_owner_impl(finish,author,cancel_at,revision_cancel_at,verify_owned,verify_loan,None).await;
+}
+
+pub(super) async fn mounted_roster_law(law:RosterLaw){
+ mounted_worksheet_command_owner_impl(true,false,None,None,false,false,Some(law)).await;
+}
+
+async fn mounted_worksheet_command_owner_impl(finish:bool,author:bool,cancel_at:Option<u64>,revision_cancel_at:Option<u64>,verify_owned:bool,verify_loan:bool,roster_law:Option<RosterLaw>){
  use semio_s_artifact_stdio_xlsx_base_commands::{
   XlsxEditorCommand, array_preview::{ArrayVacancyScan, NumericPreview}, retained_source::preview_close::ArrayPreviewRetirement,
   worksheet_work::{ArrayWorksheetStep, ArrayWorksheetWork},
  };
  use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
- let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
+ let mut fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
+ let roster_case:serde_json::Value=serde_json::from_str(include_str!("../../🧮️workbook-formulas/🧪️tests/workbook-roster-owner.json")).unwrap();
+ let roster_case=&roster_case["cases"][2];
+ if roster_law.is_some(){let count=roster_case["sheets"].as_array().unwrap().len();fixture["sheetCount"]=count.into();fixture["targetSheet"]=format!("Sheet {}",count-1).into();}
  let mut app=mounted_xlsx().await;
-  if verify_owned{mounted_load_workbook_with(&mut app,&fixture,|snapshot|install_mounted_row(snapshot,"Sheet 0","<row r=\"1\"><c r=\"A1\"><v>2</v></c></row>")).await;}else{mounted_load_workbook(&mut app,&fixture).await;}
+  if roster_law.is_some(){mounted_load_workbook_with(&mut app,&fixture,|snapshot|{install_mounted_row(snapshot,"Sheet 0","<row r=\"1\"><c r=\"A1\"><v>2</v></c><c r=\"B1\" t=\"d\"><v>2025-03-04</v></c></row>");let sheet=format!("Sheet {}",roster_case["formula"].as_u64().unwrap());install_mounted_row(snapshot,&sheet,"<row r=\"1\"><c r=\"A1\"><f>1+1</f><v>2</v></c></row>");}).await;}else if verify_owned{mounted_load_workbook_with(&mut app,&fixture,|snapshot|install_mounted_row(snapshot,"Sheet 0","<row r=\"1\"><c r=\"A1\"><v>2</v></c></row>")).await;}else{mounted_load_workbook(&mut app,&fixture).await;}
  let store=&app.0.stores.store;
  let generation=store.generation();
  let revision=store.content_revision();
@@ -149,7 +162,7 @@ pub(super) async fn mounted_worksheet_command_owner_with_loan(finish:bool,author
     let materialized=xlsx_apply_array_creation(&owner,&creation).expect("materialized array edit");
     xlsx_worksheet_address(&materialized,sheet).expect("materialized worksheet digest").revision
    };
-   mounted_anchor_revision(&mut caller,&mut worker,staging,target,&carrier,&owner,&expected_revision,numeric,&mut publication,maximum,revision_cancel_at,verify_owned,store);
+   mounted_anchor_revision(&mut caller,&mut worker,staging,target,&carrier,&owner,&expected_revision,numeric,&mut publication,maximum,revision_cancel_at,verify_owned,roster_law,store);
   }
   let read=worker.original_read().expect("restored worksheet source after revision");
   let mut closed=false;
@@ -332,7 +345,7 @@ fn mounted_anchor_revision(
  carrier:&ArtifactCommandSnapshotRead<'_,XlsxSnapshot>, owner:&std::sync::Arc<XlsxSnapshot>, expected_revision:&str,
  numeric:&semio_s_artifact_stdio_xlsx_base_commands::array_preview::NumericPreview,
  publication:&mut semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::array_creation_publication::ArrayCreationPublication,
- maximum:u64, cancel_at:Option<u64>, verify_owned:bool, store:&store::os_store::ArtifactStore<XlsxSnapshot,XlsxMutation>,
+ maximum:u64, cancel_at:Option<u64>, verify_owned:bool, roster_law:Option<RosterLaw>, store:&store::os_store::ArtifactStore<XlsxSnapshot,XlsxMutation>,
 ){
  use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision::{ArrayAnchorRevision,ArrayAnchorRevisionStep};
  let generation=carrier.operation.generation;
@@ -367,6 +380,7 @@ fn mounted_anchor_revision(
   assert!(staging.close_demand().is_err());
   let returned=work.proof().expect("proved insertion result");
   if verify_owned{verify_owned_with_foreign_read(caller,store,returned,carrier,owner,generation,revision,maximum);}
+  if let Some(law)=roster_law{law(caller,returned,owner,generation,revision,maximum);}
   assert!(caller.host_turn(|cx|{
    let (digest,node,_)=returned.authenticate(generation,revision,owner,cx)?;
    assert_eq!(digest.revision(),expected_revision);

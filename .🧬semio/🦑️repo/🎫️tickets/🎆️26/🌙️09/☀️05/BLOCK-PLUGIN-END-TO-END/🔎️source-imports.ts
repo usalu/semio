@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, extname, relative, resolve } from "node:path";
 import ts from "typescript";
 
@@ -20,6 +20,15 @@ while (pending.length) {
   const { importedFiles } = ts.preProcessFile(content, true, true);
   const urls = Array.from(content.matchAll(/new URL\(\s*["'](\.{1,2}\/[^"']+)["']\s*,\s*import\.meta\.url\s*\)/gu), match => match[1]!);
   for (const specifier of [...importedFiles.map(item => item.fileName), ...urls]) {
+    if (specifier.startsWith("@semio-tech/")) {
+      try {
+        const path = realpathSync(Bun.resolveSync(specifier, dirname(file)));
+        if (/^(🧰️framework|✏️s|🌎️hub)\//u.test(show(path)) && source.has(extname(path))) pending.push(path);
+      } catch {
+        continue;
+      }
+      continue;
+    }
     if (!(specifier.startsWith("./") || specifier.startsWith("../")) || !source.has(extname(specifier))) continue;
     const path = resolve(dirname(file), specifier);
     if (statSync(path, { throwIfNoEntry: false })?.isFile()) pending.push(path);

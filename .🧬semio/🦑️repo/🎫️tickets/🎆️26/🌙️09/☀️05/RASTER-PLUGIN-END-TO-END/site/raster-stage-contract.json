@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "args": [
+        "dist",
+        "checkout"
+      ],
+      "proofOnly": false,
+      "events": [
+        "release",
+        "publish"
+      ]
+    },
+    {
+      "args": ["dist", "checkout", "--baseline=previous.json"],
+      "proofOnly": false,
+      "baseline": "previous.json",
+      "events": ["release", "publish"]
+    },
+    {
+      "args": [
+        "dist",
+        "checkout",
+        "--proof-only"
+      ],
+      "proofOnly": true,
+      "events": []
+    }
+  ]
+}

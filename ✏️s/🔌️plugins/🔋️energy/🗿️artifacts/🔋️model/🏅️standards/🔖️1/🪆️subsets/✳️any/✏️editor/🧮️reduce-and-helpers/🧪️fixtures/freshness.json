@@ -1,0 +1,168 @@
+[
+  {
+    "name": "matching",
+    "state": "complete",
+    "base": 1,
+    "revision": 1,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": true
+  },
+  {
+    "name": "edit",
+    "state": "complete",
+    "base": 1,
+    "revision": 2,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "weather",
+    "state": "complete",
+    "base": 1,
+    "revision": 3,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "zone",
+    "state": "complete",
+    "base": 1,
+    "revision": 1,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      30,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "system",
+    "state": "complete",
+    "base": 1,
+    "revision": 1,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      10,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "warmup",
+    "state": "complete",
+    "base": 1,
+    "revision": 1,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      3
+    ],
+    "expected": false
+  },
+  {
+    "name": "missing revision",
+    "state": "complete",
+    "base": 1,
+    "revision": null,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "missing settings",
+    "state": "complete",
+    "base": 1,
+    "revision": 1,
+    "recorded": null,
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "running",
+    "state": "running",
+    "base": 1,
+    "revision": 1,
+    "recorded": [
+      60,
+      15,
+      2
+    ],
+    "current": [
+      60,
+      15,
+      2
+    ],
+    "expected": false
+  },
+  {
+    "name": "rerun",
+    "state": "complete",
+    "base": 3,
+    "revision": 3,
+    "recorded": [
+      30,
+      10,
+      3
+    ],
+    "current": [
+      30,
+      10,
+      3
+    ],
+    "expected": true
+  }
+]

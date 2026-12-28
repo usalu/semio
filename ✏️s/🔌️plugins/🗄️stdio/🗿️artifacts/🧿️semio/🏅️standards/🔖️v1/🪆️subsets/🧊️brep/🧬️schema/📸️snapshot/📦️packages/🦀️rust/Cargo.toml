@@ -17,6 +17,7 @@ path = "🦀️.rs"
 
 [features]
 testkit = []
+owned-receiving = ["semio-s-artifact-stdio-semio-base/geometry-owned-receiving"]
 
 [dependencies]
 semio-framework-3d-brep-vector.workspace = true

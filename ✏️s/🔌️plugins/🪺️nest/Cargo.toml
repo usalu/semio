@@ -5,10 +5,10 @@ resolver = "2"
 members = [
     "⚙️engine/◻️planar/📦️packages/🦀️rust",
     "⚙️engine/🏛️foundation/📦️packages/🦀️rust",
-    "⚙️engine/🔷️geometry/📦️packages/🦀️rust",
     "⚙️engine/📦️packages/🦀️rust",
-    "⚙️engine/🧊️spatial/📦️packages/🦀️rust",
+    "⚙️engine/🔷️geometry/📦️packages/🦀️rust",
     "⚙️engine/🔷️solid/📦️packages/🦀️rust",
+    "⚙️engine/🧊️spatial/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",

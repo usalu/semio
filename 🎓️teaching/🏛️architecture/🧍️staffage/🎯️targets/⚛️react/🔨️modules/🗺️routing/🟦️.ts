@@ -2,7 +2,7 @@
  *
  * Route: `#/` overview · `#/all` · `#/<category>` · `#/<category>/<asset>` · `#/collections[/<id>]` · `#/compare` · `#/playground` (the section playground) · `#/playground/plan` (the floor plan playground) · `#/playground/3d` (the 3D playground).
  * Parameters carry only what differs from the default, in a stable order, so `format(parse(x))` is canonical and a link reproduces the state: filters (`q cat an sty h root done sort dir`, `sty` the styles an asset must offer),
- * the viewer (`view st vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `st` the style (`realistic` unless named: `goofy`, `aquarell`, `manga`, `futuristic`, `retro`), `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air~style`, the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air, and the style of that pane as in `st`) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
+ * the viewer (`view st vp cam vl scale pose|clip t zoom pan bg th tq fq range pat fl dg rate loop xs xf xd`, then the air: `env` the reference environment preset, `air mrt sky gnd rh wind wdir sun dif hpa` the values set by hand (°C, per cent, m/s, the bearing the air moves towards in degrees with 0 ahead and 90 to the asset's left, W/m², hPa), `wp z0 zr ti tf tt life seed` the conditions of the flow (`wp=log` the logarithmic wind profile with roughness length and reference height in m, turbulence intensity in per cent, its floor in m/s and its Lagrangian time in s, parcel life in s, seed) and `fsp fst fpe fex ftr fsw` the detail of the flow marks (spacing and shortest streak in paper mm, tracer period and exposure in s, the fading trail of the parcel paths in s, the width of the widest stream in paper mm); `fl` lists the air flow layers of the thermal view, `s` streams, `t` tracers, `m` moisture, `f` fog, `p` parcel paths, `0` none; `st` the style (`realistic` unless named: `goofy`, `aquarell`, `manga`, `futuristic`, `retro`), `vp` is `elevation`, `front`, `plan`, `axonometric` or `model`, `dw` one architectural drawing (it replaces `vp` and `vl`), `vl` is `all` (three views) or `set` (every drawing sheet), `cam` the camera preset of the 3D model), the comparison (`p` per pane: `asset~view~selection~viewpoint~air~style`, the air of that pane as `name:value` pairs joined by `;`, the names of the viewer's air, and the style of that pane as in `st`) and the playground (`p` per placement, `len`, `dep`, `tl`, `cam`, `vp` of its section tab).
  * The reader's own preferences — language, theme — are never part of a link.
  *
  * @see ../🔎️search/🟦️.ts — filter parameters
@@ -13,8 +13,8 @@ import { CATEGORIES, FORCE_QUANTITIES, STYLE_IDS, THERMAL_QUANTITIES, PLANAR_VIE
 import type { CategoryId, StyleId, DisplayRange, ForceQuantity, Slug, Text, ThermalQuantity, View, PlanarViewpoint } from "@teaching/staffage";
 import type { EnvironmentOverride } from "../🌤️environments/🟦️.ts";
 import { DEFAULT_AIR, airFromParams, airFromToken, airToParams, airToken, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
-import { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/🟦️.ts";
-import { isViewpointKey, type ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
+import { CAMERA_PRESETS, DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/📷️camera/🟦️.ts";
+import { isViewpointKey, type ViewpointKey } from "../🔭️viewpoints/🔑️keys/🟦️.ts";
 import { BACKGROUNDS, DEFAULT_DEPTH_M, DEFAULT_LENGTH_M, MAX_GROUND_M, SECTION_VIEWPOINTS, TRACK_DEFAULTS, clampTimeline, clampTrack, type Background, type Placement, type Playground, type SectionViewpoint, type Selection } from "../💾️persistence/🟦️.ts";
 
 /** 🧪️ The three playgrounds: the section (side or front elevation), the floor plan and the 3D model, all over one shared scene. */
@@ -137,7 +137,7 @@ export type ViewerState = {
   readonly viewpoint: ViewpointKey;
   readonly drawing: Slug | null;
   readonly camera: CameraPresetName;
-  readonly layout: "single" | "all";
+  readonly layout: "single" | "all" | "set";
   readonly scale: number;
   readonly selection: Selection | null;
   readonly timeS: number | null;
@@ -198,9 +198,8 @@ const number = (value: string | null): number | null => {
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
 const round = (value: number, places: number): number => Number(value.toFixed(places));
 
-/** 📥️ The viewer of an address query; unknown or out-of-range values fall back to the default. */
-export function viewerFromParams(params: URLSearchParams): ViewerState {
-  const base = DEFAULT_VIEWER;
+/** 📥️ The viewer of an address query; unknown or out-of-range values fall back to `base`, the viewer the page opens with. A named architectural drawing is the only selection: the viewpoint and the layout then stay at their defaults. */
+export function viewerFromParams(params: URLSearchParams, base: ViewerState = DEFAULT_VIEWER): ViewerState {
   const view = params.get("view");
   const style = params.get("st");
   const viewpoint = params.get("vp");
@@ -219,13 +218,15 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
   const spanK = number(params.get("span"));
   const diagrams = params.get("dg");
   const t =number(params.get("t"));
+  const dw = isSlug(drawing ?? undefined) ? (drawing as Slug) : base.drawing;
+  const vl = params.get("vl");
   return {
     view: isView(view) ? view : base.view,
     style: isStyle(style) ? style : base.style,
-    viewpoint: isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
-    drawing: isSlug(drawing ?? undefined) ? (drawing as Slug) : base.drawing,
+    viewpoint: dw === null && isViewpointKey(viewpoint) ? viewpoint : base.viewpoint,
+    drawing: dw,
     camera: isCameraPreset(camera) ? camera : base.camera,
-    layout: params.get("vl") === "all" ? "all" : base.layout,
+    layout: dw === null && (vl === "all" || vl === "set") ? vl : base.layout,
     scale: scale !== null && scale >= 1 && scale <= 100000 ? scale : base.scale,
     selection: isSlug(pose ?? undefined) ? { kind: "pose", pose: pose as Slug } : isSlug(clip ?? undefined) ? { kind: "clip", clip: clip as Slug } : null,
     timeS: t !== null && t >= 0 ? t : null,
@@ -248,14 +249,13 @@ export function viewerFromParams(params: URLSearchParams): ViewerState {
 }
 
 /** 📤️ Writes the non-default viewer state into a query, in a stable order. */
-export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new URLSearchParams()): URLSearchParams {
-  const base = DEFAULT_VIEWER;
+export function viewerToParams(viewer: ViewerState, into: URLSearchParams = new URLSearchParams(), base: ViewerState = DEFAULT_VIEWER): URLSearchParams {
   if (viewer.view !== base.view) into.set("view", viewer.view);
   if (viewer.style !== base.style) into.set("st", viewer.style);
-  if (viewer.viewpoint !== base.viewpoint) into.set("vp", viewer.viewpoint);
+  if (viewer.drawing === null && viewer.viewpoint !== base.viewpoint) into.set("vp", viewer.viewpoint);
   if (viewer.drawing !== base.drawing) into.set("dw", viewer.drawing!);
   if (viewer.camera !== base.camera) into.set("cam", viewer.camera);
-  if (viewer.layout !== base.layout) into.set("vl", viewer.layout);
+  if (viewer.drawing === null && viewer.layout !== base.layout) into.set("vl", viewer.layout);
   if (viewer.scale !== base.scale) into.set("scale", String(round(viewer.scale, 2)));
   if (viewer.selection?.kind === "pose") into.set("pose", viewer.selection.pose);
   if (viewer.selection?.kind === "clip") into.set("clip", viewer.selection.clip);
@@ -331,7 +331,7 @@ const flag = (value: string | undefined): boolean => value === undefined || valu
 /** 🛝️ The playground of an address query, or null when the address carries none (the local one then stands). */
 export function playgroundFromParams(params: URLSearchParams): Playground | null {
   const tokens = params.getAll("p");
-  if (tokens.length === 0 && !["len", "dep", "tl", "cam", "scale", "view", "vp", "st"].some((name) => params.has(name))) return null;
+  if (tokens.length === 0 && params.get("scene") !== "1" && !["len", "dep", "tl", "cam", "scale", "view", "vp", "st", "bg"].some((name) => params.has(name))) return null;
   const lengthM = clamp(number(params.get("len")) ?? DEFAULT_LENGTH_M, 4, MAX_GROUND_M);
   const depthM = clamp(number(params.get("dep")) ?? DEFAULT_DEPTH_M, 2, MAX_GROUND_M);
   const view = params.get("view");
@@ -341,9 +341,14 @@ export function playgroundFromParams(params: URLSearchParams): Playground | null
   const bg = params.get("bg");
   const style = params.get("st");
   const placements = tokens.flatMap((token, index): Placement[] => {
-    const [asset, x, pick, offset, mirrored, z, yaw, start, duration, speed, loop, hold] = token.split("~");
+    const [asset, x, pick, offset, mirrored, z, yaw, start, duration, speed, loop, hold, path, timing, travelSpeed, phaseToken, heldRoute, dwellToken, facingToken] = token.split("~");
+    const points = (path ?? "").split(";").flatMap((point) => {
+      const [xValue, zValue] = point.split(",");
+      const xM = number(xValue ?? null), zM = number(zValue ?? null);
+      return xM === null || zM === null ? [] : [{ xM: clamp(xM, 0, lengthM), zM: clamp(zM, -depthM / 2, depthM / 2) }];
+    });
     return isSlug(asset)
-      ? [{ id: `url-${index}`, asset, xM: clamp(number(x ?? null) ?? 0, 0, lengthM), zM: clamp(number(z ?? null) ?? 0, -depthM / 2, depthM / 2), yawDeg: clamp(number(yaw ?? null) ?? 0, -180, 180), pick: selectionFrom(pick), offsetS: number(offset ?? null) ?? 0, mirrored: mirrored === "m", ...clampTrack({ startS: number(start ?? null) ?? TRACK_DEFAULTS.startS, durationS: number(duration ?? null), speed: number(speed ?? null) ?? TRACK_DEFAULTS.speed, loop: flag(loop), holdS: number(hold ?? null) }) }]
+      ? [{ id: `url-${index}`, asset, xM: clamp(number(x ?? null) ?? 0, 0, lengthM), zM: clamp(number(z ?? null) ?? 0, -depthM / 2, depthM / 2), yawDeg: clamp(number(yaw ?? null) ?? 0, -180, 180), pick: selectionFrom(pick), offsetS: number(offset ?? null) ?? 0, mirrored: mirrored === "m", ...(timing === "y" || timing === "n" ? { autoTiming: timing === "y" } : {}), ...(number(travelSpeed ?? null) === null ? {} : { speedMS: clamp(number(travelSpeed ?? null)!, 0.05, 100) }), ...(number(heldRoute ?? null) === null || number(hold ?? null) === null ? {} : { holdRouteS: clamp(number(heldRoute ?? null)!, 0, 3600) }), ...((facingToken === "a" || facingToken === "f" || facingToken === "b") ? { facing: facingToken === "b" ? "backward" as const : facingToken === "f" ? "forward" as const : "automatic" as const } : {}), ...(phaseToken ? { phases: phaseToken.split(";").flatMap((entry) => { const [at, clip, facing] = entry.split(","); const fraction = number(at ?? null); return fraction !== null && isSlug(clip) ? [{ at: clamp(fraction, 0, 1), clip, ...((facing === "a" || facing === "f" || facing === "b") ? { facing: facing === "b" ? "backward" as const : facing === "f" ? "forward" as const : "automatic" as const } : {}) }] : []; }).sort((a, b) => a.at - b.at) } : {}), ...(dwellToken ? { dwells: dwellToken.split(";").flatMap((entry) => { const [at, clip, duration] = entry.split(","); const fraction = number(at ?? null), seconds = duration === "a" ? null : number(duration ?? null); return fraction !== null && isSlug(clip) && (duration === "a" || (seconds !== null && seconds > 0)) ? [{ at: clamp(fraction, 0, 1), clip, durationS: seconds === null ? null : Math.min(seconds, 3600) }] : []; }).sort((a, b) => a.at - b.at) } : {}), ...(points.length ? { path: points } : {}), ...clampTrack({ startS: number(start ?? null) ?? TRACK_DEFAULTS.startS, durationS: number(duration ?? null), speed: number(speed ?? null) ?? TRACK_DEFAULTS.speed, loop: flag(loop), holdS: number(hold ?? null) }) }]
       : [];
   });
   return { scale: scale !== null && scale >= 1 ? scale : 100, view: isView(view) ? view : "dark-line", viewpoint: isSectionViewpoint(viewpoint) ? viewpoint : "elevation", camera: isCameraPreset(camera) ? camera : DEFAULT_CAMERA, style: isStyle(style) ? style : "realistic", background: (BACKGROUNDS as readonly string[]).includes(bg ?? "") ? (bg as Background) : "paper", lengthM, depthM, timelineS: clampTimeline(number(params.get("tl"))), placements };
@@ -351,17 +356,18 @@ export function playgroundFromParams(params: URLSearchParams): Playground | null
 
 /** 🧩️ Writes a playground into a query. */
 export function playgroundToParams(playground: Playground, into: URLSearchParams = new URLSearchParams()): URLSearchParams {
-  if (playground.scale !== 100) into.set("scale", String(round(playground.scale, 2)));
+  if (playground.placements.length === 0) into.set("scene", "1");
+  if (playground.scale !== 100) into.set("scale", String(playground.scale));
   if (playground.view !== "dark-line") into.set("view", playground.view);
   if (playground.viewpoint !== "elevation") into.set("vp", playground.viewpoint);
   if (playground.camera !== DEFAULT_CAMERA) into.set("cam", playground.camera);
   if (playground.style !== "realistic") into.set("st", playground.style);
   if (playground.background !== "paper") into.set("bg", playground.background);
-  if (playground.lengthM !== DEFAULT_LENGTH_M) into.set("len", String(round(playground.lengthM, 1)));
-  if (playground.depthM !== DEFAULT_DEPTH_M) into.set("dep", String(round(playground.depthM, 1)));
-  if (playground.timelineS !== null) into.set("tl", String(round(playground.timelineS, 2)));
+  if (playground.lengthM !== DEFAULT_LENGTH_M) into.set("len", String(playground.lengthM));
+  if (playground.depthM !== DEFAULT_DEPTH_M) into.set("dep", String(playground.depthM));
+  if (playground.timelineS !== null) into.set("tl", String(playground.timelineS));
   for (const placement of playground.placements)
-    into.append("p", [placement.asset, round(placement.xM, 2), selectionToken(placement.pick), placement.offsetS === 0 ? "" : round(placement.offsetS, 2), placement.mirrored ? "m" : "", placement.zM === 0 ? "" : round(placement.zM, 2), placement.yawDeg === 0 ? "" : round(placement.yawDeg, 1), placement.startS === 0 ? "" : round(placement.startS, 2), placement.durationS === null ? "" : round(placement.durationS, 2), placement.speed === 1 ? "" : round(placement.speed, 3), placement.loop ? "" : "n", placement.holdS === null ? "" : round(placement.holdS, 3)].join("~").replace(/~+$/u, ""));
+    into.append("p", [placement.asset, placement.xM, selectionToken(placement.pick), placement.offsetS === 0 ? "" : placement.offsetS, placement.mirrored ? "m" : "", placement.zM === 0 ? "" : placement.zM, placement.yawDeg === 0 ? "" : placement.yawDeg, placement.startS === 0 ? "" : placement.startS, placement.durationS === null ? "" : placement.durationS, placement.speed === 1 ? "" : placement.speed, placement.loop ? "" : "n", placement.holdS === null ? "" : placement.holdS, (placement.path ?? []).map((point) => `${point.xM},${point.zM}`).join(";"), placement.autoTiming === undefined ? "" : placement.autoTiming ? "y" : "n", placement.speedMS === undefined ? "" : placement.speedMS, (placement.phases ?? []).map((phase) => `${phase.at},${phase.clip}${phase.facing === undefined ? "" : phase.facing === "backward" ? ",b" : phase.facing === "forward" ? ",f" : ",a"}`).join(";"), placement.holdS === null || placement.holdRouteS === undefined ? "" : placement.holdRouteS, (placement.dwells ?? []).map((dwell) => `${dwell.at},${dwell.clip},${dwell.durationS === null ? "a" : dwell.durationS}`).join(";"), placement.facing === undefined ? "" : placement.facing === "backward" ? "b" : placement.facing === "forward" ? "f" : "a"].join("~").replace(/~+$/u, ""));
   return into;
 }
 //#endregion 🧪️Playground
@@ -374,7 +380,7 @@ const PROBLEM_WORDS = {
   sectionOnly: (value: string): Text => ({ en: `The link names the viewpoint "${value}", which the section playground cannot show; it shows the side elevation or the front elevation. The floor plan and the 3D model have playgrounds of their own.`, de: `Der Link nennt die Blickrichtung "${value}", die der Schnitt-Spielplatz nicht zeigen kann; er zeigt die Seitenansicht oder die Vorderansicht. Grundriss und 3D-Modell haben eigene Spielplätze.` }),
   mirror: { en: "The link mirrors placements, but mirroring applies to the side elevation only; they are drawn unmirrored.", de: "Der Link spiegelt Platzierungen, Spiegeln gilt aber nur in der Seitenansicht; sie werden ungespiegelt gezeichnet." } as Text,
   camera3d: (value: string): Text => ({ en: `The link names an unknown camera "${value}"; the perspective view is shown. Use ${CAMERA_PRESETS.join(", ")}.`, de: `Der Link nennt eine unbekannte Kamera "${value}"; die Perspektive wird gezeigt. Gültig sind ${CAMERA_PRESETS.join(", ")}.` }),
-  layout: (value: string): Text => ({ en: `The link names an unknown layout "${value}"; one viewpoint is shown. Use all for three views.`, de: `Der Link nennt ein unbekanntes Layout "${value}"; eine Blickrichtung wird gezeigt. Gültig ist all für drei Ansichten.` }),
+  layout: (value: string): Text => ({ en: `The link names an unknown layout "${value}"; one viewpoint is shown. Use all for three views or set for every drawing sheet.`, de: `Der Link nennt ein unbekanntes Layout "${value}"; eine Blickrichtung wird gezeigt. Gültig sind all für drei Ansichten und set für alle Pläne.` }),
   style: (value: string): Text => ({ en: `The link names an unknown style "${value}"; the realistic style is shown. Use ${STYLE_IDS.join(", ")}.`, de: `Der Link nennt einen unbekannten Stil "${value}"; der realistische Stil wird gezeigt. Gültig sind ${STYLE_IDS.join(", ")}.` }),
   styleAnalytic: (style: string, view: string): Text => ({ en: `The link names the style "${style}" with the measured view "${view}"; measured views always show the realistic model.`, de: `Der Link nennt den Stil "${style}" mit der Messansicht "${view}"; Messansichten zeigen immer das realistische Modell.` }),
   pane: (value: string): Text => ({ en: `The link names the pane "${value}", which is not an asset id; the pane is skipped. Give each pane its own parameter: p=<asset>~<view>&p=<asset>~<view>.`, de: `Der Link nennt das Feld "${value}", das keine Asset-Kennung ist; das Feld wird übersprungen. Jedes Feld hat einen eigenen Parameter: p=<asset>~<view>&p=<asset>~<view>.` }),
@@ -396,7 +402,7 @@ export function addressProblems(params: URLSearchParams, page: "asset" | "compar
   if (page === "asset" && camera !== null && !isCameraPreset(camera)) problems.push(PROBLEM_WORDS.camera(camera));
   if (page === "playground" && camera !== null && !isCameraPreset(camera)) problems.push(PROBLEM_WORDS.camera3d(camera));
   if (page === "playground" && style !== null && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
-  if (page === "asset" && layout !== null && layout !== "all") problems.push(PROBLEM_WORDS.layout(layout));
+  if (page === "asset" && layout !== null && layout !== "all" && layout !== "set") problems.push(PROBLEM_WORDS.layout(layout));
   if (view !== null && !isView(view)) problems.push(PROBLEM_WORDS.view(view));
   if (page === "asset" && style !== null && !isStyle(style)) problems.push(PROBLEM_WORDS.style(style));
   if (page === "asset" && isStyle(style) && style !== DEFAULT_VIEWER.style && (view === "thermal" || view === "forces" || view === "moments")) problems.push(PROBLEM_WORDS.styleAnalytic(style, view));

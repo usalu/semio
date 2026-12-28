@@ -177,6 +177,47 @@ use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::T
         Ok(summary)
     }
 
+    /// 🚚️ A command whose admission spans another command's publication is admitted on the moved document, never refused.
+    #[semio_framework_async_macros::async_test]
+    async fn a_command_admitted_while_another_publishes_is_not_refused() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
+        let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
+        let mut app = semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::contract_app_raw(mounted_policy, &mut identity).await;
+        artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::SetLabel { value: "a".into() }, &meta(), mounted_policy, &mut identity, cx).await.expect("queue the first command");
+        semio_framework_job::testkit::issue_initiating_event(cx, semio_plugin_testing_laws::OriginalFixtureCaller::event_stock()).expect("the second command's event");
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+        let mut source = semio_plugin_instance_app::OriginalTypedCommand::default();
+        let mut command = Some(Box::new(TestCommand::SetLabel { value: "b".into() }));
+        let mut metadata = Some(meta());
+        let (mut admitted, mut published) = (None, false);
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("fixture turn renewal");
+            semio_framework_job::testkit::renew_payload_page_grant(cx);
+            cx.with_retained_loan(mounted_policy.preparation, |same| { admitted = semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source, &mut command, &mut metadata, &mut identity, same))?; Ok(()) }).expect("a command admitted beside a publication is never refused");
+            if admitted.is_some() { break; }
+            if !published && source.operation.is_some() {
+                artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, mounted_policy, &mut identity, cx).await.expect("publish the first command");
+                published = true;
+            }
+            app_maintenance_turn(&mut app, cx).expect("the typed fixture ingress maintenance turn");
+        }
+        assert!(published, "the first command published while the second was being admitted");
+        let mut pending = Some(admitted.expect("the second command is admitted"));
+        let mut active = None;
+        assert!(artifact_app_laws::retire_fixture_owned(&mut pending, &mut active, mounted_policy.close, cx).expect("the invocation result retires"));
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            if !source.pending() { break; }
+            cx.with_retained_loan(mounted_policy.close, |same| same.with_original_retirement(|same| source.close_step(same))).expect("the ingress source closes");
+        }
+        artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, mounted_policy, &mut identity, cx).await.expect("publish the second command");
+        assert_eq!(app.stores.test_snapshot().await.label, "b");
+        artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy, cx).expect("original contract fixture paid terminal close");
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn retained_child_group_publishes_one_acknowledged_parent_child_gesture_and_retires() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

@@ -9,6 +9,8 @@ import { createMemoryStoragePort } from "../../../../../../../../../🔨️modul
 import { windowEngagementToSearchSpec, windowEngagementToSpec } from "../../🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧫️fixtures/⌨️tool-line.json";
 
+const gestureRoot = {};
+
 type Locale = "en" | "de";
 type Sent = { readonly action: string; readonly value?: string };
 
@@ -39,7 +41,7 @@ function Tool({ locale, echo, complaint }: { readonly locale: Locale; readonly e
     possibleEngagements: running ? fixture.transitions.map((row) => ({ ...row, action: action(`select:${row.id}`) })) : [],
   } as never;
   return (
-    <Window id="tool-window" active engagement={windowEngagementToSpec(engagement, onAction)} search={windowEngagementToSearchSpec(engagement, onAction)}>
+    <Window id="tool-window" active engagement={windowEngagementToSpec(gestureRoot, engagement, onAction)} search={windowEngagementToSearchSpec(gestureRoot, engagement, onAction)}>
       <div data-engagement-viewport="" data-testid="viewport" tabIndex={0} />
       <input aria-label="Name" />
       <div role="dialog" aria-label="Settings">

@@ -33,7 +33,7 @@ fn unpack_samples(row: &[u8], width: usize, spp: usize, bit_depth: u8) -> Vec<u3
 fn scale_to_8(sample: u32, bit_depth: u8) -> u8 {
     match bit_depth {
         8 => sample as u8,
-        16 => (sample >> 8) as u8,
+        16 => ((sample + 128) / 257) as u8,
         _ => {
             let maxval = (1u32 << bit_depth) - 1;
             ((sample * 255 + maxval / 2) / maxval) as u8

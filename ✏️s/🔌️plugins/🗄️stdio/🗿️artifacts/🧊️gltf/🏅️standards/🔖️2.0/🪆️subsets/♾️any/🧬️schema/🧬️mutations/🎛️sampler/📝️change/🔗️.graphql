@@ -1,0 +1,10 @@
+# change-sampler mutation facet.
+input GltfChangeSamplerPayloadV1 {
+  sampler: Int!
+  name: String
+  magFilter: Int
+  minFilter: Int
+  wrapS: Int!
+  wrapT: Int!
+}
+type GltfChangeSamplerMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

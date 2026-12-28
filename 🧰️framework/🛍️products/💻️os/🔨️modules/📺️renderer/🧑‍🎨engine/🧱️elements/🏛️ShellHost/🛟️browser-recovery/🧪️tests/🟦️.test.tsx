@@ -84,7 +84,12 @@ describe("a saved document that does not load whole", () => {
   afterEach(cleanup);
 
   it("is complete only when the program holds every member the archive names", () => {
-    const member = (id: string, size: number) => ({ id, bytes: new Uint8Array(size) });
+    const member = (id: string, size: number) => ({
+      ordinal: 1,
+      reference: { artifact_id: id, artifact_kind: "drawing", standard: "semio", subset: "draft" },
+      owner: { parent: { artifact_id: "root", artifact_kind: "document", standard: "semio", subset: "draft" }, slot: "parts", child_id: id },
+      envelope_pack: new Uint8Array(size),
+    });
     const saved = { members: [member("a", 3), member("b", 3)] };
     expect(documentLoadedWholeV1(saved, { members: [member("b", 9), member("a", 1)] })).toBe(true);
     expect(documentLoadedWholeV1(saved, { members: [member("a", 3)] })).toBe(false);

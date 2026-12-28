@@ -1,0 +1,73 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "commit-order",
+  "document-switch"
+ ],
+ "complete": true,
+ "note": "A committing input of any origin holds the commit order from its admission until it has ended and its follow-up is calm",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts",
+   "find": "export type CommitOrderV1 = Readonly<{ committed(instanceId: number): void; settled(instanceId: number): Promise<void> }>;",
+   "replace": "export type CommitOrderV1 = Readonly<{\n  committed(instanceId: number): void;\n  settled(instanceId: number): Promise<void>;\n  hold(instanceId: number, queued: boolean): Promise<() => void>;\n  turn(instanceId: number): Promise<void>;\n}>;"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts",
+   "find": "  return Object.freeze({\n    committed(instanceId: number): void {\n      const wait: Promise<void> = follow(instanceId).finally(() => { if (owed.get(instanceId) === wait) owed.delete(instanceId); });\n      owed.set(instanceId, wait);\n    },\n    settled: (instanceId: number) => owed.get(instanceId) ?? Promise.resolve(),\n  });",
+   "replace": "  const held = new Map<number, Promise<void>>();\n  const committed = (instanceId: number): void => {\n    const wait: Promise<void> = follow(instanceId).finally(() => { if (owed.get(instanceId) === wait) owed.delete(instanceId); });\n    owed.set(instanceId, wait);\n  };\n  const settled = (instanceId: number) => owed.get(instanceId) ?? Promise.resolve();\n  const turn = (instanceId: number) => (held.get(instanceId) ?? Promise.resolve()).then(() => settled(instanceId));\n  return Object.freeze({\n    committed,\n    settled,\n    turn,\n    hold(instanceId: number, queued: boolean): Promise<() => void> {\n      const before = turn(instanceId), admitted = queued ? before : settled(instanceId);\n      let open!: () => void;\n      const released = new Promise<void>((resolve) => { open = resolve; });\n      const mine: Promise<void> = Promise.all([before, released]).then(() => undefined).finally(() => { if (held.get(instanceId) === mine) held.delete(instanceId); });\n      held.set(instanceId, mine);\n      let done = false;\n      return admitted.then(() => () => {\n        if (done) return;\n        done = true;\n        committed(instanceId);\n        open();\n      });\n    },\n  });"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts",
+   "find": " * follow-up and no longer holds the next input. */",
+   "replace": " * follow-up and no longer holds the next input. A committing input holds the order from before it is admitted until it\n * has ended, however it ended, and its follow-up is over, whether it came from the canvas, a panel, a menu or a key; what\n * a person does meanwhile waits behind it in the order it was given. A follow-up the program or the host sends itself is\n * held for by others but is not queued behind a person's input, which may be waiting for it. */"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "find": "  readonly commitSettled?: (instanceId: number) => Promise<void>;\n",
+   "replace": "  readonly commitSettled?: (instanceId: number) => Promise<void>;\n  /** 🤫️ Takes the commit order of `instanceId` for one committing input, behind what is already held when `queued`; the\n   * answer releases it once the input has ended. */\n  readonly commitHold?: (instanceId: number, queued: boolean) => Promise<() => void>;\n  /** 🤫️ Resolves once no committing input and no follow-up of one is under way: await it before any other input of a person. */\n  readonly commitTurn?: (instanceId: number) => Promise<void>;\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "commitSettled: turns.commitOrder.settled, ",
+   "replace": "commitSettled: turns.commitOrder.settled, commitHold: turns.commitOrder.hold, commitTurn: turns.commitOrder.turn, "
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      await plugin.commitSettled?.(targetSession.instanceId);\n",
+   "replace": "      const origin = entry.provenance.origin, person = origin !== \"guest\" && origin !== \"replay\" && origin !== \"tick\";\n      const commits = action.action !== \"canvasPointerMove\" && action.action !== \"setCamera\" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);\n      if (commits) release = await plugin.commitHold?.(targetSession.instanceId, person);\n      else if (person) await plugin.commitTurn?.(targetSession.instanceId);\n      else await plugin.commitSettled?.(targetSession.instanceId);\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      let taskAdmitted = false;\n",
+   "replace": "      let taskAdmitted = false;\n      let release: (() => void) | undefined;\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      task?.settle(completion);\n",
+   "replace": "      task?.settle(completion);\n      release?.();\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "        if (!taskAdmitted) task?.end();\n        lane?.();\n",
+   "replace": "        if (!taskAdmitted) task?.end();\n        release?.();\n        lane?.();\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.ts",
+   "find": "\ntest(\"ten commits in a row keep their order\", async () => {\n  const { order } = program();\n  const admitted: number[] = [];\n  for (let gesture = 0; gesture < 10; gesture++) {\n    await order.settled(1);\n    admitted.push(gesture);\n    order.committed(1);\n  }\n  expect(admitted).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);\n});\n",
+   "replace": "\ntest(\"ten commits in a row keep their order\", async () => {\n  const { order } = program();\n  const admitted: number[] = [];\n  for (let gesture = 0; gesture < 10; gesture++) {\n    await order.settled(1);\n    admitted.push(gesture);\n    order.committed(1);\n  }\n  expect(admitted).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);\n});\n\ntest(\"a committing input holds the order from before its admission until its follow-up is over\", async () => {\n  const { state, order, poll } = program();\n  const release = await order.hold(1, true);\n  const given: string[] = [];\n  void order.turn(1).then(() => given.push(\"move\"));\n  const second = order.hold(1, true).then((open) => { given.push(\"press\"); return open; });\n  void order.turn(1).then(() => given.push(\"later move\"));\n  await poll(false);\n  expect(given).toEqual([]);\n  state.busy = true;\n  release();\n  await poll(true);\n  expect(given).toEqual([]);\n  await poll(false);\n  expect(given).toEqual([\"move\", \"press\"]);\n  (await second)();\n  await poll(false);\n  expect(given).toEqual([\"move\", \"press\", \"later move\"]);\n});\n\ntest(\"a follow-up sent by the program is not queued behind the input that waits for it\", async () => {\n  const { order, poll } = program();\n  const outer = await order.hold(1, true);\n  const inner = await order.hold(1, false);\n  const next = watched(order.turn(1));\n  outer();\n  await poll(false);\n  expect(next.done).toBe(false);\n  inner();\n  await poll(false);\n  expect(next.done).toBe(true);\n});\n\ntest(\"inputs of different instances do not wait for each other\", async () => {\n  const { order, poll } = program();\n  await order.hold(1, true);\n  const other = watched(order.turn(2));\n  await poll(false);\n  expect(other.done).toBe(true);\n});\n"
+  }
+ ]
+}

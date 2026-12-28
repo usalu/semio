@@ -12,6 +12,9 @@ import type { PluginWebMaterializeContext } from "../🧾️contract/🟦️.ts"
 
 const policy = policySchema.definitions.Policy.const;
 
+/** 🧱️ The largest core Binaryen is given. */
+export const MAXIMUM_OPTIMIZED_CORE_BYTES_V1: number = policy.maximumOptimizedCoreBytes;
+
 /** 📏️ Bounds whole-module optimization by the verified core extent. */
 export function pluginCoreUsesOptimizerV1(bytes: number): boolean {
   if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error("Finite WebAssembly core extent required");

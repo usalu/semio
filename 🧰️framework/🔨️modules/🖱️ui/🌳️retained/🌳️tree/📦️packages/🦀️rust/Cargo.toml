@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-ui-retained-tree-tree/testkit"]
 
 [dependencies]
+semio-ui-point-plot = { workspace = true }
 semio-ui-retained-tree-tree = { path = "../../🍃️nodes/📦️packages/🦀️rust" }
 semio-ui-arena = { path = "../../../🏟️arena/📦️packages/🦀️rust" }
 semio-ui-action = { path = "../../../../🎬️action/📦️packages/🦀️rust" }

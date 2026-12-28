@@ -80,6 +80,8 @@ for (const row of fixture.cases) test(`region preview: ${row.name}`, async () =>
 const styles = [
   { name: "a shadow forty pixels off", style: { dropShadow: { color: "#000000", opacity: 0.6, offsetX: 40, offsetY: 24, blur: 12 } } },
   { name: "an outline on both sides under a shadow", style: { outline: { color: "#ff0000ff", width: 7, position: "center" as const }, dropShadow: { color: "#102030", opacity: 0.8, offsetX: -40, offsetY: 40, blur: 30 } } },
+  { name: "inner and outer effects under overlays", style: { innerShadow: { color: "#000000", opacity: 0.7, offsetX: 5, offsetY: -6, blur: 10 }, innerGlow: { color: "#ffffbe", opacity: 0.8, size: 8 }, outerGlow: { color: "#00ffff", opacity: 0.6, size: 14 } } },
+  { name: "a gradient and a colour overlay", style: { colorOverlay: { color: "#ff880040" }, gradientOverlay: { from: "#000000ff", to: "#ffffff80", angle: 30 }, outline: { color: "#102030ff", width: 2, position: "inside" as const } } },
 ];
 for (const row of styles) for (const grouped of [false, true]) test(`region preview: painting the edge of a layer with ${row.name}${grouped ? " inside a group" : ""} equals the whole rendering`, () => {
   const width = 260, height = 220, size = { width: 120, height: 90 };

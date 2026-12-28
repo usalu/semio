@@ -1,0 +1,366 @@
+{
+  "deltas": {
+    "nudgeSelectionRight": [
+      1,
+      0
+    ],
+    "nudgeSelectionRightFast": [
+      10,
+      0
+    ],
+    "nudgeSelectionDown": [
+      0,
+      1
+    ]
+  },
+  "cases": [
+    {
+      "name": "a short press is one step and one commit",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "commit"
+        ]
+      ],
+      "moved": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "repeats within a frame travel as one step",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "step",
+          2
+        ],
+        [
+          "nudgeSelectionRight",
+          "commit"
+        ]
+      ],
+      "moved": [
+        3,
+        0
+      ]
+    },
+    {
+      "name": "two arrows held together are one press",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowDown",
+          "nudgeSelectionDown"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ],
+        [
+          "press",
+          "ArrowDown",
+          "nudgeSelectionDown"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "release",
+          "ArrowDown"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionDown",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionDown",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionDown",
+          "commit"
+        ]
+      ],
+      "moved": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "shift in between stays the same press",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRightFast"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRightFast",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRightFast",
+          "commit"
+        ]
+      ],
+      "moved": [
+        11,
+        0
+      ]
+    },
+    {
+      "name": "anything else commits the press once",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "commit"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "commit"
+        ]
+      ],
+      "moved": [
+        2,
+        0
+      ]
+    },
+    {
+      "name": "escape while held goes back",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "cancel"
+        ],
+        [
+          "release",
+          "ArrowRight"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "cancel"
+        ]
+      ],
+      "moved": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "losing the focus commits the press though no release arrives",
+      "events": [
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "press",
+          "ArrowRight",
+          "nudgeSelectionRight"
+        ],
+        [
+          "frame"
+        ],
+        [
+          "commit"
+        ]
+      ],
+      "sent": [
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "step",
+          1
+        ],
+        [
+          "nudgeSelectionRight",
+          "commit"
+        ]
+      ],
+      "moved": [
+        2,
+        0
+      ]
+    }
+  ],
+  "once": {
+    "draw": [
+      "editSelection",
+      "pasteStyle",
+      "outlineStroke",
+      "flattenBoolean",
+      "newDrawing"
+    ],
+    "commands": [
+      {
+        "id": "editSelection",
+        "kind": "mutation"
+      },
+      {
+        "id": "zoomIn",
+        "kind": "view"
+      }
+    ],
+    "cases": [
+      {
+        "name": "duplicate, group, flip and path operations",
+        "verb": "editSelection",
+        "once": true
+      },
+      {
+        "name": "paste",
+        "verb": "paste",
+        "once": true
+      },
+      {
+        "name": "cut",
+        "verb": "cut",
+        "once": true
+      },
+      {
+        "name": "zoom keeps zooming",
+        "verb": "zoomIn",
+        "once": false
+      },
+      {
+        "name": "undo keeps undoing",
+        "verb": "undo",
+        "once": false
+      },
+      {
+        "name": "a nudge merges instead",
+        "verb": "nudgeSelectionRight",
+        "once": false
+      }
+    ]
+  }
+}

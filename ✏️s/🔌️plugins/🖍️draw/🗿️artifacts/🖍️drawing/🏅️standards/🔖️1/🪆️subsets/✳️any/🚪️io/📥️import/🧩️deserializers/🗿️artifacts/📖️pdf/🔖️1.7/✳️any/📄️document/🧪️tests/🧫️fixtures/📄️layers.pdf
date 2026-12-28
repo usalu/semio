@@ -1,0 +1,69 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [7 0 R] /D << /Order [7 0 R] /OFF [7 0 R] >> >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /Shading << /Sh0 8 0 R >> /ExtGState << /GS1 << /Type /ExtGState /ca 0.5 >> >> /Properties << /oc1 7 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 74 >>
+stream
+q
+0 0 80 80 re
+W
+n
+/Sh0 sh
+Q
+/OC /oc1 BDC
+/GS1 gs
+0 g
+10 10 20 20 re
+f
+EMC
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /Font << /F1 9 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 53 >>
+stream
+0.5 g
+0 0 10 10 re
+f
+BT
+/F1 12 Tf
+10 50 Td
+(Hi) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /OCG /Name (Hidden) >>
+endobj
+8 0 obj
+<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 80 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [0 0 0] /C1 [1 1 1] /N 1 >> /Extend [true true] >>
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000129 00000 n 
+0000000192 00000 n 
+0000000404 00000 n 
+0000000528 00000 n 
+0000000654 00000 n 
+0000000757 00000 n 
+0000000804 00000 n 
+0000000977 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1074
+%%EOF

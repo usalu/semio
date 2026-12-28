@@ -1,0 +1,7 @@
+# Descriptor emitter reuse for Forms prototype
+
+The live checkout contains a published Darwin prototype emitter at `.cache/b/p/m/browser/prototype/tools/descriptor-emitter/darwin/semio-plugin-describe`, SHA-256 `b716145110a9275bf139b0e785f64cd78e99f8b9fabcd54cf314903affefd4cc`, with compiler receipt and index (`20261227T030401392Z-69241-wkq8ql`). The compiler receipt reports a successful prototype build on 22 December; receipt SHA-256 `18e45b8d49efa906e35ad1ffa7a039e133b414f70539323e1dfe5940338d800a`, index SHA-256 `1178f62a62d5cce6d527e095e46d85c11706832c1e2d6db336d14a5558ac8095` (`20261227T030926671Z-82686-wdgqmi`).
+
+It is stale: the compiler index records `🖨️describe/🛂️descriptor-emission/🦀️.rs` SHA-256 `03ba47db6249125067a9d02b4e388544dbcd96a5f0931cf10fe64898f5b6893c`, while the live file is `6670cf9de996afbcd421b949bf8b553e9bb28bd19043364027d17dfc17f483b2` (`20261227T030942431Z-83576-pxp8ko`). It is not a current-source emitter and was not used. The historical scratch release emitter also has a different owner/workspace and is not an exact current pin.
+
+The declared owner supports prototype and release as separate modes. Prototype builds with its own Cargo profile and admits an exact prototype pin only with matching binary, compiler observation and index and source custody; release requires its own original release handoff. A lower-peak actual admission or current prototype artifact was not established. No native job, copying or output emission was initiated.

@@ -110,7 +110,7 @@ pub fn flatten_raster_layers(layers: &[RasterLayerNode]) -> Vec<&RasterLayerNode
 }
 //#endregion 🔖️Tree
 fn create_group_layer() -> RasterLayerNode {
-    RasterLayerNode::Group { id: create_raster_id("group"), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, children: Vec::new() }
+    RasterLayerNode::Group { id: create_raster_id("group"), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None }
 }
 
 fn create_adjustment_layer(kind: &str) -> RasterLayerNode {
@@ -122,6 +122,9 @@ fn create_adjustment_layer(kind: &str) -> RasterLayerNode {
         "threshold" => "Threshold",
         "posterize" => "Posterize",
         "noise" => "Noise",
+        "exposure" => "Exposure",
+        "vibrance" => "Vibrance",
+        "lut" => "Colour Lookup",
         _ => "Adjustment",
     };
     RasterLayerNode::Adjustment {
@@ -136,13 +139,27 @@ fn create_adjustment_layer(kind: &str) -> RasterLayerNode {
     }
 }
 
-pub fn create_layer_of_kind(kind: &str) -> RasterLayerNode {
-    match kind {
+/// 🚫️ A layer kind no layer has.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownLayerKind(pub String);
+
+impl std::fmt::Display for UnknownLayerKind {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "\"{}\" is not a layer kind.", self.0)
+    }
+}
+
+impl std::error::Error for UnknownLayerKind {}
+
+/// 🧱️ A new layer of `kind`: `pixel`, `group`, `adjustment` or one adjustment kind.
+pub fn create_layer_of_kind(kind: &str) -> Result<RasterLayerNode, UnknownLayerKind> {
+    Ok(match kind {
+        "pixel" => create_pixel_layer("Layer", 512, 512),
         "group" => create_group_layer(),
         "adjustment" => create_adjustment_layer("brightnessContrast"),
         kind if RASTER_ADJUSTMENT_KINDS.contains(&kind) => create_adjustment_layer(kind),
-        _ => create_pixel_layer("Layer", 512, 512),
-    }
+        unknown => return Err(UnknownLayerKind(unknown.to_string())),
+    })
 }
 /// 📚️ The committed example document behind one registered example id, or `None` when the id is not
 /// one this subset registers — the lookup `🎮️commands/🎬️set-active-example` resolves against.
@@ -151,12 +168,13 @@ pub fn create_layer_of_kind(kind: &str) -> RasterLayerNode {
 /// 📄️ Duplicates a layer subtree with freshly minted ids (a new document node, not an operation inverse).
 pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
     match layer {
-        RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, image_key, content, .. } => RasterLayerNode::Pixel {
+        RasterLayerNode::Pixel { name, visible, locked, clipping, alpha_locked, opacity, blend_mode, transform, mask, width, height, image_key, content, style, .. } => RasterLayerNode::Pixel {
             id: create_raster_id("layer"),
             name: format!("{name} copy"),
             visible: *visible,
             locked: *locked,
             clipping: *clipping,
+            alpha_locked: *alpha_locked,
             opacity: *opacity,
             blend_mode: *blend_mode,
             transform: transform.clone(),
@@ -165,8 +183,9 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
             height: *height,
             image_key: image_key.clone(),
             content: content.clone(),
+            style: style.clone(),
         },
-        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, children, .. } => RasterLayerNode::Group {
+        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, children, style, .. } => RasterLayerNode::Group {
             id: create_raster_id("group"),
             name: format!("{name} copy"),
             visible: *visible,
@@ -177,6 +196,7 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
             transform: transform.clone(),
             mask: mask.clone(),
             children: children.iter().map(clone_layer).collect(),
+            style: style.clone(),
         },
         RasterLayerNode::Adjustment { name, visible, locked, clipping, opacity, blend_mode, transform, adjustment_kind, params, .. } => RasterLayerNode::Adjustment {
             id: create_raster_id("adjust"),
@@ -193,5 +213,5 @@ pub fn clone_layer(layer: &RasterLayerNode) -> RasterLayerNode {
     }
 }
 pub fn create_pixel_layer(name: &str, width: u32, height: u32) -> RasterLayerNode {
-    RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: None, content: None }
+    RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: None, content: None, style: None}
 }

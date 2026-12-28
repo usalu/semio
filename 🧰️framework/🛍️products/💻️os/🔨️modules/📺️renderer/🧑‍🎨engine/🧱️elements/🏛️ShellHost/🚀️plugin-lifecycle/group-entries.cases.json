@@ -1,16 +1,118 @@
 [
   {
-    "name": "resident manifest replaces catalog tags and dependencies",
+    "name": "catalog supersedes retained and live metadata stays authoritative",
     "catalog": [
       {
-        "pluginId": "model",
-        "moduleUrl": "/old.wasm",
+        "pluginId": "alpha",
+        "moduleUrl": "/catalog",
         "tags": [
           "old"
         ],
         "dependencies": [
           {
-            "pluginId": "old-base"
+            "pluginId": "old-dep"
+          }
+        ]
+      }
+    ],
+    "retained": [
+      {
+        "pluginId": "alpha",
+        "moduleUrl": "/retained",
+        "tags": [
+          "retained"
+        ]
+      }
+    ],
+    "loaded": [
+      {
+        "pluginId": "alpha",
+        "moduleUrl": "/active",
+        "tags": [
+          "live"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "new-dep"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "alpha",
+        "moduleUrl": "/active",
+        "tags": [
+          "live"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "new-dep"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "retained and live-only entries survive absent catalog",
+    "catalog": [],
+    "retained": [
+      {
+        "pluginId": "held",
+        "moduleUrl": "/held",
+        "tags": [
+          "group"
+        ]
+      }
+    ],
+    "loaded": [
+      {
+        "pluginId": "extra",
+        "moduleUrl": "/dynamic",
+        "tags": [
+          "group"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "held"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "pluginId": "held",
+        "moduleUrl": "/held",
+        "tags": [
+          "group"
+        ]
+      },
+      {
+        "pluginId": "extra",
+        "moduleUrl": "/dynamic",
+        "tags": [
+          "group"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "held"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "omitted live metadata clears known dependencies and tags",
+    "catalog": [
+      {
+        "pluginId": "known",
+        "moduleUrl": "/known",
+        "tags": [
+          "a"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "need"
           }
         ]
       }
@@ -18,182 +120,74 @@
     "retained": [],
     "loaded": [
       {
-        "pluginId": "model",
-        "tags": [
-          "3d-artifacts"
-        ],
-        "dependencies": [
-          {
-            "pluginId": "new-base"
-          }
-        ],
-        "moduleUrl": "/new.wasm"
+        "pluginId": "known",
+        "moduleUrl": "/known"
       }
     ],
     "expected": [
       {
-        "pluginId": "model",
-        "moduleUrl": "/new.wasm",
-        "tags": [
-          "3d-artifacts"
-        ],
-        "dependencies": [
-          {
-            "pluginId": "new-base"
-          }
-        ]
+        "pluginId": "known",
+        "moduleUrl": "/known"
       }
     ]
   },
   {
-    "name": "a retained dynamic owner remains available after group unload",
+    "name": "live-only dependency is visible even without module URL",
     "catalog": [],
-    "retained": [
-      {
-        "pluginId": "video",
-        "moduleUrl": "/video.wasm",
-        "tags": [
-          "video"
-        ],
-        "dependencies": [
-          {
-            "pluginId": "base"
-          }
-        ]
-      }
-    ],
-    "loaded": [],
-    "expected": [
-      {
-        "pluginId": "video",
-        "moduleUrl": "/video.wasm",
-        "tags": [
-          "video"
-        ],
-        "dependencies": [
-          {
-            "pluginId": "base"
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "name": "an admitted dynamic owner overrides retained metadata",
-    "catalog": [],
-    "retained": [
-      {
-        "pluginId": "video",
-        "moduleUrl": "/old.wasm",
-        "tags": [
-          "old"
-        ],
-        "dependencies": []
-      }
-    ],
-    "loaded": [
-      {
-        "pluginId": "video",
-        "tags": [
-          "video"
-        ],
-        "dependencies": [],
-        "moduleUrl": "/new.wasm"
-      }
-    ],
-    "expected": [
-      {
-        "pluginId": "video",
-        "moduleUrl": "/new.wasm",
-        "tags": [
-          "video"
-        ],
-        "dependencies": []
-      }
-    ]
-  },
-  {
-    "name": "document-specific instances do not alter local plugin groups",
-    "catalog": [
-      {
-        "pluginId": "video",
-        "moduleUrl": "/local.wasm",
-        "tags": [
-          "video"
-        ],
-        "dependencies": []
-      }
-    ],
     "retained": [],
     "loaded": [
       {
-        "pluginId": "video",
-        "tags": [
-          "other"
-        ],
-        "dependencies": [],
-        "moduleUrl": "/remote.wasm",
-        "catalogModule": true
+        "pluginId": "remote",
+        "moduleUrl": "",
+        "dependencies": [
+          {
+            "pluginId": "protected"
+          }
+        ]
       }
     ],
     "expected": [
       {
-        "pluginId": "video",
-        "moduleUrl": "/local.wasm",
-        "tags": [
-          "video"
-        ],
-        "dependencies": []
+        "pluginId": "remote",
+        "moduleUrl": "",
+        "dependencies": [
+          {
+            "pluginId": "protected"
+          }
+        ]
       }
     ]
   },
   {
-    "name": "resident manifests without tags clear the prior catalog tags",
+    "name": "remote catalog instances cannot replace local group metadata",
     "catalog": [
       {
-        "pluginId": "model",
-        "moduleUrl": "/old.wasm",
+        "pluginId": "local",
+        "moduleUrl": "/local",
         "tags": [
-          "old"
-        ],
-        "dependencies": [
-          {
-            "pluginId": "old-base"
-          }
+          "local"
         ]
       }
     ],
     "retained": [],
     "loaded": [
       {
-        "pluginId": "model",
-        "moduleUrl": "/new.wasm"
+        "pluginId": "local",
+        "moduleUrl": "/remote",
+        "catalogModule": true,
+        "tags": [
+          "remote"
+        ]
       }
     ],
     "expected": [
       {
-        "pluginId": "model",
-        "moduleUrl": "/new.wasm"
+        "pluginId": "local",
+        "moduleUrl": "/local",
+        "tags": [
+          "local"
+        ]
       }
-    ]
-  },
-  {
-    "name": "discovery refresh updates URLs, retains absent metadata, and honors explicit empty tags",
-    "catalog": [],
-    "retained": [
-      { "pluginId": "model", "moduleUrl": "/old-model.wasm", "tags": ["model"], "dependencies": [{ "pluginId": "base" }] },
-      { "pluginId": "video", "moduleUrl": "/old-video.wasm", "tags": ["video"] }
-    ],
-    "discovered": [
-      { "pluginId": "model", "moduleUrl": "/model.wasm" },
-      { "pluginId": "video", "moduleUrl": "/video.wasm", "tags": [] },
-      { "pluginId": "base", "moduleUrl": "/base.wasm", "tags": ["base"] }
-    ],
-    "loaded": [],
-    "expected": [
-      { "pluginId": "model", "moduleUrl": "/model.wasm", "tags": ["model"], "dependencies": [{ "pluginId": "base" }] },
-      { "pluginId": "video", "moduleUrl": "/video.wasm", "tags": [] },
-      { "pluginId": "base", "moduleUrl": "/base.wasm", "tags": ["base"] }
     ]
   }
 ]

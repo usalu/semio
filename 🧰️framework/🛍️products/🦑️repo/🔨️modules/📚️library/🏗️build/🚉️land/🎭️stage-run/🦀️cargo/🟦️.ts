@@ -4,7 +4,7 @@ import {isAbsolute,join} from "node:path";
 import {CARGO_LAND_OVERLAY_VARIABLE_V1} from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {rustDoorV1} from "../../../🦀️rust-change/🚦️gate/🟦️.ts";
 import {machineStateDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {withPatchOverlayV1,withStageOverlayV1,type StageRunPortsV1,type StageRunRequestV1,type StageRunResultV1} from "../🟦️.ts";
+import {stageOmittedHintsV1,withPatchOverlayV1,withStageOverlayV1,type StageRunPortsV1,type StageRunRequestV1,type StageRunResultV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -153,7 +153,8 @@ export async function stageCargoV1(request:StageCargoRequestV1,ports:StageCargoP
   notice(text("progress.cargo",{arguments:request.files.join(" "),store,configuration}));
   try{
    const outcome=await (ports.cargo??stageCargoIngressV1)({root:request.root,overlay,arguments:args,store,configuration,environment,line:notice,...live?{requireLiveDoor:true}:{},...request.signal?{signal:request.signal}:{}});
-   return answer(outcome.status===0?"passed":"failed",outcome.status===0?outcome.output.split("\n").filter(Boolean).slice(-rule.tailLines):stageCargoFailureLinesV1(outcome,request.language));
+   const lines=outcome.status===0?outcome.output.split("\n").filter(Boolean).slice(-rule.tailLines):stageCargoFailureLinesV1(outcome,request.language);
+   return answer(outcome.status===0?"passed":"failed",[...lines,...stageOmittedHintsV1(lines,request.language)]);
   }catch(error){if(request.signal?.aborted)return answer("cancelled",[]);throw error;}
  };
  if(patched)return withPatchOverlayV1(request,ports,overlay=>rustDoorV1({root:request.root,overlay},environment).kind,(overlay,{live})=>run(overlay,live,patchCargoArgumentsV1(overlay,request.files)));

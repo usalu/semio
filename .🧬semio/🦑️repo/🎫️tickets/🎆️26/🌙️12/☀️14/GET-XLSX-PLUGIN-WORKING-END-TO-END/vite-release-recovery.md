@@ -1,0 +1,5 @@
+# Vite release builder recovery
+
+The Vite wrapper imported a missing `📦️release.ts`. The replica restore dry run found no deletion record. Fleet reads found a 29,344-byte copy on the server and multiple peers, SHA-256 `9882486136a209a41a651a6758e58517a9882fd988b4da38546d93d4b7e1135b`; it was restored by exclusive creation. Older peers had an earlier version. The majority copy included the newer isolated local-site selection but omitted a `sessionRoot` binding used by two virtual aliases. The binding is restored, and both catalog aliases now follow the isolated session root when selected.
+
+The peer's matching local-site selection module and build-owner export were absent locally and were restored. TypeScript parsing and static relative import checks pass; the isolated catalog selector accepts its exact path and rejects an unrelated path and hub. The `repo tools exec bun` import probe waited on capacity and was cancelled. Node's direct import is blocked by its JSON import-attribute requirements, so a complete Vite import has not been verified.

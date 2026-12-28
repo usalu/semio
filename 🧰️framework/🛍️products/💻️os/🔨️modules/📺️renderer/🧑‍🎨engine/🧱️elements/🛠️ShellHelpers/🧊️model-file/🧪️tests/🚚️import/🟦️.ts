@@ -81,7 +81,7 @@ async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: R
   const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], commands }, viewState: { windowId: "w" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session };
   const core = { openDocumentSessionsRef: { current: new Map() }, sessionWorkRef: { current: { begin: () => release } }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress: (value: number) => progress.push(value), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
-  await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: options.maximum ?? MAXIMUM } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
+  await applyRequestFileOpenEffect({ originWindow: null, loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: options.maximum ?? MAXIMUM } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
   const chunks = mocks.dispatch.mock.calls.map(([, args]) => args as { name: string; payload: string });
   return { notify, release, chunks: chunks.length, progress, name: chunks[0]?.name, payload: chunks.length === 0 ? undefined : chunks.map((chunk) => chunk.payload).join("") };
 }
@@ -99,25 +99,27 @@ const keptBytes = async (url: string): Promise<Buffer> => {
 };
 
 for (const format of Object.keys(SIZES)) {
-  test(`a ${format} file just below the kept size reaches the command as it is`, async () => {
+  test(`a ${format} inline file above the unknown-plugin wire cap is refused`, async () => {
     const bytes = SIZES[format]!(false);
     expect(bytes.length).toBeLessThanOrEqual(ABOVE);
     const result = await imported(`part.${format}`, bytes);
-    expect(result.name).toBe(`part.${format}`);
-    expect(result.payload).toBe(`data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}`);
-    expect(result.notify).not.toHaveBeenCalled();
-    expect(result.release).toHaveBeenCalledTimes(result.chunks);
+    expect(result.payload).toBeUndefined();
+    expect(result.notify).toHaveBeenCalledWith("import-command-limit", `part.${format}`, "error", expect.any(Object));
   });
 
-  test(`a ${format} file just above the kept size reaches the command as a GLB`, async () => {
+  test(`a ${format} file above the kept size follows converted-size admission`, async () => {
     const bytes = SIZES[format]!(true);
     expect(bytes.length).toBeGreaterThan(ABOVE);
     const glbBytes = converted(`part.${format}`, bytes);
     const result = await imported(`part.${format}`, bytes);
-    expect(result.name).toBe(`part.${format}`);
-    if (glbBytes.length > ABOVE) expect((await keptBytes(result.payload!)).equals(glbBytes)).toBe(true);
-    else expect(result.payload).toBe(`data:model/gltf-binary;base64,${glbBytes.toString("base64")}`);
-    expect(result.notify).not.toHaveBeenCalled();
+    if (glbBytes.length > ABOVE) {
+      expect(result.name).toBe(`part.${format}`);
+      expect((await keptBytes(result.payload!)).equals(glbBytes)).toBe(true);
+      expect(result.notify).not.toHaveBeenCalled();
+    } else {
+      expect(result.payload).toBeUndefined();
+      expect(result.notify).toHaveBeenCalledWith("import-command-limit", `part.${format}`, "error", expect.any(Object));
+    }
     expect(result.progress).toEqual([...result.progress].sort((a, b) => a - b));
   });
 }

@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "specific",
+      "contribution": {
+        "ownerRoot": "variants/a",
+        "viteConfig": "variants/a/vite.ts",
+        "browserEntry": "variants/a/entry.ts",
+        "browserSessionFactories": []
+      },
+      "freshness": true,
+      "entries": [
+        "variants/a/vite.ts",
+        "variants/a/entry.ts",
+        "framework/dev/🖥️renderer/⚛️react.ts"
+      ],
+      "foreign": "variants/b/entry.ts"
+    },
+    {
+      "id": "generic",
+      "contribution": null,
+      "freshness": false,
+      "entries": [],
+      "foreign": "variants/b/entry.ts"
+    },
+    {
+      "id": "undeclared-factories",
+      "contribution": {
+        "ownerRoot": "variants/a",
+        "viteConfig": "variants/a/vite.ts",
+        "browserEntry": "variants/a/entry.ts"
+      },
+      "freshness": false,
+      "entries": [],
+      "foreign": "variants/b/entry.ts"
+    },
+    {
+      "id": "other-factory",
+      "contribution": {
+        "ownerRoot": "variants/a",
+        "viteConfig": "variants/a/vite.ts",
+        "browserEntry": "variants/a/entry.ts",
+        "browserSessionFactories": [
+          {
+            "module": "example",
+            "engine": "./engine/source"
+          }
+        ]
+      },
+      "freshness": false,
+      "entries": [],
+      "foreign": "variants/b/entry.ts"
+    }
+  ]
+}

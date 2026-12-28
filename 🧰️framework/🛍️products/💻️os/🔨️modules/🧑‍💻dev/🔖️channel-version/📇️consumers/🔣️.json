@@ -29,7 +29,7 @@
     },
     {
       "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
-      "occurrences": 5
+      "occurrences": 4
     },
     {
       "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json",
@@ -40,7 +40,7 @@
       "occurrences": 3,
       "hostileValues": [
         23,
-        27
+        29
       ],
       "hostileOccurrences": 2
     },

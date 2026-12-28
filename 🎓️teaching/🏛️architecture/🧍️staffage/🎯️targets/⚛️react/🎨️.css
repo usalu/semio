@@ -272,6 +272,10 @@
   align-items: end;
 }
 
+[data-stage="plan"] > [data-staffage-scroll]:has([data-path-surface]) {
+  touch-action: pan-x pan-y;
+}
+
 [data-stage][data-staffage-scroll-parent] {
   --staffage-scroll-emphasis: currentColor;
 }

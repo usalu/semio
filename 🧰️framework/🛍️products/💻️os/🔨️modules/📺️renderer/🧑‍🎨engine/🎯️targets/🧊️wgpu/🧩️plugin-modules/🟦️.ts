@@ -120,15 +120,16 @@ export type WgpuAdmittedPluginModule = {
   readonly moduleUrl: string;
   readonly version: string;
   readonly dependencies: readonly PluginDependency[];
+  readonly hubAuthority?: string;
 };
 
 /** 🧷️ Retains the immutable module and dependency edges of a verified replacement. */
-export function admittedWgpuPluginModule(moduleUrl: string, descriptor: PluginPackageDescriptor): WgpuAdmittedPluginModule {
-  return { moduleUrl, version: descriptor.manifest.version, dependencies: descriptorDependencies(descriptor) };
+export function admittedWgpuPluginModule(moduleUrl: string, descriptor: PluginPackageDescriptor, hubAuthority?: string): WgpuAdmittedPluginModule {
+  return { moduleUrl, version: descriptor.manifest.version, dependencies: descriptorDependencies(descriptor), ...(hubAuthority === undefined ? {} : { hubAuthority }) };
 }
 
 export type WgpuOnDemandOptions = {
-  readonly mount: (pluginId: string, moduleUrl: string, descriptor: PluginPackageDescriptor, signal: AbortSignal) => Promise<void>;
+  readonly mount: (pluginId: string, moduleUrl: string, descriptor: PluginPackageDescriptor, signal: AbortSignal, source: WgpuAdmittedPluginModule | undefined) => Promise<void>;
   readonly admittedModule?: (pluginId: string) => WgpuAdmittedPluginModule | undefined;
   readonly onStatus?: (status: OnDemandStatus) => void;
   readonly readDescriptor?: typeof fetchPackageDescriptor;
@@ -137,6 +138,8 @@ export type WgpuOnDemandOptions = {
 };
 
 /** ⏳️ The on-demand activator of a prepared boot: a request resolves among {@link WgpuPreparedPluginModules.deferred}, then each started plugin has its descriptor read, its identity and required dependencies admitted, and its module mounted, with progress and cancellation. Activated descriptors join `prepared.packages`; a missing or unpublished one reports `unavailable` and the session keeps running. */
+const ON_DEMAND_ADMITTED_SOURCE = Symbol("wgpu-on-demand-admitted-source");
+
 export function createWgpuOnDemandActivator(prepared: WgpuPreparedPluginModules, receiptSource: PackageReceiptSource, options: WgpuOnDemandOptions): OnDemandActivator {
   const now = options.now ?? (() => performance.now());
   const packages = prepared.packages as Map<string, PluginPackageDescriptor>;
@@ -146,7 +149,7 @@ export function createWgpuOnDemandActivator(prepared: WgpuPreparedPluginModules,
     candidates: () => prepared.deferred,
     installed: () => prepared.installed.map(entry => {
       const admitted = options.admittedModule?.(entry.pluginId);
-      return admitted ? { ...entry, moduleUrl: admitted.moduleUrl, dependencies: admitted.dependencies } : entry;
+      return admitted ? { ...entry, moduleUrl: admitted.moduleUrl, dependencies: admitted.dependencies, [ON_DEMAND_ADMITTED_SOURCE]: admitted } : { ...entry, [ON_DEMAND_ADMITTED_SOURCE]: undefined };
     }),
     active: () => new Set([...packages.keys(), ...admittedOwners]),
     onRetire: (pluginId) => { packages.delete(pluginId); dependencies.delete(pluginId); admittedOwners.delete(pluginId); },
@@ -165,7 +168,8 @@ export function createWgpuOnDemandActivator(prepared: WgpuPreparedPluginModules,
         if (version !== undefined && (activeVersion === undefined || !versionSatisfies(activeVersion, version))) return refused(`required dependency ${pluginId} does not match ${version}`);
       }
       context.progress(1, 2);
-      await options.mount(entry.pluginId, moduleUrl, descriptor, context.signal);
+      const source = (entry as typeof entry & { [ON_DEMAND_ADMITTED_SOURCE]?: WgpuAdmittedPluginModule })[ON_DEMAND_ADMITTED_SOURCE];
+      await options.mount(entry.pluginId, moduleUrl, descriptor, context.signal, source);
       check();
       packages.set(entry.pluginId, descriptor);
       dependencies.set(entry.pluginId, edges);

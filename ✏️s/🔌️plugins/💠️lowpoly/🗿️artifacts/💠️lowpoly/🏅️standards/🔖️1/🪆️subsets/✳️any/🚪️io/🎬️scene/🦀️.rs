@@ -6,7 +6,8 @@ use semio_s_artifact_lowpoly_lowpoly_model::axes::{scale_from_view, to_view, vie
 use semio_framework_3d::mesh::{triangulate_polygon, HalfedgeMesh, MeshAttributeDomain, MeshAttributeInterpolation, MeshAttributeSemantic, Vec3};
 use semio_framework_value::DslValue;
 use semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind;
-use semio_s_artifact_lowpoly_lowpoly_inferences::{apply_transform, euler_degrees_to_quaternion, rotate};
+use semio_s_artifact_lowpoly_lowpoly_inferences::{apply_transform, rotate};
+use semio_s_artifact_lowpoly_lowpoly_model::axes::{euler_degrees_to_quaternion, intrinsic_xyz_degrees};
 use semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::{LowpolyMeshAttribute, LowpolyMeshState};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{managed_mesh_child_handle, new_object_id, LowpolyObject, LowpolyPaintLayer, LowpolySnapshot, LowpolyTransform};
 use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::{LOWPOLY_PAINT_DEFAULT_SIDE, LOWPOLY_PAINT_TEXTURE_SIZES};
@@ -539,20 +540,9 @@ fn quaternion_product(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
     ]
 }
 
-/// 🧭️ Intrinsic XYZ Euler degrees of a rotation matrix given as three rows.
-pub fn euler_degrees_from_rows(rows: [[f64; 3]; 3]) -> [f32; 3] {
-    let y = rows[0][2].clamp(-1.0, 1.0).asin();
-    let (x, z) = if rows[0][2].abs() < 0.999_999 {
-        ((-rows[1][2]).atan2(rows[2][2]), (-rows[0][1]).atan2(rows[0][0]))
-    } else {
-        (rows[2][1].atan2(rows[1][1]), 0.0)
-    };
-    [x, y, z].map(|angle| angle.to_degrees() as f32)
-}
-
 fn euler_degrees_from_quaternion(q: [f64; 4]) -> [f32; 3] {
     let columns = [rotate(q, [1.0, 0.0, 0.0]), rotate(q, [0.0, 1.0, 0.0]), rotate(q, [0.0, 0.0, 1.0])];
-    euler_degrees_from_rows(std::array::from_fn(|row| std::array::from_fn(|column| columns[column][row])))
+    intrinsic_xyz_degrees(std::array::from_fn(|row| std::array::from_fn(|column| columns[column][row])))
 }
 
 fn place(object: &mut SceneObject, options: &ExportOptions) {

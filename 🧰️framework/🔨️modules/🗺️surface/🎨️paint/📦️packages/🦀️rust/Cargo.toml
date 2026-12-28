@@ -35,8 +35,8 @@ semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transfo
 semio-framework-surface-paint-snapping = { path = "../../🧲️snapping/📦️packages/🦀️rust" }
 semio-framework-surface-paint-rulers = { path = "../../📏️rulers/📦️packages/🦀️rust" }
 semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
-semio-framework-surface-paint-document = { path = "../../🗂️document/📦️packages/🦀️rust" }
-semio-framework-surface-paint-stroke = { path = "../../🖊️stroke/📦️packages/🦀️rust" }
+semio-framework-surface-paint-auto-pick = { path = "../../👆️auto-pick/📦️packages/🦀️rust" }
+semio-framework-surface-paint-zoom = { path = "../../🔍️zoom/📦️packages/🦀️rust" }
 
 [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
 semio-framework-async = { workspace = true }
@@ -45,6 +45,5 @@ wasm-bindgen = "0.2.106"
 web-sys = { version = "0.3.98", features = ["HtmlCanvasElement", "Window"] }
 
 [dev-dependencies]
-semio-framework-surface-paint-document = { path = "../../🗂️document/📦️packages/🦀️rust", features = ["testkit"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 kurbo = "0.13.1"

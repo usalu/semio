@@ -17,8 +17,8 @@ semio_framework_dispatch_macros::dyn_enum_close! {
     }
 }
 
-impl From<OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>> for RasterApps {
-    fn from(app: OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>) -> Self {
+impl From<OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>> for RasterApps {
+    fn from(app: OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>) -> Self {
         Self::RasterEditor(app.into())
     }
 }
@@ -58,6 +58,7 @@ pub fn plugin() -> Result<Plugin<RasterApps>, PluginAssemblyError> {
         .viewer_mutation_roster::<semio_s_artifact_raster_raster_viewer::RasterViewer>()
         .activation(ActivationEvent::OnArtifactKind { kind: crate::artifacts::raster::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
+        .quota(semio_plugin::kernel::QuotaSchema { memory_bytes: Some(1 << 30), ..Default::default() })
         .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist raster edits to the open document".into(), optional: false })
         .try_build()
 }

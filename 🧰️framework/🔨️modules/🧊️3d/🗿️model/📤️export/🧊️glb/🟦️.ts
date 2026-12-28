@@ -201,14 +201,33 @@ function animationJson(animation: Animation, known: ReadonlySet<string>, instanc
     const width = type === "VEC4" ? 4 : 3;
     if (channel.values.length !== keyTimes.length * width) throw new Error(`${where}: ${keyTimes.length} keys of ${type} need ${keyTimes.length * width} values`);
     for (let i = 0; i < keyTimes.length; i += 1) if (pace.tick(), !(keyTimes[i]! >= 0) || (i > 0 && !(keyTimes[i]! > keyTimes[i - 1]!))) throw new Error(`${where}: times must be non-negative and strictly increasing`);
+    let indices: number[] | undefined;
+    let previous = -Infinity;
+    for (let i = 0; i < keyTimes.length; i += 1) {
+      pace.tick();
+      const time = Math.fround(keyTimes[i]!);
+      if (!Number.isFinite(time)) throw new Error(`${where}: time is outside the float32 range`);
+      if (time === previous) {
+        indices ??= Array.from({ length: i }, (_, index) => index);
+        indices[indices.length - 1] = i;
+      } else indices?.push(i);
+      previous = time;
+    }
+    if (keyTimes.length > 1 && indices?.length === 1) throw new Error(`${where}: distinct times cannot be represented as float32`);
+    const times = indices === undefined ? keyTimes : indices.map((index) => keyTimes[index]!);
     if ("node" in target && !known.has(target.node)) throw new Error(`unknown node ${target.node}`);
     const targets = "node" in target ? instances.flatMap((nodes) => (nodes.has(target.node) ? [nodes.get(target.node)!] : [])) : [];
     if ("node" in target && targets.length === 0) return;
     let values: readonly number[] = channel.values;
-    if (target.path === "rotation") values = Array.from({ length: keyTimes.length }, (_, k) => unit(channel.values.slice(k * 4, k * 4 + 4))).flat();
+    if (indices !== undefined) {
+      const selected: number[] = [];
+      for (const index of indices) for (let component = 0; component < width; component += 1) { pace.tick(); selected.push(channel.values[index * width + component]!); }
+      values = selected;
+    }
+    if (target.path === "rotation") values = Array.from({ length: times.length }, (_, k) => unit(values.slice(k * 4, k * 4 + 4))).flat();
     const sampler = samplers.length;
     samplers.push({
-      input: buffer.add(keyTimes, ComponentType.Float, "SCALAR", { bounds: true, usage: "animation" }),
+      input: buffer.add(times, ComponentType.Float, "SCALAR", { bounds: true, usage: "animation" }),
       output: buffer.add(values, ComponentType.Float, type, { usage: "animation" }),
       interpolation: channel.interpolation === "step" ? "STEP" : "LINEAR",
     });

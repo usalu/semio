@@ -1,0 +1,21 @@
+{
+  "sourceIncludes": {
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-snapshot/🦀️.rs": [
+      "semio_s_artifact_block_2d_io_write::picture::{write_drawing, write_pdf, SemioDrawingFormat}"
+    ],
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+      "semio_framework_value::native_decoding::NativeRetirementDecodeControl"
+    ],
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🕸️picture/🦀️.rs": [
+      "pub use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;"
+    ]
+  },
+  "rejectedExterns": {
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": "semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl",
+    "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-snapshot/🦀️.rs": "semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat"
+  },
+  "typeOwners": {
+    "SemioDrawingFormat": "semio-s-artifact-stdio-semio-drawing",
+    "NativeRetirementDecodeControl": "semio-framework-value-native-decoding-loan"
+  }
+}

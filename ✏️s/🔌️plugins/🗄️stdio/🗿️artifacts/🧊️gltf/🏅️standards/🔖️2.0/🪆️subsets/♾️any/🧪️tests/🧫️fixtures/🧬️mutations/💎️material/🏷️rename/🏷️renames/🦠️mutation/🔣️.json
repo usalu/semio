@@ -1,0 +1,10 @@
+{
+  "mutation": "changeMaterialName",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "value": "Steel"
+    }
+  }
+}

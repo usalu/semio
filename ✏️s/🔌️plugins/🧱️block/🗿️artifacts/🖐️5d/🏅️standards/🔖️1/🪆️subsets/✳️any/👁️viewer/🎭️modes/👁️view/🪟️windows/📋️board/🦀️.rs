@@ -19,5 +19,5 @@ pub fn definition() -> WindowKindDefinition {
 
 /// 👁️ Renders the authored plan without an editing or picking domain.
 pub fn render(document: &Block5dSnapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface(BODY_KEY, SurfaceKind::Canvas2d, &semio_s_artifact_block_5d_model::canvas_scene(document, false), semio_plugin::surface_name(locale, "Plan", "Grundriss"), None)
+    semio_plugin::scene_surface(BODY_KEY, semio_plugin::app::SurfaceKind::Canvas2d, &semio_s_artifact_block_5d_model::canvas_scene(document, false), semio_plugin::surface_name(locale, "Plan", "Grundriss"), None)
 }

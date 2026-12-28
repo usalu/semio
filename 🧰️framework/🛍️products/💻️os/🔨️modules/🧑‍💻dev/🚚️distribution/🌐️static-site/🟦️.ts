@@ -3,7 +3,7 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
+import { createInflateRaw, gunzip } from "node:zlib";
 import { isCompressedBrowserCore } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
 import { staticSitePartDigestV1, type StaticSiteManifest } from "./🛰️routes/🟦️.ts";
 import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-rs/index";
@@ -113,11 +113,62 @@ async function sourceFiles(root: string, applied: StaticSiteRules, omit: readonl
   return files.sort();
 }
 
-/** 🧵️ Admits packed module entries and checks that every split file joins to its declared bytes. */
-async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules, { signal, progress }: Pick<StaticSitePublicationInput, "signal" | "progress">): Promise<string[]> {
-  signal?.throwIfAborted();
-  if (!manifest) return [];
+type ByteRange = Readonly<{ start: number; end: number }>;
+type VerifiedPackedPart = Readonly<{ bytes: number; sha256: string; deflate: readonly ByteRange[] | undefined }>;
+
+/** 🗜️ Locates deflate payloads only in canonical gzip members with no optional metadata. */
+async function canonicalGzipDeflateRanges(bytes: Uint8Array, maximumOutputBytes: number): Promise<readonly ByteRange[] | undefined> {
+  const ranges: ByteRange[] = [];
+  let offset = 0;
+  while (offset < bytes.length) {
+    if (bytes.length - offset < 18 || bytes[offset] !== 0x1f || bytes[offset + 1] !== 0x8b || bytes[offset + 2] !== 8 || bytes[offset + 3] !== 0) return undefined;
+    const start = offset + 10;
+    const inflater = createInflateRaw({ maxOutputLength: maximumOutputBytes });
+    const consumed = await new Promise<number | undefined>(resolve => {
+      inflater.on("data", () => undefined);
+      inflater.once("end", () => resolve(inflater.bytesWritten));
+      inflater.once("error", () => resolve(undefined));
+      inflater.end(bytes.subarray(start));
+    });
+    if (consumed === undefined || consumed <= 0) return undefined;
+    const end = start + consumed;
+    if (end + 8 > bytes.length) return undefined;
+    ranges.push({ start, end });
+    offset = end + 8;
+  }
+  return ranges.length ? ranges : undefined;
+}
+
+function staticSiteFindingsOutside(bytes: Uint8Array, excluded: readonly ByteRange[], forbiddenWords: readonly string[], applied: StaticSiteRules): readonly string[] {
   const findings: string[] = [];
+  let offset = 0;
+  for (const range of excluded) {
+    if (range.start > offset) findings.push(...staticSiteFindings(bytes.subarray(offset, range.start), forbiddenWords, applied));
+    offset = Math.max(offset, range.end);
+  }
+  if (offset < bytes.length) findings.push(...staticSiteFindings(bytes.subarray(offset), forbiddenWords, applied));
+  return findings;
+}
+
+function intersectByteRanges(left: readonly ByteRange[], right: readonly ByteRange[]): readonly ByteRange[] {
+  return left.flatMap(a => right.flatMap(b => {
+    const start = Math.max(a.start, b.start), end = Math.min(a.end, b.end);
+    return start < end ? [{ start, end }] : [];
+  }));
+}
+
+function recordVerifiedPackedPart(parts: Map<string, VerifiedPackedPart>, path: string, bytes: number, sha256: string, deflate: readonly ByteRange[] | undefined): void {
+  const previous = parts.get(path);
+  parts.set(path, { bytes, sha256, deflate: previous ? previous.deflate && deflate ? intersectByteRanges(previous.deflate, deflate) : undefined : deflate });
+}
+
+/** 🧵️ Admits packed module entries and checks that every split file joins to its declared bytes. */
+async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules, { signal, progress }: Pick<StaticSitePublicationInput, "signal" | "progress">): Promise<Readonly<{ findings: string[]; parts: ReadonlyMap<string, VerifiedPackedPart> }>> {
+  signal?.throwIfAborted();
+  if (!manifest) return { findings: [], parts: new Map() };
+  const findings: string[] = [];
+  const verifiedParts = new Map<string, VerifiedPackedPart>();
+  const unsafeParts = new Set<string>();
   const paths = new Set(built.map(path => "/" + path));
   const modules = new Set(built.filter(path => /\.m?js$/u.test(path)).map(path => "/" + path.split("/").map(encodeURIComponent).join("/")));
   if (!Array.isArray(manifest.entries) || !manifest.entries.length) findings.push("semio-site.json: module entry required");
@@ -130,35 +181,54 @@ async function packedFindings(source: string, built: readonly string[], manifest
     signal?.throwIfAborted();
     const missing = file.parts.filter(part => !paths.has(part.path));
     if (missing.length) {
+      for (const part of file.parts) unsafeParts.add(part.path.replace(/^\//u, ""));
       findings.push(...missing.map(part => `${part.path}: parts: the site leaves out a part of ${file.path}`));
       continue;
     }
     const parts = await Promise.all(file.parts.map(part => readFile(platformPath(source, part.path.slice(1)), { signal }).catch(() => { signal?.throwIfAborted(); return undefined; })));
-    let bytes: Uint8Array | undefined;
+    let bytes: Uint8Array | undefined, joined: Buffer | undefined;
     try {
       if (parts.every((part, index) => {
         const row = file.parts[index]!;
         return part !== undefined && part.length === row.bytes && createHash("sha256").update(part).digest("hex") === staticSitePartDigestV1(row.path);
       })) {
-        const joined = Buffer.concat(parts as Buffer[]);
+        joined = Buffer.concat(parts as Buffer[]);
         bytes = file.encoding === "identity" ? joined : await decompressGzip(joined, { maxOutputLength: Math.min(file.bytes, applied.maximumTotalBytes) });
       }
     } catch { bytes = undefined; }
     signal?.throwIfAborted();
-    if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) findings.push(`${file.path}: parts: they do not join to the file`);
-    else {
-      findings.push(...staticSiteFindings(bytes, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
-      if (isCompressedBrowserCore(file.path)) {
-        const decoded = await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined);
-        signal?.throwIfAborted();
-        if (decoded) findings.push(...staticSiteFindings(decoded, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
-        else findings.push(`${file.path}: compressed-core: invalid or exceeds the decoded size limit`);
-      }
+    if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) {
+      for (const part of file.parts) unsafeParts.add(part.path.replace(/^\//u, ""));
+      findings.push(`${file.path}: parts: they do not join to the file`);
+      continue;
+    }
+    const compressedCore = isCompressedBrowserCore(file.path);
+    const decodedCore = compressedCore ? await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined) : undefined;
+    signal?.throwIfAborted();
+    const deflate = file.encoding !== "identity" || (compressedCore && decodedCore !== undefined) ? await canonicalGzipDeflateRanges(joined!, applied.maximumTotalBytes) : undefined;
+    signal?.throwIfAborted();
+    const scanned = file.encoding === "identity" && deflate ? staticSiteFindingsOutside(bytes, deflate, forbiddenWords, applied) : staticSiteFindings(bytes, forbiddenWords, applied);
+    findings.push(...scanned.map(finding => `${file.path}: ${finding}`));
+    if (compressedCore) {
+      if (decodedCore) findings.push(...staticSiteFindings(decodedCore, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
+      else findings.push(`${file.path}: compressed-core: invalid or exceeds the decoded size limit`);
+    }
+    const canExclude = deflate !== undefined && (!compressedCore || decodedCore !== undefined);
+    let offset = 0;
+    for (let index = 0; index < file.parts.length; index++) {
+      const part = file.parts[index]!, data = parts[index] as Buffer, digest = staticSitePartDigestV1(part.path);
+      const ranges = canExclude ? deflate!.flatMap(range => {
+        const start = Math.max(range.start, offset), end = Math.min(range.end, offset + data.length);
+        return start < end ? [{ start: start - offset, end: end - offset }] : [];
+      }) : undefined;
+      if (digest) recordVerifiedPackedPart(verifiedParts, part.path.replace(/^\//u, ""), part.bytes, digest, ranges);
+      offset += data.length;
     }
   }
+  for (const path of unsafeParts) verifiedParts.delete(path);
   if (manifest.files.length) progress?.({ phase: "verify", done: manifest.files.length, total: manifest.files.length, path: manifest.files.at(-1)!.path });
   signal?.throwIfAborted();
-  return findings;
+  return { findings, parts: verifiedParts };
 }
 
 /** 🪪️ The target must be the site's own checkout: a directory with `.git` and a `CNAME` naming the site host. */
@@ -241,7 +311,8 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       retained.set(file.path, file);
       total += file.bytes;
     }
-    const findings = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied, input);
+    const packed = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied, input);
+    const findings = packed.findings;
     for (const [done, path] of paths.entries()) {
       input.signal?.throwIfAborted();
       const bytes = generated.get(path) ?? await readFile(platformPath(source, path), { signal: input.signal });
@@ -251,13 +322,20 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       if (platformPath(target, path).length > applied.maximumPathUnits) fail(`Path exceeds ${applied.maximumPathUnits} characters: ${path}`, `Pfad länger als ${applied.maximumPathUnits} Zeichen: ${path}`);
       if (bytes.length >= applied.maximumFileBytes) findings.push(`${path}: file-size: ${bytes.length}`);
       if (total >= applied.maximumTotalBytes) fail(`The site reaches ${applied.maximumTotalBytes} bytes`, `Die Seite erreicht ${applied.maximumTotalBytes} Bytes`);
-      findings.push(...staticSiteFindings(bytes, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`), ...staticSiteFindings(encode(path), input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
-      if (isCompressedBrowserCore(path)) {
-        const decoded = await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined);
-        input.signal?.throwIfAborted();
+      const verifiedPart = packed.parts.get(path);
+      const partDigest = verifiedPart ? staticSitePartDigestV1("/" + path) : undefined;
+      const partUnchanged = verifiedPart !== undefined && partDigest === verifiedPart.sha256 && bytes.length === verifiedPart.bytes && sha256 === verifiedPart.sha256;
+      if (verifiedPart && !partUnchanged) findings.push(`${path}: parts: changed after verification`);
+      const compressedCore = isCompressedBrowserCore(path);
+      const decoded = compressedCore ? await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined) : undefined;
+      const deflate = compressedCore ? decoded ? await canonicalGzipDeflateRanges(bytes, applied.maximumTotalBytes) : undefined : partUnchanged ? verifiedPart?.deflate : undefined;
+      input.signal?.throwIfAborted();
+      const contentFindings = deflate ? staticSiteFindingsOutside(bytes, deflate, input.forbiddenWords, applied) : staticSiteFindings(bytes, input.forbiddenWords, applied);
+      findings.push(...contentFindings.map(finding => `${path}: ${finding}`), ...staticSiteFindings(encode(path), input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
+      if (compressedCore) {
         if (decoded) findings.push(...staticSiteFindings(decoded, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
         else findings.push(`${path}: compressed-core: invalid or exceeds the decoded size limit`);
-      }
+      } else if (verifiedParts.get(path) !== sha256) findings.push(...staticSiteFindings(bytes, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
       if (!owned.has(path) && await exists(platformPath(target, path))) findings.push(`${path}: foreign-file: not written by an earlier publication`);
       if (!carried) {
         await mkdir(dirname(platformPath(staged, path)), { recursive: true });

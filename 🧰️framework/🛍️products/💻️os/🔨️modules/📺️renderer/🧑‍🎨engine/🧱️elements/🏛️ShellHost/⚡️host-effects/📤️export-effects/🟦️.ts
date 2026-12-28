@@ -1,6 +1,7 @@
 /** 📤️ The host effects that hand a document out: media downloads, video render and icon render exports.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
 import { deliverIconExport, writeDrawingToClipboard } from "../../../🖼️IconRenderHost/📤️export/📬️delivery/🟦️.ts";
 import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
@@ -20,7 +21,7 @@ export const REOPENABLE_EXPORT_BYTES_V1 = 33_554_432;
 /** 📣️ What a person is told about an export too large to open again here; only for the two text formats a program imports. */
 export const exportBeyondReopeningTextV1 = (filename: string, bytes: number, locale: string): string | null => {
   if (bytes <= REOPENABLE_EXPORT_BYTES_V1 || !/\.(svg|json)$/i.test(filename)) return null;
-  return locale.toLowerCase().startsWith("de") ? "Größer als 32 MiB und damit hier nicht wieder zu öffnen; andere Programme können sie lesen." : "Larger than 32 MiB, so it cannot be opened again here; other programs can read it.";
+  return localizedLabelTextV1({ en: "Larger than 32 MiB, so it cannot be opened again here; other programs can read it.", de: "Größer als 32 MiB und damit hier nicht wieder zu öffnen; andere Programme können sie lesen." }, locale);
 };
 
 /** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */

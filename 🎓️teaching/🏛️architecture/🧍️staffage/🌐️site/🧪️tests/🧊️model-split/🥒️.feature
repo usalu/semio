@@ -18,3 +18,4 @@ Feature: The 3D code is split from the 2D path
   Scenario: Release build
     When the site is built in release mode
     Then the WebGL2 shaders, the GLB variants extension, the FBX header and the stage style are in lazy chunks and not in the entry chunk
+    And the catalog manifest validator is in a lazy chunk and outside the entry's static import graph

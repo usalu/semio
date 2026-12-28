@@ -17,7 +17,11 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍛️companion-5/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍰️companion-2/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍱️companion-4/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust",
@@ -407,3 +411,30 @@ redundant_clone = "warn"
   [workspace.lints.clippy.all]
   level = "warn"
   priority = -1
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-archive-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-command-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-commands-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-gesture-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-interaction-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-surface-tests"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-tests-2"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-tests-3"]
+debug = 0
+
+[profile.dev.package."semio-s-artifact-draw-drawing-editor-session"]
+debug = 0

@@ -1,38 +1,48 @@
-/** 📜️ In-memory undo and redo of playground edits: a bounded stack of whole playground states, never persisted.
- *
- * @see ../🟦️.tsx — undo and redo replay a state through `playground-replaced`
+/** 📜️ Bounded in-memory playground transitions, guarded against newer scene edits.
+ * @see ../🟦️.tsx — replay is checked again by the authoritative journal
  */
 import { useCallback, useRef, useState } from "react";
-import type { Playground } from "../../💾️persistence/🟦️.ts";
+import { samePlayground, type Playground } from "../../💾️persistence/🟦️.ts";
 
 /** 📏️ How many edits can be undone. */
 export const HISTORY_LIMIT = 50;
 
-/** 📜️ Undo and redo over a source of truth that is read and replaced by the caller. */
-export function useHistory(current: () => Playground, replace: (playground: Playground) => void): { readonly record: () => void; readonly undo: () => void; readonly redo: () => void; readonly canUndo: boolean; readonly canRedo: boolean } {
-  const past = useRef<Playground[]>([]);
-  const future = useRef<Playground[]>([]);
+type Transition = { readonly before: Playground; readonly after: Playground };
+
+/** 📜️ Undo and redo only from the scene produced by the recorded transition. */
+export function useHistory(current: () => Playground, replace: (playground: Playground, expected: Playground) => void): { readonly record: () => () => void; readonly undo: () => void; readonly redo: () => void; readonly canUndo: boolean; readonly canRedo: boolean; readonly blocked: boolean; readonly clear: () => void } {
+  const past = useRef<Transition[]>([]);
+  const future = useRef<Transition[]>([]);
   const [, bump] = useState(0);
   const record = useCallback(() => {
-    past.current = [...past.current.slice(-(HISTORY_LIMIT - 1)), current()];
-    future.current = [];
-    bump((count) => count + 1);
+    const before = current();
+    return () => {
+      const after = current();
+      if (samePlayground(before, after)) return;
+      past.current = [...past.current.slice(-(HISTORY_LIMIT - 1)), { before, after }];
+      future.current = [];
+      bump((count) => count + 1);
+    };
   }, [current]);
   const undo = useCallback(() => {
-    const previous = past.current.at(-1);
-    if (previous === undefined) return;
-    future.current = [...future.current, current()];
+    const transition = past.current.at(-1), expected = current();
+    if (transition === undefined || !samePlayground(expected, transition.after)) return;
+    future.current = [...future.current, transition];
     past.current = past.current.slice(0, -1);
-    replace(previous);
+    replace(transition.before, expected);
     bump((count) => count + 1);
   }, [current, replace]);
   const redo = useCallback(() => {
-    const next = future.current.at(-1);
-    if (next === undefined) return;
-    past.current = [...past.current, current()];
+    const transition = future.current.at(-1), expected = current();
+    if (transition === undefined || !samePlayground(expected, transition.before)) return;
+    past.current = [...past.current, transition];
     future.current = future.current.slice(0, -1);
-    replace(next);
+    replace(transition.after, expected);
     bump((count) => count + 1);
   }, [current, replace]);
-  return { record, undo, redo, canUndo: past.current.length > 0, canRedo: future.current.length > 0 };
+  const clear = useCallback(() => { past.current = []; future.current = []; bump((count) => count + 1); }, []);
+  const scene = current(), previous = past.current.at(-1), next = future.current.at(-1);
+  const canUndo = previous !== undefined && samePlayground(scene, previous.after);
+  const canRedo = next !== undefined && samePlayground(scene, next.before);
+  return { record, undo, redo, clear, canUndo, canRedo, blocked: !canUndo && !canRedo && (previous !== undefined || next !== undefined) };
 }

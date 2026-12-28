@@ -693,3 +693,58 @@ async fn representation_control_values_round_trip_without_reserved_collisions() 
         assert!(matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setWindowRepresentations", &mut args, &mut None), Ok(Block3dCommand::SetWindowRepresentations(payload)) if payload.representation_ids == expected));
     }
 }
+
+
+/// 🪆️ A mounted Block3D archive owns the current, content-addressed kit across edits and reload.
+#[semio_framework_async_macros::async_test]
+async fn catalog_member_tracks_vortex_edits_and_survives_archive_reload() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/catalog-closure.json")).unwrap();
+    assert_eq!(semio_s_artifact_block_3d_model::catalog_child_handle(&[]).child_id, fixture["emptyCatalogId"].as_str().unwrap());
+    for (text, key) in [
+        (semio_s_artifact_block_3d_io::text::snapshot::BLOCK3D_CONCRETE_FOREST_LEFT_EXAMPLE_TEXT, "forestCatalogId"),
+        (semio_s_artifact_block_3d_io::text::snapshot::BLOCK3D_NAKAGIN_CAPSULE_EXAMPLE_TEXT, "capsuleCatalogId"),
+    ] {
+        let example = semio_s_artifact_block_3d_io::text::snapshot::parse_dsl(text).expect("authored example");
+        assert_eq!(example.catalog.child_id, fixture[key].as_str().unwrap());
+        assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&example, "catalog", &example.catalog.child_id).is_some());
+    }
+    let mut app = context::new_app().await;
+    let before = app.snapshot().expect("boot snapshot");
+    let before_id = before.catalog.child_id.clone();
+    let before_count = semio_s_artifact_block_3d_model::vortex_kinds_of(&before).len();
+    let boot = semio_plugin::PluginApp::document_archive(&app.0).await.expect("boot archive");
+    assert_eq!(boot.members.len(), 1);
+    assert_eq!(boot.members[0].reference.artifact_id, before_id);
+    context::dispatch(&mut app, Block3dCommand::AddVortexKind(add_vortex_kind::AddVortexKind {})).await;
+    let edited = app.snapshot().expect("edited snapshot");
+    let kinds = semio_s_artifact_block_3d_model::vortex_kinds_of(&edited);
+    assert_eq!(kinds.len(), before_count + fixture["addedKinds"].as_u64().unwrap() as usize);
+    let id = edited.catalog.child_id.clone();
+    assert_ne!(id, before_id);
+    let pack = semio_s_artifact_block_3d_model::genesis_catalog_pack(&edited, fixture["slot"].as_str().unwrap(), &id).expect("derived catalog");
+    let kit = <semio_s_artifact_stdio_semio_kit::schema::snapshot::SemioKitSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack).expect("catalog pack");
+    assert_eq!(kit, semio_s_artifact_block_3d_model::catalog_snapshot_from_vortex_kinds(&kinds));
+    assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&edited, "other", &id).is_none());
+    assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&edited, "catalog", "foreign").is_none());
+    assert_eq!(<Block3dPlayApp as ArtifactEditor>::genesis_child_pack(&edited, "catalog", &id).unwrap(), Some(pack.clone()));
+    let mut foreign_target = edited.clone();
+    foreign_target.catalog.target.artifact_id = "foreign".into();
+    assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&foreign_target, "catalog", &id).is_none());
+    let mut changed_content = edited.clone();
+    changed_content.vortex_kind_extra[0].name.push('!');
+    assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&changed_content, "catalog", &id).is_none());
+    let archive = semio_plugin::PluginApp::document_archive(&app.0).await.expect("edited archive");
+    assert_eq!(archive.members.len(), 1);
+    let member = &archive.members[0];
+    assert_eq!(member.owner.slot, fixture["slot"].as_str().unwrap());
+    assert_eq!(member.reference.artifact_id, id);
+    assert_eq!(member.reference.artifact_kind, fixture["artifactKind"].as_str().unwrap());
+    assert_eq!(member.reference.standard, fixture["standard"].as_str().unwrap());
+    assert_eq!(member.reference.subset, fixture["subset"].as_str().unwrap());
+    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut app.0, 92, archive, app.1.cx()).expect("archive admission");
+    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut app.0, 92, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive reload");
+    let restored = app.snapshot().expect("reloaded snapshot");
+    assert_eq!(restored.catalog.child_id, id);
+    assert_eq!(semio_s_artifact_block_3d_model::vortex_kinds_of(&restored), kinds);
+    assert!(app.child_store("catalog", &id).await.is_some());
+}

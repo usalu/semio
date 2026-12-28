@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-gltf-draco = { workspace = true }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
@@ -30,7 +31,6 @@ semio-framework-schema-state = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-derive = { workspace = true }
-semio-s-artifact-stdio-gltf-draco = { workspace = true }
 semio-s-artifact-stdio-gltf-exports-graphql = { workspace = true }
 semio-s-artifact-stdio-gltf-exports-json = { workspace = true }
 semio-s-artifact-stdio-gltf-exports-proto = { workspace = true }

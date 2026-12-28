@@ -125,6 +125,30 @@ pub(super) fn paint_external_slot_node_step(
     }
 }
 
+/// 📍️ Paints one step of a point plot slot: grid, curve and handles, then the presence overlay.
+pub(super) fn paint_point_plot_node_step(
+    slot: &semio_ui_declaration::ui::UiExternalSlotNode,
+    draw: &mut DrawList,
+    cursor: &mut RetainedNodePaintCursor,
+    theme: &Theme,
+    bounds: Rect,
+    presence: &UiPresence,
+    state: &semio_ui_point_plot::PlotState,
+    focus_visible: bool,
+) -> RetainedNodePaintStep {
+    let props = (cursor.phase == 0).then(|| semio_ui_wgpu_controls::point_plot::plot_props(&slot.params_json)).flatten();
+    let Some(props) = props else { return retained_presence_step(draw, bounds, theme, presence) };
+    let result = retained_fixed_output_budgeted(draw, semio_ui_wgpu_controls::point_plot::PAINT_ITEMS, |draw| {
+        semio_ui_wgpu_controls::point_plot::paint_point_plot(draw, theme, bounds, &props, state.points(&props.points), state.selected, focus_visible);
+    });
+    cursor.advance(1);
+    if result.is_err() {
+        RetainedNodePaintStep::Fault
+    } else {
+        RetainedNodePaintStep::Pending
+    }
+}
+
 /// 🎞️ One step of a native media slot on the owning surface: the video picture first, then each transport row and caption in reading order.
 fn paint_media_overlay_step(
     overlay: &semio_ui_wgpu_paint_overlay::MediaOverlay,

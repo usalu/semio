@@ -265,6 +265,30 @@ pub fn interactive_turn_worker_wall_us(turn_remaining_us: u64) -> u64 {
     semio_framework_trace::scaled_step_budget_us(INTERACTIVE_TURN_WORKER_WALL_US, turn_remaining_us.min(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US))
 }
 
+/// 🕳️ How many steps in a row may make no progress while the pool still runs jobs, before the visit ends.
+pub const WORKER_VISIT_IDLE_STEPS: u32 = 3;
+
+/// 🔂️ Whether one visit steps its mounted worker again: the last step made progress, or the pool ran a job and fewer than
+/// [`WORKER_VISIT_IDLE_STEPS`] steps in a row made none, and neither the turn's items nor its time is spent.
+pub fn worker_visit_continues(idle: u32, pumped: bool, items_left: usize, expired: bool) -> bool {
+    (idle == 0 || pumped && idle < WORKER_VISIT_IDLE_STEPS) && items_left != 0 && !expired
+}
+
+#[cfg(test)]
+mod worker_visit_laws {
+    use super::worker_visit_continues;
+
+    #[test]
+    fn a_visit_goes_on_while_steps_or_pool_jobs_move_and_stops_at_every_bound() {
+        assert!(worker_visit_continues(0, false, 1, false));
+        assert!(worker_visit_continues(1, true, 1, false), "a submitted step whose job just ran is consumed in the same visit");
+        assert!(!worker_visit_continues(1, false, 1, false), "nothing moved");
+        assert!(!worker_visit_continues(3, true, 1, false), "other queued work never holds a visit that gets nowhere");
+        assert!(!worker_visit_continues(0, true, 0, false), "items spent");
+        assert!(!worker_visit_continues(0, true, 1, true), "time spent");
+    }
+}
+
 /// 🛎️ Whether a worker pump that began at `started_us` has used its scaled wall at `now_us`, against the turn's `deadline_us`.
 pub fn interactive_turn_worker_wall_reached(deadline_us: u64, started_us: u64, now_us: u64) -> bool {
     now_us.saturating_sub(started_us) >= interactive_turn_worker_wall_us(deadline_us.saturating_sub(started_us))

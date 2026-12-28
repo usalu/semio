@@ -1,9 +1,11 @@
 /** 🎛️ Colour adjustments, noise, gradient fills and retouch brushes on straight RGBA8, in integer arithmetic so that
  * every replica computes the same bytes window by window. Twin of `🦀️.rs`; the values are `🧬️schema/🔣️.json`. */
 import { sourceOver, type PixelRect } from "../✍️editing/🟦️.ts";
+import { lookupCube, MAXIMUM_CUBE_SIZE } from "./🧊️cube/🟦️.ts";
 import type { Effect, Retouch, Rgba, Stroke } from "./🧬️schema/🟦️.ts";
 
 export * from "./🧬️schema/🟦️.ts";
+export * from "./🧊️cube/🟦️.ts";
 export type { PixelRect };
 
 export type Progress = { completed: number; total: number; done: boolean };
@@ -51,6 +53,17 @@ export function powQ(n: number, d: number, num: number, den: number): number {
   for (let bit = 0; bit < 24; bit++) if (floorDiv(fraction, 2 ** (23 - bit)) % 2 === 1) value = floorDiv(value * ROOTS[bit]!, ONE);
   if (shift === 0) return value;
   return -shift > 25 ? 0 : roundDiv(value, 2 ** -shift);
+}
+
+/** ☀️ The exposure law on linear light `value^2.2`, the twin of the Rust table. */
+function exposureTable(exposure: number, offset: number, gamma: number): Uint8Array {
+  const stops = floorDiv(exposure, 100);
+  const gain = 2 * powQ(1, 2, 100 - (exposure - stops * 100), 100);
+  return Uint8Array.from({ length: 256 }, (_, x) => {
+    const scaled = floorDiv(powQ(x, 255, 22, 10) * gain, ONE);
+    const lit = clamp((stops >= 0 ? scaled * 2 ** stops : floorDiv(scaled, 2 ** -stops)) + roundDiv(offset * ONE, 1000), 0, ONE);
+    return roundDiv(powQ(lit, ONE, 1000, 22 * gamma) * 255, ONE);
+  });
 }
 
 const mix = (h: number) => {
@@ -236,6 +249,37 @@ function writer(effect: Effect): Writer {
     }
     case "noise": return noise(effect);
     case "gradient": return gradient(effect);
+    case "exposure": {
+      const { exposure, offset, gamma } = effect;
+      whole(exposure, -500, 500, "Exposure out of range");
+      whole(offset, -500, 500, "Offset out of range");
+      whole(gamma, 10, 999, "Gamma out of range");
+      const table = exposureTable(exposure, offset, gamma);
+      return tabled([table, table, table]);
+    }
+    case "vibrance": {
+      const { vibrance, saturation } = effect;
+      whole(vibrance, -100, 100, "Vibrance out of range");
+      whole(saturation, -100, 100, "Saturation out of range");
+      return (pixels, at, _x, _y, coverage) => {
+        const color = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+        const factor = Math.max(0, 25500 + vibrance * (255 - (Math.max(...color) - Math.min(...color)))) * (100 + saturation);
+        const grey = luma(color[0]!, color[1]!, color[2]!);
+        const [r, g, b] = color.map((channel) => clamp(roundDiv(grey * 2550000 + (channel * 10000 - grey) * factor, 25500000000), 0, 255));
+        store(pixels, at, r!, g!, b!, coverage);
+      };
+    }
+    case "lut": {
+      const { size, table, amount } = effect;
+      whole(size, 2, MAXIMUM_CUBE_SIZE, "Lookup table out of range");
+      whole(amount, 0, 100, "Lookup table out of range");
+      check(table.length === size ** 3 * 3, "Lookup table out of range");
+      return (pixels, at, _x, _y, coverage) => {
+        const color: [number, number, number] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+        const [r, g, b] = lookupCube({ size, table }, color).map((value, c) => roundDiv(color[c]! * (100 - amount) + value * amount, 100));
+        store(pixels, at, r!, g!, b!, coverage);
+      };
+    }
     default: throw new RangeError("Unknown effect");
   }
 }

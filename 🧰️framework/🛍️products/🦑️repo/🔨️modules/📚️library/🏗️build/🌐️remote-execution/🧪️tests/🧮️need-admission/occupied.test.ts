@@ -13,7 +13,7 @@ test("occupied is an admitted request-scoped remote refusal in the actual closed
  expect(validate(malformed)).toBe(false);
  expect(()=>readRemoteExecutionPolicyV1(malformed)).toThrow();
  expect(()=>requireRemoteExecutionShapeV1("Refusal","occupied","refusal")).not.toThrow();
- const cooldowns=new RefusalCooldownsV1({baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,scopes:policy.server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},()=>0);
+ const cooldowns=new RefusalCooldownsV1({baseSeconds:2,maximumSeconds:20,factor:2,replicaWaitSeconds:8,revalidateSeconds:1,kindMaximumSeconds:60,scopes:policy.server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},()=>0);
  expect(cooldowns.refuse("worker","occupied",1024)).toBeUndefined();
  expect(cooldowns.blocking("worker",1024)).toEqual([]);
  expect(cooldowns.counts("worker")).toEqual({occupied:1});

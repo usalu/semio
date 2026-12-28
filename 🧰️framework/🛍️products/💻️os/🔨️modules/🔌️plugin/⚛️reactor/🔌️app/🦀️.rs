@@ -633,6 +633,9 @@ pub trait PluginApp: Send + 'static {
     /// {@link store::os_store::serialization::ArtifactPackFiles} (pack-encoded initial snapshot plus the same `ops` op-log
     /// text — the op grammar is format-invariant) via `store::os_store::text_format::print_document_pack`.
     async fn document_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
+    /// 💾️ The `(pack, spr)` of [`Self::document_pack`] without its text op log, which names every image of the history as text
+    /// and is as large as all of them in one buffer; for every caller that only stores or restores the document.
+    async fn document_pair(&self) -> Result<(Vec<u8>, Vec<u8>), Fault>;
     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault>;
     async fn attach_hot_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault>;
     async fn tick_backbone(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault>;

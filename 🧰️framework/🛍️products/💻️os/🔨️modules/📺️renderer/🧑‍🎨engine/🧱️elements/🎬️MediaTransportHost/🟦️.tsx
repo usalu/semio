@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID, formatMediaTime, mediaKeyCommand, mediaTimeValueText, parseMediaTransportProps, seekedMediaPosition, trimValueForSelection, type MediaTransportProps } from "@semio-tech/plugin-window-kits/media";
 import { collectMediaTransportBytes, type MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import { useMediaTransportOwner } from "./🔗️owner-scope/🟦️.tsx";
 
-import { sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { SharedBorderRow } from "@semio-tech/ui-react";
+import { HostActivity } from "../⏳️HostActivity/🟦️.tsx";
 export { MEDIA_TRANSPORT_EXTENSION_ID };
 
 export type { MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
@@ -61,7 +62,7 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     setPositionMs(props?.positionMs ?? 0);
     setDurationMs(props?.durationMs ?? null);
     setSelection(props?.selectionStartMs != null && props.selectionEndMs != null ? [props.selectionStartMs, props.selectionEndMs] : null);
-  }, [props]);
+  }, [props, owner?.controllerId, owner?.instanceId, owner?.windowId]);
 
   useEffect(() => {
     let active = true;
@@ -145,16 +146,26 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     };
   }, [owner?.controllerId, owner?.instanceId, owner?.port, owner?.windowId, props]);
 
-  if (!props) return <div role="alert" data-media-state="invalid" data-ui-node-id={nodeId} data-ui-node-key={nodeKey}>{invalidContractLabel(value)}</div>;
-  if (state.kind === "unsupported" || state.kind === "failed") return <div role="status" data-media-state={state.kind} data-ui-node-id={nodeId} data-ui-node-key={nodeKey}>{state.detail || props.labels.unsupported}</div>;
-  if (state.kind === "cancelled") return <div role="status" data-media-state="cancelled" data-ui-node-id={nodeId} data-ui-node-key={nodeKey}>{props.labels.cancelled}</div>;
-  if (state.kind === "loading") return (
-    <div role="status" aria-live="polite" data-media-state="loading" data-ui-node-id={nodeId} data-ui-node-key={nodeKey} className="flex min-h-0 flex-col gap-single p-single">
-      <span>{state.detail || props.labels.loading}</span>
-      <progress aria-label={props.labels.progress} />
-      <button {...sharedBorderlessBoxProps} type="button" onClick={() => { if (runRef.current) runRef.current.cancelRequested = true; setState({ kind: "cancelled" }); }}>{props.labels.cancel}</button>
-    </div>
-  );
+  const identity = { "data-media-window": owner?.windowId, "data-ui-node-id": nodeId, "data-ui-node-key": nodeKey, lang: props?.locale };
+  if (!props) return <div {...identity} data-media-state="invalid"><HostActivity error message={invalidContractLabel(value)} /></div>;
+  if (state.kind !== "ready") {
+    const loading = state.kind === "loading";
+    const message = state.kind === "cancelled" ? props.labels.cancelled : state.detail || (loading ? props.labels.loading : props.labels.unsupported);
+    const cancel = () => {
+      if (runRef.current) runRef.current.cancelRequested = true;
+      setState({ kind: "cancelled" });
+    };
+    return (
+      <div {...identity} data-media-state={state.kind} className="flex min-h-0 max-h-full min-w-0 flex-col">
+        <HostActivity
+          message={message}
+          error={state.kind === "failed"}
+          progress={loading ? { label: props.labels.progress } : undefined}
+          action={loading ? { label: props.labels.cancel, run: cancel } : undefined}
+        />
+      </div>
+    );
+  }
   const knownDuration = durationMs ?? props.durationMs;
   const maximum = Math.max(1, knownDuration ?? 1);
   const currentSelection = selection ?? [0, maximum];
@@ -171,38 +182,48 @@ export function MediaTransportHost({ value, nodeId, nodeKey }: { readonly value:
     onDurationChange: () => { const duration = mediaRef.current?.duration; if (duration != null && Number.isFinite(duration)) setDurationMs(Math.max(1, Math.round(duration * 1000))); },
     onError: () => failPlayback(props.labels.unsupported),
   };
-  const onKeyDown = (event: { readonly key: string; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean; readonly target: EventTarget; preventDefault(): void }): void => {
+  const togglePlayback = () => {
+    const media = mediaRef.current;
+    const run = runRef.current;
+    if (!media || !run) return;
+    if (!media.paused) return media.pause();
+    void media.play().catch((error: unknown) => {
+      if (runRef.current !== run || mediaRef.current !== media || run.cancelRequested) return;
+      if (!(error instanceof DOMException && error.name === "AbortError")) failPlayback(props.labels.unsupported);
+    });
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const media = mediaRef.current;
     const target = event.target as { readonly tagName?: string; readonly type?: string };
     const command = media ? mediaKeyCommand({ key: event.key, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey, targetTag: target.tagName ?? "", targetType: target.type ?? null }, knownDuration) : null;
     if (!media || !command) return;
     event.preventDefault();
-    if (command.kind === "toggle") {
-      if (media.paused) void media.play().catch((error: unknown) => { if (!(error instanceof DOMException && error.name === "AbortError")) failPlayback(props.labels.unsupported); });
-      else media.pause();
-      return;
-    }
+    event.stopPropagation();
+    if (command.kind === "toggle") return togglePlayback();
     const next = seekedMediaPosition(command, Math.round(media.currentTime * 1000), knownDuration);
     media.currentTime = next / 1000;
     setPositionMs(next);
   };
   return (
-    <div data-media-state="ready" data-media-window={owner?.windowId} data-ui-node-id={nodeId} data-ui-node-key={nodeKey} className="flex min-h-0 min-w-0 flex-col gap-single overflow-auto p-single" style={{ height: props.hostContentHeight }} tabIndex={0} aria-keyshortcuts="Space ArrowLeft ArrowRight Home End" lang={props.locale} onKeyDown={onKeyDown}>
-      {props.kind === "audio" ? <audio ref={(element) => { mediaRef.current = element; }} {...mediaProps} /> : <video ref={(element) => { mediaRef.current = element; }} {...mediaProps} className="min-h-0 w-full flex-1" />}
-      <div className="flex flex-wrap items-center gap-single">
-        <button {...sharedBorderlessBoxProps} type="button" aria-label={playing ? props.labels.pause : props.labels.play} onClick={() => { const media = mediaRef.current; if (!media) return; if (media.paused) void media.play().catch((error: unknown) => { if (!(error instanceof DOMException && error.name === "AbortError")) failPlayback(props.labels.unsupported); }); else media.pause(); }}>{playing ? props.labels.pause : props.labels.play}</button>
-        <label className="min-w-0 basis-32 grow"><span className="sr-only">{props.labels.seek}</span><input className="block w-full accent-accent" type="range" min={0} max={maximum} value={Math.min(maximum, positionMs)} aria-label={props.labels.seek} aria-valuetext={mediaTimeValueText(positionMs, props.locale, props.labels)} onChange={(event) => { const next = Number(event.currentTarget.value); setPositionMs(next); if (mediaRef.current) mediaRef.current.currentTime = next / 1000; }} /></label>
-        <div className="flex items-baseline gap-half whitespace-nowrap text-sm tabular-nums">
-          <output aria-label={props.labels.position} aria-valuetext={mediaTimeValueText(positionMs, props.locale, props.labels)}>{formatMediaTime(positionMs, props.locale)}</output>
-          <span aria-hidden="true">/</span>
-          <span className="text-muted-foreground" aria-label={props.labels.duration} aria-valuetext={knownDuration === null ? undefined : mediaTimeValueText(knownDuration, props.locale, props.labels)}>{knownDuration === null ? props.labels.unknownDuration : formatMediaTime(knownDuration, props.locale)}</span>
-        </div>
-      </div>
-      {knownDuration !== null ? <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-single">
-        <label className="min-w-0 text-sm">{props.labels.selectionStart}<input className="block w-full accent-accent" type="range" min={0} max={Math.max(0, currentSelection[1] - 1)} value={currentSelection[0]} aria-label={props.labels.selectionStart} aria-valuetext={mediaTimeValueText(currentSelection[0], props.locale, props.labels)} onChange={(event) => setSelection([Number(event.currentTarget.value), currentSelection[1]])} /></label>
-        <label className="min-w-0 text-sm">{props.labels.selectionEnd}<input className="block w-full accent-accent" type="range" min={Math.min(maximum, currentSelection[0] + 1)} max={maximum} value={currentSelection[1]} aria-label={props.labels.selectionEnd} aria-valuetext={mediaTimeValueText(currentSelection[1], props.locale, props.labels)} onChange={(event) => setSelection([currentSelection[0], Number(event.currentTarget.value)])} /></label>
-      </div> : null}
-      {props.trim && owner?.apply && knownDuration !== null ? <button {...sharedBorderlessBoxProps} type="button" aria-label={props.labels.cutSelection} disabled={cutValue === null} onClick={() => { if (cutValue !== null) owner.apply?.(props.trim!.actionId, { revision: props.trim!.revision, value: cutValue }); }}>{props.labels.cutSelection}</button> : null}
+    <div {...identity} data-media-state="ready" className="flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain [overflow-wrap:anywhere]" style={{ height: props.hostContentHeight }} tabIndex={0} aria-keyshortcuts="Space ArrowLeft ArrowRight Home End" onKeyDown={onKeyDown}>
+      {props.kind === "audio" ? <audio ref={(element) => { mediaRef.current = element; }} {...mediaProps} /> : <video ref={(element) => { mediaRef.current = element; }} {...mediaProps} className="min-h-24 w-full flex-1" />}
+      <SharedBorderRow orientation="vertical" className="shrink-0" data-media-controls="">
+        <SharedBorderRow wrap framed={false} data-shared-border-cell="">
+          <button type="button" data-shared-border-cell="" className="min-h-6 max-w-full px-single py-1 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px]" onClick={togglePlayback}>{playing ? props.labels.pause : props.labels.play}</button>
+          <label data-shared-border-cell="" className="flex min-w-0 max-w-full items-center px-single"><span className="sr-only">{props.labels.seek}</span><input className="block min-h-6 min-w-0 w-full accent-accent pointer-coarse:min-h-[44px]" type="range" min={0} max={maximum} value={Math.min(maximum, positionMs)} aria-label={props.labels.seek} aria-valuetext={mediaTimeValueText(positionMs, props.locale, props.labels)} onChange={(event) => { const next = Number(event.currentTarget.value); setPositionMs(next); if (mediaRef.current) mediaRef.current.currentTime = next / 1000; }} /></label>
+          <div data-shared-border-cell="" className="flex max-w-full flex-wrap items-center justify-center px-single text-sm tabular-nums">
+            <output aria-label={props.labels.position} aria-valuetext={mediaTimeValueText(positionMs, props.locale, props.labels)}>{formatMediaTime(positionMs, props.locale)}</output>
+            <span aria-hidden="true">/</span>
+            <span className="text-muted-foreground" aria-label={props.labels.duration} aria-valuetext={knownDuration === null ? undefined : mediaTimeValueText(knownDuration, props.locale, props.labels)}>{knownDuration === null ? props.labels.unknownDuration : formatMediaTime(knownDuration, props.locale)}</span>
+          </div>
+        </SharedBorderRow>
+        {knownDuration !== null ? <SharedBorderRow wrap framed={false} data-shared-border-cell="" data-media-selection="">
+          <label data-shared-border-cell="" className="min-w-0 max-w-full px-single py-1 text-sm">{props.labels.selectionStart}<input className="block min-h-6 min-w-0 w-full accent-accent pointer-coarse:min-h-[44px]" type="range" min={0} max={Math.max(0, currentSelection[1] - 1)} value={currentSelection[0]} aria-label={props.labels.selectionStart} aria-valuetext={mediaTimeValueText(currentSelection[0], props.locale, props.labels)} onChange={(event) => setSelection([Number(event.currentTarget.value), currentSelection[1]])} /></label>
+          <label data-shared-border-cell="" className="min-w-0 max-w-full px-single py-1 text-sm">{props.labels.selectionEnd}<input className="block min-h-6 min-w-0 w-full accent-accent pointer-coarse:min-h-[44px]" type="range" min={Math.min(maximum, currentSelection[0] + 1)} max={maximum} value={currentSelection[1]} aria-label={props.labels.selectionEnd} aria-valuetext={mediaTimeValueText(currentSelection[1], props.locale, props.labels)} onChange={(event) => setSelection([currentSelection[0], Number(event.currentTarget.value)])} /></label>
+        </SharedBorderRow> : null}
+        {props.trim && owner?.apply && knownDuration !== null ? <button data-shared-border-cell="" className="min-h-6 px-single py-1 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-[44px]" type="button" aria-label={props.labels.cutSelection} disabled={cutValue === null} onClick={() => { if (cutValue !== null) owner.apply?.(props.trim!.actionId, { revision: props.trim!.revision, value: cutValue }); }}>{props.labels.cutSelection}</button> : null}
+      </SharedBorderRow>
     </div>
   );
 }

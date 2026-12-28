@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
  */
 
+import { SharedBorderRow } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { type NodeGraphScene } from "@semio-tech/framework";
 
@@ -36,12 +37,14 @@ export function GraphEvaluationBar({ evaluation, labels, onAction }: { readonly 
   const running = evaluation.phase === "running";
   const text = running ? `${labels.computing} ${evaluation.done} ${labels.of} ${evaluation.total}` : `${evaluation.total - evaluation.done} ${labels.skipped}`;
   return (
-    <div data-graph-evaluation={evaluation.phase} className="absolute top-2 left-1/2 z-45 flex -translate-x-1/2 items-center gap-2 rounded bg-background px-2 py-1 text-xs text-foreground shadow">
-      {running ? <progress aria-label={text} value={evaluation.done} max={evaluation.total} className="h-1 w-16" /> : null}
-      <span>{text}</span>
-      <button type="button" aria-keyshortcuts={running ? EVALUATION_CANCEL_KEYS : undefined} className="rounded px-2 py-0.5 hover:bg-active-base" onClick={() => onAction(running ? evaluation.cancel : evaluation.run)}>
+    <SharedBorderRow framed={false} wrap data-graph-evaluation={evaluation.phase}>
+      <span data-shared-border-cell="" role="status" className="flex min-h-11 min-w-0 flex-auto flex-wrap items-center px-2 [overflow-wrap:anywhere]">
+        {running ? <progress aria-label={text} value={evaluation.done} max={evaluation.total} className="h-1 w-16" /> : null}
+        <span>{text}</span>
+      </span>
+      <button type="button" aria-keyshortcuts={running ? EVALUATION_CANCEL_KEYS : undefined} data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2 hover:bg-active-base [overflow-wrap:anywhere]" onClick={() => onAction(running ? evaluation.cancel : evaluation.run)}>
         {running ? labels.cancel : labels.run}
       </button>
-    </div>
+    </SharedBorderRow>
   );
 }

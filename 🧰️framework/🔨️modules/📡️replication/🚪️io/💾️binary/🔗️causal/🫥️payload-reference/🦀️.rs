@@ -1,9 +1,12 @@
 //! 🫥️ Transport form of a large operation payload: the envelope carries its address, the bytes travel as one
 //! content-addressed blob. Twin of `🟦️.ts`; shared rows in `🧫️fixtures/🔣️.json`.
 
-use super::{DOCUMENT_BACKBONE_CUT_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, encode_envelope};
+use super::{DOCUMENT_BACKBONE_CUT_BYTES, encode_envelope};
 use crate::{CausalPayload, MutationEnvelope};
 use semio_framework_replication_ids::SchemaId;
+
+/// 📏️ The longest payload a stored reference may stand for, as its schema and TS twin declare it.
+const REFERENCED_PAYLOAD_MAXIMUM_BYTES: usize = 262_144;
 
 /// 🏷️ Marks a payload schema whose payload is a [`PayloadReference`].
 pub const REFERENCED_PAYLOAD_SCHEMA_PREFIX: &str = "blob-ref/v1:";
@@ -74,7 +77,7 @@ pub fn payload_reference(envelope: &MutationEnvelope, slot: PayloadSlot) -> Resu
     }
     let bytes: [u8; REFERENCED_PAYLOAD_BYTES] = payload.to_vec_owner().try_into().map_err(|_| PayloadReferenceRefusal::Malformed)?;
     let reference = PayloadReference { hash: bytes[..32].try_into().unwrap(), length: u64::from_le_bytes(bytes[32..].try_into().unwrap()) };
-    if reference.length == 0 || reference.length > DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64 {
+    if reference.length == 0 || reference.length > REFERENCED_PAYLOAD_MAXIMUM_BYTES as u64 {
         return Err(PayloadReferenceRefusal::Length);
     }
     Ok(Some(reference))

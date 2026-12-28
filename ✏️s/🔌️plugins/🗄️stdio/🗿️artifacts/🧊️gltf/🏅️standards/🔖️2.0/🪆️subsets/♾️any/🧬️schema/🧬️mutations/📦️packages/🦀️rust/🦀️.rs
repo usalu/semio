@@ -48,8 +48,29 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_asset_version;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_document_extension_data;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_document_extra_data;
-                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode;
-                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_name;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_base_color;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_metallic_roughness;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_emissive;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_cutoff;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_texture;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_normal_scale;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_occlusion_strength;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_extensions;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_texture;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_sampler;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_image;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_camera;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_name;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_channel;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_animation_sampler;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_skin;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_accessor_name;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_buffer_view_name;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::append_buffer_bytes;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::remove_buffer_bytes;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_mesh_extension_data;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_mesh_extra_data;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_mesh_morph_weights;
@@ -64,7 +85,7 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_primitive_topology_mode;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_scene_extension_data;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_scene_extra_data;
-                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_scene_name;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_scene_name;
 
                         pub use semio_s_artifact_stdio_gltf_mutations_mutations::standards::v2_0::subsets::any::schema::mutations::create_accessor;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::create_animation;
@@ -127,7 +148,7 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_cameras;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_images;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_materials;
-                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_meshs;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_meshes;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_morph_target_attributes;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_morph_targets;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_3::standards::v2_0::subsets::any::schema::mutations::reorder_node_children;
@@ -151,6 +172,9 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_add_required::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_indices;
                         pub use semio_s_artifact_stdio_gltf_mutations_add_required::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_material;
                         pub use semio_s_artifact_stdio_gltf_mutations_add_required::standards::v2_0::subsets::any::schema::mutations::unbind_scene_root_node;
+
+                        #[path = "../../🧩️composite/🦀️.rs"]
+                        pub mod composite;
                     }
                     #[path = "."]
                     pub mod modules {
@@ -172,3 +196,7 @@ pub mod standards {
 #[cfg(test)]
 #[path = "../../🧪️tests/📜️facet-conformance/🦀️.rs"]
 mod facet_conformance_laws;
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🔁️inverse-property/🦀️.rs"]
+mod inverse_property_laws;

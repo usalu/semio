@@ -1,0 +1,22 @@
+{
+ "plan": "guest-turn-fuel-ceiling",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Third build. Guest-side bound, not the root cure: no turn runs longer than this much fuel, whatever the host lends. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs",
+   "find": "Ok(StepBudget::new(fuel,deadline_us,policy))}",
+   "replace": "Ok(StepBudget::new(fuel.min(MAXIMUM_TURN_FUEL),deadline_us,policy))}"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🎭️exports/🦀️.rs",
+   "find": "fn step_budget(input:RetainedTurnInput,",
+   "replace": "/// ⛽️ Most fuel one guest turn runs on: a step that stands on a spent per-turn budget is retried with fresh budgets after at most this much.\nconst MAXIMUM_TURN_FUEL:u64=5_000_000;\nfn step_budget(input:RetainedTurnInput,"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "plan": "Import Drawing File takes DXF, DWG and TXT",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "The picker offers six kinds, but the paged route that picker and drop use declared only svg, pdf, png, jpg, jpeg and json: DXF, DWG and TXT were offered and then refused, pictures were accepted and could not be read. The name's ending now decides the format first, the content second. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs",
+   "find": "pub const ACCEPT: &str = \".svg,.pdf,.png,.jpg,.jpeg,.json\";",
+   "replace": "pub const ACCEPT: &str = \".svg,.dxf,.dwg,.pdf,.txt,.json\";"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs",
+   "find": "pub struct DocumentStream {\n    stage: Stage,\n",
+   "replace": "pub struct DocumentStream {\n    stage: Stage,\n    name: String,\n"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs",
+   "find": "let format = ImportFormat::of(\"\", &bytes);",
+   "replace": "let format = ImportFormat::of(&self.name, &bytes);"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️stream/🦀️.rs",
+   "find": "Ok(Box::new(DocumentStream { stage: Stage::Collect(Vec::new()), ",
+   "replace": "let name = args.and_then(|args| args.get(\"fileName\")).and_then(DslValue::as_str).unwrap_or_default().to_owned();\n    Ok(Box::new(DocumentStream { stage: Stage::Collect(Vec::new()), name, "
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn a_file_that_is_no_picture_is_refused_with_its_code() {",
+   "replace": "/// 📂️ Every kind the picker offers is taken by the route picker and drop use, and the name's ending says what a text is.\n#[test]\nfn every_offered_kind_is_taken_and_the_name_decides_first() {\n    let mut taken: Vec<&str> = document_stream::ACCEPT.split(',').collect();\n    taken.sort_unstable();\n    assert_eq!(taken, [\".dwg\", \".dxf\", \".json\", \".pdf\", \".svg\", \".txt\"]);\n    for text in [\"<b> is not markup here\", \"{ not json\", \"0\\nnot a drawing exchange file\"] {\n        let imported = run(\"importDocument\", \"notes.txt\", text.as_bytes()).unwrap_or_else(|error| panic!(\"{text:?}: {error:?}\"));\n        assert!(imported.mutations.iter().any(|mutation| matches!(mutation, DrawingMutation::CreateLayer(_))), \"{text:?} comes in as text\");\n    }\n}\n\n#[test]\nfn a_file_that_is_no_picture_is_refused_with_its_code() {"
+  }
+ ]
+}

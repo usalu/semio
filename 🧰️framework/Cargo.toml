@@ -249,6 +249,7 @@ members = [
     "🔨️modules/🔲️pixels/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🧩️compositing/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
     "🔨️modules/🕸️graph/⏯️layout-run/📦️packages/🦀️rust",
     "🔨️modules/🕸️graph/⚙️engine/📦️packages/🦀️rust",
     "🔨️modules/🕸️graph/🖊️drawing/📦️packages/🦀️rust",
@@ -378,6 +379,7 @@ members = [
     "🔨️modules/🖱️ui/🧬️contract/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧬️contract/🪢️text-edit/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧱️elements/🔲️WindowFrame/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🧱️elements/🔽️Select/🧭️behavior/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🪟️surface/🪪️identity/📦️packages/🦀️rust",
@@ -423,10 +425,13 @@ members = [
     "🔨️modules/🗣️dsl/🧬️schema/🪆️binding/🏛️ownership/🧪️tests/📦️packages/🦀️rust",
     "🔨️modules/🗣️dsl/🧬️schema/🫳️borrowed/🧵️cursor/📦️packages/🦀️rust",
     "🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
     "🔨️modules/🗺️surface/🏔️terrain/📦️packages/🦀️rust",
@@ -699,6 +704,7 @@ exclude = [
     "🔨️modules/🔲️pixels/🗂️tiff/📥️decode/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🧇️bmp/📥️decode/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust",
     "🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust",
     "🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
@@ -1053,6 +1059,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️laws/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🏃️run/⚡️admission/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🏃️run/📦️packages/🦀️rust",
@@ -1081,6 +1088,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📦️packages/🦀️rust",
@@ -1203,6 +1211,7 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🧷️declared-capture/📦️packages/🦀️rust",
@@ -1217,6 +1226,8 @@ exclude = [
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust",
@@ -2029,6 +2040,9 @@ redundant_clone = "warn"
   [workspace.lints.clippy.all]
   level = "warn"
   priority = -1
+
+[workspace.dependencies.semio-ui-point-plot]
+path = "🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-ui-contract-values]
 path = "🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust"

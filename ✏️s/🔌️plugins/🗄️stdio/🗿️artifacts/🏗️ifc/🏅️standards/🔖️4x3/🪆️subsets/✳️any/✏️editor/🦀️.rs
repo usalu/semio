@@ -21,6 +21,7 @@ pub const IFC4X3_CONTROLLER: &str = "s.stdio.ifc@4x3/*#editor";
 #[value(deny_unknown_fields)]
 pub enum Ifc4x3EditCommand {
     EditSnapshot { event: editing::SnapshotEditEvent },
+    EditSelectedName { application: DslValue },
     ApplyTemplate { application: DslValue },
 }
 
@@ -32,6 +33,7 @@ impl protocol::OpBinary for Ifc4x3EditCommand {
         editing::MOVE_SNAPSHOT_VALUE_ACTION_ID,
         editing::RENAME_SNAPSHOT_KEY_ACTION_ID,
         editing::REPLACE_SNAPSHOT_SOURCE_ACTION_ID,
+        name_cas::ACTION,
         APPLY_TEMPLATE_ACTION,
     ];
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
@@ -45,6 +47,9 @@ impl protocol::OpBinary for Ifc4x3EditCommand {
 
 #[derive(Default, Clone, Copy)]
 pub struct Ifc4x3AnyEditor;
+
+#[path = "name-cas.rs"]
+mod name_cas;
 
 #[path = "render-work.rs"]
 pub mod render_work;
@@ -102,14 +107,19 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         let mut proofs = editing::snapshot_edit_bounded_first_step_proofs::<Self>("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/🦀️.rs", IFC4X3_CONTROLLER, IFC4X3_DOCUMENT_SCHEMA);
         proofs.push(template_factory::proof());
+        proofs.push(name_cas::factory::proof());
         proofs
     }
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::EditorApp<Self>>) -> Result<(), Fault> {
         editing::register_snapshot_edit_tool_factory::<Self>(registry)?;
-        template_factory::register(registry)
+        template_factory::register(registry)?;
+        name_cas::factory::register(registry)
     }
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction: &mut semio_plugin::__job::OriginalConstructionAdmission, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        if request.as_ref().is_some_and(|request| request.tool_id == name_cas::ACTION) {
+            return name_cas::factory::build(request, output, cx);
+        }
         template_factory::build(request, output, cx)
     }
     semio_s_artifact_stdio_contract::snapshot_editing_publication_authority!();
@@ -117,6 +127,7 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
     fn command_id(command: &Self::Command) -> &'static str {
         match command {
             Ifc4x3EditCommand::EditSnapshot { event } => event.action_id(),
+            Ifc4x3EditCommand::EditSelectedName { .. } => name_cas::ACTION,
             Ifc4x3EditCommand::ApplyTemplate { .. } => APPLY_TEMPLATE_ACTION,
         }
     }
@@ -124,8 +135,18 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         if let Some(fault) = original_fault.take() {
             return Err(fault);
         }
+        if action == name_cas::ACTION {
+            return args.take().map(|application| Ifc4x3EditCommand::EditSelectedName { application }).ok_or_else(|| Fault::from("Name authority payload is missing"));
+        }
         if action == APPLY_TEMPLATE_ACTION {
             return args.take().map(|application| Ifc4x3EditCommand::ApplyTemplate { application }).ok_or_else(|| Fault::from("Template application payload is missing"));
+        }
+        if action == editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID {
+            if let Some(DslValue::Object(entries)) = args.as_ref() {
+                if entries.iter().any(|(key, _)| matches!(key.as_str(), "canonicalRevision" | "publicationRevision" | "entityId")) {
+                    return Err(Fault::from("IFC removal authority is unsupported by this action"));
+                }
+            }
         }
         editing::snapshot_edit_event_from_action(action, args.as_ref())?.map(|event| Ifc4x3EditCommand::EditSnapshot { event }).ok_or_else(|| Fault::from(format!("unsupported IFC4x3 action '{action}'")))
     }
@@ -146,6 +167,7 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         match command {
             Ifc4x3EditCommand::EditSnapshot { event } => <Self as editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot),
+            Ifc4x3EditCommand::EditSelectedName { .. } => Err(Fault::from("Selected Name requires its retained native tool job")),
             Ifc4x3EditCommand::ApplyTemplate { .. } => Err(Fault::from("Template applications require their retained native tool job")),
         }
     }
@@ -160,10 +182,15 @@ impl ArtifactEditor for Ifc4x3AnyEditor {
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         if body_key == inspector::BODY_KEY {
-            return inspector::render_with_subtype(doc, _interaction, view_state, IFC4X3_CONTROLLER, crate::validation::metadata::is_subtype, cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            let mut selected_details = |projection: &semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::semantics::SemanticProjection, windows: &semio_plugin::TreeWindows<'_>| {
+                let path = [editing::SnapshotDetailPathSegment::Key("entities".into()), editing::SnapshotDetailPathSegment::Index(projection.row)];
+                let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
+                editing::render_snapshot_details_subtree_provider_revisioned(&crate::details::Ifc4x3DetailsProvider::new(doc.snapshot), &path, revision, view_state.locale, IFC4X3_CONTROLLER, windows)
+            };
+            return inspector::render_with_subtype_and_details(doc, _interaction, view_state, IFC4X3_CONTROLLER, crate::validation::metadata::is_subtype, &mut selected_details, cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         if body_key == MeshWindowKit::KIND_ID {
-            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc.snapshot, cx, _interaction, view_state.locale).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            return semio_s_artifact_stdio_ifc_4::standards::v4::subsets::any::io::geometry::render_selected_in_context(doc.snapshot, cx, _interaction, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into)
     }
@@ -256,12 +283,18 @@ pub fn create_ifc4x3_any_editor() -> semio_plugin::AppDefinition {
             .default_layout(layout),
     )
     .command(template_factory::command())
+    .command(name_cas::factory::command())
     .action_interactive_job(APPLY_TEMPLATE_ACTION, semio_plugin::InteractiveJobClassification::Migrated)
+    .action_interactive_job(name_cas::ACTION, semio_plugin::InteractiveJobClassification::Migrated)
     .build_definition();
     inspector::install_interaction(&mut definition);
     definition
 }
 
+
+#[cfg(test)]
+#[path = "i-profile-parity-tests.rs"]
+mod i_profile_parity;
 
 #[cfg(test)]
 #[path = "selection-tests.rs"]

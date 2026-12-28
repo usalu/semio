@@ -15,6 +15,127 @@ fn apply_tree_then_frame_produces_a_non_empty_draw_list() {
 }
 
 #[test]
+fn frozen_reveal_uncovers_rows_and_keeps_window_authority() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️targets/🧊️wgpu/⚙️engine/frozen-reveal-mounted.json")).unwrap();
+    let window = law["window"].as_str().unwrap();
+    let other = law["otherWindow"].as_str().unwrap();
+    let domain = law["domain"].as_str().unwrap();
+    let table = law["table"].as_str().unwrap();
+    let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
+    let mut atlas = FontAtlas::builtin();
+    for (generation, window) in [(1, window), (2, other)] {
+        let header = UiDocumentLeaseHeader { generation, surface: SurfaceId::try_from(window).unwrap(), revision: UiRevision(1), root: UiNodeId(0), layout_epoch: 0, node_count: 4 };
+        let mut document = UiDocumentTree::new(header).unwrap();
+        let layout = serde_json::json!({"kind":"stack","axis":"vertical","gap":"none","padding":{"all":"none"},"align":"stretch","justify":"start","grow":true,"wrap":false});
+        let table_node = serde_json::json!({"id":0,"key":table,"component":{"type":"table","label":"Sheet","columns":["A","AE","AF"],"interactionDomain":domain,"granularity":"cell","window":{"total":law["totalRows"],"offset":law["rowOffset"],"rowExtent":"standard"},"columnWindow":{"total":law["totalColumns"],"offset":law["columnOffset"],"rowExtent":"standard"},"frozenRows":law["fixedRows"],"frozenColumns":law["fixedColumns"]},"layout":layout,"style":{},"activity":"idle","accessibility":{},"children":[1,2,3]});
+        document.try_upsert_record(serde_json::from_value::<UiNodeRecord>(table_node).unwrap()).unwrap();
+        for (index, row) in [1, 21, 22].into_iter().enumerate() {
+            let record = serde_json::json!({"id":index+1,"key":format!("row-{row}"),"component":{"type":"tableRow","cells":["a","b","c"],"cellIds":[format!("Sheet1!A{row}"),format!("Sheet1!AE{row}"),format!("Sheet1!AF{row}")]},"layout":{"kind":"leaf","width":"hug","height":"hug"},"style":{},"activity":"idle","accessibility":{}});
+            document.try_upsert_record(serde_json::from_value::<UiNodeRecord>(record).unwrap()).unwrap();
+        }
+        assert!(ui.publish_document(window, document));
+        drive_scene_lifetime_reconcile(&mut ui, window, generation);
+        drive_layout(&mut ui, window, 400.0, 200.0, &mut atlas);
+        acknowledge_scene_lifetime_candidate(&mut ui, window, 100 + generation);
+        drive_scene_lifetime_reconcile(&mut ui, window, generation);
+        drive_layout(&mut ui, window, 400.0, 200.0, &mut atlas);
+    }
+    {
+        let tree = &mut ui.windows.get_mut(window).unwrap().presented_tree;
+        let table_node = tree.document_node(UiNodeId(0)).unwrap();
+        let row_node = tree.document_node(UiNodeId(2)).unwrap();
+        let frame = tree.absolute_rect(table_node).unwrap();
+        let layout = tree.accepted_layout(table_node).unwrap();
+        let band = tree.fixed_table_band(table_node, (frame.x - layout.x, frame.y - layout.y)).unwrap();
+        let row = tree.absolute_rect(row_node).unwrap();
+        tree.node_mut(table_node).unwrap().state.scroll_offset.1 = (row.y - band.y - band.h * 0.5).max(0.0);
+        let row = tree.absolute_rect(row_node).unwrap();
+        assert!(row.y < band.y + band.h && row.y + row.h > band.y);
+    }
+    let covered = &law["covered"];
+    let target = ui_contract::TableCellPick { operation: 1, row: covered["row"].as_u64().unwrap() as u32, column: covered["column"].as_u64().unwrap() as u32, window, table, scope: covered["scope"].as_str().unwrap() };
+    assert!(ui.reveal_table_cell(domain, ui_contract::TableCellPick { scope: "wrong", ..target }).is_none());
+    assert!(ui.reveal_table_cell("wrong-domain", target).is_none());
+    assert!(ui.reveal_table_cell(domain, target).unwrap().scrolled);
+    {
+        let tree = &ui.windows.get(window).unwrap().presented_tree;
+        let table_node = tree.document_node(UiNodeId(0)).unwrap();
+        let row_node = tree.document_node(UiNodeId(2)).unwrap();
+        let frame = tree.absolute_rect(table_node).unwrap();
+        let layout = tree.accepted_layout(table_node).unwrap();
+        let band = tree.fixed_table_band(table_node, (frame.x - layout.x, frame.y - layout.y)).unwrap();
+        assert!(tree.absolute_rect(row_node).unwrap().y >= band.y + band.h - 0.01);
+        let sibling = &ui.windows.get(other).unwrap().presented_tree;
+        assert_eq!(sibling.node(sibling.document_node(UiNodeId(0)).unwrap()).unwrap().state.scroll_offset.1, 0.0);
+    }
+    let remote = &law["offscreen"];
+    let reveal = ui.reveal_table_cell(domain, ui_contract::TableCellPick { operation: 2, row: remote["row"].as_u64().unwrap() as u32, column: remote["column"].as_u64().unwrap() as u32, scope: remote["scope"].as_str().unwrap(), ..target }).unwrap();
+    assert!(reveal.scrolled);
+    assert_eq!(reveal.columns, Some((remote["columnOffset"].as_u64().unwrap() as u32, 3)));
+}
+
+#[test]
+fn find_reveal_moves_the_mounted_table_and_leaves_the_sibling_window_alone() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️targets/🧊️wgpu/⚙️engine/table-reveal.json")).unwrap();
+    let law = &fixture["mounted"];
+    let left = law["windows"][0].as_str().unwrap();
+    let right = law["windows"][1].as_str().unwrap();
+    let domain = law["domain"].as_str().unwrap();
+    let table = law["table"].as_str().unwrap();
+    let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
+    let mut atlas = FontAtlas::builtin();
+    for (generation, window) in [(1, left), (2, right)] {
+        let header = UiDocumentLeaseHeader { generation, surface: SurfaceId::try_from(window).unwrap(), revision: UiRevision(1), root: UiNodeId(0), layout_epoch: 0, node_count: 2 };
+        let mut document = UiDocumentTree::new(header).unwrap();
+        let nodes = [
+            serde_json::json!({
+                "id": 0, "key": table, "component": {
+                    "type": "table", "label": "Worksheet", "columns": ["A"], "interactionDomain": domain, "granularity": "cell",
+                    "window": {"total": law["totalRows"], "offset": 0, "rowExtent": "standard"},
+                    "columnWindow": {"total": law["totalColumns"], "offset": 0, "rowExtent": "standard"}
+                },
+                "layout": {"kind":"stack","axis":"vertical","gap":"none","padding":{"all":"none"},"align":"stretch","justify":"start","grow":true,"wrap":false},
+                "style": {}, "activity": "idle", "accessibility": {}, "children": [1]
+            }),
+            serde_json::json!({
+                "id": 1, "key": "row-a", "component": {"type":"tableRow","cells":["first value"],"cellIds":[law["visibleCell"]]},
+                "layout": {"kind":"leaf","width":"hug","height":"hug"}, "style": {}, "activity": "idle", "accessibility": {}
+            }),
+        ];
+        for record in nodes {
+            document.try_upsert_record(serde_json::from_value::<UiNodeRecord>(record).unwrap()).unwrap();
+        }
+        assert!(ui.publish_document(window, document));
+        drive_scene_lifetime_reconcile(&mut ui, window, generation);
+        let width = law["viewport"][0].as_f64().unwrap() as f32;
+        let height = law["viewport"][1].as_f64().unwrap() as f32;
+        drive_layout(&mut ui, window, width, height, &mut atlas);
+        acknowledge_scene_lifetime_candidate(&mut ui, window, 100 + generation);
+        drive_scene_lifetime_reconcile(&mut ui, window, generation);
+        drive_layout(&mut ui, window, width, height, &mut atlas);
+    }
+
+    let origin = ui_contract::TableCellPick { operation: 1, row: 0, column: 0, window: left, table, scope: law["visibleCell"].as_str().unwrap() };
+    assert!(ui.reveal_table_cell(domain, ui_contract::TableCellPick { scope: "unrelated!A1", ..origin }).is_none());
+    assert!(ui.reveal_table_cell("wrong-domain", origin).is_none());
+    assert!(!ui.reveal_table_cell(domain, origin).unwrap().scrolled);
+
+    let row = law["target"][0].as_u64().unwrap() as u32;
+    let column = law["target"][1].as_u64().unwrap() as u32;
+    let reveal = ui.reveal_table_cell(domain, ui_contract::TableCellPick { row, column, scope: "Sheet1!AB521", ..origin }).unwrap();
+    assert!(reveal.scrolled);
+    assert_eq!(reveal.columns, Some((column, 1)));
+    let viewport_offset = |window| {
+        let tree = &ui.windows.get(window).unwrap().presented_tree;
+        tree.node(tree.document_node(UiNodeId(0)).unwrap()).unwrap().state.scroll_offset.1
+    };
+    assert!(viewport_offset(left) > 0.0);
+    assert_eq!(viewport_offset(right), 0.0);
+    let (_, measured) = ui.tree_window_measures(left).unwrap();
+    assert!(measured.iter().any(|entry| entry.key == table && entry.top < 0.0));
+}
+
+#[test]
 fn frame_before_any_apply_tree_returns_none() {
     let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
     let mut atlas = FontAtlas::builtin();

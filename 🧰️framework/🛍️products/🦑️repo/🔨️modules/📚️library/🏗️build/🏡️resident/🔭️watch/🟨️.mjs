@@ -2,6 +2,7 @@
 import {spawn} from "node:child_process";
 import {mkdirSync,unlinkSync,watch as watchTree,writeFileSync} from "node:fs";
 import {createFrameDecoderV1} from "../📨️protocol/🟨️.mjs";
+import {createWatchLivenessV1} from "../../💓️watch-liveness/🟦️.ts";
 
 const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 
@@ -17,9 +18,9 @@ function readRows(raw){
 
 /** 🔭 Creates the supervisor; nothing runs until `start()`. */
 export function createWatchSupervisorV1(options){
- const{root,policy,filter,rooted=[],names=[],binary,backend:wanted="auto",latencyMs=policy.watcherLatencyMilliseconds,fenceDirectory,onBatch,onLost,onTrust=()=>{},log=()=>{},spawnProcess=spawn,restore}=options;
+ const{root,policy,filter,rooted=[],names=[],binary,backend:wanted="auto",latencyMs=policy.watcherLatencyMilliseconds,fenceDirectory,onBatch,onLost,onTrust=()=>{},log=()=>{},spawnProcess=spawn,watchImpl=watchTree,liveness,restore}=options;
  const state={backend:"none",trust:"none",cursor:"",uuid:"",reason:""};
- let child,stopped=false,queue=Promise.resolve(),waiters=new Map(),fenceCounter=0,restarts=0,portable,current,next,readyResolve,readyReject,pollTimer;
+ let child,stopped=false,queue=Promise.resolve(),waiters=new Map(),fenceCounter=0,restarts=0,portable,current,next,readyResolve,readyReject,pollTimer,probing;
  const stats={batches:0,rows:0,fences:0,fenceMisses:0,restarts:0,lost:0,lastBatchAt:0};
  const prefix=fenceDirectory+"/";
  let limited=false;
@@ -79,7 +80,7 @@ export function createWatchSupervisorV1(options){
   state.backend="portable";
   const pending=new Map();let timer;
   const flush=()=>{timer=undefined;const rows=[...pending.values()];pending.clear();if(rows.length)deliver(rows,Date.now());};
-  portable=watchTree(root,{recursive:true,persistent:true},(_event,filename)=>{
+  portable=watchImpl(root,{recursive:true,persistent:true},(_event,filename)=>{
    if(!filename)return;
    const path=String(filename).split("\\").join("/");
    if(filter.excluded(path))return;
@@ -111,6 +112,15 @@ export function createWatchSupervisorV1(options){
   const result=await fence();
   if(result.ok){restarts=0;setTrust("exact","");}else setTrust("verify","canary");
   return result.ok;
+ }
+
+ /** 💓️ A stream that no longer answers its fence is replaced: the native watcher is ended so that `recover` starts and replays it, the portable watch is opened anew; the gap is reported as a loss. */
+ function renew(misses){
+  log("watch-deaf",String(misses));
+  setTrust("verify","watcher-deaf");
+  enqueue(()=>onLost("","watcher-deaf"));
+  if(child)child.kill("SIGKILL");
+  else if(portable){portable.close();launchPortable();void canary();}
  }
 
  function startFence(){
@@ -156,6 +166,7 @@ export function createWatchSupervisorV1(options){
     catch(error){log("watch-native-failed",String(error?.message??error));if(wanted==="native"){setTrust("verify","native-failed");return{...state};}launchPortable();}
    }else launchPortable();
    await canary();
+   if(liveness&&!stopped)probing=createWatchLivenessV1({...liveness,probe:answer=>{void fence().then(result=>{if(result.ok)answer();});},dead:renew});
    return{...state};
   },
   fence,
@@ -164,7 +175,7 @@ export function createWatchSupervisorV1(options){
   stats,
   drained:()=>queue,
   async stop(){
-   stopped=true;for(const waiter of waiters.values())waiter.resolve("stopped");waiters.clear();
+   stopped=true;probing?.close();for(const waiter of waiters.values())waiter.resolve("stopped");waiters.clear();
    if(child){const dying=child;child=undefined;try{dying.stdin.end();}catch{}const killer=setTimeout(()=>dying.kill("SIGKILL"),1000);killer.unref?.();await new Promise(resolve=>{dying.once("exit",resolve);setTimeout(resolve,1100).unref?.();});}
    portable?.close();clearInterval(pollTimer);
    await queue;

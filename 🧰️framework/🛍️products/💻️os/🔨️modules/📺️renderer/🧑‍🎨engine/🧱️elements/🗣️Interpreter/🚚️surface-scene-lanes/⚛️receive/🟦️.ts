@@ -6,7 +6,7 @@ import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/�
 import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
 import { retainedTextBody, surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
 import { SceneContentStore, sceneContentKeys, sceneContentText } from "../🧊️content/🟦️.ts";
-import { SCENE_IMAGE_CLAIM_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
+import { SCENE_IMAGE_CLAIM_MILLISECONDS, SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
 import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
 
 type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
@@ -167,7 +167,7 @@ export function useSceneContent(record: UiNodeRecord, store: UiDocumentStore, re
     if (!content || !setFormPage || !references) return;
     const wanted = new Map(complete ? [] : content.batch().map(({ key, page }) => [key, page]));
     for (const key of [...issued.current.keys()].reverse()) {
-      if (wanted.has(key)) continue;
+      if (wanted.has(key) || (!complete && content.awaiting(key))) continue;
       issued.current.delete(key);
       setFormPage(key, 0);
     }
@@ -197,7 +197,7 @@ export function useSceneImages(record: UiNodeRecord, store: UiDocumentStore, ras
   const windowId = useContext(GuestDocumentWindowContext);
   const setFormPage = useTreeWindowContext()?.setFormPage;
   const owner = useRef<ImageOwner | undefined>(undefined);
-  const [, setRetry] = useState(0);
+  const [retries, setRetry] = useState(0);
   useSyncExternalStore(sceneImageCache.subscribe, sceneImageCache.revision, sceneImageCache.revision);
   if (!windowId || !raster) owner.current = undefined;
   else if (owner.current?.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) owner.current = { store, windowId, key: record.key, content: new SceneContentStore(windowId, record.key), holder: {}, carrier: "", fetching: new Map(), interim: new Map() };
@@ -280,6 +280,20 @@ export function useSceneImages(record: UiNodeRecord, store: UiDocumentStore, ras
   }, [store, windowId, record.key]);
 
   const missing = active ? [...digests.keys()].filter((reference) => !held(reference) && active.content.pending(reference)) : [];
+
+  const outstanding = missing.join("\n");
+  const heard = active?.carrier;
+  useEffect(() => {
+    if (!setFormPage || outstanding === "") return;
+    const timer = setTimeout(() => {
+      if (issued.current.size === 0) return;
+      for (const key of [...issued.current.keys()].reverse()) setFormPage(key, 0);
+      issued.current.clear();
+      setRetry((retry) => retry + 1);
+    }, SCENE_IMAGE_STALL_MILLISECONDS);
+    return () => clearTimeout(timer);
+  }, [outstanding, heard, retries, setFormPage === undefined]);
+
   return {
     interim,
     progress: missing.length > 0 ? active!.content.progress(held) : undefined,

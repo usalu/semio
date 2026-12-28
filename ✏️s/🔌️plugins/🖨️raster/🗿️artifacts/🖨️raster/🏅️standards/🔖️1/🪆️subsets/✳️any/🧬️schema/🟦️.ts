@@ -5,6 +5,8 @@ export interface SemioImageMetadataEntry { key: string; value: string }
 /** 🖼️ Decoded raster asset: the shape parsed below; its conformance to the stored Semio image schema is checked where plugins may meet. */
 export interface SemioImageSnapshot { schema: string; width: number; height: number; colorspace: SemioColorspace; bitDepth: number; frames: SemioImageFrame[]; icc: Uint8Array | null; metadata: SemioImageMetadataEntry[] }
 import { parseRasterLayerContent, type RasterLayerContent } from "./🔤️content/🟦️.ts";
+import { layerStyleFault, type LayerStyle as RasterLayerStyle } from "../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
+export type { RasterLayerStyle };
 import { base64StandardDecode } from "@semio-tech/framework/io/base64";
 import { parseIntrinsicValue, type IntrinsicValue } from "@semio-tech/framework/value/schema";
 import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
@@ -54,6 +56,7 @@ export interface RasterLayerPixel {
   visible: boolean;
   locked: boolean;
   clipping?: boolean;
+  alphaLocked?: boolean;
   opacity: Binary32;
   blendMode: RasterBlendMode;
   transform: RasterTransform;
@@ -62,6 +65,7 @@ export interface RasterLayerPixel {
   height?: number;
   imageKey?: string;
   content?: RasterLayerContent;
+  style?: RasterLayerStyle;
 }
 
 export interface RasterLayerGroup {
@@ -76,6 +80,7 @@ export interface RasterLayerGroup {
   transform: RasterTransform;
   mask?: RasterLayerMask;
   children: RasterLayerNode[];
+  style?: RasterLayerStyle;
 }
 
 export interface RasterLayerAdjustment {
@@ -255,6 +260,8 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
       height: row["height"] == null ? undefined : rasterRasterArtifactGuardInteger(row["height"], `${at}.height`, { minimum: 0, maximum: 4294967295 }),
       imageKey: row["imageKey"] == null ? undefined : rasterRasterArtifactGuardString(row["imageKey"], `${at}.imageKey`),
       ...(row["content"] == null ? {} : { content: parseRasterLayerContent(row["content"], `${at}.content`) }),
+      ...(row["alphaLocked"] === undefined ? {} : { alphaLocked: rasterRasterArtifactGuardBoolean(row["alphaLocked"], `${at}.alphaLocked`) }),
+      ...(row["style"] == null ? {} : { style: parseRasterLayerStyle(row["style"], `${at}.style`) }),
     };
   }
   if (kind === "group") {
@@ -263,6 +270,7 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
       ...common,
       mask: row["mask"] == null ? undefined : parseRasterLayerMask(row["mask"], `${at}.mask`),
       children: rasterRasterArtifactGuardArray(row["children"], `${at}.children`).map((item, index) => parseRasterLayerNode(item, `${at}.children[${index}]`)),
+      ...(row["style"] == null ? {} : { style: parseRasterLayerStyle(row["style"], `${at}.style`) }),
     };
   }
   return {
@@ -274,6 +282,31 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
         .map(([key, item]) => [key, parseIntrinsicValue(item)]),
     ),
   };
+}
+
+const RASTER_LAYER_STYLE_MEMBERS = {
+  dropShadow: { color: "string", opacity: "number", offsetX: "number", offsetY: "number", blur: "number" },
+  outline: { color: "string", width: "number", position: "string" },
+  innerShadow: { color: "string", opacity: "number", offsetX: "number", offsetY: "number", blur: "number" },
+  outerGlow: { color: "string", opacity: "number", size: "number" },
+  innerGlow: { color: "string", opacity: "number", size: "number" },
+  colorOverlay: { color: "string" },
+  gradientOverlay: { from: "string", to: "string", angle: "number" },
+} as const;
+
+/** 💄️ A stored style: at least one effect, each with exactly its members, inside the kernel's ranges. */
+export function parseRasterLayerStyle(value: unknown, at = "$"): RasterLayerStyle {
+  const row = rasterRasterArtifactGuardClosed(rasterRasterArtifactGuardObject(value, at), at, Object.keys(RASTER_LAYER_STYLE_MEMBERS));
+  const style = Object.fromEntries(Object.entries(RASTER_LAYER_STYLE_MEMBERS).filter(([effect]) => row[effect] != null).map(([effect, members]) => {
+    const held = rasterRasterArtifactGuardClosed(rasterRasterArtifactGuardObject(row[effect], `${at}.${effect}`), `${at}.${effect}`, Object.keys(members));
+    for (const [member, type] of Object.entries(members)) if (typeof held[member] !== type) rasterRasterArtifactGuardReject(`${at}.${effect}.${member}`, `value is not a ${type}`);
+    return [effect, { ...held }];
+  })) as RasterLayerStyle;
+  if (!Object.keys(style).length) return rasterRasterArtifactGuardReject(at, "style paints nothing");
+  const position = style.outline?.position;
+  if (position !== undefined && !["outside", "center", "inside"].includes(position)) rasterRasterArtifactGuardReject(`${at}.outline.position`, "value is not a position");
+  const fault = layerStyleFault(style);
+  return fault ? rasterRasterArtifactGuardReject(at, fault) : style;
 }
 
 export function parseRasterTransform(value: unknown, at = "$"): RasterTransform {

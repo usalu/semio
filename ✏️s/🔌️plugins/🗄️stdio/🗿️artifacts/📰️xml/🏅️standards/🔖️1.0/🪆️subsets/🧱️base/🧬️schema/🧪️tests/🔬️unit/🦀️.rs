@@ -508,3 +508,216 @@ async fn mutation_inverse_sum_law_holds_for_every_leaf() {
         protocol::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
     }
 }
+
+#[test]
+fn utf16_decoder_resumes_one_byte_at_a_time_and_rejects_malformed_input() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{Utf16Decoder, Utf16Error, Utf16Order};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🚪️io/📝️text/📸️snapshot/🧪️tests/🧫️fixtures/utf16.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let order = match case["order"].as_str().unwrap() { "little" => Utf16Order::Little, "big" => Utf16Order::Big, _ => panic!("unknown order") };
+        let hex = case["hex"].as_str().unwrap();
+        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i+2], 16).unwrap()).collect();
+        let mut decoder = Utf16Decoder::new(order);
+        let mut text = String::new();
+        let mut error = None;
+        for byte in bytes {
+            if let Err(failure) = decoder.push(byte) { error = Some(failure); break; }
+            if let Some(character) = decoder.pop() { text.push(character); }
+        }
+        if error.is_none() { error = decoder.finish().err(); }
+        let expected = match case["error"].as_str() { Some("odd-length") => Some(Utf16Error::OddLength), Some("unpaired-surrogate") => Some(Utf16Error::UnpairedSurrogate), None => None, other => panic!("unknown refusal {other:?}") };
+        assert_eq!(error, expected, "{case}");
+        if let Some(expected) = case["text"].as_str() { assert_eq!(text, expected); }
+    }
+}
+
+#[test]
+fn utf16_decoder_keeps_ready_output_until_drained() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{Utf16Decoder, Utf16Error, Utf16Order};
+    let mut decoder = Utf16Decoder::new(Utf16Order::Little);
+    decoder.push(b'A').unwrap(); decoder.push(0).unwrap();
+    assert_eq!(decoder.peek(), Some('A'));
+    assert_eq!(decoder.push(b'B'), Err(Utf16Error::OutputPending));
+    assert_eq!(decoder.finish(), Err(Utf16Error::OutputPending));
+    assert_eq!(decoder.peek(), Some('A'));
+    assert_eq!(decoder.pop(), Some('A'));
+    decoder.push(b'B').unwrap(); decoder.push(0).unwrap();
+    assert_eq!(decoder.pop(), Some('B'));
+    assert_eq!(decoder.finish(), Ok(()));
+    assert_eq!(decoder.push(0), Err(Utf16Error::Finished));
+}
+
+#[test]
+fn utf16_signature_waits_for_ambiguous_prefix_and_rejects_utf32() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{utf16_signature, Utf16Order, Utf16Signature};
+    assert_eq!(utf16_signature(&[0xff, 0xfe], false), Utf16Signature::NeedMore);
+    assert_eq!(utf16_signature(&[0xff, 0xfe, b'<', 0], false), Utf16Signature::Utf16 { order: Utf16Order::Little, bom_bytes: 2 });
+    assert_eq!(utf16_signature(&[0xfe, 0xff], false), Utf16Signature::Utf16 { order: Utf16Order::Big, bom_bytes: 2 });
+    assert_eq!(utf16_signature(&[0, b'<'], false), Utf16Signature::Utf16 { order: Utf16Order::Big, bom_bytes: 0 });
+    assert_eq!(utf16_signature(&[b'<', 0, b'x', 0], false), Utf16Signature::Utf16 { order: Utf16Order::Little, bom_bytes: 0 });
+    assert_eq!(utf16_signature(&[0xff, 0xfe, 0, 0], false), Utf16Signature::Other);
+    assert_eq!(utf16_signature(&[b'<', 0, 0, 0], false), Utf16Signature::Other);
+    assert_eq!(utf16_signature(b"<x", false), Utf16Signature::Other);
+}
+
+#[test]
+fn utf16_measures_exact_utf8_extent_and_respects_output_ceiling() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{Utf16Error, Utf16Measure, Utf16Order};
+    let source = [0xea, 0x96, 0x3d, 0xd8, 0x00, 0xde];
+    let mut exact = Utf16Measure::new(Utf16Order::Little, 7);
+    for byte in source { exact.push(byte).unwrap(); }
+    assert_eq!(exact.finish(), Ok(7));
+    let mut short = Utf16Measure::new(Utf16Order::Little, 6);
+    for byte in &source[..5] { short.push(*byte).unwrap(); }
+    assert_eq!(short.push(source[5]), Err(Utf16Error::OutputLimit));
+}
+
+#[test]
+fn transcoded_utf16_declaration_matches_transport_and_publishes_utf8() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::{XmlCursorStep, XmlDocumentCursor, utf16::Utf16Order};
+    for (encoding, order, valid) in [("UTF-16", Utf16Order::Little, true), ("UTF-16BE", Utf16Order::Big, true), ("UTF-16BE", Utf16Order::Little, false), ("UTF-8", Utf16Order::Little, false)] {
+        let text = format!("<?xml version=\"1.0\" encoding=\"{encoding}\"?><root>雪</root>");
+        let mut cursor = XmlDocumentCursor::new_transcoded_utf16(text, order);
+        let result = loop { match cursor.advance(1) { Ok(XmlCursorStep::More) => {}, result => break result } };
+        match result {
+            Ok(XmlCursorStep::Complete(document)) if valid => assert_eq!(document.declaration.unwrap().encoding.as_deref(), Some("UTF-8")),
+            Err(_) if !valid => {},
+            _ => panic!("declaration acceptance mismatch"),
+        }
+    }
+}
+
+#[test]
+fn utf16_paid_append_and_cancellation_close_both_owners() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{Utf16Order, Utf16Write};
+    use semio_framework_value::{effect_fixture::{settled, with_effect}, RetainedCloneGrant, RetainedUtf8Buffer};
+    use semio_framework_value::retained_clone::RetainedCloneClose;
+    fn grant(demand: semio_framework_value::RetirementDemand) -> RetainedCloneGrant {
+        RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(256), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth }
+    }
+    for complete in [false, true] {
+        let mut source = Some(vec![0xea, 0x96, 0x3d, 0xd8, 0x00, 0xde]);
+        let mut sink = RetainedUtf8Buffer::new(7);
+        let demand = sink.reserve_demand();
+        let paid = with_effect(grant(demand), 1, &mut None, |effect| {
+            assert!(effect.performed(1).unwrap());
+            let progress = sink.reserve(effect.grant()).unwrap();
+            *effect.actual() = Some(progress.retained_capacity_bytes);
+            progress
+        });
+        assert_eq!(paid.retained_capacity_bytes, 7);
+        let mut born = source.as_ref().unwrap().capacity() + paid.retained_capacity_bytes;
+        let mut released = 0usize;
+        let mut writer = Utf16Write::new(source.as_deref().unwrap(), Utf16Order::Little, 0).unwrap();
+        let mut turns = 0;
+        while !writer.complete() && (complete || turns < 3) {
+            let demand = writer.demand(&sink).unwrap();
+            let denied = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant(demand) };
+            assert_eq!(with_effect(denied, 1, &mut None, |effect| writer.step(source.as_deref().unwrap(), &mut sink, effect).unwrap()).copied_items, 0);
+            let progress = with_effect(grant(demand), 1, &mut None, |effect| writer.step(source.as_deref().unwrap(), &mut sink, effect).unwrap());
+            assert_eq!(progress.copied_items, 1);
+            assert!(progress.fits(grant(demand)));
+            turns += 1;
+        }
+        let mut output = None;
+        if complete {
+            assert_eq!(sink.original(), Some("雪😀"));
+            let demand = sink.take_demand().unwrap();
+            let (taken, progress) = with_effect(grant(demand), 1, &mut None, |effect| {
+                assert!(effect.performed(1).unwrap());
+                sink.take(effect.grant()).unwrap().unwrap()
+            });
+            assert!(progress.fits(grant(demand)));
+            assert_eq!(taken, "雪😀");
+            output = Some(taken);
+        }
+        sink.begin_close();
+        while !sink.terminal_is_empty() {
+            let demand = sink.close_demand(256).unwrap();
+            let step = settled(with_effect(grant(demand), 1 << 20, &mut None, |effect| sink.close_step(effect))).result.unwrap();
+            let progress = step.progress();
+            assert!(progress.fits(grant(demand)));
+            born += progress.retained_capacity_bytes; released += progress.released_bytes;
+        }
+        let mut close = RetainedCloneClose::default();
+        while source.is_some() || !close.is_empty() {
+            let demand = close.next_owner_demands::<Vec<u8>>(source.is_some(), &None, 256).unwrap();
+            let step = with_effect(grant(demand), 1 << 20, &mut None, |effect| {
+                if close.is_empty() { close.begin_granted(&mut source, effect).result.unwrap().unwrap() }
+                else { settled(close.step_granted(256, effect)).result.unwrap() }
+            });
+            let progress = step.progress();
+            assert!(progress.fits(grant(demand)));
+            born += progress.retained_capacity_bytes; released += progress.released_bytes;
+        }
+        assert!(source.is_none());
+        let mut close_output = RetainedCloneClose::default();
+        while output.is_some() || !close_output.is_empty() {
+            let demand = close_output.next_owner_demands::<String>(output.is_some(), &None, 256).unwrap();
+            let step = with_effect(grant(demand), 1 << 20, &mut None, |effect| {
+                if close_output.is_empty() { close_output.begin_granted(&mut output, effect).result.unwrap().unwrap() }
+                else { settled(close_output.step_granted(256, effect)).result.unwrap() }
+            });
+            let progress = step.progress();
+            assert!(progress.fits(grant(demand)));
+            born += progress.retained_capacity_bytes; released += progress.released_bytes;
+        }
+        assert!(output.is_none());
+        assert_eq!(released, born);
+    }
+}
+
+#[test]
+fn utf16_owned_work_funds_transfer_and_cancellation() {
+    use crate::standards::v1_0::subsets::base::io::text::snapshot::utf16::{Utf16Order, Utf16OwnedWork};
+    use semio_framework_value::{effect_fixture::{settled, with_effect}, RetainedCloneGrant};
+    use semio_framework_value::retained_clone::RetainedCloneClose;
+    fn grant(d: semio_framework_value::RetirementDemand) -> RetainedCloneGrant {
+        RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: d.copy_bytes.max(256), maximum_capacity_bytes: d.capacity_bytes, maximum_release_bytes: d.release_bytes, maximum_depth: d.depth }
+    }
+    for complete in [false, true] {
+        let source = vec![0xea, 0x96, 0x3d, 0xd8, 0, 0xde];
+        let mut born = source.capacity();
+        let mut released = 0;
+        let mut work = Utf16OwnedWork::new(source, Utf16Order::Little, 0, 7).unwrap();
+        let mut turns = 0;
+        while !work.ready() && (complete || turns < 4) {
+            let demand = work.demand().unwrap();
+            let denied = RetainedCloneGrant { maximum_items: 0, ..grant(demand) };
+            assert_eq!(with_effect(denied, 1, &mut None, |effect| work.step(effect).unwrap()).copied_items, 0);
+            let progress = with_effect(grant(demand), 1, &mut None, |effect| work.step(effect).unwrap());
+            assert!(progress.fits(grant(demand)));
+            born += progress.retained_capacity_bytes;
+            turns += 1;
+        }
+        let mut output = None;
+        if complete {
+            let demand = work.demand().unwrap();
+            let (text, progress) = with_effect(grant(demand), 1, &mut None, |effect| work.take(effect).unwrap().unwrap());
+            assert!(progress.fits(grant(demand)));
+            assert_eq!(text, "雪😀");
+            output = Some(text);
+        }
+        work.begin_close();
+        while !work.terminal_is_empty() {
+            let demand = work.close_demand(256).unwrap();
+            let step = settled(with_effect(grant(demand), 1 << 20, &mut None, |effect| work.close_step(256, effect))).result.unwrap();
+            let progress = step.progress();
+            assert!(progress.fits(grant(demand)));
+            born += progress.retained_capacity_bytes;
+            released += progress.released_bytes;
+        }
+        let mut close = RetainedCloneClose::default();
+        while output.is_some() || !close.is_empty() {
+            let demand = close.next_owner_demands::<String>(output.is_some(), &None, 256).unwrap();
+            let step = with_effect(grant(demand), 1 << 20, &mut None, |effect| {
+                if close.is_empty() { close.begin_granted(&mut output, effect).result.unwrap().unwrap() }
+                else { settled(close.step_granted(256, effect)).result.unwrap() }
+            });
+            let progress = step.progress();
+            born += progress.retained_capacity_bytes;
+            released += progress.released_bytes;
+        }
+        assert_eq!(born, released);
+    }
+}

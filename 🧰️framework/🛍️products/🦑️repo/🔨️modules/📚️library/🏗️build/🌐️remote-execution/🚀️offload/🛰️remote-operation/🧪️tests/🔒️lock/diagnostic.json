@@ -1,0 +1,7 @@
+[
+  {
+    "stderr": "error: no matching package named missing-crate found\nlocation searched: crates.io index\nrequired by package semio-hub-runtime\nnote: offline mode enabled\nhelp: retry without offline",
+    "error": "error: no matching package named missing-crate found",
+    "tail": "note: offline mode enabled"
+  }
+]

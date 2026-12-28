@@ -31,6 +31,9 @@ pub struct RasterStackResult {pub image:RasterImage,pub origin:[f64;2],pub empty
 struct Frame {world:CompositeAffine,enabled:bool,paint:bool}
 #[derive(semio_framework_value::RetireOwned)]
 struct Building {image:RasterSourceLease,bytes:Vec<u8>,count:usize}
+/// 📎️ Moves a bound past a pixel centre lying exactly on it: a picture owns the sides where its image starts, not those
+/// where it ends, whichever way its placement turns or mirrors them.
+const EXCLUDED:f64=2e-7;
 fn matrix(value:RasterStackTransform)->Result<CompositeAffine,PixelEditError>{
     let result=[value.a,value.b,value.c,value.d,value.x,value.y];inverse(result)?;Ok(result)
 }
@@ -39,6 +42,13 @@ fn centered(value:CompositeAffine,width:u32,height:u32,source_width:u32,source_h
     validate_canvas(width,height)?;
     Ok(multiply(value,[f64::from(width)/f64::from(source_width),0.0,0.0,f64::from(height)/f64::from(source_height),-f64::from(width)/2.0,-f64::from(height)/2.0]))
 }
+/// 📐️ The one rule that places a picture on the pixel grid: document pixel `n` is `[n, n+1)` and is drawn from what covers
+/// its centre. A picture starting at `corner` therefore first draws the first pixel whose centre lies at or past it, and the
+/// pixel after its last one follows the same way from its far corner. Slack absorbs rounding. TS twin: `onPixelGrid`.
+pub fn on_pixel_grid(corner:[f64;2])->[f64;2] {corner.map(|value|(value-0.5-1e-7).ceil())}
+/// 📍️ The cell of a grid that covers `point`, with the same slack: the sample of an image and the document pixel under the
+/// pointer. TS twin: `pixelAt`.
+pub fn pixel_at(point:[f64;2])->[f64;2] {point.map(|value|(value+1e-7).floor())}
 const MASK_CHUNK:usize=256;
 const MASK_BUDGET:usize=67_108_864;
 fn missing()->PixelEditError {PixelEditError::Invalid("Layer image is missing")}
@@ -73,6 +83,8 @@ impl RasterStackJob {
     pub fn banded(&mut self) {if self.composite.is_none(){self.banded=true;}}
     /// 📐️ Samples this stack on the pixel grid through `corner`, so a part of a picture lands on the very pixels the whole picture shows. Set before the first advance.
     pub fn anchor(&mut self,corner:[f64;2]) {if self.composite.is_none(){self.grid=Some(corner);}}
+    /// 🧭️ Composites every layer under `parent`, as the groups holding these layers place them. Set before the first advance.
+    pub fn under(&mut self,parent:[f64;6]) {if self.composite.is_none(){self.frames[0].world=parent;}}
     /// 🖼️ Composites exactly the canvas rectangle at `origin` with `size` instead of the union of layer bounds. Set before the first advance.
     pub fn frame(&mut self,origin:[f64;2],size:[u32;2]) {if self.composite.is_none(){self.frame=Some((origin,size));}}
     /// 🎞️ Whether finished rows wait in [`RasterStackJob::band`].
@@ -129,14 +141,14 @@ impl RasterStackJob {
         self.step_cpu=1;
         let empty=self.bounds[0]==f64::INFINITY;
         let least=[self.bounds[0],self.bounds[1]];
-        let origin=match self.frame{Some((origin,_))=>origin,None if empty=>[0.0;2],None=>self.grid.map_or(least,|grid|std::array::from_fn(|axis|grid[axis]+(least[axis]-grid[axis]+1e-7).floor()))};
-        let extents=match self.frame{Some((_,size))=>size.map(f64::from),None if empty=>[1.0;2],None=>[(self.bounds[2]-origin[0]).ceil().max(1.0),(self.bounds[3]-origin[1]).ceil().max(1.0)]};
+        let origin=match self.frame{Some((origin,_))=>on_pixel_grid(origin),None if empty=>[0.0;2],None=>on_pixel_grid(least)};
+        let extents=match self.frame{Some((_,size))=>size.map(f64::from),None if empty=>[1.0;2],None=>{let end=on_pixel_grid([self.bounds[2],self.bounds[3]]);[(end[0]-origin[0]).max(1.0),(end[1]-origin[1]).max(1.0)]}};
         if !origin.iter().all(|v|v.is_finite())||!extents.iter().all(|v|v.is_finite()&&*v<=16384.0){return Err(PixelEditError::Invalid("Raster stack bounds exceed allowed extents"));}
         let width=extents[0] as u32;let height=extents[1] as u32;if self.banded{validate_canvas(width,height)?}else{validate_extent(width,height)?};
         self.origin=origin;self.empty=empty;
         let build=if self.banded{CompositeJob::new_banded}else{CompositeJob::new_owned};
         let mut composite=build(width,height,origin,std::mem::take(&mut self.input.images),std::mem::take(&mut self.layers));
-        composite.shift=self.grid.map_or([0;2],|grid|std::array::from_fn(|axis|(origin[axis]-grid[axis]).max(0.0).round() as u32));
+        composite.shift=self.grid.map_or([0;2],|grid|std::array::from_fn(|axis|(origin[axis]-on_pixel_grid(grid)[axis]).max(0.0).round() as u32));
         if let Some(refresh)=self.refresh.take(){composite.refresh(refresh);}
         self.composite=Some(composite);
         self.phase="compositing";Ok(true)
@@ -161,10 +173,16 @@ impl RasterStackJob {
             let(source_width,source_height)=image.map_or((1,1),|image|(image.width(),image.height()));
             local=centered(transform,width.unwrap_or(if image.is_some(){source_width}else{512}),height.unwrap_or(if image.is_some(){source_height}else{512}),source_width,source_height)?;
             let world=multiply(frame.world,local);
-            if visible {for(x,y) in [(0.0,0.0),(f64::from(source_width),0.0),(0.0,f64::from(source_height)),(f64::from(source_width),f64::from(source_height))] {
-                let px=world[0]*x+world[2]*y+world[4];let py=world[1]*x+world[3]*y+world[5];
-                self.bounds[0]=self.bounds[0].min(px);self.bounds[1]=self.bounds[1].min(py);self.bounds[2]=self.bounds[2].max(px);self.bounds[3]=self.bounds[3].max(py);
-            }}
+            if visible {
+                let corners=[(0.0,0.0),(f64::from(source_width),0.0),(0.0,f64::from(source_height)),(f64::from(source_width),f64::from(source_height))];
+                for axis in 0..2 {
+                    let (across,down)=(world[axis],world[axis+2]);
+                    let reached=corners.map(|(x,y)|across*x+down*y+world[axis+4]);
+                    let low=reached.into_iter().fold(f64::INFINITY,f64::min)+if across>=0.0&&down>=0.0 {0.0}else{EXCLUDED};
+                    let high=reached.into_iter().fold(f64::NEG_INFINITY,f64::max)+if across<=0.0&&down<=0.0 {EXCLUDED}else{0.0};
+                    self.bounds[axis]=self.bounds[axis].min(low);self.bounds[axis+2]=self.bounds[axis+2].max(high);
+                }
+            }
         }
         let world=multiply(frame.world,local);inverse(world)?;
         if matches!(layer.content,RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_))&&layer.mask.is_some(){return Err(PixelEditError::Invalid("Adjustment layers cannot own masks"));}

@@ -1,4 +1,4 @@
-/** 🩹️ Contract: a gate whose every red fails on the live tree too passes and names each of them, a failed gate always prints its non-excused reasons first, and a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree runs again here up to the declared number of times, counted as green only when such a run passes.
+/** 🩹️ Contract: a gate whose every red fails on the live tree too passes and names each of them, a failed gate always prints its non-excused reasons first, and a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree runs once more here, counted as green only when that run passes.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -8,7 +8,7 @@ import policy from "../../../🔣️.json" with {type:"json"};
 import {landArgumentsV1,landCheckoutV1,type LandPolicyV1} from "../../../🟦️.ts";
 import type {LandTestOutcomeV1} from "../../../🔬️gates/🟦️.ts";
 import {landRunV1,type LandFlowPortsV1} from "../../../🧭️flow/🟦️.ts";
-import {landBaselineSplitV1,landBaselineV1,type LandBaselinePortV1} from "../../🟦️.ts";
+import {landBaselineSplitV1,landBaselineV1,type LandBaselinePortV1,type LandBaselineRepeatV1} from "../../🟦️.ts";
 
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const TEST="lib/🧪️tests/🟦️.ts";
@@ -43,24 +43,25 @@ const land=async(overlayRuns:readonly LandTestOutcomeV1[],live:LandTestOutcomeV1
   return {result,gate,text:gate.detail.join("\n"),notes,overlayCalls};
  }finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;rmSync(directory,{recursive:true,force:true});}
 };
-const split=(live:"passed"|"failed",names:readonly string[],retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>,language:"en"|"de"="en")=>{
+const passing=(files:readonly string[]):ReadonlyMap<string,LandBaselineRepeatV1>=>new Map(files.map(file=>[file,{passed:true,names:[],detail:""}]));
+const split=(live:"passed"|"failed",names:readonly string[],retry?:(files:readonly string[])=>Promise<ReadonlyMap<string,LandBaselineRepeatV1>>,language:"en"|"de"="en")=>{
  const port:LandBaselinePortV1=async request=>request.files.map(file=>({file,status:live,names:live==="failed"?[...names]:[],cached:true}));
  return landBaselineSplitV1({failures:[{file:TEST,names,detail:"d"}],port,language,...retry?{retry}:{}});
 };
 
 test("a nameless crash that passes on the live tree is run once more and counts as green only when that run passes",async()=>{
  const asked:(readonly string[])[]=[];
- const ok=await split("passed",[],async files=>{asked.push(files);return new Set(files);});
- expect(asked).toEqual([[TEST]]);expect(ok.refused).toEqual([]);expect(ok.flaky).toEqual([TEST]);expect(ok.warnings[0]).toContain("crashed once without a named test, passed on a second run here and passes on the live tree");
- const german=await split("passed",[],async files=>new Set(files),"de");expect(german.warnings[0]).toContain("ist einmal ohne benannten Test abgestürzt");
- const again=await split("passed",[],async()=>new Set());expect(again.refused.map(row=>row.file)).toEqual([TEST]);expect(again.flaky).toEqual([]);expect(again.suffix.get(TEST)).toContain("green on the live tree");
+ const ok=await split("passed",[],async files=>{asked.push(files);return passing(files);});
+ expect(asked).toEqual([[TEST]]);expect(ok.refused).toEqual([]);expect(ok.unsteady).toEqual([TEST]);expect(ok.warnings[0]).toContain("crashed once without a named test, passed on a second run here and passes on the live tree");
+ const german=await split("passed",[],async files=>passing(files),"de");expect(german.warnings[0]).toContain("ist einmal ohne benannten Test abgestürzt");
+ const again=await split("passed",[],async()=>new Map());expect(again.refused.map(row=>row.file)).toEqual([TEST]);expect(again.unsteady).toEqual([]);expect(again.suffix.get(TEST)).toContain("green on the live tree");
  const none=await split("passed",[]);expect(none.refused.length).toBe(1);
  const broken=await split("passed",[],async()=>{throw Error("lost");});expect(broken.refused.length).toBe(1);
 });
 
 test("a named failure that passes on a rerun is flaky; a crash the live tree shares is never retried",async()=>{
- const asked:(readonly string[])[]=[],retry=async(files:readonly string[])=>{asked.push(files);return new Set(files);};
- const named=await split("passed",["n"],retry);expect(named.refused).toEqual([]);expect(named.flaky).toEqual([TEST]);
+ const asked:(readonly string[])[]=[],retry=async(files:readonly string[])=>{asked.push(files);return passing(files);};
+ const named=await split("passed",["n"],retry);expect(named.refused).toEqual([]);expect(named.unsteady).toEqual([TEST]);
  const shared=await split("failed",[],retry);expect(shared.preexisting).toEqual([TEST]);expect(shared.refused).toEqual([]);
  expect(asked).toEqual([[TEST]]);
 });
@@ -69,13 +70,13 @@ test("a gate whose nameless crash passes on the second run lands with the flaky 
  const flaky=await land([crash("boom"),green],green);
  expect(flaky.result.status,JSON.stringify(flaky.result.gates)).toBe("checked");expect(flaky.gate.status).toBe("passed");expect(flaky.text).toContain("counted as green");expect(flaky.overlayCalls).toBe(2);
  const real=await land([crash("boom")],green);
- expect(real.result.status).toBe("failed");expect(real.gate.status).toBe("failed");expect(real.text).toContain("green on the live tree: caused by this stage");expect(real.overlayCalls).toBe(3);
+ expect(real.result.status).toBe("failed");expect(real.gate.status).toBe("failed");expect(real.text).toContain("green on the live tree: caused by this stage");expect(real.overlayCalls).toBe(2);
 }));
 
 test("the reason of a refused crash stands in front of its detail, so the line cut of the gate keeps it",scratch(async()=>{
  const long=await land([crash("x".repeat(2000))],green);
  const line=long.gate.detail.find(row=>row.includes(TEST))!;
- expect(line.length).toBeLessThanOrEqual(400);expect(line).toContain("failed without a named test: [green on the live tree: caused by this stage] xxx");
+ expect(line.length).toBeLessThanOrEqual(400);expect(line).toContain("failed without a named test: [green on the live tree: caused by this stage] [red again on its one repeat] xxx");
 }));
 
 const many=async(count:number,fresh:readonly number[],silent=false)=>{

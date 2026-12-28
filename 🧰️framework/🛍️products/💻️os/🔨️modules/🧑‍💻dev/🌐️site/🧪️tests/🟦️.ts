@@ -7,6 +7,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "bun:test";
 import Ajv from "ajv";
+import artifactReferenceSchema from "../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json" with { type: "json" };
+import ioSchema from "../../../../../../🔨️modules/🚪️io/🧬️schema/🔣️.json" with { type: "json" };
+import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import axe from "axe-core";
 import { computeAccessibleName } from "dom-accessibility-api";
 import { JSDOM } from "jsdom";
@@ -15,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import yargsParser from "yargs-parser";
 import { parse as parseToml } from "smol-toml";
+import { bootProgressScript } from "../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { semioHostHtmlString } from "../../../../../../🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 import { applyUiPreferencesConfigMutation } from "../../../../../../🔨️modules/🎚️config/🧬️schema/🧬️mutations/🟦️.ts";
 import { OsShellConfig } from "../../../../../../🔨️modules/🖥️platform/🟦️.ts";
@@ -28,6 +32,8 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1, type EmbeddedSiteV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import flowFixture from "./flow.json" with { type: "json" };
+import adoption from "./adoption.json" with { type: "json" };
+import staticLocal from "./static-local.json" with { type: "json" };
 
 const site = fixture.site as PlaygroundSiteV1;
 
@@ -75,6 +81,7 @@ function references(html: string): string[] {
   const walk = (node: DefaultTreeAdapterMap["node"]): void => {
     if ("attrs" in node) for (const attribute of node.attrs) if (attribute.name === "href" || attribute.name === "src") found.push(attribute.value);
     if ("childNodes" in node) node.childNodes.forEach(walk);
+    if ("content" in node) walk(node.content);
   };
   walk(parse(html));
   return found;
@@ -148,8 +155,8 @@ test("versioned publications keep the assets used by open editors across later s
     const { document } = new JSDOM(await readFile(editor, "utf8"), { url: "https://flow.test/alpha/" }).window;
     const base = document.querySelector(`meta[name="${RUNTIME_BASE_META}"]`)?.getAttribute("content");
     assert.match(base ?? "", /^\/r\/[a-f0-9]{12}\/$/u);
-    const script = document.querySelector<HTMLScriptElement>("script[src]")!;
-    assert.equal(decodeURI(new URL(script.src).pathname), base + bootFile);
+    const module = document.querySelector<HTMLTemplateElement>("template[data-site-editor-module]")!.content.querySelector<HTMLScriptElement>("script[src]")!;
+    assert.equal(decodeURI(new URL(module.getAttribute("src")!, document.baseURI).pathname), base + bootFile);
     return base!;
   };
 
@@ -533,6 +540,45 @@ test("a site with one editor is that editor at its root", () => studio(async ({ 
   window.close();
 }));
 
+test("publication rejects module descriptors that the browser would refuse", () => studio(async ({ build, data, destination }) => {
+  const ajv = new Ajv({ strict: false }).addSchema(artifactReferenceSchema).addSchema(ioSchema);
+  const admit = ajv.getSchema(`${ioSchema.$id}#/$defs/IoEntryDescriptor`)!;
+  const { valid, stale } = fixture.descriptorIoAdmission;
+  assert.equal(admit(valid), true, JSON.stringify(admit.errors));
+  assert.equal(admit(stale), false);
+  const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, site, destination });
+  for (const route of [MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE]) {
+    const path = route.slice(1) + "/neutral/🔣️.json";
+    const document = (entry: unknown) => JSON.stringify({ contributions: { ioEntries: [entry] } });
+    await tree(build, { [path]: document(stale) });
+    await assert.rejects(publish(), (error: Error) => error.message.includes(path) && /IO contract fields do not match/u.test(error.message));
+    assert.equal(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+    if (route === MODULE_PLUGIN_ROUTE) await assert.rejects(readFile(join(destination, SITE_MANIFEST)), { code: "ENOENT" });
+    await tree(build, { [path]: document(valid) });
+    await publish();
+    assert.equal(await readFile(join(destination, path), "utf8"), document(valid));
+    await assert.rejects(publishSiteV1({
+      buildOutput: build, siteRoot: data, site, destination,
+      pack: async (folder) => {
+        await writeFile(join(folder, path), document(stale));
+        return listBuildOutputV1(folder);
+      },
+    }), (error: Error) => error.message.includes(path) && /IO contract fields do not match/u.test(error.message));
+    assert.equal(await readFile(join(destination, path), "utf8"), document(valid));
+  }
+}));
+
+test("a browser descriptor over its decoded text bound cannot be published", () => studio(async ({ build, data, destination }) => {
+  const path = MODULE_PLUGIN_ROUTE.slice(1) + "/neutral/🔣️.json";
+  const limit = 16_777_216;
+  const exact = JSON.stringify({ padding: "", contributions: { ioEntries: [] } });
+  const oversized = exact.replace('""', '"' + "a".repeat(limit - exact.length + 1) + '"');
+  await tree(build, { [path]: oversized });
+  await assert.rejects(publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: { ...site, budgetBytes: limit * 2 } }),
+    (error: Error) => error.message.includes(path) && /descriptor text exceeds its code-unit bound/u.test(error.message));
+  await assert.rejects(readFile(join(destination, SITE_MANIFEST)), { code: "ENOENT" });
+}));
+
 test("a publication ships the files its plugins declare and refuses other bytes", () => studio(async ({ build, data, destination }) => {
   const name = "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/a/🔤️outline.ttf", assets = join(data, "workspace"), body = "font bytes";
   const sha256 = execFileSync("openssl", ["dgst", "-sha256", "-r"], { input: body }).toString().split(" ")[0]!;
@@ -546,6 +592,57 @@ test("a publication ships the files its plugins declare and refuses other bytes"
   await declare("0".repeat(64));
   await assert.rejects(publish, /differs from its declaration/u);
 }));
+
+test("the published editor activates verified module URLs only on a supporting browser", () => {
+  const { preload, entry, assetBase, cases } = fixture.editorModuleDelivery;
+  const shell = fixture.build["index.html"].replace("</head>", `<link rel="modulepreload" href="${preload}" crossorigin="anonymous"></head>`);
+  const html = renderEditorPageV1(shell, site, "alpha", { assetBase });
+  const expected = [preload, entry].map((asset) => assetBase + asset.slice(1));
+  assert.deepEqual(references(html).filter((asset) => expected.includes(asset)), expected);
+  for (const row of cases) {
+    const { window } = new JSDOM(html, {
+      url: "https://studio.example/alpha/",
+      runScripts: "dangerously",
+      beforeParse(view) {
+        Object.defineProperty(view, "matchMedia", { value: () => ({ matches: false }) });
+        Object.assign(view, { WebAssembly: { compileStreaming() {}, ...(row.jspi ? { Suspending() {}, promising() {} } : {}) }, DecompressionStream: class {}, Worker: class { constructor(_url: string, options: { type: string }) { void options.type; } terminate() {} }, ...(row.storage ? { indexedDB: {} } : {}) });
+        Object.defineProperty(view.navigator, "locks", { value: {} });
+      },
+    });
+    try {
+      const active = [...window.document.querySelectorAll('link[rel="modulepreload"][href],script[type="module"][src]')];
+      assert.deepEqual(active.map((tag) => tag.getAttribute("href") ?? tag.getAttribute("src")), row.activate ? expected : []);
+      if (row.activate) assert.equal(active[0]!.getAttribute("crossorigin"), "anonymous");
+      assert.ok(window.document.querySelector('link[rel="stylesheet"]'));
+    } finally {
+      window.close();
+    }
+  }
+});
+
+test("an unsupported editor page announces one capability failure and does not offer a futile reload", async () => {
+  for (const row of fixture.startupCapability) {
+    const source = row.failsDuringParsing ? fixture.build["index.html"].replace("</body>", `<script>window.dispatchEvent(new Event("unhandledrejection"));</script></body>`) : fixture.build["index.html"];
+    const shell = row.shellOwnsNotice ? source.replace("<body>", () => `<body><script>${bootProgressScript(["jspi"], "#root [data-ready]", "[]")}</script>`) : source;
+    const { window } = new JSDOM(renderEditorPageV1(shell, site, "alpha"), {
+      url: "https://studio.example/alpha/",
+      runScripts: "dangerously",
+      beforeParse(view) {
+        Object.defineProperty(view, "matchMedia", { value: () => ({ matches: false }) });
+        Object.defineProperty(view, "WebAssembly", { value: {} });
+      },
+    });
+    try {
+      if (window.document.readyState === "loading") await new Promise<void>((ready) => window.document.addEventListener("DOMContentLoaded", () => ready(), { once: true }));
+      window.dispatchEvent(new window.Event("unhandledrejection"));
+      const visibleAlerts = [...window.document.querySelectorAll("[role=alert]")].filter((alert) => !alert.closest("[hidden]"));
+      assert.deepEqual(visibleAlerts.map((alert) => alert.id), row.alerts);
+      assert.equal(!window.document.querySelector<HTMLElement>("[data-site-startup-failure]")!.hidden, row.recovers);
+    } finally {
+      window.close();
+    }
+  }
+});
 
 test("the editor loading page is visible immediately and explains disabled JavaScript", () => {
   const shell = semioHostHtmlString({ title: "semio · os", entry: "/bundles/boot.js" });
@@ -599,6 +696,53 @@ test("promotion installs only the pinned current release with exact bytes", () =
   await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /changed|digest/i);
 }));
 
+test("digest-bound adoption replaces only an authorized unmanaged candidate file", () => studio(async ({ destination }) => {
+  const candidate = join(dirname(destination), "candidate"), path = adoption.path;
+  await tree(candidate, { [path]: adoption.after });
+  const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+  const receipt = JSON.stringify({ version: 1, files: [{ path, bytes: Buffer.byteLength(adoption.after), sha256: digest(adoption.after) }] });
+  await writeFile(join(candidate, SITE_MANIFEST), receipt);
+  await writeFile(join(destination, path), adoption.before);
+  await writeFile(join(destination, "untouched.txt"), "keep");
+  const grant = { path, sha256: adoption.sha256 }, request = { candidate, receiptSha256: digest(receipt), destination, adopt: [grant] };
+  const validate = new Ajv({ strict: false }).compile({ ...schema.$defs.SitePromotionV1, $defs: schema.$defs });
+  assert.equal(validate(request), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ ...request, adopt: [{ ...grant, sha256: "bad" }] }), false);
+  assert.deepEqual(parseSitePromoteArgsV1(["--candidate", candidate, "--receipt-sha256", request.receiptSha256, "--destination", destination, "--adopt", path + "=" + grant.sha256]).adopt, [grant]);
+  await assert.rejects(promoteSiteV1({ ...request, adopt: [] }), /no publication wrote/i);
+  for (const dryRun of [true, false]) {
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [{ ...grant, sha256: "0".repeat(64) }] }), /digest|changed/i);
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [grant, grant] }), /duplicate/i);
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [{ ...grant, path: "CNAME" }] }), /protected|invalid/i);
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [{ ...grant, path: "r/123456789abc/file" }] }), /immutable|invalid/i);
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [{ ...grant, path: "R/123456789abc/file" }] }), /immutable|invalid/i);
+    await assert.rejects(promoteSiteV1({ ...request, dryRun, adopt: [grant, { ...grant, path: "untouched.txt" }] }), /unused/i);
+  }
+  await withStaticSitePublicationLockV1(destination, async () => {
+    await assert.rejects(promoteSiteV1({ ...request, dryRun: true }), /already running/i);
+  });
+  const plan = await promoteSiteV1({ ...request, dryRun: true });
+  assert.ok(plan.written.includes(path));
+  await writeFile(join(destination, path), "changed after plan");
+  await assert.rejects(promoteSiteV1(request), /digest changed/i);
+  await writeFile(join(destination, path), adoption.before);
+  assert.equal(await readFile(join(destination, path), "utf8"), adoption.before);
+  const controller = new AbortController();
+  await assert.rejects(promoteSiteV1({ ...request, signal: controller.signal, progress: () => controller.abort() }));
+  assert.equal(await readFile(join(destination, path), "utf8"), adoption.before);
+  const cliDestination = join(dirname(destination), "cli-adoption");
+  await tree(cliDestination, { [path]: adoption.before });
+  execFileSync("repo", ["tools", "exec", "--light", "bun", "--", join(import.meta.dir, "../📜️script.ts"), "promote", "--candidate", candidate, "--receipt-sha256", request.receiptSha256, "--destination", cliDestination, "--adopt", `${path}=${grant.sha256}`], { cwd: process.cwd(), env: process.env });
+  assert.equal(await readFile(join(cliDestination, path), "utf8"), adoption.after);
+  await promoteSiteV1(request);
+  assert.equal(await readFile(join(destination, path), "utf8"), adoption.after);
+  assert.equal(await readFile(join(destination, "untouched.txt"), "utf8"), "keep");
+  assert.equal(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+  await assert.rejects(promoteSiteV1(request), /owned|unused/i);
+  await writeFile(join(destination, path), "local edit");
+  await assert.rejects(promoteSiteV1({ ...request, adopt: [{ path, sha256: digest("local edit") }] }), /owned|locally edited/i);
+}));
+
 test("promotion CLI requires a pinned receipt", () => {
   const pin = "a".repeat(64);
   const args = ["--candidate", "scratch", "--receipt-sha256", pin, "--destination", "pages", "--dry-run"];
@@ -606,6 +750,10 @@ test("promotion CLI requires a pinned receipt", () => {
   const oracle = yargsParser(args);
   assert.equal(oracle["receipt-sha256"], pin);
   assert.equal(oracle.candidate, "scratch");
+  const repeated = [...args, "--adopt", `one=${pin}`, `--adopt=two=${pin}`];
+  assert.deepEqual(parseSitePromoteArgsV1(repeated).adopt, [{ path: "one", sha256: pin }, { path: "two", sha256: pin }]);
+  assert.throws(() => parseSitePromoteArgsV1([...repeated, "--adopt", `one=${pin}`]), /duplicate/i);
+  assert.throws(() => parseSitePromoteArgsV1([...args, "--adopt", "../one=" + pin]));
   assert.throws(() => parseSitePromoteArgsV1(["--candidate", "scratch", "--receipt-sha256", "bad", "--destination", "pages"]));
 });
 
@@ -650,7 +798,7 @@ test("promotion receipt and arguments follow the schema and reject linked files"
 
 test("a pinned static-local candidate promotes the exact tested bytes", () => studio(async ({ build, data, destination }) => {
   const candidate = join(dirname(destination), "accepted");
-  const declaration = { ...site, staticLocalStorage: true };
+  const declaration = { ...site, budgetBytes: staticLocal.budgetBytes, staticLocalStorage: true };
   const published = await publishSiteV1({ buildOutput: build, siteRoot: data, destination: candidate, site: declaration });
   const receipt = await readFile(join(candidate, SITE_MANIFEST));
   const receiptSha256 = createHash("sha256").update(receipt).digest("hex");
@@ -665,30 +813,35 @@ test("a pinned static-local candidate promotes the exact tested bytes", () => st
 }));
 
 test("a static local BIM publication installs browser routes", () => studio(async ({ build, data, destination }) => {
-  const vector = JSON.parse(await readFile(join(import.meta.dir, "static-local.json"), "utf8"));
-  const declaration = { ...site, editors: [{ ...site.editors[0]!, variant: vector.variant }], staticLocalStorage: true };
+  const declaration = { ...site, budgetBytes: staticLocal.budgetBytes, editors: [{ ...site.editors[0]!, variant: staticLocal.variant }], staticLocalStorage: true };
   const validate = new Ajv({ strict: false }).compile({ ...schema, $id: "static-local" });
   assert.equal(validate(declaration), true);
   assert.equal(validate({ ...declaration, releaseAssets: true }), false);
-  await writeFile(join(build, vector.worker), "globalThis.workerLoaded = true;");
+  await writeFile(join(build, staticLocal.worker), "globalThis.workerLoaded = true;");
+  const descriptor = MODULE_PLUGIN_ROUTE.slice(1) + "/neutral/🔣️.json";
+  await tree(build, { [descriptor]: JSON.stringify({ contributions: { ioEntries: [fixture.descriptorIoAdmission.stale] } }) });
+  await assert.rejects(publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration }),
+    (error: Error) => error.message.includes(descriptor) && /IO contract fields do not match/u.test(error.message));
+  await assert.rejects(readFile(join(destination, SITE_MANIFEST)), { code: "ENOENT" });
+  await rm(join(build, dirname(descriptor)), { recursive: true });
   await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
   const html = await readFile(join(destination, "index.html"), "utf8");
   const { window } = new JSDOM(html, { url: "https://pages.example/", runScripts: "outside-only" });
   assert.equal(window.document.querySelector("[role=status]") !== null, true);
-  assert.equal(readEmbeddedSiteV1(window.document)?.current, vector.variant);
+  assert.equal(readEmbeddedSiteV1(window.document)?.current, staticLocal.variant);
   assert.equal(window.document.querySelector('script[src="/semio-boot.js"]') !== null, true);
   const manifest = JSON.parse(await readFile(join(destination, "semio-site.json"), "utf8"));
   assert.equal(manifest.documentStorage, undefined);
   assert.deepEqual(manifest.entries, ["/%F0%9F%A7%B6%EF%B8%8Fbundles/boot.js"]);
   const script = await readFile(join(destination, "🧶️bundles/boot.js"), "utf8");
-  const worker = await readFile(join(destination, vector.worker), "utf8");
+  const worker = await readFile(join(destination, staticLocal.worker), "utf8");
   assert.ok(script.includes("/semio-backbone") && worker.includes("/semio-backbone"));
   let network = 0;
   Object.assign(window, { Request, Response, fetch: async () => { network++; return new Response(null, { status: 418 }); } });
   window.eval(script.replace(/export\s*\{\s*\};?/u, ""));
   assert.equal((await window.fetch("/semio-backbone")).status, 400);
-  assert.equal((await window.fetch(vector.blob, { method: "PUT" })).status, 422);
-  assert.equal((await window.fetch(vector.backbone)).status, 500);
+  assert.equal((await window.fetch(staticLocal.blob, { method: "PUT" })).status, 422);
+  assert.equal((await window.fetch(staticLocal.backbone)).status, 500);
   assert.equal((await window.fetch("https://other.example/semio-backbone")).status, 418);
   assert.equal(network, 1);
   const workerWindow = new JSDOM("", { url: "https://pages.example/", runScripts: "outside-only" }).window;

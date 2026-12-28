@@ -1,0 +1,206 @@
+{
+ "records": [
+  {
+   "name": "one batch with nothing waiting keeps no record",
+   "open": null,
+   "events": [
+    [
+     "1-a",
+     "x"
+    ]
+   ],
+   "waiting": [],
+   "held": [],
+   "differing": [],
+   "expected": null
+  },
+  {
+   "name": "the first of several batches opens the record",
+   "open": null,
+   "events": [
+    [
+     "1-a",
+     "x"
+    ],
+    [
+     "2-a",
+     "y"
+    ]
+   ],
+   "waiting": [
+    "z"
+   ],
+   "held": [],
+   "differing": [
+    "z"
+   ],
+   "expected": {
+    "version": 1,
+    "id": "1-a",
+    "complete": false,
+    "count": 2,
+    "members": [
+     "1-a",
+     "2-a"
+    ],
+    "planned": [
+     "z"
+    ]
+   }
+  },
+  {
+   "name": "a resumed pass adds to the record and drops what it published or held",
+   "open": {
+    "version": 1,
+    "id": "1-a",
+    "complete": false,
+    "count": 1,
+    "members": [
+     "1-a"
+    ],
+    "planned": [
+     "h",
+     "u",
+     "z"
+    ]
+   },
+   "events": [
+    [
+     "3-a",
+     "z"
+    ]
+   ],
+   "waiting": [],
+   "held": [
+    "h"
+   ],
+   "differing": [
+    "h",
+    "z"
+   ],
+   "expected": {
+    "version": 1,
+    "id": "1-a",
+    "complete": false,
+    "count": 2,
+    "members": [
+     "1-a",
+     "3-a"
+    ],
+    "planned": []
+   }
+  },
+  {
+   "name": "a completed record is not continued",
+   "open": {
+    "version": 1,
+    "id": "1-a",
+    "complete": true,
+    "count": 1,
+    "members": [
+     "1-a"
+    ],
+    "planned": []
+   },
+   "events": [
+    [
+     "4-a",
+     "x"
+    ]
+   ],
+   "waiting": [],
+   "held": [],
+   "differing": [],
+   "expected": null
+  }
+ ],
+ "holds": [
+  {
+   "name": "members of an incomplete set are held",
+   "record": {
+    "version": 1,
+    "id": "1-a",
+    "complete": false,
+    "count": 2,
+    "members": [
+     "1-a",
+     "2-a"
+    ],
+    "planned": [
+     "z"
+    ]
+   },
+   "released": 0,
+   "queued": [
+    [
+     "x",
+     "1-a"
+    ],
+    [
+     "y",
+     "2-a"
+    ],
+    [
+     "w",
+     "9-b"
+    ]
+   ],
+   "expected": [
+    "x",
+    "y"
+   ]
+  },
+  {
+   "name": "a released count frees the first members only",
+   "record": {
+    "version": 1,
+    "id": "1-a",
+    "complete": false,
+    "count": 2,
+    "members": [
+     "1-a",
+     "2-a"
+    ],
+    "planned": [
+     "z"
+    ]
+   },
+   "released": 1,
+   "queued": [
+    [
+     "x",
+     "1-a"
+    ],
+    [
+     "y",
+     "2-a"
+    ]
+   ],
+   "expected": [
+    "y"
+   ]
+  },
+  {
+   "name": "a complete set holds nothing",
+   "record": {
+    "version": 1,
+    "id": "1-a",
+    "complete": true,
+    "count": 2,
+    "members": [
+     "1-a",
+     "2-a"
+    ],
+    "planned": []
+   },
+   "released": 0,
+   "queued": [
+    [
+     "x",
+     "1-a"
+    ]
+   ],
+   "expected": []
+  }
+ ]
+}

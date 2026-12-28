@@ -8,6 +8,7 @@ type MapWindowConfig {
   layerStrokeScale: [Gis2dNumberEntry!]! @state(class: CONFIG)
   layerOrder: [String!]! @state(class: CONFIG)
   freePlacement: Boolean! @state(class: CONFIG)
+  tableView: String! @state(class: CONFIG)
 }
 
 type Gis2dBoolEntry {

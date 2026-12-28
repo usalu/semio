@@ -9,8 +9,9 @@
  * @see ../../../../../../🧰️framework/🛍️products/📚️course/🎯️targets/⚛️react/🔨️modules/🏠️home/🟦️.tsx — the reference use
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { LayeredOverview, useMediaQuery, UI_MOBILE_MEDIA_QUERY, UI_TABLET_MEDIA_QUERY, type IconName, type LayeredCardState, type LayeredCell, type LayeredMode, type LayeredPane } from "@semio-tech/ui-react/chrome";
+import { LayeredOverview, type IconName, type LayeredCardState, type LayeredCell, type LayeredMode, type LayeredPane } from "@semio-tech/ui-react/chrome";
 import { useArchive } from "../🧭️context/🟦️.tsx";
+export { useBreakpoint, type Breakpoint } from "./📏️breakpoint/🟦️.ts";
 
 /** 👁️ How a page behind a card is shown: opened full size, or revealed clear while its card's explore control is pressed (else blurred behind the glass, inert; hover and focus only center the level). */
 export type PaneView = { readonly opened: boolean; readonly revealed: boolean };
@@ -73,17 +74,6 @@ export function useSize(fallback: { readonly width: number; readonly height: num
   }, []);
   useEffect(() => () => observer.current?.disconnect(), []);
   return [attach, size];
-}
-
-/** 🧭️ The breakpoint class of the viewport. */
-export type Breakpoint = "desktop" | "tablet" | "mobile";
-
-/** 🧭️ The design system's breakpoints as one value. */
-export function useBreakpoint(): Breakpoint {
-  const narrow = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
-  const shortTouch = useMediaQuery("(max-height: 480px) and (pointer: coarse)");
-  const tablet = useMediaQuery(UI_TABLET_MEDIA_QUERY);
-  return narrow || shortTouch ? "mobile" : tablet ? "tablet" : "desktop";
 }
 
 /** 📍️ Cells of `count` pages, row by row in `columns` columns. */

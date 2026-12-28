@@ -219,6 +219,8 @@ semio_plugin::app_commands! {
 #[path = "🧰️retained-commands/🦀️.rs"]
 mod retained_commands;
 use self::retained_commands::*;
+#[path = "📂️brep-import/🦀️.rs"]
+mod brep_import;
 
 #[path = "📬️store-preparation/🦀️.rs"]
 mod store_preparation;

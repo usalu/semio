@@ -1,0 +1,5 @@
+[
+  {"name":"initial", "revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "pluginIds":["base"]},
+  {"name":"rotated", "revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "pluginIds":["base","new"]},
+  {"name":"withdrawn", "revision":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "pluginIds":["new"]}
+]

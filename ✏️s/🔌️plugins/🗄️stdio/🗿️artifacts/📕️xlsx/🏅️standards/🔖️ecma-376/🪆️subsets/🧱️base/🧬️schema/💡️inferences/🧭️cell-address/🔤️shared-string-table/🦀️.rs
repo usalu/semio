@@ -18,7 +18,19 @@ pub(super) struct SharedStringTableCursor {
 }
 
 impl SharedStringTableCursor {
-    fn root<'a>(&self, snapshot: &'a XlsxSnapshot) -> Option<&'a XmlNode> {
+    pub(super) fn retarget(&mut self, index: usize) {
+        if self.phase != 4 || self.entry.selected.is_some() && self.entry.matched == index { return; }
+        if self.part.part_index().is_none() { return; }
+        if self.entry.selected.is_some() && index > self.entry.matched {
+            self.entry.complete = false;
+            self.entry.selected = None;
+        } else {
+            self.entry = WorkbookSheetsCursor::default();
+        }
+        self.phase = 3;
+    }
+
+    pub(super) fn root<'a>(&self, snapshot: &'a XlsxSnapshot) -> Option<&'a XmlNode> {
         snapshot.xml_parts.get(self.part.part_index()?)?.document.root.as_ref()
     }
 

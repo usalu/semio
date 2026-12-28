@@ -1,0 +1,6 @@
+exact,1,1,1,1,1
+wrong-receipt,0,1,1,1,0
+wrong-key,1,0,1,1,0
+wrong-version,1,1,0,1,0
+missing-draw,1,1,1,0,0
+wrong-witness,1,1,1,2,0

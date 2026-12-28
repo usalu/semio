@@ -30,6 +30,7 @@ pub struct FileOpenAnswer {
 
 /// 📥️ The files one picker answered, with the verb their chunks go to.
 pub struct PickedImport {
+    pub owner: (String, u32),
     pub refusal: Option<FileOpenRefusal>,
     pub controller_id: String,
     pub import_action: String,

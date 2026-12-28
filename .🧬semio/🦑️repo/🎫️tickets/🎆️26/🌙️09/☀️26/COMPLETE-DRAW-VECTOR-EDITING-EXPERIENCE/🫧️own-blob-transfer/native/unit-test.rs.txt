@@ -1,0 +1,148 @@
+//! 🧪️ Upload, resume and fetch against a hub double, on the fixture of the TypeScript twin, with `blake3` as the
+//! independent oracle for every address that crosses the wire.
+
+use super::*;
+use semio_framework_pixels_tiles::{EncodeJob, TileBlobs};
+use semio_framework_replication_mutation::{ByteTreeJob, ImageReference};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+const FIXTURE: &str = include_str!("../../../../👷️worker/🫧️blob-transfer/🧪️tests/🧫️fixtures/🔣️.json");
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("semio-blob-transfer-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        Self(path)
+    }
+
+    fn blobs(&self) -> BlobFolder {
+        BlobFolder::in_folder(&self.0)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn number(value: &serde_json::Value) -> u64 {
+    value.as_u64().expect("fixture number")
+}
+
+fn content(into: &BlobFolder) -> (Vec<BlobReference>, BTreeMap<BlobAddress, Vec<u8>>) {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture");
+    let (width, height) = (number(&fixture["image"]["width"]) as u32, number(&fixture["image"]["height"]) as u32);
+    let pixels: Vec<u8> = (0..width as usize * height as usize * 4).map(|at| ((at / 4 * 7 + at % 4 * 61) % 251) as u8).collect();
+    let mut blobs = BTreeMap::<BlobAddress, Vec<u8>>::new();
+    let mut encode = EncodeJob::new(width, height).expect("extent");
+    while encode.result().is_none() {
+        encode.step(&pixels, &mut blobs, 1).expect("encode");
+    }
+    let image = encode.result().expect("image");
+    let size = number(&fixture["file"]["byteSize"]);
+    let bytes: Vec<u8> = (0..size).map(|at| (at % 251) as u8).collect();
+    let mut tree = ByteTreeJob::new(size).expect("size");
+    let mut at = 0;
+    while let Some(length) = tree.next_length() {
+        let chunk = bytes[at..at + length].to_vec();
+        blobs.put(tree.push(&chunk).expect("chunk"), chunk);
+        at += length;
+    }
+    let (file, root) = tree.finish().expect("root");
+    blobs.put(file.root, root);
+    for (address, bytes) in &blobs {
+        into.store(&[(*address, bytes.as_slice())], &|| false, &mut |_| {}).expect("store");
+    }
+    (vec![BlobReference::Image(ImageReference { root: image.root, width: image.width, height: image.height }), BlobReference::Bytes(file)], blobs)
+}
+
+#[derive(Default)]
+struct Hub {
+    held: BTreeMap<BlobAddress, (BlobEncoding, Vec<u8>)>,
+    puts: usize,
+}
+
+impl Hub {
+    fn answer(&mut self, request: BlobRequest) -> BlobReply {
+        match request {
+            BlobRequest::Query { request, hashes } => BlobReply::Missing { request, hashes: hashes.into_iter().filter(|hash| !self.held.contains_key(hash)).collect() },
+            BlobRequest::Put { hash, encoding, bytes } => {
+                let raw = unwrap_blob(if encoding == BlobEncoding::Raw { TileEncoding::Raw } else { TileEncoding::Deflate }, &bytes, &hash).expect("stored form");
+                assert_eq!(blake3::hash(&raw).as_bytes(), &hash);
+                self.held.insert(hash, (encoding, bytes));
+                self.puts += 1;
+                BlobReply::Ack { hash }
+            }
+            BlobRequest::Get { hashes } => match self.held.get(&hashes[0]) {
+                Some((encoding, bytes)) => BlobReply::Data { hash: hashes[0], encoding: *encoding, bytes: bytes.clone() },
+                None => BlobReply::Absent { hash: hashes[0] },
+            },
+        }
+    }
+}
+
+fn run(transfer: &mut BlobTransfer, hub: &mut Hub, drop_after_puts: usize) -> (BlobStep, usize) {
+    let mut flying = VecDeque::new();
+    let mut most = 0;
+    loop {
+        match transfer.step() {
+            BlobStep::Send(request) => {
+                if matches!(request, BlobRequest::Put { .. }) && hub.puts >= drop_after_puts {
+                    transfer.reset();
+                    return (BlobStep::Idle, most);
+                }
+                flying.push_back(hub.answer(request));
+                most = most.max(flying.len());
+            }
+            BlobStep::Worked => {}
+            BlobStep::Waiting => {
+                let reply = flying.pop_front().expect("a reply is due");
+                if let Some(again) = transfer.receive(reply) {
+                    flying.push_back(hub.answer(again));
+                }
+            }
+            done => return (done, most),
+        }
+    }
+}
+
+#[test]
+fn a_dropped_socket_sends_only_the_rest_and_a_peer_reads_the_same_bytes() {
+    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture");
+    let slots = number(&fixture["slots"]) as u32;
+    for (round, drop) in fixture["dropAfterPuts"].as_array().expect("rounds").iter().enumerate() {
+        let author = Folder::new(&format!("author-{round}"));
+        let peer = Folder::new(&format!("peer-{round}"));
+        let (references, blobs) = content(&author.blobs());
+        let mut hub = Hub::default();
+        let mut sender = BlobTransfer::new(author.blobs(), Vec::new(), slots);
+        sender.upload(&references);
+        run(&mut sender, &mut hub, number(drop) as usize);
+        assert!(!sender.holds(&references));
+        sender.upload(&references);
+        let (done, most) = run(&mut sender, &mut hub, usize::MAX);
+        assert_eq!(done, BlobStep::Uploaded(references.clone()));
+        assert!(most <= slots as usize);
+        assert_eq!(hub.puts, blobs.len());
+        let mut reader = BlobTransfer::new(peer.blobs(), Vec::new(), slots);
+        reader.download(&references, false);
+        assert!(matches!(run(&mut reader, &mut hub, usize::MAX).0, BlobStep::Fetched(_)));
+        for (address, bytes) in &blobs {
+            assert_eq!(peer.blobs().read(address).expect("read"), BlobRead::Present(bytes.clone()));
+        }
+    }
+}
+
+#[test]
+fn a_blob_the_hub_lacks_ends_the_fetch_with_a_fault_and_keeps_nothing_wrong() {
+    let author = Folder::new("absent-author");
+    let peer = Folder::new("absent-peer");
+    let (references, _) = content(&author.blobs());
+    let mut reader = BlobTransfer::new(peer.blobs(), Vec::new(), 8);
+    reader.download(&references, true);
+    assert_eq!(run(&mut reader, &mut Hub::default(), usize::MAX).0, BlobStep::FetchFailed(references.clone(), BlobTransferFault::Absent));
+}

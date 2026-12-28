@@ -1,0 +1,16 @@
+{
+  "capacity": 8192,
+  "reserve": 512,
+  "cases": [
+    {"name": "a new document", "edits": [], "transitions": 0, "identities": 0, "more": 2, "reserve": 512, "admitted": true, "percent": 0},
+    {"name": "one operation is one identity", "edits": [{"operations": 1, "count": 3}], "transitions": 2, "identities": 5, "more": 1, "reserve": 0, "admitted": true, "percent": 0},
+    {"name": "several operations cost one more", "edits": [{"operations": 100, "count": 1}], "transitions": 0, "identities": 101, "more": 1, "reserve": 0, "admitted": true, "percent": 1},
+    {"name": "the last step before the warning", "edits": [{"operations": 1, "count": 6143}], "transitions": 0, "identities": 6143, "more": 1, "reserve": 512, "admitted": true, "percent": 79},
+    {"name": "the warning starts at 80 percent", "edits": [{"operations": 1, "count": 6144}], "transitions": 0, "identities": 6144, "more": 1, "reserve": 512, "admitted": true, "percent": 80},
+    {"name": "the last edit before the reserve", "edits": [{"operations": 1, "count": 7678}], "transitions": 0, "identities": 7678, "more": 2, "reserve": 512, "admitted": true, "percent": 99},
+    {"name": "the first edit inside the reserve", "edits": [{"operations": 1, "count": 7679}], "transitions": 0, "identities": 7679, "more": 2, "reserve": 512, "admitted": false, "percent": 99},
+    {"name": "undo uses the reserve", "edits": [{"operations": 1, "count": 7679}], "transitions": 512, "identities": 8191, "more": 1, "reserve": 0, "admitted": true, "percent": 100},
+    {"name": "a full history refuses undo too", "edits": [{"operations": 1, "count": 7680}], "transitions": 512, "identities": 8192, "more": 1, "reserve": 0, "admitted": false, "percent": 100},
+    {"name": "two-operation edits count three", "edits": [{"operations": 2, "count": 2731}], "transitions": 0, "identities": 8193, "more": 0, "reserve": 0, "admitted": false, "percent": 100}
+  ]
+}

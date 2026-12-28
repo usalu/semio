@@ -1,14 +1,16 @@
 /** 🎛️ World3dHost marquee and gumball: the marquee preview and its commit hold, the selection preview, the gumball gesture and handlers and the relocate drag. */
+import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { type GumballHandleKind, type GumballPose, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { type WorldGumballEvent, worldGumballStep } from "../🧮️gumball-math/🟦️.ts";
-import { mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds, mergeReferencedMarqueeComponents, resolveReferencedMarqueeComponents } from "../🎯️marquee-and-bridges/🟦️.tsx";
+import { marqueeCoversWorldPointV1, mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds, mergeReferencedMarqueeComponents, resolveReferencedMarqueeComponents } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { worldDrawnScene } from "../🎞️rig/🔲️drawn/🟦️.ts";
 import { clearWorldCatalogueDropPreview, clearWorldSelectionPreview, setWorldCatalogueDropPreview, setWorldSelectionPreview, world3dRelocateDispatchArgsV1, world3dRelocateDragTargetV1, type World3dRelocateSession } from "../🗂️catalogue-drop/🟦️.tsx";
 import type { WorldCore5 } from "../🔀️paint-and-projection/🟦️.ts";
 import { worldVisibleComponentsV1 } from "../🫥️occlusion/🧩️components/🟦️.ts";
 import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️.ts";
+import { createTerrainPicksV1 } from "../../🗺️WorldTerrainLayer/🗺️overlays/🎯️picks/🟦️.ts";
 import { world3dMarqueeAnsweredV1 } from "../🖱️interaction-domain-args/🟦️.ts";
 
 // #region World3dHost
@@ -19,6 +21,7 @@ import { world3dMarqueeAnsweredV1 } from "../🖱️interaction-domain-args/🟦
  */
 export function useWorldMarqueeAndGumball(core: WorldCore5) {
   const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesGroupRef, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, wasMarqueeDragRef, windowInstanceId } = core;
+  const [terrainPicks] = useState(createTerrainPicksV1);
   const projectMarqueeSelection = useCallback((path: readonly SelectionMarqueePoint[], mergeMode: typeof marqueeMergeMode, coverage: typeof marqueeCoverage) => {
     if (!hostRef.current || !cameraRef.current) return { mergedComponentIds: null, mergedInstanceIds: null };
     const rect = hostRef.current.getBoundingClientRect();
@@ -26,7 +29,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     const { instances: drawnInstances, meshes: drawnMeshes } = worldDrawnScene(instancesGroupRef.current, instances, meshes);
     const section = modellingOptions?.section;
     if (selectionMode === "mesh" || selectionMode === "object") {
-      const hits = resolveMarqueeInstanceIds(drawnInstances, drawnMeshes, path, rect, camera, method, coverage, section);
+      const hits = [...resolveMarqueeInstanceIds(drawnInstances, drawnMeshes, path, rect, camera, method, coverage, section), ...terrainPicks.covered(marqueeCoversWorldPointV1(path, rect, camera, method), coverage)];
       return { mergedComponentIds: null, mergedInstanceIds: mergeMarqueeInstanceIds(mergeMode, drawnInstances, selection.ids ?? [], hits) };
     }
     const referenced = resolveReferencedMarqueeComponents(drawnInstances, drawnMeshes, selectionMode, path, rect, camera, method, coverage, section);
@@ -36,7 +39,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     const activeMesh = active ? drawnMeshes.find((mesh) => mesh.id === (active.meshId ?? active.id))?.data : undefined;
     if (active && activeMesh) hits = worldVisibleComponentsV1(active, activeMesh, selectionMode, hits, camera, rect);
     return { mergedComponentIds: mergeIdSet(mergeMode, selection.componentIds ?? [], hits), mergedInstanceIds: null };
-  }, [cameraRef, hostRef, instances, instancesGroupRef, meshes, method, modellingOptions?.section, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
+  }, [cameraRef, hostRef, instances, instancesGroupRef, meshes, method, modellingOptions?.section, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode, terrainPicks]);
   const marqueePreview = useMemo(() => marqueeDragActive
     ? projectMarqueeSelection(marqueePath, marqueeMergeMode, marqueeCoverage)
     : { mergedComponentIds: null, mergedInstanceIds: null },
@@ -255,8 +258,9 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
   useEffect(() => {
     if (!relocateMode) return undefined;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      if (abortRelocateDrag()) event.stopPropagation();
+      if (!editorOwnsEscape(hostRef.current, event) || !abortRelocateDrag()) return;
+      event.preventDefault();
+      event.stopPropagation();
     };
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("blur", abortRelocateDrag);
@@ -267,7 +271,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       const pendingOwner = relocatePreviewOwner.current;
       if (pendingOwner) clearRelocatePreview(pendingOwner);
     };
-  }, [abortRelocateDrag, clearRelocatePreview, relocateMode]);
+  }, [abortRelocateDrag, clearRelocatePreview, hostRef, relocateMode]);
 
   /** 🤏️ Abandons whatever single-pointer gesture is in flight and releases its capture, so the
    * orbit rig owns the surface alone for the rest of a two-finger pinch/pan. */
@@ -284,7 +288,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     [abortRelocateDrag, gestureRecognizer],
   );
   const { beginHandleDrag, endHandleDrag, handleDragActive, updateHandleDrag } = useWorldHandleDrag(core);
-  return { beginHandleDrag, beginRelocateDrag, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, relocateDragActive, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
+  return { beginHandleDrag, beginRelocateDrag, endHandleDrag, endRelocateDrag, handleFaceDragStart, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleDragActive, marqueeDragActiveRef, marqueeFinalizeOnceRef, projectMarqueeSelection, relocateDragActive, terrainPicks, toLocalPoint, updateHandleDrag, updateRelocateDrag, visibleSelectionPreview, yieldToPinch };
 }
 
 export type WorldCore6 = WorldCore5 & ReturnType<typeof useWorldMarqueeAndGumball>;

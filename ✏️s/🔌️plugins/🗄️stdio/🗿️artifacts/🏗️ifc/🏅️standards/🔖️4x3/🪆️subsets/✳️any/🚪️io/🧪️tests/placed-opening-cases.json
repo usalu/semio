@@ -1,0 +1,18 @@
+{
+  "source": "official/slab-openings.ifc",
+  "host": {
+    "product": 303,
+    "item": 313
+  },
+  "openings": [
+    {
+      "product": 325,
+      "item": 322
+    },
+    {
+      "product": 336,
+      "item": 333
+    }
+  ],
+  "volume": 1.1990564515686657
+}

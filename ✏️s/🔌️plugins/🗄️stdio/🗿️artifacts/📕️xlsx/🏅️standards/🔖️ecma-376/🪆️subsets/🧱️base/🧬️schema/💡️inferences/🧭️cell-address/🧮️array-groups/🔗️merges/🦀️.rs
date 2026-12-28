@@ -1,6 +1,6 @@
 //! 🔗️ Grant-driven validation of merged-cell overlap with a worksheet rectangle.
 
-use super::{ArrayRangeCursor, WorksheetAttributeCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode};
+use super::{Rectangle, ArrayRangeCursor, WorksheetAttributeCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode};
 
 /// 🔎️ Scans every merge before exposing a validated overlap result.
 #[derive(Default)]
@@ -42,7 +42,14 @@ impl MergeOverlapCursor {
     }
 
     /// ⏭️ Advances by at most the grant and reports completion only after all merges validate.
-    pub(super) fn advance(&mut self, root: &XmlNode, target: (u32, u32, u32, u32), grant: usize) -> Result<(usize, bool), &'static str> {
+    pub(super) fn advance(&mut self, root: &XmlNode, target: Rectangle, grant: usize) -> Result<(usize, bool), &'static str> {
+        let mut hit = false;
+        let result = self.advance_ranges(root, grant, |bounds| hit |= super::rectangle_intersects(target, bounds));
+        self.hit |= hit;
+        result
+    }
+
+    fn advance_ranges(&mut self, root: &XmlNode, grant: usize, mut visit: impl FnMut(Rectangle)) -> Result<(usize, bool), &'static str> {
         if self.complete || grant == 0 { return Ok((0, self.complete)); }
         let XmlNode::Element { name: root_name, children, .. } = root else { return Err("invalid worksheet root") };
         let root_ancestors = [root];
@@ -137,8 +144,7 @@ impl MergeOverlapCursor {
                         let (work, done) = self.range.advance(reference, grant - used);
                         used += work;
                         if done {
-                            let (r1, c1, r2, c2) = self.range.bounds().ok_or("invalid merged cell range")?;
-                            self.hit |= super::rectangle_intersects(target, (r1, c1, r2, c2));
+                            visit(self.range.bounds().ok_or("invalid merged cell range")?);
                             self.next_child();
                         }
                     }
@@ -151,4 +157,55 @@ impl MergeOverlapCursor {
 
     /// ✅️ Reports overlap only once all merge ranges have passed validation.
     pub(super) fn overlaps(&self) -> bool { self.complete && self.hit }
+}
+
+/// 🧷 Reads SpreadsheetML merge rectangles in authored order after every range validates.
+pub fn worksheet_merge_ranges(root: &XmlNode) -> Result<Vec<Rectangle>, &'static str> {
+    let mut scan = MergeOverlapCursor::default();
+    let mut ranges = Vec::new();
+    if !scan.advance_ranges(root, usize::MAX, |bounds| ranges.push(bounds))?.1 {
+        return Err("worksheet merge scan incomplete");
+    }
+    Ok(ranges)
+}
+
+/// 🧭 Returns the anchor of the first merge that covers a non-anchor coordinate.
+pub fn covered_merge_anchor(ranges: &[Rectangle], row: u32, column: u32) -> Option<(u32, u32)> {
+    ranges.iter().find_map(|&bounds| covered_by(bounds, (row, column)))
+}
+
+fn covered_by((top, left, bottom, right): Rectangle, (row, column): (u32, u32)) -> Option<(u32, u32)> {
+    let anchor = (top, left);
+    let covered = (top..=bottom).contains(&row) && (left..=right).contains(&column);
+    (covered && (row, column) != anchor).then_some(anchor)
+}
+
+/// 🧮 Validates authored merges in bounded steps while resolving one coordinate's anchor.
+pub struct WorksheetMergeAnchorCursor {
+    scan: MergeOverlapCursor,
+    coordinate: (u32, u32),
+    anchor: Option<(u32, u32)>,
+    has_merges: bool,
+}
+
+impl WorksheetMergeAnchorCursor {
+    /// 🎯 Creates a query for a one-based row and zero-based column.
+    pub fn new(row: u32, column: u32) -> Self {
+        Self { scan: MergeOverlapCursor::default(), coordinate: (row, column), anchor: None, has_merges: false }
+    }
+
+    /// ⏭️ Advances the query against its unchanged worksheet root.
+    pub fn advance(&mut self, root: &XmlNode, grant: usize) -> Result<(usize, bool), &'static str> {
+        self.scan.advance_ranges(root, grant, |bounds| {
+            self.has_merges = true;
+            if self.anchor.is_none() {
+                self.anchor = covered_by(bounds, self.coordinate);
+            }
+        })
+    }
+
+    /// 📍 Returns the completed coverage result and whether the sheet has authored merges.
+    pub fn result(&self) -> Option<(Option<(u32, u32)>, bool)> {
+        self.scan.complete.then_some((self.anchor, self.has_merges))
+    }
 }

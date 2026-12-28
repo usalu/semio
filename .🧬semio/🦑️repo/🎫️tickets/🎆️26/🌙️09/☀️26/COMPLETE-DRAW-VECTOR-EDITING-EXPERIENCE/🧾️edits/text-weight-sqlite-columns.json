@@ -1,0 +1,28 @@
+{
+ "plan": "text-weight-sqlite-columns",
+ "owner": "picture readers",
+ "after": [
+  "text-weight",
+  "picture-bytes-sqlite-tables"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "text",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "(\"draw_text\",11),",
+   "replace": "(\"draw_text\",12),"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+   "find": "test(\"Draw neutral schema and independent SQLite tables\",",
+   "replace": "test(\"the Rust reader's table list names every table of the schema with the column count SQLite reports\",async()=>{\n const db=new Database(\":memory:\");db.exec(DRAW_SQLITE_SCHEMA);\n const columns=Object.fromEntries((db.query(\"SELECT m.name AS name,count(*) AS n FROM sqlite_master AS m JOIN pragma_table_info(m.name) WHERE m.type='table' GROUP BY m.name\").all() as {name:string;n:number}[]).map(row=>[row.name,row.n]));\n db.close();\n const source=await Bun.file(new URL(\"../🦀️.rs\",import.meta.url)).text(),at=source.indexOf(\"const TABLES:\"),list=source.slice(at,source.indexOf(\"];\",at));\n expect(Object.fromEntries([...list.matchAll(/\\(\"(draw_[a-z_]+)\",(\\d+)\\)/g)].map(row=>[row[1]!,Number(row[2])]))).toEqual(columns);\n expect(Number(list.match(/usize\\);(\\d+)\\]/)![1])).toBe(Object.keys(columns).length);\n});\n\ntest(\"Draw neutral schema and independent SQLite tables\","
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled or run. A second fault of the third build: text-weight added the weight column to draw_text in the SQL file, not to the Rust table list."
+ ]
+}

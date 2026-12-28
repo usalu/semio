@@ -85,12 +85,6 @@ impl MapHost {
         Affine::new([(ne.x - nw.x) / w, (ne.y - nw.y) / w, (sw.x - nw.x) / h, (sw.y - nw.y) / h, nw.x, nw.y])
     }
 
-    fn screen_segment_jump_limit(&self) -> f64 {
-        let w = self.viewport.width as f64;
-        let h = self.viewport.height as f64;
-        (w * w + h * h).sqrt() * 0.45
-    }
-
     fn tile_screen_segment_jump_limit(&self, z: u32, x: u32, y: u32) -> f64 {
         let rect = projection::tile_world_rect(z, x, y);
         let nw = map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(rect.x0(), rect.y1()));
@@ -290,6 +284,7 @@ impl MapHost {
         h = fnv1a_mix(h, self.viewport.dpr.to_bits());
         h = fnv1a_mix(h, self.visible_vector_tiles_revision());
         h = fnv1a_mix(h, self.tiles.vector_tiles.len() as u64);
+        h = fnv1a_mix(h, self.vector_tile_render_z().map_or(u64::MAX, u64::from));
         h = fnv1a_mix(h, self.render_mode as u64);
         h = fnv1a_bytes(h, self.style_preset().id.as_bytes());
         h = fnv1a_mix(h, self.policy_revision);
@@ -313,19 +308,26 @@ impl MapHost {
         }
     }
 
-    /// 🔭️ Max z among held vector tiles whose bbox intersects the viewport — `None` when none do,
-    /// mirroring the gate `append_vector_tiles` itself applies before drawing any tile content.
-    fn vector_tile_render_z(&self) -> Option<u32> {
-        let mut z: Option<u32> = None;
+    /// 📐️ The part of the viewport, in square pixels, that the world box `rect` covers.
+    fn covered_pixels(&self, rect: Rect) -> f64 {
+        let (a, b) = (map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(rect.x0(), rect.y1())), map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(rect.x1(), rect.y0())));
+        let side = |from: f64, to: f64, size: u32| (from.max(to).min(f64::from(size)) - from.min(to).max(0.0)).max(0.0);
+        side(a.x, b.x, self.viewport.width) * side(a.y, b.y, self.viewport.height)
+    }
+
+    /// 🔭️ The held tile level to draw ([`tiles::drawn_level`]).
+    pub(crate) fn vector_tile_render_z(&self) -> Option<u32> {
+        let mut covered = std::collections::BTreeMap::<u32, f64>::new();
         for key in self.tiles.vector_tiles.keys() {
-            let Some((tz, tx, ty)) = tiles::parse_tile_key(key) else {
+            let Some((z, x, y)) = tiles::parse_tile_key(key) else {
                 continue;
             };
-            if self.tile_rect_intersects_viewport(projection::tile_world_rect(tz, tx, ty)) {
-                z = Some(z.map_or(tz, |cur| cur.max(tz)));
+            let rect = projection::tile_world_rect(z, x, y);
+            if self.tile_rect_intersects_viewport(rect) {
+                *covered.entry(z).or_default() += self.covered_pixels(rect);
             }
         }
-        z
+        tiles::drawn_level(&covered, self.pick_vector_tile_zoom())
     }
 
     /// 🖌️ The viewport-covering wash stays screen-pinned and is painted fresh below both tile layers.
@@ -438,8 +440,8 @@ impl MapHost {
         self.append_layer_cached(out, &self.overlay_scene_cache, self.overlay_scene_cache_key(), &self.overlay_scene_rebuild_count, || {}, |scene| self.append_overlays(scene));
     }
 
-    /// 🧩️ The held vector tiles of the finest z that intersect the viewport, in key order.
-    fn visible_vector_tiles(&self) -> Vec<(u32, u32, u32, &vector_tiles::VectorTile)> {
+    /// 🧩️ The held vector tiles of the level to draw ([`Self::vector_tile_render_z`]) that intersect the viewport, in key order.
+    pub(crate) fn visible_vector_tiles(&self) -> Vec<(u32, u32, u32, &vector_tiles::VectorTile)> {
         let mut draw: Vec<(u32, u32, u32, &vector_tiles::VectorTile)> = Vec::new();
         for (key, tile) in &self.tiles.vector_tiles {
             let Some((tz, tx, ty)) = tiles::parse_tile_key(key) else {
@@ -452,7 +454,7 @@ impl MapHost {
             self.tiles.touch_vector(key);
             draw.push((tz, tx, ty, tile));
         }
-        let render_z = draw.iter().map(|(tz, _, _, _)| *tz).max().unwrap_or(0);
+        let render_z = self.vector_tile_render_z().unwrap_or(0);
         draw.retain(|(tz, _, _, _)| *tz == render_z);
         draw.sort_by_key(|(tz, tx, ty, _)| (*tz, *tx, *ty));
         draw
@@ -577,6 +579,11 @@ impl MapHost {
         }
     }
 
+    /// 🏢️ Opacity of a building's fill: nearly solid on the plain vector map, a tint where the raster below already draws and names it.
+    pub(crate) fn building_alpha(raster_below: bool, weight: f64) -> u8 {
+        (if raster_below { 48.0 } else { 220.0 } * weight).clamp(32.0, 255.0) as u8
+    }
+
     fn append_vector_tiles_colored(&self, scene: &mut Scene, draw: &[(u32, u32, u32, &vector_tiles::VectorTile)], render_z: u32, span: f64, pinned: Option<&str>) {
         let policy = self.policy();
         let land_weight = self.role_weight(MapLayerRole::LandCover);
@@ -587,13 +594,13 @@ impl MapHost {
         let region_stroke = self.theme.region_stroke;
         let water_fill = weighted_opaque_fill(self.theme.region_fill, self.role_weight(MapLayerRole::WaterArea));
         let waterway_fill = weighted_opaque_fill(self.theme.region_fill, self.role_weight(MapLayerRole::Waterway));
-        let building_fill = color_with_alpha(land_fill, (220.0 * building_weight).clamp(32.0, 255.0) as u8);
         let line_scale = policy.line_scale(span);
         let band = policy.band_for_span(span, pinned);
         let band_row = policy.band(band);
         let road_lod_scale = band_row.road_stroke_scale;
 
         let raster_below = matches!(self.render_mode, MapTileMode::Combined);
+        let building_fill = color_with_alpha(land_fill, Self::building_alpha(raster_below, building_weight));
         let land_on = self.role_on(MapLayerRole::LandCover);
         let green_weight = self.role_weight(MapLayerRole::GreenArea);
         let gates = policy.layer_gates(band, span, render_z);
@@ -813,24 +820,28 @@ impl MapHost {
         self.append_overlay_captions(scene, &layout);
     }
 
-    /// 〰️ The screen path of a line or area feature; `None` with too few coordinates.
-    fn overlay_path(&self, geometry: MapOverlayGeometry, feature: &MapOverlayFeature) -> Option<BezPath> {
+    /// 〰️ The screen path of a line or area feature, the holes of an area as further rings to fill even-odd; `None` with too few coordinates.
+    pub(crate) fn overlay_path(&self, geometry: MapOverlayGeometry, feature: &MapOverlayFeature) -> Option<BezPath> {
         let area = geometry == MapOverlayGeometry::Area;
         if feature.coordinates.len() < if area { 3 } else { 2 } {
             return None;
         }
-        let points: Vec<(f64, f64)> = feature
-            .coordinates
-            .iter()
-            .map(|[lon, lat]| {
-                let w = projection::lonlat_to_world(*lon, *lat);
-                (w.x, w.y)
-            })
-            .collect();
+        let world = |ring: &[[f64; 2]]| -> Vec<(f64, f64)> {
+            ring.iter()
+                .map(|[lon, lat]| {
+                    let w = projection::lonlat_to_world(*lon, *lat);
+                    (w.x, w.y)
+                })
+                .collect()
+        };
+        let points = world(&feature.coordinates);
         let to_screen = |wx, wy| map_viewport::world_to_screen(&self.camera, &self.viewport, Point::new(wx, wy));
         let mut path = BezPath::new();
         if area {
-            Self::append_screen_ring(&mut path, &points, to_screen, self.screen_segment_jump_limit());
+            Self::append_screen_ring(&mut path, &points, to_screen, f64::INFINITY);
+            for hole in &feature.holes {
+                Self::append_screen_ring(&mut path, &world(hole), to_screen, f64::INFINITY);
+            }
         } else {
             Self::append_screen_polyline(&mut path, &points, to_screen, f64::INFINITY);
         }
@@ -853,7 +864,7 @@ impl MapHost {
             let Some(path) = self.overlay_path(layer.geometry, feature) else {
                 continue;
             };
-            scene.fill(FillRule::NonZero, Affine::IDENTITY, feature_paint(feature, fill, true), None, &path);
+            scene.fill(FillRule::EvenOdd, Affine::IDENTITY, feature_paint(feature, fill, true), None, &path);
             scene.stroke(&Stroke::new(self.overlay_width(layer, feature)), Affine::IDENTITY, feature_paint(feature, stroke, false), None, &path);
         }
     }

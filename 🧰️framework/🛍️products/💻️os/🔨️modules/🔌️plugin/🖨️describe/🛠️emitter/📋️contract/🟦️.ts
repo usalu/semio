@@ -1,5 +1,4 @@
 import compilerInventory from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🧬️schema/🔣️json/🟦️.ts";
-import{readBuildMode}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {isAbsolute,join,resolve} from "node:path";
 import {createHash} from "node:crypto";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -64,8 +63,7 @@ export function descriptorEmitterPublicationFilesV1(value:unknown):readonly stri
  return Object.freeze([".semio-artifact.json",descriptorEmitterBinaryNameV1(value),compilation+"/receipt.json",compilation+"/index.json"]);
 }
 
-/** 🦀️ Declares the emitter's exact neutral Cargo selection before paid configuration consumption. */
-export function descriptorEmitterCargoArgumentsV1(mode:unknown):readonly string[]{return Object.freeze(["--profile",readBuildMode(mode),"--bin",schema.definitions.Protocol.const.binary]);}
+export { descriptorEmitterCargoArgumentsV1 } from "./cargo.ts";
 
 /** 🧾️ Requires the emitter to report the exact authored actor-preparation capability. */
 export function requireDescriptorEmitterCapabilitiesV1(stdout:string):void{

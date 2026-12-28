@@ -20,7 +20,7 @@ pub mod ops_ingress;
 pub mod ops_typed_operations;
 
 #[doc(hidden)]
-#[cfg(test)]
+#[cfg(all(test, feature = "manifest-laws"))]
 #[path = "🧪️tests/🦀️.rs"]
 pub mod tests;
 #[cfg(test)]

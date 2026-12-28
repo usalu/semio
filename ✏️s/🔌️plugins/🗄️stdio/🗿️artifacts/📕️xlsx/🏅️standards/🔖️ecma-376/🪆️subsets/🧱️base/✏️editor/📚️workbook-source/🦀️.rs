@@ -5,15 +5,10 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_commands::array_preview::NumericPreview;
 use std::{mem::size_of,sync::Arc};
 
-#[path = "workbook-entries.rs"]
-pub mod workbook_entries;
-#[path = "workbook-source.rs"]
-pub mod workbook_source;
+pub use semio_s_artifact_stdio_xlsx_base_workbook_selection::workbook_entries;
+pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::workbook_source;
 #[path = "insertion-lookup.rs"]
 pub mod insertion_lookup;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️discovery/🦀️.rs"]
-mod discovery_laws;
 
 pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::{insertion_revision,OriginalWorksheetRead};

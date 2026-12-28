@@ -1,6 +1,8 @@
 import{brotliDecompressSync}from"node:zlib";
 import{readFile,readdir,rm,stat}from"node:fs/promises";
+import{readFileSync,readdirSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
+import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const EXTENSION=".json.br",MAXIMUM_RECORD_BYTES=268435456,BATCH=64,READ_BATCH=8;
 
@@ -46,4 +48,28 @@ export async function collectClosureStoreV1({directory,graceMilliseconds,now=Dat
  const gone={entries:total(entries,drop.entries,false),layers:total(layers,drop.layers,true),values:total(values,drop.values,true)};
  if(!dryRun)for(const[kind,folder]of[["entries","e"],["layers","l"],["values","v"]])for(let at=0;at<gone[kind].files.length;at+=BATCH){if(cancelled())return{...report,cancelled:true};await Promise.all(gone[kind].files.slice(at,at+BATCH).map(file=>rm(join(directory,folder,file),{force:true})));}
  return{...report,kept:{entries:entries.length-gone.entries.count,layers:layers.length-gone.layers.count,values:values.length-gone.values.count},removed:{entries:gone.entries.count,layers:gone.layers.count,values:gone.values.count},bytes:gone.entries.bytes+gone.layers.bytes+gone.values.bytes};
+}
+
+/** 📐️ The declared bounds of the closure content records. @see ./🧬️schema/🔣️.json */
+export const CLOSURE_CONTENT_RETENTION_V1=schema.definitions.Content.const;
+
+/** ✂️ The content records one prune removes, oldest first and at most `batch`: from the newest down, the first record that is older than the age or exceeds the count or byte cap and every older one. A pure rule. @see ./🧪️tests/🧫️content/🐍️.py */
+export function planClosureContentRetentionV1({rows,now,limits}){
+ let count=0,bytes=0,kept=0;
+ const newest=[...rows].sort((left,right)=>right.mtimeMs-left.mtimeMs||(left.name<right.name?1:left.name>right.name?-1:0));
+ for(const row of newest){if(now-row.mtimeMs>limits.maximumAgeMilliseconds||count>=limits.maximumRecords||bytes+row.bytes>limits.maximumBytes)break;count++;bytes+=row.bytes;kept++;}
+ return newest.slice(kept).reverse().slice(0,limits.batch).map(row=>row.name);
+}
+
+/** 🧹️ Applies the bounds to a content record folder, at most once per `intervalMilliseconds` (a marker file holds the last time), so a write never reads the whole folder each time; answers the number of files removed. */
+export function pruneClosureContentV1(directory,now=Date.now(),limits=CLOSURE_CONTENT_RETENTION_V1){
+ const marker=join(directory,limits.marker);
+ let last=Number.NaN;
+ try{last=Number(readFileSync(marker,"utf8")||Number.NaN);}catch{}
+ if(Math.abs(now-last)<limits.intervalMilliseconds)return 0;
+ writeFileSync(marker,String(now));
+ const rows=readdirSync(directory).filter(name=>name!==limits.marker).flatMap(name=>{try{const info=statSync(join(directory,name));return info.isFile()?[{name,mtimeMs:info.mtimeMs,bytes:info.size}]:[];}catch{return[];}});
+ const gone=planClosureContentRetentionV1({rows,now,limits});
+ for(const name of gone)rmSync(join(directory,name),{force:true});
+ return gone.length;
 }

@@ -169,7 +169,7 @@ impl RasterPagedStructure {
      match row.kind.as_str() {
       "pixel" if row.adjustment.is_none() && row.parameters.is_empty()=>{},
       "group" if row.width.is_none() && row.height.is_none() && row.image.is_none() && row.content.is_none() && row.adjustment.is_none() && row.parameters.is_empty()=>{},
-      "adjustment" if row.width.is_none() && row.height.is_none() && row.image.is_none() && row.content.is_none() && row.mask.is_none() && row.adjustment.is_some()=>{},
+      "adjustment" if row.width.is_none() && row.height.is_none() && row.image.is_none() && row.content.is_none() && row.style.is_none() && row.mask.is_none() && row.adjustment.is_some()=>{},
       "pixel"|"group"|"adjustment"=>return Err(invalid("Raster layer variant fields")),
       _=>return Err(invalid("Raster layer native variant")),
      }
@@ -178,10 +178,10 @@ impl RasterPagedStructure {
      let row=self.current.take().unwrap();
      let node=match row.kind.as_str(){
       "pixel"=>{
-       RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image, content:row.content}
+       RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping, alpha_locked: row.alpha_locked,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image, content:row.content, style:row.style}
       }
       "group"=>{
-       RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,children:std::mem::take(&mut self.children[self.rows.len()])}
+       RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode,transform:row.transform,mask:row.mask,children:std::mem::take(&mut self.children[self.rows.len()]),style:row.style}
       }
       "adjustment"=>{
        RasterLayerNode::Adjustment{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode,transform:row.transform,adjustment_kind:row.adjustment.expect("Raster adjustment kind is validated"),params:std::mem::take(&mut self.params)}

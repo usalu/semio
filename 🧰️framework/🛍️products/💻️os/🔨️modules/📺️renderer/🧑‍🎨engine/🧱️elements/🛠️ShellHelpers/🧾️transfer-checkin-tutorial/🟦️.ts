@@ -79,6 +79,26 @@ export function saveCommandUnavailableReasonV1(commandId: string, timeTravelActi
   return commandId === SAVE_ARTIFACT_FILE_ACTION_ID && timeTravelActive ? documentTransferNoticeTextV1("file-save-history-active", "", locale) : undefined;
 }
 
+/** ⌨️ What Mod+S and Mod+O ask of the shell: an app with a file format saves or opens its file; without one Mod+S is answered that everything is saved already, so the browser never offers to save the page. */
+export function fileKeyV1(event: Readonly<{ key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }>, savesFiles: boolean): "save" | "saved" | "open" | null {
+  if (event.ctrlKey === event.metaKey || event.shiftKey || event.altKey) return null;
+  const key = event.key.toLowerCase();
+  if (key === "s") return savesFiles ? "save" : "saved";
+  return key === "o" && savesFiles ? "open" : null;
+}
+
+/** 🗝️ Answers Mod+S and Mod+O for the shell's key handler: true when the key was one of them, so nothing else acts on it. A held key is answered once. */
+export function answerFileKeyV1(event: Parameters<typeof fileKeyV1>[0] & Readonly<{ repeat: boolean; preventDefault(): void }>, savesFiles: boolean, ports: Readonly<{ save(): unknown; open(): unknown; saidSaved(): void }>): boolean {
+  const asked = fileKeyV1(event, savesFiles);
+  if (asked === null) return false;
+  event.preventDefault();
+  if (!event.repeat) ({ save: ports.save, open: ports.open, saved: ports.saidSaved })[asked]();
+  return true;
+}
+
+/** 💾️ The sentence Mod+S gets where there is no file to save. */
+export const EVERYTHING_SAVED_LABEL_V1 = { en: "Everything is saved already.", de: "Alles ist bereits gespeichert." } as const;
+
 /** 📄️ Exact natural representation mounted by one editor definition. */
 export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
 
@@ -224,6 +244,7 @@ export type DocumentTransferNoticeV1 =
   | "file-opened-converted"
   | "file-open-failed"
   | "new-document-failed"
+  | "new-document-unloaded"
   | "document-saved"
   | "document-save-failed"
   | "document-rename-failed"
@@ -231,12 +252,19 @@ export type DocumentTransferNoticeV1 =
   | "no-document"
   | "import-unreadable"
   | "import-failed"
+  | "import-busy"
+  | "import-unchanged"
+  | "import-unconfirmed"
+  | "importing"
   | "export-beyond-reader"
   | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
   | "import-command-limit"
   | "stroke-lost"
+  | "stroke-interrupted"
+  | "shape-interrupted"
+  | "move-interrupted"
   | "paste-command-limit"
   | "import-storage-full"
   | "import-original-not-kept"
@@ -269,13 +297,21 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "document-rename-failed": { en: "“{file}” could not be renamed.", de: "„{file}“ konnte nicht umbenannt werden." },
   "documents-unavailable": { en: "This installation has no folder to keep documents in; nothing was changed.", de: "Diese Installation hat keinen Ordner für Dokumente; nichts wurde geändert." },
   "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
+  "new-document-unloaded": { en: "The new document could not be loaded; an empty, unsaved document is open.", de: "Das neue Dokument konnte nicht geladen werden; ein leeres, nicht gespeichertes Dokument ist geöffnet." },
   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+  importing: { en: "Importing “{file}”…", de: "„{file}“ wird importiert…" },
+  "import-unchanged": { en: "“{file}” was read, but the document already holds its content. Nothing changed.", de: "„{file}“ wurde gelesen, aber das Dokument enthält den Inhalt bereits. Es hat sich nichts geändert." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
-  "export-beyond-reader": { en: "This drawing cannot be exported as a document after a step that changed more than 65,536 things. Export it as SVG or JSON.", de: "Diese Zeichnung lässt sich nach einem Schritt, der mehr als 65.536 Dinge geändert hat, nicht als Dokument exportieren. Exportiere sie als SVG oder JSON." },
+  "import-busy": { en: "Another import is in progress. Try importing “{file}” again when it finishes.", de: "Ein anderer Import läuft noch. Versuche nach seinem Abschluss erneut, „{file}“ zu importieren." },
+  "import-unconfirmed": { en: "“{file}” has not finished importing. Check the document before importing it again.", de: "„{file}“ ist noch nicht fertig importiert. Prüfe das Dokument, bevor du die Datei erneut importierst." },
+  "export-beyond-reader": { en: "The editor could not reopen “{file}”. The export was stopped.", de: "Der Editor konnte „{file}“ nicht wieder öffnen. Der Export wurde abgebrochen." },
   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+  "stroke-interrupted": { en: "The stroke ended early.", de: "Der Strich endete früher." },
+  "shape-interrupted": { en: "The shape was not drawn.", de: "Die Form wurde nicht gezeichnet." },
+  "move-interrupted": { en: "Move cancelled.", de: "Verschieben abgebrochen." },
   "stroke-lost": { en: "The last stroke could not be drawn.", de: "Der letzte Strich konnte nicht gezeichnet werden." },
   "import-command-limit": { en: "“{file}” is too large for this preview (limit about 48 KB). Nothing was imported.", de: "„{file}“ ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde importiert." },
   "paste-command-limit": { en: "The pasted content is too large for this preview (limit about 48 KB). Nothing was pasted.", de: "Der eingefügte Inhalt ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde eingefügt." },
@@ -316,6 +352,9 @@ export function beginDocumentTransferV1(flight: { current: boolean }): boolean {
 export function documentLoadCancelledV1(error: unknown, signal?: AbortSignal): boolean {
   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
 }
+
+/** 🛑️ What ends a running import. */
+export const IMPORT_CANCEL_LABEL_V1 = { en: "Cancel", de: "Abbrechen" } as const;
 
 /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
 export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {

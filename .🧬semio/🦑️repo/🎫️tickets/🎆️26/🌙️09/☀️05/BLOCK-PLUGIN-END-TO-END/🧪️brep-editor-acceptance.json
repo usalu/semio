@@ -1,0 +1,22 @@
+{
+  "case": "retained-triangle-source-and-preview",
+  "fixture": "✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json",
+  "sourceId": "triangle-source",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "representationId": "representation-1",
+  "owner": {"slot": "representation-sources", "childId": "triangle-source", "dialect": "s.stdio.binary@raw/*"},
+  "expected": {
+    "sourceFaceIds": ["face"],
+    "previewPositionsMetresYUp": [[0,0,0],[0.002,0,0],[0,0,-0.001]],
+    "approximationNoticeRequired": true,
+    "progressAndCancellationRequired": true,
+    "sourceAndPreviewSeparate": true,
+    "saveReopenRetainsExactTopologyAndMetadata": true,
+    "undoRemovesOwnedRepresentation": true,
+    "redoRestoresOwnedRepresentation": true,
+    "reopenedWorldDisplaysPreview": true,
+    "unsupportedFrameLeavesDocumentUnchanged": true,
+    "wrongOwnerRefused": true
+  }
+}

@@ -9,6 +9,11 @@
         "idleMilliseconds": 120000,
         "factsVerified": { "en": "{rows} verified source facts", "de": "{rows} bestätigte Quellfakten" },
         "inventoryObservations": { "en": "{rows} distinct source observations", "de": "{rows} verschiedene Quellbeobachtungen" },
+        "inventoryActiveOwner": { "en": "{owner}: {stage} for {seconds} s", "de": "{owner}: {stage} seit {seconds} s" },
+        "inventoryOwnerStages": {
+          "en": { "lookup": "looking up", "memo-check": "verifying recorded rows", "discovery": "discovering" },
+          "de": { "lookup": "wird nachgeschlagen", "memo-check": "prüft aufgezeichnete Zeilen", "discovery": "wird ermittelt" }
+        },
         "inventoryOwnerChecks": { "en": "{rows} completed owner checks", "de": "{rows} abgeschlossene Projektprüfungen" },
         "inventoryMemoChecks": { "en": "{rows} verified memo rows", "de": "{rows} bestätigte Memozeilen" },
         "inventoryCheckpointRestored": { "en": "{rows} restored owner checkpoints", "de": "{rows} wiederhergestellte Projektprüfpunkte" },

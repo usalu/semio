@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { resolveModeTools } from "@semio-tech/framework";
-import { keybindingInvokesWithArgs, keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { appShortcutBlockedByFocusV1, keybindingInvokesWithArgs, keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { chordKeyV1 } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🔤️chord-key/🟦️.ts";
 
 type EventInit = { key: string; code?: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; isComposing?: boolean };
@@ -27,6 +27,11 @@ function focusTarget(focus: string): HTMLElement {
     case "textbox": return make("div", { role: "textbox" });
     case "gridcell": return make("div", { role: "gridcell" });
     case "button": return make("button");
+    case "checkbox": return make("input", { type: "checkbox" });
+    case "range": return make("input", { type: "range" });
+    case "number": return make("input", { type: "number" });
+    case "slider": return make("div", { role: "slider" });
+    case "treeitem": return make("div", { role: "treeitem" });
     case "combobox": return make("div", { role: "combobox" });
     default: return make("div");
   }
@@ -45,6 +50,14 @@ describe("🛠️ mode tool shortcuts", () => {
       const event = dispatch(row.event, target);
       const tools = resolveModeTools(app, row.mode);
       expect(resolveToolShortcutIdV1(tools, event, toolShortcutBlockedByFocus(event))).toBe(row.expected);
+      target.remove();
+    });
+  }
+
+  for (const row of fixture.appShortcuts) {
+    it(row.name, () => {
+      const target = focusTarget(row.focus);
+      expect(appShortcutBlockedByFocusV1(dispatch(row.event, target))).toBe(row.blocked);
       target.remove();
     });
   }

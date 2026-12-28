@@ -1,0 +1,34 @@
+{
+  "imageSize": [
+    17,
+    11
+  ],
+  "accepted": [
+    "rgb",
+    "rgba",
+    "gray",
+    "indexed",
+    "mono",
+    "consecutive-idat",
+    "paged-text"
+  ],
+  "refused": [
+    "header-only",
+    "missing-end",
+    "truncated-crc",
+    "missing-image-data",
+    "repeated-header",
+    "unknown-critical",
+    "nonconsecutive-idat",
+    "wrong-color-depth",
+    "missing-palette",
+    "bad-end-size",
+    "trailing-data"
+  ],
+  "pagedText": {
+    "key": "Comment",
+    "byte": 121,
+    "length": 512,
+    "crc32": 1665643975
+  }
+}

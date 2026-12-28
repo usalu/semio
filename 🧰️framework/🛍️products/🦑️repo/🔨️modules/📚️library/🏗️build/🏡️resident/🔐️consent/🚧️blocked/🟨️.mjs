@@ -105,18 +105,21 @@ export function consentIdentityStateV1(root,binary,{platform=process.platform,ho
 
 const fillV1=(key,fields,language)=>catalog.messages[key][language].replace(/\{(\w+)\}/gu,(_all,name)=>String(fields[name]??""));
 
+/** 🧩️ The text that names each step of the probe. */
+const partKeysV1=Object.freeze({start:"resident.consent-blocked-part-start",read:"resident.consent-blocked-part-read",write:"resident.consent-blocked-part-write"});
+
 /** 🙋️ The typed fault `consent-blocked` of a blocked verdict: the door, the cause, the part that was refused or hung, the place, the binary and what the grant pin says about its identity, with the text and the one user step in English and German (the shape `🧬️schema` `Fault`). A verdict that is not blocked is no fault. */
 export function consentBlockedFaultV1(verdict,{root,binary,door,identity="unknown",signature=signatureClassV1(binary),now=Date.now,timeoutMilliseconds=consentBlockedWindowV1()}){
  if(verdict.state!=="denied"&&verdict.state!=="waiting")throw refuseBuildV1("invalid","resident.a-denied-or-waiting-probe-is-required");
  const step=verdict.step??"start",key=verdict.cause==="denied"?"resident.consent-blocked-denied":"resident.consent-blocked-timeout";
- const text=language=>({binary,folder:verdict.folder,root,place:verdict.place??root,door,seconds:Math.ceil(timeoutMilliseconds/1000),step:fillV1(`resident.consent-blocked-part-${step}`,{},language)});
+ const text=language=>({binary,folder:verdict.folder,root,place:verdict.place??root,door,seconds:Math.ceil(timeoutMilliseconds/1000),step:fillV1(partKeysV1[step],{},language)});
  const say=(name,language)=>fillV1(name,text(language),language),hint=language=>signature==="cdhash"?" "+fillV1("resident.consent-blocked-signature",{binary,script:policy.identityScript},language):"",stepOf=language=>isHostExecutableV1(binary)?fillV1("resident.consent-blocked-step-host",{app:binary.slice(0,binary.indexOf(".app/")+4),folder:verdict.folder},language):say("resident.consent-blocked-step",language)+hint(language);
  return Object.freeze({version:1,fault:"consent-blocked",door,cause:verdict.cause,step,folder:verdict.folder,root,place:verdict.place??root,binary,identity,signature,atMs:now(),exit:policy.exit,en:say(key,"en"),de:say(key,"de"),userStep:Object.freeze({en:stepOf("en"),de:stepOf("de")})});
 }
 
 /** 🚨️ The fault as the typed refusal of the command line (code `consent`, exit status 4), rendered in the language of the caller. */
 export function refuseConsentBlockedV1(fault){
- const values={binary:fault.binary,folder:fault.folder,root:fault.root,place:fault.place,door:fault.door,step:fillV1(`resident.consent-blocked-part-${fault.step}`,{},"en")};
+ const values={binary:fault.binary,folder:fault.folder,root:fault.root,place:fault.place,door:fault.door,step:fillV1(partKeysV1[fault.step],{},"en")};
  return fault.cause==="denied"?refuseBuildV1("consent","resident.consent-blocked-denied",values):refuseBuildV1("consent","resident.consent-blocked-timeout",{...values,seconds:Math.ceil(consentBlockedWindowV1()/1000)});
 }
 

@@ -679,6 +679,9 @@ pub async fn encode_history(log: &HistoryLog, options: &EncodeOptions) -> Result
     encode_history_sealed(log, None, options).await
 }
 
+/// 🚫️ What a person is told when a history is too long to be read back: nothing of it is saved.
+pub const SAVED_HISTORY_REFUSAL: &str = "The history is larger than the 128 MiB a saved document can be opened with, so nothing was saved. Export the document or start a new one. | Der Verlauf ist größer als die 128 MiB, mit denen sich ein gespeichertes Dokument öffnen lässt; nichts wurde gespeichert. Das Dokument exportieren oder neu beginnen.";
+
 /// 📇️ [`encode_history`] closed by the head `seal`, when one is given that this log can cover.
 pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
     if log.edits.len() as u64 > options.limits.max_record_count {
@@ -743,7 +746,11 @@ pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_
     }
 
     writer.commit().await?;
-    Ok(writer.into_sink().await)
+    let bytes = writer.into_sink().await;
+    if bytes.len() > HistoryReadLimits::DOCUMENT.file_bytes as usize {
+        return Err(ProtocolError::LimitExceeded(SAVED_HISTORY_REFUSAL));
+    }
+    Ok(bytes)
 }
 
 async fn decode_history_from<B>(trusted: &[u8], options: &DecodeOptions, observe: &mut impl FnMut(usize, usize) -> ControlFlow<B>) -> Result<ControlFlow<B, HistoryLog>, ProtocolError> {

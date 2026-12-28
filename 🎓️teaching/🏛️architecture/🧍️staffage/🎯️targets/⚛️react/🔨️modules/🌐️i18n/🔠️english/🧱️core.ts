@@ -4,6 +4,7 @@ export const CORE_EN = {
   "brand.short": "Staffage",
   "language.invite": "Choose English for this archive.",
   "action.cancel": "Cancel",
+  "action.quickExportFormats": "Quick export formats",
   "action.retry": "Try again",
   "card.explore": "Explore",
   "nav.menu": "Menu",

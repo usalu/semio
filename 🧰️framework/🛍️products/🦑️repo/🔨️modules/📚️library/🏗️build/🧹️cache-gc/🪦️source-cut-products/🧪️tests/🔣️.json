@@ -1519,6 +1519,20 @@
     "en": "Dead source-cut products could not be reclaimed: EACCES.",
     "de": "Produkte toter Quellschnitte konnten nicht freigegeben werden: EACCES."
    }
+  },
+  {
+   "name": "a partition without a receipt is skipped and named",
+   "outcome": {
+    "status": "unreceipted",
+    "count": 0,
+    "bytes": 0,
+    "reason": "/w/.cache/b/p"
+   },
+   "scope": "launch",
+   "expected": {
+    "en": "Source-cut products kept: the products partition /w/.cache/b/p has no receipt (image.json), so it cannot be opened; it was skipped and nothing in it was touched.",
+    "de": "Produkte der Quellschnitte behalten: die Produkt-Partition /w/.cache/b/p hat keinen Beleg (image.json) und lässt sich nicht öffnen; sie wurde übersprungen, nichts darin wurde angefasst."
+   }
   }
  ],
  "selections": [
@@ -1609,6 +1623,32 @@
     "language": "en"
    },
    "expected": []
+  }
+ ],
+ "partitions": [
+  {
+   "name": "an anchor without a receipt is skipped",
+   "backing": "fixed.dir",
+   "receipt": false,
+   "skipped": true
+  },
+  {
+   "name": "a disk image without a receipt is skipped",
+   "backing": "fixed.dmg",
+   "receipt": false,
+   "skipped": true
+  },
+  {
+   "name": "an anchor with a receipt is opened",
+   "backing": "fixed.dir",
+   "receipt": true,
+   "skipped": false
+  },
+  {
+   "name": "an unborn partition is left to the opener",
+   "backing": null,
+   "receipt": false,
+   "skipped": false
   }
  ]
 }

@@ -1,0 +1,24 @@
+{
+ "plan": "fuel-overspend-probe",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "moves": [],
+ "edits": [
+  {
+   "id": "probe",
+   "file": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs",
+   "find": "    pub fn consume_fuel(&mut self, units: u64) {\n        if units > 1 {\n",
+   "replace": "    #[track_caller]\n    pub fn consume_fuel(&mut self, units: u64) {\n        if units > self.fuel_remaining { eprintln!(\"[TRACE] fuel overspent by {} at {} (stage {})\", units - self.fuel_remaining, std::panic::Location::caller(), self.stage); }\n        if units > 1 {\n",
+   "note": "temporary: names the call that charges past the loan; remove after one run"
+  },
+  {
+   "id": "probe-work",
+   "file": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs",
+   "find": "    pub fn consume_work(&mut self,work:u128){",
+   "replace": "    #[track_caller]\n    pub fn consume_work(&mut self,work:u128){",
+   "note": "temporary"
+  }
+ ]
+}

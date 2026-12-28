@@ -1,4 +1,5 @@
 /** 🖼️ The last picture on screen: read-only 3D windows drawn from the start of the page until the real ones stand, and the keeper that takes the next picture in idle time after a save. */
+import { isEditableEventTarget, isEditorControlTarget } from "../../⌨️editor-input/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { type BrowserFolderV1, browserDocumentKeyV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
@@ -89,8 +90,8 @@ export function lastPictureFateV1(opening: DocumentOpeningV1, documentId: string
 }
 
 /** ⌨️ Whether a key stays with the page while the picture shows; every other one is answered with the notice. */
-export function lastPictureKeyPassesV1(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">, target: Readonly<{ control: boolean; field: boolean; window: boolean }>): boolean {
-  if (event.key === "Tab" || event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key === "Alt" || target.field) return true;
+export function lastPictureKeyPassesV1(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing" | "defaultPrevented">, target: Readonly<{ control: boolean; field: boolean; window: boolean }>): boolean {
+  if (event.defaultPrevented || event.isComposing || event.key === "Tab" || event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key === "Alt" || target.field) return true;
   if ((event.key === "Enter" || event.key === " ") && target.control) return true;
   return target.window && !event.ctrlKey && !event.metaKey && !event.altKey && CAMERA_KEYS.has(event.key);
 }
@@ -220,8 +221,10 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
     const keys = (event: KeyboardEvent) => {
       const at = event.target instanceof Element ? event.target : null;
       const within = at?.closest("[data-semio-last-picture-window]")?.getAttribute("data-semio-last-picture-window");
-      if (lastPictureKeyPassesV1(event, { control: Boolean(at?.closest("button,a,[role=button],[role=menuitem]")), field: Boolean(at?.closest("input,textarea,select,[contenteditable=true]")), window: Boolean(within) })) {
-        if (within && CAMERA_KEYS.has(event.key)) navigated.current.add(within);
+      const field = isEditableEventTarget(at);
+      const control = isEditorControlTarget(at);
+      if (lastPictureKeyPassesV1(event, { control, field, window: Boolean(within) })) {
+        if (within && !field && !control && !event.defaultPrevented && !event.isComposing && CAMERA_KEYS.has(event.key)) navigated.current.add(within);
         return;
       }
       event.stopImmediatePropagation();

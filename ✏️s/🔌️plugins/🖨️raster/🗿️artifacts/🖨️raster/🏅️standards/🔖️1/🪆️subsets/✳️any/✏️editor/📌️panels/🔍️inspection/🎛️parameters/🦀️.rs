@@ -7,7 +7,8 @@ use super::*;
 use semio_framework_value::DslValue;
 use semio_plugin::UiValue;
 use semio_s_artifact_raster_raster_editor_controls::{curve_points, parameter_control, with_added_point, without_point, HistogramScan, ParameterControl};
-use semio_s_artifact_raster_raster_editor_session::ui_value_number;
+use semio_s_artifact_raster_raster_editor_session::{ui_value_bool, ui_value_number};
+use semio_ui_point_plot::POINT_PLOT_EXTENSION_ID;
 use semio_s_artifact_raster_raster_model::{adjustment_parameter_default, adjustment_parameter_names};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 
@@ -24,6 +25,8 @@ pub(super) struct Editor<'a> {
     pub stated: &'a dyn Fn(&str) -> Option<DslValue>,
     pub mixed: &'a dyn Fn(&str) -> bool,
     pub bind: &'a Bind<'a>,
+    /// 📂️ The adjustment layers a picked file sets, none for the filter draft.
+    pub layers: &'a [&'a str],
     pub enabled: bool,
     pub live: bool,
     pub labels: &'a RasterPlayLabels,
@@ -39,6 +42,9 @@ pub(super) fn kind_label(kind: &str, labels: &RasterPlayLabels) -> LabelText {
         "threshold" => labels.threshold,
         "posterize" => labels.posterize,
         "noise" => labels.noise,
+        "exposure" => labels.exposure,
+        "vibrance" => labels.vibrance,
+        "lut" => labels.colour_lookup,
         _ => labels.brightness_contrast,
     }
 }
@@ -66,6 +72,10 @@ fn parameter_label(kind: &str, name: &str, labels: &RasterPlayLabels) -> LabelTe
         "amount" => labels.noise_amount,
         "distribution" => labels.distribution,
         "monochrome" => labels.monochrome,
+        "exposure" => labels.exposure_hundredths,
+        "offset" => labels.exposure_offset,
+        "vibrance" => labels.vibrance,
+        "cube" => labels.cube_table,
         _ => kind_label(kind, labels),
     }
 }
@@ -130,6 +140,15 @@ impl Editor<'_> {
         Ok(control)
     }
 
+    /// 📂️ The button that opens the `.cube` picker.
+    fn file(&self, name: &str) -> UiAssemblyResult<BuiltNode> {
+        let layers = ui_value_list(self.layers.iter().map(|layer| ui_value_text(layer)).collect::<UiAssemblyResult<Vec<_>>>()?)?;
+        let (action, args) = raster_action("importCube", Some(ui_value_map([("layerIds", layers)])?))?;
+        let mut control = ui::button(ui_label(self.labels.load_cube.as_str())?).try_id(format!("{}.{name}.input", self.prefix)).map_err(|_| capacity())?.try_on_with(Trigger::Activate, action, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
+        control.disabled = !self.enabled;
+        Ok(control)
+    }
+
     fn flag(&self, name: &str, label: &str) -> UiAssemblyResult<BuiltNode> {
         let (action, args) = (self.bind)(name, None)?;
         let on = !(self.mixed)(name) && self.value(name).and_then(|value| value.as_bool()).unwrap_or(false);
@@ -150,9 +169,46 @@ impl Editor<'_> {
         Ok(control)
     }
 
+    /// 📍️ The curve as draggable points above the numeric rows: a drag previews every step and commits one edit.
+    fn plot(&self, points: &[[u8; 2]]) -> UiAssemblyResult<BuiltNode> {
+        let pair = |x: u8, y: u8| ui_value_list([ui_value_number(x), ui_value_number(y)]);
+        let stated = points.iter().map(|[x, y]| pair(*x, *y)).collect::<UiAssemblyResult<Vec<_>>>()?;
+        let labels = ui_value_map([
+            ("plot", ui_value_text(self.labels.curve_plot.as_str())?),
+            ("point", ui_value_text(self.labels.curve_plot_point.as_str())?),
+            ("instructions", ui_value_text(self.labels.curve_plot_instructions.as_str())?),
+        ])?;
+        let props = ui_value_map([
+            ("points", ui_value_list(stated)?),
+            ("domain", ui_value_map([("x", pair(0, 255)?), ("y", pair(0, 255)?)])?),
+            ("step", ui_value_number(1)),
+            ("interpolation", ui_value_text("monotone")?),
+            ("minimumPoints", ui_value_number(2)),
+            ("maximumPoints", ui_value_number(16)),
+            ("disabled", ui_value_bool(!self.enabled)),
+            ("hostContentHeight", ui_value_number(224)),
+            ("labels", labels),
+        ])?;
+        let (action, args) = (self.bind)("points", None)?;
+        let control = ui::extension(text(POINT_PLOT_EXTENSION_ID)?)
+            .props(props)
+            .try_id(format!("{}.plot.input", self.prefix))
+            .map_err(|_| capacity())?
+            .try_label(self.labels.curve_plot.as_str())
+            .map_err(|_| capacity())?
+            .try_on_with(Trigger::Change, action, args.ok_or_else(capacity)?)
+            .map_err(|_| capacity())?
+            .try_build()
+            .map_err(|_| capacity())?;
+        row(&format!("{}.plot", self.prefix), self.labels.curve_plot.as_str(), vec![control])
+    }
+
     /// 📈️ The curve as a list of points: one row per point with its input, output and remove button, then one add row.
     fn points(&self, rows: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
         let points = curve_points(self.value("points").as_ref());
+        if !(self.mixed)("points") {
+            rows.push(self.plot(&points)?);
+        }
         for (index, [input, output]) in points.iter().enumerate() {
             let number = (index + 1).to_string();
             let minimum = index.checked_sub(1).map_or(0, |previous| points[previous][0].saturating_add(1));
@@ -205,6 +261,7 @@ impl Editor<'_> {
                     }
                 }
                 ParameterControl::Points => self.points(&mut rows)?,
+                ParameterControl::File => rows.push(row(&id, label.as_str(), vec![self.file(name)?])?),
             }
         }
         Ok(rows)

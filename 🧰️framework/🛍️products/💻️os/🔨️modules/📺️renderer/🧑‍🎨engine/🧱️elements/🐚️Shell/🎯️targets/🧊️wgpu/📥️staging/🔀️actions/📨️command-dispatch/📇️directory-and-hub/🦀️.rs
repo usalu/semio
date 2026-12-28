@@ -79,7 +79,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         let index_mounted = self.sync.sync_channel.as_ref().is_some_and(|channel| channel.document_id == SPACE_INDEX_DOCUMENT_ID);
         let space_id = self.opening.open_space_id.clone().filter(|space_id| index_mounted && !space_id.is_empty()).ok_or(ReplayRefusalReasonV1::SpaceIndexRequired)?;
         if self.directory.hub_workspace.open_space_id.as_deref() != Some(space_id.as_str()) || self.directory.hub_workspace.creation.catalog.as_ref().is_none_or(|catalog| catalog.space_id != space_id) {
-            self.directory.hub_workspace.open_space_id = Some(space_id.clone());
+            self.directory.set_hub_workspace_open_space(Some(space_id.clone()));
             self.directory.open_hub_artifact_creation(&space_id).await;
         }
         let (kind_id, name) = space_artifact_creation_replay_choice(args, self.directory.hub_workspace.creation.catalog.as_ref(), &space_id).await?;
@@ -149,7 +149,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 hub_action::REPLAY_FIRST_RUN => self.chrome.chrome_build.start_hub_first_run(semio_renderer_wgpu_hub_workspace::hub_first_run::hub_first_run_replay_step()),
                 hub_action::CLOSE_WORKSPACE => {
                     self.directory.hub_workspace.agents = Default::default();
-                    self.directory.hub_workspace.open_space_id = None;
+                    self.directory.set_hub_workspace_open_space(None);
                     self.directory.hub_workspace_open = false;
                 }
                 hub_action::SELECT_CONNECTION => {
@@ -160,7 +160,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                         self.directory.clear_hub_session_owner();
                         self.directory.hub_workspace.rows.clear();
                         self.directory.hub_workspace.members.clear();
-                        self.directory.hub_workspace.open_space_id = None;
+                        self.directory.set_hub_workspace_open_space(None);
                         self.directory.persist_hub_connection_book();
                     }
                 }
@@ -197,7 +197,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
                 hub_action::REFRESH_SPACES => self.directory.start_hub_spaces_reload(),
                 hub_action::OPEN_SPACE => {
-                    self.directory.hub_workspace.open_space_id = (!space_id.is_empty()).then(|| space_id.clone());
+                    self.directory.set_hub_workspace_open_space((!space_id.is_empty()).then(|| space_id.clone()));
                     self.directory.reload_hub_members(&space_id).await;
                     self.directory.run_hub_agents_reload_turn().await;
                     self.directory.open_hub_artifact_creation(&space_id).await;

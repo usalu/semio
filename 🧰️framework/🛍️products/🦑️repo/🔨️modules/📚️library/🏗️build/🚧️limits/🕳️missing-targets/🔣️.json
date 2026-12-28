@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "store": {"directory": ["v1", "origins"], "recordFile": "missing-targets.json", "segments": "segments"},
+  "roots": ["🏢️semio-tech", "✏️s", "🌎️hub", "♻️mit-bestand", "🧰️framework", "🎓️teaching", "🧪️tests", ".config"],
+  "skippedFolders": [".git", ".cache", ".nx", ".venv", "node_modules", "target", "dist", "__pycache__", "🗑️generated", "🎫️tickets"],
+  "skippedImporterFolders": ["🧫️fixtures"],
+  "schedule": {"intervalMinutes": 60, "pollSeconds": 300, "timeoutSeconds": 1800, "priority": 19, "maximumLoadPerCore": 1.5},
+  "limits": {"progressFiles": 2000, "yieldFiles": 200, "maximumFileBytes": 4194304, "maximumFindings": 500, "maximumImporters": 5, "maximumReported": 20, "journalLookbackDays": 7, "maximumRecordBytes": 2097152, "maximumOrigins": 256, "staleHours": 24}
+}

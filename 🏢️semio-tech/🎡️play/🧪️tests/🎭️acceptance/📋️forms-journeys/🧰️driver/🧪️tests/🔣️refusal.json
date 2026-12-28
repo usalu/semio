@@ -1,0 +1,8 @@
+{
+  "name": "b",
+  "action": "openSharedLink",
+  "reason": "dispatch-failed",
+  "otherAction": "setTryValue",
+  "detail": "app.message",
+  "inputSeq": 17
+}

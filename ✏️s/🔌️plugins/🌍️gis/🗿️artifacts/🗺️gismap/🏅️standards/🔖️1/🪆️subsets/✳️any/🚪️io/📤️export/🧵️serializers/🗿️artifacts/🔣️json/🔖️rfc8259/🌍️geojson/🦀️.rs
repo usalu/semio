@@ -2,13 +2,14 @@
 //! `LineString`, every region a `Polygon` (its `ring`/`points` the exterior, its `holes` the interior
 //! rings), in that order and each family in document order. The feature id is the map feature's id;
 //! `properties` is its payload without the geometry members (`id`, `lon`, `lat`, `alt`, `points`,
-//! `ring`, `holes`). A payload without geometry is a feature with `"geometry": null`. The map already
+//! `ring`, `holes`), and without the caption an import added (`caption::restore`). A payload without geometry is a feature with `"geometry": null`. The map already
 //! stores WGS 84 longitude/latitude, so no reprojection happens; `write_geojson` refuses anything
 //! outside the WGS 84 range rather than write a non-RFC-7946 file.
 //!
 //! 🔖 `IoFidelity::Semantic`: every feature, id, payload member and coordinate survives the sibling
 //! import; rings come back without the closing position RFC 7946 adds and wound by the right-hand rule,
 //! a region's `points` member comes back as `ring`.
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::caption;
 use crate::{GisMapSnapshot, MapFeature};
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema::{GeoJsonFeature, GeoJsonGeometry, GeoJsonId, GeoJsonPosition};
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::{write_geojson};
@@ -39,7 +40,8 @@ fn feature(map_feature: &MapFeature, geometry: impl Fn(&serde_json::Map<String, 
         Value::Object(members) => members,
         _ => return Err(error(format!("feature `{}` has a non-object payload", map_feature.id))),
     };
-    let properties: Vec<_> = payload.iter().filter(|(key, _)| !GEOMETRY_MEMBERS.contains(&key.as_str())).map(|(key, value)| (key.clone(), value.clone())).collect();
+    let mut properties: serde_json::Map<String, Value> = payload.iter().filter(|(key, _)| !GEOMETRY_MEMBERS.contains(&key.as_str())).map(|(key, value)| (key.clone(), value.clone())).collect();
+    caption::restore(&mut properties);
     Ok(GeoJsonFeature { id: Some(GeoJsonId::Text(map_feature.id.clone())), geometry: geometry(&payload)?, properties: Some(properties.into_iter().map(|(name,value)|(name, semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::schema::snapshot::JsonValue::from(value))).collect()) })
 }
 

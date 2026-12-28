@@ -145,8 +145,29 @@ function composedRef<T>(forwardedRef: React.Ref<T>, ownedRef: React.MutableRefOb
 
 function focusableElements(content: HTMLElement): HTMLElement[] {
   return Array.from(content.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')).filter(
-    (element) => !element.hidden && element.getAttribute("aria-hidden") !== "true",
+    (element) => element.tabIndex >= 0 && !element.matches(":disabled, input[type=hidden]") &&
+      !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      (element.checkVisibility?.({ visibilityProperty: true }) ?? true),
   );
+}
+
+/** 🎯️ Reveal keyboard focus within this modal without moving the editor underneath it. */
+function focusDialogTarget(content: HTMLElement, target: HTMLElement = content) {
+  target.focus({ preventScroll: true });
+  revealDialogTarget(content, target);
+}
+
+function revealDialogTarget(content: HTMLElement, target: HTMLElement) {
+  for (let parent = target.parentElement; parent && content.contains(parent); parent = parent.parentElement) {
+    if (parent.scrollHeight <= parent.clientHeight && parent.scrollWidth <= parent.clientWidth) continue;
+    const rect = target.getBoundingClientRect();
+    const viewport = parent.getBoundingClientRect();
+    const top = viewport.top + parent.clientTop;
+    const left = viewport.left + parent.clientLeft;
+    const offset = (start: number, end: number, size: number) => start < 0 ? start : Math.max(0, Math.min(start, end - size));
+    parent.scrollTop += offset(rect.top - top, rect.bottom - top, parent.clientHeight);
+    parent.scrollLeft += offset(rect.left - left, rect.right - left, parent.clientWidth);
+  }
 }
 
 function restoreIsolation(isolationRoot: HTMLElement | null): void {
@@ -447,8 +468,15 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
     registerDialog(context.token, portal, context.isolationRoot);
     const event = preventableEvent();
     callbacksRef.current.onOpenAutoFocus?.(event);
-    if (!event.defaultPrevented) (focusableElements(content)[0] ?? content).focus({ preventScroll: true });
+    if (!event.defaultPrevented) focusDialogTarget(content, focusableElements(content)[0]);
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => {
+      const active = content.ownerDocument.activeElement;
+      if (active instanceof HTMLElement && content.contains(active)) revealDialogTarget(content, active);
+    });
+    resize?.observe(content);
+    for (const child of content.children) if (child instanceof HTMLElement) resize?.observe(child);
     return () => {
+      resize?.disconnect();
       unregisterDialog(context.token);
       const closeEvent = preventableEvent();
       callbacksRef.current.onCloseAutoFocus?.(closeEvent);
@@ -475,7 +503,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
       callbacksRef.current.onInteractOutside?.(owned);
       if (owned.defaultPrevented) return;
       if (kind === "focus") {
-        (focusableElements(contentRef.current!)[0] ?? contentRef.current)?.focus({ preventScroll: true });
+        if (contentRef.current) focusDialogTarget(contentRef.current, focusableElements(contentRef.current)[0]);
         return;
       }
       dismissedRef.current = true;
@@ -515,10 +543,10 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
       const active = document.activeElement;
       if (event.shiftKey && (active === first || !contentRef.current.contains(active))) {
         event.preventDefault();
-        last.focus({ preventScroll: true });
+        focusDialogTarget(contentRef.current, last);
       } else if (!event.shiftKey && (active === last || !contentRef.current.contains(active))) {
         event.preventDefault();
-        first.focus({ preventScroll: true });
+        focusDialogTarget(contentRef.current, first);
       }
     };
     document.addEventListener("pointerdown", handlePointerDown, true);
@@ -551,7 +579,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
       data-state="open"
       dir={flow.inline === "rtl" ? "rtl" : undefined}
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 top-[50%] left-[50%] z-dialog grid w-full max-h-[calc(100%-2*var(--spacing-double,0.5rem))] min-h-0 overflow-auto overscroll-contain [overflow-wrap:anywhere] max-w-[calc(100%-2*var(--spacing-double,0.5rem))] translate-x-[-50%] translate-y-[-50%] gap-0 border p-0 duration-200 sm:max-w-lg",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 top-[50%] left-[50%] z-dialog grid w-full max-h-[calc(100%-2*round(up,var(--spacing-double,0.5rem),1px))] min-h-0 overflow-auto overscroll-contain [overflow-wrap:anywhere] max-w-[calc(100%-2*round(up,var(--spacing-double,0.5rem),1px))] translate-x-[-50%] translate-y-[-50%] gap-0 p-0 duration-200 sm:max-w-lg",
         context.isolationRoot ? "absolute" : "fixed",
         glassClass,
         className,
@@ -569,7 +597,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
       <SurfaceScope level="dialog" fill="glass">
         {children}
         {showCloseButton && (
-          <DialogClose {...sharedBorderlessBoxProps} className="data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-medium right-4 opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-small">
+          <DialogClose {...sharedBorderlessBoxProps} className="data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-0 end-0 grid min-h-11 min-w-11 place-items-center opacity-70 transition-opacity hover:opacity-100 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-small">
             <CloseIconAlt />
             <span className="sr-only">{closeLabel}</span>
           </DialogClose>

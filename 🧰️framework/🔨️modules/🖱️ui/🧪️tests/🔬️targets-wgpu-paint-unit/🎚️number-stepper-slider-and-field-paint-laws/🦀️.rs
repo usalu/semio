@@ -37,7 +37,7 @@ fn slider(id: &str, unit: Option<&str>) -> UiNode {
 }
 
 #[test]
-fn painting_a_slider_keeps_its_numeric_readout_independent_from_the_external_unit_sibling() {
+fn painting_a_slider_shows_each_value_once_with_its_optional_unit() {
     let (mut plain_tree, plain_root, theme, mut plain_atlas) = setup(&slider("sl", None));
     let plain_draw = paint_retained_node_for_test(&plain_tree, plain_root, &theme, &mut plain_atlas);
 
@@ -46,13 +46,9 @@ fn painting_a_slider_keeps_its_numeric_readout_independent_from_the_external_uni
 
     let plain_glyphs: Vec<_> = plain_draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| (instance.params[2] - KIND_GLYPH).abs() < 0.01).collect();
     let unit_glyphs: Vec<_> = unit_draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| (instance.params[2] - KIND_GLYPH).abs() < 0.01).collect();
-    assert_eq!(plain_glyphs.iter().filter(|glyph| glyph.color == [theme.text_element.r, theme.text_element.g, theme.text_element.b, theme.text_element.a]).count(), 3, "the internal Slider readout stays numeric only");
-    assert_eq!(
-        unit_glyphs.iter().filter(|glyph| glyph.color == [theme2.text_muted.r, theme2.text_muted.g, theme2.text_muted.b, theme2.text_muted.a]).count(),
-        "0.5 mm".chars().count(),
-        "the external sibling advances and paints every formatted scalar, including its separating space"
-    );
-    assert!(unit_glyphs.len() > plain_glyphs.len());
+    assert_eq!(plain_glyphs.len(), "0.5".chars().count());
+    assert_eq!(unit_glyphs.len(), "0.5 mm".chars().count());
+    assert!(unit_glyphs.iter().all(|glyph| glyph.color == [theme2.text_element.r, theme2.text_element.g, theme2.text_element.b, theme2.text_element.a]));
 }
 
 fn compact_tree_slider(unit: Option<&str>) -> UiNode {
@@ -70,16 +66,16 @@ fn compact_tree_slider(unit: Option<&str>) -> UiNode {
 }
 
 #[test]
-fn inline_tree_slider_paints_the_same_external_unit_sibling_and_preserves_its_accepted_width() {
+fn inline_tree_slider_paints_one_readout_at_its_accepted_width() {
     let (mut tree, root, theme, mut atlas) = setup(&compact_tree_slider(Some("mm")));
     let section = tree.explicit_child(root, "slider.section").unwrap();
     let item = tree.explicit_child(section, "slider.item").unwrap();
     let slider = tree.explicit_child(item, "slider.control").unwrap();
     assert!(tree.accepted_inline_suffix_width(slider).unwrap() > 0.0);
     let draw = paint_retained_node_for_test(&tree, slider, &theme, &mut atlas);
-    let unit_glyphs =
-        draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| (instance.params[2] - KIND_GLYPH).abs() < 0.01 && instance.color == [theme.text_muted.r, theme.text_muted.g, theme.text_muted.b, theme.text_muted.a]).count();
-    assert_eq!(unit_glyphs, "0.5 mm".chars().count(), "the inline Tree control paints the same external '0.5 mm' sibling as a standalone Slider");
+    let glyphs = draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| (instance.params[2] - KIND_GLYPH).abs() < 0.01).collect::<Vec<_>>();
+    assert_eq!(glyphs.len(), "0.5 mm".chars().count());
+    assert!(glyphs.iter().all(|glyph| glyph.color == [theme.text_element.r, theme.text_element.g, theme.text_element.b, theme.text_element.a]));
 }
 
 #[test]

@@ -1,0 +1,159 @@
+{
+  "status": "proposed-slice",
+  "sourcePreconditions": {
+    "part2d": "default",
+    "part3d": "default",
+    "variant": null,
+    "grips": [],
+    "compatibility": [],
+    "attributes": [],
+    "authors": [],
+    "representationAttributes": []
+  },
+  "payload": {
+    "schema": "block5d.catalog.v1",
+    "parts": [
+      {
+        "id": "part-a",
+        "name": "Bracket",
+        "label": "Bracket A",
+        "description": "Fixture part",
+        "icon": null,
+        "unit": "mm",
+        "representations": [
+          {
+            "id": "rep-primary",
+            "name": "Primary",
+            "url": "/mesh/🧊️capsule_J.glb",
+            "tags": [
+              "detail"
+            ],
+            "lod": "high",
+            "description": "Primary mesh"
+          },
+          {
+            "id": "rep-alt",
+            "name": "Alternate",
+            "url": "/mesh/🧊️base.glb",
+            "tags": [
+              "preview"
+            ],
+            "lod": "low",
+            "description": "Alternate mesh"
+          }
+        ]
+      }
+    ],
+    "grips": [
+      {
+        "id": "grip-kind-a",
+        "name": "Socket",
+        "label": "Socket A",
+        "color": "#abcdef",
+        "defaultRopeKind": ""
+      },
+      {
+        "id": "grip-kind-b",
+        "name": "Unplaced",
+        "label": "Unplaced B",
+        "color": "#fedcba",
+        "defaultRopeKind": ""
+      }
+    ]
+  },
+  "expected": {
+    "partId": "part-a",
+    "representationIds": [
+      "rep-primary",
+      "rep-alt"
+    ],
+    "gripKindIds": [
+      "grip-kind-a",
+      "grip-kind-b"
+    ],
+    "meshUrls": [
+      "/mesh/🧊️capsule_J.glb",
+      "/mesh/🧊️base.glb"
+    ],
+    "mime": "unknown-not-inferred",
+    "idempotent": true
+  },
+  "unsupportedFullCase": "🧪️block5d-puzzle5d-contract.json",
+  "source": {
+    "schema": "block.5d",
+    "partKind": {
+      "id": "part-a",
+      "name": "Bracket",
+      "label": "Bracket A",
+      "description": "Fixture part",
+      "unit": "mm"
+    },
+    "part2d": {},
+    "part3d": {},
+    "representations": [
+      {
+        "id": "rep-primary",
+        "name": "Primary",
+        "meshUrl": "/mesh/🧊️capsule_J.glb",
+        "tags": [
+          "detail"
+        ],
+        "lod": "high",
+        "description": "Primary mesh",
+        "attributes": []
+      },
+      {
+        "id": "rep-alt",
+        "name": "Alternate",
+        "meshUrl": "/mesh/🧊️base.glb",
+        "tags": [
+          "preview"
+        ],
+        "lod": "low",
+        "description": "Alternate mesh",
+        "attributes": []
+      }
+    ],
+    "gripKinds": [
+      {
+        "id": "grip-kind-a",
+        "name": "Socket",
+        "label": "Socket A",
+        "color": "#abcdef",
+        "defaultRopeKind": ""
+      },
+      {
+        "id": "grip-kind-b",
+        "name": "Unplaced",
+        "label": "Unplaced B",
+        "color": "#fedcba",
+        "defaultRopeKind": ""
+      }
+    ],
+    "grips": [],
+    "compatibility": [],
+    "attributes": [],
+    "authors": [],
+    "camera2d": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    },
+    "camera3d": {
+      "position": [
+        10,
+        -10,
+        6
+      ],
+      "target": [
+        0,
+        0,
+        1
+      ],
+      "zoom": 1
+    },
+    "meta": {
+      "description": ""
+    }
+  }
+}

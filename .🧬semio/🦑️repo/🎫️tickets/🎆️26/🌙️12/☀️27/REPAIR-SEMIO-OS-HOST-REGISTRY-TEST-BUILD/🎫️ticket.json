@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Os Host Registry Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-os-host-registry` (Cargo.toml) no longer compiles its tests check at revision tree-20261227T1200: E0063 missing field `utility_groups` in initializer of `semio_framework::AppDefinition` (🧰️framework/🛍️products/💻️os/🖥️host/🗂️registry/../🧪️tests/🔬️registry-unit/🦀️.rs:22). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course -p semio-framework-course-presence -p semio-framework-course-primitives-tests -p semio-framework-course-tests-runs -p semio-framework-course-tests -p semio-framework-course-tests-support -p semio-framework-course-schema -p semio-framework-server -p semio-framework-server-authority -p semio-framework-server-presence -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 22:14:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "`semio-os-host-registry` (Cargo.toml) no longer compiles its tests check at revision tree-20261227T1200: E0063 missing field `utility_groups` in initializer of `semio_framework::AppDefinition` (🧰️framework/🛍️products/💻️os/🖥️host/🗂️registry/../🧪️tests/🔬️registry-unit/🦀️.rs:22). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course -p semio-framework-course-presence -p semio-framework-course-primitives-tests -p semio-framework-course-tests-runs -p semio-framework-course-tests -p semio-framework-course-tests-support -p semio-framework-course-schema -p semio-framework-server -p semio-framework-server-authority -p semio-framework-server-presence -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

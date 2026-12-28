@@ -58,6 +58,9 @@ export const SHARD_TURN_GUEST_COST_MS = 13;
  * turns cost microseconds cannot park the worker's whole message queue behind one drive. It bounds
  * the DERIVATION, it is not the derivation. */
 export const SHARD_TURN_DRIVE_STEP_CEILING = 512;
+/** ⏳️ The most a drive pumps while a job the guest spawned is outstanding: the host has to step that job, and it cannot
+ * while the drive holds the lane. A guest that computes beside the job loses nothing but a crossing per slice. */
+export const SHARD_TURN_AWAITING_DRIVE_MS = 4;
 
 export type PluginWebMaterializeContext = {
   readonly repoRoot: string;

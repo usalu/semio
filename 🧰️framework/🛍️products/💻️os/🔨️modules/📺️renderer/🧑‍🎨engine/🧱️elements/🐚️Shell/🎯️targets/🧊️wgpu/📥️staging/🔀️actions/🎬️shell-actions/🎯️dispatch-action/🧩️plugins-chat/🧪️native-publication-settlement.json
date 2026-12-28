@@ -1,0 +1,32 @@
+[
+  {
+    "name": "refused commit retains operation and recovery",
+    "committed": false,
+    "selected": [
+      "owner"
+    ],
+    "recovery": "owner",
+    "installRetained": true,
+    "recoveryAfter": "owner"
+  },
+  {
+    "name": "committed selected recovery clears",
+    "committed": true,
+    "selected": [
+      "owner"
+    ],
+    "recovery": "owner",
+    "installRetained": false,
+    "recoveryAfter": null
+  },
+  {
+    "name": "committed unrelated recovery stays",
+    "committed": true,
+    "selected": [
+      "other"
+    ],
+    "recovery": "owner",
+    "installRetained": false,
+    "recoveryAfter": "owner"
+  }
+]

@@ -217,6 +217,13 @@ export class FlowStage {
     this.#request = typeof requestAnimationFrame === "function" ? requestAnimationFrame(run) : (setTimeout(run, 16) as unknown as number);
   }
 
+  /** 📸️ Draws and returns the visible flow layer at the current instant. */
+  captureCanvas(): HTMLCanvasElement {
+    if (this.#disposed) throw new Error("Flow layer is disposed");
+    this.#draw();
+    return this.#overlay.canvas;
+  }
+
   /** 🧹️ Stops the solve and removes the layer. */
   dispose(): void {
     this.#disposed = true;

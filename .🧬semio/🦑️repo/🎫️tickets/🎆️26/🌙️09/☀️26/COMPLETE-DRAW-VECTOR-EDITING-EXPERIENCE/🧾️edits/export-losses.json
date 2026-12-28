@@ -1,0 +1,301 @@
+{
+ "plan": "plan-export-notices.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "eps-export",
+  "export-route"
+ ],
+ "complete": false,
+ "note": "Apply behind the script banded-bands when that runs: edit 3.3 anchors on initialize as it leaves it.",
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs",
+   "find": " pub contiguous:Vec<u8>,\n}",
+   "replace": " pub contiguous:Vec<u8>,\n pub notices:Vec<semio_framework_diagnostic::notice::Notice>,\n}"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs",
+   "find": "pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new()}}",
+   "replace": "pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new(),notices:Vec::new()}}"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🔨️modules/⚠️diagnostic/🧬️retirement/🦀️.rs",
+   "find": "semio_framework_value::artifact_retire_struct!(crate::Diagnostic { code, severity, span, message, expected, scope });",
+   "replace": "semio_framework_value::artifact_retire_struct!(crate::Diagnostic { code, severity, span, message, expected, scope });\nsemio_framework_value::artifact_retire_struct!(crate::notice::NoticeText { en, de });\nsemio_framework_value::artifact_retire_struct!(crate::notice::Notice { code, params, text });",
+   "note": "Notice has no retirement derive; a retained output owner needs it"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📉️losses/🦀️.rs",
+   "find": "//! 📉️ Counts what a conversion edge could not carry and reports one typed warning per kind, shared by every drawing edge.\nuse semio_framework_diagnostic::{Diagnostic,FaultCode,FaultScope,Severity,TextSpan};\nuse std::collections::BTreeMap;\n\n/// 🧾️ Loss tally of one conversion, keyed by a language-neutral kind that becomes the diagnostic code `<prefix>.<kind>`.\npub struct Losses{prefix:&'static str,counts:BTreeMap<&'static str,usize>}\nimpl Losses{\n /// 🆕️ An empty tally whose codes start with `prefix`.\n pub fn new(prefix:&'static str)->Self{Self{prefix,counts:BTreeMap::new()}}\n /// ➕️ Records one dropped or approximated piece of information.\n pub fn add(&mut self,kind:&'static str){self.add_many(kind,1);}\n /// 🔢️ Records `count` occurrences of one kind.\n pub fn add_many(&mut self,kind:&'static str,count:usize){if count>0{*self.counts.entry(kind).or_insert(0)+=count;}}\n /// 📣️ One warning per kind, in kind order.\n pub fn diagnostics(self)->Vec<Diagnostic>{\n  let prefix=self.prefix;\n  self.counts.into_iter().map(|(kind,count)|Diagnostic{code:FaultCode::new(format!(\"{prefix}.{kind}\")),severity:Severity::Warning,span:TextSpan::at(1,1),message:format!(\"{count} × {} not carried over\",kind.replace('-',\" \")),expected:None,scope:FaultScope::default()}).collect()\n }\n}\n",
+   "replace": "//! 📉️ What a finished export could not carry over that the person may not expect: one language-neutral code per kind, counted and said in English and German.\nuse semio_framework_diagnostic::{Diagnostic,FaultScope,Severity,TextSpan,notice::{Notice,NoticeText}};\nuse std::{collections::BTreeMap,ops::Range};\n\n/// 🗣️ One code with its words for one and for several in English and German; `{count}` stands for the number.\npub struct NoticeWords{pub code:&'static str,pub en:[&'static str;2],pub de:[&'static str;2]}\n/// 🧮️ Number of codes an export reports.\npub const EXPORT_NOTICE_CODES:usize=18;\n/// 🧾️ Every code an export reports, in the order they are said: `draw.export.*` form one list, `drawing.notice.*` are sentences.\npub const EXPORT_NOTICES:[NoticeWords;EXPORT_NOTICE_CODES]=[\n NoticeWords{code:\"draw.export.hiddenLayer\",en:[\"{count} hidden layer\",\"{count} hidden layers\"],de:[\"{count} ausgeblendete Ebene\",\"{count} ausgeblendete Ebenen\"]},\n NoticeWords{code:\"draw.export.image\",en:[\"{count} image\",\"{count} images\"],de:[\"{count} Bild\",\"{count} Bilder\"]},\n NoticeWords{code:\"draw.export.gradientOrPatternFill\",en:[\"{count} gradient or pattern fill\",\"{count} gradient or pattern fills\"],de:[\"{count} Verlaufs- oder Musterfüllung\",\"{count} Verlaufs- oder Musterfüllungen\"]},\n NoticeWords{code:\"draw.export.strokeDetail\",en:[\"{count} outline style\",\"{count} outline styles\"],de:[\"{count} Konturstil\",\"{count} Konturstile\"]},\n NoticeWords{code:\"draw.export.opacity\",en:[\"opacity of {count} part\",\"opacity of {count} parts\"],de:[\"Deckkraft von {count} Teil\",\"Deckkraft von {count} Teilen\"]},\n NoticeWords{code:\"draw.export.blendMode\",en:[\"blend mode of {count} part\",\"blend mode of {count} parts\"],de:[\"Mischmodus von {count} Teil\",\"Mischmodus von {count} Teilen\"]},\n NoticeWords{code:\"draw.export.blur\",en:[\"blur or shadow of {count} part\",\"blur or shadow of {count} parts\"],de:[\"Weichzeichnung oder Schatten von {count} Teil\",\"Weichzeichnung oder Schatten von {count} Teilen\"]},\n NoticeWords{code:\"draw.export.colour\",en:[\"exact colour of {count} part\",\"exact colour of {count} parts\"],de:[\"genaue Farbe von {count} Teil\",\"genaue Farbe von {count} Teilen\"]},\n NoticeWords{code:\"drawing.notice.epsRasterised\",en:[\"{count} part was exported as an image because EPS has no transparency.\",\"{count} parts were exported as images because EPS has no transparency.\"],de:[\"{count} Teil wurde als Bild exportiert, weil EPS keine Transparenz kennt.\",\"{count} Teile wurden als Bilder exportiert, weil EPS keine Transparenz kennt.\"]},\n NoticeWords{code:\"drawing.notice.layerRasterised\",en:[\"{count} blurred part was exported as an image.\",\"{count} blurred parts were exported as images.\"],de:[\"{count} weichgezeichneter Teil wurde als Bild exportiert.\",\"{count} weichgezeichnete Teile wurden als Bilder exportiert.\"]},\n NoticeWords{code:\"drawing.notice.textOutlined\",en:[\"{count} text was exported as shapes and can no longer be selected or edited.\",\"{count} texts were exported as shapes and can no longer be selected or edited.\"],de:[\"{count} Text wurde als Form exportiert und lässt sich nicht mehr auswählen oder bearbeiten.\",\"{count} Texte wurden als Formen exportiert und lassen sich nicht mehr auswählen oder bearbeiten.\"]},\n NoticeWords{code:\"drawing.notice.textNeedsFont\",en:[\"{count} text needs its font on the other computer and can look different there.\",\"{count} texts need their fonts on the other computer and can look different there.\"],de:[\"{count} Text braucht seine Schrift auf dem anderen Rechner und kann dort anders aussehen.\",\"{count} Texte brauchen ihre Schriften auf dem anderen Rechner und können dort anders aussehen.\"]},\n NoticeWords{code:\"drawing.notice.imageUnsmoothed\",en:[\"{count} image is not smoothed and can look blocky when enlarged.\",\"{count} images are not smoothed and can look blocky when enlarged.\"],de:[\"{count} Bild wird nicht geglättet und kann vergrößert pixelig wirken.\",\"{count} Bilder werden nicht geglättet und können vergrößert pixelig wirken.\"]},\n NoticeWords{code:\"drawing.notice.patternUnsmoothed\",en:[\"{count} image pattern is not smoothed and can look blocky when enlarged.\",\"{count} image patterns are not smoothed and can look blocky when enlarged.\"],de:[\"{count} Bildmuster wird nicht geglättet und kann vergrößert pixelig wirken.\",\"{count} Bildmuster werden nicht geglättet und können vergrößert pixelig wirken.\"]},\n NoticeWords{code:\"drawing.notice.conicStepped\",en:[\"{count} conic gradient was exported in one-degree steps and can show bands.\",\"{count} conic gradients were exported in one-degree steps and can show bands.\"],de:[\"{count} Kegelverlauf wurde in Schritten von einem Grad exportiert und kann Streifen zeigen.\",\"{count} Kegelverläufe wurden in Schritten von einem Grad exportiert und können Streifen zeigen.\"]},\n NoticeWords{code:\"drawing.notice.rasterReduced\",en:[\"{count} image area was exported at a lower resolution because it is very large.\",\"{count} image areas were exported at a lower resolution because they are very large.\"],de:[\"{count} Bildbereich wurde in geringerer Auflösung exportiert, weil er sehr groß ist.\",\"{count} Bildbereiche wurden in geringerer Auflösung exportiert, weil sie sehr groß sind.\"]},\n NoticeWords{code:\"drawing.notice.transparencyFilled\",en:[\"Transparent areas were filled with white because JPEG has no transparency.\",\"Transparent areas were filled with white because JPEG has no transparency.\"],de:[\"Durchsichtige Bereiche wurden weiß ausgefüllt, weil JPEG keine Transparenz kennt.\",\"Durchsichtige Bereiche wurden weiß ausgefüllt, weil JPEG keine Transparenz kennt.\"]},\n NoticeWords{code:\"drawing.notice.transparencyFlattened\",en:[\"Half-transparent areas became either opaque on white or fully transparent because GIF has no partial transparency.\",\"Half-transparent areas became either opaque on white or fully transparent because GIF has no partial transparency.\"],de:[\"Halbdurchsichtige Bereiche wurden entweder auf Weiß deckend oder ganz durchsichtig, weil GIF keine Teiltransparenz kennt.\",\"Halbdurchsichtige Bereiche wurden entweder auf Weiß deckend oder ganz durchsichtig, weil GIF keine Teiltransparenz kennt.\"]},\n];\nconst LOSS:&str=\"draw.export.\";\n/// 🫧️ What counts as a half-transparent area: a square of `side` × `side` pixels whose alphas all lie in the band. An anti-aliased edge is at most two pixels thick and never fills one.\n#[derive(Clone,Copy,Debug,semio_framework_value::FromValue)]\n#[value(rename_all=\"camelCase\")]\nstruct HalfTransparentArea{minimum_alpha:u8,maximum_alpha:u8,side:u32}\n/// 📜️ The rule both implementations share: the codes each format says (what is inherent in a format is absent) and what a half-transparent area is.\n#[derive(semio_framework_value::FromValue)]\n#[value(rename_all=\"camelCase\")]\nstruct Rule{half_transparent_area:HalfTransparentArea,formats:BTreeMap<String,Vec<String>>}\n/// 🚦️ The shared rule, read once.\nstatic RULE:std::sync::LazyLock<Rule>=std::sync::LazyLock::new(||semio_framework_pack_json::from_json_str(include_str!(\"🧾️rule/🔣️.json\"),semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"the export rule is checked against its schema\"));\n\n/// 🧮️ Counts by code, held without an allocation.\n#[derive(Clone,Copy,Debug,PartialEq,Eq)]\npub struct Tally([u32;EXPORT_NOTICE_CODES]);\nimpl Default for Tally{fn default()->Self{Self([0;EXPORT_NOTICE_CODES])}}\nimpl Tally{\n /// ➕️ Adds `count` to the code `draw.export.<kind>` or `drawing.notice.<kind>` of this kind; an unknown kind is a programming error.\n pub fn add(&mut self,kind:&str,count:u32){\n  let at=EXPORT_NOTICES.iter().position(|row|row.code.rsplit('.').next()==Some(kind));\n  debug_assert!(at.is_some(),\"unknown export notice {kind}\");\n  if let Some(at)=at{self.0[at]=self.0[at].saturating_add(count);}\n }\n /// 🔢️ Every counted code an export of `format` says, with its number, in table order.\n pub fn said<'a>(&'a self,format:&'a str)->impl Iterator<Item=(&'static str,u32)>+'a{\n  EXPORT_NOTICES.iter().zip(self.0).filter(move|(row,count)|*count>0&&RULE.formats.get(format).is_some_and(|codes|codes.iter().any(|code|code.as_str()==row.code))).map(|(row,count)|(row.code,count))\n }\n /// 📣️ One notice per said code, in table order.\n pub fn notices<'a>(&'a self,format:&'a str)->impl Iterator<Item=Notice>+'a{self.said(format).filter_map(|(code,count)|export_notice(code,count))}\n}\n\n/// 🧅️ The facts of one exported layer that decide what a file cannot carry of it.\n#[derive(Clone,Copy,Debug)]\npub struct LayerFacts{pub visible:bool,pub image:bool,pub gradient_or_pattern_fill:bool,pub stroked:bool}\n/// 🎬️ What a resolved scene node shows, as far as writers simplify it; `blur_starts` marks the first node of a blurred scope.\n#[derive(Clone,Copy,Debug)]\npub struct NodeFacts{pub text:bool,pub image:bool,pub conic:u32,pub patterns:u32,pub blur_starts:bool,pub faded:bool,pub blended:bool,pub softened:bool,pub recoloured:bool}\n\n/// 🧅️ Counts one exported layer; a hidden layer is reported alone.\npub fn layer_losses(layer:LayerFacts,tally:&mut Tally){\n if !layer.visible{tally.add(\"hiddenLayer\",1);return;}\n for(applies,kind)in[(layer.image,\"image\"),(layer.gradient_or_pattern_fill,\"gradientOrPatternFill\"),(layer.stroked,\"strokeDetail\")]{if applies{tally.add(kind,1);}}\n}\n\n/// 🔍️ Counts what a writer may simplify of one visible scene node.\npub fn node_notices(node:NodeFacts,tally:&mut Tally){\n for(count,kind)in[(u32::from(node.text),\"textOutlined\"),(u32::from(node.text),\"textNeedsFont\"),(u32::from(node.image),\"imageUnsmoothed\"),(node.patterns,\"patternUnsmoothed\"),(node.conic,\"conicStepped\"),(u32::from(node.blur_starts),\"layerRasterised\"),(u32::from(node.faded),\"opacity\"),(u32::from(node.blended),\"blendMode\"),(u32::from(node.softened),\"blur\"),(u32::from(node.recoloured),\"colour\")]{tally.add(kind,count);}\n}\n\n/// 🫥️ The notice kind an export of this format earns for a straight-alpha RGBA image `width` pixels wide; `transparent: false` was painted white by choice and earns none.\n/// `corners` are the pixel indices to look at, so a caller can scan in chunks: JPEG asks for one pixel that is not opaque, GIF for a half-transparent area whose top left pixel is one of them.\npub fn alpha_notice(format:&str,transparent:bool,pixels:&[u8],width:usize,mut corners:Range<usize>)->Option<&'static str>{\n if !transparent{return None;}\n let alpha=|at:usize|pixels.get(at*4+3).copied();\n match format{\n  \"jpg\"=>corners.any(|at|alpha(at).is_some_and(|alpha|alpha<255)).then_some(\"transparencyFilled\"),\n  \"gif\"=>{let HalfTransparentArea{minimum_alpha,maximum_alpha,side}=RULE.half_transparent_area;let side=side as usize;corners.any(|at|at%width+side<=width&&(0..side).all(|row|(0..side).all(|column|alpha(at+row*width+column).is_some_and(|alpha|(minimum_alpha..=maximum_alpha).contains(&alpha))))).then_some(\"transparencyFlattened\")},\n  _=>None,\n }\n}\n\n/// 🔤️ The counts in words: the losses as one list, then each writer notice as its own sentence; none when nothing is counted.\nfn said(counts:&[(&str,u32)])->Option<NoticeText>{\n let words=|german:usize|{\n  let(mut list,mut sentences)=(Vec::new(),Vec::new());\n  for row in &EXPORT_NOTICES{\n   let count=counts.iter().filter(|(code,_)|*code==row.code).fold(0u32,|sum,(_,count)|sum.saturating_add(*count));\n   if count==0{continue;}\n   let counted=[row.en,row.de][german][usize::from(count!=1)].replace(\"{count}\",&count.to_string());\n   if row.code.starts_with(LOSS){list.push(counted);}else{sentences.push(counted);}\n  }\n  if !list.is_empty(){sentences.insert(0,[\"Not carried over: {list}.\",\"Nicht übernommen: {list}.\"][german].replace(\"{list}\",&list.join(\", \")));}\n  sentences.join(\" \")\n };\n let en=words(0);\n (!en.is_empty()).then(||NoticeText{en,de:words(1)})\n}\n\n/// 📣️ The notice of one code and its number, the number as its `count` parameter; none for zero or a code no export reports.\npub fn export_notice(code:&str,count:u32)->Option<Notice>{said(&[(code,count)]).map(|text|Notice::new(code,&[(\"count\",count.to_string())],text.en,text.de))}\n\n/// 🧵️ Joins the notices of one export into one message in both languages.\npub fn export_sentence(notices:&[Notice])->Option<NoticeText>{\n let counts:Vec<(&str,u32)>=notices.iter().filter_map(|notice|Some((notice.code.0.as_str(),notice.params.0.iter().find(|(name,_)|name==\"count\")?.1.parse().ok()?))).collect();\n said(&counts)\n}\n\n/// ⚠️ One warning per notice for the io route, whose message carries both languages because no view names one.\npub fn export_diagnostics(notices:&[Notice])->Vec<Diagnostic>{\n notices.iter().map(|notice|Diagnostic{code:notice.code.clone(),severity:Severity::Warning,span:TextSpan::at(1,1),message:format!(\"{}\\n{}\",notice.text.en,notice.text.de),expected:None,scope:FaultScope::default()}).collect()\n}\n\n#[cfg(test)]\n#[path=\"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n",
+   "note": "the whole file: replaces the English-only tally"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_io::losses::Losses;",
+   "replace": "use semio_s_artifact_draw_drawing_io::losses::{alpha_notice,export_diagnostics,layer_losses,node_notices,LayerFacts,NodeFacts,Tally};"
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "/// 📉️ What one file format cannot carry of this document, one kind per diagnostic.\nfn file_export_losses(document:&DrawingSnapshot,format:&str)->Losses{\n use semio_s_artifact_draw_drawing_model::{layer_base,DrawingLayerNode,FillStyle};\n let mut losses=Losses::new(\"draw.export\");\n let flat_cad=matches!(format,\"dxf\"|\"dwg\");\n if matches!(format,\"png\"|\"jpg\"|\"webp\"|\"gif\"){losses.add(\"vector-geometry-rasterized\");}\n if matches!(format,\"png\"|\"jpg\"|\"webp\"|\"gif\"|\"txt\"|\"dxf\"|\"dwg\"|\"eps\"){losses.add(\"document-identity\");}\n let mut pending:Vec<&DrawingLayerNode>=document.layers.iter().collect();\n while let Some(node)=pending.pop(){\n  let base=layer_base(node);\n  if !base.visible{losses.add(\"hidden-layer\");continue;}\n  if base.locked{losses.add(\"lock-state\");}\n  if format!=\"svg\"{losses.add(\"layer-structure\");}\n  let text=matches!(node,DrawingLayerNode::Text(_));\n  if format==\"txt\"&&!text&&!matches!(node,DrawingLayerNode::Group(_)){losses.add(\"non-text-content\");}\n  if format==\"txt\"&&text{losses.add(\"text-styling\");}\n  if matches!(node,DrawingLayerNode::Shape(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_)){losses.add(\"parametric-geometry\");}\n  if flat_cad{\n   if matches!(node,DrawingLayerNode::Image(_)){losses.add(\"image\");}\n   if matches!(base.attributes.fill,Some(FillStyle::LinearGradient{..}|FillStyle::RadialGradient{..}|FillStyle::ConicGradient{..}|FillStyle::Pattern{..})){losses.add(\"gradient-or-pattern-fill\");}\n   if base.attributes.stroke.is_some(){losses.add(\"stroke-detail\");}\n  }\n  if let DrawingLayerNode::Group(group)=node{pending.extend(group.children.iter());}\n }\n losses\n}\n",
+   "replace": "/// 📉️ Counts what the exported layers hold that a file may leave out: all of them, or the selected ones with their descendants.\nfn file_export_losses(document:&DrawingSnapshot,selection:&[String])->Tally{\n use semio_s_artifact_draw_drawing_model::{layer_base,DrawingLayerNode,FillStyle};\n let mut tally=Tally::default();\n let mut pending:Vec<(&DrawingLayerNode,bool)>=document.layers.iter().map(|node|(node,selection.is_empty())).collect();\n while let Some((node,inherited))=pending.pop(){\n  let base=layer_base(node);\n  let chosen=inherited||selection.iter().any(|id|base.id.to_string_owner()==*id);\n  if chosen{\n   let gradient_or_pattern_fill=matches!(base.attributes.fill,Some(FillStyle::LinearGradient{..}|FillStyle::RadialGradient{..}|FillStyle::ConicGradient{..}|FillStyle::Pattern{..}));\n   layer_losses(LayerFacts{visible:base.visible,image:matches!(node,DrawingLayerNode::Image(_)),gradient_or_pattern_fill,stroked:base.attributes.stroke.is_some()},&mut tally);\n  }\n  if let DrawingLayerNode::Group(group)=node{if base.visible{pending.extend(group.children.iter().map(|child|(child,chosen)));}}\n }\n tally\n}\n/// 📢️ Attaches what an export of this format says to the output it hands over.\nfn report(raw:&mut OwnedSerializerOutput,format:&str,tally:&Tally){raw.notices.extend(tally.notices(format));}\n/// 🎨️ Whether the CAD colour palette holds this colour exactly.\nfn cad_colour(color:[f64;4])->bool{\n let wanted=[color[0],color[1],color[2]].map(|channel|(channel*255.0).round());\n (1..=255u8).any(|index|semio_s_artifact_stdio_semio_drawing::schema::geometry::aci_rgb(index)==wanted)\n}\n/// 🔍️ Counts what a writer may simplify of the resolved scene.\nfn report_scene(raw:&mut OwnedSerializerOutput,format:&str,plan:&DocumentScenePlan){\n use semio_s_artifact_draw_drawing_model::FillStyle;\n let(mut tally,mut blurred)=(Tally::default(),None);\n for node in plan.nodes.iter().filter(|node|node.visible&&!matches!(node.content,DocumentSceneContent::Group{..})){\n  let scope=node.groups.iter().find(|group|group.effect.is_some_and(|effect|effect.blur>0.0||effect.shadow.is_some_and(|shadow|shadow.blur>0.0))).map(|group|group.id.as_str());\n  let(fill,stroke)=match &node.content{DocumentSceneContent::Path{fill,stroke,..}|DocumentSceneContent::Glyphs{fill,stroke,..}=>(fill.as_ref(),stroke.as_ref()),_=>(None,None)};\n  let paints=[fill,stroke.and_then(|stroke|stroke.paint.as_ref())];\n  let colours=[match fill{Some(FillStyle::Solid{color})=>Some(*color),_=>None},stroke.and_then(|stroke|match &stroke.paint{None=>Some(stroke.color),Some(FillStyle::Solid{color})=>Some(*color),Some(_)=>None})];\n  let shown=||colours.iter().flatten().filter(|color|color[3]>0.0);\n  let count=|wanted:fn(&FillStyle)->bool|paints.iter().flatten().filter(|paint|wanted(paint)).count()as u32;\n  let faded=node.opacity<1.0||node.groups.iter().any(|group|group.opacity<1.0)||shown().any(|color|color[3]<1.0);\n  let blended=std::iter::once(&node.blend_mode).chain(node.groups.iter().map(|group|&group.blend_mode)).any(|mode|mode!=\"normal\"&&!mode.starts_with(\"mask\"));\n  let softened=node.groups.iter().any(|group|group.effect.is_some_and(|effect|effect.blur>0.0||effect.shadow.is_some()));\n  node_notices(NodeFacts{text:matches!(node.content,DocumentSceneContent::Glyphs{..}),image:matches!(node.content,DocumentSceneContent::Image{..}),conic:count(|paint|matches!(paint,FillStyle::ConicGradient{..})),patterns:count(|paint|matches!(paint,FillStyle::Pattern{..})),blur_starts:scope.is_some()&&scope!=blurred,faded,blended,softened,recoloured:shown().any(|color|!cad_colour(*color))},&mut tally);\n  blurred=scope;\n }\n report(raw,format,&tally);\n}\n#[cfg(test)]\n#[path=\"../../📉️losses/🧪️tests/🎬️scene/🦀️.rs\"]\nmod scene_notice_tests;\n"
+  },
+  {
+   "id": "3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "return Err(Fault::from(\"drawing.export.format\"));}let canvas=",
+   "replace": "return Err(Fault::from(\"drawing.export.format\"));}let tally=file_export_losses(self.document().ok_or_else(held)?,&self.output.original().ok_or_else(held)?.selection);report(self.output.original_mut().ok_or_else(held)?.raw.as_mut().ok_or_else(held)?,self.options.format,&tally);let canvas="
+  },
+  {
+   "id": "3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "}else if let Some(view_box)=self.view_box{if !self.transparent{backdrop(&mut plan,view_box);}",
+   "replace": "}else if let Some(view_box)=self.view_box{report_scene(owners.raw.as_mut().ok_or_else(held)?,self.options.format,&plan);if !self.transparent{backdrop(&mut plan,view_box);}"
+  },
+  {
+   "id": "3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "(y2-y1).max(1.0)];if !self.transparent{backdrop(&mut plan,view_box);}",
+   "replace": "(y2-y1).max(1.0)];report_scene(owners.raw.as_mut().ok_or_else(held)?,self.options.format,&plan);if !self.transparent{backdrop(&mut plan,view_box);}"
+  },
+  {
+   "id": "3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "owners.eps_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();",
+   "replace": "owners.eps_close=Some(close);let raw=owners.raw.as_mut().unwrap();raw.pages=pages.unwrap();let mut tally=Tally::default();tally.add(\"epsRasterised\",progress.rasterised as u32);tally.add(\"rasterReduced\",progress.reduced as u32);report(raw,\"eps\",&tally);"
+  },
+  {
+   "id": "3.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();",
+   "replace": "owners.pdf_close=Some(close);let raw=owners.raw.as_mut().unwrap();raw.pages=pages.unwrap();let mut tally=Tally::default();tally.add(\"rasterReduced\",progress.reduced as u32);report(raw,\"pdf\",&tally);"
+  },
+  {
+   "id": "3.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": " let bytes=output.as_ref().map(|output|",
+   "replace": " let notices=output.as_ref().map(|output|output.notices.clone()).unwrap_or_default();\n let bytes=output.as_ref().map(|output|"
+  },
+  {
+   "id": "3.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "diagnostics:file_export_losses(document,format).diagnostics()",
+   "replace": "diagnostics:export_diagnostics(&notices)"
+  },
+  {
+   "id": "4.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "pub rasterised: usize, pub done: bool }",
+   "replace": "pub rasterised: usize, pub reduced: usize, pub done: bool }"
+  },
+  {
+   "id": "4.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "cancelled: bool, rasterised: usize,",
+   "replace": "cancelled: bool, rasterised: usize, reduced: usize,"
+  },
+  {
+   "id": "4.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "rasterised: 0, node: 0",
+   "replace": "rasterised: 0, reduced: 0, node: 0"
+  },
+  {
+   "id": "4.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "rasterised: self.rasterised, done: self.done() } }",
+   "replace": "rasterised: self.rasterised, reduced: self.reduced, done: self.done() } }"
+  },
+  {
+   "id": "4.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "self.rasterised = self.owners.flattened.iter().filter(|record| !record.empty).count();",
+   "replace": "self.rasterised = self.owners.flattened.iter().filter(|record| !record.empty).count(); self.reduced = self.owners.flattened.iter().filter(|record| !record.empty && record.scale < EPS_RASTER_RESOLUTION).count();"
+  },
+  {
+   "id": "5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "pub work:u64,pub done:bool}",
+   "replace": "pub work:u64,pub reduced:usize,pub done:bool}"
+  },
+  {
+   "id": "5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "pub struct PdfWriteJob{owners:Owners,",
+   "replace": "pub struct PdfWriteJob{reduced:usize,owners:Owners,"
+  },
+  {
+   "id": "5.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "Self{owners:Owners{plan,objects",
+   "replace": "Self{reduced:0,owners:Owners{plan,objects"
+  },
+  {
+   "id": "5.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "work: self.work, done: self.done() }",
+   "replace": "work: self.work, reduced: self.reduced, done: self.done() }"
+  },
+  {
+   "id": "5.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "let k=PDF_EFFECT_RESOLUTION.min((MAX_EFFECT_PIXELS/((right-left)*(bottom-top))).sqrt());",
+   "replace": "let k=PDF_EFFECT_RESOLUTION.min((MAX_EFFECT_PIXELS/((right-left)*(bottom-top))).sqrt());\n     if k<PDF_EFFECT_RESOLUTION{self.reduced+=1;}"
+  },
+  {
+   "id": "6.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;",
+   "replace": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_io::losses::export_sentence;\nuse semio_plugin::Notice;\nuse semio_ui_locale::{Locale, LocalizedLabel, Terminology};"
+  },
+  {
+   "id": "6.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "struct DownloadOwners{clipboard:Vec<u8>,",
+   "replace": "struct DownloadOwners{notices:Vec<Notice>,clipboard:Vec<u8>,"
+  },
+  {
+   "id": "6.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "name:String::new(),archive:None,staging:Vec::new(),page:Vec::new()})",
+   "replace": "name:String::new(),archive:None,staging:Vec::new(),page:Vec::new(),notices:Vec::new()})"
+  },
+  {
+   "id": "6.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "self.download.original_mut().unwrap().raw = Some(handoff.output);",
+   "replace": "let mut output = handoff.output;\n  let owners = self.download.original_mut().unwrap();\n  for notice in output.notices.drain(..) {\n   if !owners.notices.iter().any(|held| held.code == notice.code) { owners.notices.push(notice); }\n  }\n  owners.raw = Some(output);",
+   "note": "every run of a bundle reads the same document, so a code is said once"
+  },
+  {
+   "id": "6.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), Some(encoding), owners.chunks.take().unwrap())?;",
+   "replace": "let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), Some(encoding), owners.chunks.take().unwrap())?;\n            let message = said(&owners.notices, view_language(input.context.and_then(|context| context.view_state.as_ref())));\n            let retained_capacity_bytes = retained_capacity_bytes + message.as_ref().map_or(0, |message| message.capacity() + size_of::<String>());\n            let download = download.with_notices(message.into_iter().collect())?;"
+  },
+  {
+   "id": "6.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn download_demands() -> RetirementDemand {\n  RetirementDemand { copy_bytes: size_of::<ArtifactDownloadOutput>() + ENCODING.len(), capacity_bytes: ENCODING.len(), depth: 1, ..Default::default() }\n }",
+   "replace": " /// 📏️ The most bytes the one message of this export can take; nothing when there is nothing to say.\n fn notice_bytes(&self) -> usize {\n  self.download.original().map_or(0, |owners| owners.notices.iter().map(|notice| notice.text.en.len() + notice.text.de.len() + 2).sum::<usize>())\n }\n fn download_demands(&self) -> RetirementDemand {\n  let notice = match self.notice_bytes() { 0 => 0, bytes => bytes + size_of::<String>() };\n  RetirementDemand { copy_bytes: size_of::<ArtifactDownloadOutput>() + ENCODING.len() + notice, capacity_bytes: ENCODING.len() + notice, depth: 1, ..Default::default() }\n }"
+  },
+  {
+   "id": "6.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn clipboard_publication_demands() -> RetirementDemand {\n  let bytes = size_of::<semio_plugin::Effect>() + 256;",
+   "replace": " fn clipboard_publication_demands(&self) -> RetirementDemand {\n  let notice = match self.notice_bytes() { 0 => 0, bytes => bytes + size_of::<semio_plugin::Effect>() };\n  let bytes = size_of::<semio_plugin::Effect>() + 256 + notice;"
+  },
+  {
+   "id": "6.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, cx: &mut StepContext<'_>)",
+   "replace": "fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, view: Option<(Locale, Terminology)>, cx: &mut StepContext<'_>)"
+  },
+  {
+   "id": "6.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  let demand = Self::clipboard_publication_demands();",
+   "replace": "  let demand = self.clipboard_publication_demands();"
+  },
+  {
+   "id": "6.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });",
+   "replace": "  let message = self.download.original().and_then(|owners| said(&owners.notices, view));\n  emit.effects.reserve_exact(1 + usize::from(message.is_some()));\n  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });\n  let mut said_bytes = 0;\n  if let Some(message) = message {\n   said_bytes = message.len();\n   retained_capacity_bytes += message.capacity();\n   emit.effects.push(semio_plugin::Effect::Notify { message });\n  }"
+  },
+  {
+   "id": "6.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "copied_bytes: size_of::<semio_plugin::Effect>(), retained_capacity_bytes: retained_capacity_bytes.min(demand.capacity_bytes)",
+   "replace": "copied_bytes: emit.effects.len() * size_of::<semio_plugin::Effect>() + said_bytes, retained_capacity_bytes: retained_capacity_bytes.min(demand.capacity_bytes)"
+  },
+  {
+   "id": "6.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "\"publish\" if self.clipboard => Ok(Self::clipboard_publication_demands()),\n   \"publish\" => Ok(Self::download_demands()),",
+   "replace": "\"publish\" if self.clipboard => Ok(self.clipboard_publication_demands()),\n   \"publish\" => Ok(self.download_demands()),"
+  },
+  {
+   "id": "6.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "return self.publish_clipboard(&payload.format, cx); }",
+   "replace": "return self.publish_clipboard(&payload.format, view_language(input.context.and_then(|context| context.view_state.as_ref())), cx); }"
+  },
+  {
+   "id": "6.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "let demand = Self::download_demands();",
+   "replace": "let demand = self.download_demands();"
+  },
+  {
+   "id": "6.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "encoding.try_reserve_exact(demand.capacity_bytes)",
+   "replace": "encoding.try_reserve_exact(ENCODING.len())"
+  },
+  {
+   "id": "6.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;",
+   "replace": "const PAGE_INPUT:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;\n/// 🗣️ The one message of an export in the view's language; without a view both languages are said, none is assumed.\nfn said(notices: &[Notice], view: Option<(Locale, Terminology)>) -> Option<String> {\n export_sentence(notices).map(|text| match view {\n  Some((locale, terminology)) => LocalizedLabel::native(&text.en, &text.de).resolve(terminology, locale).to_owned(),\n  None => [text.en, text.de].join(\"\\n\"),\n })\n}\n/// 👁️ The language a command's view asks for.\nfn view_language(view: Option<&impl std::ops::Deref<Target = semio_plugin::ViewModel>>) -> Option<(Locale, Terminology)> {\n view.map(|view| (view.locale, view.terminology))\n}"
+  },
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "LocalizedLabel::native(\"Transparent Background (PNG, SVG, PDF)\",\"Transparenter Hintergrund (PNG, SVG, PDF)\")",
+   "replace": "LocalizedLabel::native(\"Transparent Background (PNG, WebP, GIF, SVG, PDF, EPS)\",\"Transparenter Hintergrund (PNG, WebP, GIF, SVG, PDF, EPS)\")"
+  },
+  {
+   "id": "8.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "/// 🧾️ Checks the persisted Pack snapshots captured by the isolated MCP Draw journey.",
+   "replace": "#[path=\"📢️export-notices/🦀️.rs\"]\nmod export_notices;\n\n/// 🧾️ Checks the persisted Pack snapshots captured by the isolated MCP Draw journey."
+  },
+  {
+   "id": "8.2",
+   "file": "🧰️framework/🔨️modules/⚠️diagnostic/🦀️.rs",
+   "find": "#[path=\"🧪️tests/🛬️receiving/🦀️.rs\"]\nmod native_receiving_tests;",
+   "replace": "#[path=\"🧪️tests/🛬️receiving/🦀️.rs\"]\nmod native_receiving_tests;\n\n#[cfg(test)]\n#[path=\"🧪️tests/📣️notice-retirement/🦀️.rs\"]\nmod notice_retirement_tests;"
+  },
+  {
+   "id": "3.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "else if matches!(self.options.format,\"dxf\"|\"dwg\"){owners.plan=Some(plan);",
+   "replace": "else if matches!(self.options.format,\"dxf\"|\"dwg\"){report_scene(owners.raw.as_mut().ok_or_else(held)?,self.options.format,&plan);owners.plan=Some(plan);",
+   "note": "the CAD route never reached report_scene"
+  },
+  {
+   "id": "3.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"background\"=>{if !self.transparent&&self.pixel<owners.image.as_ref().unwrap().pixels.len(){",
+   "replace": "\"background\"=>{if self.transparent&&matches!(self.options.format,\"jpg\"|\"gif\")&&self.pixel<owners.image.as_ref().unwrap().pixels.len()&&owners.raw.as_ref().ok_or_else(held)?.notices.iter().all(|notice|!notice.code.0.starts_with(\"drawing.notice.transparency\")){let image=owners.image.as_ref().unwrap();let start=self.pixel/4;let end=(image.pixels.len()/4).min(start+4096);if let Some(kind)=alpha_notice(self.options.format,self.transparent,&image.pixels,image.width as usize,start..end){let mut tally=Tally::default();tally.add(kind,1);report(owners.raw.as_mut().ok_or_else(held)?,self.options.format,&tally);}self.pixel=end*4;cx.consume_fuel(1);continue;}if !self.transparent&&self.pixel<owners.image.as_ref().unwrap().pixels.len(){",
+   "note": "JPEG has no alpha and GIF only all or nothing: one notice for what the encoder flattens; a white background the person asked for says nothing"
+  },
+  {
+   "id": "9.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️testkit/🦀️.rs",
+   "find": "pub fn advance_output(work: &mut Work, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n    work.advance_output(cx)\n}",
+   "replace": "pub fn advance_output(work: &mut Work, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n    work.advance_output(cx)\n}\n\n/// 📋️ A work at the clipboard publication whose export counted one notice, so it publishes two effects.\npub fn work_publishing_clipboard(bytes: &[u8]) -> Work {\n    let mut work = Work::new(|_|None);\n    let owners = work.download.original_mut().unwrap();\n    owners.clipboard = bytes.to_vec();\n    owners.notices = semio_s_artifact_draw_drawing_io::losses::export_notice(\"draw.export.hiddenLayer\", 1).into_iter().collect();\n    work.clipboard = true;\n    work.phase = \"publish\";\n    work\n}\n\npub fn clipboard_publication_demands(work: &Work) -> RetirementDemand {\n    work.clipboard_publication_demands()\n}\n\npub fn clipboard_bytes(work: &Work) -> Option<&[u8]> {\n    work.download.original().map(|owners| owners.clipboard.as_slice())\n}\n\npub fn publish_clipboard<A: ArtifactApp>(work: &mut Work, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {\n    work.publish_clipboard(\"svg\", None, cx)\n}"
+  },
+  {
+   "id": "9.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn original_export_worker_batches_within_its_host_work_grant() {",
+   "replace": "#[test]\nfn a_clipboard_publication_of_two_effects_waits_on_every_denied_grant() {\n    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 128 };\n    let mut caller = OriginalJobFixtureCaller::admit(OperationId(0x4452455b), Generation(1), stock, || Some(0), u64::MAX, 1 << 24);\n    let mut work = testkit::work_publishing_clipboard(b\"<svg/>\");\n    let demand = testkit::clipboard_publication_demands(&work);\n    let exact = grant(demand);\n    assert!(demand.copy_bytes > 0 && demand.capacity_bytes > 0 && demand.release_bytes == 0 && demand.depth > 0);\n    for denied in [\n        RetainedCloneGrant { maximum_items: 0, ..exact },\n        RetainedCloneGrant { maximum_copy_bytes: exact.maximum_copy_bytes - 1, ..exact },\n        RetainedCloneGrant { maximum_capacity_bytes: exact.maximum_capacity_bytes - 1, ..exact },\n        RetainedCloneGrant { maximum_depth: exact.maximum_depth - 1, ..exact },\n    ] {\n        caller.turn(exact, |cx| cx.with_retained_loan(denied, |cx| {\n            let before = (cx.fuel_remaining(), cx.retained_progress());\n            let (step, heap) = observe(|| testkit::publish_clipboard::<App>(&mut work, cx));\n            assert!(matches!(step?, ArtifactCommandWorkStep::Pending { .. }));\n            assert_eq!((cx.fuel_remaining(), cx.retained_progress()), before);\n            assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));\n            Ok(())\n        })).unwrap();\n        assert_eq!(testkit::clipboard_bytes(&work), Some(&b\"<svg/>\"[..]));\n    }\n    caller.turn(exact, |cx| {\n        let ArtifactCommandWorkStep::Complete(emit) = testkit::publish_clipboard::<App>(&mut work, cx)? else { panic!(\"an exact grant publishes\") };\n        assert!(matches!(emit.effects.as_slice(), [semio_plugin::Effect::ClipboardWrite { .. }, semio_plugin::Effect::Notify { .. }]));\n        Ok(())\n    }).unwrap();\n    begin_close(&mut work);\n    for _ in 0..100 {\n        if terminal_is_empty(&work) { break; }\n        let selected = grant(work.close_demands(4096).unwrap());\n        caller.turn(selected, |cx| cx.with_original_retirement(|cx| close_step(&mut work, cx))).unwrap();\n    }\n    assert!(terminal_is_empty(&work));\n    caller.retire_exact();\n}\n\n#[test]\nfn original_export_worker_batches_within_its_host_work_grant() {"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Needs ArtifactDownloadOutput.with_notices and export_inline in the tree (commit 142d9e7); check before applying.",
+  "export/🦀️.rs mounts 🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🖊️drawing/🦀️.rs, which is neither in the tree nor in HEAD: the CAD projection cannot be read, so DXF/DWG counts are decided on the scene plan and the export crate does not compile without that file.",
+  "Nothing was compiled; no Rust test was run. Unverified: retirement impls of Notice, exact-receipt and size laws around OwnedSerializerOutput, PdfWriteJob and EpsWriteJob, the clipboard grant test.",
+  "The command test expects the JPEG notice for the boot drawing (it assumes transparent pixels there) and has no DXF/DWG rows (their counts depend on the boot drawing's colours and were not derived)."
+ ]
+}

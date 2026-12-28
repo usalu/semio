@@ -1,0 +1,2 @@
+/** 📏️ Paper sizes and weights of the flow marks in millimetres, plus the bins and shell weights used to draw them. */
+export const FLOW_STYLE = { streamMinMm: 0.09, streamMaxMm: 0.3, headLengthMm: 1.1, headWidthMm: 0.75, tracerMm: 0.26, tracerHeadMm: 0.24, vapourLineMm: 0.3, vapourDashMm: [0.01, 0.75], pathMm: 0.12, trailBands: 4, puffMinMm: 0.3, puffMaxMm: 14, vapourThresholdGKg: 0.3, fogThresholdGKg: 0.02, bins: 9, puffShells: [[1, 0.3], [0.72, 0.35], [0.42, 0.35]] } as const;

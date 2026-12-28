@@ -45,6 +45,7 @@ export function historyNotice(code: string): Readonly<{ en: string; de: string }
 /** 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
  * `mutation.*`, design §20.12), mirrored from Rust `FRAMEWORK_FAULT_NOTICE_LABELS`; told with the fault's own severity. */
 export const FRAMEWORK_FAULT_NOTICE_LABELS = [
+  { code: "document.archive-full", en: "This document is full: saved, it could not be opened again. This change was not made; deleting layers, undo, saving and exporting still work.", de: "Dieses Dokument ist voll: gespeichert ließe es sich nicht mehr öffnen. Diese Änderung wurde nicht vorgenommen; Ebenen löschen, Rückgängig, Speichern und Exportieren gehen weiterhin." },
   { code: "app.command.unsupported", en: "This action is not available here.", de: "Diese Aktion ist hier nicht verfügbar." },
   { code: "app.command.invalid", en: "This action is not valid.", de: "Diese Aktion ist ungültig." },
   { code: "app.command.invalid-args", en: "The action's input is not valid.", de: "Die Eingabe der Aktion ist ungültig." },
@@ -131,6 +132,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "interactive-job.task-resume-delivery", en: "The result of a background task could not be applied.", de: "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden." },
   { code: "interactive-job.admission-capacity", en: "Too many operations are running at once — try again in a moment.", de: "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen." },
   { code: "interactive-job.publication-stalled", en: "The result of an operation could not be shown in time — try again.", de: "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen." },
+  { code: "interactive-job.partially-applied", en: "Only part of this action was applied because the document changed — check the result.", de: "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen." },
   { code: "interactive-job.stale", en: "The document changed while this action was being applied — try again.", de: "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen." },
   { code: "interactive-job.media-output-limit", en: "The exported file is too large.", de: "Die exportierte Datei ist zu groß." },
   { code: "artifact-envelope.ingress-saturated", en: "Too many documents are being processed at once — try again in a moment.", de: "Es werden zu viele Dokumente gleichzeitig verarbeitet — gleich erneut versuchen." },
@@ -171,6 +173,9 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "clipboard.paste.incompatible", en: "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", de: "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App." },
   { code: "clipboard.paste.unreadable", en: "The clipboard content could not be read as a paste here. Copy it again.", de: "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut." },
   { code: "plugin.command-wire-exceeds-maximum", en: "This is too large to send as one request. Work on fewer items at once or use a smaller file.", de: "Das ist zu groß für eine einzelne Anfrage. Bearbeite weniger Elemente auf einmal oder wähle eine kleinere Datei." },
+  { code: "app.history.nothing-to-undo", en: "There is nothing of yours to undo.", de: "Es gibt nichts Eigenes rückgängig zu machen." },
+  { code: "app.history.nothing-to-redo", en: "There is nothing of yours to redo.", de: "Es gibt nichts Eigenes zu wiederholen." },
+  { code: "app.history.foreign-step", en: "Someone else made this step, and only they can undo or redo it.", de: "Diesen Schritt hat jemand anderes gemacht; nur diese Person kann ihn rückgängig machen oder wiederholen." },
 ] as const;
 
 /** 🪧️ The `{en, de}` notice of a framework-namespace refusal `code`; `undefined` for any other code. */

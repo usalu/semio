@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "name": "unchanged",
+      "id": "17",
+      "displayedRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "currentRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "rows": [
+        {
+          "id": "17",
+          "name": "Old"
+        },
+        {
+          "id": "8",
+          "name": "Other"
+        }
+      ],
+      "displayedName": "Old",
+      "proposed": "Edited",
+      "expectedRow": 0,
+      "fenceAdmits": true
+    },
+    {
+      "name": "reordered",
+      "id": "17",
+      "displayedRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "currentRevision": "2222222222222222222222222222222222222222222222222222222222222222",
+      "rows": [
+        {
+          "id": "8",
+          "name": "Other"
+        },
+        {
+          "id": "17",
+          "name": "Old"
+        }
+      ],
+      "displayedName": "Old",
+      "proposed": "Edited",
+      "expectedRow": 1,
+      "fenceAdmits": false
+    },
+    {
+      "name": "stale-same-target",
+      "id": "17",
+      "displayedRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "currentRevision": "2222222222222222222222222222222222222222222222222222222222222222",
+      "rows": [
+        {
+          "id": "17",
+          "name": "Remote"
+        },
+        {
+          "id": "8",
+          "name": "Other"
+        }
+      ],
+      "displayedName": "Old",
+      "proposed": "Edited",
+      "expectedRow": 0,
+      "fenceAdmits": false
+    },
+    {
+      "name": "different-full-revision-same-prefix",
+      "id": "17",
+      "displayedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "currentRevision": "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "rows": [
+        {
+          "id": "17",
+          "name": "Remote"
+        }
+      ],
+      "displayedName": "Old",
+      "proposed": "Edited",
+      "expectedRow": 0,
+      "fenceAdmits": false
+    },
+    {
+      "name": "target-removed",
+      "id": "17",
+      "displayedRevision": "1111111111111111111111111111111111111111111111111111111111111111",
+      "currentRevision": "2222222222222222222222222222222222222222222222222222222222222222",
+      "rows": [
+        {
+          "id": "8",
+          "name": "Other"
+        }
+      ],
+      "displayedName": "Old",
+      "proposed": "Edited",
+      "expectedRow": null,
+      "fenceAdmits": false
+    }
+  ]
+}

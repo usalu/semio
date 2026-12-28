@@ -1,0 +1,578 @@
+{
+ "rgb": [
+  0,
+  40,
+  128,
+  200,
+  255,
+  0,
+  255,
+  90,
+  10,
+  250,
+  128,
+  0,
+  33,
+  66,
+  99,
+  180,
+  170,
+  160
+ ],
+ "cases": [
+  {
+   "name": "neutral",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [],
+   "key": "",
+   "oracle": "identity",
+   "tolerance": 0,
+   "pixels": [
+    0,
+    40,
+    128,
+    200,
+    255,
+    0,
+    255,
+    90,
+    10,
+    250,
+    128,
+    0,
+    33,
+    66,
+    99,
+    180,
+    170,
+    160
+   ]
+  },
+  {
+   "name": "invert",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": true
+   },
+   "effects": [
+    {
+     "kind": "curves",
+     "channel": "rgb",
+     "points": [
+      [
+       0,
+       255
+      ],
+      [
+       255,
+       0
+      ]
+     ]
+    }
+   ],
+   "oracle": "sharp.negate",
+   "tolerance": 0,
+   "pixels": [
+    255,
+    215,
+    127,
+    55,
+    0,
+    255,
+    0,
+    165,
+    245,
+    5,
+    127,
+    255,
+    222,
+    189,
+    156,
+    75,
+    85,
+    95
+   ],
+   "key": "adjust1:0,0,0,0,0,1"
+  },
+  {
+   "name": "brighter",
+   "adjust": {
+    "brightness": 40,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "curves",
+     "channel": "rgb",
+     "points": [
+      [
+       0,
+       40
+      ],
+      [
+       215,
+       255
+      ]
+     ]
+    }
+   ],
+   "oracle": "sharp.linear",
+   "tolerance": 0,
+   "pixels": [
+    40,
+    80,
+    168,
+    240,
+    255,
+    40,
+    255,
+    130,
+    50,
+    255,
+    168,
+    40,
+    73,
+    106,
+    139,
+    220,
+    210,
+    200
+   ],
+   "key": "adjust1:40,0,0,0,0,0"
+  },
+  {
+   "name": "darker",
+   "adjust": {
+    "brightness": -100,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "curves",
+     "channel": "rgb",
+     "points": [
+      [
+       100,
+       0
+      ],
+      [
+       255,
+       155
+      ]
+     ]
+    }
+   ],
+   "oracle": "sharp.linear",
+   "tolerance": 0,
+   "pixels": [
+    0,
+    0,
+    28,
+    100,
+    155,
+    0,
+    155,
+    0,
+    0,
+    150,
+    28,
+    0,
+    0,
+    0,
+    0,
+    80,
+    70,
+    60
+   ],
+   "key": "adjust1:-100,0,0,0,0,0"
+  },
+  {
+   "name": "more contrast",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 40,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "curves",
+     "channel": "rgb",
+     "points": [
+      [
+       51,
+       0
+      ],
+      [
+       204,
+       255
+      ]
+     ]
+    }
+   ],
+   "oracle": "sharp.linear",
+   "tolerance": 1,
+   "pixels": [
+    0,
+    0,
+    128,
+    248,
+    255,
+    0,
+    255,
+    65,
+    0,
+    255,
+    128,
+    0,
+    0,
+    24,
+    79,
+    215,
+    198,
+    181
+   ],
+   "key": "adjust1:0,40,0,0,0,0"
+  },
+  {
+   "name": "less contrast",
+   "adjust": {
+    "brightness": 0,
+    "contrast": -40,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "curves",
+     "channel": "rgb",
+     "points": [
+      [
+       0,
+       51
+      ],
+      [
+       255,
+       204
+      ]
+     ]
+    }
+   ],
+   "oracle": "sharp.linear",
+   "tolerance": 1,
+   "pixels": [
+    51,
+    75,
+    127,
+    171,
+    204,
+    51,
+    204,
+    105,
+    57,
+    201,
+    127,
+    51,
+    70,
+    90,
+    110,
+    159,
+    153,
+    147
+   ],
+   "key": "adjust1:0,-40,0,0,0,0"
+  },
+  {
+   "name": "grey",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": -100,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "hueSaturation",
+     "hue": 0,
+     "saturation": -100,
+     "lightness": 0
+    }
+   ],
+   "oracle": "three.Color HSL",
+   "tolerance": 1,
+   "pixels": [
+    64,
+    64,
+    64,
+    128,
+    128,
+    128,
+    133,
+    133,
+    133,
+    125,
+    125,
+    125,
+    66,
+    66,
+    66,
+    170,
+    170,
+    170
+   ],
+   "key": "adjust1:0,0,-100,0,0,0"
+  },
+  {
+   "name": "vivid and turned",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 50,
+    "hue": 120,
+    "warmth": 0,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "hueSaturation",
+     "hue": 120,
+     "saturation": 50,
+     "lightness": 0
+    }
+   ],
+   "oracle": "three.Color HSL",
+   "tolerance": 1,
+   "pixels": [
+    128,
+    0,
+    40,
+    0,
+    200,
+    255,
+    10,
+    255,
+    90,
+    0,
+    250,
+    128,
+    116,
+    17,
+    66,
+    155,
+    185,
+    170
+   ],
+   "key": "adjust1:0,0,50,120,0,0"
+  },
+  {
+   "name": "warmer",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 61,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "colorBalance",
+     "shadows": [
+      0,
+      0,
+      0
+     ],
+     "midtones": [
+      31,
+      0,
+      -31
+     ],
+     "highlights": [
+      0,
+      0,
+      0
+     ],
+     "preserveLuminosity": true
+    }
+   ],
+   "oracle": "colour balance formula by hand",
+   "tolerance": 1,
+   "pixels": [
+    2,
+    42,
+    99,
+    210,
+    252,
+    0,
+    255,
+    90,
+    8,
+    251,
+    128,
+    0,
+    41,
+    66,
+    75,
+    196,
+    168,
+    135
+   ],
+   "key": "adjust1:0,0,0,0,61,0"
+  },
+  {
+   "name": "cooler",
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": -61,
+    "invert": false
+   },
+   "effects": [
+    {
+     "kind": "colorBalance",
+     "shadows": [
+      0,
+      0,
+      0
+     ],
+     "midtones": [
+      -31,
+      0,
+      31
+     ],
+     "highlights": [
+      0,
+      0,
+      0
+     ],
+     "preserveLuminosity": true
+    }
+   ],
+   "oracle": "colour balance formula by hand",
+   "tolerance": 1,
+   "pixels": [
+    0,
+    38,
+    157,
+    190,
+    255,
+    3,
+    255,
+    90,
+    12,
+    249,
+    128,
+    0,
+    25,
+    66,
+    123,
+    164,
+    172,
+    185
+   ],
+   "key": "adjust1:0,0,0,0,-61,0"
+  }
+ ],
+ "order": {
+  "adjust": {
+   "brightness": 1,
+   "contrast": 1,
+   "saturation": 1,
+   "hue": 1,
+   "warmth": 1,
+   "invert": true
+  },
+  "kinds": [
+   "curves",
+   "curves",
+   "hueSaturation",
+   "colorBalance",
+   "curves"
+  ],
+  "key": "adjust1:1,1,1,1,1,1"
+ },
+ "refusals": [
+  {
+   "adjust": {
+    "brightness": 101,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "field": "brightness"
+  },
+  {
+   "adjust": {
+    "brightness": 0,
+    "contrast": -101,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "field": "contrast"
+  },
+  {
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 101,
+    "hue": 0,
+    "warmth": 0,
+    "invert": false
+   },
+   "field": "saturation"
+  },
+  {
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 181,
+    "warmth": 0,
+    "invert": false
+   },
+   "field": "hue"
+  },
+  {
+   "adjust": {
+    "brightness": 0,
+    "contrast": 0,
+    "saturation": 0,
+    "hue": 0,
+    "warmth": -101,
+    "invert": false
+   },
+   "field": "warmth"
+  }
+ ]
+}

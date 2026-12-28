@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "left": "rId1",
+      "right": "rId1",
+      "equal": true
+    },
+    {
+      "left": "rId1",
+      "right": "rId2",
+      "equal": false
+    },
+    {
+      "left": "A",
+      "right": "AA",
+      "equal": false
+    },
+    {
+      "left": "Tabelle Köln",
+      "right": "Tabelle Köln",
+      "equal": true
+    },
+    {
+      "left": "",
+      "right": "",
+      "equal": true
+    }
+  ]
+}

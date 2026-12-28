@@ -19,7 +19,7 @@ export function registerCarriesOneMirrorActivationTests(): void {
     const worker = new AccessibilityWorker();
     const frameTransport = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
       worker,
-      boot: {
+      boot: { extensionStoreConfigured: false,
         bindingsModuleUrl: "renderer.js",
         bindingsWasmUrl: "renderer_bg.wasm",
         canvas: {} as OffscreenCanvas,

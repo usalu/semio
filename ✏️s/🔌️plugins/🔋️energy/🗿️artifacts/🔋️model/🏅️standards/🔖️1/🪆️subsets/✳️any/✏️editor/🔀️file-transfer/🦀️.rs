@@ -26,7 +26,7 @@ pub fn notice(title: &str, notes: &[String]) -> Option<Effect> {
 }
 
 fn file_stem(name: &str) -> String {
-    let stem: String = name.chars().map(|letter| if letter.is_alphanumeric() || letter == '-' || letter == '_' { letter } else { '-' }).collect();
+    let stem: String = name.chars().take(128).map(|letter| if letter.is_alphanumeric() || letter == '-' || letter == '_' { letter } else { '-' }).collect();
     let stem = stem.trim_matches('-');
     if stem.is_empty() { "energy-model".to_string() } else { stem.to_string() }
 }
@@ -52,12 +52,155 @@ fn energyplus_notes(snapshot: &EnergyModelSnapshot, locale: Locale) -> Result<Ve
     Ok(notes)
 }
 
+const PREVIEW_MAX_RINGS: usize = 1024;
+const PREVIEW_MAX_VERTICES: usize = 4096;
+const PREVIEW_MAX_OUTPUT: usize = 512 * 1024;
+const PREVIEW_PAGE_BYTES: usize = 4096;
+const PREVIEW_STEP_BYTES: usize = 2048;
+
+struct PreviewWriter<'a> { output: &'a mut String, limit: usize }
+impl std::fmt::Write for PreviewWriter<'_> {
+    fn write_str(&mut self, text: &str) -> std::fmt::Result {
+        if text.len() > self.limit.saturating_sub(self.output.len()) { return Err(std::fmt::Error); }
+        self.output.push_str(text);
+        Ok(())
+    }
+}
+
+/// 🖼️ Resumable elevation projection over a retained model snapshot.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub(crate) struct ModelPreview {
+    phase: u8,
+    ring: usize,
+    vertex: usize,
+    vertices: usize,
+    bounds: Option<[f64; 4]>,
+    svg: String,
+    output_bytes: usize,
+    paid_source: Option<usize>,
+}
+
+impl ModelPreview {
+    /// ⏱️ Advances at most the specified number of geometry or output steps.
+    pub(crate) fn advance(&mut self, snapshot: &EnergyModelSnapshot, budget: usize) -> Result<bool, &'static str> {
+        use std::fmt::Write;
+        let model = snapshot.model.read();
+        let surfaces = model.surfaces.len();
+        let windows = model.fenestrations.len();
+        let total = surfaces.checked_add(windows).and_then(|n| n.checked_add(model.shading_surfaces.len())).ok_or("preview geometry exceeds its limit")?;
+        if total > PREVIEW_MAX_RINGS { return Err("preview geometry exceeds its limit"); }
+        for _ in 0..budget {
+            let before = self.svg.len();
+            if self.phase == 2 { return Ok(true); }
+            if self.ring == total {
+                if self.phase == 0 {
+                    let [left, top, right, bottom] = self.bounds.unwrap_or([0.0, 0.0, 1.0, 1.0]);
+                    let side = (right - left).max(bottom - top).max(0.01) * 1.1;
+                    let (x, y) = ((left + right - side) / 2.0, (top + bottom - side) / 2.0);
+                    let limit = if self.paid_source.is_some() { self.svg.capacity().min(before + PREVIEW_STEP_BYTES - std::mem::size_of::<Self>() - std::mem::size_of::<bool>()) } else { usize::MAX };
+                    write!(PreviewWriter { output: &mut self.svg, limit }, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" viewBox=\"{x} {y} {side} {side}\"><g fill=\"none\" stroke=\"#34465b\" stroke-width=\"{}\" stroke-linejoin=\"round\">", side / 256.0).map_err(|_| "preview serialization failed")?;
+                    self.phase = 1;
+                    self.ring = 0;
+                } else {
+                    self.svg.push_str("</g></svg>");
+                    self.phase = 2;
+                }
+                self.output_bytes += self.svg.len() - before;
+                if self.output_bytes > PREVIEW_MAX_OUTPUT { return Err("preview output exceeds its limit"); }
+                continue;
+            }
+            let ring = if self.ring < surfaces { &model.surfaces[self.ring].vertices_m } else if self.ring < surfaces + windows { &model.fenestrations[self.ring - surfaces].vertices_m } else { &model.shading_surfaces[self.ring - surfaces - windows].vertices_m };
+            if self.vertex == 0 {
+                if self.phase == 0 {
+                    if ring.len() > PREVIEW_MAX_VERTICES - self.vertices { return Err("preview geometry exceeds its limit"); }
+                    self.vertices += ring.len();
+                } else if ring.len() >= 2 {
+                    self.svg.push_str("<polygon points=\"");
+                }
+            }
+            if self.vertex < ring.len() {
+                let point = ring[self.vertex];
+                if self.phase == 0 {
+                    if point.iter().any(|coordinate| !coordinate.is_finite() || coordinate.abs() > 1_000_000.0) { return Err("preview geometry has an invalid coordinate"); }
+                    let (x, y) = (point[0], -point[2]);
+                    self.bounds = Some(match self.bounds { Some([left, top, right, bottom]) => [left.min(x), top.min(y), right.max(x), bottom.max(y)], None => [x, y, x, y] });
+                } else if ring.len() >= 2 {
+                    if self.vertex != 0 { self.svg.push(' '); }
+                    let limit = if self.paid_source.is_some() { self.svg.capacity().min(before + PREVIEW_STEP_BYTES - std::mem::size_of::<Self>() - std::mem::size_of::<bool>()) } else { usize::MAX };
+                    write!(PreviewWriter { output: &mut self.svg, limit }, "{},{}", point[0], -point[2]).map_err(|_| "preview serialization failed")?;
+                }
+                self.vertex += 1;
+            } else {
+                if self.phase == 1 && ring.len() >= 2 { self.svg.push_str("\"/>"); }
+                self.ring += 1;
+                self.vertex = 0;
+            }
+            self.output_bytes += self.svg.len() - before;
+            if self.output_bytes > PREVIEW_MAX_OUTPUT { return Err("preview output exceeds its limit"); }
+        }
+        Ok(self.phase == 2)
+    }
+
+    /// 🎟️ Advances one original-source turn only after its output capacity and copy are admitted.
+    pub(crate) fn advance_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+        let source = snapshot as *const EnergyModelSnapshot as usize;
+        if self.paid_source.is_some_and(|original| original != source) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "energy preview source changed").into()); }
+        if self.phase == 2 { return Ok(true); }
+        if cx.should_yield() || cx.is_cancelled() || self.page_ready() { return Ok(false); }
+        if self.svg.capacity() == 0 {
+            let demand = RetirementDemand { copy_bytes: std::mem::size_of::<Option<usize>>(), capacity_bytes: PREVIEW_PAGE_BYTES, depth: 1, ..Default::default() };
+            if !cx.retained_work_can_enter(demand) { return Ok(false); }
+            self.svg.try_reserve_exact(PREVIEW_PAGE_BYTES).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "energy preview page allocation refused"))?;
+            self.paid_source = Some(source);
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: self.svg.capacity(), ..Default::default() })?;
+            cx.consume_fuel(1);
+            return Ok(false);
+        }
+        let demand = RetirementDemand { copy_bytes: PREVIEW_STEP_BYTES, depth: 1, ..Default::default() };
+        if !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let before = self.svg.len();
+        let complete = self.advance(snapshot, 1);
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: self.svg.len() - before + std::mem::size_of::<Self>() + std::mem::size_of::<bool>(), ..Default::default() })?;
+        cx.consume_fuel(1);
+        complete.map_err(|message| ValueError::literal(ValueRefusalKind::InvalidValue, message).into())
+    }
+
+    /// 📄️ A full or final page can be transferred without copying its backing.
+    pub(crate) fn page_ready(&self) -> bool {
+        !self.svg.is_empty() && (self.phase == 2 || self.svg.len() > PREVIEW_PAGE_BYTES - PREVIEW_STEP_BYTES)
+    }
+
+    /// 📤️ Transfers one admitted page to its publication owner.
+    pub(crate) fn take_paid_page(&mut self, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<Vec<u8>>, semio_plugin::__job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, RetirementDemand};
+        let bytes = std::mem::size_of::<String>() + std::mem::size_of::<Option<Vec<u8>>>();
+        if cx.should_yield() || cx.is_cancelled() || !self.page_ready() || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }) { return Ok(None); }
+        let page = std::mem::take(&mut self.svg).into_bytes();
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+        cx.consume_fuel(1);
+        Ok(Some(page))
+    }
+
+    /// 📦️ Returns the completed SVG without copying it.
+    pub(crate) fn finish(self) -> Option<Vec<u8>> {
+        (self.phase == 2).then(|| self.svg.into_bytes())
+    }
+}
+
+fn model_preview(snapshot: &EnergyModelSnapshot) -> Result<Vec<u8>, &'static str> {
+    let mut preview = ModelPreview::default();
+    while !preview.advance(snapshot, 256)? {}
+    preview.finish().ok_or("preview serialization failed")
+}
+
 /// 📤️ The effects that hand the model to the user as a file of `format`; without a reader there is no note.
 pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, locale: Option<Locale>) -> Result<Vec<Effect>, Fault> {
     let stem = file_stem(name);
     let written = |error: &dyn std::fmt::Display| refusal("energy.export.refused", format!("The model cannot be written as {format}: {error}"), format!("Das Modell kann nicht als {format} geschrieben werden: {error}")).with_param("format", format);
     let mut notes = Vec::new();
     let download = match format {
+        "svg" => text_download(format!("{stem}.svg"), "image/svg+xml", model_preview(snapshot).map_err(|error| written(&error))?)?,
         "idf" => {
             notes = locale.map(|locale| energyplus_notes(snapshot, locale)).transpose()?.unwrap_or_default();
             text_download(format!("{stem}.idf"), "text/plain", export::idf::serialize_bytes(snapshot).map_err(|error| written(&error))?)?
@@ -71,7 +214,17 @@ pub fn export_model(snapshot: &EnergyModelSnapshot, name: &str, format: &str, lo
         "zip" => binary_download(format!("{stem}.zip"), "application/zip", &export::zip::serialize_bytes(snapshot).map_err(|error| written(&error))?),
         _ => return Err(refusal("energy.export.format", format!("Unknown model format '{format}'"), format!("Unbekanntes Modellformat „{format}“")).with_param("format", format)),
     };
-    let told = locale.and_then(|locale| notice(say(locale, "Not kept in the file", "Nicht in der Datei enthalten"), &notes));
+    let told = locale.and_then(|locale| {
+        if format == "svg" {
+            let message = say(locale, "This SVG is a drawing of the elevation. Keep the Energy model file to continue editing.", "Diese SVG-Datei zeigt eine Ansicht. Behalten Sie die Energiemodell-Datei zur weiteren Bearbeitung.");
+            return Some(Effect::Notify { message: message.into() });
+        }
+        if matches!(format, "json" | "txt" | "zip") && snapshot.weather_link.get().as_ref().is_some_and(|link| crate::session::EnergyWeatherSource::of(link) == crate::session::EnergyWeatherSource::Linked) {
+            let message = say(locale, "This export stores a link to the weather file. Select the file again when you open the model on another device.", "Dieser Export speichert eine Verknüpfung zur Wetterdatei. Wählen Sie die Datei erneut aus, wenn Sie das Modell auf einem anderen Gerät öffnen.");
+            return Some(Effect::Notify { message: message.into() });
+        }
+        notice(say(locale, "Not kept in the file", "Nicht in der Datei enthalten"), &notes)
+    });
     Ok(std::iter::once(download).chain(told).collect())
 }
 

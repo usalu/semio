@@ -9,7 +9,7 @@ use semio_framework_value::{
 };
 use semio_s_artifact_raster_raster_model::{RasterImagePayload, RasterSelectionSpan};
 use semio_s_artifact_raster_raster_mutations_pixels::{
-    add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed},
+    add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed}, erase_similar::EraseSimilar as Erase,
     fill_selection::FillSelection as SelectFill, gradient_fill::{GradientFill as Gradient, RasterGradient}, retouch_stroke::{RetouchStroke as Retouched, RasterRetouch, RasterRetouchPath}, paint_stroke::{PaintStroke as Stroke, RasterBrush, RasterStrokePoint,RasterStrokeSplit},
     write_pixel_region::WritePixelRegion as PixelWrite,
 };
@@ -62,23 +62,30 @@ fn reserve<T>(rows: &mut Vec<T>, count: usize, effect: &mut RetainedAllocationEf
     Ok(bytes)
 }
 
-fn copy_octets<'a>(output: &Vec<u8>, source: &'a RasterMutationOctets, body: usize) -> Result<&'a [u8], ValueError> {
-    let page = source.page(output.len()).ok_or_else(failed)?;
-    Ok(&page[..page.len().min(body.clamp(1, 4096))])
+/// 📄️ The most octets one conversion step moves into the received mutation.
+const OCTET_RUN_BYTES: usize = 65_536;
+
+/// 📏️ The octets the next step moves: what is left, as far as the turn's body and one run reach.
+fn octet_run(output: &Vec<u8>, source: &RasterMutationOctets, body: usize) -> usize {
+    source.len().saturating_sub(output.len()).min(body.clamp(1, OCTET_RUN_BYTES))
 }
 
 fn octets_demand(output: &Vec<u8>, source: &RasterMutationOctets, body: usize) -> Result<RetirementDemand, ValueError> {
     if output.capacity() < source.len() {
         return vec_demand(output, source.len());
     }
-    Ok(fixed(copy_octets(output, source, body)?.len()))
+    Ok(fixed(octet_run(output, source, body)))
 }
 
 fn append_octets(output: &mut Vec<u8>, source: &RasterMutationOctets, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<usize, ValueError> {
     if output.capacity() < source.len() {
         return reserve(output, source.len(), effect);
     }
-    output.extend_from_slice(copy_octets(output, source, body)?);
+    let end = output.len() + octet_run(output, source, body);
+    while output.len() < end {
+        let page = source.page(output.len()).ok_or_else(failed)?;
+        output.extend_from_slice(&page[..page.len().min(end - output.len())]);
+    }
     Ok(0)
 }
 
@@ -104,6 +111,7 @@ fn selection_rows(input: &RasterMutationDsl) -> Option<&[RasterSelectionSpan]> {
     match input {
         RasterMutationDsl::PaintStroke { selection, .. }
         | RasterMutationDsl::FillRegion { selection, .. }
+        | RasterMutationDsl::EraseSimilar { selection, .. }
         | RasterMutationDsl::ApplyFilter { selection, .. }
         | RasterMutationDsl::FillSelection { selection, .. }
         | RasterMutationDsl::GradientFill { selection, .. }
@@ -270,16 +278,17 @@ impl OriginalConvertedOperation for RasterMutation {
                     state.image = Some(asset.take_snapshot(take(&mut state.frames), take(&mut state.metadata), icc));
                 }
             }
-            PaintStroke { layer_id,target,tool,size,hardness,opacity,color,dx,dy,original,opens,.. } => {
+            PaintStroke { layer_id,target,tool,size,hardness,opacity,color,dx,dy,original,opens,pressures,pressure_size,pressure_opacity,.. } => {
                 let count=stroke_count(dx,dy)?;
+                if pressures.as_ref().is_some_and(|values|values.len()!=count) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Raster stroke needs one pressure per point")); }
                 let index=state.points.len();
                 if demand.capacity_bytes!=0 {
                     progress.retained_capacity_bytes=reserve(&mut state.points,count,effect)?;
                 } else if index<count {
                     let [x,y]=state.points.last().map_or([0,0],RasterStrokePoint::steps);
-                    state.points.push(RasterStrokePoint::from_steps(x.saturating_add(dx[index]),y.saturating_add(dy[index])));
+                    state.points.push(RasterStrokePoint::from_steps(x.saturating_add(dx[index]),y.saturating_add(dy[index])).with_pressure(pressures.as_ref().map_or(255,|values|u32::try_from(values[index]).unwrap_or(u32::MAX))));
                 } else {
-                    let brush=RasterBrush { size:*size,hardness:*hardness,opacity:*opacity,color:take(color) };
+                    let brush=RasterBrush { size:*size,hardness:*hardness,opacity:*opacity,color:take(color),pressure_size:pressure_size.unwrap_or(false),pressure_opacity:pressure_opacity.unwrap_or(false) };
                     *output=Some(Self::PaintStroke(Stroke {
                         layer_id:take(layer_id),target:take(target),tool:take(tool),brush,
                         points:take(&mut state.points),selection:state.selection.take(),
@@ -291,6 +300,12 @@ impl OriginalConvertedOperation for RasterMutation {
                 *output=Some(Self::FillRegion(Fill {
                     layer_id:take(layer_id),target:take(target),seed:RasterSeed {x:*x,y:*y},
                     tolerance:*tolerance,color:take(color),selection:state.selection.take(),
+                }));
+            }
+            EraseSimilar { layer_id,target,x,y,tolerance,contiguous,.. } => {
+                *output=Some(Self::EraseSimilar(Erase {
+                    layer_id:take(layer_id),target:take(target),seed:RasterSeed {x:*x,y:*y},
+                    tolerance:*tolerance,contiguous:*contiguous,selection:state.selection.take(),
                 }));
             }
             ApplyFilter { layer_id,filter,params,.. } => {

@@ -14,7 +14,7 @@ import findingsFixture from "./🧫️fixtures/🩺️findings/🔣️.json" wit
 import {siftFindingsV1,type HealthV1} from "../🟦️.ts";
 import {driftFindingV1} from "../../🔁️replica/🟦️.ts";
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
-import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,sealCompanionsExecutableV1,sealCompanionsV1,codeSnapshotDirectoryV1,codeSnapshotKeyV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,sealCompanionsExecutableV1,sealCompanionsV1,codeSnapshotDirectoryV1,codeSnapshotKeyV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,rotateServiceLogsV1,serviceLogPolicyV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
 import {roleClosureV1,sealRoleClosureV1,sealRoleEntriesV1,sealRolesV1,snapshotRoleHolesV1} from "../🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
@@ -702,4 +702,20 @@ test("a tree without a sidecar directory is sealed as before and the real worktr
  expect(closure.files.some(path=>path.endsWith("💾️storage/🧬️schema/🕸️graph-fixture.json"))).toBe(true);
  expect(closure.files.filter(path=>path.includes("💾️storage/🧪️fixture"))).toEqual([]);
  for(const hole of closure.holes)expect(hole.target.length,"a hole names the missing file").toBeGreaterThan(0);
+});
+
+test("the service logs a service manager only appends to are rotated, alike in TypeScript and the Python oracle",async()=>{
+ const here=(name:string)=>new URL("./🧫️service-logs/"+name,import.meta.url).pathname,cases=JSON.parse(readFileSync(decodeURIComponent(here("cases.json")),"utf8")) as {name:string;platform:NodeJS.Platform;maxBytes:number;keepBytes:number;logs:Record<string,string>;expected:Record<string,[string,string|null]>}[];
+ const python=["python3","python"].find(name=>Bun.spawnSync([name,"-c","pass"]).success);
+ if(python)expect(JSON.parse(Bun.spawnSync([python,"-I","-X","utf8",decodeURIComponent(here("🐍️.py")),decodeURIComponent(here("cases.json"))]).stdout.toString())).toEqual(cases.map(row=>row.expected));
+ for(const row of cases){
+  const home=temp("service-logs"),directory=join(home,"Library","Logs");mkdirSync(directory,{recursive:true});
+  for(const [name,text] of Object.entries(row.logs))writeFileSync(join(directory,name),text);
+  await rotateServiceLogsV1(row.platform,home,{...serviceLogPolicyV1,maxBytes:row.maxBytes,keepBytes:row.keepBytes});
+  for(const [name,[text,tail]] of Object.entries(row.expected)){
+   const file=join(directory,name);
+   expect(readFileSync(file,"utf8"),`${row.name}: ${name}`).toBe(text);
+   expect(existsSync(`${file}.1`)?readFileSync(`${file}.1`,"utf8"):null,`${row.name}: ${name}.1`).toBe(tail);
+  }
+ }
 });

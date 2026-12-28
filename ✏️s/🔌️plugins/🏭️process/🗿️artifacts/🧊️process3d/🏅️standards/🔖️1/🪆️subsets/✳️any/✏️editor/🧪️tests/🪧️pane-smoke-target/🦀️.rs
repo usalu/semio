@@ -25,9 +25,10 @@ async fn host_delivered_set_contributions_dispatches_through_the_command_registr
     let law: serde_json::Value = serde_json::from_str(include_str!("config-publication.json")).expect("config publication law");
     let contributions = law["contributions"].to_string();
     let mut app = crate::context::app_with_registry();
-    assert_ne!(app.rendered_config().contributions_json, contributions);
+    let expected = [semio_s_artifact_process_process3d_config::SharedUtf8::from(contributions.as_str())];
+    assert_ne!(app.rendered_config().workshop_catalog, expected);
     let receipt = crate::context::install_contributions(&mut app, contributions.clone());
-    assert_eq!(app.rendered_config().contributions_json, contributions);
+    assert_eq!(app.rendered_config().workshop_catalog, expected);
     let config_pages = receipt.lanes.iter().filter(|lane| **lane == TypedOperationResultLane::Config).count();
     assert_eq!(law["configPages"].as_u64(), Some(config_pages as u64));
     assert_eq!(receipt.lanes.last(), Some(&TypedOperationResultLane::Terminal));

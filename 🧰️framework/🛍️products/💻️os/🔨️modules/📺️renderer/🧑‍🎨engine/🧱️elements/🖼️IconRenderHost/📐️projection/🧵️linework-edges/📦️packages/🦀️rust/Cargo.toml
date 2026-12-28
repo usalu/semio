@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-renderer-projected-linework-edges"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Line cleanup, mesh topology and texture means of projected geometry"
+
+[package.metadata.semio]
+role = "framework"
+id = "renderer-projected-linework-edges"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,17 @@
+{
+ "plan": "picture-reopen",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "moves": [],
+ "edits": [
+  {
+   "id": "carried",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                            let moved=owner.progress_mark()!=mark;\n",
+   "replace": "                            let carried=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())?;\n                            let moved=owner.progress_mark()!=mark||carried.copied_bytes!=0||carried.retained_capacity_bytes!=0||carried.released_bytes!=0;\n",
+   "note": "bytes moved inside one operation count as load progress; the 30 s cursor rule still ends a spin"
+  }
+ ]
+}

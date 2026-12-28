@@ -1,0 +1,72 @@
+[
+  {
+    "name": "current",
+    "cancelled": false,
+    "residents": true,
+    "catalog": true,
+    "owner": true,
+    "suppression": true,
+    "healthy": true,
+    "publish": true
+  },
+  {
+    "name": "cancelled",
+    "cancelled": true,
+    "residents": true,
+    "catalog": true,
+    "owner": true,
+    "suppression": true,
+    "healthy": true,
+    "publish": false
+  },
+  {
+    "name": "residents",
+    "cancelled": false,
+    "residents": false,
+    "catalog": true,
+    "owner": true,
+    "suppression": true,
+    "healthy": true,
+    "publish": false
+  },
+  {
+    "name": "catalog",
+    "cancelled": false,
+    "residents": true,
+    "catalog": false,
+    "owner": true,
+    "suppression": true,
+    "healthy": true,
+    "publish": false
+  },
+  {
+    "name": "owner",
+    "cancelled": false,
+    "residents": true,
+    "catalog": true,
+    "owner": false,
+    "suppression": true,
+    "healthy": true,
+    "publish": false
+  },
+  {
+    "name": "suppression",
+    "cancelled": false,
+    "residents": true,
+    "catalog": true,
+    "owner": true,
+    "suppression": false,
+    "healthy": true,
+    "publish": false
+  },
+  {
+    "name": "healthy",
+    "cancelled": false,
+    "residents": true,
+    "catalog": true,
+    "owner": true,
+    "suppression": true,
+    "healthy": false,
+    "publish": false
+  }
+]

@@ -9,7 +9,7 @@ export function WorldTerrainStatusLine({ store, locale }: { readonly store: Terr
   const notice = status && terrainLoadNotice(status, locale);
   const shown = Boolean(notice && (notice.progress || notice.alert));
   return (
-    <div data-slot="terrain-load-status" className={shown ? "pointer-events-none absolute inset-x-2 bottom-10 z-40 flex flex-wrap items-center gap-2 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"} onPointerDown={(event) => event.stopPropagation()}>
+    <div data-slot="terrain-load-status" className={shown ? "pointer-events-none flex max-w-full flex-wrap items-center gap-2 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"} onPointerDown={(event) => event.stopPropagation()}>
       <span role="status" aria-live="polite">{notice?.progress}</span>
       <span role="alert">{notice?.alert}</span>
       {notice?.retry ? <button type="button" className={BUTTON} onClick={store.retry}>{terrainLoadActionLabel("retry", locale)}</button> : null}

@@ -327,8 +327,18 @@ macro_rules! tree_pin {
     }};
 }
 
+/// ⏳️ How a dependency edge is satisfied: `required` starts before its dependent, `on-demand` when something asks for it, so the
+/// dependent also runs where it is not installed. Mirrors `PluginDependencyActivation` of the TypeScript plugin registry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[serde(rename_all = "kebab-case")]
+#[value(rename_all = "kebab-case")]
+pub enum PluginDependencyActivation {
+    Required,
+    OnDemand,
+}
+
 /// 🔗️ One direct plugin dependency: the depended-on plugin id plus the exact version it pins — see
-/// `resolve_load_order`/`validate_dependency_graph`.
+/// `resolve_load_order`/`validate_dependency_graph`. An absent `activation` is `required`.
 // 🚧️ Needed in serde form too: referenced (directly or transitively) by a `🚧️ BLOCKED` serde-only manifest type above/below — see that type's own docstring.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase")]
@@ -336,11 +346,24 @@ macro_rules! tree_pin {
 pub struct PluginDependency {
     pub plugin_id: String,
     pub version: VersionPin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub activation: Option<PluginDependencyActivation>,
 }
 
 impl PluginDependency {
     pub fn new(plugin_id: impl Into<String>, version: VersionPin) -> Self {
-        Self { plugin_id: plugin_id.into(), version }
+        Self { plugin_id: plugin_id.into(), version, activation: None }
+    }
+
+    /// ⏳️ The same edge, loaded only when something asks for it.
+    pub fn on_demand(plugin_id: impl Into<String>, version: VersionPin) -> Self {
+        Self { activation: Some(PluginDependencyActivation::OnDemand), ..Self::new(plugin_id, version) }
+    }
+
+    /// 🚦️ Whether the dependent must not start without this edge.
+    pub fn is_required(&self) -> bool {
+        self.activation != Some(PluginDependencyActivation::OnDemand)
     }
 }
 

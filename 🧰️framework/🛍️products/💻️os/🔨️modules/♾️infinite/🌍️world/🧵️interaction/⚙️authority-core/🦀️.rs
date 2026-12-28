@@ -328,6 +328,9 @@ impl WorldInteractionAuthority {
             self.faulted = true;
             return WorldInteractionAuthorityStep::Fault;
         }
+        if matches!(intent.phase, WorldInteractionPhase::Cancel | WorldInteractionPhase::Close) || intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down {
+            self.released_component = None;
+        }
         if self.terrain_overlay_intent(session_state, camera_state, terrain_state, &intent) {
             self.queue.retire_front(intent.generation);
             context.consume_fuel(1);
@@ -363,6 +366,12 @@ impl WorldInteractionAuthority {
                 let (translate, angle, scale) = motion;
                 self.gumball_swallow = true;
                 self.active = Some(WorldInteractionActive::GumballCommit { job: WorldGumballCommitJob::new(intent.generation, WorldGumballGesture { translate, angle, scale, ..gesture }, phase), retirement: None });
+                context.consume_fuel(1);
+                return WorldInteractionAuthorityStep::Pending;
+            }
+            if let Some(gesture) = self.gumball.take() {
+                self.gumball_swallow = true;
+                self.active = Some(WorldInteractionActive::GumballCommit { job: WorldGumballCommitJob::new(intent.generation, gesture, WorldGumballPhase::Skip), retirement: Some(WorldInteractionAuthorityStep::Complete) });
                 context.consume_fuel(1);
                 return WorldInteractionAuthorityStep::Pending;
             }
@@ -1122,8 +1131,12 @@ impl WorldInteractionAuthority {
                     context.consume_fuel(1);
                     return WorldInteractionAuthorityStep::Pending;
                 }
+                let was_complete = job.complete;
                 match job.step(session_state, gumball_state, interaction_state, scene_state, generation, input, context) {
                     Ok(WorldInteractionStep::Pending) => {
+                        if !was_complete && job.complete && job.phase == WorldGumballPhase::Once {
+                            self.released_component = ReleasedComponentPreview::capture(&job.gesture, gumball_state, interaction_state, scene_state, context.clock_source());
+                        }
                         self.active = Some(WorldInteractionActive::GumballCommit { job, retirement: None });
                         WorldInteractionAuthorityStep::Pending
                     }

@@ -2,7 +2,7 @@
 //! selects through the surface, plus the quaternions of the orientations in view space.
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
-use semio_s_artifact_lowpoly_lowpoly_model::{axes::view_rotation, snapshot::LowpolyTransform};
+use semio_s_artifact_lowpoly_lowpoly_model::{axes::{euler_degrees_to_quaternion, quaternion_rotation_rows, view_rotation}, snapshot::LowpolyTransform};
 use semio_s_artifact_lowpoly_lowpoly_view::utility_params_value;
 
 pub const ORIENTATION_PARAM: &str = "gumballOrientation";
@@ -76,18 +76,41 @@ impl LowpolyPivot {
             Self::Last => last.unwrap_or_else(|| Self::Median.of(points, origin, None, world)),
             _ if points.is_empty() => origin,
             Self::Median => std::array::from_fn(|axis| points.iter().map(|point| point[axis]).sum::<f64>() / points.len() as f64),
-            Self::Bounds => std::array::from_fn(|axis| {
-                let (low, high) = points.iter().fold((f64::MAX, f64::MIN), |(low, high), point| (low.min(point[axis]), high.max(point[axis])));
-                (low + high) * 0.5
-            }),
+            Self::Bounds => bounds_center(points.iter().copied()).unwrap_or(origin),
         }
     }
+    /// 📍️ Expresses the displayed component pivot in coordinates of the edited mesh.
+    pub fn component_pivot_in_mesh(self, object: &LowpolyTransform, points: &[[f64; 3]], last: Option<[f64; 3]>) -> [f64; 3] {
+        if !matches!(self, Self::Bounds) {
+            return self.of(points, [0.0; 3], last, world_origin_in(object));
+        }
+        let rotation = quaternion_rotation_rows(euler_degrees_to_quaternion(object.rotation));
+        let scale = object.scale.map(f64::from);
+        let document_points = points.iter().map(|point| {
+            rotation.map(|row| (0..3).map(|axis| row[axis] * point[axis] * scale[axis]).sum())
+        });
+        let Some(center) = bounds_center(document_points) else { return [0.0; 3] };
+        std::array::from_fn(|axis| {
+            if scale[axis] == 0.0 {
+                return 0.0;
+            }
+            rotation.iter().zip(center).map(|(row, part)| row[axis] * part).sum::<f64>() / scale[axis]
+        })
+    }
+}
+
+/// 📐️ Finds one axis-aligned center while reading the points once.
+fn bounds_center(mut points: impl Iterator<Item = [f64; 3]>) -> Option<[f64; 3]> {
+    let first = points.next()?;
+    let (low, high) = points.fold((first, first), |(low, high), point| {
+        (std::array::from_fn(|axis| low[axis].min(point[axis])), std::array::from_fn(|axis| high[axis].max(point[axis])))
+    });
+    Some(std::array::from_fn(|axis| (low[axis] + high[axis]) * 0.5))
 }
 
 /// 🌍️ Where the world origin lies in an object's own space.
 pub fn world_origin_in(transform: &LowpolyTransform) -> [f64; 3] {
-    let [x, y, z] = transform.rotation.map(|degrees| f64::from(degrees).to_radians() * 0.5);
-    let turn = product([x.sin(), 0.0, 0.0, x.cos()], product([0.0, y.sin(), 0.0, y.cos()], [0.0, 0.0, z.sin(), z.cos()]));
+    let turn = euler_degrees_to_quaternion(transform.rotation);
     let back = transform.position.map(|value| -f64::from(value));
     let inverse = [-turn[0], -turn[1], -turn[2], turn[3]];
     let turned = product(inverse, product([back[0], back[1], back[2], 0.0], turn));

@@ -5,8 +5,8 @@ pub enum WindowAuthorityRefreshStep{Pending(semio_framework_value::retained_clon
 #[doc(hidden)]
 pub trait WindowRefreshSnapshot:RetireOwned{fn swap_address(&mut self,other:&mut Self);}
 #[doc(hidden)]
-pub fn refresh_demands<T:WindowRefreshSnapshot>(pending:&Option<T>,retired:&semio_framework_value_retirement_queue::RetirementQueue)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
- use semio_framework_value::RetirementDemand;Ok(if pending.is_none(){RetirementDemand{depth:1,..Default::default()}}else if !retired.has_reserved_slot(){RetirementDemand{capacity_bytes:retired.next_reserve_capacity_byte_demand()?,depth:retired.len()+1,..Default::default()}}else{RetirementDemand{capacity_bytes:semio_framework_value_retirement_queue::RetirementQueue::frame_birth_bytes::<T>(),depth:retired.len()+1,..Default::default()}})
+pub fn refresh_demands<T:WindowRefreshSnapshot>(_pending:&Option<T>,retired:&semio_framework_value_retirement_queue::RetirementQueue)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+ use semio_framework_value::RetirementDemand;Ok(if !retired.has_reserved_slot(){RetirementDemand{capacity_bytes:retired.next_reserve_capacity_byte_demand()?,depth:retired.len()+1,..Default::default()}}else{RetirementDemand{capacity_bytes:semio_framework_value_retirement_queue::RetirementQueue::frame_birth_bytes::<T>(),depth:retired.len()+1,..Default::default()}})
 }
 #[doc(hidden)]
 pub fn refresh_transfer<T:WindowRefreshSnapshot>(current:&mut T,pending:&mut Option<T>,retired:&mut semio_framework_value_retirement_queue::RetirementQueue,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<WindowAuthorityRefreshStep,semio_framework_value::ValueError>{

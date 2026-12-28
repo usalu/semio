@@ -87,14 +87,17 @@ export async function deliverIconExport(
     deliver: (_filename, artifact) => void artifacts.push(artifact),
     yieldToHost: host.yieldToHost,
     announce: (text, ended) => {
-      if (!(copies && ended === "done")) host.announce?.(text, ended);
+      if (ended !== "done") host.announce?.(text, ended);
     },
   });
   if (outcome === "cancelled") return outcome;
   const locale = host.locale();
   try {
     const file = bundleIconExports(artifacts, locale);
-    if (file) host.download(file);
+    if (file) {
+      host.download(file);
+      if (outcome === "done") host.announce?.(iconExportText("delivered", locale).replace("{file}", () => file.filename), "done");
+    }
     for (const artifact of artifacts) {
       if (artifact.kind !== "clipboard") continue;
       await host.copy(artifact.png, artifact.svg);

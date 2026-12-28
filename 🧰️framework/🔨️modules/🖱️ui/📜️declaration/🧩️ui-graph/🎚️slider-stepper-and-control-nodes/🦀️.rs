@@ -63,7 +63,7 @@ impl UiSliderNode {
         self.display_unit.as_deref().or(self.unit.as_deref()).filter(|unit| !unit.is_empty())
     }
 
-    /// 🪧️ React's external readout beside a slider with a unit: the declared value's display text and the shown unit.
+    /// 🪧️ The complete declared readout for measuring a slider with a unit.
     pub fn unit_label(&self) -> Option<String> {
         self.shown_unit().map(|unit| format!("{} {unit}", self.readout(self.value)))
     }

@@ -7,7 +7,6 @@ import { documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
 import { type Anchor, ContextMenuTriggerButton, navbarFillItem, type NavbarItem, PanelChromeTabBar, PresenceBar } from "@semio-tech/ui-react";
 import { PANEL_TAB_BAR_HOSTS } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
-import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { HubConnectionIndicator } from "../../../🔄️ShellSync/🟦️.tsx";
 import { AgentApprovalsNotice } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import { AgentPresence } from "../../../🚦️AgentPresence/🟦️.tsx";
@@ -21,7 +20,7 @@ function shellMenuTarget(button: HTMLButtonElement): Element {
 }
 
 /** 🟡 Builds footer navigation, panel props and shell menu actions. */
-export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, expandedCommandId, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction"> & { readonly expandedCommandId: string | null }) {
+export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, expandedCommandId, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId"> & { readonly expandedCommandId: string | null }) {
   const site = useShellSite();
   const footerItems = useMemo((): NavbarItem[] => {
     const compactFooter = uiDevice === "tablet";
@@ -136,7 +135,7 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       spawned: (panel?.spawnedApps ?? []).map((entry) => ({ id: entry.id, pluginId: entry.pluginId, appId: entry.appId })),
     };
     const installed = window as unknown as { __semioOsInstalledContributions?: (instanceId: number) => string | null };
-    installed.__semioOsInstalledContributions = (instanceId) => contributionsPublisherRef.current?.installedFor(instanceId) ?? null;
+    installed.__semioOsInstalledContributions = (instanceId) => session ? contributionsPublisherRef.current?.installedFor({ pluginId: session.pluginId, instanceId }) ?? null : null;
     return () => {
       delete host.__semioOsCatalogProbe;
       delete installed.__semioOsInstalledContributions;
@@ -169,36 +168,5 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
   }, [routerFaultByPluginId]);
   // #endregion 🔖️CatalogSmokeProbe
 
-  //#region 🖱️ShellContextMenu
-  /** 🖱️ Dispatch sink for the shell fallback menu's `ContextMenuItemSpec`s (see
-   * `buildShellContextMenuItems`) — intercepts the two reserved ids the builder emits in place of a
-   * real dispatch (`"shell.openActionPane"`/`"shell.openPalette"`) and forwards everything else to
-   * `onAction`, mirroring the command palette's own arg-carrying redirect. */
-  const dispatchShellMenuAction = useCallback(
-    (action: string, args?: Record<string, unknown>) => {
-      if (!session) return;
-      if (action === "shell.openActionPane") {
-        const windowKind = session.app.windowKinds.find((kind) => kind.id === activeWindowId) ?? session.app.windowKinds[0];
-        const actionId = typeof args?.actionId === "string" ? args.actionId : undefined;
-        if (!windowKind || !actionId) return;
-        dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: windowKind.id });
-        dispatch({ type: "SET_ACTION_PANE_FOLDED", windowId: windowKind.id, value: false });
-        dispatch({ type: "SET_ACTION_PANE_EXPANDED", windowId: windowKind.id, value: actionId });
-        return;
-      }
-      if (action === "shell.openPalette") {
-        dispatch({ type: "SET_SEARCH_OPEN", value: true });
-        return;
-      }
-      if (action === "shell.openArtifactWith") {
-        dispatch({ type: "SET_OPEN_WITH_FOCUS_ROLE", value: null });
-        dispatch({ type: "SET_PANEL_PATH", anchor: "bottom-right", value: [FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID] });
-        dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
-        return;
-      }
-      onAction({ controllerId: session.app.controllerId, action });
-    },
-    [session, activeWindowId, onAction, dispatch],
-  );
-  return { dispatchShellMenuAction, footerItems, buildPanelProps };
+  return { footerItems, buildPanelProps };
 }

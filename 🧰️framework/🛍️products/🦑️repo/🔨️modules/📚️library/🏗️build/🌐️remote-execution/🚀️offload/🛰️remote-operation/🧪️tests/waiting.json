@@ -1,37 +1,108 @@
 {
  "budgetSeconds": 30,
  "named": [
-  {"on": "g1-m10", "queueMilliseconds": [30000]},
-  {"on": "any", "queueMilliseconds": [null]}
+  {
+   "on": "g1-m10",
+   "queueMilliseconds": [
+    30000
+   ]
+  },
+  {
+   "on": "any",
+   "queueMilliseconds": [
+    null,
+    30000
+   ]
+  }
  ],
  "reasons": {
-  "decline": "No compatible worker can accept this action (15 workers, 3 compatible (pinned to g1-m11), 7 with headroom, 0 eligible; g1-m11 excluded by not-serving)",
+  "decline": {
+   "text": "No compatible worker can accept this action (15 workers, 3 compatible (pinned to g1-m11), 7 with headroom, 0 eligible; g1-m11 excluded by not-serving)",
+   "refusal": {
+    "stage": "excluded",
+    "predicate": "not-serving",
+    "momentary": true,
+    "worker": "g1-m11"
+   }
+  },
   "refused": {
    "en": ": g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
    "de": ": g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7"
   },
   "en": {
    "others": "leases status: these workers are no candidates now: g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
-   "fault": "no worker could take the operation: no worker had room within 30 s; no candidates: g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
-   "bare": "no worker could take the operation: no worker had room within 30 s"
+   "fault": "no worker could take the operation: no worker had room within 30 s; last reason per worker: g1-m11 not-serving; no candidates: g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
+   "bare": "no worker could take the operation: no worker had room within 30 s; last reason per worker: g1-m11 not-serving"
   },
   "de": {
    "others": "leases status: diese Worker kommen jetzt nicht in Frage: g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7",
-   "fault": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz; nicht in Frage kamen: g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7",
-   "bare": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz"
+   "fault": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz; letzter Grund je Worker: g1-m11 not-serving; nicht in Frage kamen: g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7",
+   "bare": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz; letzter Grund je Worker: g1-m11 not-serving"
   }
  },
  "load": [
-  {"name": "candidates that are all absent leave none", "candidates": ["g1-m03", "g1-m13"], "states": {"g1-m03": "absent", "g1-m13": "absent"}, "ageSeconds": 1},
-  {"name": "an absent mark in an old row is believed", "candidates": ["g1-m10", "g1-m11"], "states": {"g1-m10": "absent", "g1-m11": "idle"}, "ageSeconds": 99},
-  {"name": "a machine without a row stays", "candidates": ["g1-m05", "g1-m11"], "states": {"g1-m11": "idle"}, "ageSeconds": 1}
+  {
+   "name": "candidates that are all absent leave none",
+   "candidates": [
+    "g1-m03",
+    "g1-m13"
+   ],
+   "states": {
+    "g1-m03": "absent",
+    "g1-m13": "absent"
+   },
+   "ageSeconds": 1
+  },
+  {
+   "name": "an absent mark in an old row is believed",
+   "candidates": [
+    "g1-m10",
+    "g1-m11"
+   ],
+   "states": {
+    "g1-m10": "absent",
+    "g1-m11": "idle"
+   },
+   "ageSeconds": 99
+  },
+  {
+   "name": "a machine without a row stays",
+   "candidates": [
+    "g1-m05",
+    "g1-m11"
+   ],
+   "states": {
+    "g1-m11": "idle"
+   },
+   "ageSeconds": 1
+  }
  ],
  "scenarios": [
   {
    "name": "every refusal momentary: waits in the scheduler queue",
    "declines": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by memory: 100 of 512 MB)",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by memory: 100 of 512 MB)",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "memory",
+      "momentary": true,
+      "worker": "g1-m10",
+      "measured": 100,
+      "needed": 512
+     }
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "memory",
+      "momentary": true,
+      "worker": "g1-m11",
+      "measured": 358,
+      "needed": 512
+     }
+    }
    ],
    "queued": true,
    "en": [
@@ -50,8 +121,24 @@
   {
    "name": "an absent worker is a permanent exclusion beside a momentary one: the others still wait",
    "declines": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by slots)"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "absent",
+      "momentary": false,
+      "worker": "g1-m03"
+     }
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by slots)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "slots",
+      "momentary": true,
+      "worker": "g1-m11"
+     }
+    }
    ],
    "queued": true,
    "en": null,
@@ -60,8 +147,26 @@
   {
    "name": "a refusal after acceptance for a permanent reason fails at once",
    "declines": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "memory",
+      "momentary": true,
+      "worker": "g1-m11",
+      "measured": 358,
+      "needed": 512
+     }
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "not-ready",
+      "momentary": false,
+      "worker": "g1-m10"
+     }
+    }
    ],
    "queued": false,
    "en": null,
@@ -69,17 +174,68 @@
   },
   {
    "name": "only permanent exclusions fail at once",
-   "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by platform)", "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"],
+   "declines": [
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by platform)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "platform",
+      "momentary": false,
+      "worker": "g1-m03"
+     }
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "platform",
+      "momentary": false,
+      "worker": "g1-m04"
+     }
+    }
+   ],
    "queued": false,
    "en": null,
    "de": null
   },
   {
-   "name": "a text that is not the closed scheduler refusal is never waited for",
+   "name": "a refusal without a stated reason is waited for, whatever its text says",
    "declines": [
-    "Authorization: Bearer secret-token"
+    {
+     "text": "Authorization: Bearer secret-token"
+    }
    ],
+   "queued": true,
+   "en": [
+    "g1-w0: declined (refused; execution: no-idle-machine, g1-w0 refused without stating a reason)",
+    "leases status: no worker has room now (g1-w0 refused without stating a reason); waiting in the scheduler queue for any compatible worker, at most 30 s.",
+    "any: declined (refused; execution: queue-timeout)",
+    "leases status: 1 refusal(s) without a stated reason (a scheduler of an older version); they were treated as passing."
+   ],
+   "de": [
+    "g1-w0: abgelehnt (refused; Ausführung: no-idle-machine, g1-w0 lehnte ohne genannten Grund ab)",
+    "leases status: kein Worker hat jetzt Platz (g1-w0 lehnte ohne genannten Grund ab); wartet in der Warteschlange des Schedulers auf irgendeinen passenden Worker, höchstens 30 s.",
+    "any: abgelehnt (refused; Ausführung: queue-timeout)",
+    "leases status: 1 Ablehnung(en) ohne genannten Grund (eine Planung älteren Stands); sie gelten als vorübergehend."
+   ]
+  },
+  {
+   "name": "an old scheduler's cut-off refusal beside a permanent stated one after acceptance fails at once",
    "queued": false,
+   "declines": [
+    {
+     "text": "No compatible worker can accept this action (16 workers"
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "not-ready",
+      "momentary": false,
+      "worker": "g1-m10"
+     }
+    }
+   ],
    "en": null,
    "de": null
   },
@@ -87,7 +243,17 @@
    "name": "a pinned worker whose queue time ran out is momentary like a full one",
    "declines": [
     "queue",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by memory: 100 of 512 MB)"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by memory: 100 of 512 MB)",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "memory",
+      "momentary": true,
+      "worker": "g1-m11",
+      "measured": 100,
+      "needed": 512
+     }
+    }
    ],
    "queued": true,
    "en": null,
@@ -97,25 +263,101 @@
    "name": "a queue timeout beside a permanent refusal after acceptance fails at once",
    "declines": [
     "queue",
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "not-ready",
+      "momentary": false,
+      "worker": "g1-m10"
+     }
+    }
    ],
    "queued": false,
    "en": null,
    "de": null
   },
-  {"name": "an absent candidate beside a permanent exclusion does not prevent asking any worker", "queued": true, "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)", "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"], "en": null, "de": null},
-{"name": "the only candidate is absent: any worker is still asked", "queued": true, "declines": ["No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m13), 3 with headroom, 0 eligible; g1-m13 excluded by absent)"], "en": null, "de": null},
   {
-   "name": "a refusal after acceptance carries the worker's own message to the requester, who prints it in full",
+   "name": "an absent candidate beside a permanent exclusion does not prevent asking any worker",
+   "queued": true,
    "declines": [
-    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by not-ready saying \"not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken)\")"
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "absent",
+      "momentary": false,
+      "worker": "g1-m03"
+     }
+    },
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "platform",
+      "momentary": false,
+      "worker": "g1-m04"
+     }
+    }
+   ],
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "the only candidate is absent: any worker is still asked",
+   "queued": true,
+   "declines": [
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m13), 3 with headroom, 0 eligible; g1-m13 excluded by absent)",
+     "refusal": {
+      "stage": "excluded",
+      "predicate": "absent",
+      "momentary": false,
+      "worker": "g1-m13"
+     }
+    }
+   ],
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "a worker that states its refusal passes by itself is waited for, and its own words are printed in full",
+   "declines": [
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by not-ready saying \"not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken)\")",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "not-ready",
+      "momentary": true,
+      "worker": "g1-m11",
+      "said": "not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken)"
+     }
+    }
+   ],
+   "queued": true,
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "a worker without a setup record is permanent although its cause reads like a promotion",
+   "declines": [
+    {
+     "text": "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by not-ready saying \"setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet\")",
+     "refusal": {
+      "stage": "refused",
+      "predicate": "not-ready",
+      "momentary": false,
+      "worker": "g1-m11",
+      "said": "setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet"
+     }
+    }
    ],
    "queued": false,
    "en": [
-    "g1-m11: declined (refused; execution: no-idle-machine, g1-m11 refused after accepting, by not-ready: not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken))"
+    "g1-m11: declined (refused; execution: no-idle-machine, g1-m11 refused after accepting, by not-ready: setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet)"
    ],
    "de": [
-    "g1-m11: abgelehnt (refused; Ausführung: no-idle-machine, g1-m11 lehnte nach der Annahme ab, wegen not-ready: not serving until promoted: the promotion of the new implementation failed (blocked: a.ts:1:1 broken) / bedient nicht bis zur Beförderung: die Beförderung der neuen Implementierung ist gescheitert (blocked: a.ts:1:1 broken))"
+    "g1-m11: abgelehnt (refused; Ausführung: no-idle-machine, g1-m11 lehnte nach der Annahme ab, wegen not-ready: setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet)"
    ]
   }
  ]

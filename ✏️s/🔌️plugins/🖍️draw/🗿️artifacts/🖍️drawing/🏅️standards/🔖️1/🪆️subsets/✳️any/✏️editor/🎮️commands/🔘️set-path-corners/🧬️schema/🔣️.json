@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Path Corners","type":"object","additionalProperties":false,"required":["layerId","radius"],"properties":{"layerId":{"type":"string","minLength":1},"index":{"type":"integer","minimum":0},"radius":{"type":"number","minimum":0}},"description":"Radius zero removes; without an index every corner of the path is set."}

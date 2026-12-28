@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "retryable",
+      "boundary": "drawing-1",
+      "label": "Render error",
+      "message": "Image failed",
+      "retry": true
+    },
+    {
+      "id": "without-retry",
+      "boundary": "drawing-2",
+      "label": "Render error",
+      "message": "Image unavailable",
+      "retry": false
+    }
+  ]
+}

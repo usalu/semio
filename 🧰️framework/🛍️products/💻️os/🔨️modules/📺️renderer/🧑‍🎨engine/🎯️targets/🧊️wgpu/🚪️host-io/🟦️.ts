@@ -25,10 +25,33 @@ import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/�
 import { WGPU_HOST_STORAGE_VALUE_MAX_BYTES, wgpuHostStorageCarriesKey, type WgpuHostStorageScope } from "../🧭️boot-descriptor/🟦️.ts";
 import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";
 import { parseLocalizedLabelV1 } from "@semio-tech/framework-manifest/localized-labels";
+import { DEV_STREAM_ROUTES, STREAM_MUX_PATH } from "@semio-tech/framework/backbone";
+import { retryWithJitteredBackoff } from "@semio-tech/framework";
+import { pageStreamMuxChannelV1, streamMuxWatchV1 } from "@semio-tech/framework/io/stream-mux";
+import groupSchema from "../../../../../🔌️plugin/🏪️store/📥️installation/🧬️schema/🧲️groups/🔣️.json" with { type: "json" };
 import moduleRoutes from "@semio-tech/plugin-registry/deployment/routes.json" with { type: "json" };
 import { formatHostTemporalValuesV1, type HostTemporalFormatPageStateV1, type HostTemporalFormatRequestV1 } from "@semio-tech/ui-contract/presentation/host-temporal-format";
 
 const WGPU_EXTENSION_INSTALL_PATH = `${moduleRoutes.extension}/install`;
+
+/** 📣️ Watches the Store only when the renderer's origin serves the extension endpoint. */
+export async function watchWgpuExtensionStore(notify: () => void, signal: AbortSignal): Promise<() => void> {
+  try {
+    const response = await retryWithJitteredBackoff(async () => {
+      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(3000)]);
+      const response = await fetch(WGPU_EXTENSION_INSTALL_PATH, { method: "HEAD", cache: "no-store", credentials: "same-origin", signal: requestSignal });
+      if (response.status === 408 || response.status === 429 || response.status >= 500) throw new Error(`Extension Store unavailable (${response.status})`);
+      return response;
+    }, { minMs: 75, maxMs: 500, maxAttempts: 4, signal });
+    if (response.status !== 204 || signal.aborted) return () => {};
+    const watch = streamMuxWatchV1(pageStreamMuxChannelV1(STREAM_MUX_PATH), DEV_STREAM_ROUTES.extensionModules);
+    return watch(message => {
+      if (!signal.aborted && typeof message === "object" && message !== null && "kind" in message && message.kind === "snapshot") notify();
+    });
+  } catch {
+    return () => {};
+  }
+}
 
 /** 🚪️ What the shell asks the page to do. `op` is the whole vocabulary — an unknown one is refused
  * loudly rather than answered with an empty pick, which is indistinguishable from a cancelled dialog. */
@@ -49,6 +72,7 @@ export type WgpuHostIoRequest =
   | { readonly op: "request-native-file-path"; readonly accept?: string }
   | { readonly op: "request-native-folder-path" }
   | { readonly op: "extension-store-list" }
+  | { readonly op: "extension-store-groups" }
   | { readonly op: "extension-store-install-url"; readonly url?: string; readonly prompt?: string }
   | { readonly op: "extension-store-install-file" }
   | { readonly op: "extension-store-uninstall"; readonly extensionId: string }
@@ -240,33 +264,62 @@ function installedExtensionRecord(input: unknown): WgpuInstalledExtensionRecord 
 }
 
 async function extensionStoreFetch(init?: RequestInit, query = ""): Promise<unknown> {
-  const response = await fetch(`${WGPU_EXTENSION_INSTALL_PATH}${query}`, { credentials: "same-origin", ...init });
+  const response = await fetch(`${WGPU_EXTENSION_INSTALL_PATH}${query}`, { credentials: "same-origin", cache: "no-store", ...init });
   const body = await response.json() as unknown;
   if (!response.ok) throw new Error(typeof body === "object" && body && "error" in body ? String((body as { readonly error: unknown }).error) : `extension store failed (${response.status})`);
   return body;
 }
 
-async function extensionStoreHop(request: Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>): Promise<unknown> {
+/** 🧲️ Admits exactly one bounded metadata outcome for each exact roster generation. */
+export function parseWgpuExtensionStoreGroups(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).sort().join(",") !== "failures,groups,roster") throw new Error("extension-store.invalid-groups");
+  const row = value as Record<string, unknown>;
+  const roster = parseWgpuExtensionStoreRoster(row.roster);
+  if (!Array.isArray(row.groups) || !Array.isArray(row.failures) || row.groups.length + row.failures.length !== roster.extensions.length || row.groups.length > groupSchema.properties.groups.maxItems || row.failures.length > groupSchema.properties.failures.maxItems) throw new Error("extension-store.invalid-groups");
+  const remaining = new Map(roster.extensions.map(record => [record.extensionId, record.packageHash]));
+  const consume = (entry: Record<string, unknown>) => {
+    if (typeof entry.extensionId !== "string" || typeof entry.packageHash !== "string" || remaining.get(entry.extensionId) !== entry.packageHash) throw new Error("extension-store.invalid-group-owner");
+    remaining.delete(entry.extensionId);
+  };
+  const policy = groupSchema.properties.groups.items.properties;
+  for (const entry of row.groups) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) || Object.keys(entry).sort().join(",") !== "dependencies,extensionId,packageHash,tags") throw new Error("extension-store.invalid-group");
+    consume(entry);
+    if (!Array.isArray(entry.tags) || entry.tags.length > policy.tags.maxItems || new Set(entry.tags).size !== entry.tags.length || entry.tags.some((tag: unknown) => typeof tag !== "string" || tag.length > policy.tags.items.maxLength || !new RegExp(policy.tags.items.pattern, "u").test(tag))) throw new Error("extension-store.invalid-group-tags");
+    if (!Array.isArray(entry.dependencies) || entry.dependencies.length > policy.dependencies.maxItems || entry.dependencies.some((dependency: unknown) => !dependency || typeof dependency !== "object" || Array.isArray(dependency) || Object.keys(dependency).sort().join(",") !== "pluginId,version" || typeof (dependency as any).pluginId !== "string" || !(dependency as any).pluginId || (dependency as any).pluginId.length > policy.dependencies.items.properties.pluginId.maxLength || typeof (dependency as any).version !== "string" || (dependency as any).version.length > policy.dependencies.items.properties.version.maxLength || !new RegExp(policy.dependencies.items.properties.version.pattern, "u").test((dependency as any).version)) || new Set(entry.dependencies.map((dependency: { pluginId: string }) => dependency.pluginId)).size !== entry.dependencies.length) throw new Error("extension-store.invalid-group-dependencies");
+  }
+  for (const entry of row.failures) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) || Object.keys(entry).sort().join(",") !== "error,extensionId,packageHash" || typeof entry.error !== "string" || !entry.error || [...entry.error].length > groupSchema.properties.failures.items.properties.error.maxLength) throw new Error("extension-store.invalid-group-failure");
+    consume(entry);
+  }
+  return { roster, groups: row.groups, failures: row.failures };
+}
+
+async function extensionStoreHop(request: Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>, signal?: AbortSignal): Promise<unknown> {
   try {
+    signal?.throwIfAborted();
+    if (request.op === "extension-store-groups") {
+      const deadline = AbortSignal.timeout(30_000);
+      return parseWgpuExtensionStoreGroups(await extensionStoreFetch({ signal: signal === undefined ? deadline : AbortSignal.any([signal, deadline]) }, "?groups=1"));
+    }
     if (request.op === "extension-store-list") {
-      const body = await extensionStoreFetch();
-      if (!Array.isArray(body) || body.length > 256) throw new Error("extension store returned an invalid or oversized list");
-      return { extensions: body.map(installedExtensionRecord) };
+      const deadline = AbortSignal.timeout(30_000);
+      return parseWgpuExtensionStoreRoster(await extensionStoreFetch({ signal: signal === undefined ? deadline : AbortSignal.any([signal, deadline]) }, "?roster=1"));
     }
     if (request.op === "extension-store-uninstall") {
       if (!request.extensionId) throw new Error("extensionId is required");
-      await extensionStoreFetch({ method: "DELETE" }, `?extensionId=${encodeURIComponent(request.extensionId)}`);
+      await extensionStoreFetch({ method: "DELETE", signal: signal ?? null }, `?extensionId=${encodeURIComponent(request.extensionId)}`);
       return { extensionId: request.extensionId };
     }
     let body: unknown;
     if (request.op === "extension-store-install-url") {
       const url = request.url?.trim() || (typeof window === "undefined" ? null : window.prompt(request.prompt ?? "Extension package URL")?.trim());
       if (!url) return { cancelled: true };
-      body = await extensionStoreFetch({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+      body = await extensionStoreFetch({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), signal: signal ?? null });
     } else {
       const bytes = await pickExtensionPackage();
       if (!bytes) return { cancelled: true };
-      body = await extensionStoreFetch({ method: "POST", headers: { "content-type": "application/octet-stream" }, body: bytes });
+      body = await extensionStoreFetch({ method: "POST", headers: { "content-type": "application/octet-stream" }, body: bytes, signal: signal ?? null });
     }
     return { extension: installedExtensionRecord(body) };
   } catch (error) {
@@ -561,14 +614,14 @@ function sizeRefusalJson(error: unknown): string {
 export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo {
   const socketDoor = createSocketDoor();
   const temporalProfile: HostTemporalFormatPageStateV1 = { profileRevision: 0, profileSignature: "" };
-  return async (requestJson, bytes) => {
+  return async (requestJson, bytes, signal) => {
     const request = JSON.parse(requestJson) as WgpuHostIoRequest;
     if (request.op === "format-temporal-values") return JSON.stringify(formatHostTemporalValuesV1(request, temporalProfile));
     if (request.op === "directory-http") return JSON.stringify(await directoryHttp(request));
     if (request.op === "backbone-folder") return JSON.stringify(await backboneFolderHop(request, bytes));
     if (request.op === "storage") return JSON.stringify(storageHop(request));
     if (request.op === "socket") return JSON.stringify(socketDoor(request));
-    if (request.op.startsWith("extension-store-")) return JSON.stringify(await extensionStoreHop(request as Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>));
+    if (request.op.startsWith("extension-store-")) return JSON.stringify(await extensionStoreHop(request as Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>, signal));
     if (request.op === "download-media-export") {
       if (!bytes) throw new Error("wgpu-host-io.download-media-export: no bytes");
       downloadBytes(request.filename, request.mimeType, bytes);
@@ -632,3 +685,4 @@ export function installWgpuPageHostIo(host: { [WGPU_HOST_IO_GLOBAL]?: WgpuHostIo
   if (typeof document === "undefined" || host[WGPU_HOST_IO_GLOBAL]) return;
   host[WGPU_HOST_IO_GLOBAL] = createWgpuPageHostIo();
 }
+import { parseWgpuExtensionStoreRoster } from "../🧩️dynamic-extension/🟦️.ts";

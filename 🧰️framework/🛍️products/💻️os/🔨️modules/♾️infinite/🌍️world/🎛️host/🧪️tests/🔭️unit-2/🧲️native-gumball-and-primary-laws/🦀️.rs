@@ -528,7 +528,7 @@ fn world_native_primary_geometry_paint_uses_original_style_tokens() {
                     "var(--color-primary)"=>theme.celebrate[0],
                     _=>panic!("neutral style token"),
                 };
-                let mut lines = Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&theme,&state.camera.orbit.to_camera(),bounds,&mut lines);
+                let mut lines = Vec::new();append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay,&theme,&state.camera.orbit.to_camera(),bounds, None, &mut lines);
                 assert!(!lines.is_empty());
                 assert!(lines.iter().all(|line|line.color == [color.r,color.g,color.b,color.a]),"{kind}: {} follows the original primary line token",row["name"]);
             }
@@ -597,7 +597,7 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
     let terrain=step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,grant,context);
     assert!(terrain.ownership.fits(grant));
     match terrain.step {
-        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context),
+        WorldTerrainMeshPublicationStep::Idle=>step_world3d_dynamic_retirement(state,context).expect("funded world retirement"),
         WorldTerrainMeshPublicationStep::Pending|WorldTerrainMeshPublicationStep::Complete=>false,
         WorldTerrainMeshPublicationStep::Fault(fault)=>panic!("typed terrain retirement refusal: {fault:?}"),
     }
@@ -606,4 +606,44 @@ pub(crate) fn terrain_test_retire_then_dynamic(state:&mut World3dState,context:&
 fn world_original_fixture_grant()->semio_framework_value::RetainedCloneGrant{
     let law:serde_json::Value=serde_json::from_str(read_static("../../../🧪️tests/🔬️unit/🧫️retained-attributes.json")).unwrap();let axes=&law["grant"];
     semio_framework_value::RetainedCloneGrant{maximum_items:axes["items"].as_u64().unwrap()as usize,maximum_copy_bytes:axes["copyBytes"].as_u64().unwrap()as usize,maximum_capacity_bytes:axes["capacityBytes"].as_u64().unwrap()as usize,maximum_release_bytes:axes["releaseBytes"].as_u64().unwrap()as usize,maximum_depth:axes["depth"].as_u64().unwrap()as usize}
+}
+
+/// 🧬️ The neutral component fixture retains its selected source vertices and edge endpoint provenance.
+#[test]
+fn world_component_transform_and_edge_vertex_ids_reach_native_consumers() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture:serde_json::Value=serde_json::from_str(read_static("../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎯️component-selection-merges/🔣️.json")).unwrap();
+    let row=&fixture["nativeComponentPreview"];
+    let mut mesh=fixture["mesh"].clone();
+    mesh["vertexIds"]=row["positionVertexIds"].clone();mesh["edgePositions"]=row["edgePositions"].clone();mesh["edgeIds"]=row["edgeIds"].clone();mesh["edgeVertexIds"]=row["edgeVertexIds"].clone();
+    let mut scene=scene_with_selection("{}");let world=scene.world_3d.as_mut().unwrap();
+    world.meshes_json=serde_json::json!([{"id":"analytic","data":mesh}]).to_string();world.instances_json=serde_json::json!([{"id":"analytic","meshId":"analytic"}]).to_string();
+    let mut state=World3dState::new("component-preview".into(),"controller".into());drive_scene_bridge(&mut state,&scene,Rect::new(0.0,0.0,400.0,400.0));
+    let lease=*state.scene.meshes.get("analytic").unwrap();
+    let expected=serde_json::from_value::<Vec<u32>>(row["edgeVertexIds"].clone()).unwrap();assert_eq!(lease.schema().unwrap().edge_vertex_ids,expected.len() as u32);
+    for (index,id) in expected.iter().enumerate(){assert_eq!(lease.u32(Mesh3dField::EdgeVertexIds,index as u32).unwrap(),*id);}
+    for mode in ["vertex","edge","face"] {
+        let selection=serde_json::json!({"granularity":mode,"componentTransform":{"instanceId":row["instanceId"],"vertexIds":row["vertexIds"]}}).to_string();
+        sync_world3d_scene_selection(&mut state.session,&mut state.selection,&mut state.gumball,&mut state.scene,&selection);
+        let selected=state.gumball.component_transform.as_ref().unwrap();assert_eq!(selected.instance_id,row["instanceId"].as_str().unwrap());assert_eq!(selected.vertex_ids,serde_json::from_value::<Vec<u32>>(row["vertexIds"].clone()).unwrap());
+    }
+    let selected=serde_json::from_value::<Vec<u32>>(row["vertexIds"].clone()).unwrap();
+    let mut cursor=semio_os_infinite_world_host::WorldComponentPreviewSelection::new(lease,17).unwrap();
+    let grant=semio_framework_value::RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:64, maximum_capacity_bytes:4096, maximum_release_bytes:4096, maximum_depth:1 };
+    assert!(cursor.selected().is_none());
+    assert!(cursor.step(&selected,18,grant).is_err());
+    for _ in 0..16 {let step=cursor.step(&selected,17,grant).unwrap();assert!(step.progress.fits(grant));if step.complete {break;}}
+    let slots=cursor.selected().unwrap().collect::<Vec<_>>();
+    assert_eq!(slots.iter().map(|slot|slot.vertex).collect::<Vec<_>>(),vec![0,1]);
+    assert_eq!(slots.iter().map(|slot|slot.source_vertex).collect::<Vec<_>>(),selected);
+    assert_eq!(slots.iter().map(|slot|slot.position).collect::<Vec<_>>(),vec![[-1.0,-1.0,0.0],[1.0,-1.0,0.0]]);
+    assert!(cursor.close_step(grant).complete);
+    let mut faces=semio_os_infinite_world_host::WorldComponentPreviewTouchedFaces::new(lease,17).unwrap();
+    for _ in 0..16 {let step=faces.step(&selected,17,grant).unwrap();assert!(step.progress.fits(grant));if step.complete {break;}}
+    let touched=faces.faces().unwrap().collect::<Vec<_>>();
+    assert_eq!(touched.iter().map(|face|face.triangle).collect::<Vec<_>>(),vec![0,1]);
+    assert!(touched.iter().all(|face|face.vertices==[0,1,2]));
+    assert!(faces.close_step(grant).complete);
+    sync_world3d_scene_selection(&mut state.session,&mut state.selection,&mut state.gumball,&mut state.scene,"{}");assert!(state.gumball.component_transform.is_none());
+    retire_bridged_surface(&mut state);
 }

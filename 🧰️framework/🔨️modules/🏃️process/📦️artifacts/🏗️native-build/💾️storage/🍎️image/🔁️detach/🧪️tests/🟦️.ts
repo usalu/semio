@@ -231,3 +231,29 @@ test("a holder census with the file-set lines of newer lsof is read as the recor
  expect(ask("",1)).toBe("");
  expect(()=>ask("p42\nfcwd\n")).toThrow();
 });
+
+import staleBackingCases from "./stale-backing.json" with {type:"json"};
+test.each(staleBackingCases)("$id", async row=>{
+ const image="/x/fixed.dmg",device="/dev/disk14";
+ const inventory=(state:string)=>{
+  const at=state==="foreign"?"/other/fixed.dmg":image;
+  const rowAtPath=`<dict><key>image-path</key><string>${at}</string><key>system-entities</key><array><dict><key>dev-entry</key><string>${device}</string></dict><dict><key>dev-entry</key><string>/dev/disk15</string>${state==="mounted"?"<key>mount-point</key><string>/x/m</string>":""}</dict></array></dict>`;
+  return `<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array>${state==="absent"?"":rowAtPath}</array></dict></plist>`;
+ };
+ let observed=0,checks=0;
+ const commands:string[][]=[];
+ const probe=createNativeImageBackingProbeV1({
+  image,...row.proof==="missing"?{}:{verifyRelease:async()=>{if(++checks===2&&row.proof==="lost")throw Error("custody lost");}},
+  run:async(_program,args)=>{
+   if(args[0]==="info")return inventory(row.listings[Math.min(observed++,row.listings.length-1)]!);
+   commands.push([...args]);
+   if(row.busy)throw Error("hdiutil exited with status 16 signal null");
+   return "";
+  },
+ });
+ using db=new Database(":memory:");
+ expect(db.query(`select case when ?1='live' and ?2='unmounted' and ?3='unmounted' then 1 else 0 end issued`).get(row.proof,row.listings[0]!,row.listings[2]!)).toEqual({issued:Number(row.command)});
+ expect(await probe.release()).toBe(row.detached);
+ expect(commands).toEqual(row.command?[["detach",device]]:[]);
+ if(row.command)expect(checks).toBe(2);
+});

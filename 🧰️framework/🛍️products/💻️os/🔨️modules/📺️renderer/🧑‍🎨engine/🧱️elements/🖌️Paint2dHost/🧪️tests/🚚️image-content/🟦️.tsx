@@ -12,7 +12,7 @@ import { UiNodeView } from "../../../🗣️Interpreter/🧱️node-tree/🟦️
 import { GuestDocumentWindowContext } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { registerComponentSceneHostV1 } from "../../../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
-import { sceneImageCache, SceneImageCache } from "../../../🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts";
+import { SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache, SceneImageCache } from "../../../🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts";
 import { createTreeWindowSchedulerV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
 import { Paint2dHost } from "../../🟦️.tsx";
 import type { RasterWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
@@ -154,6 +154,24 @@ describe("raster images by content", () => {
     reloaded.panes[0]!.publish(scene);
     expect(reloaded.panes[0]!.log).toEqual(["red"]);
     reloaded.retire();
+  });
+
+  it("asks anew for an image whose request was never answered, until it arrives", async () => {
+    vi.useFakeTimers();
+    const scene = { assets: named({ a: "red" }) };
+    const { panes: [pane], assets, settle, retire } = mount();
+    const wait = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
+    pane!.publish(scene);
+    await wait(SCENE_IMAGE_STALL_MILLISECONDS - 1);
+    expect(pane!.log).toEqual(["red"]);
+    await wait(1);
+    expect(pane!.log).toEqual(["red", "red"]);
+    pane!.answer(scene);
+    await settle();
+    expect(assets().a!.data).toBe(images.red.data);
+    await wait(SCENE_IMAGE_STALL_MILLISECONDS * 3);
+    expect(pane!.log).toEqual(["red", "red"]);
+    retire();
   });
 
   it("takes pushed pages nothing asked for and ignores one it already holds", async () => {
@@ -455,7 +473,7 @@ describe("raster images by content", () => {
       stroke();
       await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     }
-    const press = sent.map((args) => args.gesture as string);
+    const press = sent.map((args) => args.press as string);
     expect(new Set(press).size).toBe(4);
     expect(frozen()).toEqual([press[0], press[2]]);
     await act(async () => { await vi.advanceTimersByTimeAsync(20000); });

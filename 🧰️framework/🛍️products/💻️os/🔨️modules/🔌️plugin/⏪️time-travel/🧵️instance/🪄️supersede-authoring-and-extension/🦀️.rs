@@ -80,7 +80,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub async fn revert_history_edit_row(&mut self, transition_id: &str, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
         let local = self.stores.supersede_author().to_string();
         let applied_entries = self.history.supersedes.applied_entries(self.stores.store.supersessions().iter());
-        let target = self.history.supersedes.record(transition_id).filter(|(_, record)| record.role != SupersedeRole::Undo && record.actor.as_str() == local).map(|(_, record)| record.entry).filter(|entry| self.history.supersedes.undoable(&local, *entry, &applied_entries));
+        let target = self.history.supersedes.record(transition_id).filter(|(_, record)| record.role != SupersedeRole::Undo && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(&local)).map(|(_, record)| record.entry).filter(|entry| self.history.supersedes.undoable(&local, *entry, &applied_entries));
         let authored = match target.map(|entry| self.history.supersedes.restore(entry)).filter(|(_, inputs)| !inputs.is_empty()) {
             Some((scope, inputs)) => self.author_supersede(scope, inputs, identity).await?,
             None => SupersedeAuthored::Refused,

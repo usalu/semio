@@ -1,0 +1,9 @@
+{
+  "members": ["a", "b", "c", "d"],
+  "cases": [
+    { "name": "the pressed row alone", "start": "b", "current": "b", "range": ["b"] },
+    { "name": "downwards", "start": "b", "current": "d", "range": ["b", "c", "d"] },
+    { "name": "upwards keeps the pressed row first", "start": "c", "current": "a", "range": ["c", "b", "a"] },
+    { "name": "a row without the button", "start": "c", "current": "z", "range": ["c"] }
+  ]
+}

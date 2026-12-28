@@ -19,7 +19,7 @@ import{TranspilerV1}from"../../../../../../../../../../📦️packages/🟦️ty
 const files=vectors.cases.map(row=>({path:row.path,bytes:()=>Buffer.from(row.source)}));
 const oracle=(path:string,source:string):boolean=>{
  let code=source;
- if(/\.[cm]?tsx?$/u.test(path)){const out=ts.transpileModule(source,{fileName:path,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,verbatimModuleSyntax:true}});if((out.diagnostics??[]).length>0)return false;code=out.outputText;}
+ if(/\.[cm]?tsx?$/u.test(path)){const out=ts.transpileModule(source,{fileName:path,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX,verbatimModuleSyntax:true}});if((out.diagnostics??[]).length>0)return false;code=out.outputText;}
  try{new (vm as unknown as{SourceTextModule:new(code:string)=>unknown}).SourceTextModule(code);return true;}catch{return false;}
 };
 
@@ -71,6 +71,12 @@ test("data files are never compiled, and a check that cannot run says so instead
  expect(await strictParseRowsV1("/workspace",[{path:"a.json",bytes:()=>Buffer.from("{")}],{languages:["en"],executable:"/absent/node"})).toEqual({rows:[]});
  const missing=await strictParseRowsV1("/workspace",files,{languages:["de"],executable:"/absent/node"});
  expect(missing.rows).toEqual([]);expect(missing.failure?.path).toBe("(strict-parse)");expect(missing.failure?.message).toContain("lief nicht");
+});
+
+test("JSX is not proven when the compiler image differs from its admitted marker",async()=>{
+ const image=[{path:"tool/view.tsx",bytes:()=>Buffer.from("export const View=()=> <div/>;")}];
+ const result=await strictParseRowsV1(process.cwd(),image,{languages:["en"],compilerMarker:"installed:typescript@0.0.0+wrong"});
+ expect(result.rows).toEqual([]);expect(result.failure?.path).toBe("(strict-parse)");expect(result.failure?.message).toContain("compiler identity differs");
 });
 
 test("a check is cancelled with its signal and reports progress on long runs",async()=>{

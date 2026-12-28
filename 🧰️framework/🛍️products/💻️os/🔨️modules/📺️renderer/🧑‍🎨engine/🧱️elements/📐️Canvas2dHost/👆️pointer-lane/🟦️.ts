@@ -1,9 +1,9 @@
 /** 👆️ Canvas2dHost pointer lane: the pointer sample and extras, the dispatch contract and the gesture sample lane that coalesces canvas pointer moves. */
 import { RELEASE_MARK_V1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
+import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../🫥️lost-gesture/🟦️.ts";
 import { type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 import type { MergeMode } from "@semio-tech/framework";
 import { createGestureSampleLaneV1, type GestureSampleLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
-import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../🫥️lost-gesture/🟦️.ts";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -44,9 +44,7 @@ export type CanvasPointerExtra = {
   /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
   readonly local?: boolean;
   readonly path?: readonly (readonly [number, number])[];
-  /** 🧰️ The order of this release among the tool choices. */
   readonly release?: number;
-  /** 🫥️ The watch of a release that must leave something in the drawing. */
   readonly watch?: GestureWatchV1;
   /** 📏️ The ruler strip under the pointer at a press or release, named by the guide axis it pulls out. */
   readonly ruler?: "horizontal" | "vertical";
@@ -89,6 +87,11 @@ export function createFrameCoalescer(run: () => void, schedule: (callback: () =>
 export type CanvasPointerDispatch = (action: string, args?: Record<string, unknown>) => void | Promise<unknown>;
 
 export type CanvasPointerGestureLane = GestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>;
+
+/** 🧵️ Whether every captured sample of a gesture under `utility` is part of what it means: the stroke of pencil, brush and eraser and the region of the lasso. */
+export function keepsGesturePathV1(utility: string | null | undefined): boolean {
+  return utility === "pencil" || utility === "brush" || utility === "eraser" || utility === "selectLasso";
+}
 
 /** 🖱️ The `Canvas2dHost` gesture lane (design §2 D): every DOM pointer event used to be ONE guest round
  * trip (`canvasPointerDown` / `canvasPointerMove` / `canvasPointerUp`), so a one-second marquee at 60 Hz

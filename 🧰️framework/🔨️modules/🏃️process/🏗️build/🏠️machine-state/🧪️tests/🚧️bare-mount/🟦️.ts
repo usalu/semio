@@ -1,4 +1,4 @@
-/** 🚧️ Contract: the one resolver of machine state paths refuses a path below the mount point of a cache image while no image is mounted there (a fake unmounted directory shares its parent's device).
+/** 🚧️ Contract: the one resolver of machine state paths refuses a path below the mount point of a cache image while no image is mounted there (a fake unmounted directory shares its parent's device). Content of a partition without any image stays while somebody works in it.
  * @see ../../🟦️.ts
  * @see ./🔣️.json */
 import {expect,test} from "bun:test";
@@ -6,7 +6,11 @@ import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFi
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {machinePathV1,requireMachineImageMountedBelowV1,type MachineImagePortsV1} from "../../🟦️.ts";
+import type {PartitionUseV1} from "../../../../🔒️leases/🔎️holders/🟨️.mjs";
+import {leaseDatabaseNameV1,systemPartitionPortsV1} from "../../../../🔒️leases/🔎️holders/🟨️.mjs";
+import {systemPartitionMovePortsV1} from "../../../../🔒️leases/🚚️moves/🟦️.ts";
 import vectors from "./🔣️.json";
+import held from "./🔒️held.json";
 
 test("every vector: a path below an unmounted cache image mount point is refused with a bilingual coded error",()=>{
  const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
@@ -57,7 +61,7 @@ test("a mounted but read-only cache image is handed to the opener once per mount
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a bare mount point of a partition without any image is settled so the partition is born as on a fresh machine: an empty one is removed, content moves whole into the sibling stranded directory and nothing is deleted",()=>{
+test("a bare mount point of a partition without any image is settled so the partition is born as on a fresh machine: an empty one is removed, content moves whole into the sibling stranded directory and the settling deletes nothing",()=>{
  if(process.platform!=="darwin")return;
  const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
  for(const content of [false,true]){
@@ -65,14 +69,47 @@ test("a bare mount point of a partition without any image is settled so the part
   try{
    const directory=join(root,".cache","b","l"),segments=[".cache","b","l","m","data"];mkdirSync(join(directory,"m",...(content?["data"]:[])),{recursive:true});
    if(content)writeFileSync(join(directory,"m","data","lease.db"),"held");
-   const ports:MachineImagePortsV1={mounted:()=>false,attach:()=>false};
+   const ports:MachineImagePortsV1={mounted:()=>false,attach:()=>false,move:{use:()=>({state:"free"}),now:()=>0,say:()=>{}}};
    requireMachineImageMountedBelowV1(join(root,...segments),segments,ports);
    expect(existsSync(join(directory,"m"))).toBe(false);
-   const stranded=readdirSync(join(root,".cache","b")).filter(name=>name.startsWith("l-stranded-"));
+   const stranded=readdirSync(join(root,".cache","b")).filter(name=>name.startsWith("l-stranded-")&&!name.endsWith(".origin.json"));
    expect(stranded.length).toBe(content?1:0);
-   if(content)expect(readFileSync(join(root,".cache","b",stranded[0],"data","lease.db"),"utf8")).toBe("held");
+   if(content){expect(readFileSync(join(root,".cache","b",stranded[0],"data","lease.db"),"utf8")).toBe("held");expect(JSON.parse(readFileSync(join(root,".cache","b",stranded[0]+".origin.json"),"utf8"))).toEqual({version:1,step:"imagelessMountSettledV1",cause:"stray-write",partition:"leases",atMs:0});}
    requireMachineImageMountedBelowV1(join(root,...segments),segments,ports);
   }finally{rmSync(root,{recursive:true,force:true});}
  }
  if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;
+});
+
+test("content below a bare mount point stays while somebody works in the partition, and the error says who in both languages instead of naming the missing image",()=>{
+ if(process.platform!=="darwin")return;
+ const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
+ try{
+  for(const row of held){
+   const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+   try{
+    const directory=join(root,".cache","b","l"),segments=[".cache","b","l","m","data"],file=join(directory,"m","data","lease.db");mkdirSync(join(directory,"m","data"),{recursive:true});writeFileSync(file,"held");
+    const answers=[...row.answers]as PartitionUseV1[],ports:MachineImagePortsV1={mounted:()=>false,attach:()=>false,move:{use:()=>answers.shift()!,now:()=>0,say:()=>{}}};
+    let caught:(Error&{code?:string})|undefined;try{requireMachineImageMountedBelowV1(join(root,...segments),segments,ports);}catch(error){caught=error as Error;}
+    expect(caught?.code,row.id).toBe("partition-in-use");
+    for(const text of row.says)expect(caught?.message,row.id).toContain(text);
+    expect(caught?.message,row.id).not.toContain("fixed.dmg");
+    expect(readFileSync(file,"utf8")).toBe("held");
+    expect(readdirSync(join(root,".cache","b")),row.id).toEqual(["l"]);
+   }finally{rmSync(root,{recursive:true,force:true});}
+  }
+ }finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;}
+});
+
+test("a bare mount holds no lease: a process that only waits for the lease of the partition keeps the content in place",()=>{
+ if(process.platform!=="darwin")return;
+ const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+ try{
+  const directory=join(root,".cache","b","l"),segments=[".cache","b","l","m","data"],leases=join(root,".cache","b","c"),resource="native-fixed-image:"+directory,database=join(leases,leaseDatabaseNameV1(resource));
+  mkdirSync(join(directory,"m","data"),{recursive:true});writeFileSync(join(directory,"m","data","kept"),"kept");mkdirSync(leases,{recursive:true});writeFileSync(database,resource);
+  const machine={...systemPartitionPortsV1,platform:"darwin",open:()=>({rows:[{pid:16,command:"repo",fd:"3",path:database}]}),written:()=>({quiet:true as const})},ports:MachineImagePortsV1={mounted:()=>false,attach:()=>false,move:systemPartitionMovePortsV1(undefined,machine)};
+  expect(()=>requireMachineImageMountedBelowV1(join(root,...segments),segments,ports)).toThrow("a live lease names "+directory+" (process 16, repo");
+  expect(readFileSync(join(directory,"m","data","kept"),"utf8")).toBe("kept");
+ }finally{rmSync(root,{recursive:true,force:true});if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;}
 });

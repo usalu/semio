@@ -1,0 +1,42 @@
+{
+ "plan": "stroke-region-reference-rows",
+ "owner": "a063",
+ "after": [
+  "stroke-hit-without-outline-job"
+ ],
+ "complete": true,
+ "note": "Reference rows where the hit region is meant to differ from the drawn outline: dash gaps and miter tips; contour counts of overlapping pieces are not compared. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(job.result(stamp(regions.flatness)).unwrap(),q[\"expected\"].as_bool().unwrap(),\"{}\",row[\"source\"]);",
+   "replace": "assert_eq!(job.result(stamp(regions.flatness)).unwrap(),q.get(\"regionExpected\").unwrap_or(&q[\"expected\"]).as_bool().unwrap(),\"{}\",row[\"source\"]);"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(regions.stroke.len(),row[\"expected\"][\"strokeContours\"].as_u64().unwrap()as usize);",
+   "replace": "assert_eq!(regions.stroke.is_empty(),row[\"expected\"][\"strokeContours\"].as_u64().unwrap()==0,\"the stroke region is overlapping pieces, not a united outline\");"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(regions.stroke.len(),expected[\"strokeContours\"].as_u64().unwrap()as usize,\"{}\",row[\"name\"]);",
+   "replace": "assert_eq!(regions.stroke.is_empty(),expected[\"strokeContours\"].as_u64().unwrap()==0,\"{}: the stroke region is overlapping pieces, not a united outline\",row[\"name\"]);"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/🔣️.json",
+   "find": "\"source\": \"dash-gap\",\n    \"queries\": [\n      {\n        \"point\": [\n          25.5,\n          10.5\n        ],\n        \"tolerance\": 0,\n        \"expected\": false",
+   "replace": "\"source\": \"dash-gap\",\n    \"queries\": [\n      {\n        \"point\": [\n          25.5,\n          10.5\n        ],\n        \"tolerance\": 0,\n        \"expected\": false, \"regionExpected\": true, \"regionReason\": \"a dash gap counts as hit\""
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/🔣️.json",
+   "find": "\"source\": \"miter-apex\",\n    \"queries\": [\n      {\n        \"point\": [\n          50.5,\n          3.5\n        ],\n        \"tolerance\": 0,\n        \"expected\": true",
+   "replace": "\"source\": \"miter-apex\",\n    \"queries\": [\n      {\n        \"point\": [\n          50.5,\n          3.5\n        ],\n        \"tolerance\": 0,\n        \"expected\": true, \"regionExpected\": false, \"regionReason\": \"the miter tip beyond the round join is not hit\""
+  }
+ ]
+}

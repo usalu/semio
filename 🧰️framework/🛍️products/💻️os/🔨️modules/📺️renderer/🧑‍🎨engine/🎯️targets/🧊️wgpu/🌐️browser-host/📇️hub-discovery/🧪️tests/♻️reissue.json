@@ -1,0 +1,18 @@
+{
+  "modules": [
+    "new",
+    "old",
+    "stays"
+  ],
+  "before": [
+    "old",
+    "stays"
+  ],
+  "after": [
+    "new",
+    "stays"
+  ],
+  "survives": "stays",
+  "added": "new",
+  "removed": "old"
+}

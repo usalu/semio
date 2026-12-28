@@ -22,6 +22,7 @@ export function toolRunWindowsOfV1(plugin: object, instanceId: unknown): Map<str
 
 /** 🛠️ The tools and utilities of an app definition, as far as they declare runs. */
 export interface ToolRunAppV1 {
+  readonly windowKinds?: readonly { readonly id: string; readonly utilities?: readonly string[] }[];
   readonly tools?: readonly { readonly id: string; readonly run?: Pick<ToolRunDefinition, "mutating" | "windows"> }[];
   readonly utilities?: readonly { readonly id: string; readonly run?: Pick<ToolRunDefinition, "mutating" | "windows"> }[];
 }
@@ -41,16 +42,29 @@ export interface ToolRunStartV1 {
   readonly chosen?: boolean;
 }
 
-/** 🎯️ The window instance a start addresses, remembered in `held`: a program's own choice of the first declared kind,
+type RunCandidate = { readonly id: string; readonly run?: unknown };
+
+/** 🧰️ A running utility takes priority over an armed tool only in its owning pane. */
+export function activeRunIdV1(utilities: readonly RunCandidate[], utilityId: string | null | undefined, tools: readonly RunCandidate[], toolId: string | null | undefined) {
+  return utilities.find(entry => entry.id === utilityId && entry.run)?.id ?? tools.find(entry => entry.id === toolId && entry.run)?.id;
+}
+
+/** 🎯️ Utilities stay with the issuing instance and return null for a missing owner.
+ * An app tool uses the program's own choice of the first declared kind,
  * else the one the tool's last start went to while it is open, else the requested window if it is of the first declared window kind that is open, else the first open instance
  * of that kind. A mutating run, an undeclared tool or no open declared kind keeps the requested window. */
-export function toolRunStartWindowV1({ app, toolId, activeUtilityId, activeToolId, windows, requested, held, chosen }: ToolRunStartV1): string | undefined {
+export function toolRunStartWindowV1({ app, toolId, activeUtilityId, activeToolId, windows, requested, held, chosen }: ToolRunStartV1): string | undefined | null {
   const declared = [...(app.tools ?? []), ...(app.utilities ?? [])].filter((entry) => entry.run);
-  const active = [activeUtilityId, activeToolId].find((id) => declared.some((entry) => entry.id === id));
+  const active = activeRunIdV1(app.utilities ?? [], activeUtilityId, app.tools ?? [], activeToolId);
   const id = typeof toolId === "string" ? toolId : (active ?? (declared.length === 1 ? declared[0]!.id : activeToolId));
-  const run = declared.find((entry) => entry.id === id)?.run;
+  if (app.utilities?.some(utility => utility.id === id && utility.run)) {
+    const owner = windows.find(window => window.id === requested);
+    const kind = owner && app.windowKinds?.find(kind => kind.id === owner.windowKindId);
+    return owner && id && kind?.utilities?.includes(id) ? owner.id : null;
+  }
+  const run = app.tools?.find(tool => tool.id === id)?.run;
   if (!id || !run || run.mutating) return requested;
-  const kept = windows.find((window) => window.id === held.get(id));
+  const kept = windows.find(window => window.id === held.get(id) && run.windows?.includes(window.windowKindId));
   const open = (run.windows ?? []).map((kind) => windows.filter((window) => window.windowKindId === kind)).find((instances) => instances.length > 0);
   const own = chosen && windows.some((window) => window.id === requested && window.windowKindId === run.windows?.[0]) ? requested : undefined;
   const target = own ?? kept?.id ?? (open ? (open.find((window) => window.id === requested) ?? open[0]!).id : requested);

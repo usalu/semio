@@ -56,7 +56,10 @@ import {
   type InputProvenanceV1,
   type InputRefusalReasonV1,
 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { toolClickInTurnV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
 import identityGate from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔐️identity-gate.json";
+
+const gestureRoot = {};
 
 const REFUSAL_REASONS = Object.keys(INPUT_REFUSAL_RETRYABLE_V1) as InputRefusalReasonV1[];
 
@@ -601,7 +604,7 @@ describe("gesture sample lane", () => {
 
   it("overflow newest keeps a stalled batch at maxBatch by dropping its oldest samples", async () => {
     const receiver = manualLaneReceiver<number, void>();
-    const lane = createGestureSampleLaneV1<number, void>({ send: receiver.send.bind(receiver), maxBatch: 3, overflow: "newest" });
+    const lane = createGestureSampleLaneV1<number, void>({ send: receiver.send.bind(receiver), maxBatch: 3, overflow: () => "newest" });
     lane.begin(1, 0, undefined);
     for (let sample = 1; sample <= 7; sample += 1) lane.offer(sample);
     expect(lane.owed()).toBe(3);
@@ -693,11 +696,11 @@ describe("key commands share the gesture lane's order", () => {
     const events: string[] = [];
     const releases: Array<() => void> = [];
     const lane = createGestureSampleLaneV1<number, void>({ send: item => { events.push(`send:${item.phase}`); return new Promise<void>(resolve => { releases.push(resolve); }); } });
-    registerGestureLaneV1(lane as never);
+    registerGestureLaneV1(gestureRoot, lane as never);
     lane.begin(1, 1, undefined);
     lane.end(1, undefined);
     lane.begin(2, 2, undefined);
-    const key = runAfterGestureLanesV1(async () => { events.push("key"); });
+    const key = runAfterGestureLanesV1(gestureRoot, async () => { events.push("key"); });
     lane.end(2, undefined);
     for (let turn = 0; turn < 8; turn += 1) {
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -721,11 +724,11 @@ describe("key commands share the gesture lane's order", () => {
       events.push(`second:${item.phase}`);
       return secondBegin.promise;
     } });
-    registerGestureLaneV1(first as never);
-    registerGestureLaneV1(second as never);
+    registerGestureLaneV1(gestureRoot, first as never);
+    registerGestureLaneV1(gestureRoot, second as never);
     first.begin(1, 1, undefined);
     second.begin(2, 2, undefined);
-    const shortcut = runAfterGestureLanesV1(() => {
+    const shortcut = runAfterGestureLanesV1(gestureRoot, () => {
       events.push("shortcut");
       return finishShortcut.promise;
     });
@@ -749,10 +752,10 @@ describe("key commands share the gesture lane's order", () => {
     const press = Promise.withResolvers<void>();
     const finishKey = Promise.withResolvers<void>();
     const viewport = createSendLaneV1();
-    const detach = registerGestureLaneV1(viewport);
+    const detach = registerGestureLaneV1(gestureRoot, viewport);
     try {
       void viewport(() => { events.push("first:begin"); return press.promise; });
-      const key = runAfterGestureLanesV1(() => {
+      const key = runAfterGestureLanesV1(gestureRoot, () => {
         events.push("shortcut");
         keyAt.resolve();
         return finishKey.promise;
@@ -772,9 +775,77 @@ describe("key commands share the gesture lane's order", () => {
     }
   });
 
+  it("holds back no key of one shell for a busy lane of another", async () => {
+    const other = {};
+    const held = Promise.withResolvers<void>();
+    const lane = createSendLaneV1();
+    const detach = registerGestureLaneV1(other, lane);
+    try {
+      void lane(() => held.promise);
+      const order: string[] = [];
+      await runAfterGestureLanesV1(gestureRoot, async () => { order.push("key"); });
+      expect(order).toEqual(["key"]);
+    } finally {
+      held.resolve();
+      detach();
+    }
+  });
+
+  it("holds the press that follows a tool key, though no lane was busy", async () => {
+    const root = {};
+    const events: string[] = [];
+    const chosen = Promise.withResolvers<void>();
+    const lane = createSendLaneV1();
+    const detach = registerGestureLaneV1(root, lane);
+    try {
+      const key = runAfterGestureLanesV1(root, () => { events.push("choose"); return chosen.promise.then(() => { events.push("chosen"); }); }, true);
+      const press = lane(() => { events.push("press"); });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(events).toEqual(["choose"]);
+      chosen.resolve();
+      await Promise.all([key, press]);
+      expect(events).toEqual(["choose", "chosen", "press"]);
+    } finally {
+      chosen.resolve();
+      detach();
+    }
+  });
+
+  it("lets no tool click overtake six queued strokes, and holds the press that follows it", async () => {
+    const root = {}, shell = {}, events: string[] = [];
+    const lane = createSendLaneV1();
+    const detach = registerGestureLaneV1(root, lane);
+    try {
+      const strokes = [1, 2, 3, 4, 5, 6].map(stroke => lane(() => new Promise<void>(resolve => setTimeout(() => { events.push(`stroke-${stroke}`); resolve(); }, 0))));
+      const click = toolClickInTurnV1(root, shell, "canvas", { args: { utilityId: "shapeRect", expectedGeneration: 3 } }, async inTurn => {
+        expect(Object.keys(inTurn.args as object)).toEqual(["utilityId"]);
+        expect(toolClickInTurnV1(root, shell, "canvas", inTurn, async () => {})).toBeUndefined();
+        events.push("tool");
+      });
+      const press = lane(() => { events.push("press"); });
+      await Promise.all([...strokes, click, press]);
+      expect(events).toEqual(["stroke-1", "stroke-2", "stroke-3", "stroke-4", "stroke-5", "stroke-6", "tool", "press"]);
+    } finally {
+      detach();
+    }
+  });
+
+  it("does not make a tool switch wait that is asked from inside a key's turn, or by a program", async () => {
+    const root = {}, shell = {};
+    const detach = registerGestureLaneV1(root, createSendLaneV1());
+    try {
+      let nested: unknown = "not run";
+      await runAfterGestureLanesV1(root, async () => { nested = toolClickInTurnV1(root, shell, "canvas", { args: { utilityId: "pen" } }, async () => {}); }, true);
+      expect(nested).toBeUndefined();
+      expect(toolClickInTurnV1(root, shell, "canvas", { args: { utilityId: "pen" }, provenance: { origin: "program" } }, async () => {})).toBeUndefined();
+    } finally {
+      detach();
+    }
+  });
+
   it("runs a key command at once when no lane is busy", async () => {
     const order: string[] = [];
-    await runAfterGestureLanesV1(async () => { order.push("key"); });
+    await runAfterGestureLanesV1(gestureRoot, async () => { order.push("key"); });
     expect(order).toEqual(["key"]);
   });
 });
@@ -791,7 +862,7 @@ it("keeps app tools and exact-window utilities independent", () => {
   const view: UtilityEffectInput["nextViewState"] = { locale: "en", terminology: "native", activeToolId };
   const afterUtility = applySetActiveUtilityEffect({
     writeUtilityRegister, activeWindowIdRef: { current: windowId },
-    effect: { setActiveUtility: { windowId, utilityId } }, nextViewState: view,
+    effect: { setActiveUtility: { windowId, utilityId } }, nextViewState: view, answeredSeq: null,
   });
   const afterTool = applySetActiveToolEffect({
     writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility,

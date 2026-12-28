@@ -124,17 +124,22 @@ export function abandonServiceV1(pid,{kill=(target,signal)=>process.kill(target,
  return true;
 }
 
+export const HOST_SEAL_ENVIRONMENT_V1="SEMIO_HOST_SEAL";
+export const hostSealOfEnvironmentV1=environment=>environment.SEMIO_SEALED_PARTITION_PIN&&/^[a-f0-9]{64}$/u.test(environment.SEMIO_SEALED_PARTITION_DIGEST??"")?environment.SEMIO_SEALED_PARTITION_DIGEST:undefined;
+
 export function spawnHostServiceV1({command,environment=process.env,cwd=process.cwd(),launchd={}}){
  return({runtime})=>{
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});prepareHostLogV1(runtime.log);
   const required=environment.SEMIO_SERVICE_ROUTE_REQUIRED==="launchd"&&protectedFolderOfV1(cwd,{platform:launchd.route?.platform??process.platform,...launchd.route?.home?{home:launchd.route.home}:{}})!==undefined,env={...environment,BUN_JSC_forceRAMSize:String(graphServiceHeapBytesV1()),[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds)};
    delete env[READY_SLICE_REPORT_POLICY_V1.grantEnvironment];
-  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH"])delete env[name];
+  const seal=hostSealOfEnvironmentV1(environment);
+  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH","SEMIO_HOST_SEAL","SEMIO_HOST_SEAL_ROOT"])delete env[name];
+  if(seal){env.SEMIO_HOST_SEAL=seal;env.SEMIO_HOST_SEAL_ROOT=environment.SEMIO_SEALED_PARTITION_ROOT??cwd;}
   const refuseDirect=()=>{throw Error(REPLACEMENT_REFUSAL_V1);};
   const linux=process.platform==="linux",name="graph-"+createHash("sha256").update(runtime.directory).digest("hex").slice(0,12),service={name,limitMegabytes:graphServiceLimitMegabytesV1(fleetHostReadingV1().hostMegabytes),softRatioBasisPoints:9000};
   if(linux)sweepEmptyServiceGroupsV1("graph-",undefined);
   const group=linux?prepareServiceGroupV1(service):undefined,argv=group?serviceLaunchArgumentsV1(join(group,"cgroup.procs"),command):command;
-  const eligible=launchdRouteV1({command,environment,cwd,runtimeDirectory:runtime.directory,tag:runtime.tag,...launchd.route}),remembered=eligible?(launchd.refused??launchdRefusalV1)(cwd):undefined,route=remembered?undefined:eligible;
+  const eligible=launchdRouteV1({command,environment,cwd,runtimeDirectory:runtime.directory,tag:seal?runtime.tag+":"+seal:runtime.tag,...launchd.route}),remembered=eligible?(launchd.refused??launchdRefusalV1)(cwd):undefined,route=remembered?undefined:eligible;
   if(remembered){const place=remembered.place||cwd,clock=new Date(Number.isFinite(remembered.at)?remembered.at:Date.now()).toTimeString().slice(0,5),minutes=Math.max(1,Math.ceil(((Number.isFinite(remembered.at)?remembered.at:Date.now())+LAUNCHD_REFUSAL_RETRY_MILLISECONDS_V1-Date.now())/60_000));sayBuildV1("resident.the-graph-service-runs-under-the-access-a184ea",{place:String(place),clock:String(clock),minutes:String(minutes)});}
   if(required&&!route)refuseDirect();
   if(route){

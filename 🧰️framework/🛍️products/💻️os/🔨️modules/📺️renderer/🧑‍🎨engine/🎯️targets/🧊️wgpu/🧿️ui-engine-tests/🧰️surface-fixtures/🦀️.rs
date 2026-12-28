@@ -172,7 +172,7 @@ pub fn drop_world3d_states(mut states: semio_renderer_wgpu_contracts::AdmittedSu
                 let terrain=infinite_world::world::step_world3d_terrain_retirement(&mut state.session, &mut state.terrain,terrain_grant,context);
                 assert!(terrain.ownership.fits(terrain_grant));
                 assert!(!matches!(terrain.step,infinite_world::world::WorldTerrainMeshPublicationStep::Fault(_)));
-                if terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle {step_world3d_dynamic_retirement(&mut state,context);}
+                if terrain.step==infinite_world::world::WorldTerrainMeshPublicationStep::Idle {step_world3d_dynamic_retirement(&mut state,context).expect("funded world retirement");}
                 true
             });
             turns += 1;

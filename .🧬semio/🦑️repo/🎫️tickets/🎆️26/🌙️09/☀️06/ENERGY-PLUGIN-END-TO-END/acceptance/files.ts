@@ -87,7 +87,7 @@ export async function command(context: Context, id: string, args: Argument[] = [
     else await field.press("Tab");
   }
   const execute = context.page.locator(`[id$=".${id}.execute"], [id$=".${id}-execute"]`).or(context.page.getByRole("button", {name: /^(Execute|Ausführen)$/u})).first();
-  if (args.length || await execute.isVisible().catch(() => false)) await execute.click({timeout: 8000}).catch(() => {});
+  if (args.length || await execute.isVisible().catch(() => false)) return execute.click({timeout: 8000}).then(() => true, () => false);
   return true;
 }
 

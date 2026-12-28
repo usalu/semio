@@ -1,0 +1,10 @@
+# change-animation-channel mutation facet.
+input GltfChangeAnimationChannelPayloadV1 {
+  animation: Int!
+  channel: Int!
+  sampler: Int!
+  node: Int
+  path: String!
+  restoring: Boolean
+}
+type GltfChangeAnimationChannelMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

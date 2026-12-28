@@ -1,1 +1,156 @@
-{"version":1,"expectedMegabytes":2048,"grant":"fixture-grant","cases":["success","failure","cancel","preempt","already-cancelled"]}
+{
+ "version": 1,
+ "grant": "fixture-grant",
+ "cases": [
+  "success",
+  "failure",
+  "cancel",
+  "preempt",
+  "already-cancelled"
+ ],
+ "rules": {
+  "quantileBasisPoints": 9000,
+  "marginBasisPoints": 2500,
+  "minimumSamples": 3,
+  "floorBasisPoints": 1500,
+  "floorMinimumMegabytes": 1536,
+  "floorMaximumMegabytes": 4096,
+  "budgetBasisPoints": 10000,
+  "firstRunMegabytes": 8448,
+  "minimumMegabytes": 1024,
+  "heapMaximumMegabytes": 12000,
+  "heapMinimumMegabytes": 4096,
+  "heapHostShare": 0.6
+ },
+ "booking": [
+  {
+   "name": "first run on the 32 GB hub books the declared default",
+   "totalMegabytes": 32768,
+   "peaks": [],
+   "expected": {
+    "megabytes": 8448,
+    "source": "first-run",
+    "fits": true,
+    "heapMegabytes": 8448
+   }
+  },
+  {
+   "name": "first run on a 16 GB worker books the declared default",
+   "totalMegabytes": 16384,
+   "peaks": [],
+   "expected": {
+    "megabytes": 8448,
+    "source": "first-run",
+    "fits": true,
+    "heapMegabytes": 8448
+   }
+  },
+  {
+   "name": "a first-run default never exceeds what a smaller machine can grant",
+   "totalMegabytes": 8192,
+   "peaks": [],
+   "expected": {
+    "megabytes": 6656,
+    "source": "first-run",
+    "fits": true,
+    "heapMegabytes": 4915
+   }
+  },
+  {
+   "name": "one peak above the default is believed at once",
+   "totalMegabytes": 32768,
+   "peaks": [
+    9000
+   ],
+   "expected": {
+    "megabytes": 11250,
+    "source": "outgrown",
+    "fits": true,
+    "heapMegabytes": 11250
+   }
+  },
+  {
+   "name": "too few small peaks keep the default",
+   "totalMegabytes": 32768,
+   "peaks": [
+    600,
+    700
+   ],
+   "expected": {
+    "megabytes": 8448,
+    "source": "first-run",
+    "fits": true,
+    "heapMegabytes": 8448
+   }
+  },
+  {
+   "name": "a measured small class books what it measured, at least the minimum",
+   "totalMegabytes": 32768,
+   "peaks": [
+    600,
+    700,
+    800
+   ],
+   "expected": {
+    "megabytes": 1024,
+    "source": "measured",
+    "fits": true,
+    "heapMegabytes": 1024
+   }
+  },
+  {
+   "name": "the small selections of the hub book their measured peak, not twice their default",
+   "totalMegabytes": 32768,
+   "peaks": [
+    5933,
+    6495,
+    6875,
+    7239,
+    7321
+   ],
+   "expected": {
+    "megabytes": 9151,
+    "source": "measured",
+    "fits": true,
+    "heapMegabytes": 9151
+   }
+  },
+  {
+   "name": "a measured need a 16 GB worker cannot grant is refused",
+   "totalMegabytes": 16384,
+   "peaks": [
+    11600,
+    11800,
+    12000
+   ],
+   "expected": {
+    "megabytes": 15000,
+    "source": "measured",
+    "fits": false,
+    "heapMegabytes": 9830
+   }
+  }
+ ],
+ "heapOptions": [
+  {
+   "options": "",
+   "ceiling": 2048,
+   "expected": "--max-old-space-size=2048"
+  },
+  {
+   "options": "--trace-warnings",
+   "ceiling": 2048,
+   "expected": "--trace-warnings --max-old-space-size=2048"
+  },
+  {
+   "options": "--max-old-space-size=12000 --trace-warnings",
+   "ceiling": 2048,
+   "expected": "--max-old-space-size=2048 --trace-warnings"
+  },
+  {
+   "options": "--max-old-space-size=1000",
+   "ceiling": 2048,
+   "expected": "--max-old-space-size=1000"
+  }
+ ]
+}

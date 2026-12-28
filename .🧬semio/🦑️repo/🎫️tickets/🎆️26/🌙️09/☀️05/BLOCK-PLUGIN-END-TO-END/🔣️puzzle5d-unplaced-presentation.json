@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "schema",
+    "source",
+    "cases",
+    "expected"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.puzzle5d-unplaced-presentation.v1"
+    },
+    "source": {
+      "type": "object"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "document"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "document": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "presentation2d",
+              "presentation3d",
+              "grips"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "presentation2d": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "shape": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "iconKind": {
+                    "type": "string"
+                  },
+                  "radius": {
+                    "type": "number"
+                  },
+                  "width": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  }
+                }
+              },
+              "presentation3d": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "orientation": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "scale": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "grips": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "gripKind",
+                    "angle",
+                    "radius2d",
+                    "position",
+                    "direction",
+                    "radius3d"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "gripKind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "angle": {
+                      "type": "number"
+                    },
+                    "radius2d": {
+                      "type": "number"
+                    },
+                    "position": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "direction": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "radius3d": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sourceView": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "firstUnsupportedAfterSlice",
+        "completeSourceRoundTrip",
+        "sourceCameraOwner",
+        "publishOnRefusal",
+        "destinationRopeKinds"
+      ],
+      "properties": {
+        "firstUnsupportedAfterSlice": {
+          "const": "unresolved-rope-kind"
+        },
+        "completeSourceRoundTrip": {
+          "const": false
+        },
+        "sourceCameraOwner": {
+          "const": "pending"
+        },
+        "publishOnRefusal": {
+          "const": false
+        },
+        "destinationRopeKinds": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    }
+  }
+}

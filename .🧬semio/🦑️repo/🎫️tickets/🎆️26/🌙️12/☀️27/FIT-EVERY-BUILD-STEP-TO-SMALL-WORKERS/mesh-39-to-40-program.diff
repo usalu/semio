@@ -1,0 +1,96 @@
+28c28
+< const here=dirname(fileURLToPath(import.meta.url)),schemaSpecifier="./mesh-schema.json",copySpecifier="./mesh-schema.json";
+---
+> const here=dirname(fileURLToPath(import.meta.url)),schemaSpecifier="./🧬️schema/🔣️.json",copySpecifier="./mesh-schema.json";
+189c189
+< export const meshGateVersionV1=39;
+---
+> export const meshGateVersionV1=40;
+670a671,675
+>  return daemonPidV1(platform);
+> };
+> 
+> /** 🫀️ The pid of the daemon that holds the single-instance lock of the worktree and lives, `null` without one; on every platform (on macOS `replicaPid` is the pid of the launchd job, which a warm restart keeps). */
+> const daemonPidV1=platform=>{
+673a679,690
+> 
+> const restartRequestFileV1=platform=>join(meshEntryDirectoryV1(process.env,platform),"restart-request.json");
+> 
+> /** 📨️ Asks the running daemon of this machine for a warm restart (`RestartRequest` of the supervisor schema, written by a rename); `false` without an installed entry directory or when it cannot be written.
+>  * @see ../../🛟️supervisor/🧬️schema/🔣️.json `RestartRequest` */
+> export function meshRequestRestartV1(platform=meshPlatformV1(),nowMs=Date.now()){
+>  try{
+>   if(!existsSync(join(meshEntryDirectoryV1(process.env,platform),"entry.json")))return false;
+>   writeAtomic(restartRequestFileV1(platform),`${JSON.stringify({version:1,atMs:nowMs,by:"fleet-gate",reason:"restart-replica"})}\n`);
+>   return true;
+>  }catch{return false;}
+> }
+1021c1038,1051
+< /** 🔁️ Restarts the replica service of this account and answers its pid before and after: `launchctl kickstart -k` (macOS); on Linux the end of the daemon process, else of the boot stage when no daemon lives (the stage then waits out its backoff and a restart has nothing else to end), for systemd to start again; on Windows the end of the logon task, the end of the daemon tree and of the boot stage tree (they are no children of the task and outlive the end, so the new boot shim only found the live daemon holding the worktree lock, exit 74, and waited for it for ever), the wait until both are gone and the run of the task. Linux and Windows wait up to the confirm window of the policy for a pid of a live daemon that is not the old one and refuse to answer ok without it: a killed daemon (or a pid that another process took over) is no holder (`holderAliveV1`), so `before` is `null` and the restart starts a fresh daemon (on Linux without a stage too, through the user manager); an unchanged live pid is no restart but a boot stage that could not start any code, and the answer names that stage's phase and last outcome. `ports` replaces the command runner, the pid reader, the stage pid reader, the liveness probe, the kill and the sleep for tests.
+---
+> /** 🔥️ The warm restart of the living daemon `daemon` under a fresh boot stage: the request is written and the pid of a new lock holder is awaited for `warmConfirmMilliseconds`. Answers `{answer}` when confirmed, `{asked:true}` when it was asked and not confirmed (the request is taken away again), `{asked:false}` when there is nothing to ask. */
+> function meshWarmRestartV1(platform,daemon,daemonOf,stageOf,ports,sleep){
+>  if((daemon??null)===null||(stageOf(platform)??null)===null||!(ports.request??meshRequestRestartV1)(platform))return {asked:false};
+>  const policy=meshPolicyV1.restart;
+>  for(let attempt=0;attempt<Math.ceil(policy.warmConfirmMilliseconds/policy.confirmIntervalMilliseconds);attempt++){
+>   sleep(policy.confirmIntervalMilliseconds);
+>   const now=daemonOf(platform);
+>   if(now!==null&&now!==daemon)return {answer:{before:daemon,after:now,mode:"warm"}};
+>  }
+>  (ports.withdraw??(target=>rmSync(restartRequestFileV1(target),{force:true})))(platform);
+>  return {asked:true};
+> }
+> 
+> /** 🔁️ Restarts the replica daemon of this account. Warm first, on every platform: when a daemon holds the lock and the boot stage is fresh, the daemon is asked to restart (it exits 75 and the shell starts the entry again in place) and `{before,after,mode:"warm"}` names the daemon pids once a new one holds the lock. Without a living daemon, a fresh stage or that confirmation the service is restarted cold (`mode:"cold"`) and the answer names the service pid before and after: `launchctl kickstart -k` (macOS); on Linux the end of the daemon process, else of the boot stage when no daemon lives (the stage then waits out its backoff and a restart has nothing else to end), for systemd to start again; on Windows the end of the logon task, the end of the daemon tree and of the boot stage tree (they are no children of the task and outlive the end, so the new boot shim only found the live daemon holding the worktree lock, exit 74, and waited for it for ever), the wait until both are gone and the run of the task. Linux and Windows wait up to the confirm window of the policy for a pid of a live daemon that is not the old one and refuse to answer ok without it: a killed daemon (or a pid that another process took over) is no holder (`holderAliveV1`), so `before` is `null` and the restart starts a fresh daemon (on Linux without a stage too, through the user manager); an unchanged live pid is no restart but a boot stage that could not start any code, and the answer names that stage's phase and last outcome. `ports` replaces the command runner, the service pid reader, the daemon pid reader, the stage pid reader, the request writer and its removal, the agent registration, the liveness probe, the kill and the sleep for tests.
+1024c1054,1066
+<  const execute=ports.run??run,pidOf=ports.pidOf??replicaPid,stageOf=ports.stageOf??bootStagePid,alive=ports.alive??meshProcessAliveV1,kill=ports.kill??((pid,signal)=>process.kill(pid,signal)),sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds)),before=pidOf(platform);
+---
+>  const pidOf=ports.pidOf??replicaPid,stageOf=ports.stageOf??bootStagePid,sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds));
+>  const daemonOf=ports.daemonOf??(platform==="macos"?daemonPidV1:pidOf);
+>  let before=pidOf(platform);
+>  if(platform==="macos"&&(ports.register??meshRegisterReplicaV1)(platform)){meshReplicaChangedV1(before,platform,meshPolicyV1.restart,pidOf,sleep);return {before,after:pidOf(platform),mode:"cold"};}
+>  const warm=meshWarmRestartV1(platform,platform==="macos"?daemonOf(platform):before,daemonOf,stageOf,ports,sleep);
+>  if(warm.answer!==undefined)return warm.answer;
+>  if(warm.asked)before=pidOf(platform);
+>  return {...meshColdRestartV1(platform,before,pidOf,stageOf,sleep,ports),mode:"cold"};
+> }
+> 
+> /** 🧊️ The cold restart of the replica service (see `meshRestartReplicaV1`). */
+> function meshColdRestartV1(platform,before,pidOf,stageOf,sleep,ports){
+>  const execute=ports.run??run,alive=ports.alive??meshProcessAliveV1,kill=ports.kill??((pid,signal)=>process.kill(pid,signal));
+1026,1029c1068,1070
+<   if(meshRegisterReplicaV1(platform)){meshReplicaChangedV1(before,platform);return {before,after:replicaPid(platform)};}
+<   const out=run("launchctl",["kickstart","-k",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`],meshPolicyV1.restart.kickstartTimeoutMilliseconds);
+<   if(out.status!==0&&!meshReplicaChangedV1(before,platform))throw Error(meshCommandFailureV1(out,"launchctl kickstart"));
+<   return {before,after:replicaPid(platform)};
+---
+>   const out=execute("launchctl",["kickstart","-k",`gui/${userInfo().uid}/${meshPolicyV1.replica.macos}`],meshPolicyV1.restart.kickstartTimeoutMilliseconds);
+>   if(out.status!==0&&!meshReplicaChangedV1(before,platform,meshPolicyV1.restart,pidOf,sleep))throw Error(meshCommandFailureV1(out,"launchctl kickstart"));
+>   return {before,after:pidOf(platform)};
+1240,1259d1280
+< /** 🧾️ Removes the evidence of held changes that the engine set aside (`heldEvidence.file` in the replica folder of the checkout) once a marker beside it (`{version: 1, sha256, date}`, written by whoever evaluated it) has named exactly this content for `heldEvidence.ageMilliseconds`; without such a marker the file stays, however full the disk is, and the working file of the engine is never touched. */
+< export function meshRemoveHeldEvidenceV1(directory,worktree,nowMs,policy=meshPolicyV1.disk){
+<  if(typeof worktree!=="string")return {bytes:0,files:0};
+<  const held=policy.heldEvidence,folder=join(worktree,".cache",held.directory),file=join(folder,held.file),marker=readJson(join(folder,held.marker)),age=nowMs-Date.parse(marker?.date);
+<  if(marker?.version!==1||typeof marker.sha256!=="string"||!(age>=held.ageMilliseconds))return {bytes:0,files:0};
+<  let handle,bytes=0;
+<  try{
+<   const info=lstatSync(file);if(!info.isFile())return {bytes:0,files:0};
+<   const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20);handle=openSync(file,fsConstants.O_RDONLY);
+<   for(let read;(read=readSync(handle,buffer,0,buffer.length,null))>0;)hash.update(buffer.subarray(0,read));
+<   if(hash.digest("hex")!==marker.sha256)return {bytes:0,files:0};
+<   bytes=info.blocks===undefined?info.size:info.blocks*512;rmSync(file,{force:true});
+<  }catch{return {bytes:0,files:0};}finally{if(handle!==undefined)closeSync(handle);}
+<  appendLine(join(directory,"collect.jsonl"),{atMs:Date.now(),name:"held-evidence",state:"removed",path:held.file,bytes,...meshNoticeV1("mesh.held-evidence-removed",{size:`${Math.round(bytes/2**20)} MiB`,days:String(Math.floor(age/86_400_000))})});
+<  return {bytes,files:1};
+< }
+< 
+< /** 🐣️ The partitions below a build cache root that the retained births step may remove (`retainedNamePattern`): the census counts only these, so the live partitions and their images are not counted a second time under this name. */
+< const meshRetainedBirthsV1=root=>{try{return readdirSync(root,{withFileTypes:true}).filter(item=>item.isDirectory()&&new RegExp(meshPolicyV1.disk.retainedNamePattern,"u").test(item.name)).map(item=>join(root,item.name));}catch{return [];}};
+< 
+1266c1287
+<   const deadline=Date.now()+left/(plan.length-index),sizes=(category.mode==="births"?category.roots.flatMap(meshRetainedBirthsV1):category.roots).map(root=>meshTreeSizeV1(root,deadline,category.skip));
+---
+>   const deadline=Date.now()+left/(plan.length-index),sizes=category.roots.map(root=>meshTreeSizeV1(root,deadline,category.skip));
+1570d1590
+<  if(imagePorts.only===undefined)meshRemoveHeldEvidenceV1(directory,readJson(join(entry,"entry.json"))?.worktree,nowMs,policy);

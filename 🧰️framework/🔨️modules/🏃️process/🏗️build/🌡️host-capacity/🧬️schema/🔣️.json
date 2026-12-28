@@ -1785,7 +1785,7 @@
     "Grant": {
       "type": "object",
       "additionalProperties": false,
-      "if": {"required": ["footprintUnknown"]},
+      "if": {"properties": {"footprintUnknown": {"const": true}}, "required": ["footprintUnknown"]},
       "then": {"properties": {"observedMegabytes": {"type": "null"}}},
       "required": [
         "id",

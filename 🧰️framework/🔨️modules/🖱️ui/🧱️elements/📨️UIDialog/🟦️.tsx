@@ -119,33 +119,38 @@ export function UIDialog<Arg extends ActionArgDef>({ dialog, seedArgs, notice, c
         keyboard?.preventDefault();
         keyboard?.stopPropagation();
         if (keyboard?.target instanceof Node && contentRef.current?.contains(keyboard.target) && chords.submit?.some(chord => keyboardEventMatchesOwnedHotkey(keyboard, chord))) submit();
-      }} className={cn(GLASS_OVERLAY_BOX_CLASS, "block z-dialog gap-0 p-0 sm:max-w-sm")}>
-        <div data-slot="ui-dialog-text" className="flex flex-col gap-single p-double">
-          <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
-          {body && <DialogDescription className="text-xs text-muted-foreground">{body}</DialogDescription>}
-          {notice}
+      }} className={cn(GLASS_OVERLAY_BOX_CLASS, "grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_fit-content(50%)] overflow-clip z-dialog gap-0 p-0 sm:max-w-[min(24rem,100%)]")}>
+        <div data-slot="ui-dialog-body" className="min-h-0 min-w-0 overflow-auto overscroll-contain"
+          role={dialog.args.length ? undefined : "region"} aria-label={dialog.args.length ? undefined : title} tabIndex={dialog.args.length ? undefined : 0}>
+          <div data-slot="ui-dialog-text" className="flex flex-col gap-single p-double">
+            <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
+            {body && <DialogDescription className="text-xs text-muted-foreground">{body}</DialogDescription>}
+            {notice}
+          </div>
+          {dialog.args.length > 0 && (
+            <SharedBorderRow data-slot="ui-dialog-arguments" orientation="vertical" edges={["top", "bottom"]}>
+              {dialog.args.map((def, index) => (
+                <SharedBorderRow key={def.id} role="group" aria-labelledby={`${labelPrefix}-${index}`} orientation="vertical">
+                  <SharedBorderRowCell id={`${labelPrefix}-${index}`} className="text-xs text-muted-foreground">{text(def.label)}</SharedBorderRowCell>
+                  {renderField(def, effective[def.id], (value) => setStaged((prev) => ({ ...prev, args: { ...prev.args, [def.id]: value } })), { id: def.id, labelledBy: `${labelPrefix}-${index}`, required: def.required ?? false })}
+                </SharedBorderRow>
+              ))}
+            </SharedBorderRow>
+          )}
         </div>
-        {dialog.args.length > 0 && (
-          <SharedBorderRow data-slot="ui-dialog-arguments" orientation="vertical" edges={["top", "bottom"]}>
-            {dialog.args.map((def, index) => (
-              <SharedBorderRow key={def.id} role="group" aria-labelledby={`${labelPrefix}-${index}`} orientation="vertical">
-                <SharedBorderRowCell id={`${labelPrefix}-${index}`} className="text-xs text-muted-foreground">{text(def.label)}</SharedBorderRowCell>
-                {renderField(def, effective[def.id], (value) => setStaged((prev) => ({ ...prev, args: { ...prev.args, [def.id]: value } })), { id: def.id, labelledBy: `${labelPrefix}-${index}`, required: def.required ?? false })}
-              </SharedBorderRow>
-            ))}
+        <div data-slot="ui-dialog-actions" data-shared-border-frame="" data-shared-border-edges="top" className="relative grid min-h-0 min-w-0">
+          <SharedBorderRow data-slot="ui-dialog-footer" wrap className="min-h-0 overflow-auto overscroll-contain">
+            <Button id="ui.dialog.cancel" variant="ghost" className="min-h-6 min-w-0 flex-auto" icon="x" text={dialog.cancelLabel ? text(dialog.cancelLabel) : cancelLabel} onClick={onCancel} />
+            {choices.map((choice) => {
+              const chrome = dialogChoiceChrome(choice);
+              return <SharedBorderRow key={choice.id} data-dialog-choice-group={choice.id} orientation="vertical" className="min-w-0 flex-auto">
+                <Button id={`ui.dialog.choice.${choice.id}`} variant={chrome.variant} className={cn("min-w-0 flex-1", chrome.className)} icon={choice.destructive ? "triangle-alert" : "arrow-right"} text={text(choice.label)} data-dialog-choice={choice.id} data-tone={choice.tone ?? "neutral"} data-destructive={choice.destructive ? "true" : undefined} aria-describedby={choice.description == null ? undefined : choiceDescriptionId(choice)} disabled={!choiceEnabled(choice)} onClick={() => { if (choiceEnabled(choice)) onChoose(choice, dialogChoiceArgs(choice, dialog.args, effective)); }} />
+                {choice.description != null && <SharedBorderRowCell id={choiceDescriptionId(choice)} data-dialog-choice-description={choice.id} className="max-w-full text-xs text-muted-foreground">{text(choice.description)}</SharedBorderRowCell>}
+              </SharedBorderRow>;
+            })}
+            <Button id="ui.dialog.submit" className="min-h-6 min-w-0 flex-auto" icon="check" text={text(dialog.submitLabel)} disabled={!canSubmit} onClick={submit} />
           </SharedBorderRow>
-        )}
-        <SharedBorderRow data-slot="ui-dialog-footer" wrap edges={["top"]}>
-          <Button id="ui.dialog.cancel" variant="ghost" className="min-w-0 flex-auto" icon="x" text={dialog.cancelLabel ? text(dialog.cancelLabel) : cancelLabel} onClick={onCancel} />
-          {choices.map((choice) => {
-            const chrome = dialogChoiceChrome(choice);
-            return <SharedBorderRow key={choice.id} data-dialog-choice-group={choice.id} orientation="vertical" className="min-w-0 flex-auto">
-              <Button id={`ui.dialog.choice.${choice.id}`} variant={chrome.variant} className={cn("min-w-0 flex-1", chrome.className)} icon={choice.destructive ? "triangle-alert" : "arrow-right"} text={text(choice.label)} data-dialog-choice={choice.id} data-tone={choice.tone ?? "neutral"} data-destructive={choice.destructive ? "true" : undefined} aria-describedby={choice.description == null ? undefined : choiceDescriptionId(choice)} disabled={!choiceEnabled(choice)} onClick={() => { if (choiceEnabled(choice)) onChoose(choice, dialogChoiceArgs(choice, dialog.args, effective)); }} />
-              {choice.description != null && <SharedBorderRowCell id={choiceDescriptionId(choice)} data-dialog-choice-description={choice.id} className="max-w-full text-xs text-muted-foreground">{text(choice.description)}</SharedBorderRowCell>}
-            </SharedBorderRow>;
-          })}
-          <Button id="ui.dialog.submit" className="min-w-0 flex-auto" icon="check" text={text(dialog.submitLabel)} disabled={!canSubmit} onClick={submit} />
-        </SharedBorderRow>
+        </div>
       </DialogContent>
       </DialogPortal>
     </Dialog>

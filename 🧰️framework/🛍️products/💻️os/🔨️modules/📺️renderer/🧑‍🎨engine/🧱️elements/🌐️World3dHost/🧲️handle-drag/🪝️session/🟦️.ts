@@ -2,6 +2,7 @@
  *
  * @see ../🟦️.ts — the pure gesture the session drives; the sequences in `../../🧪️tests/🧫️fixtures/🧲️handle-drag.json` pin it.
  */
+import { editorOwnsEscape } from "../../../⌨️editor-input/🟦️.ts";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { axisDragParam } from "../../🪟️window-view-store/🟦️.tsx";
@@ -112,11 +113,13 @@ export function useWorldHandleDrag(core: WorldCore5) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && endHandleDrag(null)) event.stopPropagation();
+      if (!editorOwnsEscape(hostRef.current, event) || !endHandleDrag(null)) return;
+      event.preventDefault();
+      event.stopPropagation();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [endHandleDrag]);
+  }, [endHandleDrag, hostRef]);
 
   return { beginHandleDrag, endHandleDrag, handleDragActive, updateHandleDrag };
 }

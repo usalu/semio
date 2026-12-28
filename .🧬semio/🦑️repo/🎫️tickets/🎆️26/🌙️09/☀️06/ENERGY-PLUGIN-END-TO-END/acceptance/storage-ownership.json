@@ -1,0 +1,15 @@
+{
+  "uri": "folder:///energy-owner-replay",
+  "documentId": "building-a",
+  "opening": "revision-1",
+  "heldUpgrade": "revision-saved-while-update-waits",
+  "otherTab": "revision-2",
+  "staleTab": "stale-branch-of-revision-1",
+  "afterRestart": "revision-3",
+  "picture": {
+    "mediaType": "image/svg+xml",
+    "width": 24,
+    "height": 16,
+    "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"16\" viewBox=\"0 0 24 16\"><path fill=\"#145283\" d=\"M2 14V7l10-5 10 5v7z\"/></svg>"
+  }
+}

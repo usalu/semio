@@ -18,6 +18,8 @@ import { InkCanvasHost } from "../🖋️InkCanvasHost/🟦️.tsx";
 import { MEDIA_TRANSPORT_EXTENSION_ID, MediaTransportHost } from "../🎬️MediaTransportHost/🟦️.tsx";
 import { NodeGraphHost } from "@semio-tech/framework-os-node-graph-rs/index";
 import { Paint2dHost } from "../🖌️Paint2dHost/🟦️.tsx";
+import { PointPlotHost } from "../📍️PointPlotHost/🟦️.tsx";
+import { POINT_PLOT_EXTENSION_ID } from "@semio-tech/ui-react";
 import { TableHost } from "../📊️Table/🟦️.tsx";
 import { TextEditorHost } from "../✏️TextEditor/🟦️.tsx";
 import { TiledMapHost } from "../🧭️TiledMapHost/🟦️.tsx";
@@ -32,6 +34,10 @@ function mediaTransportExtensionHost(extensionId: string): ExtensionHostV1 | und
 
 function themeScopeExtensionHost(extensionId: string): ExtensionHostV1 | undefined {
   return extensionId === THEME_SCOPE_EXTENSION_ID ? ThemeScopeHost : undefined;
+}
+
+function pointPlotExtensionHost(extensionId: string): ExtensionHostV1 | undefined {
+  return extensionId === POINT_PLOT_EXTENSION_ID ? (PointPlotHost as ExtensionHostV1) : undefined;
 }
 
 /** 🪢️ Registers every concrete element host with the Interpreter and returns the function that retires exactly these registrations; asking again replaces the scene hosts and the document selection and adds no second extension resolver. Every host and constant is read when a surface renders, so a root may call this while the host modules are still evaluating. */
@@ -53,6 +59,7 @@ export function registerElementHostsV1(): () => void {
     registerComponentSceneHostV1("event-feed", () => EventFeedHost),
     registerExtensionHostV1(mediaTransportExtensionHost),
     registerExtensionHostV1(themeScopeExtensionHost),
+    registerExtensionHostV1(pointPlotExtensionHost),
     registerLeftoverSelectionPortV1({
       subscribe: (listener) => subscribeLeftoverWorldSelectionV1(listener),
       overlay: () => leftoverWorldSelectionOverlayV1(),

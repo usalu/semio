@@ -1,0 +1,9 @@
+# Exact dependencies in the trusted Hub module index
+
+The public generation index previously reduced an admitted descriptor dependency to its plugin ID. Its browser closure resolver could accept a selected target whose version was incompatible, and a source listing could only return unpinned edges. The portable check reproduced the old published shape's refusal of a correctly pinned dependency before implementation.
+
+The deployment schema now carries a closed dependency record with plugin ID and the exact canonical version pin from the admitted descriptor. Native projection reads the verified descriptor directly. Both validators reject invalid pins and duplicate IDs, including duplicates carrying different versions. The catalog resolver rejects an unsatisfied pin before Hub program acquisition. Registry listing preserves the verified pin, and React compares a re-read closure by dependency values. The shared TypeScript plugin graph now compares full unsigned version segments without floating-point rounding.
+
+The [portable check](hub-module-dependency-proof.ts) passed the shared native/TypeScript wire fixtures, independent Ajv schema validation, exact unsigned version boundaries, and missing, cyclic and incompatible closure cases. The [authored resolver runner](hub-module-resolution-recheck.ts) passed all 18 bodies. The [actual Hub listing proof](hub-module-index-tag-proof.ts) also passed. The native producer law now checks the projected pin against its selected prerequisite. The exact native request selected that law alongside two prepared-catalog laws and remains active. No native run or live deployment verification is claimed.
+
+This change carries the manifest's current required edges. Optional activation metadata still needs canonical descriptor support before it can cross a trusted index.

@@ -21,5 +21,6 @@
     {"EditSnapshot":{"event":{"operation":"unknown","path":""}}}
   ],
   "invalidWire":["{\"EditSnapshot\":{\"event\":{\"operation\":\"removeValue\",\"path\":\"/entities/0\",\"path\":\"/entities/1\"}}}","{\"EditSnapshot\":{\"event\":{\"operation\":\"removeValue\",\"path\":\"\"}}} true"],
+  "unattested":[{"EditSnapshot":{"event":{"operation":"removeValue","path":"/entities/15"},"canonicalRevision":"0101010101010101010101010101010101010101010101010101010101010101","entityId":"16"}},{"RemoveEntityAtRevision":{"path":"/entities/15","canonicalRevision":"0101010101010101010101010101010101010101010101010101010101010101","entityId":"16"}},{"EditSnapshot":{"event":{"operation":"removeValue","path":"/entities/15","canonicalRevision":"0101010101010101010101010101010101010101010101010101010101010101","entityId":"16"}}},{"EditSnapshot":{"event":{"operation":"removeEntityAtRevision","path":"/entities/15","canonicalRevision":"0101010101010101010101010101010101010101010101010101010101010101","entityId":"16"}}}],
   "nativeExecution":false
 }

@@ -108,6 +108,8 @@ pub const RESULT_MAX_BYTES: usize = 16_384;
 pub const PROPOSAL_MAX_BYTES: usize = 4096;
 pub const IDENTITY_JSON_MAX_BYTES: usize = 8192;
 pub const JOB_CAPACITY: usize = 128;
+/// 🧹️ Maximum expired durable jobs retired in one maintenance transaction.
+pub const EXPIRED_JOB_SWEEP_LIMIT: usize = 16;
 pub const PROGRESS_MAX_CURSOR: u64 = 16;
 pub const EVENT_PAGE_MAX_ITEMS: usize = 8;
 pub const CLAIM_LEASE_MAX_MS: u64 = 30_000;

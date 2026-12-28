@@ -1,0 +1,10 @@
+[
+  {"target":"left","active":"right","aborts":["left"]},
+  {"target":"right","active":"left","aborts":["right"]},
+  {"target":"window","active":"right","aborts":["right"]},
+  {"target":"window","active":"left","aborts":["left"]},
+  {"target":"dialog","active":"left","aborts":[]},
+  {"target":"field","active":"left","aborts":[]},
+  {"target":"right","active":"right","composing":true,"aborts":[]},
+  {"target":"right","active":"right","handled":true,"aborts":[]}
+]

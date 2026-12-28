@@ -185,7 +185,7 @@ export function liveServicesV1({runtime,skip=[],lives=pid=>{try{process.kill(pid
  for(const name of names){
   const match=/^host-([a-f0-9]{12})\.json$/u.exec(name);if(!match||match[1]===runtime.tag)continue;
   let row;try{row=JSON.parse(readFileSync(join(runtime.directory,name),"utf8"));}catch{continue;}
-  if(row?.v!==1||!Number.isSafeInteger(row.pid)||row.pid<=0||typeof row.implementation!=="string"||typeof row.endpoint!=="string"||row.identity?.root!==runtime.identity.root||skip.includes(row.implementation)||!lives(row.pid))continue;
+  if(row?.v!==1||!Number.isSafeInteger(row.pid)||row.pid<=0||typeof row.implementation!=="string"||typeof row.endpoint!=="string"||row.identity?.root!==runtime.identity.root||row.identity?.state!==runtime.identity.state||row.identity?.execution!==runtime.identity.execution||skip.includes(row.implementation)||!lives(row.pid))continue;
   rows.push({implementation:row.implementation,pid:row.pid,startedAt:Number(row.startedAt)||0,runtime:{...runtime,tag:match[1],identity:row.identity,endpoint:row.endpoint,key:join(runtime.directory,"key-"+match[1]),descriptor:join(runtime.directory,name)}});
  }
  return rows.sort((a,b)=>b.startedAt-a.startedAt);
@@ -446,7 +446,7 @@ export async function requestPlanV1(options){
   for(let attempt=0;attempt<attempts;attempt++){
    signal?.throwIfAborted();
    let started;
-   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...hostPolicy===undefined?{}:{policy:hostPolicy},...loadPerCore===undefined?{}:{loadPerCore},...treeCpu===undefined?{}:{treeCpu},...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
+   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,root:canonical,...hostPolicy===undefined?{}:{policy:hostPolicy},...loadPerCore===undefined?{}:{loadPerCore},...treeCpu===undefined?{}:{treeCpu},...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
    catch(error){
     if(error instanceof HostUnavailableErrorV1&&error.reason==="timeout"&&error.startup?.mode==="phase-stall"&&spawnService!==undefined&&stallRestarts<stallStarts.maximum){
      last=error;stallRestarts++;attempt--;
@@ -528,8 +528,8 @@ export async function holdHostV1({implementation,environment=process.env,platfor
 }
 
 /** 🛑 Retires the exact service named by its first status reply and bounds the post-signal wait. A silent endpoint raises the status timeout without proving retirement. */
-export async function retireHostServiceV1({implementation,root,environment=process.env,platform=process.platform,signal,timeoutMilliseconds=HOST_POLICY_V1.statusReplyMilliseconds,only,status=requestHostStatusV1,kill=process.kill.bind(process),pause=sleep}){
- const inspect=milliseconds=>status({implementation,...root===undefined?{}:{root},environment,platform,signal,timeoutMilliseconds:Math.min(HOST_POLICY_V1.statusReplyMilliseconds,Math.max(1,Math.ceil(milliseconds)))});
+export async function retireHostServiceV1({implementation,root,execution,environment=process.env,platform=process.platform,signal,timeoutMilliseconds=HOST_POLICY_V1.statusReplyMilliseconds,only,status=requestHostStatusV1,kill=process.kill.bind(process),pause=sleep}){
+ const inspect=milliseconds=>status({implementation,...root===undefined?{}:{root},...execution===undefined?{}:{execution},environment,platform,signal,timeoutMilliseconds:Math.min(HOST_POLICY_V1.statusReplyMilliseconds,Math.max(1,Math.ceil(milliseconds)))});
  const found=await inspect(timeoutMilliseconds);
  if(!found)return{pid:undefined,retired:true};
  if(only!==undefined&&found.pid!==only)return{pid:found.pid,retired:true};
@@ -546,9 +546,9 @@ export async function retireHostServiceV1({implementation,root,environment=proce
 }
 
 /** 📊 Asks the exact implementation's local endpoint for status under one cancellable deadline. */
-export async function requestHostStatusV1({implementation,environment=process.env,platform=process.platform,signal,timeoutMilliseconds=HOST_POLICY_V1.statusReplyMilliseconds,root}){
+export async function requestHostStatusV1({implementation,environment=process.env,platform=process.platform,signal,timeoutMilliseconds=HOST_POLICY_V1.statusReplyMilliseconds,root,execution}){
  signal?.throwIfAborted();
- const {endpoint}=hostEndpointsV1(implementation,environment,platform,undefined,root);
+ const {endpoint}=hostEndpointsV1(implementation,environment,platform,undefined,root,execution);
  return new Promise((resolve,reject)=>{
   const socket=connect(endpoint);
   let connected=false,finished=false;

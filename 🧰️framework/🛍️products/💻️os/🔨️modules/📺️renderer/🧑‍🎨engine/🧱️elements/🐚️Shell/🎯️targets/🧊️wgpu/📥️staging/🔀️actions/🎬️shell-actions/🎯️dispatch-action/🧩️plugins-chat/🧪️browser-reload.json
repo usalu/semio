@@ -1,0 +1,189 @@
+[
+  {
+    "name": "unrelated unload during preparation",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      },
+      {
+        "id": "b",
+        "v": 1
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a"
+    ],
+    "scope": true,
+    "allowed": true
+  },
+  {
+    "name": "unrelated unload after grant",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      },
+      {
+        "id": "b",
+        "v": 1
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a"
+    ],
+    "scope": true,
+    "allowed": true
+  },
+  {
+    "name": "selected owner withdrawn",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "current": [],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a"
+    ],
+    "scope": true,
+    "allowed": false
+  },
+  {
+    "name": "prerequisite changed",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      },
+      {
+        "id": "dep",
+        "v": 1
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "v": 1
+      },
+      {
+        "id": "dep",
+        "v": 2
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "dep",
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a"
+    ],
+    "scope": true,
+    "allowed": false
+  },
+  {
+    "name": "tag membership changed",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a",
+      "b"
+    ],
+    "scope": true,
+    "allowed": false
+  },
+  {
+    "name": "admission withdrawn",
+    "old": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "v": 1
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "closure": [
+      "a"
+    ],
+    "tagBefore": [
+      "a"
+    ],
+    "tagAfter": [
+      "a"
+    ],
+    "scope": false,
+    "allowed": false
+  }
+]

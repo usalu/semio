@@ -19,7 +19,7 @@ impl OriginalWindowTransientCapture{
   let window=self.selection.selected(view,target,epoch)?.ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"original target Window is absent from its ViewModel roster"))?;
   let Some(owner)=registry.owners.get_mut(window.window_kind_id.as_str()).and_then(Option::as_mut)else{return self.mark_ready(cx)};
   if self.authority.is_none(){owner.capture_original_header(target,registry.document_generation,cx,&mut self.construction,&mut self.authority)?;return Ok(false)}
-  let authority=self.authority.as_mut().unwrap();let current=owner.capture_generation(target).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"captured original Window transient partition is absent"))?;if current!=authority.generation||authority.snapshot.document_generation!=registry.document_generation{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native Window transient capture partition frontier changed").into())}
+  let authority=self.authority.as_mut().unwrap();
   if self.address.advance(&[target,&window.window_kind_id,target],&mut[&mut authority.window_id,&mut authority.window_kind_id,&mut authority.snapshot.window_id],self.body,cx)?{return self.mark_ready(cx)}Ok(false)
  }
  fn mark_ready(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if built(cx,&mut self.construction,&mut self.unit,OriginalConstructionDemand{items:1,copy_bytes:size_of::<bool>(),capacity_bytes:0,release_bytes:0,depth:1},||{self.ready=true;Ok(((),RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<bool>(),..Default::default()}))})?{self.unit=None}Ok(self.ready)}

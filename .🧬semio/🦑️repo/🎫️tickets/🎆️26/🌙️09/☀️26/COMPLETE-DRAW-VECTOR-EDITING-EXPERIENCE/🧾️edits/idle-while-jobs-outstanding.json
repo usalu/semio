@@ -1,0 +1,58 @@
+{
+ "plan": "🛤️lane-starvation.md",
+ "owner": "OS shell: plugin runtime",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. Host half of a core that answers idle while a job is out (beside a063's park-waiting-operations). Not compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts",
+   "find": "/** 🏭️ One register of commits whose follow-up is still running. */",
+   "replace": "/** 💼️ What keeps an instance's follow-up open, and how far it has come. A program that waits for a job the host steps answers idle, so an outstanding job is work and each of its steps is progress like a poll. */\nexport function commitFollowUpPortsV1(sources: Readonly<{ draining(instanceId: number): boolean; ingressBusy(instanceId: number): boolean; awaitedJobs(instanceId: number): number; drainPolls(instanceId: number): number; jobSteps(instanceId: number): number }>): Pick<CommitOrderPortsV1, \"busy\" | \"polls\"> {\n  return {\n    busy: (instanceId) => sources.draining(instanceId) || sources.ingressBusy(instanceId) || sources.awaitedJobs(instanceId) > 0,\n    polls: (instanceId) => sources.drainPolls(instanceId) + sources.jobSteps(instanceId),\n  };\n}\n\n/** 🏭️ One register of commits whose follow-up is still running. */"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.ts",
+   "find": "import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1 } from \"../🟦️.ts\";\n",
+   "replace": "import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, commitFollowUpPortsV1, createCommitOrderV1 } from \"../🟦️.ts\";\n\ntest(\"an outstanding job keeps a follow-up open although the program answers idle, and its steps count toward the release\", () => {\n  const state = { awaited: 0, polls: 0, steps: 0 };\n  const ports = commitFollowUpPortsV1({ draining: () => false, ingressBusy: () => false, awaitedJobs: () => state.awaited, drainPolls: () => state.polls, jobSteps: () => state.steps });\n  expect(ports.busy(1)).toBe(false);\n  state.awaited = 1;\n  expect(ports.busy(1)).toBe(true);\n  state.polls = 3;\n  state.steps = COMMIT_FOLLOW_UP_POLLS_V1;\n  expect(ports.polls(1)).toBe(3 + COMMIT_FOLLOW_UP_POLLS_V1);\n});\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { calmByPollingV1, createCommitOrderV1 } from \"../🤫️commit-order/🟦️.ts\";",
+   "replace": "import { calmByPollingV1, commitFollowUpPortsV1, createCommitOrderV1 } from \"../🤫️commit-order/🟦️.ts\";"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  const drivingJobs = new Set<string>();\n",
+   "replace": "  const drivingJobs = new Set<string>();\n  const stepsByActor = new Map<string, number>();\n  /** 💼️ The jobs of an actor the host has not yet brought back to it, and how many steps it has run for them. */\n  const awaitedJobs = (actorId: string): number => [...drivingJobs].filter(key => key.startsWith(`${actorId}#`)).length;\n  const jobSteps = (actorId: string): number => stepsByActor.get(actorId) ?? 0;\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "            step += 1;\n",
+   "replace": "            step += 1;\n            stepsByActor.set(actorId, jobSteps(actorId) + 1);\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  return { routeHostEffects, deliverTimer,",
+   "replace": "  return { awaitedJobs, jobSteps, routeHostEffects, deliverTimer,"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "      if (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId)) return null;\n      const before",
+   "replace": "      if (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId)) return null;\n      if (jobs.awaitedJobs(actorId) > 0) return { moreWork: true };\n      const before"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  const commitOrder = createCommitOrderV1({\n    busy: (instanceId) => {\n      const actorId = actorIdByInstance.get(instanceId);\n      return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));\n    },\n    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,\n",
+   "replace": "  const ofActor = (instanceId: number, count: (actorId: string) => number): number => {\n    const actorId = actorIdByInstance.get(instanceId);\n    return closingInstances.has(instanceId) || actorId === undefined ? 0 : count(actorId);\n  };\n  const commitOrder = createCommitOrderV1({\n    ...commitFollowUpPortsV1({\n      draining: (instanceId) => ofActor(instanceId, () => Number(drainingInstances.has(instanceId))) > 0,\n      ingressBusy: (instanceId) => ofActor(instanceId, (actorId) => Number(commandIngressBusyV1(actorId))) > 0,\n      awaitedJobs: (instanceId) => ofActor(instanceId, jobs.awaitedJobs),\n      drainPolls: (instanceId) => drainPolls.get(instanceId) ?? 0,\n      jobSteps: (instanceId) => ofActor(instanceId, jobs.jobSteps),\n    }),\n"
+  }
+ ]
+}

@@ -125,8 +125,9 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     }
     rowNodesRef.current.delete(pathKey);
   }, []);
-  const focusReturnRef = reactHostPort.useRef<HTMLElement | null>(null);
+  const portalRef = reactHostPort.useRef<HTMLDivElement | null>(null);
   const portalOwner = reactHostPort.useCallback((node: HTMLDivElement | null) => {
+    portalRef.current = node;
     if (!node) return;
     const pane = focusOwnerRef?.current?.closest<HTMLElement>("[data-window-focus-boundary]");
     if (!pane) return;
@@ -138,11 +139,12 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     if (!open) {
       return undefined;
     }
-    focusReturnRef.current = typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null);
+    const portal = portalRef.current;
+    const doc = portal?.ownerDocument;
+    const previous = doc?.activeElement;
+    if (!doc || !portal || !(previous instanceof HTMLElement)) return;
     return () => {
-      const previous = focusReturnRef.current;
-      focusReturnRef.current = null;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (previous.isConnected && (doc.activeElement === doc.body || portal.contains(doc.activeElement))) previous.focus({ preventScroll: true });
     };
   }, [open]);
   reactHostPort.useLayoutEffect(() => {
@@ -209,11 +211,14 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       onOpenChange(false);
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (isContextMenuEditableKeyTarget(event.target)) {
-        return;
-      }
+      const portal = portalRef.current;
+      if (!portal || event.defaultPrevented || event.isComposing) return;
+      const doc = portal.ownerDocument;
+      const origin = event.target instanceof Element && event.target !== doc.body && event.target !== doc.documentElement ? event.target : doc.activeElement;
+      if (!origin || !portal.contains(origin) || isContextMenuEditableKeyTarget(origin)) return;
       const root = itemsRef.current;
-      const path = activePathRef.current;
+      const row = origin.closest("[data-context-menu-path]")?.getAttribute("data-context-menu-path");
+      const path = row && rowNodesRef.current.get(row)?.contains(origin) ? row.split(".").map(Number) : activePathRef.current;
       const direction = contextMenuNavigationFromKey(event.key);
       if (event.key === "Tab") {
         event.preventDefault();
@@ -346,6 +351,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
   if (!open || !position) {
     return null;
   }
+  const scrollClass = "w-full min-w-0 overflow-auto overscroll-contain";
   const renderOptions: FixedContextMenuRenderOptions = {
     rootItems: items,
     activePath,
@@ -368,8 +374,8 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
           data-shared-border-cells=""
           data-orientation="vertical"
           tabIndex={-1}
-          className="w-full min-w-max max-w-none overflow-auto"
-          style={{ maxWidth: "calc(100vw - 2px)", maxHeight: "calc(100dvh - var(--chip-row-height) - 2px)" }}
+          className={scrollClass}
+          style={{ maxHeight: "calc(100dvh - var(--window-frame-top-clearance, 0px))" }}
         >
           {renderFixedContextMenuItems(items, [], renderOptions)}
         </div>
@@ -387,8 +393,8 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
               data-shared-border-cells=""
               data-orientation="vertical"
               tabIndex={-1}
-              className="flex w-full min-w-max max-w-none flex-col overflow-auto"
-              style={{ maxWidth: "calc(100vw - 2px)", maxHeight: "calc(100dvh - 2px)" }}
+              className={scrollClass}
+              style={{ maxHeight: "100dvh" }}
             >
               {renderFixedContextMenuItems(wing.items, wing.parentPath, renderOptions)}
             </div>

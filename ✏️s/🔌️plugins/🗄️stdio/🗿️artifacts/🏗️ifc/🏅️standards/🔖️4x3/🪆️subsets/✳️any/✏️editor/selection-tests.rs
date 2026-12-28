@@ -37,3 +37,51 @@ fn ifc4x3_alignment_projects_inherited_fields() {
     }
     assert!(semantics::project_semantics(&snapshot, id, &mut || Ok(())).unwrap().fields.is_empty());
 }
+
+#[test]
+fn selected_detail_is_read_only_and_typed_mutation_targets_the_real_entity() {
+    use semio_s_artifact_stdio_contract::editing::{SnapshotDetailPathSegment as P, SnapshotDetailsProvider};
+    use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue;
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    super::tree_probe::warm_ui();
+    let case: serde_json::Value = serde_json::from_str(include_str!("selection-cases.json")).unwrap();
+    let edit = &case["selectedEdit"];
+    let snapshot = crate::io::parse_ifc4x3_step(crate::demo::EXCHANGE_TEXT).unwrap();
+    let projection = semantics::project_semantics(&snapshot, case["entityId"].as_u64().unwrap(), &mut || Ok(())).unwrap();
+    let row = edit["ordinal"].as_u64().unwrap() as usize;
+    assert_eq!(projection.row, row);
+    let mut reordered = snapshot.clone();
+    let mut inserted = reordered.entities[0].clone();
+    inserted.id = 999;
+    reordered.entities.insert(0, inserted);
+    assert_eq!(semantics::project_semantics(&reordered, case["entityId"].as_u64().unwrap(), &mut || Ok(())).unwrap().row, row + 1);
+    let path = vec![P::Key("entities".into()), P::Index(row), P::Key("args".into()), P::Index(edit["attribute"].as_u64().unwrap() as usize), P::Key("value".into())];
+    let provider = crate::details::Ifc4x3DetailsProvider::new(&snapshot);
+    assert!(provider.item_capabilities(&path).edit);
+    let root = [P::Key("entities".into()), P::Index(row)];
+    let tree = editing::render_snapshot_details_subtree_provider_revisioned(&provider, &root, semio_ui_contract::UiPublicationRevision(edit["revision"].as_u64().unwrap()), semio_plugin::Locale::En, IFC4X3_CONTROLLER, &semio_plugin::TreeWindows::unhosted()).unwrap();
+    let output = super::tree_probe::retired_tree_serialization(tree);
+    assert!(output.contains("IFCWALL"));
+    assert!(!output.contains(editing::SET_SNAPSHOT_VALUE_ACTION_ID));
+    let invalid = editing::SnapshotEditEvent::SetValue { path: format!("/entities/{row}/args/0/value"), value: DslValue::String("invalid".into()) };
+    assert!(<Ifc4x3AnyEditor as editing::SnapshotEditingEditor>::snapshot_edit_special(&invalid, &snapshot).is_err());
+    let event = editing::SnapshotEditEvent::SetValue { path: edit["path"].as_str().unwrap().into(), value: DslValue::String(edit["value"].as_str().unwrap().into()) };
+    let mutations = <Ifc4x3AnyEditor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&event, &snapshot).unwrap().artifact_mutations;
+    assert_eq!(mutations.len(), 1);
+    let outcome = protocol::ColdMutation::diff(&mutations[0], &snapshot);
+    let changed = protocol::apply_diff_cold(outcome.diff(), &snapshot).unwrap();
+    assert_eq!(changed.entities[row].id, case["entityId"].as_u64().unwrap());
+    assert_eq!(changed.entities[row].args[2], IfcValue::String(edit["value"].as_str().unwrap().into()));
+}
+
+#[test]
+fn ordinary_remove_never_silently_discards_attempted_revision_authority() {
+    let rows:serde_json::Value=serde_json::from_str(include_str!("remove-authority-refusal-cases.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let source=row["args"].to_string();
+        let parsed=semio_framework_pack_json::parse(&source,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let mut args=Some(semio_framework_pack_json::to_dsl_value(&parsed));let mut original_fault=None;
+        let result=<Ifc4x3AnyEditor as ArtifactEditor>::command_from_action(editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID,&mut args,&mut original_fault);
+        assert_eq!(result.is_ok(),row["accepted"].as_bool().unwrap(),"{}",row["name"]);
+    }
+}

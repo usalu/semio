@@ -185,7 +185,10 @@ test("the refreshing patch rewrites only working states and every consumer reads
  expect(readySidecarSilenceV1({status:record,nowMs}).state).toBe("fresh");
  expect(readySidecarSilenceV1({status:{...record,updatedMs:nowMs-10*P.statusHeartbeatMilliseconds},nowMs}).state).toBe("silent");
  expect(readyWorkerLivenessV1({status:record,heartbeatMs:nowMs,nowMs}).liveness).toBe("ready");
- expect(readyWorkerLivenessV1({status:{...record,updatedMs:nowMs-10*P.statusHeartbeatMilliseconds},heartbeatMs:nowMs,nowMs}).liveness).toBe("silent");
+ const late={...record,updatedMs:nowMs-10*P.statusHeartbeatMilliseconds};
+ expect(readyWorkerLivenessV1({status:late,heartbeatMs:nowMs,nowMs}).liveness,"the live machine vouches for a ready worker").toBe("ready");
+ expect(readyWorkerLivenessV1({status:late,heartbeatMs:nowMs,nowMs,requireSidecarBeat:true}).liveness).toBe("silent");
+ expect(readyWorkerLivenessV1({status:late,heartbeatMs:null,nowMs}).liveness).toBe("silent");
 });
 
 test("old evidence is no evidence: a stale stage last verified longer ago than the maximum age, or never verified here, is plain work and the worker is not ready",async()=>{

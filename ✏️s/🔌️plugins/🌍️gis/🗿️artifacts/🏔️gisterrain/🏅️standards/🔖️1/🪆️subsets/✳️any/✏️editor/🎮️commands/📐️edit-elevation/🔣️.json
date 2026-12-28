@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["operation", "column", "row", "radius", "value"],
   "properties": {
-    "operation": { "enum": ["set-sample", "raise-lower", "flatten", "smooth", "offset", "fill-missing", "level"] },
+    "operation": { "enum": ["set-sample", "raise-lower", "flatten", "smooth", "offset", "fill-missing", "level", "ramp", "noise"] },
     "column": { "$ref": "#/definitions/sampleIndex" },
     "row": { "$ref": "#/definitions/sampleIndex" },
     "radius": { "$ref": "#/definitions/sampleIndex" },
@@ -20,8 +20,9 @@
         "maxItems": 2,
         "items": { "$ref": "#/definitions/sampleIndex" }
       },
-      "description": "Ordered [column, row] brush anchors for raising, lowering, smoothing or levelling to the first anchor's height. The first anchor must match the command coordinates. The expanded stroke is limited to 64 stamps and the anchors must fit the current grid."
-    }
+      "description": "Ordered [column, row] brush anchors for raising, lowering, smoothing or levelling to the first anchor's height. The first anchor must match the command coordinates. The expanded stroke is limited to 64 stamps and the anchors must fit the current grid. A ramp slopes from the first anchor to the last; noise roughens every sample under the stamps once, with value as its amplitude."
+    },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "description": "Pattern of the noise operation; chosen by the first anchor when absent." }
   },
   "allOf": [
     {
@@ -31,7 +32,7 @@
     },
     {
       "if": { "required": ["stroke"] },
-      "then": { "properties": { "operation": { "enum": ["raise-lower", "smooth", "level"] } } }
+      "then": { "properties": { "operation": { "enum": ["raise-lower", "smooth", "level", "ramp", "noise"] } } }
     }
   ],
   "definitions": {

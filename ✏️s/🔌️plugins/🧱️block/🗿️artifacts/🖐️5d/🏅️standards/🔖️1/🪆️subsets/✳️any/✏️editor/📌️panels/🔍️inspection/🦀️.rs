@@ -67,7 +67,9 @@ fn text_field(id: &str, label: &str, value: &str, field: &'static str) -> UiAsse
         .value(ui_value(value)?)
         .commit(ui_value("blur")?)
         .try_id(format!("{id}.input"))
-        .map_err(|_| inspector_error("input-id"))?;
+        .map_err(|_| inspector_error("input-id"))?
+        .try_label(label)
+        .map_err(|_| inspector_error("input-label"))?;
     input = match args {
         Some(args) => input.try_on_with(Trigger::Change, action, args),
         None => input.try_on(Trigger::Change, action),
@@ -78,7 +80,7 @@ fn text_field(id: &str, label: &str, value: &str, field: &'static str) -> UiAsse
 
 /// 🔒️ One read-only row — a disabled text input, no action binding.
 fn readonly_field(id: &str, label: &str, value: &str) -> UiAssemblyResult<BuiltNode> {
-    let input = ui::input(InputKind::Text).value(ui_value(value)?).try_id(format!("{id}.input")).map_err(|_| inspector_error("readonly-id"))?.disabled(true);
+    let input = ui::input(InputKind::Text).value(ui_value(value)?).try_id(format!("{id}.input")).map_err(|_| inspector_error("readonly-id"))?.try_label(label).map_err(|_| inspector_error("readonly-label"))?.disabled(true);
     field_row(id, label, input.try_build().map_err(|_| inspector_error("readonly-build"))?)
 }
 

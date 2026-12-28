@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { Database } from "bun:sqlite";
 import executionCases from "./bim-acceptance-runtime.json" with { type: "json" };
 import provenanceCases from "./bim-acceptance-provenance.json" with { type: "json" };
-import { acceptanceRuntimeV1, acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
+import { acceptanceRuntimeV1, acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, main, provenanceInputsV1, publicationModuleV1, run, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
 
 const args = ["--source-root", "/capture", "--provenance", "/run/provenance.json", "--component-sha256", "a".repeat(64), "--source", "changed/file.rs"];
 const command = { id: "setActiveExample", kind: "view", args: [{ id: "exampleId", required: true, schema: { kind: "string" } }], semantics: { execution: { interactiveJob: "migrated" } } };
@@ -384,4 +385,43 @@ test("static candidate serving requires an absolute release site", () => {
   assert.throws(() => argumentsV1([...args, "--site", "candidate"]));
   assert.throws(() => argumentsV1([...args, "--site", "/candidate"]));
   assert.throws(() => argumentsV1([...args, "--publication", "release", "--site", "/candidate", "--url", "http://localhost:3000"]));
+});
+
+const lifecycleDirectory = new URL("./🗑️generated/", import.meta.url);
+await mkdir(lifecycleDirectory, { recursive: true });
+
+test("a successful scenario child leaves readable evidence", async () => {
+  const folder = await mkdtemp(new URL("child-", lifecycleDirectory));
+  try {
+    const log = resolve(folder, "child.log");
+    const env = { ...process.env, SEMIO_LANGUAGE: "en" };
+    delete env.SEMIO_TOOL_BUN;
+    await run("repo", ["tools", "exec", "--light", "bun", "--", "-e", "console.log('scenario-child')"], env, log);
+    assert.match(await readFile(log, "utf8"), /scenario-child/u);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test("static acceptance closes its listener on an invalid provenance path", async () => {
+  const folder = await mkdtemp(new URL("site-", lifecycleDirectory));
+  const listen = Server.prototype.listen;
+  let server;
+  try {
+    Server.prototype.listen = function (...args) {
+      server = this;
+      return Reflect.apply(listen, this, args);
+    };
+    await assert.rejects(main([
+      "--publication", "release", "--site", folder, "--source-root", folder,
+      "--provenance", resolve(folder, "missing.json"), "--source", "changed.rs",
+      "--component-sha256", "a".repeat(64),
+    ]), { code: "ENOENT" });
+    assert.ok(server, "The static site must have opened a listener");
+    assert.equal(server.listening, false);
+  } finally {
+    Server.prototype.listen = listen;
+    if (server?.listening) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    await rm(folder, { recursive: true, force: true });
+  }
 });

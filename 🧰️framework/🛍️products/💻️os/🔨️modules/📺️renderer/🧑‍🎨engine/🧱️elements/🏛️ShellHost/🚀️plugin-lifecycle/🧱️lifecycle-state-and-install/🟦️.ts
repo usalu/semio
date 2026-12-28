@@ -1,7 +1,7 @@
 /** 🧱️ The plugin lifecycle state, refs and effects and the plugin and hub document program install callbacks. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
-import { shellBrowserDocumentsV1, shellBrowserStartupV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { requiredDependencies, onDemandPluginEntries, createBundledPluginSource, createDevPluginSource, createExtensionSource, extensionRegistryFromCatalog, multiplexPluginSources, type PluginModuleAcquired, type PluginSource, resolvePlaygroundDefaultAppId, resolvePluginRegistryId } from "@semio-tech/framework";
 import { DEV_STREAM_ROUTES } from "@semio-tech/framework/backbone";
 import { resolveBootPrimaryAppV1 } from "../../🔀️surface-switch/🟦️.ts";
@@ -23,7 +23,7 @@ import { commandStallWatch, registerProgramExtensionV1 } from "../../../🔌️P
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { announcedPageStreams } from "../../🔐️identity-binding/🟦️.ts";
 import { requiredHostPanelLeafId, withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
-import { admitsPluginCandidate, localPluginDependencyNodes, reservePluginPrerequisites, withPluginDependency } from "../candidate-dependencies.ts";
+import { admitsPluginCandidate, localPluginDependencyNodes, reservePluginPrerequisites, withPluginDependency, pluginSuppressionFor, acquiredPluginSourcesV1, type PluginSelectionIntent } from "../candidate-dependencies.ts";
 import type { ShellCoreAfterDirectoryAndRoute } from "../../🛂️directory-route/🟦️.ts";
 
 /**
@@ -137,7 +137,7 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
         throw new Error(`primary plugin ${handle.pluginId} does not declare pinned app ${appId}`);
       }
       if (!primaryApp) return;
-      const opened = await shellBrowserStartupV1(shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")), handle, primaryApp, manifest.apps, uiLocaleRef.current);
+      const opened = await core.documents.shellBrowserStartupV1(core.scope.ownsPage && shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE"), core.localDataDir), handle, primaryApp, manifest.apps, uiLocaleRef.current);
       const bootApp = opened?.app ?? primaryApp;
       const instanceId = opened?.instanceId ?? await handle.createApp(primaryApp.id);
       const seeded = applyFrameworkLayoutSeed(bootApp.defaultLayout, withLocalizedWindowKindLabels(bootApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);
@@ -193,10 +193,15 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
    * `loadedPluginsRef` advances with the upsert, not a render later, so a caller that awaited this install
    * (an opening that first installs its kind's owner) routes over the set that already holds it. */
   const installPlugin = useCallback(
-    async (pluginId: string, rebuiltAt?: number, signal?: AbortSignal, options: { readonly recordArtifact?: boolean; readonly allowUnlisted?: boolean; readonly allowSuppressed?: boolean } = {}): Promise<PluginInstallOutcome> => {
-      const { recordArtifact = true, allowUnlisted = false, allowSuppressed = false } = options;
+    async (pluginId: string, rebuiltAt?: number, signal?: AbortSignal, options: PluginSelectionIntent & { readonly recordArtifact?: boolean; readonly allowUnlisted?: boolean } = {}): Promise<PluginInstallOutcome> => {
+      const { recordArtifact = true, ...intent } = options;
+      const { allowUnlisted = false } = intent;
+      const suppression = pluginSuppressionFor(suppressedPluginIdsRef.current, intent);
+      let acquiredSources = intent.acquiredSources;
+      const stillEligible = (): boolean => intent.isSelectionCurrent?.([pluginId], acquiredSources) !== false && (!intent.selectedPluginIds || !suppression.has(pluginId));
       if (pluginOpInFlightRef.current.has(pluginId)) return "in-flight";
       if (loadedPluginsRef.current.some((entry) => entry.handle.pluginId === pluginId)) return "already-loaded";
+      if (!stillEligible()) return "failed";
       pluginOpInFlightRef.current.add(pluginId);
       const abort = new AbortController();
       const cancel = (): void => abort.abort(signal?.reason);
@@ -214,7 +219,12 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "installing" });
         let acquired: PluginModuleAcquired;
         try {
-          acquired = await pluginSource.acquireModule(pluginId, rebuiltAt, { signal: abort.signal, onProgress: (progress) => notePluginInstallProgress(pluginId, progress) });
+          const expected = intent.announcedModule?.pluginId === pluginId ? intent.announcedModule : undefined;
+          acquired = await pluginSource.acquireModule(pluginId, rebuiltAt, {
+            signal: abort.signal,
+            onProgress: (progress) => notePluginInstallProgress(pluginId, progress),
+            ...(expected ? { expectedModuleUrl: expected.moduleUrl } : {}),
+          });
         } catch (error) {
           if (abort.signal.aborted) console.debug(`plugin install cancelled ${pluginId}`);
           else console.error("program module unavailable", pluginId, error);
@@ -229,12 +239,13 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
           return "failed";
         }
+        acquiredSources = acquiredPluginSourcesV1([{ acquired, handle: candidate }], intent.acquiredSources);
         for (const dependency of requiredDependencies(candidate.manifest)) {
           abort.signal.throwIfAborted();
-          if (!allowSuppressed && suppressedPluginIdsRef.current.has(dependency.pluginId)) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is suppressed`);
+          if (suppression.has(dependency.pluginId)) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is suppressed`);
           if (loadedPluginsRef.current.some(entry => entry.handle.pluginId === dependency.pluginId)) continue;
           const admitted = await withPluginDependency(pluginOpInFlightRef.current, pluginId, dependency.pluginId, async () => {
-            const outcome = await installPlugin(dependency.pluginId, undefined, abort.signal, { allowUnlisted, allowSuppressed });
+            const outcome = await installPlugin(dependency.pluginId, undefined, abort.signal, { ...intent, acquiredSources });
             if (outcome === "in-flight") {
               await pluginOpInFlightRef.current.waitForRelease(dependency.pluginId, abort.signal);
               abort.signal.throwIfAborted();
@@ -249,14 +260,18 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
         const candidateNode = { pluginId, version: handle.manifest.version, dependencies: handle.manifest.dependencies };
         const activeNodes = localPluginDependencyNodes(loadedPluginsRef.current);
         if (!admitsPluginCandidate(candidateNode, activeNodes)) throw new Error(`program ${pluginId} has unsatisfied dependencies`);
-        const releasePrerequisites = reservePluginPrerequisites(pluginOpInFlightRef.current, candidateNode, activeNodes, allowSuppressed ? undefined : suppressedPluginIdsRef.current);
+        const releasePrerequisites = reservePluginPrerequisites(pluginOpInFlightRef.current, candidateNode, activeNodes, suppression);
         if (!releasePrerequisites) throw new Error(`program ${pluginId} has busy dependencies`);
         try {
           abort.signal.throwIfAborted();
+          if (!stillEligible()) {
+            dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "available" });
+            return "failed";
+          }
           prepared!.publish();
           published = true;
           loadedPluginsRef.current = upsertLoadedProgramV1(loadedPluginsRef.current, { handle, manifest: handle.manifest });
-          suppressedPluginIdsRef.current.delete(pluginId);
+          if (!intent.selectedPluginIds || intent.selectedPluginIds.has(pluginId)) suppressedPluginIdsRef.current.delete(pluginId);
         } finally {
           releasePrerequisites();
         }

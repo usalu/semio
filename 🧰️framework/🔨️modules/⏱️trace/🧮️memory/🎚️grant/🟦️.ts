@@ -10,6 +10,14 @@ export interface GuestMemoryDeclarationV1 {
   readonly minimumBytes?: number | null;
 }
 
+/** 📱️ The device class memory is granted by, from the shorter side of the screen, so a phone held sideways stays a
+ * phone; the screen, never the window, so a narrow desktop window is none. An unknown screen counts as a desktop. */
+export function guestMemoryDeviceClassV1(screenWidth: number, screenHeight: number): GuestMemoryDeviceClassV1 {
+  const side = Math.min(screenWidth, screenHeight), { mobile, tablet } = schema.const.shortSideMaximumPx;
+  if (!Number.isFinite(side)) return "desktop";
+  return side <= mobile ? "mobile" : side <= tablet ? "tablet" : "desktop";
+}
+
 /** 🧮️ Bytes granted to a guest: what it wants, or the default, capped by the device and cut to whole pages; refused below its minimum. */
 export function guestMemoryGrantBytesV1(declared: GuestMemoryDeclarationV1, device: GuestMemoryDeviceClassV1): number {
   const { pageBytes, defaultBytes, deviceCeilingBytes } = schema.const, wanted = declared.wantedBytes ?? defaultBytes;
@@ -19,47 +27,114 @@ export function guestMemoryGrantBytesV1(declared: GuestMemoryDeclarationV1, devi
   return granted;
 }
 
-/** 🪚️ Sets the declared maximum of every memory a core module defines to `maximumBytes`, raising or lowering it; a module that already declares it is returned as is. Self-contained: the shard worker embeds its source. */
-export function setWasmMemoryMaximumV1(module: Uint8Array, maximumBytes: number): Uint8Array {
+/** 🪚️ Rewrites a core memory section without retaining code or data. The shard worker embeds this function. */
+export function grantWasmMemoryStreamV1(source: ReadableStream<Uint8Array>, maximumBytes: number): ReadableStream<Uint8Array> {
   const pages = maximumBytes / 65536;
   if (!Number.isSafeInteger(pages) || pages < 1 || pages > 65536) throw new Error("guest-memory.maximum-invalid");
-  const read = (at: number): [number, number] => {
-    let value = 0, scale = 1, next = at;
-    for (;;) {
-      const byte = module[next++];
-      if (byte === undefined || next - at > 5) throw new Error("guest-memory.module-invalid");
-      value += (byte & 127) * scale;
-      if (byte < 128) return [value, next];
-      scale *= 128;
+  const reader = source.getReader();
+  let chunk: Uint8Array = new Uint8Array(0), offset = 0, closed = false;
+  const hasByte = async (): Promise<boolean> => {
+    while (offset === chunk.length) {
+      const result = await reader.read();
+      if (result.done) return false;
+      chunk = result.value;
+      offset = 0;
     }
+    return true;
+  };
+  const byte = async (): Promise<number> => {
+    if (!await hasByte()) throw new Error("guest-memory.module-invalid");
+    return chunk[offset++]!;
+  };
+  const read = async (next: () => Promise<number>, encoding?: number[]): Promise<number> => {
+    let value = 0;
+    for (let index = 0; index < 5; index++) {
+      const part = await next();
+      encoding?.push(part);
+      if (index === 4 && part > 15) break;
+      value += (part & 127) * 128 ** index;
+      if (part < 128) return value;
+    }
+    throw new Error("guest-memory.module-invalid");
   };
   const write = (value: number): number[] => {
-    const out: number[] = [];
-    do { const byte = value % 128; value = Math.floor(value / 128); out.push(value > 0 ? byte | 128 : byte); } while (value > 0);
-    return out;
+    const bytes: number[] = [];
+    do {
+      const part = value % 128;
+      value = Math.floor(value / 128);
+      bytes.push(part + (value > 0 ? 128 : 0));
+    } while (value > 0);
+    return bytes;
   };
-  for (let at = 8; at < module.length;) {
-    const id = module[at], [size, body] = read(at + 1), end = body + size;
-    if (id !== 5) { at = end; continue; }
-    const [count, first] = read(body), section = write(count);
-    let cursor = first, changed = false;
-    for (let index = 0; index < count; index += 1) {
-      const flags = module[cursor]!, [minimum, afterMinimum] = read(cursor + 1);
-      if (flags > 1) throw new Error("guest-memory.memory-kind-unsupported");
-      const [maximum, next] = flags === 1 ? read(afterMinimum) : [null, afterMinimum];
-      if (minimum > pages) throw new Error("guest-memory.minimum-exceeds-grant");
-      changed ||= maximum !== pages;
-      section.push(1, ...write(minimum), ...write(pages));
-      cursor = next;
+  async function* forward(remaining: number): AsyncGenerator<Uint8Array> {
+    while (remaining > 0) {
+      if (!await hasByte()) {
+        if (remaining === Infinity) return;
+        throw new Error("guest-memory.module-invalid");
+      }
+      const size = Math.min(remaining, chunk.length - offset);
+      const slice = chunk.subarray(offset, offset + size);
+      offset += size;
+      remaining -= size;
+      yield slice;
     }
-    if (!changed) return module;
-    const head = [5, ...write(section.length), ...section], rewritten = new Uint8Array(at + head.length + module.length - end);
-    rewritten.set(module.subarray(0, at));
-    rewritten.set(head, at);
-    rewritten.set(module.subarray(end), at + head.length);
-    return rewritten;
   }
-  return module;
+  async function* rewrite(): AsyncGenerator<Uint8Array> {
+    yield* forward(8);
+    while (await hasByte()) {
+      const id = chunk[offset++]!;
+      const header = [id];
+      let remaining = await read(byte, header);
+      if (id !== 5) {
+        yield Uint8Array.from(header);
+        yield* forward(remaining);
+        continue;
+      }
+      const memoryByte = () => {
+        if (remaining-- === 0) throw new Error("guest-memory.module-invalid");
+        return byte();
+      };
+      const count = await read(memoryByte);
+      const limits = write(count);
+      for (let index = 0; index < count; index++) {
+        const flags = await memoryByte();
+        if (flags !== 0 && flags !== 1) throw new Error("guest-memory.memory-kind-unsupported");
+        const minimum = await read(memoryByte);
+        const maximum = flags === 1 ? await read(memoryByte) : 65536;
+        if (maximum < minimum || maximum > 65536) throw new Error("guest-memory.module-invalid");
+        if (minimum > pages) throw new Error("guest-memory.minimum-exceeds-grant");
+        limits.push(1, ...write(minimum), ...write(pages));
+      }
+      if (remaining !== 0) throw new Error("guest-memory.module-invalid");
+      yield Uint8Array.from([5, ...write(limits.length)]);
+      yield Uint8Array.from(limits);
+      yield* forward(Infinity);
+      return;
+    }
+  }
+  const output = rewrite();
+  const close = async (reason: unknown) => {
+    if (closed) return;
+    closed = true;
+    try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+  };
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const next = await output.next();
+        if (closed) return;
+        if (next.done) {
+          closed = true;
+          reader.releaseLock();
+          controller.close();
+        } else controller.enqueue(next.value);
+      } catch (error) {
+        await close(error).catch(() => undefined);
+        throw error;
+      }
+    },
+    cancel: close,
+  });
 }
 
 /** 🎫️ The `quotas` value `instance-open` carries to the guest. The grant is an exact unsigned integer: a JavaScript number travels as a float, which the guest refuses together with every other quota. */

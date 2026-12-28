@@ -44,8 +44,10 @@ impl<'ctx> SessionCtx<'ctx> {
                 self.dock.chrome_tour_reveal_panel_tab(&session, tab_id, &mut self.settle, &self.plugins);
                 continue;
             }
-            for collection_id in utility_collection_path_to_id(&self.windows.active_utilities, &id) {
-                self.windows.utility_collection_expanded.insert(collection_id, true);
+            if let Some(window) = self.windows.active_window_id.as_deref().or(session.view_state.window_id.as_deref()) {
+                for collection_id in utility_collection_path_to_id(&self.windows.active_utilities, &id) {
+                    self.windows.utility_collection_expanded.insert(WindowState::utility_key(window, &collection_id), true);
+                }
             }
         }
     }

@@ -12,6 +12,9 @@ import{meshCollectV1,meshNoticeV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.m
 import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
+/** 🧊️ No collect of this file reaches a command that deletes, ends or unmounts something on the machine it runs on: these ports stand in for `hdiutil detach`, `umount`, process signals, the process table and `tmutil`. */
+const noRealCommands={detach:()=>false,emergency:{signal:()=>false,umount:()=>false,table:()=>null},reclaim:{dates:()=>[],thin:()=>({status:1,error:"no real command in a test"})},outputs:{release:()=>"no real command in a test"}};
+
 const GIB=2**30,here=import.meta.dirname,policy=meshPolicyV1.disk.emergency,scratch:string[]=[];
 const validate=(definition:string,value:unknown)=>compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},meshSchemaV1).validate(value).length===0;
 const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"emergency-"));scratch.push(path);return path;};
@@ -55,7 +58,7 @@ const build=()=>{
 const fake=(worktree:string,over:Partial<EmergencyPortsV1>&{rows?:{pid:number;command:string;path:string}[];mounts?:{device:string;path:string}[]|null}={}):{ports:EmergencyPortsV1;bytes:()=>number;start:number}=>{
  const real=emergencyPortsV1(policy,()=>0),size=()=>["p","n","o"].reduce((sum,name)=>sum+real.size(join(worktree,".cache","b",name),Date.now()+10_000).bytes,0)+real.size(join(worktree,".r","u"),Date.now()+10_000).bytes+[...readdirSync(join(worktree,".cache","b"))].filter(name=>name.startsWith("birth-")).reduce((sum,name)=>sum+real.size(join(worktree,".cache","b",name),Date.now()+10_000).bytes,0);
  const start=size(),{rows=[],mounts=[],...rest}=over;
- const ports:EmergencyPortsV1={...real,free:()=>10*GIB-start+(start-size()),open:()=>rows,mounts:()=>mounts,attachments:()=>[],self:[],...rest};
+ const ports:EmergencyPortsV1={...real,signal:()=>false,umount:()=>false,free:()=>10*GIB-start+(start-size()),open:()=>rows,mounts:()=>mounts,attachments:()=>[],self:[],...rest};
  return{ports,bytes:size,start};
 };
 const request=(worktree:string,extra:object={})=>({worktree,policy,prefix:meshPolicyV1.disk.retainedBirthPrefix,floorBytes:24*GIB,targetBytes:32*GIB,nowMs:Date.now(),deadline:Date.now()+30_000,...extra});
@@ -173,12 +176,12 @@ test("the tier stops between items when the free space is back at the target, on
 test("collect of the fleet gate runs the tier below the hard floor only, and its rows and notices are in the schema",()=>{
  const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),worktree=build(),now=Date.now();
  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
- const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")},floor=24*GIB,root=join(worktree,".cache","b");
- const above=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>30*GIB,outputs:{} as never});
+ const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere"),XDG_CACHE_HOME:join(home,".cache"),LOCALAPPDATA:join(home,"AppData","Local")},floor=24*GIB,root=join(worktree,".cache","b");
+ const above=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>30*GIB});
  expect(above.emergency).toEqual([]);expect(existsSync(join(root,"p"))).toBe(true);
- const between=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>floor+GIB});
+ const between=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>floor+GIB});
  expect(between.emergency).toEqual([]);expect(existsSync(join(root,"p"))).toBe(true);
- const below=meshCollectV1(directory,"macos",environment,floor,now,{free:()=>existsSync(join(root,"p"))?2*GIB:30*GIB});
+ const below=meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>existsSync(join(root,"p"))?2*GIB:30*GIB});
  expect(validate("CollectResult",below)).toBe(true);
  expect(below.emergency!.map(row=>row.state)).toContain("removed");expect(existsSync(join(root,"p"))).toBe(false);
  expect(below.steps.map(step=>step.name)).toContain("repository-partitions");
@@ -193,10 +196,10 @@ test("the worktree cache below the hard floor gives up big entries that are only
  for(const name of ["big-old","small-old"])age(join(tests,name),old);age(join(tests,"big-fresh"),fresh);
  const ledger=join(worktree,...meshPolicyV1.disk.cacheLedger);mkdirSync(dirname(ledger),{recursive:true});
  writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache"}},areas:[{id:"command-store",root:"native",kind:"tree",directory:"command",collect:{unusedAgeMs:604800000,quietMs:3600000,custody:"quiet"}}]}));
- const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")},floor=24*GIB;
- meshCollectV1(directory,"macos",environment,floor,now,{free:()=>floor+GIB});
+ const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere"),XDG_CACHE_HOME:join(home,".cache"),LOCALAPPDATA:join(home,"AppData","Local")},floor=24*GIB;
+ meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>floor+GIB});
  expect(existsSync(join(tests,"big-old"))).toBe(true);
- meshCollectV1(directory,"macos",environment,floor,now,{free:()=>10*GIB});
+ meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>10*GIB});
  expect(existsSync(join(tests,"big-old"))).toBe(false);expect(existsSync(join(tests,"small-old"))).toBe(true);expect(existsSync(join(tests,"big-fresh"))).toBe(true);
 });
 
@@ -270,9 +273,9 @@ test("a stale build view is removed below the hard floor after 30 minutes when n
  mkdirSync(directory,{recursive:true});mkdirSync(entry,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree,bootVersion:30}));
  const views=join(home,".l"),old=join(views,"a.checkout"),young=join(views,"b.checkout"),held=join(views,"c.checkout");
  for(const [path,at] of [[old,now-2_400_000],[young,now-300_000],[held,now-2_400_000]] as const){file(join(path,"x.bin"),100,at);age(path,at);}
- const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")},floor=24*GIB,rows=[{pid:41,command:"bun",fd:"3",path:join(held,"x.bin")}];
- meshCollectV1(directory,"macos",environment,floor,now,{free:()=>floor+GIB,emergency:{open:()=>rows}});
+ const environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere"),XDG_CACHE_HOME:join(home,".cache"),LOCALAPPDATA:join(home,"AppData","Local")},floor=24*GIB,rows=[{pid:41,command:"bun",fd:"3",path:join(held,"x.bin")}];
+ meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>floor+GIB,emergency:{...noRealCommands.emergency,open:()=>rows}});
  expect([old,young,held].map(path=>existsSync(path))).toEqual([true,true,true]);
- meshCollectV1(directory,"macos",environment,floor,now,{free:()=>10*GIB,emergency:{open:()=>rows}});
+ meshCollectV1(directory,"macos",environment,floor,now,{...noRealCommands,free:()=>10*GIB,emergency:{...noRealCommands.emergency,open:()=>rows}});
  expect([old,young,held].map(path=>existsSync(path))).toEqual([false,true,true]);
 });

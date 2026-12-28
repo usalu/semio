@@ -56,7 +56,41 @@ pub struct ShellPluginInstall {
     pub plugin_id: String,
     pub phase: ShellPluginInstallPhase,
     pub progress: Option<(usize, usize)>,
+    pub detail: Option<ShellPluginInstallDetail>,
     pub cancel: CancelToken,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShellPluginInstallDetail {
+    pub owner: Option<std::sync::Arc<str>>,
+    pub phase: ShellPluginInstallDetailPhase,
+    pub percent: Option<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShellPluginInstallDetailPhase {
+    Fetching,
+    Verifying,
+    Cache,
+    Writing,
+    Loading,
+    Preflight,
+    Roster,
+}
+
+impl ShellPluginInstallDetailPhase {
+    /// 🗝️ Selects the localized text for the current stage.
+    pub fn message_key(self) -> &'static str {
+        match self {
+            Self::Fetching => "plugin.install.step.fetching",
+            Self::Verifying => "plugin.install.step.verifying",
+            Self::Cache => "plugin.install.step.cache",
+            Self::Writing => "plugin.install.step.writing",
+            Self::Loading => "plugin.install.step.loading",
+            Self::Preflight => "plugin.install.step.preflight",
+            Self::Roster => "plugin.install.step.roster",
+        }
+    }
 }
 
 impl ShellPluginInstall {
@@ -64,11 +98,14 @@ impl ShellPluginInstall {
     pub fn new(plugin_id: String, phase: ShellPluginInstallPhase, progress: Option<(usize, usize)>, cancel: CancelToken) -> Self {
         static NEXT_OPERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let operation_id = NEXT_OPERATION.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |id| id.checked_add(1)).expect("plugin operation identity exhausted");
-        Self { operation_id, plugin_id, phase, progress, cancel }
+        Self { operation_id, plugin_id, phase, progress, detail: None, cancel }
     }
 
     /// 🎯️ The operation target carried by a retained Cancel or Close activation.
     pub fn operation_id(&self) -> u64 { self.operation_id }
+
+    /// ⏱️ Distinguishes live work from a retained terminal notice.
+    pub fn is_running(&self) -> bool { matches!(self.phase, ShellPluginInstallPhase::Resolving | ShellPluginInstallPhase::Loading) }
 }
 
 /// 📁️ The plugin-modules root every resident program's artifact path sits two levels under —

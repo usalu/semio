@@ -1,0 +1,72 @@
+[
+  {
+    "action": "create-array-formula",
+    "args": {
+      "sheetName": "Sheet1",
+      "range": "B2:B4",
+      "value": "=1"
+    },
+    "sheets": [
+      "Sheet1"
+    ]
+  },
+  {
+    "action": "add-worksheet",
+    "args": {
+      "name": "Sheet2"
+    },
+    "sheets": [
+      "Sheet1",
+      "Sheet2"
+    ],
+    "active": "Sheet2"
+  },
+  {
+    "action": "rename-worksheet",
+    "args": {
+      "name": "Sheet2",
+      "value": "Totals"
+    },
+    "sheets": [
+      "Sheet1",
+      "Totals"
+    ],
+    "active": "Totals"
+  },
+  {
+    "action": "add-worksheet",
+    "args": {
+      "name": "Sheet3"
+    },
+    "sheets": [
+      "Sheet1",
+      "Totals",
+      "Sheet3"
+    ],
+    "active": "Sheet3"
+  },
+  {
+    "action": "move-worksheet",
+    "args": {
+      "name": "Sheet3",
+      "position": 1
+    },
+    "sheets": [
+      "Sheet3",
+      "Sheet1",
+      "Totals"
+    ],
+    "active": "Sheet3"
+  },
+  {
+    "action": "remove-worksheet",
+    "args": {
+      "name": "Totals"
+    },
+    "sheets": [
+      "Sheet3",
+      "Sheet1"
+    ],
+    "active": "Sheet3"
+  }
+]

@@ -7,6 +7,7 @@ import json,os,random,statistics,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))
 STANDING=json.load(open(os.path.join(HERE,*([".."]*7),"🔨️modules","🏃️process","🔒️leases","📈️standing","🧬️schema","🔣️.json"),encoding="utf8"))
+TARGETS=json.load(open(os.path.join(HERE,"..","..","🚧️limits","🕳️missing-targets","🔣️.json"),encoding="utf8"))["limits"]
 POLICY=SCHEMA["definitions"]["Policy"]["const"];MESSAGES=SCHEMA["definitions"]["Messages"]["const"];ETA=STANDING["definitions"]["Policy"]["const"]["eta"]
 INF=float("inf")
 
@@ -175,8 +176,8 @@ def summarize(facts,language):
     for resource,ws in by.items():
         queues.append((-max(w["waitedSeconds"] for w in ws),resource,sorted(ws,key=lambda w:(w["position"] if "position" in w else INF,-w["waitedSeconds"],w["pid"]))))
     queues.sort(key=lambda q:(q[0],q[1]))
-    shown=queues[:POLICY["queues"]["maximumLeaseQueues"]];lq=[]
-    for _,resource,ws in shown:
+    listed=queues[:POLICY["queues"]["maximumLeaseQueues"]];lq=[]
+    for _,resource,ws in listed:
         holders=sorted([h for h in leases["holders"] if h["resource"]==resource],key=lambda h:(-h["heldSeconds"],h["pid"]))
         hs=[]
         for h in holders:
@@ -336,6 +337,14 @@ def summarize(facts,language):
             say("worker-warden-absent","warn",w["origin"],{"origin":w["origin"],"reason":reason})
     for r in (facts.get("backlog") or {}).get("over",[]): say("replica-backlog","warn",r["origin"],{"origin":r["origin"],"events":r["events"],"bound":r["bound"],"source":r["source"],"share":r["share"]})
     for r in (facts.get("backlog") or {}).get("toolOutput",[]): say("ticket-tool-output","info",r["path"],{"path":r["path"],"megabytes":"%.1f"%(r["bytes"]/1048576),"rewrites":r["rewrites"],"hours":r["hours"],"folder":"🗑️generated"})
+    missing=facts.get("missingTargets")
+    if missing is not None:
+        origin,age=missing["origin"],duration(language,missing["ageSeconds"])
+        for row in missing["rows"]:
+            kind={"put":"missing-target-sent","delete":"missing-target-deleted"}.get(row.get("operation"),"missing-target")
+            say(kind,"warn","/".join(row["target"].split("/")[-3:]),{"importer":row["importer"],"target":row["target"],"others":row["others"],"origin":origin,"holder":row.get("holder",""),"age":age})
+        if missing["total"]>len(missing["rows"]): say("missing-targets-more","info",origin,{"origin":origin,"total":missing["total"],"shown":len(missing["rows"])})
+        if missing["ageSeconds"]>TARGETS["staleHours"]*3600: say("missing-targets-stale","warn",origin,{"origin":origin,"age":age})
     for s in facts["sources"]:
         if not s["ok"]: say("source-failed","warn",s["id"],{"section":s["id"],"reason":s.get("error","?")})
     sev={"alert":0,"warn":1,"info":2}
@@ -344,7 +353,7 @@ def summarize(facts,language):
     return {"version":1,"atMs":at,"workspace":facts["workspace"],
      "summary":{"running":count("running"),"blocked":count("blocked"),"waiting":count("waiting"),"alerts":len([f for f in findings if f["severity"]=="alert"]),"warnings":len([f for f in findings if f["severity"]=="warn"])},
      "memory":memory,"runs":runs[:POLICY["runs"]["maximumRows"]],
-     "queues":{"graph":graph,"capacity":{"floorMegabytes":cap["floorMegabytes"] if cap else 0,"spareMegabytes":cap["headroomMegabytes"] if cap else 0,"grants":len(grants),"waiters":[{"id":w["id"],"pid":w["pid"],"operation":w["operation"],"needMegabytes":w["needMegabytes"],"waitedSeconds":w["waitedSeconds"],"reason":w["reason"],"reasonText":w["reasonText"],"position":w["position"],"estimatedWaitSeconds":cw.get(w["id"])} for w in sorted(cap["waiters"] if cap else [],key=lambda w:w["position"])]},"leases":lq,"leasesOmitted":max(0,len(queues)-len(shown))},
+     "queues":{"graph":graph,"capacity":{"floorMegabytes":cap["floorMegabytes"] if cap else 0,"spareMegabytes":cap["headroomMegabytes"] if cap else 0,"grants":len(grants),"waiters":[{"id":w["id"],"pid":w["pid"],"operation":w["operation"],"needMegabytes":w["needMegabytes"],"waitedSeconds":w["waitedSeconds"],"reason":w["reason"],"reasonText":w["reasonText"],"position":w["position"],"estimatedWaitSeconds":cw.get(w["id"])} for w in sorted(cap["waiters"] if cap else [],key=lambda w:w["position"])]},"leases":lq,"leasesOmitted":max(0,len(queues)-len(listed))},
      "bazel":{"slots":len(servers),"live":len([s for s in servers if s["live"]]),"held":len([s for s in servers if s["held"]]),"rssMegabytes":sum(s["treeMegabytes"] or 0 for s in servers),"servers":servers},
      "storage":{"hostFreeBytes":st["hostFreeBytes"] if st else None,"hostFreeFloorBytes":st["hostFreeFloorBytes"] if st else 0,"machine":st["machine"] if st else {"totalBytes":0,"effectiveTotalBytes":0,"usedBytes":0,"footprintBytes":0,"overBytes":0,"evictBytes":0,"blockedBytes":0,"source":"default"},"overAreas":sorted(st["overAreas"]) if st else [],"images":images},
      "sealed":{"mode":(facts.get("sealed") or {}).get("mode","live"),"drifted":len([e for e in sealed if e["fresh"] is False]),"blocked":len([e for e in sealed if "blocked" in e]),"entries":sealed},
@@ -482,7 +491,7 @@ def generate(seed,count):
             def worker(origin):
                 live=wr.choice(["absent","offline","silent","working","ready","idle"])
                 none=live=="absent"
-                return {"origin":origin,"platform":None if none and wr.random()<0.5 else wr.choice(["linux","macos","windows"]),"liveness":live,"recorded":None if none else wr.choice(["running","waiting","backoff","ready","observing"]),"stage":None if none else wr.choice(["tools","workspace","dependencies",None]),"stageIndex":0 if none else wr.randint(0,5),"stageCount":0 if none else 5,"attempts":0 if none else wr.randint(0,60),"recordAgeSeconds":None if none else wr.choice([0,5,95,599,600,7200,86400]),"heartbeatAgeSeconds":wr.choice([None,0,3,700,86400]),"refusal":(refusal:=wr.choice([None,{"code":"stage-timeout","en":"timed out","de":"Zeit überschritten"}])),"fault":None if refusal is None else "error: Cannot find module './x.mjs'"}
+                return {"origin":origin,"platform":None if none and wr.random()<0.5 else wr.choice(["linux","macos","windows"]),"liveness":live,"recorded":None if none else wr.choice(["running","waiting","backoff","ready","observing"]),"stage":None if none else wr.choice(["tools","workspace","dependencies",None]),"stageIndex":0 if none else wr.randint(0,5),"stageCount":0 if none else 5,"attempts":0 if none else wr.randint(0,60),"recordAgeSeconds":None if none else wr.choice([0,5,95,599,600,7200,86400]),"heartbeatAgeSeconds":wr.choice([None,0,3,700,86400]),"refusal":(refusal:=wr.choice([None,{"code":"stage-timeout","en":"timed out","de":"Zeit überschritten"}])),"fault":None if refusal is None else "error: Cannot find module './x.mjs'",**({"tree":{"reference":"g1-server","files":100,"onlyThere":0,"onlyHere":0,"stale":False,"verdict":wr.choice(["ok","retired","retired"])}} if wr.random()<0.3 else {})}
             facts["workers"]={"offlineSeconds":600,"rows":[worker(n) for n in wr.sample(["g1-m01","g1-m04","g1-m09","g1-m12","g1-server"],wr.randint(1,5))]}
             hr=random.Random(seed*15485863+index)
             for row in facts["workers"]["rows"]:
@@ -548,6 +557,14 @@ def generate(seed,count):
         if br.random()<0.5:
             kinds=["ticket-proof-overlay","vcs","source","ticket-input"]
             facts["backlog"]={"over":[{"origin":o,"events":br.randint(2001,90000),"bound":2000,"source":br.choice(kinds),"share":br.randint(1,100)} for o in br.sample(["g1-m01","g1-m04","g1-m09","g1-server"],br.randint(0,3))],"toolOutput":[{"path":".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T%d/run%d.txt"%(br.randint(1,9),i),"bytes":br.randint(0,40_000_000),"rewrites":br.randint(1,400),"hours":24} for i in range(br.randint(0,3))]}
+        tr=random.Random(seed*86028121+index)
+        if tr.random()<0.3:
+            def target(number):
+                row={"kind":tr.choice(["import","module","include","manifest"]),"target":"app/part%d/src/gone.rs"%number,"importer":"app/part%d/src/lib.rs"%number,"others":tr.randint(0,3)}
+                if tr.random()<0.6: row["holder"],row["operation"]=tr.choice(["g1-m03","g1-m05"]),tr.choice(["put","delete"])
+                return row
+            rows=[target(number) for number in range(tr.randint(0,3))]
+            facts["missingTargets"]={"origin":"g1-server","ageSeconds":tr.choice([3,900,90000]),"total":len(rows)+tr.choice([0,7]),"rows":rows}
         for s in facts["sources"]:
             if s["ok"]: s.pop("error",None)
         if facts["generation"] is None: del facts["generation"]

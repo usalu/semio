@@ -9,7 +9,8 @@ import {brokenOwnerV1,type BrokenPeerV1} from "../💥️broken/🛰️shard/�
 import {readRustPolicyV1,rustArgumentsV1,type RustGraphV1,type RustPolicyV1} from "../🦀️rust-change/🟦️.ts";
 import {rustWasmCoversV1} from "../🦀️rust-change/🌗️families/🟦️.ts";
 import {healthTextV1} from "./📖️texts/🟦️.ts";
-import {healthFaultRetryableV1} from "./🚧️failures/🟦️.ts";
+import {healthFaultRetryableV1,healthRefusedV1} from "./🚧️failures/🟦️.ts";
+import type {HealthUnfitV1} from "./💪️fitness/🟦️.ts";
 
 /** 📐️ The closed policy of the compile health record: where it is published, how rounds are scheduled and when a round yields, and the limits of records and landing windows.
  * @see ./🧬️schema/🔣️.json */
@@ -31,9 +32,11 @@ export type HealthJobV1=Readonly<{id:string;family:string;workspace:string;crate
 /** 📋️ How one job ended on one machine. */
 export type HealthJobRowV1=Readonly<{id:string;family:string;state:"done"|"yielded"|"failed"|"blocked";crates:number;seconds:number;code:number;atMs:number;failures?:number;digest?:string;untilMs?:number;fault?:string}>;
 /** 🗂️ What one machine publishes: the revision of its round, the jobs it ran, when each job was last covered, the counts and the broken rows. */
-export type HealthRecordV1=Readonly<{version:1;origin:string;atMs:number;revision:HealthRevisionV1;digest?:string;startedAtMs:number;planned:number;jobs:readonly HealthJobRowV1[];covered:Readonly<Record<string,number>>;counts:Readonly<{ok:number;broken:number;blocked:number}>;rows:readonly HealthRowV1[]}>;
+export type HealthRecordV1=Readonly<{version:1;origin:string;atMs:number;revision:HealthRevisionV1;digest?:string;startedAtMs:number;planned:number;jobs:readonly HealthJobRowV1[];covered:Readonly<Record<string,number>>;counts:Readonly<{ok:number;broken:number;blocked:number}>;rows:readonly HealthRowV1[];unfit?:HealthUnfitV1}>;
+/** 🤷️ A job every fit machine was refused: how many refused it and the newest reason. */
+export type HealthNotJudgedV1=Readonly<{id:string;family:string;machines:number;reason:string}>;
 /** 🌍️ The compile health of the whole fleet as `repo fleet status --section health` shows it. */
-export type HealthSectionV1=Readonly<{atMs:number;revision:HealthRevisionV1;origins:readonly Readonly<{origin:string;ageSeconds:number;revision:string;jobs:number}>[];jobs:Readonly<{planned:number;done:number;yielded:number;failed:number}>;counts:Readonly<{ok:number;broken:number;blocked:number}>;complete:boolean;rows:readonly HealthRowV1[]}>;
+export type HealthSectionV1=Readonly<{atMs:number;revision:HealthRevisionV1;origins:readonly Readonly<{origin:string;ageSeconds:number;revision:string;jobs:number;unfit?:HealthUnfitV1}>[];jobs:Readonly<{planned:number;done:number;yielded:number;failed:number}>;counts:Readonly<{ok:number;broken:number;blocked:number}>;complete:boolean;notJudged:readonly HealthNotJudgedV1[];rows:readonly HealthRowV1[]}>;
 /** 🧮️ What a finished job said per crate. */
 export type HealthOutcomeV1=Readonly<{job:HealthJobV1;state:"done"|"yielded"|"failed";seconds:number;code:number;errors:ReadonlyMap<string,HealthErrorV1>;built:ReadonlySet<string>;fault?:string}>;
 
@@ -112,12 +115,13 @@ export function healthPlanV1(graph:RustGraphV1,source:(crate:string)=>string,lim
 /** 🧮️ The command line of a job after the `repo` binary: the gate prefix, the check of its family, the workspace manifest and the crates. */
 export const healthArgumentsV1=(job:HealthJobV1,jobs:number,gate:RustPolicyV1=rust):readonly string[]=>rustArgumentsV1({id:0,crates:job.crates,jobs,workspace:job.workspace,family:job.family},"check",gate);
 
-/** ✂️ Splits the jobs a round still has to run: a job some machine finished for this revision is done; the others belong to the idle machine that wins the weighted draw for the job name (every machine computes the same answer), to this machine when no peers are known, and to anyone once the round is older than the takeover time (so a busy fleet still finishes). */
-export function healthShareV1(plan:readonly HealthJobV1[],done:ReadonlySet<string>,self:string,peers:readonly BrokenPeerV1[],round:Readonly<{startedAtMs:number;nowMs:number}>,limits:HealthPolicyV1=rules):Readonly<{mine:readonly HealthJobV1[];left:readonly HealthJobV1[]}>{
+/** ✂️ Splits the jobs a round still has to run: a job some machine finished for this revision is done; the others belong to the idle machine that wins the weighted draw for the job name (every machine computes the same answer), to this machine when no peers are known, and to anyone once the round is older than the takeover time (so a busy fleet still finishes); a machine that was refused a job is no owner of it. */
+export function healthShareV1(plan:readonly HealthJobV1[],done:ReadonlySet<string>,self:string,peers:readonly BrokenPeerV1[],round:Readonly<{startedAtMs:number;nowMs:number}>,limits:HealthPolicyV1=rules,refusers:ReadonlyMap<string,ReadonlySet<string>>=new Map()):Readonly<{mine:readonly HealthJobV1[];left:readonly HealthJobV1[]}>{
  const idle=peers.filter(peer=>peer.idle).map(peer=>peer.origin),late=round.nowMs-round.startedAtMs>=limits.schedule.takeoverSeconds*1000,mine:HealthJobV1[]=[],left:HealthJobV1[]=[];
  for(const job of plan){
   if(done.has(job.id))continue;
-  if(peers.length===0||late||brokenOwnerV1(job.id,idle)===self)mine.push(job);else left.push(job);
+  const without=refusers.get(job.id),able=without===undefined?idle:idle.filter(origin=>!without.has(origin));
+  if(peers.length===0||late||without!==undefined&&able.length===0||brokenOwnerV1(job.id,able)===self)mine.push(job);else left.push(job);
  }
  return {mine,left};
 }
@@ -153,11 +157,11 @@ export function healthBlameV1(input:Readonly<{crate:string;graph:RustGraphV1;lan
  return {fromMs:input.fromMs,toMs:input.toMs,windowExact:input.windowExact,candidates:ranked.slice(0,limits.limits.candidates).map(row=>({id:row.landing.id,lane:row.landing.lane,title:row.landing.title,atMs:row.landing.atMs,exact:row.landing.exact}))};
 }
 
-/** 🧩️ Merges what finished jobs said into the rows of a record. A crate with an error is `broken`, one that produced an artifact is ok (no row), one cargo skipped is `blocked`; a job that failed without naming a crate is a broken row of `(cargo)`, unless the fault is a refusal that is tried again (admission, stale installed repo): then each crate of the job is `blocked` with the refusal, never broken. A crate that was already broken (or blocked the same way) in `before` keeps its `since` and its blame; a new break gets its blame from the landings after the last time its job was covered (the whole history when it never was). A yielded job changes nothing and stays uncovered. */
+/** 🧩️ Merges what finished jobs said into the rows of a record. A crate with an error is `broken`, one that produced an artifact is ok (no row), one cargo skipped is `blocked`; a job that failed without naming a crate is a broken row of `(cargo)`, unless the fault is a refusal that is tried again (admission, stale installed repo): then each crate of the job is `blocked` with the refusal, never broken. A crate that was already broken (or blocked the same way) in `before` keeps its `since` and its blame; a new break gets its blame from the landings after the last time its job was covered (the whole history when it never was). A yielded job, and a run refused by the state of its machine that named no compiler error, change nothing and stay uncovered. */
 export function healthMergeV1(input:Readonly<{before:readonly HealthRowV1[];covered:Readonly<Record<string,number>>;revision:HealthRevisionV1;outcomes:readonly HealthOutcomeV1[];landings:readonly HealthLandingV1[];graph:RustGraphV1}>,limits:HealthPolicyV1=rules):Readonly<{rows:readonly HealthRowV1[];covered:Readonly<Record<string,number>>}>{
  const before=new Map(input.before.map(row=>[key(row),row] as const)),covered={...input.covered},rows:HealthRowV1[]=[];
  for(const outcome of input.outcomes){
-  if(outcome.state==="yielded")continue;
+  if(outcome.state==="yielded"||outcome.errors.size===0&&outcome.code!==0&&healthRefusedV1(outcome.code,outcome.fault??"",limits.failures))continue;
   const faulted=outcome.state==="failed"&&outcome.errors.size===0,refused=faulted&&healthFaultRetryableV1(outcome.fault??"",limits.failures),crates=faulted&&!refused?["(cargo)"]:outcome.job.crates,previous=covered[outcome.job.id];
   for(const crate of crates){
    const error=faulted?{message:(outcome.fault??"job failed").slice(0,limits.limits.messageCharacters)}:outcome.errors.get(crate),status=refused?"blocked":error!==undefined?"broken":outcome.built.has(crate)?"ok":"blocked";
@@ -178,17 +182,29 @@ export function healthCountsV1(jobs:readonly HealthJobRowV1[],rows:readonly Heal
  return {ok:Math.max(0,jobs.filter(job=>job.state==="done").reduce((sum,job)=>sum+job.crates,0)-named),broken,blocked};
 }
 
-/** 🔀️ Merges the records of all machines into the section of the fleet status: the newest revision any machine checked decides, the rows and counts of the records of that revision are united (the freshest record wins a crate), a job is done when any of them finished it; records of older revisions stay listed as behind. Nothing without records. */
-export function healthSectionV1(records:readonly HealthRecordV1[],nowMs:number):HealthSectionV1|undefined{
- if(records.length===0)return undefined;
+/** ⚖️ A record as its verdicts count: a job row that calls a machine refusal `failed` or `blocked` is read as `yielded`, and the rows that refusal made are gone; a record without one is returned as it is. */
+export function healthRecordJudgedV1(record:HealthRecordV1,limits:HealthPolicyV1=rules):HealthRecordV1{
+ const refused=(job:HealthJobRowV1):boolean=>(job.state==="failed"||job.state==="blocked")&&healthRefusedV1(job.code,job.fault??"",limits.failures),wrong=record.jobs.filter(refused);
+ if(wrong.length===0)return record;
+ const jobs=record.jobs.map(job=>refused(job)?{...job,state:"yielded" as const,failures:1}:job);
+ const rows=record.rows.filter(row=>!wrong.some(job=>job.fault!==undefined&&job.fault!==""&&job.id.startsWith(row.family+":"+row.workspace+":")&&row.firstError?.message.startsWith(job.fault)));
+ return {...record,jobs,rows,counts:healthCountsV1(jobs,rows)};
+}
+
+/** 🔀️ Merges the records of all machines into the section of the fleet status: the newest revision any machine checked decides, the rows and counts of the records of that revision are united (the freshest record wins a crate), a job is done when any of them finished it; records of older revisions stay listed as behind, and a job that every fit machine of the revision was refused is not judged. Nothing without records. */
+export function healthSectionV1(published:readonly HealthRecordV1[],nowMs:number):HealthSectionV1|undefined{
+ if(published.length===0)return undefined;
+ const records=published.map(record=>healthRecordJudgedV1(record));
  const newest=[...records].sort((a,b)=>b.revision.atMs-a.revision.atMs||compare(b.revision.id,a.revision.id))[0]!.revision,current=records.filter(record=>record.revision.id===newest.id).sort((a,b)=>b.atMs-a.atMs);
  const rows=new Map<string,HealthRowV1>(),done=new Set<string>(),yielded=new Set<string>(),failed=new Set<string>(),counts={ok:0,broken:0,blocked:0};
  for(const record of current)for(const row of record.rows)if(!rows.has(key(row)))rows.set(key(row),row);
  for(const record of [...current].reverse())for(const job of record.jobs)(job.state==="done"?done:job.state==="yielded"?yielded:failed).add(job.id);
  for(const id of done){yielded.delete(id);failed.delete(id);}
  for(const record of current){counts.ok+=record.counts.ok;counts.broken+=record.counts.broken;counts.blocked+=record.counts.blocked;}
- const planned=Math.max(...current.map(record=>record.planned));
- return {atMs:nowMs,revision:newest,origins:records.map(record=>({origin:record.origin,ageSeconds:Math.max(0,Math.round((nowMs-record.atMs)/1000)),revision:record.revision.id,jobs:record.jobs.filter(job=>job.state==="done").length})).sort((a,b)=>compare(a.origin,b.origin)),jobs:{planned,done:done.size,yielded:yielded.size,failed:failed.size},counts,complete:done.size>=planned,rows:[...rows.values()].sort((a,b)=>order(a.status)-order(b.status)||compare(a.crate,b.crate)||compare(a.family,b.family))};
+ const planned=Math.max(...current.map(record=>record.planned)),fit=current.filter(record=>record.unfit===undefined),refusals=new Map<string,{family:string;machines:number;reason:string}>();
+ for(const record of fit)for(const job of record.jobs)if(job.state==="yielded"&&job.fault!==undefined&&!done.has(job.id)){const known=refusals.get(job.id);refusals.set(job.id,{family:job.family,machines:(known?.machines??0)+1,reason:known?.reason??job.fault});}
+ const notJudged=[...refusals].filter(([,row])=>row.machines===fit.length).map(([id,row])=>({id,...row})).sort((a,b)=>compare(a.id,b.id));
+ return {atMs:nowMs,revision:newest,origins:records.map(record=>({origin:record.origin,ageSeconds:Math.max(0,Math.round((nowMs-record.atMs)/1000)),revision:record.revision.id,jobs:record.jobs.filter(job=>job.state==="done").length,...record.unfit===undefined?{}:{unfit:record.unfit}})).sort((a,b)=>compare(a.origin,b.origin)),jobs:{planned,done:done.size,yielded:yielded.size,failed:failed.size},counts,complete:fit.length>0&&done.size>=planned,notJudged,rows:[...rows.values()].sort((a,b)=>order(a.status)-order(b.status)||compare(a.crate,b.crate)||compare(a.family,b.family))};
 }
 
 /** 📥️ Reads the records of every origin from the fleet store (`<store>/v1/origins/<origin>/compile-health.json`); an unreadable, oversized or invalid record is skipped, never an error. */
@@ -217,6 +233,9 @@ export function healthFormatV1(section:HealthSectionV1|undefined,language:"en"|"
  const lines=[text("section.head",{revision:section.revision.id,age:age(Math.max(0,Math.round((section.atMs-section.revision.atMs)/1000))),broken:section.counts.broken,blocked:section.counts.blocked,ok:section.counts.ok,crates:section.counts.ok+section.counts.broken+section.counts.blocked,done:section.jobs.done,planned:section.jobs.planned,origins:section.origins.length,partial:section.complete?"":text("section.partial")})];
  if(section.jobs.failed>0)lines.push(text("section.failed",{failed:section.jobs.failed,planned:section.jobs.planned,done:section.jobs.done}));
  for(const origin of section.origins)if(origin.revision!==section.revision.id)lines.push(text("section.behind",{origin:origin.origin,revision:origin.revision,age:age(origin.ageSeconds)}));
+ for(const origin of section.origins)if(origin.unfit!==undefined)lines.push(text("section.unfit",{origin:origin.origin,reason:origin.unfit[language]}));
+ if(section.notJudged.length>0)lines.push(text("section.notJudged",{jobs:section.notJudged.length}));
+ for(const job of section.notJudged.slice(0,limit))lines.push(text("section.notJudged.row",{id:job.id,machines:job.machines,reason:job.reason}));
  for(const row of section.rows.slice(0,limit)){
   const error=row.firstError,where=error?.file===undefined?"-":error.file+(error.line===undefined?"":":"+error.line);
   lines.push(row.status==="blocked"?text("row.blocked",{crate:row.crate,family:row.family,since:row.sinceRevision}):text("row.broken",{crate:row.crate,family:row.family,error:(error?.code===undefined?"":error.code+" ")+(error?.message??"?").split("\n")[0]!,where,since:row.sinceRevision}));

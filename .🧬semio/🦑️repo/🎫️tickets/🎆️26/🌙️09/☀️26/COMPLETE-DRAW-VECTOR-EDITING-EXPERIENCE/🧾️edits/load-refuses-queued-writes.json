@@ -1,0 +1,24 @@
+{
+ "plan": "load-refuses-queued-writes",
+ "owner": "a063",
+ "after": [
+  "load-ends-live-operations"
+ ],
+ "complete": true,
+ "note": "A write queued before a replacement is refused before the scope is renewed; without this it stays queued and can start on the new document. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🔁️document-replacement/🦀️.rs",
+   "find": "    /// ✍️ Whether `verb` writes: every verb but a view or interaction verb.\n",
+   "replace": "    /// 🚯️ Refuses one write still queued for its start with a `document.replaced` fault, so a command issued against the replaced document never reaches the next one. Answers whether it acted.\n    pub fn refuse_displaced_queued_write(&mut self)->Result<bool,semio_framework::Fault>{\n        let found=(0..semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|index|self.latest_wins_commands.entry(index).filter(|(_,pending)|!pending.closing&&pending.admission.as_ref().is_some_and(|admission|self.operation_writes(&admission.verb))).map(|(id,_)|*id));\n        let Some(id)=found else{return Ok(false)};\n        let Some(pending)=self.latest_wins_commands.get_mut(id) else{return Ok(false)};\n        let verb=pending.admission.as_ref().map(|admission|admission.verb.clone()).unwrap_or_default();\n        let refusal=semio_framework::Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new(\"document.replaced\"),format!(\"'{verb}' was not applied: the document was replaced\"));\n        *pending.fault=Some(refusal.into());\n        pending.quote_refusal();\n        pending.closing=true;\n        if let Some(lease)=pending.lease.as_ref(){lease.cancel();}\n        Ok(true)\n    }\n\n    /// ✍️ Whether `verb` writes: every verb but a view or interaction verb.\n"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🔁️document-replacement/🦀️.rs",
+   "find": "if !self.tool_cancellations.renew_scope_generation(cx)?{self.end_displaced_operations(cx)?;",
+   "replace": "while self.refuse_displaced_queued_write()?{}\n        if !self.tool_cancellations.renew_scope_generation(cx)?{self.end_displaced_operations(cx)?;"
+  }
+ ]
+}

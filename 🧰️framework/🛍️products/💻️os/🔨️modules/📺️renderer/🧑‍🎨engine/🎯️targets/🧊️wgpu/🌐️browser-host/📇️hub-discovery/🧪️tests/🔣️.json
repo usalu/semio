@@ -1,0 +1,71 @@
+[
+  {
+    "name": "single id",
+    "value": {
+      "pluginIds": [
+        "video"
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "two ids",
+    "value": {
+      "pluginIds": [
+        "base",
+        "tool-2"
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "empty",
+    "value": {
+      "pluginIds": []
+    },
+    "accepted": false
+  },
+  {
+    "name": "duplicate",
+    "value": {
+      "pluginIds": [
+        "base",
+        "base"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "uppercase",
+    "value": {
+      "pluginIds": [
+        "Video"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "invalid path",
+    "value": {
+      "pluginIds": [
+        "../bad"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "extra property",
+    "value": {
+      "pluginIds": [
+        "base"
+      ],
+      "extra": true
+    },
+    "accepted": false
+  },
+  {
+    "name": "missing",
+    "value": {},
+    "accepted": false
+  }
+]

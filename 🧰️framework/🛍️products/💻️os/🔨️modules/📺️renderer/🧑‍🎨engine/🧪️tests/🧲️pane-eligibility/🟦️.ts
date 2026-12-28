@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { actionIsPanelEligibleV1, resolveWindowActions, resolveWindowPaneActionsV1 } from "@semio-tech/framework";
 
-const shared = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧲️pane-eligibility.json"), "utf8")) as { rows: { id: string; kind: string; inPalette: boolean; eligible: boolean }[] };
+const shared = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧲️pane-eligibility.json"), "utf8")) as { rows: { id: string; kind: string; inPalette: boolean; eligible: boolean; viewerEligible?: boolean }[] };
 
 const fixture = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../🔌️plugin/🖥️host/🧪️testing/🧩️component/🔣️.json"), "utf8"));
 const apps = fixture.manifest.apps as { id: string; actions: { id: string; kind: string; inPalette: boolean }[]; windowKinds: { actions?: { id: string; kind: string; inPalette: boolean }[] }[] }[];
@@ -15,8 +15,13 @@ const NEVER_IN_PANE = ["setActiveUtility", "setActiveTool", "startIntroduction",
 describe("🧲️ window Actions pane eligibility", () => {
   it("offers exactly the eligible rows of the shared fixture (the Rust twin answers the same rows)", () => {
     const app = { windowKinds: [{ actions: [], interactions: ["items"] }], actions: shared.rows.map((row) => ({ id: row.id, kind: row.kind, inPalette: row.inPalette })) };
-    const offered = resolveWindowPaneActionsV1(app as never, app.windowKinds[0] as never).map((action) => action.id);
-    for (const row of shared.rows) expect(offered.includes(row.id), row.id).toBe(row.eligible && row.inPalette);
+    for (const role of ["viewer", "editor"] as const) {
+      const offered = resolveWindowPaneActionsV1({ ...app, role } as never, app.windowKinds[0] as never).map((action) => action.id);
+      for (const row of shared.rows) {
+        const eligible = role === "viewer" ? row.viewerEligible ?? row.eligible : row.eligible;
+        expect(offered.includes(row.id), `${role} ${row.id}`).toBe(eligible && row.inPalette);
+      }
+    }
   });
 
   const editor = apps.find((app) => app.id.endsWith("#editor"))!;

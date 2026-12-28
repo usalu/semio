@@ -1,0 +1,101 @@
+{
+ "about": "Start a fresh history: the shown state becomes a new drawing with no event, the old one is kept. Third build (Rust: fresh_pair, fresh_document_archive, export port \"fresh-history\"); not compiled.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs",
+   "find": "/// 🗞️ A document's events as last saved",
+   "replace": "/// 🌱️ The `spr` of a document that starts here: the envelope's identity and composition, and no event.\npub async fn print_fresh_document_spr<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>) -> Result<Vec<u8>, VcsError> {\n    let mut log = history_log_of(envelope, semio_os_spr::history::HistoryEdits::empty(), envelope.transitions.len()).await;\n    log.conflicts.clear();\n    log.viewer_line = None;\n    log.viewer_checkpoint = None;\n    semio_os_spr::encode_history(&log, &semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() }).await.map_err(|error| VcsError::Serialize(error.to_string()))\n}\n\n/// 🗞️ A document's events as last saved"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs",
+   "find": "print_document_spr_after, SavedDocumentSpr, ",
+   "replace": "print_document_spr_after, print_fresh_document_spr, SavedDocumentSpr, "
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+   "find": "    /// 📇️ The head state of exactly this store's history when it still holds",
+   "replace": "    /// 🌱️ The `pack` and `spr` of a document that starts here: the shown state as its genesis and no event, under this\n    /// document's identity. The store and its history are not touched.\n    pub fn fresh_pair(&self) -> impl std::future::Future<Output = Result<(Vec<u8>, Vec<u8>), VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {\n        let snapshot = self.snapshot_ref().encode_pack_with(&Default::default());\n        let envelope = self.log.envelope();\n        async move {\n            let pack = snapshot.map_err(|error| VcsError::Serialize(error.to_string()))?;\n            Ok((pack, semio_os_store_text_io::text_format::print_fresh_document_spr(envelope).await?))\n        }\n    }\n\n    /// 📇️ The head state of exactly this store's history when it still holds"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs",
+   "find": "    /// 📥️ A command's whole-document load as it leaves this instance",
+   "replace": "    /// 🌱️ [`Self::document_archive`] of the shown state with an empty parent history; members keep their own.\n    pub async fn fresh_document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {\n        let (parent_pack, parent_spr) = stores.store.fresh_pair().await.map_err(|error| error.into_fault())?;\n        Ok(protocol::DocumentArchivePack { parent_pack, parent_spr, members: self.archive_member_entries().await? })\n    }\n\n    /// 📥️ A command's whole-document load as it leaves this instance"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🎞️media-transfer/🦀️.rs",
+   "find": "        if port == NATURAL_FILE_PORT {\n            let codec = A::natural_file_codec().await.ok_or_else(|| MediaArtifactError::Payload(\"natural file exporter is not mounted\".into()))?;",
+   "replace": "        if port == \"fresh-history\" {\n            let archive = self.child_composition.fresh_document_archive(&*self.stores).await?;\n            return whole_document_media(port, A::DOCUMENT_SCHEMA.to_string(), &archive).await.map(Some).map_err(Into::into);\n        }\n        if port == NATURAL_FILE_PORT {\n            let codec = A::natural_file_codec().await.ok_or_else(|| MediaArtifactError::Payload(\"natural file exporter is not mounted\".into()))?;"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs",
+   "find": "/// ➕️ Appending events to a saved pair keeps its head",
+   "replace": "/// 🌱️ A fresh pair opens to the same content with an empty history, and the store it came from keeps its own.\n#[semio_framework_async_macros::async_test]\nasync fn a_fresh_pair_holds_the_same_content_and_no_event() {\n    let mut store = demo_store(\"history-head\", Some(0)).await;\n    apply(&mut store, vec![add(1)]).await;\n    apply(&mut store, vec![add(2)]).await;\n    let whole = store.snapshot_pack().await.expect(\"the pair saves\");\n    let (pack, spr) = store.fresh_pair().await.expect(\"a fresh pair\");\n    let log = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.expect(\"history decodes\");\n    assert_eq!((log.edits.len(), log.transitions.len()), (0, 0));\n    let actor = store.local_actor_id().clone();\n    let mut fresh = opened(&pack, &spr, actor).await;\n    assert_eq!(fresh.snapshot_ref().n, store.snapshot_ref().n);\n    assert!(fresh.applied_edit_ids().is_empty());\n    assert_eq!(store.snapshot_pack().await.expect(\"the old pair saves\").spr, whole.spr);\n}\n\n/// ➕️ Appending events to a saved pair keeps its head"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧭️session/🟦️.ts",
+   "find": "/** 🖼️ The image hashes the store worker last announced",
+   "replace": "/** 🌱️ Keeps the shown state as a new drawing whose history starts here, with the images of the drawing it came from,\n * and opens it; the old drawing is not touched. */\nexport async function freshHistoryV1(port: Readonly<{ fresh(): Promise<Uint8Array>; references(): Promise<readonly string[]>; keep(archive: Uint8Array, references: readonly string[]): Promise<string>; open(key: string): Promise<void> }>): Promise<string> {\n  const archive = await port.fresh(), key = await port.keep(archive, await port.references());\n  await port.open(key);\n  return key;\n}\n\n/** 🖼️ The image hashes the store worker last announced"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "keepUnmergedV1, ",
+   "replace": "keepUnmergedV1, freshHistoryV1, "
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "...(state.activeId === null ? [] : [{ id: \"documents.take-over\", label: documentLibraryTextV1(locale, \"takeOver\"), category: \"open\" as const, onSelect: takeOver }]),",
+   "replace": "...(state.activeId === null ? [] : [{ id: \"documents.take-over\", label: documentLibraryTextV1(locale, \"takeOver\"), category: \"open\" as const, onSelect: takeOver }]),\n    ...(state.activeId === null || state.viewer ? [] : [{ id: \"documents.fresh-history\", label: documentLibraryTextV1(locale, \"freshHistory\"), category: \"open\" as const, onSelect: () => startFreshHistoryV1(locale) }]),"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "/** 🆕️ A document a program's own command created",
+   "replace": "/** 🌱️ The way out of a full history, offered with its warning and its refusal; `undefined` where nothing is kept in this browser. */\nexport function freshHistoryOfferV1(locale: string): Readonly<{ label: string; run(): void }> | undefined {\n  return host === null || state.activeId === null || state.viewer ? undefined : { label: documentLibraryTextV1(locale, \"freshHistory\"), run: () => startFreshHistoryV1(locale) };\n}\n\n/** 🌱️ [`freshHistoryV1`] of the shown drawing of this page; a failure is said and changes nothing. */\nexport function startFreshHistoryV1(locale: string): void {\n  const id = state.activeId, document = active;\n  if (host === null || id === null || document === null || document.role !== \"editor\" || !document.handle.exportAppMedia) return;\n  const signal = new AbortController().signal;\n  void (async () => {\n    const { store, library } = await browserSession(), entry = (await library.list()).find((row) => row.id === id);\n    if (entry === undefined) throw new Error(\"browser-document.entry-unavailable\");\n    const name = documentLibraryTextV1(locale, \"freshName\", { name: entry.name || documentLibraryTextV1(locale, \"untitled\") });\n    await freshHistoryV1({\n      fresh: async () => {\n        const media = await document.handle.exportAppMedia!(document.instanceId, \"fresh-history\"), data = media === null ? \"\" : new TextDecoder().decode(media.data);\n        if (!data.startsWith(\"pk:\")) throw new Error(\"browser-document.fresh-history-unavailable\");\n        return Uint8Array.from(atob(data.slice(3)), (character) => character.charCodeAt(0));\n      },\n      references: () => store.references(id),\n      keep: async (archive, references) => {\n        const key = await library.create(name, entry.schema), written = await store.write(key, archive, null, { schema: entry.schema, references });\n        if (written.ok) return key;\n        await library.remove(key);\n        throw new Error(`browser-document.not-stored: ${written.reason}`);\n      },\n      open: (key) => openInShell(name, signal, async (port, cancel, roleOf) => {\n        const kept = (await library.list()).find((row) => row.id === key)!;\n        await roleOf(key);\n        await openBrowserDocumentV1(port, kept, cancel);\n        return key;\n      }),\n    });\n    host?.notify?.(documentLibraryTextV1(locale, \"freshDone\", { name }));\n  })().catch((error: unknown) => {\n    console.error(\"[os-shell] no fresh history could be started\", error);\n    host?.notify?.(documentLibraryTextV1(locale, \"freshFailed\"));\n  });\n}\n\n/** 🆕️ A document a program's own command created"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  quiesce?(): Promise<void>;\n",
+   "replace": "  quiesce?(): Promise<void>;\n  /** 💬️ Says one sentence to the person. */\n  notify?(sentence: string): void;\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    attach: async (handle, app, instanceId, documentId, key) => {",
+   "replace": "    notify: (sentence) => showTransientNoticeRef.current(sentence, \"info\", \"document.fresh-history\"),\n    attach: async (handle, app, instanceId, documentId, key) => {"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts",
+   "find": "      dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: { id, message: noticeWordsV1(message, core.uiLocaleRef.current, core.uiTerminologyRef.current), kind, code, action } });\n      transientNoticeTimerRef.current = action !== undefined ?",
+   "replace": "      const offer = action ?? (code === \"history.full\" || code === \"history.nearly-full\" ? freshHistoryOfferV1(core.uiLocaleRef.current) : undefined);\n      dispatch({ type: \"SET_TRANSIENT_NOTICE\", value: { id, message: noticeWordsV1(message, core.uiLocaleRef.current, core.uiTerminologyRef.current), kind, code, action: offer } });\n      transientNoticeTimerRef.current = offer !== undefined ?"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts",
+   "find": "import { noticeWordsV1 } from \"../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts\";\n",
+   "replace": "import { freshHistoryOfferV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\nimport { noticeWordsV1 } from \"../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts\";\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧬️schema/🔣️.json",
+   "find": "  \"Words\": { \"const\": {\"",
+   "replace": "  \"Words\": { \"const\": {\"freshHistory\":{\"en\": \"Start a fresh history\", \"de\": \"Neuen Verlauf beginnen\"},\"freshName\":{\"en\": \"{name} (fresh history)\", \"de\": \"{name} (neuer Verlauf)\"},\"freshDone\":{\"en\": \"“{name}” starts a fresh history. The old drawing is kept.\", \"de\": \"„{name}“ beginnt einen neuen Verlauf. Die alte Zeichnung bleibt erhalten.\"},\"freshFailed\":{\"en\": \"A fresh history could not be started. Nothing was changed.\", \"de\": \"Es konnte kein neuer Verlauf begonnen werden. Nichts wurde geändert.\"},\""
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/fresh-history/🟦️.tsx",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🌱️fresh-history/🟦️.tsx"
+  }
+ ]
+}

@@ -157,13 +157,14 @@ impl BoardHost {
         }
     }
 
-    pub fn brush_cycle_candidate(&mut self, forward: bool) {
+    pub fn brush_cycle_candidate(&mut self, forward: bool) -> bool {
         if self.brush.brush_candidates.len() < 2 {
-            return;
+            return false;
         }
         let len = self.brush.brush_candidates.len();
         self.brush.brush_candidate_index = if forward { (self.brush.brush_candidate_index + 1) % len } else { (self.brush.brush_candidate_index + len - 1) % len };
         brush_rebuild_preview(&mut self.scene, &mut self.style, &mut self.brush, &mut self.outbox);
+        true
     }
 
     pub fn brush_set_candidate_index(&mut self, index: usize) {

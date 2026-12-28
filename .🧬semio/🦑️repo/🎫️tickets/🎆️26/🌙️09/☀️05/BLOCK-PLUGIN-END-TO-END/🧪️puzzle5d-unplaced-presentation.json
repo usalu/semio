@@ -1,0 +1,130 @@
+{
+  "schema": "semio.test.puzzle5d-unplaced-presentation.v1",
+  "source": {
+    "snapshotPath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
+    "snapshotSha256": "f8e171c90c2a409abf73b752d9a17ac44e8c0a161e1ffc8e49b3cec7e11b7dcf",
+    "dslPath": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🖼️assets/🌲️hexagonal-cut-concrete-forest/🗣️.dsl.semio",
+    "dslSha256": "68524c8738543ae3199a5bf40093a6e365a7c16bfc298a8d00708871545ffdd7"
+  },
+  "cases": [
+    {
+      "name": "authored-forest",
+      "document": {
+        "id": "Hexagonal Cut Concrete Forest Left",
+        "presentation2d": {
+          "shape": "circle",
+          "radius": 20.0
+        },
+        "presentation3d": {
+          "orientation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "grips": [
+          {
+            "id": "g0",
+            "gripKind": "b-l",
+            "angle": -0.1,
+            "radius2d": 3.0,
+            "position": [
+              4.05,
+              4.68,
+              3.0
+            ],
+            "direction": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "radius3d": 0.36
+          }
+        ]
+      },
+      "sourceView": {
+        "camera2d": {
+          "x": 230.7,
+          "y": 93.5,
+          "zoom": 2.0
+        },
+        "camera3d": {
+          "position": [
+            30.0,
+            -30.0,
+            20.0
+          ],
+          "target": [
+            7.0,
+            0.0,
+            3.0
+          ],
+          "zoom": 3.0
+        }
+      }
+    },
+    {
+      "name": "asymmetric",
+      "document": {
+        "id": "asymmetric",
+        "presentation2d": {
+          "shape": "rectangle",
+          "radius": 7,
+          "width": 31,
+          "height": 14,
+          "color": "#123456",
+          "iconKind": "crown"
+        },
+        "presentation3d": {
+          "orientation": [
+            0,
+            0,
+            0.7071067811865476,
+            0.7071067811865476
+          ],
+          "scale": [
+            2,
+            3,
+            4
+          ]
+        },
+        "grips": [
+          {
+            "id": "g-asym",
+            "gripKind": "gk",
+            "angle": 0.3,
+            "radius2d": 11,
+            "position": [
+              4,
+              -5,
+              6
+            ],
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "radius3d": 0.75
+          }
+        ]
+      }
+    },
+    {
+      "name": "absent-optionals",
+      "document": {
+        "id": "absent-optionals",
+        "presentation2d": {},
+        "presentation3d": {},
+        "grips": []
+      }
+    }
+  ],
+  "expected": {
+    "firstUnsupportedAfterSlice": "unresolved-rope-kind",
+    "completeSourceRoundTrip": false,
+    "sourceCameraOwner": "pending",
+    "publishOnRefusal": false,
+    "destinationRopeKinds": []
+  }
+}

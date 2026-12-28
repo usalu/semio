@@ -1,0 +1,16 @@
+{
+ "plan": "hydration-retirement-diagnostic",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Third build, before check-in-load-law. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs",
+   "find": "active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]\", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(),",
+   "replace": "active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]\", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.as_ref().map(|active| (active.next_demand(1 << 16), active.terminal_is_empty())).map_or_else(|| String::from(\"none\"), |owner| format!(\"{owner:?} history={}\", self.history.is_some())),"
+  }
+ ]
+}

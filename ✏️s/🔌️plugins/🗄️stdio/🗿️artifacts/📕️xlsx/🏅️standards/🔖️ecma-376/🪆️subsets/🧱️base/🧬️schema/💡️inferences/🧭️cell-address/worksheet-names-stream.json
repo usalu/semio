@@ -1,0 +1,36 @@
+[
+  {
+    "name": "default namespace with hidden and foreign members",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><sheets><!-- physical child skipped --><sheet name=\"First\"/><f:sheet name=\"Foreign\"/><sheet name=\"Äpfel\" state=\"hidden\"/><sheet name=\"Third\"/></sheets></workbook>",
+    "expected": [
+      "First",
+      "Äpfel",
+      "Third"
+    ]
+  },
+  {
+    "name": "strict prefixes and qualification",
+    "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "xml": "<w:workbook xmlns:w=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:t=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><w:sheets><t:sheet name=\"Other dialect\"/><w:sheet f:name=\"Decoy\" name=\"Strict one\"/><w:sheet name=\"Strict two\"/></w:sheets></w:workbook>",
+    "expected": [
+      "Strict one",
+      "Strict two"
+    ]
+  },
+  {
+    "name": "qualified name cannot substitute for workbook attribute",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><sheets><sheet name=\"Before\"/><sheet f:name=\"Decoy\"/><sheet name=\"After\"/></sheets></workbook>",
+    "expected": [
+      "Before"
+    ],
+    "error": "worksheet name missing"
+  },
+  {
+    "name": "workbook with no recognized sheets",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:external\"><sheets><f:sheet name=\"Ignored\"/></sheets></workbook>",
+    "expected": []
+  }
+]

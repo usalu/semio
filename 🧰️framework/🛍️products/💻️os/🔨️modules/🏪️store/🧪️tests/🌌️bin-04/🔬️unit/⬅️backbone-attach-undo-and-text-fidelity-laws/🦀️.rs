@@ -128,6 +128,32 @@ async fn plain_undo_is_selective_and_durable_across_event_log_reload() {
     assert!(reloaded.redo_edit_ids().is_empty());
 }
 
+/// 🧑️ Undo belongs to the person: a later session of the same person reverts, another person's session does not.
+#[semio_framework_async_macros::async_test]
+async fn undo_follows_the_person_across_sessions() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧫️fixtures/🧫️undo-person/🔣️.json")).expect("undo person corpus");
+    for row in law["actors"].as_array().expect("actor rows") {
+        assert_eq!(Some(protocol::actor_person(row["actor"].as_str().unwrap())), row["person"].as_str(), "{}", row["actor"]);
+    }
+    let genesis = semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
+    let opened = |row: &serde_json::Value, key: &str| ActorId(row[key].as_str().unwrap().to_owned().into());
+    for row in law["reopens"].as_array().expect("reopen rows") {
+        let undoes = row["undoes"].as_bool().unwrap();
+        let mut store = ArtifactStore::new_with_actor(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &genesis), opened(row, "author"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
+        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("apply");
+        let files = print_document_pack(store.envelope()).await.expect("print pack");
+        let parsed = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &genesis).await.expect("parse pack");
+        let mut reopened = ArtifactStore::new_with_actor(parsed.envelope, opened(row, "opener"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
+        let undone = test_support::dispatch_test_command(&mut reopened, ArtifactCommand::Undo).await;
+        assert_eq!(undone.is_ok(), undoes, "{}", row["name"]);
+        assert_eq!(reopened.snapshot().expect("snapshot").n, Some(if undoes { 0 } else { 1 }), "{}", row["name"]);
+        let files = print_document_pack(reopened.envelope()).await.expect("print pack");
+        let parsed = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &genesis).await.expect("parse pack");
+        let again = ArtifactStore::new_with_actor(parsed.envelope, opened(row, "opener"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
+        assert_eq!(again.snapshot_ref().n, reopened.snapshot_ref().n, "{}: the journal replays the revert", row["name"]);
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn compensating_undo_dispatches_semantic_command() {
     let envelope: ArtifactEnvelope<DemoSnapshot, DemoMutation> = create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);

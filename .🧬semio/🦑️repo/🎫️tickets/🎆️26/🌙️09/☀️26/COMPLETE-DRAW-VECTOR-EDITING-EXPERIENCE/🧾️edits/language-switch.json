@@ -1,0 +1,38 @@
+{
+ "plan": "🗣️language-switch.md",
+ "owner": "Draw: live to green",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "import type { ShellCoreAfterDockAssembly } from \"../../🏗️dock-assembly/🟦️.ts\";\n",
+   "replace": "import type { ShellCoreAfterDockAssembly } from \"../../🏗️dock-assembly/🟦️.ts\";\nimport { setLocale } from \"@semio-tech/framework/config/mutations\";\nimport { ShellLanguageSwitchV1 } from \"../../../🌐️LanguageSwitch/🟦️.tsx\";\n"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "    brand, navbarTrailingItems, localDocumentOwnerRegistry,",
+   "replace": "    brand, navbarTrailingItems, commitUiPreferenceRef, localDocumentOwnerRegistry,"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "    const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);\n",
+   "replace": "    const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);\n    const languageSwitchItem: NavbarItem = { key: \"languageSwitch\", content: <ShellLanguageSwitchV1 locale={uiLocale} locked={Boolean(locks.locale)} onChange={(value) => commitUiPreferenceRef.current(setLocale(value))} /> };\n"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "          content: <Toggle id=\"ui.mobilePanel.toggle\" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: \"SET_MOBILE_PANEL_VISIBLE\", value })} icon=\"panel-left\" />,\n        },\n        ...(navbarTrailingItems ?? []),",
+   "replace": "          content: <Toggle id=\"ui.mobilePanel.toggle\" pressed={mobilePanelVisible} onPressedChange={(value) => dispatch({ type: \"SET_MOBILE_PANEL_VISIBLE\", value })} icon=\"panel-left\" />,\n        },\n        languageSwitchItem,\n        ...(navbarTrailingItems ?? []),"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx",
+   "find": "          </SharedBorderRow>\n        ),\n      },\n      ...(navbarTrailingItems ?? []),\n    ];\n  }, [brand, navbarTrailingItems, ",
+   "replace": "          </SharedBorderRow>\n        ),\n      },\n      languageSwitchItem,\n      ...(navbarTrailingItems ?? []),\n    ];\n  }, [brand, commitUiPreferenceRef, locks.locale, navbarTrailingItems, "
+  }
+ ]
+}

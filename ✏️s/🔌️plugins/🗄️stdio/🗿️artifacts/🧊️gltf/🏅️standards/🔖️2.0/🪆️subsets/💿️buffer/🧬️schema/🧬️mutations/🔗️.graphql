@@ -7,6 +7,10 @@
 # move-buffer-view
 # reorder-buffer-views
 # reorder-buffers
+# change-accessor-name
+# change-buffer-view-name
+# append-buffer-bytes
+# remove-buffer-bytes
 enum GltfBufferMutationKind {
   CREATE_BUFFER
   CREATE_BUFFER_VIEW
@@ -16,6 +20,10 @@ enum GltfBufferMutationKind {
   MOVE_BUFFER_VIEW
   REORDER_BUFFER_VIEWS
   REORDER_BUFFERS
+  CHANGE_ACCESSOR_NAME
+  CHANGE_BUFFER_VIEW_NAME
+  APPEND_BUFFER_BYTES
+  REMOVE_BUFFER_BYTES
 }
 scalar GltfBufferMutationPayload
 input GltfBufferMutationInput { kind: GltfBufferMutationKind!, payload: GltfBufferMutationPayload! }

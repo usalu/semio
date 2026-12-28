@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SemioFaultError, actionSemanticsForKind, type Fault, type InvocationResponse } from "@semio-tech/framework";
 import { buildCommandCategoryTree, buildCommandCategoryTabs, encodeEffectActionInvocation, encodeEffectCommandInvocation, resolveEffectCommandV1, type ResolvedCommand, type ResolvedActionArgDef, dispatchOpenedFiles, IMPORT_CHUNK_BYTES, importPayloadChunks, scheduleDispatchAction, sampleMediaFrameTimestampsMs, runTier2VideoFrames, requestMediaFramesSourceV1, runMediaFramesV1 } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import "../🧰️engine-contract-helpers/🟦️.ts";
+import { createSessionWorkLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { applyDispatchActionEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts";
 import documentLoad from "./🔣️document-load.json" with { type: "json" };
@@ -44,6 +45,7 @@ describe("a dispatched host effect and its document load", () => {
     let live = true;
     const schedule = () => applyDispatchActionEffect({
       loadedPluginsRef: { current: [{ handle }] } as unknown as Request["loadedPluginsRef"],
+      sessionWorkRef: { current: createSessionWorkLedgerV1() }, awaitOperationSettle: vi.fn(),
       documentLoadGateRef: { current: gate }, isCurrentEffectOwner: owner => owner === effectOwner && live,
       resolvedTargetViewState: () => viewState,
       effect: { dispatchAction: { req: 1, action, args: { step: 7, ...(targetKind === undefined ? {} : { windowId: "background-window" }) }, delayMs: 0 } },
@@ -73,7 +75,7 @@ describe("a dispatched host effect and its document load", () => {
           ? { windowKindId: "diagram", windowInstanceId: "source-window" }
           : { windowKindId: "preview", windowInstanceId: "background-window" };
         expect(JSON.parse(invocation)).toMatchObject({ address: { pluginId, actionId: row.action, ...addressed }, arguments: { step: 7 } });
-        expect(view).toBe(host.baseSession.viewState);
+        expect(view).toEqual({ ...host.baseSession.viewState, windowId: addressed.windowInstanceId, activeWindowKindId: addressed.windowKindId });
       }
     } finally { release(); releaseOther(); }
   });

@@ -74,3 +74,19 @@ fn opaque_scene_retirement_slot_table_is_heap_first_and_fits_a_bounded_thread_st
         },
     );
 }
+
+/// 🪪️ One picture keeps one rasterizer identity across frames and clones; another picture gets its own.
+#[cfg(test)]
+#[test]
+fn an_image_keeps_its_identity_until_it_is_another_picture() {
+    let pixels = SharedArc::new(vec![0u8; 16]);
+    let image = RasterImage::rgba8(2, 2, SharedArc::clone(&pixels));
+    let drawn = image.to_peniko().data.id();
+    assert_eq!(image.to_peniko().data.id(), drawn, "the next frame uploads nothing");
+    assert_eq!(image.clone().to_peniko().data.id(), drawn);
+    assert_eq!(image.clone_data().to_peniko().data.id(), drawn);
+    let next = RasterImage::rgba8(2, 2, pixels);
+    assert_ne!(next.to_peniko().data.id(), drawn, "a new picture is uploaded even where its bytes look alike");
+    assert_eq!(next, image);
+}
+

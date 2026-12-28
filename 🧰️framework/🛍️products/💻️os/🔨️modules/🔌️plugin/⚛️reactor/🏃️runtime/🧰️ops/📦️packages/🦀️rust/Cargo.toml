@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
+# 🪝️ Selects the laws the companion crate `semio-plugin-runtime-ops-laws` compiles instead of this library's own test target.
+manifest-laws = []
 artifact-app-testing = []
 original-actor-context-testing = ["dep:semio-plugin-testing-caller","semio-framework-job/testkit","semio-plugin-plugin-program/original-surface-testing"]
 

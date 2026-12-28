@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Package open receipt fixture",
+  "type": "object",
+  "required": [
+    "schema",
+    "packageId",
+    "componentSha256",
+    "instance",
+    "assets",
+    "receipt",
+    "replacement",
+    "expected"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.open-package-asset-receipts.v1"
+    },
+    "packageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "componentSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1
+    },
+    "receipt": {
+      "type": "object",
+      "required": [
+        "assetIndex",
+        "packageId",
+        "componentSha256",
+        "name",
+        "sizeBytes",
+        "sha256"
+      ]
+    }
+  }
+}

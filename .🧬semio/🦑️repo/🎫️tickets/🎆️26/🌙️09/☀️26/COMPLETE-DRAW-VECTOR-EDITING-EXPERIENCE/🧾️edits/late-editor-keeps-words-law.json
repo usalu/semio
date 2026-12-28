@@ -1,0 +1,16 @@
+{
+ "plan": "🛤️preview-cures.md",
+ "owner": "OS shell: input",
+ "after": [],
+ "complete": true,
+ "note": "Typed words are kept, not dropped, when the person leaves a late editor (law, red without late-editor-keeps-words)",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️type-ahead/🟦️.tsx",
+   "find": "it(\"takes the focus back for a character, keeps it from every shortcut, and drops the wait on Escape or a press elsewhere\", () => {",
+   "replace": "it(\"keeps typed words on Escape or a press elsewhere until they are refused once more\", () => {\n  const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);\n  const canvas = view.container.querySelector(\"canvas\")!, buffer = view.container.querySelector<HTMLTextAreaElement>(\"[data-text-ahead]\")!;\n  for (const leave of [() => fireEvent.keyDown(buffer, { key: \"Escape\" }), () => fireEvent.pointerDown(document.body)]) {\n    fireEvent.pointerUp(canvas, { button: 0 });\n    fireEvent.input(buffer, { target: { value: \"words\" } });\n    leave();\n    expect([buffer.value, view.container.querySelector('[role=\"alert\"]')?.textContent]).toEqual([\"words\", \"kept\"]);\n    fireEvent.keyDown(buffer, { key: \"Escape\" });\n    expect(buffer.value).toBe(\"\");\n  }\n});\n\nit(\"takes the focus back for a character, keeps it from every shortcut, and drops the wait on Escape or a press elsewhere\", () => {"
+  }
+ ]
+}

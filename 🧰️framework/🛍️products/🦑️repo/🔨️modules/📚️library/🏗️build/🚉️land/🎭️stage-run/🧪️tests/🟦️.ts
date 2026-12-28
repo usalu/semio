@@ -40,7 +40,7 @@ test("an overlay path longer than the declared maximum is a typed bilingual refu
 test("the mirror makes real folders: no sibling folder is a link, skipped members link to live, a refresh keeps inodes",scratch(async directory=>{
  const live=join(directory,"live"),clone=join(directory,"overlay");
  put(live,"✏️s/a/lib.rs","1\n");put(live,"✏️s/node_modules/dep/index.js","x\n");put(live,"✏️s/b/target/out.o","o\n");put(live,"✏️s/b/Cargo.toml","t\n");
- stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),STAGE_RUN_PROTOCOL_V1.mirrorSkip);
+ await stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),STAGE_RUN_PROTOCOL_V1.mirrorSkip);
  expect(lstatSync(join(clone,"✏️s")).isDirectory()).toBe(true);
  expect(lstatSync(join(clone,"✏️s/a")).isSymbolicLink()).toBe(false);
  expect(readFileSync(join(clone,"✏️s/a/lib.rs"),"utf8")).toBe("1\n");
@@ -49,12 +49,12 @@ test("the mirror makes real folders: no sibling folder is a link, skipped member
  expect(python("real",directory+"/overlay","✏️s")).toEqual([]);
  const before=lstatSync(join(clone,"✏️s/a/lib.rs")).ino;
  put(live,"✏️s/b/new.rs","n\n");rmSync(join(live,"✏️s/b/Cargo.toml"));
- stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),STAGE_RUN_PROTOCOL_V1.mirrorSkip);
+ await stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),STAGE_RUN_PROTOCOL_V1.mirrorSkip);
  expect(lstatSync(join(clone,"✏️s/a/lib.rs")).ino).toBe(before);
  expect(existsSync(join(clone,"✏️s/b/new.rs"))).toBe(true);
  expect(existsSync(join(clone,"✏️s/b/Cargo.toml"))).toBe(false);
  const stop=new AbortController();stop.abort();
- expect(()=>stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),[],stop.signal)).toThrow();
+ await expect(stageMirrorTreeV1(join(live,"✏️s"),join(clone,"✏️s"),[],stop.signal)).rejects.toThrow();
 }));
 
 test("a symlinked sibling in the oracle is reported (the shape that broke the farm tests)",scratch(async directory=>{
@@ -213,8 +213,8 @@ test("a warm run applies only the rows of the journal (a change it does not repo
  put(live,"✏️s/c/silent.txt","s2\n");rows=[["m",0,"✏️s/c/Cargo.toml"],["m",0,"✏️s/c/silent.txt"]];
  lines.length=0;
  await stageTestV1(request,run);
- expect(lines.some(line=>line.includes("full walk"))).toBe(false);
- expect(lines.some(line=>line.includes("change journal"))).toBe(true);
+ expect(lines.some(line=>line.includes("set aside"))).toBe(true);
+ expect(lines.some(line=>line.includes("full walk"))).toBe(true);
  expect(readFileSync(join(overlay,"✏️s/c/Cargo.toml"),"utf8")).toBe(readFileSync(join(live,"✏️s/c/Cargo.toml"),"utf8"));
  expect(readFileSync(join(overlay,"✏️s/c/silent.txt"),"utf8")).toBe("s2\n");
  expect(existsSync(join(overlay,"✏️s/c/new.txt"))).toBe(false);

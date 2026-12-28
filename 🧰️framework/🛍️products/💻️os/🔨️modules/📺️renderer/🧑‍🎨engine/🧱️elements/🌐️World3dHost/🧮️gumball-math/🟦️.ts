@@ -49,6 +49,26 @@ export function world3dGumballSelectionArgsV1(selection: {
   return { mode: selection.selectionMode ?? selection.granularity ?? "object", ids: [...(selection.gumballSelectionIds ?? selection.ids ?? [])] };
 }
 
+type WorldGumballScaleFrame = readonly [number, number, number, number];
+
+/** 🧭️ Captures the view-space frame of a component scale handle. */
+export function worldComponentScaleFrameV1(selection: {
+  readonly selectionMode?: string;
+  readonly granularity?: string;
+  readonly componentTransform?: unknown;
+  readonly componentTransforms?: readonly unknown[];
+  readonly gumballFrame?: readonly number[];
+}): WorldGumballScaleFrame | undefined {
+  const mode = selection.selectionMode ?? selection.granularity;
+  const frame = selection.gumballFrame;
+  if (mode !== "vertex" && mode !== "edge" && mode !== "face") return;
+  if (selection.componentTransform == null && !selection.componentTransforms?.length) return;
+  if (frame?.length !== 4) return;
+  const length = Math.hypot(...frame);
+  if (!Number.isFinite(length) || length === 0) return;
+  return [frame[0]!, frame[1]!, frame[2]!, frame[3]!];
+}
+
 /** 🎛️ Builds one incremental `translateSelection` / `rotateSelection` / `scaleSelection` dispatch from consecutive gumball poses. */
 export function gumballTransformDeltaBetweenPoses(
   transformMode: string | undefined,
@@ -174,7 +194,7 @@ export function worldPaintStep(gesture: WorldPaintGesture, event: WorldPaintEven
 }
 
 /** 🕹️ What a gumball gesture grabbed — the selection mode and the opaque target ids, pinned at drag start. */
-export type WorldGumballTargets = { readonly mode: string; readonly ids: readonly string[] };
+export type WorldGumballTargets = { readonly mode: string; readonly ids: readonly string[]; readonly scaleFrame?: WorldGumballScaleFrame };
 
 /** 🛠️ A World3d gumball gesture between events: whether the selection record asked for live dispatch when it started,
  * the transform mode and handle it drags, its pinned targets, the pose of the grab (`origin`), the pose its last tick reached (`sent`)
@@ -220,7 +240,8 @@ function worldGumballDelta(transformMode: string | undefined, targets: WorldGumb
   const base = { mode: targets.mode, ids: [...targets.ids] };
   const payload = gumballTransformDeltaBetweenPoses(transformMode, before, after, base, handle) ?? (phase === "commit" || identityWhenStill ? gumballIdentityDelta(transformMode, base, handle) : null);
   if (!payload) return { dispatch: null, skipped: "no-delta" };
-  return { dispatch: phase ? { action: payload.action, args: { ...payload.args, phase } } : payload };
+  const args = payload.action === "scaleSelection" && targets.scaleFrame ? { ...payload.args, scaleFrame: targets.scaleFrame } : payload.args;
+  return { dispatch: { action: payload.action, args: phase ? { ...args, phase } : args } };
 }
 
 function worldGumballPump(gesture: WorldGumballGesture): WorldGumballStepResult {
@@ -243,7 +264,7 @@ export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumba
   switch (event.kind) {
     case "start":
       return {
-        gesture: { ...WORLD_GUMBALL_IDLE, live: event.live, transformMode: event.transformMode, handle: event.handle, targets: { mode: event.targets.mode, ids: [...event.targets.ids] }, cumulative: event.cumulative, origin: event.pose, sent: event.pose, latest: event.pose, inFlight: gesture.inFlight },
+        gesture: { ...WORLD_GUMBALL_IDLE, live: event.live, transformMode: event.transformMode, handle: event.handle, targets: { mode: event.targets.mode, ids: [...event.targets.ids], ...(event.targets.scaleFrame ? { scaleFrame: [...event.targets.scaleFrame] as WorldGumballScaleFrame } : {}) }, cumulative: event.cumulative, origin: event.pose, sent: event.pose, latest: event.pose, inFlight: gesture.inFlight },
         dispatch: null,
       };
     case "drag":

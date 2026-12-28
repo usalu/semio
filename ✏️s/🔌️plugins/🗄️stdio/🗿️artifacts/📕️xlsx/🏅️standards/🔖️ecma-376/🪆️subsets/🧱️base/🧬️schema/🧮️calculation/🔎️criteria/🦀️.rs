@@ -146,7 +146,7 @@ pub(super) fn tokens(value: &str) -> Vec<Token> {
     pattern
 }
 
-fn wildcard_matches(pattern: &[Token], value: &str) -> bool {
+pub(super) fn wildcard_matches(pattern: &[Token], value: &str) -> bool {
     let value = if value.is_ascii() { Cow::Borrowed(value) } else { Cow::Owned(value.to_lowercase()) };
     let mut token = 0;
     let mut offset = 0;

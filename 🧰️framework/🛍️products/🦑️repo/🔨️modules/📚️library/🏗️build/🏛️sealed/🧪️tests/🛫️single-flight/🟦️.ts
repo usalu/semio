@@ -1,5 +1,6 @@
 import{afterAll,expect,test}from"bun:test";
-import{mkdirSync,rmSync}from"node:fs";
+import{mkdirSync,rmSync,writeFileSync}from"node:fs";
+import{join}from"node:path";
 import{resolveSealedImplementationV1,withPromotionLockV1}from"../../📤️promotion/🟦️.ts";
 import{sealedEntryOfV1}from"../../🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
@@ -68,4 +69,94 @@ test("a command that needs the current tree never takes a snapshot that is not f
   const stop=new AbortController();setTimeout(()=>stop.abort(),150);
   await expect(resolveSealedImplementationV1(root,entry,{...options,current:true,policy:testPolicyV1,signal:stop.signal})).rejects.toBeDefined();
  }finally{holder.kill();}
+});
+
+
+test("capacity growth releases the partition lock and adopts a peer publication",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),expected=await Bun.file(new URL("./capacity-order.json",import.meta.url)).json();
+ let firstCaptures=0,peerCaptures=0,capacityCalls=0;
+ const first=await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,capture:fixtureCaptureV1(root,fixtureEntryV1,()=>{firstCaptures++;}),loader:fixtureLoaderV1,due:async()=>{
+  capacityCalls++;
+  const {Database}=await import("bun:sqlite"),oracle=new Database(entry.lock);
+  try{oracle.exec("PRAGMA busy_timeout=0");oracle.exec("BEGIN EXCLUSIVE");oracle.exec("ROLLBACK");}finally{oracle.close();}
+  const peer=await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,capture:fixtureCaptureV1(root,fixtureEntryV1,()=>{peerCaptures++;}),loader:fixtureLoaderV1});
+  expect(peer.status).toBe(expected.peer);
+ }});
+ expect({status:first.status,firstCaptures,peerCaptures,capacityCalls}).toEqual(expected.result);
+});
+
+
+test("reacquisition retains the command's original lock deadline",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),{Database}=await import("bun:sqlite");
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,busyTimeoutMilliseconds:0,followerMaximumMilliseconds:100,currentMaximumMilliseconds:100}};
+ let time=0,captures=0,held:InstanceType<typeof Database>|undefined;
+ try{await expect(resolveSealedImplementationV1(root,entry,{policy,now:()=>time,capture:fixtureCaptureV1(root,fixtureEntryV1,()=>{captures++;}),loader:fixtureLoaderV1,due:async()=>{held=new Database(entry.lock);held.exec("BEGIN EXCLUSIVE");time=101;}})).rejects.toMatchObject({reason:"promotion-in-flight"});expect(captures).toBe(0);}finally{held?.exec("ROLLBACK");held?.close();}
+});
+
+test("an abort during growth never captures or publishes",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),controller=new AbortController();let captures=0;
+ await expect(resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,signal:controller.signal,capture:fixtureCaptureV1(root,fixtureEntryV1,()=>{captures++;}),loader:fixtureLoaderV1,due:async()=>{controller.abort();}})).rejects.toThrow();
+ expect(captures).toBe(0);
+});
+
+
+test("an exact-source request recaptures if the peer's publication goes stale during growth",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1);let captures=0;
+ const answer=await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,current:true,capture:fixtureCaptureV1(root,fixtureEntryV1,()=>{captures++;}),loader:fixtureLoaderV1,due:async()=>{
+  await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1});
+  setFixtureTreeV1(root,"B");
+ }});
+ expect(answer.status).toBe("promoted");expect(captures).toBe(1);
+});
+
+
+test("missing-import settlement releases the lock and rechecks the peer publication",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),expected=await Bun.file(new URL("./missing-import-order.json",import.meta.url)).json();
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/late.ts",origin:{importer:"tool/index.ts"}}});let captures=0,waits=0;
+ const result=await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,loader:fixtureLoaderV1,capture:async()=>{captures++;throw error;},sleep:async()=>{
+  waits++;const {Database}=await import("bun:sqlite"),db=new Database(entry.lock);try{db.exec("PRAGMA busy_timeout=0");db.exec("BEGIN EXCLUSIVE");db.exec("ROLLBACK");}finally{db.close();}
+  await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1});writeFileSync(join(root,"tool/late.ts"),"export {};\n");
+ }});
+ expect({status:result.status,captures,waits}).toEqual(expected.peer);
+});
+
+test("missing-import settlement keeps one bounded attempt budget and its funded grant",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),expected=await Bun.file(new URL("./missing-import-order.json",import.meta.url)).json();
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/never.ts",origin:{importer:"tool/index.ts"}}});let captures=0,waits=0,growth=0;
+ const due=Object.assign(async()=>{growth++;},{idle:async()=>{throw Error("shared reservation released");}});
+ await expect(resolveSealedImplementationV1(root,entry,{policy:{...testPolicyV1,captureRounds:4},loader:fixtureLoaderV1,due,capture:async()=>{captures++;throw error;},sleep:async()=>{waits++;}})).rejects.toMatchObject({code:"SEMIO_IMPLEMENTATION_NONE"});
+ expect({captures,waits,growth}).toEqual(expected.missing);
+});
+
+
+test("repeated transient failures cannot restart the capture budget",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1);let captures=0,waits=0;
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/late.ts",origin:{importer:"tool/index.ts"}}});writeFileSync(join(root,"tool/late.ts"),"export {};\n");
+ await expect(resolveSealedImplementationV1(root,entry,{policy:{...testPolicyV1,captureRounds:4},loader:fixtureLoaderV1,capture:async()=>{captures++;throw error;},sleep:async()=>{waits++;}})).rejects.toMatchObject({code:"SEMIO_IMPLEMENTATION_NONE"});
+ expect({captures,waits}).toEqual({captures:4,waits:3});
+});
+
+test("cancellation while waiting for an import never retries or publishes",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),controller=new AbortController();let captures=0;
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/late.ts",origin:{importer:"tool/index.ts"}}});
+ await expect(resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,signal:controller.signal,loader:fixtureLoaderV1,capture:async()=>{captures++;throw error;},sleep:async()=>{controller.abort();}})).rejects.toThrow();
+ expect(captures).toBe(1);
+});
+
+
+test("exact-source settlement rejects a peer snapshot that became stale",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),capture=fixtureCaptureV1(root);let captures=0;
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/late.ts",origin:{importer:"tool/index.ts"}}});
+ const answer=await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,current:true,loader:fixtureLoaderV1,capture:async(...args)=>{captures++;if(captures===1)throw error;return capture(...args);},sleep:async()=>{
+  await resolveSealedImplementationV1(root,entry,{policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1});setFixtureTreeV1(root,"B");writeFileSync(join(root,"tool/late.ts"),"export {};\n");
+ }});
+ expect(answer.status).toBe("promoted");expect(captures).toBe(2);
+});
+
+
+test("missing-import reacquisition uses the original lock deadline",async()=>{
+ const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),{Database}=await import("bun:sqlite");let time=0,captures=0,held:InstanceType<typeof Database>|undefined;
+ const error=Object.assign(new Error("ENOENT"),{code:"ENOENT",lineage:{request:"tool/late.ts",origin:{importer:"tool/index.ts"}}});
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,busyTimeoutMilliseconds:0,followerMaximumMilliseconds:100,currentMaximumMilliseconds:100}};
+ try{await expect(resolveSealedImplementationV1(root,entry,{policy,now:()=>time,loader:fixtureLoaderV1,capture:async()=>{captures++;throw error;},sleep:async()=>{held=new Database(entry.lock);held.exec("BEGIN EXCLUSIVE");writeFileSync(join(root,"tool/late.ts"),"export {};\n");time=101;}})).rejects.toMatchObject({reason:"promotion-in-flight"});expect(captures).toBe(1);}finally{held?.exec("ROLLBACK");held?.close();}
 });

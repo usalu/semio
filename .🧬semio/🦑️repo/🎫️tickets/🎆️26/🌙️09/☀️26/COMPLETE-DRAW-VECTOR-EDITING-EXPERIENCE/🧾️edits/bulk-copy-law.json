@@ -1,0 +1,17 @@
+{
+ "plan": "🏎️bulk-operations.md",
+ "owner": "a9ff",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "fn noise_png(width: u32, height: u32) -> Vec<u8> {",
+   "replace": "thread_local! { static REQUESTED: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) }; }\nfn requested(layout: std::alloc::Layout) { let _ = REQUESTED.try_with(|bytes| bytes.set(bytes.get().map(|sum| sum + layout.size()))); }\nfn released(_: *mut u8, _: std::alloc::Layout) {}\n\n/// 🧷️ Law: the bytes a bulk edit of n operations asks for grow with n, not with n times the drawing: 100, 300 and 1 000 operations on one\n/// working copy, as the planner applies them.\n#[test]\nfn the_bytes_of_a_bulk_edit_grow_linearly() {\n    semio_framework_value_testing_allocator::install_allocation_tap(requested, released);\n    let measured: Vec<(usize, usize)> = [100_usize, 300, 1_000].into_iter().map(|count| {\n        let mut working = DrawingSnapshot::default();\n        for at in 0..count {\n            working.layers.push(semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(format!(\"l{at}\").as_str().into()).expect(\"identity\"), \"layer\", vec![semio_s_artifact_draw_drawing_model::PathSegment::Move { to: [at as f64, 0.0] }]));\n        }\n        let operations: Vec<DrawingMutation> = (0..count).map(|at| semio_s_artifact_draw_drawing_metadata::set_layer_visible::mutation::set_layer_visible(format!(\"l{at}\").as_str().into(), false)).collect();\n        REQUESTED.with(|bytes| bytes.set(Some(0)));\n        for operation in &operations {\n            semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut working, operation).expect(\"an operation applies\");\n        }\n        let bytes = REQUESTED.with(|bytes| bytes.replace(None)).expect(\"measured\");\n        eprintln!(\"[TRACE] {count} operations: {bytes} bytes requested\");\n        (count, bytes)\n    }).collect();\n    let per_operation = |at: usize| measured[at].1 / measured[at].0;\n    assert!(per_operation(2) > 0, \"the tap counted nothing\");\n    assert!(per_operation(2) <= per_operation(0) * 2, \"bytes per operation grow with the drawing: {measured:?}\");\n}\n\nfn noise_png(width: u32, height: u32) -> Vec<u8> {",
+   "note": "copied bytes of a bulk edit are linear"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

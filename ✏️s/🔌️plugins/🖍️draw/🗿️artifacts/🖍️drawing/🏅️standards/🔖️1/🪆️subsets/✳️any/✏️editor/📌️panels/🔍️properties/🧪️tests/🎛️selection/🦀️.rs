@@ -196,14 +196,16 @@ fn gradient_inspector_projects_type_coordinates_and_stops() {
 #[test]
 fn inspector_controls_bind_the_events_the_host_dispatches() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    fn check(node: &serde_json::Value, events: &serde_json::Value, count: &mut usize) {
+    fn check(node: &serde_json::Value, events: &serde_json::Value, held: &serde_json::Value, count: &mut usize) {
         if let Some(expected) = node["component"]["type"].as_str().and_then(|kind| events.get(kind)) {
+            let change = serde_json::Value::from("change");
+            let expected = if held.as_array().unwrap().iter().any(|field| node["key"].as_str().is_some_and(|key| key.ends_with(&format!(".{}.input", field.as_str().unwrap())))) { &change } else { expected };
             let bindings = node["bindings"].as_array().unwrap();
             assert!(bindings.iter().any(|binding| &binding["trigger"] == expected), "{} needs {}: {}", node["key"], expected, node);
             assert!(node["accessibility"]["label"].as_str().is_some_and(|label| !label.is_empty()), "{} has no accessible name", node["key"]);
             *count += 1;
         }
-        for child in node["children"].as_array().unwrap() { check(child, events, count); }
+        for child in node["children"].as_array().unwrap() { check(child, events, held, count); }
     }
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
     let mut layer = semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Curve")).to_string().into()).expect("nonempty authored identity"), "Curve", vec![PathSegment::Move { to: [0.0,0.0] },PathSegment::Cubic { ctrl1: [0.0,12.0],ctrl2: [12.0,12.0],to: [12.0,0.0] }].into());
@@ -216,7 +218,7 @@ fn inspector_controls_bind_the_events_the_host_dispatches() {
         let projection = project_and_retire_fixture_tree(built_to_component_tree(tree)).unwrap();
         let json = serde_json::from_str(&projection).unwrap();
         let mut count = 0;
-        check(&json,&fixture["controlEvents"],&mut count);
+        check(&json,&fixture["controlEvents"],&fixture["held"],&mut count);
         assert!(count >= 30,"missing inspector controls: {count}");
     }
     retire_inspector_view(view);

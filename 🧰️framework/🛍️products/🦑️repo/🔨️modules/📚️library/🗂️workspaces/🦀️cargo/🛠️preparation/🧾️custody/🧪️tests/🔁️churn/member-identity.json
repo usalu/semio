@@ -1,0 +1,20 @@
+{
+ "cases": [
+  {
+   "effect": "none",
+   "retry": false
+  },
+  {
+   "effect": "remove",
+   "retry": true
+  },
+  {
+   "effect": "replace",
+   "retry": true
+  },
+  {
+   "effect": "edit",
+   "retry": true
+  }
+ ]
+}

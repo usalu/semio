@@ -11,7 +11,7 @@ use semio_os_kernel as vcs;
 use store::{os_store::document_materialize::create_document_envelope, os_store::store_schema::ArtifactCommand};
 
 fn pixel_layer(id: &str, name: &str) -> RasterLayerNode {
-    RasterLayerNode::Pixel { id: id.into(), name: name.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(512), height: Some(512), image_key: None, content: None }
+    RasterLayerNode::Pixel { id: id.into(), name: name.into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(512), height: Some(512), image_key: None, content: None, style: None }
 }
 
 /// 🖼️ Real, decodable 1x1 RGBA PNGs (not arbitrary placeholder bytes) — `add-layer-asset` now
@@ -72,7 +72,7 @@ fn every_mutation() -> Vec<RasterMutation> {
         RasterMutation::ChangeLayerTransform(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform::ChangeLayerTransform {layer_id:"l1".into(),expected:RasterTransform::default(),transform:RasterTransform {x:3.0,y:-2.0,a:2.0,b:1.0,c:-2.0,d:1.0}}),
         RasterMutation::ChangeLayerMask(semio_s_artifact_raster_raster_mutations_pixels::change_layer_mask::ChangeLayerMask { layer_id: "l1".into(), expected: None, mask: Some(RasterLayerMask { enabled: true, linked: false, invert: true, width: None, height: None, image_key: None, transform: RasterTransform::default() }) }),
         RasterMutation::ChangeLayerPixels(semio_s_artifact_raster_raster_mutations_pixels::change_layer_pixels::ChangeLayerPixels { layer_id: "l1".into(), expected_image_key: None, content: semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: None, width: Some(256), height: Some(256) }, transform: None }),
-        semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::paint_stroke("l1", "pixels", "brush", semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterBrush { size: 4.0, hardness: 0.5, opacity: 1.0, color: vec![1.0, 0.0, 0.0, 1.0] }, vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 2.0, y: 2.0 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { x: 9.5, y: 6.0 }]),
+        semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::paint_stroke("l1", "pixels", "brush", semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterBrush { pressure_size: false, pressure_opacity: false, size: 4.0, hardness: 0.5, opacity: 1.0, color: vec![1.0, 0.0, 0.0, 1.0] }, vec![semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { pressure: 255, x: 2.0, y: 2.0 }, semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokePoint { pressure: 255, x: 9.5, y: 6.0 }]),
         semio_s_artifact_raster_raster_mutations_pixels::fill_region::fill_region("l1", "pixels", semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 3, y: 2 }, 24, [0.0, 0.5, 1.0, 1.0]),
         semio_s_artifact_raster_raster_mutations_pixels::apply_filter::apply_filter("l1", "blur", semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(2.0)),
         semio_s_artifact_raster_raster_mutations_pixels::transform_image::rotate_image("l1", true),
@@ -94,6 +94,9 @@ fn every_mutation() -> Vec<RasterMutation> {
         RasterMutation::UngroupLayer(semio_s_artifact_raster_raster_mutations_layers::ungroup_layer::UngroupLayer { layer_id: "group-1".into() }),
         RasterMutation::GradientFill(semio_s_artifact_raster_raster_mutations_pixels::gradient_fill::GradientFill { layer_id: "l1".into(), target: "pixels".into(), gradient: semio_s_artifact_raster_raster_mutations_pixels::gradient_fill::RasterGradient { shape: "linear".into(), start: [0, 0], end: [8, 0], stops: vec![semio_s_artifact_raster_raster_mutations_pixels::gradient_fill::RasterGradientStop { at: 0, color: vec![0, 0, 0, 255] }, semio_s_artifact_raster_raster_mutations_pixels::gradient_fill::RasterGradientStop { at: 65536, color: vec![255, 255, 255, 255] }], dither: false, opacity: 255 }, selection: None }),
         RasterMutation::RetouchStroke(semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke::RetouchStroke { layer_id: "l1".into(), retouch: semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke::RasterRetouch { kind: "dodge".into(), offset: [0, 0], range: "all".into() }, stroke: semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke::RasterRetouchPath { points: vec![[64, 32]], size: 16384, hardness: 255, strength: 255 }, selection: None }),
+        RasterMutation::ChangeLayerAlphaLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_alpha_locked::ChangeLayerAlphaLocked { layer_id: "l1".into(), alpha_locked: true }),
+        RasterMutation::EraseSimilar(semio_s_artifact_raster_raster_mutations_pixels::erase_similar::EraseSimilar { layer_id: "l1".into(), target: "pixels".into(), seed: semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 0, y: 0 }, tolerance: 32, contiguous: true, selection: None }),
+        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "l1".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), ..Default::default() }) }),
     ]
 }
 
@@ -121,7 +124,7 @@ fn populated_base() -> RasterSnapshot {
         adjustment_kind: "brightnessContrast".into(),
         params: RasterOwnedMap::new(),
     });
-    base.layers.push(RasterLayerNode::Group { id: "group-1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![pixel_layer("l2", "Nested")] });
+    base.layers.push(RasterLayerNode::Group { id: "group-1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![pixel_layer("l2", "Nested")], style: None });
     let seed_asset = RasterImageAsset { mime: "image/png".into(), data: SEED_ASSET_PNG.to_vec() };
     base.assets.insert("asset-1".into(), semio_s_artifact_raster_raster_io::mint_raster_asset_child("asset-1", &seed_asset)).expect("bounded fixture operation succeeds");
     base
@@ -189,7 +192,7 @@ async fn rename_and_change_layer_visible_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn reorder_layer_into_group_round_trip() {
     let mut snapshot = empty_raster_snapshot();
-    snapshot.layers.push(RasterLayerNode::Group { id: "g1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() });
+    snapshot.layers.push(RasterLayerNode::Group { id: "g1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None });
     snapshot.layers.push(pixel_layer("l1", "Base"));
     let moved = round_trip(&snapshot, &RasterMutation::ReorderLayers(semio_s_artifact_raster_raster_mutations_layers::reorder_layers::mutation::ReorderLayers { layer_id: "l1".into(), parent_id: Some("g1".into()), index: 0 }));
     let RasterLayerNode::Group { children, .. } = &moved.layers[0] else { panic!("expected group") };
@@ -200,7 +203,7 @@ async fn reorder_layer_into_group_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn resize_layer_is_a_graceful_no_op_on_a_group() {
     let mut snapshot = empty_raster_snapshot();
-    snapshot.layers.push(RasterLayerNode::Group { id: "g1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() });
+    snapshot.layers.push(RasterLayerNode::Group { id: "g1".into(), name: "Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None });
     let mutation = RasterMutation::ResizeLayer(semio_s_artifact_raster_raster_mutations_layers::resize_layer::mutation::ResizeLayer { layer_id: "g1".into(), new_width: 10, new_height: 10 });
     let outcome = mutation.diff(&snapshot);
     assert_eq!(outcome.diff(), &RasterDiff::default());
@@ -248,7 +251,7 @@ fn representative_raster_document() -> RasterSnapshot {
             RasterLayerNode::Pixel {
                 id: "pixel-1".into(),
                 name: "Pixel One".into(),
-                visible: true, locked: false, clipping: false,
+                visible: true, locked: false, clipping: false, alpha_locked: false,
                 opacity: 1.0,
                 blend_mode: Default::default(),
                 transform: RasterTransform::default(),
@@ -257,6 +260,7 @@ fn representative_raster_document() -> RasterSnapshot {
                 height: Some(256),
                 image_key: Some("asset-1".into()),
                 content: None,
+                style: None,
             },
             RasterLayerNode::Group {
                 id: "group-1".into(),
@@ -270,7 +274,7 @@ fn representative_raster_document() -> RasterSnapshot {
                     RasterLayerNode::Pixel {
                         id: "pixel-2".into(),
                         name: "Child Pixel".into(),
-                        visible: true, locked: false, clipping: false,
+                        visible: true, locked: false, clipping: false, alpha_locked: false,
                         opacity: 0.75,
                         blend_mode: "multiply".parse().unwrap(),
                         transform: RasterTransform::default(),
@@ -279,9 +283,11 @@ fn representative_raster_document() -> RasterSnapshot {
                         height: None,
                         image_key: None,
                         content: None,
+                        style: None,
                     },
-                    RasterLayerNode::Group { id: "group-2".into(), name: "Nested Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() },
+                    RasterLayerNode::Group { id: "group-2".into(), name: "Nested Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None },
                 ],
+                style: None,
             },
             RasterLayerNode::Adjustment { id: "adjust-1".into(), name: "Curves & Co".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "curves".into(), params },
         ],
@@ -413,6 +419,7 @@ fn retire_projection_closes_every_owned_map_in_a_displaced_projection() {
         transform: RasterTransform::default(),
         mask: None,
         children: vec![adjustment_layer_with_params("nested-brighten")],
+        style: None,
     });
     projection.assets.insert("seed".into(), semio_s_artifact_raster_raster_io::mint_raster_asset_child("seed", &RasterImageAsset { mime: "image/png".into(), data: SEED_ASSET_PNG.to_vec() })).expect("law asset fits the owned map");
     <semio_s_artifact_raster_raster_diff::RasterDiff as protocol::MutationDiff<RasterSnapshot>>::retire_projection(projection);

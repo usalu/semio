@@ -1,0 +1,11 @@
+# Native parent disappearance investigation
+
+Run 20261226T175857476Z-46289-6e7kbv completed and sealed the descriptor emitter, then the Nx authorizer failed with ENOENT on lstat of `.cache/b/n`. The generated stack maps `Li` to `exact`, `Sd` to `verifyPersistentFacts`, and `wl` to `requirePersistentChildParent` in `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts`. This is a retained persistent parent custody recheck: it compares every captured parent physical identity before using the child. The missing parent was still absent at read-only inspection.
+
+The log shows a shared `native-fixed-image` admission earlier but does not identify a remover or establish that a partition replacement caused the disappearance. The stack proves the immediate failure, not the cause of the disappearance. Recreating the directory or treating ENOENT as a recoverable receiver absence inside the active child would bypass identity custody. No code change, live cache mutation, daemon restart, or heavy build was performed. A safe causal fix requires evidence from the owner of the replacement or retirement and its lease history.
+
+## Rust test admission and component backend
+
+The registered Rust tool uses cargo/build admission for rustc except exact query arguments (`--version`, `-V`, `-vV`, and the specified `--print` queries). Only those query cases are light-exempt and use tool-query admission. A real `rustc --test` is not a light query. Build capacity policy declares the cargo operation as 1536 MB fixed plus task pricing, while the dependencies prerequisite is 3584 MB fixed (minimum 2304 MB). No supported per-invocation low-memory rustc compilation override was found. The reported 3584 MB wait is consistent with dependency prerequisite admission; this was not reproduced in a new run.
+
+The component describe command plans directly via `componentsDescribePlanV1` and executes through `runRepositoryComponentDriverV1` and `runNativeBuildDriverV1`. The semio backend uses its native scheduler and sets `SEMIO_BUILD_TOOL=semio` for its tasks. Thus selecting semio changes the build backend rather than rewriting the component driver. These source facts do not prove that graph discovery or nested preparation never touches Nx; no run or daemon state was changed to verify that stronger claim.

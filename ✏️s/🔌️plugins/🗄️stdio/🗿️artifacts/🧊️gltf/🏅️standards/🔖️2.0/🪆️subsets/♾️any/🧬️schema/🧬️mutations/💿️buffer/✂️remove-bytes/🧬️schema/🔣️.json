@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/remove-buffer-bytes/schema.json",
+  "title": "GltfRemoveBufferBytesPayload",
+  "x-semio-inverse-rows": {
+    "bounded": 2
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "buffer",
+    "byteLength",
+    "removeBufferView",
+    "uri"
+  ],
+  "properties": {
+    "buffer": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Buffer",
+          "de": "Puffer"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "byteLength": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Kept length",
+          "de": "Verbleibende Länge"
+        },
+        "group": "value",
+        "order": 20
+      }
+    },
+    "removeBufferView": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "label": {
+          "en": "Remove last buffer view",
+          "de": "Letzte Pufferansicht entfernen"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "label": {
+          "en": "URI to restore",
+          "de": "Wiederherzustellende URI"
+        },
+        "group": "value",
+        "order": 40
+      }
+    }
+  },
+  "$defs": {
+    "RemoveBufferBytesMutation": {
+      "description": "The whole wire of RemoveBufferBytesMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

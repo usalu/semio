@@ -3,15 +3,9 @@
  * 🧱️ Framework module: the os root re-exports the public names its clients use, and plugins build on it through the SDK entry `@semio-tech/framework/packs`.
  */
 
-import type {
-  ArtifactDiff,
-  InverseMutation,
-  KernelMutation,
-  PluginViewState,
-  UndoGroup,
-  UndoPolicy
-} from "@semio-tech/framework";
-import { viewContextWithIntegerCarriers } from "../🛂️manifest/👁️view-state-and-public-invocation/🟦️.ts";
+import type { InvocationResponse } from "../🎠️kernel/🧮️invocation-response/🟦️.ts";
+import type { ArtifactDiff, InverseMutation, KernelMutation, UndoGroup, UndoPolicy } from "../🎠️kernel/🧬️mutation-vocabulary/🟦️.ts";
+import { type PluginViewState, viewContextWithIntegerCarriers } from "../🛂️manifest/👁️view-state-and-public-invocation/🟦️.ts";
 import type { MutationEnvelope } from "../📡️replication/📦️packages/🟦️typescript/🟦️.ts";
 import {
   decodeCausalEnvelopeBatch,
@@ -728,7 +722,7 @@ function invocationResultUndoGroup(value: unknown, path: string): UndoGroup {
 }
 
 /** 📥️ Decodes the exact packed mutation and inverse-group fields retained by an Invocation frame. */
-export function decodeInvocationResultPacks(frame: { readonly mutations: ArrayLike<number>; readonly inverse_group: ArrayLike<number> }): Pick<import("@semio-tech/framework").InvocationResponse, "mutations" | "inverseGroup"> {
+export function decodeInvocationResultPacks(frame: { readonly mutations: ArrayLike<number>; readonly inverse_group: ArrayLike<number> }): Pick<InvocationResponse, "mutations" | "inverseGroup"> {
   if (frame.mutations.length > INVOCATION_RESULT_PACK_MAXIMUM_BYTES || frame.inverse_group.length > INVOCATION_RESULT_PACK_MAXIMUM_BYTES) throw new Error("invocation result: packed field exceeds command transport authority");
   if (frame.mutations.length === 0 && frame.inverse_group.length === 0) return { mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] } };
   if (frame.mutations.length === 0 || frame.inverse_group.length === 0) throw new Error("invocation result: mutations and inverse group must be published together");

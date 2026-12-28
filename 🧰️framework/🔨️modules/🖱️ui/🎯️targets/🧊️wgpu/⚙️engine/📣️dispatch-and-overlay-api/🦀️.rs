@@ -175,7 +175,6 @@ impl Ui {
             let Some(root) = tree.root else { return Vec::new() };
             let inline = router.flow().inline;
             router.set_control_border(self.theme.stroke_hairline);
-            router.set_control_gap(self.theme.gap_standard);
             let mut commands = router.set_tree_drag_policy(tree, driver_drag, metrics.with_inline(inline));
             commands.extend(router.dispatch(tree, root, &event));
             router.synchronize_retained_caret(tree, reset_caret);
@@ -199,6 +198,48 @@ impl Ui {
         commands
     }
 
+    /// ⌨️ [`EventRouter::has_tab_stop`] of `window_id`'s presented content.
+    pub fn has_tab_stop(&self, window_id: &str) -> bool {
+        self.windows.get(window_id).is_some_and(|window| {
+            let (tree, router) = if window.presented_ready { (&window.presented_tree, &window.presented_router) } else { (&window.tree, &window.router) };
+            tree.root.is_some_and(|root| router.has_tab_stop(tree, root))
+        })
+    }
+
+    /// ⎋️ [`EventRouter::escape_holds`] of `window_id`'s presented content.
+    pub fn escape_holds(&self, window_id: &str) -> bool {
+        self.windows.get(window_id).is_some_and(|window| {
+            let (tree, router) = if window.presented_ready { (&window.presented_tree, &window.presented_router) } else { (&window.tree, &window.router) };
+            router.escape_holds(tree)
+        })
+    }
+
+    /// ⌨️ [`EventRouter::step_focus`] on `window_id`'s presented interaction revision.
+    pub fn step_focus(&mut self, window_id: &str, motion: semio_ui_wgpu_events::FocusMotion) -> (bool, Vec<UiCommand>) {
+        let Some(surface) = self.windows.token(window_id) else { return (false, Vec::new()) };
+        let Some(window) = self.windows.get_mut(window_id).filter(|window| window.closing.is_none()) else { return (false, Vec::new()) };
+        let presented = window.presented_ready;
+        #[cfg(not(any(test, feature = "testkit")))]
+        if !presented {
+            return (false, Vec::new());
+        }
+        let stepped = {
+            let (tree, router) = if presented { (&mut window.presented_tree, &mut window.presented_router) } else { (&mut window.tree, &mut window.router) };
+            let Some(root) = tree.root else { return (false, Vec::new()) };
+            let stepped = router.step_focus(tree, root, motion);
+            router.synchronize_retained_caret(tree, true);
+            semio_ui_wgpu_paint::sync_input_refusal_rows(tree, root);
+            stepped
+        };
+        if presented {
+            window.advance_presented_interaction();
+            if synchronize_presented_tooltip(window, surface) {
+                mark_window_paint_dirty(window);
+            }
+        }
+        stepped
+    }
+
     pub fn dispatch_pointer_event(&mut self, window_id: &str, pointer_id: u64, event: UiEvent) -> Vec<UiCommand> {
         let reset_caret = matches!(&event, UiEvent::PointerDown { .. });
         let metrics = TreeRowMetrics::from_theme(&self.theme);
@@ -215,7 +256,6 @@ impl Ui {
             let Some(root) = tree.root else { return Vec::new() };
             let inline = router.flow().inline;
             router.set_control_border(self.theme.stroke_hairline);
-            router.set_control_gap(self.theme.gap_standard);
             let mut commands = router.set_tree_drag_policy(tree, driver_drag, metrics.with_inline(inline));
             commands.extend(router.dispatch_pointer(tree, root, pointer_id, &event));
             router.synchronize_retained_caret(tree, reset_caret);
@@ -273,7 +313,6 @@ impl Ui {
             }
             let inline = router.flow().inline;
             router.set_control_border(self.theme.stroke_hairline);
-            router.set_control_gap(self.theme.gap_standard);
             let mut commands = router.set_tree_drag_policy(tree, driver_drag, metrics.with_inline(inline));
             commands.extend(match (virtual_select_value, virtual_row_action) {
                 (Some(value), _) => router.dispatch_accessibility_select_option(tree, target, &value, &event),

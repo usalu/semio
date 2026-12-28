@@ -1,0 +1,112 @@
+[
+  {
+    "name": "literal worksheet IDs ignore foreign elements and attributes",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:ext=\"urn:worksheet-ext\"><sheets><!--metadata--><sheet ext:sheetId=\"21\" name=\"First\" sheetId=\"+0007\"/><ext:sheet name=\"Excluded\" sheetId=\"8\"/><sheet name=\"No ID\" ext:sheetId=\"13\"/><sheet name=\"Last\" sheetId=\"9\"/></sheets></workbook>",
+    "expected": [
+      7,
+      null,
+      9
+    ],
+    "free": 1
+  },
+  {
+    "name": "Strict workbook with sparse high numeric IDs",
+    "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "xml": "<x:workbook xmlns:x=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><x:sheets><sheet xmlns=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" name=\"First\" sheetId=\"4294967295\"/><x:sheet name=\"Last\" sheetId=\"1\"/></x:sheets></x:workbook>",
+    "expected": [
+      4294967295,
+      1
+    ],
+    "free": 2
+  },
+  {
+    "name": "invalid decimal after a valid worksheet ID",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets><sheet name=\"First\" sheetId=\"2\"/><sheet name=\"Bad\" sheetId=\"18446744073709551616\"/></sheets></workbook>",
+    "expected": [
+      2
+    ],
+    "error": "worksheet sheetId is not an unsigned integer"
+  },
+  {
+    "name": "empty workbook sheet list",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets/></workbook>",
+    "expected": [],
+    "free": 1
+  },
+  {
+    "name": "dense IDs cross the occupancy word boundary",
+    "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "xml": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheets><sheet name=\"Worksheet 1\" sheetId=\"1\"/><sheet name=\"Worksheet 2\" sheetId=\"2\"/><sheet name=\"Worksheet 3\" sheetId=\"3\"/><sheet name=\"Worksheet 4\" sheetId=\"4\"/><sheet name=\"Worksheet 5\" sheetId=\"5\"/><sheet name=\"Worksheet 6\" sheetId=\"6\"/><sheet name=\"Worksheet 7\" sheetId=\"7\"/><sheet name=\"Worksheet 8\" sheetId=\"8\"/><sheet name=\"Worksheet 9\" sheetId=\"9\"/><sheet name=\"Worksheet 10\" sheetId=\"10\"/><sheet name=\"Worksheet 11\" sheetId=\"11\"/><sheet name=\"Worksheet 12\" sheetId=\"12\"/><sheet name=\"Worksheet 13\" sheetId=\"13\"/><sheet name=\"Worksheet 14\" sheetId=\"14\"/><sheet name=\"Worksheet 15\" sheetId=\"15\"/><sheet name=\"Worksheet 16\" sheetId=\"16\"/><sheet name=\"Worksheet 17\" sheetId=\"17\"/><sheet name=\"Worksheet 18\" sheetId=\"18\"/><sheet name=\"Worksheet 19\" sheetId=\"19\"/><sheet name=\"Worksheet 20\" sheetId=\"20\"/><sheet name=\"Worksheet 21\" sheetId=\"21\"/><sheet name=\"Worksheet 22\" sheetId=\"22\"/><sheet name=\"Worksheet 23\" sheetId=\"23\"/><sheet name=\"Worksheet 24\" sheetId=\"24\"/><sheet name=\"Worksheet 25\" sheetId=\"25\"/><sheet name=\"Worksheet 26\" sheetId=\"26\"/><sheet name=\"Worksheet 27\" sheetId=\"27\"/><sheet name=\"Worksheet 28\" sheetId=\"28\"/><sheet name=\"Worksheet 29\" sheetId=\"29\"/><sheet name=\"Worksheet 30\" sheetId=\"30\"/><sheet name=\"Worksheet 31\" sheetId=\"31\"/><sheet name=\"Worksheet 32\" sheetId=\"32\"/><sheet name=\"Worksheet 33\" sheetId=\"33\"/><sheet name=\"Worksheet 34\" sheetId=\"34\"/><sheet name=\"Worksheet 35\" sheetId=\"35\"/><sheet name=\"Worksheet 36\" sheetId=\"36\"/><sheet name=\"Worksheet 37\" sheetId=\"37\"/><sheet name=\"Worksheet 38\" sheetId=\"38\"/><sheet name=\"Worksheet 39\" sheetId=\"39\"/><sheet name=\"Worksheet 40\" sheetId=\"40\"/><sheet name=\"Worksheet 41\" sheetId=\"41\"/><sheet name=\"Worksheet 42\" sheetId=\"42\"/><sheet name=\"Worksheet 43\" sheetId=\"43\"/><sheet name=\"Worksheet 44\" sheetId=\"44\"/><sheet name=\"Worksheet 45\" sheetId=\"45\"/><sheet name=\"Worksheet 46\" sheetId=\"46\"/><sheet name=\"Worksheet 47\" sheetId=\"47\"/><sheet name=\"Worksheet 48\" sheetId=\"48\"/><sheet name=\"Worksheet 49\" sheetId=\"49\"/><sheet name=\"Worksheet 50\" sheetId=\"50\"/><sheet name=\"Worksheet 51\" sheetId=\"51\"/><sheet name=\"Worksheet 52\" sheetId=\"52\"/><sheet name=\"Worksheet 53\" sheetId=\"53\"/><sheet name=\"Worksheet 54\" sheetId=\"54\"/><sheet name=\"Worksheet 55\" sheetId=\"55\"/><sheet name=\"Worksheet 56\" sheetId=\"56\"/><sheet name=\"Worksheet 57\" sheetId=\"57\"/><sheet name=\"Worksheet 58\" sheetId=\"58\"/><sheet name=\"Worksheet 59\" sheetId=\"59\"/><sheet name=\"Worksheet 60\" sheetId=\"60\"/><sheet name=\"Worksheet 61\" sheetId=\"61\"/><sheet name=\"Worksheet 62\" sheetId=\"62\"/><sheet name=\"Worksheet 63\" sheetId=\"63\"/><sheet name=\"Worksheet 64\" sheetId=\"64\"/><sheet name=\"Worksheet 65\" sheetId=\"65\"/></sheets></workbook>",
+    "expected": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+    ],
+    "free": 66
+  }
+]

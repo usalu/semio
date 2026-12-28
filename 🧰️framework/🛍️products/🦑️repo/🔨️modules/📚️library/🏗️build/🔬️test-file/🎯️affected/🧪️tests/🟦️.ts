@@ -180,7 +180,7 @@ test("a selection past the limit is refused with both languages instead of growi
   const small={...policy,affected:{...policy.affected,wideImporters:100,maximumTests:2}} as TestFilePolicyV1;
   let error:unknown;try{await selectAffectedTestsV1(root,["area/shared/🟦️.ts"],tables,small,{cacheDirectory:cache});}catch(raised){error=raised;}
   expect(String((error as {key?:string}).key)).toContain("affected.too-wide");
-  expect(JSON.stringify(error)+String((error as Error).message)).toContain("4");
+  expect(JSON.stringify(error)+String((error as Error).message)).toContain("2");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

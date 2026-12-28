@@ -1,0 +1,229 @@
+{
+ "requests": [
+  {
+   "name": "one blob",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "anonymous lease",
+   "value": {
+    "version": 1,
+    "lease": "input",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "ending",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": true,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "repeated blob",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "no blob",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": []
+   },
+   "valid": false
+  },
+  {
+   "name": "unknown version",
+   "value": {
+    "version": 2,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "empty action",
+   "value": {
+    "version": 1,
+    "lease": "input:",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "not a lease",
+   "value": {
+    "version": 1,
+    "lease": "output",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "action with a slash",
+   "value": {
+    "version": 1,
+    "lease": "input:a/b",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "upper case digest",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "short digest",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "end as text",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": "yes",
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "extra property",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "end": false,
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "more": 1
+   },
+   "valid": false
+  },
+  {
+   "name": "missing end",
+   "value": {
+    "version": 1,
+    "lease": "input:op-1",
+    "hashes": [
+     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "name": "list",
+   "value": [
+    {
+     "version": 1,
+     "lease": "input:op-1",
+     "end": false,
+     "hashes": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ]
+    }
+   ],
+   "valid": false
+  }
+ ],
+ "paths": [
+  {
+   "path": "/v1/leases",
+   "namespace": "main"
+  },
+  {
+   "path": "/semio/v1/leases",
+   "namespace": "semio"
+  },
+  {
+   "path": "/v1/leases/x",
+   "namespace": null
+  },
+  {
+   "path": "/semio/x/v1/leases",
+   "namespace": null
+  },
+  {
+   "path": "/Semio/v1/leases",
+   "namespace": null
+  },
+  {
+   "path": "/v1/slots",
+   "namespace": null
+  },
+  {
+   "path": "/semio/v1/lease",
+   "namespace": null
+  }
+ ],
+ "batches": [
+  {
+   "hashes": 1,
+   "requests": 1
+  },
+  {
+   "hashes": 4096,
+   "requests": 1
+  },
+  {
+   "hashes": 4097,
+   "requests": 2
+  }
+ ]
+}

@@ -6,6 +6,103 @@ use super::*;
 
 //#region 🔖️KitInPort
 #[semio_framework_async_macros::async_test]
+async fn add_node_uses_native_catalog_mesh_and_asymmetric_grip_template() {
+    let input = parse(include_str!("🧫️fixtures/🧩️add-node-native.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("placement fixture");
+    let mut app = app_with_registry();
+    let args = semio_framework_pack_json::json!({ "payload": input.get("document").cloned().expect("fixture document") });
+    let imported = dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).expect("fixture import");
+    let (pack, spr) = imported.requested_effects.iter().find_map(|effect| match effect {
+        Effect::LoadDocument { pack, spr } => Some((pack.clone(), spr.clone())),
+        _ => None,
+    }).expect("fixture load effect");
+    let files = store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() };
+    semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load native catalog fixture");
+    dispatch(&mut app, "addNode", input.get("command"), None).expect("mounted addNode");
+    let projection = projection_of(&app);
+    let part = projection.get("parts").and_then(Value::as_array).and_then(|parts| parts.last()).expect("placed part");
+    let expected = input.get("expected").expect("expected result");
+    assert_eq!(part.get("3d").and_then(|value| value.get("meshUrl")), expected.get("meshUrl"));
+    let grip = part.get("grips").and_then(Value::as_array).and_then(|grips| grips.first()).expect("placed grip");
+    assert_eq!(grip, expected.get("grip").expect("expected grip"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn kit_in_preserves_existing_directional_compatibility() {
+    let mut app = app_with_registry();
+    let fixture = parse(include_str!("🧫️fixtures/compatibility-preservation.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("compatibility fixture");
+    let seed = parse(include_str!("🧫️fixtures/🧩️add-node-native.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("native seed");
+    let mut document = seed.get("document").cloned().expect("seed document");
+    document.as_object_mut().unwrap().insert("kindCompatibility".into(), fixture.get("kindCompatibility").cloned().unwrap());
+    document.get_mut("kindCatalogs").and_then(|v| v.get_mut("grips")).and_then(Value::as_array_mut).unwrap().push(semio_framework_pack_json::json!({ "id": "socket-b", "label": "Socket B" }));
+    let args = semio_framework_pack_json::json!({ "payload": document });
+    let imported = dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).expect("seed import");
+    let (pack, spr) = imported.requested_effects.iter().find_map(|effect| match effect { Effect::LoadDocument { pack, spr } => Some((pack.clone(), spr.clone())), _ => None }).expect("seed load effect");
+    let files = store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() };
+    semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load seed");
+    let payload: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧩️block5d-catalog.json")).unwrap();
+    let media = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: payload.to_string() } };
+    let mut operation = mount_original_import(&mut app, "kit:in", media).await;
+    finish_original_import(&mut app, "kit:in", &mut operation).await.expect("import catalog");
+    assert_eq!(projection_of(&app).get("kindCompatibility"), fixture.get("kindCompatibility"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn kit_in_block5d_profile_keeps_ordered_representation_identity_and_rejects_unknown_fields() {
+    let mut app = app_with_registry();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧩️block5d-catalog.json")).expect("5d catalog fixture");
+    let media = |value: &serde_json::Value| Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: value.to_string() } };
+    let mut operation = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut operation).await.expect("5d catalog import");
+    let after = projection_of(&app);
+    let snapshot: Puzzle5dSnapshot = semio_framework_pack_json::from_json_str(&after.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("5d snapshot");
+    let catalogs = crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of(&snapshot.kind_catalogs, &snapshot.kind_catalogs_extra).expect("5d catalog");
+    let part = catalogs.parts.iter().find(|row| row.id == "part-a").expect("source part");
+    assert_eq!(part.representations.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), vec!["rep-primary", "rep-alt"]);
+    assert_eq!(part.representations.iter().map(|row| row.url.as_str()).collect::<Vec<_>>(), vec!["/mesh/🧊️capsule_J.glb", "/mesh/🧊️base.glb"]);
+    assert!(part.representations.iter().all(|row| row.mime.is_empty()));
+    assert_eq!(part.description, "Fixture part");
+    assert_eq!(part.unit, "mm");
+    assert_eq!(part.representations[0].name, "Primary");
+    assert_eq!(part.representations[0].tags, vec!["detail"]);
+    assert_eq!(part.representations[0].lod.as_deref(), Some("high"));
+    assert_eq!(part.representations[0].description, "Primary mesh");
+    let grip = catalogs.grips.iter().find(|row| row.id == "grip-kind-b").expect("unplaced grip kind");
+    assert_eq!(grip.code.as_deref(), Some("Unplaced"));
+    assert_eq!(grip.label.as_deref(), Some("Unplaced B"));
+    assert_eq!(grip.color, "#fedcba");
+    let mut repeat = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut repeat).await.expect("5d catalog redelivery");
+    assert_eq!(projection_of(&app), after);
+    let mut unknown = fixture.clone();
+    unknown["parts"][0]["angle"] = serde_json::json!(1.0);
+    let mut duplicate = fixture.clone();
+    duplicate["parts"][0]["representations"][1]["id"] = duplicate["parts"][0]["representations"][0]["id"].clone();
+    let mut conflict = fixture.clone();
+    conflict["parts"][0]["name"] = serde_json::json!("conflicting identity");
+    let mut empty_url = fixture.clone();
+    empty_url["parts"][0]["representations"][1]["url"] = serde_json::json!("");
+    let mut rope = fixture.clone();
+    rope["grips"][1]["defaultRopeKind"] = serde_json::json!("unsupported-rope");
+    for invalid in [unknown, duplicate, conflict, empty_url, rope] {
+        let mut rejected = mount_original_import(&mut app, "kit:in", media(&invalid)).await;
+        finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("invalid 5d catalog must fail");
+        assert_eq!(projection_of(&app), after, "rejection cannot publish partial catalog");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn kit_in_block5d_cancelled_mount_does_not_publish_catalog() {
+    let mut app = app_with_registry();
+    let before = projection_of(&app);
+    let fixture = include_str!("🧫️fixtures/🧩️block5d-catalog.json");
+    let media = Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: fixture.into() } };
+    let mut operation = mount_original_import(&mut app, "kit:in", media).await;
+    app.1.cx().original_cancel_token().cancel_now();
+    let _ = finish_original_import(&mut app, "kit:in", &mut operation).await;
+    assert_eq!(projection_of(&app), before, "cancelled import cannot publish catalog mutations");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn kit_in_retained_import_media_dispatches_the_exact_factory_and_applies_canonical_output() {
     let mut app = app_with_registry();
     let before = projection_of(&app);

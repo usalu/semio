@@ -10,6 +10,7 @@ import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬�
 import {nativeLocalStageV1,publishNativeAfterInstallV1,stageNativeDaemonAfterInstallV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🚚️local-stage.json" with {type:"json"};
+import {writeReleasedHoldsV1} from "../../../../📚️library/🏗️build/✋️holds/📤️publication/🧪️tests/🧫️released.ts";
 
 test("every local stage vector is valid and the rule and the SQLite oracle give it",()=>{
  const ajv=new Ajv({strict:false}).compile(schema.$defs.LocalStageCase),own=compileJsonSchemaSubset(schema.$defs.LocalStageCase),db=new Database(":memory:");
@@ -32,6 +33,7 @@ test("an install on the server of the group publishes its native and leaves its 
    mkdirSync(join(worktree,".cache","f"),{recursive:true});mkdirSync(entry,{recursive:true});mkdirSync(join(store,"v1"),{recursive:true});
    if(origin!==null)writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"k"}));
    writeFileSync(join(entry,"entry.json"),JSON.stringify({worktree}));
+   writeReleasedHoldsV1(worktree,origin===null?[]:[origin]);
    expect(await stageNativeDaemonAfterInstallV1(binary,worktree,environment,line=>lines.push(line)),lines.join("\n")).toBe(stages);
    expect(existsSync(join(entry,"native","repo")),name).toBe(stages);
    if(!stages)expect(lines.filter(line=>line.includes("never stages its own build")&&line.includes("nie bei ihm ein"))).toHaveLength(1);

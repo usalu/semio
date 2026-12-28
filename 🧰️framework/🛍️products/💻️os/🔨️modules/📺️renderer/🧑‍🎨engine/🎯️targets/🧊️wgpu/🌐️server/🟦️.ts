@@ -19,6 +19,7 @@ import type { OwnedBuildConfig, OwnedBuildPlugin } from "@semio-tech/ui-react/bu
 import { semioAgentBridgeRendezvousVitePlugin } from "@semio-tech/framework-os-dev/vite-plugins/agent-bridge-rendezvous";
 import { devStreamMuxServer } from "@semio-tech/framework-os-dev/vite-plugins/stream-mux-server";
 import { semioExtensionStoreVitePlugin } from "@semio-tech/plugin-extension-store";
+import { isWgpuPluginStoreWorkerRequestV1, WGPU_PLUGIN_STORE_WORKER_V1 } from "../👷️plugin-store-worker/🌐️scope/🟦️.ts";
 
 /** 🗂️ The page URL the completed boot's unbundled `new Worker(new URL(…, import.meta.url))` of the local catalog resolves to, and the workspace file serving it. */
 export const WGPU_STORE_WORKER_ROUTE = "/🏪️store/👷️worker/🟦️.ts";
@@ -39,6 +40,7 @@ export type WgpuBrowserConfiguration = {
   readonly bootRoot: string;
   readonly libraryRoot: string;
   readonly workerRoot: string;
+  readonly pluginStoreWorkerRoot: string;
   readonly reloadFile: string;
   readonly assets: readonly AssetDeliveryDeclarationV1[];
   readonly assetServeMode: AssetDeliveryModeV1;
@@ -78,6 +80,7 @@ export function wgpuBrowserMounts(options: WgpuBrowserConfiguration): readonly (
     ["/🚀️boot.js", options.bootRoot],
     ["/🎬️renderer-boot.js", options.libraryRoot],
     ["/🎞️frame-worker.js", options.workerRoot],
+    [WGPU_PLUGIN_STORE_WORKER_V1.mountRoute, options.pluginStoreWorkerRoot],
     [MODULE_ROUTES.plugin, options.moduleRoot],
     [MODULE_ROUTES.extension, options.extensionRoot],
   ];
@@ -117,7 +120,7 @@ export function wgpuBrowserSelectionPlugin(variant: string | undefined): OwnedBu
 
 export function createWgpuBrowserConfig(options: WgpuBrowserConfiguration): OwnedBuildConfig {
   if (!["prototype", "release"].includes(options.profile)) throw new Error("Select a WGPU browser profile");
-  for (const [root, file] of [[options.compilerRoot, "semio-renderer-wgpu-component.js"], [options.compilerRoot, "semio-renderer-wgpu-component_bg.wasm"], [options.bootRoot, "🟨️.js"], [options.libraryRoot, "🟨️.js"], [options.workerRoot, "🟨️.js"], [options.capturedFontsRoot ?? frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(options.workspace, "products"), options.profile).fonts, FONT_ASSET]] as const) if (!existsSync(join(root, file))) throw new Error("Missing prepared WGPU artifact: " + join(root, file));
+  for (const [root, file] of [[options.compilerRoot, "semio-renderer-wgpu-component.js"], [options.compilerRoot, "semio-renderer-wgpu-component_bg.wasm"], [options.bootRoot, "🟨️.js"], [options.libraryRoot, "🟨️.js"], [options.workerRoot, "🟨️.js"], [options.pluginStoreWorkerRoot, "🟨️.js"], [options.capturedFontsRoot ?? frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(options.workspace, "products"), options.profile).fonts, FONT_ASSET]] as const) if (!existsSync(join(root, file))) throw new Error("Missing prepared WGPU artifact: " + join(root, file));
   const mounts = wgpuBrowserMounts(options);
   const guarded = (root: string) => options.openCapturedFile !== undefined && (root === options.compilerRoot || root === options.capturedFontsRoot);
   return {
@@ -129,7 +132,14 @@ export function createWgpuBrowserConfig(options: WgpuBrowserConfiguration): Owne
     server: { watch: null, fs: { allow: [options.root, options.workspace, ...mounts.map(([, root]) => root).filter(root => !guarded(root))] }, ...(process.env.SEMIO_VITE_HMR === "0" ? { hmr: false } : {}) },
     plugins: [
       { ...playgroundIframeEmbedHeadersPlugin(), enforce: "pre" },
+      { name: "wgpu-plugin-store-worker-scope", enforce: "pre", configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          if (isWgpuPluginStoreWorkerRequestV1(request.method, request.url, request.headers["service-worker"])) response.setHeader("Service-Worker-Allowed", "/");
+          next();
+        });
+      } },
       semioEmojiIndexHtmlVitePlugin(options.root),
+      { name: "extension-store-deployment-capability", transformIndexHtml: (_html: string, context: { server?: unknown }) => [{ tag: "meta", attrs: { name: "semio-extension-store", content: context.server ? "configured" : "static" }, injectTo: "head" as const }] },
       semioAgentBridgeRendezvousVitePlugin({ shellKind: "wgpu-web" }),
       semioExtensionStoreVitePlugin({ installRoot: options.extensionRoot, repoRoot: options.workspace, streams: devStreamMuxServer }) as OwnedBuildPlugin,
       ...mounts.flatMap(([route, root]) => staticDirVitePlugin(options.workspace, { kind: "static-dir", route, root }, guarded(root) ? options.openCapturedFile : undefined).filter(plugin => plugin.apply !== "build")),

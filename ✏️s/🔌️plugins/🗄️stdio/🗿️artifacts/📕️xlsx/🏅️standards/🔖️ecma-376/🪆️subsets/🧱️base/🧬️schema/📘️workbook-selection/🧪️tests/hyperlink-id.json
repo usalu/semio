@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "name": "transitional",
+      "strict": false,
+      "attrs": [
+        [
+          "r:id",
+          "rId1"
+        ]
+      ],
+      "result": "ready",
+      "id": "rId1"
+    },
+    {
+      "name": "strict",
+      "strict": true,
+      "attrs": [
+        [
+          "r:id",
+          "rId2"
+        ]
+      ],
+      "result": "ready",
+      "id": "rId2"
+    },
+    {
+      "name": "internal",
+      "strict": false,
+      "attrs": [
+        [
+          "location",
+          "Sheet1!A1"
+        ]
+      ],
+      "result": "missing",
+      "id": null
+    },
+    {
+      "name": "wrong-namespace",
+      "strict": false,
+      "attrs": [
+        [
+          "s:id",
+          "rId1"
+        ]
+      ],
+      "result": "invalid",
+      "id": null
+    },
+    {
+      "name": "mixed-namespace",
+      "strict": false,
+      "attrs": [
+        [
+          "r:id",
+          "rId1"
+        ],
+        [
+          "s:id",
+          "rId2"
+        ]
+      ],
+      "result": "invalid",
+      "id": null
+    },
+    {
+      "name": "duplicate",
+      "strict": true,
+      "attrs": [
+        [
+          "r:id",
+          "rId1"
+        ],
+        [
+          "r:id",
+          "rId2"
+        ]
+      ],
+      "result": "invalid",
+      "id": null
+    },
+    {
+      "name": "empty-id",
+      "strict": false,
+      "attrs": [
+        [
+          "r:id",
+          ""
+        ]
+      ],
+      "result": "invalid",
+      "id": null
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[
+  { "key": "folder:///w/os/autosave/a\nproject 1", "id": "project 1" },
+  { "key": "folder://C:\\w\\os\\autosave\\a\n1", "id": "1" },
+  { "key": "folder:///w/os/other/a\n1" },
+  { "key": "folder:///w/os/autosave/a\n" },
+  { "key": "folder:///w/os/autosave/a\n1\n2" },
+  { "key": "memory:///w/os/autosave/a\n1" }
+]

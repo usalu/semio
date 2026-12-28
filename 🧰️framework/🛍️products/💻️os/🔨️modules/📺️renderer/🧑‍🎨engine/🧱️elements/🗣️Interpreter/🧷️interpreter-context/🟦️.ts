@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
+import type { UiControlScope } from "../🎛️control-port/🟦️.ts";
 import { createContext, useContext } from "../../⚛️react-port/🟦️.ts";
 import { type LocalDocumentOwnerV1 } from "../🧭️local-document-owner/🟦️.ts";
 import { type InputOutcomeV1, type ShellInputActionV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
@@ -17,10 +18,12 @@ export function interpLabel(key: UiTranslationKey): UiLabel {
   return shellLabel(key);
 }
 
+/** 🌳️ Controls and rows unavailable in this shell's trees. */
+export const TreeRowExclusionsV1 = createContext<ReadonlySet<string> | undefined>(undefined);
+
 //#region UiInterpreterContext
-export type UiInterpreterContext = {
+export type UiInterpreterContext = UiControlScope & {
   readonly store: UiDocumentStore;
-  readonly localDocumentOwner?: LocalDocumentOwnerV1 | null;
   /** 🌉️ Legacy ActionDescriptor channel — the seam this Interpreter still speaks to the 14 unowned
    * scene-host elements through (see `🌉️SurfaceBridge`). Semantic components (button/input/select/…)
    * never use this; they go through `emitIntent`/`UiIntent` instead. */
@@ -32,9 +35,6 @@ export type UiInterpreterContext = {
   readonly onIntent: (intent: UiIntent, windowId?: string) => void | Promise<void | InputOutcomeV1>;
   readonly queryDraft?: (record: UiNodeRecord, draft: string, signal: AbortSignal) => Promise<string | undefined>;
   readonly requestContextMenu?: (request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>;
-  /** 🪪️ The DOM id of the row this subtree renders inside — a tree row or a table row. A node key is unique only among its
-   * siblings, so a row's inline controls and cells are addressed under their row ({@link uiNodeDomId}). */
-  readonly domScope?: string;
   /** 🪟️ The window path of the tree row that contains this subtree, so a table inside it files its requests under the path its guest seated them on. */
   readonly windowPath?: string;
 };

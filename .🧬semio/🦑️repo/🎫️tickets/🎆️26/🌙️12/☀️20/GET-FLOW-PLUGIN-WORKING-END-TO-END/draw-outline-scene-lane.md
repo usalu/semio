@@ -1,0 +1,5 @@
+# Draw Canvas2d selection-outline lane
+
+Draw projects its existing memoized outline into selection_outline_json and no longer embeds it in its canvas metadata. Both shared and nonshared receiver paths use the same project function; raster and non-raster render paths inherit it. The scene-excess path remains an independent error scene without an outline.
+
+The added native test editor_keeps_outline_in_its_own_scene_lane uses the existing neutral three-layer fixture in English and German. It checks row and summary semantics, absence of outline metadata in overlay and manifest, and unchanged geometry and manifest when only outline options change, for both shared and nonshared projections. The test is not compiled or run. Tree-sitter parsing passed run 20261226T193925769Z-30911-eq306q. An independent Lodash check passed the fixture ordering and selected-row expectations for both locales in run 20261226T193925866Z-30910-kh2j0b. These lightweight checks do not prove Rust runtime behavior. No Cargo build was started.

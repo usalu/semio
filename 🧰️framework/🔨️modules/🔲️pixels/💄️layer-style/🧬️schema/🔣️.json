@@ -26,6 +26,40 @@
         "width": { "type": "number", "minimum": 0.5, "maximum": 250 },
         "position": { "enum": ["outside", "center", "inside"] }
       }
-    }
+    },
+    "innerShadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color", "opacity", "offsetX", "offsetY", "blur"],
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "offsetX": { "type": "number", "minimum": -1000, "maximum": 1000 },
+        "offsetY": { "type": "number", "minimum": -1000, "maximum": 1000 },
+        "blur": { "type": "number", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "outerGlow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color", "opacity", "size"],
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "size": { "type": "number", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "innerGlow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color", "opacity", "size"],
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "size": { "type": "number", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "colorOverlay": { "type": "object", "additionalProperties": false, "required": ["color"], "properties": { "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$" } } },
+    "gradientOverlay": { "type": "object", "additionalProperties": false, "required": ["from", "to", "angle"], "properties": { "from": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$" }, "to": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$" }, "angle": { "type": "number", "minimum": -360, "maximum": 360 } } }
   }
 }

@@ -8,6 +8,9 @@
     "tool/a.mjs": "export const A=1;"
   },
   "cases": [
+    {"id":"valid-tsx","path":"tool/view.tsx","source":"export const View=()=> <div>Hello</div>;","refused":false},
+    {"id":"tsx-duplicate-import","path":"tool/view-duplicate.tsx","source":"import {A} from './a.ts'; import {A} from './b.ts'; export const View=()=> <div>{A}</div>;","refused":true,"message":"has already been declared","bunAdmits":false},
+    {"id":"tsx-malformed","path":"tool/view-broken.tsx","source":"export const View=()=> <div>","refused":true,"message":"JSX element","bunAdmits":false},
     {
       "id": "duplicate-named-import",
       "path": "tool/dup.ts",

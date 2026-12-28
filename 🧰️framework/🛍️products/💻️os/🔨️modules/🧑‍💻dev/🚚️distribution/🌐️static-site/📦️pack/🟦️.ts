@@ -6,6 +6,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { isCompressedBrowserCore } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
+import { PACKED_SITE_POLICY_V1 } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
 import type { StaticSiteManifest, StaticSiteSplitFile } from "../🛰️routes/🟦️.ts";
 import { versionPackedStaticSiteV1, type StaticSiteReleasePaths } from "./🏷️release/🟦️.ts";
 
@@ -143,24 +144,33 @@ export async function packStaticSite(input: StaticSitePackInput): Promise<Static
   }
   if (!entries.size) fail("No module entry script in the distribution pages", "Kein Modul-Einstiegsskript in den Seiten");
   const put = async (path: string, content: string | Uint8Array): Promise<void> => { await mkdir(dirname(join(out, path)), { recursive: true }); await writeFile(join(out, path), content); };
+  const releaseHash = createHash("sha256");
   for (const [done, path] of paths.entries()) {
     input.signal?.throwIfAborted();
-    if (!pages.has(path)) {
+    releaseHash.update(path).update("\0");
+    if (pages.has(path)) releaseHash.update(createHash("sha256").update(pages.get(path)!).digest("hex"));
+    else {
       const file = join(source, path), encoded = isCompressedBrowserCore(path);
       if ((path.endsWith(".wasm") || encoded) && (await lstat(file)).size > splitAbove) {
-        split.push(await splitCore(path, file, partBytes, encoded, put, input.signal));
+        const row = await splitCore(path, file, partBytes, encoded, put, input.signal);split.push(row);releaseHash.update(row.sha256);
       } else {
-        await put(path, await readFile(file));
+        const content = await readFile(file);releaseHash.update(createHash("sha256").update(content).digest("hex"));await put(path, content);
       }
     }
     input.progress?.({ done: done + 1, total: paths.length, path });
   }
   const manifest: StaticSiteManifest = { version: 1, files: split, entries: [...entries], ...(input.documentStorage ? { documentStorage: input.documentStorage } : {}) };
+  releaseHash.update(JSON.stringify(manifest));
+  const worker = await Bun.build({ entrypoints: [join(import.meta.dir, "../../../../🔌️plugin/📇️registry/🌎️hub-source/👷️service-worker/🟦️.ts")], format: "esm", target: "browser", minify: true });
+  if (!worker.success) fail(`Cannot build the update worker: ${worker.logs.join("; ")}`, "Der Update-Worker lässt sich nicht bauen");
+  await put("semio-update-worker.js", `${await worker.outputs[0]!.text()}\n/* release ${releaseHash.digest("hex")} */\n`);
   const routes = await script("🛰️routes/🚪️install/🟦️.ts", manifest);
   for (const path of scripts) await put(path, `${routes}\n${await readFile(join(out, path), "utf8")}`);
   await put("semio-boot.js", await script("🚀️boot/🚪️install/🟦️.ts", manifest));
   for (const [path, html] of pages) await put(path, html.replace(/<\/body>/iu, () => `<script src="/semio-boot.js"></script></body>`));
   await put("semio-site.json", `${JSON.stringify(manifest)}\n`);
+  /** 🗜️ A static site splits its own cores, so an empty packed manifest answers the module loader's probe instead of a 404. */
+  await put(PACKED_SITE_POLICY_V1.manifestFile, `${JSON.stringify({ schema: PACKED_SITE_POLICY_V1.manifestSchema, files: [] })}\n`);
   if (input.notices) {
     const { license, modules, packages } = input.notices;
     await put("LICENSE.md", await readFile(license));

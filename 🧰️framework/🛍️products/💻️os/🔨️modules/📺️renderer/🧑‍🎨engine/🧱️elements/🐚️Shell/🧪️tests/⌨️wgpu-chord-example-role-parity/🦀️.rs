@@ -91,6 +91,28 @@ fn shell_with_keybindings(keybindings: Vec<Keybinding>) -> ShellState {
     shell
 }
 
+#[test]
+fn focused_input_follows_the_instance_even_with_a_shared_controller() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("input-owner.json")).unwrap();
+    let mut shell = shell_with_keybindings(vec![binding("r", "primary")]);
+    let panes = |ids: &[&str]| ids.iter().map(|id| semio_framework::ViewWindowInstance { id: (*id).into(), window_kind_id: "page".into() }).collect::<Vec<_>>();
+    let primary = shell.docs.session.as_mut().unwrap();
+    primary.view_state.window_instances = panes(&["page", "page-2"]);
+    let mut guest = primary.clone();
+    guest.instance_id = 2;
+    guest.view_state.window_instances = panes(&["child::board", "child::board-2"]);
+    guest.app.keybindings = vec![binding("r", "guest")];
+    shell.docs.spawned_session = Some(guest);
+    for row in cases.as_array().unwrap() {
+        shell.plugins.space_mode = row["space"].as_bool().unwrap();
+        let focus = row["window"].as_str();
+        let owner = shell.docs.input_session(focus, &shell.plugins);
+        assert_eq!(owner.map(|session| u64::from(session.instance_id)), row["owner"].as_u64(), "{row}");
+        let descriptor = shell.docs.match_app_keybinding(focus, &shell.plugins, &semio_ui_wgpu_input::KeyAction::Char("r".into()), &PointerModifiers::default(), &shell.chrome);
+        assert_eq!(descriptor.as_ref().map(|value| value.action.as_str()), row["verb"].as_str(), "{row}");
+    }
+}
+
 fn binding(keys: &str, action: &str) -> Keybinding {
     Keybinding { keys: keys.into(), action: ActionDescriptor { controller_id: "test".into(), action: action.into(), args: None } }
 }
@@ -101,7 +123,7 @@ fn binding(keys: &str, action: &str) -> Keybinding {
 #[test]
 fn escape_resolves_the_apps_own_engagement_abort_binding() {
     let shell = shell_with_keybindings(vec![binding("escape", "engagementAbort")]);
-    let resolved = shell.docs.match_app_keybinding(&semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &shell.chrome);
+    let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &shell.chrome);
     assert_eq!(resolved.map(|descriptor| descriptor.action), Some("engagementAbort".to_string()));
 }
 
@@ -115,7 +137,7 @@ fn escape_resolves_the_apps_own_engagement_abort_binding() {
 fn a_comma_separated_binding_matches_each_chord_it_declares() {
     let shell = shell_with_keybindings(vec![binding("delete,backspace", "deleteSelection")]);
     for action in [semio_ui_wgpu_input::KeyAction::Delete, semio_ui_wgpu_input::KeyAction::Backspace] {
-        let resolved = shell.docs.match_app_keybinding(&action, &PointerModifiers::default(), &shell.chrome);
+        let resolved = shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &action, &PointerModifiers::default(), &shell.chrome);
         assert_eq!(resolved.map(|descriptor| descriptor.action), Some("deleteSelection".to_string()), "{action:?} is one of the binding's own chords");
     }
 }
@@ -127,9 +149,9 @@ fn a_comma_separated_binding_matches_each_chord_it_declares() {
 fn a_binding_that_also_claims_a_shell_chord_keeps_its_other_chords() {
     let shell = shell_with_keybindings(vec![binding("mod+p,mod+d", "duplicateSelection")]);
     let (shell_chord, shell_modifiers) = probe_chord("mod+p");
-    assert_eq!(shell.docs.match_app_keybinding(&shell_chord, &shell_modifiers, &shell.chrome), None, "mod+p is the shell's palette chord and never an app's");
+    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &shell_chord, &shell_modifiers, &shell.chrome), None, "mod+p is the shell's palette chord and never an app's");
     let (app_chord, app_modifiers) = probe_chord("mod+d");
-    assert_eq!(shell.docs.match_app_keybinding(&app_chord, &app_modifiers, &shell.chrome).map(|descriptor| descriptor.action), Some("duplicateSelection".to_string()));
+    assert_eq!(shell.docs.match_app_keybinding(shell.windows.active_window_id.as_deref(), &shell.plugins, &app_chord, &app_modifiers, &shell.chrome).map(|descriptor| descriptor.action), Some("duplicateSelection".to_string()));
 }
 
 /// ⚖️ LAW: `mod+z` / `mod+shift+z` / `mod+y` resolve to the framework-universal undo/redo verbs an app
@@ -223,7 +245,7 @@ fn a_pane_losing_the_activation_is_blurred_once() {
 #[test]
 fn the_example_picker_publishes_reacts_trigger_and_row_control_ids() {
     let rows =
-        vec![ShellExampleRow { control_id: "shell.example.forest".into(), label: "Concrete Forest".into(), selected: true }, ShellExampleRow { control_id: "shell.example.nakagin".into(), label: "Nakagin Capsule Tower".into(), selected: false }];
+        vec![ShellExampleRow { icon_id: "file".into(), control_id: "shell.example.forest".into(), label: "Concrete Forest".into(), selected: true }, ShellExampleRow { icon_id: "file".into(), control_id: "shell.example.nakagin".into(), label: "Nakagin Capsule Tower".into(), selected: false }];
     let control = shell_example_control(&rows, true, false).expect("a dialect with examples renders the trigger");
     assert_eq!(control.control_id, "playground.navbar.fixture");
     assert_eq!(control.label, "Concrete Forest", "a select shows its value");

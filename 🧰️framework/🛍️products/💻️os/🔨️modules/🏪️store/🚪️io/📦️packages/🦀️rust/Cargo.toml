@@ -54,4 +54,5 @@ semio-framework-value-persistent = { path = "../../../../../../../🔨️modules
 serde = { version = "1.0.219", features = ["derive"] }
 
 [dev-dependencies]
+semio-framework-async-macros = { workspace = true }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }

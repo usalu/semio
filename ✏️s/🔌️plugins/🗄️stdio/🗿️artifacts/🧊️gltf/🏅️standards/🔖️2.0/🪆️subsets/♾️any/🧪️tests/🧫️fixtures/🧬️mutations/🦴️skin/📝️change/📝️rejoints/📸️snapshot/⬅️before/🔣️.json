@@ -1,0 +1,23 @@
+{
+  "schema": "stdio.gltf",
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "nodes": [
+      {},
+      {},
+      {}
+    ],
+    "skins": [
+      {
+        "joints": [
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "buffers": [],
+  "sourceForm": "json"
+}

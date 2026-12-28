@@ -1,4 +1,4 @@
-/** 🛑️ Law: a gate run asks the fleet once per gate and stops asking it after the schema-declared number of infrastructure refusals in a row; it aborts the open fleet requests of its sibling gates when the circuit opens or a failed gate ends a fail-fast run, never retries single files of a refused gate, and a fleet port aborts the sibling files of a refused file.
+/** 🛑️ Law: a gate run asks the fleet once per gate and stops asking it after the schema-declared number of infrastructure refusals in a row; it aborts the open fleet requests of its sibling gates when the circuit opens or a failed gate ends a fail-fast run, never offers single files of a gate the fleet could not reach, and a fleet port keeps the sibling files of a refused file.
  * @see ../../🛰️remote/🛑️circuit/🟦️.ts the circuit
  * @see ../../🧬️schema/🔣️.json `gates.fleetCircuit` */
 import {expect,test} from "bun:test";
@@ -68,12 +68,15 @@ test("below the declared number the sibling request keeps running and a later an
  expect(rows.find(row=>row.id==="tests")!.ran).toEqual({kind:"fleet",detail:"g1-m06"});
 }));
 
-test("a gate that was asked once and refused is not offered file by file again, a gate nobody asked still is",()=>scratch(async directory=>{
+test("a gate the fleet cannot run is not offered file by file again, a gate that only found no room still is",()=>scratch(async directory=>{
  const asked:string[]=[];const offers:unknown[]=[];
- const remote:LandRemotePortV1=async call=>{asked.push(call.gate.kind+":"+call.gate.paths.join(","));return {kind:"unavailable",reason:"no-idle-machine",detail:"busy"};};
+ const remote:LandRemotePortV1=async call=>{asked.push(call.gate.kind+":"+call.gate.paths.join(","));return {kind:"unavailable",reason:"no-endpoint",detail:"gone"};};
  await gates(directory,{remote,typecheck:async()=>({passed:true,lines:[]}),tests:async request=>{offers.push(await request.offload?.("lib/🧪️tests/🟦️.ts",new AbortController().signal));return {passed:true,lines:[]};}},policy(5));
  expect(asked.sort()).toEqual(["tests:lib/🧪️tests/🟦️.ts","typecheck:lib/a.ts"]);
  expect(offers).toEqual([undefined]);
+ offers.length=0;asked.length=0;
+ await gates(directory,{remote:async call=>{asked.push(call.gate.kind+":"+call.gate.paths.join(","));return {kind:"unavailable",reason:"no-idle-machine",detail:"busy"};},typecheck:async()=>({passed:true,lines:[]}),tests:async request=>{offers.push(await request.offload?.("lib/🧪️tests/🟦️.ts",new AbortController().signal));return {passed:true,lines:[]};}},policy(5));
+ expect(asked.filter(row=>row.startsWith("tests:"))).toHaveLength(2);
 }));
 
 test("a failed gate of a fail-fast run aborts the fleet request of the gates it skips",()=>scratch(async directory=>{
@@ -87,16 +90,16 @@ test("a failed gate of a fail-fast run aborts the fleet request of the gates it 
  expect(quiet.tests?.aborted,"without fail-fast nothing is aborted").toBe(false);
 }));
 
-test("a fleet port aborts the requests of the sibling files at the first refusal and answers with that refusal, not with a later cancelled",()=>scratch(async directory=>{
- const calls:{file:string;signal:AbortSignal|undefined}[]=[];
+test("a fleet port keeps the verdicts of the other files when one file is refused: it aborts no sibling",()=>scratch(async directory=>{
+ const signals:(AbortSignal|undefined)[]=[];
  const offload=(async(request:{file:string;signal?:AbortSignal})=>{
-  calls.push({file:request.file,signal:request.signal});
-  if(calls.length===1)return {kind:"local",reason:"infrastructure",detail:"Incomplete fleet observation"};
-  await waits(request.signal);return {kind:"local",reason:"cancelled",detail:""};
+  signals.push(request.signal);
+  if(request.file==="lib/t0.ts")return {kind:"local",reason:"no-endpoint",detail:"gone"};
+  return {kind:"done",origin:"g1-m09",exitCode:0,seconds:1,stderr:"",streamed:false,result:{files:[{file:request.file,status:"passed"}]}};
  }) as never;
  const port=landRemoteFleetV1(directory,{},{offload},policy(2)),files=Array.from({length:8},(_,index)=>`lib/t${index}.ts`);
  const answer=await port({gate:{kind:"tests",paths:files},changeset,language:"en"});
- expect(answer).toMatchObject({kind:"unavailable",reason:"infrastructure"});
- expect(calls.length,"no more files after the refusal").toBeLessThanOrEqual(policy(2).gates.remote.parallel);
- expect(calls.slice(1).every(call=>call.signal?.aborted===true)).toBe(true);
+ expect(answer).toMatchObject({kind:"partial",passed:true,open:[{file:"lib/t0.ts",reason:"no-endpoint"}]});
+ expect(signals).toHaveLength(8);
+ expect(signals.some(signal=>signal?.aborted===true)).toBe(false);
 }));

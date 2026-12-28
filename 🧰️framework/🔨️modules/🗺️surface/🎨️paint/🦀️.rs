@@ -43,7 +43,7 @@ pub use keyboard::PixelKeyboard;
 mod pixel_selection;
 pub use pixel_selection::RasterSelectionIntent;
 
-use semio_framework_surface_paint_model::compositing;
+use semio_framework_surface_paint_model::{compositing, layer_pixel_buffer_key};
 use semio_framework_pixels::compositing::layers::{RasterStackLayer,RasterStackContent};
 
 #[path = "📥️image-upload/🦀️.rs"]
@@ -70,6 +70,10 @@ pub use transform_tool::{TransformChipState, TransformEdit, TransformTarget};
 mod content_tool;
 pub use content_tool::ContentEdit;
 
+#[path = "🕹️navigation-tool/🦀️.rs"]
+mod navigation_tool;
+pub use semio_framework_surface_paint_auto_pick::PickHit;
+
 #[path = "🎯️picking/🦀️.rs"]
 mod picking;
 #[cfg(test)]
@@ -87,29 +91,6 @@ use view_aids::ViewAidState;
 #[path = "🧹️host-retirement/🦀️.rs"]
 mod host_retirement;
 pub use host_retirement::*;
-
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-#[path = "🌐️wasm-session/🦀️.rs"]
-mod wasm_session;
-#[cfg(all(target_arch="wasm32",not(target_env="p2")))]
-pub use wasm_session::*;
-
-// #region 🔖️WasmSession
-// 🌉️ `target_arch = "wasm32"` is TRUE for `wasm32-wasip2` too; this session bridge is
-// browser-only (attaches an `HtmlCanvasElement`), so it is narrowed to exclude the WASI
-// component target.
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-use semio_framework_async::browser::future_to_promise;
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-use std::cell::RefCell;
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-use std::rc::Rc;
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-use wasm_bindgen::prelude::*;
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-use web_sys::HtmlCanvasElement;
-
-// #endregion 🔖️WasmSession
 
 // #region 🧪️Tests
 #[cfg(test)]

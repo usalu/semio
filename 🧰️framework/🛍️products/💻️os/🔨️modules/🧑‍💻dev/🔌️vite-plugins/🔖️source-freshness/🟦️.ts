@@ -1,7 +1,8 @@
 /** 🔖️ The source freshness Vite plugins of the dev server: the unwatched segments, the react refresh coherence plugin, the freshness registry and the source watch and transform freshness plugins. */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readdirSync, realpathSync, statSync, watch } from "node:fs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize } from "node:path";
+import { processWatchCanaryV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/💓️watch-liveness/🟦️.ts";
 import { unwatchedSegmentsV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import { createSourceClosureV1 } from "./🎯️closure/🟦️.ts";
 import { filesystemBusyErrorV1 } from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🌊️races/🟦️.ts";
@@ -190,7 +191,7 @@ export function semioSourceWatchVitePlugin(options: { readonly repoRoot: string;
       const freshness = options.freshness;
       const configured = server.config?.root ?? "";
       const closure = freshness === undefined ? undefined : createSourceClosureV1({ root: configured === "" ? "" : realpathSync(configured), view: freshness, configurationDependencies: () => server.config?.configFileDependencies ?? [] });
-      const handles = repositorySourceWatchRoots(realpathSync(options.repoRoot)).map((root) => watch(root, { recursive: true, persistent: false }, (eventType, name) => {
+      const handles = repositorySourceWatchRoots(realpathSync(options.repoRoot)).map((root) => processWatchCanaryV1.watch(root, { recursive: true, persistent: false }, (eventType, name) => {
         if (name === null || unwatched.test(name)) return;
         const path = join(root, name);
         if (closure !== undefined && !closure.admits(path, eventType === "rename")) return;
@@ -217,7 +218,7 @@ export function semioSourceWatchVitePlugin(options: { readonly repoRoot: string;
         if (freshness?.tracks(path) !== true) server.watcher.emit("add", path);
         if (changed()) retireStaleModule(server, path);
         for (const moved of freshness?.movedInDirectory(directory) ?? []) if (moved !== path) retireStaleModule(server, moved);
-      }));
+      }, { resubscribed: () => { for (const tracked of freshness?.trackedDirectories() ?? []) for (const moved of freshness?.movedInDirectory(tracked) ?? []) retireStaleModule(server, moved); } }));
       server.httpServer?.once("close", () => {
         for (const handle of handles) handle.close();
       });

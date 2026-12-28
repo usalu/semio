@@ -1,0 +1,214 @@
+{
+ "plan": "🗣️nothing-to-change-and-lost-strokes.md",
+ "owner": "OS shell: input",
+ "after": [],
+ "complete": true,
+ "note": "Wire and host half of changed: false. Apply only together with changed-nothing-core and only after the trial component is built (frame layout changes). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/🦀️.rs",
+   "find": "        history_patch: Vec<u8>,\n    },\n    /// 📃️ ACK-owned",
+   "replace": "        history_patch: Vec<u8>,\n        /// ⚖️ `false` only when the operation wrote nothing and asked for nothing.\n        changed: bool,\n    },\n    /// 📃️ ACK-owned"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🎞️frame-codec/🦀️.rs",
+   "find": "AppFrame::OperationCompleted { operation, revision, ui_scope, history_patch } => {",
+   "replace": "AppFrame::OperationCompleted { operation, revision, ui_scope, history_patch, changed } => {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🎞️frame-codec/🦀️.rs",
+   "find": "            protocol::write_bytes(&mut out, ui_scope);\n            protocol::write_bytes(&mut out, history_patch);\n        }\n        AppFrame::DocumentArchive {",
+   "replace": "            protocol::write_bytes(&mut out, ui_scope);\n            protocol::write_bytes(&mut out, history_patch);\n            out.push(u8::from(*changed));\n        }\n        AppFrame::DocumentArchive {"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/🎞️frame-codec/🦀️.rs",
+   "find": "            history_patch: protocol::read_bytes(bytes, &mut pos)?,\n        },\n        26 =>",
+   "replace": "            history_patch: protocol::read_bytes(bytes, &mut pos)?,\n            changed: protocol::read_bool(bytes, &mut pos)?,\n        },\n        26 =>"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/📦️fields/🦀️.rs",
+   "find": "history_patch:self.b(1)},\n 26=>",
+   "replace": "history_patch:self.b(1),changed:self.flags[0]==Some(1)},\n 26=>"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🧭️plan/🦀️.rs",
+   "find": " 25=>match index{0|1=>Number(index),2|3=>Bytes(index-2),_=>Finish},",
+   "replace": " 25=>match index{0|1=>Number(index),2|3=>Bytes(index-2),4=>Byte(0),_=>Finish},"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🎞️app-frame/📥️receiving/🧪️tests/input.json",
+   "find": "\"name\": \"OperationCompleted\",\n      \"fields\": \"nnbb\"",
+   "replace": "\"name\": \"OperationCompleted\",\n      \"fields\": \"nnbbu\""
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs",
+   "find": "            history_patch: completion.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),\n",
+   "replace": "            history_patch: completion.history_patch.as_ref().map(encode_wire_serialized).unwrap_or_default(),\n            changed: completion.changed,\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📚️fixture-corpus-laws/🦀️.rs",
+   "find": "ui_scope: vec![1], history_patch: vec![2] }),\n",
+   "replace": "ui_scope: vec![1], history_patch: vec![2], changed: true }),\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/📚️fixture-corpus-laws/🦀️.rs",
+   "find": "\"OperationCompleted\" => \"19070501010102\",",
+   "replace": "\"OperationCompleted\" => \"1907050101010201\","
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🔬️unit/🎞️app-frame-laws/🦀️.rs",
+   "find": "async fn app_frame_operation_completed_round_trips() {\n    assert_frame_round_trips(&AppFrame::OperationCompleted { operation: 7, revision: 5, ui_scope: vec![1], history_patch: vec![2] }).await;\n    assert_frame_round_trips(&AppFrame::OperationCompleted { operation: u64::MAX, revision: 0, ui_scope: Vec::new(), history_patch: Vec::new() }).await;\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn app_frame_operation_completed_matches_shared_cross_language_json_vector() {\n    let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../../../../../../🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json\")).expect(\"operation completion fixture parses\");\n    let frame = AppFrame::OperationCompleted { operation: 7, revision: 5, ui_scope: vec![1], history_patch: vec![2] };\n    assert_eq!(hex_encode(&encode_app_frame(&frame).await).await, fixture[\"OperationCompleted\"].as_str().expect(\"frame fixture hex\"));\n    let wide = AppFrame::OperationCompleted { operation: 7, revision: 0xfedc_ba98_7654_3210, ui_scope: vec![1], history_patch: vec![2] };\n    assert_eq!(hex_encode(&encode_app_frame(&wide).await).await, fixture[\"OperationCompletedWideRevision\"].as_str().expect(\"wide frame fixture hex\"));\n    let wide_operation = AppFrame::OperationCompleted { operation: u64::MAX, revision: 5, ui_scope: vec![1], history_patch: vec![2] };\n    assert_eq!(hex_encode(&encode_app_frame(&wide_operation).await).await, fixture[\"OperationCompletedWideOperation\"].as_str().expect(\"wide operation fixture hex\"));\n}\n",
+   "replace": "async fn app_frame_operation_completed_round_trips() {\n    assert_frame_round_trips(&AppFrame::OperationCompleted { operation: 7, revision: 5, ui_scope: vec![1], history_patch: vec![2], changed: true }).await;\n    assert_frame_round_trips(&AppFrame::OperationCompleted { operation: u64::MAX, revision: 0, ui_scope: Vec::new(), history_patch: Vec::new(), changed: true }).await;\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn app_frame_operation_completed_matches_shared_cross_language_json_vector() {\n    let fixture: serde_json::Value = serde_json::from_str(include_str!(\"../../../../../../🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json\")).expect(\"operation completion fixture parses\");\n    let frame = AppFrame::OperationCompleted { operation: 7, revision: 5, ui_scope: vec![1], history_patch: vec![2], changed: true };\n    assert_eq!(hex_encode(&encode_app_frame(&frame).await).await, fixture[\"OperationCompleted\"].as_str().expect(\"frame fixture hex\"));\n    let wide = AppFrame::OperationCompleted { operation: 7, revision: 0xfedc_ba98_7654_3210, ui_scope: vec![1], history_patch: vec![2], changed: true };\n    assert_eq!(hex_encode(&encode_app_frame(&wide).await).await, fixture[\"OperationCompletedWideRevision\"].as_str().expect(\"wide frame fixture hex\"));\n    let wide_operation = AppFrame::OperationCompleted { operation: u64::MAX, revision: 5, ui_scope: vec![1], history_patch: vec![2], changed: true };\n    assert_eq!(hex_encode(&encode_app_frame(&wide_operation).await).await, fixture[\"OperationCompletedWideOperation\"].as_str().expect(\"wide operation fixture hex\"));\n    let unchanged = AppFrame::OperationCompleted { operation: 7, revision: 5, ui_scope: vec![1], history_patch: vec![2], changed: false };\n    assert_eq!(hex_encode(&encode_app_frame(&unchanged).await).await, fixture[\"OperationCompletedUnchanged\"].as_str().expect(\"unchanged fixture hex\"));\n}\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json",
+   "find": "\"OperationCompleted\": \"19070501010102\"",
+   "replace": "\"OperationCompleted\": \"1907050101010201\""
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json",
+   "find": "\"OperationCompletedWideRevision\": \"190790e4d0b287d3aeeefe0101010102\"",
+   "replace": "\"OperationCompletedWideRevision\": \"190790e4d0b287d3aeeefe010101010201\""
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json",
+   "find": "\"OperationCompletedWideOperation\": \"19ffffffffffffffffff010501010102\"",
+   "replace": "\"OperationCompletedWideOperation\": \"19ffffffffffffffffff01050101010201\""
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🏁️app-frame-operation-completed.json",
+   "find": "\"OperationCompletedWideOperation\": \"19ffffffffffffffffff01050101010201\"",
+   "replace": "\"OperationCompletedWideOperation\": \"19ffffffffffffffffff01050101010201\",\n  \"OperationCompletedUnchanged\": \"1907050101010200\""
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts",
+   "find": "readonly ui_scope: readonly number[]; readonly history_patch: readonly number[] } };\n\n/** 🏁️",
+   "replace": "readonly ui_scope: readonly number[]; readonly history_patch: readonly number[]; readonly changed: boolean } };\n\n/** 🏁️"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts",
+   "find": "  uiScope: unknown;\n  historyPatch: unknown;\n}>;\n//#endregion",
+   "replace": "  uiScope: unknown;\n  historyPatch: unknown;\n  changed?: boolean;\n}>;\n//#endregion"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts",
+   "find": "    writeBytes(out, frame.OperationCompleted.history_patch);\n",
+   "replace": "    writeBytes(out, frame.OperationCompleted.history_patch);\n    writeBool(out, frame.OperationCompleted.changed);\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🎞️frame-codec/🟦️.ts",
+   "find": "      return { OperationCompleted: { operation, revision, ui_scope, history_patch } };",
+   "replace": "      const changed = readBool(bytes, pos);\n      return { OperationCompleted: { operation, revision, ui_scope, history_patch, changed } };"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/📣️unsolicited-feed/🟦️.ts",
+   "find": "      historyPatch: frame.history_patch.length ? decodePackWire(new Uint8Array(frame.history_patch), \"$.historyPatch\") : undefined,\n    };",
+   "replace": "      historyPatch: frame.history_patch.length ? decodePackWire(new Uint8Array(frame.history_patch), \"$.historyPatch\") : undefined,\n      changed: frame.changed,\n    };"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "find": "  terminalOutput: unknown;\n  /** ⚠️ Present when the operation ended in a fault",
+   "replace": "  terminalOutput: unknown;\n  /** ⚖️ `false` only when the program says the operation wrote nothing and asked for nothing; absent counts as changed. */\n  changed?: boolean;\n  /** ⚠️ Present when the operation ended in a fault"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts",
+   "find": "            historyPatch: completion.historyPatch as HistoryPatch | undefined,\n",
+   "replace": "            historyPatch: completion.historyPatch as HistoryPatch | undefined,\n            changed: completion.changed,\n"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🔣️.json",
+   "find": "    \"redo\": { \"en\": \"That change was not redone: the document changed meanwhile. Redo again.\", \"de\": \"Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her.\" }\n  }\n",
+   "replace": "    \"redo\": { \"en\": \"That change was not redone: the document changed meanwhile. Redo again.\", \"de\": \"Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her.\" }\n  },\n  \"nothingChanged\": { \"en\": \"Nothing to change.\", \"de\": \"Es gibt nichts zu ändern.\" }\n"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      if (startedOperation !== undefined && completion === null) return programInputResultV1(refuse(\"completion-unconfirmed\")",
+   "replace": "      if (completion?.changed === false && entry.provenance.origin === \"user\" && !action.action.startsWith(\"canvas\") && !Object.hasOwn(Object(action.args), \"gesture\")) core.showTransientNotice(localizedLabelTextV1(historyLabels.nothingChanged, core.uiLocaleRef.current), \"info\", \"nothing-changed\");\n      if (startedOperation !== undefined && completion === null) return programInputResultV1(refuse(\"completion-unconfirmed\")"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/📞️app-channel-client/🏁️typed-operation-completion/🟦️.ts",
+   "find": "          history_patch: Array.from(encodePackValue({ cursor: packUInt(7n), upserts: [{ seq: packUInt(41n), label: \"Set Active Example\", count: packUInt(1n) }], canUndo: true, canRedo: false, commandFilter: \"all\" })),\n",
+   "replace": "          history_patch: Array.from(encodePackValue({ cursor: packUInt(7n), upserts: [{ seq: packUInt(41n), label: \"Set Active Example\", count: packUInt(1n) }], canUndo: true, canRedo: false, commandFilter: \"all\" })),\n          changed: true,\n"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/📞️app-channel-client/🏁️typed-operation-completion/🟦️.ts",
+   "find": "[\"OperationCompletedWideOperation\", 0xffff_ffff_ffff_ffffn, 5n]] as const",
+   "replace": "[\"OperationCompletedWideOperation\", 0xffff_ffff_ffff_ffffn, 5n], [\"OperationCompletedUnchanged\", 7n, 5n]] as const"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/📞️app-channel-client/🏁️typed-operation-completion/🟦️.ts",
+   "find": "{ operation, revision, ui_scope: [1], history_patch: [2] } };",
+   "replace": "{ operation, revision, ui_scope: [1], history_patch: [2], changed: key !== \"OperationCompletedUnchanged\" } };"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🔶️admits-inference-opening-only/🟦️.ts",
+   "find": "    expect(decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 0xfedc_ba98_7654_3210n, ui_scope: [1], history_patch: [] } }), fixture.commandRequest.actionSequence)).toEqual({ kind: \"operation-completed\", operation: 3n, revision: 0xfedc_ba98_7654_3210n, historyPatch: null });",
+   "replace": "    expect(decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 0xfedc_ba98_7654_3210n, ui_scope: [1], history_patch: [], changed: true } }), fixture.commandRequest.actionSequence)).toEqual({ kind: \"operation-completed\", operation: 3n, revision: 0xfedc_ba98_7654_3210n, historyPatch: null });"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🔶️admits-inference-opening-only/🟦️.ts",
+   "find": "    expect(decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 1n, ui_scope: [], history_patch: historyBytes } }), fixture.commandRequest.actionSequence)).toEqual({ kind: \"operation-completed\", operation: 3n, revision: 1n, historyPatch: historyBytes });",
+   "replace": "    expect(decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 1n, ui_scope: [], history_patch: historyBytes, changed: true } }), fixture.commandRequest.actionSequence)).toEqual({ kind: \"operation-completed\", operation: 3n, revision: 1n, historyPatch: historyBytes });"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/🪪️document-backbone-worker-wire/🔶️admits-inference-opening-only/🟦️.ts",
+   "find": "    expect(() => decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 1n, ui_scope: [], history_patch: Array.from(encodePackValue([1])) } }), fixture.commandRequest.actionSequence)).toThrow(\"invalid history patch\");",
+   "replace": "    expect(() => decodeBrowserActorCommandPublicationV1(encodeAppFrame({ OperationCompleted: { operation: 3n, revision: 1n, ui_scope: [], history_patch: Array.from(encodePackValue([1])), changed: true } }), fixture.commandRequest.actionSequence)).toThrow(\"invalid history patch\");"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🧪️tests/📞️app-channel-client/🎛️composer-surface-and-outcome-streams/🟦️.ts",
+   "find": "ui_scope: Array.from(encodePackValue(\"full\")), history_patch: [] } });\n",
+   "replace": "ui_scope: Array.from(encodePackValue(\"full\")), history_patch: [], changed: true } });\n"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📯️typed-operation-completion/🟦️.tsx",
+   "find": "history_patch: Array.from(encodePackValue({ cursor: 2, upserts: [] })) } })] });",
+   "replace": "history_patch: Array.from(encodePackValue({ cursor: 2, upserts: [] })), changed: true } })] });"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📬️extension-invocation-wire/✅️completion-and-job-slices/🟦️.tsx",
+   "find": "history_patch: bytes(history) } })) } },",
+   "replace": "history_patch: bytes(history), changed: true } })) } },"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts",
+   "find": "    expect(await press(\"redo\", locale, { \"edit:1\": { applied: false } }, { \"edit:1\": { applied: false } })).toEqual({ kind: \"refused\", runs: 1, notices: [labels.notTraversed.redo[locale]] });\n  }\n});\n",
+   "replace": "    expect(await press(\"redo\", locale, { \"edit:1\": { applied: false } }, { \"edit:1\": { applied: false } })).toEqual({ kind: \"refused\", runs: 1, notices: [labels.notTraversed.redo[locale]] });\n  }\n});\n\ntype Completion = Readonly<{ changed?: boolean; fault?: unknown }>;\n\nasync function settle(completion: Completion | null, locale: \"en\" | \"de\" = \"en\", action = \"ungroup\", origin = \"user\", args?: object) {\n  const notices: string[] = [];\n  await dispatchProgramAction({\n    sessionWorkRef: { current: { begin: () => () => {} } },\n    core: { localSourceOwnerRef: { current: null }, activeWindowIdRef: { current: null }, uiLocaleRef: { current: locale }, showTransientNotice: (text: string) => notices.push(text) },\n    historyStore: { get: () => ({}) },\n    refreshHistorySnapshot: async () => {},\n    applyHistoryPatch: () => {},\n    applyLeftoverInteractionView: () => {},\n    awaitOperationSettle: async () => completion === null ? null : { instanceId: 1, operation: 5n, revision: 1n, requestedEffects: [], terminalOutput: undefined, ...completion },\n    isCurrentEffectOwner: () => false,\n    plugin: { handleAction: async () => ({ output: { operationId: \"5\", generation: \"1\" }, requestedEffects: [] }), subscribeOperationCompletions: () => () => {} },\n    targetSession: { pluginId: \"p\", instanceId: 1, app: { id: \"a\", commands: [], modes: [], windowKinds: [] }, viewState: {} },\n    action: { action, args },\n    entry: { provenance: { origin, inputSeq: 1 } },\n    dispatchExtraInstances: [],\n    dispatchViewState: {},\n    uiLocale: locale,\n    observeLocalInteraction: () => {},\n    applied: () => ({ kind: \"applied\" }),\n    refuse: (reason: string) => ({ kind: \"refused\", reason }),\n  } as unknown as Parameters<typeof dispatchProgramAction>[0]);\n  return notices;\n}\n\ntest(\"a command of the person that changed nothing is said, in the person's language\", async () => {\n  for (const locale of [\"en\", \"de\"] as const) expect(await settle({ changed: false }, locale)).toEqual([labels.nothingChanged[locale]]);\n});\n\ntest(\"a copy, a slow import and a completion that does not say stay silent\", async () => {\n  expect(await settle({ changed: true }, \"en\", \"copy\")).toEqual([]);\n  expect(await settle({ changed: true }, \"en\", \"importSvg\")).toEqual([]);\n  expect(await settle(null, \"en\", \"importSvg\")).toEqual([]);\n  expect(await settle({})).toEqual([]);\n});\n\ntest(\"a canvas gesture and a command no person gave stay silent\", async () => {\n  expect(await settle({ changed: false }, \"en\", \"canvasPointerUp\")).toEqual([]);\n  expect(await settle({ changed: false }, \"en\", \"patchLayers\", \"user\", { gesture: \"g1\", commit: true })).toEqual([]);\n  for (const origin of [\"guest\", \"replay\", \"tick\", \"agent\"]) expect(await settle({ changed: false }, \"en\", \"ungroup\", origin)).toEqual([]);\n});\n"
+  }
+ ]
+}

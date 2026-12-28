@@ -23,3 +23,15 @@ export function playgroundReactOutputPath(workspaceRoot: string, stagingPackageR
   outputDirectory(playground);
   return join(workspaceRoot,".cache/b/p/m/vite",readBuildMode(mode),createHash("sha256").update("os-dev:"+playground.variant+":react").digest("hex").slice(0,16),"out");
 }
+
+/** 🧪 Identifies the isolated preview distribution in the product store. */
+export function playgroundReactPreviewOwner(playground: PlaygroundReactDistributionRow): string {
+  outputDirectory(playground);
+  return "os-dev:preview:" + playground.variant + ":react";
+}
+
+/** 📂 Resolves the owned preview output without using the production artifact slot. */
+export function playgroundReactPreviewOutputPath(workspaceRoot: string, playground: PlaygroundReactDistributionRow, mode: BuildMode): string {
+  const owner = playgroundReactPreviewOwner(playground);
+  return join(workspaceRoot, ".cache/b/p/m/vite", readBuildMode(mode), createHash("sha256").update(owner).digest("hex").slice(0,16), "out");
+}

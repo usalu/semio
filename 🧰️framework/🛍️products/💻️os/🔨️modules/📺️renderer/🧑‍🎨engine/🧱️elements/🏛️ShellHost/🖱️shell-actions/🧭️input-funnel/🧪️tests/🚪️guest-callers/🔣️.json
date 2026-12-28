@@ -1,0 +1,230 @@
+{
+  "methods": [
+    "handleAction",
+    "handleCommand",
+    "dispatchDirectBrowserActorCommand",
+    "performShellOwnedTransferV1",
+    "exportDocumentArchive",
+    "importDocumentArchive",
+    "exportMediaFile",
+    "openNaturalFile",
+    "saveNaturalFile",
+    "applyMutations",
+    "loadAppDocumentArchive",
+    "importAppMedia",
+    "sendNaturalSourceAction",
+    "openNaturalSource",
+    "openOriginalMediaIngress",
+    "submitMediaExport"
+  ],
+  "roots": [
+    "🏛️ShellHost",
+    "🛠️ShellHelpers",
+    "📚️DocumentLibrary",
+    "📌️ChromePanels"
+  ],
+  "callers": {
+    "🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts": {
+      "why": "an effect the program asked for; a file it reads is sent in the commit order and then kept",
+      "calls": {
+        "dispatchDirectBrowserActorCommand": 1,
+        "loadAppDocumentArchive": 1,
+        "sendNaturalSourceAction": 1,
+        "openOriginalMediaIngress": 2
+      }
+    },
+    "🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts": {
+      "why": "an effect the program asked for",
+      "calls": {
+        "loadAppDocumentArchive": 1
+      }
+    },
+    "🏛️ShellHost/⚡️host-effects/🟦️.ts": {
+      "why": "a tool the program asked to arm",
+      "calls": {
+        "handleAction": 1
+      }
+    },
+    "🏛️ShellHost/✅️check-in-sync/🔶️host-mode/🟦️.tsx": {
+      "why": "the check-in the shell times itself",
+      "calls": {
+        "handleCommand": 2
+      }
+    },
+    "🏛️ShellHost/🌉️agent-artifact-route/📖️guest-calls/🟦️.ts": {
+      "why": "an agent, not a person",
+      "calls": {
+        "submitMediaExport": 2
+      }
+    },
+    "🏛️ShellHost/🎥️tutorial-orchestration/🔸️apply-tutorial-slice/🟦️.ts": {
+      "why": "replay of a tutorial",
+      "calls": {
+        "applyMutations": 4
+      }
+    },
+    "🏛️ShellHost/🎥️tutorial-orchestration/🟠️play-pause-tutorial/🟦️.ts": {
+      "why": "replay of a tutorial",
+      "calls": {
+        "applyMutations": 2
+      }
+    },
+    "🏛️ShellHost/📇️directory-bootstrap/🟦️.tsx": {
+      "why": "the directory the shell loads at the start",
+      "calls": {
+        "handleAction": 1
+      }
+    },
+    "🏛️ShellHost/📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts": {
+      "why": "the byte files an archive names, read in a program made for it and destroyed again; nothing reaches a shown drawing",
+      "calls": {
+        "loadAppDocumentArchive": 2
+      }
+    },
+    "🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx": {
+      "why": "the transfers themselves, called by the funnel; a new document is emptied in a program of its own before it is shown",
+      "calls": {
+        "exportDocumentArchive": 1,
+        "exportMediaFile": 1,
+        "loadAppDocumentArchive": 4,
+        "handleAction": 1,
+        "importAppMedia": 1,
+        "openNaturalSource": 2
+      }
+    },
+    "🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx": {
+      "why": "a dropped file, held by the opening state",
+      "calls": {
+        "openNaturalFile": 3
+      }
+    },
+    "🏛️ShellHost/📨️program-invocation/🟦️.ts": {
+      "why": "what the funnel calls",
+      "calls": {
+        "handleAction": 1,
+        "handleCommand": 2,
+        "performShellOwnedTransferV1": 1,
+        "exportDocumentArchive": 1,
+        "importDocumentArchive": 1,
+        "openNaturalFile": 1,
+        "saveNaturalFile": 1
+      }
+    },
+    "🏛️ShellHost/🔁️contributions-refresh/🟦️.ts": {
+      "why": "what the shell tells a program about its extensions",
+      "calls": {
+        "handleCommand": 5
+      }
+    },
+    "🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts": {
+      "why": "what a stored or folder document puts back",
+      "calls": {
+        "loadAppDocumentArchive": 2
+      }
+    },
+    "🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts": {
+      "why": "the funnel",
+      "calls": {
+        "handleAction": 1,
+        "dispatchDirectBrowserActorCommand": 1
+      }
+    },
+    "🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts": {
+      "why": "the funnel",
+      "calls": {
+        "handleCommand": 1,
+        "dispatchDirectBrowserActorCommand": 1,
+        "performShellOwnedTransferV1": 1,
+        "exportDocumentArchive": 1,
+        "importDocumentArchive": 1,
+        "exportMediaFile": 1
+      }
+    },
+    "🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts": {
+      "why": "the funnel",
+      "calls": {
+        "handleAction": 2
+      }
+    },
+    "🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts": {
+      "why": "exporting the open document before the URI handoff uses the shell transfer service",
+      "calls": { "saveNaturalFile": 1 }
+    },
+    "🏛️ShellHost/🗄️shell-uri-documents/🔶️scope/🟦️.ts": {
+      "why": "what a route opens",
+      "calls": {
+        "handleAction": 2,
+        "dispatchDirectBrowserActorCommand": 1
+      }
+    },
+    "🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/🟦️.ts": {
+      "why": "the answer to an extension",
+      "calls": {
+        "handleAction": 1
+      }
+    },
+    "🏛️ShellHost/🛫️spawned-session/🟠️switch-plugin-app/🟦️.ts": {
+      "why": "the first call of a spawned app",
+      "calls": {
+        "handleAction": 1,
+        "loadAppDocumentArchive": 1
+      }
+    },
+    "🏛️ShellHost/🪪️hub-actor/🟦️.ts": {
+      "why": "the document a hub opens",
+      "calls": {
+        "loadAppDocumentArchive": 1
+      }
+    },
+    "🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts": {
+      "why": "a linked artifact a program asked for: a kept one is loaded into a program made for the read, an open one is only exported",
+      "calls": {
+        "loadAppDocumentArchive": 2,
+        "submitMediaExport": 1
+      }
+    },
+    "🏛️ShellHost/🟦️.tsx": {
+      "why": "the export button of the browser documents panel: it waits behind the gestures still queued, and the panel is inert while a drawing is opening",
+      "calls": {
+        "exportDocumentArchive": 1
+      }
+    },
+    "📚️DocumentLibrary/🪝️shell/🟦️.tsx": {
+      "why": "the opening itself",
+      "calls": {
+        "loadAppDocumentArchive": 4
+      }
+    },
+    "🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts": {
+      "why": "an effect the program asked for",
+      "calls": {
+        "handleAction": 1,
+        "handleCommand": 2
+      }
+    }
+  },
+  "writesAfterGestures": {
+    "file": "🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+    "wait": "await runAfterGestureLanesV1(core.scope.rootRef",
+    "functions": [
+      {
+        "name": "exportDocumentArchive",
+        "before": "readAppDocumentArchive("
+      },
+      {
+        "name": "saveDocument",
+        "before": "readAppDocumentIdentity("
+      },
+      {
+        "name": "saveNaturalFile",
+        "before": "naturalFileFormatV1("
+      },
+      { "name": "exportMediaFile", "before": "downloadDeclaredMediaFileV1(" }
+    ]
+  },
+  "spokenHistory": {
+    "file": "🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+    "announces": "announceV1(spokenHistory)",
+    "onlyWith": "historyStepBlockV1("
+  }
+}

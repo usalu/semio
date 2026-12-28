@@ -6,7 +6,7 @@
 
 use crate::kernel_job::{RasterKernelIntent, RasterKernelJob};
 use crate::paint_stroke::{refused, repainted_diff, repainted_inverse, selection_mask, RASTER_PAINT_TARGETS};
-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, RasterDiff, Refusal};
+use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, RasterDiff, Refusal};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
 use semio_framework_pixels_adjust::{Effect, GradientStop, Kernel, Shape};
@@ -102,19 +102,20 @@ fn name(payload: &GradientFill) -> (&'static str, &'static str) {
 
 /// 🏃️ Runs `payload` on `base`'s target image; `Ok(None)` when no pixel changes.
 fn change(payload: &GradientFill, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
-    let canvas = canvas(&payload.layer_id, target(payload), base)?;
-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
-    let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
-    let selection = match &payload.selection {
-        Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
-        None => None,
-    };
-    let Some(intent) = intent(payload) else { return Ok(None) };
-    let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
-    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
-        return Ok(None);
-    }
-    Ok(Some(painted(canvas, changed, &payload.layer_id)))
+    computed_once(payload, canvas(&payload.layer_id, target(payload), base)?, |canvas| {
+        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+        let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
+        let selection = match &payload.selection {
+            Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
+            None => None,
+        };
+        let Some(intent) = intent(payload) else { return Ok(None) };
+        let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+        if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
+            return Ok(None);
+        }
+        Ok(Some(painted(canvas, changed, &payload.layer_id)))
+    })
 }
 
 //#region 🔖️Diff

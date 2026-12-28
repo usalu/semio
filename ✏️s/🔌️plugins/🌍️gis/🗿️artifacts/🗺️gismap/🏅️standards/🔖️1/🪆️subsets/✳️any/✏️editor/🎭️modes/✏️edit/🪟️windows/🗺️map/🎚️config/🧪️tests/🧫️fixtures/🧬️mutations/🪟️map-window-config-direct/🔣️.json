@@ -78,6 +78,13 @@
         "operation": "setFreePlacement",
         "value": true
       }
+    },
+    {
+      "name": "table view",
+      "payload": {
+        "operation": "setTableView",
+        "value": "{\"filter\":\"\",\"sort\":\"a:floors\",\"descending\":true,\"page\":0}"
+      }
     }
   ],
   "invalid": [

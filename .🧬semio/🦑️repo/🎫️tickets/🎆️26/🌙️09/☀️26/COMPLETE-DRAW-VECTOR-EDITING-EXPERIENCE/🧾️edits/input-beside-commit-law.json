@@ -1,0 +1,16 @@
+{
+ "plan": "input-beside-commit-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Red today: the second claim succeeds and the older identity reads Pending. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {",
+   "replace": "/// 🖱️ Law: a hit test retained from an older revision never takes the scene from a newer one, so it sees that it is stale and ends.\n#[semio_framework_async_macros::async_test]\nasync fn an_older_hit_test_cannot_take_the_scene_from_a_newer_revision() {\n    use semio_s_artifact_draw_drawing_scene::identity::{admission::SceneAdmissionStatus, SceneIdentity};\n    use semio_s_artifact_draw_drawing_scene_mounted::{prepare_query, with_query};\n    let app = drawing_app().await;\n    let document = app.snapshot().expect(\"initial snapshot\");\n    let newer = SceneIdentity { instance: 4_321, base: 9, generation: 5, revision: [5; 32] };\n    let older = SceneIdentity { instance: 4_321, base: 8, generation: 4, revision: [4; 32] };\n    assert!(prepare_query(newer, &document), \"the newer revision claims the scene\");\n    assert!(!prepare_query(older, &document), \"the older hit test is not admitted\");\n    assert!(with_query(older, |status, _| status == SceneAdmissionStatus::Stale), \"the older hit test sees that it is stale\");\n    assert!(with_query(newer, |status, _| status == SceneAdmissionStatus::Pending), \"the newer revision keeps the scene\");\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {"
+  }
+ ]
+}

@@ -608,6 +608,62 @@ pub fn accessibility_projection(tree: &UiTree) -> Vec<AccessibilityProjectionNod
             node.expanded = None;
         }
         projection.push(node.clone());
+        if let ui_contract::Component::Table(table) = &record.component {
+            if table.row_headers.unwrap_or(false) && projection.len() < UI_DOCUMENT_NODES {
+                projection.push(ui_contract::AccessibilityProjectionNode {
+                    node_id: node.node_id,
+                    key: format!("{}::column-header-row", record.key.as_str()),
+                    role: "row".to_string(),
+                    depth: node.depth + 1,
+                    hidden: node.hidden,
+                    ..Default::default()
+                });
+                if projection.len() < UI_DOCUMENT_NODES {
+                    projection.push(ui_contract::AccessibilityProjectionNode {
+                        node_id: node.node_id,
+                        key: format!("{}::row-header-corner", record.key.as_str()),
+                        role: "columnheader".to_string(),
+                        depth: node.depth + 2,
+                        label: table.row_label.as_ref().map(|label| label.0.as_str().to_string()),
+                        hidden: node.hidden,
+                        ..Default::default()
+                    });
+                }
+                let window = table.column_window.as_ref();
+                let axis = ui_contract::TableBandAxis::new(table.frozen_columns.unwrap_or(0), window.map_or(0, |window| window.offset), table.columns.len(), window.map_or(table.columns.len() as u32, |window| window.total));
+                for (index, label) in table.columns.iter().enumerate() {
+                    if projection.len() >= UI_DOCUMENT_NODES { break; }
+                    let logical = axis.and_then(|axis| axis.materialized_to_logical(index as u32)).unwrap_or(index as u32);
+                    projection.push(ui_contract::AccessibilityProjectionNode {
+                        node_id: node.node_id,
+                        key: format!("{}::column-header::{logical}", record.key.as_str()),
+                        role: "columnheader".to_string(),
+                        depth: node.depth + 2,
+                        label: Some(label.0.as_str().to_string()),
+                        hidden: node.hidden,
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+        if let ui_contract::Component::TableRow(row) = &record.component {
+            let enabled = tree.document_node(pending.id).and_then(|id| tree.node(id)?.parent).and_then(|id| tree.document_id(id)).and_then(|id| document.record(id)).is_some_and(|record| matches!(&record.component, ui_contract::Component::Table(table) if table.row_headers.unwrap_or(false)));
+            if enabled && projection.len() < UI_DOCUMENT_NODES {
+                if let Some(header) = &row.header {
+                    let mut heading = ui_contract::AccessibilityProjectionNode {
+                        node_id: node.node_id,
+                        key: format!("{}::row-header", record.key.as_str()),
+                        role: "rowheader".to_string(),
+                        depth: node.depth + 1,
+                        label: Some(header.0.as_str().to_string()),
+                        hidden: node.hidden,
+                        ..Default::default()
+                    };
+                    heading.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
+                    projection.push(heading);
+                }
+            }
+        }
         if let Some(refusal) = refusal_alert.filter(|_| projection.len() < UI_DOCUMENT_NODES) {
             let mut alert = ui_contract::AccessibilityProjectionNode { node_id: node.node_id, key: format!("{}{INPUT_REFUSAL_KEY_SUFFIX}", record.key.as_str()), role: "alert".to_string(), depth: node.depth + 1, label: Some(refusal), live: "assertive".to_string(), rect: node.rect.map(|[x, y, width, height]| [x, y + height, width, height]), ..Default::default() };
             alert.hidden = node.hidden;
@@ -684,6 +740,7 @@ pub fn accessibility_projection(tree: &UiTree) -> Vec<AccessibilityProjectionNod
                     };
                     let row_description = match &record.component {
                         ui_contract::Component::TreeItem(item) => item.description.as_ref().filter(|_| Some(*child) != item.inline_toolbar && Some(*child) != item.detail).map(|description| description.as_str().to_string()),
+                        ui_contract::Component::TableRow(row) if tree.document_node(pending.id).and_then(|id| tree.node(id)?.parent).and_then(|id| tree.document_id(id)).and_then(|id| document.record(id)).is_some_and(|parent| matches!(&parent.component, ui_contract::Component::Table(table) if table.row_headers.unwrap_or(false))) => row.header.as_ref().map(|header| header.0.as_str().to_string()).or_else(|| pending.row_description.clone()),
                         _ => pending.row_description.clone(),
                     }
                     .filter(|_| document.record(*child).is_some_and(|child| !matches!(child.component, ui_contract::Component::TreeItem(_))));

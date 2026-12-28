@@ -311,7 +311,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
       for(const language of ["en","de"])report(lines[language]);
       note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"alone-granting",used:reports,budget:seconds,kind:String(peakSeen),limit:capSeen}},false);
      };
-     const expiry=alone===undefined&&(peakSeen>0||carried!==undefined||level<cutPolicy.levels)&&Number.isFinite(window)?setTimeout(()=>waiting.abort(expired),window):undefined;
+     const expiry=alone===undefined&&(peakSeen>0||level<cutPolicy.levels)&&Number.isFinite(window)?setTimeout(()=>waiting.abort(expired),window):undefined;
      const progress=alone!==undefined&&Number.isFinite(window)?setInterval(announce,window):undefined;
      progress?.unref?.();
      signal?.addEventListener("abort",follow,{once:true});

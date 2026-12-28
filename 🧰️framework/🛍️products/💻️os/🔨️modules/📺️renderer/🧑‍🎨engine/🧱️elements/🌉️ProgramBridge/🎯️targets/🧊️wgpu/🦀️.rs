@@ -94,7 +94,11 @@ pub use js_calls_and_operation_publications::operation_publications_from_json;
 
 #[path = "🧩️extension-splice/🦀️.rs"]
 mod extension_splice;
-pub use extension_splice::{extension_hosts, register_extension_program, register_extension_program_extending, set_extension_program_enabled, shift_record_ids, splice_extension_documents, splice_extension_records, unregister_extension_program, EXTENSION_SPLICE_DEPTH};
+pub use extension_splice::{extension_hosts, shift_record_ids, splice_extension_documents, splice_extension_records, EXTENSION_SPLICE_DEPTH};
+#[cfg(any(target_arch = "wasm32", test))]
+pub use extension_splice::{register_extension_program, register_extension_program_extending, set_extension_program_enabled, unregister_extension_program};
+#[cfg(not(target_arch = "wasm32"))]
+pub use extension_splice::{poll_native_extension_retirements, native_extension_expected_registration, native_extension_registration_is_current, set_native_extension_program_enabled, retire_native_extension_registration, NativeExtensionRegistration};
 
 #[path = "🔀️extension-invoke/🦀️.rs"]
 mod extension_invoke;
@@ -105,8 +109,15 @@ pub use extension_invoke::{extension_fault, route_extension_invoke, settle_exten
 mod native_extension_store;
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_extension_store::{
-    install_native_extension, native_extension_install_package, native_extension_install_root, native_extension_records, native_extension_store_answer, retire_native_extension, NativeExtensionRecord,
+    install_native_extension, native_extension_install_package, native_extension_install_root, native_extension_records, native_extension_store_answer, pin_current_native_extensions, try_pin_current_native_extensions, describe_native_extension, prepare_native_extension,
+    NativeExtensionDescription, NativeExtensionPublication, NativeExtensionRecord, PreparedNativeExtension,
 };
+
+#[cfg(not(target_arch="wasm32"))]
+#[path = "📦️native-roster-staging/🦀️.rs"]
+mod native_roster_staging;
+#[cfg(not(target_arch="wasm32"))]
+pub use native_roster_staging::{stage_roster_native_program, NativeRosterStagingStep};
 
 #[path = "🧰️document-render-plugin-install-and-native-loading/🦀️.rs"]
 mod document_render_plugin_install_and_native_loading;
@@ -119,9 +130,9 @@ pub use document_render_plugin_install_and_native_loading::{
 };
 #[cfg(target_arch="wasm32")]
 pub use document_render_plugin_install_and_native_loading::{
-    PreparedJsPluginReload, BrowserHubPlugin, BrowserHubSnapshot, can_discover_js_hub_plugins, discover_js_hub_plugins, wake_js_plugin_reload, can_reload_js_plugin_group, cancel_js_plugin_install, cancel_js_plugin_reload, install_js_extension, install_js_plugin, settle_js_plugin_install, prepare_js_plugin_reload, prepare_js_scoped_plugin_reload, retire_js_plugin, retire_js_plugin_group,
+    PreparedJsPluginReload, BrowserHubPlugin, BrowserHubSnapshot, can_discover_js_hub_plugins, discover_js_hub_plugins, js_plugin_reload_progress, wake_js_plugin_reload, can_reload_js_plugin_group, cancel_js_plugin_install, cancel_js_plugin_reload, install_js_plugin, settle_js_plugin_install, prepare_js_plugin_group, prepare_js_plugin_reload, prepare_js_scoped_plugin_reload, retire_js_plugin, retire_js_plugin_group,
     js_extension_install_door_available, js_plugin_install_door_available, parse_plugin_entries,
-    on_demand_status_notice, resolve_on_demand_owners, retire_js_extension,
+    on_demand_status_notice, resolve_on_demand_owners, retire_js_extension, sync_js_extension_records, js_plugin_suppressed, read_js_extension_store_roster, read_js_extension_store_groups, browser_extension_store_configured, js_active_store_owners,
 };
 #[cfg(not(target_arch="wasm32"))]
 pub use document_render_plugin_install_and_native_loading::{

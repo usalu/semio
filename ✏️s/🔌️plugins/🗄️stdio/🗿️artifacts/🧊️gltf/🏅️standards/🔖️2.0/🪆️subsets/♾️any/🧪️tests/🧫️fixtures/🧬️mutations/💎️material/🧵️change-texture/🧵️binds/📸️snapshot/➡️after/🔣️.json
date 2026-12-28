@@ -1,0 +1,24 @@
+{
+  "schema": "stdio.gltf",
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "materials": [
+      {
+        "name": "Matte",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 1
+          }
+        }
+      }
+    ],
+    "textures": [
+      {},
+      {}
+    ]
+  },
+  "buffers": [],
+  "sourceForm": "json"
+}

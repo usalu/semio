@@ -21,6 +21,39 @@ pub use cache::*;
 mod errors;
 pub use errors::LowpolyCoreError;
 
+/// 🧲️ Resolves the selected component IDs against one borrowed mesh, preserving first encounter order.
+pub fn mesh_selection_vertex_ids(mesh: &HalfedgeMesh, selection: &LowpolySelection) -> Result<Vec<VertexId>, LowpolyCoreError> {
+    let ids = &selection.ids;
+    if selection.mode == "vertex" {
+        return Ok(ids.iter().copied().map(VertexId).collect());
+    }
+    let mut vertices = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut push = |vertex: VertexId| {
+        if seen.insert(vertex.0) {
+            vertices.push(vertex);
+        }
+    };
+    match selection.mode.as_str() {
+        "face" => {
+            for &id in ids {
+                for vertex in mesh.face_vertex_ids(FaceId(id))? {
+                    push(vertex);
+                }
+            }
+        }
+        "edge" => {
+            for &id in ids {
+                let (start, end) = mesh.edge_endpoints(EdgeId(id))?;
+                push(start);
+                push(end);
+            }
+        }
+        _ => {}
+    }
+    Ok(vertices)
+}
+
 //#region 🔖️ComputeSession
 /// 🛠️ Mutable compute session built from a projection clone plus ephemeral editing context
 /// (active object + selection). Its kernel meshes come from the render cache ([`cached_mesh`]) and are copied only when an
@@ -217,36 +250,7 @@ impl LowpolyDocument {
     }
 
     pub fn selection_vertex_ids(&self) -> Result<Vec<VertexId>, LowpolyCoreError> {
-        let mesh = self.active_mesh()?;
-        match self.selection.mode.as_str() {
-            "vertex" => Ok(self.selected_vertex_ids()),
-            "face" => {
-                let mut verts = Vec::new();
-                let mut seen = std::collections::HashSet::new();
-                for fid in self.selected_face_ids() {
-                    for vid in mesh.face_vertex_ids(fid)? {
-                        if seen.insert(vid.0) {
-                            verts.push(vid);
-                        }
-                    }
-                }
-                Ok(verts)
-            }
-            "edge" => {
-                let mut verts = Vec::new();
-                let mut seen = std::collections::HashSet::new();
-                for eid in self.selected_edge_ids() {
-                    let (v0, v1) = mesh.edge_endpoints(eid)?;
-                    for vid in [v0, v1] {
-                        if seen.insert(vid.0) {
-                            verts.push(vid);
-                        }
-                    }
-                }
-                Ok(verts)
-            }
-            _ => Ok(Vec::new()),
-        }
+        mesh_selection_vertex_ids(self.active_mesh()?, &self.selection)
     }
 
     pub fn selection_transform_pivot(&self) -> Result<Vec3, LowpolyCoreError> {

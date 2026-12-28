@@ -400,7 +400,7 @@ fn debug_action_dispatch_branch(action_id: &str) -> &'static str {
         "catalog"
     } else if matches!(action_id, "copy" | "cut" | "paste") {
         "clipboard-instack"
-    } else if semio_plugin_job::lifted_job::is_tool_run_action_id(action_id) || semio_plugin_decl_app::is_time_travel_action_id(action_id) || action_id == semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID || action_id == semio_framework::HOST_EVENT_ACTION_ID {
+        } else if semio_plugin_job::lifted_job::is_tool_run_action_id(action_id) || semio_plugin_decl_app::is_time_travel_action_id(action_id) || action_id == semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID || action_id == semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID || action_id == semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID || action_id == semio_framework::HOST_EVENT_ACTION_ID {
         "host-driven"
     } else {
         "spawn-admit"

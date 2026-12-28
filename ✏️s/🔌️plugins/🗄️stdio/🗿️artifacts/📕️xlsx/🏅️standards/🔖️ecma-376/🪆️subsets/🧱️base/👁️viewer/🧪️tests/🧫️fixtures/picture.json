@@ -1,0 +1,9 @@
+{
+  "sheet": "Data",
+  "pictures": [{ "row": 8, "column": 0, "name": "Picture", "widthEmu": 381000, "heightEmu": 190500 }],
+  "pngBase64": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAOElEQVR4nO3NQQEAMAgDsa5C8C9lsvYdBo4HjYGcW6UJHlmVGGQy+yXGmKu6xBhzVZcYY67S8vgBX4wBLAwEhl4AAAAASUVORK5CYII=",
+  "enPreview": "Picture at A8: Picture (40 × 20 px; preview below)",
+  "dePreview": "Bild bei A8: Picture (40 × 20 px; Vorschau unten)",
+  "en": "Picture at A8: Picture (40 × 20 px; not displayed)",
+  "de": "Bild bei A8: Picture (40 × 20 px; nicht dargestellt)"
+}

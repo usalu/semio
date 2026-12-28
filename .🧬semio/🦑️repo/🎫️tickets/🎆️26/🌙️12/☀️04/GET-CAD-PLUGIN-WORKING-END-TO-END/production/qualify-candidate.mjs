@@ -18,6 +18,7 @@ const pins = {
 const {server, origin} = await serveStaticSite(stage);
 const web = new URL("/", origin).href;
 const gates = {
+  unsupported: ["production/unsupported-browser-run.mjs", [web], {}],
   pointer: ["cad-materials-planes-browser-dec26.mjs", [stage, "--reuse-example", "--require-artifact-aria", "--require-pointer-fold"], {...pins, ONLY: "material,plane,layer"}],
   material: ["cad-materials-planes-browser-dec26.mjs", [stage, "--reuse-example", "--require-artifact-aria"], {...pins, ONLY: "material"}],
   save: ["cad-release-workflows-dec26.mjs", [stage, release, "--core-sha256=" + core], {}],
@@ -28,6 +29,8 @@ const gates = {
   responsive: ["cad-responsive-browser-dec26.mjs", [stage, release], {}],
   keyboard: ["production/numeric-line-sphere-run.mjs", [web, "--reuse-example", "--require-keyboard"], {}],
   step: ["production/reimport-run.mjs", [web, "step"], {CAD_STRICT_ROUNDTRIP: "1"}],
+  formats: ["production/reimport-run.mjs", [web, "dxf,dwg,ifc,gltf,glb,stl,ply,png,svg"], {CAD_STRICT_ROUNDTRIP: "1"}],
+  pictures: ["production/reimport-run.mjs", [web, "png,svg"], {CAD_STRICT_ROUNDTRIP: "1"}],
   cancel: ["production/import-cancel-accepted-run.mjs", [web], {CAD_CANCEL_FIXTURE: "scene"}],
   "cancel-active": ["production/import-cancel-accepted-run.mjs", [web], {CAD_CANCEL_FIXTURE: "scene", CAD_CANCEL_WAIT_PROGRESS: "1"}],
   "obj-copy": ["production/import-cancel-accepted-run.mjs", [web], {CAD_CANCEL_FIXTURE: "obj", CAD_IMPORT_VERIFY_ONLY: "1"}],

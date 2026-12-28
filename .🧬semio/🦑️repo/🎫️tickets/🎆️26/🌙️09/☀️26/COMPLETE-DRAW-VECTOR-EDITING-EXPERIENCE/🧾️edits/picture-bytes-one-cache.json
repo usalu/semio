@@ -1,0 +1,128 @@
+{
+ "plan": "picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-port"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "}\n    match crate::picture::cached(&picture_pi",
+   "replace": "}\n    match picture_pixels::cached_pages(&picture_pi"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ed\"))?;\n    crate::picture::keep(picture_pix",
+   "replace": "ed\"))?;\n    picture_pixels::keep_pages(picture_pix"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "coded raster, and the rasters shared by content and decoded size.\nuse semio_framework_pixels::{Orientation,PagedRaster};\nuse semio_",
+   "replace": "coded raster.\nuse semio_framework_pixels::Orientation;\nuse semio_"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": " std::sync::{Arc,Mutex,PoisonError};\n\n/// 🧮️ Decoded rasters kept across preparations, in bytes.\npub const PICTURE_RASTER_CACHE_BYTES:usize=100_663_296;\n/// 🖥️ The ",
+   "replace": " std::sync::Arc;\n\n/// 🖥️ The "
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "2)?);\n }\n}\n\nstruct Entry{key:[u8;32],side:Option<u32>,raster:Arc<PagedRaster>}\nstatic RASTERS:Mutex<Vec<Entry>>=Mutex::new(Vec::new());\n\n/// ♻️ The raster of this content at this decoded size, if an earlier preparation paged it; the newest use moves last.\npub fn cached(key:&[u8;32],side:Option<u32>)->Option<Arc<PagedRaster>>{let mut rasters=RASTERS.lock().unwrap_or_else(PoisonError::into_inner);let at=rasters.iter().position(|entry|entry.key==*key&&entry.side==side)?;let entry=rasters.remove(at);let raster=Arc::clone(&entry.raster);rasters.push(entry);Some(raster)}\n/// 📥️ Keeps a paged raster for the next preparation; the least recently used leave above the byte bound.\npub fn keep(key:[u8;32],side:Option<u32>,raster:&Arc<PagedRaster>){let mut rasters=RASTERS.lock().unwrap_or_else(PoisonError::into_inner);rasters.retain(|entry|entry.key!=key||entry.side!=side);rasters.push(Entry{key,side,raster:Arc::clone(raster)});let mut bytes:usize=rasters.iter().map(|entry|entry.raster.samples.len()*4).sum();while bytes>PICTURE_RASTER_CACHE_BYTES&&rasters.len()>1{bytes-=rasters.remove(0).raster.samples.len()*4;}}\n\n#[cfg(test)]",
+   "replace": "2)?);\n }\n}\n\n#[cfg(test)]"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "er=Arc::new(PagedRaster{",
+   "replace": "er=Arc::new(semio_framework_pixels::PagedRaster{"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "llect()});\n keep([7;32],Some",
+   "replace": "llect()});\n picture_pixels::keep_pages([7;32],Some"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rc::ptr_eq(&cached(&[7;32],Som",
+   "replace": "rc::ptr_eq(&picture_pixels::cached_pages(&[7;32],Som"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🦀️.rs",
+   "find": ");\n assert!(cached(&[7;32],None).is_none())",
+   "replace": ");\n assert!(picture_pixels::cached_pages(&[7;32],None).is_none());\n assert!(picture_pixels::cached(&[7;32],Some(SCREEN_PICTURE_SIDE)).is_none())"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": " Orientation, RasterImag",
+   "replace": " Orientation, PagedRaster, RasterImag"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "   bytes\n}\n\ntype Cached ",
+   "replace": "   bytes\n}\n\n/// 🧱️ One decoded picture in the form its reader took it: flat pixels, or the pages a scene plan shares.\nenum Decoded { Flat(Arc<RasterImage>), Pages(Arc<PagedRaster>) }\nimpl Decoded {\n    fn bytes(&self) -> usize {\n        match self { Self::Flat(image) => image.pixels.len(), Self::Pages(raster) => raster.samples.len() * 4 }\n    }\n}\ntype Cached "
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "ption<u32>, Arc<RasterImage>);\nstatic CA",
+   "replace": "ption<u32>, Decoded);\nstatic CA"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "held, side, _)| held == k",
+   "replace": "held, side, entry)| held == k"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "longest_side)?;\n    let ",
+   "replace": "longest_side && matches!(entry, Decoded::Flat(_)))?;\n    let "
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "let image = Arc::clone(&entry.2);\n    entrie",
+   "replace": "let image = match &entry.2 { Decoded::Flat(image) => Some(Arc::clone(image)), Decoded::Pages(_) => None };\n    entrie"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "entry);\n    Some(image)\n}\n\nfn keep(",
+   "replace": "entry);\n    image\n}\n\n/// 🗂️ The pages a scene already holds for this content and longest side, now the most recently used.\npub fn cached_pages(key: &[u8; 32], longest_side: Option<u32>) -> Option<Arc<PagedRaster>> {\n    let mut entries = CACHE.lock().ok()?;\n    let at = entries.iter().position(|(held, side, entry)| held == key && *side == longest_side && matches!(entry, Decoded::Pages(_)))?;\n    let entry = entries.remove(at);\n    let raster = match &entry.2 { Decoded::Pages(raster) => Some(Arc::clone(raster)), Decoded::Flat(_) => None };\n    entries.push(entry);\n    raster\n}\n\nfn keep("
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": " RasterImage) {\n    let ",
+   "replace": " RasterImage) {\n    place(key, longest_side, Decoded::Flat(Arc::new(image)));\n}\n\n/// 📥️ Keeps the pages a scene built in place of the flat pixels of the same content and longest side.\npub fn keep_pages(key: [u8; 32], longest_side: Option<u32>, raster: &Arc<PagedRaster>) {\n    place(key, longest_side, Decoded::Pages(Arc::clone(raster)));\n}\n\nfn place(key: [u8; 32], longest_side: Option<u32>, decoded: Decoded) {\n    let "
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "ngest_side, Arc::new(image)));\n    whil",
+   "replace": "ngest_side, decoded));\n    whil"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️picture-pixels/🦀️.rs",
+   "find": "map(|(_, _, image)| image.pixels.len()).sum::<us",
+   "replace": "map(|(_, _, entry)| entry.bytes()).sum::<us"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Not compiled. Agreed with the owner of picture_pixels: one 96 MiB LRU, flat or paged."
+ ]
+}

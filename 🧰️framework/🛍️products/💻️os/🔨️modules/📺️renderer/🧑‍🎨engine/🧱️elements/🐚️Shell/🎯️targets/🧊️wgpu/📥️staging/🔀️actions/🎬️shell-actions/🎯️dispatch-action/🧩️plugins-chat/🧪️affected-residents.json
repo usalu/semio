@@ -1,0 +1,113 @@
+[
+  {
+    "name": "unrelated resident unload",
+    "old": [
+      {
+        "id": "a",
+        "version": "1"
+      },
+      {
+        "id": "b",
+        "version": "1"
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "version": "1"
+      }
+    ],
+    "affected": [
+      "a"
+    ],
+    "allowed": true
+  },
+  {
+    "name": "selected resident unloaded",
+    "old": [
+      {
+        "id": "a",
+        "version": "1"
+      }
+    ],
+    "current": [],
+    "affected": [
+      "a"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "prerequisite changed",
+    "old": [
+      {
+        "id": "a",
+        "version": "1"
+      },
+      {
+        "id": "dep",
+        "version": "1"
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "version": "1"
+      },
+      {
+        "id": "dep",
+        "version": "2"
+      }
+    ],
+    "affected": [
+      "a",
+      "dep"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "selected previously absent appeared",
+    "old": [],
+    "current": [
+      {
+        "id": "a",
+        "version": "1"
+      }
+    ],
+    "affected": [
+      "a"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "unrelated insertion",
+    "old": [
+      {
+        "id": "a",
+        "version": "1"
+      }
+    ],
+    "current": [
+      {
+        "id": "a",
+        "version": "1"
+      },
+      {
+        "id": "b",
+        "version": "1"
+      }
+    ],
+    "affected": [
+      "a"
+    ],
+    "allowed": true
+  },
+  {
+    "name": "missing on both sides",
+    "old": [],
+    "current": [],
+    "affected": [
+      "a"
+    ],
+    "allowed": true
+  }
+]

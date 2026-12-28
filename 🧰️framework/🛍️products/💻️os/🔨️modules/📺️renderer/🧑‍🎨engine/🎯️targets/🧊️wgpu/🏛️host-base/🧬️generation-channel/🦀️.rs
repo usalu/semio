@@ -64,6 +64,23 @@ impl NativeGenerationOffer {
 }
 
 static DEFERRED_POLL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static CAPACITY_WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CapacityWait { schema: String, reason: String }
+
+fn is_capacity_wait(bytes: &[u8]) -> bool {
+    bytes.len() <= 512 && serde_json::from_slice::<CapacityWait>(bytes).is_ok_and(|wait| wait.schema == "semio.native.generation-wait/v1" && wait.reason == "retained-generations")
+}
+
+fn set_capacity_waiting(waiting: bool) {
+    if CAPACITY_WAITING.swap(waiting, std::sync::atomic::Ordering::AcqRel) != waiting { crate::wake_host(); }
+}
+
+/// ⏳️ Whether a newer generation waits for an older retained model group to retire.
+pub fn capacity_waiting() -> bool { healthy() && CAPACITY_WAITING.load(std::sync::atomic::Ordering::Acquire) }
+
 
 const PENDING: u8 = 0;
 const ACCEPTED: u8 = 1;
@@ -205,6 +222,7 @@ impl Broker {
         use std::sync::atomic::Ordering;
         if self.last_contact.lock().unwrap_or_else(std::sync::PoisonError::into_inner).elapsed() < std::time::Duration::from_secs(5) { return false; }
         self.healthy.store(false, Ordering::Release);
+        set_capacity_waiting(false);
         let slots = {
             let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             state.offer.take();
@@ -248,7 +266,9 @@ impl Broker {
             }
             let can_offer = { let state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner); state.offer.is_none() && !state.slots.iter().any(|slot| slot.phase.load(Ordering::Acquire) == PENDING) && state.slots.len() < 257 };
             if can_offer {
-                if let Ok((200, body)) = self.request("GET", "/v1/offer", 128 * 1024) {
+                match self.request("GET", "/v1/offer", 128 * 1024) {
+                    Ok((200, body)) => {
+                    set_capacity_waiting(false);
                     match NativeGenerationOffer::parse(&body).and_then(|offer| { offer.validate_native_paths()?; Ok(offer) }) {
                         Ok(offer) => {
                             let slot = std::sync::Arc::new(LeaseSlot { id: offer.offer_id.clone(), profile: offer.profile.clone(), modules: offer.modules.clone(), healthy: self.healthy.clone(), phase: std::sync::atomic::AtomicU8::new(PENDING), accept: std::sync::atomic::AtomicBool::new(false), released: std::sync::atomic::AtomicBool::new(false), waker: std::sync::Mutex::new(None) });
@@ -260,6 +280,10 @@ impl Broker {
                             if let Some(id) = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|value| value.get("offerId").and_then(|id| id.as_str()).filter(|id| lowercase_hex(id, 32)).map(str::to_owned)) { let _ = self.request("POST", &format!("/v1/reject/{id}"), 0); }
                         }
                     }
+                    }
+                    Ok((204, _)) => set_capacity_waiting(false),
+                    Ok((429, body)) if is_capacity_wait(&body) => set_capacity_waiting(true),
+                    _ => {}
                 }
             }
             if self.authority_expired() { return; }
@@ -307,6 +331,16 @@ pub fn return_offer(offer: HeldNativeOffer) -> Result<(), HeldNativeOffer> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn capacity_wait_matches_portable_cases() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../⌨️native-entrypoint/📦️modules/🎫️generation/🧪️tests/🔣️.json")).unwrap();
+        for case in fixture["wait"].as_array().unwrap() {
+            let bytes = serde_json::to_vec(&case["value"]).unwrap();
+            assert_eq!(super::is_capacity_wait(&bytes), case["accepted"].as_bool().unwrap());
+        }
+        assert!(!super::is_capacity_wait(&vec![b' '; 513]));
+    }
+
     #[test]
     fn offer_matches_portable_cases() {
         let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../⌨️native-entrypoint/📦️modules/🧪️tests/🔐️generation-channel/📜️offers.json")).unwrap();

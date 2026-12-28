@@ -72,11 +72,11 @@ test("a worker without the marker whose stages all succeeded recently becomes re
  expect(w.updates.some(update=>update.refreshing===true&&update.stage==="tools")).toBe(true);
 });
 
-test("a worker without the marker whose workspace never passed runs workspace before the stale tools and does not become ready",async()=>{
+test("a worker without the marker whose workspace never passed first renews the stale tools, whose current completion workspace needs, then runs workspace, and is not ready before",async()=>{
  const w=world(recorded(digestsOf({}),1_000_000-1000,["workspace"]),landingOn("tools"),false,1);
  await runReadyV1(w.ports,w.controller.signal);w.done();
- expect(w.store.calls[0]).toBe("workspace");expect(w.store.state.stages.workspace).toBeDefined();
- expect(w.store.readyAtRun[0]).toBe(false);
+ expect(w.store.calls.slice(0,2)).toEqual(["tools","workspace"]);expect(w.store.state.stages.workspace).toBeDefined();
+ expect(w.store.readyAtRun.slice(0,2)).toEqual([false,false]);
 });
 
 test("a worker whose recorded success is older than the maximum age keeps the old chain from the first stale stage",async()=>{

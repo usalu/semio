@@ -1,0 +1,84 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "command-opening"
+ ],
+ "complete": true,
+ "note": "PREVIEW ONLY, not in check-all-plans and not to be applied for the third build, whose core refuses instead of trapping (image-import-loan). It records what the preview clone does: no picture, and no file holding one, is sent to the program on any way in",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  | \"import-command-limit\"\n",
+   "replace": "  | \"import-command-limit\"\n  | \"picture-refused\"\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  \"import-command-limit\": {",
+   "replace": "  \"picture-refused\": { en: \"Pictures cannot be inserted in this preview.\", de: \"Bilder können in dieser Vorschau nicht eingefügt werden.\" },\n  \"import-command-limit\": {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "  const filter = accept || \".spk,.dsl,.ops,application/octet-stream\";\n",
+   "replace": "  const filter = accept || \".spk,.dsl,.ops,application/octet-stream\";\n  const refusePicture = (file: Readonly<{ name: string }>): void => core.documentTransferRef.current.notifyDocumentTransfer(\"picture-refused\", file.name, \"warning\");\n  if (filter.split(\",\").every((type) => type.startsWith(\"image/\") && type !== \"image/svg+xml\")) return refusePicture({ name: \"\" });\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    const files = preselectedFilesV1(effect) ?? await requestFileSelectionV1(filter, multiple);\n",
+   "replace": "    const files = await withoutPicturesV1(preselectedFilesV1(effect) ?? await requestFileSelectionV1(filter, multiple), refusePicture);\n    if (files.length === 0) return;\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple))",
+   "replace": "  const offered = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));\n  const selected = offered === undefined ? undefined : await withoutPicturesV1(offered, refusePicture)"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "import { preselectedFilesV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";\n",
+   "replace": "import { preselectedFilesV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";\nimport { withoutPicturesV1 } from \"../../../🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts\";\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "    if (text !== undefined && ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)) && isSvgMarkupV1(text)",
+   "replace": "    const refusePicture = () => showTransientNoticeRef.current(documentTransferNoticeTextV1(\"picture-refused\", \"\", uiLocaleRef.current), \"warning\", \"shell.documentTransfer.picture-refused\");\n    if (text !== undefined && carriesPictureV1(text)) {\n      refusePicture();\n      return applied();\n    }\n    if (text !== undefined && ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)) && isSvgMarkupV1(text)"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "      const routed = await routeMediaFilesV1(ports, files);\n",
+   "replace": "      const taken = await withoutPicturesV1(files, refusePicture);\n      if (taken.length === 0 && files.length > 0) return applied();\n      const routed = await routeMediaFilesV1(ports, taken);\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";",
+   "replace": "import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";\nimport { carriesPictureV1, withoutPicturesV1 } from \"../../../🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts\";"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "  placeDroppedFilesRef.current = (files, target, client) => {\n",
+   "replace": "  placeDroppedFilesRef.current = (dropped, target, client) => {\n    return withoutPicturesV1(dropped, (file) => notifyDocumentTransfer(\"picture-refused\", file.name, \"warning\")).then((files) => {\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "      for (const file of routed.unrouted) await (importDroppedFiles([file], target) ?? documentTransferRef.current.openNaturalFile(file));\n    })();\n  };\n",
+   "replace": "      for (const file of routed.unrouted) await (importDroppedFiles([file], target) ?? documentTransferRef.current.openNaturalFile(file));\n    })();\n    });\n  };\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, offerPastedMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, systemPasteArgsV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";",
+   "replace": "import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, offerPastedMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, systemPasteArgsV1 } from \"../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts\";\nimport { withoutPicturesV1 } from \"../../../🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts\";"
+  }
+ ]
+}

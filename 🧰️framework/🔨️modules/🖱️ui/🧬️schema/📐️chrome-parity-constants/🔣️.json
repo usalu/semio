@@ -58,10 +58,11 @@
     "sizes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["panelDefaultPx", "windowPaneDefaultPx", "paletteDialogMaxWidthRem", "timeTravelBandMaxWidthFraction", "folderBandMaxWidthFraction"],
+      "required": ["panelDefaultPx", "windowPaneDefaultPx", "windowPaneCompactBelowPx", "paletteDialogMaxWidthRem", "timeTravelBandMaxWidthFraction", "folderBandMaxWidthFraction"],
       "properties": {
         "panelDefaultPx": { "type": "number", "exclusiveMinimum": 0 },
         "windowPaneDefaultPx": { "type": "number", "exclusiveMinimum": 0 },
+        "windowPaneCompactBelowPx": { "type": "number", "exclusiveMinimum": 0 },
         "paletteDialogMaxWidthRem": { "type": "number", "exclusiveMinimum": 0 },
         "timeTravelBandMaxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "folderBandMaxWidthFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }

@@ -177,6 +177,7 @@ message ScaleSelection {
   repeated float pivot = 3;
   repeated float factor = 4;
   optional string topology = 5;
+  repeated float frame = 6;
 }
 
 message LowpolyVertexPosition {

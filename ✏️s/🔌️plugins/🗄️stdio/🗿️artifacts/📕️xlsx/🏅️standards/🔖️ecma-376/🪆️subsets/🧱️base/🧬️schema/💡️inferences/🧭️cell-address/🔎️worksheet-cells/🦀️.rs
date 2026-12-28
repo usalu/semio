@@ -1,6 +1,10 @@
 //! 🔎️ Retained document-order enumeration of physical worksheet cells.
 
-use super::{MaterializedRevisionView, XmlRevisionView, WorksheetAttributeCursor, WorksheetAxis, WorksheetCoordinateCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode, SPREADSHEETML_NAMESPACES};
+use crate::worksheet_attribute::WorksheetAttributeCursor;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{WorksheetAxis,WorksheetCoordinateCursor,WorksheetNamespaceCursor,WorksheetQualifiedNameCursor,SML_NS,SML_NS_STRICT};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::{MaterializedRevisionView,XmlRevisionView};
+use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+const SPREADSHEETML_NAMESPACES:[&str;2]=[SML_NS,SML_NS_STRICT];
 
 /// 📍️ The raw child path and logical position of a physical worksheet cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

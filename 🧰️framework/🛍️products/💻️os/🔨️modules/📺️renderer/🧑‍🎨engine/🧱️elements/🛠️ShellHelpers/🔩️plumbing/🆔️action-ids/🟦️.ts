@@ -1,5 +1,5 @@
 /** 🆔️ Shell plumbing, action ids: the note world-navigation and shell-command action ids, the framework-reserved action id set, the undeclared-action diagnostic, the note shell-command action builder, the shell and manifest label texts and the tutorial-recording exclusion set. */
-import { type ActionDescriptor, type LocalizedLabel, RECORD_TUTORIAL_ACTION_ID, SHELL_LOCALES, type ShellLocale, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, HOST_EVENT_ACTION_ID } from "@semio-tech/framework";
+import { windowAcceptsAppAction, type ActionDescriptor, type LocalizedLabel, RECORD_TUTORIAL_ACTION_ID, SHELL_LOCALES, type ShellLocale, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, HOST_EVENT_ACTION_ID } from "@semio-tech/framework";
 import { resolveTranslationLabel, uiI18n, type UiTranslationKey } from "@semio-tech/ui-react";
 import { resolveManifestLabel } from "../../🏷️labels/🟦️.tsx";
 
@@ -42,7 +42,7 @@ export const FRAMEWORK_RESERVED_ACTION_IDS: ReadonlySet<string> = new Set([
 
 /** 🪟️ The shape `undeclaredActionDiagnostic` reads a session app's window kinds through — the manifest's
  * own `WindowKindDefinition` structurally satisfies it, and nothing outside this codebase appears in it. */
-export type WindowKindActionDeclaration = { readonly id: string; readonly actions?: readonly { readonly id: string }[] };
+export type WindowKindActionDeclaration = { readonly id: string; readonly interactions?: readonly unknown[]; readonly actions?: readonly { readonly id: string }[] };
 
 /** 🚨️ One rejected action dispatch, fully described. `onAction` drops any action no window kind of the
  * target app declares (`WindowKindDefinition.actions`, populated by `.window_kind_actions()` /
@@ -69,8 +69,10 @@ export function undeclaredActionDiagnostic(
 ): UndeclaredActionDiagnostic | null {
   if (FRAMEWORK_RESERVED_ACTION_IDS.has(action)) return null;
   const owners = windowKinds.filter(kind => kind.actions?.some(entry => entry.id === action));
-  if (owners.length ? windowKindId == null || owners.some(kind => kind.id === windowKindId) : appActions.some(entry => entry.id === action)) return null;
-  const reason = owners.length ? `owned by ${owners.map(kind => kind.id).join(", ")}` : "no window kind declares it";
+  const target = windowKinds.find(kind => kind.id === windowKindId);
+  const shared = appActions.some(entry => entry.id === action);
+  if (owners.length ? windowKindId == null || owners.some(kind => kind === target) : shared && (windowKindId == null || (target && windowAcceptsAppAction(target, action)))) return null;
+  const reason = owners.length ? `owned by ${owners.map(kind => kind.id).join(", ")}` : shared ? "unavailable in this window" : "no window kind declares it";
   const windowKindIds = windowKinds.map((kind) => kind.id);
   const from = windowKindId ? ` dispatched from window kind "${windowKindId}"` : "";
   return {

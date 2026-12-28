@@ -842,22 +842,25 @@ async function registerTests6(vitest: Vitest, dependencies: Pick<typeof import("
       unsubscribe();
     });
 
-    it("normalizes extension install events per listener; an uninstall removes it, and an installed module the catalog lacks can be acquired", () => {
+    it("normalizes extension install events per listener; an uninstall falls back to the catalog module or removes what the catalog lacks", () => {
       const { watch, streams } = recordingWatch();
       const seenA: PluginSourceEvent[] = [];
       const seenB: PluginSourceEvent[] = [];
       const source = createExtensionSource(extensionCatalog, watch);
       const unsubscribeA = source.subscribe((event) => seenA.push(event));
       const unsubscribeB = source.subscribe((event) => seenB.push(event));
-      for (const stream of streams) {
-        stream.listener({ kind: "snapshot", extensions: [{ extensionId: "ext-alpha", installedAt: 3, moduleUrl: "/installed/alpha.js" }] });
-        stream.listener({ kind: "installed", extensionId: "ext-alpha", installedAt: 4, moduleUrl: "/installed/alpha.js" });
-        stream.listener({ kind: "uninstalled", extensionId: "ext-alpha" });
-      }
+      const epoch = "a".repeat(32);
+      for (const stream of streams) stream.listener({ kind: "snapshot", epoch, revision: 1, extensions: [{ extensionId: "ext-alpha", installedAt: 3, moduleUrl: "/installed/alpha.js", tags: [], dependencies: [] }] });
+      for (const stream of streams) stream.listener({ kind: "snapshot", epoch, revision: 2, extensions: [{ extensionId: "ext-alpha", installedAt: 4, moduleUrl: "/installed/alpha.js", tags: [], dependencies: [] }] });
+      for (const stream of streams) stream.listener({ kind: "snapshot", epoch, revision: 3, extensions: [] });
+      for (const stream of streams) stream.listener({ kind: "snapshot", epoch, revision: 4, extensions: [{ extensionId: "ext-beta", installedAt: 5, moduleUrl: "/installed/beta.js", tags: [], dependencies: [] }] });
+      for (const stream of streams) stream.listener({ kind: "snapshot", epoch, revision: 5, extensions: [] });
       const expected: PluginSourceEvent[] = [
         { kind: "snapshot", plugins: [{ pluginId: "ext-alpha", rebuiltAt: 3, moduleUrl: "/installed/alpha.js" }] },
         { kind: "built", pluginId: "ext-alpha", rebuiltAt: 4, moduleUrl: "/installed/alpha.js" },
-        { kind: "removed", pluginId: "ext-alpha" },
+        { kind: "built", pluginId: "ext-alpha", rebuiltAt: expect.any(Number), moduleUrl: "/extensions/ext-alpha.js" },
+        { kind: "built", pluginId: "ext-beta", rebuiltAt: 5, moduleUrl: "/installed/beta.js" },
+        { kind: "removed", pluginId: "ext-beta" },
       ];
       expect(seenA).toEqual(expected);
       expect(seenB).toEqual(expected);
@@ -868,6 +871,24 @@ async function registerTests6(vitest: Vitest, dependencies: Pick<typeof import("
       warn.mockRestore();
       unsubscribeA();
       unsubscribeB();
+    });
+  });
+
+  describe("extension snapshot metadata", () => {
+    it("lists an installed extension's tags and exact pins, as an independent validator admits them", async () => {
+      const { default: Ajv2020 } = await import("ajv/dist/2020");
+      const { default: schema } = await import("../../🔌️plugin-source/🧬️schema/📦️extension-snapshot.json");
+      const validate = new Ajv2020({ strict: true }).compile(schema);
+      const metadata = { tags: ["tools", "viewers"], dependencies: [{ pluginId: "alpha", version: "=1.0.0" }] };
+      const snapshot = { kind: "snapshot", epoch: "a".repeat(32), revision: 1, extensions: [{ extensionId: "ext-alpha", installedAt: 3, moduleUrl: "/installed/alpha.js", ...metadata }] };
+      expect(validate(snapshot)).toBe(true);
+      expect(validate({ ...snapshot, extensions: [{ ...snapshot.extensions[0], dependencies: [{ pluginId: "alpha", version: "^1.0.0" }] }] })).toBe(false);
+      const { watch, streams } = recordingWatch();
+      const source = createExtensionSource(extensionCatalog, watch);
+      const unsubscribe = source.subscribe(() => {});
+      streams[0]!.listener(snapshot);
+      expect(await source.list()).toEqual([expect.objectContaining({ pluginId: "ext-alpha", ...metadata })]);
+      unsubscribe();
     });
   });
 

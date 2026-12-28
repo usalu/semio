@@ -19,6 +19,9 @@ path = "../../🦀️.rs"
 testkit = ["semio-s-artifact-raster-raster-io-media-bridge/testkit"]
 
 [dependencies]
+semio-framework-pixels-layer-style-render = { workspace = true }
+semio-framework-pixels-layer-style = { workspace = true }
+semio-framework-pixels-colour = { workspace = true }
 semio-s-artifact-raster-raster-io-media-bridge = { workspace = true }
 semio-framework-io-base64 = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

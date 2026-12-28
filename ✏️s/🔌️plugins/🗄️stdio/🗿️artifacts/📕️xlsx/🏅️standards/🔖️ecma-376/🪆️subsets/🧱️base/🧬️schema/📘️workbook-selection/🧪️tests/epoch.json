@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "implicit",
+      "xml": "<workbook xmlns=\"{ns}\"><sheets/></workbook>",
+      "epoch": 1900
+    },
+    {
+      "id": "properties-absent-flag",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr/><sheets/></workbook>",
+      "epoch": 1900
+    },
+    {
+      "id": "true",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr date1904=\"true\"/><sheets/></workbook>",
+      "epoch": 1904
+    },
+    {
+      "id": "false",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr date1904=\"false\"/><sheets/></workbook>",
+      "epoch": 1900
+    },
+    {
+      "id": "one",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr date1904=\"1\"/><sheets/></workbook>",
+      "epoch": 1904
+    },
+    {
+      "id": "foreign",
+      "xml": "<workbook xmlns=\"{ns}\" xmlns:x=\"urn:x\"><x:workbookPr date1904=\"1\"/><workbookPr x:date1904=\"1\"/><sheets/></workbook>",
+      "epoch": 1900
+    },
+    {
+      "id": "bad",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr date1904=\"yes\"/><sheets/></workbook>",
+      "invalid": true
+    },
+    {
+      "id": "duplicate",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr/><workbookPr/><sheets/></workbook>",
+      "invalid": true
+    },
+    {
+      "id": "shadow",
+      "xml": "<workbook xmlns=\"{ns}\"><workbookPr xmlns=\"urn:x\" date1904=\"1\"/><sheets/></workbook>",
+      "epoch": 1900
+    }
+  ]
+}

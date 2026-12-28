@@ -1,0 +1,3 @@
+import assert from "node:assert/strict";
+import {PluginOperationSetV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/../🧵️backbone-worker/🔧️plugin-install-state/🔀️operations/🟦️.ts";
+const operations=new PluginOperationSetV1(),old=operations.tryClaim("a");assert(old?.current());assert.equal(operations.tryClaim("a"),null);operations.delete("a");operations.add("a");assert(!old.current());old.release();assert(operations.has("a"));operations.delete("a");const next=operations.tryClaim("a");assert(next?.current());operations.clear();assert(!next.current());operations.add("a");next.release();assert(operations.has("a"));console.log("PASS operation claims cannot release a replacement owner");

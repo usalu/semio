@@ -1,0 +1,110 @@
+[
+  {
+    "name": "accepts the loopback port and fixed-size capability",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": true
+  },
+  {
+    "name": "accepts the highest port",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 65535,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": true
+  },
+  {
+    "name": "rejects port zero",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 0,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a port outside the unsigned transport range",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 65536,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a fractional port",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809.5,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an untyped port",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": "6809",
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a caller-supplied host",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "host": "example.test"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a different protocol version",
+    "value": {
+      "schema": "semio.native.generation-channel/v2",
+      "port": 6809,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects a missing capability",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects an uppercase capability",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809,
+      "capability": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects trailing whitespace",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809,
+      "capability": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n"
+    },
+    "accepted": false
+  },
+  {
+    "name": "rejects undersized capability",
+    "value": {
+      "schema": "semio.native.generation-channel/v1",
+      "port": 6809,
+      "capability": "23456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    "accepted": false
+  }
+]

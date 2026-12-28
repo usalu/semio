@@ -3,7 +3,7 @@
   "emoji": "🌍️",
   "status": "open",
   "description": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
-  "summary": "Map and terrain are delivered again in ~/Documents/gis.semio-tech.com (engine of 26 Dec 11:04, uncommitted there). New: all window settings (layer order and visibility, style, colouring, display, quality) come back after a reload; the site works without a connection after one visit; engine 149 instead of 210 MB; 900 points open in 4.1 s; saved documents no longer get lost on slow machines (42 openings, 0 lost); no false \"last change was not made\"; terrain credits visible on phones. Framework faults fixed: window settings with ordered maps never finished loading and blocked the app; a phase starting late in a unit refused for good. Checked in Chrome, Firefox and Safari's engine. Tests: terrain editor 104 of 104 on the delivered sources; map editor laws 61, root 94, viewer 18, all passed, before the last loader change; document loading 16 of 16; map view 205. Small packages, features and panels last ran before the last framework changes. Red and not from this work: history decoder 2, window pair loader 2, 3D view 3. Not tested: real phones, the Safari app itself, WGPU. Details: shared/REPORT.md, course: shared/HANDOFF-2.md.",
+  "summary": "Last gaps worked off; the site itself did not change, so the delivered folder stays as it is. The Safari app 27.3.1 was tested with the new site/self-test.py: opening, Select All, lasting selection, dropped file, saving and reopening work in map and terrain. Both shell behaviours are intended, shown by the function's description and an independent calculation in the test. The red DocumentLibrary/catalog test belongs to unused code of another machine that calls functions which do not exist; reported as blocker g1-m07-952, not deleted because it is not under version control. Not tested: real phones, no simulator on this Mac.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-GIS",
   "interactions": [
     {
@@ -209,6 +209,237 @@
       "client": "claude-code",
       "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
       "prompt": "Fix the seven framework tests that still fail, test touch at phone size, rerun the map suite on the final loader, deliver again if sources change.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 20:55:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "GIS map and terrain extended and delivered as a static site into ~/Documents/gis.semio-tech.com (not committed; the user commits). New: geometry operations and holes, attribute selection, colouring with class legend, table, TopoJSON/KMZ/WKT/Shapefile, coordinate and place search, GeoTIFF/SRTM/XYZ/heightmap, ramp and roughen brushes, water level, readout, multi-point measuring. Fixed: brushes turning the camera, files dropped during opening lost, wrong document and stray copies after a reload, false import failures, silent long imports, Select All, building fill, resampling of square grids. Checks: acceptance script 24 of 24 from the Pages folder, offline in both apps, Safari engine, Rust terrain 254, map 552, renderer 129, manifest 30. Open: the gismap-mcp test does not compile since the MCP package was split; some shell tests other machines are changing are red; typecheck not clean (221). Details in shared/REPORT.md.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🌍️gis/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🗺️surface/🧭️geodetic-projection"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🛂️manifest/🧩️contribution/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️plugin-dependency/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🗺️map/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🙋️person-choice"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️program-retirement"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️gesture-keys"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 20:56:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Close the points left open on 27 December: type errors of the GIS site, red shell tests, the gismap-mcp test, Firefox, viewer mode and custom buffer distances; deliver again if sources change.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 00:20:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Map and terrain as a static site in ~/Documents/gis.semio-tech.com (Ueli commits and pushes; the folder is newer than commit \"5\"). Second round on the open failures: type errors 221 -\u003e 4 (only engines this site does not contain), MCP package compiles and passes, interface tests Vitest 711/711 and Bun 119 of 120 files, Rust terrain 139 and map with MCP 167 pass. Fixed on the way: terrain selection (was lost after 5 s, not marked, not announced; click and rectangle select now), map viewer opens on the content and keeps the editor's window settings, four palette commands that could only fail are hidden and guarded by a test, saving with the current shell (S_DATA_DIR=/@browser), requests to a server that does not exist, and several shell faults behind the type errors. Checked from the Pages folder: Chrome 32/32, Firefox, Safari engine, touch on a phone-sized screen, offline. Not tested: real phones, the Safari app itself. Red and left alone: DocumentLibrary/catalog, unused by the site and being rewritten by another machine. Report: shared/REPORT.md.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🗺️map/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️manifest/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️play-app-editor/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/💡️inference/🌉️mcp/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️imported-map/🦀️.rs"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🌍️gis/🧩️component/🔣️.json"
+        },
+        {
+          "path": "🌎️hub/🧩️compositions/🌍️gis/🧩️component/🛂️.descriptor.semio"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎛️marquee-and-gumball/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🧱️tile/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🗺️overlays/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🗺️overlays/🎯️picks/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🕹️selection/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view/🪟️window-configs/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🗄️document-originals/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧩️contributions/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/group-entries.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/candidate-dependencies.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧭️session/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 00:21:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Close the last gaps: the red document catalogue test, evidence for the two shell behaviours, the Safari app; deliver again if the site changes.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-28 00:25:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Last gaps worked off; the site itself did not change, so the delivered folder stays as it is. The Safari app 27.3.1 was tested with the new site/self-test.py: opening, Select All, lasting selection, dropped file, saving and reopening work in map and terrain. Both shell behaviours are intended, shown by the function's description and an independent calculation in the test. The red DocumentLibrary/catalog test belongs to unused code of another machine that calls functions which do not exist; reported as blocker g1-m07-952, not deleted because it is not under version control. Not tested: real phones, no simulator on this Mac.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/GIS-PLUGIN-PRODUCTION-READY/site/self-test.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/GIS-PLUGIN-PRODUCTION-READY/site/self-test.js"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/GIS-PLUGIN-PRODUCTION-READY/shared/REPORT.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 00:25:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Wide fault hunt on the delivered site (map, terrain, shell and robustness), fix what is confirmed, deliver again.",
       "llm": "opus-5-6",
       "effort": "medium"
     }

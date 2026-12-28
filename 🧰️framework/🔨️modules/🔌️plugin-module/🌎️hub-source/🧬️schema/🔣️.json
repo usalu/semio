@@ -3,6 +3,7 @@
   "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/registry/hub-source/component.json",
   "title": "Semio OS Hub Plugin Module Store",
   "$defs": {
+    "PluginModuleWorkerCapabilityV1": { "type": "string", "const": "semio.plugin-module-store-capability/v1" },
     "PluginModuleStoreV1": {
       "description": "The one persisted local-only store of hub-installed plugin modules: a Cache Storage cache whose entries are addressed under storeRoot, served to the page and its workers under serveRoute by the store's service worker.",
       "type": "object",

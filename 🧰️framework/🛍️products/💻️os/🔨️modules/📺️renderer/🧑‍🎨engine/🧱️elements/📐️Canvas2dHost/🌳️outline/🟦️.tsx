@@ -1,4 +1,5 @@
 /** 🌳️ The accessible selection outline of a scene as a multi-select listbox, with live announcements. */
+import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
 export type CanvasOutlineRowV1 = { readonly id: string; readonly label: string; readonly selected: boolean };
@@ -41,6 +42,18 @@ function validSelectionOutlineV1(outline: CanvasOutlineV1 | null | undefined): o
     && Number.isFinite(page.step)
     && [page.earlier, page.later].every((label) => label === undefined || (typeof label === "string" && label.length > 0))
     && Array.isArray(rows) && rows.every((row) => row && typeof row.id === "string" && typeof row.label === "string" && typeof row.selected === "boolean");
+}
+
+/** 🔎️ The outline the app declared on its meta layer, `null` when it carries none. */
+export function canvasOutlineV1(layersJson: string | undefined): CanvasOutlineV1 | null {
+  if (!layersJson) return null;
+  try {
+    const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly outline?: CanvasOutlineV1 }[];
+    const outline = records.find((record) => record.role === "meta" && record.outline)?.outline;
+    return outline && Array.isArray(outline.rows) ? outline : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 🗂️ The outline carried directly by a retained scene. */

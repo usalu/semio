@@ -15,6 +15,7 @@ fn retained_tree_action_rows_do_not_overpaint_their_labels() {
             label: Label::data(label),
             description: None,
             icon_id: None,
+            thumbnail: None,
             presence: UiPresence::default(),
             default_open: None,
             action: Some(action()),
@@ -158,7 +159,7 @@ fn golden_component_scene_known_gap() {
 
 #[test]
 fn golden_external_slot_known_gap() {
-    let node = UiNode::ExternalSlot(UiExternalSlotNode { plugin_id: "plug".into(), app_id: "app".into(), body_key: "body".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default(), menu: None });
+    let node = UiNode::ExternalSlot(UiExternalSlotNode { on_change: None, plugin_id: "plug".into(), app_id: "app".into(), body_key: "body".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default(), menu: None });
     let (instances, _, _) = retained_stats(&node);
     assert!(instances > 0, "ExternalSlot should paint its placeholder chrome plus its body_key label");
 }

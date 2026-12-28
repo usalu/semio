@@ -12,6 +12,14 @@
     "resolutions"
   ],
   "$defs": {
+    "PublicWorkspaceSourceExports": {
+      "const": [
+        {
+          "specifier": "@semio-tech/ui-react",
+          "manifest": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/package.json"
+        }
+      ]
+    },
     "VerifiedGenerationBudget": {"description": "Maximum retained first-observation file bytes across a verified promotion generation.", "const": {"maximumBytes": 536870912}},
     "GenerationDigestManifestPolicy": {
       "description": "Bounds the serialized authorizer source and compiler digest manifests emitted as Nx SDK generation metadata, independently of the individual file bytes in the source closure.",

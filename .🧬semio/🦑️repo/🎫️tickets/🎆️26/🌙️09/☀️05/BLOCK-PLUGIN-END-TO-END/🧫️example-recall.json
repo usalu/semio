@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "search": "",
+      "id": null,
+      "locked": false
+    },
+    {
+      "search": "?example=",
+      "id": null,
+      "locked": false
+    },
+    {
+      "search": "?example",
+      "id": null,
+      "locked": false
+    },
+    {
+      "search": "?example=nakagin-capsule",
+      "id": "nakagin-capsule",
+      "locked": true
+    },
+    {
+      "search": "?example=&example=nakagin-capsule",
+      "id": null,
+      "locked": false
+    },
+    {
+      "search": "?example=nakagin-capsule&example=",
+      "id": "nakagin-capsule",
+      "locked": true
+    },
+    {
+      "search": "?example=%C3%A4%2B+z",
+      "id": "ä+ z",
+      "locked": true
+    },
+    {
+      "search": "?other=1&example=%30",
+      "id": "0",
+      "locked": true
+    }
+  ]
+}

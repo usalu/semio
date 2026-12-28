@@ -558,6 +558,29 @@
       "headWaitedSeconds": 900,
       "released": 0,
       "stream": []
+    },
+    {
+      "name": "a grant that has not realized its reservation yet gives all of it back, so a short test file runs ahead and a long one waits",
+      "headWaitedSeconds": 35,
+      "availableMegabytes": 9000,
+      "grants": [
+        {
+          "reserved": 6000,
+          "observed": 1600,
+          "ageSeconds": 40,
+          "durationSeconds": 600
+        }
+      ],
+      "stream": [
+        {
+          "megabytes": 768,
+          "durationSeconds": 500
+        },
+        {
+          "megabytes": 768,
+          "durationSeconds": 60
+        }
+      ]
     }
   ]
 }

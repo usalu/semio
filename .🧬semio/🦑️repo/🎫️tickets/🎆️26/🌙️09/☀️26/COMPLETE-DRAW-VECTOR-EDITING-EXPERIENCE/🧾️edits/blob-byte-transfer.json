@@ -1,0 +1,189 @@
+{
+ "plan": "picture-transfer.md",
+ "owner": "Draw: picture transfer",
+ "after": [
+  "blob-reference-type"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "so that the hub holds every image an\n//! edit names, and what to ask so that this device holds every image another replica's edit names. Both walk the tile\n//! trees,",
+   "replace": "so that the hub holds every image and byte\n//! file an edit names, and what to ask so that this device holds what another replica's edit names. Both walk the blob\n//! trees,"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "BlobRequest, ImageReference, MutationEnvelope, StoredReference,",
+   "replace": "BlobRequest, ByteTreeKind, ByteTreeLink, ImageReference, MutationEnvelope, StoredReference, byte_link, byte_links,"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "/// ✍️ `references` as canonical lines: sorted, without repeats, as many lines as they need.\n",
+   "replace": "/// 🔗️ One blob a transfer brings and what it has to be: a blob of an image tree or of a byte tree.\n#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\npub enum StoredLink {\n    Image(TileLink),\n    Bytes(ByteTreeLink),\n}\n\nimpl From<TileLink> for StoredLink {\n    fn from(link: TileLink) -> Self {\n        Self::Image(link)\n    }\n}\n\nimpl StoredLink {\n    /// 🌲️ The link to the root of what `reference` names; `None` for an inadmissible file.\n    pub fn of(reference: StoredReference) -> Option<Self> {\n        match reference {\n            StoredReference::Image(image) => Some(Self::Image(image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root }))),\n            StoredReference::Bytes(file) => byte_link(&file).ok().map(Self::Bytes),\n        }\n    }\n\n    /// 🔏️ The address of the blob.\n    pub fn hash(&self) -> BlobAddress {\n        match self {\n            Self::Image(link) => link.hash,\n            Self::Bytes(link) => link.hash,\n        }\n    }\n\n    /// 🍃️ Whether the blob names no others.\n    pub fn leaf(&self) -> bool {\n        matches!(self, Self::Image(TileLink { kind: TileBlobKind::Tile { .. }, .. }) | Self::Bytes(ByteTreeLink { kind: ByteTreeKind::Chunk { .. }, .. }))\n    }\n\n    /// 🚶️ The blobs `bytes` names, `None` when they are not the blob this link asks for.\n    pub fn children(&self, bytes: &[u8]) -> Option<Vec<Self>> {\n        match self {\n            Self::Image(link) => blob_links(link, bytes).ok().map(|links| links.into_iter().map(Self::Image).collect()),\n            Self::Bytes(link) => byte_links(link, bytes).ok().map(|links| links.into_iter().map(Self::Bytes).collect()),\n        }\n    }\n}\n\n/// ✍️ `references` as canonical lines: sorted, without repeats, as many lines as they need.\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "/// 👁️ The images every line names, byte files left out; one line that is not canonical refuses them all.\npub fn parse_image_reference_lines(lines: &[String]) -> Result<Vec<ImageReference>, BlobTransferFault> {\n    lines.iter().try_fold(Vec::new(), |mut references, line| {\n        let stored = StoredReference::parse(line).ok_or(BlobTransferFault::Unreadable)?;\n        references.extend(stored.into_iter().filter_map(|reference| match reference {\n            StoredReference::Image(image) => Some(image),\n            StoredReference::Bytes(_) => None,\n        }));\n        Ok(references)\n    })\n}\n\n",
+   "replace": "/// 👁️ What every line names; one line that is not canonical refuses them all.\npub fn parse_reference_lines(lines: &[String]) -> Result<Vec<StoredReference>, BlobTransferFault> {\n    lines.iter().try_fold(Vec::new(), |mut references, line| {\n        references.extend(StoredReference::parse(line).ok_or(BlobTransferFault::Unreadable)?);\n        Ok(references)\n    })\n}\n\n/// 👁️ The images every line names, byte files left out.\npub fn parse_image_reference_lines(lines: &[String]) -> Result<Vec<ImageReference>, BlobTransferFault> {\n    Ok(parse_reference_lines(lines)?.into_iter().filter_map(|reference| match reference {\n        StoredReference::Image(image) => Some(image),\n        StoredReference::Bytes(_) => None,\n    }).collect())\n}\n\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "/// 🖼️ The roots of the images `envelopes` name; a line that cannot be read refuses them all.",
+   "replace": "/// 🌳️ The roots of the images and byte files `envelopes` name; a line that cannot be read refuses them all."
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "Result<Vec<TileLink>, BlobTransferFault> {\n    let mut links = Vec::new();",
+   "replace": "Result<Vec<StoredLink>, BlobTransferFault> {\n    let mut links = Vec::new();"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "        let references = envelope.image_references().ok_or(BlobTransferFault::Unreadable)?;\n        links.extend(references.into_iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })));\n",
+   "replace": "        for reference in envelope.stored_references().ok_or(BlobTransferFault::Unreadable)? {\n            links.push(StoredLink::of(reference).ok_or(BlobTransferFault::Unreadable)?);\n        }\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    walk: Vec<TileLink>,\n    seen: HashSet<TileLink>,",
+   "replace": "    walk: Vec<StoredLink>,\n    seen: HashSet<StoredLink>,"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {\n        let links: Vec<TileLink> = links.into_iter().collect();",
+   "replace": "    pub fn add(&mut self, links: impl IntoIterator<Item = impl Into<StoredLink>>) {\n        let links: Vec<StoredLink> = links.into_iter().map(Into::into).collect();"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "            let children = match link.kind {\n                TileBlobKind::Tile { .. } => Vec::new(),\n                _ => {\n                    let bytes = load(&link.hash).ok_or(BlobTransferFault::Missing(link.hash))?;\n                    blob_links(&link, &bytes).map_err(|_| BlobTransferFault::Malformed(link.hash))?\n                }\n            };\n            self.walk.pop();\n            if self.named.insert(link.hash) {\n                self.unasked.push_back(link.hash);\n            }",
+   "replace": "            let hash = link.hash();\n            let children = if link.leaf() {\n                Vec::new()\n            } else {\n                let bytes = load(&hash).ok_or(BlobTransferFault::Missing(hash))?;\n                link.children(&bytes).ok_or(BlobTransferFault::Malformed(hash))?\n            };\n            self.walk.pop();\n            if self.named.insert(hash) {\n                self.unasked.push_back(hash);\n            }"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    queue: VecDeque<(BlobAddress, Option<TileLink>)>,\n    seen: HashSet<(BlobAddress, Option<TileLink>)>,\n    flying: HashMap<BlobAddress, Vec<Option<TileLink>>>,",
+   "replace": "    queue: VecDeque<(BlobAddress, Option<StoredLink>)>,\n    seen: HashSet<(BlobAddress, Option<StoredLink>)>,\n    flying: HashMap<BlobAddress, Vec<Option<StoredLink>>>,"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    /// ➕️ Names images to hold.\n    pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {\n        for link in links {\n            self.push(link.hash, Some(link));",
+   "replace": "    /// ➕️ Names images and byte files to hold.\n    pub fn add(&mut self, links: impl IntoIterator<Item = impl Into<StoredLink>>) {\n        for link in links.into_iter().map(Into::into) {\n            self.push(link.hash(), Some(link));"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    fn push(&mut self, hash: BlobAddress, link: Option<TileLink>) {",
+   "replace": "    fn push(&mut self, hash: BlobAddress, link: Option<StoredLink>) {"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs",
+   "find": "    fn expand(&mut self, link: Option<TileLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {\n        if let Some(link) = link.or_else(|| root_link(hash, bytes)) {\n            for child in blob_links(&link, bytes).map_err(|_| BlobTransferFault::Malformed(hash))? {\n                self.push(child.hash, Some(child));",
+   "replace": "    fn expand(&mut self, link: Option<StoredLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {\n        if let Some(link) = link.or_else(|| root_link(hash, bytes).map(StoredLink::from)) {\n            for child in link.children(bytes).ok_or(BlobTransferFault::Malformed(hash))? {\n                self.push(child.hash(), Some(child));"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn two_clients_of_one_hub_converge_on_an_image() {",
+   "replace": "#[test]\nfn a_byte_file_reaches_the_hub_and_a_second_client() {\n    use semio_os_spr::ByteTreeWriter;\n    let expected = &fixture()[\"file\"];\n    let file: Vec<u8> = (0..expected[\"bytes\"].as_u64().unwrap()).map(|at| (at % 251) as u8).collect();\n    let (mut blobs, mut writer) = (Blobs::new(), ByteTreeWriter::default());\n    let mut keep = |hash, bytes| {\n        blobs.insert(hash, bytes);\n    };\n    writer.push(&file, &mut keep).unwrap();\n    let reference = writer.finish(&mut keep).unwrap();\n    assert_eq!(blobs.len() as u64, expected[\"blobs\"].as_u64().unwrap());\n    let link = StoredLink::of(StoredReference::Bytes(reference)).unwrap();\n    let (mut author, mut hub) = (BlobUpload::default(), Hub::default());\n    author.add([link]);\n    upload(&mut author, &mut hub, &blobs, None, None).unwrap();\n    assert_eq!(hub.held, blobs);\n    let (mut named, mut received) = (BlobFetch::default(), Blobs::new());\n    named.add([link]);\n    download(&mut named, &mut hub, &mut received, None, None).unwrap();\n    assert_eq!(received, blobs);\n}\n\n#[test]\nfn two_clients_of_one_hub_converge_on_an_image() {"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "\"blobs\": 17,\n  \"window\": 8,\n",
+   "replace": "\"blobs\": 17,\n  \"window\": 8,\n  \"file\": {\n    \"bytes\": 150000,\n    \"blobs\": 4\n  },\n"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs",
+   "find": "parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW",
+   "replace": "parse_image_reference_lines, parse_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, StoredLink, BLOB_UPLOAD_WINDOW"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs",
+   "find": "parse_image_reference_lines, BlobFetch, BlobTransferFault, ",
+   "replace": "parse_reference_lines, BlobFetch, BlobTransferFault, StoredLink, "
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs",
+   "find": "links.iter().any(|link| !self.held_roots.contains(&link.hash)))",
+   "replace": "links.iter().any(|link| !self.held_roots.contains(&link.hash())))"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs",
+   "find": "links.into_iter().filter(|link| !self.held_roots.contains(&link.hash)).collect(),",
+   "replace": "links.into_iter().filter(|link| !self.held_roots.contains(&link.hash())).collect(),"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs",
+   "find": "self.held_roots.extend(waiting.iter().map(|link| link.hash));",
+   "replace": "self.held_roots.extend(waiting.iter().map(|link| link.hash()));"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs",
+   "find": "            self.held_roots.remove(&link.hash);",
+   "replace": "            self.held_roots.remove(&link.hash());"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs",
+   "find": "use semio_framework_pixels_tiles::{blob_links, image_link, TileLink, TiledImageRef};\n",
+   "replace": ""
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs",
+   "find": "map(MutationEnvelope::image_references)",
+   "replace": "map(MutationEnvelope::stored_references)"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs",
+   "find": "        let roots: Vec<_> = self.unsecured_images.iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })).map(|link| (link.hash, link.kind)).collect();\n        let children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());",
+   "replace": "        let roots: Vec<_> = self.unsecured_images.iter().filter_map(|reference| StoredLink::of(*reference)).map(|link| (link.hash(), link)).collect();\n        let children = |_, link: StoredLink, bytes: &[u8]| link.children(bytes).map(|links| links.into_iter().map(|link| (link.hash(), link)).collect());"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+   "find": "pub(super) unsecured_images: Vec<semio_framework_replication_mutation::ImageReference>,",
+   "replace": "pub(super) unsecured_images: Vec<semio_os_spr::StoredReference>,"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+   "find": "semio_framework_pixels_tiles::TileBlobKind)>,",
+   "replace": "semio_os_store_sync::StoredLink)>,"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs",
+   "find": "pub use protocol::{BlobReference, ByteReference, ImageReference, StoredReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};\n",
+   "replace": "pub use protocol::{BlobReference, ByteReference, ImageReference, StoredReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};\npub use protocol::{byte_link, byte_links, ByteTreeKind, ByteTreeLink, ByteTreeWriter};\n"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs",
+   "find": "match parse_image_reference_lines(lines) {",
+   "replace": "match parse_reference_lines(lines) {"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "The browser engine is the transfer worker's own and moves byte files already; it imports 📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts (StoredLink, referenceLineRoots, storedChildren, storedLinkKey, isLeafLink), which this tree does not have. The Rust StoredLink here is meant as its twin."
+ ]
+}

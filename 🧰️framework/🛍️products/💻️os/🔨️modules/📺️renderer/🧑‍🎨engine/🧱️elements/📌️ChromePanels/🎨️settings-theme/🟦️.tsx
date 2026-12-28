@@ -1,6 +1,6 @@
 /** 🎨️ Settings chrome panel, Theme tab: the colour, spacing, geometry and number input rows, the contrast badge, the appearance groups and the theme settings tree. */
 import { useState, type ReactElement } from "../../⚛️react-port/🟦️.ts";
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type ThemeAppearanceName, type ThemePaletteGroup, type TreeDataItem, type TreePanelConfig, type UiTranslationKey, borderElementClass, cn, resolveThemeAppearancePalettes, SharedBorderRow } from "@semio-tech/ui-react";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type ThemeAppearanceName, type ThemePaletteGroup, type TreeDataItem, type TreePanelConfig, type UiTranslationKey, ColourPicker, cn, resolveThemeAppearancePalettes, SharedBorderRow } from "@semio-tech/ui-react";
 import { resolveThemeGeometry, themeCompactSpacingUi, themeGeometryMetricDescription, WCAG_AA_CONTRAST, themePaintContrastPairs, type Rgba8, type WcagContrastGrade } from "@semio-tech/ui-styling";
 import { shellLabel, shellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { SettingsHostApi } from "../⚙️settings-general/🟦️.tsx";
@@ -12,11 +12,11 @@ function rgba8ToHex(rgba: readonly [number, number, number, number]): string {
   return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
 }
 
-function themeColorInputRow(id: string, label: string, hex: string, onChange: (hex: string) => void): TreeDataItem {
+export function themeColorInputRow(id: string, label: string, hex: string, onChange: (hex: string) => void): TreeDataItem {
   return {
     id,
     label,
-    control: <SharedBorderRow className="shrink-0"><input id={id} type="color" data-shared-border-cell="" className={cn(borderElementClass, "h-small w-16 shrink-0 bg-transparent")} value={hex} onChange={(event) => onChange(event.target.value)} /></SharedBorderRow>,
+    control: <ColourPicker id={id} label={label} value={hex} onPick={onChange} />,
   };
 }
 
@@ -168,41 +168,34 @@ function buildThemeAppearanceGroupItems(host: SettingsHostApi, appearance: Theme
         id: rowId,
         label: paintKey,
         control: (
-          <div className="flex w-full flex-col gap-single">
-            <div className="flex w-full items-center gap-single">
-              <SharedBorderRow className="shrink-0">
-                <input
-                  type="color"
-                  data-shared-border-cell=""
-                  className={cn(borderElementClass, "h-small w-10 shrink-0 bg-transparent")}
-                  value={hex}
-                  aria-label={paintKey}
-                  aria-describedby={describedBy}
-                  aria-invalid={contrast?.warning ? true : undefined}
-                  onChange={(event) => host.setThemeAppearancePaint(appearance, group, paintKey, event.target.value, alpha)}
-                />
+          <SharedBorderRow orientation="vertical" className="w-full">
+            <SharedBorderRow framed={false} wrap>
+              <SharedBorderRow framed={false} className="flex-1" data-shared-border-cell="">
+                <ColourPicker id={rowId} sharedBorderCell className="flex-1" value={hex} label={paintKey} describedBy={describedBy}
+                  invalid={!!contrast?.warning} onPick={value => host.setThemeAppearancePaint(appearance, group, paintKey, value, alpha)} />
                 {themeAlphaInput(`${rowId}.alpha`, alpha, (nextAlpha) => host.setThemeAppearancePaint(appearance, group, paintKey, hex, nextAlpha))}
               </SharedBorderRow>
               {contrast ? (
                 <span
                   id={`${rowId}.contrast`}
+                  data-shared-border-cell=""
                   data-contrast-grade={contrast.grade}
                   data-contrast-ratio={contrast.ratio}
                   data-contrast-counterpart={contrast.counterpart}
-                  className={cn("shrink-0 text-xs tabular-nums", contrast.passesBodyText ? "text-muted-foreground" : "text-destructive")}
+                  className={cn("flex items-center px-single text-xs tabular-nums", contrast.passesBodyText ? "text-muted-foreground" : "text-destructive")}
                   title={`${shellLabel("ui.settings.theme.contrast.label")}: ${contrast.text}`}
                   aria-label={`${shellLabel("ui.settings.theme.contrast.label")}: ${contrast.text}`}
                 >
                   {contrast.text}
                 </span>
               ) : null}
-            </div>
+            </SharedBorderRow>
             {contrast?.warning ? (
-              <p id={`${rowId}.contrast-warning`} role="alert" data-contrast-warning="" className="text-xs text-destructive">
+              <p id={`${rowId}.contrast-warning`} role="alert" data-shared-border-cell="" data-contrast-warning="" className="text-xs text-destructive">
                 {contrast.warning}
               </p>
             ) : null}
-          </div>
+          </SharedBorderRow>
         ),
       } satisfies TreeDataItem;
     });

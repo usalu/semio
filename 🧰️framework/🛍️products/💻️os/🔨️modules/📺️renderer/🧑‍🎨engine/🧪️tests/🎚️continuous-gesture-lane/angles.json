@@ -1,0 +1,8 @@
+[
+  { "start": 90, "key": "ArrowRight", "end": 91 },
+  { "start": 359, "key": "ArrowUp", "end": 0 },
+  { "start": 0, "key": "ArrowLeft", "end": 359 },
+  { "start": 10, "key": "PageDown", "end": 0 },
+  { "start": 230, "key": "Home", "end": 0 },
+  { "start": 230, "key": "End", "end": 359 }
+]

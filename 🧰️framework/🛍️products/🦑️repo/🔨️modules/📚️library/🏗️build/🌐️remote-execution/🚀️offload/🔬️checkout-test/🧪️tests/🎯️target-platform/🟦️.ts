@@ -5,6 +5,7 @@ import {dirname,join} from "node:path";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
+import {OFFLOAD_POLICY_V1} from "../../../📐️policy/🟦️.ts";
 import {checkoutExecutionHostV1,checkoutExecutionPlatformIsV1,checkoutReadyPlatformV1} from "../../📐️policy/🟦️.ts";
 import {offloadCheckoutTestV1} from "../../🔌️client/🟦️.ts";
 import {runRemoteOperationV1} from "../../../🛰️remote-operation/🔌️client/🟦️.ts";
@@ -39,7 +40,8 @@ test("a named Windows action uses Windows properties and never a requester platf
  const controller=new AbortController();
  const ports={
   replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},
-   async peers(platform?:string,signal?:AbortSignal,origin?:string){observations.push({platform,signal,origin});return platform===target.platform&&origin===pinned?[pinned]:[];}},
+   async peers(platform?:string,signal?:AbortSignal,origin?:string){observations.push({platform,signal,origin});return platform===target.platform&&origin===pinned?[pinned]:[];},
+   async namedSetup({origin,platform}:{origin:string;platform?:string},signal?:AbortSignal){observations.push({platform,origin,signal});return{ready:platform===target.platform&&origin===pinned,detail:""};}},
   async openSession(){return {endpoint:"http://fixture",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};},
   async ship({platform}:Parameters<NonNullable<NonNullable<Parameters<typeof offloadCheckoutTestV1>[0]["ports"]>["ship"]>>[0]){
    observations.at(-1)!.properties=Object.fromEntries(platform.map(row=>[row.name,row.value]));
@@ -70,7 +72,7 @@ test("named dashboard argv uses the observed worker platform, and refuses missin
   const properties=[{name:"OSFamily",value:row.os!},{name:"Arch",value:row.arch!}];
   const ports={
    async fleetWorkers(){return {own:"requester",workers:[{origin:"decoy",properties:[{name:"OSFamily",value:"macos"},{name:"Arch",value:"arm64"}],concurrency:1,running:0,draining:false},{origin:"selected",properties,concurrency:1,running:0,draining:false}]};},
-   replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},async peers(platform?:string,_signal?:AbortSignal,origin?:string){observations.push({platform,origin});return origin==="selected"&&platform===row.platform?[origin]:[];}},
+   replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},async peers(platform?:string,_signal?:AbortSignal,origin?:string){observations.push({platform,origin});return origin==="selected"&&platform===row.platform?[origin]:[];},async namedSetup({origin,platform}:{origin:string;platform?:string}){observations.push({platform,origin});return{ready:origin==="selected"&&platform===row.platform,detail:""};}},
    async openSession(){return {endpoint:"http://fixture",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};},
    async ship({platform}:Parameters<NonNullable<NonNullable<Parameters<typeof offloadCheckoutTestV1>[0]["ports"]>["ship"]>>[0]){observations.at(-1)!.properties=Object.fromEntries(platform.map(item=>[item.name,item.value]));return {declined:"infrastructure" as const,detail:"fixture"};},
   };
@@ -122,8 +124,8 @@ test("a nonresponsive scheduler observation is bounded",async()=>{
  const parsed=remoteRunArgumentsV1(["run","--on=selected","test-file","--","fixture.test.ts"]);let offered=false;
  const ports={fleetWorkers:async()=>await new Promise<undefined>(()=>{}),replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},async peers(){offered=true;return ["selected"];}}};
  const start=performance.now(),result=await runRemoteOperationV1({root:cwd,memoRoot:cwd,environment:{},language:"en",budget:{seconds:1,memoryMegabytes:1},...parsed,ports});
- expect(result).toMatchObject({kind:"fault",fault:{code:"worker-observation-timeout"}});expect(offered).toBe(false);expect(performance.now()-start).toBeLessThan(4500);
-},6000);
+ expect(result).toMatchObject({kind:"fault",fault:{code:"worker-observation-timeout"}});expect(offered).toBe(false);expect(performance.now()-start).toBeLessThan(OFFLOAD_POLICY_V1.limits.fleetStatusMaximumMilliseconds+2000);
+},OFFLOAD_POLICY_V1.limits.fleetStatusMaximumMilliseconds+5000);
 
 
 test("SQLite independently classifies the neutral named placement fixtures",()=>{

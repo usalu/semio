@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "upstream": "#[macro_export]\nmacro_rules! say{($v:expr)=>{format!(\"value {} at {}\",$v,line!())}}\npub fn base()->u32{1}\n",
+  "generated": "pub const STEP:u32=1;\n",
+  "downstream": "include!(concat!(env!(\"OUT_DIR\"),\"/generated.rs\"));\npub fn told<T:std::fmt::Display>(v:T)->String{let _=up::base();let _=option_env!(\"SEMIO_PROBE\");up::say!(v)}\n",
+  "sameUnit": [
+    { "label": "another checkout, every source readable", "hideUpstream": false },
+    { "label": "another checkout without the source of the dependency, as in the input root of a worker", "hideUpstream": true },
+    { "label": "a unit cache reached through a link", "linkedCache": true },
+    { "label": "a unit cache inside the checkout, as on every machine", "insideCheckout": true }
+  ],
+  "otherUnit": [
+    { "label": "a changed source", "downstreamSuffix": "pub fn more(){}\n" },
+    { "label": "a changed dependency", "upstreamSuffix": "pub fn more()->u32{2}\n" },
+    { "label": "a changed output of the build script", "generatedSuffix": "pub const NEXT:u32=2;\n" },
+    { "label": "a feature", "arguments": ["--cfg", "feature=\"extra\""] },
+    { "label": "an environment value the source reads", "environment": { "SEMIO_PROBE": "2" } },
+    { "label": "another toolchain", "environment": { "SEMIO_UNIT_CACHE_TOOLCHAIN": "rustc 0.0.0-other\nhost: other\n" } }
+  ]
+}

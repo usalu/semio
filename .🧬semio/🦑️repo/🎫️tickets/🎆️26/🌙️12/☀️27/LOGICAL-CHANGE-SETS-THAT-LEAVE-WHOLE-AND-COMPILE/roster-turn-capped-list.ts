@@ -1,0 +1,16 @@
+import {readFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";import {join,dirname} from "node:path";import {tmpdir} from "node:os";
+const live="/Users/ueli/Documents/semio",stage="/private/tmp/claude-501/s/608961672452/scratchpad/ov",M="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",old=process.argv[3]==="live";
+const over=(p:string)=>!old&&existsSync(join(stage,p))?join(stage,p):join(live,p);
+Bun.plugin({name:"o",setup(b){b.onResolve({filter:/^\.\.?\//},a=>{const abs=join(dirname(a.importer),a.path),base=abs.startsWith(stage)?stage:abs.startsWith(live)?live:undefined;return base===undefined?undefined:{path:over(abs.slice(base.length+1))};});b.onResolve({filter:/^(?!node:|bun)[@a-z]/},a=>({path:Bun.resolveSync(a.path,join(live,M))}));}});
+const {guardTurnV1,guardStateV1}=await import(over(M+"/🧩️change-group/🛡️guard/🟦️.ts")) as any,{typescriptFactsV1:facts}=await import(over(M+"/🧩️missing-half/🔌️adapters/🟦️.ts")) as any;
+const {resolveReferenceV1}=await import(over(M+"/🧩️missing-half/🟦️.ts")) as any,{conflictedV1:held}=await import(over(M+"/🔁️replica/📣️conflicts/🔒️holds/🟦️.ts")) as any;
+const data=JSON.parse(readFileSync(process.argv[2]!,"utf8")),blob=(h:string)=>readFileSync(`/Users/Shared/semio-store/v1/blobs/${h.slice(0,2)}/${h}`,"utf8"),sha=new Map<string,string>(data.members.map((r:any)=>[r.path,r.sha])),short=(p:string)=>p.split("/").slice(-3).join("/");
+const pick=(end:string)=>data.members.find((r:any)=>r.path.endsWith(end)).path as string;
+for(const [importer,fresh] of [[pick("📥️installation/🟦️.ts"),data.unsent[0]],[pick("🧩️module-loader/🟦️.ts"),data.unsent[1]]])for(const apart of [true,false]){
+ const root=mkdtempSync(join(tmpdir(),"roster-")),done=new Set<string>(),textOf=(p:string)=>p===importer?blob(sha.get(p)!):existsSync(join(live,p))?readFileSync(join(live,p),"utf8"):undefined;
+ const put=(p:string,t:string)=>{mkdirSync(dirname(join(root,p)),{recursive:true});writeFileSync(join(root,p),t);};
+ const bring=(p:string,depth:number)=>{if(done.has(p)||p===fresh&&depth>0)return;done.add(p);const t=textOf(p);if(t===undefined)return;put(p,t);if(depth<4&&/\.tsx?$/.test(p))for(const row of [...facts.imports(p,t),...facts.exports(p,t).stars.map((s:string)=>({specifier:s}))])if(row.specifier.startsWith(".")){const base=resolveReferenceV1(p,row.specifier);for(const form of [base,base+".ts",base+".tsx"])if(form&&existsSync(join(live,form))&&/\.[a-z]+$/.test(form)){bring(form,depth+1);break;}}};
+ bring(importer,0);const state=guardStateV1(),at=(ms:number)=>({now:()=>ms,holds:true}),all:any[]=[],turn=(paths:string[],ms:number)=>all.push(...guardTurnV1(root,state,paths,facts,at(ms)));
+ const unsent=()=>put(".cache/f/held-puts.json",JSON.stringify({version:1,count:108,paths:["✏️s/1.json","✏️s/2.json","✏️s/3.json","✏️s/4.json","✏️s/5.json"]}));
+ put(fresh,textOf(fresh)!);if(apart){turn([fresh],1000);turn([],6000);unsent();turn([importer],400000);turn([],405000);}else{turn([fresh,importer],1000);unsent();turn([],6000);turn([],12000);}
+ console.log(short(importer),"|",apart?"new file first, importer minutes later":"both saved together","| files",done.size,"|",held(root,importer)?"HELD":"LEAVES","|",all.map(n=>n.event+" lacks "+n.missing.map(short).join(",")).join("; ")||"no notice");rmSync(root,{recursive:true,force:true});}

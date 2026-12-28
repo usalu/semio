@@ -38,7 +38,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyGroup, LowpolyObject, LowpolyObjectPatch, LowpolyPaintLayer, LowpolySnapshot};
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyGroup, LowpolyObject, LowpolyObjectPatch, LowpolyPaintLayer, LowpolySnapshot, LowpolyTransform};
 use framework_schema::ArtifactSchema;
 use protocol::{MutationDiff, Patchable};
 
@@ -655,15 +655,54 @@ mod tests;
 
 //#region 🧲️SelectionMotion
 /// 🧲️ What one relative selection leaf (`move-selection`, `rotate-selection`, `scale-selection`) does to the vertices it
-/// names on one object's persisted mesh: an offset, a turn by `angle` radians about `axis` through `pivot`, or per-axis
-/// `factor`s about `pivot` — the parameters the gesture stated, never the geometry it left behind, so the leaf replays
+/// names on one object's persisted mesh. Offsets and pivots are in mesh coordinates. Rotation axes and scale factors use
+/// document coordinates so a placed object follows the visible gumball axes. The leaf carries the motion, so it replays
 /// onto whatever mesh the object holds by then (design `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/📋️design.md` §5, §17.6).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LowpolySelectionMotion {
     Offset([f32; 3]),
     Turn { pivot: [f32; 3], axis: [f32; 3], angle: f32 },
-    Stretch { pivot: [f32; 3], factor: [f32; 3] },
+    Stretch { pivot: [f32; 3], factor: [f32; 3], frame: [f32; 4] },
 }
+/// 📐️ A scale in its captured document-space quaternion frame, or its inverse for normal transport.
+pub fn lowpoly_oriented_scale_linear(factor: [f32; 3], frame: [f32; 4], inverse: bool) -> Option<[[f64; 3]; 3]> {
+    if factor.iter().any(|value| !value.is_finite() || *value <= 0.0) || frame.iter().any(|value| !value.is_finite()) { return None; }
+    let length = frame.iter().map(|value| f64::from(*value)).fold(0.0_f64, f64::hypot);
+    if length == 0.0 || !length.is_finite() { return None; }
+    let [x, y, z, w] = frame.map(|value| f64::from(value) / length);
+    let rotation = [
+        [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+        [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+        [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)],
+    ];
+    let scale = factor.map(|value| if inverse { 1.0 / f64::from(value) } else { f64::from(value) });
+    Some(std::array::from_fn(|row| std::array::from_fn(|column| (0..3).map(|axis| rotation[row][axis] * scale[axis] * rotation[column][axis]).sum())))
+}
+
+#[cfg(test)]
+mod oriented_scale_tests {
+    use super::lowpoly_oriented_scale_linear;
+
+    #[test]
+    fn framed_scale_and_inverse_match_the_neutral_fixture() {
+        let fixture = semio_framework_pack_json::parse(include_str!("../🧬️mutations/🔍️scale-selection/🧪️tests/🎯️oriented-frame.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for case in fixture.get("cases").unwrap().as_array().unwrap().iter().filter(|case| case.get("expected").is_some()) {
+            let vector = |name: &str| std::array::from_fn::<f32, 3, _>(|axis| case.get(name).unwrap().as_array().unwrap()[axis].as_f64().unwrap() as f32);
+            let frame = std::array::from_fn(|axis| case.get("frame").unwrap().as_array().unwrap()[axis].as_f64().unwrap() as f32);
+            let point = vector("point");
+            let expected = vector("expected");
+            let matrix = lowpoly_oriented_scale_linear(vector("factor"), frame, false).unwrap();
+            let inverse = lowpoly_oriented_scale_linear(vector("factor"), frame, true).unwrap();
+            let moved: [f64; 3] = std::array::from_fn(|row| (0..3).map(|column| matrix[row][column] * f64::from(point[column])).sum());
+            for axis in 0..3 {
+                assert!((moved[axis] - f64::from(expected[axis])).abs() < 1e-6);
+                assert!(((0..3).map(|column| inverse[axis][column] * moved[column]).sum::<f64>() - f64::from(point[axis])).abs() < 1e-6);
+            }
+        }
+        assert!(lowpoly_oriented_scale_linear([1.0; 3], [0.0; 4], false).is_none());
+    }
+}
+
 impl LowpolySelectionMotion {
     /// 🫥️ Whether the motion leaves every vertex where it is: no offset, no angle, unit factors.
     pub fn is_identity(&self) -> bool {
@@ -680,33 +719,8 @@ impl LowpolySelectionMotion {
         match self {
             Self::Offset(offset) => offset.iter().any(|value| !value.is_finite()),
             Self::Turn { pivot, axis, angle } => axis.iter().chain(pivot.iter()).any(|value| !value.is_finite()) || !angle.is_finite() || axis.iter().map(|value| f64::from(*value)).fold(0.0_f64, f64::hypot) == 0.0,
-            Self::Stretch { pivot, factor } => factor.iter().chain(pivot.iter()).any(|value| !value.is_finite()) || factor.contains(&0.0),
+            Self::Stretch { pivot, factor, frame } => pivot.iter().any(|value| !value.is_finite()) || lowpoly_oriented_scale_linear(*factor, *frame, false).is_none(),
         }
-    }
-
-    /// 📍️ Where `point` ends up under this motion, computed in `f64` and narrowed to `f32` exactly as the mesh kernel does; `None`
-    /// when the result is not finite.
-    pub fn position_of(&self, point: [f32; 3]) -> Option<[f32; 3]> {
-        let point = point.map(f64::from);
-        let moved: [f64; 3] = match *self {
-            Self::Offset(offset) => std::array::from_fn(|axis| point[axis] + f64::from(offset[axis])),
-            Self::Turn { pivot, axis, angle } => {
-                let axis = axis.map(f64::from);
-                let length = axis[0].hypot(axis[1]).hypot(axis[2]);
-                let [x, y, z] = axis.map(|value| value / length);
-                let pivot = pivot.map(f64::from);
-                let (c, s) = (f64::from(angle).cos(), f64::from(angle).sin());
-                let t = 1.0 - c;
-                let [px, py, pz] = std::array::from_fn::<_, 3, _>(|axis| point[axis] - pivot[axis]);
-                let rx = (t * x * x + c) * px + (t * x * y - s * z) * py + (t * x * z + s * y) * pz;
-                let ry = (t * x * y + s * z) * px + (t * y * y + c) * py + (t * y * z - s * x) * pz;
-                let rz = (t * x * z - s * y) * px + (t * y * z + s * x) * py + (t * z * z + c) * pz;
-                [pivot[0] + rx, pivot[1] + ry, pivot[2] + rz]
-            }
-            Self::Stretch { pivot, factor } => std::array::from_fn(|axis| f64::from(pivot[axis]) + (point[axis] - f64::from(pivot[axis])) * f64::from(factor[axis])),
-        };
-        let narrowed = moved.map(|value| value as f32);
-        narrowed.iter().all(|value| value.is_finite()).then_some(narrowed)
     }
 
     /// 🏷️ The history label of moving `vertices` (the whole object when 0): "Move 2 vertices by (0.5, 0, 0)" /
@@ -733,31 +747,37 @@ impl LowpolySelectionMotion {
     }
 }
 impl LowpolySelectionMotion {
-    /// 🧭️ The matrix the mesh kernel's `map_vertices` applies to the Normal-semantic attribute channels of the selected vertices:
-    /// the rotation for a turn, the inverse scale for a stretch; `None` for an offset, which leaves normals alone.
-    fn normal_matrix(&self) -> Option<[[f64; 3]; 3]> {
-        match *self {
-            Self::Offset(_) => None,
+    /// 📐️ Converts the linear motion, or its inverse for normal transport, into the current mesh frame.
+    fn local_linear(&self, transform: &LowpolyTransform, inverse: bool) -> Option<[[f64; 3]; 3]> {
+        let linear = match *self {
+            Self::Offset(_) => return None,
             Self::Turn { axis, angle, .. } => {
-                let axis = axis.map(f64::from);
-                let length = axis[0].hypot(axis[1]).hypot(axis[2]);
-                let [x, y, z] = axis.map(|value| value / length);
-                let (c, s) = (f64::from(angle).cos(), f64::from(angle).sin());
+                let [x, y, z] = axis.map(f64::from);
+                let length = x.hypot(y).hypot(z);
+                let [x, y, z] = [x / length, y / length, z / length];
+                let angle = f64::from(if inverse { -angle } else { angle });
+                let (s, c) = angle.sin_cos();
                 let t = 1.0 - c;
-                Some([[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]])
+                [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]]
             }
-            Self::Stretch { factor, .. } => Some([[1.0 / f64::from(factor[0]), 0.0, 0.0], [0.0, 1.0 / f64::from(factor[1]), 0.0], [0.0, 0.0, 1.0 / f64::from(factor[2])]]),
-        }
+            Self::Stretch { factor, frame, .. } => lowpoly_oriented_scale_linear(factor, frame, inverse)?,
+        };
+        transform.mesh_placement().document_linear_in_mesh(linear)
     }
 }
 /// 🧭️ The Normal-semantic attribute channels a relative selection motion rewrites, as whole absolute channels: every sample of every
 /// Normal channel whose vertex is among `selected` is multiplied by the motion's normal matrix and normalised, the others stay —
-/// exactly the mesh kernel's `map_vertices` (`🧰️framework/🔨️modules/🧊️3d/🥽️mesh`), read from the BASE state and the motion alone.
+/// the result of transporting normals through the document motion in the current mesh frame.
 /// Only the channels whose content actually changes are returned; `None` when the motion degenerates a channel.
-pub fn lowpoly_selection_normal_channels(state: &semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState, selected: &[u32], motion: &LowpolySelectionMotion) -> Option<Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute>> {
-    let Some(matrix) = motion.normal_matrix() else {
+pub fn lowpoly_selection_normal_channels(state: &semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState, selected: &[u32], motion: &LowpolySelectionMotion, transform: &LowpolyTransform) -> Option<Vec<semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttribute>> {
+    if matches!(motion, LowpolySelectionMotion::Offset(_)) || motion.is_identity() {
         return Some(Vec::new());
-    };
+    }
+    if motion.is_degenerate() {
+        return None;
+    }
+    let inverse = motion.local_linear(transform, true)?;
+    let matrix = [0, 1, 2].map(|row| [0, 1, 2].map(|column| inverse[column][row]));;
     let ids: std::collections::BTreeSet<usize> = selected.iter().map(|id| *id as usize).collect();
     let mut channels = Vec::new();
     for attribute in state.attributes.iter().filter(|attribute| attribute.semantic == semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshAttributeSemantic::Normal) {
@@ -806,15 +826,29 @@ pub fn lowpoly_selection_vertex_violation(vertex_ids: &[u32]) -> Option<String> 
     vertex_ids.iter().find(|id| !seen.insert(**id)).map(|twice| format!("Vertex {twice} is named more than once."))
 }
 /// 📍️ The `(vertex, new position, base position)` rows of every vertex among `present` (ascending, each once) the invariant-clean
-/// `motion` actually moves, computed from the BASE vertex positions and the motion alone; `None` when the motion degenerates the mesh.
-pub fn lowpoly_selection_moves(state: &semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState, present: &[u32], motion: &LowpolySelectionMotion) -> Option<Vec<(u32, [f32; 3], [f32; 3])>> {
+/// `motion` actually moves, using the base vertex positions and placement. Returns `None` when the motion degenerates the mesh.
+pub fn lowpoly_selection_moves(state: &semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState, present: &[u32], motion: &LowpolySelectionMotion, transform: &LowpolyTransform) -> Option<Vec<(u32, [f32; 3], [f32; 3])>> {
     if motion.is_degenerate() {
         return None;
     }
+    if motion.is_identity() {
+        return Some(Vec::new());
+    }
+    let (pivot, matrix, offset) = match *motion {
+        LowpolySelectionMotion::Offset(offset) => ([0.0; 3], None, offset.map(f64::from)),
+        LowpolySelectionMotion::Turn { pivot, .. } | LowpolySelectionMotion::Stretch { pivot, .. } => (pivot.map(f64::from), Some(motion.local_linear(transform, false)?), [0.0; 3]),
+    };
     let sorted: std::collections::BTreeSet<u32> = present.iter().copied().collect();
     let rows = sorted.into_iter().map(|id| {
         let base = state.vertices[id as usize].position;
-        motion.position_of(base).map(|position| (id, position, base))
+        let point = base.map(f64::from);
+        let position: [f32; 3] = if let Some(matrix) = matrix {
+            let from_pivot: [f64; 3] = std::array::from_fn(|axis| point[axis] - pivot[axis]);
+            std::array::from_fn(|axis| (pivot[axis] + (0..3).map(|k| matrix[axis][k] * from_pivot[k]).sum::<f64>()) as f32)
+        } else {
+            std::array::from_fn(|axis| (point[axis] + offset[axis]) as f32)
+        };
+        position.iter().all(|coordinate| coordinate.is_finite()).then_some((id, position, base))
     });
     Some(rows.collect::<Option<Vec<_>>>()?.into_iter().filter(|(_, position, base)| position.map(f32::to_bits) != base.map(f32::to_bits)).collect())
 }
@@ -831,8 +865,8 @@ pub fn lowpoly_drifted_target(target_id: &str, reason: String) -> protocol::Muta
 }
 
 /// 🔺️ The sparse diff of applying an invariant-clean `motion` to `vertex_ids` (every vertex when empty) of `object_id`'s
-/// persisted mesh: one absolute position row per vertex the motion actually moves, computed from the BASE vertex positions and
-/// the motion alone — no mesh is cloned or edited, and the mesh handle is re-derived by the central applier. Each leaf's diff
+/// persisted mesh: one absolute position row per vertex the motion actually moves, computed from the base positions and placement.
+/// The central applier re-derives the mesh handle. Each leaf's diff
 /// refuses its own payload invariant first; here Fatal `invariant` is a motion that degenerates the mesh, Warning `no-op` (see [`lowpoly_vanished_target`])
 /// an absent object, mesh or every named vertex, Warning `precondition-drifted` (see [`lowpoly_drifted_target`]) a mesh whose `topology`
 /// is no longer the one the vertex indices were read from, Warning `partial` the named vertices it skips and Warning `no-op` a motion that
@@ -858,10 +892,10 @@ pub fn lowpoly_selection_motion_diff(base: &LowpolySnapshot, object_id: &str, ve
         return protocol::MutationOutcome::new(LowpolyDiff::default()).absorb_messages(partial.into_iter().chain([no_op()]));
     }
     let degenerate = || protocol::MutationOutcome::fatal("mutation.invariant", format!("The motion degenerates the mesh of object \"{object_id}\"."), [object_id.to_string()]);
-    let Some(moved) = lowpoly_selection_moves(state, &present, motion) else {
+    let Some(moved) = lowpoly_selection_moves(state, &present, motion, &object.transform) else {
         return degenerate();
     };
-    let Some(channels) = lowpoly_selection_normal_channels(state, &present, motion) else {
+    let Some(channels) = lowpoly_selection_normal_channels(state, &present, motion, &object.transform) else {
         return degenerate();
     };
     let rows: Vec<LowpolyVertexPosition> = moved.into_iter().map(|(vertex, position, _)| LowpolyVertexPosition { vertex, position }).collect();

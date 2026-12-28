@@ -1,0 +1,60 @@
+{
+ "plan": "press-waits-and-asks-again",
+ "owner": "a063",
+ "after": [
+  "press-waits-and-asks-again-law"
+ ],
+ "complete": true,
+ "note": "One wait for every hit test (press, eyedropper, hover, double click, text click): hover 250 ms, press 10 s then drawing.gesture.press-unanswered; a press whose scene moved on is asked again, at most three times, as a click at the same point. Never compiled. The press sent again falls away without effect when a press, Escape or another gesture command came meanwhile, or the tool or the selection changed.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "    /// ⏳️ When the pending hover began to wait for the scene, and the steps it has waited.\n    hover_waits: (Option<u64>, u32),\n}\n\n/// ⏳️ How long a hover waits for the scene before it completes without an answer: the commands behind it run one at a time and never wait for a hover.\nconst HOVER_PATIENCE_MS: u64 = 250;\n/// 🪢️ The most steps a hover waits where no clock answers.\nconst HOVER_PATIENCE_STEPS: u32 = 4_096;\n\n",
+   "replace": "    /// ⏳️ The session whose hit test waits for its scene, when it began to wait and the steps it has waited.\n    waiting: Option<(FixedOperationKey, Option<u64>, u32)>,\n    /// 🔁️ The press that asked to be sent again: which asking, with which tool and over which selection.\n    asking: Option<(u64, String, Vec<String>)>,\n}\n\n/// ⏳️ How long a hit test waits for the scene of its revision. The commands behind it run one at a time, so a hover, which the next move repeats, gives up\n/// almost at once; a press is an intention and waits far longer than any scene takes to prepare, yet ends well before the host gives its command up (30 s).\nconst HOVER_PATIENCE_MS: u64 = 250;\nconst PRESS_PATIENCE_MS: u64 = 10_000;\n/// 🪢️ The most steps a hit test waits where no clock answers.\nconst PATIENCE_STEPS: u32 = 1 << 20;\n/// 🔁️ How often a press asks again after the document changed under its hit test.\nconst PRESS_ASKS_AGAIN: u64 = 3;\n\n"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "shared_at: 0, close_begun: false, hover_waits: (None, 0) }",
+   "replace": "shared_at: 0, close_begun: false, waiting: None, asking: None }"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "                self.hover_waits = (semio_framework_job::default_now_ms(), 0);\n",
+   "replace": ""
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            let Some(complete)=admitted else{if query.hover{self.hover_waits.1+=1;let late=self.hover_waits.0.zip(semio_framework_job::default_now_ms()).is_some_and(|(since,now)|now.saturating_sub(since)>=HOVER_PATIENCE_MS);if late||self.hover_waits.1>HOVER_PATIENCE_STEPS{let window_transient=session.window_transient.clone();self.abandon(live_key);return Ok(Some((Emit::default(),window_transient)))}}return Ok(None)};\n",
+   "replace": "            let Some(complete)=admitted else{\n                let patience=if query.hover{HOVER_PATIENCE_MS}else{PRESS_PATIENCE_MS};\n                let now=semio_framework_job::default_now_ms();\n                let(since,steps)=match self.waiting{Some((key,since,steps))if key==live_key=>(since,steps.saturating_add(1)),_=>(now,1)};\n                self.waiting=Some((live_key,since,steps));\n                if since.zip(now).is_some_and(|(since,now)|now.saturating_sub(since)>=patience)||steps>PATIENCE_STEPS{\n                    let(hover,window_transient)=(query.hover,session.window_transient.clone());\n                    self.waiting=None;self.abandon(live_key);\n                    return if hover{Ok(Some((Emit::default(),window_transient)))}else{Err(Fault::new(FaultOrigin::App,FaultCode::new(\"drawing.gesture.press-unanswered\"),\"the Drawing scene of the pressed revision did not become ready\"))};\n                }\n                return Ok(None)\n            };\n            self.waiting=None;\n"
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{let (quiet,window_transient)=(gone&&query.hover,session.window_transient.clone());self.abandon(live_key);return if quiet{Ok(Some((Emit::default(),window_transient)))}else{Err(fault)}}};\n",
+   "replace": "            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{\n                let(hover,window_transient)=(query.hover,session.window_transient.clone());\n                self.waiting=None;self.abandon(live_key);\n                if !gone{return Err(fault)}\n                if hover{return Ok(Some((Emit::default(),window_transient)))}\n                let DrawingCommand::CanvasPointerDown(press)=command else{return Err(fault)};\n                let asked=press.checkpoint_pending_work.unwrap_or(0);\n                if press.generation.is_some()||asked>=PRESS_ASKS_AGAIN{return Err(fault)}\n                let mut emit=Emit::default();\n                self.asking=Some((asked+1,active_utility_id.to_string(),selected.to_vec()));\n                emit.effects.push(canvas_pointer_down::ask_again(press,asked+1));\n                return Ok(Some((emit,window_transient)))\n            }};\n"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "            let window_transient = session.window_transient.clone();\n            if session.tool.at_rest() && session.trace_pointer.is_none() && !session.pen_hovering() {",
+   "replace": "            if matches!(command,DrawingCommand::CanvasPointerDown(press)if press.generation.is_none()&&press.checkpoint_pending_work.is_some())&&query.text_at.is_none(){let _=session.cancel();}\n            let window_transient = session.window_transient.clone();\n            if session.tool.at_rest() && session.trace_pointer.is_none() && !session.pen_hovering() {"
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🧵️trace-pointer-job/🦀️.rs",
+   "find": "fn dispatch_pointer_down(payload: &CanvasPointerDown) -> Effect {",
+   "replace": "/// 🔁️ The same press again, as its own operation on the revision the document has now; `asked` counts the askings.\npub fn ask_again(press: &CanvasPointerDown, asked: u64) -> Effect {\n    dispatch_pointer_down(&CanvasPointerDown { checkpoint_pending_work: Some(asked), ..press.clone() })\n}\n\nfn dispatch_pointer_down(payload: &CanvasPointerDown) -> Effect {"
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖐️gesture-owners/🦀️.rs",
+   "find": "        let mut moved = false;\n        if let Some((active, observed_revision)) = self.active {\n",
+   "replace": "        let selected = original.interaction_state.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or(&[]);\n        match command {\n            DrawingCommand::CanvasPointerDown(press) if press.generation.is_none() && press.checkpoint_pending_work.is_some() => {\n                let wanted = self.asking.take().is_some_and(|(asked, utility, ids)| Some(asked) == press.checkpoint_pending_work && utility == active_utility_id && ids.as_slice() == selected);\n                if !wanted {\n                    return Ok(Some((Emit::default(), canvas_window::transient::from_snapshot(original.context.window_transient.as_ref()))));\n                }\n            }\n            DrawingCommand::CanvasPointerMove(_) | DrawingCommand::CanvasPointerUp(_) => {}\n            _ => self.asking = None,\n        }\n        let mut moved = false;\n        if let Some((active, observed_revision)) = self.active {\n"
+  }
+ ]
+}

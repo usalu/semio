@@ -1,0 +1,8 @@
+{
+  "case": "opaque-codec-fixture-not-a-brep-pack",
+  "representationId": "representation-7",
+  "source": {"schema":"s.stdio.semio@v1/brep","sourceId":"cad-source-revision-2","unit":"mm","frame":"right-handed-z-up","packBase64":"AAECf4D/"},
+  "expectedBytes": [0,1,2,127,128,255],
+  "candidateMaximumDecodedBytes": 4096,
+  "invalidBase64": ["AAECf4D", "AAECf4D/\n", "AAECf4D_", "A==="]
+}

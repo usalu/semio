@@ -15,7 +15,6 @@ import { Server } from "node:http";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { withNativeRendererBinaryV1 } from "../🏗️compiler/🦀️native/📜️script.ts";
 import { nativeRuntimeDirectory, withNativeRuntimeV1 } from "./📦️modules/🟦️.ts";
-import { withNativeGenerationBrokerV1 } from "./📦️modules/🎫️generation/🟦️.ts";
 import type { NativeRuntimeManifestV1 } from "./📦️modules/📋️contract/🟦️.ts";
 
 const registryPath = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry";
@@ -93,8 +92,8 @@ export async function runRunScript(context: Readonly<{ root: string; repoRoot: s
   const environment = nativeLaunchEnvironmentV1(context.invocation,{...process.env,SEMIO_PLUGIN:variant,SEMIO_RENDERER:"wgpu",SEMIO_BUILD_MODE:profile,SEMIO_PLUGIN_MODULES:runtime,SEMIO_RUNTIME_ASSETS:repo,...(rasterPin === undefined ? {} : { SEMIO_DRAW_AUTHORED_RASTER_SHA256: rasterPin })},declaration,Date.now());
   const assetDeclarations = row.assets.map(({ app: _app, ...declaration }) => declaration);
   const assets = assetDeclarations.length ? () => createAssetHttpServerV1(repo,0,assetDeclarations,PLAYGROUND_ASSET_PROVIDERS_V1) : undefined;
-  const readModules=async(brokerControl:ResourceLeaseControl)=>{
-    const {session,projection}=await readPlaygroundSessionV1(repo,context.invocation,variant,brokerControl);
+  const readModules=async()=>{
+    const {session,projection}=await readPlaygroundSessionV1(repo,context.invocation,variant);
     const entries=new Map(projection.entries.map(entry=>[entry.pluginId,entry]));
     return session.plugins.map(plugin=>{
       const entry=entries.get(plugin.pluginId);
@@ -102,9 +101,10 @@ export async function runRunScript(context: Readonly<{ root: string; repoRoot: s
       return {pluginId:entry.pluginId,cratePath:entry.cratePath,consumes:plugin.consumes};
     });
   };
-  const launch = (binary: string, control: ResourceLeaseControl, abiDigest?: string) => {
+  const launch = async (binary: string, control: ResourceLeaseControl, abiDigest?: string) => {
     const execute=(bootstrap?:string)=>runNativeSession(binary,command,environment,repo,context.invocation,control,assets,ownedLaunch,Object.freeze(manifest.modules.map(row=>row.pluginId)),bootstrap);
     if(!abiDigest)return execute();
+    const { withNativeGenerationBrokerV1 } = await import("./📦️modules/🎫️generation/🟦️.ts");
     return withNativeGenerationBrokerV1(repo,context.invocation,readModules,control,abiDigest,bootstrap=>execute(bootstrap));
   };
   const binary = playgroundNativeHostArtifactV1(repo,row.nativeHost,profile);

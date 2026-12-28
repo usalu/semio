@@ -98,3 +98,35 @@ fn findings_report_what_is_not_simulated_in_both_languages() {
         assert!(air_text(&finding.code, "fr").is_none());
     }
 }
+
+#[test]
+fn manager_requires_resolvable_schedule_and_ordered_reset() {
+    let Fixture { model, designs, .. } = fixture();
+    let mut model: Model = serde_json::from_value(model).expect("model");
+    model.setpoint_managers[0].schedule_id = Some(crate::schedule::ScheduleId(999));
+    assert_eq!(designs[0].validate(&model), Err("air-design-setpoint-manager"));
+    model.setpoint_managers[0].kind = SetpointManagerKind::OutdoorAirReset { low_outdoor_c: 10.0, high_outdoor_c: 10.0, low_setpoint_c: 20.0, high_setpoint_c: 25.0 };
+    assert_eq!(designs[0].validate(&model), Err("air-design-setpoint-manager"));
+}
+
+#[test]
+fn bounded_steps_match_the_same_fixture() {
+    for case in fixture().steps {
+        let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("valid step");
+        let mut turns = 0;
+        while !work.advance(&case.design, case.manager, &case.input).expect("aligned terminals") {
+            turns += 1;
+            assert!(turns <= case.design.terminals.len() * 2 + 2);
+        }
+        assert_close(&serde_json::to_value(work.finish()).expect("output"), &case.expected, &case.name);
+    }
+}
+
+#[test]
+fn bounded_step_rejects_mismatched_terminal() {
+    let mut case = fixture().steps.remove(0);
+    case.input.zones[1].zone_id = EntityId(999);
+    let mut work = AirStepWork::new(&case.design, case.manager, &case.input).expect("matching lengths");
+    assert_eq!(work.advance(&case.design, case.manager, &case.input), Ok(false));
+    assert_eq!(work.advance(&case.design, case.manager, &case.input), Err(()));
+}

@@ -1,5 +1,5 @@
 use super::operation_bytes::{OperationByteCloseStep, OperationBytePreparation, OwnedOperationBytes};
-use semio_framework_value::{ErasedSnapshotRetirement as _, RetainedCloneGrant, RetainedWorkOutcome, ValueError};
+use semio_framework_value::{ErasedSnapshotRetirement as _, RetainedAllocationEffect, RetainedCloneGrant, RetainedWorkOutcome, ValueError};
 use semio_framework_value_testing_effect_bank::{EffectBank, Wallet};
 use std::cell::RefCell;
 
@@ -10,18 +10,28 @@ thread_local! {
 /// 🪙️ Builds the thread's finite Source stock outside any heap-observed region.
 fn warm() { BANK.with(|_| ()); }
 
+/// ⚖️ Runs one operation under a real original action and inspects its Work verdict, which must not be a refusal.
+fn run_settled<T, E>(grant: RetainedCloneGrant, work: u64, operation: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<T, E>) -> RetainedWorkOutcome<T, E> {
+    BANK.with(|bank| {
+        let mut bank = bank.borrow_mut();
+        let turn = bank.run_outcome(grant, work, operation);
+        assert_ne!(bank.take_admitted(), Some(false));
+        turn
+    })
+}
+
 /// ♻️ Runs one byte close turn under a real original action that grants exactly the given items and bytes and the quoted work.
 fn close_turn(owner: &mut OwnedOperationBytes, items: usize, bytes: usize) -> RetainedWorkOutcome<OperationByteCloseStep, ValueError> {
     let grant = RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: bytes, maximum_release_bytes: bytes, ..Default::default() };
     let work = owner.next_computational_work(0).unwrap();
-    BANK.with(|bank| bank.borrow_mut().run_outcome(grant, work, |effect| owner.close_one(effect)))
+    run_settled(grant, work, |effect| owner.close_one(effect))
 }
 
 /// ♻️ Runs one prepared-bytes close turn under a real original action granting exactly the given items and bytes and one quoted work unit while open.
 fn close_prepared(prepared: &mut OperationBytePreparation, items: usize, bytes: usize) -> OperationByteCloseStep {
     let grant = RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: bytes, maximum_release_bytes: bytes, ..Default::default() };
     let work = u64::from(!prepared.terminal_is_empty());
-    BANK.with(|bank| bank.borrow_mut().run_outcome(grant, work, |effect| prepared.close_one(effect))).result.unwrap()
+    run_settled(grant, work, |effect| prepared.close_one(effect)).result.unwrap()
 }
 
 /// ♻️ Runs one byte close turn and requires it to succeed.
@@ -350,7 +360,7 @@ fn child_paged_operation_carrier_borrows_exact8194_and_returns_actual_pages_with
     for _ in 0..f["paddingBytes"].as_u64().unwrap(){operation.write_bytes(&[f["paddingByte"].as_u64().unwrap()as u8],&mut encoding).unwrap();}
     let retained=operation.allocated_bytes();assert_eq!(retained,encoding.owned_bytes());assert_eq!(operation.len(),f["wireBytes"].as_u64().unwrap()as usize);
     let mut collection=PagedList::<OwnedOperationBytes,8194>::empty();
-    while !collection.has_reserved_slot(){let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:collection.next_reserve_copy_byte_demand().unwrap(),maximum_capacity_bytes:max,maximum_depth:collection.next_reserve_depth_demand().unwrap(),..Default::default()};let work=collection.reserve_one_work_demand().unwrap();let step=match BANK.with(|bank|bank.borrow_mut().run_outcome(grant,work,|effect|collection.reserve_one(effect))).result.unwrap(){semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(step)=>step,_=>panic!("funded page reservation was denied")};assert!(step.progressed&&step.allocated_bytes<=max);}
+    while !collection.has_reserved_slot(){let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:collection.next_reserve_copy_byte_demand().unwrap(),maximum_capacity_bytes:max,maximum_depth:collection.next_reserve_depth_demand().unwrap(),..Default::default()};let work=collection.reserve_one_work_demand().unwrap();let step=match run_settled(grant,work,|effect|collection.reserve_one(effect)).result.unwrap(){semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(step)=>step,_=>panic!("funded page reservation was denied")};assert!(step.progressed&&step.allocated_bytes<=max);}
     assert!(collection.push_reserved(operation).is_ok());
     let collection_bytes=collection.allocated_bytes();
     let ((),allocated,released)=semio_framework_trace_memory_testing::observe_backing(||{

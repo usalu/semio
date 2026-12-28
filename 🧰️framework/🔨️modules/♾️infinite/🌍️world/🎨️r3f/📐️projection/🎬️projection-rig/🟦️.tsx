@@ -5,7 +5,7 @@ import { type Camera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, O
 import { type WorldProjectionMode, type WorldProjectionSpec } from "../../🔭️scene-types/🟦️.ts";
 import { cadVec3ToThree, threeVec3ToCad, type WorldCameraState } from "../../🧷️r3f-foundation/🟦️.ts";
 import { ORBIT_CAMERA_Z_UP, type OrbitControlsTarget, useWorldOrbitViewSnapGate, WORLD_ORBIT_CAMERA_MIN_FAR, WorldOrbitCameraViewRigSeed, worldParallelMountState } from "../../📷️camera-view/🟦️.tsx";
-import { worldCameraOwned } from "../../📷️camera-view/📏️clip-planes/🟦️.ts";
+import { WORLD_ORBIT_CAMERA_NEAR, worldCameraOwned } from "../../📷️camera-view/📏️clip-planes/🟦️.ts";
 import { computeWorldProjectionPose, WORLD_PROJECTION_DEFAULT_DISTANCE, worldProjectionFamily, worldProjectionPerspectiveFov } from "../🧮️projection-pose/🟦️.ts";
 import { worldObliqueShearMatrix } from "../🔄️projection-matrices/🟦️.ts";
 
@@ -22,9 +22,9 @@ export function WorldProjectionRig(props: { readonly spec: WorldProjectionSpec; 
   return (
     <>
       {family === "parallel" ? (
-        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={state.zoom} />
+        <OrthographicCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={WORLD_ORBIT_CAMERA_NEAR} far={WORLD_ORBIT_CAMERA_MIN_FAR} zoom={state.zoom} />
       ) : (
-        <PerspectiveCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={0.2} far={WORLD_ORBIT_CAMERA_MIN_FAR} fov={perspectiveFov} zoom={props.state.zoom} />
+        <PerspectiveCamera key={cameraKey} ref={props.onCamera} makeDefault up={up} near={WORLD_ORBIT_CAMERA_NEAR} far={WORLD_ORBIT_CAMERA_MIN_FAR} fov={perspectiveFov} zoom={props.state.zoom} />
       )}
       <WorldOrbitCameraViewRigSeed state={state} seedKey={`${cameraKey}`} />
       {props.spec.mode.kind === "oblique" || props.spec.mode.kind === "twoPoint" ? <WorldProjectionMatrixDriver mode={props.spec.mode} /> : null}

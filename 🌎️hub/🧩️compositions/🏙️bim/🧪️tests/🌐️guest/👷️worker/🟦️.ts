@@ -38,11 +38,11 @@ async function exercise(input: GuestCheck): Promise<void> {
     const operation = { grant: policy.grant, fuel: policy.fuel, maximumElapsedUs: BigInt(policy.lifetimeUs) };
     const stock = new KernelOriginalBootstrapStock({ version: 1, operation, stock: { ...operation, grant: { ...Object.fromEntries(Object.entries(policy.grant).map(([axis, amount]) => [axis, axis === "maximumDepth" ? amount : amount * 4])), maximumDepth: policy.grant.maximumDepth } as typeof policy.grant, fuel: policy.fuel * 4 } });
     const admission = stock.admit();
-    const api = await createActorApi(actor, activationGeneration, admission, now, {
+    const api = await createActorApi(actor, activationGeneration, () => ({admission, returned: {
       receipt(receipt: Parameters<typeof stock.receive>[1]) { stock.receive(admission, receipt); },
       hold(refusal: unknown) { stock.hold(admission, refusal); throw Error("BIM guest refused its original call", { cause: refusal }); },
       async succeed() { return stock.succeed(admission); },
-    }, loadCore);
+    }}), now, loadCore);
     let event: { kind: string; payload: unknown } | undefined = {
       kind: "instance-open",
       payload: { instance, purpose: { tag: "ordinary" }, activationGeneration, requestSequence: 1, appId, actor, config: new Uint8Array(), assets: [], capabilities: [], quotas: new Uint8Array() },

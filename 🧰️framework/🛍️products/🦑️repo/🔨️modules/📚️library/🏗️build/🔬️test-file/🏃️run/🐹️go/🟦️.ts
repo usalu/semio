@@ -59,7 +59,7 @@ export function nativeGoTestFileLaunchV1(root:string,route:GoLaunchRouteV1,envir
 /** 🐹️ Keeps the admitted Go runner under the original test process scope and output policy. */
 export async function runNativeGoTestFileV1(original:ScriptInvocation,root:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number):Promise<boolean>{
  const executable=environment[port.environment],selection=route.selection,launch=nativeGoTestFileLaunchV1(root,route,environment);
- if(!launch||!executable||selection?.program!=="go"||!original.capabilities.launches.some(owned=>owned.length===launch.length&&owned.every((word,index)=>word===launch[index])))return false;
+ if(!launch||!executable||selection?.program!=="go"||!("launches" in original.capabilities)||!Array.isArray(original.capabilities.launches)||!original.capabilities.launches.some((owned:unknown)=>Array.isArray(owned)&&owned.length===launch.length&&launch.every((word,index)=>word===owned[index])))return false;
  const file=resolve(root,route.file),manifest=resolve(root,selection.manifest);
  if(file.length>256||manifest.length>256||realpathSync(file)!==file||realpathSync(manifest)!==manifest)return false;
  try{if(registeredToolExecutableV1("repo",root)!==executable)return false;}

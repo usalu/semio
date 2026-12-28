@@ -1,0 +1,1 @@
+{"wall":"16","sizeMetres":[4,0.2,3],"views":[{"id":"top","axes":[0,1],"tolerance":3.5},{"id":"front","axes":[0,2],"tolerance":0.03},{"id":"side","axes":[1,2],"tolerance":0.02}]}

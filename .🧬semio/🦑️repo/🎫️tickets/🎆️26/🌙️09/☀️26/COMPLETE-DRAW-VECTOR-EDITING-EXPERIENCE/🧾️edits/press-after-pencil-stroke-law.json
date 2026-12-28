@@ -1,0 +1,16 @@
+{
+ "plan": "press-after-pencil-stroke-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Reproduction of the slow, memory-keeping first press after a pencil stroke (node bench: 11 s and 50 MiB). Meant to be sampled. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {",
+   "replace": "/// ✏️ Law: the first press after a pencil stroke of 400 samples answers as quickly as the press after it.\n#[semio_framework_async_macros::async_test]\nasync fn the_first_press_after_a_pencil_stroke_is_as_quick_as_the_next() {\n    let mut app = drawing_app().await;\n    let pencil = meta_with_utility(\"pencil\");\n    let at = |p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + (((p / 233) * 9) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];\n    let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });\n    let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });\n    settled(&mut app, down(at(0)), &pencil).await;\n    let samples = (1..400).map(at).collect::<Vec<_>>();\n    for batch in samples.chunks(256) {\n        let [x, y] = batch[batch.len() - 1];\n        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples: batch.to_vec() }), &pencil).await;\n    }\n    settled(&mut app, up(at(399)), &pencil).await;\n    let select = meta_with_utility(\"selectMarquee\");\n    let mut took = Vec::new();\n    for press in [\"first\", \"second\"] {\n        eprintln!(\"[TRACE] {press} press begins\");\n        let started = std::time::Instant::now();\n        settled(&mut app, down([760.0, 760.0]), &select).await;\n        took.push(started.elapsed());\n        eprintln!(\"[TRACE] {press} press took {:?}\", took[took.len() - 1]);\n        settled(&mut app, up([760.0, 760.0]), &select).await;\n    }\n    assert!(took[0] < took[1] * 4 + std::time::Duration::from_millis(500), \"first {:?} second {:?}\", took[0], took[1]);\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {"
+  }
+ ]
+}

@@ -24,6 +24,7 @@ import {
   useThree,
   Vector3
 } from "../🔌️adapters/🟦️.ts";
+import { adaptiveOrbitCameraNear, setWorldCameraOwned } from "../📷️camera-view/📏️clip-planes/🟦️.ts";
 import { type ProjectionGizmoHit, type WorldProjectionSpec } from "../🔭️scene-types/🟦️.ts";
 import {
   cadVec3ToThree,
@@ -37,7 +38,7 @@ import {
   type OrbitCameraViewId,
   type OrbitControlsTarget,
   useWorldOrbitViewSnapGate,
-  WORLD_ORBIT_CAMERA_MIN_FAR,
+  adaptiveOrbitCameraFar,
   worldCameraFov,
   worldCameraIsOrthographic,
   worldCameraZoom
@@ -347,6 +348,7 @@ interface WorldProjectionSnapAnim {
   readonly fromMatrix: Matrix4;
   readonly to: WorldCameraState;
   readonly toFov: number;
+  readonly clip: { readonly near: number; readonly far: number };
   readonly start: number;
   holding: boolean;
 }
@@ -382,7 +384,14 @@ export function WorldProjectionSnapDriver(props: WorldProjectionSnapDriverProps)
       fov: fromFov,
     });
     const toFov = worldProjectionPerspectiveFov(pendingSpec);
-    animRef.current = { spec: pendingSpec, fromPos: camera.position.clone(), fromUp: camera.up.clone(), fromMatrix: camera.projectionMatrix.clone(), to, toFov, start: performance.now(), holding: false };
+    const distance = Math.hypot(
+      to.position[0] - to.target[0],
+      to.position[1] - to.target[1],
+      to.position[2] - to.target[2],
+    );
+    const clip = { near: adaptiveOrbitCameraNear(distance), far: adaptiveOrbitCameraFar(distance) };
+    setWorldCameraOwned(camera, "projection-transition", true);
+    animRef.current = { spec: pendingSpec, fromPos: camera.position.clone(), fromUp: camera.up.clone(), fromMatrix: camera.projectionMatrix.clone(), to, toFov, clip, start: performance.now(), holding: false };
     morphRef.current = { fromSpec, toSpec: pendingSpec, fromMatrix: animRef.current.fromMatrix, fromFov: fromFov ?? worldProjectionPerspectiveFov(fromSpec ?? pendingSpec), toFov, eased: 0, holding: false };
     setSnapGate(true);
     props.onPendingSpecClear();
@@ -395,7 +404,7 @@ export function WorldProjectionSnapDriver(props: WorldProjectionSnapDriverProps)
       return;
     }
     if (anim.holding) {
-      const goal = worldProjectionGoalMatrix(anim.spec, { zoom: anim.to.zoom, fov: anim.toFov, viewport: size, near: 0.2, far: WORLD_ORBIT_CAMERA_MIN_FAR });
+      const goal = worldProjectionGoalMatrix(anim.spec, { zoom: anim.to.zoom, fov: anim.toFov, viewport: size, ...anim.clip });
       camera.projectionMatrix.copy(goal);
       camera.projectionMatrixInverse.copy(goal).invert();
       invalidate();
@@ -411,7 +420,7 @@ export function WorldProjectionSnapDriver(props: WorldProjectionSnapDriverProps)
     camera.lookAt(target[0], target[1], target[2]);
     controls.target.set(target[0], target[1], target[2]);
     controls.update();
-    const goal = worldProjectionGoalMatrix(anim.spec, { zoom: anim.to.zoom, fov: anim.toFov, viewport: size, near: 0.2, far: WORLD_ORBIT_CAMERA_MIN_FAR });
+    const goal = worldProjectionGoalMatrix(anim.spec, { zoom: anim.to.zoom, fov: anim.toFov, viewport: size, ...anim.clip });
     const morphed = worldProjectionMorphMatrix(anim.fromMatrix, goal, eased);
     camera.projectionMatrix.copy(morphed);
     camera.projectionMatrixInverse.copy(morphed).invert();
@@ -422,10 +431,14 @@ export function WorldProjectionSnapDriver(props: WorldProjectionSnapDriverProps)
       invalidate();
       return;
     }
-    anim.holding = true;
-    if (morphRef.current) {
+    anim.holding = props.currentProjectionSpec !== undefined && props.currentProjectionSpec.mode.kind !== anim.spec.mode.kind;
+    if (anim.holding && morphRef.current) {
       morphRef.current.eased = 1;
       morphRef.current.holding = true;
+    } else {
+      animRef.current = null;
+      morphRef.current = null;
+      setWorldCameraOwned(camera, "projection-transition", false);
     }
     const zoomable = camera as Camera & { readonly isPerspectiveCamera?: boolean; readonly isOrthographicCamera?: boolean; zoom?: number; fov?: number };
     if (zoomable.isPerspectiveCamera || zoomable.isOrthographicCamera) {
@@ -439,6 +452,10 @@ export function WorldProjectionSnapDriver(props: WorldProjectionSnapDriverProps)
     props.onSpecSnap?.(anim.spec, anim.to);
     invalidate();
   });
+
+  reactHostPort.useEffect(() => {
+    return () => setWorldCameraOwned(camera, "projection-transition", false);
+  }, [camera]);
 
   reactHostPort.useEffect(() => {
     if (animRef.current?.holding) {

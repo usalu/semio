@@ -5,14 +5,14 @@ use semio_s_artifact_raster_raster_model::RasterTransform;
 use semio_plugin::{TreeWindowRequest, ViewModel, TREE_WINDOW_DEFAULT_ROWS};
 
 fn pixel_layer(id: &str, name: &str) -> RasterLayerNode {
-    RasterLayerNode::Pixel { id: id.into(), name: name.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(64), height: Some(64), image_key: None, content: None }
+    RasterLayerNode::Pixel { id: id.into(), name: name.into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(64), height: Some(64), image_key: None, content: None, style: None }
 }
 
 /// 🪟️ A document an order of magnitude past one viewport, whose FIRST layer is a group holding
 /// `nested` children — so every law below covers the nested container too, not only the section.
 fn oversized_document(top: usize, nested: usize) -> RasterDocument {
     let children = (0..nested).rev().map(|index| pixel_layer(&format!("nested-{index}"), &format!("Nested {index}"))).collect();
-    let group = RasterLayerNode::Group { id: "group-0".into(), name: "Group 0".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children };
+    let group = RasterLayerNode::Group { id: "group-0".into(), name: "Group 0".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children, style: None };
     let mut layers: Vec<_> = (1..top).rev().map(|index| pixel_layer(&format!("pixel-{index}"), &format!("Pixel {index}"))).collect();
     layers.push(group);
     RasterDocument { layers, ..Default::default() }
@@ -166,7 +166,7 @@ fn protected_tree_rows_remain_selectable_and_disable_structural_actions() {
 #[test]
 fn rows_run_top_down_and_carry_the_reorder_payload() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
-    let group = RasterLayerNode::Group { id: "hollow".into(), name: "Hollow".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() };
+    let group = RasterLayerNode::Group { id: "hollow".into(), name: "Hollow".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None };
     let document = RasterDocument { layers: vec![pixel_layer("bottom", "Bottom"), group, pixel_layer("top", "Top")], ..Default::default() };
     let json = window_body(&document, vec![open(RASTER_TREE_PREFIX, 0, 20), open(&nested_key("hollow"), 0, 20)]);
     assert!(json.find("\"Top\"").unwrap() < json.find("\"Bottom\"").unwrap(), "the top of the stack comes first: {json}");

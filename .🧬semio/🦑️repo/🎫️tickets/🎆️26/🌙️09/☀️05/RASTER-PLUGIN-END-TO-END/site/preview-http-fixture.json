@@ -1,0 +1,14 @@
+{
+  "html": "<!doctype html><title>Raster fixture</title>",
+  "wasm": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0
+  ],
+  "missing": "fixture missing"
+}

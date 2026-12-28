@@ -5,5 +5,12 @@
   "sequence": [
     0,
     1
-  ]
+  ],
+  "restartRecovery": {
+    "name": "recover",
+    "first": 7,
+    "changed": 3,
+    "payloadBytes": 32768,
+    "segmentCount": 3
+  }
 }

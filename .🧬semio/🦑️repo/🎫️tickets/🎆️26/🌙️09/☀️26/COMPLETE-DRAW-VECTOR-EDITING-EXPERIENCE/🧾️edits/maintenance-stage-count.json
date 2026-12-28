@@ -1,0 +1,59 @@
+{
+ "plan": "maintenance-stage-count",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "counter",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "pub fn record_maintenance_unit() {\n    count(12);\n}\n",
+   "replace": "pub fn record_maintenance_unit() {\n    count(12);\n}\n\nthread_local! {\n    static MAINTENANCE_STAGES: [std::cell::Cell<u64>; 64] = const { [const { std::cell::Cell::new(0) }; 64] };\n}\n\n/// 🎚️ Counts one unit of the maintenance stage `stage` that moved something.\npub fn record_maintenance_stage(stage: u64) {\n    MAINTENANCE_STAGES.with(|stages| {\n        let held = &stages[stage.min(63) as usize];\n        held.set(held.get().saturating_add(1));\n    });\n}\n\n/// 🧮️ The calling thread's moving units per maintenance stage; stage 63 collects the unnamed ones.\npub fn maintenance_stage_census() -> [u64; 64] {\n    MAINTENANCE_STAGES.with(|stages| std::array::from_fn(|stage| stages[stage].get()))\n}\n",
+   "note": "units per stage"
+  },
+  {
+   "id": "export",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🦀️.rs",
+   "find": "pub use census::{record_maintenance_unit, record_maintenance_walk, ",
+   "replace": "pub use census::{maintenance_stage_census, record_maintenance_stage, record_maintenance_unit, record_maintenance_walk, ",
+   "note": "export"
+  },
+  {
+   "id": "ladders",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs",
+   "find": "pub use semio_plugin_operation::{record_maintenance_unit, record_maintenance_walk};",
+   "replace": "pub use semio_plugin_operation::{record_maintenance_stage, record_maintenance_unit, record_maintenance_walk};",
+   "note": "export"
+  },
+  {
+   "id": "app",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+   "find": "pub use semio_plugin_operation::{typed_operation_unit_census, TypedOperationUnitCensus};",
+   "replace": "pub use semio_plugin_operation::{maintenance_stage_census, typed_operation_unit_census, TypedOperationUnitCensus};",
+   "note": "export"
+  },
+  {
+   "id": "call",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                semio_plugin_instance_ladders::record_maintenance_unit();\n",
+   "replace": "                semio_plugin_instance_ladders::record_maintenance_unit();\n                semio_plugin_instance_ladders::record_maintenance_stage(LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed));\n",
+   "note": "count the stage of each moving unit"
+  },
+  {
+   "id": "print-before",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "            let census = semio_plugin::app::typed_operation_unit_census();\n",
+   "replace": "            let census = semio_plugin::app::typed_operation_unit_census();\n            let stages = semio_plugin::app::maintenance_stage_census();\n",
+   "note": "law prints"
+  },
+  {
+   "id": "print-after",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "            eprintln!(\"[TRACE] {press} press counted samples={count} {counted}\");\n",
+   "replace": "            eprintln!(\"[TRACE] {press} press counted samples={count} {counted}\");\n            let moved = semio_plugin::app::maintenance_stage_census().iter().zip(stages).enumerate().filter(|(_, (now, then))| *now > then).map(|(stage, (now, then))| (stage, now - then)).collect::<Vec<_>>();\n            eprintln!(\"[TRACE] {press} press units by stage samples={count} {moved:?}\");\n",
+   "note": "law prints"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

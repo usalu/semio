@@ -3,6 +3,7 @@
 //! hand-authored stub. Ticket ARTIFACT-SYSTEM-OVERHAUL-REAL-CODECS-RUNTIME-REUSE-EVOLUTION.
 
 use semio_plugin::ExampleSource;
+#[cfg(test)]
 use semio_framework_test_fixtures::repo_root;
 use semio_ui_locale::LocalizedLabel;
 

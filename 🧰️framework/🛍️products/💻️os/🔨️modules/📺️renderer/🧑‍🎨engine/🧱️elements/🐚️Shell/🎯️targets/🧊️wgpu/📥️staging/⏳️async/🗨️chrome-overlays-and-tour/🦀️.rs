@@ -42,12 +42,7 @@ pub fn chrome_motion_seconds_since(now_ms: f64, origin_ms: f64) -> f32 {
 
 //#region ShellChrome
 //#region 🔖️ChromeOverlaysAndTour
-/// 🧭️ Item 5's "active-path tracking": true if `nodes` (recursively, through nested `Collection`s)
-/// contains a pressed `Toggle` — used so a *collapsed* ribbon `Collection` still highlights when the
-/// user's current selection lives inside it, mirroring `ui/js/react/index.tsx`'s recursive picker
-/// active-path reconciliation. Called from `render_utility_nodes` (an off-limits `ShellInput`-
-/// adjacent function this wave — see the report's coordination note).
-#[cfg(any(test, feature = "testkit"))]
+/// 🧭 A collapsed utility group still indicates its active descendant.
 pub fn utility_subtree_has_active_path(nodes: &[UtilityNode]) -> bool {
     nodes.iter().any(|node| match node {
         UtilityNode::Toggle { pressed, .. } => pressed.unwrap_or(false),

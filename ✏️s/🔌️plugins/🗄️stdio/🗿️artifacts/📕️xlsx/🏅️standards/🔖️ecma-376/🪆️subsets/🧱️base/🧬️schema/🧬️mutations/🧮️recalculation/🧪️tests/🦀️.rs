@@ -255,3 +255,26 @@ fn typed_sheet_moves_rewrite_crossed_span_endpoints() {
         }
     }
 }
+
+#[test]
+fn array_anchor_dynamic_metadata_is_queried_from_the_canonical_cell() {
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{create_array_formula::CreateArrayFormula, recalculation::{xlsx_apply_array_creation, xlsx_array_anchor_is_dynamic}};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("array-anchor-dynamic.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let before = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], ..Default::default() });
+        let creation = CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&before, "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 3, last_col: 0, dynamic: case["dynamic"].as_bool().unwrap(), formula: "1".into() };
+        let after = xlsx_apply_array_creation(&before, &creation).unwrap();
+        let address = cell_address::xlsx_cell_address(&after, "Sheet1", 1, 0).unwrap();
+        let root = after.xml_part(&address.part_path).unwrap().document.root.as_ref().unwrap();
+        let (anchor, _) = cell_address::scoped_node_at_path(root, &address.node_path).unwrap();
+        assert_eq!(xlsx_array_anchor_is_dynamic(&after, anchor).unwrap(), case["expected"].as_bool().unwrap());
+        let mut malformed = anchor.clone();
+        if let XmlNode::Element { attrs, .. } = &mut malformed {
+            attrs.retain(|attribute| attribute.name != "cm");
+            attrs.push(XmlAttr { name: "cm".into(), value: "0".into() });
+        }
+        assert!(xlsx_array_anchor_is_dynamic(&after, &malformed).is_err());
+        if let XmlNode::Element { attrs, .. } = &mut malformed { attrs.push(XmlAttr { name: "cm".into(), value: "1".into() }); }
+        assert!(xlsx_array_anchor_is_dynamic(&after, &malformed).is_err());
+    }
+}

@@ -84,6 +84,8 @@ impl OpBinaryReceivingCursor<ProbeMutation> for ProbeMutationReceiving{
   let mut demand=self.parser.value.as_ref().ok_or_else(||invalid("probe mutation lost its parser"))?.normal_step_demands(&source[self.range.0..self.range.1]).map_err(|error|ValueError::literal(error.kind(),"probe JSON demand refused"))?;
   demand.copy_bytes=demand.copy_bytes.checked_add(Self::metadata()).ok_or_else(||invalid("probe mutation metadata extent overflow"))?;Ok(demand)
  }
+ /// 🐢️ This cursor does not batch: one call performs one step.
+ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,_:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step(source,native,body,grant)}
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,native,body,effect);RetainedWorkOutcome{result,work:effect.performed_work()}
  }

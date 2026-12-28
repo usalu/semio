@@ -14,6 +14,7 @@ import {greenAdoptionRefusalV1,type GreenAdoptionTrustV1,type NativeAdoptionSign
 import adoption from "../../../📥️installation/🛬️adoption/🧪️tests/🔣️.json" with {type:"json"};
 import {nativeRepoLayoutV1} from "../../../📥️installation/✅️verification/🟨️.mjs";
 import generationSchema from "../../../📥️installation/🧬️schema/🧬️generation.json" with {type:"json"};
+import {writeReleasedHoldsV1} from "../../../../../📚️library/🏗️build/✋️holds/📤️publication/🧪️tests/🧫️released.ts";
 
 /** 🛂️ Contract (blocker g1-server-1207): a fleet worker adopts the server-built payload of a green generation only under the native trust rule (published by its group server, the native record of the binary promoted and not withdrawn, the server's receipt verifies) and only after it re-signed the bytes itself, proved them with its own pin and wrote its own receipt; every other case compiles and says why.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🔄️native/README.md */
@@ -28,6 +29,7 @@ const machine=(store:string)=>{
  for(const row of GREEN_CONTRACTS_V1){const target=join(root,...row.path.split("/"));mkdirSync(dirname(target),{recursive:true});writeFileSync(target,readFileSync(join(workspace,...row.path.split("/"))));}
  mkdirSync(join(root,".cache","f"),{recursive:true});cpSync(join(template,".cache","f","identity"),join(root,".cache","f","identity"),{recursive:true});
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
+ writeReleasedHoldsV1(root);
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const base=join(root,"out");mkdirSync(base,{recursive:true});
  return {root,base,binary:join(base,"repo"),home:directory("home"),publication:{owner:"green-trust-test",leaseDirectory:join(root,".cache","f","leases")},context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};

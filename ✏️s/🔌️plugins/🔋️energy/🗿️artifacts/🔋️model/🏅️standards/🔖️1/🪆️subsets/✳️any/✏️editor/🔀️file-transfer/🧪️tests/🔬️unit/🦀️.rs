@@ -89,3 +89,172 @@ fn a_refusal_is_told_in_one_language_and_has_a_declared_notice() {
         assert!(crate::editor_impl::natural_file::fault_notices().iter().any(|(declared, _)| *declared == code), "{code}");
     }
 }
+
+#[test]
+fn external_weather_export_discloses_the_missing_bytes_without_changing_the_download() {
+    use crate::session::EnergyWeatherSource;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("weather-export.json")).unwrap();
+    for source in fixture["sources"].as_array().unwrap() {
+        let selected = match source["id"].as_str().unwrap() {
+            "none" => None,
+            "denver" => EnergyWeatherSource::DenverTmy3.link(),
+            "synthetic" => EnergyWeatherSource::SyntheticTestClimate.link(),
+            "heating" => EnergyWeatherSource::HeatingDesignDay.link(),
+            "cooling" => EnergyWeatherSource::CoolingDesignDay.link(),
+            "linked" => {
+                let mut link = EnergyWeatherSource::DenverTmy3.link().unwrap();
+                link.target.artifact_id = "personal-weather".into();
+                Some(link)
+            }
+            other => panic!("unknown source: {other}"),
+        };
+        let mut document: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&bestest())).unwrap();
+        document["weatherLink"] = serde_json::from_str(&semio_framework_pack_json::to_json_string(&selected)).unwrap();
+        let snapshot: EnergyModelSnapshot = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for format in fixture["formats"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()) {
+            let baseline = download(&export_model(&snapshot, "model", format, None).unwrap());
+            for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+                let effects = export_model(&snapshot, "model", format, Some(locale)).unwrap();
+                assert_eq!(download(&effects), baseline);
+                let notices: Vec<&str> = effects.iter().filter_map(|effect| match effect { Effect::Notify { message } => Some(message.as_str()), _ => None }).collect();
+                if source["warn"].as_bool().unwrap() {
+                    assert_eq!(notices, vec![fixture["messages"][key].as_str().unwrap()]);
+                } else {
+                    assert!(notices.is_empty(), "{format}: {source}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn svg_preview_exports_the_fixture_geometry_and_rejects_excess_work() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("energy-preview.json")).unwrap();
+    let io = crate::media_export::io();
+    let port = io.ports.iter().find(|port| port.id == "image:out").unwrap();
+    assert_eq!(port.direction, semio_plugin::MediaPortDirection::Out);
+    assert_eq!(port.media_type, semio_framework::MediaType { class: semio_framework::MediaClass::TwoD, form: semio_framework::MediaForm::Vector });
+    assert_eq!(port.kind_id.as_deref(), Some("2d.image"));
+    assert_eq!(MODEL_EXPORT_FORMATS[0].0, fixture["defaultExport"].as_str().unwrap());
+    let mut model: crate::model::Model = semio_framework_pack_json::from_json_str(&semio_s_plugin_energy_engine_bestest::model_json(ADDRESS_MODEL).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let surface = model.surfaces[0].clone();
+    model.surfaces.clear();
+    model.fenestrations.clear();
+    model.shading_surfaces.clear();
+    for (index, item) in fixture["states"][1]["surfaces"].as_array().unwrap().iter().enumerate() {
+        let mut row = surface.clone();
+        row.id = crate::model::EntityId(index as u32 + 1);
+        row.vertices_m = serde_json::from_value(item["vertices"].clone()).unwrap();
+        model.surfaces.push(row);
+    }
+    let snapshot = EnergyModelSnapshot::from_model(&model).unwrap();
+    let effects = export_model(&snapshot, "model", "svg", None).unwrap();
+    assert!(matches!(&effects[0], Effect::DownloadMediaExport { mime_type, encoding: None, .. } if mime_type == "image/svg+xml"));
+    let (name, bytes) = download(&effects);
+    assert_eq!(name, "model.svg");
+    let svg = String::from_utf8(bytes).unwrap();
+    let mut preview = ModelPreview::default();
+    assert!(!preview.advance(&snapshot, 0).unwrap());
+    let mut turns = 0;
+    while !preview.advance(&snapshot, 1).unwrap() {
+        turns += 1;
+        assert!(turns < 1000);
+    }
+    assert!(turns > 1);
+    assert_eq!(preview.finish().unwrap(), svg.as_bytes());
+    let mut paid = ModelPreview::default();
+    let mut sequence = 0;
+    let mut receipt = Default::default();
+    let denied = semio_framework_value::RetainedCloneGrant::default();
+    let mut cx = semio_plugin::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, denied), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+    assert!(!paid.advance_paid(&snapshot, &mut cx).unwrap());
+    assert_eq!(cx.retained_progress(), Default::default());
+    drop(cx);
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: PREVIEW_STEP_BYTES, maximum_capacity_bytes: PREVIEW_PAGE_BYTES, maximum_release_bytes: 0, maximum_depth: 1 };
+    let mut receipt = Default::default();
+    let mut cx = semio_plugin::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+    assert!(!paid.advance_paid(&snapshot, &mut cx).unwrap());
+    assert_eq!(cx.retained_progress().retained_capacity_bytes, PREVIEW_PAGE_BYTES);
+    drop(cx);
+    let mut receipt = Default::default();
+    let mut cx = semio_plugin::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::RetainedCloneGrant::one_payload_turn(PREVIEW_STEP_BYTES - 1, 1)), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+    assert!(!paid.advance_paid(&snapshot, &mut cx).unwrap());
+    assert_eq!(cx.retained_progress(), Default::default());
+    drop(cx);
+    let mut paged = Vec::new();
+    let mut complete = false;
+    for _ in 0..1000 {
+        let mut receipt = Default::default();
+        let mut cx = semio_plugin::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+        if paid.page_ready() {
+            paged.extend(paid.take_paid_page(&mut cx).unwrap().unwrap());
+        } else if complete {
+            break;
+        } else {
+            complete = paid.advance_paid(&snapshot, &mut cx).unwrap();
+        }
+    }
+    assert!(complete);
+    assert_eq!(paged, svg.as_bytes());
+    let mut large = model.clone();
+    for index in 0..100 {
+        let mut row = surface.clone();
+        row.id = crate::model::EntityId(index + 3);
+        large.surfaces.push(row);
+    }
+    let large = EnergyModelSnapshot::from_model(&large).unwrap();
+    let expected = model_preview(&large).unwrap();
+    let mut paid = ModelPreview::default();
+    let mut output = Vec::new();
+    let mut pages = 0;
+    let mut complete = false;
+    for _ in 0..10000 {
+        let mut receipt = Default::default();
+        let mut cx = semio_plugin::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+        if paid.page_ready() {
+            output.extend(paid.take_paid_page(&mut cx).unwrap().unwrap());
+            pages += 1;
+        } else if complete {
+            break;
+        } else {
+            complete = paid.advance_paid(&large, &mut cx).unwrap();
+        }
+    }
+    assert!(complete && pages > 1);
+    assert_eq!(output, expected);
+    let mut reader = quick_xml::Reader::from_str(&svg);
+    let mut polygons = Vec::new();
+    let mut root = false;
+    loop {
+        match reader.read_event().unwrap() {
+            quick_xml::events::Event::Start(element) if element.name().as_ref() == b"svg" => root = true,
+            quick_xml::events::Event::Empty(element) if element.name().as_ref() == b"polygon" => {
+                let attribute = element.attributes().map(Result::unwrap).find(|attribute| attribute.key.as_ref() == b"points").unwrap();
+                let points = std::str::from_utf8(&attribute.value).unwrap().split_whitespace().map(|point| {
+                    let (x, y) = point.split_once(',').unwrap();
+                    [x.parse::<f64>().unwrap(), y.parse::<f64>().unwrap()]
+                }).collect::<Vec<_>>();
+                polygons.push(points);
+            }
+            quick_xml::events::Event::Eof => break,
+            _ => {}
+        }
+    }
+    assert!(root);
+    let expected = fixture["states"][1]["expectedProjectedPolygons"].as_array().unwrap();
+    assert_eq!(polygons.len(), expected.len());
+    for (polygon, actual) in expected.iter().zip(&polygons) {
+        let points = polygon["vertices"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(), -point[1].as_f64().unwrap()]).collect::<Vec<_>>();
+        assert_eq!(*actual, points);
+    }
+    for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let localized = export_model(&snapshot, "model", "svg", Some(locale)).unwrap();
+        assert!(localized.iter().any(|effect| matches!(effect, Effect::Notify { message } if message == fixture["notices"][key].as_str().unwrap())));
+    }
+    model.surfaces[0].vertices_m = vec![[0.0, 0.0, 0.0]; 4097];
+    assert_eq!(download(&export_model(&snapshot, "model", "svg", None).unwrap()).1, svg.as_bytes());
+    let oversized = EnergyModelSnapshot::from_model(&model).unwrap();
+    assert!(export_model(&oversized, "model", "svg", None).is_err());
+    let mut preview = ModelPreview::default();
+    assert!(preview.advance(&oversized, 1).is_err());
+}

@@ -1,0 +1,60 @@
+[
+  {
+    "target": "node",
+    "id": "piece-b",
+    "label": "b",
+    "property": "label",
+    "value": "nakagin-core",
+    "en": "Node b · property label = \"nakagin-core\"",
+    "de": "Knoten b · Eigenschaft label = \"nakagin-core\""
+  },
+  {
+    "target": "edge",
+    "id": "edge-bx",
+    "endpoints": ["piece-b", "x"],
+    "property": "weight",
+    "removed": true,
+    "en": "Edge b → x · property weight: removed",
+    "de": "Kante b → x · Eigenschaft weight: entfernt"
+  },
+  {
+    "target": "node",
+    "id": "x",
+    "label": "x",
+    "property": "items",
+    "value": [
+      1,
+      2
+    ],
+    "en": "Node x · property items = array (2 items)",
+    "de": "Knoten x · Eigenschaft items = Liste (2 Einträge)"
+  },
+  {
+    "target": "node",
+    "id": "x",
+    "property": "data",
+    "value": {
+      "a": 1
+    },
+    "en": "Node x · property data = object (1 entry)",
+    "de": "Knoten x · Eigenschaft data = Objekt (1 Eintrag)"
+  },
+  {
+    "target": "node", "id": "x", "property": "placeholder", "value": null,
+    "en": "Node x · property placeholder = null", "de": "Knoten x · Eigenschaft placeholder = null"
+  },
+  {
+    "target": "edge", "id": "e", "property": "enabled", "value": true,
+    "en": "Edge e · property enabled = true", "de": "Kante e · Eigenschaft enabled = true"
+  },
+  {
+    "target": "node", "id": "x", "property": "pinned", "value": false,
+    "en": "Node x · property pinned = false", "de": "Knoten x · Eigenschaft pinned = false"
+  },
+  {
+    "target": "edge", "id": "long-edge", "property": "weight", "value": -2.5,
+    "endpoints": ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"],
+    "en": "Edge AAAAAAAAAAAAAAAAAAAAAAAAAAAA… → BBBBBBBBBBBBBBBBBBBBBBBBBBBB… · property weight = -2.5",
+    "de": "Kante AAAAAAAAAAAAAAAAAAAAAAAAAAAA… → BBBBBBBBBBBBBBBBBBBBBBBBBBBB… · Eigenschaft weight = -2.5"
+  }
+]

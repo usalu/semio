@@ -2,11 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { SemioFaultError } from "@semio-tech/framework";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
-import { captureClipboardWindowMount, reconcileClipboardWindowMounts } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
-import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { captureWindowMountV1, reconcileWindowMountsV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/mount.ts";
+import ownership from "./window-ownership.json";
+import utilityCases from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🧪️tests/🙋️author-choice/ownership.json";
+import isEqual from "lodash/isEqual";
+import { createInputLedgerV1, createToolRegistersV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts";
 import { offerPastedMediaV1, preselectedFilesV1 } from "../../🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import clipboardOwner from "./clipboard-owner.json";
+import importCommandOwner from "./import-command-owner.json";
 
 const withDefaults = <T extends object>(base: T): T => new Proxy(base, { get: (target, key) => (key in target ? (target as Record<PropertyKey, unknown>)[key] : vi.fn(() => undefined)) });
 const output = { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, uiScope: { kind: "none" } };
@@ -21,36 +25,43 @@ function harness(role = "editor", naturalAsAction = false) {
     modes: [{ id: "edit", commands: [{ id: "modeVerb", kind: "mutation", semantics: {} }] }],
     actions: naturalAsAction ? [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }] : [],
     commands: [{ id: "addLayer", kind: "mutation", semantics: {} }, { id: "exportMediaFile", kind: "shell", semantics: {} }, ...(naturalAsAction ? [] : [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }])],
-    windowKinds: [{ id: "main", actions: [{ id: "pan", kind: "view", semantics: {} }, { id: "setCamera", kind: "view", semantics: {} }] }],
+    utilities: [{ id: "move", label: { en: "Move", de: "Verschieben" } }],
+    tools: [{ id: "draw" }],
+    windowKinds: [{ id: "main", bodyKey: "board", utilities: ["move"], actions: [{ id: "pan", kind: "view", semantics: {} }, { id: "setCamera", kind: "view", semantics: {} }] }],
   };
   const handleCommand = vi.fn(async () => output);
   const handleAction = vi.fn(async () => output);
   const applyHostEffects = vi.fn(async () => {});
-  const handle = withDefaults({ pluginId: "p", handleCommand, handleAction });
+  const commitSettled = vi.fn(async () => {});
+  const handle = withDefaults({ pluginId: "p", handleCommand, handleAction, commitSettled });
   const session = { pluginId: "p", instanceId: 1, app, viewState: { activeModeId: "edit", activeWindowKindId: "main" } };
   const ledger = createInputLedgerV1();
+  const toolRegisters = createToolRegistersV1();
+  const writeUtilityRegister = vi.fn(() => ({ kind: "applied", changed: true }));
+  const writeToolRegister = vi.fn(() => ({ kind: "applied", changed: true }));
   const notices: string[] = [];
   const levels: string[] = [];
   const loadGate = createDocumentLoadGateV1();
   const activeWindowIdRef: { current: string | null } = { current: null };
+  const extraWindowInstancesRef = { current: [] as { id: string; windowKindId: string }[] };
   const mountedWindowIdsRef = { current: new Set(["main", "preview"]) };
-  let mounts = reconcileClipboardWindowMounts(new Map(), mountedWindowIdsRef.current);
+  let mounts = reconcileWindowMountsV1(new Map(), mountedWindowIdsRef.current);
   const setMounted = (ids: string[]) => {
     mountedWindowIdsRef.current = new Set(ids);
-    mounts = reconcileClipboardWindowMounts(mounts, mountedWindowIdsRef.current);
+    mounts = reconcileWindowMountsV1(mounts, mountedWindowIdsRef.current);
   };
   let ownerEpoch = 0;
   let completion: unknown = { operation: 0n, revision: 0n };
   const awaitOperationSettle = vi.fn(async () => completion);
   const documentTransfer = { exportMediaFile: vi.fn(async (_target: unknown, _current: unknown, _verb: string) => {}), saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
-  const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent", args: Record<string, unknown> = { id: 1 }) => {
+  const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent", args: Record<string, unknown> = { id: 1 }, beforeDelivery?: () => void) => {
     const input = { controllerId: "editor-controller", action: verb, args, commandAddress };
     const entry = ledger.issue(input, { windowId: activeWindowIdRef.current, origin });
     const settle = (outcome: never) => { ledger.settle(outcome); return outcome; };
     const ports = withDefaults({
-      requested: input, entry, session, clipboardWindowIsCurrent: verb === "paste" ? captureClipboardWindowMount(() => mounts, entry.provenance.windowId) : undefined, primaryPluginId: "p", hostMode: false, panel: null,
+      requested: input, entry, session, windowIsCurrent: captureWindowMountV1(() => mounts, entry.provenance.windowId), writeUtilityRegister, writeToolRegister, primaryPluginId: "p", hostMode: false, panel: null,
       loadedPlugins: [{ handle, manifest: { pluginId: "p", apps: [app], commands: [] } }],
-      clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] },
+      clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef,
       tutorialPlayingRef: { current: false }, tutorialRecordingRef: { current: false }, tutorialDrivenRef: { current: { active: false } }, tutorialRecorderRef: { current: null },
       activeToolIdRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, identityRef: { current: null }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: undefined },
       sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
@@ -61,12 +72,13 @@ function harness(role = "editor", naturalAsAction = false) {
       awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
-      core: withDefaults({ focusedHistoryV1: () => ({ canUndo: false, canRedo: false }), mountedWindowIdsRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
+      core: withDefaults({ toolRegisters, toolRegisterRef: { current: null }, focusedHistoryV1: () => ({ canUndo: false, canRedo: false }), mountedWindowIdsRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
       propagateFailure: false, lifecycle: undefined, requiredOperationOwner: undefined, submittedOrigin: undefined, onAction: async () => { throw new Error("no follow-up"); },
     });
+    beforeDelivery?.();
     return runShellInput(ports as never);
   };
-  return { send, handleCommand, handleAction, applyHostEffects, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
+  return { send, extraWindowInstancesRef, commitSettled, writeUtilityRegister, writeToolRegister, handleCommand, handleAction, applyHostEffects, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
@@ -101,6 +113,19 @@ describe("🧭️ input funnel command resolution", () => {
     expect(handleAction).not.toHaveBeenCalled();
   });
 
+  it("dispatches format-aware file import to the editor that owns its picker", async () => {
+    const h = harness();
+    const { command, effect } = importCommandOwner;
+    h.app.commands.push({ id: command, kind: "shell", semantics: {} });
+    h.handleCommand.mockResolvedValueOnce({ ...output, requestedEffects: [effect] } as never);
+    expect((await h.send(command)).kind).toBe("applied");
+    expect(h.handleCommand).toHaveBeenCalledOnce();
+    expect(h.handleAction).not.toHaveBeenCalled();
+    expect(h.applyHostEffects).toHaveBeenCalledWith(
+      [effect], expect.anything(), expect.anything(), expect.anything(),
+    );
+  });
+
   it("performs the addressed media export in the owning shell and rejects another app", async () => {
     const { send, handleCommand, handleAction, documentTransfer } = harness();
     const address = { owner: { app: { pluginId: "p", appId: "editor" } }, commandId: "exportMediaFile" };
@@ -131,7 +156,8 @@ describe("🧭️ input funnel command resolution", () => {
   });
 
   it("keeps a window action on the action port", async () => {
-    const { send, handleCommand, handleAction } = harness();
+    const { send, handleCommand, handleAction, activeWindowIdRef } = harness();
+    activeWindowIdRef.current = "main";
     await send("pan");
     expect(handleCommand).not.toHaveBeenCalled();
     expect(handleAction).toHaveBeenCalledTimes(1);
@@ -169,7 +195,7 @@ for (const row of pasteOwnerCases) it(`settles a delayed Paste after a ${row.cha
   });
   const pending = h.send("paste");
   try {
-    await readStarted;
+    await Promise.race([readStarted, pending.then(result => { throw new Error("Paste settled before reading the clipboard " + JSON.stringify(result)); })]);
     if (row.change === "document") h.replaceDocument();
     if (row.change === "window" || row.change === "reopen") h.setMounted(["preview"]);
     if (row.change === "reopen") h.setMounted(["preview", "main"]);
@@ -229,4 +255,61 @@ it("never reads the system clipboard of a media port app for a paste no person a
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it.each(ownership)("$name", async row => {
+  const h = harness();
+  h.activeWindowIdRef.current = "main";
+  const result = await h.send(row.verb, undefined, "gesture", { utilityId: "move", toolId: "draw" }, () => {
+    h.activeWindowIdRef.current = "preview";
+    if (row.change !== "focus") h.setMounted(["preview"]);
+    if (row.change === "remount") h.setMounted(["preview", "main"]);
+  });
+  expect(result.kind).toBe(row.expect);
+  if (row.expect === "refused") {
+    expect(h.writeUtilityRegister).not.toHaveBeenCalled();
+    expect(h.handleAction).not.toHaveBeenCalled();
+    return;
+  }
+  if (row.verb === "setActiveTool") {
+    expect(h.writeToolRegister).toHaveBeenCalledOnce();
+    expect(h.writeToolRegister).toHaveBeenCalledWith("draw", null, expect.anything());
+    if (!row.window) {
+      expect(h.handleAction).not.toHaveBeenCalled();
+      return;
+    }
+  }
+  const handler = row.verb === "addLayer" ? h.handleCommand : h.handleAction;
+  expect(handler).toHaveBeenCalledOnce();
+  const view = (handler.mock.calls[0] as unknown as [number, unknown, { windowId?: string; focusedWindowId?: string }])[2];
+  expect(isEqual(view.windowId, row.window)).toBe(true);
+  if (!row.window) expect(view.focusedWindowId).toBeUndefined();
+  if (row.verb === "setActiveUtility") expect(h.writeUtilityRegister.mock.calls[0]?.at(0)).toBe(row.window);
+});
+
+it("never arms a utility on a replacement pane while a previous edit settles", async () => {
+  const h = harness();
+  h.activeWindowIdRef.current = "main";
+  h.commitSettled.mockImplementationOnce(async () => {
+    h.setMounted([]);
+    h.setMounted(["main"]);
+  });
+  const result = await h.send("setActiveUtility", undefined, "gesture", { utilityId: "move" });
+  expect(result.kind).toBe("refused");
+  expect(h.writeUtilityRegister).not.toHaveBeenCalled();
+  expect(h.handleAction).not.toHaveBeenCalled();
+});
+
+it.each(utilityCases)("dispatches the issued utility owner when focus moves ($owner to $focus)", async row => {
+  const h = harness();
+  h.extraWindowInstancesRef.current = ["plan", "world"].map(id => ({ id, windowKindId: "main" }));
+  h.setMounted(["plan", "world"]);
+  h.activeWindowIdRef.current = row.owner;
+  const result = await h.send("setActiveUtility", undefined, "gesture", { utilityId: "move", windowId: row.argument }, () => {
+    h.activeWindowIdRef.current = row.focus;
+  });
+  expect(result.kind).toBe(row.expected ? "applied" : "refused");
+  expect(h.writeUtilityRegister.mock.calls.map(call => call.at(0))).toEqual(row.expected ? [row.expected] : []);
+  if (row.expected) expect(h.handleAction.mock.calls[0]?.at(2)).toMatchObject({ windowId: row.expected });
+  else expect(h.handleAction).not.toHaveBeenCalled();
 });

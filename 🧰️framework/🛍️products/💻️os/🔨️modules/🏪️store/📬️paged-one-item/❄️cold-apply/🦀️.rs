@@ -226,6 +226,7 @@ where
                 let mutation = self.owners.mutation.as_ref().ok_or_else(|| fault("cold mutation preparation lost its mutation owner"))?;
                 if !receiving.prepare_work(4)?{return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
                 coordinated=true;self.last_work+=1;
+                let _step = semio_os_spr::mutation_step();
                 let outcome=ColdMutation::diff(mutation,base.get()).stamp_op_index(0);
                 let(outcome,admitted)=match outcome.admit(){semio_os_spr::MutationAdmission::Admitted(outcome)=>(outcome,true),semio_os_spr::MutationAdmission::Refused(outcome)=>(outcome,false)};
                 let(diff,messages)=outcome.into_parts();
@@ -553,6 +554,7 @@ impl<S: Clone + RetireOwned + Send + Sync + 'static, M: Mutation<S> + ColdMutati
         let turn = receiving.with_effect(grant, 4, |_, effect| {
             let result = (|| -> Result<SemanticEditStep<M>, ValueError> {
                 perform(effect, 1)?;
+                let _step = semio_os_spr::mutation_step();
                 let outcome = ColdMutation::diff(mutation, before.get()).stamp_op_index(operation_index);
                 let (outcome, admitted) = match outcome.admit() {
                     semio_os_spr::MutationAdmission::Admitted(outcome) => (outcome, true),

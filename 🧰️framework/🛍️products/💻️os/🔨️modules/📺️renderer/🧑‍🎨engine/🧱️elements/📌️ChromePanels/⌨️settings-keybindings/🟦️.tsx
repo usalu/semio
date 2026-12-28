@@ -50,6 +50,11 @@ export function useShortcutOverviewKey(open: () => void, overrides: Readonly<Rec
 /** ⌨️ The names of shell controls the chrome bundles do not carry. */
 const SHELL_CONTROL_NAMES: Readonly<Record<string, Readonly<Record<"en" | "de", string>>>> = {
   "ui.shortcuts.open": { en: "Keyboard shortcuts", de: "Tastenkürzel" },
+  "ui.paint.straightLine": { en: "Paint straight line", de: "Gerade Linie malen" },
+  "ui.introduction.next": { en: "Next introduction step", de: "Nächster Einführungsschritt" },
+  "ui.introduction.back": { en: "Previous introduction step", de: "Vorheriger Einführungsschritt" },
+  "ui.shell.mode.next": { en: "Next mode", de: "Nächster Modus" },
+  "ui.shell.mode.previous": { en: "Previous mode", de: "Vorheriger Modus" },
 };
 
 /** ⌨️ The localized name of one shell or otherwise app-less control. */
@@ -73,6 +78,18 @@ export function settingsShortcutRowsV1(host: SettingsHostApi): readonly Shortcut
   const rows = [...named, ...Object.keys(SHELL_KEYBINDINGS).map(own)];
   const declared = new Set(rows.map((row) => row.controlId));
   return [...rows, ...Object.keys(overrides).filter((controlId) => !declared.has(controlId)).map(own)].map((row) => ({ ...row, keys: overrides[row.controlId] ?? row.keys }));
+}
+
+/** 💥️ One chord and the names of the controls that claim it. */
+export type ClaimedChordV1 = { readonly chord: string; readonly names: readonly string[] };
+
+/** 💥️ Every chord two controls claim on this platform, once, with all its claimants named. */
+export function settingsClaimedChordsV1(host: SettingsHostApi): readonly ClaimedChordV1[] {
+  const rows = settingsShortcutRowsV1(host);
+  const names = new Map(rows.map((row) => [row.controlId, row.label[host.shortcuts.locale]]));
+  const claims = new Map<string, Set<string>>();
+  for (const { chord, first, second } of shortcutConflictsV1(rows, keybindingPlatformUsesMetaV1())) claims.set(chord, (claims.get(chord) ?? new Set()).add(names.get(first) ?? first).add(names.get(second) ?? second));
+  return [...claims].map(([chord, claimants]) => ({ chord, names: [...claimants] }));
 }
 
 export function buildSettingsKeybindingsTree(host: SettingsHostApi): TreePanelConfig {

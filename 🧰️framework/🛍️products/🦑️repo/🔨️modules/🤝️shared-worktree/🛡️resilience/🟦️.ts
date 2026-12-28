@@ -1,5 +1,6 @@
 import {createHash,randomBytes} from "node:crypto";
 import {spawn} from "node:child_process";
+import {homedir} from "node:os";
 import {chmod,lstat,mkdir,open,readdir,readFile,realpath,rename,rm,stat,truncate,writeFile} from "node:fs/promises";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -630,6 +631,18 @@ export async function rotateLogV1(file:string,options:Readonly<{maxBytes:number;
  const temporary=`${file}.${tokenOf()}.tmp`;
  await writeFile(temporary,tail);await rename(temporary,`${file}.1`);await truncate(file,0);
  return true;
+}
+
+/** 📐️ Which service logs the service manager only appends to, and their bounds. @see ./🧬️schema/🔣️.json */
+export const serviceLogPolicyV1=schema.definitions.ServiceLogPolicy.const;
+
+/** 📜️ Rotates every service log of `platform` below `home` with {@link rotateLogV1}; a platform whose service manager keeps its own journal has none. Answers the rotated files. */
+export async function rotateServiceLogsV1(platform:NodeJS.Platform=process.platform,home:string=homedir(),policy:typeof serviceLogPolicyV1=serviceLogPolicyV1):Promise<readonly string[]>{
+ const directory=(policy.directory as Readonly<Record<string,readonly string[]>>)[platform];
+ if(directory===undefined)return[];
+ const rotated:string[]=[];
+ for(const name of policy.files){const file=join(home,...directory,name);if(await rotateLogV1(file,policy).catch(()=>false))rotated.push(file);}
+ return rotated;
 }
 
 /** 💓️ The heartbeat of its own timer: the record to write while a long turn runs (the last health with `wallMs` renewed and `sweep` saying `verifying` since the first pulse), or `undefined` while the last record is younger than `minimumMilliseconds`. */

@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workspace",
+    "products",
+    "variant",
+    "renderer",
+    "mode",
+    "expected"
+  ],
+  "properties": {
+    "workspace": {
+      "type": "string"
+    },
+    "products": {
+      "type": "string"
+    },
+    "variant": {
+      "type": "string"
+    },
+    "renderer": {
+      "const": "react"
+    },
+    "mode": {
+      "const": "release"
+    },
+    "expected": {
+      "type": "string"
+    }
+  }
+}

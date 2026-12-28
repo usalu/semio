@@ -24,7 +24,7 @@ export type InputBarrierV1 = {
   /** ⏳️ Holds pointer input until a command that is still on its way to the funnel (a key turn waiting behind another) has run. */
   readonly until: <Turn extends PromiseLike<unknown>>(turn: Turn) => Turn;
   /** 🖼️ Names the shell's publication of guest state: a command is settled for input only once what it changed is on screen. */
-  readonly publishedBy: (published: () => PromiseLike<unknown>) => void;
+  readonly publishedBy: (published: () => PromiseLike<unknown>) => () => void;
   readonly pending: () => boolean;
   /** 🔒️ `pending`, or a turn that may still commit: what keys and buttons wait for. */
   readonly busy: () => boolean;
@@ -103,7 +103,13 @@ export function createInputBarrierV1(holdMs: number = HOLD_LIMIT_MS, routingHold
       wait(turn, true);
       return turn;
     },
-    publishedBy: (source) => void (published = source),
+    publishedBy: (source) => {
+      const current = () => source();
+      published = current;
+      return () => {
+        if (published === current) published = null;
+      };
+    },
     pending: () => commands > 0 && !overdue,
     busy: () => commands + edits > 0 && !overdue,
     subscribe: (listener) => {
@@ -113,11 +119,39 @@ export function createInputBarrierV1(holdMs: number = HOLD_LIMIT_MS, routingHold
   };
 }
 
-/** 🚦️ The one barrier of the shell's input funnel, read by every viewport. */
-export const shellInputBarrierV1: InputBarrierV1 = createInputBarrierV1();
+const rootBarriers = new WeakMap<object, InputBarrierV1>();
+
+/** 🚦️ A shell and its viewports share a stable root reference across frame and surface changes. */
+export function inputBarrierForRootV1(root: object): InputBarrierV1 {
+  const existing = rootBarriers.get(root);
+  if (existing) return existing;
+  const barrier = createInputBarrierV1();
+  rootBarriers.set(root, barrier);
+  return barrier;
+}
+
+const inputBarriersByEventV1 = new WeakMap<Event, InputBarrierV1>();
+
+/** 🪪️ Associates a native event with the shell that observed it. */
+export function bindInputBarrierToEventV1(event: Event, barrier: InputBarrierV1): void { inputBarriersByEventV1.set(event, barrier); }
+
+/** 🧭️ Looks up the observing shell without stopping the native event. */
+export function inputBarrierForEventV1(event: Event): InputBarrierV1 | undefined { return inputBarriersByEventV1.get(event); }
 
 /** 📏️ Most inputs one viewport holds; a hover move replaces the hover move before it, so a drag or a row of clicks is what fills it. */
 export const HELD_INPUT_LIMIT = 256;
+
+const COPIED_EVENT_FIELDS = ["bubbles", "cancelable", "composed", "detail", "view", "screenX", "screenY", "clientX", "clientY", "button", "buttons", "ctrlKey", "shiftKey", "altKey", "metaKey", "relatedTarget", "pointerId", "pointerType", "isPrimary", "width", "height", "pressure", "tiltX", "tiltY", "twist", "key", "code", "repeat"] as const;
+
+/** 🧬️ A fresh event with everything a router reads of `event`: where, which buttons, keys and modifiers, as they were then. */
+export function heldEventCopyV1(event: Event): Event {
+  const init: Record<string, unknown> = {};
+  for (const field of COPIED_EVENT_FIELDS) {
+    const value = (event as unknown as Record<string, unknown>)[field];
+    if (value !== undefined) init[field] = value;
+  }
+  return new (event.constructor as new (type: string, init: Record<string, unknown>) => Event)(event.type, init);
+}
 
 export type HeldInputV1<Entry> = {
   /** ✋️ Takes the entry when it has to wait; `false` lets it through now. */

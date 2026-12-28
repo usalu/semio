@@ -7,7 +7,8 @@
 
 import { isUiTypingTarget } from "../🔍️WindowSearch/🟦️.tsx";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
-import { retainTreeFocus, retainTreeWindowFocus } from "./🎯️focus/🟦️.ts";
+import { treeOwns, treeElementById } from "./ownership.ts";
+import { retainTreeWindowFocus } from "./🎯️focus/🟦️.ts";
 
 /** 📏️ Re-exported from the UI contract because this element's whole window API is stated in it — a consumer of `TreeDataWindow`/`TreeWindowContainerMeasure` must be able to name the token without reaching past this module. */
 export type { TreeWindowRowExtent };
@@ -251,11 +252,16 @@ export const Tree = (({
     [itemItemsById, resolvedSections, sectionItemsById, selectionMode, updateSelection],
   );
 
+  const { treeRootRef, handleTreePointerOver, handleTreePointerLeave, refreshTreeHoverPath } = useTreeHoverPathRootHandlers();
   const finishRename = reactHostPort.useCallback((item: TreeDataItem, name: string | null, refocus: boolean) => {
     setRenamingId(null);
     if (name !== null) item.rename?.commit(name);
-    if (refocus) requestAnimationFrame(() => document.getElementById(item.id)?.focus());
-  }, []);
+    const root = treeRootRef.current;
+    if (refocus && root) requestAnimationFrame(() => {
+      const active = root.ownerDocument.activeElement;
+      if (root.isConnected && (!active || active === root.ownerDocument.body || treeOwns(root, active))) treeElementById(root, item.id)?.focus();
+    });
+  }, [treeRootRef]);
 
   const handleDoubleClickItem = reactHostPort.useCallback((event: React.MouseEvent, item: TreeDataItem, section: TreeDataSection, path: string[]) => {
     if (item.rename && !item.onDoubleClick && !item.disabled) {
@@ -511,12 +517,11 @@ export const Tree = (({
     };
   }, [renamingId, sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId]);
 
-  const { treeRootRef, handleTreePointerOver, handleTreePointerLeave, refreshTreeHoverPath } = useTreeHoverPathRootHandlers();
   useTreeSelectionPathSync(treeRootRef, resolvedSelectedIds);
   React.useEffect(() => {
     const root = treeRootRef.current;
     if (root === null) return undefined;
-    const sync = (): void => applyRovingTabindexV1(root, root.contains(document.activeElement) && document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[role="treeitem"]') : null);
+    const sync = () => applyRovingTabindexV1(root, root.contains(document.activeElement) && document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[role="treeitem"]') : null);
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-expanded", "hidden"] });
@@ -526,13 +531,11 @@ export const Tree = (({
   reactHostPort.useLayoutEffect(() => {
     const root = treeRootRef.current;
     if (!root) return undefined;
-    const releaseFocus = retainTreeFocus(root);
     const windowFocus = retainTreeWindowFocus(root);
     seekWindowRow.current = windowFocus.seek;
     return () => {
       seekWindowRow.current = undefined;
       windowFocus.dispose();
-      releaseFocus();
     };
   }, [treeRootRef]);
 
@@ -549,7 +552,10 @@ export const Tree = (({
           query={localQuery}
           hits={found?.hits}
           onChange={setLocalQuery}
-          onEnterRows={() => treeRootRef.current?.querySelector<HTMLElement>('[role="treeitem"]')?.focus()}
+          onEnterRows={() => {
+            const root = treeRootRef.current;
+            if (root) applyRovingTabindexV1(root, null)?.focus();
+          }}
         />
       ) : null}
       <TreeStateProvider openStates={foundOpenStates ?? openStates} onOpenStateChange={found ? undefined : onOpenStateChange}>
@@ -562,9 +568,7 @@ export const Tree = (({
             tabIndex={-1}
             data-tree-presentation={presentation}
             data-tree-direction={direction}
-            role="tree"
-            aria-label={label}
-            aria-multiselectable={selectionMode === "multiple" ? true : undefined}
+            {...(resolvedSections.length === 0 && emptyState ? undefined : { role: "tree", "aria-label": label, "aria-multiselectable": selectionMode === "multiple" ? true : undefined })}
             dir="auto"
             className={cn("w-full min-w-0 overflow-hidden", className)}
             style={{
@@ -581,6 +585,7 @@ export const Tree = (({
             onPointerOver={handleTreePointerOver}
             onPointerLeave={handleTreePointerLeave}
             onKeyDown={(event) => {
+              if (!(event.target instanceof Element) || !treeOwns(event.currentTarget, event.target)) return;
               const row = event.key === "F2" && event.target instanceof HTMLElement && !isUiTypingTarget(event.target) ? event.target.closest('[role="treeitem"]') : null;
               if (row && itemMap[row.id]?.rename && !itemMap[row.id]?.disabled) {
                 event.preventDefault();

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "modes": [
+    "prototype",
+    "release"
+  ],
+  "defaultMode": "prototype",
+  "routes": {
+    "browser-assets": {
+      "length": 3,
+      "modeAt": 2
+    },
+    "browser-build": {
+      "length": 4,
+      "modeAt": 3
+    },
+    "browser-tools": {
+      "minimumLength": 3
+    },
+    "browser-describe": {
+      "minimumLength": 3,
+      "fixedMode": "release"
+    }
+  }
+}

@@ -65,7 +65,8 @@ pub fn build_doc(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &Lowpo
     LowpolyDocument::view(snapshot, session_object_id(snapshot, config, ctx), ctx.current_selection().clone()).ok()
 }
 
-fn session_object_id(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> String {
+/// 🎯️ Resolves the gesture's object from transient selection and the current snapshot.
+pub fn session_object_id(snapshot: &LowpolySnapshot, config: &LowpolyConfig, ctx: &LowpolyScratch) -> String {
     ctx.selection_object_id().filter(|id| snapshot.objects.iter().any(|object| object.id == *id)).map_or_else(|| resolve_active_object_id(snapshot, config), str::to_string)
 }
 
@@ -114,9 +115,8 @@ pub fn parse_mesh_target_id(id: &str) -> Option<(String, Option<(String, u32)>)>
 
 /// 🕹️ Builds the engine-facing `LowpolySelection` for `active_object_id` from the framework's CURRENT
 /// mesh-domain selection — the boundary where `interaction.selection("mesh")` (`String` ids) crosses
-/// into `LowpolyDocument`'s per-object `u32` component ids. Only ids belonging to `active_object_id`
-/// survive: like the pre-migration model, a mesh-editing kernel op always targets the ACTIVE object's
-/// own selected components.
+/// into `LowpolyDocument`'s per-object `u32` component ids. The active object's numeric ids are
+/// accompanied by all original target keys for commands that operate on several objects.
 ///
 /// 🎯️ Reads the granularity off `DomainSelection.granularity` itself — `next_selection` (the
 /// framework's own pure machine) stamps this from the LAST picked target's granularity on every
@@ -133,7 +133,7 @@ pub fn selection_from_state(active_object_id: &str, selected: &protocol::DomainS
     let granularity = if selected.granularity.is_empty() { MESH_GRANULARITY_OBJECT } else { selected.granularity.as_str() };
     let mode = LowpolyDocument::normalize_selection_mode(granularity);
     let ids: Vec<u32> = selected.ids.iter().filter_map(|raw| parse_mesh_target_id(raw)).filter(|(object_id, _)| object_id == active_object_id).filter_map(|(_, component)| component.map(|(_, numeric)| numeric)).collect();
-    LowpolySelection { targets: LowpolySelectionTargets::default(), keys: Vec::new(), mode, ids }
+    LowpolySelection { targets: LowpolySelectionTargets::default(), keys: selected.ids.clone(), mode, ids }
 }
 
 /// 🎯️ The object the live mesh-domain selection addresses — the LAST selected target's object, so a
@@ -155,6 +155,8 @@ pub struct LowpolyWorldSelection {
     pub active_object_id: String,
     pub object_ids: Vec<String>,
     pub component_ids: Vec<u32>,
+    /// 🎨️ Object-qualified selected components across the mesh domain.
+    pub component_selection_ids: Vec<String>,
     /// 🖱️ The object the pointer is over (an instance id), and the component under it when the hover
     /// addressed one — what `World3dHost` paints as `hoveredId` / `hoveredComponent`.
     pub hovered_object_id: Option<String>,
@@ -188,18 +190,22 @@ pub fn world_selection_with_hover(snapshot: &LowpolySnapshot, config: &LowpolyCo
     let granularity = active_granularity.filter(|granularity| !granularity.is_empty()).or((!selected.granularity.is_empty()).then_some(selected.granularity.as_str())).unwrap_or(MESH_GRANULARITY_OBJECT).to_string();
     let mut object_ids = Vec::new();
     let mut component_ids = Vec::new();
-    for (object_id, component) in selected.ids.iter().filter_map(|raw| parse_mesh_target_id(raw)) {
+    let mut component_selection_ids = Vec::new();
+    for (raw, (object_id, component)) in selected.ids.iter().filter_map(|raw| parse_mesh_target_id(raw).map(|target| (raw, target))) {
         match component {
             None => {
                 if !object_ids.contains(&object_id) {
                     object_ids.push(object_id);
                 }
             }
-            Some((mode, id)) if object_id == active_object_id && mode == granularity => component_ids.push(id),
+            Some((mode, id)) if mode == granularity => {
+                component_selection_ids.push(raw.clone());
+                if object_id == active_object_id { component_ids.push(id); }
+            },
             Some(_) => {}
         }
     }
-    LowpolyWorldSelection { granularity, active_object_id, object_ids, component_ids, hovered_object_id, hovered_component }
+    LowpolyWorldSelection { granularity, active_object_id, object_ids, component_ids, component_selection_ids, hovered_object_id, hovered_component }
 }
 //#endregion 🔖️MeshDomain
 
@@ -272,6 +278,12 @@ pub fn flagged_objects(config: &LowpolyConfig, key: &str) -> Vec<String> {
     utility_params_value(config).get(key).and_then(serde_json::Value::as_array).map(|ids| ids.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect()).unwrap_or_default()
 }
 
+/// 🔒️ Refuses an edit of any locked object among `ids`.
+pub fn ensure_objects_unlocked(config: &LowpolyConfig, ids: &[String]) -> Result<(), semio_plugin::Fault> {
+    let locked = flagged_objects(config, LOCKED_OBJECTS_PARAM);
+    ids.iter().find(|id| locked.contains(id)).map_or(Ok(()), |id| Err(semio_s_artifact_lowpoly_lowpoly_model::faults::LowpolyFaultKind::ObjectLocked.fault(id.clone())))
+}
+
 /// 👁️ The document without the hidden objects — what is drawn, picked, framed and exported as geometry.
 pub fn visible_snapshot<'a>(snapshot: &'a LowpolySnapshot, config: &LowpolyConfig) -> std::borrow::Cow<'a, LowpolySnapshot> {
     let hidden = flagged_objects(config, HIDDEN_OBJECTS_PARAM);
@@ -281,3 +293,36 @@ pub fn visible_snapshot<'a>(snapshot: &'a LowpolySnapshot, config: &LowpolyConfi
     std::borrow::Cow::Owned(LowpolySnapshot { schema: snapshot.schema.clone(), objects: snapshot.objects.iter().filter(|object| !hidden.contains(&object.id)).cloned().collect(), groups: snapshot.groups.clone() })
 }
 //#endregion 🔖️ObjectFlags
+
+#[cfg(test)]
+mod selection_tests {
+    use super::*;
+
+    #[test]
+    fn component_highlight_lane_preserves_instance_identity() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🎯️component-highlights/🔣️.json")).unwrap();
+        let objects = ["a", "b"].into_iter().map(|id| LowpolyObject { id: id.into(), name: id.into(), transform: Default::default(), smooth_shading: false, mesh: None, paint_layers: Vec::new(), texture_size: None, mesh_content: String::new(), mesh_state: None }).collect();
+        let snapshot = LowpolySnapshot { objects, ..Default::default() };
+        for case in fixture["cases"].as_array().unwrap() {
+            let mut selected = protocol::DomainSelection::default();
+            selected.granularity = case["mode"].as_str().unwrap().into();
+            selected.ids = case["targets"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect();
+            let result = world_selection_from_state(&snapshot, &LowpolyConfig::default(), &selected, None);
+            assert_eq!(result.component_selection_ids, selected.ids);
+            assert_eq!(result.active_object_id, "b");
+            assert_eq!(result.component_ids, vec![0]);
+            assert!(result.object_ids.is_empty());
+        }
+    }
+
+    #[test]
+    fn component_selection_preserves_all_object_keys() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🎮️commands/🗂️selection/🧪️multi-object.json")).unwrap();
+        let mut selected = protocol::DomainSelection::default();
+        selected.granularity = fixture["granularity"].as_str().unwrap().into();
+        selected.ids = fixture["keys"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect();
+        let selection = selection_from_state(fixture["active"].as_str().unwrap(), &selected);
+        assert_eq!(selection.keys, selected.ids);
+        assert_eq!(selection.ids, vec![2]);
+    }
+}

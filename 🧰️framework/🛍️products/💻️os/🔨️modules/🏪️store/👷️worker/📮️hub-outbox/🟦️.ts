@@ -1,3 +1,4 @@
+import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
 import { DOCUMENT_BACKBONE_BATCH_LIMITS, DOCUMENT_BACKBONE_RETENTION_LIMITS, isShareableOperation } from "@semio-tech/framework-replication";
 import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
 import type { CommandAckOutcome } from "../../../../🟦️";
@@ -192,12 +193,6 @@ export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes
  * `withdraw_refused`. */
 export function refusedBatchWithdrawal(state: ArtifactState, sent: readonly MutationEnvelope[]): readonly string[] {
   return sent.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id);
-}
-
-export function equalByteArrays(left: ArrayLike<number>, right: ArrayLike<number>): boolean {
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false;
-  return true;
 }
 
 export function equalFrontiers(left: WireFrontierSummary, right: WireFrontierSummary): boolean {

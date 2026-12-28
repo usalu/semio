@@ -1,0 +1,126 @@
+{
+ "plan": "opacity, blur and shadow paint while their value is held",
+ "owner": "a063",
+ "after": [
+  "held-arrow-key"
+ ],
+ "complete": true,
+ "note": "The inspector preview was lost with the bounded command's session. These fields now use the framework's press (gesture, commit, abort: one transaction, abort leaves nothing), which the preview-path distance already uses; draw keeps no pending state of its own. Never compiled or run.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-layers/🦀️.rs",
+   "find": "    /// 🎚️ Shows the edit on the canvas without committing it, while a value is dragged.\n    #[value(default)]\n    pub preview:Option<bool>,\n}",
+   "replace": "    /// 🧯️ Why the host cancelled the press of a held control; the framework drops the press and the command writes nothing.\n    #[value(default)]\n    pub abort:Option<String>,\n}"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-layers/🦀️.rs",
+   "find": "    let document = doc.snapshot;\n",
+   "replace": "    if payload.abort.is_some() {\n        return Ok(Emit::default());\n    }\n    let document = doc.snapshot;\n"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧵️patch-layers/🦀️.rs",
+   "find": "    if payload.preview==Some(true) {\n        session.preview_fields(operations);\n        return Ok(Emit::default());\n    }\n    session.preview_fields(Vec::new());\n",
+   "replace": ""
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs",
+   "find": "    let default_text = |value: &str| DslValue::String(value.into());\n",
+   "replace": "    let default_text = |value: &str| DslValue::String(value.into());\n    if action == \"patchLayers\" {\n        entries.remove(\"gesture\");\n        entries.remove(\"commit\");\n        if entries.contains_key(\"abort\") { entries.entry(\"value\".into()).or_insert_with(|| default_text(\"\")); }\n    }\n"
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "        let live = field.key == \"textPathStartOffset\";\n",
+   "replace": "        let live = matches!(field.key, \"textPathStartOffset\" | \"opacity\" | \"layerBlur\" | \"shadowColor\" | \"shadowOpacity\" | \"shadowOffsetX\" | \"shadowOffsetY\" | \"shadowBlur\");\n"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "        if matches!(field.key, \"opacity\" | \"layerBlur\" | \"shadowColor\" | \"shadowOpacity\" | \"shadowOffsetX\" | \"shadowOffsetY\" | \"shadowBlur\") {\n            let preview = ui_value_map([\n                (\"field\", ui_value_text(field.key)?),\n                (\"layerIds\", ui_value_list(selected.iter().map(|layer| ui_value_text(&layer_base(layer).id)).collect::<UiAssemblyResult<Vec<_>>>()?)?),\n                (\"preview\", crate::ui_value_bool(true)),\n            ])?;\n            let (preview_action, preview_args) = drawing_play_action(\"patchLayers\", Some(preview))?;\n            input = input.try_on_with(Trigger::Change, preview_action, preview_args.ok_or_else(error)?).map_err(|_| error())?;\n        }\n",
+   "replace": ""
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::PatchLayers(semio_s_artifact_draw_drawing_editor_commands::patch_layers::PatchLayers { preview:None,",
+   "replace": "        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::PatchLayers(semio_s_artifact_draw_drawing_editor_commands::patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "    let (result, receipt) = settled(&mut app, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,",
+   "replace": "    let (result, receipt) = settled(&mut app, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️selection-laws/🦀️.rs",
+   "find": "        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,",
+   "replace": "        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,",
+   "replace": "        DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/🔷️node-laws/🦀️.rs",
+   "find": "    let ids=before.layers.iter().map(|layer|semio_s_artifact_draw_drawing_model::layer_id(layer).to_string()).collect();\n    load_drawing_fixture(&mut app,&before).await;\n    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,",
+   "replace": "    let ids=before.layers.iter().map(|layer|semio_s_artifact_draw_drawing_model::layer_id(layer).to_string()).collect();\n    load_drawing_fixture(&mut app,&before).await;\n    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-2/🔷️node-laws/🦀️.rs",
+   "find": "    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,",
+   "replace": "    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { abort:None,"
+  },
+  {
+   "id": "1.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🧫️fixtures/🎛️selection/🔣️.json",
+   "find": "\n    \"toggle\": \"change\"\n  }",
+   "replace": "\n    \"toggle\": \"change\"\n  },\n  \"held\": [\"opacity\", \"layerBlur\", \"shadowColor\", \"shadowOpacity\", \"shadowOffsetX\", \"shadowOffsetY\", \"shadowBlur\", \"textPathStartOffset\"]"
+  },
+  {
+   "id": "1.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "    fn check(node: &serde_json::Value, events: &serde_json::Value, count: &mut usize) {\n        if let Some(expected) = node[\"component\"][\"type\"].as_str().and_then(|kind| events.get(kind)) {\n",
+   "replace": "    fn check(node: &serde_json::Value, events: &serde_json::Value, held: &serde_json::Value, count: &mut usize) {\n        if let Some(expected) = node[\"component\"][\"type\"].as_str().and_then(|kind| events.get(kind)) {\n            let change = serde_json::Value::from(\"change\");\n            let expected = if held.as_array().unwrap().iter().any(|field| node[\"key\"].as_str().is_some_and(|key| key.ends_with(&format!(\".{}.input\", field.as_str().unwrap())))) { &change } else { expected };\n"
+  },
+  {
+   "id": "1.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "        for child in node[\"children\"].as_array().unwrap() { check(child, events, count); }\n",
+   "replace": "        for child in node[\"children\"].as_array().unwrap() { check(child, events, held, count); }\n"
+  },
+  {
+   "id": "1.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🧪️tests/🎛️selection/🦀️.rs",
+   "find": "        check(&json,&fixture[\"controlEvents\"],&mut count);",
+   "replace": "        check(&json,&fixture[\"controlEvents\"],&fixture[\"held\"],&mut count);"
+  },
+  {
+   "id": "1.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️harness/🦀️.rs",
+   "find": "/// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C: the `interactionSelect` a gesture emits as\n/// `Effect::ReplayShellCommand` is folded in-reactor by the typed-operation ladder, so these two\n/// selection tests witness the selection snapshot itself instead of the effect. They need what the\n/// plugin host supplies: the self-closing `drawing_app()` binds the live instance, while this helper\n/// adds a `ViewModel` naming the canvas window (`setCamera` addresses it) with the active utility and the host's\n/// settle protocol after every dispatch (`settle_registered_typed_operation`) — exactly\n/// `🎚️config/🧪️tests/🔬️window`'s recipe.\npub(super) async fn inline_selection_app() -> (DrawingAppFixture, semio_plugin::ActionMeta) {\n",
+   "replace": "/// 🎚️ One `patchLayers` dispatch of a held inspector control, as the shell sends it.\npub(super) async fn held_control(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, args: semio_framework_value::DslValue) {\n    settle_drawing_geometry(app, meta.view_state.as_deref()).await;\n    let close = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;\n    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, \"patchLayers\", Some(args), meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), close.close).await.unwrap_or_else(|fault| panic!(\"patchLayers: {fault:?}\"));\n    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!(\"patchLayers settles: {fault:?}\"));\n    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, close, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!(\"patchLayers publishes: {fault:?}\"));\n}\n\n/// 🔀️ Ticket 26/09/16/INPUT-CAUSALITY-LEDGER §2 C: the `interactionSelect` a gesture emits as\n/// `Effect::ReplayShellCommand` is folded in-reactor by the typed-operation ladder, so these two\n/// selection tests witness the selection snapshot itself instead of the effect. They need what the\n/// plugin host supplies: the self-closing `drawing_app()` binds the live instance, while this helper\n/// adds a `ViewModel` naming the canvas window (`setCamera` addresses it) with the active utility and the host's\n/// settle protocol after every dispatch (`settle_registered_typed_operation`) — exactly\n/// `🎚️config/🧪️tests/🔬️window`'s recipe.\npub(super) async fn inline_selection_app() -> (DrawingAppFixture, semio_plugin::ActionMeta) {\n"
+  },
+  {
+   "id": "1.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🛑️ Document publication retires armed-tool previews before a stale pointer release.",
+   "replace": "/// 🎨️ The painted record of the layer `held`.\nasync fn painted_record(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta) -> serde_json::Value {\n    let scene = canvas_scene(rendered_drawing_canvas(app, None, meta.view_state.as_ref().unwrap()).await.unwrap());\n    let records: Vec<serde_json::Value> = serde_json::from_str(&scene.folded_layers_json()).unwrap();\n    records.into_iter().find(|record| record[\"id\"] == \"held\").expect(\"the held layer is painted\")\n}\n\n/// 🎚️ One press of the control of `field`: two values held, then the release or Escape.\nasync fn a_press_paints_then_writes_once_or_not_at_all(field: &str, first: &str, last: &str) {\n    for end in [\"commit\", \"escape\"] {\n        let (mut app, meta) = arrow_app(&[(\"held\", false)]).await;\n        let before = app.snapshot().unwrap();\n        let base = painted_record(&mut app, &meta).await;\n        let send = |value: &str, commit: bool| semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ \"field\": field, \"layerIds\": vec![\"held\"], \"value\": value, \"gesture\": \"press:1\", \"commit\": commit }));\n        for value in [first, last] {\n            held_control(&mut app, &meta, send(value, false)).await;\n            assert_eq!(app.snapshot().unwrap(), before, \"{field}: a held value writes nothing\");\n        }\n        let shown = painted_record(&mut app, &meta).await;\n        assert_ne!(shown, base, \"{field}: the held value is painted\");\n        if end == \"escape\" {\n            held_control(&mut app, &meta, semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ \"field\": field, \"layerIds\": vec![\"held\"], \"gesture\": \"press:1\", \"abort\": \"blur\" }))).await;\n            assert_eq!(app.snapshot().unwrap(), before, \"{field}: Escape writes nothing\");\n            assert_eq!(painted_record(&mut app, &meta).await, base, \"{field}: Escape paints the old value again\");\n            assert_eq!(app.history_snapshot().await.unwrap().edit_count, 0, \"{field}: a cancelled press is no edit\");\n            continue;\n        }\n        held_control(&mut app, &meta, send(last, true)).await;\n        assert_eq!(painted_record(&mut app, &meta).await, shown, \"{field}: the release writes what was painted\");\n        assert_eq!(app.history_snapshot().await.unwrap().edit_count, 1, \"{field}: the press is one edit\");\n        undo(&mut app, &meta).await;\n        assert_eq!(app.snapshot().unwrap(), before, \"{field}: one undo takes the press back\");\n    }\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn a_held_opacity_paints_without_writing_and_releases_as_one_edit() {\n    a_press_paints_then_writes_once_or_not_at_all(\"opacity\", \"0.5\", \"0.25\").await;\n}\n\n/// 🛑️ Document publication retires armed-tool previews before a stale pointer release."
+  },
+  {
+   "id": "1.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👯️two-editor-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn both_editors_keep_working_through_a_short_disconnect_and_converge_after_it() {",
+   "replace": "/// 🎚️ Somebody else moves the layer while one editor holds its opacity: the release writes the opacity and keeps the move.\n#[semio_framework_async_macros::async_test]\nasync fn a_change_by_somebody_else_during_a_held_value_survives_the_release() {\n    let (mut a, mut b) = two_editors(\"mem://draw-two-editors-held\").await;\n    let id = shared_rectangle(&mut a, &mut b).await;\n    let start = position(&a, &id).expect(\"the shared rectangle\");\n    let (left, right) = (author(FIRST, \"selectDirect\"), author(SECOND, \"selectDirect\"));\n    let send = |value: &str, commit: bool| semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ \"field\": \"opacity\", \"layerIds\": vec![id.clone()], \"value\": value, \"gesture\": \"press:1\", \"commit\": commit }));\n    held_control(&mut a, &left, send(\"0.5\", false)).await;\n    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &right).await;\n    exchange(&mut a, &mut b).await;\n    held_control(&mut a, &left, send(\"0.25\", false)).await;\n    held_control(&mut a, &left, send(\"0.25\", true)).await;\n    exchange(&mut a, &mut b).await;\n    let opacity = |app: &DrawingAppFixture| semio_s_artifact_draw_drawing_model::layer_base(semio_s_artifact_draw_drawing_model::find_drawing_layer(&app.snapshot().unwrap(), &id).unwrap()).opacity;\n    let moved = position(&a, &id).expect(\"the edited rectangle\");\n    assert!(moved.1 > start.1, \"b's move survives\");\n    assert_eq!((opacity(&a), opacity(&b), position(&b, &id)), (0.25, 0.25, Some(moved)), \"both editors converge\");\n    artifact_laws::settle_history_verb_as(&mut a.0, \"undo\", &left, left.instance_id, POLICY, &mut fixture_identity(), a.1.cx()).await;\n    assert_eq!((opacity(&a), position(&a, &id)), (1.0, Some(moved)), \"a's undo takes back the press only\");\n    part(a, b).await;\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn both_editors_keep_working_through_a_short_disconnect_and_converge_after_it() {"
+  }
+ ]
+}

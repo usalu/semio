@@ -70,13 +70,17 @@ fn navigation_button(id:u64,controller:&str,locale:Locale,prefix:&str)->UiAssemb
     ui::button(ui::Label(text(label.as_str())?)).try_id(format!("ifc-{prefix}-{id}")).map_err(|_|ui_error("ifc.inspector.link-id"))?.try_on_with(ui::Trigger::Activate,ActionId::try_v1(controller,semio_plugin::INTERACTION_SELECT_ACTION_ID).ok_or_else(||ui_error("ifc.inspector.link-action"))?,UiValue::Map(args.finish())).map_err(|_|ui_error("ifc.inspector.link-binding"))?.try_build().map_err(|_|ui_error("ifc.inspector.link"))
 }
 pub fn render(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,editable:bool,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
-    render_projection(doc,interaction,view,controller,editable,None,cx)
+    render_projection(doc,interaction,view,controller,editable,None,None,cx)
 }
 /// 🔎️ Render read-only semantic attributes using the source dialect subtype hierarchy.
 pub fn render_with_subtype(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,is_subtype:fn(&str,&str)->bool,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
-    render_projection(doc,interaction,view,controller,false,Some(is_subtype),cx)
+    render_projection(doc,interaction,view,controller,false,Some(is_subtype),None,cx)
 }
-fn render_projection(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,editable:bool,is_subtype:Option<fn(&str,&str)->bool>,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
+/// 🧩️ Adds declaration-aware selected details without changing the read-only semantic summary.
+pub fn render_with_subtype_and_details(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,is_subtype:fn(&str,&str)->bool,details:&mut dyn FnMut(&SemanticProjection,&TreeWindows<'_>)->UiAssemblyResult<BuiltNode>,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
+    render_projection(doc,interaction,view,controller,false,Some(is_subtype),Some(details),cx)
+}
+fn render_projection(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction:&InteractionView<'_>,view:&semio_plugin::ViewModel,controller:&str,editable:bool,is_subtype:Option<fn(&str,&str)->bool>,extra:Option<&mut dyn FnMut(&SemanticProjection,&TreeWindows<'_>)->UiAssemblyResult<BuiltNode>>,cx:&mut semio_framework_job::StepContext<'_>)->UiAssemblyResult<BuiltNode>{
     let Some(id)=selected(interaction) else{return message(match view.locale{Locale::En=>"Select an IFC product to inspect its attributes",Locale::De=>"IFC-Produkt auswählen, um Attribute zu prüfen"});};
     let _=cx.set_stage("ifc-inspector");
     let mut tick=||{if cx.is_cancelled(){return Err("cancelled".into());}if cx.should_yield(){return Err("limited".into());}cx.consume_fuel(1);Ok(())};
@@ -86,6 +90,7 @@ fn render_projection(doc:&semio_plugin::ArtifactView<'_,IfcSnapshot>,interaction
     let windows=TreeWindows::for_body(view,BODY_KEY);let revision=semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
     let details=editing::render_snapshot_details_provider_revisioned(&Provider{projection:&projection,editable},revision,view.locale,controller,&windows)?;
     let mut children=vec![details];
+    if let Some(render_details)=extra { children.push(render_details(&projection,&windows)?); }
     for (prefix,ids,en,de) in [("forward",&projection.forward,"References","Referenzen"),("back",&projection.back,"Referenced By","Referenziert von")]{
         let heading=match view.locale{Locale::En=>en,Locale::De=>de};
         children.push(semio_plugin::tree_window_indexed_section(&windows,&format!("ifc-{prefix}"),ui::Label(text(heading)?),true,ids.len(),|index|navigation_button(ids[index],controller,view.locale,prefix))?);

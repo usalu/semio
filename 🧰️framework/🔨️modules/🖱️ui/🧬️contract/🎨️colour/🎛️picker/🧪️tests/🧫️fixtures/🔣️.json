@@ -1,0 +1,308 @@
+{
+ "oracle": "color-convert (HSV and HSL to RGB, rounded to 8 bits); hues, refusals and key outcomes follow the stated rules",
+ "sessions": [
+  {
+   "name": "grey keeps the hue of the strip",
+   "open": "#808080",
+   "model": "hsl",
+   "steps": [
+    {
+     "hsb": [
+      210,
+      60,
+      80
+     ],
+     "hex": "#528fcc",
+     "hue": 210,
+     "inGamut": true
+    },
+    {
+     "field": [
+      1,
+      0
+     ],
+     "hue": 210,
+     "inGamut": true
+    },
+    {
+     "model": "hsb",
+     "hue": 210
+    },
+    {
+     "area": [
+      0.5,
+      0.25
+     ],
+     "hex": "#608fbf",
+     "hue": 210
+    }
+   ]
+  },
+  {
+   "name": "black keeps the hue",
+   "open": "#000000",
+   "model": "hsb",
+   "steps": [
+    {
+     "field": [
+      0,
+      120
+     ],
+     "hex": "#000000",
+     "hue": 120
+    },
+    {
+     "field": [
+      1,
+      100
+     ],
+     "hex": "#000000",
+     "hue": 120
+    },
+    {
+     "field": [
+      2,
+      100
+     ],
+     "hex": "#00ff00",
+     "hue": 120
+    }
+   ]
+  },
+  {
+   "name": "a hue typed in HSL reaches the strip",
+   "open": "#ffffff",
+   "model": "hsl",
+   "steps": [
+    {
+     "field": [
+      0,
+      300
+     ],
+     "hex": "#ffffff",
+     "hue": 300
+    },
+    {
+     "field": [
+      2,
+      50
+     ],
+     "hex": "#808080",
+     "hue": 300
+    },
+    {
+     "field": [
+      1,
+      100
+     ],
+     "hex": "#ff00ff",
+     "hue": 300
+    }
+   ]
+  },
+  {
+   "name": "typed notations",
+   "open": "#336699",
+   "model": "rgb",
+   "steps": [
+    {
+     "text": "rgb(255 0 0)",
+     "hex": "#ff0000",
+     "hue": 0,
+     "inGamut": true
+    },
+    {
+     "text": "hsl(120, 100%, 25%)",
+     "hex": "#008000",
+     "hue": 120
+    },
+    {
+     "text": "#0f08",
+     "hex": "#00ff00",
+     "hue": 120,
+     "alpha": 53
+    },
+    {
+     "model": "hsl",
+     "alpha": 53
+    },
+    {
+     "text": "rgb(0 255 0 / 25%)",
+     "hex": "#00ff00",
+     "alpha": 25
+    },
+    {
+     "field": [
+      0,
+      120
+     ],
+     "alpha": null
+    },
+    {
+     "text": "rgba(0, 255, 0, 1)",
+     "hex": "#00ff00",
+     "alpha": null
+    },
+    {
+     "text": "cmyk(0% 100% 100% 0%)",
+     "hex": "#ff0000",
+     "hue": 0
+    },
+    {
+     "text": "oklch(0.7 0.4 150)",
+     "inGamut": false
+    },
+    {
+     "text": "papayawhip",
+     "refused": "syntax"
+    },
+    {
+     "text": "",
+     "refused": "empty"
+    }
+   ]
+  },
+  {
+   "name": "following the published value keeps what grey loses",
+   "open": "#808080",
+   "model": "hsb",
+   "steps": [
+    {
+     "field": [
+      0,
+      45
+     ],
+     "hex": "#808080",
+     "hue": 45
+    },
+    {
+     "follow": "#808080",
+     "hex": "#808080",
+     "hue": 45
+    },
+    {
+     "follow": "#ff0000",
+     "hex": "#ff0000",
+     "hue": 0
+    }
+   ]
+  },
+  {
+   "name": "keys",
+   "open": "#ff0000",
+   "model": "rgb",
+   "steps": [
+    {
+     "areaKey": [
+      "ArrowLeft",
+      false
+     ],
+     "hex": "#ff0303",
+     "taken": true
+    },
+    {
+     "areaKey": [
+      "ArrowDown",
+      true
+     ],
+     "hex": "#e60202",
+     "taken": true
+    },
+    {
+     "areaKey": [
+      "Home",
+      false
+     ],
+     "hex": "#e6e6e6",
+     "taken": true
+    },
+    {
+     "areaKey": [
+      "Tab",
+      false
+     ],
+     "hex": "#e6e6e6",
+     "taken": false
+    },
+    {
+     "areaKey": [
+      "End",
+      false
+     ],
+     "hex": "#e60000",
+     "taken": true
+    },
+    {
+     "hueKey": [
+      "ArrowLeft",
+      false
+     ],
+     "hue": 0,
+     "taken": true
+    },
+    {
+     "hueKey": [
+      "PageUp",
+      false
+     ],
+     "hue": 30,
+     "hex": "#e67300",
+     "taken": true
+    },
+    {
+     "hueKey": [
+      "End",
+      false
+     ],
+     "hue": 359,
+     "taken": true
+    },
+    {
+     "hueKey": [
+      "Enter",
+      false
+     ],
+     "hue": 359,
+     "taken": false
+    }
+   ]
+  },
+  {
+   "name": "strip and area presses",
+   "open": "#ff0000",
+   "model": "rgb",
+   "steps": [
+    {
+     "huePosition": 1,
+     "hue": 359
+    },
+    {
+     "huePosition": -2,
+     "hue": 0,
+     "hex": "#ff0000"
+    },
+    {
+     "area": [
+      2,
+      -1
+     ],
+     "hex": "#ff0000"
+    },
+    {
+     "area": [
+      0,
+      0
+     ],
+     "hex": "#ffffff"
+    },
+    {
+     "area": [
+      1,
+      1
+     ],
+     "hex": "#000000"
+    }
+   ]
+  }
+ ]
+}

@@ -4,6 +4,7 @@ name = "semio-s-artifact-stdio-dwg-editor-support"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+description = "Stdio dwg editor interaction support"
 
 [package.metadata.semio]
 role = "library"
@@ -15,9 +16,9 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
-semio-framework-pack-json = { workspace = true }
 semio-s-artifact-stdio-dwg-edits = { workspace = true }
 semio-s-artifact-stdio-dwg-scene = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot-objects-entities = { workspace = true }

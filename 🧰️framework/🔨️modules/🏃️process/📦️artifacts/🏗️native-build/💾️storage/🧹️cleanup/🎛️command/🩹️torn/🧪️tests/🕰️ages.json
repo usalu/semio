@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {
+   "name": "an image just written and unattached is retained aside",
+   "files": {
+    "fixed.dmg": "fresh"
+   },
+   "held": null,
+   "outcome": "retained"
+  },
+  {
+   "name": "the same with one loose file below the root stays",
+   "files": {
+    "fixed.dmg": "fresh",
+    "m/x": "fresh"
+   },
+   "held": null,
+   "outcome": "stays"
+  },
+  {
+   "name": "the same with the image held open stays",
+   "files": {
+    "fixed.dmg": "fresh"
+   },
+   "held": "fixed.dmg",
+   "outcome": "stays"
+  }
+ ]
+}

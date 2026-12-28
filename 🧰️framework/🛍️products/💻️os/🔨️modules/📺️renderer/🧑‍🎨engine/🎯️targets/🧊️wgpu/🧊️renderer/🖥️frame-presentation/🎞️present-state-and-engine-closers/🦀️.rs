@@ -212,6 +212,13 @@ pub(super) struct AppPresentedRetirement {
     pub(super) completed_frame: Option<AppFramePresentation>,
     pub(super) raster: RasterCandidateRetirement,
     pub(super) raster_upload_ack: Option<(ui_gpu::RasterTextureWitness, usize)>,
+    pub(super) preview_upload_ack: Option<(ui_gpu::RasterTextureWitness, usize)>,
+    pub(super) pending_preview_handoff: Option<(semio_ui_prepared::PreparedMeshPreviewIdentity, semio_ui_prepared::PreparedMeshPreviewAcknowledger)>,
+    pub(super) rejected_preview_handle: Option<semio_ui_prepared::PreparedMeshPreviewAcknowledger>,
+    pub(super) aborted_preview_scan: usize,
+    pub(super) pending_preview_promotion: Option<semio_ui_prepared::PreparedMeshPreviewIdentity>,
+    pub(super) preview_use_scan: Option<(ui_gpu::RasterTextureWitness, semio_ui_prepared::PreparedMeshUseCursor)>,
+    pub(super) preview_retire_witness: Option<ui_gpu::RasterTextureWitness>,
     pub(super) acknowledged_eviction: usize,
     pub(super) acknowledged_upload_scan: usize,
     pub(super) acknowledged_versions: [u64; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -338,7 +345,7 @@ impl AppPresenter {
         if !interaction.shell.opening.close_icon_export_step(cx)? || !interaction.shell.opening.close_video_render_step() {
             return Ok(false);
         }
-        if interaction.shell.surfaces.advance_world3d_retirement_step_in(cx) {
+        if interaction.shell.surfaces.advance_world3d_retirement_step_in(cx)? {
             if let Some(fault)=interaction.shell.surfaces.world3d_retirement_fault() {{ semio_renderer_wgpu_host_base::log_debug(&format!("[TRACE] retired terrain owner refused: {fault:?}")); mailbox.record_frame_fault("retired terrain owner refused"); };}
             return Ok(false);
         }
@@ -369,7 +376,7 @@ impl AppPresenter {
         }
         let gpu_return=infinite_world::world::world3d_return_native_mesh_gpu_step(&mut state.scene,cx.retained_grant(),|key,source|self.gpu.retire_original_mesh_source_step(key,source)).map_err(|_|semio_framework_job::OriginalTurnFailure::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original World GPU source return refused")))?;
         cx.consume_retained(gpu_return)?;if gpu_return.copied_items!=0{cx.consume_fuel(1);return Ok(false)}
-        if step_world3d_dynamic_retirement(state, cx) && world3d_dynamic_retirement_terminal_is_empty(state) {
+        if step_world3d_dynamic_retirement(state, cx)? && world3d_dynamic_retirement_terminal_is_empty(state) {
             *cursor += 1;
         }
         Ok(false)

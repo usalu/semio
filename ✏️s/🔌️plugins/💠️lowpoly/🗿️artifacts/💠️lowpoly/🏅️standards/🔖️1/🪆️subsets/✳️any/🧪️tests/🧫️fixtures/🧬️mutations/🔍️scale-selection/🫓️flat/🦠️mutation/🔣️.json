@@ -11,6 +11,7 @@
       0.0,
       0.0
     ],
-    "vertexIds": []
+    "vertexIds": [],
+    "frame": [0, 0, 0, 1]
   }
 }

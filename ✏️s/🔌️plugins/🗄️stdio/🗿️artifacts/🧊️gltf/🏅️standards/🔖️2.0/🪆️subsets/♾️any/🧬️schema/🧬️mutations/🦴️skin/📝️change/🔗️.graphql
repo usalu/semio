@@ -1,0 +1,10 @@
+# change-skin mutation facet.
+input GltfChangeSkinPayloadV1 {
+  skin: Int!
+  name: String
+  joints: [Int!]!
+  skeleton: Int
+  inverseBindMatrices: Int
+  restoring: Boolean
+}
+type GltfChangeSkinMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

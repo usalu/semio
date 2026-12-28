@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Large scene preparation cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "group",
+    "items",
+    "cases"
+  ],
+  "properties": {
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "scaleX",
+        "scaleY",
+        "shear",
+        "rotation"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "scaleX": {
+          "type": "number"
+        },
+        "scaleY": {
+          "type": "number"
+        },
+        "shear": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        }
+      }
+    },
+    "items": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "layers",
+          "groupSize",
+          "nodes",
+          "last"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "layers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          },
+          "groupSize": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nodes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          },
+          "last": {
+            "type": "array",
+            "minItems": 6,
+            "maxItems": 6,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

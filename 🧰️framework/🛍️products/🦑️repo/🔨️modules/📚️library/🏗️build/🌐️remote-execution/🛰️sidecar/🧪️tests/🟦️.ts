@@ -16,6 +16,7 @@ import {refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remot
 import {readRemoteExecutionFleetFactsV1} from "../../🚢️status/🟦️.ts";
 import {connectGrpcV1,GRPC_CODES_V1} from "../../📡️wire/🚪️grpc/🟦️.ts";
 import {eventuallyV1,NAMESPACE_V1,writeHostViewV1} from "../../🧪️tests/🧰️cluster/🟦️.ts";
+import {nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🟦️.ts";
 
@@ -33,6 +34,7 @@ const attachPartitions=(worktree:string,areas:readonly string[]):void=>{
  }
  for(const mount of mounts){
   mkdirSync(mount,{recursive:true});
+  writeFileSync(join(dirname(mount),nativeDirectoryProtocolV1().anchor),"");
  }
 };
 afterEach(async()=>{for(const child of children.splice(0))child.kill("SIGKILL");await Bun.sleep(300);await cache?.stop().catch(()=>{});cache=undefined;for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -149,7 +151,7 @@ test("the cache role is a supervised server of the current code: it binds the fl
  for(const [root,origin] of[[worktree,"g1-server"],[member,"g1-m09"]] as const){mkdirSync(join(root,".cache","f"),{recursive:true});mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"0".repeat(32)}));expect((await syncFleetIdentityV1({root})).error).toBeUndefined();}
  const port=await freePort(),environment={...process.env,SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_FLEET_NETWORK:"127.0.0.0/8",SEMIO_REMOTE_CACHE_FLEET_PORT:String(port),SEMIO_CAS_ROOT:join(directory,"cas"),SEMIO_UNIT_CACHE_ROOT:join(directory,"units")};
  const factsPath=join(store,"v1","fleet","cache.json"),child=Bun.spawn([bun,sidecar,"cache"],{stdout:"ignore",stderr:"ignore",cwd:directory,env:environment});children.push(child);
- await eventuallyV1(()=>{try{return JSON.parse(readFileSync(factsPath,"utf8")).publisher.port===port;}catch{return false;}},30000,"the cache sidecar must publish the facts");
+ await eventuallyV1(()=>{try{return JSON.parse(readFileSync(factsPath,"utf8")).publisher.port===port;}catch{return false;}},stretchedBudgetMillisecondsV1(30000),"the cache sidecar must publish the facts");
  const facts=JSON.parse(readFileSync(factsPath,"utf8"));
  expect(facts.publisher.directory).toBe(join(worktree,".cache","b","p","m","fleet","cache-server"));expect(facts.publisher.origin).toBe("g1-server");expect(readFileSync(factsPath,"utf8").toLowerCase()).not.toContain("token");
  expect((await fetch(`http://127.0.0.1:${port}/status`)).status,"unsigned").toBe(401);

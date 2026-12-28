@@ -13,7 +13,7 @@ import { loadFrameworkOsPlaygroundCatalog } from "../../../../../🦑️repo/�
 import { BundleScript, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
-import { filterProjectedPluginRegistry, projectedHostPluginFilter, readGeneratedCatalogProjection,readCatalogBuildTargetsV1, runtimeCatalogProjectionRootV1, type CatalogSelection, type PlaygroundBuildTarget } from "../../📇️registry/📖️catalog-view/🟦️.ts";
+import { filterProjectedPluginRegistry, projectedHostPluginFilter, readGeneratedCatalogProjection,readCatalogBuildSelectionV1, runtimeCatalogProjectionRootV1, type CatalogSelection, type PlaygroundBuildTarget } from "../../📇️registry/📖️catalog-view/🟦️.ts";
 
 import { discoverPluginBuildTargets, type ComponentSourceOwnerV1, type PluginBuildTargetV1 } from "../../📇️registry/🔎️discovery/🟦️.ts";
 
@@ -47,7 +47,7 @@ function ensureWasmTarget(): void {
  * Rows come from the plugin manifests, never from the deployed registry, so a crate whose descriptor is stale is
  * still built, re-described and thereby re-admitted by the next registry generation. */
 function discoverPluginBuildCatalog(): CatalogSelection<PluginBuildTargetV1> {
-  return { entries: readCatalogBuildTargetsV1(), playgrounds: readGeneratedCatalogProjection().playgrounds };
+  return readCatalogBuildSelectionV1();
 }
 
 /** 🎯️ Selects the build targets one filter names (or all of them) from the discovered crates; `SEMIO_PLUGIN_ONLY` narrows that selection to one crate. */
@@ -89,7 +89,7 @@ function resolvePlaygroundFilter(filterPlugin: string): ResolvedPlaygroundFilter
 /** 🎯️ Resolves a raw filter to the crate pluginId `generatePluginRegistry`'s `filterPlaygroundPlugin` option expects, or `undefined` for the unfiltered/studio case. */
 function resolveCatalogFilterPluginId(filterPlugin?: string, catalog: CatalogSelection<ComponentSourceOwnerV1> = readGeneratedCatalogProjection()): string | undefined {
   if (filterPlugin && catalog.playgrounds.some((row) => row.variant === filterPlugin && row.guests !== undefined)) return filterPlugin;
-  return filterPlugin && !projectedHostPluginFilter(catalog, filterPlugin) ? resolvePlaygroundFilter(filterPlugin).pluginId : undefined;
+  return filterPlugin && !projectedHostPluginFilter(catalog, filterPlugin) ? catalog.playgrounds.find(row => row.variant === filterPlugin)?.pluginId ?? filterPlugin : undefined;
 }
 
 export { PLUGIN_WASM_TARGET, type ResolvedPlaygroundFilter, WGPU_PACKAGE_ROOT, WGPU_SCRIPT_PATH, discoverPluginBuildCatalog, ensureWasmTarget, playgroundCatalog, resolveCatalogFilterPluginId, resolvePlaygroundFilter, resolvePluginBuildTargets };

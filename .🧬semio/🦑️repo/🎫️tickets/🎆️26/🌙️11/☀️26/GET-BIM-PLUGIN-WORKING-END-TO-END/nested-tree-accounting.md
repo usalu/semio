@@ -1,0 +1,9 @@
+# Nested process-tree accounting: TypeScript audit
+
+The TypeScript capacity decision remains in live gate, status, upgrade, and sealed-decision paths. Its `observedTreeCreditsV1` and `observedTreeTotalsV1` group only matching root PID, process start, boot and exclusion-scope digest. A tree observation records only its aggregate and a digest of excluded graph-plan PIDs; it does not record member identities or relationships. Distinct parent and child roots therefore cannot safely be deduplicated from current fields, matching session, or footprint size. The separate `nestedIn` grant relationship is not an ancestry proof for independently admitted grants.
+
+A safe fix requires a coherent, identity-checked process-tree witness, including exclusions and sampling time, or another authoritative shared observation boundary. Do not infer containment from PIDs alone, modify active grants, remove reservation floors, or weaken pressure limits. The native owner is evaluating that boundary and owns the shared neutral fixture; the TypeScript implementation should mirror its established contract. No production change has been made by this audit.
+
+Existing TypeScript observed-tree identity baseline passed 6 cases and 12 assertions in run 20261226T203755658Z-82674-nl10dq, covering matching roots, reused process identities, boot/scope changes, absent proof and independent reservation floors. These cases do not establish overlap for distinct descendant roots.
+
+The native accounting owner confirmed that the current decision input has no safe overlap witness. The process-table observation must be captured before the pure decision boundary and supplied consistently to both native and TypeScript implementations. A separate Warden auto-registration ancestor-coverage race was identified for its owning worker; it is not evidence that arbitrary aggregate samples overlap.

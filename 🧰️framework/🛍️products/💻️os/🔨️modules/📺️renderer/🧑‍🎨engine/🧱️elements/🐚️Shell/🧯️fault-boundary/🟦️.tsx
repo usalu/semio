@@ -14,18 +14,21 @@ export function GpuUnavailableNotice({ fault, boundaryId, onRetry }: { readonly 
     <div className="p-double" role="alert" data-fault-code={GPU_UNAVAILABLE_FAULT_CODE} data-shell-fault-boundary={boundaryId}>
       <p className="text-sm font-medium text-destructive">{title}</p>
       <p className="mt-single text-sm text-foreground">{advice}</p>
-      <p className="mt-single break-words text-xs text-muted-foreground">{fault.message}</p>
+      <details className="mt-single text-xs text-muted-foreground"><summary>Details</summary><p className="break-words">{fault.message}</p></details>
       {onRetry ? <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={onRetry} /> : null}
     </div>
   );
 }
 
-/** 🧯️ A localized scene fault with a retry action. */
-export function ShellFaultNotice({ boundaryId, fallbackLabel, message, onRetry }: { readonly boundaryId: string; readonly fallbackLabel: UiLabel; readonly message: string; readonly onRetry: () => void }): React.ReactElement {
-  return <div className="p-double" role="alert" data-shell-fault-boundary={boundaryId}>
-    <p className="text-sm text-destructive">{fallbackLabel}: {message}</p>
-    <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={onRetry} />
-  </div>;
+/** 🧯️ A scoped, accessible shell fault with an optional retry action. */
+export function ShellFaultNotice({ boundaryId, fallbackLabel, message, onRetry }: { readonly boundaryId: string; readonly fallbackLabel: UiLabel; readonly message: string; readonly onRetry?: () => void }): React.ReactElement {
+  return (
+    <div className="p-double" role="alert" data-shell-fault-boundary={boundaryId}>
+      <p className="text-sm text-destructive">{fallbackLabel}</p>
+      <details className="mt-single text-xs text-muted-foreground"><summary>Details</summary><p className="break-words">{message}</p></details>
+      {onRetry ? <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={onRetry} /> : null}
+    </div>
+  );
 }
 
 type ShellFaultBoundaryProps = {

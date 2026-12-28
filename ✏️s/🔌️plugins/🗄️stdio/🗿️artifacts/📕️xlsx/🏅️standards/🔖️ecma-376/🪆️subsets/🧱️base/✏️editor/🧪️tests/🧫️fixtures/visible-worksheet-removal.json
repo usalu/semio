@@ -1,0 +1,9 @@
+[
+  { "states": ["visible", "hidden"], "remove": "First", "refused": true, "remaining": ["First", "Second"] },
+  { "states": [null, "hidden"], "remove": "First", "refused": true, "remaining": ["First", "Second"] },
+  { "states": ["visible", "veryHidden"], "remove": "First", "refused": true, "remaining": ["First", "Second"] },
+  { "states": ["hidden", "veryHidden"], "remove": "First", "refused": true, "remaining": ["First", "Second"] },
+  { "states": ["visible", "unknown"], "remove": "Second", "refused": true, "remaining": ["First", "Second"] },
+  { "states": ["visible", "hidden"], "remove": "Second", "refused": false, "remaining": ["First"] },
+  { "states": ["visible", "visible"], "remove": "First", "refused": false, "remaining": ["Second"] }
+]

@@ -1,0 +1,263 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a write is published by a put of the landed content",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "events": [
+    {
+     "path": "a.ts",
+     "operation": "put",
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "held": {},
+   "live": {
+    "a.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "expected": {
+    "published": [
+     "a.ts"
+    ],
+    "pending": []
+   }
+  },
+  {
+   "name": "a write without any event of the replica is unpublished",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+     "path": "n.ts",
+     "op": "write",
+     "base": null,
+     "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   ],
+   "events": [],
+   "held": {},
+   "live": {
+    "a.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "n.ts": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "expected": {
+    "published": [],
+    "pending": [
+     {
+      "path": "a.ts",
+      "reason": "unpublished"
+     },
+     {
+      "path": "n.ts",
+      "reason": "unpublished"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a path a change group or conflict holds is named as held",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "events": [],
+   "held": {
+    "a.ts": "change-group"
+   },
+   "live": {
+    "a.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "expected": {
+    "published": [],
+    "pending": [
+     {
+      "path": "a.ts",
+      "reason": "held"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a put of older content does not publish the landing",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "events": [
+    {
+     "path": "a.ts",
+     "operation": "put",
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "held": {},
+   "live": {
+    "a.ts": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "expected": {
+    "published": [],
+    "pending": [
+     {
+      "path": "a.ts",
+      "reason": "unpublished"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a later edit published by the replica stands for the landing",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "events": [
+    {
+     "path": "a.ts",
+     "operation": "put",
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   ],
+   "held": {},
+   "live": {
+    "a.ts": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "expected": {
+    "published": [
+     "a.ts"
+    ],
+    "pending": []
+   }
+  },
+  {
+   "name": "a delete is published by a delete event",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "g.ts",
+     "op": "delete",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": null
+    }
+   ],
+   "events": [
+    {
+     "path": "g.ts",
+     "operation": "delete"
+    }
+   ],
+   "held": {},
+   "live": {
+    "g.ts": null
+   },
+   "expected": {
+    "published": [
+     "g.ts"
+    ],
+    "pending": []
+   }
+  },
+  {
+   "name": "a delete without event is unpublished",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "g.ts",
+     "op": "delete",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": null
+    }
+   ],
+   "events": [],
+   "held": {},
+   "live": {
+    "g.ts": null
+   },
+   "expected": {
+    "published": [],
+    "pending": [
+     {
+      "path": "g.ts",
+      "reason": "unpublished"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a path the replica does not share is not waited for",
+   "gitignore": "out/\n",
+   "entries": [
+    {
+     "path": "out/a.log",
+     "op": "write",
+     "base": null,
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+     "path": ".cache/f/x.json",
+     "op": "write",
+     "base": null,
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "events": [],
+   "held": {},
+   "live": {
+    "out/a.log": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    ".cache/f/x.json": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "expected": {
+    "published": [],
+    "pending": []
+   }
+  },
+  {
+   "name": "a write that changes nothing is not waited for",
+   "gitignore": "",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "write",
+     "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "after": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   ],
+   "events": [],
+   "held": {},
+   "live": {
+    "a.ts": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expected": {
+    "published": [],
+    "pending": []
+   }
+  }
+ ]
+}

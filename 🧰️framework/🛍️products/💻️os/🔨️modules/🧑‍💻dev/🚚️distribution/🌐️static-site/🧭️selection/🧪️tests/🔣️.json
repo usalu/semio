@@ -1,0 +1,8 @@
+{
+  "workspace": "/workspace",
+  "products": "/workspace/.cache/b/p/m",
+  "variant": "block2d",
+  "renderer": "react",
+  "mode": "release",
+  "expected": "/workspace/.cache/b/p/m/browser/release/static-sites/block2d/session"
+}

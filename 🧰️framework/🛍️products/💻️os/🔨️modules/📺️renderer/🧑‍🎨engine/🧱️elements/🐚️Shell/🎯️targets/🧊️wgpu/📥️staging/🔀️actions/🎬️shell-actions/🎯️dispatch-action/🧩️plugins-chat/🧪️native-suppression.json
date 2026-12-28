@@ -1,0 +1,91 @@
+[
+  {
+    "name": "unselected unloaded prerequisite",
+    "selected": [
+      "a"
+    ],
+    "mounting": [
+      "base",
+      "a"
+    ],
+    "suppressed": [
+      "base"
+    ],
+    "automatic": false,
+    "allowed": false
+  },
+  {
+    "name": "explicitly selected prerequisite",
+    "selected": [
+      "a",
+      "base"
+    ],
+    "mounting": [
+      "base",
+      "a"
+    ],
+    "suppressed": [
+      "base"
+    ],
+    "automatic": false,
+    "allowed": true
+  },
+  {
+    "name": "automatic never restores suppression",
+    "selected": [
+      "a",
+      "base"
+    ],
+    "mounting": [
+      "base",
+      "a"
+    ],
+    "suppressed": [
+      "base"
+    ],
+    "automatic": true,
+    "allowed": false
+  },
+  {
+    "name": "unrelated suppression",
+    "selected": [
+      "a"
+    ],
+    "mounting": [
+      "a"
+    ],
+    "suppressed": [
+      "other"
+    ],
+    "automatic": false,
+    "allowed": true
+  },
+  {
+    "name": "already resident is not mounted",
+    "selected": [
+      "a"
+    ],
+    "mounting": [
+      "a"
+    ],
+    "suppressed": [
+      "base"
+    ],
+    "automatic": false,
+    "allowed": true
+  },
+  {
+    "name": "selected target explicitly reopened",
+    "selected": [
+      "a"
+    ],
+    "mounting": [
+      "a"
+    ],
+    "suppressed": [
+      "a"
+    ],
+    "automatic": false,
+    "allowed": true
+  }
+]

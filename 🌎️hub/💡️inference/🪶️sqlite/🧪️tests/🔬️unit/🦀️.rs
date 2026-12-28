@@ -400,3 +400,44 @@ fn quiescence_refuses_active_jobs_and_connection_contention() {
     ledger.fail_run(&receipt.job_id, &reader(&identity), claim.run_epoch, 1002).unwrap();
     assert!(ledger.try_quiescent().unwrap());
 }
+
+#[test]
+fn expired_inference_jobs_retire_in_bounded_existing_terminal_events() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️expired-jobs.json")).unwrap();
+    let now = law["now"].as_u64().unwrap();
+    assert_eq!(law["batchSize"].as_u64().unwrap() as usize, semio_hub_inference::schema::EXPIRED_JOB_SWEEP_LIMIT);
+    let ledger = memory();
+    {
+        let connection = ledger.connection.lock().unwrap();
+        for (index, row) in law["cases"].as_array().unwrap().iter().enumerate() {
+            let id = format!("{index:032x}");
+            let phase = row["phase"].as_str().unwrap();
+            connection.execute("INSERT INTO inference_job_v1(job_id,request_id,user_id,authorization_generation,space_id,document_id,identity_digest,identity_json,expires_at,state,proposal_state,run_epoch,input,result,proposal,terminal_at) VALUES(?1,?1,'u',1,'s','d',?2,'{}',?3,?4,'none',?5,X'01',X'',X'',?6)", params![id, "c".repeat(64), row["expiry"].as_u64().unwrap(), phase, if phase == "running" { 1 } else { 0 }, if phase == "cancelled" { Some(1) } else { None::<u64> }]).unwrap();
+            connection.execute("INSERT INTO inference_job_event_v1(job_id,ordinal,kind,at_ms) VALUES(?1,1,'accepted',0)", [&id]).unwrap();
+        }
+    }
+    assert_eq!(ledger.expire_active_jobs_step(now).unwrap(), 2);
+    let connection = ledger.connection.lock().unwrap();
+    for (index, row) in law["cases"].as_array().unwrap().iter().enumerate() {
+        let id = format!("{index:032x}");
+        let cancelled = row["cancelled"].as_bool().unwrap();
+        let (phase, payload): (String, Vec<u8>) = connection.query_row("SELECT state,input FROM inference_job_v1 WHERE job_id=?1", [&id], |row| Ok((row.get(0)?, row.get(1)?))).unwrap();
+        if cancelled { assert_eq!(phase, "cancelled"); assert!(payload.is_empty()); } else { assert_eq!(phase, row["phase"].as_str().unwrap()); }
+        let count: u64 = connection.query_row("SELECT COUNT(*) FROM inference_job_event_v1 WHERE job_id=?1 AND kind='cancelled'", [&id], |row| row.get(0)).unwrap();
+        assert_eq!(count, u64::from(cancelled));
+    }
+    drop(connection);
+    let many = memory();
+    {
+        let connection = many.connection.lock().unwrap();
+        for index in 0..law["expiredRows"].as_u64().unwrap() {
+            let id = format!("{index:032x}");
+            connection.execute("INSERT INTO inference_job_v1(job_id,request_id,user_id,authorization_generation,space_id,document_id,identity_digest,identity_json,expires_at,state,proposal_state,input,result,proposal) VALUES(?1,?1,'u',1,'s','d',?2,'{}',1,'accepted','none',X'01',X'',X'')", params![id, "c".repeat(64)]).unwrap();
+            connection.execute("INSERT INTO inference_job_event_v1(job_id,ordinal,kind,at_ms) VALUES(?1,1,'accepted',0)", [&id]).unwrap();
+        }
+    }
+    assert_eq!(many.expire_active_jobs_step(now).unwrap(), law["batchSize"].as_u64().unwrap() as usize);
+    assert!(!many.try_quiescent().unwrap());
+    assert_eq!(many.expire_active_jobs_step(now).unwrap(), (law["expiredRows"].as_u64().unwrap() - law["batchSize"].as_u64().unwrap()) as usize);
+    assert!(many.try_quiescent().unwrap());
+}

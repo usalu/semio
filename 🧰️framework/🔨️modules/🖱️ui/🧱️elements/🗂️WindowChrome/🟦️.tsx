@@ -487,11 +487,11 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           data-dock={capDock}
           data-ui-reveal-region="window-cap"
           data-dim
-          className={cn("pointer-events-none flex min-w-0 items-stretch bg-transparent", capReservesHeight ? cn("relative col-start-1 row-start-1", capDock === "bottom" ? "self-end" : "self-start") : cn("absolute inset-x-0", capDock === "bottom" ? "bottom-0" : "top-0"), centerCap ? "justify-center" : "justify-between", capFitContent ? "w-fit max-w-full" : "w-full")}
+          className={cn("pointer-events-none flex min-w-0 items-stretch bg-transparent", capReservesHeight ? cn("relative col-start-1 row-start-1 min-h-0 max-h-[max(var(--panel-header-height),round(down,50%,var(--panel-header-height)))]", capDock === "bottom" ? "self-end" : "self-start") : cn("absolute inset-x-0", capDock === "bottom" ? "bottom-0" : "top-0"), centerCap ? "justify-center" : "justify-between", capFitContent ? "w-fit max-w-full" : "w-full")}
           style={WINDOW_CHROME_CHIP_ROW_STYLE}
         >
           {titleChips ? (
-            <div data-slot={chipSlot} data-chip-size={chipSize === "prominent" ? "prominent" : undefined} data-window-frame-chip data-chip-reach="next" data-dock={capDock} data-level={chipLevel} className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", chipSurfaceClass)}>
+            <div data-slot={chipSlot} data-chip-size={chipSize === "prominent" ? "prominent" : undefined} data-window-frame-chip data-chip-reach="next" data-dock={capDock} data-level={chipLevel} className={cn("relative flex min-h-chip-row min-w-0 shrink items-stretch", capReservesHeight && "items-start overflow-y-auto overscroll-contain", chipSurfaceClass)}>
               {chipContent(titleChips)}
             </div>
           ) : null}

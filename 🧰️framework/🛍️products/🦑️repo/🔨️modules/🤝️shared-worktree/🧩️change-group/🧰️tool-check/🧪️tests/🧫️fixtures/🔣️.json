@@ -1,0 +1,477 @@
+{
+ "cases": [
+  {
+   "id": "missing-export-05:42:45",
+   "files": {
+    "engine/live-catalog/👓️.ts": "export async function readScopedPluginRosterV1() {}\nexport async function readCutScopedPluginRosterV1() {}\n",
+    "engine/issued-scope/🟦️.ts": "import { readReceivedCutScopedPluginRosterV1 } from \"../live-catalog/👓️.ts\";\nexport const issued = readReceivedCutScopedPluginRosterV1;\n",
+    "entry/🟦️.ts": "import \"../engine/issued-scope/🟦️.ts\";\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {
+     "../engine/issued-scope/🟦️.ts": "engine/issued-scope/🟦️.ts"
+    },
+    "engine/issued-scope/🟦️.ts": {
+     "../live-catalog/👓️.ts": "engine/live-catalog/👓️.ts"
+    },
+    "engine/live-catalog/👓️.ts": {}
+   },
+   "members": [
+    "engine/live-catalog/👓️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "engine/issued-scope/🟦️.ts",
+     "line": 1,
+     "target": "engine/live-catalog/👓️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "literal-url-05:42:54",
+   "files": {
+    "engine/omission/🟦️.ts": "import { fileURLToPath } from \"node:url\";\nconst GRAPH_HOST_MODULE = fileURLToPath(new URL(\"./🕸️graph-unavailable/🟦️.tsx\", import.meta.url));\nconst GRAPH_SOURCE_MODULE = fileURLToPath(new URL(\"../elements/NodeGraph/🟦️.tsx\", import.meta.url));\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "export function NodeGraph() {\n  return <svg />;\n}\n"
+   },
+   "last": {
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": [],
+   "shown": []
+  },
+  {
+   "id": "literal-url-unloadable-tsx",
+   "files": {
+    "engine/omission/🟦️.ts": "import { fileURLToPath } from \"node:url\";\nconst GRAPH_HOST_MODULE = fileURLToPath(new URL(\"./🕸️graph-unavailable/🟦️.tsx\", import.meta.url));\nconst GRAPH_SOURCE_MODULE = fileURLToPath(new URL(\"../elements/NodeGraph/🟦️.tsx\", import.meta.url));\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\nexport function Host() {\n  return <b />;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "export function NodeGraph() {\n  return <svg />;\n}\nexport function NodeGraph() {\n  return <b />;\n}\n"
+   },
+   "last": {
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 2,
+     "target": "engine/omission/🕸️graph-unavailable/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "target": "engine/elements/NodeGraph/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ],
+   "shown": [
+    {
+     "path": "engine/omission/🟦️.ts",
+     "line": 2,
+     "kind": "unloadable-kind",
+     "behind": 0,
+     "chain": [
+      "engine/omission/🟦️.ts",
+      "engine/omission/🕸️graph-unavailable/🟦️.tsx"
+     ]
+    },
+    {
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "kind": "unloadable-kind",
+     "behind": 0,
+     "chain": [
+      "engine/omission/🟦️.ts",
+      "engine/elements/NodeGraph/🟦️.tsx"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "computed-url-c7bde035-red",
+   "files": {
+    "engine/omission/🟦️.ts": "import { fileURLToPath } from \"node:url\";\nconst GRAPH_MODULES = Object.freeze({ host: \"./🕸️graph-unavailable/🟦️.tsx\", source: \"../elements/NodeGraph/🟦️.tsx\" });\nconst GRAPH_HOST_MODULE = fileURLToPath(new URL(GRAPH_MODULES.host, import.meta.url));\nconst GRAPH_SOURCE_MODULE = fileURLToPath(new URL(GRAPH_MODULES.source, import.meta.url));\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "export function NodeGraph() {\n  return <svg />;\n}\n"
+   },
+   "last": {
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "undeclared-site",
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "target": null,
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "missing-dynamic-import",
+   "files": {
+    "nx/📦️graph/🟦️.ts": "export async function load() {\n  return await import(\"./📥️inputs/🔐️received-pool.ts\");\n}\n"
+   },
+   "last": {
+    "nx/📦️graph/🟦️.ts": {
+     "./📥️inputs/🔐️received-pool.ts": "nx/📦️graph/📥️inputs/🔐️received-pool.ts"
+    },
+    "nx/📦️graph/📥️inputs/🔐️received-pool.ts": {}
+   },
+   "members": [
+    "nx/📦️graph/📥️inputs/🔐️received-pool.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-target",
+     "path": "nx/📦️graph/🟦️.ts",
+     "line": 2,
+     "target": "nx/📦️graph/📥️inputs/🔐️received-pool.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "two-faults-in-one-set",
+   "files": {
+    "engine/live-catalog/👓️.ts": "export async function readScopedPluginRosterV1() {}\nexport async function readCutScopedPluginRosterV1() {}\n",
+    "engine/issued-scope/🟦️.ts": "import { readReceivedCutScopedPluginRosterV1 } from \"../live-catalog/👓️.ts\";\nexport const issued = readReceivedCutScopedPluginRosterV1;\n",
+    "engine/omission/🟦️.ts": "import { fileURLToPath } from \"node:url\";\nconst GRAPH_HOST_MODULE = fileURLToPath(new URL(\"./🕸️graph-unavailable/🟦️.tsx\", import.meta.url));\nconst GRAPH_SOURCE_MODULE = fileURLToPath(new URL(\"../elements/NodeGraph/🟦️.tsx\", import.meta.url));\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\nexport function Host() {\n  return <b />;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "export function NodeGraph() {\n  return <svg />;\n}\nexport function NodeGraph() {\n  return <b />;\n}\n"
+   },
+   "last": {
+    "engine/issued-scope/🟦️.ts": {
+     "../live-catalog/👓️.ts": "engine/live-catalog/👓️.ts"
+    },
+    "engine/live-catalog/👓️.ts": {},
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/live-catalog/👓️.ts",
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "engine/issued-scope/🟦️.ts",
+     "line": 1,
+     "target": "engine/live-catalog/👓️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    },
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 2,
+     "target": "engine/omission/🕸️graph-unavailable/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "target": "engine/elements/NodeGraph/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "new-file-named-by-a-member-is-followed",
+   "files": {
+    "entry/🟦️.ts": "import { a } from \"../new/🟦️.ts\";\n",
+    "new/🟦️.ts": "export const a = 1;\nimport \"./gone.ts\";\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {}
+   },
+   "members": [
+    "entry/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-target",
+     "path": "new/🟦️.ts",
+     "line": 2,
+     "target": "new/gone.ts",
+     "importerGiven": false,
+     "targetGiven": false
+    }
+   ],
+   "shown": [
+    {
+     "path": "new/🟦️.ts",
+     "line": 2,
+     "kind": "missing-target",
+     "behind": 0,
+     "chain": [
+      "entry/🟦️.ts",
+      "new/🟦️.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "unreached-member-is-not-looked-at",
+   "files": {
+    "loose/🟦️.ts": "import \"./gone.ts\";\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {}
+   },
+   "members": [
+    "loose/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "half-written-file",
+   "files": {
+    "entry/🟦️.ts": "export const a = {\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {}
+   },
+   "members": [
+    "entry/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "parse",
+     "path": "entry/🟦️.ts",
+     "line": 1,
+     "target": null,
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "joined-directory-8428644a-green",
+   "files": {
+    "engine/omission/🟦️.ts": "import { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nconst HERE = dirname(fileURLToPath(import.meta.url));\nconst GRAPH_HOST_MODULE = join(HERE, \"🕸️graph-unavailable\", \"🟦️.tsx\");\nconst GRAPH_SOURCE_MODULE = join(HERE, \"../elements/NodeGraph\", \"🟦️.tsx\");\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "export function NodeGraph() {\n  return <svg />;\n}\n"
+   },
+   "last": {
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "wire-contracts-8c2f9afc-without-archive",
+   "files": {
+    "wire-contracts/🟦️.ts": "import { MAXIMUM } from \"./📦️archive/🟦️.ts\";\nexport const limit = MAXIMUM;\n"
+   },
+   "last": {
+    "wire-contracts/🟦️.ts": {}
+   },
+   "members": [
+    "wire-contracts/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-target",
+     "path": "wire-contracts/🟦️.ts",
+     "line": 1,
+     "target": "wire-contracts/📦️archive/🟦️.ts",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "wire-contracts-8c2f9afc-with-archive",
+   "files": {
+    "wire-contracts/🟦️.ts": "import { MAXIMUM } from \"./📦️archive/🟦️.ts\";\nexport const limit = MAXIMUM;\n",
+    "wire-contracts/📦️archive/🟦️.ts": "export const MAXIMUM = 1;\n"
+   },
+   "last": {
+    "wire-contracts/🟦️.ts": {}
+   },
+   "members": [
+    "wire-contracts/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "member-equal-to-the-last-good-is-skipped",
+   "files": {
+    "entry/🟦️.ts": "import \"./gone.ts\";\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {}
+   },
+   "members": [
+    "entry/🟦️.ts"
+   ],
+   "same": [
+    "entry/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "fault-that-live-already-has",
+   "files": {
+    "entry/🟦️.ts": "import \"./gone.ts\";\nimport \"./new.ts\";\n"
+   },
+   "live": {
+    "entry/🟦️.ts": "import \"./gone.ts\";\n"
+   },
+   "last": {
+    "entry/🟦️.ts": {}
+   },
+   "members": [
+    "entry/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-target",
+     "path": "entry/🟦️.ts",
+     "line": 1,
+     "target": "entry/gone.ts",
+     "alreadyOnLive": true,
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-target",
+     "path": "entry/🟦️.ts",
+     "line": 2,
+     "target": "entry/new.ts",
+     "alreadyOnLive": false,
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "faults-behind-a-newly-followed-file-are-folded",
+   "files": {
+    "engine/omission/🟦️.ts": "import { fileURLToPath } from \"node:url\";\nconst GRAPH_HOST_MODULE = fileURLToPath(new URL(\"./🕸️graph-unavailable/🟦️.tsx\", import.meta.url));\nconst GRAPH_SOURCE_MODULE = fileURLToPath(new URL(\"../elements/NodeGraph/🟦️.tsx\", import.meta.url));\n",
+    "engine/omission/🕸️graph-unavailable/🟦️.tsx": "export function Host() {\n  return <div>unavailable</div>;\n}\nexport function Host() {\n  return <b />;\n}\n",
+    "engine/elements/NodeGraph/🟦️.tsx": "import \"./draw.ts\";\nimport \"./lost.ts\";\nexport function NodeGraph() {\n  return <svg />;\n}\nexport function NodeGraph() {\n  return <b />;\n}\n",
+    "engine/elements/NodeGraph/draw.ts": "import \"./gone.ts\";\n"
+   },
+   "last": {
+    "engine/omission/🟦️.ts": {}
+   },
+   "members": [
+    "engine/omission/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 2,
+     "target": "engine/omission/🕸️graph-unavailable/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "unloadable-kind",
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "target": "engine/elements/NodeGraph/🟦️.tsx",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-target",
+     "path": "engine/elements/NodeGraph/🟦️.tsx",
+     "line": 2,
+     "target": "engine/elements/NodeGraph/lost.ts",
+     "importerGiven": false,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-target",
+     "path": "engine/elements/NodeGraph/draw.ts",
+     "line": 1,
+     "target": "engine/elements/NodeGraph/gone.ts",
+     "importerGiven": false,
+     "targetGiven": false
+    }
+   ],
+   "shown": [
+    {
+     "path": "engine/omission/🟦️.ts",
+     "line": 2,
+     "kind": "unloadable-kind",
+     "behind": 0,
+     "chain": [
+      "engine/omission/🟦️.ts",
+      "engine/omission/🕸️graph-unavailable/🟦️.tsx"
+     ]
+    },
+    {
+     "path": "engine/omission/🟦️.ts",
+     "line": 3,
+     "kind": "unloadable-kind",
+     "behind": 2,
+     "chain": [
+      "engine/omission/🟦️.ts",
+      "engine/elements/NodeGraph/🟦️.tsx"
+     ]
+    }
+   ]
+  }
+ ],
+ "verdicts": [
+  {
+   "findings": 0,
+   "release": null,
+   "verdict": {
+    "kind": "passed",
+    "reason": "passed"
+   }
+  },
+  {
+   "findings": 2,
+   "release": null,
+   "verdict": {
+    "kind": "red",
+    "reason": "red"
+   }
+  },
+  {
+   "findings": 2,
+   "release": "  ",
+   "verdict": {
+    "kind": "red",
+    "reason": "red"
+   }
+  },
+  {
+   "findings": 2,
+   "release": "the tools are broken and this repairs them",
+   "verdict": {
+    "kind": "passed",
+    "reason": "byHand"
+   }
+  }
+ ]
+}

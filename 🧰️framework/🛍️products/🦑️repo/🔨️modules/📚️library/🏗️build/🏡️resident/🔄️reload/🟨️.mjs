@@ -39,12 +39,15 @@ export function createHostReloadV1({implementation,identify,replace,drain,policy
  * @see ../🚪️client/🛰️plan/🟨️.mjs `requestHostStatusV1`, ../⌨️command/🌐️host/🟨️.mjs `start` */
 export function replaceHostServiceV1({command,environment,cwd,timeoutMilliseconds,status,spawnProcess=spawn}){
  return({implementation,signal})=>new Promise(resolve=>{
-  let tail="",done=false,child;
+  let tail="",output="",done=false,child;
   const end=async(started,reason)=>{
    if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener("abort",abort);
    if(!started){try{child?.kill("SIGTERM");}catch{}resolve({started:false,reason});return;}
-   const found=await Promise.resolve(status({implementation})).catch(()=>undefined);
-   resolve(found&&found.implementation===implementation?{started:true}:{started:false,reason:"no service answers on "+implementation.slice(0,12)});
+   let launched;try{launched=JSON.parse(output);}catch{}
+   const execution=launched?.identity?.execution??null;
+   if(launched?.implementation!==implementation||launched?.identity?.implementation!==implementation||!(execution===null||typeof execution==="string"&&/^[0-9a-f]{64}$/u.test(execution))){resolve({started:false,reason:"invalid successor identity"});return;}
+   const found=await Promise.resolve(status({implementation,execution})).catch(()=>undefined);
+   resolve(found&&found.implementation===implementation&&found.identity?.implementation===implementation&&(found.identity?.execution??null)===execution?{started:true}:{started:false,reason:"no service answers on "+implementation.slice(0,12)});
   };
   const abort=()=>{void end(false,"cancelled");},timer=setTimeout(()=>{void end(false,"timeout after "+Math.round(timeoutMilliseconds/1000)+" s: "+tail.trim().slice(-200));},timeoutMilliseconds);
   signal?.addEventListener("abort",abort,{once:true});
@@ -52,7 +55,7 @@ export function replaceHostServiceV1({command,environment,cwd,timeoutMillisecond
    child=spawnProcess(command[0],command.slice(1),{cwd,env:environment,stdio:["ignore","pipe","pipe"],windowsHide:true});
   }catch(error){void end(false,String(error?.message??error));return;}
   const collect=chunk=>{tail=(tail+chunk).slice(-1000);};
-  child.stdout?.on("data",collect);child.stderr?.on("data",collect);
+  child.stdout?.on("data",chunk=>{output=(output+chunk).slice(-65536);collect(chunk);});child.stderr?.on("data",collect);
   child.once("error",error=>{void end(false,String(error?.message??error));});
   child.once("close",code=>{void end(code===0,code===0?undefined:"exit "+code+": "+tail.trim().slice(-200));});
  });

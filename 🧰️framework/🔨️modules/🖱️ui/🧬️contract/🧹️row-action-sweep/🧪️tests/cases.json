@@ -1,0 +1,143 @@
+[
+  {
+    "id": "no rows admit no dispatch",
+    "args": [],
+    "admitted": false,
+    "merged": null
+  },
+  {
+    "id": "the original scalar argument keeps its type",
+    "args": [
+      false
+    ],
+    "admitted": true,
+    "merged": false
+  },
+  {
+    "id": "targets arrive in sweep order",
+    "args": [
+      {
+        "ids": [
+          "b"
+        ],
+        "on": true
+      },
+      {
+        "ids": [
+          "a"
+        ],
+        "on": true
+      }
+    ],
+    "admitted": true,
+    "merged": {
+      "ids": [
+        "b",
+        "a"
+      ],
+      "on": true
+    }
+  },
+  {
+    "id": "root arrays join without coercing nested operands",
+    "args": [
+      [
+        1,
+        [
+          2
+        ]
+      ],
+      [
+        3
+      ]
+    ],
+    "admitted": true,
+    "merged": [
+      1,
+      [
+        2
+      ],
+      3
+    ]
+  },
+  {
+    "id": "a mismatched toggle value refuses the batch",
+    "args": [
+      {
+        "ids": [
+          "a"
+        ],
+        "on": true
+      },
+      {
+        "ids": [
+          "b"
+        ],
+        "on": false
+      }
+    ],
+    "admitted": false,
+    "merged": null
+  },
+  {
+    "id": "a missing argument field refuses an ambiguous batch",
+    "args": [
+      {
+        "ids": [
+          "a"
+        ],
+        "on": true
+      },
+      {
+        "ids": [
+          "b"
+        ]
+      }
+    ],
+    "admitted": false,
+    "merged": null
+  },
+  {
+    "id": "argument-free rows share the same invocation shape",
+    "args": [
+      null,
+      null
+    ],
+    "admitted": true,
+    "merged": null
+  },
+  {
+    "id": "object field order does not change scalar settings",
+    "args": [
+      {
+        "ids": [
+          "a"
+        ],
+        "mode": {
+          "a": 1,
+          "b": 2
+        }
+      },
+      {
+        "mode": {
+          "b": 2,
+          "a": 1
+        },
+        "ids": [
+          "b"
+        ]
+      }
+    ],
+    "admitted": true,
+    "merged": {
+      "ids": [
+        "a",
+        "b"
+      ],
+      "mode": {
+        "a": 1,
+        "b": 2
+      }
+    }
+  }
+]

@@ -1,6 +1,7 @@
 {
   "variant": "bim",
-  "worker": "🧶️bundles/worker.js",
-  "blob": "/semio-blob",
-  "backbone": "/semio-backbone?uri=semio%3Abim"
+  "worker": "worker.js",
+  "blob": "/semio-blob/fixture",
+  "backbone": "/semio-backbone?uri=folder%3Afixture",
+  "budgetBytes": 1048576
 }

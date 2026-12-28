@@ -1,0 +1,502 @@
+{
+ "version": 1,
+ "policy": {
+  "coordinatorOriginSuffix": "-server",
+  "coordinatorBusyCeilingPermille": 700,
+  "coordinatorKeptMegabytes": 4096
+ },
+ "cases": [
+  {
+   "name": "an idle hub is a worker like any other",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 1,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 8,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "a busy hub leaves the work to a worker with room",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": true,
+    "assigned": "g1-m01"
+   }
+  },
+  {
+   "name": "a busy hub lets the work queue for a worker that is full now",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": false,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": true,
+    "assigned": null
+   }
+  },
+  {
+   "name": "a busy hub takes what only it can run",
+   "operation": {
+    "requires": [
+     "mac",
+     "hub"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "a hub short of memory leaves the work to a worker",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 1,
+     "freeMegabytes": 4000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": true,
+    "assigned": "g1-m01"
+   }
+  },
+  {
+   "name": "the unit itself counts against the memory the hub keeps",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 6000,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 1,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": true,
+    "assigned": "g1-m01"
+   }
+  },
+  {
+   "name": "a draining worker is no place to leave work to",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": true
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "a unit no other machine can physically hold stays possible on the busy hub",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 20000,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 25000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "the requester is no other machine",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": "g1-m01"
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "the ceiling itself is busy",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": 7,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 2,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": true,
+    "assigned": "g1-m01"
+   }
+  },
+  {
+   "name": "an unknown load is not busy",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-server",
+     "cores": 10,
+     "load": null,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac",
+      "hub"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 9,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-server"
+   }
+  },
+  {
+   "name": "a busy worker that is no coordinator is never spared",
+   "operation": {
+    "requires": [
+     "mac"
+    ],
+    "peakMegabytes": 0,
+    "requester": null
+   },
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 9000,
+     "memoryMegabytes": 16384,
+     "properties": [
+      "mac"
+     ],
+     "headroom": true,
+     "draining": false
+    },
+    {
+     "origin": "g1-m02",
+     "cores": 10,
+     "load": 10,
+     "freeMegabytes": 12000,
+     "memoryMegabytes": 32768,
+     "properties": [
+      "mac"
+     ],
+     "headroom": false,
+     "draining": false
+    }
+   ],
+   "expected": {
+    "spared": false,
+    "assigned": "g1-m01"
+   }
+  }
+ ]
+}

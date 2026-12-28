@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "chunkBytes": [
+    1,
+    2,
+    3,
+    7,
+    64
+  ],
+  "cases": [
+    {
+      "id": "csv-quoted-multiline",
+      "format": "csv",
+      "text": "responseId,submittedAt,name\r\nr1,1,\"line one\r\nline two\"\r\nr2,2,\"A \"\"quoted\"\" name\"\r\n",
+      "rows": [
+        [
+          "responseId",
+          "submittedAt",
+          "name"
+        ],
+        [
+          "r1",
+          "1",
+          "line one\r\nline two"
+        ],
+        [
+          "r2",
+          "2",
+          "A \"quoted\" name"
+        ]
+      ],
+      "thirdParty": true
+    },
+    {
+      "id": "csv-bom-and-unicode",
+      "format": "csv",
+      "text": "﻿responseId,submittedAt,name\nr1,1,Zürich\n",
+      "rows": [
+        [
+          "responseId",
+          "submittedAt",
+          "name"
+        ],
+        [
+          "r1",
+          "1",
+          "Zürich"
+        ]
+      ],
+      "thirdParty": true
+    },
+    {
+      "id": "csv-empty-and-embedded-comma",
+      "format": "csv",
+      "text": "responseId,name\r\nr1,\"a,b\"\r\nr2,\r\n",
+      "rows": [
+        [
+          "responseId",
+          "name"
+        ],
+        [
+          "r1",
+          "a,b"
+        ],
+        [
+          "r2",
+          ""
+        ]
+      ],
+      "thirdParty": true
+    },
+    {
+      "id": "tsv-crlf",
+      "format": "tsv",
+      "text": "responseId\tsubmittedAt\tname\r\nr1\t1\tMira\r\n",
+      "rows": [
+        [
+          "responseId",
+          "submittedAt",
+          "name"
+        ],
+        [
+          "r1",
+          "1",
+          "Mira"
+        ]
+      ],
+      "thirdParty": true
+    },
+    {
+      "id": "tsv-mixed-line-endings",
+      "format": "tsv",
+      "text": "responseId\tname\r\nr1\tfirst\nsecond\r\n",
+      "rows": [
+        [
+          "responseId",
+          "name"
+        ],
+        [
+          "r1",
+          "first\nsecond"
+        ]
+      ],
+      "thirdParty": false
+    }
+  ]
+}

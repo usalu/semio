@@ -356,6 +356,55 @@ fn cancel_drops_every_open_run_and_a_run_stays_within_its_byte_authority() {
     assert!(staging.open_runs().is_empty());
     assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[1], None)), IMPORT_STAGING_MAXIMUM_BYTES), Err(ImportStagingRefusal::Gap));
 }
+
+#[test]
+fn reserved_runs_are_owner_scoped_and_do_not_resurrect() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️file-open-import/run-control.json")).unwrap();
+    let action = fixture["action"].as_str().unwrap();
+    let owner = ImportStagingScope { actor: fixture["owner"]["actor"].as_str().unwrap(), instance: fixture["owner"]["instance"].as_u64().unwrap() as u32, action };
+    let other = ImportStagingScope { actor: fixture["other"]["actor"].as_str().unwrap(), instance: owner.instance, action };
+    let a = fixture["runs"][0].as_str().unwrap();
+    let b = fixture["runs"][1].as_str().unwrap();
+    let chunk = |run: &str, index: usize| {
+        let chunk = ImportChunk { payload: fixture["chunks"][index].as_str().unwrap().into(), chunk: index, chunk_count: 2 };
+        let DslValue::Object(mut args) = import_chunk_arguments(fixture["name"].as_str().unwrap(), &chunk, None) else { unreachable!() };
+        args.push((IMPORT_ARGUMENT_RUN.into(), DslValue::String(run.into())));
+        DslValue::Object(args)
+    };
+    let mut staging = ImportStaging::default();
+    assert_eq!(staging.begin_run(a, owner), Ok(()));
+    assert_eq!(staging.begin_run(b, owner), Ok(()));
+    assert_eq!(staging.admit_args_scoped(Some(&chunk(a, 0)), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Ok(ImportArguments::Staged { next_chunk: 1, chunk_count: 2 }));
+    assert_eq!(staging.admit_args_scoped(Some(&chunk(b, 0)), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Ok(ImportArguments::Staged { next_chunk: 1, chunk_count: 2 }));
+    assert_eq!(staging.abort_run(b, other), Err(ImportStagingRefusal::Authority));
+    assert_eq!(staging.abort_run(a, owner), Ok(true));
+    assert_eq!(staging.admit_args_scoped(Some(&chunk(a, 1)), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Err(ImportStagingRefusal::NotBegun));
+    let ImportArguments::Whole(whole) = staging.admit_args_scoped(Some(&chunk(b, 1)), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)).unwrap() else { panic!("completed second run") };
+    assert_eq!(whole.get("payload").and_then(DslValue::as_str), fixture["whole"].as_str());
+    assert!(whole.get(IMPORT_ARGUMENT_RUN).is_none());
+    assert_eq!(staging.abort_run(b, owner), Ok(false));
+}
+
+#[test]
+fn abandoned_empty_reservations_cannot_block_new_imports_or_reactivate() {
+    let owner = ImportStagingScope { actor: "actor", instance: 1, action: "importMeshFile" };
+    let chunk = |run: &str| {
+        let chunk = ImportChunk { payload: "a".into(), chunk: 0, chunk_count: 2 };
+        let DslValue::Object(mut args) = import_chunk_arguments("same.obj", &chunk, None) else { unreachable!() };
+        args.push((IMPORT_ARGUMENT_RUN.into(), DslValue::String(run.into())));
+        DslValue::Object(args)
+    };
+    let mut staging = ImportStaging::default();
+    staging.begin_run("old1", owner).unwrap();
+    staging.begin_run("old2", owner).unwrap();
+    staging.begin_run("fresh", owner).unwrap();
+    assert_eq!(staging.admit_args_scoped(Some(&chunk("old1")), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Err(ImportStagingRefusal::NotBegun));
+    assert!(matches!(staging.admit_args_scoped(Some(&chunk("fresh")), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Ok(ImportArguments::Staged { .. })));
+    staging.begin_run("next", owner).unwrap();
+    assert_eq!(staging.admit_args_scoped(Some(&chunk("old2")), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Err(ImportStagingRefusal::NotBegun));
+    assert!(matches!(staging.admit_args_scoped(Some(&chunk("next")), IMPORT_STAGING_MAXIMUM_BYTES, Some(owner)), Ok(ImportArguments::Staged { .. })));
+    assert_eq!(staging.begin_run("full", owner), Err(ImportStagingRefusal::Capacity));
+}
 //#endregion 📥️ImportStaging
 
 #[test]

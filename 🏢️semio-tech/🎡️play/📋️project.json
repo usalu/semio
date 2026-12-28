@@ -150,6 +150,27 @@
     }
   },
   "targets": {
+    "build-export-energy": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [],
+      "defaultConfiguration": "release",
+      "configurations": { "release": { "execution": {} } },
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🌐️static-site/📜️script.ts build-export-energy",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "buildMode": { "fixed": "release" },
+          "execution": { "version": 1, "kind": "orchestration", "children": [{ "project": "@semio-tech/framework-os-dev", "target": "build-local-bundle-energy-react-release" }] },
+          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
+        }
+      }
+    },
     "prepare-prototype": {
       "executor": "repo:script",
       "cache": true,
@@ -2761,8 +2782,7 @@
           },
           "sourceInputObservation": "freshness",
           "runtimeSourceEntries": [
-            "{projectRoot}/🧪️tests/🧮️matrix/🟦️.ts",
-            "{projectRoot}/🧪️tests/🧮️matrix/📋️forms/🔣️.json"
+            "{projectRoot}/🧪️tests/🧮️matrix/🟦️.ts"
           ],
           "dashboard": {
             "title": {
@@ -2779,6 +2799,7 @@
       "inputs": [
         "default",
         "^default",
+        "{projectRoot}/🧪️tests/🧮️matrix/📋️forms/🔣️.json",
         "{workspaceRoot}/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🧫️fixtures/🌊️embedded-flow.json",
         "{workspaceRoot}/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🧪️tests/🧫️fixtures/📝️answer*.json",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/🧫️fixtures/📄️value-source/🔣️.json"

@@ -2,7 +2,7 @@
 
 use semio_s_artifact_block_5d_model::Block5dSnapshot;
 use semio_plugin::app::{MeshWindowKit, WindowKit};
-use semio_plugin::{BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition};
+use semio_plugin::{BuiltNode, UiAssemblyResult, WindowKindDefinition};
 
 //#region 🔖️Constants
 /// 👁️ `MeshWindowKit::KIND_ID` — frozen id/body-key pair (contract §2.6): `"framework.window.mesh"`.
@@ -21,7 +21,7 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️Render
 /// 👁️ Shows the authored world without editor interaction metadata.
 pub fn render(document: &Block5dSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface(BODY_KEY, SurfaceKind::World3d, &semio_s_artifact_block_5d_model::world_scene(document, false), semio_plugin::surface_name(locale, "World", "Welt"), None)
+    semio_plugin::scene_surface(BODY_KEY, semio_plugin::app::SurfaceKind::World3d, &semio_s_artifact_block_5d_model::world_scene(document, false), semio_plugin::surface_name(locale, "World", "Welt"), None)
 }
 //#endregion 🔖️Render
 

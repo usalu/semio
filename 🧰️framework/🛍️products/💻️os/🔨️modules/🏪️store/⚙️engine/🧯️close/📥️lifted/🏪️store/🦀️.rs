@@ -191,6 +191,41 @@ where
     P: semio_os_spr::StoreState,
     Mutation: Clone + ToValue + FromValue + semio_os_spr::Mutation<P> + OpBinary + OpText + Send + 'static,
 {
+    fn resident_backings_terminal_is_empty(&self) -> bool {
+        let (report_messages, report_outbound, report_edit_ids) = self.replay.pending_report.resident_backings();
+        self.log.dag.backing_is_empty() && self.log.applied_edit_ids.capacity() == 0 && self.log.redo_edit_ids.capacity() == 0 && self.cursor.revision_accumulator.applied.capacity() == 0 && self.cursor.revision_accumulator.redo.capacity() == 0 && self.owners.displaced_retirements.owners.capacity() == 0 && self.live.prefix_ring.capacity() == 0 && self.wire.member_inbox.capacity() == 0 && self.wire.member_inbound.is_none() && report_messages.capacity() == 0 && report_outbound.capacity() == 0 && report_edit_ids.is_none_or(|ids| ids.capacity() == 0) && self.owners.snapshot_read_leases.empty_backing_demands().is_ok_and(|demand| demand.release_bytes == 0)
+    }
+
+    fn drop_terminal_is_empty(&self) -> bool {
+        self.log.envelope_detached
+            && self.live.current_detached
+            && self.wire.backbone.is_none()
+            && self.wire.original_outbox.terminal_is_empty()
+            && self.log.dag.terminal_is_empty()
+            && self.log.applied_edit_ids.is_empty()
+            && self.log.redo_edit_ids.is_empty()
+            && self.log.current_checkpoint_id.is_none()
+            && self.log.local_actor_id.0.is_empty()
+            && self.cursor.revision_accumulator.applied.is_empty()
+            && self.cursor.revision_accumulator.redo.is_empty()
+            && self.cursor.revision_accumulator.mutation_positions.is_empty()
+            && self.cursor.revision_accumulator.indexed_edits.is_empty()
+            && self.cursor.revision_accumulator.unit_flags.is_empty()
+            && self.live.tail_undo_cache.is_none()
+            && self.live.supersessions.is_empty()
+            && self.live.prefix_ring.is_empty()
+            && self.owners.snapshot_read_leases.terminal_is_empty()
+            && self.owners.displaced_retirements.terminal_is_empty()
+            && self.owners.owned_disposer.is_none()
+            && self.owners.owned_disposer_terminal
+            && self.resident_backings_terminal_is_empty()
+            && self.owners.snapshot_read_leases.closed()
+            && !self.owners.factory_aliases_present()
+            && self.owners.factory_retirement_tickets.terminal_is_empty()
+            && self.replay.pending_report.is_idle()
+            && self.wire.durable_group_root.is_none()
+    }
+
     fn snapshot_read_leases_terminal_is_empty(&self) -> bool {
         self.owners.snapshot_read_leases_terminal_is_empty()
     }

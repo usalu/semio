@@ -141,20 +141,13 @@ impl WindowConfigOwnerRegistry {
         None
     }
 
-    /// ⏯️ The values `pointers` (RFC 6901) name in every window config partition of `window_kind_id`, by window id
-    /// in window id order — what a tool run's declared window config reads compare across publications.
+    /// ⏯️ The values `pointers` (RFC 6901) name in every window config partition of `window_kind_id`, in window id order.
     pub fn pointer_values(&self, window_kind_id: &str, pointers: &[String]) -> Vec<(String, Vec<Option<semio_framework_value::DslValue>>)> {
         self.owners.get(window_kind_id).map_or_else(Vec::new, |owner| owner.pointer_values(pointers))
     }
 
-    /// 🪟️ The window whose config this call speaks for: the addressed instance, and for a PANEL
-    /// projection — which `ViewModel::for_panel` deliberately strips of `window_id` — the shell's
-    /// focused pane. A panel's controls are addressed at `focused_window_id` (that is the only carrier of
-    /// "which window is the user looking at" a panel is given), so handing the panel no window config at
-    /// all made every panel render a per-window option from `Default` while writing to the focused pane:
-    /// the puzzle3d Settings panel displayed spacing 10.0 and bumped it to 10.5 against a pane whose rail
-    /// stood at 12.5 (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B36). A surface reads exactly the state
-    /// it writes.
+    /// 🪟️ The window whose config this call speaks for: the addressed instance, or for a PANEL projection, which has no `window_id`, the focused pane.
+    /// A surface reads exactly the state it writes.
     /// 🌱️ Pumps the exact focused Window's original native partition birth before immutable capture.
     pub fn ensure_for_view(&mut self,view_state:Option<&ViewModel>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let Some(view)=view_state else{return Ok(true)};let Some(id)=view.window_id.as_deref().or(view.focused_window_id.as_deref())else{return Ok(true)};
@@ -171,7 +164,7 @@ impl WindowConfigOwnerRegistry {
         owner.ensure_partition(id, cx)
     }
 
-    /// 🪺️ Pumps the native partition birth of every mounted Window in the roster, so a Window nobody has addressed yet still owns the config authority its surface renders and mounted readers resolve.
+    /// 🪺️ Pumps the native partition birth of every mounted Window, also of one nobody has addressed yet.
     pub fn ensure_for_roster(&mut self,view_state:Option<&ViewModel>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let Some(view)=view_state else{return Ok(true)};
         for window in &view.window_instances{let Some(owner)=self.owners.get_mut(window.window_kind_id.as_str())else{continue};if !owner.ensure_partition(&window.id,cx)?{return Ok(false)}}
@@ -271,7 +264,7 @@ impl WindowConfigOwnerRegistry {
         load.close_step_context(cx)
     }
 
-    /// 🎉️ The exact physical release the next [`Self::close_step`] owes: the open owner's first partition store, or its opened actor's retirement. Parked loads pay their own demand.
+    /// 🎉️ The physical release the next [`Self::close_step`] owes; parked loads pay their own demand.
     #[doc(hidden)]
     pub fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         if let Some(owner) = self.owners.get_index(self.owner_close_cursor) {
@@ -345,8 +338,7 @@ impl WindowConfigOwnerRegistry {
         self.preview_active_epoch.is_none() && self.birth.terminal_is_empty() && self.owners.terminal_is_empty() && self.actor.is_none() && self.actor_retirement.is_none()
     }
 
-    /// 🧹️ One maintenance step over the live partitions' displaced-owner queues — the first owner
-    /// that still owes retirements advances; `Complete` means every partition is drained.
+    /// 🧹️ One maintenance step over the displaced-owner queues; `Complete` means every partition is drained.
     #[doc(hidden)]
     pub fn maintenance_retirements_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         self.owners.values().find(|owner| !owner.maintenance_retirements_terminal_is_empty()).map_or(Ok(Default::default()), |owner| owner.maintenance_retirements_demands(body))

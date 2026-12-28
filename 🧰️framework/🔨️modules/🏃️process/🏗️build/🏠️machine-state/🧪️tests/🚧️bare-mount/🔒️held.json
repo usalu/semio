@@ -1,0 +1,77 @@
+[
+ {
+  "id": "held-by-a-process",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "m/data/lease.db",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "says": [
+   "process 10 (cargo) works in it",
+   "Prozess 10 (cargo) darin arbeitet"
+  ]
+ },
+ {
+  "id": "written-a-moment-ago",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "recent-write",
+      "path": "m/data/lease.db",
+      "ageMs": 1000
+     }
+    ]
+   }
+  ],
+  "says": [
+   "was written 0 minutes ago; try again in 10 minutes",
+   "in 10 Minuten erneut versuchen"
+  ]
+ },
+ {
+  "id": "unchecked",
+  "answers": [
+   {
+    "state": "unknown",
+    "reason": "open-files-unreadable"
+   }
+  ],
+  "says": [
+   "cannot be checked",
+   "nicht prüfen lässt"
+  ]
+ },
+ {
+  "id": "somebody-appears-and-it-goes-back",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "lock",
+      "path": "l.lock",
+      "pid": 13,
+      "command": "repo"
+     }
+    ]
+   }
+  ],
+  "says": [
+   "the lock l.lock is held by process 13",
+   "die Sperre l.lock von Prozess 13"
+  ]
+ }
+]

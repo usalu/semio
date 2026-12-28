@@ -1,5 +1,11 @@
 {
   "schema": "s.flow.cluster-level.laws",
+  "portKeys": [
+    { "key": "Enter", "composing": true, "changes": [] },
+    { "key": "Enter", "composing": false, "changes": [{ "side": "input", "change": "rename", "port": "a", "value": "Sum" }] },
+    { "key": "ArrowDown", "composing": true, "changes": [] },
+    { "key": "ArrowDown", "composing": false, "changes": [{ "side": "input", "change": "move", "port": "a", "value": "1" }] }
+  ],
   "provisional": [
     { "channels": { "cluster_1/sum": { "provisional": true }, "cluster_1/gain": {}, "cluster_1/@": { "loading": false } }, "path": ["cluster_1"], "nodes": ["sum"] },
     { "channels": { "cluster_1/sum": {}, "cluster_1/inner/deep": { "provisional": true } }, "path": ["cluster_1"], "nodes": [] }

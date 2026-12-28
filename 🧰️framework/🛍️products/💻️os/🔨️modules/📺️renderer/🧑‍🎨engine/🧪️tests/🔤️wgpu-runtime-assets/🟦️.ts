@@ -47,6 +47,7 @@ async function bootFrameWorker(assets: (url: string) => Response): Promise<{ ste
     const { boot } = (await import(`${worker}/🔌️boot-and-plugins/🟦️.ts`)) as typeof import("../../🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts");
     await boot({
       kind: "boot",
+      extensionStoreConfigured: false,
       lifecycle: 1,
       bindingsModuleUrl: join(dirname(fileURLToPath(import.meta.url)), "🧫️fixtures/🎞️fake-renderer/🟦️.ts"),
       bindingsWasmUrl: "https://play.invalid/renderer.wasm",

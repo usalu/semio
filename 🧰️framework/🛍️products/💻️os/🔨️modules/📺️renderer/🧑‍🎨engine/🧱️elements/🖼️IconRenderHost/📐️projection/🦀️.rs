@@ -1,10 +1,10 @@
 //! 📐️ Projected geometry for bounded vector rendering.
 
+use semio_renderer_projected_linework_edges::hash;
+pub use semio_renderer_projected_linework_edges::{cleanup, texture_mean, topology};
+
 #[path = "🧊️brep/🦀️.rs"]
 pub mod brep;
-
-#[path = "🧹️cleanup/🦀️.rs"]
-pub mod cleanup;
 
 #[path = "🎞️frustum/🦀️.rs"]
 pub mod frustum;
@@ -18,17 +18,8 @@ pub mod intersections;
 #[path = "🗺️regions/🦀️.rs"]
 pub mod regions;
 
-#[path = "🎨️texture-mean/🦀️.rs"]
-pub mod texture_mean;
-
-#[path = "🕸️topology/🦀️.rs"]
-pub mod topology;
-
 #[path = "🔪️section/🦀️.rs"]
 pub mod section;
-
-#[path = "🔑️hash/🦀️.rs"]
-mod hash;
 
 #[path = "🧩️union/🦀️.rs"]
 pub mod union;

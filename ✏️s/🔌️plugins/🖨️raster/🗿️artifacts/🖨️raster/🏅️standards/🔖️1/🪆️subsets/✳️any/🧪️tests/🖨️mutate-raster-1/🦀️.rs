@@ -31,6 +31,8 @@ const KINDS: &[&str] = &[
     "change-guides",
     "change-layer-clipping",
     "change-layer-content",
+    "change-layer-style",
+    "change-layer-alpha-locked",
 ];
 
 /// 👁️ Kinds whose committed specification vector declares NO movement — a refusal or an accepted
@@ -419,11 +421,11 @@ pub fn adapter() -> Adapter {
                 built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind));
                 built = built.subject(&format!("inverse-{kind}"), subject::inverse(kind));
             }
-            if !matches!(*kind, "change-layer-locked" | "change-layer-adjustment-parameter" | "change-layer-mask" | "change-layer-transform") {
+            if !matches!(*kind, "change-layer-locked" | "change-layer-adjustment-parameter" | "change-layer-mask" | "change-layer-transform" | "change-layer-alpha-locked") {
                 built = built.subject(&format!("spec-vector-{kind}"), subject::spec_vector(kind));
             }
         }
-        for kind in ["paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region"] {
+        for kind in ["paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "erase-similar"] {
             built = built.subject(&format!("mutate-{kind}"), subject::pixel(kind, false));
             built = built.subject(&format!("inverse-{kind}"), subject::pixel(kind, true));
         }

@@ -18,7 +18,6 @@ pub struct SurfaceState {
     pub world3d_close_cancels: BTreeMap<String, u8>,
     pub component_world3d_retirement: Option<Box<semio_renderer_wgpu_contracts::AdmittedSurfaceCloseOwner<World3dState>>>,
     pub world3d_retirement_epoch: u64,
-    pub world3d_retirement_sequence: u64,
     pub world3d_retirement_fault: Option<infinite_world::world::WorldDynamicFault>,
     /// 🛑️ Per-World3d-surface compute status, mirrored out of the scene by the same per-frame attach
     /// walk that mirrors bounds. The CANCEL CONTRACT (`cancellable` + `cancelAction`) is read from

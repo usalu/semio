@@ -260,6 +260,11 @@
           }
         }
       }
+    },
+    "JsxRuntime": {
+      "enum": [
+        "automatic-development"
+      ]
     }
   }
 }

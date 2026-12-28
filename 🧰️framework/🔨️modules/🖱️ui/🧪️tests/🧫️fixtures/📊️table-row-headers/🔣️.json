@@ -1,0 +1,19 @@
+{
+  "rowHeaders": true,
+  "visiblePhysicalRows": [
+    1,
+    3
+  ],
+  "headers": [
+    "1",
+    "3"
+  ],
+  "hiddenPhysicalRows": [
+    2
+  ],
+  "visiblePhysicalColumns": [
+    "A",
+    "C"
+  ],
+  "gutterPx": 64
+}

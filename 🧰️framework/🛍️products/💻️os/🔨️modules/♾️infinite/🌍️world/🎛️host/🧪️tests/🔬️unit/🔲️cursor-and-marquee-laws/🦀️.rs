@@ -24,7 +24,7 @@ fn close_oracle_mesh(lease:Mesh3dLease) {
 fn face_overlay_test_mesh_with_faces(generation: u64, revision: u64, face_ids: &[u32]) -> Mesh3dLease {
     let triangles = u32::try_from(face_ids.len()).expect("fixture triangle count");
     let vertices = triangles * 3;
-    let schema = Mesh3dSchema { vertices, indices: vertices, face_ids: triangles, vertex_ids: 0, edges: 0, edge_ids: 0, uvs: 0, colors: 0 ,surface_uvs:[0;4],tangents:0,};
+    let schema = Mesh3dSchema { vertices, indices: vertices, face_ids: triangles, vertex_ids: 0, edges: 0, edge_ids: 0, edge_vertex_ids: 0, uvs: 0, colors: 0 ,surface_uvs:[0;4],tangents:0,};
     let grant=world_mesh_ownership_grant(0,ui_scene::math::mesh3d_begin_capacity_byte_demand(),0,1);
     let (token,progress)=mesh3d_begin(generation,revision,schema,grant).expect("face overlay fixture claim");
     assert!(progress.fits(grant));

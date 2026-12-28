@@ -1,0 +1,11 @@
+{
+  "manifests": {
+    "Cargo.toml": "[workspace]\nmembers = [\"app\", \"shared\"]\n",
+    "app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.1.0\"\n[lib]\npath = \"lib.rs\"\n[dependencies]\nshared = {path = \"../shared\"}\n",
+    "shared/Cargo.toml": "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n[lib]\npath = \"lib.rs\"\n"
+  },
+  "appCalls": ["missing_first", "known", "missing_second"],
+  "sharedFunction": "known",
+  "expectedUndefined": ["missing_first", "missing_second"],
+  "maximumSharedManifestReads": 1
+}

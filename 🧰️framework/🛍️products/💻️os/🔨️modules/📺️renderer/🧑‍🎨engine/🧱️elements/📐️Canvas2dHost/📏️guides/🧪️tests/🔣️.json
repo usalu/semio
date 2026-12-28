@@ -1,0 +1,26 @@
+{
+  "gridSteps": [
+    { "spacing": 10, "zoom": 1, "expected": 10 },
+    { "spacing": 10, "zoom": 0.5, "expected": 20 },
+    { "spacing": 10, "zoom": 0.1, "expected": 100 },
+    { "spacing": 8, "zoom": 0.3, "expected": 40 },
+    { "spacing": 10, "zoom": 32, "expected": 10 },
+    { "spacing": 1, "zoom": 0.05, "expected": 200 },
+    { "spacing": 0, "zoom": 1, "expected": null }
+  ],
+  "rulerSteps": [
+    { "zoom": 1, "expected": 100 },
+    { "zoom": 2, "expected": 50 },
+    { "zoom": 32, "expected": 2 },
+    { "zoom": 0.05, "expected": 2000 },
+    { "zoom": 640, "expected": 0.1 }
+  ],
+  "ticks": [
+    { "from": -130, "to": 250, "step": 100, "expected": [-100, 0, 100, 200] },
+    { "from": 0, "to": 1, "step": 0.2, "expected": [0, 0.2, 0.4, 0.6, 0.8, 1] }
+  ],
+  "labels": [
+    { "value": 1200, "step": 100, "expected": "1200" },
+    { "value": 0.30000000000000004, "step": 0.1, "expected": "0.3" }
+  ]
+}

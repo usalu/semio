@@ -11,7 +11,7 @@ pub struct ArtifactOriginalOperationBytes<M:Sync>{
     wire:ArtifactOperationWire<M>,
     cursor:ArtifactPreparedOperationCursor,
     output:ArtifactPreparedOperationOutput,
-    pending:[u8;64],
+    pending:[u8;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],
     length:usize,
     offset:usize,
     phase:u8,
@@ -32,7 +32,7 @@ impl<M:Sync> ArtifactOriginalOperationBytes<M>{
         let d=Self::birth_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}
         let original=source.as_ref().ok_or_else(invalid)?;let borrowed=original.borrow()?;wire.source(borrowed.get()).ok_or_else(invalid)?;
         let output=ArtifactPreparedOperationOutput::empty(maximum_payload,maximum_capacity)?;
-        Ok(Some((Self{original:ManuallyDrop::new(source.take()),wire,cursor:Default::default(),output,pending:[0;64],length:0,offset:0,phase:0,closing:false,paged:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
+        Ok(Some((Self{original:ManuallyDrop::new(source.take()),wire,cursor:Default::default(),output,pending:[0;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:0,offset:0,phase:0,closing:false,paged:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
     }
 
     /// 📄️ Keeps encoded bytes in their original paid pages for a bounded enclosing protocol writer.

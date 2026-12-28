@@ -16,7 +16,7 @@ fn the_tiles_composited_over_the_layer_equal_the_released_brush(){
         let (size,hardness,opacity)=(row["size"].as_f64().unwrap(),row["hardness"].as_f64().unwrap(),row["opacity"].as_f64().unwrap());
         let color:[u8;3]=std::array::from_fn(|channel|row["color"][channel].as_u64().unwrap() as u8);
         let mut released=Pixels{width,height,pixels:layer.clone()};
-        let brush=PixelBrush{points:path.clone(),size,opacity,hardness,color:[color[0],color[1],color[2],255],erase:false};
+        let brush=PixelBrush{pen:None,points:path.clone(),size,opacity,hardness,color:[color[0],color[1],color[2],255],erase:false};
         paint_stroke_in_place(&mut released,&PixelOperation::Stroke(brush),None).unwrap();
         let mut live=LiveStroke::new((width,height),size,hardness,opacity,LiveInk::Color(color),None);
         for point in &path{live.extend(*point);}

@@ -1,11 +1,12 @@
 import { checkedCutSessionV1 } from "./📸️cut-check.ts";
+import {requireReceivedPlaygroundCutControlV1,type PlaygroundSourceCutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import { readSourceCutViteChannelV1 } from "../../../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🌐️channel/🟦️.ts";
 import type { ViteRuntimeChannelV1 } from "@semio-tech/repo-lib/dev";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { withRepositoryCacheStoreV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {parseDeployedRegistryEntryV1} from "../../../🔎️discovery/🧬️schema/🟦️.ts";
 import {parseProjectedPlaygroundV1,registryModuleDirectories,type GeneratedCatalogProjection} from "../../../📖️catalog-view/🟦️.ts";
@@ -49,6 +50,16 @@ export async function readCutPlaygroundSessionV1(invocation: ScriptInvocation, v
     () => checkResourceLeaseControl(phase),
   );
   return Object.freeze({ ...checked.value, sourceCutDigest: checked.sourceCutDigest });
+}
+
+/** 🪪️ Reads the matching session only while the issued child still holds its exact cut. */
+export async function readReceivedCutPlaygroundSessionV1(invocation:ScriptInvocation,variant:string,cut:PlaygroundSourceCutV1,phase:ResourceLeaseControl,signal?:AbortSignal):Promise<Readonly<{session:PlaygroundSession;projection:GeneratedCatalogProjection;sourceCutDigest:string}>> {
+  requireReceivedPlaygroundCutControlV1(invocation,cut,phase);
+  const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot;
+  const result=await withRequestedIssuedResourceControlV1(phase,0,child=>withSessionV1(workspace,invocation,variant,false,async(session,projection)=>Object.freeze({session,projection}),child,{version:1,sourceDigest:cut.sourceDigest}),signal);
+  requireReceivedPlaygroundCutControlV1(invocation,cut,phase);
+  if(!result)throw Error("cut session unavailable");
+  return Object.freeze({...result,sourceCutDigest:cut.sourceDigest});
 }
 /** ♻️ Returns the retained projection only while its Source is exactly what the current renderer emits for it, else undefined so the owner republishes. */
 export async function retainedPlaygroundSessionProjectionV1(workspace:string,invocation:ScriptInvocation,variant:string):Promise<GeneratedCatalogProjection|undefined>{

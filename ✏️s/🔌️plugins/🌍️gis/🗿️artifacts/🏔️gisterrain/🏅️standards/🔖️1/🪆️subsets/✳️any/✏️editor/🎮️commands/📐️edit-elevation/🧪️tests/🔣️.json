@@ -1056,5 +1056,15 @@
         ]
       ]
     }
+  ],
+  "terrainEdits": [
+    {"command": {"operation": "ramp", "column": 16, "row": 16, "radius": 2, "value": 0, "stroke": [[16, 16], [30, 16]]}, "changed": 79, "samples": [[16, 16, 190000], [30, 16, 100000], [23, 16, 145000], [23, 17, 140000], [0, 0, 100000]], "checksum": 80975000},
+    {"command": {"operation": "ramp", "column": 4, "row": 4, "radius": 3, "value": 0, "stroke": [[4, 4], [9, 11], [16, 16]]}, "changed": 146, "samples": [[4, 4, 100000], [16, 16, 190000], [10, 10, 145000], [10, 11, 147227], [0, 0, 100000]], "checksum": 82968131},
+    {"command": {"operation": "ramp", "column": 10, "row": 10, "radius": 2, "value": 0, "stroke": [[10, 10]]}, "changed": 0, "samples": [[10, 10, 100000], [10, 10, 100000], [10, 10, 100000], [10, 11, 100000], [0, 0, 100000]], "checksum": 77990000},
+    {"command": {"operation": "ramp", "column": 16, "row": 16, "radius": 0, "value": 0, "stroke": [[16, 16], [2, 16]]}, "changed": 13, "samples": [[16, 16, 190000], [2, 16, 100000], [9, 16, 145000], [9, 17, 100000], [0, 0, 100000]], "checksum": 78575000},
+    {"command": {"operation": "noise", "column": 8, "row": 8, "radius": 4, "value": 5.0, "stroke": [[8, 8]], "seed": 1}, "changed": 68, "samples": [[8, 8, 103159], [8, 8, 103159], [9, 8, 100488], [8, 7, 100342], [8, 8, 103159]], "checksum": 78004560},
+    {"command": {"operation": "noise", "column": 8, "row": 8, "radius": 3, "value": 2.5, "stroke": [[8, 8], [20, 12]]}, "changed": 140, "samples": [[8, 8, 99807], [20, 12, 99519], [9, 8, 99442], [8, 7, 99265], [14, 10, 99583]], "checksum": 77957654},
+    {"command": {"operation": "noise", "column": 8, "row": 8, "radius": 3, "value": 2.5, "stroke": [[8, 8], [20, 12]], "seed": 77}, "changed": 141, "samples": [[8, 8, 98728], [20, 12, 98774], [9, 8, 99387], [8, 7, 99066], [14, 10, 99644]], "checksum": 77930296},
+    {"command": {"operation": "noise", "column": 1, "row": 17, "radius": 6, "value": -10.0, "stroke": [[1, 17], [6, 17], [6, 12]]}, "changed": 157, "samples": [[1, 17, 101318], [6, 12, 99316], [2, 17, 107730], [1, 16, 103071], [3, 14, 102775]], "checksum": 78130961}
   ]
 }

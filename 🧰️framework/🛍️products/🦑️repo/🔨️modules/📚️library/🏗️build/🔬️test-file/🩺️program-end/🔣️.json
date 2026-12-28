@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "When a test program gave a result, and when a worker whose programs give none is taken out",
+  "description": "EN: A test program that ends without any test result is a fault of the machine or the runner, never a failed test. A result is a counted summary, a named failing test, a compile or type diagnostic, or, for a program whose exit status is its verdict (an oracle or a function suite), its own output and exit status without a signal; a run that hit its budget is a result too. A worker whose test programs gave no result `faults` times in a row within `windowSeconds` refuses test files for `holdSeconds`; any result clears the count. DE: Ein Testprogramm, das ohne jedes Testergebnis endet, ist ein Fehler der Maschine oder des Läufers, nie ein fehlgeschlagener Test. Ein Ergebnis ist eine gezählte Zusammenfassung, ein benannter fehlgeschlagener Test, eine Übersetzungs- oder Typdiagnose oder, bei einem Programm, dessen Exit-Status sein Urteil ist (Orakel oder Funktions-Suite), seine eigene Ausgabe mit Exit-Status ohne Signal; ein Lauf, der sein Budget erreicht hat, ist auch ein Ergebnis. Ein Worker, dessen Testprogramme `faults`-mal in Folge innerhalb von `windowSeconds` kein Ergebnis gaben, lehnt Testdateien für `holdSeconds` ab; jedes Ergebnis löscht die Zählung.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "faults": 3,
+        "windowSeconds": 1800,
+        "holdSeconds": 900,
+        "diagnostics": ["error TS\\d+", "^error\\[E\\d{4}\\]", "^error: could not compile", "^(?:--- FAIL|FAIL\\s)", "^\\s*Test Files\\s+\\d+ failed"],
+        "frameLines": ["[capacity] ", "[script] ", "[test-file] "]
+      }
+    },
+    "Hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "lastAtMs", "untilMs"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "lastAtMs": {"type": "integer", "minimum": 0},
+        "untilMs": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

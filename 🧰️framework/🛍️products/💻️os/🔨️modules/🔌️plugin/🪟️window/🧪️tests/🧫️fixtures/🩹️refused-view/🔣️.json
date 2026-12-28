@@ -1,0 +1,14 @@
+{
+  "body": "raster.play.selection",
+  "code": "ui.fixed-capacity",
+  "cases": [
+    {
+      "locale": "en",
+      "notice": "This view cannot be shown. Your work is safe and the other views keep working. (raster.play.selection: ui.fixed-capacity)"
+    },
+    {
+      "locale": "de",
+      "notice": "Diese Ansicht kann nicht angezeigt werden. Deine Arbeit ist sicher und die anderen Ansichten funktionieren weiter. (raster.play.selection: ui.fixed-capacity)"
+    }
+  ]
+}

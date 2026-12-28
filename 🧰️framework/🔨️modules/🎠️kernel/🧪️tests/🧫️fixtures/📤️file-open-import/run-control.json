@@ -1,0 +1,9 @@
+{
+  "action": "importMeshFile",
+  "name": "mesh.obj",
+  "owner": { "actor": "actor-a", "instance": 7 },
+  "other": { "actor": "actor-b", "instance": 7 },
+  "runs": ["pick-a:0", "pick-b:0"],
+  "chunks": ["first", "last"],
+  "whole": "firstlast"
+}

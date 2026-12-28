@@ -25,6 +25,9 @@ pub fn on_layer(layer_id: &str, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &Co
         return Err(Fault::from("raster.filter.pixels-only"));
     }
     semio_s_artifact_raster_raster_model::require_layer_edit(&doc.snapshot.layers, layer_id, false).map_err(Fault::from)?;
+    if matches!(semio_s_artifact_raster_raster_model::find_layer(&doc.snapshot.layers, layer_id), Some(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { alpha_locked: true, .. })) {
+        return Err(Fault::from("raster.paint.alpha-locked"));
+    }
     selection.validate()?;
     Ok(Emit::mutations(vec![RasterMutation::ApplyFilter(ApplyFilter { layer_id: layer_id.into(), filter: "clear".into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params(), selection: Some(selection.spans.clone()) })]))
 }

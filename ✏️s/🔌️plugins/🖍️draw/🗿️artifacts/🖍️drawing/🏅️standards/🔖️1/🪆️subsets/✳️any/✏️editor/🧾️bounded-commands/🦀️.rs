@@ -228,9 +228,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         session.interaction.options = input.interaction.selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
         session.window_config = canvas_window::config::from_snapshot(input.context.and_then(|context| context.window_config.as_ref()));
         session.window_transient = canvas_window::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
+        let held_press = input.command.command_id().starts_with("nudgeSelection");
+        if held_press { session.held_nudge = semio_s_artifact_draw_drawing_editor_tool::held_nudge(input.operation.app_instance_id, &input.snapshot.id.to_string_owner()).map(|(held, _)| held); }
+        let editing_key = input.command.command_id() == "deleteSelection" || input.command.command_id().starts_with("nudgeSelection");
+        let keys_taken = editing_key && (!session.window_transient.text_edit.is_empty() || semio_s_artifact_draw_drawing_editor_tool::draft_is_open(input.operation.app_instance_id, active_utility));
         let mut emit = Emit::default();
         let mut transient = None;
         match input.command {
+            _ if keys_taken => {}
             DrawingCommand::SetCamera(payload) => {
                 payload.camera.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
                 let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
@@ -297,6 +302,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
             }
             _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,
         }
+        if held_press { semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(input.operation.app_instance_id, &input.snapshot.id.to_string_owner(), session.held_nudge.take()); }
         semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
         cx.consume_fuel(session.identity_checkpoints.min(cx.fuel_remaining()));
         session.identity_cancel=None;

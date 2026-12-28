@@ -1,6 +1,8 @@
 /** 🔄️ The plugin reload, space extension operation and extension install, uninstall and enable callbacks. */
-import { admitsPluginCandidate, admitsPluginCandidates, hasRequiredPluginDependent, localPluginDependencyNodes, pluginPrerequisiteReserved, reservePluginPrerequisites, withPluginDependency } from "../candidate-dependencies.ts";
+import { admitsPluginCandidate, admitsPluginCandidates, hasRequiredPluginDependent, localPluginDependencyNodes, pluginPrerequisiteReserved, reservePluginPrerequisites, withPluginDependency, pluginSuppressionFor, acquiredPluginSourcesV1, type PluginSelectionIntent, type PluginSelectionCurrentV1 } from "../candidate-dependencies.ts";
 import { captureProgramRetirementOwnersV1, sameProgramRetirementOwnersV1, type ProgramRetirementLeaseV1 } from "../../🚪️program-retirement/🟦️.ts";
+import { capturePreparedPluginModuleBatchV1, pluginHandleHasActiveWorkV1 } from "../../../🔌️PluginRuntime/🧩️module-loader/🟦️.ts";
+import { planPluginGroupReloadBlocked, planPluginGroupReplacement } from "../group-plan.ts";
 import { useCallback, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { requiredDependencies, type ProgramHotSwapEvent, retireContributorInstances, panelViewContext } from "@semio-tech/framework";
 import { type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -8,6 +10,7 @@ import { captureStagedPluginReplacementBatchV1, stagePluginReplacementV1, type S
 import { buildActiveUtilityByWindowId, sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { panelJsonFromState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+import type { LoadedProgramState } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { encodeWindowActionInvocation } from "../../📨️window-invocation/🟦️.ts";
 import { reloadRetainsActiveApp } from "../../🔐️identity-binding/🟦️.ts";
 import type { ShellCoreAfterDirectoryAndRoute } from "../../🛂️directory-route/🟦️.ts";
@@ -18,7 +21,7 @@ import { applyExtensionLedgerEventV1, commitExtensionLedgerEventV1, extensionIns
 export type PluginReloadOutcome = PluginInstallOutcome | "refused" | "cancelled";
 
 /** 🔁 Builds the reload plugin callback and the space extension operation dispatcher. */
-export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef, installPlugin, dispatch, pluginSource, sessionRef, directoryHomeOwnerRef, backboneWorkerRef, retireDirectoryHomeOwner, core, contributorInstancesRef, hostMode, suppressedPluginIdsRef, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, establishPrimarySession, primaryPluginId, pluginArtifactRebuiltAtRef, catalog, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "pluginOpInFlightRef" | "loadedPluginsRef" | "dispatch" | "pluginSource" | "sessionRef" | "directoryHomeOwnerRef" | "backboneWorkerRef" | "retireDirectoryHomeOwner" | "contributorInstancesRef" | "hostMode" | "pluginModuleUrlByIdRef" | "recordPluginArtifactRebuiltAt" | "establishPrimarySession" | "primaryPluginId" | "pluginArtifactRebuiltAtRef" | "catalog" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef"> & Pick<ReturnType<typeof usePluginInstallCallbacks>, "installPlugin"> & { readonly core: ShellCoreAfterDirectoryAndRoute; readonly suppressedPluginIdsRef: { current: Set<string> } }) {
+export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef, installPlugin, dispatch, pluginSource, sessionRef, directoryHomeOwnerRef, backboneWorkerRef, retireDirectoryHomeOwner, core, contributorInstancesRef, hostMode, suppressedPluginIdsRef, onManualPluginUnloaded, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, establishPrimarySession, primaryPluginId, pluginArtifactRebuiltAtRef, catalog, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef }: Pick<ReturnType<typeof usePluginLifecycleState>, "pluginOpInFlightRef" | "loadedPluginsRef" | "dispatch" | "pluginSource" | "sessionRef" | "directoryHomeOwnerRef" | "backboneWorkerRef" | "retireDirectoryHomeOwner" | "contributorInstancesRef" | "hostMode" | "pluginModuleUrlByIdRef" | "recordPluginArtifactRebuiltAt" | "establishPrimarySession" | "primaryPluginId" | "pluginArtifactRebuiltAtRef" | "catalog" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef"> & Pick<ReturnType<typeof usePluginInstallCallbacks>, "installPlugin"> & { readonly core: ShellCoreAfterDirectoryAndRoute; readonly suppressedPluginIdsRef: { current: Set<string> }; readonly onManualPluginUnloaded?: (pluginId: string, retired?: LoadedProgramState) => void }) {
   const explicitReloadStampRef = useRef(0);
   /** 🔌️ Hot-swaps an already-loaded plugin to a newly built module — mirrors the os-core kernel's
    * `PluginHost::hot_swap_plugin` contract (validate → destroy affected instances → swap → recreate the
@@ -29,8 +32,11 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
    * disposes the new lease and leaves the old plugin exactly as it was — nothing destroyed, status back
    * to `"loaded"`. */
   const reloadPlugin = useCallback(
-    async (pluginId: string, rebuiltAt?: number, signal: AbortSignal = new AbortController().signal, options: { readonly allowSuppressed?: boolean } = {}): Promise<PluginReloadOutcome> => {
-      const { allowSuppressed = false } = options;
+    async (pluginId: string, rebuiltAt?: number, signal: AbortSignal = new AbortController().signal, intent: PluginSelectionIntent = {}): Promise<PluginReloadOutcome> => {
+      const suppression = pluginSuppressionFor(suppressedPluginIdsRef.current, intent);
+      let acquiredSources = intent.acquiredSources;
+      const stillEligible = (): boolean => intent.isSelectionCurrent?.([pluginId], acquiredSources) !== false && (!intent.selectedPluginIds || !suppression.has(pluginId));
+      if (!stillEligible()) return "refused";
       if (signal.aborted) return "cancelled";
       if (pluginOpInFlightRef.current.has(pluginId)) return "in-flight";
       if (pluginPrerequisiteReserved(pluginOpInFlightRef.current, pluginId)) return "refused";
@@ -40,7 +46,7 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
       const current = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId);
       if (!current) {
         try {
-          const outcome = await installPlugin(pluginId, acquisitionStamp, signal, { recordArtifact: !freshLocal, allowSuppressed });
+          const outcome = await installPlugin(pluginId, acquisitionStamp, signal, { ...intent, recordArtifact: !freshLocal });
           return signal.aborted && outcome !== "loaded" && outcome !== "already-loaded" ? "cancelled" : outcome;
         } catch {
           return signal.aborted ? "cancelled" : "failed";
@@ -62,16 +68,17 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
         if (candidate) try { await candidate.dispose(); } catch (error) { console.warn(`hot-swap ${pluginId} candidate cleanup failed`, error); }
       };
       try {
-        staged = await stagePluginReplacementV1(pluginSource, pluginId, acquisitionStamp, signal);
+        staged = await stagePluginReplacementV1(pluginSource, pluginId, acquisitionStamp, signal, intent.announcedModule?.pluginId === pluginId ? intent.announcedModule.moduleUrl : undefined);
         const { acquired } = staged;
         newHandle = staged.handle;
+        acquiredSources = acquiredPluginSourcesV1([staged], intent.acquiredSources);
         signal.throwIfAborted();
         for (const dependency of requiredDependencies(newHandle.manifest)) {
           signal.throwIfAborted();
-          if (!allowSuppressed && suppressedPluginIdsRef.current.has(dependency.pluginId)) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is suppressed`);
+          if (suppression.has(dependency.pluginId)) throw new Error(`program ${pluginId} dependency ${dependency.pluginId} is suppressed`);
           if (loadedPluginsRef.current.some(entry => entry.handle.pluginId === dependency.pluginId)) continue;
           const admitted = await withPluginDependency(pluginOpInFlightRef.current, pluginId, dependency.pluginId, async () => {
-            const outcome = await installPlugin(dependency.pluginId, undefined, signal, { allowSuppressed });
+            const outcome = await installPlugin(dependency.pluginId, undefined, signal, { ...intent, acquiredSources });
             if (outcome === "in-flight") {
               await pluginOpInFlightRef.current.waitForRelease(dependency.pluginId, signal);
               signal.throwIfAborted();
@@ -84,7 +91,7 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
         const candidateNode = { pluginId, version: newHandle.manifest.version, dependencies: newHandle.manifest.dependencies };
         const activeNodes = () => localPluginDependencyNodes(loadedPluginsRef.current);
         if (!admitsPluginCandidate(candidateNode, activeNodes())) throw new Error(`program ${pluginId} reload has unsatisfied dependencies`);
-        releasePrerequisites = reservePluginPrerequisites(pluginOpInFlightRef.current, candidateNode, activeNodes(), allowSuppressed ? undefined : suppressedPluginIdsRef.current);
+        releasePrerequisites = reservePluginPrerequisites(pluginOpInFlightRef.current, candidateNode, activeNodes(), suppression);
         if (!releasePrerequisites) throw new Error(`program ${pluginId} reload has busy dependencies`);
         const activeSession = sessionRef.current;
         ownsSession = activeSession?.pluginId === pluginId;
@@ -102,33 +109,45 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
           removedApps: [...oldAppIds].filter((id) => !newAppIds.has(id)),
         };
 
+        const batch = captureStagedPluginReplacementBatchV1([staged], [current.handle]);
         const ownerPluginIds = new Set([pluginId]);
         const owners = captureProgramRetirementOwnersV1(loadedPluginsRef.current, activeSession, ownerPluginIds);
-        const currentOwner = (): boolean => !signal.aborted && admitsPluginCandidate(candidateNode, activeNodes()) && loadedPluginsRef.current.some(entry => entry.handle === current.handle) && sameProgramRetirementOwnersV1(owners, captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, ownerPluginIds));
-        retirement = await core.admitProgramRetirementRef.current(owners, currentOwner);
+        const currentOwner = (): boolean => !signal.aborted && stillEligible() && admitsPluginCandidate(candidateNode, activeNodes()) && loadedPluginsRef.current.some(entry => entry.handle === current.handle) && sameProgramRetirementOwnersV1(owners, captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, ownerPluginIds));
+        retirement = await core.admitProgramRetirementRef.current(owners, currentOwner, { signal, persist: core.persistProgramDocumentRef.current });
         signal.throwIfAborted();
-        if (retirement === null || !await retirement.retire()) {
-          await disposeCandidate();
+        if (retirement && stillEligible()) {
+          try {
+            await retirement.retire(() => {
+              batch.publish();
+              committed = true;
+              loadedPluginsRef.current = loadedPluginsRef.current.map(entry => entry.handle === current.handle ? { ...entry, handle: newHandle!, manifest: newHandle!.manifest } : entry);
+            });
+          } catch (error) {
+            if (!committed) throw error;
+            console.warn(`hot-swap ${pluginId} predecessor document cleanup failed`, error);
+          }
+        }
+        if (!committed) {
+          void disposeCandidate();
           dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "loaded" });
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: ownsSession ? "running" : "loaded" });
           return signal.aborted ? "cancelled" : "refused";
         }
         const directoryHomeOwner = directoryHomeOwnerRef.current;
-        if (directoryHomeOwner?.plugin.pluginId === pluginId) {
+        const contributors = retireContributorInstances(contributorInstancesRef.current, entry => entry.handle === current.handle);
+        let directory: ReturnType<typeof retireDirectoryHomeOwner> | undefined;
+        if (directoryHomeOwner?.plugin === current.handle) {
           directoryHomeOwnerRef.current = null;
-          const worker = backboneWorkerRef.current;
-          try { await retireDirectoryHomeOwner(directoryHomeOwner, worker); } catch (error) { console.warn(`hot-swap ${pluginId} directory cleanup failed`, error); }
+          directory = retireDirectoryHomeOwner(directoryHomeOwner, backboneWorkerRef.current);
         }
-
-        await retireContributorInstances(contributorInstancesRef.current, (entry) => entry.pluginId === pluginId);
-        try { await current.handle.dispose(); } catch (error) { console.warn(`hot-swap ${pluginId} predecessor cleanup failed`, error); }
         core.sealedInstancesRef.current.forget(current.handle);
-        staged.publish();
-        committed = true;
+        void Promise.allSettled([contributors, directory]).then(async results => {
+          for (const result of results) if (result.status === "rejected") console.warn(`hot-swap ${pluginId} predecessor instance cleanup failed`, result.reason);
+          await current.handle.dispose();
+        }).catch(error => console.warn(`hot-swap ${pluginId} predecessor cleanup failed`, error));
         pluginModuleUrlByIdRef.current.set(pluginId, acquired.moduleUrl);
         if (!freshLocal) recordPluginArtifactRebuiltAt(pluginId, acquired.rebuiltAt);
-        loadedPluginsRef.current = loadedPluginsRef.current.map(entry => entry.handle === current.handle ? { ...entry, handle: newHandle!, manifest: newHandle!.manifest } : entry);
-        suppressedPluginIdsRef.current.delete(pluginId);
+        if (!intent.selectedPluginIds || intent.selectedPluginIds.has(pluginId)) suppressedPluginIdsRef.current.delete(pluginId);
         dispatch({ type: "UPSERT_LOADED_PLUGIN", value: { handle: newHandle, manifest: newHandle.manifest } });
         if (ownsSession && activeSession) {
           dispatch({ type: "SET_SESSION", value: null });
@@ -165,7 +184,7 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
           dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "loaded" });
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: ownsSession ? "running" : "loaded" });
         } else {
-          await disposeCandidate();
+          void disposeCandidate();
           dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "loaded" });
           dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: signal.aborted ? (ownsSession ? "running" : "loaded") : "crashed" });
         }
@@ -179,8 +198,9 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
     [installPlugin, establishPrimarySession, hostMode, pluginSource, retireDirectoryHomeOwner, recordPluginArtifactRebuiltAt],
   );
 
-  /** 🔁️ Atomically replaces an inactive local group after one exact retirement admission. */
-  const reloadPluginGroup = useCallback(async (ids: readonly string[], signal: AbortSignal, progress: (completed: number, total: number) => void = () => {}) => {
+  /** 🔁️ Atomically replaces the admitted inactive branches after one exact retirement admission. */
+  const reloadPluginGroup = useCallback(async (ids: readonly string[], signal: AbortSignal, progress: (completed: number, total: number) => void = () => {}, selectedPluginIds: ReadonlySet<string> = new Set(ids), isSelectionCurrent: PluginSelectionCurrentV1 = () => true) => {
+    const suppression = pluginSuppressionFor(suppressedPluginIdsRef.current, { selectedPluginIds });
     const blocked = new Set<string>();
     const result = (outcome: "complete" | "failed" | "refused" | "cancelled", total: number, completed = 0) => ({ outcome, total, completed, blocked: [...blocked].sort() });
     const operations = pluginOpInFlightRef.current;
@@ -193,72 +213,111 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
     const targets = new Set<string>();
     const claims = new Map<string, { current(): boolean; release(): void }>();
     const stages: StagedPluginReplacementV1[] = [];
+    const failed = new Set<string>();
+    let admittedIds = new Set<string>();
     const releases: (() => void)[] = [];
     let retirement: ProgramRetirementLeaseV1 | null = null;
     let committed = false;
+    let outcome: "complete" | "failed" | "refused" = "complete";
     const claim = (id: string): boolean => {
       if (targets.has(id)) return true;
+      if (suppression.has(id)) return false;
       if (id === primaryPluginId || existing.get(id)?.catalogModule !== undefined || pluginPrerequisiteReserved(operations, id)) return false;
       const lease = operations.tryClaim(id);
       if (!lease) return false;
       targets.add(id); claims.set(id, lease); return true;
     };
-    const sameResidents = (): boolean => loadedPluginsRef.current.length === snapshot.length && snapshot.every((entry, index) => {
-      const live = loadedPluginsRef.current[index];
-      return live !== undefined && live.handle === entry.handle && live.manifest === entry.manifest && live.catalogModule === entry.catalogModule;
-    });
-    const inactive = (): boolean => {
-      if (directoryHomeOwnerRef.current && targets.has(directoryHomeOwnerRef.current.plugin.pluginId)) return false;
-      if ([...core.openDocumentSessionsRef.current.values()].some(entry => targets.has(entry.plugin.pluginId))) return false;
-      if ([...contributorInstancesRef.current.values()].some(entry => targets.has(entry.pluginId))) return false;
-      return captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, targets).length === 0;
+    const sameTargets = (): boolean => {
+      const loaded = loadedPluginsRef.current;
+      const current = new Map(loaded.map(entry => [entry.handle.pluginId, entry]));
+      if (current.size !== loaded.length) return false;
+      for (const id of admittedIds) {
+        const before = existing.get(id), live = current.get(id);
+        if (live?.handle !== before?.handle || live?.manifest !== before?.manifest || live?.catalogModule !== before?.catalogModule) return false;
+      }
+      return true;
     };
+    const protectedOwners = (loaded: readonly LoadedProgramState[]): Set<string> => {
+      const protectedIds = new Set([primaryPluginId].filter((id): id is string => !!id));
+      for (const owner of captureProgramRetirementOwnersV1(loaded, sessionRef.current)) protectedIds.add(owner.session.pluginId);
+      for (const entry of core.openDocumentSessionsRef.current.values()) protectedIds.add(entry.plugin.pluginId);
+      for (const entry of contributorInstancesRef.current.values()) protectedIds.add(entry.pluginId);
+      if (directoryHomeOwnerRef.current) protectedIds.add(directoryHomeOwnerRef.current.plugin.pluginId);
+      for (const entry of loaded) if (pluginHandleHasActiveWorkV1(entry.handle)) protectedIds.add(entry.handle.pluginId);
+      return protectedIds;
+    };
+    const blockedTargets = (loaded: readonly LoadedProgramState[], ids: readonly string[]): string[] => {
+      const entries = loaded.map(entry => ({ pluginId: entry.handle.pluginId, moduleUrl: "", dependencies: entry.manifest.dependencies }));
+      return planPluginGroupReloadBlocked(entries, ids, new Set(loaded.map(entry => entry.handle.pluginId)), protectedOwners(loaded));
+    };
+    const inactive = (): boolean => blockedTargets(loadedPluginsRef.current, [...admittedIds]).length === 0;
     try {
       signal.throwIfAborted();
-      const selected = new Set(ids);
-      if (primaryPluginId && selected.has(primaryPluginId)) blocked.add(primaryPluginId);
-      for (const owner of captureProgramRetirementOwnersV1(snapshot, sessionRef.current, selected)) blocked.add(owner.session.pluginId);
-      for (const entry of core.openDocumentSessionsRef.current.values()) if (selected.has(entry.plugin.pluginId)) blocked.add(entry.plugin.pluginId);
-      for (const entry of contributorInstancesRef.current.values()) if (selected.has(entry.pluginId)) blocked.add(entry.pluginId);
-      if (directoryHomeOwnerRef.current && selected.has(directoryHomeOwnerRef.current.plugin.pluginId)) blocked.add(directoryHomeOwnerRef.current.plugin.pluginId);
+      for (const id of blockedTargets(snapshot, ids)) blocked.add(id);
       const queue = ids.filter(id => !blocked.has(id));
       if (!queue.length) return result("complete", 0);
-      for (const id of queue) if (!claim(id)) return result("refused", queue.length);
+      const requestedRoots = new Set(queue.filter(id => selectedPluginIds.has(id)));
+      const refused = new Set(queue.filter(id => !claim(id)));
       progress(0, queue.length + 1);
       const freshLocal = pluginSource.id.split("+").some(id => id === "dev" || id === "bundled");
       for (let index = 0; index < queue.length; index++) {
         signal.throwIfAborted();
+        if (!isSelectionCurrent()) return result("refused", queue.length);
         const id = queue[index]!;
+        if (!selectedPluginIds.has(id) && !isSelectionCurrent([id])) refused.add(id);
+        if (refused.has(id)) {
+          progress(index + 1, queue.length + 1);
+          continue;
+        }
         const stamp = freshLocal ? Math.max(Date.now(), explicitReloadStampRef.current + 1, (pluginArtifactRebuiltAtRef.current.get(id) ?? 0) + 1) : undefined;
         if (stamp !== undefined) explicitReloadStampRef.current = stamp;
-        const stage = await stagePluginReplacementV1(pluginSource, id, stamp, signal);
+        let stage: StagedPluginReplacementV1;
+        try {
+          stage = await stagePluginReplacementV1(pluginSource, id, stamp, signal);
+        } catch (error) {
+          signal.throwIfAborted();
+          failed.add(id);
+          progress(index + 1, queue.length + 1);
+          console.warn(`hot-swap ${id} candidate preparation failed`, error);
+          continue;
+        }
         stages.push(stage);
         signal.throwIfAborted();
         if (stage.handle.pluginId !== id || stage.handle.manifest.pluginId !== id) return result("refused", queue.length);
         for (const dependency of requiredDependencies(stage.handle.manifest)) {
+          if (suppression.has(dependency.pluginId)) { refused.add(id); break; }
           if (targets.has(dependency.pluginId) || existing.has(dependency.pluginId)) continue;
-          if (!claim(dependency.pluginId)) return result("refused", queue.length);
+          if (!claim(dependency.pluginId)) { refused.add(id); break; }
           queue.push(dependency.pluginId);
         }
-        progress(stages.length, queue.length + 1);
+        progress(index + 1, queue.length + 1);
       }
-      const candidates = stages.map(stage => ({ pluginId: stage.handle.pluginId, version: stage.handle.manifest.version, dependencies: stage.handle.manifest.dependencies }));
-      const active = localPluginDependencyNodes(snapshot);
-      if (!admitsPluginCandidates(candidates, active)) return result("refused", queue.length);
-      const proposed = [...active.filter(node => !targets.has(node.pluginId)), ...candidates];
+      const active = localPluginDependencyNodes(loadedPluginsRef.current);
+      const stagedNodes = stages.map(stage => ({ pluginId: stage.handle.pluginId, version: stage.handle.manifest.version, dependencies: stage.handle.manifest.dependencies }));
+      const plan = planPluginGroupReplacement(active, stagedNodes, requestedRoots, new Set([...failed, ...refused]));
+      if (!plan) return result(failed.size > 0 ? "failed" : "refused", queue.length);
+      const { candidates } = plan;
+      for (const id of plan.blocked) blocked.add(id);
+      outcome = failed.size > 0 ? "failed" : refused.size > 0 || plan.graphRefused ? "refused" : "complete";
+      if (candidates.length === 0) return result(outcome, queue.length);
+      admittedIds = new Set(candidates.map(node => node.pluginId));
+      const admitted = stages.filter(stage => admittedIds.has(stage.handle.pluginId));
+      const proposed = [...active.filter(node => !admittedIds.has(node.pluginId)), ...candidates];
       for (const candidate of candidates) {
-        const release = reservePluginPrerequisites(operations, candidate, proposed, undefined, targets);
+        const release = reservePluginPrerequisites(operations, candidate, proposed, suppression, admittedIds);
         if (!release) return result("refused", queue.length);
         releases.push(release);
       }
-      const current = (): boolean => !signal.aborted && [...claims.values()].every(claim => claim.current()) && sameResidents() && inactive() && admitsPluginCandidates(candidates, localPluginDependencyNodes(loadedPluginsRef.current));
+      const admittedPluginIds = [...admittedIds];
+      const acquiredSources = acquiredPluginSourcesV1(admitted);
+      const current = (): boolean => !signal.aborted && isSelectionCurrent(admittedPluginIds, acquiredSources) && admittedPluginIds.every(id => !suppression.has(id) && claims.get(id)?.current() === true) && sameTargets() && inactive() && admitsPluginCandidates(candidates, localPluginDependencyNodes(loadedPluginsRef.current));
       if (!current()) return result(signal.aborted ? "cancelled" : "refused", queue.length);
-      const owners = captureProgramRetirementOwnersV1(snapshot, sessionRef.current, targets);
-      const batch = captureStagedPluginReplacementBatchV1(stages, stages.map(stage => existing.get(stage.handle.pluginId)?.handle));
+      const owners = captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, admittedIds);
+      const batch = captureStagedPluginReplacementBatchV1(admitted, admitted.map(stage => existing.get(stage.handle.pluginId)?.handle));
       retirement = await core.admitProgramRetirementRef.current(owners, current, { signal, persist: core.persistProgramDocumentRef.current });
       if (!retirement || !retirement.current() || !current()) return result(signal.aborted ? "cancelled" : "refused", queue.length);
-      const replacements = new Map(stages.map(stage => [stage.handle.pluginId, stage]));
-      const next = snapshot.map(entry => {
+      const replacements = new Map(admitted.map(stage => [stage.handle.pluginId, stage]));
+      const next = loadedPluginsRef.current.map(entry => {
         const replacement = replacements.get(entry.handle.pluginId);
         if (!replacement) return entry;
         replacements.delete(entry.handle.pluginId);
@@ -269,25 +328,29 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
       loadedPluginsRef.current = next;
       committed = true;
       dispatch({ type: "REPLACE_LOADED_PLUGINS", value: next });
-      for (const stage of stages) {
+      for (const stage of admitted) {
         const id = stage.handle.pluginId;
         pluginModuleUrlByIdRef.current.set(id, stage.acquired.moduleUrl);
         if (!freshLocal) recordPluginArtifactRebuiltAt(id, stage.acquired.rebuiltAt);
-        suppressedPluginIdsRef.current.delete(id);
+        if (selectedPluginIds.has(id)) suppressedPluginIdsRef.current.delete(id);
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId: id, value: "loaded" });
         dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: id, value: "loaded" });
       }
       progress(queue.length + 1, queue.length + 1);
-      return result("complete", queue.length, queue.length);
+      return result(outcome, queue.length, admitted.length);
     } catch (error) {
-      if (committed) { console.warn("plugin group committed with incomplete cleanup", error); return result("complete", stages.length, stages.length); }
+      if (committed) { console.warn("plugin group committed with incomplete cleanup", error); return result(outcome, targets.size, admittedIds.size); }
       return result(signal.aborted ? "cancelled" : "failed", ids.length);
     } finally {
-      if (!committed) await Promise.allSettled(stages.map(stage => stage.dispose()));
-      else await Promise.allSettled(snapshot.filter(entry => targets.has(entry.handle.pluginId)).map(async entry => {
-        try { await entry.handle.dispose(); } catch (error) { console.warn(`hot-swap ${entry.handle.pluginId} predecessor cleanup failed`, error); }
-        core.sealedInstancesRef.current.forget(entry.handle);
-      }));
+      void Promise.allSettled([
+        ...stages.filter(stage => !committed || !admittedIds.has(stage.handle.pluginId)).map(async stage => {
+          try { await stage.dispose(); } catch (error) { console.warn(`hot-swap ${stage.handle.pluginId} candidate cleanup failed`, error); }
+        }),
+        ...snapshot.filter(entry => committed && admittedIds.has(entry.handle.pluginId)).map(async entry => {
+          try { await entry.handle.dispose(); } catch (error) { console.warn(`hot-swap ${entry.handle.pluginId} predecessor cleanup failed`, error); }
+          core.sealedInstancesRef.current.forget(entry.handle);
+        }),
+      ]);
       try { retirement?.release(); } catch (error) { console.warn("plugin group retirement release failed", error); }
       for (const release of releases.reverse()) try { release(); } catch (error) { console.warn("plugin group prerequisite release failed", error); }
       for (const claim of claims.values()) try { claim.release(); } catch (error) { console.warn("plugin group operation release failed", error); }
@@ -297,7 +360,9 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
   /** 🔌️ Retires a resident plugin and its instances while protecting the primary plugin, active session,
    * and required dependencies of other resident plugins. */
   const uninstallPlugin = useCallback(
-    async (pluginId: string) => {
+    async (pluginId: string, signal?: AbortSignal, intent: "manual" | "group" | "source" = "manual", sourceCurrent?: () => boolean) => {
+      const permitted = (): boolean => !signal?.aborted && (intent === "source" ? sourceCurrent?.() === true : intent === "group" ? sourceCurrent?.() !== false : true);
+      if (!permitted()) return;
       if (pluginOpInFlightRef.current.has(pluginId) || pluginPrerequisiteReserved(pluginOpInFlightRef.current, pluginId)) return;
       const current = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId);
       if (!current) return;
@@ -309,14 +374,20 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
       }
       const hasDependents = () => hasRequiredPluginDependent(localPluginDependencyNodes(loadedPluginsRef.current), pluginId);
       if (hasDependents()) return;
+      const currentInactiveGroupOwner = (): boolean => intent !== "group" || (!pluginHandleHasActiveWorkV1(current.handle) && !hasDependents() && loadedPluginsRef.current.some(entry => entry.handle === current.handle));
+      if (!currentInactiveGroupOwner()) return;
       pluginOpInFlightRef.current.add(pluginId);
       let retirement: ProgramRetirementLeaseV1 | null = null;
       try {
         const ownerPluginIds = new Set([pluginId]);
         const owners = captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, ownerPluginIds);
-        retirement = await core.admitProgramRetirementRef.current(owners, () => !hasDependents() && loadedPluginsRef.current.some(entry => entry.handle === current.handle) && sameProgramRetirementOwnersV1(owners, captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, ownerPluginIds)));
-        if (retirement === null || !await retirement.retire()) return;
-        await retireContributorInstances(contributorInstancesRef.current, (entry) => entry.pluginId === pluginId);
+        if (intent !== "manual" && owners.length > 0) return;
+        retirement = await core.admitProgramRetirementRef.current(owners, () => permitted() && currentInactiveGroupOwner() && !hasDependents() && loadedPluginsRef.current.some(entry => entry.handle === current.handle) && sameProgramRetirementOwnersV1(owners, captureProgramRetirementOwnersV1(loadedPluginsRef.current, sessionRef.current, ownerPluginIds)), signal ? { signal, persist: core.persistProgramDocumentRef.current } : undefined);
+        if (retirement === null || !permitted() || !await retirement.retire()) return;
+        if (intent !== "manual" && (!permitted() || !currentInactiveGroupOwner())) return;
+        if (intent !== "group") await retireContributorInstances(contributorInstancesRef.current, (entry) => entry.pluginId === pluginId);
+        if (intent !== "manual" && (!permitted() || !currentInactiveGroupOwner())) return;
+        if (intent === "group") capturePreparedPluginModuleBatchV1([], [], [current.handle]).publish();
         if (hostMode && sessionRef.current) {
           const activeSession = sessionRef.current;
           const currentPanel = parsePanelState(activeSession.viewState);
@@ -339,21 +410,35 @@ export function usePluginReloadCallbacks({ pluginOpInFlightRef, loadedPluginsRef
           }
         }
         loadedPluginsRef.current = loadedPluginsRef.current.filter(entry => entry.handle.pluginId !== pluginId);
+        if (intent !== "source") {
+          suppressedPluginIdsRef.current.add(pluginId);
+          onManualPluginUnloaded?.(pluginId, intent === "manual" ? current : undefined);
+        }
         dispatch({ type: "REMOVE_LOADED_PLUGIN", pluginId });
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId, value: "available" });
-        try {
-          await current.handle.dispose();
-        } finally {
-          core.sealedInstancesRef.current.forget(current.handle);
+        const forgetModule = (): void => {
           pluginModuleUrlByIdRef.current.delete(pluginId);
           pluginArtifactRebuiltAtRef.current.delete(pluginId);
+        };
+        const release = async (): Promise<void> => {
+          try { await current.handle.dispose(); }
+          finally { core.sealedInstancesRef.current.forget(current.handle); }
+        };
+        if (intent === "group") {
+          forgetModule();
+          void retireContributorInstances(contributorInstancesRef.current, entry => entry.handle === current.handle)
+            .finally(release)
+            .catch(error => console.warn(`plugin unload ${pluginId} predecessor cleanup failed`, error));
+        } else {
+          try { await release(); }
+          finally { forgetModule(); }
         }
       } finally {
         retirement?.release();
         pluginOpInFlightRef.current.delete(pluginId);
       }
     },
-    [primaryPluginId, hostMode],
+    [primaryPluginId, hostMode, onManualPluginUnloaded],
   );
   
   const [extensionLedger, setExtensionLedger] = useState(() => readExtensionLedgerV1(core.scope.storage));
@@ -432,7 +517,7 @@ export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRe
       const extensionId = sourceUri.split("/").filter(Boolean).pop()?.replace(/\.sxt$/i, "") ?? "";
       if (!extensionId) return;
       try {
-        const outcome = await installPlugin(extensionId, undefined, extensionFetchAbortRef.current.signal, { allowUnlisted: true, allowSuppressed: true });
+        const outcome = await installPlugin(extensionId, undefined, extensionFetchAbortRef.current.signal, { allowUnlisted: true, selectedPluginIds: new Set([extensionId]) });
         const handle = loadedPluginsRef.current.find(entry => entry.handle.pluginId === extensionId)?.handle;
         if ((outcome !== "loaded" && outcome !== "already-loaded") || !handle) {
           refuseExtension(refusal);

@@ -268,3 +268,22 @@ fn conflict_paths_lend_every_authored_mutation_segment() {
         }
     }
 }
+
+#[test]
+fn explicit_binary_part_with_xml_suffix_round_trips() {
+    use semio_s_artifact_stdio_zip::opc::{decode_opc, encode_opc};
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📕️native-document/opaque-part.json")).unwrap();
+    let path = case["path"].as_str().unwrap();
+    let media = case["contentType"].as_str().unwrap();
+    let hex = case["hex"].as_str().unwrap();
+    let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+    let mut package = decode_opc(WORKBOOK).unwrap();
+    package.set_part(path, media, bytes.clone());
+    let snapshot = decode_xlsx(&encode_opc(&package).unwrap()).unwrap();
+    assert_eq!(snapshot.opc.part_bytes(path), Some(bytes.as_slice()));
+    assert!(snapshot.xml_part(path).is_none());
+    let saved = encode_xlsx(&snapshot).unwrap();
+    assert_eq!(decode_opc(&saved).unwrap().part_bytes(path), Some(bytes.as_slice()));
+    let mut oracle: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(saved)).unwrap();
+    assert!(!oracle.sheet_names().is_empty());
+}

@@ -385,7 +385,7 @@ export type UiStatus = "waiting" | "loading" | "idle" | "finished";"####,
         SchemaMetadata {
             name: "UiTreeItemNode",
             version: 4,
-            typescript: r####"export type UiTreeItemNode = { id: string, label: Label, description?: string, iconId?: IconName, presence?: UiPresence, defaultOpen?: boolean, action?: ActionDescriptor, actions?: Array<UiTreeItemAction>, draggable?: boolean, dragData?: { [key in string]?: string }, items?: Array<UiTreeItemNode>, control?: UiControlNode,
+            typescript: r####"export type UiTreeItemNode = { id: string, label: Label, description?: string, iconId?: IconName, thumbnail?: string, presence?: UiPresence, defaultOpen?: boolean, action?: ActionDescriptor, actions?: Array<UiTreeItemAction>, draggable?: boolean, dragData?: { [key in string]?: string }, items?: Array<UiTreeItemNode>, control?: UiControlNode,
 /**
  * 🧱️ The lines this row's content fills in its value column when that content is more than one inline
  * `control` — a recipe group (colour, vector, reference list), text, progress or several nodes — stacked one

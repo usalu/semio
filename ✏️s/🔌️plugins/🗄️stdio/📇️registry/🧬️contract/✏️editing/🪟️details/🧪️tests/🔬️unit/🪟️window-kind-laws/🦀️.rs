@@ -136,3 +136,19 @@ fn the_default_stack_holds_details_and_source_as_tabs_of_one_stack() {
     let kinds: Vec<&str> = tabs.iter().map(|tab| match tab { WindowLayoutNode::Window { window_kind_id, .. } => window_kind_id.as_str(), _ => panic!("tab must be a window") }).collect();
     assert_eq!(kinds, expected);
 }
+
+#[test]
+fn selected_subtree_is_read_only_without_instant_edits() {
+    let _arena = ui_arena();
+    let provider = window_kind_provider(&window_kind_fixture());
+    let path = [SnapshotDetailPathSegment::Key("schema".into())];
+    let rendered = render_snapshot_details_subtree_provider_revisioned(&provider, &path, semio_ui_contract::UiPublicationRevision(42), Locale::En, "test.window-kinds#editor", &TreeWindows::unhosted()).unwrap();
+    assert!(draft_surface(&rendered).is_none());
+    let mut stack = vec![&rendered];
+    while let Some(node) = stack.pop() {
+        if matches!(node.component, semio_ui_contract::Component::Button(_) | semio_ui_contract::Component::Input(_) | semio_ui_contract::Component::Select(_) | semio_ui_contract::Component::Toggle(_)) {
+            assert!(node.bindings.is_empty(), "selected controls must not dispatch an unfenced immediate edit");
+        }
+        stack.extend(node.children.iter());
+    }
+}

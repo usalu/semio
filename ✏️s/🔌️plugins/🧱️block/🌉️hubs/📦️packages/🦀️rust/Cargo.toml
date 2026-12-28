@@ -16,10 +16,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-brep = ["dep:semio-os-channel", "dep:semio-os-store-text-io", "dep:semio-os-store-space", "dep:semio-os-store-envelope", "dep:semio-os-spr", "dep:semio-s-artifact-stdio-binary-snapshot", "dep:semio-s-artifact-stdio-semio-brep-schema", "dep:semio-framework-3d-brep-representation", "dep:semio-framework-3d-brep-tessellation"]
+brep = ["dep:semio-framework-job", "dep:semio-framework-mesh-engine", "dep:semio-os-channel", "dep:semio-os-store-text-io", "dep:semio-os-store-space", "dep:semio-os-store-envelope", "dep:semio-os-spr", "dep:semio-s-artifact-stdio-binary-snapshot", "dep:semio-s-artifact-stdio-semio-brep-schema", "semio-s-artifact-stdio-semio-brep-schema/owned-receiving", "dep:semio-framework-3d-brep-representation", "dep:semio-framework-3d-brep-tessellation"]
 mesh = ["dep:semio-framework-async", "dep:semio-framework-io-base64", "dep:semio-plugin", "dep:semio-s-artifact-stdio-gltf-model", "dep:semio-s-artifact-stdio-semio-mesh", "dep:semio-s-artifact-stdio-semio-mesh-export", "dep:semio-s-artifact-stdio-semio-mesh-import"]
 
 [dependencies]
+semio-framework-job = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", optional = true }
+semio-framework-mesh-engine = { path = "../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust", optional = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework = { path = "../../../../../../🧰️framework/📦️packages/🦀️rust" }
@@ -30,7 +32,7 @@ semio-s-artifact-stdio-semio-base = { path = "../../../../🗄️stdio/🗿️ar
 semio-s-artifact-stdio-semio-drawing = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-graph = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-kit = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧰️kit/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-semio-table = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-table-model = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📊️table/🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-semio-value-model = { path = "../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔢️value/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust", optional = true }
 semio-framework-io-base64 = { path = "../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", optional = true }
@@ -56,6 +58,7 @@ semio-os-spr = { path = "../../../../../../🧰️framework/🛍️products/💻
 semio-os-channel = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️packages/🦀️rust", optional = true }
 
 [dev-dependencies]
+semio-framework-job = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 gltf = { version = "1", default-features = false, features = ["utils"] }
 serde_json = "1"
 

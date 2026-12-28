@@ -40,7 +40,7 @@ impl RasterOwnerTotals {
         let source_bytes = value.capacity().checked_mul(size_of::<RasterLayerNode>()).ok_or("raster-store.preflight-layer-vector-byte-overflow")?;
         let candidate_capacity = value.capacity().checked_add(1).ok_or("raster-store.preflight-layer-vector-capacity-overflow")?;
         let candidate_bytes = candidate_capacity.checked_mul(size_of::<RasterLayerNode>()).ok_or("raster-store.preflight-layer-candidate-byte-overflow")?;
-        if source_bytes > RASTER_OWNED_FIELD_BYTES || candidate_bytes > RASTER_OWNED_FIELD_BYTES {
+        if source_bytes > RASTER_LAYER_STACK_BYTES || candidate_bytes > RASTER_LAYER_STACK_BYTES {
             return Err("raster-store.preflight-layer-vector-allocation-capacity");
         }
         self.add(1, source_bytes, 1, candidate_bytes)
@@ -69,6 +69,10 @@ impl RasterOwnerTotals {
         Ok(())
     }
 }
+
+/// 🗂️ The largest allocation one stack of layers may hold. A stack is many layers, not one owned field, so the field page
+/// does not bound it.
+pub const RASTER_LAYER_STACK_BYTES: usize = 1 << 20;
 
 pub struct RasterMapKeyCursor {
     pub index: usize,

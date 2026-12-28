@@ -14,7 +14,7 @@ import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, 
 // #endregion 🔌️Adapters
 import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
-import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
+import { WORLD_AUTO_FIT_PATIENCE_MS, type WorldAutoFitMemoryV1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
 import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from "./🖌️mesh-style-palette/🟦️.ts";
 import { CELEBRATE_CONIC_FRAGMENT_SHADER, CELEBRATE_CONIC_VERTEX_SHADER, celebrateConicAngleRadians, hexToRgb01 } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
@@ -77,6 +77,7 @@ function CelebratingConicMaterial({ opacity = 1 }: { readonly opacity?: number }
 export function WorldAutoFit({
   groupRef,
   fitKey,
+  memory,
   padding,
   camera,
   bounds,
@@ -87,6 +88,7 @@ export function WorldAutoFit({
 }: {
   readonly groupRef: React.RefObject<Group | null>;
   readonly fitKey: string;
+  readonly memory: { current: WorldAutoFitMemoryV1 };
   readonly padding: number;
   readonly camera: WorldParsedCameraState;
   readonly bounds: readonly [readonly number[], readonly number[]] | null;
@@ -96,7 +98,6 @@ export function WorldAutoFit({
   readonly onFitted: (state: WorldCameraState) => void;
 }): null {
   const { camera: sceneCamera, controls, invalidate, size } = useThree();
-  const memoryRef = useRef(WORLD_AUTO_FIT_UNFITTED_V1);
   const targetScratch = useMemo(() => new Vector3(), []);
   useEffect(() => {
     const wake = setTimeout(invalidate, WORLD_AUTO_FIT_PATIENCE_MS + 100);
@@ -106,8 +107,8 @@ export function WorldAutoFit({
     if (!sceneCamera) return;
     const group = groupRef.current;
     if (!group) return;
-    const due = worldAutoFitDueV1(memoryRef.current, fitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
-    memoryRef.current = due.memory;
+    const due = worldAutoFitDueV1(memory.current, fitKey, userMoved, () => bounds !== null || worldAutoFitWholeV1(instances, meshes), performance.now());
+    memory.current = due.memory;
     if (!due.phase) return;
     const extent = bounds ?? worldAutoFitBoundsV1(instances, meshes);
     let center: readonly [number, number, number];
@@ -126,7 +127,7 @@ export function WorldAutoFit({
       radius = world3dBoundsRadius([boxMinimum.x, boxMinimum.y, boxMinimum.z], [boxMaximum.x, boxMaximum.y, boxMaximum.z]);
     }
     if (radius <= 0) return;
-    memoryRef.current = worldAutoFitAppliedV1(memoryRef.current, fitKey, due.phase);
+    memory.current = worldAutoFitAppliedV1(memory.current, fitKey, due.phase);
     const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
     const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
     const orbit = controls as { target: Vector3; update?: () => void } | null;

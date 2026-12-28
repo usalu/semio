@@ -5,7 +5,7 @@
 //! on whatever base it lands on. Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
 
 use crate::fill_region::{fill_color_invariant, fill_operation};
-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, Refusal};
+use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, Refusal};
 use crate::paint_stroke::{repainted_diff, repainted_inverse, refused, selection_mask, RASTER_PAINT_TARGETS};
 use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
 use semio_s_artifact_raster_raster_diff::RasterDiff;
@@ -49,18 +49,19 @@ pub fn invariant(payload: &FillSelection) -> Result<(), (&'static str, String)> 
 
 /// 🫗️ Fills `payload` on `base`; `Ok(None)` when no pixel changes (already that colour, or an empty selection).
 fn fill(payload: &FillSelection, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
-    let canvas = canvas(&payload.layer_id, &payload.target, base)?;
-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
-    let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
-    let count = image.pixels.len() / 4;
-    let coverage = match &payload.selection {
-        Some(spans) => selection_mask(spans, count).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?,
-        None => vec![255; count],
-    };
-    if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
-        return Ok(None);
-    }
-    Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
+    computed_once(payload, canvas(&payload.layer_id, &payload.target, base)?, |canvas| {
+        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+        let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+        let count = image.pixels.len() / 4;
+        let coverage = match &payload.selection {
+            Some(spans) => selection_mask(spans, count).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?,
+            None => vec![255; count],
+        };
+        if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
+            return Ok(None);
+        }
+        Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
+    })
 }
 //#endregion 🫗️Fill
 

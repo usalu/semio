@@ -29,6 +29,7 @@ pub const RASTER_GEOMETRY_COMMANDS: &[(&str, [&str; 2], [&str; 2])] = &[
     ("resizeImage", ["Image Size", "Bildgröße"], ["Resamples every layer and mask and the canvas to a new size. Undo restores the previous image.", "Berechnet alle Ebenen, Masken und die Leinwand in einer neuen Größe neu. Rückgängig stellt das vorherige Bild wieder her."]),
     ("changeCanvasSize", ["Canvas Size", "Leinwandgröße"], ["Changes the extent of the canvas around an anchor. Layers keep their pixels and place.", "Ändert die Ausdehnung der Leinwand um einen Ankerpunkt. Ebenen behalten Pixel und Lage."]),
     ("cropCanvas", ["Crop", "Zuschneiden"], ["Cuts the canvas to a rectangle. Layers keep their pixels.", "Schneidet die Leinwand auf ein Rechteck zu. Ebenen behalten ihre Pixel."]),
+    ("transformCanvas", ["Rotate or Flip Canvas", "Arbeitsfläche drehen oder spiegeln"], ["Turns or mirrors the whole image without resampling its pixels. Undo restores the previous canvas.", "Dreht oder spiegelt das ganze Bild, ohne seine Pixel neu zu berechnen. Rückgängig stellt die vorherige Arbeitsfläche wieder her."]),
     ("setSizeOption", ["Set Size Option", "Größenoption festlegen"], ["Fills in the Canvas Size and Image Size forms, for this session.", "Füllt die Formulare für Leinwandgröße und Bildgröße aus, für diese Sitzung."]),
 ];
 
@@ -44,6 +45,8 @@ pub mod nudge_layer;
 pub mod resize_image;
 #[path = "../📐️set-size-option/🦀️.rs"]
 pub mod set_size_option;
+#[path = "../🔄️transform-canvas/🦀️.rs"]
+pub mod transform_canvas;
 #[path = "../🔀️transform-layer/🦀️.rs"]
 pub mod transform_layer;
 #[path = "../🫳️transform-selection/🦀️.rs"]

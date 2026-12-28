@@ -20,3 +20,51 @@ fn agent_commands_move_the_wgpu_chrome_as_the_shared_cases_say() {
         }
     }
 }
+
+#[test]
+fn editor_targets_require_their_live_owner_and_declared_arguments() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../../../🏛️ShellHost/🪞️agent-shell-state/🧪️tests/editor-targets.json")).unwrap();
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    for mut row in cases {
+        let Some(id) = row["commandId"].as_str() else { continue };
+        if !id.starts_with("os") { continue; }
+        let allowed = row.as_object_mut().unwrap().remove("allowed").unwrap().as_bool().unwrap();
+        let command = serde_json::from_value(row.clone()).unwrap();
+        let mut ctx = PointerCtx::of(&mut shell);
+        let outcome = semio_framework_async::block_on(ctx.as_frame_pumps().execute_agent_shell_command(command));
+        assert_eq!(outcome.is_ok(), allowed, "{row}: {outcome:?}");
+    }
+    let valid = ShellCommand::SetActiveTool { tool_id: Some("paintBrush".into()) };
+    let mut ctx = PointerCtx::of(&mut shell);
+    let mut host = ctx.as_frame_pumps();
+    semio_framework_async::block_on(host.execute_agent_shell_command(valid)).unwrap();
+    let before = serde_json::to_value(host.observed_shell_state()).unwrap();
+    for command in [
+        ShellCommand::SetActiveTool { tool_id: Some("foreign".into()) },
+        ShellCommand::SetActiveUtility { window_id: "missing".into(), utility_id: Some("pane.brush".into()) },
+        ShellCommand::SetActiveUtility { window_id: "pane-top".into(), utility_id: Some("foreign".into()) },
+        ShellCommand::SetActionPaneFolded { window_id: "missing".into(), folded: true },
+        ShellCommand::SetActionPaneExpanded { window_id: "pane-top".into(), action_id: Some("foreign".into()) },
+        ShellCommand::StageActionArg { window_id: "pane-top".into(), action_id: "foreign".into(), arg_id: "name".into(), value: serde_json::json!("A") },
+    ] {
+        let fault = semio_framework_async::block_on(host.execute_agent_shell_command(command)).unwrap_err();
+        assert_eq!(fault, "shell.unknown-target");
+        assert_eq!(serde_json::to_value(host.observed_shell_state()).unwrap(), before);
+    }
+}
+
+#[test]
+fn the_agent_tool_follows_app_focus_without_touching_the_primary_register() {
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    let mut guest = shell.docs.session.as_ref().unwrap().clone();
+    guest.instance_id += 1;
+    shell.plugins.space_mode = true;
+    shell.docs.spawned_session = Some(guest);
+    shell.windows.active_window_id = Some("spawned".into());
+    let mut ctx = PointerCtx::of(&mut shell);
+    let mut host = ctx.as_frame_pumps();
+    semio_framework_async::block_on(host.execute_agent_shell_command(ShellCommand::SetActiveTool { tool_id: Some("paintBrush".into()) })).unwrap();
+    assert_eq!(host.observed_shell_state().active_tool_id.as_deref(), Some("paintBrush"));
+    assert_eq!(host.docs.session.as_ref().unwrap().view_state.active_tool_id, None);
+    assert_eq!(host.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
+}

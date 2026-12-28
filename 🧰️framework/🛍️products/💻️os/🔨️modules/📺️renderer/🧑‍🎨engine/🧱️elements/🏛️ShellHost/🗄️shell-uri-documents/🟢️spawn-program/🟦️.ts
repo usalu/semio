@@ -4,6 +4,7 @@ import { spawnProgramRefusalCodeV1, spawnProgramRefusalNoticeTextV1, type SpawnP
 import { type SpaceProgramEntry } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { buildSpacePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { requiredHostPanelLeafId } from "../../🧱️built-node-stores/🟦️.ts";
+import { supersedeGateV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
 
 /** 🔵 Builds spawnProgram of useShellUriAndDocuments. */
@@ -19,6 +20,7 @@ export function useSpawnProgram({ pluginOpInFlightRef, showTransientNoticeRef, u
       if (!pluginEntry) return refuse("program-not-installed");
       const owner = sessionRef.current;
       if (!owner) return refuse("session-not-ready");
+      if (owner.pluginId === program.pluginId && owner.app.id === program.appId && !(await supersedeGateV1(sessionRef).allow())) return;
       let instanceId: number;
       try {
         instanceId = await pluginEntry.handle.createApp(program.appId);

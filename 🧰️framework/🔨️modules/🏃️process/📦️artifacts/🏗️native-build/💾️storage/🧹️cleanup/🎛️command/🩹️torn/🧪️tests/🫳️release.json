@@ -1,0 +1,12 @@
+[
+  { "receipt": "absent", "backing": "file", "alternate": false, "attached": true, "mounted": false, "exclusive": true, "release": true },
+  { "receipt": "absent", "backing": "file", "alternate": false, "attached": true, "mounted": false, "exclusive": false, "release": false },
+  { "receipt": "absent", "backing": "file", "alternate": false, "attached": true, "mounted": true, "exclusive": true, "release": true },
+  { "receipt": "valid", "backing": "file", "alternate": false, "attached": true, "mounted": false, "exclusive": true, "release": false },
+  { "receipt": "invalid", "backing": "file", "alternate": false, "attached": true, "mounted": false, "exclusive": true, "release": true },
+  { "receipt": "absent", "backing": "file", "alternate": true, "attached": true, "mounted": false, "exclusive": true, "release": false },
+  { "receipt": "absent", "backing": "absent", "alternate": false, "attached": true, "mounted": false, "exclusive": true, "release": false },
+  { "receipt": "absent", "backing": "file", "alternate": false, "attached": false, "mounted": false, "exclusive": true, "release": false },
+  { "receipt": "absent", "backing": "file", "alternate": false, "attached": true, "mounted": true, "exclusive": false, "release": false },
+  { "receipt": "invalid", "backing": "file", "alternate": false, "attached": true, "mounted": true, "exclusive": true, "release": false }
+]

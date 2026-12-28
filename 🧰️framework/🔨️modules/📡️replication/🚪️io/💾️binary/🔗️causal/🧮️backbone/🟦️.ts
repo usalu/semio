@@ -21,7 +21,7 @@ export const DOCUMENT_BACKBONE_BATCH_LIMITS = {
 } as const;
 
 /** 📏️ The most diff and inverse payload bytes one shared operation of a batch carries together. */
-export const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = 262_144;
+export const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = EDIT_MAXIMUM_BYTES;
 
 export type DocumentBackboneBatchLimits = Readonly<{
   maximumBytes: number;

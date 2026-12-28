@@ -18,6 +18,7 @@ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { type PersistenceBinding } from "@semio-tech/framework/backbone";
+import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework/replication";
 
 import {
@@ -96,6 +97,13 @@ export function keptOpenRouteV1(existing: Readonly<{ sealed: boolean }> | undefi
  * folder's event log, exactly as the sync card binds a file). */
 export function localCatalogBindingV1(document: LocalDocument): Extract<PersistenceBinding, { kind: "folder" }> {
   return { kind: "folder", dataClass: "persistedLocalOnly", path: document.storage === "file" ? parentFolder(document.target) : document.target };
+}
+
+/** 📍️ Lists a verified browser autosave at the folder already holding its archive. */
+export function retiredBrowserAutosaveCatalogEntryV1(documents: readonly LocalDocument[], candidate: Omit<LocalDocument, "storage">, bindings: readonly PersistenceBinding[]): LocalDocument | null {
+  const folder = bindings.find(binding => binding.kind === "folder" && binding.dataClass === "persistedLocalOnly");
+  if (folder?.kind !== "folder" || folder.path !== candidate.target || !isBrowserFolderPathV1(folder.path) || documents.some(document => document.documentId === candidate.documentId)) return null;
+  return { ...candidate, storage: "folder" };
 }
 
 /** 🔎️ Validates one `os.local-catalog.admit` request against the lane's bounds and resolves its target: an empty folder

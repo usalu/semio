@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { strict as assert } from "node:assert";
+const { Validator } = createRequire(process.cwd() + "/package.json")("jsonschema");
+const fixture = JSON.parse(readFileSync(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️puzzle-5d-mesh.json"));
+const schema = {type:"object", required:["representations","expectedMeshUrl"], properties:{representations:{type:"array",items:{type:"object",required:["id","meshUrl"],properties:{id:{type:"string"},meshUrl:{type:["string","null"]}}}},expectedMeshUrl:{type:"string"}}};
+assert.ok(new Validator().validate(fixture,schema).valid);
+const source = readFileSync("✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/🦀️.rs", "utf8");
+assert.ok(source.includes("definition.representations.first().and_then(|representation| representation.mesh_url.clone())"));
+assert.equal(fixture.representations[0]?.meshUrl ?? null, fixture.expectedMeshUrl);
+assert.equal(fixture.representations.slice(0,2).find(row => typeof row.meshUrl === "string" && row.meshUrl.length > 0), undefined);
+console.log("5D Puzzle selection fixture: schema and independent first-usable selection passed");

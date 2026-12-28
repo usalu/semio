@@ -17,7 +17,7 @@
   },
   "rootManifest": "Cargo.toml",
   "manifestArgument": "--manifest-path",
-  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated", ".lake", ".venv"],
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated", ".lake", ".venv", "__pycache__"],
   "observableExclusions": ["tests", "benches", "examples"],
   "rustExtension": ".rs",
   "limits": {

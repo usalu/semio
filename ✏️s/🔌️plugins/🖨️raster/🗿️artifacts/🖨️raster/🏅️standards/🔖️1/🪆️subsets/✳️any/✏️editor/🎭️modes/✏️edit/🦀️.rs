@@ -8,7 +8,7 @@ use semio_plugin::ToolRef;
 use semio_plugin::WindowLayout;
 
 pub const RASTER_PLAY_MODE_EDIT: &str = "edit";
-pub const RASTER_TOOLS: [&str; 21] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape"];
+pub const RASTER_TOOLS: [&str; 23] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape", "zoomCanvas"];
 
 /// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
 pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
@@ -23,6 +23,7 @@ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
     ("paintBrush", ["Brush", "Pinsel"], "paintbrush", "b"),
     ("paintPencil", ["Pencil", "Bleistift"], "pencil", "p"),
     ("paintEraser", ["Eraser", "Radiergummi"], "eraser", "e"),
+    ("paintMagicEraser", ["Magic Eraser", "Magischer Radierer"], "eraser", "shift+e"),
     ("paintBucket", ["Bucket", "Farbeimer"], "paint-bucket", "g"),
     ("paintGradient", ["Gradient", "Verlauf"], "combine", "shift+g"),
     ("retouchClone", ["Clone Stamp", "Kopierstempel"], "copy", "s"),
@@ -33,6 +34,7 @@ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
     ("sampleColor", ["Sample Color", "Farbe aufnehmen"], "pipette", "i"),
     ("addText", ["Text", "Text"], "type", "t"),
     ("addShape", ["Shape", "Form"], "shapes", "u"),
+    ("zoomCanvas", ["Zoom", "Zoom"], "zoom-in", "z"),
 ];
 
 //#region 🔖️Definition

@@ -1,0 +1,51 @@
+{
+  "schema": "block5d.catalog.v1",
+  "parts": [
+    {
+      "id": "part-a",
+      "name": "Bracket",
+      "label": "Bracket A",
+      "description": "Fixture part",
+      "icon": null,
+      "unit": "mm",
+      "representations": [
+        {
+          "id": "rep-primary",
+          "name": "Primary",
+          "url": "/mesh/🧊️capsule_J.glb",
+          "tags": [
+            "detail"
+          ],
+          "lod": "high",
+          "description": "Primary mesh"
+        },
+        {
+          "id": "rep-alt",
+          "name": "Alternate",
+          "url": "/mesh/🧊️base.glb",
+          "tags": [
+            "preview"
+          ],
+          "lod": "low",
+          "description": "Alternate mesh"
+        }
+      ]
+    }
+  ],
+  "grips": [
+    {
+      "id": "grip-kind-a",
+      "name": "Socket",
+      "label": "Socket A",
+      "color": "#abcdef",
+      "defaultRopeKind": ""
+    },
+    {
+      "id": "grip-kind-b",
+      "name": "Unplaced",
+      "label": "Unplaced B",
+      "color": "#fedcba",
+      "defaultRopeKind": ""
+    }
+  ]
+}

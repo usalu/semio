@@ -5,17 +5,17 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, R
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import {
-  createTerrainMeasureStore,
   parseTerrainDegrees,
   parseTerrainMeasureGrid,
   terrainDistanceMetres,
   terrainElevationAt,
   terrainMeasurement,
-  TerrainMeasurePress,
   terrainProfileElevation,
   type TerrainMeasureGrid,
   type TerrainMeasurePoint,
 } from "../🟦️.ts";
+import { createTerrainMeasureStore, TERRAIN_MEASURE_MAXIMUM_POINTS, TerrainMeasurePress } from "../🗂️store/🟦️.ts";
+import { terrainPath } from "../🛤️path/🟦️.ts";
 
 const grid = parseTerrainMeasureGrid(JSON.stringify({ elevationGrid: fixture.grid }))!;
 const holed = parseTerrainMeasureGrid(JSON.stringify({ elevationGrid: fixture.holed }))!;
@@ -62,7 +62,7 @@ test("a profile follows the surface exactly and satisfies its schema", () => {
   const cast = reference(grid, []);
   for (const { id, from, to } of fixture.lines) {
     const result = terrainMeasurement(grid, point(from), point(to));
-    expect(validate(result), id).toBe(true);
+    for (const closed of [false, true]) expect(validate(terrainPath(grid, [point(from), point(to), point([5.515, 50.505])], closed)), `${id} ${JSON.stringify(validate.errors)}`).toBe(true);
     for (let step = 0; step <= 40; step += 1) {
       const at = point([from[0]! + (to[0]! - from[0]!) * step / 40, from[1]! + (to[1]! - from[1]!) * step / 40]);
       const onEdge = terrainElevationAt(grid, at)!;
@@ -104,17 +104,28 @@ test("typed degrees, picking order and click against drag", () => {
   const store = createTerrainMeasureStore();
   store.pick([1, 1]);
   store.pick([2, 2]);
-  expect([store.get().from, store.get().to]).toEqual([[1, 1], [2, 2]]);
+  store.pick([2, 2]);
   store.pick([3, 3]);
-  expect([store.get().from, store.get().to]).toEqual([[3, 3], null]);
+  expect(store.get().points).toEqual([[1, 1], [2, 2], [3, 3]]);
+  store.undo();
+  store.finish();
+  expect([store.get().points.length, store.get().finished]).toEqual([2, true]);
+  store.pick([4, 4]);
+  expect([store.get().points, store.get().finished]).toEqual([[[4, 4]], false]);
+  for (let at = 0; at <= TERRAIN_MEASURE_MAXIMUM_POINTS; at += 1) store.pick([at, 0]);
+  expect([store.get().points.length, store.get().full]).toEqual([TERRAIN_MEASURE_MAXIMUM_POINTS, true]);
   store.clear();
-  expect(store.get().from).toBeNull();
+  expect(store.get().points).toEqual([]);
   const press = new TerrainMeasurePress();
   press.begin(1, 10, 10, true);
-  expect(press.finish(1, 12, 11)).toBe(true);
+  expect(press.finish(1, 12, 11, 0)).toBe("click");
+  press.begin(1, 12, 11, true);
+  expect(press.finish(1, 12, 11, 200)).toBe("double");
+  press.begin(1, 12, 11, true);
+  expect(press.finish(1, 12, 11, 300)).toBe("click");
   press.begin(1, 10, 10, true);
-  expect(press.finish(1, 40, 10)).toBe(false);
+  expect(press.finish(1, 40, 10, 900)).toBeNull();
   press.begin(1, 10, 10, true);
   press.begin(2, 50, 50, false);
-  expect(press.finish(1, 10, 10)).toBe(false);
+  expect(press.finish(1, 10, 10, 1500)).toBeNull();
 });

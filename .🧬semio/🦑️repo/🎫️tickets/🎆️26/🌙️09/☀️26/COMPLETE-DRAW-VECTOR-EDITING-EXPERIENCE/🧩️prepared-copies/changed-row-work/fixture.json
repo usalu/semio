@@ -1,0 +1,12 @@
+{
+ "sizes": [1025, 10000, 50000],
+ "grantCopyBytes": 1048576,
+ "handleBytes": { "wasm32": 4, "native": 8 },
+ "cases": [
+  { "id": "one-layer", "groupChildren": 0, "select": { "first": 1 }, "visited": 1, "moved": 1 },
+  { "id": "hundred-layer-nudge", "groupChildren": 0, "select": { "first": 100 }, "visited": 100, "moved": 100 },
+  { "id": "child-of-a-group", "groupChildren": 3, "select": { "child": 1 }, "visited": 3, "moved": 1 },
+  { "id": "group", "groupChildren": 3, "select": { "group": true }, "visited": 1, "moved": 1 },
+  { "id": "last-layer-without-an-id-index", "groupChildren": 0, "select": { "last": true }, "visited": "size", "moved": 1 }
+ ]
+}

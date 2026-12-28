@@ -1,0 +1,1437 @@
+{
+ "plan": "picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-core"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": " JSON bytes.\nuse semio_s",
+   "replace": " JSON bytes.\nuse semio_s_artifact_draw_drawing_model::DrawingLayerNode;\nuse semio_s_artifact_draw_drawing_scene::picture::PicturePixels;\nuse semio_s"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "lse{None}}\n fn initializ",
+   "replace": "lse{None}}\n /// 📨️ SVG, PDF and EPS pass imported files on; every other format paints whole pictures.\n fn scene_limits(&self)->DocumentSceneLimits{let pictures=match self.options.format{\"svg\"=>PicturePixels::SvgFiles,\"pdf\"|\"eps\"=>PicturePixels::PageFiles,_=>PicturePixels::Whole};DocumentSceneLimits{pictures,..DocumentSceneLimits::default()}}\n fn initializ"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "xport_fault());}}let sel",
+   "replace": "xport_fault());}}if matches!(self.options.format,\"json\"|\"svg\"){if let Some(name)=oversized_picture(self.document().ok_or_else(held)?){return Err(Fault::from(\"drawing.export.picture-size\").with_param(\"name\",name));}}let sel"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "ew(document,DocumentSceneLimits::default(),viewport,",
+   "replace": "ew(document,self.scene_limits(),viewport,"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "else(held)?,DocumentSceneLimits::default(),viewport,",
+   "replace": "else(held)?,self.scene_limits(),viewport,"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "ew(document,DocumentSceneLimits::default(),DocumentA",
+   "replace": "ew(document,self.scene_limits(),DocumentA"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "else(held)?,DocumentSceneLimits::default(),DocumentA",
+   "replace": "else(held)?,self.scene_limits(),DocumentA"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pdf_admit};\n#[cfg(test)]",
+   "replace": "pdf_admit};\n/// 🐘️ The name of the layer with the largest picture, when the pictures alone, written as base64, pass what one download carries.\nfn oversized_picture(document:&DrawingSnapshot)->Option<String>{\n    let sizes=||document.assets.retained_entries().iter().map(|(key,asset)|{let semio_s_artifact_draw_drawing_model::DrawingImageSource::Inline{data,..}=&asset.source;(key,data.len().div_ceil(3)*4)});\n    if sizes().map(|(_,size)|size).sum::<usize>()<=RAW_OUTPUT_LIMIT{return None;}\n    let(largest,_)=sizes().max_by_key(|(_,size)|*size)?;\n    let mut layers:Vec<&DrawingLayerNode>=document.layers.iter().collect();\n    while let Some(layer)=layers.pop(){match layer{\n        DrawingLayerNode::Group(group)=>layers.extend(group.children.iter()),\n        DrawingLayerNode::Image(image) if image.image_key==*largest=>return Some(semio_s_artifact_draw_drawing_model::layer_base(layer).name.to_string_owner()),\n        _=>{}\n    }}\n    Some(largest.to_string_owner())\n}\n\n#[cfg(test)]"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/🦀️.rs",
+   "find": "));\n    }\n}\n",
+   "replace": "));\n    }\n}\n\n#[test]\nfn a_picture_past_the_download_limit_is_named_by_its_layer(){\n    let document=|bytes:usize|->semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot{\n        let fixture:serde_json::Value=serde_json::from_str(include_str!(\"../../../../🧬️schema/✅️validation/🧪️.json\")).unwrap();\n        let mut value:semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot=serde_json::from_value(fixture[\"base\"].clone()).unwrap();\n        let mut json=serde_json::to_value(&value).unwrap();\n        json[\"assets\"][\"pixel\"][\"source\"][\"data\"]=serde_json::Value::String(semio_framework_value::bytes::encode_base64(&vec![0u8;bytes]));\n        value=serde_json::from_value(json).unwrap();\n        value\n    };\n    assert_eq!(super::oversized_picture(&document(1024)),None);\n    assert!(super::oversized_picture(&document(super::RAW_OUTPUT_LIMIT)).is_some());\n}\n"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "s/png/encode\";\nimport {p",
+   "replace": "s/png/encode\";\nimport {uprightMatrix,type ScenePicture} from \"../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts\";\nimport {p"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "aphy/🟦️.ts\";\n/** 🥧️ Flat",
+   "replace": "aphy/🟦️.ts\";\n/** 🖼️ Opens an `<image>` up to the end of its link prefix. An imported file is stood upright by its own matrix, so no reader turns it twice. */\nfunction openImage(picture:ScenePicture|undefined,wide:number,high:number,attributes:string):string{\n const turn=picture&&uprightMatrix(picture.orientation),link=`${attributes} xlink:href=\"data:${picture?.mediaType??\"image/png\"};base64,`;\n if(!turn)return `<image x=\"0\" y=\"0\" width=\"${wide}\" height=\"${high}\" preserveAspectRatio=\"none\"${link}`;\n const [a,b,c,d,e,f]=turn;\n return `<image x=\"0\" y=\"0\" width=\"1\" height=\"1\" transform=\"matrix(${[a*wide,b*high,c*wide,d*high,e*wide,f*high].join(\" \")})\" style=\"image-orientation:none\" preserveAspectRatio=\"none\"${link}`;\n}\n/** 🥧️ Flat"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "et++;break;}this.png=new",
+   "replace": "et++;break;}if(this.plan!.assets.at(this.asset)!.picture){this.imageAt=0;this.phase=\"imageStart\";break;}this.png=new"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "oin(\" \")})\"><image x=\"0\" y=\"0\" width=\"${paint.width}\" height=\"${paint.height}\" preserveAspectRatio=\"none\" image-rendering=\"optimizeSpeed\" xlink:href=\"data:image/png;base64,`,c))return;",
+   "replace": "oin(\" \")})\">${openImage(this.plan!.assets.at(this.asset)!.picture,paint.width,paint.height,' image-rendering=\"optimizeSpeed\"')}`,c))return;"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "ontent.crop,source=this.plan!.",
+   "replace": "ontent.crop,asset=this.plan!."
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "this.asset)!.image,frame",
+   "replace": "this.asset)!,source=asset.picture??asset.image,frame"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "it(`${frame}<image x=\"0\" y=\"0\" width=\"${crop?source.width:content.width}\" height=\"${crop?source.height:content.height}\" preserveAspectRatio=\"none\" xlink:href=\"data:image/png;base64,`,c))return;",
+   "replace": "it(`${frame}${openImage(asset.picture,crop?source.width:content.width,crop?source.height:content.height,\"\")}`,c))return;"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🟦️.ts",
+   "find": "imageData\":{if(this.#ima",
+   "replace": "imageData\":{const original=this.#image===null?this.plan!.assets.at(this.asset)!.picture?.bytes:undefined;if(original){if(this.imageAt<original.length){const end=Math.min(this.imageAt+3,original.length);if(!this.emit(base64(original.subarray(this.imageAt,end)),c))return;this.imageAt=end;break;}this.phase=\"imageClose\";c.commitControlWork();return;}if(this.#ima"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "rementCursor;\nuse semio_",
+   "replace": "rementCursor;\nuse semio_s_artifact_draw_drawing_scene::picture::ScenePicture;\nuse semio_"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "=SvgEncoder;\n/// 🧹️ Reta",
+   "replace": "=SvgEncoder;\n/// 🖼️ Opens an `<image>` up to the end of its link prefix. An imported file is stood upright by its own matrix, so no reader turns it twice.\nfn open_image(out:&mut impl Write,picture:Option<&ScenePicture>,wide:f64,high:f64,attributes:&str)->std::fmt::Result{\n match picture.and_then(ScenePicture::upright){\n  None=>write!(out,\"<image x=\\\"0\\\" y=\\\"0\\\" width=\\\"{wide}\\\" height=\\\"{high}\\\" preserveAspectRatio=\\\"none\\\"{attributes} xlink:href=\\\"\")?,\n  Some([a,b,c,d,e,f])=>write!(out,\"<image x=\\\"0\\\" y=\\\"0\\\" width=\\\"1\\\" height=\\\"1\\\" transform=\\\"matrix({} {} {} {} {} {})\\\" style=\\\"image-orientation:none\\\" preserveAspectRatio=\\\"none\\\"{attributes} xlink:href=\\\"\",a*wide,b*high,c*wide,d*high,e*wide,f*high)?,\n }\n match picture{Some(picture)=>write!(out,\"data:{};base64,\",picture.media_type),None=>Ok(())}\n}\n/// 🧹️ Reta"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": " {e} {f})\\\"><image x=\\\"0\\\" y=\\\"0\\\" width=\\\"{width}\\\" height=\\\"{height}\\\" preserveAspectRatio=\\\"none\\\" image-rendering=\\\"optimizeSpeed\\\" xlink:href=\\\"\",if self.st",
+   "replace": " {e} {f})\\\">\",if self.st"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "\"},self.node)?;self.phas",
+   "replace": "\"},self.node)?;open_image(out,self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()),*width,*height,\" image-rendering=\\\"optimizeSpeed\\\"\")?;self.phas"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "n])=crop{let image=&self.owners.",
+   "replace": "n])=crop{let[across_all,down_all]=self.owners."
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "mt::Error)?.image;(wide,high)",
+   "replace": "mt::Error)?.extent();(wide,high)"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "=(f64::from(image.width),f64::from(image.height));write!(ou",
+   "replace": "=(f64::from(across_all),f64::from(down_all));write!(ou"
+  },
+  {
+   "id": "25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "none\\\">\")?;}write!(out,\"<image x=\\\"0\\\" y=\\\"0\\\" width=\\\"{wide}\\\" height=\\\"{high}\\\" preserveAspectRatio=\\\"none\\\" xlink:href=\\\"\")?;self.phase=24;}},\n   24=>",
+   "replace": "none\\\">\")?;}open_image(out,self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()),wide,high,\"\")?;self.phase=24;}},\n   24 if self.owners.image_uri.is_none()=>{let picture=self.owners.plan.assets.get(self.asset).and_then(|source|source.picture.as_deref()).ok_or(std::fmt::Error)?;if self.image_at<picture.bytes.len(){let end=picture.bytes.len().min(self.image_at+PAGE/4*3);for group in picture.bytes[self.image_at..end].chunks(3){out.write_bytes(&semio_framework_value::bytes::base64_word(group))?;}self.image_at=end;}else{self.phase=27;}},\n   24=>"
+  },
+  {
+   "id": "26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🦀️.rs",
+   "find": "f.asset += 1; return Ok(",
+   "replace": "f.asset += 1; return Ok(true); }\n       if source.picture.is_some() { self.image_at = 0; self.phase = 23; return Ok("
+  },
+  {
+   "id": "27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "ap()as usize},algorithms",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms"
+  },
+  {
+   "id": "28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "SceneAsset { id: \"image\"",
+   "replace": "SceneAsset {picture:None, id: \"image\""
+  },
+  {
+   "id": "29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": " \"./🔢️number/🟦️.ts\";\n/**",
+   "replace": " \"./🔢️number/🟦️.ts\";\nimport {uprightMatrix,type PageImage,type ScenePicture} from \"../../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts\";\n/**"
+  },
+  {
+   "id": "30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "ds. */\ntype Picture={ima",
+   "replace": "ds. */\ntype Passed={readonly picture:ScenePicture;readonly page:PageImage};\ntype Picture={ima"
+  },
+  {
+   "id": "31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "luma:boolean};\n/** ✨️ One ",
+   "replace": "luma:boolean;file?:Passed};\n/** 📷️ The imported stream of an asset when the page can take it as it is; a luminance mask is computed from pixels instead. */\nconst passed=(asset:{readonly picture?:ScenePicture},luma:boolean):Passed|undefined=>!luma&&asset.picture?.page?{picture:asset.picture,page:asset.picture.page}:undefined;\n/** 📑️ The image dictionary of a passed-on stream: a JPEG whole, or a PNG's compressed rows with their predictor and palette. */\nfunction fileDictionary({page}:Passed):string{\n const space=page.palette.length?`[/Indexed /DeviceRGB ${page.palette.length/3-1} <${Array.from(page.palette,byte=>byte.toString(16).padStart(2,\"0\")).join(\"\")}>]`:page.colors===1?\"/DeviceGray\":\"/DeviceRGB\";\n return `/Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /BitsPerComponent 8 /ColorSpace ${space}${page.filter===\"dct\"?\" /Filter /DCTDecode\":` /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors ${page.colors} /BitsPerComponent 8 /Columns ${page.width} >>`}`;\n}\n/** 🧭️ The operator that stands a stored JPEG upright inside the unit image square, whose rows run upwards in a page. */\nfunction upright(file:Passed|undefined):string{const turn=file&&uprightMatrix(file.picture.orientation);if(!turn)return \"\";const [a,b,c,d,e,f]=turn;return `${numbers([a,-b,-c,d,c+e,1-d-f])} cm `;}\n/** ✨️ One "
+  },
+  {
+   "id": "32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "arch)!.image;if(shared==",
+   "replace": "arch)!.image,file=passed(this.plan!.assets.at(this.search)!,luma);if(shared=="
+  },
+  {
+   "id": "33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "&this.bytes+image.width*image.height*4>this.limits",
+   "replace": "&this.bytes+(file?.page.stream().length??image.width*image.height*4)>this.limits"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "d){object=this.claim(0);this.claim(1);}const pat",
+   "replace": "d){object=this.claim(0);if(!file)this.claim(1);}const pat"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "Number(fill.height)} cm /X${object} Do\\n`,c))ret",
+   "replace": "Number(fill.height)} cm ${upright(file)}/X${object} Do\\n`,c))ret"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "\"paint\",luma};this.to(\"i",
+   "replace": "\"paint\",luma,file};this.to(\"i"
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "}=n.content,source=this.plan!.",
+   "replace": "}=n.content,asset=this.plan!."
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "his.search)!.image,sx=crop?wid",
+   "replace": "his.search)!,source=asset.picture??asset.image,file=passed(asset,this.luma),sx=crop?wid"
+  },
+  {
+   "id": "39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "&this.bytes+source.width*source.height*4>this.limits",
+   "replace": "&this.bytes+(file?.page.stream().length??asset.image.width*asset.image.height*4)>this.limits"
+  },
+  {
+   "id": "40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "is.claim(0);this.claim(1",
+   "replace": "is.claim(0);if(!file)this.claim(1"
+  },
+  {
+   "id": "41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "1])*sy)} cm /X${object} ",
+   "replace": "1])*sy)} cm ${upright(file)}/X${object} "
+  },
+  {
+   "id": "42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "height)} cm /X${object} ",
+   "replace": "height)} cm ${upright(file)}/X${object} "
+  },
+  {
+   "id": "43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "ture={image:source,object,afte",
+   "replace": "ture={image:asset.image,object,afte"
+  },
+  {
+   "id": "44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "ma:this.luma};}this.to(\"",
+   "replace": "ma:this.luma,file};}this.to(\""
+  },
+  {
+   "id": "45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "imageAlpha\";if(!this.str",
+   "replace": "imageAlpha\";if(picture.file){if(!this.stream(picture.object,XOBJECT,fileDictionary(picture.file),c))return;this.sourceAt=0;this.functionAlpha=false;this.to(\"imageData\");return true;}if(!this.str"
+  },
+  {
+   "id": "46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "image,total=image.width*",
+   "replace": "image,total=picture.file?picture.file.page.stream().length:image.width*"
+  },
+  {
+   "id": "47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "nAlpha?1:3);if(this.sour",
+   "replace": "nAlpha?1:3);if(picture.file&&this.sourceAt<total){const end=Math.min(total,this.sourceAt+4096);if(!this.emit(picture.file.page.stream().subarray(this.sourceAt,end),c))return;this.sourceAt=end;return true;}if(this.sour"
+  },
+  {
+   "id": "48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🎟️work/🟦️.ts",
+   "find": "unctionAlpha){this.to(\"i",
+   "replace": "unctionAlpha&&!picture.file){this.to(\"i"
+  },
+  {
+   "id": "49",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ref entries.\nuse semio_s",
+   "replace": "ref entries.\nuse semio_s_artifact_draw_drawing_scene::picture::{PageFilter,PageImage,ScenePicture};\nuse semio_s"
+  },
+  {
+   "id": "50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ize> },\n    Tiling { wid",
+   "replace": "ize> },\n    File { asset: usize },\n    Tiling { wid"
+  },
+  {
+   "id": "51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "    Ok(())\n            }\n            Self::Tilin",
+   "replace": "    Ok(())\n            }\n            Self::File { .. } => Err(std::fmt::Error),\n            Self::Tilin"
+  },
+  {
+   "id": "52",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "image.height))}\nfn creat",
+   "replace": "image.height))}\n/// 📷️ The imported stream of an asset when the page can take it as it is; a luminance mask is computed from pixels instead.\nfn passed(owners:&Owners,asset:usize,luma:bool)->Option<(&ScenePicture,&PageImage)>{if asset==RASTER_ASSET||luma{return None;}let picture=owners.plan.assets.get(asset)?.picture.as_deref()?;Some((picture,picture.page.as_ref()?))}\n/// 📑️ The image dictionary of a passed-on stream: a JPEG whole, or a PNG's compressed rows with their predictor and palette.\nfn file_dictionary(owners:&Owners,asset:usize,out:&mut Fragment)->std::fmt::Result{\n    let(_,page)=passed(owners,asset,false).ok_or(std::fmt::Error)?;\n    write!(out,\"/Type /XObject /Subtype /Image /Width {} /Height {} /BitsPerComponent 8 /ColorSpace \",page.width,page.height)?;\n    if page.palette.is_empty(){out.write_str(if page.colors==1{\"/DeviceGray\"}else{\"/DeviceRGB\"})?;}else{write!(out,\"[/Indexed /DeviceRGB {} <\",page.palette.len()/3-1)?;for byte in &page.palette{write!(out,\"{byte:02x}\")?;}out.write_str(\">]\")?;}\n    match page.filter{PageFilter::Dct=>out.write_str(\" /Filter /DCTDecode\"),PageFilter::PngRows=>write!(out,\" /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors {} /BitsPerComponent 8 /Columns {} >>\",page.colors,page.width)}\n}\n/// 🧭️ The operator that stands a stored JPEG upright inside the unit image square, whose rows run upwards in a page.\nfn upright(picture:Option<(&ScenePicture,&PageImage)>)->String{picture.and_then(|(picture,_)|picture.upright()).map_or_else(String::new,|[a,b,c,d,e,f]|format!(\"{a} {} {} {d} {} {} cm \",-b,-c,c+e,1.0-d-f))}\nfn creat"
+  },
+  {
+   "id": "53",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "from(luma)];if shared==0",
+   "replace": "from(luma)];let file=passed(&self.owners,self.search,luma);if shared==0"
+  },
+  {
+   "id": "54",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ners,self.search,luma);if shared==0&&self.bytes+source.image.samples.len()*4>self.limits.max_output_bytes{return Err(IMAGE_L",
+   "replace": "ners,self.search,luma);if shared==0&&self.bytes+file.map_or(source.image.samples.len()*4,|(_,page)|page.length())>self.limits.max_output_bytes{return Err(IMAGE_L"
+  },
+  {
+   "id": "55",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": ".samples.len()*4,|(_,page)|page.length())>self.limits.max_output_bytes{return Err(IMAGE_LIMIT);}let object=if shared==0{let object=self.next_object;self.next_object+=2;object}else{shared};let ",
+   "replace": ".samples.len()*4,|(_,page)|page.length())>self.limits.max_output_bytes{return Err(IMAGE_LIMIT);}let turn=upright(file);let object=if shared==0{let object=self.next_object;self.next_object+=2;object}else{shared};let "
+  },
+  {
+   "id": "56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "bject;self.next_object+=2;object}else{shared};let",
+   "replace": "bject;self.next_object+=if file.is_some(){1}else{2};object}else{shared};let"
+  },
+  {
+   "id": "57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "0 {high} cm /X{object} D",
+   "replace": "0 {high} cm {turn}/X{object} D"
+  },
+  {
+   "id": "58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "self.luma)];if shared==0",
+   "replace": "self.luma)];let file=passed(&self.owners,self.search,self.luma);if shared==0"
+  },
+  {
+   "id": "59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "&self.bytes+source.image.samples.len()*4>self.limits",
+   "replace": "&self.bytes+file.map_or(source.image.samples.len()*4,|(_,page)|page.length())>self.limits"
+  },
+  {
+   "id": "60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "AGE_LIMIT);}let object=i",
+   "replace": "AGE_LIMIT);}let turn=upright(file);let object=i"
+  },
+  {
+   "id": "61",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "ext_object+=2;object}else",
+   "replace": "ext_object+=if file.is_some(){1}else{2};object}else"
+  },
+  {
+   "id": "62",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "{height} cm /X{object} D",
+   "replace": "{height} cm {turn}/X{object} D"
+  },
+  {
+   "id": "63",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "down])=>{let(wide,high)=",
+   "replace": "down])=>{let[across_all,down_all]=source.extent();let(wide,high)="
+  },
+  {
+   "id": "64",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "=(f64::from(source.image.width),f64::from(source.image.height));let(sx,sy",
+   "replace": "=(f64::from(across_all),f64::from(down_all));let(sx,sy"
+  },
+  {
+   "id": "65",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": " W n {} 0 0 {} {} {} cm /X{object} Do Q\\n\",wide*",
+   "replace": " W n {} 0 0 {} {} {} cm {turn}/X{object} Do Q\\n\",wide*"
+  },
+  {
+   "id": "66",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "f.phase==34;create(&mut ",
+   "replace": "f.phase==34;let dictionary=match passed(&self.owners,picture.asset,picture.luma){Some(_)=>StreamDictionary::File{asset:picture.asset},None=>StreamDictionary::Image{width,height,mask:(!alpha).then_some(picture.object+1)}};create(&mut "
+  },
+  {
+   "id": "67",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "alpha),Some(StreamDictionary::Image{width,height,mask:(!alpha).then_some(picture.object+1)}),if alpha{P",
+   "replace": "alpha),Some(dictionary),if alpha{P"
+  },
+  {
+   "id": "68",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "lf.phase=33;}\n   33=>{le",
+   "replace": "lf.phase=33;}\n   33 if self.picture.is_some_and(|picture|passed(&self.owners,picture.asset,picture.luma).is_some())=>{let picture=self.picture.ok_or(\"Missing authoritative PDF image\")?;let(file,page)=passed(&self.owners,picture.asset,picture.luma).ok_or(\"Missing authoritative PDF image\")?;let count=page.read(&file.bytes,self.source_at,&mut self.pending.bytes[..PAGE]);if count>0{self.pending.len=count;self.source_at+=count;}else if picture.back==0{self.picture=None;self.finish_pass();}else{self.phase=picture.back;}}\n   33=>{le"
+  },
+  {
+   "id": "69",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🦀️.rs",
+   "find": "str(\"<< \")?;dict.write(out)?;write!(out,\"",
+   "replace": "str(\"<< \")?;match dict{StreamDictionary::File{asset}=>file_dictionary(&self.owners,asset,out)?,_=>dict.write(out)?}write!(out,\""
+  },
+  {
+   "id": "70",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔏️digests/🦀️.rs",
+   "find": "SceneAsset { id: id.clon",
+   "replace": "SceneAsset {picture:None, id: id.clon"
+  },
+  {
+   "id": "71",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔮️oracle/🟦️.ts",
+   "find": "s:Uint8Array):Promise<Ui",
+   "replace": "s:Uint8Array,width=2,height=1):Promise<Ui"
+  },
+  {
+   "id": "72",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔮️oracle/🟦️.ts",
+   "find": "]).toEqual([2,1]);await pag",
+   "replace": "]).toEqual([width,height]);await pag"
+  },
+  {
+   "id": "73",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🔮️oracle/🟦️.ts",
+   "find": "ageData(0,0,2,1).data;}fina",
+   "replace": "ageData(0,0,width,height).data;}fina"
+  },
+  {
+   "id": "74",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": ") as usize,\n   }, algori",
+   "replace": ") as usize,\n    pictures: semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole,\n   }, algori"
+  },
+  {
+   "id": "75",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "amples.get(0).unwrap() as *const [u8;4];let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{id:\"image\".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_",
+   "replace": "amples.get(0).unwrap() as *const [u8;4];let plan=DocumentScenePlan{assets:vec![RasterSceneAsset{picture:None,id:\"image\".into(),image:image.clone()}],nodes:vec![DocumentSceneNode{source_path:vec![0],locked_"
+  },
+  {
+   "id": "76",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "ap()as usize},algorithms",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms"
+  },
+  {
+   "id": "77",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "enePlan { nodes, assets: vec![RasterSceneAsset { id: \"red\".into(), image: image.clone() }] };\n l",
+   "replace": "enePlan { nodes, assets: vec![RasterSceneAsset {picture:None, id: \"red\".into(), image: image.clone() }] };\n l"
+  },
+  {
+   "id": "78",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "SceneAsset { id: \"red\".i",
+   "replace": "SceneAsset {picture:None, id: \"red\".i"
+  },
+  {
+   "id": "79",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "rSceneAsset{id:\"red\".int",
+   "replace": "rSceneAsset{picture:None,id:\"red\".int"
+  },
+  {
+   "id": "80",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "rSceneAsset{id:\"image\".i",
+   "replace": "rSceneAsset{picture:None,id:\"image\".i"
+  },
+  {
+   "id": "81",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "SceneAsset { id: id.clon",
+   "replace": "SceneAsset {picture:None, id: id.clon"
+  },
+  {
+   "id": "82",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "s/🔤️fragment/🟦️.ts\";\nimp",
+   "replace": "s/🔤️fragment/🟦️.ts\";\nimport {uprightMatrix,type PageImage,type ScenePicture} from \"../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts\";\nimp"
+  },
+  {
+   "id": "83",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "+plane;\n/** 🖼️ Paints on",
+   "replace": "+plane;\n/** 🗂️ The stream name part of an imported file taken as it is. */\nconst FILE_PLANE=\"J\";\n/** 📑️ Paints an imported stream inside the caller's saved state: stood upright, then read by its own filter. */\nfunction fileImage(asset:number,picture:ScenePicture,page:PageImage):string{\n const turn=uprightMatrix(picture.orientation),palette=page.palette.length;\n const space=palette?`[/Indexed /DeviceRGB ${palette/3-1} <${Array.from(page.palette,byte=>byte.toString(16).padStart(2,\"0\")).join(\"\")}>]`:page.colors===1?\"/DeviceGray\":\"/DeviceRGB\";\n const decode=palette?\"0 255\":page.colors===1?\"0 1\":\"0 1 0 1 0 1\";\n const filter=page.filter===\"dct\"?\" /DCTDecode filter\":` << /Predictor 15 /Colors ${page.colors} /Columns ${page.width} /BitsPerComponent 8 >> /FlateDecode filter`;\n return `${turn?`[${turn.join(\" \")}] concat\\n`:\"\"}${space} setcolorspace\\n<< /ImageType 1 /Width ${page.width} /Height ${page.height} /BitsPerComponent 8\\n/Decode [${decode}] /ImageMatrix [${page.width} 0 0 ${page.height} 0 0]\\n/DataSource ${streamName(asset,FILE_PLANE)} dup 0 setfileposition${filter} >> image\\n`;\n}\n/** 🖼️ Paints on"
+  },
+  {
+   "id": "84",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "nd each time. */\nconst i",
+   "replace": "nd each time, or from its imported stream. */\nconst i"
+  },
+  {
+   "id": "85",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "sked:boolean)=>`<< /ImageTy",
+   "replace": "sked:boolean,picture?:ScenePicture)=>asset!==null&&picture?.page?fileImage(asset,picture,picture.page):`<< /ImageTy"
+  },
+  {
+   "id": "86",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": ")!.image;\n  if(this.#output.byteLength+Math.floor(i",
+   "replace": ")!.image;\n  const page=this.plan!.assets.at(asset)!.picture?.page;\n  if(this.#output.byteLength+(page?Math.floor(page.stream().length*5/4):Math.floor(i"
+  },
+  {
+   "id": "87",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "idth*image.height*15/256)>this.limits.maxOutputB",
+   "replace": "idth*image.height*15/256))>this.limits.maxOutputB"
+  },
+  {
+   "id": "88",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "ep):boolean{\n  const sam",
+   "replace": "ep):boolean{\n  const file=this.samples!.asset===null?undefined:this.plan!.assets.at(this.samples!.asset)!.picture?.page;\n  if(file){\n   const taken=this.samples!,stream=file.stream(),end=Math.min(stream.length,taken.at+DATA_PIXELS),state={column:taken.column};\n   let text=(taken.at===0?\"currentfile /ASCII85Decode filter /ReusableStreamDecode filter\\n\":\"\")+ascii85(Array.from(stream.subarray(taken.at,end)),state);\n   if(end===stream.length)text+=`${state.column>0?\"\\n\":\"\"}~>\\n/${streamName(taken.asset,FILE_PLANE)} exch def\\n`;\n   if(this.#output.byteLength+text.length>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);\n   if(!this.emit(text,c))return false;\n   if(end<stream.length){taken.at=end;taken.column=state.column;}else{this.samples=null;this.phase=taken.back;}\n   return true;\n  }\n  const sam"
+  },
+  {
+   "id": "89",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "ht>0){const image=this.plan!.",
+   "replace": "ht>0){const source=this.plan!."
+  },
+  {
+   "id": "90",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "this.asset)!.image,sx=cr",
+   "replace": "this.asset)!,image=source.picture??source.image,sx=cr"
+  },
+  {
+   "id": "91",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "&MASKED)!==0)}grestore\\n",
+   "replace": "&MASKED)!==0,source.picture)}grestore\\n"
+  },
+  {
+   "id": "92",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "LVED);const image=this.plan!.",
+   "replace": "LVED);const tile=this.plan!."
+  },
+  {
+   "id": "93",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "(ink.asset)!.image,width",
+   "replace": "(ink.asset)!,image=tile.picture??tile.image,width"
+  },
+  {
+   "id": "94",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🟦️.ts",
+   "find": "&MASKED)!==0)}grestore }",
+   "replace": "&MASKED)!==0,tile.picture)}grestore }"
+  },
+  {
+   "id": "95",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "fs/PLRM.pdf>\nuse semio_s",
+   "replace": "fs/PLRM.pdf>\nuse semio_s_artifact_draw_drawing_scene::picture::{PageFilter, PageImage, ScenePicture};\nuse semio_s"
+  },
+  {
+   "id": "96",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "usize = 2048;\nconst PACK",
+   "replace": "usize = 2048;\nconst FILE_PLANE: char = 'J';\nconst PACK"
+  },
+  {
+   "id": "97",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "masked: bool) -> std::fm",
+   "replace": "masked: bool, file: Option<(&ScenePicture, &PageImage)>) -> std::fm"
+  },
+  {
+   "id": "98",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "mt::Result {\n    write!(",
+   "replace": "mt::Result {\n    if let (Some(asset), Some((picture, page))) = (asset, file) { return paint_file(out, asset, picture, page); }\n    write!("
+  },
+  {
+   "id": "99",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": ">> image\\n\")\n}\n/// 🏷️ On",
+   "replace": ">> image\\n\")\n}\n/// 📑️ Paints an imported stream as it is inside the caller's saved state: stood upright, then read by its own filter.\nfn paint_file(out: &mut Fragment, asset: usize, picture: &ScenePicture, page: &PageImage) -> std::fmt::Result {\n    if let Some([a, b, c, d, e, f]) = picture.upright() { write!(out, \"[{a} {b} {c} {d} {e} {f}] concat\\n\")?; }\n    let decode = if !page.palette.is_empty() {\n        write!(out, \"[/Indexed /DeviceRGB {} <\", page.palette.len() / 3 - 1)?;\n        for byte in &page.palette { write!(out, \"{byte:02x}\")?; }\n        out.write_str(\">] setcolorspace\\n\")?;\n        \"0 255\"\n    } else if page.colors == 1 {\n        out.write_str(\"/DeviceGray setcolorspace\\n\")?;\n        \"0 1\"\n    } else {\n        out.write_str(\"/DeviceRGB setcolorspace\\n\")?;\n        \"0 1 0 1 0 1\"\n    };\n    let (width, height) = (page.width, page.height);\n    write!(out, \"<< /ImageType 1 /Width {width} /Height {height} /BitsPerComponent 8\\n/Decode [{decode}] /ImageMatrix [{width} 0 0 {height} 0 0]\\n/DataSource \")?;\n    stream_name(out, Some(asset), FILE_PLANE)?;\n    out.write_str(\" dup 0 setfileposition\")?;\n    match page.filter {\n        PageFilter::Dct => out.write_str(\" /DCTDecode filter >> image\\n\"),\n        PageFilter::PngRows => write!(out, \" << /Predictor 15 /Colors {} /Columns {width} /BitsPerComponent 8 >> /FlateDecode filter >> image\\n\", page.colors),\n    }\n}\n/// 🏷️ On"
+  },
+  {
+   "id": "100",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "; }\n        if self.length + self.owners.plan.assets[asset].image.sampl",
+   "replace": "; }\n        let source = &self.owners.plan.assets[asset];\n        let written = source.picture.as_ref().and_then(|picture| picture.page.as_ref()).map_or(source.image.sampl"
+  },
+  {
+   "id": "101",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": ") * 15 / 256 > self.limi",
+   "replace": ") * 15 / 256, |page| page.length() * 5 / 4);\n        if self.length + written > self.limi"
+  },
+  {
+   "id": "102",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "ING_IMAGE)?;\n        let",
+   "replace": "ING_IMAGE)?;\n        if let Some((picture, page)) = samples.asset.and_then(|asset| { let picture = self.owners.plan.assets[asset].picture.as_deref()?; Some((picture, picture.page.as_ref()?)) }) {\n            let mut bytes = [0; DATA_PIXELS];\n            let count = page.read(&picture.bytes, samples.at, &mut bytes);\n            if samples.at == 0 { self.pending.write_str(\"currentfile /ASCII85Decode filter /ReusableStreamDecode filter\\n\").map_err(|_| SCALAR)?; }\n            samples.at += count;\n            ascii85(&mut self.pending, &mut samples.column, &bytes[..count]).map_err(|_| SCALAR)?;\n            if samples.at < page.length() {\n                self.samples = Some(samples);\n            } else {\n                let out = &mut self.pending;\n                (|| -> std::fmt::Result {\n                    if samples.column > 0 { out.write_str(\"\\n\")?; }\n                    out.write_str(\"~>\\n/\")?;\n                    stream_name(out, samples.asset, FILE_PLANE)?;\n                    out.write_str(\" exch def\\n\")\n                })().map_err(|_| SCALAR)?;\n                self.samples = None;\n                self.phase = samples.back;\n            }\n            if self.length + self.pending.len > self.limits.max_output_bytes { return Err(IMAGE_LIMIT); }\n            return Ok(());\n        }\n        let"
+  },
+  {
+   "id": "103",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "                    let image = &self.owners.plan.ass",
+   "replace": "                    let source = &self.owners.plan.ass"
+  },
+  {
+   "id": "104",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "ssets[asset].image;\n                    let (wide, high) = (image.width, image.height);\n         ",
+   "replace": "ssets[asset];\n                    let [wide, high] = source.extent();\n                    let file = source.picture.as_deref().and_then(|picture| Some((picture, picture.page.as_ref()?)));\n         "
+  },
+  {
+   "id": "105",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "paint_image(out, Some(asset), wide, high, masked)?;\n                        out.write_str(\"grest",
+   "replace": "paint_image(out, Some(asset), wide, high, masked, file)?;\n                        out.write_str(\"grest"
+  },
+  {
+   "id": "106",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "        let image = &self.own",
+   "replace": "        let tile = &self.own"
+  },
+  {
+   "id": "107",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "ssets[asset].image;\n                let (wide, high, masked) = (image.width, image.height, self.class",
+   "replace": "ssets[asset];\n                let ([wide, high], masked) = (tile.extent(), self.class"
+  },
+  {
+   "id": "108",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": " MASKED != 0);\n         ",
+   "replace": " MASKED != 0);\n                let file = tile.picture.as_deref().and_then(|picture| Some((picture, picture.page.as_ref()?)));\n         "
+  },
+  {
+   "id": "109",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "high, masked)?;\n        ",
+   "replace": "high, masked, file)?;\n        "
+  },
+  {
+   "id": "110",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🦀️.rs",
+   "find": "height, true)?;\n        ",
+   "replace": "height, true, None)?;\n        "
+  },
+  {
+   "id": "111",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🧵️write/🧪️tests/🦀️.rs",
+   "find": "SceneAsset { id: text(&a",
+   "replace": "SceneAsset {picture:None, id: text(&a"
+  },
+  {
+   "id": "112",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": ",\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1,\n      \"maxDepth\": 32,\n      \"maxS",
+   "replace": ",\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1,\n      \"maxDepth\": 32,\n      \"maxS"
+  },
+  {
+   "id": "113",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "\n          \"samples\": []\n        }\n ",
+   "replace": "\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"1059eeb1507e8ef231ab6c8eed2ce8553bdae6479b5c7b43963282592e8754d0\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==\"\n          }\n        }\n "
+  },
+  {
+   "id": "114",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "   \"name\": \"invalid RGBA component\",\n    \"docu",
+   "replace": "   \"name\": \"unreadable picture\",\n    \"docu"
+  },
+  {
+   "id": "115",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "\n          \"samples\": [\n            [\n              -1,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n ",
+   "replace": "\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n            \"data\": \"bm90IGEgcGljdHVyZQ==\"\n          }\n        }\n "
+  },
+  {
+   "id": "116",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "        \"imageKey\": \"shared\",\n          \"width\": 0.25,\n          \"height\": 0.5\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    }\n  },\n  {\n ",
+   "replace": "        \"imageKey\": \"shared\",\n          \"width\": 0.25,\n          \"height\": 0.5\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    }\n  },\n  {\n "
+  },
+  {
+   "id": "117",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": ": {\n            \"threshold\": 2,\n            \"simplifyEpsilon\": 0.2\n          }\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    }\n  },\n  {\n ",
+   "replace": ": {\n            \"threshold\": 2,\n            \"simplifyEpsilon\": 0.2\n          }\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    }\n  },\n  {\n "
+  },
+  {
+   "id": "118",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n ",
+   "replace": "\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n "
+  },
+  {
+   "id": "119",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json",
+   "find": "\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n ",
+   "replace": "\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"840d5f279edb5f5f9b5234bbf1acb3db3f0c7653f1605b3c6d4d188229729f69\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADklEQVR42mP4z8DwH4QBEfcD/f6tu5kAAAAASUVORK5CYII=\"\n          }\n        }\n "
+  },
+  {
+   "id": "120",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json",
+   "find": " \"width\": 2,\r\n          \"height\": 1\r\n        }\r\n      ],\r\n      \"assets\": {\r\n        \"shared\": {\r\n          \"width\": 1,\r\n          \"height\": 1,\r\n          \"samples\": [\r\n            [\r\n              255,\r\n              0,\r\n              0,\r\n              255\r\n            ]\r\n          ]\r\n        }\r\n      }\r\n    },\r\n    \"limits\": {\r\n      \"maxNodes\": 1024,\r\n      \"maxDepth\": 32,\r\n      \"maxS",
+   "replace": " \"width\": 2,\r\n          \"height\": 1\r\n        }\r\n      ],\r\n      \"assets\": {\r\n        \"shared\": {\"width\":1,\"height\":1,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"}}\r\n      }\r\n    },\r\n    \"limits\": {\r\n      \"maxNodes\": 1024,\r\n      \"maxDepth\": 32,\r\n      \"maxS"
+  },
+  {
+   "id": "121",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json",
+   "find": " \"shared\": {\r\n          \"width\": 1,\r\n          \"height\": 1,\r\n          \"samples\": [\r\n            [\r\n              255,\r\n              0,\r\n              0,\r\n              255\r\n            ]\r\n          ]\r\n        }\r\n      }\r\n",
+   "replace": " \"shared\": {\"width\":1,\"height\":1,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"}}\r\n      }\r\n"
+  },
+  {
+   "id": "122",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json",
+   "find": "  \"simplifyEpsilon\": 0\r\n          }\r\n        }\r\n      ],\r\n      \"assets\": {\r\n        \"source\": {\r\n          \"width\": 3,\r\n          \"height\": 3,\r\n          \"samples\": [\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              0,\r\n              0,\r\n              0,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ]\r\n          ]\r\n        }\r\n      }\r\n    },\r\n    \"limits\": {\r\n      \"maxNodes\": 32,\r\n      \"maxDepth\": 16,\r\n      \"maxSeg",
+   "replace": "  \"simplifyEpsilon\": 0\r\n          }\r\n        }\r\n      ],\r\n      \"assets\": {\r\n        \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\r\n      }\r\n    },\r\n    \"limits\": {\r\n      \"maxNodes\": 32,\r\n      \"maxDepth\": 16,\r\n      \"maxSeg"
+  },
+  {
+   "id": "123",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json",
+   "find": " \"source\": {\r\n          \"width\": 3,\r\n          \"height\": 3,\r\n          \"samples\": [\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              0,\r\n              0,\r\n              0,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ],\r\n            [\r\n              255,\r\n              255,\r\n              255,\r\n              255\r\n            ]\r\n          ]\r\n        }\r\n      }\r\n",
+   "replace": " \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\r\n      }\r\n"
+  },
+  {
+   "id": "124",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔍️scale/🔣️.json",
+   "find": "           \"samples\": [\n              [\n                0,\n                0,\n                0,\n                255\n              ],\n              [\n                255,\n                0,\n                0,\n                255\n              ],\n              [\n                255,\n                0,\n                0,\n                255\n              ],\n              [\n                0,\n                0,\n                0,\n                255\n              ]\n            ]\n          }",
+   "replace": "           \"mediaType\": \"image/png\",\n            \"source\": {\n              \"kind\": \"inline\",\n              \"hash\": \"7ad56cc21fbb38ea85caeeb75d9e4b07a6aec7350b6b094706f251e066ff928f\",\n              \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVR42mNgYGD4/x+IGcAEA8N/ADLfBfsLJgxdAAAAAElFTkSuQmCC\"\n            }\n          }"
+  },
+  {
+   "id": "125",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔍️scale/🔣️.json",
+   "find": "           \"samples\": [\n              [\n                255,\n                0,\n                0,\n                255\n              ],\n              [\n                0,\n                128,\n                0,\n                255\n              ],\n              [\n                0,\n                0,\n                255,\n                255\n              ],\n              [\n                0,\n                0,\n                0,\n                255\n              ],\n              [\n                255,\n                0,\n                0,\n                255\n              ],\n              [\n                0,\n                128,\n                0,\n                255\n              ],\n              [\n                0,\n                0,\n                255,\n                255\n              ],\n              [\n                0,\n                0,\n                0,\n                255\n              ]\n            ]\n          }",
+   "replace": "           \"mediaType\": \"image/png\",\n            \"source\": {\n              \"kind\": \"inline\",\n              \"hash\": \"01950c8476c74b7ee279d5a65843b025a925ca60cc96497fdf97288c906c02d6\",\n              \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAF0lEQVR42mP4z8Dwn6GBAUQBMZBGFwAA3NgM9eJ3GPwAAAAASUVORK5CYII=\"\n            }\n          }"
+  },
+  {
+   "id": "126",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json",
+   "find": "        \"imageKey\": \"shared\",\n          \"width\": 0.25,\n          \"height\": 0.5\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    },\n    \"expe",
+   "replace": "        \"imageKey\": \"shared\",\n          \"width\": 0.25,\n          \"height\": 0.5\n        }\n      ],\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 32768,\n      \"maxSourceBytes\": 10000\n    },\n    \"expe"
+  },
+  {
+   "id": "127",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json",
+   "find": ",\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"m",
+   "replace": ",\n      \"assets\": {\n        \"shared\": {\n          \"width\": 1,\n          \"height\": 1,\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n      }\n    },\n    \"limits\": {\n      \"maxNodes\": 1024,\n      \"maxDepth\": 32,\n      \"m"
+  },
+  {
+   "id": "128",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json",
+   "find": "\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n ",
+   "replace": "\n          \"mediaType\": \"image/png\",\n          \"source\": {\n            \"kind\": \"inline\",\n            \"hash\": \"0dfcd099ef88b23276123838398ad5b424b9a3111ece096afb2e68cb09c92c3f\",\n            \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg==\"\n          }\n        }\n "
+  },
+  {
+   "id": "129",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": "[\n  {\n    \"name\": \"native pixel cell hole\",\n    \"document\": {\n      \"schema\": \"drawing.document\",\n      \"id\": \"trace-document\",\n      \"layers\": [\n        {\n          \"id\": \"result\",\n          \"name\": \"result\",\n          \"kind\": \"trace\",\n          \"visible\": true,\n          \"locked\": false,\n          \"opacity\": 1,\n          \"blendMode\": \"normal\",\n          \"transform\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"scaleX\": 1,\n            \"scaleY\": 1,\n            \"shear\": 0,\n            \"rotation\": 0\n          },\n          \"attributes\": {\n            \"fillRule\": \"nonzero\",\n            \"fill\": {\n              \"kind\": \"solid\",\n              \"color\": [\n                1,\n                0,\n                0,\n                1\n              ]\n            },\n            \"stroke\": null\n          },\n          \"sourceKey\": \"source\",\n          \"params\": {\n            \"threshold\": 0.5,\n            \"simplifyEpsilon\": 0\n          }\n        }\n      ],\n      \"assets\": {\n        \"source\": {\n          \"width\": 3,\n          \"height\": 3,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 256,\n      \"maxSourceBytes\": 100000\n    },\n    \"limits\": {\n      \"maxPixels\": 100000,\n      \"maxSourceBytes\": 100000,\n      \"maxEdges\": 65536,\n      \"maxSegments\": 65536,\n      \"maxRetainedSegments\": 65536,\n      \"maxWork\": 10000000,\n      \"maxAdmittedPixels\": 100000\n    },\n    \"booleans\": {\n      \"tolerance\": 0.005,\n      \"epsilon\": 1e-08,\n      \"maxDepth\": 32,\n      \"maxReferences\": 256,\n      \"maxEdges\": 65536,\n      \"maxParameters\": 262144,\n      \"maxAtomicEdges\": 65536,\n      \"maxSegments\": 65536,\n      \"maxRetainedSegments\": 262144,\n      \"maxWork\": 10000000\n    },\n    \"expected\": {\n      \"traces\": [\n        {\n          \"id\": \"result\",\n          \"foreground\": [\n            1,\n            1,\n            1,\n            1,\n            0,\n            1,\n            1,\n            1,\n            1\n          ],\n          \"area\": 8,\n          \"contours\": 2\n        }\n      ],\n      \"pixels\": 9,\n      \"admittedImages\": 1\n    },\n    \"source\": {\n      \"width\": 3,\n      \"height\": 3,\n      \"pixels\": [\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        0,\n        0,\n        0,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        2",
+   "replace": "[\n  {\n    \"name\": \"native pixel cell hole\",\n    \"document\": {\n      \"schema\": \"drawing.document\",\n      \"id\": \"trace-document\",\n      \"layers\": [\n        {\n          \"id\": \"result\",\n          \"name\": \"result\",\n          \"kind\": \"trace\",\n          \"visible\": true,\n          \"locked\": false,\n          \"opacity\": 1,\n          \"blendMode\": \"normal\",\n          \"transform\": {\n            \"x\": 0,\n            \"y\": 0,\n            \"scaleX\": 1,\n            \"scaleY\": 1,\n            \"shear\": 0,\n            \"rotation\": 0\n          },\n          \"attributes\": {\n            \"fillRule\": \"nonzero\",\n            \"fill\": {\n              \"kind\": \"solid\",\n              \"color\": [\n                1,\n                0,\n                0,\n                1\n              ]\n            },\n            \"stroke\": null\n          },\n          \"sourceKey\": \"source\",\n          \"params\": {\n            \"threshold\": 0.5,\n            \"simplifyEpsilon\": 0\n          }\n        }\n      ],\n      \"assets\": {\n        \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegments\": 65536,\n      \"maxReferences\": 256,\n      \"maxSourceBytes\": 100000\n    },\n    \"limits\": {\n      \"maxPixels\": 100000,\n      \"maxSourceBytes\": 100000,\n      \"maxEdges\": 65536,\n      \"maxSegments\": 65536,\n      \"maxRetainedSegments\": 65536,\n      \"maxWork\": 10000000,\n      \"maxAdmittedPixels\": 100000\n    },\n    \"booleans\": {\n      \"tolerance\": 0.005,\n      \"epsilon\": 1e-08,\n      \"maxDepth\": 32,\n      \"maxReferences\": 256,\n      \"maxEdges\": 65536,\n      \"maxParameters\": 262144,\n      \"maxAtomicEdges\": 65536,\n      \"maxSegments\": 65536,\n      \"maxRetainedSegments\": 262144,\n      \"maxWork\": 10000000\n    },\n    \"expected\": {\n      \"traces\": [\n        {\n          \"id\": \"result\",\n          \"foreground\": [\n            1,\n            1,\n            1,\n            1,\n            0,\n            1,\n            1,\n            1,\n            1\n          ],\n          \"area\": 8,\n          \"contours\": 2\n        }\n      ],\n      \"pixels\": 9,\n      \"admittedImages\": 1\n    },\n    \"source\": {\n      \"width\": 3,\n      \"height\": 3,\n      \"pixels\": [\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        0,\n        0,\n        0,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        255,\n        2"
+  },
+  {
+   "id": "130",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 2,\n          \"height\": 2,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              127\n            ],\n            [\n              255,\n              255,\n              255,\n              128\n            ],\n            [\n              255,\n              255,\n              255,\n              0\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":2,\"height\":2,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"9bed5275028bd98ac22ca2e2ad5aecd562fee85f39f2dc2ed22ea2a441e5752e\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFklEQVR42mP4//9/PRA3MAAJBiD4DwB1mgr2fSHO2QAAAABJRU5ErkJggg==\"}}\n      }\n  "
+  },
+  {
+   "id": "131",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 2,\n          \"height\": 2,\n          \"samples\": [\n            [\n              255,\n              0,\n              0,\n              255\n            ],\n            [\n              0,\n              255,\n              0,\n              255\n            ],\n            [\n              0,\n              0,\n              255,\n              255\n            ],\n            [\n              128,\n              128,\n              128,\n              255\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":2,\"height\":2,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"5bf909a694d4aee6f9eedc0dfc2b9e9700b5be72c5ab4206561191c59d3cfcd1\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFUlEQVR42mP4z8DwHwyB9P+Ghob/AEVRCHrNY6F/AAAAAElFTkSuQmCC\"}}\n      }\n  "
+  },
+  {
+   "id": "132",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 2,\n          \"height\": 2,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              0\n            ],\n            [\n              255,\n              255,\n              255,\n              0\n            ],\n            [\n              255,\n              255,\n              255,\n              0\n            ],\n            [\n              255,\n              255,\n              255,\n              0\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":2,\"height\":2,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"a31317d0ea1021445cfe12ad3ead3e3461beb07f6bc1eec22a20bb062c735d9b\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR42mP4//8/AwgzwBgAcaAL9XaJ+KkAAAAASUVORK5CYII=\"}}\n      }\n  "
+  },
+  {
+   "id": "133",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": "     \"simplifyEpsilon\": 0.1\n          }\n        }\n      ],\n      \"assets\": {\n        \"source\": {\n          \"width\": 3,\n          \"height\": 3,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm",
+   "replace": "     \"simplifyEpsilon\": 0.1\n          }\n        }\n      ],\n      \"assets\": {\n        \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm"
+  },
+  {
+   "id": "134",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": "            }\n            }\n          ]\n        }\n      ],\n      \"assets\": {\n        \"source\": {\n          \"width\": 3,\n          \"height\": 3,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm",
+   "replace": "            }\n            }\n          ]\n        }\n      ],\n      \"assets\": {\n        \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm"
+  },
+  {
+   "id": "135",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": "\"traced\",\n            \"cut\"\n          ]\n        }\n      ],\n      \"assets\": {\n        \"source\": {\n          \"width\": 3,\n          \"height\": 3,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm",
+   "replace": "\"traced\",\n            \"cut\"\n          ]\n        }\n      ],\n      \"assets\": {\n        \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\n      }\n    },\n    \"preparation\": {\n      \"maxNodes\": 32,\n      \"maxDepth\": 16,\n      \"maxSegm"
+  },
+  {
+   "id": "136",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 2,\n          \"height\": 2,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":2,\"height\":2,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"adf205d24b8f726edb31466c6db4746cb4737a60a7bee2e7f1b59e22316aa7c6\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4DwQMDAwgzABi/wcAVrsJ9+BMTXQAAAAASUVORK5CYII=\"}}\n      }\n  "
+  },
+  {
+   "id": "137",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 257,\n          \"height\": 1,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":257,\"height\":1,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"60786189d9c5216f41f26318ce72a8a82d0b3df94f49ea68b8d66bebece3a1ca\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAQEAAAABCAYAAADemxtJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR42mP4PwpGwSgY0QAAdJEAOSX1pBEAAAAASUVORK5CYII=\"}}\n      }\n  "
+  },
+  {
+   "id": "138",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json",
+   "find": " \"source\": {\n          \"width\": 3,\n          \"height\": 3,\n          \"samples\": [\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              0,\n              0,\n              0,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ],\n            [\n              255,\n              255,\n              255,\n              255\n            ]\n          ]\n        }\n      }\n  ",
+   "replace": " \"source\": {\"width\":3,\"height\":3,\"mediaType\":\"image/png\",\"source\":{\"kind\":\"inline\",\"hash\":\"e7e625063353f334e584fe29d0eaed9b4fb73d23b3545a2dd8b58700da9b3722\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAFElEQVR42mP4jwQYwAQDA4IDkwEAf8Mg4FrUWqQAAAAASUVORK5CYII=\"}}\n      }\n  "
+  },
+  {
+   "id": "139",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎀️decoration/🟦️.ts",
+   "find": "nst{id,image}=assets.at(",
+   "replace": "nst{id,image,picture}=assets.at("
+  },
+  {
+   "id": "140",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎀️decoration/🟦️.ts",
+   "find": "endAsset({id,width:image",
+   "replace": "endAsset({id,picture,width:image"
+  },
+  {
+   "id": "141",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🎯️query/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "es:268439552},algorithms",
+   "replace": "es:268439552,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole},algorithms"
+  },
+  {
+   "id": "142",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize};let algori",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole};let algori"
+  },
+  {
+   "id": "143",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize};let algori",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole};let algori"
+  },
+  {
+   "id": "144",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/👁️view/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:\"bounds-a",
+   "replace": "rSceneAsset{picture:None,id:\"bounds-a"
+  },
+  {
+   "id": "145",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "️retire/🟦️.ts\";\nimport {RetainedWorkBuffer,Retai",
+   "replace": "️retire/🟦️.ts\";\nimport {passes,scenePicture,SCREEN_PICTURE_SIDE,type PicturePixels,type ScenePicture} from \"../../🖼️picture/🟦️.ts\";\nimport {AssetPixelsJob,cachedPicture,pictureKey} from \"../../../🖼️picture-pixels/🟦️.ts\";\nimport type {PixelImage} from \"@semio-tech/framework/pixels/editing\";\nimport {RetainedWorkBuffer,Retai"
+  },
+  {
+   "id": "146",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "Bytes:number};\nexport ty",
+   "replace": "Bytes:number;pictures?:PicturePixels};\n/** 🧱️ Decoder units one preparation step may spend on a picture. */\nconst PICTURE_STOCK={maximumItems:4096,maximumCopyBytes:1<<30,maximumCapacityBytes:1<<30,maximumReleaseBytes:1<<29,maximumDepth:256};\nexport ty"
+  },
+  {
+   "id": "147",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "SceneJob{\n #document:Dra",
+   "replace": "SceneJob{\n #picture:{source:ScenePicture;image?:PixelImage;job?:AssetPixelsJob}|null=null;#traced=false;#composited=false;\n #document:Dra"
+  },
+  {
+   "id": "148",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "s[\"phase\"]=\"assets\";#work=0;#l",
+   "replace": "s[\"phase\"]=\"layers\";#work=0;#l"
+  },
+  {
+   "id": "149",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "eturn self.#asset().width;},get",
+   "replace": "eturn self.#picture!.image!.width;},get"
+  },
+  {
+   "id": "150",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "eturn self.#asset().height;},get samples(){return self.#asset().samples;}};\n }\n /**",
+   "replace": "eturn self.#picture!.image!.height;},get picture(){return self.#picture!.source;},get samples(){const pixels=self.#picture!.image!.pixels;return{length:pixels.length/4,at:(at:number)=>pixels.subarray(at*4,at*4+4) as unknown as readonly[number,number,number,number]};}};\n }\n /**"
+  },
+  {
+   "id": "151",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "ys.length){this.#stage=\"assetSelect\";c.commitControlWork();",
+   "replace": "ys.length){this.#stage=\"root\";c.commitControlWork();"
+  },
+  {
+   "id": "152",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "ined){this.#stage=\"root\";c.commitCo",
+   "replace": "ined){this.#phase=\"validation\";this.#stage=\"validation\";c.commitCo"
+  },
+  {
+   "id": "153",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "is.#asset(),count=asset.width*asset.height;if(!Number.isSafeInteger(count)||count<1||count>16777216||!Array.isArray(asset.samples)||asset.samples.length!==count||count*4>this.#limit",
+   "replace": "is.#asset(),source=scenePicture(asset),pictures=this.#limits.pictures??\"whole\",side=this.#traced||pictures!==\"screen\"?undefined:SCREEN_PICTURE_SIDE,passed=!this.#traced&&!(this.#composited&&pictures===\"pageFiles\")&&passes(pictures,source),image=passed?{width:0,height:0,pixels:new Uint8Array()}:cachedPicture(pictureKey(asset),side);this.#picture=image?{source,image}:{source,job:new AssetPixelsJob(asset,side)};this.#stage=\"assetPixels\";c.commitControlWork();return;}\n   case\"assetPixels\":{const picture=this.#picture!;if(!picture.image){c.requireSemanticWork();if(picture.job!.advance(PICTURE_STOCK).progress.done)picture.image=picture.job!.result()!;c.commitSemanticWork();return;}if(picture.image.pixels.length>this.#limit"
+  },
+  {
+   "id": "154",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "ssetWork\";c.commitSemanticWork();return;}\n",
+   "replace": "ssetWork\";c.commitControlWork();return;}\n"
+  },
+  {
+   "id": "155",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "#assetKey=\"\";this.#stage",
+   "replace": "#assetKey=\"\";this.#picture=null;this.#stage"
+  },
+  {
+   "id": "156",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "rames.at(-1);if(frame===undefined){this.#phase=\"validation\";this.#stage=\"validation\";c.commitControlWork();return;}if(frame.at>=fra",
+   "replace": "rames.at(-1);if(frame===undefined){this.#phase=\"assets\";this.#stage=\"assetSelect\";c.commitControlWork();return;}if(frame.at>=fra"
+  },
+  {
+   "id": "157",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "is.#parent();if(this.#la",
+   "replace": "is.#parent();if(layer.kind===\"trace\")this.#traced=true;if(this.#la"
+  },
+  {
+   "id": "158",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🎟️owned/🟦️.ts",
+   "find": "der);return;}this.#stage",
+   "replace": "der);return;}{const groups=this.#builder.borrowResident().nodes.at(-1)!.groups;for(let at=0;at<groups.length;at++){const group=groups.at(at)!;if(group.effect||group.blendMode.startsWith(\"mask\"))this.#composited=true;}}this.#stage"
+  },
+  {
+   "id": "159",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "erSceneInput};\nuse crate",
+   "replace": "erSceneInput};\nuse crate::picture::{PicturePixels,ScenePicture};\nuse semio_framework_pixels::retirement::{PagedRasterLease,RasterLease};\nuse semio_s_artifact_draw_drawing_model::picture_pixels::{self,AssetPixelsJob};\nuse crate"
+  },
+  {
+   "id": "160",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "_bytes:usize}\nimpl Defau",
+   "replace": "_bytes:usize,pub pictures:PicturePixels}\nimpl Defau"
+  },
+  {
+   "id": "161",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "es:268439552}}}\n/// 🧵️ T",
+   "replace": "es:268439552,pictures:PicturePixels::Screen}}}\n/// 🧵️ T"
+  },
+  {
+   "id": "162",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "eAsset>,pub asset_id:Str",
+   "replace": "eAsset>,pub picture:Option<Arc<ScenePicture>>,pub picture_job:Option<AssetPixelsJob>,pub spent_jobs:Vec<AssetPixelsJob>,pub decoded:Option<RasterLease>,pub ready:Option<PagedRasterLease>,pub traced:bool,pub composited:bool,pub asset_id:Str"
+  },
+  {
+   "id": "163",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "_asset:None,asset_id:Str",
+   "replace": "_asset:None,picture:None,picture_job:None,spent_jobs:Vec::new(),decoded:None,ready:None,traced:false,composited:false,asset_id:Str"
+  },
+  {
+   "id": "164",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "nk:0,phase:\"assets\",layers:0,a",
+   "replace": "nk:0,phase:\"layers\",layers:0,a"
+  },
+  {
+   "id": "165",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ext_chunk=0;}\n fn begin(",
+   "replace": "ext_chunk=0;}\n /// 📏️ Traced documents decode their pictures whole: a trace reads the authored pixels.\n fn picture_side(&self)->Option<u32>{if self.traced{None}else{self.limits.pictures.side()}}\n /// 📨️ A passed-on file is not decoded, unless a trace reads it or a page has to paint it into an effect or a mask.\n fn passes(&self,picture:&ScenePicture)->bool{!self.traced&&!(self.composited&&self.limits.pictures==PicturePixels::PageFiles)&&self.limits.pictures.passes(picture)}\n /// ⚖️ Counts the decoded bytes of one kept raster against the plan's bound.\n fn charge(&mut self,bytes:usize)->Result<(),DocumentSceneError>{if bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes){return Err(preparation_invalid(\"Invalid intrinsic image extent or sample byte limit\"));}self.source_bytes+=bytes;Ok(())}\n fn begin("
+  },
+  {
+   "id": "166",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ource_key)?;let epsilon=",
+   "replace": "ource_key)?;self.traced=true;let epsilon="
+  },
+  {
+   "id": "167",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "transition(\"layers\");}return O",
+   "replace": "transition(\"validation\");}return O"
+  },
+  {
+   "id": "168",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "   id(key)?;let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or_else(||preparation_invalid(\"Scene image extent overflow\"))?;\n    if count==0||count>16_777_216||asset.samples.len()!=count||count.checked_mul(4).is_none_or(|bytes|bytes>self.limits.max_source_bytes.saturating_sub(self.source_bytes)){return Err(preparation_invalid(\"Invalid intrinsic image extent or sample byte limit\"));}\n    let(complete",
+   "replace": "   id(key)?;let(complete"
+  },
+  {
+   "id": "169",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "(semantic);}self.asset_c",
+   "replace": "(semantic);}\n    let picture=ScenePicture::of(asset).map_err(|fault|preparation_invalid(fault.code()))?;let side=self.picture_side();let passed=self.passes(&picture);self.picture=Some(picture);\n    if passed{self.transition(\"publish\");return Ok(true);}\n    match crate::picture::cached(&picture_pixels::key(asset),side){\n     Some(raster)=>{self.charge(raster.samples.len().saturating_mul(4))?;self.ready=Some(PagedRasterLease(raster));self.transition(\"publish\");},\n     None=>{self.picture_job=Some(AssetPixelsJob::new(asset,side).map_err(|fault|preparation_invalid(fault.code()))?);self.transition(\"pixels\");}\n    }\n   },\n   \"pixels\"=>{\n    let job=self.picture_job.as_mut().ok_or_else(DocumentSceneError::held)?;\n    if let Some(image)=job.result(){\n     if image.pixels.len()>self.limits.max_source_bytes.saturating_sub(self.source_bytes){return Err(preparation_invalid(\"Invalid intrinsic image extent or sample byte limit\"));}\n     if !scene_vector_slot(&mut self.spent_jobs,work,effect)?{return Ok(false);}\n     if let Some(job)=self.picture_job.take(){if let Err((error,job))=work.vec_push(&mut self.spent_jobs,job){self.picture_job=Some(job);return Err(preparation_invalid(error))}}\n     self.asset_samples.width=image.width;self.asset_samples.height=image.height;self.decoded=Some(RasterLease(image));self.asset_c"
+  },
+  {
+   "id": "170",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "\"samples\");\n   },\n   \"sa",
+   "replace": "\"samples\");\n    }else{\n     let grant=work.child_grant();let fault=|fault:picture_pixels::PictureFault|preparation_invalid(fault.code());\n     let demand=semio_framework_value::RetirementDemand{copy_bytes:job.next_copy_byte_demand().map_err(fault)?,capacity_bytes:job.next_capacity_byte_demand().map_err(fault)?,depth:job.next_depth_demand().map_err(fault)?,..Default::default()};\n     if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){work.require_child(demand).map_err(preparation_invalid)?;return Ok(false);}\n     let maximum=effect.remaining_work_units().map_err(|_|preparation_invalid(\"Scene picture work refused\"))?;\n     let(_,progress)=job.advance(&mut effect.reborrow(grant,maximum).map_err(|_|preparation_invalid(\"Scene picture effect refused\"))?).map_err(fault)?;\n     work.consume_child(progress).map_err(preparation_invalid)?;\n    }\n   },\n   \"sa"
+  },
+  {
+   "id": "171",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "=>{\n    let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid(\"Captured scene asset disappeared\"))?;\n     if let Some(sample)=asset.samples.get(self.asset_char){if !work.s",
+   "replace": "=>{\n    let image=self.decoded.as_ref().ok_or_else(DocumentSceneError::held)?;\n    if let Some(sample)=image.pixels.get(self.asset_char*4..self.asset_char*4+4).and_then(|sample|<[u8;4]>::try_from(sample).ok()){if !work.s"
+  },
+  {
+   "id": "172",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "les.samples,*sample).map_",
+   "replace": "les.samples,sample).map_"
+  },
+  {
+   "id": "173",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": ");}\n    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||!work.arc_rea",
+   "replace": ");}\n    if !work.arc_rea"
+  },
+  {
+   "id": "174",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ork.arc_new(semio_framework_pixels::PagedRaster{width:asset.width,height:asset.height,samples:std::mem::ta",
+   "replace": "ork.arc_new(std::mem::ta"
+  },
+  {
+   "id": "175",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "sset_samples.samples)},effect.actu",
+   "replace": "sset_samples),effect.actu"
+  },
+  {
+   "id": "176",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "lid(error))}};\n    if le",
+   "replace": "lid(error))}};\n    let (_,asset)=document.asset_at(self.assets).ok_or_else(||preparation_invalid(\"Captured scene asset disappeared\"))?;\n    crate::picture::keep(picture_pixels::key(asset),self.picture_side(),&image);self.decoded=None;self.ready=Some(PagedRasterLease(image));self.transition(\"publish\");\n   },\n   \"publish\"=>{\n    if !scene_vector_slot(&mut self.plan.assets,work,effect)?||self.ready.is_none()&&!work.arc_ready::<semio_framework_pixels::PagedRaster>().map_err(preparation_invalid)?{return Ok(false);}\n    let image=match self.ready.take(){Some(lease)=>lease.0,None=>work.arc_new(semio_framework_pixels::PagedRaster::default(),effect.actual()).map_err(|(error,_)|preparation_invalid(error))?};\n    if le"
+  },
+  {
+   "id": "177",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "et_id),image}){self.pend",
+   "replace": "et_id),image,picture:self.picture.take()}){self.pend"
+  },
+  {
+   "id": "178",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "step(){self.transition(\"validation\");}return Ok(true);}\n  ",
+   "replace": "step(){self.transition(\"assets\");}return Ok(true);}\n  "
+  },
+  {
+   "id": "179",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "nt+=1;}\n    work.vec_pus",
+   "replace": "nt+=1;}\n    self.composited|=node.groups.iter().any(|group|group.effect.is_some()||group.blend_mode.starts_with(\"mask\"));\n    work.vec_pus"
+  },
+  {
+   "id": "180",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "SceneAsset>,asset_id:Str",
+   "replace": "SceneAsset>,picture_job:Option<AssetPixelsJob>,spent_jobs:Vec<AssetPixelsJob>,decoded:Option<RasterLease>,ready:Option<PagedRasterLease>,asset_id:Str"
+  },
+  {
+   "id": "181",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🦀️.rs",
+   "find": "ending_asset,asset_id:se",
+   "replace": "ending_asset,picture_job:self.picture_job,spent_jobs:self.spent_jobs,decoded:self.decoded,ready:self.ready,asset_id:se"
+  },
+  {
+   "id": "182",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/📦paged-samples/🦀️.rs",
+   "find": "lect();\n    source[\"asse",
+   "replace": "lect();\n    let file = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width: 1025, height: 1, pixels: samples.iter().flatten().copied().collect() }).unwrap();\n    source[\"asse"
+  },
+  {
+   "id": "183",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/📦paged-samples/🦀️.rs",
+   "find": "eight\": 1, \"samples\": samples});\n    (ser",
+   "replace": "eight\": 1, \"mediaType\": \"image/png\", \"source\": {\"kind\": \"inline\", \"hash\": semio_s_artifact_draw_drawing_model::picture_pixels::content_hash(&file), \"data\": semio_framework_value::bytes::encode_base64(&file)}});\n    (ser"
+  },
+  {
+   "id": "184",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize}}\nfn resolu",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}}\nfn resolu"
+  },
+  {
+   "id": "185",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧬️schema/🔣️.json",
+   "find": "operties\": {\n        \"ma",
+   "replace": "operties\": {\"pictures\":{\"enum\":[\"screen\",\"whole\",\"svgFiles\",\"pageFiles\"]},\n        \"ma"
+  },
+  {
+   "id": "186",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧬️schema/🔣️.json",
+   "find": "     \"assets\",\n         ",
+   "replace": "     \"assets\",\"pixels\",\"samples\",\"publish\",\n         "
+  },
+  {
+   "id": "187",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📍️placement/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "es:268439552}}\nfn algori",
+   "replace": "es:268439552,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}}\nfn algori"
+  },
+  {
+   "id": "188",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🟦️.ts",
+   "find": "mport type {CompositeBle",
+   "replace": "mport type {ScenePicture} from \"../🖼️picture/🟦️.ts\";\nimport type {CompositeBle"
+  },
+  {
+   "id": "189",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🟦️.ts",
+   "find": "e:PixelImage};\n/** ✂️ Th",
+   "replace": "e:PixelImage;readonly picture?:ScenePicture};\n/** ✂️ Th"
+  },
+  {
+   "id": "190",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🟦️.ts",
+   "find": "dImages=0;\n private cata",
+   "replace": "dImages=0;\n private extents=new Map<string,ScenePicture>();private cata"
+  },
+  {
+   "id": "191",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🟦️.ts",
+   "find": "t.id,asset);this.assets+",
+   "replace": "t.id,asset);if(asset.picture)this.extents.set(asset.id,asset.picture);this.assets+"
+  },
+  {
+   "id": "192",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🟦️.ts",
+   "find": "e;if(c.crop)image=croppedImage(source,c.crop);const n=this",
+   "replace": "e;if(c.crop){const extent=this.extents.get(c.asset),kx=extent?source.width/extent.width:1,ky=extent?source.height/extent.height:1;image=croppedImage(source,[c.crop[0]*kx,c.crop[1]*ky,c.crop[2]*kx,c.crop[3]*ky]);}const n=this"
+  },
+  {
+   "id": "193",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "PagedRaster>}\nimpl Retir",
+   "replace": "PagedRaster>,pub picture:Option<Arc<crate::picture::ScenePicture>>}\nimpl RasterSceneAsset{\n /// 🔎️ False for a picture whose file a writer passes on: its raster holds no pixel.\n pub fn decoded(&self)->bool{!self.image.samples.is_empty()}\n /// 📐️ The upright size crops are authored in; the raster itself may be decoded smaller.\n pub fn extent(&self)->[u32;2]{self.picture.as_ref().map_or([self.image.width,self.image.height],|picture|[picture.width,picture.height])}\n}\nimpl Retir"
+  },
+  {
+   "id": "194",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "].image);let image=match",
+   "replace": "].image);let[across,down]=self.input.assets[at].extent();let(kx,ky)=(f64::from(pixels.width)/f64::from(across),f64::from(pixels.height)/f64::from(down));let image=match"
+  },
+  {
+   "id": "195",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "ndow=window(*crop,[pixels.wid",
+   "replace": "ndow=window([crop[0]*kx,crop[1]*ky,crop[2]*kx,crop[3]*ky],[pixels.wid"
+  },
+  {
+   "id": "196",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:a[\"id\"].a",
+   "replace": "rSceneAsset{picture:None,id:a[\"id\"].a"
+  },
+  {
+   "id": "197",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:\"samples\"",
+   "replace": "rSceneAsset{picture:None,id:\"samples\""
+  },
+  {
+   "id": "198",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:\"sample-o",
+   "replace": "rSceneAsset{picture:None,id:\"sample-o"
+  },
+  {
+   "id": "199",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔀️booleans/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize}}\nfn input(",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}}\nfn input("
+  },
+  {
+   "id": "200",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔀️booleans/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:m[\"asset\"",
+   "replace": "rSceneAsset{picture:None,id:m[\"asset\""
+  },
+  {
+   "id": "201",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🟦️.ts",
+   "find": "ty(a.id);if(!a.image||!N",
+   "replace": "ty(a.id);if((!a.picture||a.image?.pixels.length)&&(!a.image||!N"
+  },
+  {
+   "id": "202",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🟦️.ts",
+   "find": "age.height*4)invalid(\"In",
+   "replace": "age.height*4))invalid(\"In"
+  },
+  {
+   "id": "203",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🦀️.rs",
+   "find": "&asset.id)?;validate_paged_raster(&asset.image)?;\n    if self",
+   "replace": "&asset.id)?;if asset.decoded()||asset.picture.is_none(){validate_paged_raster(&asset.image)?;}\n    if self"
+  },
+  {
+   "id": "204",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🧪️tests/🔬️unit/🟦️.ts",
+   "find": ".from(asset.samples.flat()),{raw:{width:asset.width,height:asset.height,channels:4}}).png().toBuffer().then(encoded=>sharp(encoded).ensureAlph",
+   "replace": ".from(asset.source.data,\"base64\")).ensureAlph"
+  },
+  {
+   "id": "205",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "().toBuffer());expect([..",
+   "replace": "().toBuffer();expect([.."
+  },
+  {
+   "id": "206",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize}).unwrap();",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}).unwrap();"
+  },
+  {
+   "id": "207",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize}}\nfn viewpo",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}}\nfn viewpo"
+  },
+  {
+   "id": "208",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": "or one asset chunk) per step; ",
+   "replace": "or one asset) per step; "
+  },
+  {
+   "id": "209",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": "ize,asset_at:usize,sample_at:usize,phase",
+   "replace": "ize,asset_at:usize,phase"
+  },
+  {
+   "id": "210",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": "t:0,asset_at:0,sample_at:0,phase:0,m",
+   "replace": "t:0,asset_at:0,phase:0,m"
+  },
+  {
+   "id": "211",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": ".asset_at==0&&self.sample_at==0{self.assets",
+   "replace": ".asset_at==0{self.assets"
+  },
+  {
+   "id": "212",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": "ue,1);};\n   if self.sample_at==0{self.assets.",
+   "replace": "ue,1);};\n   self.assets."
+  },
+  {
+   "id": "213",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔑️keys/🦀️.rs",
+   "find": "et.height));self.assets.word(asset.samples.len() as u64);}\n   let end=(self.sample_at+4096).min(asset.samples.len());\n   for index in self.sample_at..end{if let Some(sample)=asset.samples.get(index){self.assets.word(u64::from(u32::from_le_bytes(*sample)));}}\n   let cost=((end-self.sample_at)/64+1)as u64;\n   if end==asset.samples.len(){self.asset_at+=1;self.sample_at=0;}else{self.sample_at=end;}\n   (false,cost)\n  }\n  _=>(",
+   "replace": "et.height));\n   for word in semio_s_artifact_draw_drawing_model::picture_pixels::key(asset).chunks_exact(8){self.assets.word(u64::from_le_bytes(word.try_into().unwrap_or_default()));}\n   self.asset_at+=1;(false,1)\n  }\n  _=>("
+  },
+  {
+   "id": "214",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🧪️tests/🎟️original/🦀️.rs",
+   "find": "ap()as usize};\n  let mut",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole};\n  let mut"
+  },
+  {
+   "id": "215",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️asset/🧪️tests/🦀️.rs",
+   "find": "rSceneAsset{id:data[\"id\"",
+   "replace": "rSceneAsset{picture:None,id:data[\"id\""
+  },
+  {
+   "id": "216",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️asset/🧪️tests/🦀️.rs",
+   "find": "rSceneAsset{id:asset.id.",
+   "replace": "rSceneAsset{picture:None,id:asset.id."
+  },
+  {
+   "id": "217",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "0,depth:1});\nfunction ro",
+   "replace": "0,depth:1});\n/** 🖼️ One plan asset. The imported file rides beside the pixels as a handle: it is shared by reference and is no part of the asset's serialized form. */\nfunction sceneAsset(id:string,image:RasterSceneAsset[\"image\"],picture:RasterSceneAsset[\"picture\"]):RasterSceneAsset{return Object.freeze(picture?Object.defineProperty({id,image},\"picture\",{value:picture}):{id,image});}\nfunction ro"
+  },
+  {
+   "id": "218",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "ber,number]>};\n/** 🏗️ Au",
+   "replace": "ber,number]>;readonly picture?:RasterSceneAsset[\"picture\"]};\n/** 🏗️ Au"
+  },
+  {
+   "id": "219",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "ce.height)||source.width",
+   "replace": "ce.height)||!source.picture&&(source.width"
+  },
+  {
+   "id": "220",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "rce.height<1||!Number.is",
+   "replace": "rce.height<1)||!Number.is"
+  },
+  {
+   "id": "221",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "body.assets,Object.freeze({id:this.#asset!.id,image:Object.freez",
+   "replace": "body.assets,sceneAsset(this.#asset!.id,Object.freez"
+  },
+  {
+   "id": "222",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts",
+   "find": "tes!.bytes})}));this.#ass",
+   "replace": "tes!.bytes}),this.#asset!.picture));this.#ass"
+  },
+  {
+   "id": "223",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛟support/🦀️.rs",
+   "find": "mod raster;\n",
+   "replace": "mod raster;\n#[path = \"../🖼️picture/🦀️.rs\"]\npub mod picture;\n"
+  },
+  {
+   "id": "224",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🦀️.rs",
+   "find": "ne_support::raster;\n#[cfg(test",
+   "replace": "ne_support::{picture,raster};\n#[cfg(test"
+  },
+  {
+   "id": "225",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧪️tests/🥣️companion/🦀️.rs",
+   "find": "_sample_laws;\n\npub use s",
+   "replace": "_sample_laws;\n#[path=\"../../📋️prepare/🧪️tests/🖼️pictures/🦀️.rs\"]\nmod shared_picture_laws;\n\npub use s"
+  },
+  {
+   "id": "226",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📃scene-json-source/🦀️.rs",
+   "find": "tions(crop, [asset.image.width, asset.image.height]));\n        ",
+   "replace": "tions(crop, asset.extent()));\n        "
+  },
+  {
+   "id": "227",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-assets/🦀️.rs",
+   "find": "rSceneAsset{id:data[\"id\"",
+   "replace": "rSceneAsset{picture:None,id:data[\"id\""
+  },
+  {
+   "id": "228",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️candidate-assets/🦀️.rs",
+   "find": "rSceneAsset{id:id.as_str",
+   "replace": "rSceneAsset{picture:None,id:id.as_str"
+  },
+  {
+   "id": "229",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🖼️publication/🦀️.rs",
+   "find": "rSceneAsset{id:asset.int",
+   "replace": "rSceneAsset{picture:None,id:asset.int"
+  },
+  {
+   "id": "230",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧹️retire/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "rSceneAsset{id:\"image\".i",
+   "replace": "rSceneAsset{picture:None,id:\"image\".i"
+  },
+  {
+   "id": "231",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧹️retire/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "ap()as usize}).unwrap();",
+   "replace": "ap()as usize,pictures:semio_s_artifact_draw_drawing_scene::picture::PicturePixels::Whole}).unwrap();"
+  },
+  {
+   "id": "232",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "inere Fläche.\")),\n      ",
+   "replace": "inere Fläche.\")),\n            (\"drawing.export.picture-size\", LocalizedLabel::native(\"The picture \\\"{name}\\\" is too large for this format. Save the drawing as .semio or export it as PDF.\", \"Das Bild „{name}“ ist für dieses Format zu groß. Speichere die Zeichnung als .semio oder exportiere sie als PDF.\")),\n      "
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/1.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🧪️tests/🖼️picture/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/2.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧪️tests/🖼️pictures/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/3.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/4.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/5.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-readers/6.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🧪️tests/🔬️unit/🦀️.rs"
+  }
+ ],
+ "open": [
+  "Not compiled: no cargo or wasm build.",
+  "Re-cut 2026-12-24 14:10 for the third build order (after picture-bytes-fixtures); no list outside that order is needed.",
+  "TypeScript: tests and a typecheck of the changed files ran in a scratch mirror of the prepared state; no error and no new failure comes from this list.",
+  "Apply after picture-bytes-core; builds only together with -producers, -rows and -typescript.",
+  "No per-picture placeholder: the previous scene stays until the pictures are decoded.",
+  "PDF/EPS pass on JPEG (grey, colour) and non-interlaced 8-bit PNG without alpha or tRNS. Other PNGs are decoded and written as raw samples as before (no Flate): wiring the retained deflate encoder into the writer's steps is still to do; a large one is refused by the output limit.",
+  "The 24 MiB limit is the framework segmented download (32 MiB after base64): SVG is not streamed. SVG and JSON name the picture and the way out."
+ ]
+}

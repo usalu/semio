@@ -408,6 +408,19 @@ impl ProgramBridgeEntry {
         }
     }
 
+    /// 📨️ Sends a native host command through the same replay and effect pipeline as external commands.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn handle_command_invocation(&self, instance_id: u32, invocation: &semio_framework::manifest::CommandInvocation, view_state: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(command) = self.fixture_command {
+            let json = semio_framework_pack_json::to_json_string(invocation);
+            return command(instance_id, &json, view_state).map_err(ProgramFault::from);
+        }
+        match &self.backend {
+            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::handle_invocation(client, instance_id, invocation, view_state).await,
+        }
+    }
+
     /// 🖱️ On-demand context menu rows for the given surface hit and selection snapshot, asked of the guest through `AppCommand::ContextMenu`.
     pub async fn context_menu(&self, instance_id: u32, request: serde_json::Value) -> Result<Vec<semio_ui_declaration::ui::ContextMenuItemSpec>, ProgramFault> {
         match &self.backend {

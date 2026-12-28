@@ -2,14 +2,14 @@
  * @see ../🧬️schema/🔣️.json */
 import {afterAll,describe,expect,test} from "bun:test";
 import Ajv from "ajv";
-import {spawnSync} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {appendConflictEventV1,conflictedV1,openConflictsV1} from "../../🔁️replica/📣️conflicts/🔒️holds/🟦️.ts";
 import {closeReplicaV1,openReplicaV1,publishOnceV1,followOnceV1,refreshV1} from "../../🔁️replica/🟦️.ts";
 import {readEventsV1} from "../../📒️journal/🟦️.ts";
-import {groupEventsV1,openGroupsV1,openGroupV1,publishGroupV1,recoverGroupsV1,releaseGroupV1,GroupRefusalV1,type GroupMemberV1} from "../🟦️.ts";
+import {freeOrphanHoldsV1,groupEventsV1,openGroupsV1,openGroupV1,publishGroupV1,recoverGroupsV1,releaseGroupV1,GroupRefusalV1,type GroupMemberV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`group-${label}-`));scratch.push(path);return path;};
@@ -110,3 +110,27 @@ test("the replica twin sends nothing while a group is held and one set after its
   expect(change.map(member=>read(receiver,member.path))).toEqual(all);
  }finally{await closeReplicaV1(a);await closeReplicaV1(b);}
 },120_000);
+
+test("a reassert of another process that runs while a release has freed and hinted its rows but not yet recorded itself holds nothing again",async()=>{
+ const root=seeded(),open=openGroupV1(root,change,{author:"test"}),module=join(import.meta.dir,"..","🟦️.ts");
+ let other:Promise<number>|undefined;
+ releaseGroupV1(root,open,"group-released","",{step:name=>{
+  if(name!=="hinted")return;
+  const child=spawn(process.execPath,["-e",`import(${JSON.stringify(module)}).then(groups=>groups.reassertGroupsV1(${JSON.stringify(root)}))`],{stdio:"ignore"});
+  other=new Promise(done=>child.on("exit",code=>done(code??-1)));
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1500);
+ }});
+ expect(await other!).toBe(0);
+ expect([held(root),openGroupsV1(groupEventsV1(root))]).toEqual([[],[]]);
+},30_000);
+
+test("holds of a group the log records as released are freed and hinted, holds of an open group and of other reasons stay",()=>{
+ const root=seeded(),closed=openGroupV1(root,change,{author:"test"});
+ releaseGroupV1(root,closed,"group-released");
+ for(const member of change.slice(0,2))appendConflictEventV1(root,{event:"conflict-detected",path:member.path,hlc:closed.group,sha256:"0".repeat(64),base:null,local:null,reason:"change-group",held:true,atMs:1});
+ appendConflictEventV1(root,{event:"conflict-detected",path:"b/other.ts",hlc:"1797000000000-000000-peer",sha256:"0".repeat(64),base:null,local:null,reason:"diverged",held:true,atMs:1});
+ openGroupV1(root,[{path:"c/open.ts",after:bytes("open\n")}],{author:"test",group:"still-open"});
+ expect([...freeOrphanHoldsV1(root)].sort()).toEqual(["a/importer.ts","a/module.ts"]);
+ expect([held(root),conflictedV1(root,"b/other.ts"),conflictedV1(root,"c/open.ts"),freeOrphanHoldsV1(root)]).toEqual([[],true,true,[]]);
+ expect(readdirSync(join(root,".cache","f","hints")).some(name=>name.startsWith("orphans-"))).toBe(true);
+});

@@ -165,6 +165,8 @@ export type RasterWasmSession = {
   renderFrame(): boolean;
   renderProgressJson(): string;
   cancelRender(): void;
+  /** 👁️ The displayed composite's colour around a world position, absent where nothing is shown. */
+  sampleComposite?(x: number, y: number, size: number): Uint8Array | undefined;
   setCamera(x: number, y: number, zoom: number): void;
   wheelScreen(sx: number, sy: number, deltaY: number): void;
   pointerDownScreen(sx: number, sy: number, button: number): void;
@@ -185,6 +187,7 @@ export type RasterWasmSession = {
   cameraJson(): string;
   setViewMode(mode: string, layerId?: string | null): void;
   pickTargetsAtScreenJson(sx: number, sy: number): string;
+  pickLayerAtScreenJson(sx: number, sy: number): string;
   marqueeHitsJson(queryJson: string): string;
   navigatorFitCameraJson(viewportW: number, viewportH: number): string;
   navigatorViewportOverlayJson(contentCameraJson: string, contentViewportJson: string): string;

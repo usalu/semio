@@ -1,0 +1,252 @@
+{
+ "reader": {
+  "version": 1,
+  "suffix": ".origin.json",
+  "causes": [
+   "stray-write",
+   "torn-receiver",
+   "unpublished-birth",
+   "emergency"
+  ]
+ },
+ "cases": [
+  {
+   "id": "a-moved-folder-names-its-partition",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "partition": "products",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "the-rust-partition",
+   "from": ".cache/b/r",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "partition": "rust",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "the-diagnostics-partition",
+   "from": ".cache/b/o",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "partition": "diagnostics",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "a-folder-of-no-partition-below-the-cache",
+   "from": ".cache/b/zz",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "a-folder-outside-the-cache-has-no-partition-field",
+   "from": "elsewhere/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "a-folder-deeper-than-the-cache-has-no-partition-field",
+   "from": ".cache/b/l/m/data/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "content-that-went-back-has-no-note",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": null
+  },
+  {
+   "id": "content-that-never-moved-has-no-note",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": true,
+   "note": null
+  },
+  {
+   "id": "where-both-places-stay-the-set-aside-one-is-noted",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "in-use",
+     "holders": [
+      {
+       "by": "open-file",
+       "path": "x",
+       "pid": 10,
+       "command": "cargo"
+      }
+     ]
+    }
+   ],
+   "taken": [
+    "x"
+   ],
+   "blocked": false,
+   "origin": true,
+   "note": {
+    "version": 1,
+    "step": "mover",
+    "cause": "stray-write",
+    "partition": "products",
+    "atMs": 5000
+   }
+  },
+  {
+   "id": "an-unwritable-note-leaves-the-move-and-says-one-line",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": true,
+   "origin": true,
+   "note": null
+  },
+  {
+   "id": "a-mover-that-sets-nothing-aside-writes-none",
+   "from": ".cache/b/p",
+   "answers": [
+    {
+     "state": "free"
+    },
+    {
+     "state": "free"
+    }
+   ],
+   "taken": [],
+   "blocked": false,
+   "origin": false,
+   "note": null
+  }
+ ]
+}

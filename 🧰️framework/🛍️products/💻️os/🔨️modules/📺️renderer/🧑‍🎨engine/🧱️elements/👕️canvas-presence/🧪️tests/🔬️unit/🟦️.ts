@@ -1,11 +1,13 @@
 /** 🧪️ Canvas presence registry + overlay reduction smoke tests. */
 import { describe, expect, it } from "vitest";
+import isEqual from "lodash/isEqual";
+import { createToolRegistersV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { focusedProgramKeyV1, programPresenceToolV1 } from "../../../🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+import tools from "../🧫️fixtures/🛠️active-tools/🔣️.json";
 import {
   clearLocalPresenceWindowViewV1,
   collectLocalPresenceWindowViewsV1,
-  collectLocalActiveToolV1,
   publishArtifactPresenceRosterV1,
-  publishLocalActiveToolV1,
   publishLocalPresenceWindowViewV1,
   publishLocalPresenceActorV1,
   localPresenceActorV1,
@@ -61,15 +63,36 @@ describe("👕️canvas-presence registry", () => {
     expect(screen[1]).toBe(55);
   });
 
-  it("publishes active tool for heartbeat collection (bit 12)", () => {
-    publishLocalActiveToolV1("doc-a", "brush");
-    expect(collectLocalActiveToolV1("doc-a")).toBe("brush");
-    expect(collectLocalActiveToolV1("local")).toBeUndefined();
-    publishLocalActiveToolV1("local", "select");
-    expect(collectLocalActiveToolV1("missing")).toBeUndefined();
-    publishLocalActiveToolV1("doc-a", null);
-    publishLocalActiveToolV1("local", null);
-    expect(collectLocalActiveToolV1("doc-a")).toBeUndefined();
+  it("publishes the addressed app tool independently of the pointer, window and sibling shell", () => {
+    const registers = createToolRegistersV1();
+    const sibling = createToolRegistersV1();
+    const changes: string[] = [];
+    const stop = registers.subscribe(key => changes.push(key));
+    const programs = tools.map(row => ({ pluginId: "plan", appId: "draw", instanceId: row.instance, spawnedId: row.spawned }));
+    const spawned = programs.flatMap(p => p.spawnedId ? [{ ...p, id: p.spawnedId }] : []);
+    const keys = programs.map(focusedProgramKeyV1);
+    tools.forEach((row, i) => registers.forApp(keys[i]!).write(row.tool, null));
+    for (const [i, row] of tools.entries()) {
+      const session = { pluginId: "plan", app: { id: "draw" }, instanceId: row.instance };
+      for (const window of row.windows) {
+        publishLocalPresenceWindowViewV1("doc", window.id, { windowId: window.id, space: "canvas", kind: { kind: "canvas", x: 0, y: 0, zoom: 1 }, size: [10, 10] });
+        const active = programPresenceToolV1(session, spawned, registers);
+        expect(isEqual(active, row.expected)).toBe(true);
+        expect(active).not.toBe(window.utility);
+        expect(programPresenceToolV1(session, spawned, sibling)).toBeNull();
+        clearLocalPresenceWindowViewV1(window.id, "doc");
+      }
+    }
+    const first = registers.forApp(keys[0]!);
+    first.write("stale", 0);
+    first.write("draw", null);
+    expect(changes).toEqual(keys.slice(0, 2));
+    registers.retain(new Set([keys[1]!]));
+    first.write("retired", null);
+    expect(registers.read(keys[0]!)).toBeNull();
+    stop();
+    registers.forApp(keys[1]!).write(null, null);
+    expect(changes).toEqual(keys.slice(0, 2));
   });
 
   it("publishes hub-admitted actor so overlays exclude self", () => {

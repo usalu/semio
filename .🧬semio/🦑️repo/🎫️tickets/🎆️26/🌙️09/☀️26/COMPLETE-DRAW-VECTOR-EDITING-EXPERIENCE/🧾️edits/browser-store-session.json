@@ -1,0 +1,136 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "browser-store-lane",
+  "new-drawing",
+  "browser-store-library",
+  "browser-store-durability",
+  "browser-store-topbar"
+ ],
+ "complete": true,
+ "note": "The document is decided before the first program, read-only while another tab holds it, New drawing keeps into the browser, save as file writes the present state",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts",
+   "find": "      if (!primaryApp) return;\n      const instanceId = await handle.createApp(primaryApp.id);\n",
+   "replace": "      if (!primaryApp) return;\n      const opened = await shellBrowserStartupV1(shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")), handle, primaryApp, manifest.apps);\n      const bootApp = opened?.app ?? primaryApp;\n      const instanceId = opened?.instanceId ?? await handle.createApp(primaryApp.id);\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts",
+   "find": "      const seeded = applyFrameworkLayoutSeed(primaryApp.defaultLayout, withLocalizedWindowKindLabels(primaryApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);\n",
+   "replace": "      const seeded = applyFrameworkLayoutSeed(bootApp.defaultLayout, withLocalizedWindowKindLabels(bootApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts",
+   "find": "        value: { pluginId: handle.pluginId, instanceId, app: primaryApp, viewState: { activeModeId: primaryApp.defaultModeId ?? primaryApp.modes[0]?.id } },\n",
+   "replace": "        value: { pluginId: handle.pluginId, instanceId, app: bootApp, viewState: { activeModeId: bootApp.defaultModeId ?? bootApp.modes[0]?.id }, ...(opened === null ? {} : { documentInitialized: true }) },\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts",
+   "find": "import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from \"../../../⚛️react-port/🟦️.ts\";\n",
+   "replace": "import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from \"../../../⚛️react-port/🟦️.ts\";\nimport { readViteSEnv } from \"../../🔐️identity-binding/🟦️.ts\";\nimport { shellBrowserDocumentsV1, shellBrowserStartupV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    primaryApp: () => core.sessionRef.current?.app ?? null,\n",
+   "replace": "    primaryApp: () => core.sessionRef.current?.app ?? null,\n    instance: () => core.sessionRef.current?.instanceId ?? null,\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "  if (status === null) return { kind: \"unknown\" };\n",
+   "replace": "  if (status === null) return { kind: \"unknown\" };\n  if (status.writeFailure?.code === \"browser-follower\" && status.pendingMutations === 0) return { kind: \"saved\" };\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "      return localDataDir ? [...new Set([...unloaded, ...resident])].sort() : [];",
+   "replace": "      return localDataDir || shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\")) ? [...new Set([...unloaded, ...resident])].sort() : [];"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "      if (!localDataDir) return \"no-data-folder\";",
+   "replace": "      if (!localDataDir && !shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\"))) return \"no-data-folder\";"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "      if (session === null || schema === undefined) throw new Error(\"natural-file.persistence-owner-unavailable\");\n      await keepArtifactOpeningV1({",
+   "replace": "      if (session === null || schema === undefined) throw new Error(\"natural-file.persistence-owner-unavailable\");\n      if (shellBrowserDocumentsV1(readViteSEnv(\"VITE_S_BROWSER_STORE\"))) return await keepInBrowserV1({\n        handle: handleOf(instance), instanceId: instance.instanceId, name: instance.name, schema, signal,\n        identity: async () => (await handleOf(instance).readAppDocumentIdentity(instance.instanceId)).parent_document_id,\n        archive: async () => encodeDocumentArchiveBytes(await handleOf(instance).readAppDocumentArchive!(instance.instanceId, signal)),\n        attach: (documentId, key) => attach(instance, documentId, schema, { kind: \"browser\", dataClass: \"persistedLocalOnly\", key }),\n      });\n      await keepArtifactOpeningV1({"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "schema: string, binding: ReturnType<typeof localCatalogBindingV1>) => {",
+   "replace": "schema: string, binding: PersistenceBinding) => {"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "import { decodePackValue } from \"@semio-tech/framework/packs\";\n",
+   "replace": "import { decodePackValue } from \"@semio-tech/framework/packs\";\nimport type { PersistenceBinding } from \"@semio-tech/framework/backbone\";\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "import { decodePackValue } from \"@semio-tech/framework/packs\";\n",
+   "replace": "import { decodePackValue } from \"@semio-tech/framework/packs\";\nimport { readViteSEnv } from \"../../../🔐️identity-binding/🟦️.ts\";\nimport { keepInBrowserV1, shellBrowserDocumentsV1 } from \"../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "schema: state.config.schema, references });",
+   "replace": "schema: state.config.schema, references, epoch: binding.epoch });"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "folderImageLines(state), state.docAbort.signal);",
+   "replace": "folderImageLines(state), state.docAbort.signal, (hashes) => browserArchiveLaneV1().announce(binding.key ?? state.config.documentId, hashes));"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "[{ kind: \"browser\", dataClass: \"persistedLocalOnly\", key }]",
+   "replace": "[browserBindingV1(key)]"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n",
+   "replace": "import { browserBindingV1, documentLibraryViewV1, shellBrowserDocumentsV1 } from \"../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx\";\n"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "{ kind: \"browser\", dataClass: \"persistedLocalOnly\", key })",
+   "replace": "browserBindingV1(key))"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "import { keepInBrowserV1, ",
+   "replace": "import { browserBindingV1, keepInBrowserV1, "
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🔑️persistence-binding/🟦️.ts",
+   "find": "readonly dataClass: \"persistedLocalOnly\"; readonly key?: string }",
+   "replace": "readonly dataClass: \"persistedLocalOnly\"; readonly key?: string; readonly epoch?: number }"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/persistence-data-class/🔣️.json",
+   "find": "              \"const\": \"browser\"\n            },\n",
+   "replace": "              \"const\": \"browser\"\n            },\n            \"epoch\": {\n              \"type\": \"integer\",\n              \"minimum\": 1\n            },\n"
+  }
+ ]
+}

@@ -7,7 +7,7 @@
 // #region 🔌️Adapters
 import * as React from "../⚛️react-port/🟦️.ts";
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "../⚛️react-port/🟦️.ts";
-import { blockListPaletteTargetStepIdV1, type BlockListBlock, type BlockListCommand, type BlockListPaletteEntry, type BlockListStep, type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
+import { blockListPaletteTargetStepIdV1, type BlockListBlock, type BlockListCommand, type BlockListStep, type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
 import {
   Button,
   cn,
@@ -17,7 +17,6 @@ import {
   SharedBorderRow,
   SharedBorderRowCell,
   useLabel,
-  useNativeDragArm,
   useUiDriverDragSurface,
   type ContextMenuItem,
   type IconName,
@@ -27,12 +26,12 @@ import { openSurfaceContextMenu, useShellContextMenuFallback, useMapContextMenuS
 import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { blockListCountV1, blockListKeyIntentV1, blockListMoveEventsV1, blockListMoveTargetV1, blockListNamesStepV1, blockListStepKeyV1, blockListStepSelectedV1, blockListOrderV1, blockListPickV1, blockListPositionsV1, blockListSpaceV1, blockListWindowV1, type BlockListIntentV1, type BlockListEventV1, type BlockListPlaceV1 } from "./🧭️model/🟦️.ts";
 import { blockListInsertionAtV1, useBlockListDragV1, type BlockListDragSubjectV1, type BlockListInsertionV1 } from "./🖐️drag/🟦️.ts";
+import { BlockPalette, PALETTE_DRAG_MIME } from "./🗃️palette/🟦️.tsx";
 import { BlockPreview, blockListPreviewHeightV1 } from "./🖼️preview/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 //#region 🔖️BlockListHost
 //#region Types
-const PALETTE_DRAG_MIME = "application/x-semio-block-list-block-kind";
 const VIEWPORT_FALLBACK = 800;
 const OVERSCAN = 6;
 const UNSEEN_ROW_EXTENT = 64;
@@ -105,7 +104,7 @@ function TitleControl({ rowKey, api, label, children, describedBy }: { readonly 
       tabIndex={api.active ? 0 : -1}
       aria-pressed={api.selected}
       aria-describedby={describedBy ? `${describedBy} ${api.helpId}` : api.helpId}
-      className="min-w-0 flex-1 text-left"
+      className="min-w-0 flex-1 text-start"
       onClick={api.onPick}
       onDoubleClick={api.onRename}
       onFocus={api.onFocus}
@@ -151,8 +150,8 @@ function BlockCard({ block, kindName, api }: { readonly block: BlockListBlock; r
   const marked = block.required || (block.badges?.length ?? 0) > 0;
   return (
     <SharedBorderRow framed={false} className={cn("semio-block-card bg-transparent", api.selected && "bg-accent/10", api.surfaceDrag && "cursor-grab active:cursor-grabbing")} data-block-id={block.id} onContextMenu={onRowContextMenu(api)}>
-      <SharedBorderRowCell className="min-w-0 flex-1 flex-col items-stretch gap-1 p-single">
-        <div className="flex min-w-0 items-center gap-2">
+      <SharedBorderRowCell className="min-w-0 flex-1 flex-col items-stretch p-single">
+        <div data-bl-title="" className="flex min-w-0 items-center">
           <Grip api={api} />
           <TitleControl rowKey={`block:${block.id}`} api={api} label={api.title} describedBy={marked ? marksId : undefined}>
             <span className="block truncate text-xs font-medium">{api.title}</span>
@@ -160,10 +159,10 @@ function BlockCard({ block, kindName, api }: { readonly block: BlockListBlock; r
             <span aria-hidden="true" data-bl-kind="" className="block truncate text-xs text-muted-foreground">{kindName}</span>
           </TitleControl>
           {marked ? (
-            <span id={marksId} className="flex shrink-0 items-center gap-1 text-xs">
+            <span id={marksId} data-bl-marks="" className="flex min-w-0 max-w-[45%] flex-wrap items-center text-xs">
               {block.required ? <span data-bl-required="" title={String(requiredLabel)}><span aria-hidden="true" className="text-danger">*</span><span className="sr-only">{requiredLabel}</span></span> : null}
               {block.badges?.map((badge) => (
-                <span key={badge.id} data-bl-badge={badge.id} className="flex max-w-40 items-center gap-1 rounded-sm bg-muted px-1">
+                <span key={badge.id} data-bl-badge={badge.id} className="flex min-w-0 max-w-full items-center bg-muted px-1">
                   {badge.iconId ? <Icon icon={badge.iconId as IconName} size="small" /> : null}
                   <span className="truncate">{badge.label}</span>
                 </span>
@@ -182,7 +181,7 @@ function BlockCard({ block, kindName, api }: { readonly block: BlockListBlock; r
 function StepHeader({ step, api }: { readonly step: BlockListStep; readonly api: RowApi }) {
   return (
     <SharedBorderRow onContextMenu={onRowContextMenu(api)}>
-      <SharedBorderRowCell className="min-w-0 flex-1 gap-2 p-single">
+      <SharedBorderRowCell className="min-w-0 flex-1 p-single">
         <Grip api={api} />
         <TitleControl rowKey={`step:${step.id}`} api={api} label={api.title}>
           <span className="block truncate text-sm font-medium">{api.title}</span>
@@ -198,70 +197,6 @@ function EmptyStep({ stepId }: { readonly stepId: string }) {
   return <div className="p-single text-xs text-muted-foreground" data-shared-border-cell="" data-bl-row="empty" data-bl-step-id={stepId} data-bl-index={0} >{label}</div>;
 }
 //#endregion Row
-
-//#region Palette
-/** 🗃️ Consecutive entries of one group, kept in palette order. */
-function paletteRuns(palette: readonly BlockListPaletteEntry[]): readonly { readonly group: string | undefined; readonly entries: readonly BlockListPaletteEntry[] }[] {
-  const runs: { group: string | undefined; entries: BlockListPaletteEntry[] }[] = [];
-  for (const entry of palette) {
-    const run = runs[runs.length - 1];
-    if (run && run.group === entry.group) run.entries.push(entry);
-    else runs.push({ group: entry.group, entries: [entry] });
-  }
-  return runs;
-}
-
-function PaletteGroup({ name, children }: { readonly name: string; readonly children: React.ReactNode }) {
-  const headingId = useId();
-  return (
-    <div role="group" aria-labelledby={headingId} data-shared-border-cell="">
-      <div id={headingId} role="heading" aria-level={3} className="p-single text-2xs font-medium text-muted-foreground">{name}</div>
-      {children}
-    </div>
-  );
-}
-
-function PaletteEntryRow({ entry, targetStepId, onAdd }: { readonly entry: BlockListPaletteEntry; readonly targetStepId?: string; readonly onAdd: (stepId: string, kind: string) => void }) {
-  const surfaceDrag = useUiDriverDragSurface();
-  const { armed, arm } = useNativeDragArm();
-  const enabled = targetStepId !== undefined;
-  return (
-    <div
-      draggable={enabled && (surfaceDrag || armed)}
-      onDragStart={(event) => {
-        if (!enabled) {
-          event.preventDefault();
-          return;
-        }
-        event.dataTransfer.setData(PALETTE_DRAG_MIME, entry.blockKind);
-        event.dataTransfer.effectAllowed = "copy";
-      }}
-      data-shared-border-cell=""
-      className={cn("flex items-center gap-1 border-0 p-single text-xs", TOUCH_TARGET, enabled && surfaceDrag && "cursor-grab active:cursor-grabbing")}
-    >
-      {!surfaceDrag && enabled ? <DragHandle labelId="ui.tree.drag.transfer" iconKind="move" onPointerDown={arm} onClick={(event) => event.stopPropagation()} /> : null}
-      <button {...sharedBorderlessBoxProps}
-        type="button"
-        disabled={!enabled}
-        className="flex min-w-0 flex-1 items-center gap-1 text-left"
-        data-block-kind={entry.blockKind}
-        aria-label={entry.label}
-        onClick={() => {
-          if (targetStepId) onAdd(targetStepId, entry.blockKind);
-        }}
-        onKeyDown={(event) => {
-          if (!targetStepId || (event.key !== "Enter" && event.key !== " ")) return;
-          event.preventDefault();
-          onAdd(targetStepId, entry.blockKind);
-        }}
-      >
-        <Icon icon={entry.iconId as IconName} size="small" />
-        {entry.label}
-      </button>
-    </div>
-  );
-}
-//#endregion Palette
 
 //#region Announcer
 function AnnouncementText({ announcement }: { readonly announcement: Announcement }) {
@@ -543,7 +478,7 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   };
   const endRename = (row: Row, commit: boolean, refocus: boolean) => {
     const current = editingRef.current;
-    if (!current) return;
+    if (!current || current.key !== row.key) return;
     editingRef.current = null;
     setEditing(null);
     if (refocus) focusRow(current.key);
@@ -705,7 +640,7 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
     return true;
   };
   const onRowKeyDown = (row: Row, event: KeyboardEvent) => {
-    const intent = blockListKeyIntentV1(event);
+    const intent = blockListKeyIntentV1(event.nativeEvent);
     if (!intent) return;
     let handled = true;
     switch (intent) {
@@ -769,7 +704,7 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   /** ⌨️ Keeps the arrow keys working while the focused row has scrolled out of the delivered window. */
   const onListKeyDown = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget) return;
-    const intent = blockListKeyIntentV1(event);
+    const intent = blockListKeyIntentV1(event.nativeEvent);
     if (!intent || !moveFocus(intent, focusAt.current)) return;
     event.preventDefault();
     event.stopPropagation();
@@ -866,72 +801,71 @@ export function BlockListHost({ node, onAction, requestContextMenu }: ComponentS
   if (skippedFrom >= 0) list.push(spacer("gap:end", skippedFrom, total));
 
   return (
-    <SharedBorderRow className="semio-block-list-host h-full min-h-0 w-full" data-surface-id={node.surfaceId} onContextMenu={onContextMenu}>
-      <div
-        ref={scrollRef}
-        data-shared-border-cell=""
-        data-block-list-scroll=""
-        tabIndex={-1}
-        className="min-h-0 min-w-0 flex-1 overflow-auto [overflow-anchor:none]"
-        onKeyDown={onListKeyDown}
-        onFocus={() => (hasFocus.current = true)}
-        onBlur={(event) => {
-          if (event.relatedTarget !== null && !event.currentTarget.contains(event.relatedTarget as Node)) hasFocus.current = false;
-        }}
-        onScroll={(event) => scrollTo(event.currentTarget.scrollTop, event.currentTarget.clientHeight)}
-        onDragOver={(event) => {
-          if (!carriesKind(event)) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "copy";
-          setPaletteDrop(blockListInsertionAtV1(event.currentTarget, steps, paletteSubject, event.clientY));
-        }}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaletteDrop(undefined);
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          setPaletteDrop(undefined);
-          const kind = event.dataTransfer.getData(PALETTE_DRAG_MIME);
-          const drop = kind ? blockListInsertionAtV1(event.currentTarget, steps, paletteSubject, event.clientY) : undefined;
-          if (drop) addBlock(drop.stepId, kind, drop.index);
-        }}
-      >
-        <SharedBorderRow orientation="vertical" framed={false} className="relative min-w-0">
-          <SharedBorderRow>
-            <SharedBorderRowCell className="flex-1 text-sm font-medium">{stepsLabel}</SharedBorderRowCell>
-            <Button className={cn("shrink-0 px-2", TOUCH_TARGET)} icon="plus" text={addStepLabel} type="button" variant="outline" onClick={addStep} />
+    <div className="semio-block-list-viewport h-full min-h-0 min-w-0 w-full">
+      <SharedBorderRow className="semio-block-list-host h-full min-h-0 w-full" data-surface-id={node.surfaceId} onContextMenu={onContextMenu}>
+        <div
+          ref={scrollRef}
+          data-shared-border-cell=""
+          data-block-list-scroll=""
+          tabIndex={-1}
+          className="min-h-0 min-w-0 flex-1 overflow-auto [overflow-anchor:none]"
+          onKeyDown={onListKeyDown}
+          onFocus={() => (hasFocus.current = true)}
+          onBlur={(event) => {
+            if (event.relatedTarget !== null && !event.currentTarget.contains(event.relatedTarget as Node)) hasFocus.current = false;
+          }}
+          onScroll={(event) => scrollTo(event.currentTarget.scrollTop, event.currentTarget.clientHeight)}
+          onDragOver={(event) => {
+            if (!carriesKind(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setPaletteDrop(blockListInsertionAtV1(event.currentTarget, steps, paletteSubject, event.clientY));
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaletteDrop(undefined);
+          }}
+          onDrop={(event) => {
+            setPaletteDrop(undefined);
+            if (!carriesKind(event)) return;
+            event.preventDefault();
+            const kind = event.dataTransfer.getData(PALETTE_DRAG_MIME);
+            if (!palette.some(entry => entry.blockKind === kind)) return;
+            const drop = blockListInsertionAtV1(event.currentTarget, steps, paletteSubject, event.clientY);
+            if (drop) addBlock(drop.stepId, kind, drop.index);
+          }}
+        >
+          <SharedBorderRow orientation="vertical" framed={false} className="relative min-w-0">
+            <SharedBorderRow>
+              <SharedBorderRowCell className="flex-1 text-sm font-medium">{stepsLabel}</SharedBorderRowCell>
+              <Button className={cn("shrink-0 px-2", TOUCH_TARGET)} icon="plus" text={addStepLabel} type="button" variant="outline" onClick={addStep} />
+            </SharedBorderRow>
+            {steps.length === 0 ? (
+              <div data-bl-empty="" data-shared-border-cell="" className="flex flex-col items-stretch text-center text-sm text-muted-foreground">
+                <span data-shared-border-cell="" className="p-double">{emptyListLabel}</span>
+                <Button className={TOUCH_TARGET} icon="plus" text={addStepLabel} type="button" variant="outline" onClick={addStep} />
+              </div>
+            ) : (
+              <ul aria-label={String(stepsLabel)} className="m-0 list-none p-0" data-shared-border-cell="">{list}</ul>
+            )}
+            {insertionTop === undefined ? null : <div aria-hidden="true" data-bl-insertion="" className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary" style={{ top: insertionTop }} />}
           </SharedBorderRow>
-          {steps.length === 0 ? (
-            <div data-bl-empty="" data-shared-border-cell="" className="flex flex-col items-center gap-2 p-double text-sm text-muted-foreground">
-              <span>{emptyListLabel}</span>
-              <Button className={TOUCH_TARGET} icon="plus" text={addStepLabel} type="button" variant="outline" onClick={addStep} />
-            </div>
-          ) : (
-            <ul aria-label={String(stepsLabel)} className="m-0 list-none p-0" data-shared-border-cell="">{list}</ul>
-          )}
-          {insertionTop === undefined ? null : <div aria-hidden="true" data-bl-insertion="" className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary" style={{ top: insertionTop }} />}
-        </SharedBorderRow>
-      </div>
-      <SharedBorderRow orientation="vertical" framed={false} className="semio-palette shrink-0">
-        {paletteRuns(palette).map((run, index) => {
-          const entries = run.entries.map((entry) => <PaletteEntryRow key={entry.blockKind} entry={entry} targetStepId={blockListPaletteTargetStepIdV1(steps, primary ?? scene.selectedId)} onAdd={addBlock} />);
-          return run.group === undefined ? <React.Fragment key={index}>{entries}</React.Fragment> : <PaletteGroup key={index} name={run.group}>{entries}</PaletteGroup>;
-        })}
+        </div>
+        <BlockPalette palette={palette} targetStepId={blockListPaletteTargetStepIdV1(steps, primary ?? scene.selectedId)} onAdd={addBlock} />
+        <span id={helpId} className="sr-only">{helpLabel}</span>
+        <span role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-bl-announcement="">
+          {announcement ? <AnnouncementText key={announcement.sequence} announcement={announcement} /> : null}
+        </span>
+        <ContextMenuController
+          title={menuTitle}
+          open={menu != null}
+          position={menu ?? { x: 0, y: 0 }}
+          items={menu?.items ?? []}
+          onOpenChange={(open) => {
+            if (!open) setMenu(null);
+          }}
+        />
       </SharedBorderRow>
-      <span id={helpId} className="sr-only">{helpLabel}</span>
-      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-bl-announcement="">
-        {announcement ? <AnnouncementText key={announcement.sequence} announcement={announcement} /> : null}
-      </span>
-      <ContextMenuController
-        title={menuTitle}
-        open={menu != null}
-        position={menu ?? { x: 0, y: 0 }}
-        items={menu?.items ?? []}
-        onOpenChange={(open) => {
-          if (!open) setMenu(null);
-        }}
-      />
-    </SharedBorderRow>
+    </div>
   );
 }
 //#endregion Component

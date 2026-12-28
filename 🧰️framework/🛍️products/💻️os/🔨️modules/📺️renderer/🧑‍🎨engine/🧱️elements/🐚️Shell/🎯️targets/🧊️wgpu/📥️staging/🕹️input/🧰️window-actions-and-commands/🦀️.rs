@@ -9,7 +9,11 @@ use semio_ui_locale::LocalizedLabel;
 //#region ActionPanelAndUtilities
 /// 📇️ One shell control as a shortcut-catalogue row.
 pub fn shell_shortcut_row(control_id: &str, keys: &str) -> ShortcutRow {
-    let label = if control_id == "ui.shortcuts.open" { LocalizedLabel::native("Keyboard shortcuts", "Tastenkürzel") } else { LocalizedLabel::data(humanize_control_id(control_id)) };
+    let label = match control_id {
+        "ui.shortcuts.open" => LocalizedLabel::native("Keyboard shortcuts", "Tastenkürzel"),
+        "ui.paint.straightLine" => LocalizedLabel::native("Paint straight line", "Gerade Linie malen"),
+        _ => LocalizedLabel::data(humanize_control_id(control_id)),
+    };
     let yields = matches!(control_id, "ui.nav.back" | "ui.nav.forward" | "ui.nav.up" | "playground.navbar.roles.viewer");
     ShortcutRow { control_id: control_id.to_string(), label, keys: keys.to_string(), topic: ShortcutTopic::Application, scope: ShortcutScope::Shell, yields, contexts: Default::default() }
 }

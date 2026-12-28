@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "contribution",
+          "freshness",
+          "entries",
+          "foreign"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contribution": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ownerRoot",
+                  "viteConfig",
+                  "browserEntry"
+                ],
+                "properties": {
+                  "ownerRoot": {
+                    "type": "string"
+                  },
+                  "viteConfig": {
+                    "type": "string"
+                  },
+                  "browserEntry": {
+                    "type": "string"
+                  },
+                  "browserSessionFactories": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "module",
+                        "engine"
+                      ],
+                      "properties": {
+                        "module": {
+                          "type": "string"
+                        },
+                        "engine": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "freshness": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "foreign": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::xlsx_part_is_xml;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
-use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_bytes, xml_document_from_text, utf16::{utf16_signature, Utf16Decoder, Utf16Signature}};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use semio_s_artifact_stdio_zip::opc::{self, REL_TYPE_OFFICE_DOCUMENT};
 
@@ -23,9 +23,8 @@ pub fn decode_xlsx(data: &[u8]) -> Result<XlsxSnapshot, XlsxError> {
     let mut xml_parts = Vec::new();
     let mut binary_parts = Vec::new();
     for part in std::mem::take(&mut opc.parts) {
-        if xlsx_part_is_xml(&part.path, &part.content_type) {
-            let text = String::from_utf8(part.bytes).map_err(|_| XlsxError::Xml { part: part.path.clone(), detail: "not valid utf-8".into() })?;
-            let document = xml_document_from_text(&text).map_err(|detail| XlsxError::Xml { part: part.path.clone(), detail })?;
+        if xlsx_part_is_xml(&part.content_type) {
+            let document = xml_document_from_bytes(&part.bytes).map_err(|detail| XlsxError::Xml { part: part.path.clone(), detail })?;
             xml_parts.push(XlsxXmlPart { path: part.path, content_type: part.content_type, document });
         } else {
             binary_parts.push(part);
@@ -53,7 +52,14 @@ pub fn sniff_xlsx_subset(data: &[u8]) -> Option<&'static str> {
     let opc = opc::decode_opc(data).ok()?;
     let path = opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT).or_else(|| opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT_STRICT))?;
     let part = opc.parts.iter().find(|part| part.path.trim_start_matches('/') == path.trim_start_matches('/'))?;
-    let tag = std::str::from_utf8(root_start_tag(&part.bytes)).ok()?;
+    let transcoded;
+    let tag = match utf16_signature(&part.bytes[..part.bytes.len().min(4)], true) {
+        Utf16Signature::Utf16 { order, bom_bytes } => {
+            transcoded = utf16_root_start_tag(&part.bytes[bom_bytes..], order)?;
+            transcoded.as_str()
+        }
+        _ => std::str::from_utf8(root_start_tag(&part.bytes)).ok()?,
+    };
     let tag = tag.strip_suffix('>')?.trim_end();
     let document = xml_document_from_text(&format!("{}/>", tag.strip_suffix('/').unwrap_or(tag))).ok()?;
     let root = document.root?;
@@ -64,6 +70,31 @@ pub fn sniff_xlsx_subset(data: &[u8]) -> Option<&'static str> {
         (SML_NS, "workbook") => Some("transitional"),
         _ => None,
     }
+}
+
+fn utf16_root_start_tag(bytes: &[u8], order: semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::utf16::Utf16Order) -> Option<String> {
+    let mut decoder = Utf16Decoder::new(order);
+    let mut prefix = String::new();
+    for byte in bytes {
+        decoder.push(*byte).ok()?;
+        let Some(character) = decoder.pop() else { continue };
+        prefix.push(character);
+        if character != '>' { continue; }
+        let candidate = root_start_tag(prefix.as_bytes());
+        if candidate.is_empty() { prefix.clear(); continue; }
+        if candidate.starts_with(b"<?") || candidate.starts_with(b"<!") { continue; }
+        let mut quote = None;
+        for byte in candidate.iter().copied() {
+            match (quote, byte) {
+                (Some(open), value) if open == value => quote = None,
+                (Some(_), _) => {},
+                (None, b'\'' | b'"') => quote = Some(byte),
+                (None, b'>') => return String::from_utf8(candidate.to_vec()).ok(),
+                _ => {},
+            }
+        }
+    }
+    None
 }
 
 /// 🏷️ The whole start tag of the root element, wherever the declarations sit inside it: the prolog, comments and processing instructions before it are skipped and quoted attribute values may contain `>`. The root element's own namespace can only be declared there, so no fixed byte window is needed.

@@ -38,6 +38,7 @@ fn fill_missing_action((width, height): (usize, usize), metres: f64) -> UiAssemb
 /// 📊️ Renders the current document's grid, sample statistics and editable feature IDs.
 pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResult<BuiltNode> {
     let localize = |en, de| LocalizedLabel::native(en, de).resolve(view.terminology, view.locale).to_owned();
+    let decimal = |text: String| if view.locale == semio_ui_locale::Locale::De { text.replace('.', ",") } else { text };
     let item = |id, en, de, value| tree_item_desc(id, localize(en, de), Some(value));
     let label = |text: String| semio_ui_contract::Label::try_from(text).map_err(|_| semio_plugin::ui_assembly_error(BODY));
     let mut data = PanelTreeBuilder::new(BODY)?;
@@ -58,19 +59,19 @@ pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResu
             let minimum = f64::from(minimum) / 1000.0;
             let maximum = f64::from(maximum) / 1000.0;
             let mean = sum as f64 / (1000.0 * present as f64);
-            items.push(item("grid-range", "Elevation Range", "Höhenbereich", format!("{minimum}–{maximum} m")));
-            items.push(item("grid-mean", "Mean Elevation", "Mittlere Höhe", format!("{mean:.3} m")));
+            items.push(item("grid-range", "Elevation Range", "Höhenbereich", decimal(format!("{minimum}–{maximum} m"))));
+            items.push(item("grid-mean", "Mean Elevation", "Mittlere Höhe", decimal(format!("{mean:.3} m"))));
         }
         if absent > 0 {
             items.push(item("grid-missing-count", "Missing Samples", "Fehlende Rasterpunkte", absent.to_string()));
             if present > 0 {
                 let mean = (sum as f64 / present as f64).round() / 1000.0;
-                items.push(semio_plugin::tree_item_with_action("grid-fill-missing", localize("Fill Missing Samples", "Fehlende Rasterpunkte füllen"), Some(format!("{mean:.3} m")), fill_missing_action(dimensions, mean)?));
+                items.push(semio_plugin::tree_item_with_action("grid-fill-missing", localize("Fill Missing Samples", "Fehlende Rasterpunkte füllen"), Some(decimal(format!("{mean:.3} m"))), fill_missing_action(dimensions, mean)?));
             }
         }
         items.extend([
-            item("grid-longitude", "Longitude Range", "Längengradbereich", format!("{west:.6}° → {east:.6}°")),
-            item("grid-latitude", "Latitude Range", "Breitengradbereich", format!("{south:.6}° → {north:.6}°")),
+            item("grid-longitude", "Longitude Range", "Längengradbereich", decimal(format!("{west:.6}° → {east:.6}°"))),
+            item("grid-latitude", "Latitude Range", "Breitengradbereich", decimal(format!("{south:.6}° → {north:.6}°"))),
         ]);
         let items = ui_node_list(items)?;
         data = data.section("elevation", Some(label(localize("Elevation", "Höhe"))?), true, items)?;

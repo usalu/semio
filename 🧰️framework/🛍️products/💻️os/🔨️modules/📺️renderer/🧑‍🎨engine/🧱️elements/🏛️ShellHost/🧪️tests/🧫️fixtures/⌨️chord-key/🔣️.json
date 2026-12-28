@@ -1,5 +1,6 @@
 {
   "rows": [
+    { "layout": "de", "platform": "mac", "chord": "mod+=", "event": { "key": "+", "code": "BracketRight", "metaKey": true }, "unmodified": "+", "chordKey": "=", "matches": true },
     { "layout": "us", "platform": "mac", "chord": "mod+alt+a", "event": { "key": "å", "code": "KeyA", "metaKey": true, "altKey": true }, "unmodified": "a", "chordKey": "a", "matches": true },
     { "layout": "us", "platform": "mac", "chord": "mod+alt+]", "event": { "key": "‘", "code": "BracketRight", "metaKey": true, "altKey": true }, "unmodified": "]", "chordKey": "]", "matches": true },
     { "layout": "us", "platform": "mac", "chord": "mod+alt+[", "event": { "key": "“", "code": "BracketLeft", "metaKey": true, "altKey": true }, "unmodified": "[", "chordKey": "[", "matches": true },

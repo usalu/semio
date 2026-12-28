@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-kernel-laws"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Kernel laws of pixels, among them the flood laws compiled beside their sources"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-kernel-laws"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+default = ["whitebox-laws"]
+whitebox-laws = []
+
+[dev-dependencies]
+semio-framework-pixels = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -4,5 +4,6 @@
 
 pub use semio_framework_surface_node_graph as node_graph;
 pub use semio_framework_surface_paint as paint;
+pub use semio_framework_surface_paint_wasm_session as paint_session;
 pub use semio_framework_surface_terrain as terrain;
 pub use semio_framework_surface_tiled_map as tiled_map;

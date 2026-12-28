@@ -1,4 +1,5 @@
 /** 🖱️ Board2dHost context menu and drop: the context menu handler, the catalogue drop preview and drop handlers, the host registration, the pointer tracking and the tool-run trace lanes. */
+import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
 import { type CanvasPickTarget, CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
 import { suggestionSubmenuTarget } from "../../🎣️suggestion-submenu/🟦️.ts";
@@ -6,7 +7,6 @@ import { parseSelectionIds } from "../../🖋️InkCanvasHost/🧾️ink-model/�
 import { useToolRunTraceCursorEcho } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
 import { board2dToolRunTracePathForShape, board2dToolRunTraceShapes } from "../⏯️tool-run-trace/🟦️.tsx";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { publishLocalActiveToolV1 } from "../../👕️canvas-presence/🟦️.ts";
 import { board2dVitals, type BoardDropPayload, parseBoardCamera, parseBoardCatalogueDragPayload } from "../🔬️board-parsing/🟦️.ts";
 import { boardCatalogueDropHostContainsPoint, boardCatalogueDropPointOverRect, type BoardCatalogueDropRect, boardDropPreviewJson, boardScreenToWorld, registerBoardCatalogueDropHost } from "../📍️drop-and-camera/🟦️.ts";
 import { pushBoardDropPreview } from "../🔄️session-sync/🟦️.ts";
@@ -15,7 +15,7 @@ import type { BoardCore4 } from "../👆️board-pointer-and-keyboard/🟦️.ts
 // #region Board2dHost
 /** 🖱️ Builds the context menu and catalogue drop handlers and the tool-run trace lanes. */
 export function useBoardContextMenuAndDrop(core: BoardCore4) {
-  const { containerRef, dispatch, localSelectionJson, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback, windowInstanceId , presenceRuntimeKey } = core;
+  const { containerRef, dispatch, localSelectionJson, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback, windowInstanceId } = core;
 
   //#region ContextMenu
   const pendingContextMenu = useRef<symbol | null>(null);
@@ -23,7 +23,7 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
     if (!scene?.interactive) return undefined;
     const dismissPendingMenu = () => { pendingContextMenu.current = null; };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismissPendingMenu();
+      if (editorOwnsEscape(containerRef.current, event)) dismissPendingMenu();
     };
     window.addEventListener("pointerdown", dismissPendingMenu, true);
     window.addEventListener("keydown", onKeyDown, true);
@@ -224,10 +224,6 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
     };
   }, [clearCatalogueDropPreview, node.controllerId, placeCatalogueDrop, previewCatalogueDropAt]);
   //#endregion DropPreviewHandlers
-
-  useEffect(() => {
-    if (presenceRuntimeKey) publishLocalActiveToolV1(presenceRuntimeKey, scene?.activeUtility ?? null);
-  }, [scene?.activeUtility]);
 
   const toolRunTraceCamera = useMemo(() => parseBoardCamera(scene?.cameraJson ?? "") ?? { x: 0, y: 0, zoom: 1 }, [scene?.cameraJson]);
   const boardVitals = useMemo(() => board2dVitals(scene?.snapshotJson ?? ""), [scene?.snapshotJson]);

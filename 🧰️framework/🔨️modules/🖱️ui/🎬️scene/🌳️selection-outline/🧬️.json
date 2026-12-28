@@ -1,19 +1,154 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Canvas selection outline",
+  "title": "Scene selection outline",
+  "description": "The paged, accessible selection outline carried in a scene lane.",
   "type": "object",
-  "required": ["label", "hint", "domainId", "granularity", "total", "offset", "rows", "before", "after", "summary", "page"],
+  "required": [
+    "label",
+    "hint",
+    "domainId",
+    "granularity",
+    "total",
+    "offset",
+    "rows",
+    "before",
+    "after",
+    "summary",
+    "page"
+  ],
   "properties": {
-    "label": { "type": "string" }, "hint": { "type": "string" }, "domainId": { "type": "string" },
-    "granularity": { "type": "string" }, "total": { "type": "integer", "minimum": 0 }, "offset": { "type": "integer", "minimum": 0 },
-    "rows": { "type": "array", "items": { "type": "object", "required": ["id", "label", "selected"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "selected": { "type": "boolean" } } } },
-    "before": { "type": ["string", "null"] }, "after": { "type": ["string", "null"] }, "summary": { "type": "string" },
+    "label": {
+      "type": "string"
+    },
+    "hint": {
+      "type": "string"
+    },
+    "domainId": {
+      "type": "string"
+    },
+    "granularity": {
+      "type": "string"
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "selected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "selected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "after": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
     "page": {
-      "type": "object", "required": ["anchor", "step"],
-      "properties": { "anchor": { "type": "string" }, "step": { "type": "number" }, "earlier": { "type": "string", "minLength": 1 }, "later": { "type": "string", "minLength": 1 }, "action": { "type": "string", "minLength": 1 }, "domainId": { "type": "string" }, "granularity": { "type": "string" }, "keep": { "type": "array", "items": { "type": "string" } } },
+      "type": "object",
+      "required": [
+        "anchor",
+        "step"
+      ],
+      "properties": {
+        "anchor": {
+          "type": "string"
+        },
+        "step": {
+          "type": "number"
+        },
+        "earlier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "later": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domainId": {
+          "type": "string"
+        },
+        "granularity": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
       "oneOf": [
-        { "required": ["action"], "not": { "anyOf": [{ "required": ["domainId"] }, { "required": ["granularity"] }, { "required": ["keep"] }] } },
-        { "required": ["domainId", "granularity", "keep"], "not": { "required": ["action"] } }
+        {
+          "required": [
+            "action"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "domainId"
+                ]
+              },
+              {
+                "required": [
+                  "granularity"
+                ]
+              },
+              {
+                "required": [
+                  "keep"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "domainId",
+            "granularity",
+            "keep"
+          ],
+          "not": {
+            "required": [
+              "action"
+            ]
+          }
+        }
       ]
     }
   }

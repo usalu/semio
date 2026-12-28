@@ -1,0 +1,83 @@
+{
+ "plan": "🧾️edits/e4-import-and-export-size.json",
+ "owner": "OS shell: from preview-e4",
+ "after": [
+  "e4-storage-limit",
+  "e4-busy-sign"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || \"importSnapshot\", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);",
+   "replace": "    const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;\n    const before = await presentBytes();\n    const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || \"importSnapshot\", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);",
+   "replace": "    else if (before !== undefined && before === await presentBytes()) transfers.notifyDocumentTransfer(\"import-failed\", picked[0]!.name, \"error\");\n    else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "    for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer(\"import-command-limit\", file.name, \"error\");",
+   "replace": "    for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer(\"import-command-limit\", file.name, \"error\", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "import { encodePackValue } from \"@semio-tech/framework/packs\";",
+   "replace": "import { encodePackValue } from \"@semio-tech/framework/packs\";\nimport { encodeDocumentArchiveBytes } from \"@semio-tech/framework/wire-contracts\";"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "\n/** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */",
+   "replace": "\n/** 📐️ The largest exported file that can be picked again here: the bound of the paged import route (`MAXIMUM_BYTES`, 32 MiB). */\nexport const REOPENABLE_EXPORT_BYTES_V1 = 33_554_432;\n\n/** 📣️ What a person is told about an export too large to open again here; only for the two text formats a program imports. */\nexport const exportBeyondReopeningTextV1 = (filename: string, bytes: number, locale: string): string | null => {\n  if (bytes <= REOPENABLE_EXPORT_BYTES_V1 || !/\\.(svg|json)$/i.test(filename)) return null;\n  return locale.toLowerCase().startsWith(\"de\") ? \"Größer als 32 MiB und damit hier nicht wieder zu öffnen; andere Programme können sie lesen.\" : \"Larger than 32 MiB, so it cannot be opened again here; other programs can read it.\";\n};\n\n/** ✋️ Whether a download ended because whoever asked for it is gone: nothing was saved, and the person has to be told. */"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "  const { filename, mimeType, data, encoding } = effect.downloadMediaExport;\n  const encodingText = mediaExportEncodingText(encoding);",
+   "replace": "  const { filename, mimeType, data, encoding } = effect.downloadMediaExport;\n  let written = 0;\n  const counting = (sink: Awaited<ReturnType<typeof shellSegmentedDownloadSinkFactory>>) => ({ ...sink, write: async (chunk: Uint8Array) => { written += chunk.byteLength; await sink.write(chunk); } });\n  const encodingText = mediaExportEncodingText(encoding);"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "      } },\n      sinkFactory: async (name, type) => {\n        const sink = await shellSegmentedDownloadSinkFactory(name, type);\n        return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };\n      },\n    });\n  } else if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {",
+   "replace": "      } },\n      sinkFactory: async (name, type) => {\n        const sink = await shellSegmentedDownloadSinkFactory(name, type);\n        return { ...counting(sink), close: async () => { assertCurrent(); await sink.close(); } };\n      },\n    });\n  } else if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {"
+  },
+  {
+   "id": "1.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "      signal: segmentedDownloadAbortRef.current.signal,\n      sinkFactory: async (name, type) => {\n        const sink = await shellSegmentedDownloadSinkFactory(name, type);\n        return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };\n      },\n    });\n  } else {",
+   "replace": "      signal: segmentedDownloadAbortRef.current.signal,\n      sinkFactory: async (name, type) => {\n        const sink = await shellSegmentedDownloadSinkFactory(name, type);\n        return { ...counting(sink), close: async () => { assertCurrent(); await sink.close(); } };\n      },\n    });\n  } else {"
+  },
+  {
+   "id": "1.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "    downloadMediaExport(filename, mimeType, data, encodingText);\n  }",
+   "replace": "    downloadMediaExport(filename, mimeType, data, encodingText);\n    written = encodingText === \"base64\" ? Math.floor(data.length * 3 / 4) : new TextEncoder().encode(data).length;\n  }"
+  },
+  {
+   "id": "1.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts",
+   "find": "  }\n}",
+   "replace": "  }\n  return { filename, bytes: written };\n}"
+  },
+  {
+   "id": "1.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "import { applyDownloadMediaExportEffect, retiredDownloadV1, applyIconRenderExportEffect, applyVideoRenderExportEffect } from \"./📤️export-effects/🟦️.ts\";",
+   "replace": "import { applyDownloadMediaExportEffect, exportBeyondReopeningTextV1, retiredDownloadV1, applyIconRenderExportEffect, applyVideoRenderExportEffect } from \"./📤️export-effects/🟦️.ts\";"
+  },
+  {
+   "id": "1.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts",
+   "find": "            await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });",
+   "replace": "            const delivered = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner });\n            const tooLarge = exportBeyondReopeningTextV1(delivered.filename, delivered.bytes, uiLocaleRef.current);\n            if (tooLarge !== null) showTransientNoticeRef.current(tooLarge, \"warning\", \"document.export-not-reopenable\");"
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+  "case": "asymmetric-placed-tetrahedron",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "sourceId": "cad-export-revision-2",
+  "representationId": "representation-7",
+  "owner": {
+    "parentId": "block-document-3",
+    "slot": "representation-sources",
+    "childId": "representation-7-source"
+  },
+  "topology": {
+    "vertices": [
+      [
+        10,
+        20,
+        30
+      ],
+      [
+        14,
+        20,
+        30
+      ],
+      [
+        10,
+        22,
+        30
+      ],
+      [
+        10,
+        20,
+        33
+      ]
+    ],
+    "faces": [
+      {
+        "id": "floor",
+        "vertices": [
+          0,
+          2,
+          1
+        ]
+      },
+      {
+        "id": "side-y",
+        "vertices": [
+          0,
+          1,
+          3
+        ]
+      },
+      {
+        "id": "side-x",
+        "vertices": [
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "id": "slope",
+        "vertices": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "shellId": "outer",
+    "solidId": "body",
+    "coplanarVertices": [
+      [
+        10,
+        20,
+        30
+      ],
+      [
+        14,
+        20,
+        30
+      ],
+      [
+        10,
+        22,
+        30
+      ],
+      [
+        11,
+        21,
+        30
+      ]
+    ]
+  },
+  "expected": {
+    "previewVerticesMetresYUp": [
+      [
+        0.01,
+        0.03,
+        -0.02
+      ],
+      [
+        0.014,
+        0.03,
+        -0.02
+      ],
+      [
+        0.01,
+        0.03,
+        -0.022
+      ],
+      [
+        0.01,
+        0.033,
+        -0.02
+      ]
+    ],
+    "closedEdgeCount": 6,
+    "faceIds": [
+      "floor",
+      "side-y",
+      "side-x",
+      "slope"
+    ],
+    "volumeCubicMetres": 4e-09,
+    "invalidVariants": [
+      {
+        "id": "reversed-face",
+        "expected": "orientation-conflict"
+      },
+      {
+        "id": "missing-solid-face",
+        "expected": "open-shell"
+      },
+      {
+        "id": "different-representation-owner",
+        "expected": "wrong-owner"
+      },
+      {
+        "id": "tessellation-cancelled",
+        "expected": "no-publication"
+      },
+      {
+        "id": "coplanar-closed-graph",
+        "expected": "zero-volume"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "sourceId": "Block3D-🧱-source",
+  "maximumTurns": 4096,
+  "operation": 923,
+  "cases": [
+    {
+      "end": "ready"
+    },
+    {
+      "end": "cancel",
+      "turn": 4
+    },
+    {
+      "end": "foreignRevision",
+      "turn": 4
+    },
+    {
+      "end": "cancel",
+      "afterReady": true
+    },
+    {
+      "end": "foreignRevision",
+      "afterReady": true
+    }
+  ]
+}

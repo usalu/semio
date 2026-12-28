@@ -63,7 +63,16 @@ def deferred(row):
     texts=POLICY["deferred"]["texts"]
     return {"summary":texts["summary"],"severity":POLICY["deferred"]["severity"],"fingerprint":fingerprint(POLICY["category"],POLICY["area"],texts["summary"]),"detail":fill(texts["detail"]["en"],{"stage":row["stage"]})+" / "+fill(texts["detail"]["de"],{"stage":row["stage"]})}
 
+def degraded(row):
+    reported,filed={},[]
+    for step in row["steps"]:
+        due=not step["held"] and (step["stage"] not in reported or step["atMs"]>reported[step["stage"]])
+        if due:
+            reported[step["stage"]]=step["atMs"]
+        filed.append(due)
+    return filed
+
 fluxes=[flux(row) for row in VECTORS["flux"]]
 deferrals=[deferred(row) for row in VECTORS["deferred"]]
 persists=[persisting(row) for row in VECTORS["persistence"]]
-print(json.dumps({"summaries":rows,"causes":causes,"flux":fluxes,"deferred":deferrals,"persistence":persists}))
+print(json.dumps({"summaries":rows,"causes":causes,"flux":fluxes,"deferred":deferrals,"persistence":persists,"degraded":[degraded(row) for row in VECTORS["degraded"]]}))

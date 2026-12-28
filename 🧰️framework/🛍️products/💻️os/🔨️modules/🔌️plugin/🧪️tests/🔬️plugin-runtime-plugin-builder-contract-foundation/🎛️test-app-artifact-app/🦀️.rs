@@ -31,6 +31,9 @@ pub fn test_transient_preparation_factory() -> std::sync::Arc<dyn store::Artifac
         fn owned_mutation_batch_birth_bytes() -> Option<usize> { Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<TestMutation>()) }
         fn admit_owned_mutation_batch(values: &mut Option<Vec<TestMutation>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> { store::MemberStoreOwnedBatch::admit(values, grant) }
         const DIALECT: Dialect = TEST_APP_DIALECT;
+        fn command_ignores_document(verb: &str) -> bool {
+            verb == "fixtureViewSetting"
+        }
         fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
             test_restart_proofs::<RETAINED, TOOLS>()
         }

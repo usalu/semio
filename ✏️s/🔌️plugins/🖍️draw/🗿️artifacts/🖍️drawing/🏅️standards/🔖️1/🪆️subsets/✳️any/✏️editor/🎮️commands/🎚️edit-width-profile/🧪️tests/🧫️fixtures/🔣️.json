@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "first stop", "stops": [], "edit": { "kind": "add" }, "result": [[0.5, 1, 1]] },
+    { "name": "widest gap", "stops": [[0.2, 1, 1], [0.4, 3, 3]], "edit": { "kind": "add" }, "result": [[0.2, 1, 1], [0.4, 3, 3], [0.7, 3, 3]] },
+    { "name": "move", "stops": [[0.2, 1, 1]], "edit": { "kind": "move", "index": 0, "at": 0.6 }, "result": [[0.6, 1, 1]] },
+    { "name": "resize one side", "stops": [[0.2, 1, 1]], "edit": { "kind": "resize", "index": 0, "right": 4 }, "result": [[0.2, 1, 4]] },
+    { "name": "remove the only", "stops": [[0.2, 1, 1]], "edit": { "kind": "remove", "index": 0 }, "result": [] },
+    { "name": "reset", "stops": [[0.2, 1, 1], [0.4, 1, 1]], "edit": { "kind": "reset" }, "result": [] },
+    { "name": "no such stop", "stops": [], "edit": { "kind": "remove", "index": 0 }, "error": "drawing.stroke.width-stop-missing" }
+  ]
+}

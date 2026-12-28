@@ -1,0 +1,6 @@
+{
+  "image": { "width": 300, "height": 200, "pixels": "channel c of pixel p is (p * 7 + c * 61) mod 251" },
+  "file": { "byteSize": 150000, "bytes": "byte i is i mod 251" },
+  "dropAfterPuts": [0, 1, 3],
+  "slots": 2
+}

@@ -3,9 +3,9 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { transpileStageRequestV1 } from "../../🚀️commands/🟦️.ts";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { componentEmbed, componentNew } from "@bytecodealliance/jco";
 import cases from "./🧫️cases.json" with { type: "json" };
@@ -13,7 +13,7 @@ import { nativeTranspileArgsV1, nativeTranspileBinaryV1, nativeTranspilePublicat
 
 import { rewritePreview2ShimImports } from "../../🟦️.ts";
 
-const repoRoot = fileURLToPath(new URL("../../../../../../../../../", import.meta.url));
+const repoRoot = resolve(fileURLToPath(new URL("../../../../../../../../../", import.meta.url)));
 
 function tree(root: string, dir = root): Map<string, string> {
   const files = new Map<string, string>();
@@ -25,7 +25,7 @@ function tree(root: string, dir = root): Map<string, string> {
   return files;
 }
 
-const binary = existsSync(join(repoRoot, ".cache")) ? (() => { try { return nativeTranspileBinaryV1(repoRoot); } catch { return undefined; } })() : undefined;
+const binary = nativeTranspileRequiresBuildV1(repoRoot, "release") ? undefined : nativeTranspileBinaryV1(repoRoot);
 
 for (const row of cases.cases) {
   test.skipIf(binary === undefined)(`native transpile equals jco: ${row.name}`, async () => {

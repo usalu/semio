@@ -23,6 +23,9 @@ import { breathPatternAt, respirationState, respirationSubjects, routeShares } f
 import { type FlowOptions, type Sink, flowAt, flowDomainOf } from "./🌊️flow/🟦️.ts";
 import { queryKey } from "./🫁️respiration/🟦️.ts";
 import { obstaclesOf } from "./🌊️flow/🪨️obstacles/🟦️.ts";
+import { DEFAULT_TURBULENCE } from "./🎚️defaults/🟦️.ts";
+
+export { DEFAULT_TURBULENCE } from "./🎚️defaults/🟦️.ts";
 
 export { breathAt, breathPatternAt, exhaledAir, exhaledVolumeM3, respirationOffsets, respirationState, respirationSubjects, respiratoryHeat, routeShares, emitterOwner } from "./🫁️respiration/🟦️.ts";
 export { environmentAt } from "../🌡️thermal/🌤️environment/🟦️.ts";
@@ -50,9 +53,6 @@ export type TransportOptions = JobControl & {
   readonly evaluate?: (asset: Asset, query: EvaluationQuery) => EvaluatedState;
   readonly thermal?: (state: EvaluatedState, environment: Environment) => ThermalField;
 };
-
-/** 🌪️ The default turbulence: σ_u = max(0.1·wind, 0.03 m/s) with a 1 s Lagrangian time scale (illustrative). */
-export const DEFAULT_TURBULENCE: Turbulence = { intensity: 0.1, floorMS: 0.03, lagrangianTimeS: 1 };
 
 const TRACKS = new WeakMap<Asset, Map<string, Track>>();
 const IDS = new WeakMap<object, number>();

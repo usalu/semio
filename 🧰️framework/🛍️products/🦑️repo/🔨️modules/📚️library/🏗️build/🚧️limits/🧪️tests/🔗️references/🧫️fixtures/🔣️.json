@@ -1,0 +1,265 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a used crate the manifest does not declare",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::shared_name();\n}\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [
+    {
+     "code": "crate-undeclared",
+     "file": "a/src/lib.rs",
+     "item": "semio_b",
+     "line": 2
+    }
+   ],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": [
+     "E0433"
+    ]
+   }
+  },
+  {
+   "name": "a declared crate",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "use semio_b::shared_name;\npub fn use_it() { shared_name(); ::semio_b::shared_name(); }\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": []
+  },
+  {
+   "name": "two items of one name in one module",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub struct Twice;\npub fn twice_over() {}\npub struct Twice;\npub fn twice_over() {}\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [
+    {
+     "code": "name-duplicate",
+     "file": "a/src/lib.rs",
+     "item": "Twice",
+     "line": 3
+    },
+    {
+     "code": "name-duplicate",
+     "file": "a/src/lib.rs",
+     "item": "twice_over",
+     "line": 4
+    }
+   ],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": [
+     "E0428"
+    ]
+   }
+  },
+  {
+   "name": "twins behind cfg, in two modules and in two namespaces",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "#[cfg(unix)]\npub fn gated_name() {}\n#[cfg(not(unix))]\npub fn gated_name() {}\npub mod left {\n    pub fn same_name() {}\n}\npub mod right {\n    pub fn same_name() {}\n}\npub struct Both {}\n#[allow(non_upper_case_globals)]\npub const Held: u8 = 1;\npub struct Held {}\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": []
+   }
+  },
+  {
+   "name": "a called function no source declares",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "#[path = \"c.rs\"]\nmod c;\npub fn use_it() {\n    c::held_value();\n    missing_value();\n}\n",
+    "a/src/c.rs": "pub fn held_value() {}\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [
+    {
+     "code": "function-undefined",
+     "file": "a/src/lib.rs",
+     "item": "missing_value",
+     "line": 5
+    }
+   ],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": [
+     "E0425"
+    ]
+   }
+  },
+  {
+   "name": "names that are declared, imported, bound, methods or only quoted",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "mod inner {\n    pub fn from_inner() {}\n}\nuse inner::from_inner as renamed_call;\nuse inner::*;\nmacro_rules! make_one {\n    () => { never_called() };\n}\npub fn use_it(passed_in: fn()) {\n    let local_call = || {};\n    local_call();\n    passed_in();\n    renamed_call();\n    from_inner();\n    \"quoted_call()\".to_string().as_str().len();\n    // commented_call()\n}\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": []
+   }
+  },
+  {
+   "name": "a glob import of a workspace crate",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "use semio_b::*;\npub fn use_it() { shared_name(); }\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": []
+  },
+  {
+   "name": "a dependant still calls a function the changed crate dropped",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::dropped_name();\n}\n"
+   },
+   "changed": [
+    "b/src/lib.rs"
+   ],
+   "findings": [
+    {
+     "code": "function-removed",
+     "file": "a/src/lib.rs",
+     "item": "dropped_name",
+     "line": 2
+    }
+   ]
+  },
+  {
+   "name": "a removed file that held the function a dependant calls",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub mod held;\n",
+    "a/src/lib.rs": "pub fn use_it() {\n    semio_b::held_elsewhere();\n}\n"
+   },
+   "changed": [
+    "b/src/held.rs"
+   ],
+   "findings": [
+    {
+     "code": "function-removed",
+     "file": "a/src/lib.rs",
+     "item": "held_elsewhere",
+     "line": 2
+    }
+   ]
+  },
+  {
+   "name": "const generics and raw pointers declare no second item",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "pub struct Left<const N: usize>;\npub struct Right<const N: usize>;\npub fn read_it(one: *const u8, two: *const u8) -> (*const u8, *const u8) { (one, two) }\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": [],
+   "oracle": {
+    "entry": "a/src/lib.rs",
+    "errors": []
+   }
+  },
+  {
+   "name": "a function that reaches the crate through an alias of a dependency",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nsemio-b = { path=\"../b\" }\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "a/src/lib.rs": "mod kit {\n    pub use semio_b as inner;\n}\nuse kit::inner::*;\npub fn use_it() { shared_name(); }\n"
+   },
+   "changed": [
+    "a/src/lib.rs"
+   ],
+   "findings": []
+  },
+  {
+   "name": "a file mounted from a folder beside its crate",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+    "Cargo.lock": "version = 4\n[[package]]\nname = \"semio-a\"\nversion = \"0.1.0\"\n[[package]]\nname = \"semio-b\"\nversion = \"0.1.0\"\n",
+    "a/Cargo.toml": "[package]\nname=\"semio-a\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"../top.rs\"\n",
+    "b/Cargo.toml": "[package]\nname=\"semio-b\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    "b/src/lib.rs": "pub fn shared_name() {}\n",
+    "shared/mounted.rs": "pub fn use_it() {\n    semio_b::shared_name();\n}\n",
+    "top.rs": "#[path = \"shared/mounted.rs\"]\nmod mounted;\n"
+   },
+   "changed": [
+    "shared/mounted.rs"
+   ],
+   "findings": [
+    {
+     "code": "crate-undeclared",
+     "file": "shared/mounted.rs",
+     "item": "semio_b",
+     "line": 2
+    }
+   ]
+  }
+ ]
+}

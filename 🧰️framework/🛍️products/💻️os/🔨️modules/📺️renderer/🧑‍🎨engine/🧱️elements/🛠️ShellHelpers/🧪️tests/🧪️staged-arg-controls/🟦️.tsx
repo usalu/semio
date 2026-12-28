@@ -90,10 +90,10 @@ describe("🎛️ staged mutation-input controls", () => {
     const view = mount(quantity, 3);
     const field = view.getByRole("spinbutton");
     expect([computeAccessibleName(field), (field as HTMLInputElement).value]).toEqual(["Quantity", "3"]);
-    fireEvent.mouseDown(view.getByRole("button", { name: "Increase" }));
-    fireEvent.mouseUp(view.getByRole("button", { name: "Increase" }));
-    fireEvent.mouseDown(view.getByRole("button", { name: "Decrease" }));
-    fireEvent.mouseUp(view.getByRole("button", { name: "Decrease" }));
+    fireEvent.pointerDown(view.getByRole("button", { name: "Increase" }));
+    fireEvent.pointerUp(view.getByRole("button", { name: "Increase" }));
+    fireEvent.pointerDown(view.getByRole("button", { name: "Decrease" }));
+    fireEvent.pointerUp(view.getByRole("button", { name: "Decrease" }));
     expect(view.changes).toEqual([4, 3]);
     view.unmount();
     const disabled = mount(quantity, 3, {}, true);
@@ -106,6 +106,12 @@ describe("🎛️ staged mutation-input controls", () => {
     expect([computeAccessibleName(thumb), thumb.getAttribute("aria-valuetext")]).toEqual(["Angle", "90 °"]);
     expect(view.container.querySelectorAll('[data-slot="slider-tick"]').length).toBe(3);
     expect(view.container.textContent).toContain("90 °");
+    fireEvent.keyDown(view.container.querySelector('[data-slot="slider-value"]')!, { key: "F2" });
+    const exact = view.getByRole("spinbutton") as HTMLInputElement;
+    expect(exact.value).toBe("90");
+    fireEvent.change(exact, { target: { value: "180" } });
+    fireEvent.keyDown(exact, { key: "Enter" });
+    expect(view.changes).toEqual([3.1416]);
   });
 
   it("renders a segmented choice as a named radio group that stages the picked option and never presses the chosen one off", () => {
@@ -309,17 +315,24 @@ describe("🎛️ staged mutation-input controls", () => {
     const stroke: Def = { id: "stroke", label: "Stroke", schema: { kind: "vector", dims: 3, min: 0, max: 1 }, presentation: { kind: "color" }, required: true };
     expect([argControl(fill as Parameters<typeof argControl>[0]), argControl(stroke as Parameters<typeof argControl>[0])]).toEqual([{ kind: "color", alpha: true }, { kind: "color", alpha: false }]);
     const rgba = mount(fill, [1, 0, 0, 0.5]);
-    const picker = rgba.container.querySelector("input[type=color]") as HTMLInputElement;
-    expect([computeAccessibleName(picker), picker.value]).toEqual(["Fill", "#ff0000"]);
+    const picker = rgba.getByRole("button", { name: "Fill" });
+    const pick = (button: HTMLElement, hex: string) => {
+      fireEvent.click(button);
+      const dialog = document.querySelector('[data-colour-scroll]')!;
+      fireEvent.click(dialog.querySelector(`[data-colour-palette] [aria-label$="${hex}"]`)!);
+      fireEvent.keyDown(dialog, { key: "Escape" });
+    };
+    expect([computeAccessibleName(picker), picker.title]).toEqual(["Fill", "#ff0000"]);
     const hex = rgba.getByRole("textbox", { name: names.hex }) as HTMLInputElement;
     expect(hex.value).toBe("#ff000080");
     const opacity = rgba.getByRole("slider", { name: names.alpha });
     expect([opacity.getAttribute("aria-valuemin"), opacity.getAttribute("aria-valuemax"), opacity.getAttribute("aria-valuenow")]).toEqual(["0", "1", "0.5"]);
-    fireEvent.change(picker, { target: { value: "#0000ff" } });
+    pick(picker, "#0000ff");
     fireEvent.change(hex, { target: { value: "#00ff00" } });
     fireEvent.blur(hex);
     fireEvent.change(hex, { target: { value: " 00FF0040" } });
     fireEvent.keyDown(hex, { key: "Enter" });
+    fireEvent.blur(hex);
     fireEvent.change(hex, { target: { value: "#nope" } });
     fireEvent.blur(hex);
     fireEvent.keyDown(opacity, { key: "ArrowRight" });
@@ -328,7 +341,7 @@ describe("🎛️ staged mutation-input controls", () => {
     rgba.unmount();
     const rgb = mount(stroke, [0, 1, 0]);
     expect([rgb.container.querySelector("[role=slider]"), (rgb.getByRole("textbox", { name: names.hex }) as HTMLInputElement).value]).toEqual([null, "#00ff00"]);
-    fireEvent.change(rgb.container.querySelector("input[type=color]")!, { target: { value: "#ffffff" } });
+    pick(rgb.getByRole("button", { name: "Stroke" }), "#ffffff");
     expect(rgb.changes).toEqual([[1, 1, 1]]);
   });
 
@@ -417,8 +430,8 @@ describe("🎛️ panel and menu presentation", () => {
       syncShellLabelLocale(locale);
       return ["help", "view", "artifact", "document", "transfer", "history", "edit"].map(commandCategoryLabel);
     };
-    expect(names("en")).toEqual(["Help", "View", "Open with", "Document", "Import and export", "History", "Edit"]);
-    expect(names("de")).toEqual(["Hilfe", "Ansicht", "Öffnen mit", "Dokument", "Import und Export", "Verlauf", "Bearbeiten"]);
+    expect(names("en")).toEqual(["Help", "View", "Artifact", "Document", "Transfer", "History", "Edit"]);
+    expect(names("de")).toEqual(["Hilfe", "Ansicht", "Artefakt", "Dokument", "Übertragen", "Verlauf", "Bearbeiten"]);
   });
 
   it("writes a menu shortcut as the keys of this machine, not as its binding text", () => {
@@ -429,7 +442,7 @@ describe("🎛️ panel and menu presentation", () => {
 
   it("wraps a row of bordered controls that asks to wrap", () => {
     const record = { id: 1, key: "swatches", component: { type: "container", role: "none" }, layout: { kind: "stack", axis: "horizontal", wrap: true, gap: "none", padding: { all: "none" }, align: "stretch", justify: "start" }, style: {}, accessibility: {}, activity: "idle" } as never;
-    const view = render(createElement(UiContainerFrame, { record, id: "swatches", row: true }, createElement("button", null, "a")));
+    const view = render(createElement(UiContainerFrame, { record, id: "swatches", row: true, children: createElement("button", null, "a") }));
     const row = view.container.querySelector<HTMLElement>('[id="swatches"]')!;
     expect(row.style.flexWrap).toBe("wrap");
     expect(row.hasAttribute("data-shared-border-wrap")).toBe(true);

@@ -4,12 +4,9 @@
 
 use super::*;
 
-fn floating_panel_available_width(body: Rect, theme: &Theme) -> f32 {
-    (body.w - theme.panel_inset * 2.0).max(theme.panel_min_width)
-}
-
+/// 📏️ The stored drag size respects the theme minimum even while the host is collapsed.
 pub fn floating_panel_max_width(body: Rect, theme: &Theme) -> f32 {
-    theme.panel_max_width.min(floating_panel_available_width(body, theme)).max(theme.panel_min_width)
+    theme.panel_max_width.min(body.w).max(theme.panel_min_width)
 }
 
 /// 📑️ The window id behind a dock tab's LABEL target (`dock.tab.<path>.<windowId>`) — `None` for the

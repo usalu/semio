@@ -53,6 +53,10 @@ pub use semio_ui_wgpu_light::tree_drop::{tree_drop_position, TreeDrop, TREE_CATA
 mod introspection_queries;
 pub use introspection_queries::SceneResourceProbe;
 
+#[path = "table-reveal.rs"]
+mod table_reveal;
+pub use table_reveal::TableCellReveal;
+
 #[cfg(feature = "testkit")]
 #[path = "🧪️fixture/🦀️.rs"]
 pub mod testkit;

@@ -1,0 +1,45 @@
+{
+  "commands": [
+    {
+      "id": "command.save",
+      "label": "Save"
+    },
+    {
+      "id": "window-action.line",
+      "label": "Line…"
+    }
+  ],
+  "states": [
+    {
+      "active": false,
+      "entries": [
+        {
+          "id": "curve.line",
+          "label": "Line"
+        }
+      ],
+      "expectedSurface": null,
+      "expectedRows": [
+        "command.save"
+      ],
+      "submit": "none",
+      "repeat": true
+    },
+    {
+      "active": true,
+      "entries": [
+        {
+          "id": "option.radius",
+          "label": "Radius",
+          "shortcut": "r"
+        }
+      ],
+      "expectedSurface": "interaction",
+      "expectedRows": [
+        "option.radius"
+      ],
+      "submit": "engagementSubmit",
+      "repeat": true
+    }
+  ]
+}

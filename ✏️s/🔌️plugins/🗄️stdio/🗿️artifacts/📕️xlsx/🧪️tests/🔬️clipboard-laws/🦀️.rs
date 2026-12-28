@@ -16,7 +16,7 @@ fn xlsx_editor_descriptors_classify_array_creation_in_every_profile() {
         assert!(window.actions.iter().all(|action| action.id != "create-array-formula"));
         let command = definition.commands.iter().find(|command| command.id == "create-array-formula").unwrap();
         assert_eq!(command.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated);
-        assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["sheetName", "range", "value"]);
+        assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["sheetName", "range", "value", "locale"]);
         assert!(!command.in_palette);
     }
 }

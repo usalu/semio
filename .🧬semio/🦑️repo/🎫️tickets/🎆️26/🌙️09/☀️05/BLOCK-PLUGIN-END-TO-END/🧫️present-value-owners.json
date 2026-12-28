@@ -1,0 +1,42 @@
+[
+  {
+    "active": "guest",
+    "windowId": "board",
+    "owner": "primary"
+  },
+  {
+    "active": "guest",
+    "windowId": "other::world",
+    "owner": "other"
+  },
+  {
+    "active": "guest",
+    "windowId": "guest::nested::world",
+    "owner": "nested"
+  },
+  {
+    "active": "guest",
+    "windowId": "closed::world",
+    "owner": null
+  },
+  {
+    "active": "missing",
+    "windowId": null,
+    "owner": null
+  },
+  {
+    "active": "guest",
+    "windowId": null,
+    "owner": "guest"
+  },
+  {
+    "active": null,
+    "windowId": null,
+    "owner": "primary"
+  },
+  {
+    "active": "guest",
+    "windowId": "unavailable::board",
+    "owner": null
+  }
+]

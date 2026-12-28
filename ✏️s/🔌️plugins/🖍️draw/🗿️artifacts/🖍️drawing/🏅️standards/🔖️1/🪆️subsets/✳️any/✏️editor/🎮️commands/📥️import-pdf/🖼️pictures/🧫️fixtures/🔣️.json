@@ -1,0 +1,65 @@
+{
+ "seed": "pdf-seed",
+ "files": [
+  [
+   {
+    "key": "pdf-0.image.0",
+    "width": 2,
+    "height": 1,
+    "mediaType": "image/png",
+    "source": {
+     "kind": "inline",
+     "hash": "c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC"
+    }
+   },
+   {
+    "key": "pdf-0.image.1",
+    "width": 2,
+    "height": 1,
+    "mediaType": "image/png",
+    "source": {
+     "kind": "inline",
+     "hash": "c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC"
+    }
+   },
+   {
+    "key": "pdf-0.image.2",
+    "width": 2,
+    "height": 1,
+    "mediaType": "image/png",
+    "source": {
+     "kind": "inline",
+     "hash": "5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEElEQVR42mNgYPj/nwFIAAAL/QL+qUNORgAAAABJRU5ErkJggg=="
+    }
+   }
+  ],
+  [
+   {
+    "key": "pdf-1.image.0",
+    "width": 2,
+    "height": 1,
+    "mediaType": "image/png",
+    "source": {
+     "kind": "inline",
+     "hash": "c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR42mP4z8AARAz/AQ37Av6qOfhgAAAAAElFTkSuQmCC"
+    }
+   }
+  ]
+ ],
+ "expect": {
+  "assets": [
+   "image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed",
+   "image-asset-5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5-pdf-seed"
+  ],
+  "keys": {
+   "pdf-0.image.0": "image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed",
+   "pdf-0.image.1": "image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed",
+   "pdf-0.image.2": "image-asset-5272c766c9f05bb92e7530fb1967bba041341984b672b3339d0a196d0a5a95e5-pdf-seed",
+   "pdf-1.image.0": "image-asset-c95144754a8514e647625cfd8bec7d07fef025977b39162571ee0e6f332ac332-pdf-seed"
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "plan": "input-beside-commit-owner-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Owner-level law; compiles only together with input-beside-commit (it names hover_is_superseded). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️gesture-operation-owner/🦀️.rs",
+   "find": "/// 🎰️ A turn whose retained grant is spent cannot retire the cancelled predecessor",
+   "replace": "/// 🖱️ Law: a hover of an older revision beside a newer session is superseded; the same move while the session owns a press is not, so a drag never loses a point.\n#[test]\nfn drawing_gesture_only_a_hover_of_an_older_revision_is_superseded() {\n    let mut caller = original_caller();\n    let mut owner = DrawingInstanceOperationOwner::new();\n    let live = key(7, 1);\n    assert!(caller.turn(grant(32, DRAWING_GESTURE_RETAINED_BYTES), |cx| Ok(owner.admit_live(live, \"shapeRect\", \"law\", cx))).unwrap().expect(\"the session is admitted\"));\n    let newer = SceneIdentity { instance: 1, base: 9, generation: 5, revision: [5; 32] };\n    let older = SceneIdentity { instance: 1, base: 8, generation: 4, revision: [4; 32] };\n    owner.active = Some((live, newer));\n    let moved = DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });\n    assert!(owner.hover_is_superseded(&moved, older), \"a hover of the older revision has nothing left to say\");\n    assert!(!owner.hover_is_superseded(&moved, newer), \"a hover of the current revision is answered\");\n    owner.operations.get_mut(live).and_then(|held| held.session.as_mut()).expect(\"the live session\").press(canvas_pointer_down::DrawingPointer { utility: \"shapeRect\".into(), world: [10.0, 10.0], shift: false, alt: false, ctrl: false, meta: false }).expect(\"a shape press\");\n    assert!(!owner.hover_is_superseded(&moved, older), \"a move of a drag in flight is never dropped\");\n    owner.operations.cancel(live);\n    drain(&mut owner.operations);\n    caller.retire_exact();\n}\n\n/// 🎰️ A turn whose retained grant is spent cannot retire the cancelled predecessor"
+  }
+ ]
+}

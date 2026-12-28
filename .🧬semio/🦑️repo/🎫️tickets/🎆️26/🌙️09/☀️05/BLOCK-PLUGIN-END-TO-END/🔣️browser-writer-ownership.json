@@ -1,0 +1,22 @@
+[
+  {
+    "secondEpoch": 7,
+    "secondAttaches": false,
+    "currentOwner": 1,
+    "releases": [
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "secondEpoch": 8,
+    "secondAttaches": true,
+    "currentOwner": 2,
+    "releases": [
+      0,
+      0,
+      1
+    ]
+  }
+]

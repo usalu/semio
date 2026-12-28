@@ -396,13 +396,15 @@ fn a_focused_world_window_does_not_retire_its_hidden_sibling() {
     assert!(!shell.surfaces.world3d_states.contains_key("perspective-host"), "🪟️ a real dock close retires the scene owner");
     assert!(!shell.windows.world_projection_template.contains_key("pane-perspective"));
     assert!(!shell.windows.window_icon_overrides.contains_key("pane-perspective"));
+    let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::wide(ui_contract::UI_WORKER_RETIREMENT_POLICY, 1);
     for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
         if shell.surfaces.retired_world3d_states.is_empty() {
             break;
         }
-        shell.surfaces.advance_world3d_retirement_step();
+        caller.turn_funded(1 << 20, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
     }
     assert!(shell.surfaces.retired_world3d_states.is_empty(), "🪟️ the retired scene owner reaches terminal empty under maintenance before the shell drops");
+    caller.finish();
 }
 //#endregion 🎯️HitTargetLaw
 
@@ -764,7 +766,7 @@ fn the_navbar_example_picker_sizes_to_its_label() {
     let theme = Theme::light();
     let mut atlas = FontAtlas::builtin();
     let picker = |label| {
-        let row = semio_renderer_wgpu_shell_docs::ShellExampleRow { control_id: "demo".into(), label, selected: true };
+        let row = semio_renderer_wgpu_shell_docs::ShellExampleRow { icon_id: "file".into(), control_id: "demo".into(), label, selected: true };
         semio_renderer_wgpu_shell_view_chrome::shell_example_control(&[row], false, false).expect("example picker")
     };
     let short = picker("Demo".into());

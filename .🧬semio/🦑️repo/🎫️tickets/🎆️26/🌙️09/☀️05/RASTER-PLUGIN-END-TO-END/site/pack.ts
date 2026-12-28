@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { limits, limitsPage, visitorNotes } from "./limits.ts";
+import { assertPublishableSiteV1 } from "./release/optimization.ts";
 import { gzipSync } from "node:zlib";
 
 const PART_BYTES = 20 * 1024 * 1024;
@@ -22,6 +23,7 @@ function files(root: string): string[] {
 }
 
 const urlPath = (root: string, path: string): string => "/" + relative(root, path).split(sep).map(encodeURIComponent).join("/");
+assertPublishableSiteV1(source, false);
 cpSync(source, output, { recursive: true });
 
 const split: { path: string; type: string; bytes: number; sha256: string; parts: { path: string; bytes: number }[] }[] = [];

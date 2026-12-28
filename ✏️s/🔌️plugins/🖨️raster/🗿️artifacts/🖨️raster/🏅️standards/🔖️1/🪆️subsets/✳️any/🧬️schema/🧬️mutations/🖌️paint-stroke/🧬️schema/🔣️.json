@@ -122,9 +122,19 @@
         "size",
         "hardness",
         "opacity",
-        "color"
+        "color",
+        "pressureSize",
+        "pressureOpacity"
       ],
       "properties": {
+        "pressureSize": {
+          "type": "boolean",
+          "x-semio-ui": { "widget": "toggle", "role": "value", "label": { "en": "Pressure sets size", "de": "Druck steuert Größe" }, "order": 60 }
+        },
+        "pressureOpacity": {
+          "type": "boolean",
+          "x-semio-ui": { "widget": "toggle", "role": "value", "label": { "en": "Pressure sets opacity", "de": "Druck steuert Deckkraft" }, "order": 70 }
+        },
         "size": {
           "type": "number",
           "minimum": 0.1,
@@ -245,9 +255,16 @@
         "additionalProperties": false,
         "required": [
           "x",
-          "y"
+          "y",
+          "pressure"
         ],
         "properties": {
+          "pressure": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Pressure", "de": "Druck" }, "step": 1, "precision": 0, "order": 30 }
+          },
           "x": {
             "type": "number",
             "x-semio-ui": {

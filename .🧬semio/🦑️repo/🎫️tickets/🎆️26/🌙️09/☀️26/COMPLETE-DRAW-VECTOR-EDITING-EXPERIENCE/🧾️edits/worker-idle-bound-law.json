@@ -1,0 +1,18 @@
+{
+ "plan": "worker-idle-bound-law",
+ "owner": "a063",
+ "after": [
+  "load-with-live-operations-law"
+ ],
+ "complete": true,
+ "note": "Third build. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "/// 🧾️ Reopens the genesis Pack with a nonempty SPR.",
+   "replace": "/// ⛔️ Law: a job that never progresses is ended after its bounded idle turns with a fault page, a writing command changes nothing, and the next command commits.\n#[semio_framework_async_macros::async_test]\nasync fn a_job_that_never_progresses_is_ended_and_the_next_command_commits() {\n    let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;\n    let meta = artifact_laws::meta(\"local\");\n    let add = || DrawingCommand::AddLayer(add_layer::AddLayer { kind: \"shape:rect\".into() });\n    let mut app = drawing_app().await;\n    let mut identity = artifact_laws::fixture_identity();\n    let layers = app.snapshot_ref().layers.len();\n    semio_framework_job::arm_fault_injections(\"worker-stall:addLayer\");\n    artifact_laws::dispatch_original_fixture_command(&mut app.0, &add(), &meta, policy, &mut identity, app.1.cx()).await.expect(\"stalled command\");\n    let (receipt, turns) = artifact_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx(), 400_000).await.unwrap_or_else(|failure| panic!(\"the stalled command never ended: {failure:?} {}\", PluginApp::typed_operation_diagnostic(&app.0)));\n    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Fault), \"{:?}\", receipt.lanes);\n    assert!(turns >= 1 << 16, \"ended after {turns} turns, below its bound\");\n    assert_eq!(app.snapshot_ref().layers.len(), layers, \"the ended command wrote nothing\");\n    semio_framework_job::arm_fault_injections(\"\");\n    artifact_laws::dispatch_original_fixture_command(&mut app.0, &add(), &meta, policy, &mut identity, app.1.cx()).await.expect(\"next command\");\n    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.expect(\"next settlement\");\n    assert_eq!(app.snapshot_ref().layers.len(), layers + 1);\n    artifact_laws::close_registered_fixture_app(&mut app.0, policy, app.1.cx()).expect(\"close\");\n    assert!(app.close_terminal_is_empty());\n}\n\n/// 🧾️ Reopens the genesis Pack with a nonempty SPR."
+  }
+ ]
+}

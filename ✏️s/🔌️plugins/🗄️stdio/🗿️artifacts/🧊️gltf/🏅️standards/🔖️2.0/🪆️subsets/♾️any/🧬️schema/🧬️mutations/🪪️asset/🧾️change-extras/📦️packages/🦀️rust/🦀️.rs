@@ -26,10 +26,6 @@ pub mod standards {
                         pub mod change_document_extension_data;
                         #[path = "../../../../📃️document/📝️change-extras/🦀️.rs"]
                         pub mod change_document_extra_data;
-                        #[path = "../../../../💎️material/🌫️change-alpha/🦀️.rs"]
-                        pub mod change_material_alpha_mode;
-                        #[path = "../../../../💎️material/🪞️change-sides/🦀️.rs"]
-                        pub mod change_material_double_sided;
                         #[path = "../../../../🕸️mesh/🧩️change-extensions/🦀️.rs"]
                         pub mod change_mesh_extension_data;
                         #[path = "../../../../🕸️mesh/📝️change-extras/🦀️.rs"]
@@ -58,8 +54,6 @@ pub mod standards {
                         pub mod change_scene_extension_data;
                         #[path = "../../../../🎬️scene/📝️change-extras/🦀️.rs"]
                         pub mod change_scene_extra_data;
-                        #[path = "../../../../🎬️scene/🏷️rename/🦀️.rs"]
-                        pub mod change_scene_name;
                         #[path = "../../../../🎞️animation/🌱️create/🦀️.rs"]
                         pub mod create_animation;
                         #[path = "../../../../💿️buffer/🌱️create/🦀️.rs"]

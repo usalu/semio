@@ -3,6 +3,7 @@ import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import focusCases from "./focus.json";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../🟦️.tsx";
 // #endregion 🔌️Adapters
 
@@ -59,6 +60,31 @@ function AdversarialTabs({ group }: { readonly group: string }) {
 
 // #region 📑️TabsMatrix
 describe("Tabs", () => {
+  it.each(focusCases)("keeps a keyboard entry point when $name", ({ selected, before, after, disabled, focus, expected }) => {
+    const changes = vi.fn();
+    const strip = (ids: string[], blocked: string[]) => (
+      <Tabs value={selected} activationMode="manual" onValueChange={changes}>
+        <TabsList>{ids.map(id => <TabsTrigger key={id} value={id} disabled={blocked.includes(id)}>{id}</TabsTrigger>)}</TabsList>
+      </Tabs>
+    );
+    const view = render(strip(before, []));
+    if (focus) fireEvent.focus(view.getByRole("tab", { name: focus }));
+    view.rerender(strip(after, disabled));
+    const stops = view.getAllByRole("tab").filter(tab => tab.tabIndex === 0);
+    expect(stops.map(tab => tab.textContent)).toEqual(expected);
+    expect(changes).not.toHaveBeenCalled();
+  });
+
+  it("restores keyboard access when an independently rendered trigger becomes disabled", async () => {
+    function Switchable() {
+      const [disabled, setDisabled] = React.useState(false);
+      return <TabsTrigger value="alpha" disabled={disabled} onClick={() => setDisabled(true)}>Alpha</TabsTrigger>;
+    }
+    const view = render(<Tabs value="alpha"><TabsList><Switchable /><TabsTrigger value="beta">Beta</TabsTrigger></TabsList></Tabs>);
+    fireEvent.click(view.getByRole("tab", { name: "Alpha" }));
+    await vi.waitFor(() => expect(view.getByRole("tab", { name: "Beta" }).tabIndex).toBe(0));
+  });
+
   it("owns uncontrolled selection, associations, visibility, state, and distinct group IDs", () => {
     const changes = vi.fn();
     const { getAllByRole, getByRole } = render(

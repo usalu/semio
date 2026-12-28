@@ -57,6 +57,7 @@ type RasterLayerPixel {
   visible: Boolean!
   locked: Boolean!
   clipping: Boolean!
+  alphaLocked: Boolean
   opacity: Float!
   blendMode: RasterBlendMode!
   transform: RasterTransform!
@@ -65,6 +66,7 @@ type RasterLayerPixel {
   height: Int
   imageKey: String
   content: RasterLayerContent
+  style: LayerStyle
 }
 
 type RasterLayerGroup {
@@ -79,6 +81,7 @@ type RasterLayerGroup {
   transform: RasterTransform!
   mask: RasterLayerMask
   children: [RasterLayerNode!]!
+  style: LayerStyle
 }
 
 type RasterLayerAdjustment {

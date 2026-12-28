@@ -4,7 +4,8 @@ import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Ajv2020 from "ajv/dist/2020";
 import { actionSemanticsForKind } from "@semio-tech/framework";
-import { Tree } from "@semio-tech/ui-react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider, Tree } from "@semio-tech/ui-react";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import {
   buildCommandCategoryTree,
@@ -28,7 +29,8 @@ for (const locale of fixture.locales as ("en" | "de")[]) {
     const onExecute = vi.fn();
     const entries = commands.filter(entry => entry.definition.category === "layout");
     const tree = buildCommandCategoryTree(entries, null, {}, onExecute, vi.fn(), vi.fn(), vi.fn());
-    const mounted = render(<Tree sections={tree.sections} />);
+    const scope = createShellScope({ shellId: "commands", initialLocale: locale, storage: createMemoryStoragePort() });
+    const mounted = render(<ShellScopeProvider scope={scope}><Tree sections={tree.sections} /></ShellScopeProvider>);
     expect(mounted.container.querySelectorAll(`[role="${fixture.rowRole}"]`)).toHaveLength(entries.length);
     for (const entry of entries) {
       fireEvent.click(mounted.getByText(entry.definition.label, { exact: true }));
@@ -42,7 +44,9 @@ for (const locale of fixture.locales as ("en" | "de")[]) {
     const entries = commands.filter(entry => entry.definition.category === "appearance");
     const tree = (expanded: string | null, staged = {}) => buildCommandCategoryTree(entries, expanded, staged, onExecute, onToggle, onStage, onReset);
     const initial = tree(null);
-    const mounted = render(<Tree sections={initial.sections} />);
+    const scope = createShellScope({ shellId: "commands", initialLocale: locale, storage: createMemoryStoragePort() });
+    const panel = (model: ReturnType<typeof tree>) => <ShellScopeProvider scope={scope}><Tree sections={model.sections} /></ShellScopeProvider>;
+    const mounted = render(panel(initial));
     const entry = entries.find(entry => commandAddressKey(entry.address) === fixture.expandKey)!;
     fireEvent.click(mounted.getByText(`${entry.definition.label}…`, { exact: true }));
     expect(onToggle).toHaveBeenLastCalledWith(fixture.expandKey);
@@ -51,7 +55,7 @@ for (const locale of fixture.locales as ("en" | "de")[]) {
     expect(expanded.sections.map(section => section.id)).toEqual(["command.category.appearance.form", "command.category.list"]);
     expect(expanded.sections[0].actions?.map(action => action.id?.split("-").at(-1))).toEqual(fixture.formActions);
     expect(expanded.sections[0].actions?.[0].disabled).toBe(true);
-    mounted.rerender(<Tree sections={expanded.sections} />);
+    mounted.rerender(panel(expanded));
     expect(mounted.container.querySelector(`[id="${expanded.sections[0].items?.[0]?.id}.disclosureLabel"]`)?.textContent).toBe(entry.definition.args[0].label);
     const header = () => mounted.container.querySelector(`[id="${expanded.sections[0].id}"]`)!;
     expect(header().getAttribute("aria-expanded")).toBe(String(fixture.formDefaultOpen));
@@ -67,7 +71,7 @@ for (const locale of fixture.locales as ("en" | "de")[]) {
     const execute = ready.sections[0].actions![0], reset = ready.sections[0].actions![1];
     if (execute.kind === "checkbox" || reset.kind === "checkbox") throw new Error("Command form requires button actions");
     expect(execute.disabled).toBe(false);
-    mounted.rerender(<Tree sections={ready.sections} />);
+    mounted.rerender(panel(ready));
     fireEvent.click(mounted.container.querySelector(`[id="${execute.id}"]`)!);
     expect(onExecute).toHaveBeenLastCalledWith(entry, fixture.staged);
     expect(header().getAttribute("aria-expanded")).toBe("true");

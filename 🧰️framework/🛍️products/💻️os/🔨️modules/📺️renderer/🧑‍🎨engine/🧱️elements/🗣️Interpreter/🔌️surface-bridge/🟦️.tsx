@@ -29,6 +29,7 @@ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx"
 import { ShellFaultBoundary } from "../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { resolveComponentSceneHost } from "../🗺️element-host-registry/🟦️.ts";
 import { interpLabel, type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
+import { sceneInputOrigin } from "../🙋️person-choice/🟦️.ts";
 import { VirtualFileSystemHost } from "../🗄️virtual-file-system/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
@@ -177,8 +178,8 @@ function surfacePropsToComponentSceneNode(record: UiNodeRecord, props: SurfacePr
 type SurfaceSceneAssembler = (spine: Record<string, unknown>) => Record<string, unknown>;
 
 /** 🖱️ The `onAction` a scene host receives: the shell's funnel with every dispatch stamped `origin: "gesture"`
- * (`🎯️input-ledger` `InputOriginV1`) — a canvas/world/map/board host only ever forwards pointer and camera
- * streams, whose refusals must be logged, never toasted. Memoised per underlying callback so a host's own
+ * (`🎯️input-ledger` `InputOriginV1`) — the pointer and camera streams of a canvas/world/map/board host, whose
+ * refusals must be logged, never toasted — or `user` for what the person chose ({@link ../🙋️person-choice/🟦️.ts | person choice}). Memoised per underlying callback so a host's own
  * `useCallback([onAction])` chains (Canvas2dHost rebuilds its canvas session on `dispatch` identity) stay
  * stable across renders. A stamp the host already set (a tutorial replay through a host) wins. */
 const gestureOnActionByFunnel = new WeakMap<ComponentSceneHostProps["onAction"], ComponentSceneHostProps["onAction"]>();
@@ -187,7 +188,7 @@ function gestureOnActionFor(onAction: ComponentSceneHostProps["onAction"]): Comp
   if (wrapped === undefined) {
     wrapped = (action, lifecycle) => {
       const given = (action as { readonly provenance?: Record<string, unknown> }).provenance;
-      const stamped = { ...action, provenance: { windowId: null, causedBy: null, ...given, origin: given?.origin ?? "gesture" } };
+      const stamped = { ...action, provenance: { windowId: null, causedBy: null, ...given, origin: given?.origin ?? sceneInputOrigin() } };
       return onAction(stamped as ActionDescriptor, lifecycle);
     };
     gestureOnActionByFunnel.set(onAction, wrapped);

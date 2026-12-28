@@ -30,6 +30,7 @@ import { sceneHostPort } from "@semio-tech/ui/elements/Ports";
 // #endregion 🔌️PortWiring
 
 // #region 🐚️ShellScope
+export { shellOwnsInputV1 } from "@semio-tech/ui/elements/ShellScope";
 
 // #endregion 🖼️ReferenceMedia
 

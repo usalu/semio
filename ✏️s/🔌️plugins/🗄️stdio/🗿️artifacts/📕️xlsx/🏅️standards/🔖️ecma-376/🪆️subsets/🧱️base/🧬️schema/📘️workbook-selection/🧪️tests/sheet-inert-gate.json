@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "numeric",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><v>3</v></c></row></sheetData></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "ordinary",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><f>1+1</f><v>2</v></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "shared",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><f t=\"shared\" si=\"0\"/></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "array",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><f t=\"array\" ref=\"A1:B1\">1</f></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "data-table",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><f t=\"dataTable\" ref=\"A1:B2\"/></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "foreign-formula",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><x:f xmlns:x=\"urn:x\">1</x:f></c></row></sheetData></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "nested-formula",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><ext xmlns:x=\"urn:x\"><f>1</f></ext></c></row></sheetData></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "table",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><tableParts count=\"1\"><tablePart/></tableParts></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "empty-table-wrapper",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><tableParts count=\"0\"/></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "foreign-table",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData/><x:tableParts xmlns:x=\"urn:x\"/></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "strict",
+      "xml": "<worksheet xmlns=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><sheetData><row><c><f>1</f></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "strict-empty",
+      "xml": "<worksheet xmlns=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><sheetData/></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "prefixed-formula",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:m=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><m:f>1</m:f></c></row></sheetData></worksheet>",
+      "eligible": false
+    },
+    {
+      "name": "shadowed-formula",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row><c><f xmlns=\"urn:x\">1</f></c></row></sheetData></worksheet>",
+      "eligible": true
+    },
+    {
+      "name": "later-formula",
+      "xml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"2\"><c r=\"B2\"><f>2</f></c></row></sheetData></worksheet>",
+      "eligible": false
+    }
+  ]
+}

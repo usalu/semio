@@ -4,12 +4,12 @@ import { fileDropPortV1 } from "../../../../../../../../../../../../../../🧰�
 import drop from "../🧫️fixtures/🛬️file-drop.json";
 
 const dropApp = {
-  commands: drop.ports.map((port) => ({ id: port.command, args: [{ id: "fileDrop", schema: { options: port.accept.map((value) => ({ value })) } }, { id: "fileDropBytes", schema: { max: port.maximumBytes } }, { id: "fileDropText", schema: {} }] })),
+  commands: drop.ports.map((port) => ({ id: port.command, args: [{ id: "fileDrop", schema: { options: port.accept.map((value) => ({ value })) } }, { id: "fileDropBytes", schema: { max: port.maximumBytes } }] })),
 } as unknown as Parameters<typeof fileDropPortV1>[0];
 
 test("each dropped file goes to the command that imports its format", () => {
   for (const file of drop.files) {
     const port = drop.ports.find((entry) => entry.command === file.command);
-    expect(fileDropPortV1(dropApp, { name: file.name, type: "" })).toEqual(port && { action: port.command, accept: port.accept, maximumBytes: port.maximumBytes, readAs: "text" });
+    expect(fileDropPortV1(dropApp, { name: file.name, type: "" })).toEqual(port && { action: port.command, accept: port.accept, maximumBytes: port.maximumBytes, readAs: port.readAs });
   }
 });

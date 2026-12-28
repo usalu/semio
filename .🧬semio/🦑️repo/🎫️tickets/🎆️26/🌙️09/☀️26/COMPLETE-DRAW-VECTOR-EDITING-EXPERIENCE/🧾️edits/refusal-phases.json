@@ -1,0 +1,142 @@
+{
+ "plan": "🧱️plan-refusal-not-trap.md",
+ "owner": "main session",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs",
+   "find": "#[path = \"🔚️turn-finish/🦀️.rs\"]\n",
+   "replace": "#[path = \"🫧️containment/🦀️.rs\"]\nmod containment;\nuse containment::*;\n\n#[path = \"🔚️turn-finish/🦀️.rs\"]\n",
+   "note": "mount"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let mut effects: Vec<Effect> = Vec::new();\n",
+   "replace": "    let mut effects: Vec<Effect> = Vec::new();\n    let refusal_instance = focus.or_else(|| command_page.as_ref().map(|(cursor, _)| cursor.instance)).unwrap_or_else(|| first_live_instance(runtime));\n    admit_turn_refusals(events.is_some() || command_page.is_some());\n",
+   "note": "who hears of a refusal"
+  },
+  {
+   "id": "2.15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    drive_spawned_jobs(runtime, SpawnedJobShare::Step, &mut dirty, &mut effects, identity, cx).await?;\n",
+   "replace": "    let handed_back = drive_spawned_jobs(runtime, SpawnedJobShare::Step, &mut dirty, &mut effects, identity, cx).await;\n    contain_turn_phase(handed_back, refusal_instance, &mut effects)?;\n",
+   "note": "a refused spawned job"
+  },
+  {
+   "id": "2.16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    drive_spawned_jobs(runtime, job_share, &mut dirty, &mut effects, identity, cx).await?;\n",
+   "replace": "    let handed_back = drive_spawned_jobs(runtime, job_share, &mut dirty, &mut effects, identity, cx).await;\n    contain_turn_phase(handed_back, refusal_instance, &mut effects)?;\n"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await?;\n",
+   "replace": "    let dispatched = dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await;\n    contain_turn_phase(dispatched, refusal_instance, &mut effects)?;\n",
+   "note": "a refused intent"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let extension_retirement_work = drive_extension_turn(runtime, &mut effects, cx).await?;\n",
+   "replace": "    let extension = drive_extension_turn(runtime, &mut effects, cx).await;\n    let extension_retirement_work = contain_turn_phase(extension, refusal_instance, &mut effects)?.unwrap_or(false);\n"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "&& semio_plugin_runtime_ops::ops_raw_media::drive_natural_source_format(runtime, &close_instances, cx).await?;",
+   "replace": "&& contain_turn_phase(semio_plugin_runtime_ops::ops_raw_media::drive_natural_source_format(runtime, &close_instances, cx).await, refusal_instance, &mut effects)?.unwrap_or(false);",
+   "note": "a refused file import"
+  },
+  {
+   "id": "2.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "&& semio_plugin_runtime_ops::ops_raw_media::drive_raw_media_format(runtime, &close_instances, media_priority, identity, cx).await?;",
+   "replace": "&& contain_turn_phase(semio_plugin_runtime_ops::ops_raw_media::drive_raw_media_format(runtime, &close_instances, media_priority, identity, cx).await, refusal_instance, &mut effects)?.unwrap_or(false);",
+   "note": "a refused file import"
+  },
+  {
+   "id": "2.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let (mut continuation, mut typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;\n",
+   "replace": "    let continued = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await;\n    let (mut continuation, mut typed_operation_scan) = contain_turn_phase(continued, refusal_instance, &mut effects)?.unwrap_or_else(|| (None, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationScan { runnable: false, contended: false }));\n",
+   "note": "a refused command or export page"
+  },
+  {
+   "id": "2.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "        (continuation, typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;\n",
+   "replace": "        let continued = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await;\n        (continuation, typed_operation_scan) = contain_turn_phase(continued, refusal_instance, &mut effects)?.unwrap_or_else(|| (None, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationScan { runnable: false, contended: false }));\n"
+  },
+  {
+   "id": "2.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let result_page_work=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx)?;\n",
+   "replace": "    let result_pages = semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx);\n    let result_page_work = contain_turn_phase(result_pages, refusal_instance, &mut effects)?.unwrap_or(false);\n"
+  },
+  {
+   "id": "2.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let displaced_surface_work=semio_plugin_runtime_ops::ops_surface_render::plugin_drive_displaced_surfaces(runtime,cx)?;\n",
+   "replace": "    let displaced = semio_plugin_runtime_ops::ops_surface_render::plugin_drive_displaced_surfaces(runtime,cx);\n    let displaced_surface_work = contain_turn_phase(displaced, refusal_instance, &mut effects)?.unwrap_or(false);\n"
+  },
+  {
+   "id": "2.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    render_dirty_surfaces(runtime, dirty, now_ms, &mut effects, cx).await?;\n",
+   "replace": "    let rendered = render_dirty_surfaces(runtime, dirty, now_ms, &mut effects, cx).await;\n    contain_turn_phase(rendered, refusal_instance, &mut effects)?;\n",
+   "note": "a refused panel build"
+  },
+  {
+   "id": "2.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let pending_effects_runnable = semio_plugin_runtime_ops::ops_typed_operations::plugin_drive_pending_effects(runtime, &mut |instance, effect| push_admitted_effect(&mut effects, instance, effect), document_ingress_pending, cx)?;\n",
+   "replace": "    let pending = semio_plugin_runtime_ops::ops_typed_operations::plugin_drive_pending_effects(runtime, &mut |instance, effect| push_admitted_effect(&mut effects, instance, effect), document_ingress_pending, cx);\n    let pending_effects_runnable = contain_turn_phase(pending, refusal_instance, &mut effects)?.unwrap_or(false);\n"
+  },
+  {
+   "id": "2.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    let reconcile_work = drive_turn_reconcile(&mut effects, cx)?;\n",
+   "replace": "    let reconciled = drive_turn_reconcile(&mut effects, cx);\n    let reconcile_work = contain_turn_phase(reconciled, refusal_instance, &mut effects)?.unwrap_or(false);\n",
+   "note": "a refused panel patch"
+  },
+  {
+   "id": "2.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "    effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);\n",
+   "replace": "    let drained = semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime);\n    if let Some(backbones) = contain_turn_phase(drained, refusal_instance, &mut effects)? { effects.extend(backbones) }\n"
+  },
+  {
+   "id": "2.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "find": "else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };",
+   "replace": "else {\n        let page = fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget));\n        contain_turn_phase(page, refusal_instance, &mut effects)?.unwrap_or_default()\n    };"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-phases/module.rs",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-phases/law.rs",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🧪️tests/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-phases/law.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🧪️tests/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-phases/fixture.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🧫️fixtures/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/refusal-phases/schema.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🧬️schema/🔣️.json"
+  }
+ ],
+ "open": []
+}

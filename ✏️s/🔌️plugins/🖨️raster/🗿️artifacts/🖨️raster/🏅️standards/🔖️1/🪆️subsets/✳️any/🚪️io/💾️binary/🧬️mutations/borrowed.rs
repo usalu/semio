@@ -63,7 +63,7 @@ fn image<'a>(value: &'a semio_s_artifact_stdio_semio_image::schema::snapshot::Se
 impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for RasterBorrowedMutation {
     fn projection_view(&self, path: &[usize]) -> Result<FieldProjectionView<'_>, ValueError> {
         (|| match (&self.0, path) {
-            (RasterMutation::PaintStroke(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])),
+            (RasterMutation::PaintStroke(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])),
             (RasterMutation::PaintStroke(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::PaintStroke(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
             (RasterMutation::PaintStroke(value), [2]) => Ok(FieldProjectionView::Text(&value.tool)),
@@ -77,8 +77,20 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::PaintStroke(value), [9, rest @ ..]) => selection(&value.selection, rest),
             (RasterMutation::PaintStroke(value), [10]) => Ok(value.split.as_ref().map_or(FieldProjectionView::Absent, |split| FieldProjectionView::Text(&split.original))),
             (RasterMutation::PaintStroke(value), [11]) => Ok(value.split.as_ref().filter(|split| split.opens).map_or(FieldProjectionView::Absent, |split| FieldProjectionView::Bool(split.opens))),
+            (RasterMutation::PaintStroke(value), [12]) => Ok(if value.points.iter().any(|point| point.pressure != 255) { FieldProjectionView::List(value.points.len()) } else { FieldProjectionView::Absent }),
+            (RasterMutation::PaintStroke(value), [12, row]) => Ok(FieldProjectionView::Int(i64::from(value.points.get(*row).ok_or_else(projection_path_error)?.pressure))),
+            (RasterMutation::PaintStroke(value), [13]) => Ok(if value.brush.pressure_size { FieldProjectionView::Bool(true) } else { FieldProjectionView::Absent }),
+            (RasterMutation::PaintStroke(value), [14]) => Ok(if value.brush.pressure_opacity { FieldProjectionView::Bool(true) } else { FieldProjectionView::Absent }),
             (RasterMutation::FillRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
             (RasterMutation::WritePixelRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7])),
+            (RasterMutation::EraseSimilar(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
+            (RasterMutation::EraseSimilar(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
+            (RasterMutation::EraseSimilar(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
+            (RasterMutation::EraseSimilar(value), [2]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.x))),
+            (RasterMutation::EraseSimilar(value), [3]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.y))),
+            (RasterMutation::EraseSimilar(value), [4]) => Ok(FieldProjectionView::UInt(u64::from(value.tolerance))),
+            (RasterMutation::EraseSimilar(value), [5]) => Ok(FieldProjectionView::Bool(value.contiguous)),
+            (RasterMutation::EraseSimilar(value), [6, rest @ ..]) => selection(&value.selection, rest),
             (RasterMutation::FillRegion(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::FillRegion(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
             (RasterMutation::FillRegion(value), [2]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.x))),
@@ -145,6 +157,12 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::ChangeLayerClipping(_), []) | (RasterMutation::ChangeCanvas(_), []) | (RasterMutation::ChangeGuides(_), []) => Ok(FieldProjectionView::Record(&[0, 1])),
             (RasterMutation::ChangeLayerClipping(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::ChangeLayerClipping(value), [1]) => Ok(FieldProjectionView::Bool(value.clipping)),
+            (RasterMutation::ChangeLayerAlphaLocked(_), []) => Ok(FieldProjectionView::Record(&[0, 1])),
+            (RasterMutation::ChangeLayerAlphaLocked(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
+            (RasterMutation::ChangeLayerAlphaLocked(value), [1]) => Ok(FieldProjectionView::Bool(value.alpha_locked)),
+            (RasterMutation::ChangeLayerStyle(_), []) => Ok(FieldProjectionView::Record(&[0, 1])),
+            (RasterMutation::ChangeLayerStyle(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
+            (RasterMutation::ChangeLayerStyle(value), [1, rest @ ..]) => optional_block(&value.style, rest),
             (RasterMutation::ChangeLayerContent(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4])),
             (RasterMutation::ChangeLayerContent(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
             (RasterMutation::ChangeLayerContent(value), [1]) => Ok(value.expected_image_key.as_deref().map_or(FieldProjectionView::Absent, FieldProjectionView::Text)),
@@ -209,6 +227,7 @@ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Rast
             (RasterMutation::ChangeLayerMask(value), [2, 0, rest @ ..]) => DslField::projection_key(value.mask.as_ref().ok_or_else(projection_path_error)?, rest, index),
             (RasterMutation::ChangeLayerPixels(value), [2, 0, rest @ ..]) => DslField::projection_key(&value.content, rest, index),
             (RasterMutation::ChangeLayerPixels(value), [3, 0, rest @ ..]) => DslField::projection_key(value.transform.as_ref().ok_or_else(projection_path_error)?, rest, index),
+            (RasterMutation::ChangeLayerStyle(value), [1, 0, rest @ ..]) => DslField::projection_key(value.style.as_ref().ok_or_else(projection_path_error)?, rest, index),
             (RasterMutation::ChangeLayerContent(value), [2, 0]) if index == 0 => Ok(value.content.as_ref().ok_or_else(projection_path_error)?.projected_variant_identity().0),
             (RasterMutation::ChangeLayerContent(value), [2, 0, 0, rest @ ..]) => value.content.as_ref().ok_or_else(projection_path_error)?.projected_variant_key(rest, index),
             (RasterMutation::ChangeLayerContent(value), [3, 0, rest @ ..]) => DslField::projection_key(&value.pixels, rest, index),
@@ -236,6 +255,7 @@ pub fn projected_source(mutation: &RasterMutation) -> Option<ArtifactPreparedOpe
         RasterMutation::ChangeLayerLocked(_) => "change-layer-locked",
         RasterMutation::ChangeLayerClipping(_) => "change-layer-clipping",
         RasterMutation::ChangeLayerContent(_) => "change-layer-content",
+        RasterMutation::ChangeLayerStyle(_) => "change-layer-style",
         RasterMutation::ChangeCanvas(_) => "change-canvas",
         RasterMutation::ChangeGuides(_) => "change-guides",
         RasterMutation::ResizeLayer(_) => "resize-layer",
@@ -248,11 +268,13 @@ pub fn projected_source(mutation: &RasterMutation) -> Option<ArtifactPreparedOpe
         RasterMutation::TransformImage(_) => "transform-image",
         RasterMutation::PaintStroke(_) => "paint-stroke",
         RasterMutation::FillRegion(_) => "fill-region",
+        RasterMutation::EraseSimilar(_) => "erase-similar",
         RasterMutation::ApplyFilter(_) => "apply-filter",
         RasterMutation::FillSelection(_) => "fill-selection",
         RasterMutation::WritePixelRegion(_) => "write-pixel-region",
         RasterMutation::GradientFill(_) => "gradient-fill",
         RasterMutation::RetouchStroke(_) => "retouch-stroke",
+        RasterMutation::ChangeLayerAlphaLocked(_) => "change-layer-alpha-locked",
     };
     let variants = <RasterMutationDsl as BorrowedDslVariants>::VARIANTS;
     let ordinal = variants.iter().position(|(name, _)| *name == keyword)?;
@@ -345,8 +367,8 @@ mod tests {
             RasterMutation::FillRegion(FillRegion { layer_id: "a".into(), target: "pixels".into(), seed: RasterSeed { x: 3, y: 2 }, tolerance: 40, color: vec![0.0, 1.0, 0.0, 1.0], selection: None }),
             RasterMutation::ApplyFilter(ApplyFilter { layer_id: "a".into(), filter: "blur".into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(1.0), selection: None }),
             RasterMutation::FillSelection(FillSelection { layer_id: "a".into(), target: "pixels".into(), color: vec![0.0, 0.5, 1.0, 1.0], selection: None }),
-            RasterMutation::PaintStroke(PaintStroke { layer_id: "a".into(), target: "pixels".into(), tool: "brush".into(), brush: RasterBrush { size: 3.0, hardness: 0.5, opacity: 1.0, color: vec![0.0, 0.5, 1.0, 1.0] }, points: vec![RasterStrokePoint { x: 1.0, y: 2.0 }, RasterStrokePoint { x: 3.0, y: 4.0 }], selection: None, split: None }),
-            RasterMutation::PaintStroke(PaintStroke { layer_id: "a".into(), target: "mask".into(), tool: "eraser".into(), brush: RasterBrush { size: 3.0, hardness: 0.5, opacity: 1.0, color: vec![0.0, 0.5, 1.0, 1.0] }, points: vec![RasterStrokePoint { x: -1.5, y: 2.015625 }, RasterStrokePoint { x: 600.0, y: -4.0 }, RasterStrokePoint { x: 0.0, y: 0.0 }], selection: None, split: Some(semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokeSplit { original: "stroke-original-e".into(), opens: true }) }),
+            RasterMutation::PaintStroke(PaintStroke { layer_id: "a".into(), target: "pixels".into(), tool: "brush".into(), brush: RasterBrush { pressure_size: false, pressure_opacity: false, size: 3.0, hardness: 0.5, opacity: 1.0, color: vec![0.0, 0.5, 1.0, 1.0] }, points: vec![RasterStrokePoint { pressure: 255, x: 1.0, y: 2.0 }, RasterStrokePoint { pressure: 255, x: 3.0, y: 4.0 }], selection: None, split: None }),
+            RasterMutation::PaintStroke(PaintStroke { layer_id: "a".into(), target: "mask".into(), tool: "eraser".into(), brush: RasterBrush { pressure_size: false, pressure_opacity: false, size: 3.0, hardness: 0.5, opacity: 1.0, color: vec![0.0, 0.5, 1.0, 1.0] }, points: vec![RasterStrokePoint { pressure: 255, x: -1.5, y: 2.015625 }, RasterStrokePoint { pressure: 255, x: 600.0, y: -4.0 }, RasterStrokePoint { pressure: 255, x: 0.0, y: 0.0 }], selection: None, split: Some(semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterStrokeSplit { original: "stroke-original-e".into(), opens: true }) }),
             RasterMutation::WritePixelRegion(WritePixelRegion { layer_id: "a".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![1, 2, 3, 4], runs: Vec::new() }),
         ];
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
@@ -414,7 +436,7 @@ mod tests {
     fn create_layer_projection_matches_authored_binary() {
         use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterTransform, retire_raster_value_cold};
         use semio_s_artifact_raster_raster_mutations_layers::create_layer::CreateLayer;
-        let mutation = RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Pixel { id: "a".into(), name: "Layer".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(3), image_key: None, content: None }) });
+        let mutation = RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(RasterLayerNode::Pixel { id: "a".into(), name: "Layer".into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(3), image_key: None, content: None, style: None }) });
         let expected = mutation.encode_op().unwrap();
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
         let mut cursor = ArtifactPreparedOperationCursor::default();

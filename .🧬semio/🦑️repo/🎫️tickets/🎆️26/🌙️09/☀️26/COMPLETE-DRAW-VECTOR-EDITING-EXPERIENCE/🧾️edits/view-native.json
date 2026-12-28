@@ -1,0 +1,13 @@
+{
+ "plan": "🔭️plan-view-native.md",
+ "owner": "Draw: colour, export, view",
+ "after": ["view-features"],
+ "complete": false,
+ "edits": [],
+ "moves": [],
+ "open": [
+  "Pixel preview (web and native) is not written: see 🔭️plan-view-native.md section 1.",
+  "Native navigator paint and hit test (🔄️canvas2d-host, ⌨️scene-input, 🖌️canvas2d) is not written: section 2.",
+  "Native presentation key capture (⌨️scene-input, 🎯️context-target, shell keyboard) is not written: section 3."
+ ]
+}

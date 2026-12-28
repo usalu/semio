@@ -164,6 +164,41 @@ impl ExecutionTargetModuleStore {
         Ok(())
     }
 
+    /// 📦️ Stages exact component and descriptor bytes in bounded, cancellable steps.
+    pub async fn admit_exact_files(&self, cancel: &semio_framework_async::CancelToken, component_sha256: &str, component: &[u8], descriptor_sha256: &str, descriptor: &[u8], mut progress: impl FnMut(ExactFileProgress)) -> Result<ExecutionTargetModuleFiles, DirectoryClientError> {
+        if !content_address_valid(component_sha256) || !content_address_valid(descriptor_sha256)
+            || component.is_empty() || component.len() as u64 > super::super::schema::DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES
+            || descriptor.is_empty() || descriptor.len() as u64 > super::super::schema::DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES {
+            return Err(DirectoryClientError::Decode("native artifact address or length is invalid".into()));
+        }
+        let total = (component.len() + descriptor.len()) as u64;
+        let mut completed = 0;
+        for (bytes, expected) in [(component, component_sha256), (descriptor, descriptor_sha256)] {
+            let mut hash = semio_framework_hash::Sha256::new();
+            for chunk in bytes.chunks(EXACT_FILE_CHUNK_BYTES) {
+                if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+                hash.update(chunk);
+                completed += chunk.len() as u64;
+                progress(ExactFileProgress::Verifying { completed, total });
+                semio_framework_async::yield_once().await;
+            }
+            if hex_exact(&hash.finalize()) != expected { return Err(DirectoryClientError::Decode("native artifact digest differs".into())); }
+        }
+        if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+        let files = ExecutionTargetModuleFiles { component: self.component_path(component_sha256), descriptor: self.descriptor_path(descriptor_sha256) };
+        let component_held = exact_file_holds(&files.component, component_sha256, component.len() as u64, cancel, &mut progress).await?;
+        let descriptor_held = exact_file_holds(&files.descriptor, descriptor_sha256, descriptor.len() as u64, cancel, &mut progress).await?;
+        let write_total = (if component_held { 0 } else { component.len() } + if descriptor_held { 0 } else { descriptor.len() }) as u64;
+        let mut written = 0;
+        let component_stage = if component_held { None } else { Some(exact_stage(&files.component, component, cancel, &mut written, write_total, &mut progress).await?) };
+        let descriptor_stage = if descriptor_held { None } else { Some(exact_stage(&files.descriptor, descriptor, cancel, &mut written, write_total, &mut progress).await?) };
+        if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+        if let Some(stage) = descriptor_stage { publish_exact_stage(stage, &files.descriptor, descriptor_sha256, descriptor.len() as u64, cancel, &mut progress).await?; }
+        if let Some(stage) = component_stage { publish_exact_stage(stage, &files.component, component_sha256, component.len() as u64, cancel, &mut progress).await?; }
+        self.evict_components(&files.component);
+        Ok(files)
+    }
+
     /// 🧹️ Removes the least recently used components other than `keep` until the rest fit the capacity, and every staged
     /// write an interrupted process left behind for longer than [`EXECUTION_TARGET_STORE_STAGE_ABANDONED_SECS`].
     fn evict_components(&self, keep: &std::path::Path) {
@@ -265,3 +300,82 @@ impl<T: DirectoryTransport> DirectoryClient<T> {
 fn content_address_valid(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
+
+/// 📈️ Progress of cancellable exact-file verification and staging.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExactFileProgress {
+    Verifying { completed: u64, total: u64 },
+    CheckingCache { completed: u64, total: u64 },
+    Writing { completed: u64, total: u64 },
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+const EXACT_FILE_CHUNK_BYTES: usize = 64 * 1024;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn hex_exact(bytes: &[u8; 32]) -> String { bytes.iter().map(|byte| format!("{byte:02x}")).collect() }
+
+#[cfg(not(target_arch = "wasm32"))]
+struct ExactStage { path: std::path::PathBuf, file: Option<std::fs::File> }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for ExactStage {
+    fn drop(&mut self) { drop(self.file.take()); let _ = std::fs::remove_file(&self.path); }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn exact_file_holds(path: &std::path::Path, expected: &str, length: u64, cancel: &semio_framework_async::CancelToken, progress: &mut impl FnMut(ExactFileProgress)) -> Result<bool, DirectoryClientError> {
+    use std::io::Read;
+    if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+    let Ok(mut file) = std::fs::File::open(path) else { return Ok(false) };
+    if file.metadata().map_or(true, |metadata| metadata.len() != length) { return Ok(false); }
+    let mut hash = semio_framework_hash::Sha256::new();
+    let mut buffer = vec![0; EXACT_FILE_CHUNK_BYTES];
+    let mut completed = 0u64;
+    loop {
+        if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+        let Ok(count) = file.read(&mut buffer) else { return Ok(false) };
+        if count == 0 { break; }
+        completed += count as u64;
+        if completed > length { return Ok(false); }
+        hash.update(&buffer[..count]);
+        progress(ExactFileProgress::CheckingCache { completed, total: length });
+        semio_framework_async::yield_once().await;
+    }
+    Ok(completed == length && hex_exact(&hash.finalize()) == expected)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn exact_stage(path: &std::path::Path, bytes: &[u8], cancel: &semio_framework_async::CancelToken, written: &mut u64, total: u64, progress: &mut impl FnMut(ExactFileProgress)) -> Result<ExactStage, DirectoryClientError> {
+    use std::io::Write;
+    if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+    let io = |error: std::io::Error| DirectoryClientError::Decode(format!("native artifact staging: {error}"));
+    std::fs::create_dir_all(path.parent().ok_or_else(|| DirectoryClientError::Decode("native artifact path has no parent".into()))?).map_err(io)?;
+    let staged = path.with_extension(format!("stage-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos())));
+    let file = std::fs::OpenOptions::new().write(true).create_new(true).open(&staged).map_err(io)?;
+    let mut stage = ExactStage { path: staged, file: Some(file) };
+    for chunk in bytes.chunks(EXACT_FILE_CHUNK_BYTES) {
+        if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+        stage.file.as_mut().expect("stage owns file").write_all(chunk).map_err(io)?;
+        *written += chunk.len() as u64;
+        progress(ExactFileProgress::Writing { completed: *written, total });
+        semio_framework_async::yield_once().await;
+    }
+    if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+    drop(stage.file.take());
+    Ok(stage)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn publish_exact_stage(stage: ExactStage, path: &std::path::Path, digest: &str, length: u64, cancel: &semio_framework_async::CancelToken, progress: &mut impl FnMut(ExactFileProgress)) -> Result<(), DirectoryClientError> {
+    if cancel.is_cancelled().await { return Err(DirectoryClientError::Cancelled); }
+    if let Err(error) = std::fs::rename(&stage.path, path) {
+        if !exact_file_holds(path, digest, length, cancel, progress).await? { return Err(DirectoryClientError::Decode(format!("native artifact publication: {error}"))); }
+    }
+    Ok(())
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "🧪️tests/🦀️.rs"]
+mod exact_staging_tests;

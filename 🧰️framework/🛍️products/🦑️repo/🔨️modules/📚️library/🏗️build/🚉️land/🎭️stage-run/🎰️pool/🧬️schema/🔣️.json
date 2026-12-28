@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pool of kept stage overlays / Pool behaltener Stage-Overlays",
+  "$comment": "EN: A machine holds a fixed number of stage overlays, `pool-<number>`, beside their writer locks: the first rule whose memory and core minimums the machine meets gives the number, else `otherwise`. A run takes a free one (first the finished one that held the same stage last, else the finished one unused longest, else an unfinished one, else an empty number) or waits and reports the holders every `reportMilliseconds`. An overlay is finished when its marker, written when its build is complete, matches its sync record, which is closed or holds `gated`, and no set-aside folder lies beside it; an unfinished one is renamed to `trash-pool-<number>-<6 hex>` together with its `.real` and `.sync.json` and never deleted or repaired. Nothing of a run stays: a link to the live tree is not the overlay's and is neither entered nor touched; every other path the run wrote (change time not before the start of the body), below `target`, `node_modules`, `.cache`, `dist` or anywhere else, is removed before the next run and taken again from the live tree, and a folder the live tree lacks goes whole. The record stays open from the start of the body with `gated`, the time of the overlay's file system; the next run lists what changed since then before it refreshes, so a run frees the overlay at once and a killed body costs no rebuild. `files` and `folders` of the marker count the last listing, else what the build judged. DE: Ein Rechner hält eine feste Zahl von Stage-Overlays, `pool-<Nummer>`, neben ihren Schreibsperren: die erste Regel, deren Mindestwerte für Speicher und Kerne der Rechner erfüllt, gibt die Zahl, sonst `otherwise`. Ein Lauf nimmt ein freies (zuerst das fertige, das dieselbe Stage zuletzt hielt, sonst das am längsten ungenutzte fertige, sonst ein unfertiges, sonst eine leere Nummer) oder wartet und meldet alle `reportMilliseconds` die Halter. Ein Overlay ist fertig, wenn seine nach vollständigem Aufbau geschriebene Marke zum Abgleichsvermerk passt, der geschlossen ist oder `gated` enthält, und kein beiseitegelegter Ordner daneben liegt; ein unfertiges wird samt `.real` und `.sync.json` in `trash-pool-<Nummer>-<6 Hex>` umbenannt und nie gelöscht oder repariert. Von einem Lauf bleibt nichts: ein Link in den Live-Baum gehört nicht zum Overlay und wird weder betreten noch angefasst; jeder andere Pfad, den der Lauf schrieb (Änderungszeit nicht vor Beginn des Rumpfs), unter `target`, `node_modules`, `.cache`, `dist` oder anderswo, wird vor dem nächsten Lauf entfernt und neu aus dem Live-Baum geholt, und ein Ordner, den der Live-Baum nicht hat, verschwindet ganz. Der Vermerk bleibt ab Beginn des Rumpfs offen und enthält `gated`, die Zeit des Dateisystems des Overlays; der nächste Lauf listet vor dem Auffrischen auf, was sich seither geändert hat, sodass ein Lauf das Overlay sofort freigibt und ein beendeter Rumpf keinen Neuaufbau kostet. `files` und `folders` der Marke zählen die letzte Auflistung, sonst das vom Aufbau Beurteilte.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "prefix": "pool-",
+        "trashPrefix": "trash-",
+        "holderSuffix": ".holder.json",
+        "rules": [{"minimumMemoryGibibytes": 32, "minimumCores": 8, "count": 4}],
+        "otherwise": 2,
+        "pollMilliseconds": 500,
+        "reportMilliseconds": 60000
+      }
+    },
+    "Holder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "stage", "holder", "since", "usedAt"],
+      "properties": {
+        "version": {"const": 1},
+        "stage": {"type": "string", "minLength": 1},
+        "holder": {"type": "string", "minLength": 1},
+        "since": {"type": "integer", "minimum": 0},
+        "usedAt": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Marker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "files", "folders", "epoch", "seq", "at"],
+      "properties": {
+        "version": {"const": 1},
+        "files": {"type": "integer", "minimum": 0},
+        "folders": {"type": "integer", "minimum": 0},
+        "epoch": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "seq": {"type": "integer", "minimum": 0},
+        "at": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

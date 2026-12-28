@@ -1,0 +1,66 @@
+{
+ "g1-m06 74829": {
+  "machine": "g1-m06",
+  "mode": "observe",
+  "firstMs": 1798419347844,
+  "megabytes": 12528,
+  "command": "cargo test --no-run -p semio-s-artifact-sourcing-curation-editor-tests",
+  "lastMs": 1798420360213
+ },
+ "g1-m10 29862": {
+  "machine": "g1-m10",
+  "mode": "enforce",
+  "firstMs": 1798416772418,
+  "megabytes": 564,
+  "command": "cargo build --manifest-path \u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83e\uddca\ufe0fgltf/\ud83d\udce6\ufe0fpackages/\ud83e\udd80\ufe0frust/Cargo.tom",
+  "lastMs": 1798419911779
+ },
+ "g1-m11 12722": {
+  "machine": "g1-m11",
+  "mode": "enforce",
+  "firstMs": 1798419911479,
+  "megabytes": 589,
+  "command": "cargo fetch --locked --manifest-path Cargo.toml",
+  "lastMs": 1798419934049
+ },
+ "g1-m10 67786": {
+  "machine": "g1-m10",
+  "mode": "enforce",
+  "firstMs": 1798420048682,
+  "megabytes": 975,
+  "command": "cargo build --manifest-path \u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83e\uddca\ufe0fgltf/\ud83d\udce6\ufe0fpackages/\ud83e\udd80\ufe0frust/Cargo.tom",
+  "lastMs": 1798421976168
+ },
+ "g1-m10 4318": {
+  "machine": "g1-m10",
+  "mode": "enforce",
+  "firstMs": 1798422191211,
+  "megabytes": 545,
+  "command": "cargo build --manifest-path \u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83e\uddca\ufe0fgltf/\ud83d\udce6\ufe0fpackages/\ud83e\udd80\ufe0frust/Cargo.tom",
+  "lastMs": 1798422257924
+ },
+ "g1-m18 62996": {
+  "machine": "g1-m18",
+  "mode": "enforce",
+  "firstMs": 1798421590206,
+  "megabytes": 2846,
+  "command": "cargo build -j 2 --locked --offline --manifest-path .l/raster/o/3f08/c/3b342e67ed54/.cache/w/6fa",
+  "lastMs": 1798422302206
+ },
+ "g1-m06 14639": {
+  "machine": "g1-m06",
+  "mode": "enforce",
+  "firstMs": 1798420840972,
+  "megabytes": 4340,
+  "command": "cargo build --locked --manifest-path t/s26/\ud83c\udf0e\ufe0fhub/\ud83e\udde9\ufe0fcompositions/\ud83e\udeb5\ufe0fsourcing/Cargo.toml -p semio-h",
+  "lastMs": 1798422421972
+ },
+ "g1-m20 4102": {
+  "machine": "g1-m20",
+  "mode": "enforce",
+  "firstMs": 1798423868222,
+  "megabytes": 941,
+  "command": "cargo build --manifest-path \u267b\ufe0fmit-bestand/engine/Cargo.toml --message-format=json-render-diagnos",
+  "lastMs": 1798424524619
+ }
+}

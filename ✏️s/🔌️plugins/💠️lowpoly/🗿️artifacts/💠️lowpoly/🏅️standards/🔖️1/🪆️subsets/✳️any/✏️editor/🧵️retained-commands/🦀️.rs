@@ -95,6 +95,7 @@ pub(super) const LOWPOLY_MIGRATED_TOOL_IDS: &[&str] = &[
     "worldPointerDown",
     "worldPointerMove",
     "worldPointerUp",
+    "worldPointerCancel",
     "updatePrimitive",
     "knife",
     "knifePath",
@@ -261,7 +262,8 @@ pub(super) fn lowpoly_command_admitted(command: &LowpolyCommand, snapshot: &Lowp
             | LowpolyCommand::CanvasEscape(_)
             | LowpolyCommand::WorldPointerDown(_)
             | LowpolyCommand::WorldPointerMove(_)
-            | LowpolyCommand::WorldPointerUp(_) => true,
+            | LowpolyCommand::WorldPointerUp(_)
+            | LowpolyCommand::WorldPointerCancel(_) => true,
             LowpolyCommand::StartOperation(payload) => field(&payload.kind),
             LowpolyCommand::CameraView(payload) => field(&payload.view),
             LowpolyCommand::FrameCamera(payload) => payload.scope.as_deref().is_none_or(field),
@@ -478,6 +480,7 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::WorldPointerDown(payload) => world_pointer_down::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::WorldPointerMove(payload) => world_pointer_move::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::WorldPointerUp(payload) => world_pointer_up::handle(payload, &doc, &cfg, &mut bounded),
+        LowpolyCommand::WorldPointerCancel(payload) => world_pointer_cancel::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::CancelOperation(payload) => cancel_operation::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::UpdateOperation(payload) => {
             let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
@@ -602,11 +605,53 @@ fn lowpoly_guard_target(command: &LowpolyCommand, snapshot: &LowpolySnapshot, co
     let empty = protocol::DomainSelection::default();
     let selected = interaction.selection.get(MESH_INTERACTION_DOMAIN).unwrap_or(&empty);
     let id = named.unwrap_or_else(|| semio_s_artifact_lowpoly_lowpoly_view::active_object_for_selection(snapshot, config, selected));
-    object::unlocked(config, std::slice::from_ref(&id))
+    semio_s_artifact_lowpoly_lowpoly_view::ensure_objects_unlocked(config, std::slice::from_ref(&id))
 }
 
 fn lowpoly_tool_identity(tool_id: &str) -> u64 {
     tool_id.bytes().fold(0xcbf2_9ce4_8422_2325, |digest, byte| (digest ^ u64::from(byte)).wrapping_mul(0x1000_0000_01b3))
+}
+
+/// 🕸️ A single mesh topology seal paid from the command's original turn budget.
+pub(super) struct LowpolyTopologySealWork {
+    object_index: usize,
+    object_id: String,
+    cursor: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTopologySealCursor,
+}
+
+/// 📶️ The progress of a paid topology-sealing turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LowpolyTopologySealStep { Pending, Ready, Cancelled }
+
+impl LowpolyTopologySealWork {
+    /// 🆕️ Binds the cursor to a snapshot slot and its current content-addressed mesh.
+    pub(super) fn new(snapshot: &LowpolySnapshot, object_index: usize) -> Result<Self, Fault> {
+        let object = snapshot.objects.get(object_index).ok_or_else(|| LowpolyFaultKind::ObjectMissing.fault("topology object disappeared"))?;
+        let revision = object.mesh.as_ref().map(|mesh| mesh.child_id.as_str()).ok_or_else(|| LowpolyFaultKind::MeshMissing.fault(object.id.clone()))?;
+        let state = object.mesh_state.as_ref().ok_or_else(|| LowpolyFaultKind::MeshMissing.fault(object.id.clone()))?;
+        Ok(Self { object_index, object_id: object.id.clone(), cursor: semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTopologySealCursor::new(revision, state) })
+    }
+
+    /// 🔥️ Advances only while the original command turn admits work.
+    pub(super) fn step(&mut self, snapshot: &LowpolySnapshot, cx: &mut semio_framework_job::StepContext<'_>) -> Result<LowpolyTopologySealStep, Fault> {
+        if cx.is_cancelled() { self.cursor.cancel(); return Ok(LowpolyTopologySealStep::Cancelled); }
+        let Some(object) = snapshot.objects.get(self.object_index).filter(|object| object.id == self.object_id) else { self.cursor.cancel(); return Err(LowpolyFaultKind::GestureStale.fault("topology object changed")); };
+        let Some(revision) = object.mesh.as_ref().map(|mesh| mesh.child_id.as_str()) else { self.cursor.cancel(); return Err(LowpolyFaultKind::GestureStale.fault("topology mesh disappeared")); };
+        let Some(state) = object.mesh_state.as_ref() else { self.cursor.cancel(); return Err(LowpolyFaultKind::GestureStale.fault("topology state disappeared")); };
+        self.cursor.advance(revision, state, 0).map_err(|reason| LowpolyFaultKind::GestureStale.fault(reason))?;
+        if self.cursor.ready() { return Ok(LowpolyTopologySealStep::Ready); }
+        if cx.should_yield() { return Ok(LowpolyTopologySealStep::Pending); }
+        let fuel = cx.fuel_remaining().min(64) as usize;
+        let spent = self.cursor.advance(revision, state, fuel).map_err(|reason| LowpolyFaultKind::GestureStale.fault(reason))?;
+        cx.consume_fuel(spent as u64);
+        Ok(if self.cursor.ready() { LowpolyTopologySealStep::Ready } else { LowpolyTopologySealStep::Pending })
+    }
+
+    /// 📊️ Reports paid work and total rows.
+    pub(super) fn progress(&self) -> (usize, usize) { self.cursor.progress() }
+
+    /// 📤️ Takes a finished revision-bound seal once.
+    pub(super) fn take(&mut self) -> Option<semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolyTopologySeal> { self.cursor.take() }
 }
 
 pub(super) struct LowpolyRetainedCommandWork {
@@ -888,6 +933,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerMove", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerUp", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "worldPointerCancel", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "updatePrimitive", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "knife", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "knifePath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },

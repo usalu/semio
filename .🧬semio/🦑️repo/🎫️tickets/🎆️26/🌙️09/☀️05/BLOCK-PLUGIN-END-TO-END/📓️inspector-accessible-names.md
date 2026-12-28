@@ -1,0 +1,8 @@
+# Block inspector accessible names
+
+The first real Block2D browser attempt rejected an inspection UI patch with `unnamedControl` at node 9. The log does not include that node's key. Independently, every editable 2D inspection text input was built without its own accessibility label inside a TreeItem; the shared contract accepts an own label or a labelled Field parent, not a TreeItem label. The 3D and 5D inspectors had the same issue for editable and disabled text inputs, plus the 3D representation select.
+
+The three inspector owners now apply `HasBase::try_label(label)` from the existing localized row text and propagate allocation failure. A language-neutral EN/DE and blank-name fixture is compared against the actual TypeScript contract and an independent SQLite blank-name oracle; structural coverage checks all six helper sites. It failed before the source change (`20261227T144759896Z-52889-4ut0r2`) and passed after it (`20261227T144821319Z-54023-cyqf81`, 20 assertions). This is not a Rust typecheck or proof of the specific node ID. The active browser proof uses an earlier sealed Rust guest and does not contain these changes; a subsequent guest rebuild is required.
+
+
+The new receipt-pinned Chrome inspection scenario will exercise all three editors in English and German using each authored section and the enabled textbox's accessible name. The 3D English case also requires the named Representation combobox. The current delivered receipt 00478e34 produced the expected red result at 20261227T153854618Z-14726-ylftic: real Block2D rejected the whole inspection patch with unnamedControl and mounted no textbox. The 3e20 sealed guest compiled all three editor crates by 15:39 UTC and continues through component linking and publication.

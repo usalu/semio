@@ -244,7 +244,32 @@ pub enum PreparedRasterKeepStepV1<'a> {
     Complete,
 }
 
+/// 🔎️ Bounded cursor over committed scene mesh references.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PreparedMeshUseCursor { owner: u8, pass: usize, lane: u8, draw: usize }
+
+/// 🧭️ One mesh reference or one bounded cursor transition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreparedMeshUseStep<'a> { Pending, Mesh { key: &'a str, version: u64 }, Complete }
+
 impl PreparedRenderPacket {
+    pub fn mesh_use_step<'a>(&'a self, cursor: &mut PreparedMeshUseCursor) -> PreparedMeshUseStep<'a> {
+        let draw = match cursor.owner { 0 => Some(&self.draw), 1 => self.overlay.as_ref(), _ => return PreparedMeshUseStep::Complete };
+        let Some(draw) = draw else { cursor.owner += 1; cursor.pass = 0; cursor.lane = 0; cursor.draw = 0; return PreparedMeshUseStep::Pending };
+        let Some(pass) = draw.scene_passes.get(cursor.pass) else { cursor.owner += 1; cursor.pass = 0; cursor.lane = 0; cursor.draw = 0; return PreparedMeshUseStep::Pending };
+        let mesh = match cursor.lane {
+            0 => pass.shadow_draws.get(cursor.draw).map(|item| (item.mesh_key.as_str(), item.mesh_version, pass.shadow.enabled && item.shadow_role.casts && !item.instances.is_empty())),
+            1 => pass.draws.get(cursor.draw).map(|item| (item.mesh_key.as_str(), item.mesh_version, !item.instances.is_empty())),
+            2 => pass.translucent_draws.get(cursor.draw).map(|item| (item.mesh_key.as_str(), item.mesh_version, !item.instances.is_empty())),
+            3 => pass.material_draws.get(cursor.draw).map(|item| (item.mesh_key.as_str(), item.mesh_version, !item.instances.is_empty())),
+            _ => None,
+        };
+        if let Some((key, version, used)) = mesh { cursor.draw += 1; return if used { PreparedMeshUseStep::Mesh { key, version } } else { PreparedMeshUseStep::Pending }; }
+        cursor.draw = 0;
+        if cursor.lane < 3 { cursor.lane += 1; } else { cursor.lane = 0; cursor.pass += 1; }
+        PreparedMeshUseStep::Pending
+    }
+
     pub(super) fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
         if let Some(upload) = self.uploads.get(self.uploads.len().saturating_sub(1)) { return upload.next_close_copy_byte_demand(); }
         if !self.evictions.is_empty() { return Ok(0); }

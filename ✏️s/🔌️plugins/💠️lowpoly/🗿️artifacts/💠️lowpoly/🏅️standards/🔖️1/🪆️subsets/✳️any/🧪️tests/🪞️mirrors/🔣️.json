@@ -24,6 +24,7 @@
     "redo",
     "setInteractionGranularity",
     "setActiveUtility",
+    "setActiveTool",
     "setSelectionMode"
   ],
   "scalars": {

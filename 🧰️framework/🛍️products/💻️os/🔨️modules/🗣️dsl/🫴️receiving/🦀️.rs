@@ -43,6 +43,8 @@ pub struct OriginalOperationReceiving<M:DslOwnedReceivingVariants+BorrowedDslVar
 }
 fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
 fn metadata<T>()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
+/// 🧺️ The most Work one batched operation receiving turn spends under one scope.
+const OPERATION_BATCH_WORK:u64=1<<16;
 fn grant_child(grant:RetainedCloneGrant)->RetainedCloneGrant{RetainedCloneGrant{maximum_depth:grant.maximum_depth.saturating_sub(1),..grant}}
 fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,released_bytes:demand.release_bytes}}
@@ -113,6 +115,36 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
     result.map_err(|error|OriginalReceivingPrimary::from(error.with_retained_progress(progress)))
    }
   }
+ }
+/// ⏩️ Whether the next actions may repeat under one scope; a batch that moves nothing is followed by one
+ /// single step, so a wrong estimate costs speed and never the load. Batched are record reading, or binding steps that move
+ /// their own bytes; nested bindings, phase changes and closing stay single steps.
+ fn batches(&self,body:usize,work:u64)->bool{
+  if self.failed||self.closing!=0||work<RetainedRecordReceiving::action_work_ceiling(){return false}
+  match self.phase{
+   4=>self.record.as_ref().is_some_and(|record|!record.is_ready()),
+   5=>matches!(self.binding_selection(body),Ok(Some(OwnedAdvanceSelection::Local{..}))),
+   _=>false,
+  }
+ }
+ fn batch(&mut self,source:&[u8],body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,OriginalReceivingPrimary>{
+  let grant=effect.grant();let demand=self.demands_inner(source,body)?;
+  if !funded(grant,demand){return Ok(Default::default())}
+  let mut total=RetainedCloneProgress::default();
+  loop{
+   let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
+   let remaining=effect.remaining_work_units()?;
+   let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
+   if binding.is_ready(){break}
+   let OwnedAdvanceSelection::Local{work}=binding.select_advance(&self.generic.value,body,remaining)? else{break};
+   let mut next=binding.demands(&self.generic.value,body)?;next.depth+=1;
+   if work>remaining||!funded(left,next){break}
+   let step=unpoll(binding.advance_local(&mut self.generic.value,body,&mut effect.nested_within(grant_child(left),remaining))).result?;
+   if step==RetainedCloneProgress::default(){break}
+   total=RetainedCloneProgress{copied_items:1,..total.checked_add(step)?};
+   if effect.actual().is_some(){break}
+  }
+  Ok(total)
  }
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if self.closed{return Ok(Default::default())}if self.closing==0{return Ok(metadata::<()>())}if !self.output.terminal_is_empty(){return self.output.close_demands(body).map(|mut demand|{demand.depth+=1;demand})}
@@ -196,8 +228,13 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
  }
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_inner(source,native,body,effect)}
  fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
-  if self.phase!=4||self.closing!=0||self.failed||self.record.as_ref().is_none_or(RetainedRecordReceiving::is_ready)||maximum_work_units<RetainedRecordReceiving::action_work_ceiling(){return self.step(source,native,body,grant)}
-  match native.with_effect(grant,maximum_work_units,|native,effect|self.step_in(source,native,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}}
+  if !self.batches(body,maximum_work_units){return self.step(source,native,body,grant)}
+  if self.phase==4{return match native.with_effect(grant,maximum_work_units,|native,effect|self.step_in(source,native,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0}}}
+  match native.with_effect(grant,maximum_work_units.min(OPERATION_BATCH_WORK),|_,effect|{let result=self.batch(source,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}}){
+   Ok(Some(turn)) if !matches!(&turn.result,Ok(progress) if *progress==RetainedCloneProgress::default())=>turn,
+   Ok(_)=>self.step(source,native,body,grant),
+   Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0},
+  }
  }
  fn domain_failure(&self)->Option<&ValueError>{None}
  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
@@ -265,8 +302,13 @@ fn stalled(text:&'static str)->OriginalReceivingPrimary{ValueError::literal(Valu
 fn stalled_at(text:&str,quote:Result<RetirementDemand,ValueError>,grant:RetainedCloneGrant)->OriginalReceivingPrimary{ValueError::new(ValueRefusalKind::WorkLimit,format!("{text}: quote {quote:?} against grant {grant:?}")).into()}
 /// 🧪️ Drives one stored operation through its own original receiving cursor, paying every turn and the paid close from the explicit stock. A close that the stock cannot pay refuses with `WorkLimit` and abandons the unpaid cursor without running its terminal-empty drop assertions.
 pub fn receive_to_completion<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),stock:ReceivingStock)->Result<M,OriginalReceivingPrimary>{receive_in_turns(source,range,stock,0,&mut |_|true).map(|(output,_)|output)}
+/// 🧪️ Receives as a document load does: every turn lends the scope exactly what the hydration step
+/// quotes (the cursor's own items, depth and Work, and half of the turn's bytes up to a 64 KiB page) and
+/// calls `step_batched`, so a wrong quote stalls here as it stalls a load. Returns the turns spent.
+pub fn receive_as_hydration<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),stock:ReceivingStock)->Result<(M,usize),OriginalReceivingPrimary>{receive_quoted::<M>(source,range,stock,0,true,&mut |_|true)}
 /// 🧪️ Like [`receive_to_completion`], offering each turn `batch` Work and asking `proceed` before every turn, as cancellation does; also returns the turns spent.
-pub fn receive_in_turns<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),mut stock:ReceivingStock,batch:u64,proceed:&mut dyn FnMut(usize)->bool)->Result<(M,usize),OriginalReceivingPrimary>{
+pub fn receive_in_turns<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),stock:ReceivingStock,batch:u64,proceed:&mut dyn FnMut(usize)->bool)->Result<(M,usize),OriginalReceivingPrimary>{receive_quoted::<M>(source,range,stock,batch,false,proceed)}
+fn receive_quoted<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),mut stock:ReceivingStock,batch:u64,hydration:bool,proceed:&mut dyn FnMut(usize)->bool)->Result<(M,usize),OriginalReceivingPrimary>{
  let body=stock.quantum.maximum_copy_bytes;
  let issuer=semio_framework_value_native_owned::OriginalSourceTurnIssuer::new();
  let dispatch=issuer.issue().map_err(|_|ValueError::invariant("original receiving fixture could not issue its Source"))?;
@@ -279,6 +321,14 @@ pub fn receive_in_turns<M:OpBinaryReceiving>(source:&[u8],range:(usize,usize),mu
   let items=match cursor.step_item_demand(source,body){Ok(items)=>items,Err(error)=>{failure=Some(error.into());break}};
   let mut grant=quantum_of(&stock);grant.maximum_items=grant.maximum_items.max(items).min(stock.stock.maximum_items);
   let requested=match cursor.step_work_demand(source,body){Ok(work)=>work,Err(error)=>{failure=Some(error.into());break}};
+  let mut batch=batch;
+  if hydration{
+   const PAGE:usize=65_536;
+   let demand=match cursor.demands(source,body){Ok(demand)=>demand,Err(error)=>{failure=Some(error.into());break}};
+   let page=|left:usize,needed:usize|(left/2).min(PAGE).max(needed);
+   batch=requested.max((stock.fuel/2).min(PAGE as u64));
+   grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:page(grant.maximum_copy_bytes,demand.copy_bytes),maximum_capacity_bytes:page(grant.maximum_capacity_bytes,demand.capacity_bytes),maximum_release_bytes:page(grant.maximum_release_bytes,demand.release_bytes),maximum_depth:demand.depth};
+  }
   turns.set(turns.get()+1);
   let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested.max(batch)){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
   let mut work=TurnWork(turn_work.min(stock.fuel),dispatch.identity());let mut physical=TurnPhysical(grant,dispatch.identity(),Default::default());

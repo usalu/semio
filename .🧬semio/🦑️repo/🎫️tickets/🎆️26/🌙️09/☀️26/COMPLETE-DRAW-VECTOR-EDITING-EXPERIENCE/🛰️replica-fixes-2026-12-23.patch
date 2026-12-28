@@ -1,0 +1,387 @@
+Replica fixes of 2026-12-23. Not compiled, not run (parse only). Base = the newest published version of each file, listed below; apply with `git apply` part by part, in order.
+base 7be8d542a56f 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+base 6c3178cca241 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+base f00d3896f832 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-window.json
+base 0d87a1978522 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+base 071f0f0c039b 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+base 5ef4d33a4680 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+base 56ae69f18bbc 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🦀️.rs
+
+# ===== part 1 mass delete (usable alone) =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -208,7 +208,7 @@
+ }
+ 
+ /// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
+-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
++struct WalkRun { walker: Walker, paths: Vec<String>, gone: usize, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
+ 
+ fn walk_observation_continues(previous: bool, full: bool, resubscribed: bool, observing: bool) -> bool { previous && !full && !resubscribed && observing }
+ 
+@@ -358,13 +358,18 @@
+     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
+ }
+ 
+-/// 🪟️ The next `limit` outstanding paths after `after`, wrapping around, so that paths which are held and come back never starve the others and one turn publishes a bounded step.
+-fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize) -> Vec<String> {
++/// 🪟️ Every outstanding path whose file is gone, then the next `limit` present ones after `after`, wrapping around: the delete breaker judges the deletes it is given at once, so they are never published window by window, and present paths that are held and come back never starve the others.
++fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize, gone: &dyn Fn(&str) -> bool) -> Vec<String> {
+     let past = pending.range::<str, _>((std::ops::Bound::Excluded(after.as_str()), std::ops::Bound::Unbounded));
+-    let list: Vec<String> = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).take(limit).cloned().collect();
+-    if let Some(last) = list.last() { after.clone_from(last); }
++    let (mut list, present): (Vec<String>, Vec<String>) = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).cloned().partition(|path| gone(path));
++    let window = &present[..limit.min(present.len())];
++    if let Some(last) = window.last() { after.clone_from(last); }
++    list.extend_from_slice(window);
+     list
+ }
++
++/// 🕳️ Whether nothing is at `path` any more.
++fn vanished(worktree: &Path, path: &str) -> bool { fs::symlink_metadata(worktree.join(path)).is_err_and(|error| matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)) }
+ 
+ /// ⚖️ The follow time of one turn: its configured slice, and as long as the last publish step took up to `cap`, so that reading and applying never starve behind publishing.
+ fn follow_budget(base: u64, published: u64, cap: u64) -> u64 { base.max(published.min(cap)) }
+@@ -446,7 +451,7 @@
+             }
+             phase.mark("walk");
+             let slice = Instant::now();
+-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+             if let Some(run) = walk.as_mut() {
+                 if !run.scanned {
+                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+@@ -495,7 +500,7 @@
+                 } else { laps.mark("watch"); }
+                 replica.stop_checks = cancelled();
+                 if !holding && !touched.is_empty() && now >= clock.flush {
+-                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
++                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize, &|path| vanished(&worktree, path));
+                     for path in &list { touched.remove(path); }
+                     let waiting = !touched.is_empty();
+                     let spent = Instant::now();
+@@ -521,8 +526,9 @@
+                     clock.hot = now + pace("hotMilliseconds");
+                     hot.retain(|_, noted| now.saturating_sub(*noted) < pace("hotSeconds") * 1000);
+                     if hot_cursor >= hot.len() { hot_cursor = 0; }
+-                    let list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
++                    let mut list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
+                     hot_cursor += list.len();
++                    list.retain(|path| !vanished(&worktree, path));
+                     let spent = Instant::now();
+                     let done = replica.publish_paths(&list)?;
+                     let cost = spent.elapsed().as_secs_f64() * 1000.0;
+@@ -535,14 +541,19 @@
+                 if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
+                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
+                 walk_deferrals = deferred;
+-                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+                 if let Some(run) = walk.as_mut().filter(|_| !holding) {
+                     let slice = Instant::now();
+                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
+                     if !run.scanned {
+-                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
++                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) {
++                            let (gone, present): (Vec<String>, Vec<String>) = paths.into_iter().partition(|path| vanished(&worktree, path));
++                            run.gone = gone.len();
++                            run.paths = gone.into_iter().chain(present).collect();
++                            run.scanned = true;
++                        }
+                     } else if run.cursor < run.paths.len() {
+-                        let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
++                        let end = (run.cursor + pace("walkChunk") as usize).max(run.gone).min(run.paths.len());
+                         replica.sampling = false;
+                         let spent = Instant::now();
+                         let done = replica.publish_paths(&run.paths[run.cursor..end]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -250,8 +250,8 @@
+     for row in vectors["windows"].as_array().unwrap() {
+         let list = |key: &str| row[key].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+         let mut after = row["after"].as_str().unwrap().to_owned();
+-        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize), list("window"), "{row}");
+-        assert_eq!(after, list("window").last().cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
++        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize, &|path| list("gone").iter().any(|gone| gone == path)), list("window"), "{row}");
++        assert_eq!(after, list("window").iter().rfind(|path| !list("gone").contains(path)).cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
+     }
+     for row in vectors["budgets"].as_array().unwrap() { assert_eq!(super::follow_budget(number(row, "base"), number(row, "published"), number(row, "cap")), number(row, "budget"), "{row}"); }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-window.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-window.json
+@@ -11,7 +11,8 @@
+       "window": [
+         "a",
+         "b"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "a long list is published one step at a time",
+@@ -27,7 +28,8 @@
+       "window": [
+         "c",
+         "d"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "the step wraps around, so held paths at the front never starve the rest",
+@@ -41,14 +43,64 @@
+       "window": [
+         "c",
+         "a"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "nothing pending",
+       "pending": [],
+       "after": "c",
+       "limit": 2,
+-      "window": []
++      "window": [],
++      "gone": []
++    },
++    {
++      "name": "deletes above the window go out as one whole batch",
++      "pending": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ],
++      "after": "",
++      "limit": 2,
++      "window": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ],
++      "gone": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ]
++    },
++    {
++      "name": "every delete comes with the next step of present paths",
++      "pending": [
++        "a",
++        "b",
++        "c",
++        "d",
++        "e"
++      ],
++      "after": "b",
++      "limit": 2,
++      "window": [
++        "e",
++        "b",
++        "c",
++        "d"
++      ],
++      "gone": [
++        "e",
++        "b"
++      ]
+     }
+   ],
+   "budgets": [
+
+# ===== part 2 rebaseline: no stale content published or left unswept (CONTESTED rule, see note) =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -455,7 +455,7 @@
+         let ordered = value.as_ref().is_some_and(|value| matches!(value["by"].as_str(), Some(by) if by != "lift" && by != "join"));
+         let applied = if ordered { None } else { self.files.get(path).map(|known| (known.entry.hlc.as_str(), known.mtime_ms)) };
+         let head = self.manifest.get(path).map(|entry| entry.hlc.as_str());
+-        rebaseline_edit_verdict(marker, mtime, applied, head, true) == "kept" || hash_file(target).is_ok_and(|hashed| rebaseline_edit_verdict(marker, mtime, applied, head, self.event_knows(&hashed.sha256)) == "kept")
++        rebaseline_edit_verdict(marker, mtime, applied, head, true) == "kept"
+     }
+ 
+     #[doc(hidden)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -461,7 +461,7 @@
+             }
+             if restoring && !path.starts_with(".git/") && !path.starts_with(".cache/f/") {
+                 let (kind, same) = match self.manifest.get(path).map(|entry| &entry.operation) { Some(Operation::Put { sha256: head, .. }) => ("put", *head == sha256), Some(Operation::Delete) => ("delete", false), _ => ("none", false) };
+-                if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && (!self.edited_after_marker(marker_text.as_deref(), path, &target) || self.rings.remembers(path, &sha256)) && !own_successor(self, &mut path_history, path, &sha256) {
++                if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && (!self.edited_after_marker(marker_text.as_deref(), path, &target) || self.rings.remembers(path, &sha256)) {
+                     let head = self.manifest.get(path).cloned().unwrap_or_else(|| Entry { hlc: self.mint().unwrap_or_default(), operation: Operation::Delete });
+                     let _ = follow::keep_lost(self, path, &target, &head.hlc);
+                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
+
+# ===== part 3 a store that was never written counts as readable =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -79,6 +79,9 @@
+     fs::write(&temporary, serde_json::to_vec(&rows)?)?;
+     fs::rename(&temporary, &file)
+ }
++
++/// 🫙️ Whether the store is there and holds no journal of any origin yet.
++fn never_written(store: &Path) -> bool { fs::read_dir(store).is_ok() && fs::symlink_metadata(store.join("v1").join("origins")).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) }
+ 
+ /// 🧱️ The newest journal put of a path when it is another origin's and holds other content than `sha256`: the head a put without a base would overwrite.
+ fn foreign_head(newest: Option<history::BlindHead>, sha256: &str, origin: &str) -> Option<history::BlindHead> { newest.filter(|head| head.sha256 != sha256 && hlc_origin(&head.hlc) != origin) }
+@@ -590,7 +593,7 @@
+                             Ok(answer) if answer.complete => answer.paths.contains(path.as_str()).then_some(None),
+                             answer => {
+                                 let untouched = matches!(answer, Ok(answer) if !answer.paths.contains(path.as_str()));
+-                                let readable = history::journal_readable(&self.settings.store);
++                                let readable = history::journal_readable(&self.settings.store) || self.cursors.is_empty() && self.manifest.is_empty() && never_written(&self.settings.store);
+                                 let (journal, newest) = history::path_journal(&self.settings.store, &mut path_history, path);
+                                 let own = journal.iter().max_by(|left, right| left.0.cmp(&right.0)).is_some_and(|event| hlc_origin(&event.0) == self.settings.origin);
+                                 if readable && foreign_head(newest, &sha256, &self.settings.origin).is_some() { Some(None) }
+
+# ===== part 4 reaping defers when git cannot say =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🦀️.rs
+@@ -185,7 +185,7 @@
+ /// 🧹️ Judges the daemons of one repo (`(pid, age in ms)` each, `None` when unreadable) with git's word whether a daemon runs: a group stays untouched while its newest daemon is younger than `settle_milliseconds` or an age is unreadable; when git says none runs every daemon is an orphan; otherwise the newest (the highest pid among equals) stays and every older one is superseded, and a single daemon stays.
+ pub fn reap_plan(runs: Option<bool>, daemons: &[(u64, Option<u64>)], settle_milliseconds: u64) -> ReapPlan {
+     let idle = |defer| ReapPlan { keep: None, reap: Vec::new(), defer: Some(defer) };
+-    if daemons.iter().any(|daemon| daemon.1.is_none()) { return idle(Defer::Unverified); }
++    if runs.is_none() || daemons.iter().any(|daemon| daemon.1.is_none()) { return idle(Defer::Unverified); }
+     let mut ordered: Vec<(u64, u64)> = daemons.iter().map(|daemon| (daemon.0, daemon.1.unwrap_or(0))).collect();
+     ordered.sort_by(|left, right| left.1.cmp(&right.1).then(right.0.cmp(&left.0)));
+     let Some(newest) = ordered.first().copied() else { return idle(Defer::Single) };
+
+# ===== part 5 burst test prints its slice report =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6121,9 +6121,9 @@
+     c.follow_once().unwrap();
+     c.save_state(&|| false).unwrap();
+     let mut round = c.judge_round(names.clone()).unwrap();
+-    c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap();
++    let first = c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap();
+     assert_eq!(round.left(), &names[1..]);
+-    assert_eq!(fs::read_to_string(sc.worktree.join(&names[0])).unwrap(), WORLD_HEAD);
++    assert_eq!(fs::read_to_string(sc.worktree.join(&names[0])).unwrap(), WORLD_HEAD, "{first:?}");
+     c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap();
+     drop((round, c));
+     let mut c = Replica::open(sc.clone()).unwrap();
+
+# ===== part 6 a rebaseline never replaces or removes a file whose copy under lost/ failed =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -466,7 +466,7 @@
+                 let (kind, same) = match self.manifest.get(path).map(|entry| &entry.operation) { Some(Operation::Put { sha256: head, .. }) => ("put", *head == sha256), Some(Operation::Delete) => ("delete", false), _ => ("none", false) };
+                 if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && (!self.edited_after_marker(marker_text.as_deref(), path, &target) || self.rings.remembers(path, &sha256)) {
+                     let head = self.manifest.get(path).cloned().unwrap_or_else(|| Entry { hlc: self.mint().unwrap_or_default(), operation: Operation::Delete });
+-                    let _ = follow::keep_lost(self, path, &target, &head.hlc);
++                    if follow::keep_lost(self, path, &target, &head.hlc).is_err() { report.retry.push(path.clone()); continue; }
+                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
+                     self.note_stale_write(path, &sha256, &match &head.operation { Operation::Put { sha256: held, .. } => held.clone(), _ => String::new() }, &head.hlc, reason, wall_ms as u64);
+                     if kind == "put" {
+
+# ===== part 8 the delete count and the pause survive a restart, with its test (Rust only; the TypeScript replica keeps the count in memory too) =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚪️engine-gate/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚪️engine-gate/🦀️.rs
+@@ -47,12 +47,28 @@
+ }
+ 
+ impl Gate {
++    /// 💾️ Keeps the window of the own deletes, its share rows and the pause in `.cache/f/delete-breaker-publish.json`, so that a restart never starts the count over.
++    fn keep_publish(&self, settings: &Settings) {
++        let rows: Vec<Value> = self.rows.get("publish").into_iter().flatten().map(|row| serde_json::json!([row.ms, row.prefix, row.count])).collect();
++        let _ = fs::write(local(settings).join("delete-breaker-publish.json"), serde_json::json!({"version": 1, "state": self.publish.to_value(), "rows": rows}).to_string());
++    }
++
++    /// 📂️ Takes up the kept window of the own deletes once.
++    fn restore_publish(&mut self, settings: &Settings) {
++        if !self.loaded.insert("publish:own".to_owned()) { return; }
++        let Some(value) = fs::read_to_string(local(settings).join("delete-breaker-publish.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).filter(|value| value["version"] == 1) else { return };
++        let state = &value["state"];
++        self.publish = State { stamps: state["stamps"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect(), latched: (!state["latched"].is_null()).then(|| latch_from_value(&state["latched"])), allowance: state["allowance"].as_u64().unwrap_or(0) };
++        self.rows.insert("publish".to_owned(), value["rows"].as_array().into_iter().flatten().filter_map(|row| Some(ShareRow { ms: row[0].as_u64()?, prefix: row[1].as_str()?.to_owned(), count: row[2].as_u64()? })).collect());
++    }
++
+     /// 🔓️ Lifts the pause of the own deletes when the operator confirmed it; true when it did.
+     pub fn lift_publish(&mut self, settings: &Settings) -> bool {
+         if self.publish.latched.is_none() { return false; }
+         let Some(taken) = take_confirm(settings, &|value| value["scope"] == "publish" && value["decision"] == "confirm") else { return false };
+         let count = taken["count"].as_u64().unwrap_or(0);
+         self.publish.confirm(count);
++        self.keep_publish(settings);
+         decide(settings, "confirmed", &settings.origin, count, "operator", &[]);
+         true
+     }
+@@ -72,6 +88,7 @@
+ 
+     /// 🚦️ Lets the own deletes pass or pauses them. First the local fault rule: a missing or emptied worktree root is an unmounted volume or a wiped directory, never an intent, so every delete is dropped and a `root-vacant` finding is raised until the files are back. Then the declared intents of this origin cover their paths; the breaker (rate, root manifest, share of a directory) judges the rest, and a paused rest is dropped from the batch while the covered paths stay.
+     pub fn admit_own(&mut self, settings: &Settings, deletions: &mut Vec<String>, tracked: &dyn Fn(&str) -> u64, live: &dyn Fn() -> u64) -> Admit {
++        self.restore_publish(settings);
+         self.lift_publish(settings);
+         if deletions.is_empty() { self.vacant = None; return Admit::default(); }
+         let now = wall(settings);
+@@ -100,6 +117,7 @@
+         let items: Vec<Item> = covered.uncovered.iter().map(|path| Item { ms: now, path: path.clone() }).collect();
+         let rows = self.rows.entry("publish".to_owned()).or_default();
+         let verdict = self.publish.judge(Policy::standard(), &items, Some(Share { rule: ShareRule::standard(), rows, tracked }));
++        self.keep_publish(settings);
+         if verdict.admit {
+             audit.reason = Some(if audit.intent.is_some() { "intent" } else if allowed { "confirmed" } else { "within-limits" });
+             return Admit { paused: false, audit };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -184,6 +184,28 @@
+ }
+ 
+ #[test]
++fn the_delete_count_runs_over_turns_and_restarts_so_that_slices_stay_under_the_limit_only_once() {
++    let _serial = serial();
++    let (_store, a, b) = world();
++    let limit = semio_framework_replica_delete_breaker::Policy::standard().maximum_deletes as usize;
++    let slice = limit / 2 + 1;
++    for name in ["one", "two"] { fs::create_dir_all(a.join(name)).unwrap(); for index in 0..slice { fs::write(a.join(name).join(format!("{index}.txt")), "x").unwrap(); } }
++    fs::create_dir_all(a.join("keep")).unwrap();
++    for index in 0..limit * 4 { fs::write(a.join("keep").join(format!("{index}.txt")), "k").unwrap(); }
++    let (first, second) = (start(&a), start(&b));
++    until("copy", 48000, &[&first, &second], || ["one", "two"].iter().all(|name| fs::read_dir(b.join(name)).is_ok_and(|list| list.count() == slice)) && fs::read_dir(b.join("keep")).is_ok_and(|list| list.count() == limit * 4));
++    for index in 0..slice { fs::remove_file(a.join("one").join(format!("{index}.txt"))).unwrap(); }
++    until("first slice", 12000, &[&first, &second], || fs::read_dir(b.join("one")).map_or(true, |list| list.count() == 0));
++    assert_eq!(first.finish().0, Ok(Exit::Stopped));
++    for index in 0..slice { fs::remove_file(a.join("two").join(format!("{index}.txt"))).unwrap(); }
++    let first = start(&a);
++    until("finding", 12000, &[&first, &second], || fs::read_to_string(a.join(".cache").join("f").join("health.json")).is_ok_and(|text| text.contains("publish-paused")));
++    assert_eq!(fs::read_dir(b.join("two")).unwrap().count(), slice, "the second slice after a restart is held whole");
++    assert_eq!(first.finish().0, Ok(Exit::Stopped));
++    assert_eq!(second.finish().0, Ok(Exit::Stopped));
++}
++
++#[test]
+ fn a_retired_daemon_keeps_applying_what_the_fleet_publishes_and_publishes_only_new_paths() {
+     let _serial = serial();
+     let (store, a, b) = world();
+
+# ===== part 9 spelling test: the volume of the temporary folder decides, not the operating system (build volumes on macOS are case-sensitive) =====
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
+@@ -149,12 +149,9 @@
+     for name in ["present.txt", "foo.txt", "dir/x.txt", "cafe\u{301}.txt"] { put(&root, name, ""); }
+     let found = spelling(&root, &["present.txt", "Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"].map(str::to_owned));
+     let insensitive = volume(&root).case_insensitive;
+-    assert_eq!(insensitive, cfg!(any(target_os = "macos", windows)));
+-    if insensitive {
+-        assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
+-    } else {
+-        assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
+-    }
++    put(&root, "probe-Aa", "");
++    assert_eq!(insensitive, root.join("probe-aA").exists());
++    assert_eq!(found.absent, ["Foo.txt", "gone.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
+     assert_eq!(found.variants, ["Foo.txt", "Dir/x.txt", "dir/X.txt", "caf\u{e9}.txt"]);
+     assert_eq!(found.composed, ["caf\u{e9}.txt"]);
+     let _ = fs::remove_dir_all(root);

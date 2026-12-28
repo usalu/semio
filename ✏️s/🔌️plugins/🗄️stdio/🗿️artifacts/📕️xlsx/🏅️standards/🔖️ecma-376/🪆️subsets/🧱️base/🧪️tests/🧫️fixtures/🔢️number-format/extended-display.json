@@ -22,6 +22,10 @@
     { "id": 19, "value": 0.2542592592592593, "formatCode": "h:mm:ss AM/PM", "en": "6:06:08 AM", "de": "6:06:08 vorm." },
     { "id": 47, "value": 0.0007042824074074074, "formatCode": "mmss.0", "en": "0100.9", "de": "0100,9" },
     { "id": 47, "value": 0.02083310185185185, "formatCode": "mmss.0", "en": "2959.9", "de": "2959,9" },
-    { "id": 47, "value": 0, "formatCode": "mmss.0", "en": "0000.0", "de": "0000,0" }
+    { "id": 47, "value": 0, "formatCode": "mmss.0", "en": "0000.0", "de": "0000,0" },
+    { "id": 47, "value": 0.0208333333333333, "formatCode": "mmss.0", "en": "3000.0", "de": "3000,0" },
+    { "id": 47, "value": 0.04166665509259259, "formatCode": "mmss.0", "en": "5959.9", "de": "5959,9" },
+    { "id": 47, "value": 0.999999999, "formatCode": "mmss.0", "en": "5959.9", "de": "5959,9" },
+    { "id": 47, "value": 1, "formatCode": "mmss.0", "en": "0000.0", "de": "0000,0" }
   ]
 }

@@ -46,3 +46,13 @@ export {ifcTemplateIdentityKeys,ifcTemplateIdentityKeysAsync} from './🧬️sch
 export {executeIfc4x3Requirements} from './🧬️schema/👁️mvd/🧾️requirements/🟦️.ts';
 export type {IfcRequirementsRequest,IfcRequirementsReport,IfcRequirementSelection,IfcRequirementResult,IfcRequirementCoverage,IfcRequirementChild,IfcBodyRequirementKey} from './🧬️schema/👁️mvd/🧾️requirements/types.ts';
 export type {IfcTemplateApplication,IfcTemplateSelection,IfcTemplateIdentity,IfcTemplateReference} from './🧬️schema/🏷️templates/✍️apply/🟦️.ts';
+
+export {previewIfc4x3Type,resolveIfc4x3TypeRepresentations,type IfcTypePreviewMesh,type IfcTypeRepresentationLeaf} from "./🚪️io/type-preview.ts";
+
+export {decodeIfc4x3PixelTexture,type IfcPixelTexturePayload} from "./🚪️io/pixel-texture.ts";
+
+export {decodeIfc4x3IndexedTextureMap,type IfcIndexedTextureCoordinates} from "./🚪️io/indexed-uv.ts";
+
+export {composeIfc4x3Texture,composeIfc4x3TexturesForItems,type IfcDirectTexturePayload} from "./🚪️io/texture-compose.ts";
+
+export {discoverIfc4x3TextureMaps,type IfcDirectTextureMap} from "./🚪️io/texture-discovery.ts";

@@ -1,0 +1,24 @@
+{
+ "plan": "centre-line-lasso",
+ "owner": "a063",
+ "after": [
+  "centre-line-frame"
+ ],
+ "complete": true,
+ "note": "The lasso query answers centre lines; app law. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "centre-line-lasso-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🎯️query/🦀️.rs",
+   "find": "if cursor.slot==if matches!(paint,PreparedPaint::Path(_)){2}else{1}{if cursor.seen{cursor.interior=Some(LassoInteriorCursor::new(scene.geometry[self.active].bounds.unwrap()));}else{self.lasso=None;self.phase=\"nodes\";}return Ok(());}",
+   "replace": "if let PreparedPaint::Path(regions)=paint{if cursor.slot==2&&!regions.lines.is_empty(){\n     if cursor.contour>=regions.lines.len(){cursor.slot=3;cursor.contour=0;cursor.edge=0;return Ok(());}\n     let sides=points.len();if cursor.edge==0&&!regions.line_start(cursor.contour).is_some_and(|start|crate::thick_line::polygon_contains(points,start)){self.lasso=None;self.phase=\"nodes\";return Ok(());}\n     let(slot,side)=(cursor.edge/sides,cursor.edge%sides);if slot<regions.line_slots(cursor.contour){if regions.line_piece(cursor.contour,slot).is_some_and(|piece|piece.meets_segment(points[side],points[(side+1)%sides])){self.lasso=None;self.phase=\"nodes\";return Ok(());}cursor.edge+=1;}else{cursor.contour+=1;cursor.edge=0;}return Ok(());\n    }}\n    if cursor.slot==match paint{PreparedPaint::Path(regions)if!regions.lines.is_empty()=>3,PreparedPaint::Path(_)=>2,_=>1}{if cursor.seen{cursor.interior=Some(LassoInteriorCursor::new(scene.geometry[self.active].bounds.unwrap()));}else{let lined=matches!(paint,PreparedPaint::Path(regions)if !regions.lines.is_empty());self.lasso=None;self.phase=\"nodes\";if lined{self.admit(self.active)?;}}return Ok(());}"
+  },
+  {
+   "id": "centre-line-lasso-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "/// 🎨️ The painted record of the layer `held`.",
+   "replace": "/// 🪢️ A lasso takes a stroked path whose whole width it holds, and not one it cuts.\n#[semio_framework_async_macros::async_test]\nasync fn a_lasso_takes_a_stroke_it_holds_whole() {\n    for (bottom, expected) in [(60.0, vec![\"line\"]), (10.0, vec![])] {\n        let (mut app, meta) = lined_app().await;\n        let meta = with_utility(&meta, \"selectLasso\");\n        lasso(&mut app, &meta, &[[-170.0, -80.0], [-30.0, -80.0], [-30.0, bottom], [-170.0, bottom]], false).await;\n        assert_eq!(selected_strokes(&app).await, expected, \"down to {bottom}\");\n    }\n}\n\n/// 🎨️ The painted record of the layer `held`."
+  }
+ ]
+}

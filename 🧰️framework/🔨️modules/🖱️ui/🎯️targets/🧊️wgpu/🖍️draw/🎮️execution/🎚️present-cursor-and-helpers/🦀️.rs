@@ -154,6 +154,7 @@ pub(super) fn prepared_command_clip_piece(draw: &semio_ui_draw_contract::DrawLis
 pub struct PreparedGpuPresentCursor {
     pub(super) scene_revision: u64,
     pub(super) preview_generation: u64,
+    pub(super) witness: Option<RasterTextureWitness>,
     pub(super) command: usize,
     pub(super) clip_piece: usize,
     pub(super) ui_batch: Option<PreparedUiBatch>,
@@ -161,6 +162,7 @@ pub struct PreparedGpuPresentCursor {
     pub(super) frame: Option<gpu_device::SurfaceTexture>,
     pub(super) view: Option<gpu_device::TextureView>,
     pub(super) phase: PreparedGpuPresentPhase,
+    pub(super) cancelled_preview: bool,
     abandonment_slot: u8,
     pub(super) overrun_run: u32,
 }
@@ -171,7 +173,7 @@ impl PreparedGpuPresentCursor {
             return None;
         }
         let slot = PREPARED_GPU_ABANDONMENT_STATE.iter().position(|state| state.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok())?;
-        Some(Self { scene_revision, preview_generation, command: 0, clip_piece: 0, ui_batch: None, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, abandonment_slot: slot as u8, overrun_run: 0 })
+        Some(Self { scene_revision, preview_generation, witness: None, command: 0, clip_piece: 0, ui_batch: None, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, cancelled_preview: false, abandonment_slot: slot as u8, overrun_run: 0 })
     }
 
     pub(super) fn matches(&self, packet: &PreparedRenderPacket) -> bool {
@@ -181,6 +183,9 @@ impl PreparedGpuPresentCursor {
     pub fn begin_close(&mut self) {
         self.phase = PreparedGpuPresentPhase::Closing;
     }
+
+    /// 🛑️ Reports a frame rejected before presentation for a cancelled drawn preview.
+    pub fn cancelled_preview(&self) -> bool { self.cancelled_preview }
 
     /// 🐕️ Exposes every phase, authored command, and blur mip to the presentation watchdog.
     pub fn progress(&self) -> (u8, usize, usize, u32) {
@@ -200,6 +205,8 @@ impl PreparedGpuPresentCursor {
         self.blur_mip = 0;
         self.scene_revision = 0;
         self.preview_generation = 0;
+        self.witness = None;
+        self.cancelled_preview = false;
         self.phase = PreparedGpuPresentPhase::Complete;
         if self.abandonment_slot != u8::MAX {
             let slot = usize::from(self.abandonment_slot);
@@ -223,6 +230,7 @@ impl PreparedGpuPresentCursor {
             && self.blur_mip == 0
             && self.scene_revision == 0
             && self.preview_generation == 0
+            && self.witness.is_none()
             && self.phase == PreparedGpuPresentPhase::Complete
             && self.abandonment_slot == u8::MAX
     }

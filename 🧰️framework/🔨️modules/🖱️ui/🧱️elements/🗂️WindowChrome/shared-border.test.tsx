@@ -7,7 +7,8 @@ import { resolve } from "node:path";
 import Ajv from "ajv/dist/2020.js";
 import cases from "./compositor.cases.json";
 import schema from "./compositor.schema.json";
-import { BorderCompositor, isPaintOnlyStyleChange, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
+import scrollSeams from "./scroll-seams.json";
+import { snapClippedCellEdges, BorderCompositor, isPaintOnlyStyleChange, isSharedBorderCell, retainSharedBorderRoot, sizeSharedBorderOverlay, useSharedBorderFrameRef, useSharedWindowBorder } from "./shared-border.ts";
 import { WindowChromeFrameBorder, measureWindowFrameMetrics } from "./🟦️.tsx";
 import { boxDrawnSides, type BorderSide, type OutlineBox } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
 import { createWindowFrameGeometry } from "../🔲️WindowFrame/🟦️.tsx";
@@ -1540,3 +1541,13 @@ describe("compositor commits", () => {
   });
 });
 
+
+test.each(scrollSeams)("merges only the clipped perimeter of a scrolling cell ($edge $start $end)", row => {
+  const edge = row.edge as BorderSide;
+  const vertical = edge === "top" || edge === "bottom";
+  const rect = { top: row.start, bottom: row.end, left: row.start, right: row.end };
+  const bounds = { top: 100, bottom: 200, left: 100, right: 200 };
+  snapClippedCellEdges(rect, bounds, { ...bounds, [edge]: row.clip }, row.borderless ? [] : [edge]);
+  expect(vertical ? [rect.top, rect.bottom] : [rect.left, rect.right]).toEqual(row.expected);
+  expect(vertical ? [rect.left, rect.right] : [rect.top, rect.bottom]).toEqual([row.start, row.end]);
+});

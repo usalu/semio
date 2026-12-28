@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "selected",
+      "original": null,
+      "selected": "/workspace/catalog",
+      "expected": "/workspace/catalog",
+      "calls": 1
+    },
+    {
+      "id": "explicit",
+      "original": "/external/catalog",
+      "selected": "/workspace/catalog",
+      "expected": "/external/catalog",
+      "calls": 0
+    }
+  ]
+}

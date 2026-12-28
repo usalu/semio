@@ -115,7 +115,7 @@ impl<'ctx> SessionCtx<'ctx> {
             FRAMEWORK_DISPLAY_LAYOUT_TAB_ID => self.dock.build_display_layout_ui(&self.prefs, &self.docs),
             FRAMEWORK_SETTINGS_GENERAL_TAB_ID => self.docs.build_settings_general_ui(&self.chrome, &self.prefs),
             FRAMEWORK_SETTINGS_THEME_TAB_ID => self.input.build_settings_theme_ui(&self.chrome, &self.prefs),
-            FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => self.input.build_settings_keybindings_ui(&self.chrome, &self.prefs, self.docs.session.as_ref().map(|session| &session.app)),
+            FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => self.input.build_settings_keybindings_ui(&self.chrome, &self.prefs, self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map(|session| &session.app)),
             FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID => self.prefs.build_settings_default_apps_ui(&self.plugins),
             FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID => self.prefs.build_settings_conflicts_ui(),
             FRAMEWORK_EXTENSIONS_TAB_ID => self.build_app_extensions_ui(),
@@ -138,7 +138,7 @@ impl<'ctx> SessionCtx<'ctx> {
             FRAMEWORK_CHAT_PANEL_ID => self.directory.build_agent_chat_ui(&self.chrome, &self.prefs),
             semio_renderer_wgpu_hub_workspace::hub_connection::FRAMEWORK_HUB_PANEL_ID => semio_renderer_wgpu_hub_workspace::hub_connection::build_hub_workspace_ui(&self.directory.hub_workspace, self.prefs.active_locale()),
             other => match other.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX) {
-                Some(tool_id) => self.windows.build_tool_panel_ui(tool_id, &self.prefs, &self.docs),
+                Some(tool_id) => self.windows.build_tool_panel_ui(tool_id, &self.prefs, self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins)),
                 None => return Ok(None),
             },
         };
@@ -183,7 +183,7 @@ impl<'ctx> SessionCtx<'ctx> {
         let is_de = self.prefs.locale_id == "de";
         let terminology = self.prefs.active_terminology();
         let locale = self.prefs.active_locale();
-        let entries: Vec<ResolvedCommand> = self.docs.resolved_commands(&self.chrome, &self.plugins).into_iter().filter(|entry| entry.definition.in_palette && entry.definition.category == category_id).collect();
+        let entries: Vec<ResolvedCommand> = self.docs.resolved_commands(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins).into_iter().filter(|entry| entry.definition.in_palette && entry.definition.category == category_id).collect();
         let arg_carrying: Vec<&ResolvedCommand> = entries.iter().filter(|entry| semio_framework::args_require_staged_form(&entry.definition.args)).collect();
         let expanded_key = match self.commands.expanded_command_id.as_deref() {
             Some(key) if arg_carrying.iter().any(|entry| command_address_stable_key(&entry.address) == key) => Some(key.to_string()),

@@ -154,6 +154,13 @@ pub struct StagedFormResponse {
     pub diagnostics: Vec<StagedFormDiagnostic>,
     pub ready: bool,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum StagedRevisionPolicy { Fixed, Refresh }
+impl StagedRevisionPolicy {
+    pub fn admits(self, base: &str, current: &str) -> bool { self == Self::Refresh || base == current }
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
@@ -162,6 +169,12 @@ pub struct StagedActionDefinition {
     #[serde(skip_serializing_if="Option::is_none")]
     #[value(skip_serializing_if="Option::is_none")]
     pub limits:Option<StagedFormLimits>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    #[value(skip_serializing_if="Option::is_none")]
+    pub revision_policy:Option<StagedRevisionPolicy>,
+}
+impl StagedActionDefinition {
+    pub fn requires_fixed_revision(&self) -> bool { self.revision_policy == Some(StagedRevisionPolicy::Fixed) }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

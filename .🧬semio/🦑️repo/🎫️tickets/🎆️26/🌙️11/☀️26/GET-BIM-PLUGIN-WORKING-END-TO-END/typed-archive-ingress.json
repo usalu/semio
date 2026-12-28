@@ -1,0 +1,1 @@
+{"type":"ArchiveLoadIntent","variant":"Restore","owner":"semio_plugin_instance_docs","callers":{"begin_command_document_archive_load":"Restore","begin_document_archive_load":"Restore","begin_document_archive_merge":"Merge"},"intents":[{"name":"Restore","picker":true,"paged":true},{"name":"Merge","picker":false,"paged":false},{"name":"Copy","picker":false,"paged":true}]}

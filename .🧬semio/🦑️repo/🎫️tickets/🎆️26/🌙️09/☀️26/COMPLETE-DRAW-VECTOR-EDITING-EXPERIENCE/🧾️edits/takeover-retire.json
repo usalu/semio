@@ -1,0 +1,30 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [
+  "storage-blocked"
+ ],
+ "complete": true,
+ "note": "A tab that handed a drawing over can show it read-only: retiring its old program saves nothing",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "/** 🔗️ The binding of a stored document",
+   "replace": "/** 🕊️ Whether this tab can no longer write a stored document: it never held the claim, or another tab took it. Such a document needs no saving when its program retires. */\nexport const browserWriteGoneV1 = (binding: Readonly<{ kind: string; key?: string; epoch?: number }>): boolean => binding.kind === \"browser\" && binding.key !== undefined && (binding.epoch === undefined || tab?.epoch(binding.key) !== binding.epoch);\n\n/** 🔗️ The binding of a stored document"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    } else {\n      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument(",
+   "replace": "    } else if (!entries.every(entry => entry.persistenceBindings.every(browserWriteGoneV1))) {\n      const { runtimeKey, entry, expected, heldArchive } = await persistAttachedProgramDocument("
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "import { browserBindingV1, ",
+   "replace": "import { browserBindingV1, browserWriteGoneV1, "
+  }
+ ]
+}

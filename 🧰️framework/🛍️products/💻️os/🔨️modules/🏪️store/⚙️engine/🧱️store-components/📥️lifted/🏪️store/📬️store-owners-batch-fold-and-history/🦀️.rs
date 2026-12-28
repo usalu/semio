@@ -432,6 +432,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         let mut shared_tick = None;
         for op_index in 0..forwards.len() {
             if forwards[op_index].may_emit_foreign_steps() { unit_flags.push((op_index,  <Mutation as ColdMutation<P>>::foreign_step_source(&forwards[op_index],&snapshot, 0).map_err(VcsError::from)?.is_some())); }
+            let _step = semio_os_spr::mutation_step();
             let mut back = forwards[op_index].inverse(&*snapshot).map_err(VcsError::InverseRefused)?;
             back.reverse();
             inverse.extend(back);

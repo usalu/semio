@@ -1,0 +1,157 @@
+{
+ "needed": [
+  {
+   "missing": [],
+   "families": []
+  },
+  {
+   "missing": [
+    "中"
+   ],
+   "families": [
+    "Noto Sans CJK SC"
+   ]
+  },
+  {
+   "missing": [
+    "あ",
+    "한",
+    "中"
+   ],
+   "families": [
+    "Noto Sans CJK SC"
+   ]
+  },
+  {
+   "missing": [
+    "ا"
+   ],
+   "families": []
+  },
+  {
+   "missing": [
+    "􏿿"
+   ],
+   "families": []
+  }
+ ],
+ "runs": [
+  {
+   "name": "arrives",
+   "missing": [
+    "中"
+   ],
+   "steps": [
+    {
+     "do": "want",
+     "fetch": 1,
+     "state": "loading",
+     "waits": true,
+     "notice": "font.on-demand-loading"
+    },
+    {
+     "do": "want",
+     "fetch": 0,
+     "state": "loading",
+     "waits": true,
+     "notice": "font.on-demand-loading"
+    },
+    {
+     "do": "arrived",
+     "size": 16437364,
+     "root": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+     "state": "ready",
+     "waits": false,
+     "notice": null
+    }
+   ]
+  },
+  {
+   "name": "offline then back",
+   "missing": [
+    "中"
+   ],
+   "steps": [
+    {
+     "do": "want",
+     "fetch": 1,
+     "state": "loading",
+     "waits": true,
+     "notice": "font.on-demand-loading"
+    },
+    {
+     "do": "unreachable",
+     "state": "offline",
+     "waits": false,
+     "notice": "font.on-demand-offline"
+    },
+    {
+     "do": "want",
+     "fetch": 0,
+     "state": "offline",
+     "waits": false,
+     "notice": "font.on-demand-offline"
+    },
+    {
+     "do": "retry",
+     "state": "absent",
+     "waits": true,
+     "notice": null
+    },
+    {
+     "do": "want",
+     "fetch": 1,
+     "state": "loading",
+     "waits": true,
+     "notice": "font.on-demand-loading"
+    }
+   ]
+  },
+  {
+   "name": "other bytes",
+   "missing": [
+    "中"
+   ],
+   "steps": [
+    {
+     "do": "want",
+     "fetch": 1,
+     "state": "loading",
+     "waits": true,
+     "notice": "font.on-demand-loading"
+    },
+    {
+     "do": "arrived",
+     "size": 16437363,
+     "root": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+     "state": "changed",
+     "waits": false,
+     "notice": "font.on-demand-changed"
+    }
+   ]
+  },
+  {
+   "name": "unasked arrival",
+   "missing": [
+    "ا"
+   ],
+   "steps": [
+    {
+     "do": "want",
+     "fetch": 0,
+     "state": "absent",
+     "waits": false,
+     "notice": null
+    },
+    {
+     "do": "arrived",
+     "size": 16437364,
+     "root": "a246178531281cee3dc1e06583c5c3390d507448a9827a6887b095b674bf961b",
+     "state": "absent",
+     "waits": false,
+     "notice": null
+    }
+   ]
+  }
+ ]
+}

@@ -27,11 +27,19 @@ describe("key chain", () => {
     await expect(chain(async () => "next")).resolves.toBe("next");
   });
 
-  test("every bound command and history chord dispatches through the chain, after the gesture lanes", () => {
+  test("every queued command and history chord dispatches through the chain, after the gesture lanes of its own shell", () => {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx"), "utf8");
-    expect(source).toContain("event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return;");
-    expect(source).toContain("void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
+    const waits = [...source.matchAll(/runAfterGestureLanesV1\(([^,()]+),/g)].map((call) => call[1]);
+    expect(waits.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(waits)).toEqual(new Set(["core.scope.rootRef"]));
+    expect(source).toContain('if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);');
+    expect(source).toContain("void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
     expect(source).not.toMatch(/^\s*(?:void )?onAction\(\{ controllerId: keyApp\.controllerId, action: historyVerb \}\);/m);
+  });
+
+  test("a tool button takes the same turn as a tool key", () => {
+    const funnel = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../🖱️shell-actions/🟦️.ts"), "utf8");
+    expect(funnel).toContain("toolClickInTurnV1(core.scope.rootRef, activeWindowIdRef, requestedWindowId, requested,");
   });
 
   test("a press waits for its predecessor without a timeout", async () => {

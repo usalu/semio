@@ -263,7 +263,7 @@ test("the build progress counts the restores of the lane its compiler chain runs
       tally.register("current");
       for (const kind of ["hit", "remote-hit", "miss"] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, attempt: "current", crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
       emitUnitEventV1(root, { lane: "d", kind: "hit", crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
-      expect(tally.read()).toEqual({ local: 1, fleet: 1 });
+      expect(tally.read()).toEqual({ local: 1, fleet: 1, offloaded: 0 });
     }
     expect(nativeBuildUnitReuseTallyV1({})).toBeUndefined();
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -278,12 +278,13 @@ test("component progress registers each actual cache attempt before spawning and
   expect(register).toBeGreaterThan(attempt);
   expect(register).toBeLessThan(spawn);
   expect(source).toContain("unit(s) processed,");
+  expect(source).toContain("broker.units().length + (reuse?.offloaded ?? 0)");
   const root = mkdtempSync(join(tmpdir(), "native-attempt-"));
   try {
     const tally = nativeBuildUnitReuseTallyV1({ SEMIO_UNIT_CACHE_ROOT: root })!;
     tally.register("current");
     for (const [attempt, kind] of [["current", "hit"], ["current", "remote-hit"], ["other", "hit"]] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, attempt, crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
-    expect(tally.read()).toEqual({ local: 1, fleet: 1 });
+    expect(tally.read()).toEqual({ local: 1, fleet: 1, offloaded: 0 });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

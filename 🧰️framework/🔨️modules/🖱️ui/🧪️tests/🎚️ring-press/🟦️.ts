@@ -39,20 +39,22 @@ test("the retained TypeScript reference independently agrees for all fifteen con
 });
 
 for (const row of lifecycle.cases) test("actual React RingView and owned lane: " + row.id, async () => {
-  const observations: (number | string)[][] = [], listeners = new Map<string, () => void>(), cleanup: (() => void)[] = [];
+  const observations: (number | string)[][] = [];
   const lane = createContinuousGestureLane<number>({ send: (value, phase) => { observations.push([value, phase]); }, abort: reason => { observations.push([reason, "abort"]); } });
   const source = read(join(renderer, "🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx"));
-  const factory = new Function("React", "Ring", "useContinuousTriggerLane", "useEffect", "window", "controlDomId", "toUiValue", compile(declaration(source, "RingView")) + "\nreturn RingView;");
-  const view = factory(React, "owned-ring", () => lane, (effect: () => () => void) => { cleanup.push(effect()); }, { addEventListener: (name: string, listener: () => void) => listeners.set(name, listener), removeEventListener: (name: string) => listeners.delete(name) }, () => "fixture-ring", (value: number) => value) as (props: unknown) => React.ReactElement<{ onOrbChange: (id: string, before: number, after: number) => void }>;
-  const element = view({ record: { component: { orbId: "sun", t: 0 }, disabled: false }, context: { controls: { disabled: () => false } } });
+  const factory = new Function("React", "Ring", "useContinuousTriggerLane", "controlDomId", "toUiValue", compile(declaration(source, "RingView")) + "\nreturn RingView;");
+  const view = factory(React, "owned-ring", () => lane, () => "fixture-ring", (value: number) => value) as (props: unknown) => React.ReactElement<{
+    onOrbChange(id: string, before: number, after: number): void;
+    onOrbCommit(id: string): void;
+    onOrbCancel(id: string): void;
+  }>;
+  const element = view({ record: { component: { orbId: "sun", t: 0 }, accessibility: {}, disabled: false }, context: { controls: { disabled: () => false } } });
   expect(React.isValidElement(element)).toBe(true);
   for (const value of row.values) element.props.onOrbChange("sun", 0, value);
-  listeners.get(row.terminal)!();
-  await Promise.resolve();
+  if (row.terminal === "pointerup") element.props.onOrbCommit("sun");
+  else element.props.onOrbCancel("sun");
   expect(observations).toEqual(row.expected);
   expect(lane.open()).toBe(false);
-  for (const release of cleanup) release();
-  expect(listeners.size).toBe(0);
   const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
   if (!artifacts) throw Error("SEMIO_TEST_ARTIFACT_DIR must name caller-owned ticket output");
   mkdirSync(artifacts, { recursive: true });

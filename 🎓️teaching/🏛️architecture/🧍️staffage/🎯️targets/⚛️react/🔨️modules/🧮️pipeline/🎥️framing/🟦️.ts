@@ -10,7 +10,7 @@ import { textEpoch } from "../🔤️text/🟦️.ts";
 const windows = new WeakMap<Asset, Map<string, SceneFrame>>();
 
 /** 🎞️ Samples across one playback period, including its endpoint and authored changes. */
-function framingQueries(asset: Asset, query: Extract<EvaluationQuery, { kind: "clip" }>): readonly EvaluationQuery[] {
+export function framingQueries(asset: Asset, query: Extract<EvaluationQuery, { kind: "clip" }>): readonly EvaluationQuery[] {
   const clip = asset.clips.find(candidate => candidate.id === query.clip);
   if (clip === undefined) return [query];
   const times = new Set(frameTimes(clip, Math.min(clip.fps, 120 / clip.durationS)));

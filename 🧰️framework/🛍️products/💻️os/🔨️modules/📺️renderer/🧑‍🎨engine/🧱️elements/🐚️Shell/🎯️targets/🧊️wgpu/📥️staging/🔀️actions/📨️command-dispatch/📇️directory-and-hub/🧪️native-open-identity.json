@@ -1,0 +1,258 @@
+[
+  {
+    "name": "same leased identity",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": true
+  },
+  {
+    "name": "changed plugin",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "other",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "changed package",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "other",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "changed digest",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "other",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "changed manifest",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "2"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "changed consumes",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "other"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "changed kinds",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": "abc",
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "other"
+      ]
+    },
+    "match": false
+  },
+  {
+    "name": "unpinned",
+    "resident": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": null,
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "candidate": {
+      "plugin": "family",
+      "package": "semio:family",
+      "digest": null,
+      "manifest": {
+        "version": "1"
+      },
+      "consumes": [
+        "one"
+      ],
+      "kinds": [
+        "example"
+      ]
+    },
+    "match": false
+  }
+]

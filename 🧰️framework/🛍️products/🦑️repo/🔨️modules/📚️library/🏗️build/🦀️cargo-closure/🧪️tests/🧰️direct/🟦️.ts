@@ -29,7 +29,7 @@ const cargo=findCargo(),real=cargo===undefined||process.platform==="win32"?test.
 const environment=(home:string)=>({...Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(RUSTC|RUSTC_WRAPPER|RUSTC_WORKSPACE_WRAPPER|RUSTFLAGS|RUSTDOC|CARGO_.*|SEMIO_.*)$/u.test(name))),HOME:home,CARGO_HOME:join(homedir(),".cargo"),CARGO_NET_OFFLINE:"true",PATH:`${dirname(cargo??"")}:${process.env.PATH}`,RUSTC:join(dirname(cargo??""),"rustc")}) as Record<string,string>;
 const run=(args:readonly string[],cwd:string)=>spawnSync(cargo!,[...args],{cwd,encoding:"utf8",maxBuffer:64*1024*1024,env:environment(join(cwd,".home"))});
 function write(root:string,files:Readonly<Record<string,string>>):void{for(const [path,text] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}}
-const make=(files:Readonly<Record<string,string>>)=>{const root=realpathSync(mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","direct-")));scratch.push(root,root+"-gen");write(root,files);return root;};
+const make=(listed:Readonly<Record<string,string|undefined>>)=>{const files=Object.fromEntries(Object.entries(listed).flatMap(([path,text])=>text===undefined?[]:[[path,text]]));const root=realpathSync(mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","direct-")));scratch.push(root,root+"-gen");write(root,files);return root;};
 const crate=(name:string,body="")=>`[package]\nname="${name}"\nversion="0.1.0"\nedition="2021"\n${body}\n`;
 
 function brokenWorkspace():string{

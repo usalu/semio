@@ -98,6 +98,7 @@ semio-plugin-retained-command = { path = "../../../../../../../../../../../../�
 semio-plugin-instance-initialization = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+quick-xml = "0.41"
 zip = { version = "6", default-features = false, features = ["deflate"] }
 semio-s-plugin-energy-engine-bestest = { workspace = true }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }

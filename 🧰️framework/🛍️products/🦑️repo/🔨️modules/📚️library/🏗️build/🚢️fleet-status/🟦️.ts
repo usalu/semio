@@ -1,6 +1,8 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {brokenFormatV1,type BrokenSectionV1} from "../💥️broken/🟦️.ts";
 import {healthFormatV1,type HealthSectionV1} from "../🏥️compile-health/🟦️.ts";
+import missingTargets from "../🚧️limits/🕳️missing-targets/🔣️.json" with {type:"json"};
+import type {MissingTargetsFactV1} from "../🚧️limits/🕳️missing-targets/🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 import {leaseMedianV1} from "../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/⏱️eta/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
@@ -44,6 +46,7 @@ export type FleetFactsV1=Readonly<{
  cas?:FleetCasFactV1;
  broken?:BrokenSectionV1;
  health?:HealthSectionV1;
+ missingTargets?:MissingTargetsFactV1;
  offload?:FleetOffloadFactV1;
  rates?:FleetRatesFactV1;
  backlog?:FleetBacklogFactV1;
@@ -334,6 +337,10 @@ export function summarizeFleetV1(facts:FleetFactsV1,language:FleetLanguageV1):Fl
  }
  for(const row of facts.backlog?.over??[])say("replica-backlog","warn",row.origin,{origin:row.origin,events:row.events,bound:row.bound,source:row.source,share:row.share});
  for(const row of facts.backlog?.toolOutput??[])say("ticket-tool-output","info",row.path,{path:row.path,megabytes:(row.bytes/1048576).toFixed(1),rewrites:row.rewrites,hours:row.hours,folder:"🗑️generated"});
+ const missing=facts.missingTargets;
+ for(const row of missing?.rows??[])say(row.operation===undefined?"missing-target":row.operation==="put"?"missing-target-sent":"missing-target-deleted","warn",row.target.split("/").slice(-3).join("/"),{importer:row.importer,target:row.target,others:row.others,origin:missing!.origin,holder:row.holder??"",age:fleetDurationV1(language,missing!.ageSeconds)});
+ if(missing!==undefined&&missing.total>missing.rows.length)say("missing-targets-more","info",missing.origin,{origin:missing.origin,total:missing.total,shown:missing.rows.length});
+ if(missing!==undefined&&missing.ageSeconds>missingTargets.limits.staleHours*3600)say("missing-targets-stale","warn",missing.origin,{origin:missing.origin,age:fleetDurationV1(language,missing.ageSeconds)});
  for(const source of facts.sources)if(!source.ok)say("source-failed","warn",source.id,{section:source.id,reason:source.error??"?"});
  findings.sort((left,right)=>SEVERITY[left.severity]!-SEVERITY[right.severity]!||compare(left.id,right.id)||compare(left.subject,right.subject));
  const kept=findings.slice(0,policy.findings.maximum);

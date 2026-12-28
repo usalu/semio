@@ -492,7 +492,8 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 126] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 131] = [
+    ("document.archive-full", "This document is full: saved, it could not be opened again. This change was not made; deleting layers, undo, saving and exporting still work.", "Dieses Dokument ist voll: gespeichert ließe es sich nicht mehr öffnen. Diese Änderung wurde nicht vorgenommen; Ebenen löschen, Rückgängig, Speichern und Exportieren gehen weiterhin."),
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -579,6 +580,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 126] = [
     ("interactive-job.task-resume-delivery", "The result of a background task could not be applied.", "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden."),
     ("interactive-job.admission-capacity", "Too many operations are running at once — try again in a moment.", "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen."),
     ("interactive-job.publication-stalled", "The result of an operation could not be shown in time — try again.", "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."),
+    ("interactive-job.partially-applied", "Only part of this action was applied because the document changed — check the result.", "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen."),
     ("interactive-job.stale", "The document changed while this action was being applied — try again.", "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen."),
     ("interactive-job.media-output-limit", "The exported file is too large.", "Die exportierte Datei ist zu groß."),
     ("artifact-envelope.ingress-saturated", "Too many documents are being processed at once — try again in a moment.", "Es werden zu viele Dokumente gleichzeitig verarbeitet — gleich erneut versuchen."),
@@ -619,6 +621,9 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 126] = [
     ("clipboard.paste.incompatible", "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App."),
     ("clipboard.paste.unreadable", "The clipboard content could not be read as a paste here. Copy it again.", "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut."),
     ("plugin.command-wire-exceeds-maximum", "This is too large to send as one request. Work on fewer items at once or use a smaller file.", "Das ist zu groß für eine einzelne Anfrage. Bearbeite weniger Elemente auf einmal oder wähle eine kleinere Datei."),
+    ("app.history.nothing-to-undo", "There is nothing of yours to undo.", "Es gibt nichts Eigenes rückgängig zu machen."),
+    ("app.history.nothing-to-redo", "There is nothing of yours to redo.", "Es gibt nichts Eigenes zu wiederholen."),
+    ("app.history.foreign-step", "Someone else made this step, and only they can undo or redo it.", "Diesen Schritt hat jemand anderes gemacht; nur diese Person kann ihn rückgängig machen oder wiederholen."),
 ];
 
 /// 🪧️ The `(en, de)` notice of a framework-namespace refusal `code` ([`FRAMEWORK_FAULT_NOTICE_LABELS`]); `None` for any other code.
@@ -653,7 +658,7 @@ pub fn fault_notice(fault: &Fault, notices: &[FaultNoticeDefinition], terminolog
 }
 
 /// 🫙️ Fault codes that name no refusal and only carry one: the fault's message holds the refusal's identifier.
-pub const CARRIER_FAULT_CODES: [&str; 3] = ["app.message", "value.refusal", "interactive-job.worker-continuation"];
+pub const CARRIER_FAULT_CODES: [&str; 4] = ["app.message", "value.refusal", "interactive-job.worker-continuation", "interactive-job.publication-rejected"];
 
 /// 🧯️ An app's notice whose code ends like this is told for every carrier fault no other notice names.
 pub const INTERNAL_FAULT_NOTICE_SUFFIX: &str = ".internal.invariant";

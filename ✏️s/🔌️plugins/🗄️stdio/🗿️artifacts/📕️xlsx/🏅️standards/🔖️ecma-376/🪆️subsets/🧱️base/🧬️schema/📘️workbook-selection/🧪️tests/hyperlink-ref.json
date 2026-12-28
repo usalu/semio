@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "reference": "A1",
+      "expected": "A1",
+      "matches": true
+    },
+    {
+      "reference": "A1:B2",
+      "expected": "A1:B2",
+      "matches": true
+    },
+    {
+      "reference": "A1:B2",
+      "expected": "A1:B3",
+      "matches": false
+    },
+    {
+      "reference": "A1",
+      "expected": "A10",
+      "matches": false
+    },
+    {
+      "reference": null,
+      "expected": "A1",
+      "matches": false
+    }
+  ]
+}

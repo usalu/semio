@@ -18,7 +18,7 @@ async fn a_saved_import_batch_reopens_in_bounded_work_per_mutation() {
         let imported = batch.as_u64().expect("batch") as usize;
         let rows = (0..imported).map(|index| format!("stop {index},50.6,5.57\n")).collect::<String>();
         let mut saved = app().await;
-        dispatch(&mut saved, Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent { name: "stops.csv".into(), payload: format!("name,lat,lon\n{rows}") })).await;
+        dispatch(&mut saved, Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent::of("stops.csv", format!("name,lat,lon\n{rows}")))).await;
         let expected = saved.snapshot().expect("saved snapshot");
         let archive = PluginApp::document_archive(&saved.0).await.expect("archive");
         eprintln!("[reload {imported}] pack={} spr={} members={}", archive.parent_pack.len(), archive.parent_spr.len(), archive.members.len());
@@ -54,7 +54,7 @@ async fn a_saved_import_batch_reopens_in_bounded_work_per_mutation() {
 /// wire a fixture dispatch admits.
 async fn import(app: &mut Gis2dTestApp, first: usize, count: usize) {
     let rows = (first..first + count).map(|index| format!("stop {index},50.6,5.57\n")).collect::<String>();
-    dispatch(app, Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent { name: "stops.csv".into(), payload: format!("name,lat,lon\n{rows}") })).await;
+    dispatch(app, Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent::of("stops.csv", format!("name,lat,lon\n{rows}")))).await;
 }
 
 /// 📂️ Saves `saved` and opens the archive in a fresh app under the turn grant a browser actor issues, with fuel and a

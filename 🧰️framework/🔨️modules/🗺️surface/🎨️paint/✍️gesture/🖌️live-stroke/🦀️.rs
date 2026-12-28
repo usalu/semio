@@ -1,7 +1,7 @@
 //! 🖌️ A brush, pencil or eraser stroke in flight as tiles of layer pixels: every pixel keeps the strongest coverage any
 //! segment has laid on it, by the final kernel's rule, so a new sample costs its own segment and never the path before it.
 //! Only the tiles a sample changed are rebuilt.
-use super::RasterImage;
+use canvas::RasterImage;
 use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
 use semio_framework_pixels::editing::stroke_segment_coverage;
 use std::{collections::BTreeMap,sync::Arc};

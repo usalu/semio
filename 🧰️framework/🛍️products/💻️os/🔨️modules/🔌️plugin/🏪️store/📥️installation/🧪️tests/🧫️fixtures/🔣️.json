@@ -2,9 +2,18 @@
   "extensionId": "fixture.dynamic-extension",
   "directoryName": "🧩️fixture-dynamic-extension",
   "version": "1.2.3",
-  "label": "Fixture Dynamic Extension",
+  "label": {
+    "native": {
+      "en": "Fixture Dynamic Extension",
+      "de": "Dynamische Erweiterung"
+    },
+    "reuse": {
+      "en": "Fixture Dynamic Extension",
+      "de": "Dynamische Erweiterung"
+    }
+  },
   "extends": "space",
-  "moduleUrl": "/🧩️extension-modules/🧩️fixture-dynamic-extension/🧩️component.js",
+  "moduleUrl": "/🧩️extension-modules/📦️packages/🧩️fixture-dynamic-extension/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef/🌉️bridge.js",
   "packageHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "installedAt": 42
 }

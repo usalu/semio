@@ -56,11 +56,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         {
             if let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned() {
-                if let Some((command, providers)) = self.plugins.native_contribution_command(&plugin, &session.app.id) {
+                if let Some((command, providers)) = self.plugins.native_contribution_command(&plugin, &session.app) {
                     let mut view = self.as_session().live_view_state(&session);
                     view.panel_json = None;
-                    let command_json = semio_framework_pack_json::to_json_string(&command);
-                    match plugin.handle_command(session.instance_id, &command_json, &view).await {
+                    match plugin.handle_command_invocation(session.instance_id, &command, &view).await {
                         Ok(result) => {
                             debug_log(&format!("[TRACE] setContributions native settled {}", serde_json::json!({ "plugin": plugin.plugin_id, "app": session.app.id, "instanceId": session.instance_id, "providers": providers, "encoding": "pack", "effects": result.requested_effects.len() })));
                             self.queue_host_effects(&session.app.controller_id, result.requested_effects);

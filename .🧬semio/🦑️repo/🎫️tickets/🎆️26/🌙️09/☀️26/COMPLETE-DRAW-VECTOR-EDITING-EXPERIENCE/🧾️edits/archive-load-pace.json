@@ -1,0 +1,35 @@
+{
+ "about": "A document load asks for progress again at once while it advances, instead of every 32 ms. TypeScript; not applied.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🟦️.ts",
+   "find": "/** ⏳️ Lets archive maintenance run between progress requests and gives the page time to handle input and cancellation. */\nexport function nextArchivePollTurnV1(): Promise<void> {\n  return new Promise((resolve) => setTimeout(resolve, 32));\n}",
+   "replace": "/** ⏱️ How long the next progress request waits: not at all while the load advances, a short while when it does not. */\nexport const archivePollPauseMsV1 = (advanced: boolean): number => (advanced ? 0 : 32);\n\n/** ⏳️ Lets archive maintenance run between progress requests and gives the page time to handle input and cancellation. */\nexport function nextArchivePollTurnV1(advanced: boolean): Promise<void> {\n  return new Promise((resolve) => setTimeout(resolve, archivePollPauseMsV1(advanced)));\n}"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts",
+   "find": "        completed = answer.status.completed;\n        progress?.(answer.status);\n      }",
+   "replace": "        advanced = answer.status.completed > completed;\n        completed = answer.status.completed;\n        progress?.(answer.status);\n      }"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts",
+   "find": "    let completed = 0;\n",
+   "replace": "    let completed = 0;\n    let advanced = false;\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts",
+   "find": "await nextArchivePollTurnV1();\n",
+   "replace": "await nextArchivePollTurnV1(advanced);\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/archive-load-pace/🟦️.ts",
+   "to": "🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🧪️tests/⏱️pace/🟦️.ts"
+  }
+ ]
+}

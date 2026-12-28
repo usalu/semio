@@ -400,7 +400,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Bloc
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
         semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "Block5d preparation has no pending receiving recovery").into()), work: 0 }
     }
 
@@ -607,6 +607,25 @@ impl ArtifactEditor for Block5dPlayApp {
         Ok(semio_plugin::built_to_component_tree(node))
     }
 
+    /// 🎯️ Render the world from the shared grip-domain selection.
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Block5dSnapshot>,
+        cfg: &ConfigView<'_, Block5dConfig>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let rendered = if body_key == world::BLOCK5D_BODY_WORLD {
+            world::render_with_selection(doc.snapshot, block5d_labels(view_state), &interaction.selection(BLOCK5D_INTERACTION_GRIP).ids).map(semio_plugin::built_to_component_tree)
+        } else {
+            Self::render(body_key, doc, cfg, view_state)
+        };
+        rendered.map(Some).map_err(Into::into)
+    }
+
     /// 🌉️ `puzzle5d_catalog_fragment`'s first real caller — wraps the block-5d document's
     /// puzzle5d-shaped catalog fragment (`parts`/`grips`/`fasteners`/`ropes`/`kindCompatibility`) as
     /// a `kit.catalog`-schema `Media` value for the `"catalog:out"` port declared in `block5d_io`.
@@ -698,7 +717,7 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
             .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block as JSON, ZIP or text, or its first representation as GLB, glTF, OBJ, STL, PLY or PNG.", "Lädt den Block als JSON, ZIP oder Text herunter, oder seine erste Darstellung als GLB, glTF, OBJ, STL, PLY oder PNG."))
-            .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block, a GLB or glTF file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block, eine GLB- oder glTF-Datei fügt eine Darstellung hinzu."))
+            .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block; a GLB, glTF, OBJ, STL or PLY file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block; eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei fügt eine Darstellung hinzu."))
             .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block, GLB or glTF adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block, GLB oder glTF fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
             .action_destructive("edit")
             .build_definition()

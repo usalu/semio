@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "range",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "A1:C3",
+        "sheetName": "Sheet 1"
+      },
+      "valid": true
+    },
+    {
+      "name": "single-cell",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "B12",
+        "sheetName": "Sheet 1"
+      },
+      "valid": true
+    },
+    {
+      "name": "url-not-command-authority",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "A1:C3",
+        "url": "https://example.com",
+        "sheetName": "Sheet 1"
+      },
+      "valid": false
+    },
+    {
+      "name": "missing-window",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sheet": "rId1",
+        "source": "A1:C3",
+        "sheetName": "Sheet 1"
+      },
+      "valid": false
+    },
+    {
+      "name": "bad-revision",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "A1:C3",
+        "sheetName": "Sheet 1"
+      },
+      "valid": false
+    },
+    {
+      "name": "malformed-source",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "A0",
+        "sheetName": "Sheet 1"
+      },
+      "valid": false
+    },
+    {
+      "name": "authored-reference",
+      "intent": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-left",
+        "sheet": "rId1",
+        "source": "a01:A01",
+        "sheetName": "Sheet 1"
+      },
+      "valid": true
+    }
+  ]
+}

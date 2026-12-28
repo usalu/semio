@@ -78,6 +78,19 @@ pub fn plugin_install_banner_text(install: &ShellPluginInstall, is_de: bool) -> 
         head.push_str(&install.plugin_id);
     }
     if let Some((completed, total)) = install.progress { head.push_str(&format!(" · {completed}/{total}")); }
+    if install.is_running() {
+        if let Some(detail) = &install.detail {
+            if let Some(owner) = &detail.owner {
+                head.push_str(" · ");
+                head.push_str(owner);
+            }
+            head.push_str(" · ");
+            head.push_str(shell_chrome_string(detail.phase.message_key(), is_de));
+            if let Some(percent) = detail.percent {
+                head.push_str(&format!(" · {percent}%"));
+            }
+        }
+    }
     match &install.phase {
         ShellPluginInstallPhase::Failed(reason) => format!("{head}: {reason}"),
         _ => head,

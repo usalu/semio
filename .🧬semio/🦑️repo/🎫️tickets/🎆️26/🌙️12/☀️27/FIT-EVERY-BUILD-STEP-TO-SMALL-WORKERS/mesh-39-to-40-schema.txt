@@ -1,0 +1,17 @@
+differs      : /definitions/Policy/description 
+   39: "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` charac 
+   40: "EN: The mesh policy. `restart.warmConfirmMilliseconds` is how long the gate waits for a new daemon after it asked the running one for a warm restart, before it restarts the service cold (DE: wie lange das Tor nach einer Bitte um warmen Neustart auf einen neuen Daemon wartet, bevor es den Dienst kalt neu startet). `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `h
+differs      : /definitions/Policy/const/gateVersion 
+   39: 39 
+   40: 40
+only hub 40  : /definitions/Policy/const/restart/warmConfirmMilliseconds 60000
+only live 39 : /definitions/Policy/const/disk/heldEvidence {"directory": "f", "file": "held-stale.evidence.jsonl", "marker": "held-stale.evidence.done", "ageMilliseconds": 604800000}
+only live 39 : /definitions/Policy/const/ensure/storeDeadlineMilliseconds 700
+only live 39 : /definitions/Policy/const/ensure/storeClosedMilliseconds 60000
+only live 39 : /definitions/Policy/const/ensure/closedFile [".cache", "f", "remote-cache-client", "store-closed.json"]
+only live 39 : /definitions/Messages/const/mesh.ensure-store-silent {"en": "The shared fleet store does not answer. Work goes on locally.", "de": "Der gemeinsame Flottenspeicher antwortet nicht. Die Arbeit geht lokal weiter."}
+only live 39 : /definitions/Messages/const/mesh.held-evidence-removed {"en": "Removed the evaluated held-change evidence: {size} freed; its marker named this content {days} days ago.", "de": "Ausgewerteten Beleg zurückgehaltener Änderungen entfernt: {size} freigegeben; sein Vermerk nannte diesen Inhalt vor {days} Tagen."}
+only live 39 : /definitions/EnsureFixture/properties/enrolmentFlight {"type": "object", "additionalProperties": false, "required": ["enrolWhileHeld", "enrolAfterRelease", "enrolWithBlockedStamp"], "properties": {"enrolWhileHeld": {"type": "boolean"}, "enrolAfterRelease": {"type": "boolean"}, "enrolWithBlockedStamp": {"type": "boolean"}}}
+only live 39 : /definitions/EnsureFixture/properties/snapshotWindow {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "times", "limit", "expected"], "properties": {"name": {"type": "string"}, "times": {"type": "array", "items": {"type": "integer", "minimum": 0}}, "limit": {"type": "integer", "minimum": 0}, "expected": {"type": "array", "items": {"type": "integer", "minimum": 0}}}}}
+only live 39 : /definitions/EnsureFixture/properties/fileBudget {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "bytes", "limit", "accepted", "read"], "properties": {"name": {"type": "string"}, "bytes": {"type": "string"}, "limit": {"type": "integer", "minimum": 0}, "accepted": {"type": "boolean"}, "read": {"type": "integer", "minimum": 0}}}}
+only live 39 : /definitions/EnsureFixture/properties/decision/items/properties/retryProbe {"type": "boolean"}

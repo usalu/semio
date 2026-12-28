@@ -145,6 +145,7 @@
         "fileSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "cut": {"$ref": "#/definitions/Cut"},
         "language": {"enum": ["en", "de"]},
+        "toolSources": {"description": "EN: The kernel entries the command of the requester runs, the front door included, and the digest of the sources they carry: a worker may run the request on its last good implementation only when that carries exactly these. DE: Die Kernel-Einstiege, die der Befehl des Anforderers ausführt, die Vordertür eingeschlossen, und der Digest ihrer Quellen: ein Worker darf die Anforderung nur dann mit seiner letzten guten Implementierung ausführen, wenn diese genau sie trägt.", "type": "object", "additionalProperties": false, "required": ["entries", "sources"], "properties": {"entries": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "string", "minLength": 1, "maxLength": 1024}}, "sources": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
         "budgetSeconds": {"type": "integer", "minimum": 1},
         "stretchBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 640000},
         "needs": {
@@ -288,6 +289,7 @@
       "refusal.disabled": "this worker runs no checkout tests",
       "refusal.shape": "request not allowed: {detail}",
       "refusal.not-ready": "this machine is not Ready ({detail})",
+      "refusal.implementation": "this machine is behind the tools of the requester and another machine serves them",
       "refusal.behind": "the replica of this machine does not hold the revision of the requester; per origin: cut of the requester > cut held by this replica now, as segment:bytes, - for none, ? when this replica publishes no live cut at all (its daemon runs an older generation or is not up): {detail}",
       "refusal.base": "the replica of this machine differs from the base of the changeset at: {detail}",
       "refusal.overlay": "this machine cannot build the overlay of the changeset: {detail}",
@@ -321,6 +323,7 @@
       "refusal.disabled": "dieser Worker führt keine Checkout-Tests aus",
       "refusal.shape": "Anfrage nicht erlaubt: {detail}",
       "refusal.not-ready": "dieser Rechner ist nicht Ready ({detail})",
+      "refusal.implementation": "dieser Rechner liegt hinter den Werkzeugen des Anforderers zurück, ein anderer Rechner bedient sie",
       "refusal.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht; je Herkunft: Schnitt des Anfragenden > Schnitt, den dieses Replikat jetzt hält, als Segment:Byte, - für keinen, ? wenn dieses Replikat gar keinen lebenden Schnitt veröffentlicht (sein Daemon läuft in einer älteren Generation oder nicht): {detail}",
       "refusal.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
       "refusal.overlay": "dieser Rechner kann das Overlay des Änderungssatzes nicht bauen: {detail}",

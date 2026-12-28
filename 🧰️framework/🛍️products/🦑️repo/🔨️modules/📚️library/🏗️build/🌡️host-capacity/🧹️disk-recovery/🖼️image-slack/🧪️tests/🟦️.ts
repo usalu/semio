@@ -6,53 +6,45 @@ import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import budgetPolicy from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import resetSchema from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
 import {DISK_WRITERS_V1,consumersOfV1,refuseDiskRecoveryV1,requireDiskWritersV1,type DiskRecoveryV1,type DiskWriterRowV1,type DiskWriterV1} from "../../🟦️.ts";
 import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
-import {IMAGE_SLACK_V1,collectImageSlackV1,decideImageSlackV1,describeImageSlackV1,measureImagesV1,type ImageOutcomeV1,type ImageRowV1} from "../🟦️.ts";
+import {IMAGE_SLACK_V1,collectImageSlackV1,decideImageSlackV1,measureImagesV1,type ImageOutcomeV1,type ImageRowV1} from "../🟦️.ts";
 
 const GIB=1024**3,MIB=1024**2,roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"image-slack-"));roots.push(root);return root;};
-const staged=(relative:string):string=>{const mirror=process.env.R172_MIRROR;const live=join("/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",relative);return mirror&&existsSync(join(mirror,relative))?join(mirror,relative):live;};
 const detachUnder=(root:string)=>{if(process.platform!=="darwin")return;for(const block of String(spawnSync("/usr/bin/hdiutil",["info"],{encoding:"utf8"}).stdout).split("================================================"))if(block.includes("image-path      : "+root)){const disk=/^\/dev\/disk\d+/mu.exec(block.slice(block.indexOf("/dev/disk")));if(disk)detachTestMountV1(disk[0]);}};
 afterAll(()=>{for(const root of roots){detachUnder(root);rmSync(root,{recursive:true,force:true});}});
 
 const row=(id:string,allocatedGiB:number,usedGiB:number,mounted:boolean=true):ImageRowV1=>({id,directory:"/ws/.cache/b/"+id,mounted,allocatedBytes:allocatedGiB*GIB,usedBytes:usedGiB*GIB,slackBytes:mounted?Math.max(0,(allocatedGiB-usedGiB)*GIB-IMAGE_SLACK_V1.filesystemOverheadBytes):0});
 const thisMac=[row("rust",22.6,10.4),row("dependencies",13.75,13.2),row("tools",3.38,3.14),row("graph",2.67,1.91),row("nx",0.52,0.5),row("diagnostics",0.06,0.0),row("products",0.06,0.0)];
 
-describe("the policy is the product's own partition table",()=>{
- test("regrow profiles are exactly the elastic partitions of the budget, each a declared reset profile with a declared regrow target",()=>{
-  expect([...IMAGE_SLACK_V1.regrowProfiles].sort()).toEqual(Object.keys(budgetPolicy.elastic).sort());
-  for(const profile of IMAGE_SLACK_V1.regrowProfiles){expect(resetSchema.$defs.Profile.enum).toContain(profile);expect(Object.keys(budgetPolicy.partitions)).toContain(profile==="rust"?"rust":profile);}
-  const project=JSON.parse(readFileSync(staged("⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json"),"utf8")) as {targets:Record<string,{options:{command:string}}>};
-  for(const profile of IMAGE_SLACK_V1.regrowProfiles){expect(IMAGE_SLACK_V1.command.replace("{partition}",profile)).toBe("repo run repo-cache-reset:cache-regrow-"+profile);expect(project.targets["cache-regrow-"+profile].options.command).toBe("repo ./📜️script.ts regrow "+profile+" --pressed");}
- });
- test("the registry names the image slack as an automatic image-reset writer after every derivable cache and the replica store before it",()=>{
+describe("the current writer catalogue",()=>{
+ test("does not enable the retired whole-image collector",()=>{
   requireDiskWritersV1(DISK_WRITERS_V1);
-  const slack=DISK_WRITERS_V1.find(item=>item.id==="image-slack")!,store=DISK_WRITERS_V1.find(item=>item.id==="replica-store")!;
-  expect(slack.collector).toBe("image-reset");expect(store.collector).toBe("store-compaction");
-  expect(slack.priority).toBeGreaterThan(store.priority);
-  for(const item of DISK_WRITERS_V1.filter(entry=>entry.class==="derivable"&&entry.collector!=="manual"&&entry.id!=="bun-cache"))expect(item.priority).toBeLessThan(store.priority);
-  const bun=DISK_WRITERS_V1.find(item=>item.id==="bun-cache")!;expect(bun.class).toBe("derivable");expect(bun.priority).toBeGreaterThan(slack.priority);expect(bun.priority).toBe(Math.max(...DISK_WRITERS_V1.filter(entry=>entry.collector!=="manual").map(entry=>entry.priority)));
-  expect(DISK_WRITERS_V1.find(item=>item.id==="cas-lru")!.priority).toBeLessThan(store.priority);
+  expect(DISK_WRITERS_V1.some(item=>item.id==="image-slack")).toBe(false);
+  expect(DISK_WRITERS_V1.find(item=>item.id==="image-compaction")?.collector).toBe("image-compaction");
+  expect(IMAGE_SLACK_V1.regrowProfiles).toEqual([]);
+  expect(IMAGE_SLACK_V1.reclaimProfiles).toEqual([]);
+  expect(IMAGE_SLACK_V1.servingProfiles).toEqual(["graph"]);
  });
 });
 
-describe("the decision",()=>{
+const mockPolicy={...IMAGE_SLACK_V1,regrowProfiles:["rust","products"],reclaimProfiles:[],servingProfiles:["graph"]};
+
+describe("the decision under a hypothetical policy",()=>{
  test("on the measured Mac only the rust image is a candidate, the others say why not",()=>{
-  const verdicts=decideImageSlackV1(thisMac,10*GIB);
+  const verdicts=decideImageSlackV1(thisMac,10*GIB,mockPolicy);
   expect(verdicts.filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust"]);
   const by=Object.fromEntries(verdicts.map(item=>[item.id,item.reason]));
   expect(by).toMatchObject({rust:"slack",dependencies:"not-elastic",tools:"not-elastic",graph:"serving",nx:"not-elastic",diagnostics:"not-elastic",products:"below-floor"});
  });
  test("only as many images as the volume needs are retired, the largest slack first; a detached image is never judged by a guess",()=>{
   const rows=[row("rust",30,10),row("graph",12,2),row("products",8,1),row("nx",9,1,false)];
-  const verdicts=decideImageSlackV1(rows,15*GIB);
+  const verdicts=decideImageSlackV1(rows,15*GIB,mockPolicy);
   expect(verdicts.map(item=>[item.id,item.action,item.reason])).toEqual([["rust","retire","slack"],["graph","skip","serving"],["products","skip","not-needed"],["nx","skip","not-elastic"]]);
-  expect(decideImageSlackV1(rows,25*GIB).filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust","products"]);
-  expect(decideImageSlackV1([row("rust",30,10,false)],GIB)[0]).toMatchObject({action:"skip",reason:"unmounted"});
-  expect(decideImageSlackV1(rows,0).every(item=>item.action==="skip")).toBe(true);
+  expect(decideImageSlackV1(rows,25*GIB,mockPolicy).filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust","products"]);
+  expect(decideImageSlackV1([row("rust",30,10,false)],GIB,mockPolicy)[0]).toMatchObject({action:"skip",reason:"unmounted"});
+  expect(decideImageSlackV1(rows,0,mockPolicy).every(item=>item.action==="skip")).toBe(true);
  });
  test("an independent Python implementation decides the same for random machines",()=>{
   let seed=7;const next=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
@@ -62,16 +54,16 @@ describe("the decision",()=>{
    const rows=ids.filter(()=>next()>0.2).map(id=>{const allocated=Math.round(next()*40*GIB),used=Math.round(next()*allocated),mounted=next()>0.1;return{id,directory:"/d/"+id,mounted,allocatedBytes:allocated,usedBytes:used,slackBytes:mounted?Math.max(0,allocated-used-IMAGE_SLACK_V1.filesystemOverheadBytes):0};});
    cases.push({rows,need:Math.round((next()-0.1)*30*GIB)});
   }
-  const answers=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dirname,"oracle.py")],{input:JSON.stringify({policy:IMAGE_SLACK_V1,cases}),encoding:"utf8"}).stdout);
-  for(const [index,row] of cases.entries())expect(decideImageSlackV1(row.rows,row.need).map(item=>({id:item.id,action:item.action,reason:item.reason}))).toEqual(answers[index]);
+  const answers=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dirname,"oracle.py")],{input:JSON.stringify({policy:mockPolicy,cases}),encoding:"utf8"}).stdout);
+  for(const [index,row] of cases.entries())expect(decideImageSlackV1(row.rows,row.need,mockPolicy).map(item=>({id:item.id,action:item.action,reason:item.reason}))).toEqual(answers[index]);
  });
 });
 
-describe("the collection with a fake product",()=>{
+describe("the collection with a fake product and hypothetical policy",()=>{
  const volume_={free:0};
  const run=async(rows:readonly ImageRowV1[],freeStart:number,target:number,answers:Record<string,ImageOutcomeV1|Error>,gain:Record<string,number>,language:"en"|"de"="en",signal?:AbortSignal)=>{
   volume_.free=freeStart;const lines:string[]=[],calls:string[]=[];
-  const result=await collectImageSlackV1({rows,targetFreeBytes:target,freeBytes:()=>volume_.free,language,report:line=>lines.push(line),signal,retire:async id=>{calls.push(id);const answer=answers[id]??{kind:"retired"};if(answer instanceof Error)throw answer;if(answer.kind==="retired")volume_.free+=gain[id]??0;return answer;}});
+  const result=await collectImageSlackV1({rows,policy:mockPolicy,targetFreeBytes:target,freeBytes:()=>volume_.free,language,report:line=>lines.push(line),signal,retire:async id=>{calls.push(id);const answer=answers[id]??{kind:"retired"};if(answer instanceof Error)throw answer;if(answer.kind==="retired")volume_.free+=gain[id]??0;return answer;}});
   return{result,lines,calls};
  };
  test("retires the largest first, reads the volume after each and stops when the target is free",async()=>{
@@ -99,7 +91,7 @@ describe("the collection with a fake product",()=>{
   const failed=await run(rows,5*GIB,30*GIB,{rust:new Error("boom")},{products:9*GIB});
   expect(failed.calls).toEqual(["rust","products"]);expect(failed.lines[0]).toContain("boom");expect(failed.result.retired).toEqual(["products"]);
   const controller=new AbortController();volume_.free=0;const calls:string[]=[];
-  await expect(collectImageSlackV1({rows,targetFreeBytes:99*GIB,freeBytes:()=>volume_.free,language:"en",signal:controller.signal,retire:async id=>{calls.push(id);controller.abort();return{kind:"retired"};}})).rejects.toBeDefined();
+  await expect(collectImageSlackV1({rows,policy:mockPolicy,targetFreeBytes:99*GIB,freeBytes:()=>volume_.free,language:"en",signal:controller.signal,retire:async id=>{calls.push(id);controller.abort();return{kind:"retired"};}})).rejects.toBeDefined();
   expect(calls).toEqual(["rust"]);
  });
  test("a volume that needs nothing retires nothing",async()=>{
@@ -108,18 +100,18 @@ describe("the collection with a fake product",()=>{
  });
 });
 
-describe("the refusal always names the image slack and the replica store",()=>{
+describe("the refusal names the replica store",()=>{
  const writer=(id:string,bytes:number,extra:Partial<DiskWriterV1>={}):DiskWriterV1=>{const base=DISK_WRITERS_V1.find(item=>item.id===id)??({id,priority:1,class:"derivable",relief:"host",root:"/"+id,collector:"age-prune",command:"repo cache gc",bound:{en:"b",de:"b"}} as DiskWriterRowV1);return{row:base,root:"/"+id,measure:()=>bytes,...extra};};
- test("with seven larger consumers the two named ones are listed besides the five largest, with sizes and the exact commands, in English and German",async()=>{
-  const writers=[...["cas-lru","compile-caches","dependency-generations","tool-generations","closure-layers","cargo-incremental","leaked-staging"].map((id,index)=>writer(id,(60-index)*GIB)),writer("image-slack",12*GIB,{describe:async()=>({root:"/ws/.cache/b/r (rust 12.0 GiB of 22.6 GiB)",command:"repo run repo-cache-reset:cache-regrow-rust"})}),writer("replica-store",44*GIB,{describe:async()=>({root:"/Users/Shared/semio-store",command:"cd 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica && repo ./📜️script.ts compaction --apply"})})];
+ test("with seven larger consumers the replica store is listed besides the five largest, with its size and command in English and German",async()=>{
+  const writers=[...["cas-lru","compile-caches","dependency-generations","tool-generations","closure-layers","cargo-incremental","leaked-staging"].map((id,index)=>writer(id,(60-index)*GIB)),writer("replica-store",44*GIB,{describe:async()=>({root:"/Users/Shared/semio-store",command:"cd 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica && repo ./📜️script.ts compaction --apply"})})];
   const consumers=await consumersOfV1(writers);
   expect(consumers.slice(0,5).map(item=>item.id)).toEqual(["cas-lru","compile-caches","dependency-generations","tool-generations","closure-layers"]);
-  expect(consumers.map(item=>item.id)).toContain("image-slack");expect(consumers.map(item=>item.id)).toContain("replica-store");expect(consumers).toHaveLength(7);
+  expect(consumers.map(item=>item.id)).toContain("replica-store");expect(consumers).toHaveLength(6);
   const outcome:DiskRecoveryV1={verdict:"refuse",facts:{partition:"/",totalBytes:238*GIB,freeBytes:5*GIB},needBytes:6*GIB,mustFreeBytes:7.5*GIB,targetFreeBytes:18*GIB,steps:[],consumers};
   const facts={partition:"/",totalBytes:238*GIB,freeBytes:5*GIB};
   for(const language of ["en","de"] as const){
    const text=renderRepoErrorV1(refuseDiskRecoveryV1(outcome,facts),language);
-   expect(text).toContain("12 GiB");expect(text).toContain("44 GiB");expect(text).toContain("repo run repo-cache-reset:cache-regrow-rust");expect(text).toContain("compaction --apply");expect(text).toContain("/Users/Shared/semio-store");
+   expect(text).toContain("44 GiB");expect(text).toContain("compaction --apply");expect(text).toContain("/Users/Shared/semio-store");
   }
  });
  test("a named consumer without bytes is not invented",async()=>{

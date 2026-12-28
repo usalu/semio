@@ -60,7 +60,7 @@ fn the_owned_succession_turn_adopts_exactly_the_admissible_rows(){
    if word.is_some(){reply=Some(OriginalActorFixedReceipt::read(unsafe{std::slice::from_raw_parts(capsule as *const u8,144)}).unwrap().0.kind);break}
   }
   assert_eq!(reply,Some(OriginalActorFixedKind::Admission{ready:refusal.is_none(),refusal}),"{name}");assert!(answered,"{name}");
-  if refusal.is_none(){guest.entry.adopt_succession(offered).unwrap();assert_eq!(guest.entry.context.tenure(),Some(offered.successor),"{name}");guest.input=guest.whole();assert!(guest.command(),"{name}: the successor funds the next command");}
+  if refusal.is_none(){guest.entry.context.adopt_succession(offered).unwrap();assert_eq!(guest.entry.context.tenure(),Some(offered.successor),"{name}");guest.input=guest.whole();assert!(guest.command(),"{name}: the successor funds the next command");}
   else{
    assert_eq!(guest.entry.context.tenure(),Some(tenure),"{name}");
    let(old,whole)=(guest.input,guest.whole());guest.input=whole;assert!(!guest.command(),"{name}: a refused successor funds nothing");guest.input=old;

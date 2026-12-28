@@ -47,7 +47,7 @@ pub fn unit_cube_semio_mesh() -> SemioMeshSnapshot {
     semio_s_artifact_procedural_3d_mesh_bridge::semio_mesh_from_mesh_data(&unit_cube_mesh_data()).expect("the committed unit cube converts to a semio mesh")
 }
 /// 📐️ The drawing and STEP cases shared by the CAD exchange tests.
-pub const CAD_EXCHANGE_JSON: &str = include_str!("../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json");
+pub const CAD_EXCHANGE_JSON: &str = include_str!("../🧫️fixtures/📐️cad-exchange/🔣️.json");
 //#endregion 🧊️Fixture
 
 //#region 📐️Projection

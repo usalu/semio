@@ -97,6 +97,7 @@
       "required": [
         "version",
         "profile",
+        "optimization",
         "componentReceiptSha256",
         "rawComponentSha256",
         "strippedComponentSha256",
@@ -111,6 +112,12 @@
           "enum": [
             "release",
             "prototype"
+          ]
+        },
+        "optimization": {
+          "enum": [
+            "applied",
+            "omitted"
           ]
         },
         "componentReceiptSha256": {

@@ -19,7 +19,7 @@ export function frameworkOsSelectedEngineDeliveriesV1(productsRoot:string,value:
 export function frameworkOsEngineSourceOwnersV1(facet:"renderer"|"play"|"distribution"):readonly string[]{if(!schema.properties.facet.enum.includes(facet))throw Error("Closed engine producer facet required");return Object.freeze(catalog.packages.filter(row=>facet!=="renderer"||row.id!=="puzzle").map(row=>row.sourceOwner));}
 
 /** 🎯️ Selects the distribution producers from the same browser factory declaration as Vite. */
-export function frameworkOsDistributionEngineOwnersV1(factories:unknown):readonly string[]{return frameworkOsEngineSourceOwnersV1(factories===undefined?"distribution":frameworkOsEngineFacetV1(factories));}
+export function frameworkOsDistributionEngineOwnersV1(factories:unknown,selected?:readonly string[]):readonly string[]{const owners=frameworkOsEngineSourceOwnersV1(factories===undefined?"distribution":frameworkOsEngineFacetV1(factories));return selected===undefined?owners:Object.freeze(owners.filter(owner=>{const row=catalog.packages.find(candidate=>candidate.sourceOwner===owner);return row!==undefined&&selected.includes(row.id);}));}
 
 /** 🏷️ Resolves an exact declared Source producer name without probing a generated package tree. */
 export function frameworkOsEnginePackageNameV1(sourceOwner:string):string{const row=catalog.sourcePackages.find(row=>row.sourceOwner===sourceOwner);if(!row)throw Error("Declared Source engine package required");return row.packageName;}

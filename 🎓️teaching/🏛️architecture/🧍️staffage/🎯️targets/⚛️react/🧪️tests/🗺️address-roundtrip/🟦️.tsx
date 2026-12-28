@@ -2,8 +2,12 @@
  * @see ./🥒️.feature — the scenarios */
 import { describe, expect, it } from "vitest";
 import { DEFAULT_VIEWER, compareFromParams, compareToParams, formatAddress, openedChain, parseAddress, parentRoute, playgroundFromParams, playgroundToParams, viewerFromParams, viewerToParams, type ViewerState } from "../../🔨️modules/🗺️routing/🟦️.ts";
+import { INITIAL_STATE, type Playground } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { NO_FILTERS, filtersFromParams, filtersToParams } from "../../🔨️modules/🔎️search/🟦️.ts";
+import { FLOW_DEVELOP_S } from "../../🔨️modules/🌊️flow/🟦️.ts";
+import { depictionOptions } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { ENVIRONMENT_PRESETS } from "../../🔨️modules/🌤️environments/🟦️.ts";
+import { DEFAULT_TURBULENCE, FLOW_STYLE, TRACER_EXPOSURE_S, TRACER_PERIOD_S } from "@teaching/staffage";
 
 const canonical = (hash: string): string => {
   const { route, params } = parseAddress(hash);
@@ -33,6 +37,29 @@ describe("routes", () => {
 
 describe("viewer state", () => {
   const state: ViewerState = { ...DEFAULT_VIEWER, view: "thermal", scale: 50, selection: { kind: "clip", clip: "walk" }, timeS: 1.25, zoom: 2.5, pan: { xMm: 12, yMm: -4 }, background: "transparent", theme: "dark", thermalQuantity: "net-radiative-flux", range: { mode: "fixed", min: -50, max: 120 }, patterns: false, diagrams: { axial: true, shear: false, moment: false, freeBody: true }, environment: { airTempC: -5, relativeHumidity: 0.4, windMS: 6.5 } };
+
+  it.each(["elevation", "front", "plan", "axonometric", "model"])("accepts the %s viewpoint", (viewpoint) => {
+    const params = new URLSearchParams({ vp: viewpoint });
+    expect(viewerFromParams(params).viewpoint).toBe(viewpoint);
+    expect(new URL(`https://archive.example/?${params}`).searchParams.get("vp")).toBe(viewpoint);
+  });
+
+  it("shares the flow development default with drawn files", () => {
+    const options = depictionOptions({ view: "thermal", style: "realistic", scale: { denominator: 100 }, language: "en", viewpoint: "elevation", flow: ["streams"] });
+    expect(options.flowDevelopS).toBe(14);
+    expect(options.flowDevelopS).toBe(FLOW_DEVELOP_S);
+    expect(viewerFromParams(new URLSearchParams("vp=unknown")).viewpoint).toBe(DEFAULT_VIEWER.viewpoint);
+  });
+
+  it("keeps camera and air address defaults aligned with the renderer", () => {
+    const defaults = new URLSearchParams({ cam: "perspective", ti: String(DEFAULT_TURBULENCE.intensity * 100), fpe: String(TRACER_PERIOD_S), fex: String(TRACER_EXPOSURE_S), fsw: String(FLOW_STYLE.streamMaxMm) });
+    expect(viewerToParams(viewerFromParams(defaults)).toString()).toBe("");
+    const address = new URL("https://archive.example/?cam=plan&fl=t,p&fex=0.8");
+    const selected = viewerFromParams(address.searchParams);
+    expect(selected.camera).toBe("plan");
+    expect(selected.flow).toEqual(["tracers", "pathlines"]);
+    expect(viewerToParams(selected).get("fex")).toBe(address.searchParams.get("fex"));
+  });
 
   it("round-trips every parameter", () => {
     const params = viewerToParams(state);
@@ -75,6 +102,48 @@ describe("viewer state", () => {
 });
 
 describe("compare and playground", () => {
+
+  it("keeps precise waypoint, track and scene values through a shared URL", () => {
+    const scene: Playground = {
+      ...INITIAL_STATE.playground,
+      lengthM: 25.043,
+      depthM: 6.025,
+      scale: 50.129,
+      timelineS: 18.12345,
+      placements: [{
+        id: "url-0",
+        asset: "cyclist",
+        xM: 3.141592653589793,
+        zM: -0.16432,
+        yawDeg: 31.155,
+        pick: { kind: "clip", clip: "cycle" },
+        offsetS: 0.0007,
+        mirrored: false,
+        startS: 1.21875,
+        durationS: 7.87425,
+        speed: 0.38754,
+        loop: true,
+        holdS: 5.18453,
+        holdRouteS: 2.17893,
+        path: [{ xM: 8.001, zM: -0.5025 }, { xM: 8.004, zM: -0.5033 }],
+        autoTiming: true,
+        speedMS: 4.272566008882119,
+        phases: [{ at: 0.25, clip: "dismount" }, { at: 0.5, clip: "brake-and-stop" }],
+        dwells: [{ at: 0.25, clip: "dismount", durationS: 2.3 }],
+      }],
+    };
+    const address = formatAddress({ page: "playground", tab: "plan" }, playgroundToParams(scene));
+    const platform = new URL(address, "https://staffage.example/");
+    expect(playgroundFromParams(parseAddress(platform.hash).params)).toEqual(scene);
+  });
+
+  it("distinguishes an explicitly shared empty composition from local navigation", () => {
+    const empty = INITIAL_STATE.playground;
+    expect(playgroundFromParams(new URLSearchParams())).toBeNull();
+    expect(playgroundFromParams(playgroundToParams(empty))).toEqual(empty);
+    expect(playgroundFromParams(new URLSearchParams("bg=dark"))).toEqual({ ...empty, background: "dark" });
+  });
+
   it("round-trips four compare panes", () => {
     const compare = { panes: [{ asset: "a-one", view: "dark-line" as const, style: "realistic" as const, viewpoint: "elevation" as const, selection: null }, { asset: "a-one", view: "thermal" as const, style: "realistic" as const, viewpoint: "front" as const, selection: { kind: "pose" as const, pose: "stand" } }, { asset: "b-two", view: "forces" as const, style: "realistic" as const, viewpoint: "elevation" as const, selection: { kind: "clip" as const, clip: "walk" } }, { asset: "c-three", view: "moments" as const, style: "realistic" as const, viewpoint: "plan" as const, selection: null }], scale: 200, timeS: 0.5 };
     expect(compareFromParams(new URLSearchParams(compareToParams(compare).toString()))).toEqual(compare);

@@ -1,0 +1,20 @@
+{
+  "title": "Integrate worker g1-m10 into the fleet",
+  "emoji": "🔗",
+  "status": "open",
+  "description": "Worker g1-m10 has had replica synchronization switched off since 2026-12-24 00:32 and its git state is out of step with the fleet. Bring it fully back into the shared worktree without losing any local work and without overwriting work of remote workers.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:51:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "142d9e7a8589a8c9ed08dea826652b18ef88ac7a",
+      "prompt": "Worker g1-m10 has had replica synchronization switched off since 2026-12-24 00:32 and its git state is out of step with the fleet. Bring it fully back into the shared worktree without losing any local work and without overwriting work of remote workers.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

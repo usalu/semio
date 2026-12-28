@@ -1,0 +1,33 @@
+[
+  {
+    "maximum": 5,
+    "chunks": [
+      2,
+      3
+    ],
+    "ok": true,
+    "consumed": 2,
+    "retained": 5
+  },
+  {
+    "maximum": 5,
+    "chunks": [
+      2,
+      4,
+      9
+    ],
+    "ok": false,
+    "consumed": 2,
+    "retained": 2
+  },
+  {
+    "maximum": 0,
+    "chunks": [
+      1,
+      5
+    ],
+    "ok": false,
+    "consumed": 1,
+    "retained": 0
+  }
+]

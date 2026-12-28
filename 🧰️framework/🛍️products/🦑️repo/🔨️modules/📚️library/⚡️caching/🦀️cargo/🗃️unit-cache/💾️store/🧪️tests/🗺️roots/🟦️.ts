@@ -3,7 +3,7 @@ import {afterAll,beforeAll,expect,setDefaultTimeout,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
 import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {FLEET_POLICY_V1,portableRootsV1,type PortableRootV1} from "../../../🛰️fleet/🪪️identity/🟦️.ts";
 import {localEntryV1,lookupUnitV1,publishUnitV1,readLookupsV1,restoreUnitV1,rootsLocalV1,rootsNeutralV1} from "../../🟦️.ts";
@@ -60,13 +60,13 @@ test("an entry published in one checkout is served in another and a changed byte
  const cache=join(base,"cache");mkdirSync(cache,{recursive:true});process.env.SEMIO_CAS_ROOT=join(base,"host");
  const a=checkout("a","one\n"),b=checkout("b/deeper/still","one\n"),c=checkout("c","two\n");
  const files=(site:ReturnType<typeof checkout>)=>{writeFileSync(join(site.out,"libp-1.rlib"),"rlib-bytes");writeFileSync(join(site.out,"p-1.d"),dependencyFile(site.pkg,site.out));return [join(site.out,"libp-1.rlib"),join(site.out,"p-1.d")];};
- const entry=publishUnitV1(cache,{key:"k".repeat(64),crate:"p",cwd:a.pkg,outDir:a.out,laneRoot:undefined,roots:a.roots,outputs:files(a),stdout:"",stderr:"warning: "+a.pkg+"/src/lib.rs",stampDirectory:undefined});
+ const entry=publishUnitV1(cache,{key:"c".repeat(64),crate:"p",cwd:a.pkg,outDir:a.out,laneRoot:undefined,roots:a.roots,outputs:files(a),stdout:"",stderr:"warning: "+a.pkg+"/src/lib.rs",stampDirectory:undefined});
  expect(entry).toBeDefined();
  const stored=JSON.stringify(entry);
  expect(stored.includes(a.root),"the entry names no directory of the checkout that compiled it").toBe(false);
  expect(entry!.environment).toEqual([{name:"CARGO_MANIFEST_DIR",value:tokens.cwd!}]);
  for(const row of entry!.dependencies)expect(row.path.startsWith(tokens.cwd!)||row.path==="src/lib.rs"||!row.path.startsWith("/"),row.path).toBe(true);
- const serve=(site:ReturnType<typeof checkout>)=>lookupUnitV1(cache,"k".repeat(64),{cwd:site.pkg,laneRoot:undefined,roots:site.roots,environment:{CARGO_MANIFEST_DIR:site.pkg},stampDirectory:undefined});
+ const serve=(site:ReturnType<typeof checkout>)=>lookupUnitV1(cache,"c".repeat(64),{cwd:site.pkg,laneRoot:undefined,roots:site.roots,environment:{CARGO_MANIFEST_DIR:site.pkg},stampDirectory:undefined});
  expect(serve(a)).toBeDefined();
  const hit=serve(b);expect(hit,"equal bytes in another directory").toBeDefined();
  expect(serve(c),"one changed byte of the included file").toBeUndefined();
@@ -78,7 +78,7 @@ test("an entry published in one checkout is served in another and a changed byte
  const local=localEntryV1(hit!,b.roots);
  expect(local.environment).toEqual([{name:"CARGO_MANIFEST_DIR",value:b.pkg}]);
  expect(local.dependencies.some(row=>row.path===b.pkg+"/data.txt")).toBe(true);
- expect(lookupUnitV1(cache,"k".repeat(64),{cwd:b.pkg,laneRoot:undefined,roots:b.roots,environment:{CARGO_MANIFEST_DIR:b.pkg+"-other"},stampDirectory:undefined}),"a changed environment value").toBeUndefined();
+ expect(lookupUnitV1(cache,"c".repeat(64),{cwd:b.pkg,laneRoot:undefined,roots:b.roots,environment:{CARGO_MANIFEST_DIR:b.pkg+"-other"},stampDirectory:undefined}),"a changed environment value").toBeUndefined();
 });
 
 const channel=(()=>{for(const root of [process.env.SEMIO_TEST_CHECKOUT,process.cwd()]){if(root===undefined)continue;try{const value=/^channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(join(root,"rust-toolchain.toml"),"utf8"))?.[1];if(value!==undefined)return value;}catch{}}return undefined;})();
@@ -98,7 +98,7 @@ const compiler=process.env.SEMIO_TEST_RUSTC??(installed===undefined?undefined:jo
    expect(await wrapRustcV1(args,environment,site.pkg)).toBe(0);
    outcomes.push(readLookupsV1(cache).at(-1)!.outcome);
    const depInfo=readFileSync(join(output,"p-12345678.d"),"utf8");
-   expect(depInfo.includes(site.pkg+"/data.txt"),name+" names its own data file").toBe(true);
+   expect(depInfo.split(/(?<!\\) |\n/u).some(path=>resolve(site.pkg,path)===join(site.pkg,"data.txt")),name+" names its own data file").toBe(true);
    for(const other of sites)if(other[0]!==name)expect(depInfo.includes(join(base,other[0])),name+" names no other checkout").toBe(false);
   }
   expect(outcomes).toEqual(["miss","local-hit","miss"]);

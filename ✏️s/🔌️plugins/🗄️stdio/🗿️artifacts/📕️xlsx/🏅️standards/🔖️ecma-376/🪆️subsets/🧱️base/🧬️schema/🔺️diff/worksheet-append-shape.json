@@ -1,0 +1,66 @@
+[
+  {
+    "change": "none",
+    "expected": true
+  },
+  {
+    "change": "metadata",
+    "expected": true
+  },
+  {
+    "change": "comment",
+    "expected": false
+  },
+  {
+    "change": "opaquePart",
+    "expected": false
+  },
+  {
+    "change": "defaultType",
+    "expected": false
+  },
+  {
+    "change": "extraOverride",
+    "expected": false
+  },
+  {
+    "change": "secondRelationship",
+    "expected": false
+  },
+  {
+    "change": "extraXmlPart",
+    "expected": false
+  },
+  {
+    "change": "partContentType",
+    "expected": false
+  },
+  {
+    "change": "prolog",
+    "expected": false
+  },
+  {
+    "change": "workbookChildAdd",
+    "expected": false
+  },
+  {
+    "change": "sheetsChildRemoval",
+    "expected": false
+  },
+  {
+    "change": "secondSheet",
+    "expected": false
+  },
+  {
+    "change": "external",
+    "expected": false
+  },
+  {
+    "change": "foreignType",
+    "expected": false
+  },
+  {
+    "change": "textEntry",
+    "expected": false
+  }
+]

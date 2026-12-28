@@ -10,6 +10,7 @@
     { "key": "row-2", "cells": ["4", "5", "6"], "cellIds": ["Sheet1!A2", "Sheet1!B2", "Sheet1!C2"] },
     { "key": "row-3", "cells": ["7", "8", "9"], "cellIds": ["Sheet1!A3", "Sheet1!B3", "Sheet1!C3"] }
   ],
+  "pendingPaste": { "start": "Sheet1!A1", "end": "Sheet1!B1", "picks": ["Sheet1!A1", "Sheet1!A1", "Sheet1!B1"] },
   "selected": ["Sheet1!B2", "Sheet1!C2"],
   "scenarios": [
     { "name": "click selects one cell", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }] },
@@ -18,8 +19,15 @@
     { "name": "drag extends to a rectangle", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!A1" }, { "gesture": "mouseEnter", "cell": "Sheet1!B1" }, { "gesture": "mouseEnter", "cell": "Sheet1!B2" }, { "gesture": "mouseUp" }, { "gesture": "mouseEnter", "cell": "Sheet1!C3" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!A1"] }, { "merge": "replace", "ids": ["Sheet1!A1", "Sheet1!B1"] }, { "merge": "replace", "ids": ["Sheet1!A1", "Sheet1!B1", "Sheet1!A2", "Sheet1!B2"] }] },
     { "name": "arrow moves the selection", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }, { "gesture": "keyDown", "cell": "Sheet1!B2", "key": "ArrowDown" }, { "gesture": "keyDown", "cell": "Sheet1!B3", "key": "ArrowLeft" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }, { "merge": "replace", "ids": ["Sheet1!B3"] }, { "merge": "replace", "ids": ["Sheet1!A3"] }] },
     { "name": "shift arrow extends the selection", "steps": [{ "gesture": "mouseDown", "cell": "Sheet1!B2" }, { "gesture": "keyDown", "cell": "Sheet1!B2", "key": "ArrowRight", "shift": true }, { "gesture": "keyDown", "cell": "Sheet1!C2", "key": "ArrowDown", "shift": true }], "intents": [{ "merge": "replace", "ids": ["Sheet1!B2"] }, { "merge": "replace", "ids": ["Sheet1!B2", "Sheet1!C2"] }, { "merge": "replace", "ids": ["Sheet1!B2", "Sheet1!C2", "Sheet1!B3", "Sheet1!C3"] }] },
-    { "name": "arrow stops at the grid edge", "steps": [{ "gesture": "keyDown", "cell": "Sheet1!A1", "key": "ArrowUp" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!A1"] }] }
+    { "name": "arrow stops at the grid edge", "steps": [{ "gesture": "keyDown", "cell": "Sheet1!A1", "key": "ArrowUp" }], "intents": [{ "merge": "replace", "ids": ["Sheet1!A1"] }] },
+    {"name":"control home focuses and selects the grid origin","steps":[{"gesture":"keyDown","cell":"Sheet1!B3","key":"Home","ctrl":true,"focus":"Sheet1!A1"}],"intents":[{"merge":"replace","ids":["Sheet1!A1"]}]},
+    {"name":"meta end focuses and selects the logical grid end","steps":[{"gesture":"keyDown","cell":"Sheet1!B1","key":"End","meta":true,"focus":"Sheet1!C3"}],"intents":[{"merge":"replace","ids":["Sheet1!C3"]}]},
+    {"name":"control left keeps focus and the selected cell together","steps":[{"gesture":"keyDown","cell":"Sheet1!C2","key":"ArrowLeft","ctrl":true,"focus":"Sheet1!B2"}],"intents":[{"merge":"replace","ids":["Sheet1!B2"]}]},
+    {"name":"control shift home extends from the starting cell","steps":[{"gesture":"keyDown","cell":"Sheet1!B2","key":"Home","ctrl":true,"shift":true,"focus":"Sheet1!A1"}],"intents":[{"merge":"replace","ids":["Sheet1!A1","Sheet1!B1","Sheet1!A2","Sheet1!B2"]}]}
   ],
+  "pendingPaste": { "start": "Sheet1!B1", "end": "Sheet1!C1", "picks": ["Sheet1!B1", "Sheet1!B1", "Sheet1!C1"] },
+  "keyboardEnds": { "inside": { "row": 1, "column": 1 }, "outside": { "row": 3, "column": 3 } },
+  "keyboardVirtualEnd": { "row": 96, "column": 26, "id": "Sheet1!AA97" },
   "stepLaw": [
     { "key": "ArrowDown", "from": [0, 0], "rows": 3, "columns": 3, "to": [1, 0] },
     { "key": "ArrowUp", "from": [0, 0], "rows": 3, "columns": 3, "to": [0, 0] },

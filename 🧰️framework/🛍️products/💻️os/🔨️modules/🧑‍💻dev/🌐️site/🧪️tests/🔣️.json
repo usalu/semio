@@ -21,6 +21,19 @@
     "🛡️favicon.svg": "<svg/>",
     "🔤️fonts/anta/latin/regular.woff2": "font"
   },
+  "descriptorIoAdmission": {
+    "valid": {
+      "from": {"artifactKind":"framework.io.binary","standard":"raw","subset":"*"},
+      "into": {"artifactKind":"s.stdio.xlsx","standard":"ecma-376","subset":"*"},
+      "fidelity": "Canonical",
+      "sniffs": true
+    },
+    "stale": {
+      "owner": {"artifactKind":"s.stdio.xlsx","standard":"ecma-376","subset":"*"},
+      "counterpart": {"artifactKind":"framework.io.binary","standard":"raw","subset":"*"},
+      "direction": "import"
+    }
+  },
   "packingRewrite": {
     "path": "🧶️bundles/boot.js",
     "contents": "console.log('packed');"
@@ -34,6 +47,21 @@
   ],
   "single": { "published": [".nojekyll", "404.html", "index.html", "site/alpha.svg", "site/icon.svg", "🔤️fonts/anta/latin/regular.woff2", "🛡️favicon.svg", "🧶️bundles/boot.js", "🧶️bundles/shell.css", "🧾️packed.json"], "address": "/", "cards": ["/?example=first-one"], "example": "first-one" },
   "outside": ["https://example.org/a.js", "//example.org/a.js", "relative.js", "/absent.js", "/../CNAME"],
+  "editorModuleDelivery": {
+    "preload": "/bundles/editor-shared.js",
+    "entry": "/🧶️bundles/boot.js",
+    "assetBase": "/r/0123456789ab/",
+    "cases": [
+      { "jspi": false, "storage": true, "activate": false },
+      { "jspi": true, "storage": false, "activate": true },
+      { "jspi": true, "storage": true, "activate": true }
+    ]
+  },
+  "startupCapability": [
+    { "shellOwnsNotice": true, "failsDuringParsing": false, "alerts": ["semio-boot"], "recovers": false },
+    { "shellOwnsNotice": false, "failsDuringParsing": false, "alerts": [""], "recovers": false },
+    { "shellOwnsNotice": false, "failsDuringParsing": true, "alerts": [""], "recovers": false }
+  ],
   "startupRecovery": [
     { "event": "unhandledrejection", "target": null, "owner": "initial", "recover": true },
     { "event": "error", "target": "script[type=module][src]", "owner": "initial", "recover": true },

@@ -1,0 +1,46 @@
+{
+  "schema": "semio.shell-storage-limit.v1",
+  "exportCommand": "exportDocument",
+  "texts": {
+    "status": {
+      "en": "Not saved since this step",
+      "de": "Seit diesem Schritt nicht gespeichert"
+    },
+    "explanation": {
+      "en": "This step was too large for this preview to save. It cannot save the drawing from here on. Export it to keep it.",
+      "de": "Dieser Schritt war zu groß, um in dieser Vorschau gespeichert zu werden. Sie kann die Zeichnung ab hier nicht mehr speichern. Exportiere sie, um sie zu behalten."
+    },
+    "exportSvg": {
+      "en": "Export SVG",
+      "de": "SVG exportieren"
+    },
+    "exportJson": {
+      "en": "Export JSON",
+      "de": "JSON exportieren"
+    },
+    "carryOn": {
+      "en": "Go on without saving",
+      "de": "Ohne Speichern weiterarbeiten"
+    },
+    "revert": {
+      "en": "Back to the saved version",
+      "de": "Zurück zur gespeicherten Version"
+    },
+    "lost": {
+      "en": "This step was too large for this preview to save. The changes from it on could not be kept. This is the last saved version.",
+      "de": "Dieser Schritt war zu groß, um in dieser Vorschau gespeichert zu werden. Die Änderungen ab diesem Schritt konnten nicht behalten werden. Das ist die letzte gespeicherte Version."
+    },
+    "understood": {
+      "en": "Understood",
+      "de": "Verstanden"
+    },
+    "importFailed": {
+      "en": "The file could not be imported. Nothing was changed.",
+      "de": "Die Datei konnte nicht importiert werden. Es wurde nichts geändert."
+    },
+    "revertAsk": {
+      "en": "Drop everything since the saved version? This cannot be undone.",
+      "de": "Alles seit der gespeicherten Version verwerfen? Das lässt sich nicht rückgängig machen."
+    }
+  }
+}

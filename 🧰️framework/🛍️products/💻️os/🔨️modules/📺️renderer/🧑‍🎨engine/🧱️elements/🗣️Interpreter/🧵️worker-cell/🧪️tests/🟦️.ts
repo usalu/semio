@@ -65,8 +65,13 @@ test("actual Shell and Ui locale updates retain the existing engine and Scenes c
   expect(shell).toMatch(/pub fn new\(plugins: Vec<ProgramBridgeEntry>, plugin_filter: String, locale: Locale, terminology: Terminology\) -> Self \{\s+semio_renderer_wgpu_ui_engine::retained_ui_engine::install_ui_engine_locale\(locale\);/);
   expect(shell.match(/semio_renderer_wgpu_ui_engine::retained_ui_engine::install_ui_engine_locale\((?:self\.prefs\.|prefs\.|self\.)active_locale\(\)\);/g)?.length).toBe(3);
   const engine = readModuleTreeSource(resolve(import.meta.dir, "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🦀️.rs"));
-  expect(engine.match(/pub fn set_locale\([^)]*\)[\s\S]*?\n    }/)?.[0]).toMatch(/\{\s+self.shell.set_locale\(locale\);\s+}/);
-  const scenes = readModuleTreeSource(resolve(import.meta.dir, "../../../🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs"));
+  const update = engine.match(/pub fn set_locale\([^)]*\)[\s\S]*?\n    }/)?.[0];
+  expect(update).toMatch(/if self.locale != locale \{\s+self.locale = locale;/);
+  expect(update).toContain("self.windows.values_mut().filter(|window| window.closing.is_none())");
+  expect(update).toContain("window.tree.mark_dirty(root, NodeFlags::DIRTY_PAINT)");
+  expect(update).not.toMatch(/Self::new|self.windows\s*=/);
+  expect(engine).toContain("locale: Some(self.locale)");
+  const scenes = readModuleTreeSource(resolve(import.meta.dir, "../../../../🎯️targets/🧊️wgpu/🪣️pending-raster/🦀️.rs"));
   expect(scenes.includes("OnceLock<Mutex<RefCell<T>>>")).toBe(true);
   expect(scenes.includes("std::sync::PoisonError::into_inner")).toBe(true);
   expect(scenes.includes("|| RefCell::new(T::default())")).toBe(true);

@@ -10,6 +10,7 @@
     "brushColor",
     "secondaryColor",
     "recentColors",
+    "copiedLayerStyle",
     "brushHardness",
     "paintTarget",
     "maskValue",
@@ -52,6 +53,9 @@
         "saturation",
         "gamma",
         "sharpen",
+        "gaussianBlur",
+        "unsharpMask",
+        "decontaminate",
         "blur",
         "levels",
         "curves",
@@ -59,7 +63,10 @@
         "colorBalance",
         "threshold",
         "posterize",
-        "noise"
+        "noise",
+        "exposure",
+        "vibrance",
+        "lut"
       ],
       "x-semio-state": "config"
     },
@@ -80,6 +87,11 @@
     "recentColors": {
       "type": "string",
       "pattern": "^(#[0-9a-f]{6}( #[0-9a-f]{6}){0,7})?$",
+      "x-semio-state": "config"
+    },
+    "copiedLayerStyle": {
+      "type": "string",
+      "maxLength": 4096,
       "x-semio-state": "config"
     },
     "secondaryColor": {
@@ -344,6 +356,184 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "gaussianBlur"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "exposure"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "exposure": {
+                "type": "integer",
+                "minimum": -500,
+                "maximum": 500
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": -500,
+                "maximum": 500
+              },
+              "gamma": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 999
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "vibrance"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "vibrance": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "saturation": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "lut"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cube": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "decontaminate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filterKind": {
+            "const": "unsharpMask"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "filterParams": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 100
+              },
+              "threshold": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
               }
             }
           }
@@ -648,7 +838,7 @@
     "RasterPaintTools": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit"],
+      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "magicContiguous", "sampleAllLayers", "eyedropperSampleAll", "eyedropperSampleSize", "pressureSize", "pressureOpacity", "brushPresets", "strokeWidth", "strokePosition", "strokeOpacity"],
       "properties": {
         "gradientShape": { "type": "string", "enum": ["linear", "radial"] },
         "gradientDither": { "type": "boolean" },
@@ -656,7 +846,17 @@
         "tonalRange": { "type": "string", "enum": ["shadows", "midtones", "highlights", "all"] },
         "shapeKind": { "type": "string", "enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"] },
         "shapeSides": { "type": "integer", "minimum": 3, "maximum": 64 },
-        "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" }
+        "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" },
+        "magicContiguous": { "type": "boolean" },
+        "sampleAllLayers": { "type": "boolean" },
+        "eyedropperSampleAll": { "type": "boolean" },
+        "eyedropperSampleSize": { "enum": [1, 3, 5] },
+        "strokeWidth": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "strokePosition": { "enum": ["inside", "center", "outside"] },
+        "strokeOpacity": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "pressureSize": { "type": "boolean" },
+        "pressureOpacity": { "type": "boolean" },
+        "brushPresets": { "type": "string", "pattern": "^$|^(\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40})(\\n\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40}){0,23}$" }
       }
     },
     "RasterSizeOptions": {
@@ -685,7 +885,7 @@
         "grid",
         "gridSpacing",
         "guides",
-        "snapping"
+        "snapping", "autoSelect"
       ],
       "properties": {
         "rulers": {
@@ -704,7 +904,7 @@
         },
         "snapping": {
           "type": "boolean"
-        }
+        }, "autoSelect": {"type": "boolean"}
       }
     },
     "RasterImageGrid": {

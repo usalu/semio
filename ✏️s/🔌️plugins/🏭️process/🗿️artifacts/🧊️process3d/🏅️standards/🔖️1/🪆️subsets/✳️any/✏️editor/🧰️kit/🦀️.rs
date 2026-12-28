@@ -18,7 +18,8 @@ pub use piece_actions::*;
 //#endregion 🧩️Modules
 
 use semio_s_artifact_process_process3d_model::{snapshot::ContributedMachineCatalog, snapshot::MachineCatalog, snapshot::MachineCatalogs, snapshot::Process3dSnapshot, snapshot::ProcessMachinesTopicPayload, snapshot::WorkshopMachine};
-use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY};
+use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, PROCESS3D_WORKSHOP_CATALOG_MAX_UNIT_BYTES, workshop_catalog_bytes};
+pub use semio_s_artifact_process_process3d_config::SharedUtf8;
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
 use semio_framework::kernel::Effect;
@@ -279,8 +280,73 @@ pub const PROCESS_CONTRIBUTION_MAX_ITEMS: usize = 64 * 1024;
 /// shipped `process-extension-*` bundles is 48 / 56 / 72 / 74 KB (measured 2026-12-07); a bound below the
 /// largest silently refuses its catalog and the workshop shows built-ins only.
 pub const PROCESS_CONTRIBUTION_MAX_STRING_BYTES: usize = 256 * 1024;
+
+/// 🏭️ Installs the complete host-scoped Workshop catalog for the addressed Process app.
+pub const PROCESS3D_WORKSHOP_CATALOG_COMMAND: &str = "installWorkshopCatalog";
+const WORKSHOP_CATALOG_INPUT_BYTES: usize = 8 * 1024 * 1024;
+const WORKSHOP_CATALOG_INPUT_ENTRIES: usize = 512;
+const WORKSHOP_CATALOG_LEASE_BYTES: usize = 8 * std::mem::size_of::<usize>();
+
+/// 📥️ Receives the typed host contribution array under the mounted app's original custody.
+pub static PROCESS3D_ORIGINAL_WORKSHOP_CATALOG: semio_plugin::OriginalHostConfigurationDeclaration<Process3dConfigMutation> = semio_plugin::OriginalHostConfigurationDeclaration {
+    maximum_input_bytes: WORKSHOP_CATALOG_INPUT_BYTES,
+    maximum_output_bytes: semio_s_artifact_process_process3d_config::PROCESS3D_WORKSHOP_CATALOG_MAX_BYTES
+        - semio_s_artifact_process_process3d_config::PROCESS3D_WORKSHOP_CATALOG_MAX_UNITS * WORKSHOP_CATALOG_LEASE_BYTES,
+    projection: semio_plugin::OriginalHostConfigurationProjection::ContributionEntries(semio_plugin::OriginalContributionProjection {
+        maximum_depth: PROCESS_CONTRIBUTION_MAX_DEPTH,
+        maximum_items: PROCESS_CONTRIBUTION_MAX_ITEMS,
+        maximum_string_bytes: PROCESS3D_WORKSHOP_CATALOG_MAX_UNIT_BYTES - WORKSHOP_CATALOG_LEASE_BYTES,
+        topic: "process.machines",
+        app_id: PROCESS_3D_PLAY_APP_ID,
+        payload_fields: &["appId", "moduleId", "label", "iconId", "machinesJson"],
+        excluded_module_ids: &[],
+        require_complete_output: true,
+        deduplicate_modules: false,
+        maximum_modules: semio_s_artifact_process_process3d_config::PROCESS3D_WORKSHOP_CATALOG_MAX_UNITS,
+    }),
+    mutation: semio_plugin::OriginalHostConfigurationMutation::Entries(|entries| {
+        Process3dConfigMutation::SetWorkshopCatalog(semio_s_artifact_process_process3d_config::Process3dConfigSetWorkshopCatalog { entries })
+    }),
+};
+
+/// 📝️ Declares the named array accepted at the app's original host command boundary.
+pub fn workshop_catalog_command_definition() -> semio_plugin::CommandDefinition {
+    use semio_framework::manifest::ArgSchema;
+    use semio_plugin::{ActionArgDef, CommandDefinition};
+    let topic = ActionArgDef::object(
+        "topicContribution",
+        LocalizedLabel::native("Topic Contribution", "Themenbeitrag"),
+        vec![
+            ActionArgDef::text("topic", LocalizedLabel::native("Topic", "Thema")).required(),
+            ActionArgDef::any("payload", LocalizedLabel::native("Payload", "Nutzdaten")).required(),
+        ],
+    ).required();
+    let entries = ActionArgDef::with_schema(
+        "entries",
+        LocalizedLabel::native("Workshop Catalog Entries", "Werkstattkatalogeinträge"),
+        ArgSchema::Array {
+            items: Box::new(ArgSchema::Object {
+                fields: vec![ActionArgDef::text("pluginId", LocalizedLabel::native("Plugin", "Plugin")).required(), topic],
+            }),
+            min_items: None,
+            max_items: Some(WORKSHOP_CATALOG_INPUT_ENTRIES as _),
+        },
+    ).required();
+    CommandDefinition::resumable_framework(
+        PROCESS3D_WORKSHOP_CATALOG_COMMAND,
+        LocalizedLabel::native("Install Workshop Catalog", "Werkstattkatalog installieren"),
+        "host",
+        "box",
+        ActionKind::View,
+    ).with_in_palette(false).with_args([entries])
+}
+
 pub fn process_json_envelope_is_bounded(input: &str) -> bool {
-    if input.len() > PROCESS_CONTRIBUTION_MAX_BYTES {
+    process_json_extent_is_bounded(input, PROCESS_CONTRIBUTION_MAX_BYTES, PROCESS_CONTRIBUTION_MAX_STRING_BYTES)
+}
+
+fn process_json_extent_is_bounded(input: &str, maximum_bytes: usize, maximum_string_bytes: usize) -> bool {
+    if input.len() > maximum_bytes {
         return false;
     }
     let mut depth = 0usize;
@@ -302,7 +368,7 @@ pub fn process_json_envelope_is_bounded(input: &str) -> bool {
             } else {
                 string_bytes = string_bytes.saturating_add(1);
             }
-            if string_bytes > PROCESS_CONTRIBUTION_MAX_STRING_BYTES {
+            if string_bytes > maximum_string_bytes {
                 return false;
             }
             continue;
@@ -468,7 +534,8 @@ fn addressed_contributions(contributions_json: &str, maximum_bytes: usize) -> (V
     (kept, refused)
 }
 fn contributed_machine_catalogs(contributions_json: &str) -> Vec<ContributedMachineCatalog> {
-    if !process_json_envelope_is_bounded(contributions_json) {
+    let maximum = PROCESS3D_WORKSHOP_CATALOG_MAX_UNIT_BYTES;
+    if !process_json_extent_is_bounded(contributions_json, maximum, maximum) {
         return Vec::new();
     }
     let mut catalogs = Vec::new();
@@ -480,7 +547,7 @@ fn contributed_machine_catalogs(contributions_json: &str) -> Vec<ContributedMach
         if app_id != PROCESS_3D_PLAY_APP_ID {
             continue;
         }
-        if !process_json_envelope_is_bounded(&machines_json) {
+        if !process_json_extent_is_bounded(&machines_json, maximum, maximum) {
             continue;
         }
         let Ok(machines) = semio_framework_pack_json::from_json_str::<Vec<WorkshopMachine>>(&machines_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else {
@@ -500,34 +567,62 @@ pub fn catalog_decodes() -> usize {
     CATALOG_DECODES.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// 🧩️ Returns the runtime's active machine catalogs in host order. The ~270 KB contribution pack is decoded once per distinct pack: every panel render and command resolves against the same memoized roster.
-pub fn installed_catalogs(contributions_json: &str) -> std::sync::Arc<Vec<MachineCatalogs>> {
-    use std::sync::{Arc, Mutex};
-    static MEMO: Mutex<Option<(Arc<str>, Arc<Vec<MachineCatalogs>>)>> = Mutex::new(None);
-    if let Some((pack, catalogs)) = MEMO.lock().ok().as_deref().and_then(Option::as_ref) {
-        if &**pack == contributions_json {
-            return Arc::clone(catalogs);
-        }
-    }
+struct WorkshopCatalogMemo {
+    lease_ids: Vec<u64>,
+    decoded: std::sync::OnceLock<std::sync::Arc<Vec<MachineCatalogs>>>,
+}
+
+fn decode_workshop_catalogs(units: &[SharedUtf8]) -> std::sync::Arc<Vec<MachineCatalogs>> {
     CATALOG_DECODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut catalogs: Vec<MachineCatalogs> = Vec::new();
-    for contributed in contributed_machine_catalogs(contributions_json) {
+    for contributed in units.iter().flat_map(|unit| contributed_machine_catalogs(unit.as_str())) {
         if let Some(index) = catalogs.iter().position(|catalog| catalog.catalog_id() == contributed.catalog_id()) {
             catalogs[index] = MachineCatalogs::from(contributed);
         } else {
             catalogs.push(MachineCatalogs::from(contributed));
         }
     }
-    let catalogs = Arc::new(catalogs);
-    if let Ok(mut memo) = MEMO.lock() {
-        *memo = Some((Arc::from(contributions_json), Arc::clone(&catalogs)));
+    std::sync::Arc::new(catalogs)
+}
+
+/// 🧩️ Resolves active Workshops in host order and reuses up to four recently rendered rosters.
+pub fn installed_catalogs(units: &[SharedUtf8]) -> std::sync::Arc<Vec<MachineCatalogs>> {
+    use std::{collections::VecDeque, sync::{Arc, Mutex, OnceLock}};
+    const ROSTER_LIMIT: usize = 4;
+    static EMPTY: OnceLock<Arc<Vec<MachineCatalogs>>> = OnceLock::new();
+    static MEMO: Mutex<VecDeque<Arc<WorkshopCatalogMemo>>> = Mutex::new(VecDeque::new());
+
+    if units.is_empty() || workshop_catalog_bytes(units).is_none() {
+        return Arc::clone(EMPTY.get_or_init(|| Arc::new(Vec::new())));
     }
-    catalogs
+
+    let (entry, evicted) = {
+        let mut memo = MEMO.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let cached = memo.iter().position(|entry| {
+            entry.lease_ids.len() == units.len()
+                && entry.lease_ids.iter().zip(units).all(|(&id, unit)| unit.lease_id() == Some(id))
+        }).and_then(|index| memo.remove(index));
+        if let Some(entry) = cached {
+            memo.push_front(Arc::clone(&entry));
+            (entry, None)
+        } else {
+            let Some(lease_ids) = units.iter().map(SharedUtf8::lease_id).collect::<Option<Vec<_>>>() else {
+                drop(memo);
+                return decode_workshop_catalogs(units);
+            };
+            let entry = Arc::new(WorkshopCatalogMemo { lease_ids, decoded: OnceLock::new() });
+            let evicted = if memo.len() == ROSTER_LIMIT { memo.pop_back() } else { None };
+            memo.push_front(Arc::clone(&entry));
+            (entry, evicted)
+        }
+    };
+    drop(evicted);
+    Arc::clone(entry.decoded.get_or_init(|| decode_workshop_catalogs(units)))
 }
 /// 🔎️ One machine, by catalog + machine id, with `catalog_id` stamped onto the snapshot — the
 /// "install into workshop" lookup for the workshop configurator's add-machine action.
-pub fn catalog_machine(contributions_json: &str, catalog_id: &str, machine_id: &str) -> Option<WorkshopMachine> {
-    let installed = installed_catalogs(contributions_json);
+pub fn catalog_machine(units: &[SharedUtf8], catalog_id: &str, machine_id: &str) -> Option<WorkshopMachine> {
+    let installed = installed_catalogs(units);
     let catalog = installed.iter().find(|catalog| catalog.catalog_id() == catalog_id)?;
     let mut machine = catalog.machines().into_iter().find(|machine| machine.id == machine_id)?;
     machine.catalog_id = Some(catalog_id.to_string());

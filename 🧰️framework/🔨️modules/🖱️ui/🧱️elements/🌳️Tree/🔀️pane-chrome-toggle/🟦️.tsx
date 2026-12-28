@@ -19,6 +19,7 @@ export interface WindowPaneChromeToggleProps {
   /** 🫳️ Pointer-drag props forwarded to the trailing {@link DragHandle} (omit when the pane is not re-anchorable yet). */
   readonly dragPointerProps?: Pick<React.HTMLAttributes<HTMLSpanElement>, "onPointerCancel" | "onPointerDown" | "onPointerMove" | "onPointerUp">;
   readonly showDragHandle?: boolean;
+  readonly compact?: boolean;
   readonly emphasized?: boolean;
   /** 🔽️ Whether the controlled pane is open — exposed as `aria-expanded`. */
   readonly expanded?: boolean;
@@ -27,7 +28,7 @@ export interface WindowPaneChromeToggleProps {
 }
 
 /** ⏯️ Pane chrome toggle matching panel toggles: leading semantic icon, label, trailing {@link DragHandle} — never a fold-direction chevron. */
-export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ id, icon, label, onClick, disabled, className, dragPointerProps, showDragHandle = true, emphasized = false, expanded, controlsId }) => {
+export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ id, icon, label, onClick, disabled, className, dragPointerProps, showDragHandle = true, compact = false, emphasized = false, expanded, controlsId }) => {
   const inlineText = useControlInlineText(id, label);
   const tooltipText = useControlTooltipText(id, label);
   const surfaceDrag = useUiDriverDragSurface();
@@ -39,6 +40,7 @@ export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ 
       data-slot="window-pane-chrome-toggle"
       data-hover-scope
       title={tooltipText}
+      aria-label={compact || !inlineText ? inlineText || label : undefined}
       disabled={disabled}
       aria-expanded={expanded}
       aria-controls={controlsId}
@@ -47,12 +49,12 @@ export const WindowPaneChromeToggle: React.FC<WindowPaneChromeToggleProps> = ({ 
       {...(canDrag && surfaceDrag ? dragPointerProps : {})}
     >
       <span className={panelTabIconSlotClass}>{renderControlIcon(icon, "tiny")}</span>
-      {inlineText !== undefined ? (
+      {!compact && inlineText !== undefined ? (
         <span data-slot="inline-label" className={panelTabLabelClass}>
           {inlineText}
         </span>
       ) : null}
-      {showDragHandle && !surfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" subject={label} {...dragPointerProps} onClick={(event) => event.stopPropagation()} emphasized={emphasized} /> : null}
+      {showDragHandle && !compact && !surfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" subject={label} {...dragPointerProps} onClick={(event) => event.stopPropagation()} emphasized={emphasized} /> : null}
     </button>
   );
 };

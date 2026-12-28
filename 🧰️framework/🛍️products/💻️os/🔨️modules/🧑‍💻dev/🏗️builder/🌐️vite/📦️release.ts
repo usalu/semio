@@ -23,7 +23,8 @@ import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVit
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 import { semioAgentCredentialInstallVitePlugin } from "../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
 import { distributionEngineModulesV1 } from "../../🚚️distribution/🧩️engines/🟦️.ts";
-import { declaredEnginesV1, omittedEnginesV1, omittedEnginesVitePluginV1, selectedEngineDeliveryV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+import { declaredEnginesV1, omittedEnginesV1, selectedEngineDeliveryV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+import { omittedEnginesVitePluginV1 } from "../../⚙️engine/🧭️omission/🌐️vite/🟦️.ts";
 import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
 import { activeRendererPathV1 } from "./🖥️renderer.ts";
 import {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
@@ -38,8 +39,13 @@ const loadBuildOwners = (): Promise<typeof import("./🏭️build-owners/🟦️
 const configDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../📦️packages/🟦️typescript");
 const playDir = path.resolve(configDir, "../..");
 const repoRoot = path.resolve(playDir, "../../../../..");
+/** 🏪️ Declares whether this deployment owns a live extension Store. */
+export function extensionStoreDeploymentCapabilityPlugin(command: "serve" | "build") {
+  return { name: "extension-store-deployment-capability", transformIndexHtml: () => [{ tag: "meta", attrs: { name: "semio-extension-store", content: command === "serve" ? "configured" : "static" }, injectTo: "head" as const }] };
+}
+
 /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
+export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
 if (command === "serve" && options.activationVitePlugin === undefined) throw Error("Serve activation plugin required");
 const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
@@ -59,7 +65,7 @@ const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
 const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
 const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
-const omittedEngines=omittedEnginesV1(options.engines ?? declaredEnginesV1(process.env));
+const omittedEngines=omittedEnginesV1(declaredEnginesV1(process.env) ?? options.engines, options.omitUndeclaredGraph);
 const flowDelivery=selectedEngineDeliveryV1(omittedEngines,"flow",()=>flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:process.env.SEMIO_STATIC_SITE==="1"?"serve":command}));
 const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?(sourceEngineFacet==="renderer"?"renderer":"distribution"):cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
@@ -68,7 +74,7 @@ const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../
 const managedEngineDeliveries=[...engineDeliveries.filter(row=>!lazyPuzzle||row.id!=="puzzle"),...frameworkOsSelectedEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,variant:plugin})];
 const stagedInputs = frameworkOsViteArtifactPathsV1(productsRoot, buildMode);
 const rendererModulesDir = stagedInputs.renderer.directory;
-const distributionLayout = command === "build" && process.env.SEMIO_STATIC_SITE !== "1" ? distributionLayoutForVariantV1(repoRoot, productsRoot, buildMode, plugin) : undefined;
+const distributionLayout = command === "build" && process.env.SEMIO_STATIC_SITE !== "1" ? (await loadBuildOwners()).distributionLayoutWithBrowserEntryV1(distributionLayoutForVariantV1(repoRoot, productsRoot, buildMode, plugin), repoRoot, options.browserEntry) : undefined;
 const runtimeRoot = developmentRuntimeRoot(workspaceRoot, plugin, profile, "react", sourceCut);
 const serveInstance = command === "serve" ? serveInstanceRootsV1(workspaceRoot, profile, process.env, sourceCut) : undefined;
 const testBrowserHost = command === "serve" ? options.inventory.browserHost?.() ?? serveInstance : undefined;
@@ -82,7 +88,8 @@ const localSiteSessionRoot = command === "build" && process.env.SEMIO_LOCAL_SITE
   ? (await import(new URL("../../🚚️distribution/🌐️static-site/🧭️selection/🟦️.ts", import.meta.url).href))
       .localSiteCatalogRootV1(productsRoot, plugin, renderer, buildMode, process.env.SEMIO_PLUGIN_CATALOG, process.env.S_HUB_URL)
   : undefined;
-const ordinarySessionAlias = playgroundSessionViteAlias(playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut), plugin);
+const sessionRoot = playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut);
+const ordinarySessionAlias = playgroundSessionViteAlias(sessionRoot, plugin);
 const sessionAlias = localSiteSessionRoot === undefined
   ? ordinarySessionAlias
   : { ...ordinarySessionAlias, replacement: playgroundSessionOutputPath(localSiteSessionRoot) };
@@ -166,8 +173,8 @@ return {
     alias: [
       { find: "virtual:semio-active-renderer", replacement: activeRendererPathV1(playDir, renderer) },
       sessionAlias,
-      { find: "virtual:semio-playground-plugins", replacement: path.join(sessionRoot, plugin, "🔌️plugins.json") },
-      { find: "virtual:semio-playground-variants", replacement: path.join(sessionRoot, plugin, "🎠️playgrounds.json") },
+      { find: "virtual:semio-playground-plugins", replacement: path.join(path.dirname(path.dirname(sessionPath)), "🔌️plugins.json") },
+      { find: "virtual:semio-playground-variants", replacement: path.join(path.dirname(path.dirname(sessionPath)), "🎠️playgrounds.json") },
       ...playgroundSceneHostResolveAliases(repoRoot),
       { find: /^@semio-tech\/ui-react\/test$/u, replacement: path.resolve(repoRoot, "./🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🖌️render/🟦️.ts") },
       { find: /^@semio-tech\/ui-react\/runtime$/u, replacement: path.resolve(repoRoot, "./🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🎠️runtime/🟦️.ts") },
@@ -230,11 +237,12 @@ return {
     ]) : []),
     semioProductionTestBoundaryVitePlugin(),
     ...semioHostHtmlVitePlugin(repoRoot, {
-      title: "semio · os",
+      title: `semio · ${plugin}`,
       entry: options.browserEntry,
       boot: { requirements: ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"], ready: BOOT_READY_SHELL },
     }),
     semioEmojiIndexHtmlVitePlugin(playDir),
+    extensionStoreDeploymentCapabilityPlugin(command),
     playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),
     semioServiceWorkerScopeVitePlugin(),
     ...linkedHubGuards,

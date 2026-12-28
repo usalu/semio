@@ -1,0 +1,9 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "product": 16,
+  "representation": 14,
+  "groups": [
+    {"item": 19, "rgba": [0.125, 0.25, 0.75, 1], "triangles": 12},
+    {"item": 13, "rgba": [0.75, 0.25, 0.125, 0.75], "triangles": 12}
+  ]
+}

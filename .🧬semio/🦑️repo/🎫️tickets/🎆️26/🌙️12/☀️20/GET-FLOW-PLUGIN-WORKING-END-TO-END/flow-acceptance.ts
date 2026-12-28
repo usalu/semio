@@ -2,6 +2,7 @@
  *
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts <origin> [--only=a,b,…] [--locale=en,de]`
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --candidate=<published-folder> [--browser-channel=chrome]`
+ * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --mobile-candidate=<published-folder> [--browser-channel=chrome]`
  * `repo tools exec --light bun -- <ticket>/flow-acceptance.ts --dry-run`
  *
  * Every case starts from an empty browser profile and creates everything it needs.
@@ -17,6 +18,8 @@ import localDocuments from "../../../../../../../🧰️framework/🛍️product
 import newDocument from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🔣️.json" with { type: "json" };
 import { serveFlowSiteV1 } from "./site/serve.ts";
 import { admitCandidateComponents } from "./candidate-components.ts";
+import { mobileCandidateCasesV1, mobileCandidateLimitV1 } from "./mobile-candidate.ts";
+import { matchesEvaluatedScalarV1, writeRunnableProofV1, type CandidateProofBindingV1 } from "./runnable-proof.ts";
 
 const repository = resolve(import.meta.dir, "../../../../../../..");
 const flags = new Map<string, string>(process.argv.slice(2).filter((entry) => entry.startsWith("--")).map((entry) => {
@@ -158,11 +161,14 @@ class Flow {
     }
     await this.focus(id);
   }
+  duplicateButton(id: string): Locator {
+    const prefix = `${this.text.ui("duplicate")}: `;
+    return this.graph.locator(`[data-graph-outline-node="${id}"]`).getByRole("button", { name: new RegExp(`^${escaped(prefix)}`) });
+  }
   /** 🏷️ A node's distinct name, as its outline buttons state it. */
   async name(id: string): Promise<string> {
     const prefix = `${this.text.ui("duplicate")}: `;
-    const button = this.graph.locator(`[data-graph-outline-node="${id}"]`).getByRole("button", { name: new RegExp(`^${escaped(prefix)}`) });
-    return ((await button.textContent()) ?? "").slice(prefix.length);
+    return ((await this.duplicateButton(id).textContent()) ?? "").slice(prefix.length);
   }
   /** 🔢️ The numbers the outline states for a node after its name: what a person set and what the evaluation produced. */
   async values(id: string): Promise<number[]> {
@@ -186,12 +192,18 @@ class Flow {
     return this.page.evaluate(() => performance.now() - (window as unknown as { typed: number }).typed);
   }
   /** ✏️ Sets an unwired input in its row. */
-  async set(id: string, label: string, value: number | string): Promise<void> {
+  async set(id: string, label: string, value: number | string, measureCommit = false): Promise<void> {
     await this.inspect(id);
     const name = this.text.ui("editInput").replace("{{name}}", label);
     await this.graph.getByRole("button", { name: new RegExp(`^${escaped(name)}(: .*)?$`) }).first().press("Enter");
     const control = this.graph.getByRole("textbox", { name }).or(this.graph.getByRole("spinbutton", { name }));
     await control.fill(String(value));
+    if (measureCommit) await this.page.evaluate(() => {
+      const state = window as unknown as { flowFirstVisitCommitMs?: number };
+      delete state.flowFirstVisitCommitMs;
+      const record = (event: KeyboardEvent) => { if (event.key === "Enter") { state.flowFirstVisitCommitMs = performance.now(); window.removeEventListener("keydown", record, true); } };
+      window.addEventListener("keydown", record, true);
+    }).catch(() => {});
     await control.press("Enter");
   }
   /** 🗿️ Presses one row of the selected node in the Inspection panel. */
@@ -214,6 +226,22 @@ class Flow {
       const meshes = JSON.parse(element.getAttribute("data-meshes-json") ?? "[]") as { id: string; data: { positions?: number[]; indices?: number[]; edgePositions?: number[] } }[];
       const geometry = new Set(meshes.filter(({ data }) => (data.edgePositions?.length ?? 0) >= 6 || ((data.positions?.length ?? 0) >= 9 && (data.indices?.length ?? 0) >= 3)).map((mesh) => mesh.id));
       return instances.filter((instance) => instance.selected && geometry.has(instance.meshId)).map((instance) => instance.id.split("@")[0]!);
+    });
+  }
+  async currentWorldDraw(surface: Locator): Promise<boolean> {
+    return surface.evaluate((element) => {
+      const revision = element.getAttribute("data-world-geometry-revision");
+      const instances = JSON.parse(element.getAttribute("data-instances-json") ?? "[]") as { id: string; selected: boolean; meshId: string }[];
+      const meshes = JSON.parse(element.getAttribute("data-meshes-json") ?? "[]") as { id: string; data: { positions?: number[]; indices?: number[]; edgePositions?: number[] } }[];
+      return [...element.querySelectorAll("canvas")].some((canvas) => {
+        const { worldGeometryDrawnIds, worldGeometryRevision } = canvas.dataset;
+        if (!revision || worldGeometryRevision !== revision || !worldGeometryDrawnIds) return false;
+        let drawn: unknown;
+        try { drawn = JSON.parse(worldGeometryDrawnIds); } catch { return false; }
+        if (!Array.isArray(drawn)) return false;
+        const drawnIds = new Set(drawn);
+        return instances.some((instance) => instance.selected && drawnIds.has(instance.id) && meshes.some((entry) => entry.id === instance.meshId && ((entry.data.edgePositions?.length ?? 0) >= 6 || ((entry.data.positions?.length ?? 0) >= 9 && (entry.data.indices?.length ?? 0) >= 3))));
+      });
     });
   }
   async command(title: string, command: string): Promise<void> {
@@ -372,11 +400,19 @@ function acceptanceEntry(origin: URL, id: string): URL {
 }
 
 const cases: Record<string, Case> = {
-  async [fixture.firstVisit.case](flow) {
-    const { operator, input, value } = fixture.firstVisit;
+  async [fixture.firstVisit.case](flow, _origin, note) {
+    const { operator, input, output, value } = fixture.firstVisit;
     const number = await flow.insert(operator);
-    await flow.set(number, flow.text.channel(operator, input), value);
-    await flow.shows(number, value);
+    await flow.set(number, flow.text.channel(operator, input), value, true);
+    const port = flow.text.channel(operator, output);
+    await expect.poll(async () => matchesEvaluatedScalarV1(await flow.node(number).textContent() ?? "", flow.text.ui("result"), port, value), { message: "edited primitive has an evaluated output" }).toBe(true);
+    const elapsed = await flow.page.evaluate(() => {
+      const started = (window as unknown as { flowFirstVisitCommitMs?: number }).flowFirstVisitCommitMs;
+      return started === undefined ? null : performance.now() - started;
+    }).catch(() => null);
+    note("firstVisitInputToValueMs", elapsed);
+    if (elapsed === null) note("firstVisitTimingUnavailable", "input commit timing was not observed");
+    note("evaluatedOutput", { operator, output, value });
   },
   async "warm-open"(flow, origin, note) {
     await flow.open(origin);
@@ -411,6 +447,7 @@ const cases: Record<string, Case> = {
     await flow.select([drawing, geometry]);
     const mixed = await flow.preview("geometry");
     await expect.poll(() => flow.previewedNodes(mixed)).toEqual(expect.arrayContaining([drawing, geometry]));
+    await expect.poll(() => flow.currentWorldDraw(mixed)).toBe(true);
     const mixedOutline = mixed.getByRole("listbox", { name: flow.text.preview.outline, exact: true });
     const mixedRows = mixedOutline.getByRole("option");
     await expect(mixedRows).toHaveCount(2);
@@ -595,6 +632,29 @@ const cases: Record<string, Case> = {
     await leave();
     await flow.shows(program.total, 38);
   },
+  async "duplicate-node"(flow) {
+    const { operator, input, output, value } = fixture.firstVisit;
+    const original = await flow.insert(operator);
+    await flow.set(original, flow.text.channel(operator, input), value);
+    const port = flow.text.channel(operator, output);
+    const evaluates = async (id: string) => matchesEvaluatedScalarV1(await flow.node(id).textContent() ?? "", flow.text.ui("result"), port, value);
+    await expect.poll(() => evaluates(original)).toBe(true);
+    const before = await flow.snapshot();
+    const ids = (snapshot: Snapshot) => snapshot.widgets.map(({ id }) => id).sort();
+    const source = before.widgets.find(({ id }) => id === original)!;
+    await flow.duplicateButton(original).press("Enter");
+    await expect.poll(async () => (await flow.added(before)).length).toBe(1);
+    const copy = (await flow.added(before))[0]!;
+    expect(copy.kind).toBe(source.kind);
+    expect(copy.neuronKind).toBe(source.neuronKind);
+    expect(ids(await flow.snapshot())).toEqual([...ids(before), copy.id].sort());
+    await expect.poll(() => evaluates(copy.id)).toBe(true);
+    await expect.poll(() => evaluates(original)).toBe(true);
+    await flow.graph.focus();
+    await flow.graph.press(fixture.undo);
+    await expect.poll(async () => ids(await flow.snapshot())).toEqual(ids(before));
+    await expect.poll(() => evaluates(original)).toBe(true);
+  },
   async "delete-connected-node"(flow) {
     const program = await build(flow);
     const before = await flow.snapshot();
@@ -749,7 +809,7 @@ function watchPageErrors(page: Page): string[] {
   return errors;
 }
 
-async function run(origin: URL, reportRoot = output, release?: string): Promise<boolean> {
+async function run(origin: URL, reportRoot = output, release?: string, proofBinding?: CandidateProofBindingV1): Promise<boolean> {
   const only = flags.get("only") ? flags.get("only")!.split(",") : Object.keys(cases);
   const languages = (flags.get("locale") ? flags.get("locale")!.split(",") : ["en", "de"]) as Language[];
   const report: Record<string, unknown>[] = [];
@@ -780,11 +840,15 @@ async function run(origin: URL, reportRoot = output, release?: string): Promise<
         }
         entry.ms = Date.now() - started;
         entry.screenshot = `${id}-${language}.png`;
-        await page.screenshot({ path: join(reportRoot, String(entry.screenshot)) }).catch(() => {});
+        const screenshotPath = join(reportRoot, String(entry.screenshot));
+        const screenshotCaptured = await page.screenshot({ path: screenshotPath }).then(() => true, () => false);
         await context.close();
         report.push(entry);
         console.log(`${id} ${language}: ${entry.status}${entry.inputToValueMs === undefined ? "" : `, input to value ${Math.round(entry.inputToValueMs as number)} ms`}${entry.error ? ` — ${String(entry.error).split("\n")[0]}` : ""}`);
-        await writeFile(join(reportRoot, "report.json"), JSON.stringify({ origin: origin.href, cases: report, gaps: GAPS }, null, 1));
+        const reportPath = join(reportRoot, "report.json");
+        await writeFile(reportPath, JSON.stringify({ origin: origin.href, cases: report, gaps: GAPS }, null, 1));
+        const proof = await writeRunnableProofV1({ binding: proofBinding, entry, reportRoot, reportPath, screenshotPath, screenshotCaptured, browserChannel: browserChannel ?? "bundled-chromium" });
+        if (proof) console.log(`Runnable proof for release ${release} in ${proof}`);
       }
     }
   } finally {
@@ -793,6 +857,64 @@ async function run(origin: URL, reportRoot = output, release?: string): Promise<
   const failed = report.filter((entry) => entry.status !== "passed").length;
   console.log(`${report.length - failed}/${report.length} passed; report and pictures in ${reportRoot}`);
   return failed === 0;
+}
+
+
+/** 📱️ Runs only the first-visit diagnostic against a receipt-verified candidate. */
+async function diagnoseMobileCandidate(folder: string): Promise<boolean> {
+  const { SITE_MANIFEST, readSitePromotionCandidateV1 } = await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts");
+  const candidate = await realpath(folder), manifestPath = join(candidate, SITE_MANIFEST);
+  const receiptHash = async () => createHash("sha256").update(await readFile(manifestPath)).digest("hex");
+  const receiptSha256 = await receiptHash(), checked = await readSitePromotionCandidateV1(candidate, receiptSha256);
+  await mkdir(output, { recursive: true });
+  const reportRoot = await mkdtemp(join(output, `mobile-${checked.release}-`));
+  const reportPath = join(reportRoot, "mobile-diagnostic.json"), casesRun: Record<string, unknown>[] = [];
+  const files = new Map(checked.files.map(({ path, sha256 }) => [path, sha256]));
+  const server = await serveFlowSiteV1(candidate, 0, files);
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  try {
+    const componentDescriptors = await admitCandidateComponents(server.origin, checked.release, files);
+    browser = await chromium.launch({ channel: browserChannel, args: ["--enable-unsafe-webgpu", "--enable-gpu", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
+    for (const profile of mobileCandidateCasesV1()) {
+      const language = profile.language as Language;
+      const context = await browser.newContext({ ...flowBrowserContextOptions(language), viewport: { width: profile.width, height: profile.height }, hasTouch: true, isMobile: true });
+      const page = await context.newPage(), errors = watchPageErrors(page), requestFailures = watchSiteRequests(page, server.origin, checked.release);
+      const entry: Record<string, unknown> = { profile: profile.id, viewport: { width: profile.width, height: profile.height }, language, hasTouch: true, interaction: "keyboard-and-pointer", errors, requestFailures };
+      try {
+        const flow = new Flow(page, texts(language));
+        await flow.open(acceptanceEntry(server.origin, fixture.firstVisit.case), false);
+        entry.opening = await openingMetrics(page);
+        await cases[fixture.firstVisit.case]!(flow, server.origin, (key, value) => (entry[key] = value), checked.release);
+        if (errors.length || requestFailures.length) throw new Error(`the page reported ${errors.length} application error(s) and ${requestFailures.length} site request failure(s)`);
+        entry.status = "passed";
+      } catch (error) {
+        entry.status = "failed";
+        entry.error = String(error instanceof Error ? error.message : error).slice(0, 2000);
+      }
+      entry.screenshot = `${profile.id}-${language}.png`;
+      entry.screenshotCaptured = await page.screenshot({ path: join(reportRoot, String(entry.screenshot)) }).then(() => true, () => false);
+      if (!entry.screenshotCaptured || errors.length || requestFailures.length) {
+        entry.status = "failed";
+        entry.error ??= !entry.screenshotCaptured ? "diagnostic screenshot unavailable" : "page or site request error after interaction";
+      }
+      await context.close();
+      casesRun.push(entry);
+      const report = { kind: "mobile-diagnostic", candidate, release: checked.release, receiptSha256, componentDescriptors, browserChannel: browserChannel ?? "bundled-chromium", limitations: mobileCandidateLimitV1, cases: casesRun, completed: false };
+      await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\\n");
+      await rename(reportPath + ".new", reportPath);
+    }
+    const unchanged = await receiptHash() === receiptSha256;
+    const passed = unchanged && casesRun.length === mobileCandidateCasesV1().length && casesRun.every(entry => entry.status === "passed");
+    const report = { kind: "mobile-diagnostic", candidate, release: checked.release, receiptSha256, receiptUnchanged: unchanged, componentDescriptors, browserChannel: browserChannel ?? "bundled-chromium", limitations: mobileCandidateLimitV1, cases: casesRun, completed: true, passed, completedAt: new Date().toISOString() };
+    await writeFile(reportPath + ".new", JSON.stringify(report, null, 2) + "\\n");
+    await rename(reportPath + ".new", reportPath);
+    console.log(`Mobile diagnostic ${passed ? "passed" : "failed"}: ${reportPath}`);
+    return passed;
+  } finally {
+    await browser?.close();
+    await server.close();
+    await rm(reportPath + ".new", { force: true });
+  }
 }
 
 /** 📌️ Binds a complete bilingual run to the exact publication checked by the browser. */
@@ -812,7 +934,8 @@ async function acceptCandidate(folder: string): Promise<boolean> {
   try {
     const componentDescriptors = await admitCandidateComponents(server.origin, checked.release, files);
     server.origin.searchParams.set("example", "demo");
-    if (!await run(server.origin, reportRoot, checked.release)) return false;
+    const proofBinding = { candidate, release: checked.release, manifestPath: receiptPath, receiptSha256 };
+    if (!await run(server.origin, reportRoot, checked.release, proofBinding)) return false;
     if (await receiptHash() !== receiptSha256) throw new Error("The publication receipt changed during browser acceptance");
     await writeFile(temporary, JSON.stringify({ candidate, release: checked.release, receiptSha256, languages: ["en", "de"], componentDescriptors, cases: Object.keys(cases) }, null, 2) + "\n");
     await rename(temporary, acceptedFile);
@@ -876,20 +999,69 @@ async function dryRun(): Promise<boolean> {
         </ul></div>`);
     const flow = new Flow(page, texts("en"));
     await flow.shows("n", 34.5);
+    await expect(flow.duplicateButton("n")).toHaveCount(1);
     expect((await flow.added({ widgets: [], synapses: [] })).map((widget) => widget.id)).toEqual(["n"]);
     expect(await flow.values("n")).not.toContain(2);
     await flow.preview("drawing");
     const geometry = await flow.preview("geometry");
     expect(await flow.previewedNodes(geometry)).toEqual(["drawing", "box"]);
+    await geometry.evaluate((element) => {
+      element.setAttribute("data-world-geometry-revision", "new");
+      const canvas = element.querySelector("canvas")!;
+      Object.assign(canvas.dataset, { worldGeometryRevision: "old", worldGeometryDrawnIds: JSON.stringify(["box@output#0", "other@output#0"]) });
+    });
+    expect(await flow.currentWorldDraw(geometry)).toBe(false);
+    await geometry.locator("canvas").evaluate((canvas: HTMLCanvasElement) => { canvas.dataset.worldGeometryRevision = "new"; });
+    expect(await flow.currentWorldDraw(geometry)).toBe(true);
+    await geometry.locator("canvas").evaluate((canvas: HTMLCanvasElement) => { canvas.dataset.worldGeometryDrawnIds = JSON.stringify(["other@output#0", "pending@output#0"]); });
+    expect(await flow.currentWorldDraw(geometry)).toBe(false);
+    await geometry.locator("canvas").evaluate((canvas: HTMLCanvasElement) => { canvas.dataset.worldGeometryDrawnIds = "invalid"; });
+    expect(await flow.currentWorldDraw(geometry)).toBe(false);
+
     await expect(geometry.locator(`[data-outline-target=${JSON.stringify(previewNodeTarget("drawing"))}]`)).toHaveText("Ellipse");
     for (const edit of fixture.archive.connectionEdits) await setFlowNetwork(page, edit.online);
-    const { case: firstVisit, operator, input } = fixture.firstVisit;
+    const { case: firstVisit, operator, input, output, value } = fixture.firstVisit;
     expect(cases[firstVisit]).toBeDefined();
     expect(operators[operator]?.channels[input]).toBeDefined();
+    expect(operators[operator]?.channels[output]).toBeDefined();
+    const resultLabel = flow.text.ui("result");
+    const portLabel = flow.text.channel(operator, output);
+    const outlineButton = flow.node("n");
+    await outlineButton.evaluate((button, v) => { button.textContent = v; }, "Number, value " + value);
+    expect(matchesEvaluatedScalarV1(await outlineButton.textContent() ?? "", resultLabel, portLabel, value)).toBe(false);
+    const statedResult = "Number, " + resultLabel + " " + portLabel + " " + value + " (number)";
+    await outlineButton.evaluate((button, result) => { button.textContent = result; }, statedResult);
+    await expect(outlineButton).toHaveAccessibleName(statedResult);
+    expect(matchesEvaluatedScalarV1(await outlineButton.textContent() ?? "", resultLabel, portLabel, value)).toBe(true);
     const example = new URL(fixture.firstVisit.exampleUrl);
     expect(acceptanceEntry(example, fixture.firstVisit.case).href).toBe(fixture.firstVisit.publicUrl);
     expect(acceptanceEntry(example, "warm-open").href).toBe(fixture.firstVisit.exampleUrl);
     expect(example.href).toBe(fixture.firstVisit.exampleUrl);
+    for (const language of ["en", "de"] as const) {
+      const probe = new Flow(page, texts(language));
+      const label = probe.text.ui("editInput").replace("{{name}}", "probe");
+      await page.setContent(`<div data-surface-id="${fixture.surface}" data-host-snapshot-json="{}"><button></button><input type="text"></div>`);
+      await probe.graph.locator("button").evaluate((button, name) => button.textContent = name, label);
+      await probe.graph.locator("input").evaluate((input, name) => input.setAttribute("aria-label", name), label);
+      probe.inspect = async () => {};
+      await probe.set("n", "probe", 7, true);
+      const measured = await page.evaluate(() => { const start = (window as unknown as { flowFirstVisitCommitMs?: number }).flowFirstVisitCommitMs; return start === undefined ? null : performance.now() - start; });
+      expect(measured).not.toBeNull();
+      expect(measured!).toBeGreaterThanOrEqual(0);
+    }
+
+    for (const profile of mobileCandidateCasesV1()) {
+      const language = profile.language as Language;
+      const context = await browser.newContext({ ...flowBrowserContextOptions(language), viewport: { width: profile.width, height: profile.height }, hasTouch: true, isMobile: true });
+      try {
+        const probe = await context.newPage();
+        await probe.setContent('<button id="probe">Probe</button><output id="result"></output><script>document.getElementById("probe").onclick=()=>document.getElementById("result").textContent="activated"</script>');
+        expect(await probe.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(0);
+        await probe.locator("#probe").press("Enter");
+        await expect(probe.locator("#result")).toHaveText("activated");
+        expect(probe.viewportSize()).toEqual({ width: profile.width, height: profile.height });
+      } finally { await context.close(); }
+    }
     const site = new URL("https://flow.test");
     const requests = watchSiteRequests(page, site, "fixture-release");
     await page.route(`${site.origin}/**`, async (route) => {
@@ -919,11 +1091,13 @@ async function dryRun(): Promise<boolean> {
   return failures.length === 0;
 }
 
+const mobileFolder = flags.get("mobile-candidate");
+if (flags.has("mobile-candidate") && (!mobileFolder || address || flags.has("candidate") || flags.has("dry-run") || flags.has("locale") || flags.has("only"))) throw new Error("Give --mobile-candidate=<folder> for the separate diagnostic");
 const candidateFolder = flags.get("candidate");
 if (flags.has("candidate") && (!candidateFolder || address || flags.has("dry-run") || flags.has("locale") || flags.has("only"))) {
   throw new Error("Give --candidate=<folder> for the full acceptance run in English and German");
 }
-if (!flags.has("dry-run") && !address && !candidateFolder) throw new Error("Give the app origin, --candidate=<folder>, or --dry-run");
+if (!flags.has("dry-run") && !address && !candidateFolder && !mobileFolder) throw new Error("Give the app origin, --candidate=<folder>, or --dry-run");
 const origin = address ? new URL(address) : null;
 origin?.searchParams.set("example", "demo");
-process.exit((await (candidateFolder ? acceptCandidate(candidateFolder) : flags.has("dry-run") ? dryRun() : run(origin!))) ? 0 : 1);
+process.exit((await (mobileFolder ? diagnoseMobileCandidate(mobileFolder) : candidateFolder ? acceptCandidate(candidateFolder) : flags.has("dry-run") ? dryRun() : run(origin!))) ? 0 : 1);

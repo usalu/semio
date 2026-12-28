@@ -13,6 +13,9 @@ use semio_framework_actor::retained_context::{OriginalActorAdmission,OriginalAct
 fn metadata(complete:bool)->RetainedCloneStep{let progress=RetainedCloneProgress{copied_items:1,..Default::default()};if complete{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)}}
 fn refusal(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
 
+#[path="../../⚛️reactor/🎟️context/🎟️admitted-input/🦀️.rs"]
+pub mod admitted_input;
+
 #[path="../../⚛️reactor/🎟️context/🌉️call/🦀️.rs"]
 mod guest_entry;
 pub use guest_entry::{OriginalActorBootstrapReceipt,OriginalActorBootstrapCall,OriginalActorBootstrapStatus,OriginalBootstrapEffects,OriginalActorBootstrapTransitionCall,OriginalBootstrapTransitionData,OriginalActorBootstrapTransitionProof,ActorFailureCall,ActorFailureStatus,ActorFailureFixedReceipt,validate_original_source_header_prefix,validate_original_source_header_body,original_core_first_response_reserve,with_core_wire_reserve,borrowed_scalar_escrow,OriginalActorEntryFailure,OriginalActorGuestEntry,OriginalActorFixedCall,OriginalActorFixedKind,OriginalActorFixedReceipt,OriginalActorTurnOutputReceipt,OriginalEscrowExtent,OriginalEscrowRow,OriginalEscrowSnapshot,OriginalTurnOutput};

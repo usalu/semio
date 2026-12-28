@@ -35,6 +35,7 @@ semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-hash = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-framework-pack = { workspace = true }
 semio-framework-pack-json = { workspace = true }

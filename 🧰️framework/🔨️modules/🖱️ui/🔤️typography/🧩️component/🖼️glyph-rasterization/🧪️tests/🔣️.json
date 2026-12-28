@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "face": "Anta",
+      "text": "A",
+      "size": 24,
+      "scale": 1,
+      "fontPath": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf",
+      "oracleEm": 0.66455078125
+    },
+    {
+      "face": "Kelly Slab",
+      "text": "g",
+      "size": 18.3,
+      "scale": 2,
+      "fontPath": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/🏛️latin/📖️regular/🔤️outline.ttf",
+      "oracleEm": 0.523
+    },
+    {
+      "face": "Share Tech Mono",
+      "text": "W",
+      "size": 13.6,
+      "scale": 1.5,
+      "fontPath": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf",
+      "oracleEm": 0.54
+    },
+    {
+      "face": "Noto Emoji",
+      "text": "☺",
+      "size": 24,
+      "scale": 1
+    }
+  ],
+  "rejected": [
+    0,
+    -1,
+    129
+  ]
+}

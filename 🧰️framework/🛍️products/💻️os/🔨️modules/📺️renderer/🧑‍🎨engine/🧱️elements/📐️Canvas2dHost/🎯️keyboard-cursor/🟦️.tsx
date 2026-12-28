@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent }
 import { announceV1 } from "../../📢️announce/🟦️.ts";
 import type { CanvasCamera, ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 import { yieldCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
-import { canvasMetaV1 } from "../🧾️meta/🟦️.ts";
+import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 
 export type CanvasKeyboardCursorTargetV1 = { readonly id: string; readonly x: number; readonly y: number };
 
@@ -47,9 +47,9 @@ const DIRECTIONS: Readonly<Record<string, readonly [number, number]>> = { ArrowL
 
 /** 🔎️ What the meta layer asks for, `null` when the active tool wants no keyboard cursor. */
 export function canvasKeyboardCursorRecordV1(layersJson: string | undefined): CanvasKeyboardCursorRecordV1 | null {
-  const meta = canvasMetaV1(layersJson).find((record) => record.keyboardCursor) as { readonly utility?: string; readonly gesture?: boolean; readonly gestureCycle?: boolean; readonly keyboardCursor?: CanvasKeyboardCursorMetaV1 } | undefined;
-  const declared = meta?.keyboardCursor;
+  const declared = canvasMetaValueV1<CanvasKeyboardCursorMetaV1>(layersJson, "keyboardCursor");
   if (declared?.mode !== "click" && declared?.mode !== "drag") return null;
+  const gesture = canvasInteractionV1(layersJson);
   return {
     mode: declared.mode,
     finish: declared.finish ?? null,
@@ -58,9 +58,9 @@ export function canvasKeyboardCursorRecordV1(layersJson: string | undefined): Ca
     escape: declared.escape ?? "finish",
     targets: (declared.targets ?? []).filter((target) => Number.isFinite(target.x) && Number.isFinite(target.y)),
     ...(typeof declared.announcement === "string" ? { announcement: declared.announcement } : {}),
-    drafting: meta!.gesture === true,
-    cycles: meta!.gestureCycle === true,
-    utility: meta!.utility ?? "",
+    drafting: gesture.running,
+    cycles: gesture.cycle,
+    utility: gesture.utility ?? "",
   };
 }
 
@@ -245,7 +245,7 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
   }, [speech, announcer]);
   useEffect(() => () => announcer.stop(), [announcer]);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): boolean => {
-    if (!record || event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
+    if (!record || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
     const pointer = props.pointer();
     const box = event.currentTarget.getBoundingClientRect();
     const camera = props.camera.current;
@@ -258,7 +258,7 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
     event.stopPropagation();
     if (event.key === "Enter" || event.key === "Tab") announcer.hurry();
     else announcer.calm();
-    if (event.key === " ") yieldCanvasSpaceV1();
+    if (event.key === " ") yieldCanvasSpaceV1(event.currentTarget);
     hold(step.cursor);
     if (step.camera) pointer.moveCamera({ ...camera, ...step.camera });
     for (const [phase, x, y, extend] of step.calls) {

@@ -41,7 +41,7 @@ describe("🧊️ world-3d mesh residency lane", () => {
 
   it("builds one visual set per mesh and disposes every buffer exactly once", () => {
     const residency = advanceWorldMeshResidency(null, fixture.cases[0]!.meshesJson);
-    const visuals = residency.records.map(buildMeshVisuals);
+    const visuals = residency.records.map((record) => buildMeshVisuals(record));
     expect(visuals.map((entry) => Boolean(entry.geometry))).toEqual([true, true]);
     const disposed: string[] = [];
     for (const entry of visuals) {

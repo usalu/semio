@@ -48,20 +48,26 @@ export function sampleChannel(channel: TimedTrack, timeS: number): readonly numb
 /** ⏸️ A channel held at one value for the whole timeline. */
 export const constant = (value: readonly number[], timelineS: number): Keyed => ({ times: [0, timelineS], values: [...value, ...value] });
 
+const cycleTime = (timeS: number, clipS: number): number => {
+  const remainder = timeS % clipS;
+  return remainder < 0 ? remainder + clipS : remainder;
+};
+
 /** 🕰️ The channel in timeline time for one window; `timelineS` is the length of the timeline (the animation holds its last value up to it). */
 export function retimeChannel(channel: TimedTrack, window: Window, timelineS: number): Keyed {
   if (channel.times.length === 0) return { times: [], values: [] };
   if (window.holdS !== null || window.clipS <= 0) {
     const clipS = Math.max(window.clipS, 0);
     const held = window.holdS ?? 0;
-    return constant(sampleChannel(channel, window.loop && clipS > 0 ? ((held % clipS) + clipS) % clipS : Math.min(Math.max(held, 0), clipS)), timelineS);
+    return constant(sampleChannel(channel, window.loop && clipS > 0 ? cycleTime(held, clipS) : Math.min(Math.max(held, 0), clipS)), timelineS);
   }
-  const { clipS, offsetS, speed, loop, startS } = window;
+  const { clipS, speed, loop, startS } = window;
+  const offsetS = loop ? cycleTime(window.offsetS, clipS) : window.offsetS;
   const endS = Math.min(window.endS, timelineS);
   const clipAt = (timeS: number): number => offsetS + (timeS - startS) * speed;
   const value = (timeS: number): readonly number[] => {
     const raw = clipAt(timeS);
-    return sampleChannel(channel, loop ? ((raw % clipS) + clipS) % clipS : Math.min(Math.max(raw, 0), clipS));
+    return sampleChannel(channel, loop ? cycleTime(raw, clipS) : Math.min(Math.max(raw, 0), clipS));
   };
   const times: number[] = [];
   const out: number[] = [];

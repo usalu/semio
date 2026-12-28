@@ -21,17 +21,22 @@ it("fits the measured pane inside its host and clears the dock interior by Three
   const beyondChip = box(fixture.pane).translate(new Vector2(fixture.expectedBesideChip, 0));
   expect(box(fixture.host).containsBox(beyondChip)).toBe(true);
   expect(box(fixture.centeredChip).intersect(beyondChip).getSize(new Vector2()).x).toBe(0);
+  const beyondExpanded = box(fixture.pane).translate(new Vector2(fixture.expectedBesideExpandedSearch, 0));
+  expect(box(fixture.host).containsBox(beyondExpanded)).toBe(true);
+  expect(box(fixture.searchWrapper).intersect(beyondExpanded).getSize(new Vector2()).x).toBe(0);
 });
 
 it.each([
-  { title: "clears the dock", center: false, expanded: false, expected: fixture.expectedInline },
-  { title: "also clears the centered chip", center: true, expanded: false, expected: fixture.expectedBesideChip },
-  { title: "keeps the expanded pane's fold control clear", center: true, expanded: true, expected: fixture.expectedBesideChip },
-])("$title at a fractional host origin", ({ center, expanded, expected }) => {
+  { title: "clears the dock", center: false, foldedSearch: false, expanded: false, expected: fixture.expectedInline },
+  { title: "also clears the folded search chip", center: true, foldedSearch: true, expanded: false, expected: fixture.expectedBesideChip },
+  { title: "keeps the expanded pane's fold control clear", center: true, foldedSearch: true, expanded: true, expected: fixture.expectedBesideChip },
+  { title: "clears the search body while it is open", center: true, foldedSearch: false, expanded: false, expected: fixture.expectedBesideExpandedSearch },
+])("$title at a fractional host origin", ({ center, foldedSearch, expanded, expected }) => {
   const dock = rect(fixture.dock);
   publishShellChromePanelBox(undefined, "fractional-host-dock", "top-left", safeAreaBoxFromRect(dock));
   const priorityPane = center ? document.createElement("div") : undefined;
   if (priorityPane) {
+    if (foldedSearch) priorityPane.dataset.folded = "true";
     priorityPane.getBoundingClientRect = () => rect(fixture.searchWrapper);
     const searchToggle = document.createElement("button");
     searchToggle.dataset.slot = "window-pane-chrome-toggle";

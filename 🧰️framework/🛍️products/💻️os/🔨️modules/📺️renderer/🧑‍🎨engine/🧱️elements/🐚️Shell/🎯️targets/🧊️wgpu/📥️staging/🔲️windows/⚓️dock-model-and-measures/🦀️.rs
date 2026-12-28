@@ -308,14 +308,11 @@ impl WindowState {
         self.measures_folded.get(window_id).copied().unwrap_or(true)
     }
 
-    /// 📐️ The Measures overlay's rect inside a window body: right-aligned like React's measures pane,
-    /// at the window's own resized width (or the theme default), inset by the panel inset.
+    /// 📐️ The window’s resized Options pane hugs its measured content beneath the chip.
     pub fn window_measures_rect(&self, window_id: &str, body: Rect, theme: &Theme) -> Rect {
-        let width = self.measures_width.get(window_id).copied().unwrap_or(theme.window_measures_default_width).min((body.w - theme.panel_inset * 2.0).max(0.0));
-        let top = theme.panel_inset + theme.control_height + theme.gap_standard;
-        let available = (body.h - top - theme.panel_inset).max(0.0);
-        let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&window_measures_surface_id(window_id)).unwrap_or(available).min(available).max(0.0);
-        Rect::new(body.x + body.w - width - theme.panel_inset, body.y + top, width, height)
+        let width = self.measures_width.get(window_id).copied().unwrap_or(theme.window_measures_default_width);
+        let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&window_measures_surface_id(window_id)).unwrap_or(body.h);
+        PanelAnchor::TopRight.pane_body_rect(body, theme, width, height)
     }
 }
 
@@ -407,6 +404,25 @@ pub fn measure_tree_item(label: ui_contract::Label, default_open: Option<bool>) 
 //#region ShellLifecycle
 //#region 🧭️PanelAnchorModel
 impl PanelAnchor {
+    /// 📐️ A pane fills toward the opposite chip row and shares its outer edge with its window.
+    pub fn pane_body_rect(self, body: Rect, theme: &Theme, width: f32, height: f32) -> Rect {
+        let width = width.clamp(0.0, body.w.max(0.0));
+        let row = theme.control_height.min(body.h.max(0.0) * 0.5);
+        let available = (body.h - 2.0 * row).max(0.0);
+        let height = height.clamp(0.0, available);
+        let x = match self.horizontal() {
+            "left" => body.x,
+            "right" => body.x + (body.w - width),
+            _ => body.x + (body.w - width) * 0.5,
+        };
+        let y = body.y + row + match self.vertical() {
+            "top" => 0.0,
+            "bottom" => available - height,
+            _ => (available - height) * 0.5,
+        };
+        Rect::new(x, y, width, height)
+    }
+
     pub const ALL: [PanelAnchor; 8] = [PanelAnchor::TopLeft, PanelAnchor::TopMiddle, PanelAnchor::TopRight, PanelAnchor::RightMiddle, PanelAnchor::BottomRight, PanelAnchor::BottomMiddle, PanelAnchor::BottomLeft, PanelAnchor::LeftMiddle];
 
     pub fn as_str(&self) -> &'static str {

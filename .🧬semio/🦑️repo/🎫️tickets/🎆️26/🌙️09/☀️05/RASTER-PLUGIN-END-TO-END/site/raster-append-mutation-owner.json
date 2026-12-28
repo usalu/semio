@@ -1,0 +1,27 @@
+{
+  "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+  "consumer": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧩️append/🦀️.rs",
+  "facade": "semio_s_artifact_raster_raster_mutations",
+  "types": [
+    [
+      "pixels",
+      "add_layer_asset",
+      "AddLayerAsset"
+    ],
+    [
+      "layers",
+      "create_layer",
+      "CreateLayer"
+    ],
+    [
+      "layer_props",
+      "change_canvas",
+      "ChangeCanvas"
+    ],
+    [
+      "layer_props",
+      "change_guides",
+      "ChangeGuides"
+    ]
+  ]
+}

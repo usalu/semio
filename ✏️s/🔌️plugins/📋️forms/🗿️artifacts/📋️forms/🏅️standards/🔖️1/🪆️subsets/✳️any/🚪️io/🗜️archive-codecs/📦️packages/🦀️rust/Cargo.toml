@@ -17,7 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-s-artifact-stdio-tsv = { workspace = true }
-semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-io = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-os-kernel = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }

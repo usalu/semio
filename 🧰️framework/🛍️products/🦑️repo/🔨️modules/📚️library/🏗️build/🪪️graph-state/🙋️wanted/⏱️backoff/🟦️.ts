@@ -7,7 +7,7 @@ export const readSizingPolicyV1=Object.freeze({...schema.definitions.Server.cons
 
 /** 🧭️ Why a graph read failed: the host warden cancelled it for memory, it died with status 137 without a warden record, the server stopped it over its grant, for lack of progress or for its length, or it failed otherwise. */
 export type ReadFailureCauseV1=keyof typeof refreshBackoffPolicyV1;
-export type RefreshBackoffV1=Readonly<{reason:ReadFailureCauseV1;failures:number;untilMs:number}>;
+export type RefreshBackoffV1=Readonly<{reason:ReadFailureCauseV1;failures:number;untilMs:number;inputs?:string;reached?:number}>;
 export type RefreshBackoffPolicyV1=Readonly<Record<ReadFailureCauseV1,Readonly<{initialMilliseconds:number;factorBasisPoints:number;maximumMilliseconds:number}>>>;
 export type ReadSizingPolicyV1=Readonly<{marginBasisPoints:number;minimumMegabytes:number;maximumMegabytes:number;roundMegabytes:number}>;
 const KILLED_STATUS=137;
@@ -25,10 +25,20 @@ export function backoffDelayMillisecondsV1(reason:ReadFailureCauseV1,failures:nu
  return grown>BigInt(row.maximumMilliseconds)?row.maximumMilliseconds:Number(grown);
 }
 
-/** 🔁️ The backoff after one more failed refresh: the count goes on while the reason stays the same and starts again at one when it changes. */
-export function nextRefreshBackoffV1(previous:RefreshBackoffV1|undefined,input:Readonly<{cause:ReadFailureCauseV1;atMs:number}>,policy:RefreshBackoffPolicyV1=refreshBackoffPolicyV1):RefreshBackoffV1{
- const failures=previous?.reason===input.cause?previous.failures+1:1;
- return Object.freeze({reason:input.cause,failures,untilMs:input.atMs+backoffDelayMillisecondsV1(input.cause,failures,policy)});
+/** 🧱️ Whether a failure repeats the one before without getting anywhere: the same cause, the same inputs and no owner more done than the failed read before. */
+export function refreshStuckV1(previous:RefreshBackoffV1|undefined,input:Readonly<{cause:ReadFailureCauseV1;inputs?:string;reached?:number}>):boolean{
+ return previous!==undefined&&previous.reason===input.cause&&input.inputs!==undefined&&previous.inputs===input.inputs&&(input.reached??0)<=(previous.reached??0);
+}
+
+/** 🔁️ The backoff after one more failed refresh: the count goes on while the reason stays the same and starts again at one when it changes; a failure that is stuck (`refreshStuckV1`) waits at least `holdMilliseconds`. */
+export function nextRefreshBackoffV1(previous:RefreshBackoffV1|undefined,input:Readonly<{cause:ReadFailureCauseV1;atMs:number;inputs?:string;reached?:number}>,policy:RefreshBackoffPolicyV1=refreshBackoffPolicyV1,holdMilliseconds:number=schema.definitions.Server.const.refreshUnchangedHoldMilliseconds):RefreshBackoffV1{
+ const failures=previous?.reason===input.cause?previous.failures+1:1,delay=backoffDelayMillisecondsV1(input.cause,failures,policy);
+ return Object.freeze({reason:input.cause,failures,untilMs:input.atMs+(refreshStuckV1(previous,input)?Math.max(delay,holdMilliseconds):delay),...input.inputs===undefined?{}:{inputs:input.inputs},...input.reached===undefined?{}:{reached:input.reached}});
+}
+
+/** ⏳️ Whether the backoff still holds a refresh back: until its time, and only while the inputs are the ones that failed. */
+export function refreshHeldBackV1(backoff:RefreshBackoffV1|undefined,input:Readonly<{atMs:number;inputs?:string}>):boolean{
+ return backoff!==undefined&&input.atMs<backoff.untilMs&&(backoff.inputs===undefined||input.inputs===undefined||backoff.inputs===input.inputs);
 }
 
 /** 📏️ The memory the next read asks the capacity gate for: the measured `peakMegabytes` plus the margin, rounded up, within the declared bounds and never above what the host can ever grant (`reachMegabytes`, rounded down to the step, but not below the declared minimum): an ask above the reach can never be admitted, so the read asks for what it can get and its farm runs narrower inside that grant instead of the gate refusing it; `undefined` while no peak is known (the read then books what it books today). */

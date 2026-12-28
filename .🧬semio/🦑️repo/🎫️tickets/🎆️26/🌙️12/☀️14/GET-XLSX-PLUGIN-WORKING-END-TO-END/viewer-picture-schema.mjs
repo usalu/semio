@@ -1,0 +1,26 @@
+import { readFileSync } from "node:fs";
+import Ajv2020 from "ajv/dist/2020.js";
+
+const base = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer";
+const schema = JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/picture-metadata.schema.json`, "utf8"));
+const fixture = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/picture.json`, "utf8"));
+const validate = new Ajv2020().compile(schema);
+for (const picture of fixture.pictures) if (!validate(picture)) throw new Error(JSON.stringify(validate.errors));
+const anchors = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/picture-two-cell.json`, "utf8"));
+if (!validate({row:anchors.start.row,column:anchors.start.column,name:"Picture",widthEmu:null,heightEmu:null,anchorStart:anchors.start,anchorEnd:anchors.end})) throw new Error(JSON.stringify(validate.errors));
+if (validate({row:3,column:4,name:"Picture",widthEmu:null,heightEmu:null,anchorEnd:{...anchors.end,row:1048577}})) throw new Error("out-of-range anchor admitted");
+const absolute = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/picture-absolute.json`, "utf8"));
+const absolutePicture = {row:null,column:null,name:"Picture",widthEmu:absolute.widthEmu,heightEmu:absolute.heightEmu,absolutePosition:{xEmu:absolute.xEmu,yEmu:absolute.yEmu}};
+if (!validate(absolutePicture)) throw new Error(JSON.stringify(validate.errors));
+for (const invalid of [{...absolutePicture,column:0},{...absolutePicture,absolutePosition:null},{...absolutePicture,absolutePosition:{...absolutePicture.absolutePosition,xEmu:27273042316901}}]) if (validate(invalid)) throw new Error("invalid absolute anchor admitted");
+const cropped = {...absolutePicture,cropNotShown:true};
+if (!validate(cropped)) throw new Error(JSON.stringify(validate.errors));
+if (validate({...cropped,cropNotShown:"yes"})) throw new Error("invalid crop status admitted");
+if (!validate({...cropped,transformNotShown:true})) throw new Error(JSON.stringify(validate.errors));
+if (validate({...cropped,transformNotShown:"yes"})) throw new Error("invalid transform status admitted");
+console.log(`Schema verified ${fixture.pictures.length} picture anchors`);
+const chartSchema = JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/chart-cache.schema.json`, "utf8"));
+const chart = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/chart.json`, "utf8")).chart;
+const validateChart = new Ajv2020().compile(chartSchema);
+if (!validateChart(chart)) throw new Error(JSON.stringify(validateChart.errors));
+console.log("Schema verified the cached column chart");

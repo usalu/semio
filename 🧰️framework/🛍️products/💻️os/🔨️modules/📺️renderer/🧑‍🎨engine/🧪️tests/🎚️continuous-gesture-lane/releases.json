@@ -1,0 +1,7 @@
+[
+  { "name": "two releases behind a slow preview", "steps": ["offer 1", "offer 2", "commit", "offer 3", "offer 4", "commit"], "expected": ["live 1", "commit 2", "commit 4"] },
+  { "name": "rapid exact edits", "steps": ["exact 1", "exact 2", "exact 3"], "expected": ["commit 1", "commit 2", "commit 3"] },
+  { "name": "cancel and immediate retry", "steps": ["offer 1", "abort", "offer 2", "commit", "offer 3", "commit"], "expected": ["live 1", "abort", "commit 2", "commit 3"] },
+  { "name": "cancel before a preview can start", "steps": ["offer 1", "commit", "offer 2", "abort"], "expected": ["live 1", "commit 1"] },
+  { "name": "subsequent drag still coalesces", "steps": ["offer 1", "commit", "offer 2", "offer 3"], "expected": ["live 1", "commit 1", "live 3"] }
+]

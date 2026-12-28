@@ -1,0 +1,192 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts
+@@ -23,6 +23,16 @@
+   hold(instanceId: number, queued: boolean): Promise<() => void>;
+   turn(instanceId: number): Promise<void>;
+ }>;
++
++/** 🤲️ The lane of the next drain poll. A poll that answered more work and carried nothing shows that the guest waits for the host, so the next one queues behind whatever waits there, a job step first of all. */
++export function drainPollLaneV1(previous: Readonly<{ moreWork: boolean; carried: boolean }> | undefined): "UserVisible" | "Background" {
++  return previous?.moreWork === true && !previous.carried ? "Background" : "UserVisible";
++}
++
++/** ⚖️ What one drain poll counts toward the follow-up release. A poll that carried something counts whole; an empty one counts the part of a granted slice it used, so shorter and more crossings release no sooner than long ones did. */
++export function followUpUnitsV1(carried: boolean, elapsedMs: number, sliceMs: number): number {
++  return carried ? 1 : Math.min(1, Math.max(0, elapsedMs) / sliceMs);
++}
+ 
+ /** 🏭️ One register of commits whose follow-up is still running. */
+ export function createCommitOrderV1(ports: CommitOrderPortsV1): CommitOrderV1 {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -42,7 +42,7 @@
+ import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
+ import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
+-import { calmByPollingV1, createCommitOrderV1 } from "../🤫️commit-order/🟦️.ts";
++import { calmByPollingV1, createCommitOrderV1, drainPollLaneV1, followUpUnitsV1 } from "../🤫️commit-order/🟦️.ts";
+ import {
+   partitionChannelHostEffectsV1,
+   pendingCompletionEffects,
+@@ -665,6 +665,7 @@
+   const drainingInstances = new Set<number>();
+   const rearmedDrains = new Set<number>();
+   const drainPolls = new Map<number, number>();
++  const followUps = new Map<number, number>();
+   const drainSteps = new Set<() => void>();
+   const drainStepped = (): void => { for (const listener of [...drainSteps]) listener(); };
+   const lastPollStatus = new Map<number, string | undefined>();
+@@ -686,7 +687,7 @@
+       const actorId = actorIdByInstance.get(instanceId);
+       return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));
+     },
+-    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,
++    polls: (instanceId) => followUps.get(instanceId) ?? 0,
+     changed: () => new Promise<void>((resolve) => {
+       const release = subscribeCommandIngressReleaseV1(() => done());
+       const done = (): void => { release(); drainSteps.delete(done); resolve(); };
+@@ -700,6 +701,7 @@
+     if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
+     drainingInstances.add(instanceId);
+     let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
++    let previousPoll: Parameters<typeof drainPollLaneV1>[0];
+     try {
+       do {
+         rearmedDrains.delete(instanceId);
+@@ -708,11 +710,16 @@
+           const activation = shardClient.captureActorActivation(actorId);
+           pollActivation = activation;
+           const documentPort = documentBindings.get(instanceId)?.port;
++const lane = drainPollLaneV1(previousPoll);
++          let elapsedMs = 0, patched = false;
+           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);
+-            }, "UserVisible"), false,
++              const asked = performance.now();
++              const turn = await submitTurn(actorId, [], { lane, activation });
++              elapsedMs = performance.now() - asked;
++              return settlePluginTurn(actorId, turn, lane, new Set(), (next) => { patched ||= next.uiPatches.length > 0; return acceptUiPatches(instanceId, next); }, false, activation, call);
++            }, lane), false,
+           );
+           const frames: Uint8Array[] = [];
+           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
+@@ -725,6 +732,8 @@
+         pendingCompletionEffects.set(instanceId, leftover);
+           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+           drainPolls.set(instanceId, (drainPolls.get(instanceId) ?? 0) + 1);
++          previousPoll = { moreWork: wireTurnStatusTag(settled.status) === "more-work", carried: patched || settled.effects.length > 0 };
++          followUps.set(instanceId, (followUps.get(instanceId) ?? 0) + followUpUnitsV1(previousPoll.carried, elapsedMs, DEFAULT_SHARD_BUDGET.wallMs));
+           lastPollStatus.set(instanceId, wireTurnStatusTag(settled.status));
+           drainStepped();
+           return { status: settled.status, nextWake: settled.nextWake };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts
+@@ -58,6 +58,9 @@
+  * turns cost microseconds cannot park the worker's whole message queue behind one drive. It bounds
+  * the DERIVATION, it is not the derivation. */
+ export const SHARD_TURN_DRIVE_STEP_CEILING = 512;
++/** ⏳️ The most a drive pumps while a job the host started is out: the host has to step it, and it cannot while the drive
++ * holds the lane. A guest that computes beside the job loses nothing but a crossing per slice. */
++export const SHARD_TURN_AWAITING_DRIVE_MS = 4;
+ 
+ export type PluginWebMaterializeContext = {
+   readonly repoRoot: string;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts
+@@ -1,4 +1,6 @@
+ /** 🚦️ The shard worker request beats, turn status helpers and drive pacing text. */
++import { SHARD_TURN_AWAITING_DRIVE_MS } from "../../🧾️contract/🟦️.ts";
++
+ /** ⏱ Returns the worker text of the request beats, the turn status helpers and the drive step pacing. */
+ export function shardWorkerDrivePacingSource(): string {
+   return `const hopEpochNow = () => (typeof performance === "object" && typeof performance.now === "function" ? (typeof performance.timeOrigin === "number" ? performance.timeOrigin : 0) + performance.now() : Date.now());
+@@ -38,6 +40,13 @@
+   return Math.max(1, Math.min(DRIVE_STEP_CEILING, Math.floor(grantWallMs / guestTurnCostMs)));
+ }
+ 
++const SHARD_TURN_AWAITING_DRIVE_MS = ${SHARD_TURN_AWAITING_DRIVE_MS};
++
++// ⏳️ How long a drive pumps: its granted slice, and no longer than the awaiting bound while a started job is out.
++function shardTurnAwaitedDriveBudgetMs(budgetMs, awaitsHost) {
++  return awaitsHost ? Math.min(budgetMs, SHARD_TURN_AWAITING_DRIVE_MS) : budgetMs;
++}
++
+ function shardTurnDriveBudgetMs(grantWallMs, guestTurnCostMs) {
+   if (!Number.isFinite(grantWallMs) || grantWallMs <= 0) return Math.max(0, guestTurnCostMs);
+   return Math.max(grantWallMs, guestTurnCostMs);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -127,7 +127,9 @@
+         if (admitted.length > 1) throw new Error("actor-poll.event-count: a crossing carries at most one event; send each event as its own crossing");
+         const originalDriveSource = actor.api.originalSource;
+         const grantWallMs = Number(msg.budget.wallMs);
+-        const grantedUntilUs = originalDriveSource.operationClockUs() + BigInt(Math.ceil(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS) * 1000));
++        const awaited = actor.awaitedJobs ?? (actor.awaitedJobs = new Set());
++        for (const event of msg.events ?? []) if (event.kind === "job-completed") awaited.delete(String(event.payload.job));
++        const grantedUntilUs = originalDriveSource.operationClockUs() + BigInt(Math.ceil(shardTurnAwaitedDriveBudgetMs(shardTurnDriveBudgetMs(grantWallMs, GUEST_TURN_COST_MS), awaited.size > 0) * 1000));
+         const driveDeadline = grantedUntilUs < originalDriveSource.deadlineUs ? grantedUntilUs : originalDriveSource.deadlineUs;
+         let result = await actor.api.poll(admitted, msg.commandPage, undefined, msg.budget);
+         // 🚚️ THE worker-owned MoreWork drive. A \`more-work\` answer that carried nothing is not a
+@@ -184,6 +186,7 @@
+         break;
+       }
+       case "startJob":
++        (actor.awaitedJobs ?? (actor.awaitedJobs = new Set())).add(String(msg.job));
+         await actor.api.startJob(msg.job, msg.jobKind, msg.input);
+         reply(requestId, undefined);
+         break;
+@@ -195,6 +198,7 @@
+         break;
+       }
+       case "cancelJob":
++        actor.awaitedJobs?.delete(String(msg.job));
+         reply(requestId, await actor.api.cancelJob(msg.job));
+         break;
+       case "takeSegmentedDownloadChunk": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/⏳️drive-grant/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/⏳️drive-grant/🟦️.ts
+@@ -36,6 +36,24 @@
+   expect(short.heldMs).toBeLessThanOrEqual(2 * 9.6);
+ });
+ 
++test("while a started job is out an empty more-work gives the lane back within 4 ms, and its completion restores the grant", async () => {
++  let clock = 0n;
++  const actor = { activationGeneration: 1n, awaitedJobs: new Set(["7"]), api: {
++    originalSource: { deadlineUs: 600_000_000n, fuelRemaining: 1, operationClockUs: () => clock },
++    poll: async () => { clock += 500n; return silent; },
++  } };
++  const crossingWith = async (events: readonly unknown[]) => {
++    const from = clock;
++    const outcome = await run({ actor, msg: { budget: { wallMs: 100 }, batched: false, activationGeneration: 1n, events }, admitted: events, timings: {}, actorId: "a", actors: new Map([["a", actor]]) });
++    return { ...outcome, heldMs: Number(clock - from) / 1000 };
++  };
++  const waiting = await crossingWith([]);
++  expect(waiting.driveStopped).toBe("budget");
++  expect(waiting.heldMs).toBeLessThanOrEqual(4.5);
++  expect((await crossingWith([{ kind: "job-completed", payload: { job: 7n } }])).heldMs).toBeGreaterThan(90);
++  expect(handler).toMatch(/case "startJob":[^}]*awaitedJobs[^}]*\.add\(String\(msg\.job\)\)/);
++});
++
+ test("cheap empty polls stop at the step ceiling and work that shows is carried at once", async () => {
+   expect((await drive(1n, 100)).driveStopped).toBe("steps");
+   const carried = await drive(9_600n, 100, 3);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.ts
+@@ -1,7 +1,14 @@
+ /** 🤫️ Law: nothing is admitted between a commit and the end of its follow-up, nothing waits without a commit, and a
+  * program that keeps polling does not hold the next input for ever. */
+ import { expect, test } from "bun:test";
+-import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1 } from "../🟦️.ts";
++import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1, drainPollLaneV1, followUpUnitsV1 } from "../🟦️.ts";
++
++test("shorter crossings of a waiting program release the next input no sooner than whole slices did", () => {
++  const until = (crossingMs: number) => { let polls = 0, units = 0; while (units < COMMIT_FOLLOW_UP_POLLS_V1) { polls += 1; units += followUpUnitsV1(false, crossingMs, 100); } return polls * crossingMs; };
++  for (const crossingMs of [5, 14, 100, 105]) expect(until(crossingMs)).toBeGreaterThanOrEqual(until(100));
++  expect(followUpUnitsV1(true, 1, 100)).toBe(1);
++  expect([drainPollLaneV1(undefined), drainPollLaneV1({ moreWork: true, carried: true }), drainPollLaneV1({ moreWork: true, carried: false })]).toEqual(["UserVisible", "UserVisible", "Background"]);
++});
+ 
+ const program = () => {
+   const state = { busy: false, polls: 0, turns: 0, wake: [] as (() => void)[] };

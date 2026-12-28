@@ -2,6 +2,11 @@
   "note": "📢️ The notices of the framework-owned refusal codes apps raise (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING design §20.12): a command the surface does not offer, malformed command input, a command that needs a selection, an unavailable kind, a target still in use, a command routed to another tool, a target that is gone or no longer fits the change, a gesture larger than the store records at once (`mutation.too-large`, design §20.5), and a window transient addressed without a window, to a closed window or to a window of another kind (`window-transient.*`, audit K3). The Rust kernel (`FRAMEWORK_FAULT_NOTICE_LABELS`) and its TypeScript twin carry exactly these rows in this order.",
   "notices": [
     {
+      "code": "document.archive-full",
+      "en": "This document is full: saved, it could not be opened again. This change was not made; deleting layers, undo, saving and exporting still work.",
+      "de": "Dieses Dokument ist voll: gespeichert ließe es sich nicht mehr öffnen. Diese Änderung wurde nicht vorgenommen; Ebenen löschen, Rückgängig, Speichern und Exportieren gehen weiterhin."
+    },
+    {
       "code": "app.command.unsupported",
       "en": "This action is not available here.",
       "de": "Diese Aktion ist hier nicht verfügbar."
@@ -432,6 +437,11 @@
       "de": "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."
     },
     {
+      "code": "interactive-job.partially-applied",
+      "en": "Only part of this action was applied because the document changed — check the result.",
+      "de": "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen."
+    },
+    {
       "code": "interactive-job.stale",
       "en": "The document changed while this action was being applied — try again.",
       "de": "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen."
@@ -630,6 +640,21 @@
       "code": "plugin.command-wire-exceeds-maximum",
       "en": "This is too large to send as one request. Work on fewer items at once or use a smaller file.",
       "de": "Das ist zu groß für eine einzelne Anfrage. Bearbeite weniger Elemente auf einmal oder wähle eine kleinere Datei."
+    },
+    {
+      "code": "app.history.nothing-to-undo",
+      "en": "There is nothing of yours to undo.",
+      "de": "Es gibt nichts Eigenes rückgängig zu machen."
+    },
+    {
+      "code": "app.history.nothing-to-redo",
+      "en": "There is nothing of yours to redo.",
+      "de": "Es gibt nichts Eigenes zu wiederholen."
+    },
+    {
+      "code": "app.history.foreign-step",
+      "en": "Someone else made this step, and only they can undo or redo it.",
+      "de": "Diesen Schritt hat jemand anderes gemacht; nur diese Person kann ihn rückgängig machen oder wiederholen."
     }
   ]
 }

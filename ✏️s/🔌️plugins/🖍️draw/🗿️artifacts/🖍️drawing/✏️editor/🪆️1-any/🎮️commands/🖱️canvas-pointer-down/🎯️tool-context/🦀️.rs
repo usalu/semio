@@ -21,6 +21,7 @@ impl LassoPolygon {
             polygon.points[index]=end;
             polygon.len=(index+1).min(DRAWING_GESTURE_PREVIEW_POINT_CAPACITY);
         }
+        while polygon.len<3 { polygon.points[polygon.len]=end; polygon.len+=1; }
         polygon
     }
     pub fn as_slice(&self) -> &[[f64;2]] { &self.points[..self.len] }

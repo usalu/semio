@@ -36,3 +36,22 @@ test("a lease package is admitted only with the shipped receipt binding its exac
     expect(Boolean(shape(lease.package.componentReceipt)), `${row.id} Ajv shape`).toBe(!shapeOnly.has(row.id));
   }
 });
+
+
+test("the positive packed descriptor binds the current channel and exact bytes", async () => {
+  const { decodePackValue, encodePackValue, packValueToExactJson } = await import("@semio-tech/framework-os");
+  const { DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } = await import("@semio-tech/framework/directory/schema");
+  const { createHash, webcrypto } = await import("node:crypto");
+  const corpus = fixture<any>("🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧪️tests/🧫️fixtures/🔏️document-execution-target-lease-v1/🔣️.json");
+  const bytes = Buffer.from(corpus.descriptorHex, "hex");
+  const decoded = packValueToExactJson(decodePackValue(bytes)) as any;
+  expect(decoded.executionProtocol.appChannelVersion).toBe(DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1);
+  expect(Buffer.from(encodePackValue(decoded))).toEqual(bytes);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  expect(Buffer.from(await webcrypto.subtle.digest("SHA-256", bytes)).toString("hex")).toBe(digest);
+  for (const binding of [corpus.plan.package.descriptorByteSha256, corpus.manifest.package.descriptorByteSha256, corpus.plan.package.componentReceipt.semanticDescriptorSha256, corpus.manifest.package.componentReceipt.semanticDescriptorSha256, corpus.plan.browserActor.sourceDescriptorByteSha256, corpus.manifest.browserActor.sourceDescriptorByteSha256, corpus.manifest.descriptor.sha256]) expect(binding).toBe(digest);
+  expect(corpus.expected.forbiddenStatusFragments).toContain(digest);
+  expect(corpus.plan.catalog.generationId).toBe(corpus.manifest.catalog.generationId);
+  expect(corpus.expected.rotation.generationA).toBe(corpus.plan.catalog.generationId);
+  expect(corpus.expected.rotation.generationB).not.toBe(corpus.plan.catalog.generationId);
+});

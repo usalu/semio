@@ -76,6 +76,7 @@ fn tree_item(value: &Value) -> UiTreeItemNode {
         label: Label::data(value["label"].as_str().unwrap_or_default()),
         description: None,
         icon_id: None,
+        thumbnail: None,
         presence: UiPresence::default(),
         default_open: None,
         action: action_of(&value["action"]),

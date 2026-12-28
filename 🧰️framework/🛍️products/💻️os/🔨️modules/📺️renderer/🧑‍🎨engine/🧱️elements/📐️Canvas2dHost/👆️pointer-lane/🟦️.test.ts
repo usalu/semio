@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import vectors from "./📋️path-vectors.json";
+import { RELEASE_MARK_V1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
+import { GESTURE_WATCH_V1 } from "../🫥️lost-gesture/🟦️.ts";
 import { GESTURE_LANE_MAX_BATCH_V1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
-import { createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, pointerSample } from "./🟦️.ts";
+import { createCanvasPointerGestureLane, createFrameCoalescer, keepsGesturePathV1, localDragPath, pointerSample } from "./🟦️.ts";
 
 test("one frame observes the latest state, flushes and cancels", () => {
   const pending = new Map<number, () => void>();
@@ -57,4 +59,40 @@ test("a stalled guest receives the newest captured samples in order", async () =
   const captured = actions.filter(action => action.name === "canvasPointerMove").flatMap(action => action.args.samples as number[][]).map(point => point[0]);
   expect(captured).toEqual(Array.from({ length: GESTURE_LANE_MAX_BATCH_V1 }, (_, i) => 601 - GESTURE_LANE_MAX_BATCH_V1 + i));
   expect(actions.at(-1)?.name).toBe("canvasPointerUp");
+});
+
+test("a path gesture preserves all samples across full batches", async () => {
+  const actions: { name: string; args: Record<string, unknown> }[] = [];
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const lane = createCanvasPointerGestureLane((name, args) => { actions.push({ name, args: args ?? {} }); return actions.length === 1 ? held : undefined; }, () => ({ width: 100, height: 100 }), () => true);
+  const sample = (x: number) => pointerSample(x, 0, undefined, { x, y: 0 });
+  const extra = { shift: false, ctrl: false, meta: false, alt: false, width: 100, height: 100 };
+  lane.begin(1, sample(0), extra);
+  for (let x = 1; x <= 600; x++) lane.offer(sample(x));
+  lane.end(sample(601), extra);
+  release();
+  await held;
+  for (let i = 0; i < 10 && lane.inFlight(); i++) await Promise.resolve();
+  const captured = actions.filter(action => action.name === "canvasPointerMove").flatMap(action => action.args.samples as number[][]).map(point => point[0]);
+  expect(captured).toEqual(Array.from({ length: 600 }, (_, i) => i + 1));
+  expect(actions.at(-1)?.name).toBe("canvasPointerUp");
+});
+
+test("the strokes and the lasso keep their whole path, a press of any other utility only its newest sample", () => {
+  expect(["pencil", "brush", "eraser", "selectLasso"].filter((utility) => !keepsGesturePathV1(utility))).toEqual([]);
+  expect(["selectDirect", "editNodes", "pen", "shapeRect", "", null, undefined].filter((utility) => keepsGesturePathV1(utility))).toEqual([]);
+});
+
+test("release metadata stays in the host action and off the guest wire", () => {
+  let args: Record<string | symbol, unknown> = {};
+  const watch = { kept() {}, lost() {}, answered() {} };
+  const lane = createCanvasPointerGestureLane((name, value) => { if (name === "canvasPointerUp") args = { ...value }; }, () => ({ width: 10, height: 10 }));
+  const sample = pointerSample(1, 2, undefined, { x: 1, y: 2 });
+  const extra = { shift: false, ctrl: false, meta: false, alt: false, width: 10, height: 10 };
+  lane.begin(1, sample, extra);
+  lane.end(sample, { ...extra, release: 7, watch });
+  expect(args[RELEASE_MARK_V1]).toBe(7);
+  expect(args[GESTURE_WATCH_V1]).toBe(watch);
+  expect(JSON.stringify(args)).not.toContain("gesture-watch");
 });

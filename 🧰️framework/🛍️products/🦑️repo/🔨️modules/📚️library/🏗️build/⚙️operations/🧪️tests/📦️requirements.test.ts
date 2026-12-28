@@ -17,7 +17,7 @@ test("Semio Inputs projects an admitted Graph without installing task dependenci
   for(const row of fixture.cases){
    const answer=independent.get(row.tool,JSON.stringify(catalogue),row.operation) as {requirement:string}|null;
    expect(answer?.requirement??"dependencies").toBe(row.requires);
-   expect(buildOperationRequiresV1(row.operation,row.tool??undefined)).toBe(row.requires);
+   expect<string>(buildOperationRequiresV1(row.operation,row.tool??undefined)).toBe(row.requires);
   }
  }finally{database.close();}
 });

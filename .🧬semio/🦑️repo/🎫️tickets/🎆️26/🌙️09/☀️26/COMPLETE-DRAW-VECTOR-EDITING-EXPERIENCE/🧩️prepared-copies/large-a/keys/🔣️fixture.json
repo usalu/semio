@@ -1,0 +1,45 @@
+{
+ "stepCost": 257,
+ "cases": [
+  {
+   "name": "1,025 flat layers",
+   "roots": 1025,
+   "children": 0,
+   "segments": 0,
+   "edited": 700,
+   "layers": 1025
+  },
+  {
+   "name": "one group of 10,000 layers",
+   "roots": 1,
+   "children": 10000,
+   "segments": 0,
+   "edited": 0,
+   "layers": 10001
+  },
+  {
+   "name": "100 groups of 100 layers",
+   "roots": 100,
+   "children": 100,
+   "segments": 0,
+   "edited": 42,
+   "layers": 10100
+  },
+  {
+   "name": "50,000 flat layers",
+   "roots": 50000,
+   "children": 0,
+   "segments": 0,
+   "edited": 49999,
+   "layers": 50000
+  },
+  {
+   "name": "10 paths of 2,000 segments",
+   "roots": 10,
+   "children": 0,
+   "segments": 2000,
+   "edited": 3,
+   "layers": 10
+  }
+ ]
+}

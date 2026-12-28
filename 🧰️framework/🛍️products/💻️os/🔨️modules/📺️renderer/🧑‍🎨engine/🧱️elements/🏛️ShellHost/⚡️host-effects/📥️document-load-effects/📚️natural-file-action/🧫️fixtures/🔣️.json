@@ -1,0 +1,138 @@
+{
+ "spec": {
+  "accept": ".png,.jpg",
+  "mediaType": "application/octet-stream",
+  "maximumBytes": 20
+ },
+ "cases": [
+  {
+   "name": "several files make one operation in order",
+   "maximumCount": 3,
+   "files": [
+    {
+     "name": "a.png",
+     "size": 4,
+     "mediaType": ""
+    },
+    {
+     "name": "b.JPG",
+     "size": 5,
+     "mediaType": ""
+    },
+    {
+     "name": "c",
+     "size": 6,
+     "mediaType": "image/png"
+    }
+   ],
+   "operations": [
+    {
+     "names": "a.png, b.JPG, c",
+     "extension": ".png",
+     "extent": 15,
+     "listed": [
+      4,
+      5,
+      6
+     ]
+    }
+   ],
+   "tooLarge": [],
+   "unfit": []
+  },
+  {
+   "name": "over the total, the count or the accept list",
+   "maximumCount": 2,
+   "files": [
+    {
+     "name": "a.png",
+     "size": 12,
+     "mediaType": ""
+    },
+    {
+     "name": "big.png",
+     "size": 9,
+     "mediaType": ""
+    },
+    {
+     "name": "n.txt",
+     "size": 1,
+     "mediaType": ""
+    },
+    {
+     "name": "z.png",
+     "size": 0,
+     "mediaType": ""
+    },
+    {
+     "name": "b.png",
+     "size": 2,
+     "mediaType": ""
+    },
+    {
+     "name": "c.png",
+     "size": 1,
+     "mediaType": ""
+    }
+   ],
+   "operations": [
+    {
+     "names": "a.png, b.png",
+     "extension": ".png",
+     "extent": 14,
+     "listed": [
+      12,
+      2
+     ]
+    }
+   ],
+   "tooLarge": [
+    "big.png"
+   ],
+   "unfit": [
+    "n.txt",
+    "z.png",
+    "c.png"
+   ]
+  },
+  {
+   "name": "an action without a count takes one file at a time",
+   "maximumCount": null,
+   "files": [
+    {
+     "name": "a.png",
+     "size": 20,
+     "mediaType": ""
+    },
+    {
+     "name": "b.png",
+     "size": 21,
+     "mediaType": ""
+    },
+    {
+     "name": "c.jpg",
+     "size": 3,
+     "mediaType": ""
+    }
+   ],
+   "operations": [
+    {
+     "names": "a.png",
+     "extension": ".png",
+     "extent": 20,
+     "listed": null
+    },
+    {
+     "names": "c.jpg",
+     "extension": ".jpg",
+     "extent": 3,
+     "listed": null
+    }
+   ],
+   "tooLarge": [
+    "b.png"
+   ],
+   "unfit": []
+  }
+ ]
+}

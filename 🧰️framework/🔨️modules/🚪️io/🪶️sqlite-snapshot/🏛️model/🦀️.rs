@@ -425,7 +425,11 @@ pub fn schema_matches(actual: &str, expected: &str) -> Result<bool> {
     }))
 }
 
-pub struct Column { pub name: String, pub integer_type: bool, pub real_affinity: bool, pub not_null: bool }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SqliteAffinity { Integer, Real, Text, Blob, Numeric }
+/// 🧮️ Interprets an uppercased SQLite declared type using SQLite affinity precedence.
+pub fn sqlite_affinity(declared: &str) -> SqliteAffinity { if declared.contains("INT") { SqliteAffinity::Integer } else if ["CHAR", "CLOB", "TEXT"].iter().any(|name| declared.contains(name)) { SqliteAffinity::Text } else if declared.is_empty() || declared.contains("BLOB") { SqliteAffinity::Blob } else if ["REAL", "FLOA", "DOUB"].iter().any(|name| declared.contains(name)) { SqliteAffinity::Real } else { SqliteAffinity::Numeric } }
+pub struct Column { pub name: String, pub integer_type: bool, pub real_affinity: bool, pub affinity: SqliteAffinity, pub not_null: bool }
 pub struct Definition { pub name: String, pub columns: Vec<Column>, pub primary_key: Option<usize> }
 
 pub fn parse_table(sql: &str) -> Result<Definition> {
@@ -454,14 +458,15 @@ pub fn parse_table(sql: &str) -> Result<Definition> {
         let type_end = (1..group.len()).find(|index| constraints.iter().any(|keyword| group[*index].keyword(keyword))).unwrap_or(group.len());
         let declared = group[1..type_end].iter().map(|token| token.text.as_str()).collect::<Vec<_>>().join(" ").to_ascii_uppercase();
         let integer_type = declared == "INTEGER";
-        let real_affinity = !declared.contains("INT") && !declared.contains("CHAR") && !declared.contains("CLOB") && !declared.contains("TEXT") && !declared.contains("BLOB") && ["REAL", "FLOA", "DOUB"].iter().any(|name| declared.contains(name));
+        let affinity = sqlite_affinity(&declared);
+        let real_affinity = affinity == SqliteAffinity::Real;
         let mut depth = 0; let mut not_null = false;
         for (index, token) in group.iter().enumerate() {
             if token.quoted || token.literal { continue; }
             if token.text == "(" { depth += 1; } else if token.text == ")" { depth -= 1; } else if depth == 0 && token.keyword("NOT") && group.get(index + 1).is_some_and(|token| token.keyword("NULL")) { not_null = true; }
         }
         if group.windows(2).any(|pair| pair[0].keyword("PRIMARY") && pair[1].keyword("KEY")) { if primary_name.is_some() { return Err(invalid("multiple primary keys")); } primary_name = Some(group[0].text.clone()); }
-        columns.push(Column { name: group[0].text.clone(), integer_type, real_affinity, not_null });
+        columns.push(Column { name: group[0].text.clone(), integer_type, real_affinity, affinity, not_null });
     }
     if columns.is_empty() { return Err(invalid("table has no columns")); }
     let primary_key = if let Some(primary) = primary_name { let index = columns.iter().position(|column| column.name.eq_ignore_ascii_case(&primary)).ok_or(invalid("unknown primary key column"))?; if !columns[index].integer_type { return Err(invalid("non-INTEGER primary key creates implicit index")); } Some(index) } else { None };

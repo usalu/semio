@@ -7,19 +7,24 @@ use xlsx_inferences::cell_address::{array_groups::array_formula_groups, xlsx_wor
 use xlsx_model::snapshot::XlsxWorkbook;
 use xlsx_model::inferences::workbook::project_defined_names;
 use xlsx_model::shared_formula::{rewrite_moved_sheet_references, rewrite_sheet_references};
+use std::borrow::Cow;
 
 /// 🧮️ Appends one `SetCell` per formula whose cache the `mutations` make stale, each addressed in the state its predecessors leave behind; a sequence that cannot be applied or projected is returned unchanged.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn xlsx_with_recalculated_caches(snapshot: &XlsxSnapshot, mutations: Vec<XlsxMutation>) -> Vec<XlsxMutation> {
     match apply_sequence(snapshot, &mutations) {
-        Some(next) => xlsx_append_recalculated_caches(snapshot, next, mutations),
+        Some(next) => append_recalculated_caches(snapshot, next, mutations),
         None => mutations,
     }
 }
 
 /// 📥️ Appends cache edits using the preview produced by applying exactly the provided mutations to the base.
-pub fn xlsx_append_recalculated_caches(snapshot: &XlsxSnapshot, next: XlsxSnapshot, mut mutations: Vec<XlsxMutation>) -> Vec<XlsxMutation> {
-    if let Some(follow_ups) = recalculated_from(snapshot, next) { mutations.extend(follow_ups); }
+pub fn xlsx_append_recalculated_caches(snapshot: &XlsxSnapshot, next: XlsxSnapshot, mutations: Vec<XlsxMutation>) -> Vec<XlsxMutation> {
+    append_recalculated_caches(snapshot, Cow::Owned(next), mutations)
+}
+
+fn append_recalculated_caches(snapshot: &XlsxSnapshot, mut next: Cow<'_, XlsxSnapshot>, mut mutations: Vec<XlsxMutation>) -> Vec<XlsxMutation> {
+    if let Some(follow_ups) = recalculated_from(snapshot, &mut next, None) { mutations.extend(follow_ups); }
     mutations
 }
 
@@ -35,11 +40,11 @@ pub fn xlsx_apply_array_creation_into(snapshot: &mut XlsxSnapshot, creation: &cr
     protocol::apply_diff_cold_into(&plan.diff, snapshot).map_err(|error| error.to_string())
 }
 
-fn apply_sequence(snapshot: &XlsxSnapshot, mutations: &[XlsxMutation]) -> Option<XlsxSnapshot> {
-    let Some((first, rest)) = mutations.split_first() else { return Some(snapshot.clone()) };
+fn apply_sequence<'a>(snapshot: &'a XlsxSnapshot, mutations: &[XlsxMutation]) -> Option<Cow<'a, XlsxSnapshot>> {
+    let Some((first, rest)) = mutations.split_first() else { return Some(Cow::Borrowed(snapshot)) };
     let mut next = apply_to(snapshot, first)?;
     for mutation in rest { apply_checked(&mut next, mutation)?; }
-    Some(next)
+    Some(Cow::Owned(next))
 }
 
 /// 📏️ Admits a snapshot for bounded, synchronous array gesture planning.
@@ -110,46 +115,91 @@ fn resized_spill(snapshot: &XlsxSnapshot, workbook: &XlsxWorkbook, names: &[xlsx
     Some((next, vec![remove, XlsxMutation::CreateArrayFormula(create), refresh], last_row, last_col))
 }
 
-fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<Vec<XlsxMutation>> {
+struct SheetCacheEdits<'a> {
+    combined: &'a mut XlsxDiff,
+    inverse_groups: &'a mut Vec<Vec<XlsxMutation>>,
+}
+
+enum CacheEditError {
+    Apply,
+    Inverse,
+}
+
+fn apply_recalculation(
+    next: &mut Cow<'_, XlsxSnapshot>,
+    mutation: &XlsxMutation,
+    capture: Option<&mut SheetCacheEdits<'_>>,
+    capture_unchanged: bool,
+) -> Result<bool, CacheEditError> {
+    let protocol::MutationAdmission::Admitted(outcome) = ::semio_os_kernel::ColdMutation::diff(mutation, next.as_ref()).admit() else { return Err(CacheEditError::Apply) };
+    let (diff, _) = outcome.into_parts();
+    let changed = diff != XlsxDiff::default();
+    let capture = capture.filter(|_| changed || capture_unchanged);
+    let inverse = capture.as_ref().map(|_| protocol::ColdMutation::inverse(mutation, next.as_ref())).transpose().map_err(|_| CacheEditError::Inverse)?;
+    if changed {
+        protocol::apply_diff_cold_into(&diff, next.to_mut()).map_err(|_| CacheEditError::Apply)?;
+    } else {
+        next.validate_authority().map_err(|_| CacheEditError::Apply)?;
+    }
+    if let Some((capture, undo)) = capture.zip(inverse) {
+        protocol::ColdMutationDiff::absorb(capture.combined, diff);
+        if !undo.is_empty() { capture.inverse_groups.push(undo); }
+    }
+    Ok(changed)
+}
+
+fn recalculated_from(
+    snapshot: &XlsxSnapshot,
+    next: &mut Cow<'_, XlsxSnapshot>,
+    mut capture: Option<SheetCacheEdits<'_>>,
+) -> Option<Vec<XlsxMutation>> {
     let mut follow_ups = Vec::new();
+    let mut arrays_changed = false;
     let before = snapshot.project_workbook().ok()?;
     let mut workbook = next.project_workbook().ok()?;
     let old_groups = array_ranges(snapshot, &before)?;
-    let mut groups = array_ranges(&next, &workbook)?;
+    let mut groups = array_ranges(next.as_ref(), &workbook)?;
     mark_existing_array_ranges(&old_groups, &mut groups);
     let old_names = project_defined_names(snapshot).ok()?;
-    let names = project_defined_names(&next).ok()?;
+    let names = project_defined_names(next.as_ref()).ok()?;
     let affected = affected_array_formula_evaluations(&before, &workbook, &old_names, &names, &groups);
     let mut refreshed = Vec::new();
     let mut resized = None;
     for (index, cache) in affected {
         let group = &groups[index];
         if cache.is_none() && groups.len() == 1 {
-            if let Some((staged, mutations, last_row, last_col)) = resized_spill(&next, &workbook, &names, group) {
-                next = staged;
-                follow_ups.extend(mutations);
+            if let Some((staged, mutations, last_row, last_col)) = resized_spill(next.as_ref(), &workbook, &names, group) {
+                if let Some(capture) = capture.as_mut() {
+                    for mutation in &mutations { apply_recalculation(next, mutation, Some(&mut *capture), true).ok()?; }
+                } else {
+                    *next = Cow::Owned(staged);
+                    follow_ups.extend(mutations);
+                }
+                arrays_changed = true;
                 refreshed.push(index);
                 resized = Some((index, last_row, last_col));
                 continue;
             }
         }
         let evaluated = cache.is_some();
-        let address = cell_address::xlsx_cell_address(&next, &group.sheet, group.first_row, group.first_col).ok()?;
+        let address = cell_address::xlsx_cell_address(next.as_ref(), &group.sheet, group.first_row, group.first_col).ok()?;
         let mut mutation = XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula {
             address: address.clone(), formula: None, cache,
             restore: None,
         });
-        let changed = match apply_checked_changed(&mut next, &mutation) {
-            Some(changed) => {
+        let changed = match apply_recalculation(next, &mutation, capture.as_mut(), false) {
+            Ok(changed) => {
                 if evaluated { refreshed.push(index); }
                 changed
             }
-            None => {
+            Err(CacheEditError::Apply) => {
                 mutation = XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula: None, cache: None, restore: None });
-                apply_checked_changed(&mut next, &mutation)?
+                apply_recalculation(next, &mutation, capture.as_mut(), false).ok()?
             }
+            Err(CacheEditError::Inverse) => return None,
         };
-        if changed { follow_ups.push(mutation); }
+        arrays_changed |= changed;
+        if changed && capture.is_none() { follow_ups.push(mutation); }
     }
     if let Some((index, last_row, last_col)) = resized {
         let group = &mut groups[index];
@@ -157,26 +207,26 @@ fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<
         group.last_col = last_col;
         group.unchanged = false;
     }
-    if !follow_ups.is_empty() {
+    if arrays_changed {
         workbook = next.project_workbook().ok()?;
     }
-    let (cells, remaining, scalar_incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &workbook, &old_names, &names, &groups, &refreshed);
+    let (cells, remaining, scalar_incomplete) = recalculate_after_edit_with_refreshed_arrays(&before, &workbook, &old_names, &names, &groups, &refreshed, Some((snapshot, next.as_ref())));
     let arrays_invalidated = !remaining.is_empty();
     let incomplete = scalar_incomplete || arrays_invalidated;
     for cell in cells {
         let mutation = XlsxMutation::SetCell(set_cell::SetCell {
-            address: cell_address::xlsx_cell_address(&next, &cell.sheet, cell.row, cell.col).ok()?,
+            address: cell_address::xlsx_cell_address(next.as_ref(), &cell.sheet, cell.row, cell.col).ok()?,
             value: XlsxCellValue::Formula { expr: cell.expr, cached: cell.cached.map(Box::new) },
             node: None,
         });
-        apply_checked(&mut next, &mutation)?;
-        follow_ups.push(mutation);
+        apply_recalculation(next, &mutation, capture.as_mut(), true).ok()?;
+        if capture.is_none() { follow_ups.push(mutation); }
     }
     if incomplete {
-        let plan = if arrays_invalidated { super::calculation_properties::plan_array_calculation_on_load(&next) } else { super::calculation_properties::plan_full_calculation_on_load(&next) };
+        let plan = if arrays_invalidated { super::calculation_properties::plan_array_calculation_on_load(next.as_ref()) } else { super::calculation_properties::plan_full_calculation_on_load(next.as_ref()) };
         if let Some(mutation) = plan.ok()? {
-            apply_checked(&mut next, &mutation)?;
-            follow_ups.push(mutation);
+            apply_recalculation(next, &mutation, capture.as_mut(), true).ok()?;
+            if capture.is_none() { follow_ups.push(mutation); }
         }
     }
     Some(follow_ups)
@@ -188,6 +238,18 @@ fn mark_existing_array_ranges(before: &[XlsxArrayFormulaRange], after: &mut [Xls
     }
     let previous: std::collections::BTreeSet<_> = before.iter().map(key).collect();
     for group in after { group.unchanged = previous.contains(&key(group)); }
+}
+
+/// 🪪 Checks whether a validated worksheet array anchor owns dynamic-array metadata.
+pub fn xlsx_array_anchor_is_dynamic(snapshot: &XlsxSnapshot, anchor: &XmlNode) -> Result<bool, String> {
+    let XmlNode::Element { name, attrs, .. } = anchor else { return Err("array anchor is not an element".into()); };
+    if name.rsplit(':').next() != Some("c") { return Err("array anchor is not a cell".into()); }
+    let mut metadata = attrs.iter().filter(|attribute| attribute.name == "cm");
+    let Some(attribute) = metadata.next() else { return Ok(false); };
+    if metadata.next().is_some() { return Err("duplicate array anchor metadata index".into()); }
+    let index = attribute.value.parse::<usize>().map_err(|_| "invalid array anchor metadata index")?;
+    if index == 0 { return Err("invalid array anchor metadata index".into()); }
+    canonical_edit::dynamic_array_metadata::dynamic_cell_index(snapshot, index)
 }
 
 /// 🌊 Projects existing array rectangles for a draft evaluated against this unchanged snapshot.
@@ -236,7 +298,7 @@ fn apply_to(snapshot: &XlsxSnapshot, mutation: &XlsxMutation) -> Option<XlsxSnap
 fn append_reference_rewrites(
     next: &mut XlsxSnapshot,
     diff: &mut XlsxDiff,
-    inverse: &mut Vec<XlsxMutation>,
+    inverse_groups: &mut Vec<Vec<XlsxMutation>>,
     rewrite: impl Fn(&str) -> String,
 ) -> Result<(), String> {
     let refusal = || "the workbook formulas cannot be re-pointed".to_string();
@@ -256,7 +318,7 @@ fn append_reference_rewrites(
             } else {
                 XlsxMutation::SetCell(set_cell::SetCell { address, value: XlsxCellValue::Formula { expr: rewritten, cached: cached.clone() }, node: None })
             };
-            append_sheet_followup(next, diff, inverse, mutation)?;
+            append_sheet_followup(next, diff, inverse_groups, mutation)?;
         }
     }
     Ok(())
@@ -277,37 +339,37 @@ struct SheetRun {
     followup_inverse: Vec<XlsxMutation>,
 }
 
-fn append_sheet_followup(next: &mut XlsxSnapshot, combined: &mut XlsxDiff, inverse: &mut Vec<XlsxMutation>, mutation: XlsxMutation) -> Result<(), String> {
+fn append_sheet_followup(next: &mut XlsxSnapshot, combined: &mut XlsxDiff, inverse_groups: &mut Vec<Vec<XlsxMutation>>, mutation: XlsxMutation) -> Result<(), String> {
     let undo = protocol::ColdMutation::inverse(&mutation, next).map_err(|error| error.to_string())?;
     let outcome = ::semio_os_kernel::ColdMutation::diff(&mutation, next);
     let protocol::MutationAdmission::Admitted(outcome) = outcome.admit() else { return Err("sheet change follow-up was refused".into()) };
-    let diff = outcome.diff().clone();
+    let (diff, _) = outcome.into_parts();
     protocol::apply_diff_cold_into(&diff, next).map_err(|error| error.to_string())?;
     protocol::ColdMutationDiff::absorb(combined, diff);
-    inverse.splice(0..0, undo);
+    if !undo.is_empty() { inverse_groups.push(undo); }
     Ok(())
 }
 
-fn sheet_run(base: &XlsxSnapshot, change: &SheetChange) -> Result<SheetRun, String> {
+fn sheet_run(base: &XlsxSnapshot, change: &SheetChange, make_structural_inverse: bool) -> Result<SheetRun, String> {
     let plan = match change {
         SheetChange::Insert { sheet, index, slot } => canonical_edit::insert_sheet_plan(base, sheet, *index, slot.as_ref())?,
         SheetChange::Move { name, index } => canonical_edit::move_sheet_plan(base, name, *index)?,
         SheetChange::Rename { name, new_name } => canonical_edit::rename_sheet_plan(base, name, new_name)?,
-        SheetChange::Remove { name } => canonical_edit::remove_sheet_plan(base, name)?,
+        SheetChange::Remove { name } => canonical_edit::remove_sheet_plan(base, name, make_structural_inverse)?,
     };
     let mut diff = plan.diff;
     let structural_inverse = plan.inverse;
     let mut after = protocol::apply_diff_cold(&diff, base).map_err(|error| error.to_string())?;
-    let mut followup_inverse = Vec::new();
+    let mut inverse_groups = Vec::new();
     if diff != XlsxDiff::default() {
         match change {
             SheetChange::Rename { name, new_name } => {
-                append_reference_rewrites(&mut after, &mut diff, &mut followup_inverse, |expr| rewrite_sheet_references(expr, name, Some(new_name), &[]))?;
+                append_reference_rewrites(&mut after, &mut diff, &mut inverse_groups, |expr| rewrite_sheet_references(expr, name, Some(new_name), &[]))?;
             }
             SheetChange::Remove { .. } | SheetChange::Move { .. } => {
                 let sheets = xlsx_inferences::inventory::workbook_sheets(base)?;
                 let order: Vec<_> = sheets.entries.iter().map(|sheet| sheet.name.as_str()).collect();
-                append_reference_rewrites(&mut after, &mut diff, &mut followup_inverse, |expr| match change {
+                append_reference_rewrites(&mut after, &mut diff, &mut inverse_groups, |expr| match change {
                     SheetChange::Remove { name } => rewrite_sheet_references(expr, name, None, &order),
                     SheetChange::Move { name, index } => rewrite_moved_sheet_references(expr, name, *index, &order),
                     _ => unreachable!(),
@@ -315,23 +377,26 @@ fn sheet_run(base: &XlsxSnapshot, change: &SheetChange) -> Result<SheetRun, Stri
             }
             SheetChange::Insert { .. } => {}
         }
-        let recalculated = recalculated_from(base, after.clone()).ok_or_else(|| "the workbook caches cannot be recalculated".to_string())?;
-        for mutation in recalculated { append_sheet_followup(&mut after, &mut diff, &mut followup_inverse, mutation)?; }
+        let mut next = Cow::Owned(after);
+        let capture = SheetCacheEdits { combined: &mut diff, inverse_groups: &mut inverse_groups };
+        recalculated_from(base, &mut next, Some(capture)).ok_or_else(|| "the workbook caches cannot be recalculated".to_string())?;
+        after = next.into_owned();
     }
+    let followup_inverse = inverse_groups.into_iter().rev().flatten().collect();
     Ok(SheetRun { diff, after, structural_inverse, followup_inverse })
 }
 
 pub(super) fn sheet_plan(base: &XlsxSnapshot, change: SheetChange, make_inverse: bool) -> Result<XlsxPlan, String> {
-    let run = sheet_run(base, &change)?;
+    let run = sheet_run(base, &change, make_inverse)?;
     if !make_inverse { return Ok(XlsxPlan { diff: run.diff, inverse: Vec::new() }); }
     let mut inverse = run.followup_inverse;
     let mut intermediate = run.after;
     for mutation in &inverse { apply_checked(&mut intermediate, mutation).ok_or_else(|| "sheet change inverse cannot restore a follow-up".to_string())?; }
     let extra = match run.structural_inverse.as_slice() {
-        [XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet, index, slot })] => sheet_run(&intermediate, &SheetChange::Insert { sheet: sheet.clone(), index: *index, slot: slot.clone() })?.followup_inverse,
-        [XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name })] => sheet_run(&intermediate, &SheetChange::Remove { name: name.clone() })?.followup_inverse,
-        [XlsxMutation::MoveSheet(move_sheet::MoveSheet { name, index })] => sheet_run(&intermediate, &SheetChange::Move { name: name.clone(), index: *index })?.followup_inverse,
-        [XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name, new_name })] => sheet_run(&intermediate, &SheetChange::Rename { name: name.clone(), new_name: new_name.clone() })?.followup_inverse,
+        [XlsxMutation::InsertSheet(insert_sheet::InsertSheet { sheet, index, slot })] => sheet_run(&intermediate, &SheetChange::Insert { sheet: sheet.clone(), index: *index, slot: slot.clone() }, false)?.followup_inverse,
+        [XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name })] => sheet_run(&intermediate, &SheetChange::Remove { name: name.clone() }, false)?.followup_inverse,
+        [XlsxMutation::MoveSheet(move_sheet::MoveSheet { name, index })] => sheet_run(&intermediate, &SheetChange::Move { name: name.clone(), index: *index }, false)?.followup_inverse,
+        [XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name, new_name })] => sheet_run(&intermediate, &SheetChange::Rename { name: name.clone(), new_name: new_name.clone() }, false)?.followup_inverse,
         _ => Vec::new(),
     };
     inverse.extend(run.structural_inverse);

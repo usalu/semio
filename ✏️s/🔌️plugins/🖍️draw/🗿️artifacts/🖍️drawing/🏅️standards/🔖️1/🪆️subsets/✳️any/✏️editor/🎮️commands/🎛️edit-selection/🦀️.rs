@@ -208,9 +208,9 @@ pub fn handle_measured(payload: &EditSelection, doc: &ArtifactView<'_, DrawingSn
     let admission=doc.operation()?;
     let copy_suffix=session.labels.copy_suffix.as_str();
     let mutations=session.with_identity_control(|control|plan_measured(doc.snapshot,&ids,&payload.operation,admission,control,copy_suffix,texts))?;
-    let grouped=match (payload.operation.as_str(),mutations.first()) {("group"|"makeClippingMask",Some(DrawingMutation::CreateLayer(create)))=>Some(semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()),_=>None};
+    let made=match (payload.operation.as_str(),mutations.first()) {("group"|"makeClippingMask",Some(DrawingMutation::CreateLayer(create)))=>Some(vec![semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()]),("makeClippingMask"|"releaseClippingMask",_)=>Some(ids.clone()),_=>None};
     let mut emit=if mutations.is_empty() { Emit::default() } else { Emit::mutations(mutations) };
-    if let Some(group)=grouped {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&[group],"replace"));}
+    if let Some(made)=made {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&made,"replace"));}
     Ok(emit)
 }
 

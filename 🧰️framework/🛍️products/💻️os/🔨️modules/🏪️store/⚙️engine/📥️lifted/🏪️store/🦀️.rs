@@ -31,7 +31,6 @@ use semio_os_store_text_io::ArtifactPackFiles;
 use pack::snapshot::ArtifactPack;
 use semio_os_store_initialization_runtime::lifted_document_materialize::now_ms;
 use semio_os_store_initialization_runtime::lifted_document_materialize::fresh_replica_clock;
-use semio_os_store_text_io::text_format::{ParsedDocumentText, parse_decoded_document_spr};
 use semio_os_store_text_io::text_format::{validate_durable_history, validate_history_lanes};
 use semio_os_store_command::parse_command;
 use semio_os_store_command::retire_command;
@@ -97,7 +96,7 @@ mod delegating_operations_and_publication;
 
 #[path = "🧯️close-host-drop-and-pair-merge/🦀️.rs"]
 mod close_host_drop_and_pair_merge;
-pub use close_host_drop_and_pair_merge::{HistoryFinalization, SupersedeScope};
+pub use semio_os_store_engine_core::{HistoryFinalization, SupersedeScope};
 
 
 

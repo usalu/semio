@@ -334,6 +334,7 @@ pub struct ChromeParityFocus {
 pub struct ChromeParitySizes {
     pub panel_default_px: f32,
     pub window_pane_default_px: f32,
+    pub window_pane_compact_below_px: f32,
     pub palette_dialog_max_width_rem: f32,
     pub time_travel_band_max_width_fraction: f32,
     pub folder_band_max_width_fraction: f32,

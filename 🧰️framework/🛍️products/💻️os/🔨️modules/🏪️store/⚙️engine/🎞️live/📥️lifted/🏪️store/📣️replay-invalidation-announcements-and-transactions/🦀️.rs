@@ -275,7 +275,7 @@ where
     /// ⚡️ The tail step `envelope` — one locally authored `Revert` or `Reinstate` — makes when it changes nothing but the
     /// applied tail: the live cursor is the proven fold of the log ([`Self::fold_is_live`]) at this replica's line tip, the
     /// transition sorts after every event, and it names exactly the operations of the applied tail edit (`Undo`) or of the redo
-    /// top a tail step just moved there with nothing happening since (`Redo`), authored by that edit's own actor. The fold then
+    /// top a tail step just moved there with nothing happening since (`Redo`), authored by the person of that edit. The fold then
     /// moves exactly that edit between the stacks (`crate::os_spr::fold_history_for`): a `Revert` pushes it onto the redo
     /// stack, a `Reinstate` takes it back at its own HLC position, which is the tail (design §20.14, D22).
     pub fn tail_step(&self, store_log: &StoreLog<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, store_live: &StoreLive<P, Mutation>, envelope: &semio_os_spr::MutationEnvelope) -> Option<TailStep> {
@@ -291,7 +291,7 @@ where
         let edit = store_log.envelope.vcs.edits.find_near(|edit| edit.id == *edit_id)?;
         let owned: HashSet<MutationId> = semio_os_spr::mutation_ids_for_edit::<P, Mutation>(edit).into_iter().collect();
         let exact = mutation_ids.len() == owned.len() && mutation_ids.iter().all(|mutation_id| owned.contains(mutation_id));
-        (exact && edit.actor.as_deref().is_none_or(|actor| actor == envelope.actor.0.as_str())).then_some(step)
+        (exact && edit.actor.as_deref().is_none_or(|actor| protocol::actor_person(actor) == protocol::actor_person(envelope.actor.0.as_str()))).then_some(step)
     }
 
     //#endregion 🔖️EventSourcedHistory

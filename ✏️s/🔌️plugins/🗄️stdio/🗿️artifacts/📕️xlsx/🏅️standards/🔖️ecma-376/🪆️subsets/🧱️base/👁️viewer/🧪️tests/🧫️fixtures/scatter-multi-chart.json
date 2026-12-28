@@ -1,0 +1,65 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "xValues": [
+      -10,
+      2,
+      100
+    ],
+    "values": [
+      9,
+      -3,
+      3
+    ],
+    "connected": false,
+    "additionalSeries": [
+      {
+        "xValues": [
+          -5,
+          50
+        ],
+        "values": [
+          -10,
+          20
+        ]
+      }
+    ],
+    "markers": true
+  },
+  "positions": [
+    [
+      [
+        20,
+        64
+      ],
+      [
+        50.54545454545455,
+        112
+      ],
+      [
+        300,
+        88
+      ]
+    ],
+    [
+      [
+        32.72727272727273,
+        140
+      ],
+      [
+        172.72727272727275,
+        20
+      ]
+    ]
+  ],
+  "captions": {
+    "en": "Scatter chart “Sales <svg onload=\"alert(1)\">” at E3 — cached pairs: Series 1 (blue): (-10; 9); (2; -3); (100; 3) | Series 2 (red): (-5; -10); (50; 20) (may be outdated)",
+    "de": "Punktdiagramm “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Paare: Reihe 1 (blau): (-10; 9); (2; -3); (100; 3) | Reihe 2 (rot): (-5; -10); (50; 20) (möglicherweise veraltet)"
+  },
+  "connectedCaptions": {
+    "en": "Scatter chart with connecting lines “Sales <svg onload=\"alert(1)\">” at E3 — cached pairs: Series 1 (blue, solid): (-10; 9); (2; -3); (100; 3) | Series 2 (red, dashed): (-5; -10); (50; 20) (may be outdated)",
+    "de": "Punktdiagramm mit Verbindungslinien “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Paare: Reihe 1 (blau, durchgezogen): (-10; 9); (2; -3); (100; 3) | Reihe 2 (rot, gestrichelt): (-5; -10); (50; 20) (möglicherweise veraltet)"
+  }
+}

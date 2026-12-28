@@ -1,0 +1,8 @@
+{
+  "columnCount": 65,
+  "cases": [
+    { "offset": 0, "chosen": 65, "first": 1, "last": 29, "hidden": 30, "clearable": true },
+    { "offset": 29, "chosen": 1, "first": 30, "last": 58, "hidden": 59, "clearable": true },
+    { "offset": 999, "chosen": 30, "first": 59, "last": 65, "hidden": 29, "clearable": false }
+  ]
+}

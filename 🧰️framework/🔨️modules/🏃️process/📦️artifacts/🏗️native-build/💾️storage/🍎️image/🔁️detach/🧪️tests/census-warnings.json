@@ -1,0 +1,87 @@
+{
+ "warning": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+ "cases": [
+  {
+   "name": "a silent census",
+   "paths": [
+    "/Users/a/.cache/b/s/fixed.dmg"
+   ],
+   "before": "",
+   "after": "",
+   "harmless": true,
+   "silent": true
+  },
+  {
+   "name": "the warning about a mount the asked file is not on",
+   "paths": [
+    "/Users/a/.cache/b/s/fixed.dmg"
+   ],
+   "before": "",
+   "after": "",
+   "harmless": true
+  },
+  {
+   "name": "the same warning twice, for two other mounts",
+   "paths": [
+    "/Users/a/x"
+   ],
+   "before": "lsof: WARNING: can't stat() smbfs file system /Volumes/other share\n      Output information may be incomplete.\n",
+   "after": "",
+   "harmless": true
+  },
+  {
+   "name": "a sibling whose name only starts like the mount",
+   "paths": [
+    "/Volumes/semio-store2/x"
+   ],
+   "before": "",
+   "after": "",
+   "harmless": true
+  },
+  {
+   "name": "the warning about the mount that holds the asked file",
+   "paths": [
+    "/Volumes/semio-store/v1/x"
+   ],
+   "before": "",
+   "after": "",
+   "harmless": false
+  },
+  {
+   "name": "the warning about the asked mount itself",
+   "paths": [
+    "/Volumes/semio-store"
+   ],
+   "before": "",
+   "after": "",
+   "harmless": false
+  },
+  {
+   "name": "an unknown warning beside it",
+   "paths": [
+    "/Users/a/x"
+   ],
+   "before": "",
+   "after": "lsof: WARNING: can't open /dev/kmem\n",
+   "harmless": false
+  },
+  {
+   "name": "a status error beside it",
+   "paths": [
+    "/Users/a/x"
+   ],
+   "before": "",
+   "after": "lsof: status error on /Users/a/x: No such file or directory\n",
+   "harmless": false
+  },
+  {
+   "name": "a continuation without its warning",
+   "paths": [
+    "/Users/a/x"
+   ],
+   "before": "      Output information may be incomplete.\n",
+   "after": "",
+   "harmless": false
+  }
+ ]
+}

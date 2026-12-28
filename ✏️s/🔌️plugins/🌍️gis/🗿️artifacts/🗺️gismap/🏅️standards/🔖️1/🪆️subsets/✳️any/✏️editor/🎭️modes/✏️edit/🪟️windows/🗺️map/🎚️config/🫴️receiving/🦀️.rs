@@ -21,6 +21,7 @@ pub struct MapWindowRecord {
     pub layer_stroke_scale: OrderedMap<f64>,
     pub layer_order: Vec<String>,
     pub free_placement: bool,
+    pub table_view: String,
 }
 
 /// 📤️ Moves a received map into the window's retained form and retires the original.
@@ -32,8 +33,8 @@ fn retained<V: Clone>(received: OrderedMap<V>) -> LayerMap<V> {
 
 impl From<MapWindowRecord> for MapWindowConfig {
     fn from(record: MapWindowRecord) -> Self {
-        let MapWindowRecord { layer_visibility, camera_json, render_mode, vector_style, lod_mode, layer_stroke_scale, layer_order, free_placement } = record;
-        Self { layer_visibility: retained(layer_visibility), camera_json, render_mode, vector_style, lod_mode, layer_stroke_scale: retained(layer_stroke_scale), layer_order, free_placement }
+        let MapWindowRecord { layer_visibility, camera_json, render_mode, vector_style, lod_mode, layer_stroke_scale, layer_order, free_placement, table_view } = record;
+        Self { layer_visibility: retained(layer_visibility), camera_json, render_mode, vector_style, lod_mode, layer_stroke_scale: retained(layer_stroke_scale), layer_order, free_placement, table_view }
     }
 }
 

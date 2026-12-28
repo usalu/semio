@@ -1,0 +1,23 @@
+{
+  "id": "figure-skin",
+  "nodes": 12,
+  "meshes": 1,
+  "primitives": 1,
+  "materials": 1,
+  "textures": 0,
+  "skins": 1,
+  "morphTargets": 0,
+  "animations": [
+    {
+      "name": "Walk",
+      "channels": 7
+    },
+    {
+      "name": "Wave",
+      "channels": 2
+    }
+  ],
+  "lights": [],
+  "cameras": [],
+  "extensionsUsed": []
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dependency-hosted-elsewhere",
+      "local": [
+        "charlie"
+      ],
+      "prepared": [
+        "alpha"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "dependency-unknown",
+      "local": [
+        "charlie"
+      ],
+      "prepared": [],
+      "accepted": false
+    },
+    {
+      "id": "dependency-local",
+      "local": [
+        "alpha",
+        "charlie"
+      ],
+      "prepared": [],
+      "accepted": true
+    },
+    {
+      "id": "independent",
+      "local": [
+        "alpha"
+      ],
+      "prepared": [],
+      "accepted": true
+    }
+  ]
+}

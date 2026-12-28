@@ -1,0 +1,10 @@
+[
+  {"edge":"top","clip":99.5,"start":101,"end":136,"expected":[100,136]},
+  {"edge":"top","clip":99.5,"start":65,"end":101,"expected":[65,100]},
+  {"edge":"bottom","clip":200.5,"start":164,"end":199,"expected":[164,200]},
+  {"edge":"left","clip":99.5,"start":99,"end":140,"expected":[100,140]},
+  {"edge":"right","clip":200.5,"start":199,"end":235,"expected":[200,235]},
+  {"edge":"left","clip":99.5,"start":102,"end":145,"expected":[102,145]},
+  {"edge":"top","clip":90,"start":101,"end":140,"expected":[101,140]},
+  {"edge":"bottom","clip":200.5,"start":172,"end":199,"borderless":true,"expected":[172,199]}
+]

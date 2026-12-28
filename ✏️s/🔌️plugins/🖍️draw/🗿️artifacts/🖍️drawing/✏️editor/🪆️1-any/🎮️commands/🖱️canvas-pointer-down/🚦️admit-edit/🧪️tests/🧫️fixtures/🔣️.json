@@ -1,0 +1,12 @@
+{"cases": [
+{"name": "one transform per layer", "perLayer": [112], "layers": 1575},
+{"name": "one stroke per layer", "perLayer": [200], "layers": 1380},
+{"name": "a stroke and effects per layer", "perLayer": [200, 160], "layers": 710},
+{"name": "a transform and a stroke per layer", "perLayer": [112, 200], "layers": 735},
+{"name": "a transform, a stroke and effects per layer", "perLayer": [112, 200, 160], "layers": 489},
+{"name": "a path of ten curves per layer", "perLayer": [700], "layers": 811},
+{"name": "paths at the operation limit", "perLayer": [258048], "layers": 3},
+{"name": "one path just above the operation limit", "perLayer": [258049], "layers": 0},
+{"name": "an edit filled to the byte", "perLayer": [245248], "layers": 4},
+{"name": "one byte more per path", "perLayer": [245249], "layers": 3}
+]}

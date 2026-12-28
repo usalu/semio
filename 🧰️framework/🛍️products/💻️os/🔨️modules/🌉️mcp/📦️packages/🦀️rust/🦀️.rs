@@ -42,7 +42,10 @@ pub mod protocol {
 }
 pub mod inference {
     pub use semio_os_mcp_inference_hub::hub_wire::{HubInferenceApprovalRequestV1, HubInferenceEventPageV1, HubInferenceSubmitRequestV1, InferenceHubMethodV1, InferenceHubRequestV1, InferenceHubResponseV1, InferenceHubTransport, InferenceHubTransportErrorV1, InferenceRouteErrorV1, approve_hub_inference_job, cancel_hub_inference_job, read_hub_inference_job_events, submit_hub_inference_job, undo_hub_inference_approval};
+    pub use semio_os_mcp_inference_hub::hub_wire::inference_operation_label;
     pub use semio_os_mcp_inference_hub::service::{RemoteInferenceProtocolV1, install_remote_inference_protocols_v1};
+    pub use semio_os_mcp_schema::schema::INFERENCE_PROGRESS_MAX_CURSOR;
+    pub use semio_os_mcp_tools_inference::inference::register_inference_tools;
 }
 pub mod workspace {
     pub use semio_os_mcp_workspace::headless_workspace_state::{HeadlessWorkspace};

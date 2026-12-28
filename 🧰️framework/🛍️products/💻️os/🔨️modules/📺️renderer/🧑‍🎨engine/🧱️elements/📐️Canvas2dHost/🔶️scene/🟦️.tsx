@@ -1,6 +1,7 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
-import { currentSignsV1, onCameraAskedV1 } from "../../📚️DocumentLibrary/🧭️session/🟦️.ts";
-import { documentSwitchesV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
+import { canvasInteractionV1 } from "../🧾️meta/🟦️.ts";
+import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
+import { documentActivityForRootV1 } from "../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { CanvasOriginalPortContext } from "../📦️original-port/🟦️.ts";
@@ -15,7 +16,6 @@ import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 import { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
 import { touchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
 import { canvasFitKeyScopeV1, trackCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
-import { isEditableEventTarget } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { registerGestureProbeV1 } from "../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { createCameraCommitV1 } from "../🟢️shared/🟦️.tsx";
 import { CameraPublicationScopeContext, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, registerCameraPublication } from "../📷️camera-owner/🟦️.ts";
@@ -121,14 +121,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     presencePointerRef.current = null;
     publishCanvasPresenceView(true);
   }, [publishCanvasPresenceView]);
-  const activeUtility = useMemo(() => {
-    try {
-      const layers = canvas2dLayerRecords(scene?.layersJson ?? "[]") as readonly { readonly role?: string; readonly utility?: string }[];
-      return layers.find((layer) => layer.role === "meta")?.utility;
-    } catch {
-      return undefined;
-    }
-  }, [scene?.layersJson]);
+  const activeUtility = canvasInteractionV1(scene?.layersJson).utility;
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.canvas");
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture"): void | Promise<unknown> => {
@@ -160,7 +153,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
           if (allowed === null || allowed.has(action)) return dispatch(action, args);
         } : undefined,
         () => framingRef.current,
-        () => touchAddsToSelectionV1(windowInstanceId) ? "additive" : shellScope?.selection.get(),
+        () => touchAddsToSelectionV1(windowInstanceId) ? "additive" : shellScope?.selection(windowInstanceId).get(),
         () => measureWindowChromeInsets(containerRef.current),
         {
           isCurrent: () => originalPortRef.current?.isCurrent() ?? false,
@@ -168,6 +161,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         },
         () => rasterSourcesRef.current,
         (args) => dispatch("interactionSelect", args),
+        shellScope?.rootRef,
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
@@ -247,7 +241,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   }) : undefined, [windowInstanceId]);
 
   useEffect(() => {
-    const release = trackCanvasSpaceV1();
+    const release = trackCanvasSpaceV1(() => containerRef.current);
     const onFitKey = (event: KeyboardEvent) => {
       const scope = canvasFitKeyScopeV1(event, containerRef.current);
       if (!scope) return;
@@ -264,7 +258,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   escapeToDraftRef.current = !(windowInput?.escape ?? false);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || isEditableEventTarget(event.target)) return;
+      if (!editorOwnsEscape(containerRef.current, event)) return;
       const session = demandingSessionRef.current ?? sessionRef.current;
       if (session?.cancelGesture()) {
         event.preventDefault();
@@ -316,17 +310,23 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     layersCacheRef.current = { json, layers };
     return layers;
   }, []);
-  useEffect(() => currentSignsV1().present(), []);
-  useEffect(() => onCameraAskedV1(() => {
-    if (cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
-  }), [dispatch]);
+  const { currentSignsV1, onCameraAskedV1, documentSwitchesV1 } = documentActivityForRootV1(shellScope?.rootRef ?? cameraRef);
+  useEffect(() => currentSignsV1().present(), [currentSignsV1]);
+  useEffect(() => {
+    if (!cameraSync) return;
+    return onCameraAskedV1(() => {
+      if (cameraSyncRef.current && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
+    });
+  }, [cameraSync, dispatch, onCameraAskedV1, cameraRef]);
   useEffect(() => {
     let covered = documentSwitchesV1.current() !== null;
     return documentSwitchesV1.subscribe(() => {
       const now = documentSwitchesV1.current() !== null;
-      if (covered && !now && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
+      if (covered && !now && cameraSyncRef.current && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
       covered = now;
     });
-  }, [dispatch]);
-  return { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
+  }, [dispatch, documentSwitchesV1, cameraRef]);
+  /** 🗺️ Centres the view on a drawing point the way a gesture does, for the navigator map. */
+  const moveView = useCallback((x: number, y: number) => (demandingSessionRef.current ?? sessionRef.current)?.moveCamera({ ...cameraRef.current, x, y }), [cameraRef]);
+  return { sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
 }

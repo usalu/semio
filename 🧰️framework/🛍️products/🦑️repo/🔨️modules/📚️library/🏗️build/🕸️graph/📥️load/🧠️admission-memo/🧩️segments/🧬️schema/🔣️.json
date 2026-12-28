@@ -4,7 +4,49 @@
   "$defs": {
     "Publication": {
       "const": {
-        "maximumOwnersPerSegment": 16
+        "maximumOwnersPerSegment": 16,
+        "maximumCachedRowHashes": 16384,
+        "fingerprintYieldRows": 1024
+      }
+    },
+    "Retention": {
+      "description": "Bounds of the segments of unfinished reads in one directory. Their total stays below maximumImageShareBasisPoints of the capacity of the volume that holds them and never above maximumTotalBytes; the oldest go first and segments of another admission format go at once. A scope with a living holder is never touched. An unfinished staging file without a holder goes after abandonedTemporaryMilliseconds. / Grenzen der Segmente unvollendeter Lesevorgänge eines Verzeichnisses. Ihre Summe bleibt unter maximumImageShareBasisPoints der Kapazität ihres Datenträgers und nie über maximumTotalBytes; die ältesten gehen zuerst, Segmente eines anderen Zulassungsformats sofort. Ein Bereich mit lebendem Halter bleibt unberührt. Eine unfertige Schreibdatei ohne Halter geht nach abandonedTemporaryMilliseconds.",
+      "const": {
+        "maximumImageShareBasisPoints": 2500,
+        "maximumTotalBytes": 2147483648,
+        "abandonedTemporaryMilliseconds": 600000,
+        "headerChunkBytes": 4096
+      }
+    },
+    "RestartRecovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "first",
+        "changed",
+        "payloadBytes",
+        "segmentCount"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "first": {
+          "type": "integer"
+        },
+        "changed": {
+          "type": "integer"
+        },
+        "payloadBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "segmentCount": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     }
   }

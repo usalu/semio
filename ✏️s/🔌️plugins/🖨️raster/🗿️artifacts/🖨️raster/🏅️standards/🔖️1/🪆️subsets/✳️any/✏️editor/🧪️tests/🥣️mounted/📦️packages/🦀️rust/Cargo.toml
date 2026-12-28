@@ -24,6 +24,7 @@ semio-framework = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
+semio-framework-hash = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
 semio-framework-pack-json = { workspace = true }
@@ -36,6 +37,7 @@ semio-s-artifact-raster-raster-editor = { workspace = true }
 semio-s-artifact-raster-raster-examples = { workspace = true }
 semio-s-artifact-raster-raster-host = { workspace = true }
 semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
+semio-s-artifact-raster-raster-io-formats = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
 semio-s-artifact-raster-raster-mutations = { workspace = true }
 semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
@@ -43,3 +45,4 @@ semio-s-artifact-stdio-semio-image = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
+semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }

@@ -4,6 +4,7 @@
  * (`🎯️targets/🧊️wgpu`) through the corpus `🧫️fixtures/🧫️gumball-dispatch`: a live gumball streams its gesture
  * (`phase` stream/commit/abort) into the app's ONE open tool transaction, a non-live one previews locally and dispatches
  * ONE one-shot pose delta on release (design §5, decision 2026-09-30 21:36). */
+import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import type { Canvas2dGumballGhostShape } from "../🖍️layer-paint/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
@@ -275,6 +276,7 @@ export function canvas2dGumballGhost(gesture: Canvas2dGumballGesture, view: Canv
 export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, viewportWidth, viewportHeight, onDispatch, onGhost }: Canvas2dGumballOverlayProps) {
   const meta = useMemo(() => parseCanvas2dGumballMeta(layersJson), [layersJson]);
   const view: Canvas2dGumballView = useMemo(() => ({ camera, viewportWidth, viewportHeight }), [camera, viewportHeight, viewportWidth]);
+  const overlayRef = useRef<SVGSVGElement>(null);
   const gestureRef = useRef<Canvas2dGumballGesture | null>(null);
   const pointerRef = useRef<number | null>(null);
   const [active, setActive] = useState(false);
@@ -323,7 +325,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !gestureRef.current) return;
+      if (!gestureRef.current || !editorOwnsEscape(overlayRef.current, event)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       cancelRef.current("escape");
@@ -403,7 +405,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   const bodies = handleEnabled("moveBody", config) ? (meta.bodies ?? []).map((body) => bodyScreen(body, view)) : [];
 
   return (
-    <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}>
+    <svg ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}>
       {bodies.map((box, index) => (
         <rect key={index} className="cursor-move" style={{ pointerEvents: "all" }} x={box.x} y={box.y} width={box.width} height={box.height} fill="none" onPointerDown={(event) => onPointerDown("moveBody", event)} />
       ))}

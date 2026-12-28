@@ -1,5 +1,6 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import readiness from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
+import {AWAKE_POLICY_V1,type AwakeRecordV1,type AwakeStateV1} from "../../🌐️remote-execution/🛰️sidecar/☕️awake/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 /** 🖥️ The host sample of one origin and the one coordinator view over all workers: this file is the pure part (sample assembly, power model, free or busy decision, totals, text); the platform probes live in `📟️probe`, the publisher in `🛰️sidecar`, the command in `⌨️command`.
@@ -13,19 +14,21 @@ export type HostRecordV1=Readonly<{version:1;origin:string;host:string;platform:
 export type HostExecutionV1=Readonly<{state:"idle"|"busy"|"refusing"|"absent";running:number;concurrency:number|null;queued:number;headroom:boolean}>;
 export type HostReasonV1="cpu"|"load"|"memory"|"pressure"|"thermal"|"disk"|"remote-execution"|"headroom";
 export type HostStateV1="free"|"busy"|"stale"|"offline"|"unknown";
-export type HostWorkerV1=Readonly<{origin:string;platform:HostPlatformV1|null;state:HostStateV1;reasons:readonly HostReasonV1[];source:"host"|"fallback"|"none";ageSeconds:number|null;model:string|null;cores:number|null;cpuBusyPercent:number|null;load:number|null;memory:Readonly<{totalMegabytes:number|null;availableMegabytes:number|null;pressure:"normal"|"warn"|"critical"|null}>;swapUsedMegabytes:number|null;diskFreeBytes:number|null;power:HostPowerV1;thermal:HostThermalStateV1;execution:HostExecutionV1|null}>;
+export type HostWorkerV1=Readonly<{origin:string;platform:HostPlatformV1|null;state:HostStateV1;reasons:readonly HostReasonV1[];source:"host"|"fallback"|"none";ageSeconds:number|null;model:string|null;cores:number|null;cpuBusyPercent:number|null;load:number|null;memory:Readonly<{totalMegabytes:number|null;availableMegabytes:number|null;pressure:"normal"|"warn"|"critical"|null}>;swapUsedMegabytes:number|null;diskFreeBytes:number|null;power:HostPowerV1;thermal:HostThermalStateV1;execution:HostExecutionV1|null;awake:HostAwakeV1|null;screenLocked:boolean|null}>;
+/** ☕️ Whether a live worker is held awake: the state its agent published, `unreported` without a fresh record. */
+export type HostAwakeV1=AwakeStateV1|"unreported";
 export type HostsTotalsV1=Readonly<{workers:Readonly<Record<"total"|HostStateV1,number>>;cores:Readonly<{total:number;used:number;free:number;reporting:number}>;memory:Readonly<{totalMegabytes:number;availableMegabytes:number;usedMegabytes:number}>;power:Readonly<{measuredWatts:number;estimatedWatts:number;totalWatts:number;unavailable:number;outletWatts:number|null}>;execution:Readonly<{workers:number;running:number;concurrency:number;queued:number}>}>;
 export type HostsSourceV1=Readonly<{id:"store"|"scheduler"|"power";ok:boolean;error?:string}>;
 export type HostsReportV1=Readonly<{version:1;atMs:number;workers:readonly HostWorkerV1[];totals:HostsTotalsV1;sources:readonly HostsSourceV1[];findings?:readonly HostsFindingV1[]}>;
 /** 📣️ What `origins/<origin>/attest.json` says about publishing: the fields of the fleet attestation the findings judge. */
 export type HostsAttestV1=Readonly<{wallMs:number;sync:boolean;publishGround?:string}>;
-/** 🔇️ An origin whose edits are not published, or a hub that attests sync off. */
-export type HostsFindingV1=Readonly<{id:"receive-only"|"hub-sync-off";severity:"alert"|"warn";origin:string;ground?:"unsealed"|"basis"|"register";ageSeconds:number}>;
+/** 🔇️ An origin whose edits are not published, a hub that attests sync off, or a live worker that is not held awake or shows the lock screen. */
+export type HostsFindingV1=Readonly<{id:"receive-only"|"hub-sync-off"|"not-awake"|"screen-locked";severity:"alert"|"warn";origin:string;ground?:"unsealed"|"basis"|"register";awake?:Exclude<HostAwakeV1,"held">;ageSeconds:number}>;
 /** 🧺️ What the view reads: per origin the host record, the warden memory mirror (`memory.json`) and the scheduler machine and worker rows; any may be absent. */
 export type HostsMirrorV1=Readonly<{atMs:number;totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;pressure:"normal"|"warn"|"critical"}>;
 export type HostsSchedulerMachineV1=Readonly<{platform:string;cores:number;load:number|null;pressure:"normal"|"warn"|"critical";availableMegabytes:number|null;queued:number;headroom:boolean;state:"absent"|"idle"|"busy"|"refusing"}>;
 export type HostsSchedulerWorkerV1=Readonly<{concurrency:number;running:number;headroom:boolean;draining:boolean}>;
-export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[];attests?:Readonly<Record<string,HostsAttestV1|null>>}>;
+export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[];attests?:Readonly<Record<string,HostsAttestV1|null>>;awakes?:Readonly<Record<string,AwakeRecordV1|null>>}>;
 
 const definitions=schema.definitions,policy=definitions.Policy.const,models=definitions.PowerModels.const,messages=definitions.Messages.const as Readonly<Record<string,Readonly<Record<HostsLanguageV1,string>>>>;
 export const HOSTS_POLICY_V1=policy;
@@ -80,7 +83,8 @@ export function hostWorkerV1(origin:string,facts:HostsFactsV1):HostWorkerV1{
  if(execution!==null&&execution.concurrency!==null&&!execution.headroom&&!reasons.includes("remote-execution"))reasons.push("headroom");
  const state:HostStateV1=ageSeconds===null?"unknown":ageSeconds>fresh.offlineSeconds?"offline":ageSeconds>fresh.liveSeconds?"stale":reasons.length===0?"free":"busy";
  const platform=record?.platform??(machine===null?null:machine.platform.startsWith("darwin")?"darwin":machine.platform.startsWith("linux")?"linux":machine.platform.startsWith("win")?"win32":null);
- return {origin,platform,state,reasons:state==="free"||state==="busy"?reasons:[],source:record!==null?"host":at!==null?"fallback":"none",ageSeconds,model:record?.model.chip??record?.model.id??null,cores,cpuBusyPercent:busy,load:load===null?null:round(load,2),memory,swapUsedMegabytes:record?.memory.swapUsedMegabytes??mirror?.swapUsedMegabytes??null,diskFreeBytes,power:record?.power??{watts:null,kind:"unavailable",basis:"none"},thermal,execution};
+ const live=state==="free"||state==="busy",told=facts.awakes?.[origin]??null,fact=told!==null&&facts.atMs-told.atMs<=AWAKE_POLICY_V1.staleSeconds*1000?told:null;
+ return {origin,platform,state,reasons:live?reasons:[],source:record!==null?"host":at!==null?"fallback":"none",ageSeconds,model:record?.model.chip??record?.model.id??null,cores,cpuBusyPercent:busy,load:load===null?null:round(load,2),memory,swapUsedMegabytes:record?.memory.swapUsedMegabytes??mirror?.swapUsedMegabytes??null,diskFreeBytes,power:record?.power??{watts:null,kind:"unavailable",basis:"none"},thermal,execution,awake:!live||facts.awakes===undefined?null:fact?.state??"unreported",screenLocked:live?fact?.screenLocked??null:null};
 }
 
 /** 🔇️ The receive-only findings of the attestations no older than `freshness.liveSeconds`: a publish ground other than `ok` (alert for the hub, the origin with the group server suffix, else warn) and a hub that attests sync off; alerts first, then by origin. An older attestation says nothing about now and an absent ground is unknown.
@@ -98,8 +102,17 @@ export function receiveOnlyFindingsV1(attests:Readonly<Record<string,HostsAttest
  return findings.sort((left,right)=>key(left)<key(right)?-1:1);
 }
 
+/** ☕️ The findings of the live workers that are not held awake or show the lock screen, alert for the hub, else warn.
+ * @see ./🧪️tests/🧫️awake.json @see ./🧪️tests/☕️awake.py */
+export function awakeFindingsV1(workers:readonly HostWorkerV1[]):readonly HostsFindingV1[]{
+ return workers.flatMap(row=>{
+  const about={severity:row.origin.endsWith(readiness.definitions.Policy.const.serverSuffix)?"alert":"warn",origin:row.origin,ageSeconds:row.ageSeconds??0} as const;
+  return [...row.awake===null||row.awake==="held"?[]:[{id:"not-awake",...about,awake:row.awake} as const],...row.screenLocked===true?[{id:"screen-locked",...about} as const]:[]];
+ });
+}
+
 /** 📣️ The findings of a report as one line each in one language. */
-export const hostsFindingLinesV1=(language:HostsLanguageV1,report:HostsReportV1):readonly string[]=>(report.findings??[]).map(row=>`${hostsTextV1(language,"severity."+row.severity)}: ${hostsTextV1(language,"finding."+row.id,{origin:row.origin,ground:row.ground??"",age:row.ageSeconds})}`);
+export const hostsFindingLinesV1=(language:HostsLanguageV1,report:HostsReportV1):readonly string[]=>(report.findings??[]).map(row=>`${hostsTextV1(language,"severity."+row.severity)}: ${hostsTextV1(language,"finding."+row.id,{origin:row.origin,ground:row.ground??"",awake:row.awake===undefined?"":hostsTextV1(language,"awake."+row.awake),age:row.ageSeconds})}`);
 
 /** 🧮️ The report: one row per origin in the natural order of the origin ids and the totals of the live workers (free or busy); stale and offline rows count only in the worker counts. */
 export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
@@ -112,7 +125,7 @@ export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
  const total=live.reduce((sum,row)=>sum+(row.memory.totalMegabytes??0),0),available=live.reduce((sum,row)=>sum+(row.memory.availableMegabytes??0),0);
  const watts=(kind:"measured"|"estimated"):number=>round(live.filter(row=>row.power.kind===kind).reduce((sum,row)=>sum+(row.power.watts??0),0),1);
  const executing=workers.filter(row=>row.execution!==null&&row.execution.concurrency!==null);
- const findings=receiveOnlyFindingsV1(facts.attests??{},facts.atMs);
+ const findings=[...receiveOnlyFindingsV1(facts.attests??{},facts.atMs),...awakeFindingsV1(workers)].sort((left,right)=>left.severity===right.severity?0:left.severity==="alert"?-1:1);
  return {version:1,atMs:facts.atMs,workers,...findings.length===0?{}:{findings},totals:{
   workers:{total:workers.length,free:count("free"),busy:count("busy"),stale:count("stale"),offline:count("offline"),unknown:count("unknown")},
   cores:{total:cores,used:round(used,1),free:round(cores-used,1),reporting:live.length},
@@ -129,11 +142,11 @@ export function hostsTextLinesV1(language:HostsLanguageV1,report:HostsReportV1):
  const say=(key:string,values:Readonly<Record<string,string|number>>={})=>hostsTextV1(language,key,values),width=policy.table,counts=report.totals.workers;
  const time=new Date(report.atMs).toISOString().slice(11,19);
  const lines=[say("title",{time,workers:counts.total,free:counts.free,busy:counts.busy,stale:counts.stale,offline:counts.offline,unknown:counts.unknown}),...hostsFindingLinesV1(language,report)];
- const row=(cells:readonly [string,string,string,string,string,string,string,string,string,string,string,string,string]):string=>[cells[0].padEnd(width.origin),cells[1].padEnd(width.state),cells[2].padStart(width.age),cells[3].padStart(width.cores),cells[4].padStart(width.cpu),cells[5].padStart(width.load),cells[6].padStart(width.memory),cells[7].padStart(width.swap),cells[8].padStart(width.disk),cells[9].padStart(width.power),cells[10].padStart(width.thermal),cells[11].padStart(width.execution),cells[12]].join(" ").trimEnd();
- lines.push(row(["origin","state","age","cores","cpu","load","memory","swap","disk","power","thermal","execution","reasons"].map(name=>say("column."+name)) as unknown as Parameters<typeof row>[0]));
+ const row=(cells:readonly [string,string,string,string,string,string,string,string,string,string,string,string,string,string]):string=>[cells[0].padEnd(width.origin),cells[1].padEnd(width.state),cells[2].padStart(width.age),cells[3].padStart(width.cores),cells[4].padStart(width.cpu),cells[5].padStart(width.load),cells[6].padStart(width.memory),cells[7].padStart(width.swap),cells[8].padStart(width.disk),cells[9].padStart(width.power),cells[10].padStart(width.thermal),cells[11].padStart(width.execution),cells[12].padStart(width.awake),cells[13]].join(" ").trimEnd();
+ lines.push(row(["origin","state","age","cores","cpu","load","memory","swap","disk","power","thermal","execution","awake","reasons"].map(name=>say("column."+name)) as unknown as Parameters<typeof row>[0]));
  for(const worker of report.workers){
   const execution=worker.execution===null?"-":`${worker.execution.running}/${worker.execution.concurrency??"-"}`,power=worker.power.watts===null?say("power.unavailable"):`${worker.power.watts.toFixed(1)}(${worker.power.kind==="measured"?"m":"e"})`;
-  lines.push(row([worker.origin+(worker.source==="fallback"?"*":""),say("state."+worker.state),worker.ageSeconds===null?"-":String(worker.ageSeconds),worker.cores===null?"-":String(worker.cores),worker.cpuBusyPercent===null?"-":worker.cpuBusyPercent.toFixed(0),worker.load===null?"-":worker.load.toFixed(1),worker.memory.availableMegabytes===null?"-":`${gigabytes(worker.memory.availableMegabytes)}/${gigabytes(worker.memory.totalMegabytes)}`,worker.swapUsedMegabytes===null?"-":gigabytes(worker.swapUsedMegabytes),worker.diskFreeBytes===null?"-":(worker.diskFreeBytes/2**30).toFixed(0),power,worker.thermal,execution,worker.reasons.map(reason=>say("reason."+reason)).join(",")]));
+  lines.push(row([worker.origin+(worker.source==="fallback"?"*":""),say("state."+worker.state),worker.ageSeconds===null?"-":String(worker.ageSeconds),worker.cores===null?"-":String(worker.cores),worker.cpuBusyPercent===null?"-":worker.cpuBusyPercent.toFixed(0),worker.load===null?"-":worker.load.toFixed(1),worker.memory.availableMegabytes===null?"-":`${gigabytes(worker.memory.availableMegabytes)}/${gigabytes(worker.memory.totalMegabytes)}`,worker.swapUsedMegabytes===null?"-":gigabytes(worker.swapUsedMegabytes),worker.diskFreeBytes===null?"-":(worker.diskFreeBytes/2**30).toFixed(0),power,worker.thermal,execution,worker.awake===null?"-":say(worker.awake==="held"?"awake.yes":"awake.no"),worker.reasons.map(reason=>say("reason."+reason)).join(",")]));
  }
  const totals=report.totals,outlets=totals.power.outletWatts===null?say("totals.noOutlets"):say("totals.outlets",{watts:totals.power.outletWatts.toFixed(1)});
  lines.push(say("totals.cores",{used:totals.cores.used.toFixed(1),total:totals.cores.total,free:totals.cores.free.toFixed(1),reporting:totals.cores.reporting}));

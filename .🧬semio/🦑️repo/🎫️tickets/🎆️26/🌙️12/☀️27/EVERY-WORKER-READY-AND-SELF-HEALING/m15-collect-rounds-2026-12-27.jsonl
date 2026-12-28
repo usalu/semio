@@ -1,0 +1,96 @@
+{"atMs":1798359307228,"name":"replica-leftovers","state":"kept","path":"lost","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/lost older than 2 days, kept 615.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/lost entfernt, älter als 2 Tage, 615 behalten."}
+{"atMs":1798359307251,"name":"replica-leftovers","state":"kept","path":"runs","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/runs older than 1 days, kept 4806.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/runs entfernt, älter als 1 Tage, 4806 behalten."}
+{"atMs":1798359312376,"name":"repository-partitions","state":"removed","path":"rust","bytes":4665331712,"freedBytes":4665331712,"en":"Emergency reclaim: removed rust (4.34 GiB); it is rebuildable and nothing held it, so the next open births a fresh one.","de":"Notfall-Rückgewinnung: rust (4.34 GiB) entfernt; es ist neu erzeugbar und nichts hielt es, die nächste Öffnung legt ein frisches an."}
+{"atMs":1798359312376,"name":"repository-partitions","state":"kept","path":"products","bytes":2834862080,"freedBytes":0,"en":"Emergency reclaim kept products (2.64 GiB): a live lease of the repository cache owner covers it.","de":"Notfall-Rückgewinnung behielt products (2.64 GiB): eine lebende Sperre der Repository-Cache-Verwaltung deckt es ab."}
+{"atMs":1798359312376,"name":"repository-partitions","state":"step","bytes":4665331712,"files":32938,"freeBytes":19583803392}
+{"atMs":1798359372578,"name":"census","state":"partial","bytes":335192858624,"cut":true}
+{"atMs":1798363050284,"name":"run-logs","state":"step","bytes":87343104,"files":226,"freeBytes":22976716800}
+{"atMs":1798363050285,"name":"entry-code","state":"step","bytes":0,"files":0,"freeBytes":22976712704}
+{"atMs":1798363050374,"name":"rebuildable-caches","state":"step","bytes":0,"files":0,"freeBytes":22976679936}
+{"atMs":1798363050575,"name":"build-views","state":"step","bytes":0,"files":0,"freeBytes":22976618496}
+{"atMs":1798363050575,"name":"retained-births","state":"step","bytes":0,"files":0,"freeBytes":22976618496}
+{"atMs":1798363061517,"name":"o","state":"removing","bytes":9359360,"cut":true}
+{"atMs":1798363061521,"name":"o","state":"removed","bytes":9359360,"freedBytes":9359360,"en":"Retired build image o: 0.01 GiB freed; it is a cache and is rebuilt or fetched again.","de":"Build-Image o zurückgezogen: 0.01 GiB freigegeben; es ist ein Cache und wird neu gebaut oder wieder geholt."}
+{"atMs":1798363061522,"name":"p","state":"held","bytes":2837880832,"freedBytes":0,"en":"Kept build image p (2.64 GiB) for the repository cache owner and its leases.","de":"Build-Image p (2.64 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798363061522,"name":"g","state":"quiet","bytes":1775939584,"freedBytes":0,"en":"Kept build image g (1.65 GiB): written -1 min ago, so a build may still use it.","de":"Build-Image g (1.65 GiB) behalten: vor -1 min beschrieben, ein Build könnte es noch nutzen."}
+{"atMs":1798363061522,"name":"build-images","state":"step","bytes":9359360,"files":1,"freeBytes":22801248256}
+{"atMs":1798363061523,"name":"p","state":"held","bytes":45187072,"freedBytes":0,"en":"Kept build image p (0.04 GiB) for the repository cache owner and its leases.","de":"Build-Image p (0.04 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798363061523,"name":"p-16c1dec9","state":"held","bytes":8567590912,"freedBytes":0,"en":"Kept build image p-16c1dec9 (7.98 GiB) for the repository cache owner and its leases.","de":"Build-Image p-16c1dec9 (7.98 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798363061523,"name":"placed-images","state":"step","bytes":0,"files":0,"freeBytes":22801248256}
+{"atMs":1798363061706,"name":"cargo-closure","state":"ledger-removed","path":"d66ebb76e1.complete","bytes":4096}
+{"atMs":1798363061714,"name":"cargo-closure","state":"ledger-removed","path":"d66ebb76e1","bytes":1097728}
+{"atMs":1798363061724,"name":"cargo-closure","state":"ledger-removed","path":"4bb89e8882","bytes":1097728}
+{"atMs":1798363061724,"name":"cargo-closure","state":"ledger-removed","path":"4bb89e8882.complete","bytes":4096}
+{"atMs":1798363061782,"name":"undeclared-cache","state":"kept","code":"idle","path":"vitest-selection","bytes":8327168,"cut":true}
+{"atMs":1798363061782,"name":"undeclared-cache","state":"kept","code":"idle","path":"import-closure-gate","bytes":6000640,"cut":true}
+{"atMs":1798363061782,"name":"undeclared-cache","state":"kept","code":"idle","path":"cargo-manifest-gate","bytes":24576,"cut":true}
+{"atMs":1798363061782,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-sUdWc5","bytes":0,"cut":true}
+{"atMs":1798363061782,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-CDgJc1","bytes":0,"cut":true}
+{"atMs":1798363061782,"name":"worktree-cache","state":"step","bytes":2203648,"files":232,"freeBytes":22803353600}
+{"atMs":1798363061868,"name":"local-snapshots","state":"absent","path":"local-snapshots","bytes":0,"freedBytes":0,"en":"Emergency reclaim: / has no local snapshots to thin.","de":"Notfall-Rückgewinnung: / hat keine lokalen Schnappschüsse zum Verdünnen."}
+{"atMs":1798363080688,"name":"replica-leftovers","state":"kept","path":"lost-no-manifest","bytes":0,"freedBytes":0,"cut":true}
+{"atMs":1798363080688,"name":"replica-leftovers","state":"kept","path":"lost-scan-timed-out","bytes":144170547,"freedBytes":0,"cut":true}
+{"atMs":1798363080688,"name":"replica-leftovers","state":"kept","path":"lost","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/lost older than 2 days, kept 615.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/lost entfernt, älter als 2 Tage, 615 behalten."}
+{"atMs":1798363080725,"name":"replica-leftovers","state":"kept","path":"runs","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/runs older than 1 days, kept 5123.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/runs entfernt, älter als 1 Tage, 5123 behalten."}
+{"atMs":1798363087821,"name":"repository-partitions","state":"kept","path":"products","bytes":2837884928,"freedBytes":0,"en":"Emergency reclaim kept products (2.64 GiB): processes  hold files inside.","de":"Notfall-Rückgewinnung behielt products (2.64 GiB): Prozesse  halten Dateien darin."}
+{"atMs":1798363090627,"name":"repository-partitions","state":"removed","path":"rust","bytes":1305407488,"freedBytes":1305407488,"en":"Emergency reclaim: removed rust (1.22 GiB); it is rebuildable and nothing held it, so the next open births a fresh one.","de":"Notfall-Rückgewinnung: rust (1.22 GiB) entfernt; es ist neu erzeugbar und nichts hielt es, die nächste Öffnung legt ein frisches an."}
+{"atMs":1798363090628,"name":"repository-partitions","state":"step","bytes":1305407488,"files":17932,"freeBytes":22916399104}
+{"atMs":1798363136020,"name":"census","state":"complete","bytes":341744070656,"cut":true}
+{"atMs":1798366821191,"name":"run-logs","state":"step","bytes":3706880,"files":95,"freeBytes":15483756544}
+{"atMs":1798366821192,"name":"entry-code","state":"step","bytes":0,"files":0,"freeBytes":15483752448}
+{"atMs":1798366821299,"name":"rebuildable-caches","state":"step","bytes":0,"files":0,"freeBytes":15483744256}
+{"atMs":1798366821367,"name":"build-views","state":"step","bytes":0,"files":0,"freeBytes":15483707392}
+{"atMs":1798366821367,"name":"retained-births","state":"step","bytes":0,"files":0,"freeBytes":15483707392}
+{"atMs":1798366832226,"name":"o","state":"removing","bytes":9392128,"cut":true}
+{"atMs":1798366832232,"name":"o","state":"removed","bytes":9392128,"freedBytes":9392128,"en":"Retired build image o: 0.01 GiB freed; it is a cache and is rebuilt or fetched again.","de":"Build-Image o zurückgezogen: 0.01 GiB freigegeben; es ist ein Cache und wird neu gebaut oder wieder geholt."}
+{"atMs":1798366832232,"name":"p","state":"held","bytes":2795282432,"freedBytes":0,"en":"Kept build image p (2.6 GiB) for the repository cache owner and its leases.","de":"Build-Image p (2.6 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798366832232,"name":"g","state":"quiet","bytes":3680587776,"freedBytes":0,"en":"Kept build image g (3.43 GiB): written 0 min ago, so a build may still use it.","de":"Build-Image g (3.43 GiB) behalten: vor 0 min beschrieben, ein Build könnte es noch nutzen."}
+{"atMs":1798366832232,"name":"build-images","state":"step","bytes":9392128,"files":1,"freeBytes":15490846720}
+{"atMs":1798366832233,"name":"p","state":"held","bytes":45187072,"freedBytes":0,"en":"Kept build image p (0.04 GiB) for the repository cache owner and its leases.","de":"Build-Image p (0.04 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798366832233,"name":"p-16c1dec9","state":"held","bytes":9821990912,"freedBytes":0,"en":"Kept build image p-16c1dec9 (9.15 GiB) for the repository cache owner and its leases.","de":"Build-Image p-16c1dec9 (9.15 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798366832233,"name":"placed-images","state":"step","bytes":0,"files":0,"freeBytes":15490846720}
+{"atMs":1798366832317,"name":"undeclared-cache","state":"kept","code":"idle","path":"vitest-selection","bytes":8327168,"cut":true}
+{"atMs":1798366832317,"name":"undeclared-cache","state":"kept","code":"idle","path":"import-closure-gate","bytes":6000640,"cut":true}
+{"atMs":1798366832317,"name":"undeclared-cache","state":"kept","code":"idle","path":"cargo-manifest-gate","bytes":24576,"cut":true}
+{"atMs":1798366832317,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-sUdWc5","bytes":0,"cut":true}
+{"atMs":1798366832317,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-CDgJc1","bytes":0,"cut":true}
+{"atMs":1798366832317,"name":"worktree-cache","state":"step","bytes":0,"files":0,"freeBytes":15489773568}
+{"atMs":1798366832367,"name":"local-snapshots","state":"absent","path":"local-snapshots","bytes":0,"freedBytes":0,"en":"Emergency reclaim: / has no local snapshots to thin.","de":"Notfall-Rückgewinnung: / hat keine lokalen Schnappschüsse zum Verdünnen."}
+{"atMs":1798366846932,"name":"replica-leftovers","state":"kept","path":"lost-no-manifest","bytes":0,"freedBytes":0,"cut":true}
+{"atMs":1798366846932,"name":"replica-leftovers","state":"kept","path":"lost-scan-timed-out","bytes":144172928,"freedBytes":0,"cut":true}
+{"atMs":1798366846933,"name":"replica-leftovers","state":"kept","path":"lost","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/lost older than 2 days, kept 617.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/lost entfernt, älter als 2 Tage, 617 behalten."}
+{"atMs":1798366847292,"name":"replica-leftovers","state":"kept","path":"runs","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/runs older than 1 days, kept 5235.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/runs entfernt, älter als 1 Tage, 5235 behalten."}
+{"atMs":1798366853753,"name":"repository-partitions","state":"removed","path":"rust","bytes":4355432448,"freedBytes":4355432448,"en":"Emergency reclaim: removed rust (4.06 GiB); it is rebuildable and nothing held it, so the next open births a fresh one.","de":"Notfall-Rückgewinnung: rust (4.06 GiB) entfernt; es ist neu erzeugbar und nichts hielt es, die nächste Öffnung legt ein frisches an."}
+{"atMs":1798366855282,"name":"repository-partitions","state":"kept","path":"products","bytes":2795286528,"freedBytes":0,"en":"Emergency reclaim kept products (2.6 GiB): processes  hold files inside.","de":"Notfall-Rückgewinnung behielt products (2.6 GiB): Prozesse  halten Dateien darin."}
+{"atMs":1798366855282,"name":"repository-partitions","state":"step","bytes":4355432448,"files":31185,"freeBytes":16067063808}
+{"atMs":1798366865600,"name":"census","state":"partial","bytes":39969271808,"cut":true}
+{"atMs":1798370542473,"name":"run-logs","state":"step","bytes":774144,"files":69,"freeBytes":17792311296}
+{"atMs":1798370542474,"name":"entry-code","state":"step","bytes":0,"files":0,"freeBytes":17792307200}
+{"atMs":1798370542565,"name":"rebuildable-caches","state":"step","bytes":0,"files":0,"freeBytes":17792081920}
+{"atMs":1798370542643,"name":"build-views","state":"step","bytes":0,"files":0,"freeBytes":17792077824}
+{"atMs":1798370542644,"name":"retained-births","state":"step","bytes":0,"files":0,"freeBytes":17792077824}
+{"atMs":1798370542644,"name":"p","state":"held","bytes":2794037248,"freedBytes":0,"en":"Kept build image p (2.6 GiB) for the repository cache owner and its leases.","de":"Build-Image p (2.6 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798370553497,"name":"o","state":"removing","bytes":9392128,"cut":true}
+{"atMs":1798370553503,"name":"o","state":"removed","bytes":9392128,"freedBytes":9392128,"en":"Retired build image o: 0.01 GiB freed; it is a cache and is rebuilt or fetched again.","de":"Build-Image o zurückgezogen: 0.01 GiB freigegeben; es ist ein Cache und wird neu gebaut oder wieder geholt."}
+{"atMs":1798370553503,"name":"g","state":"quiet","bytes":1409249280,"freedBytes":0,"en":"Kept build image g (1.31 GiB): written -1 min ago, so a build may still use it.","de":"Build-Image g (1.31 GiB) behalten: vor -1 min beschrieben, ein Build könnte es noch nutzen."}
+{"atMs":1798370553503,"name":"build-images","state":"step","bytes":9392128,"files":1,"freeBytes":17797660672}
+{"atMs":1798370553504,"name":"p","state":"held","bytes":45187072,"freedBytes":0,"en":"Kept build image p (0.04 GiB) for the repository cache owner and its leases.","de":"Build-Image p (0.04 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798370553504,"name":"p-16c1dec9","state":"held","bytes":9686802432,"freedBytes":0,"en":"Kept build image p-16c1dec9 (9.02 GiB) for the repository cache owner and its leases.","de":"Build-Image p-16c1dec9 (9.02 GiB) für die Repository-Cache-Verwaltung und ihre Sperren behalten."}
+{"atMs":1798370553504,"name":"placed-images","state":"step","bytes":0,"files":0,"freeBytes":17796608000}
+{"atMs":1798370553572,"name":"scratch","state":"ledger-removed","path":"10940-owner_facts-CAnErj","bytes":0}
+{"atMs":1798370553609,"name":"scratch","state":"ledger-removed","path":"50067-process-DFMl8n","bytes":0}
+{"atMs":1798370553666,"name":"undeclared-cache","state":"kept","code":"idle","path":"vitest-selection","bytes":8327168,"cut":true}
+{"atMs":1798370553666,"name":"undeclared-cache","state":"kept","code":"idle","path":"import-closure-gate","bytes":6000640,"cut":true}
+{"atMs":1798370553666,"name":"undeclared-cache","state":"kept","code":"idle","path":"cargo-manifest-gate","bytes":24576,"cut":true}
+{"atMs":1798370553666,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-sUdWc5","bytes":0,"cut":true}
+{"atMs":1798370553666,"name":"undeclared-cache","state":"kept","code":"idle","path":"rp-CDgJc1","bytes":0,"cut":true}
+{"atMs":1798370553666,"name":"worktree-cache","state":"step","bytes":0,"files":0,"freeBytes":17795137536}
+{"atMs":1798370553702,"name":"local-snapshots","state":"absent","path":"local-snapshots","bytes":0,"freedBytes":0,"en":"Emergency reclaim: / has no local snapshots to thin.","de":"Notfall-Rückgewinnung: / hat keine lokalen Schnappschüsse zum Verdünnen."}
+{"atMs":1798370564315,"name":"replica-leftovers","state":"kept","path":"lost-no-manifest","bytes":0,"freedBytes":0,"cut":true}
+{"atMs":1798370564315,"name":"replica-leftovers","state":"kept","path":"lost-scan-timed-out","bytes":144172928,"freedBytes":0,"cut":true}
+{"atMs":1798370564315,"name":"replica-leftovers","state":"kept","path":"lost","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/lost older than 2 days, kept 619.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/lost entfernt, älter als 2 Tage, 619 behalten."}
+{"atMs":1798370564358,"name":"replica-leftovers","state":"kept","path":"runs","bytes":0,"freedBytes":0,"en":"Emergency reclaim: removed 0 entries (0 MiB) of .cache/f/runs older than 1 days, kept 5554.","de":"Notfall-Rückgewinnung: 0 Einträge (0 MiB) von .cache/f/runs entfernt, älter als 1 Tage, 5554 behalten."}
+{"atMs":1798370569923,"name":"repository-partitions","state":"removed","path":"rust","bytes":7463837696,"freedBytes":7463837696,"en":"Emergency reclaim: removed rust (6.95 GiB); it is rebuildable and nothing held it, so the next open births a fresh one.","de":"Notfall-Rückgewinnung: rust (6.95 GiB) entfernt; es ist neu erzeugbar und nichts hielt es, die nächste Öffnung legt ein frisches an."}
+{"atMs":1798370570475,"name":"repository-partitions","state":"kept","path":"products","bytes":2794041344,"freedBytes":0,"en":"Emergency reclaim kept products (2.6 GiB): processes  hold files inside.","de":"Notfall-Rückgewinnung behielt products (2.6 GiB): Prozesse  halten Dateien darin."}
+{"atMs":1798370570475,"name":"repository-partitions","state":"step","bytes":7463837696,"files":35264,"freeBytes":21460492288}
+{"atMs":1798370630814,"name":"census","state":"partial","bytes":88562044928,"cut":true}

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "foreign attribute precedes inherited relationship ID",
+    "prefix": "extension",
+    "namespace": "urn:worksheet-test:metadata",
+    "binding": "inherited"
+  },
+  {
+    "name": "foreign attribute precedes local relationship ID",
+    "prefix": "unknown",
+    "namespace": "urn:worksheet-test:compatibility",
+    "binding": "local"
+  }
+]

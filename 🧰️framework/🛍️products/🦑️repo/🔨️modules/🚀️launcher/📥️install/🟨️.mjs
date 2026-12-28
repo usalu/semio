@@ -271,6 +271,8 @@ async function install(destination) {
 
 if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
     try {
+        const held = JSON.parse(process.env.SEMIO_REMOTE_HELD_INSTALLERS ?? "{}").repo;
+        if (held !== undefined) throw Error(held);
         const [destination, ...extra] = process.argv.slice(2);
         if (!destination || extra.length) throw Error("Exact bootstrap destination required");
         await install(destination);

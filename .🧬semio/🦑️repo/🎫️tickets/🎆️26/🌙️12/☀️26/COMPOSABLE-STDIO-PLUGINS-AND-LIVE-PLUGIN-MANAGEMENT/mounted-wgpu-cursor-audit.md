@@ -1,0 +1,5 @@
+# WGPU cursor mount audit
+
+The kit source declares and reexports `glyph_cursor` and `fit_cursor`, but neither mounted Rust file exists. Commit `0787ec953e7b2e3d99b740f61f9e43a8c574fe84` introduced those declarations alongside affine glyph bounds. Read-only history for both exact mounted paths returns no commits. A source scan of the framework, application and test trees found no other references to their exported symbols and no authored signatures or fixtures. The existing `text_face_affine_bounds_on` computes real glyph bounds synchronously, but it does not define the missing cursor API or frame-fit camera contract.
+
+The intended public interfaces, scheduling and fit semantics cannot be recovered from the available call sites. The declarations and reexports have been removed: only incomplete declarations existed, so no implemented behavior was lost. Existing synchronous `text_face_affine_bounds_on`, `Canvas2dFraming::fit` / `fit_inset`, and 3D camera framing functions remain available. Scoped `repo limits` on the kit source passed with zero findings. The repository capacity gate delayed read-only command execution; the blocked processes were cancelled.

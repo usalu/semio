@@ -241,6 +241,7 @@ test("a worker runs a request only on a Ready machine whose replica holds the re
  const notReady=await tests({ready:async()=>({ready:false,detail:"working"})}).begin(request(),signal);
  expect(notReady).toMatchObject({kind:"refuse",reason:"not-ready"});
  expect((notReady as {message:string}).message).toContain("working");
+ expect("momentary" in notReady,"a setup that is not ready does not pass by itself").toBe(false);
  expect(await tests({cut:async()=>cut(1,1)}).begin(request(),signal),"behind is a fact about the request, not the machine").toMatchObject({kind:"refuse",reason:"replica-behind"});
  expect(await tests({digest:()=>sha("other")}).begin(request(),signal)).toMatchObject({kind:"refuse",reason:"input-differs"});
  {
@@ -384,7 +385,7 @@ test("a request that runs past its timeout leaves no verdict directory on the wo
 });
 
 test("cancelling the request stops the test process on the worker and the requester answers cancelled; the scheduler's decline reasons pass through",async()=>{
- const pidFile=join(temporary(),"pid"),sleeper=`require('fs').writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setInterval(()=>{},1000);`;
+ const pidFile=join(temporary(),"pid"),sleeper=`require('fs').writeFileSync(${JSON.stringify(pidFile+".part")},String(process.pid));require('fs').renameSync(${JSON.stringify(pidFile+".part")},${JSON.stringify(pidFile)});setInterval(()=>{},1000);`;
  const {ask,verdicts}=fixture({argv:(_,file)=>program(file,sleeper)}),controller=new AbortController();
  const pending=ask("a/slow.ts",{signal:controller.signal});
  for(let waited=0;!existsSync(pidFile)&&waited<20000;waited+=50)await new Promise(done=>setTimeout(done,50));
@@ -937,7 +938,7 @@ test("a worker promotes its sealed implementation to the live tree of its replic
  expect(asked).toHaveLength(1);
  verdict={ready:false,detail:"blocked: a.ts:1:1 broken"};
  const refused1=await make().begin(request(),signal);
- expect(refused1).toMatchObject({kind:"refuse",reason:"not-ready"});
+ expect(refused1,"not serving until promoted passes by itself").toMatchObject({kind:"refuse",reason:"not-ready",momentary:true});
  if(refused1.kind==="refuse"){
   expect(refused1.message).toContain("the promotion of the new implementation failed (blocked: a.ts:1:1 broken)");
   expect(refused1.message).toContain("ist gescheitert (blocked: a.ts:1:1 broken)");

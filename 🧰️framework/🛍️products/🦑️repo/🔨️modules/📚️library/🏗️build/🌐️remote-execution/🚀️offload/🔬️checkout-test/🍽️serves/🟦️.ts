@@ -9,11 +9,15 @@ import remoteSchema from "../../🛰️remote-operation/🧬️schema/🔣️.js
 export const CHECKOUT_SERVES_POLICY_V1=schema.definitions.Policy.const;
 const policy=CHECKOUT_SERVES_POLICY_V1,texts=schema.definitions.Texts.const;
 
-export type CheckoutServesReasonV1="sealed"|"previous"|"not-ready"|"promoting"|"promotion-failed"|"recovery";
+export type CheckoutServesReasonV1="sealed"|"previous"|"not-ready"|"promoting"|"waiting-memory"|"promotion-failed"|"recovery";
+/** 🧠️ The wait for memory of a running promotion: the milliseconds waited up to `atMs` and the line of the capacity gate or the memory guard. */
+export type CheckoutServesWaitingV1=Readonly<{atMs:number;waitedMs:number;line:string}>;
+/** 🧠️ The end of a promotion memory ended: the seconds it waited and that line. */
+export type CheckoutServesMemoryV1=Readonly<{seconds:number;line:string}>;
 /** 🔏️ The sealed implementation of a worker for its current cut (`Implementation` of the schema). */
-export type CheckoutServesImplementationV1=Readonly<{state:"sealed"}>|Readonly<{state:"promoting";sinceMs:number}>|Readonly<{state:"failed";atMs:number;detail:string;cause?:PromotionCauseV1}>;
+export type CheckoutServesImplementationV1=Readonly<{state:"sealed"}>|Readonly<{state:"promoting";sinceMs:number;memory?:CheckoutServesWaitingV1}>|Readonly<{state:"failed";atMs:number;detail:string;cause?:PromotionCauseV1;memory?:CheckoutServesMemoryV1}>;
 /** 🌳️ The last complete state of the sealed implementation and whether it serves the new cut (`Previous` of the schema). */
-export type CheckoutServesPreviousV1=Readonly<{state:string;serves:boolean}>|null;
+export type CheckoutServesPreviousV1=Readonly<{state:string;serves:boolean;sinceMs?:number;failure?:Readonly<{detail:string;cause?:PromotionCauseV1}>}>|null;
 /** 🚦️ The readiness facts the verdict is judged with, `null` when the caller judges readiness itself (`Readiness` of the schema). */
 export type CheckoutServesReadinessV1=Readonly<{ready:boolean;detail:string}>|null;
 /** 🧰️ The job asked for: the catalogue operation and its remote capability (`null` for a checkout test file), `null` for the worker as a whole (`Job` of the schema). */
@@ -33,7 +37,7 @@ const sentence=(language:"en"|"de",reason:CheckoutServesReasonV1,values:Readonly
 
 const verdict=(serves:boolean,reason:CheckoutServesReasonV1,detail:string,values:Readonly<Record<string,string>>={},german:Readonly<Record<string,string>>={}):CheckoutServesVerdictV1=>{const all={detail,...values};return Object.freeze({serves,reason,detail,en:sentence("en",reason,all),de:sentence("de",reason,{...all,...german})});};
 
-/** ⚖️ The verdict: a setup that is not ready serves nothing; a sealed implementation serves; else the last complete state serves when its own sources are unaffected (and says so, with the failure it serves despite); else the worker serves nothing until promoted, while promoting (with the seconds since it began) or after a failed promotion (with the bounded cause). A worker that does not serve still serves a recovery job (`recovery`, with the reason it otherwise does not serve). Pure. */
+/** ⚖️ The verdict: a setup that is not ready serves nothing; a sealed implementation serves; else the last good state serves when the port offers one for the job (and says so, with how long the worker is behind and the failure it serves despite); else the worker serves nothing until promoted, while promoting (with the seconds since it began), while or after waiting for memory (with the seconds waited and the line of the gate or guard) or after a failed promotion (with the bounded cause). A worker that does not serve still serves a recovery job (`recovery`, with the reason it otherwise does not serve). Pure. */
 export function checkoutServesV1(input:CheckoutServesInputV1):CheckoutServesVerdictV1{
  const base=judgeV1(input);
  return !base.serves&&input.job!==null&&checkoutServesRecoveryV1(input.job.capability)?verdict(true,"recovery",base.reason,{operation:input.job.operation}):base;
@@ -44,11 +48,17 @@ function judgeV1(input:CheckoutServesInputV1):CheckoutServesVerdictV1{
  const {implementation,previous,readiness}=input;
  if(readiness!==null&&!readiness.ready)return verdict(false,"not-ready",bounded(readiness.detail));
  if(implementation.state==="sealed")return verdict(true,"sealed","");
- const said=(language:"en"|"de"):string=>implementation.state!=="failed"?"":implementation.cause===undefined?bounded(implementation.detail):[...promotionCauseTextV1(language,implementation.cause)].slice(0,policy.maximumDetailCharacters).join("");
- if(previous!==null&&previous.serves)return verdict(true,"previous",previous.state,{state:previous.state.slice(0,12),cause:said("en")},{cause:said("de")});
+ const failure=implementation.state==="failed"?implementation:previous?.failure,said=(language:"en"|"de"):string=>failure===undefined?"":failure.cause===undefined?bounded(failure.detail):[...promotionCauseTextV1(language,failure.cause)].slice(0,policy.maximumDetailCharacters).join("");
+ if(previous!==null&&previous.serves)return verdict(true,"previous",previous.state,{state:previous.state.slice(0,12),seconds:String(Math.max(0,Math.floor((input.nowMs-(previous.sinceMs??input.nowMs))/1000))),cause:said("en")},{cause:said("de")});
+ const waited=implementation.memory===undefined?undefined:"seconds" in implementation.memory?implementation.memory:{seconds:Math.max(0,Math.floor((implementation.memory.waitedMs+input.nowMs-implementation.memory.atMs)/1000)),line:implementation.memory.line};
+ if(waited!==undefined)return verdict(false,"waiting-memory",bounded(waited.line),{seconds:String(waited.seconds)});
  if(implementation.state==="promoting"){const seconds=String(Math.max(0,Math.floor((input.nowMs-implementation.sinceMs)/1000)));return verdict(false,"promoting",seconds,{seconds});}
  return verdict(false,"promotion-failed",said("en"),{},{detail:said("de")});
 }
+
+/** 🚷️ What a worker does with a job that none of its held states may run: it runs it once its implementation is proven, else it refuses at once when another worker serves a proven implementation (and promotes meanwhile), else it waits for its own promotion; a job pinned to this worker always waits. Pure.
+ * @see ../../../🛰️sidecar/🚦️ready/🍽️serving/🛟️last-good/🔣️.json */
+export const checkoutBehindActionV1=(input:Readonly<{proven:boolean;pinned:boolean;others:boolean}>):"run"|"refuse"|"wait"=>input.proven?"run":input.others&&!input.pinned?"refuse":"wait";
 
 /** 🗣️ The verdict as one bilingual line, `<en> / <de>`, the form a refusal message carries. */
 export const checkoutServesBothV1=(verdict:CheckoutServesVerdictV1):string=>`${verdict.en} / ${verdict.de}`;

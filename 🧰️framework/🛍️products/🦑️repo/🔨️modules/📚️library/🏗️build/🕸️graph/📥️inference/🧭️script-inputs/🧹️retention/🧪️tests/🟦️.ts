@@ -1,11 +1,13 @@
 /** 🧹️ The closure store keeps what its newest generation names, not every generation. */
 import{expect,test}from"bun:test";
-import{mkdtempSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync,mkdirSync}from"node:fs";
+import{spawnSync}from"node:child_process";
+import{fileURLToPath}from"node:url";
+import{mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync,mkdirSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{INFERENCE_LIMITS_V1}from"../../../🧬️schema/🟨️.mjs";
 import{createClosureStoreV1}from"../../💾️entries/🟨️.mjs";
-import{collectClosureStoreV1,planClosureRetentionV1}from"../🟨️.mjs";
+import{CLOSURE_CONTENT_RETENTION_V1,collectClosureStoreV1,planClosureContentRetentionV1,planClosureRetentionV1,pruneClosureContentV1}from"../🟨️.mjs";
 
 const GRACE=1000,tmp=()=>mkdtempSync(join(realpathSync(tmpdir()),"closure-retention-"));
 const recipe=(slot:number)=>({fn:"target-sources",projectRoot:"p"+slot,target:{options:{command:"c"+slot,cwd:"."}}});
@@ -89,4 +91,23 @@ test("a write that meets a full image prunes what is superseded or unreferenced 
  const directory=tmp(),source="a".repeat(64),neutral="b".repeat(64),key="c".repeat(64);
  try{const store=createClosureStoreV1({directory});await store.remember(source,key);await store.rememberNeutral(neutral,key);expect(await store.travelled(source)).toBe(key);expect((await store.travelledNeutral(neutral))?.key).toBe(key);}
  finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("the content records keep the newest within age, count and bytes, alike in JavaScript and the Python oracle",()=>{
+ const here=(name:string)=>fileURLToPath(new URL("./🧫️content/"+name,import.meta.url)),cases=JSON.parse(readFileSync(here("cases.json"),"utf8")) as (Parameters<typeof planClosureContentRetentionV1>[0]&{name:string;expected:string[]})[];
+ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0);
+ if(python)expect(JSON.parse(spawnSync(python,["-I","-X","utf8",here("🐍️.py"),here("cases.json")],{encoding:"utf8"}).stdout)).toEqual(cases.map(row=>row.expected));
+ for(const row of cases)expect(planClosureContentRetentionV1(row),row.name).toEqual(row.expected);
+});
+
+test("a content folder is pruned at most once per interval",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"closure-content-")),now=Date.now(),limits={...CLOSURE_CONTENT_RETENTION_V1,maximumRecords:1},put=(name:string,age:number)=>{const file=join(directory,name);writeFileSync(file,"{}");utimesSync(file,new Date(now-age),new Date(now-age));};
+ try{
+  put("a.json",3000);put("b.json",2000);
+  expect(pruneClosureContentV1(directory,now,limits)).toBe(1);
+  put("c.json",1000);
+  expect(pruneClosureContentV1(directory,now+limits.intervalMilliseconds-1,limits)).toBe(0);
+  expect(pruneClosureContentV1(directory,now+limits.intervalMilliseconds,limits)).toBe(1);
+  expect(readdirSync(directory).filter(name=>name.endsWith(".json"))).toEqual(["c.json"]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

@@ -49,7 +49,8 @@
       "ports": {
         "react": 6251,
         "wgpu": 6351
-      }
+      },
+      "devContribution": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🧬️schema/🔣️.json"
     }
   ],
   "mutationDescriptors": [

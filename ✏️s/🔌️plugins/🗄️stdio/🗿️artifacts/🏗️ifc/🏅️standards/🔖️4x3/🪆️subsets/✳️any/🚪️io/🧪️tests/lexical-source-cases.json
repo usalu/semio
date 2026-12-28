@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "source": "#123;",
+      "kind": "R",
+      "start": 0,
+      "end": 4,
+      "length": 0,
+      "id": 123
+    },
+    {
+      "source": " \r\n/*a*\r\n/\\N\\#12;",
+      "kind": "R",
+      "start": 13,
+      "end": 16,
+      "length": 0,
+      "id": 12
+    },
+    {
+      "source": "'é''x'",
+      "kind": "S",
+      "start": 0,
+      "end": 7,
+      "length": 4,
+      "id": 0
+    },
+    {
+      "source": "12\n34.5E+2;",
+      "kind": "N",
+      "start": 0,
+      "end": 10,
+      "length": 9,
+      "id": 0
+    }
+  ]
+}

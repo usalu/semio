@@ -1,7 +1,30 @@
 //! 🧪 SpreadsheetML text literal and shared reference laws.
-use semio_s_artifact_stdio_xlsx_base_vocabulary::{SML_NS, decode_cell_text, encode_cell_text, shift_shared_string_references};
+use semio_s_artifact_stdio_xlsx_base_vocabulary::{CellTextDecoder, SML_NS, decode_cell_text, encode_cell_text, shift_shared_string_references};
 use semio_s_artifact_stdio_xlsx_base_vocabulary::formula::content::FormulaContentCursor;
 use semio_s_artifact_stdio_xml::schema::{diff::{XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff}, snapshot::{XmlAttr, XmlNode}};
+
+#[test]
+fn streaming_cell_text_matches_neutral_fixture_at_every_fragment_boundary() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("escaped-text.json")).unwrap();
+    for row in rows {
+        let input = row["input"].as_str().unwrap();
+        let expected = row["output"].as_str().unwrap();
+        assert_eq!(decode_cell_text(input), expected, "{input:?}");
+        let chars: Vec<char> = input.chars().collect();
+        for split in 0..=chars.len() {
+            let mut decoder = CellTextDecoder::default();
+            let mut output = String::new();
+            for part in [&chars[..split], &chars[split..]] {
+                for &ch in part {
+                    while let Some(out) = decoder.pop(false) { output.push(out); }
+                    decoder.push(ch);
+                }
+            }
+            while let Some(out) = decoder.pop(true) { output.push(out); }
+            assert_eq!(output, expected, "{input:?} at {split}");
+        }
+    }
+}
 
 #[test]
 fn a_generated_escape_does_not_complete_an_unterminated_literal_token() {

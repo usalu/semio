@@ -1,0 +1,183 @@
+{
+ "withdrawn": "2026-12-24, coordinator: written against `samples` pictures and the import code picture-bytes and paged-imports replaced; what is still wanted is in 🖼️pictures-after-release.md. Kept for reference.",
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "publication-path",
+  "dead-code"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "M.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n",
+   "replace": "#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;\n#[cfg(test)]\n#[path = \"🧪️tests/🔬️asset-replay/🦀️.rs\"]\nmod asset_replay_tests;\n"
+  },
+  {
+   "id": "R-a",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "        if self.asset_id.is_empty() || self.asset_id.len()>4096 || base.assets.get(&self.asset_id).is_some() || self.asset.width==0 || self.asset.height==0 || (self.asset.width as usize).checked_mul(self.asset.height as usize)!=Some(self.asset.samples.len()) {return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Invalid or occupied image asset identity or sample dimensions\",[self.asset_id.to_string_owner()]);}\n",
+   "replace": "        if self.asset_id.is_empty() || self.asset_id.len()>4096 || self.asset.width==0 || self.asset.height==0 || (self.asset.width as usize).checked_mul(self.asset.height as usize)!=Some(self.asset.samples.len()) {return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Invalid image asset identity or sample dimensions\",[self.asset_id.to_string_owner()]);}\n        match base.assets.get(&self.asset_id) {\n            Some(held) if *held==self.asset => return protocol::MutationOutcome::empty(),\n            Some(_) => return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Image asset identity already names another picture\",[self.asset_id.to_string_owner()]),\n            None => {}\n        }\n"
+  },
+  {
+   "id": "R-b.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🦀️.rs",
+   "find": "impl<Op> protocol::MutationKind<DrawingSnapshot, Op> for RemoveImageAsset",
+   "replace": "/// 🔎️ Whether the asset is there and no layer shows it.\nfn unused(base:&DrawingSnapshot,asset:&semio_framework_value::paged::PagedUtf8<{usize::MAX}>)->bool {\n    base.assets.get(asset).is_some() && !semio_s_artifact_draw_drawing_model::flatten_drawing_layers(&base.layers).iter().any(|layer|semio_s_artifact_draw_drawing_model::layer_assets(layer).any(|key|*key==*asset))\n}\nimpl<Op> protocol::MutationKind<DrawingSnapshot, Op> for RemoveImageAsset"
+  },
+  {
+   "id": "R-b.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🦀️.rs",
+   "find": "        if base.assets.get(&self.asset_id).is_none() {return protocol::MutationOutcome::fatal(\"mutation.missing-target\",\"Image asset no longer exists\",[self.asset_id.to_string_owner()]);}\n        if semio_s_artifact_draw_drawing_model::flatten_drawing_layers(&base.layers).iter().any(|layer|semio_s_artifact_draw_drawing_model::layer_assets(layer).any(|key|*key==self.asset_id)) {return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Image asset is still used by a layer\",[self.asset_id.to_string_owner()]);}\n",
+   "replace": "        if !unused(base,&self.asset_id) {return protocol::MutationOutcome::empty();}\n"
+  },
+  {
+   "id": "R-b.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🦀️.rs",
+   "find": "    fn inverse(&self,base:&DrawingSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError> {Ok(base.assets.get(&self.asset_id).map(|asset|import_image_asset(self.asset_id.to_string_owner(),asset.clone())).into_iter().collect())}\n",
+   "replace": "    fn inverse(&self,base:&DrawingSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError> {Ok(base.assets.get(&self.asset_id).filter(|_|unused(base,&self.asset_id)).map(|asset|import_image_asset(self.asset_id.to_string_owner(),asset.clone())).into_iter().collect())}\n"
+  },
+  {
+   "id": "R-c.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/➕️create-layer/🔺️diff/🦀️.rs",
+   "find": "pub fn diff(payload: &super::mutation::CreateLayer",
+   "replace": "/// 🖼️ Whether the drawing holds every picture the new layer and its children show.\nfn pictured(base: &DrawingSnapshot, node: &DrawingLayerNode) -> bool {\n    semio_s_artifact_draw_drawing_model::layer_assets(node).all(|key| base.assets.get(key).is_some())\n        && match node { DrawingLayerNode::Group(group) => (0..group.children.len()).filter_map(|at| group.children.get(at)).all(|child| pictured(base, child)), _ => true }\n}\n\npub fn diff(payload: &super::mutation::CreateLayer"
+  },
+  {
+   "id": "R-c.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/➕️create-layer/🔺️diff/🦀️.rs",
+   "find": "    let index = payload.index.unwrap_or_else(|| append_index(base, payload.parent_id.as_ref()));\n",
+   "replace": "    if !pictured(base, &payload.layer) {\n        return protocol::MutationOutcome::error(\"mutation.target-missing\", format!(\"The picture of layer \\\"{}\\\" is not in the drawing.\", new_id), [new_id.to_string()]);\n    }\n    let index = payload.index.unwrap_or_else(|| append_index(base, payload.parent_id.as_ref()));\n"
+  },
+  {
+   "id": "R-d",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧬️schema/🧬️mutations/🖼️update-image/🔺️diff/🦀️.rs",
+   "find": "    if ![payload.width,payload.height].iter().all(|value|value.is_finite()&&*value>0.0)||payload.crop.is_some_and(|crop|!crop.valid()) {return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Image dimensions and crop must be finite and positive\",[payload.layer_id.to_string_owner()]);}\n",
+   "replace": "    if ![payload.width,payload.height].iter().all(|value|value.is_finite()&&*value>0.0)||payload.crop.is_some_and(|crop|!crop.valid()) {return protocol::MutationOutcome::fatal(\"mutation.invariant\",\"Image dimensions and crop must be finite and positive\",[payload.layer_id.to_string_owner()]);}\n    if base.assets.get(&payload.image_key).is_none() {return protocol::MutationOutcome::error(\"mutation.target-missing\",\"The new picture is not in the drawing\",[payload.layer_id.to_string_owner()]);}\n"
+  },
+  {
+   "id": "R-e.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🟦️.ts",
+   "find": "  if(!assetId||new TextEncoder().encode(assetId).length>4096||Object.hasOwn(snapshot.assets,assetId)||!Number.isInteger(asset.width)||!Number.isInteger(asset.height)||asset.width<=0||asset.height<=0||asset.width*asset.height!==asset.samples.length||asset.samples.some(sample=>sample.length!==4||sample.some(value=>!Number.isInteger(value)||value<0||value>255)))throw new Error(\"Invalid or occupied drawing image asset / Ungültige oder belegte Bildressource\");\n",
+   "replace": "  if(!assetId||new TextEncoder().encode(assetId).length>4096||!Number.isInteger(asset.width)||!Number.isInteger(asset.height)||asset.width<=0||asset.height<=0||asset.width*asset.height!==asset.samples.length||asset.samples.some(sample=>sample.length!==4||sample.some(value=>!Number.isInteger(value)||value<0||value>255)))throw new Error(\"Invalid drawing image asset / Ungültige Bildressource\");\n  if(Object.hasOwn(snapshot.assets,assetId)){const held=snapshot.assets[assetId]!;if(held.width===asset.width&&held.height===asset.height&&held.samples.every((sample,at)=>sample.every((value,channel)=>value===asset.samples[at]![channel])))return {entries:{}};throw new Error(\"Image asset identity already names another picture / Bildkennung bezeichnet bereits ein anderes Bild\");}\n"
+  },
+  {
+   "id": "R-e.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts",
+   "find": "/** 🗑️ Removal rejects live image and trace references and restores the exact prior asset. */\n",
+   "replace": "/** 🗑️ Removes an asset only if no image or trace layer shows it, and restores exactly what it removed. */\n"
+  },
+  {
+   "id": "R-e.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts",
+   "find": "export function removeImageAssetDiff(snapshot:AssetDocument,mutation:RemoveImageAsset):{entries:Record<string,null>} {\n  if(!Object.hasOwn(snapshot.assets,mutation.assetId))throw new Error(\"Image asset no longer exists / Bildressource existiert nicht mehr\");\n  const pending=[...snapshot.layers];while(pending.length){const layer=pending.pop()!;if((layer.kind===\"image\"&&layer.imageKey===mutation.assetId)||(layer.kind===\"trace\"&&layer.sourceKey===mutation.assetId))throw new Error(\"Image asset remains referenced / Bildressource wird noch verwendet\");if(layer.kind===\"group\")pending.push(...layer.children);}\n  return {entries:{[mutation.assetId]:null}};\n}\nexport function removeImageAssetInverse(snapshot:AssetDocument,mutation:RemoveImageAsset):ImportImageAsset {\n  removeImageAssetDiff(snapshot,mutation);return {assetId:mutation.assetId,asset:structuredClone(snapshot.assets[mutation.assetId]!)};\n}\n",
+   "replace": "export function removeImageAssetDiff(snapshot:AssetDocument,mutation:RemoveImageAsset):{entries:Record<string,null>} {\n  if(!Object.hasOwn(snapshot.assets,mutation.assetId))return {entries:{}};\n  const pending=[...snapshot.layers];while(pending.length){const layer=pending.pop()!;if((layer.kind===\"image\"&&layer.imageKey===mutation.assetId)||(layer.kind===\"trace\"&&layer.sourceKey===mutation.assetId))return {entries:{}};if(layer.kind===\"group\")pending.push(...layer.children);}\n  return {entries:{[mutation.assetId]:null}};\n}\nexport function removeImageAssetInverse(snapshot:AssetDocument,mutation:RemoveImageAsset):ImportImageAsset|undefined {\n  return Object.hasOwn(removeImageAssetDiff(snapshot,mutation).entries,mutation.assetId)?{assetId:mutation.assetId,asset:structuredClone(snapshot.assets[mutation.assetId]!)}:undefined;\n}\n"
+  },
+  {
+   "id": "R-e.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "importImageAssetDiff(before,inverse))).toEqual(actual);",
+   "replace": "importImageAssetDiff(before,inverse!))).toEqual(actual);"
+  },
+  {
+   "id": "R-e.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(()=>importImageAssetDiff(actual,{assetId:\"bitmap\",asset})).toThrow();",
+   "replace": "expect(importImageAssetDiff(actual,{assetId:\"bitmap\",asset}).entries).toEqual({});"
+  },
+  {
+   "id": "R-f.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "   DrawingMutation::ImportImageAsset(ImportImageAsset{asset_id,asset}) if current.assets.get(asset_id)==Some(asset)=>{}\n",
+   "replace": ""
+  },
+  {
+   "id": "R-f.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset;\n",
+   "replace": ""
+  },
+  {
+   "id": "R-f.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "an asset that is there with the same content is left out for this round, ",
+   "replace": ""
+  },
+  {
+   "id": "R-f.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🧫️fixtures/🔣️.json",
+   "find": "  { \"id\": \"asset-same\", \"current\": { \"groups\": [[\"g\", 2]], \"assets\": { \"a\": 1 } }, \"steps\": [\"skip\", \"keep\"] },\n",
+   "replace": "  { \"id\": \"asset-same\", \"current\": { \"groups\": [[\"g\", 2]], \"assets\": { \"a\": 1 } }, \"steps\": [\"keep\", \"keep\"] },\n"
+  },
+  {
+   "id": "R-f.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🧫️fixtures/🔣️.json",
+   "find": "  { \"id\": \"asset-same-then-deleted\", \"rounds\": [ { \"current\": { \"groups\": [[\"g\", 2]], \"assets\": { \"a\": 1 } }, \"steps\": [\"skip\", \"keep\"] }, { \"current\": { \"groups\": [[\"g\", 2]], \"assets\": {} }, \"steps\": [\"keep\", \"keep\"] } ] }\n",
+   "replace": "  { \"id\": \"asset-same-then-deleted\", \"rounds\": [ { \"current\": { \"groups\": [[\"g\", 2]], \"assets\": { \"a\": 1 } }, \"steps\": [\"keep\", \"keep\"] }, { \"current\": { \"groups\": [[\"g\", 2]], \"assets\": {} }, \"steps\": [\"keep\", \"keep\"] } ] }\n"
+  },
+  {
+   "id": "R-f.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🦀️.rs",
+   "find": "Assets are named by their content, so [`super::rebase_import`]\n//! already leaves out one the drawing holds.",
+   "replace": "Assets are named by their content and every emission carries the\n//! pictures it shows; adding one the drawing holds changes nothing.",
+   "note": "docstring"
+  },
+  {
+   "id": "R-f.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "   assert!(document.assets.get(&import.asset_id).is_none(),\"an asset is added once\");\n   document.assets.cold_insert(import.asset_id.clone(),import.asset.clone());\n",
+   "replace": "   match document.assets.get(&import.asset_id){Some(held)=>assert_eq!(held,&import.asset),None=>{document.assets.cold_insert(import.asset_id.clone(),import.asset.clone());}}\n"
+  },
+  {
+   "id": "R-f.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": " let held=(0..snapshot.assets.len()).filter_map(|at|snapshot.assets.entry_at(at)).any(|(key,_)|key.eq_str(&asset));\n",
+   "replace": ""
+  },
+  {
+   "id": "R-f.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "  emit.artifact_mutations=(!held).then(||pixels.take()).flatten().map(",
+   "replace": "  emit.artifact_mutations=pixels.take().map("
+  },
+  {
+   "id": "R-f.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🦀️.rs",
+   "find": "place::place(&destination,(!held).then(||pixels.take()).flatten(),",
+   "replace": "place::place(&destination,pixels.take(),"
+  },
+  {
+   "id": "R-f.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "    let assets = (0..snapshot.assets.len()).filter_map(|at| snapshot.assets.entry_at(at)).map(|(key, _)| key.to_string_owner()).collect();\n    let budget = Budget { assets, ..Default::default() };\n",
+   "replace": "    let budget = Budget::default();\n"
+  },
+  {
+   "id": "R-f.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "/// ⚖️ What the files of one gesture have used, where the last one ended and which assets the drawing will hold; a file that\n/// fails gives its share back.",
+   "replace": "/// ⚖️ What the files of one gesture have used, where the last one ended and which assets this edit already carries; a file\n/// that fails gives its share back.",
+   "note": "docstring"
+  },
+  {
+   "id": "R-f.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "    let mut held = Budget { assets: asset_keys(&first).into_iter().collect(), ..Default::default() };\n    assert!(asset_keys(&run(&mut image_file(0), &bytes, &mut held).unwrap().0).is_empty(), \"the drawing holds it already\");\n",
+   "replace": ""
+  },
+  {
+   "id": "R-f.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧱️place/🦀️.rs",
+   "find": "`None` when the drawing or this import already holds it.",
+   "replace": "`None` when this import already carries it.",
+   "note": "docstring"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "One batch with publication-path (depends on step A, rebase-step-a.json) and dead-code.",
+  "Existing create-layer and update-image fixtures with image layers but no asset were not searched test by test.",
+  "After applying: 🔬️asset-replay (Rust and TypeScript), clipboard TypeScript test, rebase and images tests."
+ ]
+}

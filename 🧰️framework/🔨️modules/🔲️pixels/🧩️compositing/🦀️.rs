@@ -84,7 +84,7 @@ pub fn inverse(m:CompositeAffine)->Result<CompositeAffine,PixelEditError> {
     Ok(out)
 }
 fn index_at(m:&CompositeAffine,x:f64,y:f64,width:u32,height:u32)->Option<usize> {
-    let px=(m[0]*x+m[2]*y+m[4]).floor();let py=(m[1]*x+m[3]*y+m[5]).floor();
+    let [px,py]=layers::pixel_at([m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]);
     (px>=0.0&&px<f64::from(width)&&py>=0.0&&py<f64::from(height)).then(||py as usize*width as usize+px as usize)
 }
 fn coverage(mask:&Option<Mask>,x:f64,y:f64)->f64 {

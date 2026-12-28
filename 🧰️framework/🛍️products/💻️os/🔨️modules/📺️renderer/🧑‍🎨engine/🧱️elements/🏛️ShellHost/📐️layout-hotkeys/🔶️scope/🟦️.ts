@@ -1,9 +1,10 @@
 /** 🔶️ The scope phase of useDirectoryLaneAndLayout. */
 import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { programPresenceToolV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { latestWins } from "@semio-tech/framework";
 import { type BackboneWorkerRequest, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
-import { collectLocalPresenceWindowViewsV1, collectLocalActiveToolV1, localPresenceTypingFieldsV1, subscribeLocalPresenceWindowViewsV1 } from "../../../👕️canvas-presence/🟦️.ts";
+import { collectLocalPresenceWindowViewsV1, localPresenceTypingFieldsV1, subscribeLocalPresenceWindowViewsV1 } from "../../../👕️canvas-presence/🟦️.ts";
 import { applyUiThemeToRoot, clearUiThemeFromRoot, setActiveUiTheme, useActionHotkey, useElementsSurfaceChrome, usePanelChromeHotkeys } from "@semio-tech/ui-react";
 import { PRESENCE_HEARTBEAT_INTERVAL_MS, presenceLiveViewBeatDelayMsV1, presenceEphemeralSnapshotWithinBoundV1, presenceClientIdentity, presenceEphemeralPeerFieldsV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/👥️presence-identity/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
@@ -18,7 +19,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
     uiKeybindingOverrides, hostAppId, appLabelsOverlay,
     extraWindowCounterRef, extraWindowInstancesRef, sessionRef, uiDevice, uiTheme, uiDriver,
     backboneWorkerRef, shellActorIdRef, identity, identityRef, uiLocaleRef, dispatchDirectoryEventsRef,
-    showTransientNoticeRef, presenceConnectedAtMsRef, presenceBeatTriggersRef, openDocumentSessionsRef,
+    showTransientNoticeRef, presenceConnectedAtMsRef, presenceBeatTriggersRef, openDocumentSessionsRef, toolRegisters, spawnedAppsRef,
     spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, loadedPluginsRef, reportRefreshFault,
     canGoBack, canGoForward, canGoUp, goBack, goForward, goUp, focusedSpawnedId, refreshUi,
     switchToPluginApp, switchSpawnedRole, noteShellCommand, onActionRef
@@ -81,6 +82,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
           if (!worker || !entry) return;
           const snapshot = await presenceEphemeralSnapshotWithinBoundV1(entry.plugin, entry.session.instanceId);
           if (openDocumentSessionsRef.current.get(runtimeKey)?.clientInstanceId !== entry.clientInstanceId) return;
+          const activeTool = programPresenceToolV1(entry.session, spawnedAppsRef.current, toolRegisters);
           const request: BackboneWorkerRequest = {
             kind: "send",
             documentId: entry.documentId,
@@ -94,9 +96,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
                 presencePack: snapshot?.presence,
                 connectedAtMs: presenceConnectedAtMsRef.current,
                 ...presenceEphemeralPeerFieldsV1(snapshot),
-                ...((snapshot?.activeTool ?? collectLocalActiveToolV1(runtimeKey))
-                  ? { activeTool: snapshot?.activeTool ?? collectLocalActiveToolV1(runtimeKey) }
-                  : {}),
+                ...(activeTool ? { activeTool } : {}),
                 views: collectLocalPresenceWindowViewsV1(runtimeKey),
                 ...localPresenceTypingFieldsV1(runtimeKey),
               },
@@ -119,22 +119,25 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
         void beatOneDocument(runtimeKey).catch((error) => console.error("[os-shell] presence heartbeat failed for document", runtimeKey, error));
       }
     };
-    const unsubscribeLiveViews = subscribeLocalPresenceWindowViewsV1(() => {
+    const scheduleBeat = () => {
       if (liveViewBeat !== null) return;
       liveViewBeat = setTimeout(() => {
         liveViewBeat = null;
         beat();
       }, presenceLiveViewBeatDelayMsV1(lastBeatAtMs, Date.now()));
-    });
+    };
+    const unsubscribeLiveViews = subscribeLocalPresenceWindowViewsV1(scheduleBeat);
+    const unsubscribeTools = toolRegisters.subscribe(scheduleBeat);
     beat();
     const timer = window.setInterval(beat, PRESENCE_HEARTBEAT_INTERVAL_MS);
     return () => {
       unsubscribeLiveViews();
+      unsubscribeTools();
       if (liveViewBeat !== null) clearTimeout(liveViewBeat);
       window.clearInterval(timer);
       presenceBeatTriggersRef.current.clear();
     };
-  }, [ephemeral, identity]);
+  }, [ephemeral, identity, toolRegisters, spawnedAppsRef]);
 
   usePanelChromeHotkeys({
     onToggle: (anchor) => {

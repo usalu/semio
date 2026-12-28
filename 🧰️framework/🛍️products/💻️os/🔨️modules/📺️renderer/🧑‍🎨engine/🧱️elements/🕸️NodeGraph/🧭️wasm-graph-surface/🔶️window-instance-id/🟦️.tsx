@@ -69,7 +69,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     setOverlaySize((prev) => (prev.w === rect.width && prev.h === rect.height ? prev : { w: rect.width, h: rect.height }));
     try {
       container.setAttribute("data-viewport-camera-json", JSON.stringify(session.viewport()));
-      container.setAttribute("data-session-selection-json", session.selectedNodeIdsJson());
+      container.setAttribute("data-session-selection-json", JSON.stringify(session.selectedNodeIds()));
     } catch {}
   }, []);
 
@@ -157,7 +157,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
       selectionPreviewPointsJson: () => "[]",
       selectionPreviewCrossing: () => false,
       selectionPreviewMethod: () => "rectangle",
-      selectedNodeIdsJson: () => "[]",
+      selectedNodeIds: () => [],
       hoveredNodeId: () => null,
       hoveredChannelJson: () => '{"channel":null,"refusal":null}',
       syncInteraction: () => {},
@@ -175,7 +175,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     const session = sessionRef.current;
     if (!session) return;
     try {
-      const nodeIds = JSON.parse(session.selectedNodeIdsJson()) as string[];
+      const nodeIds = session.selectedNodeIds();
       selectionReplies.published(nodeIds);
       clearTimeout(replyTimerRef.current);
       if (selectionReplies.waits()) replyTimerRef.current = setTimeout(() => {

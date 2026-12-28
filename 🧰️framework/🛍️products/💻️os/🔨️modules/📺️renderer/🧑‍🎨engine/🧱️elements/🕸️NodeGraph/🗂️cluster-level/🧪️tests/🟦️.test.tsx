@@ -9,7 +9,7 @@ import { ClusterPathBar, useClusterLevels, type ClusterLevels } from "../🧭️
 
 const viewport = { x: 5, y: 5, zoom: 2 };
 const scene = { nodes: [], edges: [], editable: true, viewport, hostSnapshotJson: JSON.stringify(fixture.hostSnapshot) };
-const labels = { path: "Cluster path", root: "Document", readOnly: "Read only", addInput: "Add input", addOutput: "Add output", item: "Item", previousItem: "Previous item", nextItem: "Next item", round: "Round", previousRound: "Previous round", nextRound: "Next round", loading: "Loading values", cancel: "Cancel" };
+const labels = { path: "Cluster path", root: "Document", readOnly: "Read only", addInput: "Add input", addOutput: "Add output", item: "Item", previousItem: "Previous item", nextItem: "Next item", round: "Round", previousRound: "Previous round", nextRound: "Next round", loading: "Loading values", cancel: "Cancel", ports: "Ports", inputs: "Inputs", outputs: "Outputs", portName: "Name", list: "List", moveUp: "Up", moveDown: "Down", remove: "Remove" };
 
 afterEach(cleanup);
 
@@ -57,5 +57,29 @@ describe("cluster levels of a surface", () => {
     expect(sent.at(-1)).toEqual({ controllerId: "", action: "flowEvalCancel", args: { surfaceId: "" } });
     React.act(() => levels.showPick({ item: 0, round: 0, count: 4 }));
     expect(sent.at(-1)!.args).toEqual({ surfaceId: "", view: { path: ["cluster_1"], picks: [{ item: 0, round: 0 }], count: 4 } });
+  });
+});
+
+describe("cluster port controls", () => {
+  it.each(fixture.portKeys)("handles $key composing=$composing", ({ key, composing, changes }) => {
+    const sent: unknown[] = [];
+    const levels = {
+      crumbs: [{ id: "c", name: "Scale" }], show: () => {}, pick: { item: 0, round: 0 }, page: null, showPick: () => {}, cancel: () => {},
+      ports: { inputs: ["a", "b"].map((id) => ({ id, name: id, list: false })), outputs: [] }, changePort: (change: unknown) => sent.push(change),
+    };
+    const view = render(<ClusterPathBar levels={levels} editable labels={labels} />);
+    const trigger = view.getByRole("button", { name: labels.ports });
+    fireEvent.click(trigger);
+    const field = view.getByRole("textbox", { name: "Name: a" });
+    fireEvent.change(field, { target: { value: "Sum" } });
+    fireEvent.keyDown(field, { key, altKey: key === "ArrowDown", isComposing: composing });
+    if (key === "Enter" && !composing) {
+      view.rerender(<ClusterPathBar levels={levels} editable labels={labels} />);
+      fireEvent.blur(field);
+    }
+    expect(sent).toEqual(changes);
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
   });
 });

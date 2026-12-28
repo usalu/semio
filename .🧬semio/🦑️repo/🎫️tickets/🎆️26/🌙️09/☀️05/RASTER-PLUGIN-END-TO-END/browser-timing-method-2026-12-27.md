@@ -1,0 +1,13 @@
+# Browser acceptance timing method, 2026-12-27
+
+After a packed candidate exists, run the full `site/raster-release-browser.ts` acceptance against that same candidate through `repo tools exec bun -- <script> <packed-site>`. Preserve the complete repo run receipt and candidate identity, date, machine, browser version, viewport, operating system, and concurrent load with each comparison. The script starts Chromium headlessly at 1600 × 1050 and creates clean browser storage for each page scenario. Compare successful runs with the same code, candidate, host, browser and conditions; report individual runs rather than treating one run as a distribution.
+
+The existing log already gives these elapsed wall-clock measurements in milliseconds:
+
+- `Passed Enter drawing and history in … ms` and its Space equivalent include fresh context creation, startup, 128 × 128 PNG import, keyboard and pointer brush marks, several PNG exports and exact undo/redo checks, fault checks and context close. These are end-to-end acceptance times, not isolated brush latency or boot time.
+- `Passed Flatten Image. Import, save, and first export … ms. Edit, save, and export … ms. Reopen and export … ms.` gives three intervals inside the large-image scenario. Merge Down logs the same intervals with JPEG rather than PNG for the 4000 × 3000 image; both add a 700 × 700 PNG layer. These intervals include setup/settling and pixel verification at their respective boundaries. Compare each command and interval separately.
+- `Passed Flatten Image in … ms` and `Passed Merge Down in … ms` also include fresh-page startup and teardown. Other scenarios likewise report their complete elapsed time. The archive and download gates own their contexts.
+
+The full scenario time starts before context creation, while the large-image import interval starts after the empty example and initial save check. The edit interval ends after export decoding and equality checks; the reopen interval ends after reload, readiness, layer identity, export decoding and equality checks. Timings use the Node process monotonic clock and round to whole milliseconds. Missing `Passed` lines mean no successful timing for that scenario, not zero; retain failures and avoid performance comparisons across different workload or acceptance code revisions.
+
+There is no standalone startup, pointer-to-visible brush, export-only, or reopen-only metric in this gate. Do not label its combined intervals as those measurements or infer them by subtracting unrelated scenario times. The POC smoke gate is separate and remains unchanged. Prior React frame microbenchmarks in `notes-performance-react-2026-12-23.md` are not mounted full-acceptance measurements. No candidate was measured for this note.

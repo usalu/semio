@@ -97,6 +97,15 @@ impl protocol::ColdMutationDiff<GisMapSnapshot> for GisMapDiff {
     }
 
     fn apply(&self, unpublished: &mut GisMapSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
+        let deltas = [(&self.positions, &unpublished.positions), (&self.routes, &unpublished.routes), (&self.regions, &unpublished.regions)];
+        if deltas.iter().all(|(delta, list)| delta.as_ref().is_none_or(|delta| insertable(delta, list))) {
+            for (delta, list) in [(&self.positions, &mut unpublished.positions), (&self.routes, &mut unpublished.routes), (&self.regions, &mut unpublished.regions)] {
+                for insertion in delta.iter().flat_map(|delta| &delta.inserted) {
+                    list.insert(insertion.index, insertion.row.clone());
+                }
+            }
+            return Ok(());
+        }
         let positions = self.positions.as_ref().map(|delta| delta.commit_onto(&unpublished.positions, capability).map_err(|error| error.under(["positions"]))).transpose()?;
         let routes = self.routes.as_ref().map(|delta| delta.commit_onto(&unpublished.routes, capability).map_err(|error| error.under(["routes"]))).transpose()?;
         let regions = self.regions.as_ref().map(|delta| delta.commit_onto(&unpublished.regions, capability).map_err(|error| error.under(["regions"]))).transpose()?;
@@ -111,6 +120,20 @@ impl protocol::ColdMutationDiff<GisMapSnapshot> for GisMapDiff {
         }
         Ok(())
     }
+}
+
+/// ➕️ Whether `delta` only inserts rows that can go straight into `list`: ascending places within it and ids it does not
+/// hold yet. Replaying a large import is one such delta per feature, so nothing but the new row is copied.
+fn insertable(delta: &GisMapFeaturesDelta, list: &[MapFeature]) -> bool {
+    let mut previous = None;
+    delta.removed.is_empty()
+        && delta.moved.is_empty()
+        && delta.modified.is_empty()
+        && delta.inserted.iter().enumerate().all(|(order, insertion)| {
+            let placed = previous.is_none_or(|previous| insertion.index > previous) && insertion.index <= list.len() + order;
+            previous = Some(insertion.index);
+            placed && !list.iter().any(|feature| feature.id == insertion.row.id) && !delta.inserted[..order].iter().any(|earlier| earlier.row.id == insertion.row.id)
+        })
 }
 
 impl protocol::DiffAlgebra<GisMapSnapshot> for GisMapDiff {

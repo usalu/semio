@@ -59,11 +59,19 @@ test("XLSX playground variants mount the declared format catalog and app", async
   assert.ok(guard);
   for (const variant of [fixture.variant, ...fixture.siblings]) assert.ok(new RegExp(`^${guard[1]}$`, "u").test(variant), variant);
 
-  const viteSource = readFileSync(resolve(workspace, dev, "🏗️builder/🌐️vite/🟦️.ts"), "utf8");
+  const viteSource = readFileSync(resolve(workspace, dev, "🏗️builder/🌐️vite/📦️release.ts"), "utf8");
   const sessionProtocol = JSON.parse(readFileSync(resolve(workspace, plugin, "📇️registry/🎮️playground/🧭️session/🧬️schema/🔣️.json"), "utf8"));
+  const vite = ts.createSourceFile("release.ts", viteSource, ts.ScriptTarget.ES2022, true);
+  let productionComponents: ts.CallExpression | undefined;
+  const findProductionComponents = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.getText(vite) === "selectProductionBrowserComponents") productionComponents = node;
+    ts.forEachChild(node, findProductionComponents);
+  };
+  findProductionComponents(vite);
+  assert.match(productionComponents?.arguments[3]?.getText(vite) ?? "", /readFile\(path\.join\(catalogRoot, "🔌️plugins\.json"\)/u);
   for (const [virtual, file] of [["virtual:semio-playground-plugins","🔌️plugins.json"],["virtual:semio-playground-variants","🎠️playgrounds.json"]]) {
     assert.ok(sessionProtocol.definitions.Protocol.const.files.includes(file));
-    assert.ok(viteSource.includes(`find: \"${virtual}\", replacement: path.join(sessionRoot, plugin, \"${file}\")`));
+    assert.ok(viteSource.includes(`find: \"${virtual}\", replacement: path.join(catalogRoot, \"${file}\")`));
   }
 
   for (const name of [declaration.browserEntry, declaration.viteConfig]) {

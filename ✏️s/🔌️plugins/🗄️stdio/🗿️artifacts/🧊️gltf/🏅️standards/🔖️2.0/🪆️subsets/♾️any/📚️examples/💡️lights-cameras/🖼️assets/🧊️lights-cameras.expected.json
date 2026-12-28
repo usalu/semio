@@ -1,0 +1,29 @@
+{
+  "id": "lights-cameras",
+  "nodes": 8,
+  "meshes": 3,
+  "primitives": 3,
+  "materials": 3,
+  "textures": 0,
+  "skins": 0,
+  "morphTargets": 0,
+  "animations": [],
+  "lights": [
+    "directional",
+    "point",
+    "spot"
+  ],
+  "cameras": [
+    {
+      "name": "Front",
+      "type": "perspective"
+    },
+    {
+      "name": "Top",
+      "type": "orthographic"
+    }
+  ],
+  "extensionsUsed": [
+    "KHR_lights_punctual"
+  ]
+}

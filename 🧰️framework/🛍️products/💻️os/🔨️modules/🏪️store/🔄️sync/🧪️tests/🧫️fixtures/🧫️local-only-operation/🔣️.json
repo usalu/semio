@@ -1,9 +1,10 @@
 {
-  "operationMaximumPayloadBytes": 262144,
+  "operationMaximumPayloadBytes": 67108864,
   "edits": [
-    { "id": "below-the-limit", "payloadBytes": 262144, "dependencies": [], "shared": true },
-    { "id": "above-the-limit", "payloadBytes": 262145, "dependencies": [], "shared": false },
-    { "id": "later-small", "payloadBytes": 16, "dependencies": [], "shared": true },
-    { "id": "undo-of-the-large-one", "payloadBytes": 16, "dependencies": ["above-the-limit"], "shared": false }
+    { "id": "at-the-former-bound", "payloadBytes": 262144, "dependencies": [] },
+    { "id": "above-the-former-bound", "payloadBytes": 262145, "dependencies": [] },
+    { "id": "imported-image", "payloadBytes": 1468006, "dependencies": [] },
+    { "id": "later-small", "payloadBytes": 16, "dependencies": [] },
+    { "id": "undo-of-the-image", "payloadBytes": 16, "dependencies": ["imported-image"] }
   ]
 }

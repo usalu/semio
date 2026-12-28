@@ -7,13 +7,13 @@
  */
 import { PLUGIN_MODULE_STORE_V1 } from "@semio-tech/framework/plugin-module/hub-source/schema";
 import { serveStoredPluginModuleFileV1 } from "../🗄️store/🟦️.ts";
+import { PLUGIN_WORKER_CAPABILITY_V1 } from "../👷️capability/🟦️.ts";
 
 type ExtendableEventLike = Event & { waitUntil(promise: Promise<unknown>): void };
 type InstallEventLike = ExtendableEventLike & { addRoutes?: (rules: readonly unknown[]) => Promise<void> };
 type FetchEventLike = Event & { readonly request: Request; respondWith(response: Promise<Response>): void };
 type ServiceWorkerScopeLike = typeof globalThis & {
   readonly location: Location;
-  skipWaiting(): Promise<void>;
   readonly clients: { claim(): Promise<void> };
   readonly caches: CacheStorage;
   URLPattern?: new (init: { pathname: string }) => unknown;
@@ -29,7 +29,12 @@ scope.addEventListener("install", (event) => {
         { condition: { urlPattern: new scope.URLPattern({ pathname: "/*" }) }, source: "network" },
       ]).catch(() => undefined)
     : Promise.resolve();
-  install.waitUntil(routes.then(() => scope.skipWaiting()));
+  install.waitUntil(routes);
+});
+
+scope.addEventListener("message", (event) => {
+  const message = event as MessageEvent;
+  if (message.data === PLUGIN_WORKER_CAPABILITY_V1) message.ports[0]?.postMessage(true);
 });
 
 scope.addEventListener("activate", (event) => {

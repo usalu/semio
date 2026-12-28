@@ -148,6 +148,9 @@ use retained_commands::*;
 #[path = "🔀️file-transfer/🦀️.rs"]
 pub mod file_transfer;
 
+#[path = "🎞️media-export/🦀️.rs"]
+mod media_export;
+
 #[path = "🧵️gesture-reduce/🦀️.rs"]
 mod gesture_reduce;
 

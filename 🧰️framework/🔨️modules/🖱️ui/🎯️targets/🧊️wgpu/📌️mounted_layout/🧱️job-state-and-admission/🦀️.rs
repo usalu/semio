@@ -253,7 +253,7 @@ impl MountedLayoutJob {
                     UiNode::Ring(_) => LayoutNodeKind::Control { height: semio_ui_wgpu_layout::layout::RING_SIZE, label_padding: None },
                     UiNode::IconSelect(select) => LayoutNodeKind::Control { height: semio_ui_wgpu_layout::layout::icon_select_height(semio_ui_declaration::ui::UiIconSelectNode::decode_mode(&select.value).0.editor_rows()), label_padding: None },
                     UiNode::Toggle(_) | UiNode::Slider(_) | UiNode::NumberStepper(_) => LayoutNodeKind::Control { height: self.theme.control_height, label_padding: None },
-                    UiNode::ExternalSlot(slot) if slot.body_key == semio_ui_retained_tree::reconcile::MEDIA_TRANSPORT_EXTENSION_ID => LayoutNodeKind::HostContent { height: host_content_height(&slot.params_json, &self.theme) },
+                    UiNode::ExternalSlot(slot) if slot.body_key == semio_ui_retained_tree::reconcile::MEDIA_TRANSPORT_EXTENSION_ID || slot.body_key == semio_ui_point_plot::POINT_PLOT_EXTENSION_ID => LayoutNodeKind::HostContent { height: host_content_height(&slot.params_json, &self.theme) },
                     UiNode::ExternalSlot(slot) => match semio_ui_retained_tree::reconcile::extension_host_rows(&slot.body_key, &slot.params_json).len() {
                         0 => LayoutNodeKind::Control { height: self.theme.control_height_small, label_padding: None },
                         rows => LayoutNodeKind::HostContent { height: semio_ui_wgpu_layout::layout::extension_rows_height(rows, self.theme.control_height_small, self.theme.gap_standard) },
@@ -270,7 +270,7 @@ impl MountedLayoutJob {
             UiNode::CardStack(_) | UiNode::OverviewCard(_) => ChromeTextRanges::Banded,
             UiNode::Section(section) => ChromeTextRanges::Section { title: section.label.as_ref().map(|_| GlyphRange::default()) },
             UiNode::Field(field) => ChromeTextRanges::Field { label: GlyphRange::default(), description: field.description.as_ref().map(|_| GlyphRange::default()), error: field.error.as_ref().map(|_| GlyphRange::default()) },
-            UiNode::Slider(slider) if slider.unit.as_deref().is_some_and(|unit| !unit.is_empty()) => ChromeTextRanges::SliderUnit { label: GlyphRange::default() },
+            UiNode::Slider(slider) if slider.shown_unit().is_some() => ChromeTextRanges::SliderUnit { label: GlyphRange::default() },
             _ => ChromeTextRanges::None,
         };
         let input = LayoutInputNode { id, parent, first_child: None, last_child: None, next_sibling: None, kind, intrinsic: IntrinsicSize::default(), glyph_start: 0, glyph_end: 0, chrome, content };

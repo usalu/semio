@@ -54,3 +54,16 @@ test("a row removed while a pass is open is not reused by a key put during that 
  index.resume(older);expect(index.parked,"the newer pass began after the removal and cannot hold the row").toBe(0);expect(index.upsert("main/ac/00/three",1,1)).toBe(first);
  index.resume(newer);
 });
+
+test("reading unchanged sidecars again while a pass is open keeps their digest and path ids, so a full scan does not grow the tables",()=>{
+ const index=new RemoteCacheIndexV1(),shared=sha("toolchain");
+ const entries=Array.from({length:2_000},(_,at)=>({key:`main/ac/00/${sha(`k${at}`)}`,meta:{slot:sha(`s${at}`),storedAt:1,refs:[sha(`r${at}`),shared],declaration:{version:2 as const,kind:"rust-unit" as const,self:sha(`u${at}`),toolchain:shared,sources:[{path:`src/${at}.rs`,sha256:sha(`c${at}`)}],externs:[sha(`e${at}`)],units:[sha(`n${at}`)]}}}));
+ const read=():void=>{for(const {key,meta} of entries)index.setMeta(index.upsert(key,1,1),meta);};
+ read();
+ const extent=index.digests.extent,count=index.digests.count,paths=index.paths.extent,pass=index.pause();
+ read();read();
+ expect({extent:index.digests.extent,count:index.digests.count,paths:index.paths.extent}).toEqual({extent,count,paths});
+ expect(count).toBe(new Set(entries.flatMap(({meta})=>[meta.slot,...meta.refs,meta.declaration.self,meta.declaration.toolchain,...meta.declaration.sources.map(source=>source.sha256),...meta.declaration.externs,...meta.declaration.units])).size);
+ expect(entries.map(({key})=>index.meta(index.row(key)))).toEqual(entries.map(({meta})=>({version:1,...meta})));
+ index.resume(pass);
+});

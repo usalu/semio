@@ -557,3 +557,15 @@ fn layer_order_follows_the_neutral_fixture() {
         assert_eq!(listed, gis_map_layer_order(&order), "{case}");
     }
 }
+
+/// 🗂️ The class legend follows the neutral cases, and the scene descriptor carries it only where there is one.
+#[test]
+fn the_class_legend_follows_the_neutral_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗂️class-legend/🔣️.json")).expect("class legend fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let collection = |name: &str| case[name].as_array().expect("collection").iter().map(|data| crate::MapFeature { id: data["id"].as_str().expect("id").into(), data: semio_framework_value::DslValue::from(data) }).collect();
+        let document = crate::GisMapSnapshot { positions: collection("positions"), routes: collection("routes"), regions: collection("regions"), ..Default::default() };
+        let descriptor: serde_json::Value = serde_json::from_str(&gis_map_scene_descriptor_json(&document, &[])).expect("third-party JSON");
+        assert_eq!(descriptor.get("classes").cloned().unwrap_or(serde_json::Value::Null), case["legend"], "{}", case["name"]);
+    }
+}

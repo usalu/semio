@@ -1,0 +1,15 @@
+[
+  {"input":"", "output":""},
+  {"input":"ordinary 🙂 中文", "output":"ordinary 🙂 中文"},
+  {"input":"_x0041__x000D_", "output":"A\r"},
+  {"input":"_x005F_x0041_", "output":"_x0041_"},
+  {"input":"_xD83D__xDE42_", "output":"🙂"},
+  {"input":"_xD83D__x0041_", "output":"_xD83D_A"},
+  {"input":"_xD83D_x0041_", "output":"_xD83D_x0041_"},
+  {"input":"_xDE42__x0041_", "output":"_xDE42_A"},
+  {"input":"_x12_x0041_", "output":"_x12A"},
+  {"input":"_x界11_", "output":"_x界11_"},
+  {"input":"_x0041", "output":"_x0041"},
+  {"input":"__x0041_", "output":"_A"},
+  {"input":"_x0000__xFFFF_", "output":"\u0000\uffff"}
+]

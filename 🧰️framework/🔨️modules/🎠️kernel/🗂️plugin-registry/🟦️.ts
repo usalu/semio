@@ -78,6 +78,8 @@ export function onDemandActivationClosure(plugins: readonly PluginRegistryEntry[
 
 export type PluginRegistryEntry = {
   readonly pluginId: string;
+  /** 🔢️ The loaded program's manifest version; a catalog row that was never loaded has none. */
+  readonly version?: string;
   readonly tags?: readonly string[];
   readonly moduleUrl: string;
   readonly contributes?: readonly string[];

@@ -1,14 +1,15 @@
 /** 🔸️ The command phase of useCommandBar. */
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
-import { STORAGE_LIMIT_CONTRACT_V1, storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { SemioFaultError, SURFACE_FAULT_CODES, type CommandAddress, type CommandInvocation, type LocalizedLabel, resolveModeTools, resolveUiDirtyScope } from "@semio-tech/framework";
+import { storageLimitV1, STORAGE_LIMIT_CONTRACT_V1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
 import { SHELL_HUB_ROUTE } from "../../🔀️surface-switch/🟦️.ts";
 import { isShellTransferVerbV1 } from "../../📨️program-invocation/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { toggleDocumentFullscreen, useShellKeydown } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID, EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
-import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeybindingChords, commandOwnerPluginId, detectCommandPlatform, dispatchOsCommand, isOsCommandAddress, SHOW_SOURCE_COMMAND_ID } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandOwnerPluginId, detectCommandPlatform, dispatchOsCommand, isOsCommandAddress, SHOW_SOURCE_COMMAND_ID } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { commandChordsV1 } from "../../⌨️window-scope/🟦️.ts";
 import sourceOffer from "../../../🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
@@ -25,7 +26,7 @@ import type { useScopeState } from "../🔶️scope/🟦️.tsx";
 import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 
 /** 🔹 Builds onCommand, handleCommandKeydown, commandCategoryTabs, resolvedModeTools of useCommandBar. */
-export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, injectActiveUtility, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable }: Pick<ReturnType<typeof useScopeState>, "resolvedCommands" | "expandedCommandIdRef" | "dispatch" | "commandStagedArgsByCommandIdRef" | "startTutorialRef" | "toggleTutorialRecordingRef" | "scope" | "navigateHistory" | "commitUiPreference" | "dockLayoutStore" | "dockUiStateStore" | "locks" | "noteShellCommand" | "uiTerminology" | "session" | "tutorialRecordingRef" | "tutorialDrivenRef" | "tutorialRecorderRef" | "loadedPlugins" | "showTransientNotice" | "uiLocale" | "injectActiveUtility" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "directBrowserActorForSession" | "dispatchDirectBrowserActorCommand" | "captureEffectOwner" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "applyHostEffects" | "isViewerReadOnlyFault" | "isMutationRejectedFault" | "showMutationRejectedNotice" | "historyStore" | "resolveSyncTargetSession" | "resolvedTargetViewState" | "documentTransferRef" | "uiTerminologyRef" | "replayShellOwnedCommandRef" | "mobile" | "commandCategoryList" | "focusedApp" | "focusedModeId" | "toolMeasuresByToolIdRef" | "onActionStable">) {
+export function useCommandState({ uiKeybindingOverrides, resolvedCommands, expandedCommandIdRef, dispatch, commandStagedArgsByCommandIdRef, startTutorialRef, toggleTutorialRecordingRef, scope, navigateHistory, commitUiPreference, dockLayoutStore, dockUiStateStore, locks, noteShellCommand, uiTerminology, session, tutorialRecordingRef, tutorialDrivenRef, tutorialRecorderRef, loadedPlugins, showTransientNotice, uiLocale, captureDialogOrigin, isCurrentDialogOrigin, directBrowserActorForSession, dispatchDirectBrowserActorCommand, captureEffectOwner, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, applyHostEffects, isViewerReadOnlyFault, isMutationRejectedFault, showMutationRejectedNotice, historyStore, resolveSyncTargetSession, documentTransferRef, uiTerminologyRef, replayShellOwnedCommandRef, mobile, commandCategoryList, focusedApp, focusedModeId, toolMeasuresByToolIdRef, onActionStable }: Pick<ReturnType<typeof useScopeState>, "uiKeybindingOverrides" | "resolvedCommands" | "expandedCommandIdRef" | "dispatch" | "commandStagedArgsByCommandIdRef" | "startTutorialRef" | "toggleTutorialRecordingRef" | "scope" | "navigateHistory" | "commitUiPreference" | "dockLayoutStore" | "dockUiStateStore" | "locks" | "noteShellCommand" | "uiTerminology" | "session" | "tutorialRecordingRef" | "tutorialDrivenRef" | "tutorialRecorderRef" | "loadedPlugins" | "showTransientNotice" | "uiLocale" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "directBrowserActorForSession" | "dispatchDirectBrowserActorCommand" | "captureEffectOwner" | "isCurrentEffectOwner" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "applyHostEffects" | "isViewerReadOnlyFault" | "isMutationRejectedFault" | "showMutationRejectedNotice" | "historyStore" | "resolveSyncTargetSession" | "documentTransferRef" | "uiTerminologyRef" | "replayShellOwnedCommandRef" | "mobile" | "commandCategoryList" | "focusedApp" | "focusedModeId" | "toolMeasuresByToolIdRef" | "onActionStable">) {
   useEffect(() => {
     const valid = new Set(resolvedCommands.map((entry) => commandAddressKey(entry.address)));
     if (expandedCommandIdRef.current && !valid.has(expandedCommandIdRef.current)) dispatch({ type: "SET_COMMAND_EXPANDED", value: null });
@@ -115,7 +116,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         () => receipt?.settle("failed", current),
       );
     },
-    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
+    [resolveSyncTargetSession, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
   );
 
   useEffect(() => storageLimitV1.bindExport((format) => {
@@ -132,8 +133,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         if (!entry.definition.inPalette) continue;
         const entryKey = commandAddressKey(entry.address);
         const platform = detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "");
-        const keys = commandKeybindingChords(entry.definition, platform).join(",");
-        if (!keys?.split(",").some((chord) => keyboardEventMatchesChord(event, chord.trim().toLowerCase()))) continue;
+        if (!commandChordsV1(entry.definition, platform, uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord))) continue;
         event.preventDefault();
         if (event.repeat && actsOncePerPressV1(entry.definition.id, [entry.definition])) return;
         const staged = commandStagedArgsByCommandIdRef.current[entryKey] ?? {};
@@ -154,14 +154,14 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         return;
       }
     },
-    [mobile, onCommand, resolvedCommands],
+    [mobile, onCommand, resolvedCommands, uiKeybindingOverrides],
   );
   useShellKeydown(scope.rootRef, handleCommandKeydown);
 
   const handleDocumentKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {
       const platform = detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "");
-      const entry = resolvedCommands.find((candidate) => Object.values(LOCAL_DOCUMENT_COMMANDS_V1).some((command) => command.id === candidate.definition.id) && commandKeybindingChords(candidate.definition, platform).some((chord) => keyboardEventMatchesChord(event, chord.trim().toLowerCase())));
+      const entry = resolvedCommands.find((candidate) => Object.values(LOCAL_DOCUMENT_COMMANDS_V1).some((command) => command.id === candidate.definition.id) && commandChordsV1(candidate.definition, platform, uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
       if (entry === undefined) return;
       event.preventDefault();
       event.stopPropagation();
@@ -169,7 +169,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       commitFocusedFieldV1(typeof document !== "undefined" ? document.activeElement : null);
       onCommand(entry.address);
     },
-    [onCommand, resolvedCommands],
+    [onCommand, resolvedCommands, uiKeybindingOverrides],
   );
   useShellKeydown(scope.rootRef, handleDocumentKeydown, "reserved");
 

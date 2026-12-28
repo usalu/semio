@@ -14,7 +14,6 @@ import {
   pendingPanelUiNode,
   type PluginAppLabelsOverlay,
   SET_ACTIVE_UTILITY_ACTION_ID,
-  SHELL_LOCALES,
   type UiIntent,
   type UtilityDefinition,
   type UtilityNode,
@@ -54,21 +53,13 @@ export type BrowserActorPanelHostV1 = Readonly<{
 }>;
 
 //#region 🧰️UtilityRegistry
-/**
- * 🧰️ Resolves the `UtilityDefinition`s in scope for one window kind against the app's utility registry:
- * the window kind's own `utilities` refs when non-empty, otherwise every utility the app declares (the
- * scoping fallback, mirroring `resolveWindowActions`' intent for utilities). Unresolvable refs are dropped.
- */
+/** 🧰️ Resolve only this window kind’s declared utilities, once each in declaration order. */
 export function resolveUtilities(app: Pick<AppDefinition, "utilities">, windowKind: Pick<AppWindowKindDefinition, "utilities">): UtilityDefinition[] {
-  const registry = app.utilities ?? [];
-  const refs = windowKind.utilities ?? [];
-  if (refs.length === 0) return [...registry];
-  const resolved: UtilityDefinition[] = [];
-  for (const ref of refs) {
-    const utility = registry.find((entry) => entry.id === ref);
-    if (utility) resolved.push(utility);
-  }
-  return resolved;
+  const registry = new Map((app.utilities ?? []).map(utility => [utility.id, utility] as const));
+  return [...new Set(windowKind.utilities ?? [])].flatMap(id => {
+    const utility = registry.get(id);
+    return utility ? [utility] : [];
+  });
 }
 
 /** 🧰️ Resolves a `UtilityDefinition.group` id's display label: the app's own `groupLabels` overlay first, then the manifest's `groupLabel`, then the shared `ui.ribbon.parent.*` chrome vocabulary for known category ids ({@link ribbonParentLabel}), else the raw id. */
@@ -114,15 +105,19 @@ export function resolveUtilityNodes(
   windowId: string,
   appLabelsOverlay: PluginAppLabelsOverlay = EMPTY_APP_LABELS_OVERLAY,
   terminology: string = UI_TERMINOLOGY_NATIVE,
-  locale: string = SHELL_LOCALES[0],
+  locale: string,
   generation?: number,
 ): UtilityNode[] {
   const utilities = resolveUtilities(app, windowKind);
   if (utilities.length === 0) return [];
+  const groupLabels = new Map<string, unknown>();
+  for (const utility of app.utilities) {
+    if (utility.group && utility.groupLabel !== undefined && !groupLabels.has(utility.group)) groupLabels.set(utility.group, utility.groupLabel);
+  }
   return tagSetActiveUtilityWindow(
     deriveUtilityNodes(
       app.controllerId,
-      utilities.map((utility) => utilityDefinitionToSpec(utility, utilities.find((other) => other.group === utility.group && other.groupLabel !== undefined)?.groupLabel ?? app.utilityGroups?.[utility.group ?? ""], appLabelsOverlay, terminology, locale)),
+      utilities.map((utility) => utilityDefinitionToSpec(utility, utility.group ? groupLabels.get(utility.group) ?? app.utilityGroups?.[utility.group] : undefined, appLabelsOverlay, terminology, locale)),
       (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
     ),
     windowId,
@@ -538,11 +533,17 @@ export function uiNodeToTreePanelConfig(node: BuiltNode, onAction: (action: Acti
   return interpretedTreePanelConfigV1(store, node.key, onAction, (intent) => onAction(uiIntentToActionDescriptor(intent)), bodyKey, treeWindows);
 }
 
-function inspectorTarget(store:UiDocumentStore):string|null {
+/** 🎯️ The one layer the inspector's controls act on: `layerId`, or `layerIds` of a single layer; `null` when they name none or several. */
+export function inspectorTargetV1(store:Pick<UiDocumentStore,"getState">):string|null {
   const ids=new Set<string>();
   for(const node of store.getState().nodes.values()){
-    const binding=rowActivationBinding(node),args=binding?.args;
-    if(args&&typeof args==="object"&&!Array.isArray(args)&&"layerId" in args&&typeof args.layerId==="string")ids.add(args.layerId);
+    const activation=rowActivationBinding(node);
+    for(const binding of [...(activation?[activation]:[]),...(node.bindings??[])]){
+      const args=binding.args;
+      if(!args||typeof args!=="object"||Array.isArray(args))continue;
+      if("layerId" in args&&typeof args.layerId==="string")ids.add(args.layerId);
+      if("layerIds" in args&&Array.isArray(args.layerIds))for(const id of args.layerIds)if(typeof id==="string")ids.add(id);
+    }
   }
   return ids.size===1?[...ids][0]!:null;
 }
@@ -551,13 +552,13 @@ function PanelSelectionBoundary({store,tabId,owner,onAction,onIntent}:{store:UiD
   const {i18n}=useTranslation();
   const revision=useSyncExternalStore(store.subscribeRevision,store.getRevisionSnapshot,store.getRevisionSnapshot);
   const isInspector=!!owner&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.inspection";
-  const target=isInspector?inspectorTarget(store):null;
+  const target=isInspector?inspectorTargetV1(store):null;
   const subscribe=useCallback((listener:()=>void)=>owner?subscribeSelectionGuardV1(owner,listener):()=>{},[owner]);
-  const snapshot=useCallback(()=>!!owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)),[owner,isInspector,store]);
+  const snapshot=useCallback(()=>!!owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTargetV1(store)),[owner,isInspector,store]);
   const blocked=useSyncExternalStore(subscribe,snapshot,snapshot);
   useEffect(()=>{if(owner&&isInspector){observeInspectorRevisionV1(owner,revision,target);acknowledgeInspectorV1(owner,revision,target);}},[owner,isInspector,revision,target]);
   const route=useCallback((intent:UiIntent,windowId?:string)=>{
-    if(owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)))return;
+    if(owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTargetV1(store)))return;
     let generation:number|null=null;
     if(owner?.active&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.artifact"&&intent.action.name==="interactionSelect") {
       const args=intent.args as {domainId?:unknown}|null,input=intent.input as {merge?:unknown;targets?:unknown}|null;

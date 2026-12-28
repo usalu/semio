@@ -22,16 +22,17 @@ def attempt(file):
         if error.errno in {errno.EACCES,errno.EAGAIN,errno.EDEADLK}:return "blocked"
         raise
 
-fixture=Path(__file__).resolve().parents[2]/"🧫️fixtures/duplicate-descriptor.txt"
-with tempfile.TemporaryDirectory(dir=os.environ.get("SEMIO_TEST_ARTIFACT_DIR")) as root:
-    path=Path(root)/"owner.lock"
-    path.write_bytes(bytes(1))
-    with path.open("r+b") as owner, path.open("r+b") as contender:
-        toggle(owner,True)
-        duplicate=os.dup(owner.fileno())
-        try:
-            held=attempt(contender)
-            toggle(owner,False)
-            assert [held,attempt(contender)]==fixture.read_text().splitlines()
-        finally:
-            os.close(duplicate)
+if __name__=="__main__":
+    fixture=Path(__file__).resolve().parents[2]/"🧫️fixtures/duplicate-descriptor.txt"
+    with tempfile.TemporaryDirectory(dir=os.environ.get("SEMIO_TEST_ARTIFACT_DIR")) as root:
+        path=Path(root)/"owner.lock"
+        path.write_bytes(bytes(1))
+        with path.open("r+b") as owner, path.open("r+b") as contender:
+            toggle(owner,True)
+            duplicate=os.dup(owner.fileno())
+            try:
+                held=attempt(contender)
+                toggle(owner,False)
+                assert [held,attempt(contender)]==fixture.read_text().splitlines()
+            finally:
+                os.close(duplicate)

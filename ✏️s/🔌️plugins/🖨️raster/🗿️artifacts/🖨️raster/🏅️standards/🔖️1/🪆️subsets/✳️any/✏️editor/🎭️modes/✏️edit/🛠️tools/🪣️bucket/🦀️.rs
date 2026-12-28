@@ -8,7 +8,14 @@ use crate::terminology::RasterPlayLabels;
 use semio_plugin::WindowMeasure;
 
 //#region 🔖️Measure
-pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool) -> WindowMeasure {
+/// 🔘️ One on/off setting of the wand and the magic eraser.
+fn switch(id: &str, name: &str, label: &str, pressed: bool) -> WindowMeasure {
+    let mut on_change = raster_measure_action("setPaintTool");
+    on_change.args = Some(semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(name.into()))]));
+    WindowMeasure::Toggle { id: id.into(), icon_id: "magnet".into(), label: Some(label.to_string()), pressed, text: Some(label.to_string()), on_change }
+}
+
+pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool, wand: bool) -> WindowMeasure {
     let mut children = vec![
         WindowMeasure::Slider {
             id: "raster-paintBucket-tolerance".into(),
@@ -26,6 +33,9 @@ pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool) -
     ];
     if bucket {
         children.push(super::brush::foreground_measure(config, labels, "raster-paintBucket-color"));
+    } else if wand {
+        children.push(switch("raster-wand-contiguous", "magicContiguous", labels.wand_contiguous.as_str(), config.paint_tools.magic_contiguous));
+        children.push(switch("raster-wand-sample-all", "sampleAllLayers", labels.wand_sample_all.as_str(), config.paint_tools.sample_all_layers));
     }
     WindowMeasure::Group {
         id: "raster-tool-options-fill".into(),

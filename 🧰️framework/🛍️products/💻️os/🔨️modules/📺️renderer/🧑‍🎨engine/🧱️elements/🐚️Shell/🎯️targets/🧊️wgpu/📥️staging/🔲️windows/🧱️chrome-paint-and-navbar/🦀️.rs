@@ -164,6 +164,7 @@ fn world_projection_pane_rows(prefix: &str, window_id: &str, selected_id: &str, 
             id,
             label: Label::data(template.label(is_de)),
             icon_id: IconName::from_str(template.icon_id),
+            thumbnail: None,
             presence: UiPresence { selected: template.id == selected_id, ..UiPresence::default() },
             default_open: Some(true),
             action: Some(ActionDescriptor {

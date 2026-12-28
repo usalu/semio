@@ -170,6 +170,13 @@ fn cell_to_xml(cell: &XlsxCell) -> XmlNode {
     }
 }
 
+/// 📄 The workbook worksheet element name shared with retained construction.
+pub const WORKSHEET_ELEMENT_NAME: &str = "worksheet";
+/// 🗂 The worksheet cell-data element name shared with retained construction.
+pub const WORKSHEET_DATA_NAME: &str = "sheetData";
+/// 🌐 The worksheet default-namespace attribute shared with retained construction.
+pub const WORKSHEET_NAMESPACE_ATTRIBUTE: &str = "xmlns";
+
 /// 🌳 Groups `sheet.cells` (sparse, unordered `(row, col)` pairs) into SpreadsheetML's required
 /// `<row>`-then-`<c>` nesting, sorted ascending on both axes (spec order, and needed for
 /// deterministic bytes).
@@ -188,7 +195,7 @@ pub fn worksheet_to_xml_with_namespace(sheet: &XlsxSheet, namespace: &str) -> Xm
         })
         .collect();
     XmlDocument {
-        root: Some(XmlNode::Element { name: "worksheet".into(), attrs: vec![attr("xmlns", namespace)], children: vec![XmlNode::Element { name: "sheetData".into(), attrs: vec![], children: rows }] }),
+        root: Some(XmlNode::Element { name: WORKSHEET_ELEMENT_NAME.into(), attrs: vec![attr(WORKSHEET_NAMESPACE_ATTRIBUTE, namespace)], children: vec![XmlNode::Element { name: WORKSHEET_DATA_NAME.into(), attrs: vec![], children: rows }] }),
         doctype: None,
         declaration: None,
         prolog: Vec::new(),

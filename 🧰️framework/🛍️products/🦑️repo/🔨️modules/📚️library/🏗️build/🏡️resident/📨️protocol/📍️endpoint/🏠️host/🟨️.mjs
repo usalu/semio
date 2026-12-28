@@ -3,6 +3,8 @@ import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
 import {tmpdir,userInfo} from "node:os";
 import {dirname,join} from "node:path";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
 import {machineStateIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {canonicalRootV1,worktreeIdV1} from "../🟨️.mjs";
 
@@ -45,9 +47,32 @@ export class HostRuntimePathErrorV1 extends Error{
  }
 }
 
+/** 🔐️ Verifies the pinned partition and its door against their distinct claimed identities. */
+export function validateHostPartitionIdentityV1(group,claimedGroup,door,claimedDoor,implementation){
+ if(group!==claimedGroup)throw Error("The sealed host partition digest disagrees");
+ if(door!==claimedDoor)throw Error("The sealed host door digest disagrees");
+ if(door!==implementation)throw Error("The sealed host implementation digest disagrees");
+}
+
+/** 🧬️ The utility snapshot and loader actually executed by a sealed host. */
+export function hostExecutionFingerprintV1(environment,implementation,root){
+ const token=environment.SEMIO_SEALED_PARTITION_PIN;if(!token)return undefined;
+ const require=createRequire(import.meta.url),scope=require("../../../../🏛️sealed/🪪️pin-scope/🟦️.ts"),retention=require("../../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts"),key=require("../../../../⌨️command/🧭️selection/🔑️key/🟦️.ts");
+ if(scope.pinScopeV1(environment)!=="inherit")throw Error("An owned sealed host partition is required");
+ const store=retention.partitionRootOfV1(root,environment),group=retention.readPartitionPinV1(store,token);
+ if(!group)throw Error("The sealed host partition pin is unavailable");
+ const digest=retention.partitionGroupDigestV1(group);
+ validateHostPartitionIdentityV1(digest,environment.SEMIO_SEALED_PARTITION_DIGEST,group.door.digest,environment.SEMIO_SEALED_DOOR_DIGEST,implementation);
+ const entry=key.repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../../../⌨️command/🧰️utility/🟦️.ts",import.meta.url))),utility=group.kernels.find(row=>row.entry===entry);
+ if(!utility)throw Error("The sealed host utility is unavailable");
+ return createHash("sha256").update(JSON.stringify([utility.entry,utility.digest,utility.loader])).digest("hex");
+}
+
 /** 📍 Runtime directory, socket or pipe, key, descriptor and start lock of the host service of one identity (implementation digest, checkout root, machine state root); the socket path is derived below the per-user runtime base in at most two spellings and never moves to a shared folder: when neither fits it raises `HostRuntimePathErrorV1`. See https://pkg.go.dev/os#TempDir */
-export function hostEndpointsV1(implementation,environment=process.env,platform=process.platform,user=undefined,root=undefined){
- const owner=user??(()=>{try{return String(userInfo().uid);}catch{return"0";}})(),checkout=checkoutRootOfV1(root),state=machineStateIdentityV1(checkout,environment)??"",logState=state===""?join(checkout,".cache"):state,tag=createHash("sha256").update("semio-repo-host-v2\0"+implementation+"\0"+checkout+"\0"+state).digest("hex").slice(0,12),identity={implementation,root:checkout,state};
+export function hostEndpointsV1(implementation,environment=process.env,platform=process.platform,user=undefined,root=undefined,executionOverride=undefined){
+ const owner=user??(()=>{try{return String(userInfo().uid);}catch{return"0";}})(),checkout=checkoutRootOfV1(root),state=machineStateIdentityV1(checkout,environment)??"",execution=executionOverride===null?undefined:executionOverride??hostExecutionFingerprintV1(environment,implementation,checkout);
+ if(execution!==undefined&&!/^[0-9a-f]{64}$/u.test(execution))throw Error("Valid host execution fingerprint required");
+ const logState=state===""?join(checkout,".cache"):state,tag=createHash("sha256").update("semio-repo-host-v2\0"+implementation+"\0"+checkout+"\0"+state+(execution===undefined?"":"\0"+execution)).digest("hex").slice(0,12),identity={implementation,root:checkout,state,...execution===undefined?{}:{execution}};
  if(platform==="win32"){
   const directory=join(environment.LOCALAPPDATA||tmpdir(),"semio","repo","host");
   return{tag,identity,directory,endpoint:"\\\\.\\pipe\\semio-repo-host-"+owner+"-"+tag,key:join(directory,"key-"+tag),descriptor:join(directory,"host-"+tag+".json"),lock:join(directory,"start-"+tag+".lock"),log:hostLogPathV1(logState,directory,tag),exits:dirname(hostLogPathV1(logState,directory,tag))};

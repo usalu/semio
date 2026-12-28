@@ -1,0 +1,77 @@
+[
+  {
+    "name": "minted slot",
+    "edit": "none",
+    "accepted": true
+  },
+  {
+    "name": "an independently minted slot cannot reuse the numeric ID",
+    "edit": "sheetId",
+    "value": "1",
+    "accepted": false
+  },
+  {
+    "name": "zero padding still identifies the same numerical slot",
+    "edit": "sheetId",
+    "value": "+0001",
+    "accepted": false
+  },
+  {
+    "name": "sheet ID must be positive",
+    "edit": "sheetId",
+    "value": "0",
+    "accepted": false
+  },
+  {
+    "name": "sheet ID must fit the authored field",
+    "edit": "sheetId",
+    "value": "4294967296",
+    "accepted": false
+  },
+  {
+    "name": "missing worksheet relationship attribute",
+    "edit": "dropRelationshipId",
+    "accepted": false
+  },
+  {
+    "name": "sheet entry cannot reference a different relationship",
+    "edit": "relationshipId",
+    "value": "rIdUnrelated",
+    "accepted": false
+  },
+  {
+    "name": "worksheet relationship must be internal",
+    "edit": "external",
+    "accepted": false
+  },
+  {
+    "name": "worksheet relationship must have the worksheet type",
+    "edit": "relationshipType",
+    "value": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+    "accepted": false
+  },
+  {
+    "name": "worksheet relationship must resolve to its authored part",
+    "edit": "target",
+    "value": "worksheets/unrelated.xml",
+    "accepted": false
+  },
+  {
+    "name": "worksheet media type is fixed",
+    "edit": "contentType",
+    "value": "application/xml",
+    "accepted": false
+  },
+  {
+    "name": "worksheet part has the workbook dialect",
+    "edit": "partRoot",
+    "value": "<worksheet xmlns=\"urn:unrelated\"><sheetData/></worksheet>",
+    "accepted": false
+  },
+  {
+    "name": "worksheet part requires a worksheet root",
+    "edit": "partRoot",
+    "value": "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+    "accepted": false
+  }
+]

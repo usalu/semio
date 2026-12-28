@@ -91,6 +91,72 @@ fn page_formats_are_real_files_of_their_format() {
     assert!(preview.bytes.chunks(4).filter(|px| px[3] > 0).count() > 100, "markers and lines are painted");
 }
 
+mod holes {
+    use crate::standards::v1::subsets::any::io::export::serializers::artifacts::{dwg::v_ac1024::any as dwg_out, dxf::v_r12::any as dxf_out, svg::v1_1::any as svg_out};
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::{dwg::v_ac1024::any as dwg_in, dxf::v_r12::any as dxf_in, json::v_rfc8259::geojson as geojson_in};
+    use crate::standards::v1::subsets::any::io::text::snapshot::dsl_to_value;
+    use crate::GisMapSnapshot;
+    use geo::{Area, Contains, LineString, Polygon};
+    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, PathSegment};
+    use serde_json::Value;
+
+    static VECTORS: &str = include_str!("../🧫️fixtures/🕳️holes/🔣️.json");
+
+    fn vectors() -> Value {
+        serde_json::from_str(VECTORS).expect("vectors are JSON")
+    }
+
+    fn source() -> GisMapSnapshot {
+        geojson_in::deserialize_bytes(vectors()["source"].to_string().as_bytes()).expect("import")
+    }
+
+    fn line(value: &Value) -> LineString<f64> {
+        LineString::from(value.as_array().expect("ring").iter().map(|point| (point[0].as_f64().expect("x"), point[1].as_f64().expect("y"))).collect::<Vec<_>>())
+    }
+
+    /// 🔮️ `geo` (third-party, test-only) measures every region read back, holes cut out.
+    fn assert_regions(back: &GisMapSnapshot) {
+        let vectors = vectors();
+        let expected = vectors["regions"].as_array().expect("regions");
+        assert_eq!(back.regions.len(), expected.len());
+        for (region, expected) in back.regions.iter().zip(expected) {
+            let data = dsl_to_value(&region.data);
+            let outline = data.get("ring").or_else(|| data.get("points")).expect("outline");
+            let holes: Vec<LineString<f64>> = data.get("holes").and_then(Value::as_array).map(|holes| holes.iter().map(line).collect()).unwrap_or_default();
+            assert_eq!(holes.len() as u64, expected["holes"].as_u64().expect("holes"), "{}", region.id);
+            assert!((Polygon::new(line(outline), holes).unsigned_area() - expected["area"].as_f64().expect("area")).abs() < 1e-9, "{}", region.id);
+        }
+    }
+
+    #[test]
+    fn dxf_and_dwg_read_holes_back_as_holes() {
+        assert_regions(&source());
+        assert_regions(&dxf_in::deserialize_bytes(&dxf_out::serialize_bytes(&source()).expect("dxf")).expect("dxf import"));
+        assert_regions(&dwg_in::deserialize_bytes(&dwg_out::serialize_bytes(&source()).expect("dwg")).expect("dwg import"));
+    }
+
+    #[test]
+    fn pictures_draw_a_hole_as_a_further_sub_path_inside_its_outline() {
+        let drawing = svg_out::page_drawing(&source());
+        let DrawNode::Group { children, .. } = &drawing.layers[0].root else { panic!("a group") };
+        let DrawNode::Path { segments, .. } = &children[0] else { panic!("a path") };
+        let mut rings: Vec<Vec<(f64, f64)>> = Vec::new();
+        for segment in segments {
+            match segment {
+                PathSegment::MoveTo { to } => rings.push(vec![(to.x, to.y)]),
+                PathSegment::LineTo { to } => rings.last_mut().expect("a ring").push((to.x, to.y)),
+                _ => {}
+            }
+        }
+        assert_eq!(rings.len(), 2);
+        assert!(Polygon::new(LineString::from(rings[0].clone()), Vec::new()).contains(&Polygon::new(LineString::from(rings[1].clone()), Vec::new())));
+        let svg = String::from_utf8(svg_out::serialize_bytes(&source()).expect("svg")).expect("utf-8");
+        let subpaths: usize = svg.split(" d=\"").skip(1).map(|rest| rest.split('"').next().unwrap_or_default().matches('M').count()).sum();
+        let picture = &vectors()["picture"];
+        assert_eq!((svg.matches("<path").count() as u64, subpaths as u64), (picture["paths"].as_u64().expect("paths"), picture["subpaths"].as_u64().expect("subpaths")), "{svg}");
+    }
+}
+
 #[test]
 fn txt_is_the_exact_dsl_carrier() {
     let bytes = txt_out::serialize_bytes(&map()).expect("txt export");

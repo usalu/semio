@@ -303,6 +303,7 @@ impl Request {
     /// 🕰️ Carries the time the command first queued, so a run submitted again after a preemption keeps its place in the line.
     pub(super) fn queued_since(mut self, milliseconds: Option<u64>) -> Self { self.queued_since = milliseconds; self }
 
+
     /// ⏸️ Declares that the job may be paused with SIGSTOP and continued with SIGCONT for a higher class (`Request.pausable`).
     pub(super) fn pausable(mut self, pausable: bool) -> Self { self.pausable = pausable; self }
 

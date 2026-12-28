@@ -20,6 +20,7 @@ fn raster_mutation_for_field(layer_id: &str, field: &str, value: &Value, prior: 
     match field {
         "name" => Some(RasterMutation::RenameLayer(rename_layer::mutation::RenameLayer { layer_id: layer_id.into(), new_name: value.as_str().unwrap_or("").into() })),
         "clipping" => Some(RasterMutation::ChangeLayerClipping(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping::ChangeLayerClipping { layer_id: layer_id.into(), clipping: value.as_bool()? })),
+        "alphaLocked" => matches!(prior, RasterLayerNode::Pixel { .. }).then_some(value.as_bool()).flatten().map(|alpha_locked| RasterMutation::ChangeLayerAlphaLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_alpha_locked::ChangeLayerAlphaLocked { layer_id: layer_id.into(), alpha_locked })),
         "locked"=>Some(RasterMutation::ChangeLayerLocked(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_locked::ChangeLayerLocked {layer_id:layer_id.into(),expected:semio_s_artifact_raster_raster_model::layer_locked(prior),locked:value.as_bool()?})),
         "visible" => Some(RasterMutation::ChangeLayerVisible(change_layer_visible::mutation::ChangeLayerVisible { layer_id: layer_id.into(), new_visible: value.as_bool().unwrap_or_else(|| !layer_visible(prior)) })),
         "opacity" => Some(RasterMutation::ChangeLayerOpacity(change_layer_opacity::mutation::ChangeLayerOpacity { layer_id: layer_id.into(), new_opacity: value.as_f64().unwrap_or(layer_opacity(prior) as f64) as f32 })),
@@ -112,7 +113,7 @@ pub fn raster_patch_layer_operations(document: &RasterSnapshot, layer_ids: &[Str
         "name" => value.as_str().is_some(),
         "adjustmentKind" => value.as_str().is_some_and(|v| RASTER_ADJUSTMENT_KINDS.contains(&v)),
         "blendMode" => value.as_str().is_some_and(|v| v.parse::<semio_s_artifact_raster_raster_model::RasterBlendMode>().is_ok()),
-        "visible" | "locked" | "clipping" | "maskPresent" | "maskEnabled" | "maskInvert" | "maskLinked" => value.as_bool().is_some(),
+        "visible" | "locked" | "clipping" | "alphaLocked" | "maskPresent" | "maskEnabled" | "maskInvert" | "maskLinked" => value.as_bool().is_some(),
         "brightness" | "contrast" => value.is_null() || value.as_f64().is_some_and(|v|v.is_finite()&&(-1.0..=1.0).contains(&v)),
         _ if is_adjustment_parameter(parameter_of(field)) => true,
         "opacity" => value.as_f64().is_some_and(|v| v.is_finite() && (0.0..=1.0).contains(&v)),

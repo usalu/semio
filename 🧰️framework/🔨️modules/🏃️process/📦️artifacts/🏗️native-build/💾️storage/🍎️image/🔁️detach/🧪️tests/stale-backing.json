@@ -1,0 +1,98 @@
+[
+  {
+    "id": "owned stale device detaches by its physical disk",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "unmounted"
+    ],
+    "proof": "live",
+    "busy": false,
+    "command": true,
+    "detached": true
+  },
+  {
+    "id": "polite refusal leaves a held device alone",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "unmounted"
+    ],
+    "proof": "live",
+    "busy": true,
+    "command": true,
+    "detached": false
+  },
+  {
+    "id": "missing image emits no command",
+    "listings": [
+      "absent",
+      "absent",
+      "absent"
+    ],
+    "proof": "live",
+    "busy": false,
+    "command": false,
+    "detached": false
+  },
+  {
+    "id": "mounted image emits no command",
+    "listings": [
+      "mounted",
+      "mounted",
+      "mounted"
+    ],
+    "proof": "live",
+    "busy": false,
+    "command": false,
+    "detached": false
+  },
+  {
+    "id": "a mount acquired between inventories prevents detach",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "mounted"
+    ],
+    "proof": "live",
+    "busy": false,
+    "command": false,
+    "detached": false
+  },
+  {
+    "id": "a reassigned device prevents detach",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "foreign"
+    ],
+    "proof": "live",
+    "busy": false,
+    "command": false,
+    "detached": false
+  },
+  {
+    "id": "a borrowed probe has no detach authority",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "unmounted"
+    ],
+    "proof": "missing",
+    "busy": false,
+    "command": false,
+    "detached": false
+  },
+  {
+    "id": "custody lost between inventories prevents detach",
+    "listings": [
+      "unmounted",
+      "unmounted",
+      "unmounted"
+    ],
+    "proof": "lost",
+    "busy": false,
+    "command": false,
+    "detached": false
+  }
+]

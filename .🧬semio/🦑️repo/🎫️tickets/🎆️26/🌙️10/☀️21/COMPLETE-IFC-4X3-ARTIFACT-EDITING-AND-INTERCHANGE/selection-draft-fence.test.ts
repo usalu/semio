@@ -1,0 +1,14 @@
+import {test,expect} from "bun:test";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {captureOriginalTextDraftV1,claimOriginalTextDraftV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-text-draft.ts";
+const fixture=JSON.parse(readFileSync(new URL("../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/selection-cases.json",import.meta.url),"utf8"));
+const path=fixture.selectedEdit.path,revision=String(fixture.selectedEdit.revision);
+const owner={active:true,identity:{pluginId:"stdio-bim",appId:"ifc",sessionInstanceId:1,runtimeKey:"runtime",clientInstanceId:"client"},subscribeRetirement:()=>()=>{}};
+const origin={pluginId:"stdio-bim",appId:"ifc",sessionInstanceId:1,controllerId:"controller",document:{runtimeKey:"runtime",clientInstanceId:"client",scope:{spaceId:"space",documentId:"doc"}}};
+const request=(rev=revision)=>({kind:"read",maximumFileBytes:1000,loan:{operationId:"0000000000000001",generation:"0000000000000001",instanceId:0,documentId:"doc",baseRevision:BigInt(rev).toString(16).padStart(16,"0")+"0".repeat(48)},source:{kind:"text-draft",publicationRevision:rev,destinationDigest:createHash("sha256").update(path).digest("hex")}});
+const capture=()=>captureOriginalTextDraftV1({owner,controllerId:"controller",scope:"scope",token:{},path,revision,text:fixture.selectedEdit.value,current:()=>true});
+test("selected draft binds only the displayed publication and destination",async()=>{const held=capture(),same=request();try{expect(held.bindSigned(same as any,origin as any,1)).toBe(true);expect(await claimOriginalTextDraftV1(same as any,origin as any,{kind:"signed",actionSequence:1})).toBeDefined();}finally{held.close();}});
+test("a newer document revision refuses the stale selected draft",()=>{const held=capture();try{expect(held.bindSigned(request(String(Number(revision)+1)) as any,origin as any,1)).toBe(false);}finally{held.close();}});
+test("a different document refuses the selected draft",()=>{const held=capture(),other={...origin,document:{...origin.document,scope:{...origin.document.scope,documentId:"other"}}};try{expect(held.bindSigned(request() as any,other as any,1)).toBe(false);}finally{held.close();}});
+test("a changed destination cannot claim the selected draft",async()=>{const held=capture(),wrong=request();wrong.source.destinationDigest="0".repeat(64);try{expect(held.bindSigned(wrong as any,origin as any,1)).toBe(true);expect(await claimOriginalTextDraftV1(wrong as any,origin as any,{kind:"signed",actionSequence:1})).toBeUndefined();}finally{held.close();}});

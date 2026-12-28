@@ -1,0 +1,10 @@
+{
+  "assets": [
+    { "width": 2, "height": 1, "mediaType": "image/png", "source": {"kind": "inline", "hash": "d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b", "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR42mP4z8AAQg0AD3oDfmqBMeEAAAAASUVORK5CYII="}, "rgba": [255, 0, 0, 255, 0, 0, 255, 128], "id": "image-asset-d60095c3a527d8cbb721d6013cc98598139f4d4387e55d9387344455b315531b" },
+    { "width": 1, "height": 2, "mediaType": "image/png", "source": {"kind": "inline", "hash": "342da28dd433ca7159e6177383589d30475266ff8da7e9ec33b92e0a025cd350", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAACZgbYnAAAAEElEQVR42mP4z8AARAz/GwAReQN+Mg63RwAAAABJRU5ErkJggg=="}, "rgba": [255, 0, 0, 255, 0, 0, 255, 128], "id": "image-asset-342da28dd433ca7159e6177383589d30475266ff8da7e9ec33b92e0a025cd350" }
+  ],
+  "layers": [
+    { "seed": "seed", "index": 0, "id": "layer-13ae97d90795645d02411c8432d1fee28817fb5b4c2cc5c0b369c8469646dd9c" },
+    { "seed": "seed", "index": 1, "id": "layer-459d89238fee522384db2704f2a41f65f1645bcf69f03b41bc77a77f2d1fd1b4" }
+  ]
+}

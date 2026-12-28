@@ -78,6 +78,44 @@ describe("🔢️ the scales of a model and the reason for a missing one", () =>
 });
 
 describe("🎛️ the scale and mode groups of the stage", () => {
+  it("offers viewport capture only while the scene and graphics context are ready", async () => {
+    let status!: (value: "ready" | "lost" | "restored") => void;
+    const offers: (unknown | null)[] = [];
+    const { host, stage } = mount({ onCapture: (capture) => offers.push(capture), backend: (canvas, onStatus) => {
+      status = onStatus;
+      return { kind: "test", load: () => {}, resize: () => {}, render: () => {}, readPixels: () => new Uint8ClampedArray(canvas.width * canvas.height * 4), dispose: () => {} };
+    } });
+    await ready(host);
+    expect(typeof offers.at(-1)).toBe("function");
+    status("lost");
+    expect(offers.at(-1)).toBeNull();
+    status("restored");
+    expect(typeof offers.at(-1)).toBe("function");
+    stage.update({ scale: 50 });
+    expect(offers.at(-1)).toBeNull();
+    await ready(host);
+    expect(typeof offers.at(-1)).toBe("function");
+    stage.dispose();
+    expect(offers.at(-1)).toBeNull();
+  });
+  it("fits the initially selected pose and scene once before reporting ready", async () => {
+    const { host, stage } = mount();
+    const cameras: unknown[] = [];
+    stage.viewer!.on("camera", (event) => cameras.push(event.camera));
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s100-body");
+    expect(cameras).toHaveLength(1);
+  });
+
+  it("fits the initially selected animation and scene once before reporting ready", async () => {
+    const { host, stage } = mount({ query: { kind: "clip", clip: "walk", timeS: 0.25, space: "world" } });
+    const cameras: unknown[] = [];
+    stage.viewer!.on("camera", (event) => cameras.push(event.camera));
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s100-body");
+    expect(stage.viewer!.clock.animation).toBe("walk");
+    expect(cameras).toHaveLength(1);
+  });
   it("has a labelled group of the four scales and one of the seven modes, with the current choice pressed", async () => {
     const { host } = mount({ scale: 100, view: "thermal" });
     const groups = [...host.querySelectorAll("[role=group]")].map((group) => group.getAttribute("aria-label"));
@@ -98,28 +136,50 @@ describe("🎛️ the scale and mode groups of the stage", () => {
     expect(stage.viewer!.activeScene).toBe("s100-body");
     fireEvent.click(scaleButtons(host)[0]!);
     expect(scales).toEqual([50]);
-    expect(stage.viewer!.activeScene).toBe("s50-body");
     expect(pressed(scaleButtons(host))).toEqual(["50"]);
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s50-body");
     fireEvent.click(modeButtons(host)[VIEWS.indexOf("thermal")]!);
     expect(views).toEqual(["thermal"]);
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s50-thermal");
     fireEvent.click(modeButtons(host)[VIEWS.indexOf("forces")]!);
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s50-structure");
     fireEvent.click(modeButtons(host)[VIEWS.indexOf("dark-line")]!);
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s50-body");
     expect(views).toEqual(["thermal", "forces", "dark-line"]);
     expect(host.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("dark-line");
     expect(phase(host)).toBe("ready");
   });
 
-  it("does not build the model again for a scale or a mode", async () => {
+  it("reports ready only after the requested scene has been applied", async () => {
+    let stage: ModelStage | undefined;
+    const readyScenes: (string | null)[] = [];
+    const mounted = mount({ onState: (state) => { if (state.phase === "ready") readyScenes.push(stage?.viewer?.activeScene ?? null); } });
+    stage = mounted.stage;
+    await ready(mounted.host);
+    stage.update({ scale: 50, view: "thermal" });
+    await ready(mounted.host);
+    expect(readyScenes).toEqual(["s100-body", "s50-thermal"]);
+  });
+
+  it("reuses the current graphic model for its variants and prepares another scale and mode", async () => {
     const { host, stage } = mount();
     const documents: unknown[] = [];
     stage.viewer!.on("ready", ({ scene }) => documents.push(scene));
     await ready(host);
-    fireEvent.click(scaleButtons(host)[2]!);
-    fireEvent.click(modeButtons(host)[VIEWS.indexOf("moments")]!);
+    fireEvent.click(modeButtons(host)[VIEWS.indexOf("dark-line")]!);
     expect(documents).toHaveLength(1);
+    fireEvent.click(scaleButtons(host)[2]!);
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s200-body");
+    expect(documents).toHaveLength(2);
+    fireEvent.click(modeButtons(host)[VIEWS.indexOf("moments")]!);
+    await ready(host);
+    expect(stage.viewer!.activeScene).toBe("s200-structure");
+    expect(documents).toHaveLength(3);
   });
 
   it("marks an unavailable scale with its reason for assistive technology, announces the reason on a click and changes nothing", async () => {
@@ -143,14 +203,16 @@ describe("🎛️ the scale and mode groups of the stage", () => {
     const { host, stage } = mount();
     await ready(host);
     stage.update({ scale: 200 });
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s200-body");
     expect(pressed(scaleButtons(host))).toEqual(["200"]);
     stage.update({ scale: 500 });
     expect(phase(host)).toBe("unavailable");
+    expect(stage.viewer!.activeScene).toBe("s200-body");
     expect(host.querySelector("[data-model-stage]")!.textContent).toContain("1:50, 1:100, 1:200");
     expect(pressed(scaleButtons(host))).toEqual(["500"]);
     stage.update({ scale: 100 });
-    expect(phase(host)).toBe("ready");
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s100-body");
   });
 
@@ -162,6 +224,7 @@ describe("🎛️ the scale and mode groups of the stage", () => {
     fireEvent.click(scaleButtons(host)[3]!);
     expect(host.querySelector("[data-announce]")!.textContent).toBe(translator("de")("model.scaleUnavailable", { scale: "500", reason: "Das kleinste Teil misst 0,3 mm auf dem Papier." }));
     fireEvent.click(scaleButtons(host)[0]!);
+    await ready(host);
     expect(stage.viewer!.activeScene).toBe("s50-thermal");
     expect(spoken(host)).toBe(translator("de")("model.status.scene", { scale: 50, mode: GERMAN["model.mode.thermal"], representation: VIEW_NAMES.thermal.de }));
   });
@@ -200,10 +263,13 @@ describe("⌨️ keyboard and announcement", () => {
     const { host } = mount();
     await ready(host);
     fireEvent.click(scaleButtons(host)[0]!);
+    await ready(host);
     expect(spoken(host)).toBe(translator("en")("model.status.scene", { scale: 50, mode: ENGLISH["model.mode.body"], representation: VIEW_NAMES["light-solid"].en }));
     fireEvent.click(modeButtons(host)[VIEWS.indexOf("thermal")]!);
+    await ready(host);
     expect(spoken(host)).toBe(translator("en")("model.status.scene", { scale: 50, mode: ENGLISH["model.mode.thermal"], representation: VIEW_NAMES.thermal.en }));
     fireEvent.click(modeButtons(host)[VIEWS.indexOf("moments")]!);
+    await ready(host);
     expect(spoken(host)).toBe(translator("en")("model.status.scene", { scale: 50, mode: ENGLISH["model.mode.structure"], representation: VIEW_NAMES.moments.en }));
   });
 

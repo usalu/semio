@@ -533,7 +533,8 @@ fn upload_target_picture(host:&mut RasterHost,document:&serde_json::Value,mask:b
     }
     let layer=find(&document["layers"],"p").expect("the row paints the layer p");
     let target=if mask{&layer["mask"]}else{layer};
-    let picture=png_bytes(target["width"].as_u64().expect("width") as u32,target["height"].as_u64().expect("height") as u32);
+    let extent=|side:&str|target[side].as_u64().or_else(||layer[side].as_u64()).unwrap_or(512) as u32;
+    let picture=png_bytes(extent("width"),extent("height"));
     match target["imageKey"].as_str(){Some(key)=>host.upload_raster_image_key(key,&picture).unwrap(),None=>host.upload_layer_image("p",&picture).unwrap()}
     assert!(!host.buffers.paint.is_empty());
 }
@@ -1489,4 +1490,27 @@ fn views_snap_as_the_shared_rows_say() {
         let (actual, expected) = (host.snapper(&selected).snap(pair(&row["point"])), pair(&row["expected"]));
         assert!((actual[0] - expected[0]).abs() < 1e-9 && (actual[1] - expected[1]).abs() < 1e-9, "{}: {actual:?}", row["name"]);
     }
+}
+
+/// 💧️ Sampling all layers reads the composite through zoom and pan, skips transparency and leaves the layer sample alone.
+#[test]
+fn eyedropper_samples_the_composite_of_all_layers() {
+    let mut host = RasterHost::new();
+    host.set_size(100, 100, 1.0);
+    let transform = serde_json::json!({"x":0,"y":0,"a":1,"b":0,"c":0,"d":1});
+    host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"under","imageKey":"under","width":8,"height":8,"transform":transform},{"kind":"pixel","id":"over","imageKey":"over","width":8,"height":8,"transform":transform}]}).to_string()).unwrap();
+    let mut under = semio_framework_pixels::RasterImage::new(8, 8);
+    under.pixels[(4 * 8 + 4) * 4..(4 * 8 + 4) * 4 + 4].copy_from_slice(&[200, 40, 20, 255]);
+    host.upload_raster_image_key("under", &semio_framework_pixels::encode_png(&under).unwrap()).unwrap();
+    host.upload_raster_image_key("over", &semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage::new(8, 8)).unwrap()).unwrap();
+    host.sync_interaction(&["over".into()], None);
+    for _ in 0..1000 { if host.advance_composite(1 << 19).unwrap().done { break; } }
+    host.set_camera(4.5, 4.5, 8.0);
+    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([0, 0, 0, 0]));
+    host.set_eyedropper(true, 1);
+    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([200, 40, 20, 255]));
+    assert_eq!(host.sample_color_screen(58.0, 50.0), None);
+    host.set_eyedropper(true, 3);
+    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([200, 40, 20, 28]));
+    assert_eq!(host.sample_color_local(4.5, 4.5), Some([200, 40, 20, 28]));
 }

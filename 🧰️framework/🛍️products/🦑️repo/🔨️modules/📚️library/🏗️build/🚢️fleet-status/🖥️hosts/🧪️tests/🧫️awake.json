@@ -1,0 +1,239 @@
+{
+ "atMs": 1797556400000,
+ "cases": [
+  {
+   "name": "a fleet that is held awake is silent",
+   "hosts": {
+    "g1-m01": 5,
+    "g1-server": 5
+   },
+   "awakes": {
+    "g1-m01": {
+     "atMs": 1797556390000,
+     "state": "held",
+     "screenLocked": false
+    },
+    "g1-server": {
+     "atMs": 1797556110000,
+     "state": "held",
+     "screenLocked": false
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "every other state is a finding, the hub first",
+   "hosts": {
+    "g1-m01": 5,
+    "g1-m02": 6,
+    "g1-m03": 7,
+    "g1-m04": 8,
+    "g1-m05": 9,
+    "g1-m06": 10,
+    "g1-server": 11
+   },
+   "awakes": {
+    "g1-m01": {
+     "atMs": 1797556390000,
+     "state": "partial",
+     "screenLocked": false
+    },
+    "g1-m02": {
+     "atMs": 1797556390000,
+     "state": "missing",
+     "screenLocked": false
+    },
+    "g1-m03": {
+     "atMs": 1797556390000,
+     "state": "disabled",
+     "screenLocked": false
+    },
+    "g1-m04": {
+     "atMs": 1797556390000,
+     "state": "unsupported",
+     "screenLocked": false
+    },
+    "g1-m05": {
+     "atMs": 1797556390000,
+     "state": "no-service",
+     "screenLocked": false
+    },
+    "g1-m06": {
+     "atMs": 1797556390000,
+     "state": "unverified",
+     "screenLocked": false
+    },
+    "g1-server": {
+     "atMs": 1797556390000,
+     "state": "missing",
+     "screenLocked": false
+    }
+   },
+   "expected": [
+    {
+     "id": "not-awake",
+     "severity": "alert",
+     "origin": "g1-server",
+     "ageSeconds": 11,
+     "awake": "missing"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m01",
+     "ageSeconds": 5,
+     "awake": "partial"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m02",
+     "ageSeconds": 6,
+     "awake": "missing"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m03",
+     "ageSeconds": 7,
+     "awake": "disabled"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m04",
+     "ageSeconds": 8,
+     "awake": "unsupported"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m05",
+     "ageSeconds": 9,
+     "awake": "no-service"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m06",
+     "ageSeconds": 10,
+     "awake": "unverified"
+    }
+   ],
+   "lines": {
+    "en": [
+     "ALERT: g1-server is not held awake by its service: the holder could not be started.",
+     "WARNING: g1-m01 is not held awake by its service: the operating system does not hold every sleep assertion.",
+     "WARNING: g1-m02 is not held awake by its service: the holder could not be started.",
+     "WARNING: g1-m03 is not held awake by its service: switched off by SEMIO_AWAKE=off.",
+     "WARNING: g1-m04 is not held awake by its service: not implemented on its operating system.",
+     "WARNING: g1-m05 is not held awake by its service: the replica service was not found.",
+     "WARNING: g1-m06 is not held awake by its service: the sleep assertions could not be read."
+    ],
+    "de": [
+     "ALARM: g1-server wird von seinem Dienst nicht wach gehalten: der Halter konnte nicht gestartet werden.",
+     "WARNUNG: g1-m01 wird von seinem Dienst nicht wach gehalten: das Betriebssystem hält nicht jede Zusicherung gegen den Ruhezustand.",
+     "WARNUNG: g1-m02 wird von seinem Dienst nicht wach gehalten: der Halter konnte nicht gestartet werden.",
+     "WARNUNG: g1-m03 wird von seinem Dienst nicht wach gehalten: durch SEMIO_AWAKE=off abgeschaltet.",
+     "WARNUNG: g1-m04 wird von seinem Dienst nicht wach gehalten: auf seinem Betriebssystem nicht umgesetzt.",
+     "WARNUNG: g1-m05 wird von seinem Dienst nicht wach gehalten: der Replikdienst wurde nicht gefunden.",
+     "WARNUNG: g1-m06 wird von seinem Dienst nicht wach gehalten: die Zusicherungen gegen den Ruhezustand sind nicht lesbar."
+    ]
+   }
+  },
+  {
+   "name": "no record and an old record are unreported",
+   "hosts": {
+    "g1-m01": 5,
+    "g1-m02": 5
+   },
+   "awakes": {
+    "g1-m01": null,
+    "g1-m02": {
+     "atMs": 1797556099000,
+     "state": "held",
+     "screenLocked": true
+    }
+   },
+   "expected": [
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m01",
+     "ageSeconds": 5,
+     "awake": "unreported"
+    },
+    {
+     "id": "not-awake",
+     "severity": "warn",
+     "origin": "g1-m02",
+     "ageSeconds": 5,
+     "awake": "unreported"
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m01 is not held awake by its service: its build agent reports nothing about it (older code, or the agent does not run).",
+     "WARNING: g1-m02 is not held awake by its service: its build agent reports nothing about it (older code, or the agent does not run)."
+    ],
+    "de": [
+     "WARNUNG: g1-m01 wird von seinem Dienst nicht wach gehalten: sein Build-Agent meldet nichts dazu (älterer Code, oder der Agent läuft nicht).",
+     "WARNUNG: g1-m02 wird von seinem Dienst nicht wach gehalten: sein Build-Agent meldet nichts dazu (älterer Code, oder der Agent läuft nicht)."
+    ]
+   }
+  },
+  {
+   "name": "a machine that is not live says nothing about now",
+   "hosts": {
+    "g1-m01": 121,
+    "g1-m02": 1000
+   },
+   "awakes": {
+    "g1-m01": null,
+    "g1-m02": {
+     "atMs": 1797556399000,
+     "state": "missing",
+     "screenLocked": true
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "the lock screen is a finding of its own",
+   "hosts": {
+    "g1-m01": 5
+   },
+   "awakes": {
+    "g1-m01": {
+     "atMs": 1797556390000,
+     "state": "held",
+     "screenLocked": true
+    }
+   },
+   "expected": [
+    {
+     "id": "screen-locked",
+     "severity": "warn",
+     "origin": "g1-m01",
+     "ageSeconds": 5
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m01 shows the lock screen."
+    ],
+    "de": [
+     "WARNUNG: g1-m01 zeigt den Sperrbildschirm."
+    ]
+   }
+  }
+ ]
+}

@@ -13,7 +13,7 @@ pub fn closing(grant:RetainedCloneGrant,demand:RetirementDemand)->RetainedCloneG
 }
 /// 🎫️ Quotes one turn's grant from the owner's own demands: its fixed state, one input slice, one parsed node per declared item plus the text bytes, settled through the construction turn quote.
 pub fn grant<M:RetireOwned+Send+'static>(declaration:&Declaration<M>,input_bytes:usize)->RetainedCloneGrant{
-    let bound=input_bytes.max(2);let(depth,nodes)=match declaration.projection{Projection::Contributions(policy)=>(policy.maximum_depth,policy.maximum_items),Projection::RawText=>(1,0)};
+    let bound=input_bytes.max(2);let(depth,nodes)=match declaration.projection{Projection::Contributions(policy)|Projection::ContributionEntries(policy)=>(policy.maximum_depth,policy.maximum_items),Projection::RawText=>(1,0)};
     let owned=size_of::<OriginalHostConfiguration<M>>().max(bound.saturating_add(nodes.saturating_mul(size_of::<DslValue>())));
     let demand=semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:size_of::<(OriginalHostConfiguration<M>,Option<DslValue>,Option<DslValue>)>()+64+2*size_of::<usize>()+bound,capacity_bytes:owned,release_bytes:owned,depth};
     semio_framework_job::original_construction_settled_turn_quote::<Box<OriginalHostConfiguration<M>>>(demand,1).expect("bounded construction quote").0

@@ -12,7 +12,7 @@ use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_plugin_decl_emission::Emit;
 use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
 use std::future::Future;
-use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
+use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached, worker_visit_continues, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
 use semio_plugin_instance_stores::stores_components::InstanceStores;
 use store::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
@@ -37,16 +37,21 @@ impl<A: ArtifactApp> PendingReserved<A> {
     pub fn configuration_failure_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(worker)=self.pending_configuration_worker.as_ref(){return worker.close_demands(body)}if let Some(owner)=self.pending_configuration_completion.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.demand(body)}}if let Some(owner)=self.pending_configuration_command_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)}}if let Some(place)=self.pending_configuration_failure_place.as_ref(){return place.retirement_demands(body)}self.pending_configuration_retirement.as_ref().map_or(Ok(RetirementDemand{depth:usize::from(!self.configuration_failure_terminal_is_empty()),..Default::default()}),|owner|if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)})}
 }
 
+/// 🚰️ Runs one queued job of the process pool where the pool has no threads of its own, and answers whether there was one.
+fn pump_process_workers()->bool{
+    #[cfg(target_arch="wasm32")]
+    if let Some(now_ms)=semio_framework_job::default_now_ms(){
+        let pool=semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get)));
+        let queued=pool.has_pending_work();pool.pump(now_ms);return queued;
+    }
+    false
+}
+
 impl<A: ArtifactApp> ToolOperations<A> {
     /// 📬️ Advances exactly one retained publication unit. Store lanes return one-item
     /// receipts; host lanes remain in the operation until their fixed result page is ACKed.
-    /// 🏃️ Drives one Worker-stage typed operation for a bounded slice of this turn. The mounted
-    /// worker session only submits a job step to the process pool; on wasm that pool has no threads
-    /// and runs a step solely when it is pumped, and until now the only pump was the
-    /// cooperative-maintenance cadence (`maintenance_step` stage 0 of 21, one call per ~8 reactor
-    /// turns) — measured 2026-09-09: 3 interactive job steps in 4 096 reactor turns, every action
-    /// exhausting the host's continuation budget with `more-work`. Bounded by
-    /// [`INTERACTIVE_TURN_WORKER_PUMPS`] and [`interactive_turn_worker_wall_reached`].
+    /// 🏃️ Drives one Worker-stage typed operation for a bounded slice of this turn: on wasm the process pool has no threads and runs a step only when pumped,
+    /// which the maintenance cadence alone does too rarely. Bounded by [`INTERACTIVE_TURN_WORKER_PUMPS`] and [`interactive_turn_worker_wall_reached`].
     ///
     /// 🏗️ Only a drive offered the policy's WHOLE grant is evidence of an unfundable producer build: a turn that sibling owners (command ingress, receiving) already spent offers this drive less than the policy, so its empty drive neither counts toward [`WORKER_PRODUCER_UNFUNDED_CEILING`] nor resets the streak.
     ///
@@ -58,20 +63,27 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let mut turn: Option<(bool, RetainedCloneGrant)> = None;
         let mut spent = RetainedCloneProgress::default();
         let mut failure = None;
+        let mut idle = 0u32;
         for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
             let Some(operation)=self.tool_operations.get_mut(operation_id)else{break};
-            if operation.stage!=MountedTypedCommandFullOperationStage::Worker{break;}
+            if operation.stage!=MountedTypedCommandFullOperationStage::Worker||operation.original_read_parked(){break;}
             let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,turn.map_or(retained,|(_,g)|semio_plugin_reactor_app::remaining_plugin_turn_grant(g,spent))));
             if turn.is_some_and(|(kind,_)|kind!=closing){break;}
             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};
-            let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,retained)));
-            let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent));
+            let (_,turn_grant)=*turn.get_or_insert_with(||{
+                let offered=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(if closing{policy}else{mounted_policy.worker_turn()},retained);
+                match closing.then(||operation.worker_step_demands(offered.maximum_copy_bytes)){Some(Ok(demand))=>(closing,semio_plugin_mounted_owner::covering_close_grant(offered,policy,demand,retained)),_=>(closing,offered)}
+            });
+            let remaining=semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent);
+            let grant=if closing{remaining}else{semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,remaining)};
             let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));
             let progress=match &stepped{Ok(step)=>step.progress().unwrap_or_default(),Err(failure)=>failure.retained_progress()};
             spent=spent.checked_add(progress)?;
             if let Err(fault)=stepped{failure=Some(fault);break;}
-            if progress==RetainedCloneProgress::default()||semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent).maximum_items==0{break;}
-            if cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us))){break;}
+            let expired=cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us)));
+            let pumped=!expired&&pump_process_workers();
+            idle=if progress==RetainedCloneProgress::default(){idle+1}else{0};
+            if !worker_visit_continues(idle,pumped,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent).maximum_items,expired){break;}
         }
         if spent!=RetainedCloneProgress::default(){
             let (closing,grant)=turn.expect("a worker turn that spent anything was granted");
@@ -80,26 +92,38 @@ impl<A: ArtifactApp> ToolOperations<A> {
             else{assert!(operation.publication_ownership_progress.is_none(),"worker preparation receipt awaits its original recipient");operation.publication_ownership_progress=Some((grant,spent));}
         }
         let unfunded=failure.is_none()&&spent==RetainedCloneProgress::default()&&!cx.should_yield();
-        let policy_offered=turn.is_some_and(|(closing,offered)|offered==if closing{mounted_policy.close}else{mounted_policy.preparation});
+        let policy_offered=turn.is_some_and(|(closing,offered)|{let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};policy.restricted_by(offered)==policy});
+        let session_wait=match self.tool_operations.get_mut(operation_id){Some(operation) if unfunded=>operation.session_admission_wait()?,_=>None};
         let stalled=self.tool_operations.get_mut(operation_id).filter(|operation|operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
-            if !(unfunded&&operation.producer_build_pending()){if !(unfunded&&operation.session_admission_wait().is_some()){operation.publication_stall_streak=0}return None}
+            let closing=turn.is_some_and(|(closing,_)|closing);
+            if !(unfunded&&(closing||operation.producer_build_pending())){if session_wait.is_none(){operation.publication_stall_streak=0}return None}
             if !policy_offered{return None}
             operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
             (operation.publication_stall_streak>=WORKER_PRODUCER_UNFUNDED_CEILING).then(||{
                 let offered=turn.map(|(_,grant)|grant).unwrap_or_default();
-                format!("'{}' producer stalled for {} turns; offered items={} copy={} capacity={} release={} depth={}",operation.verb,operation.publication_stall_streak,offered.maximum_items,offered.maximum_copy_bytes,offered.maximum_capacity_bytes,offered.maximum_release_bytes,offered.maximum_depth)
+                let demand=operation.worker_step_demands(offered.maximum_copy_bytes).unwrap_or_default();
+                format!("'{}' {} stalled for {} turns; needs copy={} capacity={} release={} depth={}; offered items={} copy={} capacity={} release={} depth={}",operation.verb,if closing{"close"}else{"producer"},operation.publication_stall_streak,demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth,offered.maximum_items,offered.maximum_copy_bytes,offered.maximum_capacity_bytes,offered.maximum_release_bytes,offered.maximum_depth)
             })
         });
         if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.producer-unfunded"),message))?;}
         let parked=self.tool_operations.get_mut(operation_id).filter(|operation|unfunded&&policy_offered&&operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
-            let(need,phases)=operation.session_admission_wait()?;let(_,offered)=turn?;
+            let(need,phases)=session_wait?;let(_,offered)=turn?;
             operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
             match semio_framework_job::turn_verdict(need,offered,u32::try_from(operation.publication_stall_streak).unwrap_or(u32::MAX)){semio_framework_job::TurnVerdict::Wait=>None,semio_framework_job::TurnVerdict::Failed(refusal)=>Some(refusal.fault(&format!("'{}' worker session admission at {phases:?}",operation.verb)))}
         });
         if let Some(fault)=parked{self.fault_typed_operation_worker(operation_id,&fault)?;}
-        #[cfg(target_arch="wasm32")]
-        if let Some(now_ms)=semio_framework_job::default_now_ms(){semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get))).pump(now_ms);}
+        pump_process_workers();
         match failure{Some(failure)=>Err(failure.into()),None=>Ok(())}
+    }
+
+    /// 📌️ After the document itself was replaced, no pending result may move onto the new one.
+    pub fn pin_typed_operations_to_their_document(&mut self) {
+        for slot in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
+            let Some(id) = self.tool_operations.entries_from(slot).next().map(|(_, (id, _))| *id) else { continue };
+            if let Some(mounted) = self.tool_operations.get_mut(id) {
+                mounted.contract = mounted.contract.map(semio_framework::ToolExecutionContract::strict);
+            }
+        }
     }
 
     /// 🎯️ The next mounted operation this turn's one publication unit can actually advance, taken from
@@ -135,14 +159,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// the ownership flags the arms branch on, and the publication's own monotone progress.
     /// Compared before and after one unit by [`Self::typed_operation_stall_streak`].
     ///
-    /// 🐛️ The progress term is the fourth fact because the first three are constant for a HEALTHY
-    /// publication: an edit of 5 745 mutations (puzzle5d's `capsule-dream` example switch) folds one
-    /// bounded mutation per unit for ~19 000 units with the same operation id, the same `Publishing`
-    /// stage and the same ownership flags, so the streak counter could not tell it from an owner that
-    /// can never advance and terminated it at [`TYPED_OPERATION_STALL_FAULT_CEILING`] — about a fifth
-    /// of the way through — with `interactive-job.publication-stalled`. Measured by the
-    /// "Semio-tech play" session on 2026-09-21. Raising the ceiling would only move the cliff to the
-    /// next document size and re-open the silent spins the guard exists to catch.
+    /// 🐛️ The progress term is the fourth fact because the first three stay constant for a HEALTHY long publication, which the streak counter would else
+    /// terminate at [`TYPED_OPERATION_STALL_FAULT_CEILING`]; a higher ceiling would only move that cliff to the next document size.
     /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
     pub fn typed_operation_stall_witness(&self) -> Option<(u64, u8, u8, u64)> {
         let (_, operation_id) = self.next_advanceable_typed_operation()?;
@@ -168,27 +186,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
         Some((operation_id, stage, flags, progress))
     }
 
-    /// 🛑️ Terminates the ONE `Worker`-stage operation whose own step answered a structural
-    /// `Err` — an operation that lost its persistent worker session, or whose mounted session
-    /// reported a state its own ladder cannot continue from — with that operation's terminal
-    /// fault page, and lets the turn carry on.
+    /// 🛑️ Ends the one `Worker`-stage operation whose own step answered a structural `Err` with that operation's fault page and lets the turn carry on: propagating the `Err` would stop every other mounted operation of the actor.
     ///
-    /// 🎯️ Why it is not a `?`: `drive_typed_operation_worker` is called from
-    /// [`Self::advance_typed_operation_publication_unit`], the actor's ONE publication unit per
-    /// turn. Propagating the `Err` aborted that unit for the WHOLE actor, so a single
-    /// structurally faulted operation stopped every other mounted operation from ever advancing
-    /// again — with no fault page, no effect and no patch to say why. The `Publishing` lane has
-    /// answered this correctly since wave B16 (`advance_typed_operation_publication_unit`'s
-    /// retry ladder, and [`Self::fault_stalled_typed_operation_publication`]'s own doc: a
-    /// per-operation failure becomes that operation's fault, never the turn's); the `Worker`
-    /// lane was the one lane that did not honour it.
-    ///
-    /// 🔒️ The operation is terminal the moment its worker ladder refuses: the lease is
-    /// cancelled so no publication claim can be taken again, the fault page is minted against
-    /// the operation's own token, and the stage moves to `Publishing` so the ordinary
-    /// cancelled-publication close (`reject_cancelled_publication`) retires everything it still
-    /// owns. Nothing is dropped here — the retained owners leave through the close ladder they
-    /// always did.
+    /// 🔒️ The lease is cancelled, the fault page is minted against the operation's token, and the stage moves to `Publishing`, where `reject_cancelled_publication` retires everything it still owns.
     pub fn fault_typed_operation_worker(&mut self, operation_id: u64, fault: &Fault) -> Result<(), Fault> {
         let Some(mounted) = self.tool_operations.get_mut(operation_id) else { return Ok(()) };
         if mounted.stage != MountedTypedCommandFullOperationStage::Worker || mounted.result_page.is_some() {
@@ -206,17 +206,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
         mounted.queue_page(page)
     }
 
-    /// 🛑️ Terminates a `Publishing`-stage operation whose ladder has not moved for
-    /// [`TYPED_OPERATION_STALL_FAULT_CEILING`] units with a real fault page instead of leaving it to
-    /// spin. The publication ladder's non-advancing answers are all `Ok(())` by design — a completion
-    /// that is not ready yet, and `ArtifactStoreOneItemAdvance::Blocked` from a store owner that
-    /// refuses the granted page — so an owner that can NEVER advance pins its actor in `MoreWork`
-    /// with no effect, no patch and no fault, which no instrument reads as a failure.
-    ///
-    /// Only the `Publishing` stage is bounded this way: a `Worker`-stage operation's progress is its
-    /// own job's business and a long tool run legitimately leaves this witness unchanged for as long
-    /// as it runs. Measured first on the signed-in `s` Home, whose `applyDirectoryEventPage` config
-    /// publication answered `Blocked` on every unit (ticket 26/09/18 S8).
+    /// 🛑️ Ends a `Publishing`-stage operation whose ladder has not moved for [`TYPED_OPERATION_STALL_FAULT_CEILING`] units with a fault page: its non-advancing answers are all `Ok(())`, so an owner that can never advance would keep its actor in `MoreWork` unseen.
+    /// A `Worker`-stage operation is not bounded this way, because a long tool run leaves this witness unchanged.
     pub fn fault_stalled_typed_operation_publication(&mut self, operation_id: u64, streak: u64) -> Result<(), Fault> {
         let Some(mounted) = self.tool_operations.get(operation_id) else { return Ok(()) };
         let waited = semio_plugin_retained_command_operation::typed_operation::last_publication_wait(operation_id).map_or_else(String::new, |wait| format!(": waiting on {wait}"));
@@ -255,19 +246,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
         Ok(true)
     }
 
-    /// 🔀️ Whether this operation's next publication unit is the inline fold of its emit's
-    /// guest-emitted interaction verbs (`Effect::ReplayShellCommand { action_id ∈
-    /// INTERACTION_ACTION_IDS }` or `Effect::DispatchAction { action ∈ INTERACTION_ACTION_IDS }`,
-    /// see [`is_inline_interaction_verb`]): every durable store lane is drained (a pick may only name ids
-    /// the document already holds), the `InteractionWrite` lane went first (it precedes the verb
-    /// in the emit's own order, exactly as it did when the verb still took a host round trip),
-    /// and at least one such verb is still in the effect list. Sync and allocation-free like its
-    /// `mounted_typed_interaction_writes_are_next` twin.
+    /// 🔀️ Whether this operation's next publication unit is the inline fold of its emit's interaction verbs (see [`is_inline_interaction_verb`]): every durable store lane is drained, the `InteractionWrite` lane went first, and at least one such verb is left.
+    /// 🅿️ The verbs were parked at install (`typed_inline_interaction_verbs`); the effect list is scanned too, for an emit refilled after install.
     /// 🚫️async: E1 pure field census over an already-mounted publication owner — see R9.
-    ///
-    /// 🅿️ The verbs were parked at install (`typed_inline_interaction_verbs`, keyed by this
-    /// operation); the effect-list scan stays as the belt to that brace, for an emit whose
-    /// effects were (re)filled after install.
     pub fn mounted_typed_inline_interaction_verbs_are_next(&self, mounted: &MountedTypedCommandFullOperation<A>) -> bool {
         let Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) = mounted.publication.as_ref() else {
             return false;
@@ -288,15 +269,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
             && ephemeral.window_transient.is_empty()
     }
 
-    /// 🔁️ ticket 26/09/02/PUZZLE-3D-END-TO-END wave B21: a rebase re-bases the LEASE, it does not
-    /// change the key. The key is `(instance, envelope id, controller id, tool id, target)` — not one
-    /// of which depends on the document revision or generation — so retiring it here only made the
-    /// restart throw away an in-flight `ToolLatestWinsKeyCopy` one character per host continuation and
-    /// rebuild it from scratch, several hundred round trips per rebase. And the registry's in-flight
-    /// unit is driven here for ANY owner, not only for this one: `active_operation` is cleared solely
-    /// by `ToolLatestWinsRegistry::advance`, and a sibling that was accepted and started leaves its
-    /// closing update behind, so gating the drive on `active_operation == Some(operation)` let a
-    /// restarting front-of-FIFO command wait forever on a registry no one would advance.
+    /// 🔁️ A rebase renews the lease and keeps the key `(instance, envelope id, controller id, tool id, target)`, which does not depend on the revision; retiring it would restart an in-flight `ToolLatestWinsKeyCopy`.
+    /// The registry's in-flight unit is driven for any owner: only `ToolLatestWinsRegistry::advance` clears `active_operation`, so gating on this operation could make it wait forever.
     pub fn advance_latest_wins_admission_unit(&mut self, stores: &mut InstanceStores<A>,pending:&mut PendingLatestWinsCommand<A>,retained:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         if retained.maximum_items==0||retained.maximum_depth==0{return Ok(false);}
         let Some((result,performed))=cx.with_original_effect(retained,|_,effect|self.advance_latest_wins_admission_effect(stores,pending,retained,effect))?else{return Ok(false)};

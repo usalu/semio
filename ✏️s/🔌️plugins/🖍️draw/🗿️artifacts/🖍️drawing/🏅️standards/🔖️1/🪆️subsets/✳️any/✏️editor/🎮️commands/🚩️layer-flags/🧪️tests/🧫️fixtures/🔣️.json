@@ -1,0 +1,16 @@
+{
+  "layers": [
+    { "id": "a", "visible": true, "locked": false },
+    { "id": "b", "visible": false, "locked": true },
+    { "id": "g", "visible": true, "locked": false, "children": [{ "id": "c", "visible": true, "locked": false }] }
+  ],
+  "cases": [
+    { "name": "one eye hides one layer", "flag": "visible", "ids": ["a"], "changes": [{ "mutation": "setLayerVisible", "layerId": "a", "value": false }] },
+    { "name": "a sweep from a shown layer hides all and skips the hidden one", "flag": "visible", "ids": ["a", "b", "g"], "changes": [{ "mutation": "setLayerVisible", "layerId": "a", "value": false }, { "mutation": "setLayerVisible", "layerId": "g", "value": false }] },
+    { "name": "a sweep from a hidden layer shows", "flag": "visible", "ids": ["b", "a"], "changes": [{ "mutation": "setLayerVisible", "layerId": "b", "value": true }] },
+    { "name": "a nested layer is found", "flag": "locked", "ids": ["c"], "changes": [{ "mutation": "setLayerLocked", "layerId": "c", "value": true }] },
+    { "name": "a sweep from a locked layer unlocks", "flag": "locked", "ids": ["b", "a", "c"], "changes": [{ "mutation": "setLayerLocked", "layerId": "b", "value": false }] },
+    { "name": "repeated and unknown ids add nothing", "flag": "locked", "ids": ["x", "a", "a"], "changes": [{ "mutation": "setLayerLocked", "layerId": "a", "value": true }] },
+    { "name": "no known id is no edit", "flag": "visible", "ids": ["x"], "changes": [] }
+  ]
+}

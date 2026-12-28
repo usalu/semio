@@ -1,0 +1,52 @@
+{
+ "withdrawn": "2026-12-24, coordinator: written against `samples` pictures and the import code picture-bytes and paged-imports replaced; what is still wanted is in 🖼️pictures-after-release.md. Kept for reference.",
+ "plan": "🖼️picture-transfer.md",
+ "owner": "main session",
+ "after": [
+  "picture-metadata",
+  "orientation"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "G1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🦀️.rs",
+   "find": "\"decoder\"=>{record(effect,1)?;self.exif=encoded_orientation(&self.bytes) as u8+1;",
+   "replace": "\"decoder\"=>{record(effect,1)?;self.bytes=semio_framework_pixels_raster::remove_image_metadata(&self.bytes);self.exif=encoded_orientation(&self.bytes) as u8+1;",
+   "note": "Every data URL: picker, paste, drop, replace, pattern, agent, and the TypeScript SVG reader's twin."
+  },
+  {
+   "id": "G2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": "if(this.phase===\"decoder\"){const data=this.bytes!;",
+   "replace": "if(this.phase===\"decoder\"){const data=removeImageMetadata(this.bytes!);"
+  },
+  {
+   "id": "G3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts",
+   "find": "import {PngDecodeJob} from \"../../📷️png/📥️decode/🟦️.ts\";\n",
+   "replace": "import {PngDecodeJob} from \"../../📷️png/📥️decode/🟦️.ts\";\nimport {removeImageMetadata} from \"../🧼️metadata/🟦️.ts\";\n"
+  },
+  {
+   "id": "G4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-image/🧵️stream/🦀️.rs",
+   "find": "        let max_bytes = LIMITS.file_bytes as usize;\n        if header.png {",
+   "replace": "        let max_bytes = LIMITS.file_bytes as usize;\n        let data = semio_framework_pixels::remove_image_metadata(&data);\n        if header.png {",
+   "note": "The several-files route."
+  },
+  {
+   "id": "G5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "let image=semio_framework_pixels::decode_png(&bytes).ok()?;",
+   "replace": "let image=semio_framework_pixels::decode_png(&semio_framework_pixels::remove_image_metadata(&bytes)).ok()?;",
+   "note": "Pictures embedded in SVG."
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "A/🚪️io/🖼️image/🧬️blob/🦀️.rs (draw_original_png, draw_original_jpeg; the raw picker route) decodes a paged source and is NOT covered: MetadataRemovalJob reads one contiguous slice. It stores samples only today; the asset change must give the job a paged read before it keeps an original from this route.",
+  "G1 allocates the cleaned copy without reporting it in the job's capacity receipt; run the decode custody laws and account it if they count allocations.",
+  "The asset change takes `original` from the same call's result (the job has to hand the cleaned bytes out), never from the picked bytes."
+ ]
+}

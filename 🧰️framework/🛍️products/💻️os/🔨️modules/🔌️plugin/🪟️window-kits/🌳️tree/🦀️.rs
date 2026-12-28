@@ -427,7 +427,7 @@ pub struct TreeSlice {
 /// unconditionally — it is not optional once the panel decided to build it — so an overdrawn
 /// ledger simply grants nothing to everything after it.
 pub struct TreeWindows<'a> {
-    requests: Vec<(&'a TreeWindowRequest, std::cell::Cell<usize>)>,
+    requests: Vec<WindowSeat<'a>>,
     budget: std::cell::Cell<u32>,
     nodes: std::cell::Cell<isize>,
     items: std::cell::Cell<usize>,
@@ -441,14 +441,32 @@ pub struct TreeWindows<'a> {
     resource_scope: Option<(&'a ViewModel, String)>,
 }
 
+struct WindowSeat<'a> {
+    path: &'a str,
+    request: &'a TreeWindowRequest,
+    reservation: std::cell::Cell<usize>,
+}
+
 impl<'a> TreeWindows<'a> {
     /// 🪟️ Every request the host filed for `body_key`, plus its measured viewport budget.
     pub fn for_body(view: &'a ViewModel, body_key: &str) -> Self {
-        let requests = view.tree_windows.iter().filter(|request| {
-            request.body_key == body_key && (request.open.is_some() || request.rows != 1
-                || ui::window_resource::WindowResourcePage::parse(&format!("{}.1", request.node_key)).is_none())
-        });
-        let mut windows = Self::seated(requests, view.tree_viewport_rows.unwrap_or(TREE_WINDOW_DEFAULT_ROWS));
+        use semio_ui_contract::WindowTableProjection;
+        let mut scoped = Vec::new();
+        let mut shared = Vec::new();
+        for request in view.tree_windows.iter().filter(|request| request.body_key == body_key) {
+            if let Some(address) = WindowTableProjection::parse(&request.node_key) {
+                if Some(address.window) == view.window_id.as_deref() { scoped.push((address.path, request)); }
+            } else if request.open.is_some() || request.rows != 1
+                || ui::window_resource::WindowResourcePage::parse(&format!("{}.1", request.node_key)).is_none() {
+                shared.push((request.node_key.as_str(), request));
+            }
+        }
+        for request in &mut shared {
+            if let Some(at) = scoped.iter().position(|(path, _)| *path == request.0) {
+                *request = scoped.remove(at);
+            }
+        }
+        let mut windows = Self::seated(shared.into_iter().chain(scoped), view.tree_viewport_rows.unwrap_or(TREE_WINDOW_DEFAULT_ROWS));
         if view.window_id.is_some() {
             windows.resource_scope = Some((view, body_key.to_owned()));
         }
@@ -470,13 +488,13 @@ impl<'a> TreeWindows<'a> {
     /// ([`IMPLIED_ANCESTOR_RECORDS`]) from the pool the requests reserve out of. Without that hold a deep window that asks for the whole
     /// ledger starves the first paint of its parents to zero rows, the tree drops the very container the window lives in, and
     /// the host's next measure drops the window — an oscillation instead of a bounded short answer.
-    fn seated(requests: impl IntoIterator<Item = &'a TreeWindowRequest>, viewport_rows: u32) -> Self {
-        let requests: Vec<&TreeWindowRequest> = requests.into_iter().collect();
+    fn seated(requests: impl IntoIterator<Item = (&'a str, &'a TreeWindowRequest)>, viewport_rows: u32) -> Self {
+        let requests: Vec<_> = requests.into_iter().collect();
         let mut implied: Vec<&str> = Vec::new();
-        for request in requests.iter().filter(|request| request.open != Some(false)) {
-            for (at, _) in request.node_key.match_indices(TREE_WINDOW_PATH_SEPARATOR) {
-                let ancestor = &request.node_key[..at];
-                if !implied.contains(&ancestor) && !requests.iter().any(|filed| filed.node_key == ancestor) {
+        for (path, _) in requests.iter().filter(|(_, request)| request.open != Some(false)) {
+            for (at, _) in path.match_indices(TREE_WINDOW_PATH_SEPARATOR) {
+                let ancestor = &path[..at];
+                if !implied.contains(&ancestor) && !requests.iter().any(|(path, _)| *path == ancestor) {
                     implied.push(ancestor);
                 }
             }
@@ -486,16 +504,16 @@ impl<'a> TreeWindows<'a> {
         let mut seen: Vec<&str> = Vec::new();
         let requests: Vec<_> = requests
             .into_iter()
-            .map(|request| {
+            .map(|(path, request)| {
                 let want = match request.open {
                     Some(false) => 0,
-                    _ if seen.contains(&request.node_key.as_str()) => 0,
+                    _ if seen.contains(&path) => 0,
                     _ => (1 + (request.rows as usize).min(UI_BUILT_CHILDREN_MAX)).min(unreserved),
                 };
-                seen.push(request.node_key.as_str());
+                seen.push(path);
                 unreserved -= want;
                 reserved += want;
-                (request, std::cell::Cell::new(want))
+                WindowSeat { path, request, reservation: std::cell::Cell::new(want) }
             })
             .collect();
         Self {
@@ -648,21 +666,21 @@ impl<'a> TreeWindows<'a> {
     /// 🔗️ Whether the host filed a window inside one of the rows of the container `id`. Its rows are then paid one by one as they are built instead of all at once: the later siblings of a requested chain give way to the windows nested in the rows before them, and the chain is never starved by rows nobody looks at.
     fn holds_requests_below(&self, id: &str) -> bool {
         let prefix = format!("{}{TREE_WINDOW_PATH_SEPARATOR}", self.path_of(id));
-        self.requests.iter().any(|(request, _)| request.open != Some(false) && request.node_key.starts_with(&prefix))
+        self.requests.iter().any(|seat| seat.request.open != Some(false) && seat.path.starts_with(&prefix))
     }
 
     /// 🔗️ Records the windows requested inside the row at `row_path` (the row's own window and everything below it) still hold. A window can only exist once the row leading to it is built, so the row's own uncharged chrome may be paid out of them.
     fn reserved_below(&self, row_path: &str) -> usize {
         let nested = format!("{row_path}{TREE_WINDOW_PATH_SEPARATOR}");
-        self.requests.iter().filter(|(request, _)| request.node_key == row_path || request.node_key.starts_with(&nested)).map(|(_, seat)| seat.get()).sum()
+        self.requests.iter().filter(|seat| seat.path == row_path || seat.path.starts_with(&nested)).map(|seat| seat.reservation.get()).sum()
     }
 
     /// 🔗️ Takes `owed` records off the reservations of the windows requested inside the row at `row_path`, deepest asked last.
     fn borrow_below(&self, row_path: &str, mut owed: usize) {
         let nested = format!("{row_path}{TREE_WINDOW_PATH_SEPARATOR}");
-        for (_, seat) in self.requests.iter().filter(|(request, _)| request.node_key == row_path || request.node_key.starts_with(&nested)) {
-            let take = owed.min(seat.get());
-            seat.set(seat.get() - take);
+        for seat in self.requests.iter().filter(|seat| seat.path == row_path || seat.path.starts_with(&nested)) {
+            let take = owed.min(seat.reservation.get());
+            seat.reservation.set(seat.reservation.get() - take);
             self.reserved.set(self.reserved.get().saturating_sub(take));
             owed -= take;
         }
@@ -750,14 +768,14 @@ impl<'a> TreeWindows<'a> {
 
     /// 🧷️ Everything a row's build may spend or consume besides the node and item ledgers: the seat reservations, the window claims and the shared viewport budget.
     fn mark(&self) -> LedgerMark {
-        LedgerMark { reserved: self.reserved.get(), seats: self.requests.iter().map(|(_, seat)| seat.get()).collect(), claimed: self.claimed.borrow().len(), budget: self.budget.get() }
+        LedgerMark { reserved: self.reserved.get(), seats: self.requests.iter().map(|seat| seat.reservation.get()).collect(), claimed: self.claimed.borrow().len(), budget: self.budget.get() }
     }
 
     /// 🧷️ Puts the ledger back to `mark`, so a row whose first build was refused can be built again as if it had never started.
     fn rewind(&self, mark: &LedgerMark) {
         self.reserved.set(mark.reserved);
-        for ((_, seat), held) in self.requests.iter().zip(&mark.seats) {
-            seat.set(*held);
+        for (seat, held) in self.requests.iter().zip(&mark.seats) {
+            seat.reservation.set(*held);
         }
         self.claimed.borrow_mut().truncate(mark.claimed);
         self.budget.set(mark.budget);
@@ -779,14 +797,14 @@ impl<'a> TreeWindows<'a> {
         let scope = path.rfind(TREE_WINDOW_PATH_SEPARATOR).map_or(String::new(), |at| path[..at + TREE_WINDOW_PATH_SEPARATOR.len()].to_owned());
         let inside = |node_key: &str| node_key.starts_with(&scope);
         let shortfall = records - self.nodes_remaining().saturating_sub(self.reserved.get()).min(records);
-        let held: usize = self.requests.iter().filter(|(request, _)| inside(&request.node_key)).map(|(_, reservation)| reservation.get()).sum();
+        let held: usize = self.requests.iter().filter(|seat| inside(seat.path)).map(|seat| seat.reservation.get()).sum();
         if shortfall > held || records > self.nodes_remaining() {
             return false;
         }
         let mut owed = shortfall;
-        for (_, reservation) in self.requests.iter().filter(|(request, _)| inside(&request.node_key)) {
-            let take = owed.min(reservation.get());
-            reservation.set(reservation.get() - take);
+        for seat in self.requests.iter().filter(|seat| inside(seat.path)) {
+            let take = owed.min(seat.reservation.get());
+            seat.reservation.set(seat.reservation.get() - take);
             self.reserved.set(self.reserved.get() - take);
             owed -= take;
         }
@@ -794,13 +812,15 @@ impl<'a> TreeWindows<'a> {
         true
     }
 
-    fn seat(&self, node_key: &str) -> Option<&(&'a TreeWindowRequest, std::cell::Cell<usize>)> {
-        self.requests.iter().find(|(request, _)| request.node_key == node_key)
+    fn seat(&self, node_key: &str) -> Option<&WindowSeat<'a>> {
+        self.requests.iter().find(|seat| seat.path == node_key)
     }
 
     fn request(&self, node_key: &str) -> Option<&'a TreeWindowRequest> {
-        self.seat(node_key).map(|(request, _)| *request)
+        self.seat(node_key).map(|seat| seat.request)
     }
+
+    pub(crate) fn has_request(&self, path: &str) -> bool { self.request(path).is_some() }
 
     /// 🔽️ Whether `node_key` is expanded — a host `open` wins over the author's default. The key
     /// is resolved against the current [`Self::path_of`] scope, so callers pass the plain id.
@@ -822,11 +842,15 @@ impl<'a> TreeWindows<'a> {
     }
 
     pub(crate) fn sliced_capped(&self, path: &str, default_open: bool, total: usize, maximum: usize) -> TreeSlice {
+        self.sliced_capped_with_minimum(path, default_open, total, maximum, 0)
+    }
+
+    pub(crate) fn sliced_capped_with_minimum(&self, path: &str, default_open: bool, total: usize, maximum: usize, minimum: usize) -> TreeSlice {
         let seat = self.seat(path);
-        if let Some((_, reservation)) = seat {
-            self.reserved.set(self.reserved.get().saturating_sub(reservation.replace(0)));
+        if let Some(seat) = seat {
+            self.reserved.set(self.reserved.get().saturating_sub(seat.reservation.replace(0)));
         }
-        let request = seat.map(|(request, _)| *request);
+        let request = seat.map(|seat| seat.request);
         let floor = usize::from(self.release_floor(path));
         if !request.and_then(|request| request.open).unwrap_or(default_open) {
             return TreeSlice { open: false, offset: 0, len: 0, total };
@@ -836,7 +860,7 @@ impl<'a> TreeWindows<'a> {
             self.budget.set(self.budget.get().saturating_sub(len as u32));
             return TreeSlice { open: true, offset: 0, len, total };
         };
-        let rows = (request.rows as usize).max(floor).min(maximum).min(UI_BUILT_CHILDREN_MAX);
+        let rows = (request.rows as usize).max(floor).max(minimum).min(maximum).min(UI_BUILT_CHILDREN_MAX);
         let offset = (request.offset as usize).min(total.saturating_sub(rows.max(1)));
         let kept: usize = self.floors.borrow().iter().map(|(_, held)| held).sum();
         let len = self.grant(rows.min(total - offset).min(self.nodes_remaining().saturating_sub(kept).max(floor)));
@@ -844,15 +868,19 @@ impl<'a> TreeWindows<'a> {
     }
 
     pub(crate) fn projection_slice(&self, path: &str, default_open: bool, total: usize, first_paint: usize, maximum: usize) -> TreeSlice {
+        self.projection_slice_with_minimum(path, default_open, total, first_paint, maximum, 0)
+    }
+
+    pub(crate) fn projection_slice_with_minimum(&self, path: &str, default_open: bool, total: usize, first_paint: usize, maximum: usize, minimum: usize) -> TreeSlice {
         let seat = self.seat(path);
-        if let Some((_, reservation)) = seat {
-            self.reserved.set(self.reserved.get().saturating_sub(reservation.replace(0)));
+        if let Some(seat) = seat {
+            self.reserved.set(self.reserved.get().saturating_sub(seat.reservation.replace(0)));
         }
-        let request = seat.map(|(request, _)| *request);
+        let request = seat.map(|seat| seat.request);
         if !request.and_then(|request| request.open).unwrap_or(default_open) {
             return TreeSlice { open: false, offset: 0, len: 0, total };
         }
-        let rows = request.map_or(first_paint, |request| request.rows as usize).min(maximum).min(UI_BUILT_CHILDREN_MAX).min(total);
+        let rows = request.map_or(first_paint, |request| request.rows as usize).max(minimum).min(maximum).min(UI_BUILT_CHILDREN_MAX).min(total);
         let offset = request.map_or(0, |request| request.offset as usize).min(total.saturating_sub(rows.max(1)));
         TreeSlice { open: true, offset, len: rows.min(total - offset), total }
     }
@@ -905,13 +933,19 @@ pub fn retire_unplaced(node: BuiltNode) {
     }
 }
 
-pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: &TreeWindows<'_>, id: &str, slice: &TreeSlice, mut row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<B> {
+pub(crate) fn tree_window_indexed_rows<B: HasChildren>(builder: B, windows: &TreeWindows<'_>, id: &str, slice: &TreeSlice, row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<B> {
+    tree_window_indexed_rows_counted(builder, windows, id, slice.len, slice.offset..slice.offset + slice.len, row).map(|(builder, _)| builder)
+}
+
+/// 🔢 Builds admitted rows in the supplied logical order and reports how many fit.
+pub(crate) fn tree_window_indexed_rows_counted<B: HasChildren>(mut builder: B, windows: &TreeWindows<'_>, id: &str, len: usize, indices: impl Iterator<Item = usize>, mut row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<(B, usize)> {
+    let mut placed_count = 0;
     let lazy = windows.holds_requests_below(id);
     if lazy {
-        windows.refund(slice.len);
+        windows.refund(len);
     }
-    let mut seats = slice.len;
-    for (built, index) in (slice.offset..slice.offset + slice.len).enumerate() {
+    let mut seats = len;
+    for (built, index) in indices.enumerate() {
         if built == seats { break; }
         if lazy && windows.grant(1) == 0 { break; }
         let (nodes, items) = (windows.nodes.get(), windows.items.get());
@@ -988,12 +1022,13 @@ pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: 
             Err((builder, refused)) => {
                 retire_unplaced(refused);
                 unbuilt();
-                return Ok(builder);
+                return Ok((builder, placed_count));
             }
         };
+        placed_count += 1;
         seats -= tail;
     }
-    Ok(builder)
+    Ok((builder, placed_count))
 }
 
 pub(crate) fn tree_window_rows<B: HasChildren, T>(builder: B, windows: &TreeWindows<'_>, id: &str, entries: &[T], slice: &TreeSlice, mut row: impl FnMut(&T) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<B> {

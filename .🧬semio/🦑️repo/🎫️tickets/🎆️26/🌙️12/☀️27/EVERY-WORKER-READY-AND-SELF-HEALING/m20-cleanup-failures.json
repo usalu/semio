@@ -1,0 +1,110 @@
+[
+{
+ "result": {
+  "version": 1,
+  "kind": "collect-result",
+  "id": "b228ef7096a4",
+  "requester": "g1-m20",
+  "origin": "g1-m20",
+  "dryRun": false,
+  "startedAtMs": 1798402803827,
+  "state": "done",
+  "updatedAtMs": 1798402839160,
+  "progress": {
+   "done": 1,
+   "total": 1,
+   "current": null
+  },
+  "classes": [
+   {
+    "class": "cache-images",
+    "state": "failed",
+    "bytes": 0,
+    "kept": [],
+    "items": [],
+    "refusal": {
+     "code": "failed",
+     "en": "cache-images failed: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1",
+     "de": "cache-images schlug fehl: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1"
+    }
+   }
+  ],
+  "finishedAtMs": 1798402839160,
+  "durationMs": 35333,
+  "bytes": 0
+ },
+ "signature": "aUXR-R1Uwc2Uh7Qg5O9dchztY47ySNkLn5CpgpiBYeqT8DuIzoILVPVelcSjWe_yvxaykday9Nyyuzwki_nZCw"
+},
+{
+ "result": {
+  "version": 1,
+  "kind": "collect-result",
+  "id": "121d64c17ec5",
+  "requester": "g1-m20",
+  "origin": "g1-m20",
+  "dryRun": false,
+  "startedAtMs": 1798404005616,
+  "state": "done",
+  "updatedAtMs": 1798404053163,
+  "progress": {
+   "done": 1,
+   "total": 1,
+   "current": null
+  },
+  "classes": [
+   {
+    "class": "cache-images",
+    "state": "failed",
+    "bytes": 0,
+    "kept": [],
+    "items": [],
+    "refusal": {
+     "code": "failed",
+     "en": "cache-images failed: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1",
+     "de": "cache-images schlug fehl: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1"
+    }
+   }
+  ],
+  "finishedAtMs": 1798404053163,
+  "durationMs": 47547,
+  "bytes": 0
+ },
+ "signature": "cUHlP9kum6EuO0DtZuQ0QcM8fBtfs_Ih-ThAwr2m_kTFsvTjEkWFc9uq3UoNoPc6Q3qkiRQLfE6HkJltq6OPCw"
+},
+{
+ "result": {
+  "version": 1,
+  "kind": "collect-result",
+  "id": "9344a9f2f0bb",
+  "requester": "g1-m20",
+  "origin": "g1-m20",
+  "dryRun": false,
+  "startedAtMs": 1798405211222,
+  "state": "done",
+  "updatedAtMs": 1798405260172,
+  "progress": {
+   "done": 1,
+   "total": 1,
+   "current": null
+  },
+  "classes": [
+   {
+    "class": "cache-images",
+    "state": "failed",
+    "bytes": 0,
+    "kept": [],
+    "items": [],
+    "refusal": {
+     "code": "failed",
+     "en": "cache-images failed: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1",
+     "de": "cache-images schlug fehl: cache collection ended with 1: ; reclaiming never provisions them, run `repo too … llt sie nie bereit, `repo tools setup` ausführen | First failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {} (the later refusal \"Original process admission closed - first failure: invalid caching.storage.quiescent-pre-pin-cache-storage-admission-required {}\" is only its consequence.) | Quiescent pre-pin cache storage admission required | repository:command failed with exit code 1"
+    }
+   }
+  ],
+  "finishedAtMs": 1798405260172,
+  "durationMs": 48950,
+  "bytes": 0
+ },
+ "signature": "OtrQ7UirgEpt9cpuN09ytlNYDzuj4LtqCe_5aXQq63-0z-zfOaO6XgXnVn3zaM5T7E6deXVVW773Xe94kD72BQ"
+}
+]

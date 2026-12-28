@@ -1,0 +1,21 @@
+{
+  "schema": "stdio.gltf",
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "textures": [
+      {}
+    ],
+    "images": [
+      {
+        "uri": "a.png"
+      }
+    ],
+    "samplers": [
+      {}
+    ]
+  },
+  "buffers": [],
+  "sourceForm": "json"
+}

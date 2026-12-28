@@ -58,6 +58,39 @@ export function offloadPreparationOfStatusV1(status:Readonly<{code:number;messag
  return undefined;
 }
 
+const CARRIER_V1=schema.definitions.SchedulingRefusalCarrier.const,SHAPE_V1=schema.definitions.SchedulingRefusal.properties;
+
+/** 🎫️ Why an action was not taken, as the side that decided it states it (`SchedulingRefusal`).
+ * @see ./🧬️schema/🔣️.json */
+export type SchedulingRefusalV1=Readonly<{stage:"excluded"|"refused";predicate:string;momentary:boolean;worker?:string;measured?:number;needed?:number;said?:string}>;
+
+/** ✂️ A text bounded for display: at most `maximumCharacters`, the cut marked with `…`. */
+export function offloadShownV1(text:string,maximumCharacters:number):string{return text.length<=maximumCharacters?text:text.slice(0,maximumCharacters-1).trimEnd()+"…";}
+
+/** 📨️ Encodes the reason of a scheduling refusal as a standard status detail.
+ * @see ./🧬️schema/🔣️.json `SchedulingRefusalCarrier` */
+export function schedulingRefusalDetailV1(refusal:SchedulingRefusalV1):Readonly<{type_url:string;value:Uint8Array<ArrayBuffer>}>{
+ const metadata=Object.entries(refusal).flatMap(([key,value])=>value===undefined?[]:[{key,value:String(value)}]);
+ return {type_url:PREPARATION_TYPE_V1,value:encodeProtobufV1(REAPI_V1.errorInfo,{reason:CARRIER_V1.reason,domain:CARRIER_V1.domain,metadata})};
+}
+
+/** 📬️ Reads the reason of a scheduling refusal from the details of a status, never from its message; `undefined` when the status states none or states one outside the schema. */
+export function offloadRefusalOfStatusV1(status:Readonly<{details?:unknown}>):SchedulingRefusalV1|undefined{
+ for(const detail of Array.isArray(status.details)?status.details as {type_url?:string;value?:unknown}[]:[]){
+  if(detail?.type_url!==PREPARATION_TYPE_V1||!(detail.value instanceof Uint8Array))continue;
+  try{
+   const info=decodeProtobufV1(REAPI_V1.errorInfo,detail.value);
+   if(info.domain!==CARRIER_V1.domain||info.reason!==CARRIER_V1.reason)continue;
+   const found=new Map((info.metadata as {key:string;value:string}[]).map(row=>[row.key,row.value])),stage=found.get("stage"),predicate=found.get("predicate"),momentary=found.get("momentary"),worker=found.get("worker"),said=found.get("said");
+   if(!(SHAPE_V1.stage.enum as readonly string[]).includes(stage??"")||!(SHAPE_V1.predicate.enum as readonly string[]).includes(predicate??"")||momentary!=="true"&&momentary!=="false")return undefined;
+   const amounts:{measured?:number;needed?:number}={};
+   for(const key of ["measured","needed"] as const){const text=found.get(key);if(text!==undefined&&/^\d{1,15}$/u.test(text))amounts[key]=Number(text);}
+   return {stage:stage as SchedulingRefusalV1["stage"],predicate:predicate!,momentary:momentary==="true",...worker!==undefined&&new RegExp(SHAPE_V1.worker.pattern,"u").test(worker)?{worker}:{},...amounts,...said===undefined||said===""?{}:{said:offloadShownV1(said,SHAPE_V1.said.maxLength)}};
+  }catch{}
+ }
+ return undefined;
+}
+
 /** 🩺️ What a non-OK status of the execution service means for the requester: the reason the unit compiles here and whether the same action may be submitted again (only a lost transport). Classified by the gRPC code, never by compiler text. */
 export function classifyOffloadStatusV1(status:Readonly<{code:number;message?:string}>):Readonly<{reason:OffloadReasonV1;transient:boolean}>{
  if(status.code===GRPC_CODES_V1.RESOURCE_EXHAUSTED)return {reason:"no-idle-machine",transient:false};

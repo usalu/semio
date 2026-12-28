@@ -4,7 +4,7 @@
  */
 
 import type { ComponentKind, ComponentSceneHostProps } from "@semio-tech/framework";
-import type { ComponentType } from "../../⚛️react-port/🟦️.ts";
+import { createContext, useContext, useSyncExternalStore, type ComponentType } from "../../⚛️react-port/🟦️.ts";
 import type { ComponentSceneHostResolverV1, ExtensionHostPropsV1, ExtensionHostResolverV1 } from "../🧩️host-contract/🟦️.ts";
 
 //#region ComponentSceneHostRegistry
@@ -92,40 +92,14 @@ export type InteractionSelectionPortV1 = {
 };
 
 const NO_INTERACTION_SELECTION: InteractionSelectionPortV1 = { subscribe: () => () => {}, selection: () => null };
-const interactionSelectionListeners = new Set<() => void>();
-let interactionSelectionPort: InteractionSelectionPortV1 = NO_INTERACTION_SELECTION;
-let retireInteractionSelectionSubscription: () => void = () => {};
+export const InteractionSelectionContextV1 = createContext<InteractionSelectionPortV1>(NO_INTERACTION_SELECTION);
 
-const notifyInteractionSelection = (): void => {
-  for (const listener of [...interactionSelectionListeners]) listener();
-};
+const idle = () => () => {};
+const absent = () => null;
 
-/** 🕹️ Supplies the shell's interaction selection every pick tree reads and tells the trees that already subscribed; the returned function retires exactly this port. */
-export function registerInteractionSelectionPortV1(port: InteractionSelectionPortV1): () => void {
-  retireInteractionSelectionSubscription();
-  interactionSelectionPort = port;
-  retireInteractionSelectionSubscription = port.subscribe(notifyInteractionSelection);
-  notifyInteractionSelection();
-  return () => {
-    if (interactionSelectionPort !== port) return;
-    retireInteractionSelectionSubscription();
-    retireInteractionSelectionSubscription = () => {};
-    interactionSelectionPort = NO_INTERACTION_SELECTION;
-    notifyInteractionSelection();
-  };
-}
-
-/** 🕹️ Subscribes to the registered interaction selection, whichever port is registered now or later; a stable function, so a store hook never resubscribes. */
-export function subscribeInteractionSelectionV1(listener: () => void): () => void {
-  interactionSelectionListeners.add(listener);
-  return () => {
-    interactionSelectionListeners.delete(listener);
-  };
-}
-
-/** 🕹️ The ids `domainId` currently selects, `null` while the registered port has observed nothing: the authority a pick tree paints, since a row mark the guest never retired and a selection another domain mirrors must not read as this domain's. */
-export function interactionDomainSelectionV1(domainId: string): readonly string[] | null {
-  return interactionSelectionPort.selection(domainId);
+/** 🕹️ Reads the nearest shell's selection without subscribing decorative tables and trees. */
+export function useInteractionSelectionV1(domain: string | null | undefined): readonly string[] | null {
+  const port = useContext(InteractionSelectionContextV1);
+  return useSyncExternalStore(domain ? port.subscribe : idle, domain ? () => port.selection(domain) : absent, absent);
 }
 //#endregion InteractionSelectionPort
-

@@ -2,7 +2,7 @@
 //! follow a moved zone, surface or window, which adjacencies dissolve, how zone volumes scale, and when it is refused.
 //! Coordinates are computed with `+ - * /` and square roots only, so every replica replays a move bit for bit.
 
-#[path = "../📐️geometry/🦀️.rs"]
+#[path = "../../../../📐️geometry/🦀️.rs"]
 pub mod geometry;
 #[path = "../🏗️building/🦀️.rs"]
 pub mod building;

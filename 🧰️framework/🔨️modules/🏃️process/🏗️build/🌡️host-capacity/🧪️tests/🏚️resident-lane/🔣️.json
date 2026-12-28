@@ -1,0 +1,354 @@
+{
+ "totalMegabytes": 16384,
+ "sweep": {
+  "availableFrom": 2048,
+  "availableTo": 12288,
+  "availableStep": 512,
+  "swapUsedMegabytes": [
+   0,
+   4096,
+   5904,
+   12000
+  ],
+  "askMegabytes": [
+   256,
+   768,
+   1024,
+   1536,
+   2048,
+   3072,
+   4096
+  ]
+ },
+ "cases": [
+  {
+   "name": "g1-m18 with a resident command of 13 hours",
+   "availableMegabytes": 4780,
+   "swapUsedMegabytes": 5904,
+   "grants": [
+    {
+     "id": "pool-0",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2170,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-1",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1272,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-2",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1134,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-3",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 954,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-4",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 512,
+     "observedMegabytes": 949,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-5",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 251,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "resident",
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 128,
+     "observedMegabytes": 211,
+     "ageSeconds": 47138
+    }
+   ],
+   "askMegabytes": 1024,
+   "admits": true
+  },
+  {
+   "name": "the same machine, the small grant is young",
+   "availableMegabytes": 4780,
+   "swapUsedMegabytes": 5904,
+   "grants": [
+    {
+     "id": "pool-0",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2170,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-1",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1272,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-2",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1134,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-3",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 954,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-4",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 512,
+     "observedMegabytes": 949,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-5",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 251,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "young",
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 128,
+     "observedMegabytes": 100,
+     "ageSeconds": 20
+    }
+   ],
+   "askMegabytes": 1024,
+   "admits": false
+  },
+  {
+   "name": "the same machine, no small grant",
+   "availableMegabytes": 4780,
+   "swapUsedMegabytes": 5904,
+   "grants": [
+    {
+     "id": "pool-0",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2170,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-1",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1272,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-2",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1134,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-3",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 954,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-4",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 512,
+     "observedMegabytes": 949,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-5",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 251,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    }
+   ],
+   "askMegabytes": 1024,
+   "admits": true
+  },
+  {
+   "name": "one megabyte more than the room",
+   "availableMegabytes": 4780,
+   "swapUsedMegabytes": 5904,
+   "grants": [
+    {
+     "id": "pool-0",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 2170,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-1",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1272,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-2",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 768,
+     "observedMegabytes": 1134,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-3",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 954,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-4",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 512,
+     "observedMegabytes": 949,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "pool-5",
+     "operation": "unadmitted-run",
+     "priority": "lent",
+     "reservedMegabytes": 256,
+     "observedMegabytes": 251,
+     "ageSeconds": 3600,
+     "retainReservation": true
+    },
+    {
+     "id": "resident",
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 128,
+     "observedMegabytes": 211,
+     "ageSeconds": 47138
+    }
+   ],
+   "askMegabytes": 1420,
+   "admits": false
+  },
+  {
+   "name": "a resident service that has not grown into its grant keeps the rest charged",
+   "availableMegabytes": 6600,
+   "swapUsedMegabytes": 0,
+   "grants": [
+    {
+     "id": "service",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 801,
+     "observedMegabytes": 399,
+     "ageSeconds": 59591,
+     "retainReservation": true
+    }
+   ],
+   "askMegabytes": 3741,
+   "admits": true
+  },
+  {
+   "name": "a resident service and one megabyte too much",
+   "availableMegabytes": 6600,
+   "swapUsedMegabytes": 0,
+   "grants": [
+    {
+     "id": "service",
+     "operation": "interactive-service",
+     "priority": "interactive",
+     "reservedMegabytes": 801,
+     "observedMegabytes": 399,
+     "ageSeconds": 59591,
+     "retainReservation": true
+    }
+   ],
+   "askMegabytes": 3742,
+   "admits": false
+  },
+  {
+   "name": "a machine short of memory lends nothing",
+   "availableMegabytes": 3400,
+   "swapUsedMegabytes": 5904,
+   "grants": [
+    {
+     "id": "resident",
+     "operation": "command",
+     "priority": "batch",
+     "reservedMegabytes": 128,
+     "observedMegabytes": 211,
+     "ageSeconds": 47138
+    }
+   ],
+   "askMegabytes": 256,
+   "admits": false
+  }
+ ]
+}

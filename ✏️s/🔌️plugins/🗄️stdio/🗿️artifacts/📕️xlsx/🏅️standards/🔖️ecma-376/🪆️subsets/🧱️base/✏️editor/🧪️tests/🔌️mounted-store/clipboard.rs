@@ -190,3 +190,44 @@ async fn mounted_numeric_batch_publishes_all_replacements_and_undoes_as_one_edit
     mounted_history_action(&mut app, "redo").await;
     assert_eq!(app.0.snapshot().unwrap(), after);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_external_paste_uses_the_captured_view_language() {
+    use semio_plugin::ViewModel;
+    use semio_ui_locale::{Locale, Terminology};
+    let fixture: Value = serde_json::from_str(include_str!("../../📋️clipboard/🧪️tests/🧫️fixtures/localized-paste.json")).unwrap();
+    let mut app = mounted_xlsx().await;
+    let sheets = vec![XlsxSheet { name: "Calc".into(), cells: Vec::new() }];
+    mounted_load_workbook_with(&mut app, &json!({"sheetCount":1}), |snapshot| *snapshot = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() })).await;
+    let before = app.0.snapshot().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let locale = case["locale"].as_str().and_then(Locale::parse);
+        let mut meta = mounted_laws::meta("local");
+        meta.view_state = locale.map(|locale| std::sync::Arc::new(ViewModel::new(locale, Terminology::Native)));
+        let fragment = ClipboardFragment {
+            schema: "text/plain".into(), media_type: MediaType { class: MediaClass::Text, form: MediaForm::Document },
+            dsl_text: fixture["input"].as_str().unwrap().into(), pack_bytes: None, source_app: "system".into(), label: String::new(),
+        };
+        let args = semio_framework_value::DslValue::from(&json!({"fragment":fragment,"anchor":"original","position":[0,1,0]}));
+        let policy = mounted_laws::fixture_mounted_policy();
+        let admission = mounted_laws::dispatch_fixture_action(&mut app.0, "paste", Some(args), &meta, &mut mounted_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap();
+        mounted_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();
+        let result = mounted_settle(&mut app).await;
+        assert!(!result.lanes.contains(&super::TypedOperationResultLane::Fault));
+        let after = app.0.snapshot().unwrap();
+        let bytes = XlsxEditor::encode_natural_file(&after).unwrap();
+        let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let range = reference.worksheet_range("Calc").unwrap();
+        for (column, expected) in case["values"].as_array().unwrap().iter().enumerate() {
+            let expected = match expected {
+                Value::Number(number) => calamine::Data::Float(number.as_f64().unwrap()),
+                Value::Bool(flag) => calamine::Data::Bool(*flag),
+                Value::String(text) => calamine::Data::String(text.clone()),
+                _ => unreachable!(),
+            };
+            assert_eq!(range.get_value((0, column as u32)), Some(&expected), "{locale:?} column {column}");
+        }
+        mounted_history_action(&mut app, "undo").await;
+        assert_eq!(app.0.snapshot().unwrap(), before);
+    }
+}

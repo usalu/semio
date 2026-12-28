@@ -87,10 +87,59 @@ impl WorksheetIdentityCursor {
         Ok((work, if self.phase == 2 { WorksheetIdentityStatus::Complete } else { status }))
     }
 
+    /// ⏭️ Resolves the canonical workbook part and its own-namespace sheet list without traversing members.
+    pub fn advance_workbook_sheets(&mut self, snapshot: &XlsxSnapshot, bytes: &mut [u8], maximum_work: usize) -> Result<(usize, WorksheetIdentityStatus), &'static str> {
+        if self.phase >= 6 {
+            return self.workbook_sheets_source(snapshot).map(|_| (0, WorksheetIdentityStatus::Complete));
+        }
+        let paths = WorksheetIdentityPaths { workbook: bytes, worksheet: &mut [], shared_strings: &mut [] };
+        let (work, status) = self.advance(snapshot, "", paths, &mut [], maximum_work)?;
+        if self.phase == 6 {
+            self.workbook_sheets_source(snapshot)?;
+            return Ok((work, WorksheetIdentityStatus::Complete));
+        }
+        Ok((work, status))
+    }
+
+    /// 📚 Borrows the validated workbook root, sheet list and namespace from the same immutable snapshot.
+    pub fn workbook_sheets_source<'a>(&self, snapshot: &'a XlsxSnapshot) -> Result<(&'a XmlNode, &'a XmlNode, &'a str), &'static str> {
+        if self.phase < 6 { return Err("workbook sheets unresolved"); }
+        let root = self.workbook_root(snapshot)?;
+        let namespace = self.workbook_namespace.namespace(&[root]).ok_or("workbook namespace missing")?;
+        Ok((root, self.sheets_node(snapshot)?, namespace))
+    }
+
+    /// 📍 Returns the physical part and sheets child already resolved by workbook discovery.
+    pub fn workbook_sheets_indices(&self) -> Option<(usize, usize)> {
+        if self.phase < 6 { return None; }
+        Some((self.workbook_part.part_index()?, self.sheets.child_index()?))
+    }
+
+    /// 🏷️ Borrows the sheet-list prefix already paid by workbook discovery.
+    pub fn workbook_sheets_prefix<'a>(&self, snapshot: &'a XlsxSnapshot) -> Result<&'a str, &'static str> {
+        let (_, sheets, _) = self.workbook_sheets_source(snapshot)?;
+        self.sheets.selected_prefix(sheets).ok_or("missing selected sheets prefix")
+    }
+
+    /// 🔎 Resolves and validates the worksheet without computing its revision.
+    pub fn advance_worksheet(&mut self, snapshot: &XlsxSnapshot, sheet_name: &str, workbook: &mut [u8], worksheet: &mut [u8], maximum_work: usize) -> Result<(usize, WorksheetIdentityStatus), &'static str> {
+        if self.phase >= 13 { return Ok((0, WorksheetIdentityStatus::Complete)); }
+        let paths = WorksheetIdentityPaths { workbook, worksheet, shared_strings: &mut [] };
+        let (work, status) = self.advance(snapshot, sheet_name, paths, &mut [], maximum_work)?;
+        Ok((work, if self.phase == 13 { WorksheetIdentityStatus::Complete } else { status }))
+    }
+
     /// 📦 Returns the canonical workbook path from the completed path scratch.
     pub fn workbook_path<'a>(&self, bytes: &'a [u8]) -> Option<&'a [u8]> { bytes.get(self.workbook_target.result_range(bytes.len())?) }
     /// 🔗️ Borrows the resolved worksheet path from the completed worksheet buffer.
     pub fn worksheet_path<'a>(&self, bytes: &'a [u8]) -> Option<&'a [u8]> { bytes.get(self.worksheet_target.result_range(bytes.len())?) }
+    /// 🔗️ Borrows the relationship ID used to resolve the validated worksheet.
+    pub fn worksheet_relationship_id<'a>(&self, snapshot: &'a XlsxSnapshot) -> Option<&'a str> {
+        if self.phase < 13 { return None; }
+        self.sheet_id.value(self.sheet_node(snapshot).ok()?)
+    }
+    /// 🔢 Returns the selected sheet ordinal after workbook discovery.
+    pub fn worksheet_ordinal(&self) -> Option<usize> { self.sheet.ordinal() }
     /// 📦️ Returns the selected worksheet part index after lookup.
     pub fn worksheet_part_index(&self) -> Option<usize> { self.worksheet_part.part_index() }
     /// 📍️ Returns the selected sheetData child index after lookup.
@@ -166,8 +215,8 @@ impl WorksheetIdentityCursor {
         if self.phase == 17 && !attribute { return self.shared_entry.offending_name(snapshot); }
         let node = match self.phase {
             4 => self.workbook_root(snapshot).ok()?,
-            5 => { let XmlNode::Element { children, .. } = self.workbook_root(snapshot).ok()? else { return None }; children.get(self.sheets.index)? },
-            6 => { let XmlNode::Element { children, .. } = self.sheets_node(snapshot).ok()? else { return None }; children.get(self.sheet.index)? },
+            5 => { let XmlNode::Element { children, .. } = self.workbook_root(snapshot).ok()? else { return None }; children.get(self.sheets.index())? },
+            6 => { let XmlNode::Element { children, .. } = self.sheets_node(snapshot).ok()? else { return None }; children.get(self.sheet.index())? },
             7 => self.sheet_node(snapshot).ok()?,
             12 => self.worksheet_root(snapshot).ok()?,
             13 => { let XmlNode::Element { children, .. } = self.worksheet_root(snapshot).ok()? else { return None }; children.get(self.data.child.index)? },
@@ -177,9 +226,9 @@ impl WorksheetIdentityCursor {
         let XmlNode::Element { name, attrs, .. } = node else { return None };
         if !attribute { return if self.phase == 16 { self.shared_string.child_name(node) } else { Some(name) }; }
         let index = match self.phase {
-            6 => self.sheet.attribute.index,
-            15 => self.data_type.index,
-            _ => self.sheet_id.index,
+            6 => self.sheet.attribute_index(),
+            15 => self.data_type.index(),
+            _ => self.sheet_id.index(),
         };
         attrs.get(index).map(|item| item.name.as_str())
     }
@@ -243,12 +292,15 @@ impl WorksheetIdentityCursor {
                 }
                 Ok((work, S::Progress))
             }
-            5 => { let root = self.workbook_root(snapshot)?; step!(self.sheets.advance(root, budget)?, 6) }
+            5 => {
+                let root = self.workbook_root(snapshot)?;
+                let namespace = self.workbook_namespace.namespace(&[root]).ok_or("workbook namespace missing")?;
+                step!(self.sheets.advance_for(root, "sheets", &[namespace], budget)?, 6)
+            }
             6 => { let root = self.workbook_root(snapshot)?; let sheets = self.sheets_node(snapshot)?; step!(self.sheet.advance(root, sheets, sheet_name, budget)?, 7) }
             7 => {
                 let root = self.workbook_root(snapshot)?; let sheets = self.sheets_node(snapshot)?; let sheet = self.sheet_node(snapshot)?;
-                self.sheet_id.relationship_id = true;
-                step!(self.sheet_id.advance(&[root, sheets, sheet], budget)?, 8)
+                step!(self.sheet_id.advance_relationship_id(&[root, sheets, sheet], budget)?, 8)
             }
             8 => {
                 let sheet = self.sheet_node(snapshot)?;

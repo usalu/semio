@@ -1,0 +1,190 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "scope",
+    "sourceCases",
+    "referenceEnvironment",
+    "negativeCases",
+    "richFixturePath",
+    "richMeshCandidates"
+  ],
+  "properties": {
+    "status": {
+      "const": "proposed-not-production"
+    },
+    "scope": {
+      "const": "authored-catalog-and-reference-fidelity"
+    },
+    "sourceCases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sourcePath",
+          "partId",
+          "representationId",
+          "meshUrl",
+          "candidateLocalGlb",
+          "gripId",
+          "gripKindId",
+          "gripName",
+          "gripLabel",
+          "color",
+          "defaultRopeKind",
+          "orientation",
+          "firstBoundedProducerRefusal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourcePath": {
+            "type": "string",
+            "minLength": 1
+          },
+          "partId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "representationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meshUrl": {
+            "type": "string",
+            "minLength": 1
+          },
+          "candidateLocalGlb": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gripId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gripKindId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gripName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gripLabel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "minLength": 1
+          },
+          "defaultRopeKind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orientation": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number"
+            }
+          },
+          "firstBoundedProducerRefusal": {
+            "const": "part2d"
+          }
+        }
+      }
+    },
+    "referenceEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ropeKinds"
+      ],
+      "properties": {
+        "status": {
+          "const": "test-only-not-a-repository-definition"
+        },
+        "ropeKinds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "negativeCases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "outcome",
+          "mutations"
+        ],
+        "properties": {
+          "case": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mutations": {
+            "const": 0
+          }
+        }
+      }
+    },
+    "richFixturePath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "richMeshCandidates": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "local"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "local": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

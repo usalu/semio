@@ -60,18 +60,26 @@ pub(super) fn map_point_segment_distance(px: f64, py: f64, x0: f64, y0: f64, x1:
     ((px - qx).powi(2) + (py - qy).powi(2)).sqrt()
 }
 
-/// 📏️ Screen distance from `(sx, sy)` to one overlay feature: the marker centre for a point, the nearest segment for a line, zero inside or the nearest edge of an area; `None` when the feature has too few coordinates.
-pub(super) fn map_overlay_distance(geometry: MapOverlayGeometry, points: &[Point], sx: f64, sy: f64) -> Option<f64> {
+/// 〰️ The drawn edges of a line or area as open polylines: the line itself, or every ring of an area closed.
+pub(super) fn map_overlay_outline(geometry: MapOverlayGeometry, points: &[Point], holes: &[Vec<Point>]) -> Vec<Vec<Point>> {
+    if geometry != MapOverlayGeometry::Area {
+        return vec![points.to_vec()];
+    }
+    std::iter::once(points).chain(holes.iter().map(Vec::as_slice)).filter(|ring| ring.len() >= 2).map(|ring| ring.iter().chain(ring.first()).copied().collect()).collect()
+}
+
+/// 📏️ Screen distance from `(sx, sy)` to one overlay feature: the marker centre for a point, the nearest segment for a line, zero inside an area and outside its holes, else the nearest edge of any of its rings; `None` when the feature has too few coordinates.
+pub(super) fn map_overlay_distance(geometry: MapOverlayGeometry, points: &[Point], holes: &[Vec<Point>], sx: f64, sy: f64) -> Option<f64> {
     match geometry {
         MapOverlayGeometry::Point => points.first().map(|s| ((s.x - sx).powi(2) + (s.y - sy).powi(2)).sqrt()),
         MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
             if points.len() < 2 {
                 return None;
             }
-            if geometry == MapOverlayGeometry::Area && map_point_in_polygon(sx, sy, points) {
+            if geometry == MapOverlayGeometry::Area && map_point_in_polygon(sx, sy, points) && !holes.iter().any(|hole| map_point_in_polygon(sx, sy, hole)) {
                 return Some(0.0);
             }
-            Some(points.windows(2).map(|pair| map_point_segment_distance(sx, sy, pair[0].x, pair[0].y, pair[1].x, pair[1].y)).fold(f64::INFINITY, f64::min))
+            Some(map_overlay_outline(geometry, points, holes).iter().flat_map(|edge| edge.windows(2)).map(|pair| map_point_segment_distance(sx, sy, pair[0].x, pair[0].y, pair[1].x, pair[1].y)).fold(f64::INFINITY, f64::min))
         }
     }
 }

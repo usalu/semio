@@ -375,7 +375,7 @@
       }
     },
     "Counter": {
-      "description": "What one keyspace of a running server did since it started; stale counts action results dropped on a read because a blob they name left the store.",
+      "description": "What one keyspace of a running server did since it started; stale counts action results dropped on a read because a blob they name left the store; the action result row also counts every miss under the reason its 404 names, as miss-<reason>.",
       "type": "object",
       "additionalProperties": false,
       "required": ["hits", "misses", "puts", "conflicts", "rejected", "stale"],
@@ -386,7 +386,8 @@
         "conflicts": { "type": "integer", "minimum": 0 },
         "rejected": { "type": "integer", "minimum": 0 },
         "stale": { "type": "integer", "minimum": 0 }
-      }
+      },
+      "patternProperties": { "^(?:miss|rejected)-[a-z]+$": { "type": "integer", "minimum": 0 } }
     },
     "Counters": {
       "description": "Counters for each cache keyspace.",

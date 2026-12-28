@@ -1,0 +1,25 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "fonts-shaper",
+  "fonts-layout",
+  "fonts-fallback"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path=\"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "replace": "#[path=\"⏬️on-demand/🦀️.rs\"]\npub mod on_demand;\n#[cfg(test)]\n#[path=\"🧪️tests/🦀️.rs\"]\nmod tests;",
+   "note": "on-demand declaration and states; the 16 MB file itself is not compiled in"
+  }
+ ],
+ "open": [
+  "Draw scene and draft: after FontCatalogAdmissionJob, admit each Ready on-demand font with FontFaceAdmissionJob<FontBytes> (FontBytes::Carried) and append it behind the bundled fallbacks, then lay the text out again (✳️any/🧬️schema/🎬️scene/🔤️text)",
+  "Host, web and native: fetch ON_DEMAND_FONTS[..].file from the app's own files, compute its BLAKE3, call arrived or unreachable, call retry when the connection is back; no route for this exists yet and the file is not yet listed among the app's published files",
+  "Editor: call want() with the missing characters of font_report; show notices() in the font section of the properties panel. Labels en/de: font.on-demand-loading 'Loading the font for these characters' / 'Die Schrift für diese Zeichen wird geladen'; font.on-demand-offline 'The font for these characters could not be loaded. Check the connection' / 'Die Schrift für diese Zeichen konnte nicht geladen werden. Verbindung prüfen'; font.on-demand-changed 'The font file of this app is damaged or out of date' / 'Die Schriftdatei dieser App ist beschädigt oder veraltet'",
+  "Exports: hold while export_waits() is true; after a failure export with the boxes and repeat the notice"
+ ]
+}

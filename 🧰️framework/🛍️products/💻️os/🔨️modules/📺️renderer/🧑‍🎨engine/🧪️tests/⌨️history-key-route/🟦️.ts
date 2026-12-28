@@ -8,6 +8,8 @@
  * ⚖️ Every chord row runs through the shipped matcher, through an independent in-file oracle and, for the defaults, through real
  * events minted by the third-party `@testing-library/user-event` keyboard model. */
 
+import shortcutOwners from "./shortcut-owners.json";
+import { programModeIdV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,4 +124,16 @@ describe("⏪️ history key route", () => {
       }
     });
   }
+});
+
+describe("keyboard ownership across programs", () => {
+  for (const row of shortcutOwners.cases) it(`resolves ${row.action} in ${row.mode ?? "the default mode"}`, () => {
+    const { app, pluginId, hostMode } = shortcutOwners;
+    const activeModeId = programModeIdV1(app, row.mode);
+    expect(activeModeId).toBe(row.expectedMode);
+    expect(activeModeId).not.toBe(hostMode);
+    const requested: ShellInputActionV1 = { controllerId: app.id, action: row.action };
+    const addressed = withDeclaredCommandAddressV1(requested, { pluginId, app, activeModeId });
+    expect(addressed.commandAddress?.owner ?? null).toEqual(row.owner);
+  });
 });

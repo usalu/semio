@@ -1,8 +1,10 @@
 /** 🪢️ Holds one immutable draft until its exact actor-issued source request arrives. */
+import type { SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { OriginalMediaRequest } from "./original-media-wire.ts";
 import type { OriginalTextSource } from "./original-text-source.ts";
 import type { ShellDialogOriginV1 } from "../../🏛️ShellHost/🗨️dialog-origin/🟦️.ts";
 
+type DraftRequest = OriginalMediaRequest & Pick<SignedOriginalMediaLoan, "source">;
 type Owner = Readonly<{ active: boolean; identity: Readonly<{ pluginId: string; appId: string; sessionInstanceId: number; runtimeKey: string; clientInstanceId: string }>; subscribeRetirement(listener: () => void): () => void }>;
 type Capture = Readonly<{ owner: Owner; controllerId: string; scope: string; token: object; path: string; revision: string; text: string; current(): boolean }>;
 type Entry = Capture & { key: string; claimed: boolean; closed: boolean; signed?: Readonly<{ actionSequence: number; request: string; spaceId: string }> };
@@ -14,12 +16,12 @@ const hex = (value: string): string | undefined => {
   return number <= 0xffffffffffffffffn ? number.toString(16).padStart(16, "0") : undefined;
 };
 const keyOf = (plugin: string, app: string, instance: number, operation: string, generation: string) => JSON.stringify([plugin, app, instance, operation, generation]);
-const signedRequestKey = (request: OriginalMediaRequest) => JSON.stringify([request.kind, request.maximumFileBytes, request.loan.operationId, request.loan.generation, request.loan.instanceId, request.loan.documentId, request.loan.baseRevision, request.source?.kind, request.source?.publicationRevision, request.source?.destinationDigest]);
+const signedRequestKey = (request: DraftRequest) => JSON.stringify([request.kind, request.maximumFileBytes, request.loan.operationId, request.loan.generation, request.loan.instanceId, request.loan.documentId, request.loan.baseRevision, request.source?.kind, request.source?.publicationRevision, request.source?.destinationDigest]);
 const ownsOrigin = (capture: Capture, origin: ShellDialogOriginV1 | null) => !!origin?.document?.scope && origin.pluginId === capture.owner.identity.pluginId && origin.appId === capture.owner.identity.appId && origin.sessionInstanceId === capture.owner.identity.sessionInstanceId && origin.controllerId === capture.controllerId && origin.document.runtimeKey === capture.owner.identity.runtimeKey && origin.document.clientInstanceId === capture.owner.identity.clientInstanceId;
 const live = (entry: Entry) => !entry.closed && entry.owner.active && entry.current() && pending.get(entry.key) === entry;
 
 /** 📮️ Captures the draft value and binds only the first exact admitted operation. */
-export function captureOriginalTextDraftV1(input: Capture): Readonly<{ bind(operation: Readonly<{ operationId: string; generation: string }>): boolean; bindSigned(request: OriginalMediaRequest, origin: ShellDialogOriginV1 | null, actionSequence: number): boolean; close(): void }> {
+export function captureOriginalTextDraftV1(input: Capture): Readonly<{ bind(operation: Readonly<{ operationId: string; generation: string }>): boolean; bindSigned(request: DraftRequest, origin: ShellDialogOriginV1 | null, actionSequence: number): boolean; close(): void }> {
   const captured: Capture = Object.freeze({ ...input });
   const owner = captured.owner;
   if (!owner.active || !captured.current() || !captured.scope || !captured.controllerId || !captured.path || new TextEncoder().encode(captured.path).length > 1024 || hex(captured.revision) === undefined) throw Error("original-media.invalid-draft-capture");
@@ -53,7 +55,7 @@ export function captureOriginalTextDraftV1(input: Capture): Readonly<{ bind(oper
 }
 
 /** 🔐️ Matches a live pending token to the actor's exact document, revision and destination. */
-export async function claimOriginalTextDraftV1(request: OriginalMediaRequest, origin: ShellDialogOriginV1 | null, authority?: Readonly<{ kind: "signed"; actionSequence: number }>): Promise<Readonly<{ source: OriginalTextSource; current(): boolean }> | undefined> {
+export async function claimOriginalTextDraftV1(request: DraftRequest, origin: ShellDialogOriginV1 | null, authority?: Readonly<{ kind: "signed"; actionSequence: number }>): Promise<Readonly<{ source: OriginalTextSource; current(): boolean }> | undefined> {
   if (!origin || !request.source || !origin.document?.scope) return undefined;
   const { loan, source } = request;
   const entry = pending.get(keyOf(origin.pluginId, origin.appId, origin.sessionInstanceId, loan.operationId, loan.generation));

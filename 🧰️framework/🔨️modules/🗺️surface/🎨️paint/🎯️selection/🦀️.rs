@@ -21,8 +21,16 @@ fn image_key(layers:&[LayerNode],id:&str,target:PaintTarget)->Option<String>{
 }
 
 impl RasterHost {
-    /// 🎨️ Reads the selected layer's source pixel at a surface-local position.
+    /// 👁️ The displayed composite's colour in a window of `size` pixels around a world position; `None` outside the picture,
+    /// where nothing is painted and before a first picture exists.
+    pub fn sample_composite(&self, x:f64, y:f64, size:u32)->Option<[u8;4]>{
+        let output=self.composite.output.as_ref()?;
+        semio_framework_pixels::sample::average(&output.pixels,output.width,output.height,x-output.origin[0],y-output.origin[1],size).filter(|color|color[3]>0)
+    }
+
+    /// 🎨️ The eyedropper at a surface-local position: the composite when all layers are sampled, else the selected layer's source pixels.
     pub fn sample_color_screen(&mut self, x:f64, y:f64)->Option<[u8;4]>{
+        if self.eyedropper_sample_all{let world=self.screen_to_world(x,y);return self.sample_composite(world.x,world.y,self.eyedropper_sample_size);}
         let target=self.paint_target;
         self.paint_target=PaintTarget::Pixels;
         let intent=self.pixel_selection_intent(&[[x,y]]);
@@ -30,13 +38,15 @@ impl RasterHost {
         self.sample_color_intent(intent?)
     }
 
-    /// 🎨️ Samples the selected layer at a keyboard cursor in image-pixel coordinates.
+    /// 🎨️ The eyedropper at a keyboard cursor in the selected layer's image-pixel coordinates.
     pub fn sample_color_local(&mut self, x:f64, y:f64)->Option<[u8;4]>{
         let target=self.paint_target;
         self.paint_target=PaintTarget::Pixels;
         let intent=self.pixel_selection_intent_local(&[[x,y]]);
         self.paint_target=target;
-        self.sample_color_intent(intent?)
+        let intent=intent?;
+        if self.eyedropper_sample_all{let world=Affine::new(intent.world)*Point::new(x,y);return self.sample_composite(world.x,world.y,self.eyedropper_sample_size);}
+        self.sample_color_intent(intent)
     }
 
     /// 🎭️ Reads the selected layer's mask coverage (0..255) at a surface-local position, while the mask is the paint target.
@@ -57,8 +67,7 @@ impl RasterHost {
         if intent.target!="mask"||x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
         let Some(key)=intent.image_key.as_deref() else{return Some(255);};
         let image=self.buffers.paint.get(key)?;
-        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
-        image.pixels.get(offset..offset+4)?.try_into().ok().map(semio_framework_pixels::compositing::layers::mask_coverage)
+        semio_framework_pixels::sample::coverage(&image.pixels,image.width,image.height,x,y,self.eyedropper_sample_size,semio_framework_pixels::compositing::layers::mask_coverage)
     }
 
     fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
@@ -67,8 +76,7 @@ impl RasterHost {
         let fallback=layer_pixel_buffer_key(&intent.layer_id);
         let image=self.buffers.paint.get(intent.image_key.as_deref().unwrap_or(&fallback));
         let Some(image)=image else{return intent.image_key.is_none().then_some([0,0,0,0]);};
-        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
-        image.pixels.get(offset..offset+4)?.try_into().ok()
+        semio_framework_pixels::sample::average(&image.pixels,image.width,image.height,x,y,self.eyedropper_sample_size)
     }
 
     pub fn pixel_selection_intent(&self,points:&[[f64;2]])->Option<RasterSelectionIntent>{

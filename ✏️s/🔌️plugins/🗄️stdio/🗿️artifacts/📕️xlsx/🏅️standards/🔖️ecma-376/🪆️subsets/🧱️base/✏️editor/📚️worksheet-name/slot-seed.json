@@ -1,0 +1,78 @@
+[
+  {
+    "locale": "en",
+    "names": [
+      "Sheet1",
+      "SHEET4",
+      "Notes"
+    ],
+    "ids": [
+      1,
+      3,
+      2000000000
+    ],
+    "expected": {
+      "stem": "Sheet",
+      "suffix": 5,
+      "id": 2,
+      "partOrdinal": 5,
+      "relationshipOwner": 1,
+      "mountedRelationshipOrdinal": 5,
+      "openpyxlRelationshipOrdinal": 6
+    },
+    "extraOpaque": [
+      "XL/WORKSHEETS/SHEET4.XML"
+    ],
+    "sheetsTrailingComment": "authored before append",
+    "sheetsPrefix": "sheetbook",
+    "activeTab": "0007"
+  },
+  {
+    "locale": "de",
+    "names": [
+      "Tabelle1",
+      "TABELLE2",
+      "Tabelle5",
+      "Tabelle4"
+    ],
+    "ids": [
+      1,
+      2,
+      4,
+      50
+    ],
+    "expected": {
+      "stem": "Tabelle",
+      "suffix": 6,
+      "id": 3,
+      "partOrdinal": 5,
+      "relationshipOwner": 1,
+      "mountedRelationshipOrdinal": 6,
+      "openpyxlRelationshipOrdinal": 7
+    },
+    "activeTab": "1"
+  },
+  {
+    "locale": "en",
+    "names": [
+      "Sheet1",
+      "SHEET0003"
+    ],
+    "ids": [
+      1,
+      3
+    ],
+    "expected": {
+      "stem": "Sheet",
+      "suffix": 3,
+      "id": 2,
+      "partOrdinal": 3,
+      "relationshipOwner": 1,
+      "mountedRelationshipOrdinal": 4,
+      "openpyxlRelationshipOrdinal": 5
+    },
+    "extraOpaque": [
+      "xl/worksheets/sheet03.xml"
+    ]
+  }
+]

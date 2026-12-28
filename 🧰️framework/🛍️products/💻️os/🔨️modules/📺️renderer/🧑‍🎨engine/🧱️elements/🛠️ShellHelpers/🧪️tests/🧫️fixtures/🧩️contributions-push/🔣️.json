@@ -4,10 +4,63 @@
   "note": "The contributions push is an owned per-instance unit, not a projection of one refreshUi, and awaits nothing before the crossing: the pack is a function of the receiver's consumes row and the loaded closure. Every scenario drives repeated or overlapping refreshes; the push must land exactly once per (instanceId, content).",
   "session": {
     "pluginId": "procedural",
-    "instanceId": 7
+    "appId": "procedural-editor",
+    "instanceId": 7,
+    "consumedTopics": ["flow.extension"]
   },
   "pack": "[{\"pluginId\":\"flow-extension-brep\"},{\"pluginId\":\"flow-extension-math\"}]",
   "joinedFailure": { "reason": "guest busy", "statuses": ["failed", "failed", "installed"], "attempts": 2 },
+  "scopeSequence": [
+    { "appId": "process3d", "topics": ["process.machines"], "pack": "[{\"pluginId\":\"wood\"}]" },
+    { "appId": "process3d-review", "topics": ["process.tools"], "pack": "[{\"pluginId\":\"tools\"}]" },
+    { "appId": "process3d", "topics": ["process.stock"], "pack": "[{\"pluginId\":\"stock\"}]" }
+  ],
+  "replacementGenerationSequence": ["first", "second", "first"],
+  "scopedPacks": {
+    "input": [
+      {
+        "appId": "workshop",
+        "instanceId": 20,
+        "consumedTopics": [
+          "process.machines",
+          "process.tools"
+        ]
+      },
+      {
+        "appId": "guide",
+        "instanceId": 21,
+        "consumedTopics": [
+          "process.machines"
+        ]
+      },
+      {
+        "appId": "workshop",
+        "instanceId": 22,
+        "consumedTopics": [
+          "process.tools",
+          "process.machines",
+          "process.tools"
+        ]
+      },
+      {
+        "appId": "workshop",
+        "instanceId": 23,
+        "consumedTopics": [
+          "process.tools"
+        ]
+      }
+    ],
+    "cutIndices": [
+      0,
+      1,
+      3
+    ],
+    "generationOrder": [
+      "first",
+      "second",
+      "first"
+    ]
+  },
   "scenarios": [
     {
       "id": "overlapping-refreshes-install-once",

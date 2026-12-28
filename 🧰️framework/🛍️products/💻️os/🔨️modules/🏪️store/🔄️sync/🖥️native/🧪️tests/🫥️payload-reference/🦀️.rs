@@ -3,12 +3,12 @@
 //! can be paused and resumed. Rows from the neutral payload-reference fixture; `blake3` checks every address.
 
 use futures::StreamExt;
-use semio_os_spr::{decode_client_frame, payload_reference::reference_payloads, ActorId, ArtifactId, ClientFrame, MutationEnvelope, MutationId, RuntimeFrontierSummary, ServerFrame};
+use semio_os_spr::{OpBinary, decode_client_frame, payload_reference::reference_payloads, ActorId, ArtifactId, ClientFrame, MutationEnvelope, MutationId, RuntimeFrontierSummary, ServerFrame};
 use semio_os_store_backbone::{BackboneMessage, ChannelBackbone};
 use semio_os_store_sync::{artifact_mailbox_pair, ArtifactActorConfig, ArtifactEvent};
 use semio_os_store_sync_native::native_actor::ArtifactActor;
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 use tokio::sync::broadcast;

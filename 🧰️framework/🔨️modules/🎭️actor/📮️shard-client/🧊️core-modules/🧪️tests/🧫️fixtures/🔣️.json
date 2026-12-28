@@ -6,6 +6,7 @@
     "calls": [{ "holder": "a#1", "delta": 1 }, { "holder": "b#2", "delta": 10 }, { "holder": "a#1", "delta": 2 }, { "holder": "c#3", "delta": 5 }],
     "results": [1, 10, 3, 5]
   },
+  "memoryGrants": [65536, 131072],
   "cases": [
     {
       "id": "one-compilation-for-many-activations",

@@ -3,7 +3,7 @@
 use super::{Calc, Eval, Expr, Val, MAX_TEXT, VALUE};
 use super::super::{Area, Fail, Operand, NA};
 
-impl Calc<'_> {
+impl<'a> Calc<'a> {
     pub(in super::super) fn join_text(&self, home: usize, arguments: &[Option<Expr>]) -> Eval<Val> {
         if !(3..=254).contains(&arguments.len()) {
             return Err(VALUE);
@@ -60,7 +60,7 @@ impl Calc<'_> {
         Ok(Val::Text(output))
     }
 
-    fn dense_text_area(&self, area: Area) -> Eval<impl Iterator<Item = Eval<Val>> + '_> {
+    fn dense_text_area(&self, area: Area) -> Eval<impl Iterator<Item = Eval<Val>> + use<'_, 'a>> {
         if area.first_sheet != area.last_sheet {
             return Err(Fail::Unsupported);
         }

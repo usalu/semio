@@ -13,6 +13,14 @@ const scene = { nodes: [{ id: "n", x: 0, y: 0, width: 100, height: 60, inputs: [
 afterEach(cleanup);
 
 describe("node graph keyboard", () => {
+  it.each(fixture.origins)("owns + on $origin composing=$composing", ({ origin, composing, zoom }) => {
+    const seen: unknown[] = [];
+    const port: GraphKeyboardPort = { selectedIds: () => [], focus: () => {}, select: () => {}, intent: (intent) => (seen.push(intent), true) };
+    const view = render(<div role="application" onKeyDown={(event) => handleGraphKeyboard(event, true, scene, null, port, () => {}, () => {}, ((key: string) => key) as never)}><div role={origin === "canvas" ? undefined : origin} data-testid="target" /></div>);
+    expect(fireEvent.keyDown(view.getByTestId("target"), { key: "+", isComposing: composing })).toBe(!zoom);
+    expect(seen).toEqual(zoom ? [{ kind: "zoom", direction: 1 }] : []);
+  });
+
   it.each(fixture.keys)("$name", ({ press, focused, accepts, intents, opened, consumed }) => {
     const seen = { intents: [] as unknown[], opened: [] as string[] };
     const port: GraphKeyboardPort = {

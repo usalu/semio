@@ -768,16 +768,18 @@ async fn mounted_worksheet_source_case(complete:bool){
 
 #[semio_framework_async_macros::async_test]
 async fn singleton_reference_cache_is_source_bound_and_retired() {
- singleton_reference_cache_case(None).await;
- for cut in [0, 2, 10, u64::MAX] { singleton_reference_cache_case(Some(cut)).await; }
+ singleton_reference_cache_case(None, false).await;
+ for cut in [0, 2, 10, u64::MAX] { singleton_reference_cache_case(Some(cut), false).await; }
+ singleton_reference_cache_case(None, true).await;
 }
 
-async fn singleton_reference_cache_case(cancel_at: Option<u64>) {
+async fn singleton_reference_cache_case(cancel_at: Option<u64>, iso: bool) {
  use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
  use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
  use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address;
  use semio_s_artifact_stdio_xlsx_base_commands::{XlsxEditorCommand,array_preview::{ArrayVacancyScan,NumericPreview},retained_source::preview_close::ArrayPreviewRetirement,worksheet_work::{ArrayWorksheetStep,ArrayWorksheetWork}};
  use semio_s_artifact_stdio_xlsx_base_reference_work::singleton_cache_work::{SingletonCacheStep,SingletonCacheWork};
+ use semio_s_artifact_stdio_xlsx_base_worksheet_source::workbook_epoch_owned::{OwnedWorkbookEpoch,OwnedWorkbookEpochStep};
  use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
  use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
  use semio_framework_value::{ErasedSnapshotRetirement,RetainedWorkOutcome,RetainedWorkPoll};
@@ -790,7 +792,7 @@ async fn singleton_reference_cache_case(cancel_at: Option<u64>) {
   let root=snapshot.xml_part_mut(&address.part_path).unwrap().document.root.as_mut().unwrap();
   let XmlNode::Element{children,..}=root else{panic!("worksheet root")};
   let XmlNode::Element{children:rows,..}=&mut children[address.node_path[0]] else{panic!("sheetData")};
-  rows.push(xml_document_from_text("<row r=\"2\"><c r=\"A2\"><v>2</v></c></row>").unwrap().root.unwrap());
+  rows.push(xml_document_from_text(if iso { "<row r=\"2\"><c r=\"A2\" t=\"d\"><v>2025-03-04</v></c></row>" } else { "<row r=\"2\"><c r=\"A2\"><v>2</v></c></row>" }).unwrap().root.unwrap());
  }).await;
  let store=&app.0.stores.store;
  let owner=store.snapshot_root();let generation=store.generation();let revision=store.content_revision();let outstanding=store.outstanding_snapshot_read_count();
@@ -811,23 +813,31 @@ async fn singleton_reference_cache_case(cancel_at: Option<u64>) {
   let done=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;cx.with_retained_loan(grant,|cx|worker.advance_numeric_preview(&carrier,&owner,&mut preview,&mut numeric,&mut vacancy,cx))}).unwrap();
   if done{break}
  }
- let read=worker.original_read().unwrap();let numeric_ref=numeric.as_ref().unwrap();
+ let read=worker.original_read().unwrap();let mut numeric_box=Box::new(numeric.take().unwrap());
+ let mut source=None;
+ if iso {
+  assert!(caller.host_turn(|cx|OwnedWorkbookEpoch::receive(read,generation,revision,&owner,&mut source,cx)).unwrap());
+  for _ in 0..max { if caller.host_turn(|cx|source.as_mut().unwrap().advance(read,&owner,cx)).unwrap()==OwnedWorkbookEpochStep::Ready{break} }
+  assert!(caller.host_turn(|cx|source.as_ref().unwrap().epoch(read,&owner,cx).map_err(Into::into)).unwrap().is_some());
+ }
  let mut work=SingletonCacheWork::default();let mut cache=None;let mut ready=false;
- let denied=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;grant.maximum_copy_bytes=0;cx.with_retained_loan(grant,|cx|work.advance(read,generation,revision,&owner,numeric_ref,&mut cache,cx))}).unwrap();
+ let denied=caller.host_turn(|cx|{let mut grant=cx.retained_grant();grant.maximum_items=1;grant.maximum_copy_bytes=0;cx.with_retained_loan(grant,|cx|work.advance(read,generation,revision,&owner,&numeric_box,&mut cache,cx))}).unwrap();
  assert_eq!(denied,SingletonCacheStep::Pending);
  for _ in 0..cancel_at.unwrap_or(max).min(max) {
+  let moved=*numeric_box;
   let step=caller.host_turn(|cx|{
    let mut grant=cx.retained_grant();grant.maximum_items=1;
    let demand=work.demand()?;grant.maximum_copy_bytes=demand.copy_bytes;grant.maximum_capacity_bytes=demand.capacity_bytes;grant.maximum_release_bytes=demand.release_bytes;
-   cx.with_retained_loan(grant,|cx|work.advance(read,generation,revision,&owner,numeric_ref,&mut cache,cx))
+   cx.with_retained_loan(grant,|cx|match source.as_ref(){Some(source)=>work.advance_with_owned_epoch(read,generation,revision,&owner,&moved,source,&mut cache,cx),None=>work.advance(read,generation,revision,&owner,&moved,&mut cache,cx)})
   }).unwrap();
+  numeric_box=Box::new(moved);
   if step==SingletonCacheStep::Ready{ready=true;break}
   assert_eq!(step,SingletonCacheStep::Pending);
   if cancel_at==Some(u64::MAX)&&work.has_pending_cache_storage(){break}
  }
  if cancel_at.is_none() {
   assert!(ready&&work.destination().is_some());
-  assert_eq!(cache.as_ref().unwrap().as_ref().unwrap().as_slice(),&[XlsxCellValue::Number(2.0)]);
+  assert_eq!(cache.as_ref().unwrap().as_ref().unwrap().as_slice(),&[XlsxCellValue::Number(if iso {45720.0}else{2.0})]);
  } else { assert!(!ready&&cache.is_none()); if cancel_at==Some(u64::MAX){assert!(work.has_pending_cache_storage());} }
  let mut retirement:Option<Box<dyn ErasedSnapshotRetirement>>=None;
  for _ in 0..max {
@@ -852,6 +862,8 @@ async fn singleton_reference_cache_case(cancel_at: Option<u64>) {
   })).unwrap();
  }
  assert!(work.is_empty());drop(work);
+ if source.is_some(){assert!(caller.host_turn(|cx|cx.with_original_retirement(|cx|OwnedWorkbookEpoch::close(&mut source,read,cx))).unwrap());}
+ numeric=Some(*numeric_box);
  let numeric=numeric.as_mut().unwrap();
  for _ in 0..max {if caller.host_turn(|cx|cx.with_original_retirement(|cx|numeric.close_preview_step(read,cx))).unwrap(){break}}
  assert!(caller.host_turn(|cx|cx.with_original_retirement(|cx|numeric.return_preview(read,&mut preview,cx))).unwrap());

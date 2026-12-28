@@ -180,6 +180,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     takeSegmentedDownloadChunk: (instanceId, operationId) => handle.takeSegmentedDownloadChunk(instanceId, operationId),
     handleAction: async (instanceId, actionJson, viewState, dispatch) => performInvocation(requireChannel(instanceId), instanceId, JSON.parse(actionJson), "action", viewState, dispatch),
     handleCommand: async (instanceId, commandJson, viewState, dispatch) => performInvocation(requireChannel(instanceId), instanceId, JSON.parse(commandJson), "command", viewState, dispatch),
+    handleCommandInvocation: async (instanceId, invocation, viewState, dispatch) => performInvocation(requireChannel(instanceId), instanceId, invocation, "command", viewState, dispatch),
     refreshUi: async () => ({}),
     acquireOwnedUiSurface:()=>undefined,
     contextMenu: async (instanceId, request, viewState) => performContextMenu(requireChannel(instanceId), request, viewState),
@@ -425,9 +426,12 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     dispose: () => {
       if (disposal) return disposal;
       disposing = true;
-      disposal = lease.release().then(() => {
+      disposal = Promise.resolve().then(() => lease.release()).then(() => {
         for (const channel of channels.values()) channel.dispose();
         channels.clear();
+      }, error => {
+        disposal = null;
+        throw error;
       });
       return disposal;
     },

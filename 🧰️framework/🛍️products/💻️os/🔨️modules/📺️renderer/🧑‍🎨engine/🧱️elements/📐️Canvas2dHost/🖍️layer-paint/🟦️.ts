@@ -14,8 +14,6 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly leftDragPans?: boolean;
   readonly rightDragPans?: boolean;
   readonly rotation?: number;
-  /** 🖱️ On a meta record: secondary presses are sent to the canvas. */
-  readonly secondaryPresses?: boolean;
   /** 🎯️ On a meta record: the app picks what a context menu opens on. */
   readonly contextPick?: boolean;
   /** 🖱️ On a meta record: the app takes every secondary press itself. */

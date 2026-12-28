@@ -20,7 +20,7 @@ impl<'a,'b,'c,'d,'e> SharedMasterWork<'a,'b,'c,'d,'e>{
     fn current(&self,cx:&StepContext<'_>)->Result<(),ValueError>{if !self.settled||self.follower.kind(cx)?!=Some(FormulaCellKind::SharedFollower){return Err(ValueError::invariant("shared follower source changed"))}Ok(())}
     fn scan_in<V:XmlRevisionView>(&mut self,view:&V,path:[usize;3],expected:&str)->Result<(),&'static str>{
         let Some(candidate)=self.candidate else{match self.cursor.advance_in(view,1)?.1{WorksheetCellStatus::Cell(position)=>self.candidate=Some(position),WorksheetCellStatus::Complete=>self.complete=true,_=>{}}return Ok(())};
-        if self.scan.result.is_none(){self.scan.advance(view,candidate.path,expected)?;return Ok(())}if self.scan.result!=Some(FormulaCellKind::SharedMaster){self.candidate=None;self.scan=Default::default();return Ok(())}
+        if self.scan.result().is_none(){self.scan.advance(view,candidate.path,expected)?;return Ok(())}if self.scan.result()!=Some(FormulaCellKind::SharedMaster){self.candidate=None;self.scan=Default::default();return Ok(())}
         let wanted=self.follower.scan.index_in(view,path)?.ok_or("shared follower index absent")?;let actual=self.scan.index_in(view,candidate.path)?.ok_or("shared master index absent")?;
         if wanted.len()!=actual.len(){self.candidate=None;self.scan=Default::default();self.offset=0;return Ok(())}if self.offset<wanted.len(){if wanted.as_bytes()[self.offset]!=actual.as_bytes()[self.offset]{self.candidate=None;self.scan=Default::default();self.offset=0;return Ok(())}self.offset+=1}if self.offset==wanted.len(){self.master=Some(candidate);self.complete=true}Ok(())
     }

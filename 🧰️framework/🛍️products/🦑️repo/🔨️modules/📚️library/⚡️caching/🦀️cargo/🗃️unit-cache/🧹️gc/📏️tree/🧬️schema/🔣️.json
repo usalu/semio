@@ -8,7 +8,8 @@
      ".cache",
      ".🧬semio/🦑️repo/⚡️cache"
     ],
-    "worktreeMarker": ".git"
+    "worktreeMarker": ".git",
+    "refillBackoffMilliseconds": [50, 100, 200]
    }
   },
   "Messages": {

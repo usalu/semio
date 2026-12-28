@@ -1,0 +1,60 @@
+{
+ "halfTransparentArea": {
+  "minimumAlpha": 16,
+  "maximumAlpha": 239,
+  "side": 3
+ },
+ "formats": {
+  "png": [],
+  "jpg": [
+   "drawing.notice.transparencyFilled"
+  ],
+  "webp": [],
+  "gif": [
+   "drawing.notice.transparencyFlattened"
+  ],
+  "svg": [
+   "draw.export.hiddenLayer",
+   "drawing.notice.textNeedsFont",
+   "drawing.notice.patternUnsmoothed",
+   "drawing.notice.conicStepped"
+  ],
+  "pdf": [
+   "draw.export.hiddenLayer",
+   "drawing.notice.layerRasterised",
+   "drawing.notice.textOutlined",
+   "drawing.notice.imageUnsmoothed",
+   "drawing.notice.conicStepped",
+   "drawing.notice.rasterReduced"
+  ],
+  "eps": [
+   "drawing.notice.epsRasterised",
+   "drawing.notice.textOutlined",
+   "drawing.notice.imageUnsmoothed",
+   "drawing.notice.conicStepped",
+   "drawing.notice.rasterReduced"
+  ],
+  "dxf": [
+   "draw.export.hiddenLayer",
+   "draw.export.image",
+   "draw.export.gradientOrPatternFill",
+   "draw.export.strokeDetail",
+   "draw.export.opacity",
+   "draw.export.blendMode",
+   "draw.export.blur",
+   "draw.export.colour"
+  ],
+  "dwg": [
+   "draw.export.hiddenLayer",
+   "draw.export.image",
+   "draw.export.gradientOrPatternFill",
+   "draw.export.strokeDetail",
+   "draw.export.opacity",
+   "draw.export.blendMode",
+   "draw.export.blur",
+   "draw.export.colour"
+  ],
+  "txt": [],
+  "json": []
+ }
+}

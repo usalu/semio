@@ -2,8 +2,9 @@
  * @see ../🧬️schema/🔣️.json `ServingPolicy` `Serving`
  * @see ./🐍️.py
  * @see ../📐️observation/🦀️.rs `serving_of`
+ * @see ./🧪️failure-vectors.json
  * @see ../../../🚀️offload/🔬️checkout-test/🍽️serves/🟦️.ts */
-import {mkdir,rename,rm,writeFile} from "node:fs/promises";
+import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {storeGateV1,type StoreGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -11,7 +12,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 export const READY_SERVING_POLICY_V1=schema.definitions.ServingPolicy.const;
 const policy=READY_SERVING_POLICY_V1,reasons:readonly string[]=schema.definitions.ServingReason.enum;
 
-export type ReadyServingReasonV1="sealed"|"previous"|"not-ready"|"promoting"|"promotion-failed"|"recovery";
+export type ReadyServingReasonV1="sealed"|"previous"|"not-ready"|"promoting"|"waiting-memory"|"promotion-failed"|"recovery";
 /** ⚖️ The verdict of a worker as a whole (`Serving.verdict` of the schema). */
 export type ReadyServingVerdictV1=Readonly<{serves:boolean;reason:ReadyServingReasonV1;detail:string;en:string;de:string}>;
 /** 📄️ The record `v1/origins/<origin>/serving.json` (`Serving` of the schema). */
@@ -36,6 +37,14 @@ export function readyServingOfV1(record:unknown,origin:string,nowMs:number):Read
  return Object.freeze({serves:verdict.serves,reason:verdict.reason as ReadyServingReasonV1,detail:verdict.detail,en:verdict.en,de:verdict.de});
 }
 
+/** 🔭️ Whether one of `origins` published, freshly, that it serves a proven implementation; `false` when the store does not answer. Never throws. */
+export async function readyServingSealedV1(input:Readonly<{store:string|undefined;origins:readonly string[];nowMs:number;gate?:StoreGateV1}>):Promise<boolean>{
+ const store=input.store;
+ if(store===undefined||store===""||(await(input.gate??storeGateV1).settle(store))!=="ok")return false;
+ const records=await Promise.all(input.origins.map(async origin=>{try{return readyServingOfV1(JSON.parse(await readFile(join(store,"v1","origins",origin,policy.name),"utf8")),origin,input.nowMs);}catch{return null;}}));
+ return records.some(verdict=>verdict?.serves===true&&verdict.reason==="sealed");
+}
+
 /** 📤️ Writes the verdict of this worker atomically to `<store>/v1/origins/<origin>/serving.json` when the store answers (`🔌️store-gate`), and says whether it did; it never throws, so the property refresh that calls it never stops. */
 export async function publishReadyServingV1(input:Readonly<{store:string|undefined;origin:string;verdict:ReadyServingVerdictV1;nowMs?:number;gate?:StoreGateV1}>):Promise<boolean>{
  const store=input.store;
@@ -45,4 +54,36 @@ export async function publishReadyServingV1(input:Readonly<{store:string|undefin
  if(Buffer.byteLength(bytes)>policy.maximumBytes)return false;
  try{await mkdir(directory,{recursive:true});await writeFile(stage,bytes,{flag:"wx"});await rename(stage,file);return true;}
  catch{await rm(stage,{force:true}).catch(()=>undefined);return false;}
+}
+
+export const PROMOTION_FAILURE_POLICY_V1=schema.definitions.PromotionFailurePolicy.const;
+const failurePolicy=PROMOTION_FAILURE_POLICY_V1;
+
+/** 🧾️ The record `v1/origins/<origin>/promotion-failure.json` (`PromotionFailure` of the schema). */
+export type PromotionFailureRecordV1=Readonly<{version:1;origin:string;updatedMs:number;code:number|null;lines:readonly string[]}>;
+/** 🔚️ How one promotion ended, as far as the failure record needs it; the lines of `cause.tail` are already redacted. */
+export type PromotionFailureEndV1=Readonly<{ready:boolean;cause?:Readonly<{code?:number|null;tail?:readonly string[]}>}>;
+
+/** ✂️ The record of a failed promotion within its line and byte limits: the oldest lines go first. Pure.
+ * @see ./🧪️failure-vectors.json */
+export function promotionFailureRecordV1(origin:string,nowMs:number,code:number|null,lines:readonly string[]):PromotionFailureRecordV1{
+ const kept=lines.slice(-failurePolicy.maximumLines),record=()=>({version:1 as const,origin,updatedMs:nowMs,code,lines:kept});
+ while(kept.length>0&&Buffer.byteLength(JSON.stringify(record()))>failurePolicy.maximumBytes)kept.shift();
+ return Object.freeze(record());
+}
+
+/** 📮️ The listener of the implementation port that keeps the failure record of this worker: a failed run with output lines writes it atomically, a success removes it, anything else leaves it. Writes happen one after another, apart from the serve verdict; it says whether the store holds what the end asks for and never throws. */
+export function createPromotionFailurePublisherV1(input:Readonly<{store:()=>string|undefined;origin:string;now?:()=>number;gate?:StoreGateV1}>):(end:PromotionFailureEndV1)=>Promise<boolean>{
+ let turn:Promise<boolean>=Promise.resolve(true);
+ const apply=async(end:PromotionFailureEndV1):Promise<boolean>=>{
+  const lines=end.cause?.tail;
+  if(!end.ready&&lines===undefined)return false;
+  const store=input.store();
+  if(store===undefined||store===""||(await(input.gate??storeGateV1).settle(store))!=="ok")return false;
+  const directory=join(store,"v1","origins",input.origin),file=join(directory,failurePolicy.name),stage=`${file}.${process.pid}.${Date.now()}.tmp`;
+  if(end.ready){await rm(file,{force:true});return true;}
+  try{await mkdir(directory,{recursive:true});await writeFile(stage,JSON.stringify(promotionFailureRecordV1(input.origin,(input.now??Date.now)(),end.cause?.code??null,lines!)),{flag:"wx"});await rename(stage,file);return true;}
+  catch(error){await rm(stage,{force:true});throw error;}
+ };
+ return end=>turn=turn.then(()=>apply(end)).catch(()=>false);
 }

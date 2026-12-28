@@ -156,3 +156,46 @@ fn a_shortcut_refresh_over_a_styled_layer_equals_a_whole_composite() {
     run(&mut whole);
     assert_eq!(result(refreshed), result(whole));
 }
+
+/// 🧱️ A square of `side` pixels, opaque inside `from..to` on both axes, with a dot of another colour at `dot`.
+fn card(side: u32, from: u32, to: u32, dot: u32) -> RasterStackInput {
+    let mut pixels = vec![0; (side * side * 4) as usize];
+    for y in from..to {
+        for x in from..to {
+            let at = ((y * side + x) * 4) as usize;
+            pixels[at..at + 4].copy_from_slice(&if x == dot && y == dot { [220, 30, 30, 255] } else { [10, 120, 60, 255] });
+        }
+    }
+    let image = RasterImage { width: side, height: side, pixels };
+    RasterStackInput { layers: vec![layer("card", "card")], images: vec![("card".into(), RasterSourceLease::Contiguous(RasterLease(Arc::new(image))))] }
+}
+
+fn run(input: RasterStackInput, styles: &BTreeMap<String, LayerStyle>, cache: StyleCache) -> (Vec<u8>, StyleCache, usize) {
+    let mut job = StyledStackJob::new(input, styles.clone(), Some([-32.0, -32.0])).reusing(cache);
+    let mut turns = 0;
+    while !job.advance(64).expect("styles advance").done {
+        turns += 1;
+    }
+    let cache = job.take_cache();
+    let mut whole = RasterStackJob::new(job.take_input().expect("styled stack"));
+    whole.frame([-180.0, -180.0], [360, 360]);
+    while !whole.advance(TURN, &mut RetainedWorkLedger::new(STOCK), &mut None).expect("composite advances").done {}
+    (whole.into_result(&mut BlockingTurns::new(65536)).expect("composite result").image.pixels, cache, turns)
+}
+
+#[test]
+fn a_cached_repaint_equals_a_fresh_one_and_an_untouched_layer_is_not_rendered() {
+    let all = BTreeMap::from([("card".to_string(), style(&serde_json::json!({"dropShadow":{"color":"#000000","opacity":0.6,"offsetX":6,"offsetY":4,"blur":6},"outline":{"color":"#ff0000ff","width":2,"position":"center"},"innerGlow":{"color":"#ffffbe","opacity":0.8,"size":5},"gradientOverlay":{"from":"#000000ff","to":"#ffffff40","angle":30}})))]);
+    let original = card(300, 20, 280, 0);
+    let image = original.images[0].clone();
+    let layers = original.layers.clone();
+    let (first, cache, full) = run(original, &all, StyleCache::default());
+    let (again, cache, untouched) = run(RasterStackInput { layers: layers.clone(), images: vec![image] }, &all, cache);
+    assert_eq!(first, again);
+    assert!(untouched < full / 8, "an unchanged layer must not render again: {untouched} of {full}");
+    let (patched, _, partial) = run(card(300, 20, 280, 40), &all, cache);
+    let (fresh, _, _) = run(card(300, 20, 280, 40), &all, StyleCache::default());
+    assert_eq!(patched, fresh);
+    assert!(partial < full, "a dot repaints only the tiles within reach: {partial} of {full}");
+}
+

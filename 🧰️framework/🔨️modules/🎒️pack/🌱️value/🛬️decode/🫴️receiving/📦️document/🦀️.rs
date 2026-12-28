@@ -46,7 +46,19 @@ impl RecordCursor{
    })();RetainedWorkOutcome{result,work}
   },
  }}
- /// 🧵️ Consumes a byte payload run of a borrowed Body; a verified Document replays byte by byte.
+ /// 🧵️ Replays up to `maximum` payload bytes of a verified Document into `sink`, one driver action after
+ /// another within one call; stops before an action that has to allocate and hands back a token that is
+ /// no byte. A Body moves its runs with [`Self::take_byte_run`].
+ pub(super) fn replay_bytes<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,range:(usize,usize),maximum:usize,effect:&mut RetainedAllocationEffect<'_>,sink:&mut dyn FnMut(u8)->Result<(),ValueError>)->Result<(usize,Option<Token>),PackRefusal>{
+  let Self::Document(owner)=self else{return Ok((0,None))};let Some(driver)=owner.driver_mut()else{return Ok((0,None))};
+  let mut count=0;
+  for _ in 0..maximum.saturating_mul(8).max(1024){
+   if count==maximum||driver.normal_demands()?.capacity_bytes!=0{break}
+   match driver.one(source,range,0,effect)?{Some(Token::Byte(byte))=>{sink(byte).map_err(PackRefusal::from)?;count+=1},None=>{},Some(token)=>return Ok((count,Some(token)))}
+  }
+  Ok((count,None))
+ }
+ /// 🧵️ Consumes a byte payload run of a borrowed Body; a verified Document replays through [`Self::replay_bytes`].
  pub(super) fn take_byte_run(&mut self,maximum:usize)->usize{match self{Self::Body(cursor)=>cursor.take_byte_run(maximum as u64) as usize,Self::Document(_)=>0}}
  pub(super) fn source_close_demands(&self)->Result<RetirementDemand,PackRefusal>{match self{Self::Body(cursor)=>cursor.source_close_demands(),Self::Document(owner)=>if let Some(cursor)=owner.driver(){if !cursor.terminal_is_empty(){return cursor.close_demands(usize::MAX)}Ok(RetirementDemand{release_bytes:size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}else{Ok(RetirementDemand{release_bytes:usize::from(owner.storage.is_some())*size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}}}
  pub(super) fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,PackRefusal>{let grant=effect.grant();match self{

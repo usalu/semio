@@ -1,0 +1,40 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "draw: freehand tools stay active",
+ "after": [],
+ "complete": true,
+ "note": "Pencil, brush, eraser and pen stay active after a creation, whatever keep_tool_active says; text and shapes as before. Not compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "const TEXT_PATH_PRESS_STEP: usize = 2048;",
+   "replace": "const TEXT_PATH_PRESS_STEP: usize = 2048;\n/// ✏️ The utilities a person keeps drawing with: they stay active after a creation, whatever `keep_tool_active` says.\nconst FREEHAND_UTILITIES: [&str; 4] = [\"pencil\", \"brush\", \"eraser\", \"pen\"];"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs",
+   "find": "        if self.window_config.keep_tool_active {\n            emit.effects.retain(",
+   "replace": "        if self.window_config.keep_tool_active || FREEHAND_UTILITIES.contains(&self.active_utility_id.as_str()) {\n            emit.effects.retain("
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs",
+   "find": "    assert!(emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), \"a committed creation returns to the default utility\");\n",
+   "replace": "    assert!(!emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), \"the pen stays active after its path\");\n"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️canvas-tool/🦀️.rs",
+   "find": "#[test]\nfn a_creation_returns_to_select_unless_the_tool_is_kept_active() {",
+   "replace": "#[test]\nfn freehand_tools_stay_active_after_every_stroke() {\n    let document = DrawingSnapshot::default();\n    let switches = |emit: &Emit<DrawingMutation, NoConfigMutation>| emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. }));\n    for utility in [\"pencil\", \"brush\"] {\n        let mut session = admitted_session(utility, \"stay-seed\");\n        session.window_config.keep_tool_active = false;\n        session.window_config.snap_to_objects = false;\n        for index in 0..3 {\n            let y = 20.0 + f64::from(index) * 40.0;\n            session.press(pointer(utility, [10.0, y])).unwrap();\n            session.sketch(vec![[50.0, y + 5.0], [90.0, y]]).unwrap();\n            let emit = session.release(\"canvasPointerUp\", pointer(utility, [130.0, y]), base(&document)).unwrap().expect(\"a stroke commits\");\n            assert_eq!(emit.artifact_mutations.len(), 1, \"{utility} {index}\");\n            assert!(!switches(&emit), \"{utility} {index}\");\n        }\n    }\n    let mut pen = admitted_session(\"pen\", \"stay-pen\");\n    pen.window_config.keep_tool_active = false;\n    for index in 0..3 {\n        let x = f64::from(index) * 100.0;\n        for point in [[x, 0.0], [x + 40.0, 0.0], [x + 40.0, 40.0]] {\n            pen.press(pointer(\"pen\", point)).unwrap();\n        }\n        let emit = pen.finish_draft(base(&document)).unwrap();\n        assert!(emit.artifact_mutations.len() == 1 && !switches(&emit), \"pen {index}\");\n    }\n}\n\n#[test]\nfn a_creation_returns_to_select_unless_the_tool_is_kept_active() {"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "    let created=projection.layers.last().unwrap();\n    assert_eq!(selected_strokes(&app).await,vec![layer_id(created).to_string()]);\n    assert!(semio_s_artifact_draw_drawing_model::layer_base(created).attributes.stroke.as_ref().is_some_and(|stroke|stroke.width>0.0));\n    assert!(matches!(receipt.effects.as_slice(), [Effect::SetActiveUtility { utility_id, .. }] if utility_id == \"selectDirect\"));\n}\n\n",
+   "replace": "    let created=projection.layers.last().unwrap();\n    assert_eq!(selected_strokes(&app).await,vec![layer_id(created).to_string()]);\n    assert!(semio_s_artifact_draw_drawing_model::layer_base(created).attributes.stroke.as_ref().is_some_and(|stroke|stroke.width>0.0));\n    assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })));\n}\n\n"
+  }
+ ]
+}

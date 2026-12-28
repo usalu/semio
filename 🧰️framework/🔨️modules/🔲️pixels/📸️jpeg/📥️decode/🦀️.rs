@@ -96,17 +96,20 @@ impl JpegDecodeJob {
   }
  }
  /// ⛽️ Checks the bound before each action and records its actual work on the original receipt.
- pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
+ pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{self.advance_while(effect,&mut||true)}
+ /// ⏱️ Advances while the grant lasts and `continue_work` holds, asked between actions; a turn always performs one.
+ pub fn advance_while(&mut self,effect:&mut RetainedAllocationEffect<'_>,continue_work:&mut dyn FnMut()->bool)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
+  let free=std::cell::Cell::new(true);let continue_work=&mut||free.replace(false)||continue_work();
   self.last_items=0;self.last_copy=0;self.last_capacity=0;self.check()?;let grant=effect.grant();
   while self.last_items<grant.maximum_items{
-   if matches!(self.phase,"complete"|"transferred"){break;}
-   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
+   if matches!(self.phase,"complete"|"transferred")||self.last_items!=0&&!continue_work(){break;}
+   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left,continue_work);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
    if grant.maximum_depth<self.next_depth_demand()||copy>grant.maximum_copy_bytes.saturating_sub(self.last_copy)||capacity>grant.maximum_capacity_bytes.saturating_sub(self.last_capacity){break;}
    if effect.remaining_work_units().unwrap_or(0)<work{break;}
    if self.pending_source_window(){if let Err(error)=self.source_window_turn(effect){self.failure=Some(error);return Err(error)}return Ok((self.progress(),self.last_turn_progress()))}
    if self.pending_paged_output_allocation(){if effect.actual().is_some(){break}if let Err(error)=self.reserve_raster_turn(effect){self.failure=Some(error);return Err(error)}return Ok((self.progress(),self.last_turn_progress()))}
    if capacity>0&&effect.actual().is_some(){break}let before=self.retained_capacity_bytes();let at=self.at;let result=self.step();let actual=self.retained_capacity_bytes().saturating_sub(before);
-   self.last_items+=1;self.last_copy+=copy;self.last_capacity+=actual;if capacity>0||actual>0{*effect.actual()=Some(self.last_capacity);}
+   free.set(false);self.last_items+=1;self.last_copy+=copy;self.last_capacity+=actual;if capacity>0||actual>0{*effect.actual()=Some(self.last_capacity);}
    let performed=match result{Ok(units)=>units,Err(_) if self.phase=="entropy"=>self.entropy_turn_work.saturating_add(1),Err(_) if self.phase=="signature"=>self.source_work.saturating_add(1),Err(_)=>self.read_since(at)};self.work+=performed;
    if let Err(error)=Self::record(effect,performed){self.failure=Some(error);return Err(error);}
    if performed>work||self.last_capacity>grant.maximum_capacity_bytes{let error=invalid("JPEG action exceeded its original grant");self.failure=Some(error);return Err(error);}

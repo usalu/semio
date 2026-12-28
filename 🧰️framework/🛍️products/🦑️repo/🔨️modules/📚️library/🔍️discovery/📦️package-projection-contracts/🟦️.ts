@@ -122,7 +122,7 @@ export interface SemanticPackageBrowserProfile {
   readonly kind: "wgpu-browser-esm-v1";
   readonly inlineTestDefine: "undefined";
   readonly ownerPath: string;
-  readonly entries: readonly Readonly<{ id: "frame-worker" | "browser-boot" | "renderer-boot"; sourceRelativePath: string; outputRelativePath: string; inclusion: "tracked" | "ignored" }>[];
+  readonly entries: readonly Readonly<{ id: "frame-worker" | "browser-boot" | "renderer-boot" | "plugin-store-worker"; sourceRelativePath: string; outputRelativePath: string; inclusion: "tracked" | "ignored" }>[];
   readonly workspaceImports: Readonly<Record<string, Readonly<{ manifestPath: string; entryPath: string }>>>;
   readonly sourceModulePaths: readonly string[];
 }

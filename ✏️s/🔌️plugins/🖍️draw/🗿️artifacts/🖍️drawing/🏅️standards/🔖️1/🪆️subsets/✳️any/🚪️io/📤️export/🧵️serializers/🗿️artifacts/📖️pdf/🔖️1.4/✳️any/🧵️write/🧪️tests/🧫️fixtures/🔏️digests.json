@@ -1,0 +1,1598 @@
+{
+ "writers": {
+  "typescript": {
+   "paints/linear gradient stroke": {
+    "sha256": "bc24a7df90925f762c7d606b1bd9b2a51882d0cb993dd33e94098849d9b72e7e",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "191d2e6552f076dd3fdf2cce0e47abe29ec66080a819bc29c215ecd1933708b8"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "538b2ed8e67e4eb6fb9ee467fc06b23731b095b40a79e71f4308e5fbf7199e55"
+     ],
+     [
+      "object 8",
+      "1949cf4ab631434daf08f5c514dc00684c1e2b3dd4bf6208a380362a2cfc4a76"
+     ],
+     [
+      "object 9",
+      "c832c68e83ff613944a510571ce548d50c030c223489ca51de74b429cca46182"
+     ],
+     [
+      "object 10",
+      "dcbf056a6b015506ee87ecf68601fb9e99a21fa2cf4dc0af1e2d9b31bac4f0e5"
+     ],
+     [
+      "xref and trailer",
+      "046f1d7d6a9c1c5c93e3c5f626a58300d53cc0e86693fd337d01b6018826ccc5"
+     ]
+    ]
+   },
+   "paints/conic fill": {
+    "sha256": "84f18b782b7b58945e8c5bc0ab52ef2566fc2cfdebcd5ac9c5f1a351d85d6fe1",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "36fd839ad1aa2164d689121c74b4fc5afe6cb0a02cbec60f32d070e77e5d9a0a"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "4f7c322606b554ac56d573ac4aaabfb637357cb7069208b2f8645eaf8548dfb9"
+     ],
+     [
+      "object 8",
+      "6a3c301dabcb83527a1a7d1dc1bf7599e964985b04988991ea2933318c604e43"
+     ],
+     [
+      "object 9",
+      "2d29f3a6fd955a9ceb95567bdc4202eea9743061a935c691001b0a5edc069059"
+     ],
+     [
+      "xref and trailer",
+      "34ce1d71f723b1ef388ec0d2321215e798c27cbafae25ae3d51fb9d64c4012ad"
+     ]
+    ]
+   },
+   "paints/conic stroke": {
+    "sha256": "258f18495d12f57491bb4152e8136ec08914a7481b49a6d25039ed24b357abf1",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "36fd839ad1aa2164d689121c74b4fc5afe6cb0a02cbec60f32d070e77e5d9a0a"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "e0782bf6a7cb59270c42c854903bae148a25f9f9d51c475853ca6e1491dc08d6"
+     ],
+     [
+      "object 8",
+      "4c325a9512a8c23619091eca680bf19411d61262a0fa8ec2976abbd24aa872cf"
+     ],
+     [
+      "object 9",
+      "2d29f3a6fd955a9ceb95567bdc4202eea9743061a935c691001b0a5edc069059"
+     ],
+     [
+      "xref and trailer",
+      "ad9e3f2a7e4611594f0084d43d104c9cd1f559f4bfbebdbb648ab33103330892"
+     ]
+    ]
+   },
+   "paints/pattern fill": {
+    "sha256": "3861107a73dc1820aac76760e87b83579b5ba8f3b6cd2c5035e68268ca51447a",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "5524f269177ffc2405f07c3d5db5edb881548a3b829f1705b78228f39b6e01bf"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "ba359ea3ebd344178c47b4518dfbc55b5d2706b92e5469ff607491040558bea4"
+     ],
+     [
+      "object 8",
+      "a709f5d89247e0bcc49730bf5129873aca5c2390b1ef3c9a2becee9653c0d5c2"
+     ],
+     [
+      "object 9",
+      "6769e96a7a29306d75bb6bdea39153e633875275d64f09036a8cef72c6ac716a"
+     ],
+     [
+      "object 10",
+      "ce1a8b1f53cdf4992b0f89076667e8825de0ecfa8195d5163103f7616d069f1b"
+     ],
+     [
+      "xref and trailer",
+      "a08ce5b32e8e9b88e69f1e25f75d8962379f6beb83de2145d2c00d0bca4f5d10"
+     ]
+    ]
+   },
+   "paints/one outline clip": {
+    "sha256": "c886f6c7218c100c19ebf5b551aedb66f66cae3fd799361ba11117d203fec7ac",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "5a2da01c1fe1d69205843c1690f894bf36041ad9a19730d297ddbef5fcf5a16b"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "c508590d901c073e75a5e474b895f3d4dc8a8edeeaf801fdfcebc019a14be397"
+     ],
+     [
+      "object 8",
+      "80f41d2788a019fba956533f196dd31c6d1741af98f07275a4ddac14a9e4f79d"
+     ],
+     [
+      "xref and trailer",
+      "2272dc41b4422d76328a52c57c7fe4ddd5582d18f5a6409a39fa77e7b801c0a2"
+     ]
+    ]
+   },
+   "paints/even-odd clip": {
+    "sha256": "3a6ce84fcf703bb799baf5d08a41ed26b598f864c14e43ce3ff78d49d3e571db",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "5a2da01c1fe1d69205843c1690f894bf36041ad9a19730d297ddbef5fcf5a16b"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "32a76b234ac872e846149212d4979d19d0d6f7e0de7af780c88d927dca53442f"
+     ],
+     [
+      "object 8",
+      "80f41d2788a019fba956533f196dd31c6d1741af98f07275a4ddac14a9e4f79d"
+     ],
+     [
+      "xref and trailer",
+      "943215856510dd838b1becfbdef933db7fd3257b5e132ef03b40c6ac6e4803c4"
+     ]
+    ]
+   },
+   "paints/two disjoint outlines clip": {
+    "sha256": "71f0a600f63ff0aebb270b34b24e8c6fe2c1e9851b4d153732f54c7f5bd388fe",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "5a2da01c1fe1d69205843c1690f894bf36041ad9a19730d297ddbef5fcf5a16b"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "64a2bc7d8d0c93b37773b2f18adc606447fbf3d61ad74acd76fc2e4799303635"
+     ],
+     [
+      "object 8",
+      "80f41d2788a019fba956533f196dd31c6d1741af98f07275a4ddac14a9e4f79d"
+     ],
+     [
+      "xref and trailer",
+      "5a9b487c5518db5c78f2e714e72d66b2304cd2aa06d25c03b5ae93c2275d3df2"
+     ]
+    ]
+   },
+   "paints/two overlapping outlines mask": {
+    "sha256": "7f764221d555bfe5ef2d0ee49e37c8e2396acbab6935df61a01272ef333c428c",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "eec38555943450330910dab5ca91202810cf07cc9db1cd883d2157a25f89c431"
+     ],
+     [
+      "object 6",
+      "f0e230e0c2ddb0bfc9801e80a1869fc9bd034f664d62ab218a69eb35c3692f19"
+     ],
+     [
+      "object 7",
+      "b2430eba96e643068042998c52e913be57696c983c4332e0aa34161a945f2b60"
+     ],
+     [
+      "object 8",
+      "4ded88c3938ca9db21ba5eb3bb7e55277b6075889955889ff8f008447113f0af"
+     ],
+     [
+      "object 9",
+      "cd0b8c594ff56f8c042cfaf265bc187fab615bf3082a018e2f3dad09813d5104"
+     ],
+     [
+      "object 10",
+      "9c26e486d55ba945412f84967ec9be55701558234abf055cd19f165f0a2c3357"
+     ],
+     [
+      "object 11",
+      "1be53ad345c15981b608ef765586340e5879fb3b552789c9ec37fc4db038f976"
+     ],
+     [
+      "object 12",
+      "53a3451450126bf45540036c66809e8b1de65c04bc271f9378742d14592fe09a"
+     ],
+     [
+      "xref and trailer",
+      "fbe7a1bcc14844a886fe03d7f73fb4375d04cf80ac37b7db35020904e101b940"
+     ]
+    ]
+   },
+   "paints/alpha mask": {
+    "sha256": "fc394915f4a3712f521516dce5f5eee8f5d0a997b26255444fe2812a90e67002",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "3b85c2ea4d49a1df1054b24fbc223f239606cff4d0a89fcd83e913a9ac1e2eff"
+     ],
+     [
+      "object 6",
+      "f0e230e0c2ddb0bfc9801e80a1869fc9bd034f664d62ab218a69eb35c3692f19"
+     ],
+     [
+      "object 7",
+      "b2430eba96e643068042998c52e913be57696c983c4332e0aa34161a945f2b60"
+     ],
+     [
+      "object 8",
+      "593d7d7d430d1d57504eea5bbe2c306d150f179edb6e0f2061c922d9b4780a83"
+     ],
+     [
+      "object 9",
+      "cd0b8c594ff56f8c042cfaf265bc187fab615bf3082a018e2f3dad09813d5104"
+     ],
+     [
+      "object 10",
+      "9c26e486d55ba945412f84967ec9be55701558234abf055cd19f165f0a2c3357"
+     ],
+     [
+      "object 11",
+      "3c818405975592dd0f7274676ebba2576d50b810b7e9ee9b218760e7bf242b5c"
+     ],
+     [
+      "object 12",
+      "c867767f9916c7b9cf1982da299595956ab89575457c0fec43e47a32a0d18258"
+     ],
+     [
+      "xref and trailer",
+      "5a10cf61cf39194929ec27b946112ac61a81b469c9db7c72202e2f3af435da75"
+     ]
+    ]
+   },
+   "paints/luminance mask": {
+    "sha256": "dad50ea4c9758aae6cd0d0ff4c7b0a19ff753b915194f3cc120f0f5d4192609c",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "6113c6d3893cd15f6e14fe74f47b42cbd9333dc3cae5e2839753be6dea9e84eb"
+     ],
+     [
+      "object 6",
+      "f0e230e0c2ddb0bfc9801e80a1869fc9bd034f664d62ab218a69eb35c3692f19"
+     ],
+     [
+      "object 7",
+      "b2430eba96e643068042998c52e913be57696c983c4332e0aa34161a945f2b60"
+     ],
+     [
+      "object 8",
+      "593d7d7d430d1d57504eea5bbe2c306d150f179edb6e0f2061c922d9b4780a83"
+     ],
+     [
+      "object 9",
+      "6fc41f3527d561f233f6aef7a99667782a9105a879ff5eb82087617cc225dd4e"
+     ],
+     [
+      "object 10",
+      "9c26e486d55ba945412f84967ec9be55701558234abf055cd19f165f0a2c3357"
+     ],
+     [
+      "object 11",
+      "366ab7ebea2ae54504dd302d829a8be8f7c2eb13f9365841a46e459f81d3f880"
+     ],
+     [
+      "xref and trailer",
+      "855566b5877260e4a9e1565941d8e881b0775740644eb857b035e1b67c131f01"
+     ]
+    ]
+   },
+   "paints/group opacity": {
+    "sha256": "50480d981fce08b61f5934cbc7c3fdf39d0e60f920a7765d40e6e598f8da6323",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "82a5b0eaedef90245559b643fac67ede09c5df983f2656b803ef1112050d365d"
+     ],
+     [
+      "object 6",
+      "bd6d23d230d92ba62514115a198394b07a7cd897bd6e1f845d2c876a7b3b1c04"
+     ],
+     [
+      "object 7",
+      "1418945858062dcf1bb949b5e175f2b71d3fcd33b4806654594b75e32f2c2e96"
+     ],
+     [
+      "object 8",
+      "923cda90aaa3ef93b38d6ec9ce2cbd1558f21e962ec533a10a922898311f1770"
+     ],
+     [
+      "object 9",
+      "71ba0568d76d591dc8224065549909417406f04fe519f310d4703bc14973dc6a"
+     ],
+     [
+      "object 10",
+      "c84c6d05f7230910e01f7316f9aebd1bb9628a2cde2b0db475175f3a3645df13"
+     ],
+     [
+      "xref and trailer",
+      "62f695619ad0202b293b2e1bd2d4532c622278e56b53b9c7c384b87dea78d02f"
+     ]
+    ]
+   },
+   "paints/group blend": {
+    "sha256": "f4cf3b74785dd9c9e5faaa961b66f45d5e3ec9b913df2bbc15969bb7905a41d0",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "a8b92b342c8d8d5f7298f2b69f0d7ce448214d97cd320b6643cd3c20c2d885ab"
+     ],
+     [
+      "object 6",
+      "f5769a7d004d26bf6756485b73aa0409f9d38ec8102b468a69a0b9bf01393797"
+     ],
+     [
+      "object 7",
+      "e787e8663ed7145a130df22040ec2a2f9792a0ff24bc30d4045b2d9af3bf9323"
+     ],
+     [
+      "object 8",
+      "4892b090e4ef2eb38ba11f6180907a7ac0e25e338ad20af689e4ce1a3bfff93a"
+     ],
+     [
+      "object 9",
+      "5d19787fb0fc7d38a9a07b5ed688b9d754bcf2e093bf6aa02d8c15b44ee65f4c"
+     ],
+     [
+      "object 10",
+      "a364268ccff7a16bed02338a30ab553507243e028eafe6b37e58e71e757bd96f"
+     ],
+     [
+      "xref and trailer",
+      "62d756096cb6dd83138c93f4c389637f73d3f4d7fa49ed8ff7591d65c18ee899"
+     ]
+    ]
+   },
+   "paints/hard shadow": {
+    "sha256": "22ed08b89498626f0f65c6d980772f0cbba1bb626d6e848b0794474bf56b7d4f",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "82a5b0eaedef90245559b643fac67ede09c5df983f2656b803ef1112050d365d"
+     ],
+     [
+      "object 6",
+      "0845c04e04ec7f16f8c6a9c77711471349d17bb240d1851eb9bf264a0e1b6eec"
+     ],
+     [
+      "object 7",
+      "b2430eba96e643068042998c52e913be57696c983c4332e0aa34161a945f2b60"
+     ],
+     [
+      "object 8",
+      "f0d2fd2873fe363ede0376d0361251a39b1cc75d8b35f3d561e256c3ee1d2b08"
+     ],
+     [
+      "object 9",
+      "9c974d5b939320622f4072393b8fa56864d096de0d25a7037db5e964aac69785"
+     ],
+     [
+      "object 10",
+      "c2fba28c85319c0eba7ae02dd95264dd2361e694a56373242b399ca706dd0e59"
+     ],
+     [
+      "xref and trailer",
+      "8f1e9e8d3f490cf4b9cb16d0a46e695389260daa969e66bd508dfc73929d8ac0"
+     ]
+    ]
+   },
+   "paints/pattern on fill and stroke": {
+    "sha256": "664e185c5259dd9b52a4b150fecc67b8853530847f2c1273e813921b78e53a42",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "9f399fabec99817ec1305c7ab5e713ec9337636719da1066a76d6f2bbe31b81c"
+     ],
+     [
+      "object 6",
+      "2952e3f5f87edf0c4f12426b7570a598ce7a2e8b7ac35f5fb4b9fd169bfc050b"
+     ],
+     [
+      "object 7",
+      "62719b7999f286e1829dcb91bf48fce2da31b419af4915ea8633e1ad9255d117"
+     ],
+     [
+      "object 8",
+      "a709f5d89247e0bcc49730bf5129873aca5c2390b1ef3c9a2becee9653c0d5c2"
+     ],
+     [
+      "object 9",
+      "6769e96a7a29306d75bb6bdea39153e633875275d64f09036a8cef72c6ac716a"
+     ],
+     [
+      "object 10",
+      "ce1a8b1f53cdf4992b0f89076667e8825de0ecfa8195d5163103f7616d069f1b"
+     ],
+     [
+      "object 11",
+      "7f75d5c09d8c2d5702a83f3567f57af95cb44c502f31f5563a8513b0592c4c8e"
+     ],
+     [
+      "xref and trailer",
+      "323b9e8c14662bc7736d45e1cc12bc1534e29131269a41ba3f97ecea6e6d066d"
+     ]
+    ]
+   },
+   "paints/layer blur": {
+    "sha256": "5093a33ec29686852672ac13b2e6b86cee7a51e0a58bfc2bb891606f5349c503",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "781b4728f740351f4e8d24d098cbba5262554023dc7e3d56b6399696b5f44cc7"
+     ],
+     [
+      "object 7",
+      "d605b52f20254b7183d0581ed33bbac00af459d225f6dece1be1ed981ab9be9e"
+     ],
+     [
+      "object 8",
+      "cdab6b029aa6740b90be57399be1321a7df56de132ad1c80842f1e2b4ceabc9a"
+     ],
+     [
+      "xref and trailer",
+      "b60b091ce74207163dfb727310ee9699ef119f5389d3d18acf494596f61f5599"
+     ]
+    ]
+   },
+   "paints/blurred shadow": {
+    "sha256": "21be2466b8a100a0108695ce3d357e9df041251dc2a5efd478d4e6e6f06aaacc",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "9e00afbb825369af400574bc0f90d2adddccb8863b950c26157a2d7c9cce35f3"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "822ddc26e08faf25e7ce78b246660ff771268c9dd3ae14622d1c45a656cf4698"
+     ],
+     [
+      "object 6",
+      "c057d3c79a41df66e93799c2ba3eb9ee23dd726c330bccc6df00a1b1e91937fe"
+     ],
+     [
+      "object 7",
+      "be7f8afc625c16fe3d95f10cf072d9281d8c1cb3f96f07f090604f7ff83deba0"
+     ],
+     [
+      "object 8",
+      "029b5a8456ba467eeb35c2f78f6342bb922e189e32f1a2d4b7e2c0f6af20d94f"
+     ],
+     [
+      "object 9",
+      "995fec6aba42ab4848ac8b1cfb1c4b24b625595d79e7d8cf9c87dfef3fbec67a"
+     ],
+     [
+      "xref and trailer",
+      "b170915d6d3c55f6835e754ad5b04b11a360254157ac190079db3cd5b3561782"
+     ]
+    ]
+   },
+   "geometry/masked arc with gradient, thin stroke and miter above two": {
+    "sha256": "9a9c92691abc668efdf1f4697b25216c0410f8a00bdfb716cde78e255a1b7345",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "83578bd4cf8efe95d9f43f0e62e99a0a300d2c729dbe79d7ef58f401fe24e888"
+     ],
+     [
+      "object 7",
+      "047b0f844259f9c37073a7beb0aee858b69f6b1544be377c321b0492cf3b310b"
+     ],
+     [
+      "object 8",
+      "1ea3173ef1c6fafc899ceb05db329c3f88f9bde9d8f19fc6de86cef546f8f0a7"
+     ],
+     [
+      "xref and trailer",
+      "7b09f07534f1a38226ea2f2457b027fac234c4f95f704aaf60d61f1646135438"
+     ]
+    ]
+   },
+   "geometry/masked arc with gradient, wide stroke and miter above two": {
+    "sha256": "b88ac09771368ac5aa1fe7ac05d1bea7d505fbee601052f350a78ced082263d3",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "15b1586fea9a186ab9bece478cd156150d65fe3d44f9d795eb583ae066611c11"
+     ],
+     [
+      "object 7",
+      "d1147ecf78726e90c6f8e9d073ac291e028fc3c1f5af09c22b8f15d06be85e85"
+     ],
+     [
+      "object 8",
+      "e99dd4730aa6c1894391e18c2fcb040b63c8a227479433406ef5e0aef8f1ca3e"
+     ],
+     [
+      "xref and trailer",
+      "de36dd04f305b35fa9f9a3ace9c0c01ce1f6baec919e2068b29ba52a98572115"
+     ]
+    ]
+   },
+   "geometry/arc clip outlines apart even with padded boxes": {
+    "sha256": "253a91aa3a754efd3b90cc4032a09735fb657d47df8ef70e4731b79ce34f193c",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "de18ad99587773cfbcca6a15fc11cdfcd32a4c919c025b4b62a5fec18d729fba"
+     ],
+     [
+      "object 6",
+      "b00e34dc669ac28bb2cebd9404d343e0c8cf3655f814250d5d6ca88117029453"
+     ],
+     [
+      "object 7",
+      "70fa2def504dcfe6329f68d440fb07980661542abb722d89480ef58355819aa0"
+     ],
+     [
+      "object 8",
+      "dba96e9f31ae8cc620aabc306bdc1221e2970ef774ebef5b634c4a6873e91cfd"
+     ],
+     [
+      "object 9",
+      "9c9407ca0d440e248097214c77a05cf29bec8313da0b3a334f3f5aa550ac3be2"
+     ],
+     [
+      "object 10",
+      "3cfdd067167a2d9923a176a2565126ab803982d6125ae0a76a8cdd1c3ee25ca8"
+     ],
+     [
+      "object 11",
+      "81b619ef631b329a7705a61645a9b1be3ced04abddb5a167d9c078897e854727"
+     ],
+     [
+      "xref and trailer",
+      "04e3caad2b0af809fac847c7c43548c861c84cdee94babf77ef222085d1452ed"
+     ]
+    ]
+   },
+   "geometry/arc clip outlines whose padded boxes overlap stay a soft mask": {
+    "sha256": "cf1d74d10650358b1768782a832b30e6faa800cb93ee0ae01bb8ff16b0509f87",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "dc5aa66b72e177514909133f29f009b3667e663580e4161aa3161b97cd555183"
+     ],
+     [
+      "object 6",
+      "4c9c2b5180c85061dbf958bfa48fd9ddc4bfdcd513c40fce3b39ca81cbdbc12c"
+     ],
+     [
+      "object 7",
+      "9ed2b1d1fd4e9803a6392b1020b30545ab7acb1ed7fe180b0e4d155e79f231b0"
+     ],
+     [
+      "object 8",
+      "6dd6f878806db9199c46e5bf485d1e8c0c5148cba43e071611618927513a6347"
+     ],
+     [
+      "object 9",
+      "cd0b8c594ff56f8c042cfaf265bc187fab615bf3082a018e2f3dad09813d5104"
+     ],
+     [
+      "object 10",
+      "214d1ec616e56769678bf93b550158334caeec2b0c6fb8023b66fe530486b513"
+     ],
+     [
+      "object 11",
+      "6fcbdf989cd573c62cd524486f130e7aa3f770d5d6b2ea433159d4c380b70503"
+     ],
+     [
+      "object 12",
+      "101f9e8cb081c4e95713257cd3899fec49c796f8c3ae96618a4c8d9877845d07"
+     ],
+     [
+      "object 13",
+      "b3cd8fe43b46727846305ff70d6ce710f42281c482594c194742e0b5f98bfb46"
+     ],
+     [
+      "object 14",
+      "c90dcac84a73e5b28ec179b7a61668213f9227d45e9e9df94803aa02c2d19900"
+     ],
+     [
+      "object 15",
+      "9b1e1bf0a314e05ec299b7441b47219ff40197bb5ca3a3dbc56c1e3494cf1b3c"
+     ],
+     [
+      "xref and trailer",
+      "e39c4e0b645838112d88c126bd86100da520191b2ce545d0363984386adc1e97"
+     ]
+    ]
+   },
+   "geometry/rotated, skewed and unevenly scaled arc clip inside a transformed group": {
+    "sha256": "c08e3f7dae9da65b508caa0e0de88852e0f271be763fca478f343b9428139b87",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "88e64263ee376bd73b8a176ac20d17a0e6b80b7df1958b62a98e46a7442c3a1c"
+     ],
+     [
+      "object 6",
+      "b00e34dc669ac28bb2cebd9404d343e0c8cf3655f814250d5d6ca88117029453"
+     ],
+     [
+      "object 7",
+      "fc79149084009e9cbe724fa53c102d2a990ec14d0929c0dc01de43d9135b7586"
+     ],
+     [
+      "object 8",
+      "c900673c7bcabb461ac7c42b7f0af95dab844723964fda200bb0fd4dd7a7c3cb"
+     ],
+     [
+      "object 9",
+      "2b8c666e065a2602988c96107d784b163242a2f76ea7f2d0fc404cc44b552c89"
+     ],
+     [
+      "object 10",
+      "c0319e96ca56a495ab87ff0c04c209e36ae357419a1445452629dd0f8cec756c"
+     ],
+     [
+      "object 11",
+      "6c30868e42e1c612ce4364f21c24c82c07a91eec6787ceff0fd9dc2872a18785"
+     ],
+     [
+      "object 12",
+      "f932dc8867031b72a5a36e8ceb1e747c9abea16eef9edbe258770994eabf0c5a"
+     ],
+     [
+      "xref and trailer",
+      "5b2508a0e9804359f33ca49b8b9e12cbffcaebb1eeef780800000e07595147d5"
+     ]
+    ]
+   },
+   "geometry/transformed arc clip inside a blurred transformed group": {
+    "sha256": "eee5ec522301ffe21576e40d530af11b2da1c66aa279ba20f08759e609bf8bb2",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "39102b184188b26fddfe7be21b2a0d5f4846e00366ad9c2e476445cc99917d2f"
+     ],
+     [
+      "object 7",
+      "d84c17ee5371d89b69f5ad7055482fa22ac03629982e6cce03b8554a74484ca0"
+     ],
+     [
+      "object 8",
+      "2b3b5619d50eed834b6a8b6b25ee5caf42ea06ac40b1aaf0fc45e16cbb40e118"
+     ],
+     [
+      "xref and trailer",
+      "02d161230098590919d54c60bb8e80eaa291a1d64b4ec681b23e48974aa81d67"
+     ]
+    ]
+   },
+   "geometry/conic fill and stroke on a transformed arc outline": {
+    "sha256": "cd45ba36c9f78408b26f4dd5ad1c4490d6914730c24674ed6eebf37fc27ac207",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "01b8d883d2fbae72ebc533301708591d238871805a1fd86af473becdf98df947"
+     ],
+     [
+      "object 6",
+      "80ef7fd0b543e456544c3ca477b2f82c32becb850a6b7aaf8291591603f9944a"
+     ],
+     [
+      "object 7",
+      "b9e9815f58596e8877bb384b085dfd96efe6bbccbf764e9e39ff80238d97c786"
+     ],
+     [
+      "object 8",
+      "923cda90aaa3ef93b38d6ec9ce2cbd1558f21e962ec533a10a922898311f1770"
+     ],
+     [
+      "object 9",
+      "85f12d946e74f18ad62dae8415d6f7fae405d31d64829b1af8795d876b4a37ef"
+     ],
+     [
+      "object 10",
+      "65cc7b5834ab21d7a019201637da4e0d89abca6a05f737d8f54f4121f471ccd6"
+     ],
+     [
+      "object 11",
+      "76d258b5cf4cff1009ec4486b9cbc1e774253846d136e0ce4846e7527e3c6856"
+     ],
+     [
+      "object 12",
+      "15b8ae2e096c850f50c3e5fb6c043a7a0580c26dbe0ce7459eb02d5c149dda49"
+     ],
+     [
+      "object 13",
+      "be97ddba1b53ba497af24fd1fed57308a5e6620beb39b0dffcf31c0fbb55ae84"
+     ],
+     [
+      "xref and trailer",
+      "ac6ed75991797d48f54664cd97c701a692c7713fdd9ba822d443768935942c53"
+     ]
+    ]
+   },
+   "geometry/conic fill and wide stroke on an arc outline": {
+    "sha256": "4a64c52bbeb17e3930861c70052b906c03877bdc58e604ecb725a5ef223b245f",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "61c233292e5b136e97c4e37e1c34d80586a2bf094b78392ac295a3ebd612590b"
+     ],
+     [
+      "object 6",
+      "b00e34dc669ac28bb2cebd9404d343e0c8cf3655f814250d5d6ca88117029453"
+     ],
+     [
+      "object 7",
+      "b424d92399b96c349a163cce18eace0439705a4f6a14b0b000e3d261ca8e41b5"
+     ],
+     [
+      "object 8",
+      "a19715ce34c0d40b5ff215770a1b17f1cc3758be379897d819853fb903ccc491"
+     ],
+     [
+      "object 9",
+      "2d29f3a6fd955a9ceb95567bdc4202eea9743061a935c691001b0a5edc069059"
+     ],
+     [
+      "object 10",
+      "d3f4ce9de9f2c62d5ab84db3ed556a32c912fbfa4319a7b105b20c0f6d43506a"
+     ],
+     [
+      "object 11",
+      "ae37e10d9ade03573e8404006547f60c765374ea14c942983584747bc376df22"
+     ],
+     [
+      "xref and trailer",
+      "5546a674990ac0dae7e31771747277dc34e44030e37263b97c66984b7940140e"
+     ]
+    ]
+   },
+   "geometry/hard shadow of an arc shape": {
+    "sha256": "bc0f8941bb8500ab38164ee1e18799b1c5a643008f809e8e5997c78b68b7d935",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "97dde773417641629d3836adf1320ff3fd28ab5d90f7a29e61d4673303e866cf"
+     ],
+     [
+      "object 6",
+      "ad786bd929619e8c152ddbbc48c061999bf5673f36e8f443770546dbb8fe76c8"
+     ],
+     [
+      "object 7",
+      "9ed2b1d1fd4e9803a6392b1020b30545ab7acb1ed7fe180b0e4d155e79f231b0"
+     ],
+     [
+      "object 8",
+      "f0d2fd2873fe363ede0376d0361251a39b1cc75d8b35f3d561e256c3ee1d2b08"
+     ],
+     [
+      "object 9",
+      "f443550869ffe7904dcfc0a0b26ee374c9fee034ec60eee073d1e5a58ef661bc"
+     ],
+     [
+      "object 10",
+      "cb8b9cd4674da48f24baf9042af00db478ab2e03ba314c8047308186317b5ba4"
+     ],
+     [
+      "object 11",
+      "6fcbdf989cd573c62cd524486f130e7aa3f770d5d6b2ea433159d4c380b70503"
+     ],
+     [
+      "object 12",
+      "101f9e8cb081c4e95713257cd3899fec49c796f8c3ae96618a4c8d9877845d07"
+     ],
+     [
+      "object 13",
+      "b3cd8fe43b46727846305ff70d6ce710f42281c482594c194742e0b5f98bfb46"
+     ],
+     [
+      "xref and trailer",
+      "f0de7af7e9c80e553fba11f9d9f99b5deb67ca0b8c6527f3d7269246709fc0b4"
+     ]
+    ]
+   },
+   "geometry/soft shadow spreading past an arc shape": {
+    "sha256": "11a38fbd78fa64d6a631ef7cc9523bdcfd7b6dae61380adf4923968c2618d8d1",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "db4be7ba4620e351ca98fceca3024f2abc210e2a4c93c79f9778f15b61c89d26"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "9e6ba11edf6e2cb463507602f2eb3ff70394ec5e0954b8f705a32aadcf1bc53c"
+     ],
+     [
+      "object 7",
+      "ddb0744e9289509169a59589fd3839c441520cb4456ba89365c5da0a24cac6bf"
+     ],
+     [
+      "object 8",
+      "102fcf8aa71aead2f69d9577dffc00c85f32a3015615db2bfb7356ec3bfbb166"
+     ],
+     [
+      "xref and trailer",
+      "c516fbb6013ab9baaedd34dd778d0ed46e3729a7b0ad2e034b3b0c3c3f7d552b"
+     ]
+    ]
+   },
+   "stroke/default miter limit": {
+    "sha256": "ddd1321da511f6a21df7980d33ad838ea9b97e42cc7b3efb1406cddb5cad0162",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "e83de20ef7a5d9194cb6619bad9a35c9780c6621d68cd21049666247b8bde652"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "126c84d7149632f30d1f20af12c76a34098ca14adb2a173702fe299b0c6bd84b"
+     ],
+     [
+      "object 7",
+      "1c8f91a73b206b4c864b44dfdb1b041722ce2fb1d0658e78b0ac16998aef75b1"
+     ],
+     [
+      "xref and trailer",
+      "7aa7fdc418bd801e22d73bf9e893a127b80b43e68b2c758892951a1caac9439f"
+     ]
+    ]
+   },
+   "stroke/authored miter limit": {
+    "sha256": "23b2ad7419de9a0f6a790cd1489b192be39d8b6118b5dfd0b37c8aeaf4f686a8",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "e83de20ef7a5d9194cb6619bad9a35c9780c6621d68cd21049666247b8bde652"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "126c84d7149632f30d1f20af12c76a34098ca14adb2a173702fe299b0c6bd84b"
+     ],
+     [
+      "object 7",
+      "9896403221f3227bf4f0a78ee321c0358960091f3cc01c9756e1dae5f797a7a5"
+     ],
+     [
+      "xref and trailer",
+      "2018837220f9cdce45a9622538007c0ccab7bc907065eeaa88b2faad85c06e97"
+     ]
+    ]
+   },
+   "stroke/bevel join writes no PDF miter limit": {
+    "sha256": "4f1c3d2c04bbcac48118bc8aa4489f607abe2b0b7ca803c123550d756463e3da",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "e83de20ef7a5d9194cb6619bad9a35c9780c6621d68cd21049666247b8bde652"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "126c84d7149632f30d1f20af12c76a34098ca14adb2a173702fe299b0c6bd84b"
+     ],
+     [
+      "object 7",
+      "08d3c7e999570fbfcd51931886c61b3691257ff3deeb2db29e5a2c6c25f48258"
+     ],
+     [
+      "xref and trailer",
+      "dcf76b84812d33329eb234eb4f28a6e46cbd866b70c1eb7e1165d13967b5411e"
+     ]
+    ]
+   },
+   "stroke/dash offset": {
+    "sha256": "5a03463a5aec71aa482acc92cd019c8d0f095d42ef313bc83337039cd9e4c901",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "e83de20ef7a5d9194cb6619bad9a35c9780c6621d68cd21049666247b8bde652"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "126c84d7149632f30d1f20af12c76a34098ca14adb2a173702fe299b0c6bd84b"
+     ],
+     [
+      "object 7",
+      "322c1091474b50d25d5a0329d1045d38e709389a430e88e8701527e7589533db"
+     ],
+     [
+      "xref and trailer",
+      "dbcdcaa32ae95d6b5b406285fb9f894bbab7d0c04adff39a3b21b53c65f9a1c7"
+     ]
+    ]
+   },
+   "stroke/negative dash offset": {
+    "sha256": "f195978c3710d4df3d860a3ad204f4abf47b5c97307630dadfe442dca491f3ee",
+    "parts": [
+     [
+      "header",
+      "74c97cfafdbe4ec4463a0c291c75cea058e4ee941963013051fbb0f8c3533925"
+     ],
+     [
+      "object 1",
+      "a57c3c1ce188bb26fca1a20500f9dbf0c56b8a38e7d2945dbcfb9d2300f6d88c"
+     ],
+     [
+      "object 2",
+      "e470b19ec296fd4dc6caffc67a780eef2c89f2410f0d9074acdc87196d905a17"
+     ],
+     [
+      "object 3",
+      "e83de20ef7a5d9194cb6619bad9a35c9780c6621d68cd21049666247b8bde652"
+     ],
+     [
+      "object 4",
+      "456074767f487b6bc1ececfbbbe8eae04c8b261c61228db214e028897d96cdd3"
+     ],
+     [
+      "object 5",
+      "45e5baaa73592dbd4cab661b7000c4fe464023d2263a5268ae56df1eb0022f9e"
+     ],
+     [
+      "object 6",
+      "126c84d7149632f30d1f20af12c76a34098ca14adb2a173702fe299b0c6bd84b"
+     ],
+     [
+      "object 7",
+      "925219e45b3df938aa099e1be2fd1eb9dd5eef1d2a86283e862495452ef9773c"
+     ],
+     [
+      "xref and trailer",
+      "dbcdcaa32ae95d6b5b406285fb9f894bbab7d0c04adff39a3b21b53c65f9a1c7"
+     ]
+    ]
+   }
+  },
+  "rust": {}
+ }
+}

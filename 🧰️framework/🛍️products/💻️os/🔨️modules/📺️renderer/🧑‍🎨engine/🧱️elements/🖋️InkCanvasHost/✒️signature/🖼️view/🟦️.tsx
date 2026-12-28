@@ -93,7 +93,7 @@ export function InkSignatureView({ documentJson, onAction }: { readonly document
         aria-label={`${document.label}: ${status}`}
         tabIndex={drawable ? 0 : -1}
         aria-disabled={document.disabled || undefined}
-        className={`bg-background text-foreground border-border focus-visible:outline-ring w-full rounded-md border select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
+        className={`bg-background text-foreground border-border focus-visible:outline-ring w-full border select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
         style={{ aspectRatio: `${width} / ${height}` }}
         onPointerDown={(event) => {
           if (!drawable || contact.current || event.button > 0) return;

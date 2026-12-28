@@ -14,6 +14,7 @@
     "case": "first-visit",
     "operator": "primitive.number",
     "input": "value",
+    "output": "number",
     "value": 17,
     "exampleUrl": "https://flow.test/?example=demo",
     "publicUrl": "https://flow.test/"

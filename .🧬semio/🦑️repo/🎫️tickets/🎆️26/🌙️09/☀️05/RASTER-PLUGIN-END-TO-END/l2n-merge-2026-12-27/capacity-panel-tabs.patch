@@ -1,0 +1,539 @@
+diff -ruN before/any/✏️editor/📌️panels/💄️style/🦀️.rs after/✏️editor/📌️panels/💄️style/🦀️.rs
+--- before/any/✏️editor/📌️panels/💄️style/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/📌️panels/💄️style/🦀️.rs	2026-12-27 22:15:05
+@@ -73,20 +73,21 @@
+     }
+ }
+ 
+-/// 🧱️ Appends the style rows of the one selected pixel or group layer; `enabled` is false for a locked layer.
+-fn rows(layer_id: &str, style: Option<&LayerStyle>, enabled: bool, labels: &RasterPlayLabels, rows: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
++/// 🧱️ Appends the style rows of the one selected pixel or group layer to the shadow, outline-and-glow and overlay sections;
++/// `enabled` is false for a locked layer.
++fn rows(layer_id: &str, style: Option<&LayerStyle>, enabled: bool, labels: &RasterPlayLabels, [shadows, edges, overlays]: &mut [Vec<BuiltNode>; 3]) -> UiAssemblyResult<()> {
+     let builder = Rows { layer_id, enabled, labels };
+     let shadow = style.and_then(|style| style.drop_shadow.as_ref());
+-    rows.push(builder.row("dropShadow", labels.style_drop_shadow, Control::Toggle(shadow.is_some()))?);
++    shadows.push(builder.row("dropShadow", labels.style_drop_shadow, Control::Toggle(shadow.is_some()))?);
+     if let Some(shadow) = shadow {
+-        rows.push(builder.row("shadowColor", labels.style_shadow_color, Control::Color(&shadow.color))?);
+-        rows.push(builder.row("shadowOpacity", labels.style_shadow_opacity, Control::Slider(shadow.opacity, 0.0, 1.0, 0.01))?);
+-        rows.push(builder.row("shadowOffsetX", labels.style_shadow_offset_x, Control::Slider(shadow.offset_x, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
+-        rows.push(builder.row("shadowOffsetY", labels.style_shadow_offset_y, Control::Slider(shadow.offset_y, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
+-        rows.push(builder.row("shadowBlur", labels.style_shadow_blur, Control::Slider(shadow.blur, 0.0, MAX_SHADOW_BLUR, 1.0))?);
++        shadows.push(builder.row("shadowColor", labels.style_shadow_color, Control::Color(&shadow.color))?);
++        shadows.push(builder.row("shadowOpacity", labels.style_shadow_opacity, Control::Slider(shadow.opacity, 0.0, 1.0, 0.01))?);
++        shadows.push(builder.row("shadowOffsetX", labels.style_shadow_offset_x, Control::Slider(shadow.offset_x, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
++        shadows.push(builder.row("shadowOffsetY", labels.style_shadow_offset_y, Control::Slider(shadow.offset_y, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
++        shadows.push(builder.row("shadowBlur", labels.style_shadow_blur, Control::Slider(shadow.blur, 0.0, MAX_SHADOW_BLUR, 1.0))?);
+     }
+     let outline = style.and_then(|style| style.outline.as_ref());
+-    rows.push(builder.row("outline", labels.style_outline, Control::Toggle(outline.is_some()))?);
++    edges.push(builder.row("outline", labels.style_outline, Control::Toggle(outline.is_some()))?);
+     if let Some(outline) = outline {
+         let positions = LayerOutlinePosition::ALL.map(|position| {
+             let name = match position {
+@@ -96,41 +97,41 @@
+             };
+             (position.name(), name)
+         });
+-        rows.push(builder.row("outlineColor", labels.style_outline_color, Control::Text(&outline.color))?);
+-        rows.push(builder.row("outlineWidth", labels.style_outline_width, Control::Slider(outline.width, MIN_OUTLINE_WIDTH, MAX_OUTLINE_WIDTH, 0.5))?);
+-        rows.push(builder.row("outlinePosition", labels.style_outline_position, Control::Choice(outline.position.name(), positions.to_vec()))?);
++        edges.push(builder.row("outlineColor", labels.style_outline_color, Control::Text(&outline.color))?);
++        edges.push(builder.row("outlineWidth", labels.style_outline_width, Control::Slider(outline.width, MIN_OUTLINE_WIDTH, MAX_OUTLINE_WIDTH, 0.5))?);
++        edges.push(builder.row("outlinePosition", labels.style_outline_position, Control::Choice(outline.position.name(), positions.to_vec()))?);
+     }
+     let inner = style.and_then(|style| style.inner_shadow.as_ref());
+-    rows.push(builder.row("innerShadow", labels.style_inner_shadow, Control::Toggle(inner.is_some()))?);
++    shadows.push(builder.row("innerShadow", labels.style_inner_shadow, Control::Toggle(inner.is_some()))?);
+     if let Some(shadow) = inner {
+-        rows.push(builder.row("innerShadowColor", labels.style_shadow_color, Control::Color(&shadow.color))?);
+-        rows.push(builder.row("innerShadowOpacity", labels.style_shadow_opacity, Control::Slider(shadow.opacity, 0.0, 1.0, 0.01))?);
+-        rows.push(builder.row("innerShadowOffsetX", labels.style_shadow_offset_x, Control::Slider(shadow.offset_x, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
+-        rows.push(builder.row("innerShadowOffsetY", labels.style_shadow_offset_y, Control::Slider(shadow.offset_y, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
+-        rows.push(builder.row("innerShadowBlur", labels.style_shadow_blur, Control::Slider(shadow.blur, 0.0, MAX_SHADOW_BLUR, 1.0))?);
++        shadows.push(builder.row("innerShadowColor", labels.style_shadow_color, Control::Color(&shadow.color))?);
++        shadows.push(builder.row("innerShadowOpacity", labels.style_shadow_opacity, Control::Slider(shadow.opacity, 0.0, 1.0, 0.01))?);
++        shadows.push(builder.row("innerShadowOffsetX", labels.style_shadow_offset_x, Control::Slider(shadow.offset_x, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
++        shadows.push(builder.row("innerShadowOffsetY", labels.style_shadow_offset_y, Control::Slider(shadow.offset_y, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, 1.0))?);
++        shadows.push(builder.row("innerShadowBlur", labels.style_shadow_blur, Control::Slider(shadow.blur, 0.0, MAX_SHADOW_BLUR, 1.0))?);
+     }
+     for (effect, glow, label, members) in [
+         ("outerGlow", style.and_then(|style| style.outer_glow.as_ref()), labels.style_outer_glow, ["outerGlowColor", "outerGlowOpacity", "outerGlowSize"]),
+         ("innerGlow", style.and_then(|style| style.inner_glow.as_ref()), labels.style_inner_glow, ["innerGlowColor", "innerGlowOpacity", "innerGlowSize"]),
+     ] {
+-        rows.push(builder.row(effect, label, Control::Toggle(glow.is_some()))?);
++        edges.push(builder.row(effect, label, Control::Toggle(glow.is_some()))?);
+         if let Some(glow) = glow {
+-            rows.push(builder.row(members[0], labels.style_glow_color, Control::Color(&glow.color))?);
+-            rows.push(builder.row(members[1], labels.style_glow_opacity, Control::Slider(glow.opacity, 0.0, 1.0, 0.01))?);
+-            rows.push(builder.row(members[2], labels.style_glow_size, Control::Slider(glow.size, 0.0, MAX_GLOW_SIZE, 1.0))?);
++            edges.push(builder.row(members[0], labels.style_glow_color, Control::Color(&glow.color))?);
++            edges.push(builder.row(members[1], labels.style_glow_opacity, Control::Slider(glow.opacity, 0.0, 1.0, 0.01))?);
++            edges.push(builder.row(members[2], labels.style_glow_size, Control::Slider(glow.size, 0.0, MAX_GLOW_SIZE, 1.0))?);
+         }
+     }
+     let overlay = style.and_then(|style| style.color_overlay.as_ref());
+-    rows.push(builder.row("colorOverlay", labels.style_color_overlay, Control::Toggle(overlay.is_some()))?);
++    overlays.push(builder.row("colorOverlay", labels.style_color_overlay, Control::Toggle(overlay.is_some()))?);
+     if let Some(overlay) = overlay {
+-        rows.push(builder.row("overlayColor", labels.style_overlay_color, Control::Text(&overlay.color))?);
++        overlays.push(builder.row("overlayColor", labels.style_overlay_color, Control::Text(&overlay.color))?);
+     }
+     let gradient = style.and_then(|style| style.gradient_overlay.as_ref());
+-    rows.push(builder.row("gradientOverlay", labels.style_gradient_overlay, Control::Toggle(gradient.is_some()))?);
++    overlays.push(builder.row("gradientOverlay", labels.style_gradient_overlay, Control::Toggle(gradient.is_some()))?);
+     if let Some(gradient) = gradient {
+-        rows.push(builder.row("gradientFrom", labels.style_gradient_from, Control::Text(&gradient.from))?);
+-        rows.push(builder.row("gradientTo", labels.style_gradient_to, Control::Text(&gradient.to))?);
+-        rows.push(builder.row("gradientAngle", labels.style_gradient_angle, Control::Slider(gradient.angle, -360.0, 360.0, 1.0))?);
++        overlays.push(builder.row("gradientFrom", labels.style_gradient_from, Control::Text(&gradient.from))?);
++        overlays.push(builder.row("gradientTo", labels.style_gradient_to, Control::Text(&gradient.to))?);
++        overlays.push(builder.row("gradientAngle", labels.style_gradient_angle, Control::Slider(gradient.angle, -360.0, 360.0, 1.0))?);
+     }
+     Ok(())
+ }
+@@ -148,16 +149,24 @@
+ /// 🖼️ The effects of the selected pixel and group layers; one selected layer shows its members, several take paste and clear.
+ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+     let selected: Vec<_> = selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect();
++    let mut effects: [Vec<BuiltNode>; 3] = Default::default();
+     let mut built = Vec::new();
+     if !selected.is_empty() && selected.iter().all(|layer| !matches!(layer, RasterLayerNode::Adjustment { .. })) {
+         let editable = selected.iter().all(|layer| layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable));
+         if let [layer] = selected[..] {
+-            rows(layer_node_id(layer), layer_style(layer), editable, labels, &mut built)?;
++            rows(layer_node_id(layer), layer_style(layer), editable, labels, &mut effects)?;
+         }
+         let styled = selected.iter().any(|layer| layer_style(layer).is_some());
+         clipboard_rows(selected.len() == 1 && styled, editable && !runtime.copied_layer_style.is_empty(), editable && styled, labels, &mut built)?;
+     } else {
+         built.push(ui::tree_item(ui_label(labels.style_hint.as_str())?).try_id(format!("{ROOT}.hint")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
+     }
+-    PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.effects"), Some(ui_label(labels.style_section.as_str())?), true, semio_plugin::ui_node_list(built.into_iter().map(Ok))?)?.build()
++    let [shadows, edges, overlays] = effects;
++    let mut tree = PanelTreeBuilder::new(ROOT)?;
++    for (key, label, section) in [("shadows", labels.style_shadows_section, shadows), ("edges", labels.style_edges_section, edges), ("overlays", labels.style_overlays_section, overlays), ("effects", labels.style_section, built)] {
++        if !section.is_empty() {
++            tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
++        }
++    }
++    tree.build()
+ }
+diff -ruN before/any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs after/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs
+--- before/any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	2026-12-27 22:15:05
+@@ -16,8 +16,8 @@
+ }
+ 
+ /// 🫧️ Whether the session holds a filter draft for this pixel layer: the panel then shows only the filter, like a dialog.
+-pub(super) fn drafting(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode) -> bool {
+-    matches!(layer, RasterLayerNode::Pixel { .. }) && config.paint_target == "pixels" && filterable(document, layer) && filter_draft_active(&config.filter_kind, config.filter_params())
++pub(super) fn drafting(config: &RasterConfig, layer: &RasterLayerNode) -> bool {
++    matches!(layer, RasterLayerNode::Pixel { .. }) && config.paint_target == "pixels" && filter_draft_active(&config.filter_kind, config.filter_params())
+ }
+ 
+ fn filterable(document: &RasterDocument, layer: &RasterLayerNode) -> bool {
+@@ -85,7 +85,8 @@
+     Ok(rows)
+ }
+ 
+-pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++/// 🪄️ The rows that make, refine and use the pixel selection of a pixel layer or a mask.
++pub(super) fn selection(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let id = layer_node_id(layer);
+     let pixel = matches!(layer, RasterLayerNode::Pixel { .. });
+     let masked = matches!(layer, RasterLayerNode::Pixel { mask: Some(_), .. } | RasterLayerNode::Group { mask: Some(_), .. });
+@@ -115,7 +116,17 @@
+         let selected = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == "pixels");
+         rows.push(action("mask-from-selection", "maskFromSelection", labels.mask_from_selection, id, editable && selected, vec![("expectedImageKey", expected)])?);
+     }
+-    if !pixel { return Ok(rows); }
++    Ok(rows)
++}
++
++/// 🖼️ The rows that change the pixels of a pixel layer themselves: one-step filters, turns, crop and resize.
++pub(super) fn pixels(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++    if !matches!(layer, RasterLayerNode::Pixel { .. }) {
++        return Ok(Vec::new());
++    }
++    let id = layer_node_id(layer);
++    let enabled = filterable(document, layer) && config.paint_target == "pixels";
++    let mut rows = Vec::new();
+     for (key, filter, label) in [("invert", "invert", labels.invert_pixels), ("grayscale", "grayscale", labels.grayscale), ("clear", "clear", labels.clear_pixels), ("flip-horizontal", "flipHorizontal", labels.flip_horizontal), ("flip-vertical", "flipVertical", labels.flip_vertical)] {
+         rows.push(action(key, "applyFilter", label, id, enabled, vec![("filter", ui_value_text(filter)?), ("params", ui_value_map([])?)])?);
+     }
+diff -ruN before/any/✏️editor/📌️panels/🔍️inspection/🦀️.rs after/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- before/any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-27 22:15:05
+@@ -45,6 +45,38 @@
+     PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_INSPECTION_ID.into()), label: LocalizedLabel::native("Inspection", "Inspektion"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_PROPERTIES.into()), children: Vec::new() }
+ }
+ 
++pub const RASTER_PLAY_BODY_ARRANGE: &str = "raster.play.arrange";
++pub const RASTER_PLAY_ARRANGE_TAB_ID: &str = "raster.panel.arrange";
++
++/// 📐️ The tab of the placement, the mask and the layer actions of the selection.
++pub fn arrange_definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_ARRANGE_TAB_ID.into()), label: LocalizedLabel::native("Arrange", "Anordnen"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_ARRANGE.into()), children: Vec::new() }
++}
++
++pub const RASTER_PLAY_BODY_SELECTION: &str = "raster.play.selection";
++pub const RASTER_PLAY_SELECTION_TAB_ID: &str = "raster.panel.selection";
++
++/// 🪄️ The tab of the pixel selection and the strokes drawn along it.
++pub fn selection_definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_SELECTION_TAB_ID.into()), label: LocalizedLabel::native("Selection", "Auswahl"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_SELECTION.into()), children: Vec::new() }
++}
++
++pub const RASTER_PLAY_BODY_FILTER: &str = "raster.play.filter";
++pub const RASTER_PLAY_FILTER_TAB_ID: &str = "raster.panel.filter";
++
++/// 🎛️ The tab of the filters and pixel operations of the selected pixel layer.
++pub fn filter_definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_FILTER_TAB_ID.into()), label: LocalizedLabel::native("Filters", "Filter"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_FILTER.into()), children: Vec::new() }
++}
++
++pub const RASTER_PLAY_BODY_COLORS: &str = "raster.play.colors";
++pub const RASTER_PLAY_COLORS_TAB_ID: &str = "raster.panel.colors";
++
++/// 🎨️ The tab of the foreground, background and swatch colours.
++pub fn colors_definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_COLORS_TAB_ID.into()), label: LocalizedLabel::native("Colors", "Farben"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_COLORS.into()), children: Vec::new() }
++}
++
+ fn capacity() -> PluginAssemblyError { PluginAssemblyError::new("raster.inspector.capacity", "Raster inspection exceeds its UI capacity") }
+ fn text(value: &str) -> UiAssemblyResult<UiText> { UiText::try_from_str(value).ok_or_else(capacity) }
+ 
+@@ -184,24 +216,31 @@
+     Ok(())
+ }
+ 
+-pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+-    let selected: Vec<_> = selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect();
+-    let painting_mask = runtime.paint_target == "mask";
+-    let mut rows = Vec::new();
+-    let mut transform_rows = Vec::new();
+-    let mut mask_rows = Vec::new();
+-    let mut action_rows = Vec::new();
+-    let mut move_source = None;
+-    let mut groups = Vec::new();
+-    let mut operation_rows = Vec::new();
+-    let mut filter_rows = Vec::new();
+-    let mut parameter_rows = Vec::new();
+-    if let [layer] = selected[..] {
+-        if operations::drafting(document, runtime, layer) {
+-            let draft = operations::filter(document, runtime, layer, labels)?;
+-            return PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.filter"), Some(ui_label(labels.filter.as_str())?), true, semio_plugin::ui_node_list(draft.into_iter().map(Ok))?)?.build();
++/// 🧺️ The tree of one tab: a section per non-empty group of rows, else one row saying what the tab needs.
++fn tab(sections: Vec<(&str, LabelText, Vec<BuiltNode>)>, hint: LabelText) -> UiAssemblyResult<BuiltNode> {
++    let mut tree = PanelTreeBuilder::new(ROOT)?;
++    let empty = sections.iter().all(|(_, _, rows)| rows.is_empty());
++    for (key, label, rows) in sections {
++        if empty {
++            let row = ui::tree_item(ui_label(hint.as_str())?).try_id(format!("{ROOT}.{key}.hint")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
++            return tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list([Ok(row)])?)?.build();
+         }
++        if !rows.is_empty() {
++            tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(rows.into_iter().map(Ok))?)?;
++        }
+     }
++    tree.build()
++}
++
++fn chosen<'a>(document: &'a RasterDocument, selected_ids: &[String]) -> Vec<&'a RasterLayerNode> {
++    selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect()
++}
++
++/// 🔍️ The inspection tab: what the selected layers are, their content and their adjustment.
++pub fn render(document: &RasterDocument, _runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let selected = chosen(document, selected_ids);
++    let mut rows = Vec::new();
++    let mut parameter_rows = Vec::new();
+     if !selected.is_empty() {
+         for (field, label) in [("name", labels.name), ("visible", labels.visible), ("locked", labels.locked), ("clipping", labels.clipping_mask), ("opacity", labels.opacity), ("blendMode", labels.blend_mode)] {
+             rows.push(field_row(field, label, &selected, labels, document)?);
+@@ -209,6 +248,28 @@
+         if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
+             rows.push(field_row("alphaLocked", labels.alpha_lock, &selected, labels, document)?);
+         }
++        adjustment_rows(document, &selected, labels, &mut parameter_rows)?;
++        if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
++            rows.push(field_row("width", labels.width, &selected, labels, document)?);
++            rows.push(field_row("height", labels.height, &selected, labels, document)?);
++        }
++        if let [layer @ RasterLayerNode::Pixel { content: Some(held), .. }] = selected.as_slice() {
++            let enabled = layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable);
++            content::rows(layer_node_id(layer), held, enabled, labels, &mut rows)?;
++        }
++    }
++    tab(vec![("properties", labels.inspection, rows), ("adjustment", labels.adjustment_layer, parameter_rows)], labels.inspect_hint)
++}
++
++/// 📐️ The arrange tab: transform and mask of the selected layers, then the actions on them and the groups they can move into.
++pub fn render_arrange(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let selected = chosen(document, selected_ids);
++    let mut transform_rows = Vec::new();
++    let mut mask_rows = Vec::new();
++    let mut action_rows = Vec::new();
++    let mut move_source = None;
++    let mut groups = Vec::new();
++    if !selected.is_empty() {
+         if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })) {
+             transform_rows.push(field_row("transformX",labels.position_x,&selected,labels,document)?);
+             transform_rows.push(field_row("transformY",labels.position_y,&selected,labels,document)?);
+@@ -217,7 +278,7 @@
+             mask_rows.push(field_row("maskPresent", labels.mask_present, &selected, labels, document)?);
+             if selected.iter().all(|layer| value(layer, "maskPresent", document) == "true") {
+                 mask_rows.push(field_row("maskEnabled", labels.mask_enabled, &selected, labels, document)?);
+-                if painting_mask {
++                if runtime.paint_target == "mask" {
+                     mask_rows.push(field_row("maskInvert", labels.mask_invert, &selected, labels, document)?);
+                     mask_rows.push(field_row("maskLinked", labels.mask_linked, &selected, labels, document)?);
+                     for (field,label) in [("maskX",labels.mask_x),("maskY",labels.mask_y),("maskScaleX",labels.mask_scale_x),("maskScaleY",labels.mask_scale_y),("maskRotation",labels.mask_rotation),("maskShearX",labels.mask_shear_x),("maskWidth",labels.mask_width),("maskHeight",labels.mask_height)] {
+@@ -226,22 +287,8 @@
+                 }
+             }
+         }
+-        adjustment_rows(document, &selected, labels, &mut parameter_rows)?;
+-        if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
+-            rows.push(field_row("width", labels.width, &selected, labels, document)?);
+-            rows.push(field_row("height", labels.height, &selected, labels, document)?);
+-        }
+-        if let [layer @ RasterLayerNode::Pixel { content: Some(held), .. }] = selected.as_slice() {
+-            let enabled = layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable);
+-            content::rows(layer_node_id(layer), held, enabled, labels, &mut rows)?;
+-        }
+     }
+-    if selected.len()==1 {
+-        operation_rows = operations::render(document, runtime, selected[0], labels)?;
+-        operation_rows.extend(stroke::render(document, runtime, selected[0], labels)?);
+-        if !painting_mask {
+-            filter_rows = operations::filter(document, runtime, selected[0], labels)?;
+-        }
++    if selected.len() == 1 {
+         let id=layer_node_id(selected[0]);
+         let duplicate=crate::duplicate_layer_plan(document,id).is_ok();
+         let delete=layer_protection(&document.layers,id).is_some_and(|policy|policy.structural);
+@@ -280,40 +327,54 @@
+             groups.retain(|group| require_layer_edit(&document.layers, layer_node_id(group), false).is_ok());
+         }
+     }
+-    let colored = selected.is_empty() || !painting_mask;
+-    let mut color_rows = if colored { colors::rows(runtime, labels)? } else { Vec::new() };
+-    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+-    let mut room = ui::TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used);
+     if let Some(first) = move_source {
+-        for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
++        for group in groups.into_iter().take(MOVE_INTO_ROWS) {
+             let args = ui_value_map([("layerId", ui_value_text(layer_node_id(first))?), ("targetRowId", ui_value_text(layer_node_id(group))?), ("dropPosition", ui_value_text("inside")?)])?;
+             let (action, args) = raster_action("moveLayer", Some(args))?;
+             let title = labels.move_into_group.fill(&[("name", layer_name(group))]).into_string();
+             action_rows.push(ui::tree_item(ui_label(&title)?).try_id(format!("{ROOT}.move-into.{}", layer_node_id(group))).map_err(|_| capacity())?.target(activation_target((action, args))?).try_build().map_err(|_| capacity())?);
+-            room -= 1;
+         }
+     }
+-    if colored {
+-        color_rows.extend(colors::swatches(runtime, labels, room)?);
++    tab(vec![("transform", labels.transform_section, transform_rows), ("mask", labels.mask_section, mask_rows), ("actions", labels.layer_actions, action_rows)], labels.inspect_hint)
++}
++
++/// 🪄️ The selection tab of the one selected layer.
++pub fn render_selection(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let mut selection_rows = Vec::new();
++    let mut stroke_rows = Vec::new();
++    if let [layer] = chosen(document, selected_ids)[..] {
++        selection_rows = operations::selection(document, runtime, layer, labels)?;
++        stroke_rows = stroke::render(document, runtime, layer, labels)?;
+     }
+-    let mut tree = PanelTreeBuilder::new(ROOT)?;
+-    for (key, label, open, section) in [
+-        ("properties", labels.inspection, true, rows),
+-        ("transform", labels.transform_section, true, transform_rows),
+-        ("mask", labels.mask_section, true, mask_rows),
+-        ("actions", labels.layer_actions, true, action_rows),
+-        ("colors", labels.colors_section, true, color_rows),
+-        ("adjustment", labels.adjustment_layer, true, parameter_rows),
+-        ("filter", labels.filter, true, filter_rows),
+-        ("operations", labels.paint_target, true, operation_rows),
+-    ] {
+-        if !section.is_empty() {
+-            tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), open, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
++    tab(vec![("selection", labels.selection_section, selection_rows), ("stroke", labels.stroke_section, stroke_rows)], labels.single_layer_hint)
++}
++
++/// 🎛️ The filter tab of the one selected layer. While it holds a filter draft it shows only the filter, like a dialog.
++pub fn render_filter(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let mut filter_rows = Vec::new();
++    let mut pixel_rows = Vec::new();
++    if let [layer] = chosen(document, selected_ids)[..] {
++        if runtime.paint_target != "mask" {
++            filter_rows = operations::filter(document, runtime, layer, labels)?;
+         }
++        if !operations::drafting(runtime, layer) {
++            pixel_rows = operations::pixels(document, runtime, layer, labels)?;
++        }
+     }
+-    tree.build()
++    tab(vec![("filter", labels.filter, filter_rows), ("operations", labels.pixel_section, pixel_rows)], labels.single_layer_hint)
+ }
+ 
++/// 🎨️ The colours tab. Painting a mask of selected layers takes the mask value, so it offers no colours then.
++pub fn render_colors(runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let mut rows = Vec::new();
++    if selected_ids.is_empty() || runtime.paint_target != "mask" {
++        rows = colors::rows(runtime, labels)?;
++        let used: usize = 2 + rows.iter().map(node_count).sum::<usize>();
++        rows.extend(colors::swatches(runtime, labels, ui::TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used))?);
++    }
++    tab(vec![("colors", labels.colors_section, rows)], labels.mask_colors_hint)
++}
++
+ pub const RASTER_PLAY_BODY_IMAGE: &str = "raster.play.image";
+ pub const RASTER_PLAY_IMAGE_TAB_ID: &str = "raster.panel.image";
+ 
+@@ -322,11 +383,12 @@
+     PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_IMAGE_TAB_ID.into()), label: LocalizedLabel::native("Image", "Bild"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_IMAGE.into()), children: Vec::new() }
+ }
+ 
+-/// 🖼️ View aids, canvas size and image size.
++/// 🖼️ View aids, guides, canvas size and image size.
+ pub fn render_image(document: &RasterDocument, runtime: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+     let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+     let mut tree = PanelTreeBuilder::new("raster-image")?;
+-    for (key, label, section) in [("view", labels.view_aids, view_aids::render(document, runtime, labels)?), ("canvas-size", labels.canvas_size, canvas_rows), ("image-size", labels.image_size, image_rows)] {
++    let [view_rows, guide_rows] = view_aids::render(document, runtime, labels)?;
++    for (key, label, section) in [("view", labels.view_aids, view_rows), ("guides", labels.show_guides, guide_rows), ("canvas-size", labels.canvas_size, canvas_rows), ("image-size", labels.image_size, image_rows)] {
+         tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), true, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
+     }
+     tree.build()
+diff -ruN before/any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs after/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs
+--- before/any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs	2026-12-27 22:15:05
+@@ -23,8 +23,8 @@
+     ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity())?.target(activation_target(target)?).try_build().map_err(|_| capacity())
+ }
+ 
+-/// 🎛️ The rows of the view section.
+-pub(super) fn render(document: &RasterDocument, config: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++/// 🎛️ The rows of the view section and of the guides section.
++pub(super) fn render(document: &RasterDocument, config: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<[Vec<BuiltNode>; 2]> {
+     let aids = &config.view_aids;
+     let mut rows = Vec::new();
+     for (key, field, label, on) in [("view-rulers", "rulers", labels.rulers, aids.rulers), ("view-grid", "grid", labels.grid, aids.grid), ("view-guides", "guides", labels.show_guides, aids.guides), ("view-snapping", "snapping", labels.snapping, aids.snapping), ("view-auto-select", "autoSelect", labels.auto_select, aids.auto_select)] {
+@@ -33,24 +33,25 @@
+         rows.push(row(key, label, input)?);
+     }
+     rows.push(number("view-grid-spacing", labels.grid_spacing, "setViewAid", &aids.grid_spacing.to_string(), vec![("field", ui_value_text("gridSpacing")?)])?);
++    let mut guide_rows = Vec::new();
+     for (key, axis, label) in [("add-horizontal-guide", "horizontal", labels.add_horizontal_guide), ("add-vertical-guide", "vertical", labels.add_vertical_guide)] {
+-        rows.push(number(key, label, "addGuide", "", vec![("axis", ui_value_text(axis)?)])?);
++        guide_rows.push(number(key, label, "addGuide", "", vec![("axis", ui_value_text(axis)?)])?);
+     }
+     for (index, guide) in document.guides.iter().enumerate().take(LISTED_GUIDES) {
+         let label = match guide.axis {
+             RasterGuideAxis::Horizontal => labels.horizontal_guide,
+             RasterGuideAxis::Vertical => labels.vertical_guide,
+         };
+-        rows.push(number(&format!("guide-{index}"), label, "moveGuide", &guide.position.to_string(), vec![("index", ui_value_number(index as f64))])?);
+-        rows.push(button(&format!("guide-{index}-remove"), labels.remove_guide, "removeGuide", vec![("index", ui_value_number(index as f64))])?);
++        guide_rows.push(number(&format!("guide-{index}"), label, "moveGuide", &guide.position.to_string(), vec![("index", ui_value_number(index as f64))])?);
++        guide_rows.push(button(&format!("guide-{index}-remove"), labels.remove_guide, "removeGuide", vec![("index", ui_value_number(index as f64))])?);
+     }
+     let unlisted = document.guides.len().saturating_sub(LISTED_GUIDES);
+     if unlisted > 0 {
+         let title = labels.unlisted_guides.fill(&[("count", &unlisted.to_string())]).into_string();
+-        rows.push(ui::tree_item(ui_label(&title)?).try_id(format!("{ROOT}.guides-unlisted")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
++        guide_rows.push(ui::tree_item(ui_label(&title)?).try_id(format!("{ROOT}.guides-unlisted")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
+     }
+     if !document.guides.is_empty() {
+-        rows.push(button("clear-guides", labels.clear_guides, "clearGuides", Vec::new())?);
++        guide_rows.push(button("clear-guides", labels.clear_guides, "clearGuides", Vec::new())?);
+     }
+-    Ok(rows)
++    Ok([rows, guide_rows])
+ }
+diff -ruN before/any/✏️editor/🔌️app-assembly/🦀️.rs after/✏️editor/🔌️app-assembly/🦀️.rs
+--- before/any/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-27 22:15:05
+@@ -146,6 +146,10 @@
+             .panel_tab_def(crate::panels::catalogue::definition())
+             .panel_tab_def(crate::panels::masks::definition())
+             .panel_tab_def(crate::panels::inspection::definition())
++            .panel_tab_def(crate::panels::inspection::arrange_definition())
++            .panel_tab_def(crate::panels::inspection::selection_definition())
++            .panel_tab_def(crate::panels::inspection::filter_definition())
++            .panel_tab_def(crate::panels::inspection::colors_definition())
+             .panel_tab_def(crate::panels::style::definition())
+             .panel_tab_def(crate::panels::inspection::image_definition())
+             .shell_command("importPng", LocalizedLabel::native("Import Image", "Bild importieren"), "transfer")
+diff -ruN before/any/✏️editor/🖥️app/🦀️.rs after/✏️editor/🖥️app/🦀️.rs
+--- before/any/✏️editor/🖥️app/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/🖥️app/🦀️.rs	2026-12-27 22:15:05
+@@ -191,7 +191,7 @@
+ 
+     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
+     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+-        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string(), crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_IMAGE.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
++        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_SELECTION.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_FILTER.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_COLORS.to_string(), crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_IMAGE.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+     }
+ 
+     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
+@@ -612,11 +612,15 @@
+             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
+             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,
+             crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES => crate::panels::inspection::render(document, config, selected_ids, labels)?,
++            crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE => crate::panels::inspection::render_arrange(document, config, selected_ids, labels)?,
++            crate::panels::inspection::RASTER_PLAY_BODY_SELECTION => crate::panels::inspection::render_selection(document, config, selected_ids, labels)?,
++            crate::panels::inspection::RASTER_PLAY_BODY_FILTER => crate::panels::inspection::render_filter(document, config, selected_ids, labels)?,
++            crate::panels::inspection::RASTER_PLAY_BODY_COLORS => crate::panels::inspection::render_colors(config, selected_ids, labels)?,
+             crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE => crate::panels::style::render(document, config, selected_ids, labels)?,
+             crate::panels::inspection::RASTER_PLAY_BODY_IMAGE => crate::panels::inspection::render_image(document, config, labels)?,
+             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "raster unknown-body label admission failed"))?,
+         };
+-        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES||body_key==crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE||body_key==crate::panels::inspection::RASTER_PLAY_BODY_IMAGE)&&!doc.operations().is_empty() {
++        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES||body_key==crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE||body_key==crate::panels::inspection::RASTER_PLAY_BODY_SELECTION||body_key==crate::panels::inspection::RASTER_PLAY_BODY_FILTER||body_key==crate::panels::inspection::RASTER_PLAY_BODY_COLORS||body_key==crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE||body_key==crate::panels::inspection::RASTER_PLAY_BODY_IMAGE)&&!doc.operations().is_empty() {
+             use semio_plugin::{Buildable,HasBase,HasChildren};
+             let progress=semio_plugin::app::operation_progress::operation_progress_controls(doc.operations(),RASTER_PLAY_CONTROLLER_ID,view_state.locale)?;
+             semio_ui_contract::column().try_id("raster.layers.with-progress").map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress container"))?.try_children([progress,node]).map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress children"))?.try_build().map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress build"))?
+diff -ruN before/any/✏️editor/🗣️terminology/🦀️.rs after/✏️editor/🗣️terminology/🦀️.rs
+--- before/any/✏️editor/🗣️terminology/🦀️.rs	2026-12-27 22:14:52
++++ after/✏️editor/🗣️terminology/🦀️.rs	2026-12-27 22:15:05
+@@ -352,6 +352,15 @@
+         turn_into_pixels: native_en "Turn into pixels", native_de "In Pixel umwandeln", reuse_en "Turn into pixels", reuse_de "In Pixel umwandeln";
+         shape_kind: native_en "Shape", native_de "Form", reuse_en "Shape", reuse_de "Form";
+         stroke_selection: native_en "Stroke Selection", native_de "Auswahl nachziehen", reuse_en "Stroke Selection", reuse_de "Auswahl nachziehen";
++        inspect_hint: native_en "Select a layer to see its settings here.", native_de "Wähle eine Ebene aus, um hier ihre Einstellungen zu sehen.", reuse_en "Select a layer to see its settings here.", reuse_de "Wähle eine Ebene aus, um hier ihre Einstellungen zu sehen.";
++        single_layer_hint: native_en "Select one pixel layer to use these controls.", native_de "Wähle eine Pixelebene aus, um diese Bedienelemente zu verwenden.", reuse_en "Select one pixel layer to use these controls.", reuse_de "Wähle eine Pixelebene aus, um diese Bedienelemente zu verwenden.";
++        mask_colors_hint: native_en "Painting the mask uses the mask value in the tool options.", native_de "Beim Malen auf der Maske gilt der Maskenwert in den Werkzeugoptionen.", reuse_en "Painting the mask uses the mask value in the tool options.", reuse_de "Beim Malen auf der Maske gilt der Maskenwert in den Werkzeugoptionen.";
++        selection_section: native_en "Selection", native_de "Auswahl", reuse_en "Selection", reuse_de "Auswahl";
++        stroke_section: native_en "Stroke", native_de "Kontur", reuse_en "Stroke", reuse_de "Kontur";
++        pixel_section: native_en "Pixels", native_de "Pixel", reuse_en "Pixels", reuse_de "Pixel";
++        style_shadows_section: native_en "Shadows", native_de "Schatten", reuse_en "Shadows", reuse_de "Schatten";
++        style_edges_section: native_en "Outline and glow", native_de "Kontur und Schein", reuse_en "Outline and glow", reuse_de "Kontur und Schein";
++        style_overlays_section: native_en "Overlays", native_de "Überlagerungen", reuse_en "Overlays", reuse_de "Überlagerungen";
+         stroke_shape: native_en "Stroke Shape", native_de "Form nachziehen", reuse_en "Stroke Shape", reuse_de "Form nachziehen";
+         stroke_position: native_en "Stroke position", native_de "Konturlage", reuse_en "Stroke position", reuse_de "Konturlage";
+         stroke_opacity: native_en "Stroke opacity", native_de "Konturdeckkraft", reuse_en "Stroke opacity", reuse_de "Konturdeckkraft";
+diff -ruN before/any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json after/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+--- before/any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-27 22:14:52
++++ after/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-27 22:15:05
+@@ -165,10 +165,18 @@
+     "raster.composite-window.config",
+     "raster.document.diff",
+     "raster.layers.with-progress",
++    "raster.panel.arrange",
++    "raster.panel.selection",
++    "raster.panel.filter",
++    "raster.panel.colors",
+     "raster.panel.image",
+     "raster.panel.masks",
+     "raster.play.catalogue",
+     "raster.play.composite",
++    "raster.play.arrange",
++    "raster.play.selection",
++    "raster.play.filter",
++    "raster.play.colors",
+     "raster.play.image",
+     "raster.play.layers",
+     "raster.play.masks",

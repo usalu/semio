@@ -2,6 +2,7 @@
   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
   "root": "🧰️framework/🔨️modules/🔌️plugin-module",
   "documents": {
-    "https://json.schemas.assets.semio-tech.com/os/plugin/registry/hub-source/component.json": "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🔣️.json"
+    "https://json.schemas.assets.semio-tech.com/os/plugin/registry/hub-source/component.json": "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/plugin/registry/scoped-hub-proxy.json": "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🛰️scoped-proxy/🔣️.json"
   }
 }

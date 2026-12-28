@@ -1,0 +1,45 @@
+{
+  "steps": 3,
+  "cases": [
+    {
+      "to": "previous",
+      "step": 2,
+      "announcement": [
+        2,
+        3
+      ],
+      "en": "Step 2 of 3",
+      "de": "Schritt 2 von 3"
+    },
+    {
+      "to": "0",
+      "step": 0,
+      "announcement": [
+        0,
+        3
+      ],
+      "en": "Step 0 of 3",
+      "de": "Schritt 0 von 3"
+    },
+    {
+      "to": "previous",
+      "step": 0,
+      "announcement": [
+        0,
+        3
+      ],
+      "en": "Step 0 of 3",
+      "de": "Schritt 0 von 3"
+    },
+    {
+      "to": "latest",
+      "step": null,
+      "announcement": [
+        3,
+        3
+      ],
+      "en": "Step 3 of 3",
+      "de": "Schritt 3 von 3"
+    }
+  ]
+}

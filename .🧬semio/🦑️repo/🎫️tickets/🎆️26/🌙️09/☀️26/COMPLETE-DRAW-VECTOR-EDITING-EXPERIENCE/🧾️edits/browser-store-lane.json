@@ -1,0 +1,262 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "Draw: browser store",
+ "after": [],
+ "complete": false,
+ "note": "The folder lane also serves a browser binding. Incomplete: no caller sets browserStore yet, images outside the archive, library panel, before-update listener",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🔑️persistence-binding/🟦️.ts",
+   "find": "\nexport function ephemeralLocalPersistenceBinding(): Extract<PersistenceBinding, { kind: \"ephemeral\"; dataClass: \"ephemeralLocalOnly\" }> {\n",
+   "replace": "\n/** 🌐️ Documents kept by this browser itself; the document id is the only address. */\nexport function browserPersistenceBinding(): Extract<PersistenceBinding, { kind: \"browser\" }> {\n  return { kind: \"browser\", dataClass: \"persistedLocalOnly\" };\n}\n\nexport function ephemeralLocalPersistenceBinding(): Extract<PersistenceBinding, { kind: \"ephemeral\"; dataClass: \"ephemeralLocalOnly\" }> {\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🛰️backbone/🔑️persistence-binding/🟦️.ts",
+   "find": "  | { readonly kind: \"folder\"; readonly path: string; readonly dataClass: \"persistedLocalOnly\" }\n  /** ☁️ A hub binding states which surface it would like (`requestedSurfaceId`) and, when a previous\n",
+   "replace": "  | { readonly kind: \"folder\"; readonly path: string; readonly dataClass: \"persistedLocalOnly\" }\n  | { readonly kind: \"browser\"; readonly dataClass: \"persistedLocalOnly\" }\n  /** ☁️ A hub binding states which surface it would like (`requestedSurfaceId`) and, when a previous\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/persistence-data-class/🔣️.json",
+   "find": "              \"minLength\": 1\n            }\n",
+   "replace": "              \"minLength\": 1\n            }\n          }\n        },\n        {\n          \"type\": \"object\",\n          \"additionalProperties\": false,\n          \"required\": [\n            \"kind\",\n            \"dataClass\"\n          ],\n          \"properties\": {\n            \"kind\": {\n              \"const\": \"browser\"\n            },\n            \"dataClass\": {\n              \"const\": \"persistedLocalOnly\"\n            }\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts",
+   "find": "  const folder = folderBinding(state.config) !== null;\n",
+   "replace": "  const folder = archiveBinding(state.config) !== null;\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚦️document-status/🟦️.ts",
+   "find": "  setStatus(state, { remote });\n}\n",
+   "replace": "  setStatus(state, { remote });\n}\n\nexport type ArchiveBinding = Extract<PersistenceBinding, { dataClass: \"persistedLocalOnly\" }>;\n\n/** 🗄️ The binding whose whole archive the folder lane reads and writes: a folder, or this browser's own store. */\nexport function archiveBinding(config: ArtifactActorConfig): ArchiveBinding | null {\n  return config.bindings.find((entry): entry is ArchiveBinding => entry.kind === \"folder\" || entry.kind === \"browser\") ?? null;\n}\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "import { folderBinding, setStatus } from \"../../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveBinding, setStatus, type ArchiveBinding } from \"../../🚦️document-status/🟦️.ts\";\nimport { ARCHIVE_REFUSAL_HEADER_V1, browserArchiveLaneV1 } from \"../../../🌐️browser-store/🛤️archive-lane/🟦️.ts\";\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "\nexport async function retireCurrentFolderCanonicalBootstrapMirror(state: ArtifactState): Promise<void> {\n",
+   "replace": "\n/** 🛤️ One read or whole write of the archive, through the dev server's folder route or this browser's store. */\nexport async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array): Promise<BinaryFetchTimeoutResponse> {\n  if (binding.kind === \"browser\") return browserArchiveLaneV1().request(state.config.documentId, archive === undefined ? undefined : { method: \"PUT\", body: archive });\n  return (await fetchWithTimeout(\n    folderEnvelopeUrl(binding, state.config.documentId),\n    archive === undefined ? undefined : { method: \"PUT\", headers: { \"content-type\": \"application/octet-stream\" }, body: ownedArrayBuffer(archive) },\n    { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },\n  )) as BinaryFetchTimeoutResponse;\n}\n\n/** 🩺️ A refused request as an error that carries the store's own reason, when it gave one. */\nexport function archiveFailure(message: string, response: BinaryFetchTimeoutResponse): Error {\n  const reason = response.headers.get(ARCHIVE_REFUSAL_HEADER_V1);\n  return Object.assign(new Error(`${message} (${response.status})`), reason === null ? {} : { saveFailureCode: `browser-${reason}` });\n}\n\nexport async function retireCurrentFolderCanonicalBootstrapMirror(state: ArtifactState): Promise<void> {\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "export async function writeFolder(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>, archive: Uint8Array): Promise<void> {\n",
+   "replace": "export async function writeFolder(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array): Promise<void> {\n"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "  const response = await fetchWithTimeout(\n    folderEnvelopeUrl(binding, state.config.documentId),\n    { method: \"PUT\", headers: { \"content-type\": \"application/octet-stream\" }, body: ownedArrayBuffer(bytes) },\n    { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },\n  );\n  if (!response.ok) throw new Error(`folder backbone write failed (${response.status})`);\n",
+   "replace": "  const response = await archiveRequest(state, binding, bytes);\n  if (!response.ok) throw archiveFailure(\"folder backbone write failed\", response);\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "export function persistFolderArchive(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {\n",
+   "replace": "export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "async function drainArchiveWrites(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>, queue: ArchiveWriteQueue): Promise<void> {\n",
+   "replace": "async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding, queue: ArchiveWriteQueue): Promise<void> {\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      await writeFolderImages(state, state.docAbort.signal);\n",
+   "replace": "      if (binding.kind === \"folder\") await writeFolderImages(state, state.docAbort.signal);\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      setStatus(state, { writeFailure: { code: \"folder-write-failed\" } });\n",
+   "replace": "      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? \"folder-write-failed\" } });\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "async function folderDivergedFromHeld(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>): Promise<boolean> {\n",
+   "replace": "async function folderDivergedFromHeld(state: ArtifactState, binding: ArchiveBinding): Promise<boolean> {\n"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "  const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;\n",
+   "replace": "  const response = await archiveRequest(state, binding);\n"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "  if (!response.ok) throw new Error(`folder backbone read failed (${response.status})`);\n",
+   "replace": "  if (!response.ok) throw archiveFailure(\"folder backbone read failed\", response);\n"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "export function resumeBlockedFolderArchive(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>): void {\n",
+   "replace": "export function resumeBlockedFolderArchive(state: ArtifactState, binding: ArchiveBinding): void {\n"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "  if (folderBinding(state.config) === null) return false;\n",
+   "replace": "  if (archiveBinding(state.config) === null) return false;\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "import { folderEnvelopeUrl, folderWorkUnacknowledged, resumeBlockedFolderArchive, type BinaryFetchTimeoutResponse } from \"./✍️write/🟦️.ts\";\nimport { setStatus } from \"../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive } from \"./✍️write/🟦️.ts\";\nimport { browserArchiveLaneV1 } from \"../../🌐️browser-store/🛤️archive-lane/🟦️.ts\";\nimport { setStatus, type ArchiveBinding } from \"../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>): Promise<void> {\n",
+   "replace": "export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<void> {\n"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "    const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, {\n      timeoutMs: FOLDER_FETCH_TIMEOUT_MS,\n      signal: state.docAbort.signal,\n    })) as BinaryFetchTimeoutResponse;\n",
+   "replace": "    const response = await archiveRequest(state, binding);\n"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "    if (!response.ok) throw new Error(`folder backbone read failed (${response.status})`);\n",
+   "replace": "    if (!response.ok) throw archiveFailure(\"folder backbone read failed\", response);\n"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "    setStatus(state, { writeFailure: { code: \"folder-unreadable\" } });\n",
+   "replace": "    setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? \"folder-unreadable\" } });\n"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts",
+   "find": "export function watchFolder(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: \"folder\", dataClass: \"persistedLocalOnly\" }>): void {\n  void state.revalidateFolder();\n  startSanityPolling(state);\n",
+   "replace": "export function watchFolder(state: ArtifactState, binding: ArchiveBinding): void {\n  void state.revalidateFolder();\n  if (binding.kind === \"browser\") {\n    browserArchiveLaneV1().watch(state.config.documentId, () => void state.revalidateFolder(), state.docAbort.signal);\n    return;\n  }\n  startSanityPolling(state);\n"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts",
+   "find": "import { folderBinding, setStatus } from \"../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveBinding, setStatus } from \"../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts",
+   "find": "  if (writer !== undefined && folderBinding(state.config) === null) {\n",
+   "replace": "  if (writer !== undefined && archiveBinding(state.config) === null) {\n"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts",
+   "find": "import { setStatus, folderBinding } from \"../../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { setStatus, archiveBinding } from \"../../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts",
+   "find": "  if (!outbox() || folderBinding(state.config) === null) return;\n",
+   "replace": "  if (!outbox() || archiveBinding(state.config) === null) return;\n"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts",
+   "find": "import { folderBinding } from \"../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveBinding } from \"../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts",
+   "find": "  const folder = folderBinding(config);\n",
+   "replace": "  const folder = archiveBinding(config);\n"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts",
+   "find": "  if (folderBinding(state.config)) setStatus(state, {});\n",
+   "replace": "  if (archiveBinding(state.config)) setStatus(state, {});\n"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts",
+   "find": "import { folderBinding, setStatus } from \"../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveBinding, setStatus } from \"../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts",
+   "find": "const folder = folderBinding(state.config);\n",
+   "replace": "const folder = archiveBinding(state.config);\n"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts",
+   "find": "      if (folderBinding(state.config)) void state.revalidateFolder();\n",
+   "replace": "      if (archiveBinding(state.config)) void state.revalidateFolder();\n"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🗂️config-lane/🟦️.ts",
+   "find": "import { folderBinding } from \"../🚦️document-status/🟦️.ts\";\n",
+   "replace": "import { archiveBinding } from \"../🚦️document-status/🟦️.ts\";\n"
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🗂️config-lane/🟦️.ts",
+   "find": "  const folder = folderBinding(state.config);\n",
+   "replace": "  const folder = archiveBinding(state.config);\n"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "import type { ArtifactSyncStatus } from \"@semio-tech/framework/backbone\";\nimport { localizedLabelTextV1 } from \"../../🏛️ShellHost/📣️replay-refusal/🟦️.ts\";\n",
+   "replace": "import type { ArtifactSyncStatus } from \"@semio-tech/framework/backbone\";\nimport { browserStoreTextV1, type BrowserStoreNoticeV1 } from \"../../../../../🏪️store/🌐️browser-store/🟦️.ts\";\nimport { localizedLabelTextV1 } from \"../../🏛️ShellHost/📣️replay-refusal/🟦️.ts\";\n"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "export const SAVE_FAILURE_CODES_V1 = [",
+   "replace": "export const SAVE_FAILURE_CODES_V1 = [\"browser-conflict\", \"browser-follower\", \"browser-quota\", \"browser-unavailable\", \"browser-newer\", \"browser-outdated\", \"browser-failed\", "
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "  \"edit-not-stored\": { en: \"Your change is not safely stored on this device. Keep this page open until it is saved.\", de: \"Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist.\" },\n};\n",
+   "replace": "  \"edit-not-stored\": { en: \"Your change is not safely stored on this device. Keep this page open until it is saved.\", de: \"Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist.\" },\n  \"browser-conflict\": browserWords(\"conflict\"),\n  \"browser-follower\": browserWords(\"follower\"),\n  \"browser-quota\": browserWords(\"quota\"),\n  \"browser-unavailable\": browserWords(\"unavailable\"),\n  \"browser-newer\": browserWords(\"newer\"),\n  \"browser-outdated\": browserWords(\"outdated\"),\n  \"browser-failed\": browserWords(\"failed\"),\n};\n"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️opening/🟦️.ts",
+   "find": "    readonly surface?: string;\n  },\n",
+   "replace": "    readonly surface?: string;\n    readonly browserStore?: boolean;\n  },\n"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️opening/🟦️.ts",
+   "find": "  if (spaceId === undefined) return [];\n",
+   "replace": "  if (spaceId === undefined) return context.browserStore && !context.dataDir ? [{ kind: \"browser\", dataClass: \"persistedLocalOnly\" }] : [];\n"
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts",
+   "find": "export const SAVE_FAILURE_LABELS_V1",
+   "replace": "const browserWords = (notice: BrowserStoreNoticeV1): Readonly<Record<\"en\" | \"de\", string>> => ({ en: browserStoreTextV1(\"en\", notice), de: browserStoreTextV1(\"de\", notice) });\n\nexport const SAVE_FAILURE_LABELS_V1"
+  }
+ ]
+}

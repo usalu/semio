@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useEffect, useRef, type ReactElement } from "../../⚛️react-port/🟦️.ts";
+import { useLayoutEffect, useMemo, type ReactElement } from "../../⚛️react-port/🟦️.ts";
 import { Icon, type IconName } from "@semio-tech/ui-react";
 import { type ContinuousGestureLane, continuousPressIdentity, createContinuousGestureLane } from "@semio-tech/framework";
 import { emitIntent } from "../../📃️UiDocumentStore/🟦️.tsx";
@@ -23,43 +23,42 @@ export function dispatchTrigger(context: UiInterpreterContext, record: UiNodeRec
 }
 
 //#region 🎚️ContinuousControlLane
-/** 🎚️ The coalescing lane a CONTINUOUS control's `change` trigger rides, one per mounted control.
- *
- * A slider dragged at 60 Hz, or a spinner held down, emits a value every frame. Dispatching each one
- * is one retained command, one document edit, one history entry and one preview re-evaluation EACH:
- * measured on 6018, a one-second drag of the Inspection panel's number field cost 29
- * `patchFlowWidgets`, 24 `toolRunStart`s and 29 history entries, and the mesh arrived 3.0 s behind the
- * value (`📓️slider-preview-update-2026-09-15.md`). The lane keeps ONE value in flight and ONE owed —
- * always the newest — and always sends the release.
- *
- * `context` and `record` are read through a ref because both identities change on every render while
- * the lane must outlive them: a lane recreated per render is not a lane. Press identities come from
- * `continuousPressIdentity`, unique per page even within one millisecond. */
-export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord): ContinuousGestureLane<UiValue> {
-  const bindingRef = useRef({ context, record });
-  bindingRef.current = { context, record };
-  const gestureRef = useRef<string | null>(null);
-  const laneRef = useRef<ContinuousGestureLane<UiValue> | null>(null);
-  if (laneRef.current === null) {
-    laneRef.current = createContinuousGestureLane<UiValue>({
-      send: (value, phase) => {
-        if (gestureRef.current === null) gestureRef.current = continuousPressIdentity(bindingRef.current.record.key);
-        const gesture = gestureRef.current;
-        if (phase === "commit") gestureRef.current = null;
-        return dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue)?.then(() => undefined);
+type GestureInput<Value> =
+  | { value: Value; gesture: string; commit: boolean }
+  | { gesture: string; abort: Parameters<ContinuousGestureLane<Value>["abort"]>[0] };
+
+/** 🎚️ Repaints update the callback. A new owner gets a fresh lane, so pending releases retain their original destination. */
+export function useControlGestureLane<Value>(owner: object | undefined, key: string, scope: string, dispatch: (input: GestureInput<Value>) => void | Promise<void>): ContinuousGestureLane<Value> {
+  const binding = useMemo(() => {
+    let gesture: string | null = null;
+    const target = { dispatch };
+    const lane = createContinuousGestureLane<Value>({
+      send(value, phase) {
+        const id = gesture ?? continuousPressIdentity(key);
+        gesture = phase === "commit" ? null : id;
+        return target.dispatch({ value, gesture: id, commit: phase === "commit" });
       },
-      abort: (reason) => {
-        const gesture = gestureRef.current;
-        gestureRef.current = null;
-        if (gesture === null) return undefined;
-        return dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { gesture, abort: reason } as UiValue)?.then(() => undefined);
+      abort(reason) {
+        if (gesture === null) return;
+        const id = gesture;
+        gesture = null;
+        return target.dispatch({ gesture: id, abort: reason });
       },
-      onFault: (error) => undefined,
     });
-  }
-  const lane = laneRef.current;
-  useEffect(() => () => lane.abort("retired"), [lane]);
-  return lane;
+    return { target, lane };
+  }, [owner, key, scope]);
+  useLayoutEffect(() => { binding.target.dispatch = dispatch; });
+  useLayoutEffect(() => () => binding.lane.abort("retired"), [binding]);
+  return binding.lane;
+}
+
+/** 🪪️ A retained control belongs to its source, document, row and bound target throughout a press. */
+export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord): ContinuousGestureLane<UiValue> {
+  const component = record.component;
+  const target = component.type === "input" ? component.draftTarget : undefined;
+  const scope = JSON.stringify([context.localDocumentOwner?.id, context.domScope, context.controls.surface(), record.key, component.type, target ?? record.bindings]);
+  return useControlGestureLane<UiValue>(context.controls.identity, record.key, scope, input =>
+    dispatchControlTrigger(context, record, "change", input as UiValue)?.then(() => undefined));
 }
 //#endregion 🎚️ContinuousControlLane
 

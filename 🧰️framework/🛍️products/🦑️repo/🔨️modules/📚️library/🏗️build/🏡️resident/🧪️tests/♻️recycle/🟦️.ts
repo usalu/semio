@@ -6,19 +6,22 @@ import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️sli
 import {SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1,sliceRecycleHeapMegabytesV1} from "../../../🧠️memory/♻️recycle/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import table from "../../🧬️schema/🔣️.json";
+import {Database} from "bun:sqlite";
+import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs";
+import queued from "./🔣️.json";
 
 const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,value:unknown)=>void;env:Record<string,string|undefined>;data:unknown};
 
-const harness=(recycle?:null)=>{
+const harness=(recycle?:null,extra:Record<string,unknown>={})=>{
  const workers:Fake[]=[],decisions:{key:string;used:number;budget:number;kind?:string;limit?:number}[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
   planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:false,kind:"memory",value:0,limit:20,seconds:30}),stop:()=>undefined}),
   headroom:()=>({limitBytes:Infinity,currentBytes:100*MiB,availableBytes:8000*MiB}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
-  observe:async()=>1000,...recycle===null?{recycle:null}:{},
+  observe:async()=>1000,...recycle===null?{recycle:null}:{},...extra,
   createWorker:(_url:unknown,data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown)=>void>={},fake:Fake={emit:(event,value)=>listeners[event]?.(value),env,data};workers.push(fake);
    return{pid:4242,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
  const start=(name:string)=>pool.run({root:"/tmp/"+name},{onProgress:(_ms:number,detail:any)=>{if(detail?.decision?.key==="recycled")decisions.push(detail.decision);}});
@@ -53,3 +56,15 @@ test("the handover is announced in both languages with the same placeholders",()
  expect(holes(texts.en["host-slice-owners-recycled"])).toEqual(holes(texts.de["host-slice-owners-recycled"]));
  expect(holes(texts.en["host-slice-owners-recycled"])).toEqual(["budget","kind","limit","seconds","used"]);
 });
+
+for(const row of queued.cases)test(`a recycled load that was never measured, at cut level ${row.levels} of ${row.levels}: ${row.name}`,async()=>{
+ using database=new Database(":memory:");
+ expect((database.query("SELECT CASE WHEN ?1>0 OR ?2<?3 THEN 'bounded' ELSE 'queued' END AS admission").get(0,row.levels,row.levels) as {admission:string}).admission).toBe(row.admission);
+ let asks=0,grant=()=>{};
+ const{pool,workers,start,next}=harness(undefined,{cutPolicy:{...GRAPH_CUT_POLICY_V1,levels:row.levels},growth:{...HOST_POLICY_V1.sliceGrantGrowth,admissionWaitMilliseconds:queued.waitMilliseconds},reserve:({megabytes,signal}:{megabytes:number;signal?:AbortSignal})=>{const held={megabytes,attach:()=>undefined,release:()=>undefined};if(++asks===1)return Promise.resolve(held);return new Promise((resolve,reject)=>{grant=()=>resolve(held);signal?.addEventListener("abort",()=>reject(signal.reason),{once:true});});}});
+ let failure:any;const run=start("queued-"+row.levels).catch(error=>{failure=error;});
+ (await next(1)).emit("message",{type:"recycle",state:state(1)});
+ await wait(queued.heldMilliseconds);expect(failure?.message).toBeUndefined();expect(workers).toHaveLength(1);
+ grant();(await next(2)).emit("message",{type:"done",graph:{ok:1}});
+ expect(await run).toEqual({graph:{ok:1}});await pool.close();
+},20_000);

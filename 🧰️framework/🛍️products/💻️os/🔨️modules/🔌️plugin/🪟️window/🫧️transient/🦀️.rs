@@ -330,6 +330,7 @@ pub trait ErasedWindowTransientStoreOwner: Send {
     fn begin(&mut self, operation: semio_framework_job::OperationId, expected_generation: u64, document_generation: u64, mutation: WindowTransientMutation) -> Result<Box<dyn ErasedWindowTransientPublication>, RejectedWindowTransientEmission>;
     fn advance(&mut self, publication: &mut dyn ErasedWindowTransientPublication, grant: store::os_store::one_item::ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance, PluginLifecyclePrimary>;
     fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool;
+    fn generation_now(&mut self, window_id: &str) -> u64;
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
     fn maintenance_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault>;
     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
@@ -415,7 +416,7 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
         let grant=effect.grant();
         let demand=self.refresh_demands(authority,grant.maximum_copy_bytes).map_err(demand_fault)?;
         if demand_refusal(demand,grant)?{return Ok(semio_plugin_window_config_mutation::WindowAuthorityRefreshStep::Pending(Default::default()));}
-        if authority.pending_snapshot.is_none(){let partition=self.partition(&authority.window_id);let snapshot=partition.store.current_read_erased().map_err(Fault::from)?;authority.pending_snapshot=Some(WindowTransientSnapshot{window_id:String::new(),window_kind_id:O::WINDOW_KIND_ID,generation:partition.store.generation_now(),document_generation:authority.snapshot.document_generation,snapshot,mutation_issuer:authority.snapshot.mutation_issuer.clone()});return Ok(semio_plugin_window_config_mutation::WindowAuthorityRefreshStep::Pending(RetainedCloneProgress{copied_items:1,..Default::default()}));}
+        if authority.pending_snapshot.is_none()&&authority.retired_snapshots.has_reserved_slot(){let partition=self.partition(&authority.window_id);let snapshot=partition.store.current_read_erased().map_err(Fault::from)?;authority.pending_snapshot=Some(WindowTransientSnapshot{window_id:String::new(),window_kind_id:O::WINDOW_KIND_ID,generation:partition.store.generation_now(),document_generation:authority.snapshot.document_generation,snapshot,mutation_issuer:authority.snapshot.mutation_issuer.clone()});return Ok(semio_plugin_window_config_mutation::WindowAuthorityRefreshStep::Pending(RetainedCloneProgress{copied_items:1,..Default::default()}));}
         let step=semio_plugin_window_config_mutation::refresh::refresh_transfer(&mut authority.snapshot,&mut authority.pending_snapshot,&mut authority.retired_snapshots,effect).result.map_err(demand_fault)?;
         if matches!(step,semio_plugin_window_config_mutation::WindowAuthorityRefreshStep::Ready(_)){authority.generation=authority.snapshot.generation;}Ok(step)
     }
@@ -449,6 +450,10 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
     fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool {
         let Some(publication) = publication.as_any_mut().downcast_mut::<TypedWindowTransientPublication<O>>() else { return false };
         self.partition(&publication.window_id).store.withdraw_overtaken(&mut publication.publication)
+    }
+
+    fn generation_now(&mut self, window_id: &str) -> u64 {
+        self.partition(window_id).store.generation_now()
     }
 
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
@@ -671,6 +676,13 @@ impl WindowTransientOwnerRegistry {
     /// 🔁️ Whether this authority was captured on a document that has since been replaced, so its emission is obsolete.
     pub fn replaced(&self, authority: &WindowTransientAuthority) -> bool {
         authority.snapshot.document_generation != self.document_generation
+    }
+
+    /// ⏭️ Whether another write moved the window's transient root past `authority`: its write is begun only after a further
+    /// refresh, never refused and lost.
+    #[doc(hidden)]
+    pub fn overtaken(&mut self, authority: &WindowTransientAuthority) -> bool {
+        self.owners.get_mut(authority.window_kind_id.as_str()).and_then(Option::as_mut).is_some_and(|owner| owner.generation_now(&authority.window_id) != authority.generation)
     }
 
     #[doc(hidden)]

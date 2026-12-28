@@ -1,16 +1,19 @@
 /** 🧭️ Trusted bootstrap package selection: package specs, profile ids, declared and hosted kinds and the selection preflight.
  * @see ../../../📦️packages/🦀️rust/📜️script.ts
  */
+import { readStdioCompositionNativeOwnersV1 } from "../../../🧩️compositions/🗄️stdio/🧩️composition/🟦️.ts";
 import { checkResourceLeaseControl } from "@semio-tech/process/leases";
 import { type CompilerAdmissionControl } from "@semio-tech/process/compiler-capacity";
 import { requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation } from "@semio-tech/process/routing";
 import { createHash } from "node:crypto";
+import {GENERATED_CATALOG_PROJECTION,readGeneratedCatalogProjection} from "@semio-tech/plugin-registry/catalog-view";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { captureOwnedCommandResultV1 } from "@semio-tech/process/owned-execution";
 import { DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES } from "@semio-tech/framework/directory/schema";
 import { SHIPPED_COMPONENT_MAX_BYTES, SHIPPED_COMPONENT_PROFILE, componentDeliverableV1, componentReceiptFindingsV1, readComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/component-receipt";
 import { browserActorImportAdmissionV1 } from "@semio-tech/framework-plugin/browser-bundle/script";
+import { decodeDescriptorPairBytesV1 } from "@semio-tech/plugin-registry/catalog-verification/descriptor-pair";
 import { readStableBuildFile } from "@semio-tech/repo-lib/build";
 import { documentOpenNeutralObject, type TrustedBootstrapCodec, trustedBootstrapCodecOrder, trustedBootstrapDescriptorClaims, type TrustedBootstrapDescriptorClaimsV1, trustedBootstrapResolveClosure } from "../🧮️bootstrap-claims/🟦️.ts";
 
@@ -18,14 +21,14 @@ import { documentOpenNeutralObject, type TrustedBootstrapCodec, trustedBootstrap
  * rows and their COMMITTED descriptors alone, so a violation surfaces in seconds instead of after the release builds (ticket
  * 26/09/23 W4: a hosted-only stdio family and a 260-byte profile id each failed only after 15–44 min): the profile id is a
  * bounded `local-…-open-v1` name (`TRUSTED_IDENTITY_MAX_BYTES`); every package identity and declared kind id/schema is a bounded
- * trusted identity; a package without linked codecs declares an artifact kind of its own (its component answers the codec rows)
+ * trusted identity; a document-serving package without linked codecs declares an artifact kind of its own (its component answers the codec rows)
  * or HOSTS kinds (`manifest.hostedArtifactKinds`, p15) — the hub's own hosted-row rule (`trusted-catalog` descriptor decode): each
  * (id, schema) row once and never also owned, its explicit `owner` another package this one declares as a dependency and this catalog
  * selects BEFORE it (the publisher binds the row to the owner's already-published codec rows; a row the owner publishes no codec for —
  * stdio's definition-only kinds — opens nothing, as in the bootstrap); which kinds its apps OWN is the `describe`
  * gate's `first_owned_codec` law; a linked package's codec registry exists; no artifact kind is owned by editors of two packages (the hub's
  * `artifact_creation_selection` needs one unambiguous editor — c9's GIS probe got 409 when demonstrator re-owned `s.gis.gismap`). Law + fixture: `🌎️hub/🧪️tests/🛫️catalog-selection-preflight`. */
-export function trustedBootstrapSelectionFindingsV1(profileId: string, packages: readonly Readonly<{ pluginId: string; componentPackageId: string; outputName: string; linkedCodecRegistry: string | null; linkedCodecRegistryPresent: boolean; descriptor: Record<string, any> }>[]): readonly string[] {
+export function trustedBootstrapSelectionFindingsV1(profileId: string, packages: readonly Readonly<{ pluginId: string; componentPackageId: string; outputName: string; linkedCodecRegistry: string | null; linkedCodecRegistryPresent: boolean; opensDocuments: boolean; descriptor: Record<string, any> }>[]): readonly string[] {
   const bounded = (value: unknown): boolean => typeof value === "string" && value.length > 0 && new TextEncoder().encode(value).length <= 256 && value.trim() === value;
   const findings: string[] = [];
   if (!bounded(profileId) || !/^local-(?:[a-z0-9]+-)+open-v1$/u.test(profileId)) findings.push(`profile id ${JSON.stringify(profileId.slice(0, 96))} is not a bounded local-…-open-v1 name (${new TextEncoder().encode(profileId).length} bytes, bound 256)`);
@@ -43,14 +46,15 @@ export function trustedBootstrapSelectionFindingsV1(profileId: string, packages:
     }
     const manifest = (row.descriptor.manifest ?? {}) as Record<string, any>;
     const hosted = (manifest.hostedArtifactKinds ?? []) as Record<string, any>[];
-    if (row.linkedCodecRegistry === null && kinds.length === 0 && hosted.length === 0) findings.push(`${row.pluginId}: declares no artifact kind, owned or hosted — a trusted-catalog package answers a codec row of its own or hosts kinds of a selected owner`);
+    if (typeof row.opensDocuments !== "boolean") findings.push(`${row.pluginId}: explicit document authority policy is required`);
+    if (row.opensDocuments === true && row.linkedCodecRegistry === null && kinds.length === 0 && hosted.length === 0) findings.push(`${row.pluginId}: declares no artifact kind, owned or hosted — a trusted-catalog package answers a codec row of its own or hosts kinds of a selected owner`);
     const dependencies = new Set(((manifest.dependencies ?? []) as Record<string, any>[]).map((dependency) => String(dependency.pluginId)));
-    const owned = new Set(((manifest.artifactKinds ?? []) as Record<string, any>[]).map((kind) => String(kind.id)));
+    const owned = new Set(((manifest.artifactKinds ?? []) as Record<string, any>[]).map((kind) => String(kind.id) + "\u0000" + String(kind.schema)));
     const hostedPairs = new Set<string>();
     for (const kind of hosted) {
       const owner = typeof kind.owner === "string" && kind.owner !== "" ? kind.owner : undefined;
       if (!bounded(kind.id) || !bounded(kind.schema)) findings.push(`${row.pluginId}: hosted kind ${JSON.stringify(String(kind.id).slice(0, 96))} has an unbounded id or schema`);
-      else if (hostedPairs.has(`${kind.id}\u0000${kind.schema}`) || owned.has(String(kind.id))) findings.push(`${row.pluginId}: hosts ${kind.id} (${kind.schema}) twice or also owns it`);
+      else if (hostedPairs.has(`${kind.id}\u0000${kind.schema}`) || owned.has(String(kind.id) + "\u0000" + String(kind.schema))) findings.push(`${row.pluginId}: hosts ${kind.id} (${kind.schema}) twice or also owns it`);
       else if (!owner || owner === row.pluginId || !dependencies.has(owner) || !packages.slice(0, packages.indexOf(row)).some((candidate) => candidate.pluginId === owner)) findings.push(`${row.pluginId}: hosts ${kind.id}, whose owner ${owner ?? "(none)"} is not another package it declares as a dependency and this catalog selects before it`);
       hostedPairs.add(`${kind.id}\u0000${kind.schema}`);
     }
@@ -63,19 +67,58 @@ const regenerateBootstrapRegistry = "repo run @semio-tech/s-dev-composition:gene
 
 /** 📇️ Reads the deployed registry produced by the Semio development catalog publication. */
 function readBootstrapRegistry(repoRoot: string): readonly { pluginId?: unknown; packageId?: unknown; packageName?: unknown; cratePath?: unknown; role?: unknown; extends?: unknown }[] {
-  const registryPath = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json");
+  const catalog = join(repoRoot, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
+  const registryPath = join(catalog, GENERATED_CATALOG_PROJECTION);
   if (!existsSync(registryPath)) throw new Error(`trusted catalog preflight needs the generated plugin registry ${relative(repoRoot, registryPath)}; run ${regenerateBootstrapRegistry}`);
-  return JSON.parse(readFileSync(registryPath, "utf8"));
+  return readGeneratedCatalogProjection(catalog).entries;
 }
 
-/** 🛫️ [[trustedBootstrapSelectionFindingsV1]] over the selected packages' committed owner-root `🔣️.json` descriptors; throws every
- * finding at once. First step of `trusted-catalog-preflight` and `trusted-catalog-bootstrap`. */
+/** 🧬️ Reads the selected owner's bounded JSON and Pack as one semantic descriptor. */
+function readCommittedBootstrapDescriptorV1(repoRoot: string, cratePath: string, spec: TrustedBootstrapPackageSpecV1) {
+  const root = join(repoRoot, cratePath, "..", "..");
+  const read = (file: string) => trustedBootstrapReadRegular(join(root, file), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, `committed ${spec.pluginId} ${file}`, () => {});
+  let json: Uint8Array | undefined;
+  let pack: Uint8Array | undefined;
+  try {
+    json = read("🔣️.json");
+    pack = read("🛂️.descriptor.semio");
+    const { record } = decodeDescriptorPairBytesV1(json, pack);
+    const claims = trustedBootstrapDescriptorClaims(pack);
+    if (record.role !== "plugin" || claims.identity.pluginId !== spec.pluginId || claims.identity.packageId !== spec.componentPackageId)
+      throw new Error("descriptor identity differs from the selected plugin");
+    return { descriptor: record, claims };
+  } catch (error) {
+    throw new Error(`trusted catalog preflight: committed ${spec.pluginId} descriptor refused (${error instanceof Error ? error.message : String(error)}); fix the declaration, then repo run @semio-tech/${spec.pluginId}-plugin:describe`);
+  } finally {
+    json?.fill(0);
+    pack?.fill(0);
+  }
+}
+
+/** 📜️ Requires each package to match its declared document authority. */
+export function trustedBootstrapValidateDocumentAuthorityV1(pluginId: string, opensDocuments: boolean, codecCount: number, hasTargets: boolean): void {
+  if (!opensDocuments && (codecCount > 0 || hasTargets)) throw new Error("module-only package carries document authority: " + pluginId);
+  if (opensDocuments && codecCount === 0 && !hasTargets) throw new Error("trusted " + pluginId + " closure carries no artifact codec or hosted document target");
+}
+
+/** 🧬️ Reads the artifact-authored owner claims used to generate the native provider roster. */
+export function trustedBootstrapStdioNativeClaimsV1(repoRoot: string): readonly Readonly<{ owner: string; factoryId: string }>[] {
+  return readStdioCompositionNativeOwnersV1(repoRoot, join(repoRoot, "🌎️hub/🧩️compositions/🗄️stdio"));
+}
+
+/** 🗂️ Binds selectable packages to their exact authored native provider projections. */
+export function trustedBootstrapResolveLinkedPackagesV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): readonly TrustedBootstrapPackageSpecV1[] {
+  const owners = new Set(trustedBootstrapStdioNativeClaimsV1(repoRoot).map(claim => claim.owner));
+  return Object.freeze(selection.map(spec => Object.freeze({ ...spec, linkedCodecRegistry: owners.has(spec.pluginId) ? "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories" + (spec.pluginId === "stdio" ? "" : "-" + spec.pluginId.slice(6)) + ".json" : spec.pluginId.startsWith("stdio-") || spec.pluginId === "stdio" ? null : spec.linkedCodecRegistry })));
+}
+
+/** 🛫️ Checks selection-level laws against the selected owners' committed descriptor pairs. */
 export function trustedBootstrapPreflightSelectionV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
   const registry = readBootstrapRegistry(repoRoot);
-  const packages = selection.map((spec) => {
+  const packages = trustedBootstrapResolveLinkedPackagesV1(repoRoot, selection).map((spec) => {
     const row = registry.find((entry) => entry.pluginId === spec.pluginId);
     if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${spec.pluginId}; run ${regenerateBootstrapRegistry}`);
-    const descriptor = JSON.parse(readFileSync(join(repoRoot, row.cratePath, "..", "..", "🔣️.json"), "utf8")) as Record<string, any>;
+    const { descriptor } = readCommittedBootstrapDescriptorV1(repoRoot, row.cratePath, spec);
     return { ...spec, linkedCodecRegistryPresent: spec.linkedCodecRegistry !== null && existsSync(join(repoRoot, spec.linkedCodecRegistry)), descriptor };
   });
   const findings = trustedBootstrapSelectionFindingsV1(trustedBootstrapProfileIdV1(selection), packages);
@@ -91,14 +134,8 @@ export function trustedBootstrapCommittedClaimsV1(repoRoot: string, selection: r
   return selection.map((spec) => {
     const row = registry.find((entry) => entry.pluginId === spec.pluginId);
     if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${spec.pluginId}; run ${regenerateBootstrapRegistry}`);
-    const bytes = trustedBootstrapReadRegular(join(repoRoot, row.cratePath, "..", "..", "🛂️.descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, `committed ${spec.pluginId} descriptor`, () => {});
-    try {
-      return { spec, cratePath: row.cratePath, claims: trustedBootstrapDescriptorClaims(bytes) };
-    } catch (error) {
-      throw new Error(`trusted catalog preflight: committed ${spec.pluginId} descriptor refused (${error instanceof Error ? error.message : String(error)}); fix the declaration, then repo run @semio-tech/${spec.pluginId}-plugin:describe`);
-    } finally {
-      bytes.fill(0);
-    }
+    const { claims } = readCommittedBootstrapDescriptorV1(repoRoot, row.cratePath, spec);
+    return { spec, cratePath: row.cratePath, claims };
   });
 }
 
@@ -181,9 +218,7 @@ export const TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES = "stdio,stdio-text,gis,note,spa
  * the owner's already-published codec rows), so `demonstrator` comes last. */
 const TRUSTED_BOOTSTRAP_ALL_PACKAGES = "stdio,stdio-text,stdio-image,stdio-media,stdio-video,stdio-cad,stdio-bim,stdio-mesh,stdio-pdf,stdio-office,stdio-documents,stdio-semio,stdio-binary,gis,animate,architect,bim,block,cad,dag,draw,energy,fem,flow,forms,imperative,layout,lowpoly,mathematical,norm,norm-energy,norm-eurocode,norm-eurocode-structural,norm-eurocode-materials,note,playbook,procedural,process,puzzle,raster,reasoning,remodel,sequence,shooting,sourcing,space,trinity,vcs,wfc,writer,demonstrator";
 
-/** 🔗️ The closure every gate, rotation and process law in this file proves: exactly the packages
- * this hub binary links Rust codecs for. They keep minting `local-stdio-stdio-text-gis-open-v1`, so the hub's
- * own exactness fence on that profile id keeps guarding them. */
+/** 🔗️ The fixed linked-package proof profile; additional linked Stdio owners are derived from the authored composition. */
 export const TRUSTED_BOOTSTRAP_LINKED_PACKAGES = "stdio,stdio-text,gis";
 
 const TRUSTED_BOOTSTRAP_PACKAGES: readonly TrustedBootstrapPackageSpecV1[] = Object.freeze([
@@ -198,7 +233,7 @@ const TRUSTED_BOOTSTRAP_PACKAGES: readonly TrustedBootstrapPackageSpecV1[] = Obj
   Object.freeze({ pluginId: "stdio-pdf", cargoPackage: "semio-hub-stdio-pdf-component", componentPackageId: "semio:stdio-pdf", outputName: "semio_hub_stdio_pdf_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-office", cargoPackage: "semio-hub-stdio-office-component", componentPackageId: "semio:stdio-office", outputName: "semio_hub_stdio_office_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-documents", cargoPackage: "semio-hub-stdio-documents-component", componentPackageId: "semio:stdio-documents", outputName: "semio_hub_stdio_documents_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
-  Object.freeze({ pluginId: "stdio-semio", cargoPackage: "semio-hub-stdio-semio-component", componentPackageId: "semio:stdio-semio", outputName: "semio_hub_stdio_semio_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
+  Object.freeze({ pluginId: "stdio-semio", cargoPackage: "semio-hub-stdio-semio-component", componentPackageId: "semio:stdio-semio", outputName: "semio_hub_stdio_semio_component.wasm", linkedCodecRegistry: null, opensDocuments: false }),
   Object.freeze({ pluginId: "stdio-binary", cargoPackage: "semio-hub-stdio-binary-component", componentPackageId: "semio:stdio-binary", outputName: "semio_hub_stdio_binary_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "gis", cargoPackage: "semio-hub-gis-component", componentPackageId: "semio:gis", outputName: "semio_hub_gis_component.wasm", linkedCodecRegistry: "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json", opensDocuments: true, publishProof: "gis-map" }),
   Object.freeze({ pluginId: "animate", cargoPackage: "semio-hub-animate-component", componentPackageId: "semio:animate", outputName: "semio_hub_animate_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
@@ -357,7 +392,9 @@ export function trustedBootstrapHostedKindsV1(pluginId: string, descriptor: Reco
     if (!owner || owner === pluginId || !dependencies.has(owner)) throw new Error(`trusted catalog package ${pluginId} hosts ${id}, whose owner ${JSON.stringify(owner)} is not one of its declared dependencies`);
     const published = codecs[owner];
     if (!published) throw new Error(`trusted catalog package ${pluginId} hosts ${id}, whose owner ${owner} is not published before it in this catalog`);
+    const own = codecs[pluginId]?.find((codec) => codec.artifactKind === id && codec.artifactSchema === schema);
     const row = published.find((codec) => codec.artifactKind === id && codec.artifactSchema === schema);
+    if (own) continue;
     if (row) rows.push(row);
     else {
       unowned.add(id);

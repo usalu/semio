@@ -1,0 +1,44 @@
+{
+  "start": [
+    {"id": "brand", "name": "Brand", "swatches": [{"id": "red", "name": "Red", "color": [1, 0, 0, 1], "global": true}, {"id": "ink", "name": "Ink", "color": [0, 0, 0, 1], "global": true}]},
+    {"id": "ui", "name": "UI", "swatches": [{"id": "paper", "name": "Paper", "color": [1, 1, 1, 1], "global": false}]}
+  ],
+  "paints": [
+    {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"},
+    {"layer": "a", "slot": "stroke", "color": [0, 0, 0, 1], "swatch": "ink"},
+    {"layer": "b", "slot": 1, "color": [1, 0, 0, 1], "swatch": "red"},
+    {"layer": "c", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}
+  ],
+  "operations": [
+    {"operation": {"kind": "addGroup", "id": "new", "name": "  Neu  "}, "ids": ["brand:red,ink", "ui:paper", "new:"], "names": ["Brand", "UI", "Neu"], "updates": []},
+    {"operation": {"kind": "renameGroup", "id": "ui", "name": "\u0085UI\u2003"}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "UI"], "updates": []},
+    {"operation": {"kind": "renameGroup", "id": "ui", "name": "\ufeffUI"}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "\ufeffUI"], "updates": []},
+    {"operation": {"kind": "renameGroup", "id": "ui", "name": "Oberfläche"}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "Oberfläche"], "updates": []},
+    {"operation": {"kind": "removeGroup", "id": "brand"}, "ids": ["ui:paper"], "names": ["UI"], "updates": [{"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}, {"layer": "a", "slot": "stroke", "color": [0, 0, 0, 1], "swatch": null}, {"layer": "b", "slot": 1, "color": [1, 0, 0, 1], "swatch": null}]},
+    {"operation": {"kind": "addSwatch", "group": "ui", "swatch": {"id": "sky", "name": "Sky", "color": [0, 0.5, 1, 1], "global": false}}, "ids": ["brand:red,ink", "ui:paper,sky"], "names": ["Brand", "UI"], "updates": []},
+    {"operation": {"kind": "renameSwatch", "id": "red", "name": "Rot"}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "UI"], "updates": []},
+    {"operation": {"kind": "recolourSwatch", "id": "red", "color": [0.5, 0, 0, 1]}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "UI"], "updates": [{"layer": "a", "slot": "fill", "color": [0.5, 0, 0, 1], "swatch": "red"}, {"layer": "b", "slot": 1, "color": [0.5, 0, 0, 1], "swatch": "red"}]},
+    {"operation": {"kind": "setSwatchGlobal", "id": "ink", "global": false}, "ids": ["brand:red,ink", "ui:paper"], "names": ["Brand", "UI"], "updates": [{"layer": "a", "slot": "stroke", "color": [0, 0, 0, 1], "swatch": null}]},
+    {"operation": {"kind": "removeSwatch", "id": "ink"}, "ids": ["brand:red", "ui:paper"], "names": ["Brand", "UI"], "updates": [{"layer": "a", "slot": "stroke", "color": [0, 0, 0, 1], "swatch": null}]},
+    {"operation": {"kind": "moveSwatch", "id": "red", "group": "brand", "index": 1}, "ids": ["brand:ink,red", "ui:paper"], "names": ["Brand", "UI"], "updates": []},
+    {"operation": {"kind": "moveSwatch", "id": "red", "group": "ui", "index": 0}, "ids": ["brand:ink", "ui:red,paper"], "names": ["Brand", "UI"], "updates": []},
+    {"operation": {"kind": "addColours", "group": "brand", "colours": [["c1", [1, 0, 0, 1]], ["c2", [0, 1, 0, 0.5]], ["c3", [0, 1, 0, 0.5]]]}, "ids": ["brand:red,ink,c2", "ui:paper"], "names": ["Brand", "UI"], "added": "#00ff0080", "updates": []},
+    {"operation": {"kind": "addGroup", "id": "ui", "name": "Again"}, "refusal": "duplicateId"},
+    {"operation": {"kind": "addGroup", "id": "a b", "name": "Spaced"}, "refusal": "id"},
+    {"operation": {"kind": "addGroup", "id": "x", "name": "   "}, "refusal": "name"},
+    {"operation": {"kind": "renameGroup", "id": "nope", "name": "N"}, "refusal": "unknownGroup"},
+    {"operation": {"kind": "removeSwatch", "id": "nope"}, "refusal": "unknownSwatch"},
+    {"operation": {"kind": "addSwatch", "group": "ui", "swatch": {"id": "red", "name": "Red", "color": [1, 0, 0, 1], "global": false}}, "refusal": "duplicateId"},
+    {"operation": {"kind": "recolourSwatch", "id": "red", "color": [2, 0, 0, 1]}, "refusal": "colour"},
+    {"operation": {"kind": "moveSwatch", "id": "red", "group": "brand", "index": 2}, "refusal": "position"}
+  ],
+  "concurrent": [
+    {"name": "recolour", "swatch": [{"kind": "recolourSwatch", "id": "red", "color": [0, 0, 1, 1]}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}, "settled": {"layer": "a", "slot": "fill", "color": [0, 0, 1, 1], "swatch": "red"}},
+    {"name": "recolour then undo", "swatch": [{"kind": "recolourSwatch", "id": "red", "color": [0, 0, 1, 1]}, {"kind": "recolourSwatch", "id": "red", "color": [1, 0, 0, 1]}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}},
+    {"name": "delete swatch", "swatch": [{"kind": "removeSwatch", "id": "red"}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}},
+    {"name": "delete group", "swatch": [{"kind": "removeGroup", "id": "brand"}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}},
+    {"name": "clear global", "swatch": [{"kind": "setSwatchGlobal", "id": "red", "global": false}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "red"}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}},
+    {"name": "never global", "swatch": [], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": "paper"}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}},
+    {"name": "unlinked", "swatch": [{"kind": "recolourSwatch", "id": "red", "color": [0, 0, 1, 1]}], "paint": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}, "settled": {"layer": "a", "slot": "fill", "color": [1, 0, 0, 1], "swatch": null}}
+  ]
+}

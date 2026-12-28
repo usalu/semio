@@ -98,10 +98,11 @@ pub enum ActiveDocumentArchiveLoadPhase {
 
 
 
-/// 📜️ The History read policy of a whole-document archive: one parent SPR within the archive ceiling, one member envelope page directory per record.
 #[cfg(test)]
 use protocol::codec::HISTORY_MINIMUM_FRAME_BYTES;
-const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits { maximum_fields: store::os_store::HistoryReadLimits::MAXIMUM_FIELDS, ..store::os_store::HistoryReadLimits::DOCUMENT };
+
+/// 📜️ The History read policy of a whole-document archive: one parent SPR within the archive ceiling, one member envelope page directory per record.
+const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits::DOCUMENT;
 
 /// 🧮️ The cumulative native allocation ceiling of one archive parent History decode.
 const DOCUMENT_ARCHIVE_HISTORY_ALLOCATION_BYTES: usize = 2 * protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
@@ -336,7 +337,7 @@ where
 
 /// ⏳️ How long an owner has waited while its witness of progress stayed unchanged; the pure rule behind the whole-document wait ceiling of the maintenance ladder. Without a clock every observation counts as `STALL_WAIT_TICK_US`, so the ceiling always arms.
 #[doc(hidden)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StallWait<W> {
     clocked: Option<(u64, u64, W)>,
     ticked: Option<(u64, u64, W)>,

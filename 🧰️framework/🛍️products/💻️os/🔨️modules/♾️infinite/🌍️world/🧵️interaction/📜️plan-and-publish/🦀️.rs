@@ -690,6 +690,7 @@ pub struct WorldInteractionAuthority {
     pub(crate) left_orbit_moved: bool,
     pub marquee: Option<WorldMarqueeGesture>,
     pub gumball: Option<WorldGumballGesture>,
+    pub(super) released_component: Option<ReleasedComponentPreview>,
     /// 🧲️ The handle drag of this surface: its pickable handles, the bindings of its node and the drag in flight.
     pub handles: WorldHandleDrag,
     /// 🧯️ A cancelled live gumball drag: its remaining moves and its release are swallowed.
@@ -701,7 +702,7 @@ pub struct WorldInteractionAuthority {
 
 impl Default for WorldInteractionAuthority {
     fn default() -> Self {
-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, tool_press: None, tool_hover: None, tool_passed: None, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_stroke_limited: false, terrain_position_press: None, terrain_measure: TerrainMeasureState::default(), terrain_measure_press: None, terrain_button_press: false, terrain_load_request: None, engagement_press: false, tool_press: None, tool_hover: None, tool_passed: None, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, released_component: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
     }
 }
 //#endregion 🧵️WorldInteractionTransaction

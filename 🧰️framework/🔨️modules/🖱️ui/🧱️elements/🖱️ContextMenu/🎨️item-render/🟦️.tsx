@@ -5,14 +5,14 @@ import { type ControlIcon, Icon, type IconSource } from "../../🔣️Icons/🟦
 import * as React from "react";
 import { createPortal } from "react-dom";
 
-export const contextMenuShortcutClassName = "ms-auto text-xs text-muted-foreground ps-tiny";
+export const contextMenuShortcutClassName = "ms-auto min-w-0 text-xs text-muted-foreground ps-tiny";
 export const contextMenuOrdinalClassName = "w-small shrink-0 text-center text-xs text-muted-foreground tabular-nums";
 
 /** 🪟️ Context-menu row — same density as {@link floatingMenuItemClass}; `checked` paints the active/preview highlight (no tick/checkmark), kept through hover like {@link CanvasPickMenu}. */
 export function contextMenuItemClassName(item: Pick<ContextMenuItem, "checked" | "destructive">, ...extra: Array<string | false | null | undefined>): string {
   return cn(
     floatingMenuItemClass,
-    "min-h-(--chip-row-height)! pointer-events-auto whitespace-nowrap data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+    "min-h-[max(24px,var(--chip-row-height))]! pointer-coarse:min-h-[max(44px,var(--chip-row-height))]! pointer-events-auto whitespace-normal [overflow-wrap:anywhere] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
     item.destructive && "text-destructive-foreground focus:bg-destructive/10 hover:bg-destructive/10",
     ...extra,
     item.checked && "bg-active-base text-emphasized hover:bg-active-base/90 hover:text-emphasized",

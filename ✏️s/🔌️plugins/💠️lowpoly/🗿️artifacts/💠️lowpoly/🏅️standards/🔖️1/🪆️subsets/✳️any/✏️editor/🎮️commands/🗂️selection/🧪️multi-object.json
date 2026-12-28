@@ -1,0 +1,9 @@
+{
+  "objects": [
+    { "id": "a", "vertices": 3, "edges": [[0, 1], [1, 2]], "selected": [0], "grown": [0, 1] },
+    { "id": "b", "vertices": 4, "edges": [[0, 1], [1, 2], [2, 3]], "selected": [2], "grown": [1, 2, 3] }
+  ],
+  "active": "b",
+  "granularity": "vertex",
+  "keys": ["lowpoly-document.a.vertex.0", "lowpoly-document.b.vertex.2"]
+}

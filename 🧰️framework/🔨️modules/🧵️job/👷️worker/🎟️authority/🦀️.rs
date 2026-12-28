@@ -113,7 +113,7 @@ struct NativeWorkerAuthorityState<J> {
     issued_retained:RetainedCloneGrant,
     retained_receipt_pending:bool,
     retained_step_progress:RetainedCloneProgress,
-    retained_progress:RetainedCloneProgress,
+    retained_progress:RetainedCloneTotal,
     payload:OriginalWorkerPayload,
     outcome: JobOutcomeDescriptorSlot,
     callback_verdict: Option<semio_framework_trace::CallbackVerdict>,
@@ -165,7 +165,7 @@ impl<J> OriginalWorkerJobAuthority<J>{
  /// 🔁️ Offers a refused turn's outcome again under the receiving turn's grant, charging nothing.
  pub fn reissue_refused_turn(&mut self,grant:RetainedCloneGrant){self.original.issued_retained=grant;self.original.retained_step_progress=Default::default();self.original.retained_receipt_pending=true;}
  pub fn retained_step_progress(&self)->RetainedCloneProgress{self.original.retained_step_progress()}
- pub fn retained_progress(&self)->RetainedCloneProgress{self.original.retained_progress()}
+ pub fn retained_progress(&self)->RetainedCloneTotal{self.original.retained_progress()}
  pub fn retained_failure(&self)->Option<&OriginalTurnFailure>{self.original.retained_failure()}
  pub fn original_initialization_failure(&self)->Option<&OriginalTurnFailure>{self.original.original_initialization_failure()}
  pub fn retain_initialization_failure(&mut self,error:ValueError)->ValueError{self.original.retain_initialization_failure(error)}
@@ -231,7 +231,7 @@ impl<J> NativeWorkerAuthorityState<J>{
  pub fn retained_step_receipt(&self)->Option<(&RetainedCloneGrant,&RetainedCloneProgress)>{self.retained_receipt_pending.then_some((&self.issued_retained,&self.retained_step_progress))}
  pub fn take_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{if !self.retained_receipt_pending{return None}self.retained_receipt_pending=false;Some((self.issued_retained,self.retained_step_progress))}
  pub fn retained_step_progress(&self)->RetainedCloneProgress{self.retained_step_progress}
- pub fn retained_progress(&self)->RetainedCloneProgress{self.retained_progress}
+ pub fn retained_progress(&self)->RetainedCloneTotal{self.retained_progress}
  pub fn retained_failure(&self)->Option<&OriginalTurnFailure>{(!self.retained_receipt_pending).then(||self.step_fault.as_ref()).flatten()}
  pub fn original_initialization_failure(&self)->Option<&OriginalTurnFailure>{self.step_fault.as_ref()}
  pub fn retain_initialization_failure(&mut self,error:ValueError)->ValueError{let kind=error.kind;let progress=error.retained_progress();assert!(self.step_fault.is_none());*self.step_fault=Some(error.into());ValueError::literal(kind,"native preparation retains its original failed initializer").with_retained_progress(progress)}
@@ -273,7 +273,7 @@ impl<J:InteractiveJob> NativeWorkerAuthorityState<J>{
  pub fn register_close_wake(&self,waker:&Waker)->bool{self.job.original().is_some_and(|job|job.register_close_wake(waker))}
  pub fn retirement_demands(&self,maximum_copy_bytes:usize)->Result<RetirementDemand,ValueError>{worker_job_authority_close_demands(self,maximum_copy_bytes)}
  pub fn step_on_original_caller(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  let original=self.params.as_ref().expect("admitted authority retains original parameters");if original.operation!=cx.operation()||original.generation!=cx.generation()||!original.cancel.is_same_node(cx.original_cancel_token())||!std::ptr::fn_addr_eq(original.now_us,cx.clock_source()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its admitted business identity, cancellation and issuer clock").into())}let config=original.config;if self.retained_receipt_pending{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback receipt still belongs to its prior recipient").into())}self.issued_retained=cx.retained_grant();let before=cx.retained_progress();let held=cx.reserved_return_progress();let result=self.drive_original_caller(cx,config.site,config.stage);let after=cx.retained_progress();let progress=original_worker_current_progress(before,after,held,cx.reserved_return_progress())?;self.retained_step_progress=progress;let cumulative=self.retained_progress.checked_add(progress);self.step_sequence=self.step_sequence.saturating_add(1);self.last_step_end_us=cx.latest_us();self.clock=cx.clock_stride();let terminal=match result{Ok(terminal)=>terminal,Err(failure)=>{match cumulative{Ok(total)=>self.retained_progress=total,Err(error)=>{assert!(self.step_fault.is_none());*self.step_fault=Some(error.with_retained_progress(progress).into());}}self.retained_receipt_pending=false;return Err(failure)}};self.retained_progress=match cumulative{Ok(total)=>total,Err(error)=>{self.retained_receipt_pending=false;return Err(error.with_retained_progress(progress).into())}};self.retained_receipt_pending=true;Ok(terminal)
+  let original=self.params.as_ref().expect("admitted authority retains original parameters");if original.operation!=cx.operation()||original.generation!=cx.generation()||!original.cancel.is_same_node(cx.original_cancel_token())||!std::ptr::fn_addr_eq(original.now_us,cx.clock_source()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its admitted business identity, cancellation and issuer clock").into())}let config=original.config;if self.retained_receipt_pending{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback receipt still belongs to its prior recipient").into())}self.issued_retained=cx.retained_grant();let before=cx.retained_progress();let held=cx.reserved_return_progress();let result=self.drive_original_caller(cx,config.site,config.stage);let after=cx.retained_progress();let progress=original_worker_current_progress(before,after,held,cx.reserved_return_progress())?;self.retained_step_progress=progress;self.retained_progress=self.retained_progress.add(progress);self.step_sequence=self.step_sequence.saturating_add(1);self.last_step_end_us=cx.latest_us();self.clock=cx.clock_stride();let terminal=match result{Ok(terminal)=>terminal,Err(failure)=>{self.retained_receipt_pending=false;return Err(failure)}};self.retained_receipt_pending=true;Ok(terminal)
  }
  fn publish_original_fault(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if semio_framework_trace::runtime_diagnostics_enabled(){eprintln!("[TRACE] worker job fault cause: {:?}",self.step_fault.as_ref());}
@@ -418,7 +418,7 @@ impl<J> NativeWorkerAuthorityState<J>{
             std::ptr::addr_of_mut!((*target).issued_retained).write(RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0});
             std::ptr::addr_of_mut!((*target).retained_receipt_pending).write(false);
             std::ptr::addr_of_mut!((*target).retained_step_progress).write(RetainedCloneProgress::default());
-            std::ptr::addr_of_mut!((*target).retained_progress).write(RetainedCloneProgress::default());
+            std::ptr::addr_of_mut!((*target).retained_progress).write(RetainedCloneTotal::default());
             OriginalWorkerPayload::initialize_reserved_at(std::ptr::addr_of_mut!((*target).payload),reservation);
             JobOutcomeDescriptorSlot::initialize_empty(std::ptr::addr_of_mut!((*target).outcome));
             std::ptr::addr_of_mut!((*target).callback_verdict).write(None);

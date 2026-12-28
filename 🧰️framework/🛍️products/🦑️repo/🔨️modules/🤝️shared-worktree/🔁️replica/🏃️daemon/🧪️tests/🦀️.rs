@@ -584,12 +584,18 @@ fn a_publish_pass_longer_than_the_freshness_bound_keeps_the_live_cut_fresh_betwe
     assert_eq!(record, serde_json::json!({"version": 1, "origin": "w", "wallMs": 400_000, "cursors": {"g1-m01": {"segment": 3, "bytes": 120}}}));
     let settings = Settings { worktree: worktree.clone(), store, origin: "w".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64), kill: None };
     let mut replica = Replica::open(settings).unwrap();
-    let beats = std::rc::Rc::new(std::cell::Cell::new(0usize));
-    { let beats = beats.clone(); replica.marker = Some(Box::new(move |step| if step == "publish-file" { beats.set(beats.get() + 1); })); }
+    use std::rc::Rc;
+    let cut = Rc::new(std::cell::RefCell::new(cut));
+    let now = Rc::new(std::cell::Cell::new(400_000u64));
+    let clock = { let now = now.clone(); Rc::new(move || { let value = now.get() + 40_000; now.set(value); value }) };
+    replica.marker = Some(super::live_cut_progress(Arc::new(super::Phase::new()), cut, worktree.clone(), "w".into(), clock));
     let paths: Vec<String> = (0..3).map(|index| format!("beat-{index}.txt")).collect();
     for path in &paths { fs::write(worktree.join(path), path).unwrap(); }
     replica.publish_paths(&paths).unwrap();
-    assert_eq!(beats.get(), paths.len());
+    assert_eq!(now.get(), 520_000);
+    let record: Value = serde_json::from_str(&fs::read_to_string(worktree.join(".cache").join("f").join("replica-cut.json")).unwrap()).unwrap();
+    assert_eq!(record["wallMs"], 520_000);
+    assert_eq!(record["cursors"], serde_json::json!({"g1-m01": {"segment": 3, "bytes": 120}}));
 }
 
 #[test]

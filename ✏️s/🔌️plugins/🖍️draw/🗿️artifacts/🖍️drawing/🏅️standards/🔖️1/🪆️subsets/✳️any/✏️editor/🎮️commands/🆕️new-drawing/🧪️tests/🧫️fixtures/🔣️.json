@@ -1,0 +1,21 @@
+{
+  "mutationId": "new-drawing:seed:1:2:3",
+  "requests": [
+    { "name": "no preset asks for the dialog", "args": { "preset": "", "width": 0, "height": 0, "name": "" }, "outcome": { "dialog": "newDrawing" } },
+    { "name": "a size preset", "args": { "preset": "a4", "width": 0, "height": 0, "name": "Poster" }, "outcome": { "name": "Poster", "width": 595, "height": 842 } },
+    { "name": "a preset ignores the typed size", "args": { "preset": "fullHd", "width": 5, "height": 5, "name": "" }, "outcome": { "name": "1920 × 1080", "width": 1920, "height": 1080 } },
+    { "name": "an own size", "args": { "preset": "custom", "width": 300, "height": 200.5, "name": "  Karte " }, "outcome": { "name": "Karte", "width": 300, "height": 200.5 } },
+    { "name": "an edge below one", "args": { "preset": "custom", "width": 0, "height": 200, "name": "" }, "outcome": { "fault": "drawing.new.size-invalid" } },
+    { "name": "an edge beyond a million", "args": { "preset": "custom", "width": 1000001, "height": 200, "name": "" }, "outcome": { "fault": "drawing.new.size-invalid" } },
+    { "name": "an unknown preset", "args": { "preset": "a0", "width": 10, "height": 10, "name": "" }, "outcome": { "fault": "drawing.new.size-invalid" } },
+    { "name": "a name with a line break", "args": { "preset": "a4", "width": 0, "height": 0, "name": "a\nb" }, "outcome": { "fault": "drawing.new.name-invalid" } }
+  ],
+  "answers": [
+    { "name": "created", "ok": true, "value": [{ "mutationId": "m", "artifactId": "artifact-1", "revision": "r", "duplicate": false }], "code": "", "outcome": { "open": "artifact-1" } },
+    { "name": "no data folder", "ok": true, "value": [{ "mutationId": "m", "code": "unavailable", "reason": "no-data-folder" }], "code": "", "outcome": { "fault": "drawing.new.no-data-folder" } },
+    { "name": "cancelled by the person", "ok": true, "value": [{ "mutationId": "m", "code": "cancelled" }], "code": "", "outcome": { "fault": "drawing.new.cancelled" } },
+    { "name": "the program cannot keep it", "ok": true, "value": [{ "mutationId": "m", "code": "unavailable", "reason": "program" }], "code": "", "outcome": { "fault": "drawing.new.failed" } },
+    { "name": "this host creates no artifacts", "ok": false, "value": null, "code": "unavailable", "outcome": { "fault": "drawing.new.not-available" } },
+    { "name": "the program may not write artifacts", "ok": false, "value": null, "code": "capability", "outcome": { "fault": "drawing.new.not-available" } }
+  ]
+}

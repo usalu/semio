@@ -174,3 +174,66 @@ The frozen patch is `🗑️generated/rc10-member-open-demand.patch` at SHA-256 
 | `🔌️plugin/🗃️document/🔁️store-replacement-admission-and-member-drive/🦀️.rs` | `eee0a9ae2681a83578c99897191836a4512a3e2dc1f9d5d21e939d970985fb74` |
 
 `opening_replacement_quotes_whole_input_before_publishing_member` exercises normal native composed replacement. It checks the quoted whole input, zero released bytes with a one-byte short loan, and the exact released extent when funded. Ajv validated the existing neutral physical extent fixture and the independent SQLite oracle reproduced the one-page boundary (4,097/4,098 bytes) and a synthetic 611-page boundary (2,503,877/2,503,878 bytes) in `20261227T033103862Z-98803-3jprv5`. The Rust regression and packed browser recovery still need execution. The parent release run submitted the frozen native patch in `20261227T033057058Z-98556-we8hui`; this diagnosis launched no Cargo or browser.
+
+#### Focused host-native regression
+
+The checked-in Rust companion `semio-plugin-tests-08` is a root workspace member and has a lockfile entry. Its library mounts `plugin_builder_contract_tests_1`, which includes Part 1 X and the replacement regression at module scope. From the live repository root after host capacity is available, the declared single-job ingress selects exactly that test:
+
+```sh
+repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -j 1 \
+  --locked --offline --manifest-path Cargo.toml -p semio-plugin-tests-08 --lib \
+  plugin_builder_contract_tests_1::opening_replacement_quotes_whole_input_before_publishing_member \
+  -- --exact --nocapture --test-threads=1
+```
+
+The native storage image has a prototype allocation, but no matching executable, unit-run record, or target receipt was verified. The prototype/release provenance and bounded unit histories had zero references to `semio-plugin-tests-08` (`20261227T034418628Z-49396-f7u21g`, `20261227T034430273Z-51039-7um9ea`). The private RC11 source cut has the production patch without the live test source (`20261227T034442157Z-52641-36fscf`). The running Wasm release therefore supplies no native test executable. The read-only capacity sample reported −591 MiB admission headroom across 11 grants and two queued requests. The focused run was left unstarted.
+
+#### RC11 Cargo parent booking and final compiler admission
+
+The first child of process 98556, `20261227T033057058Z-98556-we8hui`, cached its dependency work and ended with Cargo status 101 after the final primary `semio_hub_cad_component` wrapper waited 120 seconds for broker admission. The diagnostic was the plain `[admission-tempfail]`, without an owned-growth acknowledgement or an RC11 final-unit RSS measurement. The manifest, unit type, and profile are confirmed in the failed subprocess command. It was `wasm32-wasip2`, `cdylib`, release, `-C lto=off`, and 16 codegen units. The same process's retry `20261227T042833132Z-98556-q28q1p` queued at a whole-parent forecast of 8,538 MiB. The native waiter had 2,686 MiB fixed, one 5,852 MiB unit, a separate 2,112 MiB reduced-start floor, and one preferred job. Its grant `c3ce13ff879930212b1144618e8ae876` was subsequently admitted at 2,213 MiB, with a 2,048 MiB per-job envelope. The retry reached the final unit again and issued the same compiler queue tempfail and a unit-cache retry. No dependency rebuild or successful final compile can be inferred from that event.
+
+The 5,852 MiB value is exactly the promoted launcher's retained flat `cargo-peak-hints/semio-hub-cad-component.json` high-water record (`20261227T043733817Z-96203-huz4yq`, `20261227T043758698Z-97103-0ci4bg`). It is a forecast, grounded in older recorded units. Read-only inspection of `.cache/b/r/m/build-telemetry/units-darwin-arm64.jsonl` found three completed samples of the exact profile-and-target key at 5,088.625, 4,970.531 and 4,838.766 MiB RSS, respectively (`20261227T043632221Z-94041-mdegwi`). The oldest measurement with the authored 15% factor rounds to 5,852. The current three comparable measurements give a 5,076.816 MiB R-7 p95 and a predicted 5,839 MiB. The latest one is the RC10 final artifact publication on lane `pb5dd9`, cache key `78d92b2ad68df2883e3e45a17d2cee904cf49d324d6ea5718596e18b6c4378a1`. The previously reported 3,798 MiB growth referred to additional grant, while the independent final-unit RSS was 4,838.766 MiB. The annotated 8,500 MiB legacy thin-LTO carving entry is a separate policy input and does not explain this 8,538 MiB Cargo request.
+
+The compiler broker keys observations by package, crate, target, profile, LTO, codegen unit count, and artifact type. It predicts this final from comparable local unit observations with 15% headroom. It asks for supplemental capacity above its allowance, then separately requires physical room because the exact primary linked Wasm component is strict. The physical calculation subtracts 15% of total host memory and the unrealized charge of other running units. The strict route cannot enter on the ordinary timed-out fallback. Warden guard/danger or excess swap can also hold it. At 16,384 MiB physical, the current 5,839 MiB prediction requires roughly 8,296 MiB reported available if there are no other unrealized compiler charges. Samples during this audit reported 6,556 and 6,184 MiB available. Increasing a parent reservation alone would not satisfy the physical check.
+
+The supported continuation is the current guarded warm lane when physical room recovers or an admitted worker with sufficient physical headroom and the same verified source/input. Current repository source has already separated the compiling startup estimate from whole-run or package peak hints. It still preserves the strict per-unit check. The earlier admitted single-threaded linker result `20261226T144022238Z-89764-c7jbsm` offers one final-target-only diagnostic option (`-C link-arg=--threads=1`), but RC11 already uses LTO off and symbol stripping. That linker argument has no separate broker history key and cannot establish a lower RC11 reservation from the evidence on hand. No cache record, environment policy, or running job was changed during this audit.
+
+### Static-site held update notice
+
+The shared boot installer already imported `installHeldUpdateNoticeV1`, but the update module was missing from live source and the checked local frozen sources. The packer already emits `/semio-update-worker.js` and appends its release digest. The worker installs routes, claims clients only on activation and leaves waiting updates under the browser lifecycle. Those authored files and the private CAD release were kept as found.
+
+The restored module registers the declared root ES module worker and recognizes an already waiting worker or a later `updatefound`/`statechange`. The notice appears only when the site's own update is waiting behind an incumbent. The browser remains responsible for activation. The prompt tells users to save their work and reopen the site after closing its tabs. It offers English, German, or both for unsupported language preferences, with language-tagged text, a polite accessible live region and a keyboard-operable dismissal that restores prior focus. An unavailable or refused registration leaves startup usable. The module sends no activation message and does not reload or navigate.
+
+The focused notice and adjacent boot suites passed 25 tests in `20261227T055610296Z-6709-d458ho`. Ajv validated the neutral lifecycle cases, JSDOM supplied DOM and event behavior, and DOM Testing Library independently resolved status and button roles. The real live boot installer bundled successfully in memory with its root worker registration present (`20261227T055515046Z-4221-zkc8gh`). The exact browser package run is separate.
+
+| Relative to static-site boot | SHA-256 | Scope |
+| --- | --- | --- |
+| `🛡️update/🟦️.ts` | `8f6cc63bd816bed3a089dda4dd72d94f4a49d065b283bb54e5b26adb1f3f82da` | Restored update notice |
+| `🛡️update/🔣️.json` | `32a57906a8a7c29e7efa879cd8d233662f0546d1f9078e1e134ddc5f841c2e00` | Worker registration and translated text |
+| `🛡️update/🧪️tests/🟦️.test.ts` | `ed848e406eac47c3ff01f5d232fef42384d0e252a1db17f15da237eb44f6c75d` | Lifecycle and accessible focus regression |
+| `🛡️update/🧪️tests/🔣️.json` | `54390b3e93c499c19387011abc89b29c9a922dc42235f93b8ceb34712d093388` | Language-neutral lifecycle cases |
+| `🚪️install/🟦️.ts` | `9093753ae5dfd7a1e61e6875b3df774b40ae1cd7c74619f82a229d4720e1c0a1` | Unchanged peer boot installer |
+
+### Shared plugin worker capability contract
+
+The live plugin module store worker imported `PLUGIN_WORKER_CAPABILITY_V1` from a missing sibling module. The handler was the sole live reference, and the checked frozen sources had no authored capability file. The restored JSON schema defines the exact versioned request `semio.plugin-module-store.capability.v1` and the existing boolean `true` reply. The TypeScript module exports the schema's literal. The worker's existing handler sends the reply only through the first supplied message port. The worker source, RC12 snapshot, and Pages checkout were kept as found.
+
+The language-neutral cases exercise the actual bundled worker message handler. Ajv independently validates the probe and acknowledgement. The contract test checks an exact probe, missing ports, a different version, a similar activation message, a wrapped token, and a wrong type. A second supplied port receives no reply, and the capability path neither claims clients nor requests activation. The full capability, pack, boot, publication, installation and CAD Pages suites passed 81 tests and 634 assertions with exit 0 in `20261227T060245769Z-21926-bx73zo`, using the ticket-generated output root. That run preserves the real nested CAD release path. Its fixture now uses a shorter scratch directory prefix so its staging and backup paths stay within the existing 256-unit limit.
+
+| Relative to plugin Hub source | SHA-256 |
+| --- | --- |
+| `👷️capability/🟦️.ts` | `9b3ed26355249105cb7b5629b7639a95bc7b7aa1f66669c07036c5c87b681a2b` |
+| `👷️capability/🔣️.json` | `6ed6270fd60617a6f1f48159cf63448270bce07ce307eabd62601e16931d6178` |
+| `👷️capability/🧪️tests/🟦️.test.ts` | `fe99958565ec118dcf79cdfd2ae42e9d8e4a42d57565be05d716b5635b1f9fe1` |
+| `👷️capability/🧪️tests/🔣️.json` | `fd1d88d0e315d1e5a87bd6c31fdd520f32a868d9ef7ab3687061303e51ca0e73` |
+| `👷️service-worker/🟦️.ts` (unchanged) | `100c223059b4d35b6f2406704fc94cbcb27c95aa7894696bd59010b6d8418368` |
+
+The `🌐️static-site/📦️pack/🧪️tests/🟦️.ts` scratch fixture change is `37f021b5472221bc2d1467aae9b34cf61428352ab1615dad72da5b20d6a1018c`.
+
+### Exact RC13 held update in two controlled tabs
+
+Run `20261227T075750573Z-35227-etf6xr` swapped the actual RC12 and RC13 worker scripts in one local origin. Both existing tabs held controllers before the update. The first tab had the CAD drawing loaded. Chromium showed the waiting notice with the new worker in `installed`, and Dismiss removed the notice while the worker was still waiting. Both document time origins stayed unchanged, the CAD drawing remained visible, and neither tab emitted a page error. No simulated filesystem or worker content was used.
+
+### Final publication and worker suites
+
+The full focused release suite passed in `20261227T080229392Z-46752-yldknt`: 82 tests and 641 assertions across nine files. The distinct gzip deflate regression proves compressed-only marker bytes are accepted after integrity and decoded-content validation while gzip filename metadata and modified part files are refused. Python independently decoded the same neutral fixture in `20261227T075904370Z-38556-yekspy`.

@@ -1,0 +1,1132 @@
+{
+ "documents": {
+  "hierarchy": {
+   "asset": {
+    "version": "2.0"
+   },
+   "scene": 0,
+   "scenes": [
+    {
+     "nodes": [
+      0,
+      3
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "name": "root",
+     "translation": [
+      1,
+      2,
+      3
+     ],
+     "rotation": [
+      0,
+      0.7071067811865476,
+      0,
+      0.7071067811865476
+     ],
+     "scale": [
+      2,
+      2,
+      2
+     ],
+     "children": [
+      1
+     ]
+    },
+    {
+     "name": "a",
+     "translation": [
+      1,
+      0,
+      0
+     ],
+     "children": [
+      2
+     ]
+    },
+    {
+     "name": "b",
+     "translation": [
+      0,
+      0,
+      1
+     ],
+     "rotation": [
+      0,
+      0,
+      0.3826834323650898,
+      0.9238795325112867
+     ]
+    },
+    {
+     "name": "c",
+     "translation": [
+      0,
+      5,
+      0
+     ],
+     "rotation": [
+      0.3826834323650898,
+      0,
+      0,
+      0.9238795325112867
+     ]
+    }
+   ]
+  },
+  "extended": {
+   "asset": {
+    "version": "2.0"
+   },
+   "scene": 0,
+   "scenes": [
+    {
+     "nodes": [
+      0,
+      1,
+      2
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "name": "first",
+     "mesh": 0,
+     "extensions": {
+      "KHR_lights_punctual": {
+       "light": 0
+      }
+     }
+    },
+    {
+     "name": "second",
+     "mesh": 1,
+     "extensions": {
+      "KHR_lights_punctual": {
+       "light": 1
+      }
+     }
+    },
+    {
+     "name": "third",
+     "mesh": 1
+    }
+   ],
+   "meshes": [
+    {
+     "primitives": [
+      {
+       "attributes": {
+        "POSITION": 0
+       },
+       "material": 0,
+       "extensions": {
+        "KHR_materials_variants": {
+         "mappings": [
+          {
+           "material": 1,
+           "variants": [
+            0
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "primitives": [
+      {
+       "attributes": {
+        "POSITION": 0
+       },
+       "material": 2,
+       "extensions": {
+        "KHR_materials_variants": {
+         "mappings": [
+          {
+           "material": 3,
+           "variants": [
+            0
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "materials": [
+    {
+     "name": "red"
+    },
+    {
+     "name": "green"
+    },
+    {
+     "name": "blue"
+    },
+    {
+     "name": "gold"
+    }
+   ],
+   "accessors": [
+    {
+     "bufferView": 0,
+     "componentType": 5126,
+     "count": 3,
+     "type": "VEC3",
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "bufferViews": [
+    {
+     "buffer": 0,
+     "byteLength": 36
+    }
+   ],
+   "buffers": [
+    {
+     "byteLength": 36,
+     "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+    }
+   ],
+   "extensionsUsed": [
+    "KHR_materials_variants",
+    "KHR_lights_punctual"
+   ],
+   "extensions": {
+    "KHR_materials_variants": {
+     "variants": [
+      {
+       "name": "night"
+      }
+     ]
+    },
+    "KHR_lights_punctual": {
+     "lights": [
+      {
+       "type": "point",
+       "name": "one"
+      },
+      {
+       "type": "spot",
+       "name": "two",
+       "spot": {}
+      }
+     ]
+    }
+   }
+  }
+ },
+ "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+ "hierarchy": [
+  {
+   "name": "reparent b under c",
+   "operation": "reparent",
+   "nodes": [
+    "b"
+   ],
+   "parent": "c",
+   "expected": {
+    "root": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "a": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "c": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     5,
+     0,
+     1
+    ],
+    "b": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     3,
+     -1.414213562,
+     2.828427125,
+     1
+    ]
+   }
+  },
+  {
+   "name": "reparent c under a",
+   "operation": "reparent",
+   "nodes": [
+    "c"
+   ],
+   "parent": "a",
+   "expected": {
+    "root": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "a": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "b": [
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1
+    ],
+    "c": [
+     0,
+     0,
+     0.5,
+     0,
+     -0.353553391,
+     0.353553391,
+     0,
+     0,
+     -0.353553391,
+     -0.353553391,
+     0,
+     0,
+     0.5,
+     1.5,
+     -0.5,
+     1
+    ]
+   }
+  },
+  {
+   "name": "reparent a under the scene",
+   "operation": "reparent",
+   "nodes": [
+    "a"
+   ],
+   "parent": null,
+   "expected": {
+    "root": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "c": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     5,
+     0,
+     1
+    ],
+    "a": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     1,
+     1
+    ],
+    "b": [
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "name": "group b and c",
+   "operation": "group",
+   "nodes": [
+    "b",
+    "c"
+   ],
+   "expected": {
+    "root": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "a": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "Group": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "b": [
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1
+    ],
+    "c": [
+     0,
+     0,
+     0.5,
+     0,
+     -0.353553391,
+     0.353553391,
+     0,
+     0,
+     -0.353553391,
+     -0.353553391,
+     0,
+     0,
+     0.5,
+     1.5,
+     -0.5,
+     1
+    ]
+   }
+  },
+  {
+   "name": "ungroup a",
+   "operation": "ungroup",
+   "nodes": [
+    "a"
+   ],
+   "expected": {
+    "root": [
+     0,
+     0,
+     -2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     1,
+     2,
+     3,
+     1
+    ],
+    "b": [
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1
+    ],
+    "c": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0.707106781,
+     0.707106781,
+     0,
+     0,
+     -0.707106781,
+     0.707106781,
+     0,
+     0,
+     5,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "models": [
+  {
+   "name": "delete a chair",
+   "model": "furnished-room",
+   "operation": "delete",
+   "nodes": [
+    "chair-0"
+   ],
+   "expected": {
+    "nodes": 31,
+    "meshes": 24,
+    "materials": 6,
+    "images": 2,
+    "accessors": 96,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 0,
+    "triangles": 288,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete the furniture",
+   "model": "furnished-room",
+   "operation": "delete",
+   "nodes": [
+    "furniture"
+   ],
+   "expected": {
+    "nodes": 7,
+    "meshes": 5,
+    "materials": 2,
+    "images": 1,
+    "accessors": 20,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 0,
+    "triangles": 60,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete a skeleton arm",
+   "model": "figure-skin",
+   "operation": "delete",
+   "nodes": [
+    "arm-r"
+   ],
+   "expected": {
+    "nodes": 10,
+    "meshes": 1,
+    "materials": 1,
+    "images": 0,
+    "accessors": 18,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 1,
+    "channels": 6,
+    "lights": 0,
+    "triangles": 156,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete the skinned mesh",
+   "model": "figure-skin",
+   "operation": "delete",
+   "nodes": [
+    "figure"
+   ],
+   "expected": {
+    "nodes": 11,
+    "meshes": 0,
+    "materials": 0,
+    "images": 0,
+    "accessors": 18,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 2,
+    "channels": 9,
+    "lights": 0,
+    "triangles": 0,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete a light and a camera",
+   "model": "lights-cameras",
+   "operation": "delete",
+   "nodes": [
+    "Lamp",
+    "Top"
+   ],
+   "expected": {
+    "nodes": 6,
+    "meshes": 3,
+    "materials": 3,
+    "images": 0,
+    "accessors": 13,
+    "cameras": 1,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 2,
+    "triangles": 1304,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete a textured ball",
+   "model": "material-balls",
+   "operation": "delete",
+   "nodes": [
+    "ball-TextureTransform",
+    "ball-NormalMap",
+    "ball-Metal"
+   ],
+   "expected": {
+    "nodes": 5,
+    "meshes": 5,
+    "materials": 5,
+    "images": 3,
+    "accessors": 5,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 0,
+    "triangles": 6400,
+    "variants": []
+   }
+  },
+  {
+   "name": "delete remaps extension indices",
+   "model": "extended",
+   "operation": "delete",
+   "nodes": [
+    "first"
+   ],
+   "expected": {
+    "nodes": 2,
+    "meshes": 1,
+    "materials": 2,
+    "images": 0,
+    "accessors": 1,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 1,
+    "triangles": 2,
+    "variants": [
+     "gold"
+    ]
+   }
+  },
+  {
+   "name": "duplicate a chair",
+   "model": "furnished-room",
+   "operation": "duplicate",
+   "nodes": [
+    "chair-0"
+   ],
+   "expected": {
+    "nodes": 45,
+    "meshes": 30,
+    "materials": 6,
+    "images": 2,
+    "accessors": 120,
+    "cameras": 0,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 0,
+    "triangles": 432,
+    "variants": []
+   }
+  },
+  {
+   "name": "duplicate a light",
+   "model": "lights-cameras",
+   "operation": "duplicate",
+   "nodes": [
+    "Sun",
+    "gold-ball"
+   ],
+   "expected": {
+    "nodes": 10,
+    "meshes": 3,
+    "materials": 3,
+    "images": 0,
+    "accessors": 13,
+    "cameras": 2,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 3,
+    "triangles": 2584,
+    "variants": []
+   }
+  },
+  {
+   "name": "append material balls",
+   "model": "lights-cameras",
+   "operation": "append",
+   "source": "material-balls",
+   "expected": {
+    "nodes": 16,
+    "meshes": 11,
+    "materials": 11,
+    "images": 5,
+    "accessors": 18,
+    "cameras": 2,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 3,
+    "triangles": 11544,
+    "variants": []
+   }
+  },
+  {
+   "name": "append a skinned figure",
+   "model": "furnished-room",
+   "operation": "append",
+   "source": "figure-skin",
+   "expected": {
+    "nodes": 50,
+    "meshes": 31,
+    "materials": 7,
+    "images": 2,
+    "accessors": 145,
+    "cameras": 0,
+    "skins": 1,
+    "animations": 2,
+    "channels": 9,
+    "lights": 0,
+    "triangles": 516,
+    "variants": []
+   }
+  },
+  {
+   "name": "append lights and variants",
+   "model": "extended",
+   "operation": "append",
+   "source": "lights-cameras",
+   "expected": {
+    "nodes": 11,
+    "meshes": 5,
+    "materials": 7,
+    "images": 0,
+    "accessors": 14,
+    "cameras": 2,
+    "skins": 0,
+    "animations": 0,
+    "channels": 0,
+    "lights": 5,
+    "triangles": 1307,
+    "variants": [
+     "green",
+     "gold"
+    ]
+   }
+  }
+ ],
+ "shapes": [
+  {
+   "shape": "box",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "expected": {
+    "triangles": 12,
+    "area": 6,
+    "volume": 1,
+    "min": [
+     -0.5,
+     -0.5,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "shape": "box",
+   "size": [
+    2,
+    3,
+    4
+   ],
+   "expected": {
+    "triangles": 12,
+    "area": 52,
+    "volume": 24,
+    "min": [
+     -1,
+     -1.5,
+     -2
+    ],
+    "max": [
+     1,
+     1.5,
+     2
+    ]
+   }
+  },
+  {
+   "shape": "plane",
+   "width": 1,
+   "depth": 1,
+   "expected": {
+    "triangles": 2,
+    "area": 1,
+    "volume": 0,
+    "min": [
+     -0.5,
+     0,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0,
+     0.5
+    ]
+   }
+  },
+  {
+   "shape": "plane",
+   "width": 3,
+   "depth": 0.5,
+   "expected": {
+    "triangles": 2,
+    "area": 1.5,
+    "volume": 0,
+    "min": [
+     -1.5,
+     0,
+     -0.25
+    ],
+    "max": [
+     1.5,
+     0,
+     0.25
+    ]
+   }
+  },
+  {
+   "shape": "sphere",
+   "radius": 0.5,
+   "segments": 32,
+   "rings": 16,
+   "expected": {
+    "triangles": 960,
+    "area": 3.11642,
+    "volume": 0.51524,
+    "min": [
+     -0.5,
+     -0.5,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "shape": "sphere",
+   "radius": 2,
+   "segments": 8,
+   "rings": 5,
+   "expected": {
+    "triangles": 64,
+    "area": 45.37895,
+    "volume": 27.28892,
+    "min": [
+     -1.90211,
+     -2,
+     -1.90211
+    ],
+    "max": [
+     1.90211,
+     2,
+     1.90211
+    ]
+   }
+  },
+  {
+   "shape": "cylinder",
+   "radius": 0.5,
+   "height": 1,
+   "segments": 32,
+   "expected": {
+    "triangles": 128,
+    "area": 4.69727,
+    "volume": 0.78036,
+    "min": [
+     -0.5,
+     -0.5,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "shape": "cylinder",
+   "radius": 1.5,
+   "height": 4,
+   "segments": 7,
+   "expected": {
+    "triangles": 28,
+    "area": 48.76008,
+    "volume": 24.62769,
+    "min": [
+     -1.35145,
+     -2,
+     -1.46239
+    ],
+    "max": [
+     1.5,
+     2,
+     1.46239
+    ]
+   }
+  },
+  {
+   "shape": "cone",
+   "radius": 0.5,
+   "height": 1,
+   "segments": 32,
+   "expected": {
+    "triangles": 64,
+    "area": 2.53206,
+    "volume": 0.26012,
+    "min": [
+     -0.5,
+     -0.5,
+     -0.5
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "shape": "torus",
+   "radius": 0.5,
+   "tube": 0.2,
+   "segments": 48,
+   "sides": 16,
+   "expected": {
+    "triangles": 1536,
+    "area": 3.91553,
+    "volume": 0.38362,
+    "min": [
+     -0.7,
+     -0.2,
+     -0.7
+    ],
+    "max": [
+     0.7,
+     0.2,
+     0.7
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "rows": 36,
+  "utilityCounts": [1, 36],
+  "edgeInsetPx": 0,
+  "seamPx": 0,
+  "layouts": [
+    { "width": 1200, "height": 640, "mobile": false, "locale": "en" },
+    { "width": 640, "height": 360, "mobile": false, "locale": "de" },
+    { "width": 280, "height": 190, "mobile": false, "locale": "en" },
+    { "width": 375, "height": 540, "mobile": true, "locale": "de" },
+    { "width": 320, "height": 224, "mobile": true, "locale": "en" }
+  ]
+}

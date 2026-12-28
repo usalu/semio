@@ -78,7 +78,7 @@ fn layer_transform_controls_apply_neutral_vectors_and_restore_exact_history(){
     use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot;
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/📐️change-layer-transform/🧪️tests/🔣️.json")).unwrap();
     for kind in ["pixel","group"] {
-        let mut document=empty_raster_snapshot();document.layers.push(create_layer_of_kind(kind));let id=layer_node_id(&document.layers[0]).to_owned();
+        let mut document=empty_raster_snapshot();document.layers.push(create_layer_of_kind(kind).expect("a layer kind"));let id=layer_node_id(&document.layers[0]).to_owned();
         for row in fixture["controls"].as_array().unwrap(){
             let field=row["field"].as_str().unwrap();let operation=raster_patch_layer_operations(&document,&[id.clone()],field,&patch_value_json(field,&row["value"].to_string())).unwrap().remove(0);
             assert!(matches!(operation,RasterMutation::ChangeLayerTransform(_)));

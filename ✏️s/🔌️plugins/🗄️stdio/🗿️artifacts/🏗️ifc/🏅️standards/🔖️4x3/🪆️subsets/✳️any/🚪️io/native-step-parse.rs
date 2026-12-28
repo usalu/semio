@@ -1,7 +1,7 @@
 //! 🧱️ Funded list census and retained value frames construct actual IFC headers, complex rows and reference indexes.
 use super::{
-    IfcSnapshot, IfcValue, MAX_DEPTH, Port, TxtSnapshot, invalid,
-    lex::{Lexer, Token},
+    IfcSnapshot, IfcValue, MAX_DEPTH, Port, invalid,
+    lex::{Lexer, StepSource, Token},
     limit,
 };
 use semio_framework_value::{RetireOwned, ValueError};
@@ -34,29 +34,43 @@ pub(super) struct Receiving {
     ids: Vec<(u64, usize)>,
     refs: Vec<(u64, usize)>,
 }
-fn census(source: &TxtSnapshot, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(usize, usize), ValueError> {
-    let (mut lexer, mut lists, mut entities, mut references, mut tokens, mut previous) = (Lexer::default(), 0usize, 0usize, 0usize, 0usize, 0u8);
-    loop {
-        let t = lexer.token(source, port)?;
-        if t.kind == 0 {
-            break;
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, RetireOwned)]
+pub(super) struct CensusCounter {
+    pub entities: usize,
+    pub references: usize,
+    pub lists: usize,
+    pub tokens: usize,
+    previous: u8,
+}
+impl CensusCounter {
+    pub(super) fn observe(&mut self, token: Token, port: &mut Port<'_, '_, '_>) -> Result<bool, ValueError> {
+        let need = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<Self>(), maximum_depth: 2, ..Default::default() };
+        let grant = port.body.remaining_grant();
+        if grant.maximum_items < need.maximum_items || grant.maximum_copy_bytes < need.maximum_copy_bytes || grant.maximum_depth < need.maximum_depth { return Ok(false); }
+        let mut next = *self;
+        next.tokens = next.tokens.checked_add(1).filter(|n| *n <= 8_000_000).ok_or_else(|| limit("STEP source exceeds token admission"))?;
+        if token.kind == b'(' { next.lists = next.lists.checked_add(1).filter(|n| *n <= 2_000_000).ok_or_else(|| limit("STEP source exceeds list admission"))?; }
+        if token.kind == b'R' { next.references += 1; }
+        if token.kind == b'=' && next.previous == b'R' {
+            next.entities += 1;
+            if next.entities > 1_000_000 { return Err(limit("STEP source exceeds entity admission")); }
         }
-        tokens = tokens.checked_add(1).filter(|n| *n <= 8_000_000).ok_or_else(|| limit("STEP source exceeds token admission"))?;
-        if t.kind == b'(' {
-            lists = lists.checked_add(1).filter(|n| *n <= 2_000_000).ok_or_else(|| limit("STEP source exceeds list admission"))?;
-        }
-        if t.kind == b'R' {
-            references += 1;
-        }
-        if t.kind == b'=' && previous == b'R' {
-            entities += 1;
-            if entities > 1_000_000 {
-                return Err(limit("STEP source exceeds entity admission"));
-            }
-        }
-        previous = t.kind;
+        next.previous = token.kind;
+        port.effect(size_of::<Self>(), || *self = next)?;
+        Ok(true)
     }
-    port.vector(lists, &mut state.lists)?;
+}
+fn census(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(usize, usize), ValueError> {
+    let mut lexer = Lexer::default();
+    let mut counts = CensusCounter::default();
+    loop {
+        let token = lexer.token(source, port)?;
+        if token.kind == 0 { break; }
+        while !counts.observe(token, port)? {
+            port.body.admit_frontier(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: size_of::<CensusCounter>(), maximum_depth: 2, ..Default::default() })?;
+        }
+    }
+    port.vector(counts.lists, &mut state.lists)?;
     let mut lexer = Lexer::default();
     let mut stack = [0usize; MAX_DEPTH + 3];
     let mut depth = 0;
@@ -96,10 +110,10 @@ fn census(source: &TxtSnapshot, state: &mut Receiving, port: &mut Port<'_, '_, '
     if depth != 0 {
         return Err(invalid("unclosed STEP source list"));
     }
-    Ok((entities, references.checked_sub(entities).ok_or_else(|| invalid("STEP identity census differs from references"))?))
+    Ok((counts.entities, counts.references.checked_sub(counts.entities).ok_or_else(|| invalid("STEP identity census differs from references"))?))
 }
 struct Parser<'a, 'b, 'c, 'd, 'e, 'f> {
-    source: &'a TxtSnapshot,
+    source: &'a dyn StepSource,
     state: &'b mut Receiving,
     port: &'c mut Port<'d, 'e, 'f>,
     lexer: Lexer,
@@ -409,7 +423,7 @@ fn identities(state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(), 
     }
     Ok(())
 }
-pub(super) fn receive(source: &TxtSnapshot, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+pub(super) fn receive(source: &dyn StepSource, state: &mut Receiving, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
     let (entities, references) = census(source, state, port)?;
     port.vector(MAX_DEPTH + 1, &mut state.frames)?;
     port.vector(entities, &mut state.ids)?;

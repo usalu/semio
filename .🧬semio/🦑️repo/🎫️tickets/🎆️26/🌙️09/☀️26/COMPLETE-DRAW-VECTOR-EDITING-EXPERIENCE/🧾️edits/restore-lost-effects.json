@@ -1,0 +1,45 @@
+{
+ "plan": "restore-lost-effects",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "export-after-gestures",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    try {\n      const actor = core.directBrowserActorForSession(owned.target);\n",
+   "replace": "    try {\n      await runAfterGestureLanesV1(core.scope.rootRef, async () => {});\n      const actor = core.directBrowserActorForSession(owned.target);\n",
+   "note": "every caller of the export waits for the gesture still being drawn, the menu button among them"
+  },
+  {
+   "id": "spoken-history",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "  if (spokenHistory) announceV1(spokenHistory);\n",
+   "replace": "  if (spokenHistory && historyStepBlockV1(programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1), action.action === \"redo\" ? \"redo\" : \"undo\") === null) announceV1(spokenHistory);\n",
+   "note": "a screen reader is not told of an undo that has nothing to step"
+  },
+  {
+   "id": "history-import",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts",
+   "find": "import { guestWindowIdV1, windowProgramGoneV1, programHistoryKeyV1 } from \"../../🪟️spawned-program/🟦️.ts\";\n",
+   "replace": "import { guestWindowIdV1, windowProgramGoneV1, programHistoryKeyV1, programHistoryProjectionV1 } from \"../../🪟️spawned-program/🟦️.ts\";\nimport { EMPTY_SHELL_HISTORY_PROJECTION_V1, historyStepBlockV1 } from \"../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts\";\n",
+   "note": ""
+  },
+  {
+   "id": "save-after-gestures",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "      const { parent_document_id: documentId } = await handle.readAppDocumentIdentity(target.instanceId);\n      const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);\n",
+   "replace": "      await runAfterGestureLanesV1(core.scope.rootRef, async () => {});\n      const { parent_document_id: documentId } = await handle.readAppDocumentIdentity(target.instanceId);\n      const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);\n",
+   "note": "Save as document holds the last stroke too"
+  },
+  {
+   "id": "native-save-after-gestures",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "    if (owned === null) return notifyDocumentTransfer(\"no-document\", \"\", \"info\");\n    const { handle, target } = owned;\n    const saveBlock = (): DocumentTransferNoticeV1 | undefined => {\n",
+   "replace": "    if (owned === null) return notifyDocumentTransfer(\"no-document\", \"\", \"info\");\n    await runAfterGestureLanesV1(core.scope.rootRef, async () => {});\n    const { handle, target } = owned;\n    const saveBlock = (): DocumentTransferNoticeV1 | undefined => {\n",
+   "note": "the file save holds the last stroke too"
+  }
+ ],
+ "moves": []
+}

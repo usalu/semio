@@ -2,7 +2,7 @@
 
 use super::lifecycle::{default_name, lifecycle_labels, plan, RowPlan, SheetLifecycleLabels, ADD_COMMAND, MOVE_COMMAND, REMOVE_COMMAND, RENAME_COMMAND};
 use super::SHEETS_DOMAIN;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{snapshot::XlsxSnapshot, vocabulary::column_letter};
 use semio_plugin::app::{PanelTreeBuilder, TableWindowKit, TreeWindowKit, WindowKit};
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::{HasBase, HasChildren};
@@ -18,6 +18,35 @@ pub const SHEET_GRANULARITY: &str = "worksheet";
 const ADD_ROW_ID: &str = "xlsx-sheets-add";
 const ADD_ROW_BUTTON_ID: &str = "xlsx-sheets-add-button";
 
+/// ✏️ Names an editable grid by its workbook relationship.
+pub fn editor_grid_key(relationship_id: &str) -> String {
+    grid_key("xlsx-sheet-", relationship_id)
+}
+
+/// 👁️ Names a read-only grid by its workbook relationship.
+pub fn viewer_grid_key(relationship_id: &str) -> String {
+    grid_key("xlsx-viewer-sheet-", relationship_id)
+}
+
+/// 🔗 Labels a covered cell with the address of the merged cell's anchor.
+pub fn covered_cell_label(label: &str, (row, column): (u32, u32), locale: Locale) -> String {
+    let anchor = format!("{}{row}", column_letter(column));
+    match locale {
+        Locale::En => format!("{label} merged with {anchor}"),
+        Locale::De => format!("{label} verbunden mit {anchor}"),
+    }
+}
+
+fn grid_key(prefix: &str, relationship_id: &str) -> String {
+    let separator = semio_plugin::TREE_WINDOW_PATH_SEPARATOR;
+    if relationship_id.contains('%') || relationship_id.contains(separator) {
+        let escaped = relationship_id.replace('%', "%25").replace(separator, "%E2%90%9F");
+        format!("{prefix}{escaped}-grid")
+    } else {
+        format!("{prefix}{relationship_id}-grid")
+    }
+}
+
 pub fn navigator_definition() -> WindowKindDefinition {
     WindowKindDefinition { label: LocalizedLabel::native("Worksheets", "Arbeitsblätter"), icon_id: "list-tree".into(), ..TreeWindowKit::window_kind() }
 }
@@ -32,7 +61,12 @@ pub fn layout(details_kinds: &[&str]) -> semio_plugin::WindowLayout {
 }
 
 pub fn render_navigator(document: &XlsxSnapshot, windows: &TreeWindows<'_>, controller_id: &'static str, sheets_label: &str) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    render_sheets(document, windows, controller_id, sheets_label, None)
+    render_sheets(document, windows, controller_id, sheets_label, None, false)
+}
+
+/// 👁️ Renders only visible worksheet rows for the read-only viewer.
+pub fn render_viewer_navigator(document: &XlsxSnapshot, windows: &TreeWindows<'_>, controller_id: &'static str, sheets_label: &str) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    render_sheets(document, windows, controller_id, sheets_label, None, true)
 }
 
 /// ✏️ Editor worksheet navigator: every row also renames inline, moves up or down and removes, and a final row adds a worksheet. Each control pre-fills the arguments of the matching app command, so the command palette path stays the same command.
@@ -44,7 +78,7 @@ pub fn render_editor_navigator(
     locale: Locale,
     publication_revision: Option<semio_plugin::UiPublicationRevision>,
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    render_sheets(document, windows, controller_id, sheets_label, Some(Lifecycle { controller_id, labels: lifecycle_labels(locale), publication_revision }))
+    render_sheets(document, windows, controller_id, sheets_label, Some(Lifecycle { controller_id, labels: lifecycle_labels(locale), publication_revision }), false)
 }
 
 struct Lifecycle {
@@ -58,8 +92,8 @@ enum Entry<'a> {
     Add,
 }
 
-fn render_sheets(document: &XlsxSnapshot, windows: &TreeWindows<'_>, controller_id: &'static str, sheets_label: &str, lifecycle: Option<Lifecycle>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+fn render_sheets(document: &XlsxSnapshot, windows: &TreeWindows<'_>, controller_id: &'static str, sheets_label: &str, lifecycle: Option<Lifecycle>, visible_only: bool) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let worksheets = if visible_only { super::viewer_worksheets(document)? } else { semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))? };
     let plans = plan(&worksheets);
     let entries: Vec<Entry<'_>> = plans.iter().map(Entry::Sheet).chain(lifecycle.as_ref().map(|_| Entry::Add)).collect();
     PanelTreeBuilder::new("xlsx-sheets")?

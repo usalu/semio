@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "name": "external",
+      "id": "rId1",
+      "type": "hyperlink",
+      "relations": [
+        {
+          "id": "rId1",
+          "type": "hyperlink",
+          "mode": "External",
+          "target": "https://example.com/a"
+        }
+      ],
+      "result": "ready"
+    },
+    {
+      "name": "dangling",
+      "id": "rId2",
+      "type": "hyperlink",
+      "relations": [
+        {
+          "id": "rId1",
+          "type": "hyperlink",
+          "mode": "External",
+          "target": "https://example.com"
+        }
+      ],
+      "result": "missing"
+    },
+    {
+      "name": "wrong-type",
+      "id": "rId1",
+      "type": "hyperlink",
+      "relations": [
+        {
+          "id": "rId1",
+          "type": "image",
+          "mode": "External",
+          "target": "https://example.com"
+        }
+      ],
+      "result": "invalid"
+    },
+    {
+      "name": "internal",
+      "id": "rId1",
+      "type": "hyperlink",
+      "relations": [
+        {
+          "id": "rId1",
+          "type": "hyperlink",
+          "mode": "Internal",
+          "target": "part.xml"
+        }
+      ],
+      "result": "invalid"
+    },
+    {
+      "name": "duplicate-id",
+      "id": "rId1",
+      "type": "hyperlink",
+      "relations": [
+        {
+          "id": "rId1",
+          "type": "hyperlink",
+          "mode": "External",
+          "target": "https://example.com"
+        },
+        {
+          "id": "rId1",
+          "type": "image",
+          "mode": "Internal",
+          "target": "x"
+        }
+      ],
+      "result": "ambiguous"
+    },
+    {
+      "name": "internal-worksheet",
+      "id": "rId4",
+      "type": "worksheet",
+      "expectedMode": "Internal",
+      "relations": [
+        {
+          "id": "rId4",
+          "type": "worksheet",
+          "mode": "Internal",
+          "target": "worksheets/sheet1.xml"
+        }
+      ],
+      "result": "ready"
+    }
+  ]
+}

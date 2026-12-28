@@ -1,0 +1,6 @@
+[
+  { "names": [], "fails": false },
+  { "names": ["semio-local-documents", "semio-blobs"], "fails": false },
+  { "names": ["semio-browser-documents", "semio-blobs"], "fails": false },
+  { "names": ["semio-local-documents", "semio-browser-documents"], "fails": true }
+]

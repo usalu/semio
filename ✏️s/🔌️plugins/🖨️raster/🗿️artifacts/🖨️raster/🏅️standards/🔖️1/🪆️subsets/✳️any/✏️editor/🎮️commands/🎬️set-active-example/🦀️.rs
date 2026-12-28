@@ -27,17 +27,21 @@ fn drain_owned_map<V>(map: &mut RasterOwnedMap<V>) {
 /// 🎞️ Media a committed example declares but its `.dsl.semio` carrier cannot carry — the same split
 /// `📸️remodel`'s `example_media_operations` uses for synthetic-orbit frame PNGs.
 pub fn example_media(example_id: &str) -> Vec<(String, semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot)> {
+    let decoded = |asset| semio_s_artifact_raster_raster_io::semio_image_snapshot_from_raster_asset(&asset).expect("curated image decodes");
+    if example_id == semio_s_artifact_raster_raster_examples::art_raster_sunset::ID {
+        return semio_s_artifact_raster_raster_examples::art_raster_sunset::image_assets().map(|(key, asset)| (key.to_owned(), decoded(asset))).collect();
+    }
     if example_id != semio_s_artifact_raster_raster_examples::art_raster_demo::ID && example_id != semio_s_artifact_raster_raster_examples::art_raster_emblem_study::ID {
         return Vec::new();
     }
-    vec![("semio-emblem".to_owned(), semio_s_artifact_raster_raster_io::semio_image_snapshot_from_raster_asset(&semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset()).expect("curated image decodes"))]
+    vec![("semio-emblem".to_owned(), decoded(semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset()))]
 }
 
 /// 🌱️ The registered example as a complete document, its declared media already planted in the asset pool.
 pub fn example_document(example_id: &str) -> Option<RasterSnapshot> {
     let mut document = match example_id {
         "" => semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document(),
-        id => raster_example_document(id)?,
+        id => raster_example_document(id)?.ok()?,
     };
     for (asset_id, image) in example_media(example_id) {
         let child = semio_s_artifact_raster_raster_model::image_content_child_handle(&asset_id, &image)
@@ -85,6 +89,9 @@ fn release_layer_forest(layers: Vec<RasterLayerNode>) {
 pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     for layer in &doc.snapshot.layers {semio_s_artifact_raster_raster_model::require_layer_edit(&doc.snapshot.layers,semio_s_artifact_raster_raster_model::layer_node_id(layer),true).map_err(Fault::from)?;}
     let Some(example) = example_document(&payload.example_id) else {
+        if raster_example_document(&payload.example_id).is_some() {
+            return Err(Fault::from("raster.example.unreadable"));
+        }
         return Ok(Emit::default());
     };
     if matches_example(doc.snapshot, &example) {

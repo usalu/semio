@@ -50,6 +50,16 @@ impl DocumentState {
         if window_id == "spawned" { None } else { self.session.as_ref() }
     }
 
+    /// 🎹 Routes shell input to the focused program. Retired guest addresses cannot select the host.
+    pub fn input_session(&self, focused: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
+        let Some(id) = focused else { return self.session.as_ref() };
+        let session = self.window_document_session(id, plugins)?;
+        if id.contains("::") && !session.view_state.window_instances.iter().any(|window| window.id == id) {
+            return None;
+        }
+        Some(session)
+    }
+
     /// 🪪️ Resolves an agent route only when exactly one live session claims the committed ID.
     pub fn agent_window_document_session(&self, window_id: &str, plugins: &PluginState, primary_owner: Option<&(String, u32, String)>) -> Option<&ActiveSession> {
         let primary = self.session.as_ref().filter(|session| primary_owner.is_some_and(|(plugin, instance, app)| plugin == &session.plugin_id && *instance == session.instance_id && app == &session.app.id));

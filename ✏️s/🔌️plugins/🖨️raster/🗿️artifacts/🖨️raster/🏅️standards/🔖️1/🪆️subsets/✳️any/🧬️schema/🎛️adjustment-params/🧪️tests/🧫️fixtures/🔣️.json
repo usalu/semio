@@ -156,6 +156,45 @@
       ],
       "expected": "7b7b7bff6c6c6cff898989ff8e8e8eff929292ff7a7a7aff818181ff898989ff",
       "defaults": "808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff"
+    },
+    {
+      "kind": "exposure",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "exposure",
+          "expected": 0,
+          "value": 100
+        }
+      ],
+      "expected": "000000ffffffffffafafafffffa437ff107bffff464749ff898a8cffffffffff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "vibrance",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "saturation",
+          "expected": 0,
+          "value": -100
+        }
+      ],
+      "expected": "000000ffffffffff808080ff838383ff515151ff343434ff656565fffafafaff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "lut",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "cube",
+          "expected": "",
+          "value": "LUT_3D_SIZE 2\n0 0 0\n0 0 1\n0 1 0\n0 1 1\n1 0 0\n1 0 1\n1 1 0\n1 1 1"
+        }
+      ],
+      "expected": "000000ffffffffff808080ff2878c8ffc85a0cff353433ff666564fffbfafaff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
     }
   ],
   "kindChange": {

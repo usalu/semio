@@ -123,8 +123,8 @@ pub fn unresolved_action_args(defs: &[ActionArgDef], effective: &DslValue) -> Ve
 /// `setActiveTool` (internal View actions wired to the utility bar/tool panel, never the panel).
 // 🚫️async: E1 transitive — the only consumer is `Iterator::filter` (external trait), which takes a
 // sync closure; pure comparison, no I/O (R9).
-fn action_is_panel_eligible(action: &ActionDefinition) -> bool {
-    action.kind != ActionKind::History && action.id != SET_ACTIVE_UTILITY_ACTION_ID && action.id != SET_ACTIVE_TOOL_ACTION_ID
+fn action_is_panel_eligible(action: &ActionDefinition, role: AppRole) -> bool {
+    !(role == AppRole::Viewer && action.kind == ActionKind::Mutation) && action.kind != ActionKind::History && action.id != SET_ACTIVE_UTILITY_ACTION_ID && action.id != SET_ACTIVE_TOOL_ACTION_ID
 }
 
 /// 🎯️ Whether a window kind has selection: it declares at least one interaction domain. A window
@@ -161,9 +161,9 @@ pub fn window_kind_actions<'a>(app: &'a AppDefinition, window: &'a WindowKindDef
 
 /// 📇️ Resolves the actions a window kind presents in its panel — [`window_kind_actions`]
 /// minus the framework-only rail actions (the six History verbs and the injected
-/// `setActiveUtility`/`setActiveTool`), preserving declaration order.
+/// `setActiveUtility`/`setActiveTool`) and viewer mutations, preserving declaration order.
 pub fn resolve_window_actions<'a>(app: &'a AppDefinition, window_kind: &'a WindowKindDefinition) -> Vec<&'a ActionDefinition> {
-    window_kind_actions(app, window_kind).into_iter().filter(|action| action_is_panel_eligible(action)).collect()
+    window_kind_actions(app, window_kind).into_iter().filter(|action| action_is_panel_eligible(action, app.role)).collect()
 }
 
 /// 🛠️ Resolves the tools the active mode presents, in declared order — references into

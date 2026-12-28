@@ -28,6 +28,7 @@ export function wgpuCompletedFrameworkRootsV1(profile: "prototype" | "release") 
     bootRoot: resolve(root, "../🚀️browser-boot/🤖️generated"),
     libraryRoot: resolve(root, "../🎬️renderer-boot/🤖️generated"),
     workerRoot: resolve(root, "../🎞️frame-worker/🤖️generated"),
+    pluginStoreWorkerRoot: resolve(root, "../👷️plugin-store-worker/🤖️generated"),
   };
 }
 export interface WgpuPreparedProjectionV1 { readonly workspace:string; readonly executionRoot:string; readonly sourceDigest:string; readonly fontsRoot:string; readonly rendererRoot:string; }

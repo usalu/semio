@@ -2,6 +2,7 @@
 //!
 //! 🧭️ Spill valve D3 of `PLAN-OS-KERNEL-CRATES.md` (sections 5.3, 7.5 and 13): the bodies are the composer's, over the six component borrows; `ArtifactStore` in `os-store-engine` keeps delegates with the old signatures.
 
+use semio_os_store_text_io::text_format::{parse_decoded_document_spr, ParsedDocumentText};
 use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_os_spr::ActorId;
 use semio_os_spr::ArtifactId;
@@ -1216,3 +1217,31 @@ fn blocked_here() -> ArtifactStoreOneItemAdvance {
 #[cfg(test)]
 #[path="🧪️tests/batch-cost.rs"]
 mod batch_cost_tests;
+
+
+/// 📥️ Decodes a foreign persisted history and prepares its events in their original order.
+pub async fn persisted_pair_events<P, Mutation>(pack: &[u8], history: semio_os_spr::HistoryLog) -> Result<Vec<semio_os_spr::MutationEnvelope>, VcsError>
+where
+    P: pack::snapshot::ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot + semio_os_spr::StoreState + Clone,
+    Mutation: semio_os_spr::StoreMutationFor<P> + Clone + semio_os_spr::ColdMutation<P>,
+{
+    let ParsedDocumentText { envelope: foreign, snapshot } = parse_decoded_document_spr::<P, Mutation>(pack, history, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+    retire_shared_projection::<P, Mutation>(snapshot);
+    let mut failure = None;
+    let mut events = Vec::new();
+    for edit in foreign.vcs.edits.iter() {
+        match semio_os_spr::mutation_envelopes_from_edit_since::<P, Mutation>(edit, 0, &ArtifactId(foreign.id.clone()), &SchemaId(foreign.schema.clone())) {
+            Ok(envelopes) => events.extend(envelopes),
+            Err(error) => {
+                failure = Some(VcsError::Serialize(error.to_string()));
+                break;
+            }
+        }
+    }
+    events.extend(foreign.transitions.iter().cloned());
+    foreign.retire_unadopted();
+    if let Some(error) = failure {
+        return Err(error);
+    }
+    Ok(events)
+}

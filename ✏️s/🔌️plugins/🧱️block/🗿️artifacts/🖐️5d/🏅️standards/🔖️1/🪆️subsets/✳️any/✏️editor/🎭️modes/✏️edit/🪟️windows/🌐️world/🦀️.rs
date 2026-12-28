@@ -40,8 +40,17 @@ pub fn world_scene(document: &Block5dSnapshot) -> World3dScene {
     semio_s_artifact_block_5d_model::world_scene(document, true)
 }
 
+/// 🎯️ Projects the selected grip identities for this interactive window.
+pub fn world_scene_with_selection(document: &Block5dSnapshot, selected_ids: &[String]) -> World3dScene {
+    semio_s_artifact_block_5d_model::world_scene_with_selection(document, true, selected_ids)
+}
+
 pub fn render(definition: &Block5dSnapshot, labels: &Block5dLabels) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &world_scene(definition), labels.window_world.as_str(), None)
+    render_with_selection(definition, labels, &[])
+}
+
+pub fn render_with_selection(definition: &Block5dSnapshot, labels: &Block5dLabels, selected_ids: &[String]) -> UiAssemblyResult<BuiltNode> {
+    semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &world_scene_with_selection(definition, selected_ids), labels.window_world.as_str(), None)
 }
 //#endregion 🔖️Render
 

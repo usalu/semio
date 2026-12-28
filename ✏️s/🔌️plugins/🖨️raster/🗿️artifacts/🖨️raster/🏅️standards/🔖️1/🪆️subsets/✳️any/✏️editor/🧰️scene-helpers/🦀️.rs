@@ -82,6 +82,8 @@ fn paint_tools(runtime: &RasterConfig) -> semio_plugin::Paint2dPaintTools {
         tonal_range: runtime.paint_tools.tonal_range.clone(),
         shape_kind: runtime.paint_tools.shape_kind.clone(),
         shape_sides: runtime.paint_tools.shape_sides,
+        eyedropper_sample_all: runtime.paint_tools.eyedropper_sample_all,
+        eyedropper_sample_size: runtime.paint_tools.eyedropper_sample_size,
     }
 }
 
@@ -111,7 +113,7 @@ pub fn raster_spine(document: &RasterSnapshot, runtime: &RasterConfig, active_ut
         paint_target:runtime.paint_target.clone(),
         mask_value:runtime.mask_value,
         fill_tolerance:runtime.fill_tolerance,
-        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0),image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear},view_aids:semio_plugin::Paint2dViewAids {rulers:runtime.view_aids.rulers,grid:runtime.view_aids.grid,grid_spacing:runtime.view_aids.grid_spacing,guides:runtime.view_aids.guides,snapping:runtime.view_aids.snapping},paint_tools:paint_tools(runtime)},
+        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0),image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear},view_aids:semio_plugin::Paint2dViewAids {rulers:runtime.view_aids.rulers,grid:runtime.view_aids.grid,grid_spacing:runtime.view_aids.grid_spacing,guides:runtime.view_aids.guides,snapping:runtime.view_aids.snapping,auto_select:runtime.view_aids.auto_select},paint_tools:paint_tools(runtime)},
         pixel_selection_json:runtime.pixel_selection.as_ref().map(semio_framework_pack_json::to_json_string),
         view_mode: view_mode.into(),
         composite_viewport_json: None,

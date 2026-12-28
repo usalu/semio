@@ -3,11 +3,11 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}. A host is a function of its props; how the lane mounts one (the React lane mounts it as a component) stays inside the lane.
  */
 
-import type { ComponentSceneHostProps } from "@semio-tech/framework";
+import type { ComponentSceneHostProps, ContinuousGestureLane, UiValue } from "@semio-tech/framework";
 
 //#region ExtensionHost
 /** 📨️ What a `Component::Extension` host receives: the authored props and the identity of the node that carries them. */
-export type ExtensionHostPropsV1 = { readonly value: unknown; readonly nodeId: string | number; readonly nodeKey: string };
+export type ExtensionHostPropsV1 = { readonly value: unknown; readonly nodeId: string | number; readonly nodeKey: string; readonly press?: ContinuousGestureLane<UiValue> };
 
 /** 🎛️ The host of one extension id: a function of {@link ExtensionHostPropsV1} whose rendered result only the lane that mounts it reads. */
 export type ExtensionHostV1 = (props: ExtensionHostPropsV1) => unknown;

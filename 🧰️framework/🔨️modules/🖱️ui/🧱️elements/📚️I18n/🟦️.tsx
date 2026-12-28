@@ -173,6 +173,10 @@ export type UiTranslationSchema = {
         readonly transferTarget: UiLabelValue;
       };
       readonly tabGroups: UiLabelValue;
+      readonly previousBranch: UiLabelValue;
+      readonly nextBranch: UiLabelValue;
+      readonly tabsEarlier: UiLabelValue;
+      readonly tabsLater: UiLabelValue;
     };
     readonly find: {
       readonly toggle: UiLabelValue;
@@ -359,6 +363,7 @@ export type UiTranslationSchema = {
       readonly groupProgress: UiLabelValue;
       readonly groupComplete: UiLabelValue;
       readonly groupPartial: UiLabelValue;
+      readonly groupRefused: UiLabelValue;
       readonly groupFailed: UiLabelValue;
       readonly groupCancelled: UiLabelValue;
       readonly extension: {
@@ -376,11 +381,24 @@ export type UiTranslationSchema = {
       /** 🩺️ Crash / quarantine recovery affordances (`PluginRecoveryPanel`, twin of `ui_wgpu::ui_recovery_panel`). */
       readonly recovery: {
         readonly title: UiLabelValue;
+        readonly startTitle: UiLabelValue;
+        readonly startFailed: UiLabelValue;
+        readonly reloadPage: UiLabelValue;
         readonly crashed: UiLabelValue;
         readonly quarantined: UiLabelValue;
         readonly restartPlugin: UiLabelValue;
         readonly disablePlugin: UiLabelValue;
       };
+    };
+    readonly numberInput: { readonly automatic: UiLabelValue };
+    readonly commandCategory: {
+      readonly help: UiLabelValue;
+      readonly view: UiLabelValue;
+      readonly artifact: UiLabelValue;
+      readonly document: UiLabelValue;
+      readonly transfer: UiLabelValue;
+      readonly history: UiLabelValue;
+      readonly edit: UiLabelValue;
     };
     readonly command: {
       readonly introduceApp: UiLabelValue;
@@ -552,6 +570,7 @@ export type UiTranslationSchema = {
     };
     readonly map: UiMapLabels;
     readonly host: {
+      readonly boardSurface: UiLabelValue;
       readonly emptyScene: UiLabelValue;
       readonly diffProgress: UiLabelValue;
       readonly diffCancelled: UiLabelValue;
@@ -560,6 +579,7 @@ export type UiTranslationSchema = {
       readonly diffInvalidText: UiLabelValue;
       readonly viewport3d: UiLabelValue;
       readonly canvas2d: UiLabelValue;
+      readonly emptyDrawing: UiLabelValue;
       readonly textInputKept: UiLabelValue;
       readonly textInputRetry: UiLabelValue;
       readonly textInputCopy: UiLabelValue;
@@ -569,6 +589,50 @@ export type UiTranslationSchema = {
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
       readonly recentColor: UiLabelValue;
+      readonly colourAlphaDropped: UiLabelValue;
+      readonly colourArea: UiLabelValue;
+      readonly colourBlackness: UiLabelValue;
+      readonly colourBlue: UiLabelValue;
+      readonly colourBrightness: UiLabelValue;
+      readonly colourChroma: UiLabelValue;
+      readonly colourContrast: UiLabelValue;
+      readonly colourCyan: UiLabelValue;
+      readonly colourGreen: UiLabelValue;
+      readonly colourHarmony: UiLabelValue;
+      readonly colourHue: UiLabelValue;
+      readonly colourKey: UiLabelValue;
+      readonly colourLabA: UiLabelValue;
+      readonly colourLabB: UiLabelValue;
+      readonly colourLightness: UiLabelValue;
+      readonly colourMagenta: UiLabelValue;
+      readonly colourModel: UiLabelValue;
+      readonly colourOutOfGamut: UiLabelValue;
+      readonly colourPalette: UiLabelValue;
+      readonly colourRed: UiLabelValue;
+      readonly colourSaturation: UiLabelValue;
+      readonly colourText: UiLabelValue;
+      readonly colourUnreadable: UiLabelValue;
+      readonly colourWhiteness: UiLabelValue;
+      readonly colourYellow: UiLabelValue;
+      readonly contrastAaGraphics: UiLabelValue;
+      readonly contrastAaLarge: UiLabelValue;
+      readonly contrastAaNormal: UiLabelValue;
+      readonly contrastAaaLarge: UiLabelValue;
+      readonly contrastAaaNormal: UiLabelValue;
+      readonly contrastAgainst: UiLabelValue;
+      readonly contrastFail: UiLabelValue;
+      readonly contrastFix: UiLabelValue;
+      readonly contrastNoFix: UiLabelValue;
+      readonly contrastPass: UiLabelValue;
+      readonly contrastRatio: UiLabelValue;
+      readonly harmonyAnalogous: UiLabelValue;
+      readonly harmonyComplementary: UiLabelValue;
+      readonly harmonyMonochromatic: UiLabelValue;
+      readonly harmonySplit: UiLabelValue;
+      readonly harmonyTetradic: UiLabelValue;
+      readonly harmonyTriadic: UiLabelValue;
+      readonly screenEyedropper: UiLabelValue;
+      readonly screenEyedropperRefused: UiLabelValue;
       readonly colourHex: UiLabelValue;
       readonly colourHexRefused: UiLabelValue;
       readonly fileLimit: UiLabelValue;
@@ -845,6 +909,12 @@ export type UiTranslationSchema = {
     };
     readonly ink: {
       readonly link: UiLabelValue;
+      readonly bold: UiLabelValue;
+      readonly italic: UiLabelValue;
+      readonly underline: UiLabelValue;
+      readonly editText: UiLabelValue;
+      readonly editCell: UiLabelValue;
+      readonly insertLink: UiLabelValue;
       readonly linkUrlPrompt: UiLabelValue;
     };
     readonly surfaceContextMenu: {
@@ -929,6 +999,7 @@ export type UiTranslationSchema = {
      * panel's own chrome strings; per-conflict `MutationMessage`s reuse `ui.mutation.*` above. */
     readonly conflict: {
       readonly panel: UiLabelValue;
+      readonly none: UiLabelValue;
       readonly accept: UiLabelValue;
       readonly discard: UiLabelValue;
       readonly quarantined: UiLabelValue;
@@ -965,6 +1036,7 @@ export type UiTranslationSchema = {
      * lane 2-F) — the `(space, document, surface)` peer list's own aria strings; per-peer display names are
      * runtime data, never a translation key. */
     readonly presence: {
+      readonly selected: UiLabelValue;
       readonly roster: UiLabelValue;
       readonly empty: UiLabelValue;
       readonly overflow: UiLabelValue;

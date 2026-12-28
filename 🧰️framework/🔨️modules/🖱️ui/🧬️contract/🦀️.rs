@@ -39,3 +39,11 @@ pub(crate) fn arena_test_gate() -> std::sync::MutexGuard<'static, ()> {
 }
 
 #[cfg(test)]#[path="🧪️tests/🛬️receive/🦀️.rs"]mod native_receiving_tests;
+
+#[path="📊️table-cell-pick/🦀️.rs"]
+mod table_cell_pick;
+pub use table_cell_pick::{table_column_window_key, TableBandAxis, TableCellPick, WindowTableProjection, TABLE_COLUMN_WIDTH_PX, TABLE_ROW_HEADER_WIDTH_PX};
+
+#[path = "external-link.rs"]
+mod external_link;
+pub use external_link::{is_external_link, EXTERNAL_LINK_MAX_BYTES};

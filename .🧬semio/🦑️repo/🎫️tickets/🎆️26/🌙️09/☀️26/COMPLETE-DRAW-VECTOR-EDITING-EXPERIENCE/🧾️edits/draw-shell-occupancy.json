@@ -1,0 +1,82 @@
+{
+ "plan": "draw-shell-occupancy",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "mod",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "const SHELLS:usize=256;\n",
+   "replace": "#[path=\"🧮️occupancy/🦀️.rs\"]\nmod occupancy;\nconst SHELLS:usize=256;\n",
+   "note": ""
+  },
+  {
+   "id": "field",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "retiring:[bool;SHELLS],counter:u64,cursor:usize}",
+   "replace": "retiring:[bool;SHELLS],occupied:occupancy::Occupancy,counter:u64,cursor:usize}",
+   "note": ""
+  },
+  {
+   "id": "new",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "retiring:[false;SHELLS],counter:0,cursor:0}}}",
+   "replace": "retiring:[false;SHELLS],occupied:Default::default(),counter:0,cursor:0}}\n fn occupied_shells(&self)->impl Iterator<Item=(usize,&Rc<RefCell<Option<State>>>)>{self.occupied.from(0).map(|slot|(slot,&self.shells[slot]))}}",
+   "note": ""
+  },
+  {
+   "id": "fill",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "*r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,read));",
+   "replace": "*r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,read));r.occupied.set(slot);",
+   "note": ""
+  },
+  {
+   "id": "empty-publish",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "if gone{r.retiring[old]=false;}",
+   "replace": "if gone{r.retiring[old]=false;r.occupied.clear(old);}",
+   "note": ""
+  },
+  {
+   "id": "empty-close",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "registry.retiring[slot]=false",
+   "replace": "registry.occupied.clear(slot);registry.retiring[slot]=false",
+   "note": ""
+  },
+  {
+   "id": "slot",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "for offset in 0..SHELLS{let slot=(registry.cursor+offset)%SHELLS;let owner=registry.shells[slot].try_borrow()",
+   "replace": "for slot in registry.occupied.from(registry.cursor){let owner=registry.shells[slot].try_borrow()",
+   "note": ""
+  },
+  {
+   "id": "pending",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "sweep(instance);MOUNTED.with(|r|r.borrow().shells.iter().any(|shell|",
+   "replace": "sweep(instance);MOUNTED.with(|r|r.borrow().occupied_shells().any(|(_,shell)|",
+   "note": ""
+  },
+  {
+   "id": "sweep",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🦀️.rs",
+   "find": "for(slot,shell) in r.shells.iter().enumerate(){if r.retiring[slot]{",
+   "replace": "for (slot,shell) in r.occupied_shells(){if r.retiring[slot]{",
+   "note": ""
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/draw-shell-occupancy/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮️occupancy/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/draw-shell-occupancy/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧮️occupancy/🔣️.json"
+  }
+ ]
+}

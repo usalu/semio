@@ -1,0 +1,18 @@
+{
+  "id": "material-balls",
+  "nodes": 8,
+  "meshes": 8,
+  "primitives": 8,
+  "materials": 8,
+  "textures": 5,
+  "skins": 0,
+  "morphTargets": 0,
+  "animations": [],
+  "lights": [],
+  "cameras": [],
+  "extensionsUsed": [
+    "KHR_materials_clearcoat",
+    "KHR_materials_emissive_strength",
+    "KHR_texture_transform"
+  ]
+}

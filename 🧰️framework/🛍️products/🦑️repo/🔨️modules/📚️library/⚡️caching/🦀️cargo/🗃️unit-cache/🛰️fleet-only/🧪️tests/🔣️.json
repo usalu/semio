@@ -1,0 +1,166 @@
+{
+ "placement": [
+  {
+   "name": "remote certain",
+   "offers": [
+    {
+     "result": "remote"
+    }
+   ],
+   "kind": "remote",
+   "offered": 1,
+   "waits": []
+  },
+  {
+   "name": "remote refused then local",
+   "offers": [
+    {
+     "declined": "queue-timeout"
+    },
+    {
+     "declined": "not-portable"
+    }
+   ],
+   "kind": "local",
+   "offered": 2,
+   "waits": [
+    5000
+   ]
+  },
+  {
+   "name": "build script declines nothing and compiles here",
+   "offers": [
+    {}
+   ],
+   "kind": "local",
+   "offered": 1,
+   "waits": []
+  },
+  {
+   "name": "a worker comes back after a live edit",
+   "offers": [
+    {
+     "declined": "infrastructure"
+    },
+    {
+     "declined": "no-compatible-worker"
+    },
+    {
+     "result": "remote"
+    }
+   ],
+   "kind": "remote",
+   "offered": 3,
+   "waits": [
+    5000,
+    10000
+   ]
+  },
+  {
+   "name": "no free fleet slot goes back to the queue at the bound",
+   "offers": [
+    {
+     "declined": "no-idle-machine"
+    }
+   ],
+   "kind": "requeue",
+   "offered": 14,
+   "waits": [
+    5000,
+    10000,
+    20000,
+    40000,
+    60000,
+    60000,
+    60000,
+    60000,
+    60000,
+    60000,
+    60000,
+    60000,
+    45000
+   ]
+  }
+ ],
+ "allowance": [
+  {
+   "name": "no free fleet slot",
+   "freeSlots": 0,
+   "waveMilliseconds": 600000,
+   "availableMegabytes": 20000,
+   "allowed": 0
+  },
+  {
+   "name": "a wave starts small",
+   "freeSlots": 100,
+   "waveMilliseconds": 0,
+   "availableMegabytes": 20000,
+   "allowed": 4
+  },
+  {
+   "name": "and ramps",
+   "freeSlots": 100,
+   "waveMilliseconds": 31000,
+   "availableMegabytes": 20000,
+   "allowed": 12
+  },
+  {
+   "name": "up to the upload cap",
+   "freeSlots": 100,
+   "waveMilliseconds": 600000,
+   "availableMegabytes": 20000,
+   "allowed": 24
+  },
+  {
+   "name": "never above the free slots",
+   "freeSlots": 7,
+   "waveMilliseconds": 600000,
+   "availableMegabytes": 20000,
+   "allowed": 7
+  },
+  {
+   "name": "never below the memory floor",
+   "freeSlots": 100,
+   "waveMilliseconds": 600000,
+   "availableMegabytes": 4600,
+   "allowed": 3
+  },
+  {
+   "name": "nothing on a full host",
+   "freeSlots": 100,
+   "waveMilliseconds": 600000,
+   "availableMegabytes": 1000,
+   "allowed": 0
+  }
+ ],
+ "silent": {"exitCode": 3, "maximumMilliseconds": 1000},
+ "exits": [
+  {
+   "name": "the lender takes its token back",
+   "way": "reclaim"
+  },
+  {
+   "name": "the lender ends without taking it back",
+   "way": "exit"
+  },
+  {
+   "name": "the lender is terminated",
+   "way": "SIGTERM"
+  },
+  {
+   "name": "the lender is killed",
+   "way": "SIGKILL"
+  }
+ ],
+ "machine": [
+  {
+   "name": "a second run shares the allowance of the machine",
+   "freeSlots": 3,
+   "runs": [
+    5,
+    5
+   ],
+   "lent": 3
+  }
+ ]
+}

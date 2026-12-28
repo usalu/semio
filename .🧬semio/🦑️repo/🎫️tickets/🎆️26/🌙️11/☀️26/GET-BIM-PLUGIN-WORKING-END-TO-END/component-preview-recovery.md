@@ -1,0 +1,5 @@
+# World component preview recovery
+
+Run 18's immutable planning snapshot lacked the renderer's component-preview module, which is imported by mesh geometry and instance layers. It was absent from the live worktree and held local lanes. Fleet peer `g1-m11` supplied the authored 6,375-byte implementation; the restored file was verified against its SHA-256 `f22e9f8e54c612cb8a0ce2dde7b7c088c1a49fedc2246769ec288c8e0ab08f71` in `20261227T030824056Z-90976-wbxohe`. The file was created exclusively to avoid replacing a concurrent writer.
+
+A neutral vertex fixture and Three.js `Vector3` arithmetic verify selected-vertex translation, shared geometry isolation, repeat updates and restoration on disposal. The focused test passed in `20261227T030954922Z-94990-lm27n7`. The React renderer linker traversed 2,008 modules without a component-preview error in `20261227T030852705Z-92239-tsjr4r`, but failed on three unrelated missing ShellHost source files; those were reported to the release owner. This is not a full release build.

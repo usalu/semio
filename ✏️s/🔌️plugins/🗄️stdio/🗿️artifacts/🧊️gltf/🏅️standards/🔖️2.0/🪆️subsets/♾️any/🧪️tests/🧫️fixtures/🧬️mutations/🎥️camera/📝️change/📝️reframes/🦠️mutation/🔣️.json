@@ -1,0 +1,19 @@
+{
+  "mutation": "changeCamera",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "camera": 0,
+      "name": "Top",
+      "projection": {
+        "type": "orthographic",
+        "orthographic": {
+          "xmag": 2.0,
+          "ymag": 1.0,
+          "zfar": 100.0,
+          "znear": 0.5
+        }
+      }
+    }
+  }
+}

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦�
 import { useStartupRecallV1 } from "../../🗂️local-documents/🟦️.tsx";
 import { browserOnlyShellV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
+import { navbarIconLabelsClassName, navbarLogoTitleClassName } from "@semio-tech/ui/modules/chrome-class-names";
 import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
-import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
+import { bootsExampleV1, resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
 import { readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
+import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
@@ -16,7 +18,7 @@ import { activeModeChip, surfaceRoleChipText, viewerReadOnlyNoticeText } from ".
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
 import { setLocale } from "@semio-tech/framework/config/mutations";
 import { ShellLanguageSwitchV1 } from "../../../🌐️LanguageSwitch/🟦️.tsx";
-import { ShellDocumentSaveStateV1, shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { shellBrowserDocumentsV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
 import { usePanelSelectionPropsV1 } from "../🗂️panel-selection/🟦️.ts";
 
@@ -81,7 +83,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: (current) => (!current || exampleOptions.some((option) => option.id === current) ? current : "") });
   }, [exampleOptions, session?.app.id, session?.pluginId]);
 
-  const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,!hostMode && !session?.documentInitialized,useCallback(() => {
+  const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,bootsExampleV1(hostMode,session?.documentInitialized === true,staticSiteV1()),useCallback(() => {
     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
     if (exampleOptions.length === 0) return Promise.resolve();
     if (!locks.exampleId && localFolderBootRestoresV1(localDataDir, readLocalFolderBindingsV1(scope.storage), { pluginId: session.pluginId, appId: session.app.id })) {
@@ -121,9 +123,9 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       onActiveTabPathChange: (anchor, path) => {
         const previous = panelActivePaths[anchor] ?? [];
         const inactiveRepress = toolLeafInactiveRepress(previous, path, activeToolId ?? null);
-        if (inactiveRepress && session) {
+        if (inactiveRepress && focusedApp) {
           path = inactiveRepress.path;
-          void onAction({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: inactiveRepress.toolId, expectedGeneration: toolGeneration() } });
+          void onAction({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: inactiveRepress.toolId, expectedGeneration: toolGeneration() } });
         }
         const pathChanged = previous.join("/") !== path.join("/");
         dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
@@ -150,7 +152,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       <>
         <SharedBorderRowCell className="gap-single py-0">
           {brand?.logoSvg ? <ShellBrandLogo svg={brand.logoSvg} className="size-workbench shrink-0" /> : <SemioLogo className="size-workbench shrink-0" />}
-          <span data-slot="app-name" className={shellChromeTitleClassName}>
+          <span data-slot="app-name" className={mobile ? shellChromeTitleClassName : `${shellChromeTitleClassName} ${navbarLogoTitleClassName}`}>
             <ResponsiveLabel full={brand?.windowTitle ?? appBreadcrumb(resolveAppBreadcrumb(focusedApp, uiTerminology, uiLocale).slice(mobile ? -1 : 0))} short={brand?.shortWindowTitle} />
           </span>
         </SharedBorderRowCell>
@@ -169,7 +171,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     );
     const showExampleSelect = exampleOptions.length > 0 && !locks.exampleId && (!hostMode || focusedApp?.id !== landingAppId);
     const languageSwitchItem: NavbarItem = { key: "languageSwitch", content: <ShellLanguageSwitchV1 locale={uiLocale} locked={Boolean(locks.locale)} onChange={(value) => commitUiPreferenceRef.current(setLocale(value))} /> };
-    const saveStateItems: NavbarItem[] = shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? [{ key: "documentSaveState", className: "min-w-0 shrink", content: <ShellDocumentSaveStateV1 locale={uiLocale} /> }] : [];
+    const saveStateItems: NavbarItem[] = shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")) ? [{ key: "documentSaveState", className: "min-w-0 shrink", content: <core.documents.ShellDocumentSaveStateV1 locale={uiLocale} /> }] : [];
     if (mobile) {
       return [
         {
@@ -188,10 +190,10 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       ];
     }
     return [
-      { key: "topLeftPanelTabs", content: <PanelChromeTabBar anchor="top-left" {...buildPanelSelectionProps("top-left")} /> },
+      { key: "topLeftPanelTabs", content: <PanelChromeTabBar anchor="top-left" className={navbarIconLabelsClassName} {...buildPanelSelectionProps("top-left")} /> },
       navbarFillItem("navbarTrailingFill"),
       ...saveStateItems,
-      { key: "topRightPanelTabs", content: <PanelChromeTabBar anchor="top-right" {...buildPanelSelectionProps("top-right")} /> },
+      { key: "topRightPanelTabs", content: <PanelChromeTabBar anchor="top-right" className={navbarIconLabelsClassName} {...buildPanelSelectionProps("top-right")} /> },
       {
         key: "center",
         centered: true,
@@ -201,7 +203,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
             {showExampleSelect && exampleSelectElement}
             {modeSwitcherElement}
             {roleSwitcherElement}
-            <PanelChromeTabBar anchor="top-middle" {...buildPanelSelectionProps("top-middle")} />
+            <PanelChromeTabBar anchor="top-middle" className={navbarIconLabelsClassName} {...buildPanelSelectionProps("top-middle")} />
           </SharedBorderRow>
         ),
       },

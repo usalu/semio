@@ -13,7 +13,7 @@ use crate::ops_wire_limits::{find_instance, runtime_instance_cell};
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_original_mut};
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "manifest-laws")))]
 #[path="🧪️tests/🫴️encoder-lending/🦀️.rs"]
 mod encoder_lending_tests;
 

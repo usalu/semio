@@ -38,6 +38,7 @@ export class ShardClientState {
   readonly onShardLost?: ShardClientOptions["onShardLost"];
   readonly onActorTrap?: ShardClientOptions["onActorTrap"];
   readonly onActorDead?: ShardClientOptions["onActorDead"];
+  readonly onActorTerminal?: ShardClientOptions["onActorTerminal"];
   readonly onLiveness?: ShardClientOptions["onLiveness"];
   readonly onHostEffect?: HostEffectHandler;
   readonly maxOutstandingEffectsPerActor: number;
@@ -72,6 +73,7 @@ export class ShardClientState {
     this.onShardLost = options.onShardLost;
     this.onActorTrap = options.onActorTrap;
     this.onActorDead = options.onActorDead;
+    this.onActorTerminal = options.onActorTerminal;
     this.onLiveness = options.onLiveness;
     this.onHostEffect = options.onHostEffect;
     this.maxOutstandingEffectsPerActor = options.maxOutstandingEffectsPerActor ?? DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR;

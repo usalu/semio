@@ -40,8 +40,22 @@
     { "name": "editing table cell (textbox role) owns the key", "mode": "table", "event": { "key": "a" }, "focus": "textbox", "expected": null },
     { "name": "composition owns the key", "mode": "paint", "event": { "key": "v", "isComposing": true }, "focus": "none", "expected": null },
     { "name": "a focused button lets the key through", "mode": "paint", "event": { "key": "v" }, "focus": "button", "expected": "select" },
+    { "name": "a focused checkbox lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "checkbox", "expected": "brush" },
+    { "name": "a focused range slider lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "range", "expected": "brush" },
+    { "name": "a focused slider lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "slider", "expected": "brush" },
+    { "name": "a focused tree row lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "treeitem", "expected": "brush" },
+    { "name": "a number field owns the key", "mode": "paint", "event": { "key": "b" }, "focus": "number", "expected": null },
     { "name": "a combobox keeps its typeahead", "mode": "paint", "event": { "key": "v" }, "focus": "combobox", "expected": null },
     { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
+  ],
+  "appShortcuts": [
+    { "name": "a bare letter reaches the app from a focused button", "event": { "key": "b" }, "focus": "button", "blocked": false },
+    { "name": "a bracket reaches the app from a focused tree row", "event": { "key": "]" }, "focus": "treeitem", "blocked": false },
+    { "name": "a shifted letter reaches the app from a focused checkbox", "event": { "key": "S", "shiftKey": true }, "focus": "checkbox", "blocked": false },
+    { "name": "a text field keeps a letter", "event": { "key": "b" }, "focus": "input", "blocked": true },
+    { "name": "a button keeps enter", "event": { "key": "Enter" }, "focus": "button", "blocked": true },
+    { "name": "a button keeps space", "event": { "key": " " }, "focus": "button", "blocked": true },
+    { "name": "a tree row keeps the arrows", "event": { "key": "ArrowDown" }, "focus": "treeitem", "blocked": true }
   ],
   "shiftedDigitChords": [
     { "layout": "de-CH", "chord": "mod+shift+]", "event": { "key": "!", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },

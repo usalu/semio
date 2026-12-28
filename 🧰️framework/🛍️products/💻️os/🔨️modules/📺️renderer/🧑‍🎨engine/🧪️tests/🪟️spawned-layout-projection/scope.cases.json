@@ -1,0 +1,8 @@
+[
+  { "action": "save", "controller": "home", "command": true, "focus": "workbook-2::grid-2", "plugin": "home", "app": "home", "instance": 1, "window": null },
+  { "action": "save", "controller": "xlsx-editor", "command": true, "focus": "home", "plugin": "xlsx", "app": "editor", "instance": 42, "window": null },
+  { "action": "setActiveTool", "controller": "home", "command": false, "focus": "workbook-2::grid-2", "plugin": "home", "app": "home", "instance": 1, "window": null },
+  { "action": "setActiveTool", "controller": "xlsx-editor", "command": false, "focus": "home", "plugin": "xlsx", "app": "editor", "instance": 42, "window": null },
+  { "action": "setActiveUtility", "controller": "home", "command": false, "focus": "workbook-2::grid-2", "plugin": "xlsx", "app": "editor", "instance": 42, "window": "workbook-2::grid-2" },
+  { "action": "set-cell", "controller": "home", "command": false, "focus": "workbook-2::grid-2", "plugin": "xlsx", "app": "editor", "instance": 42, "window": "workbook-2::grid-2" }
+]

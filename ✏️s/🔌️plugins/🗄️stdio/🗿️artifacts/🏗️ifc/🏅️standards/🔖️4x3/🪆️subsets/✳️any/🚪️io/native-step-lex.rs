@@ -35,7 +35,7 @@ pub(super) struct DigitCursor { count: usize, done: bool }
 impl DigitCursor {
     pub(super) fn complete(&self) -> bool { self.done }
     pub(super) fn count(&self) -> usize { self.count }
-    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &TxtSnapshot, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &dyn StepSource, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
         if self.done { return Ok(()); }
         if !lexer.raw(source).is_some_and(|byte| byte < 32 || byte == 127 || byte.is_ascii_digit()) { self.done = true; return Ok(()); }
         let grant = port.body.remaining_grant();
@@ -51,10 +51,80 @@ impl DigitCursor {
     }
 }
 #[derive(Default)]
+pub(super) struct ReferenceCursor { count: usize, done: bool }
+impl ReferenceCursor {
+    pub(super) fn complete(&self) -> bool { self.done }
+    pub(super) fn count(&self) -> usize { self.count }
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &dyn StepSource, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+        if self.done { return Ok(()); }
+        if !lexer.raw(source).is_some_and(|byte| byte < 32 || byte == 127 || byte.is_ascii_digit()) { self.done = true; return Ok(()); }
+        let grant = port.body.remaining_grant();
+        let maximum_bytes = if grant.maximum_depth < 2 { 0 } else { maximum_bytes.min(grant.maximum_items).min(grant.maximum_copy_bytes) };
+        for _ in 0..maximum_bytes {
+            match lexer.raw(source) {
+                Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
+                Some(byte) if byte.is_ascii_digit() => {
+                    lexer.byte(source, port)?;
+                    token.id = token.id.checked_mul(10).and_then(|n| n.checked_add((byte - b'0') as u64)).ok_or_else(|| invalid("STEP reference exceeds unsigned64"))?;
+                    self.count += 1;
+                }
+                _ => { self.done = true; break; }
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Default)]
+pub(super) struct KeywordCursor { done: bool }
+impl KeywordCursor {
+    pub(super) fn complete(&self) -> bool { self.done }
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &dyn StepSource, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+        let accepted = |byte: u8| byte < 32 || byte == 127 || byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_' || byte == b'-';
+        if self.done { return Ok(()); }
+        if !lexer.raw(source).is_some_and(accepted) { self.done = true; return Ok(()); }
+        let grant = port.body.remaining_grant();
+        let maximum_bytes = if grant.maximum_depth < 2 { 0 } else { maximum_bytes.min(grant.maximum_items).min(grant.maximum_copy_bytes) };
+        for _ in 0..maximum_bytes {
+            match lexer.raw(source) {
+                Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
+                Some(byte) if accepted(byte) => {
+                    lexer.byte(source, port)?;
+                    if token.word_len < token.word.len() { token.word[token.word_len] = byte; }
+                    token.word_len += 1;
+                    token.length += 1;
+                    if byte == b'-' { token.name = false; }
+                }
+                _ => { self.done = true; break; }
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Default)]
+pub(super) struct EnumerationCursor { done: bool }
+impl EnumerationCursor {
+    pub(super) fn complete(&self) -> bool { self.done }
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &dyn StepSource, token: &mut Token, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+        let accepted = |byte: u8| byte < 32 || byte == 127 || byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_';
+        if self.done { return Ok(()); }
+        if !lexer.raw(source).is_some_and(accepted) { self.done = true; return Ok(()); }
+        let grant = port.body.remaining_grant();
+        let maximum_bytes = if grant.maximum_depth < 2 { 0 } else { maximum_bytes.min(grant.maximum_items).min(grant.maximum_copy_bytes) };
+        for _ in 0..maximum_bytes {
+            match lexer.raw(source) {
+                Some(byte) if byte < 32 || byte == 127 => { lexer.byte(source, port)?; }
+                Some(byte) if accepted(byte) => { lexer.byte(source, port)?; token.length += 1; }
+                _ => { self.done = true; break; }
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Default)]
 pub(super) struct CommentCursor { star: bool, done: bool }
 impl CommentCursor {
     pub(super) fn complete(&self) -> bool { self.done }
-    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
+    pub(super) fn advance(&mut self, lexer: &mut Lexer, source: &dyn StepSource, port: &mut Port<'_, '_, '_>, maximum_bytes: usize) -> Result<(), ValueError> {
         if self.done { return Ok(()); }
         if lexer.raw(source).is_none() { return Err(invalid("unterminated STEP comment")); }
         let grant = port.body.remaining_grant();
@@ -68,40 +138,93 @@ impl CommentCursor {
         Ok(())
     }
 }
+pub(super) trait StepSource {
+    fn byte_at(&self, position: Position) -> Option<u8>;
+    fn advance(&self, position: &mut Position);
+}
+impl StepSource for TxtSnapshot {
+    fn byte_at(&self, position: Position) -> Option<u8> {
+        let line = self.lines.get(position.line)?;
+        line.as_bytes().get(position.column).copied().or_else(|| if position.line + 1 < self.lines.len() || self.trailing_newline { self.line_ending.as_str().as_bytes().get(position.column.saturating_sub(line.len())).copied() } else { None })
+    }
+    fn advance(&self, position: &mut Position) {
+        position.offset += 1;
+        position.column += 1;
+        let line = &self.lines[position.line];
+        let end = line.len() + if position.line + 1 < self.lines.len() || self.trailing_newline { self.line_ending.as_str().len() } else { 0 };
+        if position.column == end { position.line += 1; position.column = 0; }
+    }
+}
+/// 🧾️ Borrows already validated original UTF-8 bytes without reconstructing text lines.
+pub(super) struct OriginalUtf8<'a> { text: &'a str }
+impl<'a> OriginalUtf8<'a> { pub(super) fn new(text: &'a str) -> Self { Self { text } } }
+impl StepSource for OriginalUtf8<'_> {
+    fn byte_at(&self, position: Position) -> Option<u8> { self.text.as_bytes().get(position.offset).copied() }
+    fn advance(&self, position: &mut Position) { position.offset += 1; }
+}
+/// 🧳️ Keeps validation and its exact original immutable bytes under one closeable owner.
+pub struct OwnedStepUtf8 {
+    bytes: std::mem::ManuallyDrop<Option<Vec<u8>>>,
+    validator: semio_framework_value::RetainedUtf8BytesCursor,
+    retirement: semio_framework_value::retained_clone::RetainedCloneClose,
+    closing: bool,
+}
+impl OwnedStepUtf8 {
+    pub fn new(bytes: Vec<u8>) -> Self { Self { bytes: std::mem::ManuallyDrop::new(Some(bytes)), validator: semio_framework_value::RetainedUtf8BytesCursor::new(), retirement: Default::default(), closing: false } }
+    pub fn byte_len(&self) -> usize { self.bytes.as_ref().map_or(0, Vec::len) }
+    pub fn ready(&self) -> bool { !self.closing && self.validator.complete() && self.bytes.as_deref().is_some_and(|bytes| self.validator.matches_source(bytes)) }
+    pub fn advance(&mut self, grant: RetainedCloneGrant, work: u64) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedUtf8BytesStep> {
+        if self.closing { return semio_framework_value::RetainedWorkOutcome { result: Err(invalid("closing STEP UTF-8 source")), work: 0 }; }
+        self.validator.advance(self.bytes.as_deref().expect("original STEP bytes are retained"), grant, work)
+    }
+    pub fn original(&self) -> Option<OwnedUtf8Borrow<'_>> { if self.ready() { Some(OwnedUtf8Borrow { bytes: self.bytes.as_deref().unwrap() }) } else { None } }
+    pub fn begin_close(&mut self) { self.closing = true; }
+    pub fn close_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { self.retirement.next_owner_demands::<Vec<u8>>(self.bytes.is_some(), &None, body) }
+    pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
+        use semio_framework_value::{RetainedCloneStep, RetirementPollExit};
+        let grant = effect.grant(); let mut work = 0;
+        let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+            if !self.closing { return Err(invalid("STEP UTF-8 source is not closing").into()); }
+            if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, self.close_demand(grant.maximum_copy_bytes)?) { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            if !self.retirement.is_empty() { let turn = RetirementPollExit::settled(self.retirement.step_granted(grant.maximum_copy_bytes, effect))?; work += turn.work; return turn.result.map_err(Into::into); }
+            let turn = self.retirement.begin_granted(&mut self.bytes, effect); work += turn.work;
+            if let Some(step) = turn.result? { return Ok(step); }
+            Ok(RetainedCloneStep::Complete(Default::default()))
+        })();
+        RetirementPollExit::finish(result, work)
+    }
+    pub fn terminal_is_empty(&self) -> bool { self.closing && self.bytes.is_none() && self.retirement.is_empty() }
+}
+impl Drop for OwnedStepUtf8 {
+    fn drop(&mut self) {
+        let empty = self.bytes.is_none() && self.retirement.is_empty();
+        assert!(std::thread::panicking() || empty, "STEP original bytes require funded retirement");
+        if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.bytes); } }
+    }
+}
+/// 🔐️ A lexical byte view can only borrow its live, validated owner.
+pub struct OwnedUtf8Borrow<'a> { bytes: &'a [u8] }
+impl OwnedUtf8Borrow<'_> { #[cfg(test)] pub(super) fn pointer(&self) -> *const u8 { self.bytes.as_ptr() } }
+impl StepSource for OwnedUtf8Borrow<'_> {
+    fn byte_at(&self, position: Position) -> Option<u8> { self.bytes.get(position.offset).copied() }
+    fn advance(&self, position: &mut Position) { position.offset += 1; }
+}
 #[derive(Clone, Copy, Default)]
 pub(super) struct Lexer {
     pub position: Position,
     record: usize,
 }
 impl Lexer {
-    fn raw(&self, source: &TxtSnapshot) -> Option<u8> {
-        let line = source.lines.get(self.position.line)?;
-        line.as_bytes()
-            .get(self.position.column)
-            .copied()
-            .or_else(|| if self.position.line + 1 < source.lines.len() || source.trailing_newline { source.line_ending.as_str().as_bytes().get(self.position.column.saturating_sub(line.len())).copied() } else { None })
-    }
-    fn byte(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
-        let Some(byte) = self.raw(source) else {
-            return Ok(None);
-        };
+    fn raw(&self, source: &dyn StepSource) -> Option<u8> { source.byte_at(self.position) }
+    fn byte(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
+        let Some(byte) = self.raw(source) else { return Ok(None); };
         port.at(self.position.offset);
-        if self.position.offset.saturating_sub(self.record) >= MAX_RECORD_BYTES {
-            return Err(limit("STEP record exceeds byte admission"));
-        }
-        port.effect(1, || {
-            self.position.offset += 1;
-            self.position.column += 1;
-            let line = &source.lines[self.position.line];
-            let end = line.len() + if self.position.line + 1 < source.lines.len() || source.trailing_newline { source.line_ending.as_str().len() } else { 0 };
-            if self.position.column == end {
-                self.position.line += 1;
-                self.position.column = 0;
-            }
-        })?;
+        if self.position.offset.saturating_sub(self.record) >= MAX_RECORD_BYTES { return Err(limit("STEP record exceeds byte admission")); }
+        port.effect(1, || source.advance(&mut self.position))?;
         Ok(Some(byte))
     }
-    fn peek(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
+    fn peek(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
         loop {
             match self.raw(source) {
                 Some(b) if b < 32 || b == 127 => {
@@ -111,11 +234,11 @@ impl Lexer {
             }
         }
     }
-    fn bump(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
+    fn bump(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<Option<u8>, ValueError> {
         self.peek(source, port)?;
         self.byte(source, port)
     }
-    fn prefix(&mut self, source: &TxtSnapshot, text: &[u8], port: &mut Port<'_, '_, '_>) -> Result<bool, ValueError> {
+    fn prefix(&mut self, source: &dyn StepSource, text: &[u8], port: &mut Port<'_, '_, '_>) -> Result<bool, ValueError> {
         let mut candidate = *self;
         for &b in text {
             if candidate.bump(source, port)? != Some(b) {
@@ -124,7 +247,7 @@ impl Lexer {
         }
         Ok(true)
     }
-    fn consume(&mut self, source: &TxtSnapshot, text: &[u8], port: &mut Port<'_, '_, '_>) -> Result<bool, ValueError> {
+    fn consume(&mut self, source: &dyn StepSource, text: &[u8], port: &mut Port<'_, '_, '_>) -> Result<bool, ValueError> {
         if !self.prefix(source, text, port)? {
             return Ok(false);
         }
@@ -133,11 +256,11 @@ impl Lexer {
         }
         Ok(true)
     }
-    fn prints(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+    fn prints(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
         while self.consume(source, b"\\N\\", port)? || self.consume(source, b"\\F\\", port)? {}
         Ok(())
     }
-    fn trivia(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+    fn trivia(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
         loop {
             if self.peek(source, port)? == Some(b' ') {
                 self.bump(source, port)?;
@@ -156,7 +279,7 @@ impl Lexer {
             }
         }
     }
-    fn hex(&mut self, source: &TxtSnapshot, count: usize, port: &mut Port<'_, '_, '_>) -> Result<u32, ValueError> {
+    fn hex(&mut self, source: &dyn StepSource, count: usize, port: &mut Port<'_, '_, '_>) -> Result<u32, ValueError> {
         let mut code = 0u32;
         for _ in 0..count {
             self.prints(source, port)?;
@@ -166,7 +289,7 @@ impl Lexer {
         }
         Ok(code)
     }
-    fn scalar(&mut self, source: &TxtSnapshot, first: u8, port: &mut Port<'_, '_, '_>) -> Result<char, ValueError> {
+    fn scalar(&mut self, source: &dyn StepSource, first: u8, port: &mut Port<'_, '_, '_>) -> Result<char, ValueError> {
         let width = match first {
             0..=127 => 1,
             0xC2..=0xDF => 2,
@@ -191,7 +314,7 @@ impl Lexer {
         }
         Ok(())
     }
-    fn string(&mut self, source: &TxtSnapshot, mut output: Option<&mut String>, port: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
+    fn string(&mut self, source: &dyn StepSource, mut output: Option<&mut String>, port: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
         if self.bump(source, port)? != Some(b'\'') {
             return Err(invalid("STEP string opener required"));
         }
@@ -289,7 +412,7 @@ impl Lexer {
         }
         Ok(length)
     }
-    fn digits(&mut self, source: &TxtSnapshot, token: &mut Token, port: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
+    fn digits(&mut self, source: &dyn StepSource, token: &mut Token, port: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
         let mut cursor = DigitCursor::default();
         while !cursor.complete() {
             let before = self.position.offset;
@@ -300,7 +423,7 @@ impl Lexer {
         }
         Ok(cursor.count())
     }
-    pub(super) fn token(&mut self, source: &TxtSnapshot, port: &mut Port<'_, '_, '_>) -> Result<Token, ValueError> {
+    pub(super) fn token(&mut self, source: &dyn StepSource, port: &mut Port<'_, '_, '_>) -> Result<Token, ValueError> {
         self.trivia(source, port)?;
         let start = self.position;
         port.at(start.offset);
@@ -343,13 +466,15 @@ impl Lexer {
             b'#' => {
                 token.kind = b'R';
                 self.bump(source, port)?;
-                let mut count = 0;
-                while self.peek(source, port)?.is_some_and(|b| b.is_ascii_digit()) {
-                    let digit = self.bump(source, port)?.unwrap() - b'0';
-                    token.id = token.id.checked_mul(10).and_then(|n| n.checked_add(digit as u64)).ok_or_else(|| invalid("STEP reference exceeds unsigned64"))?;
-                    count += 1;
+                let mut cursor = ReferenceCursor::default();
+                while !cursor.complete() {
+                    let before = self.position.offset;
+                    cursor.advance(self, source, &mut token, port, 256)?;
+                    if !cursor.complete() && self.position.offset == before {
+                        port.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_depth: 2, ..Default::default() })?;
+                    }
                 }
-                if count == 0 {
+                if cursor.count() == 0 {
                     return Err(invalid("STEP reference requires decimal digits"));
                 }
             }
@@ -359,9 +484,13 @@ impl Lexer {
                 if !self.peek(source, port)?.is_some_and(|b| b.is_ascii_uppercase() || b == b'_') {
                     return Err(invalid("STEP enumeration requires a valid name"));
                 }
-                while self.peek(source, port)?.is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') {
-                    self.bump(source, port)?;
-                    token.length += 1;
+                let mut cursor = EnumerationCursor::default();
+                while !cursor.complete() {
+                    let before = self.position.offset;
+                    cursor.advance(self, source, &mut token, port, 256)?;
+                    if !cursor.complete() && self.position.offset == before {
+                        port.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_depth: 2, ..Default::default() })?;
+                    }
                 }
                 if token.length == 0 || self.bump(source, port)? != Some(b'.') {
                     return Err(invalid("invalid STEP enumeration"));
@@ -402,18 +531,12 @@ impl Lexer {
             b'A'..=b'Z' | b'_' => {
                 token.kind = b'K';
                 token.name = true;
-                while let Some(b) = self.peek(source, port)? {
-                    if !(b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_' || b == b'-') {
-                        break;
-                    }
-                    self.bump(source, port)?;
-                    if token.word_len < token.word.len() {
-                        token.word[token.word_len] = b;
-                    }
-                    token.word_len += 1;
-                    token.length += 1;
-                    if b == b'-' {
-                        token.name = false;
+                let mut cursor = KeywordCursor::default();
+                while !cursor.complete() {
+                    let before = self.position.offset;
+                    cursor.advance(self, source, &mut token, port, 256)?;
+                    if !cursor.complete() && self.position.offset == before {
+                        port.body.admit_frontier(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1, maximum_depth: 2, ..Default::default() })?;
                     }
                 }
             }
@@ -430,7 +553,7 @@ impl Lexer {
         port.at(start.offset);
         Ok(token)
     }
-    pub(super) fn decode(&self, source: &TxtSnapshot, token: Token, out: &mut String, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
+    pub(super) fn decode(&self, source: &dyn StepSource, token: Token, out: &mut String, port: &mut Port<'_, '_, '_>) -> Result<(), ValueError> {
         let mut cursor = Self { position: token.start, record: token.start.offset };
         port.text(token.length, out)?;
         if token.kind == b'S' {

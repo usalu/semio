@@ -1,0 +1,15 @@
+{
+  "textureId": 57,
+  "width": 256,
+  "height": 256,
+  "components": 4,
+  "transformId": 58,
+  "firstPixel": [
+    0,
+    0,
+    0,
+    255
+  ],
+  "repeatS": true,
+  "repeatT": true
+}

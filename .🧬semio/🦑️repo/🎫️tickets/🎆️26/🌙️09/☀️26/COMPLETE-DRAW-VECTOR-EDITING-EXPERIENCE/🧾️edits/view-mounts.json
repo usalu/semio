@@ -1,0 +1,78 @@
+{
+ "plan": "🔭️view-features-plan.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-route"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "0.1.1",
+   "file": "🧰️framework/🔨️modules/🖼️canvas/📷️camera/🦀️.rs",
+   "find": "// #region 🔖️Lod",
+   "replace": "#[path = \"🔄️rotation/🦀️.rs\"]\npub mod rotation;\n#[path = \"🗺️navigator/🦀️.rs\"]\npub mod navigator;\n\n// #region 🔖️Lod"
+  },
+  {
+   "id": "0.2.1",
+   "file": "🧰️framework/🔨️modules/◻️2d/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/📤️exports/🦀️.rs\"]",
+   "replace": "#[path = \"📏️units/🦀️.rs\"]\npub mod units;\n\n#[cfg(test)]\n#[path = \"🧪️tests/📤️exports/🦀️.rs\"]"
+  },
+  {
+   "id": "0.3.1",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🦀️.rs",
+   "find": "#[path = \"🌓️theme/🦀️.rs\"]\npub mod appearance;\n",
+   "replace": "#[path = \"🌓️theme/🦀️.rs\"]\npub mod appearance;\n#[path = \"🔎️interface-scale/🦀️.rs\"]\npub mod interface_scale;\n"
+  },
+  {
+   "id": "0.3.2",
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust/Cargo.toml",
+   "find": "path = \"../../🦀️.rs\"\n",
+   "replace": "path = \"../../🦀️.rs\"\n\n[dev-dependencies]\nserde_json = { workspace = true }\n",
+   "note": "appends at the end of the manifest"
+  },
+  {
+   "id": "0.4.1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🦀️.rs",
+   "find": "#[path = \"🖌️retouch/🦀️.rs\"]\nmod retouch;\n",
+   "replace": "#[path = \"🖌️retouch/🦀️.rs\"]\nmod retouch;\n#[path = \"🎚️image-adjustments/🦀️.rs\"]\nmod image_adjustments;\n"
+  },
+  {
+   "id": "0.4.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🦀️.rs",
+   "find": "pub use schema::*;\n",
+   "replace": "pub use schema::*;\npub use image_adjustments::*;\n"
+  },
+  {
+   "id": "0.5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+   "find": "//#endregion 🪢️TaxonomyMounts",
+   "replace": "#[path = \"../🧮️geometry/🎞️presentation/🦀️.rs\"]\npub mod presentation;\n//#endregion 🪢️TaxonomyMounts",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "0.5.1.use",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "#[path = \"🎛️handles/🦀️.rs\"]",
+   "replace": "#[path = \"🩻️outline-view/🦀️.rs\"]\npub mod outline_view;\npub use semio_s_artifact_draw_drawing_geometry_base::presentation;\n#[path = \"🎛️handles/🦀️.rs\"]",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "0.6.1",
+   "file": "🧰️framework/📦️packages/🟦️typescript/package.json",
+   "find": "    \"./canvas/react-renderer\": \"./🖼️canvas/🎨️react-renderer/🟦️.ts\",\n",
+   "replace": "    \"./canvas/react-renderer\": \"./🖼️canvas/🎨️react-renderer/🟦️.ts\",\n    \"./canvas/camera-rotation\": \"./🖼️canvas/🔄️camera-rotation/🟦️.ts\",\n    \"./canvas/camera-navigator\": \"./🖼️canvas/🗺️camera-navigator/🟦️.ts\",\n    \"./2d/units\": \"./◻️2d/📏️units/🟦️.ts\",\n    \"./ui/interface-scale\": \"./🖱️ui/🔎️interface-scale/🟦️.ts\",\n"
+  },
+  {
+   "id": "0.6.2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🟦️typescript/package.json",
+   "find": "\"./editing\": \"./✍️editing/🟦️.ts\",",
+   "replace": "\"./editing\": \"./✍️editing/🟦️.ts\",\n    \"./adjust/image-adjustments\": \"./🎛️adjust/🎚️image-adjustments/🟦️.ts\","
+  }
+ ],
+ "open": [
+  "Export ownership registries and the export contract test of 🧰️framework/🔨️modules/◻️2d were not examined (step 0 of the plan).",
+  "🔭️view-features-plan.md sections 1 to 7 are prose; their DrawingCommand rows go after the common anchor line of ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs, samples and ids below TextEditCancel."
+ ],
+ "moves": []
+}

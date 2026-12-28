@@ -1,4 +1,5 @@
 //! 🎚️ The checked, table-driven form of an [`Effect`] and its per-pixel law.
+use crate::cube::{lookup, MAXIMUM_CUBE_SIZE};
 use crate::fixed::{floor_div, luma, noise_bits, pow_q, round_div, ONE};
 use crate::gradient::Gradient;
 use crate::schema::{AdjustError, Channel, Distribution, Effect};
@@ -13,6 +14,8 @@ enum Law {
     Threshold(i64),
     Noise { seed: u32, amount: i64, distribution: Distribution, monochrome: bool },
     Gradient(Gradient),
+    Vibrance { vibrance: i64, saturation: i64 },
+    Lut { size: u32, table: Vec<[u8; 3]>, amount: i64 },
 }
 
 /// 🌰️ An effect ready to run: validated, with its tables built once.
@@ -123,6 +126,26 @@ fn hue_saturation(pixel: [u8; 3], hue: i64, saturation: i64, lightness: i64) -> 
     }
 }
 
+/// ☀️ Linear light is `value^2.2`; the power of two of a fraction of a stop comes from [`pow_q`], whole stops from shifts.
+fn exposure_table(exposure: i64, offset: i64, gamma: i64) -> Table {
+    let stops = floor_div(exposure, 100);
+    let gain = 2 * pow_q(1, 2, 100 - (exposure - stops * 100), 100);
+    table(|x| {
+        let scaled = pow_q(x, 255, 22, 10) * gain / ONE;
+        let lit = if stops >= 0 { scaled << stops } else { scaled >> -stops };
+        let lit = (lit + round_div(offset * ONE, 1000)).clamp(0, ONE);
+        round_div(pow_q(lit, ONE, 1000, 22 * gamma) * 255, ONE)
+    })
+}
+
+/// 🎨️ Moves every channel away from the Rec. 709 luma by `1 + vibrance·(1 - chroma)`, then by the saturation factor.
+fn vibrant(color: [u8; 3], vibrance: i64, saturation: i64) -> [u8; 3] {
+    let chroma = i64::from(color.iter().copied().max().unwrap_or(0) - color.iter().copied().min().unwrap_or(0));
+    let factor = (25_500 + vibrance * (255 - chroma)).max(0) * (100 + saturation);
+    let grey = luma(color[0], color[1], color[2]);
+    color.map(|channel| round_div(grey * 2_550_000 + (i64::from(channel) * 10_000 - grey) * factor, 25_500_000_000).clamp(0, 255) as u8)
+}
+
 impl Kernel {
     /// 🚦️ Checks every value of `effect` and builds its tables.
     pub fn new(effect: &Effect) -> Result<Self, AdjustError> {
@@ -179,6 +202,24 @@ impl Kernel {
             }
             Effect::Noise { seed, amount, distribution, monochrome } => Law::Noise { seed, amount: amount.into(), distribution, monochrome },
             Effect::Gradient { shape, start, end, ref stops, dither, opacity } => Law::Gradient(Gradient::new(shape, start, end, stops, dither, opacity)?),
+            Effect::Exposure { exposure, offset, gamma } => {
+                if !(-500..=500).contains(&exposure) || !(-500..=500).contains(&offset) || !(10..=999).contains(&gamma) {
+                    return Err(AdjustError::Parameter("Exposure, offset or gamma out of range"));
+                }
+                Law::Tables(Box::new([exposure_table(exposure.into(), offset.into(), gamma.into()); 3]))
+            }
+            Effect::Vibrance { vibrance, saturation } => {
+                if !percent(&[vibrance, saturation]) {
+                    return Err(AdjustError::Parameter("Vibrance or saturation out of range"));
+                }
+                Law::Vibrance { vibrance: vibrance.into(), saturation: saturation.into() }
+            }
+            Effect::Lut { size, ref table, amount } => {
+                if !(2..=MAXIMUM_CUBE_SIZE as u32).contains(&size) || table.len() != (size as usize).pow(3) || amount > 100 {
+                    return Err(AdjustError::Parameter("Lookup table out of range"));
+                }
+                Law::Lut { size, table: table.clone(), amount: amount.into() }
+            }
         }))
     }
 
@@ -217,6 +258,11 @@ impl Kernel {
                 store(pixel, std::array::from_fn(|c| (i64::from(color[c]) + deltas[c]).clamp(0, 255) as u8), coverage);
             }
             Law::Gradient(gradient) => gradient.apply(pixel, x, y, coverage),
+            Law::Vibrance { vibrance, saturation } => store(pixel, vibrant(color, *vibrance, *saturation), coverage),
+            Law::Lut { size, table, amount } => {
+                let looked = lookup(*size, table, color);
+                store(pixel, std::array::from_fn(|c| round_div(i64::from(color[c]) * (100 - amount) + i64::from(looked[c]) * amount, 100) as u8), coverage);
+            }
         }
     }
 }

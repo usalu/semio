@@ -1,0 +1,45 @@
+{
+  "sheet": "Categories",
+  "expected": [
+    {
+      "row": 3,
+      "column": 4,
+      "kind": "cached"
+    },
+    {
+      "row": 15,
+      "column": 4,
+      "kind": "cached"
+    },
+    {
+      "row": 27,
+      "column": 4,
+      "kind": "uncached"
+    },
+    {
+      "row": 3,
+      "column": 13,
+      "kind": "cached"
+    }
+  ],
+  "ignored": {
+    "row": 15,
+    "column": 13
+  },
+  "captions": {
+    "en": [
+      "Column chart at E3 — cached values: Series 1 (blue): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Series 2 (red): \"North\" = 6; \"West\" = -4; \"South\" = 2 (may be outdated)",
+      "Bar chart at E15 — cached values: Series 1 (blue): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Series 2 (red): \"North\" = 6; \"West\" = -4; \"South\" = 2 (may be outdated)",
+      "Chart at E27 — cached data incomplete; preview unavailable",
+      "Column chart at N3 — cached values: Series 1 (blue): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Series 2 (red): \"North\" = 6; \"West\" = -4; \"South\" = 2 (may be outdated)"
+    ],
+    "de": [
+      "Säulendiagramm bei E3 — gespeicherte Werte: Reihe 1 (blau): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Reihe 2 (rot): \"North\" = 6; \"West\" = -4; \"South\" = 2 (möglicherweise veraltet)",
+      "Balkendiagramm bei E15 — gespeicherte Werte: Reihe 1 (blau): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Reihe 2 (rot): \"North\" = 6; \"West\" = -4; \"South\" = 2 (möglicherweise veraltet)",
+      "Diagramm bei E27 — gespeicherte Daten unvollständig; Vorschau nicht verfügbar",
+      "Säulendiagramm bei N3 — gespeicherte Werte: Reihe 1 (blau): \"North\" = -2; \"West\" = 4; \"South\" = 1 | Reihe 2 (rot): \"North\" = 6; \"West\" = -4; \"South\" = 2 (möglicherweise veraltet)"
+    ]
+  },
+  "more": true,
+  "scanTruncated": false
+}

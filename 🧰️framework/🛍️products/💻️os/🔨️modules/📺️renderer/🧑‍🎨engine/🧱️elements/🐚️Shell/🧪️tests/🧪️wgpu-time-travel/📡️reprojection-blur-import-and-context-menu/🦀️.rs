@@ -108,9 +108,33 @@ fn importing_shell() -> (ShellState, u64) {
     let chunk = semio_framework::kernel::import_payload_chunks("x").len();
     assert_eq!(chunk, 1, "a tiny file is one chunk");
     let opened = vec![OpenedFile { name: "a.obj".into(), contents: "a".repeat(400_000) }, OpenedFile { name: "b.obj".into(), contents: "b".into() }];
-    assert!(shell.opening.begin_import_transfer(PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None }, &shell.docs, &mut shell.chrome, Locale::En));
+    let session = shell.docs.session.as_ref().expect("session");
+    let owner = (session.plugin_id.clone(), session.instance_id);
+    assert!(shell.opening.begin_import_transfer(PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None }, &mut shell.chrome, Locale::En));
     let id = shell.opening.import_transfers.front().expect("the import").id;
     (shell, id)
+}
+
+#[test]
+fn a_picked_file_retains_the_instance_present_when_the_picker_opened() {
+    let mut shell = session_shell();
+    let session = shell.docs.session.as_mut().expect("session");
+    let owner = (session.plugin_id.clone(), session.instance_id);
+    let controller_id = session.app.controller_id.clone();
+    session.instance_id = session.instance_id.checked_add(1).expect("replacement");
+    let picked = PickedImport {
+        owner: owner.clone(),
+        controller_id,
+        import_action: "importFile".into(),
+        args: None,
+        opened: vec![OpenedFile { name: "original.obj".into(), contents: "file".into() }],
+        multiple: false,
+        refusal: None,
+    };
+    assert!(shell.opening.begin_import_transfer(picked, &mut shell.chrome, Locale::En));
+    let transfer = shell.opening.import_transfers.front().expect("queued import");
+    assert_eq!(transfer.owner, owner);
+    assert!(shell.docs.action_session_for_owner(transfer.chunks.front().expect("chunk"), &shell.plugins, Some((&owner.0, owner.1))).is_none());
 }
 
 /// 🚧️ LAW: a refused pick starts no import and tells the person, in the interface language, which file was refused and why.
@@ -118,8 +142,10 @@ fn importing_shell() -> (ShellState, u64) {
 fn a_refused_pick_is_told_to_the_person_in_both_languages() {
     for (locale, expected) in [(Locale::En, "“big.step” exceeds the 8.0 MiB limit for this import."), (Locale::De, "„big.step“ überschreitet die Grenze von 8,0 MiB für diesen Import.")] {
         let mut shell = session_shell();
-        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }) };
-        assert!(shell.opening.begin_import_transfer(picked, &shell.docs, &mut shell.chrome, locale));
+        let session = shell.docs.session.as_ref().expect("session");
+        let owner = (session.plugin_id.clone(), session.instance_id);
+        let picked = PickedImport { owner, controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }) };
+        assert!(shell.opening.begin_import_transfer(picked, &mut shell.chrome, locale));
         assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
         let notice = shell.chrome.transient_notice().expect("told");
         assert_eq!((notice.message.as_str(), notice.code.as_deref(), notice.severity), (expected, Some("shell.documentTransfer.import-size-limit"), semio_framework::Severity::Error));
@@ -135,6 +161,8 @@ fn a_picked_import_is_a_cancellable_task_that_frees_a_started_import() {
     let (mut shell, id) = importing_shell();
     let transfer = shell.opening.import_transfers.front().expect("the import").clone();
     assert!(transfer.total > 2 && transfer.delivered == 0 && transfer.file == "a.obj, b.obj", "every file's chunks wait in order: {transfer:?}");
+    let runs: Vec<_> = transfer.chunks.iter().map(|chunk| chunk.args.as_ref().and_then(|args| args.get(semio_framework::kernel::IMPORT_ARGUMENT_RUN)).and_then(semio_framework::DslValue::as_str)).collect();
+    assert!(runs[0].is_some() && runs[..runs.len() - 1].iter().all(|run| *run == runs[0]) && runs.last() == Some(&None));
     assert!(PointerCtx::of(&mut shell).settle_pump_pending(), "a waiting import is work the settle pump owes");
     let body = serde_json::to_value(shell.opening.build_task_manager_ui(&shell.prefs)).expect("the Task Manager body serializes");
     let text = body.to_string();
@@ -146,18 +174,32 @@ fn a_picked_import_is_a_cancellable_task_that_frees_a_started_import() {
     assert!(german.contains("Laufende Aufgaben") && german.contains("a.obj, b.obj abbrechen") && german.contains("Dokumentimport"), "{german}");
     shell.prefs.locale_id = "en".into();
 
-    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id));
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id).is_some());
     assert!(shell.opening.import_transfers.is_empty() && !shell.settle.deferred_actions.iter().any(|action| action.action == IMPORT_ABORT_ACTION_ID), "nothing reached the guest, nothing to free");
     let notice = shell.chrome.transient_notice().expect("told");
     assert_eq!((notice.message.as_str(), notice.code.as_deref()), ("Import of “a.obj” cancelled.", Some("shell.documentTransfer.import-cancelled")));
     assert!(serde_json::to_value(shell.opening.build_task_manager_ui(&shell.prefs)).expect("serializes").to_string().contains("No task is running."));
 
     let (mut shell, id) = importing_shell();
+    let transfer = shell.opening.import_transfers.front_mut().unwrap();
+    let run = transfer.chunks.front().unwrap().args.as_ref().unwrap().get(semio_framework::kernel::IMPORT_ARGUMENT_RUN).unwrap().as_str().unwrap().to_string();
+    let owner = transfer.owner.clone();
+    transfer.staging = Some((run.clone(), "importFile".into()));
+    transfer.delivered = 1;
+    let cancelled = SessionCtx::of(&mut shell).cancel_import_transfer(id).unwrap();
+    let (control, observed_owner) = cancelled.staging.unwrap();
+    assert_eq!(observed_owner, owner);
+    assert_eq!(control.action, semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID);
+    assert_eq!(control.args.as_ref().unwrap().get("importRun").and_then(semio_framework::DslValue::as_str), Some(run.as_str()));
+    assert!(!shell.settle.deferred_actions.iter().any(|action| action.action == IMPORT_ABORT_ACTION_ID));
+
+    let (mut shell, id) = importing_shell();
     shell.opening.import_transfers.front_mut().expect("the import").delivered = 1;
-    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id));
+    shell.opening.import_transfers.front_mut().expect("the import").guest_delivered = 1;
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id).is_some());
     let aborts: Vec<(String, Value)> = shell.settle.deferred_actions.iter().filter(|action| action.action == IMPORT_ABORT_ACTION_ID).map(|action| (action.controller_id.clone(), args_of(action))).collect();
     assert_eq!(aborts, [("test.controller".to_string(), serde_json::json!({}))], "a started import is freed once, without a reason");
-    assert!(!SessionCtx::of(&mut shell).cancel_import_transfer(id), "a cancelled import is gone");
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(id).is_none(), "a cancelled import is gone");
 }
 
 /// ⚖️ LAW (`RequestMediaFrames` host cancel): the frames one decoded video yields — each `frameAction`, then `doneAction` —
@@ -168,9 +210,10 @@ fn a_picked_import_is_a_cancellable_task_that_frees_a_started_import() {
 fn a_decoded_video_is_a_cancellable_task_that_frees_a_started_stream() {
     let (mut shell, _) = importing_shell();
     shell.opening.import_transfers.clear();
-    assert!(!shell.opening.begin_media_frames_transfer("test.controller".into(), Vec::new(), &shell.docs), "no pick, no task");
+    assert!(!shell.opening.begin_media_frames_transfer("test.controller".into(), Vec::new(), ("test".into(), 1)), "no pick, no task");
     let frame = |action: &str, index: usize| ActionDescriptor { controller_id: "test.controller".into(), action: action.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "name": "clip.mp4", "index": index }) };
-    assert!(shell.opening.begin_media_frames_transfer("test.controller".into(), vec![frame("importVideoFramePayload", 0), frame("importVideoFramePayload", 1), frame("importVideoDone", 2)], &shell.docs));
+    let owner = shell.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id)).expect("session");
+    assert!(shell.opening.begin_media_frames_transfer("test.controller".into(), vec![frame("importVideoFramePayload", 0), frame("importVideoFramePayload", 1), frame("importVideoDone", 2)], owner));
     let transfer = shell.opening.import_transfers.front().expect("the stream").clone();
     assert_eq!((transfer.lane, transfer.file.as_str(), transfer.total, transfer.chunks.back().map(|last| last.action.as_str())), (TransferLane::VideoFrames, "clip.mp4", 3, Some("importVideoDone")), "every frame, then done, waits in order: {transfer:?}");
     assert!(PointerCtx::of(&mut shell).settle_pump_pending(), "a waiting stream is work the settle pump owes");
@@ -182,7 +225,8 @@ fn a_decoded_video_is_a_cancellable_task_that_frees_a_started_stream() {
     assert!(serde_json::to_value(shell.opening.build_task_manager_ui(&shell.prefs)).expect("serializes").to_string().contains("clip.mp4 · Videobilder · test · Läuft"));
     shell.prefs.locale_id = "en".into();
     shell.opening.import_transfers.front_mut().expect("the stream").delivered = 1;
-    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(transfer.id));
+    shell.opening.import_transfers.front_mut().expect("the stream").guest_delivered = 1;
+    assert!(SessionCtx::of(&mut shell).cancel_import_transfer(transfer.id).is_some());
     assert!(shell.opening.import_transfers.is_empty() && !shell.settle.deferred_actions.iter().any(|action| action.action == "importVideoDone"), "the rest of the stream is dropped");
     assert_eq!(shell.settle.deferred_actions.iter().filter(|action| action.action == IMPORT_ABORT_ACTION_ID).count(), 1, "a started stream is freed once");
     assert_eq!(shell.chrome.transient_notice().map(|notice| notice.message.clone()).as_deref(), Some("Import of “clip.mp4” cancelled."));

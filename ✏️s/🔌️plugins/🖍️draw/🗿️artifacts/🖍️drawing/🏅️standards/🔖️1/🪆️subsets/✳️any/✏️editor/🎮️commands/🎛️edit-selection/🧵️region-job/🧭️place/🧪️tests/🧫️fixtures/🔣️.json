@@ -1,0 +1,24 @@
+{
+"layers": [
+{"id": "g", "kind": "group", "x": 0, "children": [{"id": "a", "kind": "path", "x": 0}]},
+{"id": "b", "kind": "path", "x": 0, "fill": "red"},
+{"id": "c", "kind": "path", "x": 0, "fill": "red"},
+{"id": "d", "kind": "path", "x": 0, "fill": "blue"},
+{"id": "h", "kind": "group", "x": 5, "children": []},
+{"id": "u", "kind": "boolean", "x": 0, "operands": []}
+],
+"cases": [
+{"name": "order-among-sources-changed", "planned": {"sources": ["b", "c"], "deleted": ["b", "c"], "creates": [{"id": "n", "owner": 0, "anchor": 1}], "ordered": true}, "rounds": [{"edits": [{"move": "c", "to": 1}], "refused": "drawing.publication.source-order", "placed": []}]},
+{"name": "order-kept-after-a-move", "planned": {"sources": ["b", "c"], "deleted": ["b", "c"], "creates": [{"id": "n", "owner": 0, "anchor": 1}], "ordered": true}, "rounds": [{"edits": [{"move": "b", "to": 0}], "refused": null, "placed": [{"id": "n", "parent": null, "index": 1, "x": 0}]}]},
+{"name": "merge-fills-changed-alike", "planned": {"sources": ["b", "c"], "deleted": ["b", "c"], "creates": [{"id": "n", "owner": 0, "anchor": 1}], "ordered": true, "groups": [0, 0]}, "rounds": [{"edits": [{"set": "b", "fill": "green"}, {"set": "c", "fill": "green"}], "refused": null, "placed": [{"id": "n", "parent": null, "index": 1, "x": 0}]}]},
+{"name": "merge-grouping-changed", "planned": {"sources": ["b", "c"], "deleted": ["b", "c"], "creates": [{"id": "n", "owner": 0, "anchor": 1}], "ordered": true, "groups": [0, 0]}, "rounds": [{"edits": [{"set": "c", "fill": "blue"}], "refused": "drawing.publication.fills-differ", "placed": []}]},
+{"name": "blob-target-recoloured", "planned": {"sources": ["c"], "deleted": ["c"], "creates": [{"id": "c", "owner": 0, "anchor": 0}], "color": "red"}, "rounds": [{"edits": [{"set": "c", "fill": "green"}], "refused": "drawing.publication.source-changed", "placed": []}]},
+{"name": "blob-target-got-a-stroke", "planned": {"sources": ["c"], "deleted": ["c"], "creates": [{"id": "c", "owner": 0, "anchor": 0}], "color": "red"}, "rounds": [{"edits": [{"set": "c", "stroke": 5}], "refused": "drawing.publication.source-changed", "placed": []}]},
+{"name": "source-became-an-operand", "planned": {"sources": ["a"], "deleted": ["a"], "creates": [{"id": "a", "owner": 0, "anchor": 0}]}, "rounds": [{"edits": [{"set": "u", "operands": ["a"]}], "refused": "drawing.publication.source-in-boolean", "placed": []}]},
+{"name": "moved-to-another-parent-same-effective-transform", "planned": {"sources": ["c"], "deleted": ["c"], "creates": [{"id": "n", "owner": 0, "anchor": 0}]}, "rounds": [{"edits": [{"move": "c", "into": "h"}, {"set": "c", "x": -5}], "refused": null, "placed": [{"id": "n", "parent": "h", "index": 0, "x": -5}]}]},
+{"name": "owner-and-anchor-in-different-groups", "planned": {"sources": ["b", "c"], "deleted": ["b", "c"], "creates": [{"id": "n", "owner": 0, "anchor": 1}], "ordered": true}, "rounds": [{"edits": [{"move": "c", "into": "h"}, {"set": "c", "x": -5}], "refused": null, "placed": [{"id": "n", "parent": "h", "index": 0, "x": -5}]}]},
+{"name": "same-document-twice", "planned": {"sources": ["b"], "deleted": ["b"], "creates": [{"id": "n", "owner": 0, "anchor": 0}]}, "rounds": [{"edits": [], "refused": null, "placed": [{"id": "n", "parent": null, "index": 1, "x": 0}]}, {"edits": [], "refused": null, "placed": [{"id": "n", "parent": null, "index": 1, "x": 0}]}]},
+{"name": "two-different-documents", "planned": {"sources": ["b"], "deleted": ["b"], "creates": [{"id": "n", "owner": 0, "anchor": 0}]}, "rounds": [{"edits": [{"move": "b", "to": 0}], "refused": null, "placed": [{"id": "n", "parent": null, "index": 0, "x": 0}]}, {"edits": [{"move": "b", "into": "h"}, {"set": "b", "x": -5}], "refused": null, "placed": [{"id": "n", "parent": "h", "index": 0, "x": -5}]}]},
+{"name": "id-taken-then-free", "planned": {"sources": ["b"], "deleted": ["b"], "creates": [{"id": "n", "owner": 0, "anchor": 0}]}, "rounds": [{"edits": [{"set": "d", "id": "n"}], "refused": null, "placed": [{"id": "n-2", "parent": null, "index": 1, "x": 0}]}, {"edits": [], "refused": null, "placed": [{"id": "n", "parent": null, "index": 1, "x": 0}]}]}
+]
+}

@@ -406,6 +406,8 @@ async fn reactor_native_open_preserves_the_neutral_actor_authority() {
     reactor_native_lifecycle_ack(&runtime, turn_state.as_ref(), captured, &mut host).await;
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("admitted native actor"), actor);
     let document = semio_plugin_runtime_ops::ops_document::plugin_document_pack(&runtime, 23).await.expect("native stored document");
+    let pair = semio_plugin_runtime_ops::ops_document::plugin_document_pair(&runtime, 23).await.expect("native stored pair");
+    assert_eq!((&pair.0, &pair.1), (&document.pack, &document.spr), "a checkpoint stores the same binary pair as the document read");
     semio_plugin_testing_laws::artifact_app_laws::plugin_load_document(&runtime, 23, &document, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("native bounded document reload");
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("native actor after reload"), actor);
     reactor_native_lifecycle_finish(&runtime, turn_state.as_ref(), lifetime, 3, &mut host).await;

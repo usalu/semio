@@ -1084,5 +1084,23 @@
    "8": "some output\n"
   },
   "aborts": 0
+ },
+ {
+  "name": "worker checkout names the exact missing cursor and its deadline",
+  "events": [
+   {"at": 0, "do": "accepted", "worker": "g1-m04"},
+   {"at": 2000, "do": "output", "text": "[state] {\"state\":\"waiting-on-worker\",\"step\":\"checkout-gap\",\"fields\":{\"seconds\":2,\"detail\":\"g1-m01 2:50 > 2:40\",\"left\":6}}\n"}
+  ],
+  "emitted": [
+   {"state": "preparing-here", "step": null, "heartbeat": false},
+   {"state": "accepted", "step": null, "heartbeat": false},
+   {"state": "waiting-on-worker", "step": "checkout-gap", "heartbeat": false}
+  ],
+  "lines": {
+   "2": {"en": "last checkout report showed g1-m01 2:50 > 2:40 (waited 2 s, 6 s left)", "de": "letzter Checkout-Bericht meldete g1-m01 2:50 > 2:40 (2 s gewartet, noch 6 s)"}
+  },
+  "shown": {"1": ""},
+  "finalState": "waiting-on-worker",
+  "aborts": 0
  }
 ]

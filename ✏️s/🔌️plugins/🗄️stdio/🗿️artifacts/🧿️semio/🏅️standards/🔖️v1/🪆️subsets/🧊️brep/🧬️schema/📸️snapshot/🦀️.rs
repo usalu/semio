@@ -24,6 +24,7 @@ pub const STDIO_SEMIOBREP_DOCUMENT_SCHEMA: &str = "stdio.semio.brep";
 /// struct-variant member (`radiusMajor`, `controlPoints`), exactly as the brep schema (`📸️snapshot/🔣️.json`)
 /// and serde state them (`🌱️value/✨️derive/🧪️tests/🐫️variant-field-casing`).
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, value_derive::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BrepCurve {
@@ -68,6 +69,7 @@ impl Default for BrepCurve {
 /// (`📸️snapshot/➰️curve/🦀️.rs`) field-for-field so [`Body::to_snapshot`]/[`crate::schema::snapshot::body::body_from_snapshot`]
 /// (`📸️snapshot/🔁️body/🦀️.rs`) round-trip it exactly, never approximated.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BrepCurve2 {
@@ -91,6 +93,7 @@ impl Default for BrepCurve2 {
 ///
 /// 🔣️ Cased like [`BrepCurve`]: variant names by `rename_all`, members by `rename_all_fields`.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree, value_derive::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslEnum)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BrepSurface {
@@ -145,6 +148,7 @@ impl Default for BrepSurface {
 /// 📍️ A b-rep vertex — corresponds to STEP's `VERTEX_POINT`/`CARTESIAN_POINT` pair collapsed
 /// into one id-keyed entity.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepVertex {
@@ -156,6 +160,7 @@ pub struct BrepVertex {
 
 /// ➡️ A b-rep edge — corresponds to STEP's `EDGE_CURVE`, always resolved between two vertices.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepEdge {
@@ -171,6 +176,7 @@ pub struct BrepEdge {
 /// 🔁️ A loop-member reference to an edge, carrying the traversal orientation — STEP's
 /// `ORIENTED_EDGE.orientation`. A named weak struct, never a bare `(String, bool)` tuple.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepLoopEdge {
@@ -180,6 +186,7 @@ pub struct BrepLoopEdge {
 
 /// ⭕️ A closed edge loop — corresponds to STEP's `EDGE_LOOP`.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepLoop {
@@ -198,6 +205,7 @@ pub struct BrepLoop {
 /// position in its loop's ring (`loop_id`, `next`, `prev` — ids into this same collection,
 /// matching native `Coedge::{loop_id,next,prev}`).
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepCoedge {
@@ -217,6 +225,7 @@ pub struct BrepCoedge {
 /// 🔺️ A b-rep face — corresponds to STEP's `ADVANCED_FACE`, bounded by one outer loop and zero
 /// or more inner (hole) loops, over a typed surface.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepFace {
@@ -233,6 +242,7 @@ pub struct BrepFace {
 
 /// 🔁️ A shell-member reference to a face, carrying orientation — STEP's face-in-shell sense.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, value_derive::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepShellFace {
@@ -242,6 +252,7 @@ pub struct BrepShellFace {
 
 /// 🐚️ A closed (or open) shell — corresponds to STEP's `CLOSED_SHELL`/`OPEN_SHELL`.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepShell {
@@ -253,6 +264,7 @@ pub struct BrepShell {
 /// 🔁️ A solid-member reference to a shell, flagging whether it bounds a void (an internal
 /// cavity) rather than the solid's outer boundary — STEP's `MANIFOLD_SOLID_BREP.voids`.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, value_derive::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepSolidShell {
@@ -262,6 +274,7 @@ pub struct BrepSolidShell {
 
 /// 🧊️ A manifold solid — corresponds to STEP's `MANIFOLD_SOLID_BREP`.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct BrepSolid {
@@ -273,6 +286,7 @@ pub struct BrepSolid {
 
 //#region 🔖️Snapshot
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, ArtifactSchema, value_derive::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(feature = "owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 #[dsl(layout = "lines")]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]

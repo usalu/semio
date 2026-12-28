@@ -627,7 +627,7 @@ fn a_host_content_slot_reserves_the_band_its_host_declared() {
         &mut tree,
         Some(root),
         1,
-        UiNode::ExternalSlot(semio_ui_declaration::ui::UiExternalSlotNode {
+        UiNode::ExternalSlot(semio_ui_declaration::ui::UiExternalSlotNode { on_change: None,
             plugin_id: "framework".into(),
             app_id: "shell".into(),
             body_key: semio_ui_retained_tree::reconcile::MEDIA_TRANSPORT_EXTENSION_ID.into(),

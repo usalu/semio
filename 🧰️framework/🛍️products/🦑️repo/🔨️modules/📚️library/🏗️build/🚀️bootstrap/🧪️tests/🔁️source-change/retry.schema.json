@@ -1,0 +1,42 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "failures",
+      "restarts",
+      "attempts",
+      "result"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "source",
+          "unexpected"
+        ]
+      },
+      "failures": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "restarts": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "attempts": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "result": {
+        "enum": [
+          "completed",
+          "source",
+          "unexpected"
+        ]
+      }
+    }
+  }
+}

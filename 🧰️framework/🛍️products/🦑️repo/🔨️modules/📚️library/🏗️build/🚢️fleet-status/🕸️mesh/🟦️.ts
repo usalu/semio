@@ -3,6 +3,7 @@ import {existsSync} from "node:fs";
 import {join} from "node:path";
 import {meshDirectoryV1,meshGateVerdictV1,meshPlatformV1,meshPolicyV1,type MeshPlatformV1} from "../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {onStreamTextV1} from "../../../../../../../🔨️modules/🏃️process/📥️capture/🔤️stream-text/🟦️.ts";
 
 export {meshPlatformV1,type MeshPlatformV1};
 /** 🌐️ The languages of the mesh command texts. */
@@ -90,7 +91,7 @@ export const meshRunV1:MeshRunV1=(file,args,signal,timeoutMilliseconds,input)=>n
  let stdout="",stderr="",done=false;
  const finish=(result:MeshRunResultV1)=>{if(done)return;done=true;clearTimeout(timer);signal.removeEventListener("abort",stop);resolve(result);};
  const child=spawn(file,[...args],{stdio:[input===undefined?"ignore":"pipe","pipe","pipe"],windowsHide:true}),stop=()=>{child.kill("SIGTERM");},timer=setTimeout(stop,timeoutMilliseconds);
- child.stdout!.on("data",chunk=>{stdout+=String(chunk);});child.stderr!.on("data",chunk=>{stderr+=String(chunk);});
+ onStreamTextV1(child.stdout,text=>{stdout+=text;});onStreamTextV1(child.stderr,text=>{stderr+=text;});
  child.on("error",error=>finish({status:127,stdout,stderr,error:error.message}));
  if(input!==undefined){child.stdin!.on("error",()=>{});child.stdin!.end(input);}
  child.on("close",code=>finish({status:code??1,stdout,stderr}));

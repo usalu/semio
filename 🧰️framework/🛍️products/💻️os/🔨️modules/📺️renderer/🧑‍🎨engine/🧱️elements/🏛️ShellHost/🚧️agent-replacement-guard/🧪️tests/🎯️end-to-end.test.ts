@@ -6,6 +6,7 @@ import { LIVE_REPLACEMENT_WARNING_V1 } from "@semio-tech/framework/mcp/channel";
 
 import { createAgentArtifactRouteV1 } from "../../🌉️agent-artifact-route/🟦️.ts";
 import { useApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
+import { createDocumentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
 import { dispatchProgramAction } from "../../🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
 import { createInputLedgerV1, type ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { claimShellInputSequenceBaseV1, issueShellInputV1 } from "../🟦️";
@@ -32,6 +33,7 @@ function shell(options: { readonly operation: bigint; readonly immediate?: boole
   const controller = new AbortController();
   const ownerOf = (inputSeq: number | null) => ({ plugin, session, inputSeq, browserActor: { refresh() {} } });
   const core: any = {
+    documents: { documentSwitchesV1: createDocumentSwitchesV1() }, isViewerReadOnlyFault: () => false,
     loadedPlugins: [{ handle: plugin }], uiTerminologyRef: { current: {} }, uiLocaleRef: { current: "en" },
     historyStore: { get: () => ({}), update() {} }, loadDocumentPair: async () => { loads.push("load"); return true; },
     isCurrentEffectOwner: () => true, refreshHistorySnapshot: async () => {},

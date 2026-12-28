@@ -1,0 +1,170 @@
+{
+ "faces": [
+  {
+   "family": "Zed",
+   "style": "Regular",
+   "weight": 400,
+   "italic": false
+  },
+  {
+   "family": "Alpha",
+   "style": "Bold",
+   "weight": 700,
+   "italic": false
+  },
+  {
+   "family": "Alpha",
+   "style": "Light",
+   "weight": 300,
+   "italic": false
+  },
+  {
+   "family": "Alpha",
+   "style": "Italic",
+   "weight": 400,
+   "italic": true
+  },
+  {
+   "family": "Alpha",
+   "style": "Medium",
+   "weight": 500,
+   "italic": false
+  },
+  {
+   "family": "Fallback",
+   "style": "Regular",
+   "weight": 400,
+   "italic": false
+  }
+ ],
+ "families": [
+  {
+   "name": "Alpha",
+   "order": [
+    2,
+    3,
+    4,
+    1
+   ]
+  },
+  {
+   "name": "Fallback",
+   "order": [
+    5
+   ]
+  },
+  {
+   "name": "Zed",
+   "order": [
+    0
+   ]
+  }
+ ],
+ "preview": {
+  "Alpha": 4,
+  "Fallback": 5,
+  "Zed": 0
+ },
+ "choices": [
+  {
+   "family": "Alpha",
+   "weight": 400,
+   "italic": false,
+   "face": 4,
+   "notice": "style"
+  },
+  {
+   "family": "Alpha",
+   "weight": 700,
+   "italic": false,
+   "face": 1,
+   "notice": null
+  },
+  {
+   "family": "Alpha",
+   "weight": 400,
+   "italic": true,
+   "face": 3,
+   "notice": null
+  },
+  {
+   "family": "Alpha",
+   "weight": 900,
+   "italic": false,
+   "face": 1,
+   "notice": "style"
+  },
+  {
+   "family": "Alpha",
+   "weight": 100,
+   "italic": false,
+   "face": 2,
+   "notice": "style"
+  },
+  {
+   "family": "Alpha",
+   "weight": 600,
+   "italic": false,
+   "face": 1,
+   "notice": "style"
+  },
+  {
+   "family": "Alpha",
+   "weight": 350,
+   "italic": false,
+   "face": 2,
+   "notice": "style"
+  },
+  {
+   "family": "Alpha",
+   "weight": 700,
+   "italic": true,
+   "face": 3,
+   "notice": "style"
+  },
+  {
+   "family": "Gone",
+   "weight": 400,
+   "italic": false,
+   "face": 5,
+   "notice": "missing"
+  }
+ ],
+ "refusals": [
+  "font.too-large",
+  "font.document-full",
+  "font.too-many",
+  "font.format",
+  "font.restricted",
+  "font.preview-only",
+  "font.duplicate",
+  "font.truncated",
+  "font.bitmap-only"
+ ],
+ "accepted": [
+  "🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",
+  "🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf"
+ ],
+ "permissions": [
+  {
+   "fsType": 0,
+   "code": null
+  },
+  {
+   "fsType": 8,
+   "code": null
+  },
+  {
+   "fsType": 4,
+   "code": "font.preview-only"
+  },
+  {
+   "fsType": 2,
+   "code": "font.restricted"
+  },
+  {
+   "fsType": 512,
+   "code": "font.bitmap-only"
+  }
+ ]
+}

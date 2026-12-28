@@ -112,7 +112,7 @@ pub fn create_block3d_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
         .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
         .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the block as JSON, ZIP or text, or its first representation as GLB, glTF, OBJ, STL, PLY or PNG.", "Lädt den Block als JSON, ZIP oder Text herunter, oder seine erste Darstellung als GLB, glTF, OBJ, STL, PLY oder PNG."))
-        .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block, a GLB or glTF file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block, eine GLB- oder glTF-Datei fügt eine Darstellung hinzu."))
+        .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the block; a GLB, glTF, OBJ, STL or PLY file adds one representation.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt den Block; eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei fügt eine Darstellung hinzu."))
         .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the block, GLB or glTF adds one representation that can be undone.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt den Block, GLB oder glTF fügt eine Darstellung hinzu, die sich rückgängig machen lässt."))
         .action_destructive("edit")
         .build_definition()

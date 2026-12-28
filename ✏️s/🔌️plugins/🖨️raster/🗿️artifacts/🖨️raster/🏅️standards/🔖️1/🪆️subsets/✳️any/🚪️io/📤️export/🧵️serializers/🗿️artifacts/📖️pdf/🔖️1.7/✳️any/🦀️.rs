@@ -1,7 +1,7 @@
 //! 📤️ raster → pdf: one page of the canvas size (one pixel per point) painting the composite as an image XObject, its transparency as a soft mask, written by stdio's pdf encoder.
 use crate::raster_composite_image;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::encode_pdf;
+use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::export::encode_pdf;
 use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::{PdfImage, PdfOp, PdfPage, PdfSnapshot};
 pub fn register() {}
 

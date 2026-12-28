@@ -6,7 +6,7 @@ use semio_s_artifact_lowpoly_lowpoly_view::{active_object, utility_params_value,
 use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_action, ui_label, ui_value_map, ui_value_text};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LOWPOLY_DOCUMENT_SCHEMA};
 use semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh;
-use semio_framework_3d::mesh::operations::{self, MeshStatistics, Placement, PrimitiveKind};
+use semio_framework_3d::mesh::operations::{self, MeshStatistics, PrimitiveKind};
 use semio_framework_3d::mesh::HalfedgeMesh;
 use semio_s_artifact_lowpoly_lowpoly_kit::primitive;
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
@@ -205,7 +205,7 @@ pub fn render(view: LowpolyView<'_>, _active_utility: &str, labels: &LowpolyLabe
     let object_rows = ui_node_list([name_row, smooth_row])?;
     let mesh = cached_mesh(object).map_err(|_| inspector_error("mesh"))?;
     let measured = operations::statistics(&mesh.halfedge, &Placement::default());
-    let placed = operations::statistics(&mesh.halfedge, &Placement { position: object.transform.position, rotation: object.transform.rotation, scale: object.transform.scale });
+    let placed = operations::statistics(&mesh.halfedge, &object.transform.mesh_placement());
     let transform = transform_fields(object, &measured, labels);
     let primitive = primitive_fields(&mesh.halfedge, labels);
     let facts: [(&'static str, semio_ui_locale::LabelText, String); 7] = [

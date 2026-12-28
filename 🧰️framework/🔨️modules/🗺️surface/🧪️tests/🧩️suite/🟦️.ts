@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import "./paint-packages.test.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";

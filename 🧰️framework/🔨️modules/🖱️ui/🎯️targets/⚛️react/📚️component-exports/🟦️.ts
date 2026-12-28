@@ -5,6 +5,8 @@ import { Form, type FormProps } from "@semio-tech/ui/elements/Form";
 import { Checkbox, type CheckboxProps, type CheckboxState } from "@semio-tech/ui/elements/Checkbox";
 import { Input, CollapsedFieldDisplay, fitCollapsedFieldText, resolveCollapsedFieldDisplayState, COLLAPSED_FIELD_ELLIPSIS, formatNumber } from "@semio-tech/ui/elements/Input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue, resolveSelectPlacement, type SelectAlign, type SelectContentProps, type SelectGroupProps, type SelectItemProps, type SelectLabelProps, type SelectPosition, type SelectPreventableEvent, type SelectProps, type SelectSeparatorProps, type SelectSide, type SelectTriggerProps, type SelectValueProps } from "@semio-tech/ui/elements/Select";
+import { PointPlot, type PointPlotProps } from "@semio-tech/ui/elements/PointPlot";
+import { parsePointPlotProps, POINT_PLOT_EXTENSION_ID, type PlotPoint } from "@semio-tech/ui/elements/PointPlot/geometry";
 import { Slider, sliderValuesMatch, resolveSliderDraftClear, clampSliderValuesToReady, normalizeSliderRange, normalizeSliderValues, type SliderDirection, type SliderOrientation, type SliderProps, type SliderRange, type SliderValue } from "@semio-tech/ui/elements/Slider";
 import { Stepper } from "@semio-tech/ui/elements/Stepper";
 import { SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps, type SharedBorderRowCellProps, type SharedBorderRowEdge, type SharedBorderRowElement, type SharedBorderRowFieldProps, type SharedBorderRowLabelProps, type SharedBorderRowOrientation, type SharedBorderRowProps, type SharedBorderRowTone } from "@semio-tech/ui/elements/SharedBorderRow";
@@ -54,6 +56,8 @@ export { Action, ActionDropdown, ActionGroup, ActionGroupItem, actionGroupItemVa
 export { ButtonGroup, ButtonGroupItem, buttonGroupItemVariants };
 export { Button, type ButtonProps };
 export { Form, type FormProps };
+export { ColourPicker, type ColourPickerProps } from "@semio-tech/ui/elements/ColourPicker";
+export { RecentSwatches, Swatch, recordRecentColor } from "@semio-tech/ui/elements/ColourSwatches";
 export { Checkbox, type CheckboxProps, type CheckboxState };
 export { Input, CollapsedFieldDisplay, fitCollapsedFieldText, resolveCollapsedFieldDisplayState, COLLAPSED_FIELD_ELLIPSIS, formatNumber };
 export {
@@ -91,6 +95,8 @@ export { LanguageChoice };
 export type { LanguageChoiceOption, LanguageChoiceProps };
 export { ToggleGroup, ToggleGroupItem };
 export type { ToggleGroupProps, ToggleGroupSingleProps, ToggleGroupMultipleProps, ToggleGroupItemProps, ToggleGroupOrientation, ToggleGroupDirection };
+export { PointPlot, parsePointPlotProps, POINT_PLOT_EXTENSION_ID };
+export type { PointPlotProps, PlotPoint };
 export { Ring };
 export type { RingOrbData, RingProps };
 export { Collapsible, CollapsibleContent, CollapsibleTrigger };

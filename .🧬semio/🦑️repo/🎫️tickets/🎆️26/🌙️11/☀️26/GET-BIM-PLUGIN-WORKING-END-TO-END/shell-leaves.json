@@ -1,0 +1,5 @@
+{
+ "modes":[{"id":"model","tools":["move","scale"]},{"id":"review","tools":["measure"]},{"id":"empty"}],
+ "tools":[{"mode":"model","active":"move","expected":"move"},{"mode":"review","active":"move","expected":null},{"mode":"empty","active":"move","expected":null},{"mode":"missing","active":"move","expected":null},{"mode":"model","active":null,"expected":null}],
+ "notices":[{"locale":"en","current":true,"status":"failed","reason":"offline","fault":null,"expected":{"text":"Could not update contributions: offline","code":"shell.contributions-failed"}},{"locale":"de","current":true,"status":"failed","reason":"offline","fault":null,"expected":{"text":"Beiträge konnten nicht aktualisiert werden: offline","code":"shell.contributions-failed"}},{"locale":"en","current":true,"status":"failed","reason":"rejected","fault":{"code":"guest.refused","message":"not allowed"},"expected":{"text":"Could not update contributions: not allowed","code":"guest.refused"}},{"locale":"en","current":false,"status":"failed","reason":"offline","fault":null,"expected":null},{"locale":"en","current":true,"status":"unchanged","reason":"","fault":null,"expected":null}]
+}

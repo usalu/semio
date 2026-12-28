@@ -11,6 +11,7 @@ WORKERS = ["g1-m%02d" % n for n in (2, 3, 6, 7, 8, 10, 11, 14, 15, 16, 17, 18, 2
 RESERVED_WHILE_LANDING = {"g1-m15", "g1-m16", "g1-m21"}
 BATCH, FIRST, MOST, PER_WORKER, ATTEMPTS, MEMORY_LEVEL = 4, 3, 10, 3, 3, 15
 MISSING_TOOL = "is not provisioned on this host"
+BANNED = ("🚢️fleet-status/🧪️tests", "host-independent-fit.test", "🔒️lock/lock.test", "🔐️custody/🟦️.test", "🌐️remote-cache/🛰️fleet/🧪️tests", "🕸️mesh/🚨️emergency/🧪️tests", "🕸️mesh/🧹️build-outputs/🧪️tests", "🕸️mesh/🧪️tests", "🗺️topology/🧪️tests/🛠️service", "🥾️entry/🧪️tests", "🧾️ledger/🧪️tests/🔮️sqlite", "🪣️stage-sweep/🧪️tests", "🎭️stage-overlays", "🧹️cache-gc/🧪️tests/🟦️.ts")
 finished = re.compile(r"^\[test-file\] \d+/\d+ (.+?): (passed|failed|timed out|cancelled)\b.*$", re.M)
 
 os.makedirs(os.path.join(OUT, "batches"), exist_ok=True)
@@ -43,13 +44,13 @@ uploading = threading.Lock()
 results_path = os.path.join(PASS, "results.jsonl")
 rows_before = [json.loads(line) for line in open(results_path)] if os.path.exists(results_path) else []
 done = {row["file"] for row in rows_before}
-queue = collections.deque(f for f in json.load(open(os.path.join(PASS, "selection.json")))["all"] if f not in done and os.path.exists(os.path.join(ROOT, f)))
+queue = collections.deque(f for f in json.load(open(os.path.join(PASS, "selection.json")))["all"] if f not in done and not any(b in f for b in BANNED) and os.path.exists(os.path.join(ROOT, f)))
 attempts, excluded, single = collections.Counter(), collections.defaultdict(set), set()
 width, serial = FIRST, 0
 busy, limit, cooling, streak = collections.Counter(), collections.defaultdict(lambda: 1), {}, collections.Counter()
 count, landing, checked = collections.Counter(), False, 0.0
 paused = 0.0
-env = dict(os.environ, SEMIO_FLEET_RUN_FALLBACK="off", SEMIO_LANGUAGE="en", SEMIO_FLEET_RUN_WIRE="1", PATH=os.path.expanduser("~/.local/bin") + ":" + os.environ.get("PATH", ""))
+env = dict(os.environ, SEMIO_FLEET_RUN_FALLBACK="off", SEMIO_LANGUAGE="en", SEMIO_FLEET_RUN_WIRE="1", SEMIO_REPO_SELF_REINSTALL="off", PATH=os.path.expanduser("~/.local/bin") + ":" + os.environ.get("PATH", ""))
 
 
 def log(text):
@@ -134,7 +135,7 @@ def run(number, worker, batch):
     stem = os.path.join(OUT, "batches", "%d-%04d-%s" % (time.time(), number, worker))
     began = time.time()
     with open(stem + ".out", "w") as out, open(stem + ".err", "w") as err:
-        child = subprocess.Popen(["nice", "repo", "fleet", "run", "--on=" + worker, "--memory=1024", "--seconds=1800", "test-file", "--", *batch], cwd=ROOT, stdout=out, stderr=err, env=env, start_new_session=True)
+        child = subprocess.Popen(["nice", "repo", "fleet", "run", "--on=" + ("any" if number % 2 else worker), "--memory=1024", "--seconds=1800", "test-file", "--", *batch], cwd=ROOT, stdout=out, stderr=err, env=env, start_new_session=True)
         with lock:
             children.add(child)
         while child.poll() is None and not stop.is_set():

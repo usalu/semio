@@ -1,13 +1,14 @@
 /** ✋️ A held stage is never started: decision and hold-file vectors checked against an independent Python model, and the loop over in-memory ports reading a real hold file. */
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {machineStateDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {BUILD_HOLDS_PROTOCOL_V1 as H} from "../../../../../✋️holds/🟦️.ts";
-import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,readyLaunchPredecessorsV1,readyPassedOverV1,readyStageHoldsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,readyLaunchPredecessorsV1,readyPassedOverV1,readyStageHoldsV1,readyStageCommandV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import {javascriptDependencyProducerEnvironmentV1} from "../../../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const path=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),names=STAGES.map(stage=>stage.name),held=["fleet-host","worker-status","native"];
@@ -164,3 +165,36 @@ test.skipIf(!isolated)("the ports of a real worker read the hold of their checko
  at.declare(files.mine!);
  expect(ports.holds!().find(row=>row.stage==="worker-status")!.state).toBe("released");
 });
+
+test("a held self-reinstall or native action is never reached from the loop: no held stage and no install runs for any set of current stages",async()=>{
+ const reach=vectors.reach,native=digest.stages.findIndex(row=>row.name==="native");
+ for(let set=0;set<1<<digest.stages.length;set++){
+  const done=digest.stages.filter((_,index)=>set>>index&1).map(row=>row.name),w=world({done,sleeps:12});
+  await runReadyV1(w.ports,w.controller.signal);
+  const allowed=set>>native&1?reach.nativeCurrent:reach.nativeStale;
+  expect(w.calls.filter(name=>!allowed.includes(name)),done.join(",")).toEqual([]);
+  expect(w.calls.filter(name=>reach.heldStages.includes(name)),done.join(",")).toEqual([]);
+ }
+},60000);
+
+test.skipIf(process.platform==="win32")("a held self-reinstall or native action is never reached from the loop's dependencies run: the installed repo it starts cannot replace itself",()=>{
+ const stage=STAGES.find(row=>row.name==="dependencies")!,policy=readFileSync(path("../../../../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json"));
+ for(const row of vectors.brake.holds){
+  const holds={version:1,holds:Object.fromEntries(["self-reinstall","native","fleet-host","worker-status"].map(name=>[name,{reason:name==="self-reinstall"?"daemon-freeze":"grant",released:row.held.includes(name)?[]:["g1-m05"]}]))};
+  const at=checkout(JSON.stringify(holds),JSON.stringify({originId:"g1-m05"}));
+  for(const inherited of vectors.brake.inherited){
+   const home=temp(),binary=join(home,".local","bin","repo"),marker=join(dirname(binary),"installed");
+   mkdirSync(dirname(binary),{recursive:true});copyFileSync(path("./🚪️installed.py"),binary);chmodSync(binary,0o755);writeFileSync(join(dirname(binary),"policy.json"),policy);
+   const command=readyStageCommandV1(stage,at.root,home,{...inherited,PATH:process.env.PATH})!,said=`${row.name} ${JSON.stringify(inherited)}`;
+   expect(command.env.RUSTUP_AUTO_INSTALL,said).toBe(row.held.includes("native")?"0":undefined);
+   expect([command.command,...command.args],said).toEqual([binary,"dependencies","sync","--all"]);
+   for(const env of [command.env,{...javascriptDependencyProducerEnvironmentV1(at.root,command.env),PATH:command.env.PATH}]){
+    if(!isolated)continue;
+    const ran=spawnSync(command.command,[...command.args],{env,encoding:"utf8"});
+    expect(ran.status,ran.stderr).toBe(0);
+   }
+   const operator=(inherited as Record<string,string>).SEMIO_REPO_SELF_REINSTALL==="off";
+   if(isolated)expect(existsSync(marker),said).toBe(row.reinstalls&&!operator);
+  }
+ }
+},60000);

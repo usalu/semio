@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "missing",
+    "holds": true
+  },
+  {
+    "kind": "materialized",
+    "holds": false
+  },
+  {
+    "kind": "symlink",
+    "holds": false
+  },
+  {
+    "kind": "file-parent",
+    "holds": false
+  }
+]

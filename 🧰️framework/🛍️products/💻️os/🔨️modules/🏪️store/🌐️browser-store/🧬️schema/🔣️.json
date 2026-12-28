@@ -1,0 +1,32 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/os/store/browser-store/v1",
+ "title": "Documents kept in this browser",
+ "definitions": {
+  "Policy": { "const": { "format": 1, "name": "semio-local-documents", "sets": ["meta", "heads", "checkpoints", "events", "catalogue", "thumbnails", "references"], "kept": 3, "maximumBytes": 268435456 } },
+  "Id": { "type": "string", "minLength": 1, "maxLength": 128 },
+  "Name": { "type": "string", "maxLength": 256 },
+  "Schema": { "type": "string", "maxLength": 256 },
+  "Head": { "type": "object", "additionalProperties": false, "required": ["revision", "sha256", "bytes", "savedAt"], "properties": { "revision": { "type": "integer", "minimum": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "bytes": { "type": "integer", "minimum": 0 }, "savedAt": { "type": "integer", "minimum": 0 } } },
+  "SavedHead": { "type": "object", "additionalProperties": false, "required": ["id", "revision", "sha256", "bytes", "savedAt", "generation"], "properties": { "id": { "$ref": "#/definitions/Id" }, "revision": { "type": "integer", "minimum": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "bytes": { "type": "integer", "minimum": 0 }, "savedAt": { "type": "integer", "minimum": 0 }, "generation": { "type": "integer", "minimum": 0 } } },
+  "Proven": { "type": "object", "additionalProperties": false, "required": ["revision", "sha256", "savedAt"], "properties": { "revision": { "type": "integer", "minimum": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "savedAt": { "type": "integer", "minimum": 0 } }, "description": "Additive record under meta [proven, document]: the newest checkpoint a program has opened. Never pruned; older pages ignore it and a store without it is valid." },
+  "Event": { "type": "object", "additionalProperties": false, "required": ["kind", "id", "at"], "properties": { "kind": { "enum": ["created", "renamed", "deleted", "restored", "purged"] }, "id": { "$ref": "#/definitions/Id" }, "at": { "type": "integer", "minimum": 0 }, "name": { "$ref": "#/definitions/Name" }, "schema": { "$ref": "#/definitions/Schema" } } },
+  "Entry": { "type": "object", "additionalProperties": false, "required": ["id", "name", "schema", "createdAt", "changedAt", "deleted"], "properties": { "id": { "$ref": "#/definitions/Id" }, "name": { "$ref": "#/definitions/Name" }, "schema": { "$ref": "#/definitions/Schema" }, "createdAt": { "type": "integer" }, "changedAt": { "type": "integer" }, "deleted": { "type": "boolean" } } },
+  "Container": { "const": { "magic": "semio-document\n", "format": 1, "extension": ".semio-document", "mime": "application/vnd.semio.document" } },
+  "ThumbnailGenerationKey": { "const": "thumbnail-generation", "description": "Metadata key for the saved head generation whose exact preview is kept." },
+  "ContainerHeader": { "type": "object", "additionalProperties": false, "required": ["format", "schema", "name", "archive", "blobs"], "properties": { "format": { "const": 1 }, "schema": { "$ref": "#/definitions/Schema" }, "name": { "$ref": "#/definitions/Name" }, "archive": { "type": "integer", "minimum": 0 }, "blobs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["hash", "mediaType", "encoding", "bytes"], "properties": { "hash": { "type": "string", "minLength": 1 }, "mediaType": { "type": "string" }, "encoding": { "type": "string" }, "bytes": { "type": "integer", "minimum": 0 } } } } } },
+  "Messages": { "const": {
+   "saved": { "en": "Saved in this browser", "de": "In diesem Browser gespeichert" },
+   "saving": { "en": "Saving…", "de": "Wird gespeichert …" },
+   "conflict": { "en": "This drawing was changed in another tab. Nothing was overwritten.", "de": "Diese Zeichnung wurde in einem anderen Tab geändert. Nichts wurde überschrieben." },
+   "follower": { "en": "This drawing is open for editing in another tab. This tab only shows it.", "de": "Diese Zeichnung ist in einem anderen Tab zum Bearbeiten offen. Dieser Tab zeigt sie nur an." },
+   "quota": { "en": "Not saved: the browser storage is full. Save the drawing to a file.", "de": "Nicht gespeichert: Der Speicher des Browsers ist voll. Speichere die Zeichnung in eine Datei." },
+   "unavailable": { "en": "Not saved: this browser does not allow storage here, for example in a private window. Save the drawing to a file.", "de": "Nicht gespeichert: Dieser Browser erlaubt hier keine Speicherung, etwa in einem privaten Fenster. Speichere die Zeichnung in eine Datei." },
+   "newer": { "en": "These drawings were saved by a newer version of this app. Reload the page. Nothing was changed.", "de": "Diese Zeichnungen wurden mit einer neueren Version dieser App gespeichert. Lade die Seite neu. Nichts wurde geändert." },
+   "outdated": { "en": "A newer version of this app is open in another tab. Reload this tab. It saves nothing more.", "de": "Eine neuere Version dieser App ist in einem anderen Tab offen. Lade diesen Tab neu. Er speichert nichts mehr." },
+   "failed": { "en": "Not saved: the browser could not write. Save the drawing to a file.", "de": "Nicht gespeichert: Der Browser konnte nicht schreiben. Speichere die Zeichnung in eine Datei." },
+   "recovered": { "en": "The last save was damaged. The one before it was opened.", "de": "Der letzte Speicherstand war beschädigt. Der vorherige wurde geöffnet." },
+   "evictable": { "en": "The browser may delete these drawings when space runs low. Keep a copy as a file.", "de": "Der Browser darf diese Zeichnungen löschen, wenn der Platz knapp wird. Bewahre eine Kopie als Datei auf." }
+  } }
+ }
+}

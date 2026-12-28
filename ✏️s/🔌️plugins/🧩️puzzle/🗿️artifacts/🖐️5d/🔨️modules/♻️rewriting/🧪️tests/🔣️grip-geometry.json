@@ -1,0 +1,50 @@
+{
+  "template": {
+    "id": "g-asymmetric",
+    "name": "rim",
+    "label": "Asymmetric",
+    "description": "",
+    "icon": "",
+    "gripKind": "socket",
+    "point": [
+      1,
+      2,
+      3
+    ],
+    "direction": [
+      0,
+      1,
+      0
+    ],
+    "t": 0.9,
+    "angle2d": 0.25,
+    "radius2d": 4.0,
+    "radius": 0.75
+  },
+  "expected": {
+    "id": "g-asymmetric",
+    "gripKind": "socket",
+    "2d": {
+      "angle": 0.25,
+      "radius": 4.0
+    },
+    "3d": {
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "radius": 0.75,
+      "label": "Asymmetric"
+    }
+  },
+  "expectedBoardPoint": [
+    3.875649686842579,
+    0.9896158370180917
+  ]
+}

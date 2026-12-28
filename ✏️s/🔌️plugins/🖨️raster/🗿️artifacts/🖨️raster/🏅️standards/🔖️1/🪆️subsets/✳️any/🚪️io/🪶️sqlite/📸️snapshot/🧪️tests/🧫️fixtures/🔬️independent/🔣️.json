@@ -477,14 +477,16 @@
         "id",
         "width",
         "height",
-        "image_key"
+        "image_key",
+        "alpha_locked"
       ],
       "rows": [
         [
           "layer/0",
           "4294967295",
           "0",
-          ""
+          "",
+          "0"
         ]
       ],
       "count": 1

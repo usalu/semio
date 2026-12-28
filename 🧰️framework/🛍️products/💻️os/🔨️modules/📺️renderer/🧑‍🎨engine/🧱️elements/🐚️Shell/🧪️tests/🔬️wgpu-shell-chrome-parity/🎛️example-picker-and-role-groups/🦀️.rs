@@ -203,7 +203,7 @@ fn stepping_the_mode_wraps_the_way_the_shared_fixture_declares() {
 fn the_example_picker_paints_the_overlay_label_and_keeps_the_manifest_label_for_ids_it_omits() {
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🏷️app-labels-overlay.json")).expect("🏷️ the shared app-labels-overlay fixture parses");
     let overlay: semio_framework::manifest::AppLabelsOverlay = serde_json::from_value(fixture["overlay"].clone()).expect("fixture overlay");
-    let rows = ["hexagonal-mushroom-column", "two-room-corridor"].map(|id| ShellExampleRow { control_id: format!("shell.example.{id}"), label: format!("manifest {id}"), selected: id == "hexagonal-mushroom-column" });
+    let rows = ["hexagonal-mushroom-column", "two-room-corridor"].map(|id| ShellExampleRow { icon_id: "file".into(), control_id: format!("shell.example.{id}"), label: format!("manifest {id}"), selected: id == "hexagonal-mushroom-column" });
     let painted = shell_overlay_example_rows(rows.to_vec(), &overlay);
     assert_eq!(painted[0].label, "Pilz-Säule", "an example the overlay names takes its label");
     assert_eq!(painted[1].label, "manifest two-room-corridor", "an example it omits keeps the manifest label");
@@ -213,3 +213,20 @@ fn the_example_picker_paints_the_overlay_label_and_keeps_the_manifest_label_for_
 }
 
 //#endregion 🏷️ExampleLabelOverlay
+
+#[test]
+fn example_picker_carries_authored_icons_and_localized_labels() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🧪️tests/🎨️example-icons.json")).unwrap();
+    let dialect = ArtifactDialect { artifact_kind: "s.lowpoly.lowpoly".into(), standard: "1".into(), subset: "*".into() };
+    let app = parity_app("s.lowpoly.lowpoly@1/*#editor", AppRole::Editor, dialect.clone(), "Editor", "Editor", &["edit"]);
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let source = ExampleDefinition { id: id.into(), label: LocalizedLabel::native(case["label"]["en"].as_str().unwrap(), case["label"]["de"].as_str().unwrap()), icon_id: case["iconId"].as_str().unwrap_or("file").into(), artifact_json: "{}".into(), dialect: dialect.clone() };
+        for (locale,key) in [(Locale::En,"en"),(Locale::De,"de")] {
+            let rows = shell_example_rows(std::slice::from_ref(&source), &app, Some(id), Terminology::Native, locale);
+            assert_eq!(rows[0].label, case["label"][key].as_str().unwrap());
+            assert_eq!(rows[0].icon_id.as_str(), case["expected"].as_str().unwrap());
+            assert_eq!(shell_example_control(&rows, false, false).unwrap().icon_id, case["expected"].as_str());
+        }
+    }
+}

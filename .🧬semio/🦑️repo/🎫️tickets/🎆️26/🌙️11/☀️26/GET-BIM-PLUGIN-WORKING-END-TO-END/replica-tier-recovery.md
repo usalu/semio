@@ -1,0 +1,9 @@
+# Replica tier linkage recovery
+
+Run 23 stopped on the missing pending-restores leaf, handled separately. A live direct replica closure scan (`20261227T052655028Z-95918-mae4ky`) also found four missing tier exports: `deletedPathPutVerdictV1`, `droppedLinesV1`, `openSetRecordV1` and `openSetHeldV1`. The exact door script closure linked cleanly across 3,957 modules in that run.
+
+The deleted-path verdict affects publication over a tombstone: `known` gives `stale`, `error` gives `hold`, and `unknown` or `no-git` gives `publish`. The four TypeScript implementations matched byte-for-byte on `g1-server`, `g1-m01`, `g1-m02` and `g1-m11`; the live deleted-path consumer matched the peer consumer segment SHA-256 `633f8524225b46f622ef3bb832e8b85e035fb7f9a18813686d327d3a0c66b3f7` (`20261227T052923051Z-2394-d6cf1j`, `20261227T052945549Z-3606-emn2na`). The peer Rust twin describes the same verdict. Only those authored tier hunks were added; no other authorization gate or live replica state was changed.
+
+The peer `OpenSetRecord` schema, neutral open-set fixture and matching TypeScript/Rust twins and tests were restored. The fixture's verified SHA-256 is `4124ddaee358bb083201ada5b137f6c14928bb0abaf7e62e8c522e7b438a2765` (`20261227T053142417Z-9599-h90bm4`). The authored open-set test and Ajv schema validation passed in `20261227T053451981Z-18912-8s7bhy`; a focused neutral test independently checked deleted-path and dropped-line verdicts with SQLite and the open-set cases with Ajv in `20261227T053341362Z-15596-nq3wjc`. The initial missing-export test failed in `20261227T053259200Z-13518-6mbhil`.
+
+After the separate pending-restores repair, the replica entry linked cleanly across 3,883 modules (`20261227T053504466Z-19631-gskx5u`). Rust source and tests were restored, but no Rust build or live daemon operation was run.

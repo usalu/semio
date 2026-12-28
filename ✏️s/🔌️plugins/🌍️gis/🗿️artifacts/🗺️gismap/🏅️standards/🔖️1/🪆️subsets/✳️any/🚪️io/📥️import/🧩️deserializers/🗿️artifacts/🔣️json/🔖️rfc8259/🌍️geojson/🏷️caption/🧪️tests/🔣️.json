@@ -1,0 +1,108 @@
+[
+ {
+  "properties": {
+   "name": "Bern"
+  },
+  "language": "en",
+  "label": "Bern"
+ },
+ {
+  "properties": {
+   "NAME": "Thun"
+  },
+  "language": "",
+  "label": "Thun"
+ },
+ {
+  "properties": {
+   "Title": "Depot",
+   "Bezeichnung": "Lager"
+  },
+  "language": "de",
+  "label": "Depot"
+ },
+ {
+  "properties": {
+   "BEZEICHNUNG": "Lager"
+  },
+  "language": "de",
+  "label": "Lager"
+ },
+ {
+  "properties": {
+   "name:de": "Genf",
+   "name:en": "Geneva"
+  },
+  "language": "de",
+  "label": "Genf"
+ },
+ {
+  "properties": {
+   "name:de": "Genf",
+   "name:en": "Geneva"
+  },
+  "language": "en",
+  "label": "Geneva"
+ },
+ {
+  "properties": {
+   "name:de": "Genf"
+  },
+  "language": ""
+ },
+ {
+  "properties": {
+   "label": "Own",
+   "name": "Other"
+  },
+  "language": "en",
+  "label": "Own"
+ },
+ {
+  "properties": {
+   "Label": "Mine",
+   "name": "Other"
+  },
+  "language": "en",
+  "label": "Mine"
+ },
+ {
+  "properties": {
+   "label": "",
+   "name": "Biel"
+  },
+  "language": "en",
+  "label": "Biel"
+ },
+ {
+  "properties": {
+   "name": "  ",
+   "title": 7
+  },
+  "language": "en",
+  "label": "7"
+ },
+ {
+  "properties": {
+   "name": true
+  },
+  "language": "en"
+ },
+ {
+  "properties": {
+   "kind": "x"
+  },
+  "language": "en"
+ },
+ {
+  "properties": {
+   "label": 3
+  },
+  "language": "en",
+  "label": 3
+ },
+ {"properties": {"name": "Bern"}, "language": "en", "label": "Bern", "rename": "Berne", "exported": {"name": "Berne"}},
+ {"properties": {"Title": "Depot"}, "language": "en", "label": "Depot", "rename": "Lager", "exported": {"Title": "Lager"}},
+ {"properties": {"label": "", "name": "Biel"}, "language": "en", "label": "Biel", "rename": "Bienne", "exported": {"label": "Bienne", "name": "Bienne"}},
+ {"properties": {"kind": "x"}, "language": "en", "rename": "Own", "exported": {"kind": "x", "label": "Own"}}
+]

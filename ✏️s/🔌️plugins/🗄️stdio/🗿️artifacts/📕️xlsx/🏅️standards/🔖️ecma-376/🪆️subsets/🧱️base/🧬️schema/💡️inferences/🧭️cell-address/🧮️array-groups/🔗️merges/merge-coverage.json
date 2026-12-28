@@ -1,0 +1,185 @@
+[
+  {
+    "name": "two dimensional merge",
+    "ranges": [
+      "B2:D4"
+    ],
+    "bounds": [
+      [
+        2,
+        1,
+        4,
+        3
+      ]
+    ],
+    "cells": [
+      {
+        "point": [
+          2,
+          1
+        ],
+        "anchor": null
+      },
+      {
+        "point": [
+          2,
+          3
+        ],
+        "anchor": [
+          2,
+          1
+        ]
+      },
+      {
+        "point": [
+          4,
+          3
+        ],
+        "anchor": [
+          2,
+          1
+        ]
+      },
+      {
+        "point": [
+          5,
+          3
+        ],
+        "anchor": null
+      }
+    ]
+  },
+  {
+    "name": "neighbors retain their own anchors",
+    "strict": true,
+    "ranges": [
+      "A1:A2",
+      "B1:C1"
+    ],
+    "bounds": [
+      [
+        1,
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        2
+      ]
+    ],
+    "cells": [
+      {
+        "point": [
+          1,
+          0
+        ],
+        "anchor": null
+      },
+      {
+        "point": [
+          1,
+          1
+        ],
+        "anchor": null
+      },
+      {
+        "point": [
+          2,
+          0
+        ],
+        "anchor": [
+          1,
+          0
+        ]
+      },
+      {
+        "point": [
+          1,
+          2
+        ],
+        "anchor": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "foreign range cannot shadow worksheet range",
+    "ranges": [
+      "C6:D7"
+    ],
+    "foreign": "B2:D4",
+    "bounds": [
+      [
+        6,
+        2,
+        7,
+        3
+      ]
+    ],
+    "cells": [
+      {
+        "point": [
+          3,
+          2
+        ],
+        "anchor": null
+      },
+      {
+        "point": [
+          7,
+          3
+        ],
+        "anchor": [
+          6,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "name": "last row and column boundaries",
+    "ranges": [
+      "XFC1048575:XFD1048576"
+    ],
+    "bounds": [
+      [
+        1048575,
+        16382,
+        1048576,
+        16383
+      ]
+    ],
+    "cells": [
+      {
+        "point": [
+          1048576,
+          16383
+        ],
+        "anchor": [
+          1048575,
+          16382
+        ]
+      }
+    ]
+  },
+  {
+    "name": "malformed range after a valid range",
+    "ranges": [
+      "B2:D4",
+      "B8:A9"
+    ],
+    "error": "invalid merged cell range"
+  },
+  {
+    "name": "missing range",
+    "ranges": [
+      null
+    ],
+    "error": "merged cell has no range"
+  }
+]

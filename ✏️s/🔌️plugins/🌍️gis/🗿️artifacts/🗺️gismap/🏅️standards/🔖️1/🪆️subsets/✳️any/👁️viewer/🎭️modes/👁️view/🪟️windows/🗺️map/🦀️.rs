@@ -235,6 +235,26 @@ pub fn focus_camera(document: &GisMapSnapshot, id: &str) -> Option<config::GisMa
     let (centre, span) = gis_map_camera_box(&host.overlay_feature(layer, id)?.coordinates)?;
     Some(framed(centre, span, true))
 }
+
+/// 🖼️ The camera framing every feature of the document; `None` for an empty map.
+pub fn content_camera(document: &GisMapSnapshot) -> Option<config::GisMapViewerCamera> {
+    fn vertices(value: &DslValue, points: &mut Vec<[f64; 2]>) {
+        let DslValue::Array(entries) = value else { return };
+        match entries.as_slice() {
+            [lon, lat, ..] if lon.as_f64().is_some() && lat.as_f64().is_some() => points.push([lon.as_f64().unwrap_or_default(), lat.as_f64().unwrap_or_default()]),
+            nested => nested.iter().for_each(|entry| vertices(entry, points)),
+        }
+    }
+    let DslValue::Object(layers) = gis_map_overlays_value(document) else { return None };
+    let mut points = Vec::new();
+    for (_, features) in &layers {
+        if let DslValue::Array(features) = features {
+            features.iter().filter_map(|feature| feature.get("coordinates")).for_each(|coordinates| vertices(coordinates, &mut points));
+        }
+    }
+    let (centre, span) = gis_map_camera_box(&points)?;
+    Some(framed(centre, span, false))
+}
 //#endregion 🔖️Camera
 
 //#region 🔖️Render
@@ -261,11 +281,12 @@ impl Marks {
     }
 }
 
-/// 👁️ Pure `(document, retained view, marks) -> UiNode` read. A window without a camera of its own publishes the default camera
-/// string the host fits to the world.
+/// 👁️ Pure `(document, retained view, marks) -> UiNode` read. A window without a camera of its own frames the document's
+/// features; an empty map publishes the default camera string the host fits to the world.
 pub fn render(document: &GisMapSnapshot, window: Option<&config::GisMapViewerWindowConfig>, marks: &Marks, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let window = window.cloned().unwrap_or_default();
-    let camera_json = if window.camera == config::GisMapViewerCamera::default() { GIS_MAP_VIEW_DEFAULT_CAMERA_JSON.to_string() } else { window.camera.scene_camera_json() };
+    let camera = if window.camera == config::GisMapViewerCamera::default() { content_camera(document) } else { Some(window.camera) };
+    let camera_json = camera.map_or_else(|| GIS_MAP_VIEW_DEFAULT_CAMERA_JSON.to_string(), |camera| camera.scene_camera_json());
     let mut scene = TiledMapScene::base(gis_map_scene_descriptor_json(document, &window.layer_order), camera_json);
     let visibility: std::collections::BTreeMap<&str, bool> = GIS_MAP_LAYER_KEYS.iter().map(|key| (*key, !window.hidden_layers.iter().any(|hidden| hidden == key))).collect();
     scene.layer_visibility_json = serde_json::to_string(&visibility).unwrap_or_else(|_| "{}".into());

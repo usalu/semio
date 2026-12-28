@@ -1,0 +1,17 @@
+[
+  {
+    "name": "a workbook saved in the browser catalogue has its own folder",
+    "attachments": [
+      ["remote", {"persistenceBindings": [{"kind": "hub"}]}],
+      ["workbook", {"persistenceBindings": [{"kind": "folder", "path": "/@browser/os/local-documents/workbook"}]}]
+    ],
+    "expected": ["workbook", "/@browser/os/local-documents/workbook"]
+  },
+  {
+    "name": "a native folder does not count as a browser attachment",
+    "attachments": [
+      ["workbook", {"persistenceBindings": [{"kind": "folder", "path": "/workbooks"}]}]
+    ],
+    "expected": null
+  }
+]

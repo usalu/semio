@@ -8,3 +8,6 @@ pub mod slider;
 
 #[path = "../../../🧱️elements/🪜️Stepper/🎯️targets/🧊️wgpu/🦀️.rs"]
 pub mod stepper;
+
+#[path = "../../../🧱️elements/📍️PointPlot/🎯️targets/🧊️wgpu/🦀️.rs"]
+pub mod point_plot;

@@ -34,7 +34,13 @@ def judge(row):
     if implementation["state"]=="sealed":
         return result(True,"sealed","")
     if previous is not None and previous["serves"]:
-        return result(True,"previous",previous["state"],{"state":previous["state"][:12],"cause":bounded(implementation["detail"]) if implementation["state"]=="failed" else ""})
+        failure=implementation if implementation["state"]=="failed" else previous.get("failure")
+        behind=str(max(0,(row["nowMs"]-previous.get("sinceMs",row["nowMs"]))//1000))
+        return result(True,"previous",previous["state"],{"state":previous["state"][:12],"seconds":behind,"cause":bounded(failure["detail"]) if failure else ""})
+    waited=implementation.get("memory")
+    if waited is not None:
+        seconds=waited["seconds"] if "seconds" in waited else max(0,(waited["waitedMs"]+row["nowMs"]-waited["atMs"])//1000)
+        return result(False,"waiting-memory",bounded(waited["line"]),{"seconds":str(seconds)})
     if implementation["state"]=="promoting":
         seconds=str(max(0,(row["nowMs"]-implementation["sinceMs"])//1000))
         return result(False,"promoting",seconds,{"seconds":seconds})

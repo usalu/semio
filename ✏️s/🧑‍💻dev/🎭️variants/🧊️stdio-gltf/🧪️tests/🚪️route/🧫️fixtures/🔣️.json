@@ -1,0 +1,16 @@
+{
+  "variant": "stdio-gltf",
+  "plugin": "stdio-mesh",
+  "app": "s.stdio.gltf@2.0/*#editor",
+  "reactPort": 6251,
+  "wgpuPort": 6351,
+  "dependsOn": [
+    "stdio"
+  ],
+  "artifactRef": "s.stdio.gltf@2.0/*",
+  "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🧬️schema/🔣️.json",
+  "input": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/🎥️camera/🧪️tests/🧫️fixtures/🗑️delete-camera-applied/⬅️before.gltf",
+  "inputName": "input.gltf",
+  "inputType": "model/gltf+json"
+}

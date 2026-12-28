@@ -27,11 +27,11 @@ fn base(locked: bool) -> RasterSnapshot {
 }
 
 fn brush(size: f64, hardness: f64, opacity: f64, color: [f64; 4]) -> RasterBrush {
-    RasterBrush { size, hardness, opacity, color: color.to_vec() }
+    RasterBrush { pressure_size: false, pressure_opacity: false, size, hardness, opacity, color: color.to_vec() }
 }
 
 fn points(points: &[(f64, f64)]) -> Vec<RasterStrokePoint> {
-    points.iter().map(|(x, y)| RasterStrokePoint { x: *x, y: *y }).collect()
+    points.iter().map(|(x, y)| RasterStrokePoint { pressure: 255, x: *x, y: *y }).collect()
 }
 
 /// ✂️ `stroke` clipped to the selection runs `(start, length, coverage)`.
@@ -284,7 +284,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
         ("tool", paint_stroke("paint", "pixels", "smudge", brush(2.0, 1.0, 1.0, [0.0, 0.0, 0.0, 1.0]), points(&[(1.0, 1.0)]))),
         ("points", paint_stroke("paint", "pixels", "brush", brush(2.0, 1.0, 1.0, [0.0, 0.0, 0.0, 1.0]), Vec::new())),
         ("brush", paint_stroke("paint", "pixels", "brush", brush(0.0, 1.0, 1.0, [0.0, 0.0, 0.0, 1.0]), points(&[(1.0, 1.0)]))),
-        ("brush", paint_stroke("paint", "pixels", "brush", RasterBrush { size: 2.0, hardness: 1.0, opacity: 1.0, color: vec![1.0, 0.0, 0.0] }, points(&[(1.0, 1.0)]))),
+        ("brush", paint_stroke("paint", "pixels", "brush", RasterBrush { pressure_size: false, pressure_opacity: false, size: 2.0, hardness: 1.0, opacity: 1.0, color: vec![1.0, 0.0, 0.0] }, points(&[(1.0, 1.0)]))),
     ] {
         let stroke: RasterMutation = stroke;
         let outcome = stroke.diff(&document);

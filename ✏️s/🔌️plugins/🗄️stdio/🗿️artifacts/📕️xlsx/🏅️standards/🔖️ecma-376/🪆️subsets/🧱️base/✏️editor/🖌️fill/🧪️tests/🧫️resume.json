@@ -1,0 +1,8 @@
+{
+  "direction": "down",
+  "cells": ["rId1!B2", "rId1!B3", "rId1!B4"],
+  "source": [{"formula":"A2+$C$1","cached":9}],
+  "revision": 7,
+  "changedRevision": 8,
+  "expected": [[3,1,{"formula":"A3+$C$1"}],[4,1,{"formula":"A4+$C$1"}]]
+}

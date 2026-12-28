@@ -250,16 +250,41 @@ pub async fn retire_js_plugin(plugin_id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// 🧺️ Reserves one ordered retirement batch and reports the exact prefix the worker retired.
+/// 🧺️ Reserves one ordered retirement batch and reports exactly what the worker retired.
 #[cfg(target_arch = "wasm32")]
-pub async fn retire_js_plugin_group(ids: &[String]) -> Result<(Vec<String>, Option<String>), String> {
+pub async fn retire_js_plugin_group(ids: &[String], admission: Option<&str>, absent: &[String], cancel: Option<&semio_framework_async::CancelToken>) -> Result<(Vec<String>, Option<String>), String> {
+    if cancel.is_some_and(|token| token.is_cancelled_now()) { return Err("plugin group unload was cancelled".into()); }
     let door = js_plugin_install_door("semioWgpuRetirePluginGroup").ok_or("this isolate installs no plugin group retirement door")?;
     let request = serde_json::to_string(ids).map_err(|error| error.to_string())?;
-    let promise = door.call1(&JsValue::NULL, &JsValue::from_str(&request)).map_err(|error| describe_js_rejection(&error))?
+    let admission = admission.map_or(JsValue::UNDEFINED, JsValue::from_str);
+    let expected_absent = if absent.is_empty() { JsValue::UNDEFINED } else { JsValue::from_str(&serde_json::to_string(absent).map_err(|error| error.to_string())?) };
+    let request_abort = cancel.map(|_| BrowserRequestAbort::new()).transpose()?;
+    let pending = if let Some(request_abort) = &request_abort {
+        let args = js_sys::Array::new();
+        args.push(&JsValue::from_str(&request));
+        args.push(&admission);
+        args.push(&expected_absent);
+        args.push(&request_abort.signal()?);
+        door.apply(&JsValue::NULL, &args)
+    } else {
+        door.call3(&JsValue::NULL, &JsValue::from_str(&request), &admission, &expected_absent)
+    };
+    let promise = pending.map_err(|error| describe_js_rejection(&error))?
         .dyn_into::<js_sys::Promise>().map_err(|_| "plugin group retirement did not return a promise")?;
-    let response = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
-    let (retired, failure): (Vec<String>, Option<String>) = serde_json::from_str(&response.as_string().ok_or("plugin group retirement returned an invalid response")?).map_err(|error| error.to_string())?;
-    if !ids.starts_with(&retired) || (retired.len() != ids.len() && failure.is_none()) {
+    let mut response = core::pin::pin!(JsFuture::from(promise));
+    let answer = match (cancel, request_abort.as_ref()) {
+        (Some(cancel), Some(request_abort)) => match semio_framework_async::select2(cancel.cancelled(), response.as_mut()).await {
+            semio_framework_async::Either::Left(()) => {
+                request_abort.abort();
+                response.await
+            }
+            semio_framework_async::Either::Right(answer) => answer,
+        },
+        _ => response.await,
+    }.map_err(|error| describe_js_rejection(&error))?;
+    let (retired, failure): (Vec<String>, Option<String>) = serde_json::from_str(&answer.as_string().ok_or("plugin group retirement returned an invalid response")?).map_err(|error| error.to_string())?;
+    let mut requested = ids.iter().chain(absent);
+    if retired.iter().any(|id| !requested.any(|candidate| candidate == id)) || (retired.len() != ids.len() + absent.len() && failure.is_none()) {
         return Err("plugin group retirement returned an invalid selection".into());
     }
     Ok((retired, failure))
@@ -274,6 +299,15 @@ pub fn can_reload_js_plugin_group() -> bool {
         .unwrap_or(false)
 }
 
+/// 🏬️ Reports whether this deployment provides browser Store authority.
+#[cfg(target_arch = "wasm32")]
+pub fn browser_extension_store_configured() -> bool {
+    js_plugin_install_door("semioWgpuExtensionStoreConfigured")
+        .and_then(|door| door.call0(&JsValue::NULL).ok())
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+}
+
 /// 🧰️ A browser generation transaction whose candidate bridges are available for shell admission.
 #[cfg(target_arch = "wasm32")]
 pub struct PreparedJsPluginReload {
@@ -281,6 +315,10 @@ pub struct PreparedJsPluginReload {
     commit: Function,
     cancel: Function,
     grant: Option<Function>,
+    store_entries: std::collections::BTreeSet<String>,
+    store_delta: bool,
+    manual_group: bool,
+    failures: Vec<(String, String)>,
     entries: Vec<ProgramBridgeEntry>,
     settled: bool,
 }
@@ -292,10 +330,17 @@ impl PreparedJsPluginReload {
         &self.entries
     }
 
+    /// 🧱️ Candidate failures retained for selective Store reconciliation.
+    pub fn failures(&self) -> &[(String, String)] { &self.failures }
+
     /// 🔐️ Waits for exclusive scoped publication without holding a shell interaction.
-    pub async fn grant(&self) -> Result<(), String> {
+    pub async fn grant(&self, order: &[String]) -> Result<(), String> {
         let grant = self.grant.as_ref().ok_or("browser reload has no scoped grant")?;
-        let value = grant.call0(&self.object).map_err(|error| describe_js_rejection(&error))?;
+        let value = if self.manual_group {
+            let ordered = js_sys::Array::new();
+            for id in order { ordered.push(&JsValue::from_str(id)); }
+            grant.call1(&self.object, &ordered)
+        } else { grant.call0(&self.object) }.map_err(|error| describe_js_rejection(&error))?;
         let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser reload grant did not return a promise".to_string())?;
         JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
         Ok(())
@@ -304,11 +349,30 @@ impl PreparedJsPluginReload {
     /// 📌️ Whether publication requires an exclusive scoped grant.
     pub fn is_scoped(&self) -> bool { self.grant.is_some() }
 
+    /// 🏪️ Whether this batch includes a Store candidate requiring a fresh roster.
+    pub fn contains_store(&self, order: &[String]) -> bool { order.iter().any(|id| self.store_entries.contains(id)) }
+
+    /// 📦️ Identifies a candidate staged from an installed Store generation.
+    pub fn is_store_entry(&self, id: &str) -> bool { self.store_entries.contains(id) }
+
     /// 🔁️ Publishes the admitted group in the frame worker and hands the entries to the shell.
-    pub fn commit(mut self, order: &[String]) -> Result<Vec<ProgramBridgeEntry>, String> {
+    pub fn commit(self, order: &[String]) -> Result<Vec<ProgramBridgeEntry>, String> {
+        self.commit_selected(order, None)
+    }
+
+    /// 🏪️ Publishes the selected Store replacements and withdrawals as one Worker transaction.
+    pub fn commit_store_delta(self, order: &[String], removals: &[String]) -> Result<Vec<ProgramBridgeEntry>, String> {
+        if !self.store_delta { return Err("browser reload is not a Store delta".into()); }
+        self.commit_selected(order, Some(removals))
+    }
+
+    fn commit_selected(mut self, order: &[String], removals: Option<&[String]>) -> Result<Vec<ProgramBridgeEntry>, String> {
         let ordered = js_sys::Array::new();
         for id in order { ordered.push(&JsValue::from_str(id)); }
-        self.commit.call1(&self.object, &ordered).map_err(|error| describe_js_rejection(&error))?;
+        match removals {
+            Some(ids) => { let removed = js_sys::Array::new(); for id in ids { removed.push(&JsValue::from_str(id)); } self.commit.call2(&self.object, &ordered, &removed) },
+            None => self.commit.call1(&self.object, &ordered),
+        }.map_err(|error| describe_js_rejection(&error))?;
         self.settled = true;
         let mut entries: std::collections::BTreeMap<_, _> = std::mem::take(&mut self.entries).into_iter().map(|entry| (entry.plugin_id.clone(), entry)).collect();
         Ok(order.iter().filter_map(|id| entries.remove(id)).collect())
@@ -327,20 +391,33 @@ impl Drop for PreparedJsPluginReload {
 /// 🛂️ Prepares a runnable browser generation for every requested plugin and admits its bridge locally.
 #[cfg(target_arch = "wasm32")]
 pub async fn prepare_js_plugin_reload(operation: &str, ids: &[String], resident: &[String]) -> Result<PreparedJsPluginReload, String> {
-    prepare_js_plugin_reload_inner(operation, ids, resident, None).await
+    prepare_js_plugin_reload_inner(operation, ids, resident, None, None, false).await
+}
+
+/// 🏪️ Stages a mixed Store delta without publishing its candidate bridges.
+#[cfg(target_arch = "wasm32")]
+pub async fn prepare_js_store_delta(operation: &str, ids: &[String], resident: &[String], removals: &[String]) -> Result<PreparedJsPluginReload, String> {
+    prepare_js_plugin_reload_inner(operation, ids, resident, None, Some(removals), false).await
+}
+
+/// 🧩️ Prepares a manual group whose independently admitted candidates share one publication lease.
+#[cfg(target_arch = "wasm32")]
+pub async fn prepare_js_plugin_group(operation: &str, ids: &[String], resident: &[String], scoped: bool, issued: Option<&str>) -> Result<PreparedJsPluginReload, String> {
+    if scoped { prepare_js_scoped_reload_inner(operation, ids, resident, issued, true).await }
+    else { prepare_js_plugin_reload_inner(operation, ids, resident, None, None, true).await }
 }
 
 /// 📇️ One scoped Hub discovery row.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BrowserHubPlugin { pub plugin_id: String, pub tags: Vec<String> }
+pub struct BrowserHubPlugin { pub plugin_id: String, pub tags: Vec<String>, pub dependencies: Vec<semio_framework::manifest::PluginDependency> }
 
 /// 🪪️ A snapshot issued by the configured browser host.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BrowserHubSnapshot { pub generation_id: String, pub plugins: Vec<BrowserHubPlugin> }
+pub struct BrowserHubSnapshot { pub admission_id: String, pub plugins: Vec<BrowserHubPlugin> }
 
 /// 🧭️ Whether this frame has explicit Hub discovery authority.
 #[cfg(target_arch = "wasm32")]
@@ -356,27 +433,40 @@ pub async fn discover_js_hub_plugins(operation: &str) -> Result<BrowserHubSnapsh
     let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser Hub discovery did not return a promise".to_string())?;
     let text = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?.as_string().ok_or("browser Hub discovery returned no snapshot")?;
     let snapshot: BrowserHubSnapshot = serde_json::from_str(&text).map_err(|error| error.to_string())?;
-    if snapshot.generation_id.len() != 64 || !snapshot.generation_id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || snapshot.plugins.len() > 128 { return Err("browser Hub snapshot is invalid".into()); }
+    if snapshot.admission_id.len() != 32 || !snapshot.admission_id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || snapshot.plugins.len() > 128 { return Err("browser Hub snapshot is invalid".into()); }
     Ok(snapshot)
 }
 
 /// 🛂️ Prepares only a member of an explicitly scoped Hub snapshot.
 #[cfg(target_arch = "wasm32")]
 pub async fn prepare_js_scoped_plugin_reload(operation: &str, ids: &[String], resident: &[String], issued: Option<&str>) -> Result<PreparedJsPluginReload, String> {
-    let snapshot = if issued.is_none() { Some(discover_js_hub_plugins(operation).await?) } else { None };
-    if let Some(snapshot) = &snapshot { if ids.iter().any(|id| !snapshot.plugins.iter().any(|row| row.plugin_id == *id)) { return Err("plugin is outside the authorised Hub scope".into()); } }
-    let generation = issued.or_else(|| snapshot.as_ref().map(|value| value.generation_id.as_str())).ok_or("browser Hub generation is unavailable")?;
-    prepare_js_plugin_reload_inner(operation, ids, resident, Some(generation)).await
+    prepare_js_scoped_reload_inner(operation, ids, resident, issued, false).await
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn prepare_js_plugin_reload_inner(operation: &str, ids: &[String], resident: &[String], expected_generation: Option<&str>) -> Result<PreparedJsPluginReload, String> {
-    let door = js_plugin_install_door(if expected_generation.is_some() { "semioWgpuPrepareScopedPluginReload" } else { "semioWgpuPreparePluginReload" }).ok_or("browser plugin reload is unavailable")?;
+async fn prepare_js_scoped_reload_inner(operation: &str, ids: &[String], resident: &[String], issued: Option<&str>, manual_group: bool) -> Result<PreparedJsPluginReload, String> {
+    let snapshot = if issued.is_none() { Some(discover_js_hub_plugins(operation).await?) } else { None };
+    if let Some(snapshot) = &snapshot { if ids.iter().any(|id| !snapshot.plugins.iter().any(|row| row.plugin_id == *id)) { return Err("plugin is outside the authorised Hub scope".into()); } }
+    let admission = issued.or_else(|| snapshot.as_ref().map(|value| value.admission_id.as_str())).ok_or("browser Hub admission is unavailable")?;
+    prepare_js_plugin_reload_inner(operation, ids, resident, Some(admission), None, manual_group).await
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn prepare_js_plugin_reload_inner(operation: &str, ids: &[String], resident: &[String], expected_admission: Option<&str>, removals: Option<&[String]>, manual_group: bool) -> Result<PreparedJsPluginReload, String> {
+    let door = js_plugin_install_door(match (removals.is_some(), expected_admission.is_some(), manual_group) {
+        (true, _, _) => "semioWgpuPrepareStoreDelta",
+        (false, true, true) => "semioWgpuPrepareScopedPluginGroup",
+        (false, true, false) => "semioWgpuPrepareScopedPluginReload",
+        (false, false, true) => "semioWgpuPreparePluginGroup",
+        (false, false, false) => "semioWgpuPreparePluginReload",
+    }).ok_or("browser plugin reload is unavailable")?;
     let ids_json = serde_json::to_string(ids).map_err(|error| error.to_string())?;
     let resident_json = serde_json::to_string(resident).map_err(|error| error.to_string())?;
-    let value = match expected_generation {
-        Some(generation) => door.call4(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json), &JsValue::from_str(generation)),
-        None => door.call3(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json)),
+    let removal_json = removals.map(serde_json::to_string).transpose().map_err(|error| error.to_string())?;
+    let value = match (expected_admission, removal_json.as_deref()) {
+        (_, Some(removed)) => door.call4(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json), &JsValue::from_str(removed)),
+        (Some(admission), None) => door.call4(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json), &JsValue::from_str(admission)),
+        (None, None) => door.call3(&JsValue::NULL, &JsValue::from_str(operation), &JsValue::from_str(&ids_json), &JsValue::from_str(&resident_json)),
     }.map_err(|error| describe_js_rejection(&error))?;
     let promise = value.dyn_into::<js_sys::Promise>().map_err(|_| "browser reload did not return a promise".to_string())?;
     let object = JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?;
@@ -386,55 +476,104 @@ async fn prepare_js_plugin_reload_inner(operation: &str, ids: &[String], residen
     };
     let cancel = method("cancel")?;
     let commit = method("commit").inspect_err(|_| { let _ = cancel.call0(&object); })?;
-    let grant = if expected_generation.is_some() { Some(method("grant").inspect_err(|_| { let _ = cancel.call0(&object); })?) } else { None };
-    let mut lease = PreparedJsPluginReload { object, commit, cancel, grant, entries: Vec::new(), settled: false };
+    let grant = if expected_admission.is_some() { Some(method("grant").inspect_err(|_| { let _ = cancel.call0(&object); })?) } else { None };
+    let mut lease = PreparedJsPluginReload { object, commit, cancel, grant, store_entries: std::collections::BTreeSet::new(), store_delta: removals.is_some(), manual_group, failures: Vec::new(), entries: Vec::new(), settled: false };
     let bridges = Reflect::get(&lease.object, &JsValue::from_str("bridges")).map_err(|error| describe_js_rejection(&error))?;
     let bridges = bridges.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no candidate bridges".to_string())?;
     let staged = Reflect::get(&lease.object, &JsValue::from_str("ids")).map_err(|error| describe_js_rejection(&error))?;
     let staged = staged.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no candidate identities".to_string())?;
-    if staged.length() == 0 || staged.length() > 4096 || bridges.length() != staged.length() { return Err("browser reload returned an invalid candidate set".into()); }
+    if (staged.length() == 0 && removals.is_none() && !manual_group) || staged.length() > 4096 || bridges.length() != staged.length() { return Err("browser reload returned an invalid candidate set".into()); }
     let generations = Reflect::get(&lease.object, &JsValue::from_str("generations")).map_err(|error| describe_js_rejection(&error))?;
     let generations = generations.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no generation identities".to_string())?;
     if generations.length() != staged.length() { return Err("browser reload returned an invalid generation set".into()); }
-    let generation = generations.get(0).as_string().filter(|id| !id.is_empty()).ok_or("browser reload returned an invalid generation")?;
-    if expected_generation.is_some_and(|expected| expected != generation.as_str()) { return Err("browser reload returned a different Hub generation".into()); }
+    let sources = Reflect::get(&lease.object, &JsValue::from_str("sources")).map_err(|error| describe_js_rejection(&error))?.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no generation sources".to_string())?;
+    if sources.length() != staged.length() { return Err("browser reload returned an invalid source set".into()); }
+    let mut hub_generation: Option<String> = None;
+    if let Some(expected) = expected_admission {
+        let admitted = Reflect::get(&lease.object, &JsValue::from_str("admissionId")).ok().and_then(|value| value.as_string());
+        if admitted.as_deref() != Some(expected) { return Err("browser reload returned a different Hub admission".into()); }
+    }
     let mut seen = std::collections::BTreeSet::new();
     for index in 0..staged.length() {
-        if generations.get(index).as_string().as_deref() != Some(generation.as_str()) { return Err("browser reload crossed Hub generations".into()); }
+        let generation = generations.get(index).as_string().filter(|id| !id.is_empty()).ok_or("browser reload returned an invalid generation")?;
         let id = staged.get(index).as_string().ok_or("browser reload returned an invalid candidate identity")?;
         if id.is_empty() || id.len() > 256 || !seen.insert(id.clone()) { return Err("browser reload returned an invalid candidate identity".into()); }
+        match sources.get(index).as_string().as_deref() {
+            Some("hub") if removals.is_none() => {
+                if hub_generation.as_ref().is_some_and(|known| known != &generation) { return Err("browser reload crossed Hub generations".into()); }
+                hub_generation = Some(generation);
+            }
+            Some("store") if expected_admission.is_none() => { lease.store_entries.insert(id.clone()); }
+            Some("local") if expected_admission.is_none() && removals.is_none() => {}
+            _ => return Err("browser reload returned an invalid generation source".into()),
+        }
         let entry = ProgramBridgeEntry::from_js(id.clone(), bridges.get(index))?;
         if entry.manifest.plugin_id != id { return Err(format!("browser reload returned a different plugin for {id}")); }
         lease.entries.push(entry);
     }
+    if removals.is_some() || manual_group {
+        let failures = Reflect::get(&lease.object, &JsValue::from_str("failures")).map_err(|error| describe_js_rejection(&error))?.dyn_into::<js_sys::Array>().map_err(|_| "browser reload has no failure list".to_string())?;
+        if failures.length() > 4096 { return Err("browser reload returned invalid failures".into()); }
+        for failure in failures.iter() {
+            let id = Reflect::get(&failure, &JsValue::from_str("id")).ok().and_then(|value| value.as_string()).ok_or("browser reload returned an invalid failure")?;
+            let error = Reflect::get(&failure, &JsValue::from_str("error")).ok().and_then(|value| value.as_string()).filter(|error| error.len() <= 4096).ok_or("browser reload returned an invalid failure")?;
+            if id.is_empty() || id.len() > 256 || !seen.insert(id.clone()) { return Err("browser reload returned a duplicate failure".into()); }
+            lease.failures.push((id, error));
+        }
+    }
     Ok(lease)
 }
 
+/// 🧭️ Validates the staged candidate before publishing its extension owner.
 #[cfg(target_arch = "wasm32")]
-pub async fn install_js_extension(record_json: &str, extension_id: &str, version: &str) -> Result<ProgramBridgeEntry, String> {
+pub async fn install_js_extension_checked(record_json: &str, extension_id: &str, version: &str, validate: impl FnOnce(&ProgramBridgeEntry) -> Result<(), String>) -> Result<ProgramBridgeEntry, String> {
     let door = js_plugin_install_door("semioWgpuInstallExtension").ok_or_else(|| "this isolate installs no semioWgpuInstallExtension door".to_string())?;
     let result = door.call1(&JsValue::NULL, &JsValue::from_str(record_json)).map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
-    let handle = match result.dyn_ref::<js_sys::Promise>() {
-        Some(promise) => JsFuture::from(promise.clone()).await.map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?,
-        None => result,
-    };
-    let entry = ProgramBridgeEntry::from_js(extension_id.to_string(), handle).map_err(|error| format!("extension {extension_id}: {error}"))?;
-    if entry.manifest.plugin_id != extension_id || entry.manifest.version != version {
-        return Err((format!("extension {extension_id}: loaded manifest identity/version mismatch")).into());
+    let promise = result.dyn_into::<js_sys::Promise>().map_err(|_| "extension preparation did not return a promise".to_string())?;
+    let lease = JsFuture::from(promise).await.map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
+    let cancel = get_fn(&lease, "cancel")?;
+    let admission = (|| {
+        let handle = Reflect::get(&lease, &JsValue::from_str("handle")).map_err(|_| "extension candidate bridge is missing".to_string())?;
+        let entry = ProgramBridgeEntry::from_js(extension_id.to_string(), handle).map_err(|error| format!("extension {extension_id}: {error}"))?;
+        if entry.manifest.plugin_id != extension_id || entry.manifest.version != version {
+            return Err(format!("extension {extension_id}: candidate manifest identity/version mismatch"));
+        }
+        validate(&entry)?;
+        let commit = get_fn(&lease, "commit")?;
+        commit.call0(&lease).map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
+        Ok(entry)
+    })();
+    match admission {
+        Ok(entry) => {
+            super::extension_splice::register_extension_program(extension_id, entry.clone(), None);
+            Ok(entry)
+        }
+        Err(error) => {
+            if let Ok(value) = cancel.call0(&lease) {
+                if let Ok(promise) = value.dyn_into::<js_sys::Promise>() {
+                    let _ = JsFuture::from(promise).await;
+                }
+            }
+            Err(error)
+        }
     }
-    super::extension_splice::register_extension_program(extension_id, entry.clone(), None);
-    Ok(entry)
 }
 
 #[cfg(target_arch = "wasm32")]
 pub async fn retire_js_extension(extension_id: &str) -> Result<(), String> {
-    super::extension_splice::unregister_extension_program(extension_id);
     let door = js_plugin_install_door("semioWgpuRetireExtension").ok_or_else(|| "this isolate installs no semioWgpuRetireExtension door".to_string())?;
     let result = door.call1(&JsValue::NULL, &JsValue::from_str(extension_id)).map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
-    if let Some(promise) = result.dyn_ref::<js_sys::Promise>() {
-        JsFuture::from(promise.clone()).await.map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
-    }
+    let promise = result.dyn_into::<js_sys::Promise>().map_err(|_| "extension retirement did not return a promise".to_string())?;
+    JsFuture::from(promise).await.map_err(|error| format!("extension {extension_id}: {}", describe_js_rejection(&error)))?;
+    super::extension_splice::unregister_extension_program(extension_id);
     Ok(())
+}
+
+/// 🏪️ Cancels only a Store delta, leaving equally named manual reloads alone.
+#[cfg(target_arch = "wasm32")]
+pub fn cancel_js_store_delta(operation: &str) -> bool {
+    let Some(door) = js_plugin_install_door("semioWgpuCancelStoreDelta") else { return false };
+    door.call1(&JsValue::NULL, &JsValue::from_str(operation)).ok().and_then(|value| value.as_bool()).unwrap_or(false)
 }
 
 /// 🛑️ Withdraws an in-flight [`install_js_plugin`] request so its awaited promise settles now rather
@@ -450,6 +589,18 @@ pub fn cancel_js_plugin_install(plugin_id: &str) -> bool {
 #[cfg(target_arch = "wasm32")]
 pub fn wake_js_plugin_reload() {
     if let Some(door) = js_plugin_install_door("semioWgpuWakePluginReload") { let _ = door.call0(&JsValue::NULL); }
+}
+
+/// 📊️ Reads the staged and known candidate counts for this browser reload.
+#[cfg(target_arch = "wasm32")]
+pub fn js_plugin_reload_progress(operation: &str) -> Option<(usize, usize)> {
+    let door = js_plugin_install_door("semioWgpuPluginReloadProgress")?;
+    let values = door.call1(&JsValue::NULL, &JsValue::from_str(operation)).ok()?.dyn_into::<js_sys::Array>().ok()?;
+    if values.length() != 2 { return None; }
+    let complete = values.get(0).as_f64()?;
+    let total = values.get(1).as_f64()?;
+    if complete.fract() != 0.0 || total.fract() != 0.0 || !(1.0..=4096.0).contains(&total) || !(0.0..=total).contains(&complete) { return None; }
+    Some((complete as usize, total as usize))
 }
 
 /// 🔁️ Withdraws only the matching staged replacement, independently of lazy install cancellation.
@@ -556,7 +707,7 @@ use semio_framework_value::ToValue;
 
 /// 🎬️ Keeps the descriptor's declared native artifact activation order.
 #[cfg(not(target_arch = "wasm32"))]
-fn native_artifact_kinds(events: &[semio_framework::kernel::ActivationEvent]) -> Vec<String> {
+pub(super) fn native_artifact_kinds(events: &[semio_framework::kernel::ActivationEvent]) -> Vec<String> {
     events.iter().filter_map(|event| match event {
         semio_framework::kernel::ActivationEvent::OnArtifactKind { kind } => Some(kind.clone()),
         _ => None,
@@ -586,3 +737,98 @@ async fn read_descriptor_manifest(path: &std::path::Path, plugin_id: &str) -> Re
     Ok(descriptor)
 }
 
+
+#[cfg(target_arch = "wasm32")]
+pub fn sync_js_extension_records(json: &str) -> Result<bool, String> {
+    let door = js_plugin_install_door("semioWgpuSyncExtensionRecords").ok_or("browser extension store synchronization is unavailable")?;
+    let response = door.call1(&JsValue::NULL, &JsValue::from_str(json)).map_err(|error| describe_js_rejection(&error))?;
+    response.as_bool().ok_or_else(|| "browser extension store synchronization returned an invalid result".to_string())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn js_plugin_suppressed(id: &str) -> bool {
+    js_plugin_install_door("semioWgpuPluginSuppressed").and_then(|door| door.call1(&JsValue::NULL, &JsValue::from_str(id)).ok()).and_then(|value| value.as_bool()).unwrap_or(false)
+}
+
+#[cfg(target_arch = "wasm32")]
+struct BrowserRequestAbort { controller: JsValue, abort: Function }
+
+#[cfg(target_arch = "wasm32")]
+impl BrowserRequestAbort {
+    fn new() -> Result<Self, String> {
+        let constructor = Reflect::get(&js_sys::global(), &JsValue::from_str("AbortController")).map_err(|error| describe_js_rejection(&error))?
+            .dyn_into::<Function>().map_err(|_| "browser request cancellation is unavailable".to_string())?;
+        let controller: JsValue = Reflect::construct(&constructor, &js_sys::Array::new()).map_err(|error| describe_js_rejection(&error))?.into();
+        let abort = Reflect::get(&controller, &JsValue::from_str("abort")).map_err(|error| describe_js_rejection(&error))?
+            .dyn_into::<Function>().map_err(|_| "browser request cancellation is unavailable".to_string())?;
+        Ok(Self { controller, abort })
+    }
+
+    fn signal(&self) -> Result<JsValue, String> {
+        Reflect::get(&self.controller, &JsValue::from_str("signal")).map_err(|error| describe_js_rejection(&error))
+    }
+
+    fn abort(&self) { let _ = self.abort.call0(&self.controller); }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for BrowserRequestAbort {
+    fn drop(&mut self) { self.abort(); }
+}
+
+/// 🏪️ Reads the browser Store roster with the same bounded host-I/O door used by reloads.
+#[cfg(target_arch = "wasm32")]
+pub async fn read_js_extension_store_roster() -> Result<String, String> { read_js_extension_store_request("extension-store-list").await }
+
+/// 🏷️ Reads generation-bound Store group metadata with cancellable host I/O.
+#[cfg(target_arch = "wasm32")]
+pub async fn read_js_extension_store_groups() -> Result<String, String> { read_js_extension_store_request("extension-store-groups").await }
+
+#[cfg(target_arch = "wasm32")]
+async fn read_js_extension_store_request(op: &str) -> Result<String, String> {
+    let global = js_sys::global();
+    let abort = Reflect::get(&global, &JsValue::from_str("AbortSignal")).map_err(|error| describe_js_rejection(&error))?;
+    let timeout = Reflect::get(&abort, &JsValue::from_str("timeout")).map_err(|error| describe_js_rejection(&error))?.dyn_into::<Function>().map_err(|_| "browser Store deadline is unavailable".to_string())?;
+    let deadline = timeout.call1(&abort, &JsValue::from_f64(30_000.0)).map_err(|error| describe_js_rejection(&error))?;
+    let owned = BrowserRequestAbort::new()?;
+    let signals = js_sys::Array::new();
+    signals.push(&deadline);
+    signals.push(&owned.signal()?);
+    let any = Reflect::get(&abort, &JsValue::from_str("any")).map_err(|error| describe_js_rejection(&error))?.dyn_into::<Function>().map_err(|_| "browser Store cancellation is unavailable".to_string())?;
+    let signal = any.call1(&abort, signals.as_ref()).map_err(|error| describe_js_rejection(&error))?;
+    let door = js_plugin_install_door("semioWgpuHostIo").ok_or("browser Store host I/O is unavailable")?;
+    let request = serde_json::json!({ "op": op }).to_string();
+    let result = door.call3(&JsValue::NULL, &JsValue::from_str(&request), &JsValue::NULL, &signal).map_err(|error| describe_js_rejection(&error))?;
+    let promise = result.dyn_into::<js_sys::Promise>().map_err(|_| "browser Store host I/O did not return a promise".to_string())?;
+    JsFuture::from(promise).await.map_err(|error| describe_js_rejection(&error))?.as_string().ok_or_else(|| "browser Store host I/O returned no roster".to_string())
+}
+
+/// 🛡️ Reads exact Store owners with live worker instances or inbound invocations.
+#[cfg(target_arch = "wasm32")]
+pub fn js_active_store_owners() -> Result<std::collections::BTreeSet<String>, String> {
+    let door = js_plugin_install_door("semioWgpuActiveStoreOwners").ok_or("browser Store owner protection is unavailable")?;
+    let answer = door.call0(&JsValue::NULL).map_err(|error| describe_js_rejection(&error))?.as_string().ok_or("browser Store owner protection returned no roster")?;
+    parse_active_store_owners(&answer)
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+fn parse_active_store_owners(answer: &str) -> Result<std::collections::BTreeSet<String>, String> {
+    let owners: Vec<String> = serde_json::from_str(answer).map_err(|error| format!("browser Store owner protection: {error}"))?;
+    if owners.len() > 4096 || owners.iter().any(|id| id.is_empty() || id.len() > 256) { return Err("browser Store owner protection returned an invalid roster".into()); }
+    let unique: std::collections::BTreeSet<_> = owners.iter().cloned().collect();
+    if unique.len() != owners.len() { return Err("browser Store owner protection returned duplicate owners".into()); }
+    Ok(unique)
+}
+
+#[cfg(test)]
+mod browser_store_owner_tests {
+    #[test]
+    fn active_owner_roster_matches_portable_cases() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️active-store-owners.json")).unwrap();
+        for case in cases {
+            assert_eq!(super::parse_active_store_owners(&case["owners"].to_string()).is_ok(), case["valid"].as_bool().unwrap(), "{}", case["name"]);
+        }
+        assert!(super::parse_active_store_owners(&serde_json::to_string(&vec!["a"; 4097]).unwrap()).is_err());
+        assert!(super::parse_active_store_owners(&serde_json::to_string(&vec!["a".repeat(257)]).unwrap()).is_err());
+    }
+}

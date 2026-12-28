@@ -7,6 +7,44 @@ use super::*;
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
 impl ShellDockState {
+    /// 🪟️ Resolve an exact mounted pane and its app before accepting local input.
+    pub fn mounted_window<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, id: &str) -> Option<(&'a ActiveSession, &'a semio_framework::WindowKindDefinition)> {
+        let kind_id = self.dock.window_kind_id(id)?;
+        let session = docs.input_session(Some(id), plugins)?;
+        let kind = session.app.window_kinds.iter().find(|kind| kind.id == kind_id)?;
+        Some((session, kind))
+    }
+
+    /// 🧰️ A utility must be registered by the app and offered on this pane.
+    pub fn utility_owner<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, id: &str, utility_id: Option<&str>) -> Option<(&'a ActiveSession, &'a semio_framework::WindowKindDefinition)> {
+        let (session, kind) = self.mounted_window(docs, plugins, id)?;
+        if let Some(utility) = utility_id {
+            if !kind.utilities.iter().any(|reference| reference.as_str() == utility)
+                || !session.app.utilities.iter().any(|definition| definition.id == utility) {
+                return None;
+            }
+        }
+        Some((session, kind))
+    }
+
+    /// 🎛️ Admit an action draft only for a mounted pane and a visible definition.
+    pub fn accepts_action_draft(&self, docs: &DocumentState, plugins: &PluginState, id: &str, action_id: Option<&str>, arg_id: Option<&str>) -> bool {
+        let Some((owner, kind)) = self.mounted_window(docs, plugins, id) else { return false };
+        let Some(action_id) = action_id else { return true };
+        semio_framework::resolve_window_actions(&owner.app, kind).into_iter().any(|action| {
+            action.in_palette && action.id == action_id && arg_id.is_none_or(|id| action.args.iter().any(|arg| arg.id == id))
+        })
+    }
+
+    /// 🎯️ Resolves only mounted menu owners. An explicit stale id never borrows the active pane.
+    pub fn menu_window<'a>(&self, docs: &'a DocumentState, windows: &'a WindowState, plugins: &PluginState, source: Option<&'a str>) -> Option<(&'a str, &'a semio_framework::WindowKindDefinition)> {
+        let focused = source.or(windows.active_window_id.as_deref());
+        let session = docs.input_session(focused, plugins)?;
+        let id = focused.or(session.view_state.window_id.as_deref())?;
+        let (_, kind) = self.mounted_window(docs, plugins, id)?;
+        Some((id, kind))
+    }
+
     /// 🪟️ The window KIND one live instance renders, which is what `resolve_window_actions` scopes an
     /// Actions pane by — `puzzle3d-main-top` and `puzzle3d-main-perspective` are both `puzzle3d-main`.
     pub fn window_kind_of<'a>(&self, session: &'a ActiveSession, window_id: &str) -> Option<&'a semio_framework::WindowKindDefinition> {
@@ -19,8 +57,7 @@ impl ShellDockState {
     /// 🧰️ Whether this window carries React's `actionPane` PROP — `windowActionPaneNode` answers
     /// `undefined` for a kind whose `resolveWindowActions(...).filter(inPalette)` is empty, "so the
     /// rail chip never renders" (`🛠️ShellHelpers/🟦️.tsx:4260`).
-    pub fn window_has_action_pane(&self, window_id: &str, docs: &DocumentState) -> bool {
-        let Some(session) = docs.session.as_ref() else { return false };
+    pub fn window_has_action_pane(&self, window_id: &str, session: &ActiveSession) -> bool {
         let Some(kind) = self.window_kind_of(session, window_id) else { return false };
         session.app.scopes.window_catalogue || semio_framework::resolve_window_actions(&session.app, kind).into_iter().any(|action| action.in_palette)
     }
@@ -48,6 +85,12 @@ impl ShellDockState {
         if resolved.is_empty() {
             return Vec::new();
         }
+        let mut group_labels = std::collections::HashMap::new();
+        for utility in &session.app.utilities {
+            if let (Some(group), Some(label)) = (&utility.group, &utility.group_label) {
+                group_labels.entry(group.as_str()).or_insert(label);
+            }
+        }
         let specs: Vec<semio_ui_declaration::utilities::DerivedUtilitySpec> = resolved
             .iter()
             .map(|utility| semio_ui_declaration::utilities::DerivedUtilitySpec {
@@ -55,7 +98,9 @@ impl ShellDockState {
                 label: utility.label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string(),
                 icon_id: utility.icon_id.clone(),
                 group: utility.group.clone(),
-                group_label: utility.group_label.as_ref().map(|label| label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string()),
+                group_label: utility.group.as_deref()
+                    .and_then(|group| group_labels.get(group).copied().or_else(|| session.app.utility_groups.get(group)))
+                    .map(|label| label.resolve(prefs.active_terminology(), prefs.active_locale()).to_string()),
                 category: utility.category,
             })
             .collect();

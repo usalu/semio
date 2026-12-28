@@ -1,0 +1,7 @@
+[
+  {"query":"north","start":null,"row":1,"column":1},
+  {"query":"a","start":null,"row":2,"column":0},
+  {"query":"a","start":[2,0],"row":4,"column":0},
+  {"query":"north","start":[1,1],"row":1,"column":1},
+  {"query":"not present","start":null,"row":null,"column":null}
+]

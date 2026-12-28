@@ -39,7 +39,7 @@ fn validate_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> pro
     let invalid = match node {
         RasterLayerNode::Pixel { .. } => patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some(),
         RasterLayerNode::Group { .. } => patch.layer_content.is_some() || patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() || patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some(),
-        RasterLayerNode::Adjustment { .. } => patch.layer_content.is_some() || patch.mask_content.is_some() || patch.pixel_content.is_some() || patch.transform.is_some() || patch.transform_x.is_some() || patch.transform_y.is_some() || patch.width.is_some() || patch.height.is_some(),
+        RasterLayerNode::Adjustment { .. } => patch.layer_style.is_some() || patch.layer_content.is_some() || patch.mask_content.is_some() || patch.pixel_content.is_some() || patch.transform.is_some() || patch.transform_x.is_some() || patch.transform_y.is_some() || patch.width.is_some() || patch.height.is_some(),
     };
     if let (RasterLayerNode::Adjustment { adjustment_kind, params, .. }, true) = (node, patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some()) {
         let rows = patch.adjustment_parameters.as_deref().unwrap_or_default();
@@ -70,7 +70,10 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
         inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: std::mem::replace(mask, content.mask.clone()) });
     }
     match node {
-        RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, width, height, image_key, content: held, .. } => {
+        RasterLayerNode::Pixel { name, visible, locked, clipping, alpha_locked, opacity, blend_mode, transform, width, height, image_key, content: held, style, .. } => {
+            if let Some(change) = &patch.layer_style {
+                inverse.layer_style = Some(semio_s_artifact_raster_raster_model::RasterLayerStyleChange { style: std::mem::replace(style, change.style.clone()) });
+            }
             if let Some(change) = &patch.layer_content {
                 inverse.layer_content = Some(semio_s_artifact_raster_raster_model::RasterLayerContentChange { content: std::mem::replace(held, change.content.clone()) });
             }
@@ -96,6 +99,7 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
             }
             if let Some(value)=patch.locked {inverse.locked=Some(*locked);*locked=value;}
             if let Some(value)=patch.clipping {inverse.clipping=Some(*clipping);*clipping=value;}
+            if let Some(value)=patch.alpha_locked {inverse.alpha_locked=Some(*alpha_locked);*alpha_locked=value;}
             if let Some(value) = patch.opacity {
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
@@ -119,7 +123,10 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 *height = Some(value);
             }
         }
-        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, .. } => {
+        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, style, .. } => {
+            if let Some(change) = &patch.layer_style {
+                inverse.layer_style = Some(semio_s_artifact_raster_raster_model::RasterLayerStyleChange { style: std::mem::replace(style, change.style.clone()) });
+            }
             if let Some(value)=&patch.transform {inverse.transform=Some(std::mem::replace(transform,value.clone()));}
             if let Some(value) = &patch.name {
                 inverse.name = Some(name.clone());

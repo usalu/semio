@@ -1,0 +1,97 @@
+[
+  {
+    "variant": "cad",
+    "pluginId": "cad",
+    "cratePath": "🌎️hub/🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust",
+    "app": "s.cad.cad@1/*#editor",
+    "devContribution": "✏️s/🧑‍💻dev/🎭️variants/📐️cad/🧬️schema/🔣️.json",
+    "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+    "aliases": [],
+    "ports": {
+      "react": 6020,
+      "wgpu": 6120
+    },
+    "examples": [
+      "demo"
+    ],
+    "engines": [
+      "./✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+      "./✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust"
+    ],
+    "assets": [
+      {
+        "kind": "static-dir",
+        "route": "/cad-assets",
+        "app": "s.cad.cad@1/*#editor",
+        "root": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets"
+      }
+    ],
+    "viewerPath": "/?plugin=cad&role=viewer"
+  },
+  {
+    "variant": "koordinator",
+    "pluginId": "cad",
+    "cratePath": "🌎️hub/🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust",
+    "app": "s.cad.cad@1/*#editor",
+    "brand": "entwerfen-mit-bestand-koordinator",
+    "devContribution": "♻️mit-bestand/🧺️demonstrator/🐚️shell/🧬️schema/🔣️.json",
+    "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+    "aliases": [
+      "entwerfen-mit-bestand-koordinator"
+    ],
+    "ports": {
+      "react": 6028,
+      "wgpu": 6128
+    },
+    "examples": [
+      "demo"
+    ],
+    "engines": [
+      "./✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+      "./✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust"
+    ],
+    "assets": [
+      {
+        "kind": "static-dir",
+        "route": "/cad-assets",
+        "app": "s.cad.cad@1/*#editor",
+        "root": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets"
+      }
+    ],
+    "viewerPath": "/?plugin=koordinator&role=viewer"
+  },
+  {
+    "variant": "lowpoly",
+    "pluginId": "lowpoly",
+    "cratePath": "🌎️hub/🧩️compositions/💠️lowpoly/🧩️component/📦️packages/🦀️rust",
+    "app": "s.lowpoly.lowpoly@1/*#editor",
+    "devContribution": "✏️s/🧑‍💻dev/🎭️variants/💠️lowpoly/🧬️schema/🔣️.json",
+    "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+    "aliases": [],
+    "ports": {
+      "react": 6078,
+      "wgpu": 6178
+    },
+    "examples": [],
+    "engines": [],
+    "assets": []
+  },
+  {
+    "variant": "note",
+    "pluginId": "note",
+    "cratePath": "🌎️hub/🧩️compositions/🗒️note/🧩️component/📦️packages/🦀️rust",
+    "app": "s.note.note@1/*#editor",
+    "devContribution": "✏️s/🧑‍💻dev/🎭️variants/🗒️note/🧬️schema/🔣️.json",
+    "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+    "aliases": [],
+    "ports": {
+      "react": 6080,
+      "wgpu": 6180
+    },
+    "examples": [
+      "demo"
+    ],
+    "engines": [],
+    "assets": []
+  }
+]

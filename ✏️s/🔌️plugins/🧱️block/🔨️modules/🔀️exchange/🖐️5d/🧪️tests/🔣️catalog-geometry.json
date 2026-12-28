@@ -1,0 +1,333 @@
+{
+  "status": "proposed-not-enabled",
+  "authoredSource": {
+    "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/⬅️hexagonal-cut-concrete-forest-left.json",
+    "sha256": "f8e171c90c2a409abf73b752d9a17ac44e8c0a161e1ffc8e49b3cec7e11b7dcf",
+    "expectedRefusal": "source-view-unsupported"
+  },
+  "source": {
+    "schema": "block.5d",
+    "partKind": {
+      "id": "part-a",
+      "name": "Bracket",
+      "label": "Bracket A",
+      "description": "Fixture part",
+      "unit": "mm"
+    },
+    "part2d": {
+      "shape": "rectangle",
+      "radius": 7.0,
+      "width": -0.0,
+      "height": 14.0,
+      "color": "#123456",
+      "iconKind": "crown"
+    },
+    "part3d": {
+      "orientation": [
+        0.0,
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        2.0,
+        3.0,
+        4.0
+      ]
+    },
+    "representations": [
+      {
+        "id": "reference",
+        "name": "Placeholder",
+        "tags": [
+          "metadata"
+        ],
+        "description": "Pending geometry",
+        "attributes": []
+      },
+      {
+        "id": "capsule-shell",
+        "name": "Capsule façade",
+        "meshUrl": "/mesh/🧊️capsule_J.glb",
+        "tags": [
+          "detail",
+          "müller"
+        ],
+        "lod": "high",
+        "description": "Exterior geometry",
+        "attributes": []
+      }
+    ],
+    "gripKinds": [
+      {
+        "id": "gk-a",
+        "name": "Socket",
+        "label": "Socket A",
+        "color": "#abcdef",
+        "defaultRopeKind": ""
+      },
+      {
+        "id": "gk-b",
+        "name": "Pin",
+        "label": "Pin B",
+        "color": "#fedcba",
+        "defaultRopeKind": ""
+      }
+    ],
+    "grips": [
+      {
+        "id": "g-asym",
+        "gripKind": "gk-a",
+        "angle": 0.3,
+        "radius2d": 11.0,
+        "position": [
+          4.0,
+          -5.0,
+          6.0
+        ],
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "radius3d": 0.75
+      },
+      {
+        "id": "g-two",
+        "gripKind": "gk-b",
+        "angle": -0.8,
+        "radius2d": 2.0,
+        "position": [
+          -7.0,
+          1.0,
+          0.5
+        ],
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "radius3d": 0.4
+      }
+    ],
+    "compatibility": [],
+    "attributes": [],
+    "authors": [],
+    "camera2d": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    },
+    "camera3d": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "meta": {
+      "description": ""
+    }
+  },
+  "wire": {
+    "schema": "block5d.catalog.geometry.v2",
+    "partKind": {
+      "id": "part-a",
+      "name": "Bracket",
+      "label": "Bracket A",
+      "description": "Fixture part",
+      "icon": null,
+      "unit": "mm"
+    },
+    "presentation2d": {
+      "shape": "rectangle",
+      "radius": {
+        "bits": "401c000000000000"
+      },
+      "width": {
+        "bits": "8000000000000000"
+      },
+      "height": {
+        "bits": "402c000000000000"
+      },
+      "color": "#123456",
+      "iconKind": "crown"
+    },
+    "presentation3d": {
+      "orientation": [
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6a09e667f3bcd"
+        },
+        {
+          "bits": "3fe6a09e667f3bcd"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "4000000000000000"
+        },
+        {
+          "bits": "4008000000000000"
+        },
+        {
+          "bits": "4010000000000000"
+        }
+      ]
+    },
+    "grips": [
+      {
+        "id": "g-asym",
+        "gripKind": "gk-a",
+        "angle": {
+          "bits": "3fd3333333333333"
+        },
+        "radius2d": {
+          "bits": "4026000000000000"
+        },
+        "position": [
+          {
+            "bits": "4010000000000000"
+          },
+          {
+            "bits": "c014000000000000"
+          },
+          {
+            "bits": "4018000000000000"
+          }
+        ],
+        "direction": [
+          {
+            "bits": "0000000000000000"
+          },
+          {
+            "bits": "0000000000000000"
+          },
+          {
+            "bits": "3ff0000000000000"
+          }
+        ],
+        "radius3d": {
+          "bits": "3fe8000000000000"
+        }
+      },
+      {
+        "id": "g-two",
+        "gripKind": "gk-b",
+        "angle": {
+          "bits": "bfe999999999999a"
+        },
+        "radius2d": {
+          "bits": "4000000000000000"
+        },
+        "position": [
+          {
+            "bits": "c01c000000000000"
+          },
+          {
+            "bits": "3ff0000000000000"
+          },
+          {
+            "bits": "3fe0000000000000"
+          }
+        ],
+        "direction": [
+          {
+            "bits": "3ff0000000000000"
+          },
+          {
+            "bits": "0000000000000000"
+          },
+          {
+            "bits": "0000000000000000"
+          }
+        ],
+        "radius3d": {
+          "bits": "3fd999999999999a"
+        }
+      }
+    ],
+    "gripKinds": [
+      {
+        "id": "gk-a",
+        "name": "Socket",
+        "label": "Socket A",
+        "color": "#abcdef",
+        "defaultRopeKind": ""
+      },
+      {
+        "id": "gk-b",
+        "name": "Pin",
+        "label": "Pin B",
+        "color": "#fedcba",
+        "defaultRopeKind": ""
+      }
+    ],
+    "representations": [
+      {
+        "id": "reference",
+        "name": "Placeholder",
+        "url": null,
+        "tags": [
+          "metadata"
+        ],
+        "lod": null,
+        "description": "Pending geometry"
+      },
+      {
+        "id": "capsule-shell",
+        "name": "Capsule façade",
+        "url": "/mesh/🧊️capsule_J.glb",
+        "tags": [
+          "detail",
+          "müller"
+        ],
+        "lod": "high",
+        "description": "Exterior geometry"
+      }
+    ]
+  },
+  "expected": {
+    "partKindId": "part-a",
+    "gripIds": [
+      "g-asym",
+      "g-two"
+    ],
+    "gripKindIds": [
+      "gk-a",
+      "gk-b"
+    ],
+    "negativeZeroField": "presentation2d.width",
+    "sourceKindVariant": null,
+    "fullSnapshotRoundTrip": false,
+    "representationIds": [
+      "reference",
+      "capsule-shell"
+    ]
+  },
+  "refusalCases": [
+    "foreign-schema",
+    "duplicate-grip-id",
+    "unresolved-grip-kind",
+    "nonfinite-binary64",
+    "unknown-field",
+    "rope-kind-unresolved",
+    "compatibility-identity-unsupported",
+    "source-variant-unsupported",
+    "source-view-unsupported",
+    "encoded-budget-exceeded",
+    "duplicate-representation-id",
+    "representation-attribution-unsupported"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+ "plan": "refused-geometry-stays-with-its-object",
+ "owner": "a063",
+ "after": [
+  "long-pencil-strokes-keep-the-document-law"
+ ],
+ "complete": true,
+ "note": "A geometry that cannot be prepared leaves that one object without a hit region instead of failing the scene of the document. Law: a_long_pencil_stroke_keeps_the_document_alive (red today at 1400 samples). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "self.step_semantic_work+=child.last_turn_semantic_work();result?;}",
+   "replace": "self.step_semantic_work+=child.last_turn_semantic_work();if let Err(error)=result{REFUSED_GEOMETRIES.fetch_add(1,std::sync::atomic::Ordering::Relaxed);eprintln!(\"[WARN] drawing scene: object {} has no hit area, its geometry was refused: {error:?}\",node.id);let(close,_)=self.path.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.path_retirement=Some(close);self.pending=Some(PreparedGeometry{geometry_bounds:self.bounds,bounds:self.bounds,paint:PreparedPaint::Path(PaintedPathRegions{flatness:self.flatness,fill_rule:semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero,fill:Vec::new(),stroke:Vec::new(),bounds:self.bounds,points:0,contours:0})});self.phase=\"pathCleanup\";}}"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📋️prepare/🦀️.rs",
+   "find": "fn placeholder(old:&PreparedGeometry)->Option<PreparedGeometry>{",
+   "replace": "/// 🩺️ Objects whose geometry was refused since the program started; each is named on standard error.\npub static REFUSED_GEOMETRIES:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);\nfn placeholder(old:&PreparedGeometry)->Option<PreparedGeometry>{"
+  }
+ ]
+}

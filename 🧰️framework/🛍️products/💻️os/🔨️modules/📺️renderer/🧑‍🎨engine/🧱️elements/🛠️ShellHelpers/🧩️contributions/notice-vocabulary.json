@@ -1,0 +1,7 @@
+{
+  "code": "extension.contributions.failed",
+  "labels": {
+    "en": "Extension contributions could not be applied.",
+    "de": "Erweiterungsbeiträge konnten nicht angewendet werden."
+  }
+}

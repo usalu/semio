@@ -1,0 +1,20 @@
+{
+  "seed": 10973,
+  "scenes": 64,
+  "instancesPerScene": 48,
+  "cutConstants": [
+    null,
+    -0.75,
+    0.5
+  ],
+  "rayOrigin": [
+    0,
+    0,
+    10
+  ],
+  "rayDirection": [
+    0,
+    0,
+    -1
+  ]
+}

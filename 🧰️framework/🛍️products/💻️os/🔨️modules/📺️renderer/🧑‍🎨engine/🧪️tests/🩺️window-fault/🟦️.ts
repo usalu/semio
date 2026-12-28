@@ -1,13 +1,14 @@
 import { scopeContributionsJson, type PluginManifest } from "@semio-tech/framework";
 /** 🩺 Window-fault classification conformance against the SAME language-neutral vector fixture the
  * Rust plugin runtime decodes (`🔌️plugin/🩺️runtime-fault-vectors.json`), with strict Ajv as the
- * independent oracle for actual BrowserFault wire values. */
+ * independent oracle for actual BrowserFault wire values, and the outcomes of the contributions publisher. */
 
 import Ajv from "ajv";
 import { describe, expect, it } from "vitest";
 import { classifyWindowFault, liveInstanceWindowFaultV1, WINDOW_FAULT_ATTRIBUTE, windowFaultFromError } from "../../🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts";
 import retiredInstanceFaults from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🪦️retired-instance-fault/🔣️.json";
 import { isPluginInstanceRetiredV1, markPluginInstanceRetiredV1 } from "../../🧱️elements/🔌️PluginRuntime/🟦️.tsx";
+import { contributionCommandArgumentsV1 } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/📨️command/🟦️.ts";
 import { createContributionsPublisher } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/🟦️.ts";
 import browserSchema from "@semio-tech/framework-plugin/browser-bundle/schema.json";
 import faultVectors from "@semio-tech/framework-plugin/runtime-fault-vectors.json";
@@ -173,22 +174,22 @@ describe("scopeContributionsJson", () => {
       buildPack: () => json,
       install: async (_session, pack) => { installed.push(pack); },
     });
-    expect(await publisher.publish({ pluginId: "procedural", instanceId: 1 }, undefined)).toEqual({ status: "empty" });
+    expect(await publisher.publish({ pluginId: "procedural", appId: "procedural-editor", instanceId: 1, consumedTopics: ["flow.extension"] }, undefined)).toEqual({ status: "empty" });
     expect(installed).toEqual([]);
-    expect(publisher.installedFor(1)).toBeNull();
+    expect(publisher.installedFor({ pluginId: "procedural", instanceId: 1 })).toBeNull();
   });
 });
 
 describe("contributions pack crossing", () => {
-  it("the live shell sends one pack-encoded setContributions scoped by consumes alone, never 4 KiB string pages", () => {
+  it("the live shell routes the scoped contribution data through one app command", () => {
     expect(shellTreeSource).not.toContain("publicInvocationStringPages");
     expect(shellTreeSource).not.toContain("resolveDocumentOperatorKinds");
     expect(shellTreeSource).not.toContain("exampleArtifactSources");
     expect(shellTreeSource).not.toContain("readDocumentOperatorScope");
-    expect(contributionsRefreshSource).toContain("scopeContributionsJson(loadedForScope, receiver === undefined ? session.pluginId : programPluginIdV1(receiver), environment.consumedTopics)");
-    expect(contributionsRefreshSource).toContain('encodeAppCommandInvocation(pluginEntry.handle.pluginId, targetApp, "setContributions", args)');
-    expect(contributionsRefreshSource).toContain("pluginEntry.handle.handleCommand(instanceId, wire, environment.targetViewState)");
-    expect(contributionsRefreshSource).toContain("page: 0, pageCount: 1");
-    expect(contributionsRefreshSource).toMatch(/if \(deliveryFailure !== undefined\) throw deliveryFailure/);
+    expect(contributionsRefreshSource).toContain("scopeContributionsJson(loadedForScope, receiver === undefined ? session.pluginId : programPluginIdV1(receiver), session.consumedTopics)");
+    expect(contributionsRefreshSource).toContain("appCommandInvocation(session.pluginId, targetApp, command.id, args)");
+    expect(contributionsRefreshSource).toContain("handle.handleCommandInvocation(session.instanceId, invocation, environment.targetViewState)");
+    expect(contributionCommandArgumentsV1({ id: "setContributions", pageRun: true }, "[]")).toEqual({ json: "[]", page: 0, pageCount: 1 });
+    expect(contributionsRefreshSource).toContain("if (!isPluginInstanceRetiredV1(error)) throw error;");
   });
 });

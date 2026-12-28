@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "schema",
+    "source",
+    "expected",
+    "admission"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.block5d-forest-boundary.v1"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "snapshotPath",
+        "snapshotSha256",
+        "dslPath",
+        "dslSha256"
+      ],
+      "properties": {
+        "snapshotPath": {
+          "type": "string"
+        },
+        "dslPath": {
+          "type": "string"
+        },
+        "snapshotSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dslSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": [
+        "partId",
+        "part2d",
+        "part3d",
+        "representationId",
+        "meshUrl",
+        "gripKind",
+        "defaultRopeKind",
+        "grip",
+        "camera2d",
+        "camera3d"
+      ]
+    },
+    "admission": {
+      "type": "object",
+      "required": [
+        "firstRefusal",
+        "firstChange",
+        "afterPresentation",
+        "mutationsOnRefusal"
+      ],
+      "properties": {
+        "mutationsOnRefusal": {
+          "const": 0
+        },
+        "afterPresentation": {
+          "type": "array",
+          "minItems": 4
+        }
+      }
+    }
+  }
+}

@@ -22,6 +22,15 @@ describe("the overlay covers the guest selection lane only until the lane answer
     expect(mergeWorldSelectionWithLeftoverV1({ ids: ["b"] }, leftoverWorldOverlayCoveringSelectionV1(picked, [], ["b"])).ids).toEqual(["b"]);
   });
 
+  test("component answers retire a stale cover with unchanged object ids", () => {
+    const overlay = { ...picked, ids: ["doc.a.face.0"] };
+    const first = advanceWorldOverlayCoverV1(null, overlay, [], false, []);
+    expect(first.covering?.ids).toEqual(["doc.a.face.0"]);
+    const answered = advanceWorldOverlayCoverV1(first.cover, overlay, [], false, ["doc.a.face.0", "doc.b.face.0"]);
+    expect(answered.covering?.ids).toEqual([]);
+    expect(mergeWorldSelectionWithLeftoverV1({ ids: [], componentSelectionIds: ["doc.a.face.0", "doc.b.face.0"] }, answered.covering).componentSelectionIds).toEqual(["doc.a.face.0", "doc.b.face.0"]);
+  });
+
   const pane = () => {
     let cover: ReturnType<typeof advanceWorldOverlayCoverV1>["cover"] | null = null;
     return (overlay: LeftoverWorldSelectionOverlayV1 | null, guestIds: string[], expired = false) => {

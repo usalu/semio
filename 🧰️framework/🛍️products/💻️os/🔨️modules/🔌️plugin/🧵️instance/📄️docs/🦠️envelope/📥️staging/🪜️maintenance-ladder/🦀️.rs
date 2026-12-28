@@ -382,7 +382,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         let command_backing = parent.is_command_backing();
                         if !parent.receiver_ready() {
                             let inline=if command_backing{Some(&active.archive.as_ref().ok_or_else(||missing("paged archive parent input owner is absent"))?.parent_pack)}else{None};
-                            return Ok(PluginLifecycleStep::Progress(parent.advance(inline,cx)?));
+                            let progress = parent.advance(inline,cx)?;
+                            if parent.advanced() { active.note_hydration_work(); }
+                            return Ok(PluginLifecycleStep::Progress(progress));
                         }
                         let history = active.decoded_history.as_ref().ok_or_else(|| missing("paged archive parent history was not decoded"))?;
                         let current = stores.store.envelope();

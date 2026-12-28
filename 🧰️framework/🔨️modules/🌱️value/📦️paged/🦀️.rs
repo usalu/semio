@@ -69,6 +69,8 @@ impl<const N: usize> PagedBytes<N> {
 
     /// 🎟️ Reserves one page under all original structural currencies without moving an input byte.
     pub fn reserve_byte_backing(&mut self,grant:crate::RetainedCloneGrant)->Result<crate::RetainedCloneProgress,ValueError>{let p=self.bytes.reserve_one_cold(grant.maximum_capacity_bytes).map_err(|e|ValueError::from(e.refusal()))?;Ok(crate::RetainedCloneProgress{copied_items:usize::from(p.progressed),retained_capacity_bytes:p.allocated_bytes,released_bytes:p.released_allocation_bytes,..Default::default()})}
+    /// 🪑️ How many octets the reserved pages still take without an allocation.
+    pub fn reserved_byte_slots(&self)->usize{self.bytes.reserved_slots()}
     /// 🫳️ Places an octet only into already admitted canonical storage.
     pub fn push_reserved_byte(&mut self,byte:u8)->Result<(),ValueError>{self.bytes.push_reserved(byte).map_err(|_|ValueError::literal(crate::ValueRefusalKind::InvariantViolated,"octet has no original admitted backing"))}
     /// 🪜️ Admits one encoded backing page while leaving the input octet untouched for its next turn.

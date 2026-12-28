@@ -98,8 +98,19 @@ fn the_empty_catalogue_choice_is_blank() {
 
     let blank = EditorApp::<LowpolyPlayApp>::catalogue_example_document("").unwrap().unwrap();
     assert_eq!(parse_dsl(&blank).unwrap(), LowpolySnapshot::default());
-    let house = EditorApp::<LowpolyPlayApp>::catalogue_example_document("house").unwrap().unwrap();
-    assert!(!parse_dsl(&house).unwrap().objects.is_empty());
+    let expected = [("tree", 4), ("house", 5), ("car", 6), ("character", 7), ("crate", 2)];
+    for ((id, _, _, _, source), (expected_id, expected_count)) in semio_s_artifact_lowpoly_lowpoly_examples::gallery::SCENES.iter().zip(expected) {
+        assert_eq!(*id, expected_id);
+        let scene: serde_json::Value = serde_json::from_str(source).expect("authored scene JSON");
+        assert_eq!(scene["objects"].as_array().expect("scene objects").len(), expected_count, "{id}: authored object count");
+        let document = EditorApp::<LowpolyPlayApp>::catalogue_example_document(id).unwrap().unwrap();
+        let snapshot = parse_dsl(&document).expect("catalogue document DSL");
+        assert_eq!(snapshot.objects.len(), expected_count, "{id}: opened object count");
+        for object in &snapshot.objects {
+            let state = object.mesh_state.as_ref().expect("opened object owns its mesh state");
+            assert_eq!(object.mesh.as_ref(), Some(&semio_s_artifact_lowpoly_lowpoly_model::snapshot::managed_mesh_child_handle(&object.id, state)), "{id}: managed child identity");
+        }
+    }
 }
 
 //#region 🔖️CommandSurface

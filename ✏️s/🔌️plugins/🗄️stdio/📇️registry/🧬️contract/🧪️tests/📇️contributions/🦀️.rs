@@ -141,3 +141,23 @@ fn authored_definition_constraints_match_independent_serde_oracle() {
         assert_eq!(admitted, expected, "{}", row["id"]);
     }
 }
+
+#[test]
+fn authored_prepared_vectors_match_independent_serde_dependency_oracle() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📇️contributions/prepared.json")).unwrap();
+    let named = |value: &serde_json::Value| -> Vec<ArtifactContribution> {
+        value.as_array().unwrap().iter().map(|item| contribution(["alpha", "bravo", "charlie"].into_iter().find(|name| *name == item.as_str().unwrap()).unwrap())).collect()
+    };
+    for row in vectors["cases"].as_array().unwrap() {
+        let (local, prepared) = (named(&row["local"]), named(&row["prepared"]));
+        let known: BTreeSet<_> = local.iter().chain(&prepared).map(|item| format!("s.stdio.{}", item.identity)).collect();
+        let oracle = local.iter().all(|item| serde_json::from_str::<serde_json::Value>(item.schema).unwrap()["dependencies"].as_array().unwrap().iter().all(|dependency| known.contains(dependency.as_str().unwrap())));
+        let definitions: Vec<_> = prepared.iter().map(|item| (item.definition)().unwrap()).collect();
+        let registry = ContributionRegistry::beside_prepared(local.clone(), &definitions);
+        assert_eq!(registry.is_ok(), oracle, "{}", row["id"]);
+        assert_eq!(oracle, row["accepted"].as_bool().unwrap(), "{}", row["id"]);
+        if let Ok(registry) = registry {
+            assert_eq!(registry.contributions().iter().map(|item| item.identity).collect::<Vec<_>>(), local.iter().map(|item| item.identity).collect::<Vec<_>>());
+        }
+    }
+}

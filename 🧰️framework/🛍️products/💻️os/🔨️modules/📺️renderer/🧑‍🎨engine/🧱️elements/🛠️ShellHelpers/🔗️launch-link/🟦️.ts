@@ -1,6 +1,7 @@
 /** 🔗️ Launch links: a document travels compressed in the URL fragment, which no server receives, and is read as untrusted input.
  * `#[anchor&]open=1.<base64url(deflate-raw(envelope))>[&p.<key>=<value>]*`
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API */
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 /** 🏷️ The clipboard fragment schema that asks the shell to copy a link to this page. */
 export const LAUNCH_LINK_SCHEMA = "semio.launch-link/v1";
@@ -149,7 +150,7 @@ const NOTICES = {
 
 /** 💬️ The notice text of one link outcome in the shell's language. */
 export function launchLinkNotice(notice: keyof (typeof NOTICES)["en"], locale: string): string {
-  return NOTICES[locale.startsWith("de") ? "de" : "en"][notice];
+  return localizedLabelTextV1({ en: NOTICES.en[notice], de: NOTICES.de[notice] }, locale);
 }
 
 export type LaunchCopyPorts = Readonly<{

@@ -1,5 +1,5 @@
 {
-  "description": "Language-agnostic contract of the module meta of a captured module: whichever engine runs the captured files, import.meta.{url,path,filename,dir,dirname,main} of every module names that module, not its neighbour, and a module's text is otherwise untouched. A row is a file tree (path to text); `probe` names the module whose meta the entry prints; `expected` is the output with {root} for the absolute root of the tree.",
+  "description": "Language-agnostic contract of the module meta and of the JSX runtime edge of a captured module: whichever engine runs the captured files, import.meta.{url,path,filename,dir,dirname,main} of every module names that module, not its neighbour, and a module's text is otherwise untouched. A row is a file tree (path to text); `probe` names the module whose meta the entry prints; `expected` is the output with {root} for the absolute root of the tree.",
   "cases": [
     {
       "name": "every-member-names-its-own-module",
@@ -9,8 +9,22 @@
         "sub/b.ts": "export const meta={url:import.meta.url,path:import.meta.path,filename:import.meta.filename,dir:import.meta.dir,dirname:import.meta.dirname,main:import.meta.main};"
       },
       "expected": {
-        "a": {"url": "file://{root}/a.ts", "path": "{root}/a.ts", "filename": "{root}/a.ts", "dir": "{root}", "dirname": "{root}", "main": false},
-        "b": {"url": "file://{root}/sub/b.ts", "path": "{root}/sub/b.ts", "filename": "{root}/sub/b.ts", "dir": "{root}/sub", "dirname": "{root}/sub", "main": false}
+        "a": {
+          "url": "file://{root}/a.ts",
+          "path": "{root}/a.ts",
+          "filename": "{root}/a.ts",
+          "dir": "{root}",
+          "dirname": "{root}",
+          "main": false
+        },
+        "b": {
+          "url": "file://{root}/sub/b.ts",
+          "path": "{root}/sub/b.ts",
+          "filename": "{root}/sub/b.ts",
+          "dir": "{root}/sub",
+          "dirname": "{root}/sub",
+          "main": false
+        }
       }
     },
     {
@@ -20,7 +34,30 @@
         "shebang.js": "#!/usr/bin/env bun\nexport const shebang=import.meta.url.endsWith(\"/shebang.js\");",
         "text.ts": "export const text=\"import.meta.url\";"
       },
-      "expected": {"shebang": true, "text": "import.meta.url"}
+      "expected": {
+        "shebang": true,
+        "text": "import.meta.url"
+      }
+    },
+    {
+      "name": "jsx-and-tsx-retain-source-dialect",
+      "files": {
+        "entry.ts": "import{tsx}from\"./typed.tsx\";import{jsx}from\"./plain.jsx\";export async function runCapturedBuildSourceV1(){console.log(JSON.stringify({tsx,jsx}));}",
+        "typed.tsx": "/** @jsxRuntime classic */\n/** @jsx h */\nfunction h(tag:string,attrs:{orientation:string}){return [tag,attrs.orientation];}\nexport const tsx=<graph orientation=\"horizontal\"/>;",
+        "plain.jsx": "const element=<overlay orientation=\"vertical\"/>;\nexport const jsx=[element.type,element.props.orientation];",
+        "runtime.js": "export const jsxDEV=(type,props)=>({type,props});",
+        "node_modules/react/jsx-dev-runtime.js": "export{jsxDEV}from\"../../runtime.js\";"
+      },
+      "expected": {
+        "tsx": [
+          "graph",
+          "horizontal"
+        ],
+        "jsx": [
+          "overlay",
+          "vertical"
+        ]
+      }
     }
   ]
 }

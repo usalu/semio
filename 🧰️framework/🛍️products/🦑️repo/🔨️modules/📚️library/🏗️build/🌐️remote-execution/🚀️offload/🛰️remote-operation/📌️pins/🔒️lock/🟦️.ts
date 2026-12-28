@@ -51,7 +51,9 @@ async function inspectRemoteWorkspaceLockV1(run:RemoteLockRunV1,input:RemoteLock
  const options={cwd:input.root,environment:{...input.environment,CARGO_NET_OFFLINE:"true"},signal:input.signal};
  const metadata=["cargo","--store=shared","--configuration=prototype","--","metadata","--offline","--format-version=1","--manifest-path",manifest];
  const refuse=(result:Awaited<ReturnType<RemoteLockRunV1>>):never=>{
-  throw Error(`repo cargo metadata ${result.status===null?"was interrupted":`ended with status ${result.status}`}: ${result.stderr.trim().split("\n").filter(line=>line.trim()!=="").slice(-3).join(" | ")}`);
+  const lines=result.stderr.split("\n").map(line=>line.trim()).filter(Boolean),first=lines.findIndex(line=>/^error(?:\[E[0-9]+\])?:/u.test(line)),selected=[...new Set([...(first<0?[]:[first]),...lines.slice(-3).map((_,index)=>Math.max(0,lines.length-3)+index)])];
+  const detail=selected.map(index=>lines[index]!.replace(/[\x00-\x1f\x7f]/gu," ").slice(0,index===first?200:65)).join(" | ");
+  throw Error(`repo cargo metadata ${result.status===null?"was interrupted":`ended with status ${result.status}`}: ${detail}`);
  };
  input.signal.throwIfAborted();
  const inspected=await run(program,[...metadata,"--locked","--no-deps"],options);

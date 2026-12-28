@@ -1,0 +1,13 @@
+[
+  { "id": "shell note", "action": "noteShellCommand", "windowKinds": 1, "openWindows": 0, "outcome": "drop" },
+  { "id": "export document", "action": "exportDocument", "windowKinds": 1, "openWindows": 0, "outcome": "refuse" },
+  { "id": "paste", "action": "paste", "windowKinds": 1, "openWindows": 0, "outcome": "refuse" },
+  { "id": "shortcut edit", "action": "editSelection", "windowKinds": 1, "openWindows": 0, "outcome": "refuse" },
+  { "id": "undo", "action": "undo", "windowKinds": 1, "openWindows": 0, "outcome": "refuse" },
+  { "id": "focus loss", "action": "hostEvent", "windowKinds": 1, "openWindows": 0, "outcome": "refuse" },
+  { "id": "tick", "action": "canvasPointerMove", "windowKinds": 2, "openWindows": 0, "outcome": "refuse" },
+  { "id": "typed command", "action": "newDrawing", "commandAddressed": true, "windowKinds": 1, "openWindows": 0, "outcome": "send" },
+  { "id": "extension actor", "action": "extensionStep", "contributor": true, "windowKinds": 1, "openWindows": 0, "outcome": "send" },
+  { "id": "program without windows", "action": "run", "windowKinds": 0, "openWindows": 0, "outcome": "send" },
+  { "id": "window open again", "action": "noteShellCommand", "windowKinds": 1, "openWindows": 1, "outcome": "send" }
+]

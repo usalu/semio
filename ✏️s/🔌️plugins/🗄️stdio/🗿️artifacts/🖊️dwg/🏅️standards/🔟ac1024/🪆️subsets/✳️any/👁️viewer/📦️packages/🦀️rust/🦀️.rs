@@ -9,10 +9,8 @@ pub mod viewer {
         #[path = "../../🦀️.rs"]
         mod component;
         pub use component::*;
-
         #[path = "../../🖼️canvas/🦀️.rs"]
         pub mod canvas;
-
         #[path = "."]
         pub mod modes {
             #[path = "."]
@@ -20,7 +18,6 @@ pub mod viewer {
                 #[path = "../../🎭️modes/👁️view/🦀️.rs"]
                 mod component;
                 pub use component::*;
-
                 #[path = "."]
                 pub mod windows {
                     #[path = "."]

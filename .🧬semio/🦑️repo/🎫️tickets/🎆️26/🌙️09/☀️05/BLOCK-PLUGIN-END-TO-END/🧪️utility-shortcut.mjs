@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+const root = process.cwd() + "/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/";
+const {resolveUtilityActivationV1} = await import(root + "🎯️input-ledger/🟦️.ts");
+const {noteAuthorUtilityV1,utilityAnswerIsOvertakenV1} = await import(root + "🎯️requested-utility/🙋️author-choice/🟦️.ts");
+const {nextCanvasInputOrderV1,noteCanvasReleaseV1} = await import(root + "🧰️tool-choice/🟦️.ts");
+const fixture = JSON.parse(readFileSync(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️utility-shortcut.json"));
+for (const row of fixture.cases) assert.equal(resolveUtilityActivationV1(row.current,row.requested,row.select),row.expected);
+const shell = {}; const prior = nextCanvasInputOrderV1(); noteAuthorUtilityV1(shell,"a",10); noteCanvasReleaseV1(shell,8,prior);
+assert.equal(utilityAnswerIsOvertakenV1(shell,"a",8),true);
+assert.equal(utilityAnswerIsOvertakenV1(shell,"b",8),false);
+assert.equal(utilityAnswerIsOvertakenV1(shell,"a",null),false);
+const caller = readFileSync(root + "📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx","utf8");
+assert.ok(!caller.includes("KEY_SELECTS_V1") && !caller.includes("toolChoiceV1"));
+assert.ok(caller.includes("utilityId: shortcutUtilityId, select: true"));
+console.log("Utility shortcut selection and late-answer ownership passed");

@@ -1,0 +1,22 @@
+{
+ "expressions": [
+  { "expression": "MIT", "verdict": { "licences": ["MIT"], "copyleft": false } },
+  { "expression": "GPL-2.0 OR MIT", "verdict": { "licences": ["MIT"], "copyleft": false } },
+  { "expression": "MIT/Apache-2.0", "verdict": { "licences": ["MIT"], "copyleft": false } },
+  { "expression": "(MIT OR Apache-2.0) AND Unicode-3.0", "verdict": { "licences": ["MIT", "Unicode-3.0"], "copyleft": false } },
+  { "expression": "Apache-2.0 WITH LLVM-exception", "verdict": { "licences": ["Apache-2.0 WITH LLVM-exception"], "copyleft": false } },
+  { "expression": "MPL-2.0", "verdict": { "licences": ["MPL-2.0"], "copyleft": true } },
+  { "expression": "MIT AND GPL-3.0-only", "verdict": { "licences": ["MIT", "GPL-3.0-only"], "copyleft": true } },
+  { "expression": "LicenseRef-mine", "verdict": null }
+ ],
+ "targets": [
+  { "key": "cfg(target_arch = \"wasm32\")", "wasm": true },
+  { "key": "cfg(not(target_arch = \"wasm32\"))", "wasm": false },
+  { "key": "cfg(windows)", "wasm": false },
+  { "key": "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))", "wasm": true },
+  { "key": "cfg(any(target_os = \"macos\", target_os = \"linux\"))", "wasm": false },
+  { "key": "cfg(not(any(windows, target_os = \"macos\")))", "wasm": true },
+  { "key": "wasm32-unknown-unknown", "wasm": true },
+  { "key": "x86_64-pc-windows-msvc", "wasm": false }
+ ]
+}

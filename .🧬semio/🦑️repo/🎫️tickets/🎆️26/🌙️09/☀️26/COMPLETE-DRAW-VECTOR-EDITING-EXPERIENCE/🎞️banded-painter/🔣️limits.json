@@ -1,0 +1,14 @@
+{
+ "stack": {"width": 7680, "height": 2, "rows": 1, "layers": 100, "maxPixels": 20000, "tolerance": 1,
+  "colors": [[1, 0, 0, 0.5], [0, 1, 0, 0.25], [0, 0, 1, 0.125]],
+  "groups": [{"id": "half", "opacity": 0.5, "from": 10, "to": 20}, {"id": "outer", "opacity": 0.75, "from": 20, "to": 30}, {"id": "inner", "opacity": 0.5, "from": 24, "to": 28, "inside": "outer"}],
+  "probes": [0, 3839, 7679]},
+ "benchmark": {"height": 32, "rows": 16, "maxPixels": 200000},
+ "a0": {"width": 14043, "height": 9933, "top": 4960, "rows": 16, "layers": 3, "maxPixels": 500000, "probes": [0, 7021, 14042]},
+ "suggestions": [
+  {"width": 4000, "height": 3000, "scale": 1, "scopes": [{"blur": 4}]},
+  {"width": 16000, "height": 12000, "scale": 4, "scopes": [{"blur": 8}]},
+  {"width": 6000, "height": 6000, "scale": 2, "scopes": [{"blur": 12}, {"blur": 6, "shadow": {"dx": 24, "dy": -16, "blur": 10}}]},
+  {"width": 2400, "height": 2400, "scale": 1, "scopes": [{"blur": 1}, {"blur": 2}, {"blur": 3, "shadow": {"dx": 5, "dy": 5, "blur": 1}}]}
+ ]
+}

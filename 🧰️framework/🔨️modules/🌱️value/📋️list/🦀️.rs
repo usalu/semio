@@ -315,6 +315,10 @@ impl<T, const N: usize> PagedList<T, N> {
         if index>=self.length{return Ok(0);}
         self.height().checked_add(1).ok_or(PagedListError {kind:PagedListRefusalKind::OwnershipLimit,reason:"fixed list lookup depth overflow"})
     }
+    /// 🪑️ How many items the reserved pages still take without an allocation.
+    pub fn reserved_slots(&self) -> usize {
+        self.capacity - self.length
+    }
     pub fn has_reserved_slot(&self) -> bool {
         self.length < self.capacity
     }

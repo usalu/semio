@@ -35,3 +35,7 @@ mod hostile_generative;
 include!("⚡️quick-hostile-laws/🦀️.rs");
 
 include!("🐢️long-hostile-laws/🦀️.rs");
+
+#[cfg(feature = "integration-fixtures")]
+#[path = "📇️native-roster-laws/🦀️.rs"]
+mod native_roster_laws;

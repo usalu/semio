@@ -2,7 +2,8 @@
 //! tabs of one stack (textured, edges, clay), so switching them needs no stored state. Imports nothing from the sibling editor surface.
 
 use semio_s_artifact_lowpoly_lowpoly_model::axes::{to_view, view_rotation};
-use semio_s_artifact_lowpoly_lowpoly_inferences::{apply_transform, euler_degrees_to_quaternion};
+use semio_s_artifact_lowpoly_lowpoly_inferences::apply_transform;
+use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_io::scene::{is_textured, object_texture, scene_geometry, triangles_of, SceneObject};
 use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolySnapshot};
 use semio_plugin::{world3d_camera_json, MeshData, WindowKindDefinition};

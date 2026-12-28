@@ -26,6 +26,7 @@ semio-framework-job = { workspace = true }
 semio-framework-job-fault-publication = { path = "../../../../../../../../🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust" }
 semio-framework-job-payload = { workspace = true }
 semio-framework-job-return-escrow-publication = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack-record-encode-cursor = { path = "../../../../../../../../🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }

@@ -33,7 +33,7 @@ const same=(live:string,overlay:string,...skip:string[])=>{
 test("every kind of change in the live tree reaches the overlay through its rows: added, modified, removed, renamed, type-changed; compared with python and diff -rq",scratch(async directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay");
  put(live,"✏️s/a/one.rs","1\n");put(live,"✏️s/a/two.rs","2\n");put(live,"✏️s/b/deep/x.txt","x\n");put(live,"✏️s/c/f","file\n");put(live,"✏️s/d/sub/g","g\n");put(live,"✏️s/node_modules/dep/i.js","i\n");put(live,"✏️s/e/target","t\n");
- stageSyncTreeV1(join(live,"✏️s"),join(overlay,"✏️s"),"✏️s",linked,fail);
+ await stageSyncTreeV1(join(live,"✏️s"),join(overlay,"✏️s"),"✏️s",linked,fail);
  same(join(live,"✏️s"),join(overlay,"✏️s"),"node_modules");
  expect(lstatSync(join(overlay,"✏️s/node_modules")).isSymbolicLink()).toBe(true);
  put(live,"✏️s/a/new.rs","n\n");
@@ -45,7 +45,7 @@ test("every kind of change in the live tree reaches the overlay through its rows
  symlinkSync("a/new.rs",join(live,"✏️s/link"));
  put(live,"✏️s/node_modules/dep/ignored.js","never reported\n");
  const rows=[["m",1,"✏️s/a"],["a",0,"✏️s/a/new.rs"],["m",0,"✏️s/a/one.rs"],["r",0,"✏️s/a/two.rs"],["n",1,"✏️s/b"],["n",1,"✏️s/b2"],["r",0,"✏️s/c/f"],["a",1,"✏️s/c/f"],["r",1,"✏️s/d"],["a",0,"✏️s/d"],["a",0,"✏️s/link"],["m",0,"✏️s/node_modules/dep/ignored.js"]] as const;
- const applied=stageSyncRowsV1(live,overlay,"✏️s",rows,linked,fail);
+ const applied=await stageSyncRowsV1(live,overlay,"✏️s",rows,linked,fail);
  expect(applied).toBeLessThan(rows.length);
  same(join(live,"✏️s"),join(overlay,"✏️s"),"node_modules");
  expect(readlinkSync(join(overlay,"✏️s/link"))).toBe("a/new.rs");
@@ -54,17 +54,17 @@ test("every kind of change in the live tree reaches the overlay through its rows
  expect(lstatSync(join(overlay,"✏️s/d")).isFile()).toBe(true);
  expect(existsSync(join(overlay,"✏️s/node_modules/dep/ignored.js"))).toBe(true);
  const stop=new AbortController();stop.abort();
- expect(()=>stageSyncRowsV1(live,overlay,"✏️s",rows,linked,fail,stop.signal)).toThrow();
+ await expect(stageSyncRowsV1(live,overlay,"✏️s",rows,linked,fail,stop.signal)).rejects.toThrow();
 }));
 
 test("a row whose parent the overlay lacks, and a case-only rename, are repaired from the live state",scratch(async directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay");
- put(live,"✏️s/p/keep","k\n");stageSyncTreeV1(join(live,"✏️s"),join(overlay,"✏️s"),"✏️s",linked,fail);
+ put(live,"✏️s/p/keep","k\n");await stageSyncTreeV1(join(live,"✏️s"),join(overlay,"✏️s"),"✏️s",linked,fail);
  put(live,"✏️s/q/r/deep.txt","d\n");
- stageSyncRowsV1(live,overlay,"✏️s",[["a",0,"✏️s/q/r/deep.txt"]],linked,fail);
+ await stageSyncRowsV1(live,overlay,"✏️s",[["a",0,"✏️s/q/r/deep.txt"]],linked,fail);
  same(join(live,"✏️s"),join(overlay,"✏️s"));
  renameSync(join(live,"✏️s/p/keep"),join(live,"✏️s/p/KEEP"));
- stageSyncRowsV1(live,overlay,"✏️s",[["n",0,"✏️s/p/keep"],["n",0,"✏️s/p/KEEP"]],linked,fail);
+ await stageSyncRowsV1(live,overlay,"✏️s",[["n",0,"✏️s/p/keep"],["n",0,"✏️s/p/KEEP"]],linked,fail);
  same(join(live,"✏️s"),join(overlay,"✏️s"));
 }));
 
@@ -122,7 +122,7 @@ test("an interrupted run keeps the cursor and the age of a journal sync and adds
  for(const row of retention.cases)expect(stageKeepSyncManifestV1((row.held??undefined) as never,{mode:row.mode as "journal"|"full"},row.staged)??null,row.name).toEqual(row.keep as never);
 });
 
-test("a live entry that vanishes after the listing and before the copy, the clone or the link is dropped from the overlay and the sync goes on, and one that appears later is picked up by the next sync",()=>{
+test("a live entry that vanishes after the listing and before the copy, the clone or the link is dropped from the overlay and the sync goes on, and one that appears later is picked up by the next sync",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"semio-sync-race-")),live=join(directory,"live"),overlay=join(directory,"overlay");
  try{
   const put=(path:string,text:string)=>{mkdirSync(dirname(join(live,path)),{recursive:true});writeFileSync(join(live,path),text);};
@@ -130,14 +130,14 @@ test("a live entry that vanishes after the listing and before the copy, the clon
   mkdirSync(join(overlay,"a"),{recursive:true});writeFileSync(join(overlay,"a/gone"),"old");
   const listed:string[]=[];
   const hooks={listed:(folder:string)=>{listed.push(folder);rmSync(join(folder,"gone"),{force:true});rmSync(join(folder,"gone2"),{force:true});rmSync(join(folder,"link"),{force:true});}};
-  stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"),undefined,true,hooks);
+  await stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"),undefined,true,hooks);
   expect(listed.length).toBe(2);
   expect(existsSync(join(overlay,"a/stays"))).toBe(true);
   expect(lstatSync(join(overlay,"a/gone"),{throwIfNoEntry:false})).toBeUndefined();
   expect(lstatSync(join(overlay,"a/sub/gone2"),{throwIfNoEntry:false})).toBeUndefined();
   expect(lstatSync(join(overlay,"a/link"),{throwIfNoEntry:false})).toBeUndefined();
   put("a/late","l");
-  stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"));
+  await stageSyncTreeV1(join(live,"a"),join(overlay,"a"),"a",()=>false,()=>new Error("cancelled"));
   expect(readFileSync(join(overlay,"a/late"),"utf8")).toBe("l");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

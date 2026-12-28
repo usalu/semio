@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/gltf/2.0/any/mutation/change-material-alpha-cutoff/schema.json",
+  "title": "GltfChangeMaterialAlphaCutoffPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "material",
+    "value"
+  ],
+  "properties": {
+    "material": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "label": {
+          "en": "Material",
+          "de": "Material"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "value": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "number",
+        "label": {
+          "en": "Alpha cutoff",
+          "de": "Alpha-Schwellwert"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  },
+  "$defs": {
+    "ChangeMaterialAlphaCutoffMutation": {
+      "description": "The whole wire of ChangeMaterialAlphaCutoffMutation: the editable apply payload (this document's root).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "value"
+      ],
+      "properties": {
+        "phase": {
+          "const": "apply"
+        },
+        "value": {
+          "$ref": "#"
+        }
+      }
+    }
+  }
+}

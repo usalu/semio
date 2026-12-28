@@ -1,0 +1,7 @@
+# Current Forms image resource limits
+
+The current Forms answering renderer now bounds each image carrier before building it. If the carrier exceeds its reserved question-node allowance, it emits the localized English or German “image too large” notice with alt text, keeping the authored source untouched. This supersedes the earlier audit observation that an oversized picture always reaches the unbounded carrier. The authored `oversized_image_keeps_its_choice_available` Rust test covers a 4.4 MB data URI in an image choice, both locales, the toggle and source retention; compiled execution has not yet been established.
+
+The shared window-resource schema and Rust contract cap one resource at 4 MiB. The React image receiver checks ownership and uses the resource reader with progress and cleanup; the WGPU receiver uses the same limit. No supported larger single resource was established. `image_carrier_cost` deliberately prices the original carrier rather than the placeholder, so oversize images can conservatively shrink page density; pagination still gives a single costly question its own page.
+
+Remaining coverage should exercise oversized standalone questions, long non-data sources, multiple image choices, resource and non-resource paths, Try and Viewer, the exact 4 MiB boundary, and served React and WGPU behavior. Retained source, normal supported previews, bounded nodes and localized accessible notice must remain intact. No Rust edits or native execution were performed in this audit.

@@ -1,6 +1,6 @@
 //! 🧩️ Paged decoders for document archives, route fields, media-export handles and `AppCommand`s over bounded command pages.
 
-use ::protocol::wire::command_ingress::{PagedCommand, PagedCommandReader, COMMAND_MAXIMUM_BYTES};
+use ::protocol::wire::command_ingress::{PagedCommand, PagedCommandReader, COMMAND_ARCHIVE_MAXIMUM_BYTES};
 use super::{AppCommand, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DocumentArchiveArtifactRef, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, OwnedDocumentMemberPackEntry, WindowConfigPackEntry, document_archive_into_fields};
 
 #[path = "📦️archive-decode/🦀️.rs"]

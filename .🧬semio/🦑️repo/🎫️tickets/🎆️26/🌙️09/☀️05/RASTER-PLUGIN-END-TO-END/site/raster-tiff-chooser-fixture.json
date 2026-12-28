@@ -1,0 +1,10 @@
+{
+  "width": 96,
+  "height": 80,
+  "canvas": [
+    512,
+    512
+  ],
+  "name": "sharp-lossless.tiff",
+  "mime": "image/tiff"
+}

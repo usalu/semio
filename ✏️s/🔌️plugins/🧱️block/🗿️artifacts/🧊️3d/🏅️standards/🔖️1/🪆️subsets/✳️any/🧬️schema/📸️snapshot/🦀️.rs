@@ -177,6 +177,15 @@ pub fn catalog_child_handle(kinds: &[Block3dVortexKind]) -> store::os_store::art
     store::os_store::artifact_child::ArtifactChild::new(child_id, target).with_local_owner(std::sync::Arc::new(catalog))
 }
 
+/// 🌱️ Derives only the catalog whose complete content and target match this snapshot.
+pub fn genesis_catalog_pack(snapshot: &Block3dSnapshot, slot: &str, child_id: &str) -> Option<Vec<u8>> {
+    if slot != "catalog" || child_id != snapshot.catalog.child_id { return None; }
+    let kinds = vortex_kinds_of(snapshot);
+    let derived = catalog_child_handle(&kinds);
+    if derived.child_id != child_id || derived.target != snapshot.catalog.target { return None; }
+    Some(<SemioKitSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&catalog_snapshot_from_vortex_kinds(&kinds)))
+}
+
 /// 👁️ The one accessor every render/export/inference/mutation-diff call site funnels through to read
 /// the full reassembled vortex-kinds catalogue, given the composed child handle and the overflow list
 /// directly (works for both `Block3dSnapshot` and `Block3dArtifact`, which mirror these two fields).

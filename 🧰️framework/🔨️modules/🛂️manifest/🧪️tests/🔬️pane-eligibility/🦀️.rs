@@ -1,4 +1,4 @@
-//! 🧲️ Pane eligibility over the language-agnostic `🧫️fixtures/🧲️pane-eligibility.json` the renderer's `resolveWindowPaneActionsV1` answers too: a History-kind verb and the utility and tool switches are never offered by `resolve_window_actions`, every other row is.
+//! 🧲️ Pane eligibility over the language-agnostic `🧫️fixtures/🧲️pane-eligibility.json` the renderer's `resolveWindowPaneActionsV1` answers too: a History-kind verb and the utility and tool switches are never offered by `resolve_window_actions`, viewers also omit mutations.
 
 use super::*;
 use crate::testkit::app_with;
@@ -6,6 +6,7 @@ use semio_framework_manifest_actions::{ActionDefinition, ActionKind};
 
 fn kind_of(name: &str) -> ActionKind {
     match name {
+        "mutation" => ActionKind::Mutation,
         "history" => ActionKind::History,
         "clipboard" => ActionKind::Clipboard,
         "interaction" => ActionKind::Interaction,
@@ -24,9 +25,14 @@ async fn the_pane_offers_exactly_the_eligible_rows_of_the_shared_fixture() {
     }).collect();
     definition.window_kinds.first_mut().interactions = vec![InteractionRef::new("items")];
     let window = definition.window_kinds.first().clone();
-    let offered: Vec<&str> = resolve_window_actions(&definition, &window).into_iter().map(|action| action.id.as_str()).collect();
-    for row in rows {
-        let id = row["id"].as_str().expect("row id");
-        assert_eq!(offered.contains(&id), row["eligible"].as_bool().expect("eligible"), "{id}");
+    for role in [AppRole::Editor, AppRole::Viewer] {
+        definition.role = role;
+        let offered: Vec<&str> = resolve_window_actions(&definition, &window).into_iter().map(|action| action.id.as_str()).collect();
+        for row in rows {
+            let id = row["id"].as_str().expect("row id");
+            let eligible = row["eligible"].as_bool().expect("eligible");
+            let expected = if role == AppRole::Viewer { row["viewerEligible"].as_bool().unwrap_or(eligible) } else { eligible };
+            assert_eq!(offered.contains(&id), expected, "{role:?} {id}");
+        }
     }
 }

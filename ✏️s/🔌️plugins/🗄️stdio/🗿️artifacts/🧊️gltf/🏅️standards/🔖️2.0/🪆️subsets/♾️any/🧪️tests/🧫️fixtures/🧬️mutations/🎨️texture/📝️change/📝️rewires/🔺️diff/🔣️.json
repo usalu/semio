@@ -1,0 +1,14 @@
+{
+  "textures": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "sampler": 0,
+          "source": 0,
+          "name": "Wood"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "additions": [
+    "#50=IFCWALL('0CCCCCCCCCCCCCCCCCCCCC',$,'Assembly',$,$,$,$,$,.NOTDEFINED.);",
+    "#51=IFCWALL('0DDDDDDDDDDDDDDDDDDDDD',$,'Nested',$,$,$,$,$,.NOTDEFINED.);",
+    "#52=IFCWALL('0EEEEEEEEEEEEEEEEEEEEE',$,'Uncontained',$,$,$,$,$,.NOTDEFINED.);",
+    "#53=IFCWALL('0FFFFFFFFFFFFFFFFFFFFF',$,'Cycle A',$,$,$,$,$,.NOTDEFINED.);",
+    "#54=IFCWALL('0GGGGGGGGGGGGGGGGGGGGG',$,'Cycle B',$,$,$,$,$,.NOTDEFINED.);",
+    "#55=IFCRELAGGREGATES('0HHHHHHHHHHHHHHHHHHHHH',$,$,$,#8,(#16));",
+    "#56=IFCRELNESTS('0IIIIIIIIIIIIIIIIIIIII',$,$,$,#50,(#16,#51));",
+    "#57=IFCRELAGGREGATES('0JJJJJJJJJJJJJJJJJJJJJ',$,$,$,#8,(#50,#5,#8));",
+    "#58=IFCRELAGGREGATES('0KKKKKKKKKKKKKKKKKKKKK',$,$,$,#53,(#54));",
+    "#59=IFCRELAGGREGATES('0LLLLLLLLLLLLLLLLLLLLL',$,$,$,#54,(#53));"
+  ],
+  "children": [
+    ["", ["8", "52", "54"]],
+    ["8", ["16", "50"]],
+    ["50", ["51"]],
+    ["54", ["53"]]
+  ]
+}

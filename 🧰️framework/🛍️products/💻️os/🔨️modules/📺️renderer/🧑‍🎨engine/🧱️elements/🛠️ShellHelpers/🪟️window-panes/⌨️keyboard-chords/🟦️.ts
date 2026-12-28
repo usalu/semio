@@ -1,3 +1,5 @@
+import { ESCAPE_OWNER_SELECTOR, isEditableEventTarget, isEditorControlTarget } from "../../../⌨️editor-input/🟦️.ts";
+export { isEditableEventTarget };
 /** ⌨️ Window panes, keyboard chords: the editable-target and keyboard-ownership guards, the canonical chord tokens, the chord matcher and the keybinding intent. */
 import { presentValuesStateV1 } from "../../../🏛️ShellHost/📸️present-values/🟦️.ts";
 import { type ActionDefinition, effectiveActionArgs, SET_ACTIVE_UTILITY_ACTION_ID, unresolvedActionArgs } from "@semio-tech/framework";
@@ -6,14 +8,6 @@ import { altTypedBracketV1, chordKeyV1 } from "./🔤️chord-key/🟦️.ts";
 
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
-/** 🧰️ The decision a bound hotkey makes for one action (P4). */
-/** ⌨️ True when a keydown's target is a text-editing surface (input/textarea/select/contenteditable) — hotkeys never fire while the user is typing. */
-export function isEditableEventTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  if (target instanceof HTMLElement && target.isContentEditable) return true;
-  return target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="searchbox"]') !== null;
-}
-
 /** ⏪️ Whether a chord asks for document history (`mod+z` undo, `mod+shift+z` or `ctrl+y` redo). */
 export function isHistoryChord(event: KeyboardEventLike): boolean {
   const key = event.key.toLowerCase();
@@ -44,9 +38,6 @@ function treeRowYieldsRemovalKey(event: KeyboardEventLike, target: Element): boo
   return target.closest(VALUE_WIDGET_SELECTOR) === null && target.closest(ROW_WIDGET_SELECTOR) !== null;
 }
 
-/** ⎋️ The widgets that consume Escape themselves: the ones that open and close (combobox, listbox, menu, dialog, an expanded trigger). A plain button, toggle, radio, checkbox, switch, tab or link does nothing with Escape, so it reaches the app's Escape ladder (end the armed utility, then clear the selection). */
-const ESCAPE_OWNER_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="dialog"],[role="alertdialog"],[aria-modal="true"],[aria-expanded="true"],audio[controls],video[controls]';
-
 /** ⎋️ True when a focused control that owns ordinary keys still leaves Escape to the app. */
 function controlYieldsEscape(event: KeyboardEventLike, target: Element): boolean {
   return event.key === "Escape" && target.closest(ESCAPE_OWNER_SELECTOR) === null;
@@ -67,14 +58,14 @@ function panelElementYieldsKey(event: KeyboardEventLike, target: Element): boole
 
 /** 🎹️ Focused widgets own ordinary keys; text editors also retain modified editing chords. */
 export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
-  if (event.isComposing) return true;
+  if (event.isComposing || (event.target instanceof Element && event.target.closest("[data-semio-document-opening]"))) return true;
   if (cleanInterpreterFieldYieldsHistory(event)) return false;
   if (isEditableEventTarget(event.target)) return true;
   if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
   if (treeRowYieldsRemovalKey(event, event.target)) return false;
   if (controlYieldsEscape(event, event.target)) return false;
   if (panelElementYieldsKey(event, event.target)) return false;
-  return event.target.closest('button,a[href],summary,audio[controls],video[controls],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"],[role="tab"],[role="tree"],[role="treeitem"],[role="gridcell"]') !== null;
+  return isEditorControlTarget(event.target);
 }
 
 /** 🩹️ Structural, not `React.KeyboardEvent`/`globalThis.KeyboardEvent` specifically —
@@ -146,13 +137,19 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
 }
 
 /** 🛠️ Widgets whose own letter keys (typeahead, value stepping) a bare tool shortcut must not steal; plain buttons, tabs, tree rows and grid cells consume no letters, so a tool key reaches the tool while one of them holds focus. */
-const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"]';
+const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="spinbutton"]';
 
 /** 🛠️ True when focus is in a text-editing surface (or mid-composition) or a typeahead/value widget, so a bare tool shortcut must stay out of the way. */
 export function toolShortcutBlockedByFocus(event: { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
   if (event.isComposing) return true;
-  if (isEditableEventTarget(event.target)) return true;
+  if (isEditableEventTarget(event.target) && !(event.target instanceof HTMLInputElement && INPUT_TYPES_WITHOUT_TEXT_HISTORY.has(event.target.type))) return true;
   return event.target instanceof Element && event.target.closest(TOOL_SHORTCUT_TYPEAHEAD_SELECTOR) !== null;
+}
+
+/** ⌨️ Whether the focused element keeps a key from the app's shortcuts: a printable key without a modifier only where it is typed or typed ahead (`toolShortcutBlockedByFocus`), every other key wherever the control owns it (`controlOwnsKeyboardEvent`). */
+export function appShortcutBlockedByFocusV1(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
+  const printable = event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey;
+  return printable ? toolShortcutBlockedByFocus(event) : controlOwnsKeyboardEvent(event);
 }
 
 /** 🛠️ The mode tool a bare keydown activates: the FIRST declared tool (declaration order of the active mode's tools) whose `keys` chord list matches, or `null` — never while focus blocks it (`toolShortcutBlockedByFocus`) and never for an event carrying a modifier the chord does not declare. Twin fixture: `🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json`. */

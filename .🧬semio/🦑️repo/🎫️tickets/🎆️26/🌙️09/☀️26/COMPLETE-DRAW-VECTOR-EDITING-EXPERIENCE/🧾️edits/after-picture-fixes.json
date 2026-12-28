@@ -1,0 +1,23 @@
+{
+ "plan": "🧾️edits/README.md",
+ "owner": "Draw: live to green",
+ "after": [
+  "new-drawing"
+ ],
+ "complete": true,
+ "note": "What new-drawing needs on today's tree: the manifest's geometry crate is declared, and the natural-scope test harness gets the new openKeptDocumentRef",
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-s-artifact-draw-drawing-editor-store-preparation = { workspace = true }\n",
+   "replace": "semio-s-artifact-draw-drawing-editor-store-preparation = { workspace = true }\nsemio-s-artifact-draw-drawing-geometry = { workspace = true }\n"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx",
+   "find": "    persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },\n",
+   "replace": "    persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },\n    openKeptDocumentRef: { current: async (..._args: unknown[]) => false },\n"
+  }
+ ]
+}

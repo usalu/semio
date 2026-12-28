@@ -28,6 +28,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let actor = self.stores.store.local_actor_id().clone();
         let incarnation=&mut self.child_composition.document_incarnation;
         self.stores.store.reset_with_root_commit(loaded_with_app_dialect::<A>(envelope),||*incarnation=next_incarnation).await.map_err(|error| error.into_fault())?;
+        self.tools.pin_typed_operations_to_their_document();
         self.pending.commit_document_window_reset(&mut self.stores, &mut self.history, &mut window_reset, self.tools.tool_cancellations.scope_generation(), cx)?;
         assert_eq!(self.stores.store.local_actor_id(), &actor, "pure head retains its opened actor");
         self.history.invalidate_cache();

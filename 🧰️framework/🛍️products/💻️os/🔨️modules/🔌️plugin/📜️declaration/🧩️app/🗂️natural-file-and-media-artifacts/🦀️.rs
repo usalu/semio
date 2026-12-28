@@ -17,6 +17,9 @@ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_ui_locale::LocalizedLabel;
 use std::mem::size_of;
 
+#[path = "work-demand.rs"]
+mod work_demand;
+
 #[path = "♻️retirement/🦀️.rs"]
 pub mod natural_file_retirement;
 
@@ -74,6 +77,15 @@ impl std::error::Error for NaturalFileDecodeFailure {}
 /// 📂️ Format-owned incremental decode authority used by the reserved Open route.
 pub trait NaturalFileDecodeCursor<T>: Send {
     fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure>;
+
+    /// 📏️ Quotes the next indivisible retained operation, if this decoder needs one.
+    fn next_work_demand(&self) -> Result<Option<RetirementDemand>, ValueError> { Ok(None) }
+
+    /// 🚦️ Checks the original source and untouched-turn funding before entering a quoted operation.
+    fn advance_funded(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure> {
+        work_demand::advance_demanded(self, context)
+    }
+
     fn begin_close(&mut self);
     fn close_step(&mut self, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError>;
     fn retirement_demands(&self, body:usize) -> Result<RetirementDemand,ValueError>;

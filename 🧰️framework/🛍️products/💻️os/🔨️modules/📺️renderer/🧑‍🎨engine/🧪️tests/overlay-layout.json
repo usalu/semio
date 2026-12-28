@@ -1,0 +1,10 @@
+{
+  "sizes": [{"width": 150, "height": 180}, {"width": 256, "height": 320}, {"width": 480, "height": 400}],
+  "locales": ["en", "de"],
+  "annotation": {"entries": 2, "colors": 7, "actions": 4, "returnKey": "Escape"},
+  "map": {"legendExpanded": true, "actions": ["finishDraft", "undoVertex", "cancelDraft"], "touchMinimum": 44},
+  "frame": "data-shared-border-frame",
+  "cell": "data-shared-border-cell",
+  "scroll": "overscroll-contain",
+  "gap": 0
+}

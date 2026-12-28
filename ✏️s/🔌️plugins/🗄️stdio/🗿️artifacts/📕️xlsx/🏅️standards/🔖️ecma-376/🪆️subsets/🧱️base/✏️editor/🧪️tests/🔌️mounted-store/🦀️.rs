@@ -10,6 +10,18 @@ mod sumproduct;
 
 #[path = "worksheet-pin.rs"]
 mod worksheet_pin;
+#[path = "worksheet-slot.rs"]
+mod worksheet_slot;
+#[path = "candidate-source.rs"]
+mod worksheet_slot_candidate_source;
+#[path = "append-roster-law.rs"]
+mod append_roster_law;
+#[path = "array-command-fixture.rs"]
+mod array_command_fixture;
+#[path = "owned-cells-law.rs"]
+mod owned_cells_law;
+#[path = "workbook-roster-law.rs"]
+mod worksheet_slot_workbook_roster;
 
 use semio_plugin::ArtifactEditor;
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::{create_xlsx_editor, XlsxEditor};

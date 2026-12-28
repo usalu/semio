@@ -11,7 +11,7 @@ use semio_plugin::plugin_app_close_prelude::{BuiltNode, RowActionPlacement};
 use semio_plugin::{Buildable, HasBase};
 use semio_plugin::row_action;
 use semio_plugin::row_target;
-use semio_plugin::tree_window_item;
+use semio_plugin::tree_window_indexed_item;
 use semio_ui_locale::LabelText;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -346,7 +346,7 @@ async fn object_tree_item_shows_name_with_kind_as_secondary_label() {
     object.label = semio_s_artifact_cad_cad_model::geometry::CadObjectName::literal("U2");
     let windows = TreeWindows::unhosted();
     let labels = cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let item = object_tree_item(&windows, "shape", &object, labels, None).expect("object tree item");
+    let item = object_tree_item(&windows, "shape", &object, None, labels, None).expect("object tree item");
     let semio_plugin::Component::TreeItem(props) = &item.component else {
         panic!("expected tree item");
     };
@@ -356,7 +356,7 @@ async fn object_tree_item_shows_name_with_kind_as_secondary_label() {
     let de_view = ViewModel { locale: Locale::De, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let de_labels = cad_labels(&de_view);
     let de_windows = TreeWindows::unhosted();
-    let de_item = object_tree_item(&de_windows, "shape", &object, de_labels, Some((semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De))).expect("German object tree item");
+    let de_item = object_tree_item(&de_windows, "shape", &object, None, de_labels, Some((semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::De))).expect("German object tree item");
     let semio_plugin::Component::TreeItem(props) = &de_item.component else {
         panic!("expected German tree item");
     };
@@ -371,16 +371,132 @@ async fn object_tree_item_streams_its_primitive_children_on_expand() {
     let mut object = make_object_for_typology("spatial.shape.primitive.box", 0, CadPaneId::Shape);
     object.primitives = vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: "solid-1".into(), kind: "solid".into() }];
     let labels = cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let collapsed = object_tree_item(&TreeWindows::unhosted(), "shape", &object, labels, None).expect("collapsed object row");
+    let collapsed = object_tree_item(&TreeWindows::unhosted(), "shape", &object, None, labels, None).expect("collapsed object row");
     assert_eq!(collapsed.key.as_str(), object.id.as_str(), "object rows are keyed by the raw domain id");
     assert_eq!(window_of(&collapsed).total, 1, "a collapsed object row still reports its primitive count");
     assert!(collapsed.children.is_empty(), "a collapsed object row builds no primitive rows: {:?}", row_keys(&collapsed));
 
     let view_state = windowed(vec![request(object.id.as_str(), Some(true), 0, 8)]);
-    let opened = object_tree_item(&TreeWindows::for_body(&view_state, CAD_PLAY_BODY_ARTIFACT), "shape", &object, labels, None).expect("opened object row");
+    let opened = object_tree_item(&TreeWindows::for_body(&view_state, CAD_PLAY_BODY_ARTIFACT), "shape", &object, None, labels, None).expect("opened object row");
     assert_eq!(window_of(&opened).total, 1);
     let json = snapshot_json(opened);
     assert!(json.contains("cad-primitive:"), "{json}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn artifact_projects_owned_brep_topology() {
+    use semio_framework_value::retirement::arc_custody::ArcLease;
+    use semio_s_artifact_cad_cad_model::geometry::CadGeometry;
+    use semio_s_artifact_stdio_semio_brep::schema::snapshot::{
+        BrepCoedge, BrepEdge, BrepFace, BrepLoop, BrepLoopEdge, BrepShell, BrepShellFace,
+        BrepSolid, BrepSolidShell, BrepVertex, SemioBrepSnapshot,
+    };
+    use serde_json::Value;
+
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: Value = serde_json::from_str(include_str!("topology.json")).unwrap();
+    let read = |key: &str| fixture["entities"][key].as_array().unwrap().iter();
+    fn text(value: &Value) -> String { value.as_str().unwrap().into() }
+    let topology = SemioBrepSnapshot {
+        solids: read("solids").map(|v| BrepSolid { id: text(&v[0]), shells: v[1].as_array().unwrap().iter().map(|r| BrepSolidShell { shell: text(&r[0]), is_void: r[1].as_bool().unwrap() }).collect() }).collect(),
+        shells: read("shells").map(|v| BrepShell { id: text(&v[0]), faces: v[1].as_array().unwrap().iter().map(|r| BrepShellFace { face: text(&r[0]), orientation: r[1].as_bool().unwrap() }).collect() }).collect(),
+        faces: read("faces").map(|v| BrepFace { id: text(&v[0]), outer_loop: text(&v[1]), inner_loops: v[2].as_array().unwrap().iter().map(text).collect(), ..Default::default() }).collect(),
+        loops: read("loops").map(|v| BrepLoop { id: text(&v[0]), edges: v[1].as_array().unwrap().iter().map(|r| BrepLoopEdge { edge: text(&r[0]), orientation: r[1].as_bool().unwrap() }).collect() }).collect(),
+        coedges: read("coedges").map(|v| BrepCoedge { id: text(&v[0]), edge: text(&v[1]), forward: v[2].as_bool().unwrap(), loop_id: text(&v[3]), next: text(&v[4]), prev: text(&v[5]), ..Default::default() }).collect(),
+        edges: read("edges").map(|v| BrepEdge { id: text(&v[0]), start_vertex: text(&v[1]), end_vertex: text(&v[2]), ..Default::default() }).collect(),
+        vertices: read("vertices").map(|v| BrepVertex { id: text(v), ..Default::default() }).collect(),
+        ..Default::default()
+    };
+    let mut object = make_object_for_typology("spatial.shape.primitive.box", 0, CadPaneId::Shape);
+    object.id = text(&fixture["object"]);
+    let handle = text(&fixture["handle"]);
+    object.solid_handle = Some(handle.clone());
+    object.visible = true;
+    object.locked = false;
+    object.primitives.clear();
+    let mesh = semio_plugin::MeshData {
+        positions: fixture["positions"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect(),
+        component_references: semio_framework_value::FromValue::from_value(
+            semio_framework_value::DslValue::object(fixture["labels"].as_object().unwrap().iter().map(|(kind, values)| {
+                let labels = values.as_array().unwrap().iter().map(|value| semio_framework_value::DslValue::String(text(value))).collect();
+                (kind.clone(), semio_framework_value::DslValue::Array(labels))
+            })),
+        ).unwrap(),
+        ..Default::default()
+    };
+    let mut geometry = CadGeometry::default();
+    geometry.owned_breps.insert(handle.clone(), ArcLease::new(std::sync::Arc::new(topology)));
+    geometry.owned_meshes.insert(handle, ArcLease::new(std::sync::Arc::new(mesh)));
+
+    let build = |view: &ViewModel, object: &CadObject| object_tree_item(
+        &TreeWindows::for_body(view, CAD_PLAY_BODY_ARTIFACT), "shape", object, Some(&geometry), cad_labels(view),
+        Some((semio_ui_locale::Terminology::Native, view.locale)),
+    ).expect("owned B-rep admits a bounded tree");
+    let mut view = windowed(Vec::new());
+    let collapsed = build(&view, &object);
+    assert_eq!(window_of(&collapsed).total, 1);
+    assert!(collapsed.children.is_empty());
+    let sep = ui::TREE_WINDOW_PATH_SEPARATOR;
+    let base = object.id.as_str();
+    let brep = format!("{base}{sep}brep");
+    let solids = format!("{brep}{sep}solids");
+    let mut opens = vec![base.to_owned(), brep.clone(), solids.clone(), format!("{brep}{sep}faces"), format!("{brep}{sep}vertices"), format!("{brep}{sep}coedges"), format!("{brep}{sep}coedges{sep}entity-9")];
+    let mut path = format!("{solids}{sep}entity-12");
+    for _ in 0..5 {
+        opens.push(path.clone());
+        path.push_str(&format!("{sep}use-0"));
+    }
+    view.tree_windows = opens.iter().map(|p| request(p, Some(true), 0, 7)).collect();
+    view.tree_windows.push(request(&format!("{brep}{sep}edges"), Some(true), 1, 1));
+    let tree = build(&view, &object);
+    let branch = child(&tree, "brep");
+    let keys: Vec<String> = serde_json::from_value(fixture["expect"]["groups"].clone()).unwrap();
+    assert_eq!(row_keys(branch), keys);
+    let props = |node: &BuiltNode| match &node.component {
+        ui::Component::TreeItem(props) => (props.label.0.as_str().to_owned(), props.description.as_ref().map(|text| text.as_str().to_owned()), props.granularity.as_ref().map(|text| text.as_str().to_owned())),
+        _ => panic!("expected a tree item"),
+    };
+    let mut row = child(child(branch, "solids"), "entity-12");
+    let mut labels = Vec::new();
+    for depth in 0..6 {
+        labels.push(props(row).0);
+        if depth == 3 {
+            let reversed = child(row, "use-1");
+            assert_eq!(props(child(row, "use-0")).1, Some(text(&fixture["expect"]["uses"][0])));
+            assert_eq!(props(reversed).1, Some(text(&fixture["expect"]["uses"][1])));
+            assert_ne!(child(row, "use-0").key, reversed.key);
+        }
+        if depth < 4 { row = child(row, "use-0"); }
+        if depth == 4 { row = child(row, &format!("brep:{base}:solids-0-0-0-0-0-0")); }
+    }
+    assert_eq!(labels, serde_json::from_value::<Vec<String>>(fixture["expect"]["nested"].clone()).unwrap());
+    assert_ne!(child(child(branch, "vertices"), &format!("{base}.vertex.2~{}~1~{}", text(&fixture["expect"]["handleHash"]), text(&fixture["expect"]["revisionHash"]))).key, row.key);
+    let coedge = child(child(branch, "coedges"), "entity-9");
+    assert_eq!(window_of(coedge).total, 4);
+    let next = child(coedge, &format!("brep:{base}:coedges-0-2"));
+    let previous = child(coedge, &format!("brep:{base}:coedges-0-3"));
+    assert_eq!(props(next).0, props(previous).0);
+    assert_ne!(next.key, previous.key);
+    assert!(next.children.is_empty() && previous.children.is_empty());
+    let edges = child(branch, "edges");
+    assert_eq!(window_of(edges).total, 3);
+    assert_eq!(edges.children.len(), 1);
+    assert_eq!(props(&edges.children[0]).0, "Edge 5");
+    for (group, kind, id) in [("faces", "face", "10"), ("edges", "edge", "5"), ("vertices", "vertex", "1")] {
+        let index = fixture["expect"]["picks"][kind][id].as_u64().unwrap();
+        let handle_hash = fixture["expect"]["handleHash"].as_str().unwrap();
+        let revision_hash = fixture["expect"]["revisionHash"].as_str().unwrap();
+        let target = format!("{base}.{kind}.{index}~{handle_hash}~{id}~{revision_hash}");
+        assert_eq!(props(child(child(branch, group), &target)).2.as_deref(), Some(kind));
+    }
+    let mut locked = object.clone();
+    locked.locked = true;
+    let tree = build(&view, &locked);
+    assert_eq!(props(child(child(child(&tree, "brep"), "edges"), "entity-5")).2, None);
+    view.locale = Locale::De;
+    let tree = build(&view, &object);
+    let german = child(&tree, "brep").children.iter().map(|row| props(row).0).collect::<Vec<_>>();
+    assert_eq!(german, serde_json::from_value::<Vec<String>>(fixture["expect"]["germanGroups"].clone()).unwrap());
 }
 
 #[semio_framework_async_macros::async_test]

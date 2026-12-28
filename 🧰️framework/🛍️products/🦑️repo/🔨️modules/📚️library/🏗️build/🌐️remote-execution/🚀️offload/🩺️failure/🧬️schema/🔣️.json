@@ -4,6 +4,25 @@
   "title": "What a non-zero exit of a remote compiler run means",
   "description": "A remote rustc run that exits non-zero is the build's verdict when its stderr consists of ordinary compiler diagnostics about the crate's own code (a genuine compile error is never compiled twice). It is not the verdict when the failure looks environmental, that is when the other machine lacked something this machine has: the unit is then compiled once more here (reason `remote-failed-local-redo`, with the head of the remote stderr, so remote-only failures are visible and countable). `codes` are the diagnostic codes that name a missing input (reason `incomplete-inputs`); every `classes` entry is a named class of environmental failure with the patterns (regular expressions, matched against the whole of stderr) that identify it; `noDiagnostic` names the class of a failure whose stderr holds no error diagnostic of the compiler at all. The exit statuses of a shell that could not run the compiler or of a killed compiler are infrastructure (`signalAbove`, 126, 127). An infrastructure failure is told apart by its cause (`retry`): a worker that was restarted, replaced or lost its operation (`lostDetails`) or whose compiler the warden or the kernel killed (`killedExits`: 137, -9, 143, -15) is no verdict about the unit, so the unit is offered once more to another worker (the failed one is named in `semio-avoid`); a shell that could not run the compiler (126, 127) marks the worker unhealthy for `unhealthyMilliseconds` and the unit is offered to another worker as well; a failed pin falls back to any eligible worker (`relocatable` reasons) and only the rounds used up (`maximumRounds`) or any other cause compile the unit here.",
   "definitions": {
+    "SchedulingRefusalCarrier": {
+      "description": "EN: The reason of a scheduling refusal travels as one `google.rpc.ErrorInfo` detail of the `ExecuteResponse` status with this domain and reason: the protocol's own place for typed error facts, kept by the operation on re-attachment and skipped by a reader that does not know it. Its `metadata` holds the members of `SchedulingRefusal`, every value as text. A status without the detail states no reason: the reader treats it as passing by itself within the bounded waiting time of the job, never as final. DE: Der Grund einer Ablehnung durch die Planung reist als ein `google.rpc.ErrorInfo`-Detail des Status der `ExecuteResponse` mit dieser Domäne und diesem Grund: der Ort des Protokolls für typisierte Fehlerangaben, den die Operation beim erneuten Anhängen behält und den ein Leser, der ihn nicht kennt, übergeht. Seine `metadata` enthält die Elemente von `SchedulingRefusal`, jeden Wert als Text. Ein Status ohne das Detail nennt keinen Grund: der Leser behandelt ihn als von selbst vergehend innerhalb der begrenzten Wartezeit des Auftrags, nie als endgültig.",
+      "const": {"domain": "semio.repo.remote-execution", "reason": "SCHEDULING_REFUSAL"}
+    },
+    "SchedulingRefusal": {
+      "description": "EN: Why the scheduler or a worker did not take an action: before it was asked (`excluded`) or after it had accepted (`refused`), by which predicate of the closed list (`open`: the worker stood open and was taken), whether that passes by itself (the deciding side judges it by the lists of the remote-operation policy `waiting`), the worker, the measured and needed megabytes when memory decided and the worker's own words, shortened with `…`. DE: Warum die Planung oder ein Worker eine Aktion nicht genommen hat: vor der Anfrage (`excluded`) oder nach der Annahme (`refused`), durch welches Prädikat der geschlossenen Liste (`open`: der Worker stand offen und wurde vergeben), ob das von selbst vergeht (die entscheidende Seite urteilt nach den Listen der Policy `waiting` der Fernoperationen), der Worker, die gemessenen und benötigten Megabytes, wenn der Speicher entschied, und die eigenen Worte des Workers, mit `…` gekürzt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "predicate", "momentary"],
+      "properties": {
+        "stage": {"type": "string", "enum": ["excluded", "refused"]},
+        "predicate": {"type": "string", "enum": ["open", "requester", "tried", "platform", "not-serving", "draining", "slots", "cooling", "need", "silent", "pressure", "headroom", "memory", "reserved", "generation", "physical", "absent", "swap", "swap-activity", "pressure-critical", "pressure-warn", "files", "load", "queue-order", "ramp", "quiet-limit", "occupied", "disk", "not-ready", "warden-cancelled", "replica-behind", "implementation-behind", "input-differs"]},
+        "momentary": {"type": "boolean"},
+        "worker": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
+        "measured": {"type": "integer", "minimum": 0},
+        "needed": {"type": "integer", "minimum": 0},
+        "said": {"type": "string", "minLength": 1, "maxLength": 800}
+      }
+    },
     "SchedulerPreparation": {
       "const": {
         "phase": "scheduler-preparation",

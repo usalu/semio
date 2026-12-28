@@ -1,0 +1,23 @@
+{
+ "plan": "labels agent a2c402120759eb191: German combine label, export scale 1",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"booleanCombine\", LocalizedLabel::native(\"Boolean\", \"Boolean\")",
+   "replace": "\"booleanCombine\", LocalizedLabel::native(\"Boolean\", \"Boolesch\")"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "semio_plugin::ActionArgDef::index(\"scale\",LocalizedLabel::native(\"PNG Scale (1, 2, 3 or custom)\",\"PNG-Maßstab (1, 2, 3 oder eigener)\"))",
+   "replace": "semio_plugin::ActionArgDef::index(\"scale\",LocalizedLabel::native(\"PNG Scale (1, 2, 3 or custom)\",\"PNG-Maßstab (1, 2, 3 oder eigener)\")).default_value(&1.0)"
+  }
+ ],
+ "open": [
+  "Utility group names Drawing/Combine stay English in German: no app publishes group_labels yet; that needs a framework route."
+ ]
+}

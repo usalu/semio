@@ -3,13 +3,14 @@ import {spawnSync} from "node:child_process";
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,sep} from "node:path";
-import {linkRootArgumentsV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🟦️.ts";
 import {PATH_NEUTRAL_FLAGS_V1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import {moduleRemapArgumentsV1,moduleRemapV1,planOffloadV1,type OffloadPlanV1} from "../../🗺️paths/🟦️.ts";
 import {offloadRustcCommandV1} from "../../📜️action/🟦️.ts";
 import {expandRemoteExecutionRootV1,validateRemoteExecutionRustcActionV1} from "../../../🧱️actions/🟦️.ts";
+import {workerRustSourceRemapV1} from "../../🧰️toolchain/🟦️.ts";
 import {testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
+import {compileLocallyV1} from "../🏠️local-compile/🟦️.ts";
 
 const policy=OFFLOAD_POLICY_V1,scratch:string[]=[];
 const cleanup=():void=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});};
@@ -26,7 +27,7 @@ function runAction(plan:OffloadPlanV1,root:string):string{
  const env:Record<string,string>={};
  for(const [name,value] of built.environment)if(name!==policy.root.report)env[name]=expandRemoteExecutionRootV1(value,root,{join,sep});
  const argv=built.arguments.map(argument=>expandRemoteExecutionRootV1(argument,root,{join,sep}));
- const result=spawnSync(rustc,argv.slice(1),{cwd:root,encoding:"utf8",env:{...testRustEnvironmentV1(),...env}});
+ const result=spawnSync(rustc,[...argv.slice(1),...workerRustSourceRemapV1(rustc,argv.slice(1),testRustEnvironmentV1())],{cwd:root,encoding:"utf8",env:{...testRustEnvironmentV1(),...env}});
  if(result.status!==0)throw Error(result.stderr);
  return join(root,policy.virtual.out);
 }
@@ -40,7 +41,7 @@ function checkout(label:string,kind:Kind){
  for(const unit of["d","t"]){mkdirSync(join(root,unit,"📦️packages","🦀️rust"),{recursive:true});writeFileSync(join(root,unit,"📦️packages","🦀️rust","Cargo.toml"),`[package]\nname = "${unit}"\n`);}
  mkdirSync(join(root,"t","data"),{recursive:true});writeFileSync(join(root,"t","data","v.txt"),"v");writeFileSync(join(root,"t","data","w.txt"),"w");
  writeFileSync(join(root,"d","📦️packages","🦀️rust","🦀️.rs"),'#[path = "../../🦀️.rs"]\nmod component;\npub use component::*;\n');
- writeFileSync(join(root,"d","🦀️.rs"),'#[inline]\npub fn gen<T:Default>()->T{ if false {panic!("{}",file!())} T::default() }\n#[macro_export]\nmacro_rules! mm{()=>{1}}\n');
+ writeFileSync(join(root,"d","🦀️.rs"),'#[inline]\npub fn gen<T:Default>()->T{ if false {panic!("{}",file!())} T::default() }\n#[macro_export]\nmacro_rules! mm{()=>{format!("{}",1).len() as u32}}\n');
  writeFileSync(join(root,"t","📦️packages","🦀️rust","🦀️.rs"),macro?'#[path = "../../🦀️.rs"]\nmod component;\nextern crate proc_macro;\nuse proc_macro::TokenStream;\n#[proc_macro]\npub fn m(_:TokenStream)->TokenStream{ let _=component::D; "1".parse().unwrap() }\n':'#[path = "../../🦀️.rs"]\nmod component;\npub use component::*;\n');
  writeFileSync(join(root,"t","🦀️.rs"),'mod part;\npub const D:&str=include_str!("data/v.txt");\npub const E:&str=include_str!(concat!(env!("CARGO_MANIFEST_DIR"),"/../../data/w.txt"));\n'+(macro?"":'pub fn p()->u32{part::q()+d::gen::<u32>()+d::mm!()}\n'));
  writeFileSync(join(root,"t","part.rs"),"pub fn q()->u32{panic_here()}\n#[track_caller]\nfn panic_here()->u32{if false{panic!(\"p\")}2}\n");
@@ -54,9 +55,9 @@ const names=(directory:string):string[]=>existsSync(directory)?readdirSync(direc
 
 function local(root:string,kind:Kind):string{
  mkdirSync(join(root,"out"),{recursive:true});
- const dependency=spawnSync(rustc,common(root,{label:"d",type:"lib",...kind.target?{target:kind.target}:{}},"d","abc123"),{cwd:root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(root,"d"))});
+ const dependency=compileLocallyV1({rustc,args:common(root,{label:"d",type:"lib",...kind.target?{target:kind.target}:{}},"d","abc123"),cwd:root,neutral:join(root,".."),environment:testRustEnvironmentV1(environmentOf(root,"d"))});
  if(dependency.status!==0)throw Error(dependency.stderr);
- const linked=unitArguments(root,kind),result=spawnSync(rustc,[...linked,...linkRootArgumentsV1(linked,join(root,"out"))],{cwd:root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(root,"t"))});
+ const linked=unitArguments(root,kind),result=compileLocallyV1({rustc,args:linked,cwd:root,neutral:join(root,".."),environment:testRustEnvironmentV1(environmentOf(root,"t"))});
  if(result.status!==0)throw Error(result.stderr);
  return join(root,"out");
 }
@@ -93,9 +94,9 @@ test("lib: a unit compiled in its package directory whose module directory above
  try{
   const kind:Kind={label:"lib",type:"lib"},a=checkout("m",kind),manifest=join(a.root,"t","📦️packages","🦀️rust"),base=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"determinism-m-")));scratch.push(base);
   mkdirSync(join(a.root,"out"),{recursive:true});
-  const dependency=spawnSync(rustc,common(a.root,{label:"d",type:"lib"},"d","abc123"),{cwd:a.root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(a.root,"d"))});
+  const dependency=compileLocallyV1({rustc,args:common(a.root,{label:"d",type:"lib"},"d","abc123"),cwd:a.root,neutral:join(a.root,".."),environment:testRustEnvironmentV1(environmentOf(a.root,"d"))});
   if(dependency.status!==0)throw Error(dependency.stderr);
-  const cargoGave=packageArguments(a.root,kind,["."]),linked=[...moduleRemapArgumentsV1(cargoGave,environmentOf(a.root,"t"),manifest,a.root)??cargoGave],here=spawnSync(rustc,[...linked,...linkRootArgumentsV1(linked,join(a.root,"out"))],{cwd:manifest,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(a.root,"t"))});
+  const cargoGave=packageArguments(a.root,kind,["."]),linked=[...moduleRemapArgumentsV1(cargoGave,environmentOf(a.root,"t"),manifest,a.root)??cargoGave],here=compileLocallyV1({rustc,args:linked,cwd:manifest,neutral:join(a.root,".."),environment:testRustEnvironmentV1(environmentOf(a.root,"t"))});
   if(here.status!==0)throw Error(here.stderr);
   expect(linked.length,"the launcher added the remap of the module directory").toBe(cargoGave.length+1);
   expect(linked.some(argument=>argument===`--remap-path-prefix=${join(a.root,"t")}=t`)).toBe(true);
@@ -117,9 +118,9 @@ test("lib: a unit whose #[path] modules live in another top-level tree, so that 
    mkdirSync(join(side.root,"x"),{recursive:true});writeFileSync(join(side.root,"x","🦀️.rs"),"pub fn o()->u32{if false{panic!(\"{}\",file!())}7}\n");
    writeFileSync(join(side.root,"t","🦀️.rs"),readFileSync(join(side.root,"t","🦀️.rs"),"utf8")+'#[path = "../x/🦀️.rs"]\nmod outside;\npub fn o()->u32{outside::o()}\n');
    mkdirSync(join(side.root,"out"),{recursive:true});
-   const dependency=spawnSync(rustc,common(side.root,{label:"d",type:"lib"},"d","abc123"),{cwd:side.root,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(side.root,"d"))});
+   const dependency=compileLocallyV1({rustc,args:common(side.root,{label:"d",type:"lib"},"d","abc123"),cwd:side.root,neutral:join(side.root,".."),environment:testRustEnvironmentV1(environmentOf(side.root,"d"))});
    if(dependency.status!==0)throw Error(dependency.stderr);
-   const cargoGave=packageArguments(side.root,kind,["."]),linked=[...moduleRemapArgumentsV1(cargoGave,environmentOf(side.root,"t"),manifest,side.root)??cargoGave],here=spawnSync(rustc,[...linked,...linkRootArgumentsV1(linked,join(side.root,"out"))],{cwd:manifest,encoding:"utf8",env:testRustEnvironmentV1(environmentOf(side.root,"t"))});
+   const cargoGave=packageArguments(side.root,kind,["."]),linked=[...moduleRemapArgumentsV1(cargoGave,environmentOf(side.root,"t"),manifest,side.root)??cargoGave],here=compileLocallyV1({rustc,args:linked,cwd:manifest,neutral:join(side.root,".."),environment:testRustEnvironmentV1(environmentOf(side.root,"t"))});
    if(here.status!==0)throw Error(here.stderr);
    return{side,manifest,linked,cargoGave};
   };
@@ -153,7 +154,7 @@ function machine(label:string,source:Source){
  const home=join(base,`user-${label}`),cargoHome=join(home,".cargo"),rustup=join(home,".rustup","toolchains","t","lib","rustlib","src","rust"),checkout=join(base,"ws✏️"),target=join(checkout,"t"),deps=join(target,"debug","deps"),pkg=join(cargoHome,source.below);
  mkdirSync(join(pkg,"src"),{recursive:true});mkdirSync(deps,{recursive:true});mkdirSync(join(checkout,"w","src"),{recursive:true});
  writeFileSync(join(pkg,"Cargo.toml"),`[package]\nname = "reg"\nversion = "1.0.0"\n`);
- writeFileSync(join(pkg,"src","lib.rs"),'mod part;\npub fn gen<T:Default>()->T{ if false {panic!("{}",file!())} T::default() }\npub const N:&str=file!();\npub fn q()->u32{part::q()}\n#[macro_export]\nmacro_rules! rm{()=>{1}}\n');
+ writeFileSync(join(pkg,"src","lib.rs"),'mod part;\npub fn gen<T:Default>()->T{ if false {panic!("{}",file!())} T::default() }\npub const N:&str=file!();\npub fn q()->u32{part::q()}\n#[macro_export]\nmacro_rules! rm{()=>{format!("{}",1).len() as u32}}\n');
  writeFileSync(join(pkg,"src","part.rs"),"pub fn q()->u32{if false{panic!(\"p\")}2}\n");
  writeFileSync(join(checkout,"w","Cargo.toml"),`[package]\nname = "w"\nversion = "0.1.0"\n`);
  const out=join(target,"debug","build","w-0123456789abcdef","out");mkdirSync(out,{recursive:true});writeFileSync(join(out,"gen.rs"),"pub const G:u32=3;\n");
@@ -169,7 +170,7 @@ const dependantEnvironment=(m:Machine)=>({CARGO_MANIFEST_DIR:join(m.checkout,"w"
 const unitNames=(directory:string,crate:string):string[]=>existsSync(directory)?readdirSync(directory).filter(name=>new RegExp(`^lib${crate}-.*\\.(?:rmeta|rlib)$`,"u").test(name)).sort():[];
 
 function compileHere(m:Machine,source:Source,which:"reg"|"w"):void{
- const registryUnit=which==="reg",result=spawnSync(rustc,registryUnit?registryArguments(m,source):dependantArguments(m,source),{cwd:registryUnit?m.pkg:m.checkout,encoding:"utf8",env:testRustEnvironmentV1(registryUnit?registryEnvironment(m):dependantEnvironment(m))});
+ const registryUnit=which==="reg",result=compileLocallyV1({rustc,args:registryUnit?registryArguments(m,source):dependantArguments(m,source),cwd:registryUnit?m.pkg:m.checkout,neutral:m.base,environment:testRustEnvironmentV1(registryUnit?registryEnvironment(m):dependantEnvironment(m))});
  if(result.status!==0)throw Error(result.stderr);
 }
 function compileThere(requester:Machine,source:Source,which:"reg"|"w",base:string,label:string):string{

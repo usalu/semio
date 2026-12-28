@@ -11,6 +11,8 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import ledger from "./🧫️fixtures/📒️ledger.json" with { type: "json" };
 import reclaim from "./🧫️fixtures/♻️reclaim.json" with { type: "json" };
+import stray from "./🧫️fixtures/🛑️stray.json" with { type: "json" };
+import { requireOwnTestStateV1, strayTestStateV1 } from "../🛑️stray/🟦️.ts";
 import {
   abandonedTestSandboxV1, adoptedTestSandboxRootV1, guardArgumentsV1, testCheckoutRootV1, compileLawV1, createTestSandboxV1, decideListenV1, decideSpawnV1, decideWriteV1, liveTestSandboxesV1, managedNativeParentOfV1, requireArtifactOutsideManagedParentV1, safeTemporaryDirectoryV1, readTestPortLeaseV1,
   reclaimAbandonedTestSandboxesV1, reclaimAgentSessionSandboxesV1, releaseTestPortV1, summarizeGuardReportV1, scanIsTestPathV1, scanLanguageV1, scanOwnerV1, scanSourceV1, testPathInsideV1, testSandboxParentV1, testSandboxEnvironmentV1, testScratchRootV1, createTestScratchDirectoryV1, withTestSandboxV1,
@@ -27,6 +29,20 @@ const names = declared.environment, python = spawnSync(testPythonV1()??"python3"
 function context(row: (typeof corpus.writes)[number]["context"]): GuardContextV1 {
   return { mode: "enforce", checkout: row.checkout, cwd: row.cwd, platform: row.platform as NodeJS.Platform, allowed: row.allowed, sandboxRoots: row.sandboxRoots, protectedPrefixes: row.protectedPrefixes, allowedCheckoutPrefixes: row.allowedCheckoutPrefixes, portsDirectory: undefined, sandbox: undefined, declared };
 }
+
+describe.skipIf(process.platform === "win32")("machine state of a test", () => {
+  for (const row of stray.cases) test(row.name, () => {
+    const names = ["SEMIO_MACHINE_STATE_DIRECTORY", "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "SEMIO_WORKSPACE_ROOT", "REPO_ROOT"], saved = names.map(name => process.env[name]), put = (values: readonly (string | undefined)[]) => names.forEach((name, index) => { const value = values[index]; if (value === undefined) delete process.env[name]; else process.env[name] = value; });
+    put(names.map(name => (row.environment as Record<string, string>)[name]));
+    try {
+      const placed = row.placed.map(place => place ?? undefined), found = strayTestStateV1(stray.parent, placed), run = () => requireOwnTestStateV1(stray.parent, placed);
+      if (row.stray === null) { expect(found).toBeUndefined(); expect(run).not.toThrow(); return; }
+      expect(found?.startsWith(row.stray)).toBe(true);
+      expect(run).toThrow(`This test would write to ${found}`);
+      expect(run).toThrow(`Dieser Test würde nach ${found} schreiben`);
+    } finally { put(saved); }
+  });
+});
 
 describe("protocol and corpus", () => {
   const ajv = new Ajv({ strict: true, allErrors: true });

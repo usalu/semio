@@ -1,0 +1,135 @@
+[
+  {
+    "case": "sibling names are case insensitive",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "dATA",
+    "result": "duplicate",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "Unicode casing",
+    "sheets": [
+      "Äpfel",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "äPFEL",
+    "result": "duplicate",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "apostrophe at start",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "'Label",
+    "result": "invalid",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "apostrophe at end",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "Label'",
+    "result": "invalid",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "forbidden path character",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "Data/Other",
+    "result": "invalid",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "beyond length limit",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "result": "invalid",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "XML-forbidden character",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "Bad￾Name",
+    "result": "invalid",
+    "oracle": "xml"
+  },
+  {
+    "case": "case-only rename",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Data",
+    "name": "dATA",
+    "result": "applied",
+    "insertResult": "duplicate",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "apostrophe within name",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "O'Brien",
+    "result": "applied",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "at length limit",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "result": "applied",
+    "oracle": "xlsxwriter"
+  },
+  {
+    "case": "too many UTF-16 code units",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "result": "invalid",
+    "oracle": "utf16"
+  },
+  {
+    "case": "empty after trimming",
+    "sheets": [
+      "Data",
+      "Other"
+    ],
+    "rename": "Other",
+    "name": "  ",
+    "result": "invalid",
+    "oracle": "blank"
+  }
+]

@@ -121,6 +121,71 @@ async fn a_layer_removed_under_the_other_editors_drag_ends_that_drag_with_a_noti
     part(a, b).await;
 }
 
+/// 🤲️ Law: a live drag goes on whatever changes under it, one's own change or somebody else's, and lands on what the layer
+/// has become; only a dragged layer that is gone ends it, without an edit.
+#[semio_framework_async_macros::async_test]
+async fn a_live_drag_goes_on_whatever_changes_and_ends_only_with_its_layer() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔀️carried-drag/🔣️.json")).unwrap();
+    let [dx, dy]: [f64; 2] = serde_json::from_value(fixture["drag"].clone()).unwrap();
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let name = case["name"].as_str().unwrap();
+        let (mut a, mut b) = two_editors(&format!("mem://draw-two-editors-carried-{index}")).await;
+        let id = shared_rectangle(&mut a, &mut b).await;
+        let (drag, other) = (author(SECOND, "selectDirect"), author(FIRST, "selectDirect"));
+        settled(&mut b, DrawingCommand::SetSnapObjects(set_snap_objects::SetSnapObjects { pressed: Some(false) }), &drag).await;
+        settled(&mut b, down(550.0, 450.0), &drag).await;
+        settled(&mut b, travel(550.0 + dx / 2.0, 450.0 + dy / 2.0), &drag).await;
+        match case["change"].as_str().unwrap() {
+            "add-another" => {
+                settled(&mut b, DrawingCommand::AddLayer(add_layer::AddLayer { kind: "shape:ellipse".into() }), &drag).await;
+            }
+            "nudge-dragged" => {
+                settled(&mut a, down(550.0, 450.0), &other).await;
+                settled(&mut a, up(550.0, 450.0), &other).await;
+                settled(&mut a, DrawingCommand::NudgeSelectionRight(nudge_selection_right::NudgeSelectionRight::default()), &other).await;
+            }
+            _ => {
+                settled(&mut a, DrawingCommand::DeleteSelection(delete_selection::DeleteSelection {}), &other).await;
+            }
+        }
+        exchange(&mut a, &mut b).await;
+        let changed = position(&b, &id);
+        settled(&mut b, travel(550.0 + dx, 450.0 + dy), &drag).await;
+        settled(&mut b, up(550.0 + dx, 450.0 + dy), &drag).await;
+        exchange(&mut a, &mut b).await;
+        let expected = match case["outcome"].as_str().unwrap() {
+            "moves" => changed.map(|(x, y)| (x + dx, y + dy)),
+            _ => None,
+        };
+        assert_eq!(position(&b, &id), expected, "{name}");
+        assert_eq!(position(&a, &id), expected, "{name}: both editors converge");
+        part(a, b).await;
+    }
+}
+
+/// 🎚️ Somebody else moves the layer while one editor holds its opacity: the release writes the opacity and keeps the move.
+#[semio_framework_async_macros::async_test]
+async fn a_change_by_somebody_else_during_a_held_value_survives_the_release() {
+    let (mut a, mut b) = two_editors("mem://draw-two-editors-held").await;
+    let id = shared_rectangle(&mut a, &mut b).await;
+    let start = position(&a, &id).expect("the shared rectangle");
+    let (left, right) = (author(FIRST, "selectDirect"), author(SECOND, "selectDirect"));
+    let send = |value: &str, commit: bool| semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "field": "opacity", "layerIds": vec![id.clone()], "value": value, "gesture": "press:1", "commit": commit }));
+    held_control(&mut a, &left, send("0.5", false)).await;
+    settled(&mut b, DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown::default()), &right).await;
+    exchange(&mut a, &mut b).await;
+    held_control(&mut a, &left, send("0.25", false)).await;
+    held_control(&mut a, &left, send("0.25", true)).await;
+    exchange(&mut a, &mut b).await;
+    let opacity = |app: &DrawingAppFixture| semio_s_artifact_draw_drawing_model::layer_base(semio_s_artifact_draw_drawing_model::find_drawing_layer(&app.snapshot().unwrap(), &id).unwrap()).opacity;
+    let moved = position(&a, &id).expect("the edited rectangle");
+    assert!(moved.1 > start.1, "b's move survives");
+    assert_eq!((opacity(&a), opacity(&b), position(&b, &id)), (0.25, 0.25, Some(moved)), "both editors converge");
+    artifact_laws::settle_history_verb_as(&mut a.0, "undo", &left, left.instance_id, POLICY, &mut fixture_identity(), a.1.cx()).await;
+    assert_eq!((opacity(&a), position(&a, &id)), (1.0, Some(moved)), "a's undo takes back the press only");
+    part(a, b).await;
+}
+
 #[semio_framework_async_macros::async_test]
 async fn both_editors_keep_working_through_a_short_disconnect_and_converge_after_it() {
     let (mut a, mut b) = two_editors("mem://draw-two-editors-offline").await;

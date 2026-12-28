@@ -1,0 +1,14 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 2,
+    "column": 4,
+    "values": [
+      10,
+      30,
+      25
+    ]
+  },
+  "en": "Column chart “Sales” at E2 — cached values: 10; 30; 25 (may be outdated)",
+  "de": "Säulendiagramm “Sales” bei E2 — gespeicherte Werte: 10; 30; 25 (möglicherweise veraltet)"
+}

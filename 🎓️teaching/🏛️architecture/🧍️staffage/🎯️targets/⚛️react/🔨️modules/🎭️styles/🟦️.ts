@@ -81,9 +81,16 @@ export const drawnStyle = (input: Parameters<typeof styleUnavailable>[0]): Style
 
 /** 🎭️ Every style, in the order the controls list them. */
 export const STYLES: readonly StyleId[] = STYLE_IDS;
+const preparedStyles = new WeakMap<RenditionFile, Styling>();
 
 /** 🧩️ What the evaluation needs to draw an asset in `style`: its registry entry with the loaded rendition; `undefined` for realistic, and for a rendition that is not loaded (the drawing is then realistic). */
 export function stylingOf(registry: readonly StyleEntry[], style: StyleId, rendition: RenditionState | undefined): Styling | undefined {
   const entry = registry.find((candidate) => candidate.id === style);
-  return entry?.rendition === "file" && rendition?.state === "ready" && rendition.document !== undefined ? { style: entry, rendition: rendition.document.rendition } : undefined;
+  const document = rendition?.state === "ready" ? rendition.document : undefined;
+  if (entry?.rendition !== "file" || document === undefined) return undefined;
+  const existing = preparedStyles.get(document);
+  if (existing?.style === entry) return existing;
+  const styling = { style: entry, rendition: document.rendition };
+  preparedStyles.set(document, styling);
+  return styling;
 }

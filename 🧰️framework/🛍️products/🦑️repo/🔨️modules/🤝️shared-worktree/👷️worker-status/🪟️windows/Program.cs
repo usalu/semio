@@ -88,7 +88,8 @@ namespace Semio.WorkerStatus
             const string config = @"C:\ProgramData\ssh\semio-fleet.conf";
             return rows.Select(row => row.State).SequenceEqual(((IEnumerable)data["expected"]).Cast<string>()) &&
                 Services.IsFleetSshImage("sshd.exe -f \"" + config + "\"", config) &&
-                !Services.IsFleetSshImage("sshd.exe -f C:\\ProgramData\\ssh\\sshd_config", config) ? 0 : 1;
+                !Services.IsFleetSshImage("sshd.exe -f C:\\ProgramData\\ssh\\sshd_config", config) &&
+                DashboardState.SelfTest(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fixture)), "🎛️dashboard", "🧪️dashboard.json")) ? 0 : 1;
         }
     }
 
@@ -172,6 +173,7 @@ namespace Semio.WorkerStatus
             menu.Items.Add(buildMenu);
             menu.Items.Add(machinesMenu);
             menu.Items.Add(new ToolStripSeparator());
+            AddDashboard(menu, worktree);
             menu.Items.Add(L("Open activity", "Aktivität öffnen"), null, (sender, args) => Open());
             menu.Items.Add(L("Quit status icon", "Statussymbol beenden"), null, (sender, args) => ExitThread());
             menu.Opening += Refresh;

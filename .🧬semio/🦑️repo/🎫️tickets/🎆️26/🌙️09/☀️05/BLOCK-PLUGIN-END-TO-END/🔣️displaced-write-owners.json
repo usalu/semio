@@ -1,0 +1,22 @@
+{
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance",
+  "obsolete": "refuse_displaced_write",
+  "cases": [
+    {
+      "purpose": "cancel artifact writer while archive is loading",
+      "owner": "👷️jobs/📥️staging/🧱️components/🦀️.rs",
+      "call": "🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs",
+      "name": "cancel_displaced_artifact_write",
+      "argument": "issuer",
+      "behavior": "lease.cancel()"
+    },
+    {
+      "purpose": "publish explicit refusal during mounted document renewal",
+      "owner": "👷️jobs/📥️staging/🔁️document-replacement/🦀️.rs",
+      "call": "👷️jobs/📥️staging/🔁️document-replacement/🦀️.rs",
+      "name": "fault_displaced_document_write",
+      "argument": "None",
+      "behavior": "FaultCode::new(\"document.replaced\")"
+    }
+  ]
+}

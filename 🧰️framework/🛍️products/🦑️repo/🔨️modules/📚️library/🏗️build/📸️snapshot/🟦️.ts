@@ -1,3 +1,4 @@
+import {snapshotContinuationPinV1} from "./🪪️continuation/🟦️.ts";
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../📥️caller/🚪️command/🟦️.ts";
 import {snapshotReceiptFileOfLaneV1,snapshotViewEnvironmentV1} from "./🧷️origin/🟨️.mjs";
 import {spawn,spawnSync} from "node:child_process";
@@ -57,7 +58,7 @@ export type SnapshotToolV1=Readonly<{entry:string;sha256:string;runtime:string}>
 export type SnapshotCloneReasonV1="donor"|"pin-invalid"|"directory-missing"|"history-expired"|"history-unusable"|"overlapping-paths";
 /** 🔌️ The seams of a capture; tests replace them, the defaults touch the real tree. */
 export type SnapshotPortsV1=Readonly<{
- repoCommand?:RepoExecutableV1;
+ repoCommand?:RepoExecutableV1;environment?:NodeJS.ProcessEnv;
  now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;stop?:AbortSignal;base?:string;heavyMembers?:readonly string[];
  beforeRound?:(round:number)=>void;afterCopy?:(path:string)=>void;changed?:(copied:readonly string[],removed:readonly string[])=>void;
  link?:(liveRoot:string,snapshotRoot:string,folders?:readonly string[])=>Promise<void>;
@@ -535,7 +536,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
  }
  const pendingHashes:string[]=[];
  if(live!==undefined||packed!.hasNull(1)){const entries=entriesOf();for(const path in entries)if(entries[path]![1]===null)pendingHashes.push(path);}
- if(pendingHashes.length){beginMutation();await profilePhaseV1("snapshot.capture.hash-fill",()=>snapshotFillHashesV1(directory,root,entriesOf(),pendingHashes,ports.signal,ports.progress));}
+ if(pendingHashes.length){beginMutation();await profilePhaseV1("snapshot.capture.hash-fill",()=>snapshotFillHashesV1(directory,root,entriesOf(),pendingHashes,ports.signal,ports.progress,ports.environment));}
  await profilePhaseV1("snapshot.links",()=> (ports.link??defaultLinkV1)(root,directory));
  ports.signal?.throwIfAborted();
  if(open)profilePhaseV1("snapshot.manifest.publish",()=>writeAtomic(manifestPath,JSON.stringify({version:1,open:false,entries:entriesOf()})));
@@ -646,7 +647,7 @@ export async function snapshotRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
  }
 }
 
-async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdvancePortsV1,limits:SnapshotPolicyV1,preparationEnvironment:NodeJS.ProcessEnv,executionSignal:AbortSignal|undefined):Promise<SnapshotPreparationV1>{
+async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRunPortsV1,limits:SnapshotPolicyV1,preparationEnvironment:NodeJS.ProcessEnv,executionSignal:AbortSignal|undefined):Promise<SnapshotPreparationV1>{
  const terminalRequest=snapshotTerminalRequestOfV1(asked.environment),terminalDirectory=asked.environment.SEMIO_TEST_ARTIFACT_DIR;
  await snapshotRequireRemoteStoreV1(asked);
  if(asked.isolated||asked.expectedDigest!==undefined){
@@ -697,7 +698,7 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdv
  const build=fresh||environment[names.mode]==="on"||environment[names.mode]===undefined&&request.mode==="root"&&limits.defaultMode==="on";
  let cloning:{lane:string;files:number}|undefined;
  const admit=ports.admit??(async(files:number,signal?:AbortSignal)=>{const {waitForSnapshotLaneInodesV1}=await import("../🌡️host-capacity/💽️disk/🟦️.ts");await waitForSnapshotLaneInodesV1(captureEnvironment,files,{...signal===undefined?{}:{signal},workspace:request.root,write:notice});});
- const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,admit,wait:wait=>{ports.wait?.(wait);for(const language of languages)notice(snapshotTextV1(language,`wait.${wait.reason}` as "wait.base-queue"|"wait.base-readers"|"wait.file-churn",wait.reason==="file-churn"?{count:wait.count,seconds:wait.seconds,first:wait.first??"-"}:{count:wait.count,seconds:wait.seconds}));},...signal===undefined?{}:{signal},progress,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
+ const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,environment:captureEnvironment,admit,wait:wait=>{ports.wait?.(wait);for(const language of languages)notice(snapshotTextV1(language,`wait.${wait.reason}` as "wait.base-queue"|"wait.base-readers"|"wait.file-churn",wait.reason==="file-churn"?{count:wait.count,seconds:wait.seconds,first:wait.first??"-"}:{count:wait.count,seconds:wait.seconds}));},...signal===undefined?{}:{signal},progress,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
   cloning={lane,files};
   for(const language of languages)notice(snapshotTextV1(language,"capture.clone",{lane,files,reason:snapshotTextV1(language,`capture.clone.reason.${reason}`,reason==="donor"?{donor:donor??""}:{})}));
   ports.cloning?.(lane,files,reason,donor);
@@ -771,10 +772,10 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdv
   const release=()=>{if(!released){released=true;snapshotRefresherSetV1(receiptFile,undefined);taken.release();}};
   const exit=()=>{try{if(!refreshed)watch?.exit();}catch{}finally{release();}};
   if(request.operation[0]==="run"&&!asked.required&&asked.expectedDigest===undefined&&asked.retain===undefined&&!ports.refreshing){
-   snapshotRefresherSetV1(receiptFile,async signal=>{
+   snapshotRefresherSetV1(receiptFile,async(signal,issuedEnvironment)=>{
     if(released||refreshUsed)return undefined;
     refreshUsed=true;signal?.throwIfAborted();
-    const nextEnvironment={...environment,SEMIO_SOURCE_SNAPSHOT_FRESH:"1"};
+    const nextEnvironment:NodeJS.ProcessEnv={...environment,...issuedEnvironment,SEMIO_SOURCE_SNAPSHOT_FRESH:"1"};
     const keys=[names.marker,names.liveRoot,names.receipt,names.used,...Object.keys(manifests.manifestEnvironmentV1("",""))];
     for(const key of keys)delete nextEnvironment[key];
     const next=await snapshotRunV1({...asked,environment:nextEnvironment,lane:"retry-"+randomBytes(8).toString("hex")},{...ports,signal,refreshing:true},limits);
@@ -873,15 +874,19 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdv
  const run=async():Promise<SnapshotRunV1>=>{
  activeSignal=executionSignal;activeEnvironment=environment;
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
- const child=spawn(executable,argv,{cwd:existsSync(cwd)?cwd:receipt.snapshotRoot,env:bootstrapEnvironment,stdio:"inherit",windowsHide:true});
+ const continuation=snapshotContinuationPinV1(environment,bootstrapEnvironment);
+ let code:number;
+ try{
+ const child=spawn(executable,argv,{cwd:existsSync(cwd)?cwd:receipt.snapshotRoot,env:continuation.environment,stdio:"inherit",windowsHide:true});
  const forward=(signal:NodeJS.Signals)=>()=>{child.kill(signal);};
  const stop=()=>{child.kill("SIGTERM");};
  if(ports.stop?.aborted)stop();else ports.stop?.addEventListener("abort",stop,{once:true});
  const handlers:[NodeJS.Signals,()=>void][]=(["SIGINT","SIGTERM"] as NodeJS.Signals[]).map(signal=>[signal,forward(signal)]);
  for(const [signal,handler] of handlers)process.on(signal,handler);
- const code=await new Promise<number>(done=>{child.on("error",()=>done(127));child.on("close",(status,signal)=>done(status??(signal==="SIGINT"?130:143)));});
+ code=await new Promise<number>(done=>{child.on("error",()=>done(127));child.on("close",(status,signal)=>done(status??(signal==="SIGINT"?130:143)));});
  for(const [signal,handler] of handlers)process.off(signal,handler);
  ports.stop?.removeEventListener("abort",stop);
+ }finally{continuation.release();}
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
  let publishFailed=false;
  try{

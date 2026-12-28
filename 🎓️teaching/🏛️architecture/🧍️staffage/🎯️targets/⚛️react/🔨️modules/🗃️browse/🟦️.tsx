@@ -8,7 +8,7 @@ import { length, mass as measureMass } from "../📏️measure/🟦️.ts";
  * @see ../🥞️levels/🟦️.tsx — the nested grid of a category
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { CATEGORIES, COMPLETION, STYLE_IDS } from "@teaching/staffage";
+import { authoredScales, CATEGORIES, COMPLETION, STYLE_IDS } from "@teaching/staffage";
 import type { CategoryId, Completion } from "@teaching/staffage";
 import { ContextActions, targetAnchor } from "../🪟️chrome/📋️context/🟦️.tsx";
 import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
@@ -23,6 +23,7 @@ import { useAssetLoading } from "../📚️catalog/🟦️.ts";
 import { AssetPage } from "../🔬️detail/🚪️gate/🟦️.tsx";
 import { presentationOf } from "../🏛️presentation/🟦️.ts";
 import { AssetStill } from "../🖼️previews/🏞️stills/🟦️.tsx";
+import { freshId, placeAllEvents } from "../⭐️collections/🧮️actions/🟦️.ts";
 
 const NO_PARAMS = new URLSearchParams();
 
@@ -76,7 +77,7 @@ function RowStill({ row, tracked }: { readonly row: Row; readonly tracked?: bool
 
 /** 📋️ The same archive actions are available from a secondary click, keyboard or touch. */
 function AssetContext({ row, open, children, listItem = false }: { readonly row: Row; readonly open: () => void; readonly children: ReactNode; readonly listItem?: boolean }): ReactElement {
-  const { language, store, t } = useArchive();
+  const { language, store, catalog, t } = useArchive();
   const { favorites } = useLocal();
   const [shown, setShown] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0 });
@@ -84,13 +85,62 @@ function AssetContext({ row, open, children, listItem = false }: { readonly row:
   const trigger = useRef<HTMLButtonElement>(null);
   const title = row.entry.title[language];
   const favorite = favorites.includes(row.entry.id);
+  const request = useRef<AbortController | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [fraction, setFraction] = useState<number | undefined>();
+  const [message, setMessage] = useState("");
+  useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
+  const restore = (): void => { const target = origin.current ?? trigger.current; requestAnimationFrame(() => { if (target?.isConnected) target.focus({ preventScroll: true }); }); };
+  const place = async (): Promise<void> => {
+    if (request.current !== null) return;
+    const run = new AbortController();
+    request.current = run;
+    setMessage("");
+    setFraction(undefined);
+    setLoading(true);
+    try {
+      const current = catalog.getSnapshot().rows.find((item) => item.entry.id === row.entry.id && item.entry.category === row.entry.category);
+      let asset = current?.status === "ready" ? current.asset : undefined;
+      if (asset === undefined) {
+        setMessage(language === "de" ? `${title} wird für den Spielplatz geladen.` : `Loading ${title} for the playground.`);
+        await catalog.loadAsset(row.entry, run.signal);
+        if (run.signal.aborted) return;
+        const loaded = catalog.getSnapshot().rows.find((item) => item.entry.id === row.entry.id && item.entry.category === row.entry.category);
+        if (loaded?.status === "ready") asset = loaded.asset;
+      }
+      if (run.signal.aborted) return;
+      if (asset === undefined) { setMessage(language === "de" ? `${title} konnte nicht zum Spielplatz hinzugefügt werden.` : `${title} could not be added to the playground.`); return; }
+      setMessage(language === "de" ? `${title} wird für den Spielplatz geladen.` : `Loading ${title} for the playground.`);
+      const { ensureAssetVolumes } = await import("../📚️catalog/🧩️parts/🧱️asset.ts");
+      if (run.signal.aborted) return;
+      while (!run.signal.aborted) {
+        await ensureAssetVolumes(asset, authoredScales(asset.volumes), { signal: run.signal, progress: (value) => { if (!run.signal.aborted && request.current === run) setFraction(value); } });
+        if (run.signal.aborted) return;
+        const latest = catalog.getSnapshot().rows.find((item) => item.entry.id === row.entry.id && item.entry.category === row.entry.category);
+        if (latest?.status !== "ready" || latest.asset === undefined) { setMessage(language === "de" ? `${title} konnte nicht zum Spielplatz hinzugefügt werden.` : `${title} could not be added to the playground.`); return; }
+        if (latest.asset === asset) break;
+        asset = latest.asset;
+        setFraction(undefined);
+      }
+      if (run.signal.aborted) return;
+      for (const event of placeAllEvents([asset], store.getSnapshot().playground, () => freshId("placed"))) store.dispatch(event);
+      setMessage(t("detail.placed", { title }));
+    } catch {
+      if (!run.signal.aborted) setMessage(language === "de" ? `${title} konnte nicht zum Spielplatz hinzugefügt werden.` : `${title} could not be added to the playground.`);
+    } finally {
+      if (request.current === run) { request.current = null; setLoading(false); }
+    }
+  };
+  const cancel = (): void => { request.current?.abort(); request.current = null; setLoading(false); setMessage(language === "de" ? "Hinzufügen abgebrochen." : "Adding cancelled."); restore(); };
   const content = <>
     {children}
-    <button ref={trigger} type="button" aria-label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} aria-haspopup="menu" aria-expanded={shown} className="absolute right-1 top-1 z-10 min-h-6 min-w-6 border border-current bg-background text-foreground hover:bg-hover-panel focus-visible:outline-2" onClick={(event) => { origin.current = event.currentTarget; setAnchor(targetAnchor(event.currentTarget)); setShown((value) => !value); }}>⋯</button>
-    {shown ? <ContextActions anchor={anchor} label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} actions={[{ label: language === "de" ? "Öffnen" : "Open", run: open }, { label: t(favorite ? "favorite.remove" : "favorite.add", { title }), run: () => store.dispatch(favorite ? { type: "favorite-removed", asset: row.entry.id } : { type: "favorite-added", asset: row.entry.id }) }]} close={(restore) => { if (restore) origin.current?.focus(); setShown(false); }} /> : null}
+    <button ref={trigger} type="button" aria-label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} aria-haspopup="menu" aria-expanded={shown} className="absolute right-1 top-1 z-10 min-h-11 min-w-11 border border-current bg-background text-foreground hover:bg-hover-panel focus-visible:outline-2" onClick={(event) => { origin.current = event.currentTarget; setAnchor(targetAnchor(event.currentTarget)); setShown((value) => !value); }}>⋯</button>
+    {shown ? <ContextActions anchor={anchor} label={language === "de" ? `Aktionen für ${title}` : `Actions for ${title}`} actions={[{ label: language === "de" ? "Öffnen" : "Open", run: open }, { label: t("detail.place"), ...(loading ? { unavailable: language === "de" ? "Wird geladen" : "Loading" } : {}), run: () => { restore(); void place(); } }, { label: t(favorite ? "favorite.remove" : "favorite.add", { title }), run: () => store.dispatch(favorite ? { type: "favorite-removed", asset: row.entry.id } : { type: "favorite-added", asset: row.entry.id }) }]} close={(restore) => { if (restore) origin.current?.focus(); setShown(false); }} /> : null}
+    {loading ? <div className="flex items-center gap-2 p-2"><progress aria-label={language === "de" ? `${title} wird für den Spielplatz geladen` : `Loading ${title} for playground`} max={1} value={fraction} /><Button type="button" onClick={cancel}>{t("action.cancel")}</Button></div> : null}
+    <span role="status" aria-live="polite" className="sr-only">{message}</span>
   </>;
-  const handlers = { onContextMenu: (event: React.MouseEvent) => { event.preventDefault(); origin.current = event.target as HTMLElement; setAnchor(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : targetAnchor(event.currentTarget)); setShown(true); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); origin.current = event.target as HTMLElement; setAnchor(targetAnchor(event.target as Element)); setShown(true); } } };
-  return listItem ? <li className="relative list-none" {...handlers}>{content}</li> : <div className="relative h-full" {...handlers}>{content}</div>;
+  const handlers = { onContextMenu: (event: React.MouseEvent) => { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : targetAnchor(event.currentTarget)); setShown(true); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(targetAnchor(event.target as Element)); setShown(true); } } };
+  return listItem ? <li className="relative list-none [&_.staffage-asset-list-row]:pr-12" {...handlers}>{content}</li> : <div className="relative h-full [&_[data-overview-card]_h2]:pr-12" {...handlers}>{content}</div>;
 }
 
 /** 🃏️ The card of one asset: live preview, title, facts and the favorite toggle; it opens the asset page. */

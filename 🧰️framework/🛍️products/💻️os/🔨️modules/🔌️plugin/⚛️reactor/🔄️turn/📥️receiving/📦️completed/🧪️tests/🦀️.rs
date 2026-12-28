@@ -95,3 +95,55 @@ fn original_completed_parked_future_preserves_pages_and_same_source_until_paid_c
   for turn in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||input.close_step(&mut cx));let after=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));if result.unwrap(){break}assert!(turn+1<semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns())}assert!(input.closed);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(input));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
  }
 }
+
+/// 🪫️ Wherever the retained item grant of a decode runs out, that turn advances nothing and posts nothing, and the answer
+/// is the same once the next turn is funded. Every turn of one answer is starved in a run of its own.
+#[test]
+fn original_completed_starved_item_grant_advances_nothing_at_any_turn(){
+ use semio_framework::kernel::{RequestId,RequestOutcome};
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+ let wire_hex=law["replyWireHex"].as_str().unwrap();
+ let wire:Vec<u8>=(0..wire_hex.len()).step_by(2).map(|offset|u8::from_str_radix(&wire_hex[offset..offset+2],16).unwrap()).collect();
+ let mut expected=law["expected"].clone();expected["ok"]=serde_json::Value::Bool(true);expected["output"]=law["reply"].clone();
+ let page_size=law["maximumPageBytes"].as_u64().unwrap() as usize;
+ for split in [0,page_size]{
+  let run=|starved:Option<usize>|->usize{
+   let continuation=requests::ExtensionContinuation{instance:971,response_action:"flowEvalResolve".into(),request_json:law["request"].to_string(),partial:Ok(wire[..split].to_vec())};
+   let mut input=CompletedInput::new(Event::Completed{req:RequestId(71),result:RequestOutcome::Ok(wire[split..].to_vec())},continuation);
+   let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();
+   let mut cx=caller.context();
+   let maximum_turns=semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns();
+   let mut turns=0;
+   let result=loop{
+    assert!(turns<maximum_turns);
+    if starved==Some(turns){
+     let before=(cx.retained_progress(),input.phase);
+     let none=semio_framework_value::RetainedCloneGrant{maximum_items:0,..cx.retained_grant()};
+     let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(none,|turn|{assert!(input.step(turn)?.is_none());Ok(())}));
+     result.unwrap();
+     assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0),"turn {turns}");
+     assert_eq!((cx.retained_progress(),input.phase),before,"turn {turns}");
+    }
+    let mut output=None;
+    if input.phase==2{
+     let one=semio_framework_value::RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};
+     cx.with_retained_loan(one,|turn|{output=input.step(turn)?;Ok(())}).unwrap();
+    }else{output=input.step(&mut cx).unwrap();}
+    turns+=1;
+    if let Some(result)=output{break result}
+   };
+   let CompletedResult::Response(fields)=result else{panic!("expected response action")};
+   assert_eq!(serde_json::Value::from(fields.1.as_ref().unwrap().clone()),expected);
+   let mut fields=ControlledRetirement::new(fields).map_err(|_|()).unwrap();
+   for _ in 0..maximum_turns{if fields.terminal_is_empty(){break}semio_framework_job::close_original_effect_step(&mut cx,fields.selected_demand(64).unwrap(),|effect|fields.step(64,effect)).unwrap();}
+   assert!(fields.terminal_is_empty());
+   assert!((0..maximum_turns).any(|_|input.close_step(&mut cx).unwrap()));
+   let fuel=cx.fuel_remaining();
+   drop(cx);
+   caller.retire(fuel).unwrap();
+   turns
+  };
+  let turns=run(None);
+  for starved in 0..turns{assert_eq!(run(Some(starved)),turns,"starved turn {starved}");}
+ }
+}

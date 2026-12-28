@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "offset": 0, "accepted": true },
+    { "offset": 50, "accepted": true },
+    { "offset": 9007199254740991, "accepted": true },
+    { "offset": -1, "accepted": false },
+    { "offset": 1.5, "accepted": false },
+    { "offset": 9007199254740992, "accepted": false }
+  ]
+}

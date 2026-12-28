@@ -11,7 +11,7 @@ import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts"
 import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
 import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { setStatus, archiveBinding } from "../../🚦️document-status/🟦️.ts";
+import { archiveBinding, setStatus } from "../../🚦️document-status/🟦️.ts";
 import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 
 type Group = Readonly<{ id: string; size: number; parts?: readonly Uint8Array[] }>;

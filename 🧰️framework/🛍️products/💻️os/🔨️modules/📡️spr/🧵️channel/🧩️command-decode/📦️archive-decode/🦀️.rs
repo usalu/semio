@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️PagedAppCommandDecode
-pub(super) const APP_COMMAND_FIELD_MAXIMUM_BYTES: usize = COMMAND_MAXIMUM_BYTES;
+pub(super) const APP_COMMAND_FIELD_MAXIMUM_BYTES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES;
 
 /// 🧮️ `AppCommand::PureCommand`'s two byte fields, in `encode_app_command`'s own order: `command`, then the `head`
 /// snapshot pack. One field per retained decode step, so a mutation's payload never costs more than one bounded read

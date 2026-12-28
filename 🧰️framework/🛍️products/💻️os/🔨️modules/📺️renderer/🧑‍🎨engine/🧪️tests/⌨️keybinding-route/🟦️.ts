@@ -4,8 +4,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { resolveProgramCommandAddressV1 } from "@semio-tech/framework";
-import { routeAppKeybindingV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
+import { resolveUtilityChordV1, routeAppKeybindingV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+
+import utilityFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json";
 
 const fixture = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json"), "utf8"));
 const ids = (values: readonly string[]) => values.map((id) => ({ id }));
@@ -40,4 +42,12 @@ describe("⌨️ app chord routing", () => {
       field.remove();
     });
   }
+});
+
+describe("window utility routing", () => {
+  const { kinds, mounted, cases } = utilityFixture.windows;
+  it.each(cases)("$name", row => {
+    const target = resolveUtilityChordV1(kinds, mounted, row.focused, row.utility, id => (row.armed as string[]).includes(id));
+    expect(target).toEqual(row.expected);
+  });
 });

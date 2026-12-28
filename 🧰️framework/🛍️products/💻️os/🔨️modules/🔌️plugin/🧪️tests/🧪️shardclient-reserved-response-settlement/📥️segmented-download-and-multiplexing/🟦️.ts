@@ -93,9 +93,9 @@ export function registerSegmentedDownloadAndMultiplexingTests(kit: ShardClientSe
       writeFileSync(join(directory, "guest.js"), guestFactorySource(`export const reactor = { channelVersion: async () => ${APP_CHANNEL_VERSION} };\nexport const jobs = { takeSegmentedDownloadChunk: async () => globalThis.__segmentedLifted.shift() };`));
       writeFileSync(join(directory, PLUGIN_HOST_SHIM_FILE), hostFactorySource("__resolveEffect() {}, __rejectEffect() {}, __bindOriginalClock() {}, operationClockUs() { return 0n; }"));
       writeFileSync(join(directory, "bridge.mjs"), pluginComponentBridgeSource("guest"));
-      const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (actorId: string, generation: bigint, originalAdmission: unknown, operationClockUs: () => bigint, originalReturn: { receipt(receipt: unknown): void; hold(call: unknown): void }, coreModule: (url: string) => Promise<never>) => Promise<{ takeSegmentedDownloadChunk: (instanceId: number, operationId: bigint) => Promise<unknown> }> };
+      const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (actorId: string, generation: bigint, acquireOriginal: () => { admission: unknown; returned: { receipt(receipt: unknown): void; hold(call: unknown): void; succeed(): Promise<unknown> } }, operationClockUs: () => bigint, coreModule: (url: string) => Promise<never>) => Promise<{ takeSegmentedDownloadChunk: (instanceId: number, operationId: bigint) => Promise<unknown> }> };
       const stock = fixtureOriginalWorkStock(), admission = await stock.admit();
-      const api = await createActorApi("segmented-actor", 1n, admission, () => 0n, { receipt() {}, hold() {}, succeed: async () => stock.succeed(admission) }, noCoreModule);
+      const api = await createActorApi("segmented-actor", 1n, () => ({ admission, returned: { receipt() {}, hold() {}, succeed: async () => stock.succeed(admission) } }), () => 0n, noCoreModule);
       const first = await api.takeSegmentedDownloadChunk(1, 91n);
       expect(Object.prototype.toString.call(first)).toBe("[object Uint8Array]");
       expect(admitSegmentedDownloadChunk(first)).toBe(first);

@@ -1,4 +1,3 @@
-import "./🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {growthReceiptMegabytesV1} from "../../growth-receipt.ts";

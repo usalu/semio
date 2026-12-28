@@ -78,7 +78,7 @@ fn run_to_completion(input: &[u8], contract: ToolExecutionContract, gate: XlsxCo
     let outcome = loop {
         turns += 1;
         assert!(turns < 200_000, "the decoder must finish");
-        let step = scope.turn(stock, |cx| Ok(decoder.advance(cx))).unwrap();
+        let step = scope.turn(stock, |cx| Ok(decoder.advance_funded(cx))).unwrap();
         match step {
             Err(error) => break Err(error.to_string()),
             Ok(NaturalFileDecodeStep::Yield) => {
@@ -114,6 +114,58 @@ fn calamine_grid(bytes: &[u8]) -> Vec<(String, Vec<Vec<String>>)> {
         let range = workbook.worksheet_range(&name).unwrap();
         (name, range.rows().map(|row| row.iter().map(|cell| format!("{cell:?}")).collect()).collect())
     }).collect()
+}
+
+#[test]
+fn utf16_workbook_member_matches_cold_import_and_utf8_export() {
+    use std::io::{Cursor, Read, Write};
+    let mut source = zip::ZipArchive::new(Cursor::new(SMALL_WORKBOOK)).unwrap();
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let mut replaced = false;
+    for index in 0..source.len() {
+        let mut member = source.by_index(index).unwrap();
+        let name = member.name().to_owned();
+        let mut bytes = Vec::new();
+        member.read_to_end(&mut bytes).unwrap();
+        if name == "xl/workbook.xml" || name == "[Content_Types].xml" || name.ends_with(".rels") {
+            replaced |= name == "xl/workbook.xml";
+            let mut xml = String::from_utf8(bytes).unwrap();
+            if xml.starts_with("<?xml") { xml = xml[xml.find("?>").unwrap() + 2..].to_owned(); }
+            let xml = format!("<?xml version=\"1.0\" encoding=\"UTF-16\"?>{xml}");
+            bytes = vec![0xff, 0xfe];
+            for unit in xml.encode_utf16() { bytes.extend_from_slice(&unit.to_le_bytes()); }
+        }
+        writer.start_file(name, options).unwrap();
+        writer.write_all(&bytes).unwrap();
+    }
+    assert!(replaced);
+    let bytes = writer.finish().unwrap().into_inner();
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::{sniff_xlsx_bytes, sniff_xlsx_subset};
+    assert!(sniff_xlsx_bytes(&bytes));
+    assert_eq!(sniff_xlsx_subset(&bytes), sniff_xlsx_subset(SMALL_WORKBOOK));
+    assert!(sniff_xlsx_subset(&bytes).is_some());
+    let cold = decode_xlsx(&bytes).unwrap();
+    let limits = ToolExecutionContract::resumable(bytes.len(), 8_192, 4_096, 32 << 20, 128, 1, 1);
+    for intake in [Intake::Contiguous, Intake::Paged] {
+        let controlled = run_to_completion(&bytes, limits, accept_every_workbook, &intake).unwrap();
+        assert_eq!(controlled.snapshot, cold);
+    }
+    let exported = encode_xlsx(&cold).unwrap();
+    assert_eq!(calamine_grid(&exported), calamine_grid(SMALL_WORKBOOK));
+    let stock = OriginalWorkFixture::stock();
+    let mut scope = OriginalWorkFixture::hosted(1 << 44);
+    let NaturalFileDecodeOwner::Controlled(mut decoder) = claim(&bytes, limits, accept_every_workbook, &Intake::Contiguous, &mut scope) else { panic!("expected controlled decoder") };
+    let mut reserved = false;
+    for _ in 0..200_000 {
+        let demand = decoder.next_work_demand().unwrap();
+        scope.turn(stock, |cx| Ok(decoder.advance_funded(cx))).unwrap().unwrap();
+        if demand.is_some_and(|d| d.capacity_bytes > 0) { reserved = true; break; }
+    }
+    assert!(reserved, "reached the UTF-16 output reservation");
+    retire(&mut decoder, &mut scope);
+    drop(decoder);
+    scope.finish();
 }
 
 #[test]
@@ -340,4 +392,23 @@ fn the_xml_cursor_tree_has_the_element_count_quick_xml_reads_from_a_real_sheet()
     assert!(turns > 10, "the sheet spans many bounded turns: {turns}");
     assert_eq!(count(document.root.as_ref().unwrap()), elements);
     assert_eq!(document, xml_document_from_text(&sheet).unwrap());
+}
+
+#[test]
+fn controlled_import_keeps_explicit_binary_part_with_xml_suffix() {
+    use semio_s_artifact_stdio_zip::opc::{decode_opc, encode_opc};
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📕️native-document/opaque-part.json")).unwrap();
+    let path = case["path"].as_str().unwrap();
+    let hex = case["hex"].as_str().unwrap();
+    let data: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+    let mut package = decode_opc(SMALL_WORKBOOK).unwrap();
+    package.set_part(path, case["contentType"].as_str().unwrap(), data.clone());
+    let bytes = encode_opc(&package).unwrap();
+    for intake in [Intake::Paged, Intake::Contiguous] {
+        let result = run_to_completion(&bytes, contract(bytes.len()), accept_every_workbook, &intake).unwrap();
+        assert_eq!(result.snapshot.opc.part_bytes(path), Some(data.as_slice()));
+        assert!(result.snapshot.xml_part(path).is_none());
+        let saved = encode_xlsx(&result.snapshot).unwrap();
+        assert_eq!(decode_opc(&saved).unwrap().part_bytes(path), Some(data.as_slice()));
+    }
 }

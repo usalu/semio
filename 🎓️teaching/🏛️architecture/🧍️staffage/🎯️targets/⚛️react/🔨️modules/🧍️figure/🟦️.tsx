@@ -14,7 +14,7 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactElement, ReactNode } from "react";
 import type { SceneFrame } from "../🧮️pipeline/🟦️.ts";
-import { axonometricCamera } from "@teaching/staffage";
+import { authoredScales, axonometricCamera } from "@teaching/staffage";
 import type { Asset, DepictionOptions, DisplayRange, DrawingScale, DrawingScene, Environment, EvaluatedState, EvaluationQuery, StyleId, Styling, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, ItemValue, Language, RepresentationSelector, StructuralResult, ThermalField, ThermalQuantity, View, Viewpoint } from "@teaching/staffage";
 import { frameTime, type StaffageClock } from "../⏱️clock/🧱️core/🟦️.ts";
 import { useHeldTime } from "../⏱️clock/🟦️.ts";
@@ -29,7 +29,10 @@ import { FlowStage, paperProjection, type FlowStageOptions } from "../🌊️flo
 import { ViewpointGate } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
 import { SpatialFigure } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import type { CameraPresetName } from "../🧊️spatial/🟦️.ts";
+import type { ViewportCapture } from "../🧊️spatial/🖥️stage/🟦️.ts";
 import { DEFAULT_CAMERA } from "../🧊️spatial/🟦️.ts";
+import { AssetVolumesGate } from "../📚️catalog/🧩️parts/⚛️gate/🟦️.tsx";
+import { isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import { refusalOf, type ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 
 /** ⚙️ The props of {@link StaffageFigure}. */
@@ -71,6 +74,7 @@ export type StaffageFigureProps = {
   /** 🔎️ The generalisation and timing of the flow marks; changing it only redraws. */
   flowDetail?: FlowMarkDetail;
   onFlow?: (flow: FlowField | null) => void;
+  onCapture?: (capture: ViewportCapture | null) => void;
   onEvaluated?: (frame: { state: EvaluatedState; thermal: ThermalField; structure: StructuralResult; scene: DrawingScene }) => void;
   onInspect?: (value: ItemValue | null, item: { bone?: string; region?: string } | null) => void;
   className?: string;
@@ -158,13 +162,14 @@ class Refusals extends Component<{ readonly language: Language; readonly viewpoi
 export function StaffageFigure(props: StaffageFigureProps): ReactElement {
   const { viewpoint, preset, onPreset, onScale, onView, background, toolbar, ...drawn } = props;
   if (viewpoint === "model") return <ModelFace {...props} />;
-  return (
+  const drawing = (
     <ViewpointGate viewpoint={viewpoint} language={props.language}>
       <Refusals key={`${props.asset.id}:${viewpoint}`} language={props.language} viewpoint={viewpoint}>
         <DrawnFigure {...drawn} viewpoint={viewpoint} />
       </Refusals>
     </ViewpointGate>
   );
+  return isIndexedAsset(props.asset) ? <AssetVolumesGate asset={props.asset} scales={authoredScales(props.asset.volumes)} language={props.language}>{drawing}</AssetVolumesGate> : drawing;
 }
 
 /** 🧊️ The interactive 3D model of a figure: pose or clip from the query (the asset's default clip when a clock runs, else its default pose), time from the clock, everything else from the props. */
@@ -196,6 +201,7 @@ function ModelFace(props: StaffageFigureProps): ReactElement {
         {...(props.flowConditions === undefined ? {} : { flowConditions: props.flowConditions })}
         {...(props.flowDetail === undefined ? {} : { flowDetail: props.flowDetail })}
         {...(props.onFlow === undefined ? {} : { onFlow: props.onFlow })}
+        {...(props.onCapture === undefined ? {} : { onCapture: props.onCapture })}
         {...(props.background === undefined ? {} : { background: props.background })}
         {...(props.toolbar === undefined ? {} : { toolbar: props.toolbar })}
       />

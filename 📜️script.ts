@@ -146,9 +146,18 @@ if (import.meta.main) {
   }
   else {
     if (args[0] === "dev" && args[1] === "playground" && process.env[SCRIPT_PROCESS_INVOCATION_ENV] === undefined) {
-      const {preflightGateV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/🚪️gate/🟦️.ts");
-      const status = await preflightGateV1(WORKSPACE_ROOT, args);
-      if (status !== undefined) process.exit(status);
+      const {admittedPreflightGateV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/admission.ts");
+      const stop = new AbortController();
+      const {onTerminationV1} = await import("./🧰️framework/🔨️modules/⚙️runtime/🏁️main/🟦️.ts");
+      let interrupted = 0;
+      const release = onTerminationV1(signal => { interrupted = signal === "SIGTERM" ? 143 : signal === "SIGHUP" ? 129 : 130; stop.abort(); });
+      try {
+        const status = await admittedPreflightGateV1(WORKSPACE_ROOT, args, process.env, console.log, undefined, stop.signal);
+        if (status !== undefined) process.exit(status);
+      } catch (error) {
+        if (!stop.signal.aborted) throw error;
+        process.exit(interrupted);
+      } finally { release(); }
     }
     const early = args.slice(0,4).join(" ") === "dev mcp stdio os" ? (await import("./🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/⏳️early/🟦️.ts")).beginEarlyMcpInputV1(process.stdin) : undefined;
     try {
@@ -193,7 +202,7 @@ if (import.meta.main) {
         };
         if (birthGuarded) return dispatch(birthCapacity, undefined);
         const orchestrator = args[3] === "react" ? residentOrchestratorMegabytesV1(args, process.memoryUsage().rss / 1048576) : undefined;
-        if (orchestrator !== undefined) return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
+        if (orchestrator !== undefined && typeof withOrchestratorCapacityV1 === "function") return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
         if (rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null || args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
         });

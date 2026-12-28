@@ -30,7 +30,7 @@ pub fn validate(payload: &GltfMoveMorphTargetPayload, base: &GltfSnapshot) -> Re
 pub fn plan(p: &GltfMoveMorphTargetPayload, base: &GltfSnapshot) -> Result<GltfDiff, GltfTopLevelMutationRejection> {
     validate(p, base)?;
     let rows = GltfTargetsDelta::relocation(&base.document.meshes[p.mesh].primitives[p.primitive].targets, p.target, p.position);
-    Ok(GltfDiff { meshes: primitive_patch(p.mesh, p.primitive, GltfPrimitiveDiff { targets: Some(rows), ..Default::default() }), ..Default::default() })
+    Ok(targets_diff(base, p.mesh, p.primitive, order_after_move(base.document.meshes[p.mesh].primitives[p.primitive].targets.len(), p.target, p.position).into_iter().map(|old| base.document.meshes[p.mesh].primitives[p.primitive].targets[old].clone()).collect(), rows))
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn inverse<Op>(p: &GltfMoveMorphTargetPayload, base: &GltfSnapshot) -> Vec<Op>

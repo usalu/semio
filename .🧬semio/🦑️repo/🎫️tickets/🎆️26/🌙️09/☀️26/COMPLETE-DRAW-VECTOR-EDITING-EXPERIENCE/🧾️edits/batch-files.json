@@ -1,0 +1,336 @@
+{
+ "plan": "📚️plan-batch-files.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "rebase-step-a"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "use semio_plugin_decl_emission::Emit;",
+   "replace": "use semio_plugin_decl_emission::{Emit, InteractionWrite, PublicationDependency};",
+   "note": ""
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    /// 🧾️ The notice of the finished or refused decode, handed out once.\n    fn take_notice(&mut self) -> Option<NaturalFileNotice> { None }\n",
+   "replace": "    /// 🧾️ The notice of the finished or refused decode, handed out once.\n    fn take_notice(&mut self) -> Option<NaturalFileNotice> { None }\n\n    /// 🎯️ What the finished decode asks to select, handed out once.\n    fn take_selection(&mut self) -> Vec<InteractionWrite> { Vec::new() }\n\n    /// 🔗️ What the finished result depends on.\n    fn dependency(&self) -> PublicationDependency { PublicationDependency::Strict }\n",
+   "note": ""
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "/// 📎️ An import action that reads a picked file through the paged natural source instead of its arguments.",
+   "replace": "/// 🧭️ What the host knows of a file action's source when it starts: its length, the selection then, a seed no other operation has, and whether the document is shared, so that its edits must fit one batch.\npub struct FileActionSource<'a> {\n    pub byte_length: u64,\n    pub selection: &'a protocol::InteractionState,\n    pub seed: &'a str,\n    pub shared: bool,\n}\n\n#[path = \"📚️batch-stream/🦀️.rs\"]\nmod batch_stream;\npub use batch_stream::*;\n\n/// 📎️ An import action that reads a picked file through the paged natural source instead of its arguments.",
+   "note": "the module path attribute: add `#[path = \"📚️batch-stream/🦀️.rs\"]` above `mod batch_stream;`."
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    fn finish(&mut self) -> Result<Option<T>, MediaError>;\n    /// 🧾️ The one notice of this file",
+   "replace": "    fn finish(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<T>, MediaError>;\n    /// 📏️ The most bytes the next `push` may carry; at zero `work` runs before more input.\n    fn input_room(&self) -> usize {\n        usize::MAX\n    }\n    /// ⏭️ One bounded step between two inputs.\n    fn work(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<(), MediaError> {\n        Ok(())\n    }\n    /// 🔗️ What the result depends on: see the publication contract.\n    fn dependency(&self) -> PublicationDependency {\n        PublicationDependency::Strict\n    }\n    /// 🎯️ What the finished result asks to select, asked once after the last `finish`.\n    fn take_selection(&mut self) -> Vec<InteractionWrite> {\n        Vec::new()\n    }\n    /// 🧾️ The one notice of this file",
+   "note": ""
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    notice: Option<NaturalFileNotice>,\n    length: usize,",
+   "replace": "    notice: Option<NaturalFileNotice>,\n    selection: Vec<InteractionWrite>,\n    dependency: PublicationDependency,\n    length: usize,",
+   "note": ""
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "retirement: None, notice: None, length, offset: 0",
+   "replace": "retirement: None, notice: None, selection: Vec::new(), dependency: PublicationDependency::Strict, length, offset: 0",
+   "note": ""
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "            let end = self.offset + (self.length - self.offset).min(self.maximum_work_units_per_step);\n            while self.offset < end {",
+   "replace": "            let room = stream.input_room();\n            if room == 0 {\n                context.consume_fuel(1);\n                self.steps += 1;\n                if let Err(error) = stream.work(context) {\n                    self.notice = stream.take_notice();\n                    return Err(error.into());\n                }\n                continue;\n            }\n            let end = self.offset + (self.length - self.offset).min(self.maximum_work_units_per_step).min(room);\n            while self.offset < end {",
+   "note": ""
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "let finished = stream.finish();",
+   "replace": "let finished = stream.finish(context);",
+   "note": ""
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "            if let Some(snapshot) = finished? {\n                self.stream = None;",
+   "replace": "            if let Some(snapshot) = finished? {\n                self.selection = stream.take_selection();\n                self.dependency = stream.dependency();\n                self.stream = None;",
+   "note": ""
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    fn take_notice(&mut self) -> Option<NaturalFileNotice> {\n        self.notice.take()\n    }\n\n    fn begin_close(&mut self) {",
+   "replace": "    fn take_notice(&mut self) -> Option<NaturalFileNotice> {\n        self.notice.take()\n    }\n\n    fn take_selection(&mut self) -> Vec<InteractionWrite> {\n        std::mem::take(&mut self.selection)\n    }\n\n    fn dependency(&self) -> PublicationDependency {\n        self.dependency.clone()\n    }\n\n    fn begin_close(&mut self) {",
+   "note": "assumed: `selection` is empty whenever the cursor is closed; if a job is cancelled between completion and publication the small vector is dropped with the box."
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "    pending_paged: Option<NaturalFilePagedSource>,\n    pending_media_value",
+   "replace": "    pending_paged: Option<NaturalFilePagedSource>,\n    interaction: Option<store::os_store::snapshot_read::SnapshotRead<protocol::InteractionState>>,\n    seed: String,\n    shared: bool,\n    pending_media_value",
+   "note": ""
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "ArtifactReservedToolInput::NaturalPaged { port, source, args, notice } => (port, None, None, Some(source), args, Some(notice)),",
+   "replace": "ArtifactReservedToolInput::NaturalPaged { port, source, args, notice, interaction: selected, shared: linked } => { interaction = selected; shared = linked; (port, None, None, Some(source), args, Some(notice)) }",
+   "note": ""
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "let (port, media, pending_bytes, pending_paged, action_args, notice) = match",
+   "replace": "let (mut interaction, mut shared) = (None, false);\n            let (port, media, pending_bytes, pending_paged, action_args, notice) = match",
+   "note": ""
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,",
+   "replace": "pending_genesis: None, publication_work: 0, pending_bytes, pending_paged, interaction, shared, seed: request.authoring_seed.clone(),",
+   "note": "`seed` is a String the job owns; give it a close lane like `port` (`pending_port` pattern) and count it in `terminal_is_empty`."
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(",
+   "replace": "let started = job.interaction.as_ref().ok_or_else(|| invariant(\"natural-file action lost its selection\"))?;\n            let source = semio_plugin_decl_app::FileActionSource { byte_length: job.byte_length as u64, selection: started.get(), seed: &job.seed, shared: job.shared };\n            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot, &source).map_err(",
+   "note": "`job.pending_paged` still holds the source here, so `byte_length` is the sealed length."
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "self.emit = Some(Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));",
+   "replace": "self.emit = Some(Ok(Emit { artifact_mutations: mutations, interaction_writes: self.take_decoder_selection(), depends: self.decoder_dependency(), ui_scope: UiDirtyScope::Full, ..Default::default() }));",
+   "note": ""
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "    fn checkpoint(&mut self) {\n",
+   "replace": "    fn decoder_dependency(&self) -> semio_plugin_decl_emission::PublicationDependency {\n        match self.action_decoder.as_ref() {\n            Some(NaturalFileDecodeOwner::Controlled(cursor)) => cursor.dependency(),\n            _ => Default::default(),\n        }\n    }\n\n    fn take_decoder_selection(&mut self) -> Vec<semio_plugin_decl_emission::InteractionWrite> {\n        match self.action_decoder.as_mut() {\n            Some(NaturalFileDecodeOwner::Controlled(cursor)) => cursor.take_selection(),\n            _ => Vec::new(),\n        }\n    }\n\n    fn checkpoint(&mut self) {\n",
+   "note": ""
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "if self.pending_bytes.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Vec<u8>>(),depth:1,..Default::default()});}",
+   "replace": "if self.pending_bytes.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Vec<u8>>(),depth:1,..Default::default()});}\n        if self.interaction.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<store::os_store::snapshot_read::SnapshotRead<protocol::InteractionState>>(),depth:1,..Default::default()});}",
+   "note": ""
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "if self.pending_bytes.is_some(){return admit(&mut self.pending_bytes,&mut self.retirement,effect)}",
+   "replace": "if self.pending_bytes.is_some(){return admit(&mut self.pending_bytes,&mut self.retirement,effect)}\n        if self.interaction.is_some(){return admit(&mut self.interaction,&mut self.retirement,effect)}",
+   "note": ""
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+   "find": "&&self.pending_paged.is_none()&&self.pending_media_value.is_none()",
+   "replace": "&&self.pending_paged.is_none()&&self.interaction.is_none()&&self.seed.capacity()==0&&self.pending_media_value.is_none()",
+   "note": ""
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧵️reserved-tool-job/🦀️.rs",
+   "find": "notice: semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot },",
+   "replace": "notice: semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot, interaction: store::os_store::snapshot_read::SnapshotRead<protocol::InteractionState>, shared: bool },",
+   "note": ""
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs",
+   "find": "            if source.is_none(){return Ok(false)}\n            Self::donate_paged(owner,cx,|| {\n                let (port,args)=match action{Some((id,args))=>(id.clone(),Some(args.clone())),None=>(semio_framework::NATURAL_FILE_PORT_ID.into(),None)};\n                ArtifactReservedToolInput::NaturalPaged{port,source:source.take().unwrap(),args,notice:notice.clone()}\n            })",
+   "replace": "            if source.is_none()||owner.interaction_read.is_none(){return Ok(false)}\n            if !Self::media_donation_funded(cx){return Ok(false)}\n            let taken=owner.interaction_read.take();\n            Self::donate_paged(owner,cx,|| {\n                let (port,args)=match action{Some((id,args))=>(id.clone(),Some(args.clone())),None=>(semio_framework::NATURAL_FILE_PORT_ID.into(),None)};\n                ArtifactReservedToolInput::NaturalPaged{port,source:source.take().unwrap(),args,notice:notice.clone(),interaction:taken.unwrap(),shared}\n            })",
+   "note": "the funding check comes first, so the read is only taken when the donation goes through. The read is captured by the next edit."
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+   "find": "fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) ->",
+   "replace": "fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot, _source: &semio_plugin_decl_app::FileActionSource<'_>) ->",
+   "note": "after draw-paths-tools."
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+   "find": "    NaturalFileStream,\n    NaturalFileNotice,",
+   "replace": "    NaturalFileStream,\n    FileActionSource,\n    BatchFile,\n    BatchFileEntry,\n    BatchFileFailure,\n    BatchFileOutput,\n    BatchFilePiece,\n    BatchFilePlace,\n    BatchLimits,\n    BatchNaturalFileStream,\n    BatchRefusal,\n    BatchReport,\n    batch_file_entries,\n    batch_file_name,\n    batch_file_notice,\n    NaturalFileNotice,",
+   "note": ""
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 125] = [",
+   "replace": "pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 140] = [",
+   "note": "re-read the length before editing; others add rows."
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\"),\n];",
+   "replace": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\"),\n    (\"file-import.batch.reason\", \"It could not be imported.\", \"Sie ließ sich nicht importieren.\"),\n    (\"file-import.batch.list\", \"The files of this import were not listed correctly. Start the import again.\", \"Die Dateien dieses Imports waren nicht richtig aufgelistet. Starte den Import erneut.\"),\n    (\"file-import.batch.count\", \"Too many files at once. Import fewer files at a time.\", \"Zu viele Dateien auf einmal. Importiere weniger Dateien zugleich.\"),\n    (\"file-import.batch.total\", \"The files are too large together. Import fewer files at a time.\", \"Die Dateien sind zusammen zu groß. Importiere weniger Dateien zugleich.\"),\n    (\"file-import.batch.length\", \"The files arrived incomplete. Pick them again.\", \"Die Dateien sind unvollständig angekommen. Wähle sie erneut aus.\"),\n    (\"file-import.batch.file-empty\", \"The file is empty.\", \"Die Datei ist leer.\"),\n    (\"file-import.batch.file-size\", \"The file is too large for this import.\", \"Die Datei ist für diesen Import zu groß.\"),\n    (\"file-import.batch.skipped-1\", \"1 file was left out. {name1}: {reason1Notice}\", \"1 Datei wurde ausgelassen. {name1}: {reason1Notice}\"),\n    (\"file-import.batch.skipped-2\", \"2 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice}\", \"2 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice}\"),\n    (\"file-import.batch.skipped-3\", \"3 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", \"3 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\"),\n    (\"file-import.batch.skipped-more\", \"{count} files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", \"{count} Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\"),\n    (\"file-import.batch.none-1\", \"The file was not imported. {name1}: {reason1Notice}\", \"Die Datei wurde nicht importiert. {name1}: {reason1Notice}\"),\n    (\"file-import.batch.none-2\", \"Neither of the 2 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice}\", \"Keine der 2 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice}\"),\n    (\"file-import.batch.none-3\", \"None of the 3 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", \"Keine der 3 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\"),\n    (\"file-import.batch.none-more\", \"None of the {count} files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", \"Keine der {count} Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\"),\n];",
+   "note": ""
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts",
+   "find": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\" },\n] as const;",
+   "replace": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\" },\n  { code: \"file-import.batch.reason\", en: \"It could not be imported.\", de: \"Sie ließ sich nicht importieren.\" },\n  { code: \"file-import.batch.list\", en: \"The files of this import were not listed correctly. Start the import again.\", de: \"Die Dateien dieses Imports waren nicht richtig aufgelistet. Starte den Import erneut.\" },\n  { code: \"file-import.batch.count\", en: \"Too many files at once. Import fewer files at a time.\", de: \"Zu viele Dateien auf einmal. Importiere weniger Dateien zugleich.\" },\n  { code: \"file-import.batch.total\", en: \"The files are too large together. Import fewer files at a time.\", de: \"Die Dateien sind zusammen zu groß. Importiere weniger Dateien zugleich.\" },\n  { code: \"file-import.batch.length\", en: \"The files arrived incomplete. Pick them again.\", de: \"Die Dateien sind unvollständig angekommen. Wähle sie erneut aus.\" },\n  { code: \"file-import.batch.file-empty\", en: \"The file is empty.\", de: \"Die Datei ist leer.\" },\n  { code: \"file-import.batch.file-size\", en: \"The file is too large for this import.\", de: \"Die Datei ist für diesen Import zu groß.\" },\n  { code: \"file-import.batch.skipped-1\", en: \"1 file was left out. {name1}: {reason1Notice}\", de: \"1 Datei wurde ausgelassen. {name1}: {reason1Notice}\" },\n  { code: \"file-import.batch.skipped-2\", en: \"2 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice}\", de: \"2 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice}\" },\n  { code: \"file-import.batch.skipped-3\", en: \"3 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", de: \"3 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\" },\n  { code: \"file-import.batch.skipped-more\", en: \"{count} files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", de: \"{count} Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\" },\n  { code: \"file-import.batch.none-1\", en: \"The file was not imported. {name1}: {reason1Notice}\", de: \"Die Datei wurde nicht importiert. {name1}: {reason1Notice}\" },\n  { code: \"file-import.batch.none-2\", en: \"Neither of the 2 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice}\", de: \"Keine der 2 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice}\" },\n  { code: \"file-import.batch.none-3\", en: \"None of the 3 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", de: \"Keine der 3 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\" },\n  { code: \"file-import.batch.none-more\", en: \"None of the {count} files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", de: \"Keine der {count} Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\" },\n] as const;",
+   "note": ""
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json",
+   "find": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\"\n    }\n  ]",
+   "replace": "Der Inhalt der Zwischenablage ließ sich hier nicht einfügen. Kopiere ihn erneut.\"\n    },\n    {\"code\": \"file-import.batch.reason\", \"en\": \"It could not be imported.\", \"de\": \"Sie ließ sich nicht importieren.\"},\n    {\"code\": \"file-import.batch.list\", \"en\": \"The files of this import were not listed correctly. Start the import again.\", \"de\": \"Die Dateien dieses Imports waren nicht richtig aufgelistet. Starte den Import erneut.\"},\n    {\"code\": \"file-import.batch.count\", \"en\": \"Too many files at once. Import fewer files at a time.\", \"de\": \"Zu viele Dateien auf einmal. Importiere weniger Dateien zugleich.\"},\n    {\"code\": \"file-import.batch.total\", \"en\": \"The files are too large together. Import fewer files at a time.\", \"de\": \"Die Dateien sind zusammen zu groß. Importiere weniger Dateien zugleich.\"},\n    {\"code\": \"file-import.batch.length\", \"en\": \"The files arrived incomplete. Pick them again.\", \"de\": \"Die Dateien sind unvollständig angekommen. Wähle sie erneut aus.\"},\n    {\"code\": \"file-import.batch.file-empty\", \"en\": \"The file is empty.\", \"de\": \"Die Datei ist leer.\"},\n    {\"code\": \"file-import.batch.file-size\", \"en\": \"The file is too large for this import.\", \"de\": \"Die Datei ist für diesen Import zu groß.\"},\n    {\"code\": \"file-import.batch.skipped-1\", \"en\": \"1 file was left out. {name1}: {reason1Notice}\", \"de\": \"1 Datei wurde ausgelassen. {name1}: {reason1Notice}\"},\n    {\"code\": \"file-import.batch.skipped-2\", \"en\": \"2 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice}\", \"de\": \"2 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice}\"},\n    {\"code\": \"file-import.batch.skipped-3\", \"en\": \"3 files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", \"de\": \"3 Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\"},\n    {\"code\": \"file-import.batch.skipped-more\", \"en\": \"{count} files were left out. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", \"de\": \"{count} Dateien wurden ausgelassen. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\"},\n    {\"code\": \"file-import.batch.none-1\", \"en\": \"The file was not imported. {name1}: {reason1Notice}\", \"de\": \"Die Datei wurde nicht importiert. {name1}: {reason1Notice}\"},\n    {\"code\": \"file-import.batch.none-2\", \"en\": \"Neither of the 2 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice}\", \"de\": \"Keine der 2 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice}\"},\n    {\"code\": \"file-import.batch.none-3\", \"en\": \"None of the 3 files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\", \"de\": \"Keine der 3 Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice}\"},\n    {\"code\": \"file-import.batch.none-more\", \"en\": \"None of the {count} files was imported. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} And {more} more.\", \"de\": \"Keine der {count} Dateien wurde importiert. {name1}: {reason1Notice} {name2}: {reason2Notice} {name3}: {reason3Notice} Und {more} weitere.\"}\n  ]",
+   "note": ""
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    let params = fault.params.as_deref();\n    let framework = |code: &str| history_notice(code).or_else(|| framework_fault_notice(code));",
+   "replace": "    let framework = |code: &str| history_notice(code).or_else(|| framework_fault_notice(code));\n    let worded = fault.params.as_deref().map(|params| {\n        let mut worded = params.clone();\n        for (_, value) in worded.0.iter_mut().filter(|(name, _)| name.ends_with(\"Notice\")) {\n            let text = match framework(value) {\n                Some((en, de)) => Some(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale).to_string()),\n                None => fault_notice_text(notices, value, None, terminology, locale),\n            };\n            let general = || framework(\"file-import.batch.reason\").map(|(en, de)| semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale).to_string());\n            *value = text.filter(|text| !text.contains('{')).or_else(general).unwrap_or_default();\n        }\n        worded\n    });\n    let params = worded.as_ref();",
+   "note": "`FaultParams` is `pub struct FaultParams(pub Vec<(String, String)>)` (`⚠️diagnostic/🦀️.rs:389`); the nested text is looked up without params, so it is one level only."
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts",
+   "find": "  const framework = frameworkNotice(code);\n  const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params);",
+   "replace": "  const params = fault.params && Object.fromEntries(Object.entries(fault.params).map(([name, value]) => [name, name.endsWith(\"Notice\") ? (frameworkNotice(value)?.[locale] ?? faultNoticeText(notices, value, undefined, terminology, locale) ?? frameworkNotice(\"file-import.batch.reason\")![locale]) : value]));\n  const word = (named: string, values: Readonly<Record<string, string>> | undefined): string | null => {\n    const framework = frameworkNotice(named);\n    return framework === undefined ? faultNoticeText(notices, named, values, terminology, locale) : fillFaultNotice(framework[locale], values);\n  };\n  let text = word(code, params);\n  for (let at = 1; at < 10 && text !== null; at++) {\n    const follow = `also${at}`;\n    const next = params?.[follow];\n    if (next === undefined) break;\n    const own = Object.entries(params!).filter(([name]) => name.startsWith(follow) && name !== follow).map(([name, value]) => [name[follow.length]!.toLowerCase() + name.slice(follow.length + 1), value]);\n    const sentence = word(next, Object.fromEntries(own));\n    text = sentence === null ? null : `${text} ${sentence}`;\n  }",
+   "note": ""
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs",
+   "find": "fn finish(&mut self) -> Result<Option<usize>, MediaError> {",
+   "replace": "fn finish(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<usize>, MediaError> {",
+   "note": ""
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🫴️file-action-laws/🦀️.rs",
+   "find": "fn finish(&mut self) -> Result<Option<Vec<SurfaceMutation>>, semio_framework::MediaError> {",
+   "replace": "fn finish(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Vec<SurfaceMutation>>, semio_framework::MediaError> {",
+   "note": ""
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🪟️editor-and-viewer-fixtures/🦀️.rs",
+   "find": "_snapshot: &Self::Snapshot) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {",
+   "replace": "_snapshot: &Self::Snapshot, _source: &crate::app_contract::FileActionSource<'_>) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {",
+   "note": ""
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs",
+   "find": "fn file_action_stream(action: &str, _args: Option<&DslValue>, snapshot: &Self::Snapshot) ->",
+   "replace": "fn file_action_stream(action: &str, _args: Option<&DslValue>, snapshot: &Self::Snapshot, _source: &semio_plugin::FileActionSource<'_>) ->",
+   "note": "re-read right before editing (other machines)."
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-issues/🦀️.rs",
+   "find": "fn finish(&mut self) -> Result<Option<Vec<ModelMutation>>, MediaError> {",
+   "replace": "fn finish(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Vec<ModelMutation>>, MediaError> {",
+   "note": "re-read right before editing; the crate needs `semio-framework-job` (not checked)."
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs",
+   "find": "fn finish(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {\n        Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {\n            report(&mut model, &notes);\n            model\n        }))\n    }",
+   "replace": "fn finish(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<Option<ModelSnapshot>, MediaError> {\n        self.step()\n    }",
+   "note": "re-read right before editing."
+  },
+  {
+   "id": "37",
+   "file": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs",
+   "find": "/// 📥️ The model of the bytes",
+   "replace": "impl IfcStream {\n    fn step(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {\n        Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {\n            report(&mut model, &notes);\n            model\n        }))\n    }\n}\n\n/// 📥️ The model of the bytes",
+   "note": ""
+  },
+  {
+   "id": "38",
+   "file": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs",
+   "find": "if let Some(model) = stream.finish()? {",
+   "replace": "if let Some(model) = stream.step()? {",
+   "note": ""
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs",
+   "find": "        if !owner.stage_header(1,cx)?{return Ok(false)}\n        if owner.input.is_none()&&!donate(owner,cx)?{return Ok(false)}",
+   "replace": "        if !owner.stage_header(1,cx)?{return Ok(false)}\n        if verb==semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID&&!self.prepare_reserved_interaction_read(cx)?{return Ok(false)}\n        let owner=self.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant(\"paged reserved input requires its preparation\"))?;\n        if owner.input.is_none()&&!donate(owner,cx)?{return Ok(false)}",
+   "note": ""
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    /// 🧾️ The one notice of this file, asked once",
+   "replace": "    /// 🧹️ Cancel: what must not be dropped as it is retires through these.\n    fn begin_close(&mut self) {}\n    fn close_step(&mut self, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {\n        Ok(PluginLifecycleStep::Complete(Default::default()))\n    }\n    fn close_demands(&self, _body: usize) -> Result<RetirementDemand, ValueError> {\n        Ok(RetirementDemand::default())\n    }\n    fn is_closed(&self) -> bool {\n        true\n    }\n    /// 🧾️ The one notice of this file, asked once",
+   "note": "apply after the trait edit above, which adds the other methods before this docstring."
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "        self.stream = None;\n        if let Some(source) = self.paged.as_mut() {",
+   "replace": "        if let Some(stream) = self.stream.as_mut() {\n            stream.begin_close();\n            if !stream.is_closed() {\n                return stream.close_step(effect);\n            }\n        }\n        self.stream = None;\n        if let Some(source) = self.paged.as_mut() {",
+   "note": ""
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "        if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }\n        if let Some(source) = self.paged.as_ref() { return source.next_demand(body); }",
+   "replace": "        if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }\n        if let Some(stream) = self.stream.as_ref().filter(|stream| !stream.is_closed()) { return stream.close_demands(body); }\n        if let Some(source) = self.paged.as_ref() { return source.next_demand(body); }",
+   "note": ""
+  },
+  {
+   "id": "43",
+   "file": "🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs",
+   "find": "    let text = match framework(&code) {\n        Some((en, de)) => fill_fault_notice(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale), params),\n        None => fault_notice_text(notices, &code, params, terminology, locale),\n    }?;\n",
+   "replace": "    let word = |code: &str, params: Option<&semio_framework_diagnostic::FaultParams>| match framework(code) {\n        Some((en, de)) => fill_fault_notice(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale), params),\n        None => fault_notice_text(notices, code, params, terminology, locale),\n    };\n    let mut text = word(&code, params)?;\n    for follow in (1..10).map(|at| format!(\"also{at}\")) {\n        let Some((params, next)) = params.and_then(|params| Some((params, params.get(&follow)?))) else { break };\n        let own = params.0.iter().filter(|(name, _)| semio_framework_diagnostic::is_fault_param_name(name)).filter_map(|(name, value)| {\n            let rest = name.strip_prefix(&follow).filter(|rest| !rest.is_empty())?;\n            Some((rest[..1].to_ascii_lowercase() + &rest[1..], value.clone()))\n        });\n        let sentence = word(next, Some(&semio_framework_diagnostic::FaultParams(own.collect())))?;\n        text = format!(\"{text} {sentence}\");\n    }\n"
+  },
+  {
+   "id": "44",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    pub const MAXIMUM_PARAMS: usize = 8;\n",
+   "replace": "    pub const MAXIMUM_PARAMS: usize = 32;\n"
+  },
+  {
+   "id": "45",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+   "find": "    /// 🚫️ The refusal of `detail`: a detail that is a notice code itself",
+   "replace": "    /// ➕️ Says `next` after this notice, as one notice of the higher severity: `also1` names its code and `also1Name` fills its `{name}`; a second one is `also2`.\n    pub fn then(mut self, next: Self) -> Self {\n        let follow = format!(\"also{}\", (1..10).take_while(|at| self.params.iter().any(|(name, _)| *name == format!(\"also{at}\"))).count() + 1);\n        self.severity = self.severity.max(next.severity);\n        self = self.with(&follow, &next.code);\n        for (name, value) in &next.params {\n            self = self.with(&format!(\"{follow}{}{}\", name[..1].to_ascii_uppercase(), &name[1..]), value);\n        }\n        self\n    }\n\n    /// 🚫️ The refusal of `detail`: a detail that is a notice code itself"
+  },
+  {
+   "id": "46",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json",
+   "find": "    {\n      \"id\": \"unnamed real code stays unnamed\",\n",
+   "replace": "    {\"id\": \"further notices follow in one text, en\", \"fault\": {\"code\": \"generation3d.gumball.mesh-missing\", \"params\": {\"also1\": \"generation3d.gumball.kind-unavailable\", \"also1Kind\": \"dial\", \"also2\": \"history.full\", \"also2N\": \"7\"}}, \"terminology\": \"native\", \"locale\": \"en\", \"expected\": {\"code\": \"generation3d.gumball.mesh-missing\", \"text\": \"The selected mesh no longer exists. The widget kind dial is not available here. This document's history is full (7 edits).\"}},\n    {\"id\": \"further notices follow in one text, de\", \"fault\": {\"code\": \"generation3d.gumball.mesh-missing\", \"params\": {\"also1\": \"generation3d.gumball.kind-unavailable\", \"also1Kind\": \"dial\", \"also2\": \"history.full\", \"also2N\": \"7\"}}, \"terminology\": \"native\", \"locale\": \"de\", \"expected\": {\"code\": \"generation3d.gumball.mesh-missing\", \"text\": \"Das ausgewählte Netz existiert nicht mehr. Die Widget-Art dial ist hier nicht verfügbar. Der Verlauf dieses Dokuments ist voll (7 Bearbeitungen).\"}},\n    {\"id\": \"a further notice without its value makes the whole notice unworded\", \"fault\": {\"code\": \"generation3d.gumball.mesh-missing\", \"params\": {\"also1\": \"history.full\"}}, \"terminology\": \"native\", \"locale\": \"en\", \"expected\": null},\n    {\n      \"id\": \"unnamed real code stays unnamed\",\n"
+  },
+  {
+   "id": "47",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs",
+   "find": "        self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{\n",
+   "replace": "        let shared=self.stores.store.backbone_ref().is_some();\n        self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{\n"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

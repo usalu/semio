@@ -26,7 +26,7 @@ for lod in (50, 100, 200, 500):
     ys, zs = [p[0] for p in hole], [author.wz(p[1]) for p in hole]
     y0, y1, z0, z1 = min(ys), max(ys), min(zs), max(zs)
     glass = spans(parts, ("glass-loggia-fixed", "glass-loggia-sliding"))
-    blockers = [b for b in spans(parts, ("wall-cantilever-court-core", "wall-cantilever-court-cheek", "wall-cantilever-east-core", "wall-cantilever-east-cheek")) if b[1] > max(g[1] for g in glass)]
+    blockers = [b for b in spans(parts, ("wall-east-leg-court-core-lever", "wall-east-leg-court-core-cheek", "wall-east-core-lever", "wall-east-core-cheek")) if b[1] > max(g[1] for g in glass)]
     width = covered([(g[4], g[5]) for g in glass], z0, z1) - covered([(b[4], b[5]) for b in blockers], z0, z1)
     height = min(y1, min(g[3] for g in glass)) - max(y0, max(g[2] for g in glass))
     face = (author.ZT - author.ZE) * (author.PAR - 0.34)

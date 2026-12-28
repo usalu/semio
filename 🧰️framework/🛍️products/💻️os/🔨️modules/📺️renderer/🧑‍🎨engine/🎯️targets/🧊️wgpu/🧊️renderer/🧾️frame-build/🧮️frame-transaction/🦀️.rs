@@ -709,6 +709,18 @@ impl FrameTransaction {
                             return AppFrameTransactionStep::Pending;
                         }
                         step_world3d_camera_fit_after_snapshot(state);
+                        let prepared = infinite_world::world::step_world_component_selection(state, context)
+                            .and_then(|()| infinite_world::world::step_world_component_preview_frame(state, context));
+                        match prepared {
+                            Ok(true) => {}
+                            Ok(false) => return AppFrameTransactionStep::Pending,
+                            Err(error) => {
+                                log_debug(&format!("[TRACE] world3d component preview surface={surface_id} step=Fault {error:?}"));
+                                runtime.record_frame_fault("world3d component preview resource preparation faulted");
+                                self.phase = AppFrameTransactionPhase::Terminal;
+                                return AppFrameTransactionStep::CloseFailure(error);
+                            }
+                        }
                         self.world3d_authority_cursor += 1;
                         AppFrameTransactionStep::Pending
                     }

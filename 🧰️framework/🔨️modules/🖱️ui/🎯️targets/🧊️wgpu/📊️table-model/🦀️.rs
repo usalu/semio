@@ -1,6 +1,64 @@
 //! 📊️ The language-neutral table model: fixed column tracks, horizontal scroll, row and column keys, selection merge, sort and the empty label.
 
-pub const TABLE_COLUMN_WIDTH_PX: f32 = 192.0;
+#[path = "frozen-column.rs"]
+mod frozen_column;
+pub use frozen_column::column_frame;
+#[cfg(test)]
+#[path = "frozen-column-test.rs"]
+mod frozen_column_test;
+
+pub const TABLE_COLUMN_WIDTH_PX: f32 = ui_contract::TABLE_COLUMN_WIDTH_PX;
+pub const TABLE_ROW_HEADER_WIDTH_PX: f32 = ui_contract::TABLE_ROW_HEADER_WIDTH_PX;
+
+/// 📏️ Reserves the same track even when no rows are materialised.
+pub fn table_row_header_width(enabled: bool) -> f32 {
+    if enabled { TABLE_ROW_HEADER_WIDTH_PX } else { 0.0 }
+}
+
+/// ↔️ Shifts an existing cell span away from the inline-start gutter.
+pub fn table_column_text_span_with_gutter(row_width: f32, column: usize, gap: f32, rtl: bool, gutter: f32) -> (f32, f32) {
+    let (x, width) = table_column_text_span(row_width, column, gap, rtl);
+    (if rtl { x - gutter } else { x + gutter }, width)
+}
+
+/// 📐️ The physical inline start of a table's row label track.
+pub fn table_gutter_left(left: f32, width: f32, gutter: f32, rtl: bool) -> f32 {
+    if rtl { left + width - gutter } else { left }
+}
+
+/// ↕️ The physical column-header band for the active block direction.
+pub fn table_heading_y(top: f32, height: f32, content: f32, header: f32, reversed: bool) -> f32 {
+    if reversed { top + height.max(content) - header } else { top }
+}
+
+/// 🧭️ Shared paint and accessibility geometry for fixed and scrolling column headings.
+pub struct TableHeadingFrame {
+    pub left: f32,
+    pub width: f32,
+    pub gutter: f32,
+    pub content: f32,
+    pub scroll: f32,
+    pub fixed: usize,
+    pub rtl: bool,
+}
+
+impl TableHeadingFrame {
+    /// ⬅️ The row label track's origin, before clipping against the viewport.
+    pub fn gutter_left(&self) -> f32 {
+        table_gutter_left(self.left, self.width, self.gutter, self.rtl)
+    }
+
+    /// ↔️ The full column track's origin and the clip of its inline band.
+    pub fn column(&self, index: usize) -> (f32, [f32; 2]) {
+        let start = self.left + if self.rtl { 0.0 } else { self.gutter };
+        let (fixed, clip) = column_frame(start, (self.width - self.gutter).max(0.0), index, self.fixed, TABLE_COLUMN_WIDTH_PX, 0.0, self.rtl);
+        let x = fixed.unwrap_or_else(|| {
+            let (offset, _) = table_column_text_span_with_gutter(self.content, index, 0.0, self.rtl, self.gutter);
+            self.left + offset - self.scroll
+        });
+        (x, clip)
+    }
+}
 
 /// 📏️ One column track `minmax(min, max)`; a fixed column has `min == max`. Mirrors `tableWindowColumnTemplate` in `🗣️Interpreter/📊️table-window/🟦️.ts`.
 #[derive(Clone, Copy, Debug, PartialEq)]

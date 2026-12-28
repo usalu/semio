@@ -418,6 +418,12 @@ impl<R: HostAsyncRuntime + 'static> NativeDirectoryTransport<R> {
     }
 }
 
+fn append_bounded_http_chunk(body: &mut Vec<u8>, chunk: &[u8], maximum: usize) -> Result<(), TransportError> {
+    if chunk.len() > maximum.saturating_sub(body.len()) { return Err(TransportError::Io("bounded response exceeded byte limit".into())); }
+    body.extend_from_slice(chunk);
+    Ok(())
+}
+
 impl<R: HostAsyncRuntime + 'static> DirectoryTransport for NativeDirectoryTransport<R> {
     type Ws = TungsteniteConnection;
     async fn http(&self, ctx: &OperationContext, method: HttpMethod, url: &str, bearer: Option<&str>, body: Option<Vec<u8>>) -> Result<HttpResponse, TransportError> {
@@ -441,6 +447,23 @@ impl<R: HostAsyncRuntime + 'static> DirectoryTransport for NativeDirectoryTransp
             headers.push(("Authorization".to_string(), format!("Bearer {token}")));
         }
         self.pool_request(ctx, PoolHttpRequest { method: "GET".to_string(), url: url.to_string(), headers, body: Vec::new() }).await
+    }
+
+    async fn get_accepting_bounded(&self, ctx: &OperationContext, url: &str, bearer: Option<&str>, accept: &str, max_bytes: usize) -> Result<HttpResponse, TransportError> {
+        if ctx.cancel.is_cancelled().await { return Err(TransportError::Cancelled); }
+        let mut headers = vec![("Accept".to_string(), accept.to_string())];
+        if let Some(token) = bearer { headers.push(("Authorization".to_string(), format!("Bearer {token}"))); }
+        let request = PoolHttpRequest { method: "GET".to_string(), url: url.to_string(), headers, body: Vec::new() };
+        let (head, mut stream) = self.http_pool.fetch(self.runtime.as_ref(), &self.scope, ctx.clone(), self.package.clone(), self.actor, request).await.map_err(|e| pool_stream_error(ctx, e))?;
+        if head.status != 200 { return Ok(HttpResponse { status: head.status, body: Vec::new() }); }
+        let mut body = Vec::new();
+        loop {
+            if ctx.cancel.is_cancelled().await { return Err(TransportError::Cancelled); }
+            let Some(chunk) = stream.next_chunk().await.map_err(|e| pool_stream_error(ctx, e))? else { break };
+            append_bounded_http_chunk(&mut body, &chunk, max_bytes)?;
+        }
+        if ctx.cancel.is_cancelled().await { return Err(TransportError::Cancelled); }
+        Ok(HttpResponse { status: head.status, body })
     }
 
     fn issue_socket_grant(&self, ctx: &OperationContext, url: &str, bearer: &str, body: &[u8], timeout_ms: u64) -> Result<HttpResponse, TransportError> {
@@ -516,4 +539,26 @@ pub fn open_client_ws(ctx: &OperationContext, url: &str, protocols: &[String], t
         _ => return Err(TransportError::Io("nonblocking TLS sockets are not enabled".to_string())),
     }
     Ok(TungsteniteConnection(socket))
+}
+
+#[cfg(test)]
+mod native_bounded_response_tests {
+    use super::*;
+    #[test]
+    fn neutral_chunk_cases_stop_at_first_excess() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️bounded.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let maximum = row["maximum"].as_u64().unwrap() as usize;
+            let mut body = Vec::new();
+            let mut consumed = 0;
+            let mut ok = true;
+            for size in row["chunks"].as_array().unwrap() {
+                consumed += 1;
+                if append_bounded_http_chunk(&mut body, &vec![0; size.as_u64().unwrap() as usize], maximum).is_err() { ok = false; break; }
+            }
+            assert_eq!(ok, row["ok"].as_bool().unwrap());
+            assert_eq!(consumed, row["consumed"].as_u64().unwrap() as usize);
+            assert_eq!(body.len(), row["retained"].as_u64().unwrap() as usize);
+        }
+    }
 }

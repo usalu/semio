@@ -1,0 +1,24 @@
+{
+  "sourcePrefix": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E",
+  "sourceRepeat": "%20",
+  "sourceRepeatCount": 155000,
+  "sourceSuffix": "%3C%2Fsvg%3E",
+  "kind": "multi",
+  "appearance": "images",
+  "options": [
+    {
+      "value": "amber",
+      "label": "Amber"
+    },
+    {
+      "value": "blue",
+      "label": "Blue"
+    },
+    {
+      "value": "green",
+      "label": "Green"
+    }
+  ],
+  "expectedResourceChoicesPerPage": 3,
+  "expectedInlineChoicesPerPage": 2
+}

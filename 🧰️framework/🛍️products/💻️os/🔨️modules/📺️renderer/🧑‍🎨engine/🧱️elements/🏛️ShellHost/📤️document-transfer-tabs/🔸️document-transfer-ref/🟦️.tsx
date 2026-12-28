@@ -1,22 +1,26 @@
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
 import { lostGesturesV1 } from "../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
-import { KEY_SELECTS_V1, toolChoiceV1 } from "../../🧰️tool-choice/🟦️.ts";
+import { noteAuthorUtilityIntentV1, UTILITY_CHOICE_MARK_V1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
+import { editorTargetWindowId } from "../../../⌨️editor-input/🟦️.ts";
+import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { withDeclaredCommandAddressV1 } from "../../📨️program-invocation/🟦️.ts";
 import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
-import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveProgramCommandAddressV1, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
+import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
 import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
-import { canvasKeepsEscapeV1, createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureWindowV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { canvasKeepsEscapeV1, escapeLeavesUtilityV1, createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureInputWindowV1, windowGestureRunningV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
-import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
+import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, resolveUtilityChordV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
 import { appFindV1, declaredAppFindV1, keybindingControlIdV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { documentSwitchTextV1 } from "../../🔀️document-switch/🟦️.ts";
 import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, registerEscapeKeeperV1, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
-import { cleanInterpreterFieldYieldsHistory, controlOwnsKeyboardEvent, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { cleanInterpreterFieldYieldsHistory, appShortcutBlockedByFocusV1, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
@@ -30,29 +34,21 @@ import { externalTextFragment } from "../../../🛠️ShellHelpers/🪟️window
 import { droppedSizeV1, planDroppedFilesV1 } from "../../🛬️natural-file-drop/🧩️placement/🟦️.ts";
 import { naturalFileActionV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
 import { commandWireMarkupBytesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
-import { documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { answerFileKeyV1, EVERYTHING_SAVED_LABEL_V1, naturalFileFormatV1, documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { focusAgentApprovalV1 } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
 import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
-import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
-import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
-import { actsOncePerPressV1, heldCommandsV1 } from "../../⏸️held-command/🟦️.ts";
+import { runAfterGestureLanesV1, runAfterReleaseV1 } from "../../🎯️input-ledger/🟦️.ts";
+import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
 import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
-import { openingStateV1 } from "../../🔀️document-switch/🟦️.ts";
 import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
-import { shellInputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
 
-const keyChain = createKeyChainV1();
-/** 🚦️ A key command holds viewport input from the keystroke on, also while it waits behind the key before it or a gesture. */
-const chainKeyDispatch = (run: () => Promise<unknown>): Promise<unknown> => shellInputBarrierV1.until(keyChain(run));
-const afterGestureLanes = <T,>(run: () => Promise<T>): Promise<T> => shellInputBarrierV1.until(runAfterGestureLanesV1(run));
-const entrySteps = createEntryStepsV1();
 
 
 /** 📥️ The kind a file dropped while a drawing opens is kept under until the opening is over. */
@@ -87,7 +83,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     });
   };
   const placeDroppedFilesRef = useRef<NaturalFilePlacementV1>(() => undefined);
-  useEffect(() => lostGesturesV1.subscribe(() => notifyDocumentTransfer("stroke-lost", "", "error")), [notifyDocumentTransfer]);
+  useEffect(() => lostGesturesV1.subscribe((notice) => notifyDocumentTransfer(notice, "", notice === "stroke-interrupted" ? "info" : notice === "stroke-lost" ? "error" : "warning")), [notifyDocumentTransfer]);
   placeDroppedFilesRef.current = (files, target, client, tree) => {
     const found = droppedWindowV1(document, target, activeWindowIdRef.current);
     const surface = found?.under === false ? found.element.querySelector("[data-drawing-surface]") : (target as Partial<Element> | null)?.closest?.("[data-drawing-surface]");
@@ -128,13 +124,10 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       return null;
     });
   };
-  useEffect(() => installNaturalFileDropV1(window, (file) => {
-    const open = () => documentTransferRef.current.openNaturalFile(file);
-    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void open()) ? Promise.resolve() : open();
-  }, (files, target, client, tree) => {
-    const place = () => placeDroppedFilesRef.current(files, target, client, tree);
-    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void place()) ? undefined : place();
-  }, (files, client) => holdDroppedRef.current(files, client)), []);
+  useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file),
+    (files, target, client, tree) => placeDroppedFilesRef.current(files, target, client, tree),
+    (files, client) => holdDroppedRef.current(files, client),
+    (deliver) => core.documents.openingStateV1.keep(DROPPED_FILES_CHOICE_V1, deliver)), []);
   //#endregion 📤️DocumentTransfer
   /** ⛩️ An approval request has ONE affordance: its row in the agent conversation. Revealing the chat panel
    * is what makes it visible; `focus` additionally moves keyboard focus onto it (the footer notice's
@@ -161,32 +154,49 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     }
   }, [agentBridge.pendingApprovals, revealAgentApproval]);
 
+  const { focusedModeId, focusedProgram } = core;
+  const { held, enqueue: chainKeyDispatch } = core.keyboard;
+  const afterGestureLanes = useCallback(<T,>(run: () => Promise<T>): Promise<T> => core.inputBarrier.until(runAfterGestureLanesV1(core.scope.rootRef, run)), [core.inputBarrier, core.scope.rootRef]);
+  const entrySteps = useMemo(createEntryStepsV1, [focusedProgram?.pluginId, focusedProgram?.instanceId, focusedApp?.id]);
   const spaceTapRef = useRef<(() => void) | null>(null);
   useEffect(() => registerEscapeKeeperV1((event) => {
-    const windowIds = modeLayoutStacksV1(effectiveModeLayoutRef.current).flatMap((stack) => [...stack.windowIds]);
     const surfaceWindowId = drawingSurfaceWindowV1(event.target);
+    const entryId = entryWindowV1(event.target);
+    const mounted = modeLayoutStacksV1(effectiveModeLayoutRef.current).flatMap((stack) => [...stack.windowIds]);
+    const owner = gestureInputWindowV1(mounted, editorTargetWindowId(event.target) ?? activeWindowIdRef.current, entryId, surfaceWindowId);
     return canvasKeepsEscapeV1({
-      running: (!isEditableEventTarget(event.target) || entryWindowV1(event.target) !== null) && gestureWindowV1(windowIds) !== null,
-      surface: surfaceWindowId !== null,
-      utility: surfaceWindowId === null ? "" : (activeUtilityByWindowIdRef.current[surfaceWindowId] ?? ""),
+      running: (!isEditableEventTarget(event.target) || entryId !== null) && windowGestureRunningV1(owner),
+      surface: owner !== null && owner === surfaceWindowId,
+      utility: owner !== null && owner === surfaceWindowId ? (activeUtilityByWindowIdRef.current[owner] ?? "") : "",
     });
   }), []);
   const handleAppKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || !session) return;
       const keyApp = focusedApp ?? session.app;
-      if (heldCommandsV1.open()) {
+      const surfaceWindowId = drawingSurfaceWindowV1(event.target);
+      const entryWindowId = entryWindowV1(event.target);
+      const focusedWindowId = entryWindowId ?? surfaceWindowId ?? editorTargetWindowId(event.target) ?? activeWindowIdRef.current ?? null;
+      const pluginId = focusedProgram?.pluginId ?? session.pluginId;
+      const activeModeId = focusedModeId || (!focusedApp && session.viewState.activeModeId) || keyApp.defaultModeId;
+      if (answerFileKeyV1(event, naturalFileFormatV1(keyApp) !== null, {
+        save: () => documentTransferRef.current.saveNaturalFile(),
+        open: () => documentTransferRef.current.openNaturalFile(),
+        saidSaved: () => showTransientNotice(localizedLabelTextV1(EVERYTHING_SAVED_LABEL_V1, uiLocale), "info", "file.already-saved"),
+      })) return;
+      const owner = { shell: scope.rootRef, pluginId, appId: keyApp.id, instanceId: focusedProgram?.instanceId ?? session.instanceId, windowId: focusedWindowId };
+      held.commitIfMoved(owner);
+      if (held.open()) {
         if (event.key === "Escape") {
           event.preventDefault();
-          heldCommandsV1.cancel();
+          held.cancel();
           return;
         }
         const merges = (binding: (typeof keyApp.keybindings)[number]) => keyApp.windowKinds.some((kind) => resolveWindowActions(keyApp, kind).some((action) => action.id === binding.action.action && action.repeatMerges))
           && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord));
-        if (!["Shift", "Control", "Alt", "Meta"].includes(event.key) && !keyApp.keybindings.some(merges)) heldCommandsV1.commit();
+        if (!["Shift", "Control", "Alt", "Meta"].includes(event.key) && !keyApp.keybindings.some(merges)) held.commit();
       }
       const instances = focusedWindowInstancesRef.current;
-      const focusedWindowId = activeWindowIdRef.current ?? (focusedSpawnedId !== null ? (instances[0]?.id ?? null) : (session.viewState.windowId ?? session.viewState.activeWindowKindId ?? null));
       const mounted: readonly WindowScopeInstanceV1[] = modeLayoutStacksV1(effectiveModeLayoutRef.current)
         .flatMap((stack) => [...stack.windowIds])
         .map((id) => ({ id, windowKindId: instances.find((instance) => instance.id === id)?.windowKindId ?? id }));
@@ -196,19 +206,16 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         const kind = keyApp.windowKinds.find((entry) => entry.id === windowKindId);
         return kind ? resolveWindowActions(keyApp, kind).find((action) => action.id === actionId) : undefined;
       };
-      const gestureWindowId = gestureWindowV1([hoveredWindowIdV1(scope.rootRef.current), focusedWindowId, ...mounted.map((instance) => instance.id)]);
-      const surfaceWindowId = drawingSurfaceWindowV1(event.target);
-      const entryWindowId = entryWindowV1(event.target);
-      const gestureTargetId = entryWindowId ?? (event.key === "Tab" || event.key === "Escape" ? surfaceWindowId : null) ?? gestureWindowId ?? focusedWindowId;
+      const gestureTargetId = gestureInputWindowV1(mounted.map((instance) => instance.id), focusedWindowId, entryWindowId, surfaceWindowId);
       const editable = isEditableEventTarget(event.target) && !cleanInterpreterFieldYieldsHistory(event);
-      const entry = editable && entryWindowId !== null;
-      const running = entry ? gestureWindowV1([entryWindowId]) !== null : gestureWindowId !== null;
-      const cycle = cycleWindowV1(entry ? entryWindowId : surfaceWindowId);
-      if (entry && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
-      const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : gestureWindowId !== null && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
+      const entry = editable && gestureTargetId !== null && entryWindowId === gestureTargetId;
+      const running = windowGestureRunningV1(gestureTargetId);
+      const cycle = cycleWindowV1(entry || gestureTargetId === surfaceWindowId ? gestureTargetId : null);
+      if (entry && entryWindowId !== null && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
+      const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : running && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
       const shortcutUtilityId = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: uiKeybindingOverrides[keybindingControlIdV1(binding.action.action, binding.action.args)] ?? binding.keys })), event, toolShortcutBlockedByFocus(event));
-      if (controlOwnsKeyboardEvent(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
-      const targetKindId = mounted.find((instance) => instance.id === gestureTargetId)?.windowKindId;
+      if (appShortcutBlockedByFocusV1(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
+      const targetKindId = mounted.find((instance) => instance.id === focusedWindowId)?.windowKindId;
       const declares = (actionId: string) => scopeKinds.some((kind) => kind.actionIds.includes(actionId)) ? scopeKinds.some((kind) => kind.id === targetKindId && kind.actionIds.includes(actionId)) : keyApp.keybindings.some((binding) => binding.action.action === actionId);
       const gestureBinding = keyApp.keybindings.find((binding) => binding.action.action.startsWith("gesture") && declares(binding.action.action) && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
       const decision = resolveGestureKeyV1({
@@ -221,7 +228,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         bound: gestureBinding?.action.action ?? null,
         declaresEscape: declares("canvasEscape"),
         declaresBack: declares("gestureBack"),
-        surface: surfaceWindowId !== null,
+        surface: gestureTargetId !== null && gestureTargetId === surfaceWindowId,
         cycle,
         previous: entrySteps.previous(entryWindowId) && declares("gesturePrevious"),
       });
@@ -255,8 +262,8 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         }
       }
       if (event.key === "Escape") {
-        const windowId = activeWindowIdRef.current;
-        if (windowId && activeUtilityByWindowIdRef.current[windowId]) {
+        const windowId = focusedWindowId;
+        if (windowId && escapeLeavesUtilityV1(activeUtilityByWindowIdRef.current[windowId])) {
           event.preventDefault();
           void onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: "", expectedGeneration: utilityGenerationFor(windowId) } });
           return;
@@ -267,19 +274,21 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
           return;
         }
       }
-      const shortcutToolId = resolveToolShortcutIdV1(resolveModeTools(keyApp, session.viewState.activeModeId ?? keyApp.defaultModeId).map((tool) => ({ ...tool, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${tool.id}`] ?? tool.keys })), event, toolShortcutBlockedByFocus(event));
+      const shortcutToolId = resolveToolShortcutIdV1(resolveModeTools(keyApp, activeModeId).map((tool) => ({ ...tool, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${tool.id}`] ?? tool.keys })), event, toolShortcutBlockedByFocus(event));
       if (shortcutToolId !== null) {
         event.preventDefault();
         void onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: shortcutToolId, expectedGeneration: toolGeneration() } });
         return;
       }
       if (shortcutUtilityId !== null) {
-        const offers = (windowId: string | null) => mounted.some((instance) => instance.id === windowId && keyApp.windowKinds.some((kind) => kind.id === instance.windowKindId && (kind.utilities ?? []).includes(shortcutUtilityId)));
-        const windowId = [hoveredWindowIdV1(scope.rootRef.current), focusedWindowId, activeWindowIdRef.current, ...mounted.map((instance) => instance.id)].find((id) => offers(id ?? null));
-        if (windowId) {
+        const choice = resolveUtilityChordV1(keyApp.windowKinds, mounted, focusedWindowId, shortcutUtilityId, id => activeUtilityByWindowIdRef.current[id] === shortcutUtilityId);
+        if (choice.kind !== "unowned") {
           event.preventDefault();
-          toolChoiceV1.chose(windowId, shortcutUtilityId);
-          if (activeUtilityByWindowIdRef.current[windowId] !== shortcutUtilityId) void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, [KEY_SELECTS_V1]: true } })));
+          if (choice.kind === "keep") return;
+          const { windowId } = choice;
+          const expectedGeneration = utilityGenerationFor(windowId);
+          const mark = noteAuthorUtilityIntentV1(activeWindowIdRef, windowId);
+          void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } }), true));
           return;
         }
       }
@@ -288,7 +297,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
         for (const chord of effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides)) {
           if (!keyboardEventMatchesChord(event, chord)) continue;
           if (reservedChords.has(chord)) continue;
-          if (event.repeat && actsOncePerPressV1(binding.action.action, [...(keyApp.commands ?? []), ...(keyApp.modes.find((mode) => mode.id === (session.viewState.activeModeId ?? keyApp.defaultModeId))?.commands ?? [])])) {
+          if (event.repeat && actsOncePerPressV1(binding.action.action, [...(keyApp.commands ?? []), ...(keyApp.modes.find((mode) => mode.id === activeModeId)?.commands ?? [])])) {
             event.preventDefault();
             return;
           }
@@ -297,22 +306,23 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
             void onAction(binding.action);
             return;
           }
-          const commandAddress = resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action);
-          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: commandAddress !== null });
+          const addressed: ShellInputActionV1 = withDeclaredCommandAddressV1(binding.action, { pluginId, app: keyApp, activeModeId });
+          const { commandAddress } = addressed;
+          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, actionId: binding.action.action, editableFocused: appShortcutBlockedByFocusV1(event), isCommand: commandAddress !== undefined });
           if (route.kind === "suppressed") return;
           if (route.kind === "command") {
-            if (!commandAddress || commandAddress.owner === "os" || !("app" in commandAddress.owner) || commandAddress.owner.app.pluginId !== session.pluginId || commandAddress.owner.app.appId !== keyApp.id || !["copy", "cut", "paste"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return; }
-            const windowId = focusedWindowId ?? activeWindowIdRef.current;
+            if (!commandAddress || !("app" in commandAddress.owner) || commandAddress.owner.app.pluginId !== pluginId || commandAddress.owner.app.appId !== keyApp.id || !["copy", "cut", "paste"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction(addressed))); return; }
+            const windowId = focusedWindowId;
             const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? binding.action.args : {}), ...(windowId ? { windowId } : {}) };
             if (binding.action.action === "paste") {
               const readPaste = captureSystemMediaPaste(document);
-              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, async () => {
                 const pasted = systemPasteArgsV1(mediaClipboardPortsV1(keyApp), await readPaste());
-                return onAction({ ...binding.action, args: { ...args, ...pasted } });
+                return onAction({ ...addressed, args: { ...args, ...pasted } });
               }));
             } else {
               event.preventDefault();
-              void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args })));
+              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...addressed, args })));
             }
             return;
           }
@@ -328,22 +338,26 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
           const targetKindId = mounted.find((instance) => instance.id === targetWindowId)?.windowKindId ?? targetWindowId;
           const definition = actionDefinition(targetKindId, binding.action.action);
           if (!definition) return;
-          if (target.kind === "owner") dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: targetWindowId });
-          const start = toolRunStartArgsV1({ actionId: binding.action.action, args: binding.action.args, tools: resolveModeTools(keyApp, session.viewState.activeModeId ?? keyApp.defaultModeId), activeToolId: activeToolIdRef.current });
+          const start = toolRunStartArgsV1({
+            actionId: binding.action.action, args: binding.action.args,
+            tools: resolveModeTools(keyApp, activeModeId), activeToolId: activeToolIdRef.current,
+            utilities: keyApp.utilities ?? [], allowed: keyApp.windowKinds.find(kind => kind.id === targetKindId)?.utilities ?? [],
+            activeUtilityId: activeUtilityByWindowIdRef.current[targetWindowId],
+          });
           if (start) {
-            void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));
+            void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...binding.action, args: { ...start, windowId: targetWindowId } })));
             return;
           }
           if (definition.repeatMerges) {
             const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId };
-            heldCommandsV1.press(event.code, definition.id, (step) => afterGestureLanes(() => onAction({ ...binding.action, args: { ...args, ...step } })));
+            held.press(event.code, definition.id, (step) => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ ...binding.action, args: { ...args, ...step } })), owner);
             return;
           }
           if (actionRequiresStagedForm(definition) && !keybindingInvokesWithArgs(definition, binding.action.args)) {
             const paste = workspacePasteKeybinding(definition.id, targetWindowId);
             if (paste) {
               const readPaste = captureSystemMediaPaste(document);
-              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+              void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, async () => {
                 const pasted = systemPasteArgsV1(mediaClipboardPortsV1(keyApp), await readPaste());
                 return onAction({ controllerId: keyApp.controllerId, ...paste, args: { ...paste.args, ...pasted } });
               }));
@@ -368,12 +382,27 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       const historyVerb = keyApp.role === "viewer" ? null : historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord);
       if (historyVerb !== null) {
         event.preventDefault();
-        void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));
+        void chainKeyDispatch(() => runAfterReleaseV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));
       }
     },
-    [onAction, session, focusedApp, focusedSpawnedId, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],
+    [onAction, session, focusedApp, focusedProgram, focusedModeId, held, chainKeyDispatch, afterGestureLanes, entrySteps, scope.rootRef, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],
   );
   useShellKeydown(scope.rootRef, handleAppKeydown);
+  useEffect(() => {
+    if (!session) return;
+    const keyApp = focusedApp ?? session.app;
+    const activeModeId = focusedModeId || (!focusedApp && session.viewState.activeModeId) || keyApp.defaultModeId;
+    return core.documents.openingStateV1.answers({
+      claim: (event) => {
+        const utility = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: uiKeybindingOverrides[keybindingControlIdV1(binding.action.action, binding.action.args)] ?? binding.keys })), event, toolShortcutBlockedByFocus(event));
+        const tool = resolveToolShortcutIdV1(resolveModeTools(keyApp, activeModeId).map((entry) => ({ ...entry, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${entry.id}`] ?? entry.keys })), event, toolShortcutBlockedByFocus(event));
+        if (utility !== null || tool !== null) return "choice";
+        const bound = keyApp.keybindings.some((binding) => effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
+        return bound || historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord) !== null ? "command" : null;
+      },
+      tell: () => showTransientNotice(documentSwitchTextV1(uiLocale, "stillOpening"), "info", "document.still-opening"),
+    });
+  }, [core.documents, session, focusedApp, focusedModeId, uiKeybindingOverrides, uiLocale, showTransientNotice]);
   useEffect(() => {
     if (!session) return;
     const keyApp = focusedApp ?? session.app;
@@ -397,8 +426,8 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       forget();
       tap();
     };
-    const release = (event: globalThis.KeyboardEvent) => heldCommandsV1.release(event.code);
-    const settle = () => void heldCommandsV1.commit();
+    const release = (event: globalThis.KeyboardEvent) => held.release(event.code);
+    const settle = () => void held.commit();
     document.addEventListener("keyup", onKeyUp);
     document.addEventListener("keyup", release);
     document.addEventListener("visibilitychange", settle);
@@ -408,6 +437,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     window.addEventListener("blur", settle);
     return () => {
       settle();
+      settle();
       document.removeEventListener("keyup", release);
       document.removeEventListener("visibilitychange", settle);
       window.removeEventListener("pointerdown", settle, true);
@@ -416,13 +446,12 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       window.removeEventListener("pointerdown", forget, true);
       window.removeEventListener("blur", forget);
     };
-  }, []);
+  }, [held]);
 
   /** 📌️ Reverse-lookup: `openDocumentSessionsRef` is keyed by exact runtime identity, never
    * the other way around (no `ActiveSession.documentId` field exists — see `📓️w3-a-report.md`'s
    * "Design decisions"). This tiny scan intentionally runs on every render because `openDocument`
    * fills the ref while retaining the same visible session identity. */
-  const focusedProgram = core.focusedProgram;
   const currentDocumentRuntimeKey = focusedProgram ? resolveRuntimeKeyV1(openDocumentSessionsRef.current, focusedProgram) : null;
   const currentDocumentEntry = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);
   useEffect(() => {

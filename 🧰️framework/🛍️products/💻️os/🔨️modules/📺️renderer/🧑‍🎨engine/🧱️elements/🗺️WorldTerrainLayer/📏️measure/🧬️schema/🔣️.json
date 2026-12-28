@@ -1,25 +1,198 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "📏️ A measurement on the embedded terrain grid, in metres and degrees",
+  "title": "📏️ A measured line or outline on the embedded terrain grid, in metres, square and cubic metres and degrees",
   "type": "object",
   "additionalProperties": false,
-  "required": ["distance", "from", "to", "difference", "slopeDegrees", "slopePercent", "steepestDegrees", "minimum", "maximum", "ascent", "descent", "uncovered", "profile"],
+  "required": [
+    "legs",
+    "distance",
+    "ground",
+    "straight",
+    "from",
+    "to",
+    "difference",
+    "slopeDegrees",
+    "slopePercent",
+    "steepestDegrees",
+    "minimum",
+    "maximum",
+    "ascent",
+    "descent",
+    "uncovered",
+    "profile",
+    "area"
+  ],
   "properties": {
-    "distance": { "type": "number", "minimum": 0 },
-    "from": { "type": ["number", "null"] },
-    "to": { "type": ["number", "null"] },
-    "difference": { "type": ["number", "null"] },
-    "slopeDegrees": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
-    "slopePercent": { "type": ["number", "null"] },
-    "steepestDegrees": { "type": ["number", "null"], "minimum": 0, "maximum": 90 },
-    "minimum": { "type": ["number", "null"] },
-    "maximum": { "type": ["number", "null"] },
-    "ascent": { "type": "number", "minimum": 0 },
-    "descent": { "type": "number", "minimum": 0 },
-    "uncovered": { "type": "number", "minimum": 0 },
+    "distance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "from": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "to": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "difference": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "slopeDegrees": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -90,
+      "maximum": 90
+    },
+    "slopePercent": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "steepestDegrees": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 90
+    },
+    "minimum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "maximum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ascent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "descent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "uncovered": {
+      "type": "number",
+      "minimum": 0
+    },
     "profile": {
       "type": "array",
-      "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "ground": {
+      "type": "number",
+      "minimum": 0
+    },
+    "straight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "legs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "distance",
+          "ground",
+          "straight",
+          "difference"
+        ],
+        "properties": {
+          "distance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ground": {
+            "type": "number",
+            "minimum": 0
+          },
+          "straight": {
+            "type": "number",
+            "minimum": 0
+          },
+          "difference": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "area": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "crossing",
+            "plan",
+            "surface",
+            "uncovered",
+            "reference",
+            "cut",
+            "fill"
+          ],
+          "properties": {
+            "crossing": {
+              "type": "boolean"
+            },
+            "plan": {
+              "type": "number",
+              "minimum": 0
+            },
+            "surface": {
+              "type": "number",
+              "minimum": 0
+            },
+            "uncovered": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reference": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cut": {
+              "type": "number",
+              "minimum": -1e-06
+            },
+            "fill": {
+              "type": "number",
+              "minimum": -1e-06
+            }
+          }
+        }
+      ]
     }
   }
 }

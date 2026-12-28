@@ -1,4 +1,5 @@
 /** 🔶️ The active utility phase of useWorldPointerAndDrop. */
+import { editorOwnsEscape } from "../../../⌨️editor-input/🟦️.ts";
 import { Ray, Vector3 } from "three";
 import { raycastSurfaces } from "../../📐️working-plane/🧱️surface/🟦️.ts";
 import { world3dSectionPlane } from "../../📏️modelling/🟦️.tsx";
@@ -32,7 +33,7 @@ export function watchWorldMarqueeAbort(host: HTMLElement, abort: () => void): ()
   const onRelease = (): void => { released = true; };
   const onFocusOut = (event: FocusEvent): void => { if (!(event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) end(); };
   const onLostCapture = (event: Event): void => { if (!released && event.target === host) end(); };
-  const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") end(); };
+  const onKey = (event: KeyboardEvent): void => { if (editorOwnsEscape(host, event)) end(); };
   window.addEventListener("pointerup", onRelease, true);
   window.addEventListener("pointercancel", onRelease, true);
   window.addEventListener("blur", end);
@@ -89,7 +90,8 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   const engagementOrbit = useRef(false);
   const engagementHeld = useRef<EngagementPointer | null>(null);
   const sendInOrder = useMemo(createSendLaneV1, []);
-  useEffect(() => registerGestureLaneV1(sendInOrder), [sendInOrder]);
+  const gestureRoot = core.shellScope?.rootRef ?? hostRef;
+  useEffect(() => registerGestureLaneV1(gestureRoot, sendInOrder), [gestureRoot, sendInOrder]);
   const pressHeldEngagement = useCallback((): void => {
     const held = engagementHeld.current;
     engagementHeld.current = null;

@@ -1,6 +1,6 @@
 import{test,expect,beforeAll,afterAll}from"bun:test";
 import{captureOwnedCommandV1}from"../../../🟦️.ts";
-import{receiveScriptProcessInvocation,type ScriptInvocation}from"../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{createRequestedIssuedResourceControlV1,receiveScriptProcessInvocation,type ScriptInvocation}from"../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{scriptCompilerAdmissionControlV1}from"../../../../🏗️build/🎟️capacity/🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
 let original:ScriptInvocation|undefined,release=()=>{},work:Promise<void>|undefined;let ready=()=>{};const received=new Promise<void>(done=>ready=done),closed=new Promise<void>(done=>release=done);
@@ -13,7 +13,7 @@ test("an owned capture kills a hung child at its own deadline beside the lease c
  for(const row of fixture.cases){
   const stop=new AbortController(),reason=Error(row.name);let pid=0;const started=performance.now();
   setTimeout(()=>stop.abort(reason),row.abortAfterMilliseconds);
-  const outcome=await captureOwnedCommandV1(process.execPath,["-e","setInterval(()=>{},1000)"],process.cwd(),{control:control(),output:{maximumBytes:64,maximumLines:4},deadline:stop.signal,onSpawn:child=>{pid=child;}}).then(()=>undefined,error=>error);
+  const outcome=await captureOwnedCommandV1(process.execPath,["-e","setInterval(()=>{},1000)"],process.cwd(),{control:createRequestedIssuedResourceControlV1(control(),0,stop.signal),output:{maximumBytes:64,maximumLines:4},onSpawn:child=>{pid=child;}}).then(()=>undefined,error=>error);
   expect(outcome,row.name).toBe(reason);
   expect(performance.now()-started,row.name).toBeLessThan(row.maximumElapsedMilliseconds);
   await Bun.sleep(300);

@@ -26,6 +26,7 @@ test("native publication and launch select the admitted variant and executable",
   put(registry + "/🤖️generated/🎠️playgrounds.json", []);
   put(scoped + "/🔌️plugins.json", [corpus.entry]);
   put(scoped + "/🎠️playgrounds.json", [corpus.playground]);
+  put(scoped + "/📇️catalog.json", {version:1,entries:[corpus.entry],playgrounds:[corpus.playground],sources:[],catalogPlaygrounds:[],diagnostics:[]});
 
   const signal = new AbortController().signal;
   const publicationControl = {signal};

@@ -19,6 +19,7 @@ path = "🦀️.rs"
 [dependencies]
 # 🧩️ The facade owns no module source: every surface family is its own producer crate, re-exported as `paint`, `terrain`, `node_graph` and `tiled_map`.
 semio-framework-surface-paint = { path = "../../🎨️paint/📦️packages/🦀️rust" }
+semio-framework-surface-paint-wasm-session = { path = "../../🎨️paint/🌐️wasm-session/📦️packages/🦀️rust" }
 semio-framework-surface-terrain = { path = "../../🏔️terrain/📦️packages/🦀️rust" }
 semio-framework-surface-node-graph = { path = "../../🕸️node-graph/📦️packages/🦀️rust" }
 semio-framework-surface-tiled-map = { path = "../../🗺️tiled-map/📦️packages/🦀️rust" }

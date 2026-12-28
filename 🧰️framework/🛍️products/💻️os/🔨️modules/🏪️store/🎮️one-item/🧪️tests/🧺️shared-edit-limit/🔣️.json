@@ -1,0 +1,10 @@
+{
+  "note": "📏️ Forward operations of one shared edit as [encoded bytes, count]; `refused` is whether one batch cannot carry them. Derived inverses never travel and are not charged. One operation: at most the store's operation maximum, 258048 bytes. One edit: 983040 while a batch is 1 MiB, each operation paying 512 more.",
+  "cases": [
+    { "name": "one small operation", "rows": [[100, 1]], "refused": false },
+    { "name": "the largest operation", "rows": [[258048, 1]], "refused": false },
+    { "name": "one byte over the largest operation", "rows": [[258049, 1]], "refused": true },
+    { "name": "many small operations fill the batch", "rows": [[0, 1920]], "refused": false },
+    { "name": "one operation more than the batch", "rows": [[0, 1921]], "refused": true }
+  ]
+}

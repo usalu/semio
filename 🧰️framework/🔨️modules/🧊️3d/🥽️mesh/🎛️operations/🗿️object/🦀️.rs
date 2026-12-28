@@ -27,6 +27,18 @@ impl Placement {
         super::polygon::euler(self.rotation.map(f32::to_radians))
     }
 
+    /// 🌐️ Express a document-space linear map in mesh coordinates, around a separate pivot.
+    pub fn document_linear_in_mesh(&self, linear: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
+        self.check().ok()?;
+        let scale = self.scale.map(f64::from);
+        let rotation = self.matrix();
+        let columns = [0, 1, 2].map(|column| [0, 1, 2].map(|row| rotation[row][column]));
+        let mapped = columns.map(|column| linear.map(|row| dot(row, column)));
+        Some(std::array::from_fn(|row| std::array::from_fn(|column| {
+            dot(columns[row], mapped[column]) * scale[column] / scale[row]
+        })))
+    }
+
     /// 📍️ A mesh-space point in document space.
     pub fn apply(&self, point: [f32; 3]) -> [f32; 3] {
         let scaled: Point = std::array::from_fn(|i| f64::from(point[i]) * f64::from(self.scale[i]));

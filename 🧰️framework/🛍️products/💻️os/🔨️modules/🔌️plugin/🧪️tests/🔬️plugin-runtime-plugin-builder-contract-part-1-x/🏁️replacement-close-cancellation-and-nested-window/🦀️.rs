@@ -47,7 +47,7 @@ async fn checked_out_initializer_failure_retains_receipt_and_drains_without_anot
         let full_grant = scope.cx().retained_grant();
         let step = active.drive_initializer(scope.cx(), full_grant).unwrap();
         assert!(matches!(step, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) if progress.copied_items == 1 && progress.copied_bytes == demand.copy_bytes));
-        assert!(matches!(active.refusal, Some(ArtifactStoreReplacementRefusal::InitializerFailed(_))));
+        assert!(matches!(active.refusal, Some(ArtifactStoreReplacementRefusal::InitializerFailed { .. })));
         assert_eq!(active.terminal_target, Some(ActiveArtifactStoreReplacementState::RetiringRejectedMembers));
         let mut terminal = false;
         for _ in 0..100_000 {

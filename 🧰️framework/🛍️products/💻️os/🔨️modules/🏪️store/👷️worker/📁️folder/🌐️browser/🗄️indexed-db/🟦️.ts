@@ -1,7 +1,7 @@
 /** 🗄️ The browser folder over IndexedDB, Web Locks and BroadcastChannel; one instance per page or worker.
  * @see https://w3c.github.io/IndexedDB/#transaction-durability-hint */
 import { browserBlobStore } from "../../../🧱️blob-cache/🗄️store/🟦️.ts";
-import { BROWSER_DOCUMENT_CHANNEL, browserBlobHolderV1, browserFolderV1, type BrowserDocumentChannelV1, type BrowserDocumentEventV1, type BrowserDocumentHeadV1, type BrowserDocumentMessageV1, type BrowserDocumentRecordsV1, type BrowserFolderV1 } from "../🟦️.ts";
+import { BROWSER_DOCUMENT_CHANNEL, browserBlobHolderV1, browserFolderV1, sameBrowserSavedCopyV1, type BrowserDocumentChannelV1, type BrowserDocumentEventV1, type BrowserDocumentHeadV1, type BrowserDocumentMessageV1, type BrowserDocumentRecordsV1, type BrowserFolderV1 } from "../🟦️.ts";
 
 export const BROWSER_DOCUMENT_DATABASE = "semio-browser-documents";
 const HEADS = "heads", ARCHIVES = "archives", EVENTS = "events";
@@ -63,6 +63,26 @@ export function indexedDbDocumentRecordsV1(factory: IDBFactory): BrowserDocument
         transaction.objectStore(ARCHIVES).delete(event.key);
         transaction.objectStore(EVENTS).add(event);
       }),
+    removeIfUnchanged: async (event, expected) => {
+      const transaction = (await open()).transaction([HEADS, ARCHIVES, EVENTS], "readwrite", { durability: "strict" });
+      return await new Promise<boolean>((resolve, reject) => {
+        let removed = false, headReady = false, archiveReady = false;
+        let head: BrowserDocumentHeadV1 | undefined, archive: Uint8Array | undefined;
+        const check = (): void => {
+          if (!headReady || !archiveReady || !sameBrowserSavedCopyV1(head, archive, expected)) return;
+          transaction.objectStore(HEADS).delete(event.key);
+          transaction.objectStore(ARCHIVES).delete(event.key);
+          transaction.objectStore(EVENTS).add(event);
+          removed = true;
+        };
+        transaction.oncomplete = () => resolve(removed);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+        const headRequest = transaction.objectStore(HEADS).get(event.key);
+        const archiveRequest = transaction.objectStore(ARCHIVES).get(event.key);
+        headRequest.onsuccess = () => { head = headRequest.result as BrowserDocumentHeadV1 | undefined; headReady = true; check(); };
+        archiveRequest.onsuccess = () => { archive = archiveRequest.result as Uint8Array | undefined; archiveReady = true; check(); };
+      });
+    },
     append: (event) => write([EVENTS], (transaction) => void transaction.objectStore(EVENTS).add(event)),
     events: () => read<BrowserDocumentEventV1[]>(EVENTS, (store) => store.getAll()),
   };

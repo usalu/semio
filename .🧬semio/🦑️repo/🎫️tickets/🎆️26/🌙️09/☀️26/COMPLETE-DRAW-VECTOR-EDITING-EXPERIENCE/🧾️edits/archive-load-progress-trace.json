@@ -1,0 +1,16 @@
+{
+ "plan": "archive-load-progress-trace",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Measurement only: every 500 rounds the settle helper prints completed, total and the app diagnostic. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs",
+   "find": "        if polled.completed != last { eprintln!(\"{rounds} {}\", polled.completed); last = polled.completed; }\n",
+   "replace": "        if polled.completed != last { eprintln!(\"{rounds} {}\", polled.completed); last = polled.completed; }\n        if rounds % 500 == 0 { eprintln!(\"[TRACE] round={rounds} completed={} total={} {}\", polled.completed, polled.total, PluginApp::typed_operation_diagnostic(&app.0)); }\n"
+  }
+ ]
+}

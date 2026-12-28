@@ -1,0 +1,19 @@
+{
+  "cameras": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "type": "orthographic",
+          "orthographic": {
+            "xmag": 2.0,
+            "ymag": 1.0,
+            "zfar": 100.0,
+            "znear": 0.5
+          },
+          "name": "Top"
+        }
+      }
+    ]
+  }
+}

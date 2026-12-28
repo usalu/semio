@@ -28,7 +28,7 @@ impl RasterHostRetirement {
         let RasterHost {
             camera: _,
             viewport: _,
-            document: RasterDocument { layers,stack },
+            document: RasterDocument { layers,stack,styles: _ },
             composite,
             uploads,
             upload_error: _,
@@ -56,6 +56,10 @@ impl RasterHostRetirement {
             checkerboard_light_cell: _,
             checkerboard_dark_cell: _,
             view_aids: _,
+            eyedropper_sample_all: _,
+            eyedropper_sample_size: _,
+            pointer_pressure: _,
+            navigation: _,
             content,
         } = host;
         Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,held,paint_edit,content,released:false }

@@ -1,0 +1,352 @@
+{
+ "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🛟️stale-chunk/lazy-a.js": {
+  "by": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🛟️stale-chunk/🟦️.ts:88",
+  "origin": "g1-m03",
+  "since": "27 Dec 03:47",
+  "sentMs": 1798339633159.0,
+  "note": "the gate refuses this path on m03: not known"
+ },
+ "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🛟️stale-chunk/lazy-b.js": {
+  "by": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🛟️stale-chunk/🟦️.ts:88",
+  "origin": "g1-m03",
+  "since": "27 Dec 03:47",
+  "sentMs": 1798339633159.0,
+  "note": "the gate refuses this path on m03: not known"
+ },
+ "🧰️framework/🛍️products/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/💻️os/🧪️tests/🧰️worker-law-fakes/🟦️.ts:8",
+  "origin": "g1-m07",
+  "since": "26 Dec 15:49",
+  "sentMs": 1798296551066.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/e/two.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/outside.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/s.json": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/three.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:125",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/d/one.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:127",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/💽️statfs/🟨️.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts:127",
+  "origin": "g1-m10",
+  "since": "27 Dec 04:29",
+  "sentMs": 1798342162881.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts": {
+  "by": "🧰️framework/🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts:2",
+  "origin": "g1-m10",
+  "since": "27 Dec 07:40",
+  "sentMs": 1798353636739.0,
+  "note": "on no machine; no earlier importer text"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🟦️.tsx": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🧪️tests/🔬️unit/🟦️.ts:4",
+  "origin": "g1-m10",
+  "since": "27 Dec 07:51",
+  "sentMs": 1798354285853.0,
+  "note": "on no machine; no earlier importer text; with change-sets"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🧩️segments/🧪️tests/restart.json": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🧩️segments/🧪️tests/🟦️.ts:7",
+  "origin": "g1-m15",
+  "since": "27 Dec 15:53",
+  "sentMs": 1798383238177.0,
+  "note": "on no machine, not set aside on m15; live keeps the new module, schema and test (m15 has the same); question for the author on m15"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🧩️segments/🧪️tests/restart.schema.json": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🧩️segments/🧪️tests/🟦️.ts:8",
+  "origin": "g1-m15",
+  "since": "27 Dec 15:53",
+  "sentMs": 1798383238177.0,
+  "note": "on no machine, not set aside on m15; live keeps the new module, schema and test (m15 has the same); question for the author on m15"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧬️wit-lowering/interfaces/semio-framework-jobs.js": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧬️wit-lowering/🟦️.ts:358",
+  "origin": "g1-m16",
+  "since": "27 Dec 15:52",
+  "sentMs": 1798383139808.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔣️policy.json": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📁️workspace/🟦️.ts:152",
+  "origin": "g1-m18",
+  "since": "27 Dec 08:00",
+  "sentMs": 1798354834840.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/probe.mjs": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts:324",
+  "origin": "g1-m18",
+  "since": "27 Dec 17:02",
+  "sentMs": 1798387355341.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/app.js": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/🟦️.ts:81",
+  "origin": "g1-m22",
+  "since": "27 Dec 01:31",
+  "sentMs": 1798331498629.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/flow_core.js": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts:29",
+  "origin": "g1-m22",
+  "since": "24 Dec 20:14",
+  "sentMs": 1798139686314.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧠️module-meta/${name}.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧠️module-meta/🟦️.ts:125",
+  "origin": "g1-server",
+  "since": "27 Dec 13:32",
+  "sentMs": 1798374722102.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/👁️watch/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:30",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧭️selection/👁️watch/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:89",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧭️invocation/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:89",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧭️invocation/🛰️plan/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:89",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:89",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/a.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🟦️.ts:96",
+  "origin": "g1-server",
+  "since": "27 Dec 07:28",
+  "sentMs": 1798352933220.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/b.mjs": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🟦️.ts:98",
+  "origin": "g1-server",
+  "since": "27 Dec 07:28",
+  "sentMs": 1798352933220.0,
+  "note": "no real gap: example inside a text or a built file"
+ },
+ "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️attributes/🧫️fixtures/🔣️.json": {
+  "by": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️attributes/🧪️tests/🔬️unit/🦀️.rs:7",
+  "origin": "g1-m10",
+  "since": "27 Dec 13:02",
+  "sentMs": 1798372951942.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️engagement/🧪️tests/🔣️.json": {
+  "by": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️engagement/🧪️tests/🦀️.rs:5",
+  "origin": "g1-server",
+  "since": "27 Dec 17:53",
+  "sentMs": 1798390389617.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🧪️tests/retained-capacity.json": {
+  "by": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🧪️tests/🦀️.rs:72",
+  "origin": "g1-m03",
+  "since": "27 Dec 08:37",
+  "sentMs": 1798357057548.0,
+  "note": "test only; m03 did not answer; ask again when it does"
+ },
+ "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️clipboard/📋️paste-placement.json": {
+  "by": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️clipboard/🦀️.rs:255",
+  "origin": "g1-m03",
+  "since": "27 Dec 06:44",
+  "sentMs": 1798350287533.0,
+  "note": "test only; m03 did not answer; ask again when it does"
+ },
+ "✏️s/🔌️plugins/📕️norm/🚪️io/🧪️tests/🔬️exactness/🦀️.rs": {
+  "by": "✏️s/🔌️plugins/📕️norm/🚪️io/📦️packages/🦀️rust/Cargo.toml:20",
+  "origin": "g1-server",
+  "since": "23 Dec 22:48",
+  "sentMs": 1798062483291.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️descriptor-parity/🦀️.rs": {
+  "by": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs:339",
+  "origin": "g1-m17",
+  "since": "23 Dec 22:06",
+  "sentMs": 1798059988048.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧿️semio-hubs/🧪️tests/🦀️.rs": {
+  "by": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧿️semio-hubs/🦀️.rs:809",
+  "origin": "g1-m21",
+  "since": "24 Dec 01:47",
+  "sentMs": 1798073266119.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/🧪️tests/own-recovery.json": {
+  "by": "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/🧪️tests/🦀️.rs:106",
+  "origin": "g1-m04",
+  "since": "20 Dec 13:37",
+  "sentMs": 1797770259055.0,
+  "note": "test only; only the user can reach m04; named by the main session"
+ },
+ "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📒️blob-ledger/🧫️fixtures/🔣️.json": {
+  "by": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/📒️blob-ledger/🧪️tests/🔬️unit/🦀️.rs:6",
+  "origin": "g1-m10",
+  "since": "27 Dec 07:27",
+  "sentMs": 1798352849482.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧯️blob-limits/🧫️fixtures/🔣️.json": {
+  "by": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧯️blob-limits/🧪️tests/🔬️unit/🦀️.rs:5",
+  "origin": "g1-m10",
+  "since": "27 Dec 07:27",
+  "sentMs": 1798352854741.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🔣️funded-scene-turn.tsv": {
+  "by": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🦀️.rs:129",
+  "origin": "g1-m18",
+  "since": "27 Dec 18:34",
+  "sentMs": 1798392864756.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📋️vector/🧪️tests/🧫️fixtures/shared-utf8.json": {
+  "by": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📋️vector/🧪️tests/🦀️.rs:83",
+  "origin": "g1-m03",
+  "since": "27 Dec 07:34",
+  "sentMs": 1798353270554.0,
+  "note": "test only; m03 did not answer; ask again when it does"
+ },
+ "🧰️framework/🛍️products/🏪️store/🚪️io/🧪️tests/🧫️fixtures/🎚️field-set/🔣️.json": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️tests/⚖️protocol-laws-unit/🦀️.rs:484",
+  "origin": "g1-m04",
+  "since": "20 Dec 15:02",
+  "sentMs": 1797775332562.0,
+  "note": "test only; only the user can reach m04; named by the main session"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🧫️fixtures/🎯️nearest-mesh/🔣️.json": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🧲️native-gumball-and-primary-laws/🦀️.rs:285",
+  "origin": "g1-m11",
+  "since": "27 Dec 10:06",
+  "sentMs": 1798362380139.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🔬️quick/🧫️fixtures/framework-actions.json": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🔬️quick/🦀️.rs:105",
+  "origin": "g1-m14",
+  "since": "23 Dec 17:43",
+  "sentMs": 1798044222941.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🔣️raster-source-range.tsv": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs:513",
+  "origin": "g1-m22",
+  "since": "26 Dec 19:49",
+  "sentMs": 1798310963497.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🔣️raster-texture-reuse.tsv": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs:493",
+  "origin": "g1-m22",
+  "since": "26 Dec 19:49",
+  "sentMs": 1798310963497.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🔣️decode-shape.tsv": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🪣️packet-image-and-blend/🦀️.rs:410",
+  "origin": "g1-m21",
+  "since": "23 Dec 02:58",
+  "sentMs": 1797991092895.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🔣️prepared-rasters.json": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-canvas2d/🦀️.rs:743",
+  "origin": "g1-m22",
+  "since": "26 Dec 20:42",
+  "sentMs": 1798314133113.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🕹️interaction/📃️query/🧪️tests/🧰️original-owners/🦀️.rs": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📡️live/📨️dispatch/🧪️tests/📨️dispatch/🦀️.rs:601",
+  "origin": "g1-m04",
+  "since": "20 Dec 09:01",
+  "sentMs": 1797753703453.0,
+  "note": "test only; only the user can reach m04; named by the main session"
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🪟️window/🫧️transient/🧪️tests/🧫️fixtures/🪟️retained-window-input/🔣️.json": {
+  "by": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🧪️tests/🔁️document-replacement/🦀️.rs:27",
+  "origin": "g1-m14",
+  "since": "23 Dec 11:11",
+  "sentMs": 1798020706082.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/native-backends.json": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs:21",
+  "origin": "g1-server",
+  "since": "21 Dec 20:39",
+  "sentMs": 1797881981316.0,
+  "note": "test only; on no machine that answered, 27 Dec 20:16"
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/👁️watch/🛰️native/🟦️.ts": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/👁️watch/🧪️tests/🎟️phase/🟦️.ts:30",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410446366.0,
+  "note": ""
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🧰️tool-check/🧪️tests/🪡️tsx/view.tsx": {
+  "by": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🧰️tool-check/🧪️tests/🪡️tsx/🟦️.ts:23",
+  "origin": "g1-server",
+  "since": "27 Dec 23:27",
+  "sentMs": 1798410421531.0,
+  "note": ""
+ }
+}

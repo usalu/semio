@@ -144,6 +144,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
         let before = cx.retained_progress();
         let reserved_before = cx.reserved_return_progress();
         let mut spent = empty;
+        if self.shared().ladder_ref().maintenance_ladder_idle() {
+            self.maintenance.archive_stall.clear();
+            return Ok(PluginLifecycleStep::Complete(empty));
+        }
         let started = cx.now_us();
         let pass_us = if self.shared().ladder_ref().document_archive_load_is_live() { LOAD_PASS_SLICE_US } else { semio_plugin_instance_ladders::MAINTENANCE_PASS_SLICE_US };
         let slice = semio_framework_trace::scaled_step_budget_us(pass_us, cx.deadline_us().saturating_sub(started.unwrap_or_default()));
@@ -172,6 +176,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                 Some(step) => step,
                 None => {
                     let step = self.maintenance_ladder_unit_step(cx, remaining)?;
+                    semio_plugin_instance_ladders::record_maintenance_walk(!matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0));
                     load = match LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed) {
                         stage @ (14 | 24) => Some((stage as u8, LOAD_UNIT_REPEATS)),
                         _ => None,
@@ -179,6 +184,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
                     step
                 }
             };
+            if matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
+                semio_plugin_instance_ladders::record_maintenance_unit();
+                semio_plugin_instance_ladders::record_maintenance_stage(LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed));
+            }
             spent = original_lifecycle_delta(before, cx.retained_progress())?;
             if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {
                 return Ok(if spent == empty { step } else { PluginLifecycleStep::Progress(spent) });
@@ -255,12 +264,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             }
         }
         LAST_MAINTENANCE_STAGE.store(u64::MAX,std::sync::atomic::Ordering::Relaxed);let empty=RetainedCloneProgress::default();let cursor=self.maintenance.maintenance_stage;let mut awaiting=None;let mut blocked=None;let mut archive_waited=false;self.maintenance.archive_stall.begin_pass();let archive_pending=self.document_archive_pending(cx,loan)?;let skip_fixed=std::mem::take(&mut self.maintenance.fixed_unit_won_last_pass);
+        let live=cx.retained_grant();
+        let remaining=live.restricted_by(loan);
+        let grant=RetainedCloneGrant { maximum_items: remaining.maximum_items.min(1), ..remaining };
         for position in 0..MAINTENANCE_POSITIONS{
             if !ladder_visits_position(skip_fixed,position){continue}
             if cx.should_yield(){self.archive_stall_exit(cx,archive_pending,false);return Ok(PluginLifecycleStep::Progress(empty))}
-            let live=cx.retained_grant();
-            let remaining=live.restricted_by(loan);
-            let grant=RetainedCloneGrant { maximum_items: remaining.maximum_items.min(1), ..remaining };
             if grant.maximum_items==0{self.archive_stall_exit(cx,archive_pending,true);return Ok(PluginLifecycleStep::Progress(empty))}
             let Some(unit)=self.shared().ladder_ref().maintenance_unit_at(position,cursor)else{if position!=0{cx.consume_fuel(1);}continue};
             let archive=matches!(unit,MaintenanceUnit::Stage(24));

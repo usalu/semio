@@ -326,6 +326,23 @@
       ]
     },
     {
+      "id": "native-directory-observation",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧪️tests/🟦️.ts"
+      ],
+      "testNamePattern": "anchor bytes|physical usage",
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-shell-script",
+        "symlink"
+      ]
+    },
+    {
       "id": "capture",
       "budgetMs": 15000,
       "typecheck": "strict",
@@ -605,7 +622,6 @@
         "linux"
       ],
       "platformCauses": [
-        "posix-program",
         "permission-bits"
       ]
     },
@@ -702,8 +718,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "symlink"
       ],
       "launches": [
         {
@@ -1197,10 +1215,8 @@
       ],
       "platforms": [
         "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "posix-program"
+        "linux",
+        "win32"
       ]
     },
     {
@@ -1277,6 +1293,7 @@
       "platformCauses": [
         "posix-program",
         "posix-shell-script",
+        "symlink",
         "posix-process-control"
       ]
     },
@@ -1372,7 +1389,8 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "python3-command",
+        "symlink"
       ]
     },
     {
@@ -1406,6 +1424,8 @@
         "posix-program",
         "posix-shell-script",
         "python3-command",
+        "symlink",
+        "permission-bits",
         "posix-process-control"
       ]
     },
@@ -1427,6 +1447,7 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-program",
         "posix-shell-script",
         "python3-command",
         "symlink",
@@ -1547,7 +1568,9 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "files": [
-        "../⚙️runtime/🧪️tests/🛑️termination/🟦️.ts"
+        "../⚙️runtime/🧪️tests/🛑️termination/🟦️.ts",
+        "📦️artifacts/♻️input-store/🧪️tests/🟦️.ts",
+        "📦️artifacts/♻️input-store/🧪️tests/🧹️eviction/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -1655,6 +1678,126 @@
         "darwin",
         "linux",
         "win32"
+      ]
+    },
+    {
+      "id": "stage-wait",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "⏳️stage-wait/🧪️tests/stage-wait.test.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
+      ]
+    },
+    {
+      "id": "js-runtime",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🏗️build/🧰️js-runtime/🧪️tests/runtime.test.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
+      "id": "image-detach",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "💿️image-detach/🧪️tests/🟦️.ts",
+        "💿️image-detach/🧪️tests/🛡️law/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "posix-program",
+        "python3-command"
+      ]
+    },
+    {
+      "id": "record-schema",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🧬️record-schema/🧪️tests/🟦️.test.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
+      "id": "termination-guard",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🪓️termination/🚦️guard/🧪️tests/🟦️.ts",
+        "🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command",
+        "posix-process-control"
+      ]
+    },
+    {
+      "id": "termination-spare",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🪓️termination/🧪️tests/🛟️spare/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
+      ]
+    },
+    {
+      "id": "termination-session",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🪓️termination/🧹️session/🧪️tests/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
+      ]
+    },
+    {
+      "id": "build-priority",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "files": [
+        "🪜️priority/🧪️tests/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "platformCauses": [
+        "python3-command"
       ]
     }
   ],

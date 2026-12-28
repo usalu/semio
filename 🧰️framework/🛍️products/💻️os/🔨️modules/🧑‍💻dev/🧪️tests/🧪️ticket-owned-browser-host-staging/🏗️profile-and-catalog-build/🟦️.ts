@@ -44,7 +44,7 @@ export async function registerProfileAndCatalogBuildTests(vitest: NonNullable<Im
       const config = toml.parse(readFileSync(join(repoRoot, ".cargo/config.toml"), "utf8")) as any;
       const rustflags: readonly string[] = config.target["wasm32-wasip2"].rustflags;
       expect(rustflags).toContain("link-arg=-zstack-size=8388608");
-      expect(rustflags).toContain("link-arg=--max-memory=536870912");
+      expect(rustflags).toContain("link-arg=--max-memory=1073741824");
     });
 
     it("can retain actor symbols for a reproducible browser trap diagnosis", () => {

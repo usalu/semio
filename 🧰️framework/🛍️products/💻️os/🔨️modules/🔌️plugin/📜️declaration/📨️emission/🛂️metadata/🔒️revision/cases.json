@@ -39,6 +39,14 @@
       "instance": 7,
       "live": 7,
       "accepted": true
+    },
+    {
+      "name": "same-visible-lane-changed-full-revision",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "current": "aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "instance": 7,
+      "live": 7,
+      "accepted": false
     }
   ]
 }

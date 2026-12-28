@@ -112,3 +112,39 @@ export function selfReinstallBrakeOwnedV1(environment:Readonly<Record<string,str
 export function selfReinstallBrakeForRootV1(root:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
  return selfReinstallBrakeV1(buildHoldVerdictForRootV1(root,"self-reinstall").held,environment);
 }
+
+/** 🚫️ The declared installers of the native `repo`, the fleet host and the worker status app. @see ./🧬️schema/🔣️.json `Installers` */
+export const BUILD_INSTALLERS_V1=schema.definitions.Installers.const;
+const installers=BUILD_INSTALLERS_V1.installers as Readonly<Record<string,Readonly<{holds:readonly string[]}>>>;
+
+/** 🧾️ What a remote operation may not install under these hold rows: per installer the refusal line naming the first of its holds that is held. Twin of the oracle `./🧪️tests/🐍️.py`. */
+export function heldInstallersV1(rows:readonly Readonly<{name:BuildHoldNameV1;held:boolean;reason:BuildHoldRowV1["reason"]}>[]):Readonly<Record<string,string>>{
+ return Object.fromEntries(Object.entries(installers).flatMap(([install,{holds}])=>{
+  const row=holds.map(name=>rows.find(item=>item.name===name&&item.held)).find(item=>item!==undefined);
+  if(row===undefined)return[];
+  const text=(language:"en"|"de"):string=>BUILD_INSTALLERS_V1.texts[language].replace("{install}",install).replace("{hold}",row.name).replace("{reason}",row.reason===null?row.name:(BUILD_HOLD_TEXTS_V1[language].reasons as Readonly<Record<string,string>>)[row.reason]??row.reason);
+  return[[install,`${BUILD_INSTALLERS_V1.prefix} ${install} ${row.name}: ${text("en")} / ${text("de")}`]];
+ }));
+}
+
+/** 🧯️ The environment of a remote operation on the checkout at `root`: what the holds keep it from installing travels in the marker the installers read (an inherited marker never survives), no `repo` it runs replaces itself, no `rustup` installs a toolchain under a held native stage and no persistent worker, which would not see the marker, runs its tasks. A person's own command has no marker. */
+export function remoteOperationHoldEnvironmentV1(root:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
+ const rows=buildHoldRowsForRootV1(root,BUILD_HOLD_NAMES_V1),held=heldInstallersV1(rows),{[BUILD_INSTALLERS_V1.marker]:_inherited,...next}={...environment};
+ if(Object.keys(held).length===0)return next;
+ const native=rows.some(row=>row.name==="native"&&row.held),braked=selfReinstallBrakeV1(native||rows.some(row=>row.name==="self-reinstall"&&row.held),next);
+ return{...braked,...native?{RUSTUP_AUTO_INSTALL:"0"}:{},SEMIO_BUILD_WORKERS:"off",[BUILD_INSTALLERS_V1.marker]:JSON.stringify(held)};
+}
+
+/** ⛔️ Every declared installer calls this before it changes the machine: inside a remote operation that the holds keep from installing `install` it throws the refusal line. */
+export function refuseHeldInstallerV1(install:string,environment:Readonly<Record<string,string|undefined>>=process.env):void{
+ const marked=environment[BUILD_INSTALLERS_V1.marker];
+ if(marked===undefined)return;
+ const line=(JSON.parse(marked) as Readonly<Record<string,string>>)[install];
+ if(line!==undefined)throw Error(line);
+}
+
+/** 🔎️ The refusal of a held installer in the output of an operation, `undefined` without one. */
+export function heldInstallerOfOutputV1(output:string):Readonly<{install:string;hold:string}>|undefined{
+ const found=output.split("\n").map(line=>{const at=line.indexOf(BUILD_INSTALLERS_V1.prefix+" ");return at<0?null:/^ (\S+) ([a-z-]+): /u.exec(line.slice(at+BUILD_INSTALLERS_V1.prefix.length));}).find(match=>match!==null&&match!==undefined);
+ return found?{install:found[1]!,hold:found[2]!}:undefined;
+}

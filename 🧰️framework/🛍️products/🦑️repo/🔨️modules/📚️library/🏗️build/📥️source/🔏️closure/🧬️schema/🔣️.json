@@ -62,6 +62,21 @@
     }
   },
   "definitions": {
+    "JsxCompiler": {
+      "const": {
+        "specifier": "semio:compiler/typescript",
+        "packagePath": [
+          "node_modules",
+          "typescript"
+        ],
+        "imagePath": [
+          "lib",
+          "typescript.js"
+        ],
+        "maximumManifestBytes": 65536,
+        "maximumImageBytes": 16777216
+      }
+    },
     "Policy": {
       "const": {
         "maximumFiles": 16384,

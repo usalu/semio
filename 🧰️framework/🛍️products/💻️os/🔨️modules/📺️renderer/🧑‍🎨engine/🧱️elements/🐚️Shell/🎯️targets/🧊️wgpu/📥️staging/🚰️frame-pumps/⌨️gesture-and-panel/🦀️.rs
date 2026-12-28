@@ -38,9 +38,9 @@ impl<'ctx> ActionsGesture for ActionsCtx<'ctx> {
         if std::mem::take(&mut self.prefs.pending_theme_import) {
             submit_theme_import_request(&mut self.settle);
         }
-        if let Some(import) = self.prefs.pending_icon_import.take() {
-            if import.action == semio_ui_declaration::ui::UiInputNode::PICK_FILE_ACTION {
-                submit_input_file_request(&mut self.settle, import);
+        if let Some((import, owner)) = self.prefs.pending_icon_import.take() {
+            if let Some(owner) = owner {
+                submit_input_file_request(&mut self.settle, import, owner);
             } else {
                 submit_icon_import_request(&mut self.settle, import);
             }

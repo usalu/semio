@@ -1,0 +1,494 @@
+{
+ "plan": "📥️pdf-import.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-route",
+  "pdf-import",
+  "export-notices",
+  "picture-clean-paths"
+ ],
+ "complete": true,
+ "moves": [
+  {
+   "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🦀️.rs"
+  },
+  {
+   "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧫️fixtures/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🧫️fixtures/🔣️.json"
+  },
+  {
+   "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧪️tests/🔬️unit/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🧪️tests/🔬️unit/🦀️.rs"
+  },
+  {
+   "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🖼️pictures/🧪️tests/🔬️unit/🟦️.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🖼️pictures/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/➕️additions/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/➕️additions/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/pdf-import-port/🟦️.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/pdf-import-port/💬️dialog-text.ts",
+   "to": "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔤️dialog-text/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/pdf-import-port/🫴️held-files.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🫴️held-files/🧪️tests/🟦️.ts"
+  }
+ ],
+ "edits": [
+  {
+   "id": "c1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs",
+   "find": "a dispatch carrying its content replaces the drawing through the retained admission job.",
+   "replace": "a dispatch carrying its content runs the retained admission job: PDF pages join the open drawing, every other format replaces it."
+  },
+  {
+   "id": "c2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs",
+   "find": "pub struct ImportDocument{#[value(default)] pub payload:String,#[value(default)] pub name:Option<String>}",
+   "replace": "pub struct ImportDocument{#[value(default)] pub payload:String,#[value(default)] pub name:Option<String>,/** 📄️ PDF pages to import such as \"1-3, 5\" or \"all\", the first when absent. */ #[value(default)] pub pages:Option<String>,#[value(default)] pub parent_id:Option<String>,#[value(default)] pub insert_index:Option<usize>,/** 📍️ World point the PDF pages are centred on, as where a file was dropped. */ #[value(default)] pub x:Option<f64>,#[value(default)] pub y:Option<f64>,/** 📑️ The page count the page dialog shows. */ #[value(default)] pub page_count:Option<usize>,/** 🫴️ The number of the file the host holds for this import. */ #[value(default)] pub held_file:Option<u32>}\n/// 🔤️ Longest typed page range.\npub const MAX_PAGES_TEXT:usize=256;\n#[path=\"🖼️pictures/🦀️.rs\"]\npub mod pictures;\n#[path=\"➕️additions/🦀️.rs\"]\npub mod additions;"
+  },
+  {
+   "id": "c3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs",
+   "find": "pub fn request_effect()->Effect{Effect::RequestFileOpen{max_file_bytes:Some(MAX_SOURCE_BYTES as u32),req:RequestId(0x5356_4749),accept:IMPORT_EXTENSIONS.join(\",\"),read_as:Some(\"dataUrl\".into()),import_action:\"importDocument\".into(),multiple:false,args:None}}\npub fn request()->Emit<DrawingMutation,NoConfigMutation>{Emit::effect(request_effect())}\npub fn validate(input:&ImportDocument)->Result<(),Fault>{if input.payload.len()>MAX_PAYLOAD_BYTES||input.name.as_ref().is_some_and(|name|name.len()>1024){return Err(Fault::from(\"drawing.import.size\"));}Ok(())}\n",
+   "replace": "pub fn request_effect(input:&ImportDocument)->Effect{\n    use semio_framework_value::ToValue;\n    let mut args=Vec::new();\n    if let Some(value)=&input.pages{args.push((\"pages\".to_string(),value.to_value()));}\n    if let Some(value)=&input.parent_id{args.push((\"parentId\".to_string(),value.to_value()));}\n    if let Some(value)=input.insert_index{args.push((\"insertIndex\".to_string(),value.to_value()));}\n    if let Some(value)=input.x{args.push((\"x\".to_string(),value.to_value()));}\n    if let Some(value)=input.y{args.push((\"y\".to_string(),value.to_value()));}\n    if let Some(value)=input.page_count{args.push((\"pageCount\".to_string(),value.to_value()));}\n    if let Some(value)=input.held_file{args.push((\"heldFile\".to_string(),value.to_value()));}\n    let args=(!args.is_empty()).then(||semio_framework_value::DslValue::object(args));\n    Effect::RequestFileOpen{max_file_bytes:Some(MAX_SOURCE_BYTES as u32),req:RequestId(0x5356_4749),accept:IMPORT_EXTENSIONS.join(\",\"),read_as:Some(\"dataUrl\".into()),import_action:\"importDocument\".into(),multiple:false,args}\n}\npub fn request()->Emit<DrawingMutation,NoConfigMutation>{Emit::effect(request_effect(&ImportDocument::default()))}\npub fn validate(input:&ImportDocument)->Result<(),Fault>{\n    if input.payload.len()>MAX_PAYLOAD_BYTES||input.name.as_ref().is_some_and(|name|name.len()>1024){return Err(Fault::from(\"drawing.import.size\"));}\n    let short=input.parent_id.as_ref().is_none_or(|id|!id.is_empty()&&id.len()<=1024);\n    if input.pages.as_ref().is_some_and(|pages|pages.len()>MAX_PAGES_TEXT)||!short||input.x.is_some()!=input.y.is_some()||[input.x,input.y].into_iter().flatten().any(|value|!value.is_finite()){return Err(Fault::from(\"drawing.import.size\"));}\n    Ok(())\n}\n"
+  },
+  {
+   "id": "a1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "SVG through cooperative parse steps, the other formats in one step.",
+   "replace": "PDF pages join the drawing through their own bounded branch; every other format replaces it, SVG through cooperative parse steps, the rest in one step."
+  },
+  {
+   "id": "a2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\n",
+   "replace": "use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;\nuse semio_s_artifact_draw_drawing_mutations::DrawingMutation;\n"
+  },
+  {
+   "id": "a3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "const STEP_BUDGET:usize=64;\n",
+   "replace": "const STEP_BUDGET:usize=64;\n#[path=\"📖️pdf/🦀️.rs\"]\npub mod pdf;\n"
+  },
+  {
+   "id": "a4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "pub struct Work{extract:ImportExtractor,job:Option<SvgImportJob>,complete:bool}",
+   "replace": "pub struct Work{extract:ImportExtractor,job:Option<SvgImportJob>,pages:Option<Box<pdf::PdfInsert>>,complete:bool}"
+  },
+  {
+   "id": "a5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "Self{extract,job:None,complete:false}",
+   "replace": "Self{extract,job:None,pages:None,complete:false}"
+  },
+  {
+   "id": "a6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work where",
+   "replace": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation>> ArtifactCommandWork<A> for Work where"
+  },
+  {
+   "id": "a7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "  let original:Result<_,Fault>=(||{\n",
+   "replace": "  if let Some(payload)=(self.extract)(input.command).filter(|payload|!self.complete&&self.job.is_none()&&(self.pages.is_some()||!cx.is_cancelled()&&pdf::takes(payload))){\n   let step=self.pages.get_or_insert_default().step(payload,input,cx)?;\n   self.complete=matches!(step,ArtifactCommandWorkStep::Complete(_));\n   return Ok(step);\n  }\n  let original:Result<_,Fault>=(||{\n"
+  },
+  {
+   "id": "a8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "semio_plugin::Emit::effect(import_document::request_effect())",
+   "replace": "pdf::answer(payload,input.context.and_then(|context|context.view_state.as_ref()).map(|view|(view.locale,view.terminology)))"
+  },
+  {
+   "id": "a9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": " fn begin_close(&mut self){self.job=None;}\n",
+   "replace": " fn begin_close(&mut self){self.job=None;if let Some(pages)=self.pages.as_mut(){pages.begin_close();}}\n fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{\n  match self.pages.as_mut(){Some(pages)=>pages.release_reader(cx),None=>Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})}\n }\n fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.pages.as_ref().map_or(Ok(0),|pages|pages.next_close_copy_byte_demand())}\n fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,semio_framework_value::ValueError>{self.pages.as_ref().map_or(Ok(0),|pages|pages.next_close_capacity_byte_demand(body))}\n fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.pages.as_ref().map_or(Ok(0),|pages|pages.next_close_release_byte_demand())}\n fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.pages.as_ref().map_or(Ok(0),|pages|pages.next_close_depth_demand())}\n fn terminal_is_empty(&self)->bool{self.pages.as_ref().is_none_or(|pages|pages.terminal_is_empty())}\n"
+  },
+  {
+   "id": "a10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_framework::ToolJobFactory",
+   "replace": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation>> semio_framework::ToolJobFactory"
+  },
+  {
+   "id": "a11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> semio_plugin::ArtifactOwnedToolJobFactory",
+   "replace": "impl<A: ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation>> semio_plugin::ArtifactOwnedToolJobFactory"
+  },
+  {
+   "id": "a12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "pub fn build<A: ArtifactApp<Snapshot = DrawingSnapshot>>",
+   "replace": "pub fn build<A: ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation>>"
+  },
+  {
+   "id": "l1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"importDocument\", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"importDocument\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] },",
+   "note": "host-only is exclusive; effects still pass under the artifact lane"
+  },
+  {
+   "id": "l2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🧪️tests/🧫️fixtures/🧪️publication-authority/🔣️.json",
+   "find": "\"id\": \"importDocument\",\n          \"lanes\": [\n            \"host-only\"\n",
+   "replace": "\"id\": \"importDocument\",\n          \"lanes\": [\n            \"artifact\",\n            \"interaction\"\n"
+  },
+  {
+   "id": "m1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": ".command_args(\"importDocument\", [semio_plugin::ActionArgDef::file_drop(&import_document::IMPORT_EXTENSIONS, import_document::MAX_SOURCE_BYTES as u32), semio_s_artifact_draw_drawing_editor_io_commands::document_stream::file_args()].concat())",
+   "replace": ".command_args(\"importDocument\", [semio_plugin::ActionArgDef::file_drop(&import_document::IMPORT_EXTENSIONS, import_document::MAX_SOURCE_BYTES as u32), semio_s_artifact_draw_drawing_editor_io_commands::document_stream::file_args(), vec![semio_plugin::ActionArgDef::text(\"pages\", LocalizedLabel::native(\"Pages (PDF)\", \"Seiten (PDF)\")).hidden(), semio_plugin::ActionArgDef::index(\"heldFile\", LocalizedLabel::native(\"Held file\", \"Bereitgehaltene Datei\")).hidden()]].concat())"
+  },
+  {
+   "id": "m2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": ".command_args(\"importDocument\", [semio_plugin::ActionArgDef::file_drop(",
+   "replace": ".dialog(\n                semio_plugin::DialogDefinition::new(semio_s_artifact_draw_drawing_editor_io_commands::import::pdf::PAGES_DIALOG, LocalizedLabel::native(\"Import PDF pages\", \"PDF-Seiten importieren\"), semio_plugin::ActionRef::new(\"importDocument\"))\n                    .body(LocalizedLabel::native(\"This PDF has {pageCount} pages. Import all of them, or type pages such as 1-3, 5. At most 64 at once.\", \"Diese PDF-Datei hat {pageCount} Seiten. Importiere alle oder gib Seiten ein, zum Beispiel 1-3, 5. Höchstens 64 auf einmal.\"))\n                    .args(vec![semio_plugin::ActionArgDef::text(\"pages\", LocalizedLabel::native(\"Pages\", \"Seiten\")).required()])\n                    .submit_label(LocalizedLabel::native(\"Import\", \"Importieren\")),\n            )\n            .command_args(\"importDocument\", [semio_plugin::ActionArgDef::file_drop("
+  },
+  {
+   "id": "s1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧬️schema/🔣️.json",
+   "find": "      \"maxLength\": 1024\n    }\n  }\n}\n",
+   "replace": "      \"maxLength\": 1024\n    },\n    \"pages\": { \"type\": [\"string\", \"null\"], \"maxLength\": 256 },\n    \"parentId\": { \"type\": [\"string\", \"null\"], \"minLength\": 1, \"maxLength\": 1024 },\n    \"insertIndex\": { \"type\": [\"integer\", \"null\"], \"minimum\": 0 },\n    \"x\": { \"type\": [\"number\", \"null\"] },\n    \"y\": { \"type\": [\"number\", \"null\"] },\n    \"pageCount\": { \"type\": [\"integer\", \"null\"], \"minimum\": 0 },\n    \"heldFile\": { \"type\": [\"integer\", \"null\"], \"minimum\": 1 }\n  }\n}\n"
+  },
+  {
+   "id": "t1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🟦️.ts",
+   "find": "export interface ImportDocument {payload?:string;name?:string|null}",
+   "replace": "export interface ImportDocument {payload?:string;name?:string|null;pages?:string|null;parentId?:string|null;insertIndex?:number|null;x?:number|null;y?:number|null;pageCount?:number|null;heldFile?:number|null}\nexport const DOCUMENT_IMPORT_PAGES_TEXT=256;"
+  },
+  {
+   "id": "t2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🟦️.ts",
+   "find": "throw new RangeError(\"drawing.import.size\");}",
+   "replace": "throw new RangeError(\"drawing.import.size\");const point=[input.x,input.y].filter(value=>value!==null&&value!==undefined);if((input.pages?.length??0)>DOCUMENT_IMPORT_PAGES_TEXT||input.parentId===\"\"||(input.parentId?.length??0)>1024||point.length===1||point.some(value=>!Number.isFinite(value)))throw new RangeError(\"drawing.import.size\");}"
+  },
+  {
+   "id": "r1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🦀️.rs",
+   "find": "                #[path = \"🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n",
+   "replace": "                #[path = \"🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n            #[path = \".\"]\n            pub mod v1_7 {\n                #[path = \".\"]\n                pub mod any {\n                    #[path = \"🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs\"]\n                    pub mod document;\n                }\n            }\n"
+  },
+  {
+   "id": "g1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-hash = { workspace = true }\n",
+   "replace": "semio-framework-hash = { workspace = true }\nsemio-ui-locale = { workspace = true }\n"
+  },
+  {
+   "id": "g2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dev-dependencies]\n",
+   "replace": "[dev-dependencies]\nserde = { workspace = true }\nsemio-s-artifact-draw-drawing-model = { workspace = true, features = [\"testkit\"] }\n"
+  },
+  {
+   "id": "g3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-dsl-record-derive = { workspace = true }\n",
+   "replace": "semio-framework-dsl-record-derive = { workspace = true }\nsemio-framework-hash = { workspace = true }\nsemio-s-artifact-stdio-pdf = { workspace = true }\n"
+  },
+  {
+   "id": "q1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "name:Some(\"Drawing.svg\".into())}),",
+   "replace": "name:Some(\"Drawing.svg\".into()),..Default::default()}),"
+  },
+  {
+   "id": "q2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "name: Some(\"two.svg\".into()) }), &meta)",
+   "replace": "name: Some(\"two.svg\".into()), ..Default::default() }), &meta)"
+  },
+  {
+   "id": "q3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "/// 📥️ `importDocument` without content asks",
+   "replace": "#[path = \"../../../🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs\"]\nmod pdf_import_route;\n\n/// 📥️ `importDocument` without content asks"
+  },
+  {
+   "id": "p1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📑️pages/🦀️.rs",
+   "find": "        (format!(\"To choose pages, run Import PDF with Pages, for example {example} or all.\"),format!(\"Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel {example} oder all.\")),",
+   "replace": "        (format!(\"To choose pages, run Import Drawing File with Pages, for example {example} or all.\"),format!(\"Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten ausführen, zum Beispiel {example} oder all.\")),"
+  },
+  {
+   "id": "p1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📑️pages/🦀️.rs",
+   "find": "    (\"To choose pages, run Import PDF with Pages for one file, for example 1-3 or all.\".to_owned(),\"Zum Auswählen „PDF importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all.\".to_owned())",
+   "replace": "    (\"To choose pages, run Import Drawing File with Pages for one file, for example 1-3 or all.\".to_owned(),\"Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all.\".to_owned())"
+  },
+  {
+   "id": "p2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📑️pages/🟦️.ts",
+   "find": "    {en:`To choose pages, run Import PDF with Pages, for example ${example} or all.`,de:`Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel ${example} oder all.`},",
+   "replace": "    {en:`To choose pages, run Import Drawing File with Pages, for example ${example} or all.`,de:`Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten ausführen, zum Beispiel ${example} oder all.`},"
+  },
+  {
+   "id": "p2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/📑️pages/🟦️.ts",
+   "find": "export const ONE_FILE_HINT:PdfLabel={en:\"To choose pages, run Import PDF with Pages for one file, for example 1-3 or all.\",de:\"Zum Auswählen „PDF importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all.\"};",
+   "replace": "export const ONE_FILE_HINT:PdfLabel={en:\"To choose pages, run Import Drawing File with Pages for one file, for example 1-3 or all.\",de:\"Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all.\"};"
+  },
+  {
+   "id": "p3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"en\": \"2 pages of a.pdf were left out. To choose pages, run Import PDF with Pages for one file, for example 1-3 or all. Not imported from the PDF: 2 annotations.\",",
+   "replace": "    \"en\": \"2 pages of a.pdf were left out. To choose pages, run Import Drawing File with Pages for one file, for example 1-3 or all. Not imported from the PDF: 2 annotations.\","
+  },
+  {
+   "id": "p3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"de\": \"2 Seiten von a.pdf wurden ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all. Nicht aus dem PDF übernommen: 2 Anmerkungen.\"",
+   "replace": "    \"de\": \"2 Seiten von a.pdf wurden ausgelassen. Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten für eine einzelne Datei ausführen, zum Beispiel 1-3 oder all. Nicht aus dem PDF übernommen: 2 Anmerkungen.\""
+  },
+  {
+   "id": "p3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"en\": \"Imported page 1 of 12. Pages 2-12 were left out. To choose pages, run Import PDF with Pages, for example 1-3 or all.\",",
+   "replace": "    \"en\": \"Imported page 1 of 12. Pages 2-12 were left out. To choose pages, run Import Drawing File with Pages, for example 1-3 or all.\","
+  },
+  {
+   "id": "p3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"de\": \"Seite 1 von 12 importiert. Die Seiten 2-12 wurden ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel 1-3 oder all.\"",
+   "replace": "    \"de\": \"Seite 1 von 12 importiert. Die Seiten 2-12 wurden ausgelassen. Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten ausführen, zum Beispiel 1-3 oder all.\""
+  },
+  {
+   "id": "p3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"en\": \"Imported page 1 of 2. Page 2 was left out. To choose pages, run Import PDF with Pages, for example 1-2 or all.\",",
+   "replace": "    \"en\": \"Imported page 1 of 2. Page 2 was left out. To choose pages, run Import Drawing File with Pages, for example 1-2 or all.\","
+  },
+  {
+   "id": "p3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    \"de\": \"Seite 1 von 2 importiert. Seite 2 wurde ausgelassen. Zum Auswählen „PDF importieren“ mit Seiten ausführen, zum Beispiel 1-2 oder all.\"",
+   "replace": "    \"de\": \"Seite 1 von 2 importiert. Seite 2 wurde ausgelassen. Zum Auswählen „Zeichnungsdatei importieren“ mit Seiten ausführen, zum Beispiel 1-2 oder all.\""
+  },
+  {
+   "id": "i1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🖼️image/🦀️.rs",
+   "find": "data:raster.data.clone(),max_pixels",
+   "replace": "data:semio_framework_pixels::remove_image_metadata(&raster.data),max_pixels",
+   "note": "was picture-clean-paths G6"
+  },
+  {
+   "id": "x1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🖍️draw.json",
+   "find": "    \"https://semio.tech/s/draw/import-pdf\": \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧬️schema/🔣️.json\",\n",
+   "replace": ""
+  },
+  {
+   "id": "x2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🖍️draw.json",
+   "find": "    \"https://semio.tech/s/draw/open-pdf\": \"✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️open-pdf/🧬️schema/🔣️.json\",\n",
+   "replace": ""
+  },
+  {
+   "id": "w1",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🗨️dialogs/🦀️.rs",
+   "find": "//#endregion 🔖️Dialog\n",
+   "replace": "/// 🔢️ A `{key}` in a dialog's title or body stands for the seed value of that key.\npub fn dialog_text(text: &str, seed: Option<&DslValue>) -> String {\n    seed.and_then(DslValue::as_object).unwrap_or_default().iter().fold(text.to_string(), |text, (key, value)| {\n        let place = format!(\"{{{key}}}\");\n        if !text.contains(&place) {\n            return text;\n        }\n        value.as_str().map(str::to_string).or_else(|| value.as_f64().map(|number| number.to_string())).map_or(text.clone(), |shown| text.replace(&place, &shown))\n    })\n}\n\n//#endregion 🔖️Dialog\n"
+  },
+  {
+   "id": "w2",
+   "file": "🧰️framework/🔨️modules/🧩️action-argument-resolution/🟦️.ts",
+   "find": "// #endregion 🧮️ActionArgumentResolution",
+   "replace": "/** 🔢️ A `{key}` in a dialog's title or body stands for the seed value of that key; twin of the manifest's `dialog_text`. */\r\nexport function dialogTextV1(text: string, seed: Readonly<Record<string, unknown>> | undefined): string {\r\n  return Object.entries(seed ?? {}).reduce((out, [key, value]) => (typeof value === \"string\" || typeof value === \"number\" ? out.split(`{${key}}`).join(String(value)) : out), text);\r\n}\r\n\r\n// #endregion 🧮️ActionArgumentResolution"
+  },
+  {
+   "id": "w3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/🟦️.tsx",
+   "find": "import { type ActionArgDef } from \"@semio-tech/framework\";",
+   "replace": "import { type ActionArgDef, dialogTextV1 } from \"@semio-tech/framework\";"
+  },
+  {
+   "id": "w4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/🟦️.tsx",
+   "find": "return <UIDialog<Arg> key={owner.openingId} dialog={dialog} seedArgs",
+   "replace": "const shown = typeof dialog.body === \"string\" ? { ...dialog, body: dialogTextV1(dialog.body, owner.seedArgs) } : dialog;\n  return <UIDialog<Arg> key={owner.openingId} dialog={shown} seedArgs"
+  },
+  {
+   "id": "w5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs",
+   "find": "body: dialog.body.as_ref().map(resolve).unwrap_or_default(),",
+   "replace": "body: dialog.body.as_ref().map(|body| semio_framework::dialog_text(&resolve(body), seed.as_ref())).unwrap_or_default(),"
+  },
+  {
+   "id": "w9",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧪️dialog-choices/🦀️.rs",
+   "find": "fn fixture_dialog(fixture: &serde_json::Value) -> DialogDefinition {",
+   "replace": "#[test]\nfn a_dialog_text_is_filled_from_its_seed() {\n    let law: serde_json::Value = serde_json::from_str(include_str!(\"../🧫️fixtures/🔤️dialog-text/🔣️.json\")).expect(\"dialog-text fixture\");\n    for row in law[\"filled\"].as_array().unwrap() {\n        assert_eq!(dialog_text(row[\"text\"].as_str().unwrap(), Some(&DslValue::from(row[\"seed\"].clone()))), row[\"shown\"].as_str().unwrap());\n    }\n}\n\nfn fixture_dialog(fixture: &serde_json::Value) -> DialogDefinition {"
+  },
+  {
+   "id": "h1",
+   "file": "🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🦀️.rs",
+   "find": "#[path = \"🗨️dialogs/🦀️.rs\"]\nmod dialogs;\npub use dialogs::*;\n",
+   "replace": "#[path = \"🗨️dialogs/🦀️.rs\"]\nmod dialogs;\npub use dialogs::*;\n#[path = \"🫴️held-files/🦀️.rs\"]\nmod held_files;\npub use held_files::*;\n"
+  },
+  {
+   "id": "h2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "import { preselectedFilesV1 } from ",
+   "replace": "import { HELD_FILE_ARG, heldPickedFilesV1, holdPickedFileV1 } from \"../../../🛠️ShellHelpers/🫴️held-files/🟦️.ts\";\nimport { preselectedFilesV1 } from "
+  },
+  {
+   "id": "h3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));",
+   "replace": "const held = heldPickedFilesV1.take((args as Readonly<Record<string, unknown>> | undefined)?.[HELD_FILE_ARG], Date.now());\n  const selected = preselectedFilesV1(effect) ?? (held !== undefined ? [held] : maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));"
+  },
+  {
+   "id": "h4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+   "find": "const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || \"importSnapshot\", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);",
+   "replace": "const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || \"importSnapshot\", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), holdPickedFileV1(baseSession.app, `${baseSession.pluginId}#${baseSession.instanceId}`, importAction || \"importSnapshot\", args as Readonly<Record<string, unknown>> | undefined, selected ?? []));"
+  },
+  {
+   "id": "h5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts",
+   "find": "    openDocumentSessionsRef.current.delete(runtimeKey);\n",
+   "replace": "    openDocumentSessionsRef.current.delete(runtimeKey);\n    heldPickedFilesV1.close(`${entry.session.pluginId}#${entry.session.instanceId}`);\n"
+  },
+  {
+   "id": "h6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts",
+   "find": "import { quiesceSessionWorkV1 }",
+   "replace": "import { heldPickedFilesV1 } from \"../../../🛠️ShellHelpers/🫴️held-files/🟦️.ts\";\nimport { quiesceSessionWorkV1 }"
+  },
+  {
+   "id": "h7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/🟦️.tsx",
+   "find": "onCancel={() => settle(dialog.cancelAction)}",
+   "replace": "onCancel={() => { heldPickedFilesV1.release(owner.seedArgs?.[HELD_FILE_ARG]); settle(dialog.cancelAction); }}"
+  },
+  {
+   "id": "h8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/🟦️.tsx",
+   "find": "import { UIDialog, type UIDialogProps }",
+   "replace": "import { HELD_FILE_ARG, heldPickedFilesV1 } from \"../../../🛠️ShellHelpers/🫴️held-files/🟦️.ts\";\nimport { UIDialog, type UIDialogProps }"
+  },
+  {
+   "id": "h10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🔖️identity-and-types/🦀️.rs",
+   "find": "    pub dialog_stack: Vec<ChromeDialogRequest>,\n",
+   "replace": "    pub dialog_stack: Vec<ChromeDialogRequest>,\n    /// 🫴️ Name and content of the picked files kept for a follow-up request.\n    pub held_files: semio_framework::HeldFiles<(String, String)>,\n"
+  },
+  {
+   "id": "h11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs",
+   "find": "    pub fn close_topmost_dialog(&mut self) {",
+   "replace": "    /// ✖️ Dismisses the topmost dialog and forgets the file it asked about.\n    pub fn cancel_topmost_dialog(&mut self) {\n        if let Some(token) = self.dialog_stack.last().and_then(|request| request.seed.as_ref()).and_then(|seed| seed.get(semio_framework::HELD_FILE_ARG)).and_then(semio_framework_value::DslValue::as_u64) {\n            self.held_files.release(token as u32);\n        }\n        self.close_topmost_dialog();\n    }\n\n    pub fn close_topmost_dialog(&mut self) {"
+  },
+  {
+   "id": "h12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/💬️chrome-dialog-and-tooltips/🦀️.rs",
+   "find": "Some(ChromeDialogPress::Stop { stop: ChromeDialogStop::Cancel, .. } | ChromeDialogPress::Stop { enabled: true, .. }) => chrome.chrome_build.close_topmost_dialog(),",
+   "replace": "Some(ChromeDialogPress::Stop { stop: ChromeDialogStop::Cancel, .. }) => chrome.chrome_build.cancel_topmost_dialog(),\n            Some(ChromeDialogPress::Stop { enabled: true, .. }) => chrome.chrome_build.close_topmost_dialog(),"
+  },
+  {
+   "id": "h13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/💬️chrome-dialog-and-tooltips/🦀️.rs",
+   "find": "                chrome.chrome_build.close_topmost_dialog();\n                settle.deferred_actions.extend(cancel);\n",
+   "replace": "                chrome.chrome_build.cancel_topmost_dialog();\n                settle.deferred_actions.extend(cancel);\n"
+  },
+  {
+   "id": "h14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/💬️chrome-dialog-and-tooltips/🦀️.rs",
+   "find": "        };\n        if let Some(dispatch) = taken {\n            chrome.chrome_build.close_topmost_dialog();\n            settle.deferred_actions.extend(dispatch);\n        }\n",
+   "replace": "        };\n        if let Some(dispatch) = taken {\n            if dispatch.is_none() { chrome.chrome_build.cancel_topmost_dialog(); } else { chrome.chrome_build.close_topmost_dialog(); }\n            settle.deferred_actions.extend(dispatch);\n        }\n"
+  },
+  {
+   "id": "h15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/💬️chrome-dialog-and-tooltips/🦀️.rs",
+   "find": "        }\n        if let Some(dispatch) = taken {\n            chrome.chrome_build.close_topmost_dialog();\n            settle.deferred_actions.extend(dispatch);\n        }\n",
+   "replace": "        }\n        if let Some(dispatch) = taken {\n            if dispatch.is_none() { chrome.chrome_build.cancel_topmost_dialog(); } else { chrome.chrome_build.close_topmost_dialog(); }\n            settle.deferred_actions.extend(dispatch);\n        }\n"
+  },
+  {
+   "id": "h16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🪞️agent-shell-state/🦀️.rs",
+   "find": "ShellCommand::CloseDialog { dialog_id: None } => self.chrome.chrome_build.close_topmost_dialog(),",
+   "replace": "ShellCommand::CloseDialog { dialog_id: None } => self.chrome.chrome_build.cancel_topmost_dialog(),"
+  },
+  {
+   "id": "h17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs",
+   "find": "                    self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);\n",
+   "replace": "                    self.chrome.chrome_build.agent.replacement_guard.follow_action(controller_id, &import_action);\n                    let held = args.as_ref().and_then(|args| args.get(semio_framework::HELD_FILE_ARG)).and_then(semio_framework_value::DslValue::as_u64).and_then(|token| self.chrome.chrome_build.held_files.take(token as u32, chrome_now_ms() as u64));\n                    if let Some((name, contents)) = held {\n                        let picked = PickedImport { opened: vec![OpenedFile { name, contents }], refusal: None, controller_id: controller_id.to_string(), import_action, args, multiple };\n                        self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale());\n                        continue;\n                    }\n"
+  },
+  {
+   "id": "h18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+   "find": "        let file = opened.iter().map(|file| file.name.as_str()).collect::<Vec<_>>().join(\", \");\n",
+   "replace": "        let file = opened.iter().map(|file| file.name.as_str()).collect::<Vec<_>>().join(\", \");\n        let args = hold_picked_file(docs, chrome, &import_action, &opened, args);\n"
+  },
+  {
+   "id": "h19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+   "find": "impl OpeningState {\n    /// 📥️ Starts a picked-file import",
+   "replace": "/// 🎟️ The arguments of an import of a picked or dropped file: a single file of a command that takes it is held and named; arguments that already name one stay.\nfn hold_picked_file(docs: &DocumentState, chrome: &mut ChromeState, action: &str, opened: &[OpenedFile], args: Option<semio_framework::DslValue>) -> Option<semio_framework::DslValue> {\n    let declares = |session: &ActiveSession| session.app.commands.iter().chain(session.app.modes.iter().flat_map(|mode| mode.commands.iter())).any(|command| command.id == action && command.args.iter().any(|arg| arg.id == semio_framework::HELD_FILE_ARG));\n    let named = args.as_ref().is_some_and(|args| args.get(semio_framework::HELD_FILE_ARG).is_some());\n    let ([file], Some(session), false) = (opened, docs.session.as_ref().filter(|session| declares(session)), named) else { return args };\n    let token = chrome.chrome_build.held_files.hold(&format!(\"{}#{}\", session.plugin_id, session.instance_id), (file.name.clone(), file.contents.clone()), chrome_now_ms() as u64);\n    let mut entries = args.as_ref().and_then(semio_framework::DslValue::as_object).map(<[_]>::to_vec).unwrap_or_default();\n    entries.push((semio_framework::HELD_FILE_ARG.to_string(), semio_framework_value::ToValue::to_value(&token)));\n    Some(semio_framework::DslValue::object(entries))\n}\n\nimpl OpeningState {\n    /// 📥️ Starts a picked-file import"
+  }
+ ],
+ "deletes": [
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🦀️.rs",
+   "sha256": "9a7a0911f73d605bce70383c20153c9f008005fcf0b2ff0c1d323f37ad841270"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🟦️.ts",
+   "sha256": "68777584d3dc449aa702baa8922465eaf6609d33f8dcf5a6595660679bf8b6b0"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧬️schema/🔣️.json",
+   "sha256": "cae48f1a9ad886d1a2171734e3a397986b3c3f51337338dff41b6d01e458a09d"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🦀️.rs",
+   "sha256": "4bc4ede8eab13d40f4bf8c342e8b390f37eefb0673140a96efe8395548f1dcac"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️stream/🦀️.rs",
+   "sha256": "d61a8549317ac69c47c627167550ed6e24d57b40cf4bcc99f6e42de1cca5c60e"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️stream/🧫️fixtures/🔣️.json",
+   "sha256": "abd8402806b49e506619b0a4b7262080a660bce01530fa4d6e8473aaf87fb786"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️stream/🧪️tests/🔬️unit/🦀️.rs",
+   "sha256": "140564199d92489f745b9ab1bdc62b7c0ccf9aecd65ee18b14f50d22f777a673"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️open-pdf/🦀️.rs",
+   "sha256": "f0a2c9d352e863cb6a525650315c532cca2498a6dd4b29a66cbee856de168435"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️open-pdf/🟦️.ts",
+   "sha256": "682e5c6dade9e7a8ba2088cf30af6c16690936747cc9ecc7533e47de8d5fbeae"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️open-pdf/🧬️schema/🔣️.json",
+   "sha256": "34b9fc4e29bc1cbab6975aeba60e780ca89dfb2350291946adfa12e1e0f9536f"
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs",
+   "sha256": "f69e8420b189490865b0b431cbc957fad7d64591357111ce59ae0ff0b7ae22bc"
+  }
+ ],
+ "open": [
+  "Unclear (2026-12-24, picture readers): m1 gives importDocument the hidden `pages` and `heldFile` arguments, but the paged route (`document_stream`, paged-imports) was written without them; whether it must read the chosen PDF pages is for whoever re-authors the PDF page choice."
+ ]
+}

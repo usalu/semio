@@ -172,16 +172,23 @@ impl AppInteractionState {
         self.shell.chrome.screen_h = css_height.max(1.0);
     }
 
-    /// ⌨️ Offers one key to every board pane the pointer is inside, newest-first, and answers `true`
-    /// as soon as one consumes it. Scoped to the pointer like React's `hoverActiveRef` gate, so a
-    /// board in another pane never eats a chord meant for the focused window.
-    fn board2d_key(&mut self, action: &KeyAction, modifiers: &PointerModifiers) -> bool {
-        if !matches!(action, KeyAction::Escape | KeyAction::Tab) {
+    /// 🪟️ Escape and brush navigation go to the active editor after focused controls.
+    fn canvas_key(&mut self, action: &KeyAction, modifiers: &PointerModifiers) -> bool {
+        if !matches!(action, KeyAction::Escape | KeyAction::Tab) || modifiers.ctrl_or_meta() || modifiers.alt {
             return false;
         }
-        let surfaces: Vec<(String, String, String)> = self.shell.surfaces.board2d_states.keys().filter_map(|surface_id| self.shell.surfaces.board2d_states.get(surface_id).map(|surface| (surface_id.to_string(), surface.controller_id.clone(), surface.window_id.clone()))).collect();
-        for (surface_id, controller_id, window_id) in surfaces {
-            match semio_renderer_wgpu_engine_board::board2d::board2d_key_into(&surface_id, &controller_id, &window_id, action, modifiers, &mut self.input) {
+        let Some(window_id) = PointerCtx::of(&mut self.shell).canvas_key_window(&self.input) else {
+            return false;
+        };
+        if matches!(action, KeyAction::Escape) {
+            for state in self.shell.surfaces.world3d_states.values_mut().filter(|state| state.session.window_instance_id.as_deref() == Some(window_id.as_str())) {
+                if infinite_world::world::world3d_cancel_relocate_drag(&mut state.session, &mut state.camera, &mut state.gumball, &mut state.scene) {
+                    return true;
+                }
+            }
+        }
+        for (surface_id, surface) in self.shell.surfaces.board2d_states.iter().filter(|(_, surface)| surface.window_id == window_id) {
+            match semio_renderer_wgpu_engine_board::board2d::board2d_key_into(surface_id, &surface.controller_id, &window_id, action, modifiers, &mut self.input) {
                 Ok(true) => return true,
                 Ok(false) => {}
                 Err(fault) => {
@@ -256,7 +263,9 @@ impl AppInteractionState {
             return;
         }
         if let KeyAction::Space(pressed) = &action {
-            if *pressed && (self.shell.input.context_menu.is_some() || SessionCtx::of(&mut self.shell).retained_select_owns_keyboard()) {
+            if *pressed && (self.shell.input.context_menu.is_some() || self.shell.input.keyboard_focused_chrome_target(&self.input, &self.shell.chrome).is_some() || SessionCtx::of(&mut self.shell).retained_control_owns_space()) {
+                self.space_pressed = true;
+                semio_renderer_wgpu_scene_state::set_canvas_space_held(true);
                 if let Err(err) = PointerCtx::of(&mut self.shell).handle_keyboard_async(KeyAction::Space(true), &modifiers, &mut self.input).await {
                     log_debug(&format!("keyboard failed: {err}"));
                 }
@@ -282,10 +291,7 @@ impl AppInteractionState {
         if semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::apply_focused_text_editor_key(&action, &modifiers, &mut self.input) {
             return;
         }
-        if action == KeyAction::Escape && self.shell.surfaces.world3d_states.values_mut().fold(false, |cancelled, state| infinite_world::world::world3d_cancel_relocate_drag(&mut state.session, &mut state.camera, &mut state.gumball, &mut state.scene) || cancelled) {
-            return;
-        }
-        if self.board2d_key(&action, &modifiers) {
+        if self.canvas_key(&action, &modifiers) {
             return;
         }
         if let Err(err) = PointerCtx::of(&mut self.shell).handle_keyboard_async(action, &modifiers, &mut self.input).await {

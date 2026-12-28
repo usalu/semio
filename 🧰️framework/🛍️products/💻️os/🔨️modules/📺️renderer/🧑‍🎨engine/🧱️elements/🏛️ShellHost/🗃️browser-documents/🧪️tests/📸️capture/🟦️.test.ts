@@ -17,6 +17,7 @@ function stored() {
     archive: async (key) => archives.get(key),
     commit: async (head, archive) => void (heads.set(head.key, head), archives.set(head.key, archive)),
     remove: async (event) => void (heads.delete(event.key), archives.delete(event.key)),
+    removeIfUnchanged: async () => false,
     append: async () => {},
     events: async () => [],
   };

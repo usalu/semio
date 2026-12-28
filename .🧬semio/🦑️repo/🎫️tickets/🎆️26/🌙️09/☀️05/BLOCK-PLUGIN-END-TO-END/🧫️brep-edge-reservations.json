@@ -1,0 +1,12 @@
+{
+  "case": "asymmetric-tetrahedron-edge-reservations",
+  "vertexLabels": ["7", "9", "11", "13"],
+  "edgeLabels": ["21", "22", "23", "24", "25", "26"],
+  "edges": [[0, 2], [1, 2], [0, 1], [1, 3], [0, 3], [2, 3]],
+  "faceCycles": [[0, -2, -3], [2, 3, -5], [4, -6, -1], [1, 5, -4]],
+  "expected": {"vertices": 4, "edges": 6, "coedges": 12, "loops": 4},
+  "assembly": {"signedSixVolume": 24, "coplanarSixVolume": 0, "faces": 4, "firstRingEdgeLabels": ["21", "22", "23"]},
+  "rollbackOrder": ["coedge", "curve2", "loop", "face", "surface"],
+  "directGlb": {"vertexCount": 12, "indexCount": 12, "maxBytes": 8192, "unit": "metres", "frame": "right-handed-y-up"},
+  "refusals": ["missing-endpoint", "unclosed-cycle", "cancelled"]
+}

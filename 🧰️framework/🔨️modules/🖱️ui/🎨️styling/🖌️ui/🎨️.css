@@ -228,7 +228,7 @@
   --panel: var(--theme-dark-chrome-panel, var(--color-dark-7-9));
   --foreground: var(--theme-dark-chrome-foreground, var(--color-light));
   --muted: var(--theme-dark-chrome-muted, var(--color-dark-8-9));
-  --muted-foreground: var(--theme-dark-chrome-muted-foreground, var(--color-light-5-9));
+  --muted-foreground: var(--theme-dark-chrome-muted-foreground, var(--color-gray-600));
   --accent: var(--theme-dark-chrome-accent, var(--color-primary));
   --accent-foreground: var(--theme-dark-chrome-accent-foreground, var(--color-dark));
   --active-base: var(--theme-dark-chrome-active-base, var(--color-primary));
@@ -251,6 +251,10 @@
 
 /* Set base all components */
 @layer base {
+  :where([data-shared-border-anchor]) {
+    position: relative;
+  }
+
   :root {
     --spacing-compact: 0.2rem;
     --spacing-touch: 0.275rem;
@@ -413,6 +417,17 @@
 
     [data-slot="scroll-area-thumb"]:hover {
       background-color: var(--scrollbar-thumb-hover);
+    }
+
+    /* 🖱️ Chrome is dragged, not selected: a drag that starts on a panel or bar marks no label. Fields, code, articles and messages stay copyable. */
+    :is([data-slot="panel"], [data-slot="panel-tabs"], [data-slot="navbar"], [data-slot="footer"]) {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    :is([data-slot="panel"], [data-slot="panel-tabs"], [data-slot="navbar"], [data-slot="footer"]) :is(input, textarea, [contenteditable]:not([contenteditable="false"]), pre, code, article, [role="alert"], [role="alertdialog"], [role="status"], [role="log"], [data-selectable]) {
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     body.cursor-selectable {
@@ -1148,7 +1163,7 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(0 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 0 * var(--glass-alpha-step));
   --surface-blur: calc(0 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(0 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(0 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 
@@ -1156,7 +1171,7 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(1 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 1 * var(--glass-alpha-step));
   --surface-blur: calc(1 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(1 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(1 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 
@@ -1164,7 +1179,7 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(2 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 2 * var(--glass-alpha-step));
   --surface-blur: calc(2 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(2 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(2 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 
@@ -1172,7 +1187,7 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(3 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 3 * var(--glass-alpha-step));
   --surface-blur: calc(3 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(3 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(3 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 
@@ -1180,7 +1195,7 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(4 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 4 * var(--glass-alpha-step));
   --surface-blur: calc(4 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(4 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(4 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 
@@ -1188,14 +1203,14 @@
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(5 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 5 * var(--glass-alpha-step));
   --surface-blur: calc(5 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(5 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(5 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 ::picker(select) {
   --surface-bg: color-mix(in oklab, var(--base), var(--foreground) calc(5 * var(--level-shade-step)));
   --surface-alpha: calc(1 - 5 * var(--glass-alpha-step));
   --surface-blur: calc(5 * var(--glass-blur-step));
-  --border-element-color: color-mix(in oklab, var(--color-gray), var(--foreground) calc(5 * var(--element-shade-step)));
+  --border-element-color: color-mix(in oklab, var(--element-ink), var(--foreground) calc(5 * var(--element-shade-step)));
   --surface-hover: color-mix(in oklab, var(--surface-bg), var(--foreground) var(--hover-shade-step));
 }
 /* #endregion 🎚️LevelSurfaces */
@@ -6709,8 +6724,12 @@
   border-radius: 0;
   align-self: stretch;
   height: auto;
-  min-height: 0;
-  max-height: none;
+}
+@layer base {
+  [data-shared-border-cells] > [data-shared-border-frame] {
+    min-height: 0;
+    max-height: none;
+  }
 }
 [data-shared-border-cells][data-orientation="vertical"] > [data-shared-border-frame] {
   width: auto;
@@ -6735,9 +6754,11 @@
   align-self: stretch;
   min-width: 0;
 }
-[data-shared-border-cells] > [data-shared-border-cell]:where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable]:not([contenteditable="false"])) {
-  height: auto;
-  min-height: 0;
+@layer base {
+  [data-shared-border-cells] > [data-shared-border-cell]:where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable]:not([contenteditable="false"])) {
+    height: auto;
+    min-height: 0;
+  }
 }
 [data-shared-border-field] > :where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable]:not([contenteditable="false"])) {
   border-width: 0;
@@ -6769,7 +6790,8 @@
   flex-wrap: wrap;
 }
 [data-shared-border-wrap] > :is(.shared-border-cell, [data-shared-border-cell], [data-shared-border-cells] > [data-shared-border-frame]) {
-  flex: 1 0 auto;
+  flex-grow: 1;
+  max-width: 100%;
 }
 [data-shared-border-wrap] > [data-shared-border-frame] > [data-slot="button-group-item"] {
   flex-grow: 1;
@@ -6814,7 +6836,11 @@
 [data-shared-border-segment] { pointer-events: none; }
 [data-shared-border-segment][data-shared-border-state="normal"] { stroke: var(--border-normal-color); }
 [data-shared-border-segment][data-shared-border-state="active"] { stroke: var(--active-base); }
-[data-shared-border-segment][data-shared-border-state="focus"] { stroke: var(--focus-stroke); }
+[data-shared-border-segment][data-shared-border-state="focus"] { stroke: var(--focus-stroke); stroke-width: calc(var(--stroke-hairline) * 2); }
+:where(a[href], button, input, select, textarea, summary, [tabindex], [role="slider"]):focus-visible {
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: -2px;
+}
 [data-shared-border-segment][data-shared-border-state="focus"][data-focus-on-accent] { stroke: var(--border-emphasized-color); }
 [data-shared-border-segment][data-shared-border-state="invalid"] { stroke: var(--destructive-border); }
 [data-shared-border-segment][data-shared-border-state="hover"] { stroke: var(--border-emphasized-color); }
@@ -7457,23 +7483,73 @@
 }
 /* Panel content scrolls under the tab strip. Its first and last items clear the tabs at rest. */
 .window-frame-content-plane[data-slot="panel-content"] {
+  --panel-scroll-end: var(--window-frame-bottom-clearance, 0px);
   padding-block: 0;
 }
 
 [data-slot="panel-content"] > [data-slot="scroll-area"] > [data-slot="scroll-area-viewport"],
 [data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] > [data-slot="scroll-area-viewport"] {
-  padding-block: var(--window-frame-top-clearance, 0px) var(--window-frame-bottom-clearance, 0px);
+  padding-block: var(--window-frame-top-clearance, 0px) var(--panel-scroll-end);
 }
 /* The scroll port reaches under the tab strip, so scroll-into-view (keyboard focus, find, anchors) must stop short of it: a focused or revealed row never lands behind the strip. */
 [data-slot="panel-content"] > [data-slot="scroll-area"],
 [data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] {
-  scroll-padding-block-end: var(--window-frame-bottom-clearance, 0px);
+  scroll-padding-block-start: var(--window-frame-top-clearance, 0px);
+  scroll-padding-block-end: var(--panel-scroll-end);
+}
+/* A bottom panel hosted by the shell band ends where the band begins: only its one chip row lies in the band, so the rest of the band stays visible and takes its own clicks. */
+[data-slot="panel"][data-panel-chrome-hosted="true"]:has([data-slot="window-chrome-cap"][data-dock="bottom"]),
+[data-slot="panel"][data-panel-chrome-hosted="true"]:has([data-slot="window-chrome-cap"][data-dock="bottom"]) > [data-slot="window-chrome-stack"] {
+  pointer-events: none;
+}
+[data-slot="panel"][data-panel-chrome-hosted="true"] > [data-slot="window-chrome-stack"]:has(> [data-slot="window-chrome-cap"][data-dock="bottom"]) > :is([data-slot="panel-content"], [data-slot="window-chrome-body-surface"]) {
+  --panel-scroll-end: max(0px, var(--window-frame-bottom-clearance, 0px) - var(--footer-band-height));
+  margin-block-end: var(--footer-band-height);
+  pointer-events: auto;
+}
+[data-slot="panel"][data-panel-chrome-hosted="true"] > [data-slot="window-chrome-stack"]:has(> [data-slot="window-chrome-cap"][data-dock="bottom"]) > [data-window-frame-border] {
+  clip-path: inset(-1px -1px var(--footer-band-height) -1px);
 }
 /* 🏷️ A caption or legend stacked above a full-bleed scene starts below the window's own rows; the scene keeps the whole frame. */
 [data-slot="window-dead-line-scroll"][data-window-content-layout="edgeless"] > [data-ui-node-key] > :first-child:not(:last-child):not([data-surface-id]):not(:has([data-surface-id])) {
   margin-block-start: calc(var(--window-frame-top-clearance, 0px) + var(--window-content-dead-line, 0px));
 }
 /* #endregion 🌊️FrameContentFlow */
+
+/* #region ♿️NewcomerLegibility */
+/* The secondary text of a selected row takes the row's own ink, so it stays readable on the selection colour. */
+[data-selected="true"] [data-slot="tree-description"] {
+  color: inherit;
+}
+/* A toggle or checkbox is as wide as itself: it stays beside its label instead of taking a line of its own. */
+[data-slot="tree-item-control"]:has([data-detail-panel-control="fit"][data-slot="toggle-group"]) {
+  flex-basis: auto !important;
+  width: auto !important;
+}
+[data-slot="tree-item-control"]:has([data-detail-panel-control="fit"][data-slot="toggle-group"]) {
+  align-self: center;
+}
+:has(> [data-slot="tree-item-control"] [data-detail-panel-control="fit"][data-slot="toggle-group"]) > :first-child {
+  flex-basis: 0;
+}
+/* Small text controls stay at least 24 px to hit. */
+[data-semio-transient-notice] button,
+[data-slot="tree-header-actions"] > *,
+[data-slot="mode-dock-tab"] {
+  min-height: 1.5rem;
+  min-width: 1.5rem;
+}
+/* On a phone a header action with an icon shows the icon alone, so the section name beside it stays whole. */
+@media (max-width: 420px) {
+  [data-slot="tree-header-actions"] [data-slot="inline-label"]:has(~ *) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* #endregion ♿️NewcomerLegibility */
 
 /* 🧊 Chip rows are transparent overlays inside the frame: uncovered row space belongs to the content, only the chips take pointer input and paint glass. */
 :is([data-slot="window-chrome-cap"], [data-slot="window-chrome-footer"]) {
@@ -7839,6 +7915,11 @@
 :where([data-card-grid-cell]) > .contents > * {
   flex: 1 1 0;
   min-width: 0;
+}
+
+[data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) > [data-slot="dialog-header"] {
+  min-height: 2.75rem;
+  padding-inline-end: max(2.75rem, var(--spacing-medium, 0px));
 }
 
 [data-slot="introduction-info-box"],
@@ -8261,6 +8342,30 @@ table thead.border-b {
 
 [data-slot="progress-bar"]::-moz-progress-bar {
   background-color: var(--active-base);
+}
+
+/* 🔁️ Work of unknown amount: without its native appearance a progress bar draws nothing, so a band travels along it. */
+[data-slot="progress-bar"]:indeterminate::-webkit-progress-bar {
+  background: linear-gradient(90deg, transparent 0 35%, var(--active-base) 35% 65%, transparent 65%) 0 0 / 200% 100%;
+  animation: progress-bar-working 1.2s linear infinite;
+}
+
+[data-slot="progress-bar"]:indeterminate::-moz-progress-bar {
+  background: linear-gradient(90deg, transparent 0 35%, var(--active-base) 35% 65%, transparent 65%) 0 0 / 200% 100%;
+  animation: progress-bar-working 1.2s linear infinite;
+}
+
+@keyframes progress-bar-working {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="progress-bar"]:indeterminate::-webkit-progress-bar,
+  [data-slot="progress-bar"]:indeterminate::-moz-progress-bar {
+    animation: none;
+    background-size: 100% 100%;
+  }
 }
 
 [data-slot="divider"][aria-orientation="horizontal"] {

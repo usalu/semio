@@ -97,3 +97,26 @@ fn selection_after_a_pick_matches_the_shared_fixture() {
         assert_eq!(pending.is_some(), flag(row, "waits", false));
     }
 }
+
+/// 📐️ LAW: every point of a document pixel the compositor draws hits the layer drawn there, at odd and even extents.
+#[test]
+fn every_point_of_a_drawn_pixel_hits_the_layer_drawn_there() {
+    for (width, height) in [(9_u32, 7_u32), (8, 8), (9, 8), (5, 5)] {
+        for [x, y] in [[0.0, 0.0], [2.5, -1.5], [-3.0, 4.0]] {
+            let pixels = vec![255_u8; (width * height * 4) as usize];
+            let layer = RasterStackLayer { id: "odd".into(), visible: true, clipping: false, opacity: 1.0, blend_mode: CompositeBlend::Normal, transform: RasterStackTransform { x, y, a: 1.0, b: 0.0, c: 0.0, d: 1.0 }, mask: None, content: RasterStackContent::Pixel { width: Some(width), height: Some(height), image_key: Some("odd".into()) } };
+            let layers = [layer];
+            let (left, top) = (x - f64::from(width) / 2.0, y - f64::from(height) / 2.0);
+            for row in -12_i32..12 {
+                for column in -12_i32..12 {
+                    let centre = [f64::from(column) + 0.5, f64::from(row) + 0.5];
+                    let drawn = (centre[0] - left + 1e-7).floor() >= 0.0 && (centre[0] - left + 1e-7).floor() < f64::from(width) && (centre[1] - top + 1e-7).floor() >= 0.0 && (centre[1] - top + 1e-7).floor() < f64::from(height);
+                    for inside in [0.01, 0.5, 0.99] {
+                        let hit = super::pick_layer(&layers, [f64::from(column) + inside, f64::from(row) + inside], &|_| Some(super::PickImage { width, height, pixels: &pixels }), &|_| false);
+                        assert_eq!(hit.is_some(), drawn, "{width}x{height} at {x},{y}: pixel {column},{row} + {inside}");
+                    }
+                }
+            }
+        }
+    }
+}

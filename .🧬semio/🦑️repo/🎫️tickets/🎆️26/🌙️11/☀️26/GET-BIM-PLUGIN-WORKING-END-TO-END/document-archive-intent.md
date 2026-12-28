@@ -1,0 +1,5 @@
+# Document archive intent compilation
+
+Cargo receipt `20261226T235015764Z-45811-hds93r` reported five accesses to removed `merge` fields. The owner now represents Restore, Merge and Copy with `ArchiveLoadIntent`; two maintenance accesses had already been updated in the shared tree. The remaining admission, time-travel, plugin status and diagnostics callers now use the enum or the existing `is_merge` method. Completed admission compares the exact Restore or Merge intent, so Copy cannot masquerade as Restore. The owner also exports `ArchiveLoadIntent` and `ArchiveCopyRoot`, both already consumed by the concurrently updated maintenance code.
+
+The six language-neutral intent cases match an independent SQLite model and live source checks (receipt `20261227T012703830Z-60915-rkrn0m`); an owner-level Rust test reads the same fixture. A tiny standalone Rust check was queued but cancelled because its managed admission required 3,584 MB with 77 MB spare (receipt `20261227T012729381Z-62430-pogf0i`). The complete native workspace compile was not run here; the managed Families run is the remaining integration check.

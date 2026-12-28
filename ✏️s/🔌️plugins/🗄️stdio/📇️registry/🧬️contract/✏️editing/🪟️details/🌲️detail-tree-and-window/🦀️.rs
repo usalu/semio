@@ -273,6 +273,12 @@ fn charge_fixed_nodes(windows: &TreeWindows<'_>, row_id: &str, node: &BuiltNode)
 }
 
 pub(super) fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
+    provider: &P, path: &[SnapshotDetailPathSegment], title: &str, key: Option<&str>, array_index: Option<(usize, usize)>, labels: Labels, controller_id: &str, windows: &TreeWindows<'_>, publication_revision: Option<ui_contract::UiPublicationRevision>,
+) -> UiAssemblyResult<BuiltNode> {
+    detail_node_with_policy(provider,path,title,key,array_index,labels,controller_id,windows,publication_revision,false)
+}
+
+fn detail_node_with_policy<P: SnapshotDetailsProvider + ?Sized>(
     provider: &P,
     path: &[SnapshotDetailPathSegment],
     title: &str,
@@ -282,8 +288,9 @@ pub(super) fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     controller_id: &str,
     windows: &TreeWindows<'_>,
     publication_revision: Option<ui_contract::UiPublicationRevision>,
+    read_only: bool,
 ) -> UiAssemblyResult<BuiltNode> {
-    if path_is_bindable(&pointer(path)) {
+    if !read_only && path_is_bindable(&pointer(path)) {
         match xml_tree::xml_node_kind(provider, path) {
             Some(xml_tree::XmlNodeKind::Element) => return xml_tree::element_node(provider, path, labels, controller_id, windows, publication_revision),
             Some(xml_tree::XmlNodeKind::Leaf) => return xml_tree::leaf_row(provider, path, labels, controller_id, windows, publication_revision),
@@ -298,7 +305,8 @@ pub(super) fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     let keyed_rename = provider.keyed_rename(path).filter(|(path, _)| path_is_bindable(path));
     let mut capabilities = provider.item_capabilities(path);
     capabilities.rename |= keyed_rename.is_some();
-    let (template, enum_values, allows_untyped_creation) = if capabilities.edit {
+    if read_only { capabilities = SnapshotDetailItemCapabilities { edit: false, rename: false, remove: false, reorder: false }; }
+    let (template, enum_values, allows_untyped_creation) = if capabilities.edit && !read_only {
         (provider.creation_template(path, false), provider.enum_values(path), provider.allows_untyped_creation(path))
     } else {
         (None, Vec::new(), false)
@@ -319,18 +327,24 @@ pub(super) fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     }
     if is_collection {
         let mut reserve = controls_items;
-        if capabilities.edit && path_is_bindable(&path_pointer) {
+        if !read_only && capabilities.edit && path_is_bindable(&path_pointer) {
             let collection = windows.within(&id, || collection_controls(provider, path, &value, &id, labels, controller_id, windows, publication_revision))?;
             reserve += TreeWindows::chrome_items(&collection)?;
             builder = builder.try_child(collection).map_err(|_| error("ui.snapshot-details.collection-controls"))?;
         }
         let count = provider.child_count(path);
-        return windows.with_row_reserve(reserve, || tree_window_indexed_item(windows, builder, &id, provider.default_open(path), count, |index| detail_child(provider, path, &value, index, count, labels, controller_id, windows, publication_revision)));
+        return windows.with_row_reserve(reserve, || tree_window_indexed_item(windows, builder, &id, provider.default_open(path), count, |index| detail_child_with_policy(provider, path, &value, index, count, labels, controller_id, windows, publication_revision, read_only)));
     }
     builder.try_build().map_err(|_| error("ui.snapshot-details.item"))
 }
 
 fn detail_child<P: SnapshotDetailsProvider + ?Sized>(
+    provider: &P, path: &[SnapshotDetailPathSegment], value: &SnapshotDetailValue, index: usize, count: usize, labels: Labels, controller_id: &str, windows: &TreeWindows<'_>, publication_revision: Option<ui_contract::UiPublicationRevision>,
+) -> UiAssemblyResult<BuiltNode> {
+    detail_child_with_policy(provider,path,value,index,count,labels,controller_id,windows,publication_revision,false)
+}
+
+fn detail_child_with_policy<P: SnapshotDetailsProvider + ?Sized>(
     provider: &P,
     path: &[SnapshotDetailPathSegment],
     value: &SnapshotDetailValue,
@@ -340,6 +354,7 @@ fn detail_child<P: SnapshotDetailsProvider + ?Sized>(
     controller_id: &str,
     windows: &TreeWindows<'_>,
     publication_revision: Option<ui_contract::UiPublicationRevision>,
+    read_only: bool,
 ) -> UiAssemblyResult<BuiltNode> {
     let (segment, title, key, array_index) = if matches!(value, SnapshotDetailValue::Object) {
         let key = provider.object_key(path, index).ok_or_else(|| error("ui.snapshot-details.object-key"))?;
@@ -349,7 +364,7 @@ fn detail_child<P: SnapshotDetailsProvider + ?Sized>(
     };
     let mut child_path = path.to_vec();
     child_path.push(segment);
-    detail_node(provider, &child_path, &title, key.as_deref(), array_index, labels, controller_id, windows, publication_revision)
+    detail_node_with_policy(provider, &child_path, &title, key.as_deref(), array_index, labels, controller_id, windows, publication_revision, read_only)
 }
 
 pub fn snapshot_details_window_definition() -> WindowKindDefinition {
@@ -425,6 +440,23 @@ pub fn render_snapshot_details_provider_revisioned<P: SnapshotDetailsProvider + 
     windows: &TreeWindows<'_>,
 ) -> UiAssemblyResult<BuiltNode> {
     render_snapshot_details_provider_at_revision(provider, locale, controller_id, windows, Some(publication_revision))
+}
+
+/// 🎯️ Renders one absolute provider path read-only under the supplied publication revision.
+pub fn render_snapshot_details_subtree_provider_revisioned<P: SnapshotDetailsProvider + ?Sized>(
+    provider: &P,
+    path: &[SnapshotDetailPathSegment],
+    publication_revision: ui_contract::UiPublicationRevision,
+    locale: Locale,
+    controller_id: &str,
+    windows: &TreeWindows<'_>,
+) -> UiAssemblyResult<BuiltNode> {
+    let labels = labels(locale);
+    let title = match locale { Locale::En => "Selected entity", Locale::De => "Ausgewählte Entität" };
+    let key = match path.last() { Some(SnapshotDetailPathSegment::Key(key)) => Some(key.as_str()), _ => None };
+    let index = match path.split_last() { Some((SnapshotDetailPathSegment::Index(index), parent)) => Some((*index, provider.child_count(parent))), _ => None };
+    let section = semio_plugin::tree_window_section(windows, "snapshot-selected-details-fields", label(title)?, true, &[()], |_| detail_node_with_policy(provider, path, title, key, index, labels, controller_id, windows, Some(publication_revision), true))?;
+    ui_contract::tree().try_id("snapshot-selected-details").map_err(|_| error("ui.snapshot-details.selected-id"))?.try_child(section).map_err(|_| error("ui.snapshot-details.selected-fields"))?.try_build().map_err(|_| error("ui.snapshot-details.selected"))
 }
 
 pub fn render_snapshot_details<S: ArtifactDsl + ToValue>(doc: &semio_plugin::ArtifactView<'_, S>, locale: Locale, controller_id: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {

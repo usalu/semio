@@ -1,5 +1,5 @@
 /** 🧾️ TiledMapHost attribution: the legally required credits of the tile sources a render mode draws. */
-import { Surface, useLabel } from "@semio-tech/ui-react";
+import { SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import type { MapRenderMode } from "../📐️map-parsing/🟦️.ts";
 import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
 
@@ -15,6 +15,9 @@ const VECTOR_CREDITS: readonly MapCredit[] = [
   { href: OSM_COPYRIGHT_URL, labelKey: "ui.map.attributionData" },
 ];
 
+/** 🔎️ The online place search source, asked only when the person chooses it. @see https://photon.komoot.io */
+export const MAP_GEOCODER_SOURCE = { name: "Photon (komoot.io)", endpoint: "https://photon.komoot.io/api/" } as const;
+
 /** 🗂️ The credits of the sources drawn in `renderMode`: OpenStreetMap raster, OpenFreeMap vector, or both. */
 export function mapCredits(renderMode: MapRenderMode): readonly MapCredit[] {
   if (renderMode === "image") return RASTER_CREDITS;
@@ -24,18 +27,18 @@ export function mapCredits(renderMode: MapRenderMode): readonly MapCredit[] {
 function CreditLink({ credit }: { credit: MapCredit }) {
   const translated = useLabel("labelKey" in credit ? credit.labelKey : undefined);
   return (
-    <a href={credit.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+    <a data-shared-border-cell="" href={credit.href} target="_blank" rel="noopener noreferrer" className="max-w-full px-single py-1 text-right underline underline-offset-2 [overflow-wrap:anywhere]">
       {"name" in credit ? credit.name : translated}
     </a>
   );
 }
 
-/** 🧾️ The always visible credit chip in the map's lower right corner. */
+/** 🧾️ The always visible credit chip in the map's lower right corner, below the readout. */
 export function MapAttribution({ renderMode }: { renderMode: MapRenderMode }) {
   const label = useLabel("ui.map.attribution");
   return (
-    <Surface overlay level="menu" fill="glass" data-glass-chip="" role="group" aria-label={label} className={`absolute right-1 bottom-[calc(var(--window-chrome-bottom-end,0px)+0.25rem)] z-10 flex max-w-[calc(100%-0.5rem)] flex-wrap justify-end gap-x-2 px-1.5 py-0.5 text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <SharedBorderRow overlay="menu" wrap role="group" data-map-credits="" aria-label={label} className={`pointer-events-auto min-h-0 max-h-[35%] max-w-full overflow-y-auto overscroll-contain text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground ${MAP_CHIP_CONTRAST_CLASS}`}>
       {mapCredits(renderMode).map((credit) => <CreditLink key={"name" in credit ? credit.name : credit.labelKey} credit={credit} />)}
-    </Surface>
+    </SharedBorderRow>
   );
 }

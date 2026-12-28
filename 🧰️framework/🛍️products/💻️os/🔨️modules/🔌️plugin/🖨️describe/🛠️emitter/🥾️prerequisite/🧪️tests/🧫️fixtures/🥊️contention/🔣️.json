@@ -1,0 +1,4 @@
+[
+  { "id": "peer-publishes-while-waiting", "peerPublishes": true, "builds": 1, "result": "fresh" },
+  { "id": "peer-does-not-publish", "peerPublishes": false, "builds": 2, "result": "built" }
+]

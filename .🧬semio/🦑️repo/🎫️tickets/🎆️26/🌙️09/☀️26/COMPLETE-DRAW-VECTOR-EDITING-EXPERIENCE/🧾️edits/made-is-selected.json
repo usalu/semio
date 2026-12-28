@@ -1,0 +1,28 @@
+{
+ "plan": "made-is-selected",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Mask commands select the group they act on; table law over make/take-apart commands.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "made-is-selected-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🦀️.rs",
+   "find": "    let grouped=match (payload.operation.as_str(),mutations.first()) {(\"group\"|\"makeClippingMask\",Some(DrawingMutation::CreateLayer(create)))=>Some(semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()),_=>None};\n",
+   "replace": "    let made=match (payload.operation.as_str(),mutations.first()) {(\"group\"|\"makeClippingMask\",Some(DrawingMutation::CreateLayer(create)))=>Some(vec![semio_s_artifact_draw_drawing_model::layer_base(&create.layer).id.to_string_owner()]),(\"makeClippingMask\"|\"releaseClippingMask\",_)=>Some(ids.clone()),_=>None};\n"
+  },
+  {
+   "id": "made-is-selected-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🦀️.rs",
+   "find": "    if let Some(group)=grouped {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&[group],\"replace\"));}",
+   "replace": "    if let Some(made)=made {emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::interaction_select_effect(&made,\"replace\"));}"
+  },
+  {
+   "id": "made-is-selected-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️selection-laws/🦀️.rs",
+   "find": "async fn selecting_app(layers: Vec<DrawingLayerNode>)",
+   "replace": "/// 🎯️ Law: a command that makes a group, mask, boolean or outline selects what it made, and its opposite selects the parts.\n#[semio_framework_async_macros::async_test]\nasync fn a_command_that_makes_or_takes_apart_selects_the_result() {\n    let edit = |operation: &str, ids: &[&str]| DrawingCommand::EditSelection(edit_selection::EditSelection { operation: operation.into(), ids: ids.iter().map(|id| (*id).into()).collect(), value: String::new() });\n    let layer_ids = |app: &DrawingAppFixture| app.snapshot().unwrap().layers.iter().map(|layer| semio_s_artifact_draw_drawing_model::layer_base(layer).id.to_string_owner()).collect::<Vec<_>>();\n    let union = DrawingCommand::CombineBoolean(semio_s_artifact_draw_drawing_editor_commands::combine_boolean::CombineBoolean { operation: \"union\".into(), ids: Vec::new() });\n    let flatten = DrawingCommand::FlattenBoolean(semio_s_artifact_draw_drawing_editor_commands::flatten_boolean::FlattenBoolean { ids: Vec::new() });\n    let (mut app, meta) = selecting_app(vec![block(\"left\", 0.0), block(\"right\", 200.0)]).await;\n    for (step, command, parts) in [\n        (\"make a mask of two shapes\", edit(\"makeClippingMask\", &[\"left\", \"right\"]), false),\n        (\"release it\", edit(\"releaseClippingMask\", &[]), false),\n        (\"make a mask of the group\", edit(\"makeClippingMask\", &[]), false),\n        (\"release it again\", edit(\"releaseClippingMask\", &[]), false),\n        (\"ungroup\", edit(\"ungroup\", &[]), true),\n        (\"group\", edit(\"group\", &[]), false),\n        (\"ungroup again\", edit(\"ungroup\", &[]), true),\n        (\"union\", union, false),\n        (\"flatten the boolean\", flatten, false),\n        (\"release the compound path\", edit(\"releaseCompound\", &[]), true),\n        (\"combine the paths\", edit(\"combinePaths\", &[]), false),\n    ] {\n        settled(&mut app, command, &meta).await;\n        let (mut selected, mut layers) = (selected_strokes(&app).await, layer_ids(&app));\n        selected.sort();\n        layers.sort();\n        assert_eq!(selected, layers, \"{step}: everything on the board is what was made\");\n        assert_eq!(layers.len(), if parts { 2 } else { 1 }, \"{step}\");\n    }\n\n    let (mut app, meta) = selecting_app(vec![group_of(\"g\", vec![block(\"inner\", 0.0)]), block(\"other\", 200.0)]).await;\n    for operation in [\"makeClippingMask\", \"releaseClippingMask\"] {\n        settled(&mut app, edit(operation, &[\"g\"]), &meta).await;\n        assert_eq!(selected_strokes(&app).await, [\"g\"], \"{operation} from the menu of a layer that was not selected\");\n    }\n\n    for filled in [false, true] {\n        let mut stroked = block(\"stroked\", 0.0);\n        let attributes = &mut semio_s_artifact_draw_drawing_model::layer_base_mut(&mut stroked).attributes;\n        attributes.stroke = Some(semio_s_artifact_draw_drawing_model::StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 2.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter, dash: None, paint: None, miter_limit: None, dash_offset: None, align: None, start_arrow: None, end_arrow: None });\n        if !filled {\n            attributes.fill = None;\n        }\n        let (mut app, meta) = selecting_app(vec![stroked]).await;\n        let outline = DrawingCommand::OutlineStroke(semio_s_artifact_draw_drawing_editor_commands::outline_stroke::OutlineStroke { ids: vec![\"stroked\".into()] });\n        settled(&mut app, outline, &meta).await;\n        let made = layer_ids(&app).pop().expect(\"the outline\");\n        assert_eq!(selected_strokes(&app).await, [made], \"filled={filled}: the outline is selected\");\n    }\n}\n\nasync fn selecting_app(layers: Vec<DrawingLayerNode>)"
+  }
+ ]
+}

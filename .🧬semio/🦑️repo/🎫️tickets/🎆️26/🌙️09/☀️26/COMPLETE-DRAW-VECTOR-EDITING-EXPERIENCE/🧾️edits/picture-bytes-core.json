@@ -1,0 +1,120 @@
+{
+ "plan": "🖼️picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "orientation",
+  "picture-metadata",
+  "publication-path",
+  "photo-reduce"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "C1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "    \"DrawingImageAsset\": {\n      \"title\": \"DrawingImageAsset\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\n        \"width\",\n        \"height\",\n        \"samples\"\n      ],\n      \"properties\": {\n        \"width\": {\n          \"type\": \"integer\",\n          \"minimum\": 0,\n          \"maximum\": 4294967295\n        },\n        \"height\": {\n          \"type\": \"integer\",\n          \"minimum\": 0,\n          \"maximum\": 4294967295\n        },\n        \"samples\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"array\",\n            \"minItems\": 4,\n            \"maxItems\": 4,\n            \"items\": {\n              \"type\": \"integer\",\n              \"minimum\": 0,\n              \"maximum\": 255\n            }\n          }\n        }\n      },\n      \"description\": \"Ordered logical RGBA samples; admitted sample count equals width multiplied by height.\"\n    }",
+   "replace": "    \"DrawingImageAsset\": {\n      \"title\": \"DrawingImageAsset\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\n        \"width\",\n        \"height\",\n        \"mediaType\",\n        \"source\"\n      ],\n      \"properties\": {\n        \"width\": {\n          \"type\": \"integer\",\n          \"minimum\": 1,\n          \"maximum\": 16384\n        },\n        \"height\": {\n          \"type\": \"integer\",\n          \"minimum\": 1,\n          \"maximum\": 16384\n        },\n        \"source\": {\n          \"oneOf\": [\n            {\n              \"type\": \"object\",\n              \"additionalProperties\": false,\n              \"required\": [\"kind\", \"hash\", \"data\"],\n              \"properties\": {\n                \"kind\": { \"const\": \"inline\" },\n                \"hash\": { \"type\": \"string\", \"pattern\": \"^[0-9a-f]{64}$\" },\n                \"data\": { \"type\": \"string\", \"contentEncoding\": \"base64\", \"maxLength\": 34952536 }\n              }\n            }\n          ]\n        },\n        \"mediaType\": {\n          \"enum\": [\n            \"image/png\",\n            \"image/jpeg\"\n          ]\n        }\n      },\n      \"description\": \"An imported picture: its original file, with the upright extent in pixels.\"\n    }"
+  },
+  {
+   "id": "C2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "export interface DrawingImageAsset {width:number;height:number;samples:[number,number,number,number][]}",
+   "replace": "export type DrawingImageSource={kind:\"inline\";hash:string;data:string};\nexport interface DrawingImageAsset {width:number;height:number;mediaType:\"image/png\"|\"image/jpeg\";source:DrawingImageSource}"
+  },
+  {
+   "id": "C3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "/** 🖼️ Admits exact dimensions and ordered logical RGBA samples. */\nexport function parseDrawingImageAsset(value: unknown, at = \"$\" ): DrawingImageAsset {\n const row=drawingDrawingArtifactGuardObject(value,at);\n if(Object.keys(row).length!==3 || Object.keys(row).some(key=>![\"width\",\"height\",\"samples\"].includes(key)))drawingDrawingArtifactGuardReject(at,\"image asset has unexpected fields\");\n const width=drawingDrawingArtifactGuardInteger(row.width,at+\".width\",{minimum:0,maximum:4294967295}),height=drawingDrawingArtifactGuardInteger(row.height,at+\".height\",{minimum:0,maximum:4294967295});\n const source=drawingDrawingArtifactGuardArray(row.samples,at+\".samples\");\n if(BigInt(source.length)!==BigInt(width)*BigInt(height))drawingDrawingArtifactGuardReject(at,\"image sample count differs from dimensions\");\n const samples=source.map((sample,index):[number,number,number,number]=>{\n  const path=at+\".samples[\"+index+\"]\",parts=drawingDrawingArtifactGuardArray(sample,path,{minItems:4,maxItems:4});\n  return parts.map((part,component)=>drawingDrawingArtifactGuardInteger(part,path+\"[\"+component+\"]\",{minimum:0,maximum:255})) as [number,number,number,number];\n });\n return {width,height,samples};\n}",
+   "replace": "/** 🖼️ Admits an original picture file with its upright extent; a picture that still carries its pixels is refused in English and German. */\nexport function parseDrawingImageAsset(value: unknown, at = \"$\" ): DrawingImageAsset {\n const row=drawingDrawingArtifactGuardObject(value,at);\n if(Object.hasOwn(row,\"samples\"))drawingDrawingArtifactGuardReject(at,\"This drawing stores pictures in an old form and cannot be opened. Import the pictures into a new drawing again. / Diese Zeichnung speichert Bilder in einer alten Form und kann nicht geöffnet werden. Importiere die Bilder erneut in eine neue Zeichnung.\");\n if(Object.keys(row).length!==4 || Object.keys(row).some(key=>![\"width\",\"height\",\"mediaType\",\"source\"].includes(key)))drawingDrawingArtifactGuardReject(at,\"image asset has unexpected fields\");\n const width=drawingDrawingArtifactGuardInteger(row.width,at+\".width\",{minimum:1,maximum:16384}),height=drawingDrawingArtifactGuardInteger(row.height,at+\".height\",{minimum:1,maximum:16384}),mediaType=row.mediaType;\n const source=drawingDrawingArtifactGuardObject(row.source,at+\".source\");\n if(source.kind!==\"inline\"||Object.keys(source).length!==3)drawingDrawingArtifactGuardReject(at+\".source\",\"expected an inline picture file\");\n const hash=drawingDrawingArtifactGuardString(source.hash,at+\".source.hash\"),data=drawingDrawingArtifactGuardString(source.data,at+\".source.data\");\n if(!/^[0-9a-f]{64}$/.test(hash))drawingDrawingArtifactGuardReject(at+\".source.hash\",\"expected 64 lower-case hex digits\");\n if(data.length===0||data.length>34952536||data.length%4!==0||!/^[A-Za-z0-9+\\/]*={0,2}$/.test(data))drawingDrawingArtifactGuardReject(at+\".source.data\",\"expected the base64 of a picture file of at most 25 MiB\");\n if(mediaType!==\"image/png\"&&mediaType!==\"image/jpeg\")return drawingDrawingArtifactGuardReject(at+\".mediaType\",\"expected image/png or image/jpeg\");\n return {width,height,mediaType,source:{kind:\"inline\",hash,data}};\n}"
+  },
+  {
+   "id": "C4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "message DrawingImageSample { uint32 red = 1; uint32 green = 2; uint32 blue = 3; uint32 alpha = 4; }\nmessage DrawingImageAsset {\n  uint32 width = 1;\n  uint32 height = 2;\n  repeated DrawingImageSample samples = 3;\n}\n",
+   "replace": "message DrawingImageInline {\n  string hash = 1;\n  bytes data = 2;\n}\nmessage DrawingImageSource {\n  oneof source {\n    DrawingImageInline inline = 1;\n  }\n}\nmessage DrawingImageAsset {\n  uint32 width = 1;\n  uint32 height = 2;\n  string media_type = 3;\n  DrawingImageSource source = 4;\n}\n"
+  },
+  {
+   "id": "C5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "  height: UInt32!\n  samples: [[Int!]!]!\n}",
+   "replace": "  height: UInt32!\n  mediaType: String!\n  source: DrawingImageSource!\n}\ntype DrawingImageSource {\n  kind: String!\n  hash: String!\n  data: String!\n}"
+  },
+  {
+   "id": "C6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub samples: semio_framework_value_persistent::list::PagedList<[u8; 4], {usize::MAX}>,\n}",
+   "replace": "    pub media_type: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,\n    pub source: DrawingImageSource,\n}\n\n/// 🫙️ Where the original file of a picture is; a reference by hash joins as a further variant.\n#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]\n#[canonical_json(owner=semio_framework_pack_json)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(tag = \"kind\", rename_all = \"camelCase\")]\n#[cfg_attr(any(test, feature = \"testkit\"), serde(tag = \"kind\", rename_all = \"camelCase\"))]\npub enum DrawingImageSource {\n    /// 📄️ The file itself, private metadata removed: raw in the binary codec, base64 in JSON.\n    Inline {\n        hash: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,\n        #[dsl(base64)]\n        #[value(with = \"semio_framework_value::bytes::text\")]\n        #[cfg_attr(any(test, feature = \"testkit\"), serde(with = \"crate::picture_pixels::base64_text\"))]\n        data: Vec<u8>,\n    },\n}\n\nimpl DrawingImageAsset {\n    /// 📄️ The original picture file.\n    pub fn bytes(&self) -> &[u8] {\n        let DrawingImageSource::Inline { data, .. } = &self.source;\n        data\n    }\n\n    /// 🧾️ The stored hash of the file.\n    pub fn hash(&self) -> &semio_framework_value::paged::PagedUtf8<{usize::MAX}> {\n        let DrawingImageSource::Inline { hash, .. } = &self.source;\n        hash\n    }\n}"
+  },
+  {
+   "id": "C7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "/// 🖼️ Project intrinsic ordered RGBA samples into the first-party raster vocabulary.\npub fn drawing_image_samples(asset: &DrawingImageAsset) -> Option<semio_framework_pixels::RasterImage> {\n    let count=(asset.width as usize).checked_mul(asset.height as usize)?;\n    if count==0||count>16_777_216||asset.samples.len()!=count{return None;}\n    let pixels=asset.samples.iter().flat_map(|sample|sample.iter().copied()).collect();\n    Some(semio_framework_pixels::RasterImage{width:asset.width,height:asset.height,pixels})\n}\n\n",
+   "replace": ""
+  },
+  {
+   "id": "C8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🧬️schema/🔣️.json",
+   "find": "\"required\":[\"width\",\"height\",\"samples\"],\"properties\":{\"width\":{\"type\":\"integer\",\"minimum\":1},\"height\":{\"type\":\"integer\",\"minimum\":1},\"samples\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"minItems\":4,\"maxItems\":4,\"items\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255}},\"x-semio-ui\":{\"label\":{\"en\":\"Pixel samples\",\"de\":\"Pixelwerte\"}}}}}",
+   "replace": "\"required\":[\"width\",\"height\",\"mediaType\",\"source\"],\"properties\":{\"width\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384},\"height\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16384},\"source\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"kind\",\"hash\",\"data\"],\"properties\":{\"kind\":{\"const\":\"inline\"},\"hash\":{\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"data\":{\"type\":\"string\",\"contentEncoding\":\"base64\",\"maxLength\":34952536,\"x-semio-ui\":{\"label\":{\"en\":\"Picture file\",\"de\":\"Bilddatei\"}}}}},\"mediaType\":{\"enum\":[\"image/png\",\"image/jpeg\"],\"x-semio-ui\":{\"label\":{\"en\":\"File type\",\"de\":\"Dateityp\"}}}}}"
+  },
+  {
+   "id": "C9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🟦️.ts",
+   "find": "asset.width*asset.height!==asset.samples.length||asset.samples.some(sample=>sample.length!==4||sample.some(value=>!Number.isInteger(value)||value<0||value>255))",
+   "replace": "asset.width>16384||asset.height>16384||asset.width*asset.height>50331648||!/^[0-9a-f]{64}$/.test(asset.source.hash)||asset.source.data.length===0||asset.source.data.length>34952536||(asset.mediaType!==\"image/png\"&&asset.mediaType!==\"image/jpeg\")"
+  },
+  {
+   "id": "C11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "(self.asset.width as usize).checked_mul(self.asset.height as usize)!=Some(self.asset.samples.len()) {",
+   "replace": "self.asset.width>16_384 || self.asset.height>16_384 || u64::from(self.asset.width)*u64::from(self.asset.height)>50_331_648 || self.asset.hash().len()!=64 || self.asset.bytes().is_empty() || self.asset.bytes().len()>26_214_400 || !matches!(self.asset.media_type.to_string_owner().as_str(),\"image/png\"|\"image/jpeg\") {"
+  },
+  {
+   "id": "C12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🧬️schema/🧬️mutations/📥️import-image-asset/🦠️mutation/🦀️.rs",
+   "find": "identity or sample dimensions",
+   "replace": "identity or picture file"
+  },
+  {
+   "id": "C13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🦀️.rs",
+   "find": "Target::Asset(asset)=>{let count=u64::from(asset.width)*u64::from(asset.height);require(count>0&&usize::try_from(count).is_ok_and(|count|count==asset.samples.len()),\"drawing.document.asset-dimensions-and-intrinsic-rgba-sample-count-must-agree\")?},",
+   "replace": "Target::Asset(asset)=>require((1..=16_384).contains(&asset.width)&&(1..=16_384).contains(&asset.height)&&u64::from(asset.width)*u64::from(asset.height)<=50_331_648&&asset.hash().len()==64&&!asset.bytes().is_empty()&&asset.bytes().len()<=26_214_400&&matches!(asset.media_type.to_string_owner().as_str(),\"image/png\"|\"image/jpeg\"),\"drawing.document.assets-need-an-admitted-extent-and-an-original-picture-file\")?,"
+  },
+  {
+   "id": "C14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🟦️.ts",
+   "find": "check(Number.isSafeInteger(a.width)&&Number.isSafeInteger(a.height)&&a.width>0&&a.height>0&&a.width<=4294967295&&a.height<=4294967295&&BigInt(a.width)*BigInt(a.height)===BigInt(a.samples.length),'Drawing asset dimensions and intrinsic RGBA sample count must agree.');for(const sample of a.samples){yield;check(sample.length===4&&sample.every(n=>Number.isInteger(n)&&n>=0&&n<=255),'Drawing intrinsic RGBA samples must contain unsigned bytes.')}",
+   "replace": "check(Number.isInteger(a.width)&&Number.isInteger(a.height)&&a.width>0&&a.height>0&&a.width<=16384&&a.height<=16384&&a.width*a.height<=50331648&&/^[0-9a-f]{64}$/.test(a.source.hash)&&a.source.data.length>0&&a.source.data.length<=34952536&&(a.mediaType==='image/png'||a.mediaType==='image/jpeg'),'Drawing assets need an admitted extent and an original picture file.')"
+  },
+  {
+   "id": "M1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "pub mod validation;\n",
+   "replace": "pub mod validation;\n#[path=\"🖼️picture-pixels/🦀️.rs\"]\npub mod picture_pixels;\n"
+  },
+  {
+   "id": "M2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-pixels = { workspace = true }\n",
+   "replace": "semio-framework-pixels = { workspace = true }\nsemio-framework-hash = { workspace = true }\nbase64_codec = { workspace = true }\nsemio-framework-deflate = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "M3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.import.cancelled\", LocalizedLabel::native(\"The import was cancelled. Import again when you are ready.\", \"Der Import wurde abgebrochen. Importiere erneut, wenn du bereit bist.\")),\n",
+   "replace": "            (\"drawing.import.cancelled\", LocalizedLabel::native(\"The import was cancelled. Import again when you are ready.\", \"Der Import wurde abgebrochen. Importiere erneut, wenn du bereit bist.\")),\n            (\"drawing.import.image-file-limit\", LocalizedLabel::native(\"A picture file may have at most 25 MiB. Save a smaller copy and import that.\", \"Eine Bilddatei darf höchstens 25 MiB haben. Speichere eine kleinere Kopie und importiere diese.\")),\n            (\"drawing.picture.memory\", LocalizedLabel::native(\"There is not enough memory for this picture. Close other drawings or import a smaller copy.\", \"Für dieses Bild reicht der Speicher nicht. Schließe andere Zeichnungen oder importiere eine kleinere Kopie.\")),\n"
+  },
+  {
+   "id": "M4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-trace = { workspace = true }\ntiny-skia = { workspace = true }\n",
+   "replace": "semio-framework-trace = { workspace = true }\ntiny-skia = { workspace = true }\npng = { workspace = true }\n"
+  }
+ ],
+ "open": [
+  "Not compiled, typechecked or run.",
+  "Alone this does not build: producers, readers and the rows of picture-bytes-rows must follow in the same batch.",
+  "Removes picture-asset from the checker: that list is stage 2 (a `reference` variant of the source)."
+ ]
+}

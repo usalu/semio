@@ -16,7 +16,7 @@ for(const row of cases)test(row.name,async()=>{
  expect(validate(row.input)).toBe(true);
  for(const grant of [1,7,4096]){const job=create(row.input);expect(()=>job.result()).toThrow();const result=finish(job,grant);expect(result.width).toBe(row.expected.width);expect(result.height).toBe(row.expected.height);expect(Array.from(result.pixels)).toEqual(row.expected.pixels);}
  const data=row.input.data,comma=data.indexOf(","),referenceUrl=data.slice(0,comma).toLowerCase()+data.slice(comma),bytes=data.slice(0,5).toLowerCase()==="data:"?Buffer.from(await(await fetch(referenceUrl)).arrayBuffer()):Buffer.from(data,"base64");
- const reference=PNG.sync.read(bytes,{skipRescale:bytes[24]===16}),pixels=reference.depth===16?Array.from(reference.data as unknown as Uint16Array,v=>v>>>8):Array.from(reference.data);
+ const reference=PNG.sync.read(bytes,{skipRescale:bytes[24]===16}),pixels=reference.depth===16?Array.from(reference.data as unknown as Uint16Array,v=>Math.floor((v+128)/257)):Array.from(reference.data);
  const visible=(v:number[])=>v.map((n,i)=>i%4<3&&row.expected.pixels[i-i%4+3]===0?0:n);
  expect(visible(pixels)).toEqual(visible(row.expected.pixels as number[]));
 });

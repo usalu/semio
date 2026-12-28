@@ -8,7 +8,7 @@
 // #region 🔌️Adapters
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps, type EventFeedEntry, type MutationMessage } from "@semio-tech/framework";
-import { cn, ContextMenuController, Icon, interactiveHoverFillClass, useLabel, type ContextMenuItem, type IconName } from "@semio-tech/ui-react";
+import { cn, ContextMenuController, Icon, SharedBorderRow, interactiveHoverFillClass, useLabel, type ContextMenuItem, type IconName } from "@semio-tech/ui-react";
 import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { formatHostTemporalValueV1 } from "@semio-tech/ui-contract/presentation/host-temporal-format";
@@ -73,7 +73,7 @@ export function EventFeedHost({ node, onAction, requestContextMenu }: ComponentS
    * site, so unlike the whole-surface-only hosts this reports the right-clicked entry as a `hit` (see
    * `TableHost`'s `onRowContextMenu` for the analogous per-row convention). */
   const onEntryContextMenu = useCallback(
-    (entryId: string, event: MouseEvent<HTMLDivElement>): void => {
+    (entryId: string, event: MouseEvent<HTMLElement>): void => {
       if (!requestContextMenu) return;
       event.preventDefault();
       event.stopPropagation();
@@ -99,50 +99,35 @@ export function EventFeedHost({ node, onAction, requestContextMenu }: ComponentS
   if (!scene) return <div className="semio-event-feed-empty">{emptySceneLabel}</div>;
 
   const activateAction = scene.activateAction;
+  const Entry = activateAction ? "button" : "div";
   return (
-    <div ref={listRef} className="semio-event-feed-host flex h-full min-h-0 w-full flex-col gap-single overflow-auto p-single" data-surface-id={node.surfaceId}>
-      {entries.map((entry) => (
-        <div
-          key={entry.id}
-          className={cn("flex items-start gap-single p-single", activateAction && cn(interactiveHoverFillClass, "cursor-pointer"))}
-          role={activateAction ? "button" : "paragraph"}
-          tabIndex={activateAction ? 0 : undefined}
-          onClick={
-            activateAction
-              ? () =>
-                  onAction({
-                    controllerId: node.controllerId,
-                    action: activateAction,
-                    args: { surfaceId: node.surfaceId, id: entry.id },
-                  })
-              : undefined
-          }
-          onKeyDown={
-            activateAction
-              ? (event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onAction({ controllerId: node.controllerId, action: activateAction, args: { surfaceId: node.surfaceId, id: entry.id } });
-                }
-              : undefined
-          }
-          onContextMenu={(event) => onEntryContextMenu(entry.id, event)}
-        >
-          <span aria-hidden>
-            <Icon icon={entry.iconId as IconName} size="small" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-single">
-              <span className={cn("truncate text-xs font-medium", entry.tone ? FEED_TONE_CLASS[entry.tone] : undefined)}>{entry.title}</span>
-              <span className="text-muted-foreground ml-auto shrink-0 text-[0.625rem] tabular-nums">
-                {formatHostTemporalValueV1({ id: entry.id, source: { kind: "epochMs", timestampMs: entry.timestampMs }, format: "time" }, Date.now())}
+    <div ref={listRef} className="semio-event-feed-host h-full min-h-0 min-w-0 w-full overflow-y-auto overscroll-contain" data-surface-id={node.surfaceId}>
+      <SharedBorderRow orientation="vertical" framed={false}>
+        {entries.map((entry) => (
+          <Entry
+            key={entry.id}
+            data-shared-border-cell=""
+            type={activateAction ? "button" : undefined}
+            role={activateAction ? undefined : "paragraph"}
+            className={cn("flex min-w-0 items-start px-single py-single text-start", activateAction && cn(interactiveHoverFillClass, "min-h-[24px] cursor-pointer pointer-coarse:min-h-[44px]"))}
+            onClick={activateAction ? () => dispatch(activateAction, { id: entry.id }) : undefined}
+            onContextMenu={(event) => onEntryContextMenu(entry.id, event)}
+          >
+            <span aria-hidden className="shrink-0 pe-single">
+              <Icon icon={entry.iconId as IconName} size="small" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center">
+                <span className={cn("min-w-0 flex-1 basis-24 text-xs font-medium [overflow-wrap:anywhere]", entry.tone ? FEED_TONE_CLASS[entry.tone] : undefined)}>{entry.title}</span>
+                <span className="ms-auto max-w-full ps-single text-[0.625rem] tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+                  {formatHostTemporalValueV1({ id: entry.id, source: { kind: "epochMs", timestampMs: entry.timestampMs }, format: "time" }, Date.now())}
+                </span>
               </span>
-            </div>
-            {entry.detail ? <p className="text-muted-foreground truncate text-xs">{entry.detail}</p> : null}
-          </div>
-        </div>
-      ))}
+              {entry.detail ? <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{entry.detail}</span> : null}
+            </span>
+          </Entry>
+        ))}
+      </SharedBorderRow>
       <ContextMenuController
         title={contextMenuTitleLabel}
         open={contextMenu != null}

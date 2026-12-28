@@ -1,0 +1,16 @@
+{
+  "sheets": [
+    "Data",
+    "Temporary",
+    "Totals"
+  ],
+  "removed": "Temporary",
+  "surviving": [
+    "Data",
+    "Totals"
+  ],
+  "temporaryRows": 4096,
+  "sourceCell": 31,
+  "formula": "Data!A1+1",
+  "result": 32
+}

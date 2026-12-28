@@ -21,6 +21,7 @@
 import { PluginModuleUnavailableError, type PluginModuleAcquired, type PluginModuleAcquisition, type PluginRegistryEntry, type PluginSource } from "@semio-tech/framework";
 import { PLUGIN_MODULE_STORE_V1, PLUGIN_MODULE_TRANSFER_RETRY_V1 } from "@semio-tech/framework/plugin-module/hub-source/schema";
 import type { HubPluginSourceNoticeV1, HubPluginSourceV1, HubProgramModuleV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
+import { requirePluginStoreControllerV1, type PluginWorkerContainerV1 } from "./👷️capability/🟦️.ts";
 import { pluginModuleStoreRecordV1, type PluginModuleStoreRecordV1 } from "./🧬️schema/🟦️.ts";
 import { decodeTrustedPluginModuleBundleV1, TRUSTED_PLUGIN_MODULE_BUNDLE_MAX_BYTES, TRUSTED_PLUGIN_MODULE_FILE_MAX_BYTES, validateTrustedPluginModuleIndexV1 } from "../📦️deployment/🧬️schema/🟦️.ts";
 import { trustedPluginModuleBundleSha256V1, trustedPluginModuleSourceOfEntryV1, TrustedPluginModuleRefusalV1, verifyTrustedPluginModuleFileV1, type TrustedPluginModuleBundleV1, type TrustedPluginModuleFileV1, type TrustedPluginModuleIndexEntryV1, type TrustedPluginModuleIndexV1 } from "@semio-tech/framework/plugin-module";
@@ -53,12 +54,7 @@ export type PluginModuleLocksV1 = Readonly<{
 }>;
 
 /** 👷️ The part of the service worker container the source uses. */
-export type PluginModuleStoreWorkerContainerV1 = Readonly<{
-  register(url: string, options: Readonly<{ type: "module"; scope: string }>): Promise<unknown>;
-  readonly ready: Promise<unknown>;
-  readonly controller: unknown;
-  addEventListener(type: "controllerchange", listener: () => void, options?: Readonly<{ once: boolean }>): void;
-}>;
+export type PluginModuleStoreWorkerContainerV1 = PluginWorkerContainerV1;
 
 export type HubPluginSourceOptionsV1 = Readonly<{
   /** 🛞️ The hub mount the shell reaches its hub through ({@link HUB_SAME_ORIGIN_MOUNT}). */
@@ -169,19 +165,11 @@ export function createHubPluginSource(options: HubPluginSourceOptionsV1): HubPlu
   let readiness: Promise<void> | null = null;
   const store = () => options.caches.open(PLUGIN_MODULE_STORE_V1.name);
   const ready = (): Promise<void> => {
-    readiness ??= (async () => {
-      await options.serviceWorker.register(options.storeWorkerUrl, { type: "module", scope: "/" });
-      await options.serviceWorker.ready;
-      if (options.serviceWorker.controller) return;
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("the plugin module store's service worker did not take control")), PLUGIN_MODULE_STORE_CONTROL_DEADLINE_MS);
-        options.serviceWorker.addEventListener("controllerchange", () => {
-          clearTimeout(timer);
-          resolve();
-        }, { once: true });
-      });
-    })();
-    return readiness;
+    if (readiness !== null) return readiness;
+    const attempt = requirePluginStoreControllerV1(options.serviceWorker, options.storeWorkerUrl, PLUGIN_MODULE_STORE_CONTROL_DEADLINE_MS).then(() => {});
+    readiness = attempt;
+    void attempt.catch(() => { readiness = null; });
+    return attempt;
   };
   /** 🔒️ Keeps one bundle alive for the life of this page: a superseded generation's collection skips a held bundle. */
   const hold = (bundleSha256: string): void => {

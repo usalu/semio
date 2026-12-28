@@ -5,11 +5,66 @@
     "🔌️plugin-modules/🧵️shard/x.wasm": "asm"
   },
   "title": "<title>semio · Building energy · Gebäudeenergie</title>",
+  "sharePreview": {
+    "host": "bem.semio-tech.com",
+    "suffix": "/site-previews/energy.png",
+    "width": 1200,
+    "height": 675
+  },
+  "storageWorkerEvents": ["activate", "message", "fetch"],
+  "invalidClassicWorker": "globalThis.workerLocation = import.meta.url;\n",
+  "heldNavigation": {
+    "controlled": "<!doctype html><title>Controlled Energy release</title>",
+    "online": "<!doctype html><title>New Energy release</title>",
+    "previousTree": "/🧶️bundles.1234567890abcdef/",
+    "nextTree": "/🧶️bundles.abcdef1234567890/"
+  },
+  "heldUpdate": [
+    {"blocked":true,"failed":false,"messages":{"en":"An update is waiting. Save your work, then close all tabs of this site to install it.","de":"Ein Update wartet. Speichern Sie Ihre Arbeit und schließen Sie dann alle Tabs dieser Website, um es zu installieren."}},
+    {"blocked":true,"failed":true,"messages":{"en":"An update is waiting, but saving failed. Resolve the save error before closing this tab.","de":"Ein Update wartet, aber das Speichern ist fehlgeschlagen. Beheben Sie den Speicherfehler, bevor Sie diesen Tab schließen."}},
+    {"blocked":false,"failed":false,"messages":{"en":"An update is ready. Close all tabs of this site to install it.","de":"Ein Update ist bereit. Schließen Sie alle Tabs dieser Website, um es zu installieren."}}
+  ],
+  "startupCache": {
+    "tree": "/🧶️bundles.1234567890abcdef/",
+    "paths": ["/🧶️bundles.1234567890abcdef/boot.js", "/🧶️bundles.1234567890abcdef/editor.wasm", "/🧶️bundles.1234567890abcdef/panels.js"],
+    "large": {"/🧶️bundles.1234567890abcdef/editor.wasm": "ab1234567890cdfe"},
+    "stored": ["/🧶️bundles.1234567890abcdef/boot.js", "/semio-release/ab1234567890cdfe", "/🧶️bundles.abcdef1234567890/panels.js"],
+    "downloads": ["/🧶️bundles.1234567890abcdef/panels.js"]
+  },
   "startupSelection": {
     "patterns": ["🧶️bundles.*/startup.js"],
     "eager": "🧶️bundles/startup.js",
     "deferred": "🧶️bundles/optional.js",
     "contents": "export const example = true;\n"
+  },
+  "startupOrder": {
+    "patterns": ["🔌️plugin-modules.*/🔋️energy/*.wasm", "🧶️bundles.*/**", "🔌️plugin-modules.*/**"],
+    "files": ["🔌️plugin-modules.0123456789abcdef/🔋️energy/engine.wasm", "🧶️bundles.0123456789abcdef/helpers/second.js", "index.html", "🧶️bundles.0123456789abcdef/first.js", "🔌️plugin-modules.0123456789abcdef/🔋️energy/bridge.js"],
+    "order": ["🔌️plugin-modules.0123456789abcdef/🔋️energy/engine.wasm", "🧶️bundles.0123456789abcdef/first.js", "🧶️bundles.0123456789abcdef/helpers/second.js", "🔌️plugin-modules.0123456789abcdef/🔋️energy/bridge.js"]
+  },
+  "ownedBundleStartup": {
+    "html": "<!doctype html><html><head><title>Semio</title><link crossorigin href=\"/🧶️bundles.0123456789abcdef/🖥️runtime-ab.js\" rel=\"modulepreload\"><link rel=\"stylesheet\" crossorigin href=\"/🧶️bundles.0123456789abcdef/🎨️host-styles-cd.css\"><link rel=\"icon\" href=\"/favicon.svg\"></head><body><script type=\"module\" crossorigin src=\"/🧶️bundles.0123456789abcdef/🚀️bootstrap-ef.js\"></script></body></html>",
+    "backbone": "🧶️bundles.*/🧵️backbone-worker-*.js",
+    "component": "🔌️plugin-modules.*/🔋️energy/*.core*.wasm.gz.bin",
+    "rejected": "/external.css",
+    "deferred": "🧶️bundles/🧮️math-typesetting/🔣️renderer-hidden.js",
+    "runtimeFiles": [
+      "🧶️bundles/🧵️backbone-worker-01.js",
+      "🔌️plugin-modules/🔋️energy/energy_component.js",
+      "🔌️plugin-modules/🔋️energy/🌉️bridge.js",
+      "🔌️plugin-modules/🔋️energy/🟨️.js",
+      "🔌️plugin-modules/🔋️energy/🔣️.json",
+      "🔌️plugin-modules/🔋️energy/🧾️receipt.json",
+      "🔌️plugin-modules/🧵️shard/bridge.js",
+      "🔌️plugin-modules/🪞️vendor/demo-fonts.bin",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/cli.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/clocks.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/common.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/config.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/environment.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/io.js",
+      "🔌️plugin-modules/🪞️vendor/preview2-shim/random.js"
+    ]
   },
   "weatherStartup": {
     "energy": "🔌️plugin-modules.1234567890abcdef/🔋️energy/energy.core.wasm.gz.bin",
@@ -79,6 +134,7 @@
     "loader": "export function instantiate(getCoreModule, imports, instantiateCore, options) { return getCoreModule('example.core.wasm'); }\n",
     "prefixBytes": 65534,
     "font": "Example binary typesetting font data\n",
+    "encodings": ["raw", "gzip"],
     "cases": [{"marker": "typst", "retainsFont": true}, {"marker": "types", "retainsFont": false}]
   },
   "missingReleaseTree": "/🧶️bundles.0123456789abcdef/",
@@ -125,6 +181,7 @@
   },
   "descriptor": {
     "primary": "energy",
+    "editor": "s.energy.model@1/*#editor",
     "activeTree": "/🔌️plugin-modules.1234567890abcdef/",
     "previousTree": "/🔌️plugin-modules.abcdef1234567890/",
     "previousChannelVersion": 25,
@@ -132,29 +189,49 @@
       "draw-zone",
       "export-model"
     ],
+    "packCases": [
+      {"source": "AP8Q", "published": "AP8Q", "refused": false},
+      {"source": "AP8Q", "published": "AP8R", "refused": true},
+      {"source": "AP8Q", "published": null, "refused": true},
+      {"source": null, "published": "AP8Q", "refused": true},
+      {"source": null, "published": null, "refused": true},
+      {"source": "", "published": "", "refused": true}
+    ],
     "weather": {"manifest": {"pluginId": "stdio-binary"}, "executionProtocol": {"appChannelVersion": 26}, "packageId": "semio:stdio-binary"},
     "cases": [
       {
         "name": "the component's own",
-        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
-        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"export-model\"}],\"windowKinds\":[{\"actions\":[{\"id\":\"draw-zone\"}]}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"export-model\"}],\"windowKinds\":[{\"actions\":[{\"id\":\"draw-zone\"}]}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "refused": false
+      },
+      {
+        "name": "an action set names the selected editor",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"modes\":[{\"id\":\"edit\",\"commands\":[{\"id\":\"export-model\"}]}]}],\"actionSets\":[{\"id\":\"draw\",\"appIds\":[\"s.energy.model@1/*#editor\"],\"actions\":[{\"id\":\"draw-zone\"}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"modes\":[{\"id\":\"edit\",\"commands\":[{\"id\":\"export-model\"}]}]}],\"actionSets\":[{\"id\":\"draw\",\"appIds\":[\"s.energy.model@1/*#editor\"],\"actions\":[{\"id\":\"draw-zone\"}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
         "refused": false
       },
       {
         "name": "another descriptor than the component's",
-        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
-        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}\n",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"export-model\"}],\"windowKinds\":[{\"actions\":[{\"id\":\"draw-zone\"}]}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"export-model\"}],\"windowKinds\":[{\"actions\":[{\"id\":\"draw-zone\"}]}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}\n",
         "refused": true
       },
       {
         "name": "an action is missing",
-        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
-        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"actions\":[{\"id\":\"export-model\"}]},{\"id\":\"other-editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"draw-zone\"}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"actions\":[{\"id\":\"export-model\"}]},{\"id\":\"other-editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"draw-zone\"}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
+        "refused": true
+      },
+      {
+        "name": "metadata and a keybinding mention undeclared editor actions",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"keybindings\":[{\"action\":{\"action\":\"draw-zone\"}}]}]},\"executionProtocol\":{\"appChannelVersion\":26},\"description\":\"export-model\"}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"keybindings\":[{\"action\":{\"action\":\"draw-zone\"}}]}]},\"executionProtocol\":{\"appChannelVersion\":26},\"description\":\"export-model\"}",
         "refused": true
       },
       {
         "name": "no descriptor in the site",
-        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\",\"apps\":[{\"id\":\"s.energy.model@1/*#editor\",\"role\":\"editor\",\"commands\":[{\"id\":\"export-model\"}],\"windowKinds\":[{\"actions\":[{\"id\":\"draw-zone\"}]}]}]},\"executionProtocol\":{\"appChannelVersion\":26}}",
         "site": null,
         "refused": true
       }

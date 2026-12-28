@@ -1,0 +1,20 @@
+{
+ "workers": 20,
+ "free": "g1-w13",
+ "waitSeconds": 30,
+ "reasons": [
+  {
+   "refusal": "replica-behind",
+   "characters": 260,
+   "en": "the replica of this worker is behind the position of the requester",
+   "de": "das Replikat dieses Workers liegt hinter dem Stand des Anfragenden"
+  },
+  {
+   "refusal": "implementation-behind",
+   "characters": 2100,
+   "en": "the implementation of this worker is older than the request needs",
+   "de": "die Implementierung dieses Workers ist älter als die Anfrage braucht"
+  }
+ ],
+ "nobodySeconds": 30
+}

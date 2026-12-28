@@ -43,7 +43,8 @@
         "🟢️readiness",
         "📖️texts",
         "🚧️limits",
-        "✋️holds"
+        "✋️holds",
+        "🛰️serve"
       ],
       "platforms": [
         "darwin",
@@ -51,6 +52,7 @@
       ],
       "platformCauses": [
         "posix-program",
+        "posix-shell-script",
         "python3-command",
         "symlink",
         "permission-bits"
@@ -140,7 +142,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "🩺️diagnostics"
+        "🩺️diagnostics",
+        "🛫️plan-preflight"
       ],
       "platforms": [
         "darwin",
@@ -198,7 +201,8 @@
         "🧭️selection",
         "🎚️mode",
         "🧩️units",
-        "🧷️format-stamps"
+        "🧷️format-stamps",
+        "🎯️host-platform"
       ],
       "fileLaunchers": {
         "🧭️selection/📥️closure/🧪️tests/🟦️.ts": "setup-sdk"
@@ -217,7 +221,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "🏡️resident"
+        "🏡️resident",
+        "💓️watch-liveness"
       ],
       "platforms": [
         "darwin",
@@ -225,6 +230,7 @@
       ],
       "platformCauses": [
         "posix-program",
+        "posix-shell-script",
         "python3-command",
         "symlink",
         "permission-bits"
@@ -311,7 +317,9 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-program",
         "python3-command",
+        "symlink",
         "permission-bits"
       ]
     },
@@ -336,7 +344,8 @@
       "typecheck": "none",
       "trees": [
         "🧊️bounded",
-        "🧊️revision"
+        "🧊️revision",
+        "🪶️bounded"
       ],
       "platforms": [
         "darwin",
@@ -344,6 +353,7 @@
       ],
       "platformCauses": [
         "posix-shell-script",
+        "python3-command",
         "symlink",
         "permission-bits"
       ]
@@ -497,7 +507,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "🏃️execution"
+        "🏃️execution",
+        "🚦️rustc-gate"
       ],
       "fileLaunchers": {
         "🏃️execution/🧪️tests/🧾️inventory/🟦️.ts": "target-execution"
@@ -536,7 +547,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "trees": [
-        "📊️reporting"
+        "📊️reporting",
+        "🪂️runs"
       ],
       "platforms": [
         "darwin",
@@ -602,7 +614,8 @@
         "📥️inputs/🧊️stable-file",
         "📥️inputs/🧮️digest",
         "📥️inputs/🪶️lean-inventory",
-        "📥️inputs/🧪️tests"
+        "📥️inputs/🧪️tests",
+        "📜️change-journal"
       ],
       "platforms": [
         "darwin",
@@ -634,6 +647,7 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-shell-script",
         "python3-command",
         "symlink",
         "permission-bits"
@@ -885,7 +899,10 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command"
+        "posix-program",
+        "posix-shell-script",
+        "python3-command",
+        "symlink"
       ]
     },
     {
@@ -900,8 +917,7 @@
         "linux"
       ],
       "platformCauses": [
-        "python3-command",
-        "symlink"
+        "python3-command"
       ]
     },
     {
@@ -913,7 +929,8 @@
         "🔬️typecheck",
         "🚉️land",
         "🛰️fleet-run",
-        "🦀️rust-change"
+        "🦀️rust-change",
+        "🧭️test-registration"
       ],
       "platforms": [
         "darwin",
@@ -921,7 +938,8 @@
       ],
       "platformCauses": [
         "python3-command",
-        "symlink"
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -946,8 +964,10 @@
       ],
       "platforms": [
         "darwin",
-        "linux",
-        "win32"
+        "linux"
+      ],
+      "platformCauses": [
+        "permission-bits"
       ]
     },
     {
@@ -1220,7 +1240,8 @@
         "🕸️graph/📥️inference/🎯️target-policy",
         "🕸️graph/📥️inference/🏭️generator-outputs",
         "🕸️graph/📥️inference/🕸️dependency-edges",
-        "🕸️graph/📥️inference/🦀️native-manifests"
+        "🕸️graph/📥️inference/🦀️native-manifests",
+        "🏭️generator-receipt"
       ],
       "platforms": [
         "darwin",
@@ -1321,6 +1342,8 @@
         "linux"
       ],
       "platformCauses": [
+        "posix-program",
+        "posix-shell-script",
         "python3-command",
         "symlink",
         "permission-bits"
@@ -1349,10 +1372,8 @@
       ],
       "platforms": [
         "darwin",
-        "linux"
-      ],
-      "platformCauses": [
-        "posix-program"
+        "linux",
+        "win32"
       ]
     }
   ],

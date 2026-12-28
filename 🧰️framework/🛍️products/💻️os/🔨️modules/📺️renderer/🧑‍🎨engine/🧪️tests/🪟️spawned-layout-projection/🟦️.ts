@@ -1,3 +1,8 @@
+import choiceCases from "./tool-choice.json";
+import { noteAuthorUtilityV1, utilityAnswerIsOvertakenV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
+import { nextCanvasInputOrderV1, noteCanvasReleaseV1 } from "../../🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts";
+import toolCases from "./tool-registers.json";
+import { createToolRegistersV1, resolveUtilityActivationV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import scopeCases from "./scope.cases.json";
 /** 🧪️ The neutral spawned-layout vectors agree with the schema and existing layout traversal. */
 import Ajv from "ajv";
@@ -70,9 +75,11 @@ it("routes a mounted dynamic guest window to its spawned owner and inventory", (
   const target = resolveDispatchTarget(ports as never);
   expect([target.targetSpawnedId, target.targetSession.pluginId, target.targetSession.instanceId]).toEqual([entry.id, "xlsx", 42]);
   const dispatch = buildDispatchViewState({
-    spawnedIdsRef: ports.spawnedIdsRef, extraWindowInstancesRef: { current: [] }, applyLeftoverInteractionView: () => {}, uiLocale: "en", uiTerminology: "native", identityRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, activeWindowIdRef: ports.activeWindowIdRef, mountedWindowIds: new Set(["workbook-2::grid", hostWindowId]), hostWindowId, targetSpawnedId: target.targetSpawnedId, targetSession: target.targetSession, action, spawnedWindows: workspace.windows,
+    spawnedIdsRef: ports.spawnedIdsRef, extraWindowInstancesRef: { current: [] }, applyLeftoverInteractionView: () => {}, uiLocale: "en", uiTerminology: "native", identityRef: { current: null }, activeUtilityByWindowIdRef: { current: { "workbook-2::grid": "pan", "workbook-2::grid-2": null, "workbook-2::closed": "zoom", grid: "draw" } }, activeWindowIdRef: { current: "grid" }, mountedWindowIds: new Set(["workbook-2::grid", hostWindowId]), hostWindowId, targetSpawnedId: target.targetSpawnedId, targetSession: target.targetSession, action, spawnedWindows: workspace.windows,
   } as never);
   expect(dispatch.dispatchWindowId).toBe("grid-2");
+  expect(dispatch.baseDispatchViewState.activeUtilityByWindowId).toEqual({ grid: "pan", "grid-2": null });
+  expect(dispatch.baseDispatchViewState.focusedWindowId).toBeUndefined();
   expect(dispatch.baseDispatchViewState.windowInstances).toEqual([{ id: "grid", windowKindId: "grid" }, { id: "grid-2", windowKindId: "grid" }]);
   expect(dispatch.dispatchExtraInstances.map(window => window.id)).toEqual(["grid-2"]);
 });
@@ -126,4 +133,34 @@ it("keeps explicit and keyboard mode transitions in the selected workspace", () 
   expect(next).toBe("view");
   expect(store.changeMode(first, changed.generation, next!, layout, "grid").activeModeId).toBe("view");
   expect(() => store.changeMode(first, initial.generation, "edit", layout, "grid")).toThrow("stale");
+});
+
+it("keeps app tools and stale press generations independent until retirement", () => {
+  const cells = createToolRegistersV1();
+  const live = new Set(toolCases.map(row => row.app));
+  for (const row of toolCases) {
+    if (row.retire) cells.retain(new Set([...live].filter(key => key !== row.app)));
+    else cells.forApp(row.app).write(row.tool ?? null, row.expected ?? null);
+    expect(cells.forApp(row.app).read()).toEqual({ value: row.value, generation: row.generation });
+  }
+});
+
+describe("physical canvas tool choice", () => {
+  for (const row of choiceCases) it(row.name, () => {
+    const shell = {}, otherShell = {};
+    noteAuthorUtilityV1(shell, row.window, row.sequence - 1);
+    const release = nextCanvasInputOrderV1();
+    noteAuthorUtilityV1(shell, row.sibling, row.sequence);
+    noteCanvasReleaseV1(shell, row.sequence, release);
+    expect(utilityAnswerIsOvertakenV1(shell, row.window, row.sequence)).toBe(false);
+    expect(utilityAnswerIsOvertakenV1(shell, row.sibling, row.sequence)).toBe(true);
+    noteAuthorUtilityV1(shell, row.window, row.sequence + 1);
+    expect(utilityAnswerIsOvertakenV1(shell, row.window, row.sequence)).toBe(true);
+    expect(utilityAnswerIsOvertakenV1(otherShell, row.window, row.sequence)).toBe(false);
+    expect(utilityAnswerIsOvertakenV1(shell, row.window, row.sequence + 2)).toBe(false);
+    expect(resolveUtilityActivationV1(row.before, row.after, true)).toBe(row.after);
+    expect(resolveUtilityActivationV1(row.siblingChoice, row.siblingChoice, true)).toBe(row.siblingChoice);
+    expect(resolveUtilityActivationV1(row.after, row.after, true)).toBe(row.after);
+    expect(resolveUtilityActivationV1(row.after, row.after)).toBeNull();
+  });
 });

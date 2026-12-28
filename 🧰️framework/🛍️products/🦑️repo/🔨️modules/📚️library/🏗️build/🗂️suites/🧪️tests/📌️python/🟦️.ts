@@ -7,9 +7,11 @@ import rows from"./📥️.json" with{type:"json"};
 import schema from"./🔣️.json" with{type:"json"};
 import caching from"../../../../⚡️caching/🗂️suites/🔣️.json" with{type:"json"};
 import build from"../../🔣️.json" with{type:"json"};
+import ci from"../../../🧾️ci-report/🗂️suites/🔣️.json" with{type:"json"};
+import{processPlatformVerdictV1,type ProcessPlatformCauseV1}from"../../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🖥️platforms/🟦️.ts";
 
 test("actual Python oracle suites declare pinned preparation on their genuine canonical owner",()=>{
- expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);const db=new Database(":memory:");try{for(const row of rows){const suite=(row.owner==="cache"?caching:build).suites.find(s=>s.id===row.id)!;expect(suite.platforms).toContain("win32");const oracle=db.query("select exists(select 1 from json_each(?1) where value='python') bound").get(JSON.stringify((suite as{tools?:string[]}).tools??[]))as{bound:number};expect(Boolean(oracle.bound),row.id).toBe(true);}}finally{db.close();}
+ expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);const db=new Database(":memory:");try{for(const row of rows){const suite=(row.owner==="cache"?caching:build).suites.find(s=>s.id===row.id)!;const table=row.owner==="cache"?"caching":"build",required=[...ci.mustRun.all,...ci.mustRun.win32].some(other=>other.table===table&&other.suite===row.id);expect(suite.platforms,row.id).toEqual([...processPlatformVerdictV1((suite as{platformCauses?:ProcessPlatformCauseV1[]}).platformCauses??[],required).platforms]);const oracle=db.query("select exists(select 1 from json_each(?1) where value='python') bound").get(JSON.stringify((suite as{tools?:string[]}).tools??[]))as{bound:number};expect(Boolean(oracle.bound),row.id).toBe(true);}}finally{db.close();}
 });
 
 test("both canonical suite owners query the declared managed workspace before issuing children",()=>{

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "role": "primary",
+      "instanceId": 11001,
+      "settlingNotice": false
+    },
+    {
+      "role": "spawned",
+      "instanceId": 11002,
+      "settlingNotice": false
+    },
+    {
+      "role": "contributor",
+      "instanceId": 11003,
+      "settlingNotice": true
+    }
+  ],
+  "quietOperation": "7001",
+  "otherOperation": "7002",
+  "faultCode": "fixture.refused",
+  "expectedNotice": "The last change was not made (fixture.refused).",
+  "settlingOperation": "7003"
+}

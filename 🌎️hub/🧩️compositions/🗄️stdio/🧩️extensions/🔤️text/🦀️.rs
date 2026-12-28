@@ -31,11 +31,14 @@ pub fn plugin() -> Result<Plugin<StdioTextApps>, PluginAssemblyError> {
     builder = builder.runtime_host_artifact(semio_s_artifact_stdio_txt::assembly()?.into_runtime()?);
     builder = builder.runtime_host_artifact(semio_s_artifact_stdio_xml::assembly()?.into_runtime()?);
     builder = builder.runtime_host_artifact(semio_s_artifact_stdio_json::assembly()?.into_runtime()?);
-    builder = builder.host_artifact(semio_s_artifact_stdio_html::declaration(semio_s_artifact_stdio_html::definition()?).map_err(PluginAssemblyError::definition)?);
-    for factory in semio_s_artifact_stdio_txt::native_codecs() { builder = builder.artifact_kind((factory.kind)()); }
-    for factory in semio_s_artifact_stdio_xml::native_codecs() { builder = builder.artifact_kind((factory.kind)()); }
-    for factory in semio_s_artifact_stdio_json::native_codecs() { builder = builder.artifact_kind((factory.kind)()); }
-    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-text", "semio:stdio-text", &[semio_s_artifact_stdio_txt::contribution(), semio_s_artifact_stdio_xml::contribution(), semio_s_artifact_stdio_json::contribution()])?);
+    builder = builder.runtime_host_artifact(semio_s_artifact_stdio_html::assembly()?.into_runtime()?);
+    let mut native_factories = Vec::new();
+    native_factories.extend(semio_s_artifact_stdio_txt::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.txt.v1")));
+    native_factories.extend(semio_s_artifact_stdio_xml::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.xml.v1")));
+    native_factories.extend(semio_s_artifact_stdio_json::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.json.v1")));
+    native_factories.extend(semio_s_artifact_stdio_html::native_codecs().into_iter().filter(|factory| matches!(factory.id, "stdio.native.html.v1")));
+    for kind in semio_hub_stdio_catalog_projection::native_codec_kind_specs(native_factories)? { builder = builder.artifact_kind(kind); }
+    builder = builder.contributes_topic(semio_hub_stdio_catalog_projection::hosted_artifact_catalog_contribution_for("stdio-text", "semio:stdio-text", &[semio_s_artifact_stdio_txt::contribution(), semio_s_artifact_stdio_xml::contribution(), semio_s_artifact_stdio_json::contribution(), semio_s_artifact_stdio_html::contribution()])?);
     builder = builder.registered::<semio_hub_stdio_html_editor_registration::HtmlEditorCreate>(semio_hub_stdio_html_editor_registration::html_editor_registration());
     builder = builder.registered::<semio_hub_stdio_html_viewer_registration::HtmlViewerCreate>(semio_hub_stdio_html_viewer_registration::html_viewer_registration());
     builder = builder.registered::<semio_hub_stdio_txt_editor_registration::TxtEditorCreate>(semio_hub_stdio_txt_editor_registration::txt_editor_registration());
@@ -51,7 +54,7 @@ pub fn plugin() -> Result<Plugin<StdioTextApps>, PluginAssemblyError> {
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_txt::definition()?.identity().as_str().into() });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_xml::definition()?.identity().as_str().into() });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_json::definition()?.identity().as_str().into() });
-    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_html::artifact_kind().id });
+    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_html::definition()?.identity().as_str().into() });
     builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
     let mut plugin = builder.try_build()?;
     plugin.manifest.tags = vec!["stdio".into()];

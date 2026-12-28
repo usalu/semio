@@ -12,15 +12,14 @@ import { SPAWNED_FOCUS_FRAME_BUDGET, withLocalizedWindowKindLabels } from "../..
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
 
 /** 🔹 Builds updateSpacePanel, retireSessionInstance, sessionHumanRef of useSpawnedSession. */
-export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, seededFocusedProgramKeyRef, focusedProgramKey, activeToolIdRef, writeToolRegister, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey, spawnedWorkspacesRef, focusedProgram }: Pick<ReturnType<typeof useDocumentServicesState>, "session" | "seededFocusedProgramKeyRef" | "focusedProgramKey" | "activeToolIdRef" | "writeToolRegister" | "focusedSpawnedId" | "focusedApp" | "sessionLayoutBeforeSpawnRef" | "shellLayout" | "activeWindowIdRef" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "dispatch" | "scope" | "loadedPluginsRef" | "openDocumentSessionsRef" | "closeDocumentRef" | "documentAttachmentLanesRef" | "identity" | "sessionRef" | "shellSessionLaneRef" | "refreshUi" | "reportRefreshFault" | "establishPrimaryWithShardRetry" | "pluginSupervisorByIdRef" | "sessionHumanKey" | "spawnedWorkspacesRef" | "focusedProgram"> & { readonly admitProgramRetirementRef: { current: ProgramRetirementRequestV1 } }) {
+export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, seededFocusedProgramKeyRef, focusedProgramKey, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey, spawnedWorkspacesRef, focusedProgram }: Pick<ReturnType<typeof useDocumentServicesState>, "session" | "seededFocusedProgramKeyRef" | "focusedProgramKey" | "focusedSpawnedId" | "focusedApp" | "sessionLayoutBeforeSpawnRef" | "shellLayout" | "activeWindowIdRef" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "dispatch" | "scope" | "loadedPluginsRef" | "openDocumentSessionsRef" | "closeDocumentRef" | "documentAttachmentLanesRef" | "identity" | "sessionRef" | "shellSessionLaneRef" | "refreshUi" | "reportRefreshFault" | "establishPrimaryWithShardRetry" | "pluginSupervisorByIdRef" | "sessionHumanKey" | "spawnedWorkspacesRef" | "focusedProgram"> & { readonly admitProgramRetirementRef: { current: ProgramRetirementRequestV1 } }) {
   const shellLayoutRef = useRef(shellLayout);
   shellLayoutRef.current = shellLayout;
   useEffect(() => {
     if (!session) return;
-    if (seededFocusedProgramKeyRef.current === focusedProgramKey) return;
     const previous = seededFocusedProgramKeyRef.current;
+    if (previous === focusedProgramKey) return;
     seededFocusedProgramKeyRef.current = focusedProgramKey;
-    if (previous !== "" && activeToolIdRef.current) writeToolRegister(null, null);
     if (focusedSpawnedId !== null && focusedApp !== null) {
       if (sessionLayoutBeforeSpawnRef.current === null) sessionLayoutBeforeSpawnRef.current = { layout: shellLayoutRef.current ?? null, activeWindowId: activeWindowIdRef.current };
       if (!focusedProgram) return;
@@ -44,7 +43,7 @@ export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, s
     const seed = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
     dispatch({ type: "SET_SHELL_LAYOUT", value: seed.modeLayout });
     dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seed.modeLayout) });
-  }, [focusedProgramKey, focusedSpawnedId, focusedApp, session, appLabelsOverlay, uiTerminology, uiLocale, writeToolRegister]);
+  }, [focusedProgramKey, focusedSpawnedId, focusedApp, session, appLabelsOverlay, uiTerminology, uiLocale]);
 
   useEffect(() => {
     if (focusedSpawnedId === null) return;

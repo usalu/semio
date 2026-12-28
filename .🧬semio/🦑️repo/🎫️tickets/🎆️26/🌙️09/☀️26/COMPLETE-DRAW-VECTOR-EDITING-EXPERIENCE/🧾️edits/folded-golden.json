@@ -1,0 +1,30 @@
+{
+ "about": "The golden law of an already folded document (release condition). Writing only; not compiled.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🧪️tests/🧊️first-release/🦀️.rs",
+   "find": "fn exported(kind: &str) -> Vec<u8> {\n    let declaration = super::io();",
+   "replace": "fn exported(kind: &str) -> Vec<u8> {\n    exported_of(&golden_document(), kind)\n}\n\nfn exported_of(document: &DrawingSnapshot, kind: &str) -> Vec<u8> {\n    let declaration = super::io();"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🧪️tests/🧊️first-release/🦀️.rs",
+   "find": "IoPayload::Binary(golden_document().encode_pack()), &mut control)",
+   "replace": "IoPayload::Binary(document.encode_pack()), &mut control)"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🧪️tests/🧊️first-release/🦀️.rs",
+   "find": "#[test]\nfn an_archive_with_a_field_this_build_does_not_declare_is_refused() {",
+   "replace": "/// 🗜️ An already folded document: a filled genesis, three edits, the first depending on an operation no journal holds.\nasync fn folded() -> (Vec<u8>, Vec<u8>, Vec<DrawingSnapshot>) {\n    use semio_os_kernel::os_spr;\n    let (pack, spr, states) = history_of(3).await;\n    let mut log = os_spr::decode_history(&spr, &os_spr::DecodeOptions::default()).await.expect(\"history decodes\");\n    let mut edits = os_spr::history::HistoryEdits::empty();\n    for (at, edit) in log.edits.iter().enumerate() {\n        let mut edit = edit.clone();\n        if at == 0 {\n            edit.meta.as_mut().expect(\"operation metadata\")[0].dependencies = vec![\"operation-folded-away\".to_string()];\n        }\n        edits.push(edit);\n    }\n    log.edits = edits;\n    let spr = os_spr::encode_history(&log, &os_spr::EncodeOptions { write_backwards_section: true, ..os_spr::EncodeOptions::default() }).await.expect(\"history encodes\");\n    (pack, spr, states)\n}\n\nasync fn history_of(count: usize) -> (Vec<u8>, Vec<u8>, Vec<DrawingSnapshot>) {\n    let envelope = store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot, DrawingMutation>(semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA, \"folded\", golden_document(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);\n    let mut document = opened(envelope).await;\n    let mut states = vec![golden_document()];\n    let edits = [r#\"{\"mutation\":\"setLayerVisible\",\"layerId\":\"stroked\",\"visible\":false}\"#, r#\"{\"mutation\":\"setLayerLocked\",\"layerId\":\"caption\",\"locked\":true}\"#, r#\"{\"mutation\":\"setLayerOpacity\",\"layerId\":\"released-shape\",\"opacity\":0.5}\"#];\n    for json in &edits[..count] {\n        states.push(edit(&mut document, json).await);\n    }\n    let files = document.snapshot_pack().await.expect(\"the pair saves\");\n    semio_os_store_test_support::close_plain_test_store(&mut document);\n    (files.pack, files.spr, states)\n}\n\nasync fn reopened(pack: &[u8], spr: &[u8]) -> ReleasedStore {\n    let parsed = store::os_store::text_format::parse_document_spr::<DrawingSnapshot, DrawingMutation>(pack, spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect(\"a folded history opens without the operation it names\");\n    opened(parsed.envelope).await\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn an_already_folded_document_opens_undoes_to_its_genesis_and_goes_on() {\n    use store::os_store::store_schema::ArtifactCommand;\n    let record = record();\n    let recorded = &record[\"golden\"][\"folded\"];\n    let (pack, spr, states) = if recorded.is_null() {\n        let (pack, spr, states) = folded().await;\n        let words: Vec<String> = states.iter().map(|state| semio_framework_pack_json::to_json_string(state)).collect();\n        eprintln!(\"record golden.folded: {{\\\"pack\\\":\\\"{}\\\",\\\"spr\\\":\\\"{}\\\",\\\"states\\\":[{}]}}\", hex(&pack), hex(&spr), words.join(\",\"));\n        (pack, spr, states)\n    } else {\n        let states = recorded[\"states\"].as_array().expect(\"recorded states\").iter().map(|state| semio_framework_pack_json::from_json_str(&state.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect(\"a recorded state\")).collect();\n        (released_or(&recorded[\"pack\"], \"folded.pack\", Vec::new), released_or(&recorded[\"spr\"], \"folded.spr\", Vec::new), states)\n    };\n    let mut document = reopened(&pack, &spr).await;\n    assert_eq!(document.snapshot_ref(), &states[3], \"genesis plus three edits\");\n    for state in [2, 1, 0] {\n        run(&mut document, ArtifactCommand::Undo).await;\n        assert_eq!(document.snapshot_ref(), &states[state], \"state {state}\");\n    }\n    let _ = document.dispatch(ArtifactCommand::Undo, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;\n    assert_eq!(document.snapshot_ref(), &states[0], \"no undo past the genesis\");\n    let after = edit(&mut document, r#\"{\"mutation\":\"setLayerLocked\",\"layerId\":\"stroked\",\"locked\":true}\"#).await;\n    let files = document.snapshot_pack().await.expect(\"the folded document saves\");\n    semio_os_store_test_support::close_plain_test_store(&mut document);\n    let mut again = reopened(&files.pack, &files.spr).await;\n    assert_eq!(again.snapshot_ref(), &after, \"reopens equal\");\n    assert!(!exported_of(again.snapshot_ref(), \"s.stdio.svg\").is_empty() && !exported_of(again.snapshot_ref(), \"s.stdio.png\").is_empty());\n    semio_os_store_test_support::close_plain_test_store(&mut again);\n}\n\n#[test]\nfn an_archive_with_a_field_this_build_does_not_declare_is_refused() {"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🧪️tests/🧫️fixtures/🧊️first-release/🔣️.json",
+   "find": "    \"newerPack\": null,\n",
+   "replace": "    \"folded\": null,\n    \"newerPack\": null,\n"
+  }
+ ],
+ "moves": []
+}

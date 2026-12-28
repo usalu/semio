@@ -83,7 +83,7 @@ export function panelTabBarEdge(variant: "panel" | "chrome" | "mobile", directio
 export const panelAnchorTabButtonClass = cn(panelTabButtonClass, "px-tiny");
 
 /** 📱️ Mobile panel tab strip height. */
-export const mobilePanelTabBarClass = cn(panelTabBarClass, "h-large");
+export const mobilePanelTabBarClass = cn(panelTabBarClass, "min-h-large");
 
 /** 📲️ Mobile panel tab button padding. */
 export const mobilePanelTabButtonClass = cn(panelTabButtonClass, "px-single");
@@ -115,3 +115,15 @@ export const utilityBarBodyClass = "ui-scrollbar-hidden flex min-h-medium min-w-
 
 /** 🌲️ Measure tree body: grows with content, scrolls once the stack hits the window bottom. */
 export const windowMeasuresBodyClass = "ui-scrollbar-hidden flex min-h-0 min-w-0 flex-auto flex-col overflow-y-auto overscroll-contain";
+
+/** 🗜️ A top bar control below 1280 px shows its icon only; its label stays its accessible name. */
+export const navbarIconLabelsClassName = "max-xl:[&_[data-slot=inline-label]]:sr-only max-xl:[&_[data-slot=control-hotkey]]:hidden";
+
+/** 👆️ An icon-only top bar button keeps a touch-sized width. */
+export const navbarIconButtonsClassName = "max-xl:[&_button]:min-w-[2.75rem]";
+
+/** 🏷️ Below 1024 px the top bar shows the brand mark without its title. */
+export const navbarLogoTitleClassName = "max-lg:sr-only";
+
+/** 📚️ Below 1024 px the example chooser truncates a long name. */
+export const navbarNarrowSelectClassName = "[[data-slot=navbar]_&]:max-lg:max-w-[6rem]";

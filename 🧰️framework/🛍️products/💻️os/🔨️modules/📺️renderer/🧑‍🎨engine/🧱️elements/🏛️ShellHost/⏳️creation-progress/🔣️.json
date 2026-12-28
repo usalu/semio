@@ -1,0 +1,9 @@
+{
+  "schema": "semio.os.creation-progress/v1",
+  "revealAfterMs": 500,
+  "labels": {
+    "running": { "en": "Creating “{name}”: step {done} of {total}", "de": "„{name}“ wird angelegt: Schritt {done} von {total}" },
+    "cancelling": { "en": "Cancelling “{name}” after the current step…", "de": "„{name}“ wird nach dem laufenden Schritt abgebrochen…" },
+    "cancel": { "en": "Cancel", "de": "Abbrechen" }
+  }
+}

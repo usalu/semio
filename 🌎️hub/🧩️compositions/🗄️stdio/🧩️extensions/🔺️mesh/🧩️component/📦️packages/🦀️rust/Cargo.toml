@@ -24,10 +24,10 @@ depends-on = ["stdio"]
 # 🧩️ Composition Playgrounds
 [[package.metadata.semio.playground]]
 variant = "stdio-gltf"
-devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🧬️schema/🔣️.json"
 app = "s.stdio.gltf@2.0/*#editor"
 aliases = ["stdio gltf"]
 ports = { react = 6251, wgpu = 6351 }
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🧬️schema/🔣️.json"
 
 [[package.metadata.semio.playground]]
 variant = "stdio-obj"

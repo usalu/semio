@@ -21,9 +21,8 @@ pub(super) fn paint_slider_node_step(
     hover_pointer: Option<(f32, f32)>,
 ) -> RetainedNodePaintStep {
     let value = node.state.slider_draft_value.unwrap_or(slider.value);
-    let unit_label = slider.unit_label();
-    let control = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, slider.axis_position(value), 0.0, 1.0, unit_label.as_ref().map(|_| inline_suffix_width), theme.gap_standard, inline);
-    let presentation = control.slider;
+    let unit_width = slider.shown_unit().map(|_| inline_suffix_width);
+    let presentation = semio_ui_wgpu_layout::layout::slider_control_presentation(bounds, slider.axis_position(value), 0.0, 1.0, unit_width, inline);
     let disabled = presence.state == UiState::Disabled;
     let pointer_in = |cell: Rect| hover_pointer.map_or(true, |(x, y)| cell.contains(x, y));
     let hovered = flags.contains(NodeFlags::HOVERED) && pointer_in(presentation.track_cell);
@@ -35,7 +34,7 @@ pub(super) fn paint_slider_node_step(
             RetainedNodePaintStep::Pending
         }
         0 => {
-            let result = retained_fixed_output_budgeted(draw, RETAINED_NODE_FIXED_OUTPUT_ITEMS.max(8 + slider.snaps.len()), |draw| paint_slider_travel(slider, value, presentation, theme, travel, draw));
+            let result = retained_fixed_output_budgeted(draw, RETAINED_NODE_FIXED_OUTPUT_ITEMS.max(13 + slider.snaps.len()), |draw| paint_slider_travel(slider, value, presentation, theme, travel, draw));
             cursor.advance(2);
             if result.is_err() {
                 RetainedNodePaintStep::Fault
@@ -51,7 +50,8 @@ pub(super) fn paint_slider_node_step(
             step => step,
         },
         2 => {
-            let formatted = slider.readout(value);
+            let number = slider.readout(value);
+            let formatted = semio_ui_wgpu_layout::layout::slider_unit_label(&number, slider.shown_unit()).unwrap_or(number);
             let label = node.state.edit.as_ref().map_or(formatted.as_str(), |edit| edit.text.as_str());
             let value_hovered = flags.contains(NodeFlags::HOVERED) && hover_pointer.is_some_and(|(x, y)| presentation.value_cell.contains(x, y));
             let color = if refusal.is_some() { theme.error } else if node.state.edit.is_some() || value_hovered { theme.text } else { theme.text_element };
@@ -73,20 +73,6 @@ pub(super) fn paint_slider_node_step(
             match retained_caret_step(&edit.text, edit.caret, presentation.value_cell, unscoped_body_font_size, alignment, theme.accent, atlas, draw, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(4);
-                    RetainedNodePaintStep::Pending
-                }
-                step => step,
-            }
-        }
-        4 => {
-            let Some(label) = unit_label else {
-                cursor.advance(5);
-                return RetainedNodePaintStep::Pending;
-            };
-            let Some(unit_cell) = control.unit_cell else { return RetainedNodePaintStep::Fault };
-            match retained_tree_text_step(&label, unit_cell, unscoped_body_font_size, theme.text_muted, inline, atlas, draw, cursor) {
-                RetainedNodePaintStep::Complete => {
-                    cursor.advance(5);
                     RetainedNodePaintStep::Pending
                 }
                 step => step,

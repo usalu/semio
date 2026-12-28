@@ -1,0 +1,64 @@
+{
+ "plan": "⏩️plan-fast-playground.md",
+ "owner": "Draw: component reuse",
+ "after": [],
+ "complete": true,
+ "note": "A pass whose every component is stored under its real inputs skips Cargo; apply together with component-reuse-stages, only while no start is building",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "leaves: ReadonlyMap<string, string>; sources: ReadonlyMap<string, readonly (readonly [string, string])[]>; target: string; roots: CargoProvenanceRootsV1 }>;",
+   "replace": "leaves: ReadonlyMap<string, string>; sources: ReadonlyMap<string, readonly (readonly [string, string])[]>; target: string; roots: CargoProvenanceRootsV1; scripts: readonly unknown[] }>;"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "observed = { staged: written, closures, leaves, sources, target: pass.target, roots };",
+   "replace": "observed = { staged: written, closures, leaves, sources, target: pass.target, roots, scripts: observedScripts };"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "import {copyLinkedComponentV1} from \"./📋️linked-copy/🟦️.ts\";",
+   "replace": "import {copyLinkedComponentV1} from \"./📋️linked-copy/🟦️.ts\";\nimport type {ComponentScriptV1} from \"../♻️component-product/🟦️.ts\";"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "headroomBytes: number; provenance: () => Promise<ComponentProvenanceV1> }>;",
+   "replace": "headroomBytes: number; provenance: () => Promise<ComponentProvenanceV1>; compiled: () => Promise<Readonly<{ units: readonly string[]; scripts: readonly ComponentScriptV1[] }> | undefined> }>;"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "  retained?: Readonly<{ ledger: RetainedLedgerV1; source: string; toolchain: string }>;\n  scheduler?: string;",
+   "replace": "  retained?: Readonly<{ ledger: RetainedLedgerV1; source: string; toolchain: string }>;\n  reuse?: (pass: NativeBuildPassV1, row: NativeBuildPackageV1, units: readonly string[]) => Promise<Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }> | undefined>;\n  scheduler?: string;"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "  const componentProvenance = (pass: NativeBuildPassV1, row: NativeBuildPackageV1): Promise<ComponentProvenanceV1> => (provenanceOf.get(pass.id) ?? Promise.reject(Error(`Pass ${pass.id} has no provenance`))).then((observed) => {",
+   "replace": "  const reused = new Map<string, ReadonlyMap<string, Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }>>>();\n  const componentCompiled = async (pass: NativeBuildPassV1, row: NativeBuildPackageV1) => {\n    if (reused.has(pass.id)) return undefined;\n    const observed = await provenanceOf.get(pass.id), closure = observed?.closures.get(row.name);\n    if (!observed || !closure) return undefined;\n    const scripts = observed.scripts.flatMap((message): ComponentScriptV1[] => {\n      const run = message as { package_id: string; out_dir: string }, directory = cargoPackageDirectoryV1(run.package_id);\n      return directory !== null && closure.has(announcedRunIdentityV1(run.package_id, run.out_dir, observed.target)) ? [{ package: relative(options.cwd, directory).split(sep).join(\"/\"), directory, outDirectory: run.out_dir }] : [];\n    });\n    return Object.freeze({ units: Object.freeze([...closure]), scripts: Object.freeze(scripts) });\n  };\n  const componentProvenance = (pass: NativeBuildPassV1, row: NativeBuildPackageV1): Promise<ComponentProvenanceV1> => reused.has(pass.id) ? Promise.resolve(reused.get(pass.id)!.get(row.name)!.provenance) : (provenanceOf.get(pass.id) ?? Promise.reject(Error(`Pass ${pass.id} has no provenance`))).then((observed) => {"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "provenance: () => componentProvenance(pass, row) }));",
+   "replace": "provenance: () => componentProvenance(pass, row), compiled: () => componentCompiled(pass, row) }));"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "    for (const pass of plan.passes) {\n      const historyProfile = passHistoryProfileV1(options.cwd, pass);",
+   "replace": "    if (options.reuse && !options.consume && options.retainCompilationBytes === undefined) for (const pass of plan.passes) {\n      const closures = unitGraphClosuresV1(await unitGraphs.get(pass.id)!, pass), found = new Map<string, Readonly<{ wasm: string; provenance: ComponentProvenanceV1 }>>();\n      for (const row of pass.packages) {\n        check();\n        const closure = closures.get(row.name), one = closure && await options.reuse(pass, row, [...closure]);\n        if (!one) break;\n        found.set(row.name, one);\n      }\n      if (found.size === pass.packages.length) reused.set(pass.id, found);\n    }\n    for (const pass of plan.passes.filter(pass => !reused.has(pass.id))) {\n      const historyProfile = passHistoryProfileV1(options.cwd, pass);"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "find": "    const passes = batches.map((row) => row.pass);\n",
+   "replace": "    const passes = batches.map((row) => row.pass);\n    for (const pass of plan.passes) {\n      const held = reused.get(pass.id);\n      if (!held) continue;\n      log(`[native-build] ${pass.id}: ${held.size} component(s) reused, no Cargo pass / ${held.size} Komponente(n) wiederverwendet, kein Cargo-Durchlauf`);\n      for (const row of pass.packages) streamComponent(pass, row, held.get(row.name)!.wasm);\n      completion(`pass:${pass.id}`).resolve();\n      completion(`provenance:${pass.id}`).resolve();\n    }\n"
+  }
+ ]
+}

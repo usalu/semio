@@ -79,7 +79,8 @@
       "additionalProperties": false,
       "required": [
         "version",
-        "lowWaterDivisor",
+        "lowWaterNumerator",
+        "lowWaterDenominator",
         "floorDivisor",
         "maximumDeferral",
         "reserveDivisor",
@@ -89,7 +90,12 @@
         "version": {
           "const": 1
         },
-        "lowWaterDivisor": {
+        "lowWaterNumerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "lowWaterDenominator": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991

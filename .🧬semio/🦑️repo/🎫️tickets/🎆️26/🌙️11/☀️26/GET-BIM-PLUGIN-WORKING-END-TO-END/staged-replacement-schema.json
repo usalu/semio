@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "steps",
+      "outcomes",
+      "published",
+      "disposed"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "publish",
+            "dispose",
+            "dispose-together"
+          ]
+        }
+      },
+      "outcomes": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "ok",
+            "refused"
+          ]
+        }
+      },
+      "published": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "disposed": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

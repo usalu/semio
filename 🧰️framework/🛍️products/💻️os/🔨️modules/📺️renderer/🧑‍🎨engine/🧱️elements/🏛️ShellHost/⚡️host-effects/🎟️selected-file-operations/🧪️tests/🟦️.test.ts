@@ -3,7 +3,7 @@ import { SelectedFileRegistryV1, selectedFileDispatchV1 } from "../🟦️.ts";
 
 const tick = () => Promise.resolve();
 test("selected-file completion accepts a string sync effect", async () => {
-  const plugin = { subscribeOperationCompletions: (_receiver: number, listener: (completion: unknown) => void) => { listener({ operation: 1n, requestedEffects: ["requestSync"] }); return () => {}; } };
+  const plugin = { subscribeOperationTerminals: () => () => {}, subscribeOperationCompletions: (_receiver: number, listener: (completion: unknown) => void) => { listener({ operation: 1n, requestedEffects: ["requestSync"] }); return () => {}; } };
   const owner = { plugin, session: { instanceId: 3 }, persistenceBindings: [{ kind: "folder" }] };
   const dispatch = selectedFileDispatchV1(new SelectedFileRegistryV1(), new Map([["file", owner]]) as never, plugin as never, 3, () => false, [{}, {}, async () => {}, () => false, () => ({})] as never);
   await expect(dispatch("open")).resolves.toBeUndefined();
@@ -27,6 +27,22 @@ test("retirement, generation mismatch and terminal without load cannot persist",
   lease.finish();
   const next = registry.begin(plugin, 2, {}, () => true)!; next.terminal(11n); next.admit({ operation: 11n, generation: 8n }); next.finish(); await tick();
   expect(registry.begin(plugin, 2, {}, () => true)).toBeDefined();
+});
+test("an operation that ended without completion, such as a cancelled one, never blocks the next picker", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {};
+  for (const operation of [20n, 21n, 22n]) {
+    const lease = registry.begin(plugin, 4, {}, () => true)!; expect(lease).toBeDefined(); let disposed = 0; lease.subscribe(() => { disposed += 1; });
+    lease.admit({ operation, generation: 1n }); lease.finish(); await tick();
+    lease.ended(99n); expect(registry.begin(plugin, 4, {}, () => true)).toBeUndefined();
+    lease.ended(operation); const next = registry.begin(plugin, 4, {}, () => true)!; expect(next).toBeDefined(); expect(disposed).toBe(1);
+    next.admit(undefined); next.finish();
+  }
+});
+test("an ended operation keeps its slot while its load is announced", async () => {
+  const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const owner = {}; const lease = registry.begin(plugin, 4, owner, () => true)!;
+  lease.admit({ operation: 30n, generation: 2n }); lease.finish(); lease.ended(30n); lease.terminal(30n, true); await tick();
+  expect(registry.begin(plugin, 4, {}, () => true)).toBeUndefined();
+  expect(await registry.claim(plugin, 4, { instanceId: 4, operation: 30n, generation: 2n })).toBe(owner);
 });
 test("pending owners are bounded and unrelated plugins cannot claim", async () => {
   const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const lease = registry.begin(plugin, 1, {}, () => true)!;
@@ -79,6 +95,7 @@ test("every file of a selection reaches an attached document: the next one waits
   const listeners: ((completion: unknown) => void)[] = [], delivered: string[] = [];
   const plugin = {
     subscribeOperationCompletions: (_receiver: number, listener: (completion: unknown) => void) => (listeners.push(listener), () => {}),
+    subscribeOperationTerminals: () => () => {},
     handleAction: async () => ({ output: {} }),
   };
   const owner = { plugin, session: { instanceId: 3 }, persistenceBindings: [{ kind: "folder" }] };
@@ -92,4 +109,11 @@ test("every file of a selection reaches an attached document: the next one waits
   busy.terminal(1n);
   await next;
   expect(delivered).toEqual(["second"]);
+});
+
+test("a refused import says when another one is still running", async () => {
+  const { selectedFileRefusalNoticeV1 } = await import("../🟦️.ts");
+  expect(selectedFileRefusalNoticeV1(new Error("selected-file.admission-busy"))).toBe("import-busy");
+  expect(selectedFileRefusalNoticeV1(new Error("selected-file.owner-retired"))).toBe("import-failed");
+  expect(selectedFileRefusalNoticeV1("selected-file.admission-busy")).toBe("import-failed");
 });

@@ -1,0 +1,108 @@
+{
+ "comment": "Pictures are named by content (P, Q), each a 1x1 asset. An edit is one atomic emission. Undo withdraws an edit from the log and replays the rest, so `replay` is every log order with every admitted set of withdrawn edits (redo is the same set without it). `inverse` applies the domain inverses of whole edits, each computed when the edit was applied, last mutation first. Cc is a copy that does not carry its picture.",
+ "edits": {
+  "Ia": [
+   {
+    "mutation": "importImageAsset",
+    "asset": "P"
+   },
+   {
+    "mutation": "createLayer",
+    "layer": "a",
+    "picture": "P"
+   }
+  ],
+  "Ib": [
+   {
+    "mutation": "importImageAsset",
+    "asset": "P"
+   },
+   {
+    "mutation": "createLayer",
+    "layer": "b",
+    "picture": "P"
+   }
+  ],
+  "Cc": [
+   {
+    "mutation": "createLayer",
+    "layer": "c",
+    "picture": "P"
+   }
+  ],
+  "Rb": [
+   {
+    "mutation": "importImageAsset",
+    "asset": "Q"
+   },
+   {
+    "mutation": "updateImage",
+    "layer": "b",
+    "picture": "Q"
+   }
+  ]
+ },
+ "replay": [
+  {"log": ["Ia", "Ib"], "reverted": [], "expect": {"assets": ["P"], "layers": [["a", "P"], ["b", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib"], "reverted": ["Ia"], "expect": {"assets": ["P"], "layers": [["b", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib"], "reverted": ["Ib"], "expect": {"assets": ["P"], "layers": [["a", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib"], "reverted": ["Ia", "Ib"], "expect": {"assets": [], "layers": [], "refused": []}},
+  {"log": ["Ib", "Ia"], "reverted": [], "expect": {"assets": ["P"], "layers": [["b", "P"], ["a", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia"], "reverted": ["Ia"], "expect": {"assets": ["P"], "layers": [["b", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia"], "reverted": ["Ib"], "expect": {"assets": ["P"], "layers": [["a", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia"], "reverted": ["Ia", "Ib"], "expect": {"assets": [], "layers": [], "refused": []}},
+  {"log": ["Ia", "Cc"], "reverted": [], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Cc"], "reverted": ["Ia"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["a", "P"], ["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Cc", "Rb"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["a", "P"], ["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Ib", "Rb", "Cc"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["a", "P"], ["c", "P"], ["b", "Q"]], "refused": []}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"]], "refused": ["Cc#0"]}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"], ["b", "P"]], "refused": []}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"]], "refused": ["Cc#0"]}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ia", "Cc", "Ib", "Rb"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Cc", "Rb"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Ia", "Rb", "Cc"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": [], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": ["Ia"], "expect": {"assets": ["P", "Q"], "layers": [["b", "Q"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": ["Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": ["Ia", "Rb"], "expect": {"assets": ["P"], "layers": [["b", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": ["Ib", "Rb"], "expect": {"assets": ["P"], "layers": [["a", "P"], ["c", "P"]], "refused": []}},
+  {"log": ["Ib", "Rb", "Ia", "Cc"], "reverted": ["Ia", "Ib", "Rb"], "expect": {"assets": [], "layers": [], "refused": ["Cc#0"]}}
+ ],
+ "inverse": [
+  {"log": ["Ia", "Ib"], "invert": ["Ia"], "expect": {"assets": ["P"], "layers": [["b", "P"]]}},
+  {"log": ["Ia", "Ib"], "invert": ["Ib"], "expect": {"assets": ["P"], "layers": [["a", "P"]]}},
+  {"log": ["Ia", "Ib"], "invert": ["Ia", "Ib"], "expect": {"assets": ["P"], "layers": []}},
+  {"log": ["Ia", "Ib"], "invert": ["Ib", "Ia"], "expect": {"assets": [], "layers": []}},
+  {"log": ["Ib", "Ia"], "invert": ["Ia"], "expect": {"assets": ["P"], "layers": [["b", "P"]]}},
+  {"log": ["Ib", "Ia"], "invert": ["Ib"], "expect": {"assets": ["P"], "layers": [["a", "P"]]}},
+  {"log": ["Ib", "Ia"], "invert": ["Ia", "Ib"], "expect": {"assets": [], "layers": []}},
+  {"log": ["Ib", "Ia"], "invert": ["Ib", "Ia"], "expect": {"assets": ["P"], "layers": []}}
+ ],
+ "remove": [
+  {"id": "used-asset-stays", "assets": ["P"], "layers": [["a", "P"]], "remove": "P", "expect": {"assets": ["P"], "inverse": []}},
+  {"id": "unused-asset-goes-and-comes-back", "assets": ["P"], "layers": [], "remove": "P", "expect": {"assets": [], "inverse": ["P"]}},
+  {"id": "missing-asset-is-no-change", "assets": [], "layers": [], "remove": "P", "expect": {"assets": [], "inverse": []}}
+ ]
+}

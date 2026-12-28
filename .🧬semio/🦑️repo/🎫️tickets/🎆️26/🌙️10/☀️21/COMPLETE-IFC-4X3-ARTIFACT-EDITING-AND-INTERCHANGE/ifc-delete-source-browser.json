@@ -1,0 +1,11 @@
+{
+  "target": 16,
+  "relation": 17,
+  "storey": 18,
+  "other": 19,
+  "append": [
+    "/* Keep the note beside the removed relationship. */ #17=IFCRELCONTAINEDINSPATIALSTRUCTURE('0CCCCCCCCCCCCCCCCCCCCC',$,$,$,(#16,#19),#18);",
+    "#18=IFCBUILDINGSTOREY('0DDDDDDDDDDDDDDDDDDDDD',$,'Test Storey',$,$,$,$,$,.ELEMENT.,$);",
+    "#19=IFCWALL('0EEEEEEEEEEEEEEEEEEEEE',$,'Neighbor',$,$,$,$,$,.NOTDEFINED.);"
+  ]
+}

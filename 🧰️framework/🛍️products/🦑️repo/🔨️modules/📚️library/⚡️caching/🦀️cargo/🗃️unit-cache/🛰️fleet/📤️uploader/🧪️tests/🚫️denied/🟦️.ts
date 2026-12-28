@@ -1,9 +1,8 @@
 import {afterAll,expect,test} from "bun:test";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
-import {readCasPinsV1} from "../../../../../../../🏗️build/🗄️cas/📌️pins/🟦️.ts";
 import {publishUnitV1} from "../../../../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1} from "../../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../../🪪️identity/🟦️.ts";
@@ -12,13 +11,13 @@ import {drainUploadsV1,enqueueUploadV1,type SpoolJobV1} from "../../🟦️.ts";
 import {spoolLengthV1} from "../../../📏️spool-size/🟦️.ts";
 import cases from "./🔣️.json";
 
-/** 🚫️ A cache that refuses the credential of this machine (401, 403: a retired identity) ends the spool at once: its jobs leave the spool, its pin is released, nothing is retried, one bilingual notice names the refusal, and no later unit is queued for the refused identity. */
+/** 🚫️ A cache that refuses the credential of this machine (401, 403: a retired identity) closes the upload gate: its jobs wait untouched for another credential, one bilingual notice names the refusal and it is counted, and no later unit is queued for the refused identity. */
 const fleet=FLEET_POLICY_V1,base=process.env.SEMIO_TEST_ARTIFACT_DIR||tmpdir(),scratch:string[]=[],servers:RemoteCacheServerV1[]=[],proxies:{stop(force?:boolean):void}[]=[];
 const directory=(label:string)=>{mkdirSync(base,{recursive:true});const path=realpathSync(mkdtempSync(join(base,"den-"+label+"-")));scratch.push(path);return path;};
 afterAll(async()=>{for(const proxy of proxies)proxy.stop(true);for(const server of servers)await server.stop().catch(()=>{});for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const platform={version:1,os:"darwin",arch:"arm64",host:"h",rustc:"3".repeat(64),toolchain:"",linker:"",cpu:""} as const;
 
-for(const row of cases)test(row.name+": the spool ends, the pin is released, the notice is bilingual and said once",async()=>{
+for(const row of cases)test(row.name+": the jobs wait, nothing is retried, the notice is bilingual and said once",async()=>{
  const server=await startRemoteCacheServerV1({directory:directory("srv"),host:"127.0.0.1",port:0,maximumBytes:2**30,maximumEntryBytes:2**28,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"w-token"}});servers.push(server);
  let writes=0;
  const proxy=Bun.serve({port:0,async fetch(request){
@@ -39,16 +38,14 @@ for(const row of cases)test(row.name+": the spool ends, the pin is released, the
   expect(enqueueUploadV1(root,unit)).toBe(true);
  }
  expect(readFleetSettingsV1(root,environment)!.upload).toBe(true);
- const result=await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.idleMilliseconds});
- expect(result).not.toBe("busy");expect(spoolLengthV1(root),"no job is kept for another try").toBe(0);
+ const result=await drainUploadsV1(root,environment,{idleMilliseconds:0});
+ expect(result).toMatchObject({uploaded:0,failed:0,dropped:0,deferred:row.units});expect(spoolLengthV1(root),"no job is lost").toBe(row.units);
  expect(writes,"nothing is retried: each unit is tried once, its blobs concurrently").toBeLessThanOrEqual(row.units*fleet.limits.maximumUploadConcurrency);
- expect([...await readCasPinsV1(cas,Date.now())].filter(([,holder])=>holder.startsWith("unit-spool-")),"the pin is released").toEqual([]);
  const events=readFileSync(join(root,"x","uploader.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line) as {reason?:string}).filter(event=>event.reason?.startsWith("upload-denied"));
  expect(events.length,"one notice").toBe(1);expect(events[0]!.reason).toMatch(/refused.*401\/403.*\/.*abgewiesen.*401\/403/su);
  expect(readBuildCountersV1(workspace).skipReasons["upload-denied"]).toBeGreaterThanOrEqual(1);
  expect(readFleetSettingsV1(root,environment)!.upload,"no later unit is queued for the refused identity").toBe(false);
  expect(readFleetSettingsV1(root,{...environment,SEMIO_REMOTE_CACHE_TOKEN:"other-token"})!.upload,"another identity is not affected").toBe(true);
- expect(existsSync(join(root,fleet.layout.state,fleet.layout.spool))?readdirSync(join(root,fleet.layout.state,fleet.layout.spool)).filter(name=>name.endsWith(".json")):[]).toEqual([]);
 },120000);
 
 test("read refusals and transient write failures do not disable uploads",async()=>{

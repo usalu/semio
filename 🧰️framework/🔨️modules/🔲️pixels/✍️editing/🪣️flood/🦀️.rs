@@ -72,4 +72,4 @@ impl FloodRegionCursor{
 fn allocation()->ValueError{ValueError::literal(ValueRefusalKind::AllocationFailed,"Flood allocation refused")}
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 impl Drop for FloodRegionCursor{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"flood workspace requires funded closure")}}
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+#[cfg(all(test, feature = "whitebox-laws"))]#[path="🧪️tests/🦀️.rs"]mod tests;

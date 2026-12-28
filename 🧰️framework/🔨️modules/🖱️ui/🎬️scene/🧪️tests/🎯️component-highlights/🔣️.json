@@ -1,0 +1,13 @@
+{
+  "instances": [
+    { "id": "a", "meshId": "triangle", "interactionId": "lowpoly-document.a" },
+    { "id": "b", "meshId": "triangle", "interactionId": "lowpoly-document.b" }
+  ],
+  "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  "indices": [0, 1, 2],
+  "cases": [
+    { "mode": "vertex", "targets": ["lowpoly-document.a.vertex.0", "lowpoly-document.b.vertex.0"], "active": "lowpoly-document.b.vertex.0" },
+    { "mode": "edge", "targets": ["lowpoly-document.a.edge.0", "lowpoly-document.b.edge.0"], "active": "lowpoly-document.b.edge.0" },
+    { "mode": "face", "targets": ["lowpoly-document.a.face.0", "lowpoly-document.b.face.0"], "active": "lowpoly-document.b.face.0" }
+  ]
+}

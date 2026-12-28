@@ -18,6 +18,7 @@ import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surf
 import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
 import { type WorldBrushOutlineHandle } from "../🖌️brush-outline/🟦️.tsx";
+import { recordWorldDraw } from "../🧾️draw-receipts/🟦️.ts";
 import { useWorldInstanceChrome } from "../🪟️instance-chrome-store/🟦️.ts";
 
 //#region 🔖️World3dHost
@@ -40,6 +41,8 @@ function WorldWideEdges({ geometry, color, width, renderOrder }: { readonly geom
 
 export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   instance,
+  sceneRevision,
+  visualCurrent,
   index,
   meshRecord,
   meshData,
@@ -81,6 +84,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   onRootRef,
 }: {
   readonly instance: WorldInstanceRecord;
+  readonly sceneRevision?: number;
+  readonly visualCurrent?: boolean;
   readonly index: number;
   readonly meshRecord?: WorldMeshRecord;
   readonly meshData?: WorldMeshData;
@@ -128,23 +133,19 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   readonly onRootRef?: (id: string, group: Group | null) => void;
 }) {
   const reportDraw = useMemo<ComponentProps<"mesh">["onAfterRender"]>(() => {
-    let canvas: HTMLCanvasElement | null = null;
-    let retainedRevision: string | null = null;
-    let surface: HTMLElement | null = null;
+    let reportedCanvas: HTMLCanvasElement | null = null;
     return (renderer, _scene, _camera, drawnGeometry) => {
-      const currentCanvas = renderer.domElement;
-      if (canvas !== currentCanvas || !surface?.isConnected) surface = currentCanvas.closest<HTMLElement>("[data-meshes-json]");
-      const revision = surface?.dataset.worldGeometryRevision ?? null;
-      if (!surface || !revision || (canvas === currentCanvas && retainedRevision === revision)) return;
-      canvas = currentCanvas;
-      retainedRevision = revision;
-      currentCanvas.dataset.worldGeometryDrawn = instance.id;
-      currentCanvas.dataset.worldGeometryMesh = instance.meshId ?? instance.id;
-      currentCanvas.dataset.worldGeometryRevision = revision;
-      currentCanvas.dataset.worldGeometryVertices = String(drawnGeometry.getAttribute("position")?.count ?? 0);
+      const canvas = renderer.domElement;
+      const revision = String(sceneRevision ?? "");
+      const surface = canvas.closest<HTMLElement>("[data-meshes-json]");
+      const vertices = drawnGeometry.getAttribute("position")?.count ?? 0;
+      if (!visualCurrent || !revision || surface?.dataset.worldGeometryRevision !== revision || vertices <= 0 || (reportedCanvas === canvas && canvas.dataset.worldGeometryRevision === revision)) return;
+      reportedCanvas = canvas;
+      recordWorldDraw(canvas, surface, revision, visualCurrent, instance.interactionId ?? instance.id, instance.id, instance.meshId ?? instance.id, vertices);
+
       if (runtimeDiagnosticsEnabled()) {}
     };
-  }, [instance.id, instance.meshId, geometry]);
+  }, [instance.id, instance.interactionId, instance.meshId, sceneRevision, visualCurrent]);
   const rootRef = useCallback(
     (group: Group | null) => {
       if (group) bindWorldInstanceRootMatrix(group, instance.matrix);

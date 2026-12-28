@@ -1,0 +1,113 @@
+{
+  "entries": [
+    {
+      "pluginId": "stdio",
+      "packageId": "semio:stdio",
+      "cratePath": "owner/stdio",
+      "packageName": "semio-hub-stdio-gltf-owner-component",
+      "wasmOut": "semio_hub_stdio_gltf_owner_component.wasm",
+      "directoryName": "stdio",
+      "role": "plugin",
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [
+        "on-artifact-kind:s.stdio.gltf"
+      ],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    },
+    {
+      "pluginId": "stdio-mesh",
+      "packageId": "semio:stdio-mesh",
+      "cratePath": "owner/stdio-mesh",
+      "packageName": "semio-hub-stdio-mesh-gltf-prototype-component",
+      "wasmOut": "semio_hub_stdio_mesh_gltf_prototype_component.wasm",
+      "directoryName": "stdio-mesh",
+      "role": "plugin",
+      "dependsOn": [
+        "stdio"
+      ],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [
+        "on-artifact-kind:s.stdio.gltf"
+      ],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    },
+    {
+      "pluginId": "other",
+      "packageId": "semio:other",
+      "cratePath": "owner/other",
+      "packageName": "other",
+      "wasmOut": "other.wasm",
+      "directoryName": "other",
+      "role": "plugin",
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [],
+      "capabilities": [
+        "artifacts.write"
+      ]
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "stdio-gltf",
+      "pluginId": "stdio-mesh",
+      "aliases": [],
+      "app": "s.stdio.gltf@2.0/*#editor",
+      "cratePath": "hub/mesh/Cargo.toml",
+      "devContribution": "dev/stdio-gltf.json",
+      "ports": {
+        "react": 6251,
+        "wgpu": 6351
+      },
+      "examples": [],
+      "engines": [],
+      "assets": []
+    }
+  ],
+  "session": {
+    "variant": "stdio-gltf",
+    "registryPluginId": "stdio-mesh",
+    "defaultAppId": "s.stdio.gltf@2.0/*#editor",
+    "hostMode": false,
+    "plugins": [
+      {
+        "pluginId": "stdio",
+        "moduleUrl": "/plugins/stdio/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [
+          "on-artifact-kind:s.stdio.gltf"
+        ],
+        "dependencies": []
+      },
+      {
+        "pluginId": "stdio-mesh",
+        "moduleUrl": "/plugins/stdio-mesh/bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [
+          "on-artifact-kind:s.stdio.gltf"
+        ],
+        "dependencies": [
+          {
+            "pluginId": "stdio"
+          }
+        ]
+      }
+    ]
+  },
+  "browserPlayground": {
+    "variant": "stdio-gltf",
+    "pluginId": "stdio-mesh",
+    "aliases": [],
+    "app": "s.stdio.gltf@2.0/*#editor"
+  }
+}

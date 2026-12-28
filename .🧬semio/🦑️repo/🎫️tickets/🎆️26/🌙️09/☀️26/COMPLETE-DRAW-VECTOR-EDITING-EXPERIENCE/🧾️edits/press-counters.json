@@ -1,0 +1,101 @@
+{
+ "plan": "press-counters",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "fields",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "    pub latest_wins: u64,\n    pub idle: u64,\n}\n",
+   "replace": "    pub latest_wins: u64,\n    pub idle: u64,\n    /// 🧾️ Native receiving admissions a publication took, and how many of them moved nothing.\n    pub admissions: u64,\n    pub empty_admissions: u64,\n    /// 🎡️ Walks of the maintenance ladder, how many found nothing to step, and the units that moved something.\n    pub walks: u64,\n    pub empty_walks: u64,\n    pub maintenance_units: u64,\n}\n",
+   "note": ""
+  },
+  {
+   "id": "display",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "write!(formatter, \"units={} store={} ephemeral={} page={} retirement={} worker={} latestWins={} idle={}\", self.units, self.store, self.ephemeral, self.page, self.retirement, self.worker, self.latest_wins, self.idle)",
+   "replace": "write!(formatter, \"units={} store={} ephemeral={} page={} retirement={} worker={} latestWins={} idle={} admissions={} emptyAdmissions={} walks={} emptyWalks={} maintenanceUnits={}\", self.units, self.store, self.ephemeral, self.page, self.retirement, self.worker, self.latest_wins, self.idle, self.admissions, self.empty_admissions, self.walks, self.empty_walks, self.maintenance_units)",
+   "note": ""
+  },
+  {
+   "id": "sub",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "            idle: self.idle.saturating_sub(base.idle),\n",
+   "replace": "            idle: self.idle.saturating_sub(base.idle),\n            admissions: self.admissions.saturating_sub(base.admissions),\n            empty_admissions: self.empty_admissions.saturating_sub(base.empty_admissions),\n            walks: self.walks.saturating_sub(base.walks),\n            empty_walks: self.empty_walks.saturating_sub(base.empty_walks),\n            maintenance_units: self.maintenance_units.saturating_sub(base.maintenance_units),\n",
+   "note": ""
+  },
+  {
+   "id": "size",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "    static PUBLICATION_UNITS: [std::cell::Cell<u64>; 8] = const { [const { std::cell::Cell::new(0) }; 8] };\n",
+   "replace": "    static PUBLICATION_UNITS: [std::cell::Cell<u64>; 13] = const { [const { std::cell::Cell::new(0) }; 13] };\n",
+   "note": ""
+  },
+  {
+   "id": "read",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "latest_wins: read(5), idle: read(6) }",
+   "replace": "latest_wins: read(5), idle: read(6), admissions: read(8), empty_admissions: read(9), walks: read(10), empty_walks: read(11), maintenance_units: read(12) }",
+   "note": ""
+  },
+  {
+   "id": "record",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🧮️census/🦀️.rs",
+   "find": "/// 📊️ The calling thread's census as of now. Subtract two readings to attribute one dispatch.\n",
+   "replace": "fn count(index: usize) {\n    PUBLICATION_UNITS.with(|units| units[index].set(units[index].get().saturating_add(1)));\n}\n\n/// 🧾️ Counts one publication admission; `empty` when it moved nothing.\npub fn record_publication_admission(empty: bool) {\n    count(8);\n    if empty {\n        count(9);\n    }\n}\n\n/// 🎡️ Counts one walk of the maintenance ladder; `empty` when it stepped no unit.\npub fn record_maintenance_walk(empty: bool) {\n    count(10);\n    if empty {\n        count(11);\n    }\n}\n\n/// 🧹️ Counts one maintenance unit that moved something.\npub fn record_maintenance_unit() {\n    count(12);\n}\n\n/// 📊️ The calling thread's census as of now. Subtract two readings to attribute one dispatch.\n",
+   "note": ""
+  },
+  {
+   "id": "export",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🦀️.rs",
+   "find": "pub use census::{record_typed_operation_unit, typed_operation_unit_census, TypedOperationUnitCensus, TypedOperationUnitKind};",
+   "replace": "pub use census::{record_maintenance_unit, record_maintenance_walk, record_publication_admission, record_typed_operation_unit, typed_operation_unit_census, TypedOperationUnitCensus, TypedOperationUnitKind};",
+   "note": ""
+  },
+  {
+   "id": "ladder-export",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs",
+   "find": "use semio_plugin_operation::TOOL_CANCELLATION_SLOTS;\n",
+   "replace": "use semio_plugin_operation::TOOL_CANCELLATION_SLOTS;\npub use semio_plugin_operation::{record_maintenance_unit, record_maintenance_walk};\n",
+   "note": ""
+  },
+  {
+   "id": "walk",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                    let step = self.maintenance_ladder_unit_step(cx, remaining)?;\n",
+   "replace": "                    let step = self.maintenance_ladder_unit_step(cx, remaining)?;\n                    semio_plugin_instance_ladders::record_maintenance_walk(!matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0));\n",
+   "note": ""
+  },
+  {
+   "id": "unit",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "            spent = original_lifecycle_delta(before, cx.retained_progress())?;\n            if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {\n",
+   "replace": "            if matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {\n                semio_plugin_instance_ladders::record_maintenance_unit();\n            }\n            spent = original_lifecycle_delta(before, cx.retained_progress())?;\n            if !matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0) {\n",
+   "note": ""
+  },
+  {
+   "id": "admission",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "            let receipt = cx.consume_receiving_retained(funded, ownership);\n",
+   "replace": "            let receipt = cx.consume_receiving_retained(funded, ownership);\n            semio_plugin_operation::record_publication_admission(ownership == RetainedCloneProgress::default());\n            if semio_framework_trace::runtime_diagnostics_enabled() {\n                eprintln!(\"[TRACE] publication admission lane={:?} stage={} receipt={receipt:?}\", pending.lane().0, cx.stage());\n            }\n",
+   "note": ""
+  },
+  {
+   "id": "law-before",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "            eprintln!(\"[TRACE] {press} press begins samples={count} cubics={cubics}\");\n            let started = std::time::Instant::now();\n",
+   "replace": "            eprintln!(\"[TRACE] {press} press begins samples={count} cubics={cubics}\");\n            let census = semio_plugin::app::typed_operation_unit_census();\n            let started = std::time::Instant::now();\n",
+   "note": ""
+  },
+  {
+   "id": "law-after",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "            eprintln!(\"[TRACE] {press} press took {:?} samples={count} cubics={cubics}\", took[took.len() - 1]);\n",
+   "replace": "            eprintln!(\"[TRACE] {press} press took {:?} samples={count} cubics={cubics}\", took[took.len() - 1]);\n            let counted = semio_plugin::app::typed_operation_unit_census() - census;\n            eprintln!(\"[TRACE] {press} press counted samples={count} {counted}\");\n            assert!(counted.admissions > 0 && counted.walks > 0, \"{press} press: the counters count: {counted}\");\n",
+   "note": ""
+  }
+ ],
+ "moves": []
+}

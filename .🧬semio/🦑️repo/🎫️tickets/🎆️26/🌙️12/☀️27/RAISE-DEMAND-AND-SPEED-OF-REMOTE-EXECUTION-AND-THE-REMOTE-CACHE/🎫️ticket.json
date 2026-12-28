@@ -1,0 +1,19 @@
+{
+  "title": "Raise demand and speed of remote execution and the remote cache",
+  "emoji": "🛰️",
+  "status": "open",
+  "description": "Coordinate builds on workers instead of the hub, cut the round trip of an offloaded unit, find the memory leak of the cache server and make its index start fast, evaluate spreading the store, raise the hit rate of unit keys. Child of SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE; stages only, the main session lands.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:43:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Coordinate builds on workers instead of the hub, cut the round trip of an offloaded unit, find the memory leak of the cache server and make its index start fast, evaluate spreading the store, raise the hit rate of unit keys. Child of SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE; stages only, the main session lands.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

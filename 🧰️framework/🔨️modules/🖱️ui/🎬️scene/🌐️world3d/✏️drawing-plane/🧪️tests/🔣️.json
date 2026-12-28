@@ -1,0 +1,183 @@
+{
+  "valid": [
+    {
+      "id": "label-1",
+      "interactionId": "node-1",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axisX": [
+        1,
+        0,
+        0
+      ],
+      "axisY": [
+        0,
+        1,
+        0
+      ],
+      "layers": [
+        {
+          "id": "text-1",
+          "x": 3,
+          "y": 5,
+          "text": {
+            "content": "Maß\n東京",
+            "fontFamily": "Kelly Slab",
+            "size": 12
+          },
+          "transform": [
+            1,
+            -0.5,
+            2,
+            1.5,
+            7,
+            -9
+          ],
+          "opacity": 0.75,
+          "fill": {
+            "kind": "solid",
+            "color": [
+              0,
+              0.5,
+              1,
+              1
+            ]
+          },
+          "stroke": {
+            "color": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "width": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "invalid": [
+    {
+      "id": "missing-target",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axisX": [
+        1,
+        0,
+        0
+      ],
+      "axisY": [
+        0,
+        1,
+        0
+      ],
+      "layers": []
+    },
+    {
+      "id": "bad-axis",
+      "interactionId": "node-1",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axisX": [
+        1,
+        0
+      ],
+      "axisY": [
+        0,
+        1,
+        0
+      ],
+      "layers": []
+    }
+  ],
+  "degenerate": {
+    "id": "flat",
+    "interactionId": "node-1",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "axisX": [
+      1,
+      0,
+      0
+    ],
+    "axisY": [
+      2,
+      0,
+      0
+    ],
+    "layers": []
+  },
+  "mapping": {
+    "origin": [
+      2,
+      3,
+      5
+    ],
+    "axisX": [
+      1,
+      0,
+      2
+    ],
+    "axisY": [
+      0,
+      -1,
+      1
+    ],
+    "point": [
+      4,
+      6
+    ],
+    "world": [
+      6,
+      -3,
+      19
+    ],
+    "bounds": [
+      0,
+      0,
+      4,
+      6
+    ],
+    "worldBounds": [
+      [
+        2,
+        -3,
+        5
+      ],
+      [
+        6,
+        3,
+        19
+      ]
+    ]
+  },
+  "paintFailure": {
+    "message": "paint failure",
+    "disposed": [
+      "geometry",
+      "material",
+      "texture"
+    ]
+  },
+  "lateImageFailure": {
+    "message": "late paint failure",
+    "source": "fixture-image",
+    "disposed": [
+      "geometry",
+      "material",
+      "texture"
+    ]
+  }
+}

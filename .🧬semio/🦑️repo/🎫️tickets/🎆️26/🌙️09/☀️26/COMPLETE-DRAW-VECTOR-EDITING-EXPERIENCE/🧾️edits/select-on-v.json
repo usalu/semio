@@ -1,0 +1,114 @@
+{
+ "plan": "coordinator: V is Select (click, drag, marquee on empty canvas, handles), A is Edit Nodes",
+ "owner": "Draw: inspector",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"v\".into()), ..drawing_utility(\"selectMarquee\", LocalizedLabel::native(\"Marquee Select\", \"Rahmenauswahl\"), \"square-dashed\", \"Select\", UtilityCategory::Selection) })\n",
+   "replace": ""
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"a\".into()), ..drawing_utility(\"selectDirect\", LocalizedLabel::native(\"Direct Select\", \"Direktauswahl\"), \"mouse-pointer-2\", \"Select\", UtilityCategory::Selection) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"v\".into()), ..drawing_utility(\"selectDirect\", LocalizedLabel::native(\"Select\", \"Auswählen\"), \"mouse-pointer-2\", \"Select\", UtilityCategory::Selection) })\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .utility(UtilityDefinition { keys: Some(\"n\".into()), ..drawing_utility(\"editNodes\", LocalizedLabel::native(\"Edit Nodes\", \"Knoten bearbeiten\"), \"spline\", \"Select\", UtilityCategory::Selection) })\n",
+   "replace": "            .utility(UtilityDefinition { keys: Some(\"a\".into()), ..drawing_utility(\"editNodes\", LocalizedLabel::native(\"Edit Nodes\", \"Knoten bearbeiten\"), \"spline\", \"Select\", UtilityCategory::Selection) })\n"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"selectMarquee\".into(), \"selectLasso\".into(), \"selectDirect\".into()",
+   "replace": "\"selectDirect\".into(), \"selectLasso\".into()"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🎬️actions/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "  {\"id\": \"selectMarquee\", \"allowsActionsWhileActive\": true},\n",
+   "replace": ""
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪛️utilities/🎬️actions/🧬️schema/🔣️.json",
+   "find": "\"enum\": [\"selectMarquee\", \"selectLasso\",",
+   "replace": "\"enum\": [\"selectLasso\","
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧪️tests/🧫️fixtures/⌨️shortcuts/🔣️.json",
+   "find": "    { \"keys\": \"v\", \"utility\": \"selectMarquee\" },\n    { \"keys\": \"a\", \"utility\": \"selectDirect\" },\n    { \"keys\": \"n\", \"utility\": \"editNodes\" },\n",
+   "replace": "    { \"keys\": \"v\", \"utility\": \"selectDirect\" },\n    { \"keys\": \"a\", \"utility\": \"editNodes\" },\n"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "[\"selectMarquee\", \"selectLasso\", \"selectDirect\", \"editNodes\", \"pen\",",
+   "replace": "[\"selectLasso\", \"selectDirect\", \"editNodes\", \"pen\","
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "assert_eq!(selects, [\"selectMarquee\", \"selectLasso\", \"selectDirect\", \"editNodes\"]);",
+   "replace": "assert_eq!(selects, [\"selectLasso\", \"selectDirect\", \"editNodes\"]);"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️utility-laws/🦀️.rs",
+   "find": "with_utility(&meta, \"selectMarquee\")",
+   "replace": "with_utility(&meta, \"selectDirect\")"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"click.add\", \"keys\": [\"shift\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"add to the selection\", \"de\": \"zur Auswahl hinzufügen\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\", \"selectDirect\"]},",
+   "replace": "  {\"id\": \"click.add\", \"keys\": [\"shift\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"add to the selection\", \"de\": \"zur Auswahl hinzufügen\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"click.deep\", \"keys\": [\"mod\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"select inside its group\", \"de\": \"innerhalb der Gruppe wählen\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\", \"selectDirect\"]},",
+   "replace": "  {\"id\": \"click.deep\", \"keys\": [\"mod\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"select inside its group\", \"de\": \"innerhalb der Gruppe wählen\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"click.deepToggle\", \"keys\": [\"shift\", \"mod\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"toggle it inside its group\", \"de\": \"innerhalb der Gruppe umschalten\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\", \"selectDirect\"]},",
+   "replace": "  {\"id\": \"click.deepToggle\", \"keys\": [\"shift\", \"mod\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"toggle it inside its group\", \"de\": \"innerhalb der Gruppe umschalten\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"click.below\", \"keys\": [\"alt\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"select the one underneath\", \"de\": \"das darunterliegende wählen\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\", \"selectDirect\"]},",
+   "replace": "  {\"id\": \"click.below\", \"keys\": [\"alt\"], \"gesture\": {\"en\": \"Click an object\", \"de\": \"Objekt anklicken\"}, \"effect\": {\"en\": \"select the one underneath\", \"de\": \"das darunterliegende wählen\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"marquee.add\", \"keys\": [\"shift\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"add to the selection\", \"de\": \"zur Auswahl hinzufügen\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\"]},",
+   "replace": "  {\"id\": \"marquee.add\", \"keys\": [\"shift\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"add to the selection\", \"de\": \"zur Auswahl hinzufügen\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"marquee.subtract\", \"keys\": [\"mod\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"remove from the selection\", \"de\": \"aus der Auswahl entfernen\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\"]},",
+   "replace": "  {\"id\": \"marquee.subtract\", \"keys\": [\"mod\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"remove from the selection\", \"de\": \"aus der Auswahl entfernen\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✋️gesture-modifiers/🔣️.json",
+   "find": "  {\"id\": \"marquee.invert\", \"keys\": [\"shift\", \"mod\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"invert the selection\", \"de\": \"Auswahl umkehren\"}, \"utilities\": [\"selectMarquee\", \"selectLasso\"]},",
+   "replace": "  {\"id\": \"marquee.invert\", \"keys\": [\"shift\", \"mod\"], \"gesture\": {\"en\": \"Drag a selection frame or lasso\", \"de\": \"Auswahlrahmen oder Lasso ziehen\"}, \"effect\": {\"en\": \"invert the selection\", \"de\": \"Auswahl umkehren\"}, \"utilities\": [\"selectDirect\", \"selectLasso\"]},"
+  }
+ ],
+ "open": [
+  "Lasso stays a tool of its own without a key: the canvas METHOD row does not reach the draw program (only the utility selectLasso sets the lasso method).",
+  "Not compiled or run. The acceptance walk must use V for select and A for nodes (a305ce9a8e1c88253)."
+ ]
+}

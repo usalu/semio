@@ -3,10 +3,10 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🌉️hubs/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
     "🔨️modules/🔀️exchange/📦️packages/🦀️rust",
     "🗂️catalog/📦️packages/🦀️rust",
-    "🌉️hubs/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",

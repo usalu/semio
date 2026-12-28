@@ -1978,6 +1978,10 @@
       "en": "Cache partition {directory} holds the runtime the installed launcher starts from and has a mount of another device at {root}; it cannot be set aside until the launcher is installed again (repo install) and the mount is gone after a restart",
       "de": "Cache-Partition {directory} enthält die Laufzeit, mit der der installierte Starter startet, und hat unter {root} einen Mount eines anderen Geräts; sie kann erst beiseitegelegt werden, wenn der Starter neu installiert (repo install) und der Mount nach einem Neustart verschwunden ist"
     },
+    "storage.cache-partition-without-a-receipt-is-in-use-and-stays": {
+      "en": "Cache partition {directory} has no receipt, but it is not an unfinished birth either (further entries: {further}; missing: {missing}; state: {state}), so somebody may work in it; nothing was moved. Repair its anchor and receipt while nothing uses it, then retry",
+      "de": "Cache-Partition {directory} hat keinen Beleg, ist aber auch keine unfertige Anlage (weitere Einträge: {further}; fehlend: {missing}; Zustand: {state}), daher arbeitet vielleicht jemand darin; nichts wurde verschoben. Anker und Beleg reparieren, solange nichts sie benutzt, dann erneut versuchen"
+    },
     "storage.cache-partition-with-a-foreign-mount-was-retained-aside-the-mount-ends": {
       "en": "Cache partition {directory} had a mount of another device at its root; it was set aside whole as {retained} and a fresh partition was born; the old mount disappears at the next restart and {retained} is then collected (caches are rebuildable)",
       "de": "Cache-Partition {directory} hatte an ihrer Wurzel einen Mount eines anderen Geräts; sie wurde als {retained} ganz beiseitegelegt und eine neue Partition angelegt; der alte Mount verschwindet beim nächsten Neustart, {retained} wird danach eingesammelt (Caches sind wiederherstellbar)"

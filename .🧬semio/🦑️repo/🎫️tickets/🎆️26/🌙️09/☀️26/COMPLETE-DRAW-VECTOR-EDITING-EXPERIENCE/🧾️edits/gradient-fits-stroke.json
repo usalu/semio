@@ -1,0 +1,22 @@
+{
+ "plan": "gradient-fits-stroke",
+ "owner": "picture readers",
+ "after": [
+  "colour-interface",
+  "gradient-fits-layer"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "stroke",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️edit-fill/🦀️.rs",
+   "find": "        let stroke = semio_s_artifact_draw_drawing_model::fill::stroke_paint::edit_stroke_paint(source, &payload.edit).map_err(Fault::from)?;\n",
+   "replace": "        let mut stroke = semio_s_artifact_draw_drawing_model::fill::stroke_paint::edit_stroke_paint(source, &payload.edit).map_err(Fault::from)?;\n        if let (FillEdit::Type { .. }, Some(next)) = (&*payload.edit, stroke.paint.as_mut()) {\n            let previous = semio_s_artifact_draw_drawing_model::fill::stroke_paint::stroke_fill(source);\n            if std::mem::discriminant(&previous) != std::mem::discriminant(next) {\n                let outset = source.width * match source.align { Some(semio_s_artifact_draw_drawing_model::stroke::StrokeAlignment::Inside) => 0.0, Some(semio_s_artifact_draw_drawing_model::stroke::StrokeAlignment::Outside) => 1.0, None => 0.5 };\n                let bounds = semio_s_artifact_draw_drawing_geometry::path_segments_bounds(&semio_s_artifact_draw_drawing_geometry::layer_to_path_segments(layer));\n                semio_s_artifact_draw_drawing_model::fill::place_gradient(Some(&previous), next, bounds.map(|(x, y, width, height)| [x - outset, y - outset, width + 2.0 * outset, height + 2.0 * outset]));\n            }\n        }\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled. Goes wherever colour-interface goes."
+ ]
+}

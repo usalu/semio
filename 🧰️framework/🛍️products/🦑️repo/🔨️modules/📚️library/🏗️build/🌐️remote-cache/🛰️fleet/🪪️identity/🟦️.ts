@@ -3,7 +3,7 @@ import {createFleetInlineSignatureCheckerV1,type FleetSignatureCheckerV1} from "
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {sharedKeepAliveFetchV1} from "../../🔌️keep-alive/🟦️.ts";
 import {createHash,createPrivateKey,createPublicKey,generateKeyPairSync,randomBytes,sign,verify,type KeyObject} from "node:crypto";
-import {readFileSync,statSync} from "node:fs";
+import {existsSync,readFileSync,statSync} from "node:fs";
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {networkInterfaces} from "node:os";
 import {dirname,join} from "node:path";
@@ -91,6 +91,7 @@ export async function ensureFleetIdentityV1(options:Readonly<{root:string;origin
 }
 
 async function renew(options:Readonly<{root:string;originId:string;group:string;now?:number;all:boolean;roles?:readonly FleetRoleV1[];sequence:number;previous:FleetRegistrationV1|undefined}>):Promise<FleetRegistrationV1>{
+ if(existsSync(join(options.root,".land-overlay")))throw Error("an overlay never makes or publishes the identity of a machine / ein Overlay erzeugt und veröffentlicht nie die Identität einer Maschine");
  const admin=options.originId===`${options.group}-server`,keys:Partial<Record<FleetRoleV1,string>>={},fresh=new Map<string,KeyObject>();
  for(const role of roleNames(admin)){
   const keep=!options.all&&!(options.roles??[]).includes(role)&&options.previous?.keys[role]!==undefined;
@@ -299,7 +300,7 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
  const loadPins=async():Promise<Record<string,{publicKey:string;pinnedAtMs:number}>>=>{
   if(pins!==undefined)return pins;
   if(options.pinsPath===undefined){pins={};for(const [id,publicKey] of Object.entries(options.pinned??{}))pins[id]={publicKey,pinnedAtMs:0};return pins;}
-  try{const value=JSON.parse(await readFile(options.pinsPath,"utf8")) as unknown;requireFleetIdentityShapeV1("Pins",value,"Closed pins required");pins=(value as {pins:Record<string,{publicKey:string;pinnedAtMs:number}>}).pins;}catch{pins={};}
+  try{const value=JSON.parse(await readFile(options.pinsPath,"utf8")) as unknown;requireFleetIdentityShapeV1("Pins",value,"Closed pins required");pins=(value as {pins:Record<string,{publicKey:string;pinnedAtMs:number}>}).pins;}catch{if(existsSync(join(options.pinsPath,"..","..","..","..",".land-overlay")))throw Error(`no pins to judge a key against: ${options.pinsPath}; an overlay never trusts a key on first sight / keine Pins, um einen Schlüssel zu prüfen: ${options.pinsPath}; ein Overlay vertraut nie einem Schlüssel beim ersten Sehen`);pins={};}
   for(const [id,publicKey] of Object.entries(options.pinned??{}))pins[id]={publicKey,pinnedAtMs:0};
   return pins;
  };
@@ -352,7 +353,9 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
  };
  const listed=async(root:string):Promise<readonly string[]>=>(await list(join(root,"v1","origins"))).filter(name=>ORIGIN.test(name)).sort().slice(0,KEYS);
  const read=async():Promise<boolean>=>{
-  const next=new Map<string,Entry>(),held=await loadPins(),previous=view;let changed=false,fault:string|undefined;
+  let held:Record<string,{publicKey:string;pinnedAtMs:number}>;
+  try{held=await loadPins();}catch(error){view=new Map();settle((error as Error).message);return false;}
+  const next=new Map<string,Entry>(),previous=view;let changed=false,fault:string|undefined;
   const take=(id:string,entry:Entry,peer?:string):void=>{
    const last=previous.get(id);
    if(entry.unread===true&&known(last)){fault??=`record of ${id} unreadable`;next.set(id,last);return;}

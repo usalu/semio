@@ -6,6 +6,7 @@
 //! drag order and the clipboard live here too; [`refuse_locked`] is the one guard that keeps every edit off locked objects.
 
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit};
+use semio_s_artifact_lowpoly_lowpoly_view::ensure_objects_unlocked;
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::mesh_edit, editor::lowpoly::session::LowpolyScratch};
 use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, parse_mesh_target_id, resolve_active_object_id, utility_params_value, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
 pub use semio_s_artifact_lowpoly_lowpoly_view::{flagged_objects, HIDDEN_OBJECTS_PARAM, LOCKED_OBJECTS_PARAM};
@@ -28,12 +29,6 @@ pub mod clipboard;
 
 //#region 🔖️Objects
 type Edit = Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault>;
-
-/// 🔒️ Refuses an edit of any locked object among `ids`.
-pub fn unlocked(config: &LowpolyConfig, ids: &[String]) -> Result<(), Fault> {
-    let locked = flagged_objects(config, LOCKED_OBJECTS_PARAM);
-    ids.iter().find(|id| locked.contains(id)).map_or(Ok(()), |id| Err(LowpolyFaultKind::ObjectLocked.fault(id.clone())))
-}
 
 /// 🛡️ The one guard over every emitted edit: no leaf may address a locked object. Reordering the object list is not an edit
 /// of an object, and a new object is nobody's locked one.
@@ -128,10 +123,6 @@ fn selection_of<'a>(snapshot: &'a LowpolySnapshot, ctx: &LowpolyScratch, minimum
         return Err(LowpolyFaultKind::ObjectSelectionNeeded.fault(format!("{minimum} objects are needed, {} are selected", objects.len())));
     }
     Ok(objects)
-}
-
-fn placement(transform: &LowpolyTransform) -> Placement {
-    Placement { position: transform.position, rotation: transform.rotation, scale: transform.scale }
 }
 
 fn refused(fault: operations::MeshFault) -> Fault {
@@ -473,9 +464,9 @@ pub mod join_objects {
     /// 🌱️ The meshes to join with their placements and the placement of the object that receives them.
     pub fn prepare(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &LowpolyScratch) -> Result<(Vec<(std::sync::Arc<HalfedgeMesh>, Placement)>, Placement), Fault> {
         let objects = selection_of(doc.snapshot, ctx, 2)?;
-        unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
-        let parts = objects.iter().map(|object| Ok((cached_mesh(object)?.halfedge.clone(), placement(&object.transform)))).collect::<Result<Vec<_>, Fault>>()?;
-        Ok((parts, placement(&objects[0].transform)))
+        ensure_objects_unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
+        let parts = objects.iter().map(|object| Ok((cached_mesh(object)?.halfedge.clone(), object.transform.mesh_placement()))).collect::<Result<Vec<_>, Fault>>()?;
+        Ok((parts, objects[0].transform.mesh_placement()))
     }
 
     /// 📤️ Installs the joined mesh on the first selected object and removes the others, as one step.
@@ -501,7 +492,7 @@ pub mod separate_selection {
     /// ✂️ Moves the selected faces into a new object that stands where the source stands.
     pub fn handle(_payload: &SeparateSelection, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let source = named(None, doc.snapshot, cfg.snapshot, ctx)?;
-        unlocked(cfg.snapshot, std::slice::from_ref(&source.id))?;
+        ensure_objects_unlocked(cfg.snapshot, std::slice::from_ref(&source.id))?;
         let chosen = crate::mesh_edit::component_selection(ctx.current_selection());
         if chosen == MeshSelection::All {
             return Err(LowpolyFaultKind::of_mesh(operations::MeshFault::NeedFaces).fault("separate needs selected faces"));
@@ -550,7 +541,7 @@ pub mod set_object_origin {
     /// (`selection`); the geometry stays where it stands.
     pub fn handle(payload: &SetObjectOrigin, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let object = named(None, doc.snapshot, cfg.snapshot, ctx)?;
-        unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
+        ensure_objects_unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
         let mesh = cached_mesh(object)?;
         let bounds = operations::statistics(&mesh.halfedge, &Placement::default());
         let centre: [f32; 3] = std::array::from_fn(|axis| (bounds.min[axis] + bounds.max[axis]) * 0.5);
@@ -562,7 +553,7 @@ pub mod set_object_origin {
         let params = TransformParams { translate: origin.map(|value| -value), ..TransformParams::default() };
         let moved = operations::transform_selection(&mesh.halfedge, &MeshSelection::All, &params).map_err(refused)?.mesh;
         let mut target = object.transform.clone();
-        target.position = placement(&object.transform).apply(origin);
+        target.position = object.transform.mesh_placement().apply(origin);
         let leaves = transform_leaves(object, &target);
         let mut emit = install(doc.snapshot, cfg.snapshot, ctx, &object.id, moved)?;
         emit.artifact_mutations.extend(leaves);
@@ -582,12 +573,12 @@ pub mod apply_transform {
     /// 📌️ Bakes the object transform into the vertices and resets it.
     pub fn handle(_payload: &ApplyTransform, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let object = named(None, doc.snapshot, cfg.snapshot, ctx)?;
-        unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
+        ensure_objects_unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
         if object.transform == LowpolyTransform::default() {
             return Err(LowpolyFaultKind::NothingChanged.fault("the transform is already neutral"));
         }
         let mesh = cached_mesh(object)?;
-        let baked = operations::place(&mesh.halfedge, &placement(&object.transform)).map_err(refused)?;
+        let baked = operations::place(&mesh.halfedge, &object.transform.mesh_placement()).map_err(refused)?;
         let leaves = transform_leaves(object, &LowpolyTransform::default());
         let mut emit = install(doc.snapshot, cfg.snapshot, ctx, &object.id, baked)?;
         emit.artifact_mutations.extend(leaves);
@@ -612,7 +603,7 @@ pub mod set_object_transform {
     /// 🔢️ Numeric entry of one component: `field` is `position`, `rotation` (degrees), `scale` or `dimensions`.
     pub fn handle(payload: &SetObjectTransform, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let object = named(payload.object_id.as_deref(), doc.snapshot, cfg.snapshot, ctx)?;
-        unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
+        ensure_objects_unlocked(cfg.snapshot, std::slice::from_ref(&object.id))?;
         if !payload.value.is_finite() {
             return Err(LowpolyFaultKind::NumberInvalid.fault("transform value"));
         }
@@ -645,7 +636,7 @@ fn extents<'a>(objects: &[&'a LowpolyObject], axis: usize) -> Result<Vec<(&'a Lo
         .iter()
         .map(|&object| {
             let mesh = cached_mesh(object)?;
-            let bounds = operations::statistics(&mesh.halfedge, &placement(&object.transform));
+            let bounds = operations::statistics(&mesh.halfedge, &object.transform.mesh_placement());
             Ok((object, bounds.min[axis], bounds.max[axis]))
         })
         .collect()
@@ -672,7 +663,7 @@ pub mod align_objects {
     /// 📐️ Aligns the selected objects on one axis at their common `min`, `center` or `max`.
     pub fn handle(payload: &AlignObjects, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let objects = selection_of(doc.snapshot, ctx, 2)?;
-        unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
+        ensure_objects_unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
         let axis = axis_index(payload.axis.as_deref());
         let held = extents(&objects, axis)?;
         let low = held.iter().map(|(_, low, _)| *low).fold(f32::MAX, f32::min);
@@ -703,7 +694,7 @@ pub mod distribute_objects {
     /// 📐️ Spaces the centres of the selected objects evenly between the outermost two.
     pub fn handle(payload: &DistributeObjects, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Edit {
         let objects = selection_of(doc.snapshot, ctx, 3)?;
-        unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
+        ensure_objects_unlocked(cfg.snapshot, &objects.iter().map(|object| object.id.clone()).collect::<Vec<_>>())?;
         let axis = axis_index(payload.axis.as_deref());
         let mut held = extents(&objects, axis)?;
         held.sort_by(|a, b| (a.1 + a.2).total_cmp(&(b.1 + b.2)));
@@ -739,7 +730,7 @@ pub mod delete_selection {
             if ids.is_empty() {
                 return Err(LowpolyFaultKind::ObjectNoneActive.fault("delete: nothing selected"));
             }
-            unlocked(config, &ids)?;
+            ensure_objects_unlocked(config, &ids)?;
             let mut mutations = leave_groups(projection, &ids);
             mutations.extend(ids.into_iter().map(|id| LowpolyMutation::DeleteObject(semio_s_artifact_lowpoly_lowpoly_mut_objects::delete_object::DeleteObject { id })));
             return Ok(Emit::mutations(mutations));

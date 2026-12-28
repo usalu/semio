@@ -9,7 +9,7 @@ fn failure(message: impl Into<String>) -> PluginAssemblyError {
     PluginAssemblyError::new("stdio.contributions", message)
 }
 
-fn validate_catalog(contributions: &[ArtifactContribution]) -> Result<(), PluginAssemblyError> {
+fn validate_catalog(contributions: &[ArtifactContribution], prepared: &BTreeSet<String>) -> Result<(), PluginAssemblyError> {
     if contributions.len() > 4096 {
         return Err(failure("selected contribution roster exceeds 4096 owners"));
     }
@@ -52,7 +52,7 @@ fn validate_catalog(contributions: &[ArtifactContribution]) -> Result<(), Plugin
             }
         }
         for dependency in &summary.dependencies {
-            if dependency == &summary.identity || !available.contains(dependency.as_str()) {
+            if dependency == &summary.identity || !(available.contains(dependency.as_str()) || prepared.contains(dependency)) {
                 return Err(failure(format!("{} has unresolved dependency {dependency}", summary.identity)));
             }
         }
@@ -65,20 +65,31 @@ fn validate_catalog(contributions: &[ArtifactContribution]) -> Result<(), Plugin
 pub struct ContributionRegistry {
     contributions: Vec<ArtifactContribution>,
     runtime_hosts: BTreeMap<&'static str, &'static str>,
+    prepared: BTreeSet<String>,
 }
 
 impl ContributionRegistry {
     /// 📥 Accepts the exact authored roster without catalog defaults.
     pub fn new(contributions: Vec<ArtifactContribution>) -> Result<Self, PluginAssemblyError> {
-        validate_catalog(&contributions)?;
-        Ok(Self { contributions, runtime_hosts: BTreeMap::new() })
+        Self::beside_prepared(contributions, &[])
+    }
+
+    /// 🧩 Accepts the local roster of one component whose dependencies may also name artifacts its prepared catalog defines and another composition owner hosts.
+    pub fn beside_prepared(contributions: Vec<ArtifactContribution>, definitions: &[ArtifactDefinition]) -> Result<Self, PluginAssemblyError> {
+        let prepared = definitions.iter().map(|definition| definition.identity().as_str().to_owned()).collect();
+        validate_catalog(&contributions, &prepared)?;
+        Ok(Self { contributions, runtime_hosts: BTreeMap::new(), prepared })
     }
 
     /// 🏠 Declares which composition owner hosts the complete runtime of an artifact whose definition this roster assembles alone.
     pub fn with_runtime_hosts(mut self, hosts: &[(&'static str, &'static str)]) -> Result<Self, PluginAssemblyError> {
         for (artifact, host) in hosts {
-            if !self.contributions.iter().any(|contribution| contribution.identity == *artifact) || host.is_empty() || self.runtime_hosts.insert(*artifact, *host).is_some() {
-                return Err(failure(format!("runtime host of {artifact} names an unselected or repeated artifact")));
+            let contribution = self.contributions.iter().find(|contribution| contribution.identity == *artifact).ok_or_else(|| failure(format!("runtime host of {artifact} names an unselected artifact")))?;
+            if !(contribution.native_codecs)().is_empty() {
+                return Err(failure(format!("externally hosted {artifact} declares local factories")));
+            }
+            if host.is_empty() || self.runtime_hosts.insert(*artifact, *host).is_some() {
+                return Err(failure(format!("runtime host of {artifact} names an empty host or repeated artifact")));
             }
         }
         Ok(self)
@@ -108,7 +119,7 @@ impl ContributionRegistry {
     pub fn register(&mut self, contribution: ArtifactContribution) -> Result<(), PluginAssemblyError> {
         let mut selected = self.contributions.clone();
         selected.push(contribution);
-        validate_catalog(&selected)?;
+        validate_catalog(&selected, &self.prepared)?;
         self.contributions = selected;
         Ok(())
     }
@@ -119,7 +130,7 @@ impl ContributionRegistry {
         if selected.len() == self.contributions.len() {
             return Ok(false);
         }
-        validate_catalog(&selected)?;
+        validate_catalog(&selected, &self.prepared)?;
         self.contributions = selected;
         self.runtime_hosts.remove(identity);
         Ok(true)
@@ -157,6 +168,9 @@ impl ContributionRegistry {
                 if assembly.definition().identity().as_str() != format!("s.stdio.{}", contribution.identity) {
                     return Err(failure(format!("{} returned a foreign assembly", contribution.identity)));
                 }
+                if self.runtime_hosts.contains_key(contribution.identity) && matches!(&assembly, ArtifactAssembly::Runtime(_)) {
+                    return Err(failure(format!("externally hosted {} returned a local runtime", contribution.identity)));
+                }
                 Ok(assembly)
             })
             .collect()
@@ -180,7 +194,7 @@ impl ContributionRegistry {
 
     /// 🏭 Lists artifact-owned native codec factories in contribution order.
     pub fn native_codec_factories(&self) -> Vec<NativeCodecFactory> {
-        self.contributions.iter().flat_map(|contribution| (contribution.native_codecs)()).collect()
+        self.contributions.iter().filter(|contribution| !self.runtime_hosts.contains_key(contribution.identity)).flat_map(|contribution| (contribution.native_codecs)()).collect()
     }
 
     /// 🧷 Verifies schema-authorized factory receipts and catalog-wide ownership uniqueness.
@@ -190,6 +204,7 @@ impl ContributionRegistry {
         let mut descriptor_ids = BTreeSet::new();
         let mut receipt_keys = BTreeSet::new();
         for contribution in &self.contributions {
+            if self.runtime_hosts.contains_key(contribution.identity) { continue; }
             for receipt in native_codec_factory_receipts(contribution, plugin_id, package_id, package_version)? {
                 if !factory_ids.insert(receipt.factory_id.clone()) || !descriptor_ids.insert(receipt.descriptor_codec_id.clone()) || !receipt_keys.insert((receipt.artifact_kind.clone(), receipt.schema.clone())) {
                     return Err(failure(format!("receipt {} is not unique within the selected roster", receipt.factory_id)));

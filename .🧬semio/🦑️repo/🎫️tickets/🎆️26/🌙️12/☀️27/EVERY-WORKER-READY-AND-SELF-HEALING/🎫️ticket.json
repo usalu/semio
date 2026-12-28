@@ -1,0 +1,19 @@
+{
+  "title": "Every Worker Ready And Self Healing",
+  "emoji": "🚦️",
+  "status": "open",
+  "description": "Area worker readiness and blockers of the work fleet (coordinated by 26/12/17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE): every reachable worker ready for all kinds of work, ready again by itself after any fault, and a blocker list that shows only what still happens. Per worker the present first obstacle; readiness stages that try their known repair and then name the cause once instead of looping; one blocker per cause instead of one per wording; a short list of what only the user can do.",
+  "goal": "🎯runningrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:44:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Area worker readiness and blockers of the work fleet (coordinated by 26/12/17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE): every reachable worker ready for all kinds of work, ready again by itself after any fault, and a blocker list that shows only what still happens. Per worker the present first obstacle; readiness stages that try their known repair and then name the cause once instead of looping; one blocker per cause instead of one per wording; a short list of what only the user can do.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

@@ -7,10 +7,10 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
  if let Some(step)=original_message::prepare_original_outgoing(store,publication,body,grant,receiving)?{return Ok(step)}
  let stage=publication.stage.as_mut().expect("original commit retains its batch stage");
  let fail=|message:&'static str|VcsError::InverseRefused(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,message));
- if stage.commit_metadata.is_none(){let copy=size_of::<BatchCommitMetadata>();if grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(ArtifactStoreOneItemAdvance::Blocked)}stage.commit_metadata=Some(BatchCommitMetadata::new(None,None));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))}
+ if stage.commit_metadata.is_none(){let copy=size_of::<BatchCommitMetadata>();if grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(blocked_here())}stage.commit_metadata=Some(BatchCommitMetadata::new(None,None));return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))}
  let metadata=stage.commit_metadata.as_mut().unwrap();
  match advance_batch_metadata(store,metadata,stage.edit.as_ref().ok_or_else(||fail("original commit lost its prepared edit"))?,stage.digest,&mut stage.unit_flags,&mut stage.diagnostics,grant).map_err(VcsError::ValidationFailed)?{
-  BatchCommitMetadataStep::Blocked=>return Ok(ArtifactStoreOneItemAdvance::Blocked),
+  BatchCommitMetadataStep::Blocked=>return Ok(blocked_here()),
   BatchCommitMetadataStep::Progress(p)=>return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),p)),
   BatchCommitMetadataStep::Ready=>{},
  }
@@ -19,9 +19,9 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
  let seed=protocol::MutationDag::original_seed_commit_demands();
  let diagnostic=if stage.diagnostics.row_count()==0{0}else{ArtifactStoreDiagnosticStage::transfer_copy_demand()};
  let copy=size_of::<Edit<M>>()+size_of::<BatchCommitMetadata>()+size_of::<semio_os_store_ledger::ArtifactStorePendingReportRetirement>()+8*size_of::<usize>()+queue.copy_bytes+seed.copy_bytes+diagnostic;
- if grant.maximum_copy_bytes<copy||grant.maximum_release_bytes<size_of::<Edit<M>>()||grant.maximum_depth<queue.depth.max(seed.depth).max(1){return Ok(ArtifactStoreOneItemAdvance::Blocked)}
+ if grant.maximum_copy_bytes<copy||grant.maximum_release_bytes<size_of::<Edit<M>>()||grant.maximum_depth<queue.depth.max(seed.depth).max(1){return Ok(blocked_here())}
  let lane_grant=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-copy,..grant.retained_grant()};
- if let Some(owner)=publication.lane_insert.as_ref(){if !owner.commit_ready(&store.log.envelope.lanes,lane_grant).map_err(VcsError::InverseRefused)?{return Ok(ArtifactStoreOneItemAdvance::Blocked)}}
+ if let Some(owner)=publication.lane_insert.as_ref(){if !owner.commit_ready(&store.log.envelope.lanes,lane_grant).map_err(VcsError::InverseRefused)?{return Ok(blocked_here())}}
  if !store.wire.original_outbox.can_append(grant.retained_grant()).map_err(VcsError::InverseRefused)?||stage.message.is_none()||stage.seed_owner.is_none()||metadata.history.is_none()||metadata.revision.is_none()||stage.post.is_none()||store.log.envelope.cursor.is_none(){return Err(fail("original commit lost one of its admitted publication owners"))}
  {let edit=stage.edit.as_ref().ok_or_else(||fail("original commit lost its prepared edit"))?;store.replay.join_local_edit(store.log,store.owners,store.cursor,store.live,&edit.id,&edit.line)?;}
  let before=store.cursor.generation;

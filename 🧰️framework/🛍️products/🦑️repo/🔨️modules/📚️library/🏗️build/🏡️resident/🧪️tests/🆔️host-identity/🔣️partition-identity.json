@@ -1,0 +1,42 @@
+[
+  {
+    "group": "group-a",
+    "claimedGroup": "group-a",
+    "door": "door-a",
+    "claimedDoor": "door-a",
+    "implementation": "door-a",
+    "valid": true
+  },
+  {
+    "group": "group-a",
+    "claimedGroup": "group-b",
+    "door": "door-a",
+    "claimedDoor": "door-a",
+    "implementation": "door-a",
+    "valid": false
+  },
+  {
+    "group": "group-a",
+    "claimedGroup": "group-a",
+    "door": "door-a",
+    "claimedDoor": "door-b",
+    "implementation": "door-a",
+    "valid": false
+  },
+  {
+    "group": "group-a",
+    "claimedGroup": "group-a",
+    "door": "door-a",
+    "claimedDoor": "door-a",
+    "implementation": "door-b",
+    "valid": false
+  },
+  {
+    "group": "group-a",
+    "claimedGroup": "group-a",
+    "door": "door-a",
+    "claimedDoor": "door-a",
+    "implementation": "group-a",
+    "valid": false
+  }
+]

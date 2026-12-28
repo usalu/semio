@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Candidate dependency admission",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "active",
+      "candidate",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "active": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/node"
+        }
+      },
+      "candidate": {
+        "$ref": "#/definitions/node"
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  },
+  "definitions": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pluginId"
+      ],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "pluginId"
+            ],
+            "properties": {
+              "pluginId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "activation": {
+                "enum": [
+                  "required",
+                  "on-demand"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

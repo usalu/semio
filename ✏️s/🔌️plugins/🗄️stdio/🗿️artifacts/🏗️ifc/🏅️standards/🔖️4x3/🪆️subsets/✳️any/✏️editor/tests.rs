@@ -5,6 +5,8 @@ use semio_ui_locale::Locale;
 use semio_framework_value::{DslValue, ToValue};
 use semio_s_artifact_stdio_contract::editing::{SnapshotDetailPathSegment as P, SnapshotDetailsProvider};
 use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcEntity, IfcValue};
+#[path = "i-profile-parity-tests.rs"]
+mod i_profile_parity;
 #[path = "receive-tests.rs"]
 mod original_value_receiving;
 

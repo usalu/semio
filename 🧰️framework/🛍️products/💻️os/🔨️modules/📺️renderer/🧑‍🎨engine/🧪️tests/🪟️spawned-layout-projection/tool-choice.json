@@ -1,0 +1,11 @@
+[
+  {
+    "name": "a later utility choice supersedes only the same window and shell release",
+    "window": "plan",
+    "sibling": "variant",
+    "before": "select",
+    "after": "brush",
+    "siblingChoice": "pen",
+    "sequence": 17
+  }
+]

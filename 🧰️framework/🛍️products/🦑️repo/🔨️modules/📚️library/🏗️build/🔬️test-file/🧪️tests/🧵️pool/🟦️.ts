@@ -105,7 +105,7 @@ test("a failing run is a failed outcome, not an exception of the pool",async()=>
  expect(outcomes[1]!.kind).toBe("ran");
 });
 
-test("the rows of a timeout name the deadline and the running test in both languages; a child without a verdict is a failed row",()=>{
+test("the rows of a timeout name the deadline and the running test in both languages; a child without a verdict is a typed fault, never a failed row",()=>{
  const identity={file:"a.ts",mode:"plain" as const,table:null,suite:"plain"},job={file:"a.ts",index:0,budgetMs:301_000};
  const timeout=(language:"en"|"de")=>testFilePoolRowsV1({kind:"timeout",job,test:"clash > diverges",seconds:300,output:"x"},identity,language,400,output=>output)[0]!;
  expect(timeout("en")).toMatchObject({status:"failed",error:"a.ts exceeded its deadline of 301 s; its process tree was ended; running test: clash > diverges",tail:"x"});
@@ -113,7 +113,7 @@ test("the rows of a timeout name the deadline and the running test in both langu
  const unknown=testFilePoolRowsV1({kind:"timeout",job,test:undefined,seconds:1,output:""},identity,"en",400,output=>output)[0]!;
  expect(unknown.error).toContain("unknown");
  const empty=testFilePoolRowsV1({kind:"ran",job,verdict:{rows:[],output:"boom",exit:3},seconds:1},identity,"en",400,output=>output)[0]!;
- expect(empty).toMatchObject({status:"failed",tail:"boom"});
+ expect(empty).toMatchObject({status:"not-run",notRun:"fault",fault:{exitCode:3,signal:null},tail:"boom"});
  expect(empty.error).toContain("exit code 3");
  expect(testFilePoolRowsV1({kind:"not-run",job},identity,"en",400,output=>output)[0]!.status).toBe("not-run");
 });
@@ -159,7 +159,7 @@ test("real child processes: a hung file is ended with its whole tree and named b
 
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 
-test("the command fans several files out to the pool, streams a line per finished file and writes one result in file order; a hung file fails alone, naming its test",async()=>{
+test("the command fans several files out to the pool, streams a line per finished file and writes one result in file order; a file whose child gives no verdict stays alone without a result",async()=>{
  const here=join(import.meta.dir,"..").slice(checkout.length+1).split("\\").join("/"),first=here+"/🧵️pool/🟦️.ts",second=here+"/cargo-phases.test.ts";
  const lines:string[]=[],notices:string[]=[],emitted:string[]=[],started:string[]=[];
  const child=()=>({
@@ -175,14 +175,14 @@ test("the command fans several files out to the pool, streams a line per finishe
  const result=JSON.parse(lines.join("\n")) as {status:string;files:TestFileRowV1[]};
  expect(started.sort()).toEqual([first,second].sort());
  expect(result.files.map(row=>row.file)).toEqual([first,second]);
- expect(result.files[0]!.status).toBe("failed");
+ expect(result.files[0]).toMatchObject({status:"not-run",notRun:"fault"});
  expect(result.files[1]!.status).toBe("passed");
- expect(result.status).toBe("failed");
- expect(code).toBe(1);
+ expect(result.status).toBe("incomplete");
+ expect(code).toBe(3);
  expect(emitted).toEqual(["second output\n"]);
  expect(notices.some(line=>line.includes("running 2 files with up to 2 at a time"))).toBe(true);
  expect(notices.filter(line=>line.includes("/2 ")&&line.includes("s)")).length).toBe(2);
- expect(notices.findIndex(line=>line.includes(second)&&line.includes("passed"))).toBeLessThan(notices.findIndex(line=>line.includes(first)&&line.includes("failed")));
+ expect(notices.findIndex(line=>line.includes(second)&&line.includes("passed"))).toBeLessThan(notices.findIndex(line=>line.includes(first)&&line.includes("incomplete")));
 });
 
 test("the command runs one after the other when the width is one, so no child run is made",async()=>{
@@ -192,7 +192,7 @@ test("the command runs one after the other when the width is one, so no child ru
  expect(made).toEqual([]);
 });
 
-test("a child that ends without a verdict before it ran any test is a setup fault: the pool ends and gives the files back to the caller, while a verdict-less child that was admitted stays a failed file",async()=>{
+test("a child that ends without a verdict before it ran any test is a setup fault: the pool ends and gives the files back to the caller, while a verdict-less child that was admitted stays a file without a result",async()=>{
  const here=join(import.meta.dir,"..").slice(checkout.length+1).split("\\").join("/"),first=here+"/🧵️pool/🟦️.ts",second=here+"/cargo-phases.test.ts";
  const notices:string[]=[],lines:string[]=[],emitted:string[]=[],started:string[]=[];
  const child=(admitted:boolean)=>()=>({
@@ -208,7 +208,7 @@ test("a child that ends without a verdict before it ran any test is a setup faul
  expect(await run(false),"no test reported: the caller runs the files itself").toBeUndefined();
  expect(notices.some(line=>line.includes("ended before it ran any test")&&line.includes(first))).toBe(true);
  const admittedRun=await run(true);
- expect(admittedRun?.files.map(row=>row.status)).toEqual(["failed","failed"]);
+ expect(admittedRun?.files.map(row=>row.status)).toEqual(["not-run","not-run"]);
 });
 
 test("real children of the installed repo: two files of the live checkout both run and pass through the pool, in the working directory of this very run",async()=>{

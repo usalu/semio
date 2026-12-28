@@ -182,7 +182,7 @@ impl std::task::Wake for ShellPoolFuture {
 pub enum ShellIoCompletion {
     Actions(Vec<ActionDescriptor>),
     Import(PickedImport),
-    MediaFrames { controller_id: String, frames: Vec<ActionDescriptor> },
+    MediaFrames { owner: (String, u32), controller_id: String, frames: Vec<ActionDescriptor> },
     Program(Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>),
     Finished,
 }

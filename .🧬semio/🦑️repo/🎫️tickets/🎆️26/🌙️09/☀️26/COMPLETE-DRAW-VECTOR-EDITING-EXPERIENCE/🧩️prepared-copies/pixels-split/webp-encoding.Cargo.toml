@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-pixels-webp-encoding"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Resumable lossless WebP (VP8L) writing of RGBA8 images"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-webp-encoding"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels-pages = { path = "../../../../📄️pages/📦️packages/🦀️rust" }
+semio-framework-pixels-vp8l = { path = "../../../../🖼️image/📥️decode/🧬️vp8l/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-pixels-vp8l-job = { path = "../../../../🖼️image/📥️decode/🧬️vp8l/🎞️job/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

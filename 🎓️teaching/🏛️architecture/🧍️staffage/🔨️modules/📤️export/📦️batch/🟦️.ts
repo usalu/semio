@@ -18,7 +18,7 @@ import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs
 import { join, resolve } from "node:path";
 import { LANGUAGES, STYLE_IDS, type Asset, type Language, type Slug, type StyleId, type Text } from "../../../🧬️schema/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadEnvironments, loadStyles, readRendition, readStreamedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
-import { resolveThermalEnvironment } from "../../🗂️catalog/🟦️.ts";
+import { resolveThermalEnvironment } from "../../🌡️thermal/🎯️reference/🟦️.ts";
 import { VIEWS, type JobControl, type Styling, type View } from "../../🔗️contracts/🟦️.ts";
 import { StyleError } from "../../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
 import { type StyleOptions, ModelRequestError, authoredScales, modeOf } from "../../🧊️volume/🟦️.ts";

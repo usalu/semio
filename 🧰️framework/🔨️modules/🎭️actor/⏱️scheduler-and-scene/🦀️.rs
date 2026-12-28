@@ -12,7 +12,7 @@ pub(super) struct ScheduledActor {
     pub(super) actual_received_work:u128,
     pub(super) issued: Option<RetainedTurnInput>,
     pub(super) returned: bool,
-    pub(super) actual_received_spent:semio_framework_value::RetainedCloneProgress,
+    pub(super) actual_received_spent:semio_framework_job::RetainedCloneTotal,
     pub(super) refused_return:Option<retained_turn::OriginalActorGuestReturn>,
     pub(super) continuation:bool,
     pub(super) package: PackageId,

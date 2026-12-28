@@ -1,0 +1,56 @@
+[
+  {
+    "name": "unbrokered keeps resident",
+    "broker": false,
+    "healthy": false,
+    "leased": false,
+    "active": false,
+    "matching": false,
+    "source": "resident"
+  },
+  {
+    "name": "accepted exact generation",
+    "broker": true,
+    "healthy": true,
+    "leased": true,
+    "active": true,
+    "matching": true,
+    "source": "accepted"
+  },
+  {
+    "name": "unavailable broker refuses",
+    "broker": true,
+    "healthy": false,
+    "leased": true,
+    "active": true,
+    "matching": true,
+    "source": "refuse"
+  },
+  {
+    "name": "unleased refuses",
+    "broker": true,
+    "healthy": true,
+    "leased": false,
+    "active": true,
+    "matching": true,
+    "source": "refuse"
+  },
+  {
+    "name": "retired lease refuses",
+    "broker": true,
+    "healthy": true,
+    "leased": true,
+    "active": false,
+    "matching": true,
+    "source": "refuse"
+  },
+  {
+    "name": "different metadata refuses",
+    "broker": true,
+    "healthy": true,
+    "leased": true,
+    "active": true,
+    "matching": false,
+    "source": "refuse"
+  }
+]

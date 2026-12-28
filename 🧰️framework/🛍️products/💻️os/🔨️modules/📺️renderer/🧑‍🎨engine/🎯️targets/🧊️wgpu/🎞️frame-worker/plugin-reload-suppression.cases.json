@@ -1,0 +1,6 @@
+[
+  { "name": "unselected suppressed prerequisite refuses", "selected": ["a"], "suppressed": ["b"], "outcome": "refused", "remaining": ["b"] },
+  { "name": "selected suppressed prerequisite commits", "selected": ["a", "b"], "suppressed": ["b"], "outcome": "committed", "remaining": [] },
+  { "name": "cancelled selected prerequisite stays suppressed", "selected": ["a", "b"], "suppressed": ["b"], "outcome": "cancelled", "remaining": ["b"] },
+  { "name": "unsuppressed prerequisite commits", "selected": ["a"], "suppressed": [], "outcome": "committed", "remaining": [] }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "foreign artifact writer",
+    "issuer": 3,
+    "id": 7,
+    "artifact": true,
+    "committed": false,
+    "cancelled": false,
+    "handedOff": false,
+    "selected": true
+  },
+  {
+    "name": "unknown load issuer",
+    "issuer": null,
+    "id": 7,
+    "artifact": true,
+    "committed": false,
+    "cancelled": false,
+    "handedOff": false,
+    "selected": true
+  },
+  {
+    "name": "archive load issuer",
+    "issuer": 7,
+    "id": 7,
+    "artifact": true,
+    "committed": false,
+    "cancelled": false,
+    "handedOff": false,
+    "selected": false
+  },
+  {
+    "name": "non-artifact action",
+    "issuer": 3,
+    "id": 7,
+    "artifact": false,
+    "committed": false,
+    "cancelled": false,
+    "handedOff": false,
+    "selected": false
+  },
+  {
+    "name": "committed artifact",
+    "issuer": 3,
+    "id": 7,
+    "artifact": true,
+    "committed": true,
+    "cancelled": false,
+    "handedOff": false,
+    "selected": false
+  },
+  {
+    "name": "already cancelled",
+    "issuer": 3,
+    "id": 7,
+    "artifact": true,
+    "committed": false,
+    "cancelled": true,
+    "handedOff": false,
+    "selected": false
+  },
+  {
+    "name": "handed-off effect",
+    "issuer": 3,
+    "id": 7,
+    "artifact": true,
+    "committed": false,
+    "cancelled": false,
+    "handedOff": true,
+    "selected": false
+  }
+]

@@ -12,7 +12,8 @@
     "lodMode",
     "layerStrokeScale",
     "layerOrder",
-    "freePlacement"
+    "freePlacement",
+    "tableView"
   ],
   "properties": {
     "layerVisibility": {
@@ -55,6 +56,10 @@
     },
     "freePlacement": {
       "type": "boolean",
+      "x-semio-state": "config"
+    },
+    "tableView": {
+      "type": "string",
       "x-semio-state": "config"
     }
   }

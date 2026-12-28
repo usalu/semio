@@ -47,7 +47,7 @@ test("retained Rust client authenticates submission and its one exact terminal",
     },
    }});
    const expected=sql.query("select (?1='signed' and ?2='verified') as verified, (?1='signed') as ships, (?1='signed') as submits, (?1='signed') as releases").get(vector.session,vector.terminal);
-   expect({verified:Number(result.kind==="verified"),ships,submits,releases},vector.id).toEqual(expected);
+   expect<unknown>({verified:Number(result.kind==="verified"),ships,submits,releases},vector.id).toEqual(expected);
   }
  }finally{sql.close();}
 });

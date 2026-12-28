@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "tree": {
+  "Cargo.lock": "version = 4\n",
+  "rust-toolchain.toml": "[toolchain]\nchannel = \"nightly\"\n",
+  "engine/Cargo.toml": "[package]\nname = \"engine\"\n",
+  "engine/src/lib.rs": "pub mod paint;\npub fn one() -> u8 {\n    1\n}\n",
+  "engine/src/paint.rs": "pub fn two() -> u8 {\n    2\n}\n",
+  "notes/unrelated.ts": "export const x = 1;\n"
+ },
+ "sources": ["engine/src/lib.rs", "engine/src/paint.rs"],
+ "cases": [
+  { "name": "the same inputs in another root", "change": {}, "facts": {}, "hit": true },
+  { "name": "a file outside the closure changed", "change": { "notes/unrelated.ts": "export const x = 2;\n" }, "facts": {}, "hit": true },
+  { "name": "one source line changed", "change": { "engine/src/paint.rs": "pub fn two() -> u8 {\n    3\n}\n" }, "facts": {}, "hit": false, "names": "engine/src/paint.rs" },
+  { "name": "the manifest changed", "change": { "engine/Cargo.toml": "[package]\nname = \"engine\"\nedition = \"2021\"\n" }, "facts": {}, "hit": false, "names": "engine/Cargo.toml" },
+  { "name": "the lock changed", "change": { "Cargo.lock": "version = 3\n" }, "facts": {}, "hit": false, "names": "Cargo.lock" },
+  { "name": "a builder fact changed", "change": {}, "facts": { "profile": "release" }, "hit": false, "names": "fact profile" }
+ ]
+}

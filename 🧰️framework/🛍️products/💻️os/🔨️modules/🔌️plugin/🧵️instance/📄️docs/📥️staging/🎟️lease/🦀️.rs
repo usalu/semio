@@ -17,7 +17,7 @@ use semio_plugin_operation::ToolCancellationLease;
 use semio_plugin_instance_jobs::jobs_components::ToolOperations;
 use semio_plugin_ownership::bounded_ownership::plugin_grant_funds;
 use semio_ui_contract::*;
-use semio_plugin_instance_jobs::jobs_lease::OriginalToolLeaseAdmission;
+use semio_plugin_operation::OriginalToolLeaseAdmission;
 
 impl<A: ArtifactApp> MediaTransfers<A> {
     pub fn original_tool_lease_close_demands(&self, tools: &ToolOperations<A>,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{

@@ -1,0 +1,1788 @@
+{
+ "frame": {
+  "en": "Not carried over: {list}.",
+  "de": "Nicht übernommen: {list}."
+ },
+ "rows": [
+  {
+   "code": "draw.export.hiddenLayer",
+   "en": [
+    "{count} hidden layer",
+    "{count} hidden layers"
+   ],
+   "de": [
+    "{count} ausgeblendete Ebene",
+    "{count} ausgeblendete Ebenen"
+   ]
+  },
+  {
+   "code": "draw.export.image",
+   "en": [
+    "{count} image",
+    "{count} images"
+   ],
+   "de": [
+    "{count} Bild",
+    "{count} Bilder"
+   ]
+  },
+  {
+   "code": "draw.export.gradientOrPatternFill",
+   "en": [
+    "{count} gradient or pattern fill",
+    "{count} gradient or pattern fills"
+   ],
+   "de": [
+    "{count} Verlaufs- oder Musterfüllung",
+    "{count} Verlaufs- oder Musterfüllungen"
+   ]
+  },
+  {
+   "code": "draw.export.strokeDetail",
+   "en": [
+    "{count} outline style",
+    "{count} outline styles"
+   ],
+   "de": [
+    "{count} Konturstil",
+    "{count} Konturstile"
+   ]
+  },
+  {
+   "code": "draw.export.opacity",
+   "en": [
+    "opacity of {count} part",
+    "opacity of {count} parts"
+   ],
+   "de": [
+    "Deckkraft von {count} Teil",
+    "Deckkraft von {count} Teilen"
+   ]
+  },
+  {
+   "code": "draw.export.blendMode",
+   "en": [
+    "blend mode of {count} part",
+    "blend mode of {count} parts"
+   ],
+   "de": [
+    "Mischmodus von {count} Teil",
+    "Mischmodus von {count} Teilen"
+   ]
+  },
+  {
+   "code": "draw.export.blur",
+   "en": [
+    "blur or shadow of {count} part",
+    "blur or shadow of {count} parts"
+   ],
+   "de": [
+    "Weichzeichnung oder Schatten von {count} Teil",
+    "Weichzeichnung oder Schatten von {count} Teilen"
+   ]
+  },
+  {
+   "code": "draw.export.colour",
+   "en": [
+    "exact colour of {count} part",
+    "exact colour of {count} parts"
+   ],
+   "de": [
+    "genaue Farbe von {count} Teil",
+    "genaue Farbe von {count} Teilen"
+   ]
+  },
+  {
+   "code": "drawing.notice.epsRasterised",
+   "en": [
+    "{count} part was exported as an image because EPS has no transparency.",
+    "{count} parts were exported as images because EPS has no transparency."
+   ],
+   "de": [
+    "{count} Teil wurde als Bild exportiert, weil EPS keine Transparenz kennt.",
+    "{count} Teile wurden als Bilder exportiert, weil EPS keine Transparenz kennt."
+   ]
+  },
+  {
+   "code": "drawing.notice.layerRasterised",
+   "en": [
+    "{count} blurred part was exported as an image.",
+    "{count} blurred parts were exported as images."
+   ],
+   "de": [
+    "{count} weichgezeichneter Teil wurde als Bild exportiert.",
+    "{count} weichgezeichnete Teile wurden als Bilder exportiert."
+   ]
+  },
+  {
+   "code": "drawing.notice.textOutlined",
+   "en": [
+    "{count} text was exported as shapes and can no longer be selected or edited.",
+    "{count} texts were exported as shapes and can no longer be selected or edited."
+   ],
+   "de": [
+    "{count} Text wurde als Form exportiert und lässt sich nicht mehr auswählen oder bearbeiten.",
+    "{count} Texte wurden als Formen exportiert und lassen sich nicht mehr auswählen oder bearbeiten."
+   ]
+  },
+  {
+   "code": "drawing.notice.textNeedsFont",
+   "en": [
+    "{count} text needs its font on the other computer and can look different there.",
+    "{count} texts need their fonts on the other computer and can look different there."
+   ],
+   "de": [
+    "{count} Text braucht seine Schrift auf dem anderen Rechner und kann dort anders aussehen.",
+    "{count} Texte brauchen ihre Schriften auf dem anderen Rechner und können dort anders aussehen."
+   ]
+  },
+  {
+   "code": "drawing.notice.imageUnsmoothed",
+   "en": [
+    "{count} image is not smoothed and can look blocky when enlarged.",
+    "{count} images are not smoothed and can look blocky when enlarged."
+   ],
+   "de": [
+    "{count} Bild wird nicht geglättet und kann vergrößert pixelig wirken.",
+    "{count} Bilder werden nicht geglättet und können vergrößert pixelig wirken."
+   ]
+  },
+  {
+   "code": "drawing.notice.patternUnsmoothed",
+   "en": [
+    "{count} image pattern is not smoothed and can look blocky when enlarged.",
+    "{count} image patterns are not smoothed and can look blocky when enlarged."
+   ],
+   "de": [
+    "{count} Bildmuster wird nicht geglättet und kann vergrößert pixelig wirken.",
+    "{count} Bildmuster werden nicht geglättet und können vergrößert pixelig wirken."
+   ]
+  },
+  {
+   "code": "drawing.notice.conicStepped",
+   "en": [
+    "{count} conic gradient was exported in one-degree steps and can show bands.",
+    "{count} conic gradients were exported in one-degree steps and can show bands."
+   ],
+   "de": [
+    "{count} Kegelverlauf wurde in Schritten von einem Grad exportiert und kann Streifen zeigen.",
+    "{count} Kegelverläufe wurden in Schritten von einem Grad exportiert und können Streifen zeigen."
+   ]
+  },
+  {
+   "code": "drawing.notice.rasterReduced",
+   "en": [
+    "{count} image area was exported at a lower resolution because it is very large.",
+    "{count} image areas were exported at a lower resolution because they are very large."
+   ],
+   "de": [
+    "{count} Bildbereich wurde in geringerer Auflösung exportiert, weil er sehr groß ist.",
+    "{count} Bildbereiche wurden in geringerer Auflösung exportiert, weil sie sehr groß sind."
+   ]
+  },
+  {
+   "code": "drawing.notice.transparencyFilled",
+   "en": [
+    "Transparent areas were filled with white because JPEG has no transparency.",
+    "Transparent areas were filled with white because JPEG has no transparency."
+   ],
+   "de": [
+    "Durchsichtige Bereiche wurden weiß ausgefüllt, weil JPEG keine Transparenz kennt.",
+    "Durchsichtige Bereiche wurden weiß ausgefüllt, weil JPEG keine Transparenz kennt."
+   ]
+  },
+  {
+   "code": "drawing.notice.transparencyFlattened",
+   "en": [
+    "Half-transparent areas became either opaque on white or fully transparent because GIF has no partial transparency.",
+    "Half-transparent areas became either opaque on white or fully transparent because GIF has no partial transparency."
+   ],
+   "de": [
+    "Halbdurchsichtige Bereiche wurden entweder auf Weiß deckend oder ganz durchsichtig, weil GIF keine Teiltransparenz kennt.",
+    "Halbdurchsichtige Bereiche wurden entweder auf Weiß deckend oder ganz durchsichtig, weil GIF keine Teiltransparenz kennt."
+   ]
+  }
+ ],
+ "facts": {
+  "layers": [
+   {
+    "visible": false,
+    "image": true,
+    "gradientOrPatternFill": true,
+    "stroked": true
+   },
+   {
+    "visible": true,
+    "image": true,
+    "gradientOrPatternFill": true,
+    "stroked": true
+   },
+   {
+    "visible": true,
+    "image": false,
+    "gradientOrPatternFill": false,
+    "stroked": false
+   }
+  ],
+  "nodes": [
+   {
+    "text": true,
+    "image": false,
+    "conic": 0,
+    "patterns": 0,
+    "blurStarts": false,
+    "faded": true,
+    "blended": false,
+    "softened": false,
+    "recoloured": true
+   },
+   {
+    "text": false,
+    "image": true,
+    "conic": 0,
+    "patterns": 0,
+    "blurStarts": true,
+    "faded": false,
+    "blended": true,
+    "softened": false,
+    "recoloured": false
+   },
+   {
+    "text": false,
+    "image": false,
+    "conic": 2,
+    "patterns": 1,
+    "blurStarts": false,
+    "faded": false,
+    "blended": false,
+    "softened": true,
+    "recoloured": true
+   }
+  ],
+  "writer": {
+   "drawing.notice.epsRasterised": 2,
+   "drawing.notice.rasterReduced": 1,
+   "drawing.notice.transparencyFilled": 1,
+   "drawing.notice.transparencyFlattened": 1
+  },
+  "said": {
+   "png": {},
+   "jpg": {
+    "drawing.notice.transparencyFilled": 1
+   },
+   "webp": {},
+   "gif": {
+    "drawing.notice.transparencyFlattened": 1
+   },
+   "svg": {
+    "draw.export.hiddenLayer": 1,
+    "drawing.notice.textNeedsFont": 1,
+    "drawing.notice.patternUnsmoothed": 1,
+    "drawing.notice.conicStepped": 2
+   },
+   "pdf": {
+    "draw.export.hiddenLayer": 1,
+    "drawing.notice.layerRasterised": 1,
+    "drawing.notice.textOutlined": 1,
+    "drawing.notice.imageUnsmoothed": 1,
+    "drawing.notice.conicStepped": 2,
+    "drawing.notice.rasterReduced": 1
+   },
+   "eps": {
+    "drawing.notice.epsRasterised": 2,
+    "drawing.notice.textOutlined": 1,
+    "drawing.notice.imageUnsmoothed": 1,
+    "drawing.notice.conicStepped": 2,
+    "drawing.notice.rasterReduced": 1
+   },
+   "dxf": {
+    "draw.export.hiddenLayer": 1,
+    "draw.export.image": 1,
+    "draw.export.gradientOrPatternFill": 1,
+    "draw.export.strokeDetail": 1,
+    "draw.export.opacity": 1,
+    "draw.export.blendMode": 1,
+    "draw.export.blur": 1,
+    "draw.export.colour": 2
+   },
+   "dwg": {
+    "draw.export.hiddenLayer": 1,
+    "draw.export.image": 1,
+    "draw.export.gradientOrPatternFill": 1,
+    "draw.export.strokeDetail": 1,
+    "draw.export.opacity": 1,
+    "draw.export.blendMode": 1,
+    "draw.export.blur": 1,
+    "draw.export.colour": 2
+   },
+   "txt": {},
+   "json": {}
+  }
+ },
+ "documents": [
+  {
+   "name": "whole drawing as CAD",
+   "format": "dxf",
+   "selection": [],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "g",
+     "visible": true,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "a",
+       "visible": true,
+       "attributes": {
+        "fill": {
+         "kind": "pattern"
+        },
+        "stroke": {
+         "width": 1
+        }
+       }
+      },
+      {
+       "kind": "path",
+       "id": "b",
+       "visible": false,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "shape",
+     "id": "c",
+     "visible": true,
+     "attributes": {
+      "fill": {
+       "kind": "linearGradient"
+      },
+      "stroke": null
+     }
+    },
+    {
+     "kind": "group",
+     "id": "h",
+     "visible": false,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "d",
+       "visible": true,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {
+    "draw.export.hiddenLayer": 2,
+    "draw.export.image": 1,
+    "draw.export.gradientOrPatternFill": 2,
+    "draw.export.strokeDetail": 1
+   }
+  },
+  {
+   "name": "a selected group brings its descendants",
+   "format": "dwg",
+   "selection": [
+    "g"
+   ],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "g",
+     "visible": true,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "a",
+       "visible": true,
+       "attributes": {
+        "fill": {
+         "kind": "pattern"
+        },
+        "stroke": {
+         "width": 1
+        }
+       }
+      },
+      {
+       "kind": "path",
+       "id": "b",
+       "visible": false,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "shape",
+     "id": "c",
+     "visible": true,
+     "attributes": {
+      "fill": {
+       "kind": "linearGradient"
+      },
+      "stroke": null
+     }
+    },
+    {
+     "kind": "group",
+     "id": "h",
+     "visible": false,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "d",
+       "visible": true,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {
+    "draw.export.hiddenLayer": 1,
+    "draw.export.image": 1,
+    "draw.export.gradientOrPatternFill": 1,
+    "draw.export.strokeDetail": 1
+   }
+  },
+  {
+   "name": "a selected layer inside a group",
+   "format": "dxf",
+   "selection": [
+    "a"
+   ],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "g",
+     "visible": true,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "a",
+       "visible": true,
+       "attributes": {
+        "fill": {
+         "kind": "pattern"
+        },
+        "stroke": {
+         "width": 1
+        }
+       }
+      },
+      {
+       "kind": "path",
+       "id": "b",
+       "visible": false,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "shape",
+     "id": "c",
+     "visible": true,
+     "attributes": {
+      "fill": {
+       "kind": "linearGradient"
+      },
+      "stroke": null
+     }
+    },
+    {
+     "kind": "group",
+     "id": "h",
+     "visible": false,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "d",
+       "visible": true,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {
+    "draw.export.image": 1,
+    "draw.export.gradientOrPatternFill": 1,
+    "draw.export.strokeDetail": 1
+   }
+  },
+  {
+   "name": "a picture leaves hidden layers out without a word",
+   "format": "png",
+   "selection": [],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "g",
+     "visible": true,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "a",
+       "visible": true,
+       "attributes": {
+        "fill": {
+         "kind": "pattern"
+        },
+        "stroke": {
+         "width": 1
+        }
+       }
+      },
+      {
+       "kind": "path",
+       "id": "b",
+       "visible": false,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "shape",
+     "id": "c",
+     "visible": true,
+     "attributes": {
+      "fill": {
+       "kind": "linearGradient"
+      },
+      "stroke": null
+     }
+    },
+    {
+     "kind": "group",
+     "id": "h",
+     "visible": false,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "d",
+       "visible": true,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {}
+  },
+  {
+   "name": "the document itself misses nothing",
+   "format": "json",
+   "selection": [],
+   "layers": [
+    {
+     "kind": "group",
+     "id": "g",
+     "visible": true,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "a",
+       "visible": true,
+       "attributes": {
+        "fill": {
+         "kind": "pattern"
+        },
+        "stroke": {
+         "width": 1
+        }
+       }
+      },
+      {
+       "kind": "path",
+       "id": "b",
+       "visible": false,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    },
+    {
+     "kind": "shape",
+     "id": "c",
+     "visible": true,
+     "attributes": {
+      "fill": {
+       "kind": "linearGradient"
+      },
+      "stroke": null
+     }
+    },
+    {
+     "kind": "group",
+     "id": "h",
+     "visible": false,
+     "attributes": {
+      "fill": null,
+      "stroke": null
+     },
+     "children": [
+      {
+       "kind": "image",
+       "id": "d",
+       "visible": true,
+       "attributes": {
+        "fill": null,
+        "stroke": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {}
+  }
+ ],
+ "command": [
+  {
+   "format": "png",
+   "clipboard": false,
+   "locale": "en",
+   "message": null
+  },
+  {
+   "format": "jpg",
+   "clipboard": false,
+   "locale": "en",
+   "message": "Transparent areas were filled with white because JPEG has no transparency.",
+   "filled": true
+  },
+  {
+   "format": "svg",
+   "clipboard": false,
+   "locale": "en",
+   "message": "Not carried over: 1 hidden layer. 1 text needs its font on the other computer and can look different there."
+  },
+  {
+   "format": "pdf",
+   "clipboard": false,
+   "locale": "en",
+   "message": "Not carried over: 1 hidden layer. 1 text was exported as shapes and can no longer be selected or edited."
+  },
+  {
+   "format": "eps",
+   "clipboard": false,
+   "locale": "en",
+   "message": "1 text was exported as shapes and can no longer be selected or edited."
+  },
+  {
+   "format": "txt",
+   "clipboard": false,
+   "locale": "en",
+   "message": null
+  },
+  {
+   "format": "json",
+   "clipboard": false,
+   "locale": "en",
+   "message": null
+  },
+  {
+   "format": "svg",
+   "clipboard": true,
+   "locale": "en",
+   "message": "Not carried over: 1 hidden layer. 1 text needs its font on the other computer and can look different there."
+  },
+  {
+   "format": "png",
+   "clipboard": true,
+   "locale": "en",
+   "message": null
+  },
+  {
+   "format": "pdf",
+   "clipboard": false,
+   "locale": "de",
+   "message": "Nicht übernommen: 1 ausgeblendete Ebene. 1 Text wurde als Form exportiert und lässt sich nicht mehr auswählen oder bearbeiten."
+  },
+  {
+   "format": "png",
+   "clipboard": true,
+   "locale": "de",
+   "message": null
+  }
+ ],
+ "notices": [
+  {
+   "name": "one",
+   "code": "draw.export.hiddenLayer",
+   "count": 1,
+   "expected": {
+    "code": "draw.export.hiddenLayer",
+    "params": {
+     "count": "1"
+    },
+    "text": {
+     "en": "Not carried over: 1 hidden layer.",
+     "de": "Nicht übernommen: 1 ausgeblendete Ebene."
+    }
+   }
+  },
+  {
+   "name": "several writer counts",
+   "code": "drawing.notice.epsRasterised",
+   "count": 3,
+   "expected": {
+    "code": "drawing.notice.epsRasterised",
+    "params": {
+     "count": "3"
+    },
+    "text": {
+     "en": "3 parts were exported as images because EPS has no transparency.",
+     "de": "3 Teile wurden als Bilder exportiert, weil EPS keine Transparenz kennt."
+    }
+   }
+  },
+  {
+   "name": "nothing counted",
+   "code": "drawing.notice.rasterReduced",
+   "count": 0,
+   "expected": null
+  }
+ ],
+ "sentences": [
+  {
+   "name": "nothing",
+   "counts": [],
+   "expected": null
+  },
+  {
+   "name": "zero is not said",
+   "counts": [
+    [
+     "draw.export.image",
+     0
+    ]
+   ],
+   "expected": null
+  },
+  {
+   "name": "losses before notices in table order",
+   "counts": [
+    [
+     "drawing.notice.textOutlined",
+     2
+    ],
+    [
+     "draw.export.strokeDetail",
+     1
+    ],
+    [
+     "draw.export.hiddenLayer",
+     3
+    ]
+   ],
+   "expected": {
+    "en": "Not carried over: 3 hidden layers, 1 outline style. 2 texts were exported as shapes and can no longer be selected or edited.",
+    "de": "Nicht übernommen: 3 ausgeblendete Ebenen, 1 Konturstil. 2 Texte wurden als Formen exportiert und lassen sich nicht mehr auswählen oder bearbeiten."
+   }
+  },
+  {
+   "name": "repeated code adds up and an unknown one is left out",
+   "counts": [
+    [
+     "draw.export.image",
+     1
+    ],
+    [
+     "draw.export.image",
+     1
+    ],
+    [
+     "draw.export.unknown",
+     4
+    ]
+   ],
+   "expected": {
+    "en": "Not carried over: 2 images.",
+    "de": "Nicht übernommen: 2 Bilder."
+   }
+  }
+ ],
+ "maximumBytes": 4096,
+ "exactColours": [
+  [
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "scenes": [
+  {
+   "name": "one blurred scope is one part, a second scope another",
+   "format": "pdf",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 2,
+        "shadow": null
+       }
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 2,
+        "shadow": null
+       }
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "b",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": {
+         "dx": 1,
+         "dy": 1,
+         "blur": 3,
+         "color": [
+          0,
+          0,
+          0,
+          1
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "said": {
+    "drawing.notice.layerRasterised": 2
+   }
+  },
+  {
+   "name": "a scope without any blur is not rasterised",
+   "format": "pdf",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": {
+         "dx": 1,
+         "dy": 1,
+         "blur": 0,
+         "color": [
+          0,
+          0,
+          0,
+          1
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "said": {}
+  },
+  {
+   "name": "pattern fill and pattern stroke count each",
+   "format": "svg",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "pattern",
+      "asset": "tile",
+      "width": 4,
+      "height": 4,
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ]
+     },
+     "stroke": {
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "width": 1,
+      "cap": "butt",
+      "join": "miter",
+      "paint": {
+       "kind": "pattern",
+       "asset": "tile",
+       "width": 4,
+       "height": 4,
+       "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+       ]
+      }
+     },
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    }
+   ],
+   "said": {
+    "drawing.notice.patternUnsmoothed": 2
+   }
+  },
+  {
+   "name": "conic fill and conic stroke count each",
+   "format": "svg",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "conicGradient",
+      "cx": 0,
+      "cy": 0,
+      "angle": 0,
+      "stops": []
+     },
+     "stroke": {
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "width": 1,
+      "cap": "butt",
+      "join": "miter",
+      "paint": {
+       "kind": "conicGradient",
+       "cx": 0,
+       "cy": 0,
+       "angle": 0,
+       "stops": []
+      }
+     },
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "glyphs",
+     "fill": {
+      "kind": "conicGradient",
+      "cx": 0,
+      "cy": 0,
+      "angle": 0,
+      "stops": []
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    }
+   ],
+   "said": {
+    "drawing.notice.textNeedsFont": 1,
+    "drawing.notice.conicStepped": 3
+   }
+  },
+  {
+   "name": "images are counted, hidden nodes are not",
+   "format": "pdf",
+   "nodes": [
+    {
+     "content": "image",
+     "fill": null,
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "image",
+     "fill": null,
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "image",
+     "fill": null,
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": false,
+     "groups": []
+    },
+    {
+     "content": "glyphs",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": false,
+     "groups": []
+    }
+   ],
+   "said": {
+    "drawing.notice.imageUnsmoothed": 2
+   }
+  },
+  {
+   "name": "opacity of a node, a scope or a colour",
+   "format": "dxf",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 0.5,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 0.5,
+       "blendMode": "normal",
+       "effect": null
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       0.5
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       0
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    }
+   ],
+   "said": {
+    "draw.export.opacity": 3
+   }
+  },
+  {
+   "name": "blend modes count, masks do not",
+   "format": "dwg",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "multiply",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 1,
+       "blendMode": "screen",
+       "effect": null
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a#mask",
+       "opacity": 1,
+       "blendMode": "maskAlpha",
+       "effect": null
+      }
+     ]
+    }
+   ],
+   "said": {
+    "draw.export.blendMode": 2
+   }
+  },
+  {
+   "name": "blur and shadow are lost",
+   "format": "dxf",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "a",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 2,
+        "shadow": null
+       }
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "b",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": {
+         "dx": 1,
+         "dy": 1,
+         "blur": 0,
+         "color": [
+          0,
+          0,
+          0,
+          1
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": [
+      {
+       "id": "c",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": null
+       }
+      }
+     ]
+    }
+   ],
+   "said": {
+    "draw.export.blur": 2
+   }
+  },
+  {
+   "name": "a colour outside the CAD palette changes",
+   "format": "dxf",
+   "nodes": [
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.2,
+       0.4,
+       0.6,
+       1
+      ]
+     },
+     "stroke": null,
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": null,
+     "stroke": {
+      "color": [
+       0.2,
+       0.4,
+       0.6,
+       1
+      ],
+      "width": 1,
+      "cap": "butt",
+      "join": "miter"
+     },
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    },
+    {
+     "content": "path",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "stroke": {
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "width": 1,
+      "cap": "butt",
+      "join": "miter"
+     },
+     "opacity": 1,
+     "blendMode": "normal",
+     "visible": true,
+     "groups": []
+    }
+   ],
+   "said": {
+    "draw.export.colour": 2
+   }
+  }
+ ],
+ "alpha": [
+  {
+   "name": "JPEG fills a clear pixel with white",
+   "format": "jpg",
+   "transparent": true,
+   "rows": [
+    [255, 0]
+   ],
+   "said": "transparencyFilled"
+  },
+  {
+   "name": "JPEG fills a half-transparent pixel with white",
+   "format": "jpg",
+   "transparent": true,
+   "rows": [
+    [128]
+   ],
+   "said": "transparencyFilled"
+  },
+  {
+   "name": "an opaque JPEG fills nothing",
+   "format": "jpg",
+   "transparent": true,
+   "rows": [
+    [255, 255]
+   ],
+   "said": null
+  },
+  {
+   "name": "JPEG with transparency switched off says nothing",
+   "format": "jpg",
+   "transparent": false,
+   "rows": [
+    [0, 128, 255]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF flattens a half-transparent area of three by three pixels",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [128, 128, 128],
+    [128, 128, 128],
+    [128, 128, 128]
+   ],
+   "said": "transparencyFlattened"
+  },
+  {
+   "name": "GIF says nothing for a half-transparent band two pixels high",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [128, 128, 128, 128, 128, 128],
+    [128, 128, 128, 128, 128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF says nothing for a half-transparent band two pixels wide",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [128, 128],
+    [128, 128],
+    [128, 128],
+    [128, 128],
+    [128, 128],
+    [128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF says nothing when one pixel of the square is opaque",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [128, 128, 128],
+    [128, 255, 128],
+    [128, 128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF finds an area away from the top left",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [0, 0, 0, 0, 0],
+    [0, 255, 255, 255, 255],
+    [0, 255, 128, 128, 128],
+    [0, 255, 128, 128, 128],
+    [0, 255, 128, 128, 128]
+   ],
+   "said": "transparencyFlattened"
+  },
+  {
+   "name": "GIF does not join the end of one row to the start of the next",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [128, 0, 128, 128],
+    [128, 0, 128, 128],
+    [128, 0, 128, 128],
+    [128, 0, 128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF says nothing for the anti-aliased edges of a slanted shape",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [64, 192, 255, 255, 255, 255],
+    [0, 0, 64, 192, 255, 255],
+    [0, 0, 0, 0, 64, 192],
+    [0, 0, 0, 0, 0, 0]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF says nothing for the anti-aliased edges of a diagonal",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [255, 255, 192, 64, 0],
+    [255, 192, 64, 0, 0],
+    [192, 64, 0, 0, 0],
+    [64, 0, 0, 0, 0]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF says nothing for a long edge that falls half across a pixel row",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [128, 128, 128, 128, 128, 128, 128, 128],
+    [255, 255, 255, 255, 255, 255, 255, 255]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF flattens an area at the lower end of the band",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [16, 16, 16],
+    [16, 16, 16],
+    [16, 16, 16]
+   ],
+   "said": "transparencyFlattened"
+  },
+  {
+   "name": "GIF leaves a barely visible area unsaid",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [15, 15, 15],
+    [15, 15, 15],
+    [15, 15, 15]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF flattens an area at the upper end of the band",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [239, 239, 239],
+    [239, 239, 239],
+    [239, 239, 239]
+   ],
+   "said": "transparencyFlattened"
+  },
+  {
+   "name": "GIF leaves a nearly opaque area unsaid",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [240, 240, 240],
+    [240, 240, 240],
+    [240, 240, 240]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF keeps clear and opaque areas as they are",
+   "format": "gif",
+   "transparent": true,
+   "rows": [
+    [0, 0, 0, 255, 255, 255],
+    [0, 0, 0, 255, 255, 255],
+    [0, 0, 0, 255, 255, 255]
+   ],
+   "said": null
+  },
+  {
+   "name": "GIF with transparency switched off says nothing",
+   "format": "gif",
+   "transparent": false,
+   "rows": [
+    [128, 128, 128],
+    [128, 128, 128],
+    [128, 128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "PNG keeps half transparency",
+   "format": "png",
+   "transparent": true,
+   "rows": [
+    [128, 128, 128],
+    [128, 128, 128],
+    [128, 128, 128]
+   ],
+   "said": null
+  },
+  {
+   "name": "WebP keeps half transparency",
+   "format": "webp",
+   "transparent": true,
+   "rows": [
+    [128, 128, 128],
+    [128, 128, 128],
+    [128, 128, 128]
+   ],
+   "said": null
+  }
+ ]
+}

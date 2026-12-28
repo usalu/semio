@@ -373,7 +373,7 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
    if(isAbsolute(from)&&!SYSTEM.some(prefix=>from.startsWith(prefix))){if(!anchored&&within(shipped,from)){const rest=relative(shipped,from).split(sep).join("/");inside.push(`${root}${rest===""?"":"/"+rest}=${spec.slice(from.length+1)}`);}continue;}
    rewritten.push(...joinedRemap?[argument]:[argument,spec]);continue;
   }
-  if(argument===pass.source){const shown=anchored?relative(cwd,sourceReal).split(sep).join("/"):root+"/"+relative(shipped,sourceReal).split(sep).join("/");if(isAbsolute(pass.source))sourceName=shown;else rewritten.push(shown);continue;}
+  if(argument===pass.source){const shown=anchored?relative(cwd,sourceReal).split(sep).join("/"):root+"/"+relative(shipped,sourceReal).split(sep).join("/");if(isAbsolute(pass.source)||!/^(?:[\\/]|[A-Za-z]:)/u.test(nameOf(cwd)))sourceName=shown;else rewritten.push(shown);continue;}
   rewritten.push(argument);
  }
  const names:string[]=[];

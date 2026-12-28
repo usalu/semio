@@ -27,6 +27,13 @@ mod original_actor_seed;
 /// 🌱️ Explicit actor for standalone genesis and named local test contexts.
 pub const LOCAL_ACTOR_ID: &str = "local";
 
+/// 🧑️ The person behind an actor id: everything before `#`, which separates the person from one of their sessions
+/// (`user:{userId}#{session}`, `client-{person}#{session}`). Edit order and echo filtering use the whole id;
+/// what counts as one's own to undo uses the person.
+pub fn actor_person(actor: &str) -> &str {
+    actor.split_once('#').map_or(actor, |(person, _)| person)
+}
+
 /// 📏️ The most bytes one edit holds, everywhere on its path; twin of `🟦️.ts`.
 pub const EDIT_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
 

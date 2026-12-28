@@ -1,0 +1,570 @@
+{
+  "scene": {
+    "camera": {
+      "x": 0,
+      "y": 0,
+      "zoom": 2
+    },
+    "width": 800,
+    "height": 600,
+    "insets": {
+      "top": 40,
+      "left": 0
+    },
+    "rulers": true,
+    "visible": true,
+    "viewLocked": false,
+    "guides": [
+      {
+        "id": "h",
+        "axis": "y",
+        "position": 10,
+        "locked": false
+      },
+      {
+        "id": "v",
+        "axis": "x",
+        "position": 50,
+        "locked": false
+      },
+      {
+        "id": "pinned",
+        "axis": "x",
+        "position": -100,
+        "locked": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the top ruler pulls out a horizontal guide",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 360,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 30
+        }
+      }
+    },
+    {
+      "name": "the left ruler pulls out a vertical guide",
+      "scene": {},
+      "press": {
+        "x": 10,
+        "y": 200,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 500,
+          "y": 200,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "x",
+          "value": 50
+        }
+      }
+    },
+    {
+      "name": "alt switches the direction",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 510,
+          "y": 360,
+          "alt": true,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "x",
+          "value": 55
+        }
+      }
+    },
+    {
+      "name": "releasing alt switches back",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 510,
+          "y": 360,
+          "alt": true,
+          "shift": false
+        },
+        {
+          "x": 510,
+          "y": 360,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 30
+        }
+      }
+    },
+    {
+      "name": "shift places on whole units",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 361,
+          "alt": false,
+          "shift": true
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 31
+        }
+      }
+    },
+    {
+      "name": "without shift the position is exact",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 361,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 30.5
+        }
+      }
+    },
+    {
+      "name": "dropping a new guide on a ruler adds nothing",
+      "scene": {},
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 360,
+          "alt": false,
+          "shift": false
+        },
+        {
+          "x": 300,
+          "y": 45,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": null
+    },
+    {
+      "name": "the ruler corner starts nothing",
+      "scene": {},
+      "press": {
+        "x": 5,
+        "y": 45,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 300,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    },
+    {
+      "name": "hidden rulers pull out nothing",
+      "scene": {
+        "rulers": false
+      },
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 360,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    },
+    {
+      "name": "dragging a guide moves it",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 322,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 200,
+          "y": 400,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "moveGuide",
+        "args": {
+          "id": "h",
+          "axis": "y",
+          "value": 50
+        }
+      }
+    },
+    {
+      "name": "a click on a guide changes nothing",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 320,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [],
+      "grabbed": true,
+      "command": null
+    },
+    {
+      "name": "alt turns a dragged guide",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 320,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 440,
+          "y": 100,
+          "alt": true,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "moveGuide",
+        "args": {
+          "id": "h",
+          "axis": "x",
+          "value": 20
+        }
+      }
+    },
+    {
+      "name": "dragging a guide onto the top ruler removes it",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 320,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 200,
+          "y": 48,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "removeGuide",
+        "args": {
+          "id": "h"
+        }
+      }
+    },
+    {
+      "name": "dragging a guide onto the left ruler removes it",
+      "scene": {},
+      "press": {
+        "x": 500,
+        "y": 100,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 12,
+          "y": 100,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "removeGuide",
+        "args": {
+          "id": "v"
+        }
+      }
+    },
+    {
+      "name": "a locked guide is not grabbed",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 100,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 100,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    },
+    {
+      "name": "locked view guides are not grabbed",
+      "scene": {
+        "viewLocked": true
+      },
+      "press": {
+        "x": 200,
+        "y": 320,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 200,
+          "y": 400,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    },
+    {
+      "name": "locked view guides still allow new ones",
+      "scene": {
+        "viewLocked": true
+      },
+      "press": {
+        "x": 300,
+        "y": 50,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 300,
+          "y": 360,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 30
+        }
+      }
+    },
+    {
+      "name": "hidden guides are not grabbed",
+      "scene": {
+        "visible": false
+      },
+      "press": {
+        "x": 200,
+        "y": 320,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 200,
+          "y": 400,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    },
+    {
+      "name": "a press away from every guide is not ours",
+      "scene": {},
+      "press": {
+        "x": 200,
+        "y": 340,
+        "alt": false,
+        "shift": false
+      },
+      "moves": [
+        {
+          "x": 200,
+          "y": 400,
+          "alt": false,
+          "shift": false
+        }
+      ],
+      "grabbed": false,
+      "command": null
+    }
+  ],
+  "entries": [
+    {
+      "name": "a ruler double click adds at the typed position",
+      "x": 300,
+      "y": 50,
+      "text": "12,5",
+      "opened": true,
+      "command": {
+        "action": "addGuide",
+        "args": {
+          "axis": "y",
+          "value": 12.5
+        }
+      }
+    },
+    {
+      "name": "a guide double click moves it",
+      "x": 200,
+      "y": 320,
+      "text": "-4",
+      "opened": true,
+      "command": {
+        "action": "moveGuide",
+        "args": {
+          "id": "h",
+          "axis": "y",
+          "value": -4
+        }
+      }
+    },
+    {
+      "name": "the unchanged position is no step",
+      "x": 200,
+      "y": 320,
+      "text": "10",
+      "opened": true,
+      "command": null
+    },
+    {
+      "name": "text that is no number commits nothing",
+      "x": 200,
+      "y": 320,
+      "text": "ten",
+      "opened": true,
+      "command": null
+    },
+    {
+      "name": "an empty field commits nothing",
+      "x": 300,
+      "y": 50,
+      "text": " ",
+      "opened": true,
+      "command": null
+    },
+    {
+      "name": "a position out of reach commits nothing",
+      "x": 300,
+      "y": 50,
+      "text": "2e7",
+      "opened": true,
+      "command": null
+    },
+    {
+      "name": "a double click on the canvas is not ours",
+      "x": 200,
+      "y": 340,
+      "text": "1",
+      "opened": false,
+      "command": null
+    }
+  ]
+}

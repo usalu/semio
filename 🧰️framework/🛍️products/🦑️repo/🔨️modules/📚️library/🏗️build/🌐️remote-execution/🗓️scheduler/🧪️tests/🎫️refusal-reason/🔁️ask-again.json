@@ -1,0 +1,12 @@
+{
+ "replicaWaitSeconds": 8,
+ "doublings": 3,
+ "stepSeconds": 1,
+ "workers": ["g1-w0", "g1-w1", "g1-w2"],
+ "cases": [
+  {"name": "one catches up after five minutes and the job runs there", "cause": "replica-behind", "catchesUp": "g1-w1", "afterSeconds": 300, "budgetSeconds": 900},
+  {"name": "nobody catches up: the job waits for the whole budget", "cause": "replica-behind", "catchesUp": null, "afterSeconds": null, "budgetSeconds": 900},
+  {"name": "a differing input is asked again the same way", "cause": "input-differs", "catchesUp": "g1-w2", "afterSeconds": 40, "budgetSeconds": 900},
+  {"name": "a newly promoted worker is asked at once", "cause": "implementation-behind", "catchesUp": "g1-w0", "afterSeconds": 200, "budgetSeconds": 900, "promoted": true}
+ ]
+}

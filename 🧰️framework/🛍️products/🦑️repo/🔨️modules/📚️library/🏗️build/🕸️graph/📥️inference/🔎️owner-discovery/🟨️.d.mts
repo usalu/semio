@@ -50,3 +50,5 @@ export function workspaceCatalogBuildContributionsV1(workspaceRoot: string): Pro
 export function ownerInputsV1(dependencyInputs: Iterable<readonly [string, Iterable<string>]>): Record<string, string[]>;
 /** 🗂️ The generated task dependencies of an owner with the targets and the producers of each in code point order. */
 export function sortedGeneratedV1(generated: Readonly<Record<string, Iterable<string>>>): Record<string, string[]>;
+/** 🏷️ Names the targets one owner declares from its own declarations alone; `complete` is false when a catalog provider may contribute more. */
+export function ownerDeclaredTargetNamesV1(owner: Readonly<{manifest:string;root:string;name:string}>, registry: import("../../🚪️admission/🟦️.ts").BuildOwnerRegistryV1, context: import("../🟨️.mjs").BuildInferenceContextV1): Promise<Readonly<{names:string[];complete:boolean}>>;

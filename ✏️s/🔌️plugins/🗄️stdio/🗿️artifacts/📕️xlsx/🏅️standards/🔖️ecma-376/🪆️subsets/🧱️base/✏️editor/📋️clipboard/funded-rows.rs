@@ -1,8 +1,11 @@
 //! 📋️ Source-bound TSV fields and row boundaries in funded paged ownership.
-use super::{invalid, ClipboardError, TabSeparatedAction, TabSeparatedActions, CLIPBOARD_TEXT_MAX_BYTES, MAX_CELLS};
+use super::{invalid, ClipboardError, CLIPBOARD_TEXT_MAX_BYTES, MAX_CELLS};
+use super::tab_separated::{TabSeparatedAction, TabSeparatedActions};
 use semio_framework_value::paged::PagedBytes;
 use semio_framework_value::{PagedList, PagedListReservationFailure, PagedListReservationOutcome, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
 use std::mem::size_of;
+
+semio_framework_value::artifact_retire_leaf!(TabSeparatedAction, TabSeparatedActions);
 
 /// 🚨️ Carries semantic refusal with the effects already posted by the parser.
 #[derive(Debug)]
@@ -93,7 +96,7 @@ impl FundedClipboardRows {
                     match self.parser.next(text, 1) {
                         Ok(Some(TabSeparatedAction::Ready)) => self.complete = true,
                         Ok(action) => self.pending = action,
-                        Err(error) => { self.failed = true; return Err(PagedClipboardFailure::Clipboard(error, progress)); }
+                        Err(error) => { self.failed = true; return Err(PagedClipboardFailure::Clipboard(invalid(error), progress)); }
                     }
                     Ok(if self.complete { RetainedCloneStep::Complete(progress) } else { RetainedCloneStep::Progress(progress) })
                 },

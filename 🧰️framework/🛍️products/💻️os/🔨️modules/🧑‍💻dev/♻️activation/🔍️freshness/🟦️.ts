@@ -110,8 +110,9 @@ export function reportStagedModuleFreshness(variant: string, renderer: "react" |
  * refuses to start over a stale module is worse than one that says which module is stale. */
 async function reportServeStagedModuleFreshness(variant: string, renderer: "react" | "wgpu", profile: "prototype" | "release", runtime: string, receipt?: { readonly plugins: readonly { readonly pluginId: string; readonly artifactSha256: string }[] }): Promise<void> {
   try {
-    const selected = new Set(filterProjectedPluginRegistry(readRequiredCatalogProjectionV1(), resolveCatalogFilterPluginId(variant)).map((entry) => entry.pluginId));
-    const components = readRequiredCatalogProjectionV1().entries.filter((entry) => selected.has(entry.pluginId));
+    const projection = readRequiredCatalogProjectionV1();
+    const selected = new Set(filterProjectedPluginRegistry(projection, resolveCatalogFilterPluginId(variant,projection)).map((entry) => entry.pluginId));
+    const components = projection.entries.filter((entry) => selected.has(entry.pluginId));
     reportStagedModuleFreshness(variant, renderer, profile, await collectStagedModuleFacts({
       moduleRoot: builtPluginModulesRootIn(repoRoot, profile),
       installRoot: join(runtime, "extensions"),

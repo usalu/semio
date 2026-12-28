@@ -35,6 +35,43 @@
         "surfaces"
       ],
       "omitted": null
+    },
+    {
+      "id": "editor only",
+      "engines": [
+        "editor"
+      ],
+      "omitted": [
+        "surface",
+        "graph",
+        "puzzle",
+        "flow"
+      ],
+      "allowGraphOmission": true
+    },
+    {
+      "id": "editor only without preview",
+      "engines": [
+        "editor"
+      ],
+      "omitted": [
+        "surface",
+        "graph",
+        "puzzle",
+        "flow"
+      ]
+    },
+    {
+      "id": "surface only",
+      "engines": [
+        "surface"
+      ],
+      "omitted": [
+        "editor",
+        "graph",
+        "puzzle",
+        "flow"
+      ]
     }
   ],
   "imports": [

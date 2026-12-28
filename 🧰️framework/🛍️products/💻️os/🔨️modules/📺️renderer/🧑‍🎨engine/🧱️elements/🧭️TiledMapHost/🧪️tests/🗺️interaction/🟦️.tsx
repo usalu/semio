@@ -1,4 +1,5 @@
 /** 🧪️ `TiledMapHost` production behaviour: tile credits, tile progress and recovery, feature dragging, feature keys and per-frame work. */
+import overlay from "../../../../🧪️tests/overlay-layout.json";
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
 import type { UiComponentSceneNode } from "@semio-tech/framework";
@@ -119,6 +120,8 @@ describe("tile attribution", () => {
     const anchors = [...view.container.querySelectorAll("a")];
     expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute("href")])).toEqual(links);
     for (const anchor of anchors) {
+      expect(anchor.hasAttribute(overlay.cell)).toBe(true);
+      expect(anchor.closest("[data-map-credits]")?.hasAttribute(overlay.frame)).toBe(true);
       expect(anchor.tabIndex).toBe(0);
       expect(anchor.rel).toContain("noopener");
     }
@@ -190,6 +193,7 @@ describe("tile progress and failures", () => {
     const fetchMock = vi.fn(async (): Promise<Response> => { throw new TypeError("offline"); });
     vi.stubGlobal("fetch", fetchMock);
     const { view, settle } = await mount(sceneNode(), "en", Object.assign(session, { hasVectorTile: () => false, uploadVectorTile: vi.fn() }));
+    expect(view.getByRole("progressbar").closest("[data-map-tile-notice]")?.hasAttribute(overlay.frame)).toBe(true);
     expect(view.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(String(tiles.rows.length));
     await settle(tiles.settleMs);
     expect(view.container.querySelector('[role="progressbar"]')).toBeNull();

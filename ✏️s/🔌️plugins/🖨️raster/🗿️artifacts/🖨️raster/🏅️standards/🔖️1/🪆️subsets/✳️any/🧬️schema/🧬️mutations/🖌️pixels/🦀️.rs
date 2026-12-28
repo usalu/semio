@@ -14,10 +14,14 @@ pub mod add_layer_asset;
 pub mod apply_filter;
 #[path = "../🔤️change-layer-content/🦀️.rs"]
 pub mod change_layer_content;
+#[path = "../💄️change-layer-style/🦀️.rs"]
+pub mod change_layer_style;
 #[path = "../🎭️change-layer-mask/🦀️.rs"]
 pub mod change_layer_mask;
 #[path = "../🎨️change-layer-pixels/🦀️.rs"]
 pub mod change_layer_pixels;
+#[path = "../🧽️erase-similar/🦀️.rs"]
+pub mod erase_similar;
 #[path = "../🪣️fill-region/🦀️.rs"]
 pub mod fill_region;
 #[path = "../🫗️fill-selection/🦀️.rs"]

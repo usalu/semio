@@ -1,0 +1,94 @@
+{
+ "plan": "🛤️lane-starvation.md",
+ "owner": "OS shell: plugin runtime",
+ "after": [],
+ "complete": true,
+ "note": "Refines t79/t80: the drive cap holds only for started jobs, and short empty polls count toward the follow-up release by the slice they used.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🟦️.ts",
+   "find": "/** 🏭️ One register of commits whose follow-up is still running. */",
+   "replace": "/** ⚖️ What one drain poll counts toward the follow-up release. A poll that carried something counts whole; an empty one counts the part of a granted slice it used, so shorter and more crossings release no sooner than long ones did. */\nexport function followUpUnitsV1(carried: boolean, elapsedMs: number, sliceMs: number): number {\n  return carried ? 1 : Math.min(1, Math.max(0, elapsedMs) / sliceMs);\n}\n\n/** 🏭️ One register of commits whose follow-up is still running. */"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { calmByPollingV1, createCommitOrderV1 } from \"../🤫️commit-order/🟦️.ts\";",
+   "replace": "import { calmByPollingV1, createCommitOrderV1, followUpUnitsV1 } from \"../🤫️commit-order/🟦️.ts\";"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  const drainPolls = new Map<number, number>();\n",
+   "replace": "  const drainPolls = new Map<number, number>();\n  const followUps = new Map<number, number>();\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,\n",
+   "replace": "    polls: (instanceId) => followUps.get(instanceId) ?? 0,\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: lane, activation }), lane,",
+   "replace": "              const asked = performance.now();\n              const turn = await submitTurn(actorId, [], { lane, activation });\n              elapsedMs = performance.now() - asked;\n              return settlePluginTurn(actorId, turn, lane,"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "          const lane = drainPollLaneV1(previousPoll);\n",
+   "replace": "          const lane = drainPollLaneV1(previousPoll);\n          let elapsedMs = 0;\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "carried: patched || settled.effects.length > 0 };\n",
+   "replace": "carried: patched || settled.effects.length > 0 };\n          followUps.set(instanceId, (followUps.get(instanceId) ?? 0) + followUpUnitsV1(previousPoll.carried, elapsedMs, DEFAULT_SHARD_BUDGET.wallMs));\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts",
+   "find": "// ⏳️ The jobs this actor spawned and has not heard back from, read off what crosses this worker anyway.\nfunction shardNoteAwaitedJobs(awaited, events, effects) {\n  for (const event of events ?? []) if (event.kind === \"job-completed\") awaited.delete(String(event.payload.job));\n  for (const effect of effects ?? []) {\n    if (effect.tag === \"spawn-job\") awaited.add(String(effect.val.job));\n    else if (effect.tag === \"cancel-job\") awaited.delete(String(effect.val.job));\n  }\n}",
+   "replace": "// ⏳️ The started jobs of an actor are kept by the message handler, which sees them start, finish and cancel."
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🚦️request-beats-and-drive-pacing/🟦️.ts",
+   "find": "while a spawned job is outstanding.\nfunction",
+   "replace": "while a started job is out.\nfunction"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        shardNoteAwaitedJobs(awaited, msg.events, []);\n",
+   "replace": "        for (const event of msg.events ?? []) if (event.kind === \"job-completed\") awaited.delete(String(event.payload.job));\n"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        shardNoteAwaitedJobs(awaited, [], result?.effects);\n",
+   "replace": ""
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+   "find": "        await actor.api.startJob(msg.job, msg.jobKind, msg.input);\n",
+   "replace": "        (actor.awaitedJobs ?? (actor.awaitedJobs = new Set())).add(String(msg.job));\n        await actor.api.startJob(msg.job, msg.jobKind, msg.input);\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/⏳️drive-grant/🟦️.ts",
+   "find": "test(\"with a spawned job outstanding an empty more-work gives the lane back within 4 ms, and its completion restores the grant\", async () => {\n  let clock = 0n, spawns = true;\n  const actor = { activationGeneration: 1n, api: {\n    originalSource: { deadlineUs: 600_000_000n, fuelRemaining: 1, operationClockUs: () => clock },\n    poll: async () => { clock += 500n; if (!spawns) return silent; spawns = false; return { ...silent, effects: [{ tag: \"spawn-job\", val: { job: 7n } }] }; },\n  } };\n  const crossingWith = async (events: readonly unknown[]) => {\n    const from = clock;\n    const outcome = await run({ actor, msg: { budget: { wallMs: 100 }, batched: false, activationGeneration: 1n, events }, admitted: events, timings: {}, actorId: \"a\", actors: new Map([[\"a\", actor]]) });\n    return { ...outcome, heldMs: Number(clock - from) / 1000 };\n  };\n  expect((await crossingWith([])).driveStopped).toBe(\"carried\");\n  const waiting = await crossingWith([]);\n  expect(waiting.driveStopped).toBe(\"budget\");\n  expect(waiting.heldMs).toBeLessThanOrEqual(4.5);\n  expect((await crossingWith([{ kind: \"job-completed\", payload: { job: 7n } }])).heldMs).toBeGreaterThan(90);\n});\n\n",
+   "replace": "test(\"while a started job is out an empty more-work gives the lane back within 4 ms, and its completion restores the grant\", async () => {\n  let clock = 0n;\n  const actor = { activationGeneration: 1n, awaitedJobs: new Set([\"7\"]), api: {\n    originalSource: { deadlineUs: 600_000_000n, fuelRemaining: 1, operationClockUs: () => clock },\n    poll: async () => { clock += 500n; return silent; },\n  } };\n  const crossingWith = async (events: readonly unknown[]) => {\n    const from = clock;\n    const outcome = await run({ actor, msg: { budget: { wallMs: 100 }, batched: false, activationGeneration: 1n, events }, admitted: events, timings: {}, actorId: \"a\", actors: new Map([[\"a\", actor]]) });\n    return { ...outcome, heldMs: Number(clock - from) / 1000 };\n  };\n  const waiting = await crossingWith([]);\n  expect(waiting.driveStopped).toBe(\"budget\");\n  expect(waiting.heldMs).toBeLessThanOrEqual(4.5);\n  expect((await crossingWith([{ kind: \"job-completed\", payload: { job: 7n } }])).heldMs).toBeGreaterThan(90);\n  expect(handler).toMatch(/case \"startJob\":[^}]*awaitedJobs[^}]*\\.add\\(String\\(msg\\.job\\)\\)/);\n});\n\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🤫️commit-order/🧪️tests/🟦️.ts",
+   "find": "import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1 } from \"../🟦️.ts\";\n",
+   "replace": "import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1, followUpUnitsV1 } from \"../🟦️.ts\";\n\ntest(\"shorter crossings of a waiting program release the next input no sooner than whole slices did\", () => {\n  const until = (crossingMs: number) => { let polls = 0, units = 0; while (units < COMMIT_FOLLOW_UP_POLLS_V1) { polls += 1; units += followUpUnitsV1(false, crossingMs, 100); } return polls * crossingMs; };\n  for (const crossingMs of [5, 14, 100, 105]) expect(until(crossingMs)).toBeGreaterThanOrEqual(until(100));\n  expect(followUpUnitsV1(true, 1, 100)).toBe(1);\n});\n"
+  }
+ ]
+}

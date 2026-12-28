@@ -1,0 +1,313 @@
+{
+ "limit": 8,
+ "capacity": 32,
+ "bytes": 1048576,
+ "cases": [
+  {
+   "name": "a landed action is confirmed once",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      null
+     ],
+     "expect": [
+      "confirmed:1"
+     ]
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "an overtaken action runs again",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": [
+      "rerun:1:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the last attempt is refused",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      8,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": [
+      "refused:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "another refusal is final",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "drawing.gesture-overtaken"
+     ],
+     "expect": [
+      "refused:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "looking does not supersede",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "dispatch",
+      "canvasPointerMove"
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": [
+      "rerun:1:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a later press supersedes",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "dispatch",
+      "canvasPointerDown"
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": [
+      "refused:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "undo right after supersedes",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "dispatch",
+      "undo"
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": [
+      "refused:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a superseded action that landed is confirmed",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "dispatch",
+      "undo"
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      null
+     ],
+     "expect": [
+      "confirmed:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a replaced document gives everything up in order",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "hold",
+      2,
+      0,
+      10
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "close"
+     ],
+     "expect": [
+      "unconfirmed:1",
+      "unconfirmed:2"
+     ]
+    },
+    {
+     "event": [
+      "settle",
+      1,
+      "interactive-job.stale"
+     ],
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "too many bytes drop the oldest",
+   "steps": [
+    {
+     "event": [
+      "hold",
+      1,
+      0,
+      600000
+     ],
+     "expect": []
+    },
+    {
+     "event": [
+      "hold",
+      2,
+      0,
+      600000
+     ],
+     "expect": [
+      "unconfirmed:1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an unknown operation is ignored",
+   "steps": [
+    {
+     "event": [
+      "settle",
+      9,
+      null
+     ],
+     "expect": []
+    }
+   ]
+  }
+ ]
+}

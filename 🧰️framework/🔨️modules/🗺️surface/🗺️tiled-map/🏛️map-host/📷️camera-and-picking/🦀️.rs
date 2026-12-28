@@ -517,6 +517,10 @@ impl MapHost {
         feature.coordinates.iter().map(|[lon, lat]| map_viewport::world_to_screen(&self.camera, &self.viewport, projection::lonlat_to_world(*lon, *lat))).collect()
     }
 
+    fn screen_ring(&self, ring: &[Point]) -> Vec<Point> {
+        ring.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect()
+    }
+
     /// 🎯️ The pickable overlay layers (those with a granularity), in declaration order.
     pub fn pickable_overlays(&self) -> impl Iterator<Item = &MapOverlayLayer> {
         self.policy().overlay_layers().iter().filter(|layer| layer.granularity.is_some())
@@ -533,9 +537,9 @@ impl MapHost {
         WorldBounds::of([Point::new(min.x - pad, min.y - pad), Point::new(max.x + pad, max.y + pad)].map(|corner| map_viewport::screen_to_world(&self.camera, &self.viewport, corner)))
     }
 
-    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, a cluster as `{ "kind": "cluster", "id": <first member>, "count", "camera": [x, y, zoom] }`, or `null`; markers, lines and area edges beat the interior of an area, and the topmost (last declared) layer wins a tie.
+    /// 🎯️ The nearest pickable overlay feature within its layer's hit radius as `{ "kind": <granularity>, "id" }`, a cluster as `{ "kind": "cluster", "id": <first member>, "count", "camera": [x, y, zoom] }`, or `null`; a marker is as near as its drawn disc, markers, lines and area edges beat the interior of an area, and the topmost (last declared) layer wins a tie.
     pub fn hit_test_feature_json(&self, sx: f64, sy: f64) -> String {
-        let mut best: Option<(&str, &str, (bool, f64), Option<&Marker>)> = None;
+        let mut best: Option<(&str, &str, (bool, f64), Option<(&Marker, f64)>)> = None;
         let layout = self.overlay_layout();
         for (layer_index, layer) in self.policy().overlay_layers().iter().enumerate().rev() {
             let Some(granularity) = layer.granularity.as_deref() else {
@@ -550,16 +554,18 @@ impl MapHost {
                     let distance = (at.x - sx).hypot(at.y - sy);
                     let reach = if marker.count > 1 { layer.hit_radius_px.max(marker.radius) } else { layer.hit_radius_px };
                     let id = order[marker.feature].as_str();
-                    if distance <= reach && best.is_none_or(|(kind, nearest, rank, _)| (false, distance) < rank || (kind == granularity && (false, distance) == rank && id < nearest)) {
-                        best = Some((granularity, id, (false, distance), Some(marker)));
+                    let gap = (false, (distance - marker.radius).max(0.0));
+                    if distance <= reach && best.is_none_or(|(kind, nearest, rank, held)| gap < rank || (kind == granularity && gap == rank && held.is_some_and(|(_, centre)| (distance, id) < (centre, nearest)))) {
+                        best = Some((granularity, id, gap, Some((marker, distance))));
                     }
                 }
                 continue;
             }
             let query = self.world_bounds_of_screen(&[Point::new(sx, sy)], layer.hit_radius_px.max(0.0) + 1.0);
             for entry in self.overlay_index().candidates(&layer.id, query) {
-                let points: Vec<Point> = entry.world.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect();
-                let Some(distance) = map_overlay_distance(layer.geometry, &points, sx, sy) else {
+                let points = self.screen_ring(&entry.world);
+                let holes: Vec<Vec<Point>> = entry.holes.iter().map(|hole| self.screen_ring(hole)).collect();
+                let Some(distance) = map_overlay_distance(layer.geometry, &points, &holes, sx, sy) else {
                     continue;
                 };
                 let rank = (layer.geometry == MapOverlayGeometry::Area && distance == 0.0, distance);
@@ -570,15 +576,15 @@ impl MapHost {
         }
         best.map_or_else(
             || "null".into(),
-            |(kind, id, _, marker)| match marker.filter(|marker| marker.count > 1) {
-                Some(marker) => serde_json::json!({ "kind": MAP_CLUSTER_KIND, "id": id, "count": marker.count, "camera": self.cluster_camera(marker) }).to_string(),
+            |(kind, id, _, marker)| match marker.filter(|(marker, _)| marker.count > 1) {
+                Some((marker, _)) => serde_json::json!({ "kind": MAP_CLUSTER_KIND, "id": id, "count": marker.count, "camera": self.cluster_camera(marker) }).to_string(),
                 None => serde_json::json!({ "kind": kind, "id": id }).to_string(),
             },
         )
     }
 
     /// 🧺️ `{ "<pickable layer id>": [ids] }` with one (possibly empty) row per pickable overlay layer, testing only the features near `region`.
-    fn overlay_rows_json(&self, region: &[Point], mut admits: impl FnMut(&MapOverlayLayer, &[Point]) -> bool) -> String {
+    fn overlay_rows_json(&self, region: &[Point], mut admits: impl FnMut(&MapOverlayLayer, &[Point], &[Vec<Point>]) -> bool) -> String {
         let query = self.world_bounds_of_screen(region, 1.0);
         let mut rows = serde_json::Map::new();
         for layer in self.pickable_overlays() {
@@ -587,14 +593,15 @@ impl MapHost {
                 .candidates(&layer.id, query)
                 .into_iter()
                 .filter(|entry| {
-                    let points: Vec<Point> = entry.world.iter().map(|world| map_viewport::world_to_screen(&self.camera, &self.viewport, *world)).collect();
+                    let points = self.screen_ring(&entry.world);
+                    let holes: Vec<Vec<Point>> = entry.holes.iter().map(|hole| self.screen_ring(hole)).collect();
                     let enough = if layer.geometry == MapOverlayGeometry::Point { !points.is_empty() } else { points.len() >= 2 };
-                    enough && admits(layer, &points)
+                    enough && admits(layer, &points, &holes)
                 })
                 .map(|entry| (entry.id.clone(), ()))
                 .collect();
             if layer.geometry == MapOverlayGeometry::Point && !region.is_empty() {
-                ids.extend(self.cluster_members(&layer.id, |at| admits(layer, &[at])));
+                ids.extend(self.cluster_members(&layer.id, |at| admits(layer, &[at], &[])));
             }
             rows.insert(layer.id.clone(), ids.into_keys().map(serde_json::Value::String).collect());
         }
@@ -605,11 +612,11 @@ impl MapHost {
         let (min_x, max_x) = if x0 <= x1 { (x0, x1) } else { (x1, x0) };
         let (min_y, max_y) = if y0 <= y1 { (y0, y1) } else { (y1, y0) };
         let inside = |p: &Point| p.x >= min_x && p.x <= max_x && p.y >= min_y && p.y <= max_y;
-        self.overlay_rows_json(&[Point::new(min_x, min_y), Point::new(max_x, max_y)], |layer, points| match layer.geometry {
+        self.overlay_rows_json(&[Point::new(min_x, min_y), Point::new(max_x, max_y)], |layer, points, holes| match layer.geometry {
             MapOverlayGeometry::Point => inside(&points[0]),
             MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
                 if crossing {
-                    map_polyline_intersects_rect(points, min_x, min_y, max_x, max_y)
+                    map_overlay_outline(layer.geometry, points, holes).iter().any(|edge| map_polyline_intersects_rect(edge, min_x, min_y, max_x, max_y))
                 } else {
                     points.iter().all(inside)
                 }
@@ -620,13 +627,13 @@ impl MapHost {
     pub fn features_in_polygon_json(&self, points_json: &str, crossing: bool) -> String {
         let polygon: Vec<Point> = serde_json::from_str::<Vec<[f64; 2]>>(points_json).map(|rows| rows.into_iter().map(|[x, y]| Point::new(x, y)).collect()).unwrap_or_default();
         if polygon.len() < 3 {
-            return self.overlay_rows_json(&[], |_, _| false);
+            return self.overlay_rows_json(&[], |_, _, _| false);
         }
-        self.overlay_rows_json(&polygon, |layer, points| match layer.geometry {
+        self.overlay_rows_json(&polygon, |layer, points, holes| match layer.geometry {
             MapOverlayGeometry::Point => map_point_in_polygon(points[0].x, points[0].y, &polygon),
             MapOverlayGeometry::Line | MapOverlayGeometry::Area => {
                 if crossing {
-                    map_polyline_intersects_polygon(points, &polygon)
+                    map_overlay_outline(layer.geometry, points, holes).iter().any(|edge| map_polyline_intersects_polygon(edge, &polygon))
                 } else {
                     points.iter().all(|p| map_point_in_polygon(p.x, p.y, &polygon))
                 }
@@ -634,7 +641,7 @@ impl MapHost {
         })
     }
 
-    /// 📍️ Screen placement of one pickable feature (`kind` is its layer's granularity): `{ x, y }` for a point, the centroid plus `polyline` for a line or area, `null` when unknown.
+    /// 📍️ Screen placement of one pickable feature (`kind` is its layer's granularity): `{ x, y }` for a point, the centroid plus `polyline` for a line or area and, for an area with holes, their rings as `holes`; `null` when unknown.
     pub fn feature_screen_json(&self, kind: &str, id: &str) -> String {
         let Some(layer) = self.policy().overlay_for_granularity(kind) else {
             return "null".into();
@@ -653,7 +660,15 @@ impl MapHost {
         let cx = points.iter().map(|p| p.x).sum::<f64>() / n;
         let cy = points.iter().map(|p| p.y).sum::<f64>() / n;
         let polyline: Vec<[f64; 2]> = points.iter().map(|p| [p.x, p.y]).collect();
-        serde_json::to_string(&serde_json::json!({ "x": cx, "y": cy, "polyline": polyline })).unwrap_or_else(|_| "null".into())
+        let mut placement = serde_json::json!({ "x": cx, "y": cy, "polyline": polyline });
+        if layer.geometry == MapOverlayGeometry::Area && !feature.holes.is_empty() {
+            let screen = |[lon, lat]: &[f64; 2]| {
+                let at = map_viewport::world_to_screen(&self.camera, &self.viewport, projection::lonlat_to_world(*lon, *lat));
+                [at.x, at.y]
+            };
+            placement["holes"] = serde_json::json!(feature.holes.iter().map(|hole| hole.iter().map(screen).collect::<Vec<_>>()).collect::<Vec<_>>());
+        }
+        serde_json::to_string(&placement).unwrap_or_else(|_| "null".into())
     }
 
     /// 🕹️ Replaces the deleted `set_selection_json`/`set_hover_json` push-setters. `granularity` is

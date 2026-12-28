@@ -4,6 +4,7 @@ import { type IconName } from "@semio-tech/ui-react";
 import { worldProjectionDefaults, worldProjectionOrbitConstraints, worldProjectionSpecIconId, worldProjectionSpecLabel, type WorldCameraState, type WorldProjectionSpec } from "@semio-tech/framework/infinite/world/r3f";
 import { world3dAutoFitKey, world3dFitProjectionContent, world3dProjectionContentFrameMounted, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
 import { type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
+import { inputBarrierForRootV1 } from "../../🚦️input-order/🟦️.ts";
 import { createWorldPaintLaneV1 } from "../🖌️paint-lane/🟦️.ts";
 import { peekPendingWorldProjection } from "../🪟️window-view-store/🟦️.tsx";
 import type { WorldCore4 } from "../👇️hover-and-placement/🟦️.ts";
@@ -15,7 +16,8 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
   const paintMode = selection.interactionMode === "paint";
   const sendPaintRef = useRef(dispatchSettled);
   sendPaintRef.current = dispatchSettled;
-  const stepPaintGesture = useMemo(() => createWorldPaintLaneV1(args => sendPaintRef.current("paintAt", args)), []);
+  const inputBarrier = inputBarrierForRootV1(core.shellScope?.rootRef ?? core.hostRef);
+  const stepPaintGesture = useMemo(() => createWorldPaintLaneV1(args => sendPaintRef.current("paintAt", args), inputBarrier), [inputBarrier]);
   const stepPaintGestureRef = useRef(stepPaintGesture);
   stepPaintGestureRef.current = stepPaintGesture;
   const handlePaintAt = useCallback((objectId: string, u: number, v: number, origin: WorldPaintOrigin) => stepPaintGesture({ kind: "dab", origin, objectId, u, v }), [stepPaintGesture]);
@@ -128,7 +130,7 @@ export function useWorldPaintAndProjection(core: WorldCore4) {
   const projectionContentFrameMounted = world3dProjectionContentFrameMounted(fitProjectionContent, projectionFramePending, cameraNavigating);
   const autoFitUserMoved = userMovedFitRevision === (fit?.revision ?? 0);
   const worldOrbitConstraints = useMemo(() => worldProjectionOrbitConstraints(cameraState.projectionSpec), [cameraState.projectionSpec]);
-  return { autoFitKey, autoFitUserMoved, fitFramesCamera, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
+  return { inputBarrier, autoFitKey, autoFitUserMoved, fitFramesCamera, fitProjectionContent, handleAutoFitCameraChange, handleCameraChange, handleCameraNavigate, handleGizmoCameraChange, handlePaintAt, handleProjectionContentFrame, handleProjectionKindChange, paintMode, pendingProjectionSpec, projectionContentFrameMounted, setPendingProjectionSpec, stepPaintGesture, worldOrbitConstraints, worldProjectionSpec };
 }
 
 export type WorldCore5 = WorldCore4 & ReturnType<typeof useWorldPaintAndProjection>;

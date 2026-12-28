@@ -1,0 +1,56 @@
+{
+ "plan": "raster-export-spans",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "span",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "const MAX_EFFECT_PIXELS:f64=67_108_864.0;\n",
+   "replace": "const MAX_EFFECT_PIXELS:f64=67_108_864.0;\n/// 📏️ Pixels one budget unit hands a child raster job and is charged for, so a turn ends by time and grant and not after a few hundred pixels.\npub const RASTER_SPAN:usize=256;\n"
+  },
+  {
+   "id": "path",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "self.phase=\"pathCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(1,work,effect);self.step_work=child.last_turn_work();self.step_semantic=child.last_turn_semantic_work();",
+   "replace": "self.phase=\"pathCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(RASTER_SPAN,work,effect);self.step_work=child.last_turn_work().div_ceil(RASTER_SPAN as u64);self.step_semantic=child.last_turn_semantic_work().div_ceil(RASTER_SPAN as u64);"
+  },
+  {
+   "id": "image",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "self.phase=\"imageCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(1,work,effect.actual());self.step_work=child.last_turn_work();self.step_semantic=child.last_turn_semantic_work();",
+   "replace": "self.phase=\"imageCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(RASTER_SPAN,work,effect.actual());self.step_work=child.last_turn_work().div_ceil(RASTER_SPAN as u64);self.step_semantic=child.last_turn_semantic_work().div_ceil(RASTER_SPAN as u64);"
+  },
+  {
+   "id": "composite",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "self.phase=\"compositingCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(1,work,effect.actual());self.step_work=child.last_turn_work();self.step_semantic=child.last_turn_semantic_work();",
+   "replace": "self.phase=\"compositingCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(RASTER_SPAN,work,effect.actual());self.step_work=child.last_turn_work().div_ceil(RASTER_SPAN as u64);self.step_semantic=child.last_turn_semantic_work().div_ceil(RASTER_SPAN as u64);"
+  },
+  {
+   "id": "effect",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🦀️.rs",
+   "find": "self.phase=\"effectCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(1,work,effect.actual());self.step_work=child.last_turn_work();self.step_semantic=child.last_turn_semantic_work();",
+   "replace": "self.phase=\"effectCleanup\";self.step_work=1;return Ok(false);}let result=child.advance(RASTER_SPAN,work,effect.actual());self.step_work=child.last_turn_work().div_ceil(RASTER_SPAN as u64);self.step_semantic=child.last_turn_semantic_work().div_ceil(RASTER_SPAN as u64);"
+  },
+  {
+   "id": "background",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "let image=owners.image.as_mut().unwrap();let at=self.pixel;let alpha=f64::from(image.pixels[at+3]);for channel in 0..3{image.pixels[at+channel]=(f64::from(image.pixels[at+channel])*alpha/255.0+255.0-alpha).round()as u8;}image.pixels[at+3]=255;self.pixel+=4;cx.consume_fuel(1);continue;}",
+   "replace": "let image=owners.image.as_mut().unwrap();let end=image.pixels.len().min(self.pixel+4*semio_s_artifact_draw_drawing_scene::raster::RASTER_SPAN);for pixel in image.pixels[self.pixel..end].chunks_exact_mut(4){let alpha=f64::from(pixel[3]);for channel in &mut pixel[..3]{*channel=(f64::from(*channel)*alpha/255.0+255.0-alpha).round()as u8;}pixel[3]=255;}self.pixel=end;cx.consume_fuel(1);continue;}"
+  },
+  {
+   "id": "law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📷️raster/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn painted_scenes_decode_shared_encoded_assets_under_every_grant(){\n",
+   "replace": "#[test]\nfn a_canvas_is_painted_in_spans_and_not_pixel_by_pixel(){\n let rows:serde_json::Value=serde_json::from_str(fixture_text!(\"../../../../../🧪️tests/🧫️fixtures/🎬️scene/📷️raster/🖼️assets/🔣️.json\")).unwrap();\n let mut row=rows[0][\"input\"].clone();row[\"width\"]=256.into();row[\"height\"]=256.into();row[\"maxPixels\"]=262144.into();\n let mut job=scene(input(&row));let done=through(&mut job,4096).unwrap();\n assert!(done.work<(256*256/16) as u64,\"{} work units for {} canvas pixels\",done.work,256*256);\n let image=finish_scene(job);assert_eq!(image.pixels.len(),256*256*4);assert_eq!(&image.pixels[..4],&rows[0][\"expected\"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as u8).collect::<Vec<_>>()[..]);\n}\n#[test]\nfn painted_scenes_decode_shared_encoded_assets_under_every_grant(){\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Not compiled or run.",
+  "The times are computed from the unit charges, not measured."
+ ]
+}

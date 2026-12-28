@@ -50,8 +50,8 @@ fn unpoll<E>(poll:RetainedWorkPoll<RetainedCloneProgress,E>)->RetainedWorkOutcom
 fn stepped(poll:OriginalRetirementPoll<RetainedCloneProgress>)->OriginalRetirementPoll{match poll{RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:turn.work})}}
 fn funds(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}}
-const RECORD_BATCH_BYTES:usize=4096;
-const RECORD_BATCH_WORK:u64=4096;
+const RECORD_BATCH_BYTES:usize=65536;
+const RECORD_BATCH_WORK:u64=65536;
 const SNAPSHOT_BATCH_STEPS:usize=256;
 const SNAPSHOT_BATCH_WORK:u128=4096;
 /// 📦️ What a batch of local actions leaves to its caller: the poll of everything it did and, when a later action stayed
@@ -60,12 +60,28 @@ pub type SnapshotReceivingBatch=(RetainedWorkPoll<RetainedCloneProgress,Original
 impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceiving<T>{
  /// 🎟️ Binds actual immutable source and static schema without constructing a second wire or record.
  pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  Self::admit_bound(source,envelope,limits,(native.ledger_identity(),native.retirement_recipient_identity()),grant)
+ }
+
+ /// 🌱️ Binds the immutable Pack to its caller's funded native construction scope.
+ pub fn admit_constructed<S:RetainedWireByteSource+?Sized>(
+  source:&S,envelope:&'static str,limits:PackLimits,
+  scope:&semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,
+ )->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  Self::admit_bound(source,envelope,limits,(scope.ledger_identity(),scope.retirement_recipient_identity()),scope.retained_grant())
+ }
+
+ fn admit_bound<S:RetainedWireByteSource+?Sized>(
+  source:&S,envelope:&'static str,limits:PackLimits,control:(NativeAllocationIdentity,Option<u64>),grant:RetainedCloneGrant,
+ )->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
   let demand=metadata::<Self>();if !funds(grant,demand){return Ok(None)}let prefix=semio_os_semio::declared_envelope_prefix_len(envelope,semio_os_semio::Component::Pack,1)?;
   let source=source.original_source_identity();
   if source.extent<prefix||source.extent as u64>limits.max_file_len{return Err(invalid("original snapshot Pack is outside its declared source extent"))}
-  Ok(Some((Self{source,control:(native.ledger_identity(),native.retirement_recipient_identity()),envelope,prefix,position:0,phase:0,limits,record:None,generic:Default::default(),binding:T::receiving_cursor(),output:Default::default(),closing:false,closed:false},receipt(demand))))
+  Ok(Some((Self{source,control,envelope,prefix,position:0,phase:0,limits,record:None,generic:Default::default(),binding:T::receiving_cursor(),output:Default::default(),closing:false,closed:false},receipt(demand))))
  }
  fn validate<S:RetainedWireByteSource+?Sized>(&self,source:&S)->Result<(),ValueError>{if self.source!=source.original_source_identity(){return Err(invalid("original snapshot Pack source identity changed"))}Ok(())}
+ /// 🔒️ Verifies the immutable backing allocation and extent even after receiving is complete.
+ pub fn validate_source<S:RetainedWireByteSource+?Sized>(&self,source:&S)->Result<(),ValueError>{self.validate(source)}
  fn validate_control(&self,native:&dyn NativeDecodeCloseControl)->Result<(),ValueError>{if self.control!=(native.ledger_identity(),native.retirement_recipient_identity()){return Err(invalid("original snapshot receiving changed its actual receiving owner"))}Ok(())}
  /// 📐️ Quotes one envelope byte, a bounded Pack batch, field binding or fixed output transfer.
  pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize)->Result<RetirementDemand,ValueError>{

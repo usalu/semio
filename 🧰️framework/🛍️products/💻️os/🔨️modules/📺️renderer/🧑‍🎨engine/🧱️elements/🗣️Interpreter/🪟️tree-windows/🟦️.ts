@@ -213,6 +213,11 @@ export function treeWindowContainersUnder(root: HTMLElement, viewport: HTMLEleme
   return measured;
 }
 
+/** 🧭 Converts between physical browser offsets and logical table columns. */
+export function tableInlineSignV1(element: HTMLElement): 1 | -1 {
+  return element.ownerDocument.defaultView?.getComputedStyle(element).direction === "rtl" ? -1 : 1;
+}
+
 export const TABLE_COLUMN_WINDOW_WIDTH_PX = 192;
 export const TABLE_COLUMN_WINDOW_OVERSCAN = 1;
 export const TABLE_COLUMN_WINDOW_MAX = 16;
@@ -237,7 +242,8 @@ function tableColumnWindowRequestsUnder(root: HTMLElement): readonly TreeWindowR
     if (!key || !scroller) continue;
     const total = treeWindowAttributeNumber(element, "data-tree-window-total");
     if (total <= 0) continue;
-    requests.push(tableColumnWindowRequestV1(key, total, scroller.scrollLeft, scroller.clientWidth || scroller.getBoundingClientRect().width));
+    const gutter = treeWindowAttributeNumber(scroller, "data-table-row-header-px");
+    requests.push(tableColumnWindowRequestV1(key, total, tableInlineSignV1(scroller) * scroller.scrollLeft, Math.max(0, (scroller.clientWidth || scroller.getBoundingClientRect().width) - gutter)));
   }
   return requests;
 }
@@ -534,7 +540,7 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
       if (!channel || !live || !live.isConnected || live.querySelector("[data-tree-filtered]")) return;
       const viewport = treeWindowScrollViewport(live);
       if (!viewport) return;
-      const rowHeight = treeWindowRowHeightPx();
+      const rowHeight = treeWindowAttributeNumber(viewport, "data-table-row-px") || treeWindowRowHeightPx();
       const viewportHeight = treeWindowViewportMetrics(viewport).height;
       const containers = treeWindowContainersUnder(live, viewport);
       reportDuplicateTreeWindowKeys(containers, channel.bodyKey, duplicateKeysRef.current);
@@ -580,6 +586,7 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
  * filled WHILE walking, so a row's own click closure can read the whole tree's pick table (a range pick
  * resolves ids the walk had not reached yet when that row was converted). */
 export type TreeWalkContextV1 = {
+  readonly excluded?: ReadonlySet<string>;
   /** 🪟️ Host-owned expansion, keyed by window path (windowed containers) or authored node key (everything else). */
   readonly openStates?: Readonly<Record<string, boolean>>;
   /** 🪟️ Filled while walking: the same expansion re-keyed onto `<Tree>`'s DOM ids. */

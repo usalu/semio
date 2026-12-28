@@ -152,7 +152,7 @@ export function WgpuBootHost({ plugin, inventory }: WgpuBootHostProps) {
       }
       const [{ bootFrameworkOsWgpu }, rendererModuleUrl] = await Promise.all([import("@semio-tech/framework-renderer-wgpu"), resolveWgpuRendererModuleUrl()]);
       if (cancelled) return;
-      dispose = await bootFrameworkOsWgpu({ catalog:inventory.rows,nativeCatalog:inventory.nativeCatalog, plugin: target.pluginId, plugins: [{ pluginId: target.pluginId, moduleUrl }], rendererModuleUrl });
+      dispose = await bootFrameworkOsWgpu({ extensionStoreConfigured: false, catalog:inventory.rows,nativeCatalog:inventory.nativeCatalog, plugin: target.pluginId, plugins: [{ pluginId: target.pluginId, moduleUrl }], rendererModuleUrl });
       if (cancelled) {
         dispose();
         return;

@@ -11,6 +11,8 @@ import { copyBrowserArtifacts } from "../../🟦️.ts";
 import { compressBrowserCore, gzipCoreLoader } from "../🟦️.ts";
 import { boundedCoreInputV1 } from "../🚿️bounded-input/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
+import { compilePublishedCoreModuleV1 } from "../../../../../🧑‍💻dev/🚚️distribution/🗜️payload/🟦️.ts";
+import { grantWasmMemoryStreamV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 
@@ -119,6 +121,24 @@ test("the encoded delivery compiles to the same WebAssembly function", async () 
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+function shardCompiler(source: string, packedCores: object, globals: object = {}, memoryBytes?: number) {
+  const grant = source.indexOf("const grantWasmMemoryStream =");
+  const compilerEnd = source.indexOf("function createPackedCoreLoaderV1", grant);
+  const loader = source.indexOf("const coreModules = new ShardCoreModules(", compilerEnd);
+  const end = source.indexOf("const coreModuleHolder", loader);
+  assert.ok(grant >= 0 && compilerEnd > grant && loader > compilerEnd && end > loader);
+  return evaluateGeneratedSourceV1(source.slice(grant, compilerEnd) + source.slice(loader, end), `((url) => coreModules.compile(url, ${memoryBytes ?? null}))`, {
+    self: {},
+    packedCores,
+    trackBootDownload,
+    ShardCoreModules: class {
+      readonly compile: (url: string) => Promise<WebAssembly.Module>;
+      constructor(compile: (url: string) => Promise<WebAssembly.Module>) { this.compile = compile; }
+    },
+    ...globals,
+  });
+}
+
 test("an activation factory requests encoded cores through the generated shard loader", async () => {
   const source = `export function instantiate(getCoreModule, imports, instantiateCore, options) {
     return getCoreModule('${fixture.source}');
@@ -129,13 +149,7 @@ test("an activation factory requests encoded cores through the generated shard l
   const { instantiate } = await import("data:text/javascript;base64," + Buffer.from(factory).toString("base64"));
   const { shardWorkerActorLoadingSource } = await import("../../../🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts");
   const worker = shardWorkerActorLoadingSource();
-  const start = worker.indexOf("const coreModules = new ShardCoreModules(");
-  const end = worker.indexOf("const coreModuleHolder", start);
-  assert.ok(start >= 0 && end > start);
-  const compile = evaluateGeneratedSourceV1(worker.slice(start, end), "coreModules.compile", { packedCores: { load: async () => null }, coreMemoryGrants: new Map(), trackBootDownload, ShardCoreModules: class {
-    readonly compile: (url: string) => Promise<WebAssembly.Module>;
-    constructor(compile: (url: string) => Promise<WebAssembly.Module>) {this.compile=compile;}
-  } });
+  const compile = shardCompiler(worker, { load: async () => null });
   const core = Buffer.from(fixture.moduleHex, "hex");
   const requests: string[] = [];
   const server = createServer((request, response) => {
@@ -162,4 +176,124 @@ test("an activation factory requests encoded cores through the generated shard l
     server.closeAllConnections();
     await once(server, "close");
   }
+});
+
+test("the shard loads a small raw core through its static site without probing a packed manifest", async () => {
+  const { shardWorkerActorLoadingSource } = await import("../../../🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts");
+  const source = shardWorkerActorLoadingSource();
+  const url = "https://components-test.invalid/" + fixture.source;
+  for (const row of fixture.coreRouteCases) {
+    let packedProbes = 0;
+    const compile = shardCompiler(source, { load: async () => { packedProbes++; return null; } }, {
+      self: row.staticSite ? { __semioRoutes: () => false } : {},
+      fetch: async (target: string) => {
+        assert.equal(target, url);
+        return new Response(Buffer.from(fixture.moduleHex, "hex"), {headers: {"content-type": "application/wasm"}});
+      },
+    });
+    const instance = await WebAssembly.instantiate(await compile(url) as WebAssembly.Module);
+    assert.equal((instance.exports.ans as () => number)(), fixture.result);
+    assert.equal(packedProbes, row.packedProbes, `Packed probes for static site ${row.staticSite}`);
+  }
+});
+
+test("the shard compiles a memory-granted core through the streaming engine", async () => {
+  const { shardWorkerActorLoadingSource } = await import("../../../🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts");
+  const source = shardWorkerActorLoadingSource();
+  const memory = fixture.grantedMemory;
+  const raw = Buffer.from(memory.moduleHex, "hex");
+  const url = "https://components-test.invalid/answer.core.wasm.gz.bin";
+  const packedUrl = "https://components-test.invalid/packed.core.wasm";
+  let streaming = 0;
+  const response = (bytes: Uint8Array) => new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+      controller.close();
+    },
+  }), { headers: { "content-type": "application/wasm" } });
+  const wasm = {
+    compileStreaming: async (bytes: Response) => {
+      streaming++;
+      return WebAssembly.compileStreaming(bytes);
+    },
+    compile: async () => assert.fail("A memory grant must not buffer the complete Wasm core."),
+  };
+  const compile = shardCompiler(source, { load: async (name: string, load: (bytes: Response) => Promise<WebAssembly.Module>) => name === packedUrl ? load(response(raw)) : null }, {
+    fetch: async () => response(gzipSync(raw)),
+    WebAssembly: wasm,
+  }, memory.pageBytes * memory.pages);
+  for (const name of [url, packedUrl]) {
+    const module = await compile(name) as WebAssembly.Module;
+    const instance = await WebAssembly.instantiate(module);
+    const exported = instance.exports.memory as WebAssembly.Memory;
+    assert.equal(exported.grow(1), memory.initialPages);
+    assert.throws(() => exported.grow(1), RangeError);
+    assert.deepEqual(WebAssembly.Module.customSections(module, "end").map(bytes => Buffer.from(bytes).toString("hex")), [memory.customHex]);
+  }
+  assert.equal(streaming, 2);
+});
+
+test("memory grants forward the module preamble before the core finishes and release on cancellation", async () => {
+  const preamble = Buffer.from(fixture.grantedMemory.moduleHex, "hex").subarray(0, 8);
+  let cancelled: unknown;
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(preamble); },
+    cancel(reason) { cancelled = reason; },
+  }, { highWaterMark: 0 });
+  const reader = grantWasmMemoryStreamV1(source, fixture.grantedMemory.pageBytes).getReader();
+  assert.deepEqual((await reader.read()).value, preamble);
+  await reader.cancel("release cancelled");
+  assert.equal(cancelled, "release cancelled");
+  assert.equal(source.locked, false);
+});
+
+test("memory grants refuse oversize minima and invalid memory section lengths", async () => {
+  const memory = fixture.grantedMemory;
+  for (const [hex, failure] of [
+    [memory.tooLargeHex, /guest-memory.minimum-exceeds-grant/],
+    [memory.invalidLengthHex, /guest-memory.module-invalid/],
+  ] as const) {
+    const input = new Response(Buffer.from(hex, "hex")).body!;
+    const granted = grantWasmMemoryStreamV1(input, memory.pageBytes * memory.pages);
+    await assert.rejects(new Response(granted).arrayBuffer(), failure);
+    assert.equal(input.locked, false);
+  }
+});
+
+test("a rejected browser memory grant cancels and releases the fetched source", async () => {
+  const memory = fixture.grantedMemory;
+  const bytes = Buffer.from(memory.moduleHex, "hex");
+  for (const payload of [bytes, gzipSync(bytes)]) {
+    let cancelled: unknown;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(payload); },
+      cancel(reason) { cancelled = reason; },
+    }, { highWaterMark: 0 });
+    await assert.rejects(compilePublishedCoreModuleV1(new Response(body), fixture.encoded, memory.pageBytes - 1, grantWasmMemoryStreamV1), /guest-memory.maximum-invalid/);
+    assert.match(String(cancelled), /guest-memory.maximum-invalid/);
+    assert.equal(body.locked, false);
+  }
+});
+
+test("streamed gzip compilation releases the fetched source on completion", async () => {
+  const memory = fixture.grantedMemory;
+  const compressed = gzipSync(Buffer.from(memory.moduleHex, "hex"));
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(compressed.subarray(0, 1));
+      controller.enqueue(new Uint8Array(0));
+      controller.enqueue(compressed.subarray(1));
+      controller.close();
+    },
+  });
+  const result = await compilePublishedCoreModuleV1(new Response(body), fixture.encoded, memory.pageBytes * memory.pages, grantWasmMemoryStreamV1);
+  assert.ok(result instanceof WebAssembly.Module);
+  assert.equal(body.locked, false);
+});
+
+test("the memory metadata rewrite preserves all other core bytes", async () => {
+  const { moduleHex, pageBytes, pages, patchedHex } = fixture.grantedMemory;
+  const input = new Response(Buffer.from(moduleHex, "hex")).body!;
+  const granted = grantWasmMemoryStreamV1(input, pageBytes * pages);
+  assert.equal(Buffer.from(await new Response(granted).arrayBuffer()).toString("hex"), patchedHex);
 });

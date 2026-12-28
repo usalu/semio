@@ -72,17 +72,30 @@ export function canonicalDescriptorDiffV1(committed: unknown, emitted: unknown, 
  * the iterate bytes and only reports a difference (`components iterate`). */
 export type ComponentDescribeModeV1 = "verify" | "write" | "local";
 
-/** 🖋️ Publishes one semantic pair at the owner root as two atomic renames, never a half-written pair. */
+/** 🖋️ Replaces both owner-root descriptor files and rolls back a failed JSON replacement. */
 function publishSemanticPair(ownerRoot: string, emission: Pick<SemanticDescriptorEmissionV1,"packBytes"|"jsonBytes">): void {
-  const pack = join(ownerRoot, DESCRIPTOR_PACK_FILENAME), json = join(ownerRoot, DESCRIPTOR_JSON_FILENAME), suffix = `.${process.pid}.describe`;
+  const pack = join(ownerRoot, DESCRIPTOR_PACK_FILENAME), json = join(ownerRoot, DESCRIPTOR_JSON_FILENAME);
+  const scratch = mkdtempSync(join(ownerRoot, ".tmp-describe-"));
+  const nextPack = join(scratch, "p"), nextJson = join(scratch, "j"), previousPack = join(scratch, "old");
   try {
-    writeFileSync(pack + suffix, emission.packBytes, { flag: "wx" });
-    writeFileSync(json + suffix, emission.jsonBytes, { flag: "wx" });
-    renameSync(pack + suffix, pack);
-    renameSync(json + suffix, json);
+    writeFileSync(nextPack, emission.packBytes, { flag: "wx" });
+    writeFileSync(nextJson, emission.jsonBytes, { flag: "wx" });
+    const hadPack = existsSync(pack);
+    if (hadPack) copyFileSync(pack, previousPack);
+    renameSync(nextPack, pack);
+    try {
+      renameSync(nextJson, json);
+    } catch (publication) {
+      try {
+        if (hadPack) renameSync(previousPack, pack);
+        else rmSync(pack, { force: true });
+      } catch (rollback) {
+        throw new AggregateError([publication, rollback], "Descriptor pair publication and rollback failed");
+      }
+      throw publication;
+    }
   } finally {
-    rmSync(pack + suffix, { force: true });
-    rmSync(json + suffix, { force: true });
+    rmSync(scratch, { recursive: true, force: true });
   }
 }
 

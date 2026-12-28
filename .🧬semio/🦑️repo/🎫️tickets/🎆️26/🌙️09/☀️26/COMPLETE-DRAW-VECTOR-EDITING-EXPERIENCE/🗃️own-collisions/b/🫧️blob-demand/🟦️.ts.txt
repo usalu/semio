@@ -1,0 +1,33 @@
+/** 🎯️ The worker's answer to a renderer whose guest missed a blob: fetches it for the mounted hub document ahead of
+ * background fetches and says when the browser blob store holds it. */
+import type { BackboneWorkerRequest } from "../../../../🟦️";
+import { artifactState, post } from "../🧾️document-state/🟦️.ts";
+import { demandHubBlob } from "../🫧️blob-lane/🟦️.ts";
+
+export const BLOB_DEMAND_CAPACITY = 64;
+
+type Demand = Extract<BackboneWorkerRequest, { readonly kind: "document-blob-demand" }>;
+
+const demands = new Map<string, AbortController>();
+
+/** 📥️ Answers exactly once per request, also when it is cancelled, over capacity or for a document that is not mounted. */
+export async function demandBlobForRendererV1({ scope, clientInstanceId, requestId, hash }: Demand): Promise<void> {
+  const answer = (available: boolean): void => post({ kind: "document-blob-demanded", scope, clientInstanceId, requestId, available });
+  const state = artifactState(scope.documentId, scope.spaceId);
+  if (state === undefined || state.closed || state.openClientInstanceId !== clientInstanceId || demands.has(requestId) || demands.size >= BLOB_DEMAND_CAPACITY) return answer(false);
+  const abort = new AbortController();
+  demands.set(requestId, abort);
+  try {
+    await demandHubBlob(state, hash, abort.signal);
+    answer(true);
+  } catch {
+    answer(false);
+  } finally {
+    demands.delete(requestId);
+  }
+}
+
+/** 🛑️ Stops one pending demand; its answer says the blob is not available. */
+export function cancelBlobDemandV1(requestId: string): void {
+  demands.get(requestId)?.abort();
+}

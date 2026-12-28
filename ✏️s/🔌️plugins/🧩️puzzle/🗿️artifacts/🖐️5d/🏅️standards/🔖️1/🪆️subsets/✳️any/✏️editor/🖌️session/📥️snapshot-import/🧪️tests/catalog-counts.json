@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "hasCatalog": false,
+      "extra": [
+        2,
+        1,
+        3,
+        4
+      ],
+      "compatibility": 2,
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "hasCatalog": true,
+      "extra": null,
+      "compatibility": 0,
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "hasCatalog": true,
+      "extra": [
+        2,
+        1,
+        3,
+        4
+      ],
+      "compatibility": 2,
+      "expected": [
+        2,
+        1,
+        3,
+        4,
+        2
+      ]
+    }
+  ]
+}

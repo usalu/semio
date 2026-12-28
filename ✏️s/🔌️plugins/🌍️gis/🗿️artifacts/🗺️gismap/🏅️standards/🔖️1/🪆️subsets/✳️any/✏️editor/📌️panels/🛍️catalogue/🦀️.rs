@@ -39,7 +39,7 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Render
 pub fn render(labels: &Gis2dPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     PanelTreeBuilder::new(GIS2D_PLAY_CATALOGUE_ROOT)?
-        .window_section(windows, GIS2D_PLAY_CATALOGUE_LAYERS, Some(ui_label(FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL)?), true, GIS_MAP_LAYER_IDS, |(id, _, icon)| {
+        .window_section(windows, GIS2D_PLAY_CATALOGUE_LAYERS, Some(ui_label(labels.layers.as_str())?), true, GIS_MAP_LAYER_IDS, |(id, _, icon)| {
             let args = ui_value_map([("layerId", ui_value_text(id)?)])?;
             gis2d_layer_tree_item(format!("{GIS2D_PLAY_CATALOGUE_ROOT}.layer.{id}"), ui_label(gis2d_layer_label(id, labels))?, None, icon, Some(gis2d_action("toggleLayerVisibility", Some(args))?), None)
         })?

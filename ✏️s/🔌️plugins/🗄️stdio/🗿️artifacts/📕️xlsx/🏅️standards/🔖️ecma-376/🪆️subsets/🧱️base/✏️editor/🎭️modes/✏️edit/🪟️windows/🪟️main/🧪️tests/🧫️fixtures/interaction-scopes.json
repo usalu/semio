@@ -1,0 +1,10 @@
+[
+  {"verb":"select","domains":["worksheets"],"scope":"sheets"},
+  {"verb":"select","domains":["cells"],"scope":"engagements"},
+  {"verb":"select","domains":["cells","worksheets"],"scope":"full"},
+  {"verb":"clear","domains":["worksheets","cells"],"scope":"full"},
+  {"verb":"select-all","domains":["worksheets","artifact-tree"],"scope":"full"},
+  {"verb":"select-all","domains":["cells"],"scope":"engagements"},
+  {"verb":"hover","domains":["worksheets","cells"],"scope":"none"},
+  {"verb":"select","domains":["artifact-tree"],"scope":"none"}
+]

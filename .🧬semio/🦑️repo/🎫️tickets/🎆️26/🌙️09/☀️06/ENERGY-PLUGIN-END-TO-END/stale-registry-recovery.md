@@ -1,0 +1,13 @@
+# Cargo stale registry recovery
+
+The schema now recognizes Cargo's locked-version resolution diagnostic, separately from absent archive and absent package diagnostics. Both native and TypeScript policy schemas carry the same marker. Under the workspace lease, an online grant permits one online path-only metadata run when registry ensure finds no missing files or when the offline retry still reports a stale locked version. The lockfile is checked for non-path drift before the online attempt and after it; failure restores the original bytes. An offline request and an interrupted resolver do not take this path. An impossible constraint remains a refusal.
+
+The language-neutral cold-registry fixture covers zero gap, stale offline retry after a fetch, impossible constraints and denied network, with a SQLite oracle for the expected outcomes. The focused test passed: 1 test, 72 assertions. The broader lock suite passed 17 tests and failed the pre-existing unrelated immutable-stale case, which expects only a probe but the current immutable implementation runs metadata after the probe. Schema parity and registry vectors passed in that suite.
+
+A tiny Cargo workspace was prepared in this ticket and invoked through repo cargo with the user's existing index, offline, using a deliberately unavailable pinned version. The first attempt exposed workspace discovery and was corrected with an explicit workspace table. The second remained queued for machine capacity for over 50 seconds and was cancelled; therefore the exact real Cargo diagnostic was not independently reproduced. The generated fixture was deleted. The targeted repo test-file and typecheck MCP calls also remained pending and were cancelled; the focused test was run through repo tools exec instead. No caches were copied and no heavy builds were started.
+
+## Immutable custody follow-up
+
+The repository adapter now forwards lock custody immutability to the lower lock ensure. Immutable requests use only locked offline probes and refuse stale locks without repair or unlocked metadata, including if refresh is requested. For a cold registry and an online grant, registry preparation can run once and a successful gap fill permits one more locked offline probe; no-gap and denied-network cases refuse. The neutral recovery fixture explicitly supplies the immutable flag, and the immutable test asserts exact Cargo argument vectors and unchanged lock bytes.
+
+The broader lock, immutable and cold-registry suites passed: 20 tests and 484 assertions. A later focused run after adding the cold immutable cases passed 2 tests and 28 assertions.

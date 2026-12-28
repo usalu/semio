@@ -1,0 +1,7 @@
+# World component preview audit
+
+At 02:42 UTC `🌐️World3dHost/🧱️instance-layers/🧬️component-preview/🟦️.ts` remained absent; no alternate definition was found. Recent live source imports both `createWorldComponentPreview` in `🧱️instance-layers/🟦️.tsx:27` and `bindWorldComponentVertices` in `🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts:7`.
+
+The preview constructor takes selected vertex IDs; its `update(root, delta, pivot)` consumes the absolute gumball delta and world pivot, while `dispose` restores and releases its resources. The caller invalidates, holds the preview across commit until the mesh record changes or settlement completes, and closes it on cancel, unmount or new drag (`instance-layers/🟦️.tsx:358–365,407–415,466–476,520–535,575–603`). Mesh geometry binds vertex IDs to buffer vertices, including expanded indexed faces and point, edge and face overlays (`mesh-geometry-and-appearance/🟦️.ts:28,77,192,222,273,293`). `MeshVisuals` centrally owns shared originals and disposes them at lines 163–184; an instance-local preview must preserve other instances and must not dispose shared geometry.
+
+Existing closest integration tests are `🌐️World3dHost/🧪️tests/🧩️component/🟦️.tsx:327,422`, covering live component gumball targets and guest mesh refresh. These do not alone prove instance-local geometry isolation and disposal; focused helper tests should cover shared mesh instances, repeated absolute deltas, all bound overlays and cancellation/cleanup. No source was modified and no build run.

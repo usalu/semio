@@ -1,0 +1,8 @@
+# remove-buffer-bytes mutation facet.
+input GltfRemoveBufferBytesPayloadV1 {
+  buffer: Int!
+  byteLength: Int!
+  removeBufferView: Boolean!
+  uri: String
+}
+type GltfRemoveBufferBytesMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

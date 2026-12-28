@@ -1,0 +1,9 @@
+{
+  "product": 16,
+  "representation": 15,
+  "positions": [[0, 0, 0], [2, 0, 0], [0, 2, 0]],
+  "indices": [0, 1, 2],
+  "normals": [0, 0, 1, 0, 0, 1, 0, 0, 1],
+  "camera": {"position": [4, -2, 2.4], "target": [1, 1, 0]},
+  "emptyCamera": {"position": [1.5, -1.5, 1.2], "target": [0, 0, 0]}
+}

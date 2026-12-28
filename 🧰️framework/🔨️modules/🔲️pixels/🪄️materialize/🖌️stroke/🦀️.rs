@@ -19,10 +19,11 @@ pub(crate) fn chunks(points: usize) -> usize {
 pub(crate) fn chunk(operation: &PixelOperation, index: usize) -> Cow<'_, PixelOperation> {
     let Some(points) = operation.stroke_points().filter(|points| points.len() > PAINT_CHUNK_POINTS) else { return Cow::Borrowed(operation) };
     let start = index * (PAINT_CHUNK_POINTS - 1);
-    let points = points[start..points.len().min(start + PAINT_CHUNK_POINTS)].to_vec();
+    let range = start..points.len().min(start + PAINT_CHUNK_POINTS);
+    let points = points[range.clone()].to_vec();
     Cow::Owned(match operation {
-        PixelOperation::AlphaStroke(brush) => PixelOperation::AlphaStroke(PixelAlphaBrush { points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, alpha: brush.alpha }),
-        PixelOperation::Stroke(brush) => PixelOperation::Stroke(PixelBrush { points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, color: brush.color, erase: brush.erase }),
+        PixelOperation::AlphaStroke(brush) => PixelOperation::AlphaStroke(PixelAlphaBrush { pen: brush.pen.as_ref().map(|pen| pen.slice(range.clone())), points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, alpha: brush.alpha }),
+        PixelOperation::Stroke(brush) => PixelOperation::Stroke(PixelBrush { pen: brush.pen.as_ref().map(|pen| pen.slice(range)), points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, color: brush.color, erase: brush.erase }),
         other => other.clone(),
     })
 }

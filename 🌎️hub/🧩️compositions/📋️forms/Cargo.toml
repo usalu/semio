@@ -1,0 +1,51 @@
+cargo-features = ["trim-paths"]
+
+[workspace]
+resolver = "2"
+members = [
+    "📦️packages/🦀️rust",
+    "🧩️component/📦️packages/🦀️rust",
+]
+exclude = [
+    "**/🏅️standards/**",
+    "**/👽️guest/**",
+    "**/🔮️oracles/**",
+]
+
+[workspace.metadata.semio.repository]
+schema-version = 1
+exclude-patterns = ["**/🏅️standards/**", "**/👽️guest/**", "**/🔮️oracles/**"]
+member-manifests = ["**/📦️packages/🦀️rust/Cargo.toml"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+
+[workspace.dependencies]
+semio-framework-artifact-playbook-playbook = { path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/📦️packages/🦀️rust" }
+semio-framework-async = { path = "../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-async-macros = { path = "../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-plugin = { path = "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+semio-s-artifact-forms-forms = { path = "../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🦀️rust" }
+semio-ui-contract = { path = "../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.149", features = ["raw_value"] }
+
+[workspace.lints.rust]
+future_incompatible = { level = "warn", priority = -1 }
+rust_2018_idioms = { level = "warn", priority = -1 }
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+cloned_instead_of_copied = "warn"
+inefficient_to_string = "warn"
+map_unwrap_or = "warn"
+needless_pass_by_value = "warn"
+semicolon_if_nothing_returned = "warn"
+unnecessary_wraps = "warn"
+redundant_clone = "warn"

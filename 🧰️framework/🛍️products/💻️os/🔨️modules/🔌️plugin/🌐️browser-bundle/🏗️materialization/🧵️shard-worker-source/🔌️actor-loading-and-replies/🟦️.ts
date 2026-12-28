@@ -1,7 +1,7 @@
 /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
 import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
 import { BOOT_PROGRESS_CHANNEL, trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
-import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+import { grantWasmMemoryStreamV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { boundedCoreInputV1 } from "../../../📦️distribution/🗜️cores/🚿️bounded-input/🟦️.ts";
 import { createPackedCoreLoaderV1, PACKED_LOAD_SCOPE_PREFIX } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
@@ -131,42 +131,43 @@ function settleSuccession(msg) {
 // holds, so the module and every closure of its instance become collectable.
 ${ShardCoreModules.toString()}
 ${trackBootDownload.toString()}
-const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
-const coreMemoryGrants = new Map();
+const grantWasmMemoryStream = ${grantWasmMemoryStreamV1.toString()};
 const compilePublishedCoreModule = ${compilePublishedCoreModuleV1.toString()};
 ${createPackedCoreLoaderV1.toString()}
 const shardLocation = self.location?.href;
 const shardAssetRoot = shardLocation && /^https?:/.test(shardLocation) ? new URL("../../", shardLocation).pathname : "/";
 const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)}, self.name?.startsWith(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}) ? self.name.slice(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}.length) : undefined, shardAssetRoot);
-const coreModules = new ShardCoreModules(async (url) => {
-  const memoryBytes = coreMemoryGrants.get(url);
-  const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
+const coreModules = new ShardCoreModules(async (url, grant) => {
+  const memoryBytes = grant ?? undefined;
+  const compile = (bytes) => memoryBytes === undefined
+    ? WebAssembly.compileStreaming(bytes)
+    : compilePublishedCoreModule(bytes, url, memoryBytes, grantWasmMemoryStream);
   const address = new URL(url);
-  const packed = self.__semioRoutes?.(address) ? null : await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
+  const packed = typeof self.__semioRoutes === "function" ? null : await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
   if (packed !== null) return packed;
   const response = await trackBootDownload(url, fetch(url), ${JSON.stringify(BOOT_PROGRESS_CHANNEL)});
   const gzipped = address.pathname.endsWith(".wasm.gz.bin");
   if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
   const source = gzipped && response.ok && response.body ? new Response((${boundedCoreInputV1.toString()})(response.body)) : response;
-  return compilePublishedCoreModule(source, url, memoryBytes, setWasmMemoryMaximum);
+  return compilePublishedCoreModule(source, url, memoryBytes, grantWasmMemoryStream);
 });
 const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
 function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {
   const holder = coreModuleHolder(actorId, activationGeneration);
   const seeded = new Map(Array.isArray(seeds) ? seeds : []);
   return async (url) => {
-    if (typeof memoryBytes === "number") coreMemoryGrants.set(url, memoryBytes);
-    const module = await coreModules.acquire(holder, url, seeded.get(url));
+    const module = await coreModules.acquire(holder, url, seeded.get(url), memoryBytes ?? null);
     self.postMessage({ kind: "core-module", actorId, activationGeneration, url, module });
     return module;
   };
 }
 
-async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes) {
+async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes, adoption) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= lastActivationGeneration || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (actors.has(actorId) || activatingActors.has(actorId)) throw new Error("actor-close.activation-already-owned");
   lastActivationGeneration = activationGeneration;
   activatingActors.add(actorId);
+  adoption.accepted = true;
   try {
     // 🫀️ The three await boundaries of the longest turn this worker ever runs: the dynamic import
     // (network fetch + WebAssembly.compile + instantiate, all opaque inside one await) and the guest's
@@ -179,7 +180,13 @@ async function loadActor(actorId, activationGeneration, moduleUrl, component, or
     const bridge = await import(/* @vite-ignore */ moduleUrl);
     faultPhase = "instantiate";
     postBeat("module-ready");
-    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes), component, guestTrace);
+    const acquireOriginal = () => {
+      if (!adoption.open || adoption.adopted) throw new Error("original-bootstrap.activation-acquisition-unavailable");
+      adoption.adopted = true;
+      return { admission: originalAdmission, returned: { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) } };
+    };
+    const api = await bridge.createActorApi(actorId, activationGeneration, acquireOriginal, operationClockUs, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes), component, guestTrace);
+    if (!adoption.adopted) throw new Error("original-bootstrap.admission-not-adopted");
     faultPhase = "actor-ready";
     postBeat("actor-ready");
     const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };
@@ -189,6 +196,7 @@ async function loadActor(actorId, activationGeneration, moduleUrl, component, or
     coreModules.release(coreModuleHolder(actorId, activationGeneration));
     throw failure;
   } finally {
+    adoption.open = false;
     activatingActors.delete(actorId);
   }
 }

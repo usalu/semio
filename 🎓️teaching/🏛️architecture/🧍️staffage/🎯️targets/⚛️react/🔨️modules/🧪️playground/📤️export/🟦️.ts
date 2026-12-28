@@ -10,9 +10,8 @@ import type { Asset, DrawingItem, DrawingScene, JobControl, Language, StyleId, S
 import type { PdfPlacement } from "../../../../../🔨️modules/📤️export/📕️pdf/🟦️.ts";
 import { figureFrame } from "../../🧮️pipeline/🟦️.ts";
 import type { Background, Placement } from "../../💾️persistence/🟦️.ts";
-import { routeQuery } from "../🎞️timeline/🟦️.ts";
+import { routePlayback } from "../🎞️timeline/🟦️.ts";
 import { extentM } from "../📐️geometry/🟦️.ts";
-import { headingAt, positionAt } from "../🚶️movement/🟦️.ts";
 import { MARGIN_MM, aboveGroundMm, belowGroundMm, composeSvg, linePosition, type ComposedPart } from "../🧱️compose/🟦️.ts";
 
 /** 🧾️ What an export needs. */
@@ -37,21 +36,21 @@ async function drawComposition(job: CompositionExport, control: JobControl, svg 
   const extent = { lengthM: job.lengthM, depthM: job.depthM };
   const drawable = job.placements
     .filter((placement) => job.assets.has(placement.asset))
-    .map((placement) => ({ placement, position: linePosition(job.viewpoint, positionAt(placement, job.timeS, job.timelineS), extent) }))
+    .map((placement) => { const asset = job.assets.get(placement.asset)!; const playback = routePlayback(asset, placement, job.timeS, job.timelineS); return { placement, asset, playback, position: linePosition(job.viewpoint, playback.position, extent) }; })
     .sort((a, b) => a.position.nearness - b.position.nearness);
-  for (const [index, { placement, position }] of drawable.entries()) {
+  for (const [index, { placement, asset, playback, position }] of drawable.entries()) {
     control.signal?.throwIfAborted();
     await yieldToBrowser();
     control.signal?.throwIfAborted();
-    const asset = job.assets.get(placement.asset)!;
-    const query = routeQuery(asset, placement, placement.pick, job.timeS, job.timelineS);
+    const query = playback.query;
     const styling = job.stylings?.get(placement.asset);
     const chosen = styling?.style.id === job.style ? styling : undefined;
-    const { scene } = figureFrame(asset, query, { view: job.view, style: chosen?.style.id ?? "realistic", ...(chosen && { styling: chosen }), viewpoint: job.viewpoint, scale: { denominator: job.scale }, language: job.language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
-    const yawDeg = placement.yawDeg + headingAt(placement, job.timeS, job.timelineS);
+    const { scene, state } = figureFrame(asset, query, { view: job.view, style: chosen?.style.id ?? "realistic", ...(chosen && { styling: chosen }), viewpoint: job.viewpoint, scale: { denominator: job.scale }, language: job.language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false } });
+    const yawDeg = placement.yawDeg + playback.heading;
     const mirrored = job.viewpoint === "elevation" && placement.mirrored !== (Math.cos(yawDeg * Math.PI / 180) < 0);
     const planTurn = job.viewpoint === "plan" && (yawDeg !== 0 || placement.mirrored) ? { yawDeg, mirrored: placement.mirrored } : undefined;
-    parts.push({ id: placement.id, asset: asset.id, title: asset.title[job.language], xM: position.horizontalM, liftM: position.liftM, mirrored, ...(planTurn && { planTurn }), scene, markup: svg ? writeSvg(scene) : "", widthMm: scene.widthMm, heightMm: scene.heightMm, originXMm: scene.metadata.origin.xMm, originYMm: scene.metadata.origin.yMm });
+    const rootM = job.viewpoint === "front" ? 0 : state.bones[asset.rig.root]?.origin.x ?? 0;
+    parts.push({ id: placement.id, asset: asset.id, title: asset.title[job.language], xM: position.horizontalM, liftM: position.liftM, mirrored, ...(planTurn && { planTurn }), scene, markup: svg ? writeSvg(scene) : "", widthMm: scene.widthMm, heightMm: scene.heightMm, originXMm: scene.metadata.origin.xMm + rootM * scene.metadata.mmPerMetre, originYMm: scene.metadata.origin.yMm });
     control.progress?.(index + 1, drawable.length, label);
   }
   return parts;

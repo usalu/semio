@@ -44,6 +44,7 @@
       "none",
       "unknown",
       "busy",
+      "unreceipted",
       "reclaimedLaunch",
       "reclaimedAdmission",
       "failed"
@@ -124,6 +125,21 @@
         }
        }
       },
+      "unreceipted": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Source-cut products kept: the products partition {reason} has no receipt (image.json), so it cannot be opened; it was skipped and nothing in it was touched."
+        },
+        "de": {
+         "const": "Produkte der Quellschnitte behalten: die Produkt-Partition {reason} hat keinen Beleg (image.json) und lässt sich nicht öffnen; sie wurde übersprungen, nichts darin wurde angefasst."
+        }
+       }
+      },
       "reclaimedLaunch": {
        "type": "object",
        "required": [
@@ -192,6 +208,17 @@
     }
    }
   },
+  "Partition": {
+   "type": "object",
+   "required": ["name", "backing", "receipt", "skipped"],
+   "additionalProperties": false,
+   "properties": {
+    "name": {"type": "string"},
+    "backing": {"enum": [null, "fixed.dir", "fixed.dmg"]},
+    "receipt": {"type": "boolean"},
+    "skipped": {"type": "boolean"}
+   }
+  },
   "Notice": {
    "type": "object",
    "required": [
@@ -219,7 +246,8 @@
         "none",
         "unknown",
         "busy",
-        "failed"
+        "failed",
+        "unreceipted"
        ]
       },
       "count": {

@@ -30,6 +30,9 @@
         let intent = source.find("async fn handle_intent_frame(&mut self,intent:&UiIntent").expect("intent route");
         let intent_end = source[intent..].find("async fn resume_task_emit").map(|offset| intent + offset).expect("intent route end");
         let intent_route = &source[intent..intent_end];
+        let waits = intent_route.find("self.ingress.action_source_pending()&&!self.original_typed_command.held_by_intent()").expect("an intent waits for an action in admission");
+        assert!(waits < intent_route.find("prepare_original_typed_action(").expect("intent route admission"), "the intent waits before it reaches the command source");
+        assert!(source.contains("self.original_typed_command.held_by_intent()&&self.original_typed_command.pending()"), "an action waits for an intent in admission");
         for forbidden in ["serde_json::to_value", "serde_json::to_vec", "A::command_from_intent"] {
             assert!(!intent_route.contains(forbidden), "intent route performed pre-admission work: {forbidden}");
         }

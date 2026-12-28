@@ -91,6 +91,14 @@ describe("🕰️ the clip laid on the timeline", () => {
     close([...sampleChannel(move, 0.375)], threeSample(move, 0.375));
     close([...sampleChannel(turn, 0.25)], threeSample(turn, 0.25));
   });
+
+  it("samples short loop windows after very large clip offsets", () => {
+    const window: Window = { startS: 0, endS: 1.5, speed: 1, offsetS: 2 ** 52, loop: true, holdS: null, clipS: 1 };
+    const retimed = asChannel(move, retimeChannel(move, window, 2));
+    close(threeSample(retimed, 0.25), threeSample(move, 0.25));
+    close(threeSample(retimed, 1.25), threeSample(move, 0.25));
+    expect(retimeChannel(move, { ...window, offsetS: 1e99 }, 2)).toEqual(retimeChannel(move, { ...window, offsetS: 0 }, 2));
+  });
 });
 
 const place = (patch: Partial<Placement>): Placement => ({ id: "p", asset: "sample-figure", xM: 0, zM: 0, yawDeg: 0, pick: null, offsetS: 0, mirrored: false, ...TRACK_DEFAULTS, ...patch });

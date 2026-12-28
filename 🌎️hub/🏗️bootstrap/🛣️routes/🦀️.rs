@@ -21,6 +21,7 @@ use semio_hub_document_routes::check_in::{post_document_check_in, get_document_c
 use semio_hub_document_routes::document_socket::document_ws_v1;
 use semio_hub_session_routes::directory_commands::{post_directory_commands, get_directory_spaces, get_directory_space, post_redeem_invite};
 use semio_hub_document_routes::directory_events::{get_directory_event_page_v1, get_directory_preference_page_v1, get_directory_events, directory_ws_v1, directory_scoped_ws_v1};
+use semio_hub_document_routes::native_roster::{get_space_native_roster, get_space_native_artifact};
 use semio_hub_document_routes::artifact_creation::{get_space_artifact_creation_catalog, post_space_artifact_creation, get_space_artifact_creation_status, post_space_artifact_creation_cancel};
 use semio_hub_session_routes::session_agent::{get_session_me, post_session_sign_out, post_auth_session, post_auth_credential, post_agent_delegation, get_agent_delegations, post_agent_delegation_revoke, post_agent_session};
 use semio_hub_document_routes::admin::{admin_operation, cancel_admin_operation, admin_operation_audit, admin_intents, admin_overview, admin_observability, admin_spaces, admin_space, admin_users, admin_connections, admin_documents, admin_events};
@@ -46,6 +47,8 @@ fn inference_routes(router: Router<HubState>) -> Router<HubState> {
 //#region 🔖️Main
 fn artifact_creation_routes(router: Router<HubState>) -> Router<HubState> {
     router
+        .route("/spaces/{space_id}/native-roster", get(get_space_native_roster))
+        .route("/spaces/{space_id}/native-roster/{roster_identity}/packages/{plugin_id}/{asset}", get(get_space_native_artifact))
         .route("/spaces/{space_id}/artifact-creations", get(get_space_artifact_creation_catalog).post(post_space_artifact_creation).layer(DefaultBodyLimit::max(SPACE_ARTIFACT_CREATION_MAX_BYTES)))
         .route("/spaces/{space_id}/artifact-creations/{request_id}", get(get_space_artifact_creation_status))
         .route("/spaces/{space_id}/artifact-creations/{request_id}/cancel", post(post_space_artifact_creation_cancel).layer(DefaultBodyLimit::max(0)))

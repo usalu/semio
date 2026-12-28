@@ -55,6 +55,13 @@ pub enum Effect {
     Posterize { levels: u32 },
     Noise { seed: u32, amount: u8, distribution: Distribution, monochrome: bool },
     Gradient { shape: Shape, start: [i32; 2], end: [i32; 2], stops: Vec<GradientStop>, dither: bool, opacity: u8 },
+    /// ☀️ `exposure` in hundredths of a stop and `offset` in thousandths act on linear light (gamma 2.2), `gamma` is in
+    /// hundredths.
+    Exposure { exposure: i32, offset: i32, gamma: u32 },
+    /// 🎨️ `vibrance` scales the saturation of dull colours more than of vivid ones, `saturation` scales all alike.
+    Vibrance { vibrance: i32, saturation: i32 },
+    /// 🧊️ A colour lookup table of side `size`, mixed with the original by `amount` percent.
+    Lut { size: u32, table: Vec<[u8; 3]>, amount: u8 },
 }
 
 /// 🖌️ What a retouch brush does under its stroke.

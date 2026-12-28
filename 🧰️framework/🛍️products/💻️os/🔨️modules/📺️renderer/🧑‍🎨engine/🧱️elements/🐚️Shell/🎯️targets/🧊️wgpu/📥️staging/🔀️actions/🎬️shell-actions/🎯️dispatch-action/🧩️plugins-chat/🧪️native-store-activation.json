@@ -1,0 +1,44 @@
+[
+  {
+    "name": "disabled prerequisite",
+    "selected": [
+      "owner"
+    ],
+    "mounting": [
+      "owner",
+      "dependency"
+    ],
+    "disabled": [
+      "dependency"
+    ],
+    "permitted": false
+  },
+  {
+    "name": "explicit selection",
+    "selected": [
+      "owner",
+      "dependency"
+    ],
+    "mounting": [
+      "owner",
+      "dependency"
+    ],
+    "disabled": [
+      "dependency"
+    ],
+    "permitted": true
+  },
+  {
+    "name": "unrelated disabled owner",
+    "selected": [
+      "owner"
+    ],
+    "mounting": [
+      "owner"
+    ],
+    "disabled": [
+      "other"
+    ],
+    "permitted": true
+  }
+]

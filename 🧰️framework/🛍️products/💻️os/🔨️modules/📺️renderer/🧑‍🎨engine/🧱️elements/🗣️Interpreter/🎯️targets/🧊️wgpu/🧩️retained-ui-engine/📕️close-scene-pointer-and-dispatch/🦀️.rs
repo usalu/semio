@@ -551,3 +551,8 @@ pub fn dispatch_presented_ui_pointer_event(window_id: &str, pointer_id: ui_rende
     commands
 }
 //#endregion RetainedEngineCutover
+
+/// 📍 Reveals a cell in the live presented table without changing keyboard focus.
+pub fn reveal_table_cell(domain: &str, target: ui_contract::TableCellPick<'_>) -> Option<semio_ui_wgpu_engine::TableCellReveal> {
+    UI_ENGINE.with(|cell| cell.borrow_mut().reveal_table_cell(domain, target))
+}

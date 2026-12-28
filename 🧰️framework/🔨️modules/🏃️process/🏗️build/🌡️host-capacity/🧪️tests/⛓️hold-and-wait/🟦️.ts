@@ -9,6 +9,7 @@ import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️valid
 import {evaluateHostCapacityV1,hostGrowthLabelV1,hostGrowthParentV1,hostGrowthOfV1,hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,readHostCapacityPolicyV1,requireHostCapacityV1,resolveHostHoldAndWaitV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import base from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
+import signedHeadroom from "./🧫️fixtures/🔣️signed-headroom.json";
 import schema from "./🧬️schema/🔣️.json";
 import requireSchema from "../../🧬️schema/🔣️.json";
 
@@ -108,6 +109,17 @@ const policy=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,
 const grant=(id:string,at:number,priority:"batch"|"interactive"="batch",more:object={}):HostGrantV1=>({id,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:at,observedMegabytes:1000,pid:1,startMs:1,bootAtMs:0,priority,...more}) as never;
 const growth=(parent:string,arrivedAtMs:number,megabytes=3000):HostWaiterV1=>({request:{id:`${parent}-ask`,operation:"cargo-growth",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:hostGrowthLabelV1(parent)},arrivedAtMs,pid:1,startMs:1}) as never;
 const wait=(...ids:string[])=>ids.map(id=>({id,verdict:"wait" as const}));
+
+test("preemption requires a remaining growth to fit signed headroom after release",()=>{
+ const done=Bun.spawnSync([python,"-I",fileURLToPath(new URL("./🐍️oracle/🐍️signed-headroom.py",import.meta.url))]);
+ expect(done.exitCode).toBe(0);
+ const expected=JSON.parse(new TextDecoder().decode(done.stdout)) as boolean[];
+ expect(signedHeadroom.map(row=>{
+  const ledger=[grant("grant-aaaa1",1),grant("grant-bbbb2",2,"batch",{reservedMegabytes:row.releasedMegabytes,observedMegabytes:row.releasedMegabytes})];
+  const waiters=ledger.map(item=>growth(item.id,0,row.needMegabytes));
+  return resolveHostHoldAndWaitV1(policy,{ledger,waiters,decisions:wait(...waiters.map(item=>item.request.id)),spareMegabytes:row.spareMegabytes,nowMs:5000}).kind==="preempt";
+ })).toEqual(expected);
+});
 
 test("a hold-and-wait needs every running grant stalled and nothing admitted this round",()=>{
  const ledger=[grant("grant-aaaa1",1),grant("grant-bbbb2",2)],waiters=[growth("grant-aaaa1",0),growth("grant-bbbb2",0)],facts={ledger,waiters,decisions:wait("grant-aaaa1-ask","grant-bbbb2-ask"),spareMegabytes:2100,nowMs:5000};

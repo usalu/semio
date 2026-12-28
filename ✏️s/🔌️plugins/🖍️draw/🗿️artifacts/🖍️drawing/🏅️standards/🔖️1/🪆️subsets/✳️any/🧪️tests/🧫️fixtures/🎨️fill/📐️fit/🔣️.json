@@ -1,0 +1,313 @@
+[
+ {
+  "kind": "linearGradient",
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "linearGradient",
+   "x1": 85,
+   "y1": 366,
+   "x2": 405,
+   "y2": 366
+  }
+ },
+ {
+  "kind": "radialGradient",
+  "bounds": [
+   10,
+   20,
+   100,
+   60
+  ],
+  "expect": {
+   "kind": "radialGradient",
+   "cx": 60,
+   "cy": 50,
+   "r": 50
+  }
+ },
+ {
+  "kind": "conicGradient",
+  "bounds": [
+   10,
+   20,
+   100,
+   60
+  ],
+  "expect": {
+   "kind": "conicGradient",
+   "cx": 60,
+   "cy": 50
+  }
+ },
+ {
+  "kind": "linearGradient",
+  "bounds": [
+   5,
+   5,
+   0,
+   40
+  ],
+  "expect": {
+   "kind": "linearGradient",
+   "x1": 0,
+   "y1": 0,
+   "x2": 100,
+   "y2": 0
+  }
+ },
+ {
+  "kind": "radialGradient",
+  "previous": {
+   "kind": "linearGradient",
+   "x1": 10,
+   "y1": 10,
+   "x2": 10,
+   "y2": 50,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "radialGradient",
+   "cx": 10,
+   "cy": 30,
+   "r": 20
+  }
+ },
+ {
+  "kind": "conicGradient",
+  "previous": {
+   "kind": "linearGradient",
+   "x1": 10,
+   "y1": 10,
+   "x2": 10,
+   "y2": 50,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "conicGradient",
+   "cx": 10,
+   "cy": 30,
+   "angle": 1.5707963267948966
+  }
+ },
+ {
+  "kind": "linearGradient",
+  "previous": {
+   "kind": "radialGradient",
+   "cx": 30,
+   "cy": 40,
+   "r": 20,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "linearGradient",
+   "x1": 10,
+   "y1": 40,
+   "x2": 50,
+   "y2": 40
+  }
+ },
+ {
+  "kind": "conicGradient",
+  "previous": {
+   "kind": "radialGradient",
+   "cx": 30,
+   "cy": 40,
+   "r": 20,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "conicGradient",
+   "cx": 30,
+   "cy": 40,
+   "angle": 0
+  }
+ },
+ {
+  "kind": "radialGradient",
+  "previous": {
+   "kind": "conicGradient",
+   "cx": 30,
+   "cy": 40,
+   "angle": 0,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "radialGradient",
+   "cx": 30,
+   "cy": 40,
+   "r": 160
+  }
+ },
+ {
+  "kind": "linearGradient",
+  "previous": {
+   "kind": "conicGradient",
+   "cx": 30,
+   "cy": 40,
+   "angle": 0,
+   "stops": [
+    {
+     "offset": 0,
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "offset": 1,
+     "color": [
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  "bounds": [
+   85,
+   241,
+   320,
+   250
+  ],
+  "expect": {
+   "kind": "linearGradient",
+   "x1": -130,
+   "y1": 40,
+   "x2": 190,
+   "y2": 40
+  }
+ }
+]

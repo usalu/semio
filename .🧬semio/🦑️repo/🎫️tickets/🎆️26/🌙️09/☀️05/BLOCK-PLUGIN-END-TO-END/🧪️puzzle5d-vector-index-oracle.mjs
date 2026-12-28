@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { Validator } from "jsonschema";
+const root = "🧰️framework/🔨️modules/🌱️value/📽️projection/🧪️tests/";
+const read = p => JSON.parse(readFileSync(root + p, "utf8"));
+const data = read("native-vector-index.json");
+assert(new Validator().validate(data, read("native-vector-index.schema.json")).valid);
+const rows = [data.left, data.right];
+assert.equal(rows[data.index], data.selected);
+assert.equal(rows[data.invalid], undefined);
+console.log("schema and independent vector selection oracle passed");

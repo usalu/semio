@@ -142,6 +142,21 @@ fn effect_bytes(out: &mut Vec<u8>, effect: &Effect) {
             }
             out.extend([u8::from(*dither), *opacity]);
         }
+        Effect::Exposure { exposure, offset, gamma } => {
+            out.push(8);
+            signed(out, &[*exposure, *offset]);
+            words(out, &[*gamma]);
+        }
+        Effect::Vibrance { vibrance, saturation } => {
+            out.push(9);
+            signed(out, &[*vibrance, *saturation]);
+        }
+        Effect::Lut { size, table, amount } => {
+            out.push(10);
+            words(out, &[*size]);
+            out.extend(table.iter().flatten());
+            out.push(*amount);
+        }
     }
 }
 

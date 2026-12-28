@@ -3,10 +3,14 @@
     {
       "command": "importElevationGridFile",
       "accept": [
-        ".asc"
+        ".asc",
+        ".xyz",
+        ".hgt",
+        ".tif",
+        ".tiff",
+        ".png"
       ],
-      "maximumBytes": 16777216,
-      "readAs": "text"
+      "maximumBytes": 25934402
     },
     {
       "command": "importGeoJsonFile",
@@ -37,7 +41,11 @@
     },
     {
       "name": "dem.tif",
-      "command": null
+      "command": "importElevationGridFile"
+    },
+    {
+      "name": "N46E007.hgt",
+      "command": "importElevationGridFile"
     },
     {
       "name": "dem.asc.zip",

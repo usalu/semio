@@ -105,19 +105,6 @@ export function subscribeArtifactPresenceRosterV1(listener: () => void): () => v
   return () => { rosterListeners.delete(listener); };
 }
 
-
-const localActiveTools = new Map<string, string>();
-
-/** 🛠️ Publish the document's active tool/utility id for the next presence heartbeat (bit 12). */
-export function publishLocalActiveToolV1(runtimeKey: string, toolId: string | null | undefined): void {
-  if (!toolId) localActiveTools.delete(runtimeKey);
-  else localActiveTools.set(runtimeKey, toolId);
-}
-
-export function collectLocalActiveToolV1(runtimeKey: string): string | undefined {
-  return localActiveTools.get(runtimeKey);
-}
-
 const localActors = new Map<string, string>();
 const actorListeners = new Set<() => void>();
 

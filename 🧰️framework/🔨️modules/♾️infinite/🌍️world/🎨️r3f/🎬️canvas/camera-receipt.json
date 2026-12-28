@@ -1,0 +1,1 @@
+{"cases":[{"projection":"orthographic","authoredZoom":1,"liveZoom":2.5,"expectedZoom":2.5},{"projection":"perspective","authoredZoom":1.25,"liveZoom":1,"expectedZoom":1.25}]}

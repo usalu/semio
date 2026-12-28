@@ -1,0 +1,27 @@
+{
+  "example": "hexagonal-cut-concrete-forest-left",
+  "camera": {
+    "x": 230.7,
+    "y": 93.5,
+    "zoom": 2
+  },
+  "grip": {
+    "id": "g0",
+    "kind": "b-l",
+    "worldColor": "#3b83ba",
+    "angle": -0.1,
+    "radius2d": 3,
+    "position": [
+      4.05,
+      4.68,
+      3
+    ],
+    "direction": [
+      0,
+      1,
+      0
+    ],
+    "radius3d": 0.36
+  },
+  "partId": "Hexagonal Cut Concrete Forest Left"
+}

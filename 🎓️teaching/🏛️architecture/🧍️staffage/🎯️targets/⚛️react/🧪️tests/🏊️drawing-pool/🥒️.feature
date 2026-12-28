@@ -40,3 +40,7 @@ Feature: Previews are drawn by a pool of workers, the ones the reader sees first
   Scenario: The live set ranks previews by nearness
     Given previews that are inside the viewport, within one row and far away
     Then their ranks are 2, 1 and 0
+  Scenario: A styled drawing runs through the worker
+    When the same lease draws several frames
+    Then the style geometry is transferred once
+    And releasing the lease releases its style geometry

@@ -1,0 +1,90 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "document-switch-turns"
+ ],
+ "complete": true,
+ "note": "Ordering rule: after a change the next typed operation waits for the program's follow-up; the program's own hang stays open",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "      } finally {\n        const holders = ingressHolds.get(actorId) ?? 1;\n        if (holders === 1) ingressHolds.delete(actorId);\n        else ingressHolds.set(actorId, holders - 1);\n      }\n",
+   "replace": "      } finally {\n        const holders = ingressHolds.get(actorId) ?? 1;\n        if (holders === 1) ingressHolds.delete(actorId);\n        else ingressHolds.set(actorId, holders - 1);\n        for (const listener of [...ingressReleases]) listener();\n      }\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "/** 🛑️ Calls that hold an actor's command-ingress lane right now. */\nconst ingressHolds = new Map<string, number>();\n",
+   "replace": "/** 🛑️ Calls that hold an actor's command-ingress lane right now. */\nconst ingressHolds = new Map<string, number>();\nconst ingressReleases = new Set<() => void>();\n\n/** 🚥️ Whether a call holds or waits for an actor's command-ingress lane. */\nexport const commandIngressBusyV1 = (actorId: string): boolean => (ingressHolds.get(actorId) ?? 0) > 0 || commandIngressQueuedV1(actorId) > 0;\n\n/** 🔔️ Calls `listener` each time any actor's command-ingress lane is let go. */\nexport function subscribeCommandIngressReleaseV1(listener: () => void): () => void {\n  ingressReleases.add(listener);\n  return () => { ingressReleases.delete(listener); };\n}\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { commandIngressQueuedV1, ",
+   "replace": "import { commandIngressBusyV1, subscribeCommandIngressReleaseV1, commandIngressQueuedV1, "
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\n",
+   "replace": "import { yieldPluginUiContinuation } from \"../⏩️continuation-yield/🟦️.ts\";\nimport { createCommitOrderV1 } from \"../🤫️commit-order/🟦️.ts\";\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  const rearmedDrains = new Set<number>();\n",
+   "replace": "  const rearmedDrains = new Set<number>();\n  const drainPolls = new Map<number, number>();\n  const drainSteps = new Set<() => void>();\n  const drainStepped = (): void => { for (const listener of [...drainSteps]) listener(); };\n  const commitOrder = createCommitOrderV1({\n    busy: (instanceId) => {\n      const actorId = actorIdByInstance.get(instanceId);\n      return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));\n    },\n    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,\n    changed: () => new Promise<void>((resolve) => {\n      const release = subscribeCommandIngressReleaseV1(() => done());\n      const done = (): void => { release(); drainSteps.delete(done); resolve(); };\n      drainSteps.add(done);\n    }),\n    turn: yieldPluginUiContinuation,\n  });\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "          return { status: settled.status, nextWake: settled.nextWake };\n        }, yieldPluginUiContinuation);",
+   "replace": "          drainPolls.set(instanceId, (drainPolls.get(instanceId) ?? 0) + 1);\n          drainStepped();\n          return { status: settled.status, nextWake: settled.nextWake };\n        }, yieldPluginUiContinuation);"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "      drainingInstances.delete(instanceId);\n",
+   "replace": "      drainingInstances.delete(instanceId);\n      drainStepped();\n"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "  return { runQueuedTurn, drainTypedOperations, ",
+   "replace": "  return { commitOrder, runQueuedTurn, drainTypedOperations, "
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "find": "  readonly subscribeOperationCompletions: (instanceId: number, listener: (completion: PluginOperationCompletion) => void) => () => void;\n",
+   "replace": "  readonly subscribeOperationCompletions: (instanceId: number, listener: (completion: PluginOperationCompletion) => void) => () => void;\n  /** 🤫️ Says that an operation of `instanceId` changed its document. */\n  readonly committed?: (instanceId: number) => void;\n  /** 🤫️ Resolves once nothing that the last change set off still runs: await it before the next typed operation. */\n  readonly commitSettled?: (instanceId: number) => Promise<void>;\n"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts",
+   "find": "  return { ...richHandle, importAppMedia: importMedia,",
+   "replace": "  return { ...richHandle, committed: turns.commitOrder.committed, commitSettled: turns.commitOrder.settled, importAppMedia: importMedia,"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      let response: Awaited<ReturnType<typeof plugin.handleAction>>;\n      try {\n",
+   "replace": "      let response: Awaited<ReturnType<typeof plugin.handleAction>>;\n      await plugin.commitSettled?.(targetSession.instanceId);\n      try {\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      task?.settle(completion);\n",
+   "replace": "      task?.settle(completion);\n      if (action.action === \"canvasPointerUp\" || response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) plugin.committed?.(targetSession.instanceId);\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts",
+   "find": "      const response = await program.handleAction(utilitySession.instanceId,",
+   "replace": "      await program.commitSettled?.(utilitySession.instanceId);\n      const response = await program.handleAction(utilitySession.instanceId,"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "firstRevision": 18,
+  "otherRevision": 19,
+  "padding": 1.2,
+  "original": {"id": "original", "position": [1, 2, 3], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "meshId": "box"},
+  "added": {"id": "added", "position": [70, 5, 6], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1], "meshId": "box"},
+  "positions": [-1, -1, -1, 1, -1, -1, -1, 1, 1, 1, 1, 1]
+}

@@ -107,7 +107,7 @@ pub fn stage_paint2d_transform_chips(surface_id: &str, german: bool, placed: Vec
 }
 
 fn activate(scene: &UiComponentSceneNode, chip: TransformChip, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
-    let key = PixelKeyInput { key: chip.key(), space: false, shift: false, alt: false, ctrl: false, meta: false, repeat: false };
+    let key = PixelKeyInput { key: chip.key(), space: false, shift: false, alt: false, ctrl: false, meta: false, repeat: false, line: false };
     match with_raster_host_mut(&scene.host_id, |host| host.pixel_key_down(&key, locale, true)) {
         Some(PixelKeyOutcome::Edit) => flush_paint2d_edit(scene, input).map(|_| true),
         Some(PixelKeyOutcome::Ignored) | None => Ok(false),

@@ -120,3 +120,19 @@ describe("auto pick", () => {
     }
   });
 });
+
+describe("auto-pick on the pixel grid", () => {
+  test("every point of a drawn pixel hits the layer drawn there, at odd and even extents", () => {
+    for (const [width, height] of [[9, 7], [8, 8], [9, 8], [5, 5]] as const) for (const [x, y] of [[0, 0], [2.5, -1.5], [-3, 4]] as const) {
+      const image = { width, height, pixels: new Uint8Array(width * height * 4).fill(255) };
+      const layer = { kind: "pixel" as const, id: "odd", visible: true, opacity: 1, blendMode: "normal" as const, transform: { x, y, a: 1, b: 0, c: 0, d: 1 }, width, height, imageKey: "odd" };
+      const job = new RasterStackJob({ layers: [layer], images: { odd: image }, canvas: { x: -12, y: -12, width: 24, height: 24 } });
+      while (!job.advance(1048576).done);
+      const drawn = job.result().image.pixels;
+      for (let row = 0; row < 24; row++) for (let column = 0; column < 24; column++) for (const inside of [0.01, 0.5, 0.99]) {
+        const hit = pickLayer([layer], [column - 12 + inside, row - 12 + inside], () => image);
+        expect(hit !== null).toBe(drawn[(row * 24 + column) * 4 + 3]! > 0);
+      }
+    }
+  });
+});

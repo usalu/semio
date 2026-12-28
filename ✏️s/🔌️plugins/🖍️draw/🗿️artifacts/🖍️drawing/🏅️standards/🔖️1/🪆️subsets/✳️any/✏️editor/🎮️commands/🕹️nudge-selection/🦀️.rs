@@ -33,10 +33,9 @@ pub fn plan_selection(document:&DrawingSnapshot,utility:&str,ids:&[String],point
     },lost))
 }
 
-/// 🎯️ What `utility` moves of the selection by `delta`; nothing under a tool that does not move.
+/// 🎯️ What moves of the selection by `delta`: the selected points under `editNodes`, else the selected layers, whatever tool is armed.
 fn moved_targets(document:&DrawingSnapshot,utility:&str,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool),Fault> {
     let nodes=utility=="editNodes";
-    if !nodes && !matches!(utility,"selectDirect"|"selectMarquee"|"selectLasso"|"transformMove") {return Ok((None,false));}
     drawing_selection_targets(document,nodes,ids,point_ids,delta)
 }
 

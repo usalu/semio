@@ -1,0 +1,356 @@
+{
+ "plan": "📢️plan-export-notices.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "export-route"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs",
+   "find": "/// 📄️ Original formatter pages and contiguous output close through their genuine typed owners.",
+   "replace": "/// 🏷️ A language-neutral notice code; only program text can name one.\n#[derive(Clone,Copy,Debug,PartialEq,Eq)]\npub struct OutputNoticeCode(pub &'static str);\nsemio_framework_value::artifact_retire_leaf!(OutputNoticeCode);\n/// 🚦️ How much one export notice matters.\n#[derive(Clone,Copy,Debug,PartialEq,Eq)]\npub enum OutputNoticeSeverity{Info,Warning}\nsemio_framework_value::artifact_retire_leaf!(OutputNoticeSeverity);\n/// 📢️ One thing a finished export tells the person, and how many times it applies.\n#[derive(Clone,Copy,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]\npub struct OutputNotice{pub code:OutputNoticeCode,pub count:u32,pub severity:OutputNoticeSeverity}\n/// 🧮️ Most codes one export reports.\npub const OUTPUT_NOTICES:usize=8;\n/// 📢️ Adds to the notice of this code; a ninth code is dropped, never refused.\npub fn add_output_notice(notices:&mut Vec<OutputNotice>,notice:OutputNotice){\n if notice.count==0{return;}\n if let Some(held)=notices.iter_mut().find(|held|held.code==notice.code){held.count=held.count.saturating_add(notice.count);}\n else if notices.len()<OUTPUT_NOTICES{notices.push(notice);}\n}\n/// 📄️ Original formatter pages and contiguous output close through their genuine typed owners."
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs",
+   "find": " pub contiguous:Vec<u8>,\n}",
+   "replace": " pub contiguous:Vec<u8>,\n pub notices:Vec<OutputNotice>,\n}"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs",
+   "find": "pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new()}}",
+   "replace": "pub fn empty()->Self{Self{pages:Default::default(),contiguous:Vec::new(),notices:Vec::new()}}\n /// 📢️ Tells the person one more thing about this output.\n pub fn notice(&mut self,code:OutputNoticeCode,count:u32,severity:OutputNoticeSeverity){add_output_notice(&mut self.notices,OutputNotice{code,count,severity});}"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧭️io-mechanism/🦀️.rs",
+   "find": "OwnedSerializerOutput, OwnedSerializerOutputHandoff,",
+   "replace": "OwnedSerializerOutput, OwnedSerializerOutputHandoff, OutputNotice, OutputNoticeCode, OutputNoticeSeverity, add_output_notice, OUTPUT_NOTICES,"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs",
+   "find": "/// ⬇️ Segmented action output retained by the live app until the host takes every chunk.",
+   "replace": "/// 📢️ One localized notice published with a download.\n#[derive(Clone,Debug,PartialEq,Eq,semio_framework_value::RetireOwned)]\npub struct ArtifactDownloadNotice{pub message:String}\n\n/// ⬇️ Segmented action output retained by the live app until the host takes every chunk."
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs",
+   "find": "pub struct ArtifactDownloadOutput {\n",
+   "replace": "pub struct ArtifactDownloadOutput {\n    pub notices: Vec<ArtifactDownloadNotice>,\n"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs",
+   "find": "media_export_handle: None,media_export_metadata:None })",
+   "replace": "media_export_handle: None,media_export_metadata:None,notices:Vec::new() })"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs",
+   "find": "*receiver=Some(Self{filename:String::new(),mime_type:result.mime_type,",
+   "replace": "*receiver=Some(Self{notices:Vec::new(),filename:String::new(),mime_type:result.mime_type,"
+  },
+  {
+   "id": "3.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-plugin-decl-app = { path = \"../../../../📜️declaration/🧩️app/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-plugin-decl-app = { path = \"../../../../📜️declaration/🧩️app/📦️packages/🦀️rust\" }\nsemio-plugin-decl-media = { path = \"../../../../📜️declaration/🎞️media/📦️packages/🦀️rust\" }\n",
+   "note": "new dependency edge; changes the lock file"
+  },
+  {
+   "id": "3.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "use semio_plugin_decl_emission::Emit;\n",
+   "replace": "use semio_plugin_decl_media::ArtifactDownloadNotice;\nuse semio_plugin_decl_emission::Emit;\n"
+  },
+  {
+   "id": "3.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "    pub typed_effect_outbox: ArtifactFixedQueue<OwnedHostEffect>,\n",
+   "replace": "    pub typed_effect_outbox: ArtifactFixedQueue<OwnedHostEffect>,\n    pub download_notices: ArtifactFixedQueue<ArtifactDownloadNotice>,\n"
+  },
+  {
+   "id": "3.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "            typed_effect_outbox: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),\n",
+   "replace": "            typed_effect_outbox: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),\n            download_notices: ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS),\n"
+  },
+  {
+   "id": "3.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_event_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_ui_outbox",
+   "replace": "semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.download_notices,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_event_outbox,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?,semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.typed_ui_outbox",
+   "note": "birth backing list"
+  },
+  {
+   "id": "3.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "pub const INITIAL_FIELDS:usize=40+ToolLatestWinsRegistry::INITIAL_FIELDS",
+   "replace": "pub const INITIAL_FIELDS:usize=41+ToolLatestWinsRegistry::INITIAL_FIELDS"
+  },
+  {
+   "id": "3.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "  #[cfg(test)]\n  41=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock)",
+   "replace": "  41=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.download_notices),capacity_bytes:if backing{semio_plugin_ownership::bounded_ownership::original_queue_backing::<Self,_>(|owner|&owner.download_notices,TYPED_OPERATION_HOST_OUTBOX_SLOTS)?}else{0},depth:1,..Default::default()},\n  #[cfg(test)]\n  42=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock)",
+   "note": "demand table: the test clock moves to 42"
+  },
+  {
+   "id": "3.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+   "find": "  #[cfg(test)]\n  41=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock)",
+   "replace": "  41=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.download_notices){return Err(semio_framework_value::ValueError::invariant(\"live initial field requires its full atomic copy extent\"))}unsafe{std::ptr::addr_of_mut!((*target).download_notices).write(if backing{ArtifactFixedQueue::new(TYPED_OPERATION_HOST_OUTBOX_SLOTS)}else{ArtifactFixedQueue::unallocated(TYPED_OPERATION_HOST_OUTBOX_SLOTS)});}Ok(true)},\n  #[cfg(test)]\n  42=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock)",
+   "note": "initialization table"
+  },
+  {
+   "id": "4.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "find": "            ArtifactToolCompletionValue::Download(Ok(download), ephemeral) => {\n",
+   "replace": "            ArtifactToolCompletionValue::Download(Ok(download), ephemeral) => {\n                if !download.notices.is_empty() {\n                    let copy_bytes=download.notices.len()*std::mem::size_of_val(&download.notices[0]);\n                    if !cx.retained_work_can_enter(semio_framework_value::RetirementDemand{copy_bytes,depth:1,..Default::default()}){return Ok(())}\n                    for notice in download.notices.drain(..){drop(self.tools.download_notices.push(notice));}\n                    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(())\n                }\n",
+   "note": "a full queue hands the notice back and it is dropped; nothing returns a fault"
+  },
+  {
+   "id": "5.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "        self.tools.typed_effect_outbox.pop().map(|owned|owned.effect)\n",
+   "replace": "        self.tools.typed_effect_outbox.pop().map(|owned|owned.effect)\n            .or_else(||self.tools.download_notices.pop().map(|notice|Effect::Notify{message:notice.message}))\n"
+  },
+  {
+   "id": "5.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "            || !self.tools.tool_operations.is_empty()\n            || !self.tools.latest_wins_commands.is_empty()\n            || self.tools.typed_effect_outbox.len() != 0",
+   "replace": "            || !self.tools.tool_operations.is_empty()\n            || !self.tools.latest_wins_commands.is_empty()\n            || self.tools.typed_effect_outbox.len() != 0 || self.tools.download_notices.len() != 0"
+  },
+  {
+   "id": "5.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "find": "            || self.ingest.has_runnable_artifact_envelope_decode_worker_step()\n            || !self.tools.latest_wins_commands.is_empty()\n            || self.tools.typed_effect_outbox.len() != 0",
+   "replace": "            || self.ingest.has_runnable_artifact_envelope_decode_worker_step()\n            || !self.tools.latest_wins_commands.is_empty()\n            || self.tools.typed_effect_outbox.len() != 0 || self.tools.download_notices.len() != 0"
+  },
+  {
+   "id": "6.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🦀️.rs",
+   "find": "        if let Some(effect) = self.tools.typed_effect_outbox.pop() {\n            drop(effect);\n            return done(handoff());\n        }\n",
+   "replace": "        if let Some(effect) = self.tools.typed_effect_outbox.pop() {\n            drop(effect);\n            return done(handoff());\n        }\n        if let Some(notice) = self.tools.download_notices.pop() {\n            drop(notice);\n            return done(handoff());\n        }\n"
+  },
+  {
+   "id": "6.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🦀️.rs",
+   "find": "if self.tools.typed_effect_outbox.len() != 0 ||",
+   "replace": "if self.tools.typed_effect_outbox.len() != 0 || self.tools.download_notices.len() != 0 ||"
+  },
+  {
+   "id": "6.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🦀️.rs",
+   "find": "&& self.tools.typed_effect_outbox.len() == 0",
+   "replace": "&& self.tools.typed_effect_outbox.len() == 0\n            && self.tools.download_notices.len() == 0"
+  },
+  {
+   "id": "6.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🦀️.rs",
+   "find": "(tools.typed_effect_outbox.len() == 0, \"typed_effect_outbox\"),",
+   "replace": "(tools.typed_effect_outbox.len() == 0, \"typed_effect_outbox\"),\n            (tools.download_notices.len() == 0, \"download_notices\"),"
+  },
+  {
+   "id": "6.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🧺️empty-backings/🦀️.rs",
+   "find": "        $access!($app.tools.typed_effect_outbox),\n",
+   "replace": "        $access!($app.tools.typed_effect_outbox),\n        $access!($app.tools.download_notices),\n"
+  },
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "use semio_ui_locale::LocalizedLabel;\n",
+   "replace": "use semio_ui_locale::{Locale, LocalizedLabel, Terminology};\n\n/// 🗣️ A label in the view's language; without a view both languages are said, none is assumed.\npub fn drawing_said(view: Option<(Locale, Terminology)>, label: &LocalizedLabel) -> String {\n    match view {\n        Some((locale, terminology)) => label.resolve(terminology, locale).to_owned(),\n        None => format!(\"{}\\n{}\", label.resolve(Terminology::Native, Locale::En), label.resolve(Terminology::Native, Locale::De)),\n    }\n}\n\n/// 📢️ What a finished export can tell: the code, the sentence for one and the sentence for several with `{count}`.\npub fn drawing_output_notices() -> &'static [(&'static str, LocalizedLabel, LocalizedLabel)] {\n    static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel, LocalizedLabel)>> = std::sync::LazyLock::new(|| {\n        vec![\n            (\"drawing.notice.eps-rasterised\", LocalizedLabel::native(\"1 part was exported as an image because EPS has no transparency.\", \"1 Teil wurde als Bild exportiert, weil EPS keine Transparenz kennt.\"), LocalizedLabel::native(\"{count} parts were exported as images because EPS has no transparency.\", \"{count} Teile wurden als Bilder exportiert, weil EPS keine Transparenz kennt.\")),\n            (\"drawing.notice.layer-rasterised\", LocalizedLabel::native(\"1 blurred part was exported as an image.\", \"1 weichgezeichneter Teil wurde als Bild exportiert.\"), LocalizedLabel::native(\"{count} blurred parts were exported as images.\", \"{count} weichgezeichnete Teile wurden als Bilder exportiert.\")),\n            (\"drawing.notice.text-outlined\", LocalizedLabel::native(\"1 text was exported as shapes and can no longer be selected or edited.\", \"1 Text wurde als Form exportiert und lässt sich nicht mehr auswählen oder bearbeiten.\"), LocalizedLabel::native(\"{count} texts were exported as shapes and can no longer be selected or edited.\", \"{count} Texte wurden als Formen exportiert und lassen sich nicht mehr auswählen oder bearbeiten.\")),\n            (\"drawing.notice.text-needs-font\", LocalizedLabel::native(\"1 text needs its font on the other computer and can look different there.\", \"1 Text braucht seine Schrift auf dem anderen Rechner und kann dort anders aussehen.\"), LocalizedLabel::native(\"{count} texts need their fonts on the other computer and can look different there.\", \"{count} Texte brauchen ihre Schriften auf dem anderen Rechner und können dort anders aussehen.\")),\n            (\"drawing.notice.image-unsmoothed\", LocalizedLabel::native(\"1 image is not smoothed and can look blocky when enlarged.\", \"1 Bild wird nicht geglättet und kann vergrößert pixelig wirken.\"), LocalizedLabel::native(\"{count} images are not smoothed and can look blocky when enlarged.\", \"{count} Bilder werden nicht geglättet und können vergrößert pixelig wirken.\")),\n            (\"drawing.notice.pattern-unsmoothed\", LocalizedLabel::native(\"1 image pattern is not smoothed and can look blocky when enlarged.\", \"1 Bildmuster wird nicht geglättet und kann vergrößert pixelig wirken.\"), LocalizedLabel::native(\"{count} image patterns are not smoothed and can look blocky when enlarged.\", \"{count} Bildmuster werden nicht geglättet und können vergrößert pixelig wirken.\")),\n            (\"drawing.notice.conic-stepped\", LocalizedLabel::native(\"1 conic gradient was exported in one-degree steps and can show bands.\", \"1 Kegelverlauf wurde in Schritten von einem Grad exportiert und kann Streifen zeigen.\"), LocalizedLabel::native(\"{count} conic gradients were exported in one-degree steps and can show bands.\", \"{count} Kegelverläufe wurden in Schritten von einem Grad exportiert und können Streifen zeigen.\")),\n            (\"drawing.notice.raster-reduced\", LocalizedLabel::native(\"1 image area was exported at a lower resolution because it is very large.\", \"1 Bildbereich wurde in geringerer Auflösung exportiert, weil er sehr groß ist.\"), LocalizedLabel::native(\"{count} image areas were exported at a lower resolution because they are very large.\", \"{count} Bildbereiche wurden in geringerer Auflösung exportiert, weil sie sehr groß sind.\")),\n        ]\n    });\n    &NOTICES\n}\n"
+  },
+  {
+   "id": "7.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "pub use semio_s_artifact_draw_drawing_notices::drawing_fault_notices;",
+   "replace": "pub use semio_s_artifact_draw_drawing_notices::{drawing_fault_notices, drawing_output_notices, drawing_said};",
+   "note": "Re-anchored after the model split: the notice table is its own crate; the model re-exports from it."
+  },
+  {
+   "id": "8.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "use semio_plugin::app::{ArtifactDownloadOutput,ArtifactOutputChunks};",
+   "replace": "use semio_plugin::app::{ArtifactDownloadNotice,ArtifactDownloadOutput,ArtifactOutputChunks};\nuse semio_s_artifact_draw_drawing_model::{drawing_output_notices,drawing_said};"
+  },
+  {
+   "id": "8.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "OwnedSerializerOutput,io_begin_owned_serialization",
+   "replace": "OwnedSerializerOutput,OutputNotice,add_output_notice,io_begin_owned_serialization"
+  },
+  {
+   "id": "8.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "struct DownloadOwners{clipboard:Vec<u8>,",
+   "replace": "struct DownloadOwners{notices:Vec<OutputNotice>,clipboard:Vec<u8>,"
+  },
+  {
+   "id": "8.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "name:String::new(),archive:None,staging:Vec::new(),page:Vec::new()})",
+   "replace": "name:String::new(),archive:None,staging:Vec::new(),page:Vec::new(),notices:Vec::new()})"
+  },
+  {
+   "id": "8.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "self.download.original_mut().unwrap().raw = Some(handoff.output);",
+   "replace": "let mut output = handoff.output;\n  let owners = self.download.original_mut().unwrap();\n  for notice in output.notices.drain(..) { add_output_notice(&mut owners.notices, notice); }\n  owners.raw = Some(output);",
+   "note": "after the export route; one handoff per run, so counts add up"
+  },
+  {
+   "id": "8.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), Some(encoding), owners.chunks.take().unwrap())?;",
+   "replace": "let mut download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), Some(encoding), owners.chunks.take().unwrap())?;\n            let view = input.context.and_then(|context| context.view_state.as_ref()).map(|view| (view.locale, view.terminology));\n            download.notices = std::mem::take(&mut owners.notices).into_iter().filter_map(|notice| {\n                let (_, one, many) = drawing_output_notices().iter().find(|row| row.0 == notice.code.0)?;\n                Some(ArtifactDownloadNotice { message: drawing_said(view, if notice.count == 1 { one } else { many }).replace(\"{count}\", &notice.count.to_string()) })\n            }).collect();"
+  },
+  {
+   "id": "9.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "use semio_os_kernel::io::io_mechanism::OwnedSerializerOutput;",
+   "replace": "use semio_os_kernel::io::io_mechanism::{OwnedSerializerOutput, OutputNoticeCode, OutputNoticeSeverity};"
+  },
+  {
+   "id": "9.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "owners.eps_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();",
+   "replace": "owners.eps_close=Some(close);let output=owners.raw.as_mut().unwrap();output.pages=pages.unwrap();output.notice(OutputNoticeCode(\"drawing.notice.eps-rasterised\"),progress.rasterised as u32,OutputNoticeSeverity::Warning);"
+  },
+  {
+   "id": "2.5",
+   "file": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs",
+   "find": "chunks,media_export_handle:None,media_export_metadata:None});",
+   "replace": "chunks,media_export_handle:None,media_export_metadata:None,notices:Vec::new()});"
+  },
+  {
+   "id": "2.6",
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️step-output/🦀️.rs",
+   "find": "chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None });",
+   "replace": "chunks: owners.chunks.take().unwrap(), media_export_handle: None, media_export_metadata: None, notices: Vec::new() });"
+  },
+  {
+   "id": "2.7",
+   "file": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️ifc-output/🧪️tests/🦀️.rs",
+   "find": "media_export_handle, media_export_metadata } = download;",
+   "replace": "media_export_handle, media_export_metadata, notices: _ } = download;"
+  },
+  {
+   "id": "7.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🦀️.rs",
+   "find": "/// 🗣️ The sentence in the view's language; without a view both languages are said, none is assumed.\nfn said<A: ArtifactApp>(input:&ArtifactCommandInputs<'_,A>,label:&LocalizedLabel)->String{\n match input.context.and_then(|context|context.view_state.as_ref()){\n  Some(view)=>label.resolve(view.terminology,view.locale).to_owned(),\n  None=>format!(\"{}\\n{}\",label.resolve(semio_ui_locale::Terminology::Native,Locale::En),label.resolve(semio_ui_locale::Terminology::Native,Locale::De)),\n }\n}",
+   "replace": "/// 🗣️ The sentence in the view's language; without a view both languages are said, none is assumed.\nfn said<A: ArtifactApp>(input:&ArtifactCommandInputs<'_,A>,label:&LocalizedLabel)->String{\n drawing_said(input.context.and_then(|context|context.view_state.as_ref()).map(|view|(view.locale,view.terminology)),label)\n}"
+  },
+  {
+   "id": "7.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🦀️.rs",
+   "find": "use semio_ui_locale::{Locale,LocalizedLabel};",
+   "replace": "use semio_ui_locale::LocalizedLabel;\nuse semio_s_artifact_draw_drawing_model::drawing_said;"
+  },
+  {
+   "id": "7.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "use std::collections::BTreeMap;\n",
+   "replace": "use semio_ui_locale::LocalizedLabel;\nuse std::collections::BTreeMap;\n"
+  },
+  {
+   "id": "7.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "    fn label(self,german:bool)->&'static str {\n        let (en,de)=match self {",
+   "replace": "    fn nouns(self)->(&'static str,&'static str) {\n        match self {"
+  },
+  {
+   "id": "7.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "(\"animations\",\"Animationen\"),\n        };\n        if german{de}else{en}\n    }",
+   "replace": "(\"animations\",\"Animationen\"),\n        }\n    }"
+  },
+  {
+   "id": "7.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🦀️.rs",
+   "find": "/// 📣️ One sentence with a count per kind; empty when nothing was dropped.\npub fn svg_import_notice(dropped:&SvgDropped,german:bool)->String {\n    let parts=dropped.iter().filter(|(_,count)|**count>0).map(|(kind,count)|format!(\"{} ×{count}\",kind.label(german))).collect::<Vec<_>>();\n    if parts.is_empty(){return String::new();}\n    format!(\"{}: {}.\",if german{\"Nicht aus dem SVG übernommen\"}else{\"Not imported from the SVG\"},parts.join(\", \"))\n}",
+   "replace": "/// 📣️ One sentence with a count per kind in both languages; none when nothing was dropped.\npub fn svg_import_notice(dropped:&SvgDropped)->Option<LocalizedLabel> {\n    let (en,de):(Vec<_>,Vec<_>)=dropped.iter().filter(|(_,count)|**count>0).map(|(kind,count)|{\n        let (en,de)=kind.nouns();\n        (format!(\"{en} ×{count}\"),format!(\"{de} ×{count}\"))\n    }).unzip();\n    if en.is_empty(){return None;}\n    Some(LocalizedLabel::native(&format!(\"Not imported from the SVG: {}.\",en.join(\", \")),&format!(\"Nicht aus dem SVG übernommen: {}.\",de.join(\", \"))))\n}"
+  },
+  {
+   "id": "7.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/📢️report/🟦️.ts",
+   "find": "/** 📣️ One sentence with a count per kind, in the order of the kind table; empty when nothing was dropped. */\nexport function svgImportNotice(dropped:SvgDropped,locale:\"en\"|\"de\"):string {\n  const parts=(Object.keys(SVG_DROPPED_LABELS) as SvgDroppedKind[]).filter(kind=>dropped[kind]).map(kind=>`${SVG_DROPPED_LABELS[kind][locale]} ×${dropped[kind]}`);\n  return parts.length?`${locale===\"de\"?\"Nicht aus dem SVG übernommen\":\"Not imported from the SVG\"}: ${parts.join(\", \")}.`:\"\";\n}",
+   "replace": "/** 📣️ One sentence with a count per kind in both languages, in the order of the kind table; none when nothing was dropped. */\nexport function svgImportNotice(dropped:SvgDropped):{en:string;de:string}|undefined {\n  const kinds=(Object.keys(SVG_DROPPED_LABELS) as SvgDroppedKind[]).filter(kind=>dropped[kind]);\n  const list=(locale:\"en\"|\"de\")=>kinds.map(kind=>`${SVG_DROPPED_LABELS[kind][locale]} ×${dropped[kind]}`).join(\", \");\n  return kinds.length?{en:`Not imported from the SVG: ${list(\"en\")}.`,de:`Nicht aus dem SVG übernommen: ${list(\"de\")}.`}:undefined;\n}"
+  },
+  {
+   "id": "7.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "let notice=svg_import_notice(job.dropped(),german);",
+   "replace": "let view=input.context.and_then(|context|context.view_state.as_ref()).map(|view|(view.locale,view.terminology));\n     let notice=svg_import_notice(job.dropped()).map(|label|drawing_said(view,&label)).unwrap_or_default();",
+   "note": "the SVG import now runs in the document import job; its publish takes a string and skips an empty one"
+  },
+  {
+   "id": "7.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧵️admission/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;",
+   "replace": "use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;\nuse semio_s_artifact_draw_drawing_model::drawing_said;"
+  },
+  {
+   "id": "7.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "                let german=request.ui_axes.is_some_and(|(locale,_)|locale==semio_ui_locale::Locale::De);\n                let(paste,merged)=svg::plan(&self.documents)?;\n                self.notice=[svg_import_notice(&self.dropped,german),svg::merged_notice(merged,german)].into_iter().filter(|part|!part.is_empty()).collect::<Vec<_>>().join(\" \");",
+   "replace": "                let(paste,merged)=svg::plan(&self.documents)?;\n                self.notice=[svg_import_notice(&self.dropped),svg::merged_notice(merged)].iter().flatten().map(|label|drawing_said(request.ui_axes,label)).collect::<Vec<_>>().join(\" \");"
+  },
+  {
+   "id": "7.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DrawingImageAsset;",
+   "replace": "use semio_s_artifact_draw_drawing_model::DrawingImageAsset;\nuse semio_s_artifact_draw_drawing_model::drawing_said;"
+  },
+  {
+   "id": "7.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧵️job/🎨️svg/🦀️.rs",
+   "find": "pub fn merged_notice(merged:usize,german:bool)->String {\n    if merged==0 {return String::new();}\n    if german {format!(\"{merged} Gruppen tiefer als {MAX_DEPTH} Stufen wurden in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")}\n    else {format!(\"{merged} groups nested deeper than {MAX_DEPTH} levels were merged into their parent; their group effects are dropped.\")}\n}",
+   "replace": "pub fn merged_notice(merged:usize)->Option<semio_ui_locale::LocalizedLabel> {\n    let (en,de)=match merged {\n        0=>return None,\n        1=>(format!(\"1 group nested deeper than {MAX_DEPTH} levels was merged into its parent; its group effects are dropped.\"),format!(\"1 Gruppe tiefer als {MAX_DEPTH} Stufen wurde in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")),\n        _=>(format!(\"{merged} groups nested deeper than {MAX_DEPTH} levels were merged into their parent; their group effects are dropped.\"),format!(\"{merged} Gruppen tiefer als {MAX_DEPTH} Stufen wurden in ihre Elterngruppe übernommen; ihre Gruppeneffekte entfallen.\")),\n    };\n    Some(semio_ui_locale::LocalizedLabel::native(&en,&de))\n}"
+  },
+  {
+   "id": "7.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(super::report::svg_import_notice(job.dropped(),false),",
+   "replace": "assert_eq!(super::report::svg_import_notice(job.dropped()).unwrap().resolve(semio_ui_locale::Terminology::Native,semio_ui_locale::Locale::En),"
+  },
+  {
+   "id": "7.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "assert_eq!(super::report::svg_import_notice(job.dropped(),true),",
+   "replace": "assert_eq!(super::report::svg_import_notice(job.dropped()).unwrap().resolve(semio_ui_locale::Terminology::Native,semio_ui_locale::Locale::De),"
+  },
+  {
+   "id": "7.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice(dropped,\"en\")).toBe(",
+   "replace": "expect(svgImportNotice(dropped)?.en).toBe("
+  },
+  {
+   "id": "7.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice(dropped,\"de\")).toBe(",
+   "replace": "expect(svgImportNotice(dropped)?.de).toBe("
+  },
+  {
+   "id": "7.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🔬️unit/🟦️.ts",
+   "find": "expect(svgImportNotice({},\"en\")).toBe(\"\");",
+   "replace": "expect(svgImportNotice({})).toBeUndefined();"
+  }
+ ],
+ "moves": [],
+ "open": [
+  "Tests to write, not expressible as edits: full effect outbox (fill typed_effect_outbox to capacity, export: download completes, no fault, the Notify arrives once after draining) and full notice queue, in 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/🎞️host-events-media-cancel-and-download-seam/🦀️.rs; close with a waiting notice (no fault) in 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/📍️retained-operation-close-and-checkpoint/🦀️.rs",
+  "Retirement tests (physical_close, zero heap left) for OutputNoticeCode, OutputNoticeSeverity, OutputNotice and OwnedSerializerOutput with notices in 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🦀️.rs; ArtifactDownloadNotice and ArtifactDownloadOutput with notices in 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs; the queue in 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs",
+  "Language-neutral fixture code, count, locale to sentence for 1 and 2 (table in ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs) and an EPS export of a translucent layer through the command in ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+  "Counters for text-outlined, text-needs-font, image-unsmoothed, pattern-unsmoothed, conic-stepped, layer-rasterised and raster-reduced in the writers under ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/ and their producer arms; only eps-rasterised is counted today. The PDF writer is its owner's.",
+  "Unverified, not expressible: the fault-notice gate (✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📢️fault-notices/🟦️.ts) may read the new three-column table as malformed rows; the message strings of ArtifactDownloadNotice are not charged in ✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs; the drained notices vector and a dropped notice are released in 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs without a retained receipt; size or receipt laws of ArtifactDownloadOutput may change"
+ ]
+}

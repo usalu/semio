@@ -11,8 +11,8 @@ import { FlowProvider } from "../../🔨️modules/🧭️flow-direction-context
 import { WindowChrome } from "../🗂️WindowChrome/🟦️.tsx";
 import { childElementId } from "../🆔️ElementId/🟦️.tsx";
 import { WindowPaneChromeToggle } from "../🌳️Tree/🔀️pane-chrome-toggle/🟦️.tsx";
-import { usePointerDrag } from "../🖼️Panel/🟦️.tsx";
-import { DragGhost, dragSourceAttributes, dragStarts, dropPlaceAttributes, useDragActive, useDragEscape } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
+import { ResizeHandles } from "../↔️ResizeHandle/🟦️.tsx";
+import { usePointerDrag, DragGhost, dragSourceAttributes, dragStarts, dropPlaceAttributes, useDragActive, useDragEscape } from "../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
 import { useControlInlineText } from "../🏷️Label/🟦️.tsx";
 import { Icon } from "../🔣️Icons/🟦️.tsx";
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
@@ -75,49 +75,6 @@ export const PaneHost: React.FC<PaneHostProps> = ({ className, style, children }
   );
 };
 
-/** ↔ Pane resize handle — same sign convention as {@link PanelResizeHandle}: dragging the right-side handle right (or the left-side handle left) grows the pane. Middle anchors pass `deltaFactor={2}` so each edge contributes half the visual grow. */
-function PaneResizeHandle({
-  side,
-  size,
-  minSize,
-  maxSize,
-  onSizeChange,
-  onActiveChange,
-  deltaFactor = 1,
-}: {
-  readonly side: "left" | "right";
-  readonly size: number;
-  readonly minSize: number;
-  readonly maxSize: number;
-  readonly onSizeChange: (size: number) => void;
-  readonly onActiveChange?: (active: boolean) => void;
-  readonly deltaFactor?: number;
-}) {
-  const startRef = reactHostPort.useRef<{ pointerX: number; size: number } | null>(null);
-  const pointerProps = usePointerDrag<HTMLDivElement>({
-    onStart: (event) => {
-      event.preventDefault();
-      startRef.current = { pointerX: event.clientX, size };
-      onActiveChange?.(true);
-    },
-    onMove: (event) => {
-      const start = startRef.current;
-      if (!start) return;
-      const next = start.size + (side === "right" ? 1 : -1) * deltaFactor * (event.clientX - start.pointerX);
-      if (next >= minSize && next <= maxSize) onSizeChange(next);
-    },
-    onEnd: () => {
-      startRef.current = null;
-      onActiveChange?.(false);
-    },
-    onCancel: () => {
-      startRef.current = null;
-      onActiveChange?.(false);
-    },
-  });
-  return <div data-slot="pane-resize-handle" className={`absolute top-0 bottom-0 z-20 ${side === "left" ? "left-0" : "right-0"} w-single cursor-ew-resize`} {...pointerProps} />;
-}
-
 /**
  * 🔲️ Props interface for the Pane component.
  **/
@@ -149,6 +106,7 @@ export interface PaneProps {
   readonly stackDataAttrs?: Record<string, string | undefined>;
   readonly toggleId?: string;
   readonly toggleDisabled?: boolean;
+  readonly compactToggle?: boolean;
   readonly dimWhenOpen?: boolean;
   readonly onResizeActiveChange?: (active: boolean) => void;
   /** 🗂️ Stacking order among panes sharing one anchor — lower first, in this anchor's flow direction. */
@@ -168,7 +126,7 @@ export interface PaneProps {
   readonly children?: React.ReactNode;
 }
 
-const PANE_DEFAULT_SIZE = chromeParityConstants.sizes.windowPaneDefaultPx;
+export const PANE_DEFAULT_SIZE = chromeParityConstants.sizes.windowPaneDefaultPx;
 
 const PANE_DEFAULT_MIN_SIZE = 200;
 
@@ -221,6 +179,7 @@ export const Pane: React.FC<PaneProps> = ({
   stackDataAttrs,
   toggleId,
   toggleDisabled,
+  compactToggle,
   dimWhenOpen = false,
   onResizeActiveChange,
   order = 0,
@@ -290,19 +249,20 @@ export const Pane: React.FC<PaneProps> = ({
   });
   const dragLabel = useControlInlineText(toggleId ?? childElementId(id, "pane", "fold"), label ?? id);
 
+  const reservePx = inlineEdgeReservePx + safeArea.inlinePx;
+  const availableWidth = reservePx ? `calc(100% - ${reservePx}px)` : "100%";
   const positionStyle: React.CSSProperties = expanded
     ? { position: "absolute", inset: 0, zIndex: zIndex, width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%" }
     : {
         ...anchorPositionStyle(anchor, "0px"),
         ...(blockEndReserve ? { maxHeight: `calc(100% - (0px * 2) - ${blockEndReserve})` } : {}),
         order,
-        ...(zIndex !== undefined ? { zIndex } : {}),
+        ...(horizontal === "middle" && inlineEdgeReservePx > 0 ? { left: `calc(50% - ${inlineEdgeReservePx / 2}px)` } : {}),
+        zIndex: zIndex ?? (effectiveFolded && hostRef ? "calc(var(--z-pane) + 1)" : undefined),
         width: !mobile && !effectiveFolded ? `${size}px` : undefined,
-        maxWidth: !mobile && !effectiveFolded ? `min(100% - ${inlineEdgeReservePx + safeArea.inlinePx}px, ${size}px)` : "100%",
-        ...chromePanelSafeAreaStyle(anchor, { inlinePx: inlineEdgeReservePx + safeArea.inlinePx, blockPx: safeArea.blockPx }, { block: "0px", inline: "0px" }),
+        maxWidth: availableWidth,
+        ...chromePanelSafeAreaStyle(anchor, { inlinePx: reservePx, blockPx: safeArea.blockPx }, { block: "0px", inline: "0px" }),
       };
-  const resizeSides: readonly ("left" | "right")[] = horizontal === "middle" ? ["left", "right"] : [horizontal === "left" ? "right" : "left"];
-  const resizeDeltaFactor = horizontal === "middle" ? 2 : 1;
   const chromeToggleId = toggleId ?? childElementId(id, "pane", "fold");
 
   return (
@@ -358,6 +318,7 @@ export const Pane: React.FC<PaneProps> = ({
                 icon={icon}
                 label={label ?? id}
                 disabled={toggleDisabled}
+                compact={compactToggle}
                 onClick={onFoldToggle}
                 dragPointerProps={mobile || !onAnchorChange ? undefined : dragPointerProps}
                 showDragHandle={!mobile}
@@ -375,9 +336,9 @@ export const Pane: React.FC<PaneProps> = ({
             </DragGhost>
           ) : null}
           {drag && paneHostRef.current ? <PaneAnchorPlaces host={paneHostRef.current} active={drag.anchor} /> : null}
-          {resizable && !mobile && !effectiveFolded && !expanded && onSizeChange
-            ? resizeSides.map((side) => <PaneResizeHandle key={side} side={side} size={size} minSize={minSize} maxSize={maxSize} onSizeChange={onSizeChange} onActiveChange={onResizeActiveChange} deltaFactor={resizeDeltaFactor} />)
-            : null}
+          {resizable && !mobile && !effectiveFolded && !expanded && onSizeChange &&
+            <ResizeHandles kind="pane" horizontal={horizontal} controlId={chromeToggleId} label={label ?? id}
+              size={size} minSize={minSize} maxSize={maxSize} onSizeChange={onSizeChange} onActiveChange={onResizeActiveChange} />}
         </FlowProvider>
       </div>
     </LevelProvider>

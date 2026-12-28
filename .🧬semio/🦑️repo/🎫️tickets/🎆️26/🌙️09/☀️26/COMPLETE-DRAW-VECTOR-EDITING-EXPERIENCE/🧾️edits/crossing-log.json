@@ -1,0 +1,54 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "commit-order"
+ ],
+ "complete": true,
+ "note": "Opt-in log of every crossing and wait with reason and duration",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "import { createCommandStallWatchV1, type CommandStallWatchV1 } from \"../⏱️command-stall/🟦️.ts\";\n",
+   "replace": "import { createCommandStallWatchV1, type CommandStallWatchV1 } from \"../⏱️command-stall/🟦️.ts\";\nimport { noteCrossingV1 } from \"../📈️crossing-log/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "        payload.activation?.assertActive();\n        const raw = await",
+   "replace": "        payload.activation?.assertActive();\n        const crossedMs = performance.now();\n        const raw = await"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "        noteCrossingCensusV1(payload.commandPage ?",
+   "replace": "        noteCrossingV1(actorId, \"turn\", crossedMs, () => `${payload.commandPage ? \"command-page+\" : \"\"}${crossingCensusClassV1(payload.events)} status=${String((result.status as { readonly tag?: string } | undefined)?.tag ?? result.status)} ingress=${result.commandIngress?.tag ?? \"none\"} effects=${result.effects.length} patches=${result.uiPatches.length}`);\n        noteCrossingCensusV1(payload.commandPage ?"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts",
+   "find": "  return serializePerActor(`command-ingress:${actorId}`, async () => {\n",
+   "replace": "  const askedMs = performance.now();\n  return serializePerActor(`command-ingress:${actorId}`, async () => {\n    noteCrossingV1(actorId, \"lane\", askedMs, () => `${lane}${order === undefined ? \"\" : ` order=${order}`}`);\n"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "import { compactAcknowledgedTurns }",
+   "replace": "import { noteCrossingV1 } from \"../📈️crossing-log/🟦️.ts\";\nimport { compactAcknowledgedTurns }"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "            const quietMs = performance.now() - lastObservableMs;\n",
+   "replace": "            const waitedMs = performance.now();\n            const quietMs = performance.now() - lastObservableMs;\n"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts",
+   "find": "            await drainIngressBoundaryRunsV1(actorId);\n            if (importSignal?.aborted) await cancelImportAtBoundary();\n            stage = `continuation",
+   "replace": "            noteCrossingV1(actorId, performance.now() - waitedMs < 4 ? \"yield\" : \"pause\", waitedMs, () => `status=${lastTurnStatus} ingress=${terminal ?? \"none\"} acks=${acknowledgements.length}`);\n            await drainIngressBoundaryRunsV1(actorId);\n            if (importSignal?.aborted) await cancelImportAtBoundary();\n            stage = `continuation"
+  }
+ ]
+}

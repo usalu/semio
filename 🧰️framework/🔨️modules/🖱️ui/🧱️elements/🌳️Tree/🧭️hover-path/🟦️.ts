@@ -1,3 +1,5 @@
+import { treeOwns } from "../ownership.ts";
+
 /** 🧭 Owns the pure DOM resolution and marking of the hovered tree row path shared by the tree and the panel ghost. */
 
 // 🌳️Branch containers that hold child rows and render IndentationLines.
@@ -45,6 +47,7 @@ export const rowForBranch = (branch: Element): Element | null => {
  * branch container and returns its owner row.
  */
 export const resolveHoverRow = (target: HTMLElement, root: HTMLElement): Element | null => {
+  if (root.matches('[role="tree"]') && !treeOwns(root, target)) return null;
   const direct = target.closest(treeHoverPathRowSelector);
   if (direct && root.contains(direct)) return direct;
   const branch = target.closest(treeHoverPathBranchSelector);

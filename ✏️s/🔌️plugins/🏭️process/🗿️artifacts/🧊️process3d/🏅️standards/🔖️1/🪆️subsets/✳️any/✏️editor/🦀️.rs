@@ -223,9 +223,7 @@ pub struct Process3dPlayApp;
 mod retained_commands;
 pub(crate) use retained_commands::*;
 
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-pub(crate) use store_preparation::*;
+pub(crate) use process3d_edit_store::*;
 
 //#region 🧾️ProofCatalogs
 struct Process3dBoundedProofs;
@@ -361,6 +359,7 @@ pub fn create_process3d_app() -> AppDefinition {
                 definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
                 definition
             })
+             .command(semio_s_artifact_process_process3d_kit::workshop_catalog_command_definition())
             .document(["semio", "process", "3d"])
             .terminology("reuse")
             .terminology_document("reuse", [LocalizedLabel::native("Designing with Existing Stock", "Entwerfen mit Bestand"), LocalizedLabel::native("Edit", "Bearbeiten")])

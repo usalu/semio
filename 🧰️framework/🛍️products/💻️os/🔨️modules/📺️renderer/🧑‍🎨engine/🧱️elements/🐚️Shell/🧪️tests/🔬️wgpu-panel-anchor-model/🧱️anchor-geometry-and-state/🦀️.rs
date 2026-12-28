@@ -1,15 +1,13 @@
 /// 🧱️ Anchor geometry and state: anchor insets, banding and chrome-hosted style, the open-anchor snapshot, census, column projections and path reconciliation.
 
 //#region 🧭️AnchorGeometry
-/// 🧭️ `anchorPositionStyle`'s insets: a left column starts one inset in from the body's left edge, a
-/// right column ends one inset in from its right, and a middle column centres — mirrored on the vertical
-/// axis by the column banding. Checked against the same `anchorInsets` table the shared fixture carries.
+/// 📌️ All eight panel anchors meet the same host edges as the browser.
 #[test]
 fn anchor_rects_sit_at_the_react_anchor_insets() {
     let fixture = default_dock_fixture();
     let theme = Theme::default();
     let body = Rect::new(0.0, 40.0, 1200.0, 700.0);
-    let inset = theme.panel_inset;
+    let inset = 0.0;
     for anchor in PanelAnchor::ALL {
         let rect = anchor_panel_rect(anchor, DEFAULT_PANEL_WIDTH_PX, None, 1, 0, body, &theme);
         let sides = fixture["anchorInsets"][anchor.as_str()].as_array().expect("fixture insets");
@@ -26,6 +24,34 @@ fn anchor_rects_sit_at_the_react_anchor_insets() {
     }
 }
 
+/// 📏️ Narrow hosts cap both anchored and centered panels, including during a split collapse.
+#[test]
+fn shared_panel_edges_stay_inside_the_host() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🧪️tests/📐️panel-fit/edges.json")).unwrap();
+    let theme = Theme::default();
+    let size = fixture["request"].as_f64().unwrap() as f32;
+    let edge = fixture["edgePx"].as_f64().unwrap() as f32;
+    let seam = fixture["seamPx"].as_f64().unwrap() as f32;
+    for width in fixture["hosts"].as_array().unwrap() {
+        let body = Rect::new(35.0, 50.0, width.as_f64().unwrap() as f32, 539.5);
+        for id in fixture["anchors"].as_array().unwrap() {
+            let anchor = PanelAnchor::from_str(id.as_str().unwrap()).unwrap();
+            let rect = anchor_panel_rect(anchor, size, None, 1, 0, body, &theme);
+            assert_eq!(rect.w, size.min(body.w));
+            assert!(rect.x >= body.x && rect.x + rect.w <= body.x + body.w);
+            assert_eq!(rect.y, body.y + edge);
+            assert_eq!(rect.h, body.h - 2.0 * edge);
+        }
+        let mut end = body.y;
+        for (index, anchor) in [PanelAnchor::TopLeft, PanelAnchor::LeftMiddle, PanelAnchor::BottomLeft].into_iter().enumerate() {
+            let rect = anchor_panel_rect(anchor, size, None, 3, index, body, &theme);
+            assert!((rect.y - end - seam).abs() < 0.001);
+            end = rect.y + rect.h;
+        }
+        assert!((end - body.y - body.h).abs() < 0.001);
+    }
+}
+
 /// 🧭️ Two open anchors in one column band between themselves instead of painting over each other —
 /// the geometric consequence of there being eight independent anchors rather than two slots.
 #[test]
@@ -36,7 +62,7 @@ fn two_open_anchors_in_one_column_split_its_band() {
     let bottom = anchor_panel_rect(PanelAnchor::BottomLeft, DEFAULT_PANEL_WIDTH_PX, None, 2, 1, body, &theme);
     assert_eq!(top.x, bottom.x, "both sit in the same column");
     assert!(top.y + top.h <= bottom.y + 0.01, "🧭️ the top anchor's band ends before the bottom anchor's begins");
-    assert!((bottom.y + bottom.h - (body.y + body.h - theme.panel_inset)).abs() < 0.01, "🧭️ the bottom anchor ends one inset above the body's bottom edge");
+    assert!((bottom.y + bottom.h - (body.y + body.h)).abs() < 0.01, "🧭️ the bottom anchor ends at the body's bottom edge");
 }
 
 /// 🧭️ The live per-anchor geometry: only OPEN anchors claim a band, so opening the second anchor of a
@@ -54,6 +80,16 @@ fn anchor_rect_bands_only_the_open_anchors_of_a_column() {
     assert_eq!(alone.h, body.h + (theme.navbar_height + theme.control_height) * 0.5 - theme.control_height);
     shell.dock.toggle_anchor(PanelAnchor::BottomLeft);
     let shared = ChromeViewCtx::of(&mut shell).anchor_rect(PanelAnchor::TopLeft, body, &theme);
+    let lower = ChromeViewCtx::of(&mut shell).anchor_rect(PanelAnchor::BottomLeft, body, &theme);
+    assert!((shared.y + shared.h - lower.y).abs() < 0.001);
+    shell.dock.dock_tabs.tabs_mut(PanelAnchor::LeftMiddle).push(DockTabNode::leaf("middle", "Middle", "circle-dot", 0));
+    shell.dock.toggle_anchor(PanelAnchor::LeftMiddle);
+    assert!(shell.dock.anchor_open(PanelAnchor::LeftMiddle));
+    let [top, middle, bottom] = [PanelAnchor::TopLeft, PanelAnchor::LeftMiddle, PanelAnchor::BottomLeft]
+        .map(|anchor| ChromeViewCtx::of(&mut shell).anchor_rect(anchor, body, &theme));
+    assert!((top.y + top.h - middle.y).abs() < 0.001);
+    assert!((middle.y + middle.h - bottom.y).abs() < 0.001);
+    shell.dock.toggle_anchor(PanelAnchor::LeftMiddle);
     assert!(shared.h < alone.h * 0.6, "🧭️ opening the column's other anchor must shrink this one's band");
     assert_eq!(shell.dock.open_anchors(), vec![PanelAnchor::TopLeft, PanelAnchor::BottomLeft]);
 }
@@ -88,6 +124,7 @@ fn a_bottom_anchor_ends_on_the_canvas_bottom_chip_row_and_a_middle_anchor_keeps_
     let bottom = ChromeViewCtx::of(&mut shell).anchor_rect(PanelAnchor::BottomLeft, body, &theme);
     assert!((bottom.y + bottom.h - (body.y + body.h)).abs() < 0.01, "🧭️ a bottom panel ends at the body bottom, its cap on the chip row inside the canvas, not overhanging the footer: {bottom:?}");
     let mut middle_shell = fixture_dock_shell();
+    middle_shell.dock.dock_tabs.tabs_mut(PanelAnchor::LeftMiddle).push(DockTabNode::leaf("middle", "Middle", "circle-dot", 0));
     middle_shell.dock.toggle_anchor(PanelAnchor::LeftMiddle);
     let middle = ChromeViewCtx::of(&mut middle_shell).anchor_rect(PanelAnchor::LeftMiddle, body, &theme);
     assert!((middle.y + middle.h * 0.5 - (body.y + body.h * 0.5)).abs() < 0.01, "🧭️ a middle anchor centres on the body itself: {middle:?}");

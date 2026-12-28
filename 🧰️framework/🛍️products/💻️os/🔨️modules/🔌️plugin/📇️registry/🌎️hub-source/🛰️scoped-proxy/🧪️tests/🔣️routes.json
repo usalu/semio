@@ -1,0 +1,45 @@
+[
+  {
+    "name": "reads only the announced roster",
+    "method": "GET",
+    "suffix": "",
+    "status": 200
+  },
+  {
+    "name": "rejects mutation",
+    "method": "POST",
+    "suffix": "",
+    "status": 405
+  },
+  {
+    "name": "rejects query selectors",
+    "method": "GET",
+    "suffix": "?scope=outside",
+    "status": 404
+  },
+  {
+    "name": "rejects an arbitrary digest",
+    "method": "GET",
+    "suffix": "/unverified",
+    "status": 404
+  },
+  {
+    "name": "rejects encoded separators",
+    "method": "GET",
+    "suffix": "/$bundle/allowed%2Ffile.mjs",
+    "status": 404
+  },
+  {
+    "name": "rejects cross-site navigation",
+    "method": "GET",
+    "suffix": "",
+    "crossSite": true,
+    "status": 404
+  },
+  {
+    "name": "preserves other server routes",
+    "method": "GET",
+    "path": "/_semio/hub/other",
+    "status": null
+  }
+]

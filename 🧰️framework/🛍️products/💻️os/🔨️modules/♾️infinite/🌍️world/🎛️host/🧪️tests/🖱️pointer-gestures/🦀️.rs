@@ -228,7 +228,7 @@ fn an_instance_hover_reports_the_resolved_granularity_on_the_pointer_channel() {
 fn retire_grouped_hover_fixture(state: &mut World3dState) {
     assert!(semio_os_infinite_world_bridge::begin_world3d_dynamic_retirement(&mut state.session, &mut state.camera, &mut state.retirement, &mut state.scene, &mut state.assets));
     for _ in 0..4096 {
-        if with_world_step_context(1, |context| semio_os_infinite_world_host::step_world3d_dynamic_retirement(state, context)) {
+        if with_world_step_context(1, |context| semio_os_infinite_world_host::step_world3d_dynamic_retirement(state, context).expect("funded world retirement")) {
             break;
         }
     }

@@ -34,3 +34,15 @@ fn every_pivot_word_names_its_point_and_the_world_origin_maps_into_object_space(
     let origin = world_origin_in(&turned);
     assert!(origin.iter().zip([-2.308, -2.278, -1.867]).all(|(found, expected)| (found - expected).abs() < 1e-3), "{origin:?}");
 }
+
+#[test]
+fn component_bounds_pivot_matches_the_document_space_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+    let triple = |value: &serde_json::Value| std::array::from_fn(|axis| value[axis].as_f64().unwrap());
+    for row in fixture["boundsPivots"].as_array().unwrap() {
+        let object = LowpolyTransform { position: triple(&row["position"]).map(|value| value as f32), rotation: triple(&row["rotation"]).map(|value| value as f32), scale: triple(&row["scale"]).map(|value| value as f32) };
+        let points: Vec<_> = row["points"].as_array().unwrap().iter().map(triple).collect();
+        let actual = LowpolyPivot::Bounds.component_pivot_in_mesh(&object, &points, None);
+        assert!(actual.into_iter().zip(triple(&row["local"])).all(|(value, expected)| (value - expected).abs() < 1e-8), "{actual:?}");
+    }
+}

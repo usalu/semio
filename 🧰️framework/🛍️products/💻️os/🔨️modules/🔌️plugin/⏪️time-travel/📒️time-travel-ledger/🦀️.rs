@@ -119,7 +119,7 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
 
 
     /// 🧾️ The document's field inventory is flattened into the ledger's retained cursor.
-    pub const INITIAL_FIELDS: usize = 27 + TimeTravelStoreState::<A::Snapshot, A::Mutation>::INITIAL_FIELDS;
+    pub const INITIAL_FIELDS: usize = 28 + TimeTravelStoreState::<A::Snapshot, A::Mutation>::INITIAL_FIELDS;
 
     /// 📏️ The same caller pays each selected field or absent-value byte page.
     pub fn initial_field_demands(field: usize, byte: usize, body: usize) -> Result<RetirementDemand, ValueError> {
@@ -156,6 +156,7 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
             24 => 2 * size_of::<bool>(),
             25 => 2 * size_of::<fn() -> Option<u64>>(),
             26 => 2 * size_of::<QueuedTimeTravelEffects>(),
+            27 => 2 * size_of::<u32>(),
             _ => return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial ledger field cursor exceeds its inventory")),
         };
         Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() })
@@ -199,6 +200,7 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
             24 => { if byte != 0 || count < 2 * size_of::<bool>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).history_unavailable).write(false); Ok(true) },
             25 => { if byte != 0 || count < 2 * size_of::<fn() -> Option<u64>>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).turn_clock).write(semio_framework_job::default_now_us); Ok(true) },
             26 => { if byte != 0 || count < 2 * size_of::<QueuedTimeTravelEffects>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).queued).write(QueuedTimeTravelEffects::default()); Ok(true) },
+            27 => { if byte != 0 || count < 2 * size_of::<u32>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).unfunded_turns).write(0); Ok(true) },
             _ => Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial ledger field cursor exceeds its inventory")),
         } }
     }

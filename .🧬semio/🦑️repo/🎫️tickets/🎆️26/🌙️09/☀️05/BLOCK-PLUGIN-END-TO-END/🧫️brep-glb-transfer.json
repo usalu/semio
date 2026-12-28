@@ -1,0 +1,1 @@
+{"sourceHex":"676c5446020000000c000000","cases":[{"id":"denied","capacity":0,"steps":20,"cancel":false,"transferred":false},{"id":"partial","capacity":12,"steps":6,"cancel":false,"transferred":false},{"id":"cancel","capacity":12,"steps":6,"cancel":true,"transferred":false},{"id":"success","capacity":12,"steps":12,"cancel":false,"transferred":true}]}

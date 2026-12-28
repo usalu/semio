@@ -54,6 +54,7 @@ import { componentBrowserProductsRootV1,factoryBrowserLayoutV1,optimizeComponent
 import { componentDeliverableV1, SHIPPED_COMPONENT_PROFILE, componentProfileV1, type ComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🟦️.ts";
 import { componentSourcesV1, type ComponentSourcesV1 } from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { componentStageTargetV1, settleComponentDescriptorV1, type ComponentDescribeModeV1 } from "../../🖨️describe/🧩️component-stage/🟦️.ts";
+import { withDescriptorPairWriteV1 } from "../../🖨️describe/🔒️pair-lease/🟦️.ts";
 import type { SemanticDescriptorEmissionV1 } from "../../🖨️describe/🛂️descriptor-emission/🟦️.ts";
 import {combineComponentDescriptorPairsV1} from "../../🖨️describe/🧩️merge/🧩️core/🟦️.ts";
 import {DESCRIPTOR_JSON_FILENAME,DESCRIPTOR_PACK_FILENAME} from "../../🖨️describe/🏗️component-build/🟦️.ts";
@@ -79,7 +80,7 @@ import { componentFinalCratePeaksV1, readUnitHistoryV1, unitHistoryPathV1 } from
 import { lightSlotsHeldV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🟦️.ts";
 
 type ComponentBrowserStageOwnerV1=(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1)=>Promise<void>;
-type ComponentDescribeStageOwnerV1=(context:NativeBuildStageContextV1,body:(emitter:DescriptorEmitterV1,control:CompilerAdmissionControl)=>Promise<void>)=>Promise<void>;
+type ComponentDescribeStageOwnerV1=(context:NativeBuildStageContextV1,body:(emitter:DescriptorEmitterV1,control:CompilerAdmissionControl)=>Promise<void>,pairOwner?:string)=>Promise<void>;
 type FactoryGroupV1=Awaited<ReturnType<typeof requirePreparedComponentFactoryRostersV1>>[number];
 type FactoryMemberV1=Readonly<{group:FactoryGroupV1;shard:FactoryGroupV1["shards"][number]}>;
 
@@ -131,7 +132,7 @@ export function componentDriverStagesV1(repoRoot:string,invocation:ScriptInvocat
   const checkFactory=async(control:CompilerAdmissionControl)=>{if(!factory)return;const selected=new Set([target.pluginId]),groups=retainedFactoryClaim?requireRetainedComponentFactoryClaimRostersV1(retainedFactoryClaim,invocation,control,selected):preparedCut?await requirePreparedComponentFactoryRostersV1(preparedCut,invocation,control,selected):undefined;if(!groups)throw Error("Held factory cut required");const group=groups.find(row=>row.plugin===factory.group.plugin),shard=group?.shards.find(row=>row.manifest===target.cratePath+"/Cargo.toml"&&row.package===target.packageName);if(!shard||JSON.stringify(shard)!==JSON.stringify(factory.shard)||JSON.stringify(group)!==JSON.stringify(factory.group))throw Error("Exact held factory membership required");};
   const workOf=(control:CompilerAdmissionControl,cache:ComponentModuleWorkV1["cache"],root:string,environment:Readonly<Record<string,string|undefined>>,memory:StageMemoryV1):ComponentModuleWorkV1=>{if(!work){const directory=requireMaterializedPathV1(join(root,"w",target.packageName));rmSync(directory,{recursive:true,force:true});mkdirSync(directory,{recursive:true});work={invocation,repoRoot,target,deliverable,cache,work:directory,control,...preparedCut?{preparedCut}:{}};}work={...work,control,cache,environment,memory};return work;};
   const run:Readonly<Record<string,NativeBuildStageV1["run"]>>={
-   describe:context=>withDescribe(context,async(emitter,control)=>{await checkFactory(control);const emission=await describeComponentModelV1(publisher,component,{...context,control},emitter);if(factory&&retainedFactoryClaim){await checkFactory(control);combineComponentDescriptorPairsV1({version:1,pluginId:target.pluginId,packageId:target.packageId,mode:"release",shards:[factory.shard]},[emission]);recordFactoryEmission!(component.package.manifest,emission);}else if(!factory){const drift=settleComponentDescriptorV1(targetRoot,target,deliverable,emission,describeMode);if(drift.length&&describeMode==="write")context.log(`[describe] ${target.pluginId}: rewrote ${drift.length} committed paths`);}}),
+   describe:context=>withDescribe(context,async(emitter,control)=>{await checkFactory(control);const emission=await describeComponentModelV1(publisher,component,{...context,control},emitter);if(factory&&retainedFactoryClaim){await checkFactory(control);combineComponentDescriptorPairsV1({version:1,pluginId:target.pluginId,packageId:target.packageId,mode:"release",shards:[factory.shard]},[emission]);recordFactoryEmission!(component.package.manifest,emission);}else if(!factory){const drift=settleComponentDescriptorV1(targetRoot,target,deliverable,emission,describeMode);if(drift.length&&describeMode==="write")context.log(`[describe] ${target.pluginId}: rewrote ${drift.length} committed paths`);}},describeMode==="write"&&!factory?target.ownerRoot:undefined),
    model:async context=>{const provenance=await context.provenance();model=await publishComponentModelEvidenceV1(publisher,component,provenance);receipt=model.receipt;sources=componentSourcesV1(provenance.sources);},
    transpile:async context=>{transpiled=await transpileComponentModulesV1(workOf(context.control,context.cache,context.generation.root,context.environment,context.memory));},
    optimize:async context=>{await context.provenance();optimized=await optimizeComponentCoresV1(workOf(context.control,context.cache,context.generation.root,context.environment,context.memory),transpiled!,context.parallelism);},
@@ -229,7 +230,16 @@ async function runRepositoryComponentDriverV1(repoRoot: string, mode: BuildMode,
   if (mode !== "release" && !options.snapshotSources && declared === repoRoot) return run(repoRoot);
   const requested = typeof options.snapshotSources === "string" ? options.snapshotSources : undefined;
   if (declared !== repoRoot && requested !== undefined && requested !== declared) throw Error("Component snapshot must match the Original source root");
-  if (requested !== undefined && (!checkoutSnapshotOfV1(requested, repoRoot) || !lstatSync(requested).isDirectory())) throw Error("Retained component snapshot must be a managed checkout directory");
+  if (requested !== undefined) {
+    if (!checkoutSnapshotOfV1(requested, repoRoot)) throw Error("Retained component snapshot must be a managed checkout directory");
+    let snapshot;
+    try { snapshot = lstatSync(requested); }
+    catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") throw Error(`Retained component snapshot is missing or retired: ${requested}`, { cause: error });
+      throw error;
+    }
+    if (!snapshot.isDirectory()) throw Error("Retained component snapshot must be a managed checkout directory");
+  }
   const {step,owner}=snapshotStepOwnerV1(options.environment);
   const root = requested ?? (declared!==repoRoot?declared:await captureRepositoryComponentSnapshotV1(repoRoot,mode,options,{onEvent:text=>say("[snapshot] "+text),...step!==undefined&&owner!==undefined?{step,owner}:{}},options.snapshotSettle));
   if(options.sourceProof!==undefined&&options.sourceProof.root!==root)throw Error("Exact proved component source required");
@@ -308,10 +318,11 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
     });
    };
    const leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory;
-   const withDescribe:ComponentDescribeStageOwnerV1=(context,body)=>withProductLeaseTask(()=>
+   const withDescribe:ComponentDescribeStageOwnerV1=(context,body,pairOwner)=>withProductLeaseTask(()=>
     withCompilerStoreDescriptorEmitterV1(repoRoot,options.invocation,store,context.control,async(emitter,reader)=>{
      if(options.retainedEmitter)requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,reader,sourceRoot);
-     const result=await withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,reader,writer=>body(emitter,writer));
+      const write=()=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,reader,writer=>body(emitter,writer));
+      const result=await (pairOwner ? withDescriptorPairWriteV1(leaseDirectory,pairOwner,reader.signal,reader,write) : write());
      if(options.retainedEmitter)requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,reader,sourceRoot);return result;},selectedEmitterPin,options.retainedEmitter?requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,context.control,sourceRoot):options.releaseEmitter?.selected()));
 
    const withBrowserLeaseTask:ComponentBrowserStageOwnerV1=(work,transpiled,optimized,receipt,sources)=>withProductLeaseTask(()=>

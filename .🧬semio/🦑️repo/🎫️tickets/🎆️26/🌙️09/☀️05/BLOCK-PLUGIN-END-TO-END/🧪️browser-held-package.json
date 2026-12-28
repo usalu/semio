@@ -1,0 +1,62 @@
+{
+  "schema": "semio.test.browser-held-package.v1",
+  "pluginId": "layout",
+  "held": {
+    "version": 1,
+    "pluginId": "layout",
+    "packageId": "semio:layout",
+    "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": [
+    {
+      "name": "matching held receipt",
+      "identity": {
+        "version": 1,
+        "pluginId": "layout",
+        "packageId": "semio:layout",
+        "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": true
+    },
+    {
+      "name": "stale component",
+      "identity": {
+        "version": 1,
+        "pluginId": "layout",
+        "packageId": "semio:layout",
+        "componentSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": false
+    },
+    {
+      "name": "other package",
+      "identity": {
+        "version": 1,
+        "pluginId": "layout",
+        "packageId": "semio:impostor",
+        "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": false
+    },
+    {
+      "name": "other plugin",
+      "identity": {
+        "version": 1,
+        "pluginId": "puzzle",
+        "packageId": "semio:layout",
+        "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": false
+    },
+    {
+      "name": "malformed digest",
+      "identity": {
+        "version": 1,
+        "pluginId": "layout",
+        "packageId": "semio:layout",
+        "componentSha256": "BAD"
+      },
+      "expected": false
+    }
+  ]
+}

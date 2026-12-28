@@ -1,0 +1,1 @@
+{"bytesPerArchiveByte": 8, "unknownGrant": 536870912, "formatMaximum": 134217728, "photoRawBytes": 16777216, "cases": [{"granted": null, "archive": 67108864, "budget": 25165824}, {"granted": 536870912, "archive": 67108864, "budget": 25165824}, {"granted": 1073741824, "archive": 134217728, "budget": 50331648}, {"granted": 2147483648, "archive": 134217728, "budget": 50331648}]}

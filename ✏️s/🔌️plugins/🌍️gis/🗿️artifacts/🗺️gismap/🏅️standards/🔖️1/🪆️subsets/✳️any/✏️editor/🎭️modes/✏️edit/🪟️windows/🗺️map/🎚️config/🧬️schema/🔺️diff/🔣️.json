@@ -75,6 +75,12 @@
             "boolean",
             "null"
           ]
+        },
+        "tableView": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": false

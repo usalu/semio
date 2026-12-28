@@ -18,6 +18,9 @@ pub use image_reference::ImageReference;
 mod byte_reference;
 pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 
+#[path = "♻️step-held/🦀️.rs"]
+mod step_held;
+pub use step_held::{hold_for_step, mutation_step, take_held, MutationStep};
 #[path="❄️reference/🦀️.rs"]
 mod cold_reference;
 pub use cold_reference::ColdMutation;

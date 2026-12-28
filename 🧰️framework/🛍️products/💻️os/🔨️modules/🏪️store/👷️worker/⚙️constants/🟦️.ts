@@ -19,8 +19,10 @@ export const SANITY_POLL_MAX_MS = 36_000;
 export const FOLDER_FETCH_TIMEOUT_MS = 15_000;
 export const BLOB_FETCH_TIMEOUT_MS = 15_000;
 /** 🗃️ Bounded local outbound-mutation queue (finding 5) — see {@link rejectMutationQueueOverflow}
- * for the overflow contract: reject and report, never silently drop. */
-export const PENDING_MUTATIONS_QUEUE_LIMIT = 2_000;
+ * for the overflow contract: reject and report, never silently drop. It holds the largest gesture the store commits as one edit
+ * (`ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS`, a forward and an inverse per mutation), so what the document shows is never refused here;
+ * the bytes are bounded by `DOCUMENT_BACKBONE_RETENTION_LIMITS`. */
+export const PENDING_MUTATIONS_QUEUE_LIMIT = 32_768;
 export const ARTIFACT_BOOTSTRAP_DEADLINE_MS = 15_000;
 export const ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES = 4_096;
 export const EXECUTION_TARGET_DIAGNOSTIC_MAX_BYTES = 1_024;

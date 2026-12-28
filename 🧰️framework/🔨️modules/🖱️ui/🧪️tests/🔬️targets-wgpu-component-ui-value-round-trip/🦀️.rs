@@ -80,6 +80,7 @@ mod value_round_trip_tests {
             label: Label::data("Item"),
             description: Some("desc".into()),
             icon_id: Some(IconName::Save),
+            thumbnail: None,
             presence: UiPresence::default(),
             default_open: Some(true),
             action: Some(act("open")),
@@ -126,7 +127,7 @@ mod value_round_trip_tests {
         let entry = BlockPaletteEntry { block_kind: "note".into(), label: "Note".into(), icon_id: IconName::Save };
         assert_eq!(BlockPaletteEntry::from_value(entry.to_value()).expect("valid DslValue decodes"), entry);
 
-        let slot = UiExternalSlotNode { plugin_id: "plugin-1".into(), app_id: "app-1".into(), body_key: "body".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default(), menu: None };
+        let slot = UiExternalSlotNode { on_change: None, plugin_id: "plugin-1".into(), app_id: "app-1".into(), body_key: "body".into(), params_json: "{}".into(), host_status: None, presence: UiPresence::default(), menu: None };
         assert_eq!(UiExternalSlotNode::from_value(slot.to_value()).expect("valid DslValue decodes"), slot);
     }
 

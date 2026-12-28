@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { createLazyPluginInstallDoor, publishLazyPrepared, replacePluginOwner, retirePluginOwner, type LazyPluginInstallPhase } from "@semio-tech/framework-renderer-wgpu/frame-worker/lazy-install";
-import { WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL, WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL, admitWgpuDynamicExtension, installWgpuDynamicExtensionDoor } from "@semio-tech/framework-renderer-wgpu/dynamic-extension";
+import { WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL, WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL, admitWgpuDynamicExtension, installWgpuDynamicExtensionDoor, type WgpuDynamicExtensionDoorHost } from "@semio-tech/framework-renderer-wgpu/dynamic-extension";
 import cancellationCases from "./🔣️lazy-cancellation.json";
 import extensionFixture from "@semio-tech/plugin-extension-store/installation/testing/fixtures.json";
 import { registerWgpuGuestBlobOwner, takeWgpuGuestBlobEffects } from "../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🫙️guest-blobs/🟦️.ts";
@@ -66,10 +66,10 @@ function harness() {
   const mounts: { pluginId: string; moduleUrl: string; gate: Deferred }[] = [];
   const phases: { pluginId: string; phase: LazyPluginInstallPhase }[] = [];
   const door = createLazyPluginInstallDoor({
-    moduleUrl: (pluginId) => CATALOG[pluginId],
-    mount: (pluginId, moduleUrl) => {
+    moduleUrl: (pluginId) => CATALOG[pluginId] ? { url: CATALOG[pluginId] } : undefined,
+    mount: (pluginId, source) => {
       const gate = deferred();
-      mounts.push({ pluginId, moduleUrl, gate });
+      mounts.push({ pluginId, moduleUrl: source.url, gate });
       return gate.promise;
     },
     progress: (pluginId, phase) => phases.push({ pluginId, phase }),
@@ -181,42 +181,43 @@ describe("dynamic extension admission", () => {
   it("loads exactly the Store-authored module URL and admits its matching manifest", async () => {
     const calls: unknown[] = [];
     const handle = { id: "bridge" };
-    await expect(admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async (record) => {
+    const candidate = await admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async (record) => {
       calls.push(record);
-      return { handle, manifest: { pluginId: record.extensionId, version: record.version } };
-    })).resolves.toBe(handle);
+      return { handle, manifest: { pluginId: record.extensionId, version: record.version }, publish: () => { calls.push("published"); }, dispose: async () => {} };
+    });
+    expect(candidate.handle).toBe(handle);
     expect(calls).toEqual([extensionFixture]);
+    candidate.commit();
+    expect(calls).toEqual([extensionFixture, "published"]);
   });
 
   it("refuses substituted identity or version after load", async () => {
-    await expect(admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async () => ({ handle: {}, manifest: { pluginId: "substituted", version: extensionFixture.version } }))).rejects.toThrow(/extension-install\.identity/);
-    await expect(admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async () => ({ handle: {}, manifest: { pluginId: extensionFixture.extensionId, version: "9.9.9" } }))).rejects.toThrow(/extension-install\.version/);
+    await expect(admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async () => ({ handle: {}, manifest: { pluginId: "substituted", version: extensionFixture.version }, publish() {}, async dispose() {} }))).rejects.toThrow(/extension-install\.identity/);
+    await expect(admitWgpuDynamicExtension(JSON.stringify(extensionFixture), async () => ({ handle: {}, manifest: { pluginId: extensionFixture.extensionId, version: "9.9.9" }, publish() {}, async dispose() {} }))).rejects.toThrow(/extension-install\.version/);
   });
 
   it("refuses caller-shaped metadata outside the exact Store record", async () => {
-    await expect(admitWgpuDynamicExtension(JSON.stringify({ ...extensionFixture, enabled: true }), async () => ({ handle: {}, manifest: { pluginId: extensionFixture.extensionId, version: extensionFixture.version } }))).rejects.toThrow(/fields mismatch/);
+    await expect(admitWgpuDynamicExtension(JSON.stringify({ ...extensionFixture, enabled: true }), async () => ({ handle: {}, manifest: { pluginId: extensionFixture.extensionId, version: extensionFixture.version }, publish() {}, async dispose() {} }))).rejects.toThrow(/fields mismatch/);
   });
 
   it("keeps dynamic installation and actor retirement on separate bridge doors", async () => {
-    const host: {
-      [WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL]?: (value: string) => Promise<unknown>;
-      [WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL]?: (value: string) => Promise<void>;
-    } = {};
+    const host: WgpuDynamicExtensionDoorHost = {};
     const retired: string[] = [];
-    installWgpuDynamicExtensionDoor(host, async (record) => ({ handle: { id: record.extensionId }, manifest: { pluginId: record.extensionId, version: record.version } }), async (extensionId) => { retired.push(extensionId); });
-    await expect(host[WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL]!(JSON.stringify(extensionFixture))).resolves.toEqual({ id: extensionFixture.extensionId });
+    installWgpuDynamicExtensionDoor(host, async (record) => ({ handle: { id: record.extensionId }, manifest: { pluginId: record.extensionId, version: record.version }, publish() {}, async dispose() {} }), async (extensionId) => { retired.push(extensionId); });
+    const lease = await host[WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL]!(JSON.stringify(extensionFixture));
+    expect(lease.handle).toEqual({ id: extensionFixture.extensionId });
+    lease.commit();
     await expect(host[WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL]!(extensionFixture.extensionId)).resolves.toBeUndefined();
     expect(retired).toEqual([extensionFixture.extensionId]);
   });
 
-  it("retires a mounted actor when manifest admission rejects its identity", async () => {
-    const host: {
-      [WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL]?: (value: string) => Promise<unknown>;
-      [WGPU_DYNAMIC_EXTENSION_RETIRE_GLOBAL]?: (value: string) => Promise<void>;
-    } = {};
+  it("disposes only the prepared candidate when admission rejects its identity", async () => {
+    const host: WgpuDynamicExtensionDoorHost = {};
     const retired: string[] = [];
-    installWgpuDynamicExtensionDoor(host, async () => ({ handle: {}, manifest: { pluginId: "substituted", version: extensionFixture.version } }), async (extensionId) => { retired.push(extensionId); });
+    let discarded = 0;
+    installWgpuDynamicExtensionDoor(host, async () => ({ handle: {}, manifest: { pluginId: "substituted", version: extensionFixture.version }, publish() {}, async dispose() { discarded++; } }), async (extensionId) => { retired.push(extensionId); });
     await expect(host[WGPU_DYNAMIC_EXTENSION_INSTALL_GLOBAL]!(JSON.stringify(extensionFixture))).rejects.toThrow(/extension-install\.identity/);
-    expect(retired).toEqual([extensionFixture.extensionId]);
+    expect(discarded).toBe(1);
+    expect(retired).toEqual([]);
   });
 });

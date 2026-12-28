@@ -9,8 +9,8 @@ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.
 import { executionTargetHex, ownedArrayBuffer } from "../📥️execution-target-read/🟦️.ts";
 import { folderCanonicalBootstrapMirrorHeaders, folderCanonicalBootstrapMirrorUrl } from "../🌉️wire-bridge/🟦️.ts";
 import { seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
-import { equalByteArrays } from "../📮️hub-outbox/🟦️.ts";
-import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive } from "./✍️write/🟦️.ts";
+import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
+import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive, resumeFollowedArchive } from "./✍️write/🟦️.ts";
 import { browserArchiveLaneV1 } from "../../🌐️browser-store/🛤️archive-lane/🟦️.ts";
 import { setStatus, type ArchiveBinding } from "../🚦️document-status/🟦️.ts";
 import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "./🌐️browser/🟦️.ts";
@@ -76,7 +76,7 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
 export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<void> {
   try {
     const held = state.folderArchive;
-    const response = await archiveRequest(state, binding);
+    const response = await archiveRequest(state, binding, undefined, [], !state.folderBootstrapped);
     if (response.status === 204 || response.status === 404) {
       if (state.folderArchive !== held) return;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
@@ -93,8 +93,9 @@ return;
     const archive = new Uint8Array(await response.arrayBuffer());
     if (state.folderArchive !== held) return;
     decodeDocumentArchiveBytes(archive);
+    if (state.follows()) state.followedPeer = true;
     const echo = state.folderArchive !== null && equalByteArrays(state.folderArchive, archive);
-    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && (binding.kind !== "browser" || state.folderArchive !== null) && folderWorkUnacknowledged(state)) {
+    if (!echo && state.folderBootstrapped && state.facetBacklog.length === 0 && (binding.kind !== "browser" || state.folderArchive !== null) && !state.followedPeer && folderWorkUnacknowledged(state)) {
       setStatus(state, { writeFailure: { code: "external-divergence" } });
       return;
     }
@@ -102,6 +103,7 @@ return;
     state.folderBootstrapped = true;
     if (!echo) emitEvent(state, { kind: "documentArchiveReplaced", archive });
     resumeBlockedFolderArchive(state, binding);
+    if (echo) resumeFollowedArchive(state, binding);
     if (state.status.writeFailure?.code === "external-divergence" || state.status.writeFailure?.code === "folder-unreadable") setStatus(state, { writeFailure: undefined });
     else setStatus(state, {});
       if (!echo || state.facetValue === undefined) seedConfigFacet(state, archive);
@@ -154,7 +156,9 @@ export function watchFolder(state: ArtifactState, binding: ArchiveBinding): void
   }
   startSanityPolling(state);
   if (isBrowserFolderPathV1(binding.path)) {
-    const stop = sharedBrowserFolderV1().watch(browserDocumentKeyV1(binding.path, state.config.documentId), () => void state.revalidateFolder());
+    const folder = sharedBrowserFolderV1(), key = browserDocumentKeyV1(binding.path, state.config.documentId);
+    state.follows = () => folder.follows(key, state.openClientInstanceId);
+    const stop = folder.watch(key, () => void state.revalidateFolder());
     state.docAbort.signal.addEventListener("abort", stop, { once: true });
     state.watchHealthy = true;
     return;

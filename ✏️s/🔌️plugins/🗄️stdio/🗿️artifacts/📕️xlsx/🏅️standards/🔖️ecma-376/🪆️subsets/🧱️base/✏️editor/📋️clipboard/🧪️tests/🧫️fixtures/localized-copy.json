@@ -1,0 +1,88 @@
+{
+  "cells": [
+    [
+      "number",
+      1.5
+    ],
+    [
+      "formula",
+      "3/2",
+      1.5
+    ],
+    [
+      "boolean",
+      true
+    ],
+    [
+      "text",
+      "1,5"
+    ],
+    [
+      "shared",
+      "1.5"
+    ],
+    [
+      "text",
+      "=1+2"
+    ],
+    [
+      "text",
+      "TRUE"
+    ],
+    [
+      "text",
+      "tab\tinside"
+    ]
+  ],
+  "cases": [
+    {
+      "locale": "de",
+      "fields": [
+        "1,5",
+        "1,5",
+        "TRUE",
+        "'1,5",
+        "1.5",
+        "'=1+2",
+        "'TRUE",
+        "tab\tinside"
+      ]
+    },
+    {
+      "locale": "en",
+      "fields": [
+        "1.5",
+        "1.5",
+        "TRUE",
+        "1,5",
+        "'1.5",
+        "'=1+2",
+        "'TRUE",
+        "tab\tinside"
+      ]
+    },
+    {
+      "locale": null,
+      "fields": [
+        "1.5",
+        "1.5",
+        "TRUE",
+        "1,5",
+        "'1.5",
+        "'=1+2",
+        "'TRUE",
+        "tab\tinside"
+      ]
+    }
+  ],
+  "pasted": [
+    1.5,
+    1.5,
+    true,
+    "1,5",
+    "1.5",
+    "=1+2",
+    "TRUE",
+    "tab\tinside"
+  ]
+}

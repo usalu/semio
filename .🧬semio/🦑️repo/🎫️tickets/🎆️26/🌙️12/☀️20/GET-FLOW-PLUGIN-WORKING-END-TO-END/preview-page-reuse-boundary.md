@@ -1,0 +1,9 @@
+# Flow preview outline page reuse boundary
+
+The page command writes the addressed window transient and dirties flow.play.preview. The existing app render hook receives a borrowed snapshot and FlowEvalSession, then render_source parses painted_eval_json, computes shapes and produces a full Canvas2d or World3d scene. The scene lane isolates the outline on the wire, but it does not offer a producer-only lane update or a retained scene owner.
+
+The session preview_retention is a mesh-roster retirement cursor, not a retained scene. Its published mesh digest is a mesh publication marker, not a scene version. The current framing revision hashes shown node IDs and cannot validate reuse: geometry meshes can change while the evaluation JSON stays fixed, and document snapshot, selected nodes, display mode, viewer locale and labels can also change. The borrowed render function cannot safely infer that a render was caused only by a page command, including across simultaneous windows or pending evaluation publication. No fast path was added.
+
+A complete route needs an owned preview publication keyed by exact snapshot/evaluation and mesh generations, shown selection and display configuration, with locale-dependent output handled separately; the page update must address its window and reuse only a still-live published generation. Publication, replacement, cancellation and retirement must be coordinated with the existing scheduler. An alternative is an explicit lane-only scene update tied to the currently published scene revision. Both require ownership and scheduler work beyond this producer-only boundary.
+
+The neutral preview-reuse-cases.json records seven conservative whole-scene invalidation examples. Lodash deep equality checked the fixture in run 20261226T195341028Z-17533-69zx8m; this checks the scenarios, not a production cache or scheduler. No Rust build or runtime test was run.

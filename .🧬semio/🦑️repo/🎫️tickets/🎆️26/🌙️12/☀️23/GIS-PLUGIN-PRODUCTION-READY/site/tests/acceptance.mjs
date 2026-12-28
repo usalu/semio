@@ -1,0 +1,164 @@
+/** ✅️ Drives the built site like a person: selection keys, geometry, colouring, exports, undo, reload and terrain brushes. Usage: node acceptance.mjs <origin> [screenshot folder] */
+import { launchBrowser } from "./browser.mjs";
+const [origin, shots] = process.argv.slice(2);
+const square = (x, y, size) => [[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]];
+const feature = (properties, geometry) => ({ type: "Feature", properties, geometry });
+const sample = { type: "FeatureCollection", features: [
+  feature({ name: "Donut", kind: "park", size: 12 }, { type: "Polygon", coordinates: [square(8, 47, 0.4), square(8.1, 47.1, 0.15)] }),
+  feature({ name: "Cutter", kind: "lake", size: 4 }, { type: "Polygon", coordinates: [square(8.3, 47.2, 0.3)] }),
+  feature({ name: "Way", kind: "road", size: 2 }, { type: "LineString", coordinates: [[8, 46.9], [8.5, 46.95], [9, 46.9]] }),
+  ...[1, 2, 3].map((index) => feature({ name: `P${index}`, kind: "stop", size: index * 7 }, { type: "Point", coordinates: [8.65 + index * 0.02, 47.1 + index * 0.05] })),
+] };
+const failures = [];
+const check = (name, passed, seen) => { console.log(passed ? "ok  " : "FAIL", name, passed ? "" : JSON.stringify(seen)?.slice(0, 400)); if (!passed) failures.push(name); };
+const { context, close } = await launchBrowser();
+const page = await context.newPage(), problems = [];
+page.on("pageerror", (error) => problems.push(error.message));
+page.on("console", (message) => { if (message.type() === "error") problems.push(message.text().slice(0, 300)); });
+const status = () => page.evaluate(() => [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean).join(" | "));
+const until = async (test, limit = 8000) => { let seen; for (const start = Date.now(); Date.now() - start < limit; await page.waitForTimeout(100)) if (test(seen = await status())) return [true, seen]; return [false, seen]; };
+const ready = () => page.waitForFunction(() => document.querySelector("canvas") !== null && document.body.innerText.includes("Inspection") && !/Loading|Opening|Rebuilding|Drawing/.test([...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent).join(" ")), undefined, { timeout: 60000 });
+const drop = (name, text) => page.evaluate(([file, body]) => {
+  const data = new DataTransfer(), canvas = [...document.querySelectorAll("canvas")].sort((a, b) => b.clientWidth - a.clientWidth)[0];
+  data.items.add(new File([body], file));
+  for (const type of ["dragenter", "dragover", "drop"]) canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: data, clientX: 640, clientY: 400 }));
+}, [name, text]);
+const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.jpg`, type: "jpeg", quality: 60 }); };
+const menuAt = async ([x, y], ...names) => { await page.mouse.click(x, y, { button: "right" }); for (const name of names) await page.getByRole("menuitem", { name }).first().click({ timeout: 5000 }); };
+const selected = (count) => until((text) => text.includes(`${count} features selected`));
+try {
+  await page.goto(`${origin}/map/`);
+  await ready();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Meta+a");
+  check("select all by key", ...(await selected(305)));
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(1500);
+  await drop("sample.geojson", JSON.stringify(sample));
+  check("import is saved", ...(await until((text) => text.includes("Saved in this browser") && !/could not/.test(text), 15000)));
+  await page.waitForTimeout(1500);
+  await page.mouse.click(220, 500);
+  await page.keyboard.press("Meta+a");
+  check("import holds six features", ...(await selected(6)));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Escape");
+  check("escape clears the selection", ...(await until((text) => !text.includes("6 features selected"))));
+  await menuAt([220, 500], /Colour by Attribute/, /kind/);
+  const legend = await page.waitForFunction(() => /kind\s*\n?\s*lake/.test(document.body.innerText), undefined, { timeout: 6000 }).then(() => true, () => false);
+  check("class legend", legend, await page.evaluate(() => document.body.innerText.slice(0, 600)));
+  await shot("legend");
+  await menuAt([220, 500], /Select by Attribute/, /^\d? ?kind/, /park/);
+  check("select by attribute", ...(await until((text) => /Donut selected/.test(text))));
+  await menuAt([350, 250], /Geometry/, /Buffer Selection/, /1 km/);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Meta+a");
+  check("buffer adds a region", ...(await selected(7)));
+  await page.keyboard.press("Meta+z");
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Meta+a");
+  check("undo removes it", ...(await selected(6)));
+  await page.keyboard.press("Meta+Shift+z");
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Meta+a");
+  check("redo brings it back", ...(await selected(7)));
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await until((text) => text.includes("Saved in this browser"), 30000);
+  await ready();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Meta+a");
+  check("reload keeps the map", ...(await selected(7)));
+  await page.getByRole("button", { name: "Command" }).first().click();
+  await page.getByRole("tab", { name: "Document" }).click();
+  await page.waitForTimeout(500);
+  check("no technical commands on offer", (await page.getByText(/^Patch (Positions|Routes?)$/).count()) === 0);
+  await page.getByRole("button", { name: /Buffer Selection/ }).first().click();
+  const distance = page.locator("[id$='bufferSelection.arg.distance.input']");
+  await distance.fill("750");
+  await distance.press("Tab");
+  await page.getByRole("button", { name: "Execute" }).last().click();
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Command" }).first().click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Meta+z");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: /^Viewer/ }).click();
+  await page.waitForTimeout(6000);
+  const zoomed = await page.evaluate(() => [...document.querySelectorAll("*")].map((node) => node.childElementCount === 0 ? node.textContent.trim() : "").find((text) => /^[\d.,]+ k?m$/.test(text)) ?? "");
+  check("the viewer opens where the features are", /^(?:[1-9]\d?|100) km$/.test(zoomed), zoomed);
+  await shot("viewer");
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: /^Editor/ }).click();
+  await page.waitForTimeout(6000);
+  await page.keyboard.press("Meta+a");
+  check("the viewer changes nothing", ...(await until((text) => /[78] features selected/.test(text))));
+  const coordinates = page.getByRole("combobox", { name: "Search places" });
+  await coordinates.fill("46.9480, 7.4474");
+  await coordinates.press("Enter");
+  check("typed coordinates", ...(await until((text) => /46\.948/.test(text))));
+  await shot("map");
+
+  await page.getByRole("button", { name: "New document" }).click();
+  await page.waitForTimeout(4000);
+  await drop("second.geojson", JSON.stringify({ type: "FeatureCollection", features: sample.features.slice(3, 5) }));
+  await page.waitForTimeout(4000);
+  await page.keyboard.press("Meta+a");
+  check("a new document takes an import", ...(await selected(2)));
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await until((text) => text.includes("Saved in this browser"), 30000);
+  await ready();
+  await page.waitForTimeout(2500);
+  await page.keyboard.press("Meta+a");
+  check("reload opens the newest document", ...(await selected(2)));
+  const kept = await page.getByRole("button", { name: /Saved documents/ }).innerText();
+  check("reload leaves no copies", kept.includes("(2)"), kept);
+  await page.getByRole("button", { name: "Forget saved copy" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.waitForTimeout(5000);
+  await page.reload();
+  await page.waitForTimeout(8000);
+  await page.keyboard.press("Meta+a");
+  check("a forgotten document stays away", !(await status()).includes("2 features selected"), await status());
+
+  await page.goto(`${origin}/terrain/`);
+  await ready();
+  await page.waitForTimeout(2500);
+  await page.keyboard.press("Meta+a");
+  check("terrain: select all by key", ...(await selected(4)));
+  await page.waitForTimeout(6500);
+  check("terrain: the selection stays", ...(await selected(4)));
+  await page.mouse.move(300, 200); await page.mouse.down(); await page.mouse.move(610, 480, { steps: 12 }); await page.waitForTimeout(300); await shot("terrain-rectangle"); await page.mouse.up();
+  check("terrain: a rectangle selects", ...(await until((text) => /(?:3|2) features selected/.test(text))));
+  await shot("terrain-selected");
+  let one = [false, ""];
+  for (let y = 340; y < 410 && !one[0]; y += 6) { await page.mouse.click(669, y); one = await until((text) => /selected, \d of 4/.test(text), 500); }
+  check("terrain: a click selects one", ...one);
+  await page.mouse.click(300, 200);
+  check("terrain: a click beside it clears", ...(await until((text) => /Selection cleared/i.test(text))));
+  await page.getByText("Top", { exact: true }).click();
+  await page.waitForTimeout(1500);
+  const north = () => page.evaluate(() => [...document.querySelectorAll("button")].map((node) => node.getAttribute("aria-label") ?? "").find((label) => /North up/.test(label)));
+  const facing = await north();
+  for (const tool of [/Raise Terrain/, /Draw Ramp/, /Roughen Terrain/]) {
+    await page.getByRole("button", { name: tool }).click();
+    await page.waitForTimeout(700);
+    const before = await page.evaluate(() => document.querySelectorAll("canvas").length && document.body.innerText.match(/[\d.,]+ m (?:highest|lowest) point/g)?.join());
+    await page.mouse.move(600, 380); await page.mouse.down(); await page.mouse.move(640, 400, { steps: 6 }); await page.mouse.move(700, 430, { steps: 6 }); await page.mouse.up();
+    check(`${tool.source} saves a change`, ...(await until((text) => text.includes("Saved in this browser"), 10000)));
+    check(`${tool.source} leaves the camera`, facing === (await north()), [facing, await north(), before]);
+    await page.waitForTimeout(800);
+  }
+  await shot("terrain");
+  await drop("square.asc", `ncols 200\nnrows 200\nxllcorner 2600000\nyllcorner 1200000\ncellsize 5\n${Array.from({ length: 200 }, (_, row) => Array.from({ length: 200 }, (_, column) => 500 + ((row * column) % 90)).join(" ")).join("\n")}\n`);
+  check("a square grid keeps its shape", ...(await until((text) => /129 × 129/.test(text), 15000)));
+  check("the grid is saved", ...(await until((text) => text.includes("Saved in this browser"), 10000)));
+  check("no page errors", problems.length === 0, problems);
+} catch (error) {
+  await shot("failed");
+  check("script", false, String(error));
+} finally { await close(); }
+console.log(failures.length === 0 ? "all passed" : `${failures.length} failed`);
+process.exit(failures.length === 0 ? 0 : 1);

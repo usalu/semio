@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /** 🕹️ Controller and custom element in jsdom with a recording backend and a manual animation-frame clock: ARIA and client-supplied strings, progress and cancellation, animation clock (play, pause, seek, rate, loop, clamp), reduced motion, hidden page, keyboard and pointer operability, picking, backend fallback and status, CSS colour parsing, disposal. */
-import { Vector3 } from "three";
+import { Box3, Matrix4, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelDocument } from "../../../🧬️schema/🟦️.ts";
 import type { Frame, RenderBackend, Scene } from "../../🧬️contract/🟦️.ts";
 import { ModelViewer, type ModelViewerOptions, type ViewerStatus } from "../../🕹️controller/🟦️.ts";
+import { boundsOf, frameOf } from "../../🎞️frame/🟦️.ts";
 import { parseCssColor } from "../../🕹️controller/🎨️color/🟦️.ts";
 import { defineModelViewerElement } from "../../🧩️element/🟦️.ts";
 import { fixture, threeCamera } from "../🧰️support/🟦️.ts";
@@ -107,6 +108,90 @@ describe("accessibility", () => {
 });
 
 describe("document preparation", () => {
+  it("captures the active framebuffer only while a scene and graphics context are ready", async () => {
+    let status!: (status: "ready" | "lost" | "restored") => void;
+    const backend = new Recorder();
+    const { viewer, canvas } = make({ backend: (_canvas, callback) => { status = callback; return backend; } });
+    expect(() => viewer.snapshot()).toThrow();
+    await viewer.setDocument(rig);
+    const pixels = new Uint8ClampedArray(canvas.width * canvas.height * 4);
+    pixels[0] = 123;
+    vi.spyOn(backend, "readPixels").mockReturnValue(pixels);
+    expect(viewer.snapshot()).toEqual({ width: canvas.width, height: canvas.height, pixels });
+    status("lost");
+    expect(() => viewer.snapshot()).toThrow();
+    status("restored");
+    expect(viewer.snapshot().pixels[0]).toBe(123);
+    viewer.dispose();
+    expect(() => viewer.snapshot()).toThrow();
+  });
+  it("captures an owned, nonblank software fallback framebuffer", async () => {
+    const { viewer, canvas } = make({ backend: () => { throw new Error("GPU unavailable"); } });
+    vi.spyOn(canvas, "getContext").mockReturnValue({ putImageData: vi.fn() } as never);
+    vi.stubGlobal("ImageData", class { constructor(_pixels: Uint8ClampedArray, _width: number, _height: number) {} });
+    await viewer.setDocument(rig);
+    const first = viewer.snapshot();
+    expect(viewer.backendKind).toBe("software");
+    expect([first.width, first.height, first.pixels.length]).toEqual([200, 100, 80000]);
+    expect(new Set(first.pixels).size).toBeGreaterThan(2);
+    const copy = first.pixels.slice();
+    viewer.setPreset("front");
+    viewer.snapshot();
+    expect(first.pixels).toEqual(copy);
+  });
+  it.each(["pose", "animation"] as const)("fits once after atomic %s configuration and matches the sequential camera", async (kind) => {
+    const document = { ...rig, scenes: [{ id: "all", title: { en: "All", de: "Alle" }, nodes: rig.nodes.map((node) => node.id) }] };
+    const configure = (viewer: ModelViewer) => {
+      viewer.setVariant("dark");
+      if (kind === "pose") { viewer.setPose("bent"); viewer.fit(false); }
+      else viewer.setAnimation("wave", 0.25);
+      viewer.setPreset("front");
+      viewer.setScene("all");
+    };
+    const reference = make({ frameAnimation: true });
+    await reference.viewer.setDocument(document);
+    configure(reference.viewer);
+    const actual = make({ frameAnimation: true });
+    const cameras: unknown[] = [], events: string[] = [];
+    actual.viewer.on("camera", (event) => { cameras.push(event.camera); events.push("camera"); });
+    actual.viewer.on("ready", () => events.push("ready"));
+    await actual.viewer.setDocument(document, undefined, configure);
+    expect(cameras).toHaveLength(1);
+    expect(events).toEqual(["camera", "ready"]);
+    expect(actual.viewer.activeScene).toBe(reference.viewer.activeScene);
+    expect(actual.viewer.clock).toEqual(reference.viewer.clock);
+    const a = actual.viewer.getCamera(), b = reference.viewer.getCamera();
+    expect(a).toEqual(b);
+    expect(new Vector3(...a.target).distanceTo(new Vector3(...b.target))).toBeLessThan(1e-10);
+    const scene = actual.backend.loaded!;
+    const frame = frameOf(scene, { camera: a, aspect: 2, scene: "all", pose: kind === "pose" ? "bent" : { animation: "wave", timeS: 0.25 } });
+    const box = new Box3(), point = new Vector3(), transformed = new Vector3(), matrix = new Matrix4();
+    for (const primitive of scene.primitives) for (let i = 0; i < primitive.vertexCount; i++) {
+      const vertex = primitive.vertexStart + i, offset = vertex * 10;
+      point.fromArray(scene.vertices, offset);
+      if (primitive.skin < 0) transformed.copy(point).applyMatrix4(matrix.fromArray(frame.matrices, primitive.nodeIndex * 16));
+      else {
+        transformed.set(0, 0, 0);
+        const skin = vertex * 8, palette = scene.skins[primitive.skin]!.paletteOffset;
+        for (let k = 0; k < 4; k++) {
+          const weight = scene.skinning![skin + 4 + k]!;
+          if (weight !== 0) transformed.addScaledVector(point.clone().applyMatrix4(matrix.fromArray(frame.palette, (palette + scene.skinning![skin + k]!) * 16)), weight);
+        }
+      }
+      box.expandByPoint(transformed);
+    }
+    const bounds = boundsOf(scene, frame);
+    expect(new Vector3(...bounds.min).distanceTo(box.min)).toBeLessThan(1e-8);
+    expect(new Vector3(...bounds.max).distanceTo(box.max)).toBeLessThan(1e-8);
+    const camera = threeCamera(a, 2);
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const projected = new Vector3(x, y, z).project(camera);
+      expect(Math.abs(projected.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(projected.y)).toBeLessThanOrEqual(1);
+    }
+    actual.viewer.setPreset("plan");
+    expect(cameras).toHaveLength(2);
+  });
   it("reports monotonic progress to 1, loads the backend, fits the camera and renders on the next frame", async () => {
     const { viewer, backend } = make();
     const progress: number[] = [], events: string[] = [];
@@ -137,6 +222,13 @@ describe("document preparation", () => {
     controller.abort();
     await q;
     expect(backend.loaded).toBeNull();
+    const configure = vi.fn();
+    const third = new AbortController();
+    const cancelled = viewer.setDocument(rig, third.signal, configure);
+    third.abort();
+    await cancelled;
+    expect(configure).not.toHaveBeenCalled();
+    expect(ready).not.toHaveBeenCalled();
   });
   it("lets a newer document supersede an older preparation", async () => {
     const { viewer, backend } = make();

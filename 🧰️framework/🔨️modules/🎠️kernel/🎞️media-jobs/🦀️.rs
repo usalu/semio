@@ -651,12 +651,36 @@ pub const IMPORT_STAGING_MAXIMUM_BYTES: usize = IMPORT_STAGING_MAXIMUM_CHUNKS * 
 /// at most `IMPORT_STAGING_RUNS` times the largest extent the app's actions declare, per instance.
 pub const IMPORT_STAGING_RUNS: usize = 2;
 
+/// 🪪️ The framework-owned run field carried by every reserved import chunk.
+pub const IMPORT_ARGUMENT_RUN: &str = "importRun";
+/// 🟢️ Reserves one exact staged file before any of its chunks are sent.
+pub const BEGIN_FILE_IMPORT_STAGING_ACTION_ID: &str = "beginFileImportStaging";
+/// 🛑️ Cancels one exact reserved staged file without invoking the guest.
+pub const CANCEL_FILE_IMPORT_STAGING_ACTION_ID: &str = "cancelFileImportStaging";
+
+/// 🔐️ The authenticated owner and destination of a staged import run.
+#[derive(Clone, Copy)]
+pub struct ImportStagingScope<'a> { pub actor: &'a str, pub instance: u32, pub action: &'a str }
+
+struct ImportReservation { run: String, actor: String, instance: u32, action: String }
+
+impl ImportReservation {
+    fn matches(&self, scope: ImportStagingScope<'_>) -> bool { self.actor == scope.actor && self.instance == scope.instance && self.action == scope.action }
+}
+
+fn valid_import_run(run: &str) -> bool {
+    !run.is_empty() && run.len() <= 96 && run.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+}
+
 /// 🚫️ Why the staging refused one chunk — a typed code the dispatch turns into a fault, never a silent drop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ImportStagingRefusal {
     Envelope,
     Chunk,
     Gap,
+    Authority,
+    NotBegun,
+    Capacity,
     Size { offered_bytes: usize, maximum_bytes: usize },
 }
 
@@ -667,6 +691,9 @@ impl ImportStagingRefusal {
             Self::Envelope => "file-import.envelope",
             Self::Chunk => "file-import.chunk",
             Self::Gap => "file-import.gap",
+            Self::Authority => "file-import.authority",
+            Self::NotBegun => "file-import.not-begun",
+            Self::Capacity => "file-import.capacity",
             Self::Size { .. } => "file-import.size",
         }
     }
@@ -675,7 +702,7 @@ impl ImportStagingRefusal {
     pub fn params(self) -> Vec<(&'static str, String)> {
         match self {
             Self::Size { offered_bytes, maximum_bytes } => vec![("offered", offered_bytes.div_ceil(1024).to_string()), ("maximum", maximum_bytes.div_ceil(1024).to_string())],
-            Self::Envelope | Self::Chunk | Self::Gap => Vec::new(),
+            Self::Envelope | Self::Chunk | Self::Gap | Self::Authority | Self::NotBegun | Self::Capacity => Vec::new(),
         }
     }
 
@@ -685,6 +712,9 @@ impl ImportStagingRefusal {
             Self::Envelope => "The file arrived with an invalid chunk envelope.".to_string(),
             Self::Chunk => "One part of the file is larger than one import chunk.".to_string(),
             Self::Gap => "A part of the file arrived out of order; pick the file again.".to_string(),
+            Self::Authority => "This file import belongs to another action or owner.".to_string(),
+            Self::NotBegun => "This file import is no longer reserved.".to_string(),
+            Self::Capacity => "The file import staging slots are occupied.".to_string(),
             Self::Size { offered_bytes, maximum_bytes } => {
                 let (offered, maximum) = (offered_bytes.div_ceil(1024), maximum_bytes.div_ceil(1024));
                 format!("This file is too large to import: about {offered} KiB are transferred, and this import takes at most {maximum} KiB, because the whole file has to arrive as one request. | Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen, und dieser Import nimmt höchstens {maximum} KiB an, weil die ganze Datei als eine Anfrage ankommen muss.")
@@ -705,6 +735,7 @@ pub enum ImportArguments {
 }
 
 struct ImportRun {
+    import_run: Option<String>,
     name: String,
     fan_out: Option<(usize, usize)>,
     carried: Vec<(String, DslValue)>,
@@ -722,21 +753,61 @@ struct ImportRun {
 #[derive(Default)]
 pub struct ImportStaging {
     runs: Vec<ImportRun>,
+    reservations: Vec<ImportReservation>,
     sequence: u64,
 }
 
 impl ImportStaging {
+    /// 🟢️ Reserves a run for the authenticated instance and action before sending bytes.
+    pub fn begin_run(&mut self, run: &str, scope: ImportStagingScope<'_>) -> Result<(), ImportStagingRefusal> {
+        if !valid_import_run(run) || scope.action.is_empty() || scope.action.len() > 256 { return Err(ImportStagingRefusal::Envelope); }
+        if let Some(reservation) = self.reservations.iter().find(|reservation| reservation.run == run) {
+            return if reservation.matches(scope) { Ok(()) } else { Err(ImportStagingRefusal::Authority) };
+        }
+        if self.reservations.len() + self.runs.iter().filter(|held| held.import_run.is_none()).count() >= IMPORT_STAGING_RUNS {
+            let Some(empty) = self.reservations.iter().position(|reservation| !self.runs.iter().any(|held| held.import_run.as_deref() == Some(reservation.run.as_str()))) else { return Err(ImportStagingRefusal::Capacity); };
+            self.reservations.remove(empty);
+        }
+        self.reservations.push(ImportReservation { run: run.to_string(), actor: scope.actor.to_string(), instance: scope.instance, action: scope.action.to_string() });
+        Ok(())
+    }
+
+    /// 🛑️ Removes only the matching reservation and its staged pages.
+    pub fn abort_run(&mut self, run: &str, scope: ImportStagingScope<'_>) -> Result<bool, ImportStagingRefusal> {
+        if !valid_import_run(run) || scope.action.is_empty() || scope.action.len() > 256 { return Err(ImportStagingRefusal::Envelope); }
+        let Some(index) = self.reservations.iter().position(|reservation| reservation.run == run) else { return Ok(false); };
+        if !self.reservations[index].matches(scope) { return Err(ImportStagingRefusal::Authority); }
+        if let Some(index) = self.runs.iter().position(|held| held.import_run.as_deref() == Some(run)) { self.runs.swap_remove(index); }
+        self.reservations.swap_remove(index);
+        Ok(true)
+    }
     /// 🔏️ Admits the arguments one import action was dispatched with ([`import_chunk_arguments`]). A run is keyed by
     /// `(name, fan-out, chunk_count, every other argument)`, so two fields taking same-named files never share pages: a re-pick restarts its run at chunk 0, a chunk the run already admitted is a
     /// retransmission acknowledged at the cursor, any other out-of-order chunk drops the run as a gap. `maximum_bytes`
     /// is the extent the dispatched action declares ([`IMPORT_STAGING_MAXIMUM_BYTES`] by default).
     pub fn admit_args(&mut self, args: Option<&DslValue>, maximum_bytes: usize) -> Result<ImportArguments, ImportStagingRefusal> {
+        self.admit_args_scoped(args, maximum_bytes, None)
+    }
+
+    /// 📥️ Admits a chunk only under its exact reserved owner when it carries a run identity.
+    pub fn admit_args_scoped(&mut self, args: Option<&DslValue>, maximum_bytes: usize, scope: Option<ImportStagingScope<'_>>) -> Result<ImportArguments, ImportStagingRefusal> {
         let Some(DslValue::Object(entries)) = args else {
             return Ok(ImportArguments::NotAnImport);
         };
         let field = |key: &str| entries.iter().find(|(name, _)| name == key).map(|(_, value)| value);
         let Some(count) = field(IMPORT_ARGUMENT_CHUNK_COUNT) else {
             return Ok(ImportArguments::NotAnImport);
+        };
+        if entries.iter().filter(|(key, _)| key == IMPORT_ARGUMENT_RUN).count() > 1 { return Err(ImportStagingRefusal::Envelope); }
+        let import_run = match field(IMPORT_ARGUMENT_RUN) {
+            Some(value) => {
+                let run = value.as_str().filter(|run| valid_import_run(run)).ok_or(ImportStagingRefusal::Envelope)?;
+                let scope = scope.ok_or(ImportStagingRefusal::Authority)?;
+                let reservation = self.reservations.iter().find(|reservation| reservation.run == run).ok_or(ImportStagingRefusal::NotBegun)?;
+                if !reservation.matches(scope) { return Err(ImportStagingRefusal::Authority); }
+                Some(run)
+            }
+            None => None,
         };
         let position = |value: Option<&DslValue>| value.and_then(DslValue::as_u64).and_then(|value| usize::try_from(value).ok());
         let chunk_count = position(Some(count)).ok_or(ImportStagingRefusal::Envelope)?;
@@ -763,7 +834,7 @@ impl ImportStaging {
         if payload.len() > maximum_bytes {
             return Err(oversize(payload.len()));
         }
-        let envelope = [IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL];
+        let envelope = [IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL, IMPORT_ARGUMENT_RUN];
         let carried: Vec<(String, DslValue)> = entries.iter().filter(|(key, _)| !envelope.contains(&key.as_str())).cloned().collect();
         let whole = |text: String| {
             let uint = |value: usize| DslValue::Number(semio_framework_value::Number::UInt(value as u64));
@@ -776,13 +847,25 @@ impl ImportStaging {
             ImportArguments::Whole(DslValue::Object(arguments))
         };
         if chunk_count == 1 {
+            if import_run.is_some_and(|id| self.runs.iter().any(|held| held.import_run.as_deref() == Some(id))) { return Err(ImportStagingRefusal::Envelope); }
+            if let Some(run) = import_run { self.reservations.retain(|reservation| reservation.run != run); }
             return Ok(whole(payload.to_string()));
         }
         self.sequence = self.sequence.saturating_add(1);
         let sequence = self.sequence;
-        let held = self.runs.iter().position(|run| run.name == name && run.fan_out == fan_out && run.chunk_count == chunk_count && run.carried == carried);
+        let held = self.runs.iter().position(|run| match import_run { Some(id) => run.import_run.as_deref() == Some(id), None => run.import_run.is_none() && run.name == name && run.fan_out == fan_out && run.chunk_count == chunk_count && run.carried == carried });
+        if let Some(index) = held.filter(|_| import_run.is_some()) {
+            let run = &self.runs[index];
+            if run.name != name || run.fan_out != fan_out || run.chunk_count != chunk_count || run.carried != carried { return Err(ImportStagingRefusal::Envelope); }
+        }
         let index = match held {
             Some(index) if self.runs[index].next_chunk == chunk => index,
+            Some(index) if import_run.is_some() && chunk < self.runs[index].next_chunk => {
+                let run = &mut self.runs[index];
+                if run.pages.get(chunk).map(String::as_str) != Some(payload) { return Err(ImportStagingRefusal::Envelope); }
+                run.touched = sequence;
+                return Ok(ImportArguments::Staged { next_chunk: run.next_chunk, chunk_count: run.chunk_count });
+            }
             Some(index) if chunk != 0 && chunk < self.runs[index].next_chunk => {
                 let run = &mut self.runs[index];
                 run.touched = sequence;
@@ -790,26 +873,30 @@ impl ImportStaging {
             }
             Some(index) if chunk != 0 => {
                 self.runs.swap_remove(index);
+                if let Some(run) = import_run { self.reservations.retain(|reservation| reservation.run != run); }
                 return Err(ImportStagingRefusal::Gap);
             }
             Some(index) => {
-                self.runs[index] = ImportRun { name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence };
+                self.runs[index] = ImportRun { import_run: import_run.map(str::to_string), name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence };
                 index
             }
             None if chunk != 0 => return Err(ImportStagingRefusal::Gap),
             None => {
+                if import_run.is_none() && !self.reservations.is_empty() && self.reservations.len() + self.runs.iter().filter(|held| held.import_run.is_none()).count() >= IMPORT_STAGING_RUNS { return Err(ImportStagingRefusal::Capacity); }
                 if self.runs.len() >= IMPORT_STAGING_RUNS {
-                    if let Some(stalest) = self.runs.iter().enumerate().min_by_key(|(_, run)| run.touched).map(|(index, _)| index) {
+                    if import_run.is_some() { return Err(ImportStagingRefusal::Capacity); }
+                    if let Some(stalest) = self.runs.iter().enumerate().filter(|(_, run)| run.import_run.is_none()).min_by_key(|(_, run)| run.touched).map(|(index, _)| index) {
                         self.runs.swap_remove(stalest);
-                    }
+                    } else { return Err(ImportStagingRefusal::Capacity); }
                 }
-                self.runs.push(ImportRun { name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence });
+                self.runs.push(ImportRun { import_run: import_run.map(str::to_string), name: name.to_string(), fan_out, carried: carried.clone(), chunk_count, next_chunk: 0, pages: Vec::new(), bytes: 0, touched: sequence });
                 self.runs.len() - 1
             }
         };
         let offered = self.runs[index].bytes.saturating_add(payload.len());
         if offered > maximum_bytes {
             self.runs.swap_remove(index);
+            if let Some(run) = import_run { self.reservations.retain(|reservation| reservation.run != run); }
             return Err(oversize(offered));
         }
         let run = &mut self.runs[index];
@@ -821,12 +908,14 @@ impl ImportStaging {
             return Ok(ImportArguments::Staged { next_chunk: run.next_chunk, chunk_count: run.chunk_count });
         }
         let closed = self.runs.swap_remove(index);
+        if let Some(run) = import_run { self.reservations.retain(|reservation| reservation.run != run); }
         Ok(whole(closed.pages.concat()))
     }
 
     /// 🛑️ Drops every open run — what closing the instance or a person's cancel does to picks still arriving.
     pub fn cancel_all(&mut self) {
         self.runs.clear();
+        self.reservations.clear();
     }
 
     /// 🔓️ Open runs as `(name, next_chunk, chunk_count, bytes)` — the progress census the laws read.

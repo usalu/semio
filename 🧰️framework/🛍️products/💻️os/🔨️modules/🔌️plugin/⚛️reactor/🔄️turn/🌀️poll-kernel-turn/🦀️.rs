@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// 🤲️ Lends a turn's Work to the forwarded identity the guest was handed, which holds no Work loan of its own. Whatever
+/// the turn authors through it (command exchanges, intents, responses, task resumes, restored loads, cold pairs) would
+/// otherwise be refused, in the browser only. A local identity passes through unchanged.
+struct TurnIdentityWork<'w>(&'w mut semio_framework_job::NativeEncoderWork);
+
+impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender for TurnIdentityWork<'_> {
+    fn lend(&mut self, control: &mut semio_framework_value::NativeEncodeControl<'_>, operation: &mut dyn FnMut(&mut semio_framework_value::NativeEncodeControl<'_>) -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
+        self.0.lend(control, |control| operation(control))
+    }
+}
+
 /// 🌀️ Runs one reactor turn that polls the kernel: admits the retained input, drives the retirement ladders, serves the one selected event, ingresses commands and cold pairs, renders dirty surfaces, reconciles, runs the executors, settles the more-work verdict and publishes the turn result. Each phase is a function of its own child module.
 ///
 /// 👥️ M2: once per poll — expire ages-out peer marks, then flush drains every key touched since
@@ -9,6 +20,32 @@ use super::*;
 /// between polls still costs exactly one update per `(surface, node_key)`).
 #[expect(clippy::result_large_err, reason = "Patch reservation and publication callbacks return the original fixed surface or patch owner on refusal; these transfers must not allocate an error wrapper.")]
 pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T, Prepared>(
+    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    state: std::pin::Pin<&ReactorTurnState>,
+    events: &mut Option<Event>,
+    command_page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>,
+    cold_pair_page: Option<&semio_framework::kernel::ColdDocumentPairPage>,
+    budget: semio_framework::kernel::Budget,
+    opening_pacing: OpeningPacing,
+    prepare: impl FnOnce(&semio_framework::kernel::TurnResult) -> Result<Prepared, semio_framework::Fault>,
+    publish: impl FnOnce(semio_framework::kernel::TurnResult, Prepared) -> T,
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    cx:&mut semio_framework_job::StepContext<'_>,
+) -> Result<T, semio_framework_job::OriginalTurnFailure> {
+    if !identity.needs_forwarded_work_lender() {
+        return poll_kernel_turn_under_identity(runtime, state, events, command_page, cold_pair_page, budget, opening_pacing, prepare, publish, identity, cx).await;
+    }
+    let mut work = cx.native_encoder_work();
+    let turn = identity
+        .with_forwarded_work_lender(Box::new(TurnIdentityWork(&mut work)), async |identity| poll_kernel_turn_under_identity(runtime, state, events, command_page, cold_pair_page, budget, opening_pacing, prepare, publish, identity, cx).await)
+        .await;
+    cx.consume_fuel(work.performed());
+    turn?
+}
+
+/// 🌀️ The turn itself, under an identity that can author.
+#[expect(clippy::result_large_err, reason = "Patch reservation and publication callbacks return the original fixed surface or patch owner on refusal; these transfers must not allocate an error wrapper.")]
+async fn poll_kernel_turn_under_identity<PA: semio_plugin_reactor_app::PluginApp, T, Prepared>(
     runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
     state: std::pin::Pin<&ReactorTurnState>,
     events: &mut Option<Event>,

@@ -1,0 +1,6 @@
+# change-material-name mutation facet.
+input GltfChangeMaterialNamePayloadV1 {
+  material: Int!
+  value: String
+}
+type GltfChangeMaterialNameMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

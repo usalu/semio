@@ -1,7 +1,7 @@
 //! ✍️ XLSX cell draft spelling and formatted presentation.
-use super::{Locale,XlsxCellNumberFormat,format_standard_number};
+use super::{Locale,XlsxCellNumberFormat,display::format_presented_number};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{formula_editor_expression,workbook_storage_formula};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{formula_editor_expression,formula_from_german,formula_to_german,workbook_storage_formula};
 
 /// 🔢️ The decimal separator a session locale types and reads; `None` is the canonical invariant OOXML spelling used by agents and stored values.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -53,7 +53,11 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], 
         XlsxCellValue::InlineString(text) => spell_xlsx_text(text, locale),
         XlsxCellValue::Boolean(flag) => flag.to_string(),
         XlsxCellValue::Error(error) => error.clone(),
-        XlsxCellValue::Formula { expr, .. } => format!("={}", formula_editor_expression(expr)),
+        XlsxCellValue::Formula { expr, .. } => {
+            let editor = formula_editor_expression(expr);
+            let text = if locale == Some(Locale::De) { formula_to_german(&editor).unwrap_or_else(|| editor.to_string()) } else { editor.into_owned() };
+            format!("={text}")
+        }
         XlsxCellValue::Empty => String::new(),
     }
 }
@@ -66,7 +70,7 @@ pub fn render_xlsx_cell_presentation(value: &XlsxCellValue, shared_strings: &[St
     };
     Some(match value {
         XlsxCellValue::Number(number) => format.zip(locale)
-            .and_then(|(format, locale)| format_standard_number(*number, format, locale))
+            .and_then(|(format, locale)| format_presented_number(*number, format, locale))
             .unwrap_or_else(|| format_xlsx_number(*number, locale)),
         XlsxCellValue::SharedString(index) => shared_strings.get(*index).cloned().unwrap_or_else(|| format!("#{index}")),
         XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
@@ -90,7 +94,8 @@ pub fn parse_xlsx_cell_value(text: &str, locale: Option<Locale>) -> XlsxCellValu
         return XlsxCellValue::InlineString(literal.to_string());
     }
     if let Some(expr) = text.strip_prefix('=') {
-        return XlsxCellValue::Formula { expr: workbook_storage_formula(expr).into_owned(), cached: None };
+        let canonical = if locale == Some(Locale::De) { formula_from_german(expr).unwrap_or_else(|| expr.to_string()) } else { expr.to_string() };
+        return XlsxCellValue::Formula { expr: workbook_storage_formula(&canonical).into_owned(), cached: None };
     }
     if let Some(flag) = parse_xlsx_boolean(text, locale) {
         return XlsxCellValue::Boolean(flag);
@@ -121,6 +126,7 @@ pub fn xlsx_canonical_cell_text(text: &str, locale: &str) -> String {
     match parse_xlsx_cell_value(text, Some(locale)) {
         XlsxCellValue::Number(number) => format_xlsx_number(number, None),
         XlsxCellValue::Boolean(flag) => if flag { "TRUE" } else { "FALSE" }.to_string(),
+        XlsxCellValue::Formula { expr, .. } => format!("={expr}"),
         XlsxCellValue::InlineString(literal) if literal == text && parse_xlsx_number(text, None).is_some() => format!("'{text}"),
         _ => text.to_string(),
     }

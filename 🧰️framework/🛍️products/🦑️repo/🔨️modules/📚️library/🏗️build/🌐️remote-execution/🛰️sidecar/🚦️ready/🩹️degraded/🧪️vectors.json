@@ -213,7 +213,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": null
    }
@@ -269,7 +270,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": "dependencies"
    }
@@ -325,7 +327,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 900
+     "nextAttemptMs": 900,
+     "missing": null
     },
     "next": "native"
    }
@@ -380,7 +383,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": null
    }
@@ -435,7 +439,8 @@
      "skippedStages": [
       "workspace"
      ],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": null
    }
@@ -487,7 +492,8 @@
      "skippedStages": [
       "workspace"
      ],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": null
    }
@@ -538,7 +544,8 @@
       "run"
      ],
      "skippedStages": [],
-     "nextAttemptMs": 2000
+     "nextAttemptMs": 2000,
+     "missing": null
     },
     "next": null
    }
@@ -717,7 +724,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 1801000
+     "nextAttemptMs": 1801000,
+     "missing": null
     },
     "next": null
    }
@@ -773,7 +781,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": 1801000
+     "nextAttemptMs": 1801000,
+     "missing": null
     },
     "next": "native"
    }
@@ -854,11 +863,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": null,
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
     }
    },
    "expected": {
@@ -873,7 +887,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
     "next": null
    }
@@ -913,11 +928,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": null,
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
     }
    },
    "expected": {
@@ -932,7 +952,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
     "next": null
    }
@@ -972,11 +993,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": null,
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
     }
    },
    "expected": {
@@ -991,7 +1017,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
     "next": null
    }
@@ -1031,11 +1058,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": null,
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
     }
    },
    "expected": {
@@ -1050,7 +1082,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
     "next": null
    }
@@ -1090,11 +1123,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": null,
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
     }
    },
    "expected": {
@@ -1109,7 +1147,8 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
     "next": null
    }
@@ -1149,11 +1188,16 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
     "probes": {
-     "tools": null,
-     "cargo": "cargo metadata failed: registry not mounted",
-     "run": null
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": "cargo metadata failed: registry not mounted"
     }
    },
    "expected": {
@@ -1170,13 +1214,14 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": "workspace"
     },
     "next": null
    }
   },
   {
-   "name": "held native without a probe yet keeps withholding",
+   "name": "held native before the first probe round offers nothing and is not ready",
    "input": {
     "stages": [
      {
@@ -1210,16 +1255,510 @@
     "attempts": 160,
     "repoVerified": true,
     "now": 1000,
-    "held": true
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    }
    },
    "expected": {
-    "ready": true,
+    "ready": false,
     "degraded": {
      "stage": "native",
      "fault": "error: could not compile `semio-framework-repo-cache-custody` (lib)",
      "attempts": 160,
      "capabilitiesWithheld": [
+      "graph",
       "tools",
+      "doctor",
+      "leases",
+      "cache",
+      "typecheck",
+      "test",
+      "cargo",
+      "clean",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": null
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "held native that never failed and never ran: sound probes make a never ready worker serve",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": null
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "held native without installed packages serves what needs none and runs dependencies next",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null,
+     "toolchain": null,
+     "dependencies": "bun -e: error: Cannot find package 'typescript'",
+     "workspace": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "typecheck",
+      "test",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": "dependencies"
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "held native while another stage keeps failing still offers only what is proven",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "dependencies",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: lock"
+    },
+    "attempts": 4,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null,
+     "toolchain": null,
+     "dependencies": "bun -e: error: Cannot find package 'typescript'",
+     "workspace": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "typecheck",
+      "test",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": "dependencies"
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "held native with an installed repo that does not run is not ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": "no installed repo",
+     "toolchain": "no installed repo",
+     "dependencies": "no installed repo",
+     "workspace": "no installed repo"
+    }
+   },
+   "expected": {
+    "ready": false,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "tools",
+      "doctor",
+      "leases",
+      "cache",
+      "typecheck",
+      "test",
+      "cargo",
+      "clean",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": "repo"
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "held native without probes and unfinished stages is not ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    }
+   },
+   "expected": {
+    "ready": false,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "tools",
+      "doctor",
+      "leases",
+      "cache",
+      "typecheck",
+      "test",
+      "cargo",
+      "clean",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": null
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "held native without a verified repo publishes no degraded record",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": false,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
+    }
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "a held stage that is current is no hold",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": true
+     },
+     {
+      "name": "workspace",
+      "current": true
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null,
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": null,
+    "next": null
+   }
+  },
+  {
+   "name": "held native while the first probe round is still running serves what already answered",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": null
+    }
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "tools",
+      "typecheck",
+      "test",
       "cargo",
       "run"
      ],
@@ -1228,9 +1767,296 @@
       "tools",
       "workspace"
      ],
-     "nextAttemptMs": null
+     "nextAttemptMs": null,
+     "missing": null
     },
-    "next": null
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "a restarted held worker keeps its offer until a probe answers",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "offered": [
+     "graph",
+     "tools",
+     "doctor",
+     "leases",
+     "cache",
+     "typecheck",
+     "test",
+     "cargo",
+     "clean",
+     "run"
+    ]
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": null
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "what it did not offer stays withheld until proven",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "offered": [
+     "graph",
+     "tools",
+     "doctor",
+     "leases",
+     "cache",
+     "typecheck",
+     "test",
+     "clean",
+     "run"
+    ]
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": null
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "a failed probe ends the offer at once while the others are still unanswered",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "dependencies": "bun -e: error: Cannot find package 'typescript'"
+    },
+    "offered": [
+     "graph",
+     "tools",
+     "doctor",
+     "leases",
+     "cache",
+     "typecheck",
+     "test",
+     "cargo",
+     "clean",
+     "run"
+    ]
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "typecheck",
+      "test",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": "dependencies"
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "an inherited offer never outlives a failed probe",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000,
+    "hold": {
+     "stage": "native",
+     "en": "the macOS grant of the machine is not settled",
+     "de": "die macOS-Berechtigung der Maschine ist nicht geklärt"
+    },
+    "probes": {
+     "repo": "no installed repo",
+     "toolchain": null,
+     "dependencies": null,
+     "workspace": null
+    },
+    "offered": [
+     "graph",
+     "tools",
+     "doctor",
+     "leases",
+     "cache",
+     "typecheck",
+     "test",
+     "cargo",
+     "clean",
+     "run"
+    ]
+   },
+   "expected": {
+    "ready": false,
+    "degraded": {
+     "stage": "native",
+     "fault": null,
+     "attempts": 0,
+     "capabilitiesWithheld": [
+      "graph",
+      "tools",
+      "doctor",
+      "leases",
+      "cache",
+      "typecheck",
+      "test",
+      "cargo",
+      "clean",
+      "run"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": null,
+     "missing": "repo"
+    },
+    "next": "dependencies"
    }
   }
  ],

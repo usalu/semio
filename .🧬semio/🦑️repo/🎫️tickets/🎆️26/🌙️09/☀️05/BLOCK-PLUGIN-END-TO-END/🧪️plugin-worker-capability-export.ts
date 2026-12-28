@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+const workspace = process.cwd();
+const schema = "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🔣️.json";
+const entry = "🧰️framework/📦️packages/🟦️typescript/🔌️plugin-module/🌎️hub-source/🧬️schema/🟦️.ts";
+const contract = JSON.parse(await readFile(resolve(workspace, schema), "utf8"));
+const { PLUGIN_MODULE_WORKER_CAPABILITY_V1: actual } = await import(resolve(workspace, entry));
+assert.equal(typeof actual, "string");
+assert.equal(actual, contract.$defs.PluginModuleWorkerCapabilityV1.const);
+console.log("Public worker capability matches the canonical JSON Schema constant");

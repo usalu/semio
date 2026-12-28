@@ -1115,7 +1115,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn poll_document_archive_load(&mut self, operation: u64, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
         if self.ingest.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::awaits_merge) {
-            self.command_ctx().merge_document_archive(operation, identity, cx).await?;
+            self.command_ctx().merge_document_archive(operation, cx).await?;
         }
         let status = |app: &Self| app.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
         let seen = status(self)?;
@@ -1129,7 +1129,15 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
             && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.is_merge())
         {
-            self.render_ctx().initialize_document_interaction(identity, true).await?;
+            let initialized = match self.render_ctx().initialize_document_interaction(identity, false).await {
+                Ok(false) if cx.should_yield() || cx.fuel_remaining() == 0 => return Ok(protocol::DocumentArchiveLoadStatus { state: protocol::DocumentArchiveLoadState::Running, ..seen }),
+                Ok(false) => semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.render_ctx().initialize_document_interaction(identity, true).await).await.map_err(|error| error.into_fault()).and_then(|opened| opened),
+                opened => opened,
+            };
+            if let Err(fault) = initialized {
+                self.ingest.acknowledge_document_archive_load(operation)?;
+                return Err(fault);
+            }
         }
         Ok(seen)
     }
@@ -1235,6 +1243,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())
     }
 
+    async fn document_pair(&self) -> Result<(Vec<u8>, Vec<u8>), Fault> {
+        store::os_store::text_format::print_document_pair_sealed(self.stores.store.envelope(), None).await.map_err(|error| error.into_fault())
+    }
+
     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault> {
         self.stores.store.attach_backbone(backbone).await.map_err(|error| error.into_fault())?;
         self.history.invalidate_cache();
@@ -1247,7 +1259,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         Ok(())
     }
 
-    async fn tick_backbone(&mut self, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
+    async fn tick_backbone(&mut self, _identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
         if let Err(error) = self.stores.store.flush_outbound().await {
             semio_plugin_reactor_app::debug_runtime_line(format_args!("[plugin-runtime] queued announcements wait for the backbone: {error}"));
         }
@@ -1256,7 +1268,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if self.stores.store.generation() != generation {
             self.dispatch_ctx().queue_base_moved();
         }
-        self.child_composition.follow_derivable_children(&mut self.stores, identity).await?;
+        semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.child_composition.follow_derivable_children(&mut self.stores, identity).await).await.map_err(|error| error.into_fault())??;
         let folded_member_lanes = self.child_composition.fold_member_inbound(&mut self.stores, &mut self.history).await?;
         if !reports.is_empty() || folded_member_lanes != 0 {
             self.history.invalidate_cache();

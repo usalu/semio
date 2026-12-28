@@ -8,6 +8,7 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 
 #[path = "🔗️merges/🦀️.rs"]
 mod merges;
+pub use merges::{WorksheetMergeAnchorCursor, covered_merge_anchor, worksheet_merge_ranges};
 #[path = "🕳️vacancy/🦀️.rs"]
 mod vacancy;
 pub use vacancy::{validate_array_creation_bounds, validate_array_vacancy, ArrayCreationVacancyCursor};

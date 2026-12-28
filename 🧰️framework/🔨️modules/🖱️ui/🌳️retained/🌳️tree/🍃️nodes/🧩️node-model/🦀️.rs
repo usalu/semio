@@ -229,6 +229,8 @@ pub struct WidgetState {
     /// 🧽️ The value the open press last ticked: a blur releases the press on it when the field's draft is refused, as
     /// React's lane releases on the value last offered. `None` while no press is open.
     pub scrub_offered: Option<semio_framework_value::DslValue>,
+    /// 📍️ What a point plot slot keeps between frames.
+    pub plot: semio_ui_point_plot::PlotState,
     pub slider_readout_click_at: Option<f64>,
     /// 🚧️ The refusal a numeric control's kept draft earned (unreadable, or crossing a hard bound): the producer-localized
     /// text naming the bound, empty for an unlabelled one. While set the draft stays in `edit`, nothing is dispatched, and

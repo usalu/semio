@@ -16,8 +16,8 @@ fn control(key: &str, label: LabelText, input: BuiltNode) -> UiAssemblyResult<Bu
 }
 
 /// 🫧️ Whether the session holds a filter draft for this pixel layer: the panel then shows only the filter, like a dialog.
-pub(super) fn drafting(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode) -> bool {
-    matches!(layer, RasterLayerNode::Pixel { .. }) && config.paint_target == "pixels" && filterable(document, layer) && filter_draft_active(&config.filter_kind, config.filter_params())
+pub(super) fn drafting(config: &RasterConfig, layer: &RasterLayerNode) -> bool {
+    matches!(layer, RasterLayerNode::Pixel { .. }) && config.paint_target == "pixels" && filter_draft_active(&config.filter_kind, config.filter_params())
 }
 
 fn filterable(document: &RasterDocument, layer: &RasterLayerNode) -> bool {
@@ -36,7 +36,7 @@ pub(super) fn filter(document: &RasterDocument, config: &RasterConfig, layer: &R
     let mut rows = Vec::new();
     let (command, args) = raster_action("setFilterKind", Some(ui_value_map([])?))?;
     let mut picker = ui::select(text(kind)?).try_id(format!("{ROOT}.filter-kind.input")).map_err(|_| capacity())?.try_label(labels.filter.as_str()).map_err(|_| capacity())?;
-    for (option, label) in [("invert", labels.invert_pixels), ("grayscale", labels.grayscale), ("clear", labels.clear_pixels), ("flipHorizontal", labels.flip_horizontal), ("flipVertical", labels.flip_vertical), ("brightness", labels.brightness), ("contrast", labels.contrast), ("saturation", labels.saturation), ("gamma", labels.gamma), ("levels", labels.levels), ("curves", labels.curves), ("hueSaturation", labels.hue_saturation), ("colorBalance", labels.color_balance), ("threshold", labels.threshold), ("posterize", labels.posterize), ("noise", labels.noise), ("blur", labels.blur), ("sharpen", labels.sharpen)] {
+    for (option, label) in [("invert", labels.invert_pixels), ("grayscale", labels.grayscale), ("clear", labels.clear_pixels), ("flipHorizontal", labels.flip_horizontal), ("flipVertical", labels.flip_vertical), ("brightness", labels.brightness), ("contrast", labels.contrast), ("saturation", labels.saturation), ("gamma", labels.gamma), ("levels", labels.levels), ("curves", labels.curves), ("hueSaturation", labels.hue_saturation), ("colorBalance", labels.color_balance), ("threshold", labels.threshold), ("posterize", labels.posterize), ("noise", labels.noise), ("exposure", labels.exposure), ("vibrance", labels.vibrance), ("lut", labels.colour_lookup), ("blur", labels.blur), ("sharpen", labels.sharpen), ("gaussianBlur", labels.gaussian_blur), ("unsharpMask", labels.unsharp_mask), ("decontaminate", labels.decontaminate)] {
         picker = picker.try_item(text(option)?, ui_label(label.as_str())?).map_err(|_| capacity())?;
     }
     rows.push(control("filter-kind", labels.filter, picker.try_on_with(Trigger::Change, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
@@ -52,15 +52,22 @@ pub(super) fn filter(document: &RasterDocument, config: &RasterConfig, layer: &R
         let (value, min, max, step) = if percent {
             ((amount * 10_000.0).round() / 100.0, min * 100.0, max * 100.0, 1.0)
         } else {
-            (amount, min, max, if kind == "blur" { 1.0 } else { 0.01 })
+            (amount, min, max, if matches!(kind, "blur" | "decontaminate") { 1.0 } else if kind == "gaussianBlur" { 0.1 } else { 0.01 })
         };
         let label = labels.filter_amount.as_str();
         let input_label = if percent { format!("{label} (%)") } else { label.to_owned() };
         rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&value.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(input_label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
+    } else if kind == "unsharpMask" {
+        for ((name, min, max, default), label) in crate::config::RASTER_UNSHARP_PARAMETERS.into_iter().zip([labels.filter_amount, labels.filter_radius, labels.filter_threshold]) {
+            let (command, args) = bind(name, None)?;
+            let value = config.filter_params().get(name).and_then(semio_framework_value::DslValue::as_f64).unwrap_or(default);
+            let key = format!("filter-{name}");
+            rows.push(control(&key, label, ui::input(InputKind::Number).value(text(&value.to_string())?).min(min).max(max).step(if name == "radius" { 0.1 } else { 1.0 }).commit(text("blur")?).try_id(format!("{ROOT}.{key}.input")).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
+        }
     } else {
         let stated = |name: &str| config.filter_params().get(name).cloned();
         let prefix = format!("{ROOT}.filter");
-        rows.extend(parameters::Editor { kind, prefix: &prefix, stated: &stated, mixed: &|_| false, bind: &bind, enabled, live: false, labels }.rows()?);
+        rows.extend(parameters::Editor { kind, prefix: &prefix, stated: &stated, mixed: &|_| false, bind: &bind, layers: &[], enabled, live: false, labels }.rows()?);
     }
     let image = parameters::layer_image(document, layer);
     if let Some(image) = image.as_deref() {
@@ -78,7 +85,8 @@ pub(super) fn filter(document: &RasterDocument, config: &RasterConfig, layer: &R
     Ok(rows)
 }
 
-pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+/// 🪄️ The rows that make, refine and use the pixel selection of a pixel layer or a mask.
+pub(super) fn selection(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
     let id = layer_node_id(layer);
     let pixel = matches!(layer, RasterLayerNode::Pixel { .. });
     let masked = matches!(layer, RasterLayerNode::Pixel { mask: Some(_), .. } | RasterLayerNode::Group { mask: Some(_), .. });
@@ -90,11 +98,11 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
     }
     let selection_target = if config.paint_target == "mask" { masked } else { pixel };
     if pixel || masked {
-        for (key, method, label) in [("select-all", "all", labels.select_all), ("select-none", "none", labels.select_none), ("select-invert", "invert", labels.select_invert)] {
+        for (key, method, label) in [("select-all", "all", labels.select_all), ("select-none", "none", labels.select_none), ("select-invert", "invert", labels.select_invert), ("select-opaque", "opaque", labels.select_opaque)] {
             rows.push(action(key, "selectPixels", label, id, editable && selection_target, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
         }
         let refinable = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == config.paint_target && !selection.spans.is_empty());
-        for (key, method, label, ready) in [("select-grow", "grow", labels.selection_grow, refinable), ("select-shrink", "shrink", labels.selection_shrink, refinable), ("select-feather", "feather", labels.selection_feather, refinable), ("select-border", "border", labels.selection_border, refinable), ("select-color-range", "colorRange", labels.selection_color_range, true)] {
+        for (key, method, label, ready) in [("select-grow", "grow", labels.selection_grow, refinable), ("select-shrink", "shrink", labels.selection_shrink, refinable), ("select-feather", "feather", labels.selection_feather, refinable), ("select-border", "border", labels.selection_border, refinable), ("select-smooth", "smooth", labels.selection_smooth, refinable), ("select-contrast", "contrast", labels.selection_contrast, refinable), ("select-color-range", "colorRange", labels.selection_color_range, true)] {
             rows.push(action(key, "selectPixels", label, id, editable && selection_target && ready, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
         }
         for (key, command, label, value, min, max) in [("selection-radius", "setSelectionRadius", labels.selection_radius, config.selection_radius, 1.0, f64::from(crate::selection::refinement::RASTER_SELECTION_RADIUS_MAXIMUM)), ("selection-tolerance", "setFillTolerance", labels.fill_tolerance, config.fill_tolerance, 0.0, 255.0)] {
@@ -108,7 +116,17 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
         let selected = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == "pixels");
         rows.push(action("mask-from-selection", "maskFromSelection", labels.mask_from_selection, id, editable && selected, vec![("expectedImageKey", expected)])?);
     }
-    if !pixel { return Ok(rows); }
+    Ok(rows)
+}
+
+/// 🖼️ The rows that change the pixels of a pixel layer themselves: one-step filters, turns, crop and resize.
+pub(super) fn pixels(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    if !matches!(layer, RasterLayerNode::Pixel { .. }) {
+        return Ok(Vec::new());
+    }
+    let id = layer_node_id(layer);
+    let enabled = filterable(document, layer) && config.paint_target == "pixels";
+    let mut rows = Vec::new();
     for (key, filter, label) in [("invert", "invert", labels.invert_pixels), ("grayscale", "grayscale", labels.grayscale), ("clear", "clear", labels.clear_pixels), ("flip-horizontal", "flipHorizontal", labels.flip_horizontal), ("flip-vertical", "flipVertical", labels.flip_vertical)] {
         rows.push(action(key, "applyFilter", label, id, enabled, vec![("filter", ui_value_text(filter)?), ("params", ui_value_map([])?)])?);
     }

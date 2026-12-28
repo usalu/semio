@@ -1,0 +1,7 @@
+# Archive byte-file linkage
+
+The initial React linkage run 20261227T005150099Z-45359-z66v1p encountered a displaced monolithic byte-files module. Signed peer g1-m14 read 20261227T005248174Z-49541-3bxr4u showed the current owner exporting archiveByteFileRootsV1 and restoreArchiveByteFilesV1; its SHA-256 a14c057947d1f3deac2d17e5b508de859c12478f96162cc7ae47ee4d4d66f7e8 subsequently appeared in the local shared worktree without edits on this lane. Current portable-export, scope, and both byte-files tests also matched the signed peer. The root function validates and deduplicates references; restore holds temporary blob custody through publication and releases it on error or explicit completion.
+
+Current React linkage then exposed a remaining caller using the former monolithic owner. ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts now imports inspection and portable staging from their dedicated owners and uses the canonical three-argument staging signature. The source seam failed before (20261227T005552807Z-63269-uvlcw6) and passed afterward (20261227T005613402Z-64797-saty1d).
+
+The two existing portable and custody tests passed together: 4 tests, 29 assertions, run 20261227T005526578Z-61240-1zh50m. They cover independent content hashing, unauthorized content, retained cross-store custody, and cleanup after truncation. Full renderer linkage is being rerun by the parent; no native build was run here.

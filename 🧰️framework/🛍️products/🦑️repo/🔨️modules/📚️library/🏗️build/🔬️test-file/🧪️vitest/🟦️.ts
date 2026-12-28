@@ -80,7 +80,7 @@ export async function readTestFileVitestOwnersV1(root:string,files:readonly stri
   if(!sources.some(extension=>file.endsWith(extension)))continue;
   let source:string|undefined;
   const unloadable:unknown[]=[];
-  const searchForeign=!testFileBunSourceV1(source??=readFileSync(resolve(root,file),"utf8"),rules),near=new Set(testFileVitestDeclarationsV1(root,file,rules,declarations,false).map(declaration=>declaration.project));
+  const searchForeign=!existsSync(resolve(root,file))||!testFileBunSourceV1(source??=readFileSync(resolve(root,file),"utf8"),rules),near=new Set(testFileVitestDeclarationsV1(root,file,rules,declarations,false).map(declaration=>declaration.project));
   search:for(const declaration of testFileVitestDeclarationsV1(root,file,rules,declarations,searchForeign))for(const config of declaration.configs){
    const foreign=!near.has(declaration.project);
    if(!existsSync(resolve(root,declaration.project,config)))throw refuseTestFileV1("invalid","vitest.config-missing",{project:declaration.project,config});

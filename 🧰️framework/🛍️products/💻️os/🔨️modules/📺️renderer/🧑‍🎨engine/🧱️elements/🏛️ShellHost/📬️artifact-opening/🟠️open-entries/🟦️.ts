@@ -1,6 +1,4 @@
 /** 🟠️ The open entries phase of useArtifactOpening. */
-import { freshHistoryOfferV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
-import { noticeWordsV1 } from "../../../🛠️ShellHelpers/🔤️notice-words/🟦️.ts";
 import type { TransientNotice } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type AppRef, type AppRole, AppRouter, type AppRouterManifest, SemioFaultError, SURFACE_FAULT_CODES, type Conflict, type Fault, type MergeReport, type Severity } from "@semio-tech/framework";
@@ -65,18 +63,18 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
     (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => {
       transientNoticeIdRef.current += 1;
       const id = transientNoticeIdRef.current;
-      const offer = action ?? (code === "history.full" || code === "history.nearly-full" ? freshHistoryOfferV1(core.uiLocaleRef.current) : undefined);
-      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message: noticeWordsV1(message, core.uiLocaleRef.current, core.uiTerminologyRef.current), kind, code, action: offer, details } });
+      const offer = action ?? (code === "history.full" || code === "history.nearly-full" ? core.documents.freshHistoryOfferV1(core.uiLocaleRef.current) : undefined);
+      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action: offer, details } });
     },
     [dispatch],
   );
   core.showTransientNotice = showTransientNotice;
   /** ⏳️ Shows the notice of work in progress, which stays until the answered release withdraws it; a notice shown since is left alone. */
   const holdTransientNotice = useCallback(
-    (message: string, code: string) => {
+    (message: string, code: string, action?: TransientNotice["action"]) => {
       transientNoticeIdRef.current += 1;
       const id = transientNoticeIdRef.current;
-      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind: "info", code, held: true } });
+      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind: "info", code, action, held: true } });
       return () => dispatch({ type: "WITHDRAW_TRANSIENT_NOTICE", id });
     },
     [dispatch],

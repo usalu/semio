@@ -396,7 +396,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
             fixture_renew_turn(cx, fresh_fuel, fresh_grant)?;
         }
         let maintenance_end=(cx.retained_progress().copied_bytes,std::time::Instant::now());
-        fixture_renew_turn(cx,fresh_fuel,fresh_grant.restricted_by(mounted_policy.preparation))?;
+        fixture_renew_turn(cx,fresh_fuel,fresh_grant.restricted_by(if crate::artifact_app_laws::host_worker_turns_armed(){mounted_policy.worker_turn()}else{mounted_policy.preparation}))?;
         let publication_start=(cx.retained_progress().copied_bytes,std::time::Instant::now(),cx.retained_progress().copied_items);
         let census_start=semio_plugin_operation::typed_operation_unit_census();
         app.advance_typed_operation_publication(identity,cx).await?;
@@ -515,7 +515,7 @@ pub fn retain_original_ownership_receipts<P: PluginApp>(app: &mut P, policy: sem
         recipient.push(TypedOperationFixtureOwnershipReceipt::Constructor { kind, phase, grant, progress });
     }
     if let Some((operation, grant, progress, _)) = app.take_typed_operation_preparation_receipt() {
-        if grant.restricted_by(policy.preparation) != grant { return Err(semio_framework::Fault::from(format!("registered fixture preparation receipt grant exceeds its original caller authority: grant {grant:?}, authority {:?}", policy.preparation))); }
+        if grant.restricted_by(policy.worker_turn()) != grant { return Err(semio_framework::Fault::from(format!("registered fixture preparation receipt grant exceeds its original caller authority: grant {grant:?}, authority {:?}", policy.preparation))); }
         if !progress.fits(grant) || grant.maximum_depth == 0 && progress != RetainedCloneProgress::default() { return Err(semio_framework::Fault::from("registered fixture preparation receipt progress exceeds its original caller grant")); }
         recipient.push(TypedOperationFixtureOwnershipReceipt::Preparation { operation, grant, progress });
     }

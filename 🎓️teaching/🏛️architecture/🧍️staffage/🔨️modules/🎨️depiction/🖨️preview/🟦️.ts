@@ -25,7 +25,7 @@ import { solveStructure } from "../../🏗️structure/🟦️.ts";
 import { solveThermalAt } from "../../🌡️thermal/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition } from "../../🗂️catalog/📥️files/🟦️.ts";
 import { StyleError } from "../🎭️style/🚫️error/🟦️.ts";
-import { resolveThermalEnvironment } from "../../🗂️catalog/🟦️.ts";
+import { resolveThermalEnvironment } from "../../🌡️thermal/🎯️reference/🟦️.ts";
 import { svgMarkup, writeSvg } from "../../📤️export/🖼️svg/🟦️.ts";
 import { defaultDepictionOptions, depict, developFlow, loadAxonometric } from "../🟦️.ts";
 import { textWidthMm } from "../../📐️units/🟦️.ts";

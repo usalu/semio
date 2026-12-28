@@ -15,9 +15,16 @@ export function registerGestureProbeV1(windowId: string, probe: GestureProbeV1):
   };
 }
 
-/** 🎯️ The first of `windowIds` whose canvas holds a gesture, else `null`. */
+/** 🎯️ Only the addressed window can report a running gesture. */
+export function windowGestureRunningV1(windowId: string | null | undefined): boolean {
+  if (!windowId) return false;
+  for (const probe of probes.get(windowId) ?? []) if (probe().running) return true;
+  return false;
+}
+
+/** 🧭️ Selects the first addressed window whose canvas holds a running gesture. */
 export function gestureWindowV1(windowIds: readonly (string | null | undefined)[]): string | null {
-  return windowIds.find((id): id is string => typeof id === "string" && [...(probes.get(id) ?? [])].some((probe) => probe().running)) ?? null;
+  return windowIds.find(windowGestureRunningV1) ?? null;
 }
 
 /** 🔁️ Whether Tab has a target on the canvas of `windowId`. */
@@ -30,9 +37,20 @@ export function drawingSurfaceWindowV1(target: EventTarget | null): string | nul
   return target && "closest" in target ? ((target as Element).closest("[data-drawing-surface]")?.getAttribute("data-window-instance-id") ?? null) : null;
 }
 
+/** 🎯️ The mounted window addressed by a typed entry, drawing surface or keyboard focus. */
+export function gestureInputWindowV1(mounted: readonly string[], focused: string | null | undefined, entry: string | null, surface: string | null): string | null {
+  const windowId = entry ?? surface ?? focused ?? null;
+  return windowId !== null && mounted.includes(windowId) ? windowId : null;
+}
+
+/** 🪛️ Whether Escape has a tool to leave: any armed utility but `select`, which is the resting one, so Escape under it reaches the app's own binding. */
+export function escapeLeavesUtilityV1(utility: string | null | undefined): boolean {
+  return !!utility && utility !== "select";
+}
+
 /** 🛡️ Whether a canvas uses Escape itself, ahead of every open pane and panel: a gesture runs, or the focused drawing surface has a tool to leave. */
 export function canvasKeepsEscapeV1(state: Readonly<{ running: boolean; surface: boolean; utility: string }>): boolean {
-  return state.running || (state.surface && state.utility !== "" && state.utility !== "select");
+  return state.running || (state.surface && escapeLeavesUtilityV1(state.utility));
 }
 
 export type GestureKeyStateV1 = {

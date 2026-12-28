@@ -209,7 +209,7 @@ mod child_member_registry_tests {
         for retained in 0..3 {
             let mut children = ChildMemberRegistry::<store::NoMembers>::new();
             let mut retiring = ArtifactFixedRegistry::<ChildMemberRetirement<store::NoMembers>>::new();
-            let ((mut registry, original), birth) = observe_heap_allocations_on_this_thread(|| (ArtifactFixedRegistry::<ChildContentRetirement>::new(), ChildContentView { root: Some(std::sync::Arc::new(ChildContentRoot { pages: std::array::from_fn(|_| None), len: 0 })) }));
+            let ((mut registry, original), birth) = observe_heap_allocations_on_this_thread(|| (ArtifactFixedRegistry::<ChildContentRetirement>::new(), ChildContentView { root: Some(std::sync::Arc::new(ChildContentRoot::default())) }));
             assert_eq!(birth.released_bytes, 0);
             let original_pointer = std::sync::Arc::as_ptr(original.root.as_ref().unwrap());
             let original_root_bytes = child_content_arc_bytes::<ChildContentRoot>();
@@ -301,7 +301,7 @@ mod child_member_registry_tests {
         use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
         let law:serde_json::Value=serde_json::from_str(include_str!("../../⏪️time-travel/♻️retirement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let declared=&law["reviewViewGrant"];
         let grant=RetainedCloneGrant{maximum_items:declared["items"].as_u64().unwrap()as usize,maximum_copy_bytes:declared["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:declared["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:declared["release"].as_u64().unwrap()as usize,maximum_depth:declared["depth"].as_u64().unwrap()as usize};
-        let (original,heap)=observe_heap_allocations_on_this_thread(||ChildContentView{root:Some(std::sync::Arc::new(ChildContentRoot{pages:std::array::from_fn(|_|None),len:0}))});let held=heap.requested_bytes;assert_eq!(heap.released_bytes,0);let pointer=std::sync::Arc::as_ptr(original.root.as_ref().unwrap());let base=semio_framework_time_travel::TimeTravelBase{content_revision:[7;32]};
+        let (original,heap)=observe_heap_allocations_on_this_thread(||ChildContentView{root:Some(std::sync::Arc::new(ChildContentRoot::default()))});let held=heap.requested_bytes;assert_eq!(heap.released_bytes,0);let pointer=std::sync::Arc::as_ptr(original.root.as_ref().unwrap());let base=semio_framework_time_travel::TimeTravelBase{content_revision:[7;32]};
         for denied in [RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_copy_bytes:0,..grant},RetainedCloneGrant{maximum_depth:0,..grant}]{let (captured,heap)=observe_heap_allocations_on_this_thread(||time_travel::TimeTravelReviewChildren::capture(&original,base,3,denied));assert!(captured.is_none());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(std::sync::Arc::as_ptr(original.root.as_ref().unwrap()),pointer);assert_eq!(std::sync::Arc::strong_count(original.root.as_ref().unwrap()),1)}
         let ((review,receipt),heap)=observe_heap_allocations_on_this_thread(||time_travel::TimeTravelReviewChildren::capture(&original,base,3,grant).unwrap());assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(review.view.same_owner(&original));assert_eq!(review.base,base);assert_eq!(review.generation,3);
         let mut children=ChildMemberRegistry::<store::NoMembers>::new();let owners=ChildContentOwners::none();let mut alias=ChildContentRetirement::new(original,false);assert!(!alias.terminal_is_empty());

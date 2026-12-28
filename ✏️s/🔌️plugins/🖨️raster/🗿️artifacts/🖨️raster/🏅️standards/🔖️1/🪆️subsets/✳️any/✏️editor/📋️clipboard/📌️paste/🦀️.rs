@@ -245,12 +245,14 @@ impl<A: RasterClipboardApp, const TURN_RELEASE: usize> PasteWork<A, TURN_RELEASE
             let style = self.input.as_ref().ok_or_else(lost)?.geometry.map(|geometry| geometry.style);
             let carried_mask = style.and_then(|style| style.mask)
                 .filter(|mask| mask.image_key.is_none_or(|key| request.snapshot.assets.get(key.as_str()).is_some()));
-            let key_bytes = carried_mask.and_then(|mask| mask.image_key).map_or(0, |key| key.as_str().len());
+            let effects = style.and_then(|style| style.effects).and_then(|effects| effects.style());
+            let key_bytes = carried_mask.and_then(|mask| mask.image_key).map_or(0, |key| key.as_str().len()) + effects.as_ref().map_or(0, |effects| effects.heap_bytes());
             let (candidate, asset, decoded) = (&mut self.candidate, &mut self.asset, &mut self.decoded);
             admit_original_construction_settled(cx, &mut self.construction, &mut self.mutations, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: rows + node + key_bytes, release_bytes: 0, depth: 1 }, 1, |_, _| {
                 let (asset_id, _, mut layer) = candidate.take().expect("paste candidate was checked");
                 let asset = asset.take().expect("paste asset was checked");
-                if let (Some(style), RasterLayerNode::Pixel { opacity, blend_mode, mask, .. }) = (style, &mut layer) {
+                if let (Some(style), RasterLayerNode::Pixel { opacity, blend_mode, mask, style: worn, .. }) = (style, &mut layer) {
+                    *worn = effects;
                     *opacity = style.opacity;
                     *blend_mode = style.blend_mode;
                     *mask = carried_mask.map(|carried| {

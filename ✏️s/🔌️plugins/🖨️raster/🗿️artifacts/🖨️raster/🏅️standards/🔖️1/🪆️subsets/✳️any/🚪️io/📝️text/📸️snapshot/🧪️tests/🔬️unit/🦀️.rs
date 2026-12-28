@@ -35,7 +35,7 @@ fn representative_raster_document() -> RasterSnapshot {
             RasterLayerNode::Pixel {
                 id: "pixel-1".into(),
                 name: "Pixel One".into(),
-                visible: true, locked: false, clipping: false,
+                visible: true, locked: false, clipping: false, alpha_locked: false,
                 opacity: 1.0,
                 blend_mode: Default::default(),
                 transform: RasterTransform::default(),
@@ -44,6 +44,7 @@ fn representative_raster_document() -> RasterSnapshot {
                 height: Some(256),
                 image_key: Some("asset-1".into()),
                 content: None,
+                style: None,
             },
             RasterLayerNode::Group {
                 id: "group-1".into(),
@@ -57,7 +58,7 @@ fn representative_raster_document() -> RasterSnapshot {
                     RasterLayerNode::Pixel {
                         id: "pixel-2".into(),
                         name: "Child Pixel".into(),
-                        visible: true, locked: false, clipping: false,
+                        visible: true, locked: false, clipping: false, alpha_locked: false,
                         opacity: 0.75,
                         blend_mode: "multiply".parse().unwrap(),
                         transform: RasterTransform::default(),
@@ -66,9 +67,11 @@ fn representative_raster_document() -> RasterSnapshot {
                         height: None,
                         image_key: None,
                         content: None,
+                        style: None,
                     },
-                    RasterLayerNode::Group { id: "group-2".into(), name: "Nested Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new() },
+                    RasterLayerNode::Group { id: "group-2".into(), name: "Nested Group".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: Vec::new(), style: None },
                 ],
+                style: None,
             },
             RasterLayerNode::Adjustment { id: "adjust-1".into(), name: "Curves & Co".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "curves".into(), params },
         ],

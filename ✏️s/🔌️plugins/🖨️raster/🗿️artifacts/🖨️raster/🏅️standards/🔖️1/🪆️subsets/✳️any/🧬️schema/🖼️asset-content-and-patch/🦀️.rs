@@ -162,6 +162,15 @@ impl semio_framework_dsl_record::DslField for RasterAdjustmentValue {
 #[value(rename_all = "camelCase")]
 pub struct RasterAdjustmentParameter {pub parameter:String,pub value:Option<RasterAdjustmentValue>}
 
+/// 💄️ Replaces the layer style; `None` removes it.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RasterLayerStyleChange {
+    #[dsl(block)]
+    pub style: Option<LayerStyle>,
+}
+
 /// 🩹️ Sparse patch applied to a single `RasterLayerNode` — the `PatchLayer` operation's payload, and
 /// (with fields swapped for their prior values) its own mechanical inverse.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -180,6 +189,9 @@ pub struct RasterLayerPatch {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub layer_content: Option<RasterLayerContentChange>,
     #[dsl(block)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub layer_style: Option<RasterLayerStyleChange>,
+    #[dsl(block)]
     #[value(skip_serializing_if = "Option::is_none")]
     pub transform: Option<RasterTransform>,
     pub name: Option<String>,
@@ -187,6 +199,8 @@ pub struct RasterLayerPatch {
     pub locked: Option<bool>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub clipping: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub alpha_locked: Option<bool>,
     pub opacity: Option<f32>,
     #[dsl(key = "blend")]
     pub blend_mode: Option<RasterBlendMode>,

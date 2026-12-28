@@ -252,6 +252,10 @@ export function keyEnvironmentV1(environment:Readonly<Record<string,string|undef
  * @see ../🧬️schema/🔣️.json */
 export const OUTPUT_DETERMINISM_V1:Readonly<{version:string;rules:readonly string[]}>=policy.key.outputDeterminism;
 
+/** 🏷️ The line this code adds to the `-vV` answer Cargo asks its wrapper for. Cargo hashes that answer into the fingerprint and the file names of every unit, so the outputs an earlier contract left in a lane are stale for a build under this one instead of being fed to its dependents (Cargo itself sees only sources, never which wrapper compiled them). The key takes the compiler's own answer, never this line.
+ * @see https://doc.rust-lang.org/cargo/reference/config.html#buildrustc-wrapper */
+export const outputContractLineV1=():string=>`semio-output-contract: ${OUTPUT_DETERMINISM_V1.version}\n`;
+
 /** 🔑️ The first-level key: toolchain, normalized command line, root source bytes, dependency artifact bytes, selected environment and, for a compilation (never for a build script run, whose outputs do not depend on a compiler front end), the output-determinism contract version. Cargo's own unit identity is no input: the compiler gets the canonical one. */
 export function unitKeyV1(input:Readonly<{toolchain:string;normalized:readonly string[];sourceSha256:string;externs:readonly Readonly<{name:string;sha256:string}>[];environment:readonly (readonly [string,string])[]}>):string{
  const compiled=!input.sourceSha256.startsWith("run:");

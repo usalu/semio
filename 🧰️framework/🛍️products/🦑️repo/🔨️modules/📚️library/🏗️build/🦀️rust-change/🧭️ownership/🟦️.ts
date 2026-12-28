@@ -121,26 +121,36 @@ function rustMountedDirectoriesV1(directory:string,targets:readonly string[],mou
  return [...found];
 }
 
-/** 🗺️ The crates below the policy roots of a checkout: every manifest with a `[package]`, linked to its workspace (the explicit `workspace` key, else the nearest ancestor manifest with `[workspace]`, else itself), its mounted source roots and its dependencies. Folders of the policy exclusions and symbolic links are not entered. */
-export function rustReadCratesV1(root:string,limits:RustLimitsV1=policy):ReadonlyMap<string,RustCrateRowV1>{
- const bound=limits.limits??policy.limits,excluded=new Set(limits.excludedSegments),{manifestOf,workspaceOf,mountedOf}=reader(root,limits),found:string[]=[];
- let entries=0;
+/** 🔎️ The manifests (tree-relative paths, packages and workspaces alike) below the policy roots, or below the folder `from`; folders of the policy exclusions and symbolic links are not entered. `tick` hears how many folders were entered. */
+export function rustFindManifestsV1(root:string,limits:RustLimitsV1=policy,from="",tick:(folders:number)=>void=()=>{}):readonly string[]{
+ const bound=limits.limits??policy.limits,excluded=new Set(limits.excludedSegments),found:string[]=[];
+ let entries=0,folders=0;
  const walk=(directory:string,depth:number):void=>{
   if(depth>bound.maximumDepth)throw Error("rust-graph-depth");
   let dir;
   try{dir=opendirSync(join(root,directory));}catch(error){if(absent(error))return;throw error;}
+  tick(++folders);
   try{
    for(let entry=dir.readSync();entry!==null;entry=dir.readSync()){
     if(++entries>bound.maximumEntries)throw Error("rust-graph-entries");
     if(excluded.has(entry.name))continue;
     if(entry.isDirectory())walk(posix.join(directory,entry.name),depth+1);
-    else if(entry.name===limits.manifestName&&manifestOf(directory)?.name!==undefined)found.push(directory);
+    else if(entry.name===limits.manifestName)found.push(posix.join(directory,entry.name));
    }
   }finally{dir.closeSync();}
  };
- for(const name of limits.roots)walk(name,0);
+ if(from==="")for(const name of limits.roots)walk(name,0);
+ else walk(from,from.split("/").length);
+ return found;
+}
+
+/** 🗺️ The crates of the given manifests (by default those `rustFindManifestsV1` finds): every manifest with a `[package]`, linked to its workspace (the explicit `workspace` key, else the nearest ancestor manifest with `[workspace]`, else itself), its mounted source roots and its dependencies. `tick` hears how many crates are linked. */
+export function rustReadCratesV1(root:string,limits:RustLimitsV1=policy,manifests:readonly string[]=rustFindManifestsV1(root,limits),tick:(done:number,total:number)=>void=()=>{}):ReadonlyMap<string,RustCrateRowV1>{
+ const bound=limits.limits??policy.limits,{manifestOf,workspaceOf,mountedOf}=reader(root,limits);
+ const found=manifests.map(path=>posix.dirname(path)).map(directory=>directory==="."?"":directory).filter(directory=>manifestOf(directory)?.name!==undefined);
  const byDirectory=new Map(found.map(directory=>[directory,manifestOf(directory)!.name!] as const)),crates=new Map<string,RustCrateRowV1>();
  for(const directory of [...found].sort()){
+  tick(crates.size,found.length);
   const manifest=manifestOf(directory)!,workspace=workspaceOf(directory),home=posix.dirname(workspace),shared=manifestOf(home==="."?"":home)?.workspaceDependencies??new Map<string,string>();
   const roots=[...new Set([...manifest.targets.map(path=>posix.dirname(flat(posix.join(directory,path)))),...rustMountedDirectoriesV1(directory,manifest.targets,mountedOf,bound)].filter(path=>path!==directory&&!path.startsWith(directory+"/")))].sort();
   const needs=new Set<string>();

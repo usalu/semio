@@ -1,0 +1,85 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts
+@@ -37,3 +37,11 @@
+ export function replayRefusalCodeV1(reason: ReplayRefusalReasonV1): string {
+   return `${vocabulary.codePrefix}${reason}`;
+ }
++
++/** ⚠️ What a person is asked before an import replaces a drawing that holds their work: it starts a fresh history. */
++export const REPLACE_IMPORT_LABEL_V1 = { en: "Importing replaces this drawing. Your changes cannot be brought back. Replace it?", de: "Der Import ersetzt diese Zeichnung. Deine Änderungen lassen sich nicht zurückholen. Ersetzen?" } as const;
++
++/** 🛑️ Whether a picked or dropped file must not reach the program: the action replaces the drawing, the drawing has edits, and the person said no. */
++export function replacingImportDeclinedV1(action: string, edits: () => number, locale: string, ask: (message: string) => boolean): boolean {
++  return (action === "importDocument" || action === "importPdf") && edits() > 0 && !ask(localizedLabelTextV1(REPLACE_IMPORT_LABEL_V1, locale));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -11,7 +11,9 @@
+ import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+ import { withoutPicturesV1 } from "../../../🛠️ShellHelpers/🖼️pictures-refused/🟦️.ts";
+ import { IMPORT_BYTES_NEAR_LIMIT_V1, guestMemoryV1 } from "../../../📚️DocumentLibrary/🧠️guest-memory/🟦️.ts";
+-import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
++import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
++import { replacingImportDeclinedV1 } from "../../📣️replay-refusal/🟦️.ts";
++import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+@@ -161,8 +163,9 @@
+ }
+ 
+ /** 📂️ Reads the files the user picks and imports them through the program's import action. */
+-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
++export async function applyRequestFileOpenEffect({ historyStore, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
++  readonly historyStore: Parameters<typeof applyLoadDocumentEffect>[0]["historyStore"];
+   readonly baseSession: ActiveSession;
+   readonly core: ShellCoreAfterSpawnedSession;
+   readonly applyDeferredResponse: EffectInvocationSink;
+@@ -249,6 +252,8 @@
+   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
+   const picked = selected ?? unbounded;
+   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
++  const edits = () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(baseSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
++  if (replacingImportDeclinedV1(importAction || "", edits, core.uiLocaleRef.current, (message) => window.confirm(message)) || !isCurrentEffectOwner(effectOwner)) return;
+   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+   if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -212,7 +212,7 @@
+         if ("requestFileOpen" in effect) {
+           const answered = openAgentWorkV1(effectOwner.inputSeq);
+           try {
+-            await applyRequestFileOpenEffect({ uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
++            await applyRequestFileOpenEffect({ historyStore, uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+           } finally {
+             answered();
+           }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📂️picked-file-opening/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📂️picked-file-opening/🟦️.ts
+@@ -2,12 +2,23 @@
+ import fixture from "../../../../🚪️io/🧪️tests/🧫️fixtures/🧭️format-resolution/🔣️.json";
+ import { pickedFileRefusalCodeV1, pickedFileRefusalTextV1, routePickedFileV1, type PickedFileRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+ import vocabulary from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🔣️.json";
+-import { REPLAY_REFUSAL_LABELS_V1, localizedLabelTextV1, replayRefusalNoticeTextV1, type ReplayRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts";
++import { REPLACE_IMPORT_LABEL_V1, replacingImportDeclinedV1, REPLAY_REFUSAL_LABELS_V1, localizedLabelTextV1, replayRefusalNoticeTextV1, type ReplayRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+ import { DOCUMENT_TRANSFER_NOTICE_LABELS_V1, documentTransferNoticeTextV1, type DocumentTransferNoticeV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { resolveFormatV1, type FormatClaimsV1 } from "../../🧱️elements/🛠️ShellHelpers/🧭️format-resolution/🟦️.ts";
+ 
+ const noHead = async (): Promise<Uint8Array> => new Uint8Array();
+ const descriptors = fixture.descriptors as readonly FormatClaimsV1[];
++
++describe("an import that replaces a drawing is asked first", () => {
++  it("asks only where edits would be lost, in the person's language, and stops the file on a no", () => {
++    const asked: string[] = [];
++    const say = (answer: boolean) => (message: string) => { asked.push(message); return answer; };
++    expect([replacingImportDeclinedV1("importDocument", () => 0, "en", say(false)), replacingImportDeclinedV1("importImage", () => 3, "en", say(false))]).toEqual([false, false]);
++    expect(asked).toEqual([]);
++    expect([replacingImportDeclinedV1("importDocument", () => 3, "en", say(false)), replacingImportDeclinedV1("importPdf", () => 1, "de", say(true))]).toEqual([true, false]);
++    expect(asked).toEqual([REPLACE_IMPORT_LABEL_V1.en, REPLACE_IMPORT_LABEL_V1.de]);
++  });
++});
+ 
+ describe("picked file routing replays T01 format-resolution fixture", () => {
+   for (const row of fixture.cases) {

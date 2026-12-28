@@ -1,0 +1,5 @@
+# World picture request recovery
+
+The live 924-byte World picture importer referenced a missing request hook. The retained 3e20 source showed the previous working capture/deduplicate/cancel lifecycle, while the current typed picture owner supplies a scheduled delivery function. The missing hook now connects those contracts, performs the real PNG download, skips the initial request, handles duplicate IDs, and suppresses a late save on cancellation. The delivery owner now awaits asynchronous saves, reports failures and allows dismissal, including cancellation during blob reading.
+
+The canonical renderer Vitest include list now owns the pre-existing picture bridge test. The bridge passed 4/4 (`20261227T160213870Z-76520-z7iqcu`); the independent existing Bun picture suite passed 8/8 and 24 assertions (`20261227T160202756Z-75957-7akwfs`). The subsequent World selected-component helper arrived independently and was byte-identical to three authenticated peer owners with the same importer (`20261227T160015100Z-71058-1ixlyn`); no additional source edit was needed.

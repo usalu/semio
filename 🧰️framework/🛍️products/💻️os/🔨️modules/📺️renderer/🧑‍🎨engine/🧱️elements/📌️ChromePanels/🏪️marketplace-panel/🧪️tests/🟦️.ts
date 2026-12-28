@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { Children, isValidElement, type ReactNode } from "react";
 import { createAppExtensionsPanelTab, createFrameworkMarketplacePanelTab, createPluginGroupsPanelTab, type MarketplaceHostApi, type PluginGroupEntry, type PluginGroupResult } from "../🟦️.tsx";
 import { shellLabelLocale, syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -59,8 +60,8 @@ test("Plugin groups route accessible load, unload, reload and cancel controls", 
       syncShellLabelLocale(locale.locale as "en" | "de");
       await Promise.resolve();
       const calls: string[] = [];
-      const read = (progress: { tag: string; completed: number; total: number } | null, result: PluginGroupResult | null) => {
-        const tab = createPluginGroupsPanelTab(groups, (tag, action) => { calls.push(tag + ":" + action); }, progress, () => { calls.push("cancel"); }, result);
+      const read = (progress: { tag: string; completed: number; total: number } | null, result: PluginGroupResult | null, visible = groups) => {
+        const tab = createPluginGroupsPanelTab(visible, (tag, action) => { calls.push(tag + ":" + action); }, progress, () => { calls.push("cancel"); }, result);
         if (tab.kind !== "leaf") throw Error("Plugin groups require a leaf");
         const tree = tab.trees[0]!.tree;
         if (!("resolveTree" in tree)) throw Error("Plugin groups require a live tree");
@@ -92,9 +93,41 @@ test("Plugin groups route accessible load, unload, reload and cancel controls", 
       expect(cancel.accessibleName).toBe(locale.cancel+" · stdio");
       cancel.press!();
       expect(calls).toEqual(["stdio:load","stdio:reload","stdio:unload","cancel"]);
-      expect(read(null,{tag:"stdio",completed:1,total:2,outcome:"cancelled",blocked:[]}).announcements).toEqual([locale.result,""]);
+      const settled = {tag:"stdio",completed:1,total:2,outcome:"cancelled",blocked:[]} as const;
+      expect(read(null,settled).announcements).toEqual([locale.result,""]);
+      const withoutTag = groups.filter(group => group.tag !== "stdio");
+      const withdrawn = read({tag:"stdio",completed:1,total:2},null,withoutTag);
+      expect(withdrawn.announcements).toContain(locale.progress);
+      expect(withdrawn.controls.get("framework.plugin-groups.video.load")?.disabled).toBe(true);
+      expect(withdrawn.controls.get("framework.plugin-groups.stdio.cancel")?.accessibleName).toBe(locale.cancel+" · stdio");
+      withdrawn.controls.get("framework.plugin-groups.stdio.cancel")?.press?.();
+      expect(calls.at(-1)).toBe("cancel");
+      const retired = read(null,settled,withoutTag);
+      expect(retired.announcements).toContain(locale.result);
+      for (const action of ["load", "reload", "unload", "cancel"]) {
+        expect(retired.controls.has("framework.plugin-groups.stdio."+action)).toBe(false);
+      }
+      expect(read(null,null,withoutTag).announcements).toEqual([""]);
     }
   } finally {
     if (previous === "en" || previous === "de") syncShellLabelLocale(previous);
+  }
+});
+
+test("Plugin group, discovery and member rows have distinct identities", () => {
+  using db = new Database(":memory:");
+  const count = db.query("SELECT COUNT(*) AS rows, COUNT(DISTINCT value) AS distinctRows FROM json_each(?1)");
+  for (const { tag, pluginIds } of groupFixtures.identifierCases) {
+    const groups = [{ tag, members: pluginIds.map(pluginId => ({ pluginId, status: "available" as const })) }];
+    const noop = () => {};
+    const tab = createPluginGroupsPanelTab(groups, noop, null, noop,
+      { tag, completed: 1, total: 1, outcome: "complete", blocked: [] },
+      { state: "complete", refresh: noop, cancel: noop });
+    if (tab.kind !== "leaf") throw Error("Plugin groups require a leaf");
+    const tree = tab.trees[0]!.tree;
+    if (!("resolveTree" in tree)) throw Error("Plugin groups require a live tree");
+    const ids = tree.resolveTree().sections.flatMap(section => [section.id, ...(section.items ?? []).map(item => item.id)]);
+    expect(ids).toHaveLength(5 + pluginIds.length);
+    expect(count.get(JSON.stringify(ids))).toEqual({ rows: ids.length, distinctRows: ids.length });
   }
 });

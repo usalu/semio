@@ -1,0 +1,155 @@
+{
+ "faces": [
+  {
+   "file": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",
+   "family": "Libertinus Serif",
+   "style": "Regular",
+   "weight": 400,
+   "italic": false,
+   "outlines": "cff",
+   "embedding": "installable",
+   "glyphs": 2793
+  },
+  {
+   "file": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf",
+   "family": "Libertinus Serif",
+   "style": "Italic",
+   "weight": 400,
+   "italic": true,
+   "outlines": "cff",
+   "embedding": "installable",
+   "glyphs": 2505
+  },
+  {
+   "file": "🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf",
+   "family": "Anta",
+   "style": "Regular",
+   "weight": 400,
+   "italic": false,
+   "outlines": "truetype",
+   "embedding": "installable",
+   "glyphs": 404
+  },
+  {
+   "file": "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🧑️people/🏋️bold/🔤️outline.ttf",
+   "family": "Noto Emoji",
+   "style": "Bold",
+   "weight": 700,
+   "italic": false,
+   "outlines": "truetype",
+   "embedding": "installable",
+   "glyphs": 202
+  }
+ ],
+ "refused": [
+  {
+   "name": "empty file",
+   "bytes": [],
+   "code": "font.truncated"
+  },
+  {
+   "name": "web container",
+   "bytes": [
+    119,
+    79,
+    70,
+    70,
+    0,
+    1,
+    0,
+    0
+   ],
+   "code": "font.format"
+  },
+  {
+   "name": "collection",
+   "bytes": [
+    116,
+    116,
+    99,
+    102,
+    0,
+    1,
+    0,
+    0
+   ],
+   "code": "font.format"
+  },
+  {
+   "name": "no tables",
+   "bytes": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "code": "font.tables"
+  },
+  {
+   "name": "too many tables",
+   "bytes": [
+    0,
+    1,
+    0,
+    0,
+    255,
+    255
+   ],
+   "code": "font.tables"
+  },
+  {
+   "name": "table record missing",
+   "bytes": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "code": "font.truncated"
+  },
+  {
+   "name": "table beyond the file",
+   "bytes": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    110,
+    97,
+    109,
+    101,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    0,
+    0,
+    0,
+    0,
+    10
+   ],
+   "code": "font.truncated"
+  }
+ ]
+}

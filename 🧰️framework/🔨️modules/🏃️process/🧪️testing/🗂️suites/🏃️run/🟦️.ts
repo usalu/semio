@@ -29,7 +29,7 @@ export type ProcessTestRemoteV1=Readonly<{width:number;environment:Readonly<Reco
 /** 🦀️ Builds the binaries a suite declares from this tree and holds them for the whole of `body`: the answer is the environment that names each built path by its variable. */
 export type ProcessTestNativeBinderV1=<T>(rows:readonly ProcessTestNativeV1[],invocation:ScriptInvocation,body:(environment:Readonly<Record<string,string>>)=>Promise<T>)=>Promise<T>;
 /** 📋️ Names one run of a suite of a route table: the module root its files are relative to, the checkout every child runs in, the owner label of its budgets and the authored artifact directory. */
-export type ProcessTestSuiteRunV1=Readonly<{invocation:ScriptInvocation;root:string;checkout:string;table:ProcessTestTableV1;suite:string;owner:string;output:string;environment:NodeJS.ProcessEnv;launchers?:ProcessTestLaunchersV1;native?:ProcessTestNativeBinderV1;workers?:ProcessTestWorkersV1;remote?:ProcessTestRemoteV1;report?:(line:string)=>void}>;
+export type ProcessTestSuiteRunV1=Readonly<{invocation:ScriptInvocation;root:string;checkout:string;table:ProcessTestTableV1;suite:string;owner:string;output:string;environment:NodeJS.ProcessEnv;launchers?:ProcessTestLaunchersV1;native?:ProcessTestNativeBinderV1;workers?:ProcessTestWorkersV1;remote?:ProcessTestRemoteV1;report?:(line:string)=>void;ended?:(file:string,end:Readonly<{status:number|null;signal:string|null}>)=>void}>;
 
 /** 🧭️ Finds the checkout a route runs its children in: the nearest ancestor of `start` holding `MODULE.bazel`, else `fallback` (the bun workspace root is not the checkout). */
 export function processTestCheckoutV1(start:string,fallback:string):string{
@@ -82,7 +82,7 @@ export async function runProcessTestSuiteV1(run:ProcessTestSuiteRunV1):Promise<v
    return ran===undefined?undefined:Object.freeze({file,capture:Object.freeze({version:1 as const,stdout:"",stderr:ran.output===""||ran.output.endsWith("\n")?ran.output:ran.output+"\n",status:ran.passed?0:1,signal:null})});
   }}}),
   policy:{version:1,maximumParallelFiles:plan.workers,...processTestProtocolV1.output},memory:createTestFileMemoryV1({budgets,checkout,defaultMegabytes,shareMegabytes:plan.memoryMegabytes,environment,...(run.workers?.rows?{rows:run.workers.rows}:{}),...(run.workers?.intervalMilliseconds?{intervalMilliseconds:run.workers.intervalMilliseconds}:{})}),
-  onFileResult:async row=>{process.stdout.write(row.capture.stdout);process.stderr.write(row.capture.stderr);if(row.terminationNote)process.stderr.write(row.terminationNote+"\n");if(row.capture.status!==0||row.capture.signal!==null)failed.push(relative(root,row.file).split(sep).join("/"));},
+  onFileResult:async row=>{run.ended?.(relative(root,row.file).split(sep).join("/"),{status:row.capture.status,signal:row.capture.signal});process.stdout.write(row.capture.stdout);process.stderr.write(row.capture.stderr);if(row.terminationNote)process.stderr.write(row.terminationNote+"\n");if(row.capture.status!==0||row.capture.signal!==null)failed.push(relative(root,row.file).split(sep).join("/"));},
  }));
  if(bunSources.length)await(built.length?run.native!(built,invocation,runBun):runBun({}));
  if(failed.length){const order=new Map(files.map((file,position)=>[file,position] as const));failed.sort((left,right)=>(order.get(left)??0)-(order.get(right)??0));throw refuseProcessV1("failed","script.suite-files-failed",{suite:suite.id,count:String(failed.length),files:failed.join(", ")});}

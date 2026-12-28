@@ -82,11 +82,11 @@ export function probeNativeDirectoryExchangeV1(directory:string,port:NativeDirec
  try{const first=join(base,"a"),second=join(base,"b");mkdirSync(first);mkdirSync(second);exchangeNativeDirectoriesV1(first,second,port);}finally{rmSync(base,{recursive:true,force:true});}
 }
 
-/** 🚨️ The refusal of a directory partition that is full: the closed message and the marks of an exhausted quota (`space`, probe `EDQUOT`), so every holder that can retire its own idle state (the lease store, a cache) recognises it as a full store and reclaims in place instead of failing. */
+/** 🚨️ The refusal of a directory partition that is full: the closed message and the marks of an exhausted quota (`space`, probe `EDQUOT`), so every holder that can retire its own idle state (the lease store, a cache) recognises it as a full store and reclaims in place instead of failing. With `details` its cause carries the exact bytes, since the message rounds them, for a reader of the printed fault. */
 export function nativeDirectoryCapacityRefusalV1(details?:Readonly<{partition:string;capacityBytes:number;measuredBytes:number;requestBytes:number}>):Error{
  if(details===undefined)return Object.assign(Error(protocol.refusals.capacity),{space:true,probe:"EDQUOT"});
  const mib=1048576,capacity=Math.floor(details.capacityBytes/mib),measured=Math.ceil(details.measuredBytes/mib),request=Math.ceil(details.requestBytes/mib);
- return Object.assign(Error(`${protocol.refusals.capacity}: ${details.partition}; ${capacity} MiB capacity, ${measured} MiB measured, ${request} MiB requested / Verzeichnis-Partition ${details.partition}: ${capacity} MiB Kapazität, ${measured} MiB gemessen, ${request} MiB angefordert`),{name:"NativeDirectoryCapacityExceeded",space:true,probe:"EDQUOT",...details});
+ return Object.assign(Error(`${protocol.refusals.capacity}: ${details.partition}; ${capacity} MiB capacity, ${measured} MiB measured, ${request} MiB requested / Verzeichnis-Partition ${details.partition}: ${capacity} MiB Kapazität, ${measured} MiB gemessen, ${request} MiB angefordert`),{name:"NativeDirectoryCapacityExceeded",space:true,probe:"EDQUOT",...details,cause:Object.freeze({root:details.partition,usedBytes:details.measuredBytes,requestBytes:details.requestBytes,maximumPhysicalBytes:details.capacityBytes})});
 }
 /** ⚖️ Bounds each payload request by its filesystem envelope and the journal and complete measured tree by their physical ceiling. */
 export function admitNativeDirectoryCapacityV1(value:unknown):Readonly<{remainingBytes:number}>{

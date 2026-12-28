@@ -9,6 +9,7 @@ export type DescriptorEmitterPrerequisitePortsV1=Readonly<{
  inspect():Promise<DescriptorEmitterStateV1>;
  publish(publishing:(body:()=>Promise<void>)=>Promise<void>):Promise<void>;
  serialize<T>(body:()=>Promise<T>):Promise<T>;
+ trySerialize?(body:()=>Promise<void>):Promise<boolean>;
  report(line:string):void;
  signal?:AbortSignal;
 }>;
@@ -38,24 +39,21 @@ export function descriptorEmitterBuildFailureV1(cause:unknown):Error{
 }
 
 /** 🥾️ Makes the published descriptor emitter current before a component build: a fresh one is left alone, a missing, stale or unusable one is rebuilt and republished through the `:build` path.
- * The inspection holds no custody when it returns, so the publisher never waits on its own reader. The build, with its registry fetch, runs outside `serialize`; only the final publication is serialized, where one of several concurrent callers publishes while the rest re-inspect and find it fresh, so the tool singleton is never held while waiting for the registry fetch lease (rank 8) of another build.
+ * The inspection holds no custody when it returns, so the publisher never waits on its own reader. The build, with its registry fetch, runs outside `serialize`; publication tries the singleton without waiting while the capture holds its recipe. If busy, the capture ends before waiting and rechecking the peer publication; a still-stale peer result starts a fresh attempt.
  * @see ../🌡️freshness/🟦️.ts */
 export async function ensureFreshDescriptorEmitterWithV1(ports:DescriptorEmitterPrerequisitePortsV1):Promise<"fresh"|"built">{
  const first=await ports.inspect();
  if(first.kind==="fresh")return "fresh";
  ports.report(descriptorEmitterRebuildReasonV1(first));
- let published=false;
- try{
-  await ports.publish(body=>ports.serialize(async()=>{
-   if((await ports.inspect()).kind==="fresh")return;
-   await body();
-   published=true;
-  }));
- }catch(error){
-  ports.signal?.throwIfAborted();
-  throw descriptorEmitterBuildFailureV1(error);
+ for(;;){
+  let published=false,deferred=false;
+  try{
+   await ports.publish(async body=>{const publish=async()=>{if((await ports.inspect()).kind==="fresh")return;await body();published=true;};if(ports.trySerialize)deferred=!(await ports.trySerialize(publish));else await ports.serialize(publish);});
+   if(!deferred)return published?"built":"fresh";
+   if((await ports.serialize(()=>ports.inspect())).kind==="fresh")return "fresh";
+   ports.signal?.throwIfAborted();
+  }catch(error){ports.signal?.throwIfAborted();throw descriptorEmitterBuildFailureV1(error);}
  }
- return published?"built":"fresh";
 }
 
 /** 📌️ Captures a validated selection before retaining only that exact publication, without holding the reader across retention. */

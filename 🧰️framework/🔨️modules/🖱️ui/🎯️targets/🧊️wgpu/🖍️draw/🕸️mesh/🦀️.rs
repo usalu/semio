@@ -233,7 +233,106 @@ pub struct GpuMeshBuffers {
 
 impl GpuMeshBuffers{pub fn original_source_lease(&self)->crate::kernel_3d_scene::Mesh3dLease{self.source}}
 
+impl GpuMeshBuffers {
+    /// 📋️ Records one bounded portion of a resident vertex buffer into a distinct preview buffer.
+    pub fn copy_vertices_step(&self, encoder: &mut gpu_device::CommandEncoder, target: &gpu_device::Buffer, offset: u64, bytes: u64) -> Result<(), gpu_device::ResourceFault> {
+        let source = self.vertex_buffer.as_ref().ok_or(gpu_device::ResourceFault::InvalidDescriptor("resident mesh vertices"))?;
+        encoder.try_copy_buffer(source, offset, target, offset, bytes)
+    }
+}
+
+/// 🧬️ One instance's private vertex and index buffers, bound to the original source generation.
+pub struct PreviewMeshGpu {
+    key: MeshGpuKey,
+    version: u64,
+    buffers: GpuMeshBuffers,
+    copied: u64,
+    indices_copied: u64,
+    sealed: bool,
+}
+
+/// 📍️ One absolute position and normal update in the private preview buffer.
+#[derive(Clone, Copy, Debug)]
+pub struct PreviewVertexPatch { pub vertex: u32, pub position: [f32; 3], pub normal: [f32; 3] }
+
+fn preview_patch_offset(size: u64, copied: u64, patch: PreviewVertexPatch) -> Option<u64> {
+    let offset = u64::from(patch.vertex) * size_of::<World3dVertex>() as u64;
+    (copied == size && offset.checked_add(24).is_some_and(|end| end <= size) && patch.position.into_iter().chain(patch.normal).all(f32::is_finite)).then_some(offset)
+}
+
+#[cfg(test)]
+mod preview_patch_tests {
+    use super::*;
+    #[test]
+    fn patch_requires_complete_copy_finite_values_and_a_resident_vertex() {
+        let size = size_of::<World3dVertex>() as u64;
+        let patch = PreviewVertexPatch { vertex: 0, position: [1.0; 3], normal: [0.0, 1.0, 0.0] };
+        assert_eq!(preview_patch_offset(size, size, patch), Some(0));
+        assert_eq!(preview_patch_offset(size, 0, patch), None);
+        assert_eq!(preview_patch_offset(size, size, PreviewVertexPatch { vertex: 1, ..patch }), None);
+        assert_eq!(preview_patch_offset(size, size, PreviewVertexPatch { position: [f32::NAN, 0.0, 0.0], ..patch }), None);
+    }
+}
+
+impl PreviewMeshGpu {
+    /// 📏️ Actual bytes charged to this private sample.
+    pub fn byte_len(&self) -> u64 { self.buffers.vertex_buffer.as_ref().map_or(0, |v| v.size()) + self.buffers.index_buffer.as_ref().map_or(0, |v| v.size()) }
+    /// 📈️ Monotone copied bytes for the presenter's progress watchdog.
+    pub fn copy_progress(&self) -> u64 { self.copied.saturating_add(self.indices_copied) }
+    /// 🏗️ Allocates a distinct preview buffer for one versioned resident mesh.
+    pub fn new(device: &gpu_device::Device, key: &str, version: u64, source: &GpuMeshBuffers) -> Result<Self, &'static str> {
+        let vertex = source.vertex_buffer.as_ref().ok_or("preview source has no vertices")?;
+        let size = vertex.size();
+        if size == 0 || size > device.limits().max_buffer_size || size % size_of::<World3dVertex>() as u64 != 0 { return Err("preview vertex bytes exceed device credits"); }
+        let target = device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_preview_vertices"), size, usage: gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST | gpu_device::BufferUsages::COPY_SRC, mapped_at_creation: false });
+        if source.index_count > 0 && source.index_buffer.is_none() { return Err("preview source has no indices"); }
+        let index = source.index_buffer.as_ref().map(|original| device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_preview_indices"), size: original.size(), usage: gpu_device::BufferUsages::INDEX | gpu_device::BufferUsages::COPY_DST, mapped_at_creation: false }));
+        Ok(Self { key: MeshGpuKey::new(key)?, version, buffers: GpuMeshBuffers { vertex_buffer: Some(target), index_buffer: index, index_count: source.index_count, source: source.source }, copied: 0, indices_copied: 0, sealed: false })
+    }
+
+    /// 📋️ Copies at most `maximum_bytes` and submits it before any later queue patches.
+    pub fn copy_step(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, key: &str, version: u64, source: &GpuMeshBuffers, maximum_bytes: u64) -> Result<bool, &'static str> {
+        if self.sealed { return Err("preview already published"); }
+        if !self.key.matches(key) || self.version != version || self.buffers.source != source.source || source.source.schema().is_err() { return Err("preview source generation changed"); }
+        let target = self.buffers.vertex_buffer.as_ref().ok_or("preview vertices retired")?;
+        let index_size = self.buffers.index_buffer.as_ref().map_or(0, |buffer| buffer.size());
+        let (offset, remaining) = if self.copied < target.size() { (self.copied, target.size() - self.copied) } else { (self.indices_copied, index_size - self.indices_copied) };
+        let bytes = remaining.min(maximum_bytes - maximum_bytes % 4);
+        if bytes == 0 { return if self.copied == target.size() && self.indices_copied == index_size { Ok(true) } else { Err("preview copy credits exhausted") }; }
+        let mut encoder = device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("world3d_preview_copy") });
+        if self.copied < target.size() { source.copy_vertices_step(&mut encoder, target, offset, bytes).map_err(|_| "preview copy rejected")?; }
+        else { encoder.try_copy_buffer(source.index_buffer.as_ref().ok_or("preview source indices retired")?, offset, self.buffers.index_buffer.as_ref().ok_or("preview indices retired")?, offset, bytes).map_err(|_| "preview index copy rejected")?; }
+        queue.submit(encoder.finish()).map_err(|_| "preview copy submission rejected")?;
+        if self.copied < target.size() { self.copied += bytes; } else { self.indices_copied += bytes; }
+        Ok(self.copied == target.size() && self.indices_copied == index_size)
+    }
+
+    /// 🖌️ Writes one validated patch only after the entire base copy was submitted.
+    pub fn patch(&mut self, queue: &gpu_device::Queue, patch: PreviewVertexPatch) -> Result<(), &'static str> {
+        if self.sealed { return Err("preview already published"); }
+        if self.indices_copied != self.buffers.index_buffer.as_ref().map_or(0, |buffer| buffer.size()) { return Err("preview copy incomplete"); }
+        let target = self.buffers.vertex_buffer.as_ref().ok_or("preview vertices retired")?;
+        let offset = preview_patch_offset(target.size(), self.copied, patch).ok_or("invalid preview vertex patch")?;
+        let values = [patch.position, patch.normal];
+        queue.try_write_buffer(target, offset, bytemuck::cast_slice(&values)).map_err(|_| "preview patch rejected")?;
+        Ok(())
+    }
+
+    /// 🔒️ Publishes one fully patched immutable sample for subsequent draws.
+    pub fn seal(&mut self) -> Result<(), &'static str> {
+        let target = self.buffers.vertex_buffer.as_ref().ok_or("preview vertices retired")?;
+        if self.copied != target.size() || self.indices_copied != self.buffers.index_buffer.as_ref().map_or(0, |buffer| buffer.size()) { return Err("preview copy incomplete"); }
+        self.sealed = true;
+        Ok(())
+    }
+
+    /// 🖼️ Exposes only a sealed preview sample.
+    pub fn buffers(&self) -> Option<&GpuMeshBuffers> { self.sealed.then_some(&self.buffers) }
+}
+
 pub const MESH_GPU_TABLE_CAPACITY: usize = 256;
+/// 🪪️ The presenter owns at most two accepted alias generations and one staged replacement.
+pub const MESH_GPU_ACCEPTED_PREVIEW_CAPACITY: usize = 2;
 const MESH_GPU_KEY_BYTES: usize = 256;
 pub const MESH_GPU_KEEP_VERSION_CAPACITY: usize = 256;
 
@@ -264,18 +363,18 @@ struct MeshGpuEntry<T> {
     value: T,
 }
 
-struct FixedMeshGpuRegistry<T> {
-    slots: [Option<MeshGpuEntry<T>>; MESH_GPU_TABLE_CAPACITY],
+struct FixedMeshGpuRegistry<T, const CAPACITY: usize = MESH_GPU_TABLE_CAPACITY> {
+    slots: [Option<MeshGpuEntry<T>>; CAPACITY],
     len: usize,
 }
 
-impl<T> Default for FixedMeshGpuRegistry<T> {
+impl<T, const CAPACITY: usize> Default for FixedMeshGpuRegistry<T, CAPACITY> {
     fn default() -> Self {
         Self { slots: std::array::from_fn(|_| None), len: 0 }
     }
 }
 
-impl<T> FixedMeshGpuRegistry<T> {
+impl<T, const CAPACITY: usize> FixedMeshGpuRegistry<T, CAPACITY> {
     fn get(&self, key: &str, version: u64) -> Option<&T> {
         self.slots.iter().flatten().find(|entry| entry.version == version && entry.key.matches(key)).map(|entry| &entry.value)
     }
@@ -301,13 +400,14 @@ impl<T> FixedMeshGpuRegistry<T> {
     }
 
     fn is_full(&self) -> bool {
-        self.len == MESH_GPU_TABLE_CAPACITY
+        self.len == CAPACITY
     }
 }
 
 #[derive(Default)]
 pub struct MeshGpuTable {
     meshes: FixedMeshGpuRegistry<GpuMeshBuffers>,
+    previews: FixedMeshGpuRegistry<PreviewMeshGpu, { MESH_GPU_ACCEPTED_PREVIEW_CAPACITY + 1 }>,
     upload: Option<MeshGpuUploadCursor>,
     retirement: Option<MeshGpuRetirementCursor>,
     closing: bool,
@@ -366,10 +466,36 @@ impl MeshGpuTable {
     }
 
     pub fn get_versioned(&self, mesh_key: &str, version: u64) -> Option<&GpuMeshBuffers> {
-        self.meshes.get(mesh_key, version)
+        if prepared::PreparedMeshPreviewIdentity::is_preview_key(mesh_key) {
+            self.previews.get(mesh_key, version).and_then(PreviewMeshGpu::buffers)
+        } else {
+            self.meshes.get(mesh_key, version)
+        }
+    }
+
+    /// 📏️ Counts actual live preview buffers, including accepted samples awaiting retirement.
+    pub fn preview_bytes(&self) -> Option<u64> {
+        self.previews.slots.iter().flatten().try_fold(0u64, |sum, entry| sum.checked_add(entry.value.byte_len()))
+    }
+
+    /// 🧱️ Finds only an original mesh, never a preview alias.
+    pub fn original_mesh(&self, key: &str, version: u64) -> Option<&GpuMeshBuffers> { self.meshes.get(key, version) }
+
+    /// 📌️ Publishes a sealed preview under a distinct versioned draw key.
+    pub fn install_preview(&mut self, key: &str, version: u64, preview: PreviewMeshGpu) -> Result<(), PreviewMeshGpu> {
+        if self.closing || !prepared::PreparedMeshPreviewIdentity::is_preview_key(key) || preview.buffers().is_none() || self.get_versioned(key, version).is_some() { return Err(preview); }
+        let Ok(key) = MeshGpuKey::new(key) else { return Err(preview) };
+        self.previews.insert(MeshGpuEntry { key, version, value: preview }).map_err(|entry| entry.value)
+    }
+
+    /// 🧹️ Retires one preview without returning the source mesh loan a second time.
+    pub fn retire_preview(&mut self, key: &str, version: u64) -> bool {
+        let Some(index) = self.previews.slots.iter().position(|slot| slot.as_ref().is_some_and(|entry| entry.version == version && entry.key.matches(key))) else { return false };
+        self.previews.take(index).is_some()
     }
 
     pub fn ensure_mesh_step(&mut self, device: &gpu_device::Device, queue: &gpu_device::Queue, key: &str, version: u64, lease: crate::kernel_3d_scene::Mesh3dLease) -> Result<bool, &'static str> {
+        if prepared::PreparedMeshPreviewIdentity::is_preview_key(key) { return Err("a preview key cannot identify an original mesh"); }
         if self.closing {
             return Err("mesh GPU table is closing");
         }
@@ -393,8 +519,8 @@ impl MeshGpuTable {
             let schema = lease.schema().map_err(|_| "mesh upload lease was stale")?;
             let vertex_bytes = u64::from(schema.vertices).checked_mul(size_of::<World3dVertex>() as u64).ok_or("mesh upload vertex byte credits overflowed")?;
             let index_bytes = u64::from(schema.indices).checked_mul(size_of::<u32>() as u64).ok_or("mesh upload index byte credits overflowed")?;
-            let vertex_buffer = (vertex_bytes != 0).then(|| device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_vertices"), size: vertex_bytes, usage: gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, mapped_at_creation: false }));
-            let index_buffer = (index_bytes != 0).then(|| device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_indices"), size: index_bytes, usage: gpu_device::BufferUsages::INDEX | gpu_device::BufferUsages::COPY_DST, mapped_at_creation: false }));
+            let vertex_buffer = (vertex_bytes != 0).then(|| device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_vertices"), size: vertex_bytes, usage: gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST | gpu_device::BufferUsages::COPY_SRC, mapped_at_creation: false }));
+            let index_buffer = (index_bytes != 0).then(|| device.create_buffer(&gpu_device::BufferDescriptor { label: Some("world3d_indices"), size: index_bytes, usage: gpu_device::BufferUsages::INDEX | gpu_device::BufferUsages::COPY_DST | gpu_device::BufferUsages::COPY_SRC, mapped_at_creation: false }));
             self.upload = Some(MeshGpuUploadCursor { key, version, lease, schema, vertex_buffer, index_buffer, vertex: 0, index: 0 });
         }
         let cursor = self.upload.as_mut().expect("mesh upload cursor initialized above");
@@ -554,6 +680,7 @@ impl MeshGpuTable {
 
     pub fn close_step(&mut self) -> bool {
         self.closing = true;
+        if let Some(index) = self.previews.slots.iter().position(Option::is_some) { self.previews.take(index); return false; }
         if !self.close_upload_step() {
             return false;
         }
@@ -564,7 +691,7 @@ impl MeshGpuTable {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.closing && self.upload.is_none() && self.retirement.is_none() && self.meshes.is_empty()
+        self.closing && self.upload.is_none() && self.retirement.is_none() && self.meshes.is_empty() && self.previews.is_empty()
     }
 }
 

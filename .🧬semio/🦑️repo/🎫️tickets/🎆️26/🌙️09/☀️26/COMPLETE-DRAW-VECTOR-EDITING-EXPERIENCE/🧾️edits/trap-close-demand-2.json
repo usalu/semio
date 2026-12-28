@@ -1,0 +1,47 @@
+{
+ "plan": "✅️acceptance.md",
+ "owner": "Draw: close demand",
+ "after": [
+  "trap-close-demand"
+ ],
+ "complete": true,
+ "note": "Refusal text names the return stock; law for a live claim through the real actor context.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🦀️.rs",
+   "find": " pub fn refusal(&self)->Option<ValueError>{self.failure.as_ref()",
+   "replace": " /// 🧮️ Names the stock a refusal was judged against: granted, spent, every live hold and the open claims.\n pub fn stock_text(&self)->String{format!(\"granted {:?}; spent {:?}; held items {} copy {} capacity {} release {} work {}; open claims {}\",self.snapshot().granted,self.spent,self.held_items,self.held_copy_bytes,self.held_capacity_bytes,self.held_release_bytes,self.held_fuel,self.claims)}\n pub fn refusal(&self)->Option<ValueError>{self.failure.as_ref()",
+   "note": "what a refusal can name"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs",
+   "find": "    /// 🏛️ The Source's own remaining total, independent of this turn's issued ceiling, so a narrow turn is never mistaken for a permanent misfit.\n",
+   "replace": "    /// 📒️ The return stock behind [`Self::original_source_total_grant`], for the text of a refusal.\n    pub fn original_return_stock_text(&self)->String{self.return_budget.as_ref().map_or_else(||\"no return stock\".to_string(),|budget|budget.get().stock_text())}\n    /// 🏛️ The Source's own remaining total, independent of this turn's issued ceiling, so a narrow turn is never mistaken for a permanent misfit.\n",
+   "note": "lent to the context"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🔨️modules/🧵️job/♻️retirement/🎟️context/🦀️.rs",
+   "find": " if remaining.maximum_items==0||remaining.maximum_copy_bytes<demand.copy_bytes||remaining.maximum_capacity_bytes<demand.capacity_bytes||remaining.maximum_release_bytes<demand.release_bytes||remaining.maximum_depth<demand.depth{\n  if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.original_source_total_grant(),demand){return Err(OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::WorkLimit,format!(\"original close demand exceeds the remaining Source grant: demand {demand:?}; Source grant {:?}; issued remaining {:?}\",cx.original_source_total_grant(),cx.original_total_retained_grant()))))}\n",
+   "replace": " if remaining.maximum_items==0||remaining.maximum_copy_bytes<demand.copy_bytes||remaining.maximum_capacity_bytes<demand.capacity_bytes||remaining.maximum_release_bytes<demand.release_bytes||remaining.maximum_depth<demand.depth{\n  if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.original_source_total_grant(),demand){return Err(OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::WorkLimit,format!(\"original close demand exceeds the remaining Source grant: demand {demand:?}; Source grant {:?}; issued remaining {:?}; return stock: {}\",cx.original_source_total_grant(),cx.original_total_retained_grant(),cx.original_return_stock_text()))))}\n",
+   "note": "the refusal names the stock"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🔨️modules/🧵️job/♻️retirement/🎟️context/🦀️.rs",
+   "find": " if remaining.maximum_copy_bytes<demand.copy_bytes||remaining.maximum_capacity_bytes<demand.capacity_bytes||remaining.maximum_release_bytes<demand.release_bytes||remaining.maximum_depth<demand.depth{\n  if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.original_source_total_grant(),demand){return Err(OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::WorkLimit,format!(\"original close demand exceeds the remaining Source grant: demand {demand:?}; Source grant {:?}; issued remaining {:?}\",cx.original_source_total_grant(),cx.original_total_retained_grant()))))}\n",
+   "replace": " if remaining.maximum_copy_bytes<demand.copy_bytes||remaining.maximum_capacity_bytes<demand.capacity_bytes||remaining.maximum_release_bytes<demand.release_bytes||remaining.maximum_depth<demand.depth{\n  if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.original_source_total_grant(),demand){return Err(OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::WorkLimit,format!(\"original close demand exceeds the remaining Source grant: demand {demand:?}; Source grant {:?}; issued remaining {:?}; return stock: {}\",cx.original_source_total_grant(),cx.original_total_retained_grant(),cx.original_return_stock_text()))))}\n",
+   "note": "the refusal names the stock"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🧪️tests/🔁️succession/🦀️.rs",
+   "find": "#[test]\nfn a_predecessor_that_cannot_pay_keeps_its_stock_and_its_tenure(){",
+   "replace": "/// 🧾️ Law: a live claim's hold is reserved once however many turns follow it. The guest's Source total stays the issuer's next grant less that hold, never less an earlier turn's spend a second time, and the issuer's grant plus every receipt stays the stock it began with.\n#[test]\nfn a_live_claim_reserves_its_hold_once_over_many_issued_turns(){\n let law=law();let(mut slot,mut input)=admitted(&law);let row=&law[\"run\"][\"command\"];let field=|name:&str|row[name].as_u64().unwrap();\n let command=RetainedCloneProgress{copied_items:field(\"copiedItems\")as usize,copied_bytes:field(\"copiedBytes\")as usize,retained_capacity_bytes:field(\"retainedCapacityBytes\")as usize,released_bytes:field(\"releasedBytes\")as usize};let work=field(\"work\");\n let mut cell=0u64;let address=&mut cell as*mut u64 as usize;let mut place=OriginalCallerReturnPlace::empty();let start=input.grant;let mut receipts=RetainedCloneProgress::default();\n let conserved=|grant:RetainedCloneGrant,receipts:RetainedCloneProgress|assert_eq!([grant.maximum_items+receipts.copied_items,grant.maximum_copy_bytes+receipts.copied_bytes,grant.maximum_capacity_bytes+receipts.retained_capacity_bytes,grant.maximum_release_bytes+receipts.released_bytes],[start.maximum_items,start.maximum_copy_bytes,start.maximum_capacity_bytes,start.maximum_release_bytes]);\n let held=|grant:RetainedCloneGrant,seen:RetainedCloneGrant|[grant.maximum_items-seen.maximum_items,grant.maximum_copy_bytes-seen.maximum_copy_bytes,grant.maximum_capacity_bytes-seen.maximum_capacity_bytes,grant.maximum_release_bytes-seen.maximum_release_bytes];\n for _ in 0..64{if place.is_admitted(){break}let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<(),OriginalTurnFailure>{place.admit_sized(cx,address,8)?;Ok(())});assert!(call.result.is_ok());receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);}\n assert!(place.is_admitted());let mut holds=Vec::new();\n for _ in 0..8{let grant=input.grant;let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<RetainedCloneGrant,OriginalTurnFailure>{let seen=cx.original_source_total_grant();cx.consume_retained(command)?;cx.consume_fuel(work);Ok(seen)});holds.push(held(grant,call.result.unwrap()));receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);conserved(input.grant,receipts);}\n assert!(holds[1..].windows(2).all(|pair|pair[0]==pair[1]),\"a live claim's hold grew with earlier turns: {holds:?}\");\n let mut preissued=false;for _ in 0..64{if place.terminal_is_empty(){break}let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<(),OriginalTurnFailure>{if !preissued{preissued=place.preissue_capture(cx,address,8)?;if preissued{cell=7}}else{place.settle_return(cx)?;}Ok(())});assert!(call.result.is_ok());receipts=receipts.checked_add(call.receipt_spent).unwrap();next(&mut input,call.receipt_spent,call.work_units_spent);conserved(input.grant,receipts);}\n assert!(place.terminal_is_empty());assert_eq!(cell,7);\n let grant=input.grant;let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<RetainedCloneGrant,OriginalTurnFailure>{Ok(cx.original_source_total_grant())});let settled=held(grant,call.result.unwrap());next(&mut input,call.receipt_spent,call.work_units_spent);\n assert!(settled.iter().zip(holds[1]).all(|(after,during)|*after<=during),\"a settled claim was taken again: {settled:?} after {holds:?}\");\n close(slot,input);\n}\n\n#[test]\nfn a_predecessor_that_cannot_pay_keeps_its_stock_and_its_tenure(){",
+   "note": "law through the real actor context"
+  }
+ ]
+}

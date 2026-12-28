@@ -1,0 +1,558 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -208,7 +208,7 @@
+ }
+ 
+ /// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
+-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
++struct WalkRun { walker: Walker, paths: Vec<String>, gone: usize, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
+ 
+ fn walk_observation_continues(previous: bool, full: bool, resubscribed: bool, observing: bool) -> bool { previous && !full && !resubscribed && observing }
+ 
+@@ -358,13 +358,23 @@
+     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
+ }
+ 
+-/// 🪟️ The next `limit` outstanding paths after `after`, wrapping around, so that paths which are held and come back never starve the others and one turn publishes a bounded step.
+-fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize) -> Vec<String> {
++/// 🚨️ What a replica says when it publishes nothing: at once when its binary is unsealed, else when outgoing paths have waited `limit` milliseconds without a publish, with the ground or `held` when the ground is `ok`.
++pub(crate) fn publish_blocked_reason(ground: &str, waiting: usize, quiet: u64, limit: u64) -> Option<&str> {
++    if ground == "unsealed" { Some(ground) } else if waiting > 0 && quiet >= limit { Some(if ground == "ok" { "held" } else { ground }) } else { None }
++}
++
++/// 🪟️ Every outstanding path whose file is gone, then the next `limit` present ones after `after`, wrapping around: the delete breaker judges the deletes it is given at once, so they are never published window by window, and present paths that are held and come back never starve the others.
++fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize, gone: &dyn Fn(&str) -> bool) -> Vec<String> {
+     let past = pending.range::<str, _>((std::ops::Bound::Excluded(after.as_str()), std::ops::Bound::Unbounded));
+-    let list: Vec<String> = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).take(limit).cloned().collect();
+-    if let Some(last) = list.last() { after.clone_from(last); }
++    let (mut list, present): (Vec<String>, Vec<String>) = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).cloned().partition(|path| gone(path));
++    let window = &present[..limit.min(present.len())];
++    if let Some(last) = window.last() { after.clone_from(last); }
++    list.extend_from_slice(window);
+     list
+ }
++
++/// 🕳️ Whether nothing is at `path` any more.
++fn vanished(worktree: &Path, path: &str) -> bool { fs::symlink_metadata(worktree.join(path)).is_err_and(|error| matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)) }
+ 
+ /// ⚖️ The follow time of one turn: its configured slice, and as long as the last publish step took up to `cap`, so that reading and applying never starve behind publishing.
+ fn follow_budget(base: u64, published: u64, cap: u64) -> u64 { base.max(published.min(cap)) }
+@@ -390,6 +400,7 @@
+     let (mut was_working, mut last_turn) = (true, wall_ms());
+     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
+     let (mut published_to, mut published_for) = (String::new(), 0u64);
++    let mut last_published = wall_ms();
+     let mut walk_deferrals = 0u32;
+     let mut peak = 0u64;
+     let mut persist_gap = pace("persistMilliseconds");
+@@ -446,7 +457,7 @@
+             }
+             phase.mark("walk");
+             let slice = Instant::now();
+-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+             if let Some(run) = walk.as_mut() {
+                 if !run.scanned {
+                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+@@ -495,13 +506,14 @@
+                 } else { laps.mark("watch"); }
+                 replica.stop_checks = cancelled();
+                 if !holding && !touched.is_empty() && now >= clock.flush {
+-                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
++                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize, &|path| vanished(&worktree, path));
+                     for path in &list { touched.remove(path); }
+                     let waiting = !touched.is_empty();
+                     let spent = Instant::now();
+                     let done = replica.publish_paths(&list)?;
+                     published_for = spent.elapsed().as_millis() as u64;
+                     touched.extend(done.retry);
++                    if done.published + done.deleted > 0 || touched.is_empty() { last_published = wall_ms(); }
+                     clock.flush = if waiting { now } else { now + pace("debounceMilliseconds") };
+                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
+                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
+@@ -521,8 +533,9 @@
+                     clock.hot = now + pace("hotMilliseconds");
+                     hot.retain(|_, noted| now.saturating_sub(*noted) < pace("hotSeconds") * 1000);
+                     if hot_cursor >= hot.len() { hot_cursor = 0; }
+-                    let list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
++                    let mut list: Vec<String> = hot.keys().skip(hot_cursor).take(pace("hotChunk") as usize).cloned().collect();
+                     hot_cursor += list.len();
++                    list.retain(|path| !vanished(&worktree, path));
+                     let spent = Instant::now();
+                     let done = replica.publish_paths(&list)?;
+                     let cost = spent.elapsed().as_secs_f64() * 1000.0;
+@@ -535,14 +548,19 @@
+                 if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
+                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
+                 walk_deferrals = deferred;
+-                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
++                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), gone: 0, scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+                 if let Some(run) = walk.as_mut().filter(|_| !holding) {
+                     let slice = Instant::now();
+                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
+                     if !run.scanned {
+-                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
++                        if let Some(paths) = replica.walk_step(&mut run.walker, &pulse_check, Duration::from_millis(pace("walkSliceMilliseconds"))) {
++                            let (gone, present): (Vec<String>, Vec<String>) = paths.into_iter().partition(|path| vanished(&worktree, path));
++                            run.gone = gone.len();
++                            run.paths = gone.into_iter().chain(present).collect();
++                            run.scanned = true;
++                        }
+                     } else if run.cursor < run.paths.len() {
+-                        let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
++                        let end = (run.cursor + pace("walkChunk") as usize).max(run.gone).min(run.paths.len());
+                         replica.sampling = false;
+                         let spent = Instant::now();
+                         let done = replica.publish_paths(&run.paths[run.cursor..end]);
+@@ -611,6 +629,10 @@
+         if now >= clock.health + pace("healthMilliseconds") {
+             clock.health = now;
+             over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
++            match publish_blocked_reason(replica.publish_ground(), touched.len(), now.saturating_sub(last_published), pace("publishQuietMilliseconds")) {
++                Some(reason) => { let reason = reason.to_owned(); replica.faults.note(semio_framework_replica_journal::faults::Fault { kind: "publish-blocked", origin: origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now); }
++                None => replica.faults.resolve_kind("publish-blocked"),
++            }
+             let vitals = report::Vitals { wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
+             if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -250,10 +250,19 @@
+     for row in vectors["windows"].as_array().unwrap() {
+         let list = |key: &str| row[key].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+         let mut after = row["after"].as_str().unwrap().to_owned();
+-        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize), list("window"), "{row}");
+-        assert_eq!(after, list("window").last().cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
++        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize, &|path| list("gone").iter().any(|gone| gone == path)), list("window"), "{row}");
++        assert_eq!(after, list("window").iter().rfind(|path| !list("gone").contains(path)).cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
+     }
+     for row in vectors["budgets"].as_array().unwrap() { assert_eq!(super::follow_budget(number(row, "base"), number(row, "published"), number(row, "cap")), number(row, "budget"), "{row}"); }
++}
++
++#[test]
++fn a_replica_that_publishes_nothing_says_why() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("publish-blocked.json")).unwrap();
++    for row in vectors.as_array().unwrap() {
++        let number = |key: &str| row[key].as_u64().unwrap();
++        assert_eq!(super::publish_blocked_reason(row["ground"].as_str().unwrap(), number("waiting") as usize, number("quiet"), pace("publishQuietMilliseconds")), row["reason"].as_str(), "{row}");
++    }
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-window.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-window.json
+@@ -11,7 +11,8 @@
+       "window": [
+         "a",
+         "b"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "a long list is published one step at a time",
+@@ -27,7 +28,8 @@
+       "window": [
+         "c",
+         "d"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "the step wraps around, so held paths at the front never starve the rest",
+@@ -41,14 +43,64 @@
+       "window": [
+         "c",
+         "a"
+-      ]
++      ],
++      "gone": []
+     },
+     {
+       "name": "nothing pending",
+       "pending": [],
+       "after": "c",
+       "limit": 2,
+-      "window": []
++      "window": [],
++      "gone": []
++    },
++    {
++      "name": "deletes above the window go out as one whole batch",
++      "pending": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ],
++      "after": "",
++      "limit": 2,
++      "window": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ],
++      "gone": [
++        "d/1",
++        "d/2",
++        "d/3",
++        "d/4",
++        "d/5"
++      ]
++    },
++    {
++      "name": "every delete comes with the next step of present paths",
++      "pending": [
++        "a",
++        "b",
++        "c",
++        "d",
++        "e"
++      ],
++      "after": "b",
++      "limit": 2,
++      "window": [
++        "e",
++        "b",
++        "c",
++        "d"
++      ],
++      "gone": [
++        "e",
++        "b"
++      ]
+     }
+   ],
+   "budgets": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-blocked.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/publish-blocked.json
+@@ -0,0 +1,37 @@
++[
++  {
++    "name": "an unsealed binary is loud at once",
++    "ground": "unsealed",
++    "waiting": 0,
++    "quiet": 0,
++    "reason": "unsealed"
++  },
++  {
++    "name": "ten quiet minutes with waiting paths name the ground",
++    "ground": "basis",
++    "waiting": 3,
++    "quiet": 600000,
++    "reason": "basis"
++  },
++  {
++    "name": "waiting paths that are held one by one",
++    "ground": "ok",
++    "waiting": 3,
++    "quiet": 600000,
++    "reason": "held"
++  },
++  {
++    "name": "not yet ten minutes",
++    "ground": "ok",
++    "waiting": 3,
++    "quiet": 599999,
++    "reason": null
++  },
++  {
++    "name": "nothing waits",
++    "ground": "register",
++    "waiting": 0,
++    "quiet": 900000,
++    "reason": null
++  }
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+@@ -29,6 +29,7 @@
+     "walkChunk": 2000,
+     "walkStepChunk": 64,
+     "publishTurnPaths": 256,
++    "publishQuietMilliseconds": 600000,
+     "walkTurnMilliseconds": 200,
+     "walkSliceMilliseconds": 50,
+     "publishSliceMilliseconds": 2000,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see ../⚙️engine/🧬️schema/🔣️.json
+ 
+ use semio_framework_replica_apply::{durable, merge::{merge_text, Outcome as Merged, Reason}};
+-use semio_framework_replica_boundary::{case::fold_path, hash::hash_file, policy::{link_refusal, shared}};
++use semio_framework_replica_boundary::{case::fold_path, hash::{hash_file, Hashed}, policy::{link_refusal, shared}};
+ use semio_framework_replica_engine::{hlc_age_seconds, hlc_origin, never, Replica, Report};
+ use semio_framework_replica_engine_base::{Error, Known, absolute, executable_of, mtime_of, policy, wall};
+ use semio_framework_replica_engine_compare as compare;
+@@ -80,6 +80,9 @@
+     fs::rename(&temporary, &file)
+ }
+ 
++/// 🫙️ Whether the store is there and holds no journal of any origin yet.
++fn never_written(store: &Path) -> bool { fs::read_dir(store).is_ok() && fs::symlink_metadata(store.join("v1").join("origins")).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) }
++
+ /// 🧱️ The newest journal put of a path when it is another origin's and holds other content than `sha256`: the head a put without a base would overwrite.
+ fn foreign_head(newest: Option<history::BlindHead>, sha256: &str, origin: &str) -> Option<history::BlindHead> { newest.filter(|head| head.sha256 != sha256 && hlc_origin(&head.hlc) != origin) }
+ 
+@@ -111,10 +114,11 @@
+         self.publish_slice(&mut round, None)
+     }
+     fn judge_round(&mut self, paths: Vec<String>) -> Result<Round, Error> {
+-        let mut burst = burst_members(self, &paths);
++        let mut cache = Cache::default();
++        let mut burst = burst_members(self, &paths, &mut cache.path_history);
+         keep_burst(self, &mut burst)?;
+         let stamps = paths.iter().map(|path| (path.clone(), stamp_of(self, path, fs::symlink_metadata(absolute(&self.settings.worktree, path)).ok().as_ref()))).collect();
+-        Ok(Round { left: paths, burst, stamps, cache: Cache::default() })
++        Ok(Round { left: paths, burst, stamps, cache })
+     }
+     fn publish_slice(&mut self, round: &mut Round, slice: Option<Duration>) -> Result<Report, Error> {
+         let paths = std::mem::take(&mut round.left);
+@@ -220,11 +224,10 @@
+ 
+ /// 🌪️ The files of one publish pass that are held as part of a burst (schema `KeptBurstCase`): every write after the apply that brings known older content, judged by the modification times of the files: kept edits over a newer head (the value is `None`) and plain edits over an applied head (the value is the head `(hlc, sha256)` the file is set back to).
+ /// @see ../../🎣️tiers/🧬️schema/🔣️.json `KeptBurstCase`
+-fn burst_members(replica: &mut Replica, paths: &[String]) -> HashMap<String, Option<(String, String)>> {
++fn burst_members(replica: &mut Replica, paths: &[String], index: &mut Option<history::PathHistory>) -> HashMap<String, Option<(String, String)>> {
+     let (files, window) = kept_burst_policy();
+     let mode = kept_reapply_mode();
+     let mut candidates: Vec<(String, u64, bool, Option<(String, String)>, bool)> = Vec::new();
+-    let mut index: Option<history::PathHistory> = None;
+     for path in paths {
+         replica.at("publish-burst");
+         if path.starts_with(".git/") || path.starts_with(".cache/f/") { continue; }
+@@ -246,7 +249,7 @@
+         let Some(local) = hash_file(&target).ok().map(|hashed| hashed.sha256) else { continue };
+         if local == base || local == head_sha { continue; }
+         if content_standing_of(replica, path, &local, &base, &head_sha) == "behind" {
+-            let (journal, _) = history::path_journal(&replica.settings.store, &mut index, path);
++            let (journal, _) = history::path_journal(&replica.settings.store, index, path);
+             let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+             candidates.push((path.clone(), mtime, kept_reapply(&rows, &replica.settings.origin, &local, &mode), plain, hlc_origin(&head_hlc) == replica.settings.origin));
+         }
+@@ -276,7 +279,7 @@
+         }
+         self.register_lag();
+         let ground = self.publish_ground();
+-        if ground != "ok" && !(ground == "register" && self.rebaseline_active()) { return Ok(Report::default()); }
++        if ground != "ok" && !(ground == "register" && self.rebaseline_active()) { return Ok(Report { retry: paths.to_vec(), ..Report::default() }); }
+         let mut rebasing = self.rebaseline_active();
+         if rebasing && rebaseline_verdict(true, self.rebaseline_caught_up(), "none", false) == "hold" { return Ok(Report { retry: paths.to_vec(), ..Report::default() }); }
+         if rebasing && !self.compare_done() { return Ok(Report { retry: paths.to_vec(), ..Report::default() }); }
+@@ -376,16 +379,13 @@
+                         let mut found = objectsum::damaged(&self.settings.worktree, path, &target, meta.len());
+                         let pack = path.starts_with(".git/objects/pack/") && path.ends_with(".pack") && meta.len() >= 32;
+                         if found.is_none() && pack {
+-                            let check = self.pack_checks.entry(path.clone()).or_insert_with(|| objectsum::PackCheck::new(meta.len(), mtime_ms));
+-                            if check.length != meta.len() || check.mtime_ms != mtime_ms { *check = objectsum::PackCheck::new(meta.len(), mtime_ms); }
+                             let stop = self.stop_checks;
+-                            match objectsum::pack_step(check, &target, &mut self.pack_budget_left, &|| stop) {
++                            match objectsum::pack_turn(&mut self.pack_checks, path, &target, meta.len(), mtime_ms, &mut self.pack_budget_left, &|| stop, &mut self.probed_bytes) {
+                                 Ok(Some(true)) => {}
+                                 Ok(Some(false)) => found = Some("pack-content-mismatch"),
+-                                Ok(None) => { self.check_progress = Some((path.clone(), check.offset, check.length)); report.retry.push(path.clone()); continue; }
+-                                Err(_) => { self.pack_checks.remove(path); report.retry.push(path.clone()); continue; }
++                                Ok(None) => { self.check_progress = self.pack_checks.get(path).map(|check| (path.clone(), check.offset, check.length)); report.retry.push(path.clone()); continue; }
++                                Err(_) => { report.retry.push(path.clone()); continue; }
+                             }
+-                            self.pack_checks.remove(path);
+                         }
+                         if pack { self.damaged_seen.insert(path.clone(), (meta.len(), mtime_ms, found)); }
+                         found
+@@ -406,9 +406,11 @@
+             let mut stamp_override = false;
+             let recorded = match current.as_ref().map(|known| &known.entry.operation) { Some(Operation::Put { sha256, bytes, executable }) => Some((sha256.clone(), *bytes, *executable)), _ => None };
+             let modeless = self.settings.modeless;
++            let checked = self.pack_checks.get(path).and_then(|check| check.sealed_sha256(meta.len(), mtime_ms));
++            let content = || match &checked { Some(sha256) => Ok(Hashed { sha256: sha256.clone(), bytes: meta.len(), stable: true }), None => hash_file(&target) };
+             let decide = |sha: &str| if modeless { recorded.as_ref().is_some_and(|row| row.2) } else { executable || recorded.as_ref().is_some_and(|row| row.2 && row.0 != sha) };
+             let (sha256, bytes, exec, touch, by_others) = if let Some((known_sha, known_bytes, _)) = recorded.as_ref().filter(|row| row.1 == meta.len()) {
+-                let hashed = hash_file(&target)?;
++                let hashed = content()?;
+                 if !hashed.stable { report.retry.push(path.clone()); continue; }
+                 if hashed.sha256 != *known_sha && durable::verdict(Some((known_sha, *known_bytes)), &hashed.sha256, hashed.bytes, durable::zero_file(&target)?) == durable::Verdict::Restore {
+                     if follow::restore_torn(self, path, known_sha, *known_bytes, recorded.as_ref().is_some_and(|row| row.2))? { report.restored += 1; } else { report.retry.push(path.clone()); }
+@@ -421,7 +423,7 @@
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+-                let hashed = hash_file(&target)?;
++                let hashed = content()?;
+                 if !hashed.stable { report.retry.push(path.clone()); continue; }
+                 let exec = decide(&hashed.sha256);
+                 let by_others = self.held_by_others(&hashed.sha256) && history.get_or_insert_with(|| history::indexed_shas(&self.settings.store, &mut path_history)).contains(&hashed.sha256);
+@@ -590,7 +592,7 @@
+                             Ok(answer) if answer.complete => answer.paths.contains(path.as_str()).then_some(None),
+                             answer => {
+                                 let untouched = matches!(answer, Ok(answer) if !answer.paths.contains(path.as_str()));
+-                                let readable = history::journal_readable(&self.settings.store);
++                                let readable = history::journal_readable(&self.settings.store) || self.cursors.is_empty() && self.manifest.is_empty() && never_written(&self.settings.store);
+                                 let (journal, newest) = history::path_journal(&self.settings.store, &mut path_history, path);
+                                 let own = journal.iter().max_by(|left, right| left.0.cmp(&right.0)).is_some_and(|event| hlc_origin(&event.0) == self.settings.origin);
+                                 if readable && foreign_head(newest, &sha256, &self.settings.origin).is_some() { Some(None) }
+@@ -879,7 +881,11 @@
+             }
+             if self.sampling { self.latency.publish(wall_ms - mtime_ms); }
+             let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((sha256.clone(), bytes)), ..StoreOptions::plain(&never) })?))?;
+-            if !stored.stable { report.retry.push(path.clone()); continue; }
++            if !stored.stable {
++                if stored.sha256 != sha256 { self.pack_checks.remove(path); self.damaged_seen.remove(path); }
++                report.retry.push(path.clone());
++                continue;
++            }
+             self.note_staged(&stored.sha256, stored.created);
+             events.push(Event { hlc: hlc.clone(), path: path.clone(), operation: Operation::Put { sha256: sha256.clone(), bytes, executable: exec }, base: base.clone(), kind: Some(if current.as_ref().is_some_and(|known| matches!(known.entry.operation, Operation::Delete)) && base.is_none() && self.lineage.knows(path, &sha256) { Kind::Reassert } else { Kind::File { executable: None } }) });
+             updates.push((path.clone(), Known { entry: Entry { hlc, operation: Operation::Put { sha256, bytes, executable: exec } }, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -6,7 +6,7 @@
+ use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
+ use semio_framework_replica_apply::durable::{Durability, TornLedger};
+ use partial::ApplyState;
+-use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, kept_clash_verdict, lineage_relation, BaseGuard, EchoRecord, Relation};
++use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, kept_clash_verdict, lineage_relation, BaseGuard, EchoRecord, Relation, REBASELINE_FILE};
+ use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
+ use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
+ use semio_framework_replica_journal::{blob::{self, blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
+@@ -340,9 +340,13 @@
+ /// 🛡️ Whether the inbound put of `incoming` may replace the local file at `target` that differs from the `applied` row (the base-content guard, schema `BaseGuardCase`, the TypeScript `replacesLocalV1`): its bytes are published ones, or `stale_tree` declares the file the stale tree of a receive-only restart. Any other content is a local edit and conflicts: age decides nothing.
+ pub fn replaces_local(replica: &impl Follower, path: &str, target: &Path, incoming: &str, applied: Option<&str>, stale_tree: bool) -> bool {
+     let Some(local) = fs::symlink_metadata(target).ok().filter(|meta| meta.is_file()).and_then(|_| hash_file(target).ok()).map(|hashed| hashed.sha256) else { return false };
++    if unpublished(replica, &local, applied) { return false; }
+     let published = holds_published_bytes(target, &replica.settings().store, replica.lineage(), path) && (applied.is_some() || replica.event_knows(&local)) && applied.is_none_or(|applied| kept_clash_verdict("conflict", "differs", content_standing(replica, path, &local, Some(applied), false), false, false, "on-top") == "replay");
+     matches!(base_guard_verdict(Some(&local), applied, None, Some(incoming), Relation::Behind, published, stale_tree), BaseGuard::Apply | BaseGuard::SetBack)
+ }
++
++/// 🛟️ Whether local bytes are work that only this machine holds: not the content it applied and in no journal (a stored blob alone is not a publication), while no rebaseline ordered by a person or a lift is in force.
++fn unpublished(replica: &impl Follower, local: &str, applied: Option<&str>) -> bool { applied != Some(local) && !replica.event_knows(local) && !absolute(&replica.settings().worktree, REBASELINE_FILE).exists() }
+ 
+ /// 🕰️ Records an inbound put whose author never saw the version this replica applied (row 4 of `BaseGuardCase`, twin of `staleWriterV1`): the chain the lineage kept puts the applied version after the base of the put, so the unedited local bytes are kept under `lost/` and a `conflict-detected` event of reason `stale-base` names them; the head is applied after it, a resolve verb can republish the kept bytes.
+ fn stale_writer(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, target: &Path, known: Option<&Known>) {
+@@ -467,6 +471,7 @@
+                     return Ok(Step::Kept);
+                 }
+                 hold_back(replica, path, hlc, sha256)?;
++                if hash_file(&target).is_ok_and(|hashed| unpublished(replica, &hashed.sha256, applied.as_deref())) { fault(replica, "unpublished-kept", path, hlc, sha256); }
+                 return keep_local(replica, path);
+             }
+             keep_lost(replica, path, &target, hlc)?;
+@@ -625,7 +630,7 @@
+         if let Some(twin) = live_twin(replica, path, &target, &meta) { let _ = twin; replica.files_mut().remove(path); return Ok(Step::Applied); }
+         let is_base = known.is_none() && replica.bases().get(path).is_some_and(|base| hash_file(&target).is_ok_and(|hashed| hashed.sha256 == *base || replica.lineage().knows(path, &hashed.sha256)));
+         if !is_base && differs(&target, known.as_ref()) {
+-            if !replica.receive_only() || replica.edited_after_rebaseline(path, &target) { return keep_local(replica, path); }
++            if !replica.receive_only() || replica.edited_after_rebaseline(path, &target) || hash_file(&target).is_ok_and(|hashed| unpublished(replica, &hashed.sha256, None)) { return keep_local(replica, path); }
+             let hlc = replica.manifest().get(path).map(|entry| entry.hlc.clone()).unwrap_or_default();
+             if hash_file(&target).is_ok_and(|hashed| !replica.event_knows(&hashed.sha256)) { record_replaced(replica, path, &target, &hlc, None, None)?; }
+             keep_lost(replica, path, &target, &hlc)?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -4133,6 +4133,18 @@
+ }
+ 
+ #[test]
++fn a_new_pack_that_git_freshens_before_every_round_is_published_after_one_reading() {
++    let store = temp("frstore");
++    let sa = settings_of("fresh-a", &store);
++    authorise(&sa.worktree, &["pack-7"], &[]);
++    pack_file(&sa.worktree, "pack-7.pack", &sealed(&pattern(16 << 20, 5)), 1_700_000_000);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.pack_slice_bytes = 6 << 20;
++    let rounds: Vec<u64> = (1..=3).map(|round| { stamp(&sa.worktree.join(".git/objects/pack/pack-7.pack"), 1_700_000_000 + round * 900); a.publish_all().unwrap().published }).collect();
++    assert_eq!(rounds, [0, 0, 1]);
++}
++
++#[test]
+ fn a_zeroed_middle_of_a_large_pack_never_becomes_a_head_and_a_sealed_copy_of_the_same_size_is_published() {
+     let store = temp("zstore");
+     let sa = settings_of("zero-a", &store);
+@@ -6617,3 +6629,45 @@
+         assert_eq!(read(&sb), "good", "split {split}");
+     }
+ }
++
++#[test]
++fn a_receive_only_replica_never_replaces_work_that_no_journal_holds() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🛟️unpublished-local.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let (store, time) = faulty_world();
++        let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++        let seconds = time.get() / 1_000;
++        put(&sa.worktree, "v.txt", fixture["applied"].as_str().unwrap(), seconds);
++        let mut a = Replica::open(sa.clone()).unwrap();
++        a.publish_all().unwrap();
++        let mut b = Replica::open(sb.clone()).unwrap();
++        settle(&mut [&mut a, &mut b], 2);
++        put(&sb.worktree, "v.txt", case["local"].as_str().unwrap(), seconds + 5);
++        time.set(time.get() + 10_000);
++        put(&sa.worktree, "v.txt", case["peer"].as_str().unwrap(), seconds + 10);
++        a.publish_all().unwrap();
++        b.unsealed = true;
++        b.follow_once().unwrap();
++        b.follow_once().unwrap();
++        assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), case["after"].as_str().unwrap(), "{}", case["name"]);
++        assert_eq!(kinds(&b).contains(&"unpublished-kept"), case["finding"].as_bool().unwrap(), "{}", case["name"]);
++        assert!(sent_of(&store, "b", "v.txt").is_empty(), "{}: nothing leaves an unsealed replica", case["name"]);
++    }
++}
++
++#[test]
++fn the_time_for_checking_puts_without_a_base_starts_at_the_first_check_not_at_the_start_of_the_pass() {
++    let (store, time) = faulty_world();
++    let sc = timed("c", &store, &time);
++    git_in(&sc.worktree, &["init", "-q"]);
++    put(&sc.worktree, "z.ts", "old\n", 1_600_000_000);
++    git_in(&sc.worktree, &["add", "-A"]);
++    git_in(&sc.worktree, &["commit", "-q", "-m", "old"]);
++    let mut c = Replica::open(sc.clone()).unwrap();
++    put(&sc.worktree, "a.ts", "new\n", time.get() / 1_000);
++    put(&sc.worktree, "z.ts", "a later edit\n", time.get() / 1_000);
++    let slow = std::cell::Cell::new(true);
++    c.marker = Some(Box::new(move |step| if step == "publish-file" && slow.replace(false) { std::thread::sleep(std::time::Duration::from_millis(10_500)); }));
++    let report = c.publish_paths(&["a.ts".to_owned(), "z.ts".to_owned()]).unwrap();
++    assert_eq!((report.published, report.retry.len()), (2, 0), "a slow path before the first check does not use up the time of the checks");
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🛟️unpublished-local.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🛟️unpublished-local.json
+@@ -0,0 +1,19 @@
++{
++  "applied": "one\ntwo\nthree\nfour\n",
++  "cases": [
++    {
++      "name": "a clashing put is held and the local bytes stay",
++      "local": "one\nMINE\nthree\nfour\n",
++      "peer": "one\nTHEIRS\nthree\nfour\n",
++      "after": "one\nMINE\nthree\nfour\n",
++      "finding": true
++    },
++    {
++      "name": "distinct lines are merged over the applied base",
++      "local": "MINE\ntwo\nthree\nfour\n",
++      "peer": "one\ntwo\nthree\nTHEIRS\n",
++      "after": "MINE\ntwo\nthree\nTHEIRS\n",
++      "finding": false
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json
+@@ -49,6 +49,14 @@
+    "en": "The manifest of this replica is folded again from the journals ({reason}). The register and the files stay as they are; nothing is published and sync is not attested until every origin was read to its head, then the missing rows are applied.",
+    "de": "Das Manifest dieses Replikats wird erneut aus den Journalen gefaltet ({reason}). Register und Dateien bleiben unverändert; es wird nichts veröffentlicht und kein Sync attestiert, bis jeder Origin bis zu seinem Kopf gelesen wurde, danach werden die fehlenden Zeilen angewendet."
+   },
++  "fault.publish-blocked": {
++   "en": "This replica publishes nothing ({reason}): `unsealed` means no seal of its binary was found in the store yet, `basis` and `register` that its view is not proven, `held` that the waiting paths are held one by one. The local files stay as they are.",
++   "de": "Dieses Replikat veröffentlicht nichts ({reason}): `unsealed` heißt, dass im Speicher noch kein Siegel seines Programms gefunden wurde, `basis` und `register`, dass seine Sicht nicht bewiesen ist, `held`, dass die wartenden Pfade einzeln zurückgehalten werden. Die lokalen Dateien bleiben unverändert."
++  },
++  "fault.unpublished-kept": {
++   "en": "{path} holds work no journal has: the file stays as it is and the put of {origin} is held ({reason}), its bytes are under .cache/f/lost.",
++   "de": "{path} enthält Arbeit, die kein Journal hat: die Datei bleibt unverändert und der Put von {origin} wird zurückgehalten ({reason}), seine Bytes liegen unter .cache/f/lost."
++  },
+   "fault.manifest-unprovable": {
+    "en": "The manifest of this replica could not be proven against the journals ({reason}).",
+    "de": "Das Manifest dieses Replikats konnte nicht gegen die Journale bewiesen werden ({reason})."

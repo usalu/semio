@@ -4,9 +4,10 @@
 import { commandResolutionTargetV1, resolveProgramCommandAddressV1, type Effect, hostEffectInvocationV1, type InvocationResponse } from "@semio-tech/framework";
 import { decodeAppFrame, faultDisplayMessage } from "@semio-tech/framework/app-channel";
 import { decodePackValue } from "@semio-tech/framework/packs";
-import { performInvocation, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
-import { admitSpawnedJob, wgpuBuildScopedContributionsPack, wgpuContributionsIngressSize, wgpuEffectDispatchScope, wgpuEffectWindowInstances, wgpuHostEffect, wgpuSetContributionsCommand, wgpuSlimContributionsView } from "../../🎛️contributions-and-effects/🟦️.ts";
+import { performInvocation, performPackedInvocation, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+import { admitSpawnedJob, prepareWgpuContributionsIngress, wgpuBuildScopedContributionsPack, wgpuEffectDispatchScope, wgpuEffectWindowInstances, wgpuHostEffect, wgpuSetContributionsCommand, wgpuSlimContributionsView } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
+import { appContributionCommandV1, contributionCommandArgumentsV1 } from "../../../../../🧱️elements/🛠️ShellHelpers/🧩️contributions/📨️command/🟦️.ts";
 import { yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { shellFrameBytes } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import { SHARD_COMMAND_MAXIMUM_PAGES, type ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client/wire";
@@ -24,19 +25,23 @@ export function createContributionsAndBackbone({ pluginId, consumedTopicsFor, em
     } catch {
       viewState = {};
     }
+    const app = manifest.apps?.find((candidate) => candidate.id === appId);
+    const receiver = app === undefined ? undefined : appContributionCommandV1(app);
     const pack = wgpuBuildScopedContributionsPack(pluginId, undefined, consumedTopicsFor(appId));
-    if (!pack) {
-      return emptyInvocation();
-    }
-    const command = wgpuSetContributionsCommand(pluginId, appId, pack.json);
+    if (!pack && receiver?.id !== "installWorkshopCatalog") return emptyInvocation();
+    const command = receiver ? {
+      address: { owner: { app: { pluginId, appId } }, commandId: receiver.id },
+      arguments: contributionCommandArgumentsV1(receiver, pack?.json ?? "[]"),
+    } : pack && wgpuSetContributionsCommand(pluginId, appId, pack.json);
+    if (!command) return emptyInvocation();
     const slimView = wgpuSlimContributionsView(viewState);
     const sequenceOwner = channelRequests.checkpoint().sequence;
     if (sequenceOwner === Number.MAX_SAFE_INTEGER) throw new Error("app-channel.sequence-exhausted");
-    const ingress = wgpuContributionsIngressSize(command, slimView, sequenceOwner + 1);
+    const ingress = prepareWgpuContributionsIngress(command, slimView, sequenceOwner + 1);
     if (ingress.ingressPages > SHARD_COMMAND_MAXIMUM_PAGES) {
       throw new Error(`contributions pack ingress ${ingress.ingressPages} pages exceeds ${SHARD_COMMAND_MAXIMUM_PAGES}`);
     }
-    const result = await performInvocation(requireChannel(instanceId), instanceId, command, slimView);
+    const result = await performPackedInvocation(requireChannel(instanceId), instanceId, ingress.commandPack, slimView);
     const ticks: InvocationResponse[] = [];
     for (const effect of result.requestedEffects ?? []) {
       if (!effect || typeof effect !== "object" || !("dispatchAction" in effect)) continue;
@@ -63,12 +68,12 @@ export function createContributionsAndBackbone({ pluginId, consumedTopicsFor, em
       const drive = new WgpuTypedOperationDrive(instanceId);
       const turn = await submitTurn(actorId, events);
       const accepted = [turn, ...await route.accept(turn, execute)];
-      drive.observe(accepted);
+      await drive.observe(accepted);
       for (let settle = 0; drive.owesASettle(accepted.at(-1)) && settle < WGPU_TYPED_OPERATION_SETTLE_LIMIT; settle += 1) {
         const next = await submitTurn(actorId, drive.takeAcknowledgements());
         const more = [next, ...await route.accept(next, execute)];
         accepted.push(...more);
-        drive.observe(more);
+        await drive.observe(more);
         if (!drive.progressed(more)) break;
         await yieldWgpuUi();
       }

@@ -23,6 +23,10 @@ fn read_joined(paths: &[&str]) -> &'static str {
 impl Drop for World3dState {
     fn drop(&mut self) {
         for _ in 0..16_384 {
+            if with_world_step_context(1, |context| self.component_preview_selection.retire_step(context).expect("funded component retirement")) { break; }
+        }
+        assert!(self.component_preview_selection.is_empty() || std::thread::panicking(), "test retained component-preview pages after their close ceiling");
+        for _ in 0..16_384 {
             if !with_world_step_context(1,|context|step_world3d_scene_bridge_close(&mut self.bridge,context)) { return; }
         }
         assert!(std::thread::panicking(), "test fixture retained an original scene bridge owner after its close ceiling");
@@ -114,7 +118,7 @@ pub fn publish_oracle_mesh_at_revision(data: TerrainMeshOracleData, revision: u6
         face_ids: data.face_ids.len() as u32,
         vertex_ids: data.vertex_ids.len() as u32,
         edges: (data.edge_positions.len() / 6) as u32,
-        edge_ids: data.edge_ids.len() as u32,
+        edge_ids: data.edge_ids.len() as u32, edge_vertex_ids: 0,
         uvs: (data.uvs.len() / 2) as u32,
         colors: (data.colors.len() / 4) as u32,
     surface_uvs:[0;4],tangents:0,};

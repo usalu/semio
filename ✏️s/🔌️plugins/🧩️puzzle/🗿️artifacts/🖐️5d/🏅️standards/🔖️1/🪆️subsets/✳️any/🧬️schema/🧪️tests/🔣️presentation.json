@@ -1,0 +1,42 @@
+{
+  "part": {
+    "id": "part-a",
+    "name": "Bracket",
+    "label": "Bracket A",
+    "description": "fixture",
+    "icon": "",
+    "image": "",
+    "unit": "mm",
+    "abstract": false,
+    "baseKinds": [],
+    "representations": [],
+    "grips": [],
+    "attributes": [],
+    "authors": [],
+    "presentation2d": {
+      "shape": "rectangle",
+      "radius": 7,
+      "width": -0.0,
+      "height": 14,
+      "color": "#123456",
+      "iconKind": "crown"
+    },
+    "presentation3d": {
+      "orientation": [
+        0,
+        0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "absent": {
+    "id": "empty"
+  },
+  "expectedNegativeZero": "8000000000000000"
+}

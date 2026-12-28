@@ -1,0 +1,15 @@
+{
+  "materials": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "normalTexture": {
+            "index": 0,
+            "scale": 0.5
+          }
+        }
+      }
+    ]
+  }
+}

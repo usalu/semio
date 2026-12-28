@@ -1,0 +1,7 @@
+# Opening cover trace
+
+The observed inspection patch rejection is scoped: `acceptUiPatches` records and closes the rejected intake then continues the other surface IDs. `refreshUi dropped` names only the absent inspection body. This alone does not establish a block on the document surface.
+
+The cover observes `documentSwitchesV1.current()` and `openingStateV1.active()`. The latter ends on an applied `setCamera` state report (`stateReports` contains only that action), or a watcher/cancel path. A first persisted start watches binding, delivery, answer and actual scene presentation; Block2D declares Canvas2d and Canvas2dHost calls `present()` on mount, keyed by the same `shellScope.rootRef` as ShellHost. The new browser evidence shows a canvas exists; it does not prove which reports were delivered or accepted.
+
+In the non-browser-document fallback `replaceShownDocumentV1` directly returns `load()`; the wrapper begins opening and does not end it for an applied result or install the persisted-document watcher. The canvas reports its camera when asked and on a covered-to-uncovered switch transition, but a canvas that subscribes after that transition is not asked on registration. Thus late mount can leave the opening active indefinitely. This is a source-level race, not a proven explanation of the observed run without action/mount timing. Capture report submission and result, switch end, and presentation order in the real page before selecting a correction.

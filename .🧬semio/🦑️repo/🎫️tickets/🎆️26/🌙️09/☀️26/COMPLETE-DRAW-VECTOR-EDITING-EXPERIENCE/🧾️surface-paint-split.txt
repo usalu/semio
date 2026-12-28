@@ -1,0 +1,45 @@
+# surface-paint split: paths in /Users/ueli/Documents/semio (2026-12-24)
+# Applied to base-for-cut as well, incl. 3 more locks there (fixture-sweep, both services locks; stale in the live tree).
+## created
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🗂️document/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🗂️document/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🗂️document/📦️packages/🦀️rust/📋️project.json
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️stroke/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️stroke/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️stroke/📦️packages/🦀️rust/📋️project.json
+## changed
+📋️build-owners.json
+🧰️framework/Cargo.toml
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/📜️script.ts
+## changed locks
+Cargo.lock
+🧰️framework/Cargo.lock
+✏️s/Cargo.lock
+✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock
+✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock
+✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock
+🌎️hub/Cargo.lock
+## checker (browser cfg), changed after the cut
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🔣️.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🦀️crates/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🦀️crates/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🧪️tests/🦀️crates/🟦️.ts

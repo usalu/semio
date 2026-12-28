@@ -1,0 +1,47 @@
+{
+ "parse": [
+  {"text":"all","count":3,"pages":[1,2,3]},
+  {"text":" ALL ","count":1,"pages":[1]},
+  {"text":"*","count":2,"pages":[1,2]},
+  {"text":"1-3, 5","count":9,"pages":[1,2,3,5]},
+  {"text":"5;1 - 2,2,","count":5,"pages":[1,2,5]},
+  {"text":"2–4","count":4,"pages":[2,3,4]},
+  {"text":"","count":3,"refusal":"drawing.import.pdf-pages-empty"},
+  {"text":" , ","count":3,"refusal":"drawing.import.pdf-pages-empty"},
+  {"text":"one","count":3,"refusal":"drawing.import.pdf-pages-syntax"},
+  {"text":"1-","count":3,"refusal":"drawing.import.pdf-pages-syntax"},
+  {"text":"1-2-3","count":3,"refusal":"drawing.import.pdf-pages-syntax"},
+  {"text":"0","count":3,"refusal":"drawing.import.pdf-pages-zero"},
+  {"text":"4","count":3,"refusal":"drawing.import.pdf-page-out-of-range"},
+  {"text":"99999999999999999999999","count":3,"refusal":"drawing.import.pdf-page-out-of-range"},
+  {"text":"3-1","count":3,"refusal":"drawing.import.pdf-pages-reversed"},
+  {"text":"all","count":65,"refusal":"drawing.import.pdf-pages-too-many"},
+  {"text":"1-65","count":100,"refusal":"drawing.import.pdf-pages-too-many"},
+  {"text":"1-64, 70","count":100,"refusal":"drawing.import.pdf-pages-too-many"}
+ ],
+ "format": [
+  {"pages":[],"text":""},
+  {"pages":[4],"text":"4"},
+  {"pages":[1,2,3,5,7,8],"text":"1-3, 5, 7-8"}
+ ],
+ "grid": [
+  {"sizes":[[100,50]],"centre":[0,0],"corners":[[-50,-25]]},
+  {"sizes":[[100,50],[60,80]],"corners":[[0,0],[124,0]]},
+  {"sizes":[[10,10],[10,10],[10,10],[10,10]],"corners":[[0,0],[34,0],[68,0],[102,0]]},
+  {"sizes":[[10,10],[10,20],[10,10],[10,10],[10,10]],"corners":[[0,0],[34,0],[68,0],[0,44],[34,44]]},
+  {"sizes":[[100,100],[100,100]],"centre":[500,400],"corners":[[388,350],[512,350]]}
+ ],
+ "keys": [
+  {"count":3,"presses":[["ArrowDown",false],[" ",false],["Enter",false]],"chosen":[1,2],"focus":1,"outcome":{"confirmed":[1,2]}},
+  {"count":3,"presses":[["a",true],["Enter",false]],"chosen":[1,2,3],"focus":0,"outcome":{"confirmed":[1,2,3]}},
+  {"count":3,"presses":[["A",true],["a",true],["Enter",false]],"chosen":[],"focus":0,"outcome":null},
+  {"count":3,"presses":[["End",false],["ArrowDown",false],[" ",false],["Home",false],["ArrowUp",false],[" ",false]],"chosen":[3],"focus":0,"outcome":null},
+  {"count":3,"presses":[["a",false],["Escape",false]],"chosen":[1],"focus":0,"outcome":{"cancelled":true}}
+ ],
+ "texts": {
+  "summary": [{"count":1,"chosen":1,"en":"1 page, 1 selected","de":"1 Seite, 1 ausgewählt"},{"count":12,"chosen":3,"en":"12 pages, 3 selected","de":"12 Seiten, 3 ausgewählt"}],
+  "row": [{"page":3,"count":12,"chosen":true,"size":[595.28,841.89],"en":"Page 3 of 12, selected, 595 × 842 pt","de":"Seite 3 von 12, ausgewählt, 595 × 842 pt"},{"page":1,"count":2,"chosen":false,"size":[612,792],"en":"Page 1 of 2, not selected, 612 × 792 pt","de":"Seite 1 von 2, nicht ausgewählt, 612 × 792 pt"}],
+  "confirm": [{"chosen":1,"en":"Import 1 page","de":"1 Seite importieren"},{"chosen":4,"en":"Import 4 pages","de":"4 Seiten importieren"}],
+  "leftOut": [{"name":"b.pdf","pages":1,"en":"1 page of b.pdf was left out.","de":"1 Seite von b.pdf wurde ausgelassen."},{"name":"b.pdf","pages":3,"en":"3 pages of b.pdf were left out.","de":"3 Seiten von b.pdf wurden ausgelassen."}]
+ }
+}

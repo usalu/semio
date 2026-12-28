@@ -7,7 +7,7 @@
   "aggregateVariant": "ChangeLayerStyle",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": "change-layer-style",
-  "binaryTag": 30,
+  "binaryTag": 31,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

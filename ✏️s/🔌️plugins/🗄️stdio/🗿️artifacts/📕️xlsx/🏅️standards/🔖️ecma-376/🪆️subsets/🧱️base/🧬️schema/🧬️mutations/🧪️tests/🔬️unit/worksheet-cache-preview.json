@@ -1,0 +1,63 @@
+{
+  "base": {
+    "sheet": "Data",
+    "source": 31,
+    "formula": "IFERROR(Data!A1+1,7)",
+    "cached": 32
+  },
+  "cases": [
+    {
+      "id": "append unrelated empty worksheet",
+      "kind": "append",
+      "name": "New",
+      "expectedSheets": [
+        "Data",
+        "Results",
+        "New"
+      ],
+      "expectedFormula": "IFERROR(Data!A1+1,7)",
+      "expectedCache": 32
+    },
+    {
+      "id": "rename formula source",
+      "kind": "rename",
+      "name": "Source",
+      "expectedSheets": [
+        "Source",
+        "Results"
+      ],
+      "expectedFormula": "IFERROR(Source!A1+1,7)",
+      "expectedCache": 32
+    },
+    {
+      "id": "change scalar dependency",
+      "kind": "cell",
+      "source": 33,
+      "expectedSheets": [
+        "Data",
+        "Results"
+      ],
+      "expectedFormula": "IFERROR(Data!A1+1,7)",
+      "expectedCache": 34
+    },
+    {
+      "id": "unchanged edit preview",
+      "kind": "none",
+      "expectedSheets": [
+        "Data",
+        "Results"
+      ],
+      "expectedFormula": "IFERROR(Data!A1+1,7)",
+      "expectedCache": 32
+    },
+    {
+      "id": "remove formula source and capture fallback value",
+      "kind": "remove",
+      "expectedSheets": [
+        "Results"
+      ],
+      "expectedFormula": "IFERROR(#REF!+1,7)",
+      "expectedCache": 7
+    }
+  ]
+}

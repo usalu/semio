@@ -1,0 +1,23 @@
+{
+ "comment": "Where the upright pixels of a stored 3x2 picture come from (`sources` lists stored indices row by row), and broken declarations that must read as orientation 1.",
+ "stored": [3, 2],
+ "oriented": [
+  { "exif": 1, "size": [3, 2], "sources": [0, 1, 2, 3, 4, 5] },
+  { "exif": 2, "size": [3, 2], "sources": [2, 1, 0, 5, 4, 3] },
+  { "exif": 3, "size": [3, 2], "sources": [5, 4, 3, 2, 1, 0] },
+  { "exif": 4, "size": [3, 2], "sources": [3, 4, 5, 0, 1, 2] },
+  { "exif": 5, "size": [2, 3], "sources": [0, 3, 1, 4, 2, 5] },
+  { "exif": 6, "size": [2, 3], "sources": [3, 0, 4, 1, 5, 2] },
+  { "exif": 7, "size": [2, 3], "sources": [5, 2, 4, 1, 3, 0] },
+  { "exif": 8, "size": [2, 3], "sources": [2, 5, 1, 4, 0, 3] }
+ ],
+ "broken": [
+  { "name": "empty", "hex": "" },
+  { "name": "jpeg segment longer than the file", "hex": "ffd8ffe1ffff457869660000" },
+  { "name": "jpeg segment length below two", "hex": "ffd8ffe10000457869660000" },
+  { "name": "jpeg exif without a block", "hex": "ffd8ffe10008457869660000ffd9" },
+  { "name": "jpeg directory offset at the end of the address space", "hex": "ffd8ffe10010457869660000" , "tail": "49492a00ffffffff" },
+  { "name": "png exif chunk longer than the file", "hex": "89504e470d0a1a0affffffff6558496649492a00" },
+  { "name": "png chunk length at the end of the address space", "hex": "89504e470d0a1a0afffffff04944415400000000" }
+ ]
+}

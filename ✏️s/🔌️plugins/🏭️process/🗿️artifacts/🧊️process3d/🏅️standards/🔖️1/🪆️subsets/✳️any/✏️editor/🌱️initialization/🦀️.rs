@@ -70,7 +70,7 @@ impl OriginalFixedStoreInitial for Process3dConfigGenesis {
 
     fn initial_state_demands() -> Result<RetirementDemand, ValueError> {
         let config = Process3dConfig::default();
-        let bytes = config.engagement_input.capacity() + config.sun_color.capacity() + config.contributions_json.capacity();
+        let bytes = config.engagement_input.capacity() + config.sun_color.capacity();
         Ok(RetirementDemand { copy_bytes: 2 * size_of::<Process3dConfig>() + bytes, capacity_bytes: bytes, depth: 1, ..Default::default() })
     }
 

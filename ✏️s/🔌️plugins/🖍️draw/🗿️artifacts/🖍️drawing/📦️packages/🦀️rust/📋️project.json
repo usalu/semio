@@ -71,6 +71,87 @@
         "native-coverage"
       ]
     },
+    "test-archive": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-archive",
+        "forwardAllArgs": true
+      }
+    },
+    "test-gesture": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-gesture",
+        "forwardAllArgs": true
+      }
+    },
+    "test-command": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-command",
+        "forwardAllArgs": true
+      }
+    },
+    "test-surface": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-surface",
+        "forwardAllArgs": true
+      }
+    },
+    "test-editor-2": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-editor-2",
+        "forwardAllArgs": true
+      }
+    },
+    "test-editor-3": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-editor-3",
+        "forwardAllArgs": true
+      }
+    },
+    "test-commands": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-commands",
+        "forwardAllArgs": true
+      }
+    },
+    "test-interaction": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-interaction",
+        "forwardAllArgs": true
+      }
+    },
+    "test-session": {
+      "executor": "repo:script",
+      "outputs": [],
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/📦️packages/🦀️rust",
+        "command": "repo ./📜️script.ts test-session",
+        "forwardAllArgs": true
+      }
+    },
     "test-cases": {
       "executor": "repo:script",
       "outputs": [],

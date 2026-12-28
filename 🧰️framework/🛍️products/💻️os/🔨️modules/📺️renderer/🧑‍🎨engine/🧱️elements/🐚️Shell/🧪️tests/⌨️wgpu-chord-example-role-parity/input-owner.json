@@ -1,0 +1,37 @@
+[
+  {
+    "window": "page",
+    "space": false,
+    "owner": 1
+  },
+  {
+    "window": "page-2",
+    "space": true,
+    "owner": 1
+  },
+  {
+    "window": "child::board",
+    "space": true,
+    "owner": 2
+  },
+  {
+    "window": "child::board-2",
+    "space": true,
+    "owner": 2
+  },
+  {
+    "window": "child::board",
+    "space": false,
+    "owner": null
+  },
+  {
+    "window": "board",
+    "space": true,
+    "owner": null
+  },
+  {
+    "window": "child::closed",
+    "space": true,
+    "owner": null
+  }
+]

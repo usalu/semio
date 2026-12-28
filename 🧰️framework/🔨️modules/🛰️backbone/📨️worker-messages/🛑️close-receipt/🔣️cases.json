@@ -1,0 +1,99 @@
+[
+  {
+    "name": "prepare root",
+    "valid": true,
+    "message": {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r"
+    }
+  },
+  {
+    "name": "ready in space",
+    "valid": true,
+    "message": {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "spaceId": "s",
+      "status": "ready"
+    }
+  },
+  {
+    "name": "unsaved",
+    "valid": true,
+    "message": {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "unsaved"
+    }
+  },
+  {
+    "name": "stale",
+    "valid": true,
+    "message": {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "stale"
+    }
+  },
+  {
+    "name": "empty identity",
+    "valid": false,
+    "message": {
+      "kind": "prepareClose",
+      "documentId": "",
+      "clientInstanceId": "c",
+      "requestId": "r"
+    }
+  },
+  {
+    "name": "empty space",
+    "valid": false,
+    "message": {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "spaceId": ""
+    }
+  },
+  {
+    "name": "invalid status",
+    "valid": false,
+    "message": {
+      "kind": "closeReceipt",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "success"
+    }
+  },
+  {
+    "name": "extra property",
+    "valid": false,
+    "message": {
+      "kind": "prepareClose",
+      "documentId": "d",
+      "clientInstanceId": "c",
+      "requestId": "r",
+      "status": "ready"
+    }
+  },
+  {
+    "name": "wrong type",
+    "valid": false,
+    "message": {
+      "kind": "prepareClose",
+      "documentId": 5,
+      "clientInstanceId": "c",
+      "requestId": "r"
+    }
+  }
+]

@@ -1,0 +1,5 @@
+[
+  {"name":"scoped", "value":{"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","pluginIds":["base"],"hubOrigin":"http://127.0.0.1:8787"}, "accepted":true},
+  {"name":"duplicate", "value":{"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","pluginIds":["base","base"],"hubOrigin":"http://127.0.0.1:8787"}, "accepted":false},
+  {"name":"unexpected", "value":{"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","pluginIds":["base"],"hubOrigin":"http://127.0.0.1:8787","token":"x"}, "accepted":false}
+]

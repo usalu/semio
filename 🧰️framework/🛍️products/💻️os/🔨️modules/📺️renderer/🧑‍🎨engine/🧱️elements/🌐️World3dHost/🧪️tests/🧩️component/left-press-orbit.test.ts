@@ -13,6 +13,8 @@ describe("world left press", () => {
   test("a merge modifier or a utility that owns the left button starts a marquee instead", () => {
     for (const modifier of ["shiftKey", "ctrlKey", "metaKey"] as const) expect(world3dLeftPressOrbits({ ...plain, [modifier]: true }, {})).toBe(false);
     for (const activeUtility of ["select", "selectMarquee", "selectLasso", "fill", "worldRelocate", "brush", "volumeBrush", "surfaceBrush"]) expect(world3dLeftPressOrbits(plain, { activeUtility })).toBe(false);
+    for (const activeUtility of ["terrainRaise", "terrainRamp", "terrainMovePosition"]) expect(world3dLeftPressOrbits(plain, { activeUtility, primaryCaptured: true })).toBe(false);
+    expect(world3dLeftPressOrbits(plain, { activeUtility: "terrainMeasure", primaryCaptured: false })).toBe(true);
     expect(world3dLeftPressOrbits(plain, { paintMode: true })).toBe(false);
     expect(world3dLeftPressOrbits(plain, { paintMode: true, paintOnModel: true })).toBe(false);
     expect(world3dLeftPressOrbits(plain, { activeUtility: "brush", paintMode: true, paintOnModel: false })).toBe(true);

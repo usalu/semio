@@ -1,0 +1,14 @@
+[
+  { "typed": "#1f77e0", "colour": "#1f77e0" },
+  { "typed": "1f77e0", "colour": "#1f77e0" },
+  { "typed": "#1F77E0", "colour": "#1f77e0" },
+  { "typed": "  1F77e0 ", "colour": "#1f77e0" },
+  { "typed": "#abc", "colour": "#aabbcc" },
+  { "typed": "ABC", "colour": "#aabbcc" },
+  { "typed": "#1f77e080", "colour": null },
+  { "typed": "#1f77e", "colour": null },
+  { "typed": "blue", "colour": null },
+  { "typed": "rgb(1, 2, 3)", "colour": null },
+  { "typed": "# 1f77e0", "colour": null },
+  { "typed": "", "colour": null }
+]

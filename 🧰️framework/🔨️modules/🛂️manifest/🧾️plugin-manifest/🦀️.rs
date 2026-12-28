@@ -372,6 +372,9 @@ fn validate_dependency_graph(manifests: &[PluginManifest]) -> Result<(), Depende
     for manifest in manifests {
         for dependency in &manifest.dependencies {
             let Some(target) = by_id.get(dependency.plugin_id.as_str()) else {
+                if !dependency.is_required() {
+                    continue;
+                }
                 return Err(DependencyGraphError::MissingDependency { plugin_id: manifest.plugin_id.clone(), depends_on: dependency.plugin_id.clone() });
             };
             if !dependency.version.matches_raw(&target.version) {
@@ -393,7 +396,7 @@ pub fn resolve_load_order(manifests: &[PluginManifest]) -> Result<Vec<String>, D
     let mut in_degree: BTreeMap<&str, usize> = manifests.iter().map(|manifest| (manifest.plugin_id.as_str(), 0)).collect();
     let mut dependents_of: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for manifest in manifests {
-        for dependency in &manifest.dependencies {
+        for dependency in manifest.dependencies.iter().filter(|dependency| dependency.is_required()) {
             *in_degree.get_mut(manifest.plugin_id.as_str()).expect("validated above") += 1;
             dependents_of.entry(dependency.plugin_id.as_str()).or_default().push(manifest.plugin_id.as_str());
         }
@@ -449,7 +452,7 @@ fn find_cycle_members(manifests: &[PluginManifest], leftover: &std::collections:
             visited.insert(node.clone());
             on_path.insert(node.clone());
             path.push(node.clone());
-            let next = by_id.get(node.as_str()).and_then(|manifest| manifest.dependencies.iter().map(|dependency| dependency.plugin_id.clone()).find(|id| leftover.contains(id)));
+            let next = by_id.get(node.as_str()).and_then(|manifest| manifest.dependencies.iter().filter(|dependency| dependency.is_required()).map(|dependency| dependency.plugin_id.clone()).find(|id| leftover.contains(id)));
             match next {
                 Some(next_node) => node = next_node,
                 None => break,

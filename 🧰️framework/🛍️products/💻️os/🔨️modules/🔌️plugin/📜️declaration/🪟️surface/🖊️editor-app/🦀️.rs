@@ -123,6 +123,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn config_follows_document_edit(verb: &str) -> bool {
         E::config_follows_document_edit(verb)
     }
+    fn command_ignores_document(verb: &str) -> bool {
+        E::command_ignores_document(verb)
+    }
     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{E::host_event_demands(event)}
     fn host_event(event: &HostEvent) -> Option<Self::Command> {
         E::host_event(event)
@@ -344,8 +347,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         E::document_open_selection()
     }
-    fn clipboard_emit(verb: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &protocol::InteractionState) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
-        crate::clipboard_work::editor_clipboard_emit::<E>(verb, args, doc, cfg, interaction)
+    fn clipboard_emit(verb: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &protocol::InteractionState, locale: Option<semio_ui_locale::Locale>) -> Result<semio_plugin_decl_emission::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        crate::clipboard_work::editor_clipboard_emit::<E>(verb, args, doc, cfg, interaction, locale)
     }
     async fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         E::paste_operations(doc, fragment, placement)
@@ -472,6 +475,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     async fn decode_natural_file(bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         E::decode_natural_file(bytes)
+    }
+    fn admit_rebased_publication(snapshot: &Self::Snapshot, mutations: &[Self::Mutation], locale: &str) -> Result<bool, Fault> {
+        E::admit_rebased_publication(snapshot, mutations, locale)
     }
     fn original_archive_media_type(port: &str, format_kind: &str) -> Option<semio_framework::MediaType> {
         E::original_archive_media_type(port, format_kind)

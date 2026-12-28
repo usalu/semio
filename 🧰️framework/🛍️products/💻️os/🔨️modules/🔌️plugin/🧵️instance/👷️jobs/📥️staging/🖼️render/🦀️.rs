@@ -168,29 +168,11 @@ impl<A: ArtifactApp> PendingReserved<A> {
 }
 
 impl<A: ArtifactApp> ToolOperations<A> {
-    /// 🕹️ Task 5: recursively walks a just-presented `ComponentTree`, and for every `Component::Tree`
-    /// carrying an `interaction_domain` caches a `DomainTopology` derived from its children (the
-    /// `HierarchyProvider::UiTree` half of `resolve_domain_topology`) into `interaction_ui_topology`.
-    /// Recursion is uniform over `TreeNode::children` now — every component nests the same way (no
-    /// more per-variant `Stack`/`Section`/`Group`/`Field` match arms; a leaf is just a node with no
-    /// children).
+    /// 🕹️ Walks a just-presented `ComponentTree` and caches, for every `Component::Tree` with an `interaction_domain`, the `DomainTopology` of its children in `interaction_ui_topology`.
     ///
-    /// 👥️ M2 (ticket 26/08/17 `design-unified.md`): ALSO derives one `PresenceUpdate` per node
-    /// whose id is selected/hovered — own state off `state`/`self.interaction_hover`, peers off
-    /// `InteractionView::peers_selecting`/`peers_hovering` — pushed onto `self.pending_presence`
-    /// for `plugin_runtime::plugin_render_surface` to drain. This closes the gap the prior packet's
-    /// own report named ("nothing in this function currently reads `state`" — see git history):
-    /// selection/hover is `ui_contract::PresenceUpdate` now, never written back onto the tree
-    /// itself (`TreeNode`/`Component::TreeItem` carry no presence field — the render-plane
-    /// derivation lives entirely in this outbox, never in a document mutation).
+    /// 👥️ Pushes one `PresenceUpdate` per selected or hovered node (own state and peers) onto `self.pending_presence`; presence never enters the tree or the document.
     ///
-    /// 🪟️ A windowed tree hands `ui_tree_domain_topology` only the rows this render
-    /// materialised, never the container's full `TreeWindow::total` — see that function's own note.
-    ///
-    /// 🕹️ Materialized owned BEFORE the mutable walk — same "clone owned before the field-wise
-    /// destructure" reasoning `dispatch_typed_command_inner` already uses: `pending_presence` is
-    /// WRITTEN inside the walk while `interaction_hover`/`peer_presence` are only ever READ by
-    /// it, so a snapshot avoids an aliasing conflict against `&mut self`.
+    /// 🪟️ A windowed tree contributes only the rows this render materialised. `pending_presence` is written inside the walk, so the read state is cloned before it.
     #[cfg(test)]
     pub async fn stamp_and_cache_interaction_ui(&mut self, roster: &mut PeerRoster<A>, interaction: &mut LocalInteraction<A>, tree: &ComponentTree, state: &protocol::InteractionState, body_key: &str) -> UiAssemblyResult<()> {
         OriginalRenderInteractionStamp { registry: &self.registry, interaction_hover: &interaction.interaction_hover, peer_presence: roster.peer_presence.as_deref().unwrap_or(&semio_plugin_decl_views::PeerPresenceRoot::EMPTY), own_color: roster.own_color, local_interaction_authority: &mut interaction.local_interaction_authority, interaction_ui_topology: &mut interaction.interaction_ui_topology, pending_presence: &mut roster.pending_presence, presence_marked_keys: &mut roster.presence_marked_keys }.stamp_and_cache_interaction_ui(tree,state,body_key).await

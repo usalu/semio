@@ -1,0 +1,883 @@
+{
+ "plan": "📤️plan-export-route.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "raster-encoders",
+  "eps-export"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🦀️.rs",
+   "find": "#[cfg(test)]\n#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;",
+   "replace": "#[path = \"🧵️stream/🦀️.rs\"]\npub mod stream;\n#[path = \"📚️bundle/🦀️.rs\"]\npub mod bundle;\n\n#[cfg(test)]\n#[path = \"🧪️tests/🔬️unit/🦀️.rs\"]\nmod tests;",
+   "note": ""
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🦀️.rs",
+   "find": "#[path = \"🧵️stream/🦀️.rs\"]\npub mod stream;\n",
+   "replace": "",
+   "note": ""
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🟦️.ts",
+   "find": "export {StoredZipStream} from \"./🧵️stream/🟦️.ts\";\n",
+   "replace": "",
+   "note": "no TypeScript importer of it was found under `✏️s` and `🧰️framework`"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/🧵️export/🦀️.rs",
+   "find": "use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::stream::StoredZipStream;",
+   "replace": "use semio_framework_deflate::zip_archive::stream::StoredZipStream;",
+   "note": ""
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-s-artifact-stdio-zip = { path = \"../../../../../../../../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-s-artifact-stdio-zip = { path = \"../../../../../../../../../../🗄️stdio/🗿️artifacts/🎒️zip/📦️packages/🦀️rust\" }\nsemio-framework-deflate = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust\" }\n",
+   "note": "count the `../` against the neighbouring framework lines of that manifest; keep the zip line if other code of the crate uses it"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+   "find": "//#endregion 🪢️TaxonomyMounts",
+   "replace": "#[path = \"../🧮️geometry/🗜️export-scales/🦀️.rs\"]\npub mod export_scales;\n#[path = \"../🧮️geometry/🧾️export-runs/🦀️.rs\"]\npub mod export_runs;\n//#endregion 🪢️TaxonomyMounts",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "1.6.use",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "#[path = \"🎛️handles/🦀️.rs\"]",
+   "replace": "pub use semio_s_artifact_draw_drawing_geometry_base::{export_scales, export_runs};\n#[path = \"🎛️handles/🦀️.rs\"]",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "1.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs",
+   "find": "        #[path = \".\"]\n        pub mod json {\n",
+   "replace": "        #[path = \".\"]\n        pub mod gif {\n            #[path = \".\"]\n            pub mod v89a {\n                #[path = \"🧵️serializers/🗿️artifacts/🎞️gif/🔖️89a/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n        }\n        #[path = \".\"]\n        pub mod jpg {\n            #[path = \".\"]\n            pub mod v_jfif_1_01 {\n                #[path = \"🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n        }\n        #[path = \".\"]\n        pub mod webp {\n            #[path = \".\"]\n            pub mod v1_0 {\n                #[path = \"🧵️serializers/🗿️artifacts/🌐️webp/🔖️1.0/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n        }\n        #[path = \".\"]\n        pub mod json {\n",
+   "note": ""
+  },
+  {
+   "id": "1.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🦀️.rs",
+   "find": "                    serializer_entry::<DrawingSnapshot, export::png::v1_2::any::DrawingIntoPng>(DRAWING_DIALECT),\n",
+   "replace": "                    serializer_entry::<DrawingSnapshot, export::png::v1_2::any::DrawingIntoPng>(DRAWING_DIALECT),\n                    serializer_entry::<DrawingSnapshot, export::jpg::v_jfif_1_01::any::DrawingIntoJpg>(DRAWING_DIALECT),\n                    serializer_entry::<DrawingSnapshot, export::webp::v1_0::any::DrawingIntoWebp>(DRAWING_DIALECT),\n                    serializer_entry::<DrawingSnapshot, export::gif::v89a::any::DrawingIntoGif>(DRAWING_DIALECT),\n",
+   "note": ""
+  },
+  {
+   "id": "1.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🟦️.ts",
+   "find": "const PNG = parseDialectCoordinate(\"s.stdio.png@1.2/*\");\n",
+   "replace": "const PNG = parseDialectCoordinate(\"s.stdio.png@1.2/*\");\nconst JPG = parseDialectCoordinate(\"s.stdio.jpg@jfif-1.01/*\");\nconst WEBP = parseDialectCoordinate(\"s.stdio.webp@1.0/*\");\nconst GIF = parseDialectCoordinate(\"s.stdio.gif@89a/*\");\n",
+   "note": ""
+  },
+  {
+   "id": "1.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🟦️.ts",
+   "find": "  { from: DRAWING, into: EPS, fidelity: \"Lossy\", sniffs: false },\n",
+   "replace": "  { from: DRAWING, into: EPS, fidelity: \"Lossy\", sniffs: false },\n  { from: DRAWING, into: JPG, fidelity: \"Lossy\", sniffs: false },\n  { from: DRAWING, into: WEBP, fidelity: \"Lossy\", sniffs: false },\n  { from: DRAWING, into: GIF, fidelity: \"Lossy\", sniffs: false },\n",
+   "note": ""
+  },
+  {
+   "id": "1.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/📇️descriptor-parity.json",
+   "find": "      \"into\": {\n        \"artifactKind\": \"s.stdio.eps\",\n        \"standard\": \"3.0\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    }\n  ],\n  \"invalidEntries\"",
+   "replace": "      \"into\": {\n        \"artifactKind\": \"s.stdio.eps\",\n        \"standard\": \"3.0\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    },\n    {\n      \"from\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"into\": {\n        \"artifactKind\": \"s.stdio.jpg\",\n        \"standard\": \"jfif-1.01\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    },\n    {\n      \"from\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"into\": {\n        \"artifactKind\": \"s.stdio.webp\",\n        \"standard\": \"1.0\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    },\n    {\n      \"from\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"into\": {\n        \"artifactKind\": \"s.stdio.gif\",\n        \"standard\": \"89a\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    }\n  ],\n  \"invalidEntries\"",
+   "note": "appended last: mismatches[].index keeps its meaning"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "//! 📤️ One genuine captured document producer supplies original PNG, SVG, PDF, DXF, DWG, TXT and JSON bytes.",
+   "replace": "//! 📤️ One genuine captured document producer supplies original PNG, JPEG, WebP, GIF, SVG, PDF, DXF, DWG, TXT and JSON bytes.",
+   "note": ""
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "use semio_framework_pixels::{RasterImage, png_encoding::PngEncodeJob};\n",
+   "replace": "use semio_framework_pixels::RasterImage;\nuse semio_framework_value_persistent::list::PagedList;\nuse semio_s_artifact_draw_drawing_geometry::export_runs::{raster_fits, raster_format, EXPORT_DEFAULT_QUALITY};\n#[path=\"🖼️codec/🦀️.rs\"]\npub mod codec;\nuse codec::{RasterCodec,RASTER_SLICE_BYTES};\npub const RASTER_PAGE_BYTES:usize=3072;\n",
+   "note": ""
+  },
+  {
+   "id": "2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pub scale:Option<f64>,pub selection:Vec<String>}",
+   "replace": "pub scale:Option<f64>,pub selection:Vec<String>,pub quality:Option<u8>,pub dither:bool}",
+   "note": ""
+  },
+  {
+   "id": "2.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "raster_close:Option<DocumentRasterRetirement<'a>>,read:",
+   "replace": "raster_close:Option<DocumentRasterRetirement<'a>>,codec:Option<RasterCodec>,staged:usize,written:usize,read:",
+   "note": ""
+  },
+  {
+   "id": "2.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "raster:None,raster_close:None,read,read_close:None",
+   "replace": "raster:None,raster_close:None,codec:None,staged:0,written:0,read,read_close:None",
+   "note": ""
+  },
+  {
+   "id": "2.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "encoder:Option<PngEncodeJob>,",
+   "replace": "staging:Vec<u8>,page:Vec<u8>,",
+   "note": ""
+  },
+  {
+   "id": "2.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "encoder:None,",
+   "replace": "staging:Vec::new(),page:Vec::new(),",
+   "note": ""
+  },
+  {
+   "id": "2.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, encoder: &mut Option<PngEncodeJob>) -> Result<bool, Fault> {\n    let demand = PngEncodeJob::<RasterImage>::birth_demand(image.as_ref().ok_or_else(held)?, RAW_OUTPUT_LIMIT)\n        .map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    if !cx.admit_work_step(demand).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))? {\n        cx.note_silent_gate(\"draw:png-encoder-birth\", None);\n        return Ok(false);\n    }\n    let candidate = match PngEncodeJob::with_maximum_bytes(image.take().unwrap(), RAW_OUTPUT_LIMIT) {\n        Ok(candidate) => candidate,\n        Err((error, source)) => {\n            *image = Some(source);\n            return Err(semio_s_artifact_draw_drawing_model::drawing_fault(error));\n        }\n    };\n    let progress = RetainedCloneProgress {\n        copied_items: 1,\n        copied_bytes: candidate.bytes.len(),\n        retained_capacity_bytes: candidate.bytes.capacity(),\n        ..Default::default()\n    };\n    *encoder = Some(candidate);\n    cx.consume_fuel(1);\n    cx.consume_retained(progress).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    Ok(true)\n}\nfn advance_png_encoder(cx: &mut StepContext<'_>, encoder: &mut PngEncodeJob) -> Result<Option<bool>, Fault> {\n    let demand = RetirementDemand { copy_bytes: encoder.next_copy_byte_demand(), depth: 1, ..Default::default() };\n    if !cx.admit_work_step(demand).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))? {\n        cx.note_silent_gate(\"draw:png-encode-copy\", None);\n        return Ok(None);\n    }\n    let input_at = encoder.progress().completed;\n    let output_at = encoder.bytes.len();\n    let progress = encoder.advance().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    cx.consume_fuel(1);\n    cx.consume_retained(RetainedCloneProgress {\n        copied_items: 1,\n        copied_bytes: progress.completed - input_at + encoder.bytes.len() - output_at,\n        ..Default::default()\n    }).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    Ok(Some(progress.done))\n}\n",
+   "replace": "/// 📄️ Moves up to one page of `staging` from `at` into `page`, or a full `page` (with `flush`, any page) onto `pages`: one\n/// bounded effect. `None` when nothing is left to move, `Some(false)` when this turn's grant cannot pay the next effect.\npub fn page_step(cx:&mut StepContext<'_>,staging:&[u8],at:&mut usize,page:&mut Vec<u8>,pages:&mut PagedList<Vec<u8>,{usize::MAX}>,flush:bool)->Result<Option<bool>,Fault>{\n    let fault=semio_s_artifact_draw_drawing_model::drawing_fault;\n    let full=page.len()==RASTER_PAGE_BYTES||flush&&*at==staging.len()&&!page.is_empty();\n    if !full&&*at==staging.len(){return Ok(None);}\n    let demand=if full{\n        if pages.has_reserved_slot(){RetirementDemand{copy_bytes:size_of::<Vec<u8>>(),depth:1,..Default::default()}}\n        else{RetirementDemand{capacity_bytes:pages.next_allocation_bytes().map_err(|_|held())?,depth:1,..Default::default()}}\n    }else if page.capacity()<RASTER_PAGE_BYTES{RetirementDemand{capacity_bytes:RASTER_PAGE_BYTES,depth:1,..Default::default()}\n    }else{RetirementDemand{copy_bytes:(staging.len()-*at).min(RASTER_PAGE_BYTES-page.len()),depth:1,..Default::default()}};\n    if !cx.admit_work_step(demand).map_err(|error|fault(error))?{return Ok(Some(false));}\n    let mut receipt=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};\n    if full{\n        if pages.has_reserved_slot(){pages.push_reserved(std::mem::take(page)).map_err(|_|held())?;}\n        else{receipt.retained_capacity_bytes=pages.reserve_one_cold(demand.capacity_bytes).map_err(|_|held())?.allocated_bytes;}\n    }else if demand.capacity_bytes>0{\n        page.try_reserve_exact(RASTER_PAGE_BYTES).map_err(|_|held())?;\n        receipt.retained_capacity_bytes=page.capacity();\n    }else{\n        page.extend_from_slice(&staging[*at..*at+demand.copy_bytes]);\n        *at+=demand.copy_bytes;\n    }\n    cx.consume_fuel(1);\n    cx.consume_retained(receipt).map_err(|error|fault(error))?;\n    Ok(Some(true))\n}\n/// 🌱️ Admits the codec of the resolved raster and its small staging buffer.\nfn admit_raster_codec(cx:&mut StepContext<'_>,owners:&mut OutputOwners,codec:&mut Option<RasterCodec>,options:&ExportOptions)->Result<bool,Fault>{\n    let source=owners.image.as_ref().ok_or_else(held)?;\n    let(width,height)=(source.width,source.height);\n    if !raster_fits(options.format,u64::from(width),u64::from(height)){return Err(Fault::from(\"drawing.export.raster-size\").with_param(\"scale\",options.scale.unwrap_or(1.0).to_string()));}\n    let demand=RetirementDemand{capacity_bytes:RASTER_SLICE_BYTES+RasterCodec::birth_bytes(options.format),copy_bytes:size_of::<RasterCodec>(),depth:1,..Default::default()};\n    if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?{\n        cx.note_silent_gate(\"draw:raster-encoder-birth\",None);\n        return Ok(false);\n    }\n    let quality=options.quality.unwrap_or(EXPORT_DEFAULT_QUALITY as u8);\n    let candidate=RasterCodec::new(options.format,width,height,quality,options.dither).map_err(|refusal|Fault::from(refusal.code()))?;\n    owners.staging.try_reserve_exact(RASTER_SLICE_BYTES).map_err(|_|held())?;\n    *codec=Some(candidate);\n    cx.consume_fuel(1);\n    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:owners.staging.capacity()+codec.as_ref().map_or(0,RasterCodec::held_bytes),..Default::default()}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    Ok(true)\n}\n/// ▶️ One effect of the raster output: drain into pages, else encode the next rows. `None` when the turn's grant is spent,\n/// `Some(true)` once the whole file is in `raw.pages`.\nfn advance_raster_codec(cx:&mut StepContext<'_>,owners:&mut OutputOwners,codec:&mut Option<RasterCodec>,staged:&mut usize,written:&mut usize)->Result<Option<bool>,Fault>{\n    let raw=owners.raw.as_mut().ok_or_else(held)?;\n    if let Some(moved)=page_step(cx,&owners.staging,staged,&mut owners.page,&mut raw.pages,codec.is_none())?{return Ok(moved.then_some(false));}\n    let Some(job)=codec.as_mut()else{return Ok(Some(true));};\n    let most=job.demand();\n    let demand=RetirementDemand{copy_bytes:most.copied,capacity_bytes:most.allocated,release_bytes:most.released,depth:1};\n    if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?{\n        cx.note_silent_gate(\"draw:raster-encode\",None);\n        return Ok(None);\n    }\n    owners.staging.clear();\n    *staged=0;\n    let pixels=owners.image.as_ref().map_or(&[][..],|image|image.pixels.as_slice());\n    let(before,row)=(job.held_bytes(),job.next_row());\n    let done=job.advance(pixels,0,&mut owners.staging,RAW_OUTPUT_LIMIT).map_err(|refusal|Fault::from(refusal.code()))?;\n    *written+=owners.staging.len();\n    if *written>RAW_OUTPUT_LIMIT{return Err(Fault::from(\"drawing.export.download-size\"));}\n    let(after,rows)=(job.held_bytes(),job.next_row()-row);\n    let copied=(owners.staging.len()+if most.copied>RASTER_SLICE_BYTES{rows as usize*job.stride()}else{0}).min(demand.copy_bytes);\n    if done{*codec=None;}\n    cx.consume_fuel(1);\n    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:after.saturating_sub(before),released_bytes:before.saturating_sub(after)}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n    Ok(Some(false))\n}\n",
+   "note": "replaces `admit_png_encoder` and `advance_png_encoder`"
+  },
+  {
+   "id": "2.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if selected&&![\"png\",",
+   "replace": "if selected&&![\"png\",\"jpg\",\"webp\",\"gif\",",
+   "note": "works before or after the EPS edit"
+  },
+  {
+   "id": "2.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if ![\"png\",",
+   "replace": "if ![\"png\",\"jpg\",\"webp\",\"gif\",",
+   "note": "works before or after the EPS edit"
+  },
+  {
+   "id": "2.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "}else if self.options.format==\"png\"{let(width,height,x,y)=",
+   "replace": "}else if raster_format(self.options.format){let(width,height,x,y)=",
+   "note": ""
+  },
+  {
+   "id": "2.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if !admit_png_encoder(cx,&mut owners.image,&mut owners.encoder)?{return Ok(false);}self.phase=\"encode\";},",
+   "replace": "if !admit_raster_codec(cx,owners,&mut self.codec,&self.options)?{return Ok(false);}self.phase=\"encode\";},",
+   "note": ""
+  },
+  {
+   "id": "2.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"encode\"=>{let encoder=owners.encoder.as_mut().unwrap();let Some(done)=advance_png_encoder(cx,encoder)? else{return Ok(false);};if done{owners.raw.as_mut().unwrap().contiguous=encoder.take_result().map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?.data;self.phase=\"output\";}},\n",
+   "replace": "\"encode\"=>{let Some(done)=advance_raster_codec(cx,owners,&mut self.codec,&mut self.staged,&mut self.written)?else{return Ok(false);};if done{self.phase=\"output\";}},\n",
+   "note": ""
+  },
+  {
+   "id": "2.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "Drawing serializer options must be bounded width, height, transparency, scale and selection",
+   "replace": "Drawing serializer options must be bounded width, height, transparency, scale, selection, quality and dithering",
+   "note": ""
+  },
+  {
+   "id": "2.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "scale:None,selection:Vec::new()};if matches!(request.options",
+   "replace": "scale:None,selection:Vec::new(),quality:None,dither:false};if matches!(request.options",
+   "note": ""
+  },
+  {
+   "id": "2.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "entries.len()<=5",
+   "replace": "entries.len()<=7",
+   "note": ""
+  },
+  {
+   "id": "2.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"selection\"=>16,_=>return Err(invalid())",
+   "replace": "\"selection\"=>16,\"quality\"=>32,\"dither\"=>64,_=>return Err(invalid())",
+   "note": ""
+  },
+  {
+   "id": "2.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "_=>result.transparent=value.as_bool().ok_or_else(invalid)?}}Ok(result)}",
+   "replace": "\"quality\"=>result.quality=Some(value.as_u64().filter(|n|(1..=100).contains(n)).ok_or_else(invalid)?as u8),\"dither\"=>result.dither=value.as_bool().ok_or_else(invalid)?,_=>result.transparent=value.as_bool().ok_or_else(invalid)?}}Ok(result)}",
+   "note": ""
+  },
+  {
+   "id": "2.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"png\"=>(\"s.stdio.png\",\"1.2\"),\"svg\"",
+   "replace": "\"png\"=>(\"s.stdio.png\",\"1.2\"),\"jpg\"=>(\"s.stdio.jpg\",\"jfif-1.01\"),\"webp\"=>(\"s.stdio.webp\",\"1.0\"),\"gif\"=>(\"s.stdio.gif\",\"89a\"),\"svg\"",
+   "note": ""
+  },
+  {
+   "id": "2.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn png_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"png\")}\n",
+   "replace": "fn png_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"png\")}\nfn jpg_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"jpg\")}\nfn webp_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"webp\")}\nfn gif_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"gif\")}\n",
+   "note": ""
+  },
+  {
+   "id": "2.22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn png_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"png\")}\n",
+   "replace": "fn png_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"png\")}\nfn jpg_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"jpg\")}\nfn webp_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"webp\")}\nfn gif_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"gif\")}\n",
+   "note": ""
+  },
+  {
+   "id": "2.23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:png_demand,admit:png_admit};\n",
+   "replace": "pub const PNG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:png_demand,admit:png_admit};\npub const JPG_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:jpg_demand,admit:jpg_admit};\npub const WEBP_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:webp_demand,admit:webp_admit};\npub const GIF_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:gif_demand,admit:gif_admit};\n",
+   "note": ""
+  },
+  {
+   "id": "2.27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if format==\"png\"{losses.add(\"vector-geometry-rasterized\");}",
+   "replace": "if matches!(format,\"png\"|\"jpg\"|\"webp\"|\"gif\"){losses.add(\"vector-geometry-rasterized\");}"
+  },
+  {
+   "id": "2.28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if matches!(format,\"png\"|\"txt\"|\"dxf\"|\"dwg\"|\"eps\"){losses.add(\"document-identity\");}",
+   "replace": "if matches!(format,\"png\"|\"jpg\"|\"webp\"|\"gif\"|\"txt\"|\"dxf\"|\"dwg\"|\"eps\"){losses.add(\"document-identity\");}"
+  },
+  {
+   "id": "2.24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "  if !self.output.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{",
+   "replace": "  if let Some(codec)=&self.codec{return Ok(semio_framework_value::RetirementDemand{release_bytes:codec.retire_bytes(),depth:1,..Default::default()});}\n  if !self.output.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{"
+  },
+  {
+   "id": "2.25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "  let body = effect.grant().maximum_copy_bytes;\n  if !self.output.terminal_is_empty() {\n",
+   "replace": "  let body = effect.grant().maximum_copy_bytes;\n  if let Some(codec) = &mut self.codec {\n   let demand = RetirementDemand { release_bytes: codec.retire_bytes(), depth: 1, ..Default::default() };\n   match effect.funds(demand, 1) {\n    Ok(true) => {},\n    Ok(false) => return RetainedWorkPoll::Pending { work: 0 },\n    Err(error) => return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(OriginalRetirementFailure::from_primary(error)), work: 0 }),\n   }\n   let before = codec.held_bytes();\n   let released = if codec.retire_step() { self.codec = None; before } else { before.saturating_sub(codec.held_bytes()) };\n   let result = effect.performed(1).and_then(|paid| {\n    if !paid {\n     return Err(ValueError::literal(ValueRefusalKind::WorkLimit, \"Drawing export encoder release exceeds original work\"));\n    }\n    Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: released, ..Default::default() }))\n   });\n   return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: result.map_err(OriginalRetirementFailure::from_primary), work: effect.performed_work() });\n  }\n  if !self.output.terminal_is_empty() {\n"
+  },
+  {
+   "id": "2.26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pub fn terminal_is_empty(&self)->bool{self.closing&&self.vector.is_none()",
+   "replace": "pub fn terminal_is_empty(&self)->bool{self.closing&&self.codec.is_none()&&self.vector.is_none()"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs",
+   "find": "//! 📤️ Declares owned PNG, SVG,",
+   "replace": "//! 📤️ Declares owned PNG, JPEG, WebP, GIF, SVG,",
+   "note": ""
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs",
+   "find": "    pub clipboard: Option<bool>,\n",
+   "replace": "    pub clipboard: Option<bool>,\n    /// 🗜️ Typed scales such as `1 2x`; raster formats only, more than one gives one ZIP.\n    pub scales: Option<String>,\n    /// 🎚️ JPEG quality from 1 to 100.\n    pub quality: Option<u32>,\n    /// 🔀️ GIF error diffusion.\n    pub dither: Option<bool>,\n",
+   "note": ""
+  },
+  {
+   "id": "3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs",
+   "find": "selection:None,clipboard:None}}}",
+   "replace": "selection:None,clipboard:None,scales:None,quality:None,dither:None}}}",
+   "note": ""
+  },
+  {
+   "id": "3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧬️schema/🔣️.json",
+   "find": "\"format\":{\"enum\":[\"png\",",
+   "replace": "\"format\":{\"enum\":[\"png\",\"jpg\",\"webp\",\"gif\",",
+   "note": ""
+  },
+  {
+   "id": "3.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧬️schema/🔣️.json",
+   "find": "  \"clipboard\":{\"type\":[\"boolean\",\"null\"]}",
+   "replace": "  \"clipboard\":{\"type\":[\"boolean\",\"null\"]},\n  \"scales\":{\"type\":[\"string\",\"null\"],\"maxLength\":256},\n  \"quality\":{\"type\":[\"integer\",\"null\"],\"minimum\":1,\"maximum\":100},\n  \"dither\":{\"type\":[\"boolean\",\"null\"]}",
+   "note": ""
+  },
+  {
+   "id": "3.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧵️jobs/🦀️.rs",
+   "find": "let width=width.unwrap_or((world[0]*scale).ceil()as u32);let height=height.unwrap_or((world[1]*scale).ceil()as u32);",
+   "replace": "let width=width.unwrap_or((world[0]*scale-1e-9).ceil()as u32);let height=height.unwrap_or((world[1]*scale-1e-9).ceil()as u32);",
+   "note": "adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "3.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🟦️.ts",
+   "find": "const w=width??Math.ceil(world[0]*scale),h=height??Math.ceil(world[1]*scale);",
+   "replace": "const w=width??Math.ceil(world[0]*scale-1e-9),h=height??Math.ceil(world[1]*scale-1e-9);",
+   "note": ""
+  },
+  {
+   "id": "3.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🧵️jobs/🦀️.rs",
+   "find": "||!(1..=16384).contains(&height)||u64::from(width)*u64::from(height)>67108864{return None;}",
+   "replace": "||!(1..=16384).contains(&height){return None;}",
+   "note": "the size is limited per side only; bands keep memory small · adapted 2026-12-23 for the crate split: file, anchor and visibility only"
+  },
+  {
+   "id": "3.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/📋️prepare/🟦️.ts",
+   "find": "&&n<=16384)&&w*h<=67108864?",
+   "replace": "&&n<=16384)?",
+   "note": "twin of 3.8"
+  },
+  {
+   "id": "4.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::export_document;\n",
+   "replace": "use semio_s_artifact_draw_drawing_editor_commands::export_document;\nuse semio_s_artifact_draw_drawing_geometry::export_runs::{self, ExportPlan, ExportRequest, EXPORT_DOWNLOAD_BYTES};\nuse semio_s_artifact_draw_drawing_geometry::export_scales::scaled_file_name;\nuse semio_framework_deflate::zip_archive::bundle::{BundleBudget, BundleWriter};\nuse semio_s_artifact_draw_drawing_write::owned::{page_step, RASTER_PAGE_BYTES};\n",
+   "note": ""
+  },
+  {
+   "id": "4.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "const ENCODING:&str=\"base64\";\n",
+   "replace": "const ENCODING:&str=\"base64\";\nconst BUNDLE_STEM_BYTES:usize=200;\nconst BUNDLE_STAGING_BYTES:usize=8_192;\n\nfn refused(code: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, code) }\n\n/// 📐️ The refusal of a size no encoder takes, naming the largest scale that fits.\nfn size_refusal(format: &str, world: [f64; 2]) -> Fault {\n Fault::from(\"drawing.export.raster-size\").with_param(\"scale\", export_runs::largest_fitting_scale(format, world).unwrap_or(0.01).to_string())\n}\n\nfn request(payload: &export_document::ExportDocument) -> ExportRequest<'_> {\n ExportRequest { format: &payload.format, width: payload.width, height: payload.height, scale: payload.scale, scales: payload.scales.as_deref(), quality: payload.quality, dither: payload.dither == Some(true), clipboard: payload.clipboard == Some(true) }\n}\n\n/// 🏷️ `@2x` for a typed scale other than 1, written into `buffer`.\nfn scale_suffix(scale: Option<f64>, buffer: &mut [u8; 32]) -> &str {\n use std::io::Write;\n let free = { let mut rest = &mut buffer[..]; if let Some(scale) = scale.filter(|scale| *scale != 1.0) { let _ = write!(rest, \"@{scale}x\"); } rest.len() };\n std::str::from_utf8(&buffer[..32 - free]).unwrap_or_default()\n}\n",
+   "note": ""
+  },
+  {
+   "id": "4.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " scale: Option<f64>,\n}\n",
+   "replace": " scale: Option<f64>,\n quality: Option<u32>,\n dither: bool,\n name_scale: Option<f64>,\n publishes: bool,\n}\n",
+   "note": ""
+  },
+  {
+   "id": "4.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "fn new(payload: &'a export_document::ExportDocument, stem: &'a str) -> Result<Self, ValueError> {",
+   "replace": "fn new(payload: &'a export_document::ExportDocument, stem: &'a str, plan: ExportPlan, run: usize) -> Result<Self, ValueError> {",
+   "note": ""
+  },
+  {
+   "id": "4.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "   \"png\" => (\"s.stdio.png\", \"1.2\", \"image/png\"),\n",
+   "replace": "   \"png\" => (\"s.stdio.png\", \"1.2\", \"image/png\"),\n   \"jpg\" => (\"s.stdio.jpg\", \"jfif-1.01\", \"image/jpeg\"),\n   \"webp\" => (\"s.stdio.webp\", \"1.0\", \"image/webp\"),\n   \"gif\" => (\"s.stdio.gif\", \"89a\", \"image/gif\"),\n",
+   "note": ""
+  },
+  {
+   "id": "4.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "transparent: payload.transparent.unwrap_or(true), scale: payload.scale })",
+   "replace": "transparent: payload.transparent.unwrap_or(true), scale: plan.scale(run), quality: payload.quality, dither: payload.dither == Some(true), name_scale: plan.name_scale(run), publishes: plan.runs() == 1 })",
+   "note": ""
+  },
+  {
+   "id": "4.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "   self.scale.map(|scale| (\"scale\", DslValue::float(scale))),\n",
+   "replace": "   self.scale.map(|scale| (\"scale\", DslValue::float(scale))),\n   self.quality.map(|quality| (\"quality\", DslValue::uint(u64::from(quality)))),\n   self.dither.then_some((\"dither\", DslValue::Bool(true))),\n",
+   "note": ""
+  },
+  {
+   "id": "4.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  let text_bytes = self.stem.len() + 1 + self.format.len() + self.media.2.len()\n   + self.route_text()",
+   "replace": "  let mut suffix = [0; 32];\n  let name_bytes = if self.publishes { self.stem.len() + scale_suffix(self.name_scale, &mut suffix).len() + 1 + self.format.len() + self.media.2.len() } else { 0 };\n  let text_bytes = name_bytes\n   + self.route_text()",
+   "note": ""
+  },
+  {
+   "id": "4.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  Self::copy_text(&mut owners.filename, &[self.stem, \".\", self.format], receipt)?;\n  Self::copy_text(&mut owners.mime, &[self.media.2], receipt)?;\n",
+   "replace": "  if self.publishes {\n   let mut suffix = [0; 32];\n   Self::copy_text(&mut owners.filename, &[self.stem, scale_suffix(self.name_scale, &mut suffix), \".\", self.format], receipt)?;\n   Self::copy_text(&mut owners.mime, &[self.media.2], receipt)?;\n  }\n",
+   "note": ""
+  },
+  {
+   "id": "4.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "refusal:Option<ValueError>}\npub struct Work",
+   "replace": "refusal:Option<ValueError>,name:String,archive:Option<OwnedSerializerOutput>,staging:Vec<u8>,page:Vec<u8>}\npub struct Work",
+   "note": ""
+  },
+  {
+   "id": "4.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "complete:bool,closing:bool,clipboard:bool}\nimpl Work{",
+   "replace": "complete:bool,closing:bool,clipboard:bool,plan:Option<ExportPlan>,run:usize,stem:[u8;BUNDLE_STEM_BYTES],stem_length:usize,budget:BundleBudget,bundle:Option<BundleWriter>,spent:Option<ControlledRetirement<OwnedSerializerOutput>>,staged:usize,length:usize,entry_closed:bool}\nimpl Work{",
+   "note": ""
+  },
+  {
+   "id": "4.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "metadata:None,refusal:None})",
+   "replace": "metadata:None,refusal:None,name:String::new(),archive:None,staging:Vec::new(),page:Vec::new()})",
+   "note": ""
+  },
+  {
+   "id": "4.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "complete:false,closing:false,clipboard:false}}",
+   "replace": "complete:false,closing:false,clipboard:false,plan:None,run:0,stem:[0;BUNDLE_STEM_BYTES],stem_length:0,budget:BundleBudget::default(),bundle:None,spent:None,staged:0,length:0,entry_closed:false}}",
+   "note": ""
+  },
+  {
+   "id": "4.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  Header::new(payload, export_document::export_stem_in(source.get(), buffer))\n }\n",
+   "replace": "  let plan = match self.plan {\n   Some(plan) => plan,\n   None => export_runs::plan_export(&ExportRequest { scales: None, ..request(payload) }).map_err(|refusal| refused(refusal.code()))?,\n  };\n  Header::new(payload, export_document::export_stem_in(source.get(), buffer), plan, self.run)\n }\n fn runs(&self) -> usize { self.plan.map_or(1, |plan| plan.runs()) }\n fn planning_demands() -> RetirementDemand {\n  let bytes = BUNDLE_STEM_BYTES + 32;\n  RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth: 1, ..Default::default() }\n }\n /// 🧾️ Plans the runs once, checks every pixel size before the first one and, for several files, names the bundle.\n fn prepare_plan(&mut self, payload: &export_document::ExportDocument, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n  let planning = Self::planning_demands();\n  if !cx.retained_work_can_enter(planning) { return Ok(()); }\n  let request = request(payload);\n  let plan = export_runs::plan_export(&request).map_err(|refusal| Fault::from(refusal.code()))?;\n  let read = self.read.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, \"Drawing export source read missing\"))?;\n  if self.selected == 0 {\n   let world = read.get().artboard.as_ref().map_or([1024.0, 1024.0], |board| [board.width, board.height]);\n   export_runs::check_sizes(&request, &plan, world).map_err(|_| size_refusal(&payload.format, world))?;\n  }\n  let mut receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };\n  if plan.runs() > 1 {\n   let mut buffer = [0; export_document::EXPORT_STEM_BYTES];\n   let stem = export_document::export_stem_in(read.get(), &mut buffer);\n   self.stem_length = stem.len().min(BUNDLE_STEM_BYTES);\n   self.stem[..self.stem_length].copy_from_slice(&stem.as_bytes()[..self.stem_length]);\n   let owners = self.download.original_mut().unwrap();\n   let stem = std::str::from_utf8(&self.stem[..self.stem_length]).unwrap_or_default();\n   Header::copy_text(&mut owners.filename, &[stem, \".zip\"], &mut receipt)?;\n   Header::copy_text(&mut owners.mime, &[\"application/zip\"], &mut receipt)?;\n  }\n  self.plan = Some(plan);\n  cx.consume_retained(receipt)?;\n  cx.consume_fuel(1);\n  Ok(())\n }\n fn bundle_demands(&self) -> Result<RetirementDemand, ValueError> {\n  if let Some(spent) = &self.spent {\n   return Ok(RetirementDemand { copy_bytes: spent.next_copy_byte_demand()?, release_bytes: spent.next_release_byte_demand()?, depth: spent.next_depth_demand()?, ..Default::default() });\n  }\n  Ok(match self.phase {\n   \"release\" => RetirementDemand { release_bytes: self.job.as_ref().and_then(|job| job.terminal_frame_release_bytes()).unwrap_or(0), depth: 1, ..Default::default() },\n   _ => RetirementDemand { copy_bytes: BUNDLE_STAGING_BYTES, capacity_bytes: BUNDLE_STAGING_BYTES, depth: 1, ..Default::default() },\n  })\n }\n /// 📚️ Writes each finished file into the paged archive as it arrives, closes its job and retires its pages, and after the\n /// last run appends the central directory; one bounded effect per step.\n fn advance_bundle(&mut self, format: &str, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {\n  if let Some(spent) = &mut self.spent {\n   let demand = RetirementDemand { copy_bytes: spent.next_copy_byte_demand()?, release_bytes: spent.next_release_byte_demand()?, depth: spent.next_depth_demand()?, ..Default::default() };\n   let step = cx.with_original_retirement(|cx| semio_framework_job::close_original_effect_step(cx, demand, |effect| spent.step(effect.grant().maximum_copy_bytes, effect)))?;\n   if spent.terminal_is_empty() { self.spent = None; }\n   cx.consume_fuel(1);\n   return Ok(step.progress() != Default::default());\n  }\n  if self.phase == \"release\" {\n   if let Some(job) = self.job.as_mut() {\n    job.begin_close();\n    if job.terminal_frame_release_bytes().is_none() {\n     let step = cx.with_original_retirement(|cx| job.close_step(cx))?;\n     cx.consume_fuel(1);\n     return Ok(step.progress() != Default::default());\n    }\n    let demand = self.bundle_demands()?;\n    if !cx.retained_work_can_enter(demand) { return Ok(false); }\n    drop(self.job.take());\n    cx.consume_retained(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })?;\n    cx.consume_fuel(1);\n    return Ok(true);\n   }\n   self.run += 1;\n   self.selected = 0;\n   if self.run < self.runs() { self.phase = \"header\"; } else { self.bundle = Some(BundleWriter::new()); self.phase = \"bundle\"; }\n   cx.consume_fuel(1);\n   return Ok(true);\n  }\n  let owners = self.download.original_mut().unwrap();\n  if matches!(self.phase, \"append\" | \"bundle\") {\n   let archive = owners.archive.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, \"Drawing export archive missing\"))?;\n   let flush = self.phase == \"bundle\" && self.bundle.is_none();\n   if let Some(moved) = page_step(cx, &owners.staging, &mut self.staged, &mut owners.page, &mut archive.pages, flush)? { return Ok(moved); }\n  }\n  let demand = RetirementDemand { copy_bytes: BUNDLE_STAGING_BYTES, capacity_bytes: BUNDLE_STAGING_BYTES, depth: 1, ..Default::default() };\n  if !cx.retained_work_can_enter(demand) { return Ok(false); }\n  let mut receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };\n  match self.phase {\n   \"collect\" => {\n    let stem = std::str::from_utf8(&self.stem[..self.stem_length]).unwrap_or_default();\n    owners.name = scaled_file_name(stem, self.plan.unwrap_or_default().name_scale(self.run).unwrap_or(1.0), format);\n    let pages = &owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, \"Drawing export output ownership missing\"))?.pages;\n    self.length = pages.iter().map(Vec::len).sum();\n    self.budget.admit(owners.name.len(), self.length, EXPORT_DOWNLOAD_BYTES).map_err(|_| Fault::from(\"drawing.export.bundle-size\"))?;\n    if owners.archive.is_none() {\n     owners.archive = Some(OwnedSerializerOutput::empty());\n     owners.staging.try_reserve_exact(BUNDLE_STAGING_BYTES).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, \"Drawing export archive buffer refused\"))?;\n     receipt.retained_capacity_bytes += owners.staging.capacity();\n     self.bundle = Some(BundleWriter::new());\n    }\n    receipt.retained_capacity_bytes += owners.name.capacity();\n    self.phase = \"append\";\n   }\n   \"append\" => {\n    owners.staging.clear();\n    self.staged = 0;\n    let DownloadOwners { name, raw, staging, .. } = owners;\n    if !self.entry_closed {\n     let pages = &raw.as_ref().unwrap().pages;\n     let writer = self.bundle.as_mut().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, \"Drawing export archive writer missing\"))?;\n     self.entry_closed = writer.entry(name, self.length, |at| pages.get(at / RASTER_PAGE_BYTES).map_or(&[][..], |page| &page[at % RASTER_PAGE_BYTES..]), staging, 1).map_err(|_| Fault::from(\"drawing.export.bundle-size\"))?;\n     receipt.copied_bytes = staging.len();\n    } else {\n     self.entry_closed = false;\n     self.spent = raw.take().map(|output| ControlledRetirement::new(output).unwrap_or_else(|_| unreachable!()));\n     self.phase = \"release\";\n    }\n   }\n   _ => {\n    if let Some(writer) = self.bundle.as_mut() {\n     owners.staging.clear();\n     self.staged = 0;\n     if writer.finish(&mut owners.staging, 1).map_err(|_| Fault::from(\"drawing.export.bundle-size\"))? { self.bundle = None; }\n     receipt.copied_bytes = owners.staging.len();\n    } else {\n     owners.raw = owners.archive.take();\n     self.phase = \"output\";\n    }\n   }\n  }\n  cx.consume_retained(receipt)?;\n  cx.consume_fuel(1);\n  Ok(true)\n }\n",
+   "note": ""
+  },
+  {
+   "id": "4.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "   self.request = Some(OwnedSerializerRequest { source: self.read.take().unwrap().into_erased(), route, generation, revision, options, children: None });\n",
+   "replace": "   let read = self.read.take().unwrap().into_erased();\n   let source = if self.plan.map_or(1, |plan| plan.runs()) > 1 {\n    let duplicate = read.try_duplicate();\n    self.read = read.try_into_typed::<DrawingSnapshot>().ok();\n    duplicate?\n   } else { read };\n   self.request = Some(OwnedSerializerRequest { source, route, generation, revision, options, children: None });\n",
+   "note": "a `?` inside this `if result.is_ok()` block is allowed: `prepare_header` returns `Result<bool, OriginalTurnFailure>`"
+  },
+  {
+   "id": "4.16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  self.download.original_mut().unwrap().raw = Some(handoff.output);\n  self.phase = \"output\";\n",
+   "replace": "  self.download.original_mut().unwrap().raw = Some(handoff.output);\n  self.phase = if self.runs() > 1 { \"collect\" } else { \"output\" };\n",
+   "note": "the line that stores `handoff.output` stays unchanged, so the insertion of `📢️plan-export-notices.md` still applies; that plan must also carry notices over in `collect`"
+  },
+  {
+   "id": "4.17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "    if let Ok(Some(next)) = self.pending_selection(payload, input.interaction) { return Ok(Self::selection_demands(next)); }\n",
+   "replace": "    if let Ok(Some(next)) = self.pending_selection(payload, input.interaction) { return Ok(Self::selection_demands(next)); }\n    if self.plan.is_none() && payload.scales.is_some() { return Ok(Self::planning_demands()); }\n",
+   "note": ""
+  },
+  {
+   "id": "4.18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "   \"output\" => self.output_demands(),\n",
+   "replace": "   \"output\" => self.output_demands(),\n   \"collect\" | \"append\" | \"release\" | \"bundle\" => self.bundle_demands(),\n",
+   "note": ""
+  },
+  {
+   "id": "4.19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "            let mut stem = [0; export_document::EXPORT_STEM_BYTES];\n            let header = self.header(payload, &mut stem)?;\n",
+   "replace": "            if self.plan.is_none() {\n                if payload.scales.is_some() {\n                    self.prepare_plan(payload, cx)?;\n                    return Ok(if self.plan.is_some() {\n                        ArtifactCommandWorkStep::Progress { stage: self.phase, preview: b\"\" }\n                    } else {\n                        cx.note_silent_gate(self.phase, None);\n                        ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b\"\" }\n                    });\n                }\n                let request = request(payload);\n                let plan = export_runs::plan_export(&request).map_err(|refusal| Fault::from(refusal.code()))?;\n                if self.selected == 0 {\n                    let world = self.read.as_ref().and_then(|read| read.get().artboard.as_ref()).map_or([1024.0, 1024.0], |board| [board.width, board.height]);\n                    export_runs::check_sizes(&request, &plan, world).map_err(|_| size_refusal(&payload.format, world))?;\n                }\n                self.plan = Some(plan);\n            }\n            let mut stem = [0; export_document::EXPORT_STEM_BYTES];\n            let header = self.header(payload, &mut stem)?;\n",
+   "note": "a plan without typed scales allocates nothing; the size is refused here, before any work"
+  },
+  {
+   "id": "4.20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "        if self.phase == \"output\" {\n            let before = cx.retained_progress();",
+   "replace": "        if matches!(self.phase, \"collect\" | \"append\" | \"release\" | \"bundle\") {\n            let stage = self.phase;\n            return Ok(if self.advance_bundle(&payload.format, cx)? {\n                ArtifactCommandWorkStep::Progress { stage, preview: b\"\" }\n            } else {\n                cx.note_silent_gate(stage, None);\n                ArtifactCommandWorkStep::Pending { stage, preview: b\"\" }\n            });\n        }\n        if self.phase == \"output\" {\n            let before = cx.retained_progress();",
+   "note": ""
+  },
+  {
+   "id": "4.21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "        let original: Result<_, Fault> = (|| {\n",
+   "replace": "        let preview = export_runs::run_preview(self.run, self.runs());\n        let original: Result<_, Fault> = (|| {\n",
+   "note": ""
+  },
+  {
+   "id": "4.22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "                  ArtifactCommandWorkStep::Pending { stage, preview: b\"\" }\n              } else {\n                  ArtifactCommandWorkStep::Progress { stage, preview: b\"\" }\n              };",
+   "replace": "                  ArtifactCommandWorkStep::Pending { stage, preview }\n              } else {\n                  ArtifactCommandWorkStep::Progress { stage, preview }\n              };",
+   "note": ""
+  },
+  {
+   "id": "4.23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn begin_close(&mut self){self.closing=true;",
+   "replace": " fn begin_close(&mut self){self.closing=true;self.bundle=None;",
+   "note": ""
+  },
+  {
+   "id": "4.24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{",
+   "replace": "pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if let Some(spent)=&self.spent{return Ok(RetirementDemand{copy_bytes:spent.next_copy_byte_demand()?,capacity_bytes:spent.next_capacity_byte_demand(body)?,release_bytes:spent.next_release_byte_demand()?,depth:spent.next_depth_demand()?});}",
+   "note": ""
+  },
+  {
+   "id": "4.25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "  semio_framework_job::close_original_effect_step(cx, demand, |effect| {\n   if self.request.is_some()",
+   "replace": "  semio_framework_job::close_original_effect_step(cx, demand, |effect| {\n   if let Some(spent) = &mut self.spent {\n    let poll = spent.step(effect.grant().maximum_copy_bytes, effect);\n    if spent.terminal_is_empty() { self.spent = None; }\n    return poll;\n   }\n   if self.request.is_some()",
+   "note": ""
+  },
+  {
+   "id": "4.26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "self.closing&&self.download.terminal_is_empty()&&",
+   "replace": "self.closing&&self.spent.is_none()&&self.download.terminal_is_empty()&&",
+   "note": ""
+  },
+  {
+   "id": "4.27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-pixels = { workspace = true }\n",
+   "replace": "semio-framework-pixels = { workspace = true }\nsemio-framework-deflate = { path = \"../../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust\" }\n",
+   "note": ""
+  },
+  {
+   "id": "5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "import {loadBuiltinLineBreakSource} from \"../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/↩️line-break/🟦️.ts\";\n",
+   "replace": "import {loadBuiltinLineBreakSource} from \"../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/↩️line-break/🟦️.ts\";\nimport {RasterCodec} from \"../../../🚪️io/📤️export/📦️owned/🖼️codec/🟦️.ts\";\nimport {planExport,checkSizes,exportRuns,runScale,EXPORT_DOWNLOAD_BYTES,type ExportRequest} from \"../../../🧬️schema/🧮️geometry/🧾️export-runs/🟦️.ts\";\nimport {scaledFileName} from \"../../../🧬️schema/🧮️geometry/🗜️export-scales/🟦️.ts\";\nimport {BundleBudget,BundleWriter,type BundleFile} from \"../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts\";\n",
+   "note": ""
+  },
+  {
+   "id": "5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "scale?:number|null;selection?:readonly string[]|null};",
+   "replace": "scale?:number|null;selection?:readonly string[]|null;format?:\"png\"|\"jpg\"|\"webp\"|\"gif\";quality?:number|null;dither?:boolean|null};",
+   "note": ""
+  },
+  {
+   "id": "5.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "private output:PngEncodedBytes|null=null;",
+   "replace": "private output:PngEncodedBytes|Uint8Array|null=null;private codec:RasterCodec|null=null;",
+   "note": ""
+  },
+  {
+   "id": "5.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "this.encoder=new PngEncodeJob(this.image!,this.limits.maxEncodedBytes);this.image=null;",
+   "replace": "const format=this.options.format??\"png\";if(format===\"png\")this.encoder=new PngEncodeJob(this.image!,this.limits.maxEncodedBytes);else this.codec=new RasterCodec(format,this.image!,{quality:this.options.quality??90,dither:this.options.dither===true});this.image=null;",
+   "note": ""
+  },
+  {
+   "id": "5.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "  if(this.phase===\"encode\"){this.encodingProgress",
+   "replace": "  if(this.phase===\"encode\"&&this.codec){if(this.codec.advance(this.limits.maxEncodedBytes)){this.output=this.codec.result();this.codec=null;this.phase=\"complete\";}c.commitSemanticWork();return;}\n  if(this.phase===\"encode\"){this.encodingProgress",
+   "note": ""
+  },
+  {
+   "id": "5.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "result():PngEncodedBytes{",
+   "replace": "result():PngEncodedBytes|Uint8Array{",
+   "note": ""
+  },
+  {
+   "id": "5.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "retireOutput(output:PngEncodedBytes):RetainedWorkRetirementCursor{return output;}",
+   "replace": "retireOutput(output:PngEncodedBytes|Uint8Array):RetainedWorkRetirementCursor{return output instanceof Uint8Array?new RetainedWorkRetirement(()=>true):output;}",
+   "note": ""
+  },
+  {
+   "id": "5.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "intoRetirement():{job:RetainedWorkRetirementCursor;output:PngEncodedBytes|null}{",
+   "replace": "intoRetirement():{job:RetainedWorkRetirementCursor;output:PngEncodedBytes|Uint8Array|null}{",
+   "note": ""
+  },
+  {
+   "id": "5.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "if(!output&&this.output)cursors.push(this.output);this.output=null;",
+   "replace": "if(!output&&this.output&&!(this.output instanceof Uint8Array))cursors.push(this.output);this.codec?.cancel();this.codec=null;this.output=null;",
+   "note": ""
+  },
+  {
+   "id": "5.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "const bytes=Uint8Array.from(owned.bytes);",
+   "replace": "const bytes=Uint8Array.from(owned instanceof Uint8Array?owned:owned.bytes);",
+   "note": ""
+  },
+  {
+   "id": "5.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": "Math.ceil(worldWidth*factor),height=options.height??Math.ceil(worldHeight*factor);",
+   "replace": "Math.ceil(worldWidth*factor-1e-9),height=options.height??Math.ceil(worldHeight*factor-1e-9);",
+   "note": ""
+  },
+  {
+   "id": "5.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🟦️.ts",
+   "find": " const bytes=Uint8Array.from(owned instanceof Uint8Array?owned:owned.bytes);await resumeDrawingSceneWorkClose(control.work,control.operation,document,owned);check();return bytes;\n}\n",
+   "replace": " const bytes=Uint8Array.from(owned instanceof Uint8Array?owned:owned.bytes);await resumeDrawingSceneWorkClose(control.work,control.operation,document,owned);check();return bytes;\n}\n/** 🗜️ One raster file per typed scale; more than one is bundled into a ZIP. */\nexport async function exportDrawingRasterFiles(document:DrawingArtifact,scene:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits,request:ExportRequest&{readonly format:\"png\"|\"jpg\"|\"webp\"|\"gif\";readonly stem:string;readonly transparent?:boolean},control:Parameters<typeof exportDrawingPng>[4]):Promise<{readonly name:string;readonly bytes:Uint8Array}>{\n const planned=planExport(request);if(!(\"plan\" in planned))throw RangeError(planned.refusal);const{plan}=planned;\n const world:[number,number]=document.artboard?[binary64Value(document.artboard.width),binary64Value(document.artboard.height)]:[1024,1024];\n const oversize=checkSizes(request,plan,world);if(oversize)throw RangeError(oversize);\n const budget=new BundleBudget(),writer=new BundleWriter(),chunks:Uint8Array[]=[];\n const drain=async(step:()=>{readonly chunks:readonly Uint8Array[];readonly done:boolean}):Promise<void>=>{for(let done=false;!done;){const turn=step();chunks.push(...turn.chunks);done=turn.done;await new Promise(resolve=>setTimeout(resolve,0));}};\n for(let run=0;run<exportRuns(plan);run++){\n  const bytes=await exportDrawingPng(document,scene,algorithms,{format:request.format,width:request.width,height:request.height,scale:runScale(plan,run),transparent:request.transparent,quality:request.quality,dither:request.dither},control);\n  const name=scaledFileName(request.stem,plan.scales[run]??1,request.format);\n  if(exportRuns(plan)===1)return{name,bytes};\n  if(budget.admit(new TextEncoder().encode(name).length,bytes.length,EXPORT_DOWNLOAD_BYTES))throw RangeError(\"drawing.export.bundle-size\");\n  const file:BundleFile={name,bytes};\n  await drain(()=>writer.entry(file,4096));\n }\n await drain(()=>writer.finish(4096));\n const bytes=new Uint8Array(budget.archiveBytes());let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}\n return{name:`${request.stem}.zip`,bytes};\n}\n",
+   "note": "the find text is the end of `exportDrawingPng` after the replacement two rows above; if `control.work` allows only one export per operation, take one operation per run"
+  },
+  {
+   "id": "6.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "Renders the drawing to a downloadable PNG image, ",
+   "replace": "Renders the drawing to a downloadable PNG, JPEG, WebP or GIF image (several scales as one ZIP), ",
+   "note": ""
+  },
+  {
+   "id": "6.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "Rendert die Zeichnung als PNG-Bild, ",
+   "replace": "Rendert die Zeichnung als PNG-, JPEG-, WebP- oder GIF-Bild (mehrere Skalierungen als ein ZIP), ",
+   "note": ""
+  },
+  {
+   "id": "6.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": ".use_when([\"export the document as png\", ",
+   "replace": ".use_when([\"export the document as png\", \"export as jpeg, webp or gif\", \"export at 1x and 2x\", ",
+   "note": ""
+  },
+  {
+   "id": "6.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "pub const DRAWING_EXPORT_STDIO_KINDS: [&str; 8] = [\"stdio.dwg\", \"stdio.dxf\", \"stdio.eps\", \"stdio.json\", \"stdio.pdf\", \"stdio.png\", \"stdio.svg\", \"stdio.txt\"];",
+   "replace": "pub const DRAWING_EXPORT_STDIO_KINDS: [&str; 11] = [\"stdio.dwg\", \"stdio.dxf\", \"stdio.eps\", \"stdio.gif\", \"stdio.jpg\", \"stdio.json\", \"stdio.pdf\", \"stdio.png\", \"stdio.svg\", \"stdio.txt\", \"stdio.webp\"];"
+  },
+  {
+   "id": "6.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"PNG Width in Pixels\",\"PNG-Breite in Pixeln\"",
+   "replace": "\"Image Width in Pixels\",\"Bildbreite in Pixeln\"",
+   "note": ""
+  },
+  {
+   "id": "6.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"PNG Height in Pixels\",\"PNG-Höhe in Pixeln\"",
+   "replace": "\"Image Height in Pixels\",\"Bildhöhe in Pixeln\"",
+   "note": ""
+  },
+  {
+   "id": "6.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"PNG Scale (1, 2, 3 or custom)\",\"PNG-Maßstab (1, 2, 3 oder eigener)\"",
+   "replace": "\"Image Scale (1, 2, 3 or custom)\",\"Bildmaßstab (1, 2, 3 oder eigener)\"",
+   "note": ""
+  },
+  {
+   "id": "6.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "LocalizedLabel::native(\"Copy to Clipboard (SVG, PNG)\",\"In die Zwischenablage kopieren (SVG, PNG)\")).default_value(&false)",
+   "replace": "LocalizedLabel::native(\"Copy to Clipboard (SVG, PNG)\",\"In die Zwischenablage kopieren (SVG, PNG)\")).default_value(&false),\n                    semio_plugin::ActionArgDef::text(\"scales\",LocalizedLabel::native(\"Several Scales, e.g. 1 2x (images)\",\"Mehrere Skalierungen, z. B. 1 2x (Bilder)\")),\n                    semio_plugin::ActionArgDef {schema:semio_framework::ArgSchema::number(Some(1.0),Some(100.0),Some(1.0),true),..semio_plugin::ActionArgDef::index(\"quality\",LocalizedLabel::native(\"JPEG Quality (1–100)\",\"JPEG-Qualität (1–100)\"))},\n                    semio_plugin::ActionArgDef::toggle(\"dither\",LocalizedLabel::native(\"Dithering (GIF)\",\"Dithering (GIF)\")).default_value(&false)",
+   "note": ""
+  },
+  {
+   "id": "6.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "\"Selection Only (PNG, SVG, PDF)\",\"Nur Auswahl (PNG, SVG, PDF)\"",
+   "replace": "\"Selection Only (images, SVG, PDF, EPS)\",\"Nur Auswahl (Bilder, SVG, PDF, EPS)\"",
+   "note": ""
+  },
+  {
+   "id": "6.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "                    semio_plugin::ActionArgOption::new(\"searchLayers\", LocalizedLabel::native(\"Search Layers\", \"Ebenen suchen\")),\n",
+   "replace": "                    semio_plugin::ActionArgOption::new(\"searchLayers\", LocalizedLabel::native(\"Search Layers\", \"Ebenen suchen\")),\n                    semio_plugin::ActionArgOption::new(\"exportFormat\", LocalizedLabel::native(\"Export Format\", \"Exportformat\")),\n                    semio_plugin::ActionArgOption::new(\"exportScales\", LocalizedLabel::native(\"Export Scales\", \"Exportskalierungen\")),\n                    semio_plugin::ActionArgOption::new(\"exportQuality\", LocalizedLabel::native(\"Export Quality\", \"Exportqualität\")),\n                    semio_plugin::ActionArgOption::new(\"exportDither\", LocalizedLabel::native(\"Export Dithering\", \"Export-Dithering\")),\n",
+   "note": "in `editSelection`"
+  },
+  {
+   "id": "6.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs",
+   "find": "\"exportDocument\" => { entries.entry(\"format\".into()).or_insert_with(|| default_text(super::export_document::DEFAULT_EXPORT_FORMAT)); }",
+   "replace": "\"exportDocument\" => {\n            entries.entry(\"format\".into()).or_insert_with(|| default_text(super::export_document::DEFAULT_EXPORT_FORMAT));\n            if entries.get(\"scales\").and_then(|value| value.as_str()).is_some_and(|text| text.trim().is_empty()) { entries.remove(\"scales\"); }\n            if let Some(value) = entries.get_mut(\"quality\") {\n                if let Some(number) = value.as_str().and_then(|text| text.trim().parse::<f64>().ok()).or_else(|| value.as_f64()).filter(|number| number.is_finite()) {\n                    *value = normalize_numbers(number.to_value());\n                }\n            }\n        }",
+   "note": ""
+  },
+  {
+   "id": "6.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.format\", LocalizedLabel::native(\"Drawings export to PNG, PDF, SVG, DXF, DWG, TXT or JSON. Choose one of these formats.\", \"Zeichnungen werden als PNG, PDF, SVG, DXF, DWG, TXT oder JSON exportiert. Wähle eines dieser Formate.\")),\n",
+   "replace": "            (\"drawing.export.format\", LocalizedLabel::native(\"Drawings export to PNG, JPEG, WebP, GIF, PDF, SVG, EPS, DXF, DWG, TXT or JSON. Choose one of these formats.\", \"Zeichnungen werden als PNG, JPEG, WebP, GIF, PDF, SVG, EPS, DXF, DWG, TXT oder JSON exportiert. Wähle eines dieser Formate.\")),\n",
+   "note": "drop EPS from the two texts if the EPS batch has not landed; if it has already changed this row, merge by hand"
+  },
+  {
+   "id": "6.13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.selection-formats\", LocalizedLabel::native(\"Only PNG, SVG and PDF export the selection alone. Choose one of them or export everything.\", \"Nur PNG, SVG und PDF exportieren allein die Auswahl. Wähle eines davon oder exportiere alles.\")),\n",
+   "replace": "            (\"drawing.export.selection-formats\", LocalizedLabel::native(\"Only images, SVG, PDF and EPS export the selection alone. Choose one of them or export everything.\", \"Nur Bilder, SVG, PDF und EPS exportieren allein die Auswahl. Wähle eines davon oder exportiere alles.\")),\n",
+   "note": ""
+  },
+  {
+   "id": "6.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.clipboard-format\", LocalizedLabel::native(\"Only SVG and PNG can be copied. Choose one of the two.\", \"Nur SVG und PNG lassen sich kopieren. Wähle eines der beiden.\")),\n",
+   "replace": "            (\"drawing.export.clipboard-format\", LocalizedLabel::native(\"Only SVG and PNG can be copied. Choose one of the two.\", \"Nur SVG und PNG lassen sich kopieren. Wähle eines der beiden.\")),\n            (\"drawing.export.quality-range\", LocalizedLabel::native(\"The quality must be a whole number from 1 to 100.\", \"Die Qualität muss eine ganze Zahl von 1 bis 100 sein.\")),\n            (\"drawing.export.quality-format\", LocalizedLabel::native(\"Only JPEG takes a quality. Choose JPEG or clear the quality.\", \"Nur JPEG kennt eine Qualität. Wähle JPEG oder leere die Qualität.\")),\n            (\"drawing.export.dither-format\", LocalizedLabel::native(\"Only GIF takes dithering. Choose GIF or switch dithering off.\", \"Nur GIF kennt Dithering. Wähle GIF oder schalte Dithering aus.\")),\n            (\"drawing.export.scales-format\", LocalizedLabel::native(\"Only PNG, JPEG, WebP and GIF export at several scales. Choose one of them or clear the scales.\", \"Nur PNG, JPEG, WebP und GIF exportieren in mehreren Skalierungen. Wähle eines davon oder leere die Skalierungen.\")),\n            (\"drawing.export.scales-conflict\", LocalizedLabel::native(\"Scales cannot be combined with a single scale, width or height. Clear one of the two.\", \"Skalierungen lassen sich nicht mit einem einzelnen Maßstab, einer Breite oder Höhe verbinden. Leere eines von beiden.\")),\n            (\"drawing.export.scales-empty\", LocalizedLabel::native(\"Enter at least one scale, such as 1 or 2x.\", \"Gib mindestens eine Skalierung ein, etwa 1 oder 2x.\")),\n            (\"drawing.export.scales-syntax\", LocalizedLabel::native(\"Write the scales as numbers such as 1, 2x or 0.5, separated by spaces or commas.\", \"Schreibe die Skalierungen als Zahlen wie 1, 2x oder 0.5, getrennt durch Leerzeichen oder Kommas.\")),\n            (\"drawing.export.scales-range\", LocalizedLabel::native(\"A scale must be above 0 and at most 16.\", \"Eine Skalierung muss größer als 0 und höchstens 16 sein.\")),\n            (\"drawing.export.scales-many\", LocalizedLabel::native(\"At most 8 scales fit in one export. Enter fewer.\", \"Höchstens 8 Skalierungen passen in einen Export. Gib weniger ein.\")),\n            (\"drawing.export.scales-clipboard\", LocalizedLabel::native(\"The clipboard takes one image. Enter one scale or export files.\", \"Die Zwischenablage fasst ein Bild. Gib eine Skalierung ein oder exportiere Dateien.\")),\n            (\"drawing.export.raster-size\", LocalizedLabel::native(\"The image is too large for this format. The largest scale that fits is {scale}.\", \"Das Bild ist für dieses Format zu groß. Die größte passende Skalierung ist {scale}.\")),\n            (\"drawing.export.download-size\", LocalizedLabel::native(\"The export is larger than 24 MiB, the most one download can hold. Choose a smaller scale, fewer scales at once, or JPEG with a lower quality.\", \"Der Export ist größer als 24 MiB, mehr fasst ein Download nicht. Wähle eine kleinere Skalierung, weniger Skalierungen auf einmal oder JPEG mit geringerer Qualität.\")),\n            (\"drawing.export.bundle-size\", LocalizedLabel::native(\"The files together exceed the 24 MiB download limit. Export fewer or smaller scales.\", \"Die Dateien zusammen überschreiten die Downloadgrenze von 24 MiB. Exportiere weniger oder kleinere Skalierungen.\")),\n            (\"drawing.export.encoder\", LocalizedLabel::native(\"The image could not be encoded. Choose another format.\", \"Das Bild liess sich nicht kodieren. Wähle ein anderes Format.\")),\n            (\"drawing.export.setting\", LocalizedLabel::native(\"This export setting is not valid. Check the value.\", \"Diese Exporteinstellung ist ungültig. Prüfe den Wert.\")),\n",
+   "note": ""
+  },
+  {
+   "id": "6.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "The PNG exceeds 16384 pixels per side or 67 megapixels. Choose a smaller scale.\", \"Das PNG überschreitet 16384 Pixel je Seite oder 67 Megapixel. Wähle eine kleinere Skalierung.",
+   "replace": "The image exceeds 16384 pixels per side. Choose a smaller scale.\", \"Das Bild überschreitet 16384 Pixel je Seite. Wähle eine kleinere Skalierung.",
+   "note": ""
+  },
+  {
+   "id": "7.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "pub mod transform_section;\n",
+   "replace": "pub mod transform_section;\n#[path = \"📤️export/🦀️.rs\"]\nmod export_section;\n",
+   "note": "`transform_section` sits beside it with its own `#[path]` line above; the insertion goes after its `mod` line"
+  },
+  {
+   "id": "7.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "fn artboard_section(document: &DrawingSnapshot, texts: &std::collections::BTreeMap<String,[f64;4]>,",
+   "replace": "fn artboard_section(document: &DrawingSnapshot, settings: &[String], texts: &std::collections::BTreeMap<String,[f64;4]>,",
+   "note": ""
+  },
+  {
+   "id": "7.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    PanelTreeBuilder::new(ROOT)?.window_section(windows, \"drawing-inspector.artboard\",",
+   "replace": "    let tree = PanelTreeBuilder::new(ROOT)?.window_section(windows, \"drawing-inspector.artboard\",",
+   "note": ""
+  },
+  {
+   "id": "7.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "    })?.window_section(windows, \"drawing-inspector.find\", Some(ui::Label(text(labels.find_layers.as_str())?)), true, &[()], |_| transform_section::find_row(labels))?.build()\n",
+   "replace": "    })?.window_section(windows, \"drawing-inspector.find\", Some(ui::Label(text(labels.find_layers.as_str())?)), true, &[()], |_| transform_section::find_row(labels))?;\n    export_section::section(tree, settings, labels, windows)?.build()\n",
+   "note": ""
+  },
+  {
+   "id": "7.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "return artboard_section(document, texts, labels, windows) };",
+   "replace": "return artboard_section(document, settings, texts, labels, windows) };",
+   "note": ""
+  },
+  {
+   "id": "7.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        fit_artboard_to_drawing: native_en \"Fit Artboard to Drawing\", native_de \"Zeichenfläche an Zeichnung anpassen\", reuse_en \"Fit Artboard to Drawing\", reuse_de \"Zeichenfläche an Zeichnung anpassen\";\n",
+   "replace": "        fit_artboard_to_drawing: native_en \"Fit Artboard to Drawing\", native_de \"Zeichenfläche an Zeichnung anpassen\", reuse_en \"Fit Artboard to Drawing\", reuse_de \"Zeichenfläche an Zeichnung anpassen\";\n        export_section: native_en \"Export\", native_de \"Export\", reuse_en \"Export\", reuse_de \"Export\";\n        export_format: native_en \"Format\", native_de \"Format\", reuse_en \"Format\", reuse_de \"Format\";\n        export_scales: native_en \"Scales (1 2x)\", native_de \"Skalierungen (1 2x)\", reuse_en \"Scales (1 2x)\", reuse_de \"Skalierungen (1 2x)\";\n        export_quality: native_en \"JPEG Quality (1–100)\", native_de \"JPEG-Qualität (1–100)\", reuse_en \"JPEG Quality (1–100)\", reuse_de \"JPEG-Qualität (1–100)\";\n        export_dither: native_en \"Dithering\", native_de \"Dithering\", reuse_en \"Dithering\", reuse_de \"Dithering\";\n        export_now: native_en \"Export File\", native_de \"Datei exportieren\", reuse_en \"Export File\", reuse_de \"Datei exportieren\";\n",
+   "note": ""
+  },
+  {
+   "id": "7.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🎚️panel/🦀️.rs",
+   "find": "| \"option\" | \"find\" |",
+   "replace": "| \"option\" | \"exportFormat\" | \"exportScales\" | \"exportQuality\" | \"exportDither\" | \"find\" |",
+   "note": ""
+  },
+  {
+   "id": "7.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🎚️panel/🦀️.rs",
+   "find": "next.extend(settings.iter().filter(|id| id.starts_with(AGAIN) || id.starts_with(FIND)).cloned());",
+   "replace": "next.extend(settings.iter().filter(|id| id.starts_with(AGAIN) || id.starts_with(FIND) || id.starts_with(EXPORT_SETTING_PREFIX)).cloned());",
+   "note": ""
+  },
+  {
+   "id": "7.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🎚️panel/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_interaction::panels::layers::FIND;\n",
+   "replace": "use semio_s_artifact_draw_drawing_editor_interaction::panels::layers::FIND;\nuse semio_s_artifact_draw_drawing_geometry::export_runs::{choose_export_setting, EXPORT_SETTING_PREFIX};\n",
+   "note": "the crate already uses the geometry crate (`transform_panel`)"
+  },
+  {
+   "id": "7.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🎚️panel/🦀️.rs",
+   "find": "        \"searchLayers\" => {\n",
+   "replace": "        \"exportFormat\" | \"exportScales\" | \"exportQuality\" | \"exportDither\" => {\n            let next = choose_export_setting(&settings, operation, &payload.value).ok_or_else(|| Fault::from(\"drawing.export.setting\"))?;\n            let mut emit = Emit::default();\n            emit.effects.push(option_selection_effect(&next));\n            Ok(emit)\n        }\n        \"searchLayers\" => {\n",
+   "note": ""
+  },
+  {
+   "id": "7.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧬️schema/🔣️.json",
+   "find": "\"searchLayers\", \"renameLayer\",",
+   "replace": "\"searchLayers\", \"exportFormat\", \"exportScales\", \"exportQuality\", \"exportDither\", \"renameLayer\",",
+   "note": ""
+  },
+  {
+   "id": "8.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "minItems:8,maxItems:8",
+   "replace": "minItems:11,maxItems:11",
+   "note": ""
+  },
+  {
+   "id": "8.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "format:{enum:[\"PNG\",",
+   "replace": "format:{enum:[\"PNG\",\"JPG\",\"WEBP\",\"GIF\",",
+   "note": ""
+  },
+  {
+   "id": "8.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "new Set(fixtures.map(x=>x.id)).size).toBe(8)",
+   "replace": "new Set(fixtures.map(x=>x.id)).size).toBe(11)",
+   "note": ""
+  },
+  {
+   "id": "8.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "for(const {format,id} of fixtures){const name=format.toLowerCase();expect(source).toContain(`pub const ${format}_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{id:\"${id}\",demand:${name}_demand,admit:${name}_admit}`);}",
+   "replace": "for(const {format,id} of fixtures){const name=format.toLowerCase(),[,artifact,standard]=id.match(/->([^/]+)\\/([^/]+)\\/\\*$/)!;expect(source).toContain(`pub const ${format}_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:${name}_demand,admit:${name}_admit}`);expect(source).toContain(`(\"${artifact}\",\"${standard}\")`);}",
+   "note": ""
+  },
+  {
+   "id": "8.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.json",
+   "find": "{\"format\":\"SVG\",",
+   "replace": "{\"format\":\"JPG\",\"id\":\"s.draw.drawing/1/*->s.stdio.jpg/jfif-1.01/*\"},{\"format\":\"WEBP\",\"id\":\"s.draw.drawing/1/*->s.stdio.webp/1.0/*\"},{\"format\":\"GIF\",\"id\":\"s.draw.drawing/1/*->s.stdio.gif/89a/*\"},{\"format\":\"SVG\",",
+   "note": ""
+  },
+  {
+   "id": "8.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/🦀️.rs",
+   "find": "\"png\"=>(\"s.stdio.png\",\"1.2\"),\"svg\"",
+   "replace": "\"png\"=>(\"s.stdio.png\",\"1.2\"),\"jpg\"=>(\"s.stdio.jpg\",\"jfif-1.01\"),\"webp\"=>(\"s.stdio.webp\",\"1.0\"),\"gif\"=>(\"s.stdio.gif\",\"89a\"),\"svg\"",
+   "note": ""
+  },
+  {
+   "id": "8.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "&b\"\\x89PNG\\r\\n\\x1a\\n\"[..]), (\"dxf\"",
+   "replace": "&b\"\\x89PNG\\r\\n\\x1a\\n\"[..]), (\"jpg\", \".jpg\", \"image/jpeg\", &b\"\\xff\\xd8\\xff\"[..]), (\"webp\", \".webp\", \"image/webp\", &b\"RIFF\"[..]), (\"gif\", \".gif\", \"image/gif\", &b\"GIF89a\"[..]), (\"dxf\"",
+   "note": ""
+  },
+  {
+   "id": "8.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn drawing_compressed_png_original_funding() {\n    let contract = corpus();\n    let row = &contract[\"pngOriginalFunding\"];\n    let width = row[\"width\"].as_u64().unwrap() as u32;\n    let height = row[\"height\"].as_u64().unwrap() as u32;\n    let capacity = row[\"capacity\"].as_u64().unwrap() as usize;\n    let encoded = row[\"encodedBytes\"].as_u64().unwrap() as usize;\n    let mut caller = serializer_caller(27, 1);\n    let mut image = Some(semio_framework_pixels::RasterImage::new(width, height));\n    let original = image.as_ref().unwrap().pixels.as_ptr();\n    let mut encoder = None;\n    let exact = RetainedCloneGrant { maximum_capacity_bytes: capacity, ..TURN_GRANT };\n    let denied = RetainedCloneGrant { maximum_capacity_bytes: row[\"deniedCapacity\"].as_u64().unwrap() as usize, ..exact };\n\n    caller.bare_turn(denied, |cx| {\n        let before = cx.retained_progress();\n        let (result, heap) = observe(|| admit_png_encoder(cx, &mut image, &mut encoder));\n        assert!(!result.unwrap());\n        assert_eq!(cx.retained_progress(), before);\n        assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));\n        Ok(())\n    }).unwrap();\n    assert_eq!(image.as_ref().unwrap().pixels.as_ptr(), original);\n    assert!(encoder.is_none());\n\n    caller.bare_turn(exact, |cx| {\n        let before = cx.retained_progress();\n        let (result, heap) = observe(|| admit_png_encoder(cx, &mut image, &mut encoder));\n        assert!(result.unwrap());\n        assert_eq!(cx.retained_progress().retained_capacity_bytes - before.retained_capacity_bytes, capacity);\n        assert_eq!((heap.requested_bytes, heap.released_bytes), (capacity, 0));\n        Ok(())\n    }).unwrap();\n    assert!(image.is_none());\n    let mut encoder = encoder.unwrap();\n    assert_eq!(encoder.image.pixels.as_ptr(), original);\n    let before_bytes = encoder.bytes.len();\n    let before_input = encoder.progress().completed;\n    let denied_copy = RetainedCloneGrant { maximum_copy_bytes: encoder.next_copy_byte_demand() - 1, ..TURN_GRANT };\n    caller.bare_turn(denied_copy, |cx| {\n        let before = cx.retained_progress();\n        let (result, heap) = observe(|| advance_png_encoder(cx, &mut encoder));\n        assert!(result.unwrap().is_none());\n        assert_eq!(cx.retained_progress(), before);\n        assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));\n        Ok(())\n    }).unwrap();\n    assert_eq!(encoder.progress().completed, before_input);\n    assert_eq!(encoder.bytes.len(), before_bytes);\n\n    let mut finished = false;\n    for _ in 0..width as usize * height as usize * 4 / 4096 + 2 {\n        finished = caller.bare_turn(TURN_GRANT, |cx| {\n            let (result, heap) = observe(|| advance_png_encoder(cx, &mut encoder));\n            assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));\n            Ok(result.unwrap().unwrap())\n        }).unwrap();\n        if finished { break; }\n    }\n    assert!(finished);\n    let bytes = encoder.result().unwrap();\n    assert_eq!(bytes.len(), encoded);\n    assert_eq!((bytes[43] >> 1) & 3, 1, \"the first IDAT starts with fixed-Huffman DEFLATE\");\n    {\n        let decoder = png::Decoder::new(std::io::Cursor::new(bytes));\n        let mut reader = decoder.read_info().unwrap();\n        let mut pixels = vec![0; reader.output_buffer_size()];\n        let info = reader.next_frame(&mut pixels).unwrap();\n        assert_eq!((info.width, info.height), (width, height));\n        assert!(pixels[..info.buffer_size()].iter().all(|byte| *byte == 0));\n    }\n    if let Some(directory) = std::env::var_os(\"SEMIO_TEST_ARTIFACT_DIR\") {\n        let directory = std::path::PathBuf::from(directory);\n        std::fs::create_dir_all(&directory).unwrap();\n        std::fs::write(directory.join(\"compressed-original-2048.png\"), bytes).unwrap();\n    }\n    close_owned(encoder);\n    caller.retire_exact();\n}\n",
+   "replace": "",
+   "note": "replaced by `🏔️large-raster`; the draw export no longer drives `PngEncodeJob`"
+  },
+  {
+   "id": "8.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "  \"pngOriginalFunding\": {\"width\": 2048, \"height\": 2048, \"capacity\": 19007840, \"deniedCapacity\": 16777216, \"encodedBytes\": 167503},\n",
+   "replace": "",
+   "note": "only the removed test read it"
+  },
+  {
+   "id": "8.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "scale: None, selection: None, clipboard: None };",
+   "replace": "scale: None, selection: None, clipboard: None, scales: None, quality: None, dither: None };",
+   "note": ""
+  },
+  {
+   "id": "8.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "/// 📤️ `exportDocument` (palette default `pdf`)",
+   "replace": "/// 🗜️ Two typed scales arrive as one ZIP holding both files.\n#[semio_framework_async_macros::async_test]\nasync fn export_document_bundles_several_scales_into_one_zip() {\n    let (mut app, meta) = inline_selection_app().await;\n    let (_result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(export_document::ExportDocument { format: \"png\".into(), scales: Some(\"0.25 0.5\".into()), ..Default::default() }), &meta).await;\n    let [download] = receipt.downloads.as_slice() else { panic!(\"one archive required\") };\n    assert!(download.filename.ends_with(\".zip\"), \"{}\", download.filename);\n    assert_eq!(download.mime_type, \"application/zip\");\n    let bytes = base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).expect(\"base64 body\");\n    assert!(bytes.starts_with(b\"PK\\x03\\x04\"));\n    let text = String::from_utf8_lossy(&bytes);\n    assert!(text.contains(\"@0.25x.png\") && text.contains(\"@0.5x.png\"));\n    artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect(\"original caller paid app close\");\n}\n\n/// 📤️ `exportDocument` (palette default `pdf`)",
+   "note": ""
+  }
+ ],
+ "moves": [
+  {
+   "from": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧵️stream",
+   "to": "🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🧵️stream"
+  }
+ ],
+ "open": [
+  "WebP and GIF above 4,194,304 pixels need the painter's bands: until then the painter's whole picture is one buffer of at most 16 MiB.",
+  "PNG and JPEG above 67,108,864 pixels (A1 and larger at 300 dpi) also need the painter's canvas check lifted for banded jobs (`validate_canvas`, MAX_CANVAS_PIXELS in 🧩️compositing) and its work and tile budgets counted per band. Until then such sizes are refused by the painter instead of before the work."
+ ]
+}

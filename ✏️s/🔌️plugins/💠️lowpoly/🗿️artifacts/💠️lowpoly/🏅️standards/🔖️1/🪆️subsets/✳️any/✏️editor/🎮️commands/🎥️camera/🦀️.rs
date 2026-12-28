@@ -4,7 +4,7 @@
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetUtilityParamsEdit, SetWorldCameraEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::{try_build_doc, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_kit::framing::{frame_points, view_position, CAMERA_PROJECTION_PARAM, CAMERA_VIEW_PARAM, UV_CAMERA_PARAM, UV_FIT_PARAM};
-use semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion;
+use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_model::axes::to_view;
 use semio_framework_3d::mesh::{EdgeId, FaceId, VertexId};
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::LowpolyScratch;

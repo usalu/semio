@@ -1,0 +1,51 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Fleet-only placement",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "retryPauseMilliseconds": 5000,
+    "retryPauseMaximumMilliseconds": 60000,
+    "waitMaximumMilliseconds": 600000,
+    "permanentReasons": [
+     "not-portable",
+     "unmapped-path",
+     "inputs-too-large",
+     "unreadable-input",
+     "toolchain-missing",
+     "path-dependent-output",
+     "worker-policy",
+     "incomplete-inputs",
+     "remote-failed-local-redo",
+     "crate-type",
+     "source-kind",
+     "pin-failed",
+     "beyond-host-local",
+     "cancelled"
+    ],
+    "lend": {
+     "initialClients": 4,
+     "stepClients": 4,
+     "stepMilliseconds": 15000,
+     "maximumClients": 24,
+     "clientMegabytes": 128,
+     "floorMegabytes": 4096,
+     "directory": "offload-lent",
+     "sinceFile": "since"
+    }
+   }
+  },
+  "Messages": {
+   "const": {
+    "waiting": {
+     "en": "[unit-cache] {unit}: no worker took the unit ({reason}); it asks the fleet again in {seconds} s and compiles nothing here",
+     "de": "[unit-cache] {unit}: kein Worker hat die Einheit übernommen ({reason}); sie fragt die Flotte in {seconds} s erneut an und kompiliert hier nichts"
+    },
+    "requeued": {
+     "en": "NOT RUN (capacity, retry later): no worker took {unit} within {seconds} s ({reason}); not a compile error, the unit goes back to the queue",
+     "de": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen): kein Worker hat {unit} innerhalb von {seconds} s übernommen ({reason}); kein Kompilierfehler, die Einheit geht zurück in die Warteschlange"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "accepts only the admitted generation",
+    "bytes": "abc",
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "accepted": true
+  },
+  {
+    "name": "refuses bytes changed after metadata admission",
+    "bytes": "abd",
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "accepted": false
+  },
+  {
+    "name": "refuses a malformed component pin",
+    "bytes": "abc",
+    "sha256": "zz7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "accepted": false
+  },
+  {
+    "name": "refuses a truncated component pin",
+    "bytes": "abc",
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b0",
+    "accepted": false
+  }
+]

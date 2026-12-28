@@ -1,0 +1,65 @@
+# Sources of the three browser engines (surface, editor, node-graph) that differ between tree and base-for-cut, 2026-12-24.
+# 655 crates, 4512 files followed; 57 differ, 3 only in the tree. Base is what builds the page; the tree is ahead of it.
+# For one common state: take the tree version of each, then `check -p semio-framework-surface -p semio-framework-editor` (framework) and `check -p semio-os-node-graph` (root), native and wasm32.
+## differs
+✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+🧰️framework/📦️packages/🦀️rust/🦀️.rs
+🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+🧰️framework/🔨️modules/🎠️kernel/📤️return/🔤️json/🎠️kernel/🦀️.rs
+🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🎛️widget-nodes/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📄️views/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🖋️ink-canvas-scene/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema/🧩️block-list/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/⌨️input-select-toggle-and-group-nodes/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🎚️slider-stepper-and-control-nodes/🦀️.rs
+🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🦀️.rs
+🧰️framework/🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust/🦀️.rs
+🧰️framework/🔨️modules/🚪️io/🧬️schema/🦀️.rs
+🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/🦀️.rs
+🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🎨️node-style-colors-and-lod/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧱️footprint/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🎨️node-visual-paint/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🏠️host-core-impl/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🏗️ready-declaration-builder/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🫂️peer-presence/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📇️registration/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📋️declaration-and-builder-states/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧮️codec-spec-and-capability-sources/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪆️child/🎯️editor/📖️read/🔗️custody/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪆️child/📖️read/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🌱️registration/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📥️lifted/🚪️io/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧭️io-mechanism/🦀️.rs
+## only in the tree
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/✍️drop-rows/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🎨️element-marks/🦀️.rs

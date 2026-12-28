@@ -17,6 +17,8 @@ pub(super) async fn arm_load_document_archive<PA: PluginApp>(
         protocol::AppCommand::CopyDocumentArchive { seq, archive } => (*seq, archive, true),
         _ => unreachable!("archive loading is dispatched only for its own commands"),
     };
+    let parent_bytes = parent.as_ref().map_or(archive.parent_pack.len() + archive.parent_spr.len(), |pages| pages.pack.len() + pages.spr.len());
+    protocol::record_document_archive_extent(archive.members.iter().fold(parent_bytes, |total, member| total.saturating_add(member.envelope_pack.len())));
     let admitted = with_instances_original_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
         let admitted = if copy {
@@ -151,7 +153,10 @@ pub(super) async fn arm_read_document_archive<PA: PluginApp>(
         ::semio_framework_async::poll::resolve_ready(instance.app.document_archive())
     });
     match read.await {
-        Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }),
+        Ok(archive) => {
+            protocol::record_document_archive_extent(archive.members.iter().fold(archive.parent_pack.len() + archive.parent_spr.len(), |total, member| total.saturating_add(member.envelope_pack.len())));
+            frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive })
+        }
         Err(fault) => push_app_fault(frames, Some(seq), fault).await,
     }
     Ok(())

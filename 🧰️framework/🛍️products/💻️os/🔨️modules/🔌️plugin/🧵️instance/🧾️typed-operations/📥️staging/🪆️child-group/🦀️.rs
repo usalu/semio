@@ -40,25 +40,9 @@ use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command
 use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command::entry::MountedCommandEntrySource;
 use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
 
-/// 🎟️ Quotes one child publication step within the live turn and receiving scope setup.
-fn child_publication_receiving_quote(
-    requested: RetainedCloneGrant,
-    live: RetainedCloneGrant,
-    (scope_items, scope_copy, scope_work): (usize, usize, u64),
-    fuel: u64,
-) -> (RetainedCloneGrant, u64) {
-    let grant = requested.restricted_by(live);
-    let quote = RetainedCloneGrant {
-        maximum_items: grant.maximum_items.min(live.maximum_items.saturating_sub(scope_items)).min(1),
-        maximum_copy_bytes: grant.maximum_copy_bytes.min(live.maximum_copy_bytes.saturating_sub(scope_copy)),
-        ..grant
-    };
-    (quote, fuel.div_ceil(2).min(fuel.saturating_sub(scope_work)))
-}
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+#[path = "🎟️receiving-quote/🦀️.rs"]
+mod receiving_quote;
+use receiving_quote::child_publication_receiving_quote;
 
 impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     fn advance_private_child_group(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{

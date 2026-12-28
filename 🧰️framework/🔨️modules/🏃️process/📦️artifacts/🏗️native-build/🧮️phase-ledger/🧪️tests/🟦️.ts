@@ -205,13 +205,29 @@ f=json.load(sys.stdin); rows=[r for r in f["events"] if r["attempt"] in f["attem
  try{
   const tally=createUnitReuseTallyV1(root,"g");for(const id of fixture.attempts)tally.register(id);
   for(const row of fixture.events)emitUnitEventV1(root,{lane:"g",kind:row.kind,attempt:row.attempt,crate:"c",key:null,milliseconds:1,waitedMs:0});
-  expect(tally.read()).toEqual(fixture.expected);
+  expect(tally.read()).toEqual({...fixture.expected,offloaded:0});
   const file=join(root,"x","g.jsonl"),lines=readFileSync(file,"utf8").trimEnd().split("\n");
   writeFileSync(file,lines.slice(0,4).join("\n")+"\n");
-  expect(tally.read()).toEqual(fixture.afterReplay);
+  expect(tally.read()).toEqual({...fixture.afterReplay,offloaded:0});
   const partial=lines[2]!+"\n";appendFileSync(file,partial.slice(0,20));
-  expect(tally.read()).toEqual(fixture.afterReplay);
-  appendFileSync(file,partial.slice(20));expect(tally.read()).toEqual({local:2,fleet:3});
-  expect(createUnitReuseTallyV1(join(root,"missing"),"g").read()).toEqual({local:0,fleet:0});
+  expect(tally.read()).toEqual({...fixture.afterReplay,offloaded:0});
+  appendFileSync(file,partial.slice(20));expect(tally.read()).toEqual({local:2,fleet:3,offloaded:0});
+  expect(createUnitReuseTallyV1(join(root,"missing"),"g").read()).toEqual({local:0,fleet:0,offloaded:0});
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("remote completions count owned successful attempts once across log rewrites",()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./remote-completions.json",import.meta.url),"utf8"));
+ const oracle=python(`import json,sys
+f=json.load(sys.stdin); rows={json.dumps(r,sort_keys=True) for r in f["events"] if r["attempt"] in f["attempts"] and r["kind"]=="miss" and "offloaded:" in r["reason"]}; print(json.dumps(len(rows)))`,fixture);
+ expect(oracle).toBe(fixture.expected);
+ const root=mkdtempSync(join(tmpdir(),"remote-completions-"));
+ try{
+  const tally=createUnitReuseTallyV1(root,"g");for(const id of fixture.attempts)tally.register(id);
+  const dir=join(root,"x"),file=join(dir,"g.jsonl");mkdirSync(dir,{recursive:true});
+  const lines=fixture.events.map((row:unknown)=>JSON.stringify(row));writeFileSync(file,lines.join("\n")+"\n");
+  expect(tally.read().offloaded).toBe(fixture.expected);
+  writeFileSync(file,lines.slice(0,2).join("\n")+"\n");expect(tally.read().offloaded).toBe(fixture.expected);
+  appendFileSync(file,lines[5]+"\n");expect(tally.read().offloaded).toBe(fixture.expected);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

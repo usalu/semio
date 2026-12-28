@@ -27,6 +27,20 @@ test("a lane view names the lane's directories and the unit cache chain with the
  }finally{rmSync(cacheRoot,{recursive:true,force:true});}
 });
 
+test("the issued checkout and remote policy reach the compiler chain",()=>{
+ const cacheRoot=mkdtempSync(join(base,"le-"));
+ try{
+  const issued=resolve(cacheRoot,"issued"),environment={RUSTC:"rustc",SEMIO_WORKSPACE_ROOT:issued,SEMIO_UNIT_CACHE_REMOTE:"off"};
+  const view=compilerLaneEnvironmentV1({environment,cacheRoot,lane,toolchain:"t",crates:["x"],unitCache:true});
+  const oracle=spawnSync(python,["-I","-c","import json,sys; print(json.load(sys.stdin)['SEMIO_WORKSPACE_ROOT'])"],{input:JSON.stringify(environment),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  expect(view.SEMIO_UNIT_CACHE_WORKSPACE_ROOT).toBe(oracle.stdout.trim());
+  expect(view.SEMIO_UNIT_CACHE_REMOTE).toBe("off");
+  const unitOnly=compilerLaneEnvironmentV1({environment:{RUSTC:"rustc",SEMIO_UNIT_CACHE_WORKSPACE_ROOT:issued,SEMIO_UNIT_CACHE_REMOTE:"off"},cacheRoot,lane,toolchain:"t",crates:["x"],unitCache:true});
+  expect(unitOnly.SEMIO_UNIT_CACHE_WORKSPACE_ROOT).toBe(oracle.stdout.trim());
+ }finally{rmSync(cacheRoot,{recursive:true,force:true});}
+});
+
 test("a caller with a private target directory, or a switched-off cache, only gets the lane's directories",()=>{
  const environment={RUSTC:"r",RUSTC_WRAPPER:""};
  for(const input of [{environment,unitCache:false},{environment:{...environment,SEMIO_UNIT_CACHE:"off"},unitCache:true}]){

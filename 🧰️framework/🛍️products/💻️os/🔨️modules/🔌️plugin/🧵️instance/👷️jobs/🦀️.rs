@@ -8,8 +8,6 @@ extern crate semio_os_kernel as pack;
 pub mod jobs_tool_run;
 #[path = "📥️staging/⏳️operation-progress/🦀️.rs"]
 pub mod jobs_operation_progress;
-#[path = "📥️staging/🎟️lease/🦀️.rs"]
-pub mod jobs_lease;
 #[path = "📥️staging/📨️dispatch/🦀️.rs"]
 pub mod jobs_dispatch;
 #[path = "📥️staging/🔁️document-replacement/🦀️.rs"]

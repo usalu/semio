@@ -1,0 +1,47 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-cad/native-codecs/v1",
+  "plugin_id": "stdio-cad",
+  "package_id": "semio:stdio-cad",
+  "receipts": [
+    {
+      "artifact": "dwg",
+      "factory_id": "stdio.native.dwg.v1",
+      "artifact_kind": "s.stdio.dwg",
+      "artifact_schema": "stdio.dwg",
+      "extension": "dwg",
+      "pack_schema_hash": "29035528709921a6dadecf2968004525baa90f33690d5dc5e09ee4fe49852bb5",
+      "runtime_capability_id": "s.stdio.dwg.standard.ac1018.codec.codec-stdio-dwg-extension-dwg.v1",
+      "descriptor_codec_id": "s.stdio.dwg.standard.ac1024.codec.native-document.v1",
+      "protocol_source_sha256": "29035528709921a6dadecf2968004525baa90f33690d5dc5e09ee4fe49852bb5",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "dxf",
+      "factory_id": "stdio.native.dxf.v1",
+      "artifact_kind": "s.stdio.dxf",
+      "artifact_schema": "stdio.dxf",
+      "extension": "dxf",
+      "pack_schema_hash": "08a20dae60b12a9e0efa0a57df68b65791d368d2ca17c26c4cf88e1b0b4c3018",
+      "runtime_capability_id": "s.stdio.dxf.standard.r12.codec.codec-stdio-dxf-extension-dxf.v1",
+      "descriptor_codec_id": "s.stdio.dxf.standard.r12.codec.native-document.v1",
+      "protocol_source_sha256": "98ff52f1ffaf96838cdcda77eedc89259313d940b1cd3a4529d5175eb290020d",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/📜️artifact-definition.json"
+    },
+    {
+      "artifact": "step",
+      "factory_id": "stdio.native.step.v1",
+      "artifact_kind": "s.stdio.step",
+      "artifact_schema": "stdio.step",
+      "extension": "step",
+      "pack_schema_hash": "d0e5d4700932cb916d6b1a5bdb6674fa53cd5691e142f8d6314dd79677c3df92",
+      "runtime_capability_id": "s.stdio.step.standard.ap214.codec.codec-stdio-step-extension-step.v1",
+      "descriptor_codec_id": "s.stdio.step.standard.ap214.codec.native-document.v1",
+      "protocol_source_sha256": "d0e5d4700932cb916d6b1a5bdb6674fa53cd5691e142f8d6314dd79677c3df92",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/📜️artifact-definition.json"
+    }
+  ]
+}

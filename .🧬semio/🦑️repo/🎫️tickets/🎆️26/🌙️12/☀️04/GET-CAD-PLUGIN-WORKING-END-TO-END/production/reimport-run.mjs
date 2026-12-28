@@ -161,6 +161,57 @@ async function run(label, source) {
   }
 }
 
-if (formats !== "-") for (const format of formats.split(",")) await run(format, { format });
+/** 🖼️ Checks downloaded pictures through the browser's image and XML decoders. */
+async function runPicture(format) {
+  const { context, page, logs } = await session();
+  try {
+    await open(page);
+    const file = await exported(page, format);
+    assert.ok(file.name.toLowerCase().endsWith("." + format), "The picture has the wrong extension");
+    if (format === "png") {
+      assert.equal(file.buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "Invalid PNG signature");
+    }
+    const picture = await page.evaluate(async ({ format, content }) => {
+      const bytes = Uint8Array.from(atob(content), character => character.charCodeAt(0));
+      const mime = format === "svg" ? "image/svg+xml" : "image/png";
+      let shapes = 0;
+      if (format === "svg") {
+        const document = new DOMParser().parseFromString(new TextDecoder().decode(bytes), mime);
+        if (document.documentElement.namespaceURI !== "http://www.w3.org/2000/svg" || document.querySelector("parsererror")) {
+          throw new Error("Invalid SVG document");
+        }
+        shapes = document.querySelectorAll("path,line,polyline,polygon,rect,circle,ellipse").length;
+        if (shapes === 0) throw new Error("The SVG has no drawn geometry");
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = new OffscreenCanvas(128, 128);
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const colors = new Set(new Uint32Array(pixels.buffer));
+        return { width: image.naturalWidth, height: image.naturalHeight, colors: colors.size, shapes };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }, { format, content: file.buffer.toString("base64") });
+    assert.ok(picture.width >= 16 && picture.height >= 16 && picture.colors > 1, "The exported picture contains no visible drawing");
+    assert.deepEqual(logs, [], "Unexpected browser errors during picture export");
+    console.log(format, JSON.stringify({ bytes: file.buffer.length, ...picture }));
+  } catch (error) {
+    if (strict) process.exitCode = 1;
+    console.log(format, "SCRIPT", error.message.slice(0, 300), logs.slice(0, 3));
+  } finally {
+    await context.close();
+  }
+}
+
+if (formats !== "-") for (const format of formats.split(",")) {
+  if (format === "png" || format === "svg") await runPicture(format);
+  else await run(format, { format });
+}
 for (const file of files) await run(basename(file), file);
 await browser.close();

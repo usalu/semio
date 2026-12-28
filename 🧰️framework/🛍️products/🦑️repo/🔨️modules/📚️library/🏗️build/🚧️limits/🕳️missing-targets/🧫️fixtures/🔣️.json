@@ -1,0 +1,149 @@
+{
+ "tree": {
+  ".gitignore": "**/🤖️generated/\npkg/\n",
+  "🧰️framework/app/🟦️.ts": "import {a} from \"./there\";\nimport gone from \"./gone/🟦️\";\nimport data from \"./🔣️.json\" with {type:\"json\"};\n// import c from \"./in-a-line-comment\";\n/* export * from \"./in-a-block-comment\"; */\nconst text=\"import d from './in-a-string'\";\nconst built=require(\"./pkg/built.js\");\nexport const lazy=()=>import(\"./lazy-gone.ts\");\nimport made from \"./🤖️generated/table.ts\";\nimport styled from \"./style.css?raw\";\nimport outside from \"../../../elsewhere/x\";\nimport escaped from \"./\\uD83E\\uDDEAthere\";\n",
+  "🧰️framework/app/there.ts": "export const a=1;\n",
+  "🧰️framework/app/style.css": "a{}\n",
+  "🧰️framework/app/🧪️tests/🟦️.ts": "import cases from \"./cases.json\" with {type:\"json\"};\nimport gone from \"../gone/🟦️\";\n",
+  "🧰️framework/app/🧫️fixtures/broken.ts": "import x from \"./never\";\n",
+  "🧰️framework/crate/Cargo.toml": "[package]\nname=\"demo\"\nbuild=\"build.rs\"\n[lib]\npath=\"src/lib.rs\"\n[[bin]]\nname=\"tool\"\npath=\"src/tool.rs\"\n[dependencies]\nnear={path=\"../near\"}\nfar={path=\"../far\"}\n# old={path=\"../in-a-comment\"}\nserde=\"1\"\n",
+  "🧰️framework/near/Cargo.toml": "[package]\nname=\"near\"\n",
+  "🧰️framework/crate/build.rs": "fn main(){}\n",
+  "🧰️framework/crate/src/lib.rs": "mod plain;\nmod folder;\nmod absent;\n#[path = \"mounted.rs\"]\nmod mounted;\n#[cfg(test)]\n#[path = \"\\u{1f9ea}️tests/unit.rs\"]\nmod tests;\n#[path = \"lost.rs\"]\nmod lost;\n// mod commented;\n/* #[path = \"commented.rs\"] mod nested; */\nconst TEXT: &str = \"mod quoted; include_str!(\\\"quoted.json\\\")\";\nconst RAW: &str = r#\"#[path = \"raw.rs\"] mod raw;\"#;\nconst A: &str = include_str!(\"data.json\");\nconst B: &str = include_str!(\"lost.json\");\nconst C: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/data.json\"));\nconst D: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/assets/lost.txt\"));\ninclude!(concat!(env!(\"OUT_DIR\"), \"/made.rs\"));\nmod inline { mod child; }\nmacro_rules! declare { ($name:ident) => { mod $name; } }\n#[path = @MODULE@]\nmod templated;\n#[cfg_attr(unix, path = \"unix.rs\")]\nmod platform;\n",
+  "🧰️framework/crate/src/plain.rs": "mod inner;\n",
+  "🧰️framework/crate/src/plain/inner.rs": "\n",
+  "🧰️framework/crate/src/folder/mod.rs": "\n",
+  "🧰️framework/crate/src/mounted.rs": "\n",
+  "🧰️framework/crate/src/🧪️tests/unit.rs": "\n",
+  "🧰️framework/crate/src/inline/child.rs": "\n",
+  "🧰️framework/crate/src/data.json": "{}\n",
+  "🧰️framework/mounted/crate/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"mounted\"\n[lib]\npath=\"../../🦀️.rs\"\n",
+  "🧰️framework/mounted/crate/🦀️.rs": "#[path = \"../shared/🦀️.rs\"]\nmod shared;\n",
+  "🧰️framework/mounted/shared/🦀️.rs": "const A: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../../law.json\"));\nconst B: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../../gone-law.json\"));\n",
+  "🧰️framework/mounted/law.json": "{}\n",
+  "🧰️framework/nested/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"nested\"\n[lib]\npath=\"../../🦀️.rs\"\n",
+  "🧰️framework/nested/🦀️.rs": "pub mod editor {\n    #[path = \".\"]\n    pub mod modes {\n        #[path = \"✏️edit/🦀️.rs\"]\n        pub mod edit;\n        pub mod view { #[path = \"🪟️windows/🦀️.rs\"] mod windows; }\n    }\n}\n",
+  "🧰️framework/nested/editor/✏️edit/🦀️.rs": "\n",
+  "🧰️framework/nested/editor/view/🪟️windows/🦀️.rs": "\n",
+  "🧰️framework/app/🧪there.ts": "export default 1;\n"
+ },
+ "expected": [
+  {
+   "kind": "import",
+   "target": "🧰️framework/app/gone/🟦️",
+   "importers": [
+    "🧰️framework/app/🟦️.ts",
+    "🧰️framework/app/🧪️tests/🟦️.ts"
+   ]
+  },
+  {
+   "kind": "import",
+   "target": "🧰️framework/app/lazy-gone.ts",
+   "importers": [
+    "🧰️framework/app/🟦️.ts"
+   ]
+  },
+  {
+   "kind": "import",
+   "target": "🧰️framework/app/🔣️.json",
+   "importers": [
+    "🧰️framework/app/🟦️.ts"
+   ]
+  },
+  {
+   "kind": "import",
+   "target": "🧰️framework/app/🧪️tests/cases.json",
+   "importers": [
+    "🧰️framework/app/🧪️tests/🟦️.ts"
+   ]
+  },
+  {
+   "kind": "manifest",
+   "target": "🧰️framework/crate/src/tool.rs",
+   "importers": [
+    "🧰️framework/crate/Cargo.toml"
+   ]
+  },
+  {
+   "kind": "manifest",
+   "target": "🧰️framework/far/Cargo.toml",
+   "importers": [
+    "🧰️framework/crate/Cargo.toml"
+   ]
+  },
+  {
+   "kind": "module",
+   "target": "🧰️framework/crate/src/absent.rs",
+   "importers": [
+    "🧰️framework/crate/src/lib.rs"
+   ]
+  },
+  {
+   "kind": "module",
+   "target": "🧰️framework/crate/src/lost.rs",
+   "importers": [
+    "🧰️framework/crate/src/lib.rs"
+   ]
+  },
+  {
+   "kind": "include",
+   "target": "🧰️framework/crate/src/lost.json",
+   "importers": [
+    "🧰️framework/crate/src/lib.rs"
+   ]
+  },
+  {
+   "kind": "include",
+   "target": "🧰️framework/crate/assets/lost.txt",
+   "importers": [
+    "🧰️framework/crate/src/lib.rs"
+   ]
+  },
+  {
+   "kind": "include",
+   "target": "🧰️framework/mounted/gone-law.json",
+   "importers": [
+    "🧰️framework/mounted/shared/🦀️.rs"
+   ]
+  }
+ ],
+ "journal": [
+  {
+   "origin": "g1-m03",
+   "events": [
+    {
+     "operation": "put",
+     "hlc": "1000-0",
+     "path": "🧰️framework/app/gone/🟦️.ts"
+    },
+    {
+     "operation": "put",
+     "hlc": "2000-0",
+     "path": "🧰️framework/crate/src/lost.rs"
+    }
+   ]
+  },
+  {
+   "origin": "g1-m05",
+   "events": [
+    {
+     "operation": "delete",
+     "hlc": "3000-0",
+     "path": "🧰️framework/crate/src/lost.rs"
+    }
+   ]
+  }
+ ],
+ "holders": {
+  "🧰️framework/app/gone/🟦️": {
+   "origin": "g1-m03",
+   "operation": "put",
+   "atMs": 1000
+  },
+  "🧰️framework/crate/src/lost.rs": {
+   "origin": "g1-m05",
+   "operation": "delete",
+   "atMs": 3000
+  }
+ }
+}

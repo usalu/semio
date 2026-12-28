@@ -91,5 +91,26 @@
         "FILTER"
       ]
     }
+  },
+  {
+    "value": "=SU",
+    "caret": 3,
+    "names": [
+      "SUBSTITUTE",
+      "SUBTOTAL",
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": {
+      "start": 1,
+      "end": 3,
+      "candidates": [
+        "SUBSTITUTE",
+        "SUBTOTAL",
+        "SUM",
+        "SUMIF"
+      ]
+    }
   }
 ]

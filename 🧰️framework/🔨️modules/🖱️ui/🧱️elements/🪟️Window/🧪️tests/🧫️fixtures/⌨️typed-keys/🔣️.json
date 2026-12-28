@@ -1,0 +1,12 @@
+{
+  "locales": [{ "locale": "en", "placeholder": "Search" }, { "locale": "de", "placeholder": "Suchen" }],
+  "targets": [
+    { "name": "a plain button", "markup": "button", "searches": true },
+    { "name": "a row in a side panel", "markup": "panel", "searches": false },
+    { "name": "a row in the sheet of a narrow screen", "markup": "sheet", "searches": false },
+    { "name": "a text field", "markup": "text", "searches": false },
+    { "name": "a number field", "markup": "number", "searches": false },
+    { "name": "a multi-line field", "markup": "textarea", "searches": false },
+    { "name": "an editable block", "markup": "editable", "searches": false }
+  ]
+}

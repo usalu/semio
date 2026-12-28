@@ -39,6 +39,26 @@ fn brush(config: &RasterConfig, labels: &RasterPlayLabels, hardness: bool, stren
     children
 }
 
+/// 🖊️ The brush presets and what the pen's pressure sets.
+pub fn presets(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+    let current = crate::config::current_brush(config, "");
+    let all = crate::config::all_brush_presets(&config.paint_tools.brush_presets);
+    let built_in = [labels.preset_fine.as_str(), labels.preset_soft.as_str(), labels.preset_hard.as_str(), labels.preset_airbrush.as_str()];
+    let selected = all.iter().find(|preset| preset.sets_the_same(&current)).map_or_else(String::new, |preset| preset.name.clone());
+    let mut items: Vec<(&str, &str)> = all.iter().enumerate().map(|(index, preset)| (preset.name.as_str(), built_in.get(index).copied().unwrap_or(preset.name.as_str()))).collect();
+    if selected.is_empty() {
+        items.insert(0, ("", labels.preset_custom.as_str()));
+    }
+    let toggle = |name: &str, icon: &str, label: &str, pressed: bool| WindowMeasure::Toggle { id: format!("raster-brush-{name}"), icon_id: icon.into(), label: Some(label.to_owned()), pressed, text: Some(label.to_owned()), on_change: set_tool(name) };
+    let mut children = vec![select("raster-brush-preset".into(), labels.preset.as_str(), selected.clone(), &items, set_tool("choosePreset")), toggle("savePreset", "plus", labels.preset_save.as_str(), false)];
+    if all.iter().skip(built_in.len()).any(|preset| preset.name == selected) {
+        children.push(toggle("deletePreset", "minus", labels.preset_delete.as_str(), false));
+    }
+    children.push(toggle("pressureSize", "pencil", labels.pressure_size.as_str(), config.paint_tools.pressure_size));
+    children.push(toggle("pressureOpacity", "pencil", labels.pressure_opacity.as_str(), config.paint_tools.pressure_opacity));
+    group("raster-tool-options-presets", labels.preset.as_str(), children)
+}
+
 /// ✏️ Size, opacity and colour of the pencil.
 pub fn pencil(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
     let mut children = brush(config, labels, false, labels.opacity.as_str());
@@ -61,6 +81,13 @@ pub fn retouch(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) -> 
         children.push(select("raster-tool-tonal-range".into(), labels.tonal_range.as_str(), config.paint_tools.tonal_range.clone(), &ranges, set_tool("tonalRange")));
     }
     group("raster-tool-options-retouch", label.as_str(), children)
+}
+
+/// 🧽️ Whether the magic eraser takes only the connected region or every similar pixel.
+pub fn magic_eraser(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+    let choices = [("on", labels.gradient_dither_on.as_str()), ("off", labels.gradient_dither_off.as_str())];
+    let value = if config.paint_tools.magic_contiguous { "on" } else { "off" }.into();
+    select("raster-magic-contiguous".into(), labels.magic_contiguous.as_str(), value, &choices, set_tool("magicContiguous"))
 }
 
 /// 🌈️ Shape, dithering, opacity and the colour stops of the gradient.
@@ -97,4 +124,12 @@ fn stops(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
         }
     }
     group("raster-gradient-stops", labels.gradient_stops.as_str(), children)
+}
+
+/// 💧️ The eyedropper's sample window and whether it reads all layers.
+pub fn eyedropper(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+    let sizes = [("1", labels.eyedropper_point.as_str()), ("3", labels.eyedropper_three.as_str()), ("5", labels.eyedropper_five.as_str())];
+    let all = WindowMeasure::Toggle { id: "raster-eyedropper-sample-all".into(), icon_id: "pipette".into(), label: Some(labels.wand_sample_all.as_str().to_owned()), pressed: config.paint_tools.eyedropper_sample_all, text: Some(labels.wand_sample_all.as_str().to_owned()), on_change: set_tool("eyedropperSampleAll") };
+    let size = select("raster-eyedropper-size".into(), labels.eyedropper_size.as_str(), config.paint_tools.eyedropper_sample_size.to_string(), &sizes, set_tool("eyedropperSampleSize"));
+    group("raster-tool-options-eyedropper", labels.eyedropper.as_str(), vec![size, all])
 }

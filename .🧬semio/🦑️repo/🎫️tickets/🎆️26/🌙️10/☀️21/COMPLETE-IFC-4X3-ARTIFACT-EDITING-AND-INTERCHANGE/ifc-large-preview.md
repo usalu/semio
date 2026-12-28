@@ -1,0 +1,9 @@
+# Large IFC preview rendering
+
+The prototype renders larger scenes into a fresh frame buffer and publishes its pixels and selection data together. It projects geometry, stably merges 256-face sorted runs and paints under a time budget between yields. Work accumulates in a single active frame and one subsequent requested frame. Changing the source or clicking Stop drawing cancels the prepared frame. The user can redraw using an orbit or zoom control. A large viewport click also yields during face intersection and checks the published frame identity before changing selection.
+
+[The neutral vector](ifc-large-preview.json) uses the official curved beam tessellation in 16 distinct placements. WebIFC 0.0.81 independently counted all 16 placements and 129,792 triangles in `20261227T050222458Z-98072-ueq5hx`. Chromium counted every painted triangle in the completed frame and verified visible progress, cancellation and another orbit before completion. The final candidate passed all four browser tests in `20261227T050538100Z-77093-avi3ap`. Strict TypeScript passed in `20261227T050454536Z-60900-71waml`.
+
+On this host the same no-zoom orbit produced byte-identical initial and orbited PNG captures before and after the change. The largest measured animation callback was 135.70 ms on r10 and 11.20 ms on r11. The corresponding measured end-to-end sequence took 236.35 ms and 358.20 ms respectively. The new draw trades more elapsed frame completion time for shorter uninterrupted UI work. Receipt `20261227T050506394Z-64520-q637wy`. These are one Chromium comparison on this machine, with frame work around the sampled animation callbacks and no compositor timing claim.
+
+The canvas still uses CPU rasterization and retains complete picking data for the current frame. The native World3d page path and retained geometry owner remain separate work.

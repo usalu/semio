@@ -207,7 +207,7 @@ fn parse_atomic_hot(wire: &[u8]) -> Result<usize, VcsError> {
     let prefix = [1, 1, 0, 1, 0, 8];
     let tail = wire.strip_prefix(&prefix).ok_or_else(invalid)?;
     let mut extent = 0usize;
-    for (index, &byte) in tail.iter().take(3).enumerate() {
+    for (index, &byte) in tail.iter().take(4).enumerate() {
         extent |= usize::from(byte & 127) << (index * 7);
         if byte & 128 != 0 { continue; }
         let body = &tail[index + 1..];

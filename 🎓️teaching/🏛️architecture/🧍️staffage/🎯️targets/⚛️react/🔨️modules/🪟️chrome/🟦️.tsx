@@ -82,11 +82,11 @@ export function ButtonGroup(props: { readonly label?: string; readonly className
 }
 
 /** 🔗️ A link that looks like a button; navigation is the browser's own. A `grouped` one is a cell of a row. */
-export function ButtonLink(props: { readonly href: string; readonly icon?: IconName; readonly variant?: "default" | "primary" | "quiet"; readonly className?: string; readonly grouped?: boolean; readonly children: ReactNode; readonly "aria-label"?: string; readonly "aria-current"?: "page"; readonly title?: string }): ReactElement {
-  const { href, icon, variant = "default", className, grouped, children, ...rest } = props;
+export function ButtonLink(props: { readonly href: string; readonly icon?: IconName; readonly variant?: "default" | "primary" | "quiet"; readonly className?: string; readonly grouped?: boolean; readonly children: ReactNode; readonly "aria-label"?: string; readonly "aria-current"?: "page"; readonly title?: string; readonly preloadKey?: string }): ReactElement {
+  const { href, icon, variant = "default", className, grouped, children, preloadKey, ...rest } = props;
   const current = rest["aria-current"] === "page";
   return (
-    <a href={href} {...controlBox(grouped, variant === "quiet" || current)} {...(current ? { "data-shared-border-state": "active" } : {})} className={cn(CONTROL, grouped && CELL, "no-underline", variant === "primary" && PRIMARY, variant === "quiet" && !current && "border-transparent bg-transparent", current && "border-transparent bg-transparent text-primary", className)} {...rest}>
+    <a href={href} data-staffage-preload={preloadKey} {...controlBox(grouped, variant === "quiet" || current)} {...(current ? { "data-shared-border-state": "active" } : {})} className={cn(CONTROL, grouped && CELL, "no-underline", variant === "primary" && PRIMARY, variant === "quiet" && !current && "border-transparent bg-transparent", current && "border-transparent bg-transparent text-primary", className)} {...rest}>
       {icon === undefined ? null : <Icon icon={icon} size="small" className="shrink-0" />}
       {children}
     </a>
@@ -94,7 +94,7 @@ export function ButtonLink(props: { readonly href: string; readonly icon?: IconN
 }
 
 /** 🎛️ One option of a segmented choice. */
-export type SegmentOption<T extends string | number> = { readonly value: T; readonly label: ReactNode; readonly title?: string; readonly name?: string; readonly icon?: IconName; readonly lang?: string; readonly unavailable?: string };
+export type SegmentOption<T extends string | number> = { readonly value: T; readonly label: ReactNode; readonly title?: string; readonly name?: string; readonly icon?: IconName; readonly lang?: string; readonly unavailable?: string; readonly preloadKey?: string };
 
 /** 🎛️ A radio group drawn as segments of one shared-border row: arrow keys move and select, the selected segment is the only tab stop. Its label is a cell above the segments unless `hideLabel` makes it screen-reader only.
  * A segment is never narrower than its label: segments that do not fit side by side break into further lines of the same row, and only a label wider than the whole row breaks inside its segment. */
@@ -126,6 +126,7 @@ export function Segmented<T extends string | number>(props: { readonly label: st
           {...(option.unavailable === undefined ? {} : { "aria-disabled": true, "aria-description": option.unavailable, "data-unavailable": "" })}
           lang={option.lang}
           data-shared-border-cell=""
+          data-staffage-preload={option.preloadKey}
           onKeyDown={(event) => move(event, index)}
           onClick={() => option.unavailable === undefined && onChange(option.value)}
           className={cn("inline-flex min-h-6 max-w-full shrink-0 basis-auto items-center justify-center gap-single border-0 px-double py-single text-xs font-medium transition-colors motion-reduce:transition-none", hideLabel ? "grow-0" : "grow", option.value === value ? "bg-active-base text-active-foreground" : "bg-transparent text-foreground hover:bg-hover-interactive-fill", option.unavailable !== undefined && "cursor-not-allowed opacity-65")}
@@ -138,7 +139,7 @@ export function Segmented<T extends string | number>(props: { readonly label: st
   );
   if (hideLabel) return group;
   return (
-    <SharedBorderRow orientation={inline ? "horizontal" : "vertical"} {...data} className={className}>
+    <SharedBorderRow orientation={inline ? "horizontal" : "vertical"} {...data} className={cn("max-w-full", className)}>
       <SharedBorderRowCell className="px-double py-single">
         <span id={id} className={LABEL_TEXT}>{label}</span>
       </SharedBorderRowCell>
@@ -175,30 +176,43 @@ export function TextField(props: { readonly label: string; readonly value: strin
   );
 }
 
-/** 🔢️ A number field with a visible label and unit: one cell of a row. What is typed stays as typed while the reader edits; a value inside `min`..`max` is reported at once, an empty or out-of-range entry is flagged as invalid and reported when the field is left empty (`null`), and the field returns to the reported value when it loses focus. */
-export function NumberField(props: { readonly label: string; readonly value: number | null; readonly onChange: (value: number | null) => void; readonly unit?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly className?: string }): ReactElement {
-  const [draft, setDraft] = useState<string | null>(null);
-  const parsed = draft === null || draft.trim() === "" ? null : Number(draft.replace(",", "."));
-  const valid = draft === null || (parsed !== null && Number.isFinite(parsed) && (props.min === undefined || parsed >= props.min) && (props.max === undefined || parsed <= props.max));
+/** 🔢️ Edits a number with optional localized validation and draft correction. */
+export function NumberField(props: { readonly label: string; readonly value: number | null; readonly onChange: (value: number | null) => void; readonly unit?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly className?: string; readonly validate?: (value: number | null) => string | null }): ReactElement {
+  const id = useId();
+  const [draft, setDraft] = useState<{ readonly text: string; readonly source: number | null } | null>(null);
+  const check = (text: string) => {
+    const raw = text.trim() === "" ? null : Number(text.replace(",", "."));
+    const number = raw !== null && Number.isFinite(raw) ? raw : null;
+    const message = props.validate?.(number) ?? null;
+    const valid = number !== null && (props.min === undefined || number >= props.min) && (props.max === undefined || number <= props.max) && message === null;
+    return { raw, number, message, valid };
+  };
+  const draftCheck = draft === null ? null : check(draft.text);
+  const current = props.validate !== undefined && draftCheck?.valid === false && draft?.source !== props.value ? null : draft;
+  const valid = current === null || draftCheck?.valid === true;
+  const message = current === null ? null : draftCheck?.message ?? null;
   return (
     <SharedBorderRowField label={<span className={FIELD_LABEL}>{props.label}</span>} className={cn(FIELD, "flex-wrap", props.className)} {...(valid ? {} : { "data-invalid": "" })}>
       <input
         aria-label={props.label}
         type="text"
         inputMode="decimal"
-        value={draft ?? (props.value === null ? "" : String(props.value))}
+        value={current?.text ?? (props.value === null ? "" : String(props.value))}
         aria-invalid={valid ? undefined : true}
+        aria-describedby={message === null ? undefined : id}
         onChange={(event) => {
           const text = event.target.value;
-          setDraft(text);
-          const number = text.trim() === "" ? null : Number(text.replace(",", "."));
-          if (number === null) props.onChange(null);
-          else if (Number.isFinite(number) && (props.min === undefined || number >= props.min) && (props.max === undefined || number <= props.max)) props.onChange(number);
+          const checked = check(text);
+          setDraft({ text, source: props.value });
+          if (checked.raw === null && props.validate === undefined) props.onChange(null);
+          else if (checked.valid) props.onChange(checked.number);
         }}
-        onBlur={() => setDraft(null)}
+        onBlur={() => { if (props.validate === undefined || valid) setDraft(null); }}
+        onKeyDown={(event) => { if (event.key === "Escape" && props.validate !== undefined && current !== null) { event.stopPropagation(); setDraft(null); } }}
         className={cn("w-16 min-w-0 flex-1 font-mono text-xs text-foreground", !valid && "text-destructive")}
       />
       {props.unit === undefined ? null : <span className="text-xs text-muted-foreground">{props.unit}</span>}
+      {message === null ? null : <span id={id} role="alert" className="w-full text-xs text-destructive">{message}</span>}
     </SharedBorderRowField>
   );
 }
@@ -338,6 +352,7 @@ export function ArchiveCard(props: {
   readonly id: string;
   readonly card: string;
   readonly href?: string;
+  readonly preloadKey?: string;
   readonly onOpen?: () => void;
   readonly revealed?: boolean;
   readonly icon: ReactNode;
@@ -356,9 +371,9 @@ export function ArchiveCard(props: {
       slot="staffage-card"
       headingId={props.id}
       headingLevel={props.headingLevel ?? 2}
-      data={{ "data-card": props.card, "data-revealed": props.revealed ? "" : undefined }}
+      data={{ "data-card": props.card, "data-revealed": props.revealed ? "" : undefined, "data-staffage-preload": props.preloadKey }}
       icon={props.icon}
-      title={props.href === undefined ? props.title : <a href={props.href} data-shared-border-frame="" data-shared-border-edges="" className="text-inherit no-underline outline-none hover:underline">{props.title}</a>}
+      title={props.href === undefined ? props.title : <a href={props.href} data-staffage-preload={props.preloadKey} data-shared-border-frame="" data-shared-border-edges="" className="text-inherit no-underline outline-none hover:underline">{props.title}</a>}
       footerLeft={props.footerLeft}
       footerRight={props.footerRight}
       className={cn("pointer-events-auto", onOpen !== undefined && "cursor-pointer transition-transform duration-200 motion-reduce:transition-none", props.revealed && "-translate-y-0.5", props.className)}

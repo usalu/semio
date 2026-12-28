@@ -1,0 +1,166 @@
+{
+  "schema": "cad.artifact.brep.tree/v1",
+  "object": "topology-example",
+  "handle": "topology-body",
+  "positions": [
+    0,
+    1.25,
+    -2,
+    3,
+    4,
+    5
+  ],
+  "labels": {
+    "vertex": [
+      "3",
+      "2",
+      "1"
+    ],
+    "edge": [
+      "4",
+      "6",
+      "5"
+    ],
+    "face": [
+      "10"
+    ]
+  },
+  "entities": {
+    "solids": [
+      [
+        "12",
+        [
+          [
+            "11",
+            false
+          ]
+        ]
+      ]
+    ],
+    "shells": [
+      [
+        "11",
+        [
+          [
+            "10",
+            false
+          ]
+        ]
+      ]
+    ],
+    "faces": [
+      [
+        "10",
+        "7",
+        [
+          "8"
+        ]
+      ]
+    ],
+    "loops": [
+      [
+        "7",
+        [
+          [
+            "4",
+            true
+          ],
+          [
+            "4",
+            false
+          ]
+        ]
+      ],
+      [
+        "8",
+        [
+          [
+            "5",
+            false
+          ]
+        ]
+      ]
+    ],
+    "coedges": [
+      [
+        "9",
+        "4",
+        false,
+        "7",
+        "9",
+        "9"
+      ]
+    ],
+    "edges": [
+      [
+        "4",
+        "1",
+        "2"
+      ],
+      [
+        "5",
+        "2",
+        "1"
+      ],
+      [
+        "6",
+        "2",
+        "2"
+      ]
+    ],
+    "vertices": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  "expect": {
+    "groups": [
+      "solids",
+      "shells",
+      "faces",
+      "loops",
+      "coedges",
+      "edges",
+      "vertices"
+    ],
+    "nested": [
+      "Solid 12",
+      "Shell 11",
+      "Face 10",
+      "Loop 7",
+      "Edge 4",
+      "Vertex 1"
+    ],
+    "uses": [
+      "Forward",
+      "Reversed"
+    ],
+    "germanGroups": [
+      "Volumenkörper",
+      "Schalen",
+      "Flächen",
+      "Schleifen",
+      "Ko-Kanten",
+      "Kanten",
+      "Eckpunkte"
+    ],
+    "picks": {
+      "vertex": {
+        "1": 2,
+        "2": 1,
+        "3": 0
+      },
+      "edge": {
+        "4": 0,
+        "5": 2,
+        "6": 1
+      },
+      "face": {
+        "10": 0
+      }
+    },
+    "handleHash": "8324acf6be2dcf62850655455583e2054e888aeff19ad2f87c4c8d1a2ed1b2cf",
+    "revisionHash": "2de5d38af79c09ccbc16f695401d18061ffd4c82b0621a90f80425deb2a86f9c"
+  }
+}

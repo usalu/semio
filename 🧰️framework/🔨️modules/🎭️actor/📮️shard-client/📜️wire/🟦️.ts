@@ -1,5 +1,5 @@
 import { type ActorBytePage, ACTOR_BYTE_PAGE_BYTES, createActorBytePage } from "../../📃️page/🟦️.ts";
-import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../⏱️trace/🧮️memory/🟦️.ts";
+import { DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../⏱️trace/🧮️memory/🟦️.ts";
 import type { Lane, CoalesceKey } from "../../🤖️generated/🎭️actor/🟦️.ts";
 
 //#region 🧬️Types
@@ -80,6 +80,8 @@ export type ShardCommandIngressPage = { readonly cursor: ShardCommandPageCursor;
  * (262 144 B) refused a 272 089-char contributions pack outright — ticket
  * 26/09/09/PROCEDURAL-3D-END-TO-END. */
 export const SHARD_COMMAND_MAXIMUM_PAGES = GUEST_HOST_ANSWER_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES;
+/** 🚦️ Pages a command of `kind` may occupy: only loading (32) and merging (43) a document archive exceed the answer budget. */
+export const shardCommandMaximumPages = (kind: number): number => (kind === 32 || kind === 43 ? DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES : SHARD_COMMAND_MAXIMUM_PAGES);
 
 /** 📥️ Splits channel command bytes into the `reactor.stage-command-page` pages shared with Rust — a
  * cursor and the page's live bytes, never a fixed 4 KiB block record. */
@@ -98,7 +100,8 @@ export function createShardCommandIngressPages(input: {
   if(input.windowSelectionReceipt && input.command[0]!==1)throw new Error("selection receipt requires an action command");
   if(input.commitWitness && input.command[0]!==1)throw new Error("commit witness requires an action command");
   const pageCount = Math.ceil(input.command.length / ACTOR_BYTE_PAGE_BYTES);
-  if (pageCount > SHARD_COMMAND_MAXIMUM_PAGES) throw new Error(`command ingress exceeds ${SHARD_COMMAND_MAXIMUM_PAGES} pages`);
+  const maximumPages = shardCommandMaximumPages(input.command[0]!);
+  if (pageCount > maximumPages) throw new Error(`command ingress exceeds ${maximumPages} pages`);
   const pages: ShardCommandIngressPage[] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const start = pageIndex * ACTOR_BYTE_PAGE_BYTES;

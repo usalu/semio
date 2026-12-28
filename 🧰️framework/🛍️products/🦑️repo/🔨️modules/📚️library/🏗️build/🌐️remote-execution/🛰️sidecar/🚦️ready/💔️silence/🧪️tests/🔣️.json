@@ -1,0 +1,52 @@
+{
+ "stopped": [
+  {
+   "name": "fresh heartbeat, readiness record 1112 minutes old",
+   "recordAgeMs": 66720000,
+   "heartbeatAgeMs": 4000,
+   "beatMs": 120000,
+   "refreshing": false,
+   "liveness": "silent"
+  },
+  {
+   "name": "refreshing record 1193 minutes old",
+   "recordAgeMs": 71580000,
+   "heartbeatAgeMs": 36000,
+   "beatMs": 30000,
+   "refreshing": true,
+   "liveness": "silent"
+  },
+  {
+   "name": "slow healthy loop: one missed beat of 120 s",
+   "recordAgeMs": 240000,
+   "heartbeatAgeMs": 4000,
+   "beatMs": 120000,
+   "refreshing": false,
+   "liveness": "ready"
+  },
+  {
+   "name": "slow healthy loop: just inside the bound",
+   "recordAgeMs": 599999,
+   "heartbeatAgeMs": 4000,
+   "beatMs": 120000,
+   "refreshing": false,
+   "liveness": "ready"
+  },
+  {
+   "name": "at the bound",
+   "recordAgeMs": 600000,
+   "heartbeatAgeMs": 4000,
+   "beatMs": 120000,
+   "refreshing": false,
+   "liveness": "silent"
+  },
+  {
+   "name": "busy refreshing loop inside the bound, machine alive",
+   "recordAgeMs": 180000,
+   "heartbeatAgeMs": 4000,
+   "beatMs": 30000,
+   "refreshing": true,
+   "liveness": "ready"
+  }
+ ]
+}

@@ -14,7 +14,7 @@
     "sunElevation",
     "sunIntensity",
     "sunColor",
-    "contributionsJson",
+    "workshopCatalog",
     "utilityRequestWindowId",
     "utilityRequest",
     "utilityRequestRevision"
@@ -66,10 +66,6 @@
       "type": "string",
       "x-semio-state": "config"
     },
-    "contributionsJson": {
-      "type": "string",
-      "x-semio-state": "config"
-    },
     "resolvedUpTo": {
       "type": [
         "integer",
@@ -97,6 +93,14 @@
         "string",
         "null"
       ],
+      "x-semio-state": "config"
+    },
+    "workshopCatalog": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
       "x-semio-state": "config"
     }
   }

@@ -1,0 +1,10 @@
+{"cases": [
+{"name": "nothing", "runs": [], "fits": true},
+{"name": "one operation at the operation limit", "runs": [{"length": 258048, "times": 1}], "fits": true},
+{"name": "one operation just above it", "runs": [{"length": 258049, "times": 1}], "fits": false},
+{"name": "an edit exactly at the edit limit", "runs": [{"length": 245248, "times": 4}], "fits": true},
+{"name": "one byte above it", "runs": [{"length": 245248, "times": 3}, {"length": 245249, "times": 1}], "fits": false},
+{"name": "as many small operations as the headers allow", "runs": [{"length": 0, "times": 1920}], "fits": true},
+{"name": "one operation more", "runs": [{"length": 0, "times": 1921}], "fits": false},
+{"name": "the operation number limit lies beyond what the headers allow", "runs": [{"length": 0, "times": 8192}], "fits": false}
+]}

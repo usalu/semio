@@ -108,7 +108,7 @@ fn the_shell_reads_its_platform_from_the_host_platform_door() {
     }
 
     let shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    let fullscreen_description = |shell: &ShellState| shell.docs.command_search_items(&shell.chrome, &shell.plugins, &shell.prefs).into_iter().find(|item| item.id == "command.os.os.toggleFullscreen").and_then(|item| item.description).unwrap_or_default();
+    let fullscreen_description = |shell: &ShellState| shell.docs.command_search_items(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs).into_iter().find(|item| item.id == "command.os.os.toggleFullscreen").and_then(|item| item.description).unwrap_or_default();
     semio_renderer_wgpu_host_base::set_host_platform("MacIntel");
     let apple = fullscreen_description(&shell);
     semio_renderer_wgpu_host_base::set_host_platform("Win32");
@@ -320,7 +320,7 @@ fn every_palette_command_shape_has_a_live_route() {
     }
 
     let shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    let items = shell.docs.command_search_items(&shell.chrome, &shell.plugins, &shell.prefs);
+    let items = shell.docs.command_search_items(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     assert!(!items.is_empty(), "🎛️ the os built-ins alone fill the palette");
     for item in &items {
         let action = item.action.as_deref().unwrap_or_default();

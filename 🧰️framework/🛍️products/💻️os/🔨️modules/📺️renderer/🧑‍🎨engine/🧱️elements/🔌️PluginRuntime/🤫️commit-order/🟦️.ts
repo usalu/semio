@@ -1,0 +1,108 @@
+/** 🤫️ Commit order: after an operation that changed the document, the next typed operation of that instance is admitted
+ * only once the program has finished what the commit set off. An operation admitted while that follow-up still runs can
+ * stay unadmitted for ever inside the program, and everything behind it is lost. The rule waits on a signal, never on a
+ * clock; a program that keeps polling past {@link COMMIT_FOLLOW_UP_POLLS_V1} is busy with something longer than a
+ * follow-up and no longer holds the next input. A committing input holds the order from before it is admitted until it
+ * has ended, however it ended, and its follow-up is over, whether it came from the canvas, a panel, a menu or a key; what
+ * a person does meanwhile waits behind it in the order it was given. A follow-up the program or the host sends itself is
+ * held for by others but is not queued behind a person's input, which may be waiting for it. Releasing a hold counts as a
+ * commit. */
+
+export const COMMIT_FOLLOW_UP_POLLS_V1 = 64;
+export const COMMIT_CALM_TURNS_V1 = 3;
+
+export type CommitOrderPortsV1 = Readonly<{
+  busy(instanceId: number): boolean;
+  polls(instanceId: number): number;
+  changed(): Promise<void>;
+  turn(): Promise<void>;
+}>;
+
+export type CommitOrderV1 = Readonly<{
+  committed(instanceId: number): void;
+  settled(instanceId: number): Promise<void>;
+  hold(instanceId: number, queued: boolean): Promise<() => void>;
+  turn(instanceId: number): Promise<void>;
+}>;
+
+/** ⚖️ What one drain poll counts toward the follow-up release. A poll that carried something counts whole; an empty one counts the part of a granted slice it used, so shorter and more crossings release no sooner than long ones did. */
+export function followUpUnitsV1(carried: boolean, elapsedMs: number, sliceMs: number): number {
+  return carried ? 1 : Math.min(1, Math.max(0, elapsedMs) / sliceMs);
+}
+
+/** 🏭️ One register of commits whose follow-up is still running. */
+export function createCommitOrderV1(ports: CommitOrderPortsV1): CommitOrderV1 {
+  const owed = new Map<number, Promise<void>>();
+  const follow = async (instanceId: number): Promise<void> => {
+    const since = ports.polls(instanceId);
+    for (let calm = 0; calm < COMMIT_CALM_TURNS_V1 && ports.polls(instanceId) - since < COMMIT_FOLLOW_UP_POLLS_V1;) {
+      if (ports.busy(instanceId)) {
+        calm = 0;
+        await ports.changed();
+      } else {
+        calm++;
+        await ports.turn();
+      }
+    }
+  };
+  const held = new Map<number, Promise<void>>();
+  const committed = (instanceId: number): void => {
+    const wait: Promise<void> = follow(instanceId).finally(() => { if (owed.get(instanceId) === wait) owed.delete(instanceId); });
+    owed.set(instanceId, wait);
+    void wait.catch(() => {});
+  };
+  const settled = async (instanceId: number): Promise<void> => {
+    for (let wait = owed.get(instanceId); wait; wait = owed.get(instanceId)) await wait;
+  };
+  const turn = (instanceId: number) => (held.get(instanceId) ?? Promise.resolve()).then(() => settled(instanceId));
+  return Object.freeze({
+    committed,
+    settled,
+    turn,
+    hold(instanceId: number, queued: boolean): Promise<() => void> {
+      const before = turn(instanceId), admitted = queued ? before : settled(instanceId);
+      let open!: () => void;
+      const released = new Promise<void>((resolve) => { open = resolve; });
+      const mine: Promise<void> = Promise.all([before.catch(() => {}), released]).then(() => undefined).finally(() => { if (held.get(instanceId) === mine) held.delete(instanceId); });
+      held.set(instanceId, mine);
+      let done = false;
+      return admitted.then(() => () => {
+        if (done) return;
+        done = true;
+        committed(instanceId);
+        open();
+      }, (error: unknown) => {
+        open();
+        throw error;
+      });
+    },
+  });
+}
+
+type CalmPortsV1 = Readonly<{
+  poll: () => Promise<Readonly<{ moreWork: boolean }> | null>;
+  now: () => number;
+  turn: () => Promise<unknown>;
+  wait: (milliseconds: number, signal: AbortSignal) => Promise<unknown>;
+}>;
+
+/** ⏳️ Polls a program until its own answer was "no more work" for {@link COMMIT_CALM_TURNS_V1} polls in a row, bounded by the
+ * supplied wall deadline; `poll` answers `null` when it could not ask (another call holds the program), which starts the count again. */
+export async function calmByPollingV1(ports: CalmPortsV1, limit: number): Promise<boolean> {
+  const start = ports.now();
+  if (!Number.isFinite(limit) || limit <= 0 || !Number.isFinite(start)) return false;
+  const stop = new AbortController(); let active = true;
+  const timeout = ports.wait(limit, stop.signal).then(() => false);
+  const work = (async () => {
+    for (let calm = 0; active && ports.now() - start < limit;) {
+      const result = await ports.poll();
+      if (!active || ports.now() - start >= limit) return false;
+      calm = result !== null && !result.moreWork ? calm + 1 : 0;
+      if (calm === COMMIT_CALM_TURNS_V1) return true;
+      await ports.turn();
+    }
+    return false;
+  })();
+  try { return await Promise.race([work, timeout]); }
+  finally { active = false; stop.abort(); }
+}

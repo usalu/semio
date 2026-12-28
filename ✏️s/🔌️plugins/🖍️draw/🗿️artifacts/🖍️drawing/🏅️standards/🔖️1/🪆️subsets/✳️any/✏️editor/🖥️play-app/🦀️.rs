@@ -58,6 +58,7 @@ fn render_canvas_body(
             None=>DrawingGesturePreview::default(),
         };
         preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);
+        if let Some((held,turn))=doc.render_operation().and_then(|operation|semio_s_artifact_draw_drawing_editor_tool::held_nudge(operation.app_instance_id, &doc.snapshot.id.to_string_owner())) {preview.transformation=held.transformation;preview.node_translation=held.node_translation;preview.sequence=turn;}
         if let Some(operation)=doc.render_operation() {preview.outlines=semio_s_artifact_draw_drawing_editor_tool::region_preview::outlines(operation.app_instance_id,operation.canonical_base_revision,&interaction.selection(DRAWING_INTERACTION_DOMAIN).ids);}
         preview.peers=peers;
         preview.instance=doc.render_operation().map_or(0,|operation|operation.app_instance_id);

@@ -1,0 +1,104 @@
+[
+ {
+  "id": "an-image-just-written-and-unattached-moves",
+  "files": {
+   "fixed.dmg": "fresh",
+   "m": null
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": true,
+  "state": "moves"
+ },
+ {
+  "id": "an-anchor-and-a-receipt-just-written-move",
+  "files": {
+   "fixed.dir": "fresh",
+   "image.json": "fresh",
+   "m": null,
+   "v": null
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": true,
+  "state": "moves"
+ },
+ {
+  "id": "one-loose-file-below-the-root-stays",
+  "files": {
+   "fixed.dmg": "fresh",
+   "m/x": "fresh"
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": false,
+  "state": "stays"
+ },
+ {
+  "id": "one-loose-file-below-the-volume-stays",
+  "files": {
+   "fixed.dir": "fresh",
+   "m": null,
+   "v/x": "fresh"
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": false,
+  "state": "stays"
+ },
+ {
+  "id": "an-image-held-open-stays",
+  "files": {
+   "fixed.dmg": "fresh",
+   "m": null
+  },
+  "held": "fixed.dmg",
+  "mounted": false,
+  "noLooseFiles": true,
+  "state": "stays"
+ },
+ {
+  "id": "old-entries-beside-a-fresh-image-move",
+  "files": {
+   "fixed.dmg": "fresh",
+   "m/x": "old"
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": false,
+  "state": "moves"
+ },
+ {
+  "id": "fresh-entries-beside-an-old-image-stay",
+  "files": {
+   "fixed.dmg": "old",
+   "m/x": "fresh"
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": false,
+  "state": "stays"
+ },
+ {
+  "id": "empty-folders-only-move",
+  "files": {
+   "m/data": null
+  },
+  "held": null,
+  "mounted": false,
+  "noLooseFiles": true,
+  "state": "moves"
+ },
+ {
+  "id": "something-mounted-keeps-the-full-quiet-time",
+  "files": {
+   "fixed.dmg": "old",
+   "m": null,
+   "m/data": null
+  },
+  "held": null,
+  "mounted": true,
+  "noLooseFiles": false,
+  "state": "moves"
+ }
+]

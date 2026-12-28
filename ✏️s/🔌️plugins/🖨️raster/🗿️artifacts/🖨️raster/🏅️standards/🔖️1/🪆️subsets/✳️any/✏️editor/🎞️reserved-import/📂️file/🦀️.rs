@@ -10,11 +10,16 @@ use std::mem::size_of;
 
 type App = EditorApp<RasterPlayApp>;
 const TOOL: &str = "importPngFile";
+/// ⏳️ What the running import tells the person.
+/// ⛽️ The work one import step may perform: the turn's item and byte grants and the step's deadline
+/// bound its time, this only keeps one step from being cut to a few hundred samples.
+const IMPORT_WORK_UNITS: u64 = 1 << 24;
+const IMPORTING: &str = r#"{"en":"Importing. Your other changes are applied after the import. You can cancel at any time; undo cancels the import.","de":"Import läuft. Ihre anderen Änderungen werden danach angewendet. Abbrechen ist jederzeit möglich; Rückgängig bricht den Import ab."}"#;
 pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
 const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
-const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2).work_items();
+const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(3).work_items();
 /// 🧾️ Most rows one JSON import folds into its single edit.
-const JSON_ITEMS: usize = 512;
+const JSON_ITEMS: usize = 4_096;
 const JSON_WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(JSON_ITEMS).work_items();
 const CLOSE_PAGE: usize = semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES;
 
@@ -31,7 +36,7 @@ impl RasterPngFileProofs {
         artifact_schema: "raster.document",
         factory: "RasterPngFileJobFactory",
         factory_type: RasterPngFileJobFactory,
-        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1) }
+        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1).rebasable() }
     }
 }
 
@@ -59,7 +64,7 @@ impl ToolJobFactory for RasterPngFileJobFactory {
         InteractiveJobClassification::Migrated
     }
     fn execution_contract(&self) -> ToolExecutionContract {
-        ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1)
+        ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1).rebasable()
     }
     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
 }
@@ -90,6 +95,7 @@ fn imported_layer_id(mutations: Option<&[RasterMutation]>) -> Option<&str> {
 struct RasterPngFileWork {
     import: RasterImportJob,
     json: bool,
+    extent: Option<(u32, u32)>,
 }
 
 impl RasterPngFileWork {
@@ -103,21 +109,22 @@ impl RasterPngFileWork {
             }
             let Some(bytes) = self.import.ingress.bytes.take() else {
                 self.import.ingress.step(cx)?;
-                return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+                return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
             };
             let imported = formats::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|_| refused())?;
-            if base64_ingress::image_storage::admit_document(&imported).is_err() {
-                semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(imported);
-                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.image-too-large").into());
-            }
             let rows = formats::raster_document_append_mutations(input.snapshot, imported).map_err(|_| refused())?;
             if rows.len() > JSON_ITEMS {
                 rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
                 return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.json-too-many-layers").into());
             }
+            let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+            if base64_ingress::image_storage::admit_mutations(input.snapshot, &rows, locale).is_err() {
+                rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
+                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, base64_ingress::image_storage::import_too_large_code()).into());
+            }
             self.import.mutations = Some(rows);
             self.import.decoded = true;
-            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
         }
         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
         let layer = imported_layer_id(self.import.mutations.as_deref());
@@ -155,6 +162,9 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
         let RasterCommand::ImportPngFile(file) = command else { return Err(import_invalid().into()) };
         let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded image data URL"))?;
         self.json |= file.payload.starts_with(JSON_PREFIX);
+        if !self.json {
+            self.extent = self.extent.or_else(|| file.payload.get(offset..).and_then(base64_ingress::image_storage::prefix_extent));
+        }
         self.import.ingress.begin_at(&mut file.payload, offset, cx)
     }
 
@@ -162,25 +172,46 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
         if self.json {
             return self.step_json(input, cx);
         }
-        if !self.import.advance_candidate(None, input.snapshot.layers.len(), cx)? {
-            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+        if let Some((width, height)) = self.extent.take() {
+            let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+            base64_ingress::image_storage::admit_encoded_extent(input.snapshot, width, height, locale)?;
+        }
+        if !self.import.png.started() {
+            if let Some(bytes) = self.import.ingress.bytes.as_deref() {
+                let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+                base64_ingress::image_storage::admit_header(input.snapshot, bytes, locale)?;
+            }
+        }
+        if !self.import.advance_candidate(None, u32::MAX as usize, cx)? {
+            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
         }
         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
         let layer = imported_layer_id(self.import.mutations.as_deref()).ok_or_else(import_invalid)?;
         let properties = self.import.png.properties.ok_or_else(import_invalid)?;
         let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
         let notice = base64_ingress::image_storage::admit_new_image(input.snapshot, properties.width, properties.height, locale)?;
+        let notice = match self.import.builder.fitted_from {
+            Some(from) => Some(base64_ingress::image_storage::fit_notice(from, (properties.width, properties.height), notice, locale)),
+            None => notice,
+        };
         let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
         let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
+        let canvas = crate::commands::change_canvas_size::first_image(input.snapshot, properties.width, properties.height);
+        let (rows, room) = self.import.mutations.as_ref().map_or((0, 0), |mutations| (mutations.len(), mutations.capacity()));
+        let (moved, grown, released) = if canvas.is_some() { (rows * size_of::<RasterMutation>(), (rows + 1) * size_of::<RasterMutation>(), room * size_of::<RasterMutation>()) } else { (0, 0, 0) };
         let mut emit = None;
-        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: selection_bytes, release_bytes: 0, depth: 1 }, 1, |_, actual| {
+        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes + moved, capacity_bytes: selection_bytes + grown, release_bytes: released, depth: 1 }, 1, |_, actual| {
             let taken = self.import.mutations.take();
-            let result = taken.ok_or_else(import_invalid).map(|artifact_mutations| {
+            let result = taken.ok_or_else(import_invalid).and_then(|mut artifact_mutations| {
+                if let Some(canvas) = canvas {
+                    artifact_mutations.try_reserve_exact(1).map_err(|_| import_invalid())?;
+                    artifact_mutations.push(canvas);
+                }
                 let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
                 let effects = notice.map(|message| semio_framework::kernel::Effect::Notify { message }).into_iter().collect();
-                *actual = Some(selection_bytes);
+                *actual = Some(selection_bytes + grown);
                 let emit = Emit { artifact_mutations, interaction_writes, effects, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
-                (emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: selection_bytes, ..Default::default() })
+                Ok((emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes + moved, retained_capacity_bytes: selection_bytes + grown, released_bytes: released, ..Default::default() }))
             });
             RetainedWorkOutcome { result, work: 1 }
         })?;

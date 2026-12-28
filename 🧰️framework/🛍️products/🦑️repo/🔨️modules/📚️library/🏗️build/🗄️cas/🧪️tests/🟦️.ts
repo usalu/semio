@@ -865,21 +865,21 @@ test("a released input lease ends after the grace unless another action still ho
  expect((await readCasTransientsV1(root)).get(alone)).toBe(t0+3000+lease);
 });
 
-test("the content client names the action of an input lease and ends it with DELETE, and a 507 on an input upload is retried with a bounded pause",async()=>{
+test("the content client names the action of an input lease and ends it in one request, and a 507 on an input upload is retried with a bounded pause",async()=>{
  const seen:string[]=[];let refusals=2;
- const content=httpRemoteExecutionContentV1({endpoint:"http://cache.test",retries:0,fetch:(async(url:string|URL|Request,init?:RequestInit)=>{seen.push(`${init?.method} ${new Headers(init?.headers).get(CAS_LEASE_HEADER_V1)??"-"}`);return init?.method==="PUT"&&refusals-->0?new Response("Insufficient storage",{status:507}):new Response(null,{status:200});}) as typeof fetch});
+ const content=httpRemoteExecutionContentV1({endpoint:"http://cache.test",retries:0,fetch:(async(url:string|URL|Request,init?:RequestInit)=>{seen.push(`${init?.method} ${new Headers(init?.headers).get(CAS_LEASE_HEADER_V1)??"-"}`);return init?.method==="PUT"&&refusals-->0?new Response("Insufficient storage",{status:507}):init?.method==="POST"?Response.json({version:1,missing:[]}):new Response(null,{status:200});}) as typeof fetch});
  const hash="d".repeat(64),{outageTolerantRemoteExecutionContentV1}=await import("../../🌐️remote-execution/🗄️content/🟦️.ts"),pauses:number[]=[];
  const patient=outageTolerantRemoteExecutionContentV1(content,{seconds:30,initialMilliseconds:250,maximumMilliseconds:2000},async ms=>{pauses.push(ms);});
  await patient.write("main",{hash,size:1},new Uint8Array([1]),undefined,"input:abc");await patient.release!("main",[hash],"input:abc");
- expect(seen).toEqual(["PUT input:abc","PUT input:abc","PUT input:abc","DELETE input:abc"]);expect(pauses).toEqual([250,500]);
+ expect(seen).toEqual(["PUT input:abc","PUT input:abc","PUT input:abc","POST -"]);expect(pauses).toEqual([250,500]);
 });
 
 test("the content client marks the blobs of an action as inputs and plain output uploads carry no mark",async()=>{
- const seen:string[]=[],content=httpRemoteExecutionContentV1({endpoint:"http://cache.test",retries:0,fetch:(async(url:string|URL|Request,init?:RequestInit)=>{seen.push(`${init?.method} ${new URL(String(url)).pathname} ${new Headers(init?.headers).get(CAS_LEASE_HEADER_V1)??"-"}`);return new Response(null,{status:200});}) as typeof fetch});
+ const seen:string[]=[],content=httpRemoteExecutionContentV1({endpoint:"http://cache.test",retries:0,fetch:(async(url:string|URL|Request,init?:RequestInit)=>{seen.push(`${init?.method} ${new URL(String(url)).pathname} ${new Headers(init?.headers).get(CAS_LEASE_HEADER_V1)??"-"}`);return init?.method==="POST"?Response.json({version:1,missing:[]}):new Response(null,{status:200});}) as typeof fetch});
  const hash="a".repeat(64);
- await content.has("main",hash,undefined,"input");await content.has("main",hash);
+ await content.has("main",hash,undefined,"input");await content.has("main",hash);await content.missing("main",[{hash,size:1}],undefined,"input");
  await content.write("main",{hash,size:1},new Uint8Array([1]),undefined,"input");await content.write("main",{hash,size:1},new Uint8Array([1]));
- expect(seen).toEqual([`HEAD /main/cas/${hash} input`,`HEAD /main/cas/${hash} -`,`PUT /main/cas/${hash} input`,`PUT /main/cas/${hash} -`]);
+ expect(seen).toEqual([`HEAD /main/cas/${hash} input`,`HEAD /main/cas/${hash} -`,`POST /main/v1/leases -`,`PUT /main/cas/${hash} input`,`PUT /main/cas/${hash} -`]);
 });
 
 test("lease segments are read incrementally, rotate at their declared size, and compaction drops the ended leases of idle segments",async()=>{

@@ -16,6 +16,7 @@ import {selectNativeGreenContractReaderV1} from "../🔬️observation/🟦️.t
 import observationFixtures from "./🔣️.json" with {type:"json"};
 import stagedRestore from "./staged-restore.json" with {type:"json"};
 import observationSchema from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/🔣️.json" with {type:"json"};
+import {writeReleasedHoldsV1} from "../../../../../📚️library/🏗️build/✋️holds/📤️publication/🧪️tests/🧫️released.ts";
 
 /** 🟢️ Contract: an install publishes its generation; another machine installs it instead of compiling; a payload that fails its digest or smoke leaves the build output untouched and falls back to the local compile; the installed newest green generation is `current`.
  * @see ../🟦️.ts */
@@ -30,6 +31,7 @@ const machine=(store:string)=>{
  for(const row of GREEN_CONTRACTS_V1){const target=join(root,...row.path.split("/"));mkdirSync(dirname(target),{recursive:true});writeFileSync(target,readFileSync(join(workspace,...row.path.split("/"))));}
  mkdirSync(join(root,".cache","f"),{recursive:true});cpSync(join(template,".cache","f","identity"),join(root,".cache","f","identity"),{recursive:true});
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
+ writeReleasedHoldsV1(root);
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const base=join(root,"out");mkdirSync(base,{recursive:true});
  return {root,base,binary:join(base,"repo"),home:directory("home"),publication:{owner:"green-adoption-test",leaseDirectory:join(root,".cache","f","leases")},context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};

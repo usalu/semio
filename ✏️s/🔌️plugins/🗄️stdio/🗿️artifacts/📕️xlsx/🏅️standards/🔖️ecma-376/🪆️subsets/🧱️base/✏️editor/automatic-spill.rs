@@ -3,7 +3,7 @@
 use super::*;
 use semio_s_artifact_stdio_xlsx_base_calculation::{is_shaped_worksheet_function, plan_spill, XlsxSpillPlan};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{parse_formula, Expr};
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{xlsx_bounded_array_edit, xlsx_draft_array_ranges};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{xlsx_array_anchor_is_dynamic, xlsx_bounded_array_edit, xlsx_draft_array_ranges};
 
 fn dynamic_expression(expression: &Expr, depth: usize) -> bool {
     if depth >= 128 { return true; }
@@ -39,24 +39,31 @@ pub(super) fn route(snapshot: &XlsxSnapshot, sheet: &str, row: u32, col: u32, va
     };
     let groups = xlsx_array_groups_in_part(snapshot, &part_path).map_err(|_| unavailable())?;
     let owner = groups.iter().find(|group| group.contains(row, col));
-    let mut staged = snapshot.clone();
-    let mut prefix = Vec::new();
-    if let Some(group) = owner {
-        let address = address.as_ref().ok_or_else(|| unavailable())?;
-        if group.anchor_path != address.node_path { return Err(unavailable()); }
+    let removal = if let Some(group) = owner {
+        let address = address.as_ref().ok_or_else(|| xlsx_partial_array_fault(locale))?;
+        if group.anchor_path != address.node_path { return Err(xlsx_partial_array_fault(locale)); }
+        if !group.is_single() {
+            let root = snapshot.xml_part(&part_path).and_then(|part| part.document.root.as_ref()).ok_or_else(|| unavailable())?;
+            let (anchor, _) = cell_address::scoped_node_at_path(root, &group.anchor_path).map_err(|_| unavailable())?;
+            let dynamic = xlsx_array_anchor_is_dynamic(snapshot, anchor).map_err(|_| unavailable())?;
+            if !dynamic { return Err(xlsx_partial_array_fault(locale)); }
+        }
         let area = u64::from(group.last_row - group.first_row + 1) * u64::from(group.last_col - group.first_col + 1);
         if area > 64 { return Err(unavailable()); }
+        worksheet_edit_guard(snapshot, &part_path, worksheet_rectangle((group.first_row, group.first_col, group.last_row, group.last_col)), locale)?;
         let worksheet = cell_address::xlsx_worksheet_address(snapshot, sheet).map_err(|_| unavailable())?;
         let mut cells = Vec::with_capacity(area as usize);
         for cell_row in group.first_row..=group.last_row { for cell_col in group.first_col..=group.last_col {
             cells.push(semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::replace_array_cells::ArrayCellValue { row: cell_row, column: cell_col, value: XlsxCellValue::Empty });
         } }
-        let removal = XlsxMutation::ReplaceArrayCells(semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::replace_array_cells::ReplaceArrayCells { worksheet, first_row: group.first_row, first_col: group.first_col, last_row: group.last_row, last_col: group.last_col, cells, restore: None });
-        semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::apply_checked(&mut staged, &removal).ok_or_else(|| unavailable())?;
-        prefix.push(removal);
+        Some(XlsxMutation::ReplaceArrayCells(semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::replace_array_cells::ReplaceArrayCells { worksheet, first_row: group.first_row, first_col: group.first_col, last_row: group.last_row, last_col: group.last_col, cells, restore: None }))
     } else if let Some(address) = address {
         if xlsx_cell_is_styled(snapshot, &address) { return Err(unavailable()); }
-        let removal = XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row: false });
+        Some(XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row: false }))
+    } else { None };
+    let mut staged = snapshot.clone();
+    let mut prefix = Vec::new();
+    if let Some(removal) = removal {
         semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::apply_checked(&mut staged, &removal).ok_or_else(|| unavailable())?;
         prefix.push(removal);
     }
@@ -65,6 +72,7 @@ pub(super) fn route(snapshot: &XlsxSnapshot, sheet: &str, row: u32, col: u32, va
     let arrays = xlsx_draft_array_ranges(&staged, &workbook).ok_or_else(|| unavailable())?;
     match plan_spill(&workbook, &names, &arrays, sheet, row, col, &expr) {
         XlsxSpillPlan::Ready { rows, cols, values } => {
+            worksheet_edit_guard(snapshot, &part_path, worksheet_rectangle((row, col, row + rows - 1, col + cols - 1)), locale)?;
             let worksheet = cell_address::xlsx_worksheet_address(&staged, sheet).map_err(|_| unavailable())?;
             let creation = CreateArrayFormula { worksheet, first_row: row, first_col: col, last_row: row + rows - 1, last_col: col + cols - 1, dynamic: true, formula: expr };
             let next = xlsx_apply_array_creation(&staged, &creation).map_err(|_| unavailable())?;

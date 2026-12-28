@@ -49,6 +49,16 @@ pub fn plan(index: &[(String, String)]) -> Vec<RowPlan> {
 
 /// 🏷️ The first free `{stem}{n}` for `n` from the worksheet count plus one, compared case-insensitively like the workbook does.
 pub fn default_name(index: &[(String, String)], stem: &str) -> String {
-    let taken = |candidate: &str| index.iter().any(|(_, name)| name.to_lowercase() == candidate.to_lowercase());
-    (index.len() + 1..).map(|number| format!("{stem}{number}")).find(|candidate| !taken(candidate)).expect("an unbounded counter yields a free name")
+    let first = index.len() + 1;
+    let normalized_stem = stem.to_lowercase();
+    let occupied: std::collections::HashSet<usize> = index.iter().filter_map(|(_, name)| {
+        let normalized_name = name.to_lowercase();
+        let suffix = normalized_name.strip_prefix(&normalized_stem)?;
+        if !matches!(suffix.as_bytes().first(), Some(b'1'..=b'9')) {
+            return None;
+        }
+        suffix.parse().ok().filter(|number| *number >= first)
+    }).collect();
+    let number = (first..).find(|number| !occupied.contains(number)).expect("the number of occupied names is finite");
+    format!("{stem}{number}")
 }

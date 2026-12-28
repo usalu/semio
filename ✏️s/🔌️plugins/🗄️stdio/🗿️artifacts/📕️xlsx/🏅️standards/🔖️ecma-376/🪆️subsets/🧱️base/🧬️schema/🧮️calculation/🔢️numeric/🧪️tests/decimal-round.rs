@@ -33,7 +33,28 @@ fn stack_round_matches_previous_decimal_semantics() {
     let mut bits = 0x1234_5678_9abc_def0u64;
     for number in [0.0, -0.0, 2.5, -2.5, 2.675, -12.39, f64::MIN_POSITIVE, f64::from_bits(1), f64::MAX, f64::INFINITY, f64::NEG_INFINITY, f64::NAN].into_iter().chain((0..10_000).map(|_| { bits ^= bits << 13; bits ^= bits >> 7; bits ^= bits << 17; f64::from_bits(bits) })) {
         for &places in &digits { for &mode in &modes {
-            assert_eq!(decimal_round(number, places, mode).to_bits(), previous_decimal_round(number, places, mode).to_bits(), "number={number:?} places={places:?}");
+            let previous = previous_decimal_round(number, places, mode);
+            let expected = if number.is_finite() && !previous.is_finite() { number } else { previous };
+            assert_eq!(decimal_round(number, places, mode).to_bits(), expected.to_bits(), "number={number:?} places={places:?}");
         } }
+    }
+}
+
+#[test]
+fn decimal_round_keeps_finite_values_at_the_numeric_boundary() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("decimal-round-boundaries.json")).unwrap();
+    for row in fixture.as_array().unwrap() {
+        let mode = match row["mode"].as_str().unwrap() {
+            "ROUND" => Rounding::Nearest,
+            "ROUNDUP" => Rounding::AwayFromZero,
+            "ROUNDDOWN" => Rounding::TowardZero,
+            name => panic!("unknown rounding operation {name}"),
+        };
+        let number = row["input"].as_str().unwrap().parse::<f64>().unwrap();
+        let digits = row["digits"].as_f64().unwrap();
+        let expected = row["expected"].as_str().unwrap().parse::<f64>().unwrap();
+        let actual = decimal_round(number, digits, mode);
+        assert!(actual.is_finite(), "{row}");
+        assert_eq!(actual.to_bits(), expected.to_bits(), "{row}");
     }
 }

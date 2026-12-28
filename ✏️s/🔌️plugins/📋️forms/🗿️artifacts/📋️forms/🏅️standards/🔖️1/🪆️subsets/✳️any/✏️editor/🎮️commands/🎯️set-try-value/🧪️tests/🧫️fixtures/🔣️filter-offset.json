@@ -1,0 +1,164 @@
+{
+  "definition": {
+    "steps": [
+      {
+        "id": "s",
+        "title": "",
+        "blocks": [
+          {
+            "id": "q",
+            "kind": "multi",
+            "label": "Q",
+            "options": [
+              {
+                "label": "A",
+                "value": "a"
+              },
+              {
+                "label": "B",
+                "value": "b"
+              }
+            ]
+          },
+          {
+            "id": "r",
+            "kind": "single",
+            "label": "R",
+            "options": [
+              {
+                "label": "X",
+                "value": "x"
+              }
+            ]
+          },
+          {
+            "id": "z",
+            "kind": "single",
+            "label": "Z",
+            "options": [
+              {
+                "label": "X",
+                "value": "x"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "edits": [
+    {
+      "key": "q",
+      "value": [
+        "a"
+      ]
+    },
+    {
+      "key": "r",
+      "value": "x"
+    },
+    {
+      "key": "r",
+      "facet": "offset",
+      "operation": "offset",
+      "optionValue": "32",
+      "value": null
+    },
+    {
+      "key": "q",
+      "facet": "offset",
+      "operation": "offset",
+      "optionValue": "16",
+      "value": null
+    },
+    {
+      "key": "q",
+      "facet": "columnOffset",
+      "operation": "offset",
+      "optionValue": "29",
+      "value": null
+    },
+    {
+      "key": "q",
+      "facet": "filter",
+      "value": "",
+      "expect": {
+        "offset": 16,
+        "columnOffset": 29
+      }
+    },
+    {
+      "key": "q",
+      "facet": "filter",
+      "value": "cat",
+      "expect": {
+        "filter": "cat",
+        "columnOffset": 29
+      }
+    },
+    {
+      "key": "q",
+      "facet": "offset",
+      "operation": "offset",
+      "optionValue": "16",
+      "value": null
+    },
+    {
+      "key": "q",
+      "facet": "filter",
+      "value": "cat",
+      "expect": {
+        "filter": "cat",
+        "offset": 16,
+        "columnOffset": 29
+      }
+    },
+    {
+      "key": "q",
+      "facet": "filter",
+      "value": "dog",
+      "expect": {
+        "filter": "dog",
+        "columnOffset": 29
+      }
+    },
+    {
+      "key": "q",
+      "facet": "offset",
+      "operation": "offset",
+      "optionValue": "16",
+      "value": null
+    },
+    {
+      "key": "q",
+      "facet": "filter",
+      "value": "",
+      "expect": {
+        "columnOffset": 29
+      }
+    },
+    {
+      "key": "z",
+      "facet": "filter",
+      "value": "cat",
+      "expect": {
+        "filter": "cat"
+      }
+    },
+    {
+      "key": "z",
+      "facet": "filter",
+      "value": "",
+      "expect": null
+    }
+  ],
+  "answers": {
+    "q": [
+      "a"
+    ],
+    "r": "x"
+  },
+  "otherView": {
+    "offset": 32
+  }
+}

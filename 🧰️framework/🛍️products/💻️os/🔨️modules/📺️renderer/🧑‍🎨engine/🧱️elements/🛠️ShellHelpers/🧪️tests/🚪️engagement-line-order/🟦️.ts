@@ -4,14 +4,16 @@ import { describe, expect, it } from "vitest";
 import { createGestureSampleLaneV1, registerGestureLaneV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { windowEngagementToSearchSpec } from "../../🛣️route-and-chrome/🟦️.tsx";
 
+const gestureRoot = {};
+
 const action = (name: string) => ({ controllerId: "c", action: name });
 
 describe("engagement line order", () => {
   it("sends Escape and a typed line after the pointer moves given before them", async () => {
     const wire: string[] = [], settle: (() => void)[] = [];
     const lane = createGestureSampleLaneV1<number, undefined>({ send: (item) => { wire.push(item.phase); return new Promise<void>((resolve) => settle.push(resolve)); } });
-    registerGestureLaneV1(lane as never);
-    const spec = windowEngagementToSearchSpec({ input: { id: "line", value: "", onSubmit: action("engagementSubmit"), onAbort: action("canvasEscape") } } as never, (sent) => wire.push(sent.action));
+    registerGestureLaneV1(gestureRoot, lane as never);
+    const spec = windowEngagementToSearchSpec(gestureRoot, { input: { id: "line", value: "", onSubmit: action("engagementSubmit"), onAbort: action("canvasEscape") } } as never, (sent) => wire.push(sent.action));
     lane.offer(1);
     lane.offer(2);
     spec!.input!.onSubmit!("3");
@@ -26,7 +28,7 @@ describe("engagement line order", () => {
 
   it("sends at once while no pointer input is owed", () => {
     const wire: string[] = [];
-    windowEngagementToSearchSpec({ input: { id: "line", value: "", onAbort: action("canvasEscape") } } as never, (sent) => wire.push(sent.action))!.input!.onAbort!();
+    windowEngagementToSearchSpec(gestureRoot, { input: { id: "line", value: "", onAbort: action("canvasEscape") } } as never, (sent) => wire.push(sent.action))!.input!.onAbort!();
     expect(wire).toEqual(["canvasEscape"]);
   });
 });

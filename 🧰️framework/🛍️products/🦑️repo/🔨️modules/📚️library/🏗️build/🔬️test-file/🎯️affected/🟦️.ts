@@ -24,7 +24,7 @@ export type AffectedGraphV1=Readonly<{files:ReadonlyMap<string,string>;importers
 /** ❓️ Tells which of some Vitest candidates a declared Vitest config selects; asked once per level of the import walk. */
 export type AffectedConfirmV1=(files:readonly string[])=>Promise<ReadonlySet<string>>;
 /** 🔌️ The seams of a selection; tests replace them. */
-export type AffectedPortsV1=Readonly<{cacheDirectory?:string;liveRoot?:string;discover?:(root:string)=>readonly string[];vitest?:TestFileVitestLoadV1}>;
+export type AffectedPortsV1=Readonly<{cacheDirectory?:string;liveRoot?:string;discover?:(root:string)=>readonly string[];vitest?:TestFileVitestLoadV1;progress?:(done:number,total:number,tests:number)=>void}>;
 
 type IndexV1=Record<string,[number,number,string[],0|1|2]>;
 const keyPattern=/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u;
@@ -158,7 +158,7 @@ async function directMemberTests(root:string,member:string,policy:TestFilePolicy
    if(entry.isDirectory())pending.push(file);
    else if(entry.isFile()&&matches(file)){
     found.push(file);
-    if(found.length>rules.maximumTests)throw refuseTestFileV1("invalid","affected.too-wide",{count:found.length,maximum:rules.maximumTests});
+    if(found.length>rules.maximumTests)throw refuseTestFileV1("invalid","affected.too-wide",{maximum:rules.maximumTests});
    }else if(entry.isFile()&&exact(file))configured.push(file);
   }
  }
@@ -192,7 +192,10 @@ export async function selectAffectedTestsV1(root:string,changed:readonly string[
   owners.set(file,owner);asked.set(file,true);return true;
  };
  const direct=(file:string)=>patterns.some(pattern=>pattern.match(file));
+ let done=0;
  for(const file of changed){
+  if(selected.size>rules.maximumTests)break;
+  ports.progress?.(done++,changed.length,selected.size);
   if(!file.split("/").includes(rules.fixtureDirectory)&&(direct(file)||testFileCaseV1(root,file,policy))&&statSync(resolve(root,file),{throwIfNoEntry:false})?.isFile()){
    const [test]=resolveTestFilesV1(root,root,[file],policy,ports.liveRoot);
    selected.add(test!);rows.push({file,mode:"test",importers:0,tests:1,suites:[]});continue;
@@ -216,7 +219,7 @@ export async function selectAffectedTestsV1(root:string,changed:readonly string[
   for(const test of tests)selected.add(test);
   rows.push({file,mode,importers:closure.modules.length,tests:tests.length,suites});
  }
- if(selected.size>rules.maximumTests)throw refuseTestFileV1("invalid","affected.too-wide",{count:selected.size,maximum:rules.maximumTests});
+ if(selected.size>rules.maximumTests)throw refuseTestFileV1("invalid","affected.too-wide",{maximum:rules.maximumTests});
  const vitest=new Map<string,TestFileVitestOwnerV1>([...owners].filter(([file])=>selected.has(file)));
  return Object.freeze({tests:Object.freeze([...selected].sort()),rows:Object.freeze(rows),vitest});
 }

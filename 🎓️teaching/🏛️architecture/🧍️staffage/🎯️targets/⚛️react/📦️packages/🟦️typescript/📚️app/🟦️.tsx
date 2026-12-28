@@ -17,14 +17,15 @@ import "../../../🎨️.css";
 import { ArchiveProvider, useArchive, useLocal, useRows } from "../../../🔨️modules/🧭️context/🟦️.tsx";
 import { LANGUAGE_NAMES, OFFERED, inEveryLanguage, resolveLanguage, translator } from "../../../🔨️modules/🌐️i18n/🟦️.ts";
 import { Bar, Button, ButtonLink, Segmented, SharedBorderRow, SharedBorderRowCell, asCells, cn } from "../../../🔨️modules/🪟️chrome/🟦️.tsx";
-import { useBreakpoint, type Breakpoint } from "../../../🔨️modules/🥞️levels/🟦️.tsx";
+import { readBreakpoint, useBreakpoint, type Breakpoint } from "../../../🔨️modules/🥞️levels/📏️breakpoint/🟦️.ts";
 import { RootLevel } from "../../../🔨️modules/🏠️overview/🟦️.tsx";
+import { phoneCatalog, warmArchivePage } from "../../../🔨️modules/🏠️overview/🚪️routes/🟦️.tsx";
 import { isWorkspace, warmWorkspace } from "../../../🔨️modules/🏠️overview/🦥️pages/🟦️.tsx";
 import { ArchiveStore, browserStorage, useArchiveState, type StorageArea, type Theme } from "../../../🔨️modules/💾️persistence/🟦️.ts";
 import { CatalogStore, bundledCatalog, type AssetCheck, type CatalogSource } from "../../../🔨️modules/📚️catalog/🟦️.ts";
 import { requirePreloadRecovery, watchIntentPreload } from "../../../🔨️modules/⚡️intent-preload/🟦️.ts";
 import { warmModel } from "../../../🔨️modules/🧊️spatial/🚪️gate/🟦️.tsx";
-import { warmAssetDetail } from "../../../🔨️modules/🔬️detail/🚪️gate/🟦️.tsx";
+import { warmAssetDetail } from "../../../🔨️modules/🔬️detail/🪶️load/🟦️.ts";
 import { warmAssetExports } from "../../../🔨️modules/🔬️detail/📤️export-panel/🪶️load/🟦️.ts";
 import { formatAddress, parentRoute, parseAddress, recallParams, routePath, useAddress, viewerFromParams } from "../../../🔨️modules/🗺️routing/🟦️.ts";
 import { pageTitle } from "../../../🔨️modules/🗺️routing/🏷️title/🟦️.ts";
@@ -198,16 +199,17 @@ function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
 
 function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElement {
   const phone = breakpoint === "mobile";
-  const { t, store, language, reducedMotion } = useArchive();
+  const { t, store, catalog, language, reducedMotion } = useArchive();
   const { route } = useAddress();
-  const { manifest } = useRows();
+  const { manifest, rows } = useRows();
   const { preferences } = useLocal();
   const main = useRef<HTMLElement>(null);
   const path = routePath(route);
   const seen = useRef(route);
   useEffect(() => {
-    document.title = pageTitle(route, manifest, language, t);
-  }, [route, manifest, language, t]);
+    const direct = manifest ?? { entries: rows.map((row) => row.entry), categories: catalog.bootstrapCategories ?? [], collections: [] };
+    document.title = pageTitle(route, direct, language, t);
+  }, [route, manifest, rows, catalog, language, t]);
   useEffect(() => {
     const previous = seen.current;
     seen.current = route;
@@ -267,6 +269,7 @@ function Client(props: { readonly store: ArchiveStore; readonly catalog: Catalog
   const state = useArchiveState(store);
   const { language } = resolveLanguage(state.preferences.language, languages);
   const breakpoint = useBreakpoint();
+  const { route, params } = useAddress();
   const finger = useMediaQuery("(pointer: coarse)");
   useElementsSurfaceChrome({ appearance: state.preferences.theme, device: elementsSurfaceDeviceForMatches({ mobile: breakpoint === "mobile", tablet: breakpoint === "tablet" || finger }), driver: DEFAULT_UI_DRIVER, browserDefaults: "native" });
   useEffect(() => {
@@ -276,14 +279,26 @@ function Client(props: { readonly store: ArchiveStore; readonly catalog: Catalog
     if (language === undefined) document.documentElement.removeAttribute("lang");
     else document.documentElement.lang = language;
   }, [language]);
+  const directCategory = route.page === "asset" ? route.category : undefined;
+  const directId = route.page === "asset" ? route.asset : undefined;
+  const directModel = route.page === "asset" && viewerFromParams(params).viewpoint === "model";
+  const directScale = directModel ? viewerFromParams(params).scale : undefined;
   useEffect(() => {
-    if (language !== undefined) void catalog.loadManifest();
-  }, [catalog, language]);
+    if (language === undefined) return;
+    if (directCategory !== undefined && directId !== undefined) {
+      if (catalog.bootstrapCategories === undefined) { void catalog.loadManifest(); return; }
+      const controller = new AbortController();
+      void catalog.loadDirect(directCategory, directId, controller.signal, directModel, directScale);
+      return () => controller.abort();
+    }
+    if (breakpoint !== "mobile" || route.page !== "overview" || catalog.bootstrapCategories === undefined) void catalog.loadManifest();
+  }, [catalog, language, breakpoint, route.page, directCategory, directId, directModel, directScale]);
   useEffect(() => store.watch(window), [store]);
   useEffect(() => watchIntentPreload(document, async (key, signal) => {
     if (key === "model:figure") return warmModel("figure");
     if (key === "model:playground") return warmModel("playground");
     if (key === "export:asset") return warmAssetExports();
+    if (key === "catalog:browse") { await Promise.all([phoneCatalog.warm(), catalog.loadManifest()]); return; }
     const workspace = key.startsWith("workspace:") ? key.slice("workspace:".length) : "";
     if (isWorkspace(workspace)) return warmWorkspace(workspace);
     if (key.startsWith("asset:")) await Promise.all([warmAssetDetail(), catalog.warmAsset(key.slice(6), signal)]);
@@ -310,11 +325,14 @@ export function mountArchive(root: HTMLElement, options: ArchiveOptions = {}): (
   const startup = new AbortController();
   const { route, params } = parseAddress(root.ownerDocument.defaultView?.location.hash ?? "");
   if (resolveLanguage(store.getSnapshot().preferences.language, languages).language !== undefined) {
-    const pending = catalog.loadManifest();
+    const breakpoint = readBreakpoint(root.ownerDocument.defaultView);
+    const pending = route.page !== "asset" && (breakpoint !== "mobile" || route.page !== "overview" || catalog.bootstrapCategories === undefined) ? catalog.loadManifest() : Promise.resolve();
+    void warmArchivePage(breakpoint, route)?.catch(requirePreloadRecovery);
     if (isWorkspace(route.page)) void warmWorkspace(route.page).catch(requirePreloadRecovery);
     if (route.page === "asset") {
       void warmAssetDetail().catch(requirePreloadRecovery);
-      void pending.then(() => catalog.warmAsset(route.asset, startup.signal)).catch((error: unknown) => {
+      const warming = catalog.bootstrapCategories === undefined ? catalog.loadManifest().then(() => catalog.warmAsset(route.asset, startup.signal)) : catalog.loadDirect(route.category, route.asset, startup.signal, viewerFromParams(params).viewpoint === "model");
+      void warming.catch((error: unknown) => {
         if (!startup.signal.aborted) requirePreloadRecovery(error);
       });
       if (viewerFromParams(params).viewpoint === "model") void warmModel("figure").catch(requirePreloadRecovery);

@@ -8,7 +8,7 @@ use semio_os_infinite_world_model::{quarantine_world_owner, World3dBuildContext,
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_infinite_world_model::world_test_mesh_query;
 use semio_os_infinite_world_cursors::{world_tool_pick_silences, WorldToolPress, publish_world3d_tool_pick, plan_world3d_engagement_pointer, publish_world3d_engagement_pointer, world3d_ground_plane_pick};
-use semio_os_infinite_world_components::{GumballHandle, pick_targets_instance, TerrainTileMeshPayload, world3d_transform_gumball_is_active, world_component_preview_target, world_mesh_component_id, WorldCameraState, WorldCameraSync, WorldGumballState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState};
+use semio_os_infinite_world_components::{world3d_declares_action, GumballHandle, pick_targets_instance, TerrainTileMeshPayload, world3d_transform_gumball_is_active, world_component_preview_target, world_mesh_component_id, WorldCameraState, WorldCameraSync, WorldGumballState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderMeshStep, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState};
 use semio_os_infinite_world_cursors::{selection_method_wire_str, CLICK_DRAG_THRESHOLD_PX, instance_interaction_granularity_id, instance_interaction_id, live_world3d_mesh_version, PICK_EDGE_SCREEN_PX, PICK_VERTEX_SCREEN_PX, pointer_in_pick_rect, render_pick_viewport, resolved_domain_id, WORLD_INTERACTION_DOMAIN_ID, WORLD_ITEM_GRANULARITY_ID, WORLD_ITEM_PATH_DELIMITER, world_merge_mode, world_pick_rect, world_hover_action_string_bytes, world_write_interaction_target, WorldBrushCommitJob, WorldComponentMarqueePublishJob, WorldComponentPickCursor, WorldComponentPickPurpose, WorldGumballCommitJob, WorldGumballGesture, WorldGumballPickCursor, WorldInteractionAuthorityStep, WorldInteractionText, WorldMarqueeGesture, WorldMarqueePickCursor, WorldMarqueePublishJob, WorldObjectPickCursor, WorldObjectPickPurpose, WorldRayPickCursor, WorldRayPickPurpose};
 use semio_os_infinite_world_scene::{begin_world_terrain_pending, decode_reference_image_bytes, DecodedReferenceImage, parse_color, publish_world3d_inline_asset, publish_world3d_mesh_lease, reserve_terrain_tile_fetch, retire_world_mesh, step_world3d_terrain_retirement, terrain_family_visible, terrain_tile_mesh_key, TerrainTileDraw, TerrainVisibleTileRow, world3d_reference_url_is_current, TerrainMeasureState, TerrainOverlayAction, WorldAssetsState, WorldTerrainMeshProgress, WorldTerrainMeshPublicationStep, WorldTerrainMeshStep, WorldTerrainState};
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
@@ -197,6 +197,11 @@ pub fn apply_reference_image_bytes(session_state: &mut WorldSessionState, author
     decode_reference_image_bytes(bytes).is_some_and(|decoded| apply_decoded_reference_image(session_state, authority_state, scene_state, assets_state, url, decoded))
 }
 
+#[path = "🧲️component-handoff/🦀️.rs"]
+mod component_preview_handoff;
+use component_preview_handoff::ReleasedComponentPreview;
+use semio_os_infinite_world_cursors::WorldGumballPhase;
+
 fn retained_gumball_gesture(authority_state: &WorldAuthorityState) -> Option<&WorldGumballGesture> {
     let authority = authority_state.interaction_authority.as_ref()?;
     authority.gumball.as_ref().or(match authority.active.as_ref() {
@@ -205,8 +210,52 @@ fn retained_gumball_gesture(authority_state: &WorldAuthorityState) -> Option<&Wo
     })
 }
 
+/// 🌐️ Keeps the selected component pose visible during the drag and its authoritative handoff.
+pub fn retained_component_preview<'a>(gumball_state: &'a WorldGumballState, authority_state: &WorldAuthorityState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState) -> Option<semio_os_infinite_world_bridge::WorldComponentPreviewMotion<'a>> {
+    let authority = authority_state.interaction_authority.as_ref()?;
+    if authority.faulted || authority.closing || gumball_state.gumball_live_dispatch {
+        return None;
+    }
+    let local_gesture = authority.gumball.as_ref().or(match authority.active.as_ref() {
+        Some(WorldInteractionActive::GumballCommit { job, retirement: None }) if !job.complete => Some(&job.gesture),
+        _ => None,
+    });
+    if let Some(gesture) = local_gesture {
+        return component_preview_motion(gesture, gumball_state, interaction_state, scene_state);
+    }
+    authority.released_component.as_ref()?.motion(gumball_state, scene_state)
+}
+
+/// 🧲️ Keeps the expiry redraw scheduled while an accepted component pose is presented.
+pub fn world_component_preview_handoff_active(authority_state: &WorldAuthorityState) -> bool {
+    authority_state.interaction_authority.as_ref().is_some_and(|authority| authority.released_component.is_some())
+}
+
+fn component_preview_motion<'a>(gesture: &WorldGumballGesture, gumball_state: &'a WorldGumballState, interaction_state: &WorldInteractionState, scene_state: &WorldSceneState) -> Option<semio_os_infinite_world_bridge::WorldComponentPreviewMotion<'a>> {
+    if gesture.live || gesture.mode.is_none() {
+        return None;
+    }
+    let target = gumball_state.component_transform.as_ref()?;
+    let selected = &gesture.selected[..usize::from(gesture.selected_len)];
+    if selected.is_empty() || !selected.iter().all(|entry| entry.as_ref().is_some_and(|entry| {
+        entry.text(gumball_state, interaction_state, scene_state, gesture.mode).is_some()
+            && interaction_state.interaction_objects.resolve(entry.object).is_some_and(|object| object.id == target.instance_id)
+    })) {
+        return None;
+    }
+    Some(semio_os_infinite_world_bridge::WorldComponentPreviewMotion {
+        target,
+        pivot: gesture.pivot,
+        translation: gesture.translate,
+        axis: gesture.turn_axis,
+        angle: gesture.angle,
+        scale: gesture.scale,
+        scale_frame: gesture.frame,
+    })
+}
+
 pub fn retained_gumball_preview_model(interaction_state: &WorldInteractionState, authority_state: &WorldAuthorityState, draw_index: usize, instance_index: usize, model: Mat4) -> Mat4 {
-    let Some(gesture) = retained_gumball_gesture(authority_state).filter(|gesture| !gesture.live) else {
+    let Some(gesture) = retained_gumball_gesture(authority_state).filter(|gesture| !gesture.live && gesture.mode.is_none()) else {
         return model;
     };
     let selected = gesture.selected[..usize::from(gesture.selected_len)]
@@ -320,7 +369,7 @@ pub fn enqueue_world3d_intent(authority_state: &mut WorldAuthorityState, intent:
     let Some(authority) = authority_state.interaction_authority.as_mut() else {
         return Err(intent);
     };
-    if authority.faulted || authority.closing || authority.blocked.is_some() || authority.next_generation == u64::MAX || intent.generation != authority.next_generation {
+    if authority.faulted || authority.closing || authority.blocked.is_some() || authority.pending_cancel.is_some() || authority.next_generation == u64::MAX || intent.generation != authority.next_generation {
         return Err(intent);
     }
     match authority.queue.push(intent) {
@@ -359,7 +408,7 @@ pub fn enqueue_world3d_event(selection_state: &mut WorldSelectionState, authorit
     let Some(authority) = authority_state.interaction_authority.as_mut() else {
         return Err(intent);
     };
-    if folds && !authority.faulted && !authority.closing && authority.blocked.is_none() {
+    if folds && !authority.faulted && !authority.closing && authority.blocked.is_none() && authority.pending_cancel.is_none() {
         if let Some(generation) = authority.queue.coalesce_tail_pointer_move(&intent, engagement_hover && authority.active.is_none()) {
             return Ok(generation);
         }
@@ -374,6 +423,9 @@ pub fn world3d_gumball_key(authority_state: &mut WorldAuthorityState, key: &str,
     let Some(authority) = authority_state.interaction_authority.as_mut() else {
         return false;
     };
+    if key == "Escape" {
+        authority.released_component = None;
+    }
     let Some(gesture) = authority.gumball.as_mut() else {
         return false;
     };
@@ -416,11 +468,22 @@ pub fn world3d_gumball_readout(authority_state: &WorldAuthorityState, german: bo
     retained_gumball_gesture(authority_state).map(|gesture| gesture.readout(german))
 }
 
+pub fn enqueue_world3d_cancel(authority_state: &mut WorldAuthorityState, reason: WorldCancelReason) -> Result<(), WorldCancelReason> {
+    let Some(authority) = authority_state.interaction_authority.as_mut() else { return Err(reason) };
+    if authority.faulted || authority.closing || authority.next_generation == u64::MAX { return Err(reason) }
+    if authority.pending_cancel.is_some() { return Ok(()) }
+    let mut intent = WorldInteractionIntent::cancel(reason);
+    intent.generation = authority.next_generation;
+    authority.next_generation += 1;
+    authority.pending_cancel = Some(intent);
+    Ok(())
+}
+
 pub fn enqueue_world3d_events<const N: usize>(authority_state: &mut WorldAuthorityState, mut intents: [WorldInteractionIntent; N]) -> Result<[u64; N], [WorldInteractionIntent; N]> {
     let Some(authority) = authority_state.interaction_authority.as_mut() else {
         return Err(intents);
     };
-    let available = if authority.blocked.is_some() { 0 } else { WORLD_INTERACTION_INTENT_CAPACITY - usize::from(authority.queue.len) + 1 };
+    let available = if authority.blocked.is_some() || authority.pending_cancel.is_some() { 0 } else { WORLD_INTERACTION_INTENT_CAPACITY - usize::from(authority.queue.len) + 1 };
     if N == 0 || N > 4 || authority.faulted || authority.closing || authority.next_generation.checked_add(N as u64).is_none() || N > available {
         return Err(intents);
     }
@@ -453,7 +516,7 @@ pub fn world3d_interaction_front_generation(camera_state: &WorldCameraState, aut
     }
     let settle_owed = !authority.closing && (camera_state.camera_sync.owed || (camera_state.camera_sync.hover_owed && camera_state.camera_sync.at.is_some()));
     let hover_owed = !authority.closing && authority.tool_hover.is_some();
-    (authority.active.is_some() || settle_owed || hover_owed).then(|| authority.next_generation.wrapping_sub(1))
+    (authority.active.is_some() || authority.pending_cancel.is_some() || settle_owed || hover_owed).then(|| authority.next_generation.wrapping_sub(1))
 }
 
 pub fn begin_world3d_interaction_close(authority_state: &mut WorldAuthorityState) {
@@ -499,6 +562,10 @@ pub fn close_world3d_interaction_step(authority_state: &mut WorldAuthorityState,
         }
         return false;
     }
+    if authority.pending_cancel.take().is_some() {
+        context.consume_fuel(1);
+        return false;
+    }
     if authority.blocked.take().is_some() {
         context.consume_fuel(1);
         return false;
@@ -542,6 +609,7 @@ pub fn world3d_interaction_terminal_is_empty(authority_state: &WorldAuthoritySta
             && authority.marquee.is_none()
             && authority.gumball.is_none()
             && authority.blocked.is_none()
+            && authority.pending_cancel.is_none()
             && authority.queue.terminal_is_empty()
     })
 }

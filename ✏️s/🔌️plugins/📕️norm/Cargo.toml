@@ -44,6 +44,7 @@ members = [
     "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🎨️themes/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/📦️packages/🦀️rust",
+    "🚪️io/📦️packages/🦀️rust",
     "🧮️mechanics/📦️packages/🦀️rust",
     "🧮️mechanics/🧱️applied/📦️packages/🦀️rust",
     "🪟️results/🎚️config/📦️packages/🦀️rust",

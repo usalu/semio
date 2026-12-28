@@ -13,6 +13,7 @@
 //! reason of its own ([`xlsx_edit_fault_notices`] localizes it): a shared string is addressed by its position, a cell by its address, a package entry has no order, and the keys of the
 //! workbook tree are fixed by the file format (a sheet's name is an attribute VALUE, edited through `setSnapshotValue`, never a key).
 
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::inventory::sheet_relationship_attribute_index;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxSheet, XlsxSnapshot};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{cell_address, insert_cell, insert_shared_string, insert_sheet, move_sheet, opc_layer, remove_cell, remove_content_type, remove_relationship, remove_shared_string, set_cell, set_content_type, set_relationship, set_shared_string, XlsxMutation};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{xlsx_remove_sheet_mutations, xlsx_rename_sheet_mutations, xlsx_with_recalculated_caches};
@@ -38,8 +39,21 @@ pub fn finalize_sheet_identities(mut emit: semio_plugin::Emit<XlsxMutation>, sna
             return Err(semio_plugin::Fault::from("worksheet relationship identity is already in use"));
         }
         let old = &slot.relationship.id;
-        let attribute = slot.attrs.iter_mut().find(|attribute| attribute.name.rsplit_once(':').is_some_and(|(_, local)| local == "id") && &attribute.value == old).ok_or_else(|| semio_plugin::Fault::from("worksheet relationship attribute is missing"))?;
+        let index = sheet_relationship_attribute_index(snapshot, &workbook, &slot.entry)
+            .map_err(semio_plugin::Fault::from)?
+            .ok_or_else(|| semio_plugin::Fault::from("worksheet relationship attribute is missing"))?;
+        let XmlNode::Element { attrs, .. } = &mut slot.entry else { return Err(semio_plugin::Fault::from("worksheet entry is missing")) };
+        let attribute = attrs.get_mut(index).filter(|attribute| &attribute.value == old)
+            .ok_or_else(|| semio_plugin::Fault::from("worksheet relationship attribute no longer matches the slot"))?;
         attribute.value = id.clone();
+        for write in &mut emit.interaction_writes {
+            if write.domain != crate::worksheet_pin::SHEETS_DOMAIN { continue; }
+            for target in &mut write.targets {
+                if target.granularity == crate::worksheet_pin::windows::SHEET_GRANULARITY && &target.id == old {
+                    target.id = id.clone();
+                }
+            }
+        }
         slot.relationship.id = id.clone();
         ids.push(id);
     }
@@ -75,6 +89,8 @@ pub const ARRAY_COPY_RANGE_REQUIRED: &str = "stdio.xlsx.clipboard.array-partial"
 pub const ARRAY_COPY_RANGE_REQUIRED_EN: &str = "Select the whole array formula range to copy it.";
 pub(super) const CLIPBOARD_DISJOINT_SELECTION: &str = "stdio.xlsx.clipboard.disjoint-selection";
 pub(super) const CLIPBOARD_DISJOINT_SELECTION_EN: &str = "Select one continuous block of cells to copy or cut.";
+pub(super) const LOCKED_WORKSHEET_CELL: (&str, &str, &str) = ("stdio.xlsx.worksheet-cell-protected", "The selected worksheet cells are protected.", "Die ausgewählten Arbeitsblattzellen sind geschützt.");
+pub(super) const MERGED_CELL_ANCHOR: (&str, &str, &str) = ("stdio.xlsx.merged-cell-anchor", "Edit the first cell of the merged range.", "Bearbeiten Sie die erste Zelle des verbundenen Bereichs.");
 
 /// 📢️ Returns localized XLSX fault notices alongside the shared stdio notices.
 pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
@@ -85,6 +101,8 @@ pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ARRAY_CREATE_FORMULA,
             ARRAY_CREATE_UNAVAILABLE,
             ARRAY_CREATE_SHEET,
+            MERGED_CELL_ANCHOR,
+            LOCKED_WORKSHEET_CELL,
             (ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN, "Wählen Sie zum Kopieren den ganzen Matrixformelbereich aus."),
             (CLIPBOARD_DISJOINT_SELECTION, CLIPBOARD_DISJOINT_SELECTION_EN, "Wählen Sie zum Kopieren oder Ausschneiden einen zusammenhängenden Zellbereich aus."),
             (SHARED_STRING_UNMOVABLE, "A shared string cannot be moved: cells refer to it by its position in the table.", "Eine gemeinsame Zeichenfolge kann nicht verschoben werden: Zellen verweisen über ihre Position in der Tabelle darauf."),

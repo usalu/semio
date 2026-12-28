@@ -1,0 +1,100 @@
+{
+  "schema": "semio.test.puzzle5d-presentation-retained.v1",
+  "source": {
+    "generation": 7,
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "rows": [
+      {
+        "id": "other",
+        "shape": "circle",
+        "color": "#fff",
+        "icon": "x"
+      },
+      {
+        "id": "wanted",
+        "shape": "矩形",
+        "color": "#123456",
+        "icon": "扉"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "zero-budget",
+      "index": 1,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 0,
+      "copyGrant": 0,
+      "expected": "yield",
+      "publish": false
+    },
+    {
+      "id": "stale-generation-after-undo",
+      "index": 1,
+      "generation": 8,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 100,
+      "copyGrant": 3,
+      "expected": "stale",
+      "publish": false
+    },
+    {
+      "id": "same-prefix-wrong-full-revision",
+      "index": 1,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+      "capacityGrant": 100,
+      "copyGrant": 3,
+      "expected": "stale",
+      "publish": false
+    },
+    {
+      "id": "index-outside",
+      "index": 2,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 100,
+      "copyGrant": 3,
+      "expected": "missing",
+      "publish": false
+    },
+    {
+      "id": "unfunded-capacity",
+      "index": 1,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 5,
+      "copyGrant": 3,
+      "expected": "yield",
+      "publish": false
+    },
+    {
+      "id": "cancel-after-first-page",
+      "index": 1,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 100,
+      "copyGrant": 3,
+      "cancelAfterPages": 1,
+      "expected": "cancelled",
+      "publish": false
+    },
+    {
+      "id": "funded-asymmetric-unicode",
+      "index": 1,
+      "generation": 7,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "capacityGrant": 100,
+      "copyGrant": 3,
+      "expected": "complete",
+      "publish": true
+    }
+  ],
+  "invariants": {
+    "snapshotHeldUntilRetired": true,
+    "unfundedAllocation": false,
+    "closeReleasesPartialOwner": true,
+    "maxPerTurnBytes": 3
+  }
+}

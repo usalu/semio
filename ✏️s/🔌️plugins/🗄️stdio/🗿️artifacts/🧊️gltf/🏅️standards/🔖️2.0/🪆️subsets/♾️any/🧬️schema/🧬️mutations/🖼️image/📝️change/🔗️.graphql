@@ -1,0 +1,10 @@
+# change-image mutation facet.
+input GltfChangeImagePayloadV1 {
+  image: Int!
+  name: String
+  mimeType: String
+  uri: String
+  bufferView: Int
+  restoring: Boolean
+}
+type GltfChangeImageMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

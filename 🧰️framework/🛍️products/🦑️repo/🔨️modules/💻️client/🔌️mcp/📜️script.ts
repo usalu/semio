@@ -1,4 +1,5 @@
 
+import {refuseHeldInstallerV1} from "../../📚️library/🏗️build/✋️holds/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -10,6 +11,7 @@ import { InstallScript } from "./📥️installation/🟦️.ts";
 /** 🟢️ The install of the repo command, then the publication of the generation it activated as a green generation of the fleet. */
 class PublishingInstallScript extends InstallScript {
  override async run(segments:string[]):Promise<void>{
+  refuseHeldInstallerV1("repo");
   const [{readyFitInstallV1,readyFitTextV1,readyFitOutputFreshV1},green,policy,{homedir:home}]=await Promise.all([import("../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts"),import("./🔨️build/🟢️green/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts"),import("node:os")]);
   const fit=await readyFitInstallV1({root:this.repoRoot,source:process.env[policy.GREEN_GENERATION_POLICY_V1.sourceEnvironment]??""});
   if(fit.keeps){console.log(fit.line);return;}

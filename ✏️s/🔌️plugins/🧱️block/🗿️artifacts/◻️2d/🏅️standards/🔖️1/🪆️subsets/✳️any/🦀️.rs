@@ -14,6 +14,7 @@
 
 use semio_s_artifact_block_2d_io as io;
 use semio_s_artifact_block_2d_schema as schema;
+use semio_s_artifact_block_2d_inferences as inferences;
 use semio_s_artifact_block_2d_model::BLOCK2D_DIALECT;
 use semio_s_artifact_block_2d_editor as editor;
 use semio_s_artifact_block_2d_viewer as viewer;
@@ -28,14 +29,14 @@ fn examples() -> &'static [ExampleSource] {
 
 fn inference_descriptors() -> &'static [::semio_framework_schema_registry::ArtifactInferenceDescriptor] {
     static DESCRIPTORS: OnceLock<Vec<::semio_framework_schema_registry::ArtifactInferenceDescriptor>> = OnceLock::new();
-    DESCRIPTORS.get_or_init(|| vec![schema::inferences::block2d_artifact_inference_descriptor()]).as_slice()
+    DESCRIPTORS.get_or_init(|| vec![inferences::block2d_artifact_inference_descriptor()]).as_slice()
 }
 
 /// 🌳️ `standard "1" / subset "any"`'s complete declaration — the only subset this artifact has.
 pub fn subset<PA: crate::ArtifactApps>() -> SubsetDeclaration<PA> {
     SubsetDeclaration {
         dialect: BLOCK2D_DIALECT,
-        schema: SchemaDeclaration::snapshot_inference::<schema::inferences::Block2dInference, _>(BLOCK2D_DIALECT.artifact_kind, schema::block2d_artifact_schema_descriptor(), inference_descriptors()),
+        schema: SchemaDeclaration::snapshot_inference::<inferences::Block2dInference, _>(BLOCK2D_DIALECT.artifact_kind, schema::block2d_artifact_schema_descriptor(), inference_descriptors()),
         io: io::io(),
         viewer: viewer_surface::<viewer::Block2dViewer, PA>(viewer::create_block2d_viewer()),
         editor: editor_surface::<editor::Block2dPlayApp, PA>(editor::create_block2d_app()),

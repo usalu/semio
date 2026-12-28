@@ -17,13 +17,13 @@ for (const row of fixture.lost as { name: string; steps: Step[] }[]) test(`lost 
   const sendAgain = (lost: number) => {
     const edits = resends.take();
     for (const edit of edits) resends.sent(edit, style());
-    return { held: held.entries.map(entry => entry.press), resent: edits.map(edit => edit.args.gesture), lost };
+    return { held: held.entries.map(entry => entry.press), resent: edits.map(edit => edit.args.press), lost };
   };
   for (const step of row.steps) {
     if (step.paint !== undefined) {
       held.add(press(step.paint), "layer", "pixels", "d0");
       const [x, y] = fixture.host.strokes[step.paint]!;
-      resends.sent({ action: "paintStroke", args: { layerId: "layer", tool: "brush", xs: [x], ys: [y], gesture: press(step.paint) } }, style());
+      resends.sent({ action: "paintStroke", args: { layerId: "layer", tool: "brush", xs: [x], ys: [y], press: press(step.paint) } }, style());
     } else if (step.brush !== undefined) size = step.brush;
     else if (step.reject !== undefined) {
       const lost = resends.rejected(press(step.reject), style());
@@ -43,7 +43,7 @@ for (const row of fixture.lost as { name: string; steps: Step[] }[]) test(`lost 
 });
 
 test("a streamed stroke is remembered whole and sent again without a phase", () => {
-  const resends = new Resends(), tick = (xs: number[], phase?: string) => resends.sent({ action: "paintStroke", args: { gesture: "g", xs, ys: xs.map(x => -x), ...(phase ? { phase } : {}) } }, "s");
+  const resends = new Resends(), tick = (xs: number[], phase?: string) => resends.sent({ action: "paintStroke", args: { press: "g", xs, ys: xs.map(x => -x), ...(phase ? { phase } : {}) } }, "s");
   const batches = [[1, 2], [3, 4], [5]];
   tick(batches[0]!, "stream"); tick(batches[1]!, "stream");
   expect(resends.observe({}, "s")).toEqual({ gone: [], lost: 0 });
@@ -51,12 +51,12 @@ test("a streamed stroke is remembered whole and sent again without a phase", () 
   resends.observe({ layer: { failed: ["g"] } }, "s");
   const [edit, ...rest] = resends.take();
   expect(rest).toEqual([]);
-  expect(edit!.args).toEqual({ gesture: "g", xs: flatten(batches), ys: flatten(batches).map(x => -x) });
+  expect(edit!.args).toEqual({ press: "g", xs: flatten(batches), ys: flatten(batches).map(x => -x) });
 });
 
 test("a stroke too long to send whole, or one still streaming, is lost when it fails", () => {
   for (const [phase, count] of [["stream", 2], ["commit", 1500]] as const) {
-    const resends = new Resends(), args = (part: string) => ({ action: "paintStroke", args: { gesture: "g", xs: Array(count).fill(0), ys: Array(count).fill(0), phase: part } });
+    const resends = new Resends(), args = (part: string) => ({ action: "paintStroke", args: { press: "g", xs: Array(count).fill(0), ys: Array(count).fill(0), phase: part } });
     resends.sent(args("stream"), "s"); resends.sent(args(phase), "s");
     expect(resends.observe({ layer: { failed: ["g"] } }, "s")).toEqual({ gone: ["g"], lost: 1 });
     expect(resends.take()).toEqual([]);

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
+@@ -94,7 +94,7 @@
+     if (session) await refreshUi(session,{ kind: "full" });
+   },[session,refreshUi]));
+ 
+-  useStartupRecallV1({scope,tabOnly:scope.ownsPage,owner:session ? {pluginId:session.pluginId,appId:session.app.id,instanceId:session.instanceId} : null,ready:initialExampleReady && scope.ownsPage && browserOnlyShellV1({hostMode,hubConfigured:false,dataDir:localDataDir,storage:true}),locked:Boolean(locks.exampleId) || (scope.ownsPage && new URLSearchParams(window.location.search).has("example")),edited:core.documentEdited || core.guestRecovery !== null,openIds:[...core.openDocumentSessionsRef.current.values()].map(entry => entry.documentId),documents:core.localCatalog.documents,openFile:core.openKeptFile});
++  useStartupRecallV1({scope,tabOnly:scope.ownsPage,owner:session ? {pluginId:session.pluginId,appId:session.app.id,instanceId:session.instanceId} : null,ready:initialExampleReady && scope.ownsPage && browserOnlyShellV1({hostMode,hubConfigured:false,dataDir:localDataDir,storage:true}),locked:Boolean(locks.exampleId) || (scope.ownsPage && Boolean(new URLSearchParams(window.location.search).get("example"))),edited:core.documentEdited || core.guestRecovery !== null,openIds:[...core.openDocumentSessionsRef.current.values()].map(entry => entry.documentId),documents:core.localCatalog.documents,openFile:core.openKeptFile});
+ 
+   useAfterInitialExampleV1(initialExampleReady, autoAttachLocalFolder);
+   useEffect(() => {

@@ -1,0 +1,12 @@
+{
+ "layerId": "text-a",
+ "steps": [
+  { "name": "ada chooses a font", "apply": { "mutation": "replaceTextFont", "layerId": "text-a", "font": { "family": "Share Tech Mono" } }, "keep": "ada", "font": { "family": "Share Tech Mono" }, "content": "Along the edge" },
+  { "name": "bob rewrites the same text meanwhile", "apply": { "mutation": "updateText", "layerId": "text-a", "content": "Along the far edge", "size": 12.0, "fontFamily": "anta" }, "font": { "family": "Share Tech Mono" }, "content": "Along the far edge" },
+  { "name": "ada undoes and bob's words stay", "undo": "ada", "font": null, "content": "Along the far edge" },
+  { "name": "ada redoes", "redo": "ada", "font": { "family": "Share Tech Mono" }, "content": "Along the far edge" },
+  { "name": "bob chooses another font", "apply": { "mutation": "replaceTextFont", "layerId": "text-a", "font": { "family": "Libertinus Serif" } }, "keep": "bob", "font": { "family": "Libertinus Serif" }, "content": "Along the far edge" },
+  { "name": "bob chooses it again", "apply": { "mutation": "replaceTextFont", "layerId": "text-a", "font": { "family": "Libertinus Serif" } }, "font": { "family": "Libertinus Serif" }, "content": "Along the far edge" },
+  { "name": "bob undoes and ada's font returns", "undo": "bob", "font": { "family": "Share Tech Mono" }, "content": "Along the far edge" }
+ ]
+}

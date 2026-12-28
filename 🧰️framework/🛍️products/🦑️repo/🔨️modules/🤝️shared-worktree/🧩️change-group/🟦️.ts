@@ -93,8 +93,9 @@ function rowsV1(root:string,group:OpenGroupV1,event:"conflict-detected"|"conflic
  }
 }
 
-/** 🩹️ Holds again every member of an open group whose hold another row displaced (the apply side writes rows of its own for the same path). */
-export function reassertGroupsV1(root:string,atMs:number=Date.now()):number{
+/** 🩹️ Holds again every member of an open group whose hold another row displaced (the apply side writes rows of its own for the same path). Reads the group log under the lock: a release frees its rows before it records itself, and a group read in that window would be held again for ever. */
+export const reassertGroupsV1=(root:string,atMs:number=Date.now()):number=>openGroupsV1(groupEventsV1(root)).length===0?0:lockedV1(root,()=>reassertLockedV1(root,atMs));
+function reassertLockedV1(root:string,atMs:number):number{
  let repaired=0;
  for(const group of openGroupsV1(groupEventsV1(root))){
   const open=openConflictsV1(root),lost=group.members.filter(row=>{const top=open.get(row.path);return group.guard&&top!==undefined&&top.reason!==CHANGE_GROUP_REASON_V1?false:top?.held!==true;});
@@ -104,9 +105,11 @@ export function reassertGroupsV1(root:string,atMs:number=Date.now()):number{
  return repaired;
 }
 
-/** 🔐️ Runs `body` alone among the group writers of this worktree; the lock of a dead process is taken over. */
-function lockedV1<T>(root:string,body:()=>T):T{
- const file=join(folderOf(root),"lock"),end=Date.now()+CHANGE_GROUP_POLICY_V1.lockMilliseconds;
+const lockedRoots=new Set<string>();
+/** 🔐️ Runs `body` alone among the group writers of this worktree; a writer that already holds the lock runs it at once, the lock of a dead process is taken over. */
+function lockedV1<T>(root:string,body:()=>T,patienceMilliseconds:number=CHANGE_GROUP_POLICY_V1.lockMilliseconds):T{
+ if(lockedRoots.has(root))return body();
+ const file=join(folderOf(root),"lock"),end=Date.now()+patienceMilliseconds;
  mkdirSync(folderOf(root),{recursive:true});
  for(;;){
   try{writeFileSync(file,String(process.pid),{flag:"wx"});break;}
@@ -118,7 +121,8 @@ function lockedV1<T>(root:string,body:()=>T):T{
    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10);
   }
  }
- try{return body();}finally{rmSync(file,{force:true});}
+ lockedRoots.add(root);
+ try{return body();}finally{lockedRoots.delete(root);rmSync(file,{force:true});}
 }
 
 /** 📮️ One hint file names every path at once, so the daemon takes them into the same publish round. */
@@ -167,8 +171,27 @@ function openLockedV1(root:string,members:readonly GroupMemberV1[],options:OpenO
  return open;
 }
 
+/** 🧹️ Frees the holds of groups that the log records as released or restored: nobody else ever resolves them, so their paths would never be published. Returns the freed paths and hints them. */
+export function freeOrphanHoldsV1(root:string,atMs:number=Date.now()):readonly string[]{
+ const orphans=()=>{
+  const held=[...openConflictsV1(root).values()].filter(row=>row.held&&row.reason===CHANGE_GROUP_REASON_V1);
+  if(held.length===0)return [];
+  const events=groupEventsV1(root),open=new Set(openGroupsV1(events).map(group=>group.group)),closed=new Set(events.filter(event=>event.event==="group-released"||event.event==="group-restored").map(event=>event.group));
+  return held.filter(row=>closed.has(row.hlc)&&!open.has(row.hlc));
+ };
+ if(orphans().length===0)return [];
+ return lockedV1(root,()=>{
+  const rows=orphans();
+  if(rows.length===0)return [];
+  appendConflictEventsV1(root,rows.map(row=>({...row,event:"conflict-resolved" as const,atMs})));
+  hintV1(root,`orphans-${atMs}`,rows.map(row=>row.path));
+  return rows.map(row=>row.path);
+ });
+}
+
 /** 🔓️ Releases every path, removes what the group deletes and hints all paths in one file. `restored` marks a group whose files are back to what they were. */
-export function releaseGroupV1(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",reason="",clock:GroupClockV1={}):void{
+export const releaseGroupV1=(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",reason="",clock:GroupClockV1={}):void=>lockedV1(root,()=>releaseLockedV1(root,group,outcome,reason,clock),CHANGE_GROUP_POLICY_V1.holdMilliseconds);
+function releaseLockedV1(root:string,group:OpenGroupV1,outcome:"group-released"|"group-restored",reason:string,clock:GroupClockV1):void{
  const now=(clock.now??Date.now)(),step=clock.step??(()=>{});
  repairTornRowsV1(root);
  rowsV1(root,group,"conflict-resolved",now,step);
@@ -284,6 +307,7 @@ const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(
 /** 🩹️ Ends every group whose owner is gone or whose hold time is over: a checked group is finished, any other one is restored. Needs neither the owner nor the guard: the guard, the spool role and every group command call it. */
 export function recoverGroupsV1(root:string,clock:GroupClockV1&Readonly<{alive?:(pid:number)=>boolean}>={}):readonly RecoveryV1[]{
  repairTornRowsV1(root);
+ freeOrphanHoldsV1(root,(clock.now??Date.now)());
  if(openGroupsV1(groupEventsV1(root)).length===0)return [];
  const now=(clock.now??Date.now)(),alive=clock.alive??aliveV1;
  return lockedV1(root,()=>openGroupsV1(groupEventsV1(root)).filter(group=>group.pid!==0&&!alive(group.pid)||now>=group.deadlineMs).map(group=>{

@@ -154,3 +154,32 @@ fn a_vector_with_an_owning_field_stays_element_wise() {
     let labeled: Vec<Labeled> = (0..count).map(|index| if index % 2 == 0 { Labeled::Plain(index as u32) } else { Labeled::Text(index.to_string()) }).collect();
     assert!(drain_turns(labeled, 65536).turns >= minimum);
 }
+
+#[derive(crate::RetireOwned)]
+struct Operation { text: Option<String>, binary: Option<Vec<u8>> }
+
+/// ⚖️ A loaded pack and an edit carrying an image close in pages under any turn: no quote follows the body or the length.
+#[test]
+fn a_loaded_pack_and_an_edit_with_an_image_close_in_pages_at_every_size() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️plain-elements/🔣️.json")).unwrap();
+    let numbers = |name: &str| fixture[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize).collect::<Vec<_>>();
+    let page = fixture["pageBytes"].as_u64().unwrap() as usize;
+    let overhead = fixture["overheadTurns"].as_u64().unwrap() as usize;
+    for size in numbers("byteSizes") {
+        for body in [usize::MAX, size + size_of::<usize>(), page] {
+            let demand = std::mem::ManuallyDrop::new(vec![7u8; size].retirement_seed()).next_demand(body).unwrap();
+            assert!(demand.copy_bytes <= page, "{size} bytes under a body of {body}: {} copy", demand.copy_bytes);
+            assert_eq!(demand.release_bytes, size, "a byte buffer is freed whole");
+        }
+        for work in numbers("turnCopyBytes") {
+            let pages = size.div_ceil(work.min(page) - size_of::<usize>());
+            let pack = drain_turns(vec![7u8; size], work);
+            let edit = drain_turns(vec![Operation { text: None, binary: Some(vec![7u8; size]) }], work);
+            assert_eq!(pack.turns, 1, "{size} bytes at {work}");
+            for (path, drained) in [("pack", pack), ("edit", edit)] {
+                assert!(drained.turns <= pages + overhead, "{path}: {size} bytes at {work} took {} turns", drained.turns);
+                assert!(drained.released >= size, "{path}: the backing is released");
+            }
+        }
+    }
+}

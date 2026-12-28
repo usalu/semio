@@ -17,6 +17,7 @@
     { "ids": ["selectMarquee", "select", "selectLasso"], "rectangle": "select", "lasso": "selectLasso" },
     { "ids": ["selectDirect"], "rectangle": null, "lasso": null }
   ],
+  "enabledMethods": { "available": "select", "disabled": "selectLasso", "hiddenByGroup": "selectMarquee", "expected": ["select"] },
   "isolation": { "source": "canvas-a", "other": "canvas-b", "mode": "additive", "untouched": "replace", "retired": "replace", "events": [1, 0] },
   "fold": { "pressed": "drawLine", "group": "draw", "generation": 19, "otherGeneration": 7 },
   "selection": { "locales": ["en", "de"], "methods": ["rectangle", "lasso"], "merges": ["replace", "additive", "subtractive", "invertive"] },

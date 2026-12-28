@@ -3,7 +3,8 @@
  * document and still leads to every node; graphlib names the neighbours independently. */
 
 import * as React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { Graph } from "graphlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { GraphAccessibleOutline, graphOutline, OUTLINE_PAGE, OUTLINE_PORTS, type GraphOutlineLabels } from "../🟦️.tsx";
@@ -84,4 +85,29 @@ describe("node graph outline at 2,000 nodes", () => {
     expect(renders({ ...scene, selection: ["n7"] })).toBe(2);
     expect(container.querySelector("[data-graph-outline-node=n7] > button")!.getAttribute("aria-pressed")).toBe("true");
   });
+});
+
+// Paging scenario: a keyboard user can reach every connection page and retain focus at either boundary.
+it("pages connections with the keyboard while retaining focus at both boundaries", async () => {
+  const user = userEvent.setup();
+  const { scene } = fan();
+  const { container } = render(<GraphAccessibleOutline scene={{ ...scene, nodes: [], edges: scene.edges.slice(0, OUTLINE_PAGE + 1) }} labels={labels} onFocusNode={() => {}} />);
+  const pager = container.querySelector("[data-graph-outline-pager]") as HTMLElement;
+  const previous = within(pager).getByRole("button", { name: labels.previous });
+  const next = within(pager).getByRole("button", { name: labels.next });
+  await user.tab();
+  expect(document.activeElement).toBe(previous);
+  await user.tab();
+  expect(document.activeElement).toBe(next);
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(next);
+  expect(next.getAttribute("aria-disabled")).toBe("true");
+  expect(pager.textContent).toContain("51–51 of 51");
+  await user.keyboard("{Enter}");
+  expect(pager.textContent).toContain("51–51 of 51");
+  await user.tab({ shift: true });
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(previous);
+  expect(previous.getAttribute("aria-disabled")).toBe("true");
+  expect(pager.textContent).toContain("1–50 of 51");
 });

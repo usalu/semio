@@ -1,0 +1,25 @@
+{
+  "styleCount": 2048,
+  "formatPrefix": "0.00\" style ",
+  "formatSuffix": "\"",
+  "requested": [
+    2048,
+    2,
+    0,
+    2,
+    17
+  ],
+  "retained": [
+    0,
+    2,
+    17,
+    2048
+  ],
+  "epoch": "1904",
+  "invalid": {
+    "style": 30,
+    "attribute": "xfId",
+    "value": "999",
+    "error": "base style index 999 is absent"
+  }
+}

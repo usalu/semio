@@ -30,8 +30,7 @@ function renderStoryField(def: ActionArgDef, value: unknown, onChange: (value: u
     case "slider":
     case "dial": {
       const numeric = typeof value === "number" ? value : control.min;
-      const shown = (raw: number) => `${(raw * (control.displayFactor ?? 1)).toFixed(control.precision ?? 0)}${control.displayUnit ?? control.unit ? ` ${control.displayUnit ?? control.unit}` : ""}`;
-      return <Slider id={field.id} aria-labelledby={field.labelledBy} aria-valuetext={shown(numeric)} min={control.min} max={control.max} step={control.step ?? 1} snapValues={control.snaps} formatDisplayValue={shown} value={[numeric]} onValueChange={(values) => onChange(values[0] ?? numeric)} />;
+      return <Slider id={field.id} aria-labelledby={field.labelledBy} min={control.min} max={control.max} step={control.step ?? 1} snapValues={control.snaps} displayFactor={control.displayFactor} precision={control.precision} unit={control.displayUnit ?? control.unit} value={[numeric]} onValueChange={(values) => onChange(values[0] ?? numeric)} />;
     }
     case "segmented":
       return <ToggleGroup id={field.id} kind="single" aria-labelledby={field.labelledBy} value={typeof value === "string" ? value : ""} onValueChange={(next) => { if (next !== "") onChange(next); }} items={control.options.map((option) => ({ value: option.value, icon: "circle-dot", text: text(option.label) }))} />;

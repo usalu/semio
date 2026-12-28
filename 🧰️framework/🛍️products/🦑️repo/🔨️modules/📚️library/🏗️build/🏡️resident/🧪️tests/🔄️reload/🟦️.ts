@@ -42,17 +42,17 @@ describe("the reload rule equals an independent model",()=>{
 
 describe("a running host service reloads onto a newer implementation",()=>{
  const harness=(name:string,reload:Record<string,unknown>,loadMs=0,gate:()=>void=()=>undefined)=>{
-  const env=environment(name),implementation=digestOf("old-"+name),runtime=hostEndpointsV1(implementation,env),events:string[]=[],graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+  const env=environment(name),implementation=digestOf("old-"+name),root=workspace("w-"+name),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root),events:string[]=[],graph=JSON.parse(readFileSync(GRAPH,"utf8"));
   const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>{gate();await sleep(loadMs);return graph;}});
   const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:reload as never},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy},log:event=>events.push(event)});
-  const ask=(root:string)=>requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,spawnService:async()=>{await service.start();}});
-  return{env,implementation,service,events,ask};
+  const ask=()=>requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,spawnService:async()=>{await service.start();}});
+  return{env,implementation,root,service,events,ask};
  };
  test("drift is detected, the replacement starts first, the plan in flight completes, then the service drains and ends with the reason reload",async()=>{
   let wanted="",resolveLoading:()=>void=()=>undefined;const loading=new Promise<void>(resolve=>{resolveLoading=resolve;}),order:string[]=[];
   const h=harness("drain",{identify:async()=>({implementation:wanted||h.implementation}),replace:async({implementation}:{implementation:string})=>{order.push("replace:"+implementation);return{started:true};}},200,()=>resolveLoading());
   await h.service.start();
-  const plan=h.ask(workspace("w-drain"));
+  const plan=h.ask();
   await loading;wanted=digestOf("new-drain");
   const reason=await h.service.closed,answer=await plan;
   expect(reason).toBe("reload");
@@ -60,26 +60,26 @@ describe("a running host service reloads onto a newer implementation",()=>{
   expect(order).toEqual(["replace:"+digestOf("new-drain")]);
   expect(h.events.indexOf("reload-draining")).toBeGreaterThanOrEqual(0);
   expect(h.events.indexOf("reload-draining")).toBeLessThan(h.events.indexOf("shutdown"));
-  expect(await requestHostStatusV1({implementation:h.implementation,environment:h.env})).toBeUndefined();
+  expect(await requestHostStatusV1({implementation:h.implementation,environment:h.env,root:h.root})).toBeUndefined();
  },30000);
  test("a plan that needs far longer than the stall bound runs to completion on the draining host, is computed once and never re-issued on the new identity",async()=>{
-  let wanted="",loads=0,replaced=0;const events:string[]=[],env=environment("long"),implementation=digestOf("old-long"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+  let wanted="",loads=0,replaced=0;const events:string[]=[],env=environment("long"),implementation=digestOf("old-long"),root=workspace("w-long"),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
   const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({onProgress}:any)=>{loads++;wanted=digestOf("new-long");for(let at=1;at<=15;at++){await sleep(100);onProgress(at*100);}return{graph,generationPin:"g"};}});
   const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>{replaced++;return{started:true};}}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy},log:event=>events.push(event)});
   await service.start();
-  const started=Date.now(),answer=await requestPlanV1({root:workspace("w-long"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}});
+  const started=Date.now(),answer=await requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}});
   expect(Date.now()-started).toBeGreaterThan(1400);
   expect(answer.plan.tasks.length).toBeGreaterThan(0);
   expect(await service.closed).toBe("reload");expect(loads).toBe(1);expect(replaced).toBe(1);
   expect(events.indexOf("reload-draining")).toBeLessThan(events.indexOf("shutdown"));
  },30000);
  test("a draining host keeps its standing warden claim while a plan awaited by a client is in flight and releases it only when it ends",async()=>{
-  let wanted="";const calls:string[]=[],env=environment("standing"),implementation=digestOf("old-standing"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8")),events:string[]=[];
+  let wanted="";const calls:string[]=[],env=environment("standing"),implementation=digestOf("old-standing"),root=workspace("w-standing"),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root),graph=JSON.parse(readFileSync(GRAPH,"utf8")),events:string[]=[];
   const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({onProgress}:any)=>{wanted=digestOf("new-standing");for(let at=1;at<=12;at++){await sleep(100);onProgress(at*100);}return{graph,generationPin:"g"};}});
   const standingGrant={minimumMegabytes:1,peakBasisPoints:10000,refreshMilliseconds:50},standingClaim={pids:[process.pid],policy:standingGrant,claim:()=>{calls.push(events.includes("shutdown")?"claim-draining":"claim");},release:()=>{calls.push("release");}};
   const service=createHostServiceV1({runtime,implementation,ports:{planner,standingClaim,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy,serviceStandingGrant:standingGrant},log:event=>events.push(event)});
   await service.start();
-  const answer=await requestPlanV1({root:workspace("w-standing"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}});
+  const answer=await requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}});
   expect(answer.plan.tasks.length).toBeGreaterThan(0);
   expect(await service.closed).toBe("reload");
   expect(calls).toContain("claim-draining");
@@ -87,19 +87,19 @@ describe("a running host service reloads onto a newer implementation",()=>{
   expect(calls.at(-1)).toBe("release");
   expect(calls.filter(call=>call==="claim-draining").length).toBeGreaterThan(3);
  },30000);
- test("a plan that makes no progress for the stall bound is cut by the draining host",async()=>{
-  let wanted="";const env=environment("stall"),implementation=digestOf("old-stall"),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
-  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({signal}:any)=>{wanted=digestOf("new-stall");await sleep(4000);signal?.throwIfAborted();return{graph};}});
+ test("a silent plan with an awaiting consumer completes after the stall bound",async()=>{
+  let wanted="";const env=environment("stall"),implementation=digestOf("old-stall"),root=workspace("w-stall"),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+  const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>graph,loadSlice:async({signal}:any)=>{wanted=digestOf("new-stall");await sleep(1400);signal?.throwIfAborted();return{graph};}});
   const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:reloadPolicy}});
   await service.start();
-  const plan=requestPlanV1({root:workspace("w-stall"),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}}).then(()=>"answered",()=>"cut"),began=Date.now();
-  expect(await service.closed).toBe("reload");expect(Date.now()-began).toBeLessThan(3500);
-  expect(await plan).toBe("cut");
+  const plan=requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();}}).then(()=>"answered",()=>"cut"),began=Date.now();
+  expect(await service.closed).toBe("reload");expect(Date.now()-began).toBeGreaterThan(1300);
+  expect(await plan).toBe("answered");
  },30000);
- test("resident drain renews from a new worker observation while replayed detail only keeps the client connected",async()=>{
+ test("resident drain preserves consumers through both replayed and advancing worker detail",async()=>{
   const spec=JSON.parse(readFileSync(CASES,"utf8")),model=JSON.parse(spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",ORACLE,CASES],{encoding:"utf8"}).stdout).drain as Record<string,string>;
   for(const row of spec.drain.cases){
-   let wanted="",loads=0,frames=0;const env=environment(row.name),implementation=digestOf("old-"+row.name),runtime=hostEndpointsV1(implementation,env),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
+   let wanted="",loads=0,frames=0;const env=environment(row.name),implementation=digestOf("old-"+row.name),root=workspace("w-"+row.name),runtime=hostEndpointsV1(implementation,env,undefined,undefined,root),graph=JSON.parse(readFileSync(GRAPH,"utf8"));
    const pool=createSlicePoolV1({workerUrl:new URL(import.meta.url),heartbeatMilliseconds:row.beatMs,planLimitMegabytes:Infinity,reaper:{reap:async()=>0,killNow:()=>undefined},
     createWorker:(()=>{
      loads++;const worker=new EventEmitter(),emit=(done:number)=>worker.emit("message",{type:"progress",phase:"taken",done,total:row.durationMs});
@@ -111,7 +111,7 @@ describe("a running host service reloads onto a newer implementation",()=>{
    const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:{...reloadPolicy,drainStallMilliseconds:spec.drain.stallMs}}});
    try{
     await service.start();
-    const answer=await requestPlanV1({root:workspace("w-"+row.name),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();},
+    const answer=await requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run"],attempts:1,spawnService:async()=>{await service.start();},
      onProgress:frame=>{if(frame.phase==="slice"){frames++;wanted=digestOf("new-"+row.name);}}}).then(()=>"answered",()=>"cut");
     expect(answer,row.name).toBe(model[row.name]);
     expect(await service.closed).toBe("reload");expect(loads).toBe(1);expect(frames).toBeGreaterThan(2);
@@ -123,11 +123,11 @@ describe("a running host service reloads onto a newer implementation",()=>{
   const h=harness("blocked",{identify:async()=>({implementation:digestOf("new-blocked"),blocked:"entry.ts:3:1 syntax error / entry.ts:3:1 Syntaxfehler"}),replace:async()=>{replaced++;return{started:true};}});
   await h.service.start();
   await sleep(400);
-  const status=await requestHostStatusV1({implementation:h.implementation,environment:h.env}) as any;
+  const status=await requestHostStatusV1({implementation:h.implementation,environment:h.env,root:h.root}) as any;
   expect(status.reload).toMatchObject({state:"blocked",next:digestOf("new-blocked")});expect(status.reload.reason).toContain("Syntaxfehler");
   expect(validatorV1("ServiceStatus")(status)).toEqual([]);
   expect(replaced).toBe(0);
-  expect((await h.ask(workspace("w-blocked"))).plan.tasks.length).toBeGreaterThan(0);
+  expect((await h.ask()).plan.tasks.length).toBeGreaterThan(0);
   await h.service.stop("test");
  },30000);
  test("a replacement that does not start keeps the service, is reported and is not tried again before the retry delay",async()=>{
@@ -135,7 +135,7 @@ describe("a running host service reloads onto a newer implementation",()=>{
   const h=harness("failed",{identify:async()=>({implementation:digestOf("new-failed")}),replace:async()=>{replaced++;return{started:false,reason:"exit 1: boom"};}});
   await h.service.start();
   await sleep(500);
-  const status=await requestHostStatusV1({implementation:h.implementation,environment:h.env}) as any;
+  const status=await requestHostStatusV1({implementation:h.implementation,environment:h.env,root:h.root}) as any;
   expect(status.reload).toMatchObject({state:"failed",reason:"exit 1: boom"});expect(validatorV1("ServiceStatus")(status)).toEqual([]);
   expect(replaced).toBe(1);
   await h.service.stop("test");
@@ -143,17 +143,17 @@ describe("a running host service reloads onto a newer implementation",()=>{
 });
 
 describe("the replacement process",()=>{
- const fake=(code:number|undefined,output="")=>()=>{const child=new EventEmitter() as any;child.stdout=new EventEmitter();child.stderr=new EventEmitter();child.killed=false;child.kill=()=>{child.killed=true;};setTimeout(()=>{child.stderr.emit("data",output);if(code!==undefined)child.emit("close",code);},5);return child;};
+ const fake=(code:number|undefined,output="")=>()=>{const child=new EventEmitter() as any;child.stdout=new EventEmitter();child.stderr=new EventEmitter();child.killed=false;child.kill=()=>{child.killed=true;};setTimeout(()=>{child.stderr.emit("data",output);if(code===0)child.stdout.emit("data",JSON.stringify({implementation:wanted,identity:{implementation:wanted}}));if(code!==undefined)child.emit("close",code);},5);return child;};
  const wanted=digestOf("wanted"),replace=(spawnProcess:()=>unknown,status:()=>unknown,timeoutMilliseconds=200)=>replaceHostServiceV1({command:["repo","service","host","start"],environment:{},cwd:".",timeoutMilliseconds,status:status as never,spawnProcess:spawnProcess as never});
  test("it counts only a process that ended with status 0 while a service answers on the wanted implementation",async()=>{
-  expect(await replace(fake(0),()=>({implementation:wanted}))({implementation:wanted})).toEqual({started:true});
+  expect(await replace(fake(0),()=>({implementation:wanted,identity:{implementation:wanted}}))({implementation:wanted})).toEqual({started:true});
   expect(await replace(fake(0),()=>({implementation:digestOf("other")}))({implementation:wanted})).toMatchObject({started:false});
   expect(await replace(fake(0),()=>undefined)({implementation:wanted})).toMatchObject({started:false});
-  expect(await replace(fake(1,"consent denied"),()=>({implementation:wanted}))({implementation:wanted})).toEqual({started:false,reason:"exit 1: consent denied"});
+  expect(await replace(fake(1,"consent denied"),()=>({implementation:wanted,identity:{implementation:wanted}}))({implementation:wanted})).toEqual({started:false,reason:"exit 1: consent denied"});
  });
  test("a process that outlives the time is killed and reported",async()=>{
   const spawned:any[]=[],spawnProcess=()=>{const child=fake(undefined,"still starting")();spawned.push(child);return child;};
-  const outcome=await replace(spawnProcess,()=>({implementation:wanted}),60)({implementation:wanted});
+  const outcome=await replace(spawnProcess,()=>({implementation:wanted,identity:{implementation:wanted}}),60)({implementation:wanted});
   expect(outcome.started).toBe(false);expect(outcome.reason).toContain("timeout");expect(spawned[0].killed).toBe(true);
  });
 });

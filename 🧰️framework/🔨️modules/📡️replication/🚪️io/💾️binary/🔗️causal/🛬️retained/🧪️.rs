@@ -119,3 +119,27 @@ fn source_bound_cursor_preserves_receipt_until_paid_retirement(){
  let (_,receipt)=cursor.take_receipt().expect("original cursor receipt remains owned");assert_eq!(receipt.copied_items,1);assert!(cursor.retirement_ready());
  retire(cursor,grant);
 }
+
+/// 📏️ An operation above the former 256 KiB bound is read by the peer decoder and the guest port alike.
+#[test]
+fn a_large_operation_passes_every_reader() {
+    let hex=include_str!("../🛫️native/📬️.hex").trim();
+    let bytes=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect::<Vec<_>>();
+    for size in [262_145,307_200,1_468_006,20_971_520] {
+        let original=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();
+        let mut envelopes=super::super::decode_envelopes(&original).unwrap();
+        for _ in 0..size {envelopes[0].diff.payload.retained_bytes_mut().try_push(7).unwrap();}
+        let source=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&super::super::encode_envelopes(&envelopes)).unwrap();
+        assert_eq!(super::super::decode_document_backbone_envelopes_exact(&source).expect("the peer decoder reads it").len(),envelopes.len(),"{size}");
+        let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX};
+        let mut cursor=RetainedCausalCursor::new(&source).unwrap();
+        let mut rows=0;
+        for _ in 0..10_000 {
+            if cursor.is_complete(){break}
+            let token=cursor.advance(&source,grant).unwrap();cursor.take_receipt();cursor.pending=None;
+            if token==Some(RetainedCausalToken::EndEnvelope){rows+=1;}
+        }
+        assert!(cursor.is_complete(),"{size}");
+        assert_eq!(rows,envelopes.len(),"{size}");
+    }
+}

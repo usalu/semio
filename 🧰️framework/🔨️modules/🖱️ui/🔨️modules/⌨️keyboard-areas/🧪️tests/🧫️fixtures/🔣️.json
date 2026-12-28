@@ -1,0 +1,34 @@
+{
+  "shell": {
+    "navbar": ["ui.search.toggle"],
+    "footer": ["ui.footer.status"],
+    "anchors": [
+      { "anchor": 3, "tabs": ["inspection", "image"], "surface": "inspection" },
+      { "anchor": 7, "tabs": ["layers"], "surface": "layers" }
+    ],
+    "windows": [
+      { "id": "paint", "chrome": ["ui.window.paint.tab"] },
+      { "id": "preview", "chrome": [] }
+    ],
+    "tabStops": ["inspection", "layers", "paint:content", "paint:measures"],
+    "order": ["chrome:ui.search.toggle", "chrome:inspection", "chrome:image", "surface:inspection", "chrome:layers", "surface:layers", "chrome:ui.window.paint.tab", "window:paint", "surface:paint:content", "surface:paint:measures", "window:preview", "chrome:ui.footer.status"]
+  },
+  "surface": {
+    "stops": 3,
+    "steps": [
+      { "key": "tab", "focus": 0 },
+      { "key": "tab", "focus": 1 },
+      { "key": "tab", "focus": 2 },
+      { "key": "tab", "focus": null },
+      { "key": "shift+tab", "focus": 2 },
+      { "key": "shift+tab", "focus": 1 },
+      { "key": "escape", "focus": null },
+      { "key": "tab", "focus": 0 },
+      { "key": "shift+tab", "focus": null }
+    ]
+  },
+  "back": {
+    "start": "field",
+    "steps": ["row", "section", "tab", "canvas", null]
+  }
+}

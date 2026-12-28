@@ -1,105 +1,99 @@
 # 🩹 First Errors of `semio-os` (tests)
 
-Workspace `Cargo.toml`, revision `FX6b-20261208T063603-e9e60f`, checked on g1-m06 at 2026-12-08T23:43:10Z.
+Workspace `Cargo.toml`, revision `tree-20261227T1200`, checked on g1-m16 at 2026-12-27T22:14:54Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-kernel-neural-engine-model -p semio-os-extension -p semio-os-semio -p semio-os-host-space -p semio-framework-artifact-space-collection -p semio-framework-artifact-space-space -p semio-os-space-testing-sqlite-preflight -p semio-os-space-testing-sqlite-oracle -p semio-os-space-testing-sqlite-native-caller -p semio-os-space-sqlite-cells -p semio-os-list-delta -p semio-os-identity -p semio-os-host-codec-abi -p semio-os -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course -p semio-framework-course-presence -p semio-framework-course-primitives-tests -p semio-framework-course-tests-runs -p semio-framework-course-tests -p semio-framework-course-tests-support -p semio-framework-course-schema -p semio-framework-server -p semio-framework-server-authority -p semio-framework-server-presence -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract`
 
-## Error 1 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🌱️instances-parameters-and-catalog/🦀️.rs:66)
+## Landings That Probably Broke It
+
+- agent: stage-compute-3 (`stage-compute-3-20261225T021331-97f256`, 2026-12-25T02:13:31Z)
+
+## Error 1 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:12)
 
 ```text
-error[E0425]: cannot find function `open_file_space_backbone` in this scope
-  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🌱️instances-parameters-and-catalog/🦀️.rs:66:21
+error[E0063]: missing field `utility_groups` in initializer of `semio_framework::AppDefinition`
+  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:12:24
    |
-66 |         let ports = open_file_space_backbone(file.to_str().expect("utf-8 scratch path")).expect("file space port");
-   |                     ^^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
-   |
-help: consider importing this function through its public re-export
-  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🦀️.rs:2:5
-   |
- 2 +     use crate::open_file_space_backbone;
-   |
+12 |             apps: vec![AppDefinition {
+   |                        ^^^^^^^^^^^^^ missing `utility_groups`
 ```
 
-## Error 2 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:8)
+## Error 2 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:78)
 
 ```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
- --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:8:27
+error[E0063]: missing field `utility_groups` in initializer of `semio_framework::AppDefinition`
+  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:78:24
+   |
+78 |         let draw_app = AppDefinition {
+   |                        ^^^^^^^^^^^^^ missing `utility_groups`
+```
+
+## Error 3 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:128)
+
+```text
+error[E0063]: missing field `utility_groups` in initializer of `semio_framework::AppDefinition`
+   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:128:24
+    |
+128 |         let note_app = AppDefinition {
+    |                        ^^^^^^^^^^^^^ missing `utility_groups`
+```
+
+## Error 4 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:6)
+
+```text
+error[E0063]: missing field `utility_groups` in initializer of `semio_framework::AppDefinition`
+ --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:6:24
   |
-8 |             label: "Draw".into(),
-  |                           ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
+6 |         let draw_app = AppDefinition {
+  |                        ^^^^^^^^^^^^^ missing `utility_groups`
+```
+
+## Error 5 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧰️host-fixtures/🦀️.rs:6)
+
+```text
+error[E0063]: missing field `utility_groups` in initializer of `semio_framework::AppDefinition`
+ --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧰️host-fixtures/🦀️.rs:6:9
   |
-  = note: required for `&str` to implement `Into<LocalizedLabel>`
+6 |         AppDefinition {
+  |         ^^^^^^^^^^^^^ missing `utility_groups`
 ```
 
-## Error 3 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:177)
+## Error 6 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧩️extension-install-laws/🦀️.rs:43)
 
 ```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:177:31
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧩️extension-install-laws/🦀️.rs:43:18
     |
-177 |                 label: "Draw".into(),
-    |                               ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
+ 43 |         block_on(store::extension::pack(&manifest, &component, &[])).expect("pack a valid sample .sxt")
+    |                  ^^^^^^^^^^^^^^^^^^^^^^                        --- argument #3 of type `&ExtensionPackageEvidence` is missing
     |
-    = note: required for `&str` to implement `Into<LocalizedLabel>`
+note: function defined here
+   --> ./🧰️framework/🛍️products/💻️os/🔨️modules/🧩️extension/🦀️.rs:302:14
+    |
+302 | pub async fn pack(manifest: &ExtensionPackageManifest, component_wasm: &[u8], evidence: &ExtensionPackageEvidence, assets: &[(Strin...
+    |              ^^^^
+help: provide the argument
+    |
+ 43 |         block_on(store::extension::pack(&manifest, &component, /* &ExtensionPackageEvidence */, &[])).expect("pack a valid sample .sxt")
+    |                                                                ++++++++++++++++++++++++++++++++
 ```
 
-## Error 4 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:197)
+## Error 7 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧩️extension-install-laws/🦀️.rs:89)
 
 ```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:197:31
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🧩️extension-install-laws/🦀️.rs:89:46
     |
-197 |                 label: "Draw".into(),
-    |                               ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
+ 89 | ...es_source = block_on(store::extension::pack(&mismatched_manifest, b"\0asm\x01\x00\x00\x00x", &[])).expect("pack a structurally-v...
+    |                         ^^^^^^^^^^^^^^^^^^^^^^                                                  --- argument #3 of type `&ExtensionPackageEvidence` is missing
     |
-    = note: required for `&str` to implement `Into<LocalizedLabel>`
-```
-
-## Error 5 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:59)
-
-```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:59:31
-   |
-59 |                 label: "Draw".into(),
-   |                               ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
-   |
-   = note: required for `&str` to implement `Into<LocalizedLabel>`
-```
-
-## Error 6 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:79)
-
-```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-  --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:79:31
-   |
-79 |                 label: "Draw".into(),
-   |                               ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
-   |
-   = note: required for `&str` to implement `Into<LocalizedLabel>`
-```
-
-## Error 7 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:120)
-
-```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:120:53
+note: function defined here
+   --> ./🧰️framework/🛍️products/💻️os/🔨️modules/🧩️extension/🦀️.rs:302:14
     |
-120 |                 label: "Playbook Module Procedural".into(),
-    |                                                     ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
+302 | pub async fn pack(manifest: &ExtensionPackageManifest, component_wasm: &[u8], evidence: &ExtensionPackageEvidence, assets: &[(Strin...
+    |              ^^^^
+help: provide the argument
     |
-    = note: required for `&str` to implement `Into<LocalizedLabel>`
-```
-
-## Error 8 (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:140)
-
-```text
-error[E0277]: the trait bound `LocalizedLabel: From<&str>` is not satisfied
-   --> 🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs:140:53
-    |
-140 |                 label: "Playbook Module Procedural".into(),
-    |                                                     ^^^^ the trait `From<&str>` is not implemented for `LocalizedLabel`
-    |
-    = note: required for `&str` to implement `Into<LocalizedLabel>`
+ 89 |         let manifest_bytes_source = block_on(store::extension::pack(&mismatched_manifest, b"\0asm\x01\x00\x00\x00x", /* &ExtensionPackageEvidence */, &[])).expect("pack a structurally-valid but contract-violating .sxt");
+    |                                                                                                                      ++++++++++++++++++++++++++++++++
 ```

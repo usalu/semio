@@ -1,0 +1,12 @@
+{
+  "materials": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "alphaCutoff": 0.25
+        }
+      }
+    ]
+  }
+}

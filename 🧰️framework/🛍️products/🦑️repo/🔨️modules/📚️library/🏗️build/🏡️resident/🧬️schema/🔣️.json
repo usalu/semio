@@ -494,7 +494,7 @@
    }
   },
   "HostIdentity": {
-   "description": "HostIdentityV1: what one graph service is keyed by (sealed implementation digest, checkout root, machine state root) and where it lives.",
+   "description": "HostIdentityV1: what one graph service is keyed by (sealed door digest, authenticated utility execution, checkout root and machine state root) and where it lives.",
    "type": "object",
    "additionalProperties": false,
    "required": ["implementation", "root", "state", "tag", "directory", "endpoint", "log"],
@@ -502,6 +502,7 @@
     "implementation": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "root": {"type": "string"},
     "state": {"type": "string"},
+    "execution": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "tag": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
     "directory": {"type": "string"},
     "endpoint": {"type": "string"},

@@ -1,0 +1,215 @@
+{
+ "plan": "picture-bytes-contract.md",
+ "owner": "main session",
+ "after": [
+  "picture-bytes-readers"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": "oss,down]\n}\nstruct PlanO",
+   "replace": "oss,down]\n}\n/// 🖼️ The proxy of one embedded picture and the matrix that stands it upright in its unit square for a reader of stored rows: an uncropped picture travels as its imported file; a crop is cut from freshly decoded, upright pixels.\npub fn picture_proxy(media_type:&str,file:&[u8],extent:[u32;2],crop:Option<[f64;4]>)->Result<(String,[f64;6]),&'static str>{\n if crop.is_none(){return Ok((format!(\"data:{media_type};base64,{}\",crate::scene::canvas_layers::base64_encode(file)),semio_framework_pixels::encoded_orientation(file).unit_square()));}\n let limits=semio_framework_pixels::image_decoding::EncodedDecodeLimits{max_source_bytes:file.len(),max_pixels:extent[0] as usize*extent[1] as usize};\n let image=semio_framework_pixels::image_decoding::decode_encoded_blocking(file.to_vec(),limits,&||false).map_err(|_|\"layout-drawing-image-decoding\")?.upright();\n if[image.width,image.height]!=extent{return Err(\"layout-drawing-image-extent\");}\n let[left,top,across,down]=window(crop,extent);\n let pixels=(top..top+down).flat_map(|row|{let from=(row as usize*image.width as usize+left as usize)*4;image.pixels[from..from+across as usize*4].iter().copied()}).collect();\n let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:across,height:down,pixels}).map_err(|_|\"layout-drawing-image-encoding\")?;\n Ok((format!(\"data:image/png;base64,{}\",crate::scene::canvas_layers::base64_encode(&png)),[1.0,0.0,0.0,1.0,0.0,0.0]))\n}\nstruct PlanO"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": "t:f64,affine:[f64;6],pro",
+   "replace": "t:f64,affine:[f64;6],turn:[f64;6],pro"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": "ne embedded raster asset into its inline PNG data URL pr",
+   "replace": "ne embedded picture into its inline data URL pr"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": "\"))?;\n  let samples=asset.samples;let count=samples.sample_count();\n  if count==0||count!=(samples.width() as usize).checked_mul(samples.height() as usize).ok_or_else(failure)?{return Err(invalid(\"layout-drawing-image-samples\"))}\n  let[left,top,across,down]=window(crop,[samples.width(),samples.height()]);\n  let shown=(across as usize).checked_mul(down as usize).ok_or_else(failure)?;\n  budget.copy(shown,shown.checked_mul(4).ok_or_else(failure)?)?;\n  let mut pixels=Vec::with_capacity(shown*4);\n  for row in top..top+down{for column in left..left+across{pixels.extend_from_slice(&samples.sample(row as usize*samples.width() as usize+column as usize).ok_or_else(||invalid(\"layout-drawing-image-samples\"))?)}}\n  let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:across,height:down,pixels}).map_err(|_|invalid(\"layout-drawing-image-encoding\"))?;\n  let source=format!(\"data:image/png;base64,{}\",crate::scene::canvas_layers::base64_encode(&png));\n  budget.b",
+   "replace": "\"))?;\n  let picture=asset.picture;let file=picture.original();\n  budget.copy(1,file.len())?;\n  let(source,turn)=picture_proxy(picture.media_type(),&file,[picture.width(),picture.height()],crop).map_err(invalid)?;\n  budget.b"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": ":six(affine),proxy:std::",
+   "replace": ":six(affine),turn,proxy:std::"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🦀️.rs",
+   "find": "vas;\n\n#[cfg(feature=\"tes",
+   "replace": "vas;\n\n#[cfg(test)]\n#[path=\"🧪️tests/🖼️picture/🦀️.rs\"]\nmod picture_laws;\n\n#[cfg(feature=\"tes"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🦀️.rs",
+   "find": "ight,affine,proxy}=>{let",
+   "replace": "ight,affine,turn,proxy}=>{let"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🦀️.rs",
+   "find": ",e,f]=affine;Some(PdfIte",
+   "replace": ",e,f]=affine;let[m,n,o,p,q,r]=[a*width,b*width,c*height,d*height,a*x+c*y+e,b*x+d*y+f];let[s,t,u,v,w,z]=turn;Some(PdfIte"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📕️pdf-png-and-package-encoding/🦀️.rs",
+   "find": "ffine:Some([a*width,b*width,c*height,d*height,a*x+c*y+e,b*x+d*y+f]),link:None",
+   "replace": "ffine:Some([m*s+o*t,n*s+p*t,m*u+o*v,n*u+p*v,m*w+o*z+q,n*w+p*z+r]),link:None"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️render-work/🖼️drawing/🦀️.rs",
+   "find": "affine,proxy}=>{self.own",
+   "replace": "affine,proxy,..}=>{self.own"
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🖼️picture/🦀️.rs",
+   "find": "on<[f64;6]>{match self.orientation{\n  Orientation::NoTransforms=>None,\n  Orientation::FlipHorizontal=>Some([-1.0,0.0,0.0,1.0,1.0,0.0]),\n  Orientation::Rotate180=>Some([-1.0,0.0,0.0,-1.0,1.0,1.0]),\n  Orientation::FlipVertical=>Some([1.0,0.0,0.0,-1.0,0.0,1.0]),\n  Orientation::Rotate90FlipHorizontal=>Some([0.0,1.0,1.0,0.0,0.0,0.0]),\n  Orientation::Rotate90=>Some([0.0,1.0,-1.0,0.0,1.0,0.0]),\n  Orientation::Rotate270FlipHorizontal=>Some([0.0,-1.0,-1.0,0.0,1.0,1.0]),\n  Orientation::Rotate270=>Some([0.0,-1.0,1.0,0.0,0.0,1.0]),\n }}\n /// 📏️ Th",
+   "replace": "on<[f64;6]>{(self.orientation!=Orientation::NoTransforms).then(||self.orientation.unit_square())}\n /// 📏️ Th"
+  },
+  {
+   "id": "12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🟦️.ts",
+   "find": "gonSourceV1,VectorRgbaSourceV1,VectorAsset",
+   "replace": "gonSourceV1,VectorPictureSourceV1,VectorAsset"
+  },
+  {
+   "id": "13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🟦️.ts",
+   "find": "ector/🟦️.ts';\nimport typ",
+   "replace": "ector/🟦️.ts';\nimport {pictureOriginal} from \"../🖼️picture-pixels/🟦️.ts\";\nimport typ"
+  },
+  {
+   "id": "14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🟦️.ts",
+   "find": "n}}\n}\nclass Rgba implements VectorRgbaSourceV1{\n private r",
+   "replace": "n}}\n}\nclass Picture implements VectorPictureSourceV1{\n private r"
+  },
+  {
+   "id": "15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🟦️.ts",
+   "find": "alue.height}sampleCount(){return this.value.samples.length}sample(index:number){return this.value.samples[index]}\n}\nclass No",
+   "replace": "alue.height}mediaType(){return this.value.mediaType}original(){return pictureOriginal(this.value)}\n}\nclass No"
+  },
+  {
+   "id": "16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🟦️.ts",
+   "find": "1],key:v[0],samples:new Rgba(v[1])}:unde",
+   "replace": "1],key:v[0],picture:new Picture(v[1])}:unde"
+  },
+  {
+   "id": "17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🦀️.rs",
+   "find": "ne}}\n}\nimpl VectorRgbaSourceV1 for Drawing",
+   "replace": "ne}}\n}\nimpl VectorPictureSourceV1 for Drawing"
+  },
+  {
+   "id": "18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🦀️.rs",
+   "find": "f.height}fn sample_count(&self)->usize{self.samples.len()}fn sample(&self,index:usize)->Option<[u8;4]>{self.samples.get(index).copied()}}\nimpl Vec",
+   "replace": "f.height}fn media_type(&self)->&'static str{if self.media_type.eq_str(\"image/png\"){\"image/png\"}else{\"image/jpeg\"}}fn original(&self)->std::sync::Arc<[u8]>{crate::picture_pixels::original(self)}}\nimpl Vec"
+  },
+  {
+   "id": "19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🦀️.rs",
+   "find": ").map(|(key,samples)|VectorAssetRef{identity:samples as*const Dr",
+   "replace": ").map(|(key,picture)|VectorAssetRef{identity:picture as*const Dr"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🦀️.rs",
+   "find": "s usize,key,samples})}\n}\npub st",
+   "replace": "s usize,key,picture})}\n}\npub st"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🧪️tests.rs",
+   "find": ";assert_eq!(asset.samples.sample(0),Some([0,64,128,255]));let mut p",
+   "replace": ";assert_eq!((asset.picture.width(),asset.picture.height(),asset.picture.media_type()),(1,1,\"image/png\"));assert_eq!(semio_framework_value::bytes::encode_base64(&asset.picture.original().to_vec()),fixture[\"base\"][\"assets\"][\"pixel\"][\"source\"][\"data\"].as_str().unwrap());let mut p"
+  },
+  {
+   "id": "22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🧪️tests.ts",
+   "find": "equal(asset.samples.width(),1);",
+   "replace": "equal(asset.picture.width(),1);"
+  },
+  {
+   "id": "23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🧪️tests.ts",
+   "find": "equal(asset.samples.height(),1)",
+   "replace": "equal(asset.picture.height(),1)"
+  },
+  {
+   "id": "24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧵️vector/🧪️tests.ts",
+   "find": "equal(asset.samples.sample(0),owned.assets.pixel!.samples[0]);assert.equ",
+   "replace": "equal(asset.picture.mediaType(),\"image/png\");assert.equal(Buffer.from(asset.picture.original()).toString(\"base64\"),owned.assets.pixel!.source.data);assert.equ"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧭️orientation/🦀️.rs",
+   "find": ",\n        })\n    }\n}\n\n//",
+   "replace": ",\n        })\n    }\n\n    /// 📐️ The matrix `[a, b, c, d, e, f]` that shows the stored picture upright inside the unit square, y down.\n    pub fn unit_square(self) -> [f64; 6] {\n        match self {\n            Self::NoTransforms => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],\n            Self::FlipHorizontal => [-1.0, 0.0, 0.0, 1.0, 1.0, 0.0],\n            Self::Rotate180 => [-1.0, 0.0, 0.0, -1.0, 1.0, 1.0],\n            Self::FlipVertical => [1.0, 0.0, 0.0, -1.0, 0.0, 1.0],\n            Self::Rotate90FlipHorizontal => [0.0, 1.0, 1.0, 0.0, 0.0, 0.0],\n            Self::Rotate90 => [0.0, 1.0, -1.0, 0.0, 1.0, 0.0],\n            Self::Rotate270FlipHorizontal => [0.0, -1.0, -1.0, 0.0, 1.0, 1.0],\n            Self::Rotate270 => [0.0, -1.0, 1.0, 0.0, 0.0, 1.0],\n        }\n    }\n}\n\n//"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🔣️.json",
+   "find": "size\",\n    \"Original unsigned RGBA samples and dimensions\",\n    \"Grou",
+   "replace": "size\",\n    \"Imported picture files with their upright dimensions and media type, shared and undecoded\",\n    \"Grou"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts",
+   "find": "|undefined}\nexport interface VectorRgbaSourceV1{width():num",
+   "replace": "|undefined}\n/** 🖼️ An embedded picture as its imported file: upright authored extent, media type and the shared file; twin of `🦀️.rs`. */\nexport interface VectorPictureSourceV1{width():num"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts",
+   "find": "ht():number;sampleCount():number;sample(index:number):readonly number[]|undefined}\nexport int",
+   "replace": "ht():number;mediaType():\"image/png\"|\"image/jpeg\";original():Uint8Array}\nexport int"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🟦️.ts",
+   "find": ";key:string;samples:VectorRgbaSourceV1}\nexport typ",
+   "replace": ";key:string;picture:VectorPictureSourceV1}\nexport typ"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🦀️.rs",
+   "find": "eRef<'_>>;}\npub trait VectorRgbaSourceV1:Sync{fn wid",
+   "replace": "eRef<'_>>;}\n/// 🖼️ An embedded picture as its imported file: the upright authored extent, the media type and the file, shared and never decoded by the source. A consumer that needs pixels decodes the file with its own jobs.\npub trait VectorPictureSourceV1:Sync{fn wid"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🦀️.rs",
+   "find": "lf)->u32;fn sample_count(&self)->usize;fn sample(&self,index:usize)->Option<[u8;4]>;}\npub str",
+   "replace": "lf)->u32;fn media_type(&self)->&'static str;fn original(&self)->std::sync::Arc<[u8]>;}\npub str"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/🚪️io/🔌️ports/🧩️admission/🧵️vector/🦀️.rs",
+   "find": "t+Sync),pub samples:&'a dyn VectorRgbaSourceV1}\npub enum V",
+   "replace": "t+Sync),pub picture:&'a dyn VectorPictureSourceV1}\npub enum V"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/picture-bytes-port/1.rs",
+   "to": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️drawing/🖼️composition/🧪️tests/🖼️picture/🦀️.rs"
+  }
+ ],
+ "open": [
+  "Not compiled. Layout law covers picture_proxy only, not a whole composition.",
+  "A cropped picture is decoded in one blocking call (the port carries the file; layout has no cooperative crop job yet).",
+  "Layout's PDF decodes the JPEG it is given; no DCT pass-through there (its image path writes rasters only).",
+  "Whether a multi-megabyte photo fits the copy and capacity grant of one layout turn has to be measured.",
+  "The layout screen relies on the browser turning an EXIF-oriented JPEG; the wgpu renderer is unchecked."
+ ]
+}

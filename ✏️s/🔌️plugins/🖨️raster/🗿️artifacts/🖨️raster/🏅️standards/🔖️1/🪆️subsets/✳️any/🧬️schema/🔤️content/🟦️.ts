@@ -19,6 +19,7 @@ export const DEFAULT_POLYGON_SIDES = 3;
 
 export type RasterFontFamily = "anta" | "kellySlab" | "shareTechMono" | "notoEmoji" | "libertinusSerif";
 export type RasterTextAlignment = "left" | "center" | "right";
+export type RasterStrokePosition = "inside" | "center" | "outside";
 
 export interface RasterPoint {
   x: number;
@@ -28,6 +29,7 @@ export interface RasterPoint {
 export interface RasterStroke {
   color: string;
   width: number;
+  position?: RasterStrokePosition;
 }
 
 export type RasterShape =
@@ -140,8 +142,10 @@ export function rasterContentFault(content: RasterLayerContent): string | null {
   if (content.stroke !== undefined) {
     if (!COLOR.test(content.stroke.color)) return "raster.content.color-invalid";
     if (!(content.stroke.width > 0 && content.stroke.width <= MAX_STROKE_WIDTH)) return "raster.content.stroke-width-invalid";
+    const position = content.stroke.position ?? "center";
+    if (!["inside", "center", "outside"].includes(position) || (position !== "center" && content.shape.kind === "line")) return "raster.content.stroke-position-invalid";
   }
-  const half = (content.stroke?.width ?? 0) / 2;
+  const half = (content.stroke?.width ?? 0) * ({ inside: 0, center: 0.5, outside: 1 }[content.stroke?.position ?? "center"]);
   const [left, top, right, bottom] = shapeBounds(content.shape);
   const width = Math.ceil(right + half) - Math.floor(left - half);
   const height = Math.ceil(bottom + half) - Math.floor(top - half);

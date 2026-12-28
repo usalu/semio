@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_FLOW_LAYERS, FLOW_LAYERS, VIEWS, type AxonometricSpec, type DepictionOptions, type DrawingScene, type EvaluationQuery, type FlowConditions, type FlowLayer, type FlowMarkDetail, type JobControl, type Styling, type View } from "../../🔗️contracts/🟦️.ts";
 import { LANGUAGES, PLANAR_VIEWPOINTS, STYLE_IDS, VIEWPOINTS, type Asset, type Environment, type Language, type Slug, type StyleId, type Text, type Viewpoint } from "../../../🧬️schema/🟦️.ts";
 import { loadCatalogFromFiles, loadEnvironments, loadStyles, readRendition, DEFAULT_CATALOG_ROOT, type LoadedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
-import { resolveThermalEnvironment } from "../../🗂️catalog/🟦️.ts";
+import { resolveThermalEnvironment } from "../../🌡️thermal/🎯️reference/🟦️.ts";
 import { StyleError } from "../../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
 import { evaluate } from "../../🧮️evaluation/🟦️.ts";
 import { axonometricCamera } from "../../🎨️depiction/🔭️views/🟦️.ts";

@@ -18,6 +18,7 @@ export type OwnerFactsPagesV1={
   release(entry:PagedOwnerEntryV1):void;
   rowCount(entry:PagedOwnerEntryV1):number|undefined;
   rowIds(entry:PagedOwnerEntryV1):Uint32Array|undefined;
+  stableIdentity(entry:PagedOwnerEntryV1):object|undefined;
   references(entry:PagedOwnerEntryV1,test:(kind:string,path:string)=>boolean):boolean|undefined;
   stats():{resident:number;residentCharacters:number;paged:number;pageBytes:number;packedEntries:number;packedRows:number};
   close():void;
@@ -105,6 +106,7 @@ export function createOwnerFactsPagesV1(options:{residentCharacters:number;maxim
     release(entry){drop(entry);pages.delete(entry);const list=packed.get(entry);if(list!==undefined){packed.delete(entry);packedEntries--;packedRows-=list.length;}},
     rowCount(entry){return packed.get(entry)?.length;},
     rowIds(entry){return packed.get(entry)?.ids;},
+    stableIdentity(entry){return packed.has(entry)?pages.get(entry):undefined;},
     references(entry,test){return packed.get(entry)?.some(test);},
     stats(){return{resident:resident.size,residentCharacters,paged,pageBytes:end,packedEntries,packedRows};},
     close,

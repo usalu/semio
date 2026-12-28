@@ -1,0 +1,60 @@
+{
+ "plan": "💾️browser-store.md",
+ "owner": "OS shell: document switch",
+ "after": [
+  "export-owner"
+ ],
+ "complete": true,
+ "note": "Panel commands and dropped files reach the program through the one gated way; apply with the law 🧭️input-funnel/🧪️tests/🚪️guest-callers",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+   "find": "      if (performShellOwnedTransferV1(commandId, documentTransferRef.current)) {\n        const transferLabel = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.label as LocalizedLabel | string | undefined;\n        void noteShellCommand(commandId, manifestLabelTextV1(transferLabel ?? commandId, uiTerminology), args);\n        return;\n      }\n      const target = resolveSyncTargetSession();\n      if (session === null || session === undefined || target === null) return;\n      if (tutorialRecordingRef.current && !tutorialDrivenRef.current.active) {\n        tutorialRecorderRef.current?.recordEvent({ kind: \"command\", command: commandId, args });\n      }\n      const ownerPluginId = commandOwnerPluginId(address.owner);\n      if (!ownerPluginId || ownerPluginId !== target.pluginId) return;\n      const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === ownerPluginId)?.handle;\n      if (!plugin) return;\n      const definition = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition;\n      if (target.app.role === \"viewer\" && definition?.kind === \"mutation\") {\n        showTransientNotice(viewerReadOnlyNoticeText(uiLocale), \"info\", SURFACE_FAULT_CODES.ViewerReadOnly);\n        return;\n      }\n      if (commandRoutesThroughInputFunnelV1(commandId, definition?.kind) || isShellMediaExportV1(commandId)) {\n        void onActionStable(\n          { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1[\"commandAddress\"]>, args: args ?? {} },\n          commandId === SET_ACTIVE_EXAMPLE_ACTION_ID\n            ? { taskTitle: resolveManifestLabel(definition?.label ?? commandId, uiTerminology, uiLocale), started: () => {} }\n            : undefined,\n        );\n        return;\n      }\n      let dispatchViewState: ReturnType<typeof injectActiveUtility>;\n      try {\n        dispatchViewState = withMountedScenePagingV1(injectActiveUtility(resolvedTargetViewState(target, true)), target.app.windowKinds);\n      } catch {\n        showTransientNotice(shellLabel(\"ui.common.renderError\"), \"error\");\n        return;\n      }\n      const invocation: CommandInvocation = { address, arguments: args ?? {} };\n      const commandOrigin = captureDialogOrigin(session);\n      if (!isCurrentDialogOrigin(commandOrigin)) return;\n      let directBrowserActor: ReturnType<typeof directBrowserActorForSession>;\n      try {\n        directBrowserActor = directBrowserActorForSession(target);\n      } catch (error) {\n        return;\n      }\n      if (directBrowserActor !== null) {\n        const root = scope.rootRef.current;\n        const receipt = root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;\n        const current = () => scope.rootRef.current === root && directBrowserActor.current() && isCurrentDialogOrigin(commandOrigin);\n        void dispatchDirectBrowserActorCommand(directBrowserActor, invocation, dispatchViewState).then(result => {\n          receipt?.settle(result.outcome, current, result.commit);\n        }).catch((error) => {\n          receipt?.settle(\"failed\", current);\n          showTransientNotice(shellLabel(\"ui.common.renderError\"), \"error\");\n        });\n        return;\n      }\n      if (!plugin.handleCommand) return;\n      const commandOwner = captureEffectOwner(session, commandOrigin);\n      if (!isCurrentEffectOwner(commandOwner)) return;\n      void plugin\n        .handleCommand(target.instanceId, JSON.stringify(invocation), dispatchViewState)\n        .then((response) => {\n          if (!isCurrentEffectOwner(commandOwner)) return;\n          applyHistoryPatch(response.historyPatch);\n            applyLeftoverInteractionView(response.output);\n          return applyHostEffects(response.requestedEffects ?? [], { ...target, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), commandOwner);\n        })\n        .catch((error) => {\n          if (isViewerReadOnlyFault(error)) {\n            showTransientNotice(viewerReadOnlyNoticeText(uiLocale), \"info\", SURFACE_FAULT_CODES.ViewerReadOnly);\n            return;\n          }\n          if (isMutationRejectedFault(error)) {\n            showMutationRejectedNotice((error as SemioFaultError).fault);\n            return;\n          }\n          const silentRefusal = error instanceof SemioFaultError ? historySilentRefusalOfFaultV1(error.fault) : null;\n          if (silentRefusal !== null) {\n            console.debug(`[os-shell] a command was ignored: ${silentRefusal}`);\n            return;\n          }\n          const historyNotice = error instanceof SemioFaultError ? historyFaultNoticeV1(error.fault, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(target), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount) : null;\n          if (historyNotice !== null) {\n            showTransientNotice(historyNotice.text, historyNotice.kind, historyNotice.code);\n            return;\n          }\n          const appNotice = error instanceof SemioFaultError ? appFaultNoticeV1(error.fault, target.app, uiTerminologyRef.current) : null;\n          if (appNotice !== null) {\n            showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);\n            return;\n          }\n          console.error(\"Command execution failed\", error);\n        });\n    },\n",
+   "replace": "      const target = resolveSyncTargetSession();\n      if (session === null || session === undefined || target === null) return;\n      if (tutorialRecordingRef.current && !tutorialDrivenRef.current.active) {\n        tutorialRecorderRef.current?.recordEvent({ kind: \"command\", command: commandId, args });\n      }\n      const ownerPluginId = commandOwnerPluginId(address.owner);\n      if (!ownerPluginId || ownerPluginId !== target.pluginId) return;\n      const definition = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition;\n      if (target.app.role === \"viewer\" && definition?.kind === \"mutation\") {\n        showTransientNotice(viewerReadOnlyNoticeText(uiLocale), \"info\", SURFACE_FAULT_CODES.ViewerReadOnly);\n        return;\n      }\n      if (isShellTransferVerbV1(commandId)) void noteShellCommand(commandId, manifestLabelTextV1((definition?.label as LocalizedLabel | string | undefined) ?? commandId, uiTerminology), args);\n      let direct = false;\n      try {\n        direct = directBrowserActorForSession(target) !== null;\n      } catch {\n        return;\n      }\n      const root = scope.rootRef.current;\n      const receipt = direct && root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;\n      const current = () => scope.rootRef.current === root;\n      void onActionStable(\n        { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1[\"commandAddress\"]>, args: args ?? {} },\n        commandId === SET_ACTIVE_EXAMPLE_ACTION_ID\n          ? { taskTitle: resolveManifestLabel(definition?.label ?? commandId, uiTerminology, uiLocale), started: () => {} }\n          : undefined,\n      ).then(\n        (outcome) => receipt?.settle(outcome.kind === \"applied\" ? \"guest-applied\" : \"rejected\", current, outcome.kind === \"applied\" ? outcome.commit : undefined),\n        () => receipt?.settle(\"failed\", current),\n      );\n    },\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+   "find": "import { isShellMediaExportV1, performShellOwnedTransferV1 } from",
+   "replace": "import { isShellTransferVerbV1 } from"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+   "find": "import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from",
+   "replace": "import { SET_ACTIVE_EXAMPLE_ACTION_ID } from"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts",
+   "find": "/** 🖼️ Identifies media exports owned by the shell input funnel. */",
+   "replace": "/** 📇️ Whether a verb hands the whole document to the shell, which the command history then has to be told about. */\nexport function isShellTransferVerbV1(verb: string): boolean {\n  return [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID].includes(verb);\n}\n\n/** 🖼️ Identifies media exports owned by the shell input funnel. */"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "  useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file), (files, target, client) => placeDroppedFilesRef.current(files, target, client)), []);\n",
+   "replace": "  useEffect(() => installNaturalFileDropV1(window, (file) => {\n    const open = () => documentTransferRef.current.openNaturalFile(file);\n    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void open()) ? Promise.resolve() : open();\n  }, (files, target, client) => {\n    const place = () => placeDroppedFilesRef.current(files, target, client);\n    return openingStateV1.keep(DROPPED_FILES_CHOICE_V1, () => void place()) ? undefined : place();\n  }), []);\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "/** 🔹 Builds documentTransferRef",
+   "replace": "/** 📥️ The kind a file dropped while a drawing opens is kept under until the opening is over. */\nconst DROPPED_FILES_CHOICE_V1 = \"openDroppedFiles\";\n\n/** 🔹 Builds documentTransferRef"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from \"../../🛬️natural-file-drop/🟦️.ts\";",
+   "replace": "import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from \"../../🛬️natural-file-drop/🟦️.ts\";\nimport { openingStateV1 } from \"../../🔀️document-switch/🟦️.ts\";"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🔣️.json",
+   "find": "\"exportDocument\"",
+   "replace": "\"exportDocument\",\n    \"openDroppedFiles\""
+  }
+ ]
+}

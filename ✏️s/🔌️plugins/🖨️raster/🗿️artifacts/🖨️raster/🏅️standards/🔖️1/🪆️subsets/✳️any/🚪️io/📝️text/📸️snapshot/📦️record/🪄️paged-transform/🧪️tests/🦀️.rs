@@ -21,8 +21,8 @@ pub(crate) fn document(base: &Value, image: &SemioImageSnapshot) -> RasterNative
         let kind = text(row, "kind");
         RasterNativeLayer {
             parent: row["parent"].as_u64(), ordinal: number(row, "ordinal"), id: format!("layer-{index}"), name: format!("Layer {index}"),
-            visible: true, locked: false, clipping: false, opacity: 1.0, blend: "normal".into(), transform: RasterTransform::default(), mask: None,
-            width: None, height: None, content: None, image: row["image"].as_str().map(Into::into),
+            visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend: "normal".into(), transform: RasterTransform::default(), mask: None,
+            width: None, height: None, content: None, style: None, image: row["image"].as_str().map(Into::into),
             adjustment: (kind == "adjustment").then(|| "curves".into()), kind,
             parameters: rows(row, "parameters").iter().map(|row| RasterNativeParameter { key: text(row, "key"), root: number(row, "root") }).collect(),
         }

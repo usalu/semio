@@ -1,0 +1,386 @@
+[
+  {
+    "name": "removed dependency frees independent replacement",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [
+      "a"
+    ],
+    "deferred": [
+      "b"
+    ]
+  },
+  {
+    "name": "new dependency remains deferred",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "resident dependent retains prerequisite",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "x",
+        [
+          "a"
+        ]
+      ]
+    ],
+    "blocked": [
+      "b",
+      "x"
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "active candidate remains protected",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "blocked": [
+      "a",
+      "b"
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "missing candidate cannot be recovered",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "independent sibling stays available",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [
+      "a",
+      "c"
+    ],
+    "deferred": [
+      "b"
+    ]
+  },
+  {
+    "name": "unreplaced resident dependent stays protected",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        [
+          "a"
+        ]
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [
+      "c"
+    ],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "only future dependent cannot pin current actor",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        [
+          "a"
+        ]
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "blocked": [
+      "b",
+      "c"
+    ],
+    "safe": [
+      "a"
+    ],
+    "deferred": [
+      "b",
+      "c"
+    ]
+  },
+  {
+    "name": "ambiguous candidate never admitted",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "candidate": [
+      [
+        "a",
+        []
+      ],
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "resident": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "b",
+        []
+      ]
+    ],
+    "blocked": [
+      "b"
+    ],
+    "safe": [],
+    "deferred": [
+      "a",
+      "b"
+    ]
+  }
+]

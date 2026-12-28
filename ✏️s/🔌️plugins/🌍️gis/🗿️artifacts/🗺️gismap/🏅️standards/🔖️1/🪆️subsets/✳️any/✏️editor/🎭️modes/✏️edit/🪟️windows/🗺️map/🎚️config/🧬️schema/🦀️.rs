@@ -28,5 +28,7 @@ pub struct MapWindowConfig {
     pub layer_order: Vec<String>,
     #[state(config)]
     pub free_placement: bool,
+    #[state(config)]
+    pub table_view: String,
 }
 //#endregion 🧬️Configuration

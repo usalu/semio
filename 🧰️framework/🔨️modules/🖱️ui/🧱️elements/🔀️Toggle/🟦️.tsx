@@ -354,6 +354,7 @@ function Toggle<T extends string = string>(props: ToggleProps<T>) {
               const dropdownText = item.dropdownText || item.text;
               const buttonElement = (
                 <button
+                  type="button"
                   key={item.value}
                   {...sharedBorderlessBoxProps}
                   onClick={() => handleSelect(item.value)}

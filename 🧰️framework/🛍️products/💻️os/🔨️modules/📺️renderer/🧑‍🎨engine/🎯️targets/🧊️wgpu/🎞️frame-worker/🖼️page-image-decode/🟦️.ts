@@ -4,7 +4,7 @@ import { post } from "../⏱️steps-and-reporting/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 
 const MAX_WAITING_DECODES = 16;
-type DecodeOwner = "reference" | "icon";
+type DecodeOwner = "reference" | "icon" | "canvas-original";
 interface DecodeCredit {
   readonly owner: DecodeOwner;
   readonly signal: AbortSignal;
@@ -27,6 +27,11 @@ export function requestPageImageDecode(source: Uint8Array<ArrayBuffer>, dimensio
 
 export function requestPageIconSvgDecode(source: () => Promise<Uint8Array<ArrayBuffer>>, dimensions: ReferenceImageDimensions, signal: AbortSignal): Promise<ImageBitmap> {
   return decodeOnPage(source, dimensions, "icon", signal);
+}
+
+/** 🖼️ Borrows the existing page decoder for one worker-owned canvas original. */
+export function requestPageCanvasOriginalDecode(source: () => Promise<Uint8Array<ArrayBuffer>>, dimensions: ReferenceImageDimensions, signal: AbortSignal): Promise<ImageBitmap> {
+  return decodeOnPage(source, dimensions, "canvas-original", signal);
 }
 
 async function decodeOnPage(source: () => Promise<Uint8Array<ArrayBuffer>>, dimensions: ReferenceImageDimensions, owner: DecodeOwner, signal?: AbortSignal): Promise<ImageBitmap> {

@@ -1,0 +1,88 @@
+{
+ "plan": "🧩️e12/plan.md",
+ "owner": "OS shell: opening and input",
+ "after": [],
+ "complete": true,
+ "note": "NOT APPLIED. A tool key pressed while the drawing opens is kept like a click and carried out when it is ready; a command is not kept and is said; a key held from before is ignored. Law: opening-hold, 'a key pressed while the cover is up' (red without the edits).",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "/** 🧘️ Gives a program that just took",
+   "replace": "/** ⌨️ What the focused program says a key would do while its view is covered: a `choice` of state (a tool or utility), a\n * `command` that edits the document, or nothing it knows; `tell` says in words that a key was not carried out. */\nexport type OpeningKeyClaimsV1 = Readonly<{ claim(event: KeyboardEvent): \"choice\" | \"command\" | null; tell(): void }>;\n\n/** 🚦️ What the cover does with one key: a choice made during an opening passes on to the program's dispatcher, whose input\n * the opening keeps and delivers when the view is ready. A command is not kept, because it would edit a document the person\n * has not seen yet, and is said so. A key still held from before the cover only repeats and is left unsaid. */\nexport function coveredKeyV1(event: KeyboardEvent, opening: boolean, claims: OpeningKeyClaimsV1 | null): \"pass\" | \"swallow\" {\n  if (event.repeat) return \"swallow\";\n  const claim = claims?.claim(event) ?? null;\n  if (claim === \"choice\" && opening) return \"pass\";\n  if (claim !== null) claims!.tell();\n  return \"swallow\";\n}\n\n/** 🧘️ Gives a program that just took"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "keep(kind: string, deliver: () => void, owner?: OpeningOwner): boolean; end(): void }> {",
+   "replace": "keep(kind: string, deliver: () => void, owner?: OpeningOwner): boolean; answers(claims: OpeningKeyClaimsV1): () => void; key(event: KeyboardEvent): \"pass\" | \"swallow\"; end(): void }> {"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "  let open = false, holds = 0, owed = false;\n",
+   "replace": "  let open = false, holds = 0, owed = false, program: OpeningKeyClaimsV1 | null = null;\n"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts",
+   "find": "    keep(kind: string, deliver: () => void, owner?: OpeningOwner) {",
+   "replace": "    answers(claims: OpeningKeyClaimsV1) {\n      program = claims;\n      return () => { if (program === claims) program = null; };\n    },\n    key: (event: KeyboardEvent) => coveredKeyV1(event, open, program),\n    keep(kind: string, deliver: () => void, owner?: OpeningOwner) {"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🚦️input-order/🪟️cover/🟦️.ts",
+   "find": "export function useEditorCoverV1(ref: { readonly current: HTMLElement | null }, active: boolean, cancel?: () => void): void {\n  const stop = useRef(cancel);\n  stop.current = cancel;\n",
+   "replace": "export function useEditorCoverV1(ref: { readonly current: HTMLElement | null }, active: boolean, cancel?: () => void, keys?: (event: KeyboardEvent) => \"pass\" | \"swallow\"): void {\n  const stop = useRef(cancel), asked = useRef(keys);\n  stop.current = cancel;\n  asked.current = keys;\n"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🚦️input-order/🪟️cover/🟦️.ts",
+   "find": "      event.preventDefault();\n      event.stopImmediatePropagation();\n      if (escape) escape();",
+   "replace": "      if (!escape && asked.current?.(event) === \"pass\") return;\n      event.preventDefault();\n      event.stopImmediatePropagation();\n      if (escape) escape();"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "function ShownCover({ locale, name, cancel, late }: Readonly<{ locale: string; name: string; cancel(): void; late?: React.ReactNode }>)",
+   "replace": "function ShownCover({ locale, name, cancel, keys, late }: Readonly<{ locale: string; name: string; cancel(): void; keys(event: KeyboardEvent): \"pass\" | \"swallow\"; late?: React.ReactNode }>)"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "  useEditorCoverV1(cover, true, cancel);",
+   "replace": "  useEditorCoverV1(cover, true, cancel, keys);"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.tsx",
+   "find": "<ShownCover locale={locale} name={running?.name ?? \"\"} cancel={cancel} late={late} />",
+   "replace": "<ShownCover locale={locale} name={running?.name ?? \"\"} cancel={cancel} keys={opening.key} late={late} />"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { SEARCH_LINE_RELEASE_EVENT_V1,",
+   "replace": "import { documentSwitchTextV1 } from \"../../🔀️document-switch/🟦️.ts\";\nimport { SEARCH_LINE_RELEASE_EVENT_V1,"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "  useShellKeydown(scope.rootRef, handleAppKeydown);\n",
+   "replace": "  useShellKeydown(scope.rootRef, handleAppKeydown);\n  useEffect(() => {\n    if (!session) return;\n    const keyApp = focusedApp ?? session.app;\n    const activeModeId = focusedModeId || (!focusedApp && session.viewState.activeModeId) || keyApp.defaultModeId;\n    return core.documents.openingStateV1.answers({\n      claim: (event) => {\n        const utility = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: uiKeybindingOverrides[keybindingControlIdV1(binding.action.action, binding.action.args)] ?? binding.keys })), event, toolShortcutBlockedByFocus(event));\n        const tool = resolveToolShortcutIdV1(resolveModeTools(keyApp, activeModeId).map((entry) => ({ ...entry, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${entry.id}`] ?? entry.keys })), event, toolShortcutBlockedByFocus(event));\n        if (utility !== null || tool !== null) return \"choice\";\n        const bound = keyApp.keybindings.some((binding) => effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));\n        return bound || historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord) !== null ? \"command\" : null;\n      },\n      tell: () => showTransientNotice(documentSwitchTextV1(uiLocale, \"stillOpening\"), \"info\", \"document.still-opening\"),\n    });\n  }, [core.documents, session, focusedApp, focusedModeId, uiKeybindingOverrides, uiLocale, showTransientNotice]);\n"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🚪️opening-hold/🟦️.ts",
+   "find": "import { calmBeforeCameraV1, choiceAfterOpeningV1, createDocumentSwitchesV1, createHeldReportsV1, createOpeningStateV1, toldWhenDroppedV1, createOpeningInputGateV1 } from \"../../🟦️.ts\";",
+   "replace": "import { calmBeforeCameraV1, choiceAfterOpeningV1, createDocumentSwitchesV1, createHeldReportsV1, coveredKeyV1, createOpeningStateV1, toldWhenDroppedV1, createOpeningInputGateV1 } from \"../../🟦️.ts\";"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🧪️tests/🚪️opening-hold/🟦️.ts",
+   "find": "\ndescribe(\"an opening that replaces the shown document\", () => {\n  it(\"is not over, and releases nothing kept, until the new document is bound\", () => {\n    const state = createOpeningStateV1(), got: string[] = [];\n    state.begin();\n    const release = state.hold();\n    state.keep(\"exportDocument\", () => got.push(\"export\"));\n    state.end();\n    expect([state.active(), got]).toEqual([true, []]);\n    release();\n    release();\n    expect([state.active(), got]).toEqual([false, [\"export\"]]);\n  });\n});\n",
+   "replace": "\ndescribe(\"an opening that replaces the shown document\", () => {\n  it(\"is not over, and releases nothing kept, until the new document is bound\", () => {\n    const state = createOpeningStateV1(), got: string[] = [];\n    state.begin();\n    const release = state.hold();\n    state.keep(\"exportDocument\", () => got.push(\"export\"));\n    state.end();\n    expect([state.active(), got]).toEqual([true, []]);\n    release();\n    release();\n    expect([state.active(), got]).toEqual([false, [\"export\"]]);\n  });\n});\n\ndescribe(\"a key pressed while the cover is up\", () => {\n  const key = (name: string, repeat = false) => ({ key: name, repeat }) as KeyboardEvent;\n  const program = () => {\n    const told: number[] = [], opening = createOpeningStateV1();\n    opening.answers({ claim: (event) => (event.key === \"r\" ? \"choice\" : event.key === \"Delete\" ? \"command\" : null), tell: () => told.push(1) });\n    return { told, opening };\n  };\n  it(\"passes a tool key on to the dispatcher, whose choice the opening keeps and delivers when it ends\", () => {\n    const { told, opening } = program(), delivered: string[] = [];\n    opening.begin();\n    expect(opening.key(key(\"r\"))).toBe(\"pass\");\n    expect(opening.keep(\"setActiveUtility\", () => delivered.push(\"rectangle\"), { program: \"draw\", windowId: \"canvas\", currentProgram: () => \"draw\", windowIsCurrent: () => true })).toBe(true);\n    opening.end();\n    expect([delivered, told]).toEqual([[\"rectangle\"], []]);\n  });\n  it(\"does not keep a command and says so, and says nothing for a key held from before or one nobody binds\", () => {\n    const { told, opening } = program();\n    opening.begin();\n    expect(opening.key(key(\"Delete\"))).toBe(\"swallow\");\n    expect(told.length).toBe(1);\n    expect([opening.key(key(\"r\", true)), opening.key(key(\"F6\"))]).toEqual([\"swallow\", \"swallow\"]);\n    expect(told.length).toBe(1);\n  });\n  it(\"keeps nothing while another document is being switched to, and says so\", () => {\n    const { told, opening } = program();\n    expect(opening.key(key(\"r\"))).toBe(\"swallow\");\n    expect(told.length).toBe(1);\n    expect(coveredKeyV1(key(\"r\"), false, null)).toBe(\"swallow\");\n  });\n});\n"
+  }
+ ]
+}

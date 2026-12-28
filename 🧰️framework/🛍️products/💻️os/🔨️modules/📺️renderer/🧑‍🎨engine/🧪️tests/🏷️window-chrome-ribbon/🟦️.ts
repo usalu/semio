@@ -6,6 +6,8 @@ import { partitionWindowMeasures, type AppWindowKindDefinition, type WindowMeasu
 import { buildUtilityRibbonSegments, dedupeUtilityNodesById, groupUtilityNodesByCategory, reconcileUtilityPath, sortUtilityNodes, spawnedWindowChromeForKind, UtilityTree } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { noopAction } from "../🧰️engine-contract-helpers/🟦️.ts";
 
+const gestureRoot = {};
+
 describe("spawned window chrome", () => {
   const app = {
     id: "cad-play",
@@ -59,7 +61,7 @@ describe("spawned window chrome", () => {
       },
     };
     const measures = { [kind.id]: kind.options.measures ?? [] };
-    const chrome = spawnedWindowChromeForKind(kind, kind.id, engagements, measures, undefined, noopAction);
+    const chrome = spawnedWindowChromeForKind(gestureRoot, kind, kind.id, engagements, measures, undefined, noopAction);
     expect(chrome.search?.input?.value).toBe("Box");
     expect(chrome.search?.possibles?.[0]?.label).toBe("Box");
     const measuresMarkup = renderToStaticMarkup(chrome.measures as ReactElement);
@@ -106,12 +108,12 @@ describe("partitionWindowMeasures", () => {
       children: [{ kind: "slider", id: "size", label: "Brush size", value: 4, min: 1, max: 10, onChange: { controllerId: "c", action: "setSize" } }],
     };
     const measures = { [kind.id]: [brushGroup] };
-    const activeChrome = spawnedWindowChromeForKind(kind, kind.id, {}, measures, "brush", noopAction);
+    const activeChrome = spawnedWindowChromeForKind(gestureRoot, kind, kind.id, {}, measures, "brush", noopAction);
     const activeMarkup = renderToStaticMarkup(activeChrome.utilityOptions as ReactElement);
     expect(activeMarkup).toContain("Brush size");
     expect(activeMarkup).toContain('data-direction="up"');
     expect(activeChrome.measures).toBeUndefined();
-    const idleChrome = spawnedWindowChromeForKind(kind, kind.id, {}, measures, "fill", noopAction);
+    const idleChrome = spawnedWindowChromeForKind(gestureRoot, kind, kind.id, {}, measures, "fill", noopAction);
     expect(idleChrome.utilityOptions).toBeUndefined();
     expect(idleChrome.measures).toBeUndefined();
   });

@@ -3,7 +3,7 @@ use semio_s_artifact_raster_raster_editor_session::config::RasterViewAids;
 use serde_json::Value;
 
 fn aids(row: &Value) -> RasterViewAids {
-    RasterViewAids { rulers: row["rulers"].as_bool().unwrap(), grid: row["grid"].as_bool().unwrap(), grid_spacing: row["gridSpacing"].as_u64().unwrap() as u32, guides: row["guides"].as_bool().unwrap(), snapping: row["snapping"].as_bool().unwrap() }
+    RasterViewAids { rulers: row["rulers"].as_bool().unwrap(), grid: row["grid"].as_bool().unwrap(), grid_spacing: row["gridSpacing"].as_u64().unwrap() as u32, guides: row["guides"].as_bool().unwrap(), snapping: row["snapping"].as_bool().unwrap(), auto_select: row["autoSelect"].as_bool().unwrap() }
 }
 
 #[test]

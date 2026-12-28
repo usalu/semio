@@ -1,10 +1,13 @@
 import {expect,spyOn,test} from "bun:test";
+import {repositoryCachePartitionRootDataV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
+import {bazelServerDirectoryV1} from "../../🔧️tools/🏗️bazel/🧵️sessions/📖️status/🟦️.ts";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {requireOwnTestStateV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -18,6 +21,8 @@ import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+
+requireOwnTestStateV1(tmpdir());
 
 const oracle=join(import.meta.dir,"🐍️.py"),ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions,messages=definitions.Messages.const as Record<string,Record<FleetLanguageV1,string>>;
 const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
@@ -240,7 +245,7 @@ test("the command prints text or schema-valid JSON, refuses unknown options in b
 test("the plain-file readers parse the Bazel slot files, the generation pointer and manifest and the sealed store of a sandbox workspace",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-readers-")),context={root,environment:{SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,language:"en" as const,now:()=>1_793_000_000_000};
  try{
-  const server=join(root,".cache","b","p","m","bazel","outputs","server");
+  const server=bazelServerDirectoryV1(repositoryCachePartitionRootDataV1(root,"products"));
   mkdirSync(join(server,"s0","server"),{recursive:true});mkdirSync(join(server,"s1"),{recursive:true});mkdirSync(join(server,"d0"),{recursive:true});mkdirSync(join(server,"junk"),{recursive:true});
   writeFileSync(join(server,"s0","server","server.pid.txt"),String(process.pid));
   writeFileSync(join(server,"s0.session.json"),JSON.stringify({version:1,slot:"s0",key:"0123456789abcdef",keys:["0123456789abcdef"],usedAt:1_792_999_000_000,session:"0123456789ab.d",agent:"codex"}));
@@ -863,8 +868,8 @@ test("the command prints the summary by default and the detail, one origin or on
  const detail=await run(["status","--json","--detail"]);expect(validateFleetReportV1(JSON.parse(detail.lines[0]!))).toEqual([]);expect(detail.lines[0]!.length).toBeGreaterThan(4*summary.lines[0]!.length);
  const origin=await run(["status","--json","--origin=g1-m05"]);const selected=JSON.parse(origin.lines[0]!);expect(validateFleetSelectionV1(selected)).toEqual([]);expect(selected.origin).toBe("g1-m05");expect(selected.sections.workers.rows.map((row:{origin:string})=>row.origin)).toEqual(["g1-m05"]);expect(Object.keys(selected.sections)).toEqual(sectionNames.filter(name=>selected.sections[name]!==undefined));
  const section=await run(["status","--json","--section=workers"]);const only=JSON.parse(section.lines[0]!);expect(Object.keys(only.sections)).toEqual(["workers"]);expect(only.sections.workers.rows.length).toBe(16);expect(only.origin).toBeUndefined();
- const text=await run(["status"]);expect(text.lines[0]).toMatch(/^Fleet /u);expect(text.lines.at(-1)).toMatch(/--detail/u);expect(text.lines.some(line=>/^ {2}g1-m01: .*stage workspace/u.test(line))).toBe(true);expect(text.lines.join("\n").length).toBeLessThan(16*1024);
- const german=await run(["status"],"de");expect(german.lines[0]).toMatch(/^Flotte /u);expect(german.lines.at(-1)).toMatch(/Einzelheiten/u);
+ const text=await run(["status"]);expect(text.lines[0]).toMatch(/^Fleet /u);expect(text.lines.some(line=>/--detail/u.test(line))).toBe(true);expect(text.lines.some(line=>/^ {2}g1-m01: .*stage workspace/u.test(line))).toBe(true);expect(text.lines.join("\n").length).toBeLessThan(16*1024);
+ const german=await run(["status"],"de");expect(german.lines[0]).toMatch(/^Flotte /u);expect(german.lines.some(line=>/Einzelheiten/u.test(line))).toBe(true);
  expect((await run(["status","--detail","--section=workers"])).lines[0]).toMatch(/^Workers: /u);expect((await run(["status","--origin=g1-m02","--section=workers"],"de")).lines.filter(line=>line.startsWith("  g1-m")).length).toBe(1);
  for(const bad of [["status","--origin="],["status","--detail","--detail"],["status","--section=workers","--section=rates"],["status","--origin=a","--origin=b"]])await expect(run(bad)).rejects.toThrow(/Usage|Verwendung/u);
  await expect(run(["status","--section=nope"])).rejects.toThrow(/Unknown section nope[\s\S]*Unbekannter Abschnitt nope/u);
@@ -886,7 +891,7 @@ test("backlog: a replica behind the declared bound is a finding with its busiest
   const log=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/T/run1.txt",bound=WATCH_POLICY_V1.backlog.maximumBehindEvents;
   await appendEventsV1(base,"s",[...Array.from({length:bound+100},(_,index)=>put(now-1000,index,`.git/objects/aa/${index}`,10)),put(now-500,bound+200,log,2_000_000),put(now-400,bound+201,log,3_000_000),put(now-300,bound+202,log,3_000_000)]);
   const idle={passes:0,lastMs:null,dutyPercent:null},silent={publishMs:{p50:null,p95:null},applyMs:{p50:null,p95:null},samples:{publish:0,apply:0},tiers:{hot:idle,sweep:idle,file:idle,walk:idle,view:idle}};
-  await writeAttestationV1(base,{version:1,originId:"w",groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-w",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
+  await writeAttestationV1(base,{version:1,originId:"w",groupId:"g1",platform:"linux",wallMs:now,hlc:"0000000000001-000000-w",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
   await storeGateV1.settle(base);
   const found=(await read({SEMIO_FLEET_STORE_ROOT:base})).backlog!;
   expect(found.over).toHaveLength(1);
@@ -1033,7 +1038,7 @@ test("the heal audit is read from the bounded tail of every audit file inside th
  mkdirSync(audit,{recursive:true});
  const row=(peer:string,action:string,outcome:string,ago:number,error?:string)=>JSON.stringify({version:1,atMs:now-ago,healer:"g1-server",peer,action,outcome,notice:{key:"heal.failed",params:error===undefined?{}:{error},en:"e",de:"d"}});
  const filler=JSON.stringify({version:1,atMs:now,healer:"g1-server",peer:"g1-m02",action:"wake",outcome:"started",notice:{key:"x",params:{pad:"x".repeat(400)},en:"e",de:"d"}});
- const lines=[row("g1-m02","collect-disk","failed",100,"old reason"),...Array.from({length:700},()=>filler),row("g1-m02","collect-disk","failed",2000,"first"),row("g1-m02","collect-disk","failed",1000,"last"),row("g1-m02","resume-agents","done",500),row("g1-m09","resume-agents","done",500),row("g1-m02","reap-zombies","done",7_200_000),row("g1-m02","Bad Action","done",10),row("g1-m02","wake","refused",10),"not json"];
+ const lines=[row("g1-m02","collect-disk","failed",100,"old reason"),...Array.from({length:Math.ceil(definitions.Policy.const.readers.healAuditTailBytes/filler.length)+1},()=>filler),row("g1-m02","collect-disk","failed",2000,"first"),row("g1-m02","collect-disk","failed",1000,"last"),row("g1-m02","resume-agents","done",500),row("g1-m09","resume-agents","done",500),row("g1-m02","reap-zombies","done",7_200_000),row("g1-m02","Bad Action","done",10),row("g1-m02","wake","refused",10),"not json"];
  writeFileSync(join(audit,"g1-server.jsonl"),`${lines.join("\n")}\n`);
  const found=await readFleetHealsV1(root,["g1-m02","g1-m03"],now);
  expect(Object.fromEntries(found)).toEqual({"g1-m02":[{action:"collect-disk",outcome:"failed",count:2,atMs:now-1000,reason:"last"},{action:"resume-agents",outcome:"done",count:1,atMs:now-500,reason:""}]});

@@ -1,0 +1,39 @@
+{
+  "sheet": "Data",
+  "chart": {
+    "row": 3,
+    "column": 4,
+    "xValues": [
+      -10,
+      2,
+      100
+    ],
+    "values": [
+      9,
+      -3,
+      3
+    ],
+    "connected": false,
+    "additionalSeries": [],
+    "markers": true
+  },
+  "captions": {
+    "en": "Scatter chart “Sales <svg onload=\"alert(1)\">” at E3 — cached pairs: (-10; 9); (2; -3); (100; 3) (may be outdated)",
+    "de": "Punktdiagramm “Sales <svg onload=\"alert(1)\">” bei E3 — gespeicherte Paare: (-10; 9); (2; -3); (100; 3) (möglicherweise veraltet)"
+  },
+  "positions": [
+    [
+      20,
+      20
+    ],
+    [
+      50.54545454545455,
+      140
+    ],
+    [
+      300,
+      80
+    ]
+  ],
+  "unsafeTitle": "Sales <svg onload=\"alert(1)\">"
+}

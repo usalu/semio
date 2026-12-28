@@ -345,10 +345,11 @@ test("React reports an accounted terminal Poll once for its live instance", asyn
   }
 });
 
-test("a command refused on its way in keeps the guest's fault, and the notice says its words", () => {
+test("a command refused on its way in keeps the guest's fault, and the notice says in a sentence what to do", () => {
   syncShellLabelLocale("en");
   const error = commandIngressFaultError("bim", JSON.stringify({ origin: "app", code: "app.example.unreadable", severity: "error", message: "missing required field 'groups'" }));
   expect(isTypedOperationFault(error)).toBe(true);
-  expect(dispatchFaultNoticeV1((error as SemioFaultError).fault, app, fixture.terminology, isTypedOperationFault(error))?.text).toContain("missing required field 'groups'");
+  expect((error as SemioFaultError).fault.message).toContain("missing required field 'groups'");
+  expect(dispatchFaultNoticeV1((error as SemioFaultError).fault, app, fixture.terminology, isTypedOperationFault(error))?.text).toBe("The program cannot use this input, so nothing was changed. Check what you entered or opened and try again.");
   expect(commandIngressFaultError("bim", "unknown fault").message).toBe("plugin bim: command ingress fault: unknown fault");
 });

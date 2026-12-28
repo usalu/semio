@@ -87,6 +87,17 @@ pub async fn dispatch(app: &mut Gis3dApp, command: Gis3dCommand) -> TypedOperati
     dispatch_at(app, command, main_window_view()).await
 }
 
+/// 🕹️ Raises a framework-reserved interaction verb from the main window and waits for its commit.
+pub async fn framework_action(app: &mut Gis3dApp, action: &str, args: Option<semio_framework_value::DslValue>) {
+    let mut action_meta = meta("local");
+    action_meta.view_state = Some(semio_plugin::artifact_app_laws::receive_view_fixture(main_window_view(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock()));
+    app.renew_turn();
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut *app.0, action, args, &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("admit the interaction");
+    app.renew_turn();
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut *app.0, admitted, app.1.cx()).await.expect("commit the interaction");
+    app.renew_turn();
+}
+
 /// 🎯️ Dispatches through the exact addressed Terrain window captured by the retained operation.
 pub async fn dispatch_at(app: &mut Gis3dApp, command: Gis3dCommand, view_state: ViewModel) -> TypedOperationFixtureReceipt {
     let mut action_meta = meta("local");

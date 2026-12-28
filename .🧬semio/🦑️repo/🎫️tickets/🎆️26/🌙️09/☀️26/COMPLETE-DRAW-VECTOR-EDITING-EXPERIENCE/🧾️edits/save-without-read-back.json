@@ -1,0 +1,17 @@
+{
+ "about": "A browser save no longer reads the stored archive back to compare it: the store refuses a write over another revision in the same transaction (and another writer needs a new epoch), and that refusal halts saving as external-divergence, as before. A folder keeps the read-back, its files change outside. TypeScript.",
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      if (await folderDivergedFromHeld(state, binding)) {\n",
+   "replace": "      if (binding.kind === \"folder\" && await folderDivergedFromHeld(state, binding)) {\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts",
+   "find": "      if (state.closed || state.docAbort.signal.aborted) return;\n      console.error(\"[backbone-worker] folder write failed\", state.config.documentId, error);\n",
+   "replace": "      if (state.closed || state.docAbort.signal.aborted) return;\n      if ((error as { saveFailureCode?: string }).saveFailureCode === \"browser-conflict\") {\n        queue.next ??= write;\n        setStatus(state, { writeFailure: { code: \"external-divergence\" } });\n        return;\n      }\n      console.error(\"[backbone-worker] folder write failed\", state.config.documentId, error);\n"
+  }
+ ]
+}

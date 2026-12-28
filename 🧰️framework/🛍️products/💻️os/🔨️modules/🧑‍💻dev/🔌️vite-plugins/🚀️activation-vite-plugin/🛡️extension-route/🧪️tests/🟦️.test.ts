@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import cases from "./🔣️.json";
-import { extensionRouteOwnerV1, createExtensionPublicationGateV1, createExtensionRouteGuardV1, createCommittedSnapshotCacheV1, verifyCommittedExtensionV1, completedStoreInstallationV1 } from "../🟦️.ts";
+import { extensionRouteOwnerV1, createExtensionPublicationGateV1, createExtensionRouteGuardV1, createCommittedSnapshotCacheV1, verifyCommittedExtensionV1 } from "../🟦️.ts";
 
 const options = { extensionRoute:"/extensions", moduleRoute:"/modules", installRoot:"/private/extensions", moduleRoot:"/private/modules", sourceModuleRoot:"/shared/modules", directories:new Map([["owned","owned"]]) };
 test("extension route ownership covers raw and installed browser paths without claiming external installs", () => {
@@ -41,6 +41,28 @@ test("browser files refuse uncommitted generations while unrelated external rout
   expect(await request("/extensions/owned/🌉️bridge.js")).toEqual({status:200,next:true});
 });
 
+test("package routes require their exact retained generation independently of source activation", async () => {
+  const { EventEmitter } = await import("node:events");
+  const digest = "a".repeat(64), other = "b".repeat(64), seen: string[] = [];
+  const scoped = { ...options, packageDirectory: "📦️packages" };
+  const handle = createExtensionRouteGuardV1(scoped, createExtensionPublicationGateV1(), async () => false, async (directory, hash) => {
+    seen.push(`${directory}:${hash}`);
+    return directory === "owned" && hash === digest;
+  });
+  const request = async (url: string) => {
+    const response = Object.assign(new EventEmitter(), { statusCode: 200, setHeader() {}, end() { this.emit("finish"); } });
+    let next = false;
+    await handle({ url }, response, () => { next = true; response.emit("finish"); });
+    return { status: response.statusCode, next };
+  };
+  expect(await request(`/extensions/📦️packages/owned/${digest}/🌉️bridge.js`)).toEqual({ status: 200, next: true });
+  expect(await request(`/@fs//private/extensions/📦️packages/owned/${digest}/component.wasm`)).toEqual({ status: 200, next: true });
+  expect(await request(`/extensions/📦️packages/owned/${other}/🌉️bridge.js`)).toEqual({ status: 503, next: false });
+  expect(await request("/extensions/📦️packages/owned/not-a-digest/🌉️bridge.js")).toEqual({ status: 503, next: false });
+  expect(await request("/extensions/owned/🌉️bridge.js")).toEqual({ status: 503, next: false });
+  expect(seen).toEqual([`owned:${digest}`, `owned:${digest}`, `owned:${other}`]);
+});
+
 
 test("generation checks reuse only unchanged verified snapshots", async () => {
   const cache = createCommittedSnapshotCacheV1(), state = { key: "one", calls: 0 };
@@ -67,17 +89,6 @@ test("seeded and private installations require the exact committed package bytes
   const qualified={artifactSha256:"support+package",rebuiltAt:10};
   expect(await verifyCommittedExtensionV1(qualified,undefined,async()=>["package","support+package"],async()=>true)).toBe(true);
   expect(await verifyCommittedExtensionV1(qualified,undefined,async()=>["package","other"],async()=>true)).toBe(false);
-});
-
-
-test("explicit store replacements remain available only after store metadata commits", () => {
-  const metadata={extensionId:"owned",directoryName:"owned-dir",moduleUrl:"/extensions/owned-dir/🌉️bridge.js",packageHash:"a".repeat(64),installedAt:20};
-  const expected={pluginId:"owned",directoryName:"owned-dir",moduleUrl:metadata.moduleUrl};
-  expect(completedStoreInstallationV1(metadata,expected,false,true,true)).toBe(true);
-  expect(completedStoreInstallationV1(undefined,expected,false,true,true)).toBe(false);
-  expect(completedStoreInstallationV1(metadata,expected,true,true,true)).toBe(false);
-  expect(completedStoreInstallationV1(metadata,expected,false,false,true)).toBe(false);
-  expect(completedStoreInstallationV1(metadata,expected,false,true,false)).toBe(false);
 });
 
 

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import withdrawals from "./manifest-withdrawal.cases.json";
 import { ActivationRegistry, type ActivationManifestEntry, type ActivationRegistryOptions } from "@semio-tech/framework";
 import { captureManifestPublicationBatchV1, createManifestPublication } from "./manifest-publication.ts";
 
@@ -46,4 +47,20 @@ it("captures singleton predecessor only when it publishes", () => {
   staged.publish(); expect(root.manifestFor("a")).toBe(next); expect(staged.published()).toBe(true);
   staged.beginDispose(); expect(staged.published()).toBe(false); staged.release(); expect(root.manifestFor("a")).toBeUndefined();
   expect(() => staged.publish()).toThrow();
+});
+
+it.each(withdrawals)("publishes atomically when $name", ({ withdraw, changed, publish }) => {
+  const root = registry();
+  const a = createManifestPublication(root, entry("a", "a1"));
+  const b = createManifestPublication(root, entry("b", "b1"));
+  a.publish();
+  b.publish();
+  const replacement = createManifestPublication(root, entry("a", "a2"));
+  const batch = captureManifestPublicationBatchV1([replacement], [a], withdraw.map(id => id === "a" ? a : b));
+  if (changed) root.registerManifest(entry(changed, "b2"));
+  if (publish) batch.publish();
+  else expect(() => batch.publish()).toThrow();
+  expect(replacement.published()).toBe(publish);
+  expect(a.published()).toBe(!publish);
+  expect(root.manifestFor("b")?.moduleUrl).toBe(publish ? undefined : changed ? "b2" : "b1");
 });

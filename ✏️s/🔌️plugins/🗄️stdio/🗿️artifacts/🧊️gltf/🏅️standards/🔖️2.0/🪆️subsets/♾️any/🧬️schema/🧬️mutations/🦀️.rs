@@ -100,7 +100,7 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_buffers
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_cameras::ReorderCamerasMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_images::ReorderImagesMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_materials::ReorderMaterialsMutation;
-pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_meshs::ReorderMeshsMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_meshes::ReorderMeshesMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_morph_target_attributes::ReorderMorphTargetAttributesMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_morph_targets::ReorderMorphTargetsMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::reorder_node_children::ReorderNodeChildrenMutation;
@@ -124,6 +124,27 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitiv
 pub use crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_indices::UnbindPrimitiveIndicesMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::unbind_primitive_material::UnbindPrimitiveMaterialMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::unbind_scene_root_node::UnbindSceneRootNodeMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_name::ChangeMaterialNameMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_base_color::ChangeMaterialBaseColorMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_metallic_roughness::ChangeMaterialMetallicRoughnessMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_emissive::ChangeMaterialEmissiveMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_cutoff::ChangeMaterialAlphaCutoffMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_texture::ChangeMaterialTextureMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_normal_scale::ChangeMaterialNormalScaleMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_occlusion_strength::ChangeMaterialOcclusionStrengthMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_extensions::ChangeMaterialExtensionsMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_texture::ChangeTextureMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_sampler::ChangeSamplerMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_image::ChangeImageMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_camera::ChangeCameraMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_name::ChangeAnimationNameMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_channel::ChangeAnimationChannelMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_animation_sampler::ChangeAnimationSamplerMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_skin::ChangeSkinMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_accessor_name::ChangeAccessorNameMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_buffer_view_name::ChangeBufferViewNameMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::append_buffer_bytes::AppendBufferBytesMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::remove_buffer_bytes::RemoveBufferBytesMutation;
 
 /// 🧬️ The complete glTF 2.0 semantic mutation vocabulary.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::CanonicalJsonTree)]
@@ -222,7 +243,7 @@ pub enum GltfMutation {
     ReorderCameras(ReorderCamerasMutation),
     ReorderImages(ReorderImagesMutation),
     ReorderMaterials(ReorderMaterialsMutation),
-    ReorderMeshs(ReorderMeshsMutation),
+    ReorderMeshes(ReorderMeshesMutation),
     ReorderMorphTargetAttributes(ReorderMorphTargetAttributesMutation),
     ReorderMorphTargets(ReorderMorphTargetsMutation),
     ReorderNodeChildren(ReorderNodeChildrenMutation),
@@ -251,6 +272,27 @@ pub enum GltfMutation {
     UnbindSceneRootNode(UnbindSceneRootNodeMutation),
     RemoveRequiredExtension(RemoveRequiredExtensionMutation),
     RemoveUsedExtension(RemoveUsedExtensionMutation),
+    ChangeMaterialName(ChangeMaterialNameMutation),
+    ChangeMaterialBaseColor(ChangeMaterialBaseColorMutation),
+    ChangeMaterialMetallicRoughness(ChangeMaterialMetallicRoughnessMutation),
+    ChangeMaterialEmissive(ChangeMaterialEmissiveMutation),
+    ChangeMaterialAlphaCutoff(ChangeMaterialAlphaCutoffMutation),
+    ChangeMaterialTexture(ChangeMaterialTextureMutation),
+    ChangeMaterialNormalScale(ChangeMaterialNormalScaleMutation),
+    ChangeMaterialOcclusionStrength(ChangeMaterialOcclusionStrengthMutation),
+    ChangeMaterialExtensions(ChangeMaterialExtensionsMutation),
+    ChangeTexture(ChangeTextureMutation),
+    ChangeSampler(ChangeSamplerMutation),
+    ChangeImage(ChangeImageMutation),
+    ChangeCamera(ChangeCameraMutation),
+    ChangeAnimationName(ChangeAnimationNameMutation),
+    ChangeAnimationChannel(ChangeAnimationChannelMutation),
+    ChangeAnimationSampler(ChangeAnimationSamplerMutation),
+    ChangeSkin(ChangeSkinMutation),
+    ChangeAccessorName(ChangeAccessorNameMutation),
+    ChangeBufferViewName(ChangeBufferViewNameMutation),
+    AppendBufferBytes(AppendBufferBytesMutation),
+    RemoveBufferBytes(RemoveBufferBytesMutation),
 }
 dsl::original_pack_value_operation_receiving!(GltfMutation);
 dsl::artifact_persisted_binary_operation!(GltfMutation);

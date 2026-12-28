@@ -29,7 +29,7 @@ impl AuthoringSeedWork {
         let grant = cx.retained_grant();
         if cx.should_yield() || cx.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
         if self.cursor < actor.len() {
-            let count = (actor.len() - self.cursor).min(4096).min(grant.maximum_copy_bytes).min(cx.fuel_remaining() as usize);
+            let count = (actor.len() - self.cursor).min(4096).min(grant.maximum_copy_bytes).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
             if count == 0 { return Ok(false); }
             self.hash.as_mut().unwrap().update(&actor.as_bytes()[self.cursor..self.cursor + count]);
             self.cursor += count;

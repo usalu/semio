@@ -30,7 +30,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -65,7 +66,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -95,7 +97,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -117,7 +120,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -149,7 +153,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -185,7 +190,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -221,7 +227,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -255,7 +262,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -291,7 +299,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -327,7 +336,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -358,7 +368,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-image",
@@ -380,7 +391,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -430,7 +442,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "demonstrator",
@@ -468,7 +481,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -511,7 +525,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "sourcing",
@@ -545,7 +560,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -580,7 +596,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -615,7 +632,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -657,7 +675,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio",
@@ -685,7 +704,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -729,7 +749,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -766,7 +787,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -796,7 +818,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -828,7 +851,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -863,7 +887,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -893,7 +918,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -933,7 +959,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -965,7 +992,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -1005,7 +1033,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -1035,7 +1064,8 @@
               ],
               "artifactKinds": []
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-pdf",
@@ -1076,7 +1106,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -1126,7 +1157,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "demonstrator",
@@ -1180,7 +1212,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -1228,7 +1261,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "demonstrator",
@@ -1280,7 +1314,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -1330,7 +1365,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "demonstrator",
@@ -1384,7 +1420,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -1441,7 +1478,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-text",
@@ -1492,7 +1530,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "gis",
@@ -1526,7 +1565,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": []
@@ -1581,7 +1621,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "stdio-text",
@@ -1627,7 +1668,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         },
         {
           "pluginId": "gis",
@@ -1661,7 +1703,8 @@
                 }
               ]
             }
-          }
+          },
+          "opensDocuments": true
         }
       ],
       "findings": [
@@ -1671,6 +1714,49 @@
         "stdio-text: hosts s.stdio.csv",
         "stdio-text: hosts s.stdio.tsv",
         "stdio-text: hosts s.stdio.html"
+      ]
+    },
+    {
+      "id": "module-only package needs no document target",
+      "profileId": "local-module-open-v1",
+      "packages": [
+        {
+          "pluginId": "module",
+          "componentPackageId": "semio:module",
+          "outputName": "module.wasm",
+          "linkedCodecRegistry": null,
+          "linkedCodecRegistryPresent": false,
+          "opensDocuments": false,
+          "descriptor": {
+            "manifest": {
+              "artifactKinds": [],
+              "hostedArtifactKinds": []
+            }
+          }
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "missing document authority policy is rejected",
+      "profileId": "local-module-open-v1",
+      "packages": [
+        {
+          "pluginId": "module",
+          "componentPackageId": "semio:module",
+          "outputName": "module.wasm",
+          "linkedCodecRegistry": null,
+          "linkedCodecRegistryPresent": false,
+          "descriptor": {
+            "manifest": {
+              "artifactKinds": [],
+              "hostedArtifactKinds": []
+            }
+          }
+        }
+      ],
+      "findings": [
+        "module: explicit document authority policy"
       ]
     }
   ]

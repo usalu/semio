@@ -23,7 +23,7 @@ for (const [index, route] of routes.entries()) {
 
   let browser;
   try {
-    await wait(1000);
+    for (let attempt = 0; attempt < 120 && !(await fetch(`http://localhost:${routePort}/`).then((reply) => reply.ok, () => false)); attempt++) await wait(250);
     browser = await launchBrowser(family, firefoxHome);
     const { context } = browser;
     const page = context.pages()[0] ?? await context.newPage();
@@ -32,6 +32,7 @@ for (const [index, route] of routes.entries()) {
     page.on("requestfailed", (request) => failures.push(`${request.failure()?.errorText} ${request.url()}`));
     const ready = () => document.body.innerText.includes("semio · gis ·")
       && document.body.innerText.includes("Inspection")
+      && document.querySelector("canvas") !== null && document.querySelector("[data-editor-cover]") === null
       && !/editor stopped|Loading semio|can’t be reached/.test(document.body.innerText);
     const coldStart = performance.now();
     await page.goto(`http://localhost:${routePort}/${route}/`);

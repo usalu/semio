@@ -1,0 +1,75 @@
+semio raster.raster.dsl v1
+schema=raster.document id=semio-sunset title="Sunset"
+canvas {
+  x=-600 y=-400 width=1200 height=800
+}
+guides=[ ] layers=[ { ordinal=0 kind=pixel id=sky name=Sky visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=1200 height=800 image=sky
+transform {
+  x=0 y=0 a=1 b=0 c=0 d=1
+}
+content {
+}
+parameters=[ ] } { ordinal=1 kind=pixel id=sun name=Sun visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=screen width=208 height=208 image=sun
+transform {
+  x=210 y=70 a=1 b=0 c=0 d=1
+}
+content {
+  shape fill="#ffd58aff"
+  shape {
+    ellipse x=0 y=0 width=208 height=208
+  }
+}
+parameters=[ ] } { ordinal=2 kind=group id=hills name=Hills visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal
+transform {
+  x=0 y=0 a=1 b=0 c=0 d=1
+}
+content {
+}
+parameters=[ ] } { parent=3 ordinal=0 kind=pixel id=hills-far name="Far hills" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=1200 height=300 image=hills-far
+transform {
+  x=0 y=250 a=1 b=0 c=0 d=1
+}
+content {
+}
+parameters=[ ] } { parent=3 ordinal=1 kind=pixel id=hills-near name="Near hills" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=multiply width=1200 height=240 image=hills-near
+transform {
+  x=0 y=280 a=1 b=0 c=0 d=1
+}
+content {
+}
+parameters=[ ] } { ordinal=3 kind=pixel id=glow name="Evening glow" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=softLight width=1200 height=480 image=glow
+transform {
+  x=0 y=80 a=1 b=0 c=0 d=1
+}
+mask {
+  enabled=true linked=true invert=false width=1200 height=480 image-key=glow-mask
+  transform {
+    x=0 y=0 a=1 b=0 c=0 d=1
+  }
+}
+content {
+}
+parameters=[ ] } { ordinal=4 kind=adjustment id=warmth name=Warmth visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal adjustment=hueSaturation
+transform {
+  x=0 y=0 a=1 b=0 c=0 d=1
+}
+content {
+}
+parameters=[ { key=hue root=1 } { key=lightness root=2 } { key=saturation root=3 } ] } { ordinal=5 kind=pixel id=card name="Title card" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=512 height=112 image=card
+transform {
+  x=-300 y=-276 a=1 b=0 c=0 d=1
+}
+content {
+  shape fill="#141c38a6"
+  shape {
+    rounded-rectangle x=0 y=0 width=512 height=112 radius=24
+  }
+}
+parameters=[ ] } { ordinal=6 kind=pixel id=title name=Title visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=422 height=51 image=title
+transform {
+  x=-300 y=-276 a=1 b=0 c=0 d=1
+}
+content {
+  text text="semio raster" font-family=anta size=72 weight=400 italic=false alignment=center color="#ffffffff" line-height=1.25
+}
+parameters=[ ] } ] assets=[ { key=sky child=child_id=raster-asset-0000000000000001 target=artifact-id=sky-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=sun child=child_id=raster-asset-0000000000000002 target=artifact-id=sun-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=hills-far child=child_id=raster-asset-0000000000000003 target=artifact-id=hills-far-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=hills-near child=child_id=raster-asset-0000000000000004 target=artifact-id=hills-near-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=glow child=child_id=raster-asset-0000000000000005 target=artifact-id=glow-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=glow-mask child=child_id=raster-asset-0000000000000006 target=artifact-id=glow-mask-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=card child=child_id=raster-asset-0000000000000007 target=artifact-id=card-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=title child=child_id=raster-asset-0000000000000008 target=artifact-id=title-image artifact-kind=s.stdio.semio standard=v1 subset=image } ] values=[ { kind=signed signed=0 } { kind=signed signed=0 } { kind=signed signed=14 } ] items=[ ] members=[ ]

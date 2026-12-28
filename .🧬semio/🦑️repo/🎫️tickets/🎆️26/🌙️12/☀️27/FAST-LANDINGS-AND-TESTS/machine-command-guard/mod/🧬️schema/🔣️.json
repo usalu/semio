@@ -1,0 +1,50 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "MachineCommandPolicy",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["version", "own", "images", "wrappers", "shells", "aliases", "programs", "exceptions", "refused"],
+ "properties": {
+  "version": {"const": 1},
+  "own": {"$ref": "#/definitions/Words"},
+  "images": {"$ref": "#/definitions/Words"},
+  "wrappers": {"$ref": "#/definitions/Words"},
+  "shells": {"$ref": "#/definitions/Words"},
+  "aliases": {"type": "object", "additionalProperties": {"type": "string"}},
+  "programs": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Rule"}},
+  "exceptions": {"type": "array", "items": {"$ref": "#/definitions/Exception"}},
+  "refused": {"$ref": "#/definitions/Text"}
+ },
+ "definitions": {
+  "Words": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+  "Text": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
+  "Rule": {
+   "type": "object",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "properties": {
+    "always": {"const": true},
+    "verbs": {"$ref": "#/definitions/Words"},
+    "words": {"$ref": "#/definitions/Words"},
+    "starts": {"$ref": "#/definitions/Words"},
+    "contains": {"type": "string", "minLength": 1},
+    "unlessFirst": {"$ref": "#/definitions/Words"},
+    "unlessAny": {"$ref": "#/definitions/Words"},
+    "confined": {"$ref": "#/definitions/Words"},
+    "patterns": {"$ref": "#/definitions/Words"}
+   }
+  },
+  "Exception": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["test", "programs", "reason"],
+   "properties": {
+    "test": {"type": "string", "minLength": 1},
+    "programs": {"$ref": "#/definitions/Words"},
+    "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+    "standIn": {"const": true},
+    "reason": {"$ref": "#/definitions/Text"}
+   }
+  }
+ }
+}

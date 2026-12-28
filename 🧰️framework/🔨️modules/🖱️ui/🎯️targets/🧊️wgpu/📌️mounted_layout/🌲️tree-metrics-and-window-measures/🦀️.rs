@@ -2,6 +2,12 @@
 
 use super::*;
 
+#[path = "table-band-spacers.rs"]
+mod table_band_spacers;
+#[cfg(test)]
+#[path = "table-band-spacers-test.rs"]
+mod table_band_spacers_test;
+
 //#region 🧵️MountedLayoutText
 pub const LAYOUT_NODE_CREDITS: usize = semio_ui_wgpu_layout::flex::FLEX_NODE_CREDITS;
 
@@ -151,12 +157,16 @@ pub(super) fn tree_row_kind(tree: &UiTree, id: NodeId, parent_kind: Option<Layou
     let metrics = retained_tree_row_metrics(tree, id, metrics);
     match parent_kind {
         LayoutNodeKind::Tree { reversed, .. } => {
-            if document_table(tree, tree.node(id)?.parent?).is_some() {
+            if let Some(table) = document_table(tree, tree.node(id)?.parent?) {
                 let item = owner.sections.iter().find_map(|section| find_tree_item(&section.items, key, 0))?;
-                let lead = owner.sections.first().map_or(0.0, |section| window_lead(section.window.as_ref(), section.items.first(), key));
+                let lead = owner.sections.first().map_or(0.0, |section| {
+                    let fixed = table_fixed_rows(section, table);
+                    if section.items.get(fixed).is_some_and(|item| item.id == key.as_str()) { table_spacers(section, table).0 } else { 0.0 }
+                });
                 let actions = table_actions_width_of(owner, &metrics);
-                let columns = document_table(tree, tree.node(id)?.parent?).map_or(0, |table| table.columns.len());
-                return Some(LayoutNodeKind::TableRow { height: live_tree_item_height(tree, id, item, &metrics, 0), actions, content: semio_ui_wgpu_layout::table::table_content_width(columns, actions), lead });
+                let columns = table.columns.len();
+                let gutter = semio_ui_wgpu_layout::table::table_row_header_width(table.row_headers.unwrap_or(false));
+                return Some(LayoutNodeKind::TableRow { height: live_tree_item_height(tree, id, item, &metrics, 0), actions, gutter, content: semio_ui_wgpu_layout::table::table_content_width(columns, actions) + gutter, lead });
             }
             let section = owner.sections.iter().find(|section| &section.id == key)?;
             let expanded = tree.disclosure_open(id).unwrap_or_else(|| semio_ui_wgpu_layout::layout::tree_section_default_open(section));
@@ -298,10 +308,28 @@ fn row_window_lead(tree: &UiTree, id: NodeId, key: &str, owner: &UiTreeNode) -> 
     owner.sections.iter().find_map(|section| find_tree_item(&section.items, parent_key, 0)).map_or(0.0, |parent| window_lead(parent.window.as_ref(), parent.items.as_deref().and_then(<[UiTreeItemNode]>::first), key))
 }
 
+fn table_fixed_rows(section: &semio_ui_declaration::ui::UiTreeSectionNode, table: &ui_contract::TableProps) -> usize {
+    let Some(window) = section.window.as_ref() else { return 0 };
+    let fixed = table.frozen_rows.unwrap_or(0);
+    if table_band_spacers::band_spacers(window.total, window.offset, section.items.len(), fixed).is_some() { fixed as usize } else { 0 }
+}
+
+fn table_spacers(section: &semio_ui_declaration::ui::UiTreeSectionNode, table: &ui_contract::TableProps) -> (f32, f32) {
+    let Some(window) = section.window.as_ref() else { return (0.0, 0.0) };
+    let fixed = table.frozen_rows.unwrap_or(0);
+    match table_band_spacers::band_spacers(window.total, window.offset, section.items.len(), fixed) {
+        Some((lead, trail)) => {
+            let pitch = tree_window_row_extent_px(window.row_extent);
+            (lead as f32 * pitch, trail as f32 * pitch)
+        }
+        None => tree_window_spacer_px(Some(window), section.items.len()),
+    }
+}
+
 pub fn retained_tree_height(tree: &UiTree, id: NodeId, node: &UiTreeNode, metrics: &TreeRowMetrics) -> f32 {
     let metrics = metrics.with_presentation(node.presentation);
-    if document_table(tree, id).is_some() {
-        let (lead, trail) = node.sections.first().map_or((0.0, 0.0), |section| tree_window_spacer_px(section.window.as_ref(), section.items.len()));
+    if let Some(table) = document_table(tree, id) {
+        let (lead, trail) = node.sections.first().map_or((0.0, 0.0), |section| table_spacers(section, table));
         return metrics.header_height + lead + trail + node.sections.iter().flat_map(|section| section.items.iter()).filter_map(|item| tree.explicit_child(id, &item.id).map(|row| live_tree_item_height(tree, row, item, &metrics, 0))).sum::<f32>();
     }
     if node.sections.is_empty() {
@@ -341,7 +369,9 @@ pub fn tree_window_measures(tree: &UiTree, theme: &Theme, viewport: (f32, f32), 
         }
         let Some(node) = tree.node(id) else { continue };
         if let UiNode::Tree(owner) = &node.spec.0 {
-            let frame = *frame.get_or_insert_with(|| scroll_frame_of(tree, id).unwrap_or(semio_ui_theme::geometry::Rect::new(0.0, 0.0, viewport.0, viewport.1)));
+            let frame = *frame.get_or_insert_with(|| table_content_band(tree, id, owner, &metrics, reversed).map(|(frame, _)| frame)
+                .or_else(|| scroll_frame_of(tree, id))
+                .unwrap_or(semio_ui_theme::geometry::Rect::new(0.0, 0.0, viewport.0, viewport.1)));
             measure_tree_windows(tree, id, owner, &metrics, frame, reversed, &mut containers);
             continue;
         }
@@ -365,16 +395,31 @@ fn scroll_frame_of(tree: &UiTree, id: NodeId) -> Option<semio_ui_theme::geometry
     None
 }
 
+fn table_content_band(tree: &UiTree, id: NodeId, owner: &UiTreeNode, metrics: &TreeRowMetrics, reversed: bool) -> Option<(semio_ui_theme::geometry::Rect, semio_ui_theme::geometry::Rect)> {
+    document_table(tree, id)?;
+    let node = tree.node(id)?;
+    if !node.flags.contains(NodeFlags::SCROLLABLE) { return None; }
+    let frame = tree.absolute_rect(id)?;
+    let height = retained_tree_height(tree, id, owner, metrics);
+    if height <= frame.h { return None; }
+    let top = frame.y - node.state.scroll_offset.1 + if reversed { frame.h - height } else { 0.0 };
+    Some((frame, semio_ui_theme::geometry::Rect::new(frame.x, top, frame.w, height)))
+}
+
 fn measure_tree_windows(tree: &UiTree, id: NodeId, owner: &UiTreeNode, metrics: &TreeRowMetrics, frame: semio_ui_theme::geometry::Rect, reversed: bool, out: &mut Vec<TreeWindowContainerMeasure>) {
-    let metrics = metrics.with_presentation(owner.presentation);
-    if document_table(tree, id).is_some() {
+    let header = metrics.with_presentation(owner.presentation);
+    if let Some(table) = document_table(tree, id) {
         let Some(section) = owner.sections.first() else { return };
         if let (Some(window), Some(rect)) = (section.window.as_ref().filter(|window| window.total > 0), tree.absolute_rect(id)) {
-            let rows: Vec<NodeId> = section.items.iter().filter_map(|item| tree.explicit_child(id, &item.id)).collect();
-            push_window_measure(tree, &section.id, window, section.items.len(), rect, metrics.header_height, &rows, frame, reversed, out);
+            let (frame, rect) = table_content_band(tree, id, owner, metrics, reversed).unwrap_or((frame, rect));
+            let fixed = table_fixed_rows(section, table);
+            let rows: Vec<NodeId> = section.items.iter().skip(fixed).filter_map(|item| tree.explicit_child(id, &item.id)).collect();
+            let fixed_height = fixed as f32 * tree_window_row_extent_px(window.row_extent);
+            push_window_measure(tree, &section.id, window, section.items.len() - fixed, rect, header.header_height + fixed_height, &rows, frame, reversed, out);
         }
         return;
     }
+    let metrics = header;
     for section in owner.sections.iter().filter(|section| section.presence.visible()) {
         let Some(section_id) = tree.explicit_child(id, &section.id) else { continue };
         if !tree.disclosure_open(section_id).unwrap_or_else(|| semio_ui_wgpu_layout::layout::tree_section_default_open(section)) {

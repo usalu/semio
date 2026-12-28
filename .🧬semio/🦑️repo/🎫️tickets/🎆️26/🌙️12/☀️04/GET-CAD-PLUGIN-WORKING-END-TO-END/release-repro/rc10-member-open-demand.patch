@@ -1,0 +1,70 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🦀️.rs
+@@ -144,6 +144,8 @@
+     fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
+     fn next_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
+     fn terminal_drop_byte_demand(&self) -> Option<usize>;
++    /// 📏️ Quotes the next opening action, whose owner may differ from the first cancellation owner.
++    fn next_open_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.next_demand(body) }
+     fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+         Ok(semio_framework_value::RetirementDemand { copy_bytes: self.next_copy_byte_demand()?, capacity_bytes: self.next_capacity_byte_demand(body)?, release_bytes: self.next_release_byte_demand()?, depth: self.next_depth_demand()? })
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🦀️.rs
+@@ -879,6 +879,12 @@
+         if self.active.is_none() && self.hydration.as_ref().is_some_and(|owner| owner.has_original_failure_to_retire()) { "member-open/hydration-failure" } else if self.history_receiving.is_some() { "member-open/history-receiving" } else if self.active.is_some() { "member-open/active-retirement" } else if self.constructor_error.is_some() { "member-open/constructor-error" } else if self.genesis_request.is_some() { "member-open/genesis-request" } else if self.genesis_pack.is_some() { "member-open/genesis-pack" } else if self.hydration.is_some() { "member-open/hydration" } else if self.member.is_some() { "member-open/member" } else if self.decoded_history.is_some() { "member-open/decoded-history" } else if self.witness.is_some() { "member-open/witness" } else if self.dictionary.is_some() { "member-open/dictionary" } else if self.selected.is_some() { "member-open/selected" } else if self.rejected_history_input.is_some() { "member-open/rejected-history" } else if self.selection.is_some() { "member-open/selection" } else if self.history.is_some() { "member-open/history" } else if let Some(snapshot) = self.snapshot_open.as_ref() { MemberSnapshotOpenOperation::retirement_diagnostic(snapshot) } else if self.local_genesis.is_some() { "member-open/local-genesis" } else if self.snapshot.is_some() { "member-open/snapshot" } else if self.owners.is_some() { "member-open/owners" } else if self.history_page.is_some() { "member-open/history-page" } else { "member-open/source" }
+     }
+     fn terminal_is_empty(&self) -> bool { self.ownership_is_empty()&&!self.history_page_due()&&self.source_loan.is_none() }
++    fn next_open_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.phase == Phase::RetireInput {
++            return semio_os_store_read::retirement_owner_demands(&self.witness, body);
++        }
++        self.retirement_demands(body)
++    }
+     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.copy_bytes) }
+     fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.retirement_demands(body)?.capacity_bytes) }
+     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.retirement_demands(0)?.release_bytes) }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs
+@@ -59,6 +59,12 @@
+             fn close_diagnostic(&self) -> &'static str {
+                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open.as_ref()),)+ Self::ReturningSource(_) => "returning-source", Self::Closed => "closed" }
+             }
++            fn next_open_demand(&self, body: usize) -> Result<::semio_framework_value::RetirementDemand, ::semio_framework_value::ValueError> {
++                match self {
++                    $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_open_demand(open.as_ref(), body),)+
++                    Self::ReturningSource(_) | Self::Closed => Ok(Default::default()),
++                }
++            }
+             fn next_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
+                 match self { $(Self::$variant(open) if !open.payload_terminal_is_empty() => $crate::os_store::MemberOpenOperation::next_copy_byte_demand(open.as_ref()),)+ _ => Ok(0) }
+             }
+@@ -461,6 +467,9 @@
+             }
+             fn close_diagnostic(&self) -> &'static str {
+                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open)),+ }
++            }
++            fn next_open_demand(&self, body: usize) -> Result<::semio_framework_value::RetirementDemand, ::semio_framework_value::ValueError> {
++                match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_open_demand(open, body)),+ }
+             }
+             fn next_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
+                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::next_copy_byte_demand(open)),+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🔁️store-replacement-admission-and-member-drive/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🔁️store-replacement-admission-and-member-drive/🦀️.rs
+@@ -238,7 +238,15 @@
+     pub fn member_open_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+         let item = RetirementDemand { depth: 1, ..Default::default() };
+         let refused = |_| ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "member open birth demand exceeds its fixed authority");
+-        if let Some(open)=self.active_member_open.as_ref(){return Ok(RetirementDemand{copy_bytes:store::MemberOpenOperation::next_copy_byte_demand(open)?,capacity_bytes:store::MemberOpenOperation::next_capacity_byte_demand(open,body)?,release_bytes:store::MemberOpenOperation::next_release_byte_demand(open)?,depth:store::MemberOpenOperation::next_depth_demand(open)?.max(1)})}
++        if let Some(open) = self.active_member_open.as_ref() {
++            let mut demand = if self.opened_member.is_some() {
++                store::MemberOpenOperation::next_demand(open, body)?
++            } else {
++                store::MemberOpenOperation::next_open_demand(open, body)?
++            };
++            demand.depth = demand.depth.max(1);
++            return Ok(demand);
++        }
+         if self.opened_member.is_some() && self.local_member_genesis.is_some() { return self.local_member_genesis_close_demands(body); }
+         if self.opened_member.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<M>(),depth:1,..Default::default()})}
+         if let Some(stage) = self.local_member_genesis.as_ref() { return stage.advance_demands(body); }

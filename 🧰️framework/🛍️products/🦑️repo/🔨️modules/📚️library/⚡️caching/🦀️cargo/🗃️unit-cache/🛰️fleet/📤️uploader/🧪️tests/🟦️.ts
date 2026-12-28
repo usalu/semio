@@ -1,7 +1,7 @@
 import {afterAll,expect,spyOn,test} from "bun:test";
 import Ajv from "ajv";
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
-import {join} from "node:path";
+import {join,parse} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
 import {tmpdir} from "node:os";
 import {publishUnitV1} from "../../../💾️store/🟦️.ts";
@@ -112,7 +112,7 @@ test("while the cache is unreachable a queued unit waits untouched and is not co
  expect(offeredV1(root,"b".repeat(64)),"an expired job is settled too, so it is never offered again").toBe(true);
 },120000);
 
-test("a job put off while the credential was denied waits for a drainer of that credential but is taken at once by a drainer with another credential, not after the retry delay",async()=>{
+test("a job waiting while the credential is denied is left untouched by a drainer of that credential and is taken at once by a drainer with another credential",async()=>{
  const server=await startRemoteCacheServerV1({directory:directory("srv-cred"),host:"127.0.0.1",port:0,maximumBytes:2**30,maximumEntryBytes:2**28,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"w-token"}});servers.push(server);
  const cas=directory("cas-cred"),root=directory("cache-cred"),out=directory("out-cred"),right={SEMIO_REMOTE_CACHE_ENDPOINT:server.url,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w-token",SEMIO_CAS_ROOT:cas},wrong={...right,SEMIO_REMOTE_CACHE_TOKEN:"wrong-token"};
  process.env.SEMIO_CAS_ROOT=cas;
@@ -120,12 +120,11 @@ test("a job put off while the credential was denied waits for a drainer of that 
  const localKey="8".repeat(64),key="c".repeat(64),denied=readFleetSettingsV1(root,wrong)!.identity;
  expect(publishUnitV1(root,{key:localKey,crate:"core",cwd:out,outDir:out,laneRoot:undefined,outputs:[join(out,"libcore-1.rlib"),join(out,"core-1.d")],stdout:"",stderr:"",stampDirectory:undefined})).toBeDefined();
  expect(enqueueUploadV1(root,job({key,localKey,cwd:out,queuedMs:Date.now(),claimed:false}))).toBe(true);
+ const waiting=join(root,fleet.layout.state,fleet.layout.spool),held=()=>readFileSync(join(waiting,readdirSync(waiting).find(name=>name.endsWith(".json"))!),"utf8"),queued=held();
  mkdirSync(join(root,fleet.layout.state),{recursive:true});writeFileSync(join(root,fleet.layout.state,fleet.layout.denied),denied);
  expect(await drainUploadsV1(root,wrong,{idleMilliseconds:0})).toMatchObject({uploaded:0,failed:0,dropped:0,deferred:1});
- const waiting=join(root,fleet.layout.state,fleet.layout.spool),held=JSON.parse(readFileSync(join(waiting,readdirSync(waiting).find(name=>name.endsWith(".json"))!),"utf8")) as SpoolJobV1;
- const ajv=new Ajv({strict:false});ajv.addSchema(schema);expect(ajv.getSchema(`${schema.$id}#/definitions/SpoolJob`)!(held)).toBe(true);
- expect(held.deferredBy).toBe(denied);expect(held.notBeforeMs!,"put off by the retry delay").toBeGreaterThan(Date.now());
- expect(await drainUploadsV1(root,wrong,{idleMilliseconds:0}),"the same credential leaves the job until it is due").toMatchObject({uploaded:0,failed:0,dropped:0});
+ expect(await drainUploadsV1(root,wrong,{idleMilliseconds:0}),"the same credential leaves the job while the gate is closed").toMatchObject({uploaded:0,failed:0,dropped:0});
+ expect(held(),"the closed gate rewrites no queue file").toBe(queued);
  expect(spoolLengthV1(root)).toBe(1);
  expect(await drainUploadsV1(root,right,{idleMilliseconds:0}),"another credential takes it at once").toMatchObject({uploaded:1,failed:0});
  expect(spoolLengthV1(root)).toBe(0);expect(await createFleetClientV1(readFleetSettingsV1(root,right)!).hasResult(key)).toBe(true);
@@ -330,9 +329,9 @@ test("the gap of a unit is derivable more often: a file below an unpacked regist
  expect(keyGapV1({cwd:"/w",covered,keyedNames:new Set(),depInfo:info([crate+"/src/lib.rs"],["SOMETHING_ELSE"]),crateDirectory:crate})).toEqual(["env:SOMETHING_ELSE"]);
 });
 
-test("the detached upload worker starts in the cache root, never in the working directory of the build that started it, so it cannot keep a mounted image busy",()=>{
+test("the detached upload worker starts at the filesystem root of its executable, never in the working directory of the build that started it, so it cannot keep a mounted image busy",()=>{
  const options=uploaderSpawnOptionsV1("/cache/root",{A:"1"});
- expect(options).toEqual({cwd:"/cache/root",env:{A:"1"},detached:true,stdio:"ignore",windowsHide:true});expect(options.cwd).not.toBe(process.cwd());
+ expect(options).toEqual({cwd:parse(process.execPath).root,env:{A:"1"},detached:true,stdio:"ignore",windowsHide:true});expect(options.cwd).not.toBe(process.cwd());
 });
 
 test("an offer whose entry is gone ends once as upload-entry-gone and is settled, so the next local hit does not offer it again; a retired entry takes its waiting job with it, counted once as upload-entry-retired",async()=>{

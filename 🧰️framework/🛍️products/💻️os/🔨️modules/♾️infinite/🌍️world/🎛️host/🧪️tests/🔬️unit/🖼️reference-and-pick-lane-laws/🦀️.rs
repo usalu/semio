@@ -651,13 +651,71 @@ fn append_component_vertex_spheres_render_base_vertices() {
     assert_eq!(instances.len(), 0);
 
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, None, &mut lines);
     assert_eq!(lines.len(), 28);
 }
 
 /// 🔘️ The viewport the component-overlay laws measure vertex markers against — their size is now in
 /// SCREEN PIXELS (`vertex_marker_half_extent`), so every one of them needs a camera and a rect.
 const COMPONENT_OVERLAY_VIEWPORT: Rect = Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 };
+
+/// 🎯️ The visible vertex marks move only on the named instance, even when two instances share a mesh.
+#[test]
+fn component_drag_moves_only_the_selected_world_marks() {
+    use semio_os_infinite_world_bridge::WorldComponentPreviewMotion;
+    use semio_os_infinite_world_components::WorldComponentTransform;
+    use semio_os_infinite_world_host::{step_world_component_selection, with_world_step_context, world3d_cursor_work_pending};
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("component-preview.json")).expect("component preview fixture");
+    let point = |value: &serde_json::Value| serde_json::from_value::<[f32; 3]>(value.clone()).expect("coordinate triple");
+    let target = WorldComponentTransform {
+        instance_id: fixture["target"].as_str().expect("target").into(),
+        vertex_ids: serde_json::from_value(fixture["selected"].clone()).expect("vertex ids"),
+    };
+    let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+    state.selection.granularity = "vertex".into();
+    state.selection.selection_targets.vertex = true;
+    let mesh = topology_mesh();
+    let source = mesh.vertex_with_source(1).expect("retained source vertex");
+    assert_eq!(source.source_id, 2);
+    assert_eq!(source.position, point(&fixture["positions"][1]));
+    assert_eq!(mesh.triangle_indices(0).expect("triangle indices"), [0, 1, 2]);
+    assert!(mesh.triangle_indices(u32::MAX).is_err());
+    state.scene.meshes.insert("mesh-1".into(), mesh);
+    state.scene.draws.push(SceneDraw3d {
+        mesh_key: "mesh-1".into(), mesh_version: 0, shadow_role: Default::default(),
+        instances: ["obj-1", "obj-2"].map(|id| Instance3d {
+            id: id.into(), component_source: None, model: Mat4::identity(), color: [1.0; 4],
+            selected: false, hovered: false, material: Default::default(),
+        }).to_vec(),
+    });
+    let [x, y, z] = point(&fixture["move"]);
+    let motion = WorldComponentPreviewMotion { target: &target, pivot: Vec3::ZERO, translation: Vec3::new(x, y, z), axis: Vec3::ZERO, angle: 0.0, scale: Vec3::new(1.0, 1.0, 1.0), scale_frame: [0.0, 0.0, 0.0, 1.0] };
+    let mut lines = Vec::new();
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, Some(motion), &mut lines);
+    let point_count = fixture["positions"].as_array().expect("points").len();
+    let marks = &lines[lines.len() - point_count * 6 * 2..];
+    let expected = ["updated", "positions"].into_iter().flat_map(|key| fixture[key].as_array().expect("mesh points").iter()).map(point);
+    for (lines, expected) in marks.chunks_exact(6).zip(expected) {
+        let center: [f32; 3] = std::array::from_fn(|axis| (lines[0].position[axis] + lines[1].position[axis]) * 0.5);
+        assert!(center.into_iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-5), "{center:?} vs {expected:?}");
+    }
+    state.session.active_utility = "transform".into();
+    state.session.declared_action_ids = vec!["translateSelection".into()];
+    state.gumball.component_transform = Some(target);
+    state.gumball.component_transform_revision = 1;
+    assert!(world3d_cursor_work_pending(&state));
+    with_world_step_context(1, |context| step_world_component_selection(&mut state, context).expect("funded component selection"));
+    assert!(world3d_cursor_work_pending(&state), "one retained turn cannot scan four render vertices");
+    for _ in 0..128 {
+        with_world_step_context(1, |context| step_world_component_selection(&mut state, context).expect("funded component selection"));
+        if !world3d_cursor_work_pending(&state) { break; }
+    }
+    assert!(!world3d_cursor_work_pending(&state));
+    state.gumball.component_transform = None;
+    with_world_step_context(2, |context| step_world_component_selection(&mut state, context).expect("funded component selection"));
+    assert!(!world3d_cursor_work_pending(&state), "deselect retires the prepared render slots");
+}
 
 #[test]
 fn append_component_overlays_highlights_only_hovered_edge() {
@@ -672,7 +730,7 @@ fn append_component_overlays_highlights_only_hovered_edge() {
     state.scene.meshes.insert("mesh-1".into(), mesh);
     state.scene.draws.push(SceneDraw3d { mesh_key: "mesh-1".into(), mesh_version: 0, instances: vec![Instance3d { component_source: None, id: "obj-1".into(), model: Mat4::identity(), color: [1.0, 1.0, 1.0, 1.0], selected: false, hovered: false, material: Default::default() }], shadow_role: Default::default() });
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, None, &mut lines);
     assert!(lines.len() >= 2);
     assert!(lines.iter().any(|vertex| vertex.color[2] > 0.9));
 }
@@ -688,7 +746,7 @@ fn append_component_overlays_highlights_selected_edge() {
     state.scene.meshes.insert("mesh-1".into(), mesh);
     state.scene.draws.push(SceneDraw3d { mesh_key: "mesh-1".into(), mesh_version: 0, instances: vec![Instance3d { component_source: None, id: "obj-1".into(), model: Mat4::identity(), color: [1.0, 1.0, 1.0, 1.0], selected: false, hovered: false, material: Default::default() }], shadow_role: Default::default() });
     let mut lines = Vec::new();
-    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, &mut lines);
+    append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, &semio_ui_theme::Theme::default(), &state.camera.orbit.to_camera(), COMPONENT_OVERLAY_VIEWPORT, None, &mut lines);
     assert!(lines.len() >= 2);
     assert!(lines.iter().any(|vertex| vertex.color[2] > 0.9));
 }

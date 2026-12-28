@@ -1,6 +1,9 @@
+import { ellipsisLabelV1 } from "../../../🛠️ShellHelpers/➕️ellipsis-label/🟦️.ts";
+import type { WindowMenuActions } from "../menu-actions.ts";
+import { useShellScope } from "@semio-tech/ui-react";
 /** 🔸️ The search items phase of usePanelHosting. */
 import { useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { type AppDefinition, type LocalizedLabel, historyNotice, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId, resolveWindowActions } from "@semio-tech/framework";
+import { type AppDefinition, type LocalizedLabel, historyNotice, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId } from "@semio-tech/framework";
 import { Icon } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { appBreadcrumb, flattenPanelTabLeaves, resolveArtifactByAppId } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -8,15 +11,17 @@ import { commandAddressKey, commandCategoryLabel, commandKeybindingChords, detec
 import { actionDescriptionText, resolveAppLabel, resolveManifestLabel, resolvePanelTabLabel, ribbonParentLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
-import { documentLibraryMenuEntriesV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { documentsForShellV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 import { declaredLabelWordsV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 
 /** 🔹 Builds searchItems of usePanelHosting. */
-export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp, historyUndoBlock, historyRedoBlock }: { readonly focusedApp?: AppDefinition | null; readonly historyUndoBlock: string | null; readonly historyRedoBlock: string | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
-  const searchItems = useMemo(() => {
+export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp, historyUndoBlock, historyRedoBlock }: { readonly windowMenu: WindowMenuActions; readonly focusedApp?: AppDefinition | null; readonly historyUndoBlock: string | null; readonly historyRedoBlock: string | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
+  const { documentLibraryMenuEntriesV1 } = documentsForShellV1(useShellScope().rootRef);
+  type ScopedItem = UISearchItem & { readonly ownerWindowId?: string };
+  const commandSearchItems = useMemo(() => {
     if (!session) return [];
-    const items: UISearchItem[] = [];
+    const items: ScopedItem[] = [];
     for (const tab of flattenPanelTabLeaves(session.app.panelTabs)) {
       const tabId = panelTabKindId(tab.kind);
       items.push({
@@ -45,7 +50,7 @@ export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTe
       items.push({
         id: `command.${commandAddressKey(address).replaceAll(":", ".")}`,
         words: declaredLabelWordsV1(definition.label),
-        label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? `${resolved}…` : resolved; })(),
+        label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? ellipsisLabelV1(resolved) : resolved; })(),
         description: [actionDescriptionText(definition, uiTerminology, uiLocale), commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",")].filter((part) => part !== undefined && part !== "").join(" · ") || undefined,
         category: commandCategoryLabel(definition.category),
         menu: { category: definition.category, controlId: definition.id, shortcut: commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",") || undefined },
@@ -68,32 +73,21 @@ export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTe
       });
     }
     const commandIds = new Set(resolvedCommands.map(({ definition }) => definition.id));
-    const offeredActionIds = new Set<string>();
-    for (const kind of session.app.windowKinds) {
-      for (const definition of resolveWindowActions(session.app, kind)) {
-        if (!definition.inPalette || commandIds.has(definition.id) || offeredActionIds.has(definition.id)) continue;
-        offeredActionIds.add(definition.id);
-        const owner = session.app.windowKinds.find((candidate) => candidate.id === activeWindowId && resolveWindowActions(session.app, candidate).some((action) => action.id === definition.id)) ?? kind;
+    for (const [windowId, definitions] of windowMenu.actions) {
+      for (const definition of definitions) {
+        if (commandIds.has(definition.id)) continue;
         const argCarrying = actionRequiresStagedForm(definition);
         const label = resolveAppLabel(appLabelsOverlay, "action", definition.id, resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale));
-        const category = definition.category ?? (definition.kind === "history" ? "history" : "actions");
+        const category = definition.category ?? "actions";
         items.push({
           id: `window-action.${definition.id}`,
+          ownerWindowId: windowId,
           words: declaredLabelWordsV1(definition.label),
-          label: argCarrying ? `${label}…` : label,
+          label: argCarrying ? ellipsisLabelV1(label) : label,
           description: actionDescriptionText(definition, uiTerminology, uiLocale),
           category: ribbonParentLabel(category) ?? category,
           menu: { category, controlId: definition.id, shortcut: keysByActionId.get(definition.id) },
-          onSelect: () => {
-            dispatch({ type: "SET_SEARCH_OPEN", value: false });
-            dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: owner.id });
-            if (argCarrying) {
-              dispatch({ type: "SET_ACTION_PANE_FOLDED", windowId: owner.id, value: false });
-              dispatch({ type: "SET_ACTION_PANE_EXPANDED", windowId: owner.id, value: definition.id });
-              return;
-            }
-            onAction({ controllerId: session.app.controllerId, action: definition.id, args: { windowId: owner.id } });
-          },
+          onSelect: () => windowMenu.select(windowId, definition.id, "search"),
         });
       }
     }
@@ -137,11 +131,12 @@ export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTe
       );
     }
     items.push(...documentLibraryMenuEntriesV1(uiLocale).map(({ category, ...entry }) => ({ ...entry, category: shellLabel("ui.search.category.hostApp"), menu: { category } })));
-    return items.map((item): UISearchItem => {
+    return items.map((item): ScopedItem => {
       const block = item.menu?.controlId === "undo" ? historyUndoBlock : item.menu?.controlId === "redo" ? historyRedoBlock : null;
       const notice = block === null ? undefined : historyNotice(block);
       return notice === undefined ? item : { ...item, disabled: true, reason: notice[uiLocale] };
     });
-  }, [keysByActionId, historyUndoBlock, historyRedoBlock, activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
-  return { searchItems };
+  }, [keysByActionId, historyUndoBlock, historyRedoBlock, windowMenu, dispatch, spawnProgram, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
+  const searchItems = useMemo(() => commandSearchItems.filter(item => item.ownerWindowId === undefined || item.ownerWindowId === activeWindowId), [commandSearchItems, activeWindowId]);
+  return { searchItems, commandSearchItems };
 }

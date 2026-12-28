@@ -131,7 +131,6 @@ impl Ui {
         for window in self.windows.values_mut().filter(|window| window.closing.is_none()) {
             let inline = window.router.flow().inline;
             window.router.set_control_border(self.theme.stroke_hairline);
-            window.router.set_control_gap(self.theme.gap_standard);
             commands.extend(window.router.set_tree_drag_policy(&mut window.tree, driver_drag, metrics.with_inline(inline)));
             let Some(next_revision) = window.theme_revision.checked_add(1) else { continue };
             window.theme_revision = next_revision;

@@ -158,6 +158,8 @@ pub fn split_pane_app() -> AppDefinition {
     let mut app = test_app(Vec::new(), Vec::new());
     app.id = "pane-fixture".into();
     app.controller_id = "pane.controller".into();
+    app.tools = [("paintBrush", "Brush", "brush"), ("paintEraser", "Eraser", "eraser")].into_iter()
+        .map(|(id, label, icon)| semio_framework::ToolDefinition { id: id.into(), label: LocalizedLabel::data(label), icon_id: icon.into(), keys: None, run: None }).collect();
     app.window_kinds.first_mut().utilities = vec!["pane.transform".into(), "pane.brush".into()];
     app.utilities = vec![
         UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
@@ -479,7 +481,7 @@ impl PointerFixtureTurns {
             if shell.surfaces.retired_world3d_states.is_empty() {
                 break;
             }
-            turn.turn_funded(POINTER_DOCUMENT_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx));
+            turn.turn_funded(POINTER_DOCUMENT_TURN_WORK, |cx| shell.surfaces.advance_world3d_retirement_step_in(cx).expect("funded world retirement"));
         }
     }
 

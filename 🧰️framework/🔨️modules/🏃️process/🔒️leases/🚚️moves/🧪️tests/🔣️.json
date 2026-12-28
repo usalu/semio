@@ -1,0 +1,441 @@
+[
+ {
+  "id": "free",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "free"
+   }
+  ],
+  "taken": [],
+  "calls": [
+   "move"
+  ],
+  "moved": true
+ },
+ {
+  "id": "open-file",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/x",
+   "pid": 10,
+   "command": "cargo",
+   "more": 0
+  },
+  "en": "Cache partition /w/.cache/b/p: its content stays, because process 10 (cargo) works in it (/w/.cache/b/p/m/x; further holders: 0). End that process, then retry",
+  "de": "Cache-Partition /w/.cache/b/p: ihr Inhalt bleibt, weil Prozess 10 (cargo) darin arbeitet (/w/.cache/b/p/m/x; weitere Nutzer: 0). Diesen Prozess beenden, dann erneut versuchen"
+ },
+ {
+  "id": "working-directory",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "working-directory",
+      "path": "/w/.cache/b/p/m",
+      "pid": 12,
+      "command": "zsh"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m",
+   "pid": 12,
+   "command": "zsh",
+   "more": 0
+  }
+ },
+ {
+  "id": "two-processes-one-twice",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     },
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/y",
+      "pid": 10,
+      "command": "cargo"
+     },
+     {
+      "by": "working-directory",
+      "path": "/w/.cache/b/p",
+      "pid": 11,
+      "command": "zsh"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/x",
+   "pid": 10,
+   "command": "cargo",
+   "more": 1
+  }
+ },
+ {
+  "id": "a-process-ranks-before-a-lease-and-a-write",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "recent-write",
+      "path": "/w/.cache/b/p/m/z",
+      "ageMs": 1
+     },
+     {
+      "by": "lease",
+      "path": "/w/.cache/b/p"
+     },
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/x",
+   "pid": 10,
+   "command": "cargo",
+   "more": 2
+  }
+ },
+ {
+  "id": "lock",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "lock",
+      "path": "/w/.cache/b/p.lock",
+      "pid": 13,
+      "command": "repo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-lock",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p.lock",
+   "pid": 13,
+   "command": "repo",
+   "more": 0
+  },
+  "en": "Cache partition /w/.cache/b/p: its content stays, because the lock /w/.cache/b/p.lock is held by process 13 (repo; further holders: 0). Wait until it is released, then retry"
+ },
+ {
+  "id": "lease-without-a-process",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "lease",
+      "path": "/w/.cache/b/p"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-lease",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p",
+   "pid": "-",
+   "command": "-",
+   "more": 0
+  },
+  "en": "Cache partition /w/.cache/b/p: its content stays, because a live lease names /w/.cache/b/p (process -, -; further holders: 0). Wait until it ends, then retry"
+ },
+ {
+  "id": "recent-write",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "recent-write",
+      "path": "/w/.cache/b/p/m/z",
+      "ageMs": 200000
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-written",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/z",
+   "minutes": 3,
+   "again": 7
+  },
+  "en": "Cache partition /w/.cache/b/p: its content stays, because /w/.cache/b/p/m/z was written 3 minutes ago; try again in 7 minutes",
+  "de": "Cache-Partition /w/.cache/b/p: ihr Inhalt bleibt, weil /w/.cache/b/p/m/z vor 3 Minuten geschrieben wurde; in 7 Minuten erneut versuchen"
+ },
+ {
+  "id": "unknown",
+  "answers": [
+   {
+    "state": "unknown",
+    "reason": "time-out"
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-unchecked",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "reason": "time-out"
+  },
+  "en": "Cache partition /w/.cache/b/p: its content stays, because it cannot be checked whether somebody works in it (time-out). Make sure nothing uses it and that open files can be listed (lsof), then retry"
+ },
+ {
+  "id": "somebody-appears-after-the-first-question-and-it-goes-back",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [
+   "move",
+   "back"
+  ],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/x",
+   "pid": 10,
+   "command": "cargo",
+   "more": 0
+  }
+ },
+ {
+  "id": "unknown-after-the-move-goes-back",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "unknown",
+    "reason": "walk-cut-off"
+   }
+  ],
+  "taken": [],
+  "calls": [
+   "move",
+   "back"
+  ],
+  "moved": false,
+  "key": "content-stays-unchecked",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "reason": "walk-cut-off"
+  }
+ },
+ {
+  "id": "the-old-name-was-created-again-so-both-stay",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [
+   "/w/.cache/b/p/m/x"
+  ],
+  "calls": [
+   "move"
+  ],
+  "moved": false,
+  "key": "content-stays-created-again",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "moved": "/w/.cache/b/p-stranded-1",
+   "names": "/w/.cache/b/p/m/x"
+  },
+  "en": "Content of cache partition /w/.cache/b/p was moved to /w/.cache/b/p-stranded-1, then somebody appeared and /w/.cache/b/p/m/x had been created again; both stay and nothing was merged: /w/.cache/b/p-stranded-1 and /w/.cache/b/p/m/x",
+  "de": "Inhalt der Cache-Partition /w/.cache/b/p wurde nach /w/.cache/b/p-stranded-1 verschoben, dann erschien jemand und /w/.cache/b/p/m/x war neu angelegt; beides bleibt, nichts wurde zusammengeführt: /w/.cache/b/p-stranded-1 und /w/.cache/b/p/m/x"
+ },
+ {
+  "id": "moving-back-fails-so-both-are-named",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [
+   "move",
+   "back"
+  ],
+  "moved": false,
+  "key": "content-stays-created-again",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "moved": "/w/.cache/b/p-stranded-1",
+   "names": "/w/.cache/b/p"
+  },
+  "backFails": true
+ },
+ {
+  "id": "with-loose-files-the-full-quiet-time-applies",
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "recent-write",
+      "path": "/w/.cache/b/p/m/z",
+      "ageMs": 200000
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-written",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/z",
+   "minutes": 3,
+   "again": 7
+  }
+ },
+ {
+  "id": "with-no-loose-files-only-writes-from-now-are-asked",
+  "noLooseFiles": true,
+  "own": "native-fixed-image:/w/.cache/b/p",
+  "answers": [
+   {
+    "state": "free"
+   },
+   {
+    "state": "free"
+   }
+  ],
+  "taken": [],
+  "calls": [
+   "move"
+  ],
+  "moved": true
+ },
+ {
+  "id": "with-no-loose-files-somebody-present-still-counts",
+  "noLooseFiles": true,
+  "answers": [
+   {
+    "state": "in-use",
+    "holders": [
+     {
+      "by": "open-file",
+      "path": "/w/.cache/b/p/m/x",
+      "pid": 10,
+      "command": "cargo"
+     }
+    ]
+   }
+  ],
+  "taken": [],
+  "calls": [],
+  "moved": false,
+  "key": "content-stays-process",
+  "values": {
+   "directory": "/w/.cache/b/p",
+   "path": "/w/.cache/b/p/m/x",
+   "pid": 10,
+   "command": "cargo",
+   "more": 0
+  }
+ }
+]

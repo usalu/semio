@@ -118,6 +118,7 @@ export function describeSliceReadStepV1(now=performance.now()){
     }
    }
    const named=sample?.active?.phase;if(typeof named==="string"&&STEPS.inventoryPhases[named]!==undefined)row.phaseName=named;
+   const owner=sample?.activeOwner;row.owner=typeof owner?.owner==="string"&&STEPS.inventoryOwnerStages.en[owner.stage]!==undefined&&Number.isSafeInteger(owner.elapsedMilliseconds)?{owner:owner.owner.slice(0,256),stage:owner.stage,operation:typeof owner.operation==="string"?owner.operation.slice(0,32):undefined,seconds:Math.round(owner.elapsedMilliseconds/1000)}:undefined;
    const note=sample?.note;if(typeof note?.en==="string"&&typeof note?.de==="string")row.note={en:note.en.slice(0,480),de:note.de.slice(0,480)};
    const admitted=discovery?.admittedOwners;
    if(Number.isSafeInteger(admitted)&&admitted>(row.admittedOwners??0))row.admittedOwners=admitted;
@@ -138,9 +139,10 @@ export function describeSliceReadStepV1(now=performance.now()){
  const checkpointFailures=language=>!row.checkpointFailedFlushes?"":" ("+fill(STEPS.inventoryCheckpointFailed[language],{rows:row.checkpointFailedFlushes})+")";
  const ownerSources=language=>row.memoizedOwners===undefined||row.discoveredOwners===undefined?"":" ("+fill(STEPS.inventoryOwnerSources[language],{memo:row.memoizedOwners,discovered:row.discoveredOwners})+")";
  const admittedOwners=language=>row.admittedOwners===undefined?"":" ("+fill(STEPS.inventoryAdmittedOwners[language],{rows:row.admittedOwners})+")";
+ const activeOwner=language=>row.owner===undefined?"":" ["+fill(STEPS.inventoryActiveOwner[language],{owner:row.owner.owner,stage:STEPS.inventoryOwnerStages[language][row.owner.stage]+(row.owner.operation===undefined?"":" ("+row.owner.operation+")"),seconds:row.owner.seconds})+"]";
  const followed=language=>row.note===undefined?"":" ["+row.note[language]+"]";
  const named=language=>row.phaseName===undefined?"":": "+STEPS.inventoryPhases[row.phaseName][language];
- const text=language=>fill(spec[language],fields)+named(language)+factsVerified(language)+observations(language)+ownerChecks(language)+memoChecks(language)+checkpointRestores(language)+checkpointWrites(language)+checkpointDeclines(language)+checkpointFailures(language)+ownerSources(language)+admittedOwners(language)+followed(language);
+ const text=language=>fill(spec[language],fields)+named(language)+activeOwner(language)+factsVerified(language)+observations(language)+ownerChecks(language)+memoChecks(language)+checkpointRestores(language)+checkpointWrites(language)+checkpointDeclines(language)+checkpointFailures(language)+ownerSources(language)+admittedOwners(language)+followed(language);
  return{id:row.id,phase:text("en")+" / "+text("de"),done:seconds,total:bound};
 }
 

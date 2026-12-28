@@ -1,0 +1,79 @@
+{
+ "cases": [
+  {
+   "name": "four-colour blocks",
+   "width": 32,
+   "height": 16,
+   "block": 8,
+   "colours": [
+    [
+     255,
+     0,
+     0,
+     255
+    ],
+    [
+     0,
+     128,
+     0,
+     255
+    ],
+    [
+     0,
+     0,
+     255,
+     255
+    ],
+    [
+     255,
+     255,
+     255,
+     255
+    ]
+   ],
+   "transparent": false
+  },
+  {
+   "name": "transparent blocks",
+   "width": 24,
+   "height": 8,
+   "block": 8,
+   "colours": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     200,
+     100,
+     50,
+     255
+    ]
+   ],
+   "transparent": true
+  }
+ ],
+ "jpeg": {
+  "quality": 95,
+  "tolerance": 6
+ },
+ "maximum": 1048576,
+ "refusedMaximum": 32,
+ "paged": {
+  "width": 700,
+  "height": 796,
+  "seed": 11,
+  "bandRows": 64,
+  "maximum": 8388608,
+  "minimumBytes": 1048577
+ },
+ "noise": {
+  "width": 128,
+  "height": 128,
+  "quality": 100,
+  "seed": 7,
+  "minimumBytes": 49152
+ }
+}

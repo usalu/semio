@@ -18,6 +18,9 @@ message Posterize { uint32 levels = 1; }
 message Noise { uint32 seed = 1; uint32 amount = 2; Distribution distribution = 3; bool monochrome = 4; }
 message Stop { uint32 at = 1; fixed32 rgba = 2; }
 message Gradient { Shape shape = 1; Point start = 2; Point end = 3; repeated Stop stops = 4; bool dither = 5; uint32 opacity = 6; }
+message Exposure { sint32 exposure = 1; sint32 offset = 2; uint32 gamma = 3; }
+message Vibrance { sint32 vibrance = 1; sint32 saturation = 2; }
+message Lut { uint32 size = 1; bytes table = 2; uint32 amount = 3; }
 message Effect {
   oneof kind {
     Levels levels = 1;
@@ -28,6 +31,9 @@ message Effect {
     Posterize posterize = 6;
     Noise noise = 7;
     Gradient gradient = 8;
+    Exposure exposure = 9;
+    Vibrance vibrance = 10;
+    Lut lut = 11;
   }
 }
 

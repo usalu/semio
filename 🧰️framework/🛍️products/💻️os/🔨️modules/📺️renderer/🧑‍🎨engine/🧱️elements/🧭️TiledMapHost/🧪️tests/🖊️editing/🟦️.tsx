@@ -11,6 +11,7 @@ import { createMapSnapIndex } from "../../🧲️map-snap/🟦️.ts";
 import { mapVertexHandles } from "../../🔺️map-vertices/🟦️.ts";
 import { parseMapEditing, parseMapOverlayIndex, type MapLonLat } from "../../📐️map-parsing/🟦️.ts";
 import fixture from "../🧫️fixtures/🖊️editing/🔣️.json";
+import classCases from "../🧫️fixtures/🗂️class-legend/🔣️.json";
 
 const { createMapSession } = vi.hoisted(() => ({ createMapSession: vi.fn() }));
 vi.mock("../../../🪪️WasmSessionLoader/🟦️.tsx", async (original) => ({
@@ -258,7 +259,7 @@ describe("editing vertices", () => {
     const { handle, pointer, sent, view } = await mount(node());
     fireEvent.pointerDown(handle("vertex", 0), pointer([0, 0]));
     fireEvent.pointerMove(window, pointer([50, 50]));
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(handle("vertex", 0), { key: "Escape" });
     fireEvent.pointerUp(window, pointer([50, 50]));
     expect(sent("editVertex")).toEqual([]);
     expect(view.container.querySelector("[data-map-vertex-preview]")).toBeNull();
@@ -345,5 +346,25 @@ describe("reordering the overlay layers", () => {
   it("offers no move buttons to a map that does not take the command", async () => {
     const { view } = await mount(sceneNode("select"));
     expect(view.container.querySelector("[data-map-layer-move]")).toBeNull();
+  });
+});
+
+describe("the class legend", () => {
+  const word = { en: { range: (min: string, max: string) => `${min} to ${max}`, yes: "Yes", no: "No" }, de: { range: (min: string, max: string) => `${min} bis ${max}`, yes: "Ja", no: "Nein" } };
+
+  it.each(["en", "de"] as const)("lists every class of the neutral cases as an accessible list in %s", async (locale) => {
+    const write = (value: unknown) => (typeof value === "number" ? value.toLocaleString(locale, { maximumFractionDigits: 6 }) : typeof value === "boolean" ? (value ? word[locale].yes : word[locale].no) : String(value));
+    for (const entry of classCases.cases) {
+      const legend = entry.legend as { attribute: string; rows: { color: string; min?: number; max?: number; values?: unknown[] }[] } | null;
+      const { view } = await mount(sceneNode("select", { mapDescriptorJson: JSON.stringify({ overlays, policy, ...(legend ? { classes: legend } : {}) }) }), locale);
+      const list = view.container.querySelector("[data-map-classes]");
+      if (!legend) expect(list, entry.name).toBeNull();
+      else {
+        expect(document.getElementById(list!.getAttribute("aria-labelledby")!)!.textContent).toBe(legend.attribute);
+        expect([...list!.querySelectorAll("li")].map((row) => row.textContent), entry.name).toEqual(legend.rows.map((row) => row.values?.map(write).join(", ") ?? (row.min === row.max ? write(row.min) : word[locale].range(write(row.min), write(row.max)))));
+        expect(list!.closest("details")).not.toBeNull();
+      }
+      view.unmount();
+    }
   });
 });

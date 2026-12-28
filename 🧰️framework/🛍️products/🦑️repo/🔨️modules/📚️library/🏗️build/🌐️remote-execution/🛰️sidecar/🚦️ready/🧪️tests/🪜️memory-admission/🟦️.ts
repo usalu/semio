@@ -13,6 +13,6 @@ test("the admission verdicts of every row equal the Python oracle and the stored
  const oracle=JSON.parse(new TextDecoder().decode(done.stdout)) as string[];
  vectors.rows.forEach((row,index)=>{
   const verdict=readyMemoryAdmissionV1({ok:row.ok,heldByWarden:row.held,availableMegabytes:row.available,floorMegabytes:row.floor,needMegabytes:row.need,lowMilliseconds:row.lowMilliseconds}).verdict;
-  expect(verdict,row.name).toBe(row.verdict);expect(oracle[index],row.name).toBe(row.verdict);
+  expect<string>(verdict,row.name).toBe(row.verdict);expect(oracle[index],row.name).toBe(row.verdict);
  });
 });

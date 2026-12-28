@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "id": "playground-preflight",
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "catalog.withheld": {
+   "en": "{subject} is withheld from the catalogue: its descriptor speaks channel {descriptor}, the host channel {host}. Repair: repo components describe {subject}",
+   "de": "{subject} ist aus dem Katalog zurückgehalten: sein Deskriptor spricht Kanal {descriptor}, der Host Kanal {host}. Behebung: repo components describe {subject}"
+  },
+  "catalog.invalid": {
+   "en": "{subject} is withheld from the catalogue: {reason}. Repair: repo components describe {subject}",
+   "de": "{subject} ist aus dem Katalog zurückgehalten: {reason}. Behebung: repo components describe {subject}"
+  },
+  "locks.stale": {
+   "en": "{subject} lags its manifests; a sealed cut would rewrite it and stored builds would miss. Update it with `cargo update --workspace --offline --manifest-path` of its Cargo.toml",
+   "de": "{subject} hinkt seinen Manifesten nach; ein versiegelter Schnitt würde sie neu schreiben und gespeicherte Builds verfehlen. Mit `cargo update --workspace --offline --manifest-path` ihrer Cargo.toml aktualisieren"
+  },
+  "storage.short": {
+   "en": "The compiler image at {subject} holds {free} MB and the remaining stages need about {need} MB; the host has no room to grow it",
+   "de": "Das Compiler-Image in {subject} hat {free} MB frei und die verbleibenden Stufen brauchen etwa {need} MB; der Rechner hat keinen Platz, es zu vergrößern"
+  },
+  "storage.grows": {
+   "en": "The compiler image at {subject} holds {free} MB and the remaining stages need about {need} MB; it has to grow during the run",
+   "de": "Das Compiler-Image in {subject} hat {free} MB frei und die verbleibenden Stufen brauchen etwa {need} MB; es muss während des Laufs wachsen"
+  },
+  "storage.unmeasured": {
+   "en": "No growth of an earlier run is recorded on this machine, so the space the stages need is not forecast",
+   "de": "Auf diesem Rechner ist kein Zuwachs eines früheren Laufs erfasst, daher wird der Platzbedarf der Stufen nicht vorhergesagt"
+  },
+  "graph.refused": {
+   "en": "{subject}: {reason} ({item}); cargo cannot read this workspace",
+   "de": "{subject}: {reason} ({item}); Cargo kann diesen Workspace nicht lesen"
+  },
+  "graph.stale": {
+   "en": "{subject}: {count} rows of its lock are out of date ({reason}); a locked build may refuse it",
+   "de": "{subject}: {count} Zeilen seiner Lock-Datei sind veraltet ({reason}); ein Bau mit --locked kann ihn ablehnen"
+  },
+  "size.over": {
+   "en": "Crate {subject}: {value} of {limit} {axis}; the build refuses it",
+   "de": "Crate {subject}: {value} von {limit} {axis}; der Bau lehnt es ab"
+  },
+  "size.near": {
+   "en": "Crate {subject}: {value} of {limit} {axis}",
+   "de": "Crate {subject}: {value} von {limit} {axis}"
+  },
+  "source.manifest-absent": {
+   "en": "{subject} does not exist, but {from} depends on it",
+   "de": "{subject} existiert nicht, aber {from} hängt davon ab"
+  },
+  "source.path-missing": {
+   "en": "{subject}: the module {item} is mounted from a file that does not exist",
+   "de": "{subject}: das Modul {item} wird aus einer Datei eingehängt, die nicht existiert"
+  },
+  "source.crate-undeclared": {
+   "en": "{subject}: {item} is used and the manifest does not declare it",
+   "de": "{subject}: {item} wird verwendet und das Manifest deklariert es nicht"
+  },
+  "source.name-duplicate": {
+   "en": "{subject}: {item} is declared twice in one module",
+   "de": "{subject}: {item} ist in einem Modul zweimal deklariert"
+  },
+  "source.function-undefined": {
+   "en": "{subject}: {item}() is called and declared nowhere",
+   "de": "{subject}: {item}() wird aufgerufen und ist nirgends deklariert"
+  },
+  "typescript.unlinked": {
+   "en": "{subject}: {reason}",
+   "de": "{subject}: {reason}"
+  },
+  "failed": {
+   "en": "The check {check} could not run: {reason}",
+   "de": "Die Prüfung {check} konnte nicht laufen: {reason}"
+  },
+  "head": {
+   "en": "Playground check {variant}: {refused} refusing, {warned} warnings in {seconds} s",
+   "de": "Playground-Prüfung {variant}: {refused} Ablehnungen, {warned} Warnungen in {seconds} s"
+  },
+  "running": {
+   "en": "Playground check: {check} …",
+   "de": "Playground-Prüfung: {check} …"
+  },
+  "severity.refuse": {
+   "en": "REFUSED",
+   "de": "ABGELEHNT"
+  },
+  "severity.warn": {
+   "en": "WARNING",
+   "de": "WARNUNG"
+  },
+  "usage": {
+   "en": "Expected: <variant> <renderer> <profile> [--cut=<folder>] [--json] [--language en|de]",
+   "de": "Erwartet: <Variante> <Renderer> <Profil> [--cut=<Ordner>] [--json] [--language en|de]"
+  },
+  "locks.unavailable": {
+   "en": "{subject}: Cargo could not verify the lock offline: {reason}. Prepare the managed registry and retry.",
+   "de": "{subject}: Cargo konnte die Lock-Datei offline nicht prüfen: {reason}. Bereiten Sie das verwaltete Register vor und versuchen Sie es erneut."
+  }
+ }
+}

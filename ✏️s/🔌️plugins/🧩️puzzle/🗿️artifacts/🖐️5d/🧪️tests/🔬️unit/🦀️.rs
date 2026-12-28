@@ -97,6 +97,18 @@ fn catalog_part_kind_carries_representations_and_grip_templates() {
 }
 
 #[test]
+fn grip_template_keeps_asymmetric_planar_and_spatial_fields() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🔨️modules/♻️rewriting/🧪️tests/🔣️grip-geometry.json")).unwrap();
+    let template: Puzzle5dGripTemplate = decode(fixture["template"].clone());
+    assert_eq!(template.angle_2d, Some(0.25));
+    assert_eq!(template.radius_2d, Some(4.0));
+    assert_eq!(template.radius, Some(0.75));
+    assert_eq!(template.t, Some(0.9));
+    let reopened: Puzzle5dGripTemplate = decode(encode(&template));
+    assert_eq!(reopened, template);
+}
+
+#[test]
 fn grip_template_direction_defaults_to_positive_z() {
     let template: Puzzle5dGripTemplate = decode(serde_json::json!({ "id": "g0" }));
     assert_eq!(template.direction, [0.0, 0.0, 1.0]);
@@ -106,6 +118,7 @@ fn grip_template_direction_defaults_to_positive_z() {
 fn catalog_grip_kind_is_port_like() {
     let kind = Puzzle5dCatalogGripKind {
         id: "b-l".into(),
+        name: "socket".into(),
         code: Some("BL".into()),
         label: Some("Long".into()),
         order: Some(1),
@@ -119,4 +132,17 @@ fn catalog_grip_kind_is_port_like() {
     assert_eq!(value["compatibleWith"], serde_json::json!(["b-l", "b-s"]));
     let back: Puzzle5dCatalogGripKind = decode(value);
     assert_eq!(back.order, Some(1));
+}
+
+#[test]
+fn grip_kind_name_survives_typed_catalog_split_and_reopen() {
+    use crate::standards::v1::subsets::any::schema::kind_catalogs::{grip_kind_extra_from_grip_kind, grip_kind_from_parts, kit_type_from_grip_kind};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔣️grip-name.json")).unwrap();
+    let kind: Puzzle5dCatalogGripKind = decode(fixture["kind"].clone());
+    assert_eq!(kind.name, fixture["expectedName"].as_str().unwrap());
+    let child = kit_type_from_grip_kind(&kind);
+    let extra = grip_kind_extra_from_grip_kind(&kind);
+    assert_eq!(child.name, kind.name);
+    assert_eq!(grip_kind_from_parts(&child, &extra), kind);
+    assert_eq!(decode::<Puzzle5dCatalogGripKind>(encode(&kind)), kind);
 }

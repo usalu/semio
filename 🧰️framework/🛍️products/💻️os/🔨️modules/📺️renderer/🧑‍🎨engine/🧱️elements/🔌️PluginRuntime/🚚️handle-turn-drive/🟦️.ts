@@ -37,12 +37,12 @@ import {
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
 import { commandIngressBusyV1, subscribeCommandIngressReleaseV1, commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
-import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
+import { commandNoProgressMessageV1, createNoProgressWatchV1, drainPollLaneV1, commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
 import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
-import { calmByPollingV1, createCommitOrderV1 } from "../🤫️commit-order/🟦️.ts";
+import { calmByPollingV1, createCommitOrderV1, followUpUnitsV1 } from "../🤫️commit-order/🟦️.ts";
 import {
   partitionChannelHostEffectsV1,
   pendingCompletionEffects,
@@ -673,6 +673,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
   const drainingInstances = new Set<number>();
   const rearmedDrains = new Set<number>();
   const drainPolls = new Map<number, number>();
+  const followUps = new Map<number, number>();
   const drainSteps = new Set<() => void>();
   const drainStepped = (): void => { for (const listener of [...drainSteps]) listener(); };
   const lastPollStatus = new Map<number, string | undefined>();
@@ -687,14 +688,22 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     },
     now: () => performance.now(),
     turn: yieldPluginUiContinuation,
-    wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    wait: (milliseconds, signal) => new Promise<void>((resolve) => {
+      const finish = (): void => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort",finish);
+        resolve();
+      };
+      const timer = setTimeout(finish,milliseconds);
+      signal.addEventListener("abort",finish,{ once:true });
+    }),
   }, limit);
   const commitOrder = createCommitOrderV1({
     busy: (instanceId) => {
       const actorId = actorIdByInstance.get(instanceId);
       return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));
     },
-    polls: (instanceId) => drainPolls.get(instanceId) ?? 0,
+    polls: (instanceId) => followUps.get(instanceId) ?? 0,
     changed: () => new Promise<void>((resolve) => {
       const release = subscribeCommandIngressReleaseV1(() => done());
       const done = (): void => { release(); drainSteps.delete(done); resolve(); };
@@ -711,6 +720,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     const noProgress = createNoProgressWatchV1(() => performance.now());
     let polls = 0;
     let patched = false;
+    let previousPoll: Parameters<typeof drainPollLaneV1>[0];
     try {
       do {
         rearmedDrains.delete(instanceId);
@@ -719,11 +729,16 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           const activation = shardClient.captureActorActivation(actorId);
           pollActivation = activation;
           const documentPort = documentBindings.get(instanceId)?.port;
+          const lane = drainPollLaneV1(previousPoll);
+          let elapsedMs = 0;
           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
             serializeCommandIngressForActor(actorId, async () => {
               activation.assertActive();
-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);
-            }, "UserVisible"), false,
+              const asked = performance.now();
+              const turn = await submitTurn(actorId, [], { lane, activation });
+              elapsedMs = performance.now() - asked;
+              return settlePluginTurn(actorId, turn, lane, new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);
+            }, lane), false,
           );
           const frames: Uint8Array[] = [];
           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
@@ -739,6 +754,8 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           lastPollStatus.set(instanceId, wireTurnStatusTag(settled.status));
           drainStepped();
           polls += 1;
+          previousPoll = { moreWork: wireTurnStatusTag(settled.status) === "more-work", carried: patched || settled.effects.length > 0 };
+          followUps.set(instanceId, (followUps.get(instanceId) ?? 0) + followUpUnitsV1(previousPoll.carried, elapsedMs, DEFAULT_SHARD_BUDGET.wallMs));
           const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);
           patched = false;
           if (quietBoundReached !== undefined && wireTurnStatusTag(settled.status) === "more-work") throw new SemioFaultError({ origin: "plugin", code: "plugin.command-no-progress", severity: "error", message: commandNoProgressMessageV1(actorId, "operation drain", `drain turn ${polls}`, quietBoundReached), scope: {}, retryable: true });

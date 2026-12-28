@@ -19,6 +19,7 @@
     "maximumMilliseconds": 3600000
    }
   },
+    "ServiceLogPolicy": {"const": {"maxBytes": 16777216, "keepBytes": 4194304, "intervalMilliseconds": 600000, "directory": {"darwin": ["Library", "Logs"]}, "files": ["semio-fleet-relay.log", "semio-fleet-compact.log", "semio-fleet-cache.log"]}},
   "CodeLease": {
    "description": "EN: The body of a lease file of `CodeLeasePolicy`. DE: Der Inhalt einer Leihdatei.",
    "type": "object",

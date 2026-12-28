@@ -73,7 +73,7 @@ export function World3dNavigationHint({ text, camera, className }: { readonly te
   }, []);
   const faded = elapsed || moved.current;
   return (
-    <p role="note" data-slot="world-navigation-hint" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
+    <p role="note" data-slot="world-navigation-hint" data-glass-chip="" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
       {text}
     </p>
   );
@@ -130,8 +130,8 @@ export function worldGhostMeshUrl(preview: { readonly meshUrl?: string }, meshes
 }
 
 const SURFACE_STATUS_TEXTS = {
-  en: { loading: "Loading surface textures", failed: "A material or texture could not be applied", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
-  de: { loading: "Oberflächentexturen werden geladen", failed: "Ein Material oder eine Textur konnte nicht angewendet werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
+  en: { loading: "Loading surface textures", failed: "Surface could not be displayed", materialFailed: "A material or texture could not be applied", cancelled: "Surface texture loading cancelled", cancel: "Cancel" },
+  de: { loading: "Oberflächentexturen werden geladen", failed: "Oberfläche konnte nicht dargestellt werden", materialFailed: "Ein Material oder eine Textur konnte nicht angewendet werden", cancelled: "Laden der Oberflächentexturen abgebrochen", cancel: "Abbrechen" },
 } as const;
 
 /** 🎞️ Demand-frameloop kick when a token changes — box fallbacks and already-cached GLBs otherwise leave a ghost invisible until the next orbit tick. */
@@ -156,11 +156,11 @@ export function DemandInvalidateOnToken({ token }: { readonly token: string }) {
  */
 /** 🎨️ Announces the current owned surface publication without copying mesh or appearance state. */
 export function WorldSurfaceStatusPane({visuals,locale,glassClass}:{readonly visuals:ReadonlyMap<string,MeshVisuals>;readonly locale?:string;readonly glassClass:string}){
-  const snapshot=()=>{let pending=0,failed=0,cancelled=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled")failed++;if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}`;};
+  const snapshot=()=>{let pending=0,failed=0,cancelled=0,missing=0;for(const visual of visuals.values()){pending+=visual.appearance?.closed?0:visual.appearance?.pending ?? 0;if(visual.fault||visual.appearance?.fault && visual.appearance.fault!=="cancelled"){failed++;if(!visual.geometry)missing++;}if(visual.appearance?.fault==="cancelled")cancelled++;}return `${pending}:${failed}:${cancelled}:${missing}`;};
   const version=useSyncExternalStore(useCallback(listener=>{const appearances=[...visuals.values()].flatMap(visual=>visual.appearance?[visual.appearance]:[]);for(const appearance of appearances)appearance.listeners.add(listener);return()=>{for(const appearance of appearances)appearance.listeners.delete(listener);};},[visuals]),snapshot,snapshot);
-  const [pending,failed,cancelled]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
+  const [pending,failed,cancelled,missing]=version.split(":").map(Number);if(pending===undefined||failed===undefined||cancelled===undefined||missing===undefined)throw Error("Complete owned surface status required");const labels=localizedTextsV1(SURFACE_STATUS_TEXTS,locale ?? "");
   const active=Boolean(pending||failed||cancelled);
-  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?labels.failed:pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={worldTextureProgress(visuals.values()).done} max={worldTextureProgress(visuals.values()).total} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
+  return <div role="status" aria-live="polite" aria-busy={pending>0 || undefined} data-glass-chip={active?"":undefined} data-slot="world-surface-status" data-surface-pending={pending} data-surface-failed={failed} data-surface-cancelled={cancelled} className={active?cn("pointer-events-auto px-single py-half text-xs",glassClass):"sr-only"}>{active&&<><span>{failed?(missing?labels.failed:labels.materialFailed):pending?labels.loading:labels.cancelled}</span>{pending>0&&<><progress value={worldTextureProgress(visuals.values()).done} max={worldTextureProgress(visuals.values()).total} aria-label={labels.loading}/><button {...sharedBorderlessBoxProps} type="button" onClick={()=>{for(const visual of visuals.values()){const appearance=visual.appearance;if(appearance&&!appearance.closed&&appearance.pending){appearance.fault="cancelled";disposeWorldMeshAppearance(appearance);}}}}>{labels.cancel}</button></>}</>}</div>;
 }
 
 export function WorldComputeStatusPane({
@@ -597,6 +597,14 @@ export function mergeReferencedMarqueeComponents(
 ): readonly World3dAuthoredComponent[] {
   const authored = world3dAuthoredComponents(instances, meshes, granularity);
   return mergeIdSet(mode, current, hits.map((hit) => hit.target)).flatMap((target) => authored.get(target) ?? []);
+}
+
+/** 📍️ Whether the marquee covers a world point; what lies behind the eye is never covered. */
+export function marqueeCoversWorldPointV1(marquee: readonly SelectionMarqueePoint[], rect: DOMRect, camera: ThreeCamera, method: SelectionMarqueeMethod): (point: readonly [number, number, number]) => boolean {
+  return (point) => {
+    const seen = new Vector3(...point).project(camera);
+    return Math.abs(seen.z) <= 1 && pointInMarqueeRegion(((seen.x + 1) / 2) * rect.width, ((1 - seen.y) / 2) * rect.height, method, marquee);
+  };
 }
 
 export function resolveMarqueeInstanceIds(

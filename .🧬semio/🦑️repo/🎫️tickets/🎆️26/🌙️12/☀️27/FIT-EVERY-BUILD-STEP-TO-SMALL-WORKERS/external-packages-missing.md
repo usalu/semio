@@ -1,0 +1,132 @@
+# External packages named by our locks that no store on the hub has
+
+27 December 2026, 22:15. Stores looked at: `~/.cargo/registry` and `.cache/b/r/m/cargo/home/registry` (nearly empty since 25 December). By name and version; sizes unknown. All from crates.io, fixed with checksums in the locks.
+
+## Needed by the twelve workspaces that Cargo cannot judge tonight (8)
+
+- getopts-0.2.24: ✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation
+- las-0.11.3: ✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly, ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling
+- las-0.9.11: ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain
+- pulldown-cmark-0.13.6: ✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation, ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence, ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio
+- pulldown-cmark-escape-0.11.0: ✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation
+- rustix-1.1.7: ✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math, ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain, ✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly, ✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad, ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d, ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d
+- uuid-1.29.3: ✏️s
+- zstd-sys-2.2.0+zstd.1.6.0: ✏️s
+
+## Needed by all 299 workspaces together (115)
+
+- addr2line-0.21.0
+- aes-0.9.2
+- anstream-1.0.1
+- anstyle-1.0.15
+- anstyle-parse-1.0.1
+- anstyle-query-1.1.6
+- anstyle-wincon-3.0.12
+- base64-0.21.7
+- blake3-1.8.6
+- bon-3.11.0
+- bon-macros-3.11.0
+- cc-1.4.3
+- cc-1.4.4
+- cc-1.5.1
+- cfg-if-1.0.0
+- cfg_aliases-0.1.1
+- clap_lex-1.1.2
+- colorchoice-1.0.6
+- console_error_panic_hook-0.1.7
+- cpp_demangle-0.4.5
+- cranelift-bforest-0.109.1
+- cranelift-codegen-0.109.1
+- cranelift-codegen-meta-0.109.1
+- cranelift-codegen-shared-0.109.1
+- cranelift-control-0.109.1
+- cranelift-entity-0.109.1
+- cranelift-frontend-0.109.1
+- cranelift-isle-0.109.1
+- cranelift-native-0.109.1
+- cranelift-wasm-0.109.1
+- crc32fast-1.5.1
+- crossbeam-deque-0.8.7
+- crossbeam-epoch-0.9.20
+- crossbeam-utils-0.8.22
+- docx-rs-0.4.22
+- either-1.17.0
+- filedescriptor-0.8.3
+- find-msvc-tools-0.1.11
+- fxhash-0.2.1
+- fxprof-processed-profile-0.6.0
+- getopts-0.2.24
+- gimli-0.28.1
+- hashbrown-0.13.2
+- heck-0.4.1
+- hybrid-array-0.4.14
+- indexmap-2.14.1
+- ipnet-2.12.1
+- itertools-0.12.1
+- jiff-0.2.35
+- jiff-core-0.1.0
+- jiff-static-0.2.35
+- jiff-static-0.2.37
+- jiff-tzdb-0.1.8
+- las-0.11.3
+- las-0.9.11
+- libc-0.2.171
+- libredox-0.1.20
+- libredox-0.1.21
+- mach2-0.4.3
+- mio-1.2.2
+- nix-0.28.0
+- object-0.36.7
+- portable-pty-0.9.0
+- pulldown-cmark-0.13.6
+- pulldown-cmark-escape-0.11.0
+- pxfm-0.2.4
+- quick-xml-0.37.5
+- regalloc2-0.9.3
+- rustix-1.1.7
+- serde-wasm-bindgen-0.6.5
+- serial2-0.2.40
+- shared_library-0.1.9
+- slice-group-by-0.3.1
+- smallvec-1.15.2
+- sptr-0.3.2
+- syn-3.0.4
+- target-lexicon-0.12.16
+- thiserror-2.0.20
+- thiserror-impl-2.0.20
+- tinyvec-1.12.0
+- tokio-1.55.0
+- uuid-1.24.1
+- uuid-1.26.0
+- uuid-1.29.3
+- vt100-0.16.2
+- vte-0.15.0
+- wasm-encoder-0.209.1
+- wasm-encoder-0.256.0
+- wasmparser-0.209.1
+- wasmparser-0.256.0
+- wasmprinter-0.209.1
+- wasmtime-22.0.1
+- wasmtime-asm-macros-22.0.1
+- wasmtime-cache-22.0.1
+- wasmtime-component-macro-22.0.1
+- wasmtime-component-util-22.0.1
+- wasmtime-cranelift-22.0.1
+- wasmtime-environ-22.0.1
+- wasmtime-fiber-22.0.1
+- wasmtime-jit-debug-22.0.1
+- wasmtime-jit-icache-coherence-22.0.1
+- wasmtime-slab-22.0.1
+- wasmtime-types-22.0.1
+- wasmtime-versioned-export-macros-22.0.1
+- wasmtime-winch-22.0.1
+- wasmtime-wit-bindgen-22.0.1
+- wast-256.0.0
+- wat-1.256.0
+- winch-codegen-0.20.1
+- winreg-0.10.1
+- wit-parser-0.209.1
+- zerocopy-0.8.56
+- zerocopy-derive-0.8.56
+- zip-7.4.0
+- zstd-sys-2.2.0+zstd.1.6.0

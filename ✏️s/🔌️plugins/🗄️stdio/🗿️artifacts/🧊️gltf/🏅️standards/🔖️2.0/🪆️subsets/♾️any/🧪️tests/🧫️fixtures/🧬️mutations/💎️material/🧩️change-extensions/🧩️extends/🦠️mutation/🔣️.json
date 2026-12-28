@@ -1,0 +1,15 @@
+{
+  "mutation": "changeMaterialExtensions",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "data": {
+        "state": "present",
+        "value": {
+          "KHR_materials_unlit": {}
+        }
+      }
+    }
+  }
+}

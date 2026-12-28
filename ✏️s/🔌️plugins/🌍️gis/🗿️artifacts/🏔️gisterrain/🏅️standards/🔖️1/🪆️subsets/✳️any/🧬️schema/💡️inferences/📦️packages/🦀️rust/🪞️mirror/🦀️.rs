@@ -42,10 +42,14 @@ pub mod standards {
                 pub mod io {
                     #[path = "../../../../../🚪️io/🔀️exchange/🦀️.rs"]
                     pub mod exchange;
+                    #[path = "../../../../../🚪️io/🏔️elevation-raster/🦀️.rs"]
+                    pub mod elevation_raster;
                     #[path = "."]
                     pub mod text {
                         #[path = "../../../../../🚪️io/📝️text/🏔️ascii-grid/🦀️.rs"]
                         pub mod ascii_grid;
+                        #[path = "../../../../../🚪️io/📝️text/🏔️xyz/🦀️.rs"]
+                        pub mod xyz;
                         #[path = "../../../../../🚪️io/📝️text/🌍️geojson/🦀️.rs"]
                         pub mod geojson;
                         #[path = "../../../../../🚪️io/📝️text/📸️snapshot/🦀️.rs"]
@@ -60,6 +64,12 @@ pub mod standards {
                     }
                     #[path = "."]
                     pub mod binary {
+                        #[path = "../../../../../🚪️io/💾️binary/🏔️geotiff/🦀️.rs"]
+                        pub mod geotiff;
+                        #[path = "../../../../../🚪️io/💾️binary/🏔️png-heightmap/🦀️.rs"]
+                        pub mod png_heightmap;
+                        #[path = "../../../../../🚪️io/💾️binary/🏔️srtm-hgt/🦀️.rs"]
+                        pub mod srtm_hgt;
                         #[path = "../../../../../🚪️io/💾️binary/🔺️diff/🦀️.rs"]
                         pub mod diff;
                         #[path = "."]

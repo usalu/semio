@@ -1,0 +1,16 @@
+{
+  "mutation": "changeSkin",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "skin": 0,
+      "name": "Arm",
+      "joints": [
+        2,
+        1
+      ],
+      "skeleton": 2,
+      "inverseBindMatrices": null
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import {readFileSync,rmSync} from "node:fs";
+import {releaseKilledTestImagesV1} from "../../🚉️land/🎭️stage-run/💿️images/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {homedir,tmpdir} from "node:os";
 import {dirname,relative,resolve,sep} from "node:path";
@@ -9,7 +10,8 @@ import {processTestCheckoutV1,runProcessTestSuiteV1,withProcessTestOutputV1} fro
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import type {ProcessTestSuiteV1,ProcessTestTableV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {suiteNativeBinderV1} from "../../🗂️suites/🦀️native/🟦️.ts";
-import {processTestSuiteLaunchesV1,processTestSuiteNativeLaunchesV1,processTestSuiteRunBudgetV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import {processTestSuiteLaunchesV1,processTestSuiteNativeLaunchesV1,processTestSuiteRunBudgetV1,processTestSuiteToolsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import {testFileProgramReportedV1} from "../🩺️program-end/🟦️.ts";
 import {testFileOriginalBudgetMs} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import {describeClampedBudgetV1,isTestLevel,stretchedBudgetV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {issueRepositoryScriptProvidersV1} from "../../../🏃️process/🔌️providers/🟦️.ts";
@@ -18,7 +20,7 @@ import {createBuildBootstrapCapabilitiesV1} from "../../📥️caller/📤️chi
 import {repoTestArtifactEnvironment} from "../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts";
 import {workspaceTestPythonEnvironmentV1} from "../../🗂️suites/🐍️python/🟦️.ts";
 import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/🟦️.ts";
-import {testFileCaseArgumentsV1,type TestFileLevelV1,readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileVitestCountsV1,testFileCaseCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
+import {testFileCaseArgumentsV1,type TestFileLevelV1,readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileVitestCountsV1,testFileCaseCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,testFileProgramEndTextV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
 import {CARGO_PREPARATION_CEILING_FACTOR_V1,cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
@@ -209,7 +211,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      if(outcome.output!=="")process.stderr.write(outcome.output.endsWith("\n")?outcome.output:outcome.output+"\n");
      notice(testFileTextV1(options.language,"run.remote-done",{file:route.file,origin:outcome.origin,seconds:outcome.seconds}));
      const remoteRows:TestFileRowV1[]=outcome.result.files.map(row=>{
-      if(!options.remoteOnly||row.status==="failed"||row.status==="passed"&&!row.unverified?.length)return {...row,ranOn:outcome.origin};
+      if(!options.remoteOnly||row.status==="failed"||row.notRun==="fault"||row.status==="passed"&&!row.unverified?.length)return {...row,ranOn:outcome.origin};
       const reason=row.error??(row.status==="passed"?"unverified remote receipt":`remote receipt ${row.status}`);
       return {...row,status:"failed" as const,error:testFileTextV1(options.language,"run.remote-required",{file:row.file,reason}),ranOn:outcome.origin};
      });
@@ -264,10 +266,12 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     if(outcome.attempted)localBecause.set(route.file,outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters)));
     }
    }
-   const need=testFileNeedV1(route.file,rules,testFileSourceV1(root,route.file));
+   const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
+   const suiteTools=declared===undefined?[]:processTestSuiteToolsV1(testFileNarrowedSuiteV1(declared,module),tableRoot,declared.function?[]:[module]),needKey=route.file+"\0"+suiteTools.join();
+   const need=testFileNeedV1(route.file,rules,testFileSourceV1(root,route.file),suiteTools);
    if(need!==undefined){
-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.state==="unusable"?{detail:event.detail??""}:{}}));}}))());
-    const checked=await needed.get(route.file)!;
+    if(!needed.has(needKey))needed.set(needKey,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.state==="no-room"?"run.needs-no-room":event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.state==="unusable"||event.state==="no-room"?{detail:event.detail??""}:{}}));}}))());
+    const checked=await needed.get(needKey)!;
     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
     if(!checked.met){
      const missing=testFileUnmetTextV1(options.language,checked.unmet);
@@ -277,7 +281,6 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     }
    }
    (ports.ensureWarden??ensureWardenV1)();
-   const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
    const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:route.mode==="case"||route.mode==="cargo"||route.mode==="go"?{...rules.plain,id:route.suite,budgetMs:rules.native.budgetMs}:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
    const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),progressFile=base[rules.pool.variables.progress]??resolve(tmpdir(),"semio-test-progress-"+randomBytes(6).toString("hex")),ownsProgress=base[rules.pool.variables.progress]===undefined,environment={...base,SEMIO_WORKSPACE_ROOT:checkout,[rules.pool.variables.progress]:progressFile};
    issueRepositoryScriptProvidersV1(environment);
@@ -288,7 +291,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    const nestedBuild=testFileSuiteBuildLaunchV1(route.mode,row),nestedArguments=route.mode==="cargo"?route.selection?.arguments:nestedBuild===undefined?undefined:[nestedBuild.command,...nestedBuild.arguments];
    const asked=now(),tee=teeOutputV1(options.json,rules.limits.tailCharacters),bound=ports.capacityWaitMs===null?undefined:ports.capacityWaitMs??rules.capacityWaitMs;teeing=true;
    let caseCounts:ReturnType<typeof testFileCaseCountsV1>;
-   let failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined,admittedAt:number|undefined,begun:number|undefined,schedulerAt=asked,shared=false,scheduled=false,unrun:TestFileCapacityExpiredV1|undefined,provisional:import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1|undefined;
+   let ended:Readonly<{status:number|null;signal:string|null}>|undefined,failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined,admittedAt:number|undefined,begun:number|undefined,schedulerAt=asked,shared=false,scheduled=false,unrun:TestFileCapacityExpiredV1|undefined,provisional:import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1|undefined;
    try{
     const run=async(signal?:AbortSignal)=>{schedulerAt=now();await (ports.capacity??(<T>(_suite:string,_environment:NodeJS.ProcessEnv,body:(grant:{environment:Readonly<Record<string,string>>;megabytes:number})=>Promise<T>,_cargo?:readonly string[])=>body({environment:{},megabytes:0})))(row.id,environment,async grant=>{
     admittedAt=now();
@@ -315,7 +318,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      environmentForRun=testFileChildEnvironmentV1(environmentForRun,rules,route.mode,row);
      const provider=route.mode==="plain"?rules.providers.find(row=>route.file.startsWith(row.root+"/"))?.provider:undefined;
      if(provider!==undefined)await runProvidedFileV1(provider,invocation,checkout,route.file,environmentForRun,funded.milliseconds);
-     else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,native:suiteNativeBinderV1(checkout),...(launchers?{launchers}:{})}),row.scratch);
+     else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,native:suiteNativeBinderV1(checkout),ended:(_file,end)=>{ended=end;},...(launchers?{launchers}:{})}),row.scratch);
     }).finally(()=>{clearTimeout(timer);});
     });
     },nestedArguments,{milliseconds:bound,...ports.capacityQueuedSinceMs===undefined?{}:{queuedSinceMs:ports.capacityQueuedSinceMs},...signal||ports.capacitySignal?{signal:signal&&ports.capacitySignal?AbortSignal.any([signal,ports.capacitySignal]):signal??ports.capacitySignal}:{}});};
@@ -348,6 +351,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     }
    }catch(error){
     if((error as {schedulerCancelled?:boolean}|null)?.schedulerCancelled===true)throw error;
+    releaseKilledTestImagesV1(checkout);
     if(admittedAt===undefined&&(error as {code?:unknown}|null)?.code==="capacity-wait-expired")unrun=error as TestFileCapacityExpiredV1;
     else if(admittedAt===undefined&&ports.capacitySignal?.aborted===true)unrun=Object.assign(Error("capacity-wait-cancelled"),{code:"capacity-wait-expired" as const,waitedMs:now()-asked,holder:""}) as TestFileCapacityExpiredV1;
     else{if(cancelled?.aborted&&!(cancelled.reason instanceof Error&&(cancelled.reason===expired||/deadline exhausted/u.test(cancelled.reason.message))))throw error;failed=true;failure=error;}
@@ -363,6 +367,14 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    if(!shared&&!failed&&counts!==undefined&&counts.pass+counts.fail===0&&testFileRanNothingV1(route.mode,counts,(()=>{try{return readFileSync(resolve(checkout,route.file),"utf8");}catch{return "";}})())){failed=true;failure=Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}
    if(route.mode==="cargo"&&ports.provisionalCargoReceipt&&!failed){try{if(shared||!provisional||!counts||counts.pass<=0||counts.fail!==0)throw refuseBuildV1("invalid","test-file.successful-unshared-native-cargo-receipt-required");await ports.provisionalCargoReceipt(route.file,provisional);}catch(error){failed=true;failure=error;}}
    const ran=begun??now(),measured={...scheduled?{schedulerWaitedMs:Math.round(schedulerAt-asked)}:{},...shared?{shared:true}:{},runningMs:Math.round(now()-ran),budgetMs:Math.round(totalMs),waitedMs:Math.round(Math.max(0,(admittedAt??schedulerAt)-schedulerAt))};
+   const threw=failure as {status?:unknown;exitCode?:unknown;signal?:unknown;outcome?:{status?:unknown;signal?:unknown}}|undefined,thrown=threw?.outcome??threw,exitCode=ended?.status??(typeof thrown?.status==="number"?thrown.status:typeof threw?.exitCode==="number"?threw.exitCode:null),signal=ended?.signal??(typeof thrown?.signal==="string"?thrown.signal:null);
+   if(failed&&!shared&&!testFileProgramReportedV1({mode:route.mode,freeform:route.mode==="oracle"||declared?.function!==undefined,counts,output,exitCode,signal,expired:expired!==undefined||/deadline (?:exhausted|refused)/iu.test(messageV1(failure,options.language,rules.limits.errorCharacters))})){
+    const fault=Object.freeze({exitCode,signal}),error=testFileTextV1(options.language,"run.program-fault",{file:route.file,end:testFileProgramEndTextV1(options.language,fault),cause:messageV1(failure,options.language,rules.limits.errorCharacters)}).slice(0,rules.limits.errorCharacters);
+    notice(error);
+    rows.push({...identity,status:"not-run",notRun:"fault",fault,seconds:seconds(ran),...measured,error,tail:testFileTailV1(output,rules.limits.tailCharacters)});
+    continue;
+   }
+   if(failed){notice(testFileTextV1(options.language,"run.failed-cause",{file:route.file,cause:messageV1(failure,options.language,rules.limits.errorCharacters)}));if(output.trim()==="")notice(testFileTextV1(options.language,"run.output-empty",{file:route.file}));}
    rows.push(failed?{...identity,status:"failed",seconds:seconds(ran),...measured,...(!shared?counts??{}:{}),error:messageV1(failure,options.language,rules.limits.errorCharacters),tail:testFileTailV1(output,rules.limits.tailCharacters)}:{...identity,status:"passed",seconds:seconds(ran),...measured,...(!shared?counts??{}:{})});
    if(failed&&options.bail)stopped=true;
   }

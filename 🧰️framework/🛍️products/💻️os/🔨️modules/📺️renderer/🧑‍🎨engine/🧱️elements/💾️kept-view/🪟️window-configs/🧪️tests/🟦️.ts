@@ -4,7 +4,7 @@ import { KEPT_VIEW_DOCUMENTS } from "../../🟦️.ts";
 import { createKeptWindowConfigsV1, type KeptConfigProgramV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json";
 
-type Step = { tab: number; shows?: string | null; configs?: Record<string, string>; change?: boolean; named?: boolean; opening?: boolean; open?: string; refuses?: string; loads?: Record<string, string>; forget?: string };
+type Step = { stored?: string[]; tab: number; shows?: string | null; configs?: Record<string, string>; change?: boolean; named?: boolean; opening?: boolean; open?: string; refuses?: string; loads?: Record<string, string>; forget?: string };
 
 const shelfOf = () => {
   const values = new Map<string, unknown>();
@@ -45,7 +45,8 @@ describe("kept window configs", () => {
         tab.state.loaded = {};
         await tab.configs.restore(tab.program, 1, step.open);
         expect(tab.state.loaded).toEqual(step.loads);
-        if (step.refuses) expect((shelf.values.get(`document/${step.open}`) as readonly { window_id: string }[]).map((entry) => entry.window_id)).toEqual(Object.keys(step.loads!));
+        if (step.stored) expect((shelf.values.get(`document/${step.open}`) as readonly { window_id: string }[]).map((entry) => entry.window_id)).toEqual(step.stored);
+        if (step.refuses) expect((shelf.values.get(`document/${step.open}`) as readonly { window_id: string }[]).map((entry) => entry.window_id)).toContain(step.refuses);
       }
     }
   });

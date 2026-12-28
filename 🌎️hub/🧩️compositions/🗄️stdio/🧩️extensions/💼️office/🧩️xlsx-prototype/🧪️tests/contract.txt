@@ -1,0 +1,10 @@
+app s.stdio.xlsx@ecma-376/*#editor
+app s.stdio.xlsx@ecma-376/*#viewer
+app s.stdio.xlsx@ecma-376/strict#editor
+app s.stdio.xlsx@ecma-376/strict#viewer
+app s.stdio.xlsx@ecma-376/transitional#editor
+app s.stdio.xlsx@ecma-376/transitional#viewer
+host s.stdio.xlsx stdio.xlsx stdio
+kind s.stdio.xlsx
+plugin stdio-office
+topic stdio.artifact-catalog.stdio-office

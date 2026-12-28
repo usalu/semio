@@ -1,0 +1,10 @@
+# change-animation-sampler mutation facet.
+input GltfChangeAnimationSamplerPayloadV1 {
+  animation: Int!
+  sampler: Int!
+  input: Int!
+  output: Int!
+  interpolation: String!
+  restoring: Boolean
+}
+type GltfChangeAnimationSamplerMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

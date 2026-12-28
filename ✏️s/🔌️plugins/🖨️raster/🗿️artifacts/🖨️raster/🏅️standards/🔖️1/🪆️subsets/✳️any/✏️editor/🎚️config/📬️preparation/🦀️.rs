@@ -11,7 +11,7 @@ fn receipt()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_
 impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
     fn maximum_inverse_rows()->usize{2}
     fn publication_work_items(&self)->usize{<Self as protocol::Mutation<RasterConfig>>::inverse_rows(self)+1}
-    fn payload_bytes(&self)->usize{match self{Self::SetPixelSelection(edit)=>edit.selection.as_ref().map_or(0,|selection|selection.layer_id.len()+selection.target.len()+size_of::<crate::selection::RasterSelectionSpans>()),Self::SetBrushColor(edit)=>edit.value.len(),Self::SetSecondaryColor(edit)=>edit.value.len(),Self::SetRecentColors(edit)=>edit.value.len(),Self::SetPaintTarget(edit)=>edit.value.len(),Self::SetFilterOptions(edit)=>edit.filter.len(),_=>size_of::<Self>()}}
+    fn payload_bytes(&self)->usize{match self{Self::SetPixelSelection(edit)=>edit.selection.as_ref().map_or(0,|selection|selection.layer_id.len()+selection.target.len()+size_of::<crate::selection::RasterSelectionSpans>()),Self::SetBrushColor(edit)=>edit.value.len(),Self::SetSecondaryColor(edit)=>edit.value.len(),Self::SetRecentColors(edit)=>edit.value.len(),Self::SetCopiedLayerStyle(edit)=>edit.value.len(),Self::SetPaintTarget(edit)=>edit.value.len(),Self::SetFilterOptions(edit)=>edit.filter.len(),_=>size_of::<Self>()}}
     fn validation_demands(&self,_post:&RasterConfig,_cursor:usize,_body:usize)->Result<RetirementDemand,ValueError>{
         Ok(RetirementDemand{copy_bytes:HEADER,depth:1,..Default::default()})
     }
@@ -28,6 +28,7 @@ impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
             Self::SetBrushColor(edit)=>valid_brush_color(&edit.value),
             Self::SetSecondaryColor(edit)=>valid_brush_color(&edit.value),
             Self::SetRecentColors(edit)=>crate::config::valid_recent_colors(&edit.value),
+            Self::SetCopiedLayerStyle(edit)=>crate::config::valid_copied_layer_style(&edit.value),
             Self::SetPaintTarget(edit)=>matches!(edit.value.as_str(),"pixels"|"mask"),
             Self::SetMaskValue(edit)=>edit.value<=255,
             Self::SetFillTolerance(edit)=>edit.value<=255,
@@ -55,6 +56,7 @@ impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
             Self::SetBrushColor(edit)=>swap(&mut edit.value,&mut post.brush_color),
             Self::SetSecondaryColor(edit)=>swap(&mut edit.value,&mut post.secondary_color),
             Self::SetRecentColors(edit)=>swap(&mut edit.value,&mut post.recent_colors),
+            Self::SetCopiedLayerStyle(edit)=>swap(&mut edit.value,&mut post.copied_layer_style),
             Self::SetBrushHardness(edit)=>swap(&mut edit.value,&mut post.brush_hardness),
             Self::SetPaintTarget(edit)=>swap(&mut edit.value,&mut post.paint_target),
             Self::SetMaskValue(edit)=>swap(&mut edit.value,&mut post.mask_value),

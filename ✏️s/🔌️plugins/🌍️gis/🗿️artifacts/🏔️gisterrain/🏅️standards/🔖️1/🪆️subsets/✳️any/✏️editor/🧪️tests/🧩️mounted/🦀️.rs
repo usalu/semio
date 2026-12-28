@@ -39,12 +39,12 @@ fn every_command() -> Vec<Gis3dCommand> {
         Gis3dCommand::SetCamera(set_camera::SetCamera { camera_json: r#"{"position":[1.0,2.0,3.0]}"#.into() }),
         Gis3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: example::DEFAULT_EXAMPLE_ID.into() }),
         Gis3dCommand::ClearElevationSource(clear_elevation_source::ClearElevationSource {}),
-        Gis3dCommand::EditElevation(edit_elevation::EditElevation { operation: "set-sample".into(), column: 16, row: 16, radius: 0, value: 36, stroke: None }),
+        Gis3dCommand::EditElevation(edit_elevation::EditElevation { operation: "set-sample".into(), column: 16, row: 16, radius: 0, value: 36, stroke: None, seed: None }),
         Gis3dCommand::AddOverlayPosition(add_overlay_position::AddOverlayPosition { id: "marker".into(), longitude: 5.55, latitude: 50.62, label: Some("Survey".into()), elevation: None }),
         Gis3dCommand::RemoveOverlayFeature(remove_overlay_feature::RemoveOverlayFeature { id: "marker".into() }),
         Gis3dCommand::ClearOverlays(clear_overlays::ClearOverlays {}),
-        Gis3dCommand::ImportElevationGrid(import_elevation::ImportElevationGrid {}),
-        Gis3dCommand::ImportElevationGridFile(import_elevation::file::ImportElevationGridFile { payload: "NCOLS 1".into() }),
+        Gis3dCommand::ImportElevationGrid(import_elevation::ImportElevationGrid { system: "auto".into(), zone: 32, lowest: 0.0, highest: 1000.0 }),
+        Gis3dCommand::ImportElevationGridFile(import_elevation::file::ImportElevationGridFile::text("NCOLS 1")),
         Gis3dCommand::EditOverlayShape(edit_overlay_shape::EditOverlayShape {
             id: "route".into(), kind: "route".into(), mode: "replace".into(),
             coordinates: "[[5.55,50.62],[5.56,50.63]]".into(), label: None,
@@ -538,7 +538,7 @@ async fn clear_elevation_action_publishes_a_diff_and_undo_restores_the_grid() {
     assert!(result.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Artifact));
     assert!(app.snapshot().expect("cleared terrain").elevation_source.is_none());
     let body = context::render(&mut app, terrain::GIS3D_PLAY_BODY_COMPOSITE).await;
-    assert!(body.contains("This terrain has no elevation grid."));
+    assert!(body.contains("This terrain has no heights yet."));
     context::history_verb(&mut app, "undo").await;
     assert_eq!(app.snapshot().expect("restored terrain").elevation_source, original);
     let body = context::render(&mut app, terrain::GIS3D_PLAY_BODY_COMPOSITE).await;
@@ -564,7 +564,7 @@ async fn mounted_esri_ascii_picker_imports_through_the_artifact_store_and_histor
     let picked = context::invoke(&mut app, import_elevation::REQUEST_ACTION, None, &actor).await.expect("picker action");
     let picker = laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish ASCII Grid picker");
     assert!(picked.requested_effects.iter().chain(&picker.effects).any(|effect| matches!(effect,
-        semio_plugin::Effect::RequestFileOpen { import_action, max_file_bytes: Some(import_elevation::MAX_FILE_BYTES), .. }
+        semio_plugin::Effect::RequestFileOpen { import_action, max_file_bytes: Some(import_elevation::MAX_PICK_BYTES), .. }
         if import_action == import_elevation::FILE_ACTION
     )));
     assert_eq!(app.snapshot().expect("terrain while awaiting picker"), original);

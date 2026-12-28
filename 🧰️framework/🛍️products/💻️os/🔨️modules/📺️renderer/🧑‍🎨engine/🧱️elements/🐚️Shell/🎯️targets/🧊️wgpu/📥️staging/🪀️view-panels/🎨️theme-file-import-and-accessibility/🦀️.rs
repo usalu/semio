@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_shell_chrome_state::{keyboard_window_key, keyboard_window_stop};
 
 //#region ♿️ChromeAccessibleNames
 /// ♿️ The ARIA role a chrome hit announces — React's own element choice per control kind.
@@ -298,6 +299,17 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     nodes.push(status);
                 }
             }
+            if let Some(window_id) = self.input.accessibility_focused_control_id.as_deref().and_then(keyboard_window_stop) {
+                let kind_id = self.dock.dock.window_instances().into_iter().find(|(id, _)| id == window_id).map(|(_, kind_id)| kind_id);
+                let kind = self.docs.session.as_ref().zip(kind_id).and_then(|(session, kind_id)| session.app.window_kinds.iter().find(|kind| kind.id == kind_id));
+                let label = self.windows.window_title_override(window_id, &self.docs).map(str::to_string).or_else(|| kind.map(|kind| kind.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string())).unwrap_or_else(|| window_id.to_string());
+                let mut stop = chrome_status_accessibility_node(nodes.len() as u64 + 1, &keyboard_window_key(window_id), label);
+                stop.role = "tabpanel".to_string();
+                stop.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
+                stop.focused = true;
+                stop.rect = self.input.retained_window_body_rect(window_id).map(|rect| [rect.x, rect.y, rect.w, rect.h]);
+                nodes.push(stop);
+            }
             for anchor in PanelAnchor::ALL.into_iter().filter(|anchor| !self.chrome.mobile_panel_active() && self.dock.anchor_open(*anchor)) {
                 for row in self.dock.anchor_panel_tab_rows(anchor) {
                     for tab in row {
@@ -427,6 +439,13 @@ impl<'ctx> PanelsViewCtx<'ctx> {
     /// 📣️ Announces the update phase and exposes measurable plugin progress to the accessibility mirror.
     fn plugin_progress_accessibility_node(&self, node_id: u64) -> Option<ui_contract::AccessibilityProjectionNode> {
         use semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase;
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.plugins.plugin_install.is_none() && self.plugins.native_capacity_waiting {
+            let label = shell_chrome_string("plugin.generation.waiting", self.prefs.locale_id == "de").to_string();
+            let mut node = chrome_status_accessibility_node(node_id, "shell.plugin-generation.waiting", label);
+            node.busy = true;
+            return Some(node);
+        }
         let install = self.plugins.plugin_install.as_ref()?;
         let label = semio_renderer_wgpu_shell_view_paint::plugin_install_banner_text(install, self.prefs.locale_id == "de");
         let mut node = chrome_status_accessibility_node(node_id, "shell.plugin-install.progress", label);

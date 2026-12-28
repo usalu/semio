@@ -1,0 +1,40 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "blob-browser-transfer",
+  "guest-blob-demand"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-demand/🟦️.ts",
+   "find": "import { demandHubBlob } from \"../🫧️blob-lane/🟦️.ts\";\n",
+   "replace": "import { demandHubBlob } from \"../🫧️blob-lane/🟦️.ts\";\nimport { browserBlobStore } from \"../🧱️blob-cache/🗄️store/🟦️.ts\";\nimport { createShippedRoots } from \"../🫧️shipped-roots/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-demand/🟦️.ts",
+   "find": "const demands = new Map<string, AbortController>();\n",
+   "replace": "const demands = new Map<string, AbortController>();\nlet shippedRoots: ReturnType<typeof createShippedRoots> | undefined;\nconst shipped = () => (shippedRoots ??= createShippedRoots({\n  store: browserBlobStore({ factory: globalThis.indexedDB }),\n  read: async url => {\n    const response = await fetch(url);\n    if (!response.ok) throw new Error(\"blob.absent\");\n    return new Uint8Array(await response.arrayBuffer());\n  },\n}));\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-demand/🟦️.ts",
+   "find": "  if (state === undefined || state.closed || state.openClientInstanceId !== clientInstanceId || demands.has(requestId) || demands.size >= BLOB_DEMAND_CAPACITY) return answer(false);\n",
+   "replace": "  const own = shipped().serves(hash);\n  if (demands.has(requestId) || demands.size >= BLOB_DEMAND_CAPACITY || (!own && (state === undefined || state.closed || state.openClientInstanceId !== clientInstanceId))) return answer(false);\n",
+   "note": "a shipped root needs no hub"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-demand/🟦️.ts",
+   "find": "    await demandHubBlob(state, hash, abort.signal);\n    answer(true);\n",
+   "replace": "    await (own ? shipped().provide(hash) : demandHubBlob(state!, hash, abort.signal));\n    answer(!abort.signal.aborted);\n"
+  }
+ ],
+ "open": [
+  "The renderer only asks for a blob on documents with a hub scope (guest-blob-demand edit 9); a local document and the native host have no demand path, so they do not reach shipped roots",
+  "Not run with the app: whether the build publishes the 16 MB file behind new URL(…, import.meta.url) has to be seen in a browser build"
+ ]
+}

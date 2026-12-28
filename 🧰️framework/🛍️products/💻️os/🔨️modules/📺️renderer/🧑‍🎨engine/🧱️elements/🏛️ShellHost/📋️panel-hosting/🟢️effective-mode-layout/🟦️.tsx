@@ -1,7 +1,7 @@
 /** 🟢️ The effective mode layout phase of usePanelHosting. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { windowLayoutWindowIdsV1 } from "@semio-tech/framework";
-import { reconcileClipboardWindowMounts } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { reconcileWindowMountsV1 } from "../../⌨️window-scope/mount.ts";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { LAYOUT_CHANGE_SETTLE_MS, classifyWindowLayoutChange, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
@@ -23,7 +23,7 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
   const mountedWindowIds = useMemo(() => windowLayoutWindowIdsV1(effectiveModeLayout), [effectiveModeLayout]);
   mountedWindowIdsRef.current = mountedWindowIds;
   useLayoutEffect(() => {
-    mountedWindowOwnersRef.current = reconcileClipboardWindowMounts(mountedWindowOwnersRef.current, mountedWindowIds);
+    mountedWindowOwnersRef.current = reconcileWindowMountsV1(mountedWindowOwnersRef.current, mountedWindowIds);
   }, [mountedWindowIds, mountedWindowOwnersRef]);
   const lastTopologyRef = useRef<{ readonly owner: string; readonly mounted: ReadonlySet<string> } | null>(null);
   useEffect(() => {
@@ -107,5 +107,5 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
     },
     [noteShellCommand, activeSpawnedEntry, activeSpawnedApp, spawnedWorkspacesRef],
   );
-  return { effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange };
+  return { effectiveModeLayout, mountedWindowIds, handleActiveWindowChange, handleModeLayoutChange };
 }

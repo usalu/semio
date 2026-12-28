@@ -35,6 +35,7 @@ pub struct XmlDocumentCursor {
     prolog: Vec<XmlNode>,
     open: Vec<OpenElement>,
     root: Option<XmlNode>,
+    utf16_order: Option<super::utf16::Utf16Order>,
 }
 
 impl XmlDocumentCursor {
@@ -42,7 +43,14 @@ impl XmlDocumentCursor {
     pub fn new(text: String) -> Self {
         let start = text.len() - text.trim_start().len();
         let end = start + text.trim().len();
-        Self { text, start, end, pos: 0, phase: Phase::Prolog, declaration: None, doctype: None, prolog: Vec::new(), open: Vec::new(), root: None }
+        Self { text, start, end, pos: 0, phase: Phase::Prolog, declaration: None, doctype: None, prolog: Vec::new(), open: Vec::new(), root: None, utf16_order: None }
+    }
+
+    /// 🔤️ Parses transcoded UTF-16 while validating and normalizing its transport declaration.
+    pub fn new_transcoded_utf16(text: String, order: super::utf16::Utf16Order) -> Self {
+        let mut cursor = Self::new(text);
+        cursor.utf16_order = Some(order);
+        cursor
     }
 
     /// 📏️ Bytes of the trimmed document consumed so far.
@@ -97,6 +105,17 @@ impl XmlDocumentCursor {
         let source = &self.text[self.start..self.end];
         let mut pos = 0;
         self.declaration = parse_xml_declaration_prolog(source, &mut pos)?;
+        if let Some(order) = self.utf16_order {
+            if let Some(encoding) = self.declaration.as_mut().and_then(|declaration| declaration.encoding.as_mut()) {
+                let accepted = encoding.eq_ignore_ascii_case("UTF-16") || match order {
+                    super::utf16::Utf16Order::Little => encoding.eq_ignore_ascii_case("UTF-16LE"),
+                    super::utf16::Utf16Order::Big => encoding.eq_ignore_ascii_case("UTF-16BE"),
+                };
+                if !accepted { return Err("XML declaration conflicts with UTF-16 transport".into()); }
+                encoding.truncate(4);
+                encoding.push('8');
+            }
+        }
         let (doctype, prolog) = parse_misc(source, &mut pos, true)?;
         self.doctype = doctype;
         self.prolog = prolog;

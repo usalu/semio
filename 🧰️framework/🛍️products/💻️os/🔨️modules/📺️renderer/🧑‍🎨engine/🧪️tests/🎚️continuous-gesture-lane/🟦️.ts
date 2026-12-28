@@ -9,7 +9,7 @@
  * (`📓️slider-preview-update-2026-09-15.md`).
  *
  * The four properties below ARE "butter-smooth", stated so they can fail:
- *   1. at most ONE send in flight and ONE owed, so N rapid values cost at most 2 live round trips;
+ *   1. at most ONE send in flight and ONE pending preview, so N rapid values cost at most 2 live round trips;
  *   2. the value that is sent after a round trip is the LATEST one, never an intermediate;
  *   3. the release is always sent, and always as `commit`, even when its value already went out
  *      live — the receiver needs it to commit its press as ONE transaction, which is what makes a
@@ -26,6 +26,16 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import isEqual from "lodash/isEqual";
+import releases from "./releases.json";
+import owners from "./owners.json";
+import angles from "./angles.json";
+import { windowMeasuresToTreeItems } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🎚️window-measures/🟦️.tsx";
+import readouts from "./readouts.json";
+import { renderHook, waitFor } from "@testing-library/react";
+import { useContinuousTriggerLane } from "../../🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx";
+import { documentControlContext } from "../../🧱️elements/🗣️Interpreter/🎛️control-port/🟦️.ts";
+import { renderUiControl } from "../../🧱️elements/🗣️Interpreter/🎛️declarative-controls/🟦️.tsx";
 import { createElement } from "react";
 import { continuousPressIdentity, createContinuousGestureLane, type ContinuousGestureAbortReason, type ContinuousGesturePhase } from "@semio-tech/framework";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
@@ -67,6 +77,37 @@ function manualReceiver() {
 }
 
 describe("🎚️ continuous gesture lane", () => {
+  it.each(releases)("keeps gesture boundaries for $name", async ({ steps, expected }) => {
+    const receiver = manualReceiver();
+    const seen: string[] = [];
+    const lane = createContinuousGestureLane<number>({
+      send(value, phase) {
+        seen.push(phase + " " + value);
+        return receiver.send(value, phase);
+      },
+      abort(reason) {
+        seen.push("abort");
+        return receiver.abort(reason);
+      },
+    });
+    for (const step of steps) {
+      const [verb, value] = step.split(" ");
+      switch (verb) {
+        case "offer": lane.offer(Number(value)); break;
+        case "exact": lane.commitExact(Number(value)); break;
+        case "commit": lane.commit(); break;
+        case "abort": lane.abort("blur"); break;
+        default: throw new Error(step);
+      }
+    }
+    while (receiver.pending.length) {
+      expect(receiver.pending).toHaveLength(1);
+      await receiver.settleOne();
+    }
+    expect(isEqual(seen, expected), JSON.stringify(seen)).toBe(true);
+    expect(lane.owed()).toBeNull();
+  });
+
   it("costs at most two live round trips however many values a gesture produces", async () => {
     const receiver = manualReceiver();
     const lane = createContinuousGestureLane<number>({ send: receiver.send.bind(receiver) });
@@ -263,11 +304,81 @@ function interpreted(component: Record<string, unknown>, key: string) {
   const intents: Intent[] = [];
   const context = { store, onAction: () => {}, onIntent: (intent: Intent) => void intents.push(intent) } as unknown as UiInterpreterContext;
   const view = render(createElement("div", null, interpretUiNode(store, context)));
-  return { view, intents };
+  return { view, intents, store };
 }
 
 describe("🎚️ interpreted continuous controls speak the scrub protocol", () => {
   afterEach(() => cleanup());
+
+  it.each(owners)("keeps a pending release with the original owner across $change", async ({ change, commits }) => {
+    const slider = { type: "slider", value: 5, min: 0, max: 10, step: 1 };
+    const original = interpreted(slider, "opacity").store;
+    const replacement = change === "document" ? interpreted(slider, "opacity").store : original;
+    const sent: string[] = [];
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const mounted = renderHook((name: string) => {
+      const store = name === "A" ? original : replacement;
+      const context = documentControlContext({
+        store,
+        domScope: change === "window" ? name : "panel",
+        onIntent(intent) {
+          if ((intent.input as Record<string, unknown>).commit) sent.push(name);
+          else return held;
+        },
+      });
+      return useContinuousTriggerLane(context, store.getNodeSnapshot(0)!);
+    }, { initialProps: "A" });
+    mounted.result.current.offer(1);
+    mounted.result.current.commit(2);
+    mounted.rerender("B");
+    release();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    mounted.result.current.commitExact(3);
+    expect(sent).toEqual(commits);
+    mounted.unmount();
+  });
+
+  it.each(["slider", "numberStepper", "color"] as const)("disables the declarative %s control", kind => {
+    const change = { controllerId: "art", action: "paint" };
+    const control = { id: "value", disabled: true, onChange: change, step: 1, min: 0, max: 10 };
+    const view = render(renderUiControl(kind === "color"
+      ? { ...control, type: "input", inputKind: kind, value: "#123456" }
+      : { ...control, type: kind, value: 5, uniform: true, onDelta: change, onAbsolute: change }, () => {}));
+    expect(view.container.querySelector("button:disabled, input:disabled, [aria-disabled=true]")).not.toBeNull();
+  });
+
+  it("routes a declarative colour choice through the shared picker", () => {
+    const values: unknown[] = [];
+    const view = render(renderUiControl({ type: "input", id: "ink", inputKind: "color", value: "#123456", commit: "blur", onChange: { controllerId: "art", action: "ink" } }, action => values.push(action.args)));
+    fireEvent.click(view.container.querySelector('[data-slot="colour-picker"]')!);
+    fireEvent.click(document.querySelector("[data-colour-palette] button")!);
+    expect(values).toEqual([{ value: "#000000" }]);
+  });
+
+  it.each(angles)("turns both ring controls from $start to $end with $key", ({ start, key, end }) => {
+    const model = { type: "ring" as const, orbId: "sun", t: start / 360 };
+    const { view, intents } = interpreted(model, "angle");
+    fireEvent.keyDown(view.getByRole("slider", { name: "Opacity" }), { key });
+    expect(intents.map(({ input }) => [input?.value, input?.commit])).toEqual([[end / 360, false], [end / 360, true]]);
+    const changes: unknown[] = [];
+    const panel = render(renderUiControl({ ...model, id: "orientation", onChange: { controllerId: "sky", action: "rotate" } }, action => changes.push(action.args)));
+    fireEvent.keyDown(panel.getByRole("slider", { name: "sun" }), { key });
+    expect(changes).toEqual([expect.objectContaining({ t: end / 360, commit: false }), expect.objectContaining({ t: end / 360, commit: true })]);
+  });
+
+  it.each(readouts)("uses one shared readout for $unit in both control paths", ({ value, unit, text }) => {
+    const model = { type: "slider" as const, value, min: 0, max: 100, step: 1, unit };
+    const { view } = interpreted(model, "length");
+    const panel = render(renderUiControl({ ...model, id: "length", onChange: { controllerId: "art", action: "width" } }, () => {}));
+    for (const { container } of [view, panel]) {
+      const row = container.querySelector('[data-slot="slider-row"]')!;
+      expect(container.textContent?.trim()).toBe(text);
+      expect(row.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(row.querySelector('[data-slot="slider-value"]')?.textContent).toBe(text);
+      expect(row.querySelectorAll("[data-shared-border-cell]").length).toBeGreaterThanOrEqual(2);
+    }
+  });
 
   it("a keyboard step on a slider is one press: a tick and its release share one gesture", () => {
     const { view, intents } = interpreted({ type: "slider", value: 5, min: 0, max: 10, step: 1 }, "inspector.opacity");
@@ -321,8 +432,8 @@ describe("🎚️ interpreted continuous controls speak the scrub protocol", () 
   it("a stepper click is one press: the tick and the button's release", () => {
     const { view, intents } = interpreted({ type: "numberStepper", value: 3, step: 1, uniform: true, min: null, max: null }, "inspector.count");
     const plus = view.container.querySelector<HTMLElement>('[data-slot="stepper-plus"]')!;
-    fireEvent.mouseDown(plus);
-    fireEvent.mouseUp(plus);
+    fireEvent.pointerDown(plus);
+    fireEvent.pointerUp(plus);
     expect(intents.map((intent) => intent.input)).toEqual([
       { value: 4, gesture: intents[0]!.input!.gesture, commit: false },
       { value: 4, gesture: intents[0]!.input!.gesture, commit: true },
@@ -347,9 +458,11 @@ function typeInto(field: HTMLInputElement, value: string) {
 describe("🎚️ a continuous number field's press ends by keyboard (fixture 🧫️fixtures/🎚️number-field-press)", () => {
   afterEach(() => cleanup());
 
-  for (const row of pressFixture.cases) {
-    it(row.case, () => {
-      const { view, intents } = interpreted({ type: "input", placeholder: null, commit: null, accept: null, snaps: [], ...pressFixture.field }, "inspector.count");
+  for (const kind of ["input", "numberStepper"] as const) for (const row of pressFixture.cases) {
+    it(`${kind} · ${row.case}`, () => {
+      const { view, intents } = interpreted(kind === "input"
+        ? { type: kind, placeholder: null, commit: null, accept: null, snaps: [], ...pressFixture.field }
+        : { type: kind, value: 0, step: 1, uniform: true, min: null, max: null }, "inspector.count");
       const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
       field.focus();
       for (const step of row.steps) {
@@ -369,3 +482,18 @@ describe("🎚️ a continuous number field's press ends by keyboard (fixture �
   }
 });
 //#endregion 🎚️NumberFieldPress
+
+it("edits a probability measure in the same percent units it shows", async () => {
+  const values: unknown[] = [];
+  const [item] = windowMeasuresToTreeItems([{ kind: "slider", id: "weight", min: 0, max: 1, step: 0.01, value: 0.25, onChange: { controllerId: "test", action: "weight" } }], (action) => values.push(action.args));
+  const view = render(createElement("div", null, item!.control));
+  const cell = view.container.querySelector('[data-slot="slider-value"]')!;
+  expect(cell.textContent).toBe("25 %");
+  fireEvent.keyDown(cell, { key: "F2" });
+  const input = view.container.querySelector("input")!;
+  expect(input.value).toBe("25");
+  fireEvent.change(input, { target: { value: "50" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(values).toEqual([{ value: 0.5 }]));
+  view.unmount();
+});

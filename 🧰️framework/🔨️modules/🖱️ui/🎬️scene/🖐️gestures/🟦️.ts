@@ -45,109 +45,87 @@ function isPromiseLike(value: unknown): value is PromiseLike<void> {
   return typeof (value as { readonly then?: unknown } | null | undefined)?.then === "function";
 }
 
-/** 🛣️ At most ONE send in flight and at most ONE owed value — always the latest.
- *
- * A 60 Hz drag over a round trip that costs more than 16 ms has exactly two honest answers: queue
- * every value (the user then watches a backlog of stale geometry drain after they let go) or keep
- * only the newest one and send it when the receiver is free. This is the second answer, and it is the
- * same rule the ui-refresh coalescer runs on: the intermediate values a user swept THROUGH were never
- * asked for, only the one they are on now.
- *
- * The release is never dropped. `commit` marks the gesture's last value, and a `commit` is sent even
- * when it equals the value already sent — the receiver needs the release to commit its press as ONE
- * transaction. A release that names no value falls back to what is owed and then to what was last
- * offered, so a gesture whose final value happened to drain before the user let go is still committed;
- * only a lane that was never offered anything at all commits nothing.
- *
- * A release that names no value releases only an open press; a closed lane has nothing to release.
- *
- * A press can be cancelled while it is open (offered and not yet released): the owed value is dropped,
- * the cancel is sent after the round trip in flight and before anything offered later, and the release
- * of the cancelled press is ignored — the receiver drops the press with zero trace.
- * `commitExact` admits a new discrete entry even when a preceding press was cancelled.
- *
- * A send that rejects frees the lane; the fault reaches `onFault` and the owed value is still sent,
- * because a gesture must not be wedged by one refused round trip. A port that answers anything but a
- * promise has settled its round trip at once.
+/** 🛣️ One round trip runs at a time. Only the unfinished gesture can replace its latest preview.
+ * Each release stays in issue order, including exact entries that arrive before earlier replies.
+ * A cancellation reaches the host only if it saw a preview for that press.
  */
 export function createContinuousGestureLane<Value>(ports: ContinuousGestureLanePorts<Value>): ContinuousGestureLane<Value> {
+  type Delivery = { phase: ContinuousGesturePhase; value: Value } | { phase: "abort"; reason: ContinuousGestureAbortReason };
+  const pending: Delivery[] = [];
   let inFlight = false;
-  let owed: { readonly value: Value; readonly phase: ContinuousGesturePhase } | null = null;
-  let cancel: ContinuousGestureAbortReason | null = null;
-  let last: { readonly value: Value } | null = null;
-  let open = false;
+  let previewSent = false;
+  let current: { value: Value } | null = null;
   let cancelled = false;
   let sent = 0;
   const pump = (): void => {
-    if (inFlight || (owed === null && cancel === null)) return;
-    let settled: unknown;
-    inFlight = true;
-    try {
-      if (cancel !== null) {
-        const reason = cancel;
-        cancel = null;
-        settled = ports.abort?.(reason);
-      } else {
-        const next = owed!;
-        owed = null;
-        sent += 1;
-        settled = ports.send(next.value, next.phase);
+    if (inFlight) return;
+    while (pending.length) {
+      const next = pending.shift()!;
+      inFlight = true;
+      try {
+        let settled: unknown;
+        if (next.phase === "abort") settled = ports.abort?.(next.reason);
+        else {
+          if (next.phase === "live") previewSent = true;
+          sent++;
+          settled = ports.send(next.value, next.phase);
+        }
+        if (isPromiseLike(settled)) {
+          void Promise.resolve(settled)
+            .catch((error: unknown) => ports.onFault?.(error))
+            .finally(() => {
+              inFlight = false;
+              pump();
+            });
+          return;
+        }
+      } catch (error) {
+        ports.onFault?.(error);
       }
-    } catch (error) {
       inFlight = false;
-      ports.onFault?.(error);
-      pump();
-      return;
     }
-    if (!isPromiseLike(settled)) {
-      inFlight = false;
-      pump();
-      return;
-    }
-    void Promise.resolve(settled)
-      .catch((error: unknown) => ports.onFault?.(error))
-      .finally(() => {
-        inFlight = false;
-        pump();
-      });
+  };
+  const enqueue = (delivery: Delivery): void => {
+    if (pending.at(-1)?.phase === "live") pending.pop();
+    pending.push(delivery);
+    pump();
   };
   const publishCommit = (value: Value): void => {
-    last = { value };
-    owed = { value, phase: "commit" };
-    open = false;
-    pump();
+    current = null;
+    previewSent = false;
+    cancelled = false;
+    enqueue({ phase: "commit", value });
   };
   return {
     offer(value) {
-      last = { value };
-      owed = { value, phase: "live" };
-      open = true;
+      current = { value };
       cancelled = false;
-      pump();
+      enqueue({ phase: "live", value });
     },
     commit(value) {
-      if (cancelled || (value === undefined && !open)) {
+      if (cancelled) {
         cancelled = false;
         return;
       }
-      const released = value ?? owed?.value ?? last?.value;
-      if (released === undefined) return;
-      publishCommit(released);
+      if (value !== undefined) publishCommit(value);
+      else if (current) publishCommit(current.value);
     },
-    commitExact(value) {
-      publishCommit(value);
-    },
+    commitExact: publishCommit,
     abort(reason) {
-      if (!open) return;
-      owed = null;
-      cancel = reason;
-      open = false;
+      if (!current) return;
+      current = null;
       cancelled = true;
-      pump();
+      if (pending.at(-1)?.phase === "live") pending.pop();
+      if (!previewSent) return;
+      previewSent = false;
+      enqueue({ phase: "abort", reason });
     },
-    open: () => open,
+    open: () => current !== null,
     inFlight: () => inFlight,
-    owed: () => owed?.value ?? null,
+    owed: () => {
+      const tail = pending.at(-1);
+      return tail && tail.phase !== "abort" ? tail.value : null;
+    },
     sent: () => sent,
   };
 }

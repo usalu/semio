@@ -84,6 +84,14 @@
       ]
     },
     {
+      "id": "build-local-bundle-release",
+      "owner": "@semio-tech/framework-os-dev",
+      "name": "build-local-bundle-{variant}-react-release",
+      "outputs": [
+        "{receipt}"
+      ]
+    },
+    {
       "id": "build-release",
       "owner": "@semio-tech/framework-os-dev",
       "name": "build-{variant}-react-release",

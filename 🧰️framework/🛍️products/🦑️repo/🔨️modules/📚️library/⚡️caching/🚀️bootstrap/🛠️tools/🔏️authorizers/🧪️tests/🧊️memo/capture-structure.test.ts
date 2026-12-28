@@ -9,7 +9,7 @@ test("a held capture keeps its own current directory observation, never an older
  const root=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"sc-")),memo=join(root,"memo.json"),signal=AbortSignal.timeout(30000),entry="entry.ts",original='export const value=1;';
  try{
   writeFileSync(join(root,entry),original);
-  const cold=await captureNxAuthorizerSourcesV1(root,entry,signal,{memo:{file:memo}}),absence={kind:"absent",path:"🧬️schema"};
+  const cold=await captureNxAuthorizerSourcesV1(root,entry,signal,{memo:{file:memo}}),absence={kind:"absent" as const,path:"🧬️schema"};
   const before=JSON.parse(readFileSync(memo,"utf8"));expect(before.observations).toContainEqual(absence);
   expect(nxAuthorizerCapturedStructureV1(cold)?.observations).toContainEqual(absence);
   const warm=await captureNxAuthorizerSourcesV1(root,entry,signal,{memo:{file:memo}});expect(nxAuthorizerCapturedStructureV1(warm)).toEqual(nxAuthorizerCapturedStructureV1(cold));
@@ -22,7 +22,7 @@ test("a held capture keeps its own current directory observation, never an older
   mkdirSync(join(root,"🧬️schema"));writeFileSync(join(root,"🧬️schema","policy.json"),'{}');writeFileSync(join(root,entry),'export const = ;');
   const capture=await captureNxAuthorizerSourcesV1(root,entry,signal,{memo:{file:memo},proven:path=>path===entry?Buffer.from(original):undefined});
   expect(nxAuthorizerCapturedHeldV1(capture).has(entry)).toBe(true);const structure=nxAuthorizerCapturedStructureV1(capture);expect(structure).toBeDefined();
-  const row=structure!.observations.find(x=>x.path==="🧬️schema");using db=new Database(":memory:");const oracle=db.query("select json_extract(?,'$.kind') kind").get(JSON.stringify(row))as{kind:string};expect(oracle.kind).toBe("directory");expect(row).toEqual({kind:"directory",path:"🧬️schema",entries:[["policy.json","f"]]});
+  const row=structure!.observations.find(x=>"path" in x&&x.path==="🧬️schema");using db=new Database(":memory:");const oracle=db.query("select json_extract(?,'$.kind') kind").get(JSON.stringify(row))as{kind:string};expect(oracle.kind).toBe("directory");expect(row).toEqual({kind:"directory",path:"🧬️schema",entries:[["policy.json","f"]]});
   const tree=sealedTreeOfCaptureV1(root,capture.manifest.sources,structure)!;expect(tree).toBeDefined();expect(sealedTreeDriftV1(root,tree).fresh).toBe(true);writeFileSync(join(root,"🧬️schema","late.json"),'{}');expect(sealedTreeDriftV1(root,tree).changed).toContain("🧬️schema");
   expect(JSON.parse(readFileSync(memo,"utf8")).observations).toContainEqual({kind:"absent",path:"🧬️schema"});
  }finally{rmSync(root,{recursive:true,force:true});}

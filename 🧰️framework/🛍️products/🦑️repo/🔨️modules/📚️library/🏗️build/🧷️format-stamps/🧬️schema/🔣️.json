@@ -85,6 +85,7 @@
           "unsettledPrefix": "replica not settled: ",
           "importMissing": {
             "pattern": "Private Nx engine import missing: (\\S+) from (.+)$",
+            "ownerComparisonMaximumBytes": 8388608,
             "suffixes": [
               "",
               ".ts",

@@ -1,0 +1,250 @@
+{
+ "plan": "📜️eps-export.md",
+ "owner": "Draw: colour, export, view",
+ "after": [
+  "raster-encoders"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs",
+   "find": "        #[path = \".\"]\n        pub mod pdf {\n",
+   "replace": "        #[path = \".\"]\n        pub mod eps {\n            #[path = \".\"]\n            pub mod v3_0 {\n                #[path = \"🧵️serializers/🗿️artifacts/📜️eps/🔖️3.0/✳️any/🦀️.rs\"]\n                pub mod any;\n            }\n        }\n        #[path = \".\"]\n        pub mod pdf {\n"
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_io::writer_work;",
+   "replace": "use semio_s_artifact_draw_drawing_io::writer_work;\n#[path = \"🧵️serializers/🎟️work/📐️scope-geometry/🦀️.rs\"]\nmod scope_geometry;",
+   "note": "split-crates moves the writer work into the codec crate"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🦀️.rs",
+   "find": "                    serializer_entry::<DrawingSnapshot, export::pdf::v1_4::any::DrawingIntoPdf>(DRAWING_DIALECT),\n",
+   "replace": "                    serializer_entry::<DrawingSnapshot, export::pdf::v1_4::any::DrawingIntoPdf>(DRAWING_DIALECT),\n                    serializer_entry::<DrawingSnapshot, export::eps::v3_0::any::DrawingIntoEps>(DRAWING_DIALECT),\n"
+  },
+  {
+   "id": "1.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🟦️.ts",
+   "find": "const PDF = parseDialectCoordinate(\"s.stdio.pdf@1.4/*\");\n",
+   "replace": "const PDF = parseDialectCoordinate(\"s.stdio.pdf@1.4/*\");\nconst EPS = parseDialectCoordinate(\"s.stdio.eps@3.0/*\");\n"
+  },
+  {
+   "id": "1.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🟦️.ts",
+   "find": "  { from: DRAWING, into: TXT, fidelity: \"Lossy\", sniffs: false },\n",
+   "replace": "  { from: DRAWING, into: TXT, fidelity: \"Lossy\", sniffs: false },\n  { from: DRAWING, into: EPS, fidelity: \"Lossy\", sniffs: false },\n"
+  },
+  {
+   "id": "1.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/📇️descriptor-parity.json",
+   "find": "      \"into\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Semantic\",\n      \"sniffs\": true\n    }\n  ],\n  \"invalidEntries\"",
+   "replace": "      \"into\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Semantic\",\n      \"sniffs\": true\n    },\n    {\n      \"from\": {\n        \"artifactKind\": \"s.draw.drawing\",\n        \"standard\": \"1\",\n        \"subset\": \"*\"\n      },\n      \"into\": {\n        \"artifactKind\": \"s.stdio.eps\",\n        \"standard\": \"3.0\",\n        \"subset\": \"*\"\n      },\n      \"fidelity\": \"Lossy\",\n      \"sniffs\": false\n    }\n  ],\n  \"invalidEntries\"",
+   "note": "appended last: mismatches[].index keeps its meaning"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "use crate::serializers::artifacts::pdf::v1_4::any::write::{PdfWriteJob, PdfWriteRetirement, PdfWriteLimits};\n",
+   "replace": "use crate::serializers::artifacts::pdf::v1_4::any::write::{PdfWriteJob, PdfWriteRetirement, PdfWriteLimits};\nuse crate::serializers::artifacts::eps::v3_0::any::write::{EpsWriteJob, EpsWriteRetirement, EpsWriteLimits};\n"
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,",
+   "replace": "pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,eps:Option<EpsWriteJob>,eps_close:Option<EpsWriteRetirement>,"
+  },
+  {
+   "id": "2.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pdf:None,pdf_close:None,",
+   "replace": "pdf:None,pdf_close:None,eps:None,eps_close:None,"
+  },
+  {
+   "id": "2.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if selected&&![\"png\",\"svg\",\"pdf\"].contains(",
+   "replace": "if selected&&![\"png\",\"svg\",\"pdf\",\"eps\"].contains("
+  },
+  {
+   "id": "2.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"txt\",\"json\"].contains(&self.options.format){return Err(Fault::from(\"drawing.export.format\"));",
+   "replace": "\"txt\",\"json\",\"eps\"].contains(&self.options.format){return Err(Fault::from(\"drawing.export.format\"));"
+  },
+  {
+   "id": "2.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "}else if let Some(view_box)=self.view_box{if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format==\"pdf\"{",
+   "replace": "}else if let Some(view_box)=self.view_box{if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format==\"eps\"{let title=owners.title.take().or_else(||self.borrowed.and_then(|document|document.title.as_ref()).map(|title|title.to_string_owner())).unwrap_or_default();owners.eps=Some(EpsWriteJob::new(plan,EpsWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000},title));self.phase=\"eps-write\";}else if self.options.format==\"pdf\"{",
+   "note": "vector-prepare"
+  },
+  {
+   "id": "2.7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "let view_box=[x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)];if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format==\"pdf\"{",
+   "replace": "let view_box=[x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)];if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format==\"eps\"{let title=owners.title.take().or_else(||self.borrowed.and_then(|document|document.title.as_ref()).map(|title|title.to_string_owner())).unwrap_or_default();owners.eps=Some(EpsWriteJob::new(plan,EpsWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000},title));self.phase=\"eps-write\";}else if self.options.format==\"pdf\"{",
+   "note": "vector-bounds"
+  },
+  {
+   "id": "2.13a",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "struct OutputOwners{selection:Vec<String>,",
+   "replace": "struct OutputOwners{selection:Vec<String>,title:Option<String>,",
+   "note": "the owned job keeps a copy of the title for the %%Title line"
+  },
+  {
+   "id": "2.13b",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "canvas:(u32,u32),project_at:usize,",
+   "replace": "canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,",
+   "note": "title copy cursor"
+  },
+  {
+   "id": "2.13c",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "OutputOwners{selection:std::mem::take(&mut options.selection),",
+   "replace": "OutputOwners{selection:std::mem::take(&mut options.selection),title:None,",
+   "note": "title starts empty"
+  },
+  {
+   "id": "2.13d",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "canvas:(1,1),project_at:0,",
+   "replace": "canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,",
+   "note": "cursor starts at zero"
+  },
+  {
+   "id": "2.13e",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "  if self.phase==\"prepare\" {\n   self.initialize()?;",
+   "replace": "  if self.phase==\"prepare\" {\n   if self.options.format==\"eps\" && self.borrowed.is_none() {\n    if let Some(title)=self.read.as_ref().ok_or_else(held)?.get().title.as_ref() {\n     if self.output.original().ok_or_else(held)?.title.is_none() {\n      let bytes=title.len();\n      if bytes>RAW_OUTPUT_LIMIT { return Err(Fault::from(\"drawing.export.export-title-exceeds-the-output-limit\")); }\n      let demand=RetirementDemand{capacity_bytes:bytes,depth:1,..Default::default()};\n      if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))? { return Ok(false); }\n      let mut owned=String::new();\n      owned.try_reserve_exact(bytes).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(\"drawing.internal.invariant\"), \"Drawing export title allocation failed\"))?;\n      let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:owned.capacity(),..Default::default()};\n      self.output.original_mut().ok_or_else(held)?.title=Some(owned);\n      cx.consume_retained(progress).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n      cx.consume_fuel(1);\n      return Ok(false);\n     }\n     if let Some(chunk)=semio_framework_value::paged::Utf8Text::text_chunk(title,self.title_chunk) {\n      let mut end=self.title_offset.saturating_add(cx.retained_grant().maximum_copy_bytes.min(4096)).min(chunk.len());\n      while !chunk.is_char_boundary(end) { end-=1; }\n      if end==self.title_offset && end<chunk.len() { return Ok(false); }\n      let bytes=end-self.title_offset;\n      let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};\n      if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))? { return Ok(false); }\n      self.output.original_mut().ok_or_else(held)?.title.as_mut().ok_or_else(held)?.push_str(&chunk[self.title_offset..end]);\n      if end==chunk.len() { self.title_chunk+=1;self.title_offset=0; } else { self.title_offset=end; }\n      cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;\n      cx.consume_fuel(1);\n      return Ok(false);\n     }\n    }\n   }\n   self.initialize()?;",
+   "note": "copies the title in admitted chunks before the plan starts"
+  },
+  {
+   "id": "2.14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "if matches!(format,\"png\"|\"txt\"|\"dxf\"|\"dwg\"){losses.add(\"document-identity\");}",
+   "replace": "if matches!(format,\"png\"|\"txt\"|\"dxf\"|\"dwg\"|\"eps\"){losses.add(\"document-identity\");}"
+  },
+  {
+   "id": "2.15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "let value=if matches!(format,\"svg\"|\"dxf\"|\"txt\"){",
+   "replace": "let value=if matches!(format,\"svg\"|\"dxf\"|\"txt\"|\"eps\"){"
+  },
+  {
+   "id": "2.8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"pdf-write\"=>{",
+   "replace": "\"eps-write\"=>{let progress=owners.eps.as_mut().unwrap().advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.eps.take().unwrap().into_retirement();owners.eps_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase=\"output\";},\n    \"pdf-write\"=>{"
+  },
+  {
+   "id": "2.9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "\"json\"=>(\"s.stdio.json\",\"rfc8259\"),_=>(\"s.stdio.pdf\",\"1.4\")",
+   "replace": "\"json\"=>(\"s.stdio.json\",\"rfc8259\"),\"eps\"=>(\"s.stdio.eps\",\"3.0\"),_=>(\"s.stdio.pdf\",\"1.4\")"
+  },
+  {
+   "id": "2.10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn pdf_demand(",
+   "replace": "fn eps_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,\"eps\")}\nfn pdf_demand("
+  },
+  {
+   "id": "2.11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "fn pdf_admit(",
+   "replace": "fn eps_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{serializer_admit(request,grant,\"eps\")}\nfn pdf_admit("
+  },
+  {
+   "id": "2.12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs",
+   "find": "pub const PDF_FACTORY:",
+   "replace": "pub const EPS_FACTORY:OwnedSerializerFactory=OwnedSerializerFactory{demand:eps_demand,admit:eps_admit};\npub const PDF_FACTORY:"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "\"pdf\" => (\"s.stdio.pdf\", \"1.4\", \"application/pdf\"),",
+   "replace": "\"pdf\" => (\"s.stdio.pdf\", \"1.4\", \"application/pdf\"), \"eps\" => (\"s.stdio.eps\", \"3.0\", \"application/postscript\"),"
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧬️schema/🔣️.json",
+   "find": "\"txt\",\"json\"]}",
+   "replace": "\"txt\",\"json\",\"eps\"]}"
+  },
+  {
+   "id": "4.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "pub const DRAWING_EXPORT_STDIO_KINDS: [&str; 7] = [\"stdio.dwg\", \"stdio.dxf\", \"stdio.json\", \"stdio.pdf\", \"stdio.png\", \"stdio.svg\", \"stdio.txt\"];",
+   "replace": "pub const DRAWING_EXPORT_STDIO_KINDS: [&str; 8] = [\"stdio.dwg\", \"stdio.dxf\", \"stdio.eps\", \"stdio.json\", \"stdio.pdf\", \"stdio.png\", \"stdio.svg\", \"stdio.txt\"];",
+   "note": "adds eps to the export kinds the manifest and the artifact kind list"
+  },
+  {
+   "id": "4.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "vector-painted PDF page, ",
+   "replace": "vector-painted PDF page, Encapsulated PostScript (transparent parts become images), "
+  },
+  {
+   "id": "4.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "vektorgezeichnete PDF-Seite, ",
+   "replace": "vektorgezeichnete PDF-Seite, Encapsulated PostScript (transparente Teile werden zu Bildern), "
+  },
+  {
+   "id": "5.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.export-source-authority-changed\",",
+   "replace": "            (\"drawing.export.eps-conic-mesh-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-embedded-image-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-gradient-stop-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-number-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-output-byte-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-rasterised-scope-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-rasterised-scope-refused\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-scope-depth-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-title-limit-exceeded\", LocalizedLabel::native(\"The name of the drawing is too long for EPS. Shorten it and export again.\", \"Der Name der Zeichnung ist für EPS zu lang. Kürze ihn und exportiere erneut.\")),\n            (\"drawing.export.eps-unresolved-geometry\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.eps-work-limit-exceeded\", LocalizedLabel::native(\"The drawing is too complex for this export. Export a selection or choose PNG.\", \"Die Zeichnung ist für diesen Export zu komplex. Exportiere eine Auswahl oder wähle PNG.\")),\n            (\"drawing.export.export-source-authority-changed\","
+  },
+  {
+   "id": "5.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.export.missing-authoritative-pdf-image\",",
+   "replace": "            (\"drawing.export.missing-authoritative-eps-image\", LocalizedLabel::native(\"An image of the drawing has no data. Replace or remove that image and export again.\", \"Einem Bild der Zeichnung fehlen die Daten. Ersetze oder entferne es und exportiere erneut.\")),\n            (\"drawing.export.missing-authoritative-pdf-image\","
+  },
+  {
+   "id": "6.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.json",
+   "find": "{\"format\":\"PDF\",",
+   "replace": "{\"format\":\"EPS\",\"id\":\"s.draw.drawing/1/*->s.stdio.eps/3.0/*\"},{\"format\":\"PDF\","
+  },
+  {
+   "id": "6.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "minItems:7,maxItems:7",
+   "replace": "minItems:8,maxItems:8"
+  },
+  {
+   "id": "6.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "\"JSON\",\"PDF\"]},id:",
+   "replace": "\"JSON\",\"PDF\",\"EPS\"]},id:"
+  },
+  {
+   "id": "6.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/serializer-ids.test.ts",
+   "find": "new Set(fixtures.map(x=>x.id)).size).toBe(7)",
+   "replace": "new Set(fixtures.map(x=>x.id)).size).toBe(8)"
+  },
+  {
+   "id": "6.5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🧪️tests/🦀️.rs",
+   "find": "\"json\"=>(\"s.stdio.json\",\"rfc8259\"),_=>(\"s.stdio.pdf\",\"1.4\")",
+   "replace": "\"json\"=>(\"s.stdio.json\",\"rfc8259\"),\"eps\"=>(\"s.stdio.eps\",\"3.0\"),_=>(\"s.stdio.pdf\",\"1.4\")"
+  },
+  {
+   "id": "6.6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️canvas-laws/🦀️.rs",
+   "find": "(\"dwg\", \".dwg\", \"image/vnd.dwg\", &b\"AC10\"[..])",
+   "replace": "(\"dwg\", \".dwg\", \"image/vnd.dwg\", &b\"AC10\"[..]), (\"eps\", \".eps\", \"application/postscript\", &b\"%!PS-Adobe-3.0 EPSF-3.0\"[..])"
+  }
+ ],
+ "moves": [],
+ "open": []
+}

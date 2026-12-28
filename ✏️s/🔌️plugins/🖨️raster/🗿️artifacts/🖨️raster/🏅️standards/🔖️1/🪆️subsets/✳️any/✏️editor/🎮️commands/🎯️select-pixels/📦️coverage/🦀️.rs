@@ -48,7 +48,7 @@ impl SelectionSpanWriter{
             let step=self.builder.advance(effect)?.transpose()?;
             return Ok((false,step.map_or_else(Default::default,|step|step.progress())));
         }
-        let maximum=(effect.remaining_work_units()? as usize).min(grant.maximum_copy_bytes/32).min(1024);
+        let maximum=(effect.remaining_work_units()? as usize).min(grant.maximum_copy_bytes/32).min(16384);
         let mut work=0;
         while self.cursor<coverage.len()&&work<maximum&&continue_work()&&effect.performed(1)?{
             let alpha=coverage[self.cursor];work+=1;

@@ -1,0 +1,11 @@
+import ts from 'typescript';
+import {resolve} from 'node:path';
+const root=process.cwd(),config=ts.readConfigFile(resolve(root,'tsconfig.json'),ts.sys.readFile);
+if(config.error)throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText,'\n'));
+const options=ts.convertCompilerOptionsFromJson(config.config.compilerOptions,root).options;
+const files=["/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-store.ts","/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-store.test.ts"];
+const program=ts.createProgram(files,{...options,noEmit:true,skipLibCheck:true});
+const all=ts.getPreEmitDiagnostics(program),own=all.filter(d=>d.file&&files.includes(d.file.fileName));
+for(const diagnostic of own)console.error(diagnostic.file.fileName+':'+(diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start??0).line+1)+' '+ts.flattenDiagnosticMessageText(diagnostic.messageText,'\n'));
+console.log(JSON.stringify({ownedDiagnostics:own.length,otherDiagnostics:all.length-own.length}));
+if(own.length)process.exitCode=1;

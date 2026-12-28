@@ -23,6 +23,15 @@ static ALLOCATION_TAP:std::sync::OnceLock<(fn(std::alloc::Layout),fn(*mut u8,std
 fn tap_requested(layout:std::alloc::Layout){if let Some((requested,_))=ALLOCATION_TAP.get(){requested(layout)}}
 fn tap_released(pointer:*mut u8,layout:std::alloc::Layout){if let Some((_,released))=ALLOCATION_TAP.get(){released(pointer,layout)}}
 
+thread_local!{static POISON:std::cell::Cell<Option<u8>>=const{std::cell::Cell::new(None)};}
+/// ☣️ Fills every allocation this thread makes while the operation runs, and every byte a reallocation adds, with
+/// `pattern`; zero-requested memory stays zero. A value built field by field into such memory keeps the pattern in any
+/// field its birth skips, so a suite sees it instead of a lucky zero.
+pub fn poison_allocations_on_this_thread<T>(pattern:u8,operation:impl FnOnce()->T)->T{
+ struct Guard(Option<u8>);impl Drop for Guard{fn drop(&mut self){let previous=self.0;let _=POISON.try_with(|state|state.set(previous));}}
+ let guard=Guard(POISON.replace(Some(pattern)));let result=operation();drop(guard);result
+}
+fn poison(pointer:*mut u8,from:usize,to:usize){if let Ok(Some(pattern))=POISON.try_with(std::cell::Cell::get){if !pointer.is_null()&&to>from{unsafe{pointer.add(from).write_bytes(pattern,to-from)}}}}
 struct ObservedAllocator;
 thread_local! { static RETIREMENT_ALLOCATION_EVENTS: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) }; }
 fn retirement_allocation_event(requested: usize, released: usize) { let _ = RETIREMENT_ALLOCATION_EVENTS.try_with(|events| { if let Some((allocated, freed)) = events.get() { events.set(Some((allocated + requested, freed + released))); } }); }
@@ -41,9 +50,9 @@ pub fn retirement_allocations_so_far()->Option<(usize,usize)>{RETIREMENT_ALLOCAT
 pub static OBSERVE_ALLOCATIONS:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 pub static LARGEST_ALLOCATION:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 unsafe impl std::alloc::GlobalAlloc for ObservedAllocator {
-    unsafe fn alloc(&self,layout:std::alloc::Layout)->*mut u8{tap_requested(layout);if refuse_selected_allocation(Some(layout.size())){return std::ptr::null_mut();}if OBSERVE_ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed){LARGEST_ALLOCATION.fetch_max(layout.size(),std::sync::atomic::Ordering::Relaxed);}let pointer=unsafe{std::alloc::GlobalAlloc::alloc(&semio_framework_trace_memory_testing::RequestedAllocator,layout)};if !pointer.is_null(){retirement_allocation_event(layout.size(),0);}pointer}
+    unsafe fn alloc(&self,layout:std::alloc::Layout)->*mut u8{tap_requested(layout);if refuse_selected_allocation(Some(layout.size())){return std::ptr::null_mut();}if OBSERVE_ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed){LARGEST_ALLOCATION.fetch_max(layout.size(),std::sync::atomic::Ordering::Relaxed);}let pointer=unsafe{std::alloc::GlobalAlloc::alloc(&semio_framework_trace_memory_testing::RequestedAllocator,layout)};poison(pointer,0,layout.size());if !pointer.is_null(){retirement_allocation_event(layout.size(),0);}pointer}
     unsafe fn alloc_zeroed(&self,layout:std::alloc::Layout)->*mut u8{tap_requested(layout);if refuse_selected_allocation(Some(layout.size())){return std::ptr::null_mut();}if OBSERVE_ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed){LARGEST_ALLOCATION.fetch_max(layout.size(),std::sync::atomic::Ordering::Relaxed);}let pointer=unsafe{std::alloc::GlobalAlloc::alloc_zeroed(&semio_framework_trace_memory_testing::RequestedAllocator,layout)};if !pointer.is_null(){retirement_allocation_event(layout.size(),0);}pointer}
-    unsafe fn realloc(&self,pointer:*mut u8,layout:std::alloc::Layout,size:usize)->*mut u8{if let Ok(grown)=std::alloc::Layout::from_size_align(size,layout.align()){tap_requested(grown);}if refuse_selected_allocation(None){return std::ptr::null_mut();}if OBSERVE_ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed){LARGEST_ALLOCATION.fetch_max(size,std::sync::atomic::Ordering::Relaxed);}let grown=unsafe{std::alloc::GlobalAlloc::realloc(&semio_framework_trace_memory_testing::RequestedAllocator,pointer,layout,size)};if !grown.is_null(){retirement_allocation_event(size,layout.size());}grown}
+    unsafe fn realloc(&self,pointer:*mut u8,layout:std::alloc::Layout,size:usize)->*mut u8{if let Ok(grown)=std::alloc::Layout::from_size_align(size,layout.align()){tap_requested(grown);}if refuse_selected_allocation(None){return std::ptr::null_mut();}if OBSERVE_ALLOCATIONS.load(std::sync::atomic::Ordering::Relaxed){LARGEST_ALLOCATION.fetch_max(size,std::sync::atomic::Ordering::Relaxed);}let grown=unsafe{std::alloc::GlobalAlloc::realloc(&semio_framework_trace_memory_testing::RequestedAllocator,pointer,layout,size)};if !grown.is_null(){retirement_allocation_event(size,layout.size());}poison(grown,layout.size(),size);grown}
     unsafe fn dealloc(&self,pointer:*mut u8,layout:std::alloc::Layout){tap_released(pointer,layout);retirement_allocation_event(0,layout.size());unsafe{std::alloc::GlobalAlloc::dealloc(&semio_framework_trace_memory_testing::RequestedAllocator,pointer,layout)}}
 }
 #[global_allocator]

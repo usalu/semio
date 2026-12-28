@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "path": "framework_os_node_graph.js",
+      "text": "export default 1;"
+    },
+    {
+      "path": "framework_os_node_graph_bg.wasm",
+      "text": "wasm"
+    },
+    {
+      "path": ".semio-artifact.json",
+      "text": "{\"version\":1}"
+    }
+  ],
+  "expectedFiles": 3
+}

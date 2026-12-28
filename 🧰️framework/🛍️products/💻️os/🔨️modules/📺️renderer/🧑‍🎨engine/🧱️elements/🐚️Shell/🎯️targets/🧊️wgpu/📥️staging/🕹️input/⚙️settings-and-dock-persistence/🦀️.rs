@@ -25,7 +25,7 @@ impl ShellInputState {
         let (terminology, locale) = (prefs.active_terminology(), prefs.active_locale());
         let overrides = &chrome.chrome_build.preferences.keybinding_overrides;
         let mut shortcuts = app.map(app_shortcut_rows).unwrap_or_default();
-        shortcuts.extend(SHELL_SHORTCUT_ROWS.iter().map(|(control_id, keys)| shell_shortcut_row(control_id, keys)));
+        shortcuts.extend(SHELL_SHORTCUT_ROWS.iter().chain(semio_renderer_wgpu_shell_chrome_state::SURFACE_SHORTCUT_ROWS).map(|(control_id, keys)| shell_shortcut_row(control_id, keys)));
         for row in &mut shortcuts {
             if let Some(keys) = keybinding_override(overrides, &row.control_id) {
                 row.keys = keys.to_string();

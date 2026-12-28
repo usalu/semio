@@ -1,0 +1,14 @@
+{
+  "field": "A\t\"é\r\n\u0000",
+  "sheet": "Sheet1",
+  "cases": [
+    {
+      "id": "repeated formula expressions without cached text",
+      "rowCount": 130,
+      "expressionCharacter": "a",
+      "expressionLength": 8190,
+      "accepted": false
+    }
+  ],
+  "wireBytes": 1048576
+}

@@ -1,5 +1,5 @@
-//! 🏠️ LAW: an operation too large to be shared stays with its author and the port still takes it, while everything others can
-//! receive still reaches them. TS twin: `👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts`, same fixture.
+//! 🏠️ LAW: writer and readers hold one operation limit, the per-edit limit: every edit under it reaches others, and only one
+//! above it, which no batch can carry, would stay with its author. TS twin: `👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts`, same fixture.
 
 use super::*;
 use semio_os_spr::{decode_document_backbone_envelopes_exact, decode_envelopes, encode_envelopes, ActorId, ArtifactDiff, ArtifactId, HybridLogicalTimestamp, InverseMutation, MutationEnvelope, MutationId, SchemaId};
@@ -24,7 +24,7 @@ fn envelope(row: &serde_json::Value) -> MutationEnvelope {
 }
 
 #[test]
-fn others_receive_every_edit_but_the_oversized_one() {
+fn others_receive_every_edit_including_an_imported_image() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️local-only-operation/🔣️.json")).expect("the fixture parses");
     assert_eq!(fixture["operationMaximumPayloadBytes"].as_u64(), Some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64));
     let edits = fixture["edits"].as_array().expect("edits");
@@ -35,14 +35,13 @@ fn others_receive_every_edit_but_the_oversized_one() {
         let message = BackboneMessage::from_envelopes(std::slice::from_ref(&authored)).encode_op().expect("a backbone message");
         let admitted = decode_document_backbone_message_exact(&message).expect("the author's own port takes every edit");
         for shared in withhold_unshareable(&mut local_only, &admitted).iter() {
-            let others = decode_document_backbone_envelopes_exact(&encode_envelopes(std::slice::from_ref(shared))).expect("what is sent passes the hub's limit");
+            let others = decode_document_backbone_envelopes_exact(&encode_envelopes(std::slice::from_ref(shared))).expect("what is sent passes the peer's decoder");
             received.extend(others.into_iter().map(|envelope| envelope.mutation_id.0));
         }
         assert_eq!(decode_envelopes(&encode_envelopes(std::slice::from_ref(&authored))).expect("local codec"), vec![authored]);
     }
-    let ids = |shared: bool| edits.iter().filter(|row| row["shared"].as_bool() == Some(shared)).map(|row| row["id"].as_str().expect("an id").to_string()).collect::<Vec<_>>();
-    assert_eq!(received, ids(true));
-    assert_eq!(local_only.iter().map(|envelope| envelope.mutation_id.0.clone()).collect::<Vec<_>>(), ids(false));
+    assert_eq!(received, edits.iter().map(|row| row["id"].as_str().expect("an id").to_string()).collect::<Vec<_>>());
+    assert!(local_only.is_empty());
 }
 
 #[test]

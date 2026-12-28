@@ -5,16 +5,17 @@ import{runOwnerPoolV1}from"../../../🕸️graph/📥️inference/📦️project
 import{acquireOwnerPoolGuardV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔒️guard/🟦️.ts";
 import{createOwnerPoolStatusV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📊️status/🟦️.ts";
 import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolSizingV1,type OwnerPoolHostV1,type OwnerPoolTargetV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts";
+import{ownerPoolDemandMegabytesV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧮️lifecycle/🟦️.ts";
 import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
-import{hostInstallTopV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import{hostFloorMegabytesV1,hostInstallTopV1,hostSpareTermsV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
-import{releaseBuildRunningV1}from"../⏸️release-yield/🟦️.ts";
+import{releaseBuildRunningV1,remoteDemandYieldsV1}from"../⏸️release-yield/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
-/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
-export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now()):OwnerPoolHostV1{
- const claim=hostAskClaimV1(view.asks??[]),host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
+/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. While the scheduler wants this machine, `demandMegabytes` is claimed like the ask of a read, so the pool gives that room back. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
+export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now(),demandMegabytes:number=0):OwnerPoolHostV1{
+ const asked=hostAskClaimV1(view.asks??[]),claim=demandMegabytes>0?{megabytes:(asked?.megabytes??0)+demandMegabytes,alone:asked?.alone??false}:asked,host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
  const aged=(waiter:RemoteExecutionHostViewV1["waiters"][number])=>nowMs-waiter.arrivedAtMs>=BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds;
  const queue=orderHostWaitersV1(hostInstallTopV1(view.waiters).map(waiter=>waiter.request.priority==="batch"&&aged(waiter)?{...waiter,request:{...waiter.request,priority:"interactive" as const}}:waiter),view.grants,aged);
  const waiting=queue.map(({request,arrivedAtMs})=>({megabytes:Math.ceil(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),waitedMilliseconds:request.label==="graph-farm"||request.priority==="lent"?0:Math.max(0,nowMs-arrivedAtMs),...request.priority==="top"?{top:true}:{}}));
@@ -45,7 +46,8 @@ let sampled=cpus();
  const capacity=async(input:Readonly<{children:number;childMegabytes:number}>):Promise<OwnerPoolTargetV1>=>{
   const now=cpus(),idleCores=ownerPoolIdleCoresV1(sampled,now);
   sampled=now;
-  const host=ownerPoolHostOfV1(await readRemoteExecutionHostViewV1(context.environment));
+  const view=await readRemoteExecutionHostViewV1(context.environment),demand=remoteDemandYieldsV1(context.root,"owner-pool")?ownerPoolDemandMegabytesV1({totalMegabytes:view.host.totalMegabytes,gateFloorMegabytes:hostFloorMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host),chargeMegabytes:hostSpareTermsV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host,view.grants).chargeMegabytes}):0;
+  const host=ownerPoolHostOfV1(view,Date.now(),demand);
   return ownerPoolTargetV1(()=>ownerPoolSizingV1({host:{...host,idleCores},...input}),releaseBuildRunningV1());
  };
  const server=origin.endsWith("-server");

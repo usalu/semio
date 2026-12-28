@@ -16,6 +16,9 @@ use crate::tile_coordinates::gis_policy::gis_map_is_style_color;
 use semio_ui_locale::LocalizedLabel;
 use std::collections::HashSet;
 
+#[path = "🧮️geometry-operations/🦀️.rs"]
+pub mod geometry_operations;
+
 //#region 🔖️FeatureCollections
 /// 🗂️ The three addressable document feature collections: `(id, native English name, German name,
 /// minted-id prefix)`. The Actions rail's `collection` argument options and every per-feature editing
@@ -36,11 +39,15 @@ fn unknown_collection(collection: &str) -> Fault {
 
 /// 🚫️ The refusal of a feature address that resolves to nothing.
 fn missing_feature(collection: &str, id: &str) -> Fault {
+    if id.is_empty() {
+        return refusal("gis.map.feature-unnamed", "the command names no feature");
+    }
     refusal("mutation.target-missing", format!("collection \"{collection}\" has no feature \"{id}\""))
 }
 
 /// 🔔️ The refusals of the map tools: code, English and German text.
-const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 12] = [
+const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 13] = [
+    ("gis.map.feature-unnamed", "Name the feature by its id, or choose the command from the menu on a feature.", "Nenne die Id des Objekts oder wähle den Befehl im Menü eines Objekts."),
     ("gis.map.geometry-invalid", "The drawn geometry is not valid: a point has exactly one vertex, a line at least two, a polygon at least three distinct ones, all on the globe.", "Die gezeichnete Geometrie ist ungültig: Ein Punkt hat genau einen Stützpunkt, eine Linie mindestens zwei, ein Polygon mindestens drei verschiedene, alle auf dem Globus."),
     ("gis.map.vertex-invalid", "This vertex edit is not possible: the vertex does not exist or too few would remain.", "Diese Stützpunktänderung ist nicht möglich: Der Stützpunkt existiert nicht oder es blieben zu wenige."),
     ("gis.map.style-invalid", "Use a colour as #rrggbb, a width above 0 or an opacity from 0 to 1.", "Verwende eine Farbe als #rrggbb, eine Breite über 0 oder eine Deckkraft von 0 bis 1."),
@@ -57,7 +64,7 @@ const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 12] = [
 
 /// 🔔️ The bilingual notices of [`GIS_MAP_TOOL_REFUSALS`].
 pub fn fault_notices() -> impl Iterator<Item = (&'static str, LocalizedLabel)> {
-    GIS_MAP_TOOL_REFUSALS.iter().map(|(code, english, german)| (*code, LocalizedLabel::native(*english, *german)))
+    GIS_MAP_TOOL_REFUSALS.iter().chain(&geometry_operations::REFUSALS).map(|(code, english, german)| (*code, LocalizedLabel::native(*english, *german)))
 }
 
 /// 🚫️ A map tool refusal under its code, in the words of [`GIS_MAP_TOOL_REFUSALS`].
@@ -104,7 +111,7 @@ fn set_property_operation(collection: &str, feature: &str, key: &str, value: Dsl
 }
 
 /// 🧽 The collection's own `remove-<noun>-property` kind removing one payload property.
-fn remove_property_operation(collection: &str, feature: &str, key: &str) -> Option<GisMapMutation> {
+pub(crate) fn remove_property_operation(collection: &str, feature: &str, key: &str) -> Option<GisMapMutation> {
     let (feature, key) = (feature.to_string(), key.to_string());
     match collection {
         "positions" => Some(GisMapMutation::RemovePositionProperty(remove_position_property::RemovePositionProperty { feature, key })),
@@ -139,20 +146,30 @@ fn minted_feature_id(features: &[MapFeature], prefix: &str) -> String {
     (1..=features.len() + 1).map(|ordinal| format!("{prefix}-{ordinal}")).find(|candidate| !features.iter().any(|feature| &feature.id == candidate)).unwrap_or_else(|| format!("{prefix}-{}", features.len() + 1))
 }
 
-/// 🎯️ Resolves the feature a per-feature verb addresses: the staged id when one is staged, otherwise
-/// the collection's NEWEST entry. The rule is deterministic and reads only the payload plus the
-/// document, which a retained, journaled command must be — a selection-dependent target would not
-/// replay.
-fn addressed_feature<'a>(features: &'a [MapFeature], feature_id: &str) -> Option<&'a MapFeature> {
-    if feature_id.is_empty() {
-        features.last()
-    } else {
-        features.iter().find(|feature| feature.id == feature_id)
+/// 🆔️ Every feature id of the document: a selection names features by id across all collections.
+fn taken_ids(document: &GisMapSnapshot) -> HashSet<String> {
+    [&document.positions, &document.routes, &document.regions].into_iter().flatten().map(|feature| feature.id.clone()).collect()
+}
+
+/// 🆕️ Takes the first free `prefix-<n>` above `ordinal`.
+fn fresh_id(taken: &mut HashSet<String>, prefix: &str, ordinal: &mut usize) -> String {
+    loop {
+        *ordinal += 1;
+        let id = format!("{prefix}-{ordinal}");
+        if taken.insert(id.clone()) {
+            return id;
+        }
     }
 }
 
+/// 🎯️ The feature a per-feature verb names. A verb without a name addresses nothing: an untouched form must never change
+/// a feature the person did not choose.
+fn addressed_feature<'a>(features: &'a [MapFeature], feature_id: &str) -> Option<&'a MapFeature> {
+    features.iter().find(|feature| !feature_id.is_empty() && feature.id == feature_id)
+}
+
 /// 🧱️ The `data` payload entries of a feature, empty when the payload is not an object.
-fn data_entries(feature: &MapFeature) -> Vec<(String, DslValue)> {
+pub(crate) fn data_entries(feature: &MapFeature) -> Vec<(String, DslValue)> {
     feature.data.as_object().map(<[(String, DslValue)]>::to_vec).unwrap_or_default()
 }
 
@@ -209,7 +226,7 @@ fn entry_value<'a>(entries: &'a [(String, DslValue)], key: &str) -> Option<&'a D
 }
 
 /// ✏️ The `set-<noun>-property` operation for `key` when the payload does not already hold `value` there.
-fn changed_property_operation(collection: &str, target: &MapFeature, entries: &[(String, DslValue)], key: &str, value: DslValue) -> Option<GisMapMutation> {
+pub(crate) fn changed_property_operation(collection: &str, target: &MapFeature, entries: &[(String, DslValue)], key: &str, value: DslValue) -> Option<GisMapMutation> {
     if entry_value(entries, key) == Some(&value) {
         return None;
     }
@@ -382,7 +399,7 @@ pub mod rename_feature {
 
 //#region 🔖️SetFeatureProperty
 /// 🔒️ Payload keys that are identity or geometry and are never edited as plain properties.
-pub const GIS_MAP_STRUCTURAL_KEYS: &[&str] = &["id", "label", "lon", "lat", "points", "ring", "holes"];
+pub const GIS_MAP_STRUCTURAL_KEYS: &[&str] = &["id", "label", "captionSource", "lon", "lat", "points", "ring", "holes"];
 
 /// 🔤️ The editable text of a scalar property; `None` for values a text field cannot carry.
 pub fn property_text(value: &DslValue) -> Option<String> {
@@ -462,7 +479,7 @@ pub mod set_feature_property {
 /// 🎨️ The payload keys of the drawing style, edited by `setFeatureStyle` only.
 pub const GIS_MAP_STYLE_KEYS: &[&str] = &["color", "stroke_width", "opacity"];
 /// 🚷️ The names no attribute may take in any letter case: identity, geometry, style and the columns of a CSV export.
-pub const GIS_MAP_RESERVED_KEYS: &[&str] = &["id", "label", "lon", "lat", "alt", "points", "ring", "holes", "wkt", "color", "stroke_width", "opacity"];
+pub const GIS_MAP_RESERVED_KEYS: &[&str] = &["id", "label", "captionSource", "lon", "lat", "alt", "points", "ring", "holes", "wkt", "color", "stroke_width", "opacity"];
 /// 🔑️ The longest attribute name, in bytes.
 pub const GIS_MAP_PROPERTY_KEY_BYTES: usize = 64;
 
@@ -874,14 +891,16 @@ pub mod draw_feature {
 pub mod edit_vertex {
     use super::*;
 
-    /// 📍️ Moves, inserts or deletes one vertex of a route (`points`) or of a region's outer ring; `index` counts the open
-    /// vertex list the map overlay shows.
+    /// 📍️ Moves, inserts or deletes one vertex of a route (`points`) or of a region ring; `ring` is 0 for the outer ring and
+    /// `n` for the region's `n`th hole, and `index` counts the open vertex list the map overlay shows. A hole left with fewer
+    /// than three vertices is removed.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "edit-vertex")]
     pub struct EditVertex {
         pub collection: String,
         pub feature_id: String,
         pub operation: String,
+        pub ring: u32,
         pub index: u32,
         pub lon: f64,
         pub lat: f64,
@@ -908,7 +927,14 @@ pub mod edit_vertex {
         let target = features.iter().find(|feature| feature.id == payload.feature_id).ok_or_else(|| missing_feature(&payload.collection, &payload.feature_id))?;
         let entries = data_entries(target);
         let key = if entry_value(&entries, key).is_none() && entry_value(&entries, "points").is_some() { "points" } else { key };
-        let mut vertices = entry_value(&entries, key).and_then(DslValue::as_array).map(<[DslValue]>::to_vec).ok_or_else(|| refusal("gis.map.geometry-missing", format!("feature \"{}\" has no vertices", target.id)))?;
+        let hole = (payload.ring as usize).checked_sub(1);
+        let mut holes = entry_value(&entries, "holes").and_then(DslValue::as_array).map(<[DslValue]>::to_vec).unwrap_or_default();
+        let stored = match hole {
+            None => entry_value(&entries, key),
+            Some(at) if payload.collection == "regions" => Some(holes.get(at).ok_or_else(|| tool_refusal("gis.map.vertex-invalid"))?),
+            Some(_) => return Err(tool_refusal("gis.map.vertex-invalid")),
+        };
+        let mut vertices = stored.and_then(DslValue::as_array).map(<[DslValue]>::to_vec).ok_or_else(|| refusal("gis.map.geometry-missing", format!("feature \"{}\" has no vertices", target.id)))?;
         let place = |vertex: &DslValue| vertex.as_array().map(|ordinates| (ordinates.first().and_then(DslValue::as_f64), ordinates.get(1).and_then(DslValue::as_f64)));
         if payload.collection == "regions" && vertices.len() > 1 && vertices.first().map(&place) == vertices.last().map(&place) {
             vertices.pop();
@@ -918,12 +944,27 @@ pub mod edit_vertex {
         match payload.operation.as_str() {
             "move" if index < vertices.len() && inside => vertices[index] = moved(&vertices[index], payload.lon, payload.lat),
             "insert" if index <= vertices.len() && inside => vertices.insert(index, DslValue::Array(vec![DslValue::float(payload.lon), DslValue::float(payload.lat)])),
-            "delete" if index < vertices.len() && vertices.len() > minimum => {
+            "delete" if index < vertices.len() && (vertices.len() > minimum || hole.is_some()) => {
                 vertices.remove(index);
             }
             _ => return Err(tool_refusal("gis.map.vertex-invalid")),
         }
-        Ok(Emit::mutations(changed_property_operation(&payload.collection, target, &entries, key, DslValue::Array(vertices)).into_iter().collect()))
+        let operation = match hole {
+            None => changed_property_operation(&payload.collection, target, &entries, key, DslValue::Array(vertices)),
+            Some(at) => {
+                if vertices.len() < minimum {
+                    holes.remove(at);
+                } else {
+                    holes[at] = DslValue::Array(vertices);
+                }
+                if holes.is_empty() {
+                    remove_property_operation(&payload.collection, &target.id, "holes")
+                } else {
+                    changed_property_operation(&payload.collection, target, &entries, "holes", DslValue::Array(holes))
+                }
+            }
+        };
+        Ok(Emit::mutations(operation.into_iter().collect()))
     }
 }
 //#endregion 🔖️EditVertex
@@ -1007,18 +1048,13 @@ fn duplicated_data(collection: &str, feature: &MapFeature, id: &str) -> DslValue
 
 /// 👯️ One `create-<noun>` per selected feature, appended under fresh ids, as one publication so one undo removes the copies.
 pub fn duplicate_features(document: &GisMapSnapshot, ids: &[String]) -> Emit<GisMapMutation, NoConfigMutation> {
-    let mut taken: HashSet<String> = [&document.positions, &document.routes, &document.regions].into_iter().flatten().map(|feature| feature.id.clone()).collect();
+    let mut taken = taken_ids(document);
     let mut operations = Vec::new();
     for (collection, _, _, prefix) in GIS_MAP_FEATURE_COLLECTIONS {
         let features = collection_features(document, collection).unwrap_or_default();
         let mut index = features.len();
         for feature in features.iter().filter(|feature| ids.contains(&feature.id)) {
-            let mut ordinal = 1;
-            let mut id = format!("{prefix}-{ordinal}");
-            while !taken.insert(id.clone()) {
-                ordinal += 1;
-                id = format!("{prefix}-{ordinal}");
-            }
+            let id = fresh_id(&mut taken, prefix, &mut 0);
             let data = duplicated_data(collection, feature, &id);
             operations.extend(create_operation(collection, index, MapFeature { id, data }));
             index += 1;

@@ -2,7 +2,7 @@
 export interface SliceRecyclePolicyV1{readonly version:1;readonly heapMegabytes:number;readonly heapShareBasisPoints:number;readonly minimumHeapMegabytes:number;readonly maximumRecycles:number;readonly minimumEvictedBasisPoints:number;readonly ceilingBasisPoints:number;readonly futileBasisPoints:number;readonly needHeadroomBasisPoints:number;readonly grantHeapShareBasisPoints:number;readonly hostCeilingBasisPoints:number;readonly footprintEveryOwners:number;readonly heapEnvironment:string;readonly stateEnvironment:string}
 export declare const SLICE_RECYCLE_POLICY_V1:SliceRecyclePolicyV1;
 /** 📦 The counters a recycled read carries. */
-export interface SliceRecycleStateV1{readonly recycles:number;readonly round:number;readonly passes:number;readonly owners:number;readonly heapMegabytes:number;readonly limitMegabytes?:number}
+export interface SliceRecycleStateV1{readonly recycles:number;readonly round:number;readonly passes:number;readonly owners:number;readonly heapMegabytes:number;readonly limitMegabytes?:number;readonly inventoryHandedOver?:boolean}
 export interface SliceRecycleDecisionV1{readonly heapMegabytes:number;readonly limitMegabytes:number;readonly recycles:number}
 /** 📏 The live heap above which a worker recycles on a host of `hostMegabytes`. */
 export interface SliceRecycleNeedV1{readonly measuredMegabytes?:number;readonly grantMegabytes?:number}

@@ -37,10 +37,11 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
       expect(document.activeElement).toBe(node);
       expect(node.getAttribute("tabindex")).toBe("-1");
     });
-    it("renders every kind of the fixture as the platform control of that kind", async () => {
-      const types: Record<string, string> = { text: "text", number: "number", date: "date", color: "color", file: "file", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+    it("renders each input kind with its matching control", async () => {
+      const types: Record<string, string> = { text: "text", number: "number", date: "date", color: "text", file: "file", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
       for (const kind of fixture.kinds) {
         const { view } = await mount(input(kind));
+        if (kind === "color") expect(view.container.querySelector('[data-slot="colour-picker"][aria-haspopup="dialog"]')).not.toBeNull();
         const element = view.container.querySelector<HTMLInputElement>("input, textarea")!;
         expect([kind, element.tagName === "TEXTAREA" ? "longText" : element.type]).toEqual([kind, kind === "longText" ? "longText" : types[kind]]);
         view.unmount();

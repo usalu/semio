@@ -1,7 +1,10 @@
 /** 🔌️ Keyboard-accessible wiring of a Flow graph: choose an output, choose among the inputs that can take it, confirm; every wire can be removed again. */
+import { SharedBorderRow, SharedBorderRowField } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import type { AppCatalogueConversion, NodeGraphScene } from "@semio-tech/framework";
 import { portHandleId, portValueTypes, portValueTypesConnectable } from "../🧰️graph-core/🟦️.ts";
+
+const BUTTON_CLASS = "min-h-11 min-w-11 flex-auto px-2 [overflow-wrap:anywhere]";
 
 type Labels = { readonly open: string; readonly sourceNode: string; readonly sourcePort: string; readonly targetNode: string; readonly targetPort: string; readonly choose: string; readonly connect: string; readonly cancel: string; readonly input: string; readonly output: string; readonly connections: string; readonly disconnect: string; readonly connected: string; readonly disconnected: string; readonly cancelled: string };
 type Nodes = NonNullable<NodeGraphScene["nodes"]>;
@@ -30,6 +33,7 @@ export function connectionTargets(nodes: Nodes, edges: Edges, sourceNodeId: stri
 }
 
 export function FlowKeyboardConnection({ nodes, edges, conversions, labels, dispatch }: Props) {
+  const panel = React.useId();
   const [open, setOpen] = React.useState(false);
   const [sourceId, setSourceId] = React.useState("");
   const [sourceOption, setSourceOption] = React.useState("");
@@ -63,20 +67,102 @@ export function FlowKeyboardConnection({ nodes, edges, conversions, labels, disp
     return `${node?.label || nodeId} · ${port ? portName(port, side === "inputs" ? labels.input : labels.output) : portId}`;
   };
   const wireName = (wire: Wire): string => `${endName(wire.sourceNodeId, wire.sourcePortId, "outputs")} → ${endName(wire.targetNodeId, wire.targetPortId, "inputs")}`;
-  const expect = (wire: Wire, present: boolean, text: string) => { setStatus(""); pending.current = { wire, present, text: text.replace("{{name}}", wireName(wire)) }; };
-  const close = () => { setOpen(false); setSourceId(""); setSourceOption(""); setTargetId(""); setTargetOption(""); opener.current?.focus(); };
-  const cancel = () => { pending.current = null; setStatus(labels.cancelled); close(); };
-  return <div className="absolute left-2 top-2 z-20 rounded bg-background p-2 text-foreground" onKeyDown={event => { event.stopPropagation(); if (open && event.key === "Escape") { event.preventDefault(); cancel(); } }}>
-    <button type="button" data-testid="flow-connect-open" aria-expanded={open} ref={opener} onClick={() => { setStatus(""); setOpen(true); }}>{labels.open}</button>
-    {open && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); if (!sourcePort || !target || !targetPort) return; const wire = { sourceNodeId: sourceId, sourcePortId: portHandleId(sourcePort), targetNodeId: target.id, targetPortId: portHandleId(targetPort) }; expect(wire, true, labels.connected); dispatch({ operations: [{ operation: "connect", ...wire }] }); close(); }}>
-      <label>{labels.sourceNode}<select autoFocus ref={first} data-testid="flow-connect-source-node" value={sourceId} onChange={event => { setSourceId(event.target.value); setSourceOption(""); }}><option value="">{labels.choose}</option>{nodes.filter(node => node.outputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
-      <label>{labels.sourcePort}<select data-testid="flow-connect-source-port" value={sourceOption} onChange={event => setSourceOption(event.target.value)}><option value="">{labels.choose}</option>{source?.outputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.output)}</option>)}</select></label>
-      <label>{labels.targetNode}<select data-testid="flow-connect-target-node" value={targetId} onChange={event => { setTargetId(event.target.value); setTargetOption(""); }}><option value="">{labels.choose}</option>{targets.map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
-      <label>{labels.targetPort}<select data-testid="flow-connect-target-port" value={targetOption} onChange={event => setTargetOption(event.target.value)}><option value="">{labels.choose}</option>{target?.inputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.input)}</option>)}</select></label>
-      <button type="submit" data-testid="flow-connect-submit" disabled={!sourcePort || !targetPort}>{labels.connect}</button>
-      <button type="button" data-testid="flow-connect-cancel" onClick={cancel}>{labels.cancel}</button>
-      {edges.length > 0 && <ul aria-label={labels.connections} className="max-h-48 overflow-auto">{edges.map(edge => <li key={edge.id}><button type="button" data-testid="flow-connect-disconnect" onClick={() => { expect(edge, false, labels.disconnected); dispatch({ operations: [{ operation: "disconnect", synapseId: edge.id }] }); first.current?.focus(); }}>{labels.disconnect.replace("{{name}}", wireName(edge))}</button></li>)}</ul>}
-    </form>}
-    <div className="sr-only" role="status" aria-live="polite" data-testid="flow-connect-status">{status}</div>
-  </div>;
+  const expect = (wire: Wire, present: boolean, text: string) => {
+    setStatus("");
+    pending.current = { wire, present, text: text.replace("{{name}}", wireName(wire)) };
+  };
+  const close = () => {
+    setOpen(false);
+    setSourceId("");
+    setSourceOption("");
+    setTargetId("");
+    setTargetOption("");
+    opener.current?.focus();
+  };
+  const cancel = () => {
+    pending.current = null;
+    setStatus(labels.cancelled);
+    close();
+  };
+  const toggle = () => {
+    if (open) return cancel();
+    setStatus("");
+    setOpen(true);
+  };
+  const connect = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sourcePort || !target || !targetPort) return;
+    const wire = { sourceNodeId: sourceId, sourcePortId: portHandleId(sourcePort), targetNodeId: target.id, targetPortId: portHandleId(targetPort) };
+    expect(wire, true, labels.connected);
+    dispatch({ operations: [{ operation: "connect", ...wire }] });
+    close();
+  };
+  const disconnect = (edge: Edges[number]) => {
+    expect(edge, false, labels.disconnected);
+    dispatch({ operations: [{ operation: "disconnect", synapseId: edge.id }] });
+    first.current?.focus();
+  };
+  return (
+    <div
+      className="contents"
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (!open || event.key !== "Escape" || event.nativeEvent.isComposing || event.defaultPrevented) return;
+        event.preventDefault();
+        cancel();
+      }}
+    >
+      <button type="button" data-shared-border-cell="" className={BUTTON_CLASS} aria-controls={open ? panel : undefined} data-testid="flow-connect-open" aria-expanded={open} ref={opener} onClick={toggle}>
+        {labels.open}
+      </button>
+      {open && (
+        <form id={panel} className="flex min-w-0 basis-full flex-col" onSubmit={connect}>
+          <SharedBorderRowField className="min-h-11 flex-wrap [overflow-wrap:anywhere]">
+            <span>{labels.sourceNode}</span>
+            <select className="min-h-11 min-w-0 flex-[1_1_8rem]" autoFocus ref={first} data-testid="flow-connect-source-node" value={sourceId} onChange={event => { setSourceId(event.target.value); setSourceOption(""); }}>
+              <option value="">{labels.choose}</option>
+              {nodes.filter(node => node.outputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}
+            </select>
+          </SharedBorderRowField>
+          <SharedBorderRowField className="min-h-11 flex-wrap [overflow-wrap:anywhere]">
+            <span>{labels.sourcePort}</span>
+            <select className="min-h-11 min-w-0 flex-[1_1_8rem]" data-testid="flow-connect-source-port" value={sourceOption} onChange={event => setSourceOption(event.target.value)}>
+              <option value="">{labels.choose}</option>
+              {source?.outputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.output)}</option>)}
+            </select>
+          </SharedBorderRowField>
+          <SharedBorderRowField className="min-h-11 flex-wrap [overflow-wrap:anywhere]">
+            <span>{labels.targetNode}</span>
+            <select className="min-h-11 min-w-0 flex-[1_1_8rem]" data-testid="flow-connect-target-node" value={targetId} onChange={event => { setTargetId(event.target.value); setTargetOption(""); }}>
+              <option value="">{labels.choose}</option>
+              {targets.map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}
+            </select>
+          </SharedBorderRowField>
+          <SharedBorderRowField className="min-h-11 flex-wrap [overflow-wrap:anywhere]">
+            <span>{labels.targetPort}</span>
+            <select className="min-h-11 min-w-0 flex-[1_1_8rem]" data-testid="flow-connect-target-port" value={targetOption} onChange={event => setTargetOption(event.target.value)}>
+              <option value="">{labels.choose}</option>
+              {target?.inputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.input)}</option>)}
+            </select>
+          </SharedBorderRowField>
+          <SharedBorderRow framed={false} wrap>
+            <button type="submit" data-shared-border-cell="" className={BUTTON_CLASS} data-testid="flow-connect-submit" disabled={!sourcePort || !targetPort}>{labels.connect}</button>
+            <button type="button" data-shared-border-cell="" className={BUTTON_CLASS} data-testid="flow-connect-cancel" onClick={cancel}>{labels.cancel}</button>
+          </SharedBorderRow>
+          {edges.length > 0 && (
+            <ul aria-label={labels.connections} className="max-h-48 overflow-auto overscroll-contain">
+              {edges.map(edge => (
+                <li key={edge.id}>
+                  <button type="button" data-shared-border-cell="" className="min-h-11 w-full px-2 text-start [overflow-wrap:anywhere]" data-testid="flow-connect-disconnect" onClick={() => disconnect(edge)}>
+                    {labels.disconnect.replace("{{name}}", wireName(edge))}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </form>
+      )}
+      <div className="sr-only" role="status" aria-live="polite" data-testid="flow-connect-status">{status}</div>
+    </div>
+  );
 }

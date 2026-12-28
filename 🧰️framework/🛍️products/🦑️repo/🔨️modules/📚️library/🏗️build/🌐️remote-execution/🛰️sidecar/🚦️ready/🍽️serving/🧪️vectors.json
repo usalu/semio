@@ -364,6 +364,31 @@
    "nowMs": 1010000,
    "expected": null,
    "schemaValid": false
-  }
+  },
+  {
+   "name": "a worker behind its tree serves and says since when and which file is missing",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1000000,
+    "verdict": {
+     "serves": true,
+     "reason": "previous",
+     "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "en": "ready, serving the last good implementation (state aaaaaaaaaaaa) while a newer one is promoted, behind for 90 s (first missing file: new-file.ts)",
+     "de": "bereit, bedient mit der letzten guten Implementierung (Zustand aaaaaaaaaaaa), während eine neuere befördert wird, seit 90 s zurück (erste fehlende Datei: new-file.ts)"
+    }
+   },
+   "nowMs": 1010000,
+   "expected": {
+    "serves": true,
+    "reason": "previous",
+    "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "en": "ready, serving the last good implementation (state aaaaaaaaaaaa) while a newer one is promoted, behind for 90 s (first missing file: new-file.ts)",
+    "de": "bereit, bedient mit der letzten guten Implementierung (Zustand aaaaaaaaaaaa), während eine neuere befördert wird, seit 90 s zurück (erste fehlende Datei: new-file.ts)"
+   },
+   "schemaValid": true
+  },
+  {"name": "a fresh record of a worker whose promotion waits for memory gives that verdict", "record": {"version": 1, "origin": "g1-m11", "updatedMs": 1000000, "verdict": {"serves": false, "reason": "waiting-memory", "detail": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)", "en": "not serving until promoted: waits for memory, 1200 s so far ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))", "de": "bedient nicht bis zur Beförderung: wartet auf Speicher, bisher 1200 s ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))"}}, "nowMs": 1010000, "expected": {"serves": false, "reason": "waiting-memory", "detail": "[warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB)", "en": "not serving until promoted: waits for memory, 1200 s so far ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))", "de": "bedient nicht bis zur Beförderung: wartet auf Speicher, bisher 1200 s ([warden] command waits: host memory is tight (memory pressure is warn); nothing heavy starts until it is calm (available 3265 MB, swap in use 4434 MB, compressed 7147 MB))"}, "schemaValid": true}
  ]
 }

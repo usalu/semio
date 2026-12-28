@@ -1,9 +1,10 @@
 /** 🧑‍💻 What a spreadsheet user does, proven in a real browser against a served XLSX pane, in English and German, ordered from the most basic to the heaviest: save and reopen, typing, selection, the formula bar, formula entry, history, clipboard, rows and columns, layout, formats, styles, fill, find, sort and filter, tables, notes, rules, protection, dates, CSV, viewer, arrays, chain, the window model, a large workbook and a full screen.
- * Usage: `bun xlsx-user-journeys.ts [en] [de] [--url=http://127.0.0.1:6272/] [--only=name,name] [--failed] [--list]`; each journey owns a fresh browser and workbook, so any subset runs on its own.
+ * Usage: `bun xlsx-user-journeys.ts [en] [de] [--url=http://127.0.0.1:6272/] [--only=name,name] [--receipt-sha256=hash] [--failed] [--list]`; each journey owns a fresh browser and workbook, so any subset runs on its own.
  * Screenshots, saved workbooks and `results.json` (verdicts and duration measurements without limits) go to `🗑️generated/user-journeys`.
  * @see ./browser-journeys.md
  * @see ./xlsx-user-journeys.json */
 import assert from "node:assert/strict";
+import { verifyServedReceipt } from "./xlsx-release-receipt.ts";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,8 @@ const args = process.argv.slice(2);
 const option = (name: string) => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 target.url = option("url") ?? process.env.XLSX_PANE_URL ?? target.url;
 const generated = join(import.meta.dir, "🗑️generated", "user-journeys");
+const expectedReceipt = option("receipt-sha256");
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 const column = (name: string, rows: readonly Record<Locale, string>[], locale: Locale) => Object.fromEntries(rows.map((row, index) => [`${name}${index + 1}`, row[locale]]));
@@ -76,14 +79,17 @@ const typed = (slowMs: number, count = 200, sized = true): Run => inBrowser(asyn
     if (formula) cached[`${sheet}!A${row}`] = value;
   }
   await j.step(`${count} entries typed without a pause all reach the document${slowMs ? ` while every commit takes ${slowMs} ms` : ""}`, async () => {
+    let slowCommitModuleLoaded = false;
     if (slowMs) await j.page.route(url => /cell-grid\/.*view\/.*\.tsx$/u.test(decodeURIComponent(url.pathname)), async route => {
       const response = await route.fetch();
       const commit = /context\.onIntent\((context\.store\.buildIntent\(editor, binding, inputTextValueV1\(editor\.component, entry\.text\)\))\)/u;
       const body = await response.text();
       assert(commit.test(body), "the grid's commit is not where the slow variant holds it back");
       await route.fulfill({ response, body: body.replace(commit, (_, intent) => `((held) => (globalThis.heldCommits = (globalThis.heldCommits ?? Promise.resolve()).then(() => new Promise((done) => setTimeout(done, ${slowMs})))).then(() => context.onIntent(held)))(${intent})`) });
+      slowCommitModuleLoaded = true;
     });
     await j.open(sheetWorkbook(sheet, [], sized ? [{ ref: `C${count + 20}`, value: "end" }] : [{ ref: "C1", value: "end" }]), "Fast.xlsx", sheet, {});
+    assert(!slowMs || slowCommitModuleLoaded, "the slow typing journey requires the source cell-grid module to install its commit delay");
     await j.select(sheet, "A1");
     await j.editor(sheet, "A1");
     const started = performance.now();
@@ -984,7 +990,7 @@ if (args.includes("--list")) {
   console.log(Object.keys(journeys).join("\n"));
   process.exit(0);
 }
-assert(args.every(arg => arg === "en" || arg === "de" || arg === "--failed" || arg.startsWith("--url=") || arg.startsWith("--only=")), `unknown argument in ${args.join(" ")}`);
+assert(args.every(arg => arg === "en" || arg === "de" || arg === "--failed" || arg.startsWith("--url=") || arg.startsWith("--only=") || arg.startsWith("--receipt-sha256=")), `unknown argument in ${args.join(" ")}`);
 const wanted = args.filter((arg): arg is Locale => arg === "en" || arg === "de");
 const locales: Locale[] = wanted.length > 0 ? wanted : ["en", "de"];
 const resultsFile = join(generated, "results.json");
@@ -992,9 +998,11 @@ const selected = selectJourneys(args, Object.keys(journeys), args.includes("--fa
 process.env.XLSX_ORACLE_PYTHON ??= process.platform === "win32" ? join(root, ".venv/Scripts/python.exe") : join(root, ".venv/bin/python");
 
 assert(await fetch(target.url, { signal: AbortSignal.timeout(120_000) }).then(response => response.ok, () => false), `no XLSX pane answers at ${target.url}; serve it first`);
+if (expectedReceipt !== undefined) await verifyServedReceipt(target.url, expectedReceipt);
 for (const locale of locales) for (const name of selected) rmSync(join(generated, locale, name), { recursive: true, force: true });
 mkdirSync(generated, { recursive: true });
-const results = () => writeFileSync(resultsFile, `${JSON.stringify({ url: target.url, verdicts, measurements }, null, 2)}\n`);
+let receiptVerified = expectedReceipt === undefined ? undefined : false;
+const results = () => writeFileSync(resultsFile, `${JSON.stringify({ url: target.url, receiptSha256: expectedReceipt, receiptVerified, verdicts, measurements }, null, 2)}\n`);
 for (const locale of locales) {
   for (const name of selected) {
     const before = verdicts.length;
@@ -1006,6 +1014,11 @@ for (const locale of locales) {
     }
     results();
   }
+}
+if (expectedReceipt !== undefined) {
+  await verifyServedReceipt(target.url, expectedReceipt);
+  receiptVerified = true;
+  if (selected.length > 0) results();
 }
 for (const measurement of measurements) console.log(`TIMING ${measurement.locale} ${measurement.journey} ${measurement.name}: ${measurement.milliseconds} ms`);
 const failed = verdicts.filter(verdict => verdict.status === "fail");

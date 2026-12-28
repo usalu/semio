@@ -40,6 +40,18 @@ impl Drop for HostTurnGrantGuard{fn drop(&mut self){let _=HOST_TURN_GRANT.try_wi
 /// 🌐️ Narrows every fixture turn renewal on this thread to the per-turn grant `grant` a host issues (the browser's is far below the native fixture's), while the lifetime stock stays the fixture's.
 pub fn arm_host_turn_grant(grant:RetainedCloneGrant)->HostTurnGrantGuard{HOST_TURN_GRANT.with(|slot|slot.set(Some(grant)));HostTurnGrantGuard(())}
 
+thread_local!{static HOST_WORKER_TURNS:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+
+/// 🔒️ Returns the fixture to one worker step per turn when the law that armed longer turns ends, also on unwind.
+pub struct HostWorkerTurnsGuard(());
+impl Drop for HostWorkerTurnsGuard{fn drop(&mut self){let _=HOST_WORKER_TURNS.try_with(|slot|slot.set(false));}}
+
+/// 🏃️ Lends every fixture publication turn on this thread the worker turn a browser host allows; without it a turn holds one worker step, so a law can stop an operation between steps.
+pub fn arm_host_worker_turns()->HostWorkerTurnsGuard{HOST_WORKER_TURNS.with(|slot|slot.set(true));HostWorkerTurnsGuard(())}
+
+/// 🏃️ Whether browser-sized worker turns are armed on this thread.
+pub fn host_worker_turns_armed()->bool{HOST_WORKER_TURNS.with(|slot|slot.get())}
+
 /// 🌐️ Whether a host turn grant is armed on this thread.
 pub fn host_turn_grant_armed()->bool{HOST_TURN_GRANT.with(|slot|slot.get().is_some())}
 
@@ -169,6 +181,21 @@ pub async fn settle_framework_reserved_admission_counted<A:semio_plugin_decl_app
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
 /// 🎫️ Every dispatch is one initiating native event: it is issued [`OriginalFixtureCaller::event_stock`] afresh, as the host births one stock per event, and the previous event must have stayed within its own.
 pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Option<semio_framework_value::DslValue>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
+    dispatch_fixture_action_turns(app, action, args, meta, identity, cx, close_loan,None,&mut false).await
+}
+
+/// 🏁️ Publication turns an overtaking is given: enough for a whole import to land.
+const OVERTAKING_TURNS:usize=100_000;
+
+/// 🚦️ Dispatches `action` while whatever is mounted publishes at the action's turn `at`, so the store moves under the input
+/// at that boundary. Answers whether the dispatch still had a turn `at`: a law walks `at` upwards until it has none.
+pub async fn dispatch_fixture_action_overtaken<P:PluginApp>(app:&mut P,action:&str,args:Option<semio_framework_value::DslValue>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant,policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,at:usize)->Result<(semio_framework::kernel::InvocationResult,bool),semio_framework_job::OriginalTurnFailure>{
+    let mut overtaken=false;
+    let result=dispatch_fixture_action_turns(app, action, args, meta, identity, cx, close_loan,Some((at,policy)),&mut overtaken).await?;
+    Ok((result,overtaken))
+}
+
+async fn dispatch_fixture_action_turns<P:PluginApp>(app:&mut P,action:&str,args:Option<semio_framework_value::DslValue>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant,overtake:Option<(usize,semio_plugin_mounted_owner::MountedOwnerPolicyV1)>,overtaken:&mut bool)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
     semio_framework_job::testkit::issue_initiating_event(cx,OriginalFixtureCaller::event_stock())?;
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
     ensure_fixture_cancellation_issuer(app,cx)?;
@@ -177,8 +204,13 @@ pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Op
     }
     let mut original_args=args;let mut original_meta=Some(meta.clone());
     let mut result=Ok(None);
-    for _ in 0..OriginalFixtureCaller::maximum_turns(){
+    for turn in 0..OriginalFixtureCaller::maximum_turns(){
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
+        if let Some((_,policy))=overtake.filter(|(at,_)|*at==turn){
+            crate::artifact_app_laws::advance_registered_typed_operation_within(app,meta.instance_id,policy,identity,cx,OVERTAKING_TURNS).await?;
+            *overtaken=true;
+            fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
+        }
         semio_framework_job::testkit::renew_payload_page_grant(cx);
         semio_framework_job::StepLedger::clear_silent_gate();
         result=Box::pin(app.handle_action(action,&mut original_args,&mut original_meta,identity,cx)).await;
@@ -454,7 +486,7 @@ impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWork
     }
 }
 
-pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::fixture_identity;
+pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::{bare_identity, fixture_identity};
 
 /// 🛬️ The archive operation a law's whole-document load runs under: bit 61 alone, below the restore (62) and cold-pair
 /// (63) namespaces.
@@ -658,7 +690,7 @@ pub async fn settle_document_archive_load_measured<P: PluginApp>(app:&mut P, ope
 }
 
 /// 🔬️ Observes each polled load and its original Work delta before its terminal owner is acknowledged.
-pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
+pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, _identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
     let mut polls = LawDocumentLoadPolls::default();
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
@@ -669,7 +701,7 @@ pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, ope
         fixture_renew_turn(cx, fresh, fresh_grant)?;
         cx.consume_fuel(1);let grant=cx.retained_grant();PluginApp::maintenance_step(app,cx,grant)?;
         let stage = cx.stage();
-        let status = PluginApp::poll_document_archive_load(app, operation, identity,cx).await?;
+        let status = PluginApp::poll_document_archive_load(app, operation, &mut bare_identity(),cx).await?;
         observe(app, stage, cx.original_work_units_spent().checked_sub(work_before).expect("original Work ledger remains cumulative across fixture turns"));
         let running = law_load_running(&status, &mut polls).map_err(|fault| semio_framework::Fault::from(format!("{} [{}]", fault.message, super::fixture_document_load_diagnostic(app, cx))))?;
         if !running {
@@ -754,7 +786,7 @@ pub async fn plugin_poll_document_load<PA: PluginApp>(runtime: &semio_plugin_rea
     plugin_exchange_idle(runtime,instance_id,identity,cx).await?;
     let cell=semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime,instance_id)?;
     {let mut instance=cell.host_instance().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"document load maintenance requires its exact available instance"))?;let grant=cx.retained_grant();instance.app.maintenance_step(cx,grant)?;}
-    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, identity,cx).await.map_err(Into::into)
+    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, &mut bare_identity(),cx).await.map_err(Into::into)
 }
 
 /// 📜️ [`plugin_load_document`] for a text pair typed by `S`/`Mutation`: parsed and printed to the pack and SPR the archive

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { TurnScheduler } from "../../../../../../../../../🔨️modules/🎭️actor/🧵️turn-scheduler/🟦️.ts";
+import { drainPollLaneV1 } from "../🟦️.ts";
 import stallPolicy from "../../../../../../🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔣️.json" with { type: "json" };
 import { COMMAND_STALL_CONTRACT_V1, commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
 
@@ -6,6 +8,25 @@ const clock = () => {
   const timers: Array<() => void> = [];
   return { timers, now: () => 0, setTimer: (run: () => void) => { timers.push(run); return timers.length - 1; }, clearTimer: () => undefined };
 };
+
+test("a waiting job step is served within one poll of each stream that only waits for it", async () => {
+  const macro = () => new Promise<void>((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => { channel.port1.close(); resolve(); }; channel.port2.postMessage(0); });
+  const scheduler = new TurnScheduler({ mailboxCapacity: 64, budgetFor: () => undefined, runTurn: async (_actor: string, payload: { run: () => Promise<void> }) => payload.run() });
+  const turn = (lane: "UserVisible" | "Background", work: () => void) => new Promise<void>((resolve) => scheduler.enqueue("actor", { lane, payload: { run: async () => { await macro(); work(); resolve(); } } }));
+  let polls = 0, admittedAfter = -1;
+  const stream = async () => {
+    let previous: { moreWork: boolean; carried: boolean } | undefined;
+    while (admittedAfter < 0 && polls < 40) { await turn(drainPollLaneV1(previous), () => { polls += 1; }); previous = { moreWork: true, carried: false }; await macro(); }
+  };
+  const streams = [stream(), stream()];
+  await macro();
+  const before = polls;
+  await turn("Background", () => { admittedAfter = polls - before; });
+  await Promise.all(streams);
+  expect(admittedAfter).toBeGreaterThanOrEqual(0);
+  expect(admittedAfter).toBeLessThanOrEqual(3);
+  expect([drainPollLaneV1(undefined), drainPollLaneV1({ moreWork: true, carried: true }), drainPollLaneV1({ moreWork: false, carried: false })]).toEqual(["UserVisible", "UserVisible", "UserVisible"]);
+});
 
 test("a held lane names the operation and the stage the turn is waiting in", async () => {
   const fake = clock();

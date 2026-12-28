@@ -1,0 +1,8 @@
+{
+  "rotation": 5400000,
+  "flipH": true,
+  "captions": {
+    "en": "Picture from E3 (offset x +1 px, y ≈+0.50 px) to G7 (offset x +2 px, y 0 px): Picture (source preview below; rotation or flip not shown)",
+    "de": "Bild von E3 (Versatz x +1 px, y ≈+0,50 px) bis G7 (Versatz x +2 px, y 0 px): Picture (Quellvorschau unten; Drehung oder Spiegelung nicht dargestellt)"
+  }
+}

@@ -6,7 +6,7 @@ export { BACKBONE_ENVELOPE_RETRY_WINDOW_MS, readBackboneEnvelope, writeBackboneE
 export { decodeBackboneMessage, encodeBackboneMessage, parseDocumentBackboneMessage, parseInboundDocumentBackboneMessage } from "../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 export { DESKTOP_WINDOW_CONTROL_CHANNELS, desktopWindowControlsBridge, registerDesktopWindowControlHandlers } from "../../../🔨️modules/🛰️backbone/🪟️desktop-window/🟦️.ts";
 export { bindingsDataClass, documentRuntimeKeyV1, ephemeralLocalPersistenceBinding, ephemeralSharedPersistenceBinding, folderPersistenceBinding, hubPersistenceBinding, wireLaneDataClass } from "../../../🔨️modules/🛰️backbone/🔑️persistence-binding/🟦️.ts";
-export { BACKBONE_WORKER_WIRE_MAGIC, DIRECTORY_SPACE_EVENTS_MAX_PER_MESSAGE, decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "../../../🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts";
+export { BACKBONE_WORKER_WIRE_MAGIC, DIRECTORY_SPACE_EVENTS_MAX_PER_MESSAGE, decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse, postBackboneWorkerRequest } from "../../../🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts";
 export { parseSpaceArtifactCreationCatalogRefreshRequiredV1, parseSpaceArtifactCreationCatalogStatusV1, parseSpaceArtifactCreationCatalogV1, parseSpaceArtifactCreationStatusV1 } from "../../../🔨️modules/🛰️backbone/🔬️worker-parsers/🟦️.ts";
 export { planWorkflow } from "../../../🔨️modules/🛰️backbone/🗺️workflow-planner/🟦️.ts";
 export type { ArtifactBackboneRef, BackboneKind, FrameworkSyncUtilityLeaf } from "../../../🔨️modules/🛰️backbone/🟦️.ts";

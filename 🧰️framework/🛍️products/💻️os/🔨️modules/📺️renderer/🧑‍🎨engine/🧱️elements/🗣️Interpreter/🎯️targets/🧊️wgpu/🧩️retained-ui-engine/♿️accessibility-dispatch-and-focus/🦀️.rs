@@ -322,6 +322,89 @@ pub fn dispatch_accessibility_event(window_id: &str, window_generation: u64, nod
     Some(commands)
 }
 
+/// ⌨️ Whether the visible surface `window_id` holds a Tab stop, which makes it a keyboard area of the shell.
+pub fn retained_surface_has_tab_stop(window_id: &str) -> bool {
+    accessibility_window_is_visible(window_id) && UI_ENGINE.with(|cell| cell.borrow().has_tab_stop(window_id))
+}
+
+/// ⌨️ One [`semio_ui_wgpu_events::FocusMotion`] inside `window_id`; the flag says whether it reached a target there.
+pub fn retained_focus_step(window_id: &str, motion: semio_ui_wgpu_events::FocusMotion, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> (bool, Vec<semio_ui_wgpu_events::UiCommand>) {
+    let (inside, mut commands, clock) = UI_ENGINE.with(|cell| {
+        let mut engine = cell.borrow_mut();
+        let clock = stamp_window_clock(&mut engine, window_id);
+        let mut commands = engine.drain_commands();
+        let (inside, stepped) = engine.step_focus(window_id, motion);
+        commands.extend(stepped);
+        (inside, commands, clock)
+    });
+    apply_window_clock_caret(window_id, clock.as_ref());
+    apply_ui_commands(&mut commands, None, input);
+    (inside, commands)
+}
+
+/// ⎋️ Whether `Escape` belongs to the content of `window_id` alone.
+pub fn retained_escape_holds(window_id: &str) -> bool {
+    UI_ENGINE.with(|cell| cell.borrow().escape_holds(window_id))
+}
+
+/// ⌨️ Whether the node keeps modified chords for itself: a text field or number stepper, a tree row or a table row. Every
+/// other control leaves them to the app, as React's controls do.
+pub fn retained_node_keeps_chords(window_id: &str, node_id: NodeId) -> bool {
+    UI_ENGINE.with(|cell| {
+        cell.borrow().tree(window_id).is_some_and(|tree| {
+            tree.authored_tree_item(node_id).is_some() || tree.node(node_id).is_some_and(|node| matches!(node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_) | UiNode::Stack(_) | UiNode::Table(_)))
+        })
+    })
+}
+
+/// 🔍️ Allows Find to take a clean table input or refocus its published query without interrupting IME.
+pub fn retained_focus_yields_tool_find(window_id: &str, node_id: NodeId, query: bool) -> bool {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let Some(tree) = engine.tree(window_id) else { return false };
+        let Some(node) = tree.node(node_id) else { return false };
+        match &node.spec.0 {
+            UiNode::Input(input) if input.input_kind == "text" => {
+                let Some(edit) = node.state.edit.as_ref().filter(|edit| edit.composition.is_none()) else { return false };
+                if query { return true; }
+                let Some(document) = tree.document() else { return false };
+                let Some(row) = node.parent.and_then(|id| tree.document_id(id)).and_then(|id| document.record(id)) else { return false };
+                matches!(&row.component, ui_contract::Component::TableRow(_))
+                    && !node.state.submitted_edit
+                    && semio_ui_wgpu_events::editable_value(&node.spec.0).as_deref() == Some(edit.text.as_str())
+            }
+            UiNode::Input(_) | UiNode::NumberStepper(_) | UiNode::Select(_) | UiNode::IconSelect(_) => false,
+            _ => !query,
+        }
+    })
+}
+
+/// 🖼️ The window-local rect of a focused scene surface that shows keyboard focus; `None` for every other node.
+/// Scene painters draw no ring of their own, so the shell draws it around this rect.
+pub fn retained_focused_scene_rect(window_id: &str, node_id: NodeId) -> Option<semio_ui_theme::geometry::Rect> {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let tree = engine.tree(window_id)?;
+        let node = tree.node(node_id)?;
+        (matches!(node.spec.0, UiNode::ComponentScene(_)) && node.flags.contains(semio_ui_retained_tree::tree::NodeFlags::FOCUSED) && node.flags.contains(semio_ui_retained_tree::tree::NodeFlags::FOCUS_VISIBLE)).then(|| semio_ui_wgpu_events::node_abs_rect(tree, node_id))?
+    })
+}
+
+/// ⌨️ Whether `Space` operates the node, as it operates a native button, toggle, select, picker, tree row or disclosure.
+pub fn retained_node_presses_on_space(window_id: &str, node_id: NodeId) -> bool {
+    UI_ENGINE.with(|cell| {
+        cell.borrow().tree(window_id).is_some_and(|tree| {
+            tree.authored_tree_item(node_id).is_some()
+                || tree.disclosure_is_interactive(node_id)
+                || tree.node(node_id).is_some_and(|node| match &node.spec.0 {
+                    UiNode::Button(_) | UiNode::Toggle(_) | UiNode::Select(_) => true,
+                    UiNode::Input(input) => matches!(input.input_kind.as_str(), "date" | "color"),
+                    _ => false,
+                })
+        })
+    })
+}
+
 pub fn retained_node_is_select(window_id: &str, node_id: NodeId) -> bool {
     UI_ENGINE.with(|cell| cell.borrow().tree(window_id).and_then(|tree| tree.node(node_id)).is_some_and(|node| matches!(node.spec.0, UiNode::Select(_))))
 }

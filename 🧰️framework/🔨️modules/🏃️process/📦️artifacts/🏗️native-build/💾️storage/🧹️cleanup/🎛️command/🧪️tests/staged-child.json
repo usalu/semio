@@ -1,0 +1,9 @@
+[
+  {"id":"owned staged child","staged":true,"fault":"none"},
+  {"id":"unproven child","staged":false,"fault":"request"},
+  {"id":"wrong device","staged":false,"fault":"device"},
+  {"id":"missing receipt","staged":false,"fault":"receipt"},
+  {"id":"missing claim","staged":false,"fault":"claim"},
+  {"id":"revoked writer","staged":false,"fault":"writer"},
+  {"id":"detached mount","staged":false,"fault":"detached"}
+]

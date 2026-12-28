@@ -25,7 +25,8 @@ export function checkoutRootFromV1(start:string):string|undefined{
 
 /** 🧩️ The one assembly of the environment block that routes every compiler call of a Cargo process through the unit cache, whoever launches it (`repo cargo` through {@link unitCacheEnvironmentV1}, the native-build driver for its passes): the wrapper, the cache and lane, the compiler chain (`inner`), the slots and the fleet tier ({@link fleetRemoteEnvironmentV1}, empty when `SEMIO_UNIT_CACHE_REMOTE=off`). Nothing else builds these variables, so no entry point can leave the fleet out. */
 export function unitCacheChainEnvironmentV1(input:Readonly<{wrapper:string;cacheRoot:string;lane:string;laneRoot:string;inner:readonly string[];toolchain?:string;focus:readonly string[];slots:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;features?:UnitCacheChainFeaturesV1}>):Record<string,string>{
- const workspace=input.workspaceRoot??fleetCacheRootV1(input.environment??process.env)??checkoutRootFromV1(input.cacheRoot)??checkoutRootFromV1(process.cwd());
+ const environment=input.environment??process.env;
+ const workspace=input.workspaceRoot??(environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment)||checkoutRootFromV1(input.cacheRoot)||checkoutRootFromV1(process.cwd()));
  return{
   RUSTC_WRAPPER:input.wrapper,
   SEMIO_UNIT_CACHE_ROOT:input.cacheRoot,

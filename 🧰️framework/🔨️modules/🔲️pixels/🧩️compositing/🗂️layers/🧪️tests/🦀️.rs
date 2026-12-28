@@ -115,6 +115,7 @@ fn raster_stack_canvas_cases_crop_pad_and_clip(){
         drive(&mut job,4096);
         let result=job.into_result(&mut crate::BlockingTurns::new(65536)).unwrap();
         assert_eq!(([result.image.width,result.image.height],result.empty),(size,case["empty"].as_bool().unwrap()),"{}",case["name"]);
+        assert_eq!(result.origin,[case["origin"][0].as_f64().unwrap(),case["origin"][1].as_f64().unwrap()],"{}",case["name"]);
         assert_eq!(result.image.pixels,bytes(&case["expected"]),"{}",case["name"]);
     }
 }

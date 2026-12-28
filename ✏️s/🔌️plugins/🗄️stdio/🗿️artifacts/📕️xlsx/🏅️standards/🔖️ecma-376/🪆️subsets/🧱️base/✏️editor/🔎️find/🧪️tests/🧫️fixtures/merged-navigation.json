@@ -1,0 +1,139 @@
+{
+  "range": "B2:D4",
+  "cells": [
+    {
+      "ref": "B2",
+      "position": [
+        2,
+        1
+      ],
+      "text": "target anchor"
+    },
+    {
+      "ref": "C2",
+      "position": [
+        2,
+        2
+      ],
+      "text": "target hidden"
+    },
+    {
+      "ref": "E2",
+      "position": [
+        2,
+        4
+      ],
+      "text": "target nearby"
+    },
+    {
+      "ref": "A3",
+      "position": [
+        3,
+        0
+      ],
+      "text": "target later"
+    },
+    {
+      "ref": "B4",
+      "position": [
+        4,
+        1
+      ],
+      "text": "hidden marker"
+    }
+  ],
+  "find": [
+    {
+      "query": "target",
+      "start": null,
+      "hit": [
+        2,
+        1
+      ]
+    },
+    {
+      "query": "target",
+      "start": [
+        2,
+        1
+      ],
+      "hit": [
+        2,
+        4
+      ]
+    },
+    {
+      "query": "target",
+      "start": [
+        3,
+        2
+      ],
+      "hit": [
+        2,
+        4
+      ]
+    },
+    {
+      "query": "target",
+      "start": [
+        3,
+        0
+      ],
+      "hit": [
+        2,
+        1
+      ]
+    },
+    {
+      "query": "hidden",
+      "start": null,
+      "hit": null
+    }
+  ],
+  "goto": [
+    {
+      "position": [
+        3,
+        2
+      ],
+      "anchor": [
+        2,
+        1
+      ]
+    },
+    {
+      "position": [
+        2,
+        1
+      ],
+      "anchor": [
+        2,
+        1
+      ]
+    },
+    {
+      "position": [
+        2,
+        4
+      ],
+      "anchor": [
+        2,
+        4
+      ]
+    },
+    {
+      "position": [
+        1048576,
+        16383
+      ],
+      "anchor": [
+        1048576,
+        16383
+      ]
+    }
+  ],
+  "mounted": {
+    "reference": "C3",
+    "copied": "target anchor"
+  }
+}

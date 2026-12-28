@@ -111,7 +111,7 @@ export function ContentEditingOverlay({ documentJson, assetExtentsJson, activeUt
           className="absolute inset-0 z-30 touch-none cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onKeyDown={keyDown}
           onPointerDown={event => {
-            if (event.button !== 0 || canvasSpaceHeldV1()) return;
+            if (event.button !== 0 || canvasSpaceHeldV1(event.currentTarget)) return;
             event.preventDefault();
             event.stopPropagation();
             event.currentTarget.focus({ preventScroll: true });

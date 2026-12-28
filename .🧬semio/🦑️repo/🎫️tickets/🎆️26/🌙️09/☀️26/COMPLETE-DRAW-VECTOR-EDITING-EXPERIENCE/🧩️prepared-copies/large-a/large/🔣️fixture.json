@@ -1,0 +1,69 @@
+{
+ "group": {
+  "x": 7,
+  "y": 11,
+  "scaleX": 2,
+  "scaleY": 0.5,
+  "shear": 0,
+  "rotation": 0
+ },
+ "items": 1024,
+ "cases": [
+  {
+   "name": "1,025 flat layers",
+   "layers": 1025,
+   "groupSize": 0,
+   "nodes": 1025,
+   "last": [
+    1,
+    0,
+    0,
+    1,
+    24,
+    1
+   ]
+  },
+  {
+   "name": "10,000 flat layers",
+   "layers": 10000,
+   "groupSize": 0,
+   "nodes": 10000,
+   "last": [
+    1,
+    0,
+    0,
+    1,
+    999,
+    9
+   ]
+  },
+  {
+   "name": "10,000 layers in groups of 99",
+   "layers": 10000,
+   "groupSize": 99,
+   "nodes": 10102,
+   "last": [
+    2,
+    0,
+    0,
+    0.5,
+    2005,
+    15.5
+   ]
+  },
+  {
+   "name": "50,000 flat layers",
+   "layers": 50000,
+   "groupSize": 0,
+   "nodes": 50000,
+   "last": [
+    1,
+    0,
+    0,
+    1,
+    999,
+    49
+   ]
+  }
+ ]
+}

@@ -115,7 +115,7 @@ function Assumptions(props: { readonly items: readonly { readonly en: string; re
   );
 }
 
-function StructuralInspector(props: { readonly asset: Asset; readonly state: EvaluatedState | null; readonly structure: StructuralResult | null; readonly language: Language }): ReactElement {
+function StructuralInspector(props: { readonly asset: Asset; readonly state: Pick<EvaluatedState, "loads"> | null; readonly structure: StructuralResult | null; readonly language: Language }): ReactElement {
   const { asset, state, structure, language } = props;
   const { t } = useArchive();
   const model = asset.structure;
@@ -169,7 +169,7 @@ function StructuralInspector(props: { readonly asset: Asset; readonly state: Eva
 }
 
 /** 🧬️ The model section: thermal and structural inspector of one asset at the evaluated state. */
-export function ModelSection(props: { readonly asset: Asset; readonly state: EvaluatedState | null; readonly thermal: ThermalField | null; readonly structure: StructuralResult | null; readonly environment: Environment; readonly language: Language }): ReactElement {
+export function ModelSection(props: { readonly asset: Asset; readonly state: Pick<EvaluatedState, "loads"> | null; readonly thermal: ThermalField | null; readonly structure: StructuralResult | null; readonly environment: Environment; readonly language: Language }): ReactElement {
   const { t } = useArchive();
   return (
     <Section aria-labelledby="detail-model" data-section="model">

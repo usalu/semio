@@ -1,4 +1,6 @@
 /** 🚦️ The shard worker request beats, turn status helpers and drive pacing text. */
+import { SHARD_TURN_AWAITING_DRIVE_MS } from "../../🧾️contract/🟦️.ts";
+
 /** ⏱ Returns the worker text of the request beats, the turn status helpers and the drive step pacing. */
 export function shardWorkerDrivePacingSource(): string {
   return `const hopEpochNow = () => (typeof performance === "object" && typeof performance.now === "function" ? (typeof performance.timeOrigin === "number" ? performance.timeOrigin : 0) + performance.now() : Date.now());
@@ -38,10 +40,19 @@ function shardTurnDriveSteps(grantWallMs, guestTurnCostMs) {
   return Math.max(1, Math.min(DRIVE_STEP_CEILING, Math.floor(grantWallMs / guestTurnCostMs)));
 }
 
+const SHARD_TURN_AWAITING_DRIVE_MS = ${SHARD_TURN_AWAITING_DRIVE_MS};
+
+// ⏳️ How long a drive pumps: its granted slice, and no longer than the awaiting bound while a started job is out.
+function shardTurnAwaitedDriveBudgetMs(budgetMs, awaitsHost) {
+  return awaitsHost ? Math.min(budgetMs, SHARD_TURN_AWAITING_DRIVE_MS) : budgetMs;
+}
+
 function shardTurnDriveBudgetMs(grantWallMs, guestTurnCostMs) {
   if (!Number.isFinite(grantWallMs) || grantWallMs <= 0) return Math.max(0, guestTurnCostMs);
   return Math.max(grantWallMs, guestTurnCostMs);
 }
+
+// ⏳️ The started jobs of an actor are kept by the message handler, which sees them start, finish and cancel.
 
 // 📬️ ONE macrotask, so a message the host already posted is DELIVERED before the drive takes its next
 // step. Without it \`hostInputSeq\` could never move mid-drive: an \`await\` settles on the microtask

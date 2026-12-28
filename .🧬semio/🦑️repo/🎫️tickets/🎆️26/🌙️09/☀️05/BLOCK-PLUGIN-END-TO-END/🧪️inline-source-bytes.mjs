@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(process.cwd() + "/package.json");
+const base64 = require("base64-js");
+const fixture = JSON.parse(readFileSync(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🔣️inline-source-bytes.json", "utf8"));
+const bytes = Uint8Array.from(fixture.bytes);
+assert.equal(base64.fromByteArray(bytes), fixture.base64);
+assert.deepEqual([...base64.toByteArray(fixture.base64)], fixture.bytes);
+assert.equal(Buffer.from(fixture.base64, "base64").toString("base64"), fixture.base64);
+for (const value of fixture.invalidBase64) assert.notEqual(Buffer.from(value, "base64").toString("base64"), value);
+assert.notEqual(fixture.sourceId, fixture.representationId);
+console.log("Opaque source byte fixture passes independent base64 checks; it is not a BRep pack.");

@@ -10,6 +10,14 @@ export const BROWSER_DOCUMENT_CHANNEL = "semio-browser-documents";
 export type BrowserDocumentHeadV1 = Readonly<{ key: string; path: string; documentId: string; format: number; bytes: number; savedAtMs: number }>;
 export type BrowserDocumentEventV1 = Readonly<{ kind: "renamed"; key: string; name: string; atMs: number } | { kind: "removed"; key: string; atMs: number }>;
 export type BrowserDocumentListingV1 = BrowserDocumentHeadV1 & Readonly<{ name: string | null }>;
+export type BrowserSavedCopyV1 = Readonly<{ head: BrowserDocumentHeadV1; archive: Uint8Array }>;
+export const BROWSER_REMOVAL_PREFLIGHT_BYTES_V1 = 1024 * 1024;
+
+/** ⚖️ A deletion applies only to the same stored head and exact archive observed before confirmation. */
+export function sameBrowserSavedCopyV1(head: BrowserDocumentHeadV1 | undefined, archive: Uint8Array | undefined, expected: BrowserSavedCopyV1): boolean {
+  const wanted = expected.head;
+  return head !== undefined && archive !== undefined && head.key === wanted.key && head.path === wanted.path && head.documentId === wanted.documentId && head.format === wanted.format && head.bytes === wanted.bytes && head.savedAtMs === wanted.savedAtMs && archive.length === expected.archive.length && archive.every((byte, index) => byte === expected.archive[index]);
+}
 
 /** 🗄️ The storage port; `commit` and `remove` are each one atomic transaction. */
 export type BrowserDocumentRecordsV1 = Readonly<{
@@ -18,6 +26,7 @@ export type BrowserDocumentRecordsV1 = Readonly<{
   archive(key: string): Promise<Uint8Array | undefined>;
   commit(head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<void>;
   remove(event: Extract<BrowserDocumentEventV1, { kind: "removed" }>): Promise<void>;
+  removeIfUnchanged(event: Extract<BrowserDocumentEventV1, { kind: "removed" }>, expected: BrowserSavedCopyV1): Promise<boolean>;
   append(event: BrowserDocumentEventV1): Promise<void>;
   events(): Promise<readonly BrowserDocumentEventV1[]>;
 }>;
@@ -55,6 +64,7 @@ const errorName = (error: unknown): string => (error as { name?: string } | null
 const refusal = (error: unknown): Response => new Response(null, { status: errorName(error) === "QuotaExceededError" ? 507 : errorName(error) === "VersionError" ? 409 : 500 });
 
 export function browserFolderV1({ records, locks, channel, now, forget, reclaim }: BrowserFolderPortsV1) {
+  const removing = new Set<string>();
   const held = new Map<string, () => void>(), claiming = new Map<string, Promise<boolean>>(), clients = new Map<string, Map<string, boolean | undefined>>(), watchers = new Map<string, Set<() => void>>();
 
   const announce = (key: string, client: string, writer: boolean): void => {
@@ -106,6 +116,7 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
     });
 
   const claim = async (key: string, client: string): Promise<boolean> => {
+    if (removing.has(key)) { announce(key, client, false); queue(key); return false; }
     const writer = await lock(key);
     announce(key, client, writer);
     if (!writer) queue(key);
@@ -125,6 +136,9 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
 
   return {
     claim,
+
+    /** 👥️ Whether this client was told that another context writes the document, and that still holds. */
+    follows: (key: string, client: string): boolean => !held.has(key) && clients.get(key)?.get(client) === false,
 
     /** 👂️ Every change and writer notice of the other contexts, the writers already known asked for again. */
     observe(listener: (message: BrowserDocumentMessageV1) => void): () => void {
@@ -186,8 +200,37 @@ export function browserFolderV1({ records, locks, channel, now, forget, reclaim 
       channel.post({ kind: "changed", key });
     },
 
+    /** 🔎 Captures only a small, well-formed copy for a later conditional removal. */
+    async captureSavedCopy(key: string): Promise<BrowserSavedCopyV1 | null> {
+      if (!locks) return null;
+      const head = await records.head(key);
+      if (!head || head.key !== key || !isBrowserFolderPathV1(head.path) || head.format !== BROWSER_DOCUMENT_FORMAT || head.bytes > BROWSER_REMOVAL_PREFLIGHT_BYTES_V1) return null;
+      const archive = await records.archive(key);
+      return archive && archive.length === head.bytes ? { head, archive: archive.slice() } : null;
+    },
+
+    /** 🛡️ Deletes only the captured bytes, under an exclusive lock after all local clients leave. */
+    async removeSavedCopy(expected: BrowserSavedCopyV1): Promise<boolean> {
+      const key = expected.head.key;
+      if (!locks || held.has(key) || claiming.has(key) || clients.has(key) || removing.has(key) || expected.archive.length > BROWSER_REMOVAL_PREFLIGHT_BYTES_V1) return false;
+      removing.add(key);
+      try {
+        if (!(await lock(key))) return false;
+        try {
+          if (clients.has(key)) return false;
+          const removed = await records.removeIfUnchanged({ kind: "removed", key, atMs: now() }, expected);
+          if (removed) {
+            await forget?.(key).catch((error: unknown) => console.warn("[browser-folder] removed copy cleanup failed", error));
+            channel.post({ kind: "changed", key });
+          }
+          return removed;
+        } finally { unlock(key); }
+      } finally { removing.delete(key); }
+    },
+
     /** 🗑️ Removes a document no other tab is writing; `false` when one is. */
     async remove(key: string): Promise<boolean> {
+      if (removing.has(key)) return false;
       const mine = held.has(key);
       if (!(await lock(key))) return false;
       try {

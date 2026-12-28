@@ -1,0 +1,30 @@
+[
+  {
+    "name": "unchanged selection publishes",
+    "cancelled": false,
+    "residentsMatch": true,
+    "eligible": true,
+    "publish": true
+  },
+  {
+    "name": "cancelled does not publish",
+    "cancelled": true,
+    "residentsMatch": true,
+    "eligible": true,
+    "publish": false
+  },
+  {
+    "name": "replaced resident refuses",
+    "cancelled": false,
+    "residentsMatch": false,
+    "eligible": true,
+    "publish": false
+  },
+  {
+    "name": "new document owner refuses",
+    "cancelled": false,
+    "residentsMatch": true,
+    "eligible": false,
+    "publish": false
+  }
+]

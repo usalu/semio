@@ -61,6 +61,20 @@ test("a mounted image that can return its blocks in place is reclaimed by the ki
  expect(readImageReclaimReceiptV1(await run({},{signal:stop.signal},"rust"),"rust")).toEqual({kind:"reclaimed"});
  expect([kicks,exclusive,detached]).toEqual([1,0,0]);
 });
+test("an unconfigured recovery profile stops before any image operation",async()=>{
+ const stop=new AbortController();let touched=0;
+ const ports={
+  process:{platform:"darwin"},nativeImageReclaimMechanismV1:()=>({imageName:"fixed.dmg"}),imageSlack:IMAGE_SLACK_V1,
+  requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),
+  repositoryCacheBudgetV1:()=>({partitions:{rust:{directory:"/cache/r"}}}),nativeRecomputableRetirementPendingV1:()=>false,
+  repositoryLeaseDirectoryV1:()=>{touched++;throw Error("unexpected image operation");},
+ };
+ const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
+ const result=await run({capabilities:{}},{signal:stop.signal},"rust",undefined,{});
+ expect(result).toMatchObject({outcome:"skipped",reason:"recovery-profile",beforeBytes:0,afterBytes:0});
+ expect(touched).toBe(0);
+});
+
 test("the warden declares graph serving copies as bounded manual storage",()=>{
  const writer=diskRecoverySchema.definitions.Writers.const.find(row=>row.id==="graph-serving-copy");
  expect(writer).toMatchObject({class:"derivable",relief:"none",collector:"manual",root:"{workspace}/.cache/b/g/serving"});

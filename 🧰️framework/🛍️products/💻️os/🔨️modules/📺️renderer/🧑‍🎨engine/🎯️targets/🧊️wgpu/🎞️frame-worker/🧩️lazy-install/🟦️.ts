@@ -33,10 +33,10 @@ export type LazyPluginInstallDoor = {
 
 export type LazyPluginInstallOptions = {
   /** 🗂️ The module url for a catalog row, or `undefined` for a plugin the catalog does not carry. */
-  readonly moduleUrl: (pluginId: string) => string | undefined;
+  readonly moduleUrl: (pluginId: string, explicit: boolean) => { readonly url: string; readonly hubAuthority?: string } | undefined;
   /** 📦️ Loads the module and returns the handle the shell admits — the Worker passes
    * `pluginHandleForBridge(await loadPluginModule(...))`, wrapped in its own suspension monitor. */
-  readonly mount: (pluginId: string, moduleUrl: string, signal: AbortSignal, explicit: boolean) => Promise<unknown>;
+  readonly mount: (pluginId: string, source: { readonly url: string; readonly hubAuthority?: string }, signal: AbortSignal, explicit: boolean) => Promise<unknown>;
   /** 📣️ Phase sink. Faults inside it are swallowed: reporting progress must never fail an install. */
   readonly progress?: (pluginId: string, phase: LazyPluginInstallPhase) => void;
 };
@@ -93,15 +93,15 @@ export function createLazyPluginInstallDoor(options: LazyPluginInstallOptions): 
     const existing = inFlight.get(pluginId);
     if (existing?.withdraw) return existing.settled;
     report(pluginId, "resolving");
-    const moduleUrl = options.moduleUrl(pluginId);
-    if (!moduleUrl) {
+    const source = options.moduleUrl(pluginId, explicit);
+    if (!source) {
       report(pluginId, "failed");
       return Promise.reject(new Error(`plugin-install.unknown-plugin: ${pluginId}`));
     }
     const controller = new AbortController();
     const withdrawal = createWithdrawal(pluginId);
     report(pluginId, "loading");
-    const run = () => { controller.signal.throwIfAborted(); return options.mount(pluginId, moduleUrl, controller.signal, explicit); };
+    const run = () => { controller.signal.throwIfAborted(); return options.mount(pluginId, source, controller.signal, explicit); };
     const previous = tails.get(pluginId);
     let mounted: Promise<unknown>;
     try { mounted = previous ? previous.then(run) : Promise.resolve(run()); }

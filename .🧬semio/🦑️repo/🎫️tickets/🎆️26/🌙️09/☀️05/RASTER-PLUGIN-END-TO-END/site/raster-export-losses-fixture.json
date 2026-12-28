@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "stdio.json",
+    "layered": true,
+    "guides": true,
+    "transparent": true,
+    "expected": []
+  },
+  {
+    "kind": "stdio.png",
+    "layered": true,
+    "guides": true,
+    "transparent": true,
+    "expected": [
+      "raster.export.layers-flattened",
+      "raster.export.guides-dropped"
+    ]
+  },
+  {
+    "kind": "stdio.jpg",
+    "layered": true,
+    "guides": true,
+    "transparent": true,
+    "expected": [
+      "raster.export.layers-flattened",
+      "raster.export.guides-dropped",
+      "raster.export.alpha-dropped",
+      "raster.export.lossy"
+    ]
+  },
+  {
+    "kind": "stdio.jpg",
+    "layered": false,
+    "guides": false,
+    "transparent": false,
+    "expected": [
+      "raster.export.lossy"
+    ]
+  },
+  {
+    "kind": "stdio.bmp",
+    "layered": false,
+    "guides": false,
+    "transparent": true,
+    "expected": [
+      "raster.export.alpha-dropped"
+    ]
+  },
+  {
+    "kind": "stdio.webp",
+    "layered": false,
+    "guides": false,
+    "transparent": true,
+    "expected": []
+  }
+]

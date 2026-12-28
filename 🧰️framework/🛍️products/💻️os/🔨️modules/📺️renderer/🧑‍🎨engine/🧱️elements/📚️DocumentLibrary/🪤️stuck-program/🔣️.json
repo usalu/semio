@@ -1,0 +1,18 @@
+{
+  "schema": "semio.shell-stuck-program.v1",
+  "stillBoundMs": 20000,
+  "texts": {
+    "saved": {
+      "en": "Draw got stuck. Your drawing is saved.",
+      "de": "Draw hängt fest. Deine Zeichnung ist gespeichert."
+    },
+    "unsaved": {
+      "en": "Draw got stuck. The last change could not be saved; everything before it is saved.",
+      "de": "Draw hängt fest. Die letzte Änderung konnte nicht gespeichert werden; alles davor ist gespeichert."
+    },
+    "goOn": {
+      "en": "Go on",
+      "de": "Weiter"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# m14 cache-custody readiness
+
+The latest authoritative readiness says dependencies stage 3/7 is running a retry; the previous attempt failed compiling `semio-framework-repo-cache-custody` (lib). The worker status and bounded signed mesh log (`20261227T005816976Z-87814-3fn7e8`) do not expose the first compiler diagnostic or its source digest. The same worker log reports the dependencies image is unattached and the remote execution worker is not joined. Current source cannot be claimed to fix the prior failure without its underlying diagnostic or a successful owned retry. No build, worker mutation, lease change or replication action was started.

@@ -1,0 +1,147 @@
+{
+ "bundled": [
+  [
+   "anta",
+   "Anta",
+   false
+  ],
+  [
+   "libertinusSerif",
+   "Libertinus Serif",
+   true
+  ]
+ ],
+ "carried": [
+  [
+   "a",
+   "Zed",
+   400,
+   false
+  ],
+  [
+   "b",
+   "Alpha",
+   700,
+   false
+  ],
+  [
+   "c",
+   "Alpha",
+   400,
+   false
+  ],
+  [
+   "d",
+   "Alpha",
+   400,
+   true
+  ]
+ ],
+ "named": [
+  "Gone",
+  "Alpha",
+  "Gone"
+ ],
+ "lists": [
+  {
+   "query": "",
+   "rows": [
+    [
+     "Anta",
+     false,
+     [
+      400
+     ],
+     false
+    ],
+    [
+     "Libertinus Serif",
+     false,
+     [
+      400
+     ],
+     true
+    ],
+    [
+     "Alpha",
+     false,
+     [
+      400,
+      700
+     ],
+     true
+    ],
+    [
+     "Zed",
+     false,
+     [
+      400
+     ],
+     false
+    ],
+    [
+     "Gone",
+     true,
+     [],
+     false
+    ]
+   ]
+  },
+  {
+   "query": " aL ",
+   "rows": [
+    [
+     "Alpha",
+     false,
+     [
+      400,
+      700
+     ],
+     true
+    ]
+   ]
+  },
+  {
+   "query": "nothing",
+   "rows": []
+  }
+ ],
+ "resolutions": [
+  {
+   "family": null,
+   "weight": 400,
+   "italic": false,
+   "asset": null,
+   "notice": null
+  },
+  {
+   "family": "Alpha",
+   "weight": 700,
+   "italic": false,
+   "asset": "b",
+   "notice": null
+  },
+  {
+   "family": "Alpha",
+   "weight": 400,
+   "italic": true,
+   "asset": "d",
+   "notice": null
+  },
+  {
+   "family": "Alpha",
+   "weight": 900,
+   "italic": false,
+   "asset": "b",
+   "notice": "style"
+  },
+  {
+   "family": "Gone",
+   "weight": 400,
+   "italic": false,
+   "asset": null,
+   "notice": "missing"
+  }
+ ],
+ "intake": "🔨️modules/📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf"
+}

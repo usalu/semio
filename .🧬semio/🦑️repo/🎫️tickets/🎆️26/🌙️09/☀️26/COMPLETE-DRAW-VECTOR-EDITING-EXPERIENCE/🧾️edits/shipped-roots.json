@@ -1,0 +1,32 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts",
+   "find": "import { BLOB_WANT_CHANNEL, type BlobWantMessage } from \"../🙋️want/🟦️.ts\";\n",
+   "replace": "import { BLOB_WANT_CHANNEL, type BlobWantMessage } from \"../🙋️want/🟦️.ts\";\nimport { createShippedRoots } from \"../../🫧️shipped-roots/🟦️.ts\";\n"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts",
+   "find": "  const channel = new BroadcastChannel(BLOB_WANT_CHANNEL), wanted = new Set<string>();\n",
+   "replace": "  const channel = new BroadcastChannel(BLOB_WANT_CHANNEL), wanted = new Set<string>();\n  const shipped = createShippedRoots({\n    store: { get: (...args) => store().get(...args), pin: (...args) => store().pin(...args) },\n    read: async (url) => {\n      const response = await fetch(url);\n      if (!response.ok) throw new Error(\"blob.absent\");\n      return new Uint8Array(await response.arrayBuffer());\n    },\n  });\n"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts",
+   "note": "a shipped root needs no hub",
+   "find": "    wanted.add(data.hash);\n",
+   "replace": "    if (shipped.serves(data.hash)) {\n      void shipped.provide(data.hash).then(\n        () => channel.postMessage({ kind: \"have\", hash: data.hash } satisfies BlobWantMessage),\n        (error) => console.error(\"[backbone-worker] shipped content unavailable\", data.hash, error),\n      );\n      return;\n    }\n    wanted.add(data.hash);\n"
+  }
+ ],
+ "open": [
+  "A page asks over the want channel only after its store and the dev route missed; the worker answers only while it runs. The native host has no shipped roots.",
+  "Not run with the app: whether the build publishes the 16 MB file behind new URL(…, import.meta.url) has to be seen in a browser build, and whether hashing it stays inside the 8 s want timeout.",
+  "🫧️shipped-roots and its root constant still build the retired single-level byte tree (🗃️byte-reference); they must move to 🧱️byte-reference before a demand can match."
+ ]
+}

@@ -1,10 +1,50 @@
 {
   "selections": [
-    { "id": "no site", "site": null, "environment": {}, "selected": null },
-    { "id": "no engines", "site": {}, "environment": {}, "selected": null },
-    { "id": "empty", "site": { "engines": [] }, "environment": {}, "selected": "" },
-    { "id": "flow", "site": { "engines": ["flow", "surface", "editor", "graph"] }, "environment": {}, "selected": "flow,surface,editor,graph" },
-    { "id": "explicit", "site": { "engines": ["flow"] }, "environment": { "SEMIO_SITE_ENGINES": "editor" }, "selected": "editor" }
+    {
+      "id": "no site",
+      "site": null,
+      "environment": {},
+      "selected": null
+    },
+    {
+      "id": "no engines",
+      "site": {},
+      "environment": {},
+      "selected": null
+    },
+    {
+      "id": "empty",
+      "site": {
+        "engines": []
+      },
+      "environment": {},
+      "selected": ""
+    },
+    {
+      "id": "flow",
+      "site": {
+        "engines": [
+          "flow",
+          "surface",
+          "editor",
+          "graph"
+        ]
+      },
+      "environment": {},
+      "selected": "flow,surface,editor,graph"
+    },
+    {
+      "id": "explicit",
+      "site": {
+        "engines": [
+          "flow"
+        ]
+      },
+      "environment": {
+        "SEMIO_SITE_ENGINES": "editor"
+      },
+      "selected": "editor"
+    }
   ],
   "builds": [
     {
@@ -38,6 +78,81 @@
         "graph"
       ],
       "flow": true
+    },
+    {
+      "id": "forms-preview-editor",
+      "environment": {
+        "SEMIO_SITE_PREVIEW": "1",
+        "SEMIO_SITE_ENGINES": "editor"
+      },
+      "engines": [
+        "editor"
+      ],
+      "flow": false
+    },
+    {
+      "id": "ordinary-editor",
+      "environment": {
+        "SEMIO_SITE_ENGINES": "editor"
+      },
+      "engines": [
+        "editor"
+      ],
+      "flow": false
+    },
+    {
+      "id": "preview-full",
+      "environment": {
+        "SEMIO_SITE_PREVIEW": "1",
+        "SEMIO_SITE_ENGINES": "editor,graph"
+      },
+      "engines": [
+        "editor",
+        "graph"
+      ],
+      "flow": false
+    },
+    {
+      "id": "preview-unset",
+      "environment": {
+        "SEMIO_SITE_PREVIEW": "1"
+      },
+      "engines": [
+        "surface",
+        "editor",
+        "graph",
+        "puzzle"
+      ],
+      "flow": true
+    },
+    {
+      "id": "preview-other",
+      "environment": {
+        "SEMIO_SITE_PREVIEW": "1",
+        "SEMIO_SITE_ENGINES": "surface"
+      },
+      "engines": [
+        "surface"
+      ],
+      "flow": false
+    },
+    {
+      "id": "lowpoly-surface",
+      "environment": {
+        "SEMIO_SITE_ENGINES": "surface"
+      },
+      "engines": [
+        "surface"
+      ],
+      "flow": false
+    },
+    {
+      "id": "empty-engines",
+      "environment": {
+        "SEMIO_SITE_ENGINES": ""
+      },
+      "engines": [],
+      "flow": false
     }
   ]
 }

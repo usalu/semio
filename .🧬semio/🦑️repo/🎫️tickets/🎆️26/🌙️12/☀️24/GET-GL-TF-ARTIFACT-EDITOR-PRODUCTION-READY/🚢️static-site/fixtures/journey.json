@@ -1,0 +1,10 @@
+{
+  "text": {
+    "en": { "outliner": "Outliner", "inspector": "Inspector", "viewport": "3D View", "materials": "Material balls", "figure": "Articulated figure", "resources": "Resources", "name": "Name", "baseColor": "Base colour", "play": "Play (Space)", "pause": "Pause (Space)", "picture": "Save picture", "save": "Save as .glb", "material": "Material" },
+    "de": { "outliner": "Gliederung", "inspector": "Eigenschaften", "viewport": "3D-Ansicht", "materials": "Materialkugeln", "figure": "Gelenkfigur", "resources": "Ressourcen", "name": "Name", "baseColor": "Grundfarbe", "play": "Abspielen (Leertaste)", "pause": "Anhalten (Leertaste)", "picture": "Bild speichern", "save": "Als .glb speichern", "material": "Material" }
+  },
+  "nodes": ["Alpha", "Bravo"],
+  "drop": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/⚪️material-balls/🖼️assets/🧊️material-balls.glb",
+  "picked": "textured-10mb.glb",
+  "malformed": ["bin-chunk-missing.glb", "empty.glb"]
+}

@@ -399,3 +399,193 @@ fn a_viewport_narrower_than_the_columns_keeps_every_row_content_wide_and_scrolls
     let scrolled = tree.node(root).expect("table node").state.scroll_offset;
     assert!(close(scrolled.0, content - viewport) && close(scrolled.1, 0.0), "horizontal wheel scrolls the table to its maximum, got {scrolled:?}");
 }
+
+#[test]
+fn fixed_table_rows_keep_their_absolute_origin_when_the_table_scrolls() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut fixture = law();
+    fixture["document"]["nodes"][0]["component"]["frozenRows"] = serde_json::json!(1);
+    fixture["document"]["nodes"][0]["component"]["window"]["offset"] = serde_json::json!(1);
+    fixture["viewport"]["height"] = serde_json::json!(48);
+    fixture["document"]["nodes"][2]["component"]["target"]["activation"] = serde_json::json!("other-action");
+    let (mut tree, root) = mounted(&fixture);
+    let fixed = tree.document_node(UiNodeId(1)).expect("fixed row");
+    let scrolling = tree.document_node(UiNodeId(2)).expect("scrolling row");
+    let before_fixed = tree.absolute_rect(fixed).unwrap().y;
+    let before_scrolling = tree.absolute_rect(scrolling).unwrap().y;
+    tree.node_mut(root).unwrap().state.scroll_offset.1 = 24.0;
+    assert!(close(tree.absolute_rect(fixed).unwrap().y, before_fixed));
+    assert!(close(tree.absolute_rect(scrolling).unwrap().y, before_scrolling - 24.0));
+    let fixed_rect = tree.absolute_rect(fixed).unwrap();
+    let (x, y) = (fixed_rect.x + 100.0, fixed_rect.y + fixed_rect.h * 0.5);
+    let mut router = EventRouter::new("main");
+    let mut commands = Vec::new();
+    for press in 0..2 {
+        router.advance_clock(&mut tree, 0.1 * press as f64);
+        router.dispatch(&mut tree, root, &UiEvent::PointerDown { x, y, button: PointerButton::Primary, modifiers: Default::default() });
+        commands.extend(router.dispatch(&mut tree, root, &UiEvent::PointerUp { x, y, button: PointerButton::Primary, modifiers: Default::default() }));
+    }
+    assert_eq!(fired(&commands), ["open-space".to_owned()]);
+    let theme = Theme::default();
+    let mut atlas = FontAtlas::builtin();
+    let layout = tree.accepted_layout(root).unwrap();
+    let absolute = tree.absolute_rect(root).unwrap();
+    let mut draw = DrawList::default();
+    let mut cursor = RetainedNodePaintCursor::default();
+    let mut complete = false;
+    for _ in 0..16_384 {
+        match paint_node_step_with_driver(&tree, root, absolute.x - layout.x, absolute.y - layout.y, &theme, &mut atlas, None, false, semio_ui_wgpu_paint::RetainedPaintPresentation::default(), false, ui_contract::FlowInline::Ltr, None, &mut draw, &mut cursor) {
+            RetainedNodePaintStep::Pending => (),
+            RetainedNodePaintStep::Complete => { complete = true; break; }
+            RetainedNodePaintStep::Fault => panic!("frozen table paint fault"),
+        }
+    }
+    assert!(complete);
+    let fixed_bottom = (fixed_rect.y + fixed_rect.h).ceil() as u32;
+    assert!(draw.layers.iter().any(|layer| layer.scissor.is_some_and(|clip| clip.y >= fixed_bottom)), "scrolling row output has a clip below the fixed band");
+}
+
+#[test]
+fn fixed_table_columns_keep_their_viewport_band_during_horizontal_scroll() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut fixture = law();
+    fixture["document"]["nodes"][0]["component"]["frozenColumns"] = serde_json::json!(1);
+    fixture["document"]["nodes"][0]["component"]["columnWindow"] = serde_json::json!({"total": 2, "offset": 1, "rowExtent": "standard"});
+    fixture["viewport"]["width"] = serde_json::json!(200);
+    let (mut tree, root) = mounted(&fixture);
+    let fixed = tree.document_node(UiNodeId(4)).unwrap();
+    let scrolling = tree.document_node(UiNodeId(5)).unwrap();
+    let fixed_before = tree.absolute_rect(fixed).unwrap();
+    let scrolling_before = tree.absolute_rect(scrolling).unwrap();
+    tree.node_mut(root).unwrap().state.scroll_offset.0 = 100.0;
+    let fixed_after = tree.absolute_rect(fixed).unwrap();
+    let scrolling_after = tree.absolute_rect(scrolling).unwrap();
+    assert!(close(fixed_after.x, fixed_before.x));
+    assert!(close(scrolling_after.x, scrolling_before.x - 100.0));
+    let (x, y) = (fixed_after.x + fixed_after.w * 0.5, fixed_after.y + fixed_after.h * 0.5);
+    let mut router = EventRouter::new("main");
+    router.dispatch(&mut tree, root, &UiEvent::PointerDown { x, y, button: PointerButton::Primary, modifiers: Default::default() });
+    assert!(tree.node(fixed).unwrap().flags.contains(semio_ui_retained_tree::tree::NodeFlags::FOCUSED));
+    let theme = Theme::default();
+    let mut atlas = FontAtlas::builtin();
+    let layout = tree.accepted_layout(root).unwrap();
+    let absolute = tree.absolute_rect(root).unwrap();
+    let mut draw = DrawList::default();
+    let mut cursor = RetainedNodePaintCursor::default();
+    let mut complete = false;
+    for _ in 0..16_384 {
+        match paint_node_step_with_driver(&tree, root, absolute.x - layout.x, absolute.y - layout.y, &theme, &mut atlas, None, false, semio_ui_wgpu_paint::RetainedPaintPresentation::default(), false, ui_contract::FlowInline::Ltr, None, &mut draw, &mut cursor) {
+            RetainedNodePaintStep::Pending => (),
+            RetainedNodePaintStep::Complete => { complete = true; break; }
+            RetainedNodePaintStep::Fault => panic!("frozen column paint fault"),
+        }
+    }
+    assert!(complete);
+    assert!(draw.layers.iter().any(|layer| layer.scissor.is_some_and(|clip| clip.x == 0 && clip.w == 192)), "fixed band is clipped to its viewport track");
+    assert!(draw.layers.iter().any(|layer| layer.scissor.is_some_and(|clip| clip.x == 192 && clip.w == 8)), "scrolling band cannot paint over the fixed track");
+}
+
+#[test]
+fn cancelling_a_frozen_cell_paint_restores_the_parent_scissor() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut fixture = law();
+    fixture["document"]["nodes"][0]["component"]["frozenColumns"] = serde_json::json!(1);
+    fixture["document"]["nodes"][0]["component"]["columnWindow"] = serde_json::json!({"total": 2, "offset": 1, "rowExtent": "standard"});
+    fixture["viewport"]["width"] = serde_json::json!(200);
+    let (tree, root) = mounted(&fixture);
+    let theme = Theme::default();
+    let mut atlas = FontAtlas::builtin();
+    let layout = tree.accepted_layout(root).unwrap();
+    let absolute = tree.absolute_rect(root).unwrap();
+    let mut draw = DrawList::default();
+    let mut cursor = RetainedNodePaintCursor::default();
+    let mut clipped = false;
+    for _ in 0..16_384 {
+        let step = paint_node_step_with_driver(&tree, root, absolute.x - layout.x, absolute.y - layout.y, &theme, &mut atlas, None, false, semio_ui_wgpu_paint::RetainedPaintPresentation::default(), false, ui_contract::FlowInline::Ltr, None, &mut draw, &mut cursor);
+        assert_ne!(step, RetainedNodePaintStep::Fault);
+        if draw.layers.last().and_then(|layer| layer.scissor).is_some_and(|clip| clip.x == 0 && clip.w == 192) { clipped = true; break; }
+        assert_ne!(step, RetainedNodePaintStep::Complete);
+    }
+    assert!(clipped);
+    cursor.cancel_draw_route(&mut draw);
+    assert_eq!(draw.layers.last().and_then(|layer| layer.scissor).map(|clip| (clip.x, clip.w)), Some((0, 200)));
+}
+
+#[test]
+fn authored_header_track_preserves_compact_column_geometry() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️table-row-headers/🔣️.json")).expect("neutral row headers");
+    let gutter = semio_ui_wgpu_layout::table::table_row_header_width(true);
+    assert!(close(gutter, number(&fixture, "gutterPx")));
+    assert!(close(semio_ui_wgpu_layout::table::table_row_header_width(false), 0.0));
+    let metrics = TreeRowMetrics::from_theme(&Theme::default());
+    for rtl in [false, true] {
+        let baseline = semio_ui_wgpu_layout::table::table_column_text_span(640.0, 0, metrics.gap, rtl);
+        let shifted = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(640.0, 0, metrics.gap, rtl, gutter);
+        assert!(close(shifted.0, baseline.0 + if rtl { -gutter } else { gutter }));
+        assert!(close(shifted.1, baseline.1));
+    }
+}
+
+#[test]
+fn authored_headers_are_projected_as_row_headers() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut law = law();
+    let headers: Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️table-row-headers/🔣️.json")).expect("neutral row headers");
+    let mut row = 0;
+    for node in law["document"]["nodes"].as_array_mut().expect("nodes") {
+        match node["component"]["type"].as_str() {
+            Some("table") => node["component"]["rowHeaders"] = Value::Bool(true),
+            Some("tableRow") if row < 2 => {
+                node["component"]["header"] = headers["headers"][row].clone();
+                row += 1;
+            }
+            _ => {}
+        }
+    }
+    let (tree, root) = mounted(&law);
+    let projection = accessibility_projection(&tree);
+    let actual: Vec<_> = projection.iter().filter(|node| node.role == "rowheader").filter_map(|node| node.label.as_deref()).collect();
+    assert_eq!(actual, vec!["1", "3"]);
+    let theme = Theme::default();
+    let mut atlas = FontAtlas::builtin();
+    let layout = tree.accepted_layout(root).expect("table layout");
+    let absolute = tree.absolute_rect(root).expect("table bounds");
+    let mut draw = DrawList::default();
+    let mut cursor = RetainedNodePaintCursor::default();
+    let mut complete = false;
+    for _ in 0..16_384 {
+        match paint_node_step_with_driver(&tree, root, absolute.x - layout.x, absolute.y - layout.y, &theme, &mut atlas, None, false, semio_ui_wgpu_paint::RetainedPaintPresentation::default(), false, ui_contract::FlowInline::Ltr, None, &mut draw, &mut cursor) {
+            RetainedNodePaintStep::Pending => {}
+            RetainedNodePaintStep::Complete => { complete = true; break; }
+            RetainedNodePaintStep::Fault => panic!("table paint fault"),
+        }
+    }
+    assert!(complete);
+    for expected in law["expected"]["rows"].as_array().unwrap().iter().take(2) {
+        assert_eq!(glyphs_in(&draw, 0.0, number(expected, "y"), number(&headers, "gutterPx"), number(expected, "height")), 1);
+    }
+}
+
+#[test]
+fn taffy_confirms_the_row_header_gutter_offsets_the_data_track() {
+    use taffy::style_helpers::length;
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️table-row-headers/🔣️.json")).expect("neutral row headers");
+    let gutter = number(&fixture, "gutterPx");
+    let metrics = TreeRowMetrics::from_theme(&Theme::default());
+    let (_, width) = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(640.0, 0, metrics.gap, false, gutter);
+    let mut solver: taffy::TaffyTree<()> = taffy::TaffyTree::new();
+    solver.disable_rounding();
+    let cell = solver.new_leaf(taffy::Style { size: taffy::geometry::Size { width: length(width), height: length(metrics.row_height) }, ..taffy::Style::default() }).unwrap();
+    let row = solver.new_with_children(taffy::Style {
+        display: taffy::style::Display::Flex,
+        flex_direction: taffy::style::FlexDirection::Row,
+        padding: taffy::geometry::Rect { left: length(gutter + metrics.gap), right: length(0.0), top: length(0.0), bottom: length(0.0) },
+        size: taffy::geometry::Size { width: length(640.0), height: length(metrics.row_height) },
+        ..taffy::Style::default()
+    }, &[cell]).unwrap();
+    solver.compute_layout(row, taffy::geometry::Size { width: taffy::style::AvailableSpace::MaxContent, height: taffy::style::AvailableSpace::MaxContent }).unwrap();
+    let expected = semio_ui_wgpu_layout::table::table_column_text_span_with_gutter(640.0, 0, metrics.gap, false, gutter);
+    let solved = solver.layout(cell).unwrap();
+    assert!(close(solved.location.x, expected.0));
+    assert!(close(solved.size.width, expected.1));
+}

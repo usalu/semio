@@ -1,0 +1,10 @@
+{
+  "mutation": "changeMaterialOcclusionStrength",
+  "payload": {
+    "phase": "apply",
+    "value": {
+      "material": 0,
+      "value": 0.5
+    }
+  }
+}

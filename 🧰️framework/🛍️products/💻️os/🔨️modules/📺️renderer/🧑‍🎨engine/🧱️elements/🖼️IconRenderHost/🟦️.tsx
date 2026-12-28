@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { IconShotFrame, useLabel, type IconRenderRequest } from "@semio-tech/ui-react";
+import { HostActivity } from "../⏳️HostActivity/🟦️.tsx";
 import { renderIconRequest } from "./🚚️request/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -48,6 +49,7 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
     const controller = new AbortController();
     rendering.current = controller;
     const frame = requestAnimationFrame(() => {
+      if (controller.signal.aborted) return;
       void renderIconRequest(request, controller.signal, (completed, total) => {
         if (!controller.signal.aborted) setProgress({ completed, total });
       }, { rasterPreview: true })
@@ -70,33 +72,25 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const shown = preview?.surfaceId === node.surfaceId ? preview : null;
   const drawn = shown?.request ?? request;
   const frameBackground = shown !== null || drawn.drawing?.background === false ? "transparent" : drawn.background;
-  const buttonClass = "pointer-events-auto rounded border px-2 py-1";
-  const retry = <button type="button" className={buttonClass} onClick={() => setAttempt((previous) => previous + 1)}>{retryLabel}</button>;
-  const pending = cancelled ? (
-    <div className="flex flex-col items-center gap-2 text-sm"><span role="status">{cancelledLabel}</span>{retry}</div>
+  const retry = { label: retryLabel, run: () => setAttempt(previous => previous + 1) };
+  const cancel = { label: cancelLabel, run: () => {
+    rendering.current?.abort();
+    setCancelled(true);
+  } };
+  const status = error !== null ? (
+    <HostActivity error message={failedLabel} detail={error} action={retry} />
+  ) : cancelled ? (
+    <HostActivity message={cancelledLabel} action={retry} />
   ) : shown?.request === request ? null : (
-    <div className="flex flex-col items-center justify-center gap-2 text-sm">
-      <span role="status">{renderingLabel}</span>
-      <progress aria-label={renderingLabel} className="w-full max-w-24" value={progress?.completed} max={progress?.total} />
-      <button type="button" className={buttonClass} onClick={() => {
-        rendering.current?.abort();
-        setCancelled(true);
-      }}>{cancelLabel}</button>
-    </div>
+    <HostActivity message={renderingLabel} progress={{ label: renderingLabel, value: progress?.completed, max: progress?.total }} action={cancel} />
   );
-  const status = error ? (
-    <div className="flex flex-col items-center gap-2 p-2 text-center text-sm">
-      <div role="alert" className="flex flex-col text-destructive"><span>{failedLabel}</span><span>{error}</span></div>
-      {retry}
-    </div>
-  ) : pending;
   const content = shown ? (
     <div className="relative h-full w-full">
       <img alt={scene.footer ?? iconShotLabel} className="block h-full w-full object-contain" src={shown.dataUrl} />
-      {status ? <div className="absolute inset-x-0 bottom-0 flex justify-center bg-background/80 p-1">{status}</div> : null}
+      {status ? <div className="absolute inset-x-0 bottom-0 flex max-h-full bg-background/80">{status}</div> : null}
     </div>
   ) : (
-    <div className="flex h-full items-center justify-center">{status}</div>
+    <div className="flex h-full min-w-0 items-center">{status}</div>
   );
   return (
     <div className="semio-icon-render-host absolute inset-0 flex flex-col" data-surface-id={node.surfaceId}>

@@ -89,7 +89,7 @@ test("a claim that another machine took while the unit waited is reported, the u
  const stealing=sleep(500).then(()=>{cache.active.set(unit.key,"idle-machine:7:bb");});
  const admission=await awaitCompileAdmissionV1({root,slots:1,crate:"c2",since:Date.now(),environment:{},facts:undefined,alone:false,hold,report:text=>reports.push(text),event:NOISE,bounds:{slotMaximumWaitMilliseconds:900,parkAfterMilliseconds:100}});
  await stealing;
- expect(admission.claim).toBe("lost");expect(hold.lost()).toBe(true);expect(reports.some(text=>text.includes("took the fleet claim")&&text.includes("übernommen"))).toBe(true);
+ expect(admission.claim).toBe("lost");expect(hold.lost()).toBe(true);expect(reports.some(text=>text.includes("could not reacquire the fleet claim")&&text.includes("Flottenzusage"))).toBe(true);
  expect(cache.active.get(unit.key)).toBe("idle-machine:7:bb");
  await hold.release();expect(cache.active.get(unit.key),"a lost hold never releases the claim of the machine that took it").toBe("idle-machine:7:bb");
  wedged.release();

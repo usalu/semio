@@ -239,6 +239,23 @@
                 "order": 65
               }
             },
+            "alphaLocked": {
+              "type": "boolean",
+              "x-semio-ui": {
+                "widget": "toggle",
+                "role": "value",
+                "label": {
+                  "en": "Lock transparent pixels",
+                  "de": "Transparente Pixel sperren"
+                },
+                "description": {
+                  "en": "Edits change colours only; transparency stays as it is.",
+                  "de": "Bearbeitungen ändern nur Farben; die Transparenz bleibt erhalten."
+                },
+                "group": "appearance",
+                "order": 66
+              }
+            },
             "transform": {
               "$ref": "#/$defs/RasterTransform",
               "x-semio-ui": {
@@ -316,6 +333,29 @@
                 "precision": 0,
                 "group": "size",
                 "order": 100
+              }
+            },
+            "style": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/framework/pixels/layer-style.json"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Layer style",
+                  "de": "Ebenenstil"
+                },
+                "description": {
+                  "en": "Effects painted from the layer's shape; empty means none.",
+                  "de": "Effekte aus der Form der Ebene; leer bedeutet keine."
+                },
+                "group": "style",
+                "order": 117
               }
             },
             "content": {
@@ -568,6 +608,29 @@
                 "order": 80
               }
             },
+            "style": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/framework/pixels/layer-style.json"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Layer style",
+                  "de": "Ebenenstil"
+                },
+                "description": {
+                  "en": "Effects painted from the layer's shape; empty means none.",
+                  "de": "Effekte aus der Form der Ebene; leer bedeutet keine."
+                },
+                "group": "style",
+                "order": 119
+              }
+            },
             "children": {
               "type": "array",
               "items": {
@@ -773,10 +836,10 @@
               }
             },
             "adjustmentKind": {
-              "enum": ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"],
+              "enum": ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise", "exposure", "vibrance", "lut"],
               "x-semio-ui": {
                 "widget": "select",
-                "options": {"brightnessContrast": {"en": "Brightness/Contrast", "de": "Helligkeit/Kontrast"}, "levels": {"en": "Levels", "de": "Tonwertkorrektur"}, "curves": {"en": "Curves", "de": "Gradationskurven"}, "hueSaturation": {"en": "Hue/Saturation", "de": "Farbton/Sättigung"}, "colorBalance": {"en": "Color Balance", "de": "Farbbalance"}, "threshold": {"en": "Threshold", "de": "Schwellenwert"}, "posterize": {"en": "Posterize", "de": "Tontrennung"}, "noise": {"en": "Noise", "de": "Rauschen"}},
+                "options": {"brightnessContrast": {"en": "Brightness/Contrast", "de": "Helligkeit/Kontrast"}, "levels": {"en": "Levels", "de": "Tonwertkorrektur"}, "curves": {"en": "Curves", "de": "Gradationskurven"}, "hueSaturation": {"en": "Hue/Saturation", "de": "Farbton/Sättigung"}, "colorBalance": {"en": "Color Balance", "de": "Farbbalance"}, "threshold": {"en": "Threshold", "de": "Schwellenwert"}, "posterize": {"en": "Posterize", "de": "Tontrennung"}, "noise": {"en": "Noise", "de": "Rauschen"}, "exposure": {"en": "Exposure", "de": "Belichtung"}, "vibrance": {"en": "Vibrance", "de": "Dynamik"}, "lut": {"en": "Colour lookup", "de": "Farbtabelle"}},
                 "role": "value",
                 "label": {
                   "en": "Adjustment",

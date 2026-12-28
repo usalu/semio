@@ -22,6 +22,10 @@ pub mod base64_codec;
 #[path = "../🏠️workspace/🕰️clock/🦀️.rs"]
 pub mod clock;
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../🏠️workspace/🌐️socket-reactor/🦀️.rs"]
+pub mod socket_reactor;
+
 #[path = "../⚠️errors/🦀️.rs"]
 pub mod errors;
 

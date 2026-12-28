@@ -7,11 +7,14 @@ use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,ValueError}
 struct CallerPolicy{source_kind:String,operation:u64,generation:u64,fuel:u64,turn_fuel:u64,clock_us:u64,deadline_us:u64,maximum_turns:usize,maximum_window_restore_turns:usize,maximum_close_turns:usize,maximum_idle_turns:usize,grant:RetainedCloneGrant,retirement_loan:RetainedCloneGrant}
 
 thread_local!{static FIXTURE_DEADLINE_AFTER_READS:std::cell::Cell<Option<(u64,u64)>>=const{std::cell::Cell::new(None)};}
-fn fixture_now_us()->Option<u64>{FIXTURE_DEADLINE_AFTER_READS.with(|armed|match armed.get(){Some((0,deadline))=>Some(deadline),Some((reads,deadline))=>{armed.set(Some((reads-1,deadline)));Some(1000)},None=>Some(1000)})}
+thread_local!{static FIXTURE_CLOCK_RUNS:std::cell::Cell<Option<std::time::Instant>>=const{std::cell::Cell::new(None)};}
+fn fixture_now_us()->Option<u64>{FIXTURE_DEADLINE_AFTER_READS.with(|armed|match armed.get(){Some((0,deadline))=>Some(deadline),Some((reads,deadline))=>{armed.set(Some((reads-1,deadline)));Some(1000)},None=>Some(1000+FIXTURE_CLOCK_RUNS.with(|runs|runs.get().map_or(0,|since|u64::try_from(since.elapsed().as_micros()).unwrap_or(u64::MAX))))})}
 
 /// 🪙️ One original ledger, cancellation root, cursor and cumulative recipient own the fixture's whole financed body; its roots are born and closed through the production effect-threaded admissions of the framework fixture caller. Its Source return table and publisher are born up front, as the production host births them before a turn that requested them: a lent long-lived context has no host to serve them between turns, so a body that needs them would otherwise wait on its own request forever.
 pub struct OriginalFixtureCaller{policy:CallerPolicy,caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,lent:bool,hosted:bool,_hygiene:semio_framework_job::LawHygiene}
 impl OriginalFixtureCaller{
+ /// 🏃️ Lets the fixture clock run like a host's until the next law resets it, so a time slice can end a batch.
+ pub fn run_clock(){semio_framework_job::register_law_reset("fixture-clock-runs",||{FIXTURE_CLOCK_RUNS.with(|runs|runs.set(None));0});FIXTURE_CLOCK_RUNS.with(|runs|runs.set(Some(std::time::Instant::now())));}
  /// 🚪️ Creates original authority from closed test input before semantic work begins.
  pub fn admit()->Result<Self,ValueError>{
   let hygiene=semio_framework_job::LawHygiene::admit();semio_framework_job::register_law_reset("fixture-deadline-after-reads",||{FIXTURE_DEADLINE_AFTER_READS.with(|armed|armed.set(None));0});

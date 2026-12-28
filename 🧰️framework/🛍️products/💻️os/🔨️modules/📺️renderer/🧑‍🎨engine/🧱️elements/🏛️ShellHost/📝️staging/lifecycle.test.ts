@@ -129,3 +129,17 @@ test("cancelling the pending notification never calls an already-aborted query",
  try{expect<string>(await opened).toBe(fixture.lateLease.result);expect(owner.queried).toEqual([]);}
  finally{unsubscribe();owner.retire();await host.close();await opened;}
 });
+
+
+test('fixed stage refuses remote revision while refresh stage requeries',async()=>{
+ for(const policy of ['fixed','refresh'] as const){
+  const host=new StagedActionHost(),owner=harness();let revision='a'.repeat(64);
+  const base=owner.make(policy),source={...base,revisionPolicy:policy,revision:()=>revision},opened=host.open(source,{name:'draft'});
+  try{
+   await tick();expect(owner.queried).toEqual([policy]);revision='a'.repeat(16)+'b'.repeat(48);owner.notify();await tick();
+   if(policy==='fixed'){expect(owner.queried).toEqual([policy]);expect(host.snapshot()?.ready).toBe(false);expect(host.snapshot()?.error).toBe('staging.document-revision');revision='a'.repeat(64);owner.notify();await tick();expect(host.snapshot()?.ready).toBe(false);expect(owner.queried).toEqual([policy]);}
+   else expect(owner.queried).toEqual([policy,policy]);
+   host.cancel();expect(await opened).toBe('cancelled');
+  }finally{owner.retire();await host.close();await opened;}
+ }
+});

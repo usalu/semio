@@ -1,0 +1,48 @@
+{
+ "plan": "⏩️plan-fast-playground.md",
+ "owner": "Draw: component reuse",
+ "after": [
+  "component-reuse-driver"
+ ],
+ "complete": true,
+ "note": "Looks components up before the pass and stores them after their last stage",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "import {componentSnapshotPlanV1} from \"./📸️plan/🟦️.ts\";",
+   "replace": "import {componentSnapshotPlanV1} from \"./📸️plan/🟦️.ts\";\nimport {componentScansV1,describeComponentProductV1,keepComponentProductV1,lookupComponentProductV1,type ComponentBuildV1} from \"../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/♻️component-product/🟦️.ts\";\nimport {inputStoreV1} from \"../../../../../../🔨️modules/🏃️process/📦️artifacts/♻️input-store/🟦️.ts\";"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "recordFactoryEmission?:(manifest:string,emission:Readonly<{jsonBytes:Uint8Array;packBytes:Uint8Array}>)=>void):(component:LinkedComponentV1)",
+   "replace": "recordFactoryEmission?:(manifest:string,emission:Readonly<{jsonBytes:Uint8Array;packBytes:Uint8Array}>)=>void,keepProduct?:(context:NativeBuildStageContextV1,component:LinkedComponentV1)=>Promise<void>):(component:LinkedComponentV1)"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "await withCompletion({...work,control:context.control},model);}},",
+   "replace": "await withCompletion({...work,control:context.control},model);}if(keepProduct)await keepProduct(context,component);},"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "   const buildStages=(linked:LinkedComponentV1,publisher:unknown)=>{",
+   "replace": "   const productStore=inputStoreV1(repoRoot),reusable=!factoryGroups.length&&options.retainedClaim===undefined&&options.retainedFactoryClaim===undefined;\n   const productBuild=(packageName:string,manifest:string,target:string,profile:string,units:readonly string[]):ComponentBuildV1=>({package:packageName,manifest,target,profile,mode,toolchain:store.toolchain.digest,units,environment:{...store.environment,SEMIO_BUILD_MODE:mode}});\n   const reuse:NonNullable<NativeBuildDriverOptionsV1[\"reuse\"]>=async(pass,row,units)=>{const found=await lookupComponentProductV1(productStore,sourceRoot,productBuild(row.name,relative(sourceRoot,row.manifest),pass.target,pass.profile,units),control.signal);say(describeComponentProductV1(language,row.name,found));return found.hit?{wasm:found.wasm,provenance:found.provenance}:undefined;};\n   const keepProduct=reusable?async(context:NativeBuildStageContextV1,component:LinkedComponentV1)=>{const compiled=await context.compiled();if(!compiled)return;try{say(describeComponentProductV1(language,component.package.name,await keepComponentProductV1(productStore,sourceRoot,productBuild(component.package.name,relative(repoRoot,component.package.manifest),component.pass.target,component.pass.profile,compiled.units),component.wasm,await context.provenance(),await componentScansV1(sourceRoot,compiled.scripts))));}catch(error){context.signal.throwIfAborted();say(`[component-product] ${component.package.name}: ${error instanceof Error?error.message:String(error)}`);}}:undefined;\n   const buildStages=(linked:LinkedComponentV1,publisher:unknown)=>{"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "if(factoryEmissions.has(key))throw Error(\"Factory emission repeated\");factoryEmissions.set(key,emission);}:undefined)(component)",
+   "replace": "if(factoryEmissions.has(key))throw Error(\"Factory emission repeated\");factoryEmissions.set(key,emission);}:undefined,keepProduct)(component)"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+   "find": "stages:buildStages,",
+   "replace": "stages:buildStages,...(reusable?{reuse}:{}),"
+  }
+ ]
+}

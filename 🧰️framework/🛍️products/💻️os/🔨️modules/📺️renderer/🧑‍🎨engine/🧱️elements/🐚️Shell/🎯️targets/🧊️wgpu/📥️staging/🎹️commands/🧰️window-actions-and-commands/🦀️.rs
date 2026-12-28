@@ -68,6 +68,11 @@ pub fn engagement_option_text(option: &semio_ui_declaration::layout::WindowEngag
     }
 }
 
+/// 🔎️ Idle catalogue windows offer declared commands in Search. A running tool owns its own options.
+pub fn window_input_possibles<'a>(engagement: &'a semio_ui_declaration::layout::WindowEngagement, idle_catalogue: bool, commands: Option<&'a [semio_ui_declaration::layout::WindowEngagementPossible]>) -> &'a [semio_ui_declaration::layout::WindowEngagementPossible] {
+    if idle_catalogue { commands.unwrap_or(&[]) } else { engagement.possible_engagements.as_deref().unwrap_or(&[]) }
+}
+
 impl CommandState {
     /// 🔎️ ONE window's Search pane body — React's top-middle `Pane` content: the typed action line,
     /// the possibles chevron, and (while the chevron is open) the ranked suggestion rows
@@ -87,20 +92,28 @@ impl CommandState {
     ///   `onRepeatLast` when idle and to `onSubmit` during a session
     ///   (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx:10512`), and the retained line falls through to the
     ///   submit it did bind when no repeat is offered.
-    pub fn build_window_search_ui(&self, window_id: &str, prefs: &PrefsState, windows: &WindowState) -> Option<UiNode> {
+    pub fn build_window_search_ui(&self, window_id: &str, prefs: &PrefsState, windows: &WindowState, catalogue: bool, idle_commands: Option<&[semio_ui_declaration::layout::WindowEngagementPossible]>) -> Option<UiNode> {
         let engagement = windows.window_engagements.get(window_id)?;
         let input = engagement.input.as_ref()?;
         let is_de = prefs.locale_id == "de";
-        let draft = windows.engagement_inputs.get(window_id).cloned().or_else(|| input.value.clone()).unwrap_or_default();
-        let placeholder = input.placeholder.clone().unwrap_or_else(|| shell_chrome_string(if engagement.session_active.unwrap_or(false) { "windowSearch.actionActive" } else { "windowSearch.action" }, is_de).to_string());
+        let session_active = engagement.session_active == Some(true);
+        let interaction = windows.window_interaction_input(window_id, catalogue);
+        let idle_catalogue = catalogue && !session_active;
+        let draft = windows.engagement_inputs.get(window_id).cloned().or_else(|| (!idle_catalogue).then(|| input.value.clone()).flatten()).unwrap_or_default();
+        let context = interaction.then(|| engagement.status.iter().flatten().find(|row| row.id == "engagement-step" && !row.text.trim().is_empty()).map(|row| row.text.as_str()).unwrap_or_else(|| shell_chrome_string("windowSearch.actionActive", is_de)));
+        let placeholder = (!catalogue).then(|| input.placeholder.as_deref()).flatten()
+            .unwrap_or_else(|| shell_chrome_string(if session_active { "windowSearch.actionActive" } else { "windowSearch.action" }, is_de));
         let control_id = window_search_line_control_id(input).to_string();
-        let session_active = engagement.session_active.unwrap_or(false);
-        let mut children: Vec<UiNode> = vec![UiNode::Input(UiInputNode {
+        let mut children = Vec::new();
+        if let Some(context) = context {
+            children.push(UiNode::Text(UiTextNode { presence: UiPresence::default(), value: Label::data(context), emphasize: Some(true), data_attributes: None, menu: None }));
+        }
+        children.push(UiNode::Input(UiInputNode {
             id: control_id,
             input_kind: "text".into(),
             value: draft.clone(),
             placeholder: Some(Label::data(placeholder)),
-            accessibility_label: None,
+            accessibility_label: context.map(Label::data),
             commit: None,
             min: None,
             max: None,
@@ -108,15 +121,15 @@ impl CommandState {
             accept: None,
             precision: None,
             snaps: Vec::new(),
-            on_change: input.on_change.clone().unwrap_or_else(|| ActionDescriptor { controller_id: "framework".into(), action: "setEngagementInput".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string() }) }),
-            on_submit: input.on_submit.clone(),
-            on_abort: input.on_abort.clone(),
+            on_change: (!idle_catalogue).then(|| input.on_change.clone()).flatten().unwrap_or_else(|| ActionDescriptor { controller_id: "framework".into(), action: "setEngagementInput".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string() }) }),
+            on_submit: (!idle_catalogue).then(|| input.on_submit.clone()).flatten(),
+            on_abort: (!idle_catalogue).then(|| input.on_abort.clone()).flatten(),
             on_repeat_last: (!session_active).then(|| input.on_repeat_last.clone()).flatten(),
             presence: UiPresence { state: if input.disabled.unwrap_or(false) { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
             menu: None,
             ..Default::default()
-        })];
-        let possibles: &[semio_ui_declaration::layout::WindowEngagementPossible] = engagement.possible_engagements.as_deref().unwrap_or(&[]);
+        }));
+        let possibles = window_input_possibles(engagement, idle_catalogue, idle_commands);
         if !possibles.is_empty() {
             let open = self.search_possibles_open.get(window_id).copied().unwrap_or(false);
             children.push(UiNode::Toggle(UiToggleNode {
@@ -151,29 +164,34 @@ impl CommandState {
                 }
             }
         }
-        Some(UiNode::Stack(UiStackNode { direction: "column".into(), gap: None, padding: None, id: Some("search".into()), children, presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None }))
+        Some(UiNode::Stack(UiStackNode { direction: "column".into(), gap: None, padding: None, id: Some(if interaction { "interaction" } else { "search" }.into()), children, presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None }))
     }
 }
 
 //#endregion 🎬️WindowActionsAndSearchPanes
 impl CommandState {
     pub fn stage_arg(&mut self, window_id: &str, action_id: &str, arg_id: &str, value: Value) {
-        self.staged_action_args.entry(staged_key(window_id, action_id)).or_default().insert(arg_id.to_string(), value);
+        self.staged_action_args.entry(window_id.into()).or_default().entry(action_id.into()).or_default().insert(arg_id.to_string(), value);
     }
 
     pub fn staged_map_for(&self, window_id: &str, action_id: &str) -> serde_json::Map<String, Value> {
-        self.staged_action_args.get(&staged_key(window_id, action_id)).cloned().unwrap_or_default()
+        self.staged_action_args.get(window_id).and_then(|actions| actions.get(action_id)).cloned().unwrap_or_default()
     }
 
     pub fn reset_staged_args(&mut self, window_id: &str, action_id: &str) {
-        self.staged_action_args.remove(&staged_key(window_id, action_id));
+        if let Some(actions) = self.staged_action_args.get_mut(window_id) {
+            actions.remove(action_id);
+            if actions.is_empty() {
+                self.staged_action_args.remove(window_id);
+            }
+        }
     }
 
     /// 📝️ The effective value of one argument — staged if present, else the declared default: React's
     /// `effectiveActionArgs` per row (`🛠️ShellHelpers/🟦️.tsx`), which is what the Actions pane's staged
     /// form paints and what Execute merges.
     pub fn effective_arg_value(&self, window_id: &str, action_id: &str, arg: &semio_framework::ActionArgDef) -> Option<Value> {
-        self.staged_action_args.get(&staged_key(window_id, action_id)).and_then(|map| map.get(&arg.id).cloned()).or_else(|| arg.default.as_ref().map(dsl_value_as_json))
+        self.staged_action_args.get(window_id).and_then(|actions| actions.get(action_id)).and_then(|map| map.get(&arg.id).cloned()).or_else(|| arg.default.as_ref().map(dsl_value_as_json))
     }
 }
 
@@ -380,7 +398,3 @@ pub fn resolved_execute_args(defs: &[semio_framework::ActionArgDef], staged: &se
 }
 
 // #endregion
-// #region staging
-pub fn staged_key(window_id: &str, action_id: &str) -> String {
-    format!("{window_id}:{action_id}")
-}

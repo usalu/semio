@@ -1,0 +1,10 @@
+{
+  "id": "s.stdio.gltf.mutation.change-animation-channel.v1",
+  "laws": [
+    "typed validation rejection",
+    "direct sparse diff",
+    "exact-base inverse",
+    "apply/replay/undo determinism"
+  ],
+  "referencePolicy": "reject"
+}

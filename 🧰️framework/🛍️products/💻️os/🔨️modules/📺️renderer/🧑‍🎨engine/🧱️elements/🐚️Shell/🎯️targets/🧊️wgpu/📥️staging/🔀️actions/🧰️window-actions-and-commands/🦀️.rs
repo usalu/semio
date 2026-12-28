@@ -11,13 +11,14 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// repeat. No-operations when the active utility gates this action or a required arg is still unset.
     pub fn execute_staged_action<'a>(&'a mut self, window_id: &'a str, action_id: &'a str) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
-            let Some(session) = self.docs.session.clone() else {
+            let Some(session) = self.docs.input_session(Some(window_id), &self.plugins) else {
                 return Ok(());
             };
             if semio_renderer_wgpu_shell_window_actions::utility_gates_window_action(!self.windows.actions_enabled_for_window(&session.app, window_id), action_id) {
                 return Ok(());
             }
-            let Some(action) = window_action_definition(&session.app, window_id, action_id).cloned() else {
+            let kind = self.dock.window_kind_of(session, window_id).ok_or("unknown action window")?;
+            let Some(action) = window_action_definition(&session.app, &kind.id, action_id) else {
                 return Ok(());
             };
             let staged = self.commands.staged_map_for(window_id, action_id);
@@ -25,7 +26,10 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return Ok(());
             };
             let args = (!effective.is_empty()).then(|| semio_framework::DslValue::from(Value::Object(effective)));
-            self.dispatch_action(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action_id.to_string(), args }).await
+            let mut descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action_id.to_string(), args };
+            semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut descriptor, window_id);
+            let owner = (session.plugin_id.clone(), session.instance_id);
+            self.dispatch_action_for_owner(descriptor, Some(owner)).await
         })
     }
 

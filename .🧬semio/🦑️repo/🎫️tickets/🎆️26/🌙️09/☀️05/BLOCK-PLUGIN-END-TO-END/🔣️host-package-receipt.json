@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Host package asset stale receipt fixture",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "contents",
+    "expect"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.package-asset-receipt.v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contents": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "utf8",
+          "length",
+          "sha256"
+        ],
+        "properties": {
+          "utf8": {
+            "type": "string"
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "required": [
+        "sameNameAndLength",
+        "sameDigest",
+        "oldReceiptMatchesReplacement",
+        "oldBytesAdmittedByReplacement"
+      ]
+    }
+  }
+}

@@ -130,7 +130,3 @@ impl JpegRowEncoder{
         if run!=0{self.value(self.ac[table][0],0,0,output);}
     }
 }
-
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

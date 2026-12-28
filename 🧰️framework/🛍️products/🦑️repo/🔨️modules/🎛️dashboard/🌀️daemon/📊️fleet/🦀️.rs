@@ -41,7 +41,7 @@ impl Source {
     }
 
     fn state(&self, workspace: &Path) -> PathBuf {
-        machine_state::path(workspace, [".cache"], &|_| self.machine_state.clone())
+        machine_state::path(workspace, [".cache"], &|name| (name == MACHINE_STATE_ENVIRONMENT).then(|| self.machine_state.clone()).flatten())
     }
 
     fn origins(&self, workspace: &Path) -> Option<PathBuf> {
@@ -495,6 +495,15 @@ mod tests {
         let fresh = Pending { id: 2, request, started: now, saved: None, preview: None, cancelled: Arc::new(AtomicBool::new(false)) };
         assert!(old.overdue(now, policy));
         assert!(!fresh.overdue(now, policy));
+    }
+
+    #[test]
+    fn the_declared_machine_state_is_the_state_of_the_workspace() {
+        let parent = std::env::temp_dir().join("dashboard-fleet-state");
+        let (workspace, state) = (parent.join("tree"), parent.join("live").join(".cache"));
+        let source = |state: Option<&Path>| Source { explicit: None, machine_state: state.map(|path| path.to_string_lossy().into_owned()) };
+        assert_eq!(source(Some(&state)).state(&workspace), state);
+        assert_eq!(source(None).state(&workspace), workspace.join(".cache"));
     }
 
     #[test]

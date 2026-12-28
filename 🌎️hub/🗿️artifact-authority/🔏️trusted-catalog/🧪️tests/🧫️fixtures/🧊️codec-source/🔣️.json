@@ -1,7 +1,7 @@
 {
   "schema": "semio.hub.codec-source.v1",
   "maximumSourceBytes": 65536,
-  "maximumTotalBytes": 131072,
+  "maximumTotalBytes": 196608,
   "cases": [
     { "change": "none", "accepted": true, "schemaAccepted": true },
     { "change": "permuted", "accepted": true, "schemaAccepted": true },
@@ -13,6 +13,7 @@
     { "change": "unknown-root", "accepted": false, "schemaAccepted": false },
     { "change": "unknown-row", "accepted": false, "schemaAccepted": false },
     { "change": "foreign-package", "accepted": false, "schemaAccepted": false },
+    { "change": "crossed-stdio-provider", "accepted": false, "schemaAccepted": true },
     { "change": "crossed-gis-schema", "accepted": false, "schemaAccepted": true },
     { "change": "zero-pack-schema-hash", "accepted": false, "schemaAccepted": false },
     { "change": "foreign-version", "accepted": false, "schemaAccepted": false },

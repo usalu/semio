@@ -24,7 +24,7 @@ pub struct ArtifactOriginalEditWire<M:Sync>{
     wire:ArtifactOperationWire<M>,
     output:ArtifactPreparedOperationOutput,
     cursor:CausalEnvelopeWireCursor,
-    pending:[u8;64],length:usize,offset:usize,row:usize,phase:u8,closing:bool,
+    pending:[u8;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:usize,offset:usize,row:usize,phase:u8,closing:bool,
 }
 impl<M:Sync> ArtifactOriginalEditWire<M>{
     pub fn birth_demands()->RetirementDemand{header::<Self>()}
@@ -32,7 +32,7 @@ impl<M:Sync> ArtifactOriginalEditWire<M>{
         let d=Self::birth_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}
         let original=source.as_ref().ok_or_else(invalid)?.borrow()?;let edit=original.get();if edit.forwards.len()!=edit.mutation_meta.len(){return Err(invalid())}
         let output=ArtifactPreparedOperationOutput::empty(maximum_payload,maximum_capacity)?;
-        Ok(Some((Self{original:ManuallyDrop::new(source.take()),projection:ManuallyDrop::new(None),child:ManuallyDrop::new(None),forward:ManuallyDrop::new(None),wire,output,cursor:Default::default(),pending:[0;64],length:0,offset:0,row:0,phase:0,closing:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
+        Ok(Some((Self{original:ManuallyDrop::new(source.take()),projection:ManuallyDrop::new(None),child:ManuallyDrop::new(None),forward:ManuallyDrop::new(None),wire,output,cursor:Default::default(),pending:[0;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:0,offset:0,row:0,phase:0,closing:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
     }
     fn element(&self)->Result<Option<RetainedCloneRef<'_,M>>,ValueError>{
         let row=self.row;let edit=self.original.as_ref().ok_or_else(invalid)?.borrow()?;
@@ -78,7 +78,7 @@ impl<M:Sync> ArtifactOriginalEditWire<M>{
     fn act(&mut self,headers:OriginalEditWireHeaders<'_>,g:RetainedCloneGrant,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
         Ok(match self.phase{
             0=>match self.element()?{None=>{self.phase=3;RetainedCloneProgress{copied_items:1,..Default::default()}},Some(element)=>{let Some((owner,p))=retained_alias(element,&mut effect.nested(g))? else{return Ok(Default::default())};*self.projection=Some(owner);self.phase=1;p}},
-            1=>{let(owner,mut p)=ArtifactOriginalOperationBytes::admit_paged(&mut self.projection,self.wire,262144,1<<20,g)?.ok_or_else(invalid)?;*self.child=Some(Box::new(owner));p.retained_capacity_bytes+=size_of::<ArtifactOriginalOperationBytes<M>>();p.copied_bytes+=size_of::<Option<Box<ArtifactOriginalOperationBytes<M>>>>();self.phase=2;p},
+            1=>{let(owner,mut p)=ArtifactOriginalOperationBytes::admit_paged(&mut self.projection,self.wire,self.output.maximum_payload_bytes(),self.output.maximum_capacity_bytes(),g)?.ok_or_else(invalid)?;*self.child=Some(Box::new(owner));p.retained_capacity_bytes+=size_of::<ArtifactOriginalOperationBytes<M>>();p.copied_bytes+=size_of::<Option<Box<ArtifactOriginalOperationBytes<M>>>>();self.phase=2;p},
             2=>{let step=self.child.as_mut().ok_or_else(invalid)?.advance(&mut effect.nested(g))?;if matches!(step,RetainedCloneStep::Complete(_)){*self.forward=self.child.take();self.phase=3}step.progress()},
             3 if self.offset<self.length=>{let before=self.output.len();let p=self.output.append(&self.pending[self.offset..self.length],&mut effect.nested(g))?;self.offset+=self.output.len()-before;p},
             3=>{let original=self.original.as_ref().ok_or_else(invalid)?.borrow()?;let view=EditWireView{edit:original.get(),wire:self.wire,headers,current:self.row,forward:self.forward.as_deref()};let step=self.cursor.advance(&view,&mut self.pending,g)?;self.length=step.written_bytes;self.offset=0;if self.cursor.row_index()>self.row||self.cursor.is_complete(){if let Some(owner)=self.forward.as_mut(){owner.begin_close()}self.phase=4}step.progress},

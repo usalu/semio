@@ -11,7 +11,7 @@ import {landChangedLiveV1,landInputMatchesV1,landRecheckScopeV1,landRustInputsV1
 
 const write=(root:string,file:string,text:string)=>{mkdirSync(dirname(join(root,file)),{recursive:true});writeFileSync(join(root,file),text);};
 const graph=rustGraphOfIndexV1({byDirectory:new Map(Object.entries(vectors.graph.crates)),dependencies:new Map(Object.entries(vectors.graph.needs))});
-const inputs:Record<string,readonly string[]>={...Object.fromEntries(Object.entries(vectors.gates).map(([key,file])=>[key,[file,...landTestDataV1(file)]])),rust:landRustInputsV1(graph,vectors.graph.touched)};
+const inputs:Record<string,readonly string[]>={...Object.fromEntries(Object.entries(vectors.gates).map(([key,file])=>[key,[file,...landTestDataV1(file)]])),rust:await landRustInputsV1(graph,vectors.graph.touched)};
 const changeset={stage:{version:1,id:"s",lane:"L",title:"",bases:{},deletes:[]},entries:[],bytes:new Map()} as never;
 
 test("the matcher and the scopes agree with the independent reading",async()=>{

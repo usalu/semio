@@ -5,7 +5,7 @@ import { drawingNativeOptions } from "./📋️native/🟦️.ts";
 
 import { GenerateScript as GraphGenerateScript, PreviewGeneratedScript as GraphPreviewScript, OwnerGraphWireCheckScript } from "../../../../../../../🧰️framework/📦️packages/🟦️typescript/🕸️graph/🛂️manifest/🏃️execution/🟦️.ts";
 /** 📦️ draw drawing Rust artifact package router. */
-import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+import { runArtifactRustPackageMain, runArtifactRustTests } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter, scriptInvocationEnvironment } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
 /** 🧪️ Executes the contracts owned by this component. */
@@ -41,5 +41,21 @@ class CasesScript extends BundleScript {
   }
 }
 
+/** 🎯️ One Draw editor test crate per target, run alone with the level, flags and name filter of `test`. */
+const EDITOR_TEST_CRATES = Object.freeze({
+  "test-archive": "semio-s-artifact-draw-drawing-editor-archive-tests",
+  "test-gesture": "semio-s-artifact-draw-drawing-editor-gesture-tests",
+  "test-command": "semio-s-artifact-draw-drawing-editor-command-tests",
+  "test-surface": "semio-s-artifact-draw-drawing-editor-surface-tests",
+  "test-editor-2": "semio-s-artifact-draw-drawing-editor-tests-2",
+  "test-editor-3": "semio-s-artifact-draw-drawing-editor-tests-3",
+  "test-commands": "semio-s-artifact-draw-drawing-editor-commands-tests",
+  "test-interaction": "semio-s-artifact-draw-drawing-editor-interaction-tests",
+  "test-session": "semio-s-artifact-draw-drawing-editor-session",
+});
+
 const router = new ScriptRouter(import.meta.dir).register("native-coverage", NativeCoverageScript).register("test-cases", CasesScript).register("test-inspector-selection-actions", InspectorSelectionActionsScript).register("graph-generate", GraphGenerateScript).register("preview-generated", GraphPreviewScript).register("graph-wire-check", OwnerGraphWireCheckScript).register("verify", OwnedVerifyScript);
+for (const [command, cargoName] of Object.entries(EDITOR_TEST_CRATES)) router.register(command, class extends BundleScript {
+  run(segments: string[]): Promise<void> { return runArtifactRustTests(cargoName, this.repoRoot, segments, this.invocation); }
+});
 await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-draw-drawing", { ...drawingNativeOptions, commands: router, snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"] });

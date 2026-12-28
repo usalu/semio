@@ -1,0 +1,4 @@
+{
+  "accepted": ["🧩️fixture"],
+  "rejected": ["C:other", "other/child", "other\\child", "other.", "other ", "CON.txt", "LPT¹.txt", "open?"]
+}

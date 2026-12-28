@@ -1,0 +1,7 @@
+# Descriptor emitter lease ordering
+
+Run 20261226T175857476Z-46289-6e7kbv logged two rank-2 tool singleton requests while a rank-7 native storage mapping was held shared. These are lease-order diagnostics; work continued afterward. They are independent of the later missing parent failure.
+
+`ensureFreshDescriptorEmitterWithV1` calls the serializer from the callback passed into `buildDescriptorEmitterV1`. That callback executes inside `buildRepositoryCargoArtifacts` and the captured native artifact and compilation scopes, so the emitter build retains native mapping custody while acquiring the lower-ranked singleton. The existing test only checks the outer ensure function for store calls, and therefore misses the nested scope. The authored comment claiming no storage mapping is held is incorrect for the final publication.
+
+Acquiring the singleton around the entire build would hold it across the registry fetch, which the existing protocol explicitly avoids; releasing capture custody before publication would invalidate the captured file and provenance lifetime. A safe correction requires either an explicitly supported sealed handoff that survives native capture release or a publication protocol proved to serialize and revalidate source generations without the singleton. Neither is established by the current evidence, so no change or new regression was applied. No heavy build or cache modification was performed.

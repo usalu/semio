@@ -45,6 +45,7 @@
           "reason-yield": "a stage of the readiness loop had waited {seconds} second(s) for the dependency store behind this background graph read of the graph server of this machine; the read gives way (the waves it published are kept) and the graph server reads again when the store is free.",
           "reason-timeout": "the stage ran past its time cap and was stopped as a whole.",
           "reason-cancel": "the stage was cancelled and stopped as a whole.",
+          "reason-starved": "the capacity gate took the grant of the stage back too often or it waited too long; it was stopped as a whole and starts again later.",
           "reason-settle": "it was left over after the stage ended.",
           "summary-reaped": "Stopped {count} leftover process(es) of earlier tries: {names}.",
           "summary-survivors": "Stage {stage} was stopped but {count} process(es) are still alive: {names}; they are stopped again before the next stage starts."
@@ -65,6 +66,7 @@
           "reason-yield": "eine Stufe der Bereitschaftsschleife wartete seit {seconds} Sekunde(n) hinter diesem Hintergrund-Graphlesen des Graph-Servers dieser Maschine auf den Abhängigkeitsspeicher; das Lesen weicht (die veröffentlichten Wellen bleiben erhalten) und der Graph-Server liest wieder, wenn der Speicher frei ist.",
           "reason-timeout": "die Stufe überschritt ihre Zeitgrenze und wurde als Ganzes gestoppt.",
           "reason-cancel": "die Stufe wurde abgebrochen und als Ganzes gestoppt.",
+          "reason-starved": "die Kapazitätsschranke nahm der Stufe ihre Zusage zu oft weg oder sie wartete zu lange; sie wurde als Ganzes gestoppt und startet später neu.",
           "reason-settle": "er blieb nach dem Ende der Stufe übrig.",
           "summary-reaped": "{count} übrig gebliebene(n) Prozess(e) früherer Versuche beendet: {names}.",
           "summary-survivors": "Stufe {stage} wurde gestoppt, aber {count} Prozess(e) leben noch: {names}; sie werden vor dem Start der nächsten Stufe erneut gestoppt."

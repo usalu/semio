@@ -1,0 +1,64 @@
+{
+  "owner": {
+    "pluginId": "cad",
+    "appId": "edit",
+    "instanceId": 3
+  },
+  "documents": [
+    {
+      "pluginId": "layout",
+      "appId": "edit",
+      "instanceId": 3,
+      "id": "other-plugin"
+    },
+    {
+      "pluginId": "cad",
+      "appId": "viewer",
+      "instanceId": 3,
+      "id": "other-app"
+    },
+    {
+      "pluginId": "cad",
+      "appId": "edit",
+      "instanceId": 5,
+      "id": "other-instance"
+    },
+    {
+      "pluginId": "cad",
+      "appId": "edit",
+      "instanceId": 3,
+      "id": "first"
+    },
+    {
+      "pluginId": "cad",
+      "appId": "edit",
+      "instanceId": 3,
+      "id": "second"
+    }
+  ],
+  "cases": [
+    {
+      "documents": [
+        0,
+        1,
+        2
+      ],
+      "expected": null
+    },
+    {
+      "documents": [
+        0,
+        3,
+        2
+      ],
+      "expected": "first"
+    },
+    {
+      "documents": [
+        3,
+        4
+      ],
+      "expected": null
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+ "plan": "anchor-align",
+ "owner": "nodes/text",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "anchor-align-1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/🦀️.rs",
+   "find": "#[path = \"../🧮️geometry/📏️arrangement/🦀️.rs\"]\n",
+   "replace": "#[path = \"../🧮️geometry/⚓️anchor-alignment/🦀️.rs\"]\npub mod anchor_alignment;\n#[path = \"../🧮️geometry/📏️arrangement/🦀️.rs\"]\n"
+  },
+  {
+   "id": "anchor-align-2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "pub use semio_s_artifact_draw_drawing_geometry_base::{arrangement, artboards, brush, contours, fitting, generators, guides, pick_depth, selection, snapping, symbols, transform_panel, view};\n",
+   "replace": "pub use semio_s_artifact_draw_drawing_geometry_base::anchor_alignment;\npub use semio_s_artifact_draw_drawing_geometry_base::{arrangement, artboards, brush, contours, fitting, generators, guides, pick_depth, selection, snapping, symbols, transform_panel, view};\n"
+  },
+  {
+   "id": "anchor-align-3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🦀️.rs",
+   "find": "pub mod text_style;\n",
+   "replace": "pub mod text_style;\n#[path=\"⚓️anchor-align/🦀️.rs\"]\npub mod anchor_align;\n"
+  },
+  {
+   "id": "anchor-align-4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🦀️.rs",
+   "find": "    if payload.operation==\"ungroup\" {\n        let (mutations,selection)",
+   "replace": "    if let Some((axes,target))=anchor_align::arrangement(&payload.operation) {\n        let (mutations,selected)=anchor_align::plan(doc.snapshot,&ids,&session.interaction.points,axes,target)?;\n        if mutations.is_empty() {return Ok(Emit::default());}\n        let mut emit=Emit::mutations(mutations);\n        emit.effects.push(semio_s_artifact_draw_drawing_editor_tool::point_selection_effect(&selected));\n        return Ok(emit);\n    }\n    if payload.operation==\"ungroup\" {\n        let (mutations,selection)"
+  },
+  {
+   "id": "anchor-align-5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️edit-selection/🧬️schema/🔣️.json",
+   "find": "        \"cutPath\",\n",
+   "replace": "        \"cutPath\",\n        \"alignAnchorsLeft\", \"alignAnchorsRight\", \"alignAnchorsTop\", \"alignAnchorsBottom\", \"averageAnchorsX\", \"averageAnchorsY\", \"averageAnchorsBoth\", \"distributeAnchorsHorizontal\", \"distributeAnchorsVertical\",\n"
+  },
+  {
+   "id": "anchor-align-6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "                    semio_plugin::ActionArgOption::new(\"cutPath\", LocalizedLabel::native(\"Cut Path at Anchors\", \"Pfad an Ankerpunkten schneiden\")),\n",
+   "replace": "                    semio_plugin::ActionArgOption::new(\"cutPath\", LocalizedLabel::native(\"Cut Path at Anchors\", \"Pfad an Ankerpunkten schneiden\")),\n                    semio_plugin::ActionArgOption::new(\"alignAnchorsLeft\", LocalizedLabel::native(\"Align Nodes Left\", \"Knoten links ausrichten\")),\n                    semio_plugin::ActionArgOption::new(\"alignAnchorsRight\", LocalizedLabel::native(\"Align Nodes Right\", \"Knoten rechts ausrichten\")),\n                    semio_plugin::ActionArgOption::new(\"alignAnchorsTop\", LocalizedLabel::native(\"Align Nodes Top\", \"Knoten oben ausrichten\")),\n                    semio_plugin::ActionArgOption::new(\"alignAnchorsBottom\", LocalizedLabel::native(\"Align Nodes Bottom\", \"Knoten unten ausrichten\")),\n                    semio_plugin::ActionArgOption::new(\"averageAnchorsX\", LocalizedLabel::native(\"Centre Nodes Horizontally\", \"Knoten horizontal zentrieren\")),\n                    semio_plugin::ActionArgOption::new(\"averageAnchorsY\", LocalizedLabel::native(\"Centre Nodes Vertically\", \"Knoten vertikal zentrieren\")),\n                    semio_plugin::ActionArgOption::new(\"averageAnchorsBoth\", LocalizedLabel::native(\"Average Nodes\", \"Knoten mitteln\")),\n                    semio_plugin::ActionArgOption::new(\"distributeAnchorsHorizontal\", LocalizedLabel::native(\"Distribute Nodes Horizontally\", \"Knoten horizontal verteilen\")),\n                    semio_plugin::ActionArgOption::new(\"distributeAnchorsVertical\", LocalizedLabel::native(\"Distribute Nodes Vertically\", \"Knoten vertikal verteilen\")),\n"
+  },
+  {
+   "id": "anchor-align-7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "find": "        cut_path: native_en \"Cut at Selected Anchors\", native_de \"An gewählten Ankern schneiden\", reuse_en \"Cut at Selected Anchors\", reuse_de \"An gewählten Ankern schneiden\";\n",
+   "replace": "        cut_path: native_en \"Cut at Selected Anchors\", native_de \"An gewählten Ankern schneiden\", reuse_en \"Cut at Selected Anchors\", reuse_de \"An gewählten Ankern schneiden\";\n        align_anchors_left: native_en \"Align Nodes Left\", native_de \"Knoten links ausrichten\", reuse_en \"Align Nodes Left\", reuse_de \"Knoten links ausrichten\";\n        align_anchors_right: native_en \"Align Nodes Right\", native_de \"Knoten rechts ausrichten\", reuse_en \"Align Nodes Right\", reuse_de \"Knoten rechts ausrichten\";\n        align_anchors_top: native_en \"Align Nodes Top\", native_de \"Knoten oben ausrichten\", reuse_en \"Align Nodes Top\", reuse_de \"Knoten oben ausrichten\";\n        align_anchors_bottom: native_en \"Align Nodes Bottom\", native_de \"Knoten unten ausrichten\", reuse_en \"Align Nodes Bottom\", reuse_de \"Knoten unten ausrichten\";\n        average_anchors_x: native_en \"Centre Nodes Horizontally\", native_de \"Knoten horizontal zentrieren\", reuse_en \"Centre Nodes Horizontally\", reuse_de \"Knoten horizontal zentrieren\";\n        average_anchors_y: native_en \"Centre Nodes Vertically\", native_de \"Knoten vertikal zentrieren\", reuse_en \"Centre Nodes Vertically\", reuse_de \"Knoten vertikal zentrieren\";\n        average_anchors: native_en \"Average Nodes\", native_de \"Knoten mitteln\", reuse_en \"Average Nodes\", reuse_de \"Knoten mitteln\";\n        distribute_anchors_x: native_en \"Distribute Nodes Horizontally\", native_de \"Knoten horizontal verteilen\", reuse_en \"Distribute Nodes Horizontally\", reuse_de \"Knoten horizontal verteilen\";\n        distribute_anchors_y: native_en \"Distribute Nodes Vertically\", native_de \"Knoten vertikal verteilen\", reuse_en \"Distribute Nodes Vertically\", reuse_de \"Knoten vertikal verteilen\";\n"
+  },
+  {
+   "id": "anchor-align-8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️properties/🦀️.rs",
+   "find": "            semio_plugin::tree_item_with_action(format!(\"{ROOT}.node-selection.{mode}\"),ui::Label(text(label.as_str())?),None,drawing_play_action(\"editPath\",Some(args))?)\n        })?;\n",
+   "replace": "            semio_plugin::tree_item_with_action(format!(\"{ROOT}.node-selection.{mode}\"),ui::Label(text(label.as_str())?),None,drawing_play_action(\"editPath\",Some(args))?)\n        })?;\n        let arrangements = [(\"alignAnchorsLeft\",labels.align_anchors_left),(\"alignAnchorsRight\",labels.align_anchors_right),(\"alignAnchorsTop\",labels.align_anchors_top),(\"alignAnchorsBottom\",labels.align_anchors_bottom),(\"averageAnchorsX\",labels.average_anchors_x),(\"averageAnchorsY\",labels.average_anchors_y),(\"averageAnchorsBoth\",labels.average_anchors),(\"distributeAnchorsHorizontal\",labels.distribute_anchors_x),(\"distributeAnchorsVertical\",labels.distribute_anchors_y)];\n        tree = tree.window_section(windows,\"drawing-inspector.node-arrange\",Some(ui::Label(text(labels.arrange.as_str())?)),true,&arrangements,|(operation,label)| {\n            let args=ui_value_map([(\"operation\",ui_value_text(operation)?)])?;\n            semio_plugin::tree_item_with_action(format!(\"{ROOT}.{operation}\"),ui::Label(text(label.as_str())?),None,drawing_play_action(\"editSelection\",Some(args))?)\n        })?;\n"
+  }
+ ]
+}

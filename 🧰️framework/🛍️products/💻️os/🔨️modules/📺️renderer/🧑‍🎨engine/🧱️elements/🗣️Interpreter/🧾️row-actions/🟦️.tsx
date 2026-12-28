@@ -13,7 +13,7 @@ import {
   type ReactElement
 } from "../../⚛️react-port/🟦️.ts";
 import { rowActionAdmissionKeyV1, rowActionAdmissionRegistryV1, type RowActionAdmissionOwnerV1 } from "../🎬️row-action-admission/🟦️.ts";
-import { Button, DisabledReasonHint } from "@semio-tech/ui-react";
+import { ButtonGroupItem, DisabledReasonHint } from "@semio-tech/ui-react";
 import { type ActionBinding } from "@semio-tech/framework";
 import { rowActionBinding } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type RowAction, type RowTarget, type UiNodeRecord } from "@semio-tech/framework";
@@ -35,7 +35,7 @@ export function rowTreeActions(record: UiNodeRecord, props: Extract<Component, {
     const busy = admission?.isPending(target, action) ?? false;
     const unavailable = admission ? !admission.active : false;
     const refused = admission?.refusedBy(action);
-    const sweep = action.pressed === null || action.pressed === undefined ? undefined : { key: `${target.scope}/${action.verb}`, member: `${record.id}/${actionIndex}`, commit: (members: readonly string[]) => dispatchSweptRowActions(members, context) };
+    const sweep = action.pressed === null || action.pressed === undefined ? undefined : { key: JSON.stringify([target.scope,action.verb,target.version]), member: `${record.id}/${actionIndex}`, commit: (members: readonly string[]) => dispatchSweptRowActions(members, context, target.scope, action.verb, target.version) };
     return { kind: "button" as const, sweep, name: wireLabel(props.label), icon: resolveControlIconNode(action.icon, 12), title: action.label ? wireLabel(action.label) : undefined, placement: action.placement ?? "row", busy, disabled: action.disabled === true || refused !== undefined || busy || unavailable, reason: action.disabled && action.reason ? wireLabel(action.reason) : refused, pressed: action.pressed ?? undefined, onClick: () => admission ? admission.dispatch(record.id, record.key, actionIndex, rowActionAdmissionKeyV1(target, action)) : dispatchCurrentRowAction(record.id, record.key, actionIndex, context, rowActionAdmissionKeyV1(target, action)) };
   });
 }
@@ -50,7 +50,7 @@ export function TableRowActionButton({ action, name, busy, unavailable, refused,
   const reason = action.disabled === true && action.reason ? wireLabel(action.reason) : refused;
   const disabled = action.disabled === true || refused !== undefined || busy || unavailable;
   const button = (
-    <Button
+    <ButtonGroupItem
       type="button"
       variant="ghost"
       data-table-row-action=""
@@ -70,7 +70,7 @@ export function TableRowActionButton({ action, name, busy, unavailable, refused,
     />
   );
   return (
-    <DisabledReasonHint id={reasonId} reason={reason}>
+    <DisabledReasonHint bare id={reasonId} reason={reason}>
       {button}
     </DisabledReasonHint>
   );
@@ -101,14 +101,16 @@ function dispatchCurrentRowAction(recordId: UiNodeRecord["id"], recordKey: strin
 
 /** 🧹️ Dispatches one swept verb on the pressed row with every swept target's arguments joined, read from the Store's
  * current records; rows that no longer offer the action drop out. */
-function dispatchSweptRowActions(members: readonly string[], context: UiInterpreterContext): void {
+function dispatchSweptRowActions(members: readonly string[], context: UiInterpreterContext, scope: RowTarget["scope"], verb: string, version: RowTarget["version"]): void {
   const rows = members.flatMap((member) => {
     const [id, index] = member.split("/"), recordId = Number(id) as UiNodeRecord["id"];
     const record = context.store.getNodeSnapshot(recordId);
-    return record ? currentRowAction(recordId, record.key, Number(index), context) ?? [] : [];
+    const current = record && currentRowAction(recordId, record.key, Number(index), context);
+    return current && current.target.scope === scope && current.target.version === version && current.action.verb === verb ? [current] : [];
   });
+  if (rows.length !== members.length) return;
   const first = rows[0], args = mergeSweptArgs(rows.map((row) => row.binding.args));
-  if (first && args) void context.onIntent(context.store.buildIntent(first.record, { ...first.binding, args: args as ActionBinding["args"] }));
+  if (first && args !== null) void context.onIntent(context.store.buildIntent(first.record, { ...first.binding, args }));
 }
 
 export function useRowActionAdmissionV1(context: UiInterpreterContext): RowActionAdmissionControllerV1 {

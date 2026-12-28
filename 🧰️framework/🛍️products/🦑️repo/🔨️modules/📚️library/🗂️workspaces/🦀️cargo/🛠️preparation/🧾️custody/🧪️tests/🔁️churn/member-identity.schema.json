@@ -1,0 +1,33 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "cases"
+ ],
+ "properties": {
+  "cases": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "effect",
+     "retry"
+    ],
+    "properties": {
+     "effect": {
+      "enum": [
+       "none",
+       "remove",
+       "replace",
+       "edit"
+      ]
+     },
+     "retry": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ }
+}

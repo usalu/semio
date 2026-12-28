@@ -3,21 +3,27 @@ import { appendFile, copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile
 import { userInfo } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { publishStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts";
+import { publishStaticSite, type StaticSiteReceipt } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts";
 import { packStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🟦️.ts";
 import sites from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🎛️sites/🔣️.json" with { type: "json" };
 import { siteEvidenceErrors } from "./release/evidence.ts";
 import { noticeText, type NoticeSources } from "./release/notices.ts";
 import { RUST_STANDARD_NOTICE, siteNoticeErrors } from "./release/laws.ts";
+import { assertPublishableSiteV1 } from "./release/optimization.ts";
+import sourceOffer from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
+import { provenanceTextV1 } from "./release/provenance.ts";
+import { releasePrivacyPolicyV1, scanSiteV1 } from "./release/privacy.ts";
 import { verifyRasterRelease, verifyRasterSmoke } from "./raster-release-browser.ts";
 import { retainRasterProof } from "./raster-proof-retention.ts";
+import { completeRasterStage, parseRasterStageArgs } from "./raster-stage-flow.ts";
 
-const [distribution, checkout, ...rest] = process.argv.slice(2);
-if (!distribution || !checkout || rest.length) throw new Error("Provide the Raster release distribution and Pages checkout");
+const { distribution, checkout, proofOnly, baseline: baselinePath } = parseRasterStageArgs(process.argv.slice(2));
+assert.ok(proofOnly || !process.env.RASTER_SCENARIOS, "Site publication requires the full Raster browser gate");
+const baseline: StaticSiteReceipt | undefined = baselinePath ? JSON.parse(await readFile(resolve(baselinePath), "utf8")) : undefined;
 
 const workspace = fileURLToPath(new URL("../../../../../../../../", import.meta.url));
 const generated = fileURLToPath(new URL("../🗑️generated/", import.meta.url));
-const materials: Pick<NoticeSources, "inventory" | "sysroot" | "typst"> = JSON.parse(await readFile(join(generated, "raster-release-inventory.json"), "utf8"));
+const materials: Pick<NoticeSources, "inventory" | "sysroot" | "typst"> & { componentSha256: string; unlocked?: boolean } = proofOnly ? { inventory: { source: sourceOffer, crates: [], embedded: [] }, sysroot: "", typst: "", componentSha256: "" } : JSON.parse(await readFile(join(generated, "raster-release-inventory.json"), "utf8"));
 const site = sites.raster;
 assert.equal((await readFile(join(resolve(checkout), "CNAME"), "utf8")).trim(), site.host);
 const readmePath = join(resolve(checkout), "README.md");
@@ -49,25 +55,41 @@ try {
     progress: ({ done, total }) => report("Pack", done, total),
   });
   await copyFile(join(workspace, "LICENSE.md"), join(packed, "LICENSE.md"));
-  const notices = noticeText(packed, { ...materials, app: workspace, packages: [...site.packages] });
-  await writeFile(join(packed, "NOTICE.txt"), notices);
-  await copyFile(join(materials.sysroot, "share", "doc", "rust", "COPYRIGHT-library.html"), join(packed, RUST_STANDARD_NOTICE));
+  /** 🧾️ A local proof is never published, so it carries a placeholder in place of the license notices. */
+  if (proofOnly) await writeFile(join(packed, "NOTICE.txt"), "Local proof only: no license notices. Never publish.\n");
+  else {
+    await writeFile(join(packed, "NOTICE.txt"), noticeText(packed, { ...materials, app: workspace, packages: [...site.packages] }));
+    await copyFile(join(materials.sysroot, "share", "doc", "rust", "COPYRIGHT-library.html"), join(packed, RUST_STANDARD_NOTICE));
+    await appendFile(join(packed, "NOTICE.txt"), "\n" + provenanceTextV1(JSON.parse(await readFile(join(generated, "raster-provenance.json"), "utf8"))));
+  }
   await mkdir(join(candidate, ".git"), { recursive: true });
   await writeFile(join(candidate, "CNAME"), `${site.host}\n`);
   const publication = { source: packed, site, image, signal, forbiddenWords: [userInfo().username] };
   const verified = await publishStaticSite({ ...publication, target: candidate, progress: ({ phase, done, total }) => report(phase, done, total) });
   await writeFile(join(candidate, "README.md"), releaseReadme);
-  assert.deepEqual(siteNoticeErrors(candidate, materials.inventory), [], "Release license inventory");
+  if (!proofOnly) assert.deepEqual(siteNoticeErrors(candidate, materials.inventory), [], "Release license inventory");
   assert.deepEqual(siteEvidenceErrors(candidate), [], "Release Wasm provenance");
-  await verifyRasterSmoke(candidate, signal);
+  const receipt = JSON.parse(await readFile(join(candidate, "🔌️plugin-modules", "🖨️raster", "🧾️receipt.json"), "utf8"));
+  if (!proofOnly) assert.equal(materials.componentSha256, receipt.wasmSha256, "The license inventory was made for another program; run the inventory stage again");
+  assert.deepEqual(scanSiteV1(candidate, releasePrivacyPolicyV1()), [], "Local paths, user names, e-mail addresses or source maps in the packed site");
+  assertPublishableSiteV1(candidate, proofOnly);
+  assert.ok(proofOnly || !materials.unlocked, "A publication needs a license inventory read from locked dependencies");
+  await verifyRasterSmoke(candidate, signal).catch(async (error: unknown) => {
+    console.log("Failed Raster candidate retained at " + await retainRasterProof(candidate, generatedReal));
+    throw error;
+  });
   const proof = await retainRasterProof(candidate, generatedReal);
-  console.log("Runnable Raster proof retained at " + proof + "; full release acceptance continues.");
-  await verifyRasterRelease(proof, signal);
-  const staged = await publishStaticSite({ ...publication, target: resolve(checkout), verifiedPreview: verified, progress: ({ phase, done, total }) => report(phase, done, total) });
-  assert.deepEqual(staged, verified);
-  const liveReadme = await readFile(readmePath, "utf8");
-  if (!liveReadme.includes(sourceLink)) await appendFile(readmePath, `\n${liveReadme.endsWith("\n") ? "" : "\n"}${sourceLink}\n`);
-  console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
+  console.log("Runnable Raster proof retained at " + proof + (proofOnly ? "; full release acceptance and Pages staging were not run." : "; full release acceptance continues."));
+  await completeRasterStage(proofOnly, {
+    release: () => verifyRasterRelease(proof, signal),
+    publish: async () => {
+      const staged = await publishStaticSite({ ...publication, target: resolve(checkout), baseline, verifiedPreview: verified, progress: ({ phase, done, total }) => report(phase, done, total) });
+      assert.deepEqual(staged, verified);
+      const liveReadme = await readFile(readmePath, "utf8");
+      if (!liveReadme.includes(sourceLink)) await appendFile(readmePath, `\n${liveReadme.endsWith("\n") ? "" : "\n"}${sourceLink}\n`);
+      console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
+    },
+  });
 } finally {
   process.removeListener("SIGINT", stop);
   process.removeListener("SIGTERM", stop);

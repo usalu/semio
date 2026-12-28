@@ -8,12 +8,17 @@ artifact-mark = "semio raster.raster.dsl v1"
 document = artifact-mark document-field*
 document-field = {"schema" "=" TEXT} | {"id" "=" TEXT} | {"title" "=" TEXT} | {"canvas" "{" canvas-field* "}"} | {"guides" "=" "[" guide* "]"} | {"layers" "=" "[" layer* "]"} | {"assets" "=" "[" asset* "]"} | {"values" "=" "[" value* "]"} | {"items" "=" "[" item* "]"} | {"members" "=" "[" member* "]"}
 layer = "{" layer-field* "}"
-layer-field = {"parent" "=" INT} | {"ordinal" "=" INT} | {"kind" "=" TEXT} | {"id" "=" TEXT} | {"name" "=" TEXT} | {"visible" "=" BOOL} | {"locked" "=" BOOL} | {"clipping" "=" BOOL} | {"opacity" "=" number} | {"blend" "=" TEXT} | {"transform" "{" transform-field* "}"} | {"mask" "{" mask-field* "}"} | {"width" "=" INT} | {"height" "=" INT} | {"image" "=" TEXT} | {"adjustment" "=" TEXT} | {"parameters" "=" "[" parameter* "]"}
+layer-field = {"parent" "=" INT} | {"ordinal" "=" INT} | {"kind" "=" TEXT} | {"id" "=" TEXT} | {"name" "=" TEXT} | {"visible" "=" BOOL} | {"locked" "=" BOOL} | {"clipping" "=" BOOL} | {"alpha-locked" "=" BOOL} | {"opacity" "=" number} | {"blend" "=" TEXT} | {"transform" "{" transform-field* "}"} | {"mask" "{" mask-field* "}"} | {"width" "=" INT} | {"height" "=" INT} | {"image" "=" TEXT} | {"adjustment" "=" TEXT} | {"parameters" "=" "[" parameter* "]"} | {"style" "{" style-field* "}"}
 canvas-field = {"x" "=" number} | {"y" "=" number} | {"width" "=" INT} | {"height" "=" INT}
 guide = "{" "axis" "=" TEXT "position" "=" number "}"
 transform-field = {"x" "=" number} | {"y" "=" number} | {"a" "=" number} | {"b" "=" number} | {"c" "=" number} | {"d" "=" number}
 mask-field = {"enabled" "=" BOOL} | {"linked" "=" BOOL} | {"invert" "=" BOOL} | {"width" "=" INT} | {"height" "=" INT} | {"image-key" "=" TEXT} | {"transform" "=" transform}
 transform = transform-field+
+style-field = {"drop-shadow" "{" shadow-field* "}"} | {"outline" "{" outline-field* "}"} | {"inner-shadow" "{" shadow-field* "}"} | {"outer-glow" "{" glow-field* "}"} | {"inner-glow" "{" glow-field* "}"} | {"color-overlay" "{" "color" "=" TEXT "}"} | {"gradient-overlay" "{" gradient-field* "}"}
+shadow-field = {"color" "=" TEXT} | {"opacity" "=" number} | {"offset-x" "=" number} | {"offset-y" "=" number} | {"blur" "=" number}
+outline-field = {"color" "=" TEXT} | {"width" "=" number} | {"position" "=" IDENT}
+glow-field = {"color" "=" TEXT} | {"opacity" "=" number} | {"size" "=" number}
+gradient-field = {"from" "=" TEXT} | {"to" "=" TEXT} | {"angle" "=" number}
 parameter = "{" "key" "=" TEXT "root" "=" INT "}"
 asset = "{" "key" "=" TEXT "child" "=" child "}"
 child = "child_id" "=" TEXT "target" "=" reference

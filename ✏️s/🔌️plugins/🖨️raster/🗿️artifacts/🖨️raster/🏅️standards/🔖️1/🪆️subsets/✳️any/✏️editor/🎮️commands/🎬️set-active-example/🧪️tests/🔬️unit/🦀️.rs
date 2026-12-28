@@ -8,6 +8,19 @@ fn demo_example_declares_the_emblem_media() {
     assert!(!media[0].1.frames.is_empty());
 }
 
+/// ⚖️ LAW: every image a sunset layer or mask names is materialized in the pool under the same key.
+#[test]
+fn sunset_example_document_materializes_every_named_image() {
+    let media = example_media(semio_s_artifact_raster_raster_examples::art_raster_sunset::ID);
+    assert_eq!(media.len(), semio_s_artifact_raster_raster_examples::art_raster_sunset::MEDIA.len());
+    let document = example_document(semio_s_artifact_raster_raster_examples::art_raster_sunset::ID).expect("the sunset example document");
+    let present: Vec<bool> = media.iter().map(|(key, _)| semio_s_artifact_raster_raster_model::raster_image(&document.assets, key).is_some()).collect();
+    let count = document.assets.len();
+    dismantle(document);
+    assert_eq!(count, media.len(), "the carrier names no image the media lacks");
+    assert!(present.into_iter().all(|found| found));
+}
+
 #[test]
 fn demo_example_document_carries_its_media_in_the_pool() {
     let document = example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).expect("the demo example document");

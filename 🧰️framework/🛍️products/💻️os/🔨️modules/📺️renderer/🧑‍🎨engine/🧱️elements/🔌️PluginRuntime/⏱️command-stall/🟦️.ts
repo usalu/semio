@@ -123,6 +123,11 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
 //#endregion ⏱️Watch
 
 //#region 🥀️NoProgress
+/** 🤲️ The lane of the next drain poll. A poll that answered more work and carried nothing shows that the guest waits for the host, so the next one queues behind whatever waits there, a job step first of all. */
+export function drainPollLaneV1(previous: Readonly<{ moreWork: boolean; carried: boolean }> | undefined): "UserVisible" | "Background" {
+  return previous?.moreWork === true && !previous.carried ? "Background" : "UserVisible";
+}
+
 /** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. Only awake time counts, by the maintenance ladder's `StallWait` rule: one observation adds at most `noProgressCreditMs`, so a suspended machine or a frozen tab is not a stall. @see ./🧪️tests/🟦️.ts */
 export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs, creditMs: number = contract.noProgressCreditMs): { observe(observable: boolean): number | undefined } {
   let last = now();

@@ -96,6 +96,18 @@
       "description": { "en": "Land outside the landing slot (a fix for a fleet-wide outage); every other gate still runs.", "de": "Landet außerhalb des Landefensters (Behebung eines flottenweiten Ausfalls); jeder andere Prüfschritt läuft weiter." }
     },
     {
+      "name": "--hold",
+      "value": "none",
+      "operations": ["land"],
+      "description": { "en": "Run every gate and stop before the apply (exit 4), also for land batch.", "de": "Führt jeden Prüfschritt aus und hält vor dem Anwenden an (Exit 4), auch bei land batch." }
+    },
+    {
+      "name": "--await-release",
+      "value": "none",
+      "operations": ["land"],
+      "description": { "en": "Run every gate of one stage, then wait without any landing lock until repo land release <id> (at most the declared time, else exit 4), check again what the live tree changed and apply.", "de": "Führt jeden Prüfschritt eines Änderungssatzes aus, wartet dann ohne Landesperre auf repo land release <Kennung> (höchstens die erklärte Zeit, sonst Exit 4), prüft erneut, was der Live-Baum geändert hat, und wendet an." }
+    },
+    {
       "name": "--rebase",
       "value": "none",
       "operations": ["land"],
@@ -352,6 +364,19 @@
       "valueName": "size",
       "operations": ["cache"],
       "description": { "en": "cache gc: aim to reclaim this many bytes in total (an integer or a size such as 5GiB); if age and budget collection is insufficient, select additional oldest eligible entries, including below-budget ones. Held, recently used and pressure-pinned entries remain protected; the target may not be met.", "de": "cache gc: versucht insgesamt diese Anzahl Bytes freizugeben (eine ganze Zahl oder eine Größe wie 5GiB); reichen Alters- und Budgetregeln nicht aus, werden weitere älteste geeignete Einträge auch unterhalb des Budgets gewählt. Gehaltene, kürzlich benutzte und gegen Speicherdruck gepinnte Einträge bleiben geschützt; das Ziel wird möglicherweise nicht erreicht." }
+    },
+    {
+      "name": "--deadline",
+      "value": "required",
+      "valueName": "seconds",
+      "operations": ["cache"],
+      "description": { "en": "cache disk: bound the diagnostic to 1–300 seconds.", "de": "cache disk: begrenzt die Diagnose auf 1–300 Sekunden." }
+    },
+    {
+      "name": "--inodes",
+      "value": "none",
+      "operations": ["cache"],
+      "description": { "en": "cache disk: include an inode census.", "de": "cache disk: schließt eine Inode-Zählung ein." }
     },
     {
       "name": "--within",
@@ -1493,12 +1518,12 @@
       "effect": "command",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline [--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--dry-run", "--outage", "--rebase", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
+      "flags": ["--json", "--dry-run", "--hold", "--await-release", "--outage", "--rebase", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
       "nativeHandlers": ["land_status::try_run", "land_stage::try_run"],
       "examples": [
         {
@@ -1536,7 +1561,7 @@
           "de": "Ein Änderungssatz ist ein vorbereiteter Ordner: checkout kopiert Live-Dateien nach <dir>/tree und merkt ihre Inhalts-Hashes (die Basen), neue Dateien entstehen im Baum, delete bereitet ein Löschen vor. Der Agent liest und schreibt nichts im Live-Baum; der Befehl vergleicht jede Basis mit der Live-Datei (eine geänderte Datei ist eine veraltete Basis und lehnt ab, mit --rebase wird sie Drei-Wege-zusammengeführt), baut ein Scratch-Overlay (einen Copy-on-Write-Klon des Framework-Baums mit den vorbereiteten Dateien, im Maschinen-Cache), führt die Prüfschritte gegen dieses Overlay aus und berührt erst danach den Live-Baum. Eine Landung wartet nur auf das, was sie stören könnte: ein Pfad der Bäume build, caching oder process wartet, solange eine laufende Graph-Lesung ihn in ihrem Importabschluss hält (höchstens 15 Minuten, mit Nennung der Lesung und ihres erwarteten Endes), während der Bootstrap-Ordner von caching und die Manifeste (Cargo.toml, package.json, project.json) in den ersten 5 Minuten jeder Viertelstunde landen; der Befehl wartet dann (Fortschritt jede Minute, Strg-C bricht ab) oder reiht mit --no-wait ein und endet mit 3; --outage landet sofort. Tests und Dokumente landen jederzeit. Die Prüfschritte laufen auf freien Flottenrechnern: sind alle belegt, wartet der Befehl bis zu 10 Minuten auf einen (der Fortschritt nennt die Wartezeit), bevor er den Prüfschritt hier ausführt, und jeder Prüfschritt sagt, wo er lief. Ein Stapel (land batch <Ordner>...) beurteilt seine geordnete Liste als ein kumulatives Overlay: jeden Änderungssatz auf dem Overlay der grünen davor, in einem Prüflauf für die ganze Liste, der nur bei Rot halbiert; stage.json kann in after die Änderungssätze nennen, die er braucht, und ein ausgelassener nimmt diese mit. Ein Stapel beachtet --rebase wie eine einzelne Landung, lässt einen Änderungssatz mit ungültiger stage.json mit Begründung aus und landet den Rest in einer Zulassung. --dry-run (wie check) führt jeden Prüfschritt aus und wendet nichts an."
         },
         {
-          "en": "The apply writes and syncs every new content to a hidden temporary file beside its target first, then takes landing.lock.<area> for every area in alphabetical order, renames the files (new files first, every imported file before its importer, deletions last) while landing.generation.<area> is odd, and releases the locks at once. A reader that needs one consistent view reads the generation before and after and retries unless both reads are equal and even; every other reader sees only whole old or whole new files and never an import of a missing file. The rollback point (repo land rollback <id>) and the append to landings.md are written for every landing. Exit code 0 landed, checked or rolled back, 1 a gate failed, 2 refused (stale base, locks busy or stale, usage, cancelled), 3 queued.",
+          "en": "The apply writes and syncs every new content to a hidden temporary file beside its target first, then takes landing.lock.<area> for every area in alphabetical order, renames the files (new files first, every imported file before its importer, deletions last) while landing.generation.<area> is odd, and releases the locks at once. A reader that needs one consistent view reads the generation before and after and retries unless both reads are equal and even; every other reader sees only whole old or whole new files and never an import of a missing file. The rollback point (repo land rollback <id>) and the append to landings.md are written for every landing. Exit code 0 landed, checked or rolled back, 1 a gate failed, 2 refused (stale base, locks busy or stale, usage, cancelled), 3 queued, 4 held (every gate passed, nothing applied).",
           "de": "Beim Anwenden wird jeder neue Inhalt zuerst in eine versteckte temporäre Datei neben dem Ziel geschrieben und synchronisiert, dann wird landing.lock.<Bereich> für jeden Bereich in alphabetischer Reihenfolge genommen, die Dateien werden umbenannt (neue Dateien zuerst, jede importierte Datei vor ihrem Importeur, Löschungen zuletzt), während landing.generation.<Bereich> ungerade ist, und die Sperren werden sofort freigegeben. Ein Leser, der eine konsistente Sicht braucht, liest die Generation davor und danach und wiederholt, außer beide Werte sind gleich und gerade; jeder andere Leser sieht nur ganze alte oder ganze neue Dateien und nie einen Import einer fehlenden Datei. Der Rücksetzpunkt (repo land rollback <Kennung>) und der Anhang an landings.md entstehen bei jeder Landung. Exit-Code 0 gelandet, geprüft oder zurückgesetzt, 1 ein Prüfschritt fehlgeschlagen, 2 abgelehnt (veraltete Basis, Sperren belegt oder veraltet, Aufruf, abgebrochen), 3 eingereiht."
         }
       ]
@@ -2119,7 +2144,7 @@
       "kernel": "cache",
       "requires": "none",
       "nativeHandlers": ["cache_status::try_run"],
-      "synopsis": "cache status|gc|verify|dedupe|cas|clear",
+      "synopsis": "cache status|disk|gc|verify|dedupe|cas|clear",
       "summary": {
         "en": "Show and collect every declared cache home with its budget, or clear the selected tool's local task cache.",
         "de": "Zeigt und sammelt jede deklarierte Cache-Heimat mit ihrem Budget oder leert den lokalen Task-Cache des gewählten Werkzeugs."
@@ -2128,6 +2153,16 @@
       "progress": true,
       "cancellable": true,
       "subcommands": [
+        {
+          "name": "disk",
+          "effect": "query",
+          "synopsis": "cache disk [--json] [--deadline=<seconds>] [--inodes]",
+          "flags": ["--json", "--deadline", "--inodes"],
+          "summary": {
+            "en": "Report disk capacity and eligible cache consumers without changing files, within a deadline; optionally count inodes.",
+            "de": "Meldet Datenträgerkapazität und geeignete Cache-Verbraucher ohne Dateien zu ändern, innerhalb einer Frist; zählt optional Inodes."
+          }
+        },
         {
           "name": "status",
           "effect": "query",

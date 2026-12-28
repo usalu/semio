@@ -6,12 +6,12 @@ import { createShellScope, ShellScopeProvider } from "../../../../../../../../..
 import fixture from "./🔣️.json";
 import { buildCommandCategoryTabs, commandAddressKey, type ResolvedCommand } from "../../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { resolveKeybindingIntent } from "../../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
-import { presentValueFormsV1, presentValuesStateV1, useSeededStagedArgsV1, type PresentValueSourceV1 } from "../../🟦️.ts";
+import { presentValueFormsV1, presentValueRequestV1, presentValuesStateV1, useSeededStagedArgsV1, type PresentValueSourceV1 } from "../../🟦️.ts";
 import { PresentValuesNoticeV1, PresentValuesProbeV1 } from "../../🪧️notice/🟦️.tsx";
 
 const mount = (source: PresentValueSourceV1, staged: Record<string, Record<string, unknown>> = {}) => {
   const registry = presentValueFormsV1({});
-  const view = renderHook(({ typed }) => useSeededStagedArgsV1("command", typed, registry, source), { initialProps: { typed: staged } });
+  const view = renderHook(({ typed }) => useSeededStagedArgsV1("command", typed, registry, () => source), { initialProps: { typed: staged } });
   return { registry, view };
 };
 const answering = (document: () => unknown): PresentValueSourceV1 => ({ owner: "editor", describe: async () => fixture.description, read: async () => document() });
@@ -52,7 +52,7 @@ describe("present values of a shown form", () => {
       expect(presentValuesStateV1(view.result.current.resize)).toBe("pending");
       act(() => void vi.advanceTimersByTime(1));
       expect(presentValuesStateV1(view.result.current.resize)).toBe("unanswered");
-      act(() => registry.declare("resize"));
+      act(() => registry.declare(presentValueRequestV1(view.result.current.resize)!));
       expect(view.result.current).toEqual({});
     } finally {
       vi.useRealTimers();
@@ -65,13 +65,14 @@ describe("present values of a shown form", () => {
     const lone = { definition, address: { owner: { app: { pluginId: "p", appId: "a" } }, commandId: "resize-output" } } as unknown as ResolvedCommand;
     const key = commandAddressKey(lone.address);
     const executed: unknown[] = [];
-    const form = (staged: Record<string, Record<string, unknown>>) => {
-      const tabs = buildCommandCategoryTabs([lone], [{ id: "document", label: "Document" }], { current: null }, { current: staged }, (_address, args) => executed.push(args), () => {});
-      const leaf = tabs[0] as unknown as { trees: readonly { tree: { resolveTree: () => { sections: readonly { actions?: readonly { disabled?: boolean; busy?: boolean; reason?: string; onClick: () => void }[] }[] } } }[] };
-      return leaf.trees[0]!.tree.resolveTree().sections[0]!.actions![0]!;
+    const form = (staged: Record<string, Record<string, unknown>>, owner = "primary") => {
+      const tabs = buildCommandCategoryTabs([lone], [{ id: "document", label: "Document" }], { current: null }, { current: staged }, (_address, args) => executed.push(args), () => {}, undefined, owner);
+      const leaf = tabs[0] as unknown as { trees: readonly { tree: { resolveTree: () => { sections: readonly { items: readonly { control: { key: string } }[]; actions?: readonly { disabled?: boolean; busy?: boolean; reason?: string; onClick: () => void }[] }[] } } }[] };
+      const section = leaf.trees[0]!.tree.resolveTree().sections[0]!;
+      return { ...section.actions![0]!, fieldKey: section.items.at(-1)!.control.key };
     };
     const registry = presentValueFormsV1({});
-    const view = renderHook(() => useSeededStagedArgsV1("command", {}, registry, { owner: "editor", describe: () => new Promise(() => {}), read: async () => undefined }));
+    const view = renderHook(() => useSeededStagedArgsV1("command", {}, registry, () => ({ owner: "editor", describe: () => new Promise(() => {}), read: async () => undefined })));
     act(() => void registry.show("command", key, "resize-output"));
     const waiting = form(view.result.current as Record<string, Record<string, unknown>>);
     expect([waiting.disabled, waiting.busy, waiting.reason]).toEqual([true, true, "Reading the document's values…"]);
@@ -79,6 +80,8 @@ describe("present values of a shown form", () => {
     expect(executed).toEqual([]);
     expect(resolveKeybindingIntent(definition as never, "resize-output", view.result.current[key]!)).toEqual({ kind: "open", actionId: "resize-output" });
     const ready = form({ [key]: { width: 32 } });
+    expect(ready.fieldKey).toBe(form({ [key]: { width: 40 } }).fieldKey);
+    expect(ready.fieldKey).not.toBe(form({ [key]: { width: 32 } }, "hosted").fieldKey);
     expect([ready.disabled, ready.busy]).toEqual([false, false]);
     ready.onClick();
     expect(executed).toEqual([{ width: 32 }]);
@@ -90,13 +93,13 @@ describe("present values of a shown form", () => {
     const view = render(
       <ShellScopeProvider scope={scope}>
         <PresentValuesProbeV1 kind="command" formKey="resize" action="resize-output" />
-        <PresentValuesNoticeV1 formKey="resize" state="unanswered" />
+        <PresentValuesNoticeV1 request={{ serial: 1, owner: "editor", state: "unanswered" }} />
       </ShellScopeProvider>,
     );
-    expect(presentValueFormsV1(scope).forms()).toEqual([{ kind: "command", key: "resize", action: "resize-output", declared: false, count: 1 }]);
+    expect(presentValueFormsV1(scope).forms()).toEqual([{ kind: "command", key: "resize", action: "resize-output", serial: 1, count: 1 }]);
     expect(view.getByRole("alert").textContent).toContain(language === "de" ? "Vorgegebene Werte verwenden" : "Use the declared values");
     fireEvent.click(view.getByRole("button"));
-    expect(presentValueFormsV1(scope).forms()[0]!.declared).toBe(true);
+    expect(presentValueFormsV1(scope).forms()[0]!.declaredFor).toBe("editor");
     view.unmount();
     expect(presentValueFormsV1(scope).forms()).toEqual([]);
   });

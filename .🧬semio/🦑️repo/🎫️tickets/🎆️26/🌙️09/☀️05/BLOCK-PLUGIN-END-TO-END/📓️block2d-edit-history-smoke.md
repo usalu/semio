@@ -1,0 +1,21 @@
+# Block 2D edit and history smoke
+
+`🧪️pages-edit-history.ts` is an optional browser scenario for the official local release, anchored to the same `hexagonal-cut-concrete-forest-left` URL, Canvas2d board, and Artifact tree conventions as `🧪️pages-pick.ts`. It opens the real `Add Handle Kind` command through Mod+P and the accessible command palette, waits for its real Artifact tree item, focuses the board, then uses Mod+Z and Mod+Shift+Z and checks the item disappears and reappears. This is a document catalog mutation and a public tree observation, not a canvas geometry edit or an internal dispatch.
+
+The authored command `🧱️block/🗿️artifacts/◻️2d/.../🎮️commands/🔘️add-handle-kind/🦀️.rs` creates a handle kind whose ID is `next_id(existing, "handle-kind-")`. The example DSL has six kinds and no such generated ID; `🔣️block2d-edit-history.json` records their IDs, expected `handle-kind-6`, and the tree’s `handleKind:handle-kind-6` key. The test verifies all original rows exist before acting, checks the new ID is initially absent, and requires the original row to remain after Undo so a simple empty/collapsed tree cannot pass. It requires the new row be attached, scrollable and labeled after Redo. The actual row may be virtualized or the example may fail to initialize; those conditions intentionally fail the readiness check rather than assume a successful edit.
+
+`🧪️block2d-history-oracle.mjs` validated the fixture with `jsonschema` and independently derived the IDs and next-ID result from the real example DSL (`20261227T065010386Z-75358-y2cfut`). `🧪️pages-edit-history.ts --help` parsed and ran (`20261227T065103191Z-77140-8gpme8`). The actual browser scenario has not been run, and neither check proves mounted command delivery or undo/redo behavior. Run after the official release is serving:
+
+```text
+repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️pages-edit-history.ts http://127.0.0.1:PORT/ [chromium-channel]
+```
+
+No runtime code, active snapshot, or native build was changed.
+
+## Optional persistence scenario
+
+`🧪️pages-persistence.ts` starts in an isolated Chrome context, adds the same authored handle kind through the real palette, waits for the browser save-state, and opens the public `documents.show` library command. It records the active entry's DOM document ID, creates a second document so the shell normally flushes and closes the original attachment, then opens the original by ID and checks the authored row. It navigates to the landing page, returns to `/block2d/` without the example query, reloads, verifies the row again, and checks that the original document ID is active. The scenario uses the public UI and does not inspect or seed browser storage. The existing candidate wrapper accepts `--scenario persistence`; it remains separate from the milestone site smoke.
+
+The intended path is sourced from `📚️DocumentLibrary/🪝️shell/🟦️.tsx`: `documents.show` opens the library, a new document and an existing entry use `openInShell`, and startup chooses the last opened matching-schema document. `🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx` flushes and closes an attached browser document before replacement. `[data-semio-save-state="saved"]` is the public save indicator. The static-local site declaration alone does not establish that the generated build enables the separate `VITE_S_BROWSER_STORE` gate; if unavailable, this scenario fails instead of claiming persistence. The example query's interaction with the saved startup document, palette access, post-switch row windows, save timing and close/reopen behavior all still require the real candidate. The saved status is checked before switching; the switch's own flush is the stronger save boundary. Reaching the same document ID and seeing the authored row after a fresh route load and reload is required for a pass.
+
+The script and wrapper `--help` checks passed (`20261227T090904180Z-58869-ot7f2l`, `20261227T090904022Z-58870-sxstol`); no real release candidate existed at this audit, so no browser persistence pass is claimed. Reload preserves browser storage in the same context and does not prove survival of a browser profile deletion, quota eviction, a different origin, or a full machine restart.

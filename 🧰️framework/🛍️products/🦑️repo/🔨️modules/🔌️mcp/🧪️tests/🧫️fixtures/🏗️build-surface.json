@@ -85,6 +85,10 @@
     "units_run"
   ],
   "vectors": [
+    {"id":"scheduler accepts a leading-dash capacity id","tool":"scheduler_prioritize","arguments":{"target":"-Wpu6ivlMPIXREn-fQ-8fw","priority":"top"},"valid":true,"argv":["scheduler","prioritize","-Wpu6ivlMPIXREn-fQ-8fw","--priority=top"]},
+    {"id":"scheduler accepts a double-dash capacity id","tool":"scheduler_prioritize","arguments":{"target":"--t-abcdefghijklmno00Q"},"valid":true,"argv":["scheduler","prioritize","--t-abcdefghijklmno00Q"]},
+    {"id":"scheduler refuses a flag as a target","tool":"scheduler_prioritize","arguments":{"target":"--exclude-dependencies"},"valid":false},
+    {"id":"scheduler refuses a noncanonical leading-dash id","tool":"scheduler_prioritize","arguments":{"target":"-Wpu6ivlMPIXREn-fQ-8fx"},"valid":false},
     {"id":"stage lock uses structured output","tool":"stage_lock","arguments":{"stage":"./staged work","language":"de"},"valid":true,"argv":["stage","lock","./staged work","--json"],"environment":{"SEMIO_LANGUAGE":"de"}},
     {"id":"stage lock repairs stale locks","tool":"stage_lock","arguments":{"stage":"./stage","stale":true},"valid":true,"argv":["stage","lock","./stage","--json","--stale"]},
     {"id":"only stage lock repairs stale locks","tool":"stage_typecheck","arguments":{"stage":"./stage","stale":true},"valid":false},

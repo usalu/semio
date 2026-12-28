@@ -13,6 +13,8 @@ pub(crate) use original_fixtures::{selection_fixture,mutation_fixture,retire_fix
 mod kernel_job_tests;
 #[path = "../../../🌈️apply-filter/🧪️tests/🦀️.rs"]
 mod apply_filter_tests;
+#[path = "../../../🧽️erase-similar/🧪️tests/🦀️.rs"]
+mod erase_similar_tests;
 #[path = "../../../🔄️transform-image/🧪️tests/🦀️.rs"]
 mod transform_image_tests;
 #[path = "../../../🖌️paint-stroke/🧪️tests/🦀️.rs"]

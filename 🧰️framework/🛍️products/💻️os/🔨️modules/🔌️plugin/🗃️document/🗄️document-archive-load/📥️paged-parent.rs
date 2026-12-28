@@ -8,8 +8,13 @@ use protocol::channel::archive_ingress::{DocumentArchiveParentPages, FolderDocum
 mod whole_pack;
 use whole_pack::WholePackReceiver;
 
-/// 🛑️ The most turns in a row a receiver may do nothing before the document is refused.
+/// 🛑️ Idle turns in a row before a document is refused.
 const IDLE_TURNS_MAXIMUM: u32 = 64;
+
+/// 🪫️ No receipt and no Work of the receiver's own, though it could run; invocation fuel is not progress.
+fn idle_turn(moved: bool, receiver_work: u128, ready: bool, interrupted: bool) -> bool {
+    !moved && receiver_work == 0 && !ready && !interrupted
+}
 
 /// 🧾️ The smallest receipt that covers both.
 fn covering(returned: RetainedCloneProgress, posted: RetainedCloneProgress) -> RetainedCloneProgress {
@@ -30,14 +35,16 @@ pub struct PagedArchiveParent<P> {
     digest: semio_framework_hash::Hasher,
     hashed: usize,
     idle: u32,
+    worked: u128,
+    advanced: bool,
 }
 
 impl<P> PagedArchiveParent<P> {
     pub fn new(pages: DocumentArchiveParentPages, folder_identity: Option<FolderDocumentIdentity>) -> Self {
-        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0 }
+        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0, advanced: false }
     }
 
-    /// 🗂️ Keeps command pages in the same Pack hydration lane as the command's contiguous form.
+    /// 🗂️ Command pages use the Pack hydration lane.
     pub fn from_command(pages: DocumentArchiveParentPages) -> Self {
         Self { command_backing: true, ..Self::new(pages, None) }
     }
@@ -54,7 +61,7 @@ impl<P> PagedArchiveParent<P> {
         self.receiver.as_ref().is_some_and(|receiver| receiver.is_ready())
     }
 
-    /// 🧪️ Whether the original typed receiver has been admitted and still owns unfinished decoding.
+    /// 🧪️ Admitted and unfinished.
     #[cfg(any(test, feature = "artifact-app-testing"))]
     pub(super) fn receiver_is_active(&self) -> bool {
         self.receiver.as_ref().is_some_and(|receiver| !receiver.is_ready())
@@ -64,7 +71,12 @@ impl<P> PagedArchiveParent<P> {
 
     pub fn take_initial(&mut self, initial: &mut Option<P>, grant: RetainedCloneGrant) -> Result<RetainedCloneProgress, ValueError> {
         let receiver = self.receiver.as_mut().ok_or_else(|| ValueError::invariant("archive typed Pack receiver absent"))?;
-        receiver.take_into(initial, grant)
+        let progress = receiver.take_into(initial, grant)?;
+        self.idle = if initial.is_some() { 0 } else { self.idle + 1 };
+        if self.idle < IDLE_TURNS_MAXIMUM {
+            return Ok(progress);
+        }
+        Err(ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its ready receiver handed nothing over in {IDLE_TURNS_MAXIMUM} turns under a grant of {grant:?}; {}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der fertige Empfänger hat in {IDLE_TURNS_MAXIMUM} Schritten nichts übergeben; es wurde nicht verändert", self.diagnostic())))
     }
 
     pub fn receiver_close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
@@ -99,6 +111,13 @@ impl<P> PagedArchiveParent<P> {
     }
 
     pub fn has_receiver(&self) -> bool { self.receiver.is_some() }
+    /// 📈️ Whether the last [`Self::advance`] moved something of the receiver's own.
+    pub fn advanced(&self) -> bool { self.advanced }
+    /// 🔭️ The live stall report.
+    pub fn diagnostic(&self) -> String {
+        let pending = self.pending.map(|(issued, body, work, demand, _, confirmed)| (issued, body, work, demand, confirmed));
+        format!("parent[command={} hashed={}/{} receiver={} ready={} idle={} pending={pending:?}]", self.command_backing, self.hashed, self.pages.as_ref().map_or(0, |pages| pages.pack.byte_len()), self.receiver.is_some(), self.receiver_ready(), self.idle)
+    }
     pub fn pending_demand(&self)->Option<RetirementDemand>{self.pending.map(|(grant,_,_,_,action,confirmed)|if confirmed&&matches!(action,PagedSnapshotAction::Local{..}){RetirementDemand{copy_bytes:std::mem::size_of_val(&self.pending),depth:1,..Default::default()}}else{RetirementDemand{copy_bytes:grant.maximum_copy_bytes,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}})}
     pub fn recover_pending(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneProgress,semio_framework_job::OriginalTurnFailure>{
         use semio_framework_job::{OriginalTurnFailure,OriginalTurnPrimary};
@@ -124,11 +143,15 @@ impl<P> PagedArchiveParent<P> {
     }
 }
 
+#[cfg(test)]
+#[path = "🧪️tests/🪫️receiver-idle/🦀️.rs"]
+mod idle_tests;
+
 impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> PagedArchiveParent<P> {
-    /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor spends work for [`IDLE_TURNS_MAXIMUM`] turns
+    /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor does work of its own for [`IDLE_TURNS_MAXIMUM`] turns
     /// is refused: it would otherwise stay unfinished without saying so.
     pub fn advance(&mut self, inline: Option<&Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
-        let fuel = cx.fuel_remaining();
+        self.worked = 0;
         let before = cx.retained_progress();
         let turn = self.advance_once(inline, cx);
         let posted = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
@@ -139,7 +162,8 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
                 return Err(failure);
             }
         };
-        if progress != RetainedCloneProgress::default() || cx.fuel_remaining() != fuel || self.receiver_ready() || cx.is_cancelled() || cx.should_yield() {
+        self.advanced = progress != RetainedCloneProgress::default() || self.worked != 0;
+        if !idle_turn(progress != RetainedCloneProgress::default(), self.worked, self.receiver_ready(), cx.is_cancelled() || cx.should_yield()) {
             self.idle = 0;
             return Ok(covering(progress, posted));
         }
@@ -147,7 +171,7 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
         if self.idle < IDLE_TURNS_MAXIMUM {
             return Ok(covering(progress, posted));
         }
-        let mut failure: semio_framework_job::OriginalTurnFailure = ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its receiver made no progress in {IDLE_TURNS_MAXIMUM} turns under a grant of {:?}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der Empfänger kam in {IDLE_TURNS_MAXIMUM} Schritten nicht voran; es wurde nicht verändert", cx.retained_grant())).into();
+        let mut failure: semio_framework_job::OriginalTurnFailure = ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its receiver made no progress in {IDLE_TURNS_MAXIMUM} turns under a grant of {:?}; {}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der Empfänger kam in {IDLE_TURNS_MAXIMUM} Schritten nicht voran; es wurde nicht verändert", cx.retained_grant(), self.diagnostic())).into();
         failure.effects = covering(failure.effects, posted);
         Err(failure)
     }
@@ -163,14 +187,17 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
         let readable:&dyn ByteReadSource=match inline{Some(bytes)=>bytes,None=>&pages.pack};
         let grant = cx.retained_grant();
         if self.hashed < readable.byte_len() {
-            let copy = (readable.byte_len() - self.hashed).min(4096).min(grant.maximum_copy_bytes)
+            let copy = (readable.byte_len() - self.hashed).min(65536).min(grant.maximum_copy_bytes)
                 .min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
             if copy == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || cx.should_yield() { return Ok(Default::default()); }
             let mut page = [0; 4096];
-            if readable.read_bytes(self.hashed, &mut page[..copy]) != copy {
-                return Err(ValueError::invariant("archive Pack hash lost its source extent").into());
+            for from in (0..copy).step_by(page.len()) {
+                let part = &mut page[..(copy - from).min(4096)];
+                if readable.read_bytes(self.hashed + from, part) != part.len() {
+                    return Err(ValueError::invariant("archive Pack hash lost its source extent").into());
+                }
+                self.digest.update(part);
             }
-            self.digest.update(&page[..copy]);
             self.hashed += copy;
             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
             cx.consume_retained(progress)?;
@@ -183,7 +210,7 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
             let body=grant.maximum_copy_bytes;
             let (demand,action)=match self.receiver.as_ref(){
                 Some(receiver) if receiver.is_ready()=>return Ok(Default::default()),
-                Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining())?),
+                Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining().saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK))?),
                 None=>(P::paged_snapshot_birth_demand().unwrap_or_else(|_|WholePackReceiver::<P>::birth_demand()),PagedSnapshotAction::Local{work:1}),
             };
             let (work,items)=match action{PagedSnapshotAction::Local{work}=>(work,1),PagedSnapshotAction::Nested{work,items}=>(work,items)};
@@ -210,6 +237,6 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
         if scope.retained_output().is_some_and(|poll|poll.is_pending()){self.pending=Some((issued,body,work,demand,action,!scope.is_refused()));}
         if scope.is_refused(){return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoderSource(scope),receipt_refusal:None,context_refusal:None,work_refusal:None})}
         let poll=scope.call.expect("checked Source outcome").into_poll();
-        match poll{RetainedWorkPoll::Pending{work}=>{cx.consume_work(work);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{self.pending=None;let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_work(turn.work);if let Err(failure)=turn.result{return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoder(failure),receipt_refusal:receipt.err(),context_refusal:None,work_refusal:None})}receipt?;Ok(progress)}}
+        match poll{RetainedWorkPoll::Pending{work}=>{self.worked=work;cx.consume_work(work);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{self.worked=turn.work;self.pending=None;let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_work(turn.work);if let Err(failure)=turn.result{return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoder(failure),receipt_refusal:receipt.err(),context_refusal:None,work_refusal:None})}receipt?;Ok(progress)}}
     }
 }

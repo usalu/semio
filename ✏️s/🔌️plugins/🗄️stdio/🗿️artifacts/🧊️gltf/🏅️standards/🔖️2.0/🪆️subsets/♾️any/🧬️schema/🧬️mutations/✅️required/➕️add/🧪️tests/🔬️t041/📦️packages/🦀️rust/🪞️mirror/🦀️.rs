@@ -134,14 +134,14 @@ pub mod standards {
                         }
                         #[path = "."]
                         pub mod change_material_alpha_mode {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode::*;
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../💎️material/🌫️change-alpha/📜️contract/🧪️tests/🔬️unit/🦀️.rs"]
                             pub mod contract;
                         }
                         #[path = "."]
                         pub mod change_material_double_sided {
-                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided::*;
+                            pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided::*;
                             #[cfg(test)]
                             #[path = "../../../../../../../💎️material/🪞️change-sides/📜️contract/🧪️tests/🔬️unit/🦀️.rs"]
                             pub mod contract;

@@ -1,0 +1,92 @@
+[
+  {
+    "documentId": "block-autosave",
+    "schema": "block2d",
+    "name": "Forest",
+    "surface": {
+      "pluginId": "block",
+      "appId": "block2d.editor"
+    },
+    "expectedPath": "/@browser/os/autosave/block-block2d.editor",
+    "nowMs": 1700000000000,
+    "existing": false,
+    "binding": {
+      "kind": "folder",
+      "dataClass": "persistedLocalOnly",
+      "path": "/@browser/os/autosave/block-block2d.editor"
+    },
+    "listed": true
+  },
+  {
+    "documentId": "block-autosave",
+    "schema": "block2d",
+    "name": "Forest",
+    "surface": {
+      "pluginId": "block",
+      "appId": "block2d.editor"
+    },
+    "expectedPath": "/@browser/os/autosave/block-block2d.editor",
+    "nowMs": 1700000000000,
+    "existing": true,
+    "binding": {
+      "kind": "folder",
+      "dataClass": "persistedLocalOnly",
+      "path": "/@browser/os/autosave/block-block2d.editor"
+    },
+    "listed": false
+  },
+  {
+    "documentId": "block-autosave",
+    "schema": "block2d",
+    "name": "Forest",
+    "surface": {
+      "pluginId": "block",
+      "appId": "block2d.editor"
+    },
+    "expectedPath": "/@browser/os/autosave/block-block2d.editor",
+    "nowMs": 1700000000000,
+    "existing": false,
+    "binding": {
+      "kind": "folder",
+      "dataClass": "persistedLocalOnly",
+      "path": "/@browser/os/local-documents/block"
+    },
+    "listed": false
+  },
+  {
+    "documentId": "block-autosave",
+    "schema": "block2d",
+    "name": "Forest",
+    "surface": {
+      "pluginId": "block",
+      "appId": "block2d.editor"
+    },
+    "expectedPath": "/@browser/os/autosave/block-block2d.editor",
+    "nowMs": 1700000000000,
+    "existing": false,
+    "binding": {
+      "kind": "folder",
+      "dataClass": "persistedShared",
+      "path": "/@browser/os/autosave/block-block2d.editor"
+    },
+    "listed": false
+  },
+  {
+    "documentId": "block-autosave",
+    "schema": "block2d",
+    "name": "Forest",
+    "surface": {
+      "pluginId": "block",
+      "appId": "block2d.editor"
+    },
+    "expectedPath": "/@browser/os/autosave/block-block2d.editor",
+    "nowMs": 1700000000000,
+    "existing": false,
+    "binding": {
+      "kind": "browser",
+      "dataClass": "persistedLocalOnly",
+      "key": "block-autosave"
+    },
+    "listed": false
+  }
+]

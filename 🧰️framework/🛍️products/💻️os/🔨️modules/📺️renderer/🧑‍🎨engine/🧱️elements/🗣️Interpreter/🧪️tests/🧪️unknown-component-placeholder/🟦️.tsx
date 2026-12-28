@@ -349,8 +349,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(axes[0]!.value).toBe("5.0");
       cleanup();
       const color = mount("color-input");
-      const swatch = color.container.querySelector<HTMLInputElement>('input[type="color"]')!;
-      expect([swatch.value, swatch.getAttribute("aria-label")]).toEqual(["#ff8000", "Tint"]);
+      const swatch = color.container.querySelector<HTMLButtonElement>('[data-slot="colour-picker"]')!;
+      expect([swatch.title, swatch.getAttribute("aria-label")]).toEqual(["#ff8000", "Tint"]);
       const hex = color.container.querySelector<HTMLInputElement>('input[aria-label="Hex"]')!;
       expect(hex.value).toBe("#ff800080");
       const alpha = color.container.querySelector<HTMLElement>('[role="slider"]')!;
@@ -359,7 +359,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const rows = mount("tree-row-recipes");
       const named = (label: string) => rows.container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
       for (const label of ["Tint", "Hex", "Alpha", "X", "Y", "Remove Piece 3", "Remove Piece 7", "Use selection", "Add target", "Replay progress"]) expect(named(label), label).not.toBeNull();
-      expect([...rows.container.querySelectorAll<HTMLInputElement>('input[type="color"]')].map((swatch) => swatch.value)).toEqual(["#ff8000"]);
+      expect([...rows.container.querySelectorAll<HTMLButtonElement>('[data-slot="colour-picker"]')].map((swatch) => swatch.title)).toEqual(["#ff8000"]);
       expect(rows.container.querySelector('[role="progressbar"]')?.getAttribute("aria-valuenow")).toBe("3");
       expect(rows.container.textContent).toContain("Replaying 3 of 7");
       const rowOf = (label: string) => named(label)!.closest('[role="treeitem"]')?.getAttribute("aria-label") ?? named(label)!.closest('[role="treeitem"]')?.textContent;
@@ -393,7 +393,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(dial.container.querySelectorAll('[data-slot="slider-tick"]').length).toBe(5);
       const angle = dial.container.querySelector<HTMLElement>('[role="slider"]')!;
       expect(["aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "aria-label"].map((name) => angle.getAttribute(name))).toEqual(["-180", "180", "90", "90 °", "Angle"]);
-      expect(dial.container.querySelector('[data-slot="slider-value"]')!.textContent).toBe("90");
+      expect(dial.container.querySelector('[data-slot="slider-value"]')!.textContent).toBe("90 °");
       cleanup();
       const log = mount("log-slider");
       const ticks = [...log.container.querySelectorAll<HTMLElement>('[data-slot="slider-tick"]')].map((tick) => Number.parseFloat(tick.style.left));

@@ -96,6 +96,7 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
         ("granularity".to_string(), semio_framework_value::DslValue::String(host_mode.to_string())),
         ("ids".to_string(), semio_framework_value::DslValue::Array(selection.object_ids.iter().cloned().map(semio_framework_value::DslValue::String).collect())),
         ("componentIds".to_string(), semio_framework_value::DslValue::Array(selection.component_ids.iter().map(|id| semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(u64::from(*id)))).collect())),
+        ("componentSelectionIds".to_string(), semio_framework_value::ToValue::to_value(&selection.component_selection_ids)),
         ("gumballActive".to_string(), semio_framework_value::DslValue::Bool(!paint && pivot.is_some() && operation.is_none() && !locked(config, selection))),
     ];
     if matches!(granularity, "vertex" | "edge" | "face") && !selection.component_ids.is_empty() {
@@ -128,6 +129,7 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
             ]);
             entries.push(("engagementSessionActive".to_string(), semio_framework_value::DslValue::Bool(true)));
             entries.push(("engagementDrag".to_string(), semio_framework_value::DslValue::Bool(true)));
+            entries.push(("engagementCancel".to_string(), semio_framework_value::DslValue::Bool(true)));
             entries.push(("engagementPlane".to_string(), plane));
         }
     }
@@ -280,10 +282,25 @@ fn selected_component_vertices(mesh: &HalfedgeMesh, granularity: &str, ids: &[u3
     vertices
 }
 
+/// 🕸️ Resolves the selected faces or the unique faces incident to selected vertices and edges.
+fn selected_normal_faces(mesh: &HalfedgeMesh, granularity: &str, ids: &[u32]) -> std::collections::BTreeSet<u32> {
+    if granularity == "face" {
+        return ids.iter().copied().filter(|id| (*id as usize) < mesh.face_count()).collect();
+    }
+    let held: std::collections::HashSet<_> = ids.iter().flat_map(|id| component_vertices(mesh, granularity, *id)).map(|vertex| vertex.0).collect();
+    if held.is_empty() {
+        return Default::default();
+    }
+    mesh.halfedges.iter().filter(|corner| held.contains(&corner.vertex)).filter_map(|corner| corner.face).collect()
+}
+
 /// 🧭️ The orientation of the gumball axes in view space: global, the active object's own, or the selection's mean normal (an
 /// object selection has no normal of its own, so it uses the object's axes).
 fn gumball_frame(view: LowpolyView<'_>, loaded: &LowpolyDocument, selection: &LowpolyWorldSelection, params: &serde_json::Value) -> [f64; 4] {
     let chosen = params.get(gumball::ORIENTATION_PARAM).and_then(serde_json::Value::as_str).unwrap_or("global");
+    if !matches!(chosen, "local" | "normal") {
+        return [0.0, 0.0, 0.0, 1.0];
+    }
     let found = view.snapshot.objects.iter().position(|object| object.id == selection.active_object_id);
     let Some((index, object)) = found.and_then(|index| view.snapshot.objects.get(index).map(|object| (index, object))) else { return [0.0, 0.0, 0.0, 1.0] };
     let rotation = euler_degrees_to_quaternion(object.transform.rotation);
@@ -291,12 +308,11 @@ fn gumball_frame(view: LowpolyView<'_>, loaded: &LowpolyDocument, selection: &Lo
         "local" => gumball::local_frame(rotation),
         "normal" if selection.granularity != MESH_GRANULARITY_OBJECT => {
             let Some(mesh) = loaded.mesh_at(index) else { return gumball::local_frame(rotation) };
-            let held: std::collections::HashSet<u32> = selection.component_ids.iter().flat_map(|id| component_vertices(mesh, &selection.granularity, *id)).map(|vertex| vertex.0).collect();
+            let scale = object.transform.scale.map(f64::from);
             let mut sum = [0.0_f64; 3];
-            for face in (0..mesh.face_count() as u32).map(FaceId) {
-                let touched = if selection.granularity == "face" { selection.component_ids.contains(&face.0) } else { mesh.face_vertex_ids(face).is_ok_and(|corners| corners.iter().any(|vertex| held.contains(&vertex.0))) };
-                if let Some(normal) = touched.then(|| mesh.face_normal(face).ok()).flatten() {
-                    let scaled = std::array::from_fn(|axis| if object.transform.scale[axis] == 0.0 { 0.0 } else { f64::from(normal.0[axis] / object.transform.scale[axis]) });
+            for id in selected_normal_faces(mesh, &selection.granularity, &selection.component_ids) {
+                if let Ok(normal) = mesh.face_normal(FaceId(id)) {
+                    let scaled = std::array::from_fn(|axis| if scale[axis] == 0.0 { 0.0 } else { f64::from(normal.0[axis]) / scale[axis] });
                     let turned = rotate(rotation, scaled);
                     sum = std::array::from_fn(|axis| sum[axis] + turned[axis]);
                 }
@@ -389,6 +405,20 @@ mod tests {
     }
 
     #[test]
+    fn component_normal_neighborhood_matches_the_indexed_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️normal-neighborhood.json")).unwrap();
+        let positions: Vec<[f32; 3]> = serde_json::from_value(fixture["positions"].clone()).unwrap();
+        let faces: Vec<Vec<u32>> = serde_json::from_value(fixture["faces"].clone()).unwrap();
+        let mesh = HalfedgeMesh::from_faces(&positions, &faces).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let ids: Vec<u32> = serde_json::from_value(row["ids"].clone()).unwrap();
+            let expected: Vec<u32> = serde_json::from_value(row["faces"].clone()).unwrap();
+            let actual: Vec<u32> = selected_normal_faces(&mesh, row["mode"].as_str().unwrap(), &ids).into_iter().collect();
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
     fn component_preview_vertices_are_sorted_unique_source_ids() {
         let mut doc = LowpolyDocument::new(Default::default()).unwrap();
         doc.add_primitive("box").unwrap();
@@ -405,4 +435,4 @@ mod tests {
 }
 //#endregion 🧪️Tests
 
-use semio_s_artifact_lowpoly_lowpoly_inferences::euler_degrees_to_quaternion;
+use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;

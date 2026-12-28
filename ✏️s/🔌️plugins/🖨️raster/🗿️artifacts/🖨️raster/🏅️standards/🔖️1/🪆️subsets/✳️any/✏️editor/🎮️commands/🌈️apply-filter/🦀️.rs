@@ -44,6 +44,16 @@ pub fn with_noise_seed(filter: &str, params: DslValue, entropy: &str) -> DslValu
     DslValue::Object(entries)
 }
 
+/// 🫥️ Whether the leaf's amount is the one that leaves every pixel as it is.
+pub fn changes_nothing(leaf: &ApplyFilterLeaf) -> bool {
+    let neutral = match leaf.filter.as_str() {
+        "brightness" | "contrast" | "saturation" | "sharpen" | "blur" | "gaussianBlur" => 0.0,
+        "gamma" => 1.0,
+        _ => return false,
+    };
+    semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount(leaf) == Some(neutral)
+}
+
 /// 🧱️ The one leaf a menu filter means on `document` under the session `config`, refused (zero trace) when the session
 /// paints the mask, when the layer cannot take it — no such layer, a hidden or locked one, a layer without pixels — or when
 /// the filter or its parameters are not ones the leaf admits.
@@ -52,6 +62,9 @@ pub fn apply_filter_leaf(payload: &ApplyFilter, document: &RasterSnapshot, confi
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.pixels-only"), "A filter changes the colours of a layer's pixels; switch the edit target to pixels."));
     }
     paint_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
+    if semio_s_artifact_raster_raster_mutations_pixels::apply_filter::moves_alpha(&payload.filter) && matches!(semio_s_artifact_raster_raster_model::find_layer(&document.layers, &payload.layer_id), Some(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { alpha_locked: true, .. })) {
+        return Err(Fault::from("raster.paint.alpha-locked"));
+    }
     let mut resolved = payload.clone();
     resolve_configured_filter(&mut resolved, config).map_err(|message| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), message))?;
     let whole = matches!(resolved.filter.as_str(), "flipHorizontal" | "flipVertical");
@@ -60,6 +73,7 @@ pub fn apply_filter_leaf(payload: &ApplyFilter, document: &RasterSnapshot, confi
     let params = with_noise_seed(&resolved.filter, resolved.params, &entropy);
     let leaf = ApplyFilterLeaf { layer_id: resolved.layer_id, filter: resolved.filter, params, selection: selected };
     invariant(&leaf).map_err(|(field, message)| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), format!("{field}: {message}")))?;
+    if changes_nothing(&leaf) { return Err(Fault::from("raster.filter.unchanged")); }
     Ok(RasterMutation::ApplyFilter(leaf))
 }
 

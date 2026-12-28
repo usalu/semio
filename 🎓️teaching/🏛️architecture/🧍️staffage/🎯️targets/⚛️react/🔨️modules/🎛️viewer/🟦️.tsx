@@ -32,6 +32,7 @@ import type { ViewerState } from "../🗺️routing/🟦️.ts";
 import { VIEW_NAMES } from "../🗣️labels/🟦️.ts";
 import { FIGURE_CHOICES, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, isDrawn, resolveFigure, sheetOf, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
+import type { ViewportCapture } from "../🧊️spatial/🖥️stage/🟦️.ts";
 import { ViewpointSelector } from "../🔭️viewpoints/🎚️selector/🟦️.tsx";
 import { ThreeViewSheet } from "../🔭️viewpoints/🪟️sheet/🟦️.tsx";
 import { FlowControls } from "./🌬️air/🟦️.tsx";
@@ -43,7 +44,7 @@ import { Inspector, Legends, type Inspected } from "./🧾️reading/🟦️.tsx
 export type ViewerFrame = { readonly state: EvaluatedState; readonly thermal: ThermalField; readonly structure: StructuralResult; readonly scene: DrawingScene; readonly environment: Environment; readonly clock: StaffageClock };
 
 /** ⚙️ The props of {@link Viewer}. */
-export type ViewerProps = { readonly asset: Asset; readonly viewer: ViewerState; readonly onChange: (patch: Partial<ViewerState>, replace?: boolean) => void; readonly onFrame?: (frame: ViewerFrame) => void; readonly interactive?: boolean };
+export type ViewerProps = { readonly asset: Asset; readonly viewer: ViewerState; readonly onChange: (patch: Partial<ViewerState>, replace?: boolean) => void; readonly onFrame?: (frame: ViewerFrame) => void; readonly onCapture?: (capture: ViewportCapture | null) => void; readonly interactive?: boolean };
 
 const ANALYTIC_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
 const DARK_VIEWS: readonly View[] = ["dark-line", "dark-solid"];
@@ -70,7 +71,8 @@ export function Viewer(props: ViewerProps): ReactElement {
   const { t, language, reducedMotion, catalog } = useArchive();
   const styles = useStyles(asset.id, viewer);
   const { rows } = useCatalog(catalog);
-  const styleLoading = useStyleLoading(catalog, rows.find(({ entry }) => entry.id === asset.id)?.entry, props.interactive !== false);
+  const styleReasonForSelection = styles.unavailable(viewer.style);
+  const styleLoading = useStyleLoading(catalog, rows.find(({ entry }) => entry.id === asset.id)?.entry, styleReasonForSelection === null || styleReasonForSelection.why === "failed" ? viewer.style : undefined, props.interactive !== false);
   const breakpoint = useBreakpoint();
   const phone = breakpoint === "mobile";
   const dark = useDarkSurface();
@@ -228,9 +230,9 @@ export function Viewer(props: ViewerProps): ReactElement {
             })} />
             {analytic ? <Note>{t("style.reason.analytic")}</Note> : null}
             {!analytic && viewer.style !== styles.drawn && styles.unavailable(viewer.style) !== null ? <Note>{styleReason(t, styleName(t, viewer.style), viewer.scale, styles.unavailable(viewer.style)!)}</Note> : null}
-            {viewer.style !== "realistic" && styles.unavailable(viewer.style) === null && styles.drawn === "realistic" && !styleLoading.cancelled ? <Note>{t("style.loading", { name: styleName(t, viewer.style) })}</Note> : null}
+            {styleLoading.busy && styles.drawn === "realistic" ? <Note>{t("style.loading", { name: styleName(t, viewer.style) })}</Note> : null}
             {styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
-            {styleLoading.cancelled ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
+            {styleLoading.cancelled || styleLoading.failed ? <Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button> : null}
           </Column>
           {drawings.length === 0 ? null : (
             <Segmented label={t("viewer.drawings")} value={drawing?.id ?? ""} onChange={(id) => patch({ drawing: id === "" ? null : (id as Slug), layout: "single", zoom: "fit", pan: { xMm: 0, yMm: 0 } })} options={[{ value: "", label: t("viewer.drawingNone"), title: t("viewer.drawingNone") }, ...drawings.map((candidate) => ({ value: candidate.id as string, label: candidate.title[language], title: candidate.title[language] }))]} />
@@ -291,7 +293,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
             <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
-              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} toolbar="camera" background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} live />
+              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} toolbar="camera" background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} {...(props.onCapture === undefined ? {} : { onCapture: props.onCapture })} live />
             </FigureBoundary>
           </div>
         ) : (

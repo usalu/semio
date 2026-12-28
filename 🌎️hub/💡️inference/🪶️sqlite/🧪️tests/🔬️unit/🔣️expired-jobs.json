@@ -1,0 +1,27 @@
+{
+  "now": 20,
+  "expiredRows": 18,
+  "batchSize": 16,
+  "cases": [
+    {
+      "phase": "accepted",
+      "expiry": 20,
+      "cancelled": true
+    },
+    {
+      "phase": "running",
+      "expiry": 19,
+      "cancelled": true
+    },
+    {
+      "phase": "accepted",
+      "expiry": 21,
+      "cancelled": false
+    },
+    {
+      "phase": "cancelled",
+      "expiry": 1,
+      "cancelled": false
+    }
+  ]
+}

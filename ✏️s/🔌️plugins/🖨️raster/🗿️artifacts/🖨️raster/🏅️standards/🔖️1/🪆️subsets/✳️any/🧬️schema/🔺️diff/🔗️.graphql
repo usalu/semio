@@ -88,6 +88,10 @@ type RasterLayerContentChange {
   content: RasterLayerContent
 }
 
+type RasterLayerStyleChange {
+  style: LayerStyle
+}
+
 type RasterAdjustmentParameter {parameter: String! value: JSON}
 
 type RasterLayerPatch {
@@ -95,10 +99,12 @@ type RasterLayerPatch {
   maskContent: RasterMaskContent
   pixelContent: RasterPixelContent
   layerContent: RasterLayerContentChange
+  layerStyle: RasterLayerStyleChange
   transform: RasterTransform
   name: String
   locked: Boolean
   clipping: Boolean
+  alphaLocked: Boolean
   visible: Boolean
   opacity: Float
   blendMode: RasterBlendMode

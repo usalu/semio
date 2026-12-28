@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/build/remote-cache/output-contract/v1",
+  "title": "Output contract of a stored unit: how far behind the current version a machine may be and still store",
+  "description": "EN: A unit names the version of the output contract it was built under as a short digest in its manifest. A result two or more versions behind is of no use to a current machine and takes the place of one that is. DE: Eine Einheit nennt in ihrem Manifest die Version des Ausgabevertrags, unter der sie gebaut wurde, als kurzen Digest. Ein Ergebnis, das zwei oder mehr Versionen zurückliegt, nützt keinem aktuellen Rechner und belegt den Platz eines nützlichen.",
+  "policy": {
+    "manifestNames": [
+      "unit.json"
+    ],
+    "component": [
+      "keyComponents",
+      "components",
+      "determinism"
+    ],
+    "digestCharacters": 16,
+    "maximumBehind": 1
+  },
+  "texts": {
+    "en": "outdated-contract: this unit was built under output contract version {version}, the current one is {current}; no current machine can use it, so it is not stored. The local result stays valid; update this machine to share again.",
+    "de": "outdated-contract: Diese Einheit wurde unter Version {version} des Ausgabevertrags gebaut, aktuell ist {current}; kein aktueller Rechner kann sie verwenden, daher wird sie nicht gespeichert. Das lokale Ergebnis bleibt gültig; zum Teilen diesen Rechner aktualisieren."
+  }
+}

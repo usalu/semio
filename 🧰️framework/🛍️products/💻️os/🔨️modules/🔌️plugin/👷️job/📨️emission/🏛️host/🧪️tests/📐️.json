@@ -126,7 +126,7 @@
             "type": "string"
           },
           "expected": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "maximumTurns": {
             "type": "integer",

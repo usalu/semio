@@ -1,0 +1,16 @@
+{
+ "plan": "hover-never-holds-the-queue-law",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "The order a212 traced. Natively nothing renders, so the hover's hit test is never answered: expected red today (the queue never moves). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {",
+   "replace": "/// 🖱️ Law: a hover whose hit test cannot be answered, then a press, eleven drag moves and a release admitted behind it: the shape lands.\n#[semio_framework_async_macros::async_test]\nasync fn a_shape_drawn_behind_an_unanswered_hover_lands() {\n    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;\n    let meta = meta_with_utility(\"shapeRect\");\n    let down = |x: f64| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y: 300.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });\n    let drag = |x: f64| DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });\n    let up = |x: f64| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y: 420.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });\n    let mut app = drawing_app().await;\n    settled(&mut app, down(200.0), &meta).await;\n    settled(&mut app, drag(300.0), &meta).await;\n    settled(&mut app, up(300.0), &meta).await;\n    let layers = app.snapshot().expect(\"snapshot with the first shape\").layers.len();\n    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();\n    let commands = std::iter::once(drag(500.0)).chain(std::iter::once(down(500.0))).chain((1..=11).map(|step| drag(500.0 + f64::from(step) * 10.0))).chain(std::iter::once(up(610.0)));\n    for (index, command) in commands.enumerate() {\n        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!(\"command {index}: {fault:?}\"));\n    }\n    artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx()).await.unwrap_or_else(|failure| panic!(\"the gesture never ended: {failure:?} {}\", semio_plugin::PluginApp::typed_operation_diagnostic(&app.0)));\n    assert_eq!(app.snapshot().expect(\"snapshot after the second shape\").layers.len(), layers + 1, \"the shape lands\");\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {"
+  }
+ ]
+}

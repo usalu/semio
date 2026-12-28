@@ -1,0 +1,1 @@
+{"source":"A1","destination":"B2","formula":"XFE1+A1048577+A1","expected":"XFE1+A1048577+B2","invalidColumn":"XFE1","invalidRow":"A1048577","lastCell":"XFD1048576"}

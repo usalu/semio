@@ -1,0 +1,8 @@
+{
+  "policy": { "maximumFiles": 2, "maximumAgeMilliseconds": 1000 },
+  "cases": [
+    { "name": "young files within the count stay", "nowMs": 5000, "files": [["a", 4500], ["b", 4600]], "dropped": [] },
+    { "name": "a file older than the age goes", "nowMs": 5000, "files": [["a", 3000], ["b", 4600]], "dropped": ["a"] },
+    { "name": "beyond the count the oldest go first, the path breaks a tie", "nowMs": 5000, "files": [["d", 4900], ["b", 4500], ["a", 4500], ["c", 4800]], "dropped": ["a", "b"] }
+  ]
+}

@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import type { ScriptInvocation } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { GENERATED_PLAYGROUNDS_PROJECTION, GENERATED_PLUGINS_PROJECTION, runtimeCatalogProjectionRootV1 } from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import { GENERATED_CATALOG_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, GENERATED_PLUGINS_PROJECTION, runtimeCatalogProjectionRootV1 } from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import { playgroundPhysicalKindV1, selectPlaygroundCatalogProviderV1 } from "../🏭️provider/🟦️.ts";
 
 /** ✅️ Checks every required catalog output and the original source receipt. */
 export async function playgroundCatalogCurrentV1(workspace:string,root:string):Promise<boolean>{
-  const files=[GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION,"📣️publication.json","🦀️catalog.json"];
+  const files=[GENERATED_CATALOG_PROJECTION,GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION,"📣️publication.json","🦀️catalog.json"];
   if(files.some(file=>playgroundPhysicalKindV1(join(root,file))!=="file"))return false;
   const [{catalogReceiptCurrentV1},{registryCatalogInputView},{TAXONOMY}]=await Promise.all([
     import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts"),

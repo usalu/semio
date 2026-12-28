@@ -262,6 +262,12 @@
             "null"
           ]
         },
+        "alphaLocked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "opacity": {
           "type": [
             "number",
@@ -339,6 +345,22 @@
                 },
                 {
                   "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterLayerMask"
+                }
+              ]
+            }
+          }
+        },
+        "layerStyle": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/framework/pixels/layer-style.json"
+                },
+                {
+                  "type": "null"
                 }
               ]
             }
@@ -476,7 +498,11 @@
             "seed",
             "amount",
             "distribution",
-            "monochrome"
+            "monochrome",
+            "exposure",
+            "offset",
+            "vibrance",
+            "cube"
           ]
         },
         "value": {

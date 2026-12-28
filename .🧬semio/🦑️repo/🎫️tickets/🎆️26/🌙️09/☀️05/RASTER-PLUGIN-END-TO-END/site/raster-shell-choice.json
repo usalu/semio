@@ -1,0 +1,44 @@
+[
+  {
+    "name": "A release before the newer choice is obsolete even with a newer assigned sequence",
+    "inputSequence": 10,
+    "answerSequence": 22,
+    "release": "before",
+    "overtaken": true
+  },
+  {
+    "name": "A release after the current choice is current even with an older sequence",
+    "inputSequence": 10,
+    "answerSequence": 5,
+    "release": "after",
+    "overtaken": false
+  },
+  {
+    "name": "Without a release mark an earlier sequence is obsolete",
+    "inputSequence": 10,
+    "answerSequence": 5,
+    "release": null,
+    "overtaken": true
+  },
+  {
+    "name": "Without a release mark a later sequence is current",
+    "inputSequence": 10,
+    "answerSequence": 20,
+    "release": null,
+    "overtaken": false
+  },
+  {
+    "name": "An answer without a sequence is current",
+    "inputSequence": 10,
+    "answerSequence": null,
+    "release": null,
+    "overtaken": false
+  },
+  {
+    "name": "A queued key choice immediately overtakes an earlier release",
+    "inputSequence": null,
+    "answerSequence": 30,
+    "release": "before",
+    "overtaken": true
+  }
+]

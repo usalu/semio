@@ -1,7 +1,7 @@
 enum RasterFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
 enum RasterTextAlignment { left center right }
 type RasterPoint { x: Float! y: Float! }
-type RasterStroke { color: String! width: Float! }
+type RasterStroke { color: String! width: Float! position: String! }
 type RasterRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! }
 type RasterRoundedRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! radius: Float! }
 type RasterEllipse { kind: String! x: Float! y: Float! width: Float! height: Float! }

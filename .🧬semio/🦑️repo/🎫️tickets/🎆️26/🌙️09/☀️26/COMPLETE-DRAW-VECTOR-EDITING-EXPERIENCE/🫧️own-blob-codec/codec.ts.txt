@@ -1,0 +1,155 @@
+/** 🫧️ The blob frames of one document socket, the TypeScript twin of `📡️wire/🫧️blob/🦀️.rs`: `lane u8 | frame tag u8 | kind u8 |
+ * fields`. Addresses are the 64 lower-case hex digits of the BLAKE3 of the raw bytes; the caller verifies received bytes with
+ * `unwrapBlob` of `🔲️pixels/🧱️tiles`.
+ * @see ../../../../📡️wire/🫧️blob/🦀️.rs */
+import type { WireLane } from "../../../../🔖️sync-protocol/🟦️.ts";
+import { readBytes, readStr, readVarintU64, writeBytes, writeStr, writeVarintU64 } from "../../🟦️.ts";
+
+export const BLOB_QUERY_MAXIMUM = 1024;
+export const BLOB_GET_MAXIMUM = 64;
+export const BLOB_BYTES_MAXIMUM = 65_536;
+export const BLOB_MISSING_REFUSAL_CODE = "sync.blob-missing";
+export const CLIENT_BLOB_FRAME_TAG = 8;
+export const SERVER_BLOB_FRAME_TAG = 13;
+
+export type BlobEncoding = "raw" | "deflate";
+export type BlobRequest =
+  | Readonly<{ kind: "query"; request: number; hashes: readonly string[] }>
+  | Readonly<{ kind: "put"; hash: string; encoding: BlobEncoding; bytes: Uint8Array }>
+  | Readonly<{ kind: "get"; hashes: readonly string[] }>;
+export type BlobReply =
+  | Readonly<{ kind: "missing"; request: number; hashes: readonly string[] }>
+  | Readonly<{ kind: "ack"; hash: string }>
+  | Readonly<{ kind: "refused"; hash: string; code: string }>
+  | Readonly<{ kind: "data"; hash: string; encoding: BlobEncoding; bytes: Uint8Array }>
+  | Readonly<{ kind: "absent"; hash: string }>;
+
+const LANES: readonly WireLane[] = ["command", "preview"];
+const ENCODINGS: readonly BlobEncoding[] = ["raw", "deflate"];
+const ADDRESS = /^[0-9a-f]{64}$/;
+
+const refuse = (reason: string): Error => new Error(`wire blob: ${reason}`);
+
+function writeHash(out: number[], hash: string): void {
+  if (!ADDRESS.test(hash)) throw refuse("address is not 64 lower-case hex digits");
+  for (let at = 0; at < 64; at += 2) out.push(Number.parseInt(hash.slice(at, at + 2), 16));
+}
+
+function writeHashes(out: number[], hashes: readonly string[], maximum: number): void {
+  if (hashes.length > maximum) throw refuse(`${hashes.length} addresses exceed ${maximum}`);
+  writeVarintU64(out, hashes.length);
+  for (const hash of hashes) writeHash(out, hash);
+}
+
+function writeStored(out: number[], hash: string, encoding: BlobEncoding, bytes: Uint8Array): void {
+  if (bytes.length > BLOB_BYTES_MAXIMUM) throw refuse("blob exceeds one tile");
+  writeHash(out, hash);
+  out.push(ENCODINGS.indexOf(encoding));
+  writeBytes(out, bytes);
+}
+
+function readByte(bytes: Uint8Array, pos: [number]): number {
+  const byte = bytes[pos[0]];
+  if (byte === undefined) throw refuse("truncated");
+  pos[0] += 1;
+  return byte;
+}
+
+function readHash(bytes: Uint8Array, pos: [number]): string {
+  let hash = "";
+  for (let at = 0; at < 32; at++) hash += readByte(bytes, pos).toString(16).padStart(2, "0");
+  return hash;
+}
+
+function readHashes(bytes: Uint8Array, pos: [number], maximum: number): string[] {
+  const count = readVarintU64(bytes, pos);
+  if (count > maximum) throw refuse(`${count} addresses exceed ${maximum}`);
+  return Array.from({ length: count }, () => readHash(bytes, pos));
+}
+
+function readStored(bytes: Uint8Array, pos: [number]): { hash: string; encoding: BlobEncoding; bytes: Uint8Array } {
+  const hash = readHash(bytes, pos);
+  const encoding = ENCODINGS[readByte(bytes, pos)];
+  if (encoding === undefined) throw refuse("unknown encoding");
+  const stored = Uint8Array.from(readBytes(bytes, pos));
+  if (stored.length > BLOB_BYTES_MAXIMUM) throw refuse("blob exceeds one tile");
+  return { hash, encoding, bytes: stored };
+}
+
+function open(frame: Uint8Array, tag: number): Readonly<{ lane: WireLane; pos: [number] }> {
+  const lane = LANES[frame[0] ?? -1];
+  if (lane === undefined || frame[1] !== tag) throw refuse("not a blob frame");
+  return { lane, pos: [2] };
+}
+
+function closed<T>(frame: Uint8Array, pos: [number], value: T): T {
+  if (pos[0] !== frame.length) throw refuse("trailing bytes");
+  return value;
+}
+
+/** ❔️ Whether a received server frame is a blob reply, so the frame decoder can route it here. */
+export const isServerBlobFrame = (frame: Uint8Array): boolean => frame[1] === SERVER_BLOB_FRAME_TAG;
+
+/** 📤️ One client frame carrying one blob request. */
+export function encodeBlobRequestFrame(request: BlobRequest, lane: WireLane): Uint8Array<ArrayBuffer> {
+  const out: number[] = [LANES.indexOf(lane), CLIENT_BLOB_FRAME_TAG];
+  if (request.kind === "query") {
+    out.push(0);
+    writeVarintU64(out, request.request);
+    writeHashes(out, request.hashes, BLOB_QUERY_MAXIMUM);
+  } else if (request.kind === "put") {
+    out.push(1);
+    writeStored(out, request.hash, request.encoding, request.bytes);
+  } else {
+    out.push(2);
+    writeHashes(out, request.hashes, BLOB_GET_MAXIMUM);
+  }
+  return new Uint8Array(out);
+}
+
+/** 📥️ Inverse of {@link encodeBlobRequestFrame}. */
+export function decodeBlobRequestFrame(frame: Uint8Array): Readonly<{ lane: WireLane; request: BlobRequest }> {
+  const { lane, pos } = open(frame, CLIENT_BLOB_FRAME_TAG);
+  const kind = readByte(frame, pos);
+  if (kind > 2) throw refuse("unknown request");
+  const request: BlobRequest = kind === 0 ? { kind: "query", request: readVarintU64(frame, pos), hashes: readHashes(frame, pos, BLOB_QUERY_MAXIMUM) } : kind === 1 ? { kind: "put", ...readStored(frame, pos) } : { kind: "get", hashes: readHashes(frame, pos, BLOB_GET_MAXIMUM) };
+  return closed(frame, pos, { lane, request });
+}
+
+/** 📤️ One server frame carrying one blob reply. */
+export function encodeBlobReplyFrame(reply: BlobReply, lane: WireLane): Uint8Array<ArrayBuffer> {
+  const out: number[] = [LANES.indexOf(lane), SERVER_BLOB_FRAME_TAG];
+  if (reply.kind === "missing") {
+    out.push(0);
+    writeVarintU64(out, reply.request);
+    writeHashes(out, reply.hashes, BLOB_QUERY_MAXIMUM);
+  } else if (reply.kind === "ack") {
+    out.push(1);
+    writeHash(out, reply.hash);
+  } else if (reply.kind === "refused") {
+    out.push(2);
+    writeHash(out, reply.hash);
+    writeStr(out, reply.code);
+  } else if (reply.kind === "data") {
+    out.push(3);
+    writeStored(out, reply.hash, reply.encoding, reply.bytes);
+  } else {
+    out.push(4);
+    writeHash(out, reply.hash);
+  }
+  return new Uint8Array(out);
+}
+
+/** 📥️ Inverse of {@link encodeBlobReplyFrame}. */
+export function decodeBlobReplyFrame(frame: Uint8Array): Readonly<{ lane: WireLane; reply: BlobReply }> {
+  const { lane, pos } = open(frame, SERVER_BLOB_FRAME_TAG);
+  const kind = readByte(frame, pos);
+  let reply: BlobReply;
+  if (kind === 0) reply = { kind: "missing", request: readVarintU64(frame, pos), hashes: readHashes(frame, pos, BLOB_QUERY_MAXIMUM) };
+  else if (kind === 1) reply = { kind: "ack", hash: readHash(frame, pos) };
+  else if (kind === 2) reply = { kind: "refused", hash: readHash(frame, pos), code: readStr(frame, pos) };
+  else if (kind === 3) reply = { kind: "data", ...readStored(frame, pos) };
+  else if (kind === 4) reply = { kind: "absent", hash: readHash(frame, pos) };
+  else throw refuse("unknown reply");
+  return closed(frame, pos, { lane, reply });
+}

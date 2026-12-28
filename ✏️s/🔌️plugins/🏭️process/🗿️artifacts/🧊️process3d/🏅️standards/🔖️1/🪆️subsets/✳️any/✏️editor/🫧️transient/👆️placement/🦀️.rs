@@ -329,7 +329,7 @@ impl ArtifactCommandWork<App> for PlacementWork {
         if next == previous { return Ok(ArtifactCommandWorkStep::Complete(emit)); }
         if matches!(input.command, Process3dCommand::PlaceCapability(_) | Process3dCommand::ArmOrbitalSand(_) | Process3dCommand::ArmWallSawPanel(_) | Process3dCommand::ArmAngleGrinderParting(_) | Process3dCommand::ArmPillarCounterbore(_) | Process3dCommand::ArmHollowChiselMortise(_) | Process3dCommand::ArmNailGunContact(_) | Process3dCommand::ArmRotaryHammerAnchorBore(_) | Process3dCommand::ArmScrewGunDrive(_) | Process3dCommand::ArmCncRouterSlotRoute(_) | Process3dCommand::ArmDiamondPowerCrosscut(_) | Process3dCommand::ArmPalletizeLayer(_) | Process3dCommand::WorldPointerMove(_)) {
             let mutation = semio_plugin::WindowTransientMutation::of::<WorkpiecePlacementOwner>(window_id, PlacementHoverMutation::Snapshot { transient: next });
-            emit.ephemeral_writes.push(semio_plugin::EphemeralWrite::from(mutation));
+            emit.ephemeral_writes.push(mutation.into());
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
         let mutation = addressed(view, next).map_err(semio_framework_job::OriginalTurnFailure::from)?;

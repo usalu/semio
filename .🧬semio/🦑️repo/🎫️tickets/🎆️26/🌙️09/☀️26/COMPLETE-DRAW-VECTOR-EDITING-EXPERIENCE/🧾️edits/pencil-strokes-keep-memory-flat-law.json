@@ -1,0 +1,18 @@
+{
+ "plan": "pencil-strokes-keep-memory-flat-law",
+ "owner": "a063",
+ "after": [
+  "stroke-region-without-union"
+ ],
+ "complete": true,
+ "note": "Run alone (process-wide heap reading). Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/✋️gesture-laws/🦀️.rs",
+   "find": "#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {",
+   "replace": "/// 🧠️ Law: 500 pencil strokes with the tool kept leave live memory growing by what each drawing keeps and never faster, stroke 200 to 500 as stroke 20 to 200.\n#[semio_framework_async_macros::async_test]\nasync fn five_hundred_pencil_strokes_keep_live_memory_growth_constant() {\n    let mut app = drawing_app().await;\n    let pencil = meta_with_utility(\"pencil\");\n    let at = |stroke: usize, p: usize| [20.0 + ((p * 3) % 700) as f64 + (p % 7) as f64, 31.0 + ((stroke * 11) % 500) as f64 + 40.0 * (p as f64 / 11.0).sin()];\n    let down = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() });\n    let up = |[x, y]: [f64; 2]| DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x, y, width: 800.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false });\n    let layers = app.snapshot().expect(\"initial snapshot\").layers.len();\n    let mut live = vec![semio_framework_trace::retained_heap_bytes()];\n    for stroke in 0..500usize {\n        let started = std::time::Instant::now();\n        settled(&mut app, down(at(stroke, 0)), &pencil).await;\n        let samples = (1..80).map(|p| at(stroke, p)).collect::<Vec<_>>();\n        let [x, y] = samples[samples.len() - 1];\n        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x, y, width: 800.0, height: 800.0, samples }), &pencil).await;\n        settled(&mut app, up(at(stroke, 79)), &pencil).await;\n        live.push(semio_framework_trace::retained_heap_bytes());\n        if stroke < 5 || (stroke + 1) % 10 == 0 {\n            eprintln!(\"[TRACE] stroke {} live={} grew={} peak={} took={:?} slots={} {}\", stroke + 1, live[stroke + 1], live[stroke + 1] - live[stroke], semio_framework_trace::peak_heap_bytes(), started.elapsed(), app.0.live_typed_operation_slots(), semio_plugin::PluginApp::typed_operation_diagnostic(&app.0).chars().take(160).collect::<String>());\n        }\n    }\n    assert_eq!(app.snapshot().expect(\"snapshot after the strokes\").layers.len(), layers + 500, \"every stroke commits\");\n    let early = (live[200] - live[20]) / 180;\n    let late = (live[500] - live[200]) / 300;\n    eprintln!(\"[TRACE] per stroke: early={early} late={late}\");\n    assert!(late <= early + early / 4 + 16_384 && late <= 524_288, \"live memory per stroke: {early} bytes up to stroke 200, {late} bytes after\");\n}\n\n#[semio_framework_async_macros::async_test]\nasync fn shape_rect_drag_commits_one_layer_and_requests_utility_reset() {"
+  }
+ ]
+}

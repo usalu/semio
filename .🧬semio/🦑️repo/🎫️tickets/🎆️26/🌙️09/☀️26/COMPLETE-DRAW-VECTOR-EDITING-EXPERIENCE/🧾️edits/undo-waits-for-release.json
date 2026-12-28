@@ -1,0 +1,87 @@
+{
+ "plan": "undo-waits-for-release",
+ "owner": "a9ff1a512280a75ad",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "type",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  pending(): boolean;\n  after(run: () => void | Promise<unknown>): void;\n}>;",
+   "replace": "  pending(): boolean;\n  after(run: () => void | Promise<unknown>): void;\n  /** ✋️ Settles when the press now held is released; `null` without one. */\n  held?(): Promise<void> | null;\n}>;",
+   "note": "a lane can say a press is held"
+  },
+  {
+   "id": "state",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "  let sent = 0;\n  let active: number | null = null;\n",
+   "replace": "  let sent = 0;\n  let active: number | null = null;\n  let press: PromiseWithResolvers<void> | null = null;\n  const released = (): void => {\n    press?.resolve();\n    press = null;\n  };\n",
+   "note": "held press"
+  },
+  {
+   "id": "begin",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "    begin(gestureId, sample, extra) {\n      active = gestureId;\n",
+   "replace": "    begin(gestureId, sample, extra) {\n      active = gestureId;\n      press ??= Promise.withResolvers<void>();\n",
+   "note": "press held"
+  },
+  {
+   "id": "end",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "      owed.push({ phase: \"end\", gestureId, sample, extra });\n      pump();\n",
+   "replace": "      owed.push({ phase: \"end\", gestureId, sample, extra });\n      released();\n      pump();\n",
+   "note": "release"
+  },
+  {
+   "id": "cancel",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "      owed.push({ phase: \"cancel\", gestureId, sample });\n      pump();\n",
+   "replace": "      owed.push({ phase: \"cancel\", gestureId, sample });\n      released();\n      pump();\n",
+   "note": "cancel"
+  },
+  {
+   "id": "drop",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "    drop() {\n      active = null;\n    },",
+   "replace": "    drop() {\n      active = null;\n      released();\n    },",
+   "note": "drop"
+  },
+  {
+   "id": "held",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "    pending: () => inFlight || owed.length > 0,\n    inFlight: () => inFlight,",
+   "replace": "    pending: () => inFlight || owed.length > 0,\n    held: () => press?.promise ?? null,\n    inFlight: () => inFlight,",
+   "note": "answer"
+  },
+  {
+   "id": "after-release",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+   "find": "export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>, holdIdle = false): Promise<T> {\n  const busy = [...(gestureLanesV1.get(root) ?? [])].map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && (holdIdle || lane.pending()));\n  if (busy.length === 0) return run();\n  const unblock = Promise.withResolvers<void>();\n  return new Promise<T>((resolve, reject) => {\n    let remaining = busy.length;\n    for (const lane of busy) {\n      lane.after(() => {\n        remaining -= 1;\n        if (remaining !== 0) return unblock.promise;\n        turnsRunningV1.set(root, (turnsRunningV1.get(root) ?? 0) + 1);\n        const done = Promise.resolve().then(run).finally(() => turnsRunningV1.set(root, turnsRunningV1.get(root)! - 1));\n        void done.finally(unblock.resolve).then(resolve, reject);\n        return done;\n      });\n    }\n  });\n}\n",
+   "replace": "export function runAfterGestureLanesV1<T>(root: object, run: () => Promise<T>, holdIdle = false): Promise<T> {\n  const busy = [...(gestureLanesV1.get(root) ?? [])].map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && (holdIdle || lane.pending()));\n  if (busy.length === 0) return run();\n  const unblock = Promise.withResolvers<void>();\n  return new Promise<T>((resolve, reject) => {\n    let remaining = busy.length;\n    for (const lane of busy) {\n      lane.after(() => {\n        remaining -= 1;\n        if (remaining !== 0) return unblock.promise;\n        turnsRunningV1.set(root, (turnsRunningV1.get(root) ?? 0) + 1);\n        const done = Promise.resolve().then(run).finally(() => turnsRunningV1.set(root, turnsRunningV1.get(root)! - 1));\n        void done.finally(unblock.resolve).then(resolve, reject);\n        return done;\n      });\n    }\n  });\n}\n\n/** ✋️ [`runAfterGestureLanesV1`] once no press is held: an undo pressed during a drag takes effect after its release. */\nexport function runAfterReleaseV1<T>(root: object, run: () => Promise<T>): Promise<T> {\n  const held = [...(gestureLanesV1.get(root) ?? [])].flatMap((reference) => reference.deref()?.held?.() ?? []);\n  return held.length === 0 ? runAfterGestureLanesV1(root, run) : Promise.all(held).then(() => runAfterReleaseV1(root, run));\n}\n",
+   "note": "wait for the release"
+  },
+  {
+   "id": "import",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "import { runAfterGestureLanesV1 } from \"../../🎯️input-ledger/🟦️.ts\";",
+   "replace": "import { runAfterGestureLanesV1, runAfterReleaseV1 } from \"../../🎯️input-ledger/🟦️.ts\";",
+   "note": "import"
+  },
+  {
+   "id": "history-key",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+   "find": "        void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));",
+   "replace": "        void chainKeyDispatch(() => runAfterReleaseV1(core.scope.rootRef, () => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));",
+   "note": "undo and redo wait for the release"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/held-press/🟦️.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🧪️tests/✋️held-press/🟦️.ts"
+  }
+ ],
+ "open": [
+  "menu and button undo while a second finger holds a press: not read"
+ ]
+}

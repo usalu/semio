@@ -9,3 +9,6 @@ export const PLUGIN_MODULE_TRANSFER_RETRY_V1: Readonly<{ transientStatuses: read
 export const HUB_PROGRAM_ID_PATTERN = new RegExp(storeSchemaModule.$defs.HubProgramIdV1.pattern, "u");
 export const HUB_PROGRAM_ID_MAX_CHARS: number = storeSchemaModule.$defs.HubProgramIdV1.maxLength;
 export const PLUGIN_MODULE_SOURCES_V1: readonly string[] = Object.freeze([...storeSchemaModule.$defs.PluginModuleSourceV1.enum]);
+
+/** 👷️ The verified plugin-module worker capability token from the canonical schema. */
+export const PLUGIN_MODULE_WORKER_CAPABILITY_V1: string = storeSchemaModule.$defs.PluginModuleWorkerCapabilityV1.const;

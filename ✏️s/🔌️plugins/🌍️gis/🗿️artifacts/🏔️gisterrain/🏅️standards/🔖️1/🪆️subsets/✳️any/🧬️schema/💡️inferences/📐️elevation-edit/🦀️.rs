@@ -32,6 +32,10 @@ pub enum ElevationEditMode {
     Offset,
     FillMissing,
     Level,
+    /// 📐️ A straight slope from the height under the first sample of a stroke to the height under its last.
+    Ramp,
+    /// 🌾️ Reproducible roughness of `value` millimetres; without a seed the first sample chooses one.
+    Noise { seed: Option<u32> },
 }
 
 #[derive(Clone, Copy)]
@@ -63,6 +67,9 @@ impl ElevationEdit {
     pub fn apply(self, source: &ElevationSource) -> Result<ElevationSource, ValueError> {
         source.validate()?;
         let edit = self.validate()?.anchored(source)?;
+        if matches!(edit.mode, ElevationEditMode::Ramp | ElevationEditMode::Noise { .. }) {
+            return self.apply_stroke(source, &[[self.column, self.row]]);
+        }
         let (width, height) = source.dimensions().ok_or_else(|| invalid("gis-terrain-elevation-edit-out-of-range"))?;
         if edit.mode != ElevationEditMode::Offset && (edit.column as usize >= width || edit.row as usize >= height) {
             return Err(invalid("gis-terrain-elevation-edit-out-of-range"));
@@ -93,6 +100,20 @@ impl ElevationEdit {
         let stamps = self.stroke_stamps(samples)?;
         let mut next = source.clone();
         let edit = self.anchored(source)?;
+        match edit.mode {
+            ElevationEditMode::Ramp => {
+                if !active() {
+                    return Err(invalid("gis-terrain-elevation-stroke-cancelled"));
+                }
+                edit.ramp(&mut next, samples[samples.len() - 1])?;
+                return Ok(next);
+            }
+            ElevationEditMode::Noise { seed } => {
+                edit.roughen(&mut next, &stamps, seed.unwrap_or(self.row * ELEVATION_MAX_SIDE as u32 + self.column), &mut active)?;
+                return Ok(next);
+            }
+            _ => {}
+        }
         let mut window = Vec::new();
         for [column, row] in stamps {
             if !active() {
@@ -106,6 +127,9 @@ impl ElevationEdit {
     /// 📏️ Expands contiguous picked sample anchors at no more than half-radius spacing.
     pub fn stroke_stamps(self, samples: &[[u32; 2]]) -> Result<Vec<[u32; 2]>, ValueError> {
         let count = self.validate_stroke(samples)?;
+        if self.mode == ElevationEditMode::Ramp {
+            return Ok(vec![[self.column, self.row]]);
+        }
         let spacing = self.stroke_spacing();
         let mut stamps = Vec::with_capacity(count);
         stamps.push([self.column, self.row]);
@@ -123,12 +147,15 @@ impl ElevationEdit {
     /// 🎟️ Admits the bounded number of brush stamps without allocating a working grid.
     pub fn validate_stroke(self, samples: &[[u32; 2]]) -> Result<usize, ValueError> {
         self.validate()?;
-        if !matches!(self.mode, ElevationEditMode::RaiseLower | ElevationEditMode::Smooth | ElevationEditMode::Level)
+        if !matches!(self.mode, ElevationEditMode::RaiseLower | ElevationEditMode::Smooth | ElevationEditMode::Level | ElevationEditMode::Ramp | ElevationEditMode::Noise { .. })
             || samples.first() != Some(&[self.column, self.row])
             || samples.len() > MAX_STROKE_SAMPLES
             || samples.iter().flatten().any(|coordinate| *coordinate > LAST_SAMPLE)
         {
             return Err(invalid("gis-terrain-elevation-stroke-invalid"));
+        }
+        if self.mode == ElevationEditMode::Ramp {
+            return Ok(1);
         }
         let spacing = self.stroke_spacing();
         let count = 1 + samples.windows(2).map(|pair| Self::stroke_distance(pair[0], pair[1]).div_ceil(spacing) as usize).sum::<usize>();
@@ -167,7 +194,74 @@ impl ElevationEdit {
         let span = u64::from(self.radius) * 2 + 1;
         let footprint = span.min(width as u64) * span.min(height as u64);
         let visits = if self.mode == ElevationEditMode::Smooth { SMOOTH_WORK } else { 1 };
+        let footprint = if self.mode == ElevationEditMode::Ramp { (width * height) as u64 } else { footprint };
         Ok((width * height) as u64 + count * footprint * visits)
+    }
+
+    /// 📐️ Slopes the capsule around the segment from the first to the last sample, fading out towards its sides.
+    fn ramp(self, grid: &mut ElevationSource, last: [u32; 2]) -> Result<(), ValueError> {
+        let width = grid.rows_millimetres[0].len();
+        let [from, to] = [[self.column, self.row], last].map(|[column, row]| [column as usize, row as usize]);
+        if from == to {
+            return Ok(());
+        }
+        let mask = grid.missing_samples.as_deref();
+        if [from, to].into_iter().any(|[column, row]| is_missing(mask, row * width + column)) {
+            return Err(invalid("gis-terrain-elevation-sample-is-missing"));
+        }
+        let [start, end] = [from, to].map(|[column, row]| f64::from(grid.rows_millimetres[row][column]));
+        let [dx, dy] = [to[0] as f64 - from[0] as f64, to[1] as f64 - from[1] as f64];
+        let length = dx * dx + dy * dy;
+        let limit = self.footprint_limit() as f64;
+        for (y, row) in grid.rows_millimetres.iter_mut().enumerate() {
+            for (x, height) in row.iter_mut().enumerate() {
+                if is_missing(mask, y * width + x) {
+                    continue;
+                }
+                let [px, py] = [x as f64 - from[0] as f64, y as f64 - from[1] as f64];
+                let along = ((px * dx + py * dy) / length).clamp(0.0, 1.0);
+                let [ox, oy] = [px - along * dx, py - along * dy];
+                let weight = 1.0 - (ox * ox + oy * oy) / limit;
+                if weight > 0.0 {
+                    let current = f64::from(*height);
+                    let change = (start + (end - start) * along - current) * weight;
+                    *height = (current + change.signum() * (change.abs() + 0.5).floor()) as i32;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// 🌾️ Adds value noise once to every sample of the stroke, weighted by the nearest stamp.
+    fn roughen(self, grid: &mut ElevationSource, stamps: &[[u32; 2]], seed: u32, active: &mut impl FnMut() -> bool) -> Result<(), ValueError> {
+        let width = grid.rows_millimetres[0].len();
+        let height = grid.rows_millimetres.len();
+        let limit = self.footprint_limit();
+        let mut weights = vec![0; width * height];
+        for &[column, row] in stamps {
+            if !active() {
+                return Err(invalid("gis-terrain-elevation-stroke-cancelled"));
+            }
+            let stamp = Self { column, row, ..self };
+            let [columns, rows] = stamp.footprint(width, height);
+            for y in rows {
+                for x in columns.clone() {
+                    let weight = &mut weights[y * width + x];
+                    *weight = (limit - stamp.squared_distance(x, y)).max(*weight);
+                }
+            }
+        }
+        let mask = grid.missing_samples.as_deref();
+        for (y, row) in grid.rows_millimetres.iter_mut().enumerate() {
+            for (x, sample) in row.iter_mut().enumerate() {
+                let weight = weights[y * width + x];
+                if weight > 0 && !is_missing(mask, y * width + x) {
+                    let change = rounded_ratio(i64::from(self.value) * noise(x as u32, y as u32, seed) * weight, limit * 1024);
+                    *sample = i32::try_from(i64::from(*sample) + change).map_err(|_| invalid("gis-terrain-elevation-sample-overflow"))?;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// 🔲️ Columns and rows a single edit can change, clipped to the grid.
@@ -263,6 +357,28 @@ impl ElevationEdit {
         }
         Ok(())
     }
+}
+
+fn lattice(x: u32, y: u32, seed: u32) -> i64 {
+    let mut hash = seed ^ 0x9e37_79b9;
+    for value in [x, y] {
+        hash = (hash ^ value).wrapping_mul(0x85eb_ca6b);
+        hash ^= hash >> 13;
+    }
+    hash = hash.wrapping_mul(0xc2b2_ae35);
+    i64::from((hash ^ hash >> 16) % 2049) - 1024
+}
+
+/// 🌾️ Integer value noise from -1024 to 1024: two thirds of a four-sample lattice and one third per sample.
+fn noise(x: u32, y: u32, seed: u32) -> i64 {
+    let [cell_x, cell_y, east, north] = [x / 4, y / 4, x % 4, y % 4];
+    let [east_share, north_share] = [i64::from(east), i64::from(north)];
+    let coarse = ((4 - east_share) * (4 - north_share) * lattice(cell_x, cell_y, seed)
+        + east_share * (4 - north_share) * lattice(cell_x + 1, cell_y, seed)
+        + (4 - east_share) * north_share * lattice(cell_x, cell_y + 1, seed)
+        + east_share * north_share * lattice(cell_x + 1, cell_y + 1, seed))
+        / 16;
+    (2 * coarse + lattice(x, y, seed ^ 0x5851_f42d)) / 3
 }
 
 fn rounded_ratio(numerator: i64, denominator: i64) -> i64 {

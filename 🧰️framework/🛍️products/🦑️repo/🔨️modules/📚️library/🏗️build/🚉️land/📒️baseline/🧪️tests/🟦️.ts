@@ -181,6 +181,14 @@ test("a file runs on an idle fleet worker through the remote port without a delt
  expect((await ask(unmet,TEST))[0]!.reason).toContain("not verified on this machine: docker");
 }));
 
+test("a file the fleet leaves open in a measurement is measured here and never counted as passed unseen",scratch(async directory=>{
+ const root=join(directory,"live"),calls:string[][]=[],other="lib/🧪️tests/other.ts";put(root,"v1");write(root,other,"export {};\n");
+ const remote:LandRemotePortV1=async()=>({kind:"partial",worker:"g1-m15",seconds:1,passed:true,lines:[],failures:[],open:[{file:other,reason:"no-endpoint",detail:""}]});
+ const rows=await ask(portOf(root,calls,{[TEST]:null,[other]:["boom"]},{at:NOW},{remote}),TEST,other);
+ expect(calls).toEqual([[other]]);
+ expect(rows.map(row=>[row.file,row.status,row.names])).toEqual([[TEST,"passed",[]],[other,"failed",["boom"]]]);
+}));
+
 test("the fleet port runs a gate without a delta as the plain checkout test of the live replica and a gate with a delta as an overlay",async()=>{
  const seen:{overlay:boolean;file:string}[]=[],offload=async(input:{overlay?:unknown;file:string})=>{seen.push({overlay:input.overlay!==undefined,file:input.file});return {kind:"done" as const,origin:"w",result:{files:[]},exitCode:0,stderr:"",streamed:false,seconds:0};};
  const port=landRemoteFleetV1(checkout,{},{offload:offload as never}),empty={stage:{version:1 as const,id:"x",lane:"x",title:"",bases:{},deletes:[]},entries:[],bytes:new Map()} as LandChangesetV1;

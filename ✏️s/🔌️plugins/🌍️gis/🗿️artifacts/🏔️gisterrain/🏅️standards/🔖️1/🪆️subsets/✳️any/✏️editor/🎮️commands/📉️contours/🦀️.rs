@@ -49,7 +49,7 @@ pub fn action_arguments() -> Vec<ActionArgDef> {
     vec![ActionArgDef::with_schema(
         "intervalMetres",
         LocalizedLabel::native("Contour Interval (m)", "Höhenlinienabstand (m)"),
-        ArgSchema::number(Some(MINIMUM_INTERVAL), Some(MAXIMUM_INTERVAL), None, false),
+        ArgSchema::number(Some(MINIMUM_INTERVAL), Some(MAXIMUM_INTERVAL), Some(MINIMUM_INTERVAL), false),
     ).default_value(&25.0_f64)]
 }
 

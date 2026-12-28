@@ -2,7 +2,8 @@
 import { createElement } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
-import { Tree } from "@semio-tech/ui-react";
+import { Tree, createShellScope, ShellScopeProvider, disposeShellI18nInstance } from "@semio-tech/ui-react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
 import { actionSemanticsForKind } from "@semio-tech/framework";
 import { buildActionCategoryTree } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
 import { buildCommandCategoryTree, type ResolvedCommand } from "../../🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
@@ -10,7 +11,13 @@ import { syncShellLabelLocale, type ResolvedActionDefinition } from "../../🧱�
 import { actionStageKey } from "../../🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 
-afterEach(cleanup);
+const scopes: ReturnType<typeof createShellScope>[] = [];
+const renderTree = (sections: Parameters<typeof Tree>[0]["sections"], locale: "en" | "de") => {
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  scopes.push(scope);
+  return render(createElement(ShellScopeProvider, { scope, children: createElement(Tree, { sections, sortableSections: false }) }));
+};
+afterEach(() => { cleanup(); for (const scope of scopes.splice(0)) disposeShellI18nInstance(scope.i18n); });
 
 for (const row of fixture.utilityCases) {
   it(`utility gate ${row.id} preserves reserved staged execution and argument validation`, () => {
@@ -19,7 +26,7 @@ for (const row of fixture.utilityCases) {
     const args = [{ id: "position", label: "Position", schema: { kind: "number" as const, integer: false }, required: true }];
     const action: ResolvedActionDefinition = { id: row.action, label: row.action, kind: "mutation", semantics: actionSemanticsForKind("mutation"), inPalette: true, category: "actions", args };
     const sections = buildActionCategoryTree("w", "c", [action], row.action, { [actionStageKey("w", row.action)]: row.staged }, true, vi.fn(), vi.fn(), vi.fn(), execute);
-    const { container } = render(createElement(Tree, { sections, sortableSections: false }));
+    const { container } = renderTree(sections, "en");
     const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
     const rowButton = [...container.querySelectorAll("button[data-slot=tree-label]")].find((entry) => entry.textContent?.startsWith(row.action))!;
     const oracle = document.createElement("button");
@@ -45,7 +52,7 @@ for (const row of fixture.cases) for (const kind of ["action", "command"] as con
     const sections = kind === "action"
       ? buildActionCategoryTree("w", "c", [action], "fixture", { [actionStageKey("w", "fixture")]: row.staged }, false, vi.fn(), vi.fn(), vi.fn(), execute)
       : buildCommandCategoryTree([command], null, { "os:fixture": row.staged }, execute, vi.fn(), vi.fn(), vi.fn()).sections;
-    const { container } = render(createElement(Tree, { sections, sortableSections: false }));
+    const { container } = renderTree(sections, row.locale as "en" | "de");
     const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
     expect(button).toBeDefined();
     const description = button.getAttribute("aria-describedby");
@@ -82,11 +89,14 @@ for (const row of fixture.collectionCases) {
       }, vi.fn()).sections,
       sortableSections: false,
     });
-    const { container, rerender } = render(panel());
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    scopes.push(scope);
+    const scopedPanel = () => createElement(ShellScopeProvider, { scope, children: panel() });
+    const { container, rerender } = render(scopedPanel());
     const input = container.querySelector("input")!;
     if (row.text !== "") {
       fireEvent.change(input, { target: { value: row.text } });
-      rerender(panel());
+      rerender(scopedPanel());
     }
     const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
     expect(input.getAttribute("aria-invalid")).toBe(row.invalid ? "true" : null);

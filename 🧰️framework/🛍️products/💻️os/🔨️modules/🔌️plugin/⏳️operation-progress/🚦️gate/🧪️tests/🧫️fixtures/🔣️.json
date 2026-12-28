@@ -1,0 +1,46 @@
+{
+  "runs": [
+    {"name": "a job that ends at once paints nothing", "offers": [{"atUs": 0, "done": 0, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 50000, "done": 50, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 149999, "done": 99, "total": 100, "stage": "cut", "cancelling": false, "paint": false}], "visible": false},
+    {"name": "first paint after the grace period, then at most one per interval", "offers": [{"atUs": 0, "done": 0, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 150000, "done": 10, "total": 100, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 160000, "done": 20, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 249999, "done": 30, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 250000, "done": 30, "total": 100, "stage": "cut", "cancelling": false, "paint": true}], "visible": true},
+    {"name": "an unchanged percentage is not painted again", "offers": [{"atUs": 0, "done": 0, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 150000, "done": 100, "total": 10000, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 400000, "done": 199, "total": 10000, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 500000, "done": 200, "total": 10000, "stage": "cut", "cancelling": false, "paint": true}], "visible": true},
+    {"name": "a new stage is painted", "offers": [{"atUs": 0, "done": 0, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 150000, "done": 10, "total": 100, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 300000, "done": 10, "total": 100, "stage": "fit", "cancelling": false, "paint": true}], "visible": true},
+    {"name": "cancelling is painted at once", "offers": [{"atUs": 0, "done": 0, "total": 100, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 150000, "done": 10, "total": 100, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 151000, "done": 10, "total": 100, "stage": "cut", "cancelling": true, "paint": true}, {"atUs": 400000, "done": 10, "total": 100, "stage": "cut", "cancelling": true, "paint": false}], "visible": true},
+    {"name": "without a total every new count counts", "offers": [{"atUs": 0, "done": 1, "total": null, "stage": "cut", "cancelling": false, "paint": false}, {"atUs": 150000, "done": 2, "total": null, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 250000, "done": 3, "total": null, "stage": "cut", "cancelling": false, "paint": true}, {"atUs": 350000, "done": 3, "total": null, "stage": "cut", "cancelling": false, "paint": false}], "visible": true}
+  ],
+  "escape": [
+    {"name": "newest visible operation of the window", "targets": [{"operationId": 1, "window": "a", "visible": true, "cancelling": false}, {"operationId": 3, "window": "a", "visible": true, "cancelling": false}, {"operationId": 5, "window": "b", "visible": true, "cancelling": false}], "window": "a", "expected": 3},
+    {"name": "hidden and cancelling ones are passed over", "targets": [{"operationId": 1, "window": "a", "visible": true, "cancelling": false}, {"operationId": 2, "window": "a", "visible": false, "cancelling": false}, {"operationId": 3, "window": "a", "visible": true, "cancelling": true}], "window": "a", "expected": 1},
+    {"name": "another window has nothing", "targets": [{"operationId": 1, "window": "a", "visible": true, "cancelling": false}], "window": "b", "expected": null},
+    {"name": "no window", "targets": [{"operationId": 1, "window": null, "visible": true, "cancelling": false}], "window": null, "expected": null}
+  ],
+  "previews": [
+    {"name": "the first preview is painted at once, later ones at most one per interval", "offers": [{"atUs": 0, "sequence": 1, "paint": true}, {"atUs": 99999, "sequence": 2, "paint": false}, {"atUs": 100000, "sequence": 2, "paint": true}, {"atUs": 300000, "sequence": 2, "paint": false}]}
+  ],
+  "order": [
+    {"name": "a focused field keeps its Escape", "control": true, "job": true, "preview": true, "expected": "control"},
+    {"name": "a running job goes before the tool", "control": false, "job": true, "preview": false, "expected": "job"},
+    {"name": "dropping a preview counts as cancelling its job", "control": false, "job": false, "preview": true, "expected": "job"},
+    {"name": "a job and its preview take one press", "control": false, "job": true, "preview": true, "expected": "job"},
+    {"name": "then the tool", "control": false, "job": false, "preview": false, "expected": "tool"}
+  ],
+  "announcer": [
+    {"name": "the start once, again only after a long pause, then the end", "events": [{"event": "seen", "atUs": 0, "id": "1", "cancelling": false, "said": "started"}, {"event": "seen", "atUs": 100000, "id": "1", "cancelling": false, "said": null}, {"event": "seen", "atUs": 9999999, "id": "1", "cancelling": false, "said": null}, {"event": "seen", "atUs": 10000000, "id": "1", "cancelling": false, "said": "running"}, {"event": "seen", "atUs": 10100000, "id": "1", "cancelling": false, "said": null}, {"event": "gone", "id": "1", "said": null}, {"event": "completed", "id": "1", "failed": false, "said": "finished"}, {"event": "completed", "id": "1", "failed": false, "said": null}]},
+    {"name": "a cancelled operation is said when its display goes", "events": [{"event": "seen", "atUs": 0, "id": "1", "cancelling": false, "said": "started"}, {"event": "seen", "atUs": 1000, "id": "1", "cancelling": true, "said": null}, {"event": "gone", "id": "1", "said": "cancelled"}, {"event": "completed", "id": "1", "failed": true, "said": null}]},
+    {"name": "a failure is said", "events": [{"event": "seen", "atUs": 0, "id": "1", "cancelling": false, "said": "started"}, {"event": "completed", "id": "1", "failed": true, "said": "failed"}]},
+    {"name": "an operation never shown says nothing", "events": [{"event": "completed", "id": "1", "failed": false, "said": null}, {"event": "gone", "id": "1", "said": null}]}
+  ],
+  "texts": [
+    {"said": "started", "label": "Divide", "en": "Divide: started", "de": "Divide: gestartet"},
+    {"said": "running", "label": "Teilen", "en": "Teilen: still running", "de": "Teilen: läuft noch"},
+    {"said": "finished", "label": "Trim", "en": "Trim: finished", "de": "Trim: fertig"},
+    {"said": "cancelled", "label": "Crop", "en": "Crop: cancelled", "de": "Crop: abgebrochen"},
+    {"said": "failed", "label": "Merge", "en": "Merge: failed", "de": "Merge: fehlgeschlagen"}
+  ],
+  "cancel": [
+    {"name": "Escape during divide", "operations": [{"verb": "editSelection", "inputOnly": false, "shown": true}], "targets": ["editSelection"]},
+    {"name": "Escape while a released drag is being repeated", "operations": [{"verb": "canvasPointerUp", "inputOnly": true, "shown": true}], "targets": []},
+    {"name": "Escape during an import", "operations": [{"verb": "importPdf", "inputOnly": false, "shown": true}], "targets": ["importPdf"]},
+    {"name": "a job beside a released drag", "operations": [{"verb": "canvasPointerUp", "inputOnly": true, "shown": true}, {"verb": "knifePaths", "inputOnly": false, "shown": true}], "targets": ["knifePaths"]},
+    {"name": "a job not yet shown has no button and takes no Escape", "operations": [{"verb": "erasePaths", "inputOnly": false, "shown": false}], "targets": []}
+  ]
+}

@@ -69,7 +69,7 @@ export type SpawnedWindowState = {
 
 /**
  * 🧰️ Per-window Action rail (P1–P5) state: fold/expand chrome, locally-buffered staged arg values
- * (keyed `${windowId}:${actionId}`, never dispatched until Execute), and the host-owned active utility per
+ * (keyed by {@link actionStageKey}, never dispatched until Execute), and the host-owned active utility per
  * window (never a document field, never a VCS operation). See {@link WindowActionPane}.
  */
 export type ActionPaneState = {
@@ -77,14 +77,17 @@ export type ActionPaneState = {
   readonly expandedByWindowId: Readonly<Record<string, string | null>>;
   readonly stagedArgsByKey: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly activeUtilityByWindowId: Readonly<Record<string, string | null>>;
-  /** 🛠️ Host-owned active tool of the active MODE (never per-window, never a document field/VCS operation) —
-   * mutually exclusive with any window's active utility. See {@link ToolRegistry}. */
+  /** 🛠️ App tool for the active mode, independent of each window’s utility. */
   readonly activeToolId: string | null;
 };
 
 /** 🧰️ Composite key into {@link ActionPaneState.stagedArgsByKey}. */
 export function actionStageKey(windowId: string, actionId: string): string {
-  return `${windowId}:${actionId}`;
+  return JSON.stringify([windowId, actionId]);
+}
+
+export function actionStageAddress(key: string): readonly [string, string] {
+  return JSON.parse(key);
 }
 
 export type ExtraWindowInstance = { readonly id: string; readonly windowKindId: string; readonly title: string };
@@ -239,9 +242,13 @@ export type MergeState = {
  * locally-buffered staged arg values (never dispatched until Execute). Which category is active/folded
  * lives in `layout.panels["bottom-middle"]` like any other anchor — see `buildCommandCategoryTabs`.
  */
-export type CommandPanelState = {
+export type CommandDraftsV1 = {
   readonly expandedCommandId: string | null;
   readonly stagedArgsByCommandId: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+};
+
+export type CommandPanelState = CommandDraftsV1 & {
+  readonly inactive?: Readonly<Record<string, CommandDraftsV1>>;
 };
 
 export type ShellState = {
@@ -284,9 +291,9 @@ export function windowKeyRetiredV1(key: string, retired: RetiredWindowsV1): bool
   return retired.windowIds.includes(key) || retired.programIds.some((programId) => key.startsWith(`${programId}::`));
 }
 
-/** 🪦️ True when a `${windowId}:${actionId}` staging key belongs to a window that `retired` removes. */
+/** 🪦️ True when a staging key belongs to a window that `retired` removes. */
 export function stageKeyRetiredV1(key: string, retired: RetiredWindowsV1): boolean {
-  return retired.windowIds.some((windowId) => key.startsWith(`${windowId}:`) && !key.startsWith(`${windowId}::`)) || retired.programIds.some((programId) => key.startsWith(`${programId}::`));
+  return windowKeyRetiredV1(actionStageAddress(key)[0], retired);
 }
 
 /** 🪦️ `record` without the entries `doomed` selects, keeping the identity when none match so downstream memos still bail. */

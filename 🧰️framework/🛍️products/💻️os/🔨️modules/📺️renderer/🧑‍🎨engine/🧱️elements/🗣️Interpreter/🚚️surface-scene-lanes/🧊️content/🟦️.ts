@@ -91,6 +91,13 @@ export class SceneContentStore {
     return this.parsed;
   }
 
+  /** ⏳️ Keep an outstanding subscription while the guest waits for the named resource. */
+  awaiting(key: string): boolean {
+    const prefix = `${WINDOW_RESOURCE.prefix}${this.owner}.`;
+    const name = key.slice(prefix.length);
+    return key.startsWith(prefix) && this.gone.has(name) && !this.texts.has(name);
+  }
+
   private resource(key: string): WindowResource | undefined {
     return parseWindowResourcePage(`${WINDOW_RESOURCE.prefix}${this.owner}.${key}.1`)?.resource;
   }

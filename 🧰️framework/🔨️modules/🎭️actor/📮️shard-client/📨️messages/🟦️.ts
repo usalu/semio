@@ -97,6 +97,7 @@ export type InboundMessage =
   | { readonly kind: "original-succession-request"; readonly request: bigint; readonly actorId: string; readonly activationGeneration: bigint; readonly operation: bigint; readonly generation: bigint }
   | { readonly kind: "original-turn-receipt"; readonly actorId: string; readonly activationGeneration: bigint; readonly receipt: OriginalOperationReceipt }
   | { readonly kind: "original-producer-held"; readonly actorId: string; readonly activationGeneration: bigint; readonly operation: bigint; readonly generation: bigint; readonly refusal: unknown }
+  | { readonly kind: "original-activation-unadopted"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly operation: bigint; readonly generation: bigint }
   | { readonly kind: "original-source-close"; readonly actorId: string; readonly activationGeneration: bigint; readonly operation: bigint; readonly generation: bigint; readonly sourceClosed: boolean }
   /** 🧊️ An activation holds a compiled core module (compiled by its worker or adopted from a seed): the page keeps it as a seed for every later activation on any worker until its last holding activation is disposed. */
   | { readonly kind: "core-module"; readonly actorId: string; readonly activationGeneration: bigint; readonly url: string; readonly module: WebAssembly.Module }

@@ -53,3 +53,7 @@ pub mod testkit {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "📥️decode/🧪️tests/🔬️deep/🦀️.rs"]
+mod deep_sample_tests;

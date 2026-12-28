@@ -6,8 +6,6 @@ extern crate semio_os_kernel as pack;
 
 #[path = "📥️staging/🔌️plugin-app-impl/🦀️.rs"]
 pub mod typed_ops_plugin_app_impl;
-#[path = "📥️staging/🧵️instance-root/🦀️.rs"]
-pub mod typed_ops_instance_root;
 #[path = "📥️staging/♻️retirement/🦀️.rs"]
 pub mod typed_retirement;
 #[path = "📥️staging/🪆️child-group/🦀️.rs"]

@@ -16,6 +16,7 @@ use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{prope
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::*;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{copy_fragment, paste_operations};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::go_to;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::geometry::operations::Operation;
 use crate::unit_tests::context::{app, assert_two_instances_converge, close, dispatch};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dCommand;
 
@@ -58,6 +59,23 @@ async fn two_instances_converge_on_disjoint_route_edits() {
         (label(&document, ROUTE_A), label(&document, ROUTE_B))
     })
     .await;
+}
+
+/// ♻️ An added feature on a whole coordinate reads back from a stored history with other bytes and is still the same edit, so
+/// its replay after a lost acknowledgement is no conflict; another place is one.
+#[test]
+fn a_whole_coordinate_read_back_is_the_same_edit() {
+    use semio_os_kernel::OpBinary as _;
+    let added = |lon: f64| {
+        let data = DslValue::object([("id".to_string(), DslValue::String("p".into())), ("lon".to_string(), DslValue::float(lon)), ("lat".to_string(), DslValue::float(47.0))]);
+        create_operation("positions", 0, MapFeature { id: "p".into(), data }).expect("position").encode_op().expect("encode")
+    };
+    let sent = added(8.0);
+    let stored = GisMapMutation::decode_op(&sent).expect("decode").encode_op().expect("encode");
+    assert_ne!(sent, stored, "a whole float is stored as an integer");
+    let same = semio_os_kernel::os_store::StoreLog::<GisMapSnapshot, GisMapMutation>::same_operation_payload;
+    assert!(same(&sent, &stored) && same(&stored, &sent));
+    assert!(!same(&sent, &added(9.0)) && !same(&stored, b"damaged"));
 }
 
 //#region 🗺️FeatureEditingVerbs
@@ -396,14 +414,15 @@ fn vertex_edits_follow_the_neutral_fixture() {
     let (fixture, document) = map_tool_cases();
     for case in fixture["vertex"].as_array().expect("cases") {
         let text = |key: &str| case[key].as_str().unwrap_or_default().to_string();
-        let payload = edit_vertex::EditVertex { collection: text("collection"), feature_id: text("featureId"), operation: text("operation"), index: case["index"].as_u64().expect("index") as u32, lon: case["lon"].as_f64().unwrap_or_default(), lat: case["lat"].as_f64().unwrap_or_default() };
+        let payload = edit_vertex::EditVertex { collection: text("collection"), feature_id: text("featureId"), operation: text("operation"), ring: case["ring"].as_u64().unwrap_or_default() as u32, index: case["index"].as_u64().expect("index") as u32, lon: case["lon"].as_f64().unwrap_or_default(), lat: case["lat"].as_f64().unwrap_or_default() };
         match (edit_vertex::apply(&payload, &document), case["fault"].as_str()) {
             (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
             (Ok(emit), None) => {
-                let ([GisMapMutation::SetRouteProperty(set_route_property::SetRouteProperty { value, .. })] | [GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { value, .. })]) = emit.artifact_mutations.as_slice() else {
-                    panic!("{} must set one geometry property", case["id"]);
-                };
-                assert_eq!(Value::from(value), case["vertices"], "{}", case["id"]);
+                match emit.artifact_mutations.as_slice() {
+                    [GisMapMutation::SetRouteProperty(set_route_property::SetRouteProperty { value, .. })] | [GisMapMutation::SetRegionProperty(set_region_property::SetRegionProperty { value, .. })] => assert_eq!(Value::from(value), case["vertices"], "{}", case["id"]),
+                    [GisMapMutation::RemoveRegionProperty(_)] => assert!(case["vertices"].is_null(), "{} must not remove the holes", case["id"]),
+                    _ => panic!("{} must change one geometry property", case["id"]),
+                }
             }
             (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
         }
@@ -499,5 +518,22 @@ fn copied_features_paste_as_new_features() {
     let pasted = paste_operations(&document, &fragment).expect("paste");
     assert_eq!(pasted.len(), created);
     assert!(copy_fragment(&document, &[]).is_err(), "nothing selected copies nothing");
+}
+
+/// 🆔️ A geometry result never takes an id another collection holds, since a selection names features by id alone.
+#[test]
+fn geometry_results_take_ids_no_collection_holds() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🆔️fresh-ids/🔣️.json")).expect("fixture");
+    let document = gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    let selection: Vec<String> = serde_json::from_value(fixture["selection"].clone()).expect("selection");
+    let emit = geometry_operations::apply(&document, Operation::Hull, &selection).expect("hull");
+    let [GisMapMutation::CreateRegion(create_region::CreateRegion { item, .. })] = emit.artifact_mutations.as_slice() else { panic!("one region") };
+    assert_eq!(item.id, fixture["created"].as_str().expect("created"));
+    let union = &fixture["union"];
+    let selection: Vec<String> = serde_json::from_value(union["selection"].clone()).expect("selection");
+    let document = gis_map_document_from_descriptor_json(&union["document"].to_string());
+    let emit = geometry_operations::apply(&document, Operation::Union, &selection).expect("union");
+    let [GisMapMutation::CreateRegion(create_region::CreateRegion { item, .. })] = emit.artifact_mutations.as_slice() else { panic!("one region") };
+    assert_eq!(item.data.get("label").and_then(DslValue::as_str), union["label"].as_str(), "a skipped selected position lends nothing");
 }
 //#endregion 🧰️MapToolVerbs

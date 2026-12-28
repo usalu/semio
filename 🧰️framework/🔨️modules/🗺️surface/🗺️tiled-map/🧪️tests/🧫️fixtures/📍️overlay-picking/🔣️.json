@@ -110,7 +110,8 @@
       100,
       300
      ]
-    ]
+    ],
+    "holes": [[[220, 220], [280, 220], [280, 280], [220, 280]]]
    }
   ],
   "paths": [
@@ -181,7 +182,13 @@
   ]
  },
  "picks": [
+  { "at": [250, 250], "hit": null },
+  { "at": [224, 250], "hit": { "kind": "zone", "id": "z-big" } },
+  { "at": [216, 250], "hit": { "kind": "zone", "id": "z-big" } },
+  { "at": [290, 250], "hit": { "kind": "zone", "id": "z-big" } },
+  { "at": [93, 250], "hit": { "kind": "zone", "id": "z-big" } },
   { "at": [206, 200], "hit": { "kind": "pin", "id": "pin-c" } },
+  { "at": [202, 405], "hit": { "kind": "pin", "id": "pin-d" } },
   {
    "at": [
     200,
@@ -295,6 +302,8 @@
   }
  ],
  "rects": [
+  { "from": [240, 240], "to": [260, 260], "crossing": true, "rows": { "zones": [], "paths": [], "pins": [] } },
+  { "from": [210, 240], "to": [230, 260], "crossing": true, "rows": { "zones": ["z-big"], "paths": [], "pins": [] } },
   {
    "from": [
     80,
@@ -372,6 +381,8 @@
   }
  ],
  "lassos": [
+  { "points": [[240, 240], [260, 240], [250, 260]], "crossing": true, "rows": { "zones": [], "paths": [], "pins": [] } },
+  { "points": [[210, 240], [230, 250], [210, 260]], "crossing": true, "rows": { "zones": ["z-big"], "paths": [], "pins": [] } },
   {
    "points": [
     [

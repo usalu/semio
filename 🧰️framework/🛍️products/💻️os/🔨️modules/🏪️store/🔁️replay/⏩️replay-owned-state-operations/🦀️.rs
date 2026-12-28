@@ -452,6 +452,7 @@ where
                 ReplayMode::Report => self.state.as_ref(),
             }
             .ok_or_else(|| VcsError::ValidationFailed("edit replay lost its running projection".into()))?;
+            let _step = semio_os_spr::mutation_step();
             let (back, refused) = match operation.inverse(base) {
                 Ok(mut back) => {
                     back.reverse();

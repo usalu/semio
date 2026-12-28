@@ -593,8 +593,16 @@
       "name": "semio-ui-locale"
     },
     {
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-ui-retained-tree-paint-content"
+    },
+    {
       "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust/Cargo.toml",
       "name": "semio-ui-retained-tree-tree"
+    },
+    {
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-ui-retained-tree-canvas-content"
     },
     {
       "manifest": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/📦️packages/🦀️rust/Cargo.toml",

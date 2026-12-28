@@ -20,6 +20,7 @@ default = ["command-whitebox-tests"]
 command-whitebox-tests = []
 
 [dev-dependencies]
+semio-framework-trace = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
@@ -33,8 +34,10 @@ semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-host = { workspace = true }
 semio-s-artifact-raster-raster-host-pixel-pipeline = { workspace = true }
 semio-s-artifact-raster-raster-import-ingress = { workspace = true }
+semio-s-artifact-raster-raster-io = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
 semio-s-artifact-raster-raster-mutations = { workspace = true }
 semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+semio-s-artifact-raster-raster-opaque-coverage = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 serde_json = { workspace = true }

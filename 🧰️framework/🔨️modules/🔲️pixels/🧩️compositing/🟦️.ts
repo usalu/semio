@@ -57,8 +57,15 @@ export function inverse(m:CompositeAffine):CompositeAffine {
   if(!result.every(Number.isFinite))invalid("Inverse transform exceeds numeric limits");
   return result;
 }
+/** 📐️ The one rule that places a picture on the pixel grid: document pixel `n` is `[n, n+1)` and is drawn from what covers
+ * its centre, so a picture starting at `(x, y)` first draws the first pixel whose centre lies at or past it, and the pixel
+ * after its last one follows the same way from its far corner. Rust twin: `on_pixel_grid`. */
+export const onPixelGrid=(x:number,y:number):readonly[number,number]=>[Math.ceil(x-0.5-1e-7)+0,Math.ceil(y-0.5-1e-7)+0];
+/** 📍️ The cell of a grid that covers `(x, y)`: the sample of an image and the document pixel under the pointer. Rust twin:
+ * `pixel_at`. */
+export const pixelAt=(x:number,y:number):readonly[number,number]=>[Math.floor(x+1e-7),Math.floor(y+1e-7)];
 function indexAt(m:CompositeAffine,x:number,y:number,width:number,height:number):number {
-  const px=Math.floor(m[0]*x+m[2]*y+m[4]),py=Math.floor(m[1]*x+m[3]*y+m[5]);
+  const [px,py]=pixelAt(m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]);
   return px>=0&&px<width&&py>=0&&py<height?py*width+px:-1;
 }
 function coverage(mask:Mask|null,x:number,y:number):number {

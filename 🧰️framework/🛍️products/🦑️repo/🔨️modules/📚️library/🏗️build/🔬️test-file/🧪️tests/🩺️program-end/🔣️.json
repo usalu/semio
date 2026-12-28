@@ -1,0 +1,302 @@
+{
+  "ends": [
+    {
+      "name": "a suite whose tool is missing never starts",
+      "mode": "suite",
+      "freeform": false,
+      "output": "[capacity] admitted test-file: 1 job(s), 768 MB reserved\n",
+      "exitCode": null,
+      "signal": null,
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "a counted summary is a result",
+      "mode": "suite",
+      "freeform": false,
+      "counts": {
+        "pass": 1,
+        "fail": 1
+      },
+      "output": " 1 pass\n 1 fail\n",
+      "exitCode": 1,
+      "signal": null,
+      "expired": false,
+      "reported": true
+    },
+    {
+      "name": "a named failing test is a result even when the program was killed afterwards",
+      "mode": "suite",
+      "freeform": false,
+      "output": "bun test v1.4.2\n(fail) adds two numbers [1.00ms]\n",
+      "exitCode": null,
+      "signal": "SIGKILL",
+      "expired": false,
+      "reported": true
+    },
+    {
+      "name": "a program killed after passing tests and before its summary gave no result",
+      "mode": "suite",
+      "freeform": false,
+      "output": "bun test v1.4.2\n(pass) adds two numbers [1.00ms]\n",
+      "exitCode": null,
+      "signal": "SIGKILL",
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "a silent exit gave no result",
+      "mode": "plain",
+      "freeform": false,
+      "output": "",
+      "exitCode": 1,
+      "signal": null,
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "a type error of the suite is a result",
+      "mode": "suite",
+      "freeform": false,
+      "output": "a.ts(1,1): error TS2322: no\n",
+      "exitCode": 2,
+      "signal": null,
+      "expired": false,
+      "reported": true
+    },
+    {
+      "name": "a Rust compile error is a result",
+      "mode": "cargo",
+      "freeform": false,
+      "output": "error[E0308]: mismatched types\n",
+      "exitCode": 101,
+      "signal": null,
+      "expired": false,
+      "reported": true
+    },
+    {
+      "name": "a Cargo infrastructure error is not a result",
+      "mode": "cargo",
+      "freeform": false,
+      "output": "error: failed to get serde as a dependency\n",
+      "exitCode": 101,
+      "signal": null,
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "an oracle that printed and exited gave its verdict",
+      "mode": "oracle",
+      "freeform": true,
+      "output": "AssertionError: 1 != 2\n",
+      "exitCode": 1,
+      "signal": null,
+      "expired": false,
+      "reported": true
+    },
+    {
+      "name": "an oracle that printed nothing of its own gave none",
+      "mode": "oracle",
+      "freeform": true,
+      "output": "[capacity] admitted test-file\n",
+      "exitCode": 1,
+      "signal": null,
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "an oracle ended by a signal gave none",
+      "mode": "oracle",
+      "freeform": true,
+      "output": "checking\n",
+      "exitCode": null,
+      "signal": "SIGKILL",
+      "expired": false,
+      "reported": false
+    },
+    {
+      "name": "a run past its budget is a result",
+      "mode": "suite",
+      "freeform": false,
+      "output": "",
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "expired": true,
+      "reported": true
+    }
+  ],
+  "holds": [
+    {
+      "name": "three faults in a row take the worker out",
+      "steps": [
+        {
+          "atSeconds": 10,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 20,
+          "fault": true,
+          "count": 2,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 30,
+          "fault": true,
+          "count": 0,
+          "heldSeconds": 900
+        },
+        {
+          "atSeconds": 930,
+          "fault": false,
+          "count": 0,
+          "heldSeconds": 0
+        }
+      ]
+    },
+    {
+      "name": "a result between faults clears the count",
+      "steps": [
+        {
+          "atSeconds": 10,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 20,
+          "fault": false,
+          "count": 0,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 30,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        }
+      ]
+    },
+    {
+      "name": "faults far apart do not add up",
+      "steps": [
+        {
+          "atSeconds": 10,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 2000,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        }
+      ]
+    },
+    {
+      "name": "a result during a hold does not end it",
+      "steps": [
+        {
+          "atSeconds": 1,
+          "fault": true,
+          "count": 1,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 2,
+          "fault": true,
+          "count": 2,
+          "heldSeconds": 0
+        },
+        {
+          "atSeconds": 3,
+          "fault": true,
+          "count": 0,
+          "heldSeconds": 900
+        },
+        {
+          "atSeconds": 103,
+          "fault": false,
+          "count": 0,
+          "heldSeconds": 800
+        }
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "name": "a row that failed makes the verdict failed",
+      "result": {
+        "files": [
+          {
+            "file": "a",
+            "status": "failed"
+          },
+          {
+            "file": "b",
+            "status": "not-run",
+            "notRun": "fault"
+          }
+        ]
+      },
+      "kind": "failed",
+      "faulted": true
+    },
+    {
+      "name": "a program without a result is no result and the machine's fault",
+      "result": {
+        "files": [
+          {
+            "file": "a",
+            "status": "not-run",
+            "notRun": "fault",
+            "error": "killed"
+          }
+        ]
+      },
+      "kind": "no-result",
+      "faulted": true
+    },
+    {
+      "name": "capacity is no result and not the machine's fault",
+      "result": {
+        "files": [
+          {
+            "file": "a",
+            "status": "not-run",
+            "notRun": "capacity"
+          }
+        ]
+      },
+      "kind": "no-result",
+      "faulted": false
+    },
+    {
+      "name": "an unmet need is no result and not the machine's fault",
+      "result": {
+        "files": [
+          {
+            "file": "a",
+            "status": "skipped",
+            "unverified": [
+              {
+                "kind": "managed",
+                "id": "bazel"
+              }
+            ]
+          }
+        ]
+      },
+      "kind": "no-result",
+      "faulted": false
+    },
+    {
+      "name": "no verdict at all is no result and the machine's fault",
+      "result": null,
+      "kind": "no-result",
+      "faulted": true
+    }
+  ]
+}

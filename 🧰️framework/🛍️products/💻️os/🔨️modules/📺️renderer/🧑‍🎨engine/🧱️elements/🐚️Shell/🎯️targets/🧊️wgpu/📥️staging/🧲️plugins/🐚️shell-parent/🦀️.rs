@@ -7,13 +7,13 @@ use super::*;
 //#region ShellTypes
 pub const SHELL_EXTENSION_LEDGER_CAPACITY: usize = 256;
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShellExtensionStoreRecord {
     pub extension_id: String,
     pub directory_name: String,
     pub version: String,
-    pub label: String,
+    pub label: semio_ui_locale::LocalizedLabel,
     #[serde(rename = "extends")]
     pub extends_host: String,
     pub module_url: String,
@@ -34,6 +34,8 @@ pub struct ShellExtensionProjection {
     pub enabled: bool,
     pub load_status: ShellExtensionLoadStatus,
     pub program: Option<ProgramBridgeEntry>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_registration: Option<semio_renderer_wgpu_program_bridge::NativeExtensionRegistration>,
 }
 
 //#endregion ShellTypes

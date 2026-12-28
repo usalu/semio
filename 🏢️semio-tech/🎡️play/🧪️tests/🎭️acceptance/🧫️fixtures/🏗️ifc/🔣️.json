@@ -1,0 +1,43 @@
+{
+  "variant": "stdio-ifc-4x3",
+  "dialect": "s.stdio.ifc@4x3/*#editor",
+  "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc",
+  "wall": {
+    "field": "/entities/15/args/2/value",
+    "originalName": "Demo Wall",
+    "editedName": "Renovated Wall",
+    "record": "#16=IFCWALL(",
+    "entityId": 16,
+    "shapeId": 15
+  },
+  "otherEditions": [
+    {
+      "schema": "IFC4",
+      "dialect": "s.stdio.ifc@4/*#editor",
+      "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/column-straight-rectangle-tessellation.ifc",
+      "originalName": "column_rectangle_straight_tessellated_reference-view.ifc",
+      "nameField": "/header/fileName/0/value",
+      "productId": 71,
+      "editedName": "renamed-column.ifc",
+      "inspectorBody": "s.stdio.ifc4.inspector",
+      "entityNameField": "/ifc-71/name",
+      "entityOriginalName": "Column #1",
+      "entityEditedName": "Edited Column",
+      "inspectorNode": "ifc-semantic-inspector"
+    },
+    {
+      "schema": "IFC2X3",
+      "dialect": "s.stdio.ifc@2x3/*#editor",
+      "sample": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
+      "originalName": "geometry.ifc",
+      "nameField": "/document/header/fileName/0/value",
+      "productId": 17,
+      "editedName": "renamed-demo.ifc",
+      "inspectorBody": "s.stdio.ifc2x3.inspector",
+      "entityNameField": "/ifc-17/entities/0/arguments/2/value",
+      "entityOriginalName": "Placed Wall",
+      "entityEditedName": "Edited Wall",
+      "inspectorNode": "ifc2x3-selected-inspector"
+    }
+  ]
+}

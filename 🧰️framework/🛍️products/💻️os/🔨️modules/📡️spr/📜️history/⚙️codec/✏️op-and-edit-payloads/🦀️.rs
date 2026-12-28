@@ -157,6 +157,13 @@ pub async fn read_op_meta<'d>(input: &mut ByteReader<'_>, dict: &'d DictReader, 
 }
 
 pub async fn encode_edit(edit: &HistoryEdit, dict: &mut DictBuilder, edit_ordinal_of: impl Fn(&str) -> Option<u64> + Send + Sync) -> Result<Vec<u8>, ProtocolError> {
+    let maximum_operations = ProtocolLimits::default().max_op_count_per_edit as usize;
+    if edit.ops.len() > maximum_operations {
+        return Err(ProtocolError::LimitExceeded("edit op count exceeds ProtocolLimits::max_op_count_per_edit"));
+    }
+    if edit.inverse.len() > maximum_operations {
+        return Err(ProtocolError::LimitExceeded("edit inverse op count exceeds ProtocolLimits::max_op_count_per_edit"));
+    }
     let edit_ordinal_of: &(dyn Fn(&str) -> Option<u64> + Send + Sync) = &edit_ordinal_of;
     let mut out = ByteWriter::new();
     out.write_u8(2);
@@ -198,9 +205,6 @@ pub async fn encode_edit(edit: &HistoryEdit, dict: &mut DictBuilder, edit_ordina
     match &edit.line {
         None => out.write_u8(0),
         Some(line) => { out.write_u8(1); write_str_field(&mut out, line).await; }
-    }
-    if edit.ops.len() as u64 > ProtocolLimits::default().max_op_count_per_edit as u64 {
-        return Err(ProtocolError::LimitExceeded("edit op count exceeds ProtocolLimits::max_op_count_per_edit"));
     }
     out.write_varint_u64(edit.ops.len() as u64);
     for op in &edit.ops {

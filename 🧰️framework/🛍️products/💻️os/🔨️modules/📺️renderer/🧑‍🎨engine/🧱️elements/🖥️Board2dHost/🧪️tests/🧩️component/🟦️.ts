@@ -4,6 +4,8 @@
 
 // #region 🔌️Adapters
 import { describe, expect, it } from "vitest";
+import { applyBoardKey } from "../../⌨️keyboard/🟦️.ts";
+import cases from "./keys.json";
 import { board2dKindDomainById, board2dKindHoverFromElementId } from "../../🔬️board-parsing/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -41,3 +43,22 @@ describe("board 2d kind hover", () => {
   });
 });
 //#endregion 🖱️KindHover
+
+describe("board keyboard ownership", () => {
+  it.each(cases)("$name", (row) => {
+    const host = document.createElement("canvas");
+    const pane = document.createElement("div");
+    pane.dataset.slot = "window";
+    pane.append(host);
+    const target = row.origin ? document.createElement(row.origin === "dialog" || row.origin === "other" ? "div" : row.origin) : host;
+    if (row.origin === "dialog") target.setAttribute("role", "dialog");
+    if (row.origin === "other") target.dataset.slot = "window";
+    if (target !== host) pane.append(target);
+    const event = new KeyboardEvent("keydown", { key: row.key, ctrlKey: row.modified, shiftKey: row.shift, isComposing: row.composing, cancelable: true });
+    if (row.handled) event.preventDefault();
+    target.dispatchEvent(event);
+    const session = { cancelAreaSelect: () => row.changed, brushCycleCandidate: row.missing ? undefined : () => row.changed };
+    expect(applyBoardKey(host, event, session, row.hover, row.armed, row.menu)).toBe(row.expected);
+    expect(event.defaultPrevented).toBe(Boolean(row.handled) || row.expected !== "pass");
+  });
+});

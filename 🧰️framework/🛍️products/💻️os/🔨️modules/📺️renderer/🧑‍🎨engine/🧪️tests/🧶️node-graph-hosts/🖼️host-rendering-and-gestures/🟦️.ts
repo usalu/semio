@@ -69,7 +69,7 @@ export function registerHostRenderingAndGestureTests(): void {
       selectionPreviewPointsJson: () => "[]",
       selectionPreviewCrossing: () => false,
       selectionPreviewMethod: () => "rectangle",
-      selectedNodeIdsJson: () => "[]",
+      selectedNodeIds: () => [],
       hoveredNodeId: () => null,
       hoveredChannelJson: () => '{"channel":null,"refusal":null}',
       viewport: () => ({ x: 0, y: 0, zoom: 1 }),

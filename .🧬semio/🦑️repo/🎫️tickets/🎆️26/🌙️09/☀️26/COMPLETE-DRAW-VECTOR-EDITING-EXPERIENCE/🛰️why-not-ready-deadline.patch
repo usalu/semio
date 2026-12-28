@@ -1,0 +1,57 @@
+why-not-ready: one 5 s store deadline covered all workers read one after another; read them side by side. Not compiled, not run. Holder of the source file: fleet-cache-hits.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🦀️.rs
+@@ -398,7 +398,7 @@
+         && !name.ends_with(suffix)
+ }
+ 
+-pub(super) fn read(store: &Path, requested: Option<&str>, now: impl Fn() -> u64) -> Result<Vec<Blocker>, &'static str> {
++pub(super) fn read(store: &Path, requested: Option<&str>, now: impl Fn() -> u64 + Sync) -> Result<Vec<Blocker>, &'static str> {
+     let directory = store.join("v1").join("origins");
+     let expected = server_generation(&directory);
+     let row = |origin: &str| {
+@@ -438,7 +438,10 @@
+     names.sort_unstable();
+     Ok(match requested {
+         Some(name) => select_origin(name, &names).map(row).into_iter().collect(),
+-        None => names.iter().map(|name| row(name)).collect(),
++        None => std::thread::scope(|scope| {
++            let reads: Vec<_> = names.iter().map(|name| { let row = &row; scope.spawn(move || row(name)) }).collect();
++            reads.into_iter().map(|read| read.join().expect("worker readiness read")).collect()
++        }),
+     })
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🧪️tests/🦀️.rs
+@@ -96,6 +96,30 @@
+     assert_eq!(kinds, [("g1-m01", "roles-off"), ("g1-m02", "ready"), ("g1-m03", "unverified-record"), ("g1-m04", "unverified-record")]);
+     assert_eq!(rows[0]["en"], "g1-m01: roles switched off by SEMIO_READY=off in the service environment (operator); its build agent starts no readiness role until the switch is removed and the agent is restarted.");
+     assert_eq!(rows[0]["de"], "g1-m01: Rollen durch SEMIO_READY=off in der Dienstumgebung abgeschaltet (Betreiber); sein Build-Agent startet keine Bereitschaftsrolle, bis der Schalter entfernt und der Agent neu gestartet ist.");
++}
++
++#[test]
++fn the_workers_of_a_roster_are_read_side_by_side_so_that_one_deadline_covers_one_worker_not_their_sum() {
++    let root = std::env::temp_dir().join(format!("blocker-roster-{}", std::process::id()));
++    struct Fixture(std::path::PathBuf);
++    impl Drop for Fixture {
++        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
++    }
++    let fixture = Fixture(root);
++    let names = ["g1-m01", "g1-m02", "g1-m03", "g1-m04"];
++    for name in names { fs::create_dir_all(fixture.0.join("v1/origins").join(name)).unwrap(); }
++    let (arrived, everyone) = (std::sync::Mutex::new(0usize), std::sync::Condvar::new());
++    let met = std::sync::atomic::AtomicBool::new(true);
++    let rows = read(&fixture.0, None, || {
++        let mut count = arrived.lock().unwrap();
++        *count += 1;
++        everyone.notify_all();
++        let (_count, waited) = everyone.wait_timeout_while(count, Duration::from_secs(10), |count| *count < names.len()).unwrap();
++        if waited.timed_out() { met.store(false, std::sync::atomic::Ordering::SeqCst); }
++        1000000
++    }).unwrap();
++    assert!(met.load(std::sync::atomic::Ordering::SeqCst), "every worker read started before any of them ended");
++    assert_eq!(serde_json::to_value(rows).unwrap().as_array().unwrap().iter().map(|row| row["origin"].as_str().unwrap().to_owned()).collect::<Vec<_>>(), names);
+ }
+ 
+ #[test]

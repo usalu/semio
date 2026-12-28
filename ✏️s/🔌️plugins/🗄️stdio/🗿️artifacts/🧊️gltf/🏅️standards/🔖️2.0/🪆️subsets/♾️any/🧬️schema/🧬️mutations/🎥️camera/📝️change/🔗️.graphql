@@ -1,0 +1,8 @@
+# change-camera mutation facet.
+input GltfCameraProjectionV1Input { type: String!, yfov: Float, aspectRatio: Float, znear: Float!, zfar: Float, xmag: Float, ymag: Float }
+input GltfChangeCameraPayloadV1 {
+  camera: Int!
+  name: String
+  projection: GltfCameraProjectionV1Input!
+}
+type GltfChangeCameraMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

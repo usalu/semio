@@ -281,7 +281,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                     cursor.phase = 3;
                     return false;
                 };
-                let item = ChromeGroupItem { control_id: row.control_id.as_str(), icon_id: Some("file"), label: Some(row.label.as_str()), active: row.selected, disabled: false, kind: HitKind::DropdownItem };
+                let item = ChromeGroupItem { control_id: row.control_id.as_str(), icon_id: Some(row.icon_id.as_str()), label: Some(row.label.as_str()), active: row.selected, disabled: false, kind: HitKind::DropdownItem };
                 match render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, overlay, atlas, icons, input, theme, rect, &item, true) {
                     RetainedChromeGroupStep::Pending => return false,
                     RetainedChromeGroupStep::Complete => {}
@@ -460,6 +460,9 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                         let focus = &semio_renderer_wgpu_shell_chrome_state::chrome_parity_constants().focus;
                         overlay.push_solid([x, baseline + size * focus.underline_offset_em, width, focus.underline_thickness_px], color);
                     }
+                }
+                if let Some(rect) = self.input.keyboard_surface_ring_rect(&self.chrome) {
+                    overlay.push_shared_border(rect, theme.stroke_hairline, theme.selected, semio_ui_draw_contract::SharedBorderState::Focus);
                 }
                 cursor.phase = 11;
                 return false;

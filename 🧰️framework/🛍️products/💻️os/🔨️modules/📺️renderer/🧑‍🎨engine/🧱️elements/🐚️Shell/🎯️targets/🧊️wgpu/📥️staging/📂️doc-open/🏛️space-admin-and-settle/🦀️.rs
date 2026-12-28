@@ -13,6 +13,7 @@ use super::*;
 /// import chunks it produces through the normal action path, folding each one's own effects back in.
 #[cfg(target_arch = "wasm32")]
 pub struct PendingFileOpen {
+    pub owner: (String, u32),
     pub controller_id: String,
     pub accept: String,
     pub read_as: Option<String>,

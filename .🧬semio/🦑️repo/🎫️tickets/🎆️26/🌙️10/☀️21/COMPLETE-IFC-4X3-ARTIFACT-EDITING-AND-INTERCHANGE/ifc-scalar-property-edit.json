@@ -1,0 +1,1 @@
+{"product":16,"set":20,"relation":21,"properties":[{"id":17,"name":"Thickness","type":"IFCPOSITIVELENGTHMEASURE","source":"0.25","updated":"0.375","invalid":"-0.1"},{"id":18,"name":"Count correction","type":"IFCINTEGER","source":"-6","updated":"-24","invalid":"1.5"},{"id":19,"name":"Selected","type":"IFCBOOLEAN","source":"F","updated":"T"}]}

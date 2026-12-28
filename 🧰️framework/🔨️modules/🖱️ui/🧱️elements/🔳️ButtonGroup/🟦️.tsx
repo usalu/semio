@@ -153,7 +153,7 @@ function ButtonGroupItem({ className, children, id, icon, text, asChild = false,
   }
 
   return (
-    <button {...itemProps}>
+    <button type="button" {...itemProps}>
       {content}
       {decorations}
     </button>

@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "name": "A reclaim reads the pin files only when they changed (language-agnostic)",
+ "objects": 60,
+ "cases": [
+  {"name": "no pin changes: the pin files are read once", "expected": {"removed": 60, "pinned": 0, "reads": 1}},
+  {"name": "an object pinned while the reclaim runs is kept", "pinAfterRemovals": 10, "pin": [40, 41], "expected": {"removed": 58, "pinned": 2, "reads": 2}}
+ ]
+}

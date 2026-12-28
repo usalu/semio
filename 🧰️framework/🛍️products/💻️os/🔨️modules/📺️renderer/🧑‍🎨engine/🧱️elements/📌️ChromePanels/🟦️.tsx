@@ -21,7 +21,7 @@ import { FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, FRAMEWORK
 import type { DisplayHostApi, ResolvedNamedLayout } from "./🖥️display-panel/🟦️.tsx";
 import { buildSettingsGeneralTree, type SettingsHostApi } from "./⚙️settings-general/🟦️.tsx";
 import { buildSettingsThemeTree } from "./🎨️settings-theme/🟦️.tsx";
-import { buildSettingsKeybindingsTree } from "./⌨️settings-keybindings/🟦️.tsx";
+import { buildSettingsKeybindingsTree, settingsClaimedChordsV1 } from "./⌨️settings-keybindings/🟦️.tsx";
 import { buildConflictsTree, buildSettingsDefaultAppsTree, type ConflictsHostApi, type DefaultAppsHostApi } from "./📱️settings-defaults-and-conflicts/🟦️.tsx";
 
 // #endregion 🔌️Adapters
@@ -95,7 +95,8 @@ export function createFrameworkSettingsPanelTab(getHost: () => SettingsHostApi |
             tree: {
               resolveTree: () => {
                 const host = getConflictsHost();
-                return host ? buildConflictsTree(host) : { sections: [{ id: "unavailable", items: [{ id: "unavailable", label: shellLabel("ui.settings.unavailable") }] }] };
+                const settings = getHost();
+                return host ? buildConflictsTree(host, settings ? settingsClaimedChordsV1(settings) : []) : { sections: [{ id: "unavailable", items: [{ id: "unavailable", label: shellLabel("ui.settings.unavailable") }] }] };
               },
             },
           }),

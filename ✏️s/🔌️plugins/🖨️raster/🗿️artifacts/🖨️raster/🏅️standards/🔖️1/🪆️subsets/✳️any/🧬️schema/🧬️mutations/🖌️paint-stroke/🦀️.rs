@@ -27,7 +27,7 @@ use semio_s_artifact_raster_raster_model::{semio_image_from_rgba8, RasterLayerMa
 #[cfg(test)] use semio_s_artifact_raster_raster_model::RasterLayerNode;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
-use semio_framework_pixels::editing::{paint_stroke_region, stroke_bounds, PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, PixelRect, StrokeRegion};
+use semio_framework_pixels::editing::{paint_stroke_region, stroke_bounds, PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, PixelRect, StrokePen, StrokeRegion};
 use semio_framework_pixels::RasterImage;
 
 //#region 🔖️Payload
@@ -57,6 +57,7 @@ pub const RASTER_PAINT_TOOLS: [&str; 2] = ["brush", "eraser"];
 pub struct RasterStrokePoint {
     pub x: f64,
     pub y: f64,
+    pub pressure: u32,
 }
 
 impl RasterStrokePoint {
@@ -64,7 +65,12 @@ impl RasterStrokePoint {
     /// computed. A position outside [`RASTER_STROKE_MAXIMUM_COORDINATE`] is clamped to it, one that is no number stays.
     pub fn on_grid(x: f64, y: f64) -> Self {
         let near = |value: f64| (value.clamp(-RASTER_STROKE_MAXIMUM_COORDINATE, RASTER_STROKE_MAXIMUM_COORDINATE) * RASTER_STROKE_POINT_STEPS).round() / RASTER_STROKE_POINT_STEPS;
-        Self { x: near(x), y: near(y) }
+        Self { pressure: 255, x: near(x), y: near(y) }
+    }
+
+    /// 🖊️ The same point drawn with `pressure` of 0..=255.
+    pub fn with_pressure(self, pressure: u32) -> Self {
+        Self { pressure, ..self }
     }
 
     /// 🔢️ The point in grid steps, its exact wire form.
@@ -74,7 +80,7 @@ impl RasterStrokePoint {
 
     /// 🔢️ The point `x`, `y` grid steps from the origin.
     pub fn from_steps(x: i64, y: i64) -> Self {
-        Self { x: x as f64 / RASTER_STROKE_POINT_STEPS, y: y as f64 / RASTER_STROKE_POINT_STEPS }
+        Self { pressure: 255, x: x as f64 / RASTER_STROKE_POINT_STEPS, y: y as f64 / RASTER_STROKE_POINT_STEPS }
     }
 }
 
@@ -116,6 +122,8 @@ pub struct RasterBrush {
     pub hardness: f64,
     pub opacity: f64,
     pub color: Vec<f64>,
+    pub pressure_size: bool,
+    pub pressure_opacity: bool,
 }
 
 pub use semio_s_artifact_raster_raster_model::RasterSelectionSpan;
@@ -162,10 +170,11 @@ pub fn fingerprint(stroke: &PaintStroke, base_key: Option<&str>) -> u64 {
     let mut put = |bytes: &[u8]| for byte in bytes { hash = (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3); };
     for text in [base_key.unwrap_or(""), &stroke.layer_id, &stroke.target, &stroke.tool] { put(text.as_bytes()); }
     for value in [stroke.brush.size, stroke.brush.hardness, stroke.brush.opacity].iter().chain(stroke.brush.color.iter()) { put(&value.to_bits().to_le_bytes()); }
+    put(&[u8::from(stroke.brush.pressure_size), u8::from(stroke.brush.pressure_opacity)]);
     put(&stroke.selection.as_ref().map_or(0, |spans| spans.len()).to_le_bytes());
     put(&stroke.selection.as_ref().map_or(0, |spans| spans.maximum_end()).to_le_bytes());
     if let Some(split) = &stroke.split { put(split.original.as_bytes()); put(&[u8::from(split.opens)]); }
-    for point in &stroke.points { put(&point.x.to_bits().to_le_bytes()); put(&point.y.to_bits().to_le_bytes()); }
+    for point in &stroke.points { put(&point.x.to_bits().to_le_bytes()); put(&point.y.to_bits().to_le_bytes()); put(&point.pressure.to_le_bytes()); }
     hash
 }
 
@@ -242,7 +251,7 @@ pub fn invariant_fields(payload: &PaintStroke) -> Result<(), (&'static str, Stri
     if payload.points.is_empty() || payload.points.len() > RASTER_STROKE_MAXIMUM_LEAF_POINTS {
         return Err(("points", format!("A stroke carries 1 to {RASTER_STROKE_MAXIMUM_LEAF_POINTS} points, not {}.", payload.points.len())));
     }
-    if !payload.points.iter().all(|point| *point == RasterStrokePoint::on_grid(point.x, point.y)) {
+    if !payload.points.iter().all(|point| point.pressure <= 255 && *point == RasterStrokePoint::on_grid(point.x, point.y).with_pressure(point.pressure)) {
         return Err(("points", "raster.paint.points-off-grid".to_string()));
     }
     if payload.split.as_ref().is_some_and(|split| split.original.is_empty()) {
@@ -274,16 +283,23 @@ pub fn selection_mask(spans: &RasterSelectionSpans, count: usize) -> Option<Vec<
 /// 🖌️ The rasterizer operation `payload` means on its target.
 pub fn operation(payload: &PaintStroke) -> PixelOperation {
     let points = payload.points.iter().map(|point| [point.x, point.y]).collect();
-    operation_with_points(payload,points)
+    operation_with_points(payload,points,0)
+}
+
+/// 🖊️ The pen of the `count` points from `first`.
+fn pen(payload: &PaintStroke, first: usize, count: usize) -> Option<StrokePen> {
+    StrokePen::new(payload.points.iter().skip(first).take(count).map(|point| point.pressure.min(255) as u8), payload.brush.pressure_size, payload.brush.pressure_opacity)
 }
 
 /// 🧵️ Adopts points already copied and validated by the bounded interactive owner.
-pub fn operation_with_points(payload:&PaintStroke,points:Vec<[f64;2]>)->PixelOperation {
+pub fn operation_with_points(payload:&PaintStroke,points:Vec<[f64;2]>,first:usize)->PixelOperation {
     let brush = &payload.brush;
     let erase = payload.tool == "eraser";
+    let pen = pen(payload, first, points.len());
     match payload.target.as_str() {
-        "mask" => PixelOperation::AlphaStroke(PixelAlphaBrush { points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, alpha: if erase { 0 } else { grey_byte(&brush.color) } }),
+        "mask" => PixelOperation::AlphaStroke(PixelAlphaBrush { pen, points, size: brush.size, opacity: brush.opacity, hardness: brush.hardness, alpha: if erase { 0 } else { grey_byte(&brush.color) } }),
         _ => PixelOperation::Stroke(PixelBrush {
+            pen,
             points,
             size: brush.size,
             opacity: brush.opacity,
@@ -319,7 +335,7 @@ fn stroke_region(width: u32, height: u32, pixel: &dyn Fn(usize) -> [u8; 4], orig
     let original = original.unwrap_or(pixel);
     let mut after = before.clone();
     for chunk in stroke_chunks(path.len()) {
-        let Some(region) = paint_stroke_region(width, height, original, &operation_with_points(payload, path[chunk].to_vec()), coverage)? else { continue };
+        let Some(region) = paint_stroke_region(width, height, original, &operation_with_points(payload, path[chunk.clone()].to_vec(), chunk.start), coverage)? else { continue };
         for (row, painted) in region.after.chunks_exact(region.rect.width as usize * 4).enumerate() {
             let at = (region.rect.y - rect.y) as usize + row;
             for (column, candidate) in painted.chunks_exact(4).enumerate() {
@@ -360,6 +376,9 @@ fn blank_pixel(mask: bool) -> [u8; 4] {
 /// 🖌️ Rasterizes `payload` on `base`; `Ok(None)` when no pixel changes (out of reach, or already painted).
 fn paint(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
     let canvas = canvas(&payload.layer_id, &payload.target, base)?;
+    if canvas.alpha_locked && payload.tool == "eraser" {
+        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
+    }
     let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
     let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
     let selection = match &payload.selection {

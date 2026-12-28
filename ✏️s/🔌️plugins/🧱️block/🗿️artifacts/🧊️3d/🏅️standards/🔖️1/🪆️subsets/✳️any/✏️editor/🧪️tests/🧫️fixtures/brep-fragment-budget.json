@@ -1,0 +1,98 @@
+{
+  "pageLimit": 256,
+  "readCases": [
+    {
+      "id": "full-leaf",
+      "remaining": 1024,
+      "availableCopy": 2048,
+      "availableItems": 2,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 256
+    },
+    {
+      "id": "restricted-host-grant",
+      "remaining": 1024,
+      "availableCopy": 129,
+      "availableItems": 2,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 51
+    },
+    {
+      "id": "restricted-browser-grant",
+      "remaining": 1024,
+      "availableCopy": 37,
+      "availableItems": 2,
+      "identityCopy": 10,
+      "destinationLengthBytes": 4,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 11
+    },
+    {
+      "id": "last-bytes",
+      "remaining": 13,
+      "availableCopy": 2048,
+      "availableItems": 2,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 13
+    },
+    {
+      "id": "one-copy-slot",
+      "remaining": 1024,
+      "availableCopy": 2048,
+      "availableItems": 1,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 0
+    },
+    {
+      "id": "identity-exceeds-copy",
+      "remaining": 1024,
+      "availableCopy": 15,
+      "availableItems": 2,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 2,
+      "identityDepth": 2,
+      "expected": 0
+    },
+    {
+      "id": "identity-exceeds-depth",
+      "remaining": 1024,
+      "availableCopy": 2048,
+      "availableItems": 2,
+      "identityCopy": 18,
+      "destinationLengthBytes": 8,
+      "availableDepth": 1,
+      "identityDepth": 2,
+      "expected": 0
+    }
+  ],
+  "transfer": {
+    "pageBytes": [
+      300,
+      260,
+      70
+    ],
+    "seed": 23,
+    "step": 31,
+    "expectedFragments": [
+      256,
+      44,
+      256,
+      4,
+      70
+    ]
+  }
+}

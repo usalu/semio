@@ -1,0 +1,37 @@
+{
+  "formats": [
+    "json",
+    "txt",
+    "zip"
+  ],
+  "sources": [
+    {
+      "id": "none",
+      "warn": false
+    },
+    {
+      "id": "denver",
+      "warn": false
+    },
+    {
+      "id": "synthetic",
+      "warn": false
+    },
+    {
+      "id": "heating",
+      "warn": false
+    },
+    {
+      "id": "cooling",
+      "warn": false
+    },
+    {
+      "id": "linked",
+      "warn": true
+    }
+  ],
+  "messages": {
+    "en": "This export stores a link to the weather file. Select the file again when you open the model on another device.",
+    "de": "Dieser Export speichert eine Verknüpfung zur Wetterdatei. Wählen Sie die Datei erneut aus, wenn Sie das Modell auf einem anderen Gerät öffnen."
+  }
+}

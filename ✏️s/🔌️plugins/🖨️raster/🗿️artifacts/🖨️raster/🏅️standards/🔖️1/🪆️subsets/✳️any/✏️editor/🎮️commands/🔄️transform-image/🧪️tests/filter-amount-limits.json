@@ -1,0 +1,17 @@
+{
+  "cases": [
+    { "filter": "brightness", "typed": 40, "staged": 1 },
+    { "filter": "contrast", "typed": -40, "staged": -1 },
+    { "filter": "blur", "typed": 100, "staged": 16 },
+    { "filter": "gamma", "typed": 0, "staged": 0.01 },
+    { "filter": "brightness", "typed": 0.4, "staged": 0.4 }
+  ],
+  "neutral": [
+    { "filter": "brightness", "amount": 0, "unchanged": true },
+    { "filter": "contrast", "amount": 0.1, "unchanged": false },
+    { "filter": "gamma", "amount": 1, "unchanged": true },
+    { "filter": "gamma", "amount": 0.5, "unchanged": false },
+    { "filter": "blur", "amount": 0, "unchanged": true },
+    { "filter": "sharpen", "amount": 1, "unchanged": false }
+  ]
+}

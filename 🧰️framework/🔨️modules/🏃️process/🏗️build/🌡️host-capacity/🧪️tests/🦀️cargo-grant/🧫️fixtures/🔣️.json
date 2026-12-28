@@ -443,10 +443,12 @@
     {"name": "the two largest classes together", "megabytes": 3686, "units": 2},
     {"name": "the third measured peak beside them", "megabytes": 5136, "units": 3},
     {"name": "the 16 GB host: a 7.1 GB share above the fixed block", "megabytes": 5632, "units": 3},
-    {"name": "seven units", "megabytes": 9850, "units": 7},
-    {"name": "nine units", "megabytes": 12026, "units": 9}
+    {"name": "eight units", "megabytes": 9850, "units": 8},
+    {"name": "ten units", "megabytes": 12026, "units": 10}
   ],
   "recordedPeaks": [
+    {"name":"the native descriptor emitter uses its measured binary class","package":"semio-plugin-describe","crate":"semio_plugin_describe","crateTypes":["bin"],"megabytes":768},
+    {"name":"the descriptor emitter binary observation does not classify the library","package":"semio-plugin-describe","crate":"semio_plugin_describe","crateTypes":["lib"],"megabytes":null},
     {"name":"the repo bin is a binary class","package":"semio-framework-repo-cli","crate":"repo","crateTypes":["bin"],"megabytes":1450},
     {"name":"the repo library is a library class under either library type","package":"semio-framework-repo-cli","crate":"semio_framework_repo_cli","crateTypes":["rlib"],"megabytes":1536},
     {"name":"a hyphenated crate name is read with underscores","package":"semio-framework-repo-cli","crate":"semio-framework-repo-cli","crateTypes":["lib"],"megabytes":1536},

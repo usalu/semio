@@ -13,7 +13,7 @@ import { replayRefusalCodeV1, replayRefusalNoticeTextV1 } from "../../📣️rep
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { spawnedGuestLayoutToShellV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, focusedProgramV1, spawnedGuestLayoutToShellV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { clearPendingWorldProjection, registerPendingWorldProjection } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { decodeWorldProjectionTemplateId } from "@semio-tech/framework/infinite/world/r3f";
 import type { ShellCoreAfterTutorialOrchestration } from "../../🎥️tutorial-orchestration/🟦️.ts";
@@ -55,9 +55,9 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     { overrides: shellOverridesForAppV1(uiKeybindingOverrides, appFind !== null) },
   );
   useEffect(() => {
-    if (!appFind) return;
+    if (!appFind || !("panelTabId" in appFind)) return;
     return installAppFindEscapeV1(document, appFind);
-  }, [appFind?.panelTabId, appFind?.fieldKey]);
+  }, [appFind && "panelTabId" in appFind ? appFind.panelTabId : null, appFind && "fieldKey" in appFind ? appFind.fieldKey : null]);
 
   const applyNamedLayout = useCallback(
     (layout: WindowLayout) => {
@@ -75,6 +75,13 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
 
   const applyModeChange = useCallback(
     (modeId: string, targetSpawnedId: string | null = focusedSpawnedId) => {
+      const toolForMode = (program: Parameters<typeof focusedProgramKeyV1>[0], modes: Parameters<typeof activeToolForModeV1>[0]) => {
+        const cell = core.toolRegisters.forApp(focusedProgramKeyV1(program));
+        const active = cell.read().value;
+        const next = activeToolForModeV1(modes, modeId, active);
+        if (next !== active) core.writeToolRegister(next, null, cell);
+        return next;
+      };
       const focused = targetSpawnedId === focusedSpawnedId;
       if (targetSpawnedId !== null) {
         const live = sessionRef.current;
@@ -97,20 +104,19 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
           const projection = decodeWorldProjectionTemplateId(pending.templateId);
           if (projection) registerPendingWorldProjection(spawnedWindowInstanceIdV1(binding.id, pending.windowId), projection);
         }
+        toolForMode(focusedProgramV1(null, binding), app.modes);
         if (!focused) return;
-        if (activeToolForModeV1(app.modes, modeId, core.activeToolIdRef.current) === null && core.activeToolIdRef.current !== null) core.writeToolRegister(null, null);
         dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
         return;
       }
-      const current = sessionRef.current;
-      const activeTool = focused ? core.activeToolIdRef.current : current?.viewState.activeToolId ?? null;
-      const nextTool = current ? activeToolForModeV1(current.app.modes, modeId, activeTool) : null;
-      if (focused && nextTool !== activeTool) core.writeToolRegister(nextTool, null);
+      const owner = sessionRef.current;
+      if (!owner || !owner.app.modes.some(mode => mode.id === modeId)) return;
+      const nextTool = toolForMode(focusedProgramV1({ ...owner, appId: owner.app.id }, null), owner.app.modes);
       dispatch({
         type: "SET_SESSION",
         value: (current) => {
-          if (!current) return current;
+          if (!current || current.pluginId !== owner.pluginId || current.app.id !== owner.app.id || current.instanceId !== owner.instanceId) return current;
           const layout = resolveLayoutForMode(current.app, modeId);
           const nextSession: ActiveSession = { ...current, viewState: { ...current.viewState, activeModeId: modeId, activeToolId: nextTool ?? undefined } };
           if (layout) {

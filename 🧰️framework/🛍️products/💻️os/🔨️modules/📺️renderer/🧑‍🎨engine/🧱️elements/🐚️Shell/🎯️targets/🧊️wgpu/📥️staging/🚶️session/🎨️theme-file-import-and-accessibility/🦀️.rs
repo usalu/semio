@@ -70,19 +70,34 @@ pub async fn present_media_export_bytes(filename: String, mime_type: String, byt
 /// `IMPORT_ABORT_ACTION_ID`: sent without a reason, a person's cancel, once a cancelled import handed the guest a chunk.
 pub const IMPORT_ABORT_ACTION_ID: &str = "importAbort";
 
+/// 🛑️ The captured owner of a cancelled import's outstanding staging cleanup.
+pub struct ImportTransferCancellation {
+    pub file: String,
+    pub staging: Option<(ActionDescriptor, (String, u32))>,
+}
+
 impl<'ctx> SessionCtx<'ctx> {
+    /// 🛑️ Arms the app's own abort only for a transfer that reached that guest.
+    pub fn abort_import_guest(&mut self, transfer: &semio_renderer_wgpu_shell_doc_open::ImportTransfer) {
+        if transfer.guest_delivered == 0 { return; }
+        let abort = ActionDescriptor { controller_id: transfer.controller_id.clone(), action: IMPORT_ABORT_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({}) };
+        let declares_abort = self.docs.action_session_for_owner(&abort, self.plugins, Some((&transfer.owner.0, transfer.owner.1)))
+            .is_some_and(|session| session.app.actions.iter().any(|action| action.id == IMPORT_ABORT_ACTION_ID));
+        if declares_abort { self.settle.deferred_actions.push_owned(abort, transfer.owner.clone()); }
+    }
+
     /// 🛑️ A person's Cancel of one import: its chunks are dropped, an import that already handed the guest a chunk arms the
     /// app's `importAbort` when the app declares it, and the person is told — React's `importOpenedFilesV1` cancel.
-    pub fn cancel_import_transfer(&mut self, id: u64) -> bool {
-        let Some(index) = self.opening.import_transfers.iter().position(|transfer| transfer.id == id) else { return false };
-        let Some(transfer) = self.opening.import_transfers.remove(index) else { return false };
-        let declares_abort = self.docs.session.as_ref().is_some_and(|session| session.app.actions.iter().any(|action| action.id == IMPORT_ABORT_ACTION_ID));
-        if transfer.delivered > 0 && declares_abort {
-            self.settle.deferred_actions.push(ActionDescriptor { controller_id: transfer.controller_id.clone(), action: IMPORT_ABORT_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({}) });
+    pub fn cancel_import_transfer(&mut self, id: u64) -> Option<ImportTransferCancellation> {
+        let index = self.opening.import_transfers.iter().position(|transfer| transfer.id == id)?;
+        let transfer = self.opening.import_transfers.remove(index)?;
+        let staging = transfer.staging_control(false);
+        self.abort_import_guest(&transfer);
+        if staging.is_none() {
+            let text = import_transfer_notice("import-cancelled", &transfer.first_file, None, self.prefs.active_locale());
+            self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
         }
-        let text = import_transfer_notice("import-cancelled", &transfer.first_file, None, self.prefs.active_locale());
-        self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
-        true
+        Some(ImportTransferCancellation { file: transfer.first_file, staging })
     }
 }
 

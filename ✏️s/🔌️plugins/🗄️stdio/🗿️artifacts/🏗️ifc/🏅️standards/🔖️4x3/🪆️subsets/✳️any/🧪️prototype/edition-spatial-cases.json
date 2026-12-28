@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "edition": "IFC4",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "additions": [],
+      "parents": [
+        [
+          "3061",
+          ""
+        ],
+        [
+          "3048",
+          "3061"
+        ],
+        [
+          "30",
+          "3048"
+        ]
+      ]
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
+      "additions": [
+        "#100=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'Project',$,$,$,$,(#6),$);",
+        "#101=IFCBUILDING('0BBBBBBBBBBBBBBBBBBBBB',$,'Building',$,$,$,$,$,.ELEMENT.,$,$,$);",
+        "#102=IFCRELAGGREGATES('0CCCCCCCCCCCCCCCCCCCCC',$,$,$,#100,(#101));",
+        "#103=IFCRELCONTAINEDINSPATIALSTRUCTURE('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#17),#101);",
+        "#104=IFCWALL('0EEEEEEEEEEEEEEEEEEEEE',$,'Nested',$,$,$,$,$);",
+        "#105=IFCRELNESTS('0FFFFFFFFFFFFFFFFFFFFF',$,$,$,#17,(#104));",
+        "#106=IFCWALL('0GGGGGGGGGGGGGGGGGGGGG',$,'Cycle A',$,$,$,$,$);",
+        "#107=IFCWALL('0HHHHHHHHHHHHHHHHHHHHH',$,'Cycle B',$,$,$,$,$);",
+        "#110=IFCRELNESTS('0IIIIIIIIIIIIIIIIIIIII',$,$,$,#101,(#104));",
+        "#111=IFCRELAGGREGATES('0JJJJJJJJJJJJJJJJJJJJJ',$,$,$,#106,(#107));",
+        "#112=IFCRELAGGREGATES('0KKKKKKKKKKKKKKKKKKKKK',$,$,$,#107,(#106));"
+      ],
+      "parents": [
+        [
+          "100",
+          ""
+        ],
+        [
+          "101",
+          "100"
+        ],
+        [
+          "17",
+          "101"
+        ],
+        [
+          "104",
+          "17"
+        ],
+        [
+          "106",
+          "107"
+        ],
+        [
+          "107",
+          ""
+        ]
+      ]
+    }
+  ]
+}

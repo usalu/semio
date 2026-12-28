@@ -1,0 +1,69 @@
+{
+  "plan": "🖼️picture-transfer.md",
+  "owner": "main session",
+  "after": [
+    "picture-metadata"
+  ],
+  "complete": true,
+  "edits": [
+    {
+      "id": "H1",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
+      "find": "import { segmentedDownloadSinkFactory, type SegmentedDownloadSinkFactory } from \"../../../📤️SegmentedDownload/🟦️.ts\";\n",
+      "replace": "import { segmentedDownloadSinkFactory, type SegmentedDownloadSinkFactory } from \"../../../📤️SegmentedDownload/🟦️.ts\";\nimport { removeImageMetadata } from \"../../../../../../../../../🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts\";\n"
+    },
+    {
+      "id": "H2",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
+      "find": "      const contents = await new Promise<string | null>((resolveFile) => {\n        const reader = new FileReader();\n        reader.onload = () => resolveFile(typeof reader.result === \"string\" ? reader.result : null);\n        reader.onerror = reader.onabort = () => resolveFile(null);\n        try { reader.readAsDataURL(file); } catch { resolveFile(null); }\n      });\n      if (contents !== null) opened.push({ contents, name: file.name });",
+      "replace": "      const contents = await readSelectedFilesBoundedV1([file], readAs, 0xffffffff, { signal: new AbortController().signal, progress: () => {} }).catch(() => []);\n      opened.push(...contents);"
+    },
+    {
+      "id": "H3",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
+      "find": "const contents = readAs === \"dataUrl\" ? await boundedFileDataUrl(bytes, file.type, control.signal) : new TextDecoder().decode(bytes);",
+      "replace": "const contents = readAs === \"dataUrl\" ? await boundedFileDataUrl(removeImageMetadata(bytes), file.type, control.signal) : new TextDecoder().decode(bytes);"
+    },
+    {
+      "id": "H4",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts",
+      "find": "          const contents = await new Promise<string | null>((resolveFile) => {\n            const reader = new FileReader();\n            reader.onload = () => resolveFile(typeof reader.result === \"string\" ? reader.result : null);\n            reader.onerror = () => resolveFile(null);\n            reader.readAsDataURL(file);\n          });\n          if (contents !== null) opened.push({ contents, name: file.name });\n          continue;",
+      "replace": "          opened.push(...await readSelectedFilesBoundedV1([file], readAs, 0xffffffff, UNTRACKED_READ).catch(() => []));\n          continue;"
+    },
+    {
+      "id": "H5",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+      "find": "        if read_as == Some(\"dataUrl\") {\n            let mime = if max_file_bytes.is_some() {",
+      "replace": "        if read_as == Some(\"dataUrl\") {\n            let bytes = semio_framework_pixels::remove_image_metadata(&bytes);\n            let mime = if max_file_bytes.is_some() {"
+    },
+    {
+      "id": "H6",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml",
+      "find": "semio-framework-io-base64 = { path = \"../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust\" }\n",
+      "replace": "semio-framework-io-base64 = { path = \"../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust\" }\nsemio-framework-pixels = { path = \"../../../../../../../../../../🔨️modules/🔲️pixels/📦️packages/🦀️rust\" }\n",
+      "note": "Cargo.lock gains the edge."
+    },
+    {
+      "id": "H7",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs",
+      "find": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\n",
+      "replace": "#[cfg(test)]\n#[path = \"🧪️tests/🦀️.rs\"]\nmod tests;\n\n#[cfg(all(test, not(target_arch = \"wasm32\")))]\n#[path = \"🧪️tests/🕵️picture-metadata/🦀️.rs\"]\nmod picture_metadata;\n"
+    },
+    {
+      "id": "H8",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+      "find": "/// 📤️ Reads picked or dropped files; one entry per file in order, or the refusal a person is told about.\n#[cfg(not(target_arch = \"wasm32\"))]\npub fn read_file_open_answer",
+      "replace": "/// 🏷️ The media type a picture file states by its first bytes; `None` for any other file.\n#[cfg(not(target_arch = \"wasm32\"))]\nfn picture_media_type(bytes: &[u8]) -> Option<&'static str> {\n    if bytes.starts_with(b\"\\x89PNG\\r\\n\\x1a\\n\") {\n        Some(\"image/png\")\n    } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {\n        Some(\"image/jpeg\")\n    } else if bytes.starts_with(b\"GIF87a\") || bytes.starts_with(b\"GIF89a\") {\n        Some(\"image/gif\")\n    } else if bytes.starts_with(b\"RIFF\") && bytes.get(8..12) == Some(b\"WEBP\") {\n        Some(\"image/webp\")\n    } else {\n        None\n    }\n}\n\n/// 📤️ Reads picked or dropped files; one entry per file in order, or the refusal a person is told about.\n#[cfg(not(target_arch = \"wasm32\"))]\npub fn read_file_open_answer"
+    },
+    {
+      "id": "H9",
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs",
+      "find": "            let mime = if max_file_bytes.is_some() {\n                \"application/octet-stream\".into()\n            } else {\n                extension.map(|ext| format!(\"application/{ext}\")).unwrap_or_else(|| \"application/octet-stream\".into())\n            };\n",
+      "replace": "            let mime: String = match picture_media_type(&bytes) {\n                Some(media_type) => media_type.into(),\n                None if max_file_bytes.is_some() => \"application/octet-stream\".into(),\n                None => extension.map(|ext| format!(\"application/{ext}\")).unwrap_or_else(|| \"application/octet-stream\".into()),\n            };\n",
+      "note": "Native picks were labelled application/<first accepted extension>, which draw and raster refuse."
+    }
+  ],
+  "moves": [],
+  "deletes": [],
+  "open": []
+}

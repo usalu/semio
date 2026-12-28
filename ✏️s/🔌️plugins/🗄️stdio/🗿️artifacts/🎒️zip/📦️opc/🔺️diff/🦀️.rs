@@ -269,18 +269,23 @@ impl OpcContentTypeChange {
     }
 }
 
-impl OpcDiff {
-    /// 🔎 Identifies a complete one-row content-type diff before validating it against a package.
-    pub fn single_content_type_edit(&self) -> Option<(OpcContentTypeList, OpcContentTypeEdit<'_>)> {
-        let (list, delta) = self.content_type_list()?;
-        let edit = match (&delta.inserted[..], &delta.removed[..], &delta.moved[..], &delta.modified[..]) {
+impl OpcContentTypeEntriesDelta {
+    fn single_edit(&self) -> Option<OpcContentTypeEdit<'_>> {
+        Some(match (self.inserted.as_slice(), self.removed.as_slice(), self.moved.as_slice(), self.modified.as_slice()) {
             ([row], [], [], []) => OpcContentTypeEdit::Insert(row),
             ([], [row], [], []) => OpcContentTypeEdit::Remove(row),
             ([], [], [row], []) => OpcContentTypeEdit::Move(row),
             ([], [], [], [row]) if row.patch.content_type.is_some() => OpcContentTypeEdit::Modify(row),
             _ => return None,
-        };
-        Some((list, edit))
+        })
+    }
+}
+
+impl OpcDiff {
+    /// 🔎 Identifies a complete one-row content-type diff before validating it against a package.
+    pub fn single_content_type_edit(&self) -> Option<(OpcContentTypeList, OpcContentTypeEdit<'_>)> {
+        let (list, delta) = self.content_type_list()?;
+        Some((list, delta.single_edit()?))
     }
 
     /// 📥 Stages one content-type list using the package's standard delta validation.
@@ -324,6 +329,21 @@ pub enum OpcRelationshipOwnerEdit<'a> {
     Remove(&'a OpcOwnerRemoval),
 }
 
+/// 🧷 Holds both validated package lanes for one reversible swap.
+pub struct OpcRelatedPartChange<'a> {
+    content_type: OpcContentTypeChange,
+    relationship: OpcRelationshipChange<'a>,
+}
+
+impl OpcRelatedPartChange<'_> {
+    /// 🔃 Exchanges the relationship and override lists with their staged versions.
+    pub fn swap(&mut self, package: &mut OpcPackage) -> Result<(), MutationApplyError> {
+        self.relationship.swap(package)?;
+        self.content_type.swap(&mut package.content_types);
+        Ok(())
+    }
+}
+
 /// 🔁 A validated relationship list and the owner's borrowed key for reversible publication.
 pub struct OpcRelationshipChange<'a> {
     owner: &'a str,
@@ -342,19 +362,54 @@ impl OpcRelationshipChange<'_> {
     }
 }
 
-impl OpcDiff {
-    /// 🔎 Identifies a pure, single relationship-row edit in an existing owner.
-    pub fn single_relationship_edit(&self) -> Option<(&str, OpcRelationshipEdit<'_>)> {
-        let owner = self.existing_relationship_edit()?;
-        let delta = &owner.patch.relationships;
-        let edit = match (&delta.inserted[..], &delta.removed[..], &delta.moved[..], &delta.modified[..]) {
+impl OpcRelationshipsDelta {
+    fn single_edit(&self) -> Option<OpcRelationshipEdit<'_>> {
+        Some(match (self.inserted.as_slice(), self.removed.as_slice(), self.moved.as_slice(), self.modified.as_slice()) {
             ([row], [], [], []) => OpcRelationshipEdit::Insert(row),
             ([], [row], [], []) => OpcRelationshipEdit::Remove(row),
             ([], [], [row], []) => OpcRelationshipEdit::Move(row),
             ([], [], [], [row]) if !row.patch.is_empty() => OpcRelationshipEdit::Modify(row),
             _ => return None,
-        };
-        Some((&owner.id, edit))
+        })
+    }
+}
+
+impl OpcOwnersDelta {
+    fn single_existing_owner(&self) -> Option<&OpcOwnerModification> {
+        match (self.inserted.as_slice(), self.removed.as_slice(), self.moved.as_slice(), self.modified.as_slice()) {
+            ([], [], [], [owner]) => Some(owner),
+            _ => None,
+        }
+    }
+}
+
+impl OpcDiff {
+    /// 🔎 Identifies a pure, single relationship-row edit in an existing owner.
+    pub fn single_relationship_edit(&self) -> Option<(&str, OpcRelationshipEdit<'_>)> {
+        let owner = self.existing_relationship_edit()?;
+        Some((&owner.id, owner.patch.relationships.single_edit()?))
+    }
+
+    /// 📦 Borrows the two OPC insertions for a new related part with an override.
+    pub fn related_part_insertions(&self) -> Option<(&str, &OpcRelationshipInsertion, &OpcContentTypeInsertion)> {
+        let (owner, overrides) = self.related_part_lanes()?;
+        let OpcContentTypeEdit::Insert(override_entry) = overrides.single_edit()? else { return None };
+        let OpcRelationshipEdit::Insert(relationship) = owner.patch.relationships.single_edit()? else { return None };
+        Some((owner.id.as_str(), relationship, override_entry))
+    }
+
+    /// 🧹 Identifies a related part's override and relationship removals.
+    pub fn related_part_removals(&self) -> Option<(&str, &OpcRelationshipRemoval, &OpcContentTypeRemoval)> {
+        let (owner, overrides) = self.related_part_lanes()?;
+        let OpcContentTypeEdit::Remove(override_entry) = overrides.single_edit()? else { return None };
+        let OpcRelationshipEdit::Remove(relationship) = owner.patch.relationships.single_edit()? else { return None };
+        Some((owner.id.as_str(), relationship, override_entry))
+    }
+
+    fn related_part_lanes(&self) -> Option<(&OpcOwnerModification, &OpcContentTypeEntriesDelta)> {
+        let OpcDiff { comment: None, parts: None, content_types: Some(types), relationships: Some(owners) } = self else { return None };
+        let OpcContentTypesDiff { defaults: None, overrides: Some(overrides) } = types else { return None };
+        Some((owners.single_existing_owner()?, overrides))
     }
 
     /// 🔍 Identifies a pure, single relationship owner insertion or removal.
@@ -376,6 +431,27 @@ impl OpcDiff {
         Ok(Some(OpcRelationshipChange { owner: &owner.id, relationships }))
     }
 
+    /// 🧺 Stages a related part's override and existing-owner relationship together.
+    pub fn stage_related_part_change(&self, package: &OpcPackage, capability: ApplyCapability) -> Result<Option<OpcRelatedPartChange<'_>>, MutationApplyError> {
+        let Some((owner, overrides)) = self.related_part_lanes() else { return Ok(None); };
+        let related = (overrides.single_edit(), owner.patch.relationships.single_edit());
+        if !matches!(related,
+            (Some(OpcContentTypeEdit::Insert(_)), Some(OpcRelationshipEdit::Insert(_)))
+                | (Some(OpcContentTypeEdit::Remove(_)), Some(OpcRelationshipEdit::Remove(_)))
+        ) {
+            return Ok(None);
+        }
+        let Some(base_relationships) = package.relationships.relationships(&owner.id) else { return Ok(None); };
+        let rows = overrides.commit_onto(&content_type_rows(&package.content_types.overrides), capability)
+            .map_err(|error| error.under(["contentTypes", "overrides"]))?;
+        let relationships = owner.patch.relationships.commit_onto(base_relationships, capability)
+            .map_err(|error| error.under(["relationships", "modified", "0", "relationships"]))?;
+        Ok(Some(OpcRelatedPartChange {
+            content_type: OpcContentTypeChange { list: OpcContentTypeList::Overrides, entries: content_type_entries(rows) },
+            relationship: OpcRelationshipChange { owner: &owner.id, relationships },
+        }))
+    }
+
     /// 🗂️ Stages an owners-list edit independently of the rest of the package.
     pub fn stage_relationship_owners(&self, package: &OpcPackage, capability: ApplyCapability) -> Result<Option<OpcRelationshipOwners>, MutationApplyError> {
         self.relationship_owner_delta().map(|delta| apply_relationship_owners(delta, &package.relationships, capability)).transpose()
@@ -387,11 +463,7 @@ impl OpcDiff {
     }
 
     fn existing_relationship_edit(&self) -> Option<&OpcOwnerModification> {
-        let owners = self.relationship_owner_delta()?;
-        match (&owners.inserted[..], &owners.removed[..], &owners.moved[..], &owners.modified[..]) {
-            ([], [], [], [owner]) => Some(owner),
-            _ => None,
-        }
+        self.relationship_owner_delta()?.single_existing_owner()
     }
 }
 

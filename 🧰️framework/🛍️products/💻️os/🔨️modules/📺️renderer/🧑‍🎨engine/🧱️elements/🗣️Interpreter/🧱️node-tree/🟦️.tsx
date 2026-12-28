@@ -19,6 +19,7 @@ import {
   type MouseEvent as ReactMouseEvent
 } from "../../⚛️react-port/🟦️.ts";
 import { rowActionAdmissionKeyV1 } from "../🎬️row-action-admission/🟦️.ts";
+import { heldQueueOfV1, inputBarrierForEventV1 } from "../../🚦️input-order/🟦️.ts";
 import {
   Tree,
   CATALOGUE_DRAG_MIME,
@@ -27,6 +28,8 @@ import {
   SharedBorderRowCell,
   cn,
   treeRowHeightPx,
+  ButtonGroup,
+  useMediaQuery,
   treeWindowDomAttributes,
   treeWindowPathOf,
   treeWindowSpacerRows,
@@ -46,7 +49,10 @@ import {
   type UiDocumentState
 } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type UiNodeId, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
-import { interactionDomainSelectionV1, leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeInteractionSelectionV1, subscribeLeftoverSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
+import { leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeLeftoverSelectionV1, useInteractionSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
+import { isEditorControlTarget, isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
+import { activeTableCellV1, tableCellPickV1 } from "../📊️table-window/table-cell-pick.ts";
+import { GuestDocumentWindowContext } from "../🧭️local-document-owner/🟦️.ts";
 import { type UiPresenceOverlayValue, usePresenceOverlayEntry, useUiPresenceOverlay } from "../👥️presence-overlay/🟦️.ts";
 import { TREE_ROW_REORDER_MIME, treeSectionsDragMime } from "../🌲️tree-panel-boundary/🟦️.ts";
 import { OPERATION_PROGRESS_GROUP_KEY, OperationRevealDelayContext, type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
@@ -86,16 +92,20 @@ import {
   type TreeWalkContextV1,
   useTreeWindowContext,
   createTreeRevealV1,
+  tableInlineSignV1,
   useTreeWindowObserver
 } from "../🪟️tree-windows/🟦️.ts";
 import { type RowActionAdmissionControllerV1, rowTreeActions, TableRowActionButton, useRowActionAdmissionV1 } from "../🧾️row-actions/🟦️.tsx";
 import { SurfaceView } from "../🖼️surface-views/🟦️.tsx";
 import { useTreeRowContextMenu } from "../🖱️tree-menu/🟦️.tsx";
 import {
+  TABLE_ROW_HEADER_WIDTH_PX,
   tableWindowColumnTemplate,
   tableWindowNextColumnV1,
   tableWindowNextRowV1,
-  tableWindowScrollLeftForColumnV1,
+  scrollTableCellV1,
+  tableWindowRowPx,
+  tableWindowLayoutV1,
   tableWindowScrollTopForRowV1,
   tableWindowStepCellV1,
   tableWindowViewportCapRowsV1,
@@ -295,7 +305,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
   const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
   const leftoverIds = leftover?.ids;
   const pickDomain = (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? null;
-  const domainIds = useSyncExternalStore(subscribeInteractionSelectionV1, () => (pickDomain === null ? null : interactionDomainSelectionV1(pickDomain)), () => null);
+  const domainIds = useInteractionSelectionV1(pickDomain);
   const windows = useTreeWindowContext();
   const openRevision = useSyncExternalStore(windows?.subscribe ?? noSubscription, windows?.revision ?? zeroRevision, zeroRevision);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -432,8 +442,14 @@ export function treeAccessibleName(sections: readonly { readonly label?: unknown
  * ⌨️ One tab stop (the active row). Up/Down, PageUp/PageDown and Home/End move it over the whole logical
  * extent, scrolling rows the host has not streamed yet into view and focusing them the moment they arrive;
  * Enter/Space fire the row's own activation; Right/Left walk the row's actions; Escape returns to the row. */
+const tableSourceTokensV1 = new WeakMap<object, number>();
+let nextTableSourceTokenV1 = 0;
+
 function TableView({ store, record, context }: { readonly store: UiDocumentStore; readonly record: UiNodeRecord; readonly context: UiInterpreterContext }) {
   const revision = useUiDocumentRevision(store);
+  const source = store.getState();
+  let sourceToken = tableSourceTokensV1.get(source);
+  if (sourceToken === undefined) { sourceToken = ++nextTableSourceTokenV1; tableSourceTokensV1.set(source, sourceToken); }
   const rowAdmission = useRowActionAdmissionV1(context);
   const windows = useTreeWindowContext();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -441,13 +457,17 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const focusRowRef = useRef<number | null>(null);
   const focusCellRef = useRef<{ readonly row: number; readonly column: number } | null>(null);
   const anchorRef = useRef<TablePickCellV1 | null>(null);
-  const dragRef = useRef<{ last: string } | null>(null);
-  const pendingPickRef = useRef<{ readonly row: number; readonly column: number; readonly extend: boolean } | null>(null);
+  const heldDrag = useRef<ReturnType<typeof heldQueueOfV1>["held"] | null>(null);
+  const dragRef = useRef<{ last: string; readonly source: ReturnType<typeof store.getState> } | null>(null);
   const overlay = useUiPresenceOverlay();
   const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
   const component = record.component as Extract<Component, { type: "table" }>;
+  const windowId = useContext(GuestDocumentWindowContext);
+  const selectedCells = useInteractionSelectionV1(component.interactionDomain);
+  const revealedCell = useRef<string | null>(null);
   const pickBinding = (record.bindings ?? []).find((binding) => binding.trigger === "activate");
   const pickGranularity = component.granularity ?? undefined;
+  const pendingPickRef = useRef<{ readonly row: number; readonly column: number; readonly extend: boolean; readonly origin: TablePickCellV1; readonly window: string | null; readonly table: string; readonly domain: string; readonly granularity: string; readonly action: NonNullable<typeof pickBinding>["action"] } | null>(null);
   const pickable = Boolean(component.interactionDomain && pickGranularity && pickBinding);
   const rows = useMemo(() => {
     void revision;
@@ -455,90 +475,177 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
     return (record.children ?? []).map((id) => state.nodes.get(id)).filter((row): row is UiNodeRecord => !!row && row.component.type === "tableRow");
   }, [store, record, revision]);
   const window = component.window ?? undefined;
+  const { frozenRows: fixedRows, frozenColumns: fixedColumns, keyboardEnd } = tableWindowLayoutV1(component, rows.length, component.columns.length);
   const total = window ? Math.max(rows.length, Math.floor(window.total)) : rows.length;
-  const { leading, trailing } = treeWindowSpacerRows(window ?? { total, offset: 0, rowExtent: "standard" }, rows.length);
+  const rowOffset = window ? Math.max(fixedRows, Math.floor(window.offset)) : fixedRows;
+  const leading = Math.max(0, rowOffset - fixedRows);
+  const trailing = Math.max(0, total - rowOffset - (rows.length - fixedRows));
+  const logicalRow = (position: number) => position < fixedRows ? position : rowOffset + position - fixedRows;
   const columnWindow = component.columnWindow ?? undefined;
   const columnTotal = columnWindow ? Math.max(component.columns.length, Math.floor(columnWindow.total)) : component.columns.length;
-  const { leading: columnLeading, trailing: columnTrailing } = treeWindowSpacerRows(columnWindow ?? { total: columnTotal, offset: 0, rowExtent: "standard" }, component.columns.length);
-  const rowPx = treeRowHeightPx;
+  const columnOffset = columnWindow ? Math.max(fixedColumns, Math.floor(columnWindow.offset)) : fixedColumns;
+  const columnLeading = Math.max(0, columnOffset - fixedColumns);
+  const columnTrailing = Math.max(0, columnTotal - columnOffset - (component.columns.length - fixedColumns));
+  const logicalColumnAt = (position: number) => position < fixedColumns ? position : columnOffset + position - fixedColumns;
+  const rowPx = tableWindowRowPx(treeRowHeightPx, useMediaQuery("(pointer: coarse)"));
   const actionColumns = rows.reduce((widest, row) => Math.max(widest, ((row.component as Extract<Component, { type: "tableRow" }>).rowActions ?? []).length), 0);
   const hasActions = actionColumns > 0;
-  const template = tableWindowColumnTemplate(component.columns.length, actionColumns, columnLeading, columnTrailing);
+  const gutter = component.rowHeaders ? TABLE_ROW_HEADER_WIDTH_PX : 0;
+  const template = (gutter ? `${gutter}px ` : "") + tableWindowColumnTemplate(component.columns.length, actionColumns, columnLeading, columnTrailing, rowPx, fixedColumns);
   const [active, setActive] = useState(0);
-  const activeRow = active >= leading && active < leading + rows.length ? active : leading;
-  const range = useLabel("ui.host.tableRowRange", { from: rows.length > 0 ? leading + 1 : 0, to: leading + rows.length, total });
+  const activeRow = rows.some((_, position) => logicalRow(position) === active) ? active : logicalRow(0);
+  const range = useLabel("ui.host.tableRowRange", { from: rows.length > fixedRows ? rowOffset + 1 : fixedRows > 0 ? 1 : 0, to: rows.length > fixedRows ? rowOffset + rows.length - fixedRows : fixedRows, total });
   const [servableRows, setServableRows] = useState<number | null>(null);
   const viewportCapRows = tableWindowViewportCapRowsV1(null, servableRows, total);
-  const rowRange = component.rowLabel ? `${component.rowLabel}: ${rows.length > 0 ? leading + 1 : 0}–${leading + rows.length} / ${total}` : range;
-  const columnRange = `${component.columnLabel ? `${component.columnLabel}: ` : ""}${component.columns.length > 0 ? columnLeading + 1 : 0}–${columnLeading + component.columns.length} / ${columnTotal}`;
+  const rowRange = component.rowLabel ? `${component.rowLabel}: ${rows.length > fixedRows ? rowOffset + 1 : fixedRows > 0 ? 1 : 0}–${rows.length > fixedRows ? rowOffset + rows.length - fixedRows : fixedRows} / ${total}` : range;
+  const columnRange = `${component.columnLabel ? `${component.columnLabel}: ` : ""}${component.columns.length > fixedColumns ? columnOffset + 1 : fixedColumns > 0 ? 1 : 0}–${component.columns.length > fixedColumns ? columnOffset + component.columns.length - fixedColumns : fixedColumns} / ${columnTotal}`;
+  const cellAt = (row: number, column: number): TablePickCellV1 | undefined => {
+    if (!pickable || (row >= fixedRows && row < rowOffset) || (column >= fixedColumns && column < columnOffset)) return;
+    const rowIndex = row < fixedRows ? row : row - rowOffset + fixedRows;
+    const columnIndex = column < fixedColumns ? column : column - columnOffset + fixedColumns;
+    const record = rows[rowIndex]?.component;
+    const id = record?.type === "tableRow" ? record.cellIds?.[columnIndex] : undefined;
+    if (id !== undefined) return { row, column, id };
+  };
+  const pendingOriginChanged = (pending: NonNullable<typeof pendingPickRef.current>): boolean => {
+    if (!pickable || !pickBinding || pending.window !== windowId || pending.table !== record.key || pending.domain !== component.interactionDomain || pending.granularity !== pickGranularity || pending.action.scope !== pickBinding.action.scope || pending.action.name !== pickBinding.action.name || pending.action.version !== pickBinding.action.version) return true;
+    const rowIndex = rows.findIndex((_, position) => logicalRow(position) === pending.origin.row);
+    const columnIndex = component.columns.findIndex((_, position) => logicalColumnAt(position) === pending.origin.column);
+    if (rowIndex < 0 || columnIndex < 0) return false;
+    const origin = rows[rowIndex]?.component;
+    return origin?.type !== "tableRow" || origin.cellIds?.[columnIndex] !== pending.origin.id;
+  };
   useTreeWindowObserver(rootRef, windows, revision, store, (memory) => {
     const learned = memory.get(treeWindowPathOf(context.windowPath, record.key) ?? record.key)?.capacity ?? null;
     if (learned !== null) setServableRows((current) => (current === learned ? current : learned));
   });
   useEffect(() => {
     const wanted = focusRowRef.current;
-    if (wanted === null || wanted < leading || wanted >= leading + rows.length) return;
+    if (wanted === null || !rows.some((_, position) => logicalRow(position) === wanted)) return;
     const element = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${wanted}"]`);
     if (!element) return;
     focusRowRef.current = null;
     element.focus({ preventScroll: true });
-  }, [leading, rows]);
+  }, [rowOffset, fixedRows, rows]);
   useEffect(() => {
     const wanted = focusCellRef.current;
-    if (!wanted || wanted.column < columnLeading || wanted.column >= columnLeading + component.columns.length) return;
+    if (!wanted || !component.columns.some((_, position) => logicalColumnAt(position) === wanted.column)) return;
+    const pending = pendingPickRef.current;
+    if (pending && pending.row === wanted.row && pending.column === wanted.column && pendingOriginChanged(pending)) {
+      pendingPickRef.current = null;
+      focusCellRef.current = null;
+      anchorRef.current = null;
+      return;
+    }
     const row = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${wanted.row}"]`);
     const cell = row?.querySelector<HTMLElement>(`[data-table-column-index="${wanted.column}"]`);
     const target = cell?.querySelector<HTMLElement>("input, textarea, select, button, [contenteditable='true'], [tabindex]") ?? cell;
     if (!target) return;
     focusCellRef.current = null;
     target.focus({ preventScroll: true });
-  }, [columnLeading, component.columns.length, rows]);
-  const materialised = useMemo((): readonly TablePickCellV1[] => {
-    if (!pickable) return [];
-    return rows.flatMap((row, position) => ((row.component as Extract<Component, { type: "tableRow" }>).cellIds ?? []).map((id, cell) => ({ row: leading + position, column: columnLeading + cell, id })));
-  }, [pickable, rows, leading, columnLeading]);
-  const cellAt = (row: number, column: number) => materialised.find((cell) => cell.row === row && cell.column === column);
+  }, [columnOffset, fixedColumns, component.columns.length, rows]);
+  const addressedScopes = useMemo(() => new Set((selectedCells ?? []).flatMap((id) => {
+    const pick = tableCellPickV1(id);
+    return pick?.window === windowId && pick.table === record.key ? [pick.scope] : [];
+  })), [selectedCells, windowId, record.key]);
+  const currentAnchor = (): TablePickCellV1 | null => {
+    const anchor = anchorRef.current;
+    if (!anchor) return null;
+    const mounted = cellAt(anchor.row, anchor.column);
+    if (mounted && mounted.id !== anchor.id) { anchorRef.current = null; return null; }
+    return anchor;
+  };
   const dispatchPick = (merge: string, targets: readonly { readonly granularity: string; readonly id: string }[]) => {
     if (!pickBinding || targets.length === 0) return;
     void context.onIntent(context.store.buildIntent(record, pickBinding, treePickIntentInputV1(merge as Parameters<typeof treePickIntentInputV1>[0], targets)));
   };
-  const rectangle = (anchor: TablePickCellV1, focus: TablePickCellV1) => tablePickRectangleV1(anchor, focus, materialised, pickGranularity!);
+  const rectangle = (anchor: TablePickCellV1, focus: TablePickCellV1) => {
+    const cells = rows.flatMap((record, row) => {
+      const logical = logicalRow(row);
+      if (logical < Math.min(anchor.row, focus.row) || logical > Math.max(anchor.row, focus.row) || record.component.type !== "tableRow") return [];
+      return (record.component.cellIds ?? []).map((id, column) => ({ row: logical, column: logicalColumnAt(column), id }));
+    });
+    return tablePickRectangleV1(anchor, focus, cells, pickGranularity!);
+  };
   const pickAt = (cell: TablePickCellV1, modifiers: { readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean }): string => {
+    pendingPickRef.current = null;
+    focusCellRef.current = null;
+    focusRowRef.current = null;
     const merge = interactionMergeFromModifiers(modifiers);
-    if (merge === "range" && anchorRef.current) {
-      dispatchPick("replace", rectangle(anchorRef.current, cell));
+    const anchor = currentAnchor();
+    if (merge === "range" && anchor) {
+      dispatchPick("replace", rectangle(anchor, cell));
       return merge;
     }
     anchorRef.current = cell;
     dispatchPick(merge === "range" ? "replace" : merge, [{ granularity: pickGranularity!, id: cell.id }]);
     return merge;
   };
-  useEffect(() => {
-    const pending = pendingPickRef.current;
-    if (!pending) return;
-    const cell = cellAt(pending.row, pending.column);
-    if (!cell) return;
-    pendingPickRef.current = null;
-    if (pending.extend && anchorRef.current) dispatchPick("replace", rectangle(anchorRef.current, cell));
+  const publishKeyboardPick = (cell: TablePickCellV1, extend: boolean) => {
+    const anchor = currentAnchor();
+    if (extend && anchor) dispatchPick("replace", rectangle(anchor, cell));
     else {
       anchorRef.current = cell;
       dispatchPick("replace", [{ granularity: pickGranularity!, id: cell.id }]);
     }
-  }, [materialised]);
+  };
+  useEffect(() => {
+    const pending = pendingPickRef.current;
+    if (!pending) return;
+    if (pendingOriginChanged(pending)) {
+      pendingPickRef.current = null;
+      focusCellRef.current = null;
+      anchorRef.current = null;
+      return;
+    }
+    const cell = cellAt(pending.row, pending.column);
+    if (!cell) return;
+    pendingPickRef.current = null;
+    publishKeyboardPick(cell, pending.extend);
+  }, [pickable, rows, rowOffset, fixedRows, columnOffset, fixedColumns]);
   useEffect(() => {
     const view = rootRef.current?.ownerDocument;
     if (!view) return;
     const end = () => {
+      if (dragRef.current && dragRef.current.source !== store.getState()) anchorRef.current = null;
       dragRef.current = null;
     };
-    view.addEventListener("mouseup", end);
-    return () => view.removeEventListener("mouseup", end);
-  }, []);
+    const release = () => {
+      const queue = heldDrag.current;
+      heldDrag.current = null;
+      if (!queue?.offer({ press: false, turns: true, deliver: () => { end(); return "used"; } }, false)) end();
+    };
+    view.addEventListener("mouseup", release);
+    return () => view.removeEventListener("mouseup", release);
+  }, [store]);
+  useEffect(() => {
+    const selection = windowId && selectedCells ? activeTableCellV1(selectedCells, windowId) : null;
+    if (!selection || selection.target.table !== record.key) { revealedCell.current = null; return; }
+    const { id, target } = selection;
+    const scroller = scrollRef.current;
+    if (!scroller || revealedCell.current === id || target.row >= total || target.column >= columnTotal) return;
+    const mounted = cellAt(target.row, target.column);
+    if (mounted && mounted.id !== target.scope) return;
+    let cancelled = false;
+    let observer: ResizeObserver | undefined;
+    const reveal = () => {
+      if (cancelled || revealedCell.current === id || !scroller.clientWidth || scroller.clientHeight <= rowPx) return;
+      revealedCell.current = id;
+      observer?.disconnect();
+      scrollTableCellV1(scroller, target.row, target.column, rowPx, fixedRows, fixedColumns, gutter);
+    };
+    reveal();
+    if (revealedCell.current !== id && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(reveal);
+      observer.observe(scroller);
+    }
+    return () => { cancelled = true; observer?.disconnect(); };
+  }, [selectedCells, windowId, record.key, total, columnTotal, rowPx, fixedRows, fixedColumns, gutter, rows, rowOffset, columnOffset, pickable]);
   const moveTo = (index: number) => {
     setActive(index);
     focusRowRef.current = index;
     const scroller = scrollRef.current;
-    if (scroller) scroller.scrollTop = tableWindowScrollTopForRowV1(index, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx);
+    if (scroller && index >= fixedRows) scroller.scrollTop = tableWindowScrollTopForRowV1(index, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx, fixedRows);
     const element = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${index}"]`);
     if (element) {
       focusRowRef.current = null;
@@ -553,10 +660,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const moveCell = (row: number, column: number) => {
     focusCellRef.current = { row, column };
     const scroller = scrollRef.current;
-    if (scroller) {
-      scroller.scrollLeft = tableWindowScrollLeftForColumnV1(column, TABLE_COLUMN_WINDOW_WIDTH_PX, scroller.scrollLeft, scroller.clientWidth);
-      scroller.scrollTop = tableWindowScrollTopForRowV1(row, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx);
-    }
+    if (scroller) scrollTableCellV1(scroller, row, column, rowPx, fixedRows, fixedColumns, gutter);
     const cell = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${row}"] [data-table-column-index="${column}"]`);
     const target = cell?.querySelector<HTMLElement>("input, textarea, select, button, [contenteditable='true'], [tabindex]") ?? cell;
     if (target) {
@@ -565,30 +669,32 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
     }
   };
   const onRowKeyDown = (event: import("../../⚛️react-port/🟦️.ts").KeyboardEvent<HTMLDivElement>, row: UiNodeRecord, index: number) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     if (event.target !== event.currentTarget) {
-      const cell = (event.target as HTMLElement).closest<HTMLElement>("[data-table-column-index]");
-      if (pickable && cell && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        const target = event.target as HTMLElement;
-        const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
-        const field = target as HTMLInputElement;
-        const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
-        const caretAtEdge = !editing || (field.selectionStart === field.selectionEnd && field.selectionStart === (event.key === "ArrowLeft" ? 0 : field.value.length));
-        if (horizontal && !caretAtEdge) return;
+      const target = event.target as HTMLElement;
+      const cell = target.closest<HTMLElement>("[data-table-column-index]");
+      const modified = event.ctrlKey || event.metaKey;
+      const rtl = scrollRef.current && tableInlineSignV1(scrollRef.current) < 0;
+      const key = rtl && event.key === "ArrowRight" ? "ArrowLeft" : rtl && event.key === "ArrowLeft" ? "ArrowRight" : event.key;
+      if (cell && target !== cell) {
+        if (target.closest('[data-draft-dirty="true"]') || isEditorControlTarget(target, cell)) return;
+        if (target instanceof HTMLInputElement) {
+          if (target.selectionStart === null || target.selectionStart !== target.selectionEnd) return;
+          if (!modified && (key === "ArrowLeft" || key === "ArrowRight") && target.selectionStart !== (key === "ArrowLeft" ? 0 : target.value.length)) return;
+        } else if (isEditableEventTarget(target)) return;
+      }
+      if (pickable && cell && !event.altKey) {
         const current = { row: index, column: Number(cell.getAttribute("data-table-column-index")) };
-        const next = tableWindowStepCellV1(event.key, current, total, columnTotal);
+        const next = tableWindowStepCellV1(key, current, total, columnTotal, modified, keyboardEnd);
         if (next) {
           event.preventDefault();
           const origin = cellAt(current.row, current.column);
           if (event.shiftKey && !anchorRef.current && origin) anchorRef.current = origin;
           const known = cellAt(next.row, next.column);
+          if (!known && (!origin || !pickBinding || !component.interactionDomain || !pickGranularity)) return;
+          pendingPickRef.current = known || !origin || !pickBinding || !component.interactionDomain || !pickGranularity ? null : { ...next, extend: event.shiftKey, origin, window: windowId, table: record.key, domain: component.interactionDomain, granularity: pickGranularity, action: { ...pickBinding.action } };
           moveCell(next.row, next.column);
-          if (known) {
-            if (event.shiftKey && anchorRef.current) dispatchPick("replace", rectangle(anchorRef.current, known));
-            else {
-              anchorRef.current = known;
-              dispatchPick("replace", [{ granularity: pickGranularity!, id: known.id }]);
-            }
-          } else pendingPickRef.current = { ...next, extend: event.shiftKey };
+          if (known) publishKeyboardPick(known, event.shiftKey);
           return;
         }
       }
@@ -600,9 +706,9 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
         }
         return;
       }
-      if (cell && (event.ctrlKey || event.metaKey)) {
+      if (!pickable && cell && !event.altKey && (event.ctrlKey || event.metaKey)) {
         const current = Number(cell.getAttribute("data-table-column-index"));
-        const next = tableWindowNextColumnV1(event.key, current, columnTotal);
+        const next = tableWindowNextColumnV1(key, current, columnTotal);
         if (next !== null) {
           event.preventDefault();
           moveCell(index, next);
@@ -639,140 +745,197 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   };
   const cellClass = "flex min-w-0 items-center truncate px-single";
   return (
-    <div
-      ref={rootRef}
-      id={nodeDomId(store, record, context.domScope)}
-      data-ui-node-id={record.id}
-      data-ui-node-key={record.key}
-      role="grid"
-      aria-label={component.label}
-      aria-rowcount={total + 1}
-      aria-colcount={columnTotal + (hasActions ? 1 : 0)}
-      aria-multiselectable={pickable || undefined}
-      aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}
-      className={cn("flex min-h-0 min-w-0 flex-1 flex-col", activityBorderClass(record))}
-      style={layoutSpecStyle(record.layout)}
-    >
-      <div ref={scrollRef} role="rowgroup" data-slot="table-window-scroll" data-table-viewport-cap={viewportCapRows ?? undefined} className="min-h-0 min-w-0 flex-1 overflow-auto" style={{ scrollPaddingTop: rowPx, maxHeight: viewportCapRows === null ? undefined : (viewportCapRows + 1) * rowPx }}>
-        <div
-          {...(treeWindowDomAttributes(columnWindow, component.columns.length, `${record.key}.columns`, treeWindowPathOf(context.windowPath, `${record.key}.columns`)) ?? {})}
-          data-tree-window-axis={columnWindow ? "column" : undefined}
-          className="min-w-0"
-          style={{ width: columnWindow ? columnTotal * TABLE_COLUMN_WINDOW_WIDTH_PX : undefined }}
-        >
-          <div role="row" aria-rowindex={1} data-shared-border-frame="" data-shared-border-edges="bottom" className="sticky top-0 z-10 grid min-w-0 ui-surface text-2xs font-semibold uppercase tracking-wide text-muted-foreground" style={{ gridTemplateColumns: template, height: rowPx }}>
-            {columnLeading > 0 ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
-            {component.columns.map((column, position) => {
-              const logicalColumn = columnLeading + position;
-              return (
-                <div key={logicalColumn} role="columnheader" aria-colindex={logicalColumn + 1} data-tree-window-column={logicalColumn} data-table-column-index={logicalColumn} className={cellClass}>
-                  {column}
-                </div>
-              );
-            })}
-            {hasActions ? (
-              <div role="columnheader" aria-colindex={columnTotal + 1} className={cellClass}>
-                {component.actionsLabel ?? ""}
-              </div>
-            ) : null}
-            {columnTrailing > 0 ? <div aria-hidden="true" data-table-column-spacer="trailing" /> : null}
-          </div>
-          <div {...(treeWindowDomAttributes(window, rows.length, record.key, treeWindowPathOf(context.windowPath, record.key)) ?? {})} className="min-w-0">
-            {leading > 0 ? <div aria-hidden="true" data-tree-window-spacer="leading" style={{ height: leading * rowPx }} /> : null}
-            {rows.map((row, position) => {
-              const index = leading + position;
-              const props = row.component as Extract<Component, { type: "tableRow" }>;
-              const cellNodes = row.children ?? [];
-              const cellIds = pickable ? (props.cellIds ?? []) : [];
-              const name = props.cells[0] ?? row.key;
-              const rowDomId = nodeDomId(store, row, context.domScope);
-              const cellContext: UiInterpreterContext = { ...context, domScope: rowDomId };
-              return (
-                <div
-                  key={row.key}
-                  id={rowDomId}
-                  data-ui-node-id={row.id}
-                  data-ui-node-key={row.key}
-                  data-tree-window-row={index}
-                  data-table-row-index={index}
-                  role="row"
-                  aria-rowindex={index + 2}
-                  tabIndex={index === activeRow ? 0 : -1}
-                  onFocus={(event) => {
-                    if (event.target === event.currentTarget) setActive(index);
-                  }}
-                  onClick={(event) => {
-                    if (event.target === event.currentTarget) {
-                      moveTo(index);
-                      return;
-                    }
-                    if ((event.target as HTMLElement).closest("input, textarea, select, button, [contenteditable='true'], [role='button'], [role='textbox']")) return;
-                    const picked = (event.target as HTMLElement).closest<HTMLElement>("[data-table-cell-id]");
-                    if (picked) {
-                      picked.focus({ preventScroll: true });
-                      return;
-                    }
-                    moveTo(index);
-                  }}
-                  onDoubleClick={(event) => {
-                    if (!(event.target as HTMLElement).closest("input, textarea, select, button, [contenteditable='true'], [role='button'], [role='textbox']")) activateRow(row);
-                  }}
-                  onKeyDown={(event) => onRowKeyDown(event, row, index)}
-                  data-shared-border-frame="" data-shared-border-edges="bottom"
-                  className="grid min-w-0 cursor-default text-xs outline-none hover:bg-muted/40 focus-visible:bg-muted/60"
-                  style={{ gridTemplateColumns: template, minHeight: rowPx, height: cellNodes.length > 0 ? undefined : rowPx }}
-                >
-                  {columnLeading > 0 ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
-                  {component.columns.map((column, cell) => {
-                    const logicalColumn = columnLeading + cell;
-                    const cellId = cellIds[cell];
-                    const picked = cellId !== undefined && (overlay.byKey.get(cellId)?.selected === true || leftoverItemSelectedV1(cellId, leftover?.ids));
-                    const pickCell: TablePickCellV1 | undefined = cellId === undefined ? undefined : { row: index, column: logicalColumn, id: cellId };
-                    return (
-                      <div
-                        key={logicalColumn}
-                        role="gridcell"
-                        aria-colindex={logicalColumn + 1}
-                        aria-selected={pickCell ? picked : undefined}
-                        data-table-column-index={logicalColumn}
-                        data-table-cell-id={cellId}
-                        data-selected={picked || undefined}
-                        tabIndex={pickCell && !cellNodes[cell] ? -1 : undefined}
-                        onMouseDown={pickCell ? (event) => {
-                          if (event.button !== 0) return;
-                          const merge = pickAt(pickCell, event);
-                          const field = event.currentTarget.querySelector<HTMLElement>("input, textarea, [contenteditable='true']");
-                          if (!field || event.currentTarget.ownerDocument.activeElement !== field) {
-                            event.preventDefault();
-                            (field ?? event.currentTarget).focus({ preventScroll: true });
-                          }
-                          dragRef.current = merge === "replace" || merge === "range" ? { last: pickCell.id } : null;
-                        } : undefined}
-                        onMouseEnter={pickCell ? (event) => {
-                          const drag = dragRef.current;
-                          if (!drag || (event.buttons & 1) === 0 || drag.last === pickCell.id || !anchorRef.current) return;
-                          drag.last = pickCell.id;
-                          dispatchPick("replace", rectangle(anchorRef.current, pickCell));
-                        } : undefined}
-                        className={cn(cellNodes[cell] !== undefined ? "flex min-w-0 items-center overflow-visible px-single" : cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
-                        title={cellNodes[cell] ? undefined : (props.cells[cell] ?? "")}
-                      >
-                        {cellNodes[cell] ? <UiNodeView store={store} id={cellNodes[cell]!} context={cellContext} /> : (props.cells[cell] ?? "")}
-                      </div>
-                    );
-                  })}
-                  {hasActions ? (
-                    <div role="gridcell" aria-colindex={columnTotal + 1} className="flex min-w-0 items-center gap-single px-single">
-                      {(props.rowActions ?? []).map((action, actionIndex) => (
-                        <TableRowActionButton key={actionIndex} action={action} name={name} busy={props.target ? rowAdmission.isPending(props.target, action) : false} unavailable={!rowAdmission.active} refused={rowAdmission.refusedBy(action)} onRun={() => rowAdmission.dispatch(row.id, row.key, actionIndex, rowActionAdmissionKeyV1(props.target!, action))} />
-                      ))}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col [contain:inline-size]" style={layoutSpecStyle(record.layout)}>
+      <div
+        ref={rootRef}
+        id={nodeDomId(store, record, context.domScope)}
+        data-ui-node-id={record.id}
+        data-ui-node-key={record.key}
+        data-table-source={sourceToken}
+        role="grid"
+        aria-label={component.label}
+        aria-rowcount={total + 1}
+        aria-colcount={columnTotal + (hasActions ? 1 : 0) + (gutter ? 1 : 0)}
+        aria-multiselectable={pickable || undefined}
+        aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}
+        className={cn("flex min-h-0 min-w-0 flex-1 flex-col", activityBorderClass(record))}
+      >
+        <div ref={scrollRef} role="rowgroup" data-slot="table-window-scroll" data-table-row-header-px={gutter || undefined} data-table-row-px={rowPx} data-table-viewport-cap={viewportCapRows ?? undefined} className="min-h-0 min-w-0 flex-1 overflow-auto" style={{ scrollPaddingTop: (1 + fixedRows) * rowPx, scrollPaddingInlineStart: gutter + fixedColumns * TABLE_COLUMN_WINDOW_WIDTH_PX, maxHeight: viewportCapRows === null ? undefined : (viewportCapRows + 1) * rowPx }}>
+          <div
+            {...(treeWindowDomAttributes(columnWindow, component.columns.length - fixedColumns, `${record.key}.columns`, treeWindowPathOf(context.windowPath, `${record.key}.columns`)) ?? {})}
+            data-tree-window-axis={columnWindow ? "column" : undefined}
+            className="min-w-0"
+            style={{ width: columnWindow ? gutter + columnTotal * TABLE_COLUMN_WINDOW_WIDTH_PX + actionColumns * rowPx : undefined }}
+          >
+            <div role="row" aria-rowindex={1} data-shared-border-frame="" data-shared-border-cells="" data-shared-border-edges="bottom" className="sticky top-0 z-10 grid min-w-0 ui-surface text-2xs font-semibold uppercase tracking-wide text-muted-foreground" style={{ gridTemplateColumns: template, height: rowPx }}>
+              {gutter ? <div role="columnheader" aria-colindex={1} data-shared-border-cell="" className={cn(cellClass, "sticky start-0 z-30 ui-surface")}>{component.rowLabel ?? ""}</div> : null}
+              {component.columns.map((column, position) => {
+                const logicalColumn = logicalColumnAt(position);
+                return (
+                  <Fragment key={logicalColumn}>
+                    {columnLeading > 0 && position === fixedColumns ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
+                    <div role="columnheader" data-shared-border-cell="" aria-colindex={logicalColumn + 1 + (gutter ? 1 : 0)} data-tree-window-column={logicalColumn} data-table-column-index={logicalColumn} className={cn(cellClass, position < fixedColumns && "ui-surface")} style={position < fixedColumns ? { position: "sticky", insetInlineStart: gutter + position * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 2 } : undefined}>
+                      {column}
                     </div>
-                  ) : null}
-                  {columnTrailing > 0 ? <div aria-hidden="true" data-table-column-spacer="trailing" /> : null}
+                  </Fragment>
+                );
+              })}
+              {columnLeading > 0 && fixedColumns >= component.columns.length ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
+              {columnTrailing > 0 ? <div aria-hidden="true" data-table-column-spacer="trailing" /> : null}
+              {hasActions ? (
+                <div role="columnheader" data-shared-border-cell="" aria-colindex={columnTotal + 1 + (gutter ? 1 : 0)} className={cellClass}>
+                  {component.actionsLabel ?? ""}
                 </div>
-              );
-            })}
-            {trailing > 0 ? <div aria-hidden="true" data-tree-window-spacer="trailing" style={{ height: trailing * rowPx }} /> : null}
+              ) : null}
+            </div>
+            <div {...(treeWindowDomAttributes(window, rows.length - fixedRows, record.key, treeWindowPathOf(context.windowPath, record.key)) ?? {})} className="min-w-0">
+              {rows.map((row, position) => {
+                const index = logicalRow(position);
+                const props = row.component as Extract<Component, { type: "tableRow" }>;
+                const cellNodes = row.children ?? [];
+                const cellIds = pickable ? (props.cellIds ?? []) : [];
+                const name = props.cells[0] ?? row.key;
+                const rowDomId = nodeDomId(store, row, context.domScope);
+                return (
+                  <Fragment key={row.key}>
+                  {leading > 0 && position === fixedRows ? <div aria-hidden="true" data-tree-window-spacer="leading" style={{ height: leading * rowPx }} /> : null}
+                  <div
+                    id={rowDomId}
+                    data-ui-node-id={row.id}
+                    data-ui-node-key={row.key}
+                    data-tree-window-row={index}
+                    data-table-row-index={index}
+                    role="row"
+                    aria-rowindex={index + 2}
+                    tabIndex={index === activeRow ? 0 : -1}
+                    onFocus={(event) => {
+                      if (event.target === event.currentTarget) setActive(index);
+                    }}
+                    onClick={(event) => {
+                      if (event.target === event.currentTarget) {
+                        moveTo(index);
+                        return;
+                      }
+                      if ((event.target as HTMLElement).closest("input, textarea, select, button, [contenteditable='true'], [role='button'], [role='textbox']")) return;
+                      const picked = (event.target as HTMLElement).closest<HTMLElement>("[data-table-cell-id]");
+                      if (picked) {
+                        picked.focus({ preventScroll: true });
+                        return;
+                      }
+                      moveTo(index);
+                    }}
+                    onDoubleClick={(event) => {
+                      if (!(event.target as HTMLElement).closest("input, textarea, select, button, [contenteditable='true'], [role='button'], [role='textbox']")) activateRow(row);
+                    }}
+                    onKeyDown={(event) => onRowKeyDown(event, row, index)}
+                    data-shared-border-frame="" data-shared-border-cells="" data-shared-border-edges="bottom"
+                    className={cn("grid min-w-0 cursor-default text-xs outline-none hover:bg-muted/40 focus-visible:bg-muted/60", position < fixedRows && "ui-surface")}
+                    style={{ gridTemplateColumns: template, minHeight: rowPx, height: cellNodes.length > 0 ? undefined : rowPx, ...(position < fixedRows ? { position: "sticky", top: (position + 1) * rowPx, zIndex: 5 } : {}) }}
+                  >
+                    {gutter ? <div role="rowheader" aria-colindex={1} data-shared-border-cell="" className={cn(cellClass, "sticky start-0 z-20 ui-surface")}>{props.header ?? ""}</div> : null}
+                    {component.columns.map((column, cell) => {
+                      const logicalColumn = logicalColumnAt(cell);
+                      const cellId = cellIds[cell];
+                      const picked = cellId !== undefined && (overlay.byKey.get(cellId)?.selected === true || leftoverItemSelectedV1(cellId, leftover?.ids) || addressedScopes.has(cellId));
+                      const pickCell: TablePickCellV1 | undefined = cellId === undefined ? undefined : { row: index, column: logicalColumn, id: cellId };
+                      return (
+                        <Fragment key={logicalColumn}>
+                        {columnLeading > 0 && cell === fixedColumns ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
+                        <div
+                          role="gridcell" data-shared-border-cell=""
+                          aria-colindex={logicalColumn + 1 + (gutter ? 1 : 0)}
+                          aria-selected={pickCell ? picked : undefined}
+                          data-table-column-index={logicalColumn}
+                          data-table-cell-id={cellId}
+                          data-selected={picked || undefined}
+                          tabIndex={pickCell && cellNodes[cell] === undefined ? -1 : undefined}
+                          onMouseDown={pickCell ? (event) => {
+                            if (event.button !== 0) return;
+                            const source = store.getState();
+                            if (source.revision !== revision) return;
+                            const target = event.target as HTMLElement;
+                            const editable = target.closest("input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable='true']");
+                            const barrier = inputBarrierForEventV1(event.nativeEvent);
+                            heldDrag.current = null;
+                            if (barrier) {
+                              const cellElement = event.currentTarget;
+                              const modifiers = { shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey };
+                              const held = heldQueueOfV1(barrier).held.offer({ press: true, turns: true, deliver: () => {
+                                if (source !== store.getState() || !target.isConnected || !rootRef.current?.contains(target) || !cellElement.contains(target) || cellElement.getAttribute("data-table-cell-id") !== pickCell.id) return "gone";
+                                const merge = pickAt(pickCell, modifiers);
+                                if (!editable) {
+                                  cellElement.focus({ preventScroll: true });
+                                  dragRef.current = merge === "replace" || merge === "range" ? { last: pickCell.id, source } : null;
+                                }
+                                return "used";
+                              } }, false);
+                              if (held) {
+                                if (!editable) {
+                                  event.preventDefault();
+                                  heldDrag.current = heldQueueOfV1(barrier).held;
+                                }
+                                pendingPickRef.current = null;
+                                focusCellRef.current = null;
+                                focusRowRef.current = null;
+                                dragRef.current = null;
+                                return;
+                              }
+                            }
+                            if (dragRef.current && dragRef.current.source !== source) { dragRef.current = null; anchorRef.current = null; }
+                            const merge = pickAt(pickCell, event);
+                            const field = event.currentTarget.querySelector<HTMLElement>("input, textarea, [contenteditable='true']");
+                            if (!field || event.currentTarget.ownerDocument.activeElement !== field) {
+                              event.preventDefault();
+                              (field ?? event.currentTarget).focus({ preventScroll: true });
+                            }
+                            dragRef.current = merge === "replace" || merge === "range" ? { last: pickCell.id, source } : null;
+                          } : undefined}
+                          onMouseEnter={pickCell ? (event) => {
+                            if ((event.buttons & 1) === 0) return;
+                            const element = event.currentTarget;
+                            const extend = () => {
+                              const drag = dragRef.current;
+                              if (!drag) return "used";
+                              if (drag.source !== store.getState() || drag.source.revision !== revision || !rootRef.current?.contains(element) || element.dataset.tableCellId !== pickCell.id) {
+                                dragRef.current = null;
+                                anchorRef.current = null;
+                                return "gone";
+                              }
+                              if (drag.last !== pickCell.id && anchorRef.current) {
+                                drag.last = pickCell.id;
+                                dispatchPick("replace", rectangle(anchorRef.current, pickCell));
+                              }
+                              return "used";
+                            };
+                            if (!heldDrag.current?.offer({ press: false, turns: true, deliver: extend }, false)) extend();
+                          } : undefined}
+                          className={cn(cell < fixedColumns && "ui-surface", cellNodes[cell] !== undefined ? "flex min-w-0 items-stretch overflow-visible" : cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
+                          title={cellNodes[cell] !== undefined ? undefined : (props.cells[cell] ?? "")}
+                          style={cell < fixedColumns ? { position: "sticky", insetInlineStart: gutter + cell * TABLE_COLUMN_WINDOW_WIDTH_PX, zIndex: 1 } : undefined}
+                        >
+                          {cellNodes[cell] !== undefined ? <UiNodeView store={store} id={cellNodes[cell]!} context={{ ...context, domScope: rowDomId, tableCellId: cellNodes[cell] }} /> : (props.cells[cell] ?? "")}
+                        </div>
+                        </Fragment>
+                      );
+                    })}
+                    {columnLeading > 0 && fixedColumns >= component.columns.length ? <div aria-hidden="true" data-table-column-spacer="leading" /> : null}
+                    {columnTrailing > 0 ? <div aria-hidden="true" data-table-column-spacer="trailing" /> : null}
+                    {hasActions ? (
+                      <div role="gridcell" data-shared-border-cell="" aria-colindex={columnTotal + 1 + (gutter ? 1 : 0)} className="flex min-w-0 items-stretch">
+                        <ButtonGroup className="h-full w-full">
+                          {(props.rowActions ?? []).map((action, actionIndex) => (
+                            <TableRowActionButton key={actionIndex} action={action} name={name} busy={props.target ? rowAdmission.isPending(props.target, action) : false} unavailable={!rowAdmission.active} refused={rowAdmission.refusedBy(action)} onRun={() => rowAdmission.dispatch(row.id, row.key, actionIndex, rowActionAdmissionKeyV1(props.target!, action))} />
+                          ))}
+                        </ButtonGroup>
+                      </div>
+                    ) : null}
+                  </div>
+                  </Fragment>
+                );
+              })}
+              {leading > 0 && fixedRows >= rows.length ? <div aria-hidden="true" data-tree-window-spacer="leading" style={{ height: leading * rowPx }} /> : null}
+              {trailing > 0 ? <div aria-hidden="true" data-tree-window-spacer="trailing" style={{ height: trailing * rowPx }} /> : null}
+            </div>
           </div>
         </div>
       </div>
@@ -821,7 +984,7 @@ function renderComponent(store: UiDocumentStore, record: UiNodeRecord, context: 
     case "extension":
       return <ExtensionView record={record} />;
     case "table":
-      return <TableView store={store} record={record} context={context} />;
+      return <TableView key={record.key} store={store} record={record} context={context} />;
     default:
       return <UnknownComponentView record={record} />;
   }

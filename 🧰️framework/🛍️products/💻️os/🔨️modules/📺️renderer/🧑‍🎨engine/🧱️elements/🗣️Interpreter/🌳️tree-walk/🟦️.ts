@@ -14,16 +14,11 @@ import { nodeDomId } from "../🪪️stable-dom-ids/🟦️.ts";
 //#region Tree
 export type TreeWalkNode = { readonly record: UiNodeRecord; readonly props: Extract<Component, { type: "treeItem" }> };
 
-const withheld = new Set<string>();
-
-/** 🙈️ Leaves rows a host does not offer out of every tree, by the key their program gave them. */
-export const withholdTreeRowsV1 = (keys: readonly string[]): void => keys.forEach((key) => withheld.add(key));
-
-export function collectTreeItems(state: UiDocumentState, ids: readonly UiNodeId[]): readonly TreeWalkNode[] {
+export function collectTreeItems(state: UiDocumentState, ids: readonly UiNodeId[], withheld?: ReadonlySet<string>): readonly TreeWalkNode[] {
   const out: TreeWalkNode[] = [];
   for (const id of ids) {
     const record = state.nodes.get(id);
-    if (!record || record.component.type !== "treeItem" || withheld.has(record.key)) continue;
+    if (!record || record.component.type !== "treeItem" || withheld?.has(record.key)) continue;
     out.push({ record, props: record.component });
   }
   return out;
@@ -33,11 +28,11 @@ export function collectTreeItems(state: UiDocumentState, ids: readonly UiNodeId[
  * `framework.history.undo.run` button, the filter's select) — mounted through {@link UiNodeView}
  * into {@link TreeDataItem.control} so their own bindings stay live; `collectTreeItems` alone
  * silently dropped them (browser-measured 2026-09-10: `.run` never mounted, Undo row inert). */
-export function collectTreeItemControls(state: UiDocumentState, ids: readonly UiNodeId[]): readonly UiNodeRecord[] {
+export function collectTreeItemControls(state: UiDocumentState, ids: readonly UiNodeId[], withheld?: ReadonlySet<string>): readonly UiNodeRecord[] {
   const out: UiNodeRecord[] = [];
   for (const id of ids) {
     const record = state.nodes.get(id);
-    if (!record || record.component.type === "treeItem" || withheld.has(record.key)) continue;
+    if (!record || record.component.type === "treeItem" || withheld?.has(record.key)) continue;
     out.push(record);
   }
   return out;

@@ -7,6 +7,17 @@ pub use expression::{BorrowedExpressionSource,BorrowedExpressionView,RetainedExp
 /// 🔎️ One immutable authored field at an ordinal path, without constructing a source mirror.
 pub enum FieldProjectionView<'a>{Absent,Bool(bool),Int(i64),UInt(u64),Float(f64),Enum(u32),Text(&'a str),TextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),Bytes(&'a [u8]),BytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),Record(&'static [u16]),List(usize),Tuple(usize),Map(usize),Block,Statements(usize),Wire(Option<bool>),Expr(&'a dyn BorrowedExpressionSource),IntrinsicNull,IntrinsicBool(bool),IntrinsicNumber(semio_framework_value::Number),IntrinsicText(&'a str),IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),IntrinsicBytes(&'a [u8]),IntrinsicBytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),IntrinsicArray(usize),IntrinsicObject(usize)}
 
+impl<'a> FieldProjectionView<'a> {
+    /// 📄️ Lends paged UTF-8 directly to a bounded intrinsic Pack cursor without flattening its owner.
+    pub fn intrinsic_paged_text<const N: usize>(text: &'a semio_framework_value::paged::PagedUtf8<N>) -> Self {
+        Self::IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView::from_chunks(text.retained_chunks(), text.len()))
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
 /// 🌱️ The retained operation keeps this source immutable until projection and publication finish.
 pub trait FieldProjectionSource{
     /// 🪪️ Identifies the retained original payload even when its inline ownership header moves.

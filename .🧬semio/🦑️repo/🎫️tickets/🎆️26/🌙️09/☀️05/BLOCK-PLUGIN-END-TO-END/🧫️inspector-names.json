@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "type": "input",
+      "label": "Name",
+      "unnamed": false
+    },
+    {
+      "type": "input",
+      "label": "Beschreibung",
+      "unnamed": false
+    },
+    {
+      "type": "select",
+      "label": "Representation",
+      "unnamed": false
+    },
+    {
+      "type": "input",
+      "label": "",
+      "unnamed": true
+    }
+  ]
+}

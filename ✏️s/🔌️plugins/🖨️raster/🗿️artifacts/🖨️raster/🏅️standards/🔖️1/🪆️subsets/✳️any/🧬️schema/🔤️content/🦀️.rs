@@ -126,7 +126,32 @@ pub struct RasterPoint {
     pub y: f64,
 }
 
-/// 🖊️ A centred outline: colour `#rrggbbaa` and width in layer pixels; butt caps and miter joins (limit 4).
+/// 🧭️ Where a stroke lies against the shape outline.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum RasterStrokePosition {
+    Inside,
+    #[default]
+    Center,
+    Outside,
+}
+
+impl RasterStrokePosition {
+    /// 📇️ Every position in the order pickers offer them.
+    pub const ALL: [Self; 3] = [Self::Inside, Self::Center, Self::Outside];
+
+    /// 🏷️ The wire name shared by every encoding.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Inside => "inside",
+            Self::Center => "center",
+            Self::Outside => "outside",
+        }
+    }
+}
+
+/// 🖊️ An outline: colour `#rrggbbaa`, width in layer pixels and position against the shape; butt caps and miter joins (limit 4).
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -134,6 +159,8 @@ pub struct RasterPoint {
 pub struct RasterStroke {
     pub color: String,
     pub width: f64,
+    #[value(default)]
+    pub position: RasterStrokePosition,
 }
 
 /// 🔷️ Shape geometry in layer-local pixels.
@@ -260,6 +287,7 @@ pub enum RasterContentFault {
     Geometry,
     PointCount,
     StrokeWidth,
+    StrokePosition,
     PaintMissing,
     CanvasTooLarge,
     NothingVisible,
@@ -283,6 +311,7 @@ impl RasterContentFault {
             Self::Geometry => "raster.content.geometry-invalid",
             Self::PointCount => "raster.content.point-count-invalid",
             Self::StrokeWidth => "raster.content.stroke-width-invalid",
+            Self::StrokePosition => "raster.content.stroke-position-invalid",
             Self::PaintMissing => "raster.content.paint-missing",
             Self::CanvasTooLarge => "raster.content.canvas-too-large",
             Self::NothingVisible => "raster.content.nothing-visible",
@@ -371,8 +400,15 @@ impl RasterLayerContent {
                     if !(stroke.width > 0.0 && stroke.width <= MAX_STROKE_WIDTH) {
                         return Err(RasterContentFault::StrokeWidth);
                     }
+                    if stroke.position != RasterStrokePosition::Center && matches!(shape, RasterShape::Line { .. }) {
+                        return Err(RasterContentFault::StrokePosition);
+                    }
                 }
-                let half = stroke.as_ref().map_or(0.0, |stroke| stroke.width / 2.0);
+                let half = stroke.as_ref().map_or(0.0, |stroke| match stroke.position {
+                    RasterStrokePosition::Inside => 0.0,
+                    RasterStrokePosition::Center => stroke.width / 2.0,
+                    RasterStrokePosition::Outside => stroke.width,
+                });
                 let [left, top, right, bottom] = shape.bounds();
                 let width = (right + half).ceil() - (left - half).floor();
                 let height = (bottom + half).ceil() - (top - half).floor();

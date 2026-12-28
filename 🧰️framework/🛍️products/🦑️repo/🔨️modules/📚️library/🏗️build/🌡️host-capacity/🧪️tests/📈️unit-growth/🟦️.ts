@@ -3,6 +3,7 @@
 import {afterAll,expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import diagnostic from "./diagnostic.json" with {type:"json"};
+import queuedAge from "./queued-age.json" with {type:"json"};
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -47,7 +48,7 @@ test("a gate that is off books nothing and grants at once",async()=>{
 });
 
 test("a wait the gate never answers ends at its time bound as a timeout and leaves no waiter behind",async()=>{
- const directory=fresh(),lines:string[]=[],sample=async()=>({host:host({availableMegabytes:300,pressure:"critical"}),swappedOutMegabytes:0}),answer=await createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample}).acquire(ask({waitMilliseconds:300,write:line=>lines.push(line)}));
+ const directory=fresh(),lines:string[]=[],sample=async()=>({host:host({availableMegabytes:300,pressure:"critical"}),swappedOutMegabytes:0}),answer=await createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample}).acquire(ask({waitMilliseconds:3000,write:line=>lines.push(line)}));
  expect(answer).toEqual({granted:false,reason:"timeout"});expect(lines.some(line=>line.includes("phase authority is disabled"))).toBe(false);
  expect(await eventually(()=>queue(directory).length===0)).toBe(true);expect(grants(directory)).toEqual([]);
 },60000);
@@ -199,9 +200,41 @@ test("a real queued supplemental timeout reports the exact queued amount",async(
  await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
   parentId=parent.id;
   const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
-  const result=await port.acquire(ask({extraMegabytes:1000,waitMilliseconds:300,recalculate:()=>1000}));
-  expect(result).toEqual({granted:false,reason:"timeout",queuedMegabytes:1000});
+  const result=await port.acquire(ask({extraMegabytes:1000,waitMilliseconds:3000,recalculate:()=>1000}));
+  expect(result).toMatchObject({granted:false,reason:"timeout",queuedMegabytes:1000});
   expect(await eventually(()=>queue(directory).length===0)).toBe(true);
+ });
+},20000);
+
+test("an authenticated outer retry preserves its queued age, while a fresh growth starts anew",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ let parentId="";
+ const sample=async()=>{let pinned=false;try{pinned=JSON.parse(readFileSync(join(directory,"grants",`${parentId}.json`),"utf8")).rebuildBookedAtMs!==undefined;}catch{}return{host:host(pinned?{availableMegabytes:300,pressure:"critical"}:{}),swappedOutMegabytes:0};};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  parentId=parent.id;const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  const first=await port.acquire(ask({extraMegabytes:queuedAge.megabytes,waitMilliseconds:queuedAge.firstWaitMilliseconds,recalculate:()=>queuedAge.megabytes}));
+  expect(first).toMatchObject({granted:false,reason:"timeout",queuedMegabytes:queuedAge.megabytes});
+  if(first.granted||first.reason!=="timeout")throw Error("expected queued timeout");
+  const since=(first as {queuedSinceMs?:number}).queuedSinceMs;expect(since).toBeNumber();
+  const retry=port.acquire(ask({extraMegabytes:queuedAge.megabytes,waitMilliseconds:1000,recalculate:()=>queuedAge.megabytes,retry:{waitMilliseconds:queuedAge.retryWaitMilliseconds,queuedMegabytes:queuedAge.megabytes,queuedSinceMs:since!,valid:()=>true}} as any));
+  expect(await eventually(()=>queue(directory).length===1)).toBe(true);
+  const pending=JSON.parse(readFileSync(join(directory,"queue",queue(directory)[0]!),"utf8"));
+  expect(pending.request.queuedSinceMs).toBe(since);expect(pending.arrivedAtMs).toBe(since);
+  const second=await retry;expect(second).toMatchObject({granted:false,reason:"timeout",queuedSinceMs:since});
+  const abort=new AbortController(),fresh=port.acquire(ask({extraMegabytes:queuedAge.megabytes,waitMilliseconds:1000,recalculate:()=>queuedAge.megabytes,signal:abort.signal}));
+  expect(await eventually(()=>queue(directory).length===1)).toBe(true);
+  const next=JSON.parse(readFileSync(join(directory,"queue",queue(directory)[0]!),"utf8"));
+  expect(next.request.queuedSinceMs).toBeGreaterThan(since!);abort.abort();expect(await fresh).toMatchObject({granted:false,reason:"cancelled"});
+  expect(await eventually(()=>queue(directory).length===0)).toBe(true);
+  const maximum=JSON.parse(readFileSync(join(process.cwd(),"🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json"),"utf8")).definitions.Protocol.const.queuedSinceMaximumMilliseconds as number;
+  for(const [prior,valid,amount,expected] of [[1,true,queuedAge.megabytes,"bounded"],[Date.now()+100000,true,queuedAge.megabytes,"fresh"],[1,false,queuedAge.megabytes,"fresh"],[1,true,queuedAge.megabytes+1,"fresh"]] as const){
+   const stop=new AbortController(),before=Date.now(),waiting=port.acquire(ask({extraMegabytes:queuedAge.megabytes,waitMilliseconds:1000,recalculate:()=>queuedAge.megabytes,signal:stop.signal,retry:{waitMilliseconds:700,queuedMegabytes:amount,queuedSinceMs:prior,valid:()=>valid}} as any));
+   expect(await eventually(()=>queue(directory).length===1)).toBe(true);
+   const queued=JSON.parse(readFileSync(join(directory,"queue",queue(directory)[0]!),"utf8")),age=queued.request.queuedSinceMs as number;
+   if(expected==="bounded"){expect(age).toBeGreaterThanOrEqual(before-maximum);expect(age).toBeLessThan(before-maximum+1000);}else{expect(age).toBeGreaterThanOrEqual(before);expect(age).toBeLessThanOrEqual(Date.now());}
+   stop.abort();expect(await waiting).toMatchObject({granted:false,reason:"cancelled"});expect(await eventually(()=>queue(directory).length===0)).toBe(true);
+  }
  });
 },20000);
 

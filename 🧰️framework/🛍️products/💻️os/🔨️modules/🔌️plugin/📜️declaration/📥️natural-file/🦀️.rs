@@ -355,8 +355,8 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                 cx.set_stage("natural-file-import-decode");
                 if self.action || matches!(self.decoder, Some(NaturalFileDecodeOwner::Controlled(_))) {
                     let step = match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
-                        (Some(NaturalFileDecodeOwner::Controlled(cursor)), _) => decoded(cursor.advance(cx), Decoded::Mutations),
-                        (None, Some(NaturalFileDecodeOwner::Controlled(cursor))) => decoded(cursor.advance(cx), Decoded::Snapshot),
+                        (Some(NaturalFileDecodeOwner::Controlled(cursor)), _) => decoded(cursor.advance_funded(cx), Decoded::Mutations),
+                        (None, Some(NaturalFileDecodeOwner::Controlled(cursor))) => decoded(cursor.advance_funded(cx), Decoded::Snapshot),
                         _ => return Err(invariant("natural-file import lost its controlled decoder").into()),
                     };
                     match step {

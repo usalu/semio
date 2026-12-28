@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { strict as assert } from "node:assert";
+const { Validator } = createRequire(process.cwd()+"/package.json")("jsonschema");
+const base=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/";
+const schema=JSON.parse(readFileSync(base+"🔣️block5d-catalog-slice.json"));
+const fixture=JSON.parse(readFileSync(base+"🧪️block5d-catalog-slice.json"));
+const owner="✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/";
+const mountedSchema=JSON.parse(readFileSync(owner+"🖌️session/📥️snapshot-import/🧬️schema/🔣️.json"));
+const mountedFixture=JSON.parse(readFileSync(owner+"🧪️tests/🔬️unit/🔌️in-port-and-lane-verbs/🧫️fixtures/🧩️block5d-catalog.json"));
+assert.deepEqual(mountedSchema,schema);
+assert.deepEqual(mountedFixture,fixture.payload);
+const validator=new Validator();
+assert.ok(validator.validate(fixture.payload,schema).valid);
+const part=fixture.payload.parts[0];
+assert.deepEqual(part.representations.map(row=>row.id),fixture.expected.representationIds);
+assert.deepEqual(part.representations.map(row=>row.url),fixture.expected.meshUrls);
+assert.deepEqual(fixture.payload.grips.map(row=>row.id),fixture.expected.gripKindIds);
+const schemaBase="✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/";
+const artifact=JSON.parse(readFileSync(schemaBase+"🔣️.json"));
+validator.addSchema(artifact,artifact.$id);
+const sourceSchema=JSON.parse(readFileSync(schemaBase+"📸️snapshot/🔣️.json"));
+const sourceResult=validator.validate(fixture.source,sourceSchema);
+assert.ok(sourceResult.valid,sourceResult.errors.map(String).join("; "));
+const source=fixture.source;
+const reference={schema:"block5d.catalog.v1",parts:[{id:source.partKind.id,name:source.partKind.name,label:source.partKind.label,description:source.partKind.description,icon:source.partKind.icon??null,unit:source.partKind.unit??null,representations:source.representations.map(({id,name,meshUrl,tags,lod,description})=>({id,name,url:meshUrl,tags,lod:lod??null,description}))}],grips:source.gripKinds};
+assert.deepEqual(reference,fixture.payload);
+const wrongVersion=structuredClone(fixture.payload);wrongVersion.schema="manifest";
+assert.equal(validator.validate(wrongVersion,schema).valid,false);
+const rope=structuredClone(fixture.payload);rope.grips[1].defaultRopeKind="unsupported";
+assert.equal(validator.validate(rope,schema).valid,false);
+const bad=structuredClone(fixture.payload);bad.parts[0].representations[0].url="";
+assert.equal(validator.validate(bad,schema).valid,false);
+const unknown=structuredClone(fixture.payload);unknown.parts[0].angle=1;
+assert.equal(validator.validate(unknown,schema).valid,false);
+const old=JSON.parse(readFileSync(base+fixture.unsupportedFullCase));
+assert.ok(old.source.grips.length && old.source.compatibility.length);
+const encodedBytes = text => 2 + [...text].reduce((sum,ch) => {
+  const code=ch.codePointAt(0);
+  return sum + (ch==='"' || ch==='\\' || [8,9,10,12,13].includes(code) ? 2 : code < 32 ? 6 : new TextEncoder().encode(ch).length);
+},0);
+for (const value of ["", "plain", "🧊️capsule", 'a"b\\c', "\u0000\b\t\n\f\r", "é".repeat(8000)]) {
+  assert.equal(encodedBytes(value),new TextEncoder().encode(JSON.stringify(value)).length);
+}
+console.log("Proposed 5D bounded schema and independent fixture checks passed; no product import executed");

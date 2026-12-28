@@ -1,4 +1,4 @@
-import { bindings, closed, closing, failed, frameTurns, interactiveJobs, lifecycle, mediaRegistry, quarantined, runtime, setFrameInput } from "../🧵️state/🟦️.ts";
+import { bindings, closed, closing, failed, frameTurns, interactiveJobs, lifecycle, mediaRegistry, quarantined, runtime, setFrameInput, setHubPluginDiscoveryAvailable } from "../🧵️state/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 import { boot } from "../🔌️boot-and-plugins/🟦️.ts";
 import { beginClose, fault } from "../🧯️close-and-fault/🟦️.ts";
@@ -79,6 +79,18 @@ export async function receive(message: BrowserFrameUiMessage): Promise<void> {
   if (message.kind === "host-local-catalog") {
     ownedStep("host-local-catalog", () => bindings?.semioWgpuHostLocalCatalog?.(message.catalogJson));
     frameTurns?.request();
+    return;
+  }
+  if (message.kind === "host-hub-plugin-scope-changed") {
+    if (typeof message.enabled !== "boolean") return;
+    setHubPluginDiscoveryAvailable(message.enabled);
+    ownedStep("host-hub-plugin-scope-changed", () => bindings?.semioWgpuHostHubPluginScopeChanged?.());
+    frameTurns?.requestRuntimeWake();
+    return;
+  }
+  if (message.kind === "host-extension-store-changed") {
+    ownedStep("host-extension-store-changed", () => bindings?.semioWgpuHostExtensionStoreChanged?.());
+    frameTurns?.requestRuntimeWake();
     return;
   }
   if (message.kind === "host-file-drop") {

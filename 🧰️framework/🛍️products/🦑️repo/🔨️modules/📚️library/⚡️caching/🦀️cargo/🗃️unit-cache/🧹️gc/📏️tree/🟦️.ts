@@ -1,7 +1,7 @@
 import {existsSync,lstatSync,readdirSync,realpathSync} from "node:fs";
-import {rm} from "node:fs/promises";
+import {rename,rm} from "node:fs/promises";
 import {dirname,join,relative,resolve,sep,basename} from "node:path";
-import {setImmediate as yieldTurn} from "node:timers/promises";
+import {setImmediate as yieldTurn,setTimeout as delay} from "node:timers/promises";
 import {CACHE_RUNTIME_V1} from "../../../../💾️storage/🧾️ledger/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -82,10 +82,24 @@ export function assertCargoGcRemovalV1(path:string,root:string):void{
  if(reason!==null)throw Error(`${cargoGcRefusalTextV1(reason,"en",path,root)}\n${cargoGcRefusalTextV1(reason,"de",path,root)}`);
 }
 
+/** 🧷️ The physical operations of a removal that a refilling compiler or a full disk can interrupt. */
+export type ResilientRemovalPortsV1=Readonly<{rm(path:string):Promise<unknown>;rename(from:string,to:string):Promise<unknown>;sleep(milliseconds:number):Promise<unknown>}>;
+const RESILIENT_PORTS:ResilientRemovalPortsV1=Object.freeze({rm:(path:string)=>rm(path,{recursive:true,force:true}),rename,sleep:(milliseconds:number)=>delay(milliseconds)});
+
+/** 🔁️ Removes a tree and survives its refill: `ENOTEMPTY` is retried with the declared backoff, then the tree is renamed aside and removed there; what still refills stays as that sibling for a later collection. Every other error is thrown. */
+export async function removeTreeResilientV1(path:string,ports:ResilientRemovalPortsV1=RESILIENT_PORTS):Promise<void>{
+ const gone=async(target:string):Promise<boolean>=>{try{await ports.rm(target);return true;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOTEMPTY")throw error;return false;}};
+ for(const wait of schema.definitions.Policy.const.refillBackoffMilliseconds){if(await gone(path))return;await ports.sleep(wait);}
+ if(await gone(path))return;
+ const aside=`${path}.removing-${process.pid}-${Date.now()}`;
+ await ports.rename(path,aside);
+ await gone(aside);
+}
+
 /** 🗑️ Deletes a candidate using the owner's physical removal operation when supplied, after the removal guard when a root is given. */
 export async function removeCargoGcTreeV1(path:string,control:CargoGcControlV1,root?:string):Promise<void>{
  control.signal?.throwIfAborted();
  if(root!==undefined)assertCargoGcRemovalV1(path,root);
  if(control.remove)await control.remove(path);
- else await rm(path,{recursive:true,force:true});
+ else await removeTreeResilientV1(path);
 }

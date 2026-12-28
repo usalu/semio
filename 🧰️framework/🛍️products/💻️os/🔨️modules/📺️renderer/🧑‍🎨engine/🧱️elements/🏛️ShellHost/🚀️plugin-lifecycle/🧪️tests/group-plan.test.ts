@@ -1,12 +1,19 @@
 import { expect, test } from "bun:test";
-import { planPluginGroup } from "../group-plan.ts";
+import { planPluginGroupLoad, planPluginGroupUnload } from "../group-plan.ts";
 import cases from "./🔣️group-plan.json";
 
 for (const row of cases) test(row.name, () => {
   const entries = row.entries.map(([id, dependencies]) => ({ pluginId: id as string, moduleUrl: "", dependencies: (dependencies as string[]).map(pluginId => ({ pluginId })) }));
-  const run = () => planPluginGroup(entries, row.selected, new Set(row.active), new Set(row.protected));
-  if (row.error) expect(run).toThrow();
-  else expect(run()).toEqual({ load: row.load, unload: row.unload, blocked: row.blocked });
+  const active = new Set(row.active);
+  const run = () => ({
+    load: planPluginGroupLoad(entries, row.selected, active).load,
+    ...planPluginGroupUnload(entries, row.selected, active, new Set(row.protected)),
+  });
+  if (row.error) expect(planPluginGroupLoad(entries, row.selected, active)).toMatchObject({ load: [], blocked: row.selected });
+  else {
+    if (!row.load || !row.unload || !row.blocked) throw new Error(row.name);
+    expect(run()).toEqual({ load: row.load, unload: row.unload, blocked: row.blocked });
+  }
 });
 
 test("the neutral dependency cases agree with graphlib", () => {

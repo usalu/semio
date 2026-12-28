@@ -1,4 +1,5 @@
 /** 🔶️ The attractions phase of useWorldFitAndPresence. */
+import type { WorldBoundsV1 } from "../../🔍️view-fit/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import type { ThreeCamera } from "@semio-tech/ui-react";
 import { useChromePanelSafeArea, useLabel, uiSpacingPx, type SelectionMarqueePoint, Group } from "@semio-tech/ui-react";
@@ -7,7 +8,7 @@ import { world3dComputeStatusV1 } from "@semio-tech/framework";
 import { DEFAULT_MANUAL_LOD } from "@semio-tech/framework/infinite/world/r3f";
 import { declareSurfaceCancelAction } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { useLocalPresenceActorIdV1, usePresenceRuntimeKeyV1 } from "../../../👕️canvas-presence/🟦️.tsx";
-import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1, publishLocalActiveToolV1 } from "../../../👕️canvas-presence/🟦️.ts";
+import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, publishLocalPresenceWindowViewV1, clearLocalPresenceWindowViewV1 } from "../../../👕️canvas-presence/🟦️.ts";
 import { type WorldVortexRecord } from "../../🔭️scene-schema/🟦️.ts";
 import { getWorldGumballTransformPreview, getWorldGumballTransformPreviewServerSnapshot, subscribeWorldGumballTransformPreview, worldAttractionsWithGumballPreview, worldGumballOwnerPoses, worldVorticesWithGumballPreview } from "../../🧮️gumball-math/🟦️.ts";
 import { getWorldSelectionPreview, getWorldSelectionPreviewServerSnapshot, subscribeWorldSelectionPreview } from "../../🗂️catalogue-drop/🟦️.tsx";
@@ -26,13 +27,13 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
    * origin (the geometry is baked into the mesh, not into the instance transform). A pane can only frame
    * what it can measure — so the producer publishes what it delivered
    * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️boot-camera-framing-2026-09-15.md`). */
-  const autoFitBounds = useMemo<readonly [readonly number[], readonly number[]] | null>(() => {
+  const autoFitBounds = useMemo<WorldBoundsV1 | null>(() => {
     const minimum = fit?.boundsMin;
     const maximum = fit?.boundsMax;
     if (!Array.isArray(minimum) || !Array.isArray(maximum) || minimum.length < 3 || maximum.length < 3) return null;
     if (!minimum.every((value) => Number.isFinite(value)) || !maximum.every((value) => Number.isFinite(value))) return null;
     if ((minimum as number[]).every((value, axis) => value === (maximum as number[])[axis])) return null;
-    return [minimum, maximum];
+    return [[minimum[0], minimum[1], minimum[2]], [maximum[0], maximum[1], maximum[2]]];
   }, [fit?.boundsMin, fit?.boundsMax]);
   /** ✂️ Half the side of the section cap plane: twice the delivered extent's diagonal, so the cap covers the cut wherever the plane origin sits. */
   const sectionExtent = useMemo(() => {
@@ -93,17 +94,12 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
       size,
       ...(cursor ? { pointer: cursor.point, rayOrigin: cursor.ray } : {}),
     });
-    publishLocalActiveToolV1(presenceRuntimeKey, activeUtility);
-  }, [presenceWindowId, presenceRuntimeKey, cameraState, activeUtility]);
+  }, [presenceWindowId, presenceRuntimeKey, cameraState]);
 
   useEffect(() => {
     const timer = setTimeout(() => publishWorldPresenceView(), PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS);
     return () => clearTimeout(timer);
   }, [publishWorldPresenceView]);
-
-  useEffect(() => {
-    if (presenceRuntimeKey) publishLocalActiveToolV1(presenceRuntimeKey, activeUtility);
-  }, [activeUtility, presenceRuntimeKey]);
 
   const overlayRailRef = useRef<HTMLDivElement | null>(null);
   const overlayRailSafeArea = useChromePanelSafeArea({ hostRef, affordanceRef: overlayRailRef, anchor: "top-right", yieldAxis: "either", gapPx: uiSpacingPx(1) });
@@ -177,5 +173,5 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
   /** 🎉️ Pre-drop instance ids — when the scene gains new ids after {@link commitCatalogueDropAt}, those objects celebrate. */
   const pendingCelebrateCatalogueDropIdsRef = useRef<ReadonlySet<string> | null>(null);
   const instancesRef = useRef(instances);
-  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, pendingCelebrateCatalogueDropIdsRef, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
+  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, pendingCelebrateCatalogueDropIdsRef, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
 }

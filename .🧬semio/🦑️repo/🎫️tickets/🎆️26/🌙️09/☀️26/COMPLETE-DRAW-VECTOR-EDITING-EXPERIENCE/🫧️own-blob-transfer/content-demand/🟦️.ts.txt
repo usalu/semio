@@ -1,0 +1,48 @@
+/** 🫧️ Asks the store worker for one blob a guest of this document missed, and waits no longer than the document lives. */
+import { decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, type BackboneWorkerResponse } from "@semio-tech/framework/backbone";
+import type { DocumentScope } from "@semio-tech/framework/document/scope";
+
+export const CONTENT_DEMAND_DEADLINE_MS = 60_000;
+const CONTENT_DEMAND_POLL_MS = 100;
+
+export type ContentDemandPorts = Readonly<{
+  worker: Pick<Worker, "postMessage" | "addEventListener" | "removeEventListener">;
+  scope: DocumentScope;
+  clientInstanceId: string;
+  current: () => boolean;
+  deadlineMs?: number;
+}>;
+
+/** 🎯️ `true` once the browser blob store holds `hash`; `false` when the authority cannot give it in time or the document
+ * closed. A demand given up is cancelled in the worker. */
+export function demandDocumentContentV1({ worker, scope, clientInstanceId, current, deadlineMs = CONTENT_DEMAND_DEADLINE_MS }: ContentDemandPorts, hash: string): Promise<boolean> {
+  if (!current()) return Promise.resolve(false);
+  const requestId = crypto.randomUUID().replaceAll("-", "");
+  return new Promise((resolve, reject) => {
+    const stop = (): void => {
+      clearInterval(check);
+      clearTimeout(deadline);
+      worker.removeEventListener("message", receive as EventListener);
+    };
+    const give = (): void => {
+      stop();
+      worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "document-blob-demand-cancel", requestId, clientInstanceId, scope }) });
+      resolve(false);
+    };
+    const receive = (event: MessageEvent<BackboneWorkerResponse | { readonly wire: Uint8Array }>): void => {
+      const message = "wire" in event.data ? decodeBackboneWorkerResponse(event.data.wire) : event.data;
+      if (message.kind !== "document-blob-demanded" || message.requestId !== requestId || message.clientInstanceId !== clientInstanceId) return;
+      stop();
+      resolve(current() && message.available);
+    };
+    const check = setInterval(() => { if (!current()) give(); }, CONTENT_DEMAND_POLL_MS);
+    const deadline = setTimeout(give, deadlineMs);
+    worker.addEventListener("message", receive as EventListener);
+    try {
+      worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "document-blob-demand", requestId, clientInstanceId, scope, hash }) });
+    } catch (error) {
+      stop();
+      reject(error);
+    }
+  });
+}

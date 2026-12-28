@@ -1,0 +1,280 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "export type FontLookup={index:number;kind:number;flags:number;offset:number;subtables:number};",
+   "replace": "export type FontLookup={index:number;kind:number;flags:number;markSet?:number;offset:number;subtables:number};"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🟦️.ts",
+   "find": "this.pendingLookup={index,kind,flags,offset,subtables};",
+   "replace": "this.pendingLookup={index,kind,flags,markSet:flags&16?r!.u16(offset+6+subtables*2):0,offset,subtables};"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🏷️class/🟦️.ts",
+   "find": "import {validateFontSource} from \"../../🟦️.ts\";\nimport {RetainedWorkLedger,RetainedWorkBuffer} from \"../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts\";\n/** 🏷️ Original GDEF classes resolve eligibility through one genuine ordered probe per turn. */\nimport {FontReader,type FontFace} from \"../../🟦️.ts\";\nimport {FontIndexCursor} from \"../../🤝️kerning/🟦️.ts\";\nexport class FontGlyphClassCursor{\n private reader:FontReader|null=null;private probe:FontIndexCursor|null=null;private output:number|null=null;\n private face:FontFace;private glyph:number;\n constructor(face:FontFace,glyph:number){this.face=face;this.glyph=glyph;if(!Number.isInteger(glyph)||glyph<0||glyph>=face.glyphs)throw Error(\"Invalid original font glyph class\");}\n step(work:RetainedWorkLedger):boolean{if(!work.canStep())return false;validateFontSource(this.face);if(this.output!==null)return true;if(!this.reader){if(!this.face.gdef){this.output=0;return true;}this.reader=new FontReader(this.face.bytes,this.face.gdef.offset,this.face.gdef.offset+this.face.gdef.length);if(this.reader.u16(this.face.gdef.offset)!==1)throw Error(\"Unsupported font class version\");const at=this.reader.u16(this.face.gdef.offset+4);if(at===0){this.output=0;return true;}this.probe=new FontIndexCursor(this.reader,this.face.gdef.offset+at,this.glyph,true);return false;}if(this.probe!.step(work)){const value=this.probe!.result();if(value<0||value>4)throw Error(\"Font glyph class exceeds authority\");this.output=value;return true;}return false;}\n result():number{if(this.output===null)throw Error(\"Font glyph class incomplete\");return this.output;}\n}\n",
+   "replace": "import {validateFontSource} from \"../../🟦️.ts\";\nimport {RetainedWorkLedger,RetainedWorkBuffer} from \"../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts\";\n/** 🏷️ GDEF classes, mark attachment classes and mark filtering sets decide which glyphs a lookup passes over, one probe per turn. */\nimport {FontReader,type FontFace} from \"../../🟦️.ts\";\nimport {FontIndexCursor} from \"../../🤝️kerning/🟦️.ts\";\nexport class FontGlyphClassCursor{\n private reader:FontReader|null=null;private probe:FontIndexCursor|null=null;private output:number|null=null;private stage:\"class\"|\"set\"|\"attach\"=\"class\";private glyphClass=0;private passed=false;\n private face:FontFace;private glyph:number;private flags:number;private markSet:number;\n constructor(face:FontFace,glyph:number,flags=0,markSet=0){this.face=face;this.glyph=glyph;this.flags=flags;this.markSet=markSet;if(!Number.isInteger(glyph)||glyph<0||glyph>=face.glyphs)throw Error(\"Invalid original font glyph class\");}\n private finish(passed:boolean):boolean{this.passed=passed;this.output=this.glyphClass;this.probe=null;return true;}\n private classified(value:number):boolean{\n  if(value<0||value>4)throw Error(\"Font glyph class exceeds authority\");\n  this.glyphClass=value;\n  const flags=this.flags,gdef=this.face.gdef,r=this.reader;\n  if((flags&2)!==0&&value===1||(flags&4)!==0&&value===2||(flags&8)!==0&&value===3)return this.finish(true);\n  if(value!==3||gdef===null||r===null||(flags&0xff10)===0)return this.finish(false);\n  if(flags&16){\n   if(r.u16(gdef.offset+2)<2)throw Error(\"Font mark filtering set has no definition\");\n   const sets=r.u16(gdef.offset+12);\n   if(sets===0||r.u16(gdef.offset+sets)!==1||this.markSet>=r.u16(gdef.offset+sets+2))throw Error(\"Font mark filtering set is missing\");\n   this.probe=new FontIndexCursor(r,gdef.offset+sets+r.u32(gdef.offset+sets+4+this.markSet*4),this.glyph,false);this.stage=\"set\";return false;\n  }\n  const attach=r.u16(gdef.offset+10);\n  if(attach===0)return this.finish(true);\n  this.probe=new FontIndexCursor(r,gdef.offset+attach,this.glyph,true);this.stage=\"attach\";return false;\n }\n step(work:RetainedWorkLedger):boolean{\n  if(!work.canStep())return false;\n  validateFontSource(this.face);\n  if(this.output!==null)return true;\n  if(!this.reader){\n   const gdef=this.face.gdef;\n   if(!gdef)return this.classified(0);\n   this.reader=new FontReader(this.face.bytes,gdef.offset,gdef.offset+gdef.length);\n   if(this.reader.u16(gdef.offset)!==1)throw Error(\"Unsupported font class version\");\n   const at=this.reader.u16(gdef.offset+4);\n   if(at===0)return this.classified(0);\n   this.probe=new FontIndexCursor(this.reader,gdef.offset+at,this.glyph,true);return false;\n  }\n  if(!this.probe!.step(work))return false;\n  const value=this.probe!.result();\n  if(this.stage===\"class\")return this.classified(value);\n  return this.finish(this.stage===\"set\"?value<0:value!==this.flags>>>8);\n }\n result():number{if(this.output===null)throw Error(\"Font glyph class incomplete\");return this.output;}\n /** ⏭️ Whether the lookup passes over this glyph. */\n skipped():boolean{if(this.output===null)throw Error(\"Font glyph class incomplete\");return this.passed;}\n}\n",
+   "note": "whole file"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "if((lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==4&&lookup.kind!==5&&lookup.kind!==6)||lookup.flags!==0&&lookup.flags!==8)throw Error(\"Font filtered layout authority requires resolution\");this.pendingLookup=lookup;",
+   "replace": "if(lookup.kind!==1&&lookup.kind!==2&&lookup.kind!==4&&lookup.kind!==5&&lookup.kind!==6){this.lookupAt++;return;}this.pendingLookup=lookup;",
+   "note": "a lookup the shaper cannot apply is left out"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "this.classProbe=new FontGlyphClassCursor(this.face,this.ownedGlyphs().get(this.at)!.glyph);",
+   "replace": "this.classProbe=new FontGlyphClassCursor(this.face,this.ownedGlyphs().get(this.at)!.glyph,this.pendingLookup!.flags,this.pendingLookup!.markSet);"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "if(this.classProbe.step(work)){this.pendingClass=this.classProbe.result();this.classProbe=null;",
+   "replace": "if(this.classProbe.step(work)){this.pendingClass=this.classProbe.skipped()?1:0;this.classProbe=null;"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "this.pendingEligible=!(this.pendingLookup!.flags&8&&this.pendingClass===3);",
+   "replace": "this.pendingEligible=this.pendingClass===0;"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🟦️.ts",
+   "find": "if(this.classes.get(this.at)===3&&this.pendingLookup!.flags&8){",
+   "replace": "if(this.classes.get(this.at)===1){"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🔗️ligature/🟦️.ts",
+   "find": "lookup.kind!==4||lookup.flags!==0&&lookup.flags!==8||",
+   "replace": "lookup.kind!==4||"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🟦️.ts",
+   "find": "(lookup.kind!==5&&lookup.kind!==6)||lookup.flags!==0&&lookup.flags!==8||",
+   "replace": "(lookup.kind!==5&&lookup.kind!==6)||"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "||![0,8].includes(lookup.flags)",
+   "replace": ""
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "this.classProbe=new FontGlyphClassCursor(this.face,this.ownedMapping().get(this.filterAt).glyph);",
+   "replace": "this.classProbe=new FontGlyphClassCursor(this.face,this.ownedMapping().get(this.filterAt).glyph,this.lookup.flags,this.lookup.markSet);"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "const value=this.classProbe.result();this.classProbe=null;const ignored=this.lookup.flags&8&&value===3;",
+   "replace": "const ignored=this.classProbe.skipped();this.classProbe=null;"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "if(this.lookup.flags&8){if(!context.slot(this.next))return;",
+   "replace": "if(this.lookup.flags&0xff1e){if(!context.slot(this.next))return;"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🟦️.ts",
+   "find": "lookup={index:record.lookup,kind:r.u16(offset),flags:r.u16(offset+2),offset,subtables:r.u16(offset+4)};",
+   "replace": "lookup={index:record.lookup,kind:r.u16(offset),flags:r.u16(offset+2),markSet:r.u16(offset+2)&16?r.u16(offset+6+r.u16(offset+4)*2):0,offset,subtables:r.u16(offset+4)};if(![1,2,4,5,6].includes(lookup.kind))return;"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "import type {FontLookup} from \"../🟦️.ts\";",
+   "replace": "import type {FontLookup} from \"../🟦️.ts\";\nimport {FontGlyphClassCursor} from \"../🏷️class/🟦️.ts\";"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "private phase=\"subtable\";private sub=0;",
+   "replace": "private phase=\"eligible\";private eligibility:FontGlyphClassCursor|null=null;private sub=0;"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": "lookup.kind!==4||lookup.flags!==0||",
+   "replace": "lookup.kind!==4||"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🟦️.ts",
+   "find": " case \"subtable\":if(this.sub===this.lookup.subtables)",
+   "replace": " case \"eligible\":if(!this.eligibility){this.eligibility=new FontGlyphClassCursor(this.face,this.mark,this.lookup.flags,this.lookup.markSet);break;}if(!this.eligibility.step(work))break;this.phase=this.eligibility.skipped()?\"complete\":\"subtable\";this.eligibility=null;break;\n  case \"subtable\":if(this.sub===this.lookup.subtables)"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🟦️.ts",
+   "find": "if(lookup.kind!==4||lookup.flags!==0)throw Error(\"Font mark positioning authority requires resolution\");this.phase=\"markBirth\";return;}",
+   "replace": "if(lookup.kind!==4){this.markAt++;return;}this.phase=\"markBirth\";return;}",
+   "note": "mark lookups the shaper cannot apply are left out"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "pub struct FontLookup{pub index:u16,pub kind:u16,pub flags:u16,pub offset:usize,pub subtables:usize}",
+   "replace": "pub struct FontLookup{pub index:u16,pub kind:u16,pub flags:u16,pub mark_set:u16,pub offset:usize,pub subtables:usize}"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🦀️.rs",
+   "find": "offset,subtables}).map_err",
+   "replace": "mark_set:if flags&16!=0{r.u16(offset+6+subtables*2)?}else{0},offset,subtables}).map_err"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🏷️class/🦀️.rs",
+   "find": "//! 🏷️ Genuine original GDEF glyph classes use bounded ordered source probes.\nuse semio_framework_2d_text_font::{FontReader,FontFace,kerning::Index};\nuse semio_framework_value::RetainedAllocationEffect as Effect;\n#[derive(Clone,Copy)]\npub struct FontGlyphClassCursor{face:FontFace,glyph:u16,started:bool,probe:Option<Index>,output:Option<u16>}\nsemio_framework_value::artifact_retire_leaf!(FontGlyphClassCursor);\nimpl FontGlyphClassCursor{\n pub fn new(face:FontFace,glyph:u16)->Result<Self,&'static str>{if glyph>=face.glyphs{return Err(\"Invalid original font glyph class\".into());}Ok(Self{face,glyph,started:false,probe:None,output:None})}\n pub fn step(&mut self,bytes:&[u8],work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut Effect<'_>)->Result<bool,&'static str>{if !work.can_step(){return Ok(false);}self.face.validate_source(bytes)?;if bytes.len()!=self.face.byte_length{return Err(\"Original font glyph class source changed\".into());}if self.output.is_some(){return Ok(true);}let Some(table)=self.face.gdef else{self.output=Some(0);return Ok(true);};let r=FontReader::new(bytes,table)?;if !self.started{if r.u16(table.offset)?!=1{return Err(\"Unsupported font class version\".into());}self.started=true;let offset=usize::from(r.u16(table.offset+4)?);if offset==0{self.output=Some(0);return Ok(true);}self.probe=Some(Index::new(r,table.offset+offset,self.glyph,true)?);return Ok(false);}if self.probe.as_mut().ok_or(\"probe absent\")?.step(r,work)?{let value=self.probe.as_ref().ok_or(\"probe absent\")?.result();if !(0..=4).contains(&value){return Err(\"Font glyph class exceeds authority\".into());}self.output=Some(value as u16);return Ok(true);}Ok(false)}\n pub fn result(&self)->Result<u16,&'static str>{self.output.ok_or_else(||\"Font glyph class incomplete\".into())}\n}\n",
+   "replace": "//! 🏷️ GDEF classes, mark attachment classes and mark filtering sets decide which glyphs a lookup passes over.\nuse semio_framework_2d_text_font::{FontReader,FontFace,kerning::Index};\nuse semio_framework_value::RetainedAllocationEffect as Effect;\n#[derive(Clone,Copy)]\npub struct FontGlyphClassCursor{face:FontFace,glyph:u16,flags:u16,mark_set:u16,stage:u8,class:u16,probe:Option<Index>,output:Option<u16>,passed:bool}\nsemio_framework_value::artifact_retire_leaf!(FontGlyphClassCursor);\nimpl FontGlyphClassCursor{\n pub fn new(face:FontFace,glyph:u16)->Result<Self,&'static str>{Self::filtered(face,glyph,0,0)}\n /// ⏭️ The class of `glyph` under a lookup with `flags` and mark filtering set `mark_set`.\n pub fn filtered(face:FontFace,glyph:u16,flags:u16,mark_set:u16)->Result<Self,&'static str>{if glyph>=face.glyphs{return Err(\"Invalid original font glyph class\".into());}Ok(Self{face,glyph,flags,mark_set,stage:0,class:0,probe:None,output:None,passed:false})}\n fn finish(&mut self,passed:bool)->bool{self.passed=passed;self.output=Some(self.class);self.probe=None;true}\n fn classified(&mut self,r:Option<(FontReader<'_>,usize)>,value:i32)->Result<bool,&'static str>{\n  if !(0..=4).contains(&value){return Err(\"Font glyph class exceeds authority\".into());}\n  self.class=value as u16;\n  let flags=self.flags;\n  if flags&2!=0&&value==1||flags&4!=0&&value==2||flags&8!=0&&value==3{return Ok(self.finish(true));}\n  let Some((r,gdef))=r.filter(|_|value==3&&flags&0xff10!=0)else{return Ok(self.finish(false));};\n  if flags&16!=0{\n   if r.u16(gdef+2)?<2{return Err(\"Font mark filtering set has no definition\".into());}\n   let sets=usize::from(r.u16(gdef+12)?);\n   if sets==0||r.u16(gdef+sets)?!=1||self.mark_set>=r.u16(gdef+sets+2)?{return Err(\"Font mark filtering set is missing\".into());}\n   let coverage=(gdef+sets).checked_add(r.u32(gdef+sets+4+usize::from(self.mark_set)*4)?as usize).ok_or(\"Font mark filtering set is out of bounds\")?;\n   self.probe=Some(Index::new(r,coverage,self.glyph,false)?);self.stage=2;return Ok(false);\n  }\n  let attach=usize::from(r.u16(gdef+10)?);\n  if attach==0{return Ok(self.finish(true));}\n  self.probe=Some(Index::new(r,gdef+attach,self.glyph,true)?);self.stage=3;Ok(false)\n }\n pub fn step(&mut self,bytes:&[u8],work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut Effect<'_>)->Result<bool,&'static str>{\n  if !work.can_step(){return Ok(false);}\n  self.face.validate_source(bytes)?;\n  if bytes.len()!=self.face.byte_length{return Err(\"Original font glyph class source changed\".into());}\n  if self.output.is_some(){return Ok(true);}\n  let Some(table)=self.face.gdef else{return self.classified(None,0);};\n  let r=FontReader::new(bytes,table)?;\n  if self.stage==0{\n   if r.u16(table.offset)?!=1{return Err(\"Unsupported font class version\".into());}\n   self.stage=1;\n   let offset=usize::from(r.u16(table.offset+4)?);\n   if offset==0{return self.classified(Some((r,table.offset)),0);}\n   self.probe=Some(Index::new(r,table.offset+offset,self.glyph,true)?);return Ok(false);\n  }\n  if !self.probe.as_mut().ok_or(\"probe absent\")?.step(r,work)?{return Ok(false);}\n  let value=self.probe.as_ref().ok_or(\"probe absent\")?.result();\n  match self.stage{1=>self.classified(Some((r,table.offset)),value),2=>Ok(self.finish(value<0)),_=>Ok(self.finish(value!=i32::from(self.flags>>8)))}\n }\n pub fn result(&self)->Result<u16,&'static str>{self.output.ok_or_else(||\"Font glyph class incomplete\".into())}\n /// ⏭️ Whether the lookup passes over this glyph.\n pub fn skipped(&self)->bool{self.passed}\n}\n#[cfg(test)]\n#[path=\"🧪️tests/🚩️flags/🦀️.rs\"]\nmod flag_tests;\n",
+   "note": "whole file"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "if !matches!(lookup.kind,1|2|4|5|6)||!matches!(lookup.flags,0|8){return Err(\"Font contextual or filtered layout authority requires resolution\".into());}",
+   "replace": "if !matches!(lookup.kind,1|2|4|5|6){self.lookup_at+=1;return Ok(());}",
+   "note": "a lookup the shaper cannot apply is left out"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "self.class_probe=Some(FontGlyphClassCursor::new(self.face,self.owners.current[self.at].glyph)?);",
+   "replace": "let lookup=*self.owners.lookups.as_ref().unwrap().get(self.lookup_at).unwrap();self.class_probe=Some(FontGlyphClassCursor::filtered(self.face,self.owners.current[self.at].glyph,lookup.flags,lookup.mark_set)?);"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "let value=self.class_probe.take().unwrap().result()?;work.vec_push(&mut self.owners.classes,value)",
+   "replace": "let probe=self.class_probe.take().unwrap();probe.result()?;let value=u16::from(probe.skipped());work.vec_push(&mut self.owners.classes,value)"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "let lookup=*self.owners.lookups.as_ref().unwrap().get(self.lookup_at).unwrap();if !(lookup.flags&8!=0&&value==3){",
+   "replace": "if value==0{"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧵️layout/🦀️.rs",
+   "find": "let lookup=*self.owners.lookups.as_ref().unwrap().get(self.lookup_at).unwrap();if self.owners.classes[self.at]==3&&lookup.flags&8!=0{",
+   "replace": "if self.owners.classes[self.at]==1{"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🔗️ligature/🦀️.rs",
+   "find": "lookup.kind!=4||lookup.flags!=0&&lookup.flags!=8||",
+   "replace": "lookup.kind!=4||"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🦀️.rs",
+   "find": "!matches!(lookup.kind,5|6)||!matches!(lookup.flags,0|8)||",
+   "replace": "!matches!(lookup.kind,5|6)||"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "||!matches!(lookup.flags,0|8)",
+   "replace": ""
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "self.class_probe=Some(FontGlyphClassCursor::new(self.face,self.owners.current.get(self.filter_at).glyph)?);",
+   "replace": "self.class_probe=Some(FontGlyphClassCursor::filtered(self.face,self.owners.current.get(self.filter_at).glyph,self.lookup.flags,self.lookup.mark_set)?);"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "let value=self.class_probe.take().unwrap().result()?;let ignored=self.lookup.flags&8!=0&&value==3;",
+   "replace": "let probe=self.class_probe.take().unwrap();probe.result()?;let ignored=probe.skipped();"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "if self.lookup.flags&8!=0{if !self.push(",
+   "replace": "if self.lookup.flags&0xff1e!=0{if !self.push("
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧩️context/🪄️apply/🦀️.rs",
+   "find": "flags:r.u16(offset+2)?,offset,subtables:usize::from(r.u16(offset+4)?)};",
+   "replace": "flags:r.u16(offset+2)?,mark_set:if r.u16(offset+2)?&16!=0{r.u16(offset+6+usize::from(r.u16(offset+4)?)*2)?}else{0},offset,subtables:usize::from(r.u16(offset+4)?)};if !matches!(lookup.kind,1|2|4|5|6){self.record_at+=1;return Ok(());}"
+  },
+  {
+   "id": "36",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "use super::FontLookup;\n",
+   "replace": "use super::FontLookup;\nuse super::class::FontGlyphClassCursor;\n"
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "base:u16,mark:u16,max_work:u64,phase:u8,",
+   "replace": "base:u16,mark:u16,max_work:u64,eligibility:Option<FontGlyphClassCursor>,eligible:bool,phase:u8,"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "lookup.kind!=4||lookup.flags!=0||",
+   "replace": "lookup.kind!=4||"
+  },
+  {
+   "id": "39",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "max_work,phase:0,",
+   "replace": "max_work,eligibility:None,eligible:false,phase:0,"
+  },
+  {
+   "id": "40",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📍️mark/🦀️.rs",
+   "find": "  0=>{if self.sub==self.lookup.subtables{",
+   "replace": "  0 if !self.eligible=>{if self.eligibility.is_none(){self.eligibility=Some(FontGlyphClassCursor::filtered(self.face,self.mark,self.lookup.flags,self.lookup.mark_set)?);return Ok(());}let probe=self.eligibility.as_mut().ok_or(\"probe absent\")?;if !probe.step(bytes,work,effect)?{return Ok(());}if probe.skipped(){self.phase=7;}self.eligible=true;},\n  0=>{if self.sub==self.lookup.subtables{"
+  },
+  {
+   "id": "41",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/🦀️.rs",
+   "find": "if lookup.kind!=4||lookup.flags!=0{return Err(\"Font mark positioning authority requires resolution\".into());}",
+   "replace": "if lookup.kind!=4{self.mark_at+=1;return Ok(());}",
+   "note": "mark lookups the shaper cannot apply are left out"
+  },
+  {
+   "id": "42",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "FontLookup{index,kind,flags:0,offset",
+   "replace": "FontLookup{index,kind,flags:0,mark_set:0,offset",
+   "note": "test literal"
+  },
+  {
+   "id": "43",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "FontLookup{index,kind,flags:lookup.flags.0,offset",
+   "replace": "FontLookup{index,kind,flags:lookup.flags.0,mark_set:0,offset",
+   "note": "test literal"
+  }
+ ],
+ "open": [
+  "Rust is uncompiled. The TypeScript half was applied to a scratch copy and run under Node, not under the test runner.",
+  "GPOS pair kerning (🔤️font/🤝️kerning) still pairs neighbouring glyphs and reads no lookup flags: a mark between two letters keeps them unkerned.",
+  "Not applied by the shaper, now left out instead of refusing: GSUB 3 (alternates), 7 (extension), 8 (reverse chain); GPOS 1, 3, 5, 6, 7, 8, 9 (only pairs and mark-to-base are applied).",
+  "The draw and layout consumers do not yet tell the user which lookups were left out (🔤️font/🧵️shape/🕳️unsupported is new and unmounted)."
+ ]
+}

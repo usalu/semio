@@ -47,7 +47,7 @@ async fn extends_matches_primary_dependency_rejects_mismatch_and_missing_depende
 }
 
 #[semio_framework_async_macros::async_test]
-async fn dependencies_default_absent_on_the_wire() {
+async fn dependencies_are_required_on_the_wire() {
     use semio_framework_pack_json::{object, Value};
     let bare = object([
         ("extensionId".to_string(), Value::from("flow.math")),
@@ -59,9 +59,7 @@ async fn dependencies_default_absent_on_the_wire() {
         ("topicContributions".to_string(), Value::Array(Vec::new())),
         ("packageFormat".to_string(), Value::from(EXTENSION_PACKAGE_FORMAT as u64)),
     ]);
-    let parsed = ExtensionPackageManifest::from_json(&bare).unwrap();
-    assert!(parsed.dependencies.is_empty());
-    assert_eq!(parsed.contributions, Value::Null);
+    assert!(ExtensionPackageManifest::from_json(&bare).is_err());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -90,7 +88,8 @@ async fn pack_unpack_verify_round_trip() {
     let component = b"\0asm\x01\x00\x00\x00fake-component".to_vec();
     let assets = vec![("readme.txt".into(), b"hello".to_vec()), ("nested/icon.svg".into(), b"<svg/>".to_vec())];
 
-    let packed = pack(&manifest, &component, &assets).await.expect("pack");
+    let evidence = ExtensionPackageEvidence { descriptor_json: b"json".to_vec(), descriptor_pack: b"pack".to_vec(), receipt: b"receipt".to_vec() };
+    let packed = pack(&manifest, &component, &evidence, &assets).await.expect("pack");
     assert!(packed.starts_with(&semio_os_semio::BINARY_MAGIC));
 
     let verified = verify(&packed).await.expect("verify");
@@ -98,17 +97,19 @@ async fn pack_unpack_verify_round_trip() {
     let unpacked = unpack(&packed).await.expect("unpack");
     assert_eq!(unpacked.manifest, manifest);
     assert_eq!(unpacked.component_wasm, component);
+    assert_eq!(unpacked.evidence, evidence);
     assert_eq!(unpacked.assets.get("readme.txt").map(Vec::as_slice), Some(b"hello".as_slice()));
     assert_eq!(unpacked.assets.get("nested/icon.svg").map(Vec::as_slice), Some(b"<svg/>".as_slice()));
 
-    let again = pack(&unpacked.manifest, &unpacked.component_wasm, &unpacked.assets.iter().map(|(k, v)| (k.clone(), v.clone())).collect::<Vec<_>>()).await.expect("repack");
+    let again = pack(&unpacked.manifest, &unpacked.component_wasm, &unpacked.evidence, &unpacked.assets.iter().map(|(k, v)| (k.clone(), v.clone())).collect::<Vec<_>>()).await.expect("repack");
     assert_eq!(packed, again);
     assert_eq!(content_hash(&packed), content_hash(&again));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn content_hash_is_stable_blake3() {
-    let packed = pack(&sample_manifest().await, b"component-bytes", &[]).await.expect("pack");
+    let evidence = ExtensionPackageEvidence { descriptor_json: vec![1], descriptor_pack: vec![2], receipt: vec![3] };
+    let packed = pack(&sample_manifest().await, b"component-bytes", &evidence, &[]).await.expect("pack");
     assert_eq!(content_hash(&packed), semio_framework_hash::hash_bytes(&packed));
     assert_ne!(content_hash(&packed), content_hash(b"other"));
 }
@@ -121,5 +122,16 @@ async fn verify_rejects_wrong_envelope() {
 
 #[semio_framework_async_macros::async_test]
 async fn pack_rejects_empty_component() {
-    assert!(matches!(pack(&sample_manifest().await, b"", &[]).await, Err(ExtensionPackageError::EmptyComponent)));
+    let evidence = ExtensionPackageEvidence { descriptor_json: vec![1], descriptor_pack: vec![2], receipt: vec![3] };
+    assert!(matches!(pack(&sample_manifest().await, b"", &evidence, &[]).await, Err(ExtensionPackageError::EmptyComponent)));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn unpack_refuses_archive_without_compiler_evidence() {
+    let manifest = sample_manifest().await;
+    let mut writer = ZipWriter::new();
+    writer.add(MANIFEST_ENTRY, semio_framework_pack_json::to_string(&manifest.to_json()).as_bytes()).unwrap();
+    writer.add(COMPONENT_ENTRY, b"12345678").unwrap();
+    let bytes = wrap_binary(&extension_package_envelope().await, &writer.finish().unwrap());
+    assert!(matches!(unpack(&bytes).await, Err(ExtensionPackageError::MissingEntry(_))));
 }

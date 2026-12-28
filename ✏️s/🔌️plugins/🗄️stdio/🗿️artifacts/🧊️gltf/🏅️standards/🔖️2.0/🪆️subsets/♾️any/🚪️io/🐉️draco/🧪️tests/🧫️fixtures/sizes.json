@@ -1,0 +1,1282 @@
+{
+ "crafted": [
+  {
+   "points": 255,
+   "compressed": false,
+   "length": 3843,
+   "stream": "64ad351c3c4c56a1",
+   "indices": "94521968d0ef4ff6",
+   "positions": "39de05452a61f32b"
+  },
+  {
+   "points": 255,
+   "compressed": true,
+   "length": 3285,
+   "stream": "3e664e387376e9e6",
+   "indices": "94521968d0ef4ff6",
+   "positions": "39de05452a61f32b"
+  },
+  {
+   "points": 256,
+   "compressed": false,
+   "length": 4620,
+   "stream": "39c0ff7937afb0a5",
+   "indices": "e4182ee1b191580a",
+   "positions": "01d31063f3efe6e8"
+  },
+  {
+   "points": 256,
+   "compressed": true,
+   "length": 3298,
+   "stream": "ed5e938384d44719",
+   "indices": "e4182ee1b191580a",
+   "positions": "01d31063f3efe6e8"
+  },
+  {
+   "points": 257,
+   "compressed": false,
+   "length": 4638,
+   "stream": "7f4c95d80abe1bca",
+   "indices": "757e24f45b889b80",
+   "positions": "a4c00826c135e861"
+  },
+  {
+   "points": 257,
+   "compressed": true,
+   "length": 3310,
+   "stream": "6c19f361e4033963",
+   "indices": "757e24f45b889b80",
+   "positions": "a4c00826c135e861"
+  },
+  {
+   "points": 65535,
+   "compressed": false,
+   "length": 1179644,
+   "stream": "c115aa24094f63fe",
+   "indices": "ab8d53c500680e12",
+   "positions": "99e3775a01f75f4e"
+  },
+  {
+   "points": 65535,
+   "compressed": true,
+   "length": 835616,
+   "stream": "9b2834611b46525d",
+   "indices": "ab8d53c500680e12",
+   "positions": "99e3775a01f75f4e"
+  },
+  {
+   "points": 65536,
+   "compressed": false,
+   "length": 1326734,
+   "stream": "6042a07acc43deae",
+   "indices": "60fc3aa709bb3703",
+   "positions": "df3f75bf228b1be8"
+  },
+  {
+   "points": 65536,
+   "compressed": true,
+   "length": 835629,
+   "stream": "68e81d84da11544f",
+   "indices": "60fc3aa709bb3703",
+   "positions": "df3f75bf228b1be8"
+  },
+  {
+   "points": 65537,
+   "compressed": false,
+   "length": 1326755,
+   "stream": "aa9a1e9537daaf1e",
+   "indices": "deb29012defb9d77",
+   "positions": "ca699560e68965ad"
+  },
+  {
+   "points": 65537,
+   "compressed": true,
+   "length": 835641,
+   "stream": "b3bc92974e3febcd",
+   "indices": "deb29012defb9d77",
+   "positions": "ca699560e68965ad"
+  },
+  {
+   "points": 300000,
+   "compressed": false,
+   "length": 6250478,
+   "stream": "3c887d6ba9902e5f",
+   "indices": "0ea9270f63987c13",
+   "positions": "4a57a9f09300fbe8"
+  },
+  {
+   "points": 300000,
+   "compressed": true,
+   "length": 3825075,
+   "stream": "b2ae958b45515a97",
+   "indices": "0ea9270f63987c13",
+   "positions": "4a57a9f09300fbe8"
+  }
+ ],
+ "encoded": [
+  {
+   "name": "ribbon-255-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "e220b9758c1560d9",
+   "points": 255,
+   "indices": "56225035ab57b8da",
+   "attributes": [
+    "2e060b5162d5ad05",
+    "fa89d36760e30266",
+    "5e9469f7b16b300a"
+   ]
+  },
+  {
+   "name": "ribbon-255-16-sequential-0",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "b03a0a442cc90e24",
+   "points": 255,
+   "indices": "ac9c79369c8e8749",
+   "attributes": [
+    "624e600c3c55616d",
+    "fc4731a0c5ee825e",
+    "700fc6246c005c8a"
+   ]
+  },
+  {
+   "name": "ribbon-255-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "ec5b85503e73525d",
+   "points": 255,
+   "indices": "56225035ab57b8da",
+   "attributes": [
+    "2e060b5162d5ad05",
+    "fa89d36760e30266",
+    "5e9469f7b16b300a"
+   ]
+  },
+  {
+   "name": "ribbon-255-16-sequential-5",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "b03a0a442cc90e24",
+   "points": 255,
+   "indices": "ac9c79369c8e8749",
+   "attributes": [
+    "624e600c3c55616d",
+    "fc4731a0c5ee825e",
+    "700fc6246c005c8a"
+   ]
+  },
+  {
+   "name": "ribbon-255-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "34ddc350fac430e6",
+   "points": 255,
+   "indices": "56225035ab57b8da",
+   "attributes": [
+    "2e060b5162d5ad05",
+    "fa89d36760e30266",
+    "5e9469f7b16b300a"
+   ]
+  },
+  {
+   "name": "ribbon-255-16-sequential-10",
+   "shape": "ribbon",
+   "size": 255,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "b03a0a442cc90e24",
+   "points": 255,
+   "indices": "ac9c79369c8e8749",
+   "attributes": [
+    "624e600c3c55616d",
+    "fc4731a0c5ee825e",
+    "700fc6246c005c8a"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "388b722156a91c3f",
+   "points": 256,
+   "indices": "d31310cb993e2725",
+   "attributes": [
+    "54b92e6a00e585f1",
+    "421ebf63d73e1c03",
+    "3b27b969f491c1e9"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-sequential-0",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "b07aee3b9569c05f",
+   "points": 256,
+   "indices": "70dcb6df4881d525",
+   "attributes": [
+    "de213992ae2fd395",
+    "7ad410d3726f5b7b",
+    "98b7837d688fdf65"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "d7a5ef1539c36224",
+   "points": 256,
+   "indices": "d31310cb993e2725",
+   "attributes": [
+    "54b92e6a00e585f1",
+    "421ebf63d73e1c03",
+    "3b27b969f491c1e9"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-sequential-5",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "9dd9b07fada2a3e4",
+   "points": 256,
+   "indices": "70dcb6df4881d525",
+   "attributes": [
+    "de213992ae2fd395",
+    "7ad410d3726f5b7b",
+    "98b7837d688fdf65"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "196e5dcac0fb6f74",
+   "points": 256,
+   "indices": "d31310cb993e2725",
+   "attributes": [
+    "54b92e6a00e585f1",
+    "421ebf63d73e1c03",
+    "3b27b969f491c1e9"
+   ]
+  },
+  {
+   "name": "ribbon-256-16-sequential-10",
+   "shape": "ribbon",
+   "size": 256,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "f162c444bb35ba2b",
+   "points": 256,
+   "indices": "70dcb6df4881d525",
+   "attributes": [
+    "de213992ae2fd395",
+    "7ad410d3726f5b7b",
+    "98b7837d688fdf65"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "039b6c3f92f7e1b9",
+   "points": 257,
+   "indices": "d0393088a878e370",
+   "attributes": [
+    "68ddb2d8cc6086bf",
+    "3a3e756e5b4bd2d2",
+    "760ab1897eca8401"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-sequential-0",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "b8745bc3390ab730",
+   "points": 257,
+   "indices": "e40857292e05a2df",
+   "attributes": [
+    "bc140192bf394323",
+    "5bfc69df576d0902",
+    "68074b3a9b24d259"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "79ffe003ce1a4922",
+   "points": 257,
+   "indices": "d0393088a878e370",
+   "attributes": [
+    "68ddb2d8cc6086bf",
+    "3a3e756e5b4bd2d2",
+    "760ab1897eca8401"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-sequential-5",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "b8745bc3390ab730",
+   "points": 257,
+   "indices": "e40857292e05a2df",
+   "attributes": [
+    "bc140192bf394323",
+    "5bfc69df576d0902",
+    "68074b3a9b24d259"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "234680a4fba2fa55",
+   "points": 257,
+   "indices": "d0393088a878e370",
+   "attributes": [
+    "68ddb2d8cc6086bf",
+    "3a3e756e5b4bd2d2",
+    "760ab1897eca8401"
+   ]
+  },
+  {
+   "name": "ribbon-257-16-sequential-10",
+   "shape": "ribbon",
+   "size": 257,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "b8745bc3390ab730",
+   "points": 257,
+   "indices": "e40857292e05a2df",
+   "attributes": [
+    "bc140192bf394323",
+    "5bfc69df576d0902",
+    "68074b3a9b24d259"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "64278fad68316be9",
+   "points": 65535,
+   "indices": "d719961fe966d19f",
+   "attributes": [
+    "f4252e9000e588c7",
+    "884afefbed140493",
+    "7c0c854c0708da7b"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-sequential-0",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "a1685ae16fd4b877",
+   "points": 65535,
+   "indices": "748aedcdd69dd8d0",
+   "attributes": [
+    "062bedb8c26ea053",
+    "016ed9529a98e577",
+    "cd154dcf12802e83"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "74eded02833bc582",
+   "points": 65535,
+   "indices": "d719961fe966d19f",
+   "attributes": [
+    "f4252e9000e588c7",
+    "884afefbed140493",
+    "7c0c854c0708da7b"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-sequential-5",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "7ba60e4a58ecf59a",
+   "points": 65535,
+   "indices": "748aedcdd69dd8d0",
+   "attributes": [
+    "062bedb8c26ea053",
+    "016ed9529a98e577",
+    "cd154dcf12802e83"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "152ce8310b8a1415",
+   "points": 65535,
+   "indices": "d719961fe966d19f",
+   "attributes": [
+    "f4252e9000e588c7",
+    "884afefbed140493",
+    "7c0c854c0708da7b"
+   ]
+  },
+  {
+   "name": "ribbon-65535-16-sequential-10",
+   "shape": "ribbon",
+   "size": 65535,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "d8e12535713fe019",
+   "points": 65535,
+   "indices": "748aedcdd69dd8d0",
+   "attributes": [
+    "062bedb8c26ea053",
+    "016ed9529a98e577",
+    "cd154dcf12802e83"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "536edc302817daef",
+   "points": 65536,
+   "indices": "9b012502660dff25",
+   "attributes": [
+    "86ab2afed78e9869",
+    "c6ff553146e021e8",
+    "a5e9245a48f41cd5"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-sequential-0",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "2727ee9bd4e8cb8e",
+   "points": 65536,
+   "indices": "f0b2546c4929bb25",
+   "attributes": [
+    "9f5f84bb4e908515",
+    "8634485392bafb58",
+    "7e6fb179ee2ab681"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "b6a2bf3d0ebb4c0a",
+   "points": 65536,
+   "indices": "9b012502660dff25",
+   "attributes": [
+    "86ab2afed78e9869",
+    "c6ff553146e021e8",
+    "a5e9245a48f41cd5"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-sequential-5",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "dff4a9a659ae9070",
+   "points": 65536,
+   "indices": "f0b2546c4929bb25",
+   "attributes": [
+    "9f5f84bb4e908515",
+    "8634485392bafb58",
+    "7e6fb179ee2ab681"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "694f04d0b28004b9",
+   "points": 65536,
+   "indices": "9b012502660dff25",
+   "attributes": [
+    "86ab2afed78e9869",
+    "c6ff553146e021e8",
+    "a5e9245a48f41cd5"
+   ]
+  },
+  {
+   "name": "ribbon-65536-16-sequential-10",
+   "shape": "ribbon",
+   "size": 65536,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "71d1b25f2bdf3523",
+   "points": 65536,
+   "indices": "f0b2546c4929bb25",
+   "attributes": [
+    "9f5f84bb4e908515",
+    "8634485392bafb58",
+    "7e6fb179ee2ab681"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "f363415a31c39a6a",
+   "points": 65537,
+   "indices": "e1274ecfb1cd16ce",
+   "attributes": [
+    "d0e6758083ad4f1b",
+    "44a3841f8421c46d",
+    "84ebd89ab7966d2d"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-sequential-0",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "2f40b0a230292d1c",
+   "points": 65537,
+   "indices": "119c4cd918b4e0a9",
+   "attributes": [
+    "76eb5ea51a0200ef",
+    "340466b48c84ec35",
+    "037b8e65fe7f4a95"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "147b9c03ad81fd95",
+   "points": 65537,
+   "indices": "e1274ecfb1cd16ce",
+   "attributes": [
+    "d0e6758083ad4f1b",
+    "44a3841f8421c46d",
+    "84ebd89ab7966d2d"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-sequential-5",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "c394540011fb17c9",
+   "points": 65537,
+   "indices": "119c4cd918b4e0a9",
+   "attributes": [
+    "76eb5ea51a0200ef",
+    "340466b48c84ec35",
+    "037b8e65fe7f4a95"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "e35008cd13304d2a",
+   "points": 65537,
+   "indices": "e1274ecfb1cd16ce",
+   "attributes": [
+    "d0e6758083ad4f1b",
+    "44a3841f8421c46d",
+    "84ebd89ab7966d2d"
+   ]
+  },
+  {
+   "name": "ribbon-65537-16-sequential-10",
+   "shape": "ribbon",
+   "size": 65537,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "5c157145194bf7ee",
+   "points": 65537,
+   "indices": "119c4cd918b4e0a9",
+   "attributes": [
+    "76eb5ea51a0200ef",
+    "340466b48c84ec35",
+    "037b8e65fe7f4a95"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-edgebreaker-0",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "65eac0bffd0fc9bb",
+   "points": 300000,
+   "indices": "240f2ddfeaa4e41d",
+   "attributes": [
+    "3f76ec96a680b513",
+    "d42e1e1977310237",
+    "9da791b44e0971dd"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-sequential-0",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 16,
+   "stream": "cf94573f5cff1617",
+   "points": 300000,
+   "indices": "a3c5f94a7d637a3e",
+   "attributes": [
+    "4fcc0b417796b617",
+    "62b87a59fc6b3b97",
+    "613f2f6bcb524d95"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-edgebreaker-5",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "f2f0d2d97e2c7332",
+   "points": 300000,
+   "indices": "240f2ddfeaa4e41d",
+   "attributes": [
+    "3f76ec96a680b513",
+    "d42e1e1977310237",
+    "9da791b44e0971dd"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-sequential-5",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 5,
+   "dedup": false,
+   "bits": 16,
+   "stream": "efcbd6886ef99838",
+   "points": 300000,
+   "indices": "a3c5f94a7d637a3e",
+   "attributes": [
+    "4fcc0b417796b617",
+    "62b87a59fc6b3b97",
+    "613f2f6bcb524d95"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-edgebreaker-10",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "edgebreaker",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "aaa3646e16b419b2",
+   "points": 300000,
+   "indices": "240f2ddfeaa4e41d",
+   "attributes": [
+    "3f76ec96a680b513",
+    "d42e1e1977310237",
+    "9da791b44e0971dd"
+   ]
+  },
+  {
+   "name": "ribbon-300000-16-sequential-10",
+   "shape": "ribbon",
+   "size": 300000,
+   "seam": 16,
+   "method": "sequential",
+   "speed": 10,
+   "dedup": true,
+   "bits": 16,
+   "stream": "42b3be2fe496666b",
+   "points": 300000,
+   "indices": "a3c5f94a7d637a3e",
+   "attributes": [
+    "4fcc0b417796b617",
+    "62b87a59fc6b3b97",
+    "613f2f6bcb524d95"
+   ]
+  },
+  {
+   "name": "pieces-4000-Float-edgebreaker-0-true-14",
+   "shape": "pieces",
+   "size": 4000,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "893ab6564b4bba1a",
+   "points": 14000,
+   "indices": "c37e7f8d0e198135",
+   "attributes": [
+    "fffeaaeee72f98d9"
+   ]
+  },
+  {
+   "name": "pieces-4000-Float-sequential-0-true-14",
+   "shape": "pieces",
+   "size": 4000,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "863d2221064c91ed",
+   "points": 14000,
+   "indices": "398caf2d6c4d1d69",
+   "attributes": [
+    "bd3e3648b7a5836d"
+   ]
+  },
+  {
+   "name": "soup-6000-Float-edgebreaker-0-true-14",
+   "shape": "soup",
+   "size": 6000,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "0fe38b01eaad373c",
+   "points": 17914,
+   "indices": "a6c540ce58c79a2f",
+   "attributes": [
+    "6c55f884381e47f7"
+   ]
+  },
+  {
+   "name": "soup-6000-Float-sequential-0-true-14",
+   "shape": "soup",
+   "size": 6000,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "3f24e419722652fc",
+   "points": 2000,
+   "indices": "a871fabcc39d64a0",
+   "attributes": [
+    "25b8a167d315231f"
+   ]
+  },
+  {
+   "name": "soup-90000-Float-edgebreaker-0-true-14",
+   "shape": "soup",
+   "size": 90000,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "707d2d7f3e02ebd3",
+   "points": 269922,
+   "indices": "2815c391ef04e895",
+   "attributes": [
+    "4c07c20048b7249b"
+   ]
+  },
+  {
+   "name": "soup-90000-Float-sequential-0-true-14",
+   "shape": "soup",
+   "size": 90000,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "a368859e28a112b9",
+   "points": 30000,
+   "indices": "0836284b5b22c908",
+   "attributes": [
+    "75b06ef0851410bb"
+   ]
+  },
+  {
+   "name": "fan-20000-Float-edgebreaker-0-true-14",
+   "shape": "fan",
+   "size": 20000,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "f4e36b6fc5e66679",
+   "points": 20001,
+   "indices": "7d51006b4a4815b6",
+   "attributes": [
+    "f29a47cbca8efe34"
+   ]
+  },
+  {
+   "name": "fan-20000-Float-sequential-0-true-14",
+   "shape": "fan",
+   "size": 20000,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "0d34231c2804c45a",
+   "points": 20001,
+   "indices": "c4a747d748ebc186",
+   "attributes": [
+    "a1369def0f047cac"
+   ]
+  },
+  {
+   "name": "components-4-UInt16-edgebreaker-0-true-0",
+   "shape": "components",
+   "size": 4,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "745810358bf6fef0",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "9b766cf270156c9a",
+    "c6548caa372242fb",
+    "f7dce9bd66ec92a5",
+    "a4fd8d91f189d5c6"
+   ]
+  },
+  {
+   "name": "components-4-UInt16-edgebreaker-0-true-14",
+   "shape": "components",
+   "size": 4,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "695104a1a6667c32",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "ea9db435f85b9efc",
+    "f1f2a091e102353d",
+    "d9a6f3b9a986de45",
+    "a4fd8d91f189d5c6"
+   ]
+  },
+  {
+   "name": "components-4-UInt16-sequential-0-true-0",
+   "shape": "components",
+   "size": 4,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "a2864f0d0af73c9d",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "8d111eeeb06b9a52",
+    "556997cee23b7d53",
+    "0d40ea3cdf11cdd1",
+    "600b05287fe92676"
+   ]
+  },
+  {
+   "name": "components-4-UInt16-sequential-0-true-14",
+   "shape": "components",
+   "size": 4,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "9fb800d4232a5a4a",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "343ef2b555d7282c",
+    "ff5c82ba1d50cb79",
+    "58a4a7ba84e587bd",
+    "600b05287fe92676"
+   ]
+  },
+  {
+   "name": "components-64-Float-edgebreaker-0-true-0",
+   "shape": "components",
+   "size": 64,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "32854b1689e0b4f3",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "9b766cf270156c9a",
+    "c6548caa372242fb",
+    "f7dce9bd66ec92a5",
+    "021f64466b1d3536"
+   ]
+  },
+  {
+   "name": "components-64-Float-edgebreaker-0-true-14",
+   "shape": "components",
+   "size": 64,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "bd745492591db5e2",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "ea9db435f85b9efc",
+    "f1f2a091e102353d",
+    "d9a6f3b9a986de45",
+    "277165d0523f99c5"
+   ]
+  },
+  {
+   "name": "components-64-Float-sequential-0-true-0",
+   "shape": "components",
+   "size": 64,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "1cf217876b099ffa",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "8d111eeeb06b9a52",
+    "556997cee23b7d53",
+    "0d40ea3cdf11cdd1",
+    "adb76f6fc8d55ba6"
+   ]
+  },
+  {
+   "name": "components-64-Float-sequential-0-true-14",
+   "shape": "components",
+   "size": 64,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "baab38fdd0e085bc",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "343ef2b555d7282c",
+    "ff5c82ba1d50cb79",
+    "58a4a7ba84e587bd",
+    "20ce0a6b5fae59d1"
+   ]
+  },
+  {
+   "name": "components-127-Float-edgebreaker-0-true-0",
+   "shape": "components",
+   "size": 127,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "b4b73596ab5dcc7d",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "9b766cf270156c9a",
+    "c6548caa372242fb",
+    "f7dce9bd66ec92a5",
+    "8c9882296cff009b"
+   ]
+  },
+  {
+   "name": "components-127-Float-edgebreaker-0-true-14",
+   "shape": "components",
+   "size": 127,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "2557760d270214d1",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "ea9db435f85b9efc",
+    "f1f2a091e102353d",
+    "d9a6f3b9a986de45",
+    "15b54920d10f11c1"
+   ]
+  },
+  {
+   "name": "components-127-Float-sequential-0-true-0",
+   "shape": "components",
+   "size": 127,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "fe1b81fb90a71bae",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "8d111eeeb06b9a52",
+    "556997cee23b7d53",
+    "0d40ea3cdf11cdd1",
+    "b10dae15879f44f3"
+   ]
+  },
+  {
+   "name": "components-127-Float-sequential-0-true-14",
+   "shape": "components",
+   "size": 127,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "f0a55327ae4cd47a",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "343ef2b555d7282c",
+    "ff5c82ba1d50cb79",
+    "58a4a7ba84e587bd",
+    "73398b4f808a8c59"
+   ]
+  },
+  {
+   "name": "components-127-UInt16-edgebreaker-0-true-0",
+   "shape": "components",
+   "size": 127,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "5b52cc313be5bd15",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "9b766cf270156c9a",
+    "c6548caa372242fb",
+    "f7dce9bd66ec92a5",
+    "3ffe653271d898a8"
+   ]
+  },
+  {
+   "name": "components-127-UInt16-edgebreaker-0-true-14",
+   "shape": "components",
+   "size": 127,
+   "method": "edgebreaker",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "a1cf9ea12e6b522d",
+   "points": 64,
+   "indices": "c087660c2c0ab209",
+   "attributes": [
+    "ea9db435f85b9efc",
+    "f1f2a091e102353d",
+    "d9a6f3b9a986de45",
+    "3ffe653271d898a8"
+   ]
+  },
+  {
+   "name": "components-127-UInt16-sequential-0-true-0",
+   "shape": "components",
+   "size": 127,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 0,
+   "stream": "c859f9f8ea79271e",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "8d111eeeb06b9a52",
+    "556997cee23b7d53",
+    "0d40ea3cdf11cdd1",
+    "20a317708794df74"
+   ]
+  },
+  {
+   "name": "components-127-UInt16-sequential-0-true-14",
+   "shape": "components",
+   "size": 127,
+   "method": "sequential",
+   "speed": 0,
+   "dedup": true,
+   "bits": 14,
+   "stream": "6f4db1bff3501357",
+   "points": 64,
+   "indices": "05d5a8794c7dddba",
+   "attributes": [
+    "343ef2b555d7282c",
+    "ff5c82ba1d50cb79",
+    "58a4a7ba84e587bd",
+    "20a317708794df74"
+   ]
+  }
+ ]
+}

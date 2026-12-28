@@ -6,6 +6,11 @@
   "additionalProperties": false,
   "properties": {
     "quality": { "type": "integer", "minimum": 1, "maximum": 100 },
-    "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$" }
-  }
+    "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$" },
+    "percent": { "type": "integer", "minimum": 1, "maximum": 1600 },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "pixelated": { "type": "boolean" }
+  },
+  "not": { "allOf": [{ "required": ["percent"] }, { "anyOf": [{ "required": ["width"] }, { "required": ["height"] }] }] }
 }

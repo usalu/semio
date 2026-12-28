@@ -1,6 +1,7 @@
 {
   "version": 1,
   "profile": "release",
+  "optimization": "applied",
   "componentReceiptSha256": "6f32860910ca0fb2a20c7fda143666b09dbf8db5238195c90a586fb542ff0cad",
   "rawComponentSha256": "d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde",
   "strippedComponentSha256": "8531d8960e7f2447508d80e80d48fd96730cf89a9987268971d858fc49cba71a",

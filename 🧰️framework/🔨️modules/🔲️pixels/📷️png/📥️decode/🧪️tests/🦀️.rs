@@ -18,7 +18,7 @@ fn job(input:PngDecodeInput)->PngDecodeJob{PngDecodeJob::new(input).unwrap()}
 fn grant<S: ByteReadSource + RetireOwned>(job:&PngDecodeJob<S>)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:job.next_copy_byte_demand().unwrap(),maximum_capacity_bytes:job.next_capacity_byte_demand().unwrap(),maximum_release_bytes:0,maximum_depth:job.next_depth_demand().unwrap()}}
 fn finish(job:&mut PngDecodeJob,items:usize)->Result<(),PngDecodeError>{let initial=job.progress();let(mut work,mut bytes,mut pixels)=(initial.work,initial.bytes,initial.pixels);for _ in 0..2000000{let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:items*131072,maximum_capacity_bytes:67108864,maximum_release_bytes:0,maximum_depth:job.next_depth_demand()?};let(turn,performed)=effect::with_effect(grant,1<<40,&mut None,|effect|{let turn=job.advance(effect);(turn,effect.performed_work())});let(progress,receipt)=turn?;assert!(receipt.fits(grant));assert!(receipt.copied_items<=items);assert_eq!(u128::from(progress.work-work),performed);assert!(progress.bytes>=bytes);assert!(progress.pixels>=pixels);work=progress.work;bytes=progress.bytes;pixels=progress.pixels;if progress.done{return Ok(());}}panic!("PNG job did not finish")}
 fn output<S: ByteReadSource + RetireOwned>(job:&mut PngDecodeJob<S>)->RasterImage{job.take_result(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()}).unwrap().unwrap().0}
-fn oracle(data:&[u8])->RasterImage{let mut decoder=png::Decoder::new(std::io::Cursor::new(data));decoder.set_transformations(png::Transformations::EXPAND|png::Transformations::STRIP_16);let mut reader=decoder.read_info().unwrap();let mut bytes=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut bytes).unwrap();let mut out=Vec::new();for pixel in bytes[..info.buffer_size()].chunks(info.color_type.samples()){match info.color_type{png::ColorType::Grayscale=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],255]),png::ColorType::Rgb=>out.extend_from_slice(&[pixel[0],pixel[1],pixel[2],255]),png::ColorType::GrayscaleAlpha=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],pixel[1]]),png::ColorType::Rgba=>out.extend_from_slice(pixel),_=>panic!("oracle did not expand palette")}}RasterImage{width:info.width,height:info.height,pixels:out}}
+fn oracle(data:&[u8])->RasterImage{let mut decoder=png::Decoder::new(std::io::Cursor::new(data));decoder.set_transformations(png::Transformations::EXPAND);let mut reader=decoder.read_info().unwrap();let mut bytes=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut bytes).unwrap();if info.bit_depth==png::BitDepth::Sixteen{let reduced:Vec<u8>=bytes[..info.buffer_size()].chunks_exact(2).map(|pair|((u32::from(u16::from_be_bytes([pair[0],pair[1]]))+128)/257) as u8).collect();bytes=reduced;}let mut out=Vec::new();for pixel in bytes[..info.width as usize*info.height as usize*info.color_type.samples()].chunks(info.color_type.samples()){match info.color_type{png::ColorType::Grayscale=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],255]),png::ColorType::Rgb=>out.extend_from_slice(&[pixel[0],pixel[1],pixel[2],255]),png::ColorType::GrayscaleAlpha=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],pixel[1]]),png::ColorType::Rgba=>out.extend_from_slice(pixel),_=>panic!("oracle did not expand palette")}}RasterImage{width:info.width,height:info.height,pixels:out}}
 #[test]
 fn png_reservation_refusal_retains_actual_capacity(){
  let mut bytes=Vec::new();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32,maximum_capacity_bytes:1,maximum_depth:1,..Default::default()};
@@ -275,4 +275,26 @@ fn png_steady_inflate_receipts_fit_finite_copy_stock() {
  let reference=oracle(&bytes);assert_eq!(reference.pixels,pixels);let mut decoder=job(PngDecodeInput{data:bytes,max_pixels:width as usize*height as usize,max_bytes:67108864,max_chunks:65536});let mut copied=0usize;let mut denied=false;
  for _ in 0..200000{let quote=grant(&decoder);if !denied&&decoder.progress().phase=="inflating"&&decoder.progress().pixels>0&&quote.maximum_capacity_bytes==0&&quote.maximum_copy_bytes<=law["maximumSteadyCopyBytes"].as_u64().unwrap() as usize{let before=decoder.progress();let refusal=RetainedCloneGrant{maximum_copy_bytes:quote.maximum_copy_bytes-1,..quote};let(progress,receipt)=advance_with(&mut decoder,refusal).unwrap();assert_eq!(progress,before);assert_eq!(receipt,Default::default());denied=true;}let(progress,receipt)=advance_with(&mut decoder,quote).unwrap();assert!(receipt.fits(quote));copied+=receipt.copied_bytes;assert!(copied<=law["maximumCopyBytes"].as_u64().unwrap() as usize);if progress.done{break;}}
  assert!(denied&&decoder.progress().done);let image=output(&mut decoder);assert_eq!(image.pixels,reference.pixels);drain(decoder);drain(image);
+}
+
+/// ⚖️ A photo-sized PNG takes a handful of turns under the grant a browser turn lends (4,096 actions,
+/// 256 KiB of copy): one action moves a run, not a byte or a pixel. The third-party encoder writes
+/// the input and the output equals its pixels. A turn that allocates ends at the next
+/// allocation and is not counted.
+#[test] fn png_turns_stay_few_under_the_browser_turn_grant(){
+    for(width,height,most)in [(500u32,500u32,32u32),(1000,1000,64),(4000,3000,512)]{
+        let pixels:Vec<u8>=(0..width*height).flat_map(|at|[at as u8,(at/width)as u8,(at%251)as u8,255]).collect();
+        let mut data=Vec::new();{let mut encoder=png::Encoder::new(&mut data,width,height);encoder.set_color(png::ColorType::Rgba);encoder.set_depth(png::BitDepth::Eight);encoder.write_header().unwrap().write_image_data(&pixels).unwrap();}
+        let mut decoder=job(PngDecodeInput{data,max_pixels:1<<26,max_bytes:1<<27,max_chunks:1<<20});
+        let mut turns=0;
+        for _ in 0..10000{
+            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:64};
+            let(progress,receipt)=effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect)).unwrap();
+            if receipt.retained_capacity_bytes==0{turns+=1;assert!(turns<=most,"{width}x{height} takes more than {most} turns");}
+            if progress.done{break}
+        }
+        assert!(decoder.progress().done);
+        assert_eq!(output(&mut decoder).pixels,pixels,"{width}x{height}");
+        drain(decoder);
+    }
 }

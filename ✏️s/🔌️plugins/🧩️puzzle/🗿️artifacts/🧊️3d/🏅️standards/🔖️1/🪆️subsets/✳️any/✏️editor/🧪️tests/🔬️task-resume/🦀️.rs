@@ -123,7 +123,7 @@ async fn a_cancelled_task_resume_queue_returns_every_owner_after_any_number_of_t
             app.queue_task_resume_command(follow_up(x).await, &window_meta!("local")).expect("the follow-up queues");
         }
         for _ in 0..cut {
-            app.advance_typed_operation_publication(&mut fixture_identity(), scope.cx()).await.expect("one funded publication unit");
+            scope.cx().with_retained_loan(resume_policy().preparation, |same| semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut fixture_identity(), same)).map_err(semio_framework_job::OriginalTurnFailure::from)).expect("one funded publication unit");
             drop(app.take_task_resume_outcome());
         }
         scope.cx().original_cancel_token().cancel_now();

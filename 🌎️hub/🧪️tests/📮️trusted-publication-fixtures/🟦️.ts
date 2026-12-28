@@ -3,14 +3,14 @@
  */
 import { createHash, webcrypto } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { canonicalJson } from "@semio-tech/repo-lib/authoring";
 import { encodePackValue } from "@semio-tech/framework-os";
 import { DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES } from "@semio-tech/framework-os/modules/directory/schema/document-open";
 import { DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 } from "@semio-tech/framework/directory/schema";
 import { hubSchemaExport } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { assertObservationExpectation, type ObservationExpectation } from "../../🧪️testing/🛂️expectation/🟦️.ts";
-import { captureTrustedBootstrapCodecsV1, trustedBootstrapFixturePluginModule, trustedBootstrapGenerationReceipt, trustedBootstrapStageFixturePackages, trustedBootstrapVerifyGeneration, trustedBootstrapWriteFixturePluginModule } from "../../🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🟦️.ts";
+import { captureTrustedBootstrapCodecInputsV1, trustedBootstrapFixturePluginModule, trustedBootstrapGenerationReceipt, trustedBootstrapStageFixturePackages, trustedBootstrapVerifyGeneration, trustedBootstrapWriteFixturePluginModule } from "../../🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🟦️.ts";
 import { trustedBootstrapProfileEncoding } from "../../🏗️bootstrap/🧾️provenance/🧮️bootstrap-claims/🟦️.ts";
 import { trustedBootstrapPublicationRevision, trustedBootstrapReadCurrentPointer, trustedBootstrapVerifyPublication } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🔄️rotation-and-current-pointer/🟦️.ts";
 import { runTrustedPublicationChild, trustedBootstrapPublicationReceipt, TrustedBootstrapPublicationUnconfirmed, trustedPublicationChildReceipt } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/📮️receipts-and-publication-child/🟦️.ts";
@@ -25,18 +25,23 @@ export async function proveTrustedBootstrapCodecCaptureFixture(repoRoot: string)
   assert.deepEqual(Object.keys(fixture), ["schema", "maximumSourceBytes", "maximumTotalBytes", "cases"]);
   assert.equal(fixture.schema, "semio.hub.codec-source.v1");
   assert.equal(fixture.maximumSourceBytes, 65_536);
-  assert.equal(fixture.maximumTotalBytes, 131_072);
+  assert.equal(fixture.maximumTotalBytes, 196_608);
   assert.deepEqual(fixture.cases.map((row: any) => row.change), [
     "none", "permuted", "replaced-source", "invalid-hash", "zero-hash", "duplicate-stdio", "duplicate-gis", "unknown-root", "unknown-row",
-    "foreign-package", "crossed-gis-schema", "zero-pack-schema-hash", "foreign-version", "invalid-utf8", "oversize", "cancelled",
+    "foreign-package", "crossed-stdio-provider", "crossed-gis-schema", "zero-pack-schema-hash", "foreign-version", "invalid-utf8", "oversize", "cancelled",
   ]);
   for (const row of fixture.cases) assert.deepEqual(Object.keys(row), ["change", "accepted", "schemaAccepted"]);
   assert.equal(new Set(fixture.cases.map((row: any) => row.change)).size, fixture.cases.length);
   const sourcePaths = {
     stdio: "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
+    text: "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories-text.json",
     gis: "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json",
   };
-  const originals = { stdio: JSON.parse(readFileSync(join(repoRoot, sourcePaths.stdio), "utf8")), gis: JSON.parse(readFileSync(join(repoRoot, sourcePaths.gis), "utf8")) };
+  const keys = ["stdio", "text", "gis"] as const;
+  const read = (key: typeof keys[number]) => JSON.parse(readFileSync(join(repoRoot, sourcePaths[key]), "utf8"));
+  const originals = { stdio: read("stdio"), text: read("text"), gis: read("gis") };
+  const claims = [originals.stdio, originals.text].flatMap(source =>
+    source.receipts.map(({ factory_id }: { factory_id: string }) => ({ owner: source.plugin_id as string, factoryId: factory_id })));
   const schemas = { stdio: hubSchemaExport(repoRoot, "schema://hub.compositions.stdio.catalog/NativeCodecFactories"), gis: hubSchemaExport(repoRoot, "schema://hub.compositions.gis/GisNativeCodecManifestV1") };
   const artifactRoot = process.env.SEMIO_TEST_ARTIFACT_DIR;
   assert(artifactRoot !== undefined && artifactRoot.includes("🗑️generated"));
@@ -48,6 +53,7 @@ export async function proveTrustedBootstrapCodecCaptureFixture(repoRoot: string)
     const input = structuredClone(originals);
     if (test.change === "permuted") {
       input.stdio.receipts.reverse();
+      input.text.receipts.reverse();
       input.gis.receipts.reverse();
     }
     if (test.change === "invalid-hash") input.gis.receipts[0].protocolSha256 = "zz";
@@ -57,12 +63,13 @@ export async function proveTrustedBootstrapCodecCaptureFixture(repoRoot: string)
     if (test.change === "unknown-root") input.stdio.extra = true;
     if (test.change === "unknown-row") input.gis.receipts[0].extra = true;
     if (test.change === "foreign-package") input.stdio.package_id = "semio:foreign";
+    if (test.change === "crossed-stdio-provider") input.text.provider_id = input.stdio.provider_id;
     if (test.change === "crossed-gis-schema") input.gis.receipts[0].schema = "gis.terrain";
     if (test.change === "zero-pack-schema-hash") input.gis.receipts[0].packSchemaHash = "00".repeat(32);
     if (test.change === "foreign-version") input.gis.packageVersion = "99.0.0";
-    assert.equal(Boolean(schemas.stdio(input.stdio) && schemas.gis(input.gis)), test.schemaAccepted, test.change);
+    assert.equal(Boolean(schemas.stdio(input.stdio) && schemas.stdio(input.text) && schemas.gis(input.gis)), test.schemaAccepted, test.change);
     const testRoot = join(evidence, test.change);
-    for (const plugin of ["stdio", "gis"] as const) {
+    for (const plugin of keys) {
       const path = join(testRoot, sourcePaths[plugin]);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, JSON.stringify(input[plugin]));
@@ -74,21 +81,21 @@ export async function proveTrustedBootstrapCodecCaptureFixture(repoRoot: string)
       if (test.change === "cancelled") throw new Error("codec capture cancelled");
       if (test.change === "replaced-source" && stage === "project-codecs" && !captured) {
         captured = true;
-        for (const plugin of ["stdio", "gis"] as const) writeFileSync(join(testRoot, sourcePaths[plugin]), "replaced source");
+        for (const plugin of keys) writeFileSync(join(testRoot, sourcePaths[plugin]), "replaced source");
       }
     };
     if (!test.accepted) {
-      assert.throws(() => captureTrustedBootstrapCodecsV1(testRoot, check), /codec|build input|UTF-8|encoded data/);
+      assert.throws(() => captureTrustedBootstrapCodecInputsV1(testRoot, check, claims), /codec|build input|UTF-8|encoded data/);
       continue;
     }
-    const result = captureTrustedBootstrapCodecsV1(testRoot, check);
+    const result = captureTrustedBootstrapCodecInputsV1(testRoot, check, claims);
     assert(Object.isFrozen(result) && Object.isFrozen(result.codecs));
     for (const rows of Object.values(result.codecs)) {
       assert(Object.isFrozen(rows));
       for (const row of rows) assert(Object.isFrozen(row));
     }
     const canonical = JSON.stringify(result);
-    const bytes = trustedBootstrapProfileEncoding(profile, { ...result.codecs, "stdio-text": [] });
+    const bytes = trustedBootstrapProfileEncoding(profile, result.codecs);
     const digest = await webSha256Hex(bytes);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
     if (expected === undefined) {
@@ -130,7 +137,7 @@ export async function proveTrustedGenerationStageFixture(repoRoot: string): Prom
   const artifactRoot = process.env.SEMIO_TEST_ARTIFACT_DIR;
   assert(artifactRoot !== undefined && artifactRoot.includes("🗑️generated"));
   mkdirSync(artifactRoot, { recursive: true });
-  const evidence = mkdtempSync(join(artifactRoot, "generation-stage-"));
+  const evidence = mkdtempSync(join(resolve(artifactRoot), "generation-stage-"));
   const component = Buffer.from(fixture.componentHex, "hex");
   const identity = async (bytes: Uint8Array) => ({ byteLength: bytes.byteLength, sha256: await webSha256Hex(bytes) });
   const actorFixture = JSON.parse(readFileSync(join(root, "../🌐️browser-actor/🔣️.json"), "utf8"));

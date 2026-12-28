@@ -7,7 +7,7 @@
   "aggregateVariant": "ChangeLayerAlphaLocked",
   "payloadSchema": "🧬️schema/🔣️.json",
   "textOpcode": "change-layer-alpha-locked",
-  "binaryTag": 0,
+  "binaryTag": 32,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",
   "outcomeClasses": [

@@ -23,7 +23,7 @@ use add_shape_layer::AddShapeLayer;
 use add_text_layer::AddTextLayer;
 use commit_text_edit::CommitTextEdit;
 use edit_layer_content::EditLayerContent;
-use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterPoint, RasterShape, RasterStroke, RasterTextAlignment, DEFAULT_POLYGON_SIDES, REGULAR_FONT_WEIGHT};
+use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterPoint, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, DEFAULT_POLYGON_SIDES, REGULAR_FONT_WEIGHT};
 use semio_s_artifact_raster_raster_model::RasterTransform;
 
 /// 📏️ Side of a shape created by a click instead of a drag, in canvas pixels.
@@ -137,7 +137,7 @@ pub fn shape_content(payload: &AddShapeLayer, paint: &str, sides: u32) -> Result
             Some(fill) => Some(fill).filter(|fill| !fill.is_empty()),
             None => Some(opaque(paint)),
         },
-        stroke: stroke_color.map(|color| RasterStroke { color, width: payload.stroke_width.unwrap_or(DEFAULT_STROKE_WIDTH) }),
+        stroke: stroke_color.map(|color| RasterStroke { color, width: payload.stroke_width.unwrap_or(DEFAULT_STROKE_WIDTH), position: Default::default() }),
         shape,
     };
     Ok(PlannedContent { content: admitted(content)?, anchor })
@@ -146,7 +146,7 @@ pub fn shape_content(payload: &AddShapeLayer, paint: &str, sides: u32) -> Result
 /// ✏️ `current` with the members `payload` names replaced; members the content kind does not have are refused.
 pub fn edited_content(payload: &EditLayerContent, current: &RasterLayerContent) -> Result<RasterLayerContent, &'static str> {
     let text_members = payload.text.is_some() || payload.font_family.is_some() || payload.size.is_some() || payload.italic.is_some() || payload.alignment.is_some() || payload.color.is_some() || payload.line_height.is_some() || payload.box_width.is_some() || payload.weight.is_some();
-    let shape_members = payload.x.is_some() || payload.y.is_some() || payload.width.is_some() || payload.height.is_some() || payload.radius.is_some() || payload.x2.is_some() || payload.y2.is_some() || payload.fill.is_some() || payload.stroke.is_some() || payload.stroke_width.is_some() || payload.shape.is_some() || payload.sides.is_some();
+    let shape_members = payload.x.is_some() || payload.y.is_some() || payload.width.is_some() || payload.height.is_some() || payload.radius.is_some() || payload.x2.is_some() || payload.y2.is_some() || payload.fill.is_some() || payload.stroke.is_some() || payload.stroke_width.is_some() || payload.stroke_position.is_some() || payload.shape.is_some() || payload.sides.is_some();
     let next = match current.clone() {
         RasterLayerContent::Text { text, font_family, size, weight, italic, alignment: placed, color, line_height, box_width } => {
             if shape_members {
@@ -182,11 +182,15 @@ pub fn edited_content(payload: &EditLayerContent, current: &RasterLayerContent) 
                 None => fill,
             };
             let width = payload.stroke_width.unwrap_or_else(|| stroke.as_ref().map_or(DEFAULT_STROKE_WIDTH, |stroke| stroke.width));
+            let position = match &payload.stroke_position {
+                Some(name) => RasterStrokePosition::ALL.into_iter().find(|row| row.name() == name).ok_or("raster.content.stroke-position-invalid")?,
+                None => stroke.as_ref().map_or_else(Default::default, |stroke| stroke.position),
+            };
             let color = match &payload.stroke {
                 Some(color) => Some(color.clone()).filter(|color| !color.is_empty()),
                 None => stroke.map(|stroke| stroke.color).or_else(|| fill.clone().filter(|_| payload.shape.is_some() && matches!(shape, RasterShape::Line { .. }))),
             };
-            RasterLayerContent::Shape { shape, fill, stroke: color.map(|color| RasterStroke { color, width }) }
+            RasterLayerContent::Shape { shape, fill, stroke: color.map(|color| RasterStroke { color, width, position }) }
         }
     };
     admitted(next)

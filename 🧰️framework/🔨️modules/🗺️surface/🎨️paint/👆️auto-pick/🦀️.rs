@@ -2,7 +2,7 @@
 //! not zero, sampled like the compositor (nearest source pixel; transform, mask, clipping run and group inherited).
 //! The TypeScript twin is `🟦️.ts`, both run `🧪️tests/🧫️fixtures/👆️auto-pick`.
 
-use semio_framework_pixels::compositing::layers::{mask_coverage, RasterStackContent, RasterStackLayer, RasterStackMask, RasterStackTransform};
+use semio_framework_pixels::compositing::layers::{mask_coverage, pixel_at, RasterStackContent, RasterStackLayer, RasterStackMask, RasterStackTransform};
 
 /// 🎚️ The smallest composited alpha that shows in an 8-bit picture.
 const VISIBLE_ALPHA: f64 = 0.5 / 255.0;
@@ -54,7 +54,7 @@ fn sample(placement: Matrix, point: [f64; 2], image: PickImage<'_>) -> Option<[u
         return None;
     }
     let (dx, dy) = (point[0] - e, point[1] - f);
-    let (x, y) = (((d * dx - c * dy) / determinant).floor(), ((a * dy - b * dx) / determinant).floor());
+    let [x, y] = pixel_at([(d * dx - c * dy) / determinant, (a * dy - b * dx) / determinant]);
     if !(x >= 0.0 && y >= 0.0 && x < f64::from(image.width) && y < f64::from(image.height)) {
         return None;
     }
@@ -128,8 +128,10 @@ fn siblings_at(layers: &[RasterStackLayer], parent: Matrix, inherited: f64, grou
 }
 
 /// 🎯️ The topmost visible, unlocked pixel layer with non-zero alpha at `point` (document pixels). `image` answers the
-/// pixels of an image key, `layer:{id}` for a layer without one; a locked layer or group is picked through.
+/// pixels of an image key, `layer:{id}` for a layer without one; a locked layer or group is picked through. The whole
+/// document pixel under `point` answers as the picture shows it: by its centre, where the compositor samples.
 pub fn pick_layer<'a>(layers: &[RasterStackLayer], point: [f64; 2], image: &dyn Fn(&str) -> Option<PickImage<'a>>, locked: &dyn Fn(&str) -> bool) -> Option<PickHit> {
+    let point = pixel_at(point).map(|value| value + 0.5);
     siblings_at(layers, IDENTITY, 1.0, &mut Vec::new(), &Query { point, image, locked }).1
 }
 

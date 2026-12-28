@@ -25,6 +25,9 @@ export type { Lane, CoalesceKey };
 //#region 📬️BoundedMailbox
 const MAILBOX_LANE_ORDER: readonly Lane[] = ["Interactive", "UserVisible", "Background", "Maintenance"];
 
+/** ⚖️ How often a queued lower lane is passed over before its head is served. */
+export const MAILBOX_LANE_BYPASS_LIMIT = 4;
+
 function laneRank(lane: Lane): number {
   return MAILBOX_LANE_ORDER.indexOf(lane);
 }
@@ -68,6 +71,10 @@ export interface BoundedMailbox<T> {
  * lower-priority to evict, the envelope is `rejected` outright rather than silently discarded.
  * Otherwise: `accept`.
  *
+ * ## bounded bypass
+ * Lanes decide the order, but never for ever: a queued lower lane is passed over at most {@link MAILBOX_LANE_BYPASS_LIMIT}
+ * times, then `popNext` serves its head. A stream of higher-lane work therefore cannot starve a queued job step.
+ *
  * ## causal order (`MailboxEnvelope.order`, INPUT-CAUSALITY-LEDGER §2 B, law L2)
  * Within ONE lane the dequeue position is decided at `enqueue` time by this rule, and by nothing
  * else — `popNext` stays a plain head pop:
@@ -98,6 +105,7 @@ export interface BoundedMailbox<T> {
  */
 export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {
   const lanes: MailboxEnvelope<T>[][] = MAILBOX_LANE_ORDER.map(() => []);
+  const passed = MAILBOX_LANE_ORDER.map(() => 0);
   let len = 0;
 
   /** 🔃️ Applies the `## causal order` rule: tail for unordered, otherwise before the earliest
@@ -148,13 +156,14 @@ export function createBoundedMailbox<T>(capacity: number): BoundedMailbox<T> {
       return { kind: "accept" };
     },
     popNext(): MailboxEnvelope<T> | undefined {
-      for (const lane of lanes) {
-        if (lane.length > 0) {
-          len -= 1;
-          return lane.shift();
-        }
-      }
-      return undefined;
+      const due = lanes.findIndex((lane, rank) => lane.length > 0 && passed[rank]! >= MAILBOX_LANE_BYPASS_LIMIT);
+      const served = due === -1 ? lanes.findIndex((lane) => lane.length > 0) : due;
+      if (served === -1) return undefined;
+      lanes.forEach((lane, rank) => {
+        passed[rank] = lane.length === 0 || rank === served ? 0 : rank > served ? passed[rank]! + 1 : passed[rank]!;
+      });
+      len -= 1;
+      return lanes[served]!.shift();
     },
     get length(): number {
       return len;

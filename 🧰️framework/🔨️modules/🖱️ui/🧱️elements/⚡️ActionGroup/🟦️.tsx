@@ -171,6 +171,7 @@ function ActionDropdown({ className, id, options, value, onValueChange, startTra
           <div className="flex flex-col">
             {options.map((option) => (
               <button
+                type="button"
                 key={option.value}
                 {...sharedBorderlessBoxProps}
                 data-active={value === option.value ? "true" : undefined}

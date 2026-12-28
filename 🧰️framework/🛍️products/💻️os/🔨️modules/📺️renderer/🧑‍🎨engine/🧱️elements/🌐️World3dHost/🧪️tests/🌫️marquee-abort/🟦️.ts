@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import ownership from "../../../../🧪️tests/🎛️editor-controls/ownership.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { swallowWorldMarqueeRelease, watchWorldMarqueeAbort } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
 
@@ -21,6 +22,29 @@ const mount = () => {
 };
 
 describe("a marquee in flight ends without a trace on a window fact", () => {
+  it.each(ownership)("routes Escape from $target with $active active", row => {
+    const calls: string[] = [];
+    const targets = new Map<string, EventTarget>([["window", window]]);
+    for (const id of ["left", "right"]) {
+      const pane = document.createElement("section");
+      pane.dataset.slot = "window";
+      pane.dataset.active = String(row.active === id);
+      pane.innerHTML = '<div tabindex="0"></div><input><aside role="dialog"><button></button></aside>';
+      document.body.append(pane);
+      const host = pane.querySelector("div")!;
+      targets.set(id, host);
+      if (id === "left") {
+        targets.set("field", pane.querySelector("input")!);
+        targets.set("dialog", pane.querySelector("button")!);
+      }
+      disposers.push(watchWorldMarqueeAbort(host, () => calls.push(id)));
+    }
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, isComposing: row.composing });
+    if (row.handled) event.preventDefault();
+    targets.get(row.target)!.dispatchEvent(event);
+    expect(calls).toEqual(row.aborts);
+  });
+
   it("aborts when focus leaves the host and not when it moves inside it", () => {
     const { host, inside, outside, abort } = mount();
     host.dispatchEvent(new FocusEvent("focusout", { relatedTarget: inside }));

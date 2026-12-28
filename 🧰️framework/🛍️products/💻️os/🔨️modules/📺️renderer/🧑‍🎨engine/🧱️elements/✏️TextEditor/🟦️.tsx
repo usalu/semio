@@ -274,8 +274,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
               return (
                 <SharedBorderRow role="listbox" id={`${popupId}-completions`} aria-label={editorName} orientation="vertical" className="pointer-events-auto absolute z-50 max-h-48 min-w-40 overflow-auto p-1" overlay="menu" style={position ? { left: position.x, top: position.y + 18 } : { left: 12, top: 12 }}>
                   {completions.map((item, index) => (
-                    <button {...sharedBorderlessBoxProps}
-                      key={`${item.label}-${index}`}
+                    <button key={`${item.label}-${index}`} {...sharedBorderlessBoxProps}
                       type="button"
                       role="option"
                       id={`${popupId}-completion-${index}`}
@@ -294,7 +293,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
             })()
           : null}
       </div>
-      <ContextMenuTriggerButton data-glass-chip="" className="ui-glass absolute right-1 top-1 z-10" resolveTarget={() => surfaceRef.current?.querySelector("[data-text-editor-pointer-layer]") ?? null} />
+      <ContextMenuTriggerButton data-glass-chip="" className="ui-glass absolute end-0 top-0 z-10" resolveTarget={() => surfaceRef.current?.querySelector("[data-text-editor-pointer-layer]") ?? null} />
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu != null} position={contextMenu?.position ?? null} items={contextMenu?.items ?? []} onOpenChange={(open) => !open && dismissContextMenu()} />
       <textarea
         ref={sinkRef}
@@ -498,6 +497,25 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
 
 //#endregion WasmEditorSurface
 //#region TextEditorHost
+/** 🧾️ Every diagnostic is reachable without displacing the editor. */
+function EditorDiagnostics({ diagnostics }: { readonly diagnostics: readonly EditorDiagnostic[] }) {
+  const locale = typeof document === "undefined" ? "" : document.documentElement.lang;
+  const label = localizedLabelTextV1({ en: "Diagnostics", de: "Diagnosen" }, locale);
+  return (
+    <details open data-slot="editor-diagnostics" className="min-h-0 max-h-[35%] shrink-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
+      <summary className="min-h-[24px] cursor-pointer bg-background px-single py-single text-xs pointer-coarse:min-h-[44px]">{label} ({diagnostics.length})</summary>
+      <SharedBorderRow as="ul" edges={["top"]} orientation="vertical" aria-label={label} className="text-[0.6875rem] text-muted-foreground">
+        {diagnostics.map((diag, index) => (
+          <SharedBorderRowCell as="li" key={`${diag.start}-${diag.end}-${index}`} className="block [content-visibility:auto]">
+            {diag.severity ? `[${diag.severity}] ` : ""}
+            {diag.message}
+          </SharedBorderRowCell>
+        ))}
+      </SharedBorderRow>
+    </details>
+  );
+}
+
 export function TextEditorHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
   const scene = node.textEditor;
   const localDocumentOwner = useLocalDocumentOwnerV1();
@@ -692,7 +710,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   };
 
   return (
-    <Surface className="semio-text-editor-host flex h-full min-h-[16rem] w-full flex-col" data-surface-id={node.surfaceId} data-dirty={explicitDraft && currentDraft.dirty ? "true" : "false"} aria-busy={explicitDraft && pending || undefined}>
+    <Surface className="semio-text-editor-host flex h-full min-h-0 min-w-0 w-full flex-col" data-surface-id={node.surfaceId} data-dirty={explicitDraft && currentDraft.dirty ? "true" : "false"} aria-busy={explicitDraft && pending || undefined}>
       {largeDraft ? (
         <PagedDraft value={draft} onChange={changeDraft} readOnly={readOnly === true} label={valueSource?.label ?? (scene.language ? languageDocumentLabel : documentPlaceholderLabel)} pageLabel={sourcePageLabel} previousLabel={previousPageLabel} nextLabel={nextPageLabel} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} />
       ) : isClient && !canvasUnavailable ? (
@@ -723,28 +741,17 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
         </SharedBorderRow>
       ) : null}
       {explicitDraft ? (
-        <SharedBorderRow edges={["top"]} className="flex-wrap justify-end">
+        <SharedBorderRow edges={["top"]} wrap className="max-h-[40%] shrink-0 justify-end overflow-y-auto overscroll-contain">
           {failure ? <SharedBorderRowCell id={statusId} role="alert" className="mr-auto break-words text-xs text-destructive">{failure}</SharedBorderRowCell> : null}
           {pending ? <SharedBorderRowCell role="status" className="mr-auto text-xs text-muted-foreground">{explicitDraft.applyingLabel}</SharedBorderRowCell> : null}
-          <SharedBorderRow framed={false} className="shrink-0">
+          <SharedBorderRow framed={false} wrap data-shared-border-cell="" className="max-w-full">
             {pending ? <Button icon="x" type="button" variant="outline" disabled={currentDraft.operation === null || currentDraft.cancelling} aria-busy={currentDraft.cancelling || undefined} onClick={() => void cancelDraft()}>{explicitDraft.cancelLabel}</Button> : null}
             <Button icon="undo-2" type="button" variant="outline" disabled={!currentDraft.dirty || pending} onClick={discardDraft}>{explicitDraft.discardLabel}</Button>
             <Button icon="check" type="button" disabled={!currentDraft.dirty || currentDraft.conflicted || pending} onClick={() => void applyDraft()}>{explicitDraft.applyLabel}</Button>
           </SharedBorderRow>
         </SharedBorderRow>
       ) : null}
-      {diagnostics.length > 0 ? (
-        <SharedBorderRow edges={["top"]}>
-          <SharedBorderRowCell className="flex-col items-stretch text-[0.6875rem] text-muted-foreground">
-            {diagnostics.slice(0, 4).map((diag, index) => (
-              <div key={`${diag.start}-${diag.end}-${index}`} className="truncate">
-                {diag.severity ? `[${diag.severity}] ` : ""}
-                {diag.message}
-              </div>
-            ))}
-          </SharedBorderRowCell>
-        </SharedBorderRow>
-      ) : null}
+      {diagnostics.length > 0 ? <EditorDiagnostics diagnostics={diagnostics} /> : null}
     </Surface>
   );
 }

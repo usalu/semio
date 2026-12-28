@@ -1,4 +1,5 @@
 /** 📥️ Shell plumbing, downloads and file requests: the media-export and data-url downloads, the backbone file and folder path requests, the file open and selection requests and the bounded blob reads. */
+import { MetadataRemovalJob } from "../../../../../../../../../🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts";
 import { mediaExportBytes } from "@semio-tech/framework";
 import { wireMediaExportEncoding } from "@semio-tech/framework-actor/wire-turn";
 import { segmentedDownloadSinkFactory, type SegmentedDownloadSinkFactory } from "../../../📤️SegmentedDownload/🟦️.ts";
@@ -108,21 +109,10 @@ export function requestBackboneFolderPath(): Promise<string | null> {
 /** 📂️ Reads files from {@link requestFileSelectionV1}; chooser cancellation settles before any file read. */
 export async function requestFileOpen(accept: string, readAs?: string, multiple?: boolean): Promise<readonly { contents: string; name: string }[]> {
   const files = await requestFileSelectionV1(accept, multiple);
-  const opened: { contents: string; name: string }[] = [];
-  for (const file of files) {
-    if (readAs === "dataUrl") {
-      const contents = await new Promise<string | null>((resolveFile) => {
-        const reader = new FileReader();
-        reader.onload = () => resolveFile(typeof reader.result === "string" ? reader.result : null);
-        reader.onerror = reader.onabort = () => resolveFile(null);
-        try { reader.readAsDataURL(file); } catch { resolveFile(null); }
-      });
-      if (contents !== null) opened.push({ contents, name: file.name });
-    } else {
-      opened.push({ contents: await file.text(), name: file.name });
-    }
-  }
-  return opened;
+  return readSelectedFilesBoundedV1(files, readAs, NATURAL_FILE_BROWSER_MAXIMUM_BYTES_V1, {
+    signal: new AbortController().signal,
+    progress: () => {},
+  });
 }
 
 /** 📏️ Maximum browser-owned natural-file buffer admitted before native codec admission. */
@@ -324,14 +314,22 @@ const MEDIA_TYPE_PATTERN = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#
 
 /** 🧵️ Encodes in 24 KiB quanta and hands the thread back every 1.5 MiB, so a large file neither freezes the page nor outlives its cancel. */
 async function boundedFileDataUrl(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
   const quantum = 24 * 1024;
+  const job = new MetadataRemovalJob(bytes);
+  while (!job.advance(64 * quantum)) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    signal.throwIfAborted();
+  }
+  const clean = job.result();
+  const chunk = new Uint8Array(Math.min(quantum, clean.byteLength));
   let data = `data:${MEDIA_TYPE_PATTERN.test(type) ? type : "application/octet-stream"};base64,`;
-  for (let at = 0; at < bytes.length; at += quantum) {
+  for (let at = 0; at < clean.byteLength; at += quantum) {
     if (at > 0 && at % (64 * quantum) === 0) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       signal.throwIfAborted();
     }
-    data += btoa(String.fromCharCode(...bytes.subarray(at, at + quantum)));
+    data += btoa(String.fromCharCode(...chunk.subarray(0, clean.read(at, chunk))));
   }
   return data;
 }

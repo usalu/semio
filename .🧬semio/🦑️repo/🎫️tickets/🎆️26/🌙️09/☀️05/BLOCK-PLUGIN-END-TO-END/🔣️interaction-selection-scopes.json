@@ -1,0 +1,19 @@
+{
+  "domain": "elements",
+  "initial": {
+    "left": [
+      "left-part"
+    ],
+    "right": [
+      "right-part"
+    ]
+  },
+  "changes": {
+    "left": [
+      "left-updated"
+    ],
+    "right": [
+      "right-updated"
+    ]
+  }
+}

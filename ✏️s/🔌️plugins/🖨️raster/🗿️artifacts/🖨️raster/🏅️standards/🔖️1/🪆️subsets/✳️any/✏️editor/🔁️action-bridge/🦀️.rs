@@ -81,6 +81,16 @@ fn patch_args(args: Option<&semio_framework_value::DslValue>, aliases: &[(&str, 
     value
 }
 
+/// 🧯️ The host cancel of a press carries no value; it decodes as the empty one.
+fn valued(mut value: semio_framework_value::DslValue) -> semio_framework_value::DslValue {
+    if let semio_framework_value::DslValue::Object(entries) = &mut value {
+        if !entries.iter().any(|(key, _)| key == "value") {
+            entries.push(("value".into(), semio_framework_value::DslValue::String(String::new())));
+        }
+    }
+    value
+}
+
 fn decode<T: semio_framework_value::FromValue>(action: &str, value: semio_framework_value::DslValue) -> Result<T, Fault> {
     T::from_value(value).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-args"), format!("raster action '{action}' arguments do not decode: {error}")))
 }
@@ -171,11 +181,14 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "exportPdf" => RasterCommand::ExportPdf(decode(action, plain())?),
         "exportJson" => RasterCommand::ExportJson(decode(action, plain())?),
         "importPng" => RasterCommand::ImportPng(decode(action, plain())?),
+        "importCube" => RasterCommand::ImportCube(decode(action, plain())?),
+        "importCubeFile" => RasterCommand::ImportCubeFile(decode(action, plain())?),
         "addLayer" => RasterCommand::AddLayer(decode(action, plain())?),
         "flattenLayers" => RasterCommand::FlattenLayers(decode(action, plain())?),
         "mergeDown" => RasterCommand::MergeDown(decode(action, plain())?),
         "paintStroke" => RasterCommand::PaintStroke(decode(action, layer())?),
         "fillRegion" => RasterCommand::FillRegion(decode(action, layer())?),
+        "magicErase" => RasterCommand::MagicErase(decode(action, layer())?),
         "applyFilter" => RasterCommand::ApplyFilter(decode(action, filter_args(layer()))?),
         "paintGradient" => RasterCommand::PaintGradient(decode(action, layer())?),
         "retouchStroke" => RasterCommand::RetouchStroke(decode(action, layer())?),
@@ -185,6 +198,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "resizeImage" => RasterCommand::ResizeImage(decode(action, plain())?),
         "changeCanvasSize" => RasterCommand::ChangeCanvasSize(decode(action, plain())?),
         "cropCanvas" => RasterCommand::CropCanvas(decode(action, plain())?),
+        "transformCanvas" => RasterCommand::TransformCanvas(decode(action, plain())?),
         "setSizeOption" => RasterCommand::SetSizeOption(decode(action, patch_args(args, &[]))?),
         "setViewAid" => RasterCommand::SetViewAid(decode(action, patch_args(args, &[]))?),
         "addGuide" => RasterCommand::AddGuide(decode(action, number_input(action, args)?)?),
@@ -194,6 +208,8 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "setPaintTool" => RasterCommand::SetPaintTool(decode(action, parameter_input(Some(&fold(args, &[("pressed", "value")]))))?),
         "transformImage" => RasterCommand::TransformImage(decode(action, layer())?),
         "fillSelection" => RasterCommand::FillSelection(decode(action, layer())?),
+        "strokeSelection" => RasterCommand::StrokeSelection(decode(action, layer())?),
+        "strokeShape" => RasterCommand::StrokeShape(decode(action, layer())?),
         "maskFromSelection" => RasterCommand::MaskFromSelection(decode(action, mask_selection_args(args)?)?),
         "dropLayerKind" => RasterCommand::DropLayerKind(decode(action, plain())?),
         "setLayerVisible" => RasterCommand::SetLayerVisible(decode(action, layer())?),
@@ -229,14 +245,23 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "recenterComposite"=>RasterCommand::RecenterComposite(decode(action,plain())?),
         "deleteSelection" => RasterCommand::DeleteSelection(decode(action, plain())?),
         "duplicateSelection" => RasterCommand::DuplicateSelection(decode(action, plain())?),
+        "toggleDropShadow" => RasterCommand::ToggleDropShadow(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "toggleOutline" => RasterCommand::ToggleOutline(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "selectOpaquePixels" => RasterCommand::SelectOpaquePixels(decode(action, plain())?),
         "selectAllPixels" => RasterCommand::SelectAllPixels(decode(action, plain())?),
         "deselectPixels" => RasterCommand::DeselectPixels(decode(action, plain())?),
         "invertPixelSelection" => RasterCommand::InvertPixelSelection(decode(action, plain())?),
         "increaseBrushSize" => RasterCommand::IncreaseBrushSize(decode(action, plain())?),
         "decreaseBrushSize" => RasterCommand::DecreaseBrushSize(decode(action, plain())?),
         "swapColors" => RasterCommand::SwapColors(decode(action, plain())?),
+        "editLayerStyle" => RasterCommand::EditLayerStyle(decode(action, valued(patch_args(args, &[])))?),
+        "copyLayerStyle" => RasterCommand::CopyLayerStyle(decode(action, layer())?),
+        "pasteLayerStyle" => RasterCommand::PasteLayerStyle(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "clearLayerStyle" => RasterCommand::ClearLayerStyle(decode(action, fold(args, &[("ids", "layer_ids")]))?),
         "setSecondaryColor" => RasterCommand::SetSecondaryColor(decode(action, plain())?),
         "increaseBrushHardness" => RasterCommand::IncreaseBrushHardness(decode(action, plain())?),
+        "nextBrushPreset" => RasterCommand::NextBrushPreset(decode(action, plain())?),
+        "previousBrushPreset" => RasterCommand::PreviousBrushPreset(decode(action, plain())?),
         "decreaseBrushHardness" => RasterCommand::DecreaseBrushHardness(decode(action, plain())?),
         "resetColors" => RasterCommand::ResetColors(decode(action, plain())?),
         "zoomIn" => RasterCommand::ZoomIn(decode(action, plain())?),

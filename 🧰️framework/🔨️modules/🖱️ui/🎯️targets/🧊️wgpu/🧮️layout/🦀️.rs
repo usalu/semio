@@ -434,38 +434,19 @@ pub struct SliderPresentation {
     pub thumb: Rect,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SliderControlPresentation {
-    pub slider_bounds: Rect,
-    pub slider: SliderPresentation,
-    pub unit_cell: Option<Rect>,
-}
-
-/// 🏷️ React's declarative-control unit sibling: the declared value's display text plus one separating space and the
-/// shown unit. An empty unit has the same no-wrapper meaning as React's falsy `control.unit`.
+/// 🏷️ Formats a single value cell for paint and assistive technology.
 pub fn slider_unit_label(text: &str, unit: Option<&str>) -> Option<String> {
     unit.filter(|unit| !unit.is_empty()).map(|unit| format!("{text} {unit}"))
 }
 
-/// 🧩️ Splits the conceptual Slider composite into its growing Slider and shrink-to-content unit
-/// sibling. The Slider then applies its own track/readout grid inside `slider_bounds`; its pointer
-/// math therefore never includes the inert unit or the wrapper's `gap-single`.
-pub fn slider_control_presentation(bounds: Rect, value: f64, min: f64, max: f64, unit_width: Option<f32>, gap: f32, outer_inline: ui_contract::FlowInline) -> SliderControlPresentation {
-    let unit_width = unit_width.map(|width| width.max(0.0).min((bounds.w - gap.max(0.0)).max(0.0)));
-    let unit_gap = unit_width.map_or(0.0, |_| gap.max(0.0).min(bounds.w.max(0.0)));
-    let slider_width = (bounds.w - unit_width.unwrap_or(0.0) - unit_gap).max(0.0);
-    let (slider_x, unit_cell) = match unit_width {
-        Some(width) if outer_inline.is_rtl() => (bounds.x + width + unit_gap, Some(Rect::new(bounds.x, bounds.y, width, bounds.h))),
-        Some(width) => (bounds.x, Some(Rect::new(bounds.x + slider_width + unit_gap, bounds.y, width, bounds.h))),
-        None => (bounds.x, None),
-    };
-    let slider_bounds = Rect::new(slider_x, bounds.y, slider_width, bounds.h);
-    SliderControlPresentation { slider_bounds, slider: slider_presentation(slider_bounds, value, min, max, outer_inline), unit_cell }
+/// 🎚️ Resolves the standard numeric cell and LTR track inside an outer-flow row.
+pub fn slider_presentation(bounds: Rect, value: f64, min: f64, max: f64, outer_inline: ui_contract::FlowInline) -> SliderPresentation {
+    slider_control_presentation(bounds, value, min, max, None, outer_inline)
 }
 
-/// 🎚️ Resolves React's fixed readout cell and LTR value track inside an outer-flow row.
-pub fn slider_presentation(bounds: Rect, value: f64, min: f64, max: f64, outer_inline: ui_contract::FlowInline) -> SliderPresentation {
-    let value_width = SLIDER_READOUT_WIDTH.min(bounds.w.max(0.0));
+/// 🧩️ A measured readout shares its edge with the track and occupies at most half the row.
+pub fn slider_control_presentation(bounds: Rect, value: f64, min: f64, max: f64, readout_width: Option<f32>, outer_inline: ui_contract::FlowInline) -> SliderPresentation {
+    let value_width = readout_width.unwrap_or_default().max(SLIDER_READOUT_WIDTH).min(bounds.w.max(0.0) * 0.5);
     let track_width = (bounds.w - value_width).max(0.0);
     let (track_x, value_x) = if outer_inline.is_rtl() { (bounds.x + value_width, bounds.x) } else { (bounds.x, bounds.x + track_width) };
     let track_cell = Rect::new(track_x, bounds.y, track_width, bounds.h);

@@ -45,12 +45,17 @@ test("a degraded record is bilingual, names the withheld capabilities and valida
   expect(readyWithheldOfV1({degraded:got.degraded})).toEqual(got.degraded.capabilitiesWithheld);
  }
  expect(seen).toBeGreaterThanOrEqual(6);
+ const bare=readyPublicationV1(vectors.publication.find(row=>row.name.startsWith("held native without installed packages"))!.input as ReadyDegradedInputV1).degraded!;
+ expect(bare.en).toContain("Missing: the installed packages of the checkout");expect(bare.de).toContain("Es fehlt: die installierten Pakete des Arbeitsbaums");
  expect(readyWithheldOfV1(null)).toEqual([]);expect(readyWithheldOfV1({degraded:{capabilitiesWithheld:["x","cargo"]}})).toEqual(["cargo"]);
 });
 
 test("law: every stage of the plan has a row, only declared capabilities are withheld and a stage never skips an earlier one",()=>{
  const names=READY_STAGES_V1.map(stage=>stage.name),rows=READY_DEGRADED_POLICY_V1.stages as Record<string,{skips:string[];withholds:string[]}>;
  expect(Object.keys(rows)).toEqual(names);
+ const needs=Object.keys(READY_DEGRADED_POLICY_V1.needs),requires=READY_DEGRADED_POLICY_V1.requires as Record<string,string[]>;
+ expect(Object.keys(requires).sort()).toEqual([...READY_DEGRADED_POLICY_V1.capabilities].sort());
+ for(const list of Object.values(requires)){expect(list.length).toBeGreaterThan(0);for(const need of list)expect(needs).toContain(need);}
  for(const [name,row] of Object.entries(rows)){
   for(const capability of row.withholds)expect(READY_DEGRADED_POLICY_V1.capabilities).toContain(capability);
   for(const skipped of row.skips)expect(names.indexOf(skipped)).toBeGreaterThan(names.indexOf(name));
@@ -59,7 +64,7 @@ test("law: every stage of the plan has a row, only declared capabilities are wit
 });
 
 test("a verified repo is required and below the attempts threshold nothing degrades",()=>{
- const input={stages:vectors.stages.map(name=>({name,current:name!=="native"})),failure:{stage:"native",code:"stage-failed",nextAttemptMs:5},now:1} as ReadyDegradedInputV1;
+ const input:Omit<ReadyDegradedInputV1,"attempts"|"repoVerified">={stages:vectors.stages.map(name=>({name,current:name!=="native"})),failure:{stage:"native",code:"stage-failed",nextAttemptMs:5},now:1};
  expect(readyDegradedV1({...input,attempts:READY_DEGRADED_POLICY_V1.attemptsBeforeDegraded,repoVerified:true})).not.toBeNull();
  expect(readyDegradedV1({...input,attempts:READY_DEGRADED_POLICY_V1.attemptsBeforeDegraded-1,repoVerified:true})).toBeNull();
  expect(readyDegradedV1({...input,attempts:9,repoVerified:false})).toBeNull();

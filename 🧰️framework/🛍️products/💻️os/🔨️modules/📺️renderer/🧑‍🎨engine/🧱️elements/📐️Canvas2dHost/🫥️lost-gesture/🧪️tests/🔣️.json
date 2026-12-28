@@ -1,0 +1,41 @@
+[
+  {
+    "id": "unanswered",
+    "steps": [
+      "advance:30000"
+    ],
+    "missing": 1
+  },
+  {
+    "id": "kept",
+    "steps": [
+      "kept",
+      "advance:30000"
+    ],
+    "missing": 0
+  },
+  {
+    "id": "refused",
+    "steps": [
+      "lost",
+      "advance:30000"
+    ],
+    "missing": 1
+  },
+  {
+    "id": "answered-entered",
+    "steps": [
+      "answered-present",
+      "advance:3000"
+    ],
+    "missing": 0
+  },
+  {
+    "id": "answered-absent",
+    "steps": [
+      "answered-absent",
+      "advance:3000"
+    ],
+    "missing": 1
+  }
+]

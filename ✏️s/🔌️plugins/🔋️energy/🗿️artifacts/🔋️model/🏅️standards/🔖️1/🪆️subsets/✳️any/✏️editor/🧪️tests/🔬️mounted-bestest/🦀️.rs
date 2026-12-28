@@ -61,6 +61,49 @@ async fn the_bundled_bestest_case_loads_and_every_pane_body_renders() {
     laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("original caller paid app close");
 }
 
+/// 🖼️ The replayed archive exports its retained geometry through the native paged media route.
+#[semio_framework_async_macros::async_test]
+async fn replayed_bestest_exports_svg_and_retires_its_source() {
+    use semio_plugin::ArtifactMediaExportPoll;
+    let mut pane = bestest_pane().await;
+    let snapshot = pane.0.snapshot().expect("replayed snapshot");
+    let expected = snapshot.model.read().surfaces[0].vertices_m.iter().map(|point| format!("{},{}", point[0], -point[2])).collect::<Vec<_>>().join(" ");
+    let handle = laws::submit_fixture_media_export(&mut pane.0, "image:out", pane.1.cx()).await.expect("submit original SVG export");
+    let mut result = None;
+    for _ in 0..10_000 {
+        match laws::poll_fixture_media_export(&mut pane.0, &handle, pane.1.cx()).await.expect("poll original SVG export") {
+            ArtifactMediaExportPoll::Running { .. } => (),
+            ArtifactMediaExportPoll::Complete(media) => { result = Some(media); break; }
+            other => panic!("SVG export refused: {other:?}"),
+        }
+    }
+    let media = result.expect("SVG export completed");
+    assert_eq!(media.schema, "2d.image");
+    assert_eq!(media.mime_type, "image/svg+xml");
+    laws::retain_fixture_media_export_result(&mut pane.0, &handle, media, pane.1.cx()).await.expect("retain SVG result");
+    let mut bytes = Vec::new();
+    let mut terminal = false;
+    while let Some(page) = laws::take_fixture_media_export_chunk(&mut pane.0, &handle, &mut terminal, pane.1.cx()).await.expect("read SVG page") { bytes.extend(page); }
+    assert!(terminal);
+    let svg = std::str::from_utf8(&bytes).unwrap();
+    assert!(svg.starts_with("<svg "));
+    assert!(svg.contains(&format!("<polygon points=\"{expected}\"/>")));
+    assert!(svg.ends_with("</g></svg>"));
+    drop(snapshot);
+    laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("retire SVG source and editor");
+    assert!(pane.0.close_terminal_is_empty());
+}
+
+/// 🛑️ A cancelled original SVG export returns its retained source during mounted close.
+#[semio_framework_async_macros::async_test]
+async fn replayed_bestest_cancelled_svg_export_closes() {
+    let mut pane = bestest_pane().await;
+    let handle = laws::submit_fixture_media_export(&mut pane.0, "image:out", pane.1.cx()).await.expect("submit SVG export");
+    pane.0.cancel_media_export(&handle).await.expect("cancel SVG export");
+    laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("retire cancelled SVG source");
+    assert!(pane.0.close_terminal_is_empty());
+}
+
 /// ⚖️ LAW: one action edits the native document exactly once and history undoes, redoes and undoes it again natively, in en and de, with the artifact tree carrying that language's catalog strings.
 #[semio_framework_async_macros::async_test]
 async fn one_action_applies_natively_and_undoes_and_redoes() {

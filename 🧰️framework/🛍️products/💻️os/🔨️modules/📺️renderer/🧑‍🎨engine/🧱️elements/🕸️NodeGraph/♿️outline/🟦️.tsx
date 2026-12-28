@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
  */
 
+import { SharedBorderRow } from "@semio-tech/ui-react";
 import { resolveNodeGraphMarks } from "../🏷️marks/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { type AppCatalogueTranslation, type NodeGraphScene } from "@semio-tech/framework";
@@ -246,21 +247,21 @@ function useOutlinePage(total: number, anchor: number): OutlinePaging {
   return { first, total, show: (next) => setState({ first: next, anchor }) };
 }
 
-function OutlinePager({ paging, labels }: { readonly paging: OutlinePaging; readonly labels: Pick<GraphOutlineLabels, "previous" | "next" | "of"> }) {
+function OutlinePager({ paging, labels, visible = false }: { readonly visible?: boolean; readonly paging: OutlinePaging; readonly labels: Pick<GraphOutlineLabels, "previous" | "next" | "of"> }) {
   const { first, total, show } = paging;
   if (total <= OUTLINE_PAGE) return null;
   const earlier = first > 0;
   const later = first + OUTLINE_PAGE < total;
   return (
-    <p data-graph-outline-pager="">
-      <button type="button" tabIndex={-1} aria-disabled={!earlier} onClick={() => earlier && show(first - OUTLINE_PAGE)}>
+    <SharedBorderRow framed={false} wrap data-graph-outline-pager="">
+      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" tabIndex={visible ? 0 : -1} aria-disabled={!earlier} onClick={() => earlier && show(first - OUTLINE_PAGE)}>
         {labels.previous}
       </button>
-      <span>{`${first + 1}–${Math.min(total, first + OUTLINE_PAGE)} ${labels.of} ${total}`}</span>
-      <button type="button" tabIndex={-1} aria-disabled={!later} onClick={() => later && show(first + OUTLINE_PAGE)}>
+      <span data-shared-border-cell="" className="flex flex-auto items-center justify-center px-2">{`${first + 1}–${Math.min(total, first + OUTLINE_PAGE)} ${labels.of} ${total}`}</span>
+      <button type="button" data-shared-border-cell="" className="min-h-11 min-w-11 flex-auto px-2" tabIndex={visible ? 0 : -1} aria-disabled={!later} onClick={() => later && show(first + OUTLINE_PAGE)}>
         {labels.next}
       </button>
-    </p>
+    </SharedBorderRow>
   );
 }
 
@@ -353,18 +354,20 @@ export const GraphAccessibleOutline = React.memo(function GraphAccessibleOutline
         {announcement}
       </div>
       {problems.length > 0 ? (
-        <div data-graph-problems="" className="absolute bottom-2 left-2 z-45 max-h-32 max-w-[18rem] overflow-auto rounded bg-background text-xs text-foreground">
-          <ul aria-label={labels.problems}>
-            {problems.slice(problemPage.first, problemPage.first + OUTLINE_PAGE).map((node, index) => (
-              <li key={node.id} aria-posinset={problemPage.first + index + 1} aria-setsize={problems.length}>
-                <button type="button" className="block w-full px-2 py-1 text-left text-destructive hover:bg-active-base" onClick={() => onFocusNode(node.id)}>
-                  {node.name}: {node.message ?? labels.states.error}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <OutlinePager paging={problemPage} labels={labels} />
-        </div>
+        <SharedBorderRow orientation="vertical" data-graph-problems="" style={{ position: "absolute" }} className="bottom-0 left-0 z-45 max-h-[34%] w-[18rem] max-w-full bg-background text-xs text-foreground">
+          <div className="min-h-0 overflow-auto overscroll-contain" onWheel={(event) => event.stopPropagation()}>
+            <ul aria-label={labels.problems}>
+              {problems.slice(problemPage.first, problemPage.first + OUTLINE_PAGE).map((node, index) => (
+                <li key={node.id} aria-posinset={problemPage.first + index + 1} aria-setsize={problems.length}>
+                  <button type="button" data-shared-border-cell="" className="block min-h-11 w-full px-2 py-1 text-start [overflow-wrap:anywhere] text-destructive hover:bg-active-base" onClick={() => onFocusNode(node.id)}>
+                    {node.name}: {node.message ?? labels.states.error}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <OutlinePager visible paging={problemPage} labels={labels} />
+          </div>
+        </SharedBorderRow>
       ) : null}
     </>
   );

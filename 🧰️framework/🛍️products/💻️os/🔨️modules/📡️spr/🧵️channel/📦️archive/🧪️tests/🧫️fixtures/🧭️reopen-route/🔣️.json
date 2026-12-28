@@ -1,7 +1,7 @@
 {
  "schema": "semio.document-archive.reopen-route/v1",
  "contiguousMaximum": 4194304,
- "authority": 83886080,
+ "authority": 134217728,
  "cases": [
   {
    "name": "empty",
@@ -54,14 +54,14 @@
   },
   {
    "name": "exact persisted authority, memberless",
-   "extent": 83886080,
+   "extent": 134217728,
    "first": 1,
    "last": 0,
    "route": "paged"
   },
   {
    "name": "above the persisted authority",
-   "extent": 83886081,
+   "extent": 134217729,
    "first": 1,
    "last": 0,
    "route": "refused"

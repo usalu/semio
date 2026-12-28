@@ -112,7 +112,7 @@ export class PngDecodeJob{
   const at=((this.sy+this.row*this.dy)*h.width+this.sx+this.column*this.dx)*4,p=this.candidate!.pixels;p[at]=r;p[at+1]=g;p[at+2]=b;p[at+3]=a;this.pixels++;
   if(++this.column===this.passWidth){const swap=this.previous;this.previous=this.current;this.current=swap;this.rowAt=-1;if(++this.row===this.passHeight)this.nextPass();this.phase="inflating";}
  }
- private scale(v:number):number{const depth=this.header!.depth;return depth===16?v>>>8:depth===8?v:Math.round(v*255/((1<<depth)-1));}
+ private scale(v:number):number{const depth=this.header!.depth;return depth===16?Math.floor((v+128)/257):depth===8?v:Math.round(v*255/((1<<depth)-1));}
  private inflateStep():number{
   if(this.zHeader.length<2){const b=this.zByte();if(b!==undefined)this.zHeader.push(b);if(this.zHeader.length===2){const [cmf,flg]=this.zHeader as [number,number];if((cmf&15)!==8||(cmf>>>4)>7||((cmf<<8)|flg)%31||(flg&32))fail("Invalid PNG zlib header");this.inflater=new InflateCursor(2**((cmf>>>4)+8));return 2**((cmf>>>4)+8);}return 0;}
   if(this.streamDone){

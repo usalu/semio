@@ -12,24 +12,23 @@ const harness=(answers:readonly object[])=>{
  return {run:()=>port({gate,changeset,language:"en",notice:line=>notices.push(line)}),sleeps,notices,asked:()=>asked};
 };
 
-test("a gate waits for a worker only when the scheduler predicts one frees room within the declared wait: no prediction runs it here at once, a prediction beyond the bound too, and a near one is waited for until its end at the most",async()=>{
- expect(rule.waitSeconds,"the blind 600 s wait is gone").toBeLessThanOrEqual(60);
- const none=harness([busy()]);
- expect(await none.run()).toMatchObject({kind:"unavailable",reason:"no-idle-machine"});
- expect(none.sleeps,"nobody is predicted to free room: no wait").toEqual([]);expect(none.asked()).toBe(1);
+test("a gate waits for a worker the declared time unless the scheduler predicts no room within it: a prediction beyond the bound runs it here at once, everything else queues it",async()=>{
+ expect(rule.waitSeconds,"the blind 600 s wait is gone").toBeLessThanOrEqual(120);
  const far=harness([busy(rule.waitSeconds*1000+1)]);
- expect(await far.run()).toMatchObject({kind:"unavailable",reason:"no-idle-machine"});expect(far.sleeps).toEqual([]);
+ expect(await far.run()).toMatchObject({kind:"unavailable",reason:"no-idle-machine"});expect(far.sleeps).toEqual([]);expect(far.asked()).toBe(1);
+ const none=harness([busy(),done]);
+ expect(await none.run()).toMatchObject({kind:"verdict",worker:"g1-m09",passed:true});
+ expect(none.sleeps,"queued at the scheduler, no local polling").toEqual([]);expect(none.asked()).toBe(2);
  const near=harness([busy(20000),busy(5000),done]);
  expect(await near.run()).toMatchObject({kind:"verdict",worker:"g1-m09",passed:true});
- expect(near.sleeps,"at most the poll step, at most the predicted end").toEqual([Math.min(rule.pollSeconds*1000,20000),5000]);
- expect(near.notices).toHaveLength(2);
+ expect(near.sleeps,"a queued ask that comes back busy is repeated at the predicted end").toEqual([5000]);
 });
 
-test("a queue timeout without a prediction is not waited for either, and the wait stays inside the declared bound when the prediction never comes true",async()=>{
- const timeout=harness([busy(undefined,"queue-timeout")]);
- expect(await timeout.run()).toMatchObject({kind:"unavailable",reason:"queue-timeout"});expect(timeout.sleeps).toEqual([]);
+test("the wait stays inside the declared bound when room never comes",async()=>{
  const stubborn=harness([busy(10000)]);
  expect(await stubborn.run()).toMatchObject({kind:"unavailable",reason:"no-idle-machine"});
- expect(stubborn.sleeps.reduce((sum,value)=>sum+value,0)).toBeLessThanOrEqual(rule.waitSeconds*1000);
- expect(stubborn.sleeps.length).toBeGreaterThan(0);
+ expect(stubborn.sleeps.reduce((sum,value)=>sum+value,0)).toBe(rule.waitSeconds*1000);
+ const timeout=harness([busy(undefined,"queue-timeout")]);
+ expect(await timeout.run()).toMatchObject({kind:"unavailable",reason:"queue-timeout"});
+ expect(timeout.sleeps.reduce((sum,value)=>sum+value,0)).toBeLessThanOrEqual(rule.waitSeconds*1000);
 });

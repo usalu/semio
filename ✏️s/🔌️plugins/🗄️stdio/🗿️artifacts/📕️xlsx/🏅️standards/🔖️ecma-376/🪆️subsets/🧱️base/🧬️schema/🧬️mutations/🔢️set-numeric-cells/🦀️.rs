@@ -27,6 +27,6 @@ impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for SetNumericCells {
 }
 
 impl protocol::ColdMutationKind<XlsxSnapshot, XlsxMutation> for SetNumericCells {
-    fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> { plan_outcome(canonical_edit::set_numeric_cells_plan(base, self)) }
-    fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> { Ok(plan_inverse(canonical_edit::set_numeric_cells_plan(base, self))) }
+    fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> { plan_outcome(canonical_edit::set_numeric_cells_plan(base, self, false)) }
+    fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> { Ok(plan_inverse(canonical_edit::set_numeric_cells_plan(base, self, true))) }
 }

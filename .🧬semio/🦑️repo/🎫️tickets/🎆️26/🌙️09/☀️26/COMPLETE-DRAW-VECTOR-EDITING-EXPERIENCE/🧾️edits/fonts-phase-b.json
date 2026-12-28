@@ -1,0 +1,1527 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [
+  "explicit-mutation-arms",
+  "blob-reference-type",
+  "view-features",
+  "pdf-import-port"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "#[path=\"🛬️receive/🦀️.rs\"]pub mod native_receive;\n",
+   "replace": "#[path=\"🛬️receive/🦀️.rs\"]pub mod native_receive;\n#[path = \"📝️text/🗂️fonts/🦀️.rs\"]\npub mod fonts;\n",
+   "note": "mount; needs the persisted fields and the two crate dependencies Re-anchored after the model split: text_path moved to the paint crate; mounted in the model root beside native_receive."
+  },
+  {
+   "id": "1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/🦀️.rs",
+   "find": "#[path = \".\"]\npub mod remove_image_asset {",
+   "replace": "#[path = \".\"]\npub mod import_font_asset {\n    #[path = \"🧬️schema/🧬️mutations/📥️import-font-asset/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n#[path = \".\"]\npub mod remove_font_asset {\n    #[path = \"🧬️schema/🧬️mutations/🗑️remove-font-asset/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n#[path = \".\"]\npub mod remove_image_asset {",
+   "note": "mount"
+  },
+  {
+   "id": "1.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🦀️.rs",
+   "find": "#[path = \".\"]\npub mod replace_text_path {\n",
+   "replace": "#[path = \".\"]\npub mod replace_text_font {\n    #[path = \"🧬️schema/🧬️mutations/🔤️replace-text-font/🔺️diff/🦀️.rs\"]\n    pub mod diff;\n    #[path = \"🧬️schema/🧬️mutations/🔤️replace-text-font/↩️inverse/🦀️.rs\"]\n    pub mod inverse;\n    #[path = \"🧬️schema/🧬️mutations/🔤️replace-text-font/🦠️mutation/🦀️.rs\"]\n    pub mod mutation;\n}\n#[path = \".\"]\npub mod replace_text_path {\n",
+   "note": "mount"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "/// ✏️ Layer stroke patch.\n",
+   "replace": "/// 🔤️ Text font patch.\npub fn diff_set_text_font(layer_id: &(impl std::fmt::Display + ?Sized), font: &Option<semio_s_artifact_draw_drawing_model::fonts::DrawingTextFont>) -> DrawingDiff {\n    layer_base_patch(layer_id, DrawingLayerPatch { text_font: Some(DrawingTextFontPatch { value: font.clone() }), ..Default::default() })\n}\n\n/// ✏️ Layer stroke patch.\n",
+   "note": "needs DrawingLayerPatch.text_font and DrawingTextFontPatch"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🏭️layer-factories/🦀️.rs",
+   "find": "        path: None,\n",
+   "replace": "        path: None,\n        font: None,\n",
+   "note": "text literal"
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "content,size,typography,path:None}));",
+   "replace": "content,size,typography,path:None,font:None}));",
+   "note": "text literal"
+  },
+  {
+   "id": "3.3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🦀️.rs",
+   "find": "content:text,size,font_family,typography,path}));",
+   "replace": "content:text,size,font_family,typography,path,font:None}));",
+   "note": "text literal"
+  },
+  {
+   "id": "3.4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/📄️document/🦀️.rs",
+   "find": "typography:None,path:None}));",
+   "replace": "typography:None,path:None,font:None}));",
+   "note": "the PDF text layer, mounted by pdf-import-port"
+  },
+  {
+   "id": "p8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub artboard: Option<DrawingArtboard>,\n",
+   "replace": "    pub artboard: Option<DrawingArtboard>,\n    #[state(artifact)]\n    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n",
+   "note": "artifact"
+  },
+  {
+   "id": "p9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "    pub artboard: Option<DrawingArtboard>,\n",
+   "replace": "    pub artboard: Option<DrawingArtboard>,\n    #[state(artifact)]\n    #[value(default, skip_serializing_if = \"semio_framework_value::paged::PagedMap::is_empty\")]\n    #[cfg_attr(any(test, feature = \"testkit\"), serde(default, skip_serializing_if = \"semio_framework_value::paged::PagedMap::is_empty\"))]\n    pub fonts: semio_framework_value::paged::PagedMap<crate::fonts::DrawingFontAsset, {usize::MAX}>,\n",
+   "note": "appended last, omitted when empty"
+  },
+  {
+   "id": "p10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "    pub path: Option<crate::text_path::DrawingTextPath>,\n",
+   "replace": "    pub path: Option<crate::text_path::DrawingTextPath>,\n    #[value(skip_serializing_if = \"Option::is_none\")]\n    #[cfg_attr(any(test, feature = \"testkit\"), serde(skip_serializing_if = \"Option::is_none\"))]\n    #[dsl(block)]\n    pub font: Option<crate::fonts::DrawingTextFont>,\n",
+   "note": "a text names a carried family"
+  },
+  {
+   "id": "p11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "assets: Default::default(), artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 })",
+   "replace": "assets: Default::default(), artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }), fonts: Default::default()"
+  },
+  {
+   "id": "p12",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "        assets: Default::default(),\n        artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }),\n",
+   "replace": "        assets: Default::default(),\n        artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }),\n        fonts: Default::default(),\n"
+  },
+  {
+   "id": "p13",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "assets: self.assets.clone(), artboard: self.artboard.clone() }",
+   "replace": "assets: self.assets.clone(), artboard: self.artboard.clone(), fonts: self.fonts.clone() }"
+  },
+  {
+   "id": "p14",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "assets: snapshot.assets, artboard: snapshot.artboard }",
+   "replace": "assets: snapshot.assets, artboard: snapshot.artboard, fonts: snapshot.fonts }"
+  },
+  {
+   "id": "p15",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "        self.artboard = snapshot.artboard;\n",
+   "replace": "        self.artboard = snapshot.artboard;\n        self.fonts = snapshot.fonts;\n"
+  },
+  {
+   "id": "p16",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "assets: semio_framework_value::paged::PagedMap::default(), artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }) }",
+   "replace": "assets: semio_framework_value::paged::PagedMap::default(), artboard: Some(DrawingArtboard { width: 1024.0, height: 1024.0 }), fonts: Default::default() }"
+  },
+  {
+   "id": "p17",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌱️minimal/🦀️.rs",
+   "find": "l identity\"), snapshot: Some(DrawingSnapshot { schema: Default::default(), id: Default::default(), title: None, layers: Default::default(), assets: Default::default(), artboard: Some(DrawingArtboard { width, height }) }",
+   "replace": "l identity\"), snapshot: Some(DrawingSnapshot { schema: Default::default(), id: Default::default(), title: None, layers: Default::default(), assets: Default::default(), artboard: Some(DrawingArtboard { width, height }), fonts: Default::default() }"
+  },
+  {
+   "id": "p18",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌱️minimal/🦀️.rs",
+   "find": "artboard: Some(DrawingArtboard { width, height }) }",
+   "replace": "artboard: Some(DrawingArtboard { width, height }), fonts: Default::default() }"
+  },
+  {
+   "id": "p19",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "assets:Default::default(),artboard:None}",
+   "replace": "assets:Default::default(),artboard:None,fonts:Default::default()}",
+   "note": "COMPILER+TEST: the sqlite reader and writer still have no font table"
+  },
+  {
+   "id": "p20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "artboard: Some(DrawingArtboard { width: 640.0, height: 480.0 }),",
+   "replace": "artboard: Some(DrawingArtboard { width: 640.0, height: 480.0 }),\n        fonts: Default::default(),"
+  },
+  {
+   "id": "p21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "artboard: Some(DrawingArtboard { width: 640.0, height: 480.0 }),",
+   "replace": "artboard: Some(DrawingArtboard { width: 640.0, height: 480.0 }),\n        fonts: Default::default(),"
+  },
+  {
+   "id": "p22",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "    pub artboard: Option<Option<DrawingArtboard>>,\n",
+   "replace": "    pub artboard: Option<Option<DrawingArtboard>>,\n    #[state(artifact)]\n    pub fonts: Option<DrawingFontsDelta>,\n"
+  },
+  {
+   "id": "p23",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "//#region 🔖️DeltaHelpers\n/// 🗂️ Asset-map wrapper so optional map diffs stay scalar across formats.\n#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(rename_all = \"camelCase\", default)]\n#[cfg_attr(any(test, feature = \"testkit\"), serde(rename_all = \"camelCase\", default))]\npub struct DrawingAssetsDelta {\n    pub entries: RetainedOrderedMap<String, Option<DrawingImageAsset>>,\n}\n",
+   "replace": "//#region 🔖️DeltaHelpers\n/// 🗂️ Asset-map wrapper so optional map diffs stay scalar across formats.\n#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(rename_all = \"camelCase\", default)]\n#[cfg_attr(any(test, feature = \"testkit\"), serde(rename_all = \"camelCase\", default))]\npub struct DrawingAssetsDelta {\n    pub entries: RetainedOrderedMap<String, Option<DrawingImageAsset>>,\n}\n\n/// 🔤️ Font-map wrapper so optional map diffs stay scalar across formats.\n#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(rename_all = \"camelCase\", default)]\n#[cfg_attr(any(test, feature = \"testkit\"), serde(rename_all = \"camelCase\", default))]\npub struct DrawingFontsDelta {\n    pub entries: RetainedOrderedMap<String, Option<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset>>,\n}\n"
+  },
+  {
+   "id": "p24",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "pub struct DrawingTextPathPatch { pub value: Option<semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath> }\n",
+   "replace": "pub struct DrawingTextPathPatch { pub value: Option<semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath> }\n\n#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]\n#[cfg_attr(any(test, feature = \"testkit\"), derive(serde::Serialize, serde::Deserialize))]\n#[value(default)]\npub struct DrawingTextFontPatch { pub value: Option<semio_s_artifact_draw_drawing_model::fonts::DrawingTextFont> }\n"
+  },
+  {
+   "id": "p25",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🦀️.rs",
+   "find": "    pub text_path: Option<DrawingTextPathPatch>,\n",
+   "replace": "    pub text_path: Option<DrawingTextPathPatch>,\n    #[value(default,skip_serializing_if=\"Option::is_none\")]\n    #[cfg_attr(any(test, feature = \"testkit\"),serde(default,skip_serializing_if=\"Option::is_none\"))]\n    pub text_font: Option<DrawingTextFontPatch>,\n"
+  },
+  {
+   "id": "p26",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "|| patch.text_path.is_some() {",
+   "replace": "|| patch.text_path.is_some() || patch.text_font.is_some() {"
+  },
+  {
+   "id": "p27",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "text.path=path.value.clone();}",
+   "replace": "text.path=path.value.clone();}\n        if let Some(font)=&patch.text_font{if font.value.as_ref().is_some_and(|value|value.family.is_empty()||value.family.len()>512){return Err(protocol::MutationApplyError::new(\"mutation.apply.invalid-value\",\"Invalid text font\"));}text.font=font.value.clone();}"
+  },
+  {
+   "id": "p28",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "inverse.text_path=Some(DrawingTextPathPatch{value:text.path.clone()});}",
+   "replace": "inverse.text_path=Some(DrawingTextPathPatch{value:text.path.clone()});}\n                if self.text_font.is_some(){inverse.text_font=Some(DrawingTextFontPatch{value:text.font.clone()});}"
+  },
+  {
+   "id": "p29",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        take!(text_path);\n",
+   "replace": "        take!(text_path);\n        take!(text_font);\n"
+  },
+  {
+   "id": "p30",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "/// 🔎️ A removed asset must exist; checked before anything changes.",
+   "replace": "/// 🔎️ A removed font must exist; checked before anything changes.\nfn check_fonts_delta(fonts: &PagedMap<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset, {usize::MAX}>, delta: &DrawingFontsDelta) -> protocol::MutationApplyResult<()> {\n    for (key, value) in &delta.entries {\n        if value.is_none() && fonts.get(key).is_none() {\n            return Err(protocol::MutationApplyError::new(\"mutation.apply.missing-target\", \"removed font does not exist\").at([key.as_str()]));\n        }\n    }\n    Ok(())\n}\n\nfn apply_fonts_delta(fonts: &mut PagedMap<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset, {usize::MAX}>, delta: &DrawingFontsDelta) {\n    for (key, value) in &delta.entries {\n        match value {\n            Some(font) => {\n                fonts.insert(key.clone(), font.clone());\n            }\n            None => {\n                fonts.remove(key);\n            }\n        }\n    }\n}\n\n/// 🔎️ A removed asset must exist; checked before anything changes.",
+   "note": "COMPILER: the key types of RetainedOrderedMap and PagedMap follow the asset delta"
+  },
+  {
+   "id": "p31",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "impl MutationDiff<DrawingSnapshot> for DrawingDiff {}",
+   "replace": "impl DrawingFontsDelta {\n    /// 🔁️ The entries that restore the BASE value of every key this delta touches.\n    pub(super) fn inverse(&self, base: &PagedMap<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset, {usize::MAX}>) -> Self {\n        Self { entries: self.entries.keys().map(|key| (key.clone(), base.get(key).cloned())).collect() }\n    }\n}\n\nimpl MutationDiff<DrawingSnapshot> for DrawingDiff {}"
+  },
+  {
+   "id": "p32",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        match (&mut self.assets, other.assets) {",
+   "replace": "        match (&mut self.fonts, other.fonts) {\n            (Some(dst), Some(src)) => dst.entries.cold_extend(src.entries.into_entries()),\n            (None, Some(src)) => self.fonts = Some(src),\n            _ => {}\n        }\n        match (&mut self.assets, other.assets) {"
+  },
+  {
+   "id": "p33",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "        if let Some(assets) = &self.assets {\n            check_assets_delta",
+   "replace": "        if let Some(fonts) = &self.fonts {\n            check_fonts_delta(&unpublished.fonts, fonts).map_err(|error| error.under([\"fonts\"]))?;\n        }\n        if let Some(assets) = &self.assets {\n            check_assets_delta"
+  },
+  {
+   "id": "p34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "            apply_assets_delta(&mut unpublished.assets, assets);\n        }\n",
+   "replace": "            apply_assets_delta(&mut unpublished.assets, assets);\n        }\n        if let Some(fonts) = &self.fonts {\n            apply_fonts_delta(&mut unpublished.fonts, fonts);\n        }\n"
+  },
+  {
+   "id": "p35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "self.assets.as_ref().is_none_or(|assets| assets.entries.is_empty())",
+   "replace": "self.assets.as_ref().is_none_or(|assets| assets.entries.is_empty()) && self.fonts.as_ref().is_none_or(|fonts| fonts.entries.is_empty())"
+  },
+  {
+   "id": "p36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🩹️apply-delta/🦀️.rs",
+   "find": "            artboard: self.artboard.as_ref().map(|_| base.artboard.clone()),\n",
+   "replace": "            artboard: self.artboard.as_ref().map(|_| base.artboard.clone()),\n            fonts: self.fonts.as_ref().map(|delta| delta.inverse(&base.fonts)),\n"
+  },
+  {
+   "id": "p37",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_structure::remove_image_asset::mutation::RemoveImageAsset;\n",
+   "replace": "use semio_s_artifact_draw_drawing_structure::remove_image_asset::mutation::RemoveImageAsset;\nuse semio_s_artifact_draw_drawing_structure::import_font_asset::mutation::ImportFontAsset;\nuse semio_s_artifact_draw_drawing_structure::remove_font_asset::mutation::RemoveFontAsset;\nuse semio_s_artifact_draw_drawing_style::replace_text_font::mutation::ReplaceTextFont;\n"
+  },
+  {
+   "id": "p38",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "find": "    ReplaceTextPath(ReplaceTextPath),\n}",
+   "replace": "    ReplaceTextPath(ReplaceTextPath),\n    ImportFontAsset(ImportFontAsset),\n    RemoveFontAsset(RemoveFontAsset),\n    ReplaceTextFont(ReplaceTextFont),\n}",
+   "note": "appended last; the landing order assigns the binary tags"
+  },
+  {
+   "id": "p39",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dependencies]\n",
+   "replace": "[dependencies]\nsemio-framework-2d-text-font = { path = \"../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "p40",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🧱️structure/📦️packages/🦀️rust/Cargo.toml",
+   "find": "[dependencies]\n",
+   "replace": "[dependencies]\nsemio-framework-2d-text-font = { path = \"../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust\" }\n"
+  },
+  {
+   "id": "p41",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+   "find": "path: \"path\" if |body: &DrawingTextBody| body.path.is_some() }",
+   "replace": "path: \"path\" if |body: &DrawingTextBody| body.path.is_some(), font: \"font\" if |body: &DrawingTextBody| body.font.is_some() }",
+   "note": "field names of the text record"
+  },
+  {
+   "id": "p42",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "typography: None, path: None }",
+   "replace": "typography: None, path: None, font: None }"
+  },
+  {
+   "id": "p43",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "typography: None, path: None }",
+   "replace": "typography: None, path: None, font: None }"
+  },
+  {
+   "id": "p44",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "typography: None, path: None }",
+   "replace": "typography: None, path: None, font: None }"
+  },
+  {
+   "id": "p45",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "typography: None, path: None }",
+   "replace": "typography: None, path: None, font: None }"
+  },
+  {
+   "id": "p46",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+   "find": "side TEXT NOT NULL CHECK(side IN ('left','right')));\n",
+   "replace": "side TEXT NOT NULL CHECK(side IN ('left','right')));\nCREATE TABLE draw_font(id INTEGER PRIMARY KEY, document INTEGER NOT NULL REFERENCES draw_document(id), ordinal INTEGER NOT NULL, key TEXT NOT NULL, family TEXT NOT NULL, style TEXT NOT NULL, weight INTEGER NOT NULL CHECK(weight BETWEEN 1 AND 1000), italic INTEGER NOT NULL CHECK(italic IN (0,1)), root TEXT NOT NULL, byte_size INTEGER NOT NULL CHECK(byte_size BETWEEN 1 AND 33554432));\nCREATE TABLE draw_text_font(id INTEGER PRIMARY KEY REFERENCES draw_text(id), family TEXT NOT NULL);\n",
+   "note": "rows hold the address; the file stays in the blob store"
+  },
+  {
+   "id": "p47",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "const TABLES:[(&str,usize);38]",
+   "replace": "const TABLES:[(&str,usize);40]",
+   "note": "COMPILER: table count"
+  },
+  {
+   "id": "p48",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "(\"draw_text_path\",4)];",
+   "replace": "(\"draw_text_path\",4),(\"draw_font\",10),(\"draw_text_font\",2)];"
+  },
+  {
+   "id": "p49",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": " p.check_rows(s.assets.len())?;for(i,(key,v))in s.assets.iter().enumerate(){",
+   "replace": " p.check_rows(s.fonts.len())?;for(i,(key,v))in s.fonts.iter().enumerate(){\n  p.insert(\"draw_font\",&[Cell::Integer(1),Cell::Integer(ordinal(i)?),Cell::PagedText(key),Cell::PagedText(&v.family),Cell::PagedText(&v.style),Cell::Integer(i64::from(v.weight)),Cell::Integer(i64::from(v.italic)),Cell::PagedText(&v.root),Cell::Integer(i64::try_from(v.byte_size).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e.to_string()))?)])?;\n }\n p.check_rows(s.assets.len())?;for(i,(key,v))in s.assets.iter().enumerate(){",
+   "note": "COMPILER"
+  },
+  {
+   "id": "p50",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "p.insert_key(\"draw_text_path\",id,&[Cell::PagedText(&path.layer_id),Cell::Integer(start),Cell::Text(path.side.as_str())])?;}",
+   "replace": "p.insert_key(\"draw_text_path\",id,&[Cell::PagedText(&path.layer_id),Cell::Integer(start),Cell::Text(path.side.as_str())])?;}if let Some(font)=&v.font{p.insert_key(\"draw_text_font\",id,&[Cell::PagedText(&font.family)])?;}"
+  },
+  {
+   "id": "p51",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": "else{None}})},\n  \"image\"=>",
+   "replace": "else{None},font:if self.has(\"draw_text_font\",id){let v=self.take(\"draw_text_font\",id)?;Some(crate::fonts::DrawingTextFont{family:self.text(v,1)?})}else{None}})},\n  \"image\"=>",
+   "note": "COMPILER: the model path of DrawingTextFont in this crate"
+  },
+  {
+   "id": "p52",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "find": " for row in r.list(\"draw_asset\",1,1,2)?{",
+   "replace": " for row in r.list(\"draw_font\",1,1,2)?{let key=r.text(row,3)?;if s.fonts.last_key_value().is_some_and(|(v,_)|v>=&key){return Err(ValueError::new(ValueRefusalKind::InvalidValue,\"Draw font keys must be strictly ordered\"));}let font=crate::fonts::DrawingFontAsset{family:r.text(row,4)?,style:r.text(row,5)?,weight:u16::try_from(row.integer(6)?).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e.to_string()))?,italic:row.integer(7)?!=0,root:r.text(row,8)?,byte_size:u64::try_from(row.integer(9)?).map_err(|e|ValueError::new(ValueRefusalKind::InvalidValue,e.to_string()))?};s.fonts.insert(key,font);}\n for row in r.list(\"draw_asset\",1,1,2)?{",
+   "note": "COMPILER"
+  },
+  {
+   "id": "p53",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "\"shadow\",\"text_path\"],tables=",
+   "replace": "\"shadow\",\"text_path\",\"font\",\"text_font\"],tables="
+  },
+  {
+   "id": "p54",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "const assets=Object.entries(s.assets);p.checkRowsAdditional(assets.length);",
+   "replace": "const fonts=Object.entries(s.fonts??{});p.checkRowsAdditional(fonts.length);await artifactSqliteOrderKeyEntries(fonts,options);\n for(let i=0;i<fonts.length;i++){const[key,font]=fonts[i]!;await put(\"font\",[1n,BigInt(i),key,text(font.family),text(font.style),u32(font.weight),bool(font.italic),text(font.root),BigInt(font.byteSize)]);}\n const assets=Object.entries(s.assets);p.checkRowsAdditional(assets.length);"
+  },
+  {
+   "id": "p55",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "await put(\"text_path\",[text(path.layerId),await scalar(path.startOffset),member(path.side,[\"left\",\"right\"])],id);}",
+   "replace": "await put(\"text_path\",[text(path.layerId),await scalar(path.startOffset),member(path.side,[\"left\",\"right\"])],id);}if(v.font!==undefined)await put(\"text_font\",[text(v.font.family)],id);"
+  },
+  {
+   "id": "p56",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "side:member(string(path,3),[\"left\",\"right\"]) as \"left\"|\"right\"};}",
+   "replace": "side:member(string(path,3),[\"left\",\"right\"]) as \"left\"|\"right\"};}if(has(\"text_font\",id)){const font=take(\"text_font\",id);node.font={family:string(font,1)};}"
+  },
+  {
+   "id": "p57",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "for(const row of await list(\"asset\",1n)){",
+   "replace": "for(const row of await list(\"font\",1n)){const key=string(row,3),fonts=result.fonts??={};if(Object.hasOwn(fonts,key))throw Error(\"duplicate Draw font key\");fonts[key]=parseDrawingFontAsset({family:string(row,4),style:string(row,5),weight:Number(integer(row,6)),italic:integer(row,7)!==0n,root:string(row,8),byteSize:Number(integer(row,9))});}\n for(const row of await list(\"asset\",1n)){"
+  },
+  {
+   "id": "p58",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "find": "import {admitDrawingWords,type DrawingWords} from \"../../../🧬️schema/🔢️words/🟦️.ts\";\n",
+   "replace": "import {admitDrawingWords,type DrawingWords} from \"../../../🧬️schema/🔢️words/🟦️.ts\";\nimport {parseDrawingFontAsset} from \"../../../🧬️schema/📝️text/🗂️fonts/🟦️.ts\";\n"
+  },
+  {
+   "id": "p59",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+   "find": "\"argument\": \"artboard\" },\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingArtboard\",\n      \"x-semio-state\": \"artifact\"\n    }\n",
+   "replace": "\"argument\": \"artboard\" },\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingArtboard\",\n      \"x-semio-state\": \"artifact\"\n    },\n    \"fonts\": {\n      \"type\": \"object\",\n      \"additionalProperties\": { \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingFontAsset\" },\n      \"x-semio-state\": \"artifact\"\n    }\n"
+  },
+  {
+   "id": "p60",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "\"$ref\": \"#/$defs/DrawingArtboard\",\n      \"x-semio-state\": \"artifact\"\n    }\n  },\n",
+   "replace": "\"$ref\": \"#/$defs/DrawingArtboard\",\n      \"x-semio-state\": \"artifact\"\n    },\n    \"fonts\": {\n      \"type\": \"object\",\n      \"additionalProperties\": {\n        \"$ref\": \"#/$defs/DrawingFontAsset\"\n      },\n      \"x-semio-state\": \"artifact\"\n    }\n  },\n"
+  },
+  {
+   "id": "p61",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "\"$ref\": \"#/$defs/DrawingTextPath\",\n                \"x-semio-ui\": {\n                  \"label\": {\n                    \"en\": \"Text path\",\n                    \"de\": \"Textpfad\"\n                  },\n                  \"role\": \"value\",\n                  \"order\": 50,\n                  \"group\": \"text\"\n                }\n              }\n",
+   "replace": "\"$ref\": \"#/$defs/DrawingTextPath\",\n                \"x-semio-ui\": {\n                  \"label\": {\n                    \"en\": \"Text path\",\n                    \"de\": \"Textpfad\"\n                  },\n                  \"role\": \"value\",\n                  \"order\": 50,\n                  \"group\": \"text\"\n                }\n              },\n              \"font\": {\n                \"$ref\": \"#/$defs/DrawingTextFont\",\n                \"x-semio-ui\": {\n                  \"label\": {\n                    \"en\": \"Font\",\n                    \"de\": \"Schrift\"\n                  },\n                  \"role\": \"value\",\n                  \"order\": 51,\n                  \"group\": \"text\"\n                }\n              }\n"
+  },
+  {
+   "id": "p62",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "find": "    \"DrawingTextPath\": {\n",
+   "replace": "    \"DrawingTextFont\": {\n      \"title\": \"DrawingTextFont\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"family\"],\n      \"properties\": {\n        \"family\": { \"type\": \"string\", \"minLength\": 1, \"maxLength\": 512 }\n      }\n    },\n    \"DrawingFontAsset\": {\n      \"title\": \"DrawingFontAsset\",\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"family\", \"style\", \"weight\", \"italic\", \"root\", \"byteSize\"],\n      \"properties\": {\n        \"family\": { \"type\": \"string\", \"minLength\": 1, \"maxLength\": 512 },\n        \"style\": { \"type\": \"string\", \"maxLength\": 512 },\n        \"weight\": { \"type\": \"integer\", \"minimum\": 1, \"maximum\": 1000 },\n        \"italic\": { \"type\": \"boolean\" },\n        \"root\": { \"type\": \"string\", \"pattern\": \"^[0-9a-f]{64}$\" },\n        \"byteSize\": { \"type\": \"integer\", \"minimum\": 1, \"maximum\": 33554432 }\n      }\n    },\n    \"DrawingTextPath\": {\n"
+  },
+  {
+   "id": "p63",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "find": "    \"artboard\": {\n      \"anyOf\": [",
+   "replace": "    \"fonts\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"#/$defs/DrawingFontsDelta\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ],\n      \"x-semio-state\": \"artifact\"\n    },\n    \"artboard\": {\n      \"anyOf\": ["
+  },
+  {
+   "id": "p64",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "find": "    \"DrawingLayersDelta\": {\n",
+   "replace": "    \"DrawingFontsDelta\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"entries\"],\n      \"properties\": {\n        \"entries\": {\n          \"type\": \"object\",\n          \"additionalProperties\": { \"anyOf\": [{ \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingFontAsset\" }, { \"type\": \"null\" }] }\n        }\n      }\n    },\n    \"DrawingLayersDelta\": {\n"
+  },
+  {
+   "id": "p65",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "find": "        \"compositing\": {\n          \"anyOf\": [",
+   "replace": "        \"textFont\": {\n          \"type\": \"object\",\n          \"additionalProperties\": false,\n          \"properties\": {\n            \"value\": { \"oneOf\": [{ \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingTextFont\" }, { \"type\": \"null\" }] }\n          }\n        },\n        \"compositing\": {\n          \"anyOf\": ["
+  },
+  {
+   "id": "p66",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "optional DrawingTextPath path = 7; }",
+   "replace": "optional DrawingTextPath path = 7; optional DrawingTextFont font = 8; }"
+  },
+  {
+   "id": "p67",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "message DrawingArtboard {\n",
+   "replace": "message DrawingTextFont { string family = 1; }\nmessage DrawingFontAsset { string family = 1; string style = 2; uint32 weight = 3; bool italic = 4; string root = 5; uint64 byte_size = 6; }\n\nmessage DrawingArtboard {\n"
+  },
+  {
+   "id": "p68",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "find": "  optional DrawingArtboard artboard = 6;\n",
+   "replace": "  optional DrawingArtboard artboard = 6;\n  // @state artifact\n  map<string, DrawingFontAsset> fonts = 7;\n"
+  },
+  {
+   "id": "p69",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+   "find": "DrawingArtboard artboard = 6;\n",
+   "replace": "DrawingArtboard artboard = 6;\n  map<string, semio.s.draw.drawing.artifact.DrawingFontAsset> fonts = 7;\n"
+  },
+  {
+   "id": "p70",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "message DrawingLayersDelta {\n",
+   "replace": "message DrawingFontsDeltaEntry { string key = 1; optional semio.s.draw.drawing.artifact.DrawingFontAsset value = 2; }\nmessage DrawingFontsDelta { repeated DrawingFontsDeltaEntry entries = 1; }\nmessage DrawingLayersDelta {\n"
+  },
+  {
+   "id": "p71",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "  optional DrawingTextPathPatch text_path = 31;\n",
+   "replace": "  optional DrawingTextPathPatch text_path = 31;\n  optional DrawingTextFontPatch text_font = 32;\n"
+  },
+  {
+   "id": "p72",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "DrawingArtboard artboard = 6;\n",
+   "replace": "DrawingArtboard artboard = 6;\n  optional DrawingFontsDelta fonts = 7;\n"
+  },
+  {
+   "id": "p73",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "find": "message DrawingCompositingPatch {\n",
+   "replace": "message DrawingTextFontPatch {\n  optional semio.s.draw.drawing.artifact.DrawingTextFont value = 1;\n}\n\nmessage DrawingCompositingPatch {\n"
+  },
+  {
+   "id": "p74",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "typography: DrawingTextTypography path: DrawingTextPath }",
+   "replace": "typography: DrawingTextTypography path: DrawingTextPath font: DrawingTextFont }"
+  },
+  {
+   "id": "p75",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "type DrawingArtboard {\n",
+   "replace": "type DrawingTextFont { family: String! }\ntype DrawingFontAsset { family: String! style: String! weight: Int! italic: Boolean! root: String! byteSize: Int! }\ntype DrawingFontAssetEntry {\n  key: String!\n  value: DrawingFontAsset!\n}\n\ntype DrawingArtboard {\n"
+  },
+  {
+   "id": "p76",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "find": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n}\n",
+   "replace": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n}\n"
+  },
+  {
+   "id": "p77",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql",
+   "find": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n}\n",
+   "replace": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n  fonts: [DrawingFontAssetEntry!]! @state(class: ARTIFACT)\n}\n"
+  },
+  {
+   "id": "p78",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n}\n",
+   "replace": "  artboard: DrawingArtboard @state(class: ARTIFACT)\n  fonts: DrawingFontsDelta @state(class: ARTIFACT)\n}\n"
+  },
+  {
+   "id": "p79",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "type DrawingAssetsDeltaEntry {\n",
+   "replace": "type DrawingFontsDelta {\n  entries: [DrawingFontsDeltaEntry!]!\n}\n\ntype DrawingFontsDeltaEntry {\n  key: String!\n  value: DrawingFontAsset\n}\n\ntype DrawingTextFontPatch {\n  value: DrawingTextFont\n}\n\ntype DrawingAssetsDeltaEntry {\n"
+  },
+  {
+   "id": "p80",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "find": "  textPath: DrawingTextPathPatch\n",
+   "replace": "  textPath: DrawingTextPathPatch\n  textFont: DrawingTextFontPatch\n"
+  },
+  {
+   "id": "p81",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "  artboard?: DrawingArtboard;\n}",
+   "replace": "  artboard?: DrawingArtboard;\n  /** 🔤️ @state artifact */\n  fonts?: Record<string,DrawingFontAsset>;\n}"
+  },
+  {
+   "id": "p82",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "    artboard: row[\"artboard\"] === undefined ? undefined : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`),\n",
+   "replace": "    artboard: row[\"artboard\"] === undefined ? undefined : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`),\n    ...(row[\"fonts\"] === undefined ? {} : { fonts: Object.fromEntries(Object.entries(drawingDrawingSnapshotGuardObject(row[\"fonts\"], `${at}.fonts`)).map(([key, item]) => [key, parseDrawingFontAsset(item)])) }),\n"
+  },
+  {
+   "id": "p83",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "  artboard?: DrawingArtboard;\n}",
+   "replace": "  artboard?: DrawingArtboard;\n  /** 🔤️ @state artifact */\n  fonts?: Record<string,DrawingFontAsset>;\n}"
+  },
+  {
+   "id": "p84",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "    artboard: row[\"artboard\"] === undefined ? undefined : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`),\n",
+   "replace": "    artboard: row[\"artboard\"] === undefined ? undefined : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`),\n    ...(row[\"fonts\"] === undefined ? {} : { fonts: Object.fromEntries(Object.entries(drawingDrawingArtifactGuardObject(row[\"fonts\"], `${at}.fonts`)).map(([key, item]) => [key, parseDrawingFontAsset(item)])) }),\n"
+  },
+  {
+   "id": "p85",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+   "find": "import {DrawingAssetsOwner,type DrawingAssets} from '../🟦️.ts';\n",
+   "replace": "import {DrawingAssetsOwner,type DrawingAssets} from '../🟦️.ts';\nimport {parseDrawingFontAsset,type DrawingFontAsset} from \"../📝️text/🗂️fonts/🟦️.ts\";\n"
+  },
+  {
+   "id": "p86",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "import {OriginalIndexedRecord,type OriginalRecord} from '../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️paged/📇️record/🟦️.ts';\n",
+   "replace": "import {OriginalIndexedRecord,type OriginalRecord} from '../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️paged/📇️record/🟦️.ts';\nimport {parseDrawingFontAsset,parseDrawingTextFont,type DrawingFontAsset,type DrawingTextFont} from \"./📝️text/🗂️fonts/🟦️.ts\";\n"
+  },
+  {
+   "id": "p87",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "path?:DrawingWords<DrawingTextPath>})",
+   "replace": "path?:DrawingWords<DrawingTextPath>;font?:DrawingTextFont})"
+  },
+  {
+   "id": "p88",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "find": "...(v.path===undefined?{}:{path:admitDrawingWords(v.path,parseDrawingTextPath)})",
+   "replace": "...(v.path===undefined?{}:{path:admitDrawingWords(v.path,parseDrawingTextPath)}),...(v.font===undefined?{}:{font:parseDrawingTextFont(v.font)})"
+  },
+  {
+   "id": "p89",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "import {admitDrawingWords,type DrawingWords} from \"../🔢️words/🟦️.ts\";\n",
+   "replace": "import {admitDrawingWords,type DrawingWords} from \"../🔢️words/🟦️.ts\";\nimport {parseDrawingFontAsset,parseDrawingTextFont,type DrawingFontAsset,type DrawingTextFont} from \"../📝️text/🗂️fonts/🟦️.ts\";\n"
+  },
+  {
+   "id": "p90",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "  artboard?: DrawingArtboard | null;\n}",
+   "replace": "  artboard?: DrawingArtboard | null;\n  /** 🔤️ @state artifact */\n  fonts?: DrawingFontsDelta;\n}"
+  },
+  {
+   "id": "p91",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "export function parseDrawingAssetsDelta(",
+   "replace": "export interface DrawingFontsDelta {entries: Record<string, DrawingFontAsset | null>}\n\nexport function parseDrawingFontsDelta(value: unknown, at = \"$\"): DrawingFontsDelta {\n  const row = drawingDrawingDiffGuardObject(value, at);\n  return { entries: Object.fromEntries(Object.entries(drawingDrawingDiffGuardObject(row[\"entries\"], `${at}.entries`)).map(([key, item]) => [key, item == null ? null : parseDrawingFontAsset(item)])) };\n}\n\nexport function parseDrawingAssetsDelta("
+  },
+  {
+   "id": "p92",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "    ...(Object.hasOwn(row, \"artboard\") ? { artboard: row[\"artboard\"] == null ? null : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`) } : {}),\n",
+   "replace": "    ...(Object.hasOwn(row, \"artboard\") ? { artboard: row[\"artboard\"] == null ? null : parseDrawingArtboard(row[\"artboard\"], `${at}.artboard`) } : {}),\n    ...(Object.hasOwn(row, \"fonts\") && row[\"fonts\"] != null ? { fonts: parseDrawingFontsDelta(row[\"fonts\"], `${at}.fonts`) } : {}),\n"
+  },
+  {
+   "id": "p93",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "  textPath?: {value?:DrawingWords<DrawingTextPath>};\n",
+   "replace": "  textPath?: {value?:DrawingWords<DrawingTextPath>};\n  textFont?: {value?:DrawingTextFont};\n"
+  },
+  {
+   "id": "p94",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "find": "    booleanOperation: text(\"booleanOperation\"),\n",
+   "replace": "    textFont: row.textFont == null ? undefined : {value: drawingDrawingDiffGuardObject(row.textFont,at+\".textFont\").value == null ? undefined : parseDrawingTextFont(drawingDrawingDiffGuardObject(row.textFont,at+\".textFont\").value)},\n    booleanOperation: text(\"booleanOperation\"),\n"
+  },
+  {
+   "id": "p95",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\n",
+   "replace": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\nimport type {ImportFontAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/📥️import-font-asset/🦠️mutation/🟦️.ts\";\n"
+  },
+  {
+   "id": "p96",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\n",
+   "replace": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\nimport type {RemoveFontAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-font-asset/🦠️mutation/🟦️.ts\";\n"
+  },
+  {
+   "id": "p97",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\n",
+   "replace": "import type {RemoveImageAsset} from \"../../../🧱️structure/🧬️schema/🧬️mutations/🗑️remove-image-asset/🦠️mutation/🟦️.ts\";\nimport type {ReplaceTextFont} from \"../../../🎨️style/🧬️schema/🧬️mutations/🔤️replace-text-font/🦠️mutation/🟦️.ts\";\n"
+  },
+  {
+   "id": "p98",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "find": "  | ({mutation:\"removeImageAsset\"}&RemoveImageAsset);",
+   "replace": "  | ({mutation:\"importFontAsset\"}&ImportFontAsset)\n  | ({mutation:\"removeFontAsset\"}&RemoveFontAsset)\n  | ({mutation:\"replaceTextFont\"}&ReplaceTextFont)\n  | ({mutation:\"removeImageAsset\"}&RemoveImageAsset);"
+  },
+  {
+   "id": "p99",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+   "find": "    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-path/schema.json\"\n    },\n",
+   "replace": "    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-path/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/import-font-asset/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/remove-font-asset/schema.json\"\n    },\n    {\n      \"$ref\": \"https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-font/schema.json\"\n    },\n"
+  },
+  {
+   "id": "p100",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+   "find": "type ReplaceTextPath {\n  layerId: String!\n  path: DrawingTextPath\n}\n",
+   "replace": "type ReplaceTextPath {\n  layerId: String!\n  path: DrawingTextPath\n}\n\n# 🔤️ Mirrors Rust `ReplaceTextFont`, `ImportFontAsset` and `RemoveFontAsset`; the font types are declared by the artifact schema.\ntype ReplaceTextFont {\n  layerId: String!\n  font: DrawingTextFont\n}\n\ntype ImportFontAsset {\n  assetId: String!\n  asset: DrawingFontAsset!\n}\n\ntype RemoveFontAsset {\n  assetId: String!\n}\n"
+  },
+  {
+   "id": "p101",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+   "find": "  | ReplaceTextPath\n",
+   "replace": "  | ReplaceTextPath\n  | ReplaceTextFont\n  | ImportFontAsset\n  | RemoveFontAsset\n"
+  },
+  {
+   "id": "p102",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4",
+   "find": "| replaceTextPath |",
+   "replace": "| replaceTextPath | replaceTextFont |"
+  },
+  {
+   "id": "p103",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4",
+   "find": "replaceTextPath: 'replace-text-path' SP id SP textPathBlock? ;\n",
+   "replace": "replaceTextPath: 'replace-text-path' SP id SP textPathBlock? ;\nreplaceTextFont: 'replace-text-font' SP id SP textFontBlock? ;\ntextFontBlock: 'font' '{' 'family=' text '}' ;\n"
+  },
+  {
+   "id": "p104",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+   "find": "/ replace-text-path\n",
+   "replace": "/ replace-text-path / replace-text-font\n"
+  },
+  {
+   "id": "p105",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+   "find": "replace-text-path = \"replace-text-path\" SP id SP text-path-block?\n",
+   "replace": "replace-text-path = \"replace-text-path\" SP id SP text-path-block?\nreplace-text-font = \"replace-text-font\" SP id SP text-font-block?\ntext-font-block = \"font\" \"{\" \"family=\" text \"}\"\n"
+  },
+  {
+   "id": "p106",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf",
+   "find": "replace text path = 'replace-text-path', space, id, space, [ text path block ] ;\n",
+   "replace": "replace text path = 'replace-text-path', space, id, space, [ text path block ] ;\nreplace text font = 'replace-text-font', space, id, space, [ text font block ] ;\ntext font block = 'font', '{', 'family=', text, '}' ;\n"
+  },
+  {
+   "id": "p107",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf",
+   "find": "| replace text path",
+   "replace": "| replace text path | replace text font"
+  },
+  {
+   "id": "p108",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🟦️.ts",
+   "find": "  case \"replaceTextPath\":return layer.kind===\"text\"&&!equivalent(layer.path,mutation.path);\n",
+   "replace": "  case \"replaceTextPath\":return layer.kind===\"text\"&&!equivalent(layer.path,mutation.path);\n  case \"replaceTextFont\":return layer.kind===\"text\"&&!equivalent(layer.font,mutation.font);\n"
+  },
+  {
+   "id": "p109",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/♻️retirement/🦀️.rs",
+   "find": "    Asset(DrawingImageAsset),\n",
+   "replace": "    Asset(DrawingImageAsset),\n    Font(semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset),\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p110",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "    Asset(&'a PagedUtf8<{usize::MAX}>, &'a DrawingImageAsset),\n",
+   "replace": "    Asset(&'a PagedUtf8<{usize::MAX}>, &'a DrawingImageAsset),\n    Font(&'a PagedUtf8<{usize::MAX}>, &'a semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset),\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p111",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "Self::Asset(key, value) => (1, key as *const _ as usize, value as *const _ as usize),\n",
+   "replace": "Self::Asset(key, value) => (1, key as *const _ as usize, value as *const _ as usize),\n            Self::Font(key, value) => (2, key as *const _ as usize, value as *const _ as usize),\n"
+  },
+  {
+   "id": "p112",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "Self::Asset(key, _) => if index==0 {Some(key)} else {None},\n",
+   "replace": "Self::Asset(key, _) => if index==0 {Some(key)} else {None},\n            Self::Font(key, value) => match index { 0 => Some(key), 1 => Some(&value.family), 2 => Some(&value.style), 3 => Some(&value.root), _ => None },\n"
+  },
+  {
+   "id": "p113",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "                if self.field < 3 {\n",
+   "replace": "                if self.field < 4 {\n",
+   "note": "four texts in a font record"
+  },
+  {
+   "id": "p114",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/📐️footprint/🦀️.rs",
+   "find": "value.assets.retained_entries().allocated_bytes())?;\n",
+   "replace": "value.assets.retained_entries().allocated_bytes())?;\n                    self.add(value.fonts.retained_entries().capacity().checked_add(1).ok_or(\"drawing-store.record-footprint-item-overflow\")?, value.fonts.retained_entries().allocated_bytes())?;\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p115",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🏟️arena/📐️bounds-census/🦀️.rs",
+   "find": "pub struct DrawingSnapshotBoundsAuthority {\n    pub root: usize,\n",
+   "replace": "pub struct DrawingSnapshotBoundsAuthority {\n    pub root: usize,\n    pub font_index: usize,\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p116",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🏟️arena/📐️bounds-census/🦀️.rs",
+   "find": "            root: 0,\n            asset_cursor: DrawingAssetBoundsCursor::new(),\n",
+   "replace": "            root: 0,\n            font_index: 0,\n            asset_cursor: DrawingAssetBoundsCursor::new(),\n"
+  },
+  {
+   "id": "p117",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🏟️arena/📐️bounds-census/🦀️.rs",
+   "find": "        let Some((key, value)) = self.asset_cursor.next(&source.assets)? else {\n            self.terminal = true;\n",
+   "replace": "        let Some((key, value)) = self.asset_cursor.next(&source.assets)? else {\n            if let Some((key, value)) = source.fonts.entry_at(self.font_index) {\n                let complete = self.record.step(native_text_footprint::DrawingRecordFootprintSource::Font(key, value), 1)?;\n                cx.consume_fuel(1);\n                if !complete { return Ok(false); }\n                let totals = self.record.totals().ok_or(\"drawing-store.preflight-font-incomplete\")?;\n                self.add(totals.items, totals.backing_bytes, 0, 0)?;\n                self.record.close_step(1);\n                self.record = native_text_footprint::DrawingRecordFootprintCursor::default();\n                self.font_index = self.font_index.checked_add(1).ok_or(\"drawing-store.preflight-font-index-overflow\")?;\n                return Ok(false);\n            }\n            self.terminal = true;\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p118",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "pub(super) fn drawing_mutation_asset(mutation: &DrawingMutation) -> &DrawingImageAsset { match mutation { DrawingMutation::ImportImageAsset(value) => &value.asset, _ => unreachable!(\"asset clone source is projected from its own variant\") } }\n",
+   "replace": "pub(super) fn drawing_mutation_asset(mutation: &DrawingMutation) -> &DrawingImageAsset { match mutation { DrawingMutation::ImportImageAsset(value) => &value.asset, _ => unreachable!(\"asset clone source is projected from its own variant\") } }\npub(super) fn drawing_mutation_font_id(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::ImportFontAsset(value) => &value.asset_id, _ => unreachable!(\"font id clone source is projected from its own variant\") } }\npub(super) fn drawing_mutation_font(mutation: &DrawingMutation) -> &semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset { match mutation { DrawingMutation::ImportFontAsset(value) => &value.asset, _ => unreachable!(\"font clone source is projected from its own variant\") } }\npub(super) fn drawing_mutation_text_font_family(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::ReplaceTextFont(value) => &value.font.as_ref().expect(\"text font clone source is present\").family, _ => unreachable!(\"text font clone source is projected from its own variant\") } }\n",
+   "note": "COMPILER: field types of the two payloads"
+  },
+  {
+   "id": "p119",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "    pub asset_clone: std::mem::ManuallyDrop<Option<DrawingNativeCloneAuthority<DrawingImageAsset>>>,\n",
+   "replace": "    pub asset_clone: std::mem::ManuallyDrop<Option<DrawingNativeCloneAuthority<DrawingImageAsset>>>,\n    pub font_clone: std::mem::ManuallyDrop<Option<DrawingNativeCloneAuthority<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset>>>,\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p120",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "            asset_clone: std::mem::ManuallyDrop::new(None),\n",
+   "replace": "            asset_clone: std::mem::ManuallyDrop::new(None),\n            font_clone: std::mem::ManuallyDrop::new(None),\n"
+  },
+  {
+   "id": "p121",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "        if let Some(asset) = self.asset_clone.as_ref() { return nested(asset.close_demands(body)?); }\n",
+   "replace": "        if let Some(asset) = self.asset_clone.as_ref() { return nested(asset.close_demands(body)?); }\n        if let Some(font) = self.font_clone.as_ref() { return nested(font.close_demands(body)?); }\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p122",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "        close_clone!(self.asset_clone, \"Asset clone\");\n",
+   "replace": "        close_clone!(self.asset_clone, \"Asset clone\");\n        close_clone!(self.font_clone, \"Font clone\");\n"
+  },
+  {
+   "id": "p123",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "            && self.asset_clone.is_none()\n",
+   "replace": "            && self.asset_clone.is_none()\n            && self.font_clone.is_none()\n"
+  },
+  {
+   "id": "p124",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "            DrawingMutation::ImportImageAsset(value)=>{\n                if value.asset_id.is_empty()",
+   "replace": "            DrawingMutation::RemoveFontAsset(value)=>{\n                if value.asset_id.is_empty()||value.asset_id.len()>4096||source.fonts.get(&value.asset_id).is_none(){return Err(\"drawing-store.font-missing\");}\n            }\n            DrawingMutation::ImportFontAsset(value)=>{\n                if value.asset_id.is_empty()||value.asset_id.len()>4096||value.asset.family.is_empty()||value.asset.family.len()>512||!(1..=1000).contains(&value.asset.weight)||value.asset.reference().is_none()||source.fonts.get(&value.asset_id).is_some(){return Err(\"drawing-store.font-invalid\");}\n                if !self.prepare_native_text(mutation_ref.project(1, drawing_mutation_font_id), cx)?{return Ok(false);}\n                if self.font_clone.is_none(){self.workset.as_mut().ok_or(\"drawing-store.mutation-workset-missing\")?.admit_clone(4,value.asset.family.len()+value.asset.style.len()+value.asset.root.len()+size_of::<semio_s_artifact_draw_drawing_model::fonts::DrawingFontAsset>())?;}\n                let clone=self.font_clone.get_or_insert_with(DrawingNativeCloneAuthority::new);\n                if !clone.step(mutation_ref.project(2, drawing_mutation_font), cx)?{return Ok(false);}\n            }\n            DrawingMutation::ImportImageAsset(value)=>{\n                if value.asset_id.is_empty()",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance; the admitted byte count of the texts is an estimate"
+  },
+  {
+   "id": "p125",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(value) => { if value.path.is_some() && !self.prepare_native_text(mutation_ref.project(14, drawing_mutation_text_path_target), cx)? { return Ok(false); } }\n",
+   "replace": "DrawingMutation::ReplaceTextPath(value) => { if value.path.is_some() && !self.prepare_native_text(mutation_ref.project(14, drawing_mutation_text_path_target), cx)? { return Ok(false); } }\n            DrawingMutation::ReplaceTextFont(value) => { if value.font.is_some() && !self.prepare_native_text(mutation_ref.project(15, drawing_mutation_text_font_family), cx)? { return Ok(false); } }\n",
+   "note": "COMPILER+TEST: projection slot 15 must be free; the arm that writes the value follows replace-text-path"
+  },
+  {
+   "id": "p126",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "            DrawingMutation::ImportImageAsset(_)=>{\n                let key=",
+   "replace": "            DrawingMutation::ImportFontAsset(_)=>{\n                let key=self.text_clone.as_mut().ok_or(\"drawing-store.font-key-clone\")?.take().ok_or(\"drawing-store.font-key-incomplete\")?;\n                let font=self.font_clone.as_mut().ok_or(\"drawing-store.font-clone\")?.take().ok_or(\"drawing-store.font-incomplete\")?;\n                source.fonts.insert(key,font);drop(self.text_clone.take());drop(self.font_clone.take());\n                self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::RemoveFontAsset(value)=>{\n                let font=source.fonts.remove(&value.asset_id).ok_or(\"drawing-store.font-missing\")?;\n                *self.retire_pending = Some(DrawingRetirementOwner::Font(font));\n                self.overlay.as_mut().ok_or(\"drawing-store.mutation-overlay-missing\")?.commit(source)?;self.phase=DrawingMutationCandidatePhase::Complete;cx.consume_fuel(1);return Ok(false);\n            }\n            DrawingMutation::ImportImageAsset(_)=>{\n                let key=",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p127",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "                unreachable!(\"image asset mutations commit before scalar mutation\")\n            }\n",
+   "replace": "                unreachable!(\"image asset mutations commit before scalar mutation\")\n            }\n            DrawingMutation::ImportFontAsset(_) | DrawingMutation::RemoveFontAsset(_) => {\n                unreachable!(\"font mutations commit before scalar mutation\")\n            }\n"
+  },
+  {
+   "id": "p128",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "                        if let Some(old) = text.path.take() {\n                            *self.retire_pending = Some(DrawingRetirementOwner::String(old.layer_id));\n                        }\n                    }\n                }\n            }\n",
+   "replace": "                        if let Some(old) = text.path.take() {\n                            *self.retire_pending = Some(DrawingRetirementOwner::String(old.layer_id));\n                        }\n                    }\n                }\n            }\n            DrawingMutation::ReplaceTextFont(value) => {\n                if value.font.as_ref().is_some_and(|font| font.family.is_empty() || font.family.len() > 512) {\n                    return Err(\"drawing-store.mutation-text-font-invalid\");\n                }\n                let DrawingLayerNode::Text(text) = DrawingLayerLocator::node_at_mut(source, address.ok_or(\"drawing-store.mutation-primary-missing\")?).ok_or(\"drawing-store.mutation-target-lost\")? else {\n                    return Err(\"drawing-store.mutation-target-kind\");\n                };\n                match (&value.font, text.font.as_mut()) {\n                    (Some(_), Some(target)) => self.adopt_native_text(&mut target.family)?,\n                    (Some(_), None) => {\n                        let mut family = DrawingNativeText::default();\n                        self.adopt_native_text(&mut family)?;\n                        text.font = Some(semio_s_artifact_draw_drawing_model::fonts::DrawingTextFont { family });\n                    }\n                    (None, _) => {\n                        if let Some(old) = text.font.take() {\n                            *self.retire_pending = Some(DrawingRetirementOwner::String(old.family));\n                        }\n                    }\n                }\n            }\n",
+   "note": "COMPILER+TEST: store accounting; only the retained-authority laws show that items and bytes balance"
+  },
+  {
+   "id": "p129",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "            DrawingMutation::ReplaceTextPath(_) => 28,\n",
+   "replace": "            DrawingMutation::ReplaceTextPath(_) => 28,\n            DrawingMutation::ImportFontAsset(_) => 29,\n            DrawingMutation::RemoveFontAsset(_) => 30,\n            DrawingMutation::ReplaceTextFont(_) => 31,\n",
+   "note": "numbers follow the landing order"
+  },
+  {
+   "id": "p130",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "        DrawingMutation::RemoveImageAsset(value)=>Some(&value.asset_id),\n",
+   "replace": "        DrawingMutation::RemoveImageAsset(value)=>Some(&value.asset_id),\n        DrawingMutation::ImportFontAsset(value)=>Some(&value.asset_id),\n        DrawingMutation::RemoveFontAsset(value)=>Some(&value.asset_id),\n"
+  },
+  {
+   "id": "p131",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "        DrawingMutation::ReplaceTextPath(value) => Some(&value.layer_id),\n",
+   "replace": "        DrawingMutation::ReplaceTextPath(value) => Some(&value.layer_id),\n        DrawingMutation::ReplaceTextFont(value) => Some(&value.layer_id),\n"
+  },
+  {
+   "id": "p132",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "            DrawingMutation::RemoveImageAsset(_) | DrawingMutation::DeleteLayer(_) => self.finish(digest, cx),\n",
+   "replace": "            DrawingMutation::RemoveImageAsset(_) | DrawingMutation::RemoveFontAsset(_) | DrawingMutation::DeleteLayer(_) => self.finish(digest, cx),\n            DrawingMutation::ImportFontAsset(value)=>match self.phase {\n                2|3|4=>{let text=[&value.asset.family,&value.asset.style,&value.asset.root][usize::from(self.phase-2)];if !self.credit.observe_owned_string(digest,u16::from(self.phase+1),text,true,cx)?{return Ok(false);}self.phase+=1;Ok(false)}\n                5=>{self.credit.scalar_usize(digest,6,usize::from(value.asset.weight),cx)?;self.phase=6;Ok(false)}\n                6=>{self.credit.scalar_usize(digest,7,usize::from(value.asset.italic),cx)?;self.phase=7;Ok(false)}\n                7=>{self.credit.scalar_usize(digest,8,value.asset.byte_size as usize,cx)?;self.phase=8;Ok(false)}\n                _=>self.finish(digest,cx),\n            },\n            DrawingMutation::ReplaceTextFont(value) => {\n                let Some(font) = &value.font else { return self.finish(digest, cx) };\n                if self.phase != 2 { return self.finish(digest, cx) }\n                if self.credit.observe_owned_string(digest, 3, &font.family, true, cx)? { self.phase = 3; }\n                Ok(false)\n            }\n",
+   "note": "COMPILER: tag argument types"
+  },
+  {
+   "id": "p133",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "});\n   }\n   DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "});\n   }\n   DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p134",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": " created=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": " created=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p135",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": " let own=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": " let own=mutations.iter().filter_map(|mutation|match mutation{DrawingMutation::CreateLayer(create)=>Some(id_of(create)),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p136",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p137",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️rebase/🖼️images/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p138",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🎯️tool-context/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p139",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p140",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p141",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🔏️digest/🧾️mutation-digest/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p142",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "?.parent(),\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "?.parent(),\n            DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p143",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": ".index,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": ".index,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p144",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "ondary,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "ondary,\n                DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p145",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p146",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::ReplaceLayerCompositing(_) | DrawingMutation::ReplaceTextPath(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_) => false }",
+   "replace": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::ReplaceLayerCompositing(_) | DrawingMutation::ReplaceTextPath(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_) => false }",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p147",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🔨️modules/🏠️host/🧰️owned/🪜️candidate-step/🦀️.rs",
+   "find": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::DragLayers(_) | DrawingMutation::RotateLayers(_) | DrawingMutation::ScaleLayers(_) | DrawingMutation::DragPathPoints(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => false }",
+   "replace": "match mutation { DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::DuplicateLayer(_) | DrawingMutation::DragLayers(_) | DrawingMutation::RotateLayers(_) | DrawingMutation::ScaleLayers(_) | DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ReplaceTextFont(_) => false }",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p148",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p149",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "nvalid)?))},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "nvalid)?))},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p150",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "p.image_key,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "p.image_key,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p151",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p153",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "(match m.get() { DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::UpdatePathGeometry(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_) => false })",
+   "replace": "(match m.get() { DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::UpdatePathGeometry(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_) => false })",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p154",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "ax)?),\n     DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "ax)?),\n     DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p155",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p156",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p157",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p158",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "(match m { DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => true, DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_) => false })",
+   "replace": "(match m { DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => true, DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_) => false })",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p159",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "(match m { DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateText(_)|DrawingMutation::UpdateImage(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_) => false })",
+   "replace": "(match m { DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateText(_)|DrawingMutation::UpdateImage(_) => true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_) => false })",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p160",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "inverse\")}),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "inverse\")}),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p161",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "&p.layer_id,DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "&p.layer_id,DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p162",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p163",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": ";p=paid(q)},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": ";p=paid(q)},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p164",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "key=Some(v),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "key=Some(v),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p165",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "f.phase=5}},DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p167",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "max)?),\n    DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "max)?),\n    DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p168",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "demand()?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p169",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "_sub(1))?)?,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p170",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "(DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_),_)",
+   "replace": "(DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::SetLayerBlendMode(_)|DrawingMutation::RenameLayer(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::UpdateText(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_),_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p171",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "ant\")}None},DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "ant\")}None},DrawingMutation::RenameLayer(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::SetLayerBooleanOperation(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p172",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)",
+   "replace": "DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "id": "p173",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "hable!()})),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "hable!()})),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "note": "font events in the explicit arm"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "text_path::DrawingTextPath,layer_base",
+   "replace": "text_path::DrawingTextPath,fonts::DrawingTextFont,layer_base",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r1"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(p)=>&p.layer_id,",
+   "replace": "DrawingMutation::ReplaceTextPath(p)=>&p.layer_id,DrawingMutation::ReplaceTextFont(p)=>&p.layer_id,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r2"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "TextPath(Option<DrawingTextPath>),",
+   "replace": "TextPath(Option<DrawingTextPath>),TextFont(Option<DrawingTextFont>),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r3"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "text_path:RetainedFieldPreparation<Option<DrawingTextPath>>,",
+   "replace": "text_path:RetainedFieldPreparation<Option<DrawingTextPath>>,text_font:RetainedFieldPreparation<Option<DrawingTextFont>>,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r4"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "text_path:Default::default(),",
+   "replace": "text_path:Default::default(),text_font:Default::default(),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r5"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "apeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)",
+   "replace": "apeCoordinate(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r6"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::UpdateText(_)|DrawingMutation::ReplaceTextPath(_)=>matches!(n,DrawingLayerNode::Text(_))",
+   "replace": "DrawingMutation::UpdateText(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ReplaceTextFont(_)=>matches!(n,DrawingLayerNode::Text(_))",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r7"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.demand(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,max.saturating_sub(1))?)?,",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.demand(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,max.saturating_sub(1))?)?,DrawingMutation::ReplaceTextFont(_)=>nested(self.text_font.demand(n.project(17,|n|match n{DrawingLayerNode::Text(t)=>&t.font,_=>unreachable!()}),inner,max.saturating_sub(1))?)?,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r8"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.exchange_demand()?)?,",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.exchange_demand()?)?,DrawingMutation::ReplaceTextFont(_)=>nested(self.text_font.exchange_demand()?)?,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r9"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>Some(self.text_path.advance_work_demand(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max)?),",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>Some(self.text_path.advance_work_demand(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max)?),\n     DrawingMutation::ReplaceTextFont(_)=>Some(self.text_font.advance_work_demand(n.project(17,|n|match n{DrawingLayerNode::Text(t)=>&t.font,_=>unreachable!()}),inner,child_max)?),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r10"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "xtPath(_)|DrawingMutation::UpdatePathGeometry(_)",
+   "replace": "xtPath(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r11"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>{p=receipt(protocol::retained_routed!(self.flight,effect,recover,14,inner,child_max,None,*work,|reply|\n    self.text_path.advance_into(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_path.recover_advance_into(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_path.value().is_some(){self.phase=5}},",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>{p=receipt(protocol::retained_routed!(self.flight,effect,recover,14,inner,child_max,None,*work,|reply|\n    self.text_path.advance_into(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_path.recover_advance_into(n.project(16,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_path.value().is_some(){self.phase=5}},DrawingMutation::ReplaceTextFont(_)=>{p=receipt(protocol::retained_routed!(self.flight,effect,recover,14,inner,child_max,None,*work,|reply|\n    self.text_font.advance_into(n.project(17,|n|match n{DrawingLayerNode::Text(t)=>&t.font,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_font.recover_advance_into(n.project(17,|n|match n{DrawingLayerNode::Text(t)=>&t.font,_=>unreachable!()}),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_font.value().is_some(){self.phase=5}},",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r12"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "Displaced::TextPath(std::mem::replace(&mut row.path,value.ok_or_else(invalid)?))},",
+   "replace": "Displaced::TextPath(std::mem::replace(&mut row.path,value.ok_or_else(invalid)?))},DrawingMutation::ReplaceTextFont(row)=>{let mut value=None;let paid=native_child(effect,work,|e,r|self.text_font.take_into(&mut value,&mut e.nested(child(g)),r))??.progress();p=receipt(paid);Displaced::TextFont(std::mem::replace(&mut row.font,value.ok_or_else(invalid)?))},",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r13"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_demand(body)}else{Ok(self.text_path.begin_close_demand())}}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_demand(body)}else{Ok(self.text_path.begin_close_demand())}}\n  if !self.text_font.terminal_is_empty(){return if self.text_font.close_started(){self.text_font.close_demand(body)}else{Ok(self.text_font.begin_close_demand())}}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r14"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_work_demand(body)}else{Ok(self.text_path.begin_close_work_demand())}}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_work_demand(body)}else{Ok(self.text_path.begin_close_work_demand())}}\n  if !self.text_font.terminal_is_empty(){return if self.text_font.close_started(){self.text_font.close_work_demand(body)}else{Ok(self.text_font.begin_close_work_demand())}}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r15"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_birth()}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_birth()}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_started()&&self.text_font.requires_original_birth()}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r16"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_control()}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_control()}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_started()&&self.text_font.requires_original_control()}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r17"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_original_birth_step(original,grant)}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_original_birth_step(original,grant)}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_original_birth_step(original,grant)}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r18"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return field_close(&mut self.text_path,&mut self.flight,15,original,body,effect,recover,work)}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return field_close(&mut self.text_path,&mut self.flight,15,original,body,effect,recover,work)}\n  if !self.text_font.terminal_is_empty(){return field_close(&mut self.text_font,&mut self.flight,15,original,body,effect,recover,work)}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r19"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "&&self.text_path.terminal_is_empty()&&",
+   "replace": "&&self.text_path.terminal_is_empty()&&self.text_font.terminal_is_empty()&&",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r20"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "text_path::DrawingTextPath,snapshot",
+   "replace": "text_path::DrawingTextPath,fonts::DrawingTextFont,snapshot",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r21"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingShapeCoordinatePatch,DrawingTextPathPatch}",
+   "replace": "DrawingShapeCoordinatePatch,DrawingTextPathPatch,DrawingTextFontPatch}",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r22"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "fn text_path<'a>(m:RetainedCloneRef<'a,DrawingMutation>)->RetainedCloneRef<'a,Option<DrawingTextPath>>{m.project(30,|m|match m{DrawingMutation::ReplaceTextPath(p)=>&p.path,_=>unreachable!()})}",
+   "replace": "fn text_path<'a>(m:RetainedCloneRef<'a,DrawingMutation>)->RetainedCloneRef<'a,Option<DrawingTextPath>>{m.project(30,|m|match m{DrawingMutation::ReplaceTextPath(p)=>&p.path,_=>unreachable!()})}\nfn text_font<'a>(m:RetainedCloneRef<'a,DrawingMutation>)->RetainedCloneRef<'a,Option<DrawingTextFont>>{m.project(31,|m|match m{DrawingMutation::ReplaceTextFont(p)=>&p.font,_=>unreachable!()})}",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r23"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>e.$method(m.project(29,|m|match m{DrawingMutation::ReplaceTextPath(v)=>&v.path,_=>unreachable!()}),n.project(29,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}) $(,$g)?),",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>e.$method(m.project(29,|m|match m{DrawingMutation::ReplaceTextPath(v)=>&v.path,_=>unreachable!()}),n.project(29,|n|match n{DrawingLayerNode::Text(t)=>&t.path,_=>unreachable!()}) $(,$g)?),DrawingMutation::ReplaceTextFont(_)=>e.$method(m.project(32,|m|match m{DrawingMutation::ReplaceTextFont(v)=>&v.font,_=>unreachable!()}),n.project(32,|n|match n{DrawingLayerNode::Text(t)=>&t.font,_=>unreachable!()}) $(,$g)?),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r24"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(v)=>{if v.path.as_ref().is_some_and(|value|!value.valid()){return Err(\"mutation.invariant\")}None},",
+   "replace": "DrawingMutation::ReplaceTextPath(v)=>{if v.path.as_ref().is_some_and(|value|!value.valid()){return Err(\"mutation.invariant\")}None},DrawingMutation::ReplaceTextFont(v)=>{if v.font.as_ref().is_some_and(|value|value.family.is_empty()||value.family.len()>512){return Err(\"mutation.invariant\")}None},",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r25"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "text_path:RetainedFieldPreparation<Option<DrawingTextPath>>,",
+   "replace": "text_path:RetainedFieldPreparation<Option<DrawingTextPath>>,text_font:RetainedFieldPreparation<Option<DrawingTextFont>>,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r26"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "text_path:Default::default(),",
+   "replace": "text_path:Default::default(),text_font:Default::default(),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r27"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.demand(text_path(m),inner,max.saturating_sub(1))?)?,",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.demand(text_path(m),inner,max.saturating_sub(1))?)?,DrawingMutation::ReplaceTextFont(_)=>nested(self.text_font.demand(text_font(m),inner,max.saturating_sub(1))?)?,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r28"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.exchange_demand()?)?,",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>nested(self.text_path.exchange_demand()?)?,DrawingMutation::ReplaceTextFont(_)=>nested(self.text_font.exchange_demand()?)?,",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r29"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>Some(self.text_path.advance_work_demand(text_path(m),inner,child_max)?),",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>Some(self.text_path.advance_work_demand(text_path(m),inner,child_max)?),\n    DrawingMutation::ReplaceTextFont(_)=>Some(self.text_font.advance_work_demand(text_font(m),inner,child_max)?),",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r30"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>{p=paid(protocol::retained_routed!(self.flight,effect,recover,8,inner,child_max,None,*work,|reply|\n    self.text_path.advance_into(text_path(m),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_path.recover_advance_into(text_path(m),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_path.value().is_some(){self.phase=5}},",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>{p=paid(protocol::retained_routed!(self.flight,effect,recover,8,inner,child_max,None,*work,|reply|\n    self.text_path.advance_into(text_path(m),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_path.recover_advance_into(text_path(m),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_path.value().is_some(){self.phase=5}},DrawingMutation::ReplaceTextFont(_)=>{p=paid(protocol::retained_routed!(self.flight,effect,recover,8,inner,child_max,None,*work,|reply|\n    self.text_font.advance_into(text_font(m),inner,child_max,&mut effect.nested(child(g)),reply),\n    self.text_font.recover_advance_into(text_font(m),inner,child_max,&mut effect.nested(child(g)),reply)\n   ).map_err(RetirementPollExit::from)?.progress());if self.text_font.value().is_some(){self.phase=5}},",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r31"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "DrawingMutation::ReplaceTextPath(_)=>{let mut v=None;let q=native_child(effect,work,|e,r|self.text_path.take_into(&mut v,&mut e.nested(child(g)),r))??.progress();self.row_mut()?.patch.text_path=Some(DrawingTextPathPatch{value:v.ok_or_else(invalid)?});p=paid(q)},",
+   "replace": "DrawingMutation::ReplaceTextPath(_)=>{let mut v=None;let q=native_child(effect,work,|e,r|self.text_path.take_into(&mut v,&mut e.nested(child(g)),r))??.progress();self.row_mut()?.patch.text_path=Some(DrawingTextPathPatch{value:v.ok_or_else(invalid)?});p=paid(q)},DrawingMutation::ReplaceTextFont(_)=>{let mut v=None;let q=native_child(effect,work,|e,r|self.text_font.take_into(&mut v,&mut e.nested(child(g)),r))??.progress();self.row_mut()?.patch.text_font=Some(DrawingTextFontPatch{value:v.ok_or_else(invalid)?});p=paid(q)},",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r32"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_demand(body)}else{Ok(self.text_path.begin_close_demand())}}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_demand(body)}else{Ok(self.text_path.begin_close_demand())}}\n  if !self.text_font.terminal_is_empty(){return if self.text_font.close_started(){self.text_font.close_demand(body)}else{Ok(self.text_font.begin_close_demand())}}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r33"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_work_demand(body)}else{Ok(self.text_path.begin_close_work_demand())}}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return if self.text_path.close_started(){self.text_path.close_work_demand(body)}else{Ok(self.text_path.begin_close_work_demand())}}\n  if !self.text_font.terminal_is_empty(){return if self.text_font.close_started(){self.text_font.close_work_demand(body)}else{Ok(self.text_font.begin_close_work_demand())}}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r34"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_birth()}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_birth()}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_started()&&self.text_font.requires_original_birth()}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r35"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_control()}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_started()&&self.text_path.requires_original_control()}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_started()&&self.text_font.requires_original_control()}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r36"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_original_birth_step(original,grant)}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return self.text_path.close_original_birth_step(original,grant)}\n  if !self.text_font.terminal_is_empty(){return self.text_font.close_original_birth_step(original,grant)}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r37"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "  if !self.text_path.terminal_is_empty(){return field_close(&mut self.text_path,&mut self.flight,9,original,body,effect,recover,work)}\n",
+   "replace": "  if !self.text_path.terminal_is_empty(){return field_close(&mut self.text_path,&mut self.flight,9,original,body,effect,recover,work)}\n  if !self.text_font.terminal_is_empty(){return field_close(&mut self.text_font,&mut self.flight,9,original,body,effect,recover,work)}\n",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r38"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "&&self.text_path.terminal_is_empty()&&",
+   "replace": "&&self.text_path.terminal_is_empty()&&self.text_font.terminal_is_empty()&&",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r39"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "rse\")}),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "rse\")}),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r40"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "> true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "> true, DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r41"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "age_key,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "age_key,DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r42"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🦀️.rs",
+   "find": "nts(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "nts(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r43"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "e!()})),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "e!()})),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r44"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": ":UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": ":UpdateImage(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r45"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "Some(v),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "Some(v),DrawingMutation::SetLayerVisible(_)|DrawingMutation::SetLayerLocked(_)|DrawingMutation::SetLayerOpacity(_)|DrawingMutation::UpdateLayerTransform(_)|DrawingMutation::ReplaceLayerFill(_)|DrawingMutation::ReplaceLayerStroke(_)|DrawingMutation::UpdateLayerTraceParams(_)|DrawingMutation::CreateLayer(_)|DrawingMutation::DuplicateLayer(_)|DrawingMutation::DeleteLayer(_)|DrawingMutation::ReorderLayer(_)|DrawingMutation::UpdatePathGeometry(_)|DrawingMutation::SetLayerFillRule(_)|DrawingMutation::SetGroupIsolation(_)|DrawingMutation::DragLayers(_)|DrawingMutation::RotateLayers(_)|DrawingMutation::ScaleLayers(_)|DrawingMutation::DragPathPoints(_)|DrawingMutation::SetShapeCoordinate(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r46"
+  },
+  {
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🦀️.rs",
+   "find": "nts(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)",
+   "replace": "nts(_)|DrawingMutation::ImportImageAsset(_)|DrawingMutation::RemoveImageAsset(_)|DrawingMutation::SetArtboard(_)|DrawingMutation::ReplaceLayerCompositing(_)|DrawingMutation::ReplaceTextPath(_)|DrawingMutation::ImportFontAsset(_)|DrawingMutation::RemoveFontAsset(_)|DrawingMutation::ReplaceTextFont(_)",
+   "note": "replaceTextFont in the retained inverse and decision",
+   "id": "r47"
+  },
+  {
+   "id": "t1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧪️tests/🥣️companion/🦀️.rs",
+   "find": "    #[path = \"../../🧬️schema/🧬️mutations/🧵️replace-text-path/🧪️tests/🧵️follows/🦀️.rs\"]\n    pub mod tests_text_follows_a_shape;\n",
+   "replace": "    #[path = \"../../🧬️schema/🧬️mutations/🧵️replace-text-path/🧪️tests/🧵️follows/🦀️.rs\"]\n    pub mod tests_text_follows_a_shape;\n    #[path = \"../../🧬️schema/🧬️mutations/🔤️replace-text-font/🧪️tests/🕰️history/🦀️.rs\"]\n    pub mod replace_text_font_history;\n",
+   "note": "COMPILER: the do, undo, redo and concurrent edit law"
+  },
+  {
+   "id": "t2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/↩️inverse/🔣️.json",
+   "find": "    \"ReplaceTextPath\"",
+   "replace": "    \"ReplaceTextPath\",\n    \"ReplaceTextFont\"",
+   "note": "closed list of admitted events"
+  },
+  {
+   "id": "t3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔺️decision/🔣️.json",
+   "find": "      \"ReplaceTextPath\"",
+   "replace": "      \"ReplaceTextPath\",\n      \"ReplaceTextFont\"",
+   "note": "closed list of admitted events"
+  },
+  {
+   "id": "g1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "let DrawingSnapshot { schema, id, title, layers, assets, artboard } = value;",
+   "replace": "let DrawingSnapshot { schema, id, title, layers, assets, artboard, fonts } = value;"
+  },
+  {
+   "id": "g2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs",
+   "find": "    artboard.retire_decoded();\n",
+   "replace": "    artboard.retire_decoded();\n    fonts.retire_decoded();\n"
+  },
+  {
+   "id": "g3",
+   "file": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️interchange/🪆️drawing/🦀️.rs",
+   "find": "assets:cx.assets,artboard:",
+   "replace": "assets:cx.assets,fonts:Default::default(),artboard:"
+  },
+  {
+   "id": "g4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "&&d.layers.is_none()&&d.assets.is_none()}",
+   "replace": "&&d.layers.is_none()&&d.assets.is_none()&&d.fonts.is_none()}"
+  },
+  {
+   "id": "g5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "&&d.assets.is_none()&&d.artboard.is_none()}",
+   "replace": "&&d.assets.is_none()&&d.fonts.is_none()&&d.artboard.is_none()}"
+  },
+  {
+   "id": "g6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🦀️.rs",
+   "find": "v.assets.is_some()||v.artboard.is_some()",
+   "replace": "v.assets.is_some()||v.fonts.is_some()||v.artboard.is_some()"
+  },
+  {
+   "id": "g7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/✋️transforms/🦀️.rs",
+   "find": "||d.assets.is_some()||d.artboard.is_some()",
+   "replace": "||d.assets.is_some()||d.fonts.is_some()||d.artboard.is_some()"
+  },
+  {
+   "id": "g8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+   "find": "toEqual({n:38})",
+   "replace": "toEqual({n:40})",
+   "note": "draw_font_asset and draw_text_font"
+  }
+ ],
+ "open": [
+  "COMPILER: nothing of the Rust was compiled. Expect errors at exhaustive matches and struct literals the text search did not find, at the collection types of the font delta, and at the host store projections",
+  "COMPILER+TEST: host store accounting (footprint, bounds census, clone authority, retirement) balances only under the retained-authority laws; the admitted byte count of a font record is an estimate",
+  "Tags 29 to 31 in the digest and 33 to 35 in the manifests are placeholders; the landing order assigns them",
+  "Closed test lists, not written: oracle rows for the three events need before/after fixtures (🧱️structure and 🎨️style 🔮️oracles), asset-replay, mutation unit and retained-authority laws",
+  "Binary and text snapshot codecs derive from the records; their tests were given font: None and fonts: default but no font sample",
+  "The sqlite .sql and both readers changed; only the TypeScript one ran",
+  "COMPILER+TEST: the retained inverse and decision of replaceTextFont mirror replaceTextPath (projection numbers 17, 31, 32, flight numbers shared with compositing); only the retained-authority laws show that custody balances"
+ ]
+}

@@ -110,6 +110,11 @@ export class StaffageClock {
     this.#publish(this.#timeFields(timeS, this.#state.loop, this.#state.durationS));
   }
 
+  /** 🎚️ Sets the visible playhead within its closed time range, keeping the playback loop preference. */
+  seekPlayhead(timeS: number): void {
+    this.#publish(this.#timeFields(timeS, false, this.#state.durationS));
+  }
+
   step(frames: number): void {
     const { fps, timeS, absoluteTimeS, durationS, loop } = this.#state;
     const cycles = loop && durationS !== null && durationS > 0 ? cycleIndex(absoluteTimeS, durationS) : 0;

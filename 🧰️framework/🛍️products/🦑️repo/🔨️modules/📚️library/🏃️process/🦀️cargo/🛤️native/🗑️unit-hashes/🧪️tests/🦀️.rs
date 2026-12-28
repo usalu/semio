@@ -1646,3 +1646,29 @@ fn a_fresh_recorded_size_is_reused_without_walking_the_lane_and_a_stale_one_is_m
     assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn newly_created_empty_attempt_survives_pruning_of_a_different_stale_attempt() {
+    let _serial = serial();
+    let store = scratch("temporary-prune-interleaving");
+    let u_root = store.join("u");
+    let paths = lanes::lane_paths(&u_root, "d").unwrap();
+    let vector = fixture("temporary-prune.json");
+    let old = paths.temporaries.join(vector["oldAttempt"].as_str().unwrap());
+    let fresh = paths.temporaries.join(vector["newAttempt"].as_str().unwrap());
+    std::fs::create_dir_all(&old).unwrap();
+    let stale = old.join(vector["staleFile"].as_str().unwrap());
+    std::fs::write(&stale, [7u8; 64]).unwrap();
+    age(&stale, 3 * HOUR);
+    let once = Cell::new(false);
+    let progress = |_: usize, _: usize, _: &str| {
+        if !once.replace(true) { std::fs::create_dir_all(&fresh).unwrap(); }
+    };
+    let never = || false;
+    let done = reclaim_temporaries(&u_root, true, &|| false, &options(false, &never, &progress));
+    assert_eq!(done.files, 1);
+    assert!(!stale.exists());
+    assert_eq!(!old.exists(), vector["oldPruned"].as_bool().unwrap(), "the expired planned attempt is still pruned");
+    assert_eq!(fresh.is_dir(), vector["newSurvives"].as_bool().unwrap(), "a newly created empty attempt was pruned");
+    std::fs::remove_dir_all(&store).unwrap();
+}

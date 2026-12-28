@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "locale": "en",
+      "title": "Edit selected Name",
+      "label": "Name"
+    },
+    {
+      "locale": "de",
+      "title": "Name der Auswahl bearbeiten",
+      "label": "Name"
+    }
+  ],
+  "commitKeys": [
+    "entityId",
+    "expectedRevision",
+    "instanceId",
+    "name"
+  ],
+  "displayOnly": "baseName"
+}

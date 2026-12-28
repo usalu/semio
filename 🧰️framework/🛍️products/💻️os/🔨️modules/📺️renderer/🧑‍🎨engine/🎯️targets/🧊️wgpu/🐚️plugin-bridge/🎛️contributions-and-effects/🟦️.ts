@@ -70,13 +70,19 @@ export function wgpuCommandIngressByteLength(sequence: number, commandBytes: Uin
   return 1 + unsignedVarintByteLength(sequence) + unsignedVarintByteLength(commandBytes.byteLength) + commandBytes.byteLength + unsignedVarintByteLength(viewBytes.byteLength) + viewBytes.byteLength;
 }
 
-/** 📕️ Command-ingress size of one setContributions pack crossing — slim view, never the live document. */
-export function wgpuContributionsIngressSize(command: unknown, viewState: unknown, sequence: number): { readonly commandBytes: number; readonly viewBytes: number; readonly ingressBytes: number; readonly ingressPages: number } {
-  const commandBytes = encodePackValue(command);
-  const viewBytes = encodePackValue(viewContextWireValue(viewState));
-  const ingressBytes = wgpuCommandIngressByteLength(sequence, commandBytes, viewBytes);
+/** 📦️ Prepares the command backing used for admission and the actual contribution crossing. */
+export function prepareWgpuContributionsIngress(command: unknown, viewState: unknown, sequence: number) {
+  const commandPack = encodePackValue(command);
+  const viewPack = encodePackValue(viewContextWireValue(viewState));
+  const ingressBytes = wgpuCommandIngressByteLength(sequence, commandPack, viewPack);
   const ingressPages = Math.ceil(ingressBytes / 4096);
-  return { commandBytes: commandBytes.byteLength, viewBytes: viewBytes.byteLength, ingressBytes, ingressPages };
+  return { commandPack, commandBytes: commandPack.byteLength, viewBytes: viewPack.byteLength, ingressBytes, ingressPages };
+}
+
+/** 📕️ Reports the size of one contribution crossing with its slim view. */
+export function wgpuContributionsIngressSize(command: unknown, viewState: unknown, sequence: number): { readonly commandBytes: number; readonly viewBytes: number; readonly ingressBytes: number; readonly ingressPages: number } {
+  const { commandBytes, viewBytes, ingressBytes, ingressPages } = prepareWgpuContributionsIngress(command, viewState, sequence);
+  return { commandBytes, viewBytes, ingressBytes, ingressPages };
 }
 
 export function wgpuSetContributionsCommand(pluginId: string, appId: string, json: string): { readonly address: { readonly owner: { readonly app: { readonly pluginId: string; readonly appId: string } }; readonly commandId: "setContributions" }; readonly arguments: { readonly json: string; readonly page: 0; readonly pageCount: 1 } } {

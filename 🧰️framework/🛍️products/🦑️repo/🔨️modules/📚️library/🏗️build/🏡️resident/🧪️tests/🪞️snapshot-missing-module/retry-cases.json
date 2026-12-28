@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "id": "one-target",
+      "snapshot": true,
+      "targets": [
+        "a:build"
+      ],
+      "batch": null,
+      "count": 0,
+      "maximum": 1,
+      "allowed": true
+    },
+    {
+      "id": "batch",
+      "snapshot": true,
+      "targets": [
+        "a:build"
+      ],
+      "batch": "abcdefgh",
+      "count": 0,
+      "maximum": 1,
+      "allowed": false
+    },
+    {
+      "id": "many-targets",
+      "snapshot": true,
+      "targets": [
+        "a:build",
+        "b:build"
+      ],
+      "batch": null,
+      "count": 0,
+      "maximum": 1,
+      "allowed": false
+    },
+    {
+      "id": "already-retried",
+      "snapshot": true,
+      "targets": [
+        "a:build"
+      ],
+      "batch": null,
+      "count": 1,
+      "maximum": 9,
+      "allowed": false
+    },
+    {
+      "id": "no-cut",
+      "snapshot": false,
+      "targets": [
+        "a:build"
+      ],
+      "batch": null,
+      "count": 0,
+      "maximum": 1,
+      "allowed": false
+    },
+    {
+      "id": "disabled",
+      "snapshot": true,
+      "targets": [
+        "a:build"
+      ],
+      "batch": null,
+      "count": 0,
+      "maximum": 0,
+      "allowed": false
+    }
+  ]
+}

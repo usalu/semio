@@ -26,7 +26,6 @@ fn slider_pointer_mapping_is_confined_to_the_shared_track_cell() {
             if case["inline"] == "rtl" { FlowInline::Rtl } else { FlowInline::Ltr },
             1.0,
             0.0,
-            semio_ui_theme::Theme::default().gap_standard,
         );
         match pointer["emits"].as_f64() {
             Some(expected) => assert!((fired.and_then(|fired| fired.input).and_then(|value| value.as_f64()).unwrap() - expected).abs() < 0.000_001, "{}", pointer["case"]),
@@ -36,22 +35,21 @@ fn slider_pointer_mapping_is_confined_to_the_shared_track_cell() {
 }
 
 #[test]
-fn slider_external_unit_sibling_is_inert_and_never_enters_track_value_mapping() {
+fn slider_readout_never_enters_track_value_mapping() {
     let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🎚️slider-presentation/🔣️.json")).unwrap();
     let unit = &law["unit"];
     let placement = unit["placements"].as_array().unwrap().iter().find(|placement| placement["kind"] == "standalone").unwrap();
     let bounds = Rect::new(placement["bounds"][0].as_f64().unwrap() as f32, placement["bounds"][1].as_f64().unwrap() as f32, placement["bounds"][2].as_f64().unwrap() as f32, placement["bounds"][3].as_f64().unwrap() as f32);
     let suffix_width = 40.0;
-    let gap = unit["gap"].as_f64().unwrap() as f32;
     let mut slider = slider_ui("slider.unit", unit["value"].as_f64().unwrap());
     let UiNode::Slider(slider_spec) = &mut slider else { unreachable!() };
     slider_spec.unit = Some(unit["unit"].as_str().unwrap().to_string());
     let (value, min, max) = (slider_spec.value, slider_spec.min, slider_spec.max);
     let node = Node::new(NodeKey::Explicit("slider.unit".into()), WidgetSpec(slider));
-    let presentation = slider_control_presentation(bounds, value, min, max, Some(suffix_width), gap, FlowInline::Ltr);
-    let unit_cell = presentation.unit_cell.unwrap();
-    let fired = pointer_commit_action(&node, bounds, unit_cell.x + unit_cell.w * 0.5, unit_cell.y + unit_cell.h * 0.5, FlowInline::Ltr, 1.0, suffix_width, gap);
-    assert!(fired.is_none(), "the visible value-unit sibling is outside the Slider pointer target");
+    let presentation = slider_control_presentation(bounds, value, min, max, Some(suffix_width), FlowInline::Ltr);
+    let unit_cell = presentation.value_cell;
+    let fired = pointer_commit_action(&node, bounds, unit_cell.x + unit_cell.w * 0.5, unit_cell.y + unit_cell.h * 0.5, FlowInline::Ltr, 1.0, suffix_width);
+    assert!(fired.is_none(), "the readout is outside the track");
 }
 
 fn toggle_ui(id: &str, on: bool) -> UiNode {
@@ -434,4 +432,31 @@ fn a_number_input_can_transport_exact_text_without_changing_the_default() {
     assert!(semio_ui_wgpu_events_commit::edit_commit_action(&number, "").is_none());
     let cleared = semio_ui_wgpu_events_commit::edit_commit_action(&exact, "").unwrap().input.unwrap();
     assert_eq!(cleared.as_str(), Some(""));
+}
+
+/// ⌨️ Tab walks a window's stops and leaves it past either end instead of wrapping, `Leave` leaves at once, and exactly
+/// the stop a key landed on shows the focus ring.
+#[test]
+fn a_tab_step_leaves_the_window_past_its_ends_and_rings_the_stop_it_lands_on() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let surface = &law["surface"];
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
+    let stops: Vec<NodeId> = (0..surface["stops"].as_u64().unwrap()).map(|index| leaf(&mut tree, Some(root), index as usize + 1, toggle_ui(&format!("stop-{index}"), false), (0.0, index as f32 * 30.0, 100.0, 30.0))).collect();
+    let mut router = EventRouter::new("main");
+    assert!(router.has_tab_stop(&tree, root));
+    for step in surface["steps"].as_array().unwrap() {
+        let motion = match step["key"].as_str().unwrap() {
+            "tab" => FocusMotion::Next,
+            "shift+tab" => FocusMotion::Previous,
+            _ => FocusMotion::Leave,
+        };
+        let (inside, _) = router.step_focus(&mut tree, root, motion);
+        let expected = step["focus"].as_u64();
+        assert_eq!(inside, expected.is_some(), "{step}");
+        for (index, id) in stops.iter().enumerate() {
+            let flags = tree.node(*id).unwrap().flags;
+            assert_eq!(flags.contains(NodeFlags::FOCUSED) && flags.contains(NodeFlags::FOCUS_VISIBLE), expected == Some(index as u64), "{step}: ring of stop {index}");
+        }
+    }
 }

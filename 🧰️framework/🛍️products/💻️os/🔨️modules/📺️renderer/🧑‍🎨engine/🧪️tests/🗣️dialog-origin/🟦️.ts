@@ -513,11 +513,12 @@ describe("Shell dialog origin", () => {
       const handleAction = vi.fn((_instanceId: number, _wire: string) => Promise.resolve({ requestedEffects: [] }));
       const handleCommand = vi.fn((_instanceId: number, _wire: string) => Promise.resolve({ requestedEffects: [] }));
       const plugin = { handle: { handleAction, handleCommand } } as unknown as LoadedProgramState;
+      const scope = { ...hostEffectFixture.scope, ...row.scope };
       const session = {
-        pluginId: hostEffectFixture.scope.pluginId,
+        pluginId: scope.pluginId,
         instanceId: 7,
-        app: { id: hostEffectFixture.scope.appId, windowKinds: [{ id: row.scope.windowKindId }], commands: row.appCommandIds?.map((id) => ({ id })) ?? [], modes: [] },
-        viewState: { activeModeId: hostEffectFixture.scope.modeId, activeWindowKindId: row.scope.windowKindId, windowId: row.scope.windowInstanceId },
+        app: { id: scope.appId, windowKinds: [{ id: scope.windowKindId }, { id: row.args?.windowKindId }], commands: row.appCommandIds?.map((id) => ({ id })) ?? [], modes: [] },
+        viewState: { activeModeId: scope.modeId, activeWindowKindId: scope.windowKindId, windowId: scope.windowInstanceId },
       } as unknown as Parameters<typeof makeEffectDispatchOne>[1];
       const resolveViewState = () => resolvedViewStateFixture({ viewState: { ...session.viewState, windowInstances: row.windowInstances } });
       await makeEffectDispatchOne(plugin, session, async () => {}, () => true, resolveViewState)(row.action, row.args);

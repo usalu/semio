@@ -1,0 +1,62 @@
+{
+ "plan": "compact-rows.md",
+ "owner": "Draw: limits",
+ "after": [
+  "limit-refusal"
+ ],
+ "complete": true,
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/layer-view/👁️view/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree/👁️view/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/layer-view/👁️view/🧪️tests/🔬️unit/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree/👁️view/🧪️tests/🔬️unit/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/layer-view/👁️view/🧪️tests/🔬️unit/🟦️.ts",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree/👁️view/🧪️tests/🔬️unit/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/layer-view/🧫️fixtures/🔣️.json",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌳️layer-view/🔣️.json"
+  }
+ ],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree/🦀️.rs",
+   "find": "use super::*;\n\n//#region 🔖️DocumentHelpers\n",
+   "replace": "use super::*;\n\n#[path = \"👁️view/🦀️.rs\"]\nmod layer_view;\npub use layer_view::*;\n\n//#region 🔖️DocumentHelpers\n",
+   "note": "mounts the view in the model crate"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DrawingLayerNode;\n",
+   "replace": "use semio_s_artifact_draw_drawing_model::{DrawingLayerContent, DrawingLayerCursor};\n"
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🚧️excess/🦀️.rs",
+   "find": "    let (mut nodes, mut segments) = (0, 0);\n    let mut pending: Vec<&DrawingLayerNode> = document.layers.iter().collect();\n    while let Some(layer) = pending.pop() {\n        nodes += 1;\n        match layer {\n            DrawingLayerNode::Group(group) => {\n                if nodes + pending.len() + group.children.len() > SCENE_MAX_NODES {\n                    return Some(SceneExcess::Layers);\n                }\n                pending.extend(group.children.iter());\n            }\n            DrawingLayerNode::Path(path) => segments += path.segments.len(),\n            _ => {}\n        }\n        if segments > SCENE_MAX_SEGMENTS {\n            return Some(SceneExcess::Segments);\n        }\n    }\n",
+   "replace": "    let (mut nodes, mut segments) = (0, 0);\n    let mut cursor = DrawingLayerCursor::new();\n    while let Some(step) = cursor.step(&document.layers) {\n        nodes += 1;\n        if nodes + step.view.child_count() > SCENE_MAX_NODES {\n            return Some(SceneExcess::Layers);\n        }\n        if let DrawingLayerContent::Path(path) = step.view.content() {\n            segments += path.len();\n        }\n        if segments > SCENE_MAX_SEGMENTS {\n            return Some(SceneExcess::Segments);\n        }\n    }\n",
+   "note": "first consumer of the cursor"
+  },
+  {
+   "id": "3.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_model::DrawingShapeBody;\n",
+   "replace": "use semio_s_artifact_draw_drawing_model::DrawingShapeBody;\nuse semio_s_artifact_draw_drawing_model::{DrawingLayerContent, DrawingViewText};\n"
+  },
+  {
+   "id": "3.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs",
+   "find": "    let rectangle = match layer {\n        DrawingLayerNode::Text(text) => {\n            let [x, y, width, height] = semio_s_artifact_draw_drawing_model::typography::text_fallback_rectangle(&text.content, text.size, text.typography.as_ref());\n            Some(texts.get(&text.base.id.to_string_owner()).map_or((text.x + x, text.y + y, width.max(8.0), height.max(8.0)), |&[x, y, width, height]| (x, y, width, height)))\n        },\n        DrawingLayerNode::Image(image) => Some((0.0, 0.0, image.width, image.height)),\n        _ => None,\n    };\n    let segments = if let Some((x, y, w, h)) = rectangle {\n        vec![PathSegment::Move { to: [x,y] }, PathSegment::Line { to: [x+w,y] }, PathSegment::Line { to: [x+w,y+h] }, PathSegment::Line { to: [x,y+h] }, PathSegment::Close]\n    } else { layer_to_path_segments(layer) };\n    path_segments_bounds_with_matrix(&segments, matrix)\n}\n",
+   "replace": "    drawing_leaf_bounds(&layer_base(layer).id, DrawingLayerContent::of(layer), matrix, texts)\n}\n\n/// 🍃️ The bounds of one layer that nests no layers, placed by its world `matrix`; `None` for a group or a content without outline.\n/// A walk over [`semio_s_artifact_draw_drawing_model::DrawingLayerCursor`] bounds a drawing layer by layer with it.\npub fn drawing_leaf_bounds(id: &DrawingViewText, content: DrawingLayerContent<'_>, matrix: [f64;6], texts: &std::collections::BTreeMap<String,[f64;4]>) -> Option<(f64,f64,f64,f64)> {\n    let rectangle = match content {\n        DrawingLayerContent::Text(text) => {\n            let [x, y, width, height] = semio_s_artifact_draw_drawing_model::typography::text_fallback_rectangle(&text.content, text.size, text.typography.as_ref());\n            Some(texts.get(&id.to_string_owner()).map_or((text.x + x, text.y + y, width.max(8.0), height.max(8.0)), |&[x, y, width, height]| (x, y, width, height)))\n        },\n        DrawingLayerContent::Image(image) => Some((0.0, 0.0, image.width, image.height)),\n        _ => None,\n    };\n    let segments: Vec<PathSegment> = match (rectangle, content) {\n        (Some((x, y, w, h)), _) => vec![PathSegment::Move { to: [x,y] }, PathSegment::Line { to: [x+w,y] }, PathSegment::Line { to: [x+w,y+h] }, PathSegment::Line { to: [x,y+h] }, PathSegment::Close],\n        (None, DrawingLayerContent::Path(path)) => path.iter_from(0).collect(),\n        (None, DrawingLayerContent::Shape(shape)) => shape_to_path_segments(shape),\n        _ => return None,\n    };\n    path_segments_bounds_with_matrix(&segments, matrix)\n}\n",
+   "note": "one layer's bounds from its view content; the node walk uses it"
+  }
+ ],
+ "open": []
+}

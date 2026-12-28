@@ -6,3 +6,8 @@ export class CargoPreparationManifestChangedV1 extends Error{}
 
 /** 🔐️ Restarts preparation if the locked fetch observed a different lock. */
 export function assertCargoPreparedLockV1(path:string,before:string,after:string|null):void{if(before!==after)throw new CargoPreparationManifestChangedV1(`Prepared lock changed: ${path}`);}
+
+import {relative,sep} from "node:path";
+import {cargoPhysicalObservationsHoldV1,type CargoPhysicalObservationV1} from "../👁️witness/🟦️.ts";
+/** 🔎️ Refuses a changed physical member observation with its bounded identity for diagnosis. */
+export function assertPreparedCargoObservationsV1(root:string,observations:readonly CargoPhysicalObservationV1[]):void{const captured:{detail?:Readonly<{operation:string;path:string;expected?:string;observed?:string}>}={};if(!cargoPhysicalObservationsHoldV1(root,observations,detail=>{captured.detail=detail;})){const failure=captured.detail,detail=failure?JSON.stringify({...failure,path:relative(root,failure.path).split(sep).join("/")||"."}).slice(0,512):"unknown";throw new CargoPreparationManifestChangedV1("Prepared member roster changed: "+detail);}}

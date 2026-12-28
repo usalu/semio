@@ -1,0 +1,9 @@
+# IFC viewport layout and screenshot checks
+
+The desktop editor places model geometry and its inspector side by side. The inspector scrolls inside its own column. At narrow widths the document actions fit into two responsive columns and the geometry precedes the inspector. The document name next to the status gives the active file context after the native file chooser resets. The page retains explicit English and German language selection.
+
+The old layout placed the inspector below the geometry in the desktop case. That failed the browser layout regression in `20261227T085806075Z-35174-qoqx7a`. The updated layout was checked at 1,440, 390 and 320 CSS pixels and with keyboard expansion. German axe checks the language selector, editor, hierarchy and authoring form.
+
+Two geometry regressions originally compared full PNG screenshots. Chromium can change the DOM composition at a different scroll position even when the underlying canvas is identical. The direct audit `20261227T090549588Z-84611-ac2z4u` recorded the visible viewport rectangle and page offset, and proved identical real canvas output across a visibility round trip. A second audit `20261227T090628712Z-89858-fx7a4c` reproduced identical canvas data in the final layout, including its independent inspector scrolling. The visibility and extrusion regressions now compare the exact canvas raster after scheduled frames. The responsive layout still has a separate focused DOM check. All five focused cases passed in `20261227T090654371Z-91859-47cylx`.
+
+The wireframe uses the same native geometry and the same picking identities as the shaded view. Chromium verified all twelve demo-wall triangle outlines, zero face fills in wireframe, exact original IFC download, and the same product selected by hit testing. WebIFC independently measured the native wall triangle count and verified the appended wall's Name and containment in `20261227T090455582Z-78260-zus51e`.

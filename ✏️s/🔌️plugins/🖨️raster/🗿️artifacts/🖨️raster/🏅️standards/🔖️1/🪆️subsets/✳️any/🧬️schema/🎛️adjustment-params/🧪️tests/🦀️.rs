@@ -55,7 +55,7 @@ fn every_adjustment_kind_composites_the_fixture_and_undoes() {
         let kind = row["kind"].as_str().expect("kind");
         let image = bytes(&row["image"]);
         let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-        document.layers.push(create_layer_of_kind(if kind == "brightnessContrast" { "adjustment" } else { kind }));
+        document.layers.push(create_layer_of_kind(if kind == "brightnessContrast" { "adjustment" } else { kind }).expect("a layer kind"));
         let id = layer_node_id(&document.layers[0]).to_owned();
         assert_eq!(composite(&document, &image, width), bytes(&row["defaults"]), "{kind} defaults");
         let mut inverses = Vec::new();
@@ -104,5 +104,14 @@ fn invalid_parameters_name_the_offending_field() {
         let params: std::collections::BTreeMap<String, semio_framework_value::DslValue> = row["params"].as_object().expect("params").iter().map(|(name, value)| (name.clone(), decode::<semio_s_artifact_raster_raster_model::RasterAdjustmentValue>(value).literal())).collect();
         let refused = semio_s_artifact_raster_raster_model::validate_adjustment(kind, &|name| params.get(name));
         assert_eq!(refused, Err(row["field"].as_str().expect("field")), "{row}");
+    }
+}
+
+#[test]
+fn an_unknown_layer_kind_is_refused_instead_of_becoming_a_pixel_layer() {
+    let names: serde_json::Value = serde_json::from_str(include_str!("../../🌳️layer-tree-helpers/🧪️tests/🧫️fixtures/🔣️.json")).expect("fixture json");
+    for name in names["unknownKinds"].as_array().expect("names") {
+        let name = name.as_str().expect("text");
+        assert_eq!(create_layer_of_kind(name).map(|_| ()).map_err(|error| error.0), Err(name.to_string()));
     }
 }

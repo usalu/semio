@@ -2,7 +2,7 @@
 # 🚚️ Builds packages of one workspace for the browser on a free fleet machine and returns the .wasm files; each attempt starts right after a new replica cut, because a cut is valid for 30 s only. Usage: fleet-build.sh <workspace folder> <package,…> <prototype|release> <log name> [minutes]
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../../../../../../.." || exit 1
 export SEMIO_LANGUAGE=en
-out="$here/🗑️generated"; log="$out/fleet-$4.log"
+out="$here/../🗑️generated/site"; log="$out/fleet-$4.log"
 cut=.cache/f/replica-cut.json
 end=$(( $(date +%s) + ${5:-60} * 60 )); seen="$(stat -f %m "$cut" 2>/dev/null)"; attempts=0
 while [ "$(date +%s)" -lt "$end" ]; do

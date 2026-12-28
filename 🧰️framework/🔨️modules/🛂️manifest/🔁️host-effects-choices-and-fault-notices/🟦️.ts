@@ -273,7 +273,7 @@ export function fillFaultNotice(text: string, params: Readonly<Record<string, st
 }
 
 /** 🫙️ Fault codes that name no refusal and only carry one in the fault's message — TS twin of Rust `CARRIER_FAULT_CODES`. */
-export const CARRIER_FAULT_CODES: readonly string[] = ["app.message", "value.refusal", "interactive-job.worker-continuation"];
+export const CARRIER_FAULT_CODES: readonly string[] = ["app.message", "value.refusal", "interactive-job.worker-continuation", "interactive-job.publication-rejected"];
 
 /** 🧯️ An app's notice whose code ends like this is told for every carrier fault no other notice names. */
 export const INTERNAL_FAULT_NOTICE_SUFFIX = ".internal.invariant";

@@ -1,0 +1,9 @@
+{
+  "worker": "/semio-update-worker.js",
+  "registration": { "type": "module", "scope": "/" },
+  "noticeId": "semio-held-update",
+  "texts": {
+    "en": { "waiting": "An update is ready. Save your work, then close all tabs for this site and reopen it to use the update.", "dismiss": "Dismiss" },
+    "de": { "waiting": "Ein Update ist bereit. Speichern Sie Ihre Arbeit, schließen Sie alle Tabs dieser Website und öffnen Sie sie erneut, um das Update zu verwenden.", "dismiss": "Ausblenden" }
+  }
+}

@@ -33,7 +33,7 @@ import {withRetainedHubFontArtifactV1} from "../🚚️bootstrap-publication/�
 import {withRetainedHubPreview2ShimV1} from "../🚚️bootstrap-publication/📸️retained-preview2/🟦️.ts";
 import {withRetainedNativeTranspileV1,type RetainedNativeTranspileV1} from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts";
 import { documentOpenNeutralObject, trustedBootstrapBrowserActorV1, type TrustedBootstrapBrowserActorV1, type TrustedBootstrapCodec, trustedBootstrapCodecOrder, trustedBootstrapDependencies, trustedBootstrapDependencyEncoding, trustedBootstrapDescriptorClaims, trustedBootstrapExecutionProtocol, trustedBootstrapIdentity, type TrustedBootstrapIdentityV1, type TrustedBootstrapOpenTargetV1, trustedBootstrapPluginModuleBlobPath, trustedBootstrapPluginModuleManifestPath, trustedBootstrapPluginModuleRecordV1, type TrustedBootstrapPluginModuleRecordV1, trustedBootstrapResolveDependencies } from "../🧮️bootstrap-claims/🟦️.ts";
-import { trustedBootstrapReadRegular } from "../🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapReadRegular, trustedBootstrapStdioNativeClaimsV1 } from "../🧭️bootstrap-selection/🟦️.ts";
 
 export type TrustedBootstrapBundleV1=Readonly<{profileId:string;generationId:string;bundleSha256:string;bundlePath:string}>;
 export type TrustedBootstrapMaterializationV1 = TrustedBootstrapBundleV1&Readonly<{producerPath:string}>;
@@ -82,7 +82,7 @@ export function trustedBootstrapFsyncDirectory(path: string): void {
 const TRUSTED_BOOTSTRAP_PACKAGE_CODEC_MAX = 1024;
 
 /** 🪪️ Projects only the schema-admitted fixed native codec closure into immutable generation inputs. */
-export function projectTrustedBootstrapCodecsV1(stdio: unknown, gis: unknown): Readonly<{ gisVersion: string; codecs: Readonly<Record<"gis" | "stdio", readonly TrustedBootstrapCodec[]>> }> {
+export function projectTrustedBootstrapCodecsV1(stdio: unknown, gis: unknown, stdioFamilies: readonly unknown[] = []): Readonly<{ gisVersion: string; codecs: Readonly<Record<string, readonly TrustedBootstrapCodec[]>> }> {
   const fail = (): never => {
     throw new Error("trusted codec source is not the exact bounded native closure");
   };
@@ -92,9 +92,10 @@ export function projectTrustedBootstrapCodecsV1(stdio: unknown, gis: unknown): R
   };
   const identity = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 256 && !/[\u0000-\u001f\u007f]/u.test(value);
   const digest = (value: unknown): value is string => typeof value === "string" && /^(?!0{64}$)[0-9a-f]{64}$/u.test(value);
-  const s = record(stdio, ["schema", "provider_id", "plugin_id", "package_id", "receipts"]);
+  const stdioSources = [stdio, ...stdioFamilies].map(value => record(value, ["schema", "provider_id", "plugin_id", "package_id", "receipts"]));
+  const s = stdioSources[0]!;
   const g = record(gis, ["schema", "pluginId", "packageId", "packageVersion", "receipts"]);
-  if (s.schema !== "semio.stdio.native-openable-catalog-provider/v1" || s.provider_id !== "stdio/native-codecs/v1" || s.plugin_id !== "stdio" || s.package_id !== "semio:stdio" || !Array.isArray(s.receipts) || s.receipts.length === 0 || s.receipts.length > TRUSTED_BOOTSTRAP_PACKAGE_CODEC_MAX) return fail();
+  if (s.plugin_id !== "stdio" || new Set(stdioSources.map(row => row.plugin_id)).size !== stdioSources.length || stdioSources.some(row => row.schema !== "semio.stdio.native-openable-catalog-provider/v1" || typeof row.plugin_id !== "string" || !/^stdio(?:-[a-z0-9]+)*$/u.test(row.plugin_id) || row.provider_id !== row.plugin_id + "/native-codecs/v1" || row.package_id !== "semio:" + row.plugin_id || !Array.isArray(row.receipts) || row.receipts.length === 0 || row.receipts.length > TRUSTED_BOOTSTRAP_PACKAGE_CODEC_MAX)) return fail();
   if (
     g.schema !== "semio.gis.native-codec-receipts/v1" ||
     g.pluginId !== "gis" ||
@@ -104,7 +105,7 @@ export function projectTrustedBootstrapCodecsV1(stdio: unknown, gis: unknown): R
     g.receipts.length !== 2
   )
     return fail();
-  const stdioRows = s.receipts.map((value: unknown) => {
+  const stdioRows = (source: Record<string, any>) => source.receipts.map((value: unknown) => {
     const fields = ["artifact", "factory_id", "descriptor_codec_id", "runtime_capability_id", "artifact_kind", "artifact_schema", "extension"];
     const row = record(value, [...fields, "pack_schema_hash", "protocol_source_sha256", "protocol_path", "definition_path"]);
     if (!fields.every((field) => identity(row[field])) || !digest(row.pack_schema_hash) || !digest(row.protocol_source_sha256) || typeof row.definition_path !== "string" || !/^✏️s\/🔌️plugins\/🗄️stdio\/🗿️artifacts\/[^/]+\/📜️artifact-definition\.json$/u.test(row.definition_path) || typeof row.protocol_path !== "string" || row.protocol_path.length > 1024 || !/^✏️s\/🔌️plugins\/🗄️stdio\/🗿️artifacts\/.+\/📡️\.protocol\.semio$/u.test(row.protocol_path))
@@ -129,26 +130,42 @@ export function projectTrustedBootstrapCodecsV1(stdio: unknown, gis: unknown): R
       return fail();
     return Object.freeze({ artifactKind: row.kind as string, artifactSchema: row.schema as string, packSchemaHash: row.packSchemaHash as string });
   });
-  for (const rows of [stdioRows, gisRows]) if (new Set(rows.map((row: TrustedBootstrapCodec) => JSON.stringify([row.artifactKind, row.artifactSchema]))).size !== rows.length) return fail();
-  return Object.freeze({ gisVersion: g.packageVersion as string, codecs: Object.freeze({ stdio: Object.freeze(stdioRows.sort(trustedBootstrapCodecOrder)), gis: Object.freeze(gisRows.sort(trustedBootstrapCodecOrder)) }) });
+  const providers: Record<string, readonly TrustedBootstrapCodec[]> = { gis: Object.freeze(gisRows.sort(trustedBootstrapCodecOrder)) };
+  for (const source of stdioSources) providers[source.plugin_id] = Object.freeze(stdioRows(source).sort(trustedBootstrapCodecOrder));
+  for (const rows of Object.values(providers)) if (new Set(rows.map(row => JSON.stringify([row.artifactKind, row.artifactSchema]))).size !== rows.length) return fail();
+  return Object.freeze({ gisVersion: g.packageVersion as string, codecs: Object.freeze(providers) });
 }
 
 /** 📸️ Captures both codec sources once before any long component build can outlive them. */
-export function captureTrustedBootstrapCodecsV1(repoRoot: string, check: (stage?: string) => void): ReturnType<typeof projectTrustedBootstrapCodecsV1> {
-  const admission = { remaining: 128 * 1024 };
-  let stdio: Uint8Array | undefined, gis: Uint8Array | undefined;
+export function captureTrustedBootstrapCodecsV1(repoRoot: string, check: (stage?: string) => void, selectedPluginIds?: readonly string[]): ReturnType<typeof projectTrustedBootstrapCodecsV1> {
+  const selected = selectedPluginIds === undefined ? undefined : new Set(selectedPluginIds);
+  const claims = trustedBootstrapStdioNativeClaimsV1(repoRoot).filter(claim => claim.owner === "stdio" || selected === undefined || selected.has(claim.owner));
+  return captureTrustedBootstrapCodecInputsV1(repoRoot, check, claims);
+}
+
+/** 📦️ Captures exact provider projections under an already established native-owner roster. */
+export function captureTrustedBootstrapCodecInputsV1(repoRoot: string, check: (stage?: string) => void, claims: readonly Readonly<{ owner: string; factoryId: string }>[]): ReturnType<typeof projectTrustedBootstrapCodecsV1> {
+  if (!claims.length || new Set(claims.map(claim => claim.factoryId)).size !== claims.length || claims.some(claim => !/^stdio(?:-[a-z0-9]+)*$/u.test(claim.owner))) throw new Error("trusted codec capture: invalid provider ownership claims");
+  const owners = [...new Set(claims.map(claim => claim.owner))].sort();
+  if (!owners.includes("stdio")) throw new Error("trusted codec capture: missing stdio provider");
+  const admission = { remaining: (owners.length + 1) * 64 * 1024 };
+  const buffers: Uint8Array[] = [];
+  const read = (path: string) => { const bytes = readStableBuildFile(join(repoRoot, path), 64 * 1024, admission, check); buffers.push(bytes); return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); };
   try {
-    stdio = readStableBuildFile(join(repoRoot, "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json"), 64 * 1024, admission, check);
-    gis = readStableBuildFile(join(repoRoot, "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json"), 64 * 1024, admission, check);
+    const providers = owners.map(owner => read("🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories" + (owner === "stdio" ? "" : "-" + owner.slice(6)) + ".json"));
+    for (let i = 0; i < owners.length; i++) {
+      const owner = owners[i]!, provider = providers[i];
+      const actual = Array.isArray(provider.receipts) ? provider.receipts.map((row: any) => row.factory_id).sort() : [];
+      const expected = claims.filter(claim => claim.owner === owner).map(claim => claim.factoryId).sort();
+      if (provider.plugin_id !== owner || JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("provider receipt ownership differs from authored native factories");
+    }
+    const gis = read("🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json");
     check("project-codecs");
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    return projectTrustedBootstrapCodecsV1(JSON.parse(decoder.decode(stdio)), JSON.parse(decoder.decode(gis)));
+    const base = providers[owners.indexOf("stdio")];
+    return projectTrustedBootstrapCodecsV1(base, gis, providers.filter((_, i) => owners[i] !== "stdio"));
   } catch (error) {
-    throw new Error(`trusted codec capture: ${(error as Error).message}`);
-  } finally {
-    stdio?.fill(0);
-    gis?.fill(0);
-  }
+    throw new Error("trusted codec capture: " + (error as Error).message);
+  } finally { for (const bytes of buffers) bytes.fill(0); }
 }
 
 export type TrustedBootstrapGenerationReceiptV1 = Readonly<{

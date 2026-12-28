@@ -4,7 +4,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🖼️IconRenderHost/🧪️tests/🧫️fixtures/📤️svg-export/🔣️.json";
 import { iconSvgBlob, rasterizeIconSvgPreview } from "../../🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️icon-svg-preview/🟦️.ts";
-import { cancelPageImageDecode, requestPageIconSvgDecode, requestPageImageDecode, settlePageImageDecode } from "../../🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️page-image-decode/🟦️.ts";
+import { cancelPageImageDecode, requestPageCanvasOriginalDecode, requestPageIconSvgDecode, requestPageImageDecode, settlePageImageDecode } from "../../🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️page-image-decode/🟦️.ts";
 
 const bridge = vi.hoisted(() => ({
   messages: [] as { kind: string; requestId: number; source?: Uint8Array }[],
@@ -117,4 +117,23 @@ it("cancels a specific waiting or active preview without disturbing another owne
   const late = vi.fn();
   reply(id, late);
   expect(late).toHaveBeenCalledOnce();
+});
+
+
+it("queues a canvas original independently of reference and icon work", async () => {
+  const reference = requestPageImageDecode(new Uint8Array(4), dimensions);
+  await vi.waitFor(() => expect(bridge.messages).toHaveLength(1));
+  const pending = new AbortController();
+  const supplied = vi.fn(async () => new Uint8Array([36, 45, 50, 0]));
+  const canvas = requestPageCanvasOriginalDecode(supplied, dimensions, pending.signal);
+  expect(supplied).not.toHaveBeenCalled();
+  reply(bridge.messages[0]!.requestId);
+  await reference;
+  await vi.waitFor(() => expect(bridge.messages).toHaveLength(2));
+  expect(bridge.messages[1]).toMatchObject({ kind: "image-decode", source: new Uint8Array([36, 45, 50, 0]) });
+  cancelPageImageDecode("icon");
+  expect(bridge.messages).toHaveLength(2);
+  pending.abort();
+  await expect(canvas).rejects.toMatchObject({ name: "AbortError" });
+  expect(bridge.messages[2]).toMatchObject({ kind: "image-decode-cancel", requestId: bridge.messages[1]!.requestId });
 });

@@ -9,7 +9,7 @@
  * @see ../🖼️previews/🚦️live/🟦️.ts — `runFigure`, and the live set a `preview` figure is seated in
  */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
-import type { Asset, DisplayRange, EvaluationQuery, Language, View, PlanarViewpoint } from "@teaching/staffage";
+import type { Asset, DisplayRange, EvaluationQuery, Language, View, PlanarViewpoint, Styling } from "@teaching/staffage";
 import { type StaffageClock } from "../⏱️clock/🟦️.ts";
 import { absoluteFrameTime, cycleIndex } from "../⏱️clock/🧱️core/🟦️.ts";
 import { writeSvgMarkup } from "../🧮️pipeline/🧬️svg/🟦️.ts";
@@ -18,7 +18,7 @@ import type { Drawing } from "../🧮️pipeline/🏁️drawing/🟦️.ts";
 import { runFigure } from "../🖼️previews/🚦️live/🟦️.ts";
 import type { Selection } from "../💾️persistence/🟦️.ts";
 import { VIEWPOINT_PHRASES, resolveViewpoint, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
-import { clipDurationS, playable, readTrack, type TrackInput } from "../🧪️playground/🎞️timeline/🟦️.ts";
+import { routeQuery, type TrackInput } from "../🧪️playground/🎞️timeline/🟦️.ts";
 
 /** 🎯️ The evaluation query of a placement: a pose, a clip at the clock time plus an offset, or the asset's default clip. */
 export function placementQuery(asset: Asset, selection: Selection | null, timeS: number | null, offsetS = 0): EvaluationQuery {
@@ -66,6 +66,7 @@ export type PlacedFigureProps = {
   readonly className?: string;
   readonly label?: string;
   readonly style?: CSSProperties;
+  readonly styling?: Styling | undefined;
   /** 🚦️ The figure is a preview of an overview grid: it follows the clock only while the live set seats it, else it keeps a still. */
   readonly preview?: boolean;
 };
@@ -75,7 +76,7 @@ type Painted = { markup: string; left: number; top: number; width: number; heigh
 
 /** 🎯️ The query a placement shows at clock time `timeS`: its own track when it has one, else the clip at the clock time plus its offset. */
 export function trackedQuery({ asset, selection, track, offsetS }: Pick<PlacedFigureProps, "asset" | "selection" | "track" | "offsetS">, timeS: number): EvaluationQuery {
-  return track === undefined ? placementQuery(asset, selection, timeS, offsetS) : placementQuery(asset, playable(asset, selection), readTrack(track.input, clipDurationS(asset, selection), timeS, track.timelineS).clipTimeS);
+  return track === undefined ? placementQuery(asset, selection, timeS, offsetS) : routeQuery(asset, track.input, selection, timeS, track.timelineS);
 }
 
 function place({ asset, pxPerMm, xPx, groundPx, travel }: Inputs, query: EvaluationQuery, drawing: Drawing): Painted {
@@ -108,10 +109,12 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
   const mirrored = mirroredRequest && viewpoint === "elevation";
   const ref = useRef<HTMLDivElement | null>(null);
   const resolution = useMemo(() => resolveViewpoint(asset, viewpoint, scale, language), [asset, viewpoint, scale, language]);
+  const styling = props.styling;
+  const styleId = styling?.style.id ?? "realistic";
   const options = useMemo(() => {
-    const base = depictionOptions({ view, style: "realistic", viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, ...(props.range === undefined ? {} : { range: props.range }) });
+    const base = depictionOptions({ view, style: styleId, viewpoint, scale: { denominator: scale }, language, transparent: true, annotations: { dimensions: false, scaleBar: false, legend: false, labels: false, ground: false }, ...(props.range === undefined ? {} : { range: props.range }) });
     return props.theme === undefined ? base : { ...base, theme: props.theme };
-  }, [view, viewpoint, scale, language, props.range, props.theme]);
+  }, [view, styleId, viewpoint, scale, language, props.range, props.theme]);
   const inputs: Inputs = { asset, selection, offsetS, track, pxPerMm, xPx, groundPx, travel, mirrored, options };
   const latest = useRef(inputs);
   const update = useRef<{ readonly asset: Asset; readonly options: Inputs["options"]; readonly clock: StaffageClock; readonly redraw: () => void } | null>(null);
@@ -127,7 +130,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
     if (element === null) return;
     let last: { readonly query: EvaluationQuery; readonly drawing: Drawing } | null = null;
     const run = runFigure({
-      element, clock, asset, options, wrapLoops: true, liveness: preview ? "budgeted" : "always",
+      element, clock, asset, options, ...(styling && { styling }), wrapLoops: true, liveness: preview ? "budgeted" : "always",
       fromStart: preview,
       time: () => preview || latest.current.track === undefined && latest.current.travel !== undefined ? absoluteFrameTime(clock.state) : clock.state.frame / clock.state.fps,
       query: (timeS) => trackedQuery(latest.current, timeS),
@@ -135,6 +138,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
       paint: (drawing, query) => {
         last = { drawing, query };
         paint(element, latest.current, query, drawing);
+        if (element.dataset.placedStyle !== styleId) element.dataset.placedStyle = styleId;
       },
       fail: setFailure,
     });
@@ -144,7 +148,7 @@ export function PlacedFigure(props: PlacedFigureProps): ReactElement | null {
     };
     update.current = { asset, options, clock, redraw };
     return () => { run.stop(); update.current = null; };
-  }, [asset, options, clock, available, preview]);
+  }, [asset, options, styling, styleId, clock, available, preview]);
   if (failure !== null) throw failure;
   if (!resolution.available)
     return (

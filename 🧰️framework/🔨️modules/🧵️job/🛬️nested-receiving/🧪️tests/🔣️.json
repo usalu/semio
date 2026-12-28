@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "id": "funded", "copyBeyondTurn": false, "expectedCalls": 1 },
+    { "id": "denied", "copyBeyondTurn": true, "expectedCalls": 0 }
+  ]
+}

@@ -51,7 +51,7 @@ impl<'ctx> ActionsCtx<'ctx> {
         let mut view = LiveViewState(self.as_session().live_view_state(session));
         let arguments = if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
             window.as_str().ok_or("command.window-owner")?;
-            let scoped = self.prefs.session_action_invocation(session, action, &view)?;
+            let scoped = self.prefs.session_surface_invocation(session, action, &view)?;
             view = LiveViewState(if scoped.arguments.contains_key("windowId") {
                 view.for_window_instance(&scoped.address.window_instance_id).ok_or("command.window-owner")?
             } else {
@@ -274,11 +274,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "installPlugin" | "reloadPlugin" | "restartPlugin" => return self.framework_install_or_reload_plugin(&action).await,
                     "loadPluginGroup" | "unloadPluginGroup" | "reloadPluginGroup" => {
                         let result = self.framework_plugin_group(&action).await;
-                        let text = match &result {
-                            Ok(()) => if self.prefs.locale_id == "de" { "Plugin-Gruppe aktualisiert".to_string() } else { "Plugin group updated".to_string() },
-                            Err(error) => error.clone(),
-                        };
-                        self.chrome.show_transient_notice(text, if result.is_ok() { semio_framework::Severity::Info } else { semio_framework::Severity::Error }, Some("plugin-group"));
+                        if let Err(error) = &result { self.chrome.show_transient_notice(error.clone(), semio_framework::Severity::Error, Some("plugin-group")); }
                         return result;
                     },
                     "uninstallPlugin" => return self.framework_uninstall_plugin(&action).await,
@@ -322,7 +318,10 @@ impl<'ctx> ActionsCtx<'ctx> {
             };
             let mut activation_scope = UiDirtyScope::None;
             if action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID {
-                let requested = action.args.as_ref().and_then(|args| args.get("toolId")).and_then(|value| value.as_str()).unwrap_or_default();
+                let requested = action.args.as_ref().and_then(|args| args.get("toolId")).and_then(|value| value.as_str()).ok_or("tool activation needs a tool id")?;
+                if !requested.is_empty() && !session.app.tools.iter().any(|tool| tool.id == requested) {
+                    return Err(format!("app {} does not own tool {requested}", session.app.id));
+                }
                 let next = (!requested.is_empty() && session.view_state.active_tool_id.as_deref() != Some(requested)).then_some(requested);
                 if let Some(scope) = self.docs.write_active_tool(|owner| same_session(owner, &session), next) {
                     session.view_state.active_tool_id = next.map(str::to_owned);
@@ -335,13 +334,16 @@ impl<'ctx> ActionsCtx<'ctx> {
                     .or(self.windows.active_window_id.as_deref())
                     .or(session.view_state.window_id.as_deref())
                     .ok_or("utility activation needs a window")?.to_owned();
-                let kind = self.dock.window_kind_of(&session, &window_id).ok_or("unknown utility window")?;
-                if !utility_id.is_empty() && (!kind.utilities.iter().any(|reference| reference.as_str() == utility_id)
-                    || !session.app.utilities.iter().any(|utility| utility.id == utility_id)) {
-                    return Err(format!("window {window_id} does not own utility {utility_id}"));
-                }
-                self.windows.toggle_active_utility(&window_id, utility_id, &mut self.chrome, &mut self.docs);
+                let utility = (!utility_id.is_empty()).then_some(utility_id);
+                let (_, kind) = self.dock.utility_owner(self.docs, self.plugins, &window_id, utility)
+                    .filter(|(owner, _)| same_session(owner, &session))
+                    .ok_or_else(|| format!("window {window_id} does not own utility {utility_id}"))?;
                 activation_scope = DocumentState::activation_refresh_scope(&session, Some(kind.id.as_str()));
+                if args.get("select").and_then(|value| value.as_bool()) == Some(true) {
+                    self.windows.set_active_utility(&window_id, utility, &mut self.chrome, &mut self.docs);
+                } else {
+                    self.windows.toggle_active_utility(&window_id, utility_id, &mut self.chrome, &mut self.docs);
+                }
             }
             let mut cancelled_handoff = None;
             if action.action == "cancelTypedOperation" {
@@ -370,6 +372,11 @@ impl<'ctx> ActionsCtx<'ctx> {
             let live_view_state = LiveViewState(self.as_session().live_view_state(&session));
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).ok_or("action program missing")?;
             let invocation = self.prefs.session_action_invocation(&session, &action, &live_view_state)?;
+            let live_view_state = if invocation.arguments.contains_key("windowId") {
+                LiveViewState(live_view_state.for_window_instance(&invocation.address.window_instance_id).ok_or("action.window-owner")?)
+            } else {
+                live_view_state
+            };
             let action_json = semio_framework_pack_json::to_json_string(&invocation);
             let answer = program.handle_action(session.instance_id, &action_json, &live_view_state).await;
             let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;

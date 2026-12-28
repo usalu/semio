@@ -54,6 +54,38 @@ pub mod numeric_reference;
 #[path = "range-expression-work.rs"]
 pub mod range_expression_work;
 
+static NUMERIC_PREVIEW_ADMISSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+/// 🪪 Names a paid numeric preview admission without granting source authority.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct NumericPreviewIdentity(u64);
+fn next_numeric_preview_identity(counter:&std::sync::atomic::AtomicU64)->Option<NumericPreviewIdentity>{counter.fetch_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|id|id.checked_add(1)).ok().map(NumericPreviewIdentity)}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    #[test]
+    fn numeric_preview_admissions_are_unique_and_never_wrap(){
+        let counter=std::sync::atomic::AtomicU64::new(1);
+        assert_ne!(next_numeric_preview_identity(&counter),next_numeric_preview_identity(&counter));
+        let exhausted=std::sync::atomic::AtomicU64::new(u64::MAX);
+        assert_eq!(next_numeric_preview_identity(&exhausted),None);
+        assert_eq!(exhausted.load(std::sync::atomic::Ordering::Relaxed),u64::MAX);
+    }
+}
+
+/// 📍 Fixed-size projection of a paid original anchor placement.
+#[derive(Clone,Copy)]
+pub struct DetachedAnchorPlacement {
+    sheet_data:usize,row:Option<usize>,child:usize,
+    coordinates:semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates,
+}
+impl DetachedAnchorPlacement {
+    pub fn sheet_data(&self)->usize{self.sheet_data}
+    pub fn row(&self)->Option<usize>{self.row}
+    pub fn child(&self)->usize{self.child}
+    pub fn coordinates(&self)->semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates{self.coordinates}
+}
+
 /// 🔤 Owns one preview while reading its original expression incrementally.
 pub struct NumericPreview {
     preview: Option<ArrayCreationPreview>,
@@ -63,6 +95,7 @@ pub struct NumericPreview {
     lexer: lexer::NumericLexer,
     binding: semio_plugin::retained_command::__job::OriginalSourceBinding,
     lease: (usize, u16, u64),
+    identity: NumericPreviewIdentity,
     settled: bool,
     terminal: bool,
 }
@@ -84,12 +117,19 @@ impl NumericPreview {
         }
         let lease = read.lease().ok_or_else(|| ValueError::invariant("numeric preview requires its Store lease"))?;
         let binding = semio_plugin::retained_command::__job::OriginalSourceBinding::borrow(cx);
+        let mut exhausted=false;
         let result = crate::array_input::paid_input_step(cx, Self::receive_demand(), 1, || {
-            *output = Some(Self { preview: preview.take(), anchor_formula: None, anchor_site: None, overlap_growth: None, lexer: Default::default(), binding, lease, settled: false, terminal: false });
+            let Some(identity)=next_numeric_preview_identity(&NUMERIC_PREVIEW_ADMISSIONS) else{exhausted=true;return};
+            *output = Some(Self { preview: preview.take(), anchor_formula: None, anchor_site: None, overlap_growth: None, lexer: Default::default(), binding, lease, identity, settled: false, terminal: false });
         });
-        if matches!(result, Ok(true)) { output.as_mut().expect("published numeric preview").settled = true; }
-        result
+        let completed=result?;
+        if exhausted{return Err(ValueError::invariant("numeric preview admission identity exhausted").into())}
+        if completed { output.as_mut().expect("published numeric preview").settled = true; }
+        Ok(completed)
     }
+
+    /// 🪪 Returns the move-stable paid identity on its exact original read.
+    pub fn admission_identity(&self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,cx:&StepContext<'_>)->Result<NumericPreviewIdentity,ValueError>{self.original_creation_preview(read,generation,revision,owner,cx)?;Ok(self.identity)}
 
     /// 🔐 Borrows the original creation preview while its formula is held by staged work.
     pub fn original_creation_preview<'a>(&'a self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,cx:&StepContext<'_>)->Result<&'a ArrayCreationPreview,ValueError>{
@@ -302,6 +342,20 @@ impl NumericPreview {
 
     /// 📏 Quotes the destination slot and its receipt marker.
     pub fn anchor_placement_into_demand()->RetirementDemand { let mut demand=Self::anchor_placement_demand();demand.copy_bytes+=2*size_of::<bool>();demand }
+
+    /// 📏 Quotes a detached fixed-size placement projected from the original preview.
+    pub fn detached_placement_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<DetachedAnchorPlacement>>()+2*size_of::<bool>(),depth:1,..Default::default()}}
+    /// 📍 Copies placement terms while the original preview is borrowed only for this turn.
+    pub fn detached_placement_into(&self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,output:&mut Option<DetachedAnchorPlacement>,settled:&mut bool,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        let preview=self.original_creation_preview(read,generation,revision,owner,cx)?;
+        if output.is_some()||!*settled||self.overlap_growth.is_some(){return Err(ValueError::invariant("detached anchor placement source changed").into())}
+        let demand=Self::detached_placement_demand();
+        crate::lookup::scratch::run_work(cx,demand,|effect|{
+            let result=(||->Result<RetainedCloneStep,ValueError>{if !effect.performed(1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}*settled=false;let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};let placement=preview.anchor_placement().map_err(|error|ValueError::invariant(error).with_retained_progress(progress))?;let [sheet_data]=placement.worksheet.node_path.as_slice() else{return Err(ValueError::invariant("detached anchor worksheet path changed").with_retained_progress(progress))};*output=Some(DetachedAnchorPlacement{sheet_data:*sheet_data,row:placement.row_index,child:placement.child_index,coordinates:placement.coordinates});Ok(RetainedCloneStep::Complete(progress))})();
+            RetainedWorkOutcome{result,work:effect.performed_work()}
+        })?;
+        if output.is_some(){*settled=true}Ok(output.is_some())
+    }
 
     /// 📥 Writes the original placement directly into its paid resident destination slot.
     pub fn anchor_placement_into<'a>(&'a self,read:&OriginalWorksheetRead,generation:u64,revision:[u8;32],owner:&Arc<XlsxSnapshot>,output:&mut Option<ArrayAnchorPlacement<'a>>,settled:&mut bool,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

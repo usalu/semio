@@ -7,12 +7,13 @@ use semio_plugin::WindowMeasure;
 /// 🎚️ Projects the app's paint settings into each applicable tool's picker.
 pub fn measures(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) -> Vec<WindowMeasure> {
     match tool {
-        "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), target::measure(config, labels)],
-        "paintBucket" => vec![fill::measure(config, labels, true), target::measure(config, labels)],
-        "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
+        "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), paint_tools::presets(config, labels), target::measure(config, labels)],
+        "paintBucket" => vec![fill::measure(config, labels, true, false), target::measure(config, labels)],
+        "paintMagicEraser" => vec![fill::measure(config, labels, false, false), paint_tools::magic_eraser(config, labels), target::measure(config, labels)],
+        "selectWand" => vec![fill::measure(config, labels, false, true), selection::measure(config, labels), target::measure(config, labels)],
         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
-        "sampleColor" => vec![target::measure(config, labels)],
-        "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+        "sampleColor" => vec![paint_tools::eyedropper(config, labels), target::measure(config, labels)],
+        "paintPencil" => vec![paint_tools::pencil(config, labels), paint_tools::presets(config, labels), target::measure(config, labels)],
         "paintGradient" => vec![paint_tools::gradient(config, labels), target::measure(config, labels)],
         "retouchClone" | "retouchHeal" | "retouchSmudge" | "retouchDodge" | "retouchBurn" => vec![paint_tools::retouch(tool, config, labels), target::measure(config, labels)],
         "addShape" => vec![shape::measure(config, labels)],

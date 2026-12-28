@@ -33,6 +33,21 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   afterEach(() => cleanup());
 
   describe("windowed table", () => {
+    it("renders authored row identities in a stable leading track", () => {
+      const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/📊️table-row-headers/🔣️.json"), "utf8"));
+      const authored = structuredClone(snapshot);
+      authored.nodes[0].component.rowHeaders = fixture.rowHeaders;
+      authored.nodes[1].component.header = fixture.headers[0];
+      authored.nodes[2].component.header = fixture.headers[1];
+      mount(() => {}, null, authored);
+      const grid = screen.getByRole("grid", { name: "Spaces" });
+      expect(grid.getAttribute("aria-colcount")).toBe("4");
+      expect(grid.querySelector<HTMLElement>("[role=row]")!.style.gridTemplateColumns.startsWith(`${fixture.gutterPx}px`)).toBe(true);
+      expect(screen.getAllByRole("rowheader").map((row: HTMLElement) => row.textContent)).toEqual(fixture.headers);
+      expect(Array.from(grid.querySelectorAll<HTMLElement>("[data-table-row-index]")).map(row => row.getAttribute("aria-rowindex"))).toEqual(["14", "15"]);
+      expect((screen.getAllByRole("rowheader")[0] as HTMLElement).className).toContain("sticky");
+    });
+
     it("renders the conformance fixture as a grid over its whole logical extent", () => {
       mount(() => {});
       const grid = screen.getByRole("grid", { name: "Spaces" });
@@ -51,6 +66,14 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(grid.querySelector<HTMLElement>("[data-tree-window-spacer='leading']")!.style.height).toBe(`${12 * treeRowHeightPx}px`);
       expect(grid.querySelector<HTMLElement>("[data-tree-window-spacer='trailing']")!.style.height).toBe(`${26 * treeRowHeightPx}px`);
       expect(screen.getByRole("status").textContent).toBe("Rows 13–14 of 40 · 1–2 / 2");
+    });
+
+    it("gives the grid no child its role forbids, the row range announcement standing beside it", async () => {
+      const { default: axe } = await import("axe-core");
+      const view = mount(() => {});
+      expect(screen.getByRole("grid", { name: "Spaces" }).contains(screen.getByRole("status"))).toBe(false);
+      const report = await axe.run(view.container, { runOnly: ["aria-required-children"] });
+      expect(report.violations.map((violation) => violation.id)).toEqual([]);
     });
 
     it("keeps one tab stop and fires a row's own activation on Enter", () => {
@@ -194,6 +217,9 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(tableWindowScrollTopForRowV1(39, 20, 0, 200)).toBe(600);
       expect(tableWindowScrollTopForRowV1(3, 20, 200, 200)).toBe(60);
       expect(tableWindowScrollTopForRowV1(12, 20, 200, 200)).toBe(200);
+      expect(tableWindowScrollTopForRowV1(0, 20, 200, 200, 1)).toBe(200);
+      expect(tableWindowScrollTopForRowV1(10, 20, 200, 200, 1)).toBe(180);
+      expect(tableWindowScrollLeftForColumnV1(10, 100, 1000, 300, 1)).toBe(900);
     });
 
     it("caps the scroll viewport at the rows the guest serves, by the fixture's viewport law", () => {
@@ -277,7 +303,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const treeIntents: any[] = [];
       const treeRecord = store.getState().nodes.get(3);
       const treeData = treeItemToTreeData(store, store.getState(), { record: treeRecord, props: treeRecord.component }, { store, onAction: () => {}, onIntent: (intent: any) => treeIntents.push(intent) }, { byKey: new Map() });
-      treeData.onClick();
+      treeData.onClick({ ctrlKey: false, shiftKey: false, altKey: false, metaKey: false });
       for (const action of treeData.actions) action.onClick();
       expect(treeData.actions.map((action: any) => action.disabled)).toEqual(rowTarget.rowActions.map((action: any) => action.disabled === true));
       const tableIntents: any[] = [];

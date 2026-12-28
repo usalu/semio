@@ -1,0 +1,8 @@
+[
+  { "name": "exact probe", "data": "semio.plugin-module-store-capability/v1", "ports": 2, "valid": true, "answer": [true] },
+  { "name": "exact probe without a reply port", "data": "semio.plugin-module-store-capability/v1", "ports": 0, "valid": true, "answer": [] },
+  { "name": "another version", "data": "semio.plugin-module-store-capability/v2", "ports": 1, "valid": false, "answer": [] },
+  { "name": "similar activation message", "data": "skipWaiting", "ports": 1, "valid": false, "answer": [] },
+  { "name": "wrapped token", "data": { "type": "semio.plugin-module-store-capability/v1" }, "ports": 1, "valid": false, "answer": [] },
+  { "name": "wrong type", "data": true, "ports": 1, "valid": false, "answer": [] }
+]

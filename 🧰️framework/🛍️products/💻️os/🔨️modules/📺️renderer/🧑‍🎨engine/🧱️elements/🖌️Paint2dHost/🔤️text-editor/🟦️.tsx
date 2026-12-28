@@ -25,6 +25,10 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
     send.current(events);
     setShown(session.current.overlay);
   });
+  const commit = useRef(() => {
+    if (field.current) send.current(session.current.input(field.current.value));
+    end.current(session.current.commit());
+  });
 
   useEffect(() => {
     end.current(session.current.sync(published));
@@ -49,7 +53,7 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
         event.preventDefault();
         event.stopPropagation();
       }
-      end.current(session.current.commit());
+      commit.current();
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
@@ -106,11 +110,12 @@ export function Paint2dTextEditor({ published, camera, viewportWidth, viewportHe
           close(session.current.escape());
         } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
-          close(session.current.commit());
+        commit.current();
+        surface.current?.focus({ preventScroll: true });
         }
       }}
       onBlur={event => {
-        if (document.activeElement !== event.currentTarget) end.current(session.current.commit());
+        if (document.activeElement !== event.currentTarget) commit.current();
       }}
       onContextMenu={event => event.stopPropagation()}
       onPointerDown={event => event.stopPropagation()}

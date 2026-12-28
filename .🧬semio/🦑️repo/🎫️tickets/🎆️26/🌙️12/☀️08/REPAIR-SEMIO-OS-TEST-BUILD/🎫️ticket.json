@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio Os Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-os` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find function `open_file_space_backbone` in this scope (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🌱️instances-parameters-and-catalog/🦀️.rs:66). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-kernel-neural-engine-model -p semio-os-extension -p semio-os-semio -p semio-os-host-space -p semio-framework-artifact-space-collection -p semio-framework-artifact-space-space -p semio-os-space-testing-sqlite-preflight -p semio-os-space-testing-sqlite-oracle -p semio-os-space-testing-sqlite-native-caller -p semio-os-space-sqlite-cells -p semio-os-list-delta -p semio-os-identity -p semio-os-host-codec-abi -p semio-os -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-os` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T175548584Z-22004-lluz9j). Compile proof only.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2896"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -28,6 +31,15 @@
           "path": "🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/Cargo.toml"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 22:14:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "`semio-os` broke its tests check again at revision tree-20261227T1200: E0063 missing field `utility_groups` in initializer of `semio_framework::AppDefinition` (🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust/../../🔌️plugin-host/../🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs:12). The first errors are in first-errors.md."
     }
   ]
 }

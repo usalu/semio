@@ -1,0 +1,7 @@
+{
+ "version": 1,
+ "name": "A collection that crawls or never ends (language-agnostic)",
+ "entryBytes": 100,
+ "crawl": {"entries": 40, "boundBytes": 2000, "maximumEntryBytes": 1000, "removalMilliseconds": 25, "budgetMilliseconds": 150, "restMilliseconds": 20, "expected": {"fewestEntries": 18, "mostEntries": 20, "minimumCollections": 3}},
+ "stuck": {"entries": 4, "boundBytes": 400, "maximumEntryBytes": 200, "roomWaitMilliseconds": 300, "writes": 20, "expected": {"outcome": "capacity"}}
+}

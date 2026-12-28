@@ -47,6 +47,35 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     });
   });
 
+  describe("createBoundedMailbox bounded bypass", () => {
+    it("serves a queued lower lane after four higher ones, however long the higher stream runs", () => {
+      const mailbox = createBoundedMailbox<string>(8);
+      mailbox.enqueue({ lane: "Background", payload: "step" });
+      const served: string[] = [];
+      for (let poll = 1; served.at(-1) !== "step" && poll <= 16; poll += 1) {
+        mailbox.enqueue({ lane: "UserVisible", payload: `poll-${poll}` });
+        served.push(mailbox.popNext()!.payload);
+      }
+      expect(served).toEqual(["poll-1", "poll-2", "poll-3", "poll-4", "step"]);
+      expect(mailbox.popNext()?.payload).toBe("poll-5");
+    });
+  });
+
+  describe("createBoundedMailbox bounded bypass fixture", () => {
+    it("grants the shared fixture's asks in its order under the same limit as the Rust mailbox", async () => {
+      const { default: fixture } = await import("../../🧫️fixtures/🧫️bounded-bypass/🔣️.json");
+      const { MAILBOX_LANE_BYPASS_LIMIT } = await import("../../🟦️.ts");
+      expect(fixture.bypassLimit).toBe(MAILBOX_LANE_BYPASS_LIMIT);
+      for (const { name, steps } of fixture.cases) {
+        const mailbox = createBoundedMailbox<string>(64);
+        for (const step of steps as { enqueue?: { lane: "Interactive" | "UserVisible" | "Background" | "Maintenance"; payload: string }; pop?: string | null }[]) {
+          if (step.enqueue) mailbox.enqueue(step.enqueue);
+          else expect(mailbox.popNext()?.payload ?? null, name).toBe(step.pop ?? null);
+        }
+      }
+    });
+  });
+
   describe("createBoundedMailbox causal order (INPUT-CAUSALITY-LEDGER §2 B)", () => {
     const drain = <T>(mailbox: ReturnType<typeof createBoundedMailbox<T>>): T[] => {
       const out: T[] = [];

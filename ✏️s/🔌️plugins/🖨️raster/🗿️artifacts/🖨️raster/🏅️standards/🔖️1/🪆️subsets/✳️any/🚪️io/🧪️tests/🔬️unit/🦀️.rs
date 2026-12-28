@@ -50,7 +50,7 @@ async fn composite_applies_persisted_mask_assets_and_linked_transforms() {
         document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas {x:-1.5+case["layerX"].as_f64().unwrap(),..semio_s_artifact_raster_raster_model::RasterCanvas::centered(3,1)};
         if case["group"].as_bool().unwrap() {
             let mut children=std::mem::take(&mut document.layers);let mut second=children[0].clone();if let RasterLayerNode::Pixel {id,..}=&mut second{id.push_str("-second");}children.push(second);
-            let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group");
+            let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group").expect("a layer kind");
             if let RasterLayerNode::Group {children:target,mask:target_mask,transform,opacity,..}=&mut group {*target=children;*target_mask=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
             document.layers.push(group);
         }else if let RasterLayerNode::Pixel {mask:target,transform,opacity,..}=&mut document.layers[0] {*target=Some(mask);transform.x=case["layerX"].as_f64().unwrap();*opacity=case["opacity"].as_f64().unwrap() as f32;}
@@ -92,7 +92,7 @@ async fn composite_preserves_centered_pixels_at_negative_coordinates() {
 #[semio_framework_async_macros::async_test]
 async fn composite_applies_a_visible_brightness_adjustment() {
     let mut document = document_with_solid_layer(64, 64, 64, 255, 2, 2);
-    let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+    let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment").expect("a layer kind");
     if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {if let Some(mut entry)=params.remove_entry("brightness") {drop(entry.take());}params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
     document.layers.push(adjustment);
     let result=raster_composite_image(&document);
@@ -105,7 +105,7 @@ async fn composite_applies_group_opacity_once_after_overlapping_children() {
     let mut document=document_with_solid_layer(255,0,0,255,2,2);
     let mut children=std::mem::take(&mut document.layers);
     let mut second=children[0].clone();if let RasterLayerNode::Pixel {id,..}=&mut second{id.push_str("-second");}children.push(second);
-    let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group");
+    let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group").expect("a layer kind");
     if let RasterLayerNode::Group {children:target,opacity,..}=&mut group {*target=children;*opacity=0.5;}
     document.layers.push(group);
     let result=raster_composite_image(&document);
@@ -163,12 +163,12 @@ async fn composite_source_preparation_copies_unique_images_in_bounded_grants() {
         assert_eq!(preparation.images.values().map(|image|image.pixels.len()/4).sum::<usize>(),expected);
         assert_eq!(done,expected==(width*height) as usize);
     }
-    let mut job=preparation.into_job().unwrap();while !advance_stack(&mut job,32768).unwrap().done {}
+    let mut job=preparation.into_job(None,&mut ||Ok(())).unwrap();while !advance_stack(&mut job,32768).unwrap().done {}
     assert_eq!(job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65536)).unwrap().image.pixels,pixel.repeat((width*height) as usize));
     let mut cancelled=RasterStackPreparation::new(&document).unwrap();cancelled.advance(&document,1).unwrap();cancelled.cancel();
     assert!(cancelled.images.is_empty());assert!(cancelled.layers.is_empty());
-    assert!(cancelled.advance(&document,1).is_err());assert!(cancelled.into_job().is_err());
-    let incomplete=RasterStackPreparation::new(&document).unwrap();assert!(incomplete.into_job().is_err());
+    assert!(cancelled.advance(&document,1).is_err());assert!(cancelled.into_job(None,&mut ||Ok(())).is_err());
+    let incomplete=RasterStackPreparation::new(&document).unwrap();assert!(incomplete.into_job(None,&mut ||Ok(())).is_err());
     retire(document);
 }
 

@@ -1,0 +1,277 @@
+{
+ "plan": "New drawing from inside the draw editor: newDrawing (dialog, mod+alt+n), created and kept through os.artifact.request, opened through os.open-kept-document (new files mounted by these edits: draw 🆕️new-drawing; moved in from 🗃️drafts: ShellHost ⏳️creation-progress)",
+ "owner": "main session (layer buttons, new drawing)",
+ "after": [
+  "guides",
+  "view-features",
+  "document-switch",
+  "layer-buttons"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "find": "#[path = \"🔭️view-window/🦀️.rs\"]\npub mod view_window;\n",
+   "replace": "#[path = \"🔭️view-window/🦀️.rs\"]\npub mod view_window;\n#[path = \"🆕️new-drawing/🦀️.rs\"]\nmod drawing_creation;\npub use drawing_creation::{new_drawing, new_drawing_answer};\n"
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};\n",
+   "replace": "use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};\nuse semio_s_artifact_draw_drawing_editor_commands::{new_drawing, new_drawing_answer};\n"
+  },
+  {
+   "id": "3",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+   "find": "        \"textEditCancel\" as \"text-edit-cancel\" => text_edit_cancel::TextEditCancel,\n",
+   "replace": "        \"textEditCancel\" as \"text-edit-cancel\" => text_edit_cancel::TextEditCancel,\n        \"newDrawing\" as \"new-drawing\" => new_drawing::NewDrawing,\n        \"newDrawingAnswer\" as \"new-drawing-answer\" => new_drawing_answer::NewDrawingAnswer,\n"
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .action_interactive_job(\"fitArtboardToDrawing\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "replace": "            .action_interactive_job(\"fitArtboardToDrawing\", semio_plugin::InteractiveJobClassification::Migrated)\n            .command(semio_plugin::CommandDefinition::bounded_catalog(\"newDrawing\", LocalizedLabel::native(\"New Drawing\", \"Neue Zeichnung\"), \"document\", ActionKind::Mutation)\n                .describe(LocalizedLabel::native(\n                    \"Creates another drawing of a preset or own size and opens it; the present drawing stays kept.\",\n                    \"Legt eine weitere Zeichnung in einer Vorlagen- oder eigenen Größe an und öffnet sie; die vorhandene Zeichnung bleibt gespeichert.\",\n                ))\n                .use_when([\"new drawing\", \"start another drawing\", \"open a blank page\"])\n                .with_args(drawing_new_args()))\n            .action_interactive_job(\"newDrawing\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_with(drawing_internal_action(\"newDrawingAnswer\", LocalizedLabel::native(\"New Drawing Answer\", \"Antwort zur neuen Zeichnung\"), ActionKind::Mutation))\n            .action_interactive_job(\"newDrawingAnswer\", semio_plugin::InteractiveJobClassification::Migrated)\n            .dialog(\n                semio_plugin::DialogDefinition::new(\"newDrawing\", LocalizedLabel::native(\"New Drawing\", \"Neue Zeichnung\"), semio_plugin::ActionRef::new(\"newDrawing\"))\n                    .args(drawing_new_args())\n                    .submit_label(LocalizedLabel::native(\"Create\", \"Erstellen\")),\n            )\n"
+  },
+  {
+   "id": "5",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "/// 🪪️ The `layerId` argument shared by every single-layer verb.\n",
+   "replace": "/// 🆕️ The size and name of a new drawing: a preset of the artboard list, or an own width and height.\nfn drawing_new_args() -> Vec<semio_plugin::ActionArgDef> {\n    let presets = semio_s_artifact_draw_drawing_geometry::artboards::ARTBOARD_PRESETS\n        .iter()\n        .map(|preset| semio_plugin::ActionArgOption::new(preset.id, LocalizedLabel::native(preset.en, preset.de)))\n        .chain([semio_plugin::ActionArgOption::new(\"custom\", LocalizedLabel::native(\"Own Size\", \"Eigene Größe\"))])\n        .collect();\n    vec![\n        semio_plugin::ActionArgDef::select(\"preset\", LocalizedLabel::native(\"Size\", \"Größe\"), presets).default_value(&\"square\").required(),\n        semio_plugin::ActionArgDef::number(\"width\", LocalizedLabel::native(\"Width (Own Size)\", \"Breite (eigene Größe)\")).default_value(&1024.0),\n        semio_plugin::ActionArgDef::number(\"height\", LocalizedLabel::native(\"Height (Own Size)\", \"Höhe (eigene Größe)\")).default_value(&1024.0),\n        semio_plugin::ActionArgDef::text(\"name\", LocalizedLabel::native(\"Name\", \"Name\")),\n    ]\n}\n/// 🪪️ The `layerId` argument shared by every single-layer verb.\n"
+  },
+  {
+   "id": "6",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .keybinding(\"mod+shift+z\", \"redo\")\n",
+   "replace": "            .keybinding(\"mod+shift+z\", \"redo\")\n            .keybinding(\"mod+alt+n\", \"newDrawing\")\n"
+  },
+  {
+   "id": "7",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs",
+   "find": "        \"editPath\" | \"editFill\" => {\n",
+   "replace": "        \"newDrawing\" => {\n            for field in [\"preset\", \"name\"] { entries.entry(field.into()).or_insert_with(|| default_text(\"\")); }\n            for field in [\"width\", \"height\"] { entries.entry(field.into()).or_insert_with(|| DslValue::Number(Number::UInt(0))); }\n        }\n        \"newDrawingAnswer\" => {\n            let ok = entries.remove(\"ok\").and_then(|value| value.as_bool()).unwrap_or(false);\n            let value = entries.remove(\"value\").map(|value| semio_framework_pack_json::to_json_string(&value)).unwrap_or_default();\n            let code = entries.remove(\"error\").and_then(|error| error.get(\"code\").and_then(DslValue::as_str).map(str::to_string)).unwrap_or_default();\n            entries.clear();\n            entries.insert(\"ok\".into(), DslValue::Bool(ok));\n            entries.insert(\"value\".into(), DslValue::String(value));\n            entries.insert(\"code\".into(), DslValue::String(code));\n        }\n        \"editPath\" | \"editFill\" => {\n"
+  },
+  {
+   "id": "8",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    \"toggleLayerVisible\",\n",
+   "replace": "    \"toggleLayerVisible\",\n    \"newDrawing\",\n    \"newDrawingAnswer\",\n"
+  },
+  {
+   "id": "9",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️bounded-commands/🦀️.rs",
+   "find": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"dropLayerKind\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n",
+   "replace": "    semio_plugin::ArtifactToolPublicationContract { tool_id: \"newDrawing\", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"newDrawingAnswer\", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },\n    semio_plugin::ArtifactToolPublicationContract { tool_id: \"dropLayerKind\", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },\n"
+  },
+  {
+   "id": "10",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔏️proof-catalogs/🦀️.rs",
+   "find": "\"toggleLayerVisible\", ",
+   "replace": "\"toggleLayerVisible\", \"newDrawing\", \"newDrawingAnswer\", "
+  },
+  {
+   "id": "11",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "find": "            (\"drawing.mask.select-a-group-with-a-mask\", LocalizedLabel::native(\"Select a group with a mask.\", \"Wähle eine Gruppe mit Maske aus.\")),\n",
+   "replace": "            (\"drawing.mask.select-a-group-with-a-mask\", LocalizedLabel::native(\"Select a group with a mask.\", \"Wähle eine Gruppe mit Maske aus.\")),\n            (\"drawing.new.cancelled\", LocalizedLabel::native(\"Cancelled. The new drawing was not created.\", \"Abgebrochen. Die neue Zeichnung wurde nicht angelegt.\")),\n            (\"drawing.new.failed\", LocalizedLabel::native(\"The new drawing was not created. The present drawing is unchanged.\", \"Die neue Zeichnung wurde nicht angelegt. Die vorhandene Zeichnung ist unverändert.\")),\n            (\"drawing.new.name-invalid\", LocalizedLabel::native(\"The name is too long or contains control characters.\", \"Der Name ist zu lang oder enthält Steuerzeichen.\")),\n            (\"drawing.new.no-data-folder\", LocalizedLabel::native(\"This device keeps no drawings, so a new one cannot be created here. Export the present drawing instead.\", \"Dieses Gerät speichert keine Zeichnungen, daher kann hier keine neue angelegt werden. Exportiere stattdessen die vorhandene Zeichnung.\")),\n            (\"drawing.new.not-available\", LocalizedLabel::native(\"New drawings cannot be created in this app.\", \"In dieser App können keine neuen Zeichnungen angelegt werden.\")),\n            (\"drawing.new.size-invalid\", LocalizedLabel::native(\"Width and height must be between 1 and 1000000.\", \"Breite und Höhe müssen zwischen 1 und 1000000 liegen.\")),\n"
+  },
+  {
+   "id": "12",
+   "file": "🌎️hub/🧩️compositions/🖍️draw/🦀️.rs",
+   "find": "reason: \"persist draw edits to the open document\".into(), optional: false })\n",
+   "replace": "reason: \"persist draw edits to the open document\".into(), optional: false })\n        .requests(CapabilityRequest { id: CapabilityId(\"artifact-write\".into()), scope: \"plugin\".into(), reason: \"create a new drawing beside the open one\".into(), optional: true })\n"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts",
+   "find": "  const admitProgramRetirementRef = useRef<ProgramRetirementRequestV1>(async () => null);\n",
+   "replace": "  const admitProgramRetirementRef = useRef<ProgramRetirementRequestV1>(async () => null);\n  const openKeptDocumentRef = useRef<(documentId: string) => Promise<boolean>>(async () => false);\n"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts",
+   "find": "spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef,",
+   "replace": "spaceAdministration, openKeptDocumentRef, persistProgramDocumentRef, admitProgramRetirementRef,"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts",
+   "find": "spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef,",
+   "replace": "spaceAdministration, openKeptDocumentRef, persistProgramDocumentRef, admitProgramRetirementRef,"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts",
+   "find": "    persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef,",
+   "replace": "    openKeptDocumentRef, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef,"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "  return { openKeptFile, exportDocumentArchive,",
+   "replace": "  core.openKeptDocumentRef.current = async (documentId: string): Promise<boolean> => {\n    const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);\n    if (kept === undefined) return false;\n    await openKeptFile(kept, new AbortController().signal);\n    return true;\n  };\n  return { openKeptFile, exportDocumentArchive,"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎯️replay-shell-command-effect/🟦️.ts",
+   "find": "  } else if (actionId === \"os.create-space-artifact\") {\n",
+   "replace": "  } else if (actionId === \"os.open-kept-document\") {\n    const documentId = typeof argsRecord?.documentId === \"string\" ? argsRecord.documentId : \"\";\n    if (!(await core.openKeptDocumentRef.current(documentId))) refuseReplay(\"open-rejected\", \"no kept document with this id\", documentId);\n  } else if (actionId === \"os.create-space-artifact\") {\n"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📇️directory-and-hub/🦀️.rs",
+   "find": "            let refusal = if action_id == \"os.create-space-artifact\" {\n",
+   "replace": "            if action_id == \"os.open-kept-document\" {\n                let document_id = args_json.as_ref().and_then(|args| args.get(\"documentId\")).and_then(Value::as_str).unwrap_or_default().to_string();\n                if self.open_kept_file(&document_id).await.is_err() {\n                    self.prefs.refuse_replay(ReplayRefusalReasonV1::InvalidRequest, &mut self.chrome);\n                }\n                return;\n            }\n            let refusal = if action_id == \"os.create-space-artifact\" {\n"
+  },
+  {
+   "id": "20",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        DrawingCommand::TextEditCancel(semio_s_artifact_draw_drawing_editor_commands::text_edit_cancel::TextEditCancel { id: \"text-1\".into() }),\n",
+   "replace": "        DrawingCommand::TextEditCancel(semio_s_artifact_draw_drawing_editor_commands::text_edit_cancel::TextEditCancel { id: \"text-1\".into() }),\n        DrawingCommand::NewDrawing(semio_s_artifact_draw_drawing_editor_commands::new_drawing::NewDrawing { preset: \"custom\".into(), width: 300.0, height: 200.5, name: \"Karte\".into() }),\n        DrawingCommand::NewDrawingAnswer(semio_s_artifact_draw_drawing_editor_commands::new_drawing_answer::NewDrawingAnswer { ok: true, value: \"[]\".into(), code: String::new() }),\n"
+  },
+  {
+   "id": "21",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⌨️command-laws/🦀️.rs",
+   "find": "        \"text-edit-cancel\",\n",
+   "replace": "        \"text-edit-cancel\",\n        \"new-drawing\",\n        \"new-drawing-answer\",\n"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "/** 🪟️ One open program that holds a document. */\n",
+   "replace": "import { creationProgressV1, CreationCancelledErrorV1, type CreationProgressV1 } from \"../⏳️creation-progress/🟦️.ts\";\n\n/** 🪟️ One open program that holds a document. */\n"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "const INVALID_FAULTS: readonly string[] = [\"transaction.unknown-mutation\", \"transaction.member-rejected\"];\n",
+   "replace": "const INVALID_FAULTS: readonly string[] = [\"transaction.unknown-mutation\", \"transaction.member-rejected\"];\n\nconst KEEP_STEPS = 5;\nconst CREATION_STEPS = 2 + KEEP_STEPS;\n"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1): ArtifactAccessPortV1 {",
+   "replace": "export function createShellArtifactAccessV1(bridge: ShellArtifactBridgeV1, creations: CreationProgressV1 = creationProgressV1): ArtifactAccessPortV1 {"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "  const create = async (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> => {\n",
+   "replace": "  const make = async (write: ArtifactWriteV1, signal: AbortSignal, step: (done: number) => void): Promise<ArtifactAnswerV1> => {\n"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "    let kept = false;\n    try {\n      const claimed",
+   "replace": "    let kept = false;\n    try {\n      step(1);\n      signal.throwIfAborted();\n      const claimed"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "      signal.throwIfAborted();\n      await bridge.keep(instance, signal);\n",
+   "replace": "      step(2);\n      signal.throwIfAborted();\n      await bridge.keep(instance, signal, (done) => step(2 + done));\n"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "  const update = async (write: ArtifactWriteV1, control: ArtifactControlV1): Promise<ArtifactAnswerV1> => {\n",
+   "replace": "  const create = (write: ArtifactWriteV1, signal: AbortSignal): Promise<ArtifactAnswerV1> =>\n    creations.run(write.name ?? bridge.title(write.kind!), CREATION_STEPS, signal, (either, step) => make(write, either, step)).catch((error: unknown) => {\n      if (error instanceof CreationCancelledErrorV1) return { mutationId: write.mutationId, code: \"cancelled\" };\n      throw error;\n    });\n  const update = async (write: ArtifactWriteV1, control: ArtifactControlV1): Promise<ArtifactAnswerV1> => {\n"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts",
+   "find": "  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal): Promise<void>;",
+   "replace": "  keep(instance: ShellArtifactInstanceV1, signal: AbortSignal, progress: (done: number) => void): Promise<void>;"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "    async keep(instance, signal) {\n",
+   "replace": "    async keep(instance, signal, progress) {\n"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🌉️bridge/🟦️.ts",
+   "find": "        signal, current: () => sessionOf(instance) !== null, progress: () => {},\n",
+   "replace": "        signal, current: () => sessionOf(instance) !== null, progress,\n"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+   "find": "import { FloatingPane, NoticeActionRow, NoticeCell, NoticeStack } from \"./🧱️notice-bands/🟦️.tsx\";\n",
+   "replace": "import { FloatingPane, NoticeActionRow, NoticeCell, NoticeStack } from \"./🧱️notice-bands/🟦️.tsx\";\nimport { CreationProgressBand } from \"./⏳️creation-progress/🟦️.tsx\";\n"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+   "find": "          {closePrompt === null ? null : <DocumentCloseDialog",
+   "replace": "          <CreationProgressBand locale={uiLocale} />\n          {closePrompt === null ? null : <DocumentCloseDialog"
+  },
+  {
+   "id": "34",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-drawing/🦀️.rs",
+   "find": "    if row.get(\"code\").is_some() {\n",
+   "replace": "    if row.get(\"code\").and_then(DslValue::as_str) == Some(\"cancelled\") {\n        return Err(\"drawing.new.cancelled\");\n    }\n    if row.get(\"code\").is_some() {\n"
+  },
+  {
+   "id": "35",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-drawing/🟦️.ts",
+   "find": "  if (row?.code !== undefined) return",
+   "replace": "  if (row?.code === \"cancelled\") return { fault: \"drawing.new.cancelled\" };\n  if (row?.code !== undefined) return"
+  },
+  {
+   "id": "36",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-drawing/🧪️tests/🧫️fixtures/🔣️.json",
+   "find": "    { \"name\": \"the program cannot keep it\",",
+   "replace": "    { \"name\": \"cancelled by the person\", \"ok\": true, \"value\": [{ \"mutationId\": \"m\", \"code\": \"cancelled\" }], \"code\": \"\", \"outcome\": { \"fault\": \"drawing.new.cancelled\" } },\n    { \"name\": \"the program cannot keep it\","
+  },
+  {
+   "id": "37",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🧪️tests/🟦️.test.ts",
+   "find": "import fixtures from \"./🧫️fixtures/🔣️.json\" with { type: \"json\" };\n",
+   "replace": "import fixtures from \"./🧫️fixtures/🔣️.json\" with { type: \"json\" };\nimport { createCreationProgressV1 } from \"../../⏳️creation-progress/🟦️.ts\";\n"
+  },
+  {
+   "id": "38",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🧪️tests/🟦️.test.ts",
+   "find": "const control = { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} };\n",
+   "replace": "const control = { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} };\n\ntest(\"cancel during the program start keeps nothing and answers cancelled\", async () => {\n  let due = () => {}, release = () => {};\n  const creations = createCreationProgressV1({ setTimer: (run) => (due = run), clearTimer: () => {} });\n  const discarded: unknown[] = [], kept: unknown[] = [];\n  const bridge = { instances: () => [], closed: () => [], title: () => \"Drawing\", spawn: () => new Promise((resolve) => { release = () => resolve({ instanceId: 1 }); }), discard: async (i: unknown) => void discarded.push(i), keep: async () => void kept.push(1) };\n  const run = createShellArtifactAccessV1(bridge as never, creations).write([{ op: \"create\", mutationId: \"m\", kind: \"s.draw.drawing\", name: \"Poster\", inputs: {} }], { signal: new AbortController().signal, progress: async () => {}, opening: async () => {} });\n  await new Promise((resolve) => setTimeout(resolve, 10));\n  due();\n  creations.cancel(creations.running()[0]!.id);\n  release();\n  expect(await run).toEqual([{ mutationId: \"m\", code: \"cancelled\" }]);\n  expect([discarded.length, kept.length, creations.running().length]).toEqual([1, 0, 0]);\n});\n"
+  }
+ ],
+ "open": [
+  "Nothing was compiled or type-checked. The TypeScript tests of new-drawing passed under Node with a bun:test stand-in; no Rust test ran and nothing was run in an editor.",
+  "The component descriptor (🌎️hub/🧩️compositions/🖍️draw/🧩️component/🔣️.json, capabilityRequests and the manifest) must be regenerated with repo, or the browser host refuses the request with `capability`.",
+  "Native wgpu host: it answers os.artifact.request with no port (🪝️window-actions/⚙️settings-and-dock-persistence), so New Drawing says it is not available there; the native port (🗿️artifact-access/🚪️port) has to be wired.",
+  "Needs a data folder (S_DATA_DIR). Without one the notice drawing.new.no-data-folder shows and nothing changes.",
+  "In a hub space the new drawing is kept on this device only; creating it in the space needs hub creation with initial content.",
+  "The new drawing starts as the editor's own empty document (default_drawing_document still holds the empty path layer 'Layer 1') with the typed artboard.",
+  "Whether the host loads the draw program's creation input `artboard` (x-semio-create on the snapshot schema) through describe was read, not run.",
+  "Creation is not immediate (program start, folder write, hub-less session attach have no bound), so edits 22-33 list it after 500 ms with seven steps and Cancel (⏳️creation-progress). Cancel takes effect at a step boundary: a running program start or folder write is not interrupted. No time of a creation was measured.",
+  "A cancel after the archive was written leaves that file in the data folder, unlisted (keepArtifactOpeningV1 has no delete).",
+  "Saving the present drawing happens after the new one is kept, inside opening it: the shell's prompt 'Saving … before closing…' with Cancel and a Tasks-window row with progress (persistProgramDocument). Cancel or a failed save leaves the present drawing open and the new one kept; the notice says it could not be opened and the current document is unchanged, not that it is kept in the files. The prompt names the app id, not the drawing, and says 'closing'. No time bound: it writes the whole archive.",
+  "If opening fails or is cancelled, the instance that created the drawing stays running in the background until the app ends (port create never releases it).",
+  "Run of 2026-12-24 on patched copies under Node with a bun:test stand-in: 52 of 52 (port tests, new cancel test, creation-progress tests, draw answer cases). The band (🟦️.tsx), the bridge and the shell mount were not run or type-checked; the Rust change was not compiled."
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/⏳️creation-progress/🟦️.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🟦️.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/⏳️creation-progress/🟦️.tsx",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🟦️.tsx"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/⏳️creation-progress/🔣️.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🔣️.json"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/⏳️creation-progress/🧪️tests/🟦️.test.ts",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🧪️tests/🟦️.test.ts"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/⏳️creation-progress/🧪️tests/🧫️fixtures/🔣️.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️creation-progress/🧪️tests/🧫️fixtures/🔣️.json"
+  }
+ ]
+}

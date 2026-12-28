@@ -99,6 +99,11 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
   };
 }
 
+/** 📷️ Correlates a passive camera cancellation with the one unchanged live load that admitted it. */
+export function passiveCameraLoadCancellationV1(origin: string, verb: string, kind: string | undefined, fault: string, currentLoad: (() => boolean) | null): boolean {
+  return origin === "tick" && verb === "setCamera" && kind === "view" && fault === "interactive-job.cancelled" && currentLoad?.() === true;
+}
+
 /** 🏁️ How a whole-document load ended without a document. */
 export type DocumentLoadEndV1 = "cancelled" | "failed";
 

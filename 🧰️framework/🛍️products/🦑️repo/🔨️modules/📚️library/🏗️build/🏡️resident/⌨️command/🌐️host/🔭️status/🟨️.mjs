@@ -34,16 +34,16 @@ export async function renderHostStatusV1({args,implementation,status,listed,prin
 
 /** 📊 Observe a live generation without capturing the current source graph. */
 export async function runReadOnlyHostStatusV1({root,args,languages,environment=process.env,platform=process.platform,stdout=/** @type {{write(text:string):unknown}} */(process.stdout),stderr=process.stderr,signal}){
- const runtime=hostEndpointsV1("0".repeat(64),environment,platform,undefined,root),rows=[];
+ const runtime=hostEndpointsV1("0".repeat(64),environment,platform,undefined,root,null),rows=[];
  try{for(const name of readdirSync(runtime.directory)){
   if(!/^host-[0-9a-f]{12}\.json$/u.test(name))continue;
-  try{const row=JSON.parse(readFileSync(join(runtime.directory,name),"utf8"));const endpoint=hostEndpointsV1(row.implementation,environment,platform,undefined,root);if(name==="host-"+endpoint.tag+".json"&&row.identity?.implementation===row.implementation&&row.endpoint===endpoint.endpoint)rows.push(row);}catch{}
+  try{const row=JSON.parse(readFileSync(join(runtime.directory,name),"utf8"));const endpoint=hostEndpointsV1(row.implementation,environment,platform,undefined,root,row.identity?.execution??null);if(name==="host-"+endpoint.tag+".json"&&row.identity?.implementation===row.implementation&&row.endpoint===endpoint.endpoint)rows.push(row);}catch{}
  }}catch{}
  const alive=(pid,startMs)=>processHolderAliveV1({pid,startMs:Number.isSafeInteger(startMs)&&startMs>0?startMs:0});
- const implementation=statusImplementationV1({identity:runtime.identity,rows,alive})??"0".repeat(64),selected=rows.find(row=>row.implementation===implementation&&row.identity?.root===runtime.identity.root&&row.identity?.state===runtime.identity.state&&alive(row.pid,row.startMs));
+ const selected=rows.filter(row=>row.identity?.root===runtime.identity.root&&row.identity?.state===runtime.identity.state&&alive(row.pid,row.startMs)).sort((a,b)=>(Number(b.startedAt)||0)-(Number(a.startedAt)||0))[0],implementation=selected?.implementation??"0".repeat(64);
  const listed=()=>rows.filter(row=>row.identity?.root===runtime.identity.root&&row.identity?.state===runtime.identity.state&&alive(row.pid,row.startMs));
  const say=(key,fields)=>{const text=renderTextV1(key,fields,languages);return text?Object.values(text).join("\n"):key;};
  const print=text=>stdout.write(text+"\n");
- const status=async()=>{if(!selected)return undefined;const found=await requestHostStatusV1({implementation,environment,platform,signal});return found?.pid===selected.pid&&found.identity?.implementation===implementation&&found.identity?.root===runtime.identity.root&&found.identity?.state===runtime.identity.state?found:undefined;};
+ const status=async()=>{if(!selected)return undefined;const found=await requestHostStatusV1({implementation,environment,platform,signal,root,execution:selected.identity?.execution??null});return found?.pid===selected.pid&&found.identity?.implementation===implementation&&found.identity?.root===runtime.identity.root&&found.identity?.state===runtime.identity.state&&found.identity?.execution===selected.identity?.execution?found:undefined;};
  try{return await renderHostStatusV1({args,implementation,status,listed,print,say});}catch(error){if(!(error instanceof HostUnavailableErrorV1)||error.reason!=="timeout")throw error;stderr.write(say("host-status-timeout",{})+"\n");return 1;}
 }

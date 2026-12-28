@@ -12,6 +12,7 @@ import cachePolicy from "../../⚡️caching/🔣️policy.json" with { type: "j
 import {readWorkerSwitchV1} from "../👷️workers/🟦️.ts";
 import ownership from "../../🗂️workspaces/🔣️policy.json" with { type: "json" };
 import { openWatchSetV1, watchLayoutV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
+import { processWatchCanaryV1 } from "../💓️watch-liveness/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { GlobV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 
@@ -202,13 +203,18 @@ export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args
     if(path.length>watchBuildChangeLimitsV1.path||!changed.has(path)&&changed.size>=watchBuildChangeLimitsV1.files){error(Error("Bounded watch source event set required"));return;}
     changed.add(path);if(pending)clearTimeout(pending);pending=setTimeout(flush,200);
   }};
-  const watcher=options.openWatch?await options.openWatch(watchOptions):
+  const openWatcher=async()=>options.openWatch?await options.openWatch(watchOptions):
     await(await import("./👁️watch/🛰️native/🟦️.ts")).openOwnedNativeBuildWatchV1(watchOptions,invocation,control,{
       selected:[...selectedRoots],projectRoots:[...projectRoots],includeGlobal,
     })??openWatchSetV1(watchOptions);
+  let watcher=await openWatcher();
+  const unsubscribe=processWatchCanaryV1.subscribe({suspend:()=>watcher.close(),resume:async()=>{
+   if(stopped)return;
+   try{watcher=await openWatcher();changed.add(".");flush();}catch(fault){error(fault);}
+  }});
   try{
    await new Promise<void>(done=>{finish=done;control.signal.addEventListener("abort",stop,{once:true});if(control.signal.aborted)stop();else{armDeadline();if(options.initial){changed.add(".");flush();}}});
-  }finally{stopped=true;control.signal.removeEventListener("abort",stop);if(pending)clearTimeout(pending);if(deadline)clearTimeout(deadline);try{await watcher.close();}catch(fault){failure??={error:fault};controller.abort(fault);}await running;}
+  }finally{stopped=true;control.signal.removeEventListener("abort",stop);if(pending)clearTimeout(pending);if(deadline)clearTimeout(deadline);unsubscribe();try{await processWatchCanaryV1.settled();await watcher.close();}catch(fault){failure??={error:fault};controller.abort(fault);}await running;}
   if(failure)throw failure.error;if(!control.signal.aborted)check();
 }
 

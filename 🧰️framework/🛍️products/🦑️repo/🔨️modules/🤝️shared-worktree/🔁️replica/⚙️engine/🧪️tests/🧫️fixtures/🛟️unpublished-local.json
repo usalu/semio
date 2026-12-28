@@ -1,0 +1,19 @@
+{
+  "applied": "one\ntwo\nthree\nfour\n",
+  "cases": [
+    {
+      "name": "a clashing put is held and the local bytes stay",
+      "local": "one\nMINE\nthree\nfour\n",
+      "peer": "one\nTHEIRS\nthree\nfour\n",
+      "after": "one\nMINE\nthree\nfour\n",
+      "finding": true
+    },
+    {
+      "name": "distinct lines are merged over the applied base",
+      "local": "MINE\ntwo\nthree\nfour\n",
+      "peer": "one\ntwo\nthree\nTHEIRS\n",
+      "after": "MINE\ntwo\nthree\nTHEIRS\n",
+      "finding": false
+    }
+  ]
+}

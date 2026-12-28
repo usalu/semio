@@ -1,0 +1,5 @@
+# Close receipt worker wire
+
+The missing `🛰️backbone/📨️worker-messages/🛑️close-receipt/🟦️.ts` now owns the TypeScript `prepareClose` and `closeReceipt` types and strict parser. Its authored JSON Schema and language-neutral cases follow native `🏪️store/🔄️sync/🧵️backbone-worker-wire-and-history-envelopes/🦀️.rs::CloseWireV1`: nonempty document, client and request identities, optional nonempty space identity, and receipt status ready/unsaved/stale. Ajv validated the vectors and actual TypeScript worker-wire pack encode/decode round-tripped valid variants, 22 assertions (run 20261226T220916930Z-62380-u0l35o); the source was absent in the red test (20261226T220853948Z-57249-0vgr03).
+
+This only restores the worker wire contract. The native worker request/response endpoint enums do not yet include the separate `CloseWireV1` enum; no BIM close endpoint integration is asserted. The real BIM preflight cleared this leaf and found a newly missing plugin lifecycle candidate-dependencies leaf (run 20261226T220948669Z-69877-2lhv1n).

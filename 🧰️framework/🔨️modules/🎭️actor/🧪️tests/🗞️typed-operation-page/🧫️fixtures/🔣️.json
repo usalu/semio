@@ -78,16 +78,22 @@
     },
     {
       "name": "commitWitness",
-      "tag": 17
+      "tag": 17,
+      "acknowledgedBy": "receiver"
     },
     {
       "name": "hostCancel",
       "tag": 18
+    },
+    {
+      "name": "windowSelection",
+      "tag": 19,
+      "acknowledgedBy": "receiver"
     }
   ],
   "invalidTags": [
     16,
-    19,
+    20,
     255
   ],
   "terminalTag": 10,

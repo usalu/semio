@@ -41,6 +41,8 @@
     { "id": "failed", "state": { "kind": "failed", "documentId": "d1" }, "begun": true, "fate": "drop" }
   ],
   "keys": [
+    { "key": "Enter", "target": "page", "composing": true, "passes": true },
+    { "key": "Delete", "target": "page", "handled": true, "passes": true },
     { "key": "Tab", "target": "page", "passes": true },
     { "key": "Enter", "target": "control", "passes": true },
     { "key": "Enter", "target": "page", "passes": false },

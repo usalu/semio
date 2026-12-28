@@ -1,0 +1,29 @@
+{
+ "comment": "PDF side only. files name a PDF of the read tests (shapes with one page, layers with two), broken (bytes %PDF-1.7 then nothing) or shapes with a limit override. selection and args are those at the start.",
+ "cases": [
+  { "id": "bad-first", "files": ["broken", "shapes", "shapes"], "expect": { "groups": 2, "cascade": [0, 24], "failed": [[0, "drawing.import.pdf-unreadable"]], "notice": "file-import.batch.skipped-1" } },
+  { "id": "bad-middle", "files": ["shapes", "broken", "shapes"], "expect": { "groups": 2, "cascade": [0, 24], "failed": [[1, "drawing.import.pdf-unreadable"]], "notice": "file-import.batch.skipped-1" } },
+  { "id": "bad-last", "files": ["shapes", "broken"], "expect": { "groups": 1, "cascade": [0], "failed": [[1, "drawing.import.pdf-unreadable"]], "notice": "file-import.batch.skipped-1" } },
+  { "id": "all-bad", "files": ["broken", "broken"], "expect": { "groups": 0, "cascade": [], "failed": [[0, "drawing.import.pdf-unreadable"], [1, "drawing.import.pdf-unreadable"]], "notice": "file-import.batch.none-2" } },
+  { "id": "cancel-in-second", "files": ["shapes", "shapes"], "cancelInFile": 1, "expect": { "published": false, "groups": 0 } },
+  { "id": "layer-limit-in-second", "files": ["shapes", "shapes"], "layerLimitInFiles": 1, "expect": { "groups": 1, "cascade": [0], "failed": [[1, "drawing.import.pdf-list-limit"]], "notice": "file-import.batch.skipped-1" } },
+  { "id": "total-bytes-over", "files": ["shapes", "shapes"], "totalBytesInFiles": 1, "expect": { "published": false, "refusal": "file-import.batch.total" } },
+  { "id": "target-missing-at-start", "files": ["shapes"], "parentId": "gone", "expect": { "groups": 1, "parent": null, "failed": [], "notice": null } },
+  { "id": "shared-and-small", "files": ["shapes"], "shared": true, "expect": { "groups": 1, "cascade": [0], "failed": [], "notice": null } },
+  { "id": "shared-and-too-large", "files": ["shapes"], "shared": true, "spentBytes": 980000, "expect": { "groups": 0, "cascade": [], "failed": [[0, "drawing.import.pdf-shared-limit"]], "notice": "file-import.batch.none-1" } },
+  { "id": "too-large-only-for-sharing", "files": ["shapes"], "spentBytes": 980000, "expect": { "groups": 1, "cascade": [0], "failed": [], "notice": null } },
+  { "id": "without-pages-the-first", "files": ["layers"], "expect": { "groups": 1, "cascade": [0], "failed": [], "notice": "drawing.import.pdf-page-left-out" } },
+  { "id": "all-pages", "files": ["layers"], "pages": "all", "expect": { "groups": 2, "failed": [] } },
+  { "id": "several-files-ignore-pages", "files": ["layers", "shapes"], "pages": "all", "expect": { "groups": 2, "cascade": [0, 24], "failed": [], "notice": "drawing.import.pdf-files-page-left-out" } },
+  { "id": "bad-file-and-pages-left-out", "files": ["broken", "layers"], "expect": { "groups": 1, "cascade": [0], "failed": [[0, "drawing.import.pdf-unreadable"]], "notice": "file-import.batch.skipped-1", "also": ["drawing.import.pdf-files-page-left-out"] } }
+ ],
+ "remarks": [
+  {"id": "nothing", "files": 1, "accepted": 1, "failedPages": [], "leftOut": 0, "approximated": 0, "said": []},
+  {"id": "one page of each", "files": 1, "accepted": 1, "failedPages": [3], "leftOut": 1, "approximated": 1, "said": [["drawing.import.pdf-page-failed", {"pages": "3"}], ["drawing.import.pdf-page-left-out", {}], ["drawing.import.pdf-item-approximated", {}]]},
+  {"id": "more of each", "files": 1, "accepted": 1, "failedPages": [7, 3, 6, 5], "leftOut": 4, "approximated": 2, "said": [["drawing.import.pdf-pages-failed", {"pages": "3, 5-7"}], ["drawing.import.pdf-pages-left-out", {"leftOut": "4"}], ["drawing.import.pdf-approximated", {"items": "2"}]]},
+  {"id": "page one failed, one more", "files": 1, "accepted": 0, "failedPages": [], "leftOut": 1, "approximated": 0, "said": [["drawing.import.pdf-other-page-left-out", {}]]},
+  {"id": "page one failed, more", "files": 1, "accepted": 0, "failedPages": [], "leftOut": 4, "approximated": 0, "said": [["drawing.import.pdf-other-pages-left-out", {"leftOut": "4"}]]},
+  {"id": "several files", "files": 3, "accepted": 2, "failedPages": [], "leftOut": 5, "approximated": 0, "said": [["drawing.import.pdf-files-pages-left-out", {"leftOut": "5"}]]},
+  {"id": "too many to list", "files": 1, "accepted": 1, "failedPages": [10001, 10003, 10005, 10007, 10009, 10011, 10013, 10015, 10017, 10019, 10021, 10023, 10025, 10027, 10029, 10031, 10033, 10035, 10037, 10039, 10041, 10043, 10045, 10047, 10049, 10051, 10053, 10055, 10057, 10059, 10061, 10063, 10065, 10067, 10069, 10071, 10073, 10075, 10077, 10079, 10081, 10083, 10085, 10087, 10089, 10091, 10093, 10095, 10097, 10099, 10101, 10103, 10105, 10107, 10109, 10111, 10113, 10115, 10117, 10119, 10121, 10123, 10125], "leftOut": 0, "approximated": 0, "said": [["drawing.import.pdf-many-pages-failed", {"failed": "63", "page": "10001"}]]}
+ ]
+}

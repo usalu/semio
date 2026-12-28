@@ -10,6 +10,9 @@ const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.cons
 /** 📸️ The numbers of the index snapshot, as authored in `./🧬️schema/🔣️.json`. */
 export const REMOTE_CACHE_SNAPSHOT_POLICY_V1=Object.freeze({...policy});
 
+/** 🔄️ Whether a pass of the store reads every file again instead of listing the names and reading what is new: only without rows to trust (no scan and no snapshot), or once `fullScanMilliseconds` passed since the last full scan. A store is the only writer of its directory, and reading a few hundred thousand files costs tens of minutes of a busy disk, so the interval is a day. */
+export const remoteCacheScanIsFullV1=(indexed:boolean,sinceFullMilliseconds:number,fullScanMilliseconds:number=policy.fullScanMilliseconds):boolean=>!indexed||sinceFullMilliseconds>=fullScanMilliseconds;
+
 /** 🧾️ One entry of the snapshot: its key, size and last use, and the sidecar document the index holds for it. */
 export type RemoteCacheSnapshotRowV1=Readonly<{key:string;size:number;accessed:number;meta?:RemoteCacheMetaV1|undefined}>;
 

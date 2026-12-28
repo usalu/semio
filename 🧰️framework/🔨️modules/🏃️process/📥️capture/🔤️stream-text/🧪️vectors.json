@@ -1,0 +1,110 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "emoji path cut after byte 1 of a four byte character",
+   "chunks": [
+    "e29c8fefb88f732ff0",
+    "9fa7acefb88f73656d696f2f612e6a736f6e0a"
+   ],
+   "text": "✏️s/🧬️semio/a.json\n"
+  },
+  {
+   "name": "emoji path cut after byte 2 of a four byte character",
+   "chunks": [
+    "e29c8fefb88f732ff09f",
+    "a7acefb88f73656d696f2f612e6a736f6e0a"
+   ],
+   "text": "✏️s/🧬️semio/a.json\n"
+  },
+  {
+   "name": "emoji path cut after byte 3 of a four byte character",
+   "chunks": [
+    "e29c8fefb88f732ff09fa7",
+    "acefb88f73656d696f2f612e6a736f6e0a"
+   ],
+   "text": "✏️s/🧬️semio/a.json\n"
+  },
+  {
+   "name": "cut between two characters",
+   "chunks": [
+    "e29c8fefb88f732ff09fa7ac",
+    "efb88f73656d696f2f612e6a736f6e0a"
+   ],
+   "text": "✏️s/🧬️semio/a.json\n"
+  },
+  {
+   "name": "every byte on its own",
+   "chunks": [
+    "e2",
+    "9c",
+    "8f",
+    "ef",
+    "b8",
+    "8f",
+    "73",
+    "2f",
+    "f0",
+    "9f",
+    "a7",
+    "ac",
+    "ef",
+    "b8",
+    "8f",
+    "73",
+    "65",
+    "6d",
+    "69",
+    "6f",
+    "2f",
+    "61",
+    "2e",
+    "6a",
+    "73",
+    "6f",
+    "6e",
+    "0a"
+   ],
+   "text": "✏️s/🧬️semio/a.json\n"
+  },
+  {
+   "name": "an empty chunk inside a character",
+   "chunks": [
+    "f09f",
+    "",
+    "a7ac"
+   ],
+   "text": "🧬"
+  },
+  {
+   "name": "a byte that is invalid stays a replacement character",
+   "chunks": [
+    "61",
+    "ff",
+    "62"
+   ],
+   "text": "a�b"
+  },
+  {
+   "name": "a character that is never completed before other text",
+   "chunks": [
+    "f09f",
+    "61"
+   ],
+   "text": "�a"
+  },
+  {
+   "name": "the stream ends inside a character",
+   "chunks": [
+    "61f09f",
+    "a7"
+   ],
+   "text": "a�"
+  },
+  {
+   "name": "nothing",
+   "chunks": [],
+   "text": ""
+  }
+ ]
+}

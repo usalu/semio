@@ -492,7 +492,7 @@ impl BorrowedProjectedPackCursor {
                 if !self.replaying&&!self.chunks.has_reserved_slot(){progress=reserve_list(&mut self.chunks,effect)?;}
                 else{let chunk=self.chunk_note.ok_or_else(||invalid("Pack chunk reservation lost original locator"))?;let id=if self.replaying{let original=self.chunks.get(self.chunk_index).ok_or_else(||invalid("Pack chunk replay lost original ordinal"))?;if original.depth!=chunk.depth||original.offset!=chunk.offset||original.length!=chunk.length||original.path[..original.depth]!=chunk.path[..chunk.depth]{return Err(invalid("Pack chunk replay original range changed"));}let id=self.chunk_index;self.chunk_index+=1;id}else{let id=self.chunks.len();if id>u32::MAX as usize{return Err(invalid("Pack chunk ID exceeds canonical width"));}self.chunks.push_reserved(chunk).map_err(|_|invalid("Pack chunk has no admitted slot"))?;id};self.frames[self.depth].offset+=chunk.length;self.queue_number(None,id as u64);self.chunk_note=None;self.phase=Phase::Body;progress.copied_bytes=size_of::<ChunkLocator>();}
             },
-            Phase::Body => { return self.body(source, output, maximum, &mut progress); }
+            Phase::Body => { return self.body(source, output, maximum, grant.maximum_copy_bytes, &mut progress); }
             Phase::Expression=>{progress=Default::default();return self.expression_turn(source,output,effect);},
             _ => unreachable!(),
         }
@@ -501,7 +501,7 @@ impl BorrowedProjectedPackCursor {
         result.map_err(|reason| failed_turn(reason, progress))
     }
 
-    fn body(&mut self, source: &dyn FieldProjectionSource, output: &mut [u8], maximum: usize, progress: &mut RetainedCloneProgress) -> Result<BorrowedProjectedPackProgress, ValueError> {
+    fn body(&mut self, source: &dyn FieldProjectionSource, output: &mut [u8], maximum: usize, copy: usize, progress: &mut RetainedCloneProgress) -> Result<BorrowedProjectedPackProgress, ValueError> {
         let frame = self.frames[self.depth];
         let view = source.projection_view(&self.path[..self.depth])?;
         if frame.phase == 0 {
@@ -580,7 +580,7 @@ impl BorrowedProjectedPackCursor {
             }
             8 => {
                 let length=match &view{V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>bytes.len(),V::BytesSource(bytes)|V::IntrinsicBytesSource(bytes)=>bytes.byte_len(),V::Text(text)|V::IntrinsicText(text)=>text.len(),V::TextSource(text)|V::IntrinsicTextSource(text)=>text.len(),_=>return Err(invalid("Pack original payload shape changed"))};
-                let count=output.len().min(maximum).min(length-frame.offset);
+                let count=output.len().min(copy).min(length-frame.offset);
                 if count==0&&frame.offset<length{return Ok(Default::default());}
                 let count=match view{
                     V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>{output[..count].copy_from_slice(&bytes[frame.offset..frame.offset+count]);count},

@@ -59,7 +59,8 @@ impl CadClipboardWork {
             let document = ArtifactView::with_children(request.snapshot.as_ref(), request.history.as_ref(), request.children.clone()).bound_to_operation(operation);
             let config = ConfigView { snapshot: request.config.as_ref(), window: request.window_config.as_ref().map(|authority| &authority.snapshot) };
             cx.set_stage("cad-clipboard-decide");
-            let emit = semio_plugin::app::editor_clipboard_emit::<CadPlayApp>(request.tool_id.as_str(), args.as_ref(), &document, &config, interaction.get());
+            let locale = request.ui_axes.as_ref().map(|(locale, _)| *locale);
+            let emit = semio_plugin::app::editor_clipboard_emit::<CadPlayApp>(request.tool_id.as_str(), args.as_ref(), &document, &config, interaction.get(), locale);
             drop(document);
             cx.consume_fuel(1);
             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, released_bytes: capacity })?;

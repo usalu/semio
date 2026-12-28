@@ -1,0 +1,1260 @@
+[
+ {
+  "name": "divideShapes",
+  "operation": "divideShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "areas": [
+   400,
+   1200,
+   1200
+  ]
+ },
+ {
+  "name": "divideShapes-refuses-a-locked-layer",
+  "operation": "divideShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": true,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "refused": true
+ },
+ {
+  "name": "trimShapes",
+  "operation": "trimShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "areas": [
+   1200,
+   1600
+  ]
+ },
+ {
+  "name": "trimShapes-refuses-a-locked-layer",
+  "operation": "trimShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": true,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "refused": true
+ },
+ {
+  "name": "mergeShapes",
+  "operation": "mergeShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "areas": [
+   2800
+  ]
+ },
+ {
+  "name": "mergeShapes-refuses-a-locked-layer",
+  "operation": "mergeShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": true,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "refused": true
+ },
+ {
+  "name": "cropShapes",
+  "operation": "cropShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "areas": [
+   400
+  ]
+ },
+ {
+  "name": "cropShapes-refuses-a-locked-layer",
+  "operation": "cropShapes",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": true,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "kind": "path",
+    "name": "b",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "ids": [
+   "a",
+   "b"
+  ],
+  "refused": true
+ },
+ {
+  "operation": "knifePaths",
+  "trail": [
+   [
+    20,
+    -10
+   ],
+   [
+    20,
+    50
+   ]
+  ],
+  "ids": [
+   "a"
+  ],
+  "name": "knifePaths",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "areas": [
+   800,
+   800
+  ]
+ },
+ {
+  "operation": "knifePaths",
+  "trail": [
+   [
+    20,
+    -10
+   ],
+   [
+    20,
+    50
+   ]
+  ],
+  "ids": [
+   "a"
+  ],
+  "name": "knifePaths-refuses-a-locked-layer",
+  "layers": [
+   {
+    "id": "a",
+    "kind": "path",
+    "name": "a",
+    "visible": true,
+    "locked": true,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+     "x": 0,
+     "y": 0,
+     "scaleX": 1,
+     "scaleY": 1,
+     "rotation": 0,
+     "shear": 0
+    },
+    "attributes": {
+     "fillRule": "evenodd",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       40
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       40
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ]
+   }
+  ],
+  "refused": true
+ }
+]

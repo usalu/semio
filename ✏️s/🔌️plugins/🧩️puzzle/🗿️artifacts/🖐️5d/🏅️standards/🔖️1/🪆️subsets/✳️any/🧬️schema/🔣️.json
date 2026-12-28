@@ -773,6 +773,18 @@
         "direction": {
           "$ref": "#/$defs/Vector3"
         },
+        "angle2d": {
+          "anyOf": [
+            { "$ref": "#/$defs/Binary64" },
+            { "type": "null" }
+          ]
+        },
+        "radius2d": {
+          "anyOf": [
+            { "$ref": "#/$defs/Binary64" },
+            { "type": "null" }
+          ]
+        },
         "t": {
           "anyOf": [
             {
@@ -803,6 +815,24 @@
             }
           ]
         }
+      }
+    },
+    "Puzzle5dKindPresentation2d": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "shape": { "type": ["string", "null"] },
+        "radius": { "anyOf": [{ "$ref": "#/$defs/Binary64" }, { "type": "null" }] },
+        "width": { "anyOf": [{ "$ref": "#/$defs/Binary64" }, { "type": "null" }] },
+        "height": { "anyOf": [{ "$ref": "#/$defs/Binary64" }, { "type": "null" }] },
+        "color": { "type": ["string", "null"] },
+        "iconKind": { "type": ["string", "null"] }
+      }
+    },
+    "Puzzle5dKindPresentation3d": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "orientation": { "anyOf": [{ "$ref": "#/$defs/Vector4" }, { "type": "null" }] },
+        "scale": { "anyOf": [{ "$ref": "#/$defs/Vector3" }, { "type": "null" }] }
       }
     },
     "Puzzle5dCatalogPartKind": {
@@ -842,6 +872,8 @@
             "type": "string"
           }
         },
+        "presentation2d": { "anyOf": [{ "$ref": "#/$defs/Puzzle5dKindPresentation2d" }, { "type": "null" }] },
+        "presentation3d": { "anyOf": [{ "$ref": "#/$defs/Puzzle5dKindPresentation3d" }, { "type": "null" }] },
         "representations": {
           "type": "array",
           "items": {
@@ -876,6 +908,9 @@
       ],
       "properties": {
         "id": {
+          "type": "string"
+        },
+        "name": {
           "type": "string"
         },
         "code": {

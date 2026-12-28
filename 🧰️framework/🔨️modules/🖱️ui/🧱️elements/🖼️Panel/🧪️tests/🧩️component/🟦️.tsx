@@ -134,13 +134,16 @@ describe("🫧️ strip-only chrome-hosted panel", () => {
 describe("🦶️ chrome-hosted panel band row", () => {
   const nested = [{ kind: "branch", id: "command", icon: "layers", name: "Command", order: 0, children: [{ kind: "leaf", id: "document", icon: "layers", name: "Document", order: 0, trees: [] }, { kind: "leaf", id: "transfer", icon: "layers", name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
 
-  it("keeps only the root tabs in the shell band and every deeper row in the body, so the band beside them stays free", () => {
+  it("keeps nested navigation in the fixed cap and outside the scrolling content", () => {
     const view = render(<Panel anchor="bottom-middle" tabBarHost="chrome" visible tabs={nested} activeTabPath={["command", "transfer"]} />);
     const chip = view.container.querySelector<HTMLElement>("[data-window-frame-chip]")!;
     const body = view.container.querySelector<HTMLElement>('[data-slot="panel-content"]')!;
     const names = (root: HTMLElement) => ["Command", "Document", "Transfer"].filter((name) => root.textContent!.includes(name));
-    expect(names(chip)).toEqual(["Command"]);
-    expect(names(body)).toEqual(["Document", "Transfer"]);
+    expect(names(chip)).toEqual(["Command", "Document", "Transfer"]);
+    expect(names(body)).toEqual([]);
+    expect(chip.querySelectorAll('[data-slot="panel-tabs"]')).toHaveLength(2);
+    expect(chip.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain("Transfer");
+    expect(chip.closest('[data-slot="scroll-area-viewport"]')).toBeNull();
   });
 });
 // #endregion 🦶️HostedBandRow

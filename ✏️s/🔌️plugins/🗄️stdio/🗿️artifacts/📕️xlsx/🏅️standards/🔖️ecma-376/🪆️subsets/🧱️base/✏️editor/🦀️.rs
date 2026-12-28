@@ -3,6 +3,7 @@
 //! fresh against `XlsxSnapshot`'s canonical OPC/XML authority. `🪟️main` renders one windowed A1
 //! grid per worksheet, including revision-bound vacancies that insert cells without rebuilding XML.
 
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::array_groups::{covered_merge_anchor, worksheet_merge_ranges};
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address;
@@ -88,6 +89,12 @@ pub mod activity;
 #[path = "📋️clipboard/🦀️.rs"]
 pub mod clipboard;
 
+#[path = "🖌️fill/🦀️.rs"]
+mod fill;
+
+#[path = "📚️worksheet-name/🦀️.rs"]
+pub mod worksheet_name;
+
 
 //#region 🔖️Labels
 semio_ui_locale::app_labels! {
@@ -156,29 +163,17 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], 
         XlsxCellValue::Number(n) => format_xlsx_number(*n, locale),
         XlsxCellValue::SharedString(index) => shared_strings.get(*index).map_or_else(|| format!("#{index}"), |text| spell_xlsx_text(text, locale)),
         XlsxCellValue::InlineString(text) => spell_xlsx_text(text, locale),
+        XlsxCellValue::IsoDate(text) => text.clone(),
         XlsxCellValue::Boolean(flag) => flag.to_string(),
         XlsxCellValue::Error(error) => error.clone(),
-        XlsxCellValue::Formula { expr, .. } => format!("={expr}"),
+        XlsxCellValue::Formula { .. } => number_format::render_xlsx_cell_value(value, shared_strings, locale),
         XlsxCellValue::Empty => String::new(),
     }
 }
 
 /// 🖼️ Renders the worksheet value or cached formula result as it appears outside the editor.
 pub fn render_xlsx_cell_presentation(value: &XlsxCellValue, shared_strings: &[String], format: Option<&number_format::XlsxCellNumberFormat>, locale: Option<Locale>) -> Option<String> {
-    let value = match value {
-        XlsxCellValue::Formula { cached, .. } => cached.as_deref()?,
-        value => value,
-    };
-    Some(match value {
-        XlsxCellValue::Number(number) => format.zip(locale)
-            .and_then(|(format, locale)| number_format::format_standard_number(*number, format, locale))
-            .unwrap_or_else(|| format_xlsx_number(*number, locale)),
-        XlsxCellValue::SharedString(index) => shared_strings.get(*index).cloned().unwrap_or_else(|| format!("#{index}")),
-        XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
-        XlsxCellValue::Boolean(flag) => if *flag { "TRUE" } else { "FALSE" }.into(),
-        XlsxCellValue::Empty => String::new(),
-        XlsxCellValue::Formula { .. } => return None,
-    })
+    number_format::render_xlsx_cell_presentation(value, shared_strings, format, locale)
 }
 
 /// ✍️ Parses one spreadsheet cell draft without losing its common value kind. Empty text clears the
@@ -194,8 +189,8 @@ pub fn parse_xlsx_cell_value(text: &str, locale: Option<Locale>) -> XlsxCellValu
     if let Some(literal) = text.strip_prefix("'") {
         return XlsxCellValue::InlineString(literal.to_string());
     }
-    if let Some(expr) = text.strip_prefix('=') {
-        return XlsxCellValue::Formula { expr: expr.to_string(), cached: None };
+    if text.starts_with('=') {
+        return number_format::parse_xlsx_cell_value(text, locale);
     }
     if let Some(flag) = parse_xlsx_boolean(text, locale) {
         return XlsxCellValue::Boolean(flag);
@@ -226,6 +221,7 @@ pub fn xlsx_canonical_cell_text(text: &str, locale: &str) -> String {
     match parse_xlsx_cell_value(text, Some(locale)) {
         XlsxCellValue::Number(number) => format_xlsx_number(number, None),
         XlsxCellValue::Boolean(flag) => if flag { "TRUE" } else { "FALSE" }.to_string(),
+        XlsxCellValue::Formula { expr, .. } => format!("={expr}"),
         XlsxCellValue::InlineString(literal) if literal == text && parse_xlsx_number(text, None).is_some() => format!("'{text}"),
         _ => text.to_string(),
     }
@@ -251,6 +247,8 @@ pub fn new_xlsx_editor_workbook() -> XlsxWorkbook {
 }
 
 //#region 🔖️Command
+#[path = "🔎️find/🦀️.rs"]
+pub mod find;
 pub use semio_s_artifact_stdio_xlsx_base_commands::{XlsxEditorCommand, xlsx_native_edit_encoded_size, xlsx_native_edit_work_items};
 use semio_s_artifact_stdio_xlsx_base_commands::array_input;
 #[path = "🎮️commands/workbook.rs"]
@@ -259,7 +257,9 @@ pub mod workbook_commands;
 pub fn xlsx_cell_command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<XlsxEditorCommand, Fault> {
     use semio_s_artifact_stdio_contract::window_kit_required_text_argument as text;
     if action == "create-array-formula" {
-        return Ok(XlsxEditorCommand::CreateArrayFormula { sheet_name: text(args, "sheetName")?, range: text(args, "range")?, value: text(args, "value")? });
+        let value = text(args, "value")?;
+        let locale = semio_s_artifact_stdio_contract::window_kit_text_argument(args, &["locale"], "");
+        return Ok(XlsxEditorCommand::CreateArrayFormula { sheet_name: text(args, "sheetName")?, range: text(args, "range")?, value: xlsx_canonical_cell_text(&value, &locale) });
     }
     let edit = semio_s_artifact_stdio_contract::window_kit_stable_cell_edit(args)?;
     let value = xlsx_canonical_cell_text(&edit.value, &edit.locale);
@@ -392,6 +392,13 @@ impl ArtifactEditor for XlsxEditor {
             contract: crate::worksheet_pin::control::contract(),
             build: crate::worksheet_pin::control::build,
             tools: ["set-worksheet-pin"]
+        },
+        native: {
+            factory_name: "CellNavigationFactory",
+            factory_type: crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::CellNavigationFactory<semio_plugin::EditorApp<Self>>,
+            contract: crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::contract(),
+            build: crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::build,
+            tools: ["find-cells", "go-to-cell"]
         }
     }
 
@@ -407,8 +414,10 @@ impl ArtifactEditor for XlsxEditor {
         let args = args.as_ref();
         semio_s_artifact_stdio_contract::editing::snapshot_editing_command_from_action(action, args, |action, args| match action {
             crate::worksheet_pin::control::ACTION => crate::worksheet_pin::control::parse(args).map(|pin| XlsxEditorCommand::SetWorksheetPin { relationship_id: pin.relationship_id }),
+            crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::ACTION => crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::parse(args),
+            crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::GOTO_ACTION => crate::editor::xlsx::standards::v_ecma_376::subsets::base::find::job::parse_goto(args),
             "set-cell" | "set-array-formula" | "create-array-formula" => xlsx_cell_command_from_action(action, args),
-            "add-worksheet" | "rename-worksheet" | "move-worksheet" | "remove-worksheet" => workbook_commands::from_action(action, args),
+            "add-worksheet" | "rename-worksheet" | "move-worksheet" | "remove-worksheet" | "freeze-top-row" | "unfreeze-panes" => workbook_commands::from_action(action, args),
             other => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("stdio.xlsx.unhandled-action"), format!("unknown xlsx editor action '{other}'"))),
         })
     }
@@ -429,12 +438,19 @@ impl ArtifactEditor for XlsxEditor {
         clipboard::cut_active(doc.snapshot, crate::worksheet_pin::config::current(cfg), interaction, "stdio.xlsx")
     }
 
-    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> Result<semio_plugin::kernel::PastePlacement, semio_plugin::kernel::ClipboardError> {
         clipboard::placement_active(doc.snapshot, crate::worksheet_pin::config::current(cfg), interaction, placement)
     }
 
     fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {
-        clipboard::paste(doc.snapshot, fragment, placement, "stdio.xlsx")
+        clipboard::paste(doc.snapshot, fragment, placement, "stdio.xlsx", None)
+    }
+
+    fn paste_emit_into(
+        doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>,
+        fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement,
+    ) -> Result<semio_plugin::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+        clipboard::paste_active(doc.snapshot, crate::worksheet_pin::config::current(_cfg), interaction, fragment, placement, "stdio.xlsx").map(semio_plugin::Emit::mutations)
     }
 
     fn reference_birth() -> Option<fn() -> Result<XlsxSnapshot, Fault>> {
@@ -498,8 +514,8 @@ impl ArtifactEditor for XlsxEditor {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered = match body_key {
             crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY => crate::worksheet_pin::windows::render_editor_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/*#editor", xlsx_editor_labels(view_state.locale).sheets.as_str(), view_state.locale, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc).ok()).map(semio_plugin::built_to_component_tree),
-            crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = crate::worksheet_pin::displayed_index(&worksheets, crate::worksheet_pin::config::current(cfg), interaction); let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
-                crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::render_indexed(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY), "s.stdio.xlsx@ecma-376/*#editor", revision, &worksheets, selected).map(semio_plugin::built_to_component_tree) })(),
+            crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = crate::worksheet_pin::displayed_index(doc.snapshot, &worksheets, crate::worksheet_pin::config::current(cfg), interaction); let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
+                crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::render_indexed(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, crate::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY), "s.stdio.xlsx@ecma-376/*#editor", revision, &worksheets, selected, Some(interaction)).map(semio_plugin::built_to_component_tree) })(),
             _ => Self::render(body_key, doc, cfg, view_state),
         };
         rendered.map(Some).map_err(Into::into)
@@ -562,6 +578,10 @@ fn xlsx_partial_array_fault(locale: Option<Locale>) -> Fault {
     xlsx_array_fault(locale, (edit_rules::ARRAY_RANGE_REQUIRED, edit_rules::ARRAY_RANGE_REQUIRED_EN, edit_rules::ARRAY_RANGE_REQUIRED_DE))
 }
 
+fn xlsx_merged_cell_fault(locale: Option<Locale>) -> Fault {
+    xlsx_array_fault(locale, edit_rules::MERGED_CELL_ANCHOR)
+}
+
 pub(crate) fn xlsx_array_range(group: &ArrayFormulaGroup) -> String {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
     let first = format!("{}{}", column_letter(group.first_col), group.first_row);
@@ -591,6 +611,7 @@ pub fn xlsx_array_create_fields<'a>(range: &str, value: &'a str, locale: Option<
 /// 🧮️ Finishes array creation using an already resolved worksheet address.
 pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address::XlsxWorksheetAddress, bounds: (u32, u32, u32, u32), formula: &str, locale: Option<Locale>) -> Result<Emit<XlsxMutation>, Fault> {
     let (first_row, first_col, last_row, last_col) = bounds;
+    worksheet_edit_guard(snapshot, &worksheet.part_path, worksheet_rectangle(bounds), locale)?;
     let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, dynamic: false, formula: formula.into() };
     let next = xlsx_apply_array_creation(snapshot, &creation)
         .map_err(|_| xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_UNAVAILABLE))?;
@@ -601,6 +622,7 @@ pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address
 pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Emit<XlsxMutation>, Fault> {
     match command {
         XlsxEditorCommand::SetWorksheetPin { .. } => Err(Fault::from("a worksheet pin requires the addressed window job")),
+        XlsxEditorCommand::Find { .. } | XlsxEditorCommand::GoTo { .. } => Err(Fault::from("worksheet navigation requires its retained job")),
         XlsxEditorCommand::SetCell { sheet_name, row, column, revision, value } => xlsx_set_cell_emit_fields(snapshot, sheet_name, *row, *column, revision, value, locale, fault_prefix),
         XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } => {
             let (bounds, formula) = xlsx_array_create_fields(range, value, locale)?;
@@ -608,7 +630,20 @@ pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorC
                 .map_err(|_| xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_SHEET))?;
             xlsx_array_create_finish(snapshot, worksheet, bounds, formula, locale)
         }
-        XlsxEditorCommand::AddWorksheet { .. } | XlsxEditorCommand::RenameWorksheet { .. } | XlsxEditorCommand::MoveWorksheet { .. } | XlsxEditorCommand::RemoveWorksheet { .. } =>
+        XlsxEditorCommand::AddWorksheet { .. } => {
+            let artifact_mutations = workbook_commands::plan(snapshot, command, locale)?;
+            let [XlsxMutation::InsertSheet(insert)] = artifact_mutations.as_slice() else {
+                return Err(Fault::from("add worksheet did not produce one sheet insertion"));
+            };
+            let slot = insert.slot.as_ref().ok_or_else(|| Fault::from("worksheet insertion has no minted slot"))?;
+            let select = semio_plugin::InteractionWrite::replace(
+                crate::worksheet_pin::SHEETS_DOMAIN,
+                crate::worksheet_pin::windows::SHEET_GRANULARITY,
+                [slot.relationship.id.clone()],
+            );
+            Ok(Emit { artifact_mutations, interaction_writes: vec![select], ..Default::default() })
+        }
+        XlsxEditorCommand::RenameWorksheet { .. } | XlsxEditorCommand::MoveWorksheet { .. } | XlsxEditorCommand::RemoveWorksheet { .. } | XlsxEditorCommand::SetWorksheetPane { .. } =>
             Ok(Emit { artifact_mutations: workbook_commands::plan(snapshot, command, locale)?, ..Default::default() }),
         XlsxEditorCommand::SetArrayFormula { sheet_name, row, column, revision, value, range } => {
             let plan = xlsx_set_cell_plan(snapshot, sheet_name, *row, *column, revision, value, locale, fault_prefix)?;
@@ -616,8 +651,10 @@ pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorC
             let groups = xlsx_array_groups_in_part(snapshot, &address.part_path).map_err(Fault::from)?;
             let group = groups.iter().find(|group| group.anchor_path == address.node_path && xlsx_array_range(group) == *range).ok_or_else(|| xlsx_partial_array_fault(locale))?;
             if !group.contains(*row, *column) { return Err(xlsx_partial_array_fault(locale)); }
+            let bounds = (group.first_row, group.first_col, group.last_row, group.last_col);
             let XlsxCellValue::Formula { expr, .. } = parse_xlsx_cell_value(value, locale) else { return Err(xlsx_partial_array_fault(locale)); };
             if plan.is_empty() { return Ok(Emit::default()); }
+            worksheet_edit_guard(snapshot, &address.part_path, worksheet_rectangle(bounds), locale)?;
             let mutation = XlsxMutation::UpdateArrayFormula(UpdateArrayFormula { address, formula: Some(expr), cache: None, restore: None });
             Ok(Emit { artifact_mutations: xlsx_with_recalculated_caches(snapshot, vec![mutation]), ..Default::default() })
         }
@@ -646,6 +683,11 @@ pub fn xlsx_set_cell_emit_fields(snapshot: &XlsxSnapshot, sheet_name: &str, row:
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn xlsx_set_cell_plan(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32, revision: &str, value: &str, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Vec<XlsxMutation>, Fault> {
     let sheet = xlsx_prepare_edited_worksheet(snapshot, sheet_name, fault_prefix)?;
+    let merges = worksheet_merge_ranges(sheet.source().1)
+        .map_err(|detail| xlsx_cell_edit_fault(fault_prefix, "projection-invalid", detail.into()))?;
+    if covered_merge_anchor(&merges, row, column).is_some() {
+        return Err(xlsx_merged_cell_fault(locale));
+    }
     let column_index = column as usize;
     let current = sheet.project_window(row.saturating_sub(1) as usize..row as usize, column_index..column_index.saturating_add(1))
         .map_err(|error| xlsx_cell_edit_fault(fault_prefix, "projection-invalid", error.to_string()))?;
@@ -695,6 +737,24 @@ fn xlsx_cell_edit_fault(fault_prefix: &'static str, suffix: &'static str, messag
     )
 }
 
+pub(super) fn worksheet_edit_guard(
+    snapshot: &XlsxSnapshot, path: &str, coordinates: impl IntoIterator<Item = (u32, u32)>, locale: Option<Locale>,
+) -> Result<(), Fault> {
+    let root = snapshot.xml_part(path).and_then(|part| part.document.root.as_ref())
+        .ok_or_else(|| Fault::from("worksheet part has no root"))?;
+    let locked = semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::number_format::first_locked_worksheet_cell(snapshot, root, coordinates)
+        .map_err(Fault::from)?;
+    if locked.is_none() { return Ok(()); }
+    let (code, en, de) = edit_rules::LOCKED_WORKSHEET_CELL;
+    let message = match locale { Some(Locale::En) => en, Some(Locale::De) => de, None => code };
+    Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message))
+}
+
+pub(super) fn worksheet_rectangle(bounds: (u32, u32, u32, u32)) -> impl Iterator<Item = (u32, u32)> {
+    let (top, left, bottom, right) = bounds;
+    (top..=bottom).flat_map(move |row| (left..=right).map(move |column| (row, column)))
+}
+
 fn xlsx_plan_cell_entry(snapshot: &XlsxSnapshot, entry: CellEntry<'_>, current: Option<&XlsxCellValue>, shared_strings: &[String], fault_prefix: &'static str) -> Result<Option<XlsxMutation>, Fault> {
     let CellEntry { sheet_name, row, column, value, revision } = entry;
     let (parsed, draft) = match value {
@@ -716,6 +776,7 @@ fn xlsx_plan_cell_entry(snapshot: &XlsxSnapshot, entry: CellEntry<'_>, current: 
         if unchanged {
             return Ok(None);
         }
+        if revision.is_some() { worksheet_edit_guard(snapshot, &address.part_path, [(row, column)], draft.and_then(|(_, locale)| locale))?; }
         let mutation = match parsed {
             XlsxCellValue::Empty if !xlsx_cell_is_styled(snapshot, &address) => XlsxMutation::RemoveCell(remove_cell::RemoveCell { address, keep_row: false }),
             parsed => XlsxMutation::SetCell(set_cell::SetCell { address, value: parsed, node: None }),
@@ -730,6 +791,7 @@ fn xlsx_plan_cell_entry(snapshot: &XlsxSnapshot, entry: CellEntry<'_>, current: 
     if matches!(parsed, XlsxCellValue::Empty) {
         return Ok(None);
     }
+    if revision.is_some() { worksheet_edit_guard(snapshot, &address.worksheet.part_path, [(row, column)], draft.and_then(|(_, locale)| locale))?; }
     Ok(Some(XlsxMutation::InsertCell(insert_cell::InsertCell { address, value: parsed, node: None })))
 }
 
@@ -756,7 +818,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxEdi
 
 semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
     editor: XlsxEditor,
-    tools: ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet"],
+    tools: ["set-cell", "set-array-formula", "create-array-formula", "rename-worksheet", "move-worksheet", "remove-worksheet"],
     payload_schema: "semio.stdio.xlsx-cell-edit-command.v2",
     reduce: |command, snapshot| {
         let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) = command else {
@@ -766,6 +828,7 @@ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
     },
     encoded_size: xlsx_native_edit_encoded_size,
     work_items: xlsx_native_edit_work_items,
+    artifact_interaction_tools: ["add-worksheet"],
 }
 //#endregion 🔖️Editor
 
@@ -785,6 +848,7 @@ pub fn create_xlsx_editor() -> semio_plugin::AppDefinition {
         .default_layout(crate::worksheet_pin::windows::layout(&[semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]));
     let builder = edit::install(workbook_commands::with_commands(builder));
     let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
+    find::view::install_shortcut(&mut definition, main::WINDOW_KIND_ID);
     clipboard::install_interaction(&mut definition, main::WINDOW_KIND_ID);
     crate::worksheet_pin::windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, crate::worksheet_pin::windows::NAVIGATOR_KIND_ID);
     definition

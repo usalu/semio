@@ -18,7 +18,8 @@ import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/�
 import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
-import { ShellDocumentLibraryV1, ShellDocumentSwitchCoverV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
+import { useShellScope } from "@semio-tech/ui-react";
+import { documentsForShellV1 } from "../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { useLastDocumentV1 } from "../../🗂️local-documents/🟦️.tsx";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
@@ -27,6 +28,7 @@ import { browserRecoveryV1 } from "../../🛟️browser-recovery/🟦️.tsx";
 
 /** 🔹 Builds canvas of useCanvasAndFooter. */
 export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef">) {
+  const { ShellDocumentSwitchCoverV1, ShellDocumentLibraryV1 } = documentsForShellV1(useShellScope().rootRef);
   const closingWindowIdsRef = useRef(new Set<string>());
   const closeOrderRef = useRef<Promise<void>>(Promise.resolve());
   const statuses = shellStateRef.current.sync.syncStatusByDocumentId;
@@ -72,7 +74,12 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
           {uiDataLabel(windowFaultTextV1(sessionFault, error, uiLocale))}
         </p>
       );
-    if (!session || !initialExampleReady) return <CanvasSkeleton label={shellLabel("ui.common.loadingPlugins")} className={cn(loadingBorderClass, "h-full w-full")} />;
+    if (!session || !initialExampleReady) return (
+      <div className="relative h-full w-full">
+        <CanvasSkeleton label={shellLabel("ui.common.loadingPlugins")} className={cn(loadingBorderClass, "h-full w-full")} />
+        <ShellDocumentSwitchCoverV1 locale={uiLocale} />
+      </div>
+    );
     const modes = session.app.modes.length > 0 ? session.app.modes : [{ id: session.app.id, label: appBreadcrumb(resolveAppBreadcrumb(session.app, uiTerminology, uiLocale)) }];
     const studioHomeBar =
       hostMode && session.app.id === hostAppId && !panel?.activeSpawnedId ? (

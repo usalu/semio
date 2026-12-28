@@ -38,6 +38,15 @@ impl<'a,'b,'c> SheetGroupWork<'a,'b,'c>{
     pub fn group<'d>(&'d self,cx:&StepContext<'_>)->Result<Option<SheetGroupRef<'d>>,ValueError>{
         self.current(cx)?;if self.phase!=4{return Ok(None)}let Some((position,bounds))=self.cursor.ready_group() else{return Ok(None)};let target=self.target.target(cx)?.ok_or_else(||ValueError::invariant("sheet group target absent"))?;Ok(Some(SheetGroupRef{sheet_index:target.sheet_index,sheet_name:target.name,ordinal:self.ordinal,path:position.path,bounds}))
     }
+    /// 🔐 Checks membership against the same held worksheet target and validated group.
+    pub(super) fn contains_held_cell(&self,cell:&super::sheet_cells::SheetCellWork<'_,'_,'_>,cx:&StepContext<'_>)->Result<bool,ValueError>{
+        self.current(cx)?;
+        if !std::ptr::eq(self.target as *const _ as *const (),cell.target as *const _ as *const ()){return Ok(false)}
+        let group=self.group(cx)?.ok_or_else(||ValueError::invariant("sheet group is not held"))?;
+        let cell=cell.cell(cx)?.ok_or_else(||ValueError::invariant("sheet cell is not held"))?;
+        let [first_row,first_col,last_row,last_col]=group.bounds;
+        Ok((first_row..=last_row).contains(&cell.position.row)&&(first_col..=last_col).contains(&cell.position.col))
+    }
     /// ➡️ Advances only after the caller has consumed the held group.
     pub fn acknowledge(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         cx.original_source_parent()?.validate_borrowed_context(cx)?;self.current(cx)?;if self.phase!=4||self.cursor.ready_group().is_none(){return Err(ValueError::invariant("sheet group absent").into())}let next=self.ordinal.checked_add(1).ok_or_else(||ValueError::invariant("sheet group ordinal overflow"))?;let demand=self.demand()?;if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0||!cx.retained_work_can_enter(demand){return Ok(false)}

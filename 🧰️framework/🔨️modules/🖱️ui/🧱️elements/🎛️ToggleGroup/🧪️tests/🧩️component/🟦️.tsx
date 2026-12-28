@@ -210,6 +210,7 @@ describe("ToggleGroup", () => {
     expect(chromeControlItemBaseClass.split(/\s+/)).toContain("self-stretch");
     expect(chromeControlItemBaseClass).toContain("overflow-visible");
     expect(chromeControlGroupShellClass).toContain("items-stretch");
+    expect(chromeControlGroupShellClass).toContain("border-0");
   });
 
   it("paints a logical-end divider between sibling toggle items", () => {

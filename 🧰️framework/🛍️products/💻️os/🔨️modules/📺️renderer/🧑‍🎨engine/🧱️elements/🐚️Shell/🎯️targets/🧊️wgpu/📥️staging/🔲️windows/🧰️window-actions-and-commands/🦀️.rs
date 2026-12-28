@@ -25,6 +25,10 @@ impl WindowState {
     /// `hasContent`: a typed input OR at least one autocomplete possible (`🛠️ShellHelpers/🟦️.tsx:1874`).
     /// The BODY still needs the input (React's `Search` returns `null` without one); the PANE mounts
     /// either way, which is why this is a separate question from [`Self::build_window_search_ui`].
+    pub fn window_interaction_input(&self, window_id: &str, catalogue: bool) -> bool {
+        catalogue && self.window_engagements.get(window_id).is_some_and(|engagement| engagement.session_active == Some(true))
+    }
+
     pub fn window_has_search_spec(&self, window_id: &str) -> bool {
         self.window_engagements.get(window_id).is_some_and(|engagement| engagement.input.is_some() || engagement.possible_engagements.as_ref().is_some_and(|possibles| !possibles.is_empty()))
     }
@@ -35,7 +39,7 @@ impl WindowState {
     // #endregion
     // #region active-utility
     /// 🧰️ Applies a user-driven `setActiveUtility`: re-selecting the active utility deactivates it, otherwise
-    /// it becomes the active utility for that window kind (Architecture Decision 4).
+    /// it becomes the active utility for that window instance.
     ///
     /// 🎓️ Advance-by-doing: only the activation branch counts as "the utility was activated" —
     /// see `chrome_tour_note_utility_performed`.
@@ -65,6 +69,19 @@ impl WindowState {
         }
     }
 
+    /// 🏷 Frame a utility control by its window, including names with separators.
+    pub fn utility_key(window_id: &str, id: &str) -> String {
+        format!("{}:{window_id}{id}", window_id.len())
+    }
+
+    /// 🪟 Keep the view and its active utility local to the program's live panes.
+    pub fn project_window_utilities(&self, view_state: &mut ViewModel) {
+        view_state.active_utility_by_window_id = view_state.window_instances.iter().filter_map(|window| {
+            self.active_utility_by_window.get(&window.id).map(|utility| (window.id.clone(), Some(utility.clone())))
+        }).collect();
+        view_state.active_utility_id = view_state.window_id.as_deref().and_then(|id| self.active_utility_for_window(id)).map(str::to_owned);
+    }
+
     /// 🎯️ An explicit guest arm is idempotent and only a changed activation advances its tutorial.
     pub fn set_active_utility(&mut self, window_id: &str, utility_id: Option<&str>, chrome: &mut ChromeState, docs: &mut DocumentState) {
         if self.active_utility_for_window(window_id) == utility_id { return; }
@@ -78,7 +95,7 @@ impl WindowState {
         }
     }
 
-    /// 🧰️ The active utility id for a window kind, if any.
+    /// 🧰️ The active utility id for a window instance, if any.
     pub fn active_utility_for_window(&self, window_id: &str) -> Option<&str> {
         self.active_utility_by_window.get(window_id).map(String::as_str)
     }

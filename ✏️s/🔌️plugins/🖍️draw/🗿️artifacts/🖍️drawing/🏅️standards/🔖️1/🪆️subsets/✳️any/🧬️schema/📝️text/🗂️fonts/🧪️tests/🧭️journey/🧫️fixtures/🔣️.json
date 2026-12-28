@@ -1,0 +1,19 @@
+{
+ "file": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf",
+ "family": "Share Tech Mono",
+ "query": "tech",
+ "text": "Plan A",
+ "size": 24,
+ "bundled": [
+  [
+   "anta",
+   "Anta",
+   false
+  ],
+  [
+   "kellySlab",
+   "Kelly Slab",
+   false
+  ]
+ ]
+}

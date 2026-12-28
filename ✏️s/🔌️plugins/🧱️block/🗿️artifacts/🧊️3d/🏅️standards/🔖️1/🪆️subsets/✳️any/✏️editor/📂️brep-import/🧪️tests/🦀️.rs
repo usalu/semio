@@ -1,0 +1,120 @@
+//! 🧪️ Drives real original-media pages into the Block3D source owner.
+
+use super::*;
+use pack::snapshot::ArtifactPack;
+use semio_framework::kernel::{CommandPageCursor, FixedCommandPage, COMMAND_PAGE_MAXIMUM_BYTES};
+use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
+use semio_framework_value::RetainedCloneGrant;
+use semio_plugin::original_media::{Control, Phase, RawPicker, ResultCode, Transport, ORIGINAL_MEDIA_COMMAND_KIND};
+use semio_s_plugin_block_hubs::brep::{encode_source_carrier, Frame, Unit};
+
+#[test]
+fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let pack = include_bytes!("../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio");
+    let expected = SemioBrepSnapshot::decode_pack(pack).unwrap();
+    let id = law["sourceId"].as_str().unwrap();
+    let carrier = encode_source_carrier(id, Unit::Millimetre, Frame::ZUp, pack).unwrap();
+    let maximum_turns = law["maximumTurns"].as_u64().unwrap();
+    let operation = law["operation"].as_u64().unwrap();
+    let grant = RetainedCloneGrant {
+        maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20,
+        maximum_release_bytes: 1 << 20, maximum_depth: 128,
+    };
+
+    for case in law["cases"].as_array().unwrap() {
+        let mut caller = OriginalJobFixtureCaller::admit(
+            OperationId(operation), Generation(1), grant, semio_framework_job::default_now_us, u64::MAX, 1 << 24,
+        );
+        caller.retain_dispatch().unwrap();
+        let mut decoder = OriginalJobDecodeOwner::empty();
+        for _ in 0..maximum_turns {
+            if caller.turn(grant, |cx| Ok(decoder.admit_step(cx)?)).unwrap() { break; }
+        }
+        assert!(decoder.source_loan_admitted());
+
+        let revision = [2; 32];
+        let stale_revision = [3; 32];
+        let loan = OriginalMediaLoan { operation_id: operation, generation: 1, instance_id: 4, document_id: "block3d", base_revision: &revision };
+        let stale = OriginalMediaLoan { base_revision: &stale_revision, ..loan };
+        let kind = ORIGINAL_MEDIA_COMMAND_KIND;
+        let transport = Transport { owner: 4, seq: 1, kind, extent: carrier.len() as u32 };
+        let mut picker = RawPicker::<[u64; 8], 8192>::empty();
+        assert!(caller.turn(grant, |cx| picker.issue(loan, [0; 8], kind, 5133, cx)).unwrap());
+        let begin = Control::Begin { name: "source.sbrep", media_type: "application/octet-stream" };
+        assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, begin, cx)?.result)).unwrap(), ResultCode::Accepted);
+
+        for (index, bytes) in carrier.chunks(COMMAND_PAGE_MAXIMUM_BYTES).enumerate() {
+            let cursor = CommandPageCursor {
+                owner: transport.owner, generation: loan.generation, command_index: 0, command_count: 1,
+                instance: loan.instance_id, seq: transport.seq, kind, page_index: index as u32,
+                page_count: carrier.len().div_ceil(COMMAND_PAGE_MAXIMUM_BYTES) as u32, item_count: 1, metadata: transport.extent,
+            };
+            let mut page = Some((cursor, FixedCommandPage::try_copy_from(bytes).unwrap()));
+            assert_eq!(caller.turn(grant, |cx| Ok(picker.page(loan, &mut page, cx)?.unwrap().result)).unwrap(), ResultCode::Pending);
+            assert!(page.is_none());
+            let mut acknowledged = false;
+            for _ in 0..maximum_turns {
+                let receipt = caller.turn(grant, |cx| Ok(picker.poll(loan, false, cx)?.map(|ack| (ack.phase, ack.result)))).unwrap();
+                if receipt == Some((Phase::Page(index as u32), ResultCode::Accepted)) {
+                    acknowledged = true;
+                    break;
+                }
+            }
+            assert!(acknowledged);
+        }
+        assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, Control::Complete, cx)?.result)).unwrap(), ResultCode::Pending);
+
+        let mut receiver = Block3dBrepImportSource::default();
+        for _ in 0..case["turn"].as_u64().unwrap_or(maximum_turns) {
+            if caller.turn_with_decoder(grant, &mut decoder, |cx|
+                receiver.step(picker.format_input().unwrap(), loan, cx)
+            ).unwrap() { break; }
+        }
+
+        if case["afterReady"] == true { assert!(receiver.source().is_some()); }
+        match case["end"].as_str().unwrap() {
+            "ready" => {
+                let (prepared, decoded) = receiver.source().unwrap();
+                assert_eq!(prepared.claim().source_id(), id);
+                assert_eq!(prepared.pack(), pack);
+                assert_eq!(decoded, &expected);
+            }
+            "cancel" => {
+                caller.cancel().cancel_now();
+                assert!(!caller.turn_with_decoder(grant, &mut decoder, |cx|
+                    receiver.step(picker.format_input().unwrap(), loan, cx)
+                ).unwrap());
+                assert!(receiver.source().is_none());
+            }
+            "foreignRevision" => {
+                assert!(caller.turn_with_decoder(grant, &mut decoder, |cx|
+                    receiver.step(picker.format_input().unwrap(), stale, cx)
+                ).is_err());
+                assert!(receiver.source().is_none());
+            }
+            other => panic!("unknown fixture outcome {other}"),
+        }
+
+        receiver.begin_close();
+        assert!(receiver.source().is_none());
+        for _ in 0..maximum_turns {
+            if receiver.terminal_is_empty() { break; }
+            receiver.close_demand(grant.maximum_copy_bytes).unwrap();
+            caller.turn_with_decoder(grant, &mut decoder, |cx| cx.with_original_retirement(|cx| receiver.close_step(cx).map(|_| ()))).unwrap();
+        }
+        assert!(receiver.terminal_is_empty());
+
+        for _ in 0..maximum_turns {
+            if picker.terminal_is_empty() { break; }
+            caller.turn(grant, |cx| cx.with_original_retirement(|cx| picker.close(cx))).unwrap();
+        }
+        assert!(picker.terminal_is_empty());
+        for _ in 0..maximum_turns {
+            if decoder.terminal_is_empty() { break; }
+            caller.turn(grant, |cx| cx.with_original_retirement(|cx| decoder.close_on_source(cx).map(|_| ()))).unwrap();
+        }
+        assert!(decoder.terminal_is_empty());
+        caller.retire(grant);
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume",
+  "documents": {
+    "semio.staffage.model-modes/v1": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🎭️modes/🧬️schema/🔣️.json"
+  }
+}

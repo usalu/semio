@@ -41,7 +41,7 @@ export async function collectOperationInputsV1(content:RemoteExecutionContentV1,
 
 type HeldV1={instance:string;lease:`input:${string}`;digests:readonly RemoteExecutionDigestV1[];at:number};
 
-/** 🔐️ The leases a scheduler holds on the input roots of its live operations: taken when an operation is accepted (one existence check per blob under the operation's own lease, which the cache server answers only after the lease is written, so a blob that was already present is leased as well as one that was just uploaded), renewed every `renewMilliseconds` while the operation exists (queued, executing, however long) and ended when it completes (the blobs then run only the store's short grace longer). The store's own collector, sweep and reclaim never remove a leased blob.
+/** 🔐️ The leases a scheduler holds on the input roots of its live operations: taken when an operation is accepted (one request for all blobs under the operation's own lease, which the cache server answers only after the lease is written, so a blob that was already present is leased as well as one that was just uploaded), renewed every `renewMilliseconds` while the operation exists (queued, executing, however long) and ended when it completes (the blobs then run only the store's short grace longer). The store's own collector, sweep and reclaim never remove a leased blob.
  * @see ../🧪️tests/🟦️.ts */
 export class OperationInputLeasesV1{
  private readonly held=new Map<string,HeldV1>();

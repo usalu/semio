@@ -1,0 +1,16 @@
+{
+ "plan": "hydration-batch-ends-without-progress",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Candidate, not proven. A step that retained nothing and moved no cursor ends the batch and reports no progress, whatever fuel it spent; the 30 s stall fault is judged before that return, so a load that can never move still faults. Applies to the live tree and to cut 27dbb94da19c. Never compiled; apply only after huge-fuel-load-law ran red.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                            if semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())? == empty && work_before == cx.original_work_units_spent() && phase == owner.phase {\n                                return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));\n                            }\n                            let moved=owner.progress_mark()!=mark;\n                            if cx.now_us().is_some_and(|now|active.idle.observe(owner.progress_mark(),now)) {\n                                return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!(\"document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}\", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());\n                            }\n",
+   "replace": "                            if work_before != cx.original_work_units_spent() && cx.now_us().is_some_and(|now|active.idle.observe(owner.progress_mark(),now)) {\n                                return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!(\"document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}\", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());\n                            }\n                            if semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())? == empty && mark == owner.progress_mark() && phase == owner.phase {\n                                return Ok(PluginLifecycleStep::Progress(if spent == empty { empty } else { item }));\n                            }\n                            let moved=owner.progress_mark()!=mark;\n"
+  }
+ ]
+}

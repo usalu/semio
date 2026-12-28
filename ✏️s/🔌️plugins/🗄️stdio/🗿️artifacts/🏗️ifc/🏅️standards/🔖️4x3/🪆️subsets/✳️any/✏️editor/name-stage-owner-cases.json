@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "single-original",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "result": "ready"
+    },
+    {
+      "id": "absent",
+      "records": [
+        17,
+        18
+      ],
+      "target": 16,
+      "result": "missing"
+    },
+    {
+      "id": "duplicate",
+      "records": [
+        16,
+        17,
+        16
+      ],
+      "target": 16,
+      "result": "duplicate"
+    },
+    {
+      "id": "cancel-after-match",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "cancelAfter": 1,
+      "result": "cancelled"
+    },
+    {
+      "id": "equal-distinct-source",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "replaceAfter": 1,
+      "result": "foreign-source"
+    },
+    {
+      "id": "changed-full-revision",
+      "records": [
+        16,
+        17
+      ],
+      "target": 16,
+      "reviseAfter": 1,
+      "result": "foreign-revision"
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {createHash,randomUUID} from "node:crypto";
++import {casReaderReadsPackedV1} from "../🗜️packed/🎓️reader/🟦️.ts";
+ import {constants} from "node:fs";
+ import {observeCasVolumeV1,casVolumeTextV1} from "../🧊️volume/🟦️.ts";
+ import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
+@@ -121,11 +122,11 @@
+   if(!outcome&&expect.size!==undefined&&size!==expect.size)outcome="length-mismatch";
+   if(!outcome&&expect.hash!==undefined&&digest!==expect.hash)outcome="digest-mismatch";
+   if(outcome){await unlink(temporary).catch(()=>undefined);return{outcome};}
+-  const target=objectPath(digest),existed=expect.pack===true?await casStoredV1(target)!==undefined:await exists(target);
++  const target=objectPath(digest),packs=expect.pack===true&&casReaderReadsPackedV1(),existed=packs?await casStoredV1(target)!==undefined:await exists(target);
+   if(existed)await unlink(temporary).catch(()=>undefined);
+   else{
+    let kept=size;
+-   if(expect.pack===true){
++   if(packs){
+     const packing=await staged("z");
+     let packed:number|undefined;try{packed=await packCasFileV1(temporary,packing,size,signal);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
+     if(packed===undefined)await place(temporary,digest);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {createHash,randomUUID} from "node:crypto";
++import {casReaderReadsPackedV1} from "../../🗜️packed/🎓️reader/🟦️.ts";
+ import {chmodSync,constants,copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {appendCasAccessSyncV1} from "../../📒️ledger/🟦️.ts";
+@@ -60,7 +61,7 @@
+  const bytes=readFileSync(source),known=createHash("sha256").update(bytes).digest("hex");
+  if(heldSoundV1(root,known)){touchCasObjectSyncV1(root,known);return{hash:known,size:bytes.length};}
+  const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});
+- const packed=shares(root,source)?undefined:packCasBytesSyncV1(bytes);
++ const packed=shares(root,source)||!casReaderReadsPackedV1()?undefined:packCasBytesSyncV1(bytes);
+  guard.admitSync(packed?.byteLength??bytes.length);
+  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {afterAll,describe,expect,test} from "bun:test";
++import {declarePackedReaderV1} from "../🎓️reader/🧪️tests/🧰️declared.ts";
+ import {createHash} from "node:crypto";
+ import {existsSync,mkdtempSync,rmSync,statSync,writeFileSync,readFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -12,6 +13,8 @@
+ import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
+ 
++
++declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
+ const base=mkdtempSync(join(tmpdir(),"cas-packed-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+ const python=process.platform==="win32"?"python":"python3",oracle=join(import.meta.dir,"🐍️.py");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/🗜️packed-objects/🛟️fallback.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/🗜️packed-objects/🛟️fallback.test.ts
+@@ -1,4 +1,5 @@
+ import {afterAll,expect,test} from "bun:test";
++import {declarePackedReaderV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
+ import {spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+ import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+@@ -6,6 +7,8 @@
+ import {join,resolve} from "node:path";
+ import {casPackedPathV1,packCasBytesSyncV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
+ 
++
++declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
+ /** 🛟️ Contract: whatever is wrong with the store, the compiler wrapper ends with status 0 and the outputs the compiler itself writes: it serves a unit with sound packed objects without compiling, and compiles when an object is damaged, when one is gone and when the store cannot be written.
+  * @see ../../../📜️script.ts */
+ const base=realpathSync(mkdtempSync(join(tmpdir(),"packed-fallback-")));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {afterAll,expect,test} from "bun:test";
++import {declarePackedReaderV1} from "../../../🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
+ import {createHash} from "node:crypto";
+ import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -8,6 +9,8 @@
+ import {casObjectPathV1} from "../../🟦️.ts";
+ import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../../🗜️packed/🟦️.ts";
+ import {hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1} from "../🟦️.ts";
++
++declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
+ 
+ /** 🗜️ Contract: a file put into a store on another volume is kept packed when that pays, a file on the same volume stays a clone, and every synchronous reader sees the same content whichever form an object has; a damaged packed object is a miss, never wrong bytes.
+  * @see ../../../🗜️packed/🧪️tests/🐍️.py */
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🟦️.ts
+@@ -0,0 +1,20 @@
++/** 🎓️ What the installed native binary can read: a writer of the host store uses a form only when the generation that would collect the store declares it. The binary that reads a form writes the declaration into its own generation folder, so no flag has to be remembered and an older generation, having none, gets plain objects.
++ * @see ../../🪦️reclaim/🦀️.rs
++ * @see ./🧪️tests/🟦️.ts */
++import {readFileSync} from "node:fs";
++import {homedir} from "node:os";
++import {join} from "node:path";
++import layout from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json" with {type:"json"};
++
++const GENERATION=/^[0-9a-f]{64}$/u;
++
++/** ⚖️ Whether the current installed generation declares that it reads packed objects; a missing or unreadable record answers no. `SEMIO_REPO_INSTALL_HOME` names another home of the installation (tests). */
++export function casReaderReadsPackedV1(environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform):boolean{
++ try{
++  const home=environment.SEMIO_REPO_INSTALL_HOME??homedir(),root=platform==="win32"?join(environment.LOCALAPPDATA??join(home,"AppData","Local"),...layout.windowsDirectory):join(home,...layout.unixReceiptDirectory);
++  const generation=(JSON.parse(readFileSync(join(root,"current.json"),"utf8")) as {generation?:unknown}).generation;
++  if(typeof generation!=="string"||!GENERATION.test(generation))return false;
++  const declared=JSON.parse(readFileSync(join(root,"g",generation,"store-formats.json"),"utf8")) as {version?:unknown;formats?:unknown};
++  return declared.version===1&&Array.isArray(declared.formats)&&declared.formats.includes("packed");
++ }catch{return false;}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🟦️.ts
+@@ -0,0 +1,41 @@
++/** 🎓️ A writer stores an object packed only when the installed native binary declares that it reads packed objects: the shared vectors and the Python oracle decide, and both writers of the store obey. */
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {casReaderReadsPackedV1} from "../🟦️.ts";
++import {putCasFileSyncV1} from "../../../🗃️store/🔁️sync/🟦️.ts";
++import {casObjectPathV1} from "../../../🗃️store/🟦️.ts";
++import layout from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++
++const scratch=mkdtempSync(join(tmpdir(),"cas-reader-")),previous=process.env.SEMIO_REPO_INSTALL_HOME;
++afterAll(()=>{if(previous===undefined)delete process.env.SEMIO_REPO_INSTALL_HOME;else process.env.SEMIO_REPO_INSTALL_HOME=previous;rmSync(scratch,{recursive:true,force:true});});
++
++const installed=(name:string,row:typeof fixture.cases[number]):string=>{
++ const home=join(scratch,name),root=join(home,...layout.unixReceiptDirectory);mkdirSync(root,{recursive:true});
++ if(row.current!==null)writeFileSync(join(root,"current.json"),row.current);
++ for(const[generation,text] of Object.entries(row.declarations)){mkdirSync(join(root,"g",generation),{recursive:true});writeFileSync(join(root,"g",generation,"store-formats.json"),text as string);}
++ return home;
++};
++
++test("every vector has the verdict of the fixture and of the oracle",()=>{
++ const oracle=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(fixture.cases.map(row=>row.packs));
++ fixture.cases.forEach((row,index)=>expect({name:row.name,packs:casReaderReadsPackedV1({SEMIO_REPO_INSTALL_HOME:installed("v"+index,row)},"linux")}).toEqual({name:row.name,packs:row.packs}));
++});
++
++test("a file written from another volume is plain for an old generation and packed for a new one",()=>{
++ const source=join(scratch,"source.bin");writeFileSync(source,Buffer.alloc(1<<20,7));
++ const hash=createHash("sha256").update(Buffer.alloc(1<<20,7)).digest("hex");
++ for(const[label,row] of[["old",fixture.cases[1]!],["new",fixture.cases[0]!]] as const){
++  process.env.SEMIO_REPO_INSTALL_HOME=installed("w-"+label,row);
++  const root=join(scratch,"cas-"+label);
++  expect(putCasFileSyncV1(root,source,undefined,()=>false)).toEqual({hash,size:1<<20});
++  const raw=casObjectPathV1(root,hash);
++  expect({label,plain:existsSync(raw),packed:existsSync(raw+".z")}).toEqual({label,plain:label==="old",packed:label==="new"});
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🔣️.json
+@@ -0,0 +1,13 @@
++{
++ "declaration": {"version": 1, "formats": ["packed"]},
++ "cases": [
++  {"name": "the installed generation declares packed", "current": "{\"version\":1,\"generation\":\"1111111111111111111111111111111111111111111111111111111111111111\"}", "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{\"version\":1,\"formats\":[\"packed\"]}"}, "packs": true},
++  {"name": "an older generation declares nothing", "current": "{\"version\":1,\"generation\":\"2222222222222222222222222222222222222222222222222222222222222222\"}", "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{\"version\":1,\"formats\":[\"packed\"]}"}, "packs": false},
++  {"name": "a declaration without packed", "current": "{\"version\":1,\"generation\":\"1111111111111111111111111111111111111111111111111111111111111111\"}", "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{\"version\":1,\"formats\":[]}"}, "packs": false},
++  {"name": "a declaration of another version", "current": "{\"version\":1,\"generation\":\"1111111111111111111111111111111111111111111111111111111111111111\"}", "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{\"version\":2,\"formats\":[\"packed\"]}"}, "packs": false},
++  {"name": "a declaration that cannot be read", "current": "{\"version\":1,\"generation\":\"1111111111111111111111111111111111111111111111111111111111111111\"}", "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{"}, "packs": false},
++  {"name": "no current generation", "current": null, "declarations": {"1111111111111111111111111111111111111111111111111111111111111111": "{\"version\":1,\"formats\":[\"packed\"]}"}, "packs": false},
++  {"name": "a current record that cannot be read", "current": "not json", "declarations": {}, "packs": false},
++  {"name": "a generation that is no digest names no folder", "current": "{\"version\":1,\"generation\":\"../x\"}", "declarations": {}, "packs": false}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🐍️.py
+@@ -0,0 +1,13 @@
++"""Independent oracle of the writer rule: packed objects only when the generation the current record names declares that it reads them."""
++import json, re, sys
++def parsed(text):
++    try: return json.loads(text) if text is not None else None
++    except ValueError: return None
++def packs(case):
++    current = parsed(case["current"])
++    generation = current.get("generation") if isinstance(current, dict) else None
++    if not isinstance(generation, str) or not re.fullmatch(r"[0-9a-f]{64}", generation): return False
++    declared = parsed(case["declarations"].get(generation))
++    return isinstance(declared, dict) and declared.get("version") == 1 and "packed" in declared.get("formats", [])
++data = json.load(sys.stdin)
++print(json.dumps([packs(c) for c in data["cases"]]))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts
+@@ -0,0 +1,11 @@
++/** 🧰️ For laws about packed objects: an installation whose generation declares that it reads them, under `home`, named to the writers of this process. */
++import {mkdirSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import layout from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++
++export function declarePackedReaderV1(home:string):void{
++ const generation="1".repeat(64),root=join(home,...layout.unixReceiptDirectory),folder=join(root,"g",generation);mkdirSync(folder,{recursive:true});
++ writeFileSync(join(root,"current.json"),JSON.stringify({version:1,generation}));writeFileSync(join(folder,"store-formats.json"),JSON.stringify(fixture.declaration));
++ process.env.SEMIO_REPO_INSTALL_HOME=home;
++}

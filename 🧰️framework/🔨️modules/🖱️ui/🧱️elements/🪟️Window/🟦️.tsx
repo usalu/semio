@@ -14,13 +14,13 @@ import { ActionGroup, ActionGroupItem } from "../⚡️ActionGroup/🟦️.tsx";
 import { surfaceClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { useLabel } from "../🏷️Label/🟦️.tsx";
-import { useShellScopeOptional, NULL_SHELL_ROOT_REF, useShellKeydown, activeShellRoot } from "../🐚️ShellScope/🟦️.tsx";
+import { useShellScopeOptional, NULL_SHELL_ROOT_REF, useShellKeydown, shellOwnsInputV1 } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope, getLevelZClass, useSurface } from "../🌈️Surface/🟦️.tsx";
 import { measureWindowChromeScrollClearancePx, windowChromeScrollClearanceVar, windowContentDeadLineVar } from "../🚧️WindowContentDeadLine/🟦️.tsx";
 import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
-import { type UiStatus, uiSpacingPx } from "@semio-tech/ui-styling";
+import type { UiStatus } from "@semio-tech/ui-styling";
 import { ExternalLinkIcon, Minimize2Icon, Maximize2Icon, CloseIcon } from "../🔣️Icons/🟦️.tsx";
-import { PaneHost, Pane } from "../📌️WindowPane/🟦️.tsx";
+import { PaneHost, Pane, PANE_DEFAULT_SIZE } from "../📌️WindowPane/🟦️.tsx";
 import { type EngagementSpec, type EngagementOption, Engagement, compactControlName, compactControlText, isTextControlIcon } from "../🎮️Engagement/🟦️.tsx";
 import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, routeWindowSearchKeydown, Search, focusActiveSearchInput, routeEngagementKey, routeEngagementContext, adoptSearchDraft, SEARCH_LINE_REVEAL_EVENT_V1 } from "../🔍️WindowSearch/🟦️.tsx";
 import { useUiKeybindingsByControlId } from "../../🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
@@ -28,7 +28,7 @@ import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresM
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
-import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPanesExclusive, windowUtilityBarOpensAtStartV1, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
+import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPaneExclusiveMaxWidthPx, windowPanesExclusive, windowUtilityBarOpensAtStartV1, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
 import { WindowFrameHostContext, sharedBorderlessBoxProps } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -101,32 +101,37 @@ const DefaultErrorDisplay: React.FC<{ error: Error }> = ({ error }) => {
   );
 };
 
-/**
- * 🖼️ Window holds the data fields for a Window record.
- **/
-function useWindowUtilityBarMaxHeightPx(enabled: boolean, bodyRef: React.RefObject<HTMLDivElement | null>): number {
-  const [maxHeightPx, setMaxHeightPx] = reactHostPort.useState(0);
-  reactHostPort.useLayoutEffect(() => {
-    const body = bodyRef.current;
-    if (!enabled || !body) {
-      setMaxHeightPx(0);
-      return;
+/** 📐️ A long upper pane shares its column with Utilities. Shorter content yields the unused space. */
+function observeWindowPanes(body: HTMLElement) {
+  const upper = Array.from(body.querySelectorAll<HTMLElement>(':scope > [data-anchor^="top-"]'));
+  const utility = body.querySelector<HTMLElement>(':scope > [data-slot="utility-bar-overlay"] [data-slot="utility-bar-body"]');
+  const sync = () => {
+    const clearance = measureWindowChromeScrollClearancePx(body);
+    const frame = body.getBoundingClientRect();
+    const rail = utility?.getBoundingClientRect();
+    const reserve = rail && utility ? frame.bottom - rail.bottom + Math.min(utility.scrollHeight, (rail.bottom - frame.top) / 2) : 0;
+    let top = frame.top;
+    const offsets = upper.map(pane => {
+      const rect = pane.getBoundingClientRect();
+      const shared = rail && rect.left < rail.right && rect.right > rail.left;
+      if (shared) top = Math.max(top, rect.bottom);
+      return shared ? reserve : 0;
+    });
+    for (const key of [windowChromeScrollClearanceVar, windowContentDeadLineVar]) {
+      if (clearance > 0) body.style.setProperty(key, `${clearance}px`);
+      else body.style.removeProperty(key);
     }
-    const update = () => {
-      const topClearancePx = measureWindowChromeScrollClearancePx(body);
-      const available = Math.max(0, Math.floor(body.getBoundingClientRect().height) - topClearancePx - uiSpacingPx(1));
-      setMaxHeightPx((prev) => (prev === available ? prev : available));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(body);
-    for (const slot of ["window-engagement-overlay", "window-search-overlay", "window-measures-overlay"] as const) {
-      const overlay = body.querySelector(`[data-slot="${slot}"]`);
-      if (overlay) observer.observe(overlay);
-    }
-    return () => observer.disconnect();
-  }, [bodyRef, enabled]);
-  return maxHeightPx;
+    upper.forEach((pane, i) => pane.style.setProperty("--window-utility-reserve", `${offsets[i]}px`));
+    if (utility && rail) utility.style.maxHeight = `${Math.max(0, rail.bottom - top)}px`;
+  };
+  sync();
+  const observer = new ResizeObserver(sync);
+  for (const element of [body, ...upper]) observer.observe(element);
+  if (utility) {
+    observer.observe(utility);
+    for (const child of utility.children) observer.observe(child);
+  }
+  return () => observer.disconnect();
 }
 
 /** 🧱️ Block space the docked bottom chip row (the Utilities chip) owns: top-anchored panes stop above it, and above any shell dock over the window's bottom edge ({@link windowBottomDockReservePx}), so their last rows and footers (e.g. Execute/Reset) are never covered. */
@@ -162,8 +167,8 @@ export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; r
         <span className="flex flex-wrap items-center justify-center gap-x-double gap-y-half @lg:contents">
           {values.map((option) => (
             <button
-              {...sharedBorderlessBoxProps}
               key={option.id}
+              {...sharedBorderlessBoxProps}
               type="button"
               data-slot="window-tool-value"
               aria-pressed={option.pressed}
@@ -252,15 +257,16 @@ const Window: React.FC<WindowProps> = ({
   const shellScope = useShellScopeOptional();
   const windowRef = reactHostPort.useRef<HTMLDivElement>(null);
   const windowBodyRef = reactHostPort.useRef<HTMLDivElement>(null);
-  const [searchPane, setSearchPane] = reactHostPort.useState<HTMLDivElement | null>(null);
-  const measuresOverlayRef = reactHostPort.useRef<HTMLDivElement>(null);
+  const [controlsAnchor, setControlsAnchor] = reactHostPort.useState<HTMLDivElement | null>(null);
   const [controlsWidthPx, setControlsWidthPx] = reactHostPort.useState(0);
-  const controlsRef = reactHostPort.useCallback((node: HTMLDivElement | null) => {
-    if (!node) return setControlsWidthPx(0);
-    setControlsWidthPx(node.getBoundingClientRect().width);
-    if (typeof ResizeObserver === "undefined") return;
-    new ResizeObserver(() => setControlsWidthPx(node.getBoundingClientRect().width)).observe(node);
-  }, []);
+  reactHostPort.useLayoutEffect(() => {
+    const sync = () => setControlsWidthPx(controlsAnchor?.getBoundingClientRect().width ?? 0);
+    sync();
+    if (!controlsAnchor || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(controlsAnchor);
+    return () => observer.disconnect();
+  }, [controlsAnchor]);
   const [measuresFoldedInternal, setMeasuresFoldedInternal] = reactHostPort.useState(true);
   const measuresFolded = measuresFoldedProp ?? measuresFoldedInternal;
   const setMeasuresFolded = (folded: boolean) => {
@@ -283,19 +289,17 @@ const Window: React.FC<WindowProps> = ({
   const [searchFolded, setSearchFolded] = reactHostPort.useState(true);
   const [measuresWidthPx, setMeasuresWidthPx] = reactHostPort.useState(windowMeasuresDefaultWidthPx);
   const [measuresResizeLeftActive, setMeasuresResizeLeftActive] = reactHostPort.useState(false);
-  const readMeasuresMaxWidthPx = reactHostPort.useCallback(() => {
-    const body = windowBodyRef.current;
-    const bodyRect = body?.getBoundingClientRect();
-    const bodyWidth = Math.max(body?.clientWidth ?? 0, bodyRect?.width ?? 0, windowMeasuresMaxWidthPx);
-    return Math.max(windowMeasuresMinWidthPx, Math.min(windowMeasuresMaxWidthPx, Math.round(bodyWidth) - 8));
-  }, []);
-  const measuresMaxWidthPx = readMeasuresMaxWidthPx();
+  const availableWidth = bodyWidthPx > 0 ? Math.max(1, bodyWidthPx - controlsWidthPx) : 0;
+  const compactToggle = availableWidth > 0 && availableWidth < windowPaneExclusiveMaxWidthPx;
+  const measuresMaxWidthPx = Math.min(windowMeasuresMaxWidthPx, availableWidth || windowMeasuresMaxWidthPx);
+  const measuresSize = Math.min(measuresWidthPx, measuresMaxWidthPx);
   const quickActionsRef = reactHostPort.useRef<HTMLDivElement | null>(null);
   const quickActionsSafeArea = useChromePanelSafeArea({ hostRef: windowBodyRef, affordanceRef: quickActionsRef, anchor: "top-left", yieldAxis: "either", gapPx: 0, enabled: !mobile });
   const engagementVisible = !!(engagement || actionPane);
-  const searchVisible = !!search;
+  const interactionInput = search?.surface === "interaction" ? search : undefined;
+  const searchVisible = Boolean(search && !interactionInput);
   const rawOpen: WindowPaneOpen = { engagement: engagementVisible && !actionsFolded, search: searchVisible && !searchFolded, measures: !!measures && !measuresFolded, utility: !!utilityBar && !utilityBarFolded };
-  const panesExclusive = (open: WindowPaneOpen) => mobile || windowPanesExclusive(bodyWidthPx, open, { engagement: windowEngagementMaxWidthPx, measures: measuresWidthPx });
+  const panesExclusive = (open: WindowPaneOpen) => mobile || windowPanesExclusive(availableWidth, open, { engagement: open.search ? PANE_DEFAULT_SIZE : windowEngagementMaxWidthPx, search: PANE_DEFAULT_SIZE, measures: measuresSize });
   const exclusive = panesExclusive(rawOpen);
   const lastOpenedRef = reactHostPort.useRef<{ last: WindowPaneId | null; seen: WindowPaneOpen }>({ last: null, seen: { engagement: false, search: false, measures: false, utility: false } });
   for (const pane of ["utility", "measures", "search", "engagement"] as const) if (rawOpen[pane] && !lastOpenedRef.current.seen[pane]) lastOpenedRef.current.last = pane;
@@ -306,7 +310,6 @@ const Window: React.FC<WindowProps> = ({
   const measuresExpanded = expanded.measures;
   const utilityExpanded = expanded.utility;
   const quickActionsCovered = windowQuickActionsCovered(expanded, exclusive);
-  const utilityBarMaxHeightPx = useWindowUtilityBarMaxHeightPx(utilityExpanded, windowBodyRef);
   const [bottomDockPx, setBottomDockPx] = reactHostPort.useState(0);
   const chromePanels = useShellChromePanelBoxes(shellScope?.rootRef.current ?? undefined);
   reactHostPort.useLayoutEffect(() => {
@@ -320,8 +323,9 @@ const Window: React.FC<WindowProps> = ({
     const ro = new ResizeObserver(sync);
     ro.observe(body);
     return () => ro.disconnect();
-  }, [chromePanels, fill]);
+  }, [isVisible, chromePanels, fill]);
   const paneBlockEndReserve = bottomDockPx > 0 ? `calc(${windowBottomChipReserve} + ${bottomDockPx}px)` : windowBottomChipReserve;
+  const topPaneReserve = utilityExpanded && bodyWidthPx > 0 ? `max(${paneBlockEndReserve}, var(--window-utility-reserve, 0px))` : paneBlockEndReserve;
   const togglePane = (pane: WindowPaneId, shown: boolean, setFolded: (folded: boolean) => void) => {
     if (shown) return setFolded(true);
     lastOpenedRef.current.last = pane;
@@ -336,6 +340,13 @@ const Window: React.FC<WindowProps> = ({
   reactHostPort.useLayoutEffect(() => {
     if (revealUtilityBar && !mobile) togglePane("utility", false, setUtilityBarFolded);
   }, [revealUtilityBar]);
+  reactHostPort.useLayoutEffect(() => {
+    if (!interactionInput || !engagementExpanded) return;
+    const body = windowBodyRef.current;
+    const focusOwned = document.activeElement?.closest('[data-slot="window-engagement-overlay"]');
+    setActionsFolded(true);
+    if (focusOwned && body?.contains(focusOwned)) body.querySelector<HTMLElement>("[data-engagement-viewport]")?.focus({ preventScroll: true });
+  }, [Boolean(interactionInput)]);
   const toolStep = engagement?.sessionActive ? engagement.status?.find((row) => row.id === "engagement-step") : undefined;
 
   const checkResult = engagement?.status?.find((row) => row.id === "engagement-result");
@@ -356,7 +367,7 @@ const Window: React.FC<WindowProps> = ({
     ro.observe(body);
     if (quickActionsRef.current) ro.observe(quickActionsRef.current);
     return () => ro.disconnect();
-  }, [engagementVisible, engagementExpanded, quickActionsCovered, engagement?.options?.length]);
+  }, [isVisible, engagementVisible, engagementExpanded, quickActionsCovered, engagement?.options?.length]);
 
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
@@ -371,9 +382,16 @@ const Window: React.FC<WindowProps> = ({
 
   const revealSearchRef = reactHostPort.useRef<() => void>(() => {});
   revealSearchRef.current = () => {
+    if (interactionInput) {
+      focusActiveSearchInput();
+      return;
+    }
     if (!searchVisible || searchExpanded) return;
     togglePane("search", false, setSearchFolded);
-    queueMicrotask(() => focusActiveSearchInput());
+    queueMicrotask(() => {
+      const field = windowBodyRef.current?.closest('[data-slot="window"]')?.querySelector<HTMLInputElement>('[data-slot="search"][data-active="true"] [data-slot="input"]');
+      if (field && !field.disabled) field.focus({ preventScroll: true });
+    });
   };
   reactHostPort.useEffect(() => {
     const body = windowBodyRef.current;
@@ -386,10 +404,10 @@ const Window: React.FC<WindowProps> = ({
   const engagementKeysRef = reactHostPort.useRef<(event: KeyboardEvent) => boolean>(() => false);
   engagementKeysRef.current = (event) => {
     const root = shellScope?.rootRef.current ?? null;
-    if (!active || !root || (!(event.target instanceof Node && root.contains(event.target)) && activeShellRoot() !== root)) return false;
+    if (!active || !shellOwnsInputV1(root, event.target)) return false;
     const command = routeEngagementKey(search, event, Object.fromEntries(keybindings));
     if (command?.kind === "draft" && command.text) {
-      setSearchFolded(false);
+      if (!interactionInput) setSearchFolded(false);
       queueMicrotask(() => {
         focusActiveSearchInput();
         adoptSearchDraft(command.text);
@@ -448,7 +466,7 @@ const Window: React.FC<WindowProps> = ({
     if (!root) return;
     return registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1, (event) => {
       if (!active || event.defaultPrevented || isUiTypingTarget(event.target)) return false;
-      if (!(event.target instanceof Node && root.contains(event.target)) && activeShellRoot() !== root) return false;
+      if (!shellOwnsInputV1(root, event.target)) return false;
       const last = lastOpenedRef.current.last;
       const pane = last && expanded[last] ? last : windowPanePriority.find((id) => expanded[id]);
       if (!pane) return false;
@@ -463,7 +481,7 @@ const Window: React.FC<WindowProps> = ({
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
       const pending = typedAheadRef.current;
-      if (!active || !search?.input || (searchExpanded && !pending)) return;
+      if (!active || interactionInput || !search?.input || (searchExpanded && !pending)) return;
       if (!routeWindowSearchKeydown(pending ? { ...search, input: { ...search.input, value: pending } } : search, event)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -484,26 +502,8 @@ const Window: React.FC<WindowProps> = ({
 
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
-    if (!body || !(engagement || search || measures || actionPane)) return;
-    const sync = () => {
-      const px = measureWindowChromeScrollClearancePx(body);
-      if (px > 0) {
-        body.style.setProperty(windowChromeScrollClearanceVar, `${px}px`);
-        body.style.setProperty(windowContentDeadLineVar, `${px}px`);
-      } else {
-        body.style.removeProperty(windowChromeScrollClearanceVar);
-        body.style.removeProperty(windowContentDeadLineVar);
-      }
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(body);
-    for (const slot of ["window-engagement-overlay", "window-search-overlay", "window-measures-overlay"] as const) {
-      const overlay = body.querySelector(`[data-slot="${slot}"]`);
-      if (overlay) ro.observe(overlay);
-    }
-    return () => ro.disconnect();
-  }, [active, engagement, search, measures, actionPane, engagementExpanded, searchExpanded, measuresExpanded]);
+    if (body && isVisible) return observeWindowPanes(body);
+  }, [isVisible, engagementVisible, searchVisible, measures, actionPane, utilityBar, engagementExpanded, searchExpanded, measuresExpanded, utilityExpanded, controlsWidthPx, bottomDockPx]);
 
   if (!isVisible) return null;
 
@@ -552,25 +552,30 @@ const Window: React.FC<WindowProps> = ({
           className,
         )}
       >
-        {hasControls ? <div ref={controlsRef} data-slot="window-controls-anchor" className="absolute top-0 right-0 z-panel flex items-stretch">{controlsContent}</div> : null}
+        {hasControls ? <div ref={setControlsAnchor} data-slot="window-controls-anchor" className="absolute top-0 right-0 z-panel flex items-stretch">{controlsContent}</div> : null}
         <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
           <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
           {engagementVisible ? <WindowToolBand engagement={engagementExpanded ? undefined : engagement} result={engagementExpanded ? undefined : checkResult?.content} /> : null}
+          {interactionInput ? (
+            <div data-slot="window-interaction-line" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height) + 1.5rem)" }}>
+              <Search key={interactionInput.input?.id} {...interactionInput} className="max-w-[22rem]" active={active === true} focusOnActivate={false} />
+            </div>
+          ) : null}
           {measures ? (
             <Pane
               id={childElementId("framework.window", id, "measures")}
               overlaySlot="window-measures-overlay"
-              overlayRef={measuresOverlayRef}
+              compactToggle={compactToggle}
               hostRef={windowBodyRef}
               anchor="top-right"
-              blockEndReserve={paneBlockEndReserve}
+              blockEndReserve={topPaneReserve}
               inlineEdgeReservePx={controlsWidthPx}
               icon={WINDOW_PANE_MEASURES_ICON}
               label={windowOptionsLabel}
               folded={!measuresExpanded}
               onFoldToggle={() => togglePane("measures", measuresExpanded, setMeasuresFolded)}
               toggleId={childElementId("framework.window", id, "measures", measuresExpanded ? "fold" : "unfold")}
-              size={measuresWidthPx}
+              size={measuresSize}
               onSizeChange={setMeasuresWidthPx}
               minSize={windowMeasuresMinWidthPx}
               maxSize={measuresMaxWidthPx}
@@ -606,9 +611,9 @@ const Window: React.FC<WindowProps> = ({
               id={childElementId("framework.window", id, "engagement")}
               overlaySlot="window-engagement-overlay"
               hostRef={windowBodyRef}
-              priorityPane={!searchExpanded ? searchPane ?? undefined : undefined}
+              compactToggle={compactToggle}
               anchor="top-left"
-              blockEndReserve={paneBlockEndReserve}
+              blockEndReserve={topPaneReserve}
               icon={WINDOW_PANE_ACTIONS_ICON}
               label={actionLabel}
               folded={!engagementExpanded}
@@ -630,10 +635,11 @@ const Window: React.FC<WindowProps> = ({
             <Pane
               id={childElementId("framework.window", id, "search")}
               overlaySlot="window-search-overlay"
-              overlayRef={setSearchPane}
+              compactToggle={compactToggle}
+              inlineEdgeReservePx={controlsWidthPx}
               hostRef={windowBodyRef}
               anchor="top-middle"
-              blockEndReserve={paneBlockEndReserve}
+              blockEndReserve={topPaneReserve}
               icon={WINDOW_PANE_SEARCH_ICON}
               label={searchLabel}
               folded={!searchExpanded}
@@ -664,7 +670,6 @@ const Window: React.FC<WindowProps> = ({
             stackSlot="utility-bar"
             bodySlot="utility-bar-body"
             bodyClassName={utilityBarBodyClass}
-            bodyStyle={utilityBarMaxHeightPx > 0 ? { maxHeight: utilityBarMaxHeightPx } : undefined}
             stackDataAttrs={{ "data-level": "pane", "data-folded": utilityExpanded ? undefined : "true" }}
             dimWhenOpen={Boolean(utilityBar)}
           >

@@ -44,7 +44,7 @@ use semio_plugin::WindowMeasure;
 use std::collections::HashMap;
 use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_raster_raster_editor_commands::commands::flatten_layers;
-use semio_s_artifact_raster_raster_editor_commands::commands::mask_from_selection;
+use crate::commands::mask_from_selection;
 
 pub(super) struct RasterCommandProofs;
 
@@ -59,9 +59,10 @@ impl RasterCommandProofs {
         contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
         tools: [
             "addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer",
-            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterParameter", "paintGradient", "retouchStroke", "setPaintTool", "setImageGrid", "setSelectionMerge", "setSelectionRadius", "recenterComposite", "importPng", "deleteSelection", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor", "increaseBrushHardness", "decreaseBrushHardness", "resetColors", "zoomIn", "zoomOut", "zoomToActualSize", "zoomToFit",
+            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "nextBrushPreset", "previousBrushPreset", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterParameter", "paintGradient", "retouchStroke", "setPaintTool", "setImageGrid", "setSelectionMerge", "setSelectionRadius", "recenterComposite", "importPng", "importCube", "importCubeFile", "deleteSelection", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor", "increaseBrushHardness", "decreaseBrushHardness", "resetColors", "zoomIn", "zoomOut", "zoomToActualSize", "zoomToFit",
             "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow",
-            "setViewAid", "addGuide", "moveGuide", "removeGuide", "clearGuides", "setSizeOption", "setShapeKind", "beginTextEdit", "cancelTextEdit"
+            "setViewAid", "addGuide", "moveGuide", "removeGuide", "clearGuides", "setSizeOption", "setShapeKind", "beginTextEdit", "cancelTextEdit",
+            "editLayerStyle", "toggleDropShadow", "toggleOutline", "pasteLayerStyle", "clearLayerStyle", "copyLayerStyle", "selectOpaquePixels"
         ]
     }
 
@@ -77,12 +78,24 @@ impl RasterGeometryProofs {
         artifact_schema:"raster.document",
         factory:"RasterGeometryJobFactory",
         factory_type:RasterGeometryJobFactory,
-        tools:{"transformLayer"=>raster_geometry_contract(),"transformSelection"=>raster_geometry_contract(),"nudgeLayer"=>raster_geometry_contract(),"resizeImage"=>raster_geometry_contract(),"changeCanvasSize"=>raster_geometry_contract(),"cropCanvas"=>raster_geometry_contract()}
+        tools:{"transformLayer"=>raster_geometry_contract(),"transformSelection"=>raster_geometry_contract(),"nudgeLayer"=>raster_geometry_contract(),"resizeImage"=>raster_geometry_contract(),"changeCanvasSize"=>raster_geometry_contract(),"cropCanvas"=>raster_geometry_contract(),"transformCanvas"=>raster_geometry_contract()}
     }
 }
 
 pub(super) struct RasterSelectionProofs;
 pub(super) struct RasterMaskSelectionProofs;
+pub(super) struct RasterStrokeProofs;
+impl RasterStrokeProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner:EditorApp<RasterPlayApp>,
+        owner_file:"✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller:"s.raster.raster@1/*#editor",
+        artifact_schema:"raster.document",
+        factory:"RasterStrokeJobFactory",
+        factory_type:RasterStrokeJobFactory,
+        tools:{"strokeSelection"=>raster_stroke_contract()}
+    }
+}
 pub(super) struct RasterLayerBakeProofs;
 pub(super) struct RasterPixelEditProofs;
 impl RasterPixelEditProofs{
@@ -98,6 +111,7 @@ impl RasterPixelEditProofs{
    "fillRegion"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
    "applyFilter"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
    "transformImage"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
+   "magicErase"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
    "fillSelection"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1)
   }
  }
@@ -110,7 +124,7 @@ impl RasterLayerBakeProofs {
         artifact_schema:"raster.document",
         factory:"RasterLayerBakeJobFactory",
         factory_type:RasterLayerBakeJobFactory,
-        tools:{"flattenLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeDown"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addTextLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addShapeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"editLayerContent"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"rasterizeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"commitTextEdit"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+        tools:{"flattenLayers"=>crate::retained_commands::raster_layer_bake_contract(),"mergeDown"=>crate::retained_commands::raster_layer_bake_contract(),"mergeLayers"=>crate::retained_commands::raster_layer_bake_contract(),"addTextLayer"=>crate::retained_commands::raster_layer_bake_contract(),"addShapeLayer"=>crate::retained_commands::raster_layer_bake_contract(),"editLayerContent"=>crate::retained_commands::raster_layer_bake_contract(),"rasterizeLayer"=>crate::retained_commands::raster_layer_bake_contract(),"commitTextEdit"=>crate::retained_commands::raster_layer_bake_contract(),"strokeShape"=>crate::retained_commands::raster_layer_bake_contract()}
     }
 }
 impl RasterMaskSelectionProofs {
@@ -132,7 +146,7 @@ impl RasterSelectionProofs {
         artifact_schema:"raster.document",
         factory:"RasterSelectPixelsJobFactory",
         factory_type:RasterSelectPixelsJobFactory,
-        tools:{"selectPixels"=>ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,1024,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
+        tools:{"selectPixels"=>crate::retained_commands::raster_select_pixels_contract()}
     }
 }
 
@@ -159,7 +173,6 @@ pub struct RasterPlayApp;
 mod host_event_birth_tests;
 
 impl ArtifactEditor for RasterPlayApp {
-    type Members=semio_s_artifact_stdio_semio::SemioMembers;
     /// 📢️ The localized notices of the raster refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
@@ -170,14 +183,21 @@ impl ArtifactEditor for RasterPlayApp {
         matches!(verb, "transformImage" | "transformSelection" | "nudgeLayer" | "deleteSelection")
     }
 
+    /// 🪶️ The session settings whose value comes from the command and the session alone. A selection, a fit zoom or a size
+    /// option reads the picture and is run again instead.
+    fn command_ignores_document(verb: &str) -> bool {
+        matches!(verb, "setBrushSize" | "setBrushOpacity" | "setBrushColor" | "setSecondaryColor" | "setBrushHardness" | "swapColors" | "resetColors" | "increaseBrushSize" | "decreaseBrushSize" | "increaseBrushHardness" | "decreaseBrushHardness" | "setFillTolerance" | "setSelectionRadius" | "setSelectionMerge" | "setPaintTool" | "setShapeKind" | "setFilterKind" | "setFilterParameter" | "setViewAid" | "setImageGrid" | "setMaskValue" | "setPaintTarget" | "setCamera" | "setCameraZoom" | "setCompositeViewport")
+    }
+
     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
-        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_SELECTION.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_FILTER.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_COLORS.to_string(), crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_IMAGE.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
     }
 
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_raster_raster_examples::art_raster_demo::source(), semio_s_artifact_raster_raster_examples::art_raster_emblem_study::source()]
+        debug_assert_eq!(semio_s_artifact_raster_raster_examples::check_carriers(), Ok(()));
+        vec![semio_s_artifact_raster_raster_examples::art_raster_sunset::source(), semio_s_artifact_raster_raster_examples::art_raster_demo::source(), semio_s_artifact_raster_raster_examples::art_raster_emblem_study::source()]
     }
     type Snapshot = RasterSnapshot;
     type Mutation = RasterMutation;
@@ -212,7 +232,7 @@ impl ArtifactEditor for RasterPlayApp {
     }
 
     fn bounded_first_step_tool_proofs()->Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        RasterCommandProofs::bounded_first_step_tool_proofs().into_iter().chain(RasterPixelEditProofs::bounded_first_step_tool_proofs()).chain(RasterDownloadProofs::bounded_first_step_tool_proofs()).chain(RasterSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterMaskSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterLayerBakeProofs::bounded_first_step_tool_proofs()).chain(RasterGeometryProofs::bounded_first_step_tool_proofs()).chain(file_import::proofs()).collect()
+        RasterCommandProofs::bounded_first_step_tool_proofs().into_iter().chain(RasterPixelEditProofs::bounded_first_step_tool_proofs()).chain(RasterDownloadProofs::bounded_first_step_tool_proofs()).chain(RasterSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterStrokeProofs::bounded_first_step_tool_proofs()).chain(RasterMaskSelectionProofs::bounded_first_step_tool_proofs()).chain(RasterLayerBakeProofs::bounded_first_step_tool_proofs()).chain(RasterGeometryProofs::bounded_first_step_tool_proofs()).chain(file_import::proofs()).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -224,6 +244,7 @@ impl ArtifactEditor for RasterPlayApp {
         registry.register(RasterMaskSelectionJobFactory::new(&controller_id))?;
         registry.register(RasterLayerBakeJobFactory::new(&controller_id))?;
         registry.register(RasterGeometryJobFactory::new(&controller_id))?;
+        registry.register(RasterStrokeJobFactory::new(&controller_id))?;
         registry.register(media_export::RasterMediaExportJobFactory::new(&controller_id))?;
         registry.register(media_export::RasterDownloadJobFactory::new(&controller_id))
     }
@@ -260,6 +281,9 @@ impl ArtifactEditor for RasterPlayApp {
         let tool_id = original.command.command_id();
         if RASTER_GEOMETRY_TOOL_IDS.contains(&tool_id) {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| semio_s_artifact_raster_raster_editor_geometry_work::GeometryWork::new(tool_id));
+        }
+        if RASTER_STROKE_TOOL_IDS.contains(&tool_id) {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| semio_s_artifact_raster_raster_editor_stroke_work::StrokeSelectionWork::default());
         }
         if tool_id == "flattenLayers" {
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RASTER_RETAINED_RAW_BYTES, RASTER_RETAINED_WORK_ITEMS, false, |_| flatten_layers::LayerBakeWork::<false>::default());
@@ -375,7 +399,7 @@ impl ArtifactEditor for RasterPlayApp {
             HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
             HostEvent::BaseMoved { .. } => return Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke{phase:Some("refresh".into()),reason:Some("baseMoved".into()),..Default::default()})),
         };
-        Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke { layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".to_string()), reason: Some(reason.as_str().to_string()), gesture: None }))
+        Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".to_string()), reason: Some(reason.as_str().to_string()), press: None }))
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -475,6 +499,18 @@ impl ArtifactEditor for RasterPlayApp {
     }
 
     /// 🎯️ See `args_bridge` — without this override the trait default refuses every shell action.
+    fn admit_rebased_publication(snapshot: &RasterSnapshot, mutations: &[RasterMutation], locale: &str) -> Result<bool, Fault> {
+        let appends = !mutations.is_empty() && mutations.iter().all(|mutation| match mutation {
+            RasterMutation::AddLayerAsset(_) => true,
+            RasterMutation::CreateLayer(created) => created.parent_id.is_none() && created.index == u32::MAX as usize,
+            _ => false,
+        });
+        if !appends || !mutations.iter().any(|mutation| matches!(mutation, RasterMutation::CreateLayer(_))) {
+            return Ok(false);
+        }
+        semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations(snapshot, mutations, locale).map(|_| true)
+    }
+
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         if action == "importPngFile" {
@@ -550,7 +586,9 @@ impl ArtifactEditor for RasterPlayApp {
         let stroke=if body_key==composite::RASTER_PLAY_BODY_COMPOSITE{doc.render_operation_ref().and_then(|operation|transient.window::<composite::transient::RasterCompositeWindowTransientOwner>().and_then(|window|composite::transient::cached_stroke_preview(window,&operation.canonical_base_revision)))}else{None};
         let draft=if body_key==composite::RASTER_PLAY_BODY_COMPOSITE&&stroke.is_none(){semio_s_artifact_raster_raster_editor_draft_preview::draft_preview(&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,doc.snapshot,cfg.snapshot)}else{None};
         let preview=stroke.or(draft.as_ref());
-        render_raster_body(body_key,doc,preview,cfg,view_state,&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,interaction.hover(RASTER_INTERACTION_DOMAIN,"pointer").ids.first().map(String::as_str)).map(Some).map_err(Into::into)
+        let tree=render_raster_body(body_key,doc,preview,cfg,view_state,&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,interaction.hover(RASTER_INTERACTION_DOMAIN,"pointer").ids.first().map(String::as_str));
+        if let Some(draft)=draft{semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(draft);}
+        tree.map(Some).map_err(Into::into)
         }
 }
 
@@ -559,7 +597,7 @@ impl ArtifactEditor for RasterPlayApp {
 pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let document = preview.unwrap_or(doc.snapshot);
         let config = cfg.snapshot;
-        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("selectLayers");
+        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("paintBrush");
         let labels = raster_play_labels(view_state);
         let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
         let requests = semio_plugin::WindowResourceRequests::scene(view_state, body_key);
@@ -574,9 +612,15 @@ pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSn
             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,
             crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES => crate::panels::inspection::render(document, config, selected_ids, labels)?,
+            crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE => crate::panels::inspection::render_arrange(document, config, selected_ids, labels)?,
+            crate::panels::inspection::RASTER_PLAY_BODY_SELECTION => crate::panels::inspection::render_selection(document, config, selected_ids, labels)?,
+            crate::panels::inspection::RASTER_PLAY_BODY_FILTER => crate::panels::inspection::render_filter(document, config, selected_ids, labels)?,
+            crate::panels::inspection::RASTER_PLAY_BODY_COLORS => crate::panels::inspection::render_colors(config, selected_ids, labels)?,
+            crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE => crate::panels::style::render(document, config, selected_ids, labels)?,
+            crate::panels::inspection::RASTER_PLAY_BODY_IMAGE => crate::panels::inspection::render_image(document, config, labels)?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "raster unknown-body label admission failed"))?,
         };
-        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES)&&!doc.operations().is_empty() {
+        let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES||body_key==crate::panels::inspection::RASTER_PLAY_BODY_ARRANGE||body_key==crate::panels::inspection::RASTER_PLAY_BODY_SELECTION||body_key==crate::panels::inspection::RASTER_PLAY_BODY_FILTER||body_key==crate::panels::inspection::RASTER_PLAY_BODY_COLORS||body_key==crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE||body_key==crate::panels::inspection::RASTER_PLAY_BODY_IMAGE)&&!doc.operations().is_empty() {
             use semio_plugin::{Buildable,HasBase,HasChildren};
             let progress=semio_plugin::app::operation_progress::operation_progress_controls(doc.operations(),RASTER_PLAY_CONTROLLER_ID,view_state.locale)?;
             semio_ui_contract::column().try_id("raster.layers.with-progress").map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress container"))?.try_children([progress,node]).map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress children"))?.try_build().map_err(|_|semio_plugin::PluginAssemblyError::new("ui.fixed-capacity","raster progress build"))?

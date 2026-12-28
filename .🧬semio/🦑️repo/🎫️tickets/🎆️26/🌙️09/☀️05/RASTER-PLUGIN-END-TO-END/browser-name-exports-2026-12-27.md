@@ -1,0 +1,7 @@
+# Browser document name and tab exports
+
+Added the fleet-authored `browserDocumentTabV1` and `useBrowserDocumentNameV1` exports to the existing local DocumentLibrary shell, preserving its other logic. The name observer appeared locally during the work; its 759 bytes match the g1-server SHA-256 `94d22e537a81279074fb1e082f9426abcebac23c420e151a1cedc5f0ab541cdc`. No observer overwrite was needed.
+
+The neutral `browser-name-observer-fixture.json` and Bun test exercise later-response precedence, cancellation and source exports via Bun's TSX parser. The first run failed on the missing export (`20261227T081418303Z-99011-5wfhsr`); after the guarded edit, two tests and five assertions passed (`20261227T081515384Z-1845-blzvb4`). No full typecheck, React mount or browser test was run.
+
+Read-only OS-module census: the older `keepInBrowserV1` is defined in this shell and called by its `keepImportedProgramV1` and `replaceShownDocumentV1`; the ShellHost artifact-request bridge imports it from browser-documents and calls it with the newer generic port. Fleet's newer generic implementation owns writer binding, references, checks and rollback in the DocumentLibrary shell. A coordinated migration must update the two internal callers and bridge to that actual owner and signature without disturbing concurrent ShellHost work. This task did not alter keep, the browser mode predicate or any ShellHost file.

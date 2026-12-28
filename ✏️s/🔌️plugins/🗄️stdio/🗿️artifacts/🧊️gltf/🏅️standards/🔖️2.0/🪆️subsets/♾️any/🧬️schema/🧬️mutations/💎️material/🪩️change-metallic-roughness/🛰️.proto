@@ -1,0 +1,10 @@
+// change-material-metallic-roughness mutation facet.
+syntax = "proto3";
+package stdio.gltf.mutation;
+message GltfChangeMaterialMetallicRoughnessPayloadV1 {
+  uint64 material = 1;
+  double metallic = 2;
+  double roughness = 3;
+  bool prune = 4;
+}
+message GltfChangeMaterialMetallicRoughnessMutationV1 { string id = 1; uint32 version = 2; bool accepted = 3; repeated string touched_paths = 4; string rejection_code = 5; }

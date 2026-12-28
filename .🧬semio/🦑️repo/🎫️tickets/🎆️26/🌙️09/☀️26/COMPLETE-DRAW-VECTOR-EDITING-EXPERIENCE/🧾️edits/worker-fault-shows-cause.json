@@ -1,0 +1,16 @@
+{
+ "plan": "worker-fault-shows-cause",
+ "owner": "a063",
+ "after": [],
+ "complete": true,
+ "note": "Under runtime diagnostics, print the original turn failure that the canonical job-session.terminal-fault page replaces. Diagnosis only; carrying the cause in the fault is the follow-up.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs",
+   "find": "  let detail=self.payload.fault().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,\"original worker fault requires its prepared payload\"))?;",
+   "replace": "  if semio_framework_trace::runtime_diagnostics_enabled(){eprintln!(\"[TRACE] worker job fault cause: {:?}\",self.step_fault.as_ref());}\n  let detail=self.payload.fault().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,\"original worker fault requires its prepared payload\"))?;"
+  }
+ ]
+}

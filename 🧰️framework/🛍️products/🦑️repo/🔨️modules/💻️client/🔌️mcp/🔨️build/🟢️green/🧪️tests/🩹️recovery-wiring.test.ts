@@ -11,6 +11,7 @@ import {GREEN_GENERATION_POLICY_V1 as P,greenReceiptsV1} from "../../../../../�
 import {GREEN_CONTRACTS_V1} from "../../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {recordedGreenContractsV1,recordRetainedGreenContractsV1,requireGreenPublicationV1} from "../🟦️.ts";
 import {greenContractRecoveryV1} from "../../../📥️installation/🟦️.ts";
+import {writeReleasedHoldsV1} from "../../../../../📚️library/🏗️build/✋️holds/📤️publication/🧪️tests/🧫️released.ts";
 
 /** 🩹️ Contract: the green publication of a release origin's install recovers a missing contract record through the wiring of the install (`greenContractRecoveryV1` → `recoverRetainedGreenContractsV1` → `recordRetainedGreenContractsV1`) before it publishes: the record is written only after the confirmation of the exact release, then the generation is published; a failed confirmation writes no record and the install refuses once with the reason in both languages. The proofs of the signed pair and of the frozen source cut are ports of the recovery (their own laws are `retained-recovery.test.ts`); the publication, the wiring, the recovery and the record writer run for real.
  * @see ../📎️recovery.ts
@@ -30,6 +31,7 @@ const origin=async()=>{
  for(const row of GREEN_CONTRACTS_V1){const target=join(root,...row.path.split("/"));mkdirSync(dirname(target),{recursive:true});writeFileSync(target,readFileSync(join(workspace,...row.path.split("/"))));}
  mkdirSync(join(root,".cache","f"),{recursive:true});cpSync(join(template,".cache","f","identity"),join(root,".cache","f","identity"),{recursive:true});
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
+ writeReleasedHoldsV1(root);
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const base=join(root,"out"),binary=join(base,"repo");mkdirSync(base,{recursive:true});
  const context=fleetFetchContextV1({},root,{storeRoot:store,remote:undefined});

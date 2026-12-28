@@ -5,12 +5,17 @@
       "accept": [
         ".geojson",
         ".json",
+        ".topojson",
         ".gpx",
         ".kml",
-        ".csv"
+        ".kmz",
+        ".csv",
+        ".wkt",
+        ".zip",
+        ".shp"
       ],
-      "maximumBytes": 262144,
-      "readAs": "text"
+      "maximumBytes": 8388608,
+      "readAs": "dataUrl"
     }
   ],
   "files": [
@@ -36,6 +41,14 @@
     },
     {
       "name": "sites.kmz",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.zip",
+      "command": "importMapFileContent"
+    },
+    {
+      "name": "sites.dbf",
       "command": null
     },
     {

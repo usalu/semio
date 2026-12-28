@@ -53,9 +53,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 stored_field_set(RECENT_COLOUR_STORAGE_KEY, &text);
             }
         }
-        if !self.surfaces.retired_world3d_states.is_empty() {
-            self.surfaces.advance_world3d_retirement_step();
-        } else if self.chrome.chrome_present.maintenance.load_requested {
+        if self.chrome.chrome_present.maintenance.load_requested {
             if semio_ui_wgpu_layout::colour_picker::recent_colours().is_empty() {
                 let stored = stored_field_get(RECENT_COLOUR_STORAGE_KEY).and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok()).unwrap_or_default();
                 semio_ui_wgpu_layout::colour_picker::restore_recent_colours(&stored);
@@ -78,7 +76,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         } else if self.chrome.chrome_present.maintenance.persist_requested {
             self.prefs.advance_chrome_preferences_persist_step(&mut self.chrome);
         }
-        !self.surfaces.retired_world3d_states.is_empty() || self.chrome.chrome_present.maintenance.pending()
+        self.surfaces.chrome_maintenance_pending(&self.chrome)
     }
 
     pub fn advance_presence_preview_step(&mut self) {
@@ -95,7 +93,10 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let connected_at_ms = channel.connected_at_ms;
         let label = Some(shell_presence_label(self.directory.identity.as_ref(), &actor)).filter(|value| value.len() <= SHELL_CHROME_IO_FIELD_BYTES);
         let user_id = self.directory.identity.as_ref().map(|identity| identity.user_id.clone()).filter(|value| value.len() <= SHELL_CHROME_IO_FIELD_BYTES);
-        let (views, active_tool) = self.directory.board_presence_views(&self.surfaces);
+        let views = self.directory.board_presence_views(&self.surfaces);
+        let active_tool = self.docs.session.iter().chain(self.docs.spawned_session.iter())
+            .find(|session| session.plugin_id == channel.plugin_id && session.instance_id == channel.instance_id)
+            .and_then(|session| session.view_state.active_tool_id.clone());
         let ephemeral = self.plugins.plugins.iter().find(|entry| entry.plugin_id == channel.plugin_id).and_then(|plugin| plugin.ephemeral_snapshot(channel.instance_id)).unwrap_or_default();
         let (presence_pack, interaction) = (ephemeral.presence, ephemeral.interaction);
         let peer = PresencePeer { actor, label, presence_pack, connected_at_ms, user_id, role: None, drag_ghost_json: None, interaction, color: None, surface: None, views, ui: None, tool_run: ephemeral.tool_run, principal_kind: None, active_tool, history_edit: ephemeral.history_edit, typing: Vec::new() };

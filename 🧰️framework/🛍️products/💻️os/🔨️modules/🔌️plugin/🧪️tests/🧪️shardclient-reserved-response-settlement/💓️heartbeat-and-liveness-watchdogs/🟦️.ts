@@ -336,9 +336,9 @@ export function registerHeartbeatAndLivenessTests(kit: ShardClientSettlementTest
       const results: string[] = [];
       const intervals: { readonly delayMs: number; readonly tick: () => void }[] = [];
       const cleared: number[] = [];
-      let bridge: (value: { createActorApi: (actorId: string, generation: bigint) => Promise<unknown> }) => void = () => {};
+      let bridge: (value: { createActorApi: (actorId: string, generation: bigint, acquire?: () => unknown) => Promise<unknown> }) => void = () => {};
       let api: (value: unknown) => void = () => {};
-      const bridgeReady = new Promise<{ createActorApi: (actorId: string, generation: bigint) => Promise<unknown> }>((resolve) => { bridge = resolve; });
+      const bridgeReady = new Promise<{ createActorApi: (actorId: string, generation: bigint, acquire?: () => unknown) => Promise<unknown> }>((resolve) => { bridge = resolve; });
       const apiReady = new Promise<unknown>((resolve) => { api = resolve; });
       let dispatch: ((event: { data: Record<string, unknown> }) => Promise<void>) | null = null;
       const context = vm.createContext({
@@ -365,7 +365,7 @@ export function registerHeartbeatAndLivenessTests(kit: ShardClientSettlementTest
       intervals[0]!.tick();
       intervals[0]!.tick();
       expect(results).toEqual([]);
-      bridge({ createActorApi: () => apiReady as Promise<unknown> });
+      bridge({ createActorApi: (_actor, _generation, acquire?: () => unknown) => { acquire?.(); return apiReady as Promise<unknown>; } });
       await Promise.resolve();
       await Promise.resolve();
       api({ poll: async () => undefined });

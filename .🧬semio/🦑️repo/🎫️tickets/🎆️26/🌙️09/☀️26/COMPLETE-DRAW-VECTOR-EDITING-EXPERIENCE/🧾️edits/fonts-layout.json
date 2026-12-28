@@ -1,0 +1,118 @@
+{
+ "plan": "🔤️fonts-plan.md",
+ "owner": "Draw: text",
+ "after": [],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "pub const DEFAULT_FAMILY:&str=\"Anta\";\n",
+   "replace": "pub const DEFAULT_FAMILY:&str=\"Anta\";\n#[path=\"🧺️carried/🦀️.rs\"]\npub mod carried;\nuse carried::FontBytes;\n",
+   "note": "mount"
+  },
+  {
+   "id": "1.2.1",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": "pub struct Owners{child:Option<FontFaceAdmissionJob<StaticFontBytes>>,children:PagedList<FontFaceAdmissionJob<StaticFontBytes>,{usize::MAX}>,output:Option<Vec<AdmittedFont<StaticFontBytes>>>,failure:Option<&'static str>}",
+   "replace": "pub struct Owners{child:Option<FontFaceAdmissionJob<FontBytes>>,children:PagedList<FontFaceAdmissionJob<FontBytes>,{usize::MAX}>,output:Option<Vec<AdmittedFont<FontBytes>>>,failure:Option<&'static str>}",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "1.2.2",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": " fn step(&mut self,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut Effect<'_>)->Result<(),&'static str>{if !work.can_step(){return Ok(());}if !self.reserved{if !work.contiguous(self.owners.output.as_mut().ok_or(\"output absent\")?,self.count,effect.actual())?{return Ok(());}self.reserved=true;return Ok(());}if self.owners.child.is_none(){let source=&FONT_SOURCES[self.indices[self.at]];self.owners.child=Some(FontFaceAdmissionJob::new(source.bytes,self.limits));return Ok(());}if !self.owners.child.as_mut().ok_or(\"child absent\")?.advance(1,work)?.done{return Ok(());}if !slot(work,&mut self.owners.children,effect)?||!work.vec_slot(self.owners.output.as_mut().ok_or(\"output absent\")?)?{return Ok(());}let output=self.owners.child.as_mut().ok_or(\"child absent\")?.take_result()?;work.vec_push(self.owners.output.as_mut().ok_or(\"output absent\")?,output).map_err(|_|\"Font catalog result copy authority\")?;{let value=self.owners.child.take().ok_or(\"child absent\")?;work.push(&mut self.owners.children,value)}.map_err(|_|\"Font catalog child reservation lost\")?;self.at+=1;Ok(())}",
+   "replace": " fn step(&mut self,work:&mut semio_framework_2d_text_font::work::RetainedWorkLedger,effect:&mut Effect<'_>)->Result<(),&'static str>{if !work.can_step(){return Ok(());}if !self.reserved{if !work.contiguous(self.owners.output.as_mut().ok_or(\"output absent\")?,self.count,effect.actual())?{return Ok(());}self.reserved=true;return Ok(());}if self.owners.child.is_none(){let source=&FONT_SOURCES[self.indices[self.at]];self.owners.child=Some(FontFaceAdmissionJob::new(FontBytes::Built(source.bytes),self.limits));return Ok(());}if !self.owners.child.as_mut().ok_or(\"child absent\")?.advance(1,work)?.done{return Ok(());}if !slot(work,&mut self.owners.children,effect)?||!work.vec_slot(self.owners.output.as_mut().ok_or(\"output absent\")?)?{return Ok(());}let output=self.owners.child.as_mut().ok_or(\"child absent\")?.take_result()?;work.vec_push(self.owners.output.as_mut().ok_or(\"output absent\")?,output).map_err(|_|\"Font catalog result copy authority\")?;{let value=self.owners.child.take().ok_or(\"child absent\")?;work.push(&mut self.owners.children,value)}.map_err(|_|\"Font catalog child reservation lost\")?;self.at+=1;Ok(())}",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "1.2.3",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": " pub fn result(&self)->Result<&[AdmittedFont<StaticFontBytes>],&'static str>{if self.cancelled||self.owners.failure.is_some()||self.at!=self.count{return Err(\"Font catalog incomplete\".into());}self.owners.output.as_deref().ok_or_else(||\"Font catalog ownership transferred\".into())}",
+   "replace": " pub fn result(&self)->Result<&[AdmittedFont<FontBytes>],&'static str>{if self.cancelled||self.owners.failure.is_some()||self.at!=self.count{return Err(\"Font catalog incomplete\".into());}self.owners.output.as_deref().ok_or_else(||\"Font catalog ownership transferred\".into())}",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "1.2.4",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🦀️.rs",
+   "find": " pub fn take_result(&mut self)->Result<Vec<AdmittedFont<StaticFontBytes>>,&'static str>{self.result()?;Ok(self.owners.output.take().unwrap())}",
+   "replace": " pub fn take_result(&mut self)->Result<Vec<AdmittedFont<FontBytes>>,&'static str>{self.result()?;Ok(self.owners.output.take().unwrap())}",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "use semio_framework_2d_text_font_catalog::FontCatalogAdmissionJob;\n",
+   "replace": "use semio_framework_2d_text_font_catalog::FontCatalogAdmissionJob;\nuse semio_framework_2d_text_font_catalog::carried::FontBytes;\n",
+   "note": "import"
+  },
+  {
+   "id": "3.1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "pub struct Owners{unicode_admission:Option<UnicodeDataAdmissionJob<StaticFontBytes>>,unicode:Option<AdmittedUnicode<StaticFontBytes>>,plan:Option<DocumentScenePlan>,catalog:[Option<FontCatalogAdmissionJob>;6],fonts:[Vec<AdmittedFont<StaticFontBytes>>;6],run:Option<FontOutlineRunCursor>,completed_runs:PagedList<FontOutlineRunCursor,{usize::MAX}>,outputs:PagedList<FontOutlineRun,{usize::MAX}>,geometry:Vec<PathSegment>,lines:Vec<[usize;2]>,line_admission:Option<LineBreakDataAdmissionJob<StaticFontBytes>>,line_break:Option<AdmittedLineBreak<StaticFontBytes>>,paragraph:Option<FontParagraphCursor>,completed_paragraphs:PagedList<FontParagraphCursor,{usize::MAX}>,paragraphs:PagedList<FontParagraph,{usize::MAX}>,failure:Option<DocumentSceneError>,reference:Vec<PathSegment>,polyline:Vec<[f64;5]>,spent:PagedList<Vec<[f64;5]>,{usize::MAX}>}",
+   "replace": "pub struct Owners{unicode_admission:Option<UnicodeDataAdmissionJob<StaticFontBytes>>,unicode:Option<AdmittedUnicode<StaticFontBytes>>,plan:Option<DocumentScenePlan>,catalog:[Option<FontCatalogAdmissionJob>;6],fonts:[Vec<AdmittedFont<FontBytes>>;6],run:Option<FontOutlineRunCursor>,completed_runs:PagedList<FontOutlineRunCursor,{usize::MAX}>,outputs:PagedList<FontOutlineRun,{usize::MAX}>,geometry:Vec<PathSegment>,lines:Vec<[usize;2]>,line_admission:Option<LineBreakDataAdmissionJob<StaticFontBytes>>,line_break:Option<AdmittedLineBreak<StaticFontBytes>>,paragraph:Option<FontParagraphCursor>,completed_paragraphs:PagedList<FontParagraphCursor,{usize::MAX}>,paragraphs:PagedList<FontParagraph,{usize::MAX}>,failure:Option<DocumentSceneError>,reference:Vec<PathSegment>,polyline:Vec<[f64;5]>,spent:PagedList<Vec<[f64;5]>,{usize::MAX}>}",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "3.1.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/🦀️.rs",
+   "find": "  11=>{if self.owners.geometry.capacity()==0&&!work.contiguous(&mut self.owners.geometry,3,effect.actual()).map_err(invalid)?{return Ok(false);}let plan=self.owners.plan.as_ref().ok_or_else(DocumentSceneError::held)?;let DocumentSceneContent::Text{x,y,size,typography,path,..}=&plan.nodes[self.at].content else{return Err(invalid(\"Captured semantic text changed\"));};let lines=if self.wrapped{self.owners.paragraphs.last().ok_or_else(DocumentSceneError::held)?.lines.len()}else{self.owners.outputs.last().ok_or_else(DocumentSceneError::held)?.lines};let font=self.owners.fonts[self.family].first().ok_or_else(DocumentSceneError::held)?;let caret=caret_segments(font.source.0,&font.face,[*x,*y],*size,typography.map(|value|DrawingTextTypography{box_width:value.box_width.filter(|_|path.is_none()),..value}),lines);if !work.vec_slot(&mut self.owners.geometry).map_err(invalid)?{return Ok(false);}work.vec_push(&mut self.owners.geometry,caret[self.segment].clone()).map_err(|_|invalid(\"Caret geometry authority lost\"))?;self.segment+=1;if self.segment==caret.len(){self.segment=0;self.phase=5;}self.step_cpu=true;return Ok(false);},",
+   "replace": "  11=>{if self.owners.geometry.capacity()==0&&!work.contiguous(&mut self.owners.geometry,3,effect.actual()).map_err(invalid)?{return Ok(false);}let plan=self.owners.plan.as_ref().ok_or_else(DocumentSceneError::held)?;let DocumentSceneContent::Text{x,y,size,typography,path,..}=&plan.nodes[self.at].content else{return Err(invalid(\"Captured semantic text changed\"));};let lines=if self.wrapped{self.owners.paragraphs.last().ok_or_else(DocumentSceneError::held)?.lines.len()}else{self.owners.outputs.last().ok_or_else(DocumentSceneError::held)?.lines};let font=self.owners.fonts[self.family].first().ok_or_else(DocumentSceneError::held)?;let caret=caret_segments(font.source.as_ref(),&font.face,[*x,*y],*size,typography.map(|value|DrawingTextTypography{box_width:value.box_width.filter(|_|path.is_none()),..value}),lines);if !work.vec_slot(&mut self.owners.geometry).map_err(invalid)?{return Ok(false);}work.vec_push(&mut self.owners.geometry,caret[self.segment].clone()).map_err(|_|invalid(\"Caret geometry authority lost\"))?;self.segment+=1;if self.segment==caret.len(){self.segment=0;self.phase=5;}self.step_cpu=true;return Ok(false);},",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "use semio_framework_2d_text_font_catalog::FontCatalogAdmissionJob;\n",
+   "replace": "use semio_framework_2d_text_font_catalog::FontCatalogAdmissionJob;\nuse semio_framework_2d_text_font_catalog::carried::FontBytes;\n",
+   "note": "import"
+  },
+  {
+   "id": "3.2.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "    static FONTS: RefCell<Vec<(&'static str, Rc<Vec<AdmittedFont<StaticFontBytes>>>)>> = const { RefCell::new(Vec::new()) };",
+   "replace": "    static FONTS: RefCell<Vec<(&'static str, Rc<Vec<AdmittedFont<FontBytes>>>)>> = const { RefCell::new(Vec::new()) };",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "3.2.2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔤️text/✍️draft/🦀️.rs",
+   "find": "fn fonts(face: &'static str) -> Result<Rc<Vec<AdmittedFont<StaticFontBytes>>>, DocumentSceneError> {",
+   "replace": "fn fonts(face: &'static str) -> Result<Rc<Vec<AdmittedFont<FontBytes>>>, DocumentSceneError> {",
+   "note": "face bytes become FontBytes"
+  },
+  {
+   "id": "t12",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧪️tests/🦀️.rs",
+   "find": "assert_eq!(font.source.0.as_ptr(),source.bytes.0.as_ptr());",
+   "replace": "assert_eq!(font.source.as_ref().as_ptr(),source.bytes.0.as_ptr());",
+   "note": "tests read carried or built bytes alike"
+  },
+  {
+   "id": "t13",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🦀️.rs",
+   "find": "ttf_parser::Face::parse(font.source.0,0)",
+   "replace": "ttf_parser::Face::parse(font.source.as_ref(),0)",
+   "note": "tests read carried or built bytes alike"
+  },
+  {
+   "id": "t14",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🎟️work/🦀️.rs",
+   "find": "rustybuzz::Face::from_slice(fonts[index].source.0,0)",
+   "replace": "rustybuzz::Face::from_slice(fonts[index].source.as_ref(),0)",
+   "note": "tests read carried or built bytes alike"
+  },
+  {
+   "id": "t15",
+   "file": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧪️tests/🎟️work/🦀️.rs",
+   "find": "layout.advance(fonts[index].source.0,1,work,e)",
+   "replace": "layout.advance(fonts[index].source.as_ref(),1,work,e)",
+   "note": "tests read carried or built bytes alike"
+  }
+ ],
+ "open": [
+  "Rust: nothing here was compiled; RetireOwned for FontBytes (Arc) through artifact_retire_leaf! and the catalog result types need the compiler.",
+  "A text does not name a carried face yet: DocumentTextJob (Rust and TS) takes a FaceSet from CarriedFonts once DrawingTextBody.font is in the scene content; its six family slots become a map by (reference, italic).",
+  "Verification of bytes against the content root belongs to the blob store; the carried store takes the root as its key."
+ ]
+}

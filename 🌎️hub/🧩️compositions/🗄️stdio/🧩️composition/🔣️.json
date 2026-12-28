@@ -582,6 +582,54 @@
         "de": "Stdio Netz"
       },
       "main": false,
+      "appLibraries": [
+        {
+          "root": "🗃️apps/🧊️gltf/✏️editor/🦀️.rs",
+          "enum": "StdioGltfEditorApps",
+          "variants": [
+            "GltfAnyEditor"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧊️gltf/👁️viewer/🦀️.rs",
+          "enum": "StdioGltfViewerApps",
+          "variants": [
+            "GltfAnyViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🗽️obj/🦀️.rs",
+          "enum": "StdioObjApps",
+          "variants": [
+            "ObjAnyEditor",
+            "ObjAnyViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🔺️stl/🦀️.rs",
+          "enum": "StdioStlApps",
+          "variants": [
+            "StlAnyEditor",
+            "StlAnyViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/🧱️ply/🦀️.rs",
+          "enum": "StdioPlyApps",
+          "variants": [
+            "PlyAnyEditor",
+            "PlyAnyViewer"
+          ]
+        },
+        {
+          "root": "🗃️apps/☁️las/🦀️.rs",
+          "enum": "StdioLasApps",
+          "variants": [
+            "LasAnyEditor",
+            "LasAnyViewer"
+          ]
+        }
+      ],
       "shards": []
     },
     {

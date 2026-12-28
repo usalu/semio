@@ -1,4 +1,5 @@
 /** 🔶️ The active utility phase of useWorldHoverAndPlacement. */
+import { editorOwnsEscape, editorWindowOwnsEvent } from "../../../⌨️editor-input/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { isContextMenuPointerTarget } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
@@ -59,11 +60,11 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
   useEffect(() => {
     if (!suggestionMenuOpen || suggestionMenuOwnsThisWindow) return undefined;
     const handlePointerDown = (event: globalThis.PointerEvent): void => {
-      if (isContextMenuPointerTarget(event.target)) return;
+      if (!editorWindowOwnsEvent(hostRef.current, event) || isContextMenuPointerTarget(event.target)) return;
       handleSuggestionClose();
     };
     const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === "Escape") handleSuggestionClose();
+      if (editorOwnsEscape(hostRef.current, event)) handleSuggestionClose();
     };
     window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown);
@@ -71,7 +72,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [handleSuggestionClose, suggestionMenuOpen, suggestionMenuOwnsThisWindow]);
+  }, [handleSuggestionClose, hostRef, suggestionMenuOpen, suggestionMenuOwnsThisWindow]);
 
   const selectionArgs = useCallback(() => world3dGumballSelectionArgsV1(worldCommandSelectionV1(selection, guestSelectionIds)), [selection, guestSelectionIds]);
 
@@ -149,11 +150,11 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
       localHoverReleaseListeners.current.delete(listener);
     };
   }, []);
-  const releaseLocalHover = useCallback(() => {
+  const releaseLocalHover = useCallback((publish = true) => {
     hoveredInstanceInteractionTargetRef.current = null;
     const last = localPointerHover.current;
     localPointerHover.current = null;
-    if (last) publishHover({ action: last.action, granularity: last.granularity, id: null, protectClear: last.action === "interactionHover" || undefined });
+    if (last && publish) publishHover({ action: last.action, granularity: last.granularity, id: null, protectClear: last.action === "interactionHover" || undefined });
     for (const listener of localHoverReleaseListeners.current) listener();
   }, [hoveredInstanceInteractionTargetRef, publishHover]);
   const publishHoverPaint = useCallback((id: string | null) => {

@@ -24,7 +24,7 @@ describe("PNG reconstruction",()=>{
   const source=input(row.input),before=source.data.slice();
   for(const grant of [1,7,4096]){const job=new PngDecodeJob(source);expect(()=>job.result()).toThrow();const result=finish(job,grant);expect(result.width).toBe(row.expected.width);expect(result.height).toBe(row.expected.height);expect(Array.from(result.pixels)).toEqual(row.expected.pixels);expect(source.data).toEqual(before);}
   const oracle=PNG.sync.read(Buffer.from(source.data),{skipRescale:source.data[24]===16});
-  const pixels=oracle.depth===16?Array.from(oracle.data as unknown as Uint16Array,v=>v>>>8):Array.from(oracle.data);
+  const pixels=oracle.depth===16?Array.from(oracle.data as unknown as Uint16Array,v=>Math.floor((v+128)/257)):Array.from(oracle.data);
   const visible=(values:number[])=>values.map((v,i)=>i%4<3&&row.expected.pixels[i-i%4+3]===0?0:v);
   expect(visible(pixels)).toEqual(visible(row.expected.pixels as number[]));
  });

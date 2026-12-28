@@ -1,0 +1,38 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-hub-stdio-mesh-gltf-prototype-component"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "glTF-only composition of the Stdio Mesh plugin"
+
+[lints]
+workspace = true
+
+[package.metadata.component]
+package = "semio:stdio-mesh"
+
+[package.metadata.semio]
+role = "hub"
+deployment-directory = "🔺️stdio-mesh"
+depends-on = ["stdio"]
+
+[lib]
+crate-type = ["cdylib"]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive-root = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-contract = { workspace = true }
+semio-s-artifact-stdio-gltf = { workspace = true }
+semio-hub-stdio-gltf-editor-apps = { path = "../../../../../🗃️apps/🧊️gltf/✏️editor/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-editor-registration = { path = "../../../../../🗃️apps/🧊️gltf/✏️editor/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-viewer-apps = { path = "../../../../../🗃️apps/🧊️gltf/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-stdio-gltf-viewer-registration = { path = "../../../../../🗃️apps/🧊️gltf/👁️viewer/🪪️registration/📦️packages/🦀️rust" }

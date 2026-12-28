@@ -1,0 +1,10 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/build/playground-preflight/v1",
+ "title": "Everything a playground start would refuse later, found at once",
+ "definitions": {
+  "Check": { "enum": ["catalog", "storage", "graph", "size", "source", "typescript", "locks"] },
+  "Finding": { "type": "object", "additionalProperties": false, "required": ["check", "code", "severity", "subject"], "properties": { "check": { "$ref": "#/definitions/Check" }, "code": { "type": "string", "minLength": 1 }, "severity": { "enum": ["refuse", "warn"] }, "subject": { "type": "string", "minLength": 1 }, "detail": { "type": "object", "additionalProperties": { "type": "string" } } } },
+  "Report": { "type": "object", "additionalProperties": false, "required": ["version", "variant", "findings", "checks"], "properties": { "version": { "const": 1 }, "variant": { "type": "string", "minLength": 1 }, "findings": { "type": "array", "items": { "$ref": "#/definitions/Finding" } }, "checks": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["check", "milliseconds"], "properties": { "check": { "$ref": "#/definitions/Check" }, "milliseconds": { "type": "integer", "minimum": 0 } } } } } }
+ }
+}

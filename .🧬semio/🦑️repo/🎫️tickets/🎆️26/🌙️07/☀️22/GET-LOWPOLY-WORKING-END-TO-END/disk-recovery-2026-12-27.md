@@ -1,0 +1,9 @@
+# Bounded disk recovery check
+
+Read-only capacity status reported 17.58 GiB free, 13.5 GiB hard watermark and soft reclaim idle; the last soft reclaim freed 1.15 MiB. The collector estimated a recent 10.5 GiB/hour image fill rate: at a constant rate this leaves approximately 23 minutes to the hard watermark, not a forecast of the actual build's remaining growth.
+
+The bounded owner command repo cache gc --dry-run --within=5 --reclaim=2GiB --json completed as run 20261227T035303138Z-71403-mw5uqz. It selected 0 bytes within its time budget, reported no stale compiler unit hashes or idle incremental sessions, and explicitly kept three compiler lanes in use or locked. This is a bounded partial observation, not proof the entire cache has no eligible data. The coordinator's retired and unreferenced CAS dry runs separately found no safe retired bytes.
+
+repo cache gc --within=<seconds> --reclaim=<size> is the supported bounded follow-up: it prioritizes measured recovery rate, checkpoints for cancellation, uses nonblocking exclusive area leases, protects active/recent/pressure-pinned entries and may fail to meet its target. A fresh dry run should determine eligible outputs immediately before any collection; no nonzero recovery is established here. The status ledger estimated excess in products and graph images and a blocked portion in loose storage, but these quotas are not evidence of immediately recoverable host bytes: the images are handled by their owners and live contents remain protected. Cargo, Nx, Bazel and test-evidence areas are owner-managed, not generic cache-gc deletion targets. Previously removed idle XLSX cache was separately validated at the time and is not a present candidate; the Lowpoly frozen lane remains needed.
+
+No cleanup, signal, file removal or cache mutation was performed in this check.

@@ -1,0 +1,11 @@
+[
+  { "id": "panel label", "html": "<div data-slot=\"panel\"><span data-target>Fill</span></div>", "selectable": false },
+  { "id": "panel tab", "html": "<div data-slot=\"panel-tabs\"><button data-target>Inspection</button></div>", "selectable": false },
+  { "id": "navbar title", "html": "<div data-slot=\"navbar\"><span data-target>Demo</span></div>", "selectable": false },
+  { "id": "footer hint", "html": "<div data-slot=\"footer\"><span data-target>2 selected</span></div>", "selectable": false },
+  { "id": "field", "html": "<div data-slot=\"panel\"><input data-target></div>", "selectable": true },
+  { "id": "editable text", "html": "<div data-slot=\"panel\"><div contenteditable=\"true\"><span data-target>Note</span></div></div>", "selectable": true },
+  { "id": "refusal message", "html": "<div data-slot=\"panel\"><p role=\"alert\"><span data-target>Not saved</span></p></div>", "selectable": true },
+  { "id": "status message", "html": "<div data-slot=\"footer\"><span role=\"status\" data-target>Saved</span></div>", "selectable": true },
+  { "id": "outside the chrome", "html": "<main><p data-target>Body</p></main>", "selectable": true }
+]

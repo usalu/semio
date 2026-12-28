@@ -3,6 +3,7 @@ import {recoveryCapacityOperationV1} from "./🛡️recovery-class/🟦️.ts";
 import {systemAncestryV1} from "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
 import {growthParentBorrowableV1,holdPhysicalGrowthV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts";
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
+import capacitySchema from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
 import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {SCHEDULER_POLICY_V1,schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
 import {ownedRequesterEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
@@ -277,20 +278,24 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
     if(refused!==undefined)return refused;
    }
    const releasePin=()=>{const release=releaseParent;releaseParent=undefined;release?.();};
-   let extraMegabytes=Math.ceil(ask.extraMegabytes);
+   let extraMegabytes=Math.ceil(ask.extraMegabytes),queuedSinceMs=schedule.now();
    try{
     if(ask.recalculate){
      const actual=ask.recalculate();
      if(!Number.isSafeInteger(actual)||actual<0||actual>extraMegabytes)throw refuseBuildV1("invalid","host-capacity.actual-bounded-growth-requirement-required");
      extraMegabytes=actual;
     }
-    if(ask.retry&&parentGrant!==undefined&&ask.recalculate&&extraMegabytes===ask.retry.queuedMegabytes&&Number.isSafeInteger(ask.retry.waitMilliseconds)&&ask.retry.waitMilliseconds>0&&ask.retry.valid())deadlineMs=Math.min(deadlineMs,schedule.now()+ask.retry.waitMilliseconds);
+    if(ask.retry&&parentGrant!==undefined&&ask.recalculate&&extraMegabytes===ask.retry.queuedMegabytes&&Number.isSafeInteger(ask.retry.waitMilliseconds)&&ask.retry.waitMilliseconds>0&&ask.retry.valid()){
+     deadlineMs=Math.min(deadlineMs,schedule.now()+ask.retry.waitMilliseconds);
+     const since=ask.retry.queuedSinceMs;
+     if(since!==undefined&&Number.isSafeInteger(since)&&since>=0)queuedSinceMs=Math.max(0,queuedSinceMs-capacitySchema.definitions.Protocol.const.queuedSinceMaximumMilliseconds,Math.min(queuedSinceMs,since));
+    }
     if(ask.signal.aborted){releasePin();return Object.freeze({granted:false as const,reason:"cancelled" as const});}
     if(extraMegabytes!==Math.ceil(ask.extraMegabytes))try{ask.write(`[capacity] parent rebooked; ${ask.unit} needs ${extraMegabytes} MB more / [capacity] Übergeordnete Reservierung erneuert; ${ask.unit} benötigt ${extraMegabytes} MB zusätzlich`);}catch{}
     if(extraMegabytes===0){handedOff=true;return Object.freeze({granted:true as const,megabytes:0,release:releasePin});}
    }catch(error){releasePin();throw error;}
    const once=(waitMilliseconds:number)=>new Promise<Awaited<ReturnType<GrantGrowthPortV1["acquire"]>>|undefined>(accept=>{
-    const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:"cargo-growth",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:Math.max(1,extraMegabytes),perJobMegabytes:0,cpuPerJob:1,label:parentGrant===undefined||!/^[A-Za-z0-9_-]{8,32}$/u.test(parentGrant)?"unit-growth":hostGrowthLabelV1(parentGrant),...ask.floorMegabytes===undefined||ask.floorMegabytes>=extraMegabytes?{}:{minimumMegabytes:Math.max(1,extraMegabytes),floorMegabytes:Math.max(1,Math.ceil(ask.floorMegabytes))}});
+    const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:"cargo-growth",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:Math.max(1,extraMegabytes),perJobMegabytes:0,cpuPerJob:1,queuedSinceMs,label:parentGrant===undefined||!/^[A-Za-z0-9_-]{8,32}$/u.test(parentGrant)?"unit-growth":hostGrowthLabelV1(parentGrant),...ask.floorMegabytes===undefined||ask.floorMegabytes>=extraMegabytes?{}:{minimumMegabytes:Math.max(1,extraMegabytes),floorMegabytes:Math.max(1,Math.ceil(ask.floorMegabytes))}});
     const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
     let release=()=>{},admitted=false,timedOut=false,queuedAtTimeout=false;const held=new Promise<void>(done=>{release=done;});
     const stop=()=>{if(!admitted)controller.abort(refuseCapacityV1("cancelled","unit-growth-cancelled"));release();};
@@ -301,7 +306,7 @@ export function createGrantGrowthPortV1(input:HostCapacityPortsV1&Readonly<{envi
      },waitMilliseconds);timer.unref?.();
     if(ask.signal.aborted)stop();else ask.signal.addEventListener("abort",stop,{once:true});
     const leave=()=>{clearTimeout(timer);ask.signal.removeEventListener("abort",stop);};
-    const refused=(error?:unknown)=>{leave();if(ask.signal.aborted)accept(Object.freeze({granted:false as const,reason:"cancelled" as const}));else if(timedOut)accept(Object.freeze({granted:false as const,reason:"timeout" as const,...queuedAtTimeout?{queuedMegabytes:extraMegabytes}:{}}));else{if(error!==undefined)try{ask.write(error instanceof Error?error.message:String(error));}catch{}accept(undefined);}};
+    const refused=(error?:unknown)=>{leave();if(ask.signal.aborted)accept(Object.freeze({granted:false as const,reason:"cancelled" as const}));else if(timedOut)accept(Object.freeze({granted:false as const,reason:"timeout" as const,...queuedAtTimeout?{queuedMegabytes:extraMegabytes,queuedSinceMs}:{}}));else{if(error!==undefined)try{ask.write(error instanceof Error?error.message:String(error));}catch{}accept(undefined);}};
     withHostCapacityV1({observe:()=>Promise.resolve(0),...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,write:ask.write,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;handedOff=true;clearTimeout(timer);accept(Object.freeze({granted:true as const,...ask.recalculate?{megabytes:extraMegabytes}:{},release:()=>{leave();release();}}));void handle;await held;}).then(()=>{if(!admitted)refused();else releasePin();},error=>{if(!admitted)refused(error);else {leave();releasePin();}});
    });
    try { for(;;){

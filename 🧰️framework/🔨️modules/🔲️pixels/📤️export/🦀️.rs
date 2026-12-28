@@ -67,6 +67,7 @@ pub fn stage_labels(stage:&str)->(&'static str,&'static str){
         "encode-tiff"=>("Encoding TIFF","TIFF wird kodiert"),
         "encode-gif"=>("Encoding GIF","GIF wird kodiert"),
         "encode-webp"=>("Encoding WebP","WebP wird kodiert"),
+        "scale"=>("Scaling image","Bild wird skaliert"),
         _=>("Preparing download","Download wird vorbereitet"),
     }
 }

@@ -2,7 +2,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import Ajv from "ajv";
-import { browserDocumentKeyV1, browserFolderV1, BROWSER_DATA_DIR, BROWSER_DOCUMENT_FORMAT, type BrowserDocumentChannelV1, type BrowserDocumentEventV1, type BrowserDocumentHeadV1, type BrowserDocumentLocksV1, type BrowserDocumentMessageV1, type BrowserDocumentRecordsV1 } from "../🟦️.ts";
+import { browserDocumentKeyV1, browserFolderV1, sameBrowserSavedCopyV1, BROWSER_DATA_DIR, BROWSER_DOCUMENT_FORMAT, type BrowserDocumentChannelV1, type BrowserDocumentEventV1, type BrowserDocumentHeadV1, type BrowserDocumentLocksV1, type BrowserDocumentMessageV1, type BrowserDocumentRecordsV1 } from "../🟦️.ts";
 import cases from "./🧫️cases.json";
 import schema from "../🧬️schema/🔣️.json";
 
@@ -26,6 +26,10 @@ function memory() {
       archives.set(head.key, archive);
     },
     remove: async (event) => void (heads.delete(event.key), archives.delete(event.key), events.push(event)),
+    removeIfUnchanged: async (event, expected) => {
+      if (!sameBrowserSavedCopyV1(heads.get(event.key), archives.get(event.key), expected)) return false;
+      heads.delete(event.key); archives.delete(event.key); events.push(event); return true;
+    },
     append: async (event) => void events.push(event),
     events: async () => events,
   };
@@ -139,9 +143,34 @@ describe("browser folder", () => {
     await a.request(url("one"), { method: "PUT", body: new ArrayBuffer(1) }, "a");
     expect(shared.messages.filter((message) => message.kind === "writer").map((message) => message.kind === "writer" && [message.client, message.writer])).toEqual([["a", true], ["b", false]]);
     expect(followed).toBe(1);
+    const key = browserDocumentKeyV1(PATH, "one");
+    expect([a.follows(key, "a"), b.follows(key, "b"), b.follows(key, "unknown")]).toEqual([false, true, false]);
     a.release(browserDocumentKeyV1(PATH, "one"));
     await settle();
     expect(followed).toBeGreaterThanOrEqual(2);
+    expect(b.follows(browserDocumentKeyV1(PATH, "one"), "b")).toBe(false);
     expect(shared.messages.filter((message) => message.kind === "writer" && message.client === "b" && message.writer)).toHaveLength(1);
   });
+});
+
+test("a bounded confirmed backup is removed only unchanged and unlocked", async () => {
+  const cases: {name:string;original:string;replacement:string;held:boolean;removed:boolean}[] = await import("./safe-removal.json").then((value)=>value.default);
+  const schema = await import("../🧬️schema/safe-removal.schema.json").then((value)=>value.default);
+  expect(new Ajv({ strict: false }).compile(schema)(cases)).toBe(true);
+  using oracle = new Database(":memory:");
+  const allowed = oracle.query<{ok:number},[string,string,number]>("select (?1 = ?2 and ?3 = 0) as ok");
+  for(const row of cases) {
+    const store=memory(), shared=origin();
+    const a=browserFolderV1({records:store.records,locks:shared.locks,channel:shared.channel("a"),now:()=>1});
+    const b=browserFolderV1({records:store.records,locks:shared.locks,channel:shared.channel("b"),now:()=>1});
+    const key=browserDocumentKeyV1(PATH,"confirmed");
+    await a.request(url("confirmed"),{method:"PUT",body:new TextEncoder().encode(row.original).buffer},"a");
+    const snapshot=await b.captureSavedCopy(key); expect(snapshot,row.name).not.toBeNull();
+    if(row.replacement!==row.original) await a.request(url("confirmed"),{method:"PUT",body:new TextEncoder().encode(row.replacement).buffer},"a");
+    if(!row.held) { a.release(key); await settle(); }
+    expect(await b.removeSavedCopy(snapshot!),row.name).toBe(row.removed);
+    expect(Boolean(allowed.get(row.original,row.replacement,Number(row.held))?.ok),row.name).toBe(row.removed);
+    expect(store.archives.has(key),row.name).toBe(!row.removed);
+    a.release(key);
+  }
 });

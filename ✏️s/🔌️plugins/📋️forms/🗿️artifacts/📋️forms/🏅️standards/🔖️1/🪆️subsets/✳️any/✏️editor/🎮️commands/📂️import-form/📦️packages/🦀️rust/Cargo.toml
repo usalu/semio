@@ -54,6 +54,6 @@ semio-s-artifact-forms-forms-tests = { path = "../../../../../🧬️schema/✅�
 semio-s-artifact-forms-forms-tests-2 = { path = "../../../../../🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust" }
 semio-s-artifact-forms-forms-tests-3 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-csv = { workspace = true }
-semio-s-artifact-stdio-xlsx-base = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-io = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }

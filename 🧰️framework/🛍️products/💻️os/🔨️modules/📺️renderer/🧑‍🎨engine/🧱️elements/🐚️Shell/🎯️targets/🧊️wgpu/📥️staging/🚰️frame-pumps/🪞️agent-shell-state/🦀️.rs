@@ -3,7 +3,6 @@
 use super::*;
 use semio_os_shell::{Anchor, ByAnchor, DockSkeleton as SchemaDockSkeleton, DockTab, LayoutNode, ShellCommand, ShellState as SchemaShellState, SplitOrientation};
 use semio_renderer_wgpu_shell_chrome_state::DockSkeleton;
-use semio_renderer_wgpu_shell_commands::staged_key;
 use semio_renderer_wgpu_shell_prefs::dsl_value_as_json;
 use semio_renderer_wgpu_shell_windows::{WindowIconOverride, WindowTitleOverride};
 use semio_ui_declaration::layout::{Axis, WindowLayout, WindowLayoutNode};
@@ -203,13 +202,13 @@ impl FramePumpsCtx<'_> {
         }
         state.action_pane_folded_by_window = self.windows.action_panel_folded.clone();
         state.action_pane_expanded_by_window = self.windows.action_panel_expanded.iter().map(|(window, action)| (window.clone(), Some(action.clone()))).collect();
-        for (key, args) in &self.commands.staged_action_args {
-            if let Some((window, action)) = key.rsplit_once(':') {
+        for (window, actions) in &self.commands.staged_action_args {
+            for (action, args) in actions {
                 state.staged_action_args.entry(window.to_string()).or_default().insert(action.to_string(), args.iter().map(|(id, value)| (id.clone(), value.clone())).collect());
             }
         }
         state.active_utility_by_window = self.windows.active_utility_by_window.iter().map(|(window, utility)| (window.clone(), Some(utility.clone()))).collect();
-        state.active_tool_id = session.and_then(|session| session.view_state.active_tool_id.clone());
+        state.active_tool_id = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).and_then(|owner| owner.view_state.active_tool_id.clone());
         state.command_panel_expanded = self.commands.expanded_command_id.clone();
         state.staged_command_args = self.commands.staged_command_args.iter().map(|(command, args)| (command.clone(), args.iter().map(|(id, value)| (id.clone(), value.clone())).collect())).collect();
         state.panels_visible = by_anchor(|anchor| self.dock.anchor_state(anchor).visible);
@@ -382,32 +381,48 @@ impl FramePumpsCtx<'_> {
                 self.docs.app_labels_overlay = typed(overlay)?;
             }
             ShellCommand::SetActionPaneFolded { window_id, folded } => {
+                if self.dock.dock.window_kind_id(&window_id).is_none() { return Err(UNKNOWN_TARGET.into()); }
                 self.windows.action_panel_folded.insert(window_id, folded);
             }
             ShellCommand::SetActionPaneExpanded { window_id, action_id } => {
+                if !self.dock.accepts_action_draft(self.docs, self.plugins, &window_id, action_id.as_deref(), None) { return Err(UNKNOWN_TARGET.into()); }
                 match action_id {
                     Some(action_id) => self.windows.action_panel_expanded.insert(window_id, action_id),
                     None => self.windows.action_panel_expanded.remove(&window_id),
                 };
             }
             ShellCommand::StageActionArg { window_id, action_id, arg_id, value } => {
-                self.commands.staged_action_args.entry(staged_key(&window_id, &action_id)).or_default().insert(arg_id, value);
+                if !self.dock.accepts_action_draft(self.docs, self.plugins, &window_id, Some(&action_id), Some(&arg_id)) { return Err(UNKNOWN_TARGET.into()); }
+                self.commands.stage_arg(&window_id, &action_id, &arg_id, value);
             }
             ShellCommand::ResetActionArgs { window_id, action_id } => {
-                self.commands.staged_action_args.remove(&staged_key(&window_id, &action_id));
+                if !self.dock.accepts_action_draft(self.docs, self.plugins, &window_id, Some(&action_id), None) { return Err(UNKNOWN_TARGET.into()); }
+                self.commands.reset_staged_args(&window_id, &action_id);
             }
-            ShellCommand::SetActiveUtility { window_id, utility_id } => self.windows.set_active_utility(&window_id, utility_id.as_deref(), self.chrome, self.docs),
+            ShellCommand::SetActiveUtility { window_id, utility_id } => {
+                self.dock.utility_owner(self.docs, self.plugins, &window_id, utility_id.as_deref()).ok_or(UNKNOWN_TARGET)?;
+                self.windows.set_active_utility(&window_id, utility_id.as_deref(), self.chrome, self.docs);
+            }
             ShellCommand::SetActiveTool { tool_id } => {
-                if self.docs.session.is_none() {
+                let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).ok_or(UNKNOWN_TARGET)?;
+                if tool_id.as_ref().is_some_and(|id| !owner.app.tools.iter().any(|tool| &tool.id == id)) {
                     return Err(UNKNOWN_TARGET.into());
                 }
-                self.docs.write_active_tool(|_| true, tool_id.as_deref());
+                let plugin = owner.plugin_id.clone();
+                let app = owner.app.id.clone();
+                let instance = owner.instance_id;
+                self.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, tool_id.as_deref());
             }
-            ShellCommand::SetCommandExpanded { command_id } => self.commands.expanded_command_id = command_id,
+            ShellCommand::SetCommandExpanded { command_id } => {
+                if command_id.as_deref().is_some_and(|key| self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, key, None).is_none()) { return Err(UNKNOWN_TARGET.into()); }
+                self.commands.expanded_command_id = command_id;
+            }
             ShellCommand::StageCommandArg { command_id, arg_id, value } => {
+                if self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, &command_id, Some(&arg_id)).is_none() { return Err(UNKNOWN_TARGET.into()); }
                 self.commands.staged_command_args.entry(command_id).or_default().insert(arg_id, value);
             }
             ShellCommand::ResetCommandArgs { command_id } => {
+                if self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, &command_id, None).is_none() { return Err(UNKNOWN_TARGET.into()); }
                 self.commands.staged_command_args.remove(&command_id);
             }
             ShellCommand::SetPanelVisible { anchor, visible } => {
@@ -467,13 +482,11 @@ impl FramePumpsCtx<'_> {
             ShellCommand::SetMobilePanelVisible { visible } => self.dock.mobile_panel_visible = visible,
             ShellCommand::SetExtraWindows { windows } => self.set_agent_extra_windows(windows)?,
             ShellCommand::SetWindowTitle { window_id, title } => {
-                let session = self.docs.session.as_ref().ok_or(UNKNOWN_TARGET)?;
-                self.dock.dock.window_kind_id(&window_id).ok_or(UNKNOWN_TARGET)?;
+                let (session, _) = self.dock.mounted_window(self.docs, self.plugins, &window_id).ok_or(UNKNOWN_TARGET)?;
                 self.windows.window_title_overrides.insert(window_id, WindowTitleOverride { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), app_instance_id: session.instance_id, title });
             }
             ShellCommand::SetWindowIcon { window_id, icon } => {
-                let session = self.docs.session.as_ref().ok_or(UNKNOWN_TARGET)?;
-                self.dock.dock.window_kind_id(&window_id).ok_or(UNKNOWN_TARGET)?;
+                let (session, _) = self.dock.mounted_window(self.docs, self.plugins, &window_id).ok_or(UNKNOWN_TARGET)?;
                 self.windows.window_icon_overrides.insert(window_id, WindowIconOverride { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), app_instance_id: session.instance_id, icon_id: icon.0 });
             }
             ShellCommand::SetSearchOpen { open } => self.commands.set_search_open(open, self.input),

@@ -166,6 +166,8 @@ fn platform_role(role: &str, multiline: bool) -> accesskit::Role {
         "radiogroup" => Role::RadioGroup,
         "region" => Role::Region,
         "row" => Role::Row,
+        "rowheader" => Role::RowHeader,
+        "columnheader" => Role::ColumnHeader,
         "separator" => Role::Splitter,
         "slider" => Role::Slider,
         "spinbutton" => Role::SpinButton,

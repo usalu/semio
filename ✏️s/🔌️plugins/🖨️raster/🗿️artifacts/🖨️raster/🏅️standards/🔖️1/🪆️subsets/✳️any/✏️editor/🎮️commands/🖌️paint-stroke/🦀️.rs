@@ -45,11 +45,20 @@ pub struct PaintStroke {
     pub ys: Vec<f64>,
     pub phase: Option<String>,
     pub reason: Option<String>,
-    pub gesture: Option<String>,
+    pub press: Option<String>,
+    pub ps: Option<Vec<f64>>,
+}
+
+impl PaintStroke {
+    /// 📍️ The dispatched samples on the stroke grid, each with its pressure byte.
+    fn samples(&self) -> Vec<RasterStrokePoint> {
+        self.xs.iter().zip(&self.ys).enumerate().map(|(index, (x, y))| RasterStrokePoint::on_grid(*x, *y).with_pressure(u32::from(self.ps.as_ref().and_then(|ps| ps.get(index)).map_or(FULL_PRESSURE, |value| quantize_pressure(*value))))).collect()
+    }
 }
 //#endregion 🔖️Payload
 
 //#region 🎨️Leaf
+use semio_framework_pixels::editing::{quantize_pressure, FULL_PRESSURE};
 pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::paint_refusal::{hex_color, paint_target_refusal, raster_fault, raster_fault_notices, rewrite_target_refusal, selection};
 
 /// ✏️ The leaf tool a stroke tool writes: the pencil is the brush with a hard edge.
@@ -70,11 +79,14 @@ pub fn paint_stroke_leaf(payload: &PaintStroke, document: &RasterSnapshot, confi
     if !matches!(payload.tool.as_str(), "brush" | "eraser" | "pencil") {
         return Err(raster_fault("raster.paint.tool-invalid"));
     }
-    if payload.xs.len() != payload.ys.len() || payload.xs.is_empty() || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
+    if payload.xs.len() != payload.ys.len() || payload.ps.as_ref().is_some_and(|ps| ps.len() != payload.xs.len()) || payload.xs.is_empty() || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
         return Err(raster_fault("raster.paint.points-invalid"));
     }
     if let Some(refusal) = paint_target_refusal(&payload.layer_id, document, config) {
         return Err(refusal);
+    }
+    if payload.tool == "eraser" && config.paint_target == "pixels" && matches!(semio_s_artifact_raster_raster_model::find_layer(&document.layers, &payload.layer_id), Some(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { alpha_locked: true, .. })) {
+        return Err(raster_fault("raster.paint.alpha-locked"));
     }
     let target = config.paint_target.as_str();
     let color = match target {
@@ -85,8 +97,8 @@ pub fn paint_stroke_leaf(payload: &PaintStroke, document: &RasterSnapshot, confi
         _ => hex_color(&config.brush_color).ok_or_else(|| raster_fault("raster.brush.color-invalid"))?,
     };
     let unit = |value: f64| if value.is_finite() { value.clamp(0.0, 1.0) } else { 1.0 };
-    let brush = RasterBrush { size: config.brush_size.clamp(0.1, 4096.0), hardness: stroke_hardness(&payload.tool, config), opacity: unit(config.brush_opacity), color };
-    let points = payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint::on_grid(*x, *y)).collect();
+    let brush = RasterBrush { size: config.brush_size.clamp(0.1, 4096.0), hardness: stroke_hardness(&payload.tool, config), opacity: unit(config.brush_opacity), color, pressure_size: config.paint_tools.pressure_size, pressure_opacity: config.paint_tools.pressure_opacity };
+    let points = payload.samples();
     Ok(RasterMutation::PaintStroke(PaintStrokeLeaf { layer_id: payload.layer_id.clone(), target: target.to_string(), tool: leaf_tool(&payload.tool), brush, points, selection: selection(config, &payload.layer_id)?, split: None }))
 }
 
@@ -302,10 +314,10 @@ pub fn handle_in_window(payload: &PaintStroke, doc: &ArtifactView<'_, RasterSnap
     let refresh=payload.phase.as_deref()==Some("refresh");
     if refresh&&window.stroke.is_none(){return Ok((Emit::default(),window.clone()));}
     let phase = if refresh{GesturePhase::Stream}else{GesturePhase::parse(payload.phase.as_deref(), payload.reason.as_deref()).ok_or_else(|| raster_fault("raster.stroke.phase-invalid"))?};
-    if payload.xs.len() != payload.ys.len() || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
+    if payload.xs.len() != payload.ys.len() || payload.ps.as_ref().is_some_and(|ps| ps.len() != payload.xs.len()) || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
         return Err(raster_fault("raster.paint.points-invalid"));
     }
-    let gesture = if refresh{window.stroke.as_deref().map(|state|state.gesture.as_str())}else{payload.gesture.as_deref().filter(|gesture| !gesture.is_empty())};
+    let gesture = if refresh{window.stroke.as_deref().map(|state|state.gesture.as_str())}else{payload.press.as_deref().filter(|gesture| !gesture.is_empty())};
     if matches!(phase, GesturePhase::Stream | GesturePhase::Commit) && gesture.is_none() {
         return Err(raster_fault("raster.stroke.gesture-required"));
     }
@@ -332,7 +344,7 @@ pub fn handle_in_window(payload: &PaintStroke, doc: &ArtifactView<'_, RasterSnap
         GesturePhase::Stream | GesturePhase::Commit if payload.xs.is_empty() => None,
         _ => Some(paint_stroke_leaf(payload, doc.snapshot, cfg.snapshot)?),
     };
-    let tick = PaintToolRequest { stroke, points: payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint::on_grid(*x, *y)).collect() };
+    let tick = PaintToolRequest { stroke, points: payload.samples() };
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
     let drive = drive_gesture::<RasterPaintTool>(open, press, phase, Some(tick), seed, "").map_err(|refusal| Fault::new(semio_plugin::FaultOrigin::App, refusal.code(), "the paint tool refused the stroke"))?;
     let stroke = drive.next.map_or_else(|| window.stroke.clone(), |next| next.map(Box::new));

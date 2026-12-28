@@ -49,6 +49,7 @@ interface StepperProps extends ElementProps {
   onPointerDown?: () => void;
   onPointerUp?: () => void;
   onPointerCancel?: () => void;
+  onEditCancel?: () => void;
   interactionId?: string;
   showLabel?: boolean;
   /** 🏷️ The element naming the value field when an enclosing form owns the label (a staged dialog field). */
@@ -76,21 +77,31 @@ interface StepperProps extends ElementProps {
 /**
  * 🎛️ Numeric stepper with increment, decrement, and drag-to-adjust.
  **/
-export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, "aria-describedby": describedBy, "aria-required": ariaRequired, "aria-invalid": ariaInvalid, "aria-errormessage": errorMessage, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
+export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, onEditCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, "aria-describedby": describedBy, "aria-required": ariaRequired, "aria-invalid": ariaInvalid, "aria-errormessage": errorMessage, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
   const borderRef = useSharedBorderFrameRef<HTMLDivElement>();
   const mixedLabel = useLabel("ui.common.mixedValues");
   const decrementLabel = useLabel("ui.tableStepper.decrement");
   const incrementLabel = useLabel("ui.tableStepper.increment");
   const borderClass = borderNormalClass;
   const [internalValue, setInternalValue] = reactHostPort.useState(value ?? defaultValue);
-  const [isEditing, setIsEditing] = reactHostPort.useState(false);
+  const editing = reactHostPort.useRef(false);
+  const beginEdit = () => {
+    if (editing.current) return;
+    editing.current = true;
+    onPointerDown?.();
+  };
+  const finishEdit = (cancel: boolean) => {
+    if (!editing.current) return;
+    editing.current = false;
+    if (cancel) onEditCancel?.();
+    else onPointerUp?.();
+  };
   const [draft, setDraft] = reactHostPort.useState<string | null>(null);
   const [refusal, setRefusal] = reactHostPort.useState<{ readonly message: string | null } | null>(null);
   const snaps = reactHostPort.useMemo(() => snapValues ?? [], [snapValues]);
   const shownText = reactHostPort.useCallback((shown: number): string => (precision === undefined && displayFactor == null ? formatNumber(shown) : uiNumberDisplayText(shown, displayFactor, precision)), [displayFactor, precision]);
   const [hasBeenEdited, setHasBeenEdited] = reactHostPort.useState(false);
-  const intervalRef = reactHostPort.useRef<NodeJS.Timeout | null>(null);
-  const timeoutRef = reactHostPort.useRef<NodeJS.Timeout | null>(null);
+  const press = reactHostPort.useRef<{ pointerId: number; timer?: ReturnType<typeof setTimeout> | undefined; value: number } | null>(null);
   const commands = useInteractionCommands();
   const setActiveInteraction = commands?.setActiveInteraction;
 
@@ -111,63 +122,33 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
     [displayFactor, min, max, precision],
   );
 
-  const updateValue = reactHostPort.useCallback(
-    (newValue: number) => {
-      const clampedValue = clampValue(newValue);
-      setInternalValue(clampedValue);
-      onChange?.(clampedValue);
-    },
-    [clampValue, onChange],
-  );
+  const beginStep = () => {
+    setHasBeenEdited(true);
+    setDraft(null);
+    setRefusal(null);
+    if (interactionId) setActiveInteraction?.(id, interactionId);
+    onPointerDown?.();
+  };
 
-  /** 🧮️➖️ Increment/decrement path: reports a relative delta via {@link onDelta} when provided (e.g. mixed-selection nudging), otherwise falls back to an absolute {@link onChange}. */
-  const applyDelta = reactHostPort.useCallback(
-    (increment: number) => {
-      const clampedValue = clampValue(internalValue + increment);
-      setInternalValue(clampedValue);
+  const applyDelta = (current: number, increment: number) => {
+    const next = clampValue(current + increment);
+    if (next !== current) {
+      setInternalValue(next);
       if (onDelta) onDelta(increment);
-      else onChange?.(clampedValue);
-    },
-    [internalValue, clampValue, onDelta, onChange],
-  );
-
-  const startContinuousChange = reactHostPort.useCallback(
-    (increment: number) => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-      timeoutRef.current = setTimeout(() => {
-        intervalRef.current = setInterval(() => {
-          setInternalValue((prev) => {
-            const newValue = clampValue(prev + increment);
-            return newValue;
-          });
-        }, 100);
-      }, 500);
-    },
-    [clampValue, onChange],
-  );
-
-  const stopContinuousChange = reactHostPort.useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
+      else onChange?.(next);
     }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
+    return next;
+  };
+
+  reactHostPort.useEffect(() => () => {
+    clearTimeout(press.current?.timer);
+    press.current = null;
   }, []);
-
-  reactHostPort.useEffect(() => {
-    return () => {
-      stopContinuousChange();
-    };
-  }, [stopContinuousChange]);
 
   /** ⌨️ A typed value reads in display units: unreadable text or a value crossing a hard bound is refused (the draft kept, the
    * bound's refusal shown, nothing dispatched); an admitted one is dispatched exactly, never clamped. */
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    beginEdit();
     const text = e.target.value;
     setDraft(text);
     if (text === "" && !e.target.validity.badInput && onClear) {
@@ -204,50 +185,45 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
     else onChange?.(next);
   };
 
-  const handleStepUp = () => {
-    applyDelta(step);
+  const finishPress = (cancel: boolean, pointerId?: number) => {
+    const active = press.current;
+    if (!active || (pointerId !== undefined && active.pointerId !== pointerId)) return;
+    press.current = null;
+    clearTimeout(active.timer);
+    if (interactionId) setActiveInteraction?.(id, undefined);
+    if (cancel) onPointerCancel?.();
+    else onPointerUp?.();
   };
 
-  const handleStepDown = () => {
-    applyDelta(-step);
-  };
+  reactHostPort.useEffect(() => {
+    if (disabled) finishPress(true);
+  }, [disabled]);
 
-  const handleMouseDown = (increment: number) => {
-    return () => {
-      if (!hasBeenEdited) setHasBeenEdited(true);
-      if (interactionId && setActiveInteraction) setActiveInteraction(id, interactionId);
-      if (!isEditing) {
-        setIsEditing(true);
-      }
-      setDraft(null);
-      setRefusal(null);
-      onPointerDown?.();
-      if (increment > 0) {
-        handleStepUp();
-      } else {
-        handleStepDown();
-      }
-      startContinuousChange(increment);
-    };
-  };
-
-  const handleMouseUp = () => {
-    stopContinuousChange();
-    if (interactionId && setActiveInteraction) setActiveInteraction(id, undefined);
-    if (isEditing) {
-      setIsEditing(false);
-    }
-    onPointerUp?.();
-  };
-
-  const handleMouseLeave = () => {
-    stopContinuousChange();
-    if (interactionId && setActiveInteraction) setActiveInteraction(id, undefined);
-    if (isEditing) {
-      setIsEditing(false);
-    }
-    onPointerCancel?.();
-  };
+  const pressHandlers = (increment: number) => ({
+    onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+      if (press.current || event.button > 0 || event.isPrimary === false || event.currentTarget.disabled) return;
+      event.currentTarget.parentElement?.querySelector<HTMLInputElement>("input:focus")?.blur();
+      event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
+      const active = { pointerId: event.pointerId, timer: undefined as ReturnType<typeof setTimeout> | undefined, value: internalValue };
+      press.current = active;
+      beginStep();
+      const repeat = (delay: number) => {
+        if (press.current !== active) return;
+        const next = applyDelta(active.value, increment);
+        if (next === active.value || (increment > 0 ? next === max : next === min)) return;
+        active.value = next;
+        active.timer = setTimeout(() => repeat(100), delay);
+      };
+      repeat(600);
+    },
+    onClick(event: React.MouseEvent<HTMLButtonElement>) {
+      if (event.detail !== 0 || press.current) return;
+      beginStep();
+      applyDelta(internalValue, increment);
+      if (interactionId) setActiveInteraction?.(id, undefined);
+      onPointerUp?.();
+    },
+  });
 
   const canStepDown = !disabled && (min === undefined || internalValue > min);
   const canStepUp = !disabled && (max === undefined || internalValue < max);
@@ -262,6 +238,9 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
     <div
       ref={borderRef}
       data-slot="stepper-group"
+      onPointerUp={event => finishPress(false, event.pointerId)}
+      onPointerCancel={event => finishPress(true, event.pointerId)}
+      onLostPointerCapture={event => finishPress(true, event.pointerId)}
       data-shared-border-frame=""
       data-shared-border-edges="top right bottom left"
       aria-disabled={disabled || undefined}
@@ -273,13 +252,9 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
         data-shared-border-cell=""
         aria-label={decrementLabel}
         type="button"
-        onMouseDown={handleMouseDown(-step)}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseLeave}
-        onTouchStart={handleMouseDown(-step)}
-        onTouchEnd={handleMouseUp}
+        {...pressHandlers(-step)}
         disabled={!canStepDown}
-        className="flex w-medium shrink-0 self-stretch cursor-pointer items-center justify-center hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:bg-muted"
+        className="flex min-h-6 w-medium min-w-6 touch-none shrink-0 self-stretch pointer-coarse:min-h-11 pointer-coarse:w-11 pointer-coarse:min-w-11 cursor-pointer items-center justify-center hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:bg-muted"
       >
         <RemoveIcon className="size-tiny" />
       </button>
@@ -293,41 +268,28 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
         value={mixed && !hasBeenEdited ? "" : (draft ?? (empty ? "" : shownText(displayedValue)))}
         required={required}
         onChange={handleInputChange}
-        onFocus={() => {
-          if (!hasBeenEdited) setHasBeenEdited(true);
-          if (!isEditing) {
-            setIsEditing(true);
-          }
-          onPointerDown?.();
-        }}
+        onFocus={() => setHasBeenEdited(true)}
         onBlur={() => {
-          if (isEditing) {
-            setIsEditing(false);
-          }
           if (!refusal) setDraft(null);
-          onPointerUp?.();
+          finishEdit(false);
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           const lawKey = uiNumberFieldKey(e.key, e.shiftKey, min, max);
           if (lawKey !== null) {
             e.preventDefault();
-            if (!isEditing) {
-              setIsEditing(true);
-            }
+            beginEdit();
             handleKey(lawKey.key, lawKey.large);
-          } else if (e.key === "Escape") {
+          } else if (e.key === "Escape" || e.key === "Enter") {
+            if (!editing.current && draft === null) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const cancel = e.key === "Escape";
+            if (!cancel && refusal) return;
             setRefusal(null);
             setDraft(null);
-            if (isEditing) {
-              setIsEditing(false);
-              setInternalValue(value ?? defaultValue);
-              (e.target as HTMLInputElement).blur();
-            }
-          } else if (e.key === "Enter") {
-            if (isEditing) {
-              setIsEditing(false);
-              (e.target as HTMLInputElement).blur();
-            }
+            if (cancel) setInternalValue(value ?? defaultValue);
+            finishEdit(cancel);
           }
         }}
         className="file:text-element placeholder:text-muted-foreground text-element flex min-h-medium min-w-0 flex-1 border-0 bg-transparent px-double text-center text-base transition-[color,border-color] outline-none file:inline-flex file:h-medium file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-0 md:text-sm [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
@@ -354,13 +316,9 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
         data-shared-border-cell=""
         aria-label={incrementLabel}
         type="button"
-        onMouseDown={handleMouseDown(step)}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseLeave}
-        onTouchStart={handleMouseDown(step)}
-        onTouchEnd={handleMouseUp}
+        {...pressHandlers(step)}
         disabled={!canStepUp}
-        className="flex w-medium shrink-0 self-stretch cursor-pointer items-center justify-center hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:bg-muted"
+        className="flex min-h-6 w-medium min-w-6 touch-none shrink-0 self-stretch pointer-coarse:min-h-11 pointer-coarse:w-11 pointer-coarse:min-w-11 cursor-pointer items-center justify-center hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:bg-muted"
       >
         <AddIcon className="size-tiny" />
       </button>

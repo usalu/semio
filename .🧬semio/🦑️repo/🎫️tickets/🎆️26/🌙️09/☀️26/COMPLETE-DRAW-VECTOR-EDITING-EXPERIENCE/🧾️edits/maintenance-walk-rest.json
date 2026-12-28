@@ -1,0 +1,52 @@
+{
+ "plan": "maintenance-walk-rest",
+ "owner": "a9ff1a512280a75ad",
+ "after": [
+  "press-counters"
+ ],
+ "complete": true,
+ "open": [],
+ "edits": [
+  {
+   "id": "rule",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🦀️.rs",
+   "find": "/// 🪪️ The owner a funded archive phase waits on while its quote is funded and nothing moves.\n",
+   "replace": "/// 💤️ The most passes one walk of the ladder covers once walks keep finding nothing.\npub const QUIET_WALK_SPAN:u8=16;\n\n/// 💤️ Which passes walk the ladder: a walk that finds nothing to step answers for the next 1, 2, 4, 8 and then at most 15 passes;\n/// a unit that steps, pressure or a pending load walk at once. It counts passes and reads no clock, so every machine walks alike.\n#[derive(Clone,Copy,Debug)]\npub struct QuietWalks<T>{left:u8,span:u8,last:Option<T>}\n\nimpl<T> Default for QuietWalks<T>{fn default()->Self{Self{left:0,span:0,last:None}}}\n\nimpl<T:Copy> QuietWalks<T>{\n    /// 🛌️ The answer of the last empty walk while this pass is covered by it, `None` when the pass has to walk.\n    pub fn rest(&mut self,urgent:bool)->Option<T>{\n        if urgent{self.left=0;}\n        if self.left==0{return None}\n        self.left-=1;\n        self.last\n    }\n    /// 🚶️ Records what a walk answered and whether it stepped a unit.\n    pub fn walked(&mut self,answer:T,stepped:bool){\n        if stepped{*self=Self::default();return}\n        self.span=self.span.saturating_mul(2).clamp(1,QUIET_WALK_SPAN-1);\n        self.left=self.span;\n        self.last=Some(answer);\n    }\n}\n\n#[cfg(test)]\nmod quiet_walk_laws{\n    #[test]\n    fn the_passes_that_walk_match_the_language_agnostic_cases(){\n        let cases:serde_json::Value=serde_json::from_str(include_str!(\"💤️quiet-walks/🔣️.json\")).expect(\"quiet walk cases\");\n        assert_eq!(cases[\"span\"].as_u64(),Some(u64::from(super::QUIET_WALK_SPAN)));\n        for case in cases[\"cases\"].as_array().expect(\"cases\"){\n            let mut quiet=super::QuietWalks::<()>::default();\n            let walked:Vec<bool>=case[\"passes\"].as_array().expect(\"passes\").iter().map(|pass|{\n                let walks=quiet.rest(pass==\"urgent\").is_none();\n                if walks{quiet.walked((),pass==\"stepped\");}\n                walks\n            }).collect();\n            assert_eq!(serde_json::json!(walked),case[\"walked\"],\"{}\",case[\"name\"]);\n        }\n    }\n}\n\n/// 🪪️ The owner a funded archive phase waits on while its quote is funded and nothing moves.\n",
+   "note": ""
+  },
+  {
+   "id": "field",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs",
+   "find": "    pub fixed_unit_won_last_pass: bool,\n",
+   "replace": "    pub fixed_unit_won_last_pass: bool,\n    /// 💤️ How many passes the last empty walk still answers for.\n    pub quiet_walks: crate::ladders_archive_stall_policy::QuietWalks<semio_plugin_ownership::bounded_ownership::PluginLifecycleStep>,\n",
+   "note": ""
+  },
+  {
+   "id": "new",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs",
+   "find": "            fixed_unit_won_last_pass: false,\n",
+   "replace": "            fixed_unit_won_last_pass: false,\n            quiet_walks: Default::default(),\n",
+   "note": ""
+  },
+  {
+   "id": "wrapper",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "    fn maintenance_ladder_unit_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{\n",
+   "replace": "    /// 💤️ Walks the ladder unless the last empty walk still covers this pass.\n    fn maintenance_ladder_unit_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{\n        let urgent = self.shared().ladder_ref().maintenance_ladder_under_pressure() || self.shared().ladder_ref().document_archive_load_is_live();\n        if let Some(answer) = self.maintenance.quiet_walks.rest(urgent) {\n            cx.consume_fuel(1);\n            return Ok(answer);\n        }\n        let step = self.maintenance_ladder_walk(cx, loan)?;\n        let stepped = matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0);\n        semio_plugin_instance_ladders::record_maintenance_walk(!stepped);\n        self.maintenance.quiet_walks.walked(step, stepped);\n        Ok(step)\n    }\n\n    fn maintenance_ladder_walk(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{\n",
+   "note": ""
+  },
+  {
+   "id": "count-once",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs",
+   "find": "                    semio_plugin_instance_ladders::record_maintenance_walk(!matches!(step, PluginLifecycleStep::Progress(progress) if progress.copied_items != 0));\n",
+   "replace": "",
+   "note": "counted where the walk happens"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/maintenance-walk-rest/🔣️.json",
+   "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/💤️quiet-walks/🔣️.json"
+  }
+ ]
+}

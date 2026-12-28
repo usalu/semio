@@ -1,0 +1,129 @@
+[
+  {
+    "name": "dense workbook",
+    "workbook": "xl/workbook.xml",
+    "series": 4096,
+    "expected": [
+      4097,
+      "xl/worksheets/sheet4097.xml",
+      "worksheets/sheet4097.xml"
+    ]
+  },
+  {
+    "name": "IDs and part numbers use separate namespaces",
+    "workbook": "xl/workbook.xml",
+    "ids": [
+      2,
+      1,
+      5,
+      9
+    ],
+    "xml": [
+      "xl/worksheets/sheet2.xml"
+    ],
+    "opc": [
+      "xl/worksheets/sheet1.xml",
+      "xl/worksheets/sheet003.xml",
+      "xl/worksheets/sheet4.xml"
+    ],
+    "expected": [
+      3,
+      "xl/worksheets/sheet3.xml",
+      "worksheets/sheet3.xml"
+    ]
+  },
+  {
+    "name": "OPC part names compare ASCII case within their directory",
+    "workbook": "embedded/demo/book.xml",
+    "ids": [
+      0,
+      2,
+      2
+    ],
+    "xml": [
+      "embedded/demo/worksheets/Sheet1.xml",
+      "other/worksheets/sheet1.xml",
+      "embedded/demo/worksheets/sheet01.xml"
+    ],
+    "opc": [
+      "embedded/demo/worksheets/sheet1.xml.bak"
+    ],
+    "expected": [
+      1,
+      "embedded/demo/worksheets/sheet2.xml",
+      "worksheets/sheet2.xml"
+    ]
+  },
+  {
+    "name": "archive root and first missing ID",
+    "workbook": "workbook.xml",
+    "ids": [
+      1,
+      3
+    ],
+    "xml": [
+      "worksheets/sheet1.xml"
+    ],
+    "opc": [
+      "xl/worksheets/sheet2.xml"
+    ],
+    "expected": [
+      2,
+      "worksheets/sheet2.xml",
+      "worksheets/sheet2.xml"
+    ]
+  },
+  {
+    "name": "large IDs and part numbers do not fill holes",
+    "workbook": "xl/workbook.xml",
+    "ids": [
+      1,
+      4000000000
+    ],
+    "xml": [
+      "xl/worksheets/sheet18446744073709551616.xml"
+    ],
+    "opc": [],
+    "expected": [
+      2,
+      "xl/worksheets/sheet1.xml",
+      "worksheets/sheet1.xml"
+    ]
+  },
+  {
+    "name": "opaque part blocks the next worksheet path",
+    "workbook": "xl/workbook.xml",
+    "ids": [
+      1
+    ],
+    "xml": [
+      "xl/worksheets/sheet1.xml"
+    ],
+    "opc": [
+      "xl/worksheets/sheet2.xml"
+    ],
+    "expected": [
+      2,
+      "xl/worksheets/sheet3.xml",
+      "worksheets/sheet3.xml"
+    ]
+  },
+  {
+    "name": "case and package-root slash on an opaque part are equivalent",
+    "workbook": "XL/workbook.xml",
+    "ids": [
+      1
+    ],
+    "xml": [
+      "XL/worksheets/sheet1.xml"
+    ],
+    "opc": [
+      "/xl/WORKSHEETS/SHEET2.XML"
+    ],
+    "expected": [
+      2,
+      "XL/worksheets/sheet3.xml",
+      "worksheets/sheet3.xml"
+    ]
+  }
+]

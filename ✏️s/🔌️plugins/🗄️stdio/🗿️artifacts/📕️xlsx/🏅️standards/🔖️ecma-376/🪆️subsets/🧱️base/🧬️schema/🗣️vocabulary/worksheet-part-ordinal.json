@@ -1,0 +1,63 @@
+[
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet17.xml",
+    "ordinal": 17
+  },
+  {
+    "prefix": "XL/",
+    "path": "/xl/WORKSHEETS/SHEET2.XML",
+    "ordinal": 2
+  },
+  {
+    "prefix": "embedded/Book/",
+    "path": "embedded/book/worksheets/sheet5.xml",
+    "ordinal": 5
+  },
+  {
+    "prefix": "",
+    "path": "worksheets/sheet1.xml",
+    "ordinal": 1
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet01.xml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet+1.xml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet0.xml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "other/xl/worksheets/sheet1.xml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet1.xml.gz"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet1.%78ml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet18446744073709551616.xml"
+  },
+  {
+    "prefix": "xl/",
+    "path": "xl/worksheets/sheet1.XML\u0000"
+  },
+  {
+    "prefix": "é/",
+    "path": "é/worksheets/sheet2.xml",
+    "ordinal": 2
+  },
+  {
+    "prefix": "é/",
+    "path": "É/worksheets/sheet2.xml"
+  }
+]

@@ -814,6 +814,7 @@
       {
         "name": "beta"
       },
+      { "name": "local-site-sandbox" },
       {
         "name": "gamma",
         "distDir": "gamma-site"
@@ -964,6 +965,14 @@
         "continuous": false
       }
     ],
+    "localSite": {
+      "declaration": { "version": 1, "staticLocalStorage": true },
+      "targets": [
+        { "name": "local-site-session-alpha", "class": "side-effecting", "reason": "mutates-workspace", "cache": false, "continuous": false },
+        { "name": "build-local-site-alpha-react-release", "class": "deterministic", "reason": "pure-function-of-inputs", "cache": true, "continuous": false },
+        { "name": "build-local-bundle-alpha-react-release", "class": "deterministic", "reason": "pure-function-of-inputs", "cache": true, "continuous": false }
+      ]
+    },
     "once": [
       {
         "name": "build-all-playground-cdn-sites",

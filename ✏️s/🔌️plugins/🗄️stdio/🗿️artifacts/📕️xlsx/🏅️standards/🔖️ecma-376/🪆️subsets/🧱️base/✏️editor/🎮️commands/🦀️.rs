@@ -15,6 +15,8 @@ pub enum XlsxEditorCommand {
     MoveWorksheet { sheet_name: String, position: u32 },
     RemoveWorksheet { sheet_name: String },
     SetWorksheetPin { relationship_id: Option<String> },
+    Find { sheet_name: String, sheet_id: String, query: String },
+    GoTo { sheet_name: String, sheet_id: String, row: u32, column: u32 },
 }
 
 #[path = "../📨️array-input/🦀️.rs"]
@@ -39,6 +41,8 @@ impl XlsxEditorCommand {
             Self::MoveWorksheet { .. } => "move-worksheet",
             Self::RemoveWorksheet { .. } => "remove-worksheet",
             Self::SetWorksheetPin { .. } => "set-worksheet-pin",
+            Self::Find { .. } => "find-cells",
+            Self::GoTo { .. } => "go-to-cell",
         }
     }
 }
@@ -69,6 +73,9 @@ pub fn xlsx_native_edit_encoded_size(command: &semio_s_artifact_stdio_contract::
         XlsxEditorCommand::MoveWorksheet { sheet_name, position } =>
             text_bytes(header + varint(u64::from(*position)), sheet_name),
         XlsxEditorCommand::SetWorksheetPin { relationship_id } => text_bytes(header, relationship_id.as_deref().unwrap_or_default()),
+        XlsxEditorCommand::Find { sheet_name, sheet_id, query } => [sheet_name, sheet_id, query].into_iter().try_fold(header, |size, text| text_bytes(size, text)),
+        XlsxEditorCommand::GoTo { sheet_name, sheet_id, row, column } =>
+            [sheet_name, sheet_id].into_iter().try_fold(header + varint(u64::from(*row)) + varint(u64::from(*column)), |size, text| text_bytes(size, text)),
     }
 }
 
@@ -128,6 +135,16 @@ impl protocol::OpBinary for XlsxEditorCommand {
                 out.push(7);
                 write_text(&mut out, relationship_id.as_deref().unwrap_or_default());
             }
+            Self::Find { sheet_name, sheet_id, query } => {
+                out.push(8);
+                for text in [sheet_name, sheet_id, query] { write_text(&mut out, text); }
+            }
+            Self::GoTo { sheet_name, sheet_id, row, column } => {
+                out.push(9);
+                for text in [sheet_name, sheet_id] { write_text(&mut out, text); }
+                store::pack_rt::write_varint_u64(&mut out, u64::from(*row));
+                store::pack_rt::write_varint_u64(&mut out, u64::from(*column));
+            }
         }
         Ok(out)
     }
@@ -149,7 +166,7 @@ impl protocol::OpBinary for XlsxEditorCommand {
             String::from_utf8(bytes.to_vec()).map_err(|error| malformed(what, reader.position(), error.to_string()))
         };
         let kind = reader.read_u8().map_err(|error| malformed("command kind", reader.position(), error.to_string()))?;
-        if kind > 7 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
+        if kind > 9 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
         let sheet_name = read_text(&mut reader, "op worksheet")?;
         let command = match kind {
             2 => Self::CreateArrayFormula { sheet_name, range: read_text(&mut reader, "op array range")?, value: read_text(&mut reader, "op value")? },
@@ -158,6 +175,13 @@ impl protocol::OpBinary for XlsxEditorCommand {
             5 => Self::MoveWorksheet { sheet_name, position: read_number(&mut reader, "op worksheet position")? },
             6 => Self::RemoveWorksheet { sheet_name },
             7 => Self::SetWorksheetPin { relationship_id: (!sheet_name.is_empty()).then_some(sheet_name) },
+            8 => Self::Find { sheet_name, sheet_id: read_text(&mut reader, "op worksheet id")?, query: read_text(&mut reader, "op query")? },
+            9 => {
+                let sheet_id = read_text(&mut reader, "op worksheet id")?;
+                let row = read_number(&mut reader, "op row")?;
+                let column = read_number(&mut reader, "op column")?;
+                Self::GoTo { sheet_name, sheet_id, row, column }
+            },
             _ => {
                 let row = read_number(&mut reader, "op row")?;
                 let column = read_number(&mut reader, "op column")?;
@@ -171,7 +195,7 @@ impl protocol::OpBinary for XlsxEditorCommand {
         Ok(command)
     }
 }
-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin"]);
+semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin", "find-cells", "go-to-cell"]);
 //#endregion 🔖️OpBinaryCodec
 
 #[path = "📨️wire/🦀️.rs"]

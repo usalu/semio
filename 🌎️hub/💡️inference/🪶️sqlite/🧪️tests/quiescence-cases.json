@@ -1,0 +1,62 @@
+[
+  {
+    "name": "empty",
+    "jobs": [],
+    "approvals": [],
+    "undos": [],
+    "quiet": true
+  },
+  {
+    "name": "accepted",
+    "jobs": [
+      "accepted"
+    ],
+    "approvals": [],
+    "undos": [],
+    "quiet": false
+  },
+  {
+    "name": "running",
+    "jobs": [
+      "running"
+    ],
+    "approvals": [],
+    "undos": [],
+    "quiet": false
+  },
+  {
+    "name": "finished",
+    "jobs": [
+      "succeeded",
+      "failed",
+      "cancelled"
+    ],
+    "approvals": [
+      "committed",
+      "abandoned"
+    ],
+    "undos": [
+      "available",
+      "committed"
+    ],
+    "quiet": true
+  },
+  {
+    "name": "prepared approval",
+    "jobs": [],
+    "approvals": [
+      "prepared"
+    ],
+    "undos": [],
+    "quiet": false
+  },
+  {
+    "name": "prepared undo",
+    "jobs": [],
+    "approvals": [],
+    "undos": [
+      "prepared"
+    ],
+    "quiet": false
+  }
+]

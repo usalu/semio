@@ -1,0 +1,17 @@
+[
+  {
+    "variant": "sourcing",
+    "profile": "prototype",
+    "accepted": true
+  },
+  {
+    "variant": "other",
+    "profile": "prototype",
+    "accepted": false
+  },
+  {
+    "variant": "sourcing",
+    "profile": "release",
+    "accepted": false
+  }
+]

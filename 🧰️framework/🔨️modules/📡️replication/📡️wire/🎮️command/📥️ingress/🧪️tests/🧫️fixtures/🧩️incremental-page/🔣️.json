@@ -1,0 +1,12 @@
+{
+  "pageBytes": 4096,
+  "sourceLength": 377,
+  "modulus": 251,
+  "offset": 1,
+  "work": 256,
+  "cancelAfter": [
+    0,
+    1,
+    5
+  ]
+}

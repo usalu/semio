@@ -175,15 +175,15 @@ fn vertex(snapshot: &LowpolySnapshot, id: u32) -> (&'static str, String) {
 }
 
 fn translate(dx: f32) -> LowpolyCommand {
-    LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx, dy: 0.0, dz: 0.0 })
+    LowpolyCommand::TranslateSelection(translate_selection::TranslateSelection { dx, dy: 0.0, dz: 0.0, mode: None, ids: None })
 }
 
 fn rotate() -> LowpolyCommand {
-    LowpolyCommand::RotateSelection(rotate_selection::RotateSelection { ax: 0.0, ay: 1.0, az: 0.0, angle: 0.5 })
+    LowpolyCommand::RotateSelection(rotate_selection::RotateSelection { ax: 0.0, ay: 1.0, az: 0.0, angle: 0.5, mode: None, ids: None })
 }
 
 fn scale() -> LowpolyCommand {
-    LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 2.0, sy: 2.0, sz: 2.0 })
+    LowpolyCommand::ScaleSelection(scale_selection::ScaleSelection { sx: 2.0, sy: 2.0, sz: 2.0, scale_frame: None, mode: None, ids: None })
 }
 
 fn stroke(u: f32, v: f32) -> LowpolyCommand {

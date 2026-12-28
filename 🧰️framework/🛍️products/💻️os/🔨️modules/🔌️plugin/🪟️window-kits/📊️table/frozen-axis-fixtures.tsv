@@ -1,0 +1,8 @@
+empty	0	0	0	10	0	0	0	0
+plain	100	0	12	5	0	0	12	17
+initial-overlap	100	3	0	8	0	3	3	8
+late	100	3	20	5	0	3	20	25
+all-frozen	3	9	1	10	0	3	3	3
+clamped-end	10	2	8	20	0	2	8	10
+before-freeze	100	8	2	3	0	8	8	8
+zero-window	100	2	10	0	0	2	10	10

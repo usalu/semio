@@ -1,7 +1,7 @@
 /** 🛟️ The recovery of a shell without a server: a restart reloads the page, which opens the last saved document from the browser; a document that stops the program on every open is offered as a download, a new document or its last working copy. */
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow } from "@semio-tech/ui-react";
-import { lastPictureShownV1, useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
+import { useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
 import { browserDocumentKeyV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
@@ -154,10 +154,10 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, locale
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-semio-browser-recovery={repeats ? "repeats" : "once"}>
+    <div className="flex h-full min-h-0 min-w-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain p-double text-center [overflow-wrap:anywhere]" role="alert" data-semio-browser-recovery={repeats ? "repeats" : "once"}>
       <p className="text-sm font-medium">{text(labels.title)}</p>
       <p className="max-w-prose text-sm text-muted-foreground">{recoveryStoppedTextV1(globalThis.sessionStorage, Date.now(), repeats && copy && document !== null, locale)}</p>
-      <SharedBorderRow className="w-fit max-w-full flex-wrap">
+      <SharedBorderRow wrap className="w-fit max-w-full shrink-0 [&_button]:max-w-full [&_button]:whitespace-normal">
         <Button icon="rotate-ccw" text={text(labels.restart)} onClick={reload} />
         {repeats && copy && document ? <Button icon="undo-2" text={text(labels.restore)} onClick={() => { askRecoveryRestoreV1(globalThis.sessionStorage, document.key); void create(); }} /> : null}
         <Button icon="download" text={text(labels.backup)} onClick={() => void backup()} />
@@ -172,15 +172,15 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
   const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
   const pictured = useLastPictureShownV1();
-  React.useEffect(() => {
-    if (state === null) return;
-    const swallow = (event: KeyboardEvent) => {
-      if (lastPictureShownV1.get()) return;
-      if (event.key !== "Tab" && event.key !== "Enter" && event.key !== " ") event.stopImmediatePropagation();
-    };
-    window.addEventListener("keydown", swallow, true);
-    return () => window.removeEventListener("keydown", swallow, true);
-  }, [state === null]);
+  const held = state !== null && (state.kind !== "loading" || !pictured);
+  const gate = React.useRef<HTMLDivElement>(null);
+  const editorFocus = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active !== document.body && active !== editorFocus.current) return;
+    if (held) gate.current?.focus({ preventScroll: true });
+    else if (editorFocus.current?.isConnected) editorFocus.current.focus({ preventScroll: true });
+  }, [held]);
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
     if (state?.kind !== "loading") return;
@@ -196,20 +196,20 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
   };
   return (
     <div className="relative h-full min-h-0 w-full" data-semio-canvas-area="">
-      {children}
-      {state === null || (state.kind === "loading" && pictured) ? null : (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-double bg-background p-double text-center text-foreground" role={state.kind === "failed" ? "alert" : "status"} data-semio-document-opening={state.kind} data-semio-browser-recovery="">
+      <div className="contents" inert={held} onFocusCapture={(event) => { editorFocus.current = event.target; }}>{children}</div>
+      {!held ? null : (
+        <div ref={gate} tabIndex={-1} onKeyDown={(event) => event.stopPropagation()} className="absolute inset-0 z-50 flex min-w-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain bg-background p-double text-center text-foreground [overflow-wrap:anywhere]" role={state.kind === "failed" ? "alert" : "status"} data-semio-document-opening={state.kind} data-semio-browser-recovery="">
           {state.kind === "loading" ? (
             <>
               <p className="text-sm font-medium">{openingPhaseTextV1(state, locale)}</p>
-              <progress aria-label={openingPhaseTextV1(state, locale)} />
+              <progress className="max-w-full shrink-0" aria-label={openingPhaseTextV1(state, locale)} />
               <p aria-live="off" className="text-sm text-muted-foreground">
                 {[text(DOCUMENT_OPENING_TEXT_V1.seconds).replace("{seconds}", String(Math.max(0, Math.floor((now - state.startedAtMs) / 1_000)))), state.steps === null ? null : text(DOCUMENT_OPENING_TEXT_V1.steps).replace("{steps}", String(state.steps))].filter(Boolean).join(" · ")}
               </p>
               {now - state.movedAtMs < OPENING_STALL_MS ? null : (
                 <>
                   <p className="text-sm">{text(DOCUMENT_OPENING_TEXT_V1.slow)}</p>
-                  <SharedBorderRow className="w-fit max-w-full flex-wrap">
+                  <SharedBorderRow wrap className="w-fit max-w-full shrink-0 [&_button]:max-w-full [&_button]:whitespace-normal">
                     <Button icon="rotate-ccw" text={text(DOCUMENT_OPENING_TEXT_V1.keep)} onClick={opening.keepWaiting} />
                     {state.original === null ? null : <Button icon="download" text={text(BROWSER_RECOVERY_TEXT_V1.backup)} onClick={() => download(state.original!)} />}
                   </SharedBorderRow>
@@ -220,7 +220,7 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
             <>
               <p className="text-sm font-medium">{text(DOCUMENT_OPENING_TEXT_V1.title)}</p>
               <p className="max-w-prose text-sm text-muted-foreground">{text(DOCUMENT_OPENING_TEXT_V1.body)}</p>
-              <SharedBorderRow className="w-fit max-w-full flex-wrap">
+              <SharedBorderRow wrap className="w-fit max-w-full shrink-0 [&_button]:max-w-full [&_button]:whitespace-normal">
                 <Button icon="download" text={text(BROWSER_RECOVERY_TEXT_V1.backup)} onClick={() => download(state.original)} />
                 <Button icon="rotate-ccw" text={text(DOCUMENT_OPENING_TEXT_V1.again)} onClick={reload} />
                 <Button icon="plus" text={text(BROWSER_RECOVERY_TEXT_V1.create)} onClick={() => void create()} />

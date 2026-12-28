@@ -56,16 +56,14 @@ fn pick_kind(object: &CadObject) -> &'static str {
 }
 
 /// 🏷️ The owned topology of `object` whose tessellation carries persistent component labels.
-fn labelled_topology<'a>(object: &'a CadObject, geometry: Option<&'a CadGeometry>) -> Option<(&'a str, &'a semio_plugin::MeshData)> {
+pub fn labelled_topology<'a>(object: &'a CadObject, geometry: Option<&'a CadGeometry>) -> Option<(&'a str, &'a semio_plugin::MeshData)> {
     let handle = object.solid_handle.as_ref()?;
     let mesh = geometry?.owned_meshes.get(handle)?.0.as_deref()?;
     ["vertex", "edge", "face"].iter().any(|kind| mesh.component_references.get(kind).is_some_and(|labels| !labels.is_empty())).then_some((handle.as_str(), mesh))
 }
 
-/// 🪪️ `row` with the source its persistent component labels belong to: a handle naming the owned topology and a revision
-/// of its labelled tessellation. An object without labelled topology keeps tessellation indices.
-fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row: DslValue) -> DslValue {
-    let Some((handle, mesh)) = labelled_topology(object, geometry) else { return row };
+/// 🪪️ The shared persistent handle and tessellation revision for component picks.
+pub fn component_source(handle: &str, mesh: &semio_plugin::MeshData) -> (String, String) {
     let mut content: Vec<u8> = mesh.positions.iter().flat_map(|value| value.to_le_bytes()).collect();
     for kind in ["vertex", "edge", "face"] {
         for label in mesh.component_references.get(kind).into_iter().flatten() {
@@ -73,9 +71,15 @@ fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row
             content.push(0);
         }
     }
-    let DslValue::Object(mut fields) = row else { return row };
     let hex = |bytes: &[u8]| semio_framework_hash::Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    fields.push(("componentSource".into(), DslValue::object([("handle".to_string(), DslValue::String(hex(handle.as_bytes()))), ("revision".to_string(), DslValue::String(hex(&content)))])));
+    (hex(handle.as_bytes()), hex(&content))
+}
+
+fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row: DslValue) -> DslValue {
+    let Some((handle, mesh)) = labelled_topology(object, geometry) else { return row };
+    let DslValue::Object(mut fields) = row else { return row };
+    let (handle, revision) = component_source(handle, mesh);
+    fields.push(("componentSource".into(), DslValue::object([("handle".into(), DslValue::String(handle)), ("revision".into(), DslValue::String(revision))])));
     DslValue::Object(fields)
 }
 

@@ -61,4 +61,8 @@ it("matches neutral handle-isolation and resealing laws against independent LRU 
   }
 });
 
-it.each([[undefined, "doc", false], ["", "doc", false], ["/data", null, false], ["/data", "doc", true]] as const)("keeps the retiring document only with a data folder and an identity (%s, %s)", (dataDir, id, keeps) => expect(programRetirementKeepsDocumentV1(dataDir, id)).toBe(keeps));
+it.each([
+  [undefined, "doc", true, false], ["", "doc", true, false], ["/data", null, true, false],
+  ["/data", "doc", false, false], ["/data", "doc", true, true],
+] as const)("keeps only touched retiring documents with a data folder and identity (%s, %s, %s)", (dataDir, id, touched, keeps) =>
+  expect(programRetirementKeepsDocumentV1(dataDir, id, touched)).toBe(keeps));

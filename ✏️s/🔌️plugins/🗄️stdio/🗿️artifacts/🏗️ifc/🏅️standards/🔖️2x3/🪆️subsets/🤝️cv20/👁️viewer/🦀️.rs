@@ -101,7 +101,7 @@ impl ArtifactViewer for Ifc2x3Cv20Viewer {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         if body_key==inspector::BODY_KEY{return inspector::render(doc,_interaction,view_state,"s.stdio.ifc@2x3/cv20#viewer",false,cx).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);}
         if body_key == main::BODY_KEY {
-            return main::render_selected_in_context(doc.snapshot,cx,_interaction,inspector::DOMAIN,inspector::GRANULARITY, view_state.locale).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
+            return main::render_selected_in_context(doc.snapshot,cx,_interaction,inspector::DOMAIN,inspector::GRANULARITY, view_state).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into);
         }
         Self::render(body_key, doc, cfg, view_state).map(Some).map_err(Into::into)
     }

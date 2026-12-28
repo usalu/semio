@@ -1,15 +1,20 @@
 {
   "schema": "semio.fixture.document-archive-authority/v1",
   "law": "A document folder holds every admitted edit or says that it does not: an archive up to the fixed byte authority saves and reopens byte for byte, one byte more is refused by the codec, and an actor that meets the refusal keeps the folder unchanged and unsaved until a complete archive that fits arrives. The hub lane carries no message above its own byte limit.",
-  "maximumArchiveBytes": 83886080,
+  "maximumArchiveBytes": 134217728,
   "backboneMessageMaximumBytes": 67108864,
+  "backboneOperationMaximumPayloadBytes": 262144,
   "codec": [
-    { "name": "at-the-limit", "historyBytes": 83886072, "archiveBytes": 83886080, "accepted": true },
-    { "name": "one-byte-over", "historyBytes": 83886073, "archiveBytes": 83886081, "accepted": false }
+    { "name": "at-the-limit", "historyBytes": 134217720, "archiveBytes": 134217728, "accepted": true },
+    { "name": "one-byte-over", "historyBytes": 134217721, "archiveBytes": 134217729, "accepted": false }
   ],
   "backbone": [
-    { "name": "at-the-limit", "messageBytes": 67108864, "accepted": true },
-    { "name": "one-byte-over", "messageBytes": 67108865, "accepted": false }
+    { "name": "at-the-limit", "messageBytes": 67108864, "operations": 512, "accepted": true },
+    { "name": "one-byte-over", "messageBytes": 67108865, "operations": 512, "accepted": false }
+  ],
+  "operation": [
+    { "name": "at-the-limit", "payloadBytes": 262144, "accepted": true },
+    { "name": "one-byte-over", "payloadBytes": 262145, "accepted": false }
   ],
   "saved": [
     { "name": "stroke-of-20000-points", "edits": 1, "forwardBytes": 320000, "inverseBytes": 16384 },
@@ -19,7 +24,7 @@
     { "name": "64-layers-of-128-by-128", "edits": 64, "forwardBytes": 65536, "inverseBytes": 1 },
     { "name": "long-session-of-10000-edits", "edits": 10000, "forwardBytes": 64, "inverseBytes": 16 }
   ],
-  "overflow": { "editBytes": 83886080, "laterEditBytes": 16 },
+  "overflow": { "editBytes": 134217728, "laterEditBytes": 16 },
   "rasterPixelBytes": [
     { "name": "photo-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 1, "bytes": 64000000, "fits": true },
     { "name": "64-layers-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 64, "bytes": 4096000000, "fits": false }

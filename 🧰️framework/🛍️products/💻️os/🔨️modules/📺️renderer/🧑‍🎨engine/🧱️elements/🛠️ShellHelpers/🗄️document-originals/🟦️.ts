@@ -12,6 +12,7 @@ import { BYTE_CHUNK_BYTES, byteFileUrl, byteLink, byteLinks, parseByteFileUrl, w
 import { browserBlobStore, type BrowserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { indexedDbDocumentRecordsV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
 import type { CanvasOriginalPort, CanvasOriginalRequest } from "../../📐️Canvas2dHost/📦️original-port/🟦️.ts";
+import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 
 /** 📏️ The largest original a document keeps. */
 export const DOCUMENT_ORIGINAL_MAXIMUM_BYTES = 64 * 1024 * 1024;
@@ -204,7 +205,7 @@ const COLLECT_AFTER_MS = 30_000;
 /** 🏝️ Whether the browser data folder is where this page's documents are saved, so it can tell which of them are left. */
 const savesInBrowser = (): boolean => {
   const env = (import.meta as unknown as { readonly env?: Readonly<Record<string, string | undefined>> }).env;
-  return !env?.VITE_S_HUB_URL && !env?.VITE_S_DATA_DIR;
+  return !env?.VITE_S_HUB_URL && (!env?.VITE_S_DATA_DIR || isBrowserFolderPathV1(env.VITE_S_DATA_DIR));
 };
 /** 🏠️ The originals of the documents only this browser holds, one for every program and window of the page. A page whose
  * documents are saved in the browser collects once, after they had time to open. */

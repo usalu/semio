@@ -1,0 +1,52 @@
+{
+ "plan": "🧾️edits/e4-busy-sign.json",
+ "owner": "OS shell: from preview-e4",
+ "after": [
+  "e4-storage-limit"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  return <DocumentSwitchCoverV1 locale={locale} giveUp={() => documentLibraryViewV1.show()} covered={view.shown || view.handover === \"giving\" || view.handover === \"lost\"} late={(view.activeId ?? view.openingId) === undefined ? undefined : <StalledDocumentV1 locale={locale} id={(view.activeId ?? view.openingId)!} name={documentLibraryTextV1(locale, \"untitled\")} sentence=\"takesLong\" />} />;",
+   "replace": "  return <><BusySignV1 locale={locale} /><DocumentSwitchCoverV1 locale={locale} giveUp={() => documentLibraryViewV1.show()} covered={view.shown || view.handover === \"giving\" || view.handover === \"lost\"} late={(view.activeId ?? view.openingId) === undefined ? undefined : <StalledDocumentV1 locale={locale} id={(view.activeId ?? view.openingId)!} name={documentLibraryTextV1(locale, \"untitled\")} sentence=\"takesLong\" />} /></>;"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { startingCoverV1 }",
+   "replace": "import { BusySignV1 } from \"../../🏛️ShellHost/⏳️busy-sign/🟦️.tsx\";\nimport { startingCoverV1 }"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "/** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.",
+   "replace": "import { busySignV1 } from \"../../../⏳️busy-sign/🟦️.ts\";\n/** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry."
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      let release: (() => void) | undefined;",
+   "replace": "      let release: (() => void) | undefined;\n      let atWork: (() => void) | undefined;"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      let response: Awaited<ReturnType<typeof plugin.handleAction>>;",
+   "replace": "      let response: Awaited<ReturnType<typeof plugin.handleAction>>;\n      if (entry.provenance.origin === \"user\" && action.action !== \"canvasPointerMove\" && action.action !== \"setCamera\") atWork = busySignV1.begin();"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "      task?.settle(completion);",
+   "replace": "      task?.settle(completion);\n      atWork?.();"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+   "find": "        if (!taskAdmitted) task?.end();",
+   "replace": "        if (!taskAdmitted) task?.end();\n        atWork?.();"
+  }
+ ]
+}

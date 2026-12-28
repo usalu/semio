@@ -218,6 +218,7 @@ impl std::fmt::Write for DecimalBuffer {
     }
 }
 
+/// 🔢 Rounds in decimal precision while preserving a finite number if the rounded value overflows.
 pub(super) fn decimal_round(number: f64, digits: f64, mode: Rounding) -> f64 {
     use std::fmt::Write;
     if number == 0.0 || !number.is_finite() { return number; }
@@ -240,7 +241,10 @@ pub(super) fn decimal_round(number: f64, digits: f64, mode: Rounding) -> f64 {
     if rounded == 0 { return 0.0_f64.copysign(number); }
     let mut output = DecimalBuffer::new();
     write!(output, "{rounded}e{}", -places).expect("rounded scientific decimal fits");
-    output.as_str().parse::<f64>().unwrap_or(f64::INFINITY).copysign(number)
+    match output.as_str().parse::<f64>() {
+        Ok(result) if result.is_finite() => result.copysign(number),
+        _ => number,
+    }
 }
 
 #[cfg(test)]

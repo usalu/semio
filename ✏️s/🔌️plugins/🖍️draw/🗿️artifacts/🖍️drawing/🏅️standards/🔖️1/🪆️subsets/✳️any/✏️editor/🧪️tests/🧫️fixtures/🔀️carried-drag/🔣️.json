@@ -1,0 +1,8 @@
+{
+  "drag": [40, 40],
+  "cases": [
+    { "name": "one's own change to another layer", "change": "add-another", "outcome": "moves" },
+    { "name": "somebody else's change to the dragged layer", "change": "nudge-dragged", "outcome": "moves" },
+    { "name": "somebody else deletes the dragged layer", "change": "delete-dragged", "outcome": "gone" }
+  ]
+}

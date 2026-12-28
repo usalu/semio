@@ -1,0 +1,10 @@
+{
+  "id": "s.stdio.gltf.mutation.change-buffer-view-name.v1",
+  "laws": [
+    "typed validation rejection",
+    "direct sparse diff",
+    "exact-base inverse",
+    "apply/replay/undo determinism"
+  ],
+  "referencePolicy": "reject"
+}

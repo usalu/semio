@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TiledMapHost } from "../../🟦️.tsx";
 import { MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "../../🫵️map-input/🟦️.ts";
 import type { MapLonLat } from "../../📐️map-parsing/🟦️.ts";
+import overlay from "../../../../🧪️tests/overlay-layout.json";
 import fixture from "../🧫️fixtures/🖊️editing/🔣️.json";
 import touch from "../🧫️fixtures/👆️touch-pen/🔣️.json";
 
@@ -152,6 +153,18 @@ describe("finger and pen drawing", () => {
     const mounted = await mount(sceneNode("measure"));
     tap(mounted, [100, 100], "pen");
     tap(mounted, [200, 100], "pen");
+    const group = mounted.view.container.querySelector("[data-map-overlays]")!;
+    expect(group.hasAttribute(overlay.frame)).toBe(true);
+    expect(group.querySelector("[data-map-measure]")).toBeTruthy();
+    const legend = group.querySelector("details")!;
+    expect(legend.open).toBe(overlay.map.legendExpanded);
+    fireEvent.click(legend.querySelector("summary")!);
+    expect(legend.open).toBe(false);
+    expect(group.querySelector("[data-map-measure]")).toBeTruthy();
+    const bar = mounted.view.container.querySelector("[data-map-actions]")!;
+    expect(bar.hasAttribute(overlay.frame)).toBe(true);
+    expect(bar.hasAttribute("data-shared-border-wrap")).toBe(true);
+    for (const id of overlay.map.actions) expect(bar.querySelector(`[data-map-action="${id}"]`)?.hasAttribute(overlay.cell)).toBe(true);
     fireEvent.click(button(mounted, "finishDraft")!);
     expect(button(mounted, "finishDraft")).toBeNull();
     fireEvent.click(button(mounted, "cancelDraft")!);

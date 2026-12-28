@@ -1,0 +1,674 @@
+{
+ "bandRows": [
+  1,
+  7,
+  64
+ ],
+ "input": {
+  "width": 80,
+  "height": 96,
+  "origin": [
+   -0.3,
+   0.7
+  ],
+  "tolerance": 0.01,
+  "maxPixels": 4000000,
+  "maxSourceBytes": 100000,
+  "assets": [
+   {
+    "id": "checker",
+    "image": {
+     "width": 4,
+     "height": 4,
+     "pixels": [
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255,
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255,
+      0,
+      0,
+      0,
+      255,
+      240,
+      200,
+      40,
+      255
+     ]
+    }
+   }
+  ],
+  "nodes": [
+   {
+    "id": "back",
+    "groups": [],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        3.2,
+        2.9
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        73.2,
+        2.9
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        73.2,
+        90.9
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        3.2,
+        90.9
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "linearGradient",
+      "x1": 0,
+      "y1": 0,
+      "x2": 70,
+      "y2": 88,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         1,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         0,
+         0,
+         1,
+         0.5
+        ]
+       }
+      ]
+     },
+     "stroke": null
+    }
+   },
+   {
+    "id": "conic",
+    "groups": [],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        40,
+        8
+       ]
+      },
+      {
+       "kind": "arc",
+       "rx": 22,
+       "ry": 17,
+       "rotation": 30,
+       "largeArc": true,
+       "sweep": true,
+       "to": [
+        40.5,
+        42
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "conicGradient",
+      "cx": 40,
+      "cy": 25,
+      "angle": 0.4,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         1,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         0,
+         0,
+         1,
+         0.5
+        ]
+       }
+      ]
+     },
+     "stroke": null
+    }
+   },
+   {
+    "id": "dashed",
+    "groups": [],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        6,
+        50
+       ]
+      },
+      {
+       "kind": "cubic",
+       "ctrl1": [
+        30,
+        20
+       ],
+       "ctrl2": [
+        50,
+        90
+       ],
+       "to": [
+        74,
+        55
+       ]
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": null,
+     "stroke": {
+      "color": [
+       0,
+       0.4,
+       0,
+       1
+      ],
+      "width": 5,
+      "cap": "round",
+      "join": "round",
+      "dash": [
+       9,
+       4
+      ]
+     }
+    }
+   },
+   {
+    "id": "pattern",
+    "groups": [
+     {
+      "id": "outer",
+      "opacity": 0.8,
+      "blendMode": "multiply",
+      "effect": {
+       "blur": 3,
+       "shadow": {
+        "dx": 2.3,
+        "dy": 5.7,
+        "blur": 2,
+        "color": [
+         0,
+         0,
+         0,
+         0.7
+        ]
+       }
+      }
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        10,
+        60
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        50,
+        60
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        50,
+        90
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        10,
+        90
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "pattern",
+      "asset": "checker",
+      "width": 9,
+      "height": 7,
+      "transform": [
+       0.9,
+       0.2,
+       -0.2,
+       0.9,
+       1.5,
+       2.5
+      ]
+     },
+     "stroke": null
+    }
+   },
+   {
+    "id": "soft",
+    "groups": [
+     {
+      "id": "outer",
+      "opacity": 0.8,
+      "blendMode": "multiply",
+      "effect": {
+       "blur": 3,
+       "shadow": {
+        "dx": 2.3,
+        "dy": 5.7,
+        "blur": 2,
+        "color": [
+         0,
+         0,
+         0,
+         0.7
+        ]
+       }
+      }
+     },
+     {
+      "id": "inner",
+      "opacity": 1,
+      "blendMode": "normal",
+      "effect": {
+       "blur": 1.2
+      }
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        30,
+        30
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        60,
+        30
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        60,
+        70
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        30,
+        70
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0.5,
+       1,
+       0.9
+      ]
+     },
+     "stroke": null
+    }
+   },
+   {
+    "id": "picture",
+    "groups": [],
+    "transform": [
+     0.91,
+     0.41,
+     -0.41,
+     0.91,
+     44.3,
+     52.7
+    ],
+    "opacity": 0.9,
+    "blendMode": "screen",
+    "visible": true,
+    "content": {
+     "kind": "image",
+     "asset": "checker",
+     "width": 23,
+     "height": 31
+    }
+   },
+   {
+    "id": "shrunk",
+    "groups": [],
+    "transform": [
+     0.11,
+     0.05,
+     -0.05,
+     0.11,
+     6.1,
+     4.2
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "image",
+     "asset": "checker",
+     "width": 64,
+     "height": 64
+    }
+   },
+   {
+    "id": "painted",
+    "groups": [
+     {
+      "id": "masked",
+      "opacity": 1,
+      "blendMode": "normal"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        18,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        62,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        62,
+        82
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        18,
+        82
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "radialGradient",
+      "cx": 40,
+      "cy": 47,
+      "r": 38,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         1,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         0,
+         0,
+         1,
+         0.5
+        ]
+       }
+      ]
+     },
+     "stroke": null
+    }
+   },
+   {
+    "id": "matte",
+    "groups": [
+     {
+      "id": "masked",
+      "opacity": 1,
+      "blendMode": "normal"
+     },
+     {
+      "id": "masked#mask",
+      "opacity": 1,
+      "blendMode": "maskAlpha"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "visible": true,
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        40,
+        10
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        66,
+        80
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        14,
+        72
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       0.75
+      ]
+     },
+     "stroke": null
+    }
+   }
+  ]
+ }
+}

@@ -50,7 +50,7 @@ pub trait PointerDeferred {
     fn drain_host_window_lifecycle(&mut self) -> usize;
 
     /// 🎯️ The controller and import command that take a dropped file: those of the app under the drop, or of the active window when the platform reports no point; `None` leaves the file to Open File.
-    fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<(String, semio_framework::FileDropPort)>;
+    fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<((String, u32), String, semio_framework::FileDropPort)>;
 
     /// 🚪️ React's `DocumentCloseDialog`: while it waits only Cancel is offered; once it asks, "Keep editing" (focused, Escape, veil click) and "Close and discard", with the typed save failure after the question.
     fn open_close_dialog(&mut self, saving: bool);
@@ -182,6 +182,109 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         }
         let answered = usize::from(self.as_session().poll_shell_io());
         let mut worked = answered.saturating_add(self.drain_host_window_lifecycle()).saturating_add(self.step_import_transfers().await);
+        let store_changed = semio_renderer_wgpu_shell_window_actions::take_host_extension_store_change();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut protected = std::collections::BTreeSet::new();
+            if let Some(session) = self.docs.session.as_ref() { protected.insert(session.plugin_id.clone()); }
+            if let Some(session) = self.docs.spawned_session.as_ref() { protected.insert(session.plugin_id.clone()); }
+            if let Some(opening) = self.opening.document_opening.as_ref().filter(|opening| opening.running()) { protected.insert(opening.plugin_id.clone()); }
+            if let Some(actors) = self.opening.runtime_actors.as_ref() { protected.extend(actors.iter().filter(|actor| actor.resident).map(|actor| actor.plugin_id.clone())); }
+            if !self.opening.import_transfers.is_empty() { protected.extend(self.plugins.plugins.iter().map(|entry| entry.plugin_id.clone())); }
+            protected.extend(self.plugins.pending_extension_invocations.iter().map(|invocation| invocation.extension_id.clone()));
+            protected.extend(self.plugins.draining_native_extension_invocations.iter().cloned());
+            for entry in &self.plugins.plugins { protected.extend(entry.manifest.dependencies.iter().map(|dependency| dependency.plugin_id.clone())); }
+            let group_active = self.plugins.native_reload.is_some() || self.plugins.native_group_catalog_load.is_some();
+            if group_active {
+                if self.plugins.native_store_refresh.take().is_some() { self.plugins.deferred_native_store_refresh = true; }
+                self.plugins.deferred_native_store_refresh |= store_changed;
+            } else if self.plugins.native_store_refresh.is_some() {
+                self.plugins.deferred_native_store_refresh |= store_changed;
+            } else {
+                let gate_matches = if !store_changed && self.plugins.deferred_native_store_refresh && self.plugins.native_store_refresh_gate.as_ref() == Some(&protected) {
+                    self.plugins.native_store_refresh_gate_residents.len() == self.plugins.plugins.len() && self.plugins.native_store_refresh_gate_residents.iter().zip(&self.plugins.plugins).all(|(old, current)| semio_renderer_wgpu_shell_plugins::native_store_resident_fingerprint_matches(old, &current.plugin_id, current.package_id.as_deref(), current.component_sha256.as_deref(), &current.manifest))
+                } else { false };
+                if semio_renderer_wgpu_shell_plugins::native_store_refresh_should_run(store_changed, self.plugins.deferred_native_store_refresh, gate_matches) {
+                    self.plugins.deferred_native_store_refresh = false;
+                    self.plugins.native_store_refresh_gate = None;
+                    self.plugins.native_store_refresh_gate_residents.clear();
+                    worked = worked.saturating_add(1);
+                    if let Err(error) = self.plugins.begin_native_store_refresh() { debug_log(&format!("[TRACE] extension Store refresh refused: {error}")); }
+                }
+            }
+            if !group_active {
+                match self.plugins.poll_native_store_refresh(self.prefs.active_terminology(), self.prefs.active_locale(), &protected) {
+                    Ok(Some(changed)) => {
+                        worked = worked.saturating_add(1);
+                        if changed {
+                            self.as_session().sync_dock_tabs();
+                            self.settle.owe_refresh(UiDirtyScope::Full);
+                            self.as_window_actions().push_contributions().await?;
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(error) => { worked = worked.saturating_add(1); debug_log(&format!("[TRACE] extension Store refresh refused: {error}")); }
+                }
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let mut protected = match semio_renderer_wgpu_program_bridge::js_active_store_owners() {
+                Ok(owners) => owners,
+                Err(_) => self.plugins.extensions.iter().filter(|entry| entry.program.is_some()).map(|entry| entry.record.extension_id.clone()).collect(),
+            };
+            if let Some(session) = self.docs.session.as_ref() { protected.insert(session.plugin_id.clone()); }
+            if let Some(session) = self.docs.spawned_session.as_ref() { protected.insert(session.plugin_id.clone()); }
+            if let Some(opening) = self.opening.document_opening.as_ref().filter(|opening| opening.running()) { protected.insert(opening.plugin_id.clone()); }
+            if !self.opening.import_transfers.is_empty() { protected.extend(self.plugins.plugins.iter().map(|entry| entry.plugin_id.clone())); }
+            protected.extend(self.plugins.pending_extension_invocations.iter().map(|invocation| invocation.extension_id.clone()));
+            let group_active = self.plugins.browser_reload.is_some() || self.plugins.plugin_install.as_ref().is_some_and(|install| matches!(install.phase, semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Resolving | semio_renderer_wgpu_shell_plugins::ShellPluginInstallPhase::Loading));
+            if group_active {
+                if self.plugins.browser_store_refresh.take().is_some() { self.plugins.deferred_browser_store_refresh = true; }
+                if store_changed {
+                    self.plugins.deferred_browser_store_refresh = true;
+                    self.plugins.browser_store_refresh_gate = None;
+                    worked = worked.saturating_add(1);
+                    let _ = semio_renderer_wgpu_shell_surfaces::ShellDetached::spawn_waking(async {
+                        let result = async {
+                            let roster = semio_renderer_wgpu_program_bridge::read_js_extension_store_roster().await?;
+                            semio_renderer_wgpu_shell_plugins::PluginState::sync_browser_extension_authority(&roster).map(|_| ())
+                        }.await;
+                        if let Err(error) = result { debug_log(&format!("[TRACE] extension Store authority refresh refused: {error}")); }
+                    });
+                }
+            } else {
+                if store_changed && self.plugins.browser_store_refresh.take().is_some() { self.plugins.deferred_browser_store_refresh = true; }
+                let gate_matches = self.plugins.browser_store_refresh_gate.as_ref() == Some(&protected)
+                    && self.plugins.browser_store_refresh_gate_residents.len() == self.plugins.plugins.len()
+                    && self.plugins.browser_store_refresh_gate_residents.iter().zip(&self.plugins.plugins).all(|(old, current)| old.0 == current.plugin_id && old.1 == current.manifest);
+                if self.plugins.browser_store_refresh.is_none() && semio_renderer_wgpu_shell_plugins::browser_store_refresh_should_run(store_changed, self.plugins.deferred_browser_store_refresh, gate_matches) {
+                    self.plugins.deferred_browser_store_refresh = false;
+                    self.plugins.browser_store_refresh_gate = None;
+                    self.plugins.browser_store_refresh_gate_residents.clear();
+                    worked = worked.saturating_add(1);
+                    self.plugins.begin_browser_store_refresh();
+                }
+                match self.plugins.poll_browser_store_refresh(self.prefs.active_terminology(), self.prefs.active_locale(), &protected) {
+                    Ok(Some((changed, failures, deferred))) => {
+                        worked = worked.saturating_add(1);
+                        self.plugins.deferred_browser_store_refresh = deferred;
+                        if deferred && !changed && !failures.iter().any(|failure| failure.contains("extension-store.owner-active") || failure.contains("extension-store.roster-changed")) {
+                            self.plugins.browser_store_refresh_gate = Some(protected);
+                            self.plugins.browser_store_refresh_gate_residents = self.plugins.plugins.iter().map(|entry| (entry.plugin_id.clone(), entry.manifest.clone())).collect();
+                        }
+                        for failure in failures { debug_log(&format!("[TRACE] extension Store reconciliation: {failure}")); }
+                        if changed {
+                            self.as_session().sync_dock_tabs();
+                            self.settle.owe_refresh(UiDirtyScope::Full);
+                            self.as_window_actions().push_contributions().await?;
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(error) => { worked = worked.saturating_add(1); debug_log(&format!("[TRACE] extension Store refresh refused: {error}")); }
+                }
+            }
+        }
         for (gesture, x, y) in std::mem::take(&mut self.settle.touch_gestures) {
             worked = worked.saturating_add(1);
             if let Err(error) = self.handle_touch_gesture(gesture, x, y).await {
@@ -202,6 +305,8 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         for _ in 0..SHELL_DEFERRED_CHAIN_ROUNDS {
             let actions = self.settle.deferred_actions.take_ready();
             let invocations = std::mem::take(&mut self.plugins.pending_extension_invocations);
+            #[cfg(not(target_arch = "wasm32"))]
+            { self.plugins.draining_native_extension_invocations = invocations.iter().map(|invocation| invocation.extension_id.clone()).collect(); }
             #[cfg(target_arch = "wasm32")]
             let file_opens = self.opening.submit_pending_file_opens(&mut self.settle);
             #[cfg(not(target_arch = "wasm32"))]
@@ -232,6 +337,8 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 self.chrome.chrome_build.agent.replacement_guard.enter(previous);
                 if let Some(cause) = cause { self.chrome.chrome_build.agent.replacement_guard.close_work(cause); }
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            self.plugins.draining_native_extension_invocations.clear();
         }
         if !self.settle.deferred_actions.is_empty() {
             debug_log(&format!("[TRACE] wgpu-shell deferred chain exhausted {SHELL_DEFERRED_CHAIN_ROUNDS} rounds with {} action(s) left", self.settle.deferred_actions.len()));
@@ -277,10 +384,10 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         for path in host::take_host_file_drops() {
             worked += 1;
             let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-            if let Some((controller_id, port)) = self.file_drop_target(&name, "", None) {
+            if let Some((owner, controller_id, port)) = self.file_drop_target(&name, "", None) {
                 self.settle.submit_shell_io(move || {
                     let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some(port.read_as), Some(port.maximum_bytes));
-                    ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+                    ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
                 });
                 continue;
             }
@@ -299,11 +406,11 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         {
             for host::HostDroppedFile { token, name, size, mime, at } in host::take_host_dropped_files() {
                 worked += 1;
-                if let Some((controller_id, port)) = self.file_drop_target(&name, &mime, at) {
+                if let Some((owner, controller_id, port)) = self.file_drop_target(&name, &mime, at) {
                     let args = at.and_then(|[x, y]| self.input.canvas_drop_position((x, y)));
                     self.settle.submit_shell_io_future(async move {
                         let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, port.read_as, port.maximum_bytes).await;
-                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args, multiple: false, refusal })
+                        ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal })
                     });
                     continue;
                 }
@@ -323,13 +430,13 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
     }
 
     /// 🎯️ The controller and import command that take a dropped file: those of the app under the drop, or of the active window when the platform reports no point; `None` leaves the file to Open File.
-    fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<(String, semio_framework::FileDropPort)> {
+    fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<((String, u32), String, semio_framework::FileDropPort)> {
         let window_id = match at {
             Some([x, y]) => self.input.window_under_pointer(x, y)?,
             None => self.windows.active_window_id.as_deref()?,
         };
-        let app = &self.docs.window_document_session(window_id, self.plugins)?.app;
-        Some((app.controller_id.clone(), app.file_drop_port(name, mime)?))
+        let session = self.docs.window_document_session(window_id, self.plugins)?;
+        Some(((session.plugin_id.clone(), session.instance_id), session.app.controller_id.clone(), session.app.file_drop_port(name, mime)?))
     }
 
     /// 🚪️ React's `DocumentCloseDialog`: while it waits only Cancel is offered; once it asks, "Keep editing" (focused, Escape, veil click) and "Close and discard", with the typed save failure after the question.
@@ -502,7 +609,9 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             catalogue: claim_app_catalogue_fetch(&mut self.plugins.app_catalogue_instance, session.instance_id),
             engagements: scope.wants_section(UiDirtySection::Engagements),
             measures: scope.wants_section(UiDirtySection::Measures),
-            tools: scope.wants_section(UiDirtySection::Tools) && !self.docs.tool_panel_tabs(&self.prefs).is_empty(),
+            tools: scope.wants_section(UiDirtySection::Tools)
+                && self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)
+                && !self.docs.tool_panel_tabs(self.windows.active_window_id.as_deref(), &self.plugins, &self.prefs).is_empty(),
         };
         if semio_framework_job::runtime_diagnostics_enabled() {
             semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(

@@ -1,0 +1,14 @@
+{
+ "port": "drawing:out",
+ "schema": "2d.drawing",
+ "payload": "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0L4 4\"/></svg>",
+ "identityMaximumBytes": 1048576,
+ "bareRefusal": "native encoder requires its original construction recipient",
+ "turnGrant": {
+  "items": 65536,
+  "copyBytes": 65536,
+  "capacityBytes": 65536,
+  "releaseBytes": 1048576,
+  "depth": 64
+ }
+}

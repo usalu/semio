@@ -1,0 +1,18 @@
+{
+ "plan": "stroke-region-without-union",
+ "owner": "a063",
+ "after": [
+  "press-after-pencil-stroke-law"
+ ],
+ "complete": true,
+ "note": "The stroke region stays as its positively oriented outline polygons; hit and lasso queries already count winding across contours, so the Nonzero union that costs seconds and tens of MiB per pencil path is not needed. The union job becomes unused and is removed in a follow-up if this stays green. Never compiled.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/🦀️.rs",
+   "find": "else{let epsilon=self.topology_epsilon()?;let source=std::mem::take(&mut self.regions.as_mut().ok_or_else(DocumentSceneError::held)?.stroke);self.stroke_canonical=Some(StrokeCanonicalJob::new(source,epsilon,self.input.limits.max_work));self.phase=\"strokeCanonical\";}},",
+   "replace": "else{self.at=0;self.point=0;self.phase=\"strokeAccount\";}},"
+  }
+ ]
+}

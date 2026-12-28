@@ -1,0 +1,8 @@
+# change-material-metallic-roughness mutation facet.
+input GltfChangeMaterialMetallicRoughnessPayloadV1 {
+  material: Int!
+  metallic: Float!
+  roughness: Float!
+  prune: Boolean!
+}
+type GltfChangeMaterialMetallicRoughnessMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

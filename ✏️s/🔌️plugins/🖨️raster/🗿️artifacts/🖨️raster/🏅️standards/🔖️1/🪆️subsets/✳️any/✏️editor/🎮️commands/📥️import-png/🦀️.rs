@@ -4,6 +4,8 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, RequestId};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 
+pub use semio_s_artifact_raster_raster_import_ingress::image_storage::{PICTURE_MAXIMUM_PIXELS, PICTURE_PEAK_BYTES_PER_PIXEL};
+
 pub const MAX_FILE_BYTES: u32 = 16 * 1024 * 1024;
 const MAX_BASE64_BYTES: usize = (MAX_FILE_BYTES as usize).div_ceil(3) * 4;
 pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;

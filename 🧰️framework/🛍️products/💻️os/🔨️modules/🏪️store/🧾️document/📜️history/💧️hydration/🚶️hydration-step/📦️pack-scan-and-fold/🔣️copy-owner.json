@@ -1,0 +1,65 @@
+[
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "child",
+    "sourceSubset": "*",
+    "destinationParent": "new",
+    "archivedParent": "old",
+    "accepted": true
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "child",
+    "sourceSubset": "*",
+    "destinationParent": "new",
+    "archivedParent": "other",
+    "accepted": false
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "other",
+    "sourceChild": "child",
+    "sourceSubset": "*",
+    "destinationParent": "new",
+    "archivedParent": "old",
+    "accepted": false
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "other",
+    "sourceSubset": "*",
+    "destinationParent": "new",
+    "archivedParent": "old",
+    "accepted": false
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "child",
+    "sourceSubset": "other",
+    "destinationParent": "new",
+    "archivedParent": "old",
+    "accepted": false
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "child",
+    "sourceSubset": "*",
+    "destinationParent": "old",
+    "archivedParent": "old",
+    "accepted": false
+  },
+  {
+    "sourceParent": "old",
+    "sourceSlot": "graph",
+    "sourceChild": "child",
+    "sourceSubset": "*",
+    "destinationParent": "old",
+    "archivedParent": null,
+    "accepted": true
+  }
+]

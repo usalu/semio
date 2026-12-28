@@ -7,7 +7,7 @@ import type { Journey, Kit, Lang, Scene, Seat, Vector } from "../lowpoly-journey
 
 type Pair = Record<Lang, string>;
 type View = { position: Vector; target: Vector; up: Vector | null; fov: number | null; projection: "perspective" | "orthographic" | null };
-type Published = { selectedIds: string[]; componentIds: number[]; selectionMode: string | null; shading: string | null; showEdges: boolean | null; gumballConfig: Record<string, unknown> | null };
+type Published = { selectedIds: string[]; componentIds: number[]; componentSelectionIds?: string[]; selectionMode: string | null; shading: string | null; showEdges: boolean | null; gumballConfig: Record<string, unknown> | null };
 type Base = { boot: string; base: string };
 
 export default (kit: Kit): Record<string, Journey> => {
@@ -264,6 +264,34 @@ export default (kit: Kit): Record<string, Journey> => {
     await confirm(seat, shifted);
   };
 
+  const cancelExtrudeDrag: Journey = async seat => {
+    const run = await cube(seat);
+    await pickComponent(seat, "face");
+    const openValue = signature(await open(seat, "e", run.base));
+    const box = await seat.page.locator(`${MODEL} canvas`).first().boundingBox();
+    assert(box, "the modeling canvas is visible");
+    const start = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.65 };
+    const session = await seat.page.context().newCDPSession(seat.page);
+    try {
+      await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...start, id: 1 }] });
+      for (const offset of [15, 40, 80]) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x + offset, y: start.y, id: 1 }] });
+      }
+      await model(seat, "the preview to follow the held touch", state => signature(state) !== openValue && signature(state) !== run.base);
+      await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+      await shows(seat, openValue, "the preview at its value before the interrupted drag");
+      assert(await seat.page.locator('[data-slot="engagement-control"][data-control-kind="slider"]').count() > 0, "pointer cancellation keeps the operation open");
+    } finally {
+      await session.send("Emulation.setTouchEmulationEnabled", { enabled: false }).catch(() => undefined);
+      await session.detach();
+    }
+    await key(seat, "Enter");
+    await closed(seat);
+    await shows(seat, openValue, "the explicitly confirmed operation");
+    await history(seat, run.base, openValue);
+  };
+
   const extrudeDrag: Journey = async seat => {
     const run = await cube(seat);
     await pickComponent(seat, "face");
@@ -421,9 +449,34 @@ export default (kit: Kit): Record<string, Journey> => {
     await history(seat, run.base, signature(moved));
   };
 
-  const transformComponent = (kind: "face" | "edge" | "vertex", mode: "move" | "rotate" | "scale" = "move"): Journey => async seat => {
-    const run = await cube(seat);
+  const transformComponent = (kind: "face" | "edge" | "vertex", mode: "move" | "rotate" | "scale" = "move", input: "typed" | "pointer" = "typed", placed: boolean | "local" = false): Journey => async seat => {
+    let run = await cube(seat);
+    const radians = 32 * Math.PI / 180;
+    if (placed === "local") {
+      await granularity(seat, "mesh");
+      await selectAll(seat);
+      const [x, y, z, w] = (await kit.scene(seat)).instances[0]!.rotation;
+      const sine = Math.sin(radians / 2), cosine = Math.cos(radians / 2);
+      const turn = [cosine * x - sine * y, cosine * y + sine * x, cosine * z + sine * w, cosine * w - sine * z];
+      await typeCommand(seat, "rotate z 32");
+      const turned = await model(seat, "a cube turned 32° about view Z", state => state.instances.length === 1 &&
+        Math.abs(state.instances[0]!.rotation.reduce((dot, part, index) => dot + part * turn[index]!, 0)) > 1 - 1e-6 && signature(state) !== run.base);
+      run = { boot: run.base, base: signature(turned) };
+      await key(seat, "Alt+a");
+    } else if (placed) {
+      await granularity(seat, "mesh");
+      await selectAll(seat);
+      await typeCommand(seat, "scale x 2");
+      const first = await model(seat, "a cube placed with twice the X scale", state => Math.abs((state.instances[0]?.scale[0] ?? 0) - 2) < 1e-3);
+      await typeCommand(seat, "scale y 3");
+      const scaled = await model(seat, "a cube with three distinct instance scale factors", state =>
+        state.instances.length === 1 && state.instances[0]!.scale.every((value, index) => Math.abs(value - [2, 3, 1][index]!) < 1e-3),
+      );
+      run = { boot: signature(first), base: signature(scaled) };
+      await key(seat, "Alt+a");
+    }
     await kit.utility(seat, mode);
+    if (placed === "local") await kit.engagement(seat, "axes-local");
     await granularity(seat, kind);
     await kit.settled(seat);
     const triangle = await kit.visibleTriangle(seat);
@@ -438,20 +491,43 @@ export default (kit: Kit): Record<string, Journey> => {
     const original = distinct(world);
     assert.equal(original.length, 8, "eight reference cube corners");
     assert.equal(selected.length, { face: 4, edge: 2, vertex: 1 }[kind], "reference selection size");
+    const vertexId = (point: Vector) => {
+      assert(mesh.vertexIds && mesh.vertexIds.length === world.length, "each draw vertex has a topology ID");
+      const ids = new Set(mesh.vertexIds.filter((_, index) => same(point, world[index]!)));
+      assert.equal(ids.size, 1, "each reference corner identifies one topology vertex");
+      return [...ids][0]!;
+    };
+    let expectedId = triangle.face;
+    if (kind === "vertex") expectedId = vertexId(selected[0]!);
+    if (kind === "edge") {
+      assert(mesh.edgePositions && mesh.edgeIds && mesh.edgeVertexIds, "each edge has its topology ID and endpoints");
+      const endpoints = kit.worldPoints(instance, mesh.edgePositions);
+      assert.equal(endpoints.length, mesh.edgeIds.length * 2);
+      assert.equal(mesh.edgeVertexIds.length, endpoints.length);
+      const matching = mesh.edgeIds.flatMap((id, index) => {
+        const first = endpoints[index * 2]!, second = endpoints[index * 2 + 1]!;
+        if (!selected.every(point => same(point, first) || same(point, second))) return [];
+        assert.deepEqual(mesh.edgeVertexIds!.slice(index * 2, index * 2 + 2), [vertexId(first), vertexId(second)]);
+        return [id];
+      });
+      assert.equal(matching.length, 1, "the reference edge identifies one topology edge");
+      expectedId = matching[0]!;
+    }
+    const expectedPivot = kit.times(selected.reduce(add, [0, 0, 0] as Vector), 1 / selected.length);
     const untouched = original.filter(point => !selected.some(other => same(point, other)));
-    const spans = [0, 1, 2].map(axis => Math.max(...selected.map(point => point[axis]!)) - Math.min(...selected.map(point => point[axis]!)));
-    const axisIndex = mode === "move" ? 1 : spans.indexOf(mode === "scale" ? Math.max(...spans) : Math.min(...spans));
+    const basis: [Vector, Vector, Vector] = placed === "local"
+      ? [[Math.cos(radians), Math.sin(radians), 0], [-Math.sin(radians), Math.cos(radians), 0], [0, 0, 1]]
+      : [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const spans = basis.map(axis => Math.max(...selected.map(point => kit.dot(point, axis))) - Math.min(...selected.map(point => kit.dot(point, axis))));
+    const axisIndex = placed === "local" ? (spans[0]! > 1e-3 ? 0 : 1)
+      : mode === "move" ? 1 : spans.indexOf(mode === "scale" ? Math.max(...spans) : Math.min(...spans));
     const axisName = "xyz"[axisIndex]!;
-    const gauge: Vector = [0, 0, 0];
-    gauge[axisIndex] = 1;
+    const gauge = basis[axisIndex]!;
     const value = { move: 0.5, rotate: 35, scale: 1.4 }[mode];
     const expectedPoint = (point: Vector, pivot: Vector): Vector => {
       if (mode === "move") return add(point, kit.times(gauge, value));
       const offset = sub(point, pivot);
-      if (mode === "scale") {
-        offset[axisIndex] = offset[axisIndex]! * value;
-        return add(pivot, offset);
-      }
+      if (mode === "scale") return add(point, kit.times(gauge, (value - 1) * kit.dot(offset, gauge)));
       const radians = value * Math.PI / 180;
       return add(pivot, add(kit.times(offset, Math.cos(radians)), add(kit.times(cross(gauge, offset), Math.sin(radians)),
         kit.times(gauge, kit.dot(gauge, offset) * (1 - Math.cos(radians))))));
@@ -462,21 +538,30 @@ export default (kit: Kit): Record<string, Journey> => {
         const state = await kit.selection(seat);
         return state.componentIds.length === 1 && state.gumballTarget && state;
       });
-      if (kind === "face") assert.equal(choice.componentIds[0], triangle.face, "picked the reference face");
+      assert.equal(choice.componentIds[0], expectedId, `picked the reference ${kind}`);
+      if (placed === "local") {
+        assert(choice.gumballFrame, "the local gumball frame is published");
+        const alignment = Math.abs(choice.gumballFrame[2] * Math.sin(radians / 2) + choice.gumballFrame[3] * Math.cos(radians / 2));
+        near(alignment, 1, 1e-5, "the local frame follows the turned cube");
+      }
+      assert(same(choice.gumballTarget!, expectedPivot), `the ${kind} pivot is centred on its selected vertices`);
       return choice.gumballTarget!;
     };
     const drag = async () => {
       const shown = await kit.settled(seat);
       const { from, axis } = await kit.grip(seat, mode);
-      const to = mode === "rotate" ? { x: from.x, y: from.y + 80 } : { x: from.x + axis.x, y: from.y + axis.y };
+      const reach = input === "pointer" ? 1.8 : 1;
+      const to = mode === "rotate" ? { x: from.x, y: from.y + 80 } : { x: from.x + axis.x * reach, y: from.y + axis.y * reach };
       await seat.page.mouse.down();
       await seat.page.mouse.move(to.x, to.y, { steps: 12 });
-      for (const press of [axisName, ...String(value)]) await seat.page.keyboard.press(press);
-      const amount = new Intl.NumberFormat(seat.lang).format(value);
-      const name = resolve(readoutWords, mode === "move" ? "translate" : mode, seat.lang);
-      const qualifier = resolve(readoutWords, mode === "rotate" ? "about" : "along", seat.lang);
-      const text = `${name} ${qualifier} ${axisName.toUpperCase()}: ${amount}${mode === "rotate" ? "°" : ""}`;
-      await until(`component drag readout ${text}`, async () => (await readout(seat)) === text);
+      if (input === "typed") {
+        for (const press of [axisName, ...String(value)]) await seat.page.keyboard.press(press);
+        const amount = new Intl.NumberFormat(seat.lang).format(value);
+        const name = resolve(readoutWords, mode === "move" ? "translate" : mode, seat.lang);
+        const qualifier = resolve(readoutWords, mode === "rotate" ? "about" : "along", seat.lang);
+        const text = `${name} ${qualifier} ${axisName.toUpperCase()}: ${amount}${mode === "rotate" ? "°" : ""}`;
+        await until(`component drag readout ${text}`, async () => (await readout(seat)) === text);
+      }
       await kit.repainted(seat, shown, 30);
       return kit.settled(seat);
     };
@@ -488,13 +573,17 @@ export default (kit: Kit): Record<string, Journey> => {
     await shows(seat, run.base, `the ${kind} drag canceled without editing the cube`);
     assert.equal((await kit.selection(seat)).componentIds.length, 1, "cancel keeps the component selection");
     const preview = await drag();
-    await seat.page.keyboard.press("Enter");
+    if (input === "typed") await seat.page.keyboard.press("Enter");
     await seat.page.mouse.up();
-    const moved = await model(seat, `only the selected ${kind} corners changed by the typed ${mode}`, state => {
+    const moved = await model(seat, `only the selected ${kind} corners changed by the ${input} ${mode}`, state => {
       const actual = distinct(points(state));
       const object = state.instances[0];
+      const has = (point: Vector) => actual.some(other => same(point, other));
+      const matches = input === "typed" ? expected.every(has) : untouched.every(has) && selected.every(point =>
+        actual.some(other => other[0] > point[0] + 0.02 && same(other, [other[0], point[1], point[2]]) &&
+          !untouched.some(fixed => same(other, fixed))));
       return state.instances.length === 1 && kit.triangleCount(state) === 12 &&
-        actual.length === expected.length && expected.every(point => actual.some(other => same(point, other))) &&
+        actual.length === expected.length && matches &&
         object?.id === instance.id && same(object.position, instance.position) && same(object.scale, instance.scale) &&
         object.rotation.every((part, axis) => Math.abs(part - instance.rotation[axis]!) < 1e-6);
     });
@@ -508,7 +597,7 @@ export default (kit: Kit): Record<string, Journey> => {
     assert(deformation >= 30 && previewDifference < deformation * 0.65,
       `the live ${kind} preview should match the committed deformation (${previewDifference} versus ${deformation} changed pixels)`);
     await key(seat, `${mod}+z`);
-    await shows(seat, run.boot, "the previous undo step is cube import");
+    await shows(seat, run.boot, placed === "local" ? "the previous undo step is object rotation" : placed ? "the previous undo step is the second object scale" : "the previous undo step is cube import");
   };
 
   const direction = (now: View) => unit(sub(now.position, now.target));
@@ -592,6 +681,63 @@ export default (kit: Kit): Record<string, Journey> => {
     const framedView = await view(seat);
     await history(seat, run.boot, run.base);
     nearVector((await view(seat)).position, framedView.position, 1e-3, "history must not move the camera");
+  };
+
+  const selectLinkedAcrossMeshes: Journey = async seat => {
+    await kit.boot(seat);
+    const objects = [-2, 2].flatMap((offset, index) => [
+      `o cube-${index + 1}`,
+      ...kit.CUBE.map(([x, y, z]) => `v ${x + offset} ${y} ${z}`),
+      ...kit.CUBE_QUADS.map(quad => `f ${quad.map(vertex => vertex + index * kit.CUBE.length).join(" ")}`),
+    ]);
+    seat.picker = { name: "two-cubes.obj", bytes: Buffer.from(objects.join("\n") + "\n") };
+    await kit.command(seat, "loadMeshRequest", { mode: "replace" });
+    const pair = await model(seat, "two reference cubes", state => state.instances.length === 2 && kit.triangleCount(state) === 24);
+    const before = signature(pair);
+    const frame = kit.bounds(pair);
+    await kit.closePanels(seat);
+    const start = await view(seat);
+    await key(seat, "Shift+f");
+    const distance = length(frame.size) / 2 / Math.sin(((start.fov ?? 45) * Math.PI) / 360) * 1.1;
+    await cameraIs(seat, "both cubes in view", next => length(sub(next.target, frame.centre)) < 0.01 && Math.abs(length(sub(next.position, next.target)) - distance) < 0.02);
+    await granularity(seat, "face");
+    const ids = pair.instances.map(instance => instance.id);
+    const [first, second] = await Promise.all(ids.map(id => kit.visibleTriangle(seat, id)));
+    const active = async () => (JSON.parse((await surface(seat).getAttribute("data-guest-selection-json")) ?? "{}") as { activeObjectId?: string }).activeObjectId;
+    const target = (id: string, face: number) => `lowpoly-document.${id}.face.${face}`;
+    const faces = (state: Scene) => ids.map(id => {
+      const instance = state.instances.find(candidate => candidate.id === id);
+      return instance ? [...new Set(state.meshes.get(instance.meshId)?.faceIds)].map(face => target(id, face)) : [];
+    });
+    const faceCounts = (state: Scene) => faces(state).map(components => components.length);
+    const matches = (actual: readonly string[], expected: readonly string[]) =>
+      actual.length === expected.length && expected.every(id => actual.includes(id));
+    assert(first?.face !== undefined && second?.face !== undefined, "the rendered triangles have authored face IDs");
+    assert(faceCounts(pair).every(count => count === kit.CUBE_QUADS.length), "both imported cubes have six quad faces");
+    await kit.clickWorld(seat, first!.centre);
+    await until("the first guest-selected face", async () => await active() === ids[0] && (await published(seat)).componentIds.includes(first!.face!));
+    await seat.page.keyboard.down("Shift");
+    try {
+      await kit.clickWorld(seat, second!.centre);
+    } finally {
+      await seat.page.keyboard.up("Shift");
+    }
+    const picks = [target(ids[0]!, first.face), target(ids[1]!, second.face)];
+    await until("the two selected faces", async () => await active() === ids[1] && matches((await published(seat)).componentSelectionIds ?? [], picks));
+    const linked = faces(pair).flat();
+    await kit.timed(seat, "select linked faces", () => key(seat, "l"), () => until("the linked faces of both cubes", async () =>
+      matches((await published(seat)).componentSelectionIds ?? [], linked),
+    ));
+    assert.equal(signature(await kit.scene(seat)), before, "selection changed the geometry");
+    await kit.shot(seat, "select-linked-across-meshes");
+    await kit.timed(seat, "triangulate the linked faces", () => kit.command(seat, "triangulate"), () => model(seat, "every linked quad split on both cubes", state =>
+      faceCounts(state).every(count => count === kit.CUBE_QUADS.length * 2),
+    ));
+    await kit.closePanels(seat);
+    await key(seat, `${mod}+z`);
+    await model(seat, "one undo restores the quads on both cubes", state =>
+      faceCounts(state).every(count => count === kit.CUBE_QUADS.length) && signature(state) === before,
+    );
   };
 
   const shading: Journey = async seat => {
@@ -733,6 +879,7 @@ export default (kit: Kit): Record<string, Journey> => {
     "modal-loop-cut": loopCut,
     "modal-mirror": mirror,
     "modal-extrude-drag": extrudeDrag,
+    "modal-extrude-cancel": cancelExtrudeDrag,
     "typed-operation-value": typedOperation,
     "typed-transforms": typedTransforms,
     "snap-operation": snapOperation,
@@ -742,14 +889,18 @@ export default (kit: Kit): Record<string, Journey> => {
     "transform-face": transformComponent("face"),
     "transform-edge": transformComponent("edge"),
     "transform-vertex": transformComponent("vertex"),
+    "drag-vertex": transformComponent("vertex", "move", "pointer"),
     "rotate-face": transformComponent("face", "rotate"),
     "rotate-edge": transformComponent("edge", "rotate"),
+    "rotate-face-on-scaled-object": transformComponent("face", "rotate", "typed", true),
     "scale-face": transformComponent("face", "scale"),
     "scale-edge": transformComponent("edge", "scale"),
+    "scale-face-local-frame": transformComponent("face", "scale", "typed", "local"),
     "view-standard": standardViews,
     "view-projection-list": projectionList,
     "view-framing": framing,
     "view-shading": shading,
+    "select-linked-across-meshes": selectLinkedAcrossMeshes,
     "keyboard-only": keyboardOnly,
     "keyboard-granularity": keyboardGranularity,
     "german-modeling": germanModel,

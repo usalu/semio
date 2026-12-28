@@ -1,0 +1,1 @@
+{"cases":[{"value":12,"limit":10,"before":null,"expected":"new"},{"value":12,"limit":10,"before":11,"expected":"worsened"},{"value":11,"limit":10,"before":12,"expected":"inherited"}],"source":"fn main() { semio_demo::render(); }\n","crate":"semio_demo"}

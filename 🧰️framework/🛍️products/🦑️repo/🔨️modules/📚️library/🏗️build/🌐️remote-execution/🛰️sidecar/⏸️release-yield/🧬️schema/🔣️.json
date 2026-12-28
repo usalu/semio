@@ -14,7 +14,7 @@
         ],
         "processListMaximumAgeMilliseconds": 5000,
         "workerExecuting": {"file": "remote-execution-running.json", "staleMilliseconds": 60000, "rewriteMilliseconds": 15000},
-        "demand": {"file": "remote-execution-demand.json", "staleMilliseconds": 60000, "maximumBytes": 4096, "heavyStages": ["native", "repo-mcp", "workspace"], "lendPriority": "lent"}
+        "demand": {"file": "remote-execution-demand.json", "staleMilliseconds": 60000, "maximumBytes": 4096, "heavyStages": ["native", "repo-mcp", "workspace", "owner-pool"], "lendPriority": "lent"}
       }
     },
     "DemandRow": {

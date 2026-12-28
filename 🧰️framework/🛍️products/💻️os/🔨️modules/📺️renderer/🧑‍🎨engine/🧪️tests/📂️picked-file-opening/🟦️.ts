@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import busy from "./busy.json";
 import fixture from "../../../../🚪️io/🧪️tests/🧫️fixtures/🧭️format-resolution/🔣️.json";
 import { pickedFileRefusalCodeV1, pickedFileRefusalTextV1, routePickedFileV1, type PickedFileRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
 import vocabulary from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🔣️.json";
@@ -85,6 +86,13 @@ describe("locale matching", () => {
   it("words the open-cancelled notice distinctly from the failure", () => {
     expect(documentTransferNoticeTextV1("open-cancelled", "a.png", "en")).not.toBe(documentTransferNoticeTextV1("file-open-failed", "a.png", "en"));
   });
+});
+
+it("distinguishes a busy file reader from a failed import", () => {
+  for (const locale of ["en", "de"] as const) {
+    expect(documentTransferNoticeTextV1("import-busy", busy.file, locale)).toBe(busy[locale]);
+    expect(documentTransferNoticeTextV1("import-failed", busy.file, locale)).not.toBe(busy[locale]);
+  }
 });
 
 describe("no default language: an unknown locale renders every language, joined", () => {

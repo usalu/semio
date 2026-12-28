@@ -1,5 +1,5 @@
 /** 🚀️ The first page code of a static site: checks what the browser offers, fetches the split program with visible progress and a retry, then starts the application. */
-import { STATIC_SITE_PARTS_CACHE, openStaticSitePartCacheV1, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
+import { cachedStaticSitePartV1, STATIC_SITE_PARTS_CACHE, openStaticSitePartCacheV1, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
 import texts from "./🔣️.json" with { type: "json" };
 import { showBootFailureV1 } from "./🚨️failure/🟦️.ts";
 
@@ -88,8 +88,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
         for (const row of queue) {
           signal.throwIfAborted();
           const { key } = staticSitePartCacheV1(row.path);
-          const cached = await cache?.match(key).catch(() => undefined);
-          signal.throwIfAborted();
+          const cached = await cachedStaticSitePartV1(row, cache, signal);
           if (cached) { received += row.bytes; show(); continue; }
           const payload = await readStaticSitePartV1(row, await fetch(row.path, { signal }), bytes => {
             signal.throwIfAborted();

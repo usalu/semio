@@ -10,6 +10,20 @@ async fn process3d_config_dsl_and_pack_round_trip() {
     assert_eq!(Process3dConfig::decode_pack(&bytes).expect("decode"), config);
 }
 
+#[test]
+fn the_workshop_catalog_round_trips_independent_unicode_units() {
+    use pack::snapshot::ArtifactPack;
+    let entries = vec![SharedUtf8::from(r#"[{"id":"Säge"}]"#), SharedUtf8::from(r#"[{"id":"Fräse"}]"#)];
+    let config = Process3dConfig { workshop_catalog: entries.clone(), ..Default::default() };
+    semio_os_store_test_support::assert_dsl_round_trip(&config);
+    assert_eq!(Process3dConfig::decode_pack(&config.encode_pack()).expect("Workshop config Pack"), config);
+    let operation = Process3dConfigMutation::SetWorkshopCatalog(Process3dConfigSetWorkshopCatalog { entries });
+    semio_os_store_test_support::assert_op_line_round_trip(&operation);
+    let next = protocol::apply_diff_cold(&operation.diff(&Process3dConfig::default()).into_parts().0, &Process3dConfig::default()).expect("catalog diff");
+    assert_eq!(next.workshop_catalog, config.workshop_catalog);
+    assert!(next.workshop_catalog.iter().zip(&config.workshop_catalog).all(|(stored, source)| stored.same_allocation(source)));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn process3d_config_operation_backwards_restores_the_same_field_from_base() {
     let base = Process3dConfig::default();

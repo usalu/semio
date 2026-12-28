@@ -16,7 +16,7 @@
         "adoptedLogKey": "cli-release.adopted",
         "failureWaits": ["adoption", "stale-launcher", "unknown-verb"],
         "unpublished": "background-self-reinstall",
-        "verbs": ["build", "cargo", "dashboard", "dependencies ensure", "dependencies sync", "dev", "fleet status", "host", "mcp", "run", "run-many", "show project", "test-file", "tools exec", "tools setup", "typecheck"]
+        "verbs": ["blocker", "build", "cargo", "dashboard", "dependencies ensure", "dependencies sync", "dev", "fleet mesh", "fleet status", "host", "mcp", "run", "run-many", "show project", "test-file", "tools exec", "tools setup", "typecheck"]
       }
     },
     "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },

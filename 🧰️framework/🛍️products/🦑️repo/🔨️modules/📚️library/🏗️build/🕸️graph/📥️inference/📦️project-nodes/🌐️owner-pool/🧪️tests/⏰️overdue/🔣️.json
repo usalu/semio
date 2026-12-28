@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {
+   "name": "a child that just started",
+   "ageMilliseconds": 1000,
+   "overdue": false
+  },
+  {
+   "name": "a child at the end of its lifetime",
+   "ageMilliseconds": 1800000,
+   "overdue": false
+  },
+  {
+   "name": "an owner of fifteen minutes past the lifetime",
+   "ageMilliseconds": 2700000,
+   "overdue": false
+  },
+  {
+   "name": "one millisecond more",
+   "ageMilliseconds": 2700001,
+   "overdue": true
+  },
+  {
+   "name": "g1-m18, a child of 4484 seconds",
+   "ageMilliseconds": 4484000,
+   "overdue": true
+  }
+ ]
+}

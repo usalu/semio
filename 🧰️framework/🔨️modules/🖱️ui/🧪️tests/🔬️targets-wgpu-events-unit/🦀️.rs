@@ -15,3 +15,6 @@ include!("🧭️flow-direction-focus-visible-and-search-moment-laws/🦀️.rs"
 include!("🪞️mirrored-number-and-text-keyboard-laws/🦀️.rs");
 include!("✍️text-field-editing-vector-laws/🦀️.rs");
 include!("🔘️segmented-select-routing-laws/🦀️.rs");
+
+include!("📊️table-keyboard-laws/🦀️.rs");
+include!("📊️table-cell-pick-laws/🦀️.rs");

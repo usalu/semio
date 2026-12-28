@@ -229,6 +229,7 @@
         "publication",
         "perProfile",
         "perVariant",
+        "localSite",
         "once",
         "sessions",
         "sites"
@@ -300,6 +301,23 @@
         },
         "perVariant": {
           "$ref": "#/definitions/Rows"
+        },
+        "localSite": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["declaration", "targets"],
+          "properties": {
+            "declaration": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "staticLocalStorage"],
+              "properties": {
+                "version": { "const": 1 },
+                "staticLocalStorage": { "const": true }
+              }
+            },
+            "targets": { "$ref": "#/definitions/Rows" }
+          }
         },
         "once": {
           "$ref": "#/definitions/Rows"

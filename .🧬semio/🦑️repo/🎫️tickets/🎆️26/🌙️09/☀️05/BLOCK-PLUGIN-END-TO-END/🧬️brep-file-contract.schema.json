@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["request", "before", "cases"],
+  "properties": {
+    "request": {
+      "type": "object",
+      "required": ["command", "fileName", "sourceId", "unit", "frame", "sourceFixture"],
+      "properties": {
+        "command": { "const": "importSnapshot" },
+        "fileName": { "const": "placed-tetra.brep" },
+        "sourceId": { "type": "string", "minLength": 1 },
+        "unit": { "const": "mm" },
+        "frame": { "const": "right-handed-z-up" },
+        "sourceFixture": { "type": "string", "minLength": 1 }
+      }
+    },
+    "before": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "object", "required": ["id", "name", "meshUrl", "tags", "lod", "description", "attributes"], "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "meshUrl": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }, "lod": { "type": "string" }, "description": { "type": "string" }, "attributes": { "type": "array", "items": { "type": "object", "required": ["key", "value"], "properties": { "key": { "type": "string" }, "value": { "type": "string" }, "definition": { "type": "string" } } } } } }
+    },
+    "cases": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "geometry", "stop", "artifactMutations", "newRepresentationId", "notice", "sourceRetained"],
+        "properties": {
+          "id": { "enum": ["success", "cancel-before-commit", "invalid-geometry"] },
+          "geometry": { "enum": ["vertices", "coplanarVertices"] },
+          "stop": { "enum": ["after-output", "before-commit", "invalid-geometry"] },
+          "artifactMutations": { "type": "integer", "minimum": 0, "maximum": 1 },
+          "newRepresentationId": { "type": ["string", "null"] },
+          "notice": { "enum": ["derived-source-not-embedded", "cancelled", "invalid-geometry"] },
+          "sourceRetained": { "const": true }
+        }
+      }
+    }
+  }
+}

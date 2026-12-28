@@ -5,7 +5,7 @@
   "pngBytesPerGrant": 4096,
   "base64InputBytesPerGrant": 3072,
   "outputChunkBytes": 4096,
-  "workerMaxWorkUnitsPerStep": 4096,
+  "workerMaxWorkUnitsPerStep": 65536,
   "compositePreparationMaxWorkUnits": 3,
   "sourceAuthorityCases": [
     { "matches": true, "publication": "none", "expected": "continue" },

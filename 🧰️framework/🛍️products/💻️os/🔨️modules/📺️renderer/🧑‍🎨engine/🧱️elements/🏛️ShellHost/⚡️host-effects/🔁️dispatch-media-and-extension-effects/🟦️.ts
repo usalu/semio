@@ -56,12 +56,14 @@ export function applyDispatchActionEffect({ loadedPluginsRef, sessionWorkRef, aw
       held: toolRunWindowsOfV1(pluginEntry.handle, baseSession.instanceId),
       chosen: named !== undefined,
     });
+    if (windowId === null) return null;
     return windowId === undefined ? args : { ...args, windowId };
   };
   scheduleDispatchAction(dispatchActionId, dispatchArgs as Record<string, unknown> | undefined, delayMs, async (action, requestedArgs) => {
     await attachmentHoldingV1(baseSession.pluginId, baseSession.instanceId, "view", false);
     if (!current()) return;
     const args = action === TOOL_RUN_START_ACTION_ID ? toolRunStartArgs(requestedArgs) : requestedArgs;
+    if (args === null) return;
     const gate = documentLoadGateRef.current;
     if (gate.loading(baseSession.pluginId, baseSession.instanceId)) {
       if (action === TIME_TRAVEL_VERBS.cancelReplay) return dispatch(action, args);

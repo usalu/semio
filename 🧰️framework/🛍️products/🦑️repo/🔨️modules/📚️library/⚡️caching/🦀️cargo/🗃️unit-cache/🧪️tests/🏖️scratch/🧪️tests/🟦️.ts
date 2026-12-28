@@ -12,7 +12,7 @@ const root=realpathSync(cargoScratchSessionV1()),cargo=process.env.SEMIO_TEST_CA
 const rustup=spawnSync("rustup",["--version"],{encoding:"utf8"}).status===0;
 const plant=(directory:string,row:(typeof scratch.ancestorFiles)[number]):void=>{const path=join(directory,row.path),plan=scratch.plants[row.kind as keyof typeof scratch.plants];mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.path==="rust-toolchain"&&"legacyText" in plan?plan.legacyText:plan.text);};
 const crate=(base:string):string=>{const directory=mkdtempSync(join(base,"ws-"));mkdirSync(join(directory,"src"));writeFileSync(join(directory,"Cargo.toml"),'[package]\nname = "scratch"\nversion = "0.1.0"\nedition = "2021"\n');writeFileSync(join(directory,"src","lib.rs"),"pub fn f() -> u8 { 1 }\n");return directory;};
-const build=(directory:string)=>{const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(RUSTUP_TOOLCHAIN|RUSTC(_.*)?|RUSTFLAGS|CARGO_(BUILD_.*|TARGET_DIR|ENCODED_RUSTFLAGS|INCREMENTAL|UNSTABLE_.*))$/u.test(name)));return spawnSync(cargo,["build","--offline"],{cwd:directory,env:{...environment,RUSTUP_AUTO_INSTALL:"0",CARGO_TERM_COLOR:"never"},encoding:"utf8"});};
+const build=(directory:string,pinned:boolean)=>{const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(RUSTUP_TOOLCHAIN|RUSTC(_.*)?|RUSTFLAGS|CARGO_(BUILD_.*|TARGET_DIR|ENCODED_RUSTFLAGS|INCREMENTAL|UNSTABLE_.*))$/u.test(name)));return spawnSync(cargo,["build","--offline"],{cwd:directory,env:{...environment,...pinned&&process.env.RUSTUP_TOOLCHAIN!==undefined?{RUSTUP_TOOLCHAIN:process.env.RUSTUP_TOOLCHAIN}:{},RUSTUP_AUTO_INSTALL:"0",CARGO_TERM_COLOR:"never"},encoding:"utf8"});};
 
 test("the system temporary directory is outside Cargo's reach, so the tables below start clean",()=>{
  expect(cargoAncestorFileV1(root,isolated)).toBeUndefined();
@@ -43,8 +43,8 @@ test("Cargo's home configuration does not count, because Cargo reads it wherever
 
 for(const[index,row]of scratch.ancestorFiles.entries())(row.kind==="toolchain"?test.skipIf(!rustup):test)(`Cargo itself obeys a planted ${row.path} below the reached directory and not below the chosen base`,()=>{
  const covered=join(root,"o"+index,"co"),art=join(covered,"art"),evidence=scratch.plants[row.kind as keyof typeof scratch.plants].evidence;plant(covered,row);mkdirSync(art,{recursive:true});
- const reached=build(crate(art));expect(reached.status).not.toBe(0);expect(reached.stdout+reached.stderr).toContain(evidence);
- const chosen=build(crate(cargoScratchBaseV1([art,join(root,"o"+index,"free")])));expect(chosen.status,chosen.stderr).toBe(0);
+ const reached=build(crate(art),row.kind!=="toolchain");expect(reached.status).not.toBe(0);expect(reached.stdout+reached.stderr).toContain(evidence);
+ const chosen=build(crate(cargoScratchBaseV1([art,join(root,"o"+index,"free")])),true);expect(chosen.status,chosen.stderr).toBe(0);
 },120_000);
 
 test("the default candidates end in a system temporary directory that no checkout and no home encloses, so a test runner that puts both the artifact and the temporary directory inside a checkout still finds a clean base",()=>{

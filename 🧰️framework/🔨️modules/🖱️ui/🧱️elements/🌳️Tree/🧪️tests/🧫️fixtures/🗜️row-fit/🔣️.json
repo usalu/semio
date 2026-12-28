@@ -1,0 +1,21 @@
+{
+  "uiSpacingPx": 4,
+  "indentPx": 12,
+  "togglePx": 16,
+  "workbenchPx": 28,
+  "widths": [240, 300, 605],
+  "rows": [
+    { "id": "unit", "en": "Unit", "de": "Einheit" },
+    { "id": "nudge", "en": "Small Nudge Step", "de": "Kleine Verschiebeschrittweite" },
+    { "id": "png", "en": "PNG Height in Pixels", "de": "PNG-Höhe in Pixeln" },
+    { "id": "clipboard", "en": "Copy to Clipboard (SVG, PNG)", "de": "In die Zwischenablage kopieren (SVG, PNG)" },
+    { "id": "word", "en": "Selectionbackgroundtransparencyconfiguration", "de": "Auswahlhintergrundtransparenzeinstellungen" }
+  ],
+  "placements": [
+    { "width": 605, "row": "unit", "stacked": false },
+    { "width": 605, "row": "nudge", "stacked": false },
+    { "width": 300, "row": "unit", "stacked": false },
+    { "width": 300, "row": "clipboard", "stacked": true },
+    { "width": 240, "row": "nudge", "stacked": true }
+  ]
+}

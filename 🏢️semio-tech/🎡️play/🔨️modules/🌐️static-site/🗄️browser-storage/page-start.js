@@ -11,26 +11,25 @@ export async function startPage(window, texts, load, fetchFirst, trees = [], mis
   if (wanted) document.documentElement.lang = wanted;
   else document.documentElement.removeAttribute("lang");
   const within = promise => Promise.race([promise, new Promise(resolve => window.setTimeout(resolve, 4000))]);
-  const registration = await (store && within(store.register("/storage-worker.js", { scope: "/" })).catch(error => {
+  const registration = await (store && within(store.register("/storage-worker.js", { scope: "/", type: "module" })).catch(error => {
     if (!store.controller) console.error("[site] documents cannot be kept in this browser", error);
   }));
   if (registration) try {
     await within(store.ready);
-    /* A store worker of an older deployment does not know these folders: the newer one takes over before their files are loaded. */
-    const knows = () => new Promise(resolve => {
-      const channel = new window.MessageChannel();
-      channel.port1.onmessage = reply => resolve(Array.isArray(reply.data) && [...trees, "semio.startup-cancel"].every(item => reply.data.includes(item)));
-      store.controller.postMessage("semio.release", [channel.port2]);
-    });
-    if (trees.length && store.controller && !(await within(knows()))) {
-      const changed = new Promise(resolve => store.addEventListener("controllerchange", resolve, { once: true }));
-      await within(Promise.resolve(registration?.update?.()).catch(() => {}));
-      await within(changed);
-    }
     navigator.storage?.persist?.().catch(() => {});
     if (!store.controller) await within(new Promise(resolve => store.addEventListener("controllerchange", resolve, { once: true })));
   } catch (error) { console.error("[site] documents cannot be kept in this browser", error); }
   const kept = Boolean(store?.controller);
+  const knows = controller => new Promise(resolve => {
+    const channel = new window.MessageChannel();
+    const finish = compatible => { window.clearTimeout(timer); channel.port1.close?.(); resolve(compatible); };
+    const timer = window.setTimeout(() => finish(false), 4000);
+    channel.port1.onmessage = reply => finish(Array.isArray(reply.data) && [...trees, "semio.startup-cancel"].every(item => reply.data.includes(item)));
+    try { controller?.postMessage("semio.release", [channel.port2]); }
+    catch { finish(false); }
+  });
+  const controller = store?.controller;
+  const releaseBlocked = Boolean(controller && trees.length && !(await knows(controller)));
   try {
     const session = window.sessionStorage;
     if (kept) session.removeItem(mark);
@@ -47,6 +46,41 @@ export async function startPage(window, texts, load, fetchFirst, trees = [], mis
   };
   const joined = copy => languages.map(language => copy[language]).join(" · ");
   const box = "position:fixed;z-index:2147483647;bottom:0.5rem;max-width:min(40rem,calc(100vw - 1rem));box-sizing:border-box;padding:0.5rem 0.75rem;border:2px solid CanvasText;background:Canvas;color:CanvasText;font:14px/1.4 system-ui,sans-serif";
+  if (releaseBlocked) {
+    const notice = element("div", { style: `${box};right:0.5rem` });
+    const status = element("p", { role: "status" });
+    notice.append(status, element("a", { href: "/semio-documents" }, joined(texts.saved)));
+    document.body.prepend(notice);
+    const show = () => { status.textContent = joined(texts.update[registration?.waiting ? "unsaved" : "connecting"]); };
+    const watch = () => { registration?.installing?.addEventListener?.("statechange", show); show(); };
+    const check = async () => {
+      const current = store.controller;
+      if (current && current !== controller && await knows(current) && current === store.controller) location.reload();
+      else show();
+    };
+    registration?.addEventListener?.("updatefound", watch);
+    store.addEventListener("controllerchange", check);
+    watch();
+    if (store.controller !== controller) void check();
+    void Promise.resolve(registration?.update?.()).catch(() => {});
+    return;
+  }
+  if (registration) {
+    let state = { blocked: true, failed: false }, notice;
+    const showUpdate = () => {
+      if (!registration.waiting) { notice?.remove(); notice = undefined; return; }
+      if (!notice) { notice = element("div", { role: "status", style: `${box};right:0.5rem` }); document.body.prepend(notice); }
+      const key = state.failed ? "failed" : state.blocked ? "unsaved" : "ready";
+      notice.textContent = joined(texts.update[key]);
+    };
+    window.addEventListener("semio:update-protection", event => {
+      if (typeof event.detail?.blocked !== "boolean" || typeof event.detail?.failed !== "boolean") return;
+      state = event.detail; showUpdate();
+    });
+    const watch = () => { const installing = registration.installing; installing?.addEventListener?.("statechange", showUpdate); showUpdate(); };
+    registration.addEventListener?.("updatefound", watch); watch();
+    store.addEventListener?.("controllerchange", showUpdate);
+  }
   if (missing.length) {
     const notice = element("div", { role: "alert", style: `${box};left:0.5rem` });
     for (const language of languages) {
@@ -119,15 +153,15 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
   const update = () => {
     frame ??= window.requestAnimationFrame(() => { frame = undefined; show(); });
   };
-  const alreadyCached = () => new Promise(resolve => {
+  const cachedFiles = () => new Promise(resolve => {
     const controller = window.navigator.serviceWorker?.controller;
-    if (!controller) { resolve(false); return; }
+    if (!controller) { resolve([]); return; }
     const channel = new window.MessageChannel();
     const finish = cached => { window.clearTimeout(timer); channel.port1.close(); resolve(cached); };
-    const timer = window.setTimeout(() => finish(false), 350);
-    channel.port1.onmessage = event => finish(event.data === true);
-    try { controller.postMessage({type: "semio.startup-cached", paths: files.map(file => file.path)}, [channel.port2]); }
-    catch { finish(false); }
+    const timer = window.setTimeout(() => finish([]), 350);
+    channel.port1.onmessage = ({ data }) => finish(Array.isArray(data) && data.length === files.length ? data : []);
+    try { controller.postMessage({type: "semio.startup-availability", paths: files.map(file => file.path)}, [channel.port2]); }
+    catch { finish([]); }
   });
   const one = async (file, broken, downloadId) => {
     broken.throwIfAborted();
@@ -152,10 +186,14 @@ export async function fetchFirst(window, texts, languages, kept, files, stall = 
       share.set(file.path, 1); update();
     } finally { window.clearTimeout(timer); broken.removeEventListener("abort", abort); }
   };
-  const warm = kept && await alreadyCached();
+  if (kept) (await cachedFiles()).forEach((available, index) => {
+    if (available === true) share.set(files[index].path, 1);
+  });
   const button = title => element("button", { type: "button", style: "font:inherit;padding:0.5rem 1rem" }, joined(title));
-  while (kept && !warm) {
-    const broken = new window.AbortController(), queue = files.filter(file => share.get(file.path) !== 1);
+  while (kept) {
+    const queue = files.filter(file => share.get(file.path) !== 1);
+    if (!queue.length) break;
+    const broken = new window.AbortController();
     const downloadId = window.crypto.randomUUID();
     broken.signal.addEventListener("abort", () => window.navigator.serviceWorker.controller?.postMessage({ type: "semio.startup-cancel", downloadId }), { once: true });
     const cancel = button(texts.cancel);

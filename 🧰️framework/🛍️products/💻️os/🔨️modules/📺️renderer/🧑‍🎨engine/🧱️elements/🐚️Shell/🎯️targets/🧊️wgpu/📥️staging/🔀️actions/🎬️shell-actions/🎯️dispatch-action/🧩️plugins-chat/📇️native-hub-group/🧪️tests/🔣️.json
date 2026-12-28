@@ -1,0 +1,454 @@
+[
+  {
+    "name": "reuse dependency",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "c",
+      "a"
+    ],
+    "resident": [
+      [
+        "b",
+        "same"
+      ]
+    ],
+    "foreign": [],
+    "suppressed": [],
+    "reload": false,
+    "roots": [
+      "a",
+      "c"
+    ],
+    "closure": [
+      "b",
+      "a",
+      "c"
+    ],
+    "stage": [
+      "a",
+      "c"
+    ],
+    "refused": []
+  },
+  {
+    "name": "missing branch",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "missing",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [],
+    "foreign": [],
+    "suppressed": [],
+    "reload": false,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "cycle branch",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "a",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [],
+    "foreign": [],
+    "suppressed": [],
+    "reload": false,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "pin mismatch",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=2.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [],
+    "foreign": [],
+    "suppressed": [],
+    "reload": false,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "foreign dependency",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [],
+    "foreign": [
+      "b"
+    ],
+    "suppressed": [],
+    "reload": false,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "suppressed dependency",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [],
+    "foreign": [],
+    "suppressed": [
+      "b"
+    ],
+    "reload": false,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "rotated load refused",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "resident": [
+      [
+        "a",
+        "rotated"
+      ]
+    ],
+    "foreign": [],
+    "suppressed": [],
+    "reload": false,
+    "roots": [],
+    "closure": [],
+    "stage": [],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "explicit rotated reload",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a"
+    ],
+    "resident": [
+      [
+        "a",
+        "rotated"
+      ],
+      [
+        "b",
+        "same"
+      ]
+    ],
+    "foreign": [],
+    "suppressed": [],
+    "reload": true,
+    "roots": [
+      "a"
+    ],
+    "closure": [
+      "b",
+      "a"
+    ],
+    "stage": [
+      "a"
+    ],
+    "refused": []
+  },
+  {
+    "name": "unselected rotation refused",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      },
+      {
+        "id": "c",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "c"
+    ],
+    "resident": [
+      [
+        "b",
+        "rotated"
+      ]
+    ],
+    "foreign": [],
+    "suppressed": [],
+    "reload": true,
+    "roots": [
+      "c"
+    ],
+    "closure": [
+      "c"
+    ],
+    "stage": [
+      "c"
+    ],
+    "refused": [
+      "a"
+    ]
+  },
+  {
+    "name": "selected prerequisite rotation",
+    "nodes": [
+      {
+        "id": "a",
+        "version": "1.0.0",
+        "deps": [
+          [
+            "b",
+            "=1.0.0"
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "version": "1.0.0",
+        "deps": []
+      }
+    ],
+    "selected": [
+      "a",
+      "b"
+    ],
+    "resident": [
+      [
+        "b",
+        "rotated"
+      ]
+    ],
+    "foreign": [],
+    "suppressed": [],
+    "reload": true,
+    "roots": [
+      "a",
+      "b"
+    ],
+    "closure": [
+      "b",
+      "a"
+    ],
+    "stage": [
+      "b",
+      "a"
+    ],
+    "refused": []
+  }
+]

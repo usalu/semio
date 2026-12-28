@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "base": {
+    "version": 1,
+    "variant": "demo",
+    "hubUrl": null,
+    "playground": {
+      "pluginId": "alpha",
+      "app": "viewer"
+    },
+    "declared": [
+      "alpha",
+      "beta",
+      "gamma"
+    ],
+    "source": [
+      {
+        "pluginId": "alpha",
+        "dependsOn": [
+          "beta"
+        ],
+        "consumes": [
+          "mesh"
+        ]
+      },
+      {
+        "pluginId": "beta",
+        "dependsOn": [],
+        "consumes": []
+      },
+      {
+        "pluginId": "gamma",
+        "dependsOn": [],
+        "consumes": []
+      }
+    ],
+    "verified": [
+      {
+        "pluginId": "alpha",
+        "dependsOn": [
+          "beta"
+        ],
+        "consumes": [
+          "mesh"
+        ],
+        "contributes": []
+      },
+      {
+        "pluginId": "beta",
+        "dependsOn": [],
+        "consumes": [],
+        "contributes": []
+      },
+      {
+        "pluginId": "gamma",
+        "dependsOn": [],
+        "consumes": [],
+        "contributes": [
+          "mesh"
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "closed",
+      "mutation": "none",
+      "valid": true
+    },
+    {
+      "id": "missing-dependency",
+      "mutation": "missing",
+      "valid": false
+    },
+    {
+      "id": "changed-source",
+      "mutation": "changed",
+      "valid": false
+    },
+    {
+      "id": "missing-provider",
+      "mutation": "no-provider",
+      "valid": false
+    },
+    {
+      "id": "ambiguous-provider",
+      "mutation": "two-providers",
+      "valid": false
+    },
+    {
+      "id": "unscoped-host",
+      "mutation": "unscoped-host",
+      "valid": false
+    },
+    {
+      "id": "unexpected-component",
+      "mutation": "extra",
+      "valid": false
+    },
+    {
+      "id": "remote-hub",
+      "mutation": "hub",
+      "valid": false
+    }
+  ]
+}

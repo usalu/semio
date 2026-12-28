@@ -1,0 +1,9 @@
+# React group suppression ownership
+
+Bulk Load/Reload previously removed suppression for the entire selected group before any install and again before each step. Explicit install and reload also removed a target or required prerequisite's suppression before acquisition, so a failed, cancelled or pending operation could reactivate an uninstalled plugin in the background.
+
+The group no longer mutates suppression on Load/Reload. Install and reload retain existing suppression while acquiring, validating and admitting a candidate, and clear only the plugin whose handle was successfully published and installed in the resident set. Required prerequisites run through the same admission and clear individually when their own publication succeeds; a parent failure does not undo an already resident prerequisite or unsuppress the parent. Explicit on-demand activation passes permission to install suppressed prerequisites, rather than clearing its target before admission. Already-resident early returns do not clear suppression, avoiding interference with a pending group retirement.
+
+The direct React group hook harness first reproduced the race and now passes pending, cancelled and failed bulk Load alongside its existing unload and source-change cases. Direct execution of the transpiled actual install callback passes held and failed prerequisite, partial dependency success followed by parent publication failure, and subsequent successful install; direct actual reload callback passes held and failed acquisition with suppression retained. Bun transpilation succeeds for all three production files and the added Vitest callback regressions. The full Vitest suite and TypeScript typecheck have not run. The existing directory reload cleanup block was not changed.
+
+The held, cancelled and failed group expectations also live in a portable JSON fixture with a closed schema; the actual React group-hook harness consumes it and validates it independently with Ajv.

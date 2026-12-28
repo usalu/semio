@@ -768,13 +768,21 @@ pub struct World3dAccessibilityEntry {
 /// ♿️ The text alternative of everything `render_world_3d` paints for the modelling layer, in the surface's language and with the same structure as the React host: a `list` of annotations
 /// named by the layer title, one `listitem` per annotation (`Dimension: Width 40 mm`), a `group` for an applied scalar-field legend with its scale ticks and no-data caption, or a polite `status`
 /// when the field does not fit its mesh. The shell hands these to the accessibility mirror (the screen reader's `aria-live` region), so nothing drawn here is pointer-only.
-pub fn world3d_modelling_accessibility(session_state: &WorldSessionState, selection_state: &WorldSelectionState, overlay_state: &WorldOverlayState, scene: &UiComponentSceneNode) -> Vec<World3dAccessibilityEntry> {
+pub fn world3d_modelling_accessibility(state: &World3dState, scene: &UiComponentSceneNode) -> Vec<World3dAccessibilityEntry> {
     let Some(world) = scene.world_3d.as_ref() else { return Vec::new() };
+    let (session_state, selection_state, overlay_state) = (&state.session, &state.selection, &state.overlay);
     let locale = session_state.modelling_locale;
     let strings = semio_ui_declaration::ui::world3d_modelling_strings(locale);
     let host = scene.host_id.as_str();
     let entry = |key: String, role: &'static str, label: String, depth: u8, polite: bool| World3dAccessibilityEntry { key, role, label, depth, polite };
     let mut entries = Vec::new();
+    if semio_os_infinite_world_interaction::retained_component_preview(&state.gumball, &state.authority, &state.interaction, &state.scene).is_some() {
+        if let Some(progress) = state.component_preview_selection.progress() {
+            let (label, fraction) = progress.presentation(locale);
+            let percent = (fraction * 4.0) as u32 * 25;
+            entries.push(entry(format!("{host}::component-preview"), "status", format!("{label} {percent}%"), 0, true));
+        }
+    }
     if let Some(lines) = overlay_state.refused_instance_count.and_then(|count| world3d_instance_refusal_lines(locale, count)) {
         entries.push(entry(format!("{host}::instance-refusal"), "status", lines.join(" "), 0, true));
     }

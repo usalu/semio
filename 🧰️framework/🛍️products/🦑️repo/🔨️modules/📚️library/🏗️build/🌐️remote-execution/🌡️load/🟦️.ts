@@ -31,7 +31,7 @@ export type RemoteExecutionWorkerStateV1=Readonly<{state:"absent"|"idle"|"busy"|
 export {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyCodeV1,type RemoteExecutionWorkerWhyV1} from "./🔎️why/🟦️.ts";
 
 /** 📡️ What every machine sends to the scheduler every few seconds (`LoadReport` of the schema). */
-export type RemoteExecutionLoadReportV1=Readonly<{version:1;origin:string;platform:RemoteExecutionPlatformIdentityV1;capacity:Readonly<{cores:number;memoryMegabytes:number}>;running:number;queued:number;pressure:"normal"|"warn"|"critical";freeMegabytes:number;load:number|null;headroom:boolean;need?:RemoteExecutionNeedReportV1;wallMs:number;worker:RemoteExecutionWorkerStateV1;counters:RemoteExecutionMachineCountersV1}>;
+export type RemoteExecutionLoadReportV1=Readonly<{version:1;origin:string;platform:RemoteExecutionPlatformIdentityV1;capacity:Readonly<{cores:number;memoryMegabytes:number}>;running:number;queued:number;pressure:"normal"|"warn"|"critical";freeMegabytes:number;load:number|null;headroom:boolean;need?:RemoteExecutionNeedReportV1;wallMs:number;worker:RemoteExecutionWorkerStateV1;counters:RemoteExecutionMachineCountersV1;code?:string}>;
 
 /** 📏️ The memory a refusal measured and the action needed, in megabytes: what the scheduler and the requester name instead of the free text of the worker. */
 export type RemoteExecutionRefusalMegabytesV1=Readonly<{measured:number;needed:number}>;

@@ -19,6 +19,7 @@ import { StringDecoder } from "node:string_decoder";
 import { spawn } from "node:child_process";
 import {closeSync,openSync} from "node:fs";
 import { requireOwnedChildTerminalV1, settleOwnedChildV1 } from "./🏁️settlement/🟦️.ts";
+import {ownedCaptureIncompleteV1} from "./📥️capture/🩺️settlement/🟦️.ts";
 import { OwnedCommandFailure } from "./📪️outcome/🟦️.ts";
 import { refuseProcessV1 } from "../📖️texts/🟦️.ts";
 import type { RepoErrorV1 } from "../🏗️build/🗣️language/🚨️error/🟦️.ts";
@@ -64,6 +65,8 @@ export interface OwnedCommandOptions {
   readonly consentStall?: Readonly<{root:string;check:ConsentStallCheckV1;noProgressMilliseconds?:number;sampleMilliseconds?:number;checkCooldownMilliseconds?:number}>;
   /** 🧱️ The stall watch of a native step (cargo, rustc, a compiler driver, a linker): a tree without CPU and output for the window ends with the typed stall and its process state; `false` turns it off, nothing else than a native program has it. */
   readonly stall?: false | Readonly<{noProgressMilliseconds?:number;sampleMilliseconds?:number}>;
+  /** 🪢️ Names what this command starts that lives on and keeps its output streams (a service, a build server): the streams are then closed by force and the command still succeeds. Without a name a forced close is incomplete output, never a success. */
+  readonly leavesRunning?: string;
 }
 
 
@@ -281,6 +284,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=(child.pid===undefined?undefined:killSenderV1(child.pid))??stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal }, stderrTail);
     if(deliveryFailed)throw deliveryFailure;
+    const incomplete=options.leavesRunning===undefined?ownedCaptureIncompleteV1(settlement,label):undefined;if(incomplete)throw incomplete;
   } finally {
     unreap();
     bunChild?.auxiliary?.destroy();

@@ -180,7 +180,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    return;
   }
  const projectCatalog=async()=>String((await runPlaygroundStageV1(workspace,"catalog",{},{invocation})).root);
- const catalog=await readmitPlaygroundClosureV1(workspace,await projectCatalog(),request.variant,{describe:ids=>describeWorkspaceComponentsV1(workspace,invocation,control,ids),regenerate:projectCatalog}),catalogRelative=relative(workspace,catalog);
+ const catalog=await readmitPlaygroundClosureV1(workspace,await projectCatalog(),request.variant,"boot",{describe:ids=>describeWorkspaceComponentsV1(workspace,invocation,control,ids),regenerate:projectCatalog}),catalogRelative=relative(workspace,catalog);
  if(!catalogRelative||catalogRelative===".."||catalogRelative.startsWith(".."+sep)||isAbsolute(catalogRelative))throw refuseDevV1("invalid","playground.workspace-playground-catalog-required");
  process.env.SEMIO_PLUGIN_CATALOG=catalog;
  const generatedPorts:GeneratedScanControlV1={...generatedScanPortsV1(workspace),signal:control.signal,report:stage=>advanceScriptInvocation(invocation,"playground:generated-inputs",stage)};

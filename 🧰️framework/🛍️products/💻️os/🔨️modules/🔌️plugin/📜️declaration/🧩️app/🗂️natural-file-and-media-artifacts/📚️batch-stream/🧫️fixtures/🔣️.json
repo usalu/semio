@@ -1,0 +1,845 @@
+{
+ "limits": {
+  "count": 4,
+  "fileBytes": 8,
+  "totalBytes": 20
+ },
+ "lists": [
+  {
+   "id": "one-byte",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "b"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "c"
+    },
+    {
+     "name": "d.txt",
+     "mediaType": "text/plain",
+     "content": "dddd"
+    }
+   ],
+   "chunks": [
+    1
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "b",
+     "c",
+     "dddd"
+    ],
+    "failed": [],
+    "notice": null
+   }
+  },
+  {
+   "id": "before-boundary",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "b"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "c"
+    },
+    {
+     "name": "d.txt",
+     "mediaType": "text/plain",
+     "content": "dddd"
+    }
+   ],
+   "chunks": [
+    3,
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "b",
+     "c",
+     "dddd"
+    ],
+    "failed": [],
+    "notice": null
+   }
+  },
+  {
+   "id": "on-boundary",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "b"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "c"
+    },
+    {
+     "name": "d.txt",
+     "mediaType": "text/plain",
+     "content": "dddd"
+    }
+   ],
+   "chunks": [
+    4,
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "b",
+     "c",
+     "dddd"
+    ],
+    "failed": [],
+    "notice": null
+   }
+  },
+  {
+   "id": "after-boundary",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "b"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "c"
+    },
+    {
+     "name": "d.txt",
+     "mediaType": "text/plain",
+     "content": "dddd"
+    }
+   ],
+   "chunks": [
+    5,
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "b",
+     "c",
+     "dddd"
+    ],
+    "failed": [],
+    "notice": null
+   }
+  },
+  {
+   "id": "across-small-files",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "b"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "c"
+    },
+    {
+     "name": "d.txt",
+     "mediaType": "text/plain",
+     "content": "dddd"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "b",
+     "c",
+     "dddd"
+    ],
+    "failed": [],
+    "notice": null
+   }
+  },
+  {
+   "id": "bad-first",
+   "files": [
+    {
+     "name": "x.txt",
+     "mediaType": "text/plain",
+     "content": "!x"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "bb"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "cc"
+    }
+   ],
+   "chunks": [
+    3
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "mutations": [
+     "bb",
+     "cc"
+    ],
+    "failed": [
+     [
+      "x.txt",
+      "test.bad"
+     ]
+    ],
+    "notice": "file-import.batch.skipped-1"
+   }
+  },
+  {
+   "id": "bad-middle",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aa"
+    },
+    {
+     "name": "x.txt",
+     "mediaType": "text/plain",
+     "content": "?x"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "cc"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "mutations": [
+     "aa",
+     "cc"
+    ],
+    "failed": [
+     [
+      "x.txt",
+      "test.bad"
+     ]
+    ],
+    "notice": "file-import.batch.skipped-1"
+   }
+  },
+  {
+   "id": "bad-last",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aa"
+    },
+    {
+     "name": "x.txt",
+     "mediaType": "text/plain",
+     "content": "!x"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "mutations": [
+     "aa"
+    ],
+    "failed": [
+     [
+      "x.txt",
+      "test.bad"
+     ]
+    ],
+    "notice": "file-import.batch.skipped-1"
+   }
+  },
+  {
+   "id": "all-bad",
+   "files": [
+    {
+     "name": "x.txt",
+     "mediaType": "text/plain",
+     "content": "!"
+    },
+    {
+     "name": "y.txt",
+     "mediaType": "text/plain",
+     "content": "?"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "mutations": [],
+    "failed": [
+     [
+      "x.txt",
+      "test.bad"
+     ],
+     [
+      "y.txt",
+      "test.bad"
+     ]
+    ],
+    "notice": "file-import.batch.none-2"
+   }
+  },
+  {
+   "id": "empty-and-large",
+   "files": [
+    {
+     "name": "e.txt",
+     "mediaType": "text/plain",
+     "content": ""
+    },
+    {
+     "name": "l.txt",
+     "mediaType": "text/plain",
+     "content": "123456789"
+    },
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aa"
+    }
+   ],
+   "chunks": [
+    2
+   ],
+   "expect": {
+    "places": [
+     [
+      2,
+      0
+     ]
+    ],
+    "mutations": [
+     "aa"
+    ],
+    "failed": [
+     [
+      "e.txt",
+      "file-import.batch.file-empty"
+     ],
+     [
+      "l.txt",
+      "file-import.batch.file-size"
+     ]
+    ],
+    "notice": "file-import.batch.skipped-2"
+   }
+  },
+  {
+   "id": "budget-in-second",
+   "files": [
+    {
+     "name": "a.txt",
+     "mediaType": "text/plain",
+     "content": "aaaa"
+    },
+    {
+     "name": "b.txt",
+     "mediaType": "text/plain",
+     "content": "bbbbbb"
+    },
+    {
+     "name": "c.txt",
+     "mediaType": "text/plain",
+     "content": "cc"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "budgetBytes": 7,
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "mutations": [
+     "aaaa",
+     "cc"
+    ],
+    "failed": [
+     [
+      "b.txt",
+      "test.budget"
+     ]
+    ],
+    "notice": "file-import.batch.skipped-1"
+   }
+  },
+  {
+   "id": "four-bad",
+   "files": [
+    {
+     "name": "1.txt",
+     "mediaType": "text/plain",
+     "content": "!"
+    },
+    {
+     "name": "2.txt",
+     "mediaType": "text/plain",
+     "content": "!"
+    },
+    {
+     "name": "3.txt",
+     "mediaType": "text/plain",
+     "content": "!"
+    },
+    {
+     "name": "4.txt",
+     "mediaType": "text/plain",
+     "content": "!"
+    }
+   ],
+   "chunks": [
+    100
+   ],
+   "expect": {
+    "places": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      0
+     ]
+    ],
+    "mutations": [],
+    "failed": [
+     [
+      "1.txt",
+      "test.bad"
+     ],
+     [
+      "2.txt",
+      "test.bad"
+     ],
+     [
+      "3.txt",
+      "test.bad"
+     ],
+     [
+      "4.txt",
+      "test.bad"
+     ]
+    ],
+    "notice": "file-import.batch.none-more"
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "id": "no-files",
+   "args": {},
+   "sourceBytes": 1,
+   "code": "file-import.batch.list"
+  },
+  {
+   "id": "empty-list",
+   "args": {
+    "files": []
+   },
+   "sourceBytes": 0,
+   "code": "file-import.batch.list"
+  },
+  {
+   "id": "no-length",
+   "args": {
+    "files": [
+     {
+      "name": "a",
+      "mediaType": ""
+     }
+    ]
+   },
+   "sourceBytes": 1,
+   "code": "file-import.batch.list"
+  },
+  {
+   "id": "too-many",
+   "args": {
+    "files": [
+     {
+      "name": "1",
+      "mediaType": "text/plain",
+      "byteLength": 1
+     },
+     {
+      "name": "2",
+      "mediaType": "text/plain",
+      "byteLength": 1
+     },
+     {
+      "name": "3",
+      "mediaType": "text/plain",
+      "byteLength": 1
+     },
+     {
+      "name": "4",
+      "mediaType": "text/plain",
+      "byteLength": 1
+     },
+     {
+      "name": "5",
+      "mediaType": "text/plain",
+      "byteLength": 1
+     }
+    ]
+   },
+   "sourceBytes": 5,
+   "code": "file-import.batch.count"
+  },
+  {
+   "id": "total",
+   "args": {
+    "files": [
+     {
+      "name": "a",
+      "mediaType": "text/plain",
+      "byteLength": 8
+     },
+     {
+      "name": "b",
+      "mediaType": "text/plain",
+      "byteLength": 8
+     },
+     {
+      "name": "c",
+      "mediaType": "text/plain",
+      "byteLength": 8
+     }
+    ]
+   },
+   "sourceBytes": 24,
+   "code": "file-import.batch.total"
+  },
+  {
+   "id": "short-source",
+   "args": {
+    "files": [
+     {
+      "name": "a",
+      "mediaType": "text/plain",
+      "byteLength": 4
+     }
+    ]
+   },
+   "sourceBytes": 3,
+   "code": "file-import.batch.length"
+  },
+  {
+   "id": "long-source",
+   "args": {
+    "files": [
+     {
+      "name": "a",
+      "mediaType": "text/plain",
+      "byteLength": 4
+     }
+    ]
+   },
+   "sourceBytes": 5,
+   "code": "file-import.batch.length"
+  }
+ ],
+ "names": [
+  {
+   "name": "a.png",
+   "shown": "a.png"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "shown": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+   "shown": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx….png"
+  },
+  {
+   "name": "ääääääääääääääääääääääääääääääääääääääääääääääääää.jpeg",
+   "shown": "ääääääääääääääääääääääääääääääääää….jpeg"
+  },
+  {
+   "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "shown": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn…"
+  },
+  {
+   "name": "a.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "shown": "a.eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee…"
+  }
+ ],
+ "cancel": {
+  "files": [
+   {
+    "name": "a.txt",
+    "mediaType": "text/plain",
+    "content": "aaaa"
+   },
+   {
+    "name": "b.txt",
+    "mediaType": "text/plain",
+    "content": "bbbb"
+   }
+  ],
+  "finishSteps": 3,
+  "cancelAfterStarted": 2,
+  "expect": {
+   "started": 2,
+   "dropped": 2
+  }
+ },
+  "remarks": [
+    {
+      "id": "none left out",
+      "files": [
+        {
+          "name": "a.txt",
+          "mediaType": "text/plain",
+          "content": "abc"
+        }
+      ],
+      "expect": {
+        "code": "test.used",
+        "warning": false,
+        "params": {
+          "used": "3",
+          "also1": "test.last"
+        }
+      }
+    },
+    {
+      "id": "one left out",
+      "files": [
+        {
+          "name": "a.txt",
+          "mediaType": "text/plain",
+          "content": "abc"
+        },
+        {
+          "name": "b.txt",
+          "mediaType": "text/plain",
+          "content": "!x"
+        }
+      ],
+      "expect": {
+        "code": "file-import.batch.skipped-1",
+        "warning": true,
+        "params": {
+          "name1": "b.txt",
+          "reason1Notice": "test.bad",
+          "also1": "test.used",
+          "also1Used": "53",
+          "also2": "test.last"
+        }
+      }
+    }
+  ]
+}

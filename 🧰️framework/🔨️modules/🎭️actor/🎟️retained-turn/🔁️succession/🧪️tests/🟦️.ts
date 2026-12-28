@@ -89,7 +89,7 @@ test("low water and the floor follow the policy fractions an independent SQL eng
   const db = new Database(":memory:");
   try {
     for (const row of fixture.thresholds) {
-      const oracle = db.query("SELECT ?1 < (?2 + ?3 - 1) / ?3 AS low, ?1 < (?2 + ?4 - 1) / ?4 AS gone").get(row.remaining, row.granted, policy.lowWaterDivisor, policy.floorDivisor) as { low: number; gone: number };
+      const oracle = db.query("SELECT ?1 < (?2 * ?3 + ?4 - 1) / ?4 AS low, ?1 < (?2 + ?5 - 1) / ?5 AS gone").get(row.remaining, row.granted, policy.lowWaterNumerator, policy.lowWaterDenominator, policy.floorDivisor) as { low: number; gone: number };
       expect([Boolean(oracle.low), Boolean(oracle.gone)]).toEqual([row.lowWater, row.exhausted]);
       const grant = { ...operation.grant, maximumItems: row.granted };
       const source = new OriginalOperationSource({ operation: 1n, generation: 1n, grant, fuel: operation.fuel, maximumElapsedUs: 10n }, () => 0n);
@@ -131,7 +131,7 @@ test("an actor outlives several exhausted stocks without losing a job or an edit
     expect(spans.length).toBe(fixture.run.stocks);
     for (const span of spans) expect([span.items! <= operation.grant.maximumItems, span.copied! <= operation.grant.maximumCopyBytes, span.capacity! <= operation.grant.maximumCapacityBytes, span.released! <= operation.grant.maximumReleaseBytes, span.work! <= operation.fuel]).toEqual([true, true, true, true, true]);
     const total = db.query("SELECT sum(copied) AS copied FROM receipt").get() as { copied: number };
-    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) / 2);
+    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) * (policy.lowWaterDenominator - policy.lowWaterNumerator) / policy.lowWaterDenominator);
     expect(host.source.physicalSpent.copiedBytes).toBe(total.copied);
   } finally { db.close(); }
   expect(host.stock.retainedRemaining.maximumItems).toBe(0);

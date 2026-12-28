@@ -34,6 +34,7 @@ use semio_plugin_instance_jobs::jobs_components::{PendingReserved, ToolOperation
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_instance_render::render_bundle::{RenderCtx, RenderRef};
 use semio_plugin_operation::TOOL_CANCELLATION_SLOTS;
+pub use semio_plugin_operation::{record_maintenance_stage, record_maintenance_unit, record_maintenance_walk};
 use semio_plugin_time_travel_turns::time_travel_bundle::{TimeTravelCtx, TimeTravelRef};
 use semio_plugin_time_travel::TimeTravelLedger;
 use semio_plugin_tool_machine::ToolMachineRuntime;
@@ -786,6 +787,14 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
     /// 🪹️ Every live retirement frontier and its retained directory backing is empty.
     pub fn maintenance_ladder_terminal_is_empty(&self) -> bool {
         self.maintenance_ladder_settled(false)
+    }
+
+    /// 💤️ No unit has work: the settled frontiers and the three owners settling does not name. A pass over an idle ladder prices nothing.
+    pub fn maintenance_ladder_idle(&self) -> bool {
+        self.maintenance_ladder_terminal_is_empty()
+            && self.tools.instance_operation_owner.terminal_is_empty().unwrap_or(false)
+            && !self.tools.tool_cancellations.has_cleanup_work()
+            && self.pending.pending_document_window_admission.as_ref().is_none_or(|admission| !admission.committed)
     }
 
     /// 🫧️ Quiescence of every maintenance frontier except a live transient press preview: a preview is a deliberate, committed-nowhere overlay that only its own release or cancel retires, so the tool-overlay unit that merely awaits the already-returned foreground source never blocks the settle of a tick.

@@ -1,5 +1,7 @@
 /** ✂️ InkCanvasHost editing and clipboard: the context menu, the text and table edit commits and the image paste, copy and paste handlers. */
 import * as React from "../../⚛️react-port/🟦️.ts";
+import { useEditorFileReads } from "../../📂️editor-files/🟦️.ts";
+import { isEditableEventTarget } from "../../⌨️editor-input/🟦️.ts";
 import { useCallback } from "../../⚛️react-port/🟦️.ts";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { type InkItem, type InkTextItem, type InkTextParagraph } from "../🧾️ink-model/🟦️.ts";
@@ -96,6 +98,9 @@ export function useInkEditAndClipboard(core: InkCore3) {
     [atomicGesture, doc],
   );
 
+  const files = useEditorFileReads();
+  React.useLayoutEffect(() => files.cancel, [files, doc?.id, windowInstanceId, node.surfaceId, interactive]);
+
   const pasteImageAsset = useCallback(
     (dataUrl: string, mime: string, worldX: number, worldY: number) => {
       const assetKey = `asset-${createInkHostId("image")}`;
@@ -115,7 +120,7 @@ export function useInkEditAndClipboard(core: InkCore3) {
   const handleCopy = useCallback(
     (event: React.ClipboardEvent<HTMLDivElement>) => {
       if (!doc) return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return;
+      if (event.defaultPrevented || isEditableEventTarget(event.target)) return;
       if (!selectedIds.length) return;
       const blocks = selectedIds.map((id) => findInkItem(doc, id)).filter((block): block is InkItem => Boolean(block));
       if (!blocks.length) return;
@@ -128,7 +133,7 @@ export function useInkEditAndClipboard(core: InkCore3) {
   const handlePaste = useCallback(
     (event: React.ClipboardEvent<HTMLDivElement>) => {
       if (!interactive || !doc || !rootRef.current) return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return;
+      if (event.defaultPrevented || isEditableEventTarget(event.target)) return;
       event.preventDefault();
       const rect = rootRef.current.getBoundingClientRect();
       const [worldX, worldY] = inkMaybeSnapWorldPoint(doc, ...screenToWorld(doc.camera, rect.width / 2, rect.height / 2));
@@ -136,11 +141,7 @@ export function useInkEditAndClipboard(core: InkCore3) {
         if (item.type.startsWith("image/")) {
           const file = item.getAsFile();
           if (!file) continue;
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (typeof reader.result === "string") pasteImageAsset(reader.result, file.type, worldX, worldY);
-          };
-          reader.readAsDataURL(file);
+          files.read(file, (data) => pasteImageAsset(data, file.type, worldX, worldY));
           return;
         }
       }
@@ -173,7 +174,7 @@ export function useInkEditAndClipboard(core: InkCore3) {
         atomicGesture([{ operation: "addBlock", block: seeded }], [seeded.id]);
       }
     },
-    [atomicGesture, doc, interactive, pasteImageAsset],
+    [atomicGesture, doc, files, interactive, pasteImageAsset, rootRef],
   );
   return { commitTableEdit, commitTextEdit, handleContextMenu, handleCopy, handlePaste };
 }

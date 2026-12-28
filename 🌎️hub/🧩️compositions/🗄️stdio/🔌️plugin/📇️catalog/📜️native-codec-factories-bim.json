@@ -1,0 +1,21 @@
+{
+  "schema": "semio.stdio.native-openable-catalog-provider/v1",
+  "provider_id": "stdio-bim/native-codecs/v1",
+  "plugin_id": "stdio-bim",
+  "package_id": "semio:stdio-bim",
+  "receipts": [
+    {
+      "artifact": "bcf",
+      "factory_id": "stdio.native.bcf.v1",
+      "artifact_kind": "s.stdio.bcf",
+      "artifact_schema": "stdio.bcf",
+      "extension": "semio",
+      "pack_schema_hash": "3db82c280974ca9d731e2e307793fa20f8dec869248743cfc9c2e83c7b06c4d0",
+      "runtime_capability_id": "s.stdio.bcf.standard.2-1.codec.codec-stdio-bcf-extension-semio.v1",
+      "descriptor_codec_id": "s.stdio.bcf.standard.2-1.codec.native-document.v1",
+      "protocol_source_sha256": "0bbdaddd4fc8c6cb6735daac4bacdb23f48289904231f262ffa1e33cb572419d",
+      "protocol_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/🏅️standards/🔖️2.1/🪆️subsets/🖊️markup/🚪️io/💾️binary/📸️snapshot/📡️.protocol.semio",
+      "definition_path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/📜️artifact-definition.json"
+    }
+  ]
+}

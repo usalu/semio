@@ -1,0 +1,22 @@
+{
+  "occurrence": 16,
+  "existing": "4.",
+  "replacement": "5.25",
+  "replacements": {
+    "id": 90,
+    "length": "5.25"
+  },
+  "formulaId": 91,
+  "sharedId": 93,
+  "data": [
+    "#90=IFCQUANTITYLENGTH('Length',$,#6,4.,$);",
+    "#91=IFCQUANTITYVOLUME('Measured Volume',$,$,2.4,'Length * Thickness * Height');",
+    "#92=IFCELEMENTQUANTITY('0CCCCCCCCCCCCCCCCCCCCC',$,'Qto_WallBaseQuantities',$,$,(#90,#91));",
+    "#93=IFCQUANTITYCOUNT('PanelCount',$,$,2,$);",
+    "#94=IFCELEMENTQUANTITY('0DDDDDDDDDDDDDDDDDDDDD',$,'Shared counts',$,$,(#93));",
+    "#95=IFCRELDEFINESBYPROPERTIES('0EEEEEEEEEEEEEEEEEEEEE',$,$,$,(#16),#92);",
+    "#96=IFCWALL('0FFFFFFFFFFFFFFFFFFFFF',$,'Related Wall',$,$,$,$,$,.NOTDEFINED.);",
+    "#97=IFCRELDEFINESBYPROPERTIES('0GGGGGGGGGGGGGGGGGGGGG',$,$,$,(#16,#96),#94);",
+    "#98=IFCSIUNIT(*,.VOLUMEUNIT.,.MILLI.,.CUBIC_METRE.);"
+  ]
+}

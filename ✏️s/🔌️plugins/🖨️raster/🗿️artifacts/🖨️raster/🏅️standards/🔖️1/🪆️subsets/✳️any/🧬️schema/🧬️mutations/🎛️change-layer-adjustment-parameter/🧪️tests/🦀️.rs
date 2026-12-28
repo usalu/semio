@@ -32,7 +32,7 @@ fn adjustment_parameter_vectors_preserve_other_fields_and_exact_undo() {
 #[test]
 fn adjustment_parameter_diff_composition_keeps_brightness_and_contrast() {
     let mut before=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+    let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment").expect("a layer kind");
     let id=semio_s_artifact_raster_raster_model::layer_node_id(&layer).to_owned();before.layers.push(layer);
     let first=RasterMutation::ChangeLayerAdjustmentParameter(ChangeLayerAdjustmentParameter {layer_id:id.clone(),parameter:"brightness".into(),expected:Some(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::new(semio_framework_value::DslValue::uint(0))),value:Some(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::decimal(0.2))});
     let second=RasterMutation::ChangeLayerAdjustmentParameter(ChangeLayerAdjustmentParameter {layer_id:id,parameter:"contrast".into(),expected:Some(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::new(semio_framework_value::DslValue::uint(0))),value:Some(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::decimal(-0.3))});
@@ -45,7 +45,7 @@ fn adjustment_parameter_diff_composition_keeps_brightness_and_contrast() {
 #[test]
 fn adjustment_parameter_diff_can_replace_a_key_at_map_capacity() {
     let mut before=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    let mut layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+    let mut layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment").expect("a layer kind");
     let id=semio_s_artifact_raster_raster_model::layer_node_id(&layer).to_owned();
     let RasterLayerNode::Adjustment {params,..}=&mut layer else {panic!("adjustment")};
     for name in ["brightness","contrast"] {if let Some(mut entry)=params.remove_entry(name) {drop(entry.take());}}
@@ -64,7 +64,7 @@ fn adjustment_parameter_patch_vectors_match_schema_acceptance() {
     let fixture:serde_json::Value=serde_json::from_str(runtime_fixture_text("../../../../🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
     for row in fixture["parameterPatches"].as_array().unwrap() {
         let mut before=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-        let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
+        let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment").expect("a layer kind");
         let id=semio_s_artifact_raster_raster_model::layer_node_id(&layer).to_owned();
         before.layers.push(layer);
         let patch:RasterLayerPatch=semio_framework_pack_json::from_json_str(&serde_json::json!({"adjustmentParameters":row["parameters"]}).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();

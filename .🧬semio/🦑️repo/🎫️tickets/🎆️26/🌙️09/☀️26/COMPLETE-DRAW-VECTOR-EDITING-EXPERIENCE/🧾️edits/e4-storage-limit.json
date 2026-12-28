@@ -1,0 +1,104 @@
+{
+ "plan": "🧾️edits/e4-storage-limit.json",
+ "owner": "OS shell: from preview-e4",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🟦️.ts",
+   "find": "   if(bytes.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)return {ok:false,reason:\"quota\"};",
+   "replace": "   if(bytes.byteLength>BROWSER_STORE_POLICY_V1.maximumBytes)return {ok:false,reason:\"quota\"};\n   if(beyondStorageV1(bytes))return {ok:false,reason:\"failed\"};"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🟦️.ts",
+   "find": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\n",
+   "replace": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\nimport { beyondStorageV1 } from \"./🧱️readable/🟦️.ts\";\n"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts",
+   "find": " * the pair's install replays the restored edits; a folder document is bound at open and restored after its first read. */",
+   "replace": " * the pair's install replays the restored edits; a folder document is bound at open and restored after its first read. */\nimport { UNREPLAYED_CHANNEL_V1, beyondReplayV1 } from \"../../../🌐️browser-store/🧱️readable/🟦️.ts\";"
+  },
+  {
+   "id": "1.4",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts",
+   "find": "    return [];\n  });",
+   "replace": "    return [];\n  });\n  if (beyondReplayV1(records)) {\n    const channel = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);\n    channel.postMessage({ document: state.config.documentId });\n    channel.close();\n    return { singles: [], edits: [] };\n  }"
+  },
+  {
+   "id": "1.5",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "/** 🔶️ The scope phase of useDocumentTransferAndTabs. */",
+   "replace": "import { beyondStorageV1 } from \"../../../../../../🏪️store/🌐️browser-store/🧱️readable/🟦️.ts\";\n/** 🔶️ The scope phase of useDocumentTransferAndTabs. */"
+  },
+  {
+   "id": "1.6",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "find": "      }\n      task.signal.throwIfAborted();",
+   "replace": "      }\n      task.signal.throwIfAborted();\n      if (beyondStorageV1(bytes)) return notifyDocumentTransfer(\"export-beyond-reader\", file, \"warning\");"
+  },
+  {
+   "id": "1.7",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  | \"import-failed\"\n",
+   "replace": "  | \"import-failed\"\n  | \"export-beyond-reader\"\n"
+  },
+  {
+   "id": "1.8",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts",
+   "find": "  \"import-failed\": { en: \"“{file}” could not be opened as a document.\", de: \"„{file}“ konnte nicht als Dokument geöffnet werden.\" },",
+   "replace": "  \"import-failed\": { en: \"“{file}” could not be opened as a document.\", de: \"„{file}“ konnte nicht als Dokument geöffnet werden.\" },\n  \"export-beyond-reader\": { en: \"This drawing cannot be exported as a document after a step that changed more than 65,536 things. Export it as SVG or JSON.\", de: \"Diese Zeichnung lässt sich nach einem Schritt, der mehr als 65.536 Dinge geändert hat, nicht als Dokument exportieren. Exportiere sie als SVG oder JSON.\" },"
+  },
+  {
+   "id": "1.9",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
+   "find": "/** 🔸️ The open document phase of useShellUriAndDocuments. */",
+   "replace": "/** 🔸️ The open document phase of useShellUriAndDocuments. */\nimport { storageLimitV1 } from \"../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts\";"
+  },
+  {
+   "id": "1.10",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
+   "find": "        const archiveBytes = encodeDocumentArchiveBytes(archive);",
+   "replace": "        const archiveBytes = encodeDocumentArchiveBytes(archive);\n        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes, entry.documentId)) return;"
+  },
+  {
+   "id": "1.11",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+   "find": "import { withMountedScenePagingV1 } from \"../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts\";",
+   "replace": "import { withMountedScenePagingV1 } from \"../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts\";\nimport { STORAGE_LIMIT_CONTRACT_V1, storageLimitV1 } from \"../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts\";"
+  },
+  {
+   "id": "1.12",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx",
+   "find": "    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],\n  );\n",
+   "replace": "    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],\n  );\n\n  useEffect(() => storageLimitV1.bindExport((format) => {\n    const entry = resolvedCommands.find((command) => command.address.commandId === STORAGE_LIMIT_CONTRACT_V1.exportCommand);\n    if (entry !== undefined) onCommand(entry.address, { format });\n  }), [onCommand, resolvedCommands]);\n"
+  },
+  {
+   "id": "1.13",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "    await storePresentV1(store, id, present);\n",
+   "replace": "    if (storageLimitV1.storable(handle, instanceId, present)) await storePresentV1(store, id, present);\n"
+  },
+  {
+   "id": "1.14",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  const present = active === null || active.role === \"viewer\" || !active.handle.readAppDocumentArchive ? undefined\n    : { archive: encodeDocumentArchiveBytes(await active.handle.readAppDocumentArchive(active.instanceId, new AbortController().signal)), references: references(id), name, schema: entry?.schema ?? \"\" };\n",
+   "replace": "  const shown = active === null || active.role === \"viewer\" || !active.handle.readAppDocumentArchive ? undefined : encodeDocumentArchiveBytes(await active.handle.readAppDocumentArchive(active.instanceId, new AbortController().signal));\n  const present = shown === undefined || beyondStorageV1(shown) ? undefined : { archive: shown, references: references(id), name, schema: entry?.schema ?? \"\" };\n"
+  },
+  {
+   "id": "1.15",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "  return <BrowserSaveStateV1 locale={locale} unsaved={view.unsaved} failure={view.unstored ? { code: \"browser-unavailable\" } : view.failure} viewer={view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => void save().catch(failed(\"saving the document as a file\"))} onOpenCopy={() => void openCopy(locale).catch(failed(\"opening the document as a copy\"))} />;",
+   "replace": "  return <StorageLimitNoticeV1 locale={locale}><BrowserSaveStateV1 locale={locale} unsaved={view.unsaved} failure={view.unstored ? { code: \"browser-unavailable\" } : view.failure} viewer={view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => void save().catch(failed(\"saving the document as a file\"))} onOpenCopy={() => void openCopy(locale).catch(failed(\"opening the document as a copy\"))} /></StorageLimitNoticeV1>;"
+  },
+  {
+   "id": "1.16",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+   "find": "import { withholdTreeRowsV1 }",
+   "replace": "import { beyondStorageV1, storageLimitV1 } from \"../🧱️storage-limit/🟦️.ts\";\nimport { StorageLimitNoticeV1 } from \"../🧱️storage-limit/🟦️.tsx\";\nimport { withholdTreeRowsV1 }"
+  }
+ ]
+}

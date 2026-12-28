@@ -27,6 +27,8 @@ pub struct RasterConfig {
     pub secondary_color: String,
     /// 🕘️ Recently used colours, newest first, as space-separated lower-case `#rrggbb`; local to this user and device.
     pub recent_colors: String,
+    /// 💄️ The copied layer style as JSON, empty while nothing was copied; local to this user and device.
+    pub copied_layer_style: String,
     /// 🖌️ Solid fraction of the brush radius.
     pub brush_hardness: f64,
     pub paint_target: String,
@@ -119,7 +121,7 @@ impl store::OriginalArtifactPackReceiving for RasterConfig{
 
 impl Default for RasterConfig {
     fn default() -> Self {
-        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), secondary_color: "#ffffff".into(), recent_colors: "#2878dc".into(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,selection_radius:4,filter_kind:"invert".into(),filter_params:Some(semio_framework_value::DslValue::Object(Vec::new())),image_grid:RasterImageGrid::default(),pixel_selection:None,view_aids:RasterViewAids::default(),size_options:RasterSizeOptions::default(),paint_tools:RasterPaintTools::default() }
+        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), secondary_color: "#ffffff".into(), recent_colors: "#2878dc".into(), copied_layer_style: String::new(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,selection_radius:4,filter_kind:"invert".into(),filter_params:Some(semio_framework_value::DslValue::Object(Vec::new())),image_grid:RasterImageGrid::default(),pixel_selection:None,view_aids:RasterViewAids::default(),size_options:RasterSizeOptions::default(),paint_tools:RasterPaintTools::default() }
     }
 }
 
@@ -189,6 +191,8 @@ pub struct RasterConfigDiff {
     #[value(skip_serializing_if = "Option::is_none")]
     pub recent_colors: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub copied_layer_style: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub brush_hardness: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub paint_target: Option<String>,
@@ -230,6 +234,7 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
         take!(brush_color);
         take!(secondary_color);
         take!(recent_colors);
+        take!(copied_layer_style);
         take!(brush_hardness);
         take!(paint_target);
         take!(mask_value);
@@ -252,6 +257,7 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
             brush_color: self.brush_color.clone().unwrap_or_else(|| base.brush_color.clone()),
             secondary_color: self.secondary_color.clone().unwrap_or_else(|| base.secondary_color.clone()),
             recent_colors: self.recent_colors.clone().unwrap_or_else(|| base.recent_colors.clone()),
+            copied_layer_style: self.copied_layer_style.clone().unwrap_or_else(|| base.copied_layer_style.clone()),
             brush_hardness: self.brush_hardness.unwrap_or(base.brush_hardness),
             paint_target: self.paint_target.clone().unwrap_or_else(|| base.paint_target.clone()),
             mask_value: self.mask_value.unwrap_or(base.mask_value),
@@ -283,6 +289,7 @@ impl protocol::ColdDiffAlgebra<RasterConfig> for RasterConfigDiff {
             brush_color: self.brush_color.as_ref().map(|_| base.brush_color.clone()),
             secondary_color: self.secondary_color.as_ref().map(|_| base.secondary_color.clone()),
             recent_colors: self.recent_colors.as_ref().map(|_| base.recent_colors.clone()),
+            copied_layer_style: self.copied_layer_style.as_ref().map(|_| base.copied_layer_style.clone()),
             brush_hardness: self.brush_hardness.map(|_| base.brush_hardness),
             paint_target: self.paint_target.as_ref().map(|_| base.paint_target.clone()),
             mask_value: self.mask_value.map(|_| base.mask_value),
@@ -339,6 +346,8 @@ pub enum RasterConfigMutation {
     SetSizeOptions(RasterSizeOptions),
     #[dsl(key = "paint-tools")]
     SetPaintTools(RasterPaintTools),
+    #[dsl(key = "copied-layer-style")]
+    SetCopiedLayerStyle(SetCopiedLayerStyleEdit),
 }
 
 /// 🧭️ Which view aids an editing window shows and whether gestures snap.
@@ -358,10 +367,12 @@ pub struct RasterViewAids {
     pub guides: bool,
     #[state(config)]
     pub snapping: bool,
+    #[state(config)]
+    pub auto_select: bool,
 }
 
 impl Default for RasterViewAids {
-    fn default() -> Self { Self { rulers: true, grid: false, grid_spacing: 32, guides: true, snapping: true } }
+    fn default() -> Self { Self { rulers: true, grid: false, grid_spacing: 32, guides: true, snapping: true, auto_select: true } }
 }
 
 semio_s_artifact_raster_raster_model::raster_native_default!(RasterViewAids);
@@ -482,11 +493,13 @@ impl RasterConfig {
     }
 }
 
+pub use semio_s_artifact_raster_raster_mutations_pixels::apply_filter::RASTER_UNSHARP_PARAMETERS;
+
 /// 🌱️ The parameters a filter starts with when it is chosen: an amount filter its neutral amount, any other none.
 pub fn initial_filter_params(filter: &str) -> semio_framework_value::DslValue {
     use semio_s_artifact_raster_raster_mutations_pixels::apply_filter::{amount_params, no_params};
     match filter_range(filter) {
-        Some(Some((minimum, maximum))) => amount_params(match filter { "gamma" | "sharpen" | "blur" => 1.0, _ => 0.0f64.clamp(minimum, maximum) }),
+        Some(Some((minimum, maximum))) => amount_params(match filter { "gamma" | "sharpen" | "blur" | "gaussianBlur" => 1.0, "decontaminate" => 4.0, _ => 0.0f64.clamp(minimum, maximum) }),
         _ => no_params(),
     }
 }
@@ -543,6 +556,25 @@ pub struct SetSecondaryColorEdit {
 #[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
 pub struct SetRecentColorsEdit {
     pub value: String,
+}
+
+/// 📦️ `SetCopiedLayerStyle` payload record.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
+pub struct SetCopiedLayerStyleEdit {
+    pub value: String,
+}
+
+/// 🧾️ Admits an empty clipboard or one valid layer style in its JSON form.
+pub fn valid_copied_layer_style(value: &str) -> bool {
+    value.is_empty() || (value.len() <= 4096 && copied_layer_style(value).is_some())
+}
+
+/// 💄️ The style the clipboard holds.
+pub fn copied_layer_style(value: &str) -> Option<semio_s_artifact_raster_raster_model::LayerStyle> {
+    let style: semio_s_artifact_raster_raster_model::LayerStyle = semio_framework_pack_json::from_json_str(value, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    (!style.is_empty() && style.validate().is_ok()).then_some(style)
 }
 
 /// 📦️ `SetBrushHardness` payload record, wire-identical to the former named variant.
@@ -860,6 +892,17 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/💄️copied-layer-style",
+            semantic_kind: "set-copied-layer-style", display_name: "Set Copied Layer Style", emoji: "💄️", aggregate_variant: "SetCopiedLayerStyle",
+            payload_schema: "🧬️schema/🔣️.json", text_opcode: None, binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
@@ -880,6 +923,7 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
             Self::SetRecentColors(_) => &Self::DESCRIPTORS[13],
             Self::SetSizeOptions(_) => &Self::DESCRIPTORS[14],
             Self::SetPaintTools(_) => &Self::DESCRIPTORS[15],
+            Self::SetCopiedLayerStyle(_) => &Self::DESCRIPTORS[16],
         }
     }
 
@@ -958,6 +1002,11 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
                     diff.recent_colors = Some(value.clone());
                 }
             }
+            RasterConfigMutation::SetCopiedLayerStyle(SetCopiedLayerStyleEdit { value }) => {
+                if valid_copied_layer_style(value) && base.copied_layer_style != *value {
+                    diff.copied_layer_style = Some(value.clone());
+                }
+            }
             RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value }) => {
                 if valid_brush_color(value) && base.secondary_color != *value {
                     diff.secondary_color = Some(value.clone());
@@ -989,6 +1038,7 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
             RasterConfigMutation::SetImageGrid(_) => vec![RasterConfigMutation::SetImageGrid(base.image_grid.clone())],
             RasterConfigMutation::SetSelectionRadius(_) => vec![RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value: base.selection_radius })],
             RasterConfigMutation::SetRecentColors(_) => vec![RasterConfigMutation::SetRecentColors(SetRecentColorsEdit { value: base.recent_colors.clone() })],
+            RasterConfigMutation::SetCopiedLayerStyle(_) => vec![RasterConfigMutation::SetCopiedLayerStyle(SetCopiedLayerStyleEdit { value: base.copied_layer_style.clone() })],
             RasterConfigMutation::SetSecondaryColor(_) => vec![RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value: base.secondary_color.clone() })],
             RasterConfigMutation::SetViewAids(_) => vec![RasterConfigMutation::SetViewAids(base.view_aids.clone())],
             RasterConfigMutation::SetSizeOptions(_) => vec![RasterConfigMutation::SetSizeOptions(base.size_options.clone())],
@@ -1007,7 +1057,7 @@ mod tests;
 //#region 🪢️TaxonomyMounts
 #[path = "🖌️paint-tools/🦀️.rs"]
 mod paint_tools;
-pub use paint_tools::{gradient_stops_text, parse_gradient_stops, resolved_gradient_stops, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
+pub use paint_tools::{brush_preset_edits, current_brush, all_brush_presets, automatic_preset_name, delete_brush_preset, save_brush_preset, stepped_brush_preset, BrushPreset, gradient_stops_text, parse_gradient_stops, resolved_gradient_stops, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM, RASTER_STROKE_OPTION_WIDTH_MAXIMUM};
 #[path = "🧬️schema/🦀️.rs"]
 pub mod schema;
 //#endregion 🪢️TaxonomyMounts

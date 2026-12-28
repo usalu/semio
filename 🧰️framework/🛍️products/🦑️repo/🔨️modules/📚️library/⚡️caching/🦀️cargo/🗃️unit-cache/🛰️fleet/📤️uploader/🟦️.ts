@@ -15,9 +15,12 @@ import {pinCasV1,releaseCasPinsV1} from "../../../../../🏗️build/🗄️cas/
 import {CAS_POLICY_V1} from "../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1,type FleetVerdictV1} from "../📡️client/🟦️.ts";
 import {remoteCacheFetchV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {cacheRefusalKeyV1,createCacheRefusalHoldsV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🚧️refusal/🟦️.ts";
+import {readRemoteCachePolicyV1} from "../../../../../🏗️build/🌐️remote-cache/🟦️.ts";
 import {FLEET_POLICY_V1,portableRootsV1,portableTextV1,type PlatformV1,type ToolRootsV1} from "../🪪️identity/🟦️.ts";
 import {adoptFleetUnitV1} from "../📥️adopt/🟦️.ts";
 import {registerSpoolV1} from "../📮️registry/🟦️.ts";
+import {gateTextV1,keepUploadGateV1,sayGateV1,uploadEvidenceV1} from "./🚧️gate/🟦️.ts";
 import {planSpoolPinV1,type PinJobV1} from "../📌️pin-plan/🟦️.ts";
 import {casPackedPathV1} from "../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
 import {spoolBoundV1,spoolDirectoryV1,spoolLengthV1} from "../📏️spool-size/🟦️.ts";
@@ -34,10 +37,11 @@ export type SpoolJobV1={version:1;key:string;localKey:string;slot:string;crate:s
 
 const offeredPath=(root:string,key:string)=>join(root,fleet.layout.state,"offered",key.slice(0,2),key);
 
-/** 🏷️ Whether this machine already settled the unit with the fleet cache (uploaded it, found it there, or installed it from there). */
-export function offeredV1(root:string,key:string):boolean{try{statSync(offeredPath(root,key));return true;}catch{return false;}}
+/** 🏷️ Whether this machine settled the unit with the fleet cache (uploaded it, found it there, or installed it from there) within `uploader.offeredMilliseconds`. The fleet cache drops entries under its size bound, so a settled unit is offered again after that time; the uploader asks the server first and uploads only what it lacks.
+ * @see ./🧪️tests/🏷️offered/🟦️.ts */
+export function offeredV1(root:string,key:string,now:number=Date.now()):boolean{try{return now-statSync(offeredPath(root,key)).mtimeMs<fleet.uploader.offeredMilliseconds;}catch{return false;}}
 /** 🏷️ Remembers that the unit is settled, so later local hits do not offer it again. */
-export function markOfferedV1(root:string,key:string):void{try{const path=offeredPath(root,key);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,"");}catch{}}
+export function markOfferedV1(root:string,key:string):void{try{const path=offeredPath(root,key);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,String(Date.now()));}catch{}}
 
 /** 📮️ Queues a unit for upload: one small file renamed into the spool, `false` (the unit is not queued; the caller waits for room or counts it) when the spool holds {@link spoolBoundV1} units already; offers of local hits may fill half of it, so they never crowd out a unit that was just compiled. Never waits for the network. */
 export function enqueueUploadV1(root:string,job:SpoolJobV1,bound?:number):boolean{
@@ -101,6 +105,9 @@ async function withUploadBytesV1<T>(bytes:number,work:()=>Promise<T>):Promise<T>
 
 const RANK:Readonly<Record<FleetVerdictV1,number>>={stored:0,diverged:0,stale:0,down:1,busy:1,capacity:2,refused:3};
 
+/** 🔚️ How an upload ends on the server's answer to a write of its action result. */
+export const resultOutcomeV1=(verdict:FleetVerdictV1):UploadOutcomeV1=>verdict==="stored"?true:verdict==="diverged"||verdict==="stale"||verdict==="refused"||verdict==="capacity"?verdict:"retry";
+
 /** 📨️ Sends the blobs the server lacks and then the action result (which makes the server wake every waiter), keeping the claim alive meanwhile; the worst verdict of the blobs decides how the job ends. */
 async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<UploadBlobV1>,signal?:AbortSignal):Promise<UploadOutcomeV1>{
  const renewalController=new AbortController(),renewalSignal=renewalController.signal,stop=()=>renewalController.abort(signal?.reason);
@@ -122,8 +129,7 @@ async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<Up
   if(signal?.aborted)return "retry";
   if(worst==="refused"||worst==="capacity")return worst;
   if(worst!=="stored")return "retry";
-  const verdict=await client.storeResult(job.key,upload.result,job.slot,signal);
-  return verdict==="stored"?true:verdict==="diverged"||verdict==="stale"||verdict==="refused"||verdict==="capacity"?verdict:"retry";
+  return resultOutcomeV1(await client.storeResult(job.key,upload.result,job.slot,signal));
  }finally{if(renewing)clearInterval(renewing);signal?.removeEventListener("abort",stop);renewalController.abort();await renewal;}
 }
 
@@ -193,8 +199,8 @@ export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number
 /** 🫧️ Gives the heap of an idle uploader back: a drain that ran a busy period leaves the buffers of its uploads as garbage the allocator keeps (an uploader that waited 9 hours for work held 2.1 GB of footprint, nearly all of it dirty and compressed), so one full collection and a shrink run when work settles and the scanner waits, even when retries remain on disk. */
 const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
 
-/** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
-export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number}>={}):Promise<DrainResultV1|"busy">{
+/** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A fleet cache that refuses this machine (401, 403), or `uploader.outdatedRun` results in a row as outdated (422), closes the upload gate ({@link keepUploadGateV1}): no job starts and no queue file is rewritten, jobs older than `uploader.deniedJobAgeMilliseconds` or beyond `uploader.deniedMaximumEntries` leave the spool counted, and after each window one probe goes out (for a refused credential one small blob, sent past the refusal holds of the transport, so no waiting job is spent; for outdated results the newest compiled unit that is due, else the last offer). `now` is the clock of the gate. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
+export async function drainUploadsV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number;now?:()=>number}>={}):Promise<DrainResultV1|"busy">{
  let total:DrainResultV1|undefined;
  for(let pass=0;;pass++){
   const drained=await drainPassV1(root,environment,pass===0?options:{...options,takeover:false});
@@ -210,14 +216,15 @@ export async function drainUploadsV1(root:string,environment:Environment,options
 const sumDrainV1=(left:DrainResultV1,right:DrainResultV1):DrainResultV1=>({uploaded:left.uploaded+right.uploaded,failed:left.failed+right.failed,dropped:left.dropped+right.dropped,...left.retried===undefined&&right.retried===undefined?{}:{retried:(left.retried??0)+(right.retried??0)},...left.deferred===undefined&&right.deferred===undefined?{}:{deferred:(left.deferred??0)+(right.deferred??0)}});
 
 /** 🔂️ One pass of {@link drainUploadsV1} under the lock; `idled` when it ended because the spool was empty, so the caller looks at the spool again after the lock is released (a job queued while this pass was ending found the lock still held and started no worker; the releaser is the one that must see it). */
-async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
+async function drainPassV1(root:string,environment:Environment,options:Readonly<{idleMilliseconds?:number;signal?:AbortSignal;takeover?:boolean;pinMaximumBytes?:number;now?:()=>number}>):Promise<Readonly<{result:DrainResultV1;idled:boolean}>|"busy">{
  const settings=readFleetSettingsV1(root,environment);if(!settings)return "busy";
  const directory=join(root,fleet.layout.state);mkdirSync(directory,{recursive:true});
  const identityFile=join(directory,fleet.layout.uploaderIdentity),identity=()=>{try{return readFileSync(identityFile,"utf8");}catch{return undefined;}};
  let lock=tryClaimV1(directory,"uploader");
  if(!lock&&options.takeover===true){if(identity()!==settings.identity)try{writeFileSync(identityFile,settings.identity);}catch{}const until=Date.now()+fleet.uploader.takeoverMilliseconds;while(!lock&&Date.now()<until&&identity()===settings.identity){await new Promise(done=>setTimeout(done,500));lock=tryClaimV1(directory,"uploader");}}
  if(!lock)return "busy";
- const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT,client=createFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:workspace||root})}),idle=options.idleMilliseconds??(Number(environment.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS)||fleet.uploader.idleMilliseconds),spool=spoolDirectoryV1(root),policy=fleet.uploader,result:{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}={uploaded:0,failed:0,dropped:0};
+ const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT,connect=()=>createFleetClientV1(settings,{fetch:remoteCacheFetchV1(environment,{root:workspace||root})}),idle=options.idleMilliseconds??(Number(environment.SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS)||fleet.uploader.idleMilliseconds),spool=spoolDirectoryV1(root),policy=fleet.uploader,result:{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}={uploaded:0,failed:0,dropped:0};
+ let client=connect();
  const cas=casRootV1(environment),pinHolder="unit-spool-"+sha(encoder.encode(root)).slice(0,16),pinned=new Map<string,PinJobV1>();let pinnedAt=0,pinsChanged=false,pinning:Promise<void>=Promise.resolve();
  const pin=(now:number):void=>{
   if(!(pinsChanged&&now-pinnedAt>=policy.pinRefreshMilliseconds)&&now-pinnedAt<CAS_POLICY_V1.leaseMaxMs/3)return;
@@ -227,6 +234,8 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
  };
  let quietSince=Date.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
  const pause=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
+ const now=options.now??Date.now,gate=keepUploadGateV1({root,environment,identity:settings.identity,now,count:reason=>countSkipV1(workspace,reason)}),refused=()=>client.state()==="denied"&&gate.refuse("denied");let probeAfter=0;
+ const discard=(name:string,job:SpoolJobV1):void=>{rmSync(join(spool,name),{force:true});dueAt.delete(name);const spilled=readSpilledEntryV1(root,job.localKey);if(spilled)dropSpillObjectsV1(root,spilled);};
  const releaseIdleHeap=():void=>{if(!busyBefore)return;busyBefore=false;releaseHeapV1();};
  const queuedNames=():string[]|undefined=>{try{return readdirSync(spool).filter(name=>name.endsWith(".json"));}catch{return undefined;}};
  const refill=(schedule:boolean=true):number|undefined=>{
@@ -245,6 +254,24 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   pin(now);
   return names.length;
  };
+ const shed=():void=>{
+  const at=now(),offer=(name:string)=>Number(name.startsWith("offer-")),rows=[...pinned.values()].sort((left,right)=>offer(right.name)-offer(left.name)||left.queuedMs-right.queuedMs),young=rows.filter(row=>at-row.queuedMs<=policy.deniedJobAgeMilliseconds);
+  let count=0;
+  for(const [reason,leaving] of [["upload-expired",rows.filter(row=>at-row.queuedMs>policy.deniedJobAgeMilliseconds)],["upload-shed",young.slice(0,Math.max(0,young.length-policy.deniedMaximumEntries))]] as const)for(const {name} of leaving){
+   let job:SpoolJobV1;try{job=JSON.parse(readFileSync(join(spool,name),"utf8")) as SpoolJobV1;}catch{continue;}
+   discard(name,job);markOfferedV1(root,job.key);countSkipV1(workspace,reason);pinned.delete(name);pinsChanged=true;result.dropped++;count++;
+  }
+  if(count>0)sayGateV1(root,gateTextV1("shed",{count,hours:policy.deniedJobAgeMilliseconds/3600000,entries:policy.deniedMaximumEntries}));
+ };
+ const probe=async():Promise<void>=>{
+  const bytes=encoder.encode(fleet.namespace+"/upload-gate-probe");gate.forget();
+  const holds=createCacheRefusalHoldsV1({root:workspace||root,policy:readRemoteCachePolicyV1().refusal});
+  for(const method of["GET","PUT"])holds.clear(cacheRefusalKeyV1(method,settings.endpoint));
+  client=connect();
+  const verdict=await client.storeBlob(sha(bytes),bytes,options.signal);
+  if(verdict==="stored"||verdict==="capacity")gate.accept();else refused();
+ };
+ const newest=():string|undefined=>{const names=(queuedNames()??[]).sort().filter(name=>(dueAt.get(name)??0)<=Date.now());return names.filter(name=>!name.startsWith("offer-")).at(-1)??names.at(-1);};
  const start=(name:string):void=>{
   inFlight.add(name);busyBefore=true;
   const task=(async():Promise<boolean>=>{
@@ -252,23 +279,27 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
    try{job=JSON.parse(readFileSync(path,"utf8")) as SpoolJobV1;}catch{rmSync(path,{force:true});result.dropped++;return false;}
    const started=Date.now(),event=(kind:"remote-publish"|"remote-skip",reason:string)=>emitUnitEventV1(root,{lane:"uploader",kind,crate:job.crate,key:job.key,milliseconds:Date.now()-started,waitedMs:Math.max(0,started-job.queuedMs),reason});
    const release=async()=>{if(job.claimed)await client.release(job.key,job.owner,options.signal);};
-   const finish=()=>{rmSync(path,{force:true});dueAt.delete(name);const spilled=readSpilledEntryV1(root,job.localKey);if(spilled)dropSpillObjectsV1(root,spilled);};
+   const finish=()=>discard(name,job);
    const wait=(at:number,reason:string,deferredBy?:string)=>{
     const {deferredBy:_,...rest}=job;
     if(!rewriteJobV1(path,{...rest,claimed:false,notBeforeMs:at,...deferredBy===undefined?{}:{deferredBy}}))return;
     dueAt.set(name,at);result.deferred=(result.deferred??0)+1;event("remote-skip",reason);
    };
    if(started-job.queuedMs>policy.maximumJobAgeMilliseconds){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,client.usable()?"upload-expired":"upload-expired-"+client.state());event("remote-skip","upload-expired");await release();return false;}
+   if(gate.look().phase==="closed"||refused())return false;
    if(!client.usable()){wait(started+Math.round(policy.retryBackoffMilliseconds*(0.5+Math.random())),"upload-deferred: "+client.state(),settings.identity);await release();return false;}
    if(job.hint!==undefined){
     const named=await publishRootHintByKeyV1(client,job.hint.neutralKey,job.hint.kinds,options.signal);
-    if(options.signal?.aborted)return false;
+    if(options.signal?.aborted||named===undefined&&refused())return false;
     if(named===undefined){wait(started+policy.retryBackoffMilliseconds,"root-hint-deferred");return false;}
     if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
    }
-   if(job.offer===true){const present=await client.hasResult(job.key,options.signal);if(options.signal?.aborted)return false;if(present===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}}
+   if(job.offer===true){const present=await client.hasResult(job.key,options.signal);if(options.signal?.aborted)return false;if(present===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}if(refused())return false;}
    const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal));
    if(options.signal?.aborted)return false;
+   const evidence=uploadEvidenceV1(outcome,client.state()==="denied");
+   if(evidence==="denied"&&gate.refuse("denied"))return false;
+   if(evidence==="accepted")gate.accept();else if(evidence==="outdated")gate.outdated();
    if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,"stored");event("remote-publish","uploaded");return true;}
    if(outcome==="retry"||outcome==="capacity"){
     const again=client.usable()||outcome==="capacity"?retryJobV1(job,Date.now()):{...job,claimed:false,notBeforeMs:Date.now()+policy.retryBackoffMilliseconds,deferredBy:settings.identity};
@@ -292,6 +323,21 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
    if(options.signal?.aborted)break;
    if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}
    if(running.size===0&&client.state()==="down"){const files=refill(false);if(idle===0){result.deferred=(result.deferred??0)+(files??0);break;}quietSince=Date.now();releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;}
+   let held=gate.look();
+   if(held.phase==="open"&&refused())held=gate.look();
+   if(held.phase!=="open"){
+    queue.length=0;queued.clear();
+    if(running.size>0){await Promise.race([...running,pause(policy.pollMilliseconds)]);continue;}
+    refill(false);shed();const files=queuedNames()?.length??0;
+    if(held.phase==="probe"&&files>0&&now()>=probeAfter){
+     probeAfter=now()+policy.retryBackoffMilliseconds;
+     if(held.reason==="denied")await probe();else{const name=newest();if(name!==undefined){start(name);await Promise.allSettled([...running]);}}
+     if(gate.look().phase!=="probe")continue;
+    }
+    if(files>0){if(idle===0){result.deferred=(result.deferred??0)+files;break;}quietSince=Date.now();}
+    else if(idle===0||Date.now()-quietSince>=idle){idled=idle!==0;break;}
+    releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;
+   }
    while(running.size<limits.maximumUploadJobs&&queue.length>0){const name=queue.shift()!;queued.delete(name);start(name);}
    if(running.size>=limits.maximumUploadJobs){await Promise.race([...running]);continue;}
    if(queue.length===0&&Date.now()-listedAt>=(running.size>0?policy.pollMilliseconds*5:0)){
@@ -312,7 +358,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   await Promise.allSettled([...running]);
   try{
    await pinning;
-   if(workspace)await publishKeySamplesV1(client,{root,workspace,...options.signal===undefined?{}:{signal:options.signal}});
+   if(workspace&&gate.look().phase==="open")await publishKeySamplesV1(client,{root,workspace,...options.signal===undefined?{}:{signal:options.signal}});
    const remaining=queuedNames();
    if(remaining?.length===0)await releaseCasPinsV1(cas,pinHolder).catch(()=>undefined);
    if(workspace){noteSpoolV1(workspace,remaining?.length??0,spoolBoundV1(root),true);writeBuildCountersV1(workspace);}

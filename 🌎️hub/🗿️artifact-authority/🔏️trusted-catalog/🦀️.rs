@@ -60,6 +60,9 @@ pub use guest_codec::*;
 mod native_codec;
 pub use native_codec::*;
 
+#[path = "📇️native-roster/🦀️.rs"]
+mod native_roster;
+
 #[path = "📚️verified-catalog/🦀️.rs"]
 mod verified_catalog;
 pub use verified_catalog::*;

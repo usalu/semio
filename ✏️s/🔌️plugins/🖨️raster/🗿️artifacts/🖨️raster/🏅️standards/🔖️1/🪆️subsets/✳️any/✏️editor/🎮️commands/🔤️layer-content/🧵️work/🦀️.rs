@@ -17,6 +17,7 @@ use semio_s_artifact_raster_raster_editor_content::edit_layer_content::EditLayer
 use semio_s_artifact_raster_raster_editor_content::{edited_content, new_placement, replaced_placement, shape_content, text_commit, text_content, ContentExtent, PlannedContent, TextCommit};
 use semio_s_artifact_raster_raster_editor_session::config::{RasterConfigMutation, RasterPaintTools};
 use semio_s_artifact_raster_raster_editor_session::layer_selection::select_layer_effect;
+use semio_s_artifact_raster_raster_editor_stroke::StrokeSettings;
 use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_model::{create_raster_id, find_layer, layer_node_id, raster_image_key, require_layer_edit, semio_image_from_rgba8, RasterBlendMode, RasterImageContentHash, RasterImagePayload, RasterLayerNode, RasterPixelContent, RasterTransform};
@@ -140,6 +141,11 @@ impl LayerContentWork {
                 let change = ChangeLayerContent { layer_id: command.layer_id.clone(), expected_image_key: image_key.clone(), content: None, pixels: RasterPixelContent { image_key, width: Some(width), height: Some(height) }, transform: None };
                 published(input, vec![RasterMutation::ChangeLayerContent(change)], None).map(Some)
             }
+            RasterCommand::StrokeShape(command) => {
+                let settings = StrokeSettings::from_config(input.config).map_err(fault)?;
+                let planned = command.planned(settings, &input.config.brush_color).map_err(fault)?;
+                self.edit(input, &planned)
+            }
             _ => Err(fault("raster.internal.invariant").into()),
         }
     }
@@ -180,7 +186,7 @@ impl LayerContentWork {
         let content = self.content.take().ok_or_else(|| fault("raster.internal.invariant"))?;
         match self.target.take().ok_or_else(|| fault("raster.internal.invariant"))? {
             Target::New { anchor, name } => {
-                let layer = RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: new_placement(anchor, extent), mask: None, width: Some(size[0]), height: Some(size[1]), image_key: Some(key), content: Some(content) };
+                let layer = RasterLayerNode::Pixel { id: create_raster_id("layer"), name: name.into(), visible: true, locked: false, clipping: false, alpha_locked: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: new_placement(anchor, extent), mask: None, width: Some(size[0]), height: Some(size[1]), image_key: Some(key), content: Some(content), style: None };
                 let id = layer_node_id(&layer).to_owned();
                 mutations.push(RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id: None, index: input.snapshot.layers.len(), layer: Box::new(layer) }));
                 published(input, mutations, Some(&id))
@@ -249,7 +255,7 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for LayerContentWork {
     }
 
     fn extent(&self, command: &RasterCommand, _snapshot: &RasterSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
-        matches!(command, RasterCommand::AddTextLayer(_) | RasterCommand::AddShapeLayer(_) | RasterCommand::EditLayerContent(_) | RasterCommand::RasterizeLayer(_) | RasterCommand::CommitTextEdit(_)).then_some(1)
+        matches!(command, RasterCommand::AddTextLayer(_) | RasterCommand::AddShapeLayer(_) | RasterCommand::EditLayerContent(_) | RasterCommand::RasterizeLayer(_) | RasterCommand::CommitTextEdit(_) | RasterCommand::StrokeShape(_)).then_some(1)
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {

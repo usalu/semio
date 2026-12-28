@@ -71,7 +71,7 @@ async fn the_mirror_plane_passes_through_the_chosen_origin_at_the_typed_offset()
     for row in fixture["rows"].as_array().expect("rows") {
         let mut a = app_with_registry().await;
         dispatch(&mut a, LowpolyCommand::AddPrimitive(semio_s_artifact_lowpoly_lowpoly_commands::add_primitive::AddPrimitive { kind: Some("box".into()) })).await;
-        dispatch(&mut a, LowpolyCommand::TranslateSelection(semio_s_artifact_lowpoly_lowpoly_commands::transform::translate_selection::TranslateSelection { dx: fixture["move"].as_f64().expect("move") as f32, dy: 0.0, dz: 0.0 })).await;
+        dispatch(&mut a, LowpolyCommand::TranslateSelection(semio_s_artifact_lowpoly_lowpoly_commands::transform::translate_selection::TranslateSelection { dx: fixture["move"].as_f64().expect("move") as f32, dy: 0.0, dz: 0.0, mode: None, ids: None })).await;
         dispatch(&mut a, start("mirror")).await;
         dispatch(&mut a, LowpolyCommand::UpdateOperation(update_operation::UpdateOperation { value: None, segments: None, steps: None, origin: row["origin"].as_str().map(str::to_string), offset: row["offset"].as_f64().map(|offset| offset as f32) })).await;
         dispatch(&mut a, LowpolyCommand::ConfirmOperation(confirm_operation::ConfirmOperation {})).await;

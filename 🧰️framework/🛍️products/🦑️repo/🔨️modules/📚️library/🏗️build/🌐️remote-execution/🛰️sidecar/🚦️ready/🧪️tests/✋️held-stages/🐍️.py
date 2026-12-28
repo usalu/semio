@@ -40,10 +40,15 @@ def passing(names, row, policy):
     return {"passed": passed, "expected": decide(names, turn, row["held"], policy)}
 
 
-def proof(names, row, policy):
+def proof(names, row, policy, degraded):
     index = names.index(row["stage"])
     passable = {entry["stage"] for entry in policy["held"] if entry["passable"]}
-    required = [name for name in names[:index] if not (name in row["held"] and name in passable and name != row["stage"])]
+    waived = set()
+    for held in row["held"]:
+        blocked = {held, *degraded[held]["skips"]}
+        if row["stage"] not in blocked:
+            waived |= blocked
+    required = [name for name in names[:index] if not (name in row["held"] and name in passable and name != row["stage"]) and not (name in waived and name not in row["done"])]
     return required if set(required) <= set(row["done"]) else None
 
 
@@ -115,4 +120,4 @@ for sequence in vectors["sequences"]:
     sequences.append(steps)
 with open(sys.argv[4], encoding="utf-8") as file:
     delivered = rows(stages, file.read(), vectors["machines"]["m05"], hold, field)
-print(json.dumps({"decisions": [decide(names, row, row["held"], policy) for row in vectors["cases"]], "sequences": sequences, "delivered": delivered, "passing": [passing(names, row, policy) for row in vectors["passing"]], "proofs": [proof(names, row, policy) for row in vectors["proofs"]]}))
+print(json.dumps({"decisions": [decide(names, row, row["held"], policy) for row in vectors["cases"]], "sequences": sequences, "delivered": delivered, "passing": [passing(names, row, policy) for row in vectors["passing"]], "proofs": [proof(names, row, policy, ready["DegradedPolicy"]["const"]["stages"]) for row in vectors["proofs"]]}))

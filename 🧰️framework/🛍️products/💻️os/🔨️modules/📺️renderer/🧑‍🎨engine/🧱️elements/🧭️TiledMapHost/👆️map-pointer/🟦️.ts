@@ -4,7 +4,8 @@ import { useContext, useCallback, useEffect, useRef, useState } from "../../⚛�
 import { marqueeCoverageFromGesture, marqueeModeFromModifiers, screenRectFromPoints, type SelectionMarqueePoint, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToCamera, type MergeMode } from "@semio-tech/framework";
 import { openSurfaceContextMenu } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { getTiledMapCameraLimits, parseMapClusterCamera, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenShape, type MapCamera, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
+import { asPersonChoice } from "../../🗣️Interpreter/🙋️person-choice/🟦️.ts";
+import { getTiledMapCameraLimits, parseMapClusterCamera, MAP_MARQUEE_THRESHOLD_PX, mapFeatureHoverActionArgs, mapFeatureSelectionActionArgs, mapLayerIdsFlat, parseMapHoveredFeature, parseMapLayerIds, parseMapLonLat, parseMapScreenHoles, parseMapScreenShape, type MapCamera, type MapLonLat } from "../📐️map-parsing/🟦️.ts";
 import { mapMoveArgs, resolveMapMoveTarget, type MapMoveTarget } from "../🚚️feature-move/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 
@@ -13,7 +14,7 @@ const TOUCH_PAN_THRESHOLD_PX = 6;
 type PanContact = { position: SelectionMarqueePoint };
 type MiddlePan = PanContact & { pointerId: number; button: number };
 type TouchContact = PanContact & { start: SelectionMarqueePoint; panning: boolean; move: FeatureMove | null };
-type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: MapLonLat; outline: readonly (readonly [number, number])[]; active: boolean };
+type FeatureMove = { target: MapMoveTarget; start: SelectionMarqueePoint; from: MapLonLat; outline: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[]; active: boolean };
 
 // #region TiledMapHost
 /** 👆️ Wires the canvas pointer gestures, marquee selection, hover and context menu. */
@@ -99,18 +100,20 @@ export function useMapPointer(core: MapCore2) {
       const target = hit && resolveMapMoveTarget(hit, selection, overlayIndex);
       const from = target && lonLatAt(start);
       if (!target || !from) return null;
-      const outline = parseMapScreenShape(rendererRef.current?.session.featureScreenJson(target.kind, target.featureId) ?? "null") ?? [[start.x, start.y] as const];
-      return { target, start, from, outline, active: false };
+      const placed = rendererRef.current?.session.featureScreenJson(target.kind, target.featureId) ?? "null";
+      const outline = parseMapScreenShape(placed) ?? [[start.x, start.y] as const];
+      return { target, start, from, outline, holes: parseMapScreenHoles(placed), active: false };
     };
     const dragMove = (move: FeatureMove, point: SelectionMarqueePoint): void => {
       const offset = { x: point.x - move.start.x, y: point.y - move.start.y };
       if (!move.active && Math.hypot(offset.x, offset.y) < MAP_MARQUEE_THRESHOLD_PX) return;
       move.active = true;
-      setMovePreview({ points: move.outline, offset });
+      setCursor("grabbing");
+      setMovePreview({ points: move.outline, holes: move.holes, offset });
     };
     const dropMove = (move: FeatureMove, point: SelectionMarqueePoint): void => {
       const to = lonLatAt(point);
-      if (to) dispatch("moveFeature", mapMoveArgs(move.target, move.from, to));
+      if (to) asPersonChoice(() => dispatch("moveFeature", mapMoveArgs(move.target, move.from, to)));
     };
     const paintMarquee = (): void => {
       marqueeFrame.current = 0;
@@ -144,20 +147,27 @@ export function useMapPointer(core: MapCore2) {
       emitFeatureSelection(hit ? [hit.id] : [], mode, "pick");
     };
     hover.current.run = (point): void => {
-      if (editingRef.current?.captures) return;
-      const hit = queryHitFeature(point);
+      if (editingRef.current?.captures) return setCursor("");
+      const raw = queryHit(point);
+      const hit = parseMapHoveredFeature(raw);
+      setCursor(hit || parseMapClusterCamera(raw) ? "pointer" : "");
       const nextHover = hit ? { kind: hit.kind, id: hit.id } : null;
       const currentHover = parseMapHoveredFeature(scene.hoverJson);
       if ((currentHover?.id ?? null) !== (nextHover?.id ?? null) || (currentHover?.kind ?? null) !== (nextHover?.kind ?? null)) {
         dispatch("interactionHover", mapFeatureHoverActionArgs(nextHover?.id));
       }
     };
+    const setCursor = (cursor: "" | "pointer" | "grabbing"): void => {
+      canvas.style.cursor = cursor;
+    };
     const beginPan = (start: SelectionMarqueePoint): void => {
+      setCursor("grabbing");
       panningRef.current = true;
       userAdjustedCameraRef.current = true;
       rendererRef.current?.session.pointerDownScreen(start.x, start.y, 1);
     };
     const endPan = (contact: PanContact): void => {
+      setCursor("");
       rendererRef.current?.session.pointerUpScreen(contact.position.x, contact.position.y);
     };
     const movePan = (contact: PanContact, point: SelectionMarqueePoint): void => {
@@ -334,6 +344,7 @@ export function useMapPointer(core: MapCore2) {
       const method = selectionMethod;
       const move = pointer.current.move;
       if (move?.active) {
+        setCursor("");
         endMove();
         dropMove(move, point);
         return;
@@ -361,6 +372,7 @@ export function useMapPointer(core: MapCore2) {
       if (pan && pan.pointerId !== event.pointerId) return;
       if (!pan && !pointer.current.leftDown) return;
       pointer.current.leftDown = false;
+      setCursor("");
       resetMarquee();
       endMove();
       if (pan) finishMiddlePan(event, pan);
@@ -372,6 +384,7 @@ export function useMapPointer(core: MapCore2) {
       event.stopPropagation();
       pointer.current.leftDown = false;
       if (touchContact.current?.move) touchContact.current = null;
+      setCursor("");
       endMove();
     };
     const onContextMenu = (event: globalThis.MouseEvent): void => {
@@ -418,7 +431,7 @@ export function useMapPointer(core: MapCore2) {
       canvas.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("keydown", onEscape, true);
     };
-  }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback, shellScope, windowInstanceId]);
+  }, [clientToLocal, dispatch, emitFeatureSelection, gestureRecognizer, mapTiledContextMenu, mirrorSessionCameraToReact, overlayIndex, queryFeatureHits, queryHit, queryHitFeature, renderAttempt, rendererUnavailable, requestContextMenu, resetMarquee, scene, selectionMethod, shellContextMenuFallback, shellScope, windowInstanceId]);
   return { emitFeatureSelection };
 }
 

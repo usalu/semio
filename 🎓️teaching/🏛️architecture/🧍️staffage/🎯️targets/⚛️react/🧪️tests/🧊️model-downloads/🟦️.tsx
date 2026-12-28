@@ -211,6 +211,65 @@ describe("📤️ export panel", () => {
     expect(exporter.mock.calls[0]![3]).toBe("svg");
   });
 
+  it("offers quick PDF and a pending DWG reason before the CAD probe finishes", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    const dwg = vi.fn(() => new Promise<Uint8Array>(() => undefined));
+    render(wrap(<ExportPanel asset={sampleFigure} query={stand} request={request} language="en" host={{ dwg, rasterise: async () => new Uint8Array() }} exporter={exporter as never} />));
+    const trigger = screen.getByRole("button", { name: "Quick export formats" });
+    expect(dwg).toHaveBeenCalledOnce();
+    expect((within(document.querySelector("[data-format='pdf']") as HTMLElement).getByRole("button", { name: "Export PDF" }) as HTMLButtonElement).disabled).toBe(false);
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const menu = screen.getByRole("menu", { name: "Quick export formats" });
+    const dwgAction = within(menu).getByRole("menuitem", { name: "DWG" });
+    expect(dwgAction.getAttribute("aria-disabled")).toBe("true");
+    expect(dwgAction.textContent).toContain(ENGLISH["detail.export.probing"]);
+    fireEvent.click(dwgAction);
+    expect(exporter).not.toHaveBeenCalled();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
+    await waitFor(() => expect(exporter).toHaveBeenCalledOnce());
+    expect(exporter.mock.calls[0]!.slice(1, 4)).toEqual([stand, request, "pdf"]);
+  });
+
+  it("uses the current drawing for quick formats without changing detailed options", async () => {
+    const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
+    render(wrap(<ExportPanel asset={sampleFigure} query={stand} request={request} language="en" capabilities={capabilities} exporter={exporter as never} />));
+    const pdf = within(document.querySelector("[data-format='pdf']") as HTMLElement);
+    const dxf = within(document.querySelector("[data-format='dxf']") as HTMLElement);
+    const sheet = pdf.getByLabelText(ENGLISH["detail.export.sheet"]) as HTMLSelectElement;
+    const view = dxf.getByLabelText(ENGLISH["detail.export.cadView"]) as HTMLSelectElement;
+    fireEvent.change(sheet, { target: { value: "all-views" } });
+    fireEvent.change(view, { target: { value: "dark-line" } });
+    fireEvent.click(dxf.getByRole("radio", { name: "1:50" }));
+    const trigger = screen.getByRole("button", { name: "Quick export formats" });
+    for (const [label, format] of [["PDF", "pdf"], ["DXF", "dxf"]] as const) {
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("menuitem", { name: label }));
+      await waitFor(() => expect(exporter).toHaveBeenLastCalledWith(sampleFigure, stand, request, format, expect.any(Object), undefined));
+      await waitFor(() => expect((trigger as HTMLButtonElement).disabled).toBe(false));
+    }
+    expect(sheet.value).toBe("all-views");
+    expect(view.value).toBe("dark-line");
+    expect(dxf.getByRole("radio", { name: "1:50" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("explains drawing and capability limits in the quick menu on the model view", () => {
+    const exporter = vi.fn();
+    render(wrap(<ExportPanel asset={sampleFigure} query={walk} request={request} viewpoint="model" language="en" capabilities={capabilities} exporter={exporter as never} />));
+    fireEvent.click(screen.getByRole("button", { name: "Quick export formats" }));
+    const menu = screen.getByRole("menu", { name: "Quick export formats" });
+    const dxf = within(menu).getByRole("menuitem", { name: "DXF" });
+    expect(dxf.getAttribute("aria-disabled")).toBe("true");
+    expect(dxf.textContent).toContain(ENGLISH["model.exports.drawingOnly"]);
+    expect(within(menu).getByRole("menuitem", { name: "DWG" }).textContent).toContain("no");
+    expect(within(menu).getByRole("menuitem", { name: ENGLISH["detail.format.fbx"] }).getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(dxf);
+    expect(exporter).not.toHaveBeenCalled();
+  });
+
   it("offers authored clip defaults and passes custom animation settings for GLB and FBX", async () => {
     const exporter = vi.fn(async (_asset, _query, _options, format): Promise<ExportResult> => ({ status: "cancelled", format }));
     render(wrap(<ExportPanel asset={sampleFigure} query={walk} request={request} language="en" capabilities={capabilities} exporter={exporter as never} />));

@@ -1,0 +1,65 @@
+{
+ "plan": "🖼️picture-transfer.md",
+ "owner": "main session",
+ "after": [
+  "orientation"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "M1",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/🦀️.rs",
+   "find": "#[path=\"../📜️contract/🦀️.rs\"]\n",
+   "replace": "#[path=\"../🧼️metadata/🦀️.rs\"]\nmod metadata;\npub use metadata::{CleanImage,CleanImageBytes,ImagePart,MetadataRemovalJob,METADATA_PART_LIMIT,remove_image_metadata};\n#[path=\"../📜️contract/🦀️.rs\"]\n"
+  },
+  {
+   "id": "M2",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust/Cargo.toml",
+   "find": "semio-framework-value-persistent = { path = \"../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust\" }\n",
+   "replace": "semio-framework-value-persistent = { path = \"../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust\" }\n\n[dev-dependencies]\nserde_json = { workspace = true }\n",
+   "note": "Cargo.lock gains serde_json for semio-framework-pixels-raster."
+  },
+  {
+   "id": "M3",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust/🦀️.rs",
+   "find": "pub use semio_framework_pixels_jpeg as jpeg_decoding;\n",
+   "replace": "pub use semio_framework_pixels_jpeg as jpeg_decoding;\npub use semio_framework_pixels_raster::{CleanImage, CleanImageBytes, ImagePart, METADATA_PART_LIMIT, MetadataRemovalJob, remove_image_metadata};\n"
+  },
+  {
+   "id": "M4",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs",
+   "find": "#[path = \"../../✍️editing/🦀️.rs\"]\n",
+   "replace": "pub use semio_framework_pixels_codecs::{CleanImage,CleanImageBytes,ImagePart,MetadataRemovalJob,METADATA_PART_LIMIT,remove_image_metadata};\n\n#[path = \"../../✍️editing/🦀️.rs\"]\n"
+  },
+  {
+   "id": "M5",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🟦️typescript/package.json",
+   "find": "    \"./image/decode/schema\": \"./🖼️image/📥️decode/🧬️schema/🟦️.ts\",\n",
+   "replace": "    \"./image/decode/schema\": \"./🖼️image/📥️decode/🧬️schema/🟦️.ts\",\n    \"./image/metadata\": \"./🖼️image/🧼️metadata/🟦️.ts\",\n"
+  },
+  {
+   "id": "M6",
+   "file": "🧰️framework/📦️packages/🟦️typescript/package.json",
+   "find": "    \"./pixels/image/decode/schema\": \"./🔲️pixels/🖼️image/📥️decode/🧬️schema/🟦️.ts\",\n",
+   "replace": "    \"./pixels/image/decode/schema\": \"./🔲️pixels/🖼️image/📥️decode/🧬️schema/🟦️.ts\",\n    \"./pixels/image/metadata\": \"./🔲️pixels/🖼️image/🧼️metadata/🟦️.ts\",\n"
+  },
+  {
+   "id": "M7",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json",
+   "find": "    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts\",\n",
+   "replace": "    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts\",\n"
+  },
+  {
+   "id": "M8",
+   "file": "🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json",
+   "find": "    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts\",\n",
+   "replace": "    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts\",\n    \"🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🧪️tests/🟦️.ts\",\n"
+  }
+ ],
+ "moves": [],
+ "deletes": [],
+ "open": [
+  "Call points are wired by `picture-shell-readers` (both shells), `picture-clean-paths` (guest) and `picture-audit` (agent audit lane). Left: the asset change builds `original` only from a cleaned picture (ByteTreeJob over its chunks); originals arriving from elsewhere (clipboard, replace-document, load-document-json) run the idempotent job again before storing.",
+  "✏️s/…/📥️import-image/🧪️tests/🕵️metadata/🟦️.ts expects upright [16, 32]; it passes after the orientation list."
+ ]
+}

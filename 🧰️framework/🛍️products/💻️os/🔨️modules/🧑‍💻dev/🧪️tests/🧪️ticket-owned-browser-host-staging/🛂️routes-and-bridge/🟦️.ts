@@ -252,7 +252,7 @@ export async function registerRouteAndBridgeTests(vitest: NonNullable<ImportMeta
       expect(source).toContain('const COMPONENT_BASES = new Map([["first","first_component"],["second","second_component"]]);');
       expect(source).toContain('return "first_component";');
       expect(source).toContain("actor-component.unknown");
-      expect(source).toContain("createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null)");
+      expect(source).toContain("createActorApi(actorId, activationGeneration, acquireOriginal, operationClockUs, coreModule, component = null");
     });
   });
 }

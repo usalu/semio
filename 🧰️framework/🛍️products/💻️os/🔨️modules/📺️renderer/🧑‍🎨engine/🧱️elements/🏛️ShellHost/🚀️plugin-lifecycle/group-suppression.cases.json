@@ -1,0 +1,6 @@
+[
+  { "suppressed": ["video", "office"], "visited": ["office", "media", "video"], "selected": null, "blocked": ["office", "video"] },
+  { "suppressed": ["video", "office"], "visited": ["office", "media", "video"], "selected": ["office"], "blocked": ["video"] },
+  { "suppressed": ["video", "office"], "visited": ["office", "media", "video"], "selected": ["office", "video"], "blocked": [] },
+  { "suppressed": ["office"], "visited": ["office", "office.view"], "selected": [], "blocked": ["office"] }
+]

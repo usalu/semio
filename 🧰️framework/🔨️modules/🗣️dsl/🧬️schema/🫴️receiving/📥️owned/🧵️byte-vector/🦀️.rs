@@ -1,6 +1,13 @@
 //! 🧵️ Bounded original Bytes64 to contiguous Vec receiving.
 use super::*;
 
+/// 🧾️ The copy bytes a page costs beside its octets.
+const PAGE_HEADER_BYTES: usize = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>();
+
+/// 📄️ The octets of the next page under a budget of `body` copy bytes: the header is paid out of the same budget, so the
+/// quote never exceeds what was offered.
+fn page_octets(contiguous: usize, rest: usize, body: usize) -> usize { contiguous.min(rest).min(body.saturating_sub(PAGE_HEADER_BYTES).max(1)) }
+
 pub struct ByteVectorReceiving {
     source: OwnedSlot<FieldValue>,
     output: OwnedSlot<Vec<u8>>,
@@ -24,8 +31,7 @@ impl OwnedFieldReceiving<Vec<u8>> for ByteVectorReceiving {
             2 if self.offset < self.length => {
                 let Some(FieldValue::Bytes64(bytes)) = self.source.value.as_ref() else { return Err(invariant()); };
                 let span = bytes.contiguous_at(self.offset).ok_or_else(invariant)?;
-                let count = span.len().min(self.length - self.offset).min(body.max(1));
-                let copy_bytes = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>() + count;
+                let copy_bytes = PAGE_HEADER_BYTES + page_octets(span.len(), self.length - self.offset, body);
                 Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() })
             },
             3 if !self.source.terminal_is_empty() => self.source.close_demands(body),
@@ -99,8 +105,8 @@ impl ByteVectorReceiving {
                 let Some(span) = bytes.contiguous_at(self.offset) else { return done(effect, Err(invariant().into())); };
                 let Some(output) = self.output.value.as_mut() else { return done(effect, Err(invariant().into())); };
                 let available = match effect.remaining_work_units() { Ok(n) => usize::try_from(n).unwrap_or(usize::MAX), Err(e) => return done(effect, Err(e.into())) };
-                let overhead = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>();
-                let count = span.len().min(self.length - self.offset).min(body.max(1)).min(effect.grant().maximum_copy_bytes.saturating_sub(overhead)).min(available.saturating_sub(1));
+                let overhead = PAGE_HEADER_BYTES;
+                let count = page_octets(span.len(), self.length - self.offset, body).min(effect.grant().maximum_copy_bytes.saturating_sub(overhead)).min(available.saturating_sub(1));
                 if count == 0 { return idle(effect); }
                 if output.len() != self.offset || output.capacity().saturating_sub(output.len()) < count { return done(effect, Err(invariant().into())); }
                 let result = effect.performed(count as u64 + 1).and_then(|paid| {
@@ -120,3 +126,22 @@ impl ByteVectorReceiving {
     }
 }
 
+#[cfg(test)]
+mod page_law {
+    use super::*;
+
+    #[test]
+    fn a_page_is_never_quoted_above_the_offered_copy_budget() {
+        for size in [102_400usize, 307_200, 1_468_006, 20_971_520] {
+            for body in [PAGE_HEADER_BYTES + 1, 512, 4096, 65_536, 1 << 20] {
+                let mut offset = 0;
+                while offset < size {
+                    let octets = page_octets(4096 - offset % 4096, size - offset, body);
+                    assert!(octets > 0 && PAGE_HEADER_BYTES + octets <= body, "{size} bytes at {offset} under {body}");
+                    offset += octets;
+                }
+                assert_eq!(offset, size);
+            }
+        }
+    }
+}

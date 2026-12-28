@@ -1,0 +1,66 @@
+{
+ "plan": "✅️acceptance.md",
+ "owner": "Draw: lost gestures",
+ "after": [],
+ "complete": true,
+ "note": "A pending worker session admission that moves nothing ends with the turn verdict's fault, which names its phase, instead of answering more-work for ever. Not the cure of the lost gesture.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1.1",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs",
+   "find": " /// 🏗️ Whether this worker still owes its producer build, which only the operation's own publication turn funds: a one-item maintenance loan cannot carry it.",
+   "replace": " /// 🚪️ What a still pending worker session admission needs, and the mounted and batch phases it is parked in.\n pub fn session_admission_wait(&self)->Option<(RetirementDemand,(&'static str,&'static str))>{let source=self.session_rejected.as_ref().filter(|source|source.admission_pending())?;Some((source.admission_demands().ok()?,source.admission_phases()))}\n /// 🏗️ Whether this worker still owes its producer build, which only the operation's own publication turn funds: a one-item maintenance loan cannot carry it.",
+   "note": "what the parked admission waits with"
+  },
+  {
+   "id": "1.2",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "if !(unfunded&&operation.producer_build_pending()){operation.publication_stall_streak=0;return None}",
+   "replace": "if !(unfunded&&operation.producer_build_pending()){if !(unfunded&&operation.session_admission_wait().is_some()){operation.publication_stall_streak=0}return None}",
+   "note": "an admission that moves nothing keeps counting"
+  },
+  {
+   "id": "1.3",
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "find": "        if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new(\"interactive-job.producer-unfunded\"),message))?;}\n",
+   "replace": "        if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new(\"interactive-job.producer-unfunded\"),message))?;}\n        let parked=self.tool_operations.get_mut(operation_id).filter(|operation|unfunded&&policy_offered&&operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{\n            let(need,phases)=operation.session_admission_wait()?;let(_,offered)=turn?;\n            operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);\n            match semio_framework_job::turn_verdict(need,offered,u32::try_from(operation.publication_stall_streak).unwrap_or(u32::MAX)){semio_framework_job::TurnVerdict::Wait=>None,semio_framework_job::TurnVerdict::Failed(refusal)=>Some(refusal.fault(&format!(\"'{}' worker session admission at {phases:?}\",operation.verb)))}\n        });\n        if let Some(fault)=parked{self.fault_typed_operation_worker(operation_id,&fault)?;}\n",
+   "note": "the parked admission ends as turn.stalled or turn.demand-exceeds-turn and names its phase"
+  },
+  {
+   "id": "2.1",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs",
+   "find": "slot:Option<usize>,scan:usize,binding:Option<OriginalSourceBinding>",
+   "replace": "slot:Option<usize>,scan:usize,probed:usize,binding:Option<OriginalSourceBinding>",
+   "note": "slots probed by this attempt"
+  },
+  {
+   "id": "2.2",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs",
+   "find": "slot:None,scan:0,binding:None",
+   "replace": "slot:None,scan:0,probed:0,binding:None",
+   "note": "starts at none"
+  },
+  {
+   "id": "2.3",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs",
+   "find": "3=>{let index=self.scan;",
+   "replace": "3=>{if self.probed==WORKER_JOB_SESSION_SLOTS{self.probed=0;return Err(ValueError::literal(ValueRefusalKind::WorkLimit,\"every worker retirement slot is taken\").into())}let index=self.scan;",
+   "note": "one full scan refuses"
+  },
+  {
+   "id": "2.4",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs",
+   "find": "if admitted{self.slot=Some(index);self.stage=4;}else{self.scan=(index+1)%WORKER_JOB_SESSION_SLOTS;}",
+   "replace": "if admitted{self.slot=Some(index);self.stage=4;self.probed=0;}else{self.scan=(index+1)%WORKER_JOB_SESSION_SLOTS;self.probed+=1;}",
+   "note": "count the probe"
+  },
+  {
+   "id": "2.5",
+   "file": "🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🧪️tests/🦀️.rs",
+   "find": "#[test]\nfn original_worker_session_quantum_one_keeps_paid_output_custody_and_denied_receiver(){",
+   "replace": "/// 🈵️ Law: with every retirement slot taken, one full scan refuses the birth; it never goes round again within the same birth attempt.\n#[test]\nfn original_worker_session_birth_refuses_after_one_full_scan_of_taken_slots(){\n let law=law();let g=stock(&law);let _slots=super::super::worker_session_slots_exclusive();let operation=OperationId(990_181);let generation=Generation(1);let mut caller=OriginalJobFixtureCaller::admit(operation,generation,g,clock,8000,law[\"maximumCpu\"].as_u64().unwrap());\n let taken:Vec<usize>=(0..WORKER_JOB_SESSION_SLOTS).filter(|index|super::super::retirement_slots_and_nodes::reserve_worker_job_retirement_slot_at(*index)).collect();\n let mut job=Some(Probe{value:Some(Box::new(81))});let mut params=Some(BatchJobParams{operation,generation,cancel:caller.admit_alias(g),config:BatchDriveConfig{retained:g,site:\"worker-full-law\",stage:InteractiveStage::InteractiveStep,fuel_per_step:law[\"quantum\"].as_u64().unwrap(),step_budget_us:8000},now_us:clock});let mut admission=WorkerJobSessionAdmission::<Probe,BatchJobSession<Probe>>::new();let mut output=None;\n let mut scanned=0usize;let mut refused=false;\n for _ in 0..law[\"maximumTurns\"].as_u64().unwrap()as usize+WORKER_JOB_SESSION_SLOTS{let parked=admission.phase()==\"slot\";let result=caller.turn(g,|cx|admission.advance(&mut job,&mut params,&mut output,cx));if parked&&result.is_ok(){scanned+=1;}if result.is_err(){refused=true;break}}\n for index in taken{assert!(super::super::retirement_slots_and_nodes::release_reserved_worker_job_retirement_slot(index));}\n assert!(refused,\"a full table must refuse\");assert_eq!(scanned,WORKER_JOB_SESSION_SLOTS);assert_eq!(admission.phase(),\"slot\");assert!(output.is_none());\n cleanup(&mut admission,&mut output,&mut caller,&law);caller.retire(g);\n}\n\n#[test]\nfn original_worker_session_quantum_one_keeps_paid_output_custody_and_denied_receiver(){",
+   "note": "law"
+  }
+ ]
+}

@@ -128,6 +128,7 @@ fn route_admission_answers_the_session_lane_fixture() {
 #[test]
 fn the_pane_palette_and_band_extents_are_the_shared_schemas() {
     let sizes = &chrome_parity_constants().sizes;
+    assert_eq!(sizes.window_pane_compact_below_px, 480.0);
     assert_eq!((sizes.panel_default_px, sizes.window_pane_default_px, sizes.palette_dialog_max_width_rem), (300.0, 300.0, 32.0));
     assert_eq!((sizes.time_travel_band_max_width_fraction, sizes.folder_band_max_width_fraction), (0.9, 0.9));
 }

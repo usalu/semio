@@ -46,21 +46,41 @@ fn physical(path: &Path) -> PathBuf {
     })
 }
 
-/// 🏛️ Roots a machine-wide store (the lease store) at the live root of a snapshot lane when one is declared, absolute and canonical; else at `root` itself.
-pub fn shared_root(root: &Path, relative: &Path, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
+/// 🪪️ Whether `root` is exactly a root this process was started for (`shared.rootEnvironments`, or the snapshot its receipt lies beside, `shared.receipt`), by spelling or by its real place; `None` when the process names none. Only such a root shares the state of another tree, like `machineNamedRootV1`.
+fn named_root(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Option<bool> {
+    let shared = &SCHEMA["definitions"]["Protocol"]["const"]["shared"];
+    let receipt = shared["receipt"]["environment"].as_str().and_then(env);
+    let beside = receipt.as_deref().and_then(|file| file.strip_suffix(shared["receipt"]["suffix"].as_str()?)).map(PathBuf::from);
+    let named = shared["rootEnvironments"].as_array().expect("machine state root environments").iter();
+    let named = named.filter_map(|name| name.as_str().and_then(env)).map(PathBuf::from).chain(beside).filter(|path| path.is_absolute()).collect::<Vec<_>>();
+    (!named.is_empty()).then(|| named.iter().any(|path| normalize(path) == normalize(root) || physical(path) == physical(root)))
+}
+
+/// 🏛️ Roots a machine-wide store (the lease store) at the live root of a snapshot lane when one is declared, absolute and canonical, and `root` is exactly the root of that lane; every other folder keeps its own. A run on a snapshot that names no root is refused in English and German, like `requireNamedRootV1`.
+pub fn shared_root(root: &Path, relative: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<PathBuf, String> {
     let shared = &SCHEMA["definitions"]["Protocol"]["const"]["shared"];
     let live = shared["liveRootEnvironment"].as_str().and_then(env).map(PathBuf::from).filter(|live| live.is_absolute() && normalize(live).as_os_str() == live.as_os_str());
     let inside = shared["prefixes"].as_array().expect("machine state shared prefixes").iter().any(|prefix| relative.starts_with(prefix.as_str().expect("machine state shared prefix")));
-    match live { Some(live) if inside => live, _ => normalize(root) }
+    let own = normalize(root);
+    let Some(live) = live.filter(|live| inside && *live != own) else { return Ok(own) };
+    match named_root(root, env) {
+        Some(true) => Ok(live),
+        Some(false) => Ok(own),
+        None => Err(["en", "de"].map(|language| {
+            let text = SCHEMA["definitions"]["Texts"]["const"][language]["unnamed"].as_str().expect("machine state text");
+            text.replace("{live}", &live.to_string_lossy()).replace("{root}", &own.to_string_lossy())
+        }).join(" / ")),
+    }
 }
 
-/// 🧭️ Routes machine-owned cache and Nx paths without redirecting checkouts already inside the declared state.
+/// 🧭️ Routes machine-owned cache and Nx paths without redirecting checkouts already inside the declared state, nor a root that is not exactly one this process names when it names one. Panics with the bilingual refusal of [`shared_root`] when a run on a snapshot names no root.
 pub fn path<'a>(root: &Path, parts: impl IntoIterator<Item = &'a str>, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
     let protocol = &SCHEMA["definitions"]["Protocol"]["const"];
     let joined = parts.into_iter().collect::<PathBuf>();
     let relative = normalize(&joined);
-    let root = shared_root(root, &relative, env);
-    let state = declared(env).filter(|directory| !root.starts_with(directory));
+    let named = named_root(root, env);
+    let root = shared_root(root, &relative, env).unwrap_or_else(|refusal| panic!("{refusal}"));
+    let state = declared(env).filter(|directory| named != Some(false) && !root.starts_with(directory));
     if let Some(state) = state {
         let rules = protocol["moved"].as_array().expect("machine state routes");
         for rule in rules {
@@ -152,7 +172,8 @@ mod tests {
             let (authority, tail) = expected.split_once('/').unwrap();
             let expected = if authority == "$state" { Path::new(&state).join(tail) } else { root.join(tail) };
             let segments = row["segments"].as_array().unwrap().iter().map(|part| part.as_str().unwrap());
-            assert_eq!(path(&root, segments, &|_| Some(state.clone())), normalize(&expected), "{row}");
+            let env = |name: &str| (name == "SEMIO_MACHINE_STATE_DIRECTORY").then(|| state.clone());
+            assert_eq!(path(&root, segments, &env), normalize(&expected), "{row}");
         }
     }
 
@@ -176,9 +197,38 @@ mod tests {
             let workspace = spell(row["workspace"].as_str().unwrap());
             let live = row["live"].as_str().map(spell);
             let segments = row["segments"].as_array().unwrap().iter().map(|part| part.as_str().unwrap()).collect::<PathBuf>();
-            let env = |name: &str| if name == "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT" { live.clone() } else { None };
-            assert_eq!(shared_root(Path::new(&workspace), &normalize(&segments), &env), normalize(Path::new(&spell(row["root"].as_str().unwrap()))), "{row}");
+            let snapshot = row["snapshot"].as_str().map(spell);
+            let env = |name: &str| match name { "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT" => live.clone(), "SEMIO_WORKSPACE_ROOT" => snapshot.clone(), _ => None };
+            let found = shared_root(Path::new(&workspace), &normalize(&segments), &env);
+            match row["root"].as_str() {
+                Some(root) => assert_eq!(found, Ok(normalize(Path::new(&spell(root)))), "{row}"),
+                None => assert!(found.is_err_and(|refusal| refusal.contains("nothing was opened") && refusal.contains("nichts wurde geöffnet")), "{row}"),
+            }
         }
+    }
+
+    #[test]
+    fn only_the_named_root_of_a_snapshot_shares_the_live_state() {
+        let parent = std::env::temp_dir().join(format!("machine-state-incident-{}", std::process::id()));
+        let (live, lane) = (parent.join("live"), parent.join("lane"));
+        let own = lane.join(".cache/scratch/59439-process-lj0c6Y/fleet-storage-O62s9g");
+        for folder in [&live, &own] { std::fs::create_dir_all(folder).unwrap(); }
+        let text = |path: &Path| Some(path.to_string_lossy().into_owned());
+        for by_receipt in [false, true] {
+            let env = |name: &str| match name {
+                "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT" => text(&live),
+                "SEMIO_MACHINE_STATE_DIRECTORY" => text(&live.join(".cache")),
+                "SEMIO_WORKSPACE_ROOT" if !by_receipt => text(&lane),
+                "SEMIO_SOURCE_SNAPSHOT_RECEIPT" if by_receipt => Some(format!("{}.receipt.json", lane.to_string_lossy())),
+                _ => None,
+            };
+            for relative in [".cache/b/p", ".cache/f/x"] {
+                assert_eq!(path(&own, relative.split('/'), &env), normalize(&own.join(relative)));
+                assert_eq!(path(&lane, relative.split('/'), &env), normalize(&live.join(relative)));
+                assert_eq!(path(&live, relative.split('/'), &env), normalize(&live.join(relative)));
+            }
+        }
+        std::fs::remove_dir_all(&parent).unwrap();
     }
 
     #[test]

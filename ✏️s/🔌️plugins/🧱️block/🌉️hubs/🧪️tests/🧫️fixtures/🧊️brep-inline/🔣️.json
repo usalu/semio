@@ -1,0 +1,16 @@
+{
+  "maxDecodedBytes": 4096,
+  "eventLimitBytes": 16,
+  "cases": [
+    {"name":"one-byte", "base64":"AA==", "eventBytes":16, "result":"ok", "decodedBytes":1},
+    {"name":"two-bytes", "base64":"AQI=", "eventBytes":15, "result":"ok", "decodedBytes":2},
+    {"name":"three-bytes", "base64":"AQID", "eventBytes":16, "result":"ok", "decodedBytes":3},
+    {"name":"empty", "base64":"", "eventBytes":0, "result":"source"},
+    {"name":"bad-padding-bits-one", "base64":"AB==", "eventBytes":0, "result":"source"},
+    {"name":"bad-padding-bits-two", "base64":"AAB=", "eventBytes":0, "result":"source"},
+    {"name":"missing-padding", "base64":"AA", "eventBytes":0, "result":"source"},
+    {"name":"embedded-padding", "base64":"AA==AAAA", "eventBytes":0, "result":"source"},
+    {"name":"non-alphabet", "base64":"AA-_", "eventBytes":0, "result":"source"},
+    {"name":"event-too-large", "base64":"AA==", "eventBytes":17, "result":"event"}
+  ]
+}

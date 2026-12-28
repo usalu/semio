@@ -1,0 +1,6 @@
+[
+  { "name": "saved", "state": {}, "attribute": "saved", "en": "Saved in this browser", "de": "In diesem Browser gespeichert", "actions": [] },
+  { "name": "saving", "state": { "unsaved": true }, "attribute": "saving", "en": "Saving…", "de": "Wird gespeichert …", "actions": [] },
+  { "name": "follower", "state": { "unsaved": true, "failure": { "code": "browser-follower" } }, "attribute": "browser-follower", "actions": ["takeOver", "save"] },
+  { "name": "full", "state": { "unsaved": true, "failure": { "code": "browser-quota" } }, "attribute": "browser-quota", "actions": ["save"] }
+]

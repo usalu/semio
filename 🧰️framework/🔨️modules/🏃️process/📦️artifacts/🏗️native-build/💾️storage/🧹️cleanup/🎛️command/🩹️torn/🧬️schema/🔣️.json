@@ -8,7 +8,9 @@
         "identityDigestCharacters": 24,
         "maximumReceiptBytes": 4096,
         "maximumPathCharacters": 256,
-        "operation": "retire-torn-receiver"
+        "operation": "retire-torn-receiver",
+        "envelopeMembers": ["image.json", "m", "v"],
+        "volume": "v"
       }
     },
     "Facts": {

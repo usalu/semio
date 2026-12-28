@@ -64,6 +64,7 @@
           "lookups": "y",
           "pins": "i",
           "compilerTemporaries": "z",
+          "neutral": "n",
           "compilerTemporaryAttemptPrefix": "u",
           "compilerTemporaryAttemptCharacters": 7,
           "metadata": "lane.json",
@@ -153,7 +154,7 @@
           "extraToken": "@@semio-extra@@",
           "metadataCharacters": 16,
           "outputDeterminism": {
-            "version": "4",
+            "version": "5",
             "rules": [
               "front-end-threads=1",
               "dep-info-canonical",
@@ -162,7 +163,10 @@
               "module-remap-or-unshared",
               "cargo-identity-canonical",
               "workspace-frame",
-              "resource-observing-units-local"
+              "resource-observing-units-local",
+              "neutral-compiler-directory",
+              "rust-source-remap-or-unshared",
+              "lane-fingerprint-names-contract"
             ]
           }
         },

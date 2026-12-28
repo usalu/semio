@@ -1,0 +1,5 @@
+# Raster PDF encoder import recovery
+
+The active WASI build failed with E0432 on the Raster PDF exporter import. The live file now imports `semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::export::encode_pdf`, matching the first hunk of `raster-io-formats-compile-on-l2.patch`. The stdio PDF facade publicly exposes the export module and its schema-4 encoder. The existing Raster format bridges Cargo manifest already depends on the stdio PDF facade; no manifest or lock change was made.
+
+The existing `pdf_export_holds_the_composite_and_its_transparency_for_lopdf` test reads Raster output with the independent lopdf parser and checks page count, image dimensions, RGB samples and soft-mask samples. This test and a fresh compile were not run in this bounded recovery, so runtime and compilation success remain unverified. The prior compiler diagnostic is the red evidence; the parent is coordinating the fresh build. The other hunks in the historical patch concern the format-bridges loss module and its dependency, not this PDF import; inspect current live state and build diagnostics rather than blindly reapplying them.

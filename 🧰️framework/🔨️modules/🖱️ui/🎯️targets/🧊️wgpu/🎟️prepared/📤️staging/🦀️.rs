@@ -22,6 +22,10 @@ pub use raster_tiles::{RasterTile, RasterTileBatch, RasterTileLayout, RasterTile
 #[path = "🧪️tests/🎞️raster-tiles.rs"]
 mod raster_tile_tests;
 
+#[path = "🧾️mesh-preview-receipt.rs"]
+mod mesh_preview_receipt;
+pub use mesh_preview_receipt::{PreparedMeshPreviewAcknowledgement, PreparedMeshPreviewAcknowledger, PreparedMeshPreviewFrameMarker, PreparedMeshPreviewHandoffState, PreparedMeshPreviewIdentity, PreparedMeshPreviewReceipt, PreparedMeshPreviewStatus};
+
 #[path = "🧾️raster-upload-receipt.rs"]
 mod raster_upload_receipt;
 pub use raster_upload_receipt::{RasterUploadAttempt, RasterUploadDisposition, RasterUploadReceipt};
@@ -61,7 +65,7 @@ pub use raster_finalizer::PreparedRasterFinalizer;
 
 #[path = "🛫️render-upload-and-eviction/🦀️.rs"]
 mod render_upload_and_eviction;
-pub use render_upload_and_eviction::{PreparedRenderEviction, PreparedRenderUpload, RenderDirective};
+pub use render_upload_and_eviction::{PreparedMeshPreviewPage, PreparedMeshPreviewPageDisposition, PreparedMeshPreviewPatch, PreparedMeshPreviewSequence, PreparedRenderEviction, PreparedRenderUpload, RenderDirective};
 
 //#endregion 🧩️PagedRasterProducer
 

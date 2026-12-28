@@ -16,7 +16,7 @@ pub mod diff;
 use crate::schema::snapshot::ZipEntry;
 use crate::{ZipSnapshot, STDIO_ZIP_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_xml::schema::snapshot::{validate_xml_document_boundaries, XmlAttr, XmlDocument, XmlNode};
-use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_text, xml_document_to_text_checked};
+use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_bytes, xml_document_to_text_checked};
 
 //#region 🔖️Error
 /// ⚠️ Typed OPC decode/encode failure — an unreadable or non-conformant container never silently
@@ -565,8 +565,7 @@ pub fn decode_opc(data: &[u8]) -> Result<OpcPackage, OpcError> {
     check_opc_member_names(zip.entries.iter().map(|entry| entry.name.as_str()))?;
 
     let ct_entry = zip.entries.iter().find(|e| e.name == CONTENT_TYPES_PART).ok_or(OpcError::MissingContentTypes)?;
-    let ct_text = String::from_utf8(ct_entry.data.clone()).map_err(|_| OpcError::MalformedContentTypes("not valid utf-8".into()))?;
-    let ct_doc = xml_document_from_text(&ct_text).map_err(|e| OpcError::Xml { part: CONTENT_TYPES_PART.into(), detail: e })?;
+    let ct_doc = xml_document_from_bytes(&ct_entry.data).map_err(|e| OpcError::Xml { part: CONTENT_TYPES_PART.into(), detail: e })?;
     let content_types = opc_content_types_from_document(&ct_doc)?;
 
     let mut parts = Vec::new();
@@ -577,8 +576,7 @@ pub fn decode_opc(data: &[u8]) -> Result<OpcPackage, OpcError> {
             continue;
         }
         if entry.name.ends_with(".rels") {
-            let text = String::from_utf8(entry.data.clone()).map_err(|_| OpcError::MalformedRelationships { part: entry.name.clone(), detail: "not valid utf-8".into() })?;
-            let doc = xml_document_from_text(&text).map_err(|e| OpcError::Xml { part: entry.name.clone(), detail: e })?;
+            let doc = xml_document_from_bytes(&entry.data).map_err(|e| OpcError::Xml { part: entry.name.clone(), detail: e })?;
             let (owner, rels) = opc_relationships_from_document(&doc, &entry.name)?;
             relationships.replace_owner(owner, rels);
             continue;

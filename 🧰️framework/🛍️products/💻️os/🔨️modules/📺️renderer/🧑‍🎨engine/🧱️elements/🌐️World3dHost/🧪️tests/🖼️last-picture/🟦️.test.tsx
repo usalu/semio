@@ -149,7 +149,7 @@ describe("last picture record", () => {
 
   it("follows the opening, the keys and the real counter", () => {
     for (const one of cases.fates) expect(lastPictureFateV1(one.state as never, "d1", one.begun, 1_000), one.id).toBe(one.fate);
-    for (const one of cases.keys) expect(lastPictureKeyPassesV1({ key: one.key, metaKey: one.meta === true, ctrlKey: false, altKey: false }, { control: one.target === "control", field: one.target === "field", window: one.target === "window" }), `${one.key} ${one.target}`).toBe(one.passes);
+    for (const one of cases.keys) expect(lastPictureKeyPassesV1({ key: one.key, isComposing: one.composing === true, defaultPrevented: one.handled === true, metaKey: one.meta === true, ctrlKey: false, altKey: false }, { control: one.target === "control", field: one.target === "field", window: one.target === "window" }), `${one.key} ${one.target}`).toBe(one.passes);
     for (const one of cases.percent) expect(lastPicturePercentV1({ kind: "loading", documentId: "d1", phase: one.phase, completed: one.completed, total: one.total } as never)).toBe(one.percent);
   });
 });

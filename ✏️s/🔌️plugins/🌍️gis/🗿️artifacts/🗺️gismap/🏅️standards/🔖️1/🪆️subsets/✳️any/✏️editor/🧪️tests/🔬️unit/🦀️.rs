@@ -1,4 +1,6 @@
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::{example, features, transfer, view};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::attributes::{colour_by_attribute, reset_selection_style, select_by_attribute, set_table_view};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::panels::table as table_panel;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::panels::{artifact as document_panel, catalogue as catalogue_panel, inspection as inspection_panel};
 use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::schema::mutations::GisMapMutation;
@@ -20,6 +22,7 @@ use semio_plugin::MediaType;
 use semio_plugin::WindowMeasure;
 use pack::snapshot::ArtifactPack;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::example::set_active_example;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::geometry_operations::{buffer_selection, simplify_selection, hull_selection, centroid_selection, unite_selection, intersect_selection, subtract_selection};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{add_feature, delete_feature, delete_selection, draw_feature, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style, add_feature_property, remove_feature_property, split_route, join_routes};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::inference::propose_bounds_region;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{export_map_file, import_map_file, import_map_file_content};
@@ -300,10 +303,10 @@ fn every_command() -> Vec<Gis2dCommand> {
         Gis2dCommand::DeleteSelection(delete_selection::DeleteSelection {}),
         Gis2dCommand::SetFeatureProperty(set_feature_property::SetFeatureProperty { collection: "positions".into(), feature_id: "p1".into(), key: "kind".into(), value: "pin".into() }),
         Gis2dCommand::ImportMapFile(import_map_file::ImportMapFile {}),
-        Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent { name: "stops.csv".into(), payload: "lat,lon".into() }),
+        Gis2dCommand::ImportMapFileContent(import_map_file_content::ImportMapFileContent::of("stops.csv", "lat,lon")),
         Gis2dCommand::ExportMapFile(export_map_file::ExportMapFile { format: "gpx".into() }),
         Gis2dCommand::DrawFeature(draw_feature::DrawFeature { collection: "routes".into(), coordinates: "[[1.0,2.0],[3.0,4.0]]".into(), label: "Path".into() }),
-        Gis2dCommand::EditVertex(edit_vertex::EditVertex { collection: "routes".into(), feature_id: "r1".into(), operation: "move".into(), index: 1, lon: 1.0, lat: 2.0 }),
+        Gis2dCommand::EditVertex(edit_vertex::EditVertex { collection: "routes".into(), feature_id: "r1".into(), operation: "move".into(), ring: 0, index: 1, lon: 1.0, lat: 2.0 }),
         Gis2dCommand::SetFeatureStyle(set_feature_style::SetFeatureStyle { collection: "routes".into(), feature_id: "r1".into(), key: "color".into(), value: "#ff0000".into() }),
         Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
         Gis2dCommand::GoTo(go_to::GoTo { query: "p1".into() }),
@@ -314,13 +317,24 @@ fn every_command() -> Vec<Gis2dCommand> {
         Gis2dCommand::SplitRoute(split_route::SplitRoute { feature_id: "r1".into(), vertex: 2, place: "1,2".into() }),
         Gis2dCommand::JoinRoutes(join_routes::JoinRoutes {}),
         Gis2dCommand::ToggleSnapping(toggle_snapping::ToggleSnapping {}),
+        Gis2dCommand::BufferSelection(buffer_selection::BufferSelection { distance: 100.0 }),
+        Gis2dCommand::SimplifySelection(simplify_selection::SimplifySelection { tolerance: 10.0 }),
+        Gis2dCommand::HullSelection(hull_selection::HullSelection {}),
+        Gis2dCommand::CentroidSelection(centroid_selection::CentroidSelection {}),
+        Gis2dCommand::UniteSelection(unite_selection::UniteSelection {}),
+        Gis2dCommand::IntersectSelection(intersect_selection::IntersectSelection {}),
+        Gis2dCommand::SubtractSelection(subtract_selection::SubtractSelection {}),
+        Gis2dCommand::SelectByAttribute(select_by_attribute::SelectByAttribute { attribute: "kind".into(), operator: "equals".into(), value: "pin".into() }),
+        Gis2dCommand::ColourByAttribute(colour_by_attribute::ColourByAttribute { attribute: "kind".into(), mode: "quantile".into(), classes: 3 }),
+        Gis2dCommand::ResetSelectionStyle(reset_selection_style::ResetSelectionStyle {}),
+        Gis2dCommand::SetTableView(set_table_view::SetTableView { field: "sort".into(), value: "geometry".into() }),
     ]
 }
 
 /// 🏷️ The wire keyword each row prints under — the kebab `as` literal, independent of the camelCase
 /// manifest action id. Pinned so a reordered/renamed row is caught here, not in production.
 const WIRE_KEYWORDS: &[&str] =
-    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region", "add-feature", "move-feature", "rename-feature", "delete-feature", "delete-selection", "set-feature-property", "import-map-file", "import-map-file-content", "export-map-file", "draw-feature", "edit-vertex", "set-feature-style", "duplicate-selection", "go-to", "fit-selection", "move-layer", "add-feature-property", "remove-feature-property", "split-route", "join-routes", "toggle-snapping"];
+    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region", "add-feature", "move-feature", "rename-feature", "delete-feature", "delete-selection", "set-feature-property", "import-map-file", "import-map-file-content", "export-map-file", "draw-feature", "edit-vertex", "set-feature-style", "duplicate-selection", "go-to", "fit-selection", "move-layer", "add-feature-property", "remove-feature-property", "split-route", "join-routes", "toggle-snapping", "buffer-selection", "simplify-selection", "hull-selection", "centroid-selection", "unite-selection", "intersect-selection", "subtract-selection", "select-by-attribute", "colour-by-attribute", "reset-selection-style", "set-table-view"];
 
 #[semio_framework_async_macros::async_test]
 async fn command_ids_are_unique_and_cover_every_row() {
@@ -330,7 +344,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 35, "every Gis2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 46, "every Gis2dCommand row must be covered by every_command()");
 }
 
 #[test]
@@ -377,7 +391,7 @@ async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_gis2d_app();
     assert_eq!(definition.modes.len(), 1);
     assert_eq!(definition.window_kinds.len(), 1);
-    for body_key in [document_panel::GIS2D_PLAY_BODY_ARTIFACT, catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE, inspection_panel::GIS2D_PLAY_BODY_INSPECTION] {
+    for body_key in [document_panel::GIS2D_PLAY_BODY_ARTIFACT, catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE, inspection_panel::GIS2D_PLAY_BODY_INSPECTION, table_panel::GIS2D_PLAY_BODY_TABLE] {
         assert!(definition.panel_tabs.iter().any(|tab| tab.body_key.as_deref() == Some(body_key)), "panel tab {body_key} is stitched into the manifest");
     }
     assert!(definition.artifact_kinds.iter().any(|kind| kind.id == semio_s_artifact_gis_gismap_gis2d::GISMAP_DIALECT.artifact_kind));
@@ -530,7 +544,7 @@ fn imported_features_are_framed_as_the_neutral_fixture_states() {
         assert_eq!(serde_json::from_str::<serde_json::Value>(&fit).expect("camera json")["keep"], true, "{}", case["name"]);
     }
     for case in fixture["imports"].as_array().expect("imports") {
-        let file = import_map_file_content::ImportMapFileContent { name: case["name"].as_str().expect("name").into(), payload: case["source"].as_str().expect("source").into() };
+        let file = import_map_file_content::ImportMapFileContent::of(case["name"].as_str().expect("name"), case["source"].as_str().expect("source"));
         let emit = transfer::import_emit(&document, &file, None).expect("import");
         assert!(emit.window_config_mutations.is_empty(), "{}", case["name"]);
         let [semio_plugin::Effect::DispatchAction { action, args, .. }] = emit.effects.as_slice() else { panic!("{}: one follow-up, got {:?}", case["name"], emit.effects) };
@@ -590,17 +604,25 @@ async fn context_menu_app() -> (crate::unit_tests::context::Gis2dTestApp, std::c
     (app, names)
 }
 
+/// 🕹️ Runs one framework interaction verb in the main map window and settles it.
+async fn dispatch_interaction(app: &mut crate::unit_tests::context::Gis2dTestApp, action: &str, args: Option<semio_framework_value::DslValue>) {
+    let mut meta = semio_plugin::artifact_app_laws::meta("local");
+    meta.view_state = Some(semio_plugin::artifact_app_laws::receive_view_fixture(crate::unit_tests::context::main_window_view(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock()));
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, args, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interaction admission");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interaction commit");
+}
+
 /// 🕹️ Picks the case's features in the map's own interaction domain, as the host does.
 async fn select_case_features(app: &mut crate::unit_tests::context::Gis2dTestApp, names: &std::collections::HashMap<&'static str, String>, case: &serde_json::Value) {
+    if case["selected"] == "all" {
+        return dispatch_interaction(app, "selectAll", None).await;
+    }
     let targets: Vec<serde_json::Value> = case["selected"].as_array().expect("selected").iter().map(|name| serde_json::json!({ "granularity": GIS2D_FEATURE_GRANULARITY, "id": names[name.as_str().expect("name")] })).collect();
     if targets.is_empty() {
         return;
     }
     let args = semio_framework_value::DslValue::from(&serde_json::json!({ "domainId": GIS2D_INTERACTION_DOMAIN, "targets": serde_json::Value::Array(targets).to_string(), "merge": "replace" }));
-    let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(semio_plugin::artifact_app_laws::receive_view_fixture(crate::unit_tests::context::main_window_view(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock()));
-    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interactionSelect admission");
-    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect commit");
+    dispatch_interaction(app, "interactionSelect", Some(args)).await;
 }
 
 /// 🖱️ Checks that the menu of one case holds every row the case names and none it excludes.
@@ -619,6 +641,11 @@ async fn assert_context_menu(app: &mut crate::unit_tests::context::Gis2dTestApp,
     let mut pending: Vec<&semio_plugin::ContextMenuItemSpec> = menu.iter().collect();
     while let Some(item) = pending.pop() {
         rows.push(item.id.as_str());
+        for preset in context_menu_cases()["presets"].as_array().expect("presets").iter().filter(|preset| preset["command"] == item.id.as_str()) {
+            let offered: Vec<_> = item.children.iter().flatten().map(|row| (row.action.clone(), row.args.clone())).collect();
+            let expected: Vec<_> = preset["metres"].as_array().expect("metres").iter().map(|metres| (Some(item.id.clone()), Some(semio_framework_value::DslValue::object([(preset["argument"].as_str().expect("argument").to_string(), semio_framework_value::DslValue::float(metres.as_f64().expect("number")))])))).collect();
+            assert_eq!(offered, expected, "{}: the presets of {}", case["name"], item.id);
+        }
         pending.extend(item.children.iter().flatten());
     }
     for row in case["present"].as_array().expect("present") {
@@ -727,3 +754,16 @@ async fn the_retained_tool_surface_proofs_and_publication_contracts_cover_every_
 //#endregion 🎬️StageableActionVocabulary
 
 semio_plugin::history_edit_acceptance_law!("gis", semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dPlayApp, || semio_plugin::App { definition: semio_s_artifact_gis_gismap_gis2d::editor::gis2d::create_gis2d_app(), examples: Vec::new() }, "../../../../..");
+
+/// 🎨️ Everything the command panel offers can be run from there: an input that no form asks for is never a required one.
+#[semio_framework_async_macros::async_test]
+async fn the_palette_offers_only_what_a_person_can_fill_in() {
+    let definition = create_gis2d_app();
+    let actions = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window).into_iter().map(|action| (action.id.clone(), action.in_palette, action.args.clone())).collect::<Vec<_>>());
+    let commands = definition.commands.iter().map(|command| (command.id.clone(), command.in_palette, command.args.clone()));
+    for (id, _, args) in actions.chain(commands).filter(|(_, in_palette, _)| *in_palette) {
+        for arg in args.iter().filter(|arg| arg.required && arg.default.is_none()) {
+            assert!(!matches!(arg.presentation, Some(semio_plugin::ArgPresentation::Hidden)), "{id} needs {} and no form asks for it", arg.id);
+        }
+    }
+}

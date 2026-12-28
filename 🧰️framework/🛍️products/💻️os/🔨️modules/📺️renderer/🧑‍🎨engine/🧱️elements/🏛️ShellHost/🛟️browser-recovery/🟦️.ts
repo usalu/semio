@@ -1,5 +1,8 @@
 /** 🛟️ What a shell without a server does when its program stops: which document was open, whether that document stops the program again and again, the last copy that worked, and the en + de copy. */
 
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+import type { DocumentArchivePack, OwnedDocumentMemberPackEntry } from "@semio-tech/framework/wire-contracts";
+
 export type RecoveryDocumentV1 = Readonly<{ key: string; path: string; documentId: string }>;
 /** 💥️ One stop of the program: when, how long after the page had started, and whether the document was still on its way in. */
 export type RecoveryStopV1 = Readonly<{ atMs: number; pageMs: number; opening: boolean }>;
@@ -61,11 +64,11 @@ export const BROWSER_RECOVERY_TEXT_V1 = {
 
 /** 🪧️ What the panel of a stopped program says: opening is blamed only when the last two recent stops both came while opening. */
 export function recoveryStoppedTextV1(storage: RecoveryStorageV1, nowMs: number, restorable: boolean, locale: string): string {
-  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
+  const text = (key: keyof typeof BROWSER_RECOVERY_TEXT_V1) => localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1[key], locale);
   const recent = (read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []).filter((stop) => nowMs - stop.atMs <= RECOVERY_WINDOW_MS);
-  if (recent.length < 2) return BROWSER_RECOVERY_TEXT_V1.once[language];
+  if (recent.length < 2) return text("once");
   const lead = recent.slice(-2).every((stop) => stop.opening) ? "stoppedOpening" : recent.length === 2 ? "stoppedTwice" : "stoppedSeveral";
-  return `${BROWSER_RECOVERY_TEXT_V1[lead][language]} ${BROWSER_RECOVERY_TEXT_V1[restorable ? "keptRestorable" : "kept"][language]}`;
+  return `${text(lead)} ${text(restorable ? "keptRestorable" : "kept")}`;
 }
 
 /** 🧭️ What opening is busy with: reading the saved records, rebuilding the model from them, or drawing it. */
@@ -80,10 +83,15 @@ export type DocumentOpeningV1 = OpeningProgressV1 | Readonly<{ kind: "failed"; d
 /** ⌛️ Without any movement of the counters for this long, the person is asked. */
 export const OPENING_STALL_MS = 60_000;
 
-type Members = Readonly<{ members: readonly object[] }>;
+type Members = Pick<DocumentArchivePack, "members">;
 
-/** 🪪️ A member's names without its bytes. */
-const memberNameV1 = (member: object): string => JSON.stringify(Object.entries(member).filter(([, value]) => typeof value === "string").sort(([left], [right]) => left.localeCompare(right)));
+function memberNameV1({ reference, owner }: OwnedDocumentMemberPackEntry): string {
+  const { parent } = owner;
+  return JSON.stringify([
+    reference.artifact_id, reference.artifact_kind, reference.standard, reference.subset,
+    parent.artifact_id, parent.artifact_kind, parent.standard, parent.subset, owner.slot, owner.child_id,
+  ]);
+}
 
 /** 🧮️ Whether the program holds every member the saved archive names. */
 export function documentLoadedWholeV1(saved: Members, held: Members | null): boolean {
@@ -154,8 +162,8 @@ export const DOCUMENT_OPENING_TEXT_V1 = {
 /** 🗣️ The phase in plain words, with the record counters while they run. */
 export function openingPhaseTextV1(state: OpeningProgressV1, locale: string): string {
   const part = state.phase !== "reading" ? state.phase : state.total > 0 ? "records" : "reading";
-  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
-  return DOCUMENT_OPENING_TEXT_V1[part][language].replace("{done}", new Intl.NumberFormat(language).format(state.completed));
+  const written = (language: "en" | "de") => DOCUMENT_OPENING_TEXT_V1[part][language].replace("{done}", new Intl.NumberFormat(language).format(state.completed));
+  return localizedLabelTextV1({ en: written("en"), de: written("de") }, locale);
 }
 
 const STEPS_KEY = "semio.recovery.steps.";

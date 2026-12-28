@@ -38,3 +38,32 @@ fn check_mapping<I:crate::owned::tree::NativeValueSource+?Sized+'static>(project
   assert_eq!(receiver.is_closing(),row["ownClosing"].as_bool().unwrap());assert_eq!(receiver.child_is_closing(),row["childClosing"].as_bool().unwrap());assert!(receiver.terminal_is_empty());
  }
 }
+
+fn check_shared_text<I:crate::owned::tree::NativeValueSource+?Sized+'static>(project:for<'a>fn(RetainedCloneRef<'a,DslValue>)->RetainedCloneRef<'a,I>){
+ let law:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🔄️map/🧪️tests/🔣️.json")).unwrap();
+ let text=law["text"].as_str().unwrap().repeat(law["repeat"].as_u64().unwrap() as usize);
+ let oracle:serde_json::Value=serde_json::from_str(&serde_json::to_string(&text).unwrap()).unwrap();
+ for cut in law["cancelPrefixes"].as_array().unwrap().iter().map(|value|Some(value.as_u64().unwrap())).chain([None]){
+  let mut bank=bank();
+  let source=driver::admit(&mut bank,DslValue::String(text.clone()));
+  let(mut receiver,heap)=crate::observe_retirement_allocations(<semio_framework_value_shared_utf8::SharedUtf8 as crate::owned::NativeReceive<I>>::receiver);
+  assert_eq!(heap,(0,0));
+  match cut{
+   Some(cut)=>driver::none(driver::receive_cut(&mut receiver,project(source.borrow()),&mut bank,BODY,Some(cut))).unwrap(),
+   None=>{
+    let output=driver::receive_cut(&mut receiver,project(source.borrow()),&mut bank,BODY,None).unwrap().expect("shared text receives");
+    assert_eq!(serde_json::Value::String(output.as_str().to_owned()),oracle);
+    driver::retire(output,&mut bank);
+   }
+  }
+  driver::close(&mut receiver,&mut bank,BODY);
+  assert!(receiver.terminal_is_empty());
+  drop(receiver);
+  driver::close_source(source,&mut bank);
+ }
+}
+#[test]
+fn shared_utf8_receives_original_text_for_concrete_and_erased_sources(){
+ check_shared_text::<DslValue>(|input|input);
+ check_shared_text::<dyn crate::owned::tree::NativeValueSource>(|input|input.project(0,|source|source as &dyn crate::owned::tree::NativeValueSource));
+}

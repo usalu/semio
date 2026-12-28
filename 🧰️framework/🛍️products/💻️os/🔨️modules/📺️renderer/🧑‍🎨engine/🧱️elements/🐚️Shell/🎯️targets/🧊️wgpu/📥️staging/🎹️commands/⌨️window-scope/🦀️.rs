@@ -13,16 +13,13 @@ pub struct WindowScopeInstanceV1 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WindowScopeTargetKindV1 {
     Focused,
-    Owner,
     Unowned,
 }
 
-/// 🚦️ The hint the user SEES when a chord's verb is owned by no window of the active mode — twin of
-/// `KEYBINDING_UNOWNED_LABEL`. No default language: `locale` picks, and only an unknown locale falls
-/// back to English, which is the one case where a choice has not been made.
-pub const KEYBINDING_UNOWNED_LABEL_EN: &str = "not available in this mode";
+/// 🚦️ The unavailable-action hint shares the browser's vocabulary and locale rules.
+pub const KEYBINDING_UNOWNED_LABEL_EN: &str = "not available in this window";
 
-pub const KEYBINDING_UNOWNED_LABEL_DE: &str = "in diesem Modus nicht verfügbar";
+pub const KEYBINDING_UNOWNED_LABEL_DE: &str = "in diesem Fenster nicht verfügbar";
 
 pub const KEYBINDING_UNOWNED_CODE: &str = "shell.window-scope.unowned-chord";
 
@@ -36,9 +33,6 @@ pub fn resolve_keybinding_target_window_v1(app: &AppDefinition, mounted: &[Windo
             return (WindowScopeTargetKindV1::Focused, Some(focused.id.clone()));
         }
     }
-    if let Some(owner) = mounted.iter().find(|instance| declares(&instance.window_kind_id)) {
-        return (WindowScopeTargetKindV1::Owner, Some(owner.id.clone()));
-    }
     (WindowScopeTargetKindV1::Unowned, None)
 }
 
@@ -50,15 +44,32 @@ pub enum UtilityChordV1 {
     Unowned,
 }
 
-/// 🧰️ A utility chord addresses the focused window when its kind offers the utility, else the first mounted one that does; a repeated chord keeps an armed utility armed. Fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`.
+/// 🧰️ A utility chord arms only the addressed window instance. An unsupported chord leaves sibling panes alone.
 pub fn resolve_utility_chord_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, utility_id: &str, armed: impl Fn(&str) -> bool) -> UtilityChordV1 {
-    let offers = |instance: &&WindowScopeInstanceV1| app.window_kinds.iter().any(|kind| kind.id == instance.window_kind_id && kind.utilities.iter().any(|utility| utility.as_str() == utility_id));
-    let focused = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)).filter(offers);
-    match focused.or_else(|| mounted.iter().find(offers)) {
-        Some(window) if armed(&window.id) => UtilityChordV1::Keep(window.id.clone()),
-        Some(window) => UtilityChordV1::Arm(window.id.clone()),
-        None => UtilityChordV1::Unowned,
+    let Some(window) = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)) else { return UtilityChordV1::Unowned };
+    if !app.window_kinds.iter().any(|kind| kind.id == window.window_kind_id && kind.utilities.iter().any(|utility| utility.as_str() == utility_id)) {
+        return UtilityChordV1::Unowned;
     }
+    if armed(&window.id) { UtilityChordV1::Keep(window.id.clone()) } else { UtilityChordV1::Arm(window.id.clone()) }
+}
+
+/// ▶️ Resolve an explicit binding, the pane's runnable utility, the armed tool or a unique runnable tool.
+pub fn run_chord_id_v1<'a>(
+    bound: Option<&'a str>,
+    utility: Option<&'a str>,
+    owns_run: impl FnOnce(&str) -> bool,
+    armed: Option<&'a str>,
+    mut runs: impl Iterator<Item = &'a str>,
+) -> Option<&'a str> {
+    if let Some(id) = bound.or_else(|| utility.filter(|id| owns_run(id))) {
+        return Some(id);
+    }
+    let first = runs.next()?;
+    if Some(first) == armed {
+        return Some(first);
+    }
+    let Some(second) = runs.next() else { return Some(first) };
+    armed.filter(|id| second == *id || runs.any(|run| run == *id))
 }
 
 /// ⌨️ Where one matched app chord goes — twin of `AppKeybindingRouteV1`, pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`.
@@ -84,9 +95,9 @@ pub fn route_app_keybinding_v1(plugin_id: &str, app: &AppDefinition, active_mode
     }
 }
 
-/// 🚦️ `⌘⇧G · Add Generation — not available in this mode`, in the reader's language.
+/// 🚦️ `⌘⇧G · Add Generation — not available in this window`, in the reader's language.
 pub fn keybinding_unowned_text_v1(locale: &str, chord: &str, label: &str) -> String {
-    let tail = match locale {
+    let tail = match locale.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase().as_str() {
         "en" => KEYBINDING_UNOWNED_LABEL_EN.to_owned(),
         "de" => KEYBINDING_UNOWNED_LABEL_DE.to_owned(),
         _ => format!("{KEYBINDING_UNOWNED_LABEL_EN} | {KEYBINDING_UNOWNED_LABEL_DE}"),

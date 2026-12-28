@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Worksheet picture preview metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "row",
+    "column",
+    "name",
+    "widthEmu",
+    "heightEmu"
+  ],
+  "properties": {
+    "row": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "column": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 65,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069\\ufffe\\uffff]*$",
+      "description": "UTF-8 preview names use at most 64 bytes plus a truncation ellipsis."
+    },
+    "widthEmu": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "heightEmu": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "anchorStart": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/marker"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "anchorEnd": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/marker"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "absolutePosition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/absolutePosition"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cropNotShown": {
+      "type": "boolean",
+      "description": "The embedded source preview does not apply the authored crop."
+    },
+    "transformNotShown": {
+      "type": "boolean",
+      "description": "The embedded source preview does not apply the authored rotation or flip."
+    }
+  },
+  "$defs": {
+    "marker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row",
+        "column",
+        "columnOffsetEmu",
+        "rowOffsetEmu"
+      ],
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16383
+        },
+        "columnOffsetEmu": {
+          "type": "integer",
+          "minimum": -27273042329600,
+          "maximum": 27273042316900
+        },
+        "rowOffsetEmu": {
+          "type": "integer",
+          "minimum": -27273042329600,
+          "maximum": 27273042316900
+        }
+      }
+    },
+    "absolutePosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "xEmu",
+        "yEmu"
+      ],
+      "properties": {
+        "xEmu": {
+          "type": "integer",
+          "minimum": -27273042329600,
+          "maximum": 27273042316900
+        },
+        "yEmu": {
+          "type": "integer",
+          "minimum": -27273042329600,
+          "maximum": 27273042316900
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "row": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "row"
+        ]
+      },
+      "then": {
+        "required": [
+          "absolutePosition"
+        ],
+        "properties": {
+          "column": {
+            "type": "null"
+          },
+          "absolutePosition": {
+            "$ref": "#/$defs/absolutePosition"
+          },
+          "widthEmu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 27273042316900
+          },
+          "heightEmu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 27273042316900
+          },
+          "anchorStart": {
+            "type": "null"
+          },
+          "anchorEnd": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "column": {
+            "type": "integer"
+          },
+          "absolutePosition": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

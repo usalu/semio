@@ -1,0 +1,15 @@
+{
+  "materials": {
+    "modified": [
+      {
+        "index": 0,
+        "diff": {
+          "pbrMetallicRoughness": {
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.25
+          }
+        }
+      }
+    ]
+  }
+}

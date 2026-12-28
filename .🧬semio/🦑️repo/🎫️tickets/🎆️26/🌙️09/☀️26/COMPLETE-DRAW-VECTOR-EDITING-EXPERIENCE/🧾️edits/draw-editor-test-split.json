@@ -1,0 +1,48 @@
+{
+ "plan": "draw-editor-test-split (before guides: draw-editor-tests would reach 260,536 of 262,144 B)",
+ "owner": "main session",
+ "after": [
+  "job-progress",
+  "step-a-rest"
+ ],
+ "complete": false,
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[path = \"🎛️selection-laws/🦀️.rs\"]\nmod selection_laws;\n",
+   "replace": ""
+  },
+  {
+   "id": "2",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[path = \"👯️two-editor-laws/🦀️.rs\"]\nmod two_editor_laws;\n",
+   "replace": ""
+  },
+  {
+   "id": "4",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.toml",
+   "find": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n",
+   "replace": "    \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust\",\n    \"🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust\",\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/draw-editor-test-split/Cargo.toml",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/📦️packages/🦀️rust/Cargo.toml"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/draw-editor-test-split/companion-3.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍲️companion-3/🦀️.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🗃️drafts/draw-editor-test-split/unit-3.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit-3/🦀️.rs"
+  }
+ ],
+ "open": [
+  "Nothing was compiled. The dev-dependencies are those of the old companion that the moved files, the prelude, the harness and the path work wallet name.",
+  "Cargo.lock files, 📋️build-owners.json and 🔒️dependencies.json are regenerated with repo at apply time.",
+  "Test names move to the crate semio-s-artifact-draw-drawing-editor-tests-3."
+ ]
+}

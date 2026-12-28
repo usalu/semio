@@ -1,0 +1,54 @@
+[
+  {
+    "name": "publish transfers ownership",
+    "steps": [
+      "publish",
+      "dispose"
+    ],
+    "outcomes": [
+      "ok",
+      "refused"
+    ],
+    "published": 1,
+    "disposed": 0
+  },
+  {
+    "name": "disposed candidate cannot publish",
+    "steps": [
+      "dispose",
+      "publish"
+    ],
+    "outcomes": [
+      "ok",
+      "refused"
+    ],
+    "published": 0,
+    "disposed": 1
+  },
+  {
+    "name": "concurrent cleanup owns one disposal",
+    "steps": [
+      "dispose-together",
+      "dispose"
+    ],
+    "outcomes": [
+      "ok",
+      "ok"
+    ],
+    "published": 0,
+    "disposed": 1
+  },
+  {
+    "name": "publication is single use",
+    "steps": [
+      "publish",
+      "publish"
+    ],
+    "outcomes": [
+      "ok",
+      "refused"
+    ],
+    "published": 1,
+    "disposed": 0
+  }
+]

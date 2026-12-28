@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "mode": "settled",
+      "key": "Enter",
+      "expectedTools": [
+        "b"
+      ],
+      "transitionReads": 0
+    },
+    {
+      "mode": "rapid",
+      "key": "Enter",
+      "expectedTools": [
+        "e",
+        "b"
+      ],
+      "transitionReads": 1
+    },
+    {
+      "mode": "rapid",
+      "key": "Space",
+      "expectedTools": [
+        "e",
+        "b"
+      ],
+      "transitionReads": 1
+    }
+  ]
+}

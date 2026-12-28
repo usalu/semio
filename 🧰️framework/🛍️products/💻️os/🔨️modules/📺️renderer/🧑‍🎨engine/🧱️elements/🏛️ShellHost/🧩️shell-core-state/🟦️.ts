@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useShellCoreState` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { documentsForShellV1 } from "../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { presentValueFormsV1, useSeededStagedArgsV1 } from "../📸️present-values/🟦️.ts";
 import type { TransientNotice } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
@@ -82,6 +83,7 @@ import { clearPendingWorldProjections, World3dWindowViewRegistryV1 } from "../..
 import { type CommittedExampleV1, navbarExampleIdFromHistoryUpserts } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { ClipboardActionQueue } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { interactionViewFromLeftoverOutput, leftoverInteractionStateV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🎮️leftover-views/🟦️.ts";
+import type { SupersedeSaveV1 } from "../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import type { DocumentLoadEndV1 } from "../⏳️document-load-gate/🟦️.ts";
 import {
@@ -107,6 +109,8 @@ import { resolveRequiredHostApps } from "../🪪️host-bootstrap/🟦️.tsx";
 import type { InstalledServicePresentationV1 } from "@semio-tech/framework/inference/service";
 import type { ReactNode } from "../../⚛️react-port/🟦️.ts";
 import type { ShellHostPortsV1 } from "../🪝️host-ports/🟦️.ts";
+import { inputBarrierForRootV1 } from "../../🚦️input-order/🟦️.ts";
+import { createShellKeyboardV1 } from "../⏸️held-command/🟦️.ts";
 import { createOperationDocumentLoadsV1, createOperationSettleV1 } from "../🏁️operation-settle/🟦️.ts";
 import type { SpawnedRefreshSlotV1 } from "../🛫️spawned-session/🔶️document-services/🧵️refresh-coalescing/🟦️.ts";
 import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId, windowStoreKeyV1 } from "../🧱️built-node-stores/🟦️.ts";
@@ -124,6 +128,8 @@ export type ShellEffectOwnerForward = {
   plugin: PluginWasmHandle | null;
   creationCatalog: SpaceArtifactCreationCatalogAuthorityV1 | null;
   inputSeq: number | null;
+  /** 🔀️ The choices of another document made before this owner was captured. */
+  choicesMade?: number;
   /** 📥️ How this owner's whole-document load ended without a document: the action that carried it was not applied. */
   documentLoad?: DocumentLoadEndV1;
   browserActor?: {
@@ -152,7 +158,7 @@ export type ShellForwardSlots = {
   documentCheckInOwnersRef: RefObject<Map<string, { readonly runtimeKey: string }>>;
   setDocumentCheckInUi: Dispatch<SetStateAction<DocumentCheckInUiForward>>;
   documentTransferRef: RefObject<{
-    exportDocumentArchive: () => Promise<void>;
+    exportDocumentArchive: () => Promise<SupersedeSaveV1>;
     importDocumentArchive: () => Promise<void>;
     saveNaturalFile: () => Promise<void>;
     newDocument: () => Promise<void>;
@@ -163,7 +169,7 @@ export type ShellForwardSlots = {
     openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
     openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<void>;
     returnToProgram: (program: ActiveSession | null) => void;
-    trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+    trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
     whenTransfersEnd: (ended: () => void) => (() => void) | undefined;
     notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
   }>;
@@ -179,7 +185,7 @@ export type ShellForwardSlots = {
   isMutationRejectedFault: (error: unknown) => boolean;
   showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => void;
   showMutationRejectedNotice: (fault: Fault) => void;
-  holdTransientNotice: (message: string, code: string) => () => void;
+  holdTransientNotice: (message: string, code: string, action?: TransientNotice["action"]) => () => void;
 };
 
 export type FrameworkOsShellInnerProps = {
@@ -219,6 +225,7 @@ export function useShellCoreState({
   navbarTrailingItems,
 }: FrameworkOsShellInnerProps, core: ShellForwardSlots) {
   const scope = useShellScope();
+  const documents = documentsForShellV1(scope.rootRef);
   const [localDocumentOwnerRegistry] = useState(() => new LocalDocumentOwnerRegistryV1());
   useEffect(() => () => localDocumentOwnerRegistry.retireAll(), [localDocumentOwnerRegistry]);
   const shellContextMenuTitleLabel = useLabel("ui.surfaceContextMenu.workspace");
@@ -440,12 +447,13 @@ export function useShellCoreState({
   const presentValueSource = useMemo(() => {
     const handle = session ? loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle : undefined;
     const kind = session?.app.dialect?.artifactKind;
-    if (!session || !handle || kind === undefined) return null;
-    return {
+    if (!session || !handle || kind === undefined) return () => null;
+    const source = {
       owner: `${session.pluginId}:${session.app.id}:${session.instanceId}`,
       describe: () => handle.readDecodedState(session.instanceId, { part: "schema", kind }),
       read: () => handle.readDecodedState(session.instanceId, { part: "document" }),
     };
+    return () => source;
   }, [loadedPlugins, session?.pluginId, session?.app, session?.instanceId]);
   const presentValueForms = presentValueFormsV1(scope);
   const actionPaneStagedArgsByKey = useSeededStagedArgsV1("pane", typedActionPaneArgsByKey, presentValueForms, presentValueSource);
@@ -536,7 +544,9 @@ export function useShellCoreState({
   /** ⏳️ The whole-document loads running per instance and the inputs parked behind them (`⏳️document-load-gate`). */
   const documentLoadGateRef = useRef(createDocumentLoadGateV1());
   /** ⌛️ The browser's state of the saved document and how often its opening was cancelled; a dropped file waits on both. */
-  const browserOpeningRef = useRef<{ shown: string | null; cancellations: number }>({ shown: null, cancellations: 0 });
+  const browserOpeningRef = useRef<{ shown: string | null; starting: boolean; cancellations: number }>({ shown: null, starting: false, cancellations: 0 });
+  const inputBarrier = inputBarrierForRootV1(scope.rootRef);
+  const keyboard = useMemo(() => createShellKeyboardV1(inputBarrier), [inputBarrier]);
   const [operationDocumentLoads] = useState(createOperationDocumentLoadsV1);
   /** 🪦️ Instances a switch has sealed. Read by every path that would otherwise address a retired
    * instance, so a late action/effect resolves to ONE {@link sealedInstanceDropTextV1} line instead of
@@ -698,7 +708,7 @@ export function useShellCoreState({
 
   return {
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
-    brand, suppressAutoIntroduction, navbarTrailingItems, scope, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
+    brand, suppressAutoIntroduction, navbarTrailingItems, scope, documents, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
     measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef, localHistoryOrderRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
@@ -720,7 +730,7 @@ export function useShellCoreState({
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
     spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef,
     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
-    awaitOperationSettle, sessionWorkRef, documentLoadGateRef, browserOpeningRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
+    awaitOperationSettle, sessionWorkRef, inputBarrier, keyboard, documentLoadGateRef, browserOpeningRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,
     uiRefreshCacheRef, spawnedRefreshLedgerRef, openSpaceIdRef, openSpaceEpochRef, openSpaceId, rememberOpenSpaceId,
     openInstanceIdRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, treeWindowGeneration,

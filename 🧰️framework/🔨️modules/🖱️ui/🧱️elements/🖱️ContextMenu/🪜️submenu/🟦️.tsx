@@ -167,14 +167,14 @@ function ContextMenuSubmenuRow({ item, rowPath, ordinal, isActive, submenuOpen, 
       >
         {renderContextMenuOrdinalBadge(ordinal)}
         {renderContextMenuLeading(item)}
-        <span className="truncate">{item.label ?? item.id}</span>
+        <span className="min-w-0">{item.label ?? item.id}</span>
         {renderContextMenuReason(item)}
         {item.shortcut ? (
           <span aria-hidden className={contextMenuShortcutClassName}>
             {item.shortcut}
           </span>
         ) : null}
-        <span aria-hidden className={contextMenuShortcutClassName}>
+        <span aria-hidden className="ms-auto shrink-0 ps-tiny text-xs text-muted-foreground">
           ›
         </span>
       </button>
@@ -190,7 +190,7 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
     if (item.separator) {
       if (item.label) {
         return (
-          <div key={`${item.id}-sep`} {...sharedBorderlessBoxProps} className="flex min-h-(--chip-row-height)! select-none items-center px-single text-xs text-muted-foreground" role="separator" aria-label={item.label}>
+          <div key={`${item.id}-sep`} {...sharedBorderlessBoxProps} data-shared-border-cell="" className="flex min-h-(--chip-row-height)! [overflow-wrap:anywhere] select-none items-center px-single text-xs text-muted-foreground" role="separator" aria-label={item.label}>
             {item.label}
           </div>
         );
@@ -214,9 +214,13 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
     return (
       <button
         {...sharedBorderlessBoxProps}
+        data-shared-border-cell=""
         key={item.id}
         id={item.id}
-        ref={(node) => registerRow(contextMenuPathKey(rowPath), node)}
+        ref={(node) => {
+          registerRow(contextMenuPathKey(rowPath), node);
+          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { run: () => item.onSelect?.(new Event("select")), close: onClose } });
+        }}
         aria-checked={item.checked}
         aria-disabled={item.disabled || undefined}
         aria-describedby={contextMenuReasonId(item)}
@@ -242,7 +246,7 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
       >
         {renderContextMenuOrdinalBadge(ordinal)}
         {renderContextMenuLeading(item)}
-        <span className="truncate">{item.label ?? item.id}</span>
+        <span className="min-w-0">{item.label ?? item.id}</span>
         {renderContextMenuReason(item)}
         {item.shortcut ? (
           <span aria-hidden className={contextMenuShortcutClassName}>

@@ -17,7 +17,7 @@ use semio_s_artifact_stdio_xml::{XmlSnapshot, STDIO_XML_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_zip::opc::{OpcContentTypes, OpcPackage, OpcPart, OpcRelationship, OpcTargetMode};
 use semio_s_artifact_stdio_contract::kernel::list_delta::RowPatch;
 use semio_s_artifact_stdio_contract::list_delta::compose_optional;
-use semio_s_artifact_stdio_zip::opc::diff::{OpcContentTypeChange, OpcRelationshipChange};
+use semio_s_artifact_stdio_zip::opc::diff::{OpcContentTypeChange, OpcRelatedPartChange, OpcRelationshipChange};
 use semio_s_artifact_stdio_zip_opc_retained::retained_content_type::OpcContentTypePreflightSource;
 pub use semio_s_artifact_stdio_zip::opc::diff::OpcDiff;
 use std::collections::BTreeMap;
@@ -78,12 +78,13 @@ use semio_s_artifact_stdio_zip_opc_owner_retained::{relationship_owner_apply::Re
 
 /// 🧭 Distinguishes empty, one possible worksheet modification and all other authored shapes.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum RootShape{Empty,WorksheetCandidate,WorkbookCandidate,ContentTypeEdit,RelationshipEdit,RelationshipOwnerInsertion,RelationshipOwnerRemoval,Other}
+pub enum RootShape{Empty,WorksheetCandidate,WorksheetAppendCandidate,WorkbookCandidate,ContentTypeEdit,RelationshipEdit,RelationshipOwnerInsertion,RelationshipOwnerRemoval,Other}
 /// 🔎 Classifies sparse package and XML shapes before source-bound preflight.
 pub fn root_shape(diff:&XlsxDiff)->RootShape{
     if let Some(opc)=diff.opc.as_ref(){
         use semio_s_artifact_stdio_zip::opc::diff::{OpcRelationshipEdit::{Insert, Modify, Move, Remove}, OpcRelationshipOwnerEdit::{Insert as InsertOwner, Remove as RemoveOwner}};
-        return if diff.xml_parts.is_some(){RootShape::Other}
+        return if diff.worksheet_insert_shape().is_some(){RootShape::WorksheetAppendCandidate}
+        else if diff.xml_parts.is_some(){RootShape::Other}
         else if opc.single_content_type_edit().is_some(){RootShape::ContentTypeEdit}
         else if matches!(opc.single_relationship_edit(),Some((_,Insert(_)|Modify(_)|Move(_)|Remove(_)))){RootShape::RelationshipEdit}
         else if matches!(opc.single_relationship_owner_edit(),Some(InsertOwner(_))){RootShape::RelationshipOwnerInsertion}
@@ -336,7 +337,7 @@ impl XlsxRootPreflight{
         Ok(match self.root.as_ref().map(|root|root.shape) {
             None=>Classify,
             Some(RootShape::Empty|RootShape::WorkbookCandidate|RootShape::ContentTypeEdit|RootShape::RelationshipEdit|RootShape::RelationshipOwnerInsertion|RootShape::RelationshipOwnerRemoval)=>Complete,
-            Some(RootShape::Other)=>return Err(ValueError::invariant("XLSX root has no supported worksheet child edit")),
+            Some(RootShape::Other|RootShape::WorksheetAppendCandidate)=>return Err(ValueError::invariant("XLSX root has no supported worksheet child edit")),
             Some(RootShape::WorksheetCandidate) if self.document().is_err()=>Source,
             Some(RootShape::WorksheetCandidate) if self.lookup.is_none()=>StartLookup,
             Some(RootShape::WorksheetCandidate) if self.binding.is_none()=>Lookup,
@@ -945,7 +946,7 @@ impl XlsxRootPreflight{
 
     fn root_preflight_quote(&self,diff:RetainedCloneRef<'_,XlsxDiff>,original:RetainedCloneRef<'_,XlsxSnapshot>,post:RetainedCloneRef<'_,XlsxSnapshot>,body:usize,maximum:u64)->Result<(RetirementDemand,u64),ValueError>{
         Ok(match self.issued_root_shape(diff)?{
-            Some(RootShape::Empty|RootShape::Other)=>(RetirementDemand{depth:1,..Default::default()},1),
+            Some(RootShape::Empty|RootShape::Other|RootShape::WorksheetAppendCandidate)=>(RetirementDemand{depth:1,..Default::default()},1),
             Some(RootShape::WorkbookCandidate)=>match self.workbook.0.get(){
                 None=>(self.workbook.0.birth_demand()?,self.workbook.0.birth_work_demand()),
                 Some(owner)=>owner.preflight_quote(diff,original,post,body,maximum,&self.capture_metadata,&self.capture_rejection)?,
@@ -973,6 +974,7 @@ impl XlsxRootPreflight{
             Some(RootShape::RelationshipOwnerInsertion)=>self.relationship_owner_insertion.commit_quote(diff,post,body,u64::MAX),
             Some(RootShape::RelationshipOwnerRemoval)=>Ok(self.relationship_owner.commit_quote()),
             Some(RootShape::WorkbookCandidate)=>self.workbook_commit()?.commit_quote(diff,body,u64::MAX),
+            Some(RootShape::WorksheetAppendCandidate)=>Err(close_changed()),
             Some(RootShape::WorksheetCandidate|RootShape::Other)|None=>self.worksheet_commit_quote(diff,body,u64::MAX),
         }
     }
@@ -1043,7 +1045,7 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
             RootShape::RelationshipEdit=>Ok(reply.complete(self.relationships.preflight(diff,original,post,body,maximum,effect).map_err(Into::into))),
             RootShape::RelationshipOwnerInsertion=>Ok(reply.complete(self.relationship_owner_insertion.preflight(diff,original,post,body,maximum,effect).map_err(Into::into))),
             RootShape::RelationshipOwnerRemoval=>Ok(reply.complete(self.relationship_owner.preflight(diff,original,post,body,maximum,effect).map_err(Into::into))),
-            RootShape::Empty|RootShape::Other=>{
+            RootShape::Empty|RootShape::Other|RootShape::WorksheetAppendCandidate=>{
                 let status=if maximum>0&&effect.performed(1)?{RetainedDiffPreflightAdvance::Ready(Default::default(),shape==RootShape::Empty)}
                     else{RetainedDiffPreflightAdvance::Progress(Default::default())};
                 Ok(reply.complete(Ok(status)))
@@ -1160,6 +1162,7 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
         match shape {
             RootShape::RelationshipOwnerInsertion=>self.relationship_owner_insertion.commit_into(diff,original,post,body,maximum,effect,capability,reply,recover),
             RootShape::WorkbookCandidate=>self.workbook_commit_mut()?.commit_into(diff,original,post,body,maximum,effect,reply,recover,None),
+            RootShape::WorksheetAppendCandidate=>Err(close_changed()),
             RootShape::WorksheetCandidate|RootShape::Other=>self.worksheet_commit_into(diff,original,post,body,maximum,effect,capability,reply,recover,None),
             _ if recover=>Err(close_changed()),
             RootShape::ContentTypeEdit=>Ok(reply.complete(self.opc_edit.commit(diff,original,post,maximum,effect).map_err(Into::into))),
@@ -1187,10 +1190,11 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
     }
 
     fn commit_original_reply<'r>(&mut self,diff:RetainedCloneRef<'_,XlsxDiff>,original:RetainedCloneRef<'_,XlsxSnapshot>,post:&mut XlsxSnapshot,loan:&mut OriginalRetirementCloseLoan<'_>,body:usize,maximum:u64,effect:&mut RetainedAllocationEffect<'_>,capability:protocol::ApplyCapability,reply:RetainedReply<'r>,recover:bool)->Result<RetainedDone<'r>,ValueError>{
-        if self.require_root_effect(diff,effect)?==RootShape::WorkbookCandidate{
-            return self.workbook_commit_mut()?.commit_into(diff,original,post,body,maximum,effect,reply,recover,Some(loan));
+        match self.require_root_effect(diff,effect)? {
+            RootShape::WorkbookCandidate=>self.workbook_commit_mut()?.commit_into(diff,original,post,body,maximum,effect,reply,recover,Some(loan)),
+            RootShape::WorksheetAppendCandidate=>Err(close_changed()),
+            _=>self.worksheet_commit_into(diff,original,post,body,maximum,effect,capability,reply,recover,Some(loan)),
         }
-        self.worksheet_commit_into(diff,original,post,body,maximum,effect,capability,reply,recover,Some(loan))
     }
 
     fn commit_post_demand(&self)->Option<(RetirementDemand,u64)>{self.opc_edit.post_demand().or_else(||self.relationships.post_demand()).or_else(||self.relationship_owner.post_demand()).or_else(||self.relationship_owner_insertion.post_demand()).or_else(||self.candidate.commit_post_demand()).or_else(||self.workbook.0.get().and_then(WorkbookPhysicalCommit::commit_post_quote))}
@@ -1204,7 +1208,7 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
             RootShape::RelationshipOwnerRemoval=>self.relationship_owner.acknowledge(diff,original,post,proof,effect,recover),
             RootShape::WorksheetCandidate=>self.acknowledge_worksheet_commit_post(diff,original,post,proof,effect,recover).result.map(Option::unwrap_or_default),
             RootShape::WorkbookCandidate=>self.workbook_commit_mut()?.acknowledge_post(original,post,proof,effect,recover).result.map(Option::unwrap_or_default),
-            RootShape::Empty|RootShape::Other=>Err(close_changed()),
+            RootShape::Empty|RootShape::Other|RootShape::WorksheetAppendCandidate=>Err(close_changed()),
         }
     }
 
@@ -1333,7 +1337,81 @@ pub struct XlsxDiff {
 }
 //#endregion 🔖️Diff
 
+#[path = "worksheet-append-preflight.rs"]
+mod worksheet_append_preflight;
+#[path = "worksheet-append-driver.rs"]
+mod worksheet_append_driver;
+#[path = "worksheet-append-inert.rs"]
+mod worksheet_append_inert;
+pub use worksheet_append_driver::WorksheetAppendSourcePreflight;
+#[path = "worksheet-append-source.rs"]
+mod worksheet_append_source;
+#[path = "worksheet-append-lanes.rs"]
+mod worksheet_append_lanes;
+#[path = "worksheet-append-part.rs"]
+mod worksheet_append_part;
+#[path = "worksheet-append-layout.rs"]
+mod worksheet_append_layout;
+pub use worksheet_append_layout::{WorksheetAppendPartLayout, WorksheetAppendPartLayoutPreflight};
+pub use worksheet_append_lanes::{WorksheetAppendLane, WorksheetAppendProjection};
+pub use worksheet_append_source::{RetainedWorksheetAppendPreflight, RetainedWorksheetAppendProof};
+pub use worksheet_append_preflight::{WorksheetAppendStructuralCursor, WorksheetAppendStructuralProof};
+
+#[path = "worksheet-append-metadata-match.rs"]
+mod worksheet_append_metadata_match;
+pub use worksheet_append_metadata_match::WorksheetAppendMetadataCursor;
+
+#[path = "worksheet-insert-link.rs"]
+mod worksheet_insert_link;
+pub use worksheet_insert_link::WorksheetInsertLinkCursor;
+
+#[path = "worksheet-insert-inventory.rs"]
+mod worksheet_insert_inventory;
+pub use worksheet_insert_inventory::{WorksheetAppendEntry, WorksheetAppendEntryCursor, WorksheetAppendLocation, WorksheetAppendLocationCursor, WorksheetAppendRoster, WorksheetAppendRosterCursor, WorksheetInsertInventory, WorksheetInsertInventoryCursor};
+
+/// 🧩 Borrows the package lanes of a worksheet insertion before original-source validation.
+pub struct WorksheetInsertShape<'a> {
+    pub workbook_part: &'a str,
+    pub relationship_owner: &'a str,
+    pub sheets_child: usize,
+    pub entry: &'a semio_s_artifact_stdio_xml::schema::diff::XmlChildAdded,
+    pub metadata: &'a [semio_s_artifact_stdio_xml::schema::diff::XmlChildModified],
+    pub part: &'a XlsxXmlPartInsertion,
+    pub relationship: &'a semio_s_artifact_stdio_zip::opc::diff::OpcRelationshipInsertion,
+    pub override_entry: &'a semio_s_artifact_stdio_zip::opc::diff::OpcContentTypeInsertion,
+}
+
 impl XlsxDiff {
+    /// 📎 Identifies the four outer insertion lanes before the original-source and metadata checks.
+    pub fn worksheet_insert_shape(&self) -> Option<WorksheetInsertShape<'_>> {
+        use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{
+            REL_TYPE_WORKSHEET, REL_TYPE_WORKSHEET_STRICT, WORKSHEET_CONTENT_TYPE,
+        };
+        use semio_s_artifact_stdio_xml::schema::diff::{XmlChildModified, XmlElementDiff, XmlNodeDiff};
+        let (relationship_owner, relationship, override_entry) = self.opc.as_ref()?.related_part_insertions()?;
+        let parts = self.xml_parts.as_ref()?;
+        let ([part], [workbook], [], []) = (parts.inserted.as_slice(), parts.modified.as_slice(), parts.removed.as_slice(), parts.moved.as_slice()) else { return None };
+        if workbook.patch.content_type.is_some() || part.row.content_type != WORKSHEET_CONTENT_TYPE
+            || override_entry.row.content_type != WORKSHEET_CONTENT_TYPE
+            || relationship.row.target_mode != OpcTargetMode::Internal
+            || !matches!(relationship.row.rel_type.as_str(), REL_TYPE_WORKSHEET | REL_TYPE_WORKSHEET_STRICT)
+        {
+            return None;
+        }
+        let XmlDiff { root: Some(XmlNodeDiff::Element(root)), prolog: None, epilog: None, declaration: None, doctype: None } =
+            workbook.patch.document.as_ref()? else { return None };
+        let XmlElementDiff { name: None, attributes: None, children: Some(children) } = root else { return None };
+        let ([XmlChildModified { index: sheets_child, diff: XmlNodeDiff::Element(sheets) }, metadata @ ..], [], []) =
+            (children.modified.as_slice(), children.removed.as_slice(), children.added.as_slice()) else { return None };
+        let XmlElementDiff { name: None, attributes: None, children: Some(children) } = sheets else { return None };
+        let ([entry], [], []) = (children.added.as_slice(), children.removed.as_slice(), children.modified.as_slice()) else { return None };
+        if !matches!(&entry.item, XmlNode::Element { .. }) { return None; }
+        Some(WorksheetInsertShape {
+            workbook_part: workbook.id.as_str(), relationship_owner, sheets_child: *sheets_child,
+            entry, metadata, part, relationship, override_entry,
+        })
+    }
+
     /// 📄 Lends the sole changed XML document and its original part key.
     pub fn single_xml_part_document(&self) -> Option<(&str, &XmlDiff)> {
         let parts = self.xml_parts.as_ref()?;
@@ -1477,6 +1555,7 @@ impl OpcContentTypePreflightSource for XlsxDiff {
 enum OpcChange<'a> {
     ContentType(OpcContentTypeChange),
     Relationships(OpcRelationshipChange<'a>),
+    RelatedPart(OpcRelatedPartChange<'a>),
     RelationshipOwners(semio_s_artifact_stdio_zip::opc::OpcRelationshipOwners),
     Package(OpcPackage),
 }
@@ -1486,11 +1565,56 @@ impl OpcChange<'_> {
         match self {
             Self::ContentType(change) => change.swap(&mut opc.content_types),
             Self::Relationships(change) => return change.swap(opc).map_err(|error| error.under(["opc"])),
+            Self::RelatedPart(change) => return change.swap(opc).map_err(|error| error.under(["opc"])),
             Self::RelationshipOwners(owners) => std::mem::swap(owners, &mut opc.relationships),
             Self::Package(package) => std::mem::swap(package, opc),
         }
         Ok(())
     }
+}
+
+enum XmlPartChange {
+    Insert(XlsxXmlPartInsertion),
+    Remove(usize),
+}
+
+impl XmlPartChange {
+    fn apply(self, parts: &mut Vec<XlsxXmlPart>) -> Self {
+        match self {
+            Self::Insert(addition) => {
+                parts.insert(addition.index, addition.row);
+                Self::Remove(addition.index)
+            }
+            Self::Remove(index) => Self::Insert(XlsxXmlPartInsertion { index, row: parts.remove(index) }),
+        }
+    }
+}
+
+fn stage_related_xml_parts(
+    diff: &XlsxDiff,
+    base: &Vec<XlsxXmlPart>,
+    capability: protocol::ApplyCapability,
+) -> MutationApplyResult<Option<(XmlPartChange, Vec<(usize, XlsxXmlPart)>)>> {
+    let Some(parts) = &diff.xml_parts else { return Ok(None); };
+    let ([workbook], []) = (parts.modified.as_slice(), parts.moved.as_slice()) else { return Ok(None); };
+    let change = match (parts.inserted.as_slice(), parts.removed.as_slice()) {
+        ([addition], []) if diff.worksheet_insert_shape().is_some()
+            && addition.index <= base.len()
+            && workbook.id != addition.row.path
+            && !base.iter().any(|part| part.path == addition.row.path) => XmlPartChange::Insert(addition.clone()),
+        ([], [removal]) if workbook.patch.content_type.is_none()
+            && workbook.patch.document.is_some()
+            && workbook.id != removal.id
+            && base.get(removal.index).is_some_and(|part| part.path == removal.id
+                && part.content_type == crate::standards::v_ecma_376::subsets::base::schema::vocabulary::WORKSHEET_CONTENT_TYPE)
+            && diff.opc.as_ref().and_then(OpcDiff::related_part_removals).is_some_and(|(owner, _, content_type)| {
+                owner == workbook.id && content_type.id.strip_prefix('/') == Some(removal.id.as_str())
+            }) => XmlPartChange::Remove(removal.index),
+        _ => return Ok(None),
+    };
+    let modification = XlsxXmlPartsDelta::modification(workbook.id.clone(), workbook.patch.clone());
+    let Some(rows) = modification.stage_modifications(base, capability)? else { return Ok(None); };
+    Ok(Some((change, rows)))
 }
 
 impl protocol::ColdMutationDiff<XlsxSnapshot> for XlsxDiff {
@@ -1514,6 +1638,9 @@ impl protocol::ColdMutationDiff<XlsxSnapshot> for XlsxDiff {
             if let Some(change) = diff.stage_existing_relationship_edit(&unpublished.opc, capability).map_err(under_opc)? {
                 return Ok(OpcChange::Relationships(change));
             }
+            if let Some(change) = diff.stage_related_part_change(&unpublished.opc, capability).map_err(under_opc)? {
+                return Ok(OpcChange::RelatedPart(change));
+            }
             if let Some(owners) = diff.stage_relationship_owners(&unpublished.opc, capability).map_err(under_opc)? {
                 return Ok(OpcChange::RelationshipOwners(owners));
             }
@@ -1521,22 +1648,32 @@ impl protocol::ColdMutationDiff<XlsxSnapshot> for XlsxDiff {
             diff.commit_into(&mut next, capability).map_err(under_opc)?;
             Ok::<_, MutationApplyError>(OpcChange::Package(next))
         }).transpose()?;
-        let (parts, mut sparse) = if let Some(diff) = &self.xml_parts {
+        let (parts, mut sparse, xml_part_change) = if let Some(diff) = &self.xml_parts {
             let apply = |error: MutationApplyError| error.under(["xmlParts"]);
-            if let Some(rows) = diff.stage_modifications(&unpublished.xml_parts, capability).map_err(apply)? { (None, rows) }
-            else {
+            if let Some((change, rows)) = stage_related_xml_parts(self, &unpublished.xml_parts, capability).map_err(apply)? {
+                if matches!(change, XmlPartChange::Insert(_)) {
+                    unpublished.xml_parts.try_reserve(1).map_err(|error| {
+                        apply(MutationApplyError::new("mutation.apply.capacity", error.to_string()))
+                    })?;
+                }
+                (None, rows, Some(change))
+            } else if let Some(rows) = diff.stage_modifications(&unpublished.xml_parts, capability).map_err(apply)? {
+                (None, rows, None)
+            } else {
                 let mut next = diff.commit_onto(&unpublished.xml_parts, capability).map_err(apply)?;
                 for change in &diff.modified {
                     if let (Some(base), Some(part)) = (unpublished.xml_parts.iter().find(|p| p.path == change.id), next.iter_mut().find(|p| p.path == change.id)) { refresh_unique_count(base, part); }
                 }
-                (Some(next), Vec::new())
+                (Some(next), Vec::new(), None)
             }
-        } else { (None, Vec::new()) };
+        } else { (None, Vec::new(), None) };
         if let Some(opc) = &mut opc { opc.swap(&mut unpublished.opc)?; }
         for (index, part) in &mut sparse { refresh_unique_count(&unpublished.xml_parts[*index], part); std::mem::swap(&mut unpublished.xml_parts[*index], part); }
+        let rollback = xml_part_change.map(|change| change.apply(&mut unpublished.xml_parts));
         let previous_parts = parts.map(|next| std::mem::replace(&mut unpublished.xml_parts, next));
         if let Err(error) = unpublished.validate_authority() {
             if let Some(opc) = &mut opc { opc.swap(&mut unpublished.opc)?; }
+            if let Some(change) = rollback { change.apply(&mut unpublished.xml_parts); }
             if let Some(parts) = previous_parts { unpublished.xml_parts = parts; }
             for (index, part) in &mut sparse { std::mem::swap(&mut unpublished.xml_parts[*index], part); }
             return Err(MutationApplyError::new("mutation.apply.invalid-snapshot", error.to_string()));

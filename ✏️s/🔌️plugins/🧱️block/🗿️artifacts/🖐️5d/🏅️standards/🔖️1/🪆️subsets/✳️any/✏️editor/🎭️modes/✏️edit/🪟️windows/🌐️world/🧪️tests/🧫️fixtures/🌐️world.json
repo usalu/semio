@@ -16,5 +16,36 @@
     ],
     "radius": 0.25,
     "color": "#ff0000"
-  }
+  },
+  "selectionCases": [
+    {
+      "ids": [],
+      "selected": false
+    },
+    {
+      "ids": [
+        "grip:socket"
+      ],
+      "selected": true
+    },
+    {
+      "ids": [
+        "grip:other"
+      ],
+      "selected": false
+    },
+    {
+      "ids": [
+        "gripKind:socket-kind"
+      ],
+      "selected": false
+    },
+    {
+      "ids": [
+        "grip:socket",
+        "grip:other"
+      ],
+      "selected": true
+    }
+  ]
 }

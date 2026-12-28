@@ -1,0 +1,39 @@
+{
+  "width": 128,
+  "height": 128,
+  "canvas": [
+    512,
+    512
+  ],
+  "tools": [
+    {
+      "key": "b",
+      "utility": "paintBrush",
+      "position": [
+        0.46,
+        0.46
+      ],
+      "effect": "paint"
+    },
+    {
+      "key": "p",
+      "utility": "paintPencil",
+      "position": [
+        0.5,
+        0.5
+      ],
+      "effect": "paint"
+    },
+    {
+      "key": "e",
+      "utility": "paintEraser",
+      "position": [
+        0.54,
+        0.54
+      ],
+      "effect": "erase"
+    }
+  ],
+  "strokeRadius": 6,
+  "steps": 6
+}

@@ -112,7 +112,7 @@ test("with stale a tree of resolving locks regenerates nothing, a cancelled chec
 }));
 
 test("an inline and a separate language option read the same",()=>{
- for(const language of ["en","de"])for(const args of [["--language="+language],["--language",language]])expect(stageArgumentsV1(["lock","s",...args]).language).toBe(language);
+ for(const language of ["en","de"])for(const args of [["--language="+language],["--language",language]])expect<string|undefined>(stageArgumentsV1(["lock","s",...args]).language).toBe(language);
 });
 
 test("a cancelled run stops during the calls, names cancelled and stages nothing",scratch(async directory=>{

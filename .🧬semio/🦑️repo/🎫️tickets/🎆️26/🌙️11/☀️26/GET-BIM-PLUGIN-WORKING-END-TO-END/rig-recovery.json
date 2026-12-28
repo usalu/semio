@@ -1,0 +1,1 @@
+{"times":[0,2],"values":[0,2,4,4,6,8],"at":0.5,"expected":[1,3,5],"camera":{"aspect":2,"near":1,"far":100,"fov":90}}

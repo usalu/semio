@@ -16,3 +16,5 @@ include!("🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs");
 include!("🔎️quick-search-palette-keyboard/🦀️.rs");
 
 include!("📷️canvas-camera-ownership/🦀️.rs");
+
+include!("⌨️keyboard-only-journey/🦀️.rs");

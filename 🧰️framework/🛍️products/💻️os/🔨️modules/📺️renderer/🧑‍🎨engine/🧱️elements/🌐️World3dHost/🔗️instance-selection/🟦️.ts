@@ -385,13 +385,13 @@ export const WORLD_OVERLAY_COVER_TIMEOUT_MS = 5000;
 
 /** 🧷️ One pane's cover bookkeeping: the overlay it covers for, the guest ids it was published over, and whether its
  * selection half has been answered. */
-export type WorldOverlayCoverV1 = { readonly overlay: LeftoverWorldSelectionOverlayV1 | null; readonly guestIds: readonly string[]; readonly retired: boolean };
+export type WorldOverlayCoverV1 = { readonly overlay: LeftoverWorldSelectionOverlayV1 | null; readonly guestIds: readonly string[]; readonly guestComponentIds: readonly string[] | undefined; readonly retired: boolean };
 
 /** 🔁️ The cover after a render. A new overlay starts a new cover over the guest ids of this moment. Once the lane has held
  * another id set, or the cover `expired`, its selection half stays retired, also when the lane returns to the old ids. */
-export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, overlay: LeftoverWorldSelectionOverlayV1 | null, guestIds: readonly string[], expired = false): { readonly cover: WorldOverlayCoverV1; readonly covering: LeftoverWorldSelectionOverlayV1 | null } {
-  const held = cover && cover.overlay === overlay ? cover : { overlay, guestIds, retired: false };
-  const retired = held.retired || expired || !worldSameIdsV1(held.guestIds, guestIds);
+export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, overlay: LeftoverWorldSelectionOverlayV1 | null, guestIds: readonly string[], expired = false, guestComponentIds?: readonly string[]): { readonly cover: WorldOverlayCoverV1; readonly covering: LeftoverWorldSelectionOverlayV1 | null } {
+  const held = cover && cover.overlay === overlay ? cover : { overlay, guestIds, guestComponentIds, retired: false };
+  const retired = held.retired || expired || !worldSameIdsV1(held.guestIds, guestIds) || (held.guestComponentIds !== guestComponentIds && (held.guestComponentIds === undefined || guestComponentIds === undefined || !worldSameIdsV1(held.guestComponentIds, guestComponentIds))); 
   const next = retired === held.retired ? held : { ...held, retired };
   return { cover: next, covering: retired ? leftoverWorldOverlayWithoutSelectionV1(overlay) : overlay };
 }
@@ -399,7 +399,7 @@ export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, ov
 /** 🎯️ Keeps guest-confirmed transform targets when the pane is still covering its object selection. */
 export function worldCommandSelectionV1<T extends WorldSelectionRecord>(shown: T, guestIds: readonly string[]): T {
   if (worldSameIdsV1(shown.ids ?? [], guestIds)) return shown;
-  const componentTargets = shown.gumballActive && shown.componentTransform?.vertexIds.length ? shown.gumballSelectionIds : undefined;
+  const componentTargets = shown.gumballActive && (shown.componentTransform?.vertexIds.length || shown.componentTransforms?.some(entry => entry.vertexIds.length)) ? shown.gumballSelectionIds : undefined;
   return { ...shown, ids: [], gumballSelectionIds: componentTargets };
 }
 
@@ -425,8 +425,10 @@ export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, le
     return {
       ...base,
       ids: [],
+      componentSelectionIds: [],
       activeObjectId: null,
       componentTransform: undefined,
+      componentTransforms: undefined,
       gumballSelectionIds: undefined,
       hoveredId: leftover.hoveredId ?? base.hoveredId,
       gumballActive: false,
@@ -436,7 +438,7 @@ export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, le
   }
   return {
     ...base,
-    ...(leftover.ids.length > 0 ? { ids: leftover.ids, activeObjectId: worldActiveInstanceIdV1(instances, base.activeObjectId && worldIdsCoverInstanceV1(instances, leftover.ids, base.activeObjectId) ? base.activeObjectId : leftover.ids[0]) } : {}),
+    ...(leftover.ids.length > 0 ? { ids: leftover.ids, componentSelectionIds: leftover.ids, activeObjectId: worldActiveInstanceIdV1(instances, base.activeObjectId && worldIdsCoverInstanceV1(instances, leftover.ids, base.activeObjectId) ? base.activeObjectId : leftover.ids[0]) } : {}),
     hoveredId: leftover.hoveredId ?? base.hoveredId,
     gumballActive: leftover.gumballActive || Boolean(base.gumballActive),
     gumballTarget: worldGumballTargetV1(base, leftover.ids, pose.gumballTarget),
@@ -488,6 +490,7 @@ export function worldSurfaceSelectionDomV1(selection: WorldSelectionRecord, inte
     shading: selection.shading ?? null,
     selectionMode: selection.selectionMode ?? selection.granularity ?? null,
     componentIds: selection.componentIds ?? [],
+    componentSelectionIds: selection.componentSelectionIds ?? [],
     targets: selection.targets ?? null,
     hoveredComponent: selection.hoveredComponent ?? null,
     gumballConfig: selection.gumballConfig ?? null,
@@ -571,8 +574,9 @@ export function worldInstancePickBlocked(activeUtility: string | undefined): boo
   return activeUtility === "brush" || activeUtility === "volumeBrush" || activeUtility === "surfaceBrush";
 }
 
-/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), a paint-mode press on the model (`paintOnModel`, so one on empty space still orbits) or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. A finger has no second button, so it orbits under `select` too and selects with a tap; `selectMarquee` and `selectLasso` still draw. */
-export function world3dLeftPressOrbits(press: { readonly pointerType?: string; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly paintOnModel?: boolean; readonly engagementSessionActive?: boolean }): boolean {
+/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A primary capture, a held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), a paint-mode press on the model (`paintOnModel`, so one on empty space still orbits) or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. A finger has no second button, so it orbits under `select` too and selects with a tap; `selectMarquee` and `selectLasso` still draw. */
+export function world3dLeftPressOrbits(press: { readonly pointerType?: string; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly primaryCaptured?: boolean; readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly paintOnModel?: boolean; readonly engagementSessionActive?: boolean }): boolean {
+  if (state.primaryCaptured) return false;
   if (press.shiftKey || press.ctrlKey || press.metaKey) return false;
   if (state.paintMode) return state.paintOnModel === false;
   if (state.engagementSessionActive) return press.altKey === true;
@@ -891,6 +895,26 @@ export function world3dComponentInteractionTarget(instances: readonly WorldInsta
   const label = references?.[componentId];
   if (!label || !/^[1-9][0-9]{0,19}$/.test(label) || BigInt(label) > 18446744073709551615n || references!.filter(value => value === label).length !== 1) return undefined;
   return { granularity, id: `${id}~${source.handle}~${label}~${source.revision}` };
+}
+
+/** 🎨️ Resolves selected component targets against their own instance and authored identity. */
+export function world3dSelectedComponentIdsByInstanceV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], mode: string, selection: Pick<WorldSelectionRecord, "ids" | "gumballSelectionIds" | "componentSelectionIds">): Map<string, Set<number>> {
+  const byInstance = new Map<string, Set<number>>();
+  const byTarget = new Map(instances.map(instance => [instance.interactionId ?? instance.id, instance]));
+  const meshById = new Map(meshes.map(mesh => [mesh.id, mesh]));
+  for (const target of new Set(selection.componentSelectionIds ?? [...(selection.ids ?? []), ...(selection.gumballSelectionIds ?? [])])) {
+    const address = /^(.+)\.(vertex|edge|face)\.(0|[1-9][0-9]*)(?=~|$)/.exec(target);
+    if (!address || address[2] !== mode) continue;
+    const instance = byTarget.get(address[1]!);
+    const group = Number(address[3]);
+    if (!instance || !Number.isSafeInteger(group)) continue;
+    const mesh = meshById.get(instance.meshId ?? instance.id);
+    if (!mesh || world3dComponentInteractionTarget([instance], [mesh], instance.id, address[2]!, group)?.id !== target) continue;
+    let groups = byInstance.get(instance.id);
+    if (!groups) byInstance.set(instance.id, groups = new Set());
+    groups.add(group);
+  }
+  return byInstance;
 }
 
 /** 🏷️ The component labels an instance's mesh authors at one granularity; they are the targets themselves. Absent for positional and analytic components. */

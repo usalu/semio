@@ -1,0 +1,17 @@
+{
+ "source": "Hand-written from the stated rules; no library models a drawing stroke.",
+ "cases": [
+  { "name": "solid to linear gradient", "stroke": { "color": [1, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter" }, "edit": { "kind": "type", "value": "linearGradient" },
+    "after": { "color": [1, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter", "paint": { "kind": "linearGradient", "x1": 0, "y1": 0, "x2": 100, "y2": 0, "stops": [{ "offset": 0, "color": [1, 0, 0, 1] }, { "offset": 1, "color": [1, 1, 1, 1] }] } } },
+  { "name": "gradient back to solid takes the first stop", "stroke": { "color": [0, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter", "paint": { "kind": "radialGradient", "cx": 5, "cy": 5, "r": 5, "stops": [{ "offset": 0, "color": [0, 1, 0, 1] }, { "offset": 1, "color": [0, 0, 1, 1] }] } }, "edit": { "kind": "type", "value": "solid" },
+    "after": { "color": [0, 1, 0, 1], "width": 2, "cap": "butt", "join": "miter" } },
+  { "name": "solid colour edit writes the stroke colour", "stroke": { "color": [0, 0, 0, 1], "width": 1, "cap": "round", "join": "round" }, "edit": { "kind": "color", "value": [0, 0, 1, 0.5] },
+    "after": { "color": [0, 0, 1, 0.5], "width": 1, "cap": "round", "join": "round" } },
+  { "name": "pattern keeps the solid colour underneath", "stroke": { "color": [0.5, 0.5, 0.5, 1], "width": 8, "cap": "butt", "join": "bevel" }, "edit": { "kind": "pattern", "asset": "tile", "width": 16, "height": 12 },
+    "after": { "color": [0.5, 0.5, 0.5, 1], "width": 8, "cap": "butt", "join": "bevel", "paint": { "kind": "pattern", "asset": "tile", "width": 16, "height": 12, "transform": [1, 0, 0, 1, 0, 0] } } },
+  { "name": "pattern back to solid restores the colour", "stroke": { "color": [0.5, 0.5, 0.5, 1], "width": 8, "cap": "butt", "join": "bevel", "paint": { "kind": "pattern", "asset": "tile", "width": 16, "height": 12, "transform": [1, 0, 0, 1, 0, 0] } }, "edit": { "kind": "type", "value": "solid" },
+    "after": { "color": [0.5, 0.5, 0.5, 1], "width": 8, "cap": "butt", "join": "bevel" } },
+  { "name": "no paint is refused", "stroke": { "color": [0, 0, 0, 1], "width": 1, "cap": "butt", "join": "miter" }, "edit": { "kind": "type", "value": "none" }, "error": "drawing.fill.stroke-needs-paint" },
+  { "name": "a stop edit on a solid stroke is refused", "stroke": { "color": [0, 0, 0, 1], "width": 1, "cap": "butt", "join": "miter" }, "edit": { "kind": "addStop", "offset": 0.5 }, "error": "drawing.fill.gradient-required" }
+ ]
+}

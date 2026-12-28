@@ -6,7 +6,8 @@ import type { ActiveSession } from "../../🐚️Shell/📦️program-sessions/�
 
 export type ProgramRetirementOwnerV1 = Readonly<{ handle: PluginWasmHandle; session: ActiveSession; name: string }>;
 export type ProgramRetirementAdmissionV1 = Readonly<{ current: () => boolean; release: () => void }>;
-export type ProgramRetirementLeaseV1 = ProgramRetirementAdmissionV1 & Readonly<{ retire: () => Promise<boolean> }>;
+/** 🔏️ Commits a synchronous replacement under the retirement admission before detaching its previous owners. */
+export type ProgramRetirementLeaseV1 = ProgramRetirementAdmissionV1 & Readonly<{ retire: (commit?: () => void) => Promise<boolean> }>;
 export type ProgramRetirementWorkV1 = Readonly<{
   signal: AbortSignal;
   persist: (owner: ProgramRetirementOwnerV1, signal: AbortSignal) => Promise<void>;
@@ -84,9 +85,9 @@ export function sameProgramRetirementOwnersV1(captured: readonly ProgramRetireme
   return captured.length === live.length && captured.every(owner => live.some(candidate => candidate.handle === owner.handle && candidate.session.pluginId === owner.session.pluginId && candidate.session.app.id === owner.session.app.id && candidate.session.instanceId === owner.session.instanceId));
 }
 
-/** 💾️ Whether retiring a program must first keep its document: only a document with an identity can be kept, and only a shell with a data folder can keep anything, so a folderless shell retires the program without a save it could never acknowledge ({@link admitProgramRetirementV1}). */
-export function programRetirementKeepsDocumentV1(localDataDir: string | undefined, parentDocumentId: string | null): boolean {
-  return Boolean(localDataDir) && parentDocumentId !== null;
+/** 💾️ Whether retiring a program must first keep its document: only a document with an identity can be kept, and only a shell with a data folder can keep anything, so a folderless shell retires the program without a save it could never acknowledge; an example nobody changed (`touched` is false) holds nothing of the person's and is not kept, or every start would leave a copy of it behind ({@link admitProgramRetirementV1}). */
+export function programRetirementKeepsDocumentV1(localDataDir: string | undefined, parentDocumentId: string | null, touched: boolean): boolean {
+  return touched && Boolean(localDataDir) && parentDocumentId !== null;
 }
 
 /** 🪦️ Resolves once no program retirement is running: a document open must not start while the previous program of the same document is still retiring, or it re-focuses or races the retiring instance. Bounded so a stuck retirement cannot hold an open forever. */

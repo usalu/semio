@@ -25,9 +25,35 @@ pub fn menu_bar_control(control_id: &str) -> Option<&str> {
 }
 
 impl<'ctx> PointerCtx<'ctx> {
+    /// 🧭️ Pointer and keyboard activation use the window captured when the menu opened.
+    pub async fn activate_menu_descriptor(&mut self, descriptor: ActionDescriptor) -> Result<(), String> {
+        if descriptor.controller_id == SHELL_MENU_CONTROLLER_ID {
+            return self.activate_palette_action(&descriptor.action).await;
+        }
+        match descriptor.action.as_str() {
+            "shell.openPalette" => self.commands.set_search_open(true, self.input),
+            "shell.openActionPane" => {
+                let Some(args) = descriptor.args.as_ref() else { return Ok(()) };
+                let Some(id) = args.get("windowId").and_then(|value| value.as_str()) else { return Ok(()) };
+                let Some(action) = args.get("actionId").and_then(|value| value.as_str()) else { return Ok(()) };
+                let Some(session) = self.docs.input_session(Some(id), &self.plugins) else { return Ok(()) };
+                let Some((_, kind)) = self.dock.menu_window(&self.docs, &self.windows, &self.plugins, Some(id)) else { return Ok(()) };
+                if session.app.controller_id != descriptor.controller_id || !semio_framework::resolve_window_actions(&session.app, kind).iter().any(|entry| entry.id == action && entry.in_palette && semio_framework::args_require_staged_form(&entry.args)) {
+                    return Ok(());
+                }
+                self.windows.active_window_id = Some(id.into());
+                self.windows.action_panel_folded.insert(id.into(), false);
+                self.windows.action_panel_expanded.insert(id.into(), action.into());
+                self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
+            }
+            _ => { self.as_actions().dispatch_action(descriptor).await?; }
+        }
+        Ok(())
+    }
+
     /// 🍔️ Opens the menu `name` under `anchor`; `compact` opens one submenu per menu.
     pub async fn open_menu_bar(&mut self, name: &str, anchor: Rect) {
-        let menus = self.docs.menu_bar_menus(&self.chrome, &self.plugins, &self.prefs);
+        let menus = self.docs.menu_bar_menus(self.dock.menu_window(&self.docs, &self.windows, &self.plugins, None), &self.chrome, &self.plugins, &self.prefs);
         let items = if Some(name) == menu_bar_control(SHELL_MENU_COMPACT_CONTROL_ID) {
             menus.into_iter().map(|menu| ContextMenuItem { id: format!("{SHELL_MENU_ROW_PREFIX}{}", menu.id), label: menu.label.to_owned(), children: menu_bar_rows(menu), ..Default::default() }).collect()
         } else {

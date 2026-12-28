@@ -2,8 +2,28 @@
 
 use super::*;
 
+#[path = "group-preview-stage.rs"]
+mod group_preview_stage;
+
 // #region gpu
 pub(super) struct GpuSessionRoots { pub(super) device:gpu_device::Device,pub(super) queue:gpu_device::Queue,pub(super) commands:gpu_device::Buffer }
+
+pub(super) struct PreviewStage {
+    pub identity: semio_ui_prepared::PreparedMeshPreviewIdentity,
+    pub mesh: Option<PreviewMeshGpu>,
+    pub sequence: semio_ui_prepared::PreparedMeshPreviewSequence,
+    pub candidates: [Option<(RasterTextureWitness, u32, bool, semio_ui_prepared::PreparedMeshPreviewPage)>; semio_ui_prepared::PreparedMeshPreviewPage::MAX_BATCH_PAGES],
+    pub candidate_len: usize,
+    pub patch: usize,
+    pub bytes: u64,
+    pub handle: Option<semio_ui_prepared::PreparedMeshPreviewAcknowledger>,
+    pub accepted: usize,
+    pub last_used: Option<RasterTextureWitness>,
+    pub drawn: Option<RasterTextureWitness>,
+    pub protected: Option<RasterTextureWitness>,
+    pub retirement_fence: Option<gpu_device::Submission>,
+    pub fence_closed: bool,
+}
 
 pub struct GpuContext {
     pub(super) roots: Arc<GpuSessionRoots>,
@@ -15,6 +35,8 @@ pub struct GpuContext {
     depth_texture: Option<gpu_device::Texture>,
     pub(super) depth_view: Option<gpu_device::TextureView>,
     pub(super) mesh_store: MeshGpuTable,
+    pub(super) preview_stage: Option<PreviewStage>,
+    pub(super) accepted_previews: [Option<PreviewStage>; MESH_GPU_ACCEPTED_PREVIEW_CAPACITY],
     pub(super) raster_store: RasterTextureTable,
     pub(super) scene_color: Option<SceneColorTarget>,
     pub(super) composite_color: Option<PreparedCompositeTarget>,
@@ -63,6 +85,8 @@ impl GpuContext {
             depth_texture: None,
             depth_view: None,
             mesh_store: MeshGpuTable::default(),
+            preview_stage: None,
+            accepted_previews: std::array::from_fn(|_|None),
             raster_store,
             scene_color: None,
             composite_color: None,
@@ -223,7 +247,8 @@ impl GpuContext {
     /// one accumulates toward its bound.
     pub fn prepared_upload_progress(&self) -> (u32, u32, usize) {
         let (vertex, index) = self.mesh_store.upload_progress();
-        (vertex, index, self.atlas_upload.map_or(0, |cursor| cursor.page))
+        let progress=self.preview_stage.as_ref().map_or(0,|stage|stage.mesh.as_ref().map_or(stage.bytes,PreviewMeshGpu::copy_progress).saturating_add(stage.patch as u64).saturating_add(stage.candidate_len as u64));
+        (vertex, index, self.atlas_upload.map_or(0, |cursor| cursor.page).wrapping_add(progress as usize))
     }
 
     pub fn retire_mesh_exact_step(&mut self, key: &str, version: u64) -> Result<bool, &'static str> {

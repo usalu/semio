@@ -75,7 +75,7 @@ pub const NESTED_STEP_TURN_SHARE: u64 = 16;
 
 /// 🔭️ The wall budget of one nested step: `floor_us`, or a `NESTED_STEP_TURN_SHARE`th of what its host turn has left when that is more. A frame-sized turn keeps the floor; a seconds-long headless turn lets a slow interpreter reach its first unit of work. Cases: `🔣️.json`.
 pub fn scaled_step_budget_us(floor_us: u64, turn_remaining_us: u64) -> u64 {
-    floor_us.max(turn_remaining_us / NESTED_STEP_TURN_SHARE)
+    floor_us.max(turn_remaining_us.min(GUEST_LIFECYCLE_TURN_CEILING_US) / NESTED_STEP_TURN_SHARE)
 }
 
 /// 🔂️ The guest turns a value refreshed once per turn must outlive, so one slow turn never expires it.

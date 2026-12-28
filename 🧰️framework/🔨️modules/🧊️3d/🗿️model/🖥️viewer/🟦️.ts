@@ -2,6 +2,7 @@
  * @see ./🧬️contract/🟦️.ts */
 export { VERTEX_STRIDE, SKIN_STRIDE, MATERIAL_STRIDE, inScene } from "./🧬️contract/🟦️.ts";
 export type { Bounds, Draw, Frame, Light, RenderBackend, RenderStyle, BackendStatus, Scene, SceneMaterial, ScenePrimitive, SceneSkin, SceneSet, V4, FramePose } from "./🧬️contract/🟦️.ts";
+export { encodeViewportPng, type ViewportPixels } from "./📸️capture/🟦️.ts";
 export { sceneOf, sceneOfAsync, buildScene, SceneError } from "./🧱️scene/🟦️.ts";
 export { createFrame, frameOf, posedPositions, boundsOf, type FrameInput, type Lighting } from "./🎞️frame/🟦️.ts";
 export { PRESETS, cameraOf, withPreset, basisOf, fitCamera, orbit, pan, zoom, visibleHeight, clipPlanes, viewMatrix, projectionMatrix, rayOf, type CameraState, type CameraPreset, type Projection, type Ray } from "./📷️camera/🟦️.ts";

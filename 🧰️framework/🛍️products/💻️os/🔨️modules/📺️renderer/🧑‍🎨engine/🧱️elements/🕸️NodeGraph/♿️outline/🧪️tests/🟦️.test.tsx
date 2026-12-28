@@ -24,8 +24,9 @@ describe("node graph accessible outline", () => {
     const focus = vi.fn();
     const { container } = render(<GraphAccessibleOutline scene={fixture.scene} labels={labels} onFocusNode={focus} />);
     expect([...container.querySelectorAll("[data-graph-outline-node] > button")].map((button) => computeAccessibleName(button))).toEqual(fixture.accessibleNames);
-    fireEvent.click(container.querySelector("[data-graph-problems] button")!);
-    expect(focus).toHaveBeenCalledWith("m");
+    const problem = container.querySelector("[data-graph-problems] button")!;
+    fireEvent.click(problem);
+    expect(focus).toHaveBeenCalledWith(fixture.problemFocus);
     expect((await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
   });
 
@@ -46,6 +47,19 @@ describe("node graph accessible outline", () => {
     const { getByRole } = render(<GraphAccessibleOutline scene={scene} labels={labels} actions={actions} onFocusNode={() => {}} />);
     for (const name of ["Enable: Radius", "Disable: Double"]) fireEvent.click(getByRole("button", { name }));
     expect(onEdit.mock.calls.map(([operations]) => operations[0])).toEqual([{ operation: "setNodeParam", nodeId: "n", key: "disabled", value: "false" }, { operation: "setNodeParam", nodeId: "m", key: "disabled", value: "true" }]);
+  });
+
+  it("routes unchanged rows to the latest owner after rerender", () => {
+    const firstFocus = vi.fn(), nextFocus = vi.fn(), firstEdit = vi.fn(), nextEdit = vi.fn();
+    const actions = { labels: { duplicate: "Duplicate", group: "Group", ungroup: "Ungroup", rename: "Rename", openCluster: "Open", openDefinition: "Definition", disable: "Disable", enable: "Enable" }, editable: true, onOpen: () => {}, onRename: () => {}, onEdit: firstEdit };
+    const { getByRole, rerender } = render(<GraphAccessibleOutline scene={fixture.scene} labels={labels} actions={actions} onFocusNode={firstFocus} />);
+    rerender(<GraphAccessibleOutline scene={fixture.scene} labels={labels} actions={{ ...actions, onEdit: nextEdit }} onFocusNode={nextFocus} />);
+    fireEvent.click(getByRole("button", { name: fixture.accessibleNames[0] }));
+    fireEvent.click(getByRole("button", { name: "Duplicate: Radius" }));
+    expect(firstFocus).not.toHaveBeenCalled();
+    expect(firstEdit).not.toHaveBeenCalled();
+    expect(nextFocus).toHaveBeenCalledWith("n");
+    expect(nextEdit).toHaveBeenCalledWith([{ operation: "duplicate", nodeIds: ["n"] }]);
   });
 
   it("announces only settled changes, in one short batch", () => {

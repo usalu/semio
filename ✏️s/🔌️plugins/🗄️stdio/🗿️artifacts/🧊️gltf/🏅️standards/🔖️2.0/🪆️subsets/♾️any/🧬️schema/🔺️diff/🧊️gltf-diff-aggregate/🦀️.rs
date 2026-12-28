@@ -340,11 +340,6 @@ impl protocol::ColdMutationDiff<GltfSnapshot> for GltfDiff {
         if let Some(v) = self.source_form {
             next.source_form = v;
         }
-        if let Some(scene) = next.document.scene {
-            if scene >= next.document.scenes.len() {
-                return Err(protocol::MutationApplyError::new("mutation.apply.invalid-reference", format!("default scene index {scene} does not address a scene")).at(["document/scene"]));
-            }
-        }
         Ok(next)
     
         })(&*unpublished)?;

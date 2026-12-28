@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {mock} from "bun:test";
+import {pluginSuppressionFor} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/candidate-dependencies.ts";
+mock.module("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx",()=>({preparePluginModuleResilient:async()=>null}));
+const {stagePluginReplacementV1}=await import("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/staged-replacement.ts");
+const text=await readFile("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🔄️reload-and-extension-callbacks/🟦️.ts","utf8");
+const start=text.indexOf("  const reloadPlugin = useCallback("), end=text.indexOf("\n\n  /**",start); assert(start>=0&&end>start);
+const js=new Bun.Transpiler({loader:"ts"}).transformSync(text.slice(start,end)+"\nreturn reloadPlugin;");
+const names=["stagePluginReplacementV1","useCallback","installPlugin","establishPrimarySession","hostMode","pluginSource","retireDirectoryHomeOwner","recordPluginArtifactRebuiltAt","pluginOpInFlightRef","pluginPrerequisiteReserved","suppressedPluginIdsRef","pluginSuppressionFor","explicitReloadStampRef","pluginArtifactRebuiltAtRef","loadedPluginsRef","dispatch"];
+let release!:()=>void; const gate=new Promise<void>(r=>release=r); const suppressed={current:new Set(["a"])};
+const source={id:"hub",acquireModule:async()=>{await gate;throw Error("unavailable")}}; const loaded={current:[{handle:{pluginId:"a"},manifest:{pluginId:"a",version:"1.0.0",apps:[],dependencies:[]}}]};
+const reload=new Function(...names,js)(stagePluginReplacementV1,(f:any)=>f,async()=>"failed",async()=>{},false,source,async()=>{},()=>{},{current:new Set()},()=>false,suppressed,pluginSuppressionFor,{current:0},{current:new Map()},loaded,()=>{});
+const pending=reload("a",undefined,undefined,{selectedPluginIds:new Set(["a"])});await Promise.resolve();assert.equal(suppressed.current.has("a"),true);release();assert.equal(await pending,"failed");assert.equal(suppressed.current.has("a"),true);assert.equal(loaded.current.length,1);
+console.log("PASS actual reload callback retains suppression during and after failed acquisition");

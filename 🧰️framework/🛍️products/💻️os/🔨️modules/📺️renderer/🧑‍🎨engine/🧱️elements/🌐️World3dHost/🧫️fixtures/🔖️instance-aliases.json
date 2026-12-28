@@ -1,0 +1,20 @@
+{
+  "instances": [
+    { "id": "node-0-0", "interactionId": "node-0" },
+    { "id": "node-0-1", "interactionId": "node-0" },
+    { "id": "node-1-0", "interactionId": "node-1" },
+    { "id": "plain" }
+  ],
+  "cases": [
+    { "ids": ["node-0"], "expected": ["node-0-0", "node-0-1"] },
+    { "ids": ["node-0-1"], "expected": ["node-0-1"] },
+    { "ids": ["node-0", "node-0-0", "plain"], "expected": ["node-0-0", "node-0-1", "plain"] },
+    { "ids": ["elsewhere"], "expected": ["elsewhere"] }
+  ],
+  "hover": [
+    { "hoveredIds": null, "hoveredId": "node-0", "expected": ["node-0-0", "node-0-1"] },
+    { "hoveredIds": null, "hoveredId": "plain", "expected": null },
+    { "hoveredIds": ["node-1"], "hoveredId": null, "expected": ["node-1-0"] },
+    { "hoveredIds": null, "hoveredId": null, "expected": null }
+  ]
+}

@@ -24,6 +24,8 @@ pub struct HostWindowLifecycle {
     dropped: Vec<std::path::PathBuf>,
     dropped_files: Vec<HostDroppedFile>,
     local_catalog: Option<String>,
+    hub_plugin_scope_changed: bool,
+    extension_store_changed: bool,
 }
 
 /// 🛬️ One OS file the browser page took from a drop and holds for the shell: the page's token for the `File`, its name, byte size, MIME claim and the canvas point it was dropped at.
@@ -113,10 +115,54 @@ pub fn take_host_dropped_files() -> Vec<HostDroppedFile> {
     std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().dropped_files)
 }
 
+/// 🔔️ Records a committed browser Hub discovery scope change for the shell turn.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub fn note_host_hub_plugin_scope_change() {
+    HOST_WINDOW_LIFECYCLE.borrow_mut().hub_plugin_scope_changed = true;
+}
+
+/// 📨️ Drains the mount's coalesced scope notification.
+#[cfg(any(test, target_arch = "wasm32"))]
+pub fn take_host_hub_plugin_scope_change() -> bool {
+    std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().hub_plugin_scope_changed)
+}
+
+/// 📬️ Schedules a fresh extension Store read on the owning shell turn.
+pub fn note_host_extension_store_change() {
+    HOST_WINDOW_LIFECYCLE.borrow_mut().extension_store_changed = true;
+}
+
+/// 📭️ Coalesces Store notifications until the shell consumes the latest listing.
+pub fn take_host_extension_store_change() -> bool {
+    std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().extension_store_changed)
+}
+
+#[cfg(test)]
+#[test]
+fn extension_store_change_is_drained_once() {
+    assert!(!take_host_extension_store_change());
+    note_host_extension_store_change();
+    note_host_extension_store_change();
+    assert!(host_window_lifecycle_pending());
+    assert!(take_host_extension_store_change());
+    assert!(!take_host_extension_store_change());
+}
+
+#[cfg(test)]
+#[test]
+fn hub_discovery_scope_change_is_drained_once() {
+    assert!(!take_host_hub_plugin_scope_change());
+    note_host_hub_plugin_scope_change();
+    note_host_hub_plugin_scope_change();
+    assert!(host_window_lifecycle_pending());
+    assert!(take_host_hub_plugin_scope_change());
+    assert!(!take_host_hub_plugin_scope_change());
+}
+
 /// 🚪️ Whether a lifecycle note awaits the shell's next drain.
 pub fn host_window_lifecycle_pending() -> bool {
     let lifecycle = HOST_WINDOW_LIFECYCLE.borrow();
-    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || lifecycle.local_catalog.is_some()
+    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || lifecycle.local_catalog.is_some() || lifecycle.hub_plugin_scope_changed || lifecycle.extension_store_changed
 }
 //#endregion 🚪️HostWindowLifecycle
 //#endregion ShellInput

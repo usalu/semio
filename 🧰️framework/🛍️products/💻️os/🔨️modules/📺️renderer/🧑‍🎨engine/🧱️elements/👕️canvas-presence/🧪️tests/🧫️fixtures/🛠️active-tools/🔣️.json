@@ -1,0 +1,4 @@
+[
+  {"instance": 1, "spawned": null, "tool": "draw", "expected": "draw", "windows": [{"id": "main", "utility": "pan"}, {"id": "detail", "utility": "zoom"}]},
+  {"instance": 2, "spawned": "child", "tool": "erase", "expected": "erase", "windows": [{"id": "child", "utility": "select"}]}
+]

@@ -1,0 +1,22 @@
+{
+  "schema": "semio.test.package-asset-receipt.v1",
+  "name": "fonts/a.ttf",
+  "contents": [
+    {
+      "utf8": "first",
+      "length": 5,
+      "sha256": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e"
+    },
+    {
+      "utf8": "other",
+      "length": 5,
+      "sha256": "d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa"
+    }
+  ],
+  "expect": {
+    "sameNameAndLength": true,
+    "sameDigest": false,
+    "oldReceiptMatchesReplacement": false,
+    "oldBytesAdmittedByReplacement": false
+  }
+}

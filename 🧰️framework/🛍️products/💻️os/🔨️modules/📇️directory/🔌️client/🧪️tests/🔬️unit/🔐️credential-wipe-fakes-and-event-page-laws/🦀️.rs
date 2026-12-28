@@ -127,6 +127,12 @@ impl DirectoryTransport for FakeTransport {
         self.http(ctx, HttpMethod::Get, url, bearer, None).await
     }
 
+    async fn get_accepting_bounded(&self, ctx: &OperationContext, url: &str, bearer: Option<&str>, accept: &str, max_bytes: usize) -> Result<HttpResponse, TransportError> {
+        let response = self.get_accepting(ctx, url, bearer, accept).await?;
+        if response.body.len() > max_bytes { return Err(TransportError::Io("bounded response exceeded byte limit".into())); }
+        Ok(response)
+    }
+
     fn issue_socket_grant(&self, ctx: &OperationContext, url: &str, bearer: &str, body: &[u8], _timeout_ms: u64) -> Result<HttpResponse, TransportError> {
         if ctx.cancel.is_cancelled_now() {
             return Err(TransportError::Cancelled);
@@ -414,4 +420,54 @@ fn execution_target_status_vocabulary_matches_the_corpus() {
         assert_eq!(decoded.aria_role(), corpus["expected"]["statusRoles"][code.as_str()].as_str().expect("role"), "{code} role");
     }
     assert_eq!(status.len(), 9, "the corpus names every status the twins speak");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn native_package_fetch_binds_receipt_and_reports_stale_before_fetching_payloads() {
+    use crate::schema::native_plugin_roster::{NativePluginPackageV1, NativePluginRosterV1, SpaceNativePluginRosterV1};
+    use semio_plugin_component_receipt::{ComponentProfileV1, ComponentReceiptV1};
+    let component = b"\0asm\x01\0\0\0".to_vec();
+    let descriptor = b"fixture descriptor".to_vec();
+    let hash = semio_framework_hash::sha256_hex;
+    let receipt = ComponentReceiptV1 {
+        schema: "semio.plugin.component-receipt/v1".into(), plugin_id: "stdio-video".into(), package_id: "semio:stdio-video".into(),
+        profile: ComponentProfileV1::Release, target: "wasm32-wasip2".into(), wasm_sha256: hash(&component), wasm_bytes: component.len() as u64,
+        semantic_descriptor_sha256: hash(&descriptor), toolchain: format!("rustc 1.90.0 ({})", "a".repeat(40)),
+        source_tree_digest: "b".repeat(64), provenance_sha256: "c".repeat(64),
+    }.encode_canonical();
+    let package = NativePluginPackageV1 { plugin_id: "stdio-video".into(), package_id: "semio:stdio-video".into(), version: "1.0.0".into(),
+        component_sha256: hash(&component), descriptor_sha256: hash(&descriptor), receipt_sha256: hash(&receipt), dependencies: vec![], tags: vec!["video".into()] };
+    let roster = SpaceNativePluginRosterV1 { schema: "semio.hub.space-native-roster/v1".into(), space_id: "space-1".into(), roster: NativePluginRosterV1::new(vec![package]) };
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️native-package.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let transport = FakeTransport::default();
+        let capability = format!("session.v1.{}.{}", "a".repeat(32), "b".repeat(64));
+        let client = authenticated_client(transport.clone(), &capability);
+        let mode = case["mode"].as_str().unwrap();
+        let response = if mode == "stale" || mode == "missing" { HttpResponse { status: if mode == "stale" { 409 } else { 404 }, body: vec![] } } else { HttpResponse { status: 200, body: if mode == "receipt-tampered" { b"bad".to_vec() } else { receipt.clone() } } };
+        transport.push_response(Ok(response)).await;
+        transport.push_response(Ok(HttpResponse { status: 200, body: descriptor.clone() })).await;
+        transport.push_response(Ok(HttpResponse { status: 200, body: if mode == "component-tampered" { b"bad".to_vec() } else { component.clone() } })).await;
+        let result = client.acquire_space_native_plugin_package(&root_ctx(), &roster, "stdio-video").await;
+        assert_eq!(result.is_ok(), case["ok"].as_bool().unwrap(), "{mode}");
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(requests.len(), case["requests"].as_u64().unwrap() as usize, "{mode}");
+        assert!(requests.first().unwrap().url.ends_with("/receipt"));
+        assert!(requests.iter().all(|r| r.bearer.as_deref() == Some(capability.as_str())));
+        assert!(transport.accepts.lock().unwrap().iter().all(|a| a == "application/octet-stream"));
+        if mode == "ok" {
+            let item = result.unwrap();
+            assert_eq!(item.component, component);
+            assert_eq!(item.descriptor, descriptor);
+            assert_eq!(item.receipt, receipt);
+            assert_eq!(item.roster_identity, roster.roster.identity);
+        }
+    }
+    let transport = FakeTransport::default();
+    let capability = format!("session.v1.{}.{}", "a".repeat(32), "b".repeat(64));
+    let client = authenticated_client(transport.clone(), &capability);
+    let ctx = root_ctx();
+    ctx.cancel.cancel_now();
+    assert!(matches!(client.acquire_space_native_plugin_package(&ctx, &roster, "stdio-video").await, Err(DirectoryClientError::Cancelled)));
+    assert!(transport.requests.lock().unwrap().is_empty());
 }

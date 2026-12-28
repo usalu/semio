@@ -16,7 +16,7 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use semio_s_artifact_stdio_zip::opc::{resolve_relationship_target, OpcPackage};
 use std::{collections::{BTreeMap, btree_map::Entry}, ops::Range};
-pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{WorkbookRelationshipCursor, WorksheetPartCursor};
+pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{WorkbookRelationshipCursor, WorkbookRelationshipOwnerCursor, WorkbookSheetCursor, WorkbookSheetNameCursor, WorkbookSheetNameStep, WorkbookSheetsCursor, WorksheetAttributeCursor, WorksheetPartCursor, WorksheetRelationshipCursor};
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
@@ -25,6 +25,9 @@ const OFFICE_RELATIONSHIP_NAMESPACES: [&str; 2] = [R_NS, R_NS_STRICT];
 
 #[path = "🧭️worksheet-identity/🦀️.rs"]
 pub mod worksheet_identity;
+#[path = "worksheet-sheet-id.rs"]
+mod worksheet_sheet_id;
+pub use worksheet_sheet_id::{WorkbookSheetIdAllocator, WorkbookSheetIdCursor, WorkbookSheetIdStep};
 #[path = "🔤️shared-string-index/🦀️.rs"]
 mod shared_string_index;
 #[path = "🔤️shared-string-table/🦀️.rs"]
@@ -32,8 +35,13 @@ mod shared_string_table;
 pub use shared_string_table::{RevisionSharedStringEntryCursor, RevisionSharedStringEntryStatus, RevisionSharedStringEntryStorage};
 #[path = "🧭️worksheet-output/🦀️.rs"]
 pub mod worksheet_output;
-#[path = "🔎️worksheet-cells/🦀️.rs"]
-pub mod worksheet_cells;
+pub use semio_s_artifact_stdio_xlsx_base_workbook_selection::worksheet_cells;
+#[path = "🎨️cell-style/🦀️.rs"]
+pub mod worksheet_cell_style;
+#[path = "🪟️sheet-pane/🦀️.rs"]
+pub mod worksheet_pane;
+#[path = "🔤️cell-text/🦀️.rs"]
+pub mod worksheet_cell_text;
 #[path = "🧮️array-groups/🦀️.rs"]
 pub mod array_groups;
 
@@ -206,7 +214,7 @@ fn referenced_shared_string_index<V: XmlRevisionView>(view: &V, path: &[usize]) 
                 };
                 if error == "unbound XML namespace prefix in sheet attribute" {
                     let (XmlNode::Element { attrs, .. }, _) = view.header(cell) else { return Err(error.into()) };
-                    return Err(format!("unbound XML namespace prefix in attribute {}", attrs.get(cursor.data_type.index).map_or("", |attribute| attribute.name.as_str())));
+                    return Err(format!("unbound XML namespace prefix in attribute {}", attrs.get(cursor.data_type.index()).map_or("", |attribute| attribute.name.as_str())));
                 }
                 if error == "unbound XML namespace prefix in shared string child" {
                     return Err(format!("unbound XML namespace prefix in element {}", cursor.index.child_name_in(view, cell).unwrap_or("")));
@@ -276,120 +284,6 @@ fn address_revision_in<V: XmlRevisionView>(snapshot: &XlsxSnapshot, view: &V, pa
     Ok(stream.revision())
 }
 
-/// 🔗️ Incremental owner and relationship-ID selection without copying package strings.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorksheetRelationshipCursor { low: usize, high: usize, group: usize, relationship: usize, offset: usize, phase: u8, selected: Option<(usize, usize)> }
-
-#[derive(Clone, Copy)]
-enum RelationshipMatch<'a> { Id(&'a str), TypeSuffix(&'a str) }
-
-impl WorksheetRelationshipCursor {
-    /// ⏭️ Examines at most `maximum_work` owner or ID bytes against an unchanged package.
-    pub fn advance(&mut self, package: &OpcPackage, owner: &[u8], id: &str, maximum_work: usize) -> (usize, bool) {
-        self.advance_for(package, owner, RelationshipMatch::Id(id), maximum_work)
-    }
-
-    fn advance_type_suffix(&mut self, package: &OpcPackage, owner: &[u8], suffix: &str, maximum_work: usize) -> (usize, bool) {
-        self.advance_for(package, owner, RelationshipMatch::TypeSuffix(suffix), maximum_work)
-    }
-
-    fn advance_for(&mut self, package: &OpcPackage, owner: &[u8], selection: RelationshipMatch<'_>, maximum_work: usize) -> (usize, bool) {
-        let mut used = 0;
-        while used < maximum_work && self.phase != 3 {
-            used += 1;
-            if self.phase == 0 {
-                self.high = package.relationships.owner_count();
-                self.phase = 1;
-                continue;
-            }
-            if self.phase == 1 {
-                if self.low >= self.high { self.phase = 3; continue; }
-                self.group = self.low + (self.high - self.low) / 2;
-                let Some((candidate, _)) = package.relationships.groups().nth(self.group) else { self.phase = 3; continue };
-                let common = candidate.len().min(owner.len());
-                let order = if self.offset < common {
-                    let order = candidate.as_bytes()[self.offset].cmp(&owner[self.offset]);
-                    self.offset += 1;
-                    if order.is_eq() && self.offset < common { continue; }
-                    if order.is_eq() { candidate.len().cmp(&owner.len()) } else { order }
-                } else { candidate.len().cmp(&owner.len()) };
-                self.offset = 0;
-                match order {
-                    std::cmp::Ordering::Less => self.low = self.group + 1,
-                    std::cmp::Ordering::Greater => self.high = self.group,
-                    std::cmp::Ordering::Equal => self.phase = 2,
-                }
-            } else {
-                let Some((_, relationships)) = package.relationships.groups().nth(self.group) else { self.phase = 3; continue };
-                let Some(relationship) = relationships.get(self.relationship) else { self.phase = 3; continue };
-                let (candidate, expected) = match selection {
-                    RelationshipMatch::Id(id) => (relationship.id.as_bytes(), id.as_bytes()),
-                    RelationshipMatch::TypeSuffix(suffix) => {
-                        let bytes = relationship.rel_type.as_bytes();
-                        let offset = bytes.len().saturating_sub(suffix.len());
-                        (&bytes[offset..], suffix.as_bytes())
-                    }
-                };
-                if candidate.len() != expected.len() || (self.offset < expected.len() && candidate[self.offset] != expected[self.offset]) { self.relationship += 1; self.offset = 0; continue; }
-                if self.offset < expected.len() { self.offset += 1; }
-                if self.offset == expected.len() { self.selected = Some((self.group, self.relationship)); self.phase = 3; }
-            }
-        }
-        (used, self.phase == 3)
-    }
-
-    /// 📍️ Borrows the selected relationship target after completion.
-    pub fn target<'a>(&self, package: &'a OpcPackage) -> Option<&'a str> {
-        let (group, index) = self.selected?;
-        package.relationships.groups().nth(group)?.1.get(index).map(|relationship| relationship.target.as_str())
-    }
-}
-
-/// 📚️ Resumable selection of the first SpreadsheetML `sheets` child of a workbook.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorkbookSheetsCursor { index: usize, matched: usize, phase: u8, name: WorksheetQualifiedNameCursor, namespace: WorksheetNamespaceCursor, selected: Option<usize>, complete: bool }
-
-impl WorkbookSheetsCursor {
-    /// ⏭️ Scans child names and namespace declarations using at most `maximum_work` units.
-    pub fn advance(&mut self, root: &XmlNode, maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        self.advance_for(root, "sheets", &SPREADSHEETML_NAMESPACES, maximum_work)
-    }
-
-    fn advance_for(&mut self, root: &XmlNode, expected: &str, namespaces: &[&str], maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        self.advance_nth(root, expected, namespaces, 0, maximum_work)
-    }
-
-    fn advance_nth(&mut self, root: &XmlNode, expected: &str, namespaces: &[&str], nth: usize, maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        let XmlNode::Element { children, .. } = root else { return Err("workbook root is not an element") };
-        let mut used = 0;
-        while used < maximum_work && !self.complete {
-            let Some(node) = children.get(self.index) else { self.complete = true; break };
-            let XmlNode::Element { name, .. } = node else { self.index += 1; used += 1; continue };
-            if self.phase == 0 {
-                let (work, done) = self.name.advance(name, maximum_work - used);
-                used += work;
-                if !done { break; }
-                self.phase = 1;
-            }
-            let (prefix, local) = self.name.parts(name).ok_or("workbook child name changed")?;
-            let ancestors = [root, node];
-            let (work, done) = self.namespace.advance(&ancestors, prefix, maximum_work - used);
-            used += work;
-            if !done { break; }
-            let uri = match self.namespace.namespace(&ancestors) { Some(uri) => uri, None if prefix.is_empty() => "", None => return Err("unbound XML namespace prefix in workbook child") };
-            if local == expected && namespaces.contains(&uri) {
-                if self.matched == nth { self.selected = Some(self.index); self.complete = true; break; }
-                self.matched += 1;
-            }
-            self.index += 1; self.phase = 0; self.name = WorksheetQualifiedNameCursor::default(); self.namespace = WorksheetNamespaceCursor::default();
-        }
-        Ok((used, self.complete))
-    }
-
-    /// 📍️ Returns the first matching child index after completion.
-    pub fn child_index(&self) -> Option<usize> { self.selected }
-}
-
 /// 📄️ Resumable selection of the sheetData child in the worksheet's own namespace.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WorksheetDataCursor { child: WorkbookSheetsCursor }
@@ -403,118 +297,6 @@ impl WorksheetDataCursor {
 
     /// 📍️ Returns the matching child index after completion.
     pub fn child_index(&self) -> Option<usize> { self.child.child_index() }
-}
-
-/// 🏷️ Resumable selection of a sheet's unqualified name or relationship-qualified ID.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorksheetAttributeCursor { relationship_id: bool, index: usize, phase: u8, name: WorksheetQualifiedNameCursor, namespace: WorksheetNamespaceCursor, selected: Option<usize>, complete: bool }
-
-impl WorksheetAttributeCursor {
-    /// 🌱️ Selects `name` when false and a relationship namespace `id` when true.
-    pub fn new(relationship_id: bool) -> Self { Self { relationship_id, ..Default::default() } }
-
-    /// ⏭️ Resolves attribute names and declarations under caller-owned immutable ancestors.
-    pub fn advance(&mut self, ancestors: &[&XmlNode], maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        if self.relationship_id {
-            self.advance_for(ancestors, "id", &OFFICE_RELATIONSHIP_NAMESPACES, maximum_work)
-        } else {
-            self.advance_for(ancestors, "name", &[""], maximum_work)
-        }
-    }
-
-    fn advance_for(&mut self, ancestors: &[&XmlNode], expected: &str, namespaces: &[&str], maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        self.advance_for_in(ancestors.len(), |index| ancestors.get(index).copied(), expected, namespaces, maximum_work)
-    }
-
-    fn advance_for_in<'a>(&mut self, ancestor_count: usize, ancestor: impl Fn(usize) -> Option<&'a XmlNode>, expected: &str, namespaces: &[&str], maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        let Some(XmlNode::Element { attrs, .. }) = ancestor_count.checked_sub(1).and_then(&ancestor) else { return Err("sheet is not an element") };
-        let mut used = 0;
-        while used < maximum_work && !self.complete {
-            let Some(attribute) = attrs.get(self.index) else { self.complete = true; break };
-            if self.phase == 0 {
-                let (work, done) = self.name.advance(&attribute.name, maximum_work - used);
-                used += work;
-                if !done { break; }
-                self.phase = 1;
-            }
-            if self.phase == 1 {
-                if used == maximum_work { break; }
-                used += 1; self.phase = 2;
-            }
-            let (prefix, local) = self.name.parts(&attribute.name).ok_or("sheet attribute name changed")?;
-            let uri = match prefix {
-                "" if self.name.is_unprefixed() => "",
-                "xml" => "http://www.w3.org/XML/1998/namespace",
-                "xmlns" => "http://www.w3.org/2000/xmlns/",
-                _ => {
-                    let (work, done) = self.namespace.advance_in(ancestor_count, &ancestor, prefix, maximum_work - used);
-                    used += work;
-                    if !done { break; }
-                    self.namespace.namespace_in(&ancestor).ok_or("unbound XML namespace prefix in sheet attribute")?
-                }
-            };
-            if local == expected && namespaces.contains(&uri) { self.selected = Some(self.index); self.complete = true; break; }
-            self.index += 1; self.phase = 0; self.name = WorksheetQualifiedNameCursor::default(); self.namespace = WorksheetNamespaceCursor::default();
-        }
-        Ok((used, self.complete))
-    }
-
-    /// 📍️ Borrows the first matching attribute value after completion.
-    pub fn value<'a>(&self, sheet: &'a XmlNode) -> Option<&'a str> {
-        let XmlNode::Element { attrs, .. } = sheet else { return None };
-        attrs.get(self.selected?).map(|attribute| attribute.value.as_str())
-    }
-}
-
-/// 📄️ Resumable selection of the first named SpreadsheetML sheet.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorkbookSheetCursor { index: usize, phase: u8, offset: usize, name: WorksheetQualifiedNameCursor, namespace: WorksheetNamespaceCursor, attribute: WorksheetAttributeCursor, selected: Option<usize>, complete: bool }
-
-impl WorkbookSheetCursor {
-    fn next_sheet(&mut self) {
-        self.index += 1; self.phase = 0; self.offset = 0;
-        self.name = WorksheetQualifiedNameCursor::default(); self.namespace = WorksheetNamespaceCursor::default(); self.attribute = WorksheetAttributeCursor::new(false);
-    }
-
-    /// ⏭️ Resolves sheet element namespaces and compares names within the work grant.
-    pub fn advance(&mut self, root: &XmlNode, sheets: &XmlNode, sheet_name: &str, maximum_work: usize) -> Result<(usize, bool), &'static str> {
-        let XmlNode::Element { children, .. } = sheets else { return Err("workbook sheets is not an element") };
-        let mut used = 0;
-        while used < maximum_work && !self.complete {
-            let Some(sheet) = children.get(self.index) else { self.complete = true; break };
-            let XmlNode::Element { name, .. } = sheet else { self.next_sheet(); used += 1; continue };
-            if self.phase == 0 {
-                let (work, done) = self.name.advance(name, maximum_work - used); used += work;
-                if !done { break; }
-                self.phase = 1;
-            }
-            let ancestors = [root, sheets, sheet];
-            if self.phase == 1 {
-                let (prefix, local) = self.name.parts(name).ok_or("sheet element name changed")?;
-                let (work, done) = self.namespace.advance(&ancestors, prefix, maximum_work - used); used += work;
-                if !done { break; }
-                let uri = match self.namespace.namespace(&ancestors) { Some(uri) => uri, None if prefix.is_empty() => "", None => return Err("unbound XML namespace prefix in sheet element") };
-                if local != "sheet" || !SPREADSHEETML_NAMESPACES.contains(&uri) { self.next_sheet(); continue; }
-                self.phase = 2;
-            }
-            if self.phase == 2 {
-                let (work, done) = self.attribute.advance(&ancestors, maximum_work - used)?; used += work;
-                if !done { break; }
-                if self.attribute.value(sheet).is_none() { self.next_sheet(); continue; }
-                self.phase = 3;
-            }
-            if used == maximum_work { break; }
-            let candidate = self.attribute.value(sheet).ok_or("sheet name changed")?;
-            used += 1;
-            if candidate.len() != sheet_name.len() || (self.offset < sheet_name.len() && candidate.as_bytes()[self.offset] != sheet_name.as_bytes()[self.offset]) { self.next_sheet(); continue; }
-            if self.offset < sheet_name.len() { self.offset += 1; }
-            if self.offset == sheet_name.len() { self.selected = Some(self.index); self.complete = true; }
-        }
-        Ok((used, self.complete))
-    }
-
-    /// 📍️ Returns the first matching sheet index after completion.
-    pub fn child_index(&self) -> Option<usize> { self.selected }
 }
 
 fn worksheet_root_matches(root: &XmlNode, namespaces: &[&str], local: &str) -> Result<bool, String> {
@@ -1020,6 +802,7 @@ pub fn xlsx_cell_address(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, co
 
 /// 🧷️ The editable address revision and workbook-local style reference of a stored cell.
 pub struct XlsxVisibleCell {
+    pub node_path: [usize; 3],
     pub revision: String,
     pub style_index: Result<usize, String>,
 }
@@ -1040,7 +823,7 @@ impl<'a> XlsxVisibleCellCollector<'a> {
         let (node, scope) = scoped_node_at_path_in(&self.view, &path)?;
         let revision = address_revision_in(self.snapshot, &self.view, &path)?;
         let style_index = attribute_value(node, &scope, &[""], "s").and_then(|index| index.unwrap_or("0").parse().map_err(|_| "invalid style index".into()));
-        Ok(XlsxVisibleCell { revision, style_index })
+        Ok(XlsxVisibleCell { node_path: path, revision, style_index })
     }
 }
 
@@ -1074,10 +857,11 @@ pub fn xlsx_visible_cells(
                 continue;
             }
             if let Entry::Vacant(entry) = visible.entry((row.position, cell.position)) {
-                let revision = address_revision_in(snapshot, &view, &[path[0], row.index, cell.index])?;
+                let node_path = [path[0], row.index, cell.index];
+                let revision = address_revision_in(snapshot, &view, &node_path)?;
                 let style_index = attribute_value(cell.node, &cell.scope, &[""], "s")
                     .and_then(|index| index.unwrap_or("0").parse().map_err(|_| "invalid style index".into()));
-                entry.insert(XlsxVisibleCell { revision, style_index });
+                entry.insert(XlsxVisibleCell { node_path, revision, style_index });
             }
         }
     }
@@ -1247,6 +1031,33 @@ mod revision_stream_tests {
         use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
         let root = XmlNode::Element { name: "p:workbook".into(), attrs: vec![XmlAttr { name: "xmlns:p".into(), value: SML_NS.into() }], children: Vec::new() };
         assert_eq!(worksheet_root_matches(&root, &SPREADSHEETML_NAMESPACES, "workbook"), element_matches(&root, &namespace_scope(&[], &root), &SPREADSHEETML_NAMESPACES, "workbook"));
+    }
+
+    #[test]
+    fn worksheet_discovery_stops_before_revision_and_matches_address() {
+        use worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityStatus as S};
+        let source = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }, XlsxSheet { name: "Sheet2".into(), cells: Vec::new() }], shared_strings: Vec::new() };
+        let snapshot = build_minimal_xlsx(source);
+        let expected = xlsx_worksheet_address(&snapshot, "Sheet2").unwrap();
+        let mut cursor = WorksheetIdentityCursor::default();
+        let (mut workbook, mut worksheet) = (Vec::new(), Vec::new());
+        let mut complete = false;
+        for _ in 0..10_000 {
+            let (work, status) = cursor.advance_worksheet(&snapshot, "Sheet2", &mut workbook, &mut worksheet, 1).unwrap();
+            assert!(work <= 1);
+            match status {
+                S::Complete => { complete = true; break; },
+                S::Progress | S::NeedBudget(_) => {},
+                S::NeedWorkbookBytes(n) => workbook.resize(n, 0),
+                S::NeedWorksheetBytes(n) => worksheet.resize(n, 0),
+                _ => panic!("discovery requested revision resources"),
+            }
+        }
+        assert!(complete);
+        assert_eq!(cursor.worksheet_path(&worksheet), Some(expected.part_path.as_bytes()));
+        assert_eq!(snapshot.xml_parts[cursor.worksheet_part_index().unwrap()].path, expected.part_path);
+        assert_eq!(cursor.worksheet_ordinal(), Some(1));
+        assert!(cursor.revision().is_none());
     }
 
     #[test]

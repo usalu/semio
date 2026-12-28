@@ -6,8 +6,9 @@ import offloadSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutExecutionPlatformIsV1,type CheckoutExecutionPlatformV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {createRemoteAdoptPortV1} from "../🧲️adopt/🟦️.ts";
-import {remoteDeclineOfV1,runRemoteOperationV1,type RemoteDeclineV1,type RemoteOperationPortsV1,type RemotePlacementTargetV1} from "../🔌️client/🟦️.ts";
+import {runRemoteOperationV1,type RemoteDeclineV1,type RemoteOperationPortsV1,type RemotePlacementTargetV1} from "../🔌️client/🟦️.ts";
 import {remoteRequestMemoryMegabytesV1} from "../📏️measured/🟦️.ts";
+import {offloadShownV1} from "../../🩺️failure/🟦️.ts";
 import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
 import {createRemoteStatesV1,remoteStateShownV1,type RemoteStatesV1} from "../🚦️states/🟦️.ts";
 import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,remoteWorkspaceMeasuredV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteRetainedSourceRequestV1} from "../📐️policy/🟦️.ts";
@@ -26,9 +27,10 @@ import type {TestFileResultV1} from "../../../../🔬️test-file/🟦️.ts";
 /** 🧷️ The parsed form of `repo fleet run`: the operation id, the target, the typed arguments and the budget overrides. */
 export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;retainedSource?:RemoteRetainedSourceRequestV1;workerVerifyLock?:true;source?:string;seconds?:number;memoryMegabytes?:number}>;
 
-/** 🗣️ One clause of a decline in the language of the run: the worker, the predicate that kept it from the operation, when memory decided the measured and the needed megabytes, and the worker's own refusal message when it refused after accepting; `undefined` when the decline names no predicate. */
-function declineClauseV1(language:"en"|"de",decline:RemoteDeclineV1):string|undefined{
- if(decline.stage==="open")return decline.text;
+/** 🗣️ One clause of a decline in the language of the run: the worker, the predicate that kept it from the operation, when memory decided the measured and the needed megabytes, and the worker's own refusal message when it refused after accepting, else that no reason was stated. */
+function declineClauseV1(language:"en"|"de",decline:RemoteDeclineV1):string{
+ if(decline.stage==="unstated")return remoteOperationTextV1(language,"clause.unstated",{worker:decline.worker});
+ if(decline.stage==="open")return offloadShownV1(decline.text,300);
  const amounts=decline.measured!==undefined&&decline.needed!==undefined,message=decline.stage==="refused"&&decline.message!==undefined;
  return remoteOperationTextV1(language,`clause.${decline.stage}${amounts?"-amounts":""}${message?"-message":""}`,{worker:decline.worker,predicate:decline.predicate,...amounts?{measured:decline.measured!,needed:decline.needed!}:{},...message?{message:decline.message!}:{}});
 }
@@ -144,7 +146,7 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  const heartbeat=setInterval(()=>states!.tick(),1000);heartbeat.unref?.();
  try{
   const lifecycle=async(enter:(phase:string)=>void):Promise<number>=>{
-  let phase:string|undefined,current=parsed.target.kind==="worker"?parsed.target.name:undefined,lastProgress:Readonly<{worker:string;line:string}>|undefined;
+  let unstated=0,phase:string|undefined,current=parsed.target.kind==="worker"?parsed.target.name:undefined,lastProgress:Readonly<{worker:string;line:string}>|undefined;
   const adopt=row.spec.adopts===undefined?undefined:await createRemoteAdoptPortV1(root,environment),ports:RemoteOperationPortsV1={...own.ports,...own.ports?.adopt===undefined&&adopt!==undefined?{adopt}:{}};
   const arguments_=parsed.id==="test-file"&&!wire?{...parsed.arguments,json:true}:parsed.arguments;
   const outputName=row.spec.arguments.find(entry=>entry.kind==="output")?.name,output=outputName===undefined?undefined:parsed.arguments[outputName];
@@ -153,17 +155,19 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     enter(next);
     states!.phase(next);
    },
+   onCutWait:(seconds,left)=>{progressLine(remoteOperationTextV1(language,"line.cut-waiting",{operation:parsed.id,seconds,left}));},
    onDeclined:(worker,category,detail)=>{
     const name=/^[a-zA-Z0-9._-]{1,64}$/u.test(worker)?worker:"worker";
     const reason=detail&&(offloadSchema.definitions.Reason.enum as readonly string[]).includes(detail.reason)?`${language==="de"?(detail.phase==="upload"?"Upload":"Ausführung"):detail.phase}: ${detail.reason}`:undefined;
     const fault=detail?.faultCode&&(REMOTE_OPERATION_POLICY_V1.faults as readonly string[]).includes(detail.faultCode)?`${language==="de"?"Fehler":"fault"}: ${detail.faultCode}`:undefined;
-    const decline=remoteDeclineOfV1(detail?.text),scheduler=decline===undefined||decline.worker!==name?undefined:declineClauseV1(language,decline);
+    const decline=detail?.decline,scheduler=decline===undefined||decline.worker!==name?undefined:declineClauseV1(language,decline);
+    if(decline?.stage==="unstated")unstated++;
     const fields=[reason,fault,scheduler].filter(Boolean).join(", ");
     const uploadStage=detail?.reason&&(offloadSchema.definitions.UploadStage.enum as readonly string[]).includes(detail.reason)?detail.reason:undefined;
     const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{})+(uploadStage===undefined?"":" "+remoteOperationTextV1(language,"line.upload-stage."+uploadStage,{})):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
     diagnosticLine(`${name}: ${message}`);
    },
-   onWaiting:(declines,seconds,others)=>{progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)??row.worker).join("; "),seconds}));if(others[language]!=="")progressLine(remoteOperationTextV1(language,"line.waiting-others",{operation:parsed.id,why:others[language]}));states!.waiting(declines.map(row=>declineClauseV1(language,row)??row.worker),seconds);},
+   onWaiting:(declines,seconds,others)=>{progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)).join("; "),seconds}));if(others[language]!=="")progressLine(remoteOperationTextV1(language,"line.waiting-others",{operation:parsed.id,why:others[language]}));states!.waiting(declines.map(row=>declineClauseV1(language,row)),seconds);},
    onInfrastructureFailure:phase=>diagnosticLine(remoteOperationTextV1(language,phase==="scheduler-preparation"?"line.scheduler-preparation":"line.infrastructure",{})),
    onAccepted:worker=>{if(worker===current&&parsed.target.kind==="any")return;current=worker;lastProgress=undefined;registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));states!.accepted(worker);},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),
@@ -175,6 +179,7 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     lastProgress={worker,line};
     progressLine(line);
    }});
+  if(unstated>0)diagnosticLine(remoteOperationTextV1(language,"line.unstated",{operation:parsed.id,count:unstated}));
   if(controller.signal.aborted&&outcome.kind!=="fault"){const fault=remoteFaultV1("cancelled",{operation:parsed.id});write(wire?JSON.stringify({version:1,operation:parsed.id,kind:"fault",fault}):fault[language]);return 2;}
   states.finish(outcome.kind==="fault"?"failed":"done",outcome.kind==="fault"?outcome.fault[language]:undefined);
   if(outcome.kind==="fault"&&!parsed.workerVerifyLock&&parsed.source===undefined&&outputName===undefined&&parsed.target.kind==="any"&&(REMOTE_OPERATION_POLICY_V1.fallback.faults as readonly string[]).includes(outcome.fault.code)&&remoteRunLocalFallbackEnabledV1(environment)&&!controller.signal.aborted){

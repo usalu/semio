@@ -1,0 +1,333 @@
+{
+ "pages": [
+  {
+   "artboards": [
+    [
+     0,
+     0,
+     800,
+     600
+    ],
+    [
+     900,
+     0,
+     400,
+     800
+    ]
+   ],
+   "drawing": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "expected": [
+    [
+     0,
+     0,
+     800,
+     600
+    ],
+    [
+     900,
+     0,
+     1300,
+     800
+    ]
+   ]
+  },
+  {
+   "artboards": [],
+   "drawing": [
+    -10,
+    -10,
+    90,
+    40
+   ],
+   "expected": [
+    [
+     -10,
+     -10,
+     90,
+     40
+    ]
+   ]
+  },
+  {
+   "artboards": [],
+   "drawing": null,
+   "expected": []
+  }
+ ],
+ "steps": [
+  {
+   "page": null,
+   "count": 3,
+   "event": "start",
+   "at": 0,
+   "expected": 0
+  },
+  {
+   "page": null,
+   "count": 3,
+   "event": "start",
+   "at": 9,
+   "expected": 2
+  },
+  {
+   "page": null,
+   "count": 0,
+   "event": "start",
+   "at": 0,
+   "expected": null
+  },
+  {
+   "page": null,
+   "count": 3,
+   "event": "next",
+   "at": null,
+   "expected": null
+  },
+  {
+   "page": 0,
+   "count": 3,
+   "event": "next",
+   "at": null,
+   "expected": 1
+  },
+  {
+   "page": 2,
+   "count": 3,
+   "event": "next",
+   "at": null,
+   "expected": 2
+  },
+  {
+   "page": 0,
+   "count": 3,
+   "event": "previous",
+   "at": null,
+   "expected": 0
+  },
+  {
+   "page": 2,
+   "count": 3,
+   "event": "previous",
+   "at": null,
+   "expected": 1
+  },
+  {
+   "page": 1,
+   "count": 3,
+   "event": "first",
+   "at": null,
+   "expected": 0
+  },
+  {
+   "page": 1,
+   "count": 3,
+   "event": "last",
+   "at": null,
+   "expected": 2
+  },
+  {
+   "page": 0,
+   "count": 3,
+   "event": "goTo",
+   "at": 1,
+   "expected": 1
+  },
+  {
+   "page": 0,
+   "count": 3,
+   "event": "goTo",
+   "at": 99,
+   "expected": 2
+  },
+  {
+   "page": 1,
+   "count": 3,
+   "event": "exit",
+   "at": null,
+   "expected": null
+  },
+  {
+   "page": 5,
+   "count": 3,
+   "event": "previous",
+   "at": null,
+   "expected": 1
+  },
+  {
+   "page": 1,
+   "count": 0,
+   "event": "next",
+   "at": null,
+   "expected": null
+  }
+ ],
+ "keys": [
+  {
+   "key": "ArrowRight",
+   "shift": false,
+   "event": "next"
+  },
+  {
+   "key": "ArrowDown",
+   "shift": false,
+   "event": "next"
+  },
+  {
+   "key": " ",
+   "shift": false,
+   "event": "next"
+  },
+  {
+   "key": " ",
+   "shift": true,
+   "event": "previous"
+  },
+  {
+   "key": "PageDown",
+   "shift": false,
+   "event": "next"
+  },
+  {
+   "key": "Enter",
+   "shift": false,
+   "event": "next"
+  },
+  {
+   "key": "ArrowLeft",
+   "shift": false,
+   "event": "previous"
+  },
+  {
+   "key": "ArrowUp",
+   "shift": false,
+   "event": "previous"
+  },
+  {
+   "key": "PageUp",
+   "shift": false,
+   "event": "previous"
+  },
+  {
+   "key": "Backspace",
+   "shift": false,
+   "event": "previous"
+  },
+  {
+   "key": "Home",
+   "shift": false,
+   "event": "first"
+  },
+  {
+   "key": "End",
+   "shift": false,
+   "event": "last"
+  },
+  {
+   "key": "Escape",
+   "shift": false,
+   "event": "exit"
+  },
+  {
+   "key": "a",
+   "shift": false,
+   "event": null
+  }
+ ],
+ "pointers": [
+  {
+   "x": 10,
+   "width": 900,
+   "button": 0,
+   "event": "previous"
+  },
+  {
+   "x": 299,
+   "width": 900,
+   "button": 0,
+   "event": "previous"
+  },
+  {
+   "x": 300,
+   "width": 900,
+   "button": 0,
+   "event": "next"
+  },
+  {
+   "x": 880,
+   "width": 900,
+   "button": 0,
+   "event": "next"
+  },
+  {
+   "x": 880,
+   "width": 900,
+   "button": 2,
+   "event": "previous"
+  },
+  {
+   "x": 10,
+   "width": 900,
+   "button": 1,
+   "event": null
+  }
+ ],
+ "padding": 24,
+ "fits": [
+  {
+   "page": [
+    0,
+    0,
+    800,
+    600
+   ],
+   "size": [
+    1000,
+    600
+   ],
+   "camera": {
+    "x": 400,
+    "y": 300,
+    "zoom": 0.92
+   }
+  },
+  {
+   "page": [
+    900,
+    0,
+    1300,
+    800
+   ],
+   "size": [
+    1000,
+    600
+   ],
+   "camera": {
+    "x": 1100,
+    "y": 400,
+    "zoom": 0.69
+   }
+  },
+  {
+   "page": [
+    0,
+    0,
+    10,
+    10
+   ],
+   "size": [
+    1000,
+    600
+   ],
+   "camera": {
+    "x": 5,
+    "y": 5,
+    "zoom": 32
+   }
+  }
+ ]
+}

@@ -43,3 +43,5 @@ mod write_pixel_region_tests;
 mod ungroup_layer_tests;
 #[path = "../../🔤️change-layer-content/🧪️tests/🦀️.rs"]
 mod change_layer_content_tests;
+#[path = "../../💄️change-layer-style/🧪️tests/🦀️.rs"]
+mod change_layer_style_tests;

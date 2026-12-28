@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "seq": "0",
+      "commandLength": 0,
+      "view": [
+        1,
+        2
+      ],
+      "width": 1
+    },
+    {
+      "name": "varint",
+      "seq": "300",
+      "commandLength": 130,
+      "view": [
+        7,
+        8,
+        9
+      ],
+      "width": 17
+    },
+    {
+      "name": "page-boundary",
+      "seq": "16384",
+      "commandLength": 4103,
+      "view": [
+        0,
+        255,
+        1,
+        128
+      ],
+      "width": 4096
+    },
+    {
+      "name": "large-catalog",
+      "seq": "123",
+      "commandLength": 2100000,
+      "view": [
+        42,
+        17,
+        0
+      ],
+      "width": 4096
+    },
+    {
+      "name": "max-sequence",
+      "seq": "18446744073709551615",
+      "commandLength": 3,
+      "view": [
+        1,
+        2
+      ],
+      "width": 17
+    }
+  ],
+  "deniedCopy": 0
+}

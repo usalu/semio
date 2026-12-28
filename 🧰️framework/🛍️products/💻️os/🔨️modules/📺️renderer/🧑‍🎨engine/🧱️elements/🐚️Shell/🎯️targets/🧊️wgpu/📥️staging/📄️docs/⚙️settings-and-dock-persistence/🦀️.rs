@@ -272,6 +272,7 @@ impl DocumentState {
                 id: semio_framework::child_element_id(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, &[kind.id.as_str(), "kind"]),
                 label: Label::data(label.clone()),
                 icon_id: Some(kind.icon_id.clone()),
+                thumbnail: None,
                 draggable: Some(true),
                 drag_data: Some(window_template_drag_data(&kind.id, None)),
                 ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
@@ -305,8 +306,8 @@ impl DocumentState {
     /// 🛠️ One `tool.<id>` leaf per tool the ACTIVE MODE declares, in declared order — React's
     /// `buildToolTabs` over `resolveModeTools(app, activeModeId)`. Label and icon come off the tool's
     /// own manifest entry through the live terminology and locale.
-    pub fn tool_panel_tabs(&self, prefs: &PrefsState) -> Vec<DockTabNode> {
-        let Some(session) = self.session.as_ref() else { return Vec::new() };
+    pub fn tool_panel_tabs(&self, focused: Option<&str>, plugins: &PluginState, prefs: &PrefsState) -> Vec<DockTabNode> {
+        let Some(session) = self.input_session(focused, plugins) else { return Vec::new() };
         let terminology = prefs.active_terminology();
         let locale = prefs.active_locale();
         let mode_id = session.view_state.active_mode_id.clone().unwrap_or_else(|| session.app.default_mode_id.clone());
@@ -319,8 +320,8 @@ impl DocumentState {
 
     /// 🎛️ One leaf per command category, the wgpu twin of React's `buildCommandCategoryTabs` — the
     /// bottom-middle Command branch's children, whose bodies `build_command_panel_ui` paints.
-    pub fn command_category_tabs(&self, chrome: &ChromeState, plugins: &PluginState) -> Vec<DockTabNode> {
-        let resolved: Vec<_> = self.resolved_commands(chrome, plugins).into_iter().filter(|entry| entry.definition.in_palette).collect();
+    pub fn command_category_tabs(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState) -> Vec<DockTabNode> {
+        let resolved: Vec<_> = self.resolved_commands(focused, chrome, plugins).into_iter().filter(|entry| entry.definition.in_palette).collect();
         command_categories(&resolved).into_iter().enumerate().map(|(order, (id, label))| DockTabNode::leaf(format!("{FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX}{id}"), label, "wrench", order as i32)).collect()
     }
 

@@ -1,0 +1,268 @@
+{
+ "plan": "🧮️history-bound.md",
+ "owner": "a9ff",
+ "after": [
+  "history-room",
+  "history-room-gaps",
+  "history-room-open"
+ ],
+ "complete": true,
+ "edits": [
+  {
+   "id": "1",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "struct MutationDagFixedSlots<T> {\n",
+   "replace": "/// 🔑️ The identity a causal slot is found by.\ntrait MutationDagKeyed {\n    fn key(&self) -> &str;\n}\n\nimpl MutationDagKeyed for String {\n    fn key(&self) -> &str { self }\n}\n\nimpl MutationDagKeyed for MutationEnvelope {\n    fn key(&self) -> &str { &self.mutation_id.0 }\n}\n\nstruct MutationDagFixedSlots<T: MutationDagKeyed> {\n    order: Box<[u16]>,\n",
+   "note": "keyed slots"
+  },
+  {
+   "id": "2",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "struct MutationDagFixedSlotsIter<'a, T> {",
+   "replace": "struct MutationDagFixedSlotsIter<'a, T: MutationDagKeyed> {",
+   "note": "iter struct"
+  },
+  {
+   "id": "3",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<'a, T> Iterator for MutationDagFixedSlotsIter<'a, T> {",
+   "replace": "impl<'a, T: MutationDagKeyed> Iterator for MutationDagFixedSlotsIter<'a, T> {",
+   "note": "iter impl"
+  },
+  {
+   "id": "4",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<T> MutationDagFixedSlots<T> {\n    fn empty() -> Self {\n        Self { slots:",
+   "replace": "impl<T: MutationDagKeyed> MutationDagFixedSlots<T> {\n    fn value(&self, slot: u16) -> &T {\n        unsafe { self.slot(usize::from(slot)).assume_init_ref() }\n    }\n\n    /// 🔎️ The first place of the sorted slots whose identity is not before `key`.\n    fn place(&self, key: &str) -> usize {\n        self.order[..self.len].partition_point(|&slot| self.value(slot).key() < key)\n    }\n\n    /// 🔎️ The slot holding `key`, by binary search over the sorted slots.\n    fn find(&self, key: &str) -> Option<u16> {\n        if self.len == 0 { return None; }\n        self.order[..self.len].get(self.place(key)).copied().filter(|&slot| self.value(slot).key() == key)\n    }\n\n    fn empty() -> Self {\n        Self { order: Vec::new().into_boxed_slice(), slots:",
+   "note": "search"
+  },
+  {
+   "id": "5",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        let born = Self {\n            slots:",
+   "replace": "        let born = Self {\n            order: vec![0; MUTATION_DAG_CAPACITY].into_boxed_slice(),\n            slots:",
+   "note": "birth"
+  },
+  {
+   "id": "6",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "size_of_val(&*self.previous)+size_of_val(&*self.free)\n",
+   "replace": "size_of_val(&*self.previous)+size_of_val(&*self.free)+size_of_val(&*self.order)\n",
+   "note": "backing bytes"
+  },
+  {
+   "id": "7",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "if self.next.is_empty()||self.previous.is_empty()||self.free.is_empty(){return",
+   "replace": "if self.next.is_empty()||self.previous.is_empty()||self.free.is_empty()||self.order.is_empty(){return",
+   "note": "birth bytes"
+  },
+  {
+   "id": "8",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "else if self.free.is_empty(){self.free=",
+   "replace": "else if self.order.is_empty(){self.order=vec![0;MUTATION_DAG_CAPACITY].into_boxed_slice();}\n        else if self.free.is_empty(){self.free=",
+   "note": "admit backing"
+  },
+  {
+   "id": "9",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "&& self.previous.is_empty() && self.free.is_empty()\n",
+   "replace": "&& self.previous.is_empty() && self.free.is_empty() && self.order.is_empty()\n",
+   "note": "backing empty"
+  },
+  {
+   "id": "10",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        if !self.previous.is_empty() { return size_of_val(&*self.previous); }\n",
+   "replace": "        if !self.previous.is_empty() { return size_of_val(&*self.previous); }\n        if !self.order.is_empty() { return size_of_val(&*self.order); }\n",
+   "note": "release demand"
+  },
+  {
+   "id": "11",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        else if !self.previous.is_empty() { self.previous = Vec::new().into_boxed_slice(); }\n",
+   "replace": "        else if !self.previous.is_empty() { self.previous = Vec::new().into_boxed_slice(); }\n        else if !self.order.is_empty() { self.order = Vec::new().into_boxed_slice(); }\n",
+   "note": "release"
+  },
+  {
+   "id": "12",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        self.slot_mut(slot).write(value);\n",
+   "replace": "        let at = self.place(value.key());\n        self.order.copy_within(at..self.len, at + 1);\n        self.order[at] = slot as u16;\n        self.slot_mut(slot).write(value);\n",
+   "note": "sorted insert"
+  },
+  {
+   "id": "13",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        let previous = self.previous[slot];\n        let next = self.next[slot];\n",
+   "replace": "        let mut at = self.place(self.value(ticket).key());\n        while self.order[at] != ticket {\n            at += 1;\n        }\n        self.order.copy_within(at + 1..self.len, at);\n        let previous = self.previous[slot];\n        let next = self.next[slot];\n",
+   "note": "sorted remove"
+  },
+  {
+   "id": "14",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<T: Clone> Clone for MutationDagFixedSlots<T> {",
+   "replace": "impl<T: Clone + MutationDagKeyed> Clone for MutationDagFixedSlots<T> {",
+   "note": "bound Clone for MutationDagFixedSlots<T>"
+  },
+  {
+   "id": "15",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<T: std::fmt::Debug> std::fmt::Debug for MutationDagFixedSlots<T> {",
+   "replace": "impl<T: std::fmt::Debug + MutationDagKeyed> std::fmt::Debug for MutationDagFixedSlots<T> {",
+   "note": "bound std::fmt::Debug for MutationDagFixedSlots<T>"
+  },
+  {
+   "id": "16",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<T: PartialEq> PartialEq for MutationDagFixedSlots<T> {",
+   "replace": "impl<T: PartialEq + MutationDagKeyed> PartialEq for MutationDagFixedSlots<T> {",
+   "note": "bound PartialEq for MutationDagFixedSlots<T>"
+  },
+  {
+   "id": "17",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "impl<T> Drop for MutationDagFixedSlots<T> {",
+   "replace": "impl<T: MutationDagKeyed> Drop for MutationDagFixedSlots<T> {",
+   "note": "bound Drop for MutationDagFixedSlots<T>"
+  },
+  {
+   "id": "18",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        if self.visible_applied().any(|applied| applied == id) {\n            return Ok(InsertResult::AlreadyApplied(envelope));\n        }\n        if self.envelopes.iter().any(|known| known.mutation_id.0 == id) {",
+   "replace": "        if self.applied_holds(id) {\n            return Ok(InsertResult::AlreadyApplied(envelope));\n        }\n        if self.envelopes.find(id).is_some() {",
+   "note": "insert lookups"
+  },
+  {
+   "id": "19",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        let seeded_only = self.visible_applied().filter(|applied| !self.envelopes.iter().any(|known| known.mutation_id.0.as_str() == applied.as_str())).count();\n        if self.envelopes.len() + seeded_only >= self.limit {",
+   "replace": "        if self.holds_limit() {",
+   "note": "insert capacity"
+  },
+  {
+   "id": "20",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "envelope.dependencies.iter().any(|dependency| !self.visible_applied().any(|applied| applied == &dependency.0));",
+   "replace": "envelope.dependencies.iter().any(|dependency| !self.applied_holds(&dependency.0));",
+   "note": "insert dependencies"
+  },
+  {
+   "id": "21",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        self.envelopes.iter().find(|envelope| envelope.mutation_id.0 == *id).filter(|envelope| envelope.dependencies.iter().all(|dependency| self.visible_applied().any(|applied| applied == &dependency.0))).map(|envelope| envelope.mutation_id.0.as_str())",
+   "replace": "        self.envelopes.find(id).map(|slot| self.envelopes.value(slot)).filter(|envelope| envelope.dependencies.iter().all(|dependency| self.applied_holds(&dependency.0))).map(|envelope| envelope.mutation_id.0.as_str())",
+   "note": "ready identity"
+  },
+  {
+   "id": "22",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        let Some(index) = self.envelopes.iter().position(|envelope| envelope.mutation_id.0 == *id) else {\n            return MutationDagAppliedStep::SeededIdentity;\n        };\n        MutationDagAppliedStep::Envelope(self.envelopes.swap_remove(index).expect(\"validated applied envelope slot remains occupied\"))",
+   "replace": "        let Some(slot) = self.envelopes.find(id) else {\n            return MutationDagAppliedStep::SeededIdentity;\n        };\n        MutationDagAppliedStep::Envelope(self.envelopes.remove_slot(slot))",
+   "note": "drain"
+  },
+  {
+   "id": "23",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        if self.visible_applied().any(|applied|applied==id){return Err(MutationDagError::Duplicate)}\n        let unique_seed=!self.envelopes.iter().any(|envelope|envelope.mutation_id.0==id);let seeded_only=self.visible_applied().filter(|known|!self.envelopes.iter().any(|envelope|envelope.mutation_id.0.as_str()==known.as_str())).count();if unique_seed&&self.envelopes.len()+seeded_only>=self.limit{return Err(MutationDagError::Capacity)}Ok(())",
+   "replace": "        if self.applied_holds(id){return Err(MutationDagError::Duplicate)}\n        if self.envelopes.find(id).is_none()&&self.holds_limit(){return Err(MutationDagError::Capacity)}Ok(())",
+   "note": "validate seed"
+  },
+  {
+   "id": "24",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        if let Some(index)=self.pending.iter().position(|pending|pending==&mutation_id.0){let pending=self.pending.swap_remove(index).expect(\"original pending identity\");self.applied.push_reserved(pending);}",
+   "replace": "        if let Some(slot)=self.pending.find(&mutation_id.0){let pending=self.pending.remove_slot(slot);self.applied.push_reserved(pending);}",
+   "note": "seed pending"
+  },
+  {
+   "id": "25",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "    pub fn forget_applied(&mut self, id: &str) {\n",
+   "replace": "    pub fn forget_applied(&mut self, id: &str) {\n        if self.applied.find(id).is_none() {\n            return;\n        }\n",
+   "note": "forget"
+  },
+  {
+   "id": "26",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "        if let Some(index) = self.pending.iter().position(|pending| pending == id) {\n            let pending = self.pending.swap_remove(index).expect(\"validated pending causal identity remains occupied\");\n",
+   "replace": "        if let Some(slot) = self.pending.find(id) {\n            let pending = self.pending.remove_slot(slot);\n",
+   "note": "mark applied"
+  },
+  {
+   "id": "27",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": ".find(|id| self.envelopes.iter().find(|envelope| envelope.mutation_id.0.as_str() == id.as_str()).is_some_and(|envelope| envelope.dependencies.iter().all(|dependency| self.visible_applied().any(|applied| applied == &dependency.0))))",
+   "replace": ".find(|id| self.envelopes.find(id).is_some_and(|slot| self.envelopes.value(slot).dependencies.iter().all(|dependency| self.applied_holds(&dependency.0))))",
+   "note": "advance ready"
+  },
+  {
+   "id": "28",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🦀️.rs",
+   "find": "    fn mark_applied(&mut self, id: &str) {",
+   "replace": "    /// ✅️ Whether `id` is applied and visible: a binary search, or a walk while an original seed suffix is staged.\n    fn applied_holds(&self, id: &str) -> bool {\n        if self.original_seed_stage.is_none() { self.applied.find(id).is_some() } else { self.visible_applied().any(|applied| applied == id) }\n    }\n\n    /// 📏️ Whether the applied identities and the envelopes not yet among them fill the limit; counted only near it.\n    fn holds_limit(&self) -> bool {\n        let applied = self.visible_applied_len();\n        self.envelopes.len() + applied >= self.limit && self.envelopes.len() + applied - self.envelopes.iter().filter(|envelope| self.applied_holds(&envelope.mutation_id.0)).count() >= self.limit\n    }\n\n    fn mark_applied(&mut self, id: &str) {",
+   "note": "helpers"
+  },
+  {
+   "id": "29",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🌱️original-seeds/🦀️.rs",
+   "find": "scan_applied:u16,scan_envelope:u16,scan_found:bool,census_complete:bool,seeded:usize,candidate:Option<(usize,usize)>,candidate_applied:u16,candidate_envelope:u16}",
+   "replace": "scan_applied:u16,census_complete:bool,seeded:usize,candidate:Option<(usize,usize)>}",
+   "note": "stage fields"
+  },
+  {
+   "id": "30",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🌱️original-seeds/🦀️.rs",
+   "find": "scan_applied:self.applied.head,scan_envelope:self.envelopes.head,scan_found:false,census_complete:false,seeded:0,candidate:None,candidate_applied:MUTATION_DAG_SLOT_NONE,candidate_envelope:MUTATION_DAG_SLOT_NONE}",
+   "replace": "scan_applied:self.applied.head,census_complete:false,seeded:0,candidate:None}",
+   "note": "stage birth"
+  },
+  {
+   "id": "31",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🌱️original-seeds/🦀️.rs",
+   "find": "            else if stage.scan_envelope==MUTATION_DAG_SLOT_NONE{stage.seeded+=usize::from(!stage.scan_found);stage.scan_applied=self.applied.next[usize::from(stage.scan_applied)];stage.scan_envelope=self.envelopes.head;stage.scan_found=false;}\n            else{let known=unsafe{self.applied.slot(usize::from(stage.scan_applied)).assume_init_ref()};let envelope=unsafe{self.envelopes.slot(usize::from(stage.scan_envelope)).assume_init_ref()};if known==&envelope.mutation_id.0{stage.scan_found=true;stage.scan_envelope=MUTATION_DAG_SLOT_NONE;}else{stage.scan_envelope=self.envelopes.next[usize::from(stage.scan_envelope)];}}\n",
+   "replace": "            else{let known=self.applied.value(stage.scan_applied);stage.seeded+=usize::from(self.envelopes.find(known).is_none());stage.scan_applied=self.applied.next[usize::from(stage.scan_applied)];}\n",
+   "note": "census by search"
+  },
+  {
+   "id": "32",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🌱️original-seeds/🦀️.rs",
+   "find": "            if stage.candidate_applied!=MUTATION_DAG_SLOT_NONE{let slot=usize::from(stage.candidate_applied);let known=unsafe{self.applied.slot(slot).assume_init_ref()};if known==id{return Err(invalid())}stage.candidate_applied=self.applied.next[slot];}\n            else if stage.candidate_envelope!=MUTATION_DAG_SLOT_NONE{let slot=usize::from(stage.candidate_envelope);let known=unsafe{self.envelopes.slot(slot).assume_init_ref()};if known.mutation_id.0==*id{return Err(invalid())}stage.candidate_envelope=self.envelopes.next[slot];}\n            else{if self.envelopes.len()+stage.seeded>=self.limit",
+   "replace": "            if self.applied.find(id).is_some()||self.envelopes.find(id).is_some(){return Err(invalid())}\n            else{if self.envelopes.len()+stage.seeded>=self.limit",
+   "note": "candidate by search"
+  },
+  {
+   "id": "33",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🌱️original-seeds/🦀️.rs",
+   "find": "}else{stage.candidate=Some((id.as_ptr()as usize,id.len()));stage.candidate_applied=self.applied.head;stage.candidate_envelope=self.envelopes.head;}",
+   "replace": "}else{stage.candidate=Some((id.as_ptr()as usize,id.len()));}",
+   "note": "candidate birth"
+  },
+  {
+   "id": "34",
+   "file": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "use fixture::*;\n",
+   "replace": "use fixture::*;\n\n#[path = \"🦀️index.rs\"]\nmod index_laws;\n",
+   "note": "mount law"
+  },
+  {
+   "id": "35",
+   "file": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/🪜️format-steps/🦀️.rs",
+   "find": "//! of its own or an earlier step, with later content empty, and refuses a newer one. A file of step 1 declares no step.\n",
+   "replace": "//! of its own or an earlier step, with later content empty, and refuses a newer one. A file of step 1 declares no step.\n//!\n//! A long history is folded by writing a filled genesis and the journal after the cut, both in today's form: no stored field ever\n//! says that or when a document was folded (an older page would refuse the file); what a person is told is derived.\n",
+   "note": "the no folded-at rule beside the format steps"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/history-index/index-laws.rs",
+   "to": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🔬️unit/🦀️index.rs"
+  },
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/history-index/history-room.json",
+   "to": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧪️tests/🧫️fixtures/🧮️history-room/🔣️.json"
+  }
+ ],
+ "open": []
+}

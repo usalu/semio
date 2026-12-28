@@ -9,7 +9,7 @@ describe("browser frame worker transport", () => {
   it("cancels only the matching host request and ignores its late answer", async () => {
     const worker = new FakeWorker(), signals = new Map<string, AbortSignal>(), complete = new Map<string, (value: string) => void>();
     const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(), worker,
-      boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+      boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
       setTimer: () => 1, clearTimer: () => {},
       hostIo: (request, _bytes, signal) => { signals.set(request, signal!); return new Promise(resolve => complete.set(request, resolve)); },
     });
@@ -114,7 +114,7 @@ describe("browser frame worker transport", () => {
     let now = 0;
     const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
       worker,
-      boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+      boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
       now: () => now,
       setTimer: () => 1,
       clearTimer: () => {},
@@ -134,7 +134,7 @@ describe("browser frame worker transport", () => {
     const faults: string[] = [];
     const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
       worker,
-      boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+      boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
       now: () => 0,
       setTimer: () => 1,
       clearTimer: () => {},
@@ -157,7 +157,7 @@ describe("browser frame worker transport", () => {
     };
     const subject = new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
       worker,
-      boot: { bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
+      boot: { extensionStoreConfigured: false, bindingsModuleUrl: "renderer.js", bindingsWasmUrl: "renderer.wasm", canvas: {} as OffscreenCanvas, width: 1, height: 1, dpr: 1, locale: "en", descriptor: testBootDescriptor("s"), appearance: TEST_HOST_APPEARANCE, platform: TEST_HOST_PLATFORM, storage: TEST_HOST_STORAGE, catalog: { version: 1 as const, targets: [], hosts: [], playgrounds: [] } },
       now: () => now,
       setTimer: () => 1,
       clearTimer: () => {},

@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "value": {
+        "schema": "semio.native.protected-bootstrap/v1",
+        "credential": {
+          "schema": "semio.local.consumer-credential/v1",
+          "clientClass": "native",
+          "hubOrigin": "http://127.0.0.1:7777",
+          "sessionId": "fixture",
+          "authorizationGeneration": 1,
+          "expiresAtMs": 4102444800000,
+          "capability": "session.v1.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "generation": {
+          "schema": "semio.native.generation-channel/v1",
+          "port": 7777,
+          "capability": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "accepted": true
+    },
+    {
+      "id": "unknown-field",
+      "value": {
+        "schema": "semio.native.protected-bootstrap/v1",
+        "credential": {
+          "schema": "semio.local.consumer-credential/v1",
+          "clientClass": "native",
+          "hubOrigin": "http://127.0.0.1:7777",
+          "sessionId": "fixture",
+          "authorizationGeneration": 1,
+          "expiresAtMs": 4102444800000,
+          "capability": "session.v1.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "generation": {
+          "schema": "semio.native.generation-channel/v1",
+          "port": 7777,
+          "capability": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "extra": true
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong-class",
+      "value": {
+        "schema": "semio.native.protected-bootstrap/v1",
+        "credential": {
+          "schema": "semio.local.consumer-credential/v1",
+          "clientClass": "mcp",
+          "hubOrigin": "http://127.0.0.1:7777",
+          "sessionId": "fixture",
+          "authorizationGeneration": 1,
+          "expiresAtMs": 4102444800000,
+          "capability": "session.v1.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "generation": {
+          "schema": "semio.native.generation-channel/v1",
+          "port": 7777,
+          "capability": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "accepted": false
+    },
+    {
+      "id": "invalid-port",
+      "value": {
+        "schema": "semio.native.protected-bootstrap/v1",
+        "credential": {
+          "schema": "semio.local.consumer-credential/v1",
+          "clientClass": "native",
+          "hubOrigin": "http://127.0.0.1:7777",
+          "sessionId": "fixture",
+          "authorizationGeneration": 1,
+          "expiresAtMs": 4102444800000,
+          "capability": "session.v1.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "generation": {
+          "schema": "semio.native.generation-channel/v1",
+          "port": 65536,
+          "capability": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "accepted": false
+    }
+  ]
+}

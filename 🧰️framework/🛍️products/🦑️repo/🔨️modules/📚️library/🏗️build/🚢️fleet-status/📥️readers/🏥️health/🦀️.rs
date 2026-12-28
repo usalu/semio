@@ -19,6 +19,13 @@ static RECORD: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("compile health record schema")
 });
 
+static TARGETS: LazyLock<serde_json::Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🚧️limits/🕳️missing-targets/🔣️.json")).expect("missing targets policy"));
+static REPORT: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+    let mut schema: serde_json::Value = serde_json::from_str(include_str!("../../../🚧️limits/🕳️missing-targets/🧬️schema/🔣️.json")).expect("missing targets schema");
+    schema["$ref"] = serde_json::json!("#/definitions/Report");
+    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("missing targets report schema")
+});
+
 fn utf16(left: &str, right: &str) -> std::cmp::Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
 
 fn seconds(now: u64, past: f64) -> u64 { (now as f64 - past + 500.0).floor().max(0.0) as u64 / 1000 }
@@ -60,7 +67,34 @@ pub fn section(records: &[Json], now: u64) -> Option<Json> {
         .with("rows", Json::Arr(visible.into_iter().cloned().collect())))
 }
 
-/// 📥️ The `health` fact of the fleet store; nothing when no machine publishes a record.
+/// 📥️ The newest valid report of missing targets as the `missingTargets` fact, the targets a journal names first.
+///
+/// @see ../../../🚧️limits/🕳️missing-targets/🟦️.ts `readMissingTargetsFactV1`
+fn missing_targets(directory: &std::path::Path, names: &[String], now: u64) -> Option<Json> {
+    let limit = |key: &str| TARGETS["limits"][key].as_u64().unwrap_or(0);
+    let file = TARGETS["store"]["recordFile"].as_str()?;
+    let mut newest: Option<Json> = None;
+    for name in names.iter().take(limit("maximumOrigins") as usize) {
+        let Some(report) = read_record(&directory.join(name).join(file), limit("maximumRecordBytes")).and_then(|bytes| {
+            let raw = std::str::from_utf8(&bytes).ok()?;
+            REPORT.validate_json(raw).ok()?;
+            Json::parse(raw)
+        }) else { continue };
+        if newest.as_ref().is_none_or(|known| report.at("atMs").num() > known.at("atMs").num()) { newest = Some(report); }
+    }
+    let report = newest?;
+    let (held, free): (Vec<&Json>, Vec<&Json>) = report.at("findings").list().iter().partition(|row| row.has("holder"));
+    let rows: Vec<Json> = held.into_iter().chain(free).take(limit("maximumReported") as usize).map(|row| {
+        let entry = Json::obj().with("kind", row.at("kind").clone()).with("target", row.at("target").clone())
+            .with("importer", row.at("importers").list().first().cloned().unwrap_or_else(|| Json::from("")))
+            .with("others", Json::from((row.at("importerCount").num() as u64).saturating_sub(1)));
+        if row.has("holder") { entry.with("holder", row.at("holder").at("origin").clone()).with("operation", row.at("holder").at("operation").clone()) } else { entry }
+    }).collect();
+    Some(Json::obj().with("origin", report.at("origin").clone()).with("ageSeconds", Json::from(seconds(now, report.at("atMs").num())))
+        .with("total", report.at("total").clone()).with("rows", Json::Arr(rows)))
+}
+
+/// 📥️ The `health` fact of the fleet store, nothing when no machine publishes a record; beside it the `missingTargets` fact.
 pub fn read(ctx: &Context) -> Result<Json, String> {
     let Some(store) = ctx.store()? else { return Ok(Json::obj()) };
     let directory = RULES["store"]["directory"].as_array().into_iter().flatten().filter_map(|word| word.as_str()).fold(store, |path, word| path.join(word));
@@ -68,6 +102,11 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
     let complete = names.len() <= limit("maximumOrigins") && listed;
     names.sort_by(|left, right| utf16(left, right));
     names.truncate(limit("maximumOrigins"));
+    let mut facts = Json::obj();
+    if let Some(missing) = missing_targets(&directory, &names, ctx.now) {
+        facts.set("missingTargets", missing);
+        ctx.publish(facts.clone());
+    }
     let maximum = RULES["limits"]["maximumRecordBytes"].as_u64().unwrap_or(0);
     let file = RULES["store"]["recordFile"].as_str().unwrap_or("compile-health.json").to_owned();
     let (cancelled, deadline) = (ctx.clone(), ctx.deadline);
@@ -87,13 +126,14 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
             records.push((index, record));
             records.sort_by_key(|(index, _)| *index);
             let ordered: Vec<Json> = records.iter().map(|(_, record)| record.clone()).collect();
-            if let Some(partial) = section(&ordered, ctx.now) { ctx.publish(Json::obj().with("health", partial)); }
+            if let Some(partial) = section(&ordered, ctx.now) { ctx.publish(facts.clone().with("health", partial)); }
         }
         if ctx.cancelled() { return Err(ctx.timeout()); }
     }
     if !complete || ctx.cancelled() { return Err(ctx.timeout()); }
     let ordered: Vec<Json> = records.into_iter().map(|(_, record)| record).collect();
-    Ok(section(&ordered, ctx.now).map_or_else(Json::obj, |found| Json::obj().with("health", found)))
+    if let Some(found) = section(&ordered, ctx.now) { facts.set("health", found); }
+    Ok(facts)
 }
 
 /// 🧾️ The text lines of the section as `repo fleet status --detail` shows them.

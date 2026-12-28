@@ -1,0 +1,17 @@
+{
+  "map": 51,
+  "target": 48,
+  "texture": 57,
+  "uvList": 53,
+  "vertices": 70,
+  "triangles": 64,
+  "firstIndices": [
+    0,
+    3,
+    2
+  ],
+  "firstUV": [
+    0.5,
+    0.5
+  ]
+}

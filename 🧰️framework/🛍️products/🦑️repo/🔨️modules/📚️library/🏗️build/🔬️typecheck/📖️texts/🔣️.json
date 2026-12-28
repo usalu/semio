@@ -19,6 +19,14 @@
       "en": "Unknown language: {value} (en|de)",
       "de": "Unbekannte Sprache: {value} (en|de)"
     },
+    "capacity.never-fits": {
+      "en": "The type check was not started: it needs {megabytes} MB and this machine can grant at most {room} MB of its {total} MB. Run it on a larger machine or check fewer files",
+      "de": "Die Typprüfung wurde nicht gestartet: sie braucht {megabytes} MB, und dieser Rechner kann höchstens {room} MB seiner {total} MB zusagen. Auf einem größeren Rechner ausführen oder weniger Dateien prüfen"
+    },
+    "capacity.short-grant": {
+      "en": "The type check was not started: it needs {megabytes} MB and only {granted} MB could be granted. Run it on a machine with more free memory or again later",
+      "de": "Die Typprüfung wurde nicht gestartet: sie braucht {megabytes} MB, zugesagt werden konnten nur {granted} MB. Auf einem Rechner mit mehr freiem Speicher oder später erneut ausführen"
+    },
     "files.too-many": {
       "en": "At most {maximum} files per call, got {count}",
       "de": "Höchstens {maximum} Dateien pro Aufruf, erhalten {count}"

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- 🖼️ Reference picture: one glTF or GLB loaded with three.js, fixed camera, neutral light. Serve the repository root, then open reference.html?file=<path relative to this page>. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>glTF reference (three.js)</title>
+<style>
+  html, body { margin: 0; background: #808080; font: 14px system-ui, sans-serif; color: #fff; }
+  #status { position: fixed; left: 8px; top: 8px; background: rgba(0, 0, 0, 0.55); padding: 4px 8px; border-radius: 4px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../../../../../../node_modules/three/build/three.module.js",
+    "three/addons/": "../../../../../../../node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="status">loading…</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const params = new URLSearchParams(location.search);
+const file = params.get('file');
+const status = document.getElementById('status');
+const width = Number(params.get('w') ?? 960), height = Number(params.get('h') ?? 640);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(width, height);
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x808080);
+const camera = new THREE.PerspectiveCamera(45, width / height, 0.01, 1000);
+camera.position.set(0, 2, 8);
+camera.lookAt(0, 0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xffffff, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(0, 0, 10);
+scene.add(sun);
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader().setDecoderPath('../../../../../../../node_modules/three/examples/jsm/libs/draco/gltf/');
+loader.setDRACOLoader(draco);
+await MeshoptDecoder.ready;
+loader.setMeshoptDecoder(MeshoptDecoder);
+
+function frame(root) {
+  const box = new THREE.Box3().setFromObject(root, true);
+  if (box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()).length() || 1;
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.sub(center);
+  camera.position.set(0, size * 0.25, size * 1.1);
+  camera.near = size / 1000;
+  camera.far = size * 10;
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+}
+
+if (!file) {
+  status.textContent = 'add ?file=<path> (relative to this page)';
+} else {
+  try {
+    const gltf = await loader.loadAsync(file);
+    scene.add(gltf.scene);
+    frame(gltf.scene);
+    renderer.render(scene, camera);
+    status.textContent = `${file}: ${gltf.scenes.length} scene(s), ${gltf.animations.length} clip(s)`;
+  } catch (error) {
+    status.textContent = `error: ${error.message ?? error}`;
+  }
+}
+renderer.render(scene, camera);
+window.__done = true;
+</script>
+</body>
+</html>

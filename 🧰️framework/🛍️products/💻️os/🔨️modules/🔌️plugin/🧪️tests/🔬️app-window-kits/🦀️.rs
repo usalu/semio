@@ -364,6 +364,41 @@ mod window_kits_tests {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn frozen_row_inputs_keep_absolute_child_and_draft_authority() {
+        use semio_plugin_window_kits_rich::table_kit::{FrozenAxis, editable_table_window_row_picking_indexed};
+        let axis = FrozenAxis::new(100, 1, 30, 2);
+        let cells = axis.indices().map(|column| {
+            let mut args = UiMapBuilder::try_new().expect("arguments");
+            args.try_insert("column".into(), UiValue::Number(column as f64)).expect("column");
+            WindowedEditableTableCell::new(format!("value-{column}"), "Cell", "set-cell", UiValue::Map(args.finish())).publication_revision(semio_ui_contract::UiPublicationRevision(11))
+        });
+        let ids = ["sheet!A1".to_owned(), "sheet!AE1".to_owned(), "sheet!AF1".to_owned()];
+        let row = editable_table_window_row_picking_indexed("row-1", "fixture.editor", Locale::En, &axis, cells, Vec::new(), None, &ids).expect("frozen row");
+        let row = TableWindowKit::with_row_header(row, "3").expect("authored header");
+        assert_eq!(row.children.iter().map(|child| child.key.as_str()).collect::<Vec<_>>(), ["cell-0", "cell-30", "cell-31"]);
+        let Component::TableRow(props) = &row.component else { panic!("row") };
+        assert_eq!(props.header.as_ref().map(|header| header.0.as_str()), Some("3"));
+        assert_eq!(props.cell_ids.iter().map(|id| id.as_str()).collect::<Vec<_>>(), ids.iter().map(String::as_str).collect::<Vec<_>>());
+        for (child, column) in row.children.iter().zip([0usize, 30, 31]) {
+            let Component::Input(input) = &child.component else { panic!("input") };
+            assert!(input.draft_target.as_ref().unwrap().as_str().ends_with(&format!("/{column}")));
+            let binding = child.bindings.iter().find(|binding| binding.trigger == Trigger::Commit).unwrap();
+            let Some(UiValue::Map(arguments)) = &binding.args else { panic!("arguments") };
+            assert!(matches!(arguments.iter().find_map(|(key,value)| (key.as_str() == "column").then_some(value)), Some(UiValue::Number(value)) if *value == column as f64));
+        }
+        let too_few = [WindowedEditableTableCell::read_only("one", "one")];
+        assert!(editable_table_window_row_picking_indexed("row-1", "fixture.editor", Locale::En, &axis, too_few, Vec::new(), None, &ids).is_err());
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn ordinary_row_refuses_misaligned_cell_pick_ids() {
+        use semio_plugin_window_kits_rich::table_kit::editable_table_window_row_picking;
+        let cells = [WindowedEditableTableCell::read_only("one", "one")];
+        let ids = ["sheet!A1".to_owned(), "sheet!B1".to_owned()];
+        assert!(editable_table_window_row_picking("row-1", "fixture.editor", Locale::En, 0, cells, Vec::new(), None, &ids).is_err());
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn table_cell_draft_target_tracks_semantic_address_without_revision() {
         fn target(controller_id: &str, row_key: &str, column: usize, action_id: &str, revision: &str) -> UiText {
             let mut args = UiMapBuilder::try_new().expect("arguments");
@@ -425,6 +460,132 @@ mod window_kits_tests {
             let windows = TreeWindows::for_body(&view, "body");
             assert!(windows.slice("outer", true, 5).len >= 1, "{rows} requested rows left the outer container empty");
         }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn table_projections_apply_only_to_the_addressed_window_and_body() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🪟️window-kits/📊️table/🧪️tests/🧫️fixtures/↔️two-axis/🔣️.json")).unwrap();
+        let scoped = &fixture["columnProjection"];
+        let column_path = table_column_window_key(TableWindowKit::KIND_ID);
+        let window = scoped["window"].as_str().unwrap();
+        let scoped_key = semio_ui_contract::WindowTableProjection { window, path: &column_path }.key();
+        let scoped_row_key = semio_ui_contract::WindowTableProjection { window, path: TableWindowKit::KIND_ID }.key();
+        for case in scoped["cases"].as_array().unwrap() {
+            let view = ViewModel {
+                window_id: case["window"].as_str().map(str::to_owned),
+                tree_windows: vec![
+                    TreeWindowRequest { body_key: "body".into(), node_key: column_path.clone(), open: Some(true), offset: fixture["columnOffset"].as_u64().unwrap() as u32, rows: fixture["columnCount"].as_u64().unwrap() as u32 },
+                    TreeWindowRequest { body_key: "body".into(), node_key: scoped_key.clone(), open: Some(true), offset: scoped["offset"].as_u64().unwrap() as u32, rows: scoped["rows"].as_u64().unwrap() as u32 },
+                    TreeWindowRequest { body_key: "body".into(), node_key: TableWindowKit::KIND_ID.into(), open: Some(true), offset: fixture["rowOffset"].as_u64().unwrap() as u32, rows: fixture["rowCount"].as_u64().unwrap() as u32 },
+                    TreeWindowRequest { body_key: "body".into(), node_key: scoped_row_key.clone(), open: Some(true), offset: scoped["rowOffset"].as_u64().unwrap() as u32, rows: scoped["rowCount"].as_u64().unwrap() as u32 },
+                ],
+                ..ViewModel::new(Locale::En, Terminology::Native)
+            };
+            let windows = TreeWindows::for_body(&view, case["body"].as_str().unwrap());
+            let total = fixture["columnTotal"].as_u64().unwrap() as usize;
+            let table = TableWindowKit::render_indexed_matrix_with_id(
+                &windows, TableWindowKit::KIND_ID, "Matrix", "Row", "Column", total,
+                |column| Label::try_from(column.to_string()).map_err(|_| ui_assembly_error("fixture.column")),
+                None, fixture["rowTotal"].as_u64().unwrap() as usize,
+                |row, columns| table_window_row(&format!("row-{row}"), &vec!["cell"; columns.len()], [], None),
+            ).expect("column projection");
+            let Component::Table(props) = &table.component else { panic!("table") };
+            let offset = props.column_window.as_ref().unwrap().offset as u64;
+            let count = props.columns.len() as u64;
+            assert_eq!(offset, case["expected"][0].as_u64().unwrap());
+            assert_eq!(count, case["expected"][1].as_u64().unwrap());
+            assert_eq!(u64::from(props.window.as_ref().unwrap().offset), case["expectedRowOffset"].as_u64().unwrap());
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn frozen_table_initial_position_yields_to_host_requests() {
+        for requested in [false, true] {
+            let requests = if requested { vec![
+                TreeWindowRequest { body_key: "body".into(), node_key: "grid".into(), open: Some(true), offset: 20, rows: 3 },
+                TreeWindowRequest { body_key: "body".into(), node_key: table_column_window_key("grid"), open: Some(true), offset: 30, rows: 3 },
+            ] } else { vec![] };
+            let view = ViewModel { tree_windows: requests, ..ViewModel::new(Locale::En, Terminology::Native) };
+            let windows = TreeWindows::for_body(&view, "body");
+            let table = TableWindowKit::render_frozen_matrix_picking_prepared_initial_with_id(
+                &windows, "grid", "Matrix", "Row", "Column", 100,
+                |column| Label::try_from(column.to_string()).map_err(|_| ui_assembly_error("fixture.column")),
+                None, 100, 1, 1, (6, 3), |_, _| Ok(()),
+                |row, columns, _| {
+                    let values: Vec<_> = columns.indices().map(|column| format!("r{row}c{column}")).collect();
+                    table_window_row(&format!("row-{row}"), &values.iter().map(String::as_str).collect::<Vec<_>>(), [], None)
+                }, None,
+            ).expect("frozen table");
+            let Component::Table(props) = &table.component else { panic!("table") };
+            let (row, column) = if requested { (20, 30) } else { (6, 3) };
+            assert_eq!(props.window.unwrap().offset, row);
+            assert_eq!(props.column_window.unwrap().offset, column);
+            assert_eq!(props.columns[0].0.as_str(), "0");
+            assert_eq!(props.columns[1].0.as_str(), column.to_string());
+            assert_eq!(table.children[0].key.as_str(), "row-0");
+            assert_eq!(table.children[1].key.as_str(), format!("row-{row}"));
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn frozen_table_admits_a_small_or_closed_requested_window() {
+        for open in [true, false] {
+            let view = ViewModel {
+                tree_windows: vec![
+                    TreeWindowRequest { body_key: "body".into(), node_key: "grid".into(), open: Some(open), offset: 20, rows: 1 },
+                    TreeWindowRequest { body_key: "body".into(), node_key: table_column_window_key("grid"), open: Some(open), offset: 30, rows: 1 },
+                ],
+                ..ViewModel::new(Locale::En, Terminology::Native)
+            };
+            let windows = TreeWindows::for_body(&view, "body");
+            let table = TableWindowKit::render_frozen_matrix_picking_prepared_with_id(
+                &windows, "grid", "Matrix", "Row", "Column", 100,
+                |column| Label::try_from(column.to_string()).map_err(|_| ui_assembly_error("fixture.column")),
+                None, 100, 2, 2, |_, _| Ok(()),
+                |row, columns, _| {
+                    let values: Vec<_> = columns.indices().map(|column| format!("r{row}c{column}")).collect();
+                    table_window_row(&format!("row-{row}"), &values.iter().map(String::as_str).collect::<Vec<_>>(), [], None)
+                }, None,
+            ).expect("frozen table");
+            let Component::Table(props) = &table.component else { panic!("table") };
+            if open {
+                assert_eq!((props.frozen_rows, props.frozen_columns), (Some(2), Some(2)));
+                assert_eq!(props.columns.iter().map(|label| label.0.as_str()).collect::<Vec<_>>(), ["0", "1", "30"]);
+                assert_eq!(table.children.iter().map(|row| row.key.as_str()).collect::<Vec<_>>(), ["row-0", "row-1", "row-20"]);
+            } else {
+                assert_eq!((props.frozen_rows, props.frozen_columns), (Some(0), Some(0)));
+                assert!(table.children.is_empty());
+            }
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn frozen_table_admits_both_bands_with_logical_indices() {
+        let view = ViewModel {
+            tree_windows: vec![
+                TreeWindowRequest { body_key: "body".into(), node_key: "grid".into(), open: Some(true), offset: 20, rows: 3 },
+                TreeWindowRequest { body_key: "body".into(), node_key: table_column_window_key("grid"), open: Some(true), offset: 30, rows: 3 },
+            ],
+            ..ViewModel::new(Locale::En, Terminology::Native)
+        };
+        let windows = TreeWindows::for_body(&view, "body");
+        let table = TableWindowKit::render_frozen_matrix_picking_prepared_with_id(
+            &windows, "grid", "Matrix", "Row", "Column", 100,
+            |column| Label::try_from(column.to_string()).map_err(|_| ui_assembly_error("fixture.column")),
+            None, 100, 1, 1, |_, _| Ok(()),
+            |row, columns, _| {
+                let values: Vec<_> = columns.indices().map(|column| format!("r{row}c{column}")).collect();
+                let cells: Vec<_> = values.iter().map(String::as_str).collect();
+                table_window_row(&format!("row-{row}"), &cells, [], None)
+            }, None,
+        ).expect("frozen table");
+        let Component::Table(props) = &table.component else { panic!("table") };
+        assert_eq!((props.frozen_rows, props.frozen_columns), (Some(1), Some(1)));
+        assert_eq!((props.window.unwrap().offset, props.column_window.unwrap().offset), (20, 30));
+        assert_eq!(props.columns.iter().map(|label| label.0.as_str()).collect::<Vec<_>>(), ["0", "30", "31"]);
+        assert_eq!(table.children.iter().map(|row| row.key.as_str()).collect::<Vec<_>>(), ["row-0", "row-20", "row-21"]);
+        let Component::TableRow(row) = &table.children[1].component else { panic!("row") };
+        assert_eq!(row.cells.iter().map(|cell| cell.as_str()).collect::<Vec<_>>(), ["r20c0", "r20c30", "r20c31"]);
     }
 
     #[semio_framework_async_macros::async_test]

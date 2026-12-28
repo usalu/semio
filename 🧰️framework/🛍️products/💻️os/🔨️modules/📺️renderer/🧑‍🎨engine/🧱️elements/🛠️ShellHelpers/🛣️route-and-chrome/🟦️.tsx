@@ -1,4 +1,5 @@
 import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import { faultNamedV1, faultSentenceV1 } from "../🗯️fault-sentences/🟦️.ts";
 import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
 import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
@@ -578,11 +579,11 @@ export function resolveWindowEngagement(kind: Pick<AppDefinition["windowKinds"][
   return byWindowId[windowId] ?? declaredEngagement ?? (isViewportSurface(surfaceKind) ? defaultViewportEngagement() : undefined);
 }
 
-function dispatchEngagementInOrder(run: () => void): void {
-  void runAfterGestureLanesV1(async () => run());
+function dispatchEngagementInOrder(root: object, run: () => void): void {
+  void runAfterGestureLanesV1(root, async () => run());
 }
 
-export function windowEngagementToSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): EngagementSpec | undefined {
+export function windowEngagementToSpec(root: object, engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): EngagementSpec | undefined {
   if (!engagement) return undefined;
   const keyed = engagement.possibleEngagements?.some((possible) => Boolean(possible.shortcut));
   const options = engagement.options?.map((option) => ({
@@ -598,7 +599,7 @@ export function windowEngagementToSpec(engagement: WindowEngagement | undefined,
             if (keyed) queueMicrotask(revealActiveSearchInput);
             return dispatched;
           };
-          if (engagement.sessionActive) dispatchEngagementInOrder(press);
+          if (engagement.sessionActive) dispatchEngagementInOrder(root, press);
           else press();
         }
       : undefined,
@@ -621,21 +622,20 @@ export interface WindowSearchCommand {
 }
 
 /** 📚️ The palette's command rows among its search items: the commands of the manifest and the window actions. */
-export function windowSearchCommandsV1(items: readonly { readonly id: string; readonly label: string; readonly words?: readonly string[]; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[]): WindowSearchCommand[] {
-  return items.filter((item) => item.id.startsWith("command.") || item.id.startsWith("window-action.")).map((item) => ({ id: item.id, label: item.label, keys: item.menu?.shortcut, words: item.words, onSelect: item.onSelect }));
+export function windowSearchCommandsV1(items: readonly { readonly ownerWindowId?: string; readonly disabled?: boolean; readonly id: string; readonly label: string; readonly words?: readonly string[]; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[], windowId: string): WindowSearchCommand[] {
+  return items.filter((item) => !item.disabled && (item.id.startsWith("command.") || (item.id.startsWith("window-action.") && item.ownerWindowId === windowId))).map((item) => ({ id: item.id, label: item.label, keys: item.menu?.shortcut, words: item.words, onSelect: item.onSelect }));
 }
 
-/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete
- * possibles. While no tool runs, the palette's commands follow the tools; while one runs, typed text belongs to the tool. */
-export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = []): SearchSpec | undefined {
+/** 🔎️ Projects the window commands and guest input onto Search or the running interaction. Catalogue windows expose idle tools in Actions. */
+export function windowEngagementToSearchSpec(root: object, engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = [], surface: "catalogue" | "search" = "search"): SearchSpec | undefined {
   if (!engagement) return undefined;
-  const inOrder = (action: ActionDescriptor): void => dispatchEngagementInOrder(() => onAction(action));
+  const inOrder = (action: ActionDescriptor): void => dispatchEngagementInOrder(root, () => onAction(action));
   const select = engagement.sessionActive ? inOrder : onAction;
   const input = engagement.input
     ? {
         id: engagement.input.id,
         value: engagement.input.value,
-        placeholder: engagement.input.placeholder === undefined ? undefined : uiDataLabel(engagement.input.placeholder),
+        placeholder: surface === "catalogue" || engagement.input.placeholder === undefined ? undefined : uiDataLabel(engagement.input.placeholder),
         disabled: engagement.input.disabled,
         onChange: engagement.input.onChange ? (value: string) => inOrder({ ...engagement.input!.onChange!, args: { ...(engagement.input!.onChange!.args as object | undefined), value } }) : undefined,
         onSubmit: engagement.input.onSubmit ? (value: string) => inOrder({ ...engagement.input!.onSubmit!, args: { ...(engagement.input!.onSubmit!.args as object | undefined), value } }) : undefined,
@@ -652,11 +652,12 @@ export function windowEngagementToSearchSpec(engagement: WindowEngagement | unde
   }));
   const hasContent = Boolean(input) || (possibles?.length ?? 0) > 0;
   if (!hasContent) return undefined;
-  if (engagement.sessionActive || !input || commands.length === 0) return { sessionActive: engagement.sessionActive, input, possibles };
+  if (engagement.sessionActive) return { surface: surface === "catalogue" ? "interaction" : undefined, sessionActive: true, input, possibles };
   const named = (label: string) => label.replace(/…$/u, "").toLocaleLowerCase();
   const tools = new Set(possibles?.map((row) => named(row.label)));
   const rows = commands.filter((command) => !tools.has(named(command.label))).map((command) => ({ ...command, command: true }));
-  return { sessionActive: engagement.sessionActive, input, possibles: [...(possibles ?? []), ...rows] };
+  if (surface === "catalogue") return input && { input: { id: input.id, disabled: input.disabled, onRepeatLast: input.onRepeatLast }, possibles: rows };
+  return { sessionActive: engagement.sessionActive, input, possibles: input && rows.length ? [...(possibles ?? []), ...rows] : possibles };
 }
 
 function panelTabIcon(tabId: string, group: string): React.FC<{ size?: number }> {
@@ -849,7 +850,7 @@ export const UNDECLARED_FAULT_CAUSE_NOTICE_V1: Readonly<Record<"en" | "de", stri
   de: "Der Vorgang wurde abgelehnt ({code}): {cause}",
 };
 
-/** 📢️ The notice of a guest fault settled after its call returned — a typed operation's refusal: the app's declared notice ({@link appFaultNoticeV1}) in the shell's language, else {@link UNDECLARED_FAULT_NOTICE_V1} naming the code. Never `null`, never a swallowed code; the fault's own severity, an error when it carries none. */
+/** 📢️ The notice of a guest fault settled after its call returned — a typed operation's refusal: the app's declared notice ({@link appFaultNoticeV1}) in the shell's language, else its sentence from {@link faultSentenceV1}, else, for another program's own code, {@link UNDECLARED_FAULT_NOTICE_V1}. Never `null`, never a swallowed code; the fault's own severity, an error when it carries none. */
 export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
   const declared = appFaultNoticeV1(fault, app, terminology);
   if (declared !== null) return declared;
@@ -860,6 +861,7 @@ export function settledFaultNoticeV1(fault: { readonly code: string; readonly se
   }
   console.error(`undeclared refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
   const locale = currentShellLocaleV1();
+  if (faultNamedV1(fault.code)) return { text: faultSentenceV1(fault.code, locale), kind: fault.severity ?? "error", code: fault.code };
   const cause = fault.message !== undefined && fault.message !== "" && fault.message !== fault.code ? fault.message : null;
   const template = cause === null ? UNDECLARED_FAULT_NOTICE_V1[locale] : UNDECLARED_FAULT_CAUSE_NOTICE_V1[locale].replace("{cause}", () => cause);
   return { text: template.replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
@@ -1044,6 +1046,7 @@ export function resolveCanvasBodyKey(app: AppDefinition): string {
 
 /** 💬️ Builds spawned-window engagement, search, measures, and utility-options chrome for one window instance. */
 export function spawnedWindowChromeForKind(
+  root: object,
   kind: Pick<AppDefinition["windowKinds"][number], "options">,
   windowId: string,
   engagementsByWindowId: Readonly<Record<string, WindowEngagement>>,
@@ -1054,8 +1057,8 @@ export function spawnedWindowChromeForKind(
   const { measures, utilityOptions } = windowMeasuresChrome(measuresByWindowId[windowId] ?? kind.options.measures, activeUtilityId, windowId, onAction);
   const resolvedEngagement = resolveWindowEngagement(kind, windowId, engagementsByWindowId);
   return {
-    engagement: windowEngagementToSpec(resolvedEngagement, onAction),
-    search: windowEngagementToSearchSpec(resolvedEngagement, onAction),
+    engagement: windowEngagementToSpec(root, resolvedEngagement, onAction),
+    search: windowEngagementToSearchSpec(root, resolvedEngagement, onAction),
     measures,
     utilityOptions,
   };
@@ -1073,7 +1076,7 @@ export function declaredLabelWordsV1(label: unknown): readonly string[] {
  * unknown: taking one runs it where it lives. `own` are the tools this window offers itself. */
 export function otherWindowToolCommandsV1(own: WindowEngagement | undefined, others: readonly { readonly windowId: string; readonly title: string; readonly engagement: WindowEngagement | undefined; readonly run: (action: ActionDescriptor) => void }[], names: ReadonlyMap<string, readonly string[]> = new Map()): WindowSearchCommand[] {
   const held = new Set(own?.possibleEngagements?.map((row) => row.label) ?? []);
-  return others.flatMap(({ windowId, title, engagement, run }) => (engagement?.possibleEngagements ?? []).flatMap((row) => {
+  return others.flatMap(({ windowId, title, engagement, run }) => engagement?.sessionActive ? [] : (engagement?.possibleEngagements ?? []).flatMap((row) => {
     if (held.has(row.label) || !row.action) return [];
     held.add(row.label);
     return [{ id: `tool.${windowId}.${row.id}`, label: `${row.label} (${title})`, words: names.get(row.label.toLocaleLowerCase()) ?? [row.label], onSelect: () => run(row.action!) }];

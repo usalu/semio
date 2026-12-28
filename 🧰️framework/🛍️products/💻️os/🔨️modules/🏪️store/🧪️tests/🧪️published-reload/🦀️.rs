@@ -274,3 +274,64 @@ async fn a_queued_publication_after_a_checkout_starts_a_new_line_and_is_shown() 
     test_support::dispatch_test_command(&mut store, commit()).await.expect("a checkpoint of the new line");
     assert_eq!(drain_announced(&remote).1.len(), 2, "the new line and its checkpoint are announced");
 }
+
+/// 📦️ Edit sizes around and far above one causal page and both sides of the 262,144 bytes a shared operation may hold, up
+/// to a photograph's.
+const EDIT_BYTES: [usize; 6] = [100 << 10, 261_000, 262_145, 300 << 10, 1_400_000, 20 << 20];
+
+/// 🛫️ Publishes one replacement as an outbound batch and delivers what it queued.
+fn outbound_publish(store: &mut TextStore, operation: u64, text: &str) {
+    let mut receiving_fixture = FixtureStoreReceiving::new(physical_test_close_grant());
+    let factory: Arc<dyn ArtifactStoreOneItemPreparationFactory<RetainedTextSnapshot, RetainedTextMutation>> = semio_os_store_paged_one_item::cold_mutation_apply_preparation_factory::<RetainedTextSnapshot, RetainedTextMutation>();
+    let mut publication = store
+        .begin_outbound_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), vec![set_text(text)], Some(&factory), None)
+        .unwrap_or_else(|rejected| panic!("{}: outbound batch admission: {}", text.len(), rejected.reason));
+    let grant = batch_turn_grant();
+    let mut published = false;
+    for _ in 0..4_194_304 {
+        if let ArtifactStoreOneItemAdvance::Published(_, _) = receiving_fixture.receive_with_work(|receiving| store.advance_apply_batch(&mut publication, physical_test_close_grant().maximum_copy_bytes, grant, receiving)).unwrap_or_else(|error| panic!("{}: publication refused: {error}", text.len())) {
+            published = true;
+            break;
+        }
+    }
+    assert!(published && publication.acknowledge(), "{}: the batch publishes", text.len());
+    publication.begin_close();
+    close_batch(|close| semio_os_store_testing_doubles::store::closed_with(close, |effect| publication.close_step(effect)));
+    assert!(publication.terminal_is_empty(), "a closed publication keeps nothing");
+    for _ in 0..4_194_304 {
+        if semio_framework_value::testing::fx(physical_test_close_grant(), |effect| store.advance_original_outbound(effect)).expect("the queued announcement delivers").is_none() {
+            return;
+        }
+    }
+    panic!("the queued announcement never drains");
+}
+
+/// 🔁️ A bound store publishes an edit of any admitted size, undoes and redoes it twice, and publishes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_bound_store_publishes_every_edit_size_through_undo_redo_and_the_next_edit() {
+    for bytes in EDIT_BYTES {
+        let mut store: TextStore = ArtifactStore::bare(create_document_envelope::<RetainedTextSnapshot, RetainedTextMutation>("retained.text/v1", "edit-sizes", RetainedTextSnapshot { text: "x".into() }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+        let mut owners = semio_os_store_engine_owners::funded_bounded_artifact_store_owners::<RetainedTextSnapshot, RetainedTextMutation>().expect("funded document owners");
+        owners.operation_wire = semio_os_store_operation_wire::original_edit::with_original_edit_message(owners.operation_wire);
+        store.install_document_store_owners_exact(owners);
+        store.closes_on_drop();
+        let (channel, remote) = ChannelBackbone::pair("edit-sizes").await;
+        store.attach_backbone(Backbones::Channel(channel)).await.expect("attach");
+        drain_announced(&remote);
+        let (first, second) = ("y".repeat(bytes), "z".repeat(bytes));
+        outbound_publish(&mut store, 1, &first);
+        assert_eq!(store.snapshot_ref().text.len(), bytes, "{bytes}: applied");
+        assert_eq!(drain_announced(&remote).0.len(), 1, "{bytes}: announced");
+        for round in 1..=2 {
+            test_support::dispatch_test_command(&mut store, ArtifactCommand::Undo).await.unwrap_or_else(|error| panic!("{bytes}: undo {round} refused: {error}"));
+            assert_eq!(store.snapshot_ref().text, "x", "{bytes}: undo {round}");
+            test_support::dispatch_test_command(&mut store, ArtifactCommand::Redo).await.unwrap_or_else(|error| panic!("{bytes}: redo {round} refused: {error}"));
+            assert!(store.snapshot_ref().text == first, "{bytes}: redo {round}");
+        }
+        drain_announced(&remote);
+        outbound_publish(&mut store, 2, &second);
+        assert!(store.snapshot_ref().text == second, "{bytes}: the edit after redo applies");
+        assert_eq!(drain_announced(&remote).0.len(), 1, "{bytes}: the edit after redo is announced");
+        assert_eq!(store.applied_edit_ids().len(), 2, "{bytes}: both edits are in history");
+    }
+}

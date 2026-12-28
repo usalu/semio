@@ -1,0 +1,66 @@
+{
+ "plan": "quantum-export-pdf",
+ "owner": "picture readers",
+ "after": [],
+ "complete": true,
+ "edits": [
+  {
+   "id": "export-units",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "ToolExecutionContract::resumable(4_096, 4_096, 512, OUTPUT_LIMIT, 7_500, 1, 1);",
+   "replace": "ToolExecutionContract::resumable(4_096, 4_096, 1 << 16, OUTPUT_LIMIT, 7_500, 1, 1);"
+  },
+  {
+   "id": "pages",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": " fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n",
+   "replace": " /// 📃️ Moves output pages until the turn's time, work or grant is spent.\n fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n  loop {\n   let before = cx.retained_progress();\n   self.advance_output_page(cx)?;\n   if self.phase != \"output\" || cx.retained_progress() == before || cx.should_yield() || cx.is_cancelled() || cx.retained_grant().maximum_items == 0 { return Ok(()); }\n  }\n }\n fn advance_output_page(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {\n"
+  },
+  {
+   "id": "selection",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🦀️.rs",
+   "find": "                let stage = self.phase;\n                return Ok(if self.copy_selection(next, cx)? {\n",
+   "replace": "                let stage = self.phase;\n                let copied = self.copy_selection(next, cx)?;\n                while copied && !cx.should_yield() && cx.retained_grant().maximum_items > 0 {\n                    let Some(next) = self.pending_selection(payload, input.interaction)? else { break };\n                    if !self.copy_selection(next, cx)? { break }\n                }\n                return Ok(if copied {\n"
+  },
+  {
+   "id": "units-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/📦️transport/⏱️work.json",
+   "find": "{\n  \"unitsPerStep\": 512,\n  \"stepMicros\": 7500,\n  \"cases\": [\n    {\n      \"hostUnits\": 0,\n      \"fundedUnits\": 0\n    },\n    {\n      \"hostUnits\": 1,\n      \"fundedUnits\": 1\n    },\n    {\n      \"hostUnits\": 7,\n      \"fundedUnits\": 7\n    },\n    {\n      \"hostUnits\": 64,\n      \"fundedUnits\": 64\n    },\n    {\n      \"hostUnits\": 511,\n      \"fundedUnits\": 511\n    },\n    {\n      \"hostUnits\": 512,\n      \"fundedUnits\": 512\n    },\n    {\n      \"hostUnits\": 513,\n      \"fundedUnits\": 512\n    },\n    {\n      \"hostUnits\": 4096,\n      \"fundedUnits\": 512\n    }\n  ]\n}\n",
+   "replace": "{\n  \"unitsPerStep\": 65536,\n  \"stepMicros\": 7500,\n  \"cases\": [\n    {\n      \"hostUnits\": 0,\n      \"fundedUnits\": 0\n    },\n    {\n      \"hostUnits\": 1,\n      \"fundedUnits\": 1\n    },\n    {\n      \"hostUnits\": 7,\n      \"fundedUnits\": 7\n    },\n    {\n      \"hostUnits\": 512,\n      \"fundedUnits\": 512\n    },\n    {\n      \"hostUnits\": 4096,\n      \"fundedUnits\": 4096\n    },\n    {\n      \"hostUnits\": 65535,\n      \"fundedUnits\": 65535\n    },\n    {\n      \"hostUnits\": 65536,\n      \"fundedUnits\": 65536\n    },\n    {\n      \"hostUnits\": 65537,\n      \"fundedUnits\": 65536\n    },\n    {\n      \"hostUnits\": 1048576,\n      \"fundedUnits\": 65536\n    }\n  ]\n}\n"
+  },
+  {
+   "id": "units-schema",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/📦️transport/📐️work.json",
+   "find": "\"maximum\": 4096\n",
+   "replace": "\"maximum\": 65536\n"
+  },
+  {
+   "id": "pages-law",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🧵️export/🧪️tests/🔬️unit/🦀️.rs",
+   "find": "#[test]\nfn original_export_worker_batches_within_its_host_work_grant() {\n",
+   "replace": "#[test]\nfn one_turn_moves_many_output_pages() {\n    let mut raw = OwnedSerializerOutput::empty();\n    raw.contiguous.resize(semio_plugin::app::ArtifactOutputChunks::CHUNK_BYTES / 4 * 3 * 64, b'a');\n    let mut work = testkit::work_with_output(raw);\n    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 128 };\n    let mut caller = OriginalJobFixtureCaller::admit(OperationId(0x4452455b), Generation(1), stock, || Some(0), u64::MAX, 1 << 24);\n    let mut turns = 0;\n    while testkit::state(&work).stage != \"publish\" {\n        caller.turn(stock, |cx| { testkit::advance_output(&mut work, cx)?; Ok(()) }).unwrap();\n        turns += 1;\n        assert!(turns <= 8, \"64 pages took {turns} turns\");\n    }\n    begin_close(&mut work);\n    for _ in 0..100_000 {\n        if terminal_is_empty(&work) { break; }\n        let selected = grant(work.close_demands(4096).unwrap());\n        caller.turn(selected, |cx| cx.with_original_retirement(|cx| { close_step(&mut work, cx)?; Ok(()) })).unwrap();\n    }\n    assert!(terminal_is_empty(&work));\n    caller.retire_exact();\n}\n\n#[test]\nfn original_export_worker_batches_within_its_host_work_grant() {\n"
+  },
+  {
+   "id": "pdf-units",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🦀️.rs",
+   "find": "resumable(DRAWING_PDF_RAW_BYTES,4096,1,262144,7500,1,1)}",
+   "replace": "resumable(DRAWING_PDF_RAW_BYTES,4096,PDF_WORK_UNITS,262144,7500,1,1)}"
+  },
+  {
+   "id": "pdf-const",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🦀️.rs",
+   "find": "const STEP_BUDGET:usize=64;\n",
+   "replace": "const STEP_BUDGET:usize=64;\n/// ⛽️ Work units one worker step may spend, one per chunk of [`STEP_BUDGET`] items: the step ends at its deadline long before this quantum.\npub const PDF_WORK_UNITS:u64=1<<16;\n#[cfg(test)]\n#[path=\"🧪️tests/🔬️quantum/🦀️.rs\"]\nmod quantum_laws;\n"
+  }
+ ],
+ "moves": [
+  {
+   "from": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/COMPLETE-DRAW-VECTOR-EDITING-EXPERIENCE/🧩️prepared-copies/pdf-import-quantum/🦀️.rs",
+   "to": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️admission/🧪️tests/🔬️quantum/🦀️.rs"
+  }
+ ],
+ "deletes": [],
+ "open": [
+  "Not compiled or run."
+ ]
+}

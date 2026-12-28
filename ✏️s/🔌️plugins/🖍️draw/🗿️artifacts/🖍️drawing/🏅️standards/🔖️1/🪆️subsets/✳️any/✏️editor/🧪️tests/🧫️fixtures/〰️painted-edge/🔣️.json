@@ -1,0 +1,13 @@
+{
+  "comment": "An L-shaped stroke of width 12 in a layer rotated by 0.5 radians, mirrored and scaled (3, 1). Probes are in the layer's own coordinates: the arm along x keeps its painted half width of 6, the arm along y is painted 18 wide on each side.",
+  "points": [[0, 0], [60, 0], [60, 60]],
+  "width": 12,
+  "transform": { "x": 20, "y": 10, "rotation": 0.5, "scaleX": -3, "scaleY": 1 },
+  "clicks": [
+    { "at": [20, 5], "taken": true },
+    { "at": [20, 7.5], "taken": false },
+    { "at": [65.5, 30], "taken": true },
+    { "at": [66.5, 30], "taken": false }
+  ],
+  "outline": [[0, -6], [0, 6], [54, 60], [66, 60], [66, -6]]
+}

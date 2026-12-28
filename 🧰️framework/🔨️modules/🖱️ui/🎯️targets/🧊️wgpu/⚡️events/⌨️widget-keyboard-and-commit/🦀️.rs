@@ -47,6 +47,85 @@ impl EventRouter {
         }
     }
 
+    /// 🎯 Moves a clean table input only when the target and its authored pick are mounted.
+    pub(super) fn focused_table_cell_key(&mut self, tree: &mut UiTree, key: &str, modifiers: EventModifiers, commands: &mut Vec<UiCommand>) -> bool {
+        let Some(input) = self.focus.focused else { return false };
+        let Some(node) = tree.node(input) else { return false };
+        if !matches!(&node.spec.0, UiNode::Input(value) if value.input_kind == "text") { return false; }
+        let Some(edit) = node.state.edit.as_ref() else { return false };
+        let Some(published) = editable_value(&node.spec.0) else { return false };
+        let dirty = edit.text != published;
+        let composing = edit.composition.is_some();
+        let (caret, anchor, length) = (edit.caret, edit.anchor, edit.text.len());
+        let Some(row) = node.parent else { return false };
+        if semio_ui_wgpu_mounted_layout::document_table_row(tree, row).is_none() { return false; }
+        let Some(table) = tree.node(row).and_then(|node| node.parent) else { return false };
+        let Some(props) = semio_ui_wgpu_mounted_layout::document_table(tree, table) else { return false };
+        let Some(domain) = props.interaction_domain.as_ref().map(|value| value.as_str()).filter(|value| !value.is_empty()) else { return false };
+        let Some(granularity) = props.granularity.as_ref().map(|value| value.as_str().to_owned()) else { return false };
+        if granularity.is_empty() { return false; }
+        let Some(document) = tree.document() else { return false };
+        let Some(table_id) = tree.document_id(table) else { return false };
+        let Some(record) = document.record(table_id) else { return false };
+        if !matches!(tree.node(table).map(|node| &node.key), Some(semio_ui_retained_tree::tree::NodeKey::Explicit(key)) if key == record.key.as_str()) { return false; }
+        let Some(bindings) = tree.node(table).and_then(|node| node.intent.as_ref()) else { return false };
+        if bindings.address.surface != document.surface().as_str() || bindings.address.revision != document.revision().0 || bindings.address.node != table_id.0 || bindings.address.node_key != record.key.as_str() { return false; }
+        let Some(DslValue::Object(args)) = bindings.args_for(Trigger::Activate) else { return false };
+        let mut domains = args.iter().filter(|(key, _)| key == "domainId");
+        if !matches!(domains.next(), Some((_, DslValue::String(value))) if value == domain) || domains.next().is_some() { return false; }
+        let rows: Vec<NodeId> = tree.children(table).filter(|id| semio_ui_wgpu_mounted_layout::document_table_row(tree, *id).is_some()).collect();
+        if rows.len() != record.children.len() || !rows.iter().zip(record.children.iter()).all(|(node, id)| tree.document_id(*node) == Some(*id)) { return false; }
+        let Some(row_index) = rows.iter().position(|id| *id == row) else { return false };
+        let Some(column_index) = tree.children(row).position(|id| id == input) else { return false };
+        let Some(current_row) = semio_ui_wgpu_mounted_layout::document_table_row(tree, row) else { return false };
+        let row_is_current = |row: NodeId| {
+            let Some(row_id) = tree.document_id(row) else { return false };
+            let Some(record) = document.record(row_id) else { return false };
+            if !matches!(tree.node(row).map(|node| &node.key), Some(semio_ui_retained_tree::tree::NodeKey::Explicit(key)) if key == record.key.as_str()) { return false; }
+            let children: Vec<_> = tree.children(row).collect();
+            children.len() == record.children.len() && children.iter().zip(record.children.iter()).all(|(node, id)| {
+                tree.document_id(*node) == Some(*id) && document.record(*id).is_some_and(|record| matches!(tree.node(*node).map(|node| &node.key), Some(semio_ui_retained_tree::tree::NodeKey::Explicit(key)) if key == record.key.as_str()))
+            })
+        };
+        if !row_is_current(row) || tree.children(row).count() != current_row.cells.len() || current_row.cell_ids.len() != props.columns.len() || current_row.cell_ids.get(column_index).is_none_or(|id| id.as_str().is_empty()) { return false; }
+        let Some(input_record) = tree.document_id(input).and_then(|id| document.record(id)) else { return false };
+        if !matches!(&input_record.component, ui_contract::Component::Input(value) if value.kind == ui_contract::InputKind::Text && value.value.as_str() == published) { return false; }
+        let row_offset = props.window.as_ref().map_or(0, |window| window.offset);
+        let column_offset = props.column_window.as_ref().map_or(0, |window| window.offset);
+        let rows_total = props.window.as_ref().map_or(rows.len() as u32, |window| window.total);
+        let columns_total = props.column_window.as_ref().map_or(props.columns.len() as u32, |window| window.total);
+        let Some(row_axis) = ui_contract::TableBandAxis::new(props.frozen_rows.unwrap_or(0), row_offset, rows.len(), rows_total) else { return false };
+        let Some(column_axis) = ui_contract::TableBandAxis::new(props.frozen_columns.unwrap_or(0), column_offset, props.columns.len(), columns_total) else { return false };
+        let Some(logical_row) = row_axis.materialized_to_logical(row_index as u32) else { return false };
+        let Some(logical_column) = column_axis.materialized_to_logical(column_index as u32) else { return false };
+        let Some((next_row, next_column)) = super::table_keyboard::table_key_target(super::table_keyboard::TableKeyInput {
+            key, row: logical_row, column: logical_column, rows: rows_total, columns: columns_total,
+            end: props.keyboard_end.as_ref().map(|end| (end.row, end.column)),
+            ctrl: modifiers.ctrl, meta: modifiers.meta, shift: modifiers.shift, alt: modifiers.alt,
+            dirty, composing, caret, anchor, length,
+        }) else { return false };
+        let Some(local_row) = row_axis.logical_to_materialized(next_row).and_then(|index| rows.get(index as usize)).copied() else { return false };
+        let Some(local_column) = column_axis.logical_to_materialized(next_column).map(|index| index as usize) else { return false };
+        let Some(target_row) = semio_ui_wgpu_mounted_layout::document_table_row(tree, local_row) else { return false };
+        if !row_is_current(local_row) || tree.children(local_row).count() != target_row.cells.len() || target_row.cell_ids.len() != props.columns.len() { return false; }
+        let Some(scope) = target_row.cell_ids.get(local_column).map(|id| id.as_str().to_owned()).filter(|id| !id.is_empty()) else { return false };
+        let Some(target) = tree.children(local_row).nth(local_column) else { return false };
+        if !tree.node(target).is_some_and(|node| matches!(&node.spec.0, UiNode::Input(value) if value.input_kind == "text")) || !node_is_focusable(tree, target) { return false; }
+        let Some(target_record) = tree.document_id(target).and_then(|id| document.record(id)) else { return false };
+        if !matches!(&target_record.component, ui_contract::Component::Input(value) if value.kind == ui_contract::InputKind::Text && tree.node(target).and_then(|node| editable_value(&node.spec.0)).as_deref() == Some(value.value.as_str())) { return false; }
+        let Some(command) = self.interaction_pick_command(tree, table, "replace", &[(scope, granularity)]) else { return false };
+        if target != input {
+            if let Some(node) = tree.node_mut(input) { node.state.submitted_edit = true; }
+        }
+        if let Some((blurred, fired)) = self.focus.set_focus(tree, Some(target), true) {
+            self.push_app_command(tree, blurred, fired, commands);
+        }
+        if self.focus.focused != Some(target) { return false; }
+        commands.push(UiCommand::FocusChanged { window_id: self.window_id.clone(), node: Some(target) });
+        commands.push(command);
+        true
+    }
+
     /// 📊️ A focused document-table row answers React's `TableView` keys through the shared table model: Up/Down/PageUp/PageDown/Home/End move focus over the table's rows, Enter and Space activate the row (`Trigger::Activate`); Escape and every other key stay with the generic routes.
     pub(super) fn focused_table_row_key(&mut self, tree: &mut UiTree, key: &str, modifiers: EventModifiers, commands: &mut Vec<UiCommand>) -> bool {
         if modifiers.ctrl || modifiers.meta || modifiers.alt {

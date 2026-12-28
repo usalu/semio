@@ -35,6 +35,7 @@
         "createWorker",
         "onShardLost",
         "onActorTrap",
+        "onActorDead",
         "onLiveness",
         "onHostEffect",
         "maxOutstandingEffectsPerActor",
@@ -108,6 +109,8 @@
         "slot",
         "actorId",
         "generation",
+        "memoryBytes",
+        "unadoptedRequestId",
         "available",
         "activated",
         "teardownPosted",
@@ -117,7 +120,8 @@
         "lastReturnSequence",
         "returned",
         "instance",
-        "close"
+        "close",
+        "dead"
       ]
     },
     {
@@ -170,7 +174,7 @@
   ],
   "minimumShells": {
     "client": {
-      "bytes": 1008,
+      "bytes": 1024,
       "slots": 3,
       "owners": 3
     },
@@ -180,7 +184,7 @@
       "owners": 2
     },
     "activation": {
-      "bytes": 432,
+      "bytes": 480,
       "slots": 2,
       "owners": 2
     },
@@ -206,6 +210,7 @@
       "ok": null,
       "fields": [
         "kind",
+        "memoryBytes",
         "requestId",
         "actorId",
         "activationGeneration",
@@ -222,7 +227,11 @@
     {
       "kind": "guest-trace",
       "ok": null,
-      "fields": ["kind", "requestId", "actorId"]
+      "fields": [
+        "kind",
+        "requestId",
+        "actorId"
+      ]
     },
     {
       "kind": "turn",
@@ -382,6 +391,18 @@
       ]
     },
     {
+      "kind": "original-activation-unadopted",
+      "ok": null,
+      "fields": [
+        "kind",
+        "requestId",
+        "actorId",
+        "activationGeneration",
+        "operation",
+        "generation"
+      ]
+    },
+    {
       "kind": "original-source-close",
       "ok": null,
       "fields": [
@@ -455,7 +476,12 @@
     {
       "kind": "guest-trace",
       "ok": null,
-      "fields": ["kind", "actorId", "activationGeneration", "trace"]
+      "fields": [
+        "kind",
+        "actorId",
+        "activationGeneration",
+        "trace"
+      ]
     },
     {
       "kind": "worker-fault",
@@ -514,6 +540,8 @@
     "original-turn-receipt",
     "original-producer-held",
     "original-source-close",
+    "original-activation-unadopted",
+    "trap",
     "guest-trace"
   ],
   "hostFramePayloadKinds": [

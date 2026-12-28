@@ -32,10 +32,11 @@ impl WorldBounds {
     }
 }
 
-/// 📌️ One indexed feature: its id and projected world vertices.
+/// 📌️ One indexed feature: its id, projected world vertices and hole rings.
 pub struct OverlayEntry {
     pub id: String,
     pub world: Vec<Point>,
+    pub holes: Vec<Vec<Point>>,
     bounds: WorldBounds,
 }
 
@@ -52,9 +53,11 @@ impl OverlayGrid {
     fn build<'a>(features: impl Iterator<Item = &'a MapOverlayFeature>) -> Self {
         let entries: Vec<OverlayEntry> = features
             .map(|feature| {
-                let world: Vec<Point> = feature.coordinates.iter().map(|[lon, lat]| projection::lonlat_to_world(*lon, *lat)).collect();
+                let project = |ring: &[[f64; 2]]| ring.iter().map(|[lon, lat]| projection::lonlat_to_world(*lon, *lat)).collect::<Vec<Point>>();
+                let world = project(&feature.coordinates);
+                let holes = feature.holes.iter().map(|hole| project(hole)).collect();
                 let bounds = WorldBounds::of(world.iter().copied());
-                OverlayEntry { id: feature.id.clone(), world, bounds }
+                OverlayEntry { id: feature.id.clone(), world, holes, bounds }
             })
             .collect();
         let extent = WorldBounds::of(entries.iter().filter(|entry| entry.bounds.is_finite()).flat_map(|entry| [entry.bounds.min, entry.bounds.max]));

@@ -1,0 +1,41 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/host-starved.json",
+ "title": "Ready Host Starved",
+ "description": "EN: A stage of speculative capacity priority yields its memory to the machine's own work, so a run that ended because of that says nothing about the checkout: it was preempted, it was stopped while it waited for host capacity, or the plan could not be funded before the capacity wait expired. It is the ready class `host-starved`: no failed attempt, no degraded worker, no withheld capability (a degraded failure the worker already stood on stays as it was), no blocker, it is counted apart from the attempts (with the time of the first and the last starved run, published in `ready.json` until a run of the stage really ends), and it starts again after a wait that doubles from `retryInitialMilliseconds` to `retryMaximumMilliseconds`. A run with a real error in its output is never starved. The loop also ends such a run itself, because the soft deadline counts a live capacity wait as progress and so lets it go on up to the hard cap: at the `preemptionMaximum`-th preemption (3: fewer than the 5 reruns the command allows itself; finished units stay cached, so a later start loses little) or once a preempted or waiting run is older than `totalMaximumMilliseconds` (2 h: twice the declared timeout of the speculative stage, waits included; a run of 23170 s held up to 4.5 GB). DE: Eine Stufe mit spekulativer Kapazitätspriorität gibt ihren Speicher an die eigene Arbeit der Maschine ab; ein Lauf, der deshalb endete, sagt nichts über den Arbeitsbaum: Er wurde verdrängt, beim Warten auf Rechnerkapazität gestoppt, oder der Plan ließ sich vor Ablauf des Kapazitätswartens nicht finanzieren. Das ist die Bereitschaftsklasse `host-starved`: kein fehlgeschlagener Versuch, kein eingeschränkter Worker, keine zurückgehaltene Fähigkeit, gezählt getrennt von den Versuchen (mit der Zeit des ersten und des letzten ausgehungerten Laufs, in `ready.json` veröffentlicht, bis ein Lauf der Stufe wirklich endet) (ein Fehler, auf dem der Worker schon eingeschränkt stand, bleibt wie er war), kein Blocker, und die Stufe startet nach einer Wartezeit neu, die sich von `retryInitialMilliseconds` bis `retryMaximumMilliseconds` verdoppelt. Ein Lauf mit einem echten Fehler in der Ausgabe ist nie ausgehungert. Die Schleife beendet einen solchen Lauf auch selbst, weil die weiche Frist ein lebendes Kapazitätswarten als Fortschritt zählt und ihn so bis zur harten Grenze weiterlaufen lässt: bei der `preemptionMaximum`-ten Verdrängung (3: weniger als die 5 Wiederholungen, die der Befehl sich selbst erlaubt; fertige Einheiten bleiben im Cache) oder sobald ein verdrängter oder wartender Lauf älter als `totalMaximumMilliseconds` ist (2 h: das Doppelte der erklärten Zeitgrenze der spekulativen Stufe, Wartezeiten eingeschlossen).",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "exit": 75,
+    "preemptionMaximum": 3,
+    "totalMaximumMilliseconds": 7200000,
+    "retryInitialMilliseconds": 300000,
+    "retryMaximumMilliseconds": 3600000,
+    "retryJitterBasisPoints": 1000,
+    "preemptionPatterns": [
+     "^\\[capacity\\] the .{1,80}? grant was (?:cancelled|preempted) after \\d+ s ",
+     "^\\[capacity\\] die Zusage .{1,80}? wurde nach \\d+ s (?:abgebrochen|verdrängt)"
+    ],
+    "waitingPatterns": [
+     "^\\[capacity\\] (?:\\S+: work has to run, )?waiting \\d+s ",
+     "^\\[Kapazität\\] .{0,80}?wartet \\d+",
+     "^Waiting for host capacity before starting"
+    ],
+    "unfundablePatterns": [
+     "the slice load is not measured yet and the host capacity broker cannot fund it now"
+    ],
+    "texts": {
+     "waited": {
+      "en": "stage {stage} waited for memory {count} times since {first} (last {last})",
+      "de": "Stufe {stage} wartete seit {first} {count}-mal auf Speicher (zuletzt {last})"
+     },
+     "starved": {
+      "en": "stage {stage} ended because this machine's own work held the capacity (preempted {preemptions} time(s)): this is no failed attempt; the worker offers what it offered before and the stage starts again in {seconds} s",
+      "de": "Stufe {stage} endete, weil die eigene Arbeit dieser Maschine die Kapazität hielt ({preemptions}-mal verdrängt): das ist kein fehlgeschlagener Versuch; der Worker bietet weiter an, was er angeboten hat, und die Stufe startet in {seconds} s neu"
+     }
+    }
+   }
+  }
+ }
+}

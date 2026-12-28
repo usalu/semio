@@ -1,0 +1,34 @@
+{
+  "documentId": "survey-original",
+  "original": [
+    17,
+    3,
+    6
+  ],
+  "transitions": [
+    {
+      "action": "opened",
+      "documentId": "survey-original",
+      "held": true,
+      "notifications": 1
+    },
+    {
+      "action": "released",
+      "documentId": "other-survey",
+      "held": true,
+      "notifications": 1
+    },
+    {
+      "action": "released",
+      "documentId": "survey-original",
+      "held": false,
+      "notifications": 2
+    },
+    {
+      "action": "released",
+      "documentId": "survey-original",
+      "held": false,
+      "notifications": 2
+    }
+  ]
+}

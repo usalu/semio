@@ -1,0 +1,15 @@
+{
+  "path": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }],
+  "width": 2,
+  "matrix": [1.2, 1.6, -1.6, 1.2, 100, 50],
+  "reachPixels": 4,
+  "arc": { "path": [{ "kind": "move", "to": [0, 0] }, { "kind": "arc", "rx": 5, "ry": 5, "rotation": 0, "largeArc": false, "sweep": true, "to": [10, 0] }], "center": [5, 0], "radius": 5 },
+  "cases": [
+    { "name": "drag a tip widens both sides", "stops": [[0, 1, 1], [0.5, 1, 1], [1, 1, 1]], "press": [107.84, 57.12], "release": [112.8, 60.4], "moved": true, "single": false, "index": 1, "part": "left", "result": [[0, 1, 1], [0.5, 2, 2], [1, 1, 1]] },
+    { "name": "alt widens one side", "stops": [[0, 1, 1], [0.5, 1, 1], [1, 1, 1]], "press": [107.84, 57.12], "release": [112.8, 60.4], "moved": true, "single": true, "index": 1, "part": "left", "result": [[0, 1, 1], [0.5, 2, 1], [1, 1, 1]] },
+    { "name": "drag the dot along the path", "stops": [[0, 1, 1], [0.5, 1, 1], [1, 1, 1]], "press": [106, 58], "release": [108.8, 63.4], "moved": true, "single": false, "index": 1, "part": "position", "result": [[0, 1, 1], [0.8, 1, 1], [1, 1, 1]] },
+    { "name": "a click on the bare path adds a stop", "stops": [[0, 1, 1], [0.5, 1, 1], [1, 1, 1]], "press": [102.68, 54.24], "release": [102.68, 54.24], "moved": false, "single": false, "index": 1, "part": "right", "result": [[0, 1, 1], [0.25, 1, 1], [0.5, 1, 1], [1, 1, 1]] },
+    { "name": "a click on a handle changes nothing", "stops": [[0, 1, 1], [0.5, 1, 1], [1, 1, 1]], "press": [106, 58], "release": [106, 58], "moved": false, "single": false, "index": 1, "part": "position", "result": null },
+    { "name": "a press away from the path holds nothing", "stops": [], "press": [100, 80], "release": [100, 80], "moved": false, "single": false, "index": null, "part": null, "result": null }
+  ]
+}

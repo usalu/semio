@@ -1,0 +1,8 @@
+{
+ "cases": [
+  {"name": "a shell and a daemon below a sandbox are its processes", "roots": ["/tmp/entry-auto-a1"], "rows": [[10, "sh /tmp/entry-auto-a1/entry/boot.sh run"], [11, "bun /tmp/entry-auto-a1/entry/boot.mjs run"], [12, "sh /tmp/entry-auto-a12/entry/boot.sh run"], [13, "bun server.mjs"]], "expected": [10, 11]},
+  {"name": "a path spelled with the other separator is the same sandbox", "roots": ["C:\\Temp\\entry-gate-b2"], "rows": [[20, "node C:/Temp/entry-gate-b2/entry/boot.mjs run"]], "expected": [20]},
+  {"name": "the asking process is never among them", "roots": ["/tmp/entry-x"], "self": 30, "rows": [[30, "bun /tmp/entry-x/run"], [31, "bun /tmp/entry-x/run"]], "expected": [31]},
+  {"name": "no sandbox, no process", "roots": [], "rows": [[40, "sh /tmp/entry-x/run"]], "expected": []}
+ ]
+}

@@ -21,7 +21,7 @@ pub fn preview_draft(index: &XlsxCalculationIndex<'_>, names: &[XlsxDefinedName]
 fn evaluate<'a>(index: &XlsxCalculationIndex<'a>, names: &'a [XlsxDefinedName], sheet: usize, row: u32, col: u32, draft: &'a XlsxCellValue) -> XlsxDraftPreview {
     let mut cells = index.cells.clone();
     cells[sheet].insert((row, col), draft);
-    let calc = Calc { workbook: index.workbook, before: None, names, unchanged_bindings: false, arrays: &[], refreshed: &[], cells, before_cells: Vec::new(), memo: Default::default(), visiting: Default::default(), visiting_names: Default::default(), origin: Default::default(), lambda_depth: Default::default(), budget: Some(super::EvaluationBudget::new(8192)) };
+    let calc = Calc { workbook: index.workbook, before: None, names, unchanged_bindings: false, arrays: &[], refreshed: &[], cells, before_cells: Vec::new(), memo: Default::default(), visiting: Default::default(), visiting_names: Default::default(), origin: Default::default(), lambda_depth: Default::default(), budget: Some(super::EvaluationBudget::new(8192)), subtotal: None };
     match calc.formula_value(sheet, row, col) {
         Ok(value) => XlsxDraftPreview::Value(value.into_cached()),
         Err(Fail::Excel(error)) => XlsxDraftPreview::Value(XlsxCellValue::Error(error.into())),

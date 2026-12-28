@@ -43,7 +43,8 @@ impl ErrorScopeGuard{pub async fn pop(self)->Option<Error>{let error=self.raw.po
 macro_rules! resource{
     ($name:ident,$raw:ty)=>{#[derive(Clone,Debug)]pub struct $name{raw:$raw,session:Session}};
 }
-resource!(Buffer,wgpu::Buffer);
+#[derive(Clone,Debug)]
+pub struct Buffer{raw:wgpu::Buffer,session:Session,identity:Arc<()>}
 resource!(Texture,wgpu::Texture);
 resource!(TextureView,wgpu::TextureView);
 resource!(Sampler,wgpu::Sampler);
@@ -109,7 +110,7 @@ impl RenderDevice for Device{
     type Texture=Texture;
     fn buffer(&self,descriptor:&BufferDescriptor<'_>)->Result<Buffer,ResourceFault>{
         ResourceSpec{kind:ResourceKind::Buffer,bytes:descriptor.size,width:1,height:1,layers:1,mips:1,samples:1}.validate(ResourceLimits{bytes:self.limits().max_buffer_size,dimension:self.limits().max_texture_dimension_2d})?;
-        Ok(Buffer{raw:self.session.0.device.create_buffer(&wgpu::BufferDescriptor{label:descriptor.label,size:descriptor.size,usage:conversion::buffer_usages(descriptor.usage),mapped_at_creation:descriptor.mapped_at_creation}),session:self.session.clone()})
+        Ok(Buffer{raw:self.session.0.device.create_buffer(&wgpu::BufferDescriptor{label:descriptor.label,size:descriptor.size,usage:conversion::buffer_usages(descriptor.usage),mapped_at_creation:descriptor.mapped_at_creation}),session:self.session.clone(),identity:Arc::new(())})
     }
     fn texture(&self,descriptor:&TextureDescriptor<'_>)->Result<Texture,ResourceFault>{
         if descriptor.size.width==0||descriptor.size.height==0||descriptor.size.width>self.limits().max_texture_dimension_2d||descriptor.size.height>self.limits().max_texture_dimension_2d||descriptor.size.depth_or_array_layers!=1||descriptor.mip_level_count==0||descriptor.mip_level_count>u32::BITS-descriptor.size.width.max(descriptor.size.height).leading_zeros()||!matches!(descriptor.sample_count,1|4)||descriptor.view_formats.len()>2{return Err(ResourceFault::InvalidDescriptor("bounded texture descriptor"));}
@@ -141,6 +142,8 @@ impl BufferSlice<'_>{
     pub fn get_mapped_range(&self)->BufferView{BufferView{raw:self.raw().get_mapped_range()}}
 }
 impl Queue{
+    /// 🖌️ Writes a bounded range to a buffer issued by this queue's device.
+    pub fn try_write_buffer(&self,buffer:&Buffer,offset:u64,bytes:&[u8])->Result<(),ResourceFault>{self.session.check(&buffer.session)?;if offset.checked_add(bytes.len() as u64).is_none_or(|end|end>buffer.size())||offset%4!=0||bytes.len()%4!=0||!buffer.raw.usage().contains(wgpu::BufferUsages::COPY_DST){return Err(ResourceFault::InvalidDescriptor("bounded aligned buffer write"));}self.session.0.queue.write_buffer(&buffer.raw,offset,bytes);Ok(())}
     pub fn write_buffer(&self,buffer:&Buffer,offset:u64,bytes:&[u8]){self.session.check(&buffer.session).expect("same-session buffer write");assert!(offset.checked_add(bytes.len()as u64).is_some_and(|end|end<=buffer.size()),"bounded buffer write");self.session.0.queue.write_buffer(&buffer.raw,offset,bytes);}
     pub fn write_texture(&self,target:TexelCopyTextureInfo<'_>,bytes:&[u8],layout:TexelCopyBufferLayout,extent:Extent3d){self.session.check(&target.texture.session).expect("same-session texture write");self.session.0.queue.write_texture(conversion::texture_copy(target),bytes,conversion::copy_layout(layout),conversion::extent(extent));}
 }
@@ -148,7 +151,7 @@ pub mod util{
     use super::*;
     pub struct BufferInitDescriptor<'a>{pub label:Option<&'a str>,pub contents:&'a[u8],pub usage:BufferUsages}
     pub trait DeviceExt{fn create_buffer_init(&self,descriptor:&BufferInitDescriptor<'_>)->Buffer;}
-    impl DeviceExt for Device{fn create_buffer_init(&self,descriptor:&BufferInitDescriptor<'_>)->Buffer{use wgpu::util::DeviceExt;assert!(descriptor.contents.len()as u64<=self.limits().max_buffer_size,"bounded initialized buffer");Buffer{raw:self.session.0.device.create_buffer_init(&wgpu::util::BufferInitDescriptor{label:descriptor.label,contents:descriptor.contents,usage:conversion::buffer_usages(descriptor.usage)}),session:self.session.clone()}}}
+    impl DeviceExt for Device{fn create_buffer_init(&self,descriptor:&BufferInitDescriptor<'_>)->Buffer{use wgpu::util::DeviceExt;assert!(descriptor.contents.len()as u64<=self.limits().max_buffer_size,"bounded initialized buffer");Buffer{raw:self.session.0.device.create_buffer_init(&wgpu::util::BufferInitDescriptor{label:descriptor.label,contents:descriptor.contents,usage:conversion::buffer_usages(descriptor.usage)}),session:self.session.clone(),identity:Arc::new(())}}}
 }
 
 #[cfg(test)]

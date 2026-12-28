@@ -1,0 +1,6 @@
+# change-accessor-name mutation facet.
+input GltfChangeAccessorNamePayloadV1 {
+  accessor: Int!
+  value: String
+}
+type GltfChangeAccessorNameMutationV1 { id: ID!, version: Int!, accepted: Boolean!, touchedPaths: [String!]!, rejectionCode: String }

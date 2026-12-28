@@ -1,0 +1,6 @@
+[
+  {"name":"enabled", "value":{"kind":"host-hub-plugin-scope-changed","lifecycle":17,"enabled":true}, "accepted":true},
+  {"name":"withdrawn", "value":{"kind":"host-hub-plugin-scope-changed","lifecycle":17,"enabled":false}, "accepted":true},
+  {"name":"unknown authority", "value":{"kind":"host-hub-plugin-scope-changed","lifecycle":17,"enabled":true,"pluginIds":["new"]}, "accepted":false},
+  {"name":"bad lifecycle", "value":{"kind":"host-hub-plugin-scope-changed","lifecycle":-1,"enabled":true}, "accepted":false}
+]

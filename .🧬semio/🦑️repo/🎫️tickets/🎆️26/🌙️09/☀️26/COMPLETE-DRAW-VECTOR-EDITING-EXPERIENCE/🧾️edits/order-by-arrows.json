@@ -1,0 +1,16 @@
+{
+ "plan": "🔎️basics-by-reading.md",
+ "owner": "OS shell: keys",
+ "after": [],
+ "complete": true,
+ "note": "Order by Mod+Alt+Arrow (Shift: to the very front or back), on every keyboard layout.",
+ "moves": [],
+ "edits": [
+  {
+   "id": "1",
+   "file": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛂️manifest/🦀️.rs",
+   "find": "            .keybinding_with_args(\"mod+shift+[\", \"editSelection\", drawing_operation_args(\"sendToBack\"))\n",
+   "replace": "            .keybinding_with_args(\"mod+shift+[\", \"editSelection\", drawing_operation_args(\"sendToBack\"))\n            .keybinding_with_args(\"mod+alt+arrowup\", \"editSelection\", drawing_operation_args(\"bringForward\"))\n            .keybinding_with_args(\"mod+alt+arrowdown\", \"editSelection\", drawing_operation_args(\"sendBackward\"))\n            .keybinding_with_args(\"mod+alt+shift+arrowup\", \"editSelection\", drawing_operation_args(\"bringToFront\"))\n            .keybinding_with_args(\"mod+alt+shift+arrowdown\", \"editSelection\", drawing_operation_args(\"sendToBack\"))\n"
+  }
+ ]
+}

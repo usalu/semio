@@ -1,0 +1,46 @@
+{
+  "sheets": [
+    {
+      "id": "rId1",
+      "name": "January",
+      "value": "North",
+      "editorGrid": "xlsx-sheet-rId1-grid",
+      "viewerGrid": "xlsx-viewer-sheet-rId1-grid",
+      "firstEditorRow": "xlsx-sheet-rId1-grid-row-1"
+    },
+    {
+      "id": "rId2",
+      "name": "February",
+      "value": "South",
+      "editorGrid": "xlsx-sheet-rId2-grid",
+      "viewerGrid": "xlsx-viewer-sheet-rId2-grid",
+      "firstEditorRow": "xlsx-sheet-rId2-grid-row-1"
+    }
+  ],
+  "original": [
+    "rId1",
+    "rId2"
+  ],
+  "reordered": [
+    "rId2",
+    "rId1"
+  ],
+  "escaped": [
+    {
+      "id": "r%25",
+      "key": "xlsx-sheet-r%2525-grid"
+    },
+    {
+      "id": "r␟1",
+      "key": "xlsx-sheet-r%E2%90%9F1-grid"
+    },
+    {
+      "id": "r%E2%90%9F1",
+      "key": "xlsx-sheet-r%25E2%2590%259F1-grid"
+    },
+    {
+      "id": "Über",
+      "key": "xlsx-sheet-Über-grid"
+    }
+  ]
+}

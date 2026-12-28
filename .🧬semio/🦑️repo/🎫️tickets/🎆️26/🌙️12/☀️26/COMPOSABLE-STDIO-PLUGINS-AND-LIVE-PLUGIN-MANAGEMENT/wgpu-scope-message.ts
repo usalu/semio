@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+import {BrowserFrameTransport} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/🟦️.ts";
+const path="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="receive");assert(fn);
+const code=ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace("export ","");
+const events:string[]=[];let enabled=true;const bindings={semioWgpuHostHubPluginScopeChanged:()=>events.push(`notify:${enabled}`)},frameTurns={requestRuntimeWake:()=>events.push("wake")},setHubPluginDiscoveryAvailable=(value:boolean)=>{enabled=value;},ownedStep=(_stage:string,body:()=>void)=>body();
+const posted:unknown[]=[];BrowserFrameTransport.prototype.noteHostHubPluginScopeChanged.call({status:"running",lifecycle:17,worker:{postMessage:(message:unknown)=>posted.push(message)}},false);assert.deepEqual(posted,[{kind:"host-hub-plugin-scope-changed",lifecycle:17,enabled:false}]);
+const receive=new Function("lifecycle","closed","closing","failed","quarantined","bindings","frameTurns","setHubPluginDiscoveryAvailable","ownedStep",`${code};return receive`)(17,false,false,false,false,bindings,frameTurns,setHubPluginDiscoveryAvailable,ownedStep);
+await receive({kind:"host-hub-plugin-scope-changed",lifecycle:16,enabled:false});assert.deepEqual(events,[]);assert.equal(enabled,true);
+await receive({kind:"host-hub-plugin-scope-changed",lifecycle:17,enabled:false});assert.deepEqual(events,["notify:false","wake"]);assert.equal(enabled,false);
+await receive({kind:"host-hub-plugin-scope-changed",lifecycle:17,enabled:true});assert.deepEqual(events,["notify:false","wake","notify:true","wake"]);assert.equal(enabled,true);
+console.log("actual worker receive body: lifecycle refusal, withdrawal, re-enable and notify-before-wake passed");

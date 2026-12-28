@@ -1,5 +1,5 @@
 //! 📄️ Incremental SVG hierarchy construction with retained progress and cancellation; what Draw cannot represent is left out and counted.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap,BTreeSet};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::picture_pixels::AdmissionJob;
 use semio_s_artifact_draw_drawing_model::typography::{DrawingTextTypography, TextAlignment};
@@ -511,9 +511,26 @@ struct Source {node:usize,mode:DrawingMaskMode,id:String,matrix:[f64;6],depth:us
 /// 🛤️ A path layer whose data is still being converted, one command per turn.
 struct PathWork {cursor:super::path::EditableSvgPathCursor,base:DrawingLayerBase,style:SvgStyle,viewport:[f64;2],id:String,malformed:bool}
 enum Work {Element(Box<Element>),Source(Box<Source>),Path(Box<PathWork>),FinishGroup}
+/// 🎁️ Drops a root layer that only wraps one group, folding its transform into that group, so one ungroup reaches the shapes. A group without a name takes the root's; the result says whether the group kept a name of its own.
+fn unwrap_lone_group(document:&mut DrawingSnapshot,anonymous:&BTreeSet<String>)->bool {
+    let (lifted,named)={
+        let (1,Some(DrawingLayerNode::Group(root)))=(document.layers.len(),document.layers.get(0)) else{return false;};
+        let (1,Some(DrawingLayerNode::Group(child)))=(root.children.len(),root.children.get(0)) else{return false;};
+        let base=&root.base;
+        if !base.visible||root.isolation||base.opacity!=1.0||base.blend_mode.to_string_owner()!="normal"||base.attributes.compositing.is_some(){return false;}
+        let matrix=drawing_transform_to_matrix(&base.transform);
+        let mut child=child.clone();
+        if matrix!=IDENTITY{child.base.transform=drawing_matrix_to_transform(multiply(matrix,drawing_transform_to_matrix(&child.base.transform)));}
+        let named=!anonymous.contains(&child.base.id.to_string_owner());
+        if !named{child.base.name=base.name.clone();}
+        (child,named)
+    };
+    document.layers=std::iter::once(DrawingLayerNode::Group(lifted)).collect();
+    named
+}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct SvgImportProgress {pub completed:usize,pub pending:usize,pub done:bool}
-pub struct SvgImportJob {definitions:Definitions,root_id:String,dropped:SvgDropped,images:BTreeMap<String,(String,[u32;2])>,pictures:Pictures,pixels:u64,pending:Vec<Work>,groups:Vec<DrawingGroupBody>,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool}
+pub struct SvgImportJob {definitions:Definitions,root_id:String,dropped:SvgDropped,images:BTreeMap<String,(String,[u32;2])>,pictures:Pictures,pixels:u64,pending:Vec<Work>,groups:Vec<DrawingGroupBody>,completed:usize,document:Option<DrawingSnapshot>,cancelled:bool,failed:bool,anonymous:BTreeSet<String>,keeps_group_name:bool}
 impl SvgImportJob {
     pub fn new(source:&str,id:&str)->Result<Self,String> {Self::rooted(source,id,"svg")}
     /// 🌱️ Imports with `root_id` as the root layer id, for content that joins an existing document.
@@ -552,8 +569,10 @@ impl SvgImportJob {
         let rules=svg_stylesheet(&css,&mut ||count(&mut dropped,Dropped::Style))?;
         let pending=vec![Work::Element(Box::new(Element {node:0,style:SvgStyle::new(),id:root_id.into(),depth:1,viewport:frame.inner,uses:Vec::new(),used:None,wrapped:0,clip:false}))];
         let pictures=Pictures::of(&nodes);
-        Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,pictures,images:BTreeMap::new(),pixels:0,pending,groups:Vec::new(),completed:0,document:Some(document),cancelled:false,failed:false})
+        Ok(Self {definitions:Definitions {nodes,ids,rules},root_id:root_id.into(),dropped,pictures,images:BTreeMap::new(),pixels:0,pending,groups:Vec::new(),completed:0,document:Some(document),cancelled:false,failed:false,anonymous:BTreeSet::new(),keeps_group_name:false})
     }
+    /// 🏷️ Whether the taken root layer carries the name of the file's one group, which a caller must not overwrite.
+    pub fn keeps_group_name(&self)->bool {self.keeps_group_name}
     /// 📢️ What the source holds that the built drawing does not, counted by kind.
     pub fn dropped(&self)->&SvgDropped {&self.dropped}
     fn release(&mut self){self.pending.clear();self.groups.clear();self.definitions.nodes.clear();self.definitions.ids.clear();self.images.clear();self.pictures=Pictures::default();}
@@ -571,7 +590,9 @@ impl SvgImportJob {
     pub fn take(&mut self)->Result<DrawingSnapshot,String> {
         if self.cancelled||self.failed||!self.pending.is_empty(){return Err("SVG import is incomplete".into());}
         self.release();
-        self.document.take().ok_or_else(||"SVG import is incomplete".into())
+        let mut document=self.document.take().ok_or_else(||String::from("SVG import is incomplete"))?;
+        self.keeps_group_name=unwrap_lone_group(&mut document,&self.anonymous);
+        Ok(document)
     }
     fn append(&mut self,layer:DrawingLayerNode){if let Some(group)=self.groups.last_mut(){group.children.push(layer);}else if let Some(document)=self.document.as_mut(){document.layers.push(layer);}}
     /// 🧱️ An element that cannot be drawn as written is left out and counted; only hostile sizes and structure fail the import.
@@ -631,6 +652,7 @@ impl SvgImportJob {
         if shape&&["marker","marker-start","marker-mid","marker-end"].iter().any(|key|value(key).is_some_and(|value|value!="none")){count(&mut self.dropped,Dropped::Marker);}
         if shape&&(value("vector-effect").is_some_and(|value|value!="none")||value("paint-order").is_some_and(|value|value!="normal")){count(&mut self.dropped,Dropped::Style);}
         let name=match node.raw("inkscape:label").filter(|value|!value.is_empty()).or_else(||node.raw("id").filter(|value|!value.is_empty())){Some(value)=>value,None if top=>self.document.as_ref().and_then(|document|document.title.as_ref()).map_or_else(||tag.to_owned(),|title|title.to_string_owner()),None=>tag.to_owned()};
+        if depth==2&&(group||tag=="text")&&["inkscape:label","id"].iter().all(|key|node.raw(key).is_none_or(|value|value.is_empty())){self.anonymous.insert(id.clone());}
         let operations=match node.typed("transform"){None=>super::transform::editable_svg_transform_operations(&[])?,Some(SvgAttributeValue::Transform(operations))=>super::transform::editable_svg_transform_operations(operations)?,_=>return Err("SVG transform requires decoded operations".into())};
         let mut matrix=drawing_transform_to_matrix(&operations);let mut inner=outer;
         let length=|key:&str,axis:usize|extent(node,&style,outer,key,axis,0.0);

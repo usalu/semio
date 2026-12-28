@@ -156,7 +156,7 @@ test.each(growthCases)("phased tooling growth preserves its funded queue only on
  const task=withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{await due();ended=true;},{
   rules:scopedRules,phased:true,progressiveGrowth:row.scoped,
   check:()=>256,read:()=>undefined,size:()=>size(2048),declare:()=>true,
-  reserve:input=>{reservations++;observe=input.onWait!;return reachable([],()=>true)(input) as never;},
+  reserve:input=>{reservations++;observe=input.onWait as unknown as typeof observe;return reachable([],()=>true)(input) as never;},
   upgrade:async signal=>{
    upgrades++;
    observe({queued:5,active:8,spareMegabytes:234});

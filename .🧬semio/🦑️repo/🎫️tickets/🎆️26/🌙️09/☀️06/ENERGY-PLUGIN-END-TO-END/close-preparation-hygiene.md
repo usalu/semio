@@ -1,0 +1,7 @@
+# Explicit close protocol hygiene
+
+The removed `prepareClose` / `closeReceipt` increment had no normal production sender or receipt consumer. The TypeScript worker alone had an exact-owner endpoint, while its routing returned stale for Rust-owned documents; the Rust `CloseWireV1` codec was separate from the actual Rust worker request and response enums. Thus it could not provide a durable close for the current Rust owner and its presence gave no close guarantee.
+
+Removed that increment's schema, codecs, fixtures, isolated worker endpoint and tests, its TS dispatch and mutation-admission wiring, its Rust-only codec block, and the endpoint-specific folder test. Existing document close, pagehide and archive settlement remain. The retained folder-hub suite passed 5/5 with `repo tools exec --light bun -- test ./<folder-hub-durability/🟦️.ts>` (run 20261226T213635721Z-82021-bvycnn); its deliberately rejected archive and 507 cases log expected errors. A framework source inventory found no remaining references to this protocol. Unrelated close receipt names describe different lifecycles.
+
+A complete future explicit close requires a live shell caller that correlates the exact document/instance/request, a worker ownership gate that settles admitted work, an actual Rust-owned persistence acknowledgement and a refusal that reopens admission and reaches the UI. Page navigation cannot rely on waiting for such a receipt. This cleanup does not fix or claim the WebKit reload crash.

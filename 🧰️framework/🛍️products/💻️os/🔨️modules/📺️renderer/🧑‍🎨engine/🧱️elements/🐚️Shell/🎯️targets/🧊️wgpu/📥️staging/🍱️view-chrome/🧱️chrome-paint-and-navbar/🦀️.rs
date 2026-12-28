@@ -251,44 +251,18 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     }
 }
 
-/// 🧭️ One anchor's floating-panel box inside the body band, the Rust twin of React's
-/// `anchorPositionStyle` (`🔨️modules/🖱️ui/🎯️targets/⚛️react/🟦️.tsx`): a left/right column insets by
-/// `--spacing-single` (`theme.panel_inset`) from that edge, a middle column centres on the body, a
-/// top/bottom row insets from that edge and the middle row centres — with React's
-/// `calc(100% - spacing*2)` clamp applied to both axes.
-///
-/// 📐️ The one honest divergence: React's panel HUGS ITS CONTENT up to that clamp (`maxHeight`, never a
-/// fixed `bottom`), which needs a measured retained-document height this renderer has no read of yet.
-/// A column's visible anchors therefore share its height in equal bands instead — identical to the old
-/// full-height single panel whenever a column carries exactly one open anchor, and never overlapping
-/// when it carries two. See `📓️w1h-panel-anchors-and-command-dock.md`'s remaining gaps.
-///
-/// 📐️ Content hug: a measured document takes exactly its own height, clamped to React's
-/// `calc(100% - spacing*2)` — and, when a column carries more than one open anchor, to that
-/// anchor's share of the column so two hugging panels can never overlap. No measurement yet (the
-/// surface's first frame) keeps the full band, which is what this renderer did before.
-///
-/// 📐️ One BONDED vertical edge, never a `top`+`bottom` pair (`anchorPositionStyle`): a top anchor
-/// grows down from its own inset, a bottom anchor grows up from the body's bottom inset, and a
-/// middle anchor centres on its band.
-///
-/// 📐️ The slack is computed BEFORE it is added to the origin: `slot_top + band - height` loses a
-/// float step on a full-band panel (693.6 added then subtracted), which is visible as a one-thousandth
-/// drift off the declared inset.
+/// 📐️ A panel hugs its content within its share of a column. Adjacent full bands meet at one edge.
 pub fn anchor_panel_rect(anchor: PanelAnchor, size: f32, content_h: Option<f32>, column_slots: usize, column_index: usize, body: Rect, theme: &Theme) -> Rect {
-    let inset = theme.panel_inset;
     let width = floating_panel_width(size, body, theme);
-    let available_h = (body.h - inset * 2.0).max(0.0);
-    let slots = column_slots.max(1) as f32;
-    let gap = if column_slots > 1 { theme.gap_standard } else { 0.0 };
-    let band = ((available_h - gap * (slots - 1.0)) / slots).max(0.0);
+    let slots = column_slots.max(1);
+    let band = body.h.max(0.0) / slots as f32;
     let height = content_h.map_or(band, |content| content.clamp(0.0, band));
     let x = match anchor.horizontal() {
-        "left" => body.x + inset,
-        "right" => body.x + body.w - inset - width,
+        "left" => body.x,
+        "right" => body.x + (body.w - width),
         _ => body.x + (body.w - width) * 0.5,
     };
-    let slot_top = body.y + inset + (band + gap) * column_index as f32;
+    let slot_top = body.y + band * column_index.min(slots - 1) as f32;
     let slack = (band - height).max(0.0);
     let y = match anchor.vertical() {
         "top" => slot_top,
@@ -387,6 +361,7 @@ pub fn render_utility_node_step(
     x: f32,
     btn_y: f32,
     btn_h: f32,
+    window_id: &str,
     utility: &UtilityNode,
     collection_expanded: &HashMap<String, bool>,
 ) -> Result<Option<(f32, bool)>, ()> {
@@ -396,7 +371,7 @@ pub fn render_utility_node_step(
             Ok(Some((render_utility_section_divider(draw, theme, x, btn_y, btn_h), false)))
         }
         UtilityNode::Button { id, icon_id, label, text, title, disabled, on_press, .. } if !disabled.unwrap_or(false) => {
-            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}button.{id}");
+            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}button.{}", WindowState::utility_key(window_id, id));
             let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: false, disabled: false, kind: HitKind::Button };
             if cursor.rect.is_none() {
                 let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
@@ -415,7 +390,7 @@ pub fn render_utility_node_step(
             Ok(Some((x + rect.w, false)))
         }
         UtilityNode::Toggle { id, icon_id, label, text, title, pressed, disabled, on_change, .. } if !disabled.unwrap_or(false) => {
-            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.{id}");
+            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.{}", WindowState::utility_key(window_id, id));
             let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: pressed.unwrap_or(false), disabled: false, kind: HitKind::Toggle };
             if cursor.rect.is_none() {
                 let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
@@ -434,9 +409,10 @@ pub fn render_utility_node_step(
             Ok(Some((x + rect.w, false)))
         }
         UtilityNode::Collection { id, icon_id, label, text, title, disabled, children, .. } if !disabled.unwrap_or(false) => {
-            let expanded = collection_expanded.get(id).copied().unwrap_or(false);
-            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}collection.{id}");
-            let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: expanded, disabled: false, kind: HitKind::Button };
+            let key = WindowState::utility_key(window_id, id);
+            let expanded = collection_expanded.get(&key).copied().unwrap_or(false);
+            let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}collection.{key}");
+            let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(utility_node_label(label, text, title, id)), active: expanded || utility_subtree_has_active_path(children), disabled: false, kind: HitKind::Button };
             if cursor.rect.is_none() {
                 let width = retained_chrome_group_item_width(atlas, theme, &item).ok_or(())?;
                 cursor.rect = Some(Rect::new(x, btn_y, width, btn_h));
@@ -508,8 +484,9 @@ pub fn shell_example_control(rows: &[ShellExampleRow], open: bool, is_de: bool) 
     if rows.is_empty() {
         return None;
     }
-    let label = rows.iter().find(|row| row.selected).map_or_else(|| shell_chrome_string("example.picker", is_de).to_string(), |row| row.label.clone());
-    Some(ShellNavbarControl { control_id: "playground.navbar.fixture".to_string(), icon_id: Some("file"), label, active: open, width_policy: Some(ShellNavbarWidthPolicy::RootRemClamp { minimum_rem: 0, maximum_rem: 12 }) })
+    let selected = rows.iter().find(|row| row.selected);
+    let label = selected.map_or_else(|| shell_chrome_string("example.picker", is_de).to_string(), |row| row.label.clone());
+    Some(ShellNavbarControl { control_id: "playground.navbar.fixture".to_string(), icon_id: Some(selected.map_or("file", |row| row.icon_id.as_str())), label, active: open, width_policy: Some(ShellNavbarWidthPolicy::RootRemClamp { minimum_rem: 0, maximum_rem: 12 }) })
 }
 
 /// 🎛️ The `playground.navbar.modes.<id>` group — empty for a single-mode surface, exactly as React
@@ -670,12 +647,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         if self.windows.utility_bar_folded(window_id) || !surface_fits_overlay(theme, window_rect) {
             return true;
         }
-        let Some(session) = self.docs.session.clone() else { return true };
-        let utilities = self.dock.derive_window_utility_nodes(&session, window_id, &self.prefs, &self.windows);
+        let Some(session) = self.docs.input_session(Some(window_id), &self.plugins) else { return true };
+        let utilities = self.dock.derive_window_utility_nodes(session, window_id, &self.prefs, &self.windows);
         if utilities.is_empty() {
             return true;
         }
-        let btn_y = window_rect.y + window_rect.h - theme.panel_inset - theme.control_height;
+        let btn_y = window_rect.y + window_rect.h - theme.control_height;
         if cursor.x <= 0.0 {
             let chip = ChromeGroupItem {
                 control_id: "",
@@ -688,54 +665,12 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             let chip_w = retained_chrome_group_item_width(atlas, theme, &chip).unwrap_or(theme.control_height);
             cursor.x = window_pane_chip_rect(theme, window_rect, PanelAnchor::BottomLeft, chip_w).x + chip_w;
             cursor.utility_has_leading_neighbor = true;
-            draw.push_solid([cursor.x, btn_y, (window_rect.x + window_rect.w - theme.panel_inset - cursor.x).max(0.0), theme.control_height], theme.panel);
+            draw.push_solid([cursor.x, btn_y, (window_rect.x + window_rect.w - cursor.x).max(0.0), theme.control_height], theme.panel);
         }
-        if cursor.flag {
-            let Some(next_depth) = cursor.depth.checked_add(1).filter(|depth| *depth < cursor.path.0.len()) else { return true };
-            cursor.depth = next_depth;
-            cursor.path.0[next_depth] = 0;
-            cursor.flag = false;
-            return false;
-        }
-        let Some(utility) = utility_at_path(&utilities, &cursor.path.0, cursor.depth) else {
-            let siblings = utility_sibling_count(&utilities, &cursor.path.0, cursor.depth).unwrap_or(0);
-            let next = cursor.path.0[cursor.depth] as usize + 1;
-            if next < siblings {
-                cursor.path.0[cursor.depth] = next as u16;
-                return false;
-            }
-            if cursor.depth > 0 {
-                cursor.depth -= 1;
-                return false;
-            }
-            return true;
-        };
-        let x = cursor.x;
-        let result = render_utility_node_step(cursor, &mut self.chrome.chrome_build, draw, atlas, icons, input, theme, x, btn_y, theme.control_height, utility, &self.windows.utility_collection_expanded);
-        let advanced = match result {
-            Ok(result) => result,
-            Err(()) => {
-                self.chrome.error = Some("Shell pane utility exceeded the retained chrome boundary".to_string());
-                return true;
-            }
-        };
-        let Some((next_x, descend)) = advanced else { return false };
-        cursor.x = next_x;
-        cursor.flag = descend;
-        if descend {
-            return false;
-        }
-        let siblings = utility_sibling_count(&utilities, &cursor.path.0, cursor.depth).unwrap_or(0);
-        let next = cursor.path.0[cursor.depth] as usize + 1;
-        if next < siblings {
-            cursor.path.0[cursor.depth] = next as u16;
-            return false;
-        }
-        if cursor.depth > 0 {
-            cursor.depth -= 1;
-            return false;
-        }
-        true
+        render_utility_nodes_step(cursor, &mut self.chrome.chrome_build, draw, atlas, icons, input, theme, btn_y, window_id, &utilities, &self.windows.utility_collection_expanded).unwrap_or_else(|()| {
+            self.chrome.error = Some("Shell pane utility exceeded the retained chrome boundary".to_string());
+            true
+        })
     }
 
     /// 🔀️ One paint opportunity of ONE pane's UNFOLDED retained Projection Tree.
@@ -827,11 +762,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
 
 /// 📐️ The Projection pane's 300px bottom-right body, ending above its own chip and growing up.
 pub fn window_projection_rect(window_id: &str, body: Rect, theme: &Theme) -> Rect {
-    let width = window_pane_body_width_px().min((body.w - theme.panel_inset * 2.0).max(0.0));
-    let bottom = body.y + body.h - theme.panel_inset - theme.control_height - theme.gap_standard;
-    let available = (bottom - body.y - theme.panel_inset).max(0.0);
-    let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&window_projection_surface_id(window_id)).unwrap_or(available).min(available).max(0.0);
-    Rect::new(body.x + body.w - theme.panel_inset - width, bottom - height, width, height)
+    let height = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&window_projection_surface_id(window_id)).unwrap_or(body.h);
+    PanelAnchor::BottomRight.pane_body_rect(body, theme, window_pane_body_width_px(), height)
 }
 
 //#endregion 🪟️WindowPaneChrome
@@ -879,81 +811,39 @@ pub fn render_chrome_group(draw: &mut DrawList, atlas: &mut FontAtlas, icons: &I
     chrome_group_border(draw, rect, theme);
 }
 
-/// 🧭️ Item 5 (ribbon nesting): a collapsed group still highlights when the active picker
-/// segment lives somewhere inside it (recursively, through further nested `Collection`s) —
-/// `active-path` tracking, ported from the React ribbon's recursive reconciliation.
-///
-/// 🧭️ Item 5: previously flattened one level (`.filter(|child| !matches!(child,
-/// UtilityNode::Collection { .. }))` dropped nested `Collection`s outright) — recursing
-/// on the full, unfiltered `children` supports arbitrary nesting depth; each nested
-/// `Collection` gets its own `collection_expanded` entry (already a flat `id`-keyed map,
-/// so no path-keying change needed) and paints its own active-path highlight in turn.
-#[cfg(any(test, feature = "testkit"))]
-pub fn render_utility_nodes(
+/// 🪜 Paint one retained step and advance past completed ancestors without repainting them.
+#[allow(clippy::too_many_arguments)]
+pub fn render_utility_nodes_step(
+    cursor: &mut ShellChromeChildCursor,
     chrome: &mut ShellChromeBuildState,
     draw: &mut DrawList,
     atlas: &mut FontAtlas,
     icons: &IconAtlas,
     input: &mut InputState<ActionDescriptor>,
     theme: &Theme,
-    mut x: f32,
-    btn_y: f32,
-    btn_h: f32,
+    y: f32,
+    window_id: &str,
     utilities: &[UtilityNode],
-    collection_expanded: &HashMap<String, bool>,
-) -> f32 {
-    for utility in utilities {
-        match utility {
-            UtilityNode::Separator { .. } => {
-                x = render_utility_section_divider(draw, theme, x, btn_y, btn_h);
-            }
-            UtilityNode::Button { id, icon_id, label, text, title, disabled, on_press, .. } => {
-                if disabled.unwrap_or(false) {
-                    continue;
-                }
-                let label_text = utility_node_label(label, text, title, id);
-                let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}button.{id}");
-                let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(label_text), active: false, disabled: false, kind: HitKind::Button };
-                let item_w = measure_chrome_group_item(atlas, theme, &item);
-                let rect = Rect::new(x, btn_y, item_w, btn_h);
-                render_chrome_group(draw, atlas, icons, input, theme, rect, &[item], true);
-                chrome.register_element_rect(id.clone(), rect);
-                input.register_hit(HitTarget { rect, event: Some(on_press.clone()), control_id: Some(control_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
-                x += item_w + theme.gap_standard * 0.5;
-            }
-            UtilityNode::Toggle { id, icon_id, label, text, title, pressed, disabled, on_change, .. } => {
-                if disabled.unwrap_or(false) {
-                    continue;
-                }
-                let label_text = utility_node_label(label, text, title, id);
-                let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}toggle.{id}");
-                let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(label_text), active: pressed.unwrap_or(false), disabled: false, kind: HitKind::Toggle };
-                let item_w = measure_chrome_group_item(atlas, theme, &item);
-                let rect = Rect::new(x, btn_y, item_w, btn_h);
-                render_chrome_group(draw, atlas, icons, input, theme, rect, &[item], true);
-                chrome.register_element_rect(id.clone(), rect);
-                input.register_hit(HitTarget { rect, event: Some(on_change.clone()), control_id: Some(control_id), kind: HitKind::Toggle, drag_axis: None, drag_data: None });
-                x += item_w + theme.gap_standard * 0.5;
-            }
-            UtilityNode::Collection { id, icon_id, label, text, title, disabled, children, .. } => {
-                if disabled.unwrap_or(false) {
-                    continue;
-                }
-                let expanded = collection_expanded.get(id).copied().unwrap_or(false);
-                let on_active_path = expanded || utility_subtree_has_active_path(children);
-                let label_text = utility_node_label(label, text, title, id);
-                let control_id = format!("{WINDOW_UTILITY_RAIL_PARENT}collection.{id}");
-                let item = ChromeGroupItem { control_id: &control_id, icon_id: Some(icon_id.as_str()), label: Some(label_text), active: on_active_path, disabled: false, kind: HitKind::Button };
-                let item_w = measure_chrome_group_item(atlas, theme, &item);
-                let rect = Rect::new(x, btn_y, item_w, btn_h);
-                render_chrome_group(draw, atlas, icons, input, theme, rect, &[item], true);
-                input.register_hit(HitTarget { rect, event: None, control_id: Some(control_id), kind: HitKind::Button, drag_axis: None, drag_data: None });
-                x += item_w + theme.gap_standard * 0.5;
-                if expanded {
-                    x = render_utility_nodes(chrome, draw, atlas, icons, input, theme, x, btn_y, btn_h, children, collection_expanded);
-                }
-            }
-        }
+    expanded: &HashMap<String, bool>,
+) -> Result<bool, ()> {
+    let Some(node) = utility_at_path(utilities, &cursor.path.0, cursor.depth) else { return Ok(true) };
+    let x = cursor.x;
+    let Some((next_x, descend)) = render_utility_node_step(cursor, chrome, draw, atlas, icons, input, theme, x, y, theme.control_height, window_id, node, expanded)? else { return Ok(false) };
+    cursor.x = next_x;
+    if descend {
+        let next = cursor.depth + 1;
+        *cursor.path.0.get_mut(next).ok_or(())? = 0;
+        cursor.depth = next;
+        return Ok(false);
     }
-    x
+    loop {
+        let siblings = utility_sibling_count(utilities, &cursor.path.0, cursor.depth).ok_or(())?;
+        let index = &mut cursor.path.0[cursor.depth];
+        if usize::from(*index) + 1 < siblings {
+            *index = index.checked_add(1).ok_or(())?;
+            return Ok(false);
+        }
+        if cursor.depth == 0 { return Ok(true); }
+        cursor.depth -= 1;
+    }
 }

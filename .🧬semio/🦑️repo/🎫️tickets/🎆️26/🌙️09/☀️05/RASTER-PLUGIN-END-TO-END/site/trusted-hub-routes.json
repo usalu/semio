@@ -1,0 +1,5 @@
+{
+  "hubMount": "/_semio/hub",
+  "moduleRoute": "/trusted-catalog/plugin-modules",
+  "scopedRoute": "/_semio/hub/trusted-catalog/plugin-modules"
+}

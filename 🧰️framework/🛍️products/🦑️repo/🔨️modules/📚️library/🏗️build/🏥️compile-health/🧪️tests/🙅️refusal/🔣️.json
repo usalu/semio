@@ -1,0 +1,198 @@
+{
+ "verdicts": [
+  {
+   "id": "disk-floor",
+   "code": 75,
+   "errors": 0,
+   "fault": "[repo cargo] reclaim before refusing, step retired idle lanes: 0.0 MiB freed, 7.6 GiB free of 8.0 GiB needed",
+   "refused": true
+  },
+  {
+   "id": "exit-75-without-text",
+   "code": 75,
+   "errors": 0,
+   "fault": "",
+   "refused": true
+  },
+  {
+   "id": "memory",
+   "code": 1,
+   "errors": 0,
+   "fault": "command needs at least 19200 MB of free memory, but",
+   "refused": true
+  },
+  {
+   "id": "tempfail",
+   "code": 101,
+   "errors": 0,
+   "fault": "error: [admission-tempfail] waited 900 s",
+   "refused": true
+  },
+  {
+   "id": "never-got-going",
+   "code": -1,
+   "errors": 0,
+   "fault": "the check did not get going: it waited 900 s for capacity or locks and compiled only 0 s of 2400 s",
+   "refused": true
+  },
+  {
+   "id": "compile-limit",
+   "code": -1,
+   "errors": 0,
+   "fault": "the check did not finish in 2400 s of compiling (waited 3 s for capacity or locks)",
+   "refused": false
+  },
+  {
+   "id": "compile-error",
+   "code": 101,
+   "errors": 1,
+   "fault": "",
+   "refused": false
+  },
+  {
+   "id": "compile-error-then-refusal",
+   "code": 75,
+   "errors": 1,
+   "fault": "",
+   "refused": false
+  },
+  {
+   "id": "missing-package",
+   "code": 2,
+   "errors": 0,
+   "fault": "Generated source producer assets-build failed with 1: error: Cannot find package 'jsdom'",
+   "refused": true
+  },
+  {
+   "id": "stale-binary",
+   "code": 1,
+   "errors": 0,
+   "fault": "Repository Cargo ingress unavailable",
+   "refused": false
+  },
+  {
+   "id": "missing-scoped-module",
+   "code": 1,
+   "errors": 0,
+   "fault": "Error: Cannot find module '@semio-tech/assets'",
+   "refused": true
+  },
+  {
+   "id": "missing-relative-source",
+   "code": 2,
+   "errors": 0,
+   "fault": "error: Cannot find module './animation.ts' from '/s/builder.ts'",
+   "refused": false
+  },
+  {
+   "id": "missing-absolute-source",
+   "code": 2,
+   "errors": 0,
+   "fault": "Error: Cannot find module '/s/builder.ts'",
+   "refused": false
+  },
+  {
+   "id": "missing-windows-source",
+   "code": 2,
+   "errors": 0,
+   "fault": "Error: Cannot find module 'C:\\s\\builder.ts'",
+   "refused": false
+  },
+  {
+   "id": "tool-fault",
+   "code": 2,
+   "errors": 0,
+   "fault": "lock file out of date",
+   "refused": false
+  }
+ ],
+ "fitness": [
+  {"id": "disk-under-floor", "freeBytes": 7199760384, "loadPerCore": null, "unfit": "disk"},
+  {"id": "disk-at-floor", "freeBytes": 8589934592, "loadPerCore": null, "unfit": null},
+  {"id": "disk-unmeasured", "freeBytes": null, "loadPerCore": null, "unfit": null},
+  {"id": "load-under-limit", "freeBytes": 8589934592, "loadPerCore": 1.49, "unfit": null},
+  {"id": "load-at-limit", "freeBytes": 8589934592, "loadPerCore": 1.5, "unfit": "load"},
+  {"id": "loaded-hub", "freeBytes": null, "loadPerCore": 5.3, "unfit": "load"},
+  {"id": "disk-before-load", "freeBytes": 7199760384, "loadPerCore": 5.3, "unfit": "disk"}
+ ],
+ "records": [
+  {
+   "origin": "m01",
+   "unfit": false,
+   "jobs": [
+    [
+     "tests:Cargo.toml:aaaaaaaa",
+     "yielded",
+     75,
+     "disk full"
+    ],
+    [
+     "tests:Cargo.toml:bbbbbbbb",
+     "yielded",
+     75,
+     "disk full"
+    ],
+    [
+     "tests:Cargo.toml:cccccccc",
+     "yielded",
+     75,
+     "disk full"
+    ],
+    [
+     "tests:Cargo.toml:dddddddd",
+     "blocked",
+     75,
+     "disk full"
+    ]
+   ]
+  },
+  {
+   "origin": "m02",
+   "unfit": false,
+   "jobs": [
+    [
+     "tests:Cargo.toml:aaaaaaaa",
+     "yielded",
+     75,
+     "memory low"
+    ],
+    [
+     "tests:Cargo.toml:bbbbbbbb",
+     "done",
+     0,
+     null
+    ],
+    [
+     "tests:Cargo.toml:dddddddd",
+     "failed",
+     75,
+     "disk full"
+    ],
+    [
+     "tests:Cargo.toml:eeeeeeee",
+     "failed",
+     2,
+     "lock file out of date"
+    ]
+   ]
+  },
+  {
+   "origin": "m03",
+   "unfit": true,
+   "jobs": []
+  }
+ ],
+ "notJudged": [
+  [
+   "tests:Cargo.toml:aaaaaaaa",
+   2
+  ],
+  [
+   "tests:Cargo.toml:dddddddd",
+   2
+  ]
+ ],
+ "failed": [
+  "tests:Cargo.toml:eeeeeeee"
+ ]
+}

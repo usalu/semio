@@ -48,7 +48,11 @@ export type PluginGroupEntry = { readonly tag: string; readonly members: readonl
 export type PluginGroupResult = { readonly tag: string; readonly completed: number; readonly total: number; readonly outcome: "complete" | "failed" | "refused" | "cancelled"; readonly pluginId?: string; readonly blocked: readonly string[] };
 
 function pluginGroupResultText(result: PluginGroupResult): string {
-  const label = shellLabel(result.outcome === "cancelled" ? "ui.plugins.groupCancelled" : result.outcome === "failed" ? "ui.plugins.groupFailed" : result.outcome === "refused" || result.blocked.length ? "ui.plugins.groupPartial" : "ui.plugins.groupComplete");
+  const incomplete = result.outcome === "refused" || result.blocked.length > 0;
+  const label = shellLabel(result.outcome === "cancelled" ? "ui.plugins.groupCancelled"
+    : result.outcome === "failed" ? "ui.plugins.groupFailed"
+    : !incomplete ? "ui.plugins.groupComplete"
+    : result.completed === 0 ? "ui.plugins.groupRefused" : "ui.plugins.groupPartial");
   return `${label} · ${result.completed} / ${result.total}${result.pluginId ? ` · ${result.pluginId}` : ""}${result.blocked.length ? ` · ${result.blocked.join(", ")}` : ""}`;
 }
 

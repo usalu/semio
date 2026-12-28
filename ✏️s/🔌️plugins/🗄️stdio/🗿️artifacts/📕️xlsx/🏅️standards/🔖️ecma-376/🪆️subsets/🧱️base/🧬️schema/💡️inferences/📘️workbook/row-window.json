@@ -1,0 +1,252 @@
+{
+  "cases": [
+    {
+      "name": "late viewport on an ordered sheet",
+      "rows": [
+        {
+          "implicit": 20000
+        }
+      ],
+      "window": [
+        16385,
+        16387
+      ],
+      "expected": [
+        [
+          16386,
+          16385
+        ],
+        [
+          16387,
+          16386
+        ]
+      ],
+      "maxVisited": 4
+    },
+    {
+      "name": "duplicate on a checkpoint boundary retains first physical cell",
+      "rows": [
+        {
+          "implicit": 255
+        },
+        {
+          "row": 256
+        },
+        {
+          "row": 256
+        },
+        {
+          "implicit": 1
+        }
+      ],
+      "window": [
+        255,
+        256
+      ],
+      "expected": [
+        [
+          256,
+          255
+        ]
+      ],
+      "maxVisited": 258
+    },
+    {
+      "name": "out of order rows remain visible in physical order",
+      "rows": [
+        {
+          "row": 14
+        },
+        {
+          "row": 9
+        },
+        {
+          "row": 10
+        },
+        {
+          "implicit": 1
+        }
+      ],
+      "window": [
+        8,
+        11
+      ],
+      "expected": [
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          11,
+          3
+        ]
+      ],
+      "maxVisited": 4
+    },
+    {
+      "name": "foreign rows and empty rows do not shift authored references",
+      "strict": true,
+      "rows": [
+        {
+          "foreign": 50
+        },
+        {
+          "row": 5,
+          "empty": true
+        },
+        {
+          "implicit": 2
+        }
+      ],
+      "window": [
+        4,
+        7
+      ],
+      "expected": [
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          3
+        ]
+      ],
+      "maxVisited": 3
+    },
+    {
+      "name": "last Excel row",
+      "rows": [
+        {
+          "row": 1048576
+        }
+      ],
+      "window": [
+        1048575,
+        1048576
+      ],
+      "expected": [
+        [
+          1048576,
+          0
+        ]
+      ],
+      "maxVisited": 1
+    },
+    {
+      "name": "empty viewport beyond used rows",
+      "rows": [
+        {
+          "implicit": 1000
+        }
+      ],
+      "window": [
+        1200,
+        1203
+      ],
+      "expected": [],
+      "maxVisited": 232
+    },
+    {
+      "name": "only locally declared worksheet scopes need ownership",
+      "rows": [
+        {
+          "implicit": 1
+        },
+        {
+          "row": 3,
+          "localCellPrefix": true
+        },
+        {
+          "implicit": 1
+        }
+      ],
+      "window": [
+        0,
+        4
+      ],
+      "expected": [
+        [
+          1,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "ownedScopes": [
+        3
+      ],
+      "maxVisited": 3
+    },
+    {
+      "name": "frozen and scrolling bands seek independently",
+      "rows": [
+        {
+          "implicit": 20000
+        }
+      ],
+      "coordinates": [
+        0,
+        16385,
+        16387
+      ],
+      "expected": [
+        [
+          1,
+          0
+        ],
+        [
+          16386,
+          16385
+        ],
+        [
+          16388,
+          16387
+        ]
+      ],
+      "maxVisited": 7
+    },
+    {
+      "name": "unordered compact rows retain document order and deduplicate",
+      "rows": [
+        {
+          "row": 19001
+        },
+        {
+          "row": 1
+        },
+        {
+          "row": 19001
+        },
+        {
+          "row": 2
+        }
+      ],
+      "coordinates": [
+        0,
+        19000
+      ],
+      "expected": [
+        [
+          19001,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "maxVisited": 4
+    }
+  ]
+}

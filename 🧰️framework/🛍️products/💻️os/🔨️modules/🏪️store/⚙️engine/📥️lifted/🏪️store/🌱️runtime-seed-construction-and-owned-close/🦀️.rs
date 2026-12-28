@@ -57,22 +57,9 @@ where
         Ok((dag, edit_sequence, clock, rejected))
     }
 
-    /// 🚫️ A store is always constructed with no backbone attached — the envelope's
-    /// `backbone` field is a descriptor of the last attachment, never an instruction to
-    /// reconnect. Callers attach explicitly via {@link attach_backbone}/{@link attach_backbone_uri}.
-    ///
-    /// 🎯️ `applied_edit_ids`/`redo_edit_ids`/`current_checkpoint_id`/the active alternative
-    /// and `current` are derived by folding the envelope's event log ([`fold_envelope_history`]) —
-    /// the persisted history carries events only, so a save/load cycle restores the exact position
-    /// by replaying them. The caller supplies the opened actor explicitly; history authors never
-    /// determine the identity of the instance loading that history.
-    ///
-    /// 🛡️ A REJECTED construction retires the candidate envelope it consumed. The envelope is
-    /// a terminal shell whose `Drop` asserts its owners were detached ([`ArtifactEnvelope::into_owners`]),
-    /// so letting a `?` drop it turned every malformed-document refusal — a dangling cursor edit id, a
-    /// duplicated authoritative edit, an alternative pinned to a checkpoint that was never recorded —
-    /// into a process abort instead of the `VcsError` the caller is meant to read. The candidate lives
-    /// in a slot {@link construct} empties only on success; whatever is left is detached here.
+    /// 🚫️ A store is constructed without a backbone: the envelope only describes the last attachment, callers attach explicitly.
+    /// Position, checkpoint, alternative and `current` are folded from the event log ([`fold_envelope_history`]); the caller names the actor.
+    /// A REJECTED construction retires the candidate envelope from its slot, because dropping a populated envelope aborts instead of returning the `VcsError`.
     pub async fn new<C:ArtifactStorePublication<P>>(envelope: ArtifactEnvelope<P, Mutation>, actor: ActorId) -> Result<Self, VcsError>
     where Mutation: semio_os_spr::ColdMutation<P> {
         let mut candidate = Some(envelope);
@@ -242,10 +229,7 @@ where
         Ok(CommandReceipt { edit_ids: self.log.applied_edit_ids.to_vec(), generation: self.generation(), messages: Vec::new(), worst: None })
     }
 
-    /// 💾️ Adopts full store state from `envelope`'s event log — applied edits, redo stack,
-    /// checkpoint and alternative are the fold of its edits and transitions, so `Redo` survives
-    /// round-tripping through a serialized envelope (e.g. one `dispatch` call per request). A history change still waiting
-    /// for its replay belonged to the replaced log and is dropped with it.
+    /// 💾️ Adopts the store state folded from `envelope`'s event log, `Redo` included. A history change still waiting for its replay is dropped with the replaced log.
     pub(crate) async fn set_state(&mut self, envelope: ArtifactEnvelope<P, Mutation>, on_commit: impl FnOnce()) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
         let mut candidate = Some(envelope);
         let adopted = self.adopt_state(&mut candidate, on_commit).await;
@@ -255,10 +239,7 @@ where
         adopted
     }
 
-    /// 🛡️ The reload proper. Like {@link new}, a REFUSED reload leaves its candidate in the
-    /// slot so {@link set_state} can retire it: the live store must survive a rejected reset, and a
-    /// dropped populated envelope aborts on the terminal-shell witness instead of returning the
-    /// `VcsError` the caller reads.
+    /// 🛡️ The reload proper: a REFUSED one leaves its candidate in the slot for {@link set_state} to retire, so the live store survives.
     async fn adopt_state(&mut self, candidate: &mut Option<ArtifactEnvelope<P, Mutation>>, on_commit: impl FnOnce()) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
         self.ensure_durable_group_idle()?;
         let envelope = candidate.as_mut().expect("a reload holds its candidate envelope");
@@ -312,13 +293,8 @@ where
         Ok(())
     }
 
-    /// 📌️ Records the composed children a checkpoint was taken against. Not reachable through
-    /// an ordinary `Apply` (no mutation can touch checkpoint metadata), so — like `set_owner` — it
-    /// needs its own setter. Called by `VcsArtifactApp`'s checkpoint cascade right after the
-    /// checkpoint is created, since a pin can only name a child checkpoint that already exists.
-    /// Re-derives `content_addressed_checkpoint_id` so the checkpoint's identity actually covers its
-    /// pins rather than merely storing them beside it, and records the re-identification as a
-    /// `Repin` transition so every replica and every reload derives the same identity.
+    /// 📌️ Records the composed children a checkpoint was taken against, right after it is created: a pin can only name an existing child checkpoint.
+    /// The content-addressed id is derived anew to cover the pins and recorded as a `Repin` transition, so every replica derives the same identity.
     #[must_use]
     pub async fn set_checkpoint_composition_pins(&mut self, checkpoint_id: &str, pins: Vec<semio_os_vcs::CompositionPin>) -> Result<ArtifactProjectionInvalidation, VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
@@ -473,7 +449,7 @@ where
         self.maintenance_retirements_step_resident(&mut semio_framework_value::AuthoringWallet::new(grant, u128::from(ARTIFACT_STORE_COLD_CLOSE_STEP_WORK)), grant)
     }
 
-    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding. The step runs on an exact reborrow of the caller's `grant`, so the invocation handoff the wallet adds never widens the body its owners quote and copy.
+    /// 🧊️ One cold disposal turn under a resident wallet: one close keeps its captured Work binding, and the wallet never widens the caller's `grant`.
     fn maintenance_retirements_step_resident(&mut self, wallet: &mut semio_framework_value::AuthoringWallet, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
         match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| match effect.reborrow(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK) { Ok(mut exact) => self.maintenance_retirements_step(&mut exact), Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }) })? {
             Some((turn, _)) => turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),
@@ -486,7 +462,7 @@ where
         self.close_owned_step_resident(&mut semio_framework_value::AuthoringWallet::new(grant, u128::from(ARTIFACT_STORE_COLD_CLOSE_STEP_WORK)), grant)
     }
 
-    /// 🧊️ One cold disposal turn under a resident wallet, so every turn of one close keeps its captured Work binding. The step runs on an exact reborrow of the caller's `grant`, so the invocation handoff the wallet adds never widens the body its owners quote and copy.
+    /// 🧊️ One cold disposal turn under a resident wallet: one close keeps its captured Work binding, and the wallet never widens the caller's `grant`.
     fn close_owned_step_resident(&mut self, wallet: &mut semio_framework_value::AuthoringWallet, grant: RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError> {
         match wallet.run_settled(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK, |effect| match effect.reborrow(grant, ARTIFACT_STORE_COLD_CLOSE_STEP_WORK) { Ok(mut exact) => self.close_owned_store_step(&mut exact), Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }) })? {
             Some((turn, _)) => turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),

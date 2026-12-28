@@ -2,18 +2,21 @@
  * @see ../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1} from "../🟦️.ts";
+import {collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,reclaimDeadSourceCutProductsV1,reclaimSourceCutProductsV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,unreceiptedProductsDirectoryV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1,type SourceCutProductsReasonV1,type SourceCutProductsVerdictV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
-type Case=Readonly<{name:string;facts:Readonly<{present:readonly Readonly<{name:string;ageMs:number}>[];live:readonly string[]|null}>;expected:Readonly<{retire:readonly string[];keep:Readonly<Record<string,string>>}>}>;
+type Case=Readonly<{name:string;facts:Readonly<{present:readonly Readonly<{name:string;ageMs:number}>[];live:readonly string[]|null}>;expected:SourceCutProductsVerdictV1}>;
 type Notice=Readonly<{name:string;outcome:SourceCutProductsOutcomeV1;scope:"launch"|"admission";expected:Readonly<{en:string;de:string}>}>;
-const cases=fixture.cases as readonly Case[],notices=fixture.notices as readonly Notice[],policy=schema.properties.policy.properties,python=testPythonV1()??"python3";
+const reasons:readonly SourceCutProductsReasonV1[]=["foreign","live","live-unknown","young","deferred"];
+const reasonV1=(value:string):SourceCutProductsReasonV1=>{const found=reasons.find(reason=>reason===value);if(found===undefined)throw Error("unknown reason "+value);return found;};
+const cases:readonly Case[]=fixture.cases.map(row=>({name:row.name,facts:row.facts,expected:{retire:row.expected.retire,keep:Object.fromEntries(Object.entries(row.expected.keep).flatMap(([name,reason])=>typeof reason==="string"?[[name,reasonV1(reason)]]:[]))}}));
+const notices=fixture.notices as readonly Notice[],policy=schema.properties.policy.properties,python=testPythonV1()??"python3";
 type Selection=Readonly<{name:string;command:Readonly<{operation:string;only:readonly string[]|null;except:readonly string[]|null;language:"en"|"de"|null}>;expected:readonly ("en"|"de")[]}>;
 const selections=fixture.selections as readonly Selection[];
 const collected=async(command:Selection["command"],dryRun=false,fail?:string)=>{
@@ -28,7 +31,25 @@ test("every fixture case has its declared verdict",()=>{for(const row of cases)e
 test("the verdicts equal an independent Python model",()=>{
  const result=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),String(policy.minimumAgeMilliseconds.const),String(policy.maximumRetiredPerRun.const),String(checkoutSnapshotIdV1("0".repeat(64)).length),join(import.meta.dir,"..","🧬️schema","🔣️.json")],{input:JSON.stringify(fixture),encoding:"utf8"});
  expect(result.status).toBe(0);
- expect(JSON.parse(result.stdout)).toEqual({verdicts:cases.map(row=>({retire:[...verdict(row.facts).retire],keep:{...verdict(row.facts).keep}})),notices:notices.map(row=>({en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")})),selections:selections.map(row=>[...row.expected])});
+ expect(JSON.parse(result.stdout)).toEqual({verdicts:cases.map(row=>({retire:[...verdict(row.facts).retire],keep:{...verdict(row.facts).keep}})),notices:notices.map(row=>({en:sourceCutProductsNoticeV1(row.outcome,row.scope,"en"),de:sourceCutProductsNoticeV1(row.outcome,row.scope,"de")})),selections:selections.map(row=>[...row.expected]),skipped:fixture.partitions.map(row=>row.skipped)});
+});
+
+test("a products partition with a backing and no receipt is skipped before the store is entered, visibly and untouched",async()=>{
+ const state=mkdtempSync(join(tmpdir(),"semio-cuts-")),environment={SEMIO_LAND_CACHE:state};
+ try{
+  for(const[at,row]of fixture.partitions.entries()){
+   const root=join(state,"w"+at),directory=join(root,".cache","b","p");
+   mkdirSync(join(directory,"m"),{recursive:true});mkdirSync(checkoutSnapshotBaseV1(root,environment),{recursive:true});
+   if(row.backing!==null)writeFileSync(join(directory,row.backing),"backing");
+   if(row.receipt)writeFileSync(join(directory,"image.json"),"{}");
+   expect(unreceiptedProductsDirectoryV1(root),row.name).toBe(row.skipped?directory:undefined);
+   if(!row.skipped)continue;
+   const before=readdirSync(directory).sort(),control={signal:new AbortController().signal}as never;
+   expect(await reclaimDeadSourceCutProductsV1(root,false,[],control,{}as never,environment),row.name).toEqual({status:"unreceipted",count:0,bytes:0,reason:directory});
+   for(const language of["en","de"]as const)expect(await reclaimSourceCutProductsV1(root,false,language,control,{}as never,environment),row.name).toBe(schema.properties.policy.properties.messages.properties.unreceipted.properties[language].const.replace("{reason}",directory));
+   expect(readdirSync(directory).sort()).toEqual(before);
+  }
+ }finally{rmSync(state,{recursive:true,force:true});}
 });
 
 test("the live set is the listing of the snapshot directory and unknown without it",()=>{

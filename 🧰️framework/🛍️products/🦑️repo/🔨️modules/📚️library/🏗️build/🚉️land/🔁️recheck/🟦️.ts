@@ -56,27 +56,34 @@ export function landTestInputsV1(overlay:string,files:readonly string[],live:str
  return Object.freeze([...found]);
 }
 
-/** 🦀️ What the sources and build scripts of a set of folders read from outside them; unlisted when one computes a path. */
-export function landRustFoldersReadV1(root:string,folders:readonly string[],crate:(folder:string)=>string=folder=>folder):LandReadsV1{
+/** 📚️ How a long source read is watched: cancelled by `signal`, and `tick` hears how many sources were read. */
+export type LandReadingV1=Readonly<{signal?:AbortSignal;tick?:(count:number)=>void}>;
+
+/** 🦀️ What the sources and build scripts of a set of folders read from outside them; unlisted when one computes a path. The folders are read in the order given and the first unlisted source ends the read, because then every change is an input. */
+export async function landRustFoldersReadV1(root:string,folders:readonly string[],crate:(folder:string)=>string=folder=>folder,reading:LandReadingV1={}):Promise<LandReadsV1>{
  const inputs=new Set<string>(),seen=new Set<string>();let listed=true;
- const walk=(folder:string,owner:string):void=>{
+ const walk=async(folder:string,owner:string):Promise<void>=>{
   let rows;try{rows=readdirSync(resolve(root,folder),{withFileTypes:true});}catch{return;}
   for(const row of rows){
+   if(!listed)return;
    const path=folder+"/"+row.name;
-   if(row.isDirectory()){if(!BUILT.has(row.name))walk(path,owner);continue;}
+   if(row.isDirectory()){if(!BUILT.has(row.name))await walk(path,owner);continue;}
    if(!row.name.endsWith(".rs")||seen.has(path))continue;
    seen.add(path);
+   if(seen.size%64===0)await new Promise(setImmediate);
+   reading.signal?.throwIfAborted();
+   reading.tick?.(seen.size);
    const reads=landRustReadsV1(root,path,readFileSync(resolve(root,path),"utf8"),owner);
    for(const input of reads.inputs)inputs.add(input);
    listed&&=reads.listed;
   }
  };
- for(const folder of folders)walk(folder,crate(folder));
+ for(const folder of folders)if(listed)await walk(folder,crate(folder));
  return {inputs:Object.freeze([...inputs].sort()),listed};
 }
 
 /** 🦀️ The inputs of the Rust gate: the folders and mounted source roots of the touched crates, of every crate that depends on one and of everything those need, the workspace files and what their sources include from anywhere; a source that computes such a path makes every changed file an input. */
-export function landRustInputsV1(graph:RustGraphV1,touched:readonly string[],root?:string):readonly string[]{
+export async function landRustInputsV1(graph:RustGraphV1,touched:readonly string[],root?:string,reading:LandReadingV1={}):Promise<readonly string[]>{
  const crates=new Set([...touched,...rustClosureV1(graph,touched).map(row=>row.crate)]);
  for(const crate of crates)for(const need of graph.dependencies.get(crate)??[])crates.add(need);
  const roots=rustMountedRootsByCrateV1(graph,crates),found=new Set<string>(WORKSPACE);
@@ -88,7 +95,7 @@ export function landRustInputsV1(graph:RustGraphV1,touched:readonly string[],roo
  if(root!==undefined){
   const owners=new Map<string,string>();
   for(const crate of crates){const home=graph.directories.get(crate);for(const folder of [home,...roots.get(crate)??[]])if(folder!==undefined&&!folder.endsWith(".rs"))owners.set(folder,home??folder);}
-  const reads=landRustFoldersReadV1(root,[...owners.keys()],folder=>owners.get(folder)??folder);
+  const reads=await landRustFoldersReadV1(root,[...owners.keys()],folder=>owners.get(folder)??folder,reading);
   for(const input of reads.inputs)found.add(input);
   if(!reads.listed)found.add(ANY);
  }
@@ -126,9 +133,9 @@ export function landGateInputsV1(overlay:string,input:Readonly<{scripts:readonly
 }
 
 /** 🧮️ The inputs of the gates a changeset puts under check in an overlay (the same selection as the gates make); `affected` are the tests the import graph selected on top of the declared ones, `journaled` whether changes are told by the journal, without which the Rust gate depends on everything. */
-export function landChangesetInputsV1(overlay:string,changeset:LandChangesetV1,cacheDirectory:string,limits:LandPolicyV1=readLandPolicyV1(),live:string=overlay,affected:readonly string[]=[],journaled=false):Readonly<Record<string,readonly string[]>>{
+export async function landChangesetInputsV1(overlay:string,changeset:LandChangesetV1,cacheDirectory:string,limits:LandPolicyV1=readLandPolicyV1(),live:string=overlay,affected:readonly string[]=[],journaled=false,reading:LandReadingV1={}):Promise<Readonly<Record<string,readonly string[]>>>{
  const law=landSuiteLawReasonsV1(changeset.entries,limits.gates.suiteLaw).length>0,rule=limits.gates.suiteLaw,crates=landTouchedCratesV1(overlay,changeset,limits,live);
- return landGateInputsV1(overlay,{scripts:landCheckedScriptsV1(overlay,changeset,cacheDirectory,limits),law:law?rule.tests:[],lawRules:[...rule.paths.map(suffix=>"**"+suffix),"**"+rule.testSegment+"**/*"+rule.testExtension],tests:[...new Set([...landDeclaredTestsV1(overlay,changeset),...affected])].slice(0,limits.gates.maximumTests),rust:crates.length===0?false:journaled?landRustInputsV1(rustGraphV1(overlay),crates,overlay):true},live);
+ return landGateInputsV1(overlay,{scripts:landCheckedScriptsV1(overlay,changeset,cacheDirectory,limits),law:law?rule.tests:[],lawRules:[...rule.paths.map(suffix=>"**"+suffix),"**"+rule.testSegment+"**/*"+rule.testExtension],tests:[...new Set([...landDeclaredTestsV1(overlay,changeset),...affected])].slice(0,limits.gates.maximumTests),rust:crates.length===0?false:journaled?await landRustInputsV1(rustGraphV1(overlay),crates,overlay,reading):true},live);
 }
 
 /** 📸️ Records the live digest of every named input file a changeset does not itself write and the content every staged path leaves, with the verdicts of this run. */
@@ -160,11 +167,11 @@ function journaledV1(journal:NonNullable<LandSnapshotV1["journal"]>):readonly st
 }
 
 /** 🧾️ Takes the snapshot of one check before its gates run: the journal mark first, so a change during the check counts, then the inputs of every gate the changeset puts under check. */
-export async function landChangesetSnapshotV1(input:Readonly<{root:string;overlay:string;changeset:LandChangesetV1;cacheDirectory:string;limits:LandPolicyV1;environment:NodeJS.ProcessEnv;affected?:LandGatePortsV1["affected"];journal?:(root:string,environment:NodeJS.ProcessEnv)=>Promise<LandSnapshotV1["journal"]>}>):Promise<LandSnapshotV1>{
+export async function landChangesetSnapshotV1(input:Readonly<{root:string;overlay:string;changeset:LandChangesetV1;cacheDirectory:string;limits:LandPolicyV1;environment:NodeJS.ProcessEnv;affected?:LandGatePortsV1["affected"];journal?:(root:string,environment:NodeJS.ProcessEnv)=>Promise<LandSnapshotV1["journal"]>;reading?:LandReadingV1}>):Promise<LandSnapshotV1>{
  const mark=await(input.journal??landJournalMarkV1)(input.root,input.environment);
  let affected:readonly string[]=[];
  if(input.limits.gates.affected)try{affected=await(input.affected??landAffectedTestsV1)({overlay:input.overlay,paths:input.changeset.entries.map(entry=>entry.path)});}catch{}
- return landSnapshotV1(input.root,input.changeset,landChangesetInputsV1(input.overlay,input.changeset,input.cacheDirectory,input.limits,input.root,affected,mark!==undefined),[],mark);
+ return landSnapshotV1(input.root,input.changeset,await landChangesetInputsV1(input.overlay,input.changeset,input.cacheDirectory,input.limits,input.root,affected,mark!==undefined,input.reading),[],mark);
 }
 
 const liveDigestV1=(root:string,file:string):string|null=>{try{return landHashV1(landLiveBytesV1(resolve(root,file)));}catch{return null;}};

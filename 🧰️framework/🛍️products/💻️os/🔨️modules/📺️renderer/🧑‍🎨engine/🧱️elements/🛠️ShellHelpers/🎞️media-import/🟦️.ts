@@ -30,7 +30,7 @@ export const COMMAND_WIRE_CONTENT_BYTES = 64_000;
 const OWN_COMMAND_WIRE_PROGRAMS: ReadonlySet<string> = new Set(["raster", "flow", "block", "animate"]);
 
 /** 🎯️ The single import actions with a larger wire of their own, in programs whose other apps keep the default one. */
-const OWN_COMMAND_WIRE_ACTIONS: ReadonlySet<string> = new Set(["stdio-mesh/gltfImportFiles"]);
+const OWN_COMMAND_WIRE_ACTIONS: ReadonlySet<string> = new Set(["stdio-mesh/gltfImportFiles", "gis/importElevationGridFile", "gis/importMapFileContent", "gis/importTerrainFile", "shooting/importAsset", "shooting/replaceAsset"]);
 
 /** 📝️ The most markup bytes dropped or pasted files may become as text of one command, leaving room for the escaping of its arguments;
  * a larger file takes its own file route. Unbounded for a program with its own command wire. */

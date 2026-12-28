@@ -28,6 +28,31 @@
       ]
     },
     {
+      "id": "explicit-selection-keeps-the-addressed-pane-armed",
+      "steps": [
+        {
+          "kind": "press",
+          "windowId": "pane-top",
+          "utilityId": "pane.brush",
+          "expected": { "pane-top": "pane.brush", "pane-perspective": null }
+        },
+        {
+          "kind": "press",
+          "select": true,
+          "windowId": "pane-top",
+          "utilityId": "pane.brush",
+          "expected": { "pane-top": "pane.brush", "pane-perspective": null }
+        },
+        {
+          "kind": "press",
+          "select": true,
+          "windowId": "pane-top",
+          "utilityId": "",
+          "expected": { "pane-top": null, "pane-perspective": null }
+        }
+      ]
+    },
+    {
       "id": "repeated-user-press-toggles-off",
       "steps": [
         {

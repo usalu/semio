@@ -37,3 +37,24 @@ test("its grant is its own: live while the body runs, borrowed by no child, hand
   expect(grants(directory)).toEqual([]);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test("the grant is released when the body throws or is cancelled, and a cancelled wait never runs the body",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"orchestrator-")),ports={environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"}as NodeJS.ProcessEnv,directory,policy,write:()=>undefined,sample:calm};
+ try{
+  await expect(withOrchestratorCapacityV1("orchestrator",896,async()=>{throw Error("body failed");},ports)).rejects.toThrow("body failed");
+  expect(grants(directory)).toEqual([]);
+  const stop=new AbortController();
+  await expect(withOrchestratorCapacityV1("orchestrator",896,()=>new Promise<never>((_,reject)=>{stop.signal.addEventListener("abort",()=>reject(Error("body cancelled")),{once:true});queueMicrotask(()=>stop.abort());}),{...ports,signal:stop.signal})).rejects.toThrow("body cancelled");
+  expect(grants(directory)).toEqual([]);
+  let ran=false;
+  await expect(withOrchestratorCapacityV1("orchestrator",896,async()=>{ran=true;},{...ports,signal:AbortSignal.abort()})).rejects.toThrow();
+  expect(ran).toBe(false);expect(grants(directory)).toEqual([]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("every name the root script takes from the build capacity module resolves",async()=>{
+ const root=join(import.meta.dir,"../".repeat(10)),taken=/const\s*\{([^}]*)\}\s*=\s*await import\("\.\/([^"]*📚️library\/🏗️build\/🌡️host-capacity\/🟦️\.ts)"\)/u.exec(readFileSync(join(root,"📜️script.ts"),"utf8"))!;
+ const names=taken[1]!.split(",").map(name=>name.split(":")[0]!.trim()).filter(Boolean),exported=await import(join(root,taken[2]!));
+ expect(names).toContain("withOrchestratorCapacityV1");
+ expect(names.filter(name=>exported[name]===undefined)).toEqual([]);
+});

@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ToolCheck",
+ "description": "EN: whether the builder of the repo tools can still take the tree with a change set on top. A red tool check holds the set: it never becomes `unchecked` by time, and only a release by hand with a reason passes it. A check that cannot run has not passed. DE: ob der Bauer der Repo-Werkzeuge den Baum mit der Änderung noch annimmt. Eine rote Werkzeugprüfung hält die Änderung: Sie wird nie durch Zeitablauf `unchecked`, und nur eine Freigabe von Hand mit Begründung lässt sie durch. Eine Prüfung, die nicht laufen kann, ist nicht bestanden.",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["implementationStore", "uncheckedAfterMs", "releaseBy", "releaseNeedsReason", "shownFindings"],
+   "properties": {"implementationStore": {"type": "string"}, "uncheckedAfterMs": {"type": "null"}, "releaseBy": {"const": "hand"}, "releaseNeedsReason": {"const": true}, "shownFindings": {"type": "integer", "minimum": 1}},
+   "const": {"implementationStore": ".🧬semio/🦑️repo/⚡️cache/implementation", "uncheckedAfterMs": null, "releaseBy": "hand", "releaseNeedsReason": true, "shownFindings": 100}
+  },
+  "Kind": {"enum": ["missing-target", "unloadable-kind", "parse", "missing-export", "undeclared-site"]},
+  "Finding": {"type": "object", "additionalProperties": false, "required": ["kind", "path", "line", "target", "importerGiven", "targetGiven"], "properties": {"distance": {"type": "integer", "minimum": 0}, "chain": {"type": "array", "items": {"type": "string"}}, "branch": {"type": ["string", "null"]}, "importerGiven": {"type": "boolean"}, "targetGiven": {"type": "boolean"}, "alreadyOnLive": {"type": "boolean"}, "sender": {"type": "object", "additionalProperties": false, "required": ["origin", "atMs"], "properties": {"origin": {"type": "string"}, "atMs": {"type": "number"}}}, "kind": {"$ref": "#/definitions/Kind"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 0}, "target": {"type": ["string", "null"]}, "reason": {"type": "string"}}},
+  "Verdict": {"type": "object", "additionalProperties": false, "required": ["kind", "reason"], "properties": {"kind": {"enum": ["passed", "red"]}, "reason": {"enum": ["passed", "red", "byHand"]}}},
+  "Vectors": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["cases", "verdicts"],
+   "properties": {
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "files", "last", "members", "findings"], "properties": {"id": {"type": "string"}, "files": {"type": "object", "additionalProperties": {"type": "string"}}, "last": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}}, "members": {"type": "array", "items": {"type": "string"}}, "same": {"type": "array", "items": {"type": "string"}}, "live": {"type": "object", "additionalProperties": {"type": "string"}}, "shown": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "line", "kind", "behind", "chain"], "properties": {"path": {"type": "string"}, "line": {"type": "integer"}, "kind": {"$ref": "#/definitions/Kind"}, "behind": {"type": "integer"}, "chain": {"type": "array", "items": {"type": "string"}}}}}, "findings": {"type": "array", "items": {"$ref": "#/definitions/Finding"}}}}},
+    "verdicts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["findings", "release", "verdict"], "properties": {"findings": {"type": "integer"}, "release": {"type": ["string", "null"]}, "verdict": {"$ref": "#/definitions/Verdict"}}}}
+   }
+  }
+ }
+}

@@ -75,7 +75,7 @@ export function CanvasChartReadoutV1({ layersJson, camera, surface, viewportWidt
       {cursor && point ? (
         <div aria-hidden="true" data-chart-readout-tip="" className="pointer-events-none absolute z-40" style={{ left, top }}>
           <span className="absolute -left-1.5 -top-1.5 h-3 w-3 rounded-full border-2 border-foreground bg-background forced-colors:border-[Highlight]" />
-          <span className="absolute bottom-2 w-max max-w-64 rounded border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow" style={left > viewportWidth / 2 ? { right: 8 } : { left: 8 }}>
+          <span className="absolute bottom-2 w-max max-w-64 border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow" style={left > viewportWidth / 2 ? { right: 8 } : { left: 8 }}>
             {chartSentenceV1(chart, cursor)}
           </span>
         </div>

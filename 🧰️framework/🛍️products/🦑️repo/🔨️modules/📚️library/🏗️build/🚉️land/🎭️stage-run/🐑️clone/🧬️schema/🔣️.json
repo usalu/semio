@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Clone of the first build of a pool overlay / Klon des ersten Aufbaus eines Pool-Overlays",
+  "$comment": "EN: `listingMilliseconds` is the longest git may take to list the ignored folders of one top folder; a folder it does not list in time is walked. `sampleEvery` is the share of tracked files the proof compares by SHA-256. `strays` are folder names a walked build links and a clone may bring along as copies when git does not ignore them and no package manifest stands beside them; the proof counts and names them. DE: `listingMilliseconds` ist die längste Zeit, die git für die ignorierten Ordner eines obersten Ordners brauchen darf; ein nicht rechtzeitig gelisteter Ordner wird durchlaufen. `sampleEvery` ist der Anteil der versionierten Dateien, die der Nachweis per SHA-256 vergleicht. `strays` sind Ordnernamen, die ein durchlaufener Aufbau verlinkt und die ein Klon als Kopie mitbringen kann, wenn git sie nicht ignoriert und kein Paketmanifest daneben steht; der Nachweis zählt und nennt sie.",
+  "definitions": {
+    "Policy": {
+      "const": {"version": 1, "listingMilliseconds": 60000, "sampleEvery": 200, "strays": [".git", "🗑️generated"]}
+    }
+  }
+}

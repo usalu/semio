@@ -113,7 +113,7 @@ pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,Origin
 pub use semio_plugin_decl_emission::ProvisionalChildLeaf;
 pub mod app {
     //! 🧩️ The crate's public app vocabulary: declarative app builder, plugin traits and runtime types, composed from the facet modules that own them.
-    pub use semio_plugin_operation::{typed_operation_unit_census, TypedOperationUnitCensus};
+    pub use semio_plugin_operation::{maintenance_stage_census, typed_operation_unit_census, TypedOperationUnitCensus};
     pub use semio_plugin_time_travel as time_travel;
     #[cfg(any(test, feature = "artifact-app-testing"))]
     #[doc(hidden)]
@@ -386,6 +386,7 @@ pub use app::{
     ScenePageSlots,
     scene_surface,
     scene_surface_from_pages,
+    scene_surface_owned,
     scene_surface_within_limits,
     canvas_manifest_surface,
     canvas_manifest_raster_surface,

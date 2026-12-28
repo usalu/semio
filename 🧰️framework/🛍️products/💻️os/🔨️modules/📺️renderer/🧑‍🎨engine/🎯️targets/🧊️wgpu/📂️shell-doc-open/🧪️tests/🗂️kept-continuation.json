@@ -1,0 +1,420 @@
+[
+  {
+    "name": "unchanged",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": true
+  },
+  {
+    "name": "path changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/other",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "schema changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "other",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "name changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Other",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "document changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "other",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "plugin changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "other",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "app changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "other",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "source changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 8,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "history republished",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 43,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "source plugin changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "other",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "source app changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "other",
+      "space": "room",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "space changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "other",
+      "pins": {}
+    },
+    "current": false
+  },
+  {
+    "name": "pins changed",
+    "expected": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {}
+    },
+    "actual": {
+      "documentId": "doc",
+      "schema": "stdio.csv",
+      "name": "Ledger",
+      "target": "/saved/path",
+      "plugin": "stdio-office",
+      "app": "s.stdio.csv@1/*#editor",
+      "sourceInstance": 7,
+      "admittedAt": 42,
+      "sourcePlugin": "space",
+      "sourceApp": "home",
+      "space": "room",
+      "pins": {
+        "csv": "other"
+      }
+    },
+    "current": false
+  }
+]

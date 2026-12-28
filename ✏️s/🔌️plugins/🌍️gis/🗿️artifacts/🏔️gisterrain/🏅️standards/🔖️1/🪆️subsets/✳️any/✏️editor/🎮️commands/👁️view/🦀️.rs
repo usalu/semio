@@ -161,9 +161,13 @@ pub mod configure_terrain_brush {
         let defaults = TerrainBrushSettings::default();
         let step = f64::from(defaults.elevation_step_millimetres) / 1000.0;
         let maximum_step = f64::from(TerrainBrushSettings::MAX_ELEVATION_STEP_MILLIMETRES) / 1000.0;
+        let mut elevation_step = ArgSchema::number(Some(0.001), Some(maximum_step), Some(0.001), false);
+        if let ArgSchema::Number { soft_min, soft_max, scale, .. } = &mut elevation_step {
+            (*soft_min, *soft_max, *scale) = (Some(0.1), Some(1000.0), Some(semio_framework::manifest::NumberScale::Log));
+        }
         vec![
             ActionArgDef::with_schema("radius", LocalizedLabel::native("Radius (samples)", "Radius (Rasterpunkte)"), ArgSchema::number(Some(0.0), Some(32.0), Some(1.0), true)).default_value(&defaults.radius),
-            ActionArgDef::with_schema("elevationStep", LocalizedLabel::native("Elevation Step (m)", "Höhenänderung (m)"), ArgSchema::number(Some(0.001), Some(maximum_step), Some(0.001), false)).default_value(&step),
+            ActionArgDef::with_schema("elevationStep", LocalizedLabel::native("Elevation Step (m)", "Höhenänderung (m)"), elevation_step).default_value(&step),
             ActionArgDef::with_schema("smoothStrength", LocalizedLabel::native("Smoothing (%)", "Glättung (%)"), ArgSchema::number(Some(0.0), Some(100.0), Some(1.0), true)).default_value(&defaults.smooth_strength),
         ]
     }

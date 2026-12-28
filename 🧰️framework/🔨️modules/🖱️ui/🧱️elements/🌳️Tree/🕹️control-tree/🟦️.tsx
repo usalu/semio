@@ -1,17 +1,19 @@
+import { TreeDisclosure } from "../branch-controls.tsx";
 import * as React from "react";
 import { Stepper } from "../../🪜️Stepper/🟦️.tsx";
 import { Slider } from "../../🎚️Slider/🟦️.tsx";
 import { Toggle } from "../../🔀️Toggle/🟦️.tsx";
 import { CheckIcon, CloseIcon } from "../../🔣️Icons/🟦️.tsx";
+import { ColourPicker } from "../../🎨️ColourPicker/🟦️.tsx";
 import { Input } from "../../✏️Input/🟦️.tsx";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../../🔽️Select/🟦️.tsx";
 import { Textarea } from "../../🔤️Textarea/🟦️.tsx";
 import { cn } from "../../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { TreeValueRow, TreeContext, TreeAlignedRow } from "../📏️row-alignment/🟦️.tsx";
-import { useFlow, FlowProvider } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
+import { FlowProvider } from "../../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
 import { TreeStateProvider, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
-import { treeFoldChevronIcon, treePresentationLabelStyle } from "../🎨️chrome/🟦️.tsx";
+import { treePresentationLabelStyle } from "../🎨️chrome/🟦️.tsx";
 import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
 
 // Leva-like nested folder+controls tree UI using existing design system components.
@@ -127,7 +129,7 @@ export const defaultControlRenderer = (def: ControlDef): React.ReactNode => {
     case "string":
       return <Input id={controlId} lazy value={def.value} onLazyChange={def.onChange} />;
     case "color":
-      return <Input id={controlId} type="color" value={def.value} onChange={(e) => def.onChange(e.target.value)} />;
+      return <ColourPicker id={controlId} label={typeof def.meta?.label === "string" ? def.meta.label : def.key ?? controlId} value={def.value} onPick={def.onChange} />;
     case "select":
       return (
         <Select id={controlId} value={def.value} onValueChange={def.onChange}>
@@ -170,11 +172,10 @@ interface ControlTreeFolderRowProps {
 }
 const ControlTreeFolderRow: React.FC<ControlTreeFolderRowProps> = ({ node, classNames, children, defaultOpen, onToggleFolder }) => {
   const { level, isLastAtLevel, showLines, isTree, indentMultiplier, direction = "down" } = reactHostPort.useContext(TreeContext);
-  const { inline } = useFlow();
+  const disclosureLabelId = reactHostPort.useId();
   const itemId = `control-tree-folder-${node.path}`;
   const { open, setOpen } = useTreeOpenState(itemId, defaultOpen);
   const hasChildren = hasNonEmptyChildren(children);
-  const FolderChevron = treeFoldChevronIcon(direction, inline, open);
   return (
     <>
       <TreeValueRow slot="control-tree-row"
@@ -189,23 +190,15 @@ const ControlTreeFolderRow: React.FC<ControlTreeFolderRowProps> = ({ node, class
             slotOffsetPx={2}
             slot={
               hasChildren ? (
-                <button
-                  className="flex-shrink-0 p-0 border-0 bg-transparent cursor-foldable"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const nextOpen = !open;
-                    setOpen(nextOpen);
-                    onToggleFolder?.(node.path, !nextOpen);
-                  }}
-                >
-                  <FolderChevron className={cn("size-small flex-shrink-0", classNames?.folderChevron)} />
-                </button>
+                <TreeDisclosure open={open} labelledBy={disclosureLabelId} iconClassName={classNames?.folderChevron} onChange={next => {
+                  setOpen(next);
+                  onToggleFolder?.(node.path, !next);
+                }} />
               ) : undefined
             }
             contentClassName="flex min-w-0 items-center gap-double"
           >
-            <span data-slot="control-tree-folder-label" className={cn("text-xs font-semibold uppercase tracking-wide truncate text-element group-hover:text-emphasized transition-colors", classNames?.folderTitle)} style={treePresentationLabelStyle}>
+            <span id={disclosureLabelId} data-slot="control-tree-folder-label" className={cn("text-xs font-semibold uppercase tracking-wide truncate text-element group-hover:text-emphasized transition-colors", classNames?.folderTitle)} style={treePresentationLabelStyle}>
               {node.key}
             </span>
           </TreeAlignedRow>

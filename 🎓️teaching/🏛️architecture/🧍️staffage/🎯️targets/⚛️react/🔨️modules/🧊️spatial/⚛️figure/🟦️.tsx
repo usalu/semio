@@ -8,7 +8,7 @@
 import { useEffect, useRef, type ReactElement } from "react";
 import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowConditions, FlowField, FlowLayer, FlowMarkDetail, ForceQuantity, Language, StyleId, Styling, ThermalQuantity, View } from "@teaching/staffage";
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
-import { ModelStage, type StageOptions, type StageState } from "../🖥️stage/🟦️.ts";
+import { ModelStage, type StageOptions, type StageState, type ViewportCapture } from "../🖥️stage/🟦️.ts";
 import type { CameraPresetName } from "../🟦️.ts";
 
 /** ⚙️ The props of {@link ModelFigure}. */
@@ -27,6 +27,7 @@ export type ModelFigureProps = {
   readonly onView?: (view: View) => void;
   readonly onState?: (state: StageState) => void;
   readonly onFlow?: (flow: FlowField | null) => void;
+  readonly onCapture?: (capture: ViewportCapture | null) => void;
   readonly flow?: readonly FlowLayer[];
   readonly flowConditions?: FlowConditions;
   readonly flowDetail?: FlowMarkDetail;
@@ -46,8 +47,8 @@ export type ModelFigureProps = {
 
 const UNSET = { styling: undefined, environment: undefined, thermalQuantity: undefined, forceQuantity: undefined, range: undefined, theme: undefined, flow: undefined, flowConditions: undefined, flowDetail: undefined } as unknown as Partial<StageOptions>;
 
-const optionsOf = (props: ModelFigureProps, callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow">): StageOptions => {
-  const { className: _className, onPreset: _onPreset, onScale: _onScale, onView: _onView, onState: _onState, onFlow: _onFlow, ...rest } = props;
+const optionsOf = (props: ModelFigureProps, callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow" | "onCapture">): StageOptions => {
+  const { className: _className, onPreset: _onPreset, onScale: _onScale, onView: _onView, onState: _onState, onFlow: _onFlow, onCapture: _onCapture, ...rest } = props;
   return { ...UNSET, ...rest, framed: rest.framed ?? false, ...callbacks };
 };
 
@@ -57,7 +58,7 @@ export function ModelFigure(props: ModelFigureProps): ReactElement {
   const stage = useRef<ModelStage | null>(null);
   const latest = useRef(props);
   latest.current = props;
-  const callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow"> = { onPreset: (preset) => latest.current.onPreset?.(preset), onScale: (scale) => latest.current.onScale?.(scale), onView: (view) => latest.current.onView?.(view), onState: (state) => latest.current.onState?.(state), onFlow: (flow) => latest.current.onFlow?.(flow) };
+  const callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow" | "onCapture"> = { onPreset: (preset) => latest.current.onPreset?.(preset), onScale: (scale) => latest.current.onScale?.(scale), onView: (view) => latest.current.onView?.(view), onState: (state) => latest.current.onState?.(state), onFlow: (flow) => latest.current.onFlow?.(flow), onCapture: (capture) => latest.current.onCapture?.(capture) };
   useEffect(() => {
     if (host.current === null) return;
     const mounted = new ModelStage(host.current, optionsOf(latest.current, callbacks));

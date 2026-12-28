@@ -6,6 +6,7 @@ import { mergeRecordPreservingIdentity } from "../../🛠️ShellHelpers/🔄️
 import { EMPTY_APP_LABELS_OVERLAY, EMPTY_APP_CATALOGUE } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { readUiPreferences, resolveUiPreferences } from "../../🎚️UiPreferences/🟦️.ts";
 import type { FrameworkOsDefaults, ResolvedShellLocks } from "../🔒️boot-and-locks/🟦️.ts";
+import { commandDraftsForSessionV1 } from "./📝️command-drafts/🟦️.ts";
 import { initialPanels, type ShellState } from "../🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../🎛️shell-actions/🟦️.ts";
 import { actionPaneReducer, commandPanelReducer, inferenceReducer, mergeReducer, overlayReducer, pluginRuntimeReducer, shellLayoutReducer, spawnedWindowReducer, syncReducer, tutorialReducer, uiPrefsReducer, windowUiReducer } from "../♻️slice-reducers/🟦️.ts";
@@ -58,7 +59,7 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
     windowUi: windowUiReducer(primaryRetired === null ? state.windowUi : windowUiReducer(state.windowUi, primaryRetired), action),
     spawnedWindow: spawnedWindowReducer(state.spawnedWindow, action),
     actionPane: actionPaneReducer(primaryRetired === null ? state.actionPane : actionPaneReducer(state.actionPane, primaryRetired), action),
-    commandPanel: commandPanelReducer(state.commandPanel, action),
+    commandPanel: commandPanelReducer(commandDraftsForSessionV1(state.commandPanel, previousSession, nextSession, ownerChanged), action),
     layout: ownerChanged ? { ...layout, windowTitlesById: {}, windowIconsById: {} } : layout,
     overlays: overlayReducer(state.overlays, action),
     tutorial: tutorialReducer(state.tutorial, action),

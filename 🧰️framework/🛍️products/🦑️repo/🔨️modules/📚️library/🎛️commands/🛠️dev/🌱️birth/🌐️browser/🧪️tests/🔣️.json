@@ -1,0 +1,158 @@
+{
+  "cases": [
+    { "argv": ["dev", "browser-describe", "energy", "stdio-binary", "stdio"], "mode": "release" },
+    { "argv": ["dev", "browser-describe", "energy"], "environment": "prototype", "refused": true },
+    { "argv": ["dev", "browser-describe", "energy", "energy"], "refused": true },
+    { "argv": ["dev", "browser-describe", "BAD"], "refused": true },
+    { "argv": ["dev", "browser-describe"], "refused": true },
+    { "argv": ["dev", "browser-site", "flow", "site"], "mode": "release" },
+    {
+      "argv": [
+        "dev",
+        "browser-assets",
+        "release"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-assets",
+        "prototype"
+      ],
+      "mode": "prototype"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-build",
+        "flow",
+        "release"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-tools",
+        "flow-browser"
+      ],
+      "mode": "prototype"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-tools",
+        "flow-browser",
+        "graph"
+      ],
+      "environment": "release",
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-assets",
+        "release"
+      ],
+      "environment": "prototype",
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-build",
+        "flow",
+        "bad"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-tools"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "other"
+      ],
+      "unrelated": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-tools",
+        "flow"
+      ],
+      "refused": true
+    }
+  ],
+  "describeOptions": [
+    {
+      "arguments": [
+        "shooting",
+        "--snapshot-root",
+        "<workspace>"
+      ],
+      "accepted": true
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--compiler-placement=repository"
+      ],
+      "accepted": true
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--snapshot-root",
+        "<workspace>",
+        "--compiler-placement=repository"
+      ],
+      "accepted": true
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--snapshot-root",
+        "relative"
+      ],
+      "accepted": false
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--snapshot-root"
+      ],
+      "accepted": false
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--snapshot-root",
+        "<workspace>",
+        "extra"
+      ],
+      "accepted": false
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--compiler-placement=other"
+      ],
+      "accepted": false
+    },
+    {
+      "arguments": [
+        "shooting",
+        "--compiler-placement=repository",
+        "--compiler-placement=repository"
+      ],
+      "accepted": false
+    }
+  ]
+}

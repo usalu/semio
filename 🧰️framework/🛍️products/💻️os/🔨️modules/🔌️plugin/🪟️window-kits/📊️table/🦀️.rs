@@ -1,4 +1,16 @@
 //! 📊️ The table window kit and its editable row windows.
+
+#[path = "frozen-axis.rs"]
+mod frozen_axis;
+pub use frozen_axis::FrozenAxis;
+#[path = "indexed-cells.rs"]
+mod indexed_cells;
+#[cfg(test)]
+#[path = "indexed-cells-test.rs"]
+mod indexed_cells_test;
+#[cfg(test)]
+#[path = "frozen-axis-test.rs"]
+mod frozen_axis_test;
 use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, InteractionRef, WindowKindDefinition, INTERACTION_SELECT_ACTION_ID};
 use semio_ui_contract::BuiltNode;
 /// 🧬️ SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY (`sdk-flip`, 26/08/20): the choke point. Every
@@ -20,7 +32,7 @@ use semio_plugin_window_kits::text_kit::TextDraftView;
 use semio_plugin_window_kits::text_kit::TextView;
 use semio_plugin_window_kits::text_kit::TextWindowKit;
 use crate::tree_kit::TreeWindows;
-use crate::tree_kit::tree_window_indexed_rows;
+use crate::tree_kit::{tree_window_indexed_rows, tree_window_indexed_rows_counted, TreeSlice};
 use crate::tree_kit::tree_window_rows;
 use semio_plugin_window_kits::WindowKit;
 use semio_plugin_interaction::UiAssemblyResult;
@@ -120,10 +132,10 @@ pub const TABLE_COLUMN_WINDOW_DEFAULT: usize = 8;
 /// ↔️ Maximum columns in one materialised slice; every logical column remains reachable by offset.
 pub const TABLE_COLUMN_WINDOW_MAX: usize = 16;
 
-/// 🔑️ Stable sibling window key for one table's independent column projection.
-pub fn table_column_window_key(table_id: &str) -> String {
-    format!("{table_id}.columns")
-}
+/// 🧊️ Maximum fixed rows or columns admitted into a single table viewport.
+pub const TABLE_FROZEN_BAND_MAX: usize = 16;
+
+pub use semio_ui_contract::table_column_window_key;
 
 impl WindowKit for TableWindowKit {
     const KIND_ID: &'static str = "framework.window.table";
@@ -390,15 +402,45 @@ pub fn editable_table_window_row_picking(
     target: Option<RowTarget>,
     cell_ids: &[String],
 ) -> UiAssemblyResult<BuiltNode> {
+    let cells = cells.into_iter().enumerate().map(|(index, cell)| column_offset.checked_add(index).map(|column| (column, cell)).ok_or_else(|| ui_assembly_error("table-window.column-overflow")));
+    editable_table_window_row_picking_pairs(key, controller_id, locale, cells, actions, target, cell_ids)
+}
+
+/// 🧊️ Pick-aware row whose fixed and scrolling inputs retain their absolute column authority.
+pub fn editable_table_window_row_picking_indexed(
+    key: &str,
+    controller_id: &str,
+    locale: Locale,
+    columns: &FrozenAxis,
+    cells: impl IntoIterator<Item = WindowedEditableTableCell>,
+    actions: impl IntoIterator<Item = RowAction>,
+    target: Option<RowTarget>,
+    cell_ids: &[String],
+) -> UiAssemblyResult<BuiltNode> {
+    let id_count = (!cell_ids.is_empty()).then_some(cell_ids.len());
+    let pairs = indexed_cells::indexed_cells(columns, cells, id_count, UI_FIXED_LIST_ITEMS).map_err(ui_assembly_error)?;
+    editable_table_window_row_picking_pairs(key, controller_id, locale, pairs.into_iter().map(Ok), actions, target, cell_ids)
+}
+
+fn editable_table_window_row_picking_pairs(
+    key: &str,
+    controller_id: &str,
+    locale: Locale,
+    cells: impl IntoIterator<Item = UiAssemblyResult<(usize, WindowedEditableTableCell)>>,
+    actions: impl IntoIterator<Item = RowAction>,
+    target: Option<RowTarget>,
+    cell_ids: &[String],
+) -> UiAssemblyResult<BuiltNode> {
     let mut row_cells = UiFixedList::default();
     let mut children = Vec::new();
-    for (index, cell) in cells.into_iter().enumerate() {
-        let logical_column = column_offset + index;
+    for cell in cells {
+        let (logical_column, cell) = cell?;
         let shown = cell.presentation.as_deref().and_then(UiText::try_from_str);
         let preview = shown.clone().or_else(|| UiText::try_from_str(&cell.value)).unwrap_or_else(|| UiText::try_from_str("…").expect("static table overflow marker fits"));
         row_cells.try_push(preview).map_err(|_| ui_assembly_error("table-window.editable-row-cells"))?;
         let child_id = format!("cell-{logical_column}");
-        let child = if let Some((action_id, arguments)) = cell.action {
+        let description = (cell.action.is_none() && !cell.label.is_empty()).then(|| Label(UiText::clipped(&cell.label)));
+        let mut child = if let Some((action_id, arguments)) = cell.action {
             if let Some(value) = UiText::try_from_str(&cell.value) {
                 let draft_target = editable_table_cell_draft_target(controller_id, key, logical_column, &action_id)?;
                 let action = ActionId::try_v1(controller_id, &action_id).ok_or_else(|| ui_assembly_error("table-window.editable-row-action"))?;
@@ -459,8 +501,12 @@ pub fn editable_table_window_row_picking(
         } else {
             TextWindowKit::render_read_only(&format!("table-value-{key}-{logical_column}"), &TextView { text: cell.value, language: None }, locale)?
         };
+        if let Some(description) = description {
+            child.accessibility.description = Some(description);
+        }
         children.push(child);
     }
+    indexed_cells::validate_id_count(children.len(), (!cell_ids.is_empty()).then_some(cell_ids.len())).map_err(ui_assembly_error)?;
     let mut builder = table_row(row_cells).try_id(key).map_err(|_| ui_assembly_error("table-window.editable-row-key"))?;
     builder = builder.try_children(children).map_err(|_| ui_assembly_error("table-window.editable-row-children"))?;
     if !cell_ids.is_empty() {
@@ -480,6 +526,20 @@ pub fn editable_table_window_row_picking(
 }
 
 impl TableWindowKit {
+    /// 🏷️ Reserves the leading row-header track independently of the materialised window.
+    pub fn with_row_headers(mut table: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+        let Component::Table(props) = &mut table.component else { return Err(ui_assembly_error("table-window.header-table")); };
+        props.row_headers = Some(true);
+        Ok(table)
+    }
+
+    /// 🏷️ Authors one row's visible identity without changing cell positions or pick ids.
+    pub fn with_row_header(mut row: BuiltNode, header: &str) -> UiAssemblyResult<BuiltNode> {
+        let Component::TableRow(props) = &mut row.component else { return Err(ui_assembly_error("table-window.header-row")); };
+        props.header = Some(Label::try_from(header).map_err(|_| ui_assembly_error("table-window.row-header"))?);
+        Ok(row)
+    }
+
     /// 📊️ One windowed table as the window body's growing child: the header (`columns`) and accessible
     /// name (`label`) live on the `Table` node, and only the host's slice of `entries` is built — each a
     /// single [`table_window_row`] record — so the table costs `1 + materialised rows` on the SAME
@@ -577,6 +637,76 @@ impl TableWindowKit {
         )
     }
 
+    /// 🧊️ Projects fixed and scrolling bands under the same row and column budgets.
+    pub fn render_frozen_matrix_picking_prepared_with_id<T>(
+        windows: &TreeWindows<'_>, id: &str, label: &str, row_label: &str, column_label: &str,
+        column_total: usize, column: impl FnMut(usize) -> UiAssemblyResult<Label>, actions_label: Option<&str>,
+        row_total: usize, frozen_rows: usize, frozen_columns: usize,
+        prepare: impl FnOnce(&FrozenAxis, &FrozenAxis) -> UiAssemblyResult<T>,
+        row: impl FnMut(usize, &FrozenAxis, &T) -> UiAssemblyResult<BuiltNode>, picks: Option<&TablePicks<'_>>,
+    ) -> UiAssemblyResult<BuiltNode> {
+        Self::render_frozen_matrix_picking_prepared_initial_with_id(windows, id, label, row_label, column_label, column_total, column, actions_label, row_total, frozen_rows, frozen_columns, (0, 0), prepare, row, picks)
+    }
+
+    /// 📍️ Seeds unrequested scrolling bands from an author's logical row and column.
+    pub fn render_frozen_matrix_picking_prepared_initial_with_id<T>(
+        windows: &TreeWindows<'_>, id: &str, label: &str, row_label: &str, column_label: &str,
+        column_total: usize, mut column: impl FnMut(usize) -> UiAssemblyResult<Label>, actions_label: Option<&str>,
+        row_total: usize, frozen_rows: usize, frozen_columns: usize, initial: (usize, usize),
+        prepare: impl FnOnce(&FrozenAxis, &FrozenAxis) -> UiAssemblyResult<T>,
+        mut row: impl FnMut(usize, &FrozenAxis, &T) -> UiAssemblyResult<BuiltNode>, picks: Option<&TablePicks<'_>>,
+    ) -> UiAssemblyResult<BuiltNode> {
+        if frozen_rows > TABLE_FROZEN_BAND_MAX || frozen_columns > TABLE_FROZEN_BAND_MAX { return Err(ui_assembly_error("table-window.frozen-band-limit")); }
+        TreeWindows::admit_key(id)?;
+        let column_id = table_column_window_key(id);
+        TreeWindows::admit_key(&column_id)?;
+        let row_path = windows.path_of(id);
+        let column_path = windows.path_of(&column_id);
+        windows.claim_window(&row_path, row_total)?;
+        windows.claim_window(&column_path, column_total)?;
+        windows.debit_container();
+        let requested_frozen_columns = frozen_columns.min(column_total);
+        let minimum_columns = requested_frozen_columns + usize::from(requested_frozen_columns < column_total && requested_frozen_columns > 0);
+        let column_slice = windows.projection_slice_with_minimum(&column_path, true, column_total, TABLE_COLUMN_WINDOW_DEFAULT, TABLE_COLUMN_WINDOW_MAX, minimum_columns);
+        let frozen_columns = if column_slice.open { requested_frozen_columns } else { 0 };
+        if frozen_columns > column_slice.len { return Err(ui_assembly_error("table-window.frozen-columns-budget")); }
+        let column_offset = if windows.has_request(&column_path) { column_slice.offset } else { initial.1.min(column_total.saturating_sub(1)) };
+        let columns = FrozenAxis::new(column_total, frozen_columns, column_offset.max(frozen_columns), column_slice.len - frozen_columns);
+        let row_cap = (windows.nodes_remaining() / columns.len().saturating_add(2).max(1)).max(1);
+        let requested_frozen_rows = frozen_rows.min(row_total);
+        let minimum_rows = requested_frozen_rows + usize::from(requested_frozen_rows < row_total && requested_frozen_rows > 0);
+        let row_slice = windows.sliced_capped_with_minimum(&row_path, true, row_total, row_cap, minimum_rows);
+        let frozen_rows = if row_slice.open { requested_frozen_rows } else { 0 };
+        if frozen_rows > row_slice.len { return Err(ui_assembly_error("table-window.frozen-rows-budget")); }
+        let row_offset = if windows.has_request(&row_path) { row_slice.offset } else { initial.0.min(row_total.saturating_sub(1)) };
+        let rows = FrozenAxis::new(row_total, frozen_rows, row_offset.max(frozen_rows), row_slice.len - frozen_rows);
+        let prepared = prepare(&rows, &columns)?;
+        let mut headers = UiFixedList::default();
+        for index in columns.indices() { headers.try_push(column(index)?).map_err(|_| ui_assembly_error("table-window.columns"))?; }
+        let builder = table(Label::try_from(label).map_err(|_| ui_assembly_error("table-window.label"))?, headers)
+            .axis_labels(Label::try_from(row_label).map_err(|_| ui_assembly_error("table-window.row-label"))?, Label::try_from(column_label).map_err(|_| ui_assembly_error("table-window.column-label"))?)
+            .grow(true).try_id(id).map_err(|_| ui_assembly_error("table-window.id"))?;
+        let builder = match actions_label { Some(label) => builder.actions_label(Label::try_from(label).map_err(|_| ui_assembly_error("table-window.actions-label"))?), None => builder };
+        let builder = match picks {
+            Some(picks) => {
+                let domain = UiText::try_from_str(picks.domain).ok_or_else(|| ui_assembly_error("table-window.interaction-domain"))?;
+                let granularity = UiText::try_from_str(picks.granularity).ok_or_else(|| ui_assembly_error("table-window.granularity"))?;
+                let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_assembly_error("table-window.interaction-args"))?;
+                args.push("domainId".to_owned(), UiValue::Text(domain.clone())).map_err(|_| ui_assembly_error("table-window.interaction-args"))?;
+                let action = ActionId::try_v1(picks.controller_id, INTERACTION_SELECT_ACTION_ID).ok_or_else(|| ui_assembly_error("action-factory.id"))?;
+                builder.interaction_domain(domain, granularity).try_on_with(Trigger::Activate, action, UiValue::Map(args.finish())).map_err(|_| ui_assembly_error("table-window.interaction-binding"))?
+            }
+            None => builder,
+        };
+        let (builder, placed) = tree_window_indexed_rows_counted(builder, windows, id, rows.len(), rows.indices(), |index| row(index, &columns, &prepared))?;
+        let builder = builder.frozen_bands(placed.min(frozen_rows) as u32, frozen_columns as u32);
+        let scrolling_rows = TreeSlice { offset: rows.scroll.start, len: placed.saturating_sub(frozen_rows), ..row_slice };
+        let scrolling_columns = TreeSlice { offset: columns.scroll.start, len: columns.scroll.len(), ..column_slice };
+        let builder = match windows.stamp(&row_path, &scrolling_rows) { Some(window) => builder.window(window), None => builder };
+        let builder = match windows.stamp(&column_path, &scrolling_columns) { Some(window) => builder.column_window(window), None => builder };
+        builder.try_build().map_err(|_| ui_assembly_error("table-window.build"))
+    }
+
     /// 🧭️ Prepares one value from the exact admitted viewport before its rows are built.
     pub fn render_indexed_matrix_picking_prepared_with_id<T>(
         windows: &TreeWindows<'_>,
@@ -604,8 +734,8 @@ impl TableWindowKit {
         let per_row_records = column_slice.len.saturating_add(2).max(1);
         let row_cap = (windows.nodes_remaining() / per_row_records).max(1);
         let row_slice = windows.sliced_capped(&row_path, true, row_total, row_cap);
-        let rows = row_slice.offset..row_slice.offset + row_slice.len;
-        let columns = column_slice.offset..column_slice.offset + column_slice.len;
+        let rows = frozen_axis::FrozenAxis::new(row_total, 0, row_slice.offset, row_slice.len).scroll;
+        let columns = frozen_axis::FrozenAxis::new(column_total, 0, column_slice.offset, column_slice.len).scroll;
         let prepared = prepare(rows, columns.clone())?;
         let mut headers = UiFixedList::default();
         for index in columns.clone() {
@@ -647,3 +777,6 @@ impl TableWindowKit {
         builder.try_build().map_err(|_| ui_assembly_error("table-window.build"))
     }
 }
+
+
+pub use semio_ui_contract::TableCellPick;

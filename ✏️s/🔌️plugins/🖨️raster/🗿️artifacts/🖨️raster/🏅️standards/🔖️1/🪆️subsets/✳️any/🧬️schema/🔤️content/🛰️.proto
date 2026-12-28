@@ -4,7 +4,7 @@ package semio.s.raster.content.v1;
 enum RasterFontFamily { RASTER_FONT_ANTA = 0; RASTER_FONT_KELLY_SLAB = 1; RASTER_FONT_SHARE_TECH_MONO = 2; RASTER_FONT_NOTO_EMOJI = 3; RASTER_FONT_LIBERTINUS_SERIF = 4; }
 enum RasterTextAlignment { RASTER_TEXT_ALIGN_LEFT = 0; RASTER_TEXT_ALIGN_CENTER = 1; RASTER_TEXT_ALIGN_RIGHT = 2; }
 message RasterPoint { double x = 1; double y = 2; }
-message RasterStroke { string color = 1; double width = 2; }
+message RasterStroke { string color = 1; double width = 2; string position = 3; }
 message RasterRectangle { double x = 1; double y = 2; double width = 3; double height = 4; }
 message RasterRoundedRectangle { double x = 1; double y = 2; double width = 3; double height = 4; double radius = 5; }
 message RasterEllipse { double x = 1; double y = 2; double width = 3; double height = 4; }

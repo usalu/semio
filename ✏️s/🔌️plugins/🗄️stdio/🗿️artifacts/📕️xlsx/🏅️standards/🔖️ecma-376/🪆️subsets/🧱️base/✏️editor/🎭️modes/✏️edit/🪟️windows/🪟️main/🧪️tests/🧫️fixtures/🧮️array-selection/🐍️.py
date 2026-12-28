@@ -1,4 +1,4 @@
-"""🐍️ Independent oracle of the `🔣️.json` array-selection fixture: openpyxl alone computes the A1 range each cell pick bounds and the array command it authors.
+"""🐍️ Independent oracle of the `🔣️.json` array-selection fixture: openpyxl alone computes the A1 range each contiguous cell pick covers and the array command it authors.
 
 Nothing here imports this repository's code. Run from anywhere:
 
@@ -21,16 +21,17 @@ PLACEHOLDER = {"en": "Array formula for {range} (e.g. =A2:A4*2)", "de": "Matrixf
 
 
 def bounded_range(sheet_id, selected):
-    cells = []
+    cells = set()
     for identifier in selected:
         sheet, coordinate = identifier.rsplit("!", 1)
         if sheet == sheet_id:
             letters, row = coordinate_from_string(coordinate)
-            cells.append((row, column_index_from_string(letters)))
+            cells.add((row, column_index_from_string(letters)))
     if not cells:
         return None
     rows, columns = [row for row, _ in cells], [column for _, column in cells]
-    return CellRange(min_col=min(columns), min_row=min(rows), max_col=max(columns), max_row=max(rows)).coord
+    region = CellRange(min_col=min(columns), min_row=min(rows), max_col=max(columns), max_row=max(rows))
+    return region.coord if len(cells) <= 16_384 and region.size["rows"] * region.size["columns"] == len(cells) else None
 
 
 def main():

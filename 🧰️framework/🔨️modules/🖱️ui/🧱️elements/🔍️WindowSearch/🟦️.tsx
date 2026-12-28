@@ -369,6 +369,8 @@ export function adoptSearchDraft(text: string): void {
 
 /** 🔝️ Floating top-middle window search payload: typed action input and autocomplete possibles. */
 export interface SearchSpec {
+  /** 🎯️ The field belongs to an active interaction when shown with the tool prompt. */
+  surface?: "interaction";
   /** 🎯️ Ongoing engagement: chrome stays visible; action input accepts step values. */
   sessionActive?: boolean;
   input?: SearchInput;
@@ -379,6 +381,7 @@ export interface SearchProps extends SearchSpec {
   className?: string;
   /** 🎬️ When true, focuses the action input whenever this search pane belongs to the globally active window. */
   active?: boolean;
+  focusOnActivate?: boolean;
 }
 
 const ENGAGEMENT_VIEWPORT_SELECTOR = "[data-engagement-viewport]";
@@ -435,7 +438,7 @@ export function isShortcutAfterEscape(event: Pick<KeyboardEvent, "key" | "ctrlKe
 }
 
 /** 👑️ Floating top-middle window search pane: action input with optional right chevron for possibles. */
-const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles, className = "", active = false }) => {
+const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles, className = "", active = false, focusOnActivate = true }) => {
   const { inline } = useFlow();
   const actionPlaceholderLabel = useLabel(UI_WINDOW_SEARCH.action);
   const actionActivePlaceholderLabel = useLabel(UI_WINDOW_SEARCH.actionActive);
@@ -493,7 +496,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     const root = searchRef.current;
     const takeDraft = (event: Event) => {
       const { text, publish } = (event as CustomEvent<{ text: string; publish: boolean }>).detail;
-      if (publish) applyDraft(text);
+      if (publish || !isControlledInput) applyDraft(text);
       else setControlledEdit({ text, base: publishedLine, sent: [text] });
     };
     root?.addEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
@@ -502,7 +505,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
       root?.removeEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
       root?.removeEventListener(SEARCH_LINE_DRAFT_EVENT_V1, takeDraft);
     };
-  }, [releaseDraft, applyDraft, publishedLine, hasInput]);
+  }, [releaseDraft, applyDraft, publishedLine, hasInput, isControlledInput]);
 
   const pickingPossibleIdRef = reactHostPort.useRef<string | null>(null);
   const selectPossible = reactHostPort.useCallback(
@@ -533,12 +536,12 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
   reactHostPort.useEffect(() => {
     const becameActive = active && !wasActiveRef.current;
     wasActiveRef.current = active;
-    if (!becameActive || !hasInput || input?.disabled) return;
+    if (!focusOnActivate || !becameActive || !hasInput || input?.disabled) return;
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && isUiTypingTarget(focused) && !focused.closest('[data-slot="search"]')) return;
     const field = searchRef.current?.querySelector<HTMLInputElement>('[data-slot="input"]');
     field?.focus({ preventScroll: true });
-  }, [active, hasInput, input?.disabled, input?.id]);
+  }, [active, focusOnActivate, hasInput, input?.disabled, input?.id]);
 
   const leavingRef = reactHostPort.useRef(false);
   /** 🚪️ Gives the focus back to the drawing area of this window, so the next key is a shortcut again and not text. */
